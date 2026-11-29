@@ -421,7 +421,8 @@ const gatePos=(A&&A.gate)?[A.gate.position.x,A.gate.position.z]:[G.GATE[0],G.GAT
 {const st=L("gateplaza",70);overlay(st,GP,"brick",{lift:0.05,maxE:3.5,uv:(x,z)=>[x/4,z/4]});
   // 화단(계절 꽃) 줄: 광장 동쪽 가장자리
   for(let i=0;i<5;i++){const z=-500+i*16,x=-215.5+(z+500)*0.06;if(nearGate(x,z,18)||bAt(x,z,1))continue;const pl=merge([box(C.granite,0,0.3,0,2.4,0.6,7),box(C.soil,0,0.61,0,2.1,0.04,6.7)]);st.parts.push(xf(pl,x,gH(x,z),z,0.1));
-    for(let k=0;k<22;k++)st.flowers.push(part(G_ICO0,"#ffffff",x+(rnd()-.5)*1.8,gH(x,z)+0.72,z+(rnd()-.5)*6.2,0,0,0,0.42,0.3,0.42));}
+    if(/[?&]beds=0/.test(location.search)){for(let k=0;k<22;k++)st.flowers.push(part(G_ICO0,"#ffffff",x+(rnd()-.5)*1.8,gH(x,z)+0.72,z+(rnd()-.5)*6.2,0,0,0,0.42,0.3,0.42));}
+    else (window.__flowerBedQ=window.__flowerBedQ||[]).push({x,z,ry:0.1,w:2.0,d:6.5,y:gH(x,z)+0.63});}// 계절 꽃은 flowerbeds.js 가 여러 색으로
   for(let i=0;i<4;i++){const z=-505+i*20,x=-238+(z+505)*0.08;if(!nearGate(x,z))bench(st,x,z,Math.PI/2);if(!nearGate(x+1.5,z+9))lamp(st,x+1.5,z+9);}
   for(let i=-3;i<=3;i++){const x=-232+i*2.2,z=-523;if(!onRd(x,z,0.2))st.parts.push(xf(PROTO.bollard,x,gH(x,z),z));}
   for(const [x,z] of [[-242,-515],[-216,-512],[-240,-490],[-219,-470]])if(!nearGate(x,z,16))tree(st,"zel",x,z,1);

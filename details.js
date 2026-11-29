@@ -116,7 +116,8 @@ const SEA={cur:null,trees:null,stats:{}};A.season=SEA;
   for(const d of doorsOf([...LECTS.slice(0,40),...LIBS,...DORMS,G.SU].filter(Boolean)))if(rnd()<0.5){const [x,z]=at(d,3+rnd()*3,(rnd()-0.5)*8);if(free(x,z,0.5))ML.push([x,z,rnd()*6.28,0.6+rnd()*0.5]);}
   if(SP.jaha){for(let i=0;i<10;i++){const a=rnd()*6.28,r=10+rnd()*8,x=SP.jaha[0]+Math.cos(a)*r,z=SP.jaha[1]+Math.sin(a)*r;if(free(x,z,0.5))ML.push([x,z,rnd()*6.28,0.7+rnd()*0.6]);}}
   const mm=new T.MeshLambertMaterial({color:"#ffffff"});const mim=new T.InstancedMesh(mound,mm,Math.max(1,ML.length));mim.count=ML.length;mim.receiveShadow=true;mim.visible=false;
-  ML.forEach((l,i)=>{Q.setFromAxisAngle(Y,l[2]);M.compose(V.set(l[0],G.hAt(l[0],l[1])+0.02,l[1]),Q,new T.Vector3(l[3],l[3]*(0.7+rnd()*0.6),l[3]));mim.setMatrixAt(i,M);mim.setColorAt(i,new T.Color("#ffffff"));});scene.add(mim);SP.mound=ML;
+  ML.forEach((l,i)=>{Q.setFromAxisAngle(Y,l[2]);M.compose(V.set(l[0],G.hAt(l[0],l[1])-0.03,l[1]),Q,new T.Vector3(l[3],l[3]*(0.4+rnd()*0.3),l[3]));mim.setMatrixAt(i,M);mim.setColorAt(i,new T.Color("#ffffff"));});scene.add(mim);
+  if(window.Roads&&Roads.whenReady)Roads.whenReady(R=>R.clearInstances(mim,0.8));// 길가 더미가 차도, 인도 위에 솟지 않게(flowerbeds.js)SP.mound=ML;
   // 눈사람: 기숙사, 학생회관, 도서관 앞
   const snowGeo=merge([part(ICO,"#f7fbff",0,0.55,0,0,0,0,1.1,1.05,1.1),part(ICO,"#f7fbff",0,1.35,0,0,0,0,0.8,0.78,0.8),part(ICO,"#f7fbff",0,1.95,0,0,0,0,0.56,0.55,0.56),
     part(CONE,"#ff8a1f",0,1.95,0.36,Math.PI/2,0,0,0.09,0.32,0.09),box("#222",-0.1,2.05,0.25,0.06,0.06,0.04),box("#222",0.1,2.05,0.25,0.06,0.06,0.04),...[0,1,2].map(i=>box("#222",0,1.2+i*0.17,0.39,0.06,0.06,0.04)),

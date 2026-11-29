@@ -435,52 +435,119 @@ const CATS=[{name:"치즈",color:"#f3a64a",home:JAHA?centroid(JAHA.p):[76,144]},
   g.add(body,head,e1,e2);g.children.forEach(o=>o.castShadow=true);scene.add(g);
   return {...c,x:c.home[0]+5,z:c.home[1]+5,tx:c.home[0],tz:c.home[1],nap:0,aff:0,obj:g,isCat:true};});
 
-/* ───────── 셔틀 (실제 정류장 순서, 차도만) ───────── */
-const STOP_NAMES=["서울대정문","법대.사회대입구","자연대.행정관입구","농생대","공대입구","신소재"];
-const STOPS=STOP_NAMES.map(n=>{const p=poiBy(new RegExp("^"+n.replace(".","\\.")+"$"));return p?{name:n.replace("."," · "),c:p.c}:null}).filter(Boolean);
-let busPath=[];
-for(let i=1;i<STOPS.length;i++){const a=nearestNode(...STOPS[i-1].c),b=nearestNode(...STOPS[i].c);const p=astar(a,b,true)||astar(a,b,false)||[a,b];if(busPath.length)p.shift();busPath.push(...p);}
-const busPts=busPath.map(i=>NODES[i]);
-const stopIdx=STOPS.map(s=>{let bi=0,bd=1e9;busPts.forEach((p,i)=>{const d=Math.hypot(p[0]-s.c[0],p[1]-s.c[1]);if(d<bd){bd=d;bi=i;}});return bi;});
+/* ───────── 셔틀 (실제 노선·시간표, 차도만) ─────────
+   출처: snu.ac.kr 관악캠퍼스 > 셔틀 정류장 안내(노선별 정류장 순서), 교내셔틀 안내(교내순환 1·2 운행 간격), 건축학과 공지 셔틀 시간표(2025 2학기).
+   교내순환(순환도로, 반시계): 정문→법과대→자연대→농생대→38동→신소재→제2파워플랜트→302동→301동→유전공학연구소→교수회관→기숙사삼거리→국제대학원→수의대→경영대→정문
+     학기 중 평일 08:00~19:00 5~6분 간격(3~4대), 19:00~21:00 20분 간격(1대, 막차 정문 20:50·302동 21:00)
+   호암경유 역방향(시계, 25인승): 302동→301동→에너지자원연→38동→농생대→자연대→문화관→법과대→정문→경영대→수의대→국제대학원→기숙사→BK국제관→가족생활동
+     →호암교수회관→교수아파트→가족생활동→외국인기숙사→연구공원→기숙사→기숙사삼거리→기초과학공동기기원→유전공학연구소→에너지자원연→신소재→302동
+     302동 출발 09:50~17:10 20분 간격(3대). 주말·공휴일은 실제로는 운행하지 않음
+   추정: 교내순환 한 바퀴 20분(4대×5분 간격, 정문→302동 약 9분으로 막차 10분과 비슷), 역방향 한 바퀴 30분(같은 평균 속도).
+     정류장 사이 소요 시간은 길 거리에 비례(달리는 동안 평균 약 330m/게임분 = 시속 20km, 걷기 80m/분의 4배), 정류장마다 정차 0.3분.
+   게임용 증편: 실제 시간표가 없거나 간격이 15분 이상인 시간(저녁·밤·주말, 역방향의 20분 간격 사이)에는 증편 버스가 끼어
+     교내순환 5분, 역방향 10분 간격으로 늘 다닌다. 버스 머리 위 표지와 HUD에 '증편'으로 표시.
+   위치는 게임 시각(tmin)만으로 정해지므로 배속과 상관없이 시간표대로 움직이고, 정류장 도착·출발은 시각 구간으로 검사해 건너뛰지 않는다.
+   정류장 옆에 사람이 있거나 막 탄 사람이 내릴 곳을 고르는 중이면 잠깐 기다렸다가(지연), 다음 구간에서 30% 빨리 달려 시간표를 따라잡는다. */
+const BUS_D=0.3; // 정류장 정차(게임 분)
+const STOP_DEF=[ // [id, 이름, campus.json 정류장 이름, 못 찾으면 쓸 좌표]
+ ["gate","정문",/^서울대정문$/],["law","법과대",/^법대\.사회대입구$/],["nat","자연대",/^자연대\.행정관입구$/],["agr","농생대",/^농생대$/],["d38","38동",/^공대입구$/],
+ ["mat","신소재",/^신소재$/],["pp2","제2파워플랜트",/^제2파워플랜트$/],["d301","301동",/^유회진학술정보관/],["bio","유전공학연구소",/^유전공학연구소/],["fac","교수회관",/^교수회관입구$/],
+ ["dorm3","기숙사삼거리",/^관악사삼거리$/],["gsis","국제대학원",/^국제대학원$/],["vet","수의대",/^수의대입구/],["biz","경영대",/^경영대\.행정대학원$/],
+ ["cul","문화관",/^문화관입구$/],["ener","에너지자원연구소",/^에너지자원신기술연구소$/],["dorm","기숙사",/^학부생활관$/],["bk","BK국제관",/^BK국제관$/],["fam","가족생활동",/^가족생활동$/],
+ ["hoam","호암교수회관",/^호암교수회관$/],["profapt","교수아파트",/교수아파트$/],["intl","외국인기숙사",null,[578,-428]],["rp","연구공원",/^서울대후문\.연구공원$/],["nci","공동기기원",/^공동기기원$/],
+ ["d302","302동",/^302동 공학관/,[80.8,1462]]];
+const isCarNode=i=>comp[i]===best&&ADJ[i].some(e=>e[2]);
+function nearestCarNode(x,z){let bi=-1,bd=1e9;for(let i=0;i<NODES.length;i++){const n=NODES[i];const d=Math.hypot(n[0]-x,n[1]-z);if(d<bd&&isCarNode(i)){bd=d;bi=i;}}return bi;}
+const STOPS=[];
+for(const [id,name,re,fb] of STOP_DEF){const p=re?poiBy(re):null;const c0=p?p.c:fb;if(!c0)continue;const node=nearestCarNode(c0[0],c0[1]);if(node<0)continue;
+  const R=NODES[node],dx=c0[0]-R[0],dz=c0[1]-R[1],dl=Math.hypot(dx,dz);// 표지는 차도에서 정류장 쪽으로 최대 5m
+  const c=dl>1?[R[0]+dx/dl*Math.min(5,dl),R[1]+dz/dl*Math.min(5,dl)]:[R[0]+3,R[1]];STOPS.push({id,name,c,node,lines:[]});}
+const stopById=id=>STOPS.find(s=>s.id===id);
+const BUS_LINES=[
+ {id:"loop",name:"교내순환",T:20,n:4,seq:["gate","law","nat","agr","d38","mat","pp2","d302","d301","bio","fac","dorm3","gsis","vet","biz"],
+  // 실제 시간표 회차인지(정문 출발 시각 기준): 평일 08:00~18:55 5분 간격, 19:10~20:50 20분 간격
+  real:m=>(m>=480&&m<1140)||(m>=1150&&m<=1250.01&&Math.round(m-1150)%20===0)},
+ {id:"rev",name:"호암경유 역방향",T:30,n:3,seq:["d302","d301","ener","d38","agr","nat","cul","law","gate","biz","vet","gsis","dorm","bk","fam","hoam","profapt","fam","intl","rp","dorm","dorm3","nci","bio","ener","mat"],
+  // 302동 출발 09:50~17:10 20분 간격
+  real:m=>m>=589.99&&m<=1030.01&&Math.round(m-590)%20===0}];
+for(const L of BUS_LINES){L.stops=L.seq.map(stopById).filter(Boolean);L.h=L.T/L.n;L.D=BUS_D;
+  const pts=[],si=[];const N=L.stops.length;
+  for(let i=0;i<N;i++){const a=L.stops[i].node,b=L.stops[(i+1)%N].node;let p=astar(a,b,true)||astar(a,b,false)||[a,b];
+    si.push(pts.length?pts.length-1:0);if(pts.length)p=p.slice(1);for(const k of p)pts.push([NODES[k][0],NODES[k][1]]);}
+  const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+  L.pts=pts;L.cum=cum;L.len=cum[cum.length-1];L.sd=si.map(k=>cum[k]);L.sd.push(L.len);// 정류장의 경로상 거리
+  const v=L.len/(L.T-N*L.D);L.v=v;L.arr=[];L.dep=[];let t=0;
+  for(let i=0;i<N;i++){L.arr.push(t);L.dep.push(t+L.D);t+=L.D+Math.max(0.05,(L.sd[i+1]-L.sd[i])/v);}
+  const k=L.T/t;for(let i=0;i<N;i++){L.arr[i]*=k;L.dep[i]=L.arr[i]+L.D;} // 반올림 오차 보정
+  for(const s of L.stops)if(!s.lines.includes(L))s.lines.push(L);}
+// 정류장 목록 순서: 정문 먼저, 302동 마지막(다른 모듈이 STOPS[0]·마지막을 종점으로 씀)
+STOPS.sort((a,b)=>(a.id==="gate"?-1:a.id==="d302"?1:0)-(b.id==="gate"?-1:b.id==="d302"?1:0));
+const LOOP=BUS_LINES[0],busPts=LOOP.pts;
+function linePt(L,d){d=((d%L.len)+L.len)%L.len;const c=L.cum;let lo=0,hi=c.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(c[m]<=d)lo=m;else hi=m;}
+  const a=L.pts[lo],b=L.pts[hi]||a,s=(c[hi]-c[lo])||1,u=Math.min(1,Math.max(0,(d-c[lo])/s));return [a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u];}
+// 회차 안 시각 τ(0~T) → 경로 거리, 정차 중인 정류장 번호
+function lineAt(L,tau){const A=L.arr,N=A.length;let i=N-1;while(i>0&&A[i]>tau)i--;
+  if(tau<=L.dep[i])return {d:L.sd[i],at:i,next:i};
+  const t1=i+1<N?A[i+1]:L.T,u=(tau-L.dep[i])/Math.max(1e-6,t1-L.dep[i]);const e=u-0.3*Math.sin(2*Math.PI*u)/(2*Math.PI);// 정류장 근처에서 살짝 감속
+  return {d:L.sd[i]+e*(L.sd[i+1]-L.sd[i]),at:-1,next:(i+1)%N};}
 const busGeo=new THREE.BoxGeometry(2.5,2.8,9),busMat=new THREE.MeshLambertMaterial({color:"#2e8b57"});
-const buses=[0,Math.floor(busPts.length/2)].map((i,k)=>{const m=new THREE.Mesh(busGeo,busMat);m.castShadow=true;const w=new THREE.Mesh(new THREE.BoxGeometry(2.55,0.9,8.2),new THREE.MeshLambertMaterial({color:"#d8f2e4"}));w.position.y=0.6;m.add(w);scene.add(m);
-  return {i,t:0,dir:k?-1:1,wait:0,x:busPts[i][0],z:busPts[i][1],mesh:m,stop:null};});
+const buses=[];
+for(const L of BUS_LINES)for(let v=0;v<L.n;v++){const m=new THREE.Mesh(busGeo,busMat);m.castShadow=true;const w=new THREE.Mesh(new THREE.BoxGeometry(2.55,0.9,8.2),new THREE.MeshLambertMaterial({color:"#d8f2e4"}));w.position.y=0.6;m.add(w);
+  if(L.id==="rev")m.scale.set(0.9,0.9,0.78);scene.add(m);// 역방향은 25인승
+  buses.push({line:L,v,off:v*L.h-L.D,delay:0,sPrev:null,x:0,z:0,mesh:m,wait:0,stop:null,next:null,extra:false,holding:false,holdKey:null,holdUsed:0,holdReq:0,_w:0,label:null,labelTxt:""});}
 // 정류장 표지
 const stopM=new THREE.MeshLambertMaterial({color:"#f0b33a"});
 for(const s of STOPS){const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,3,6),stopM);pole.position.set(s.c[0],hAt(...s.c)+1.5,s.c[1]);scene.add(pole);const l=makeLabel("셔틀 "+s.name);l.scale.multiplyScalar(0.7);l.position.set(s.c[0],hAt(...s.c)+4.2,s.c[1]);scene.add(l);s.label=l;}
-const BUS_V=300; // 게임 1분에 300m(시속 18km). 정문에서 신소재(약 1.4km)까지 약 6분
-const DWELL=1,DWELL_RIDE=0.3,HOLD_MAX=5; // 정류장 정차(분): 평소, 내가 타고 지나갈 때, 내가 근처에 있을 때 더 기다려 주는 최대
-const cum=[0];for(let i=1;i<busPts.length;i++)cum.push(cum[i-1]+Math.hypot(busPts[i][0]-busPts[i-1][0],busPts[i][1]-busPts[i-1][1]));
-buses.forEach(b=>{b.hold=0;});
-function busPos(b){const j=Math.min(busPts.length-1,Math.max(0,b.i+b.dir));const seg=Math.abs(cum[j]-cum[b.i]);return cum[b.i]+b.dir*b.t*seg;}
-function busEta(stop){const si=STOPS.indexOf(stop),target=cum[stopIdx[si]],end=cum[cum.length-1];let best=1e9;
-  for(const b of buses){if(b.wait>0&&b.stop===stop)return 0;const pos=busPos(b);let d;
-    if(b.dir>0)d=target>=pos?target-pos:(end-pos)+(end-target);else d=target<=pos?pos-target:pos+target;best=Math.min(best,d/BUS_V+ (b.wait>0?b.wait:0));}
-  return Math.round(best);}
-function rideEta(b,st){const pos=busPos(b),end=cum[cum.length-1],tg=cum[stopIdx[STOPS.indexOf(st)]];let d,lo,hi;
-  if(b.dir>0){if(tg>=pos){d=tg-pos;lo=pos;hi=tg;}else{d=(end-pos)+(end-tg);lo=tg;hi=end;}}else{if(tg<=pos){d=pos-tg;lo=tg;hi=pos;}else{d=pos+tg;lo=0;hi=tg;}}
-  const between=stopIdx.filter(i=>cum[i]>lo+1&&cum[i]<hi-1).length;return Math.max(1,Math.round(d/BUS_V+between*DWELL_RIDE+(b.wait>0?b.wait:0)));}
-function alight(b,msg){P.riding=null;P.busDest=null;const P2=busPts[b.i],Q=busPts[Math.min(busPts.length-1,b.i+1)]||P2;let nx=-(Q[1]-P2[1]),nz=Q[0]-P2[0];const L=Math.hypot(nx,nz)||1;
-  P.x=b.x+nx/L*5;P.z=b.z+nz/L*5;if(buildingAt(P.x,P.z)){P.x=b.x-nx/L*5;P.z=b.z-nz/L*5;}{const f=freeSpot(P.x,P.z,b.x,b.z);P.x=f[0];P.z=f[1];}P.obj.visible=true;toast(msg);}
-function busStep(bus,dt){
-  // 남은 시간을 다 쓸 때까지 정차와 이동을 이어서 처리한다 (빠른 배속에서도 정확한 속도)
-  let left=dt,A=busPts[bus.i],Bp=A;
-  for(let guard=0;left>1e-9&&guard<400;guard++){
-    if(bus.wait>0){
-      // 플레이어가 정류장 근처에 있거나, 막 타서 내릴 곳을 고르는 중이면 셔틀이 조금 더 기다려 준다
-      if(((P.riding!==bus&&!P.inside&&Math.hypot(P.x-bus.x,P.z-bus.z)<35)||(P.riding===bus&&!P.busDest))&&bus.hold<HOLD_MAX){const u=Math.min(left,HOLD_MAX-bus.hold);bus.hold+=u;left-=u;continue;}
-      const u=Math.min(left,bus.wait);bus.wait-=u;left-=u;if(bus.wait<=1e-9){bus.wait=0;bus.stop=null;bus.hold=0;}continue;}
-    let j=bus.i+bus.dir;if(j<0||j>=busPts.length){bus.dir*=-1;j=bus.i+bus.dir;}
-    A=busPts[bus.i];Bp=busPts[j];const L=Math.max(0.01,Math.hypot(Bp[0]-A[0],Bp[1]-A[1]));
-    const need=(1-bus.t)*L/BUS_V;
-    if(left<need){bus.t+=left*BUS_V/L;left=0;break;}
-    left-=need;bus.t=0;bus.i=j;bus.x=Bp[0];bus.z=Bp[1];const si=stopIdx.indexOf(j);
-    if(si>=0){const mine=P.riding===bus;bus.hold=0;bus.stop=STOPS[si];bus.wait=mine&&P.busDest&&P.busDest!==STOPS[si]&&P.busDest!=="next"?DWELL_RIDE:DWELL;
-      if(mine&&(P.busDest===STOPS[si]||P.busDest==="next"))alight(bus,STOPS[si].name+" 도착. 하차했어요");}}
-  const P2=busPts[bus.i],Q=busPts[Math.min(busPts.length-1,Math.max(0,bus.i+bus.dir))];
-  if(bus.t===0){bus.x=P2[0];bus.z=P2[1];}else{bus.x=A[0]+(Bp[0]-A[0])*bus.t;bus.z=A[1]+(Bp[1]-A[1])*bus.t;}
-  bus.mesh.position.set(bus.x,hAt(bus.x,bus.z)+1.5,bus.z);if(Q!==P2)bus.mesh.rotation.y=Math.atan2(Q[0]-P2[0],Q[1]-P2[1]);
-}
+const BUS_CATCH=0.3; // 늦으면 이만큼 빨리 달려 따라잡는다
+const busS=b=>tmin-b.off-b.delay; // 버스의 '시간표상 시각'
+const isRealTrip=(L,depAbs)=>{const day=Math.floor(depAbs/1440+1e-6);return day%7<5&&L.real(((depAbs%1440)+1440)%1440);};
+// 시간표상 Δs분 뒤의 일을 실제 몇 분 뒤에 하는지(늦은 버스는 따라잡는 중이라 더 빨리)
+function busDt(b,ds){if(ds<=0)return 0;const cd=b.delay/BUS_CATCH,cs=cd*(1+BUS_CATCH);return ds<=cs?ds/(1+BUS_CATCH):cd+(ds-cs);}
+// (s0,s1] 사이에 지나간 도착/출발 시각들
+function busEvents(L,s0,s1,kind){const out=[],E=kind==="arr"?L.arr:L.dep;if(!(s1>s0))return out;const k0=Math.floor(s0/L.T),k1=Math.min(k0+3,Math.floor(s1/L.T));
+  for(let k=k0;k<=k1;k++)for(let i=0;i<E.length;i++){const e=k*L.T+E[i];if(e>s0&&e<=s1)out.push({i,e,k});}return out.sort((a,b)=>a.e-b.e);}
+function busHoldMax(){return Math.min(6,Math.max(1,3*Math.max(1,speed)/TSCALE));}// 실제 3초쯤, 게임 1~6분
+function busWantsHold(b,st){if(P.riding===b)return !P.busDest;
+  if(P.riding||P.inside)return false;const d=Math.hypot(P.x-b.x,P.z-b.z);return d<30&&d>2;}// 2m 안은 운전 중인 기사(역할)
+function busStep(b,dt){const L=b.line;
+  if(b.wait>b._w+0.01)b.holdReq+=b.wait-b._w;// 다른 모듈이 wait를 늘리면(기사 역할 '기다려 준다') 그만큼 더 선다
+  if(b.delay>0&&!b.holding)b.delay=Math.max(0,b.delay-dt*BUS_CATCH);
+  let s=busS(b);const s0=b.sPrev==null?s:b.sPrev;b.holding=false;
+  if(s>s0&&s-s0<L.T){// 출발 시각을 지나는 순간: 기다릴 이유가 있으면 붙잡는다
+    for(const ev of busEvents(L,s0,s,"dep")){const key=ev.k*100+ev.i;if(b.holdKey!==key){b.holdKey=key;b.holdUsed=0;}
+      const want=b.holdReq>0||busWantsHold(b,L.stops[ev.i]);if(!want||b.holdUsed>=busHoldMax()&&b.holdReq<=0)continue;
+      const over=s-ev.e;b.holdUsed+=over;if(b.holdReq>0)b.holdReq=Math.max(0,b.holdReq-over);b.delay+=over;s=ev.e;b.holding=true;b.holdIdx=ev.i;break;}}
+  // 타고 있으면 지나간 정류장 도착을 차례로 검사해 내릴 곳에서 내린다(배속이 높아도 건너뛰지 않음)
+  if(P.riding===b&&s>s0){const big=s-s0>L.T;for(const ev of busEvents(L,s0,big?s0+L.T:s,"arr")){const st=L.stops[ev.i];
+    if(P.busDest===st||P.busDest==="next"){b.sPrev=s;busPlace(b,s);alight(b,st.name+" 도착. 하차했어요",st);break;}}}
+  b.sPrev=b.holding?s-1e-6:s;busPlace(b,s);b._w=b.wait;}
+function busPlace(b,s){const L=b.line,tau=((s%L.T)+L.T)%L.T,r=b.holding?{d:L.sd[b.holdIdx],at:b.holdIdx,next:b.holdIdx}:lineAt(L,tau);const p=linePt(L,r.d);b.x=p[0];b.z=p[1];
+  b.stop=r.at>=0?L.stops[r.at]:null;b.atIdx=r.at;b.next=r.next;b.wait=b.holding?0.05:r.at>=0?Math.max(L.dep[r.at]-tau,0):0;if(b.wait<=1e-6){b.wait=0;b.stop=null;b.atIdx=-1;}
+  const ex=!isRealTrip(L,s-tau+b.off+L.D);if(ex!==b.extra||!b.label){b.extra=ex;const txt=L.name+(ex?" · 증편":"");if(txt!==b.labelTxt){if(b.label){scene.remove(b.label);b.label.material.map.dispose();b.label.material.dispose();}
+    b.label=makeLabel(txt);b.label.scale.multiplyScalar(0.5);scene.add(b.label);b.labelTxt=txt;}}
+  const q=linePt(L,r.d+4),o=linePt(L,r.d-4),y=hAt(b.x,b.z);b.mesh.position.set(b.x,y+1.5,b.z);if(Math.hypot(q[0]-o[0],q[1]-o[1])>0.5)b.mesh.rotation.y=Math.atan2(q[0]-o[0],q[1]-o[1]);
+  b.label.position.set(b.x,y+5.2,b.z);b.label.visible=P.riding!==b&&Math.hypot(b.x-P.x,b.z-P.z)<160;}
+// 이 버스가 정류장 st에 다음으로 서는 때. after분 뒤 도착하는 사람 기준 {wait(그때부터 기다릴 분), arrIn, depIn, i, depAbs}
+function busNextAt(b,st,after,onlyI){after=after||0;const L=b.line,s=busS(b);let best=null;
+  for(let i=0;i<L.stops.length;i++){if(L.stops[i]!==st||(onlyI!=null&&i!==onlyI))continue;let dep=L.dep[i]+L.T*Math.floor((s-L.dep[i])/L.T);if(dep<s-1e-9)dep+=L.T;
+    for(let g=0;g<4&&busDt(b,dep-s)<after-1e-9;g++)dep+=L.T;const arrIn=busDt(b,dep-L.D-s),depIn=busDt(b,dep-s);
+    const r={bus:b,line:L,i,arrIn,depIn,wait:Math.max(0,arrIn-after),depAbs:dep-L.dep[i]+L.D+b.off};if(!best||r.depIn<best.depIn)best=r;}
+  if(best)best.extra=!isRealTrip(L,best.depAbs);return best;}
+// 정류장 st에 다음 셔틀(노선 지정 가능)
+function nextBusAt(st,lineId,after){let best=null;for(const b of buses){if(lineId&&b.line.id!==lineId)continue;const r=busNextAt(b,st,after);if(r&&(!best||r.arrIn<best.arrIn))best=r;}return best;}
+// 노선 L에서 i번째 정류장 출발부터 정류장 st 도착까지 시간표상 분
+function rideMin(L,i,st){let best=1e9;for(let j=0;j<L.stops.length;j++){if(L.stops[j]!==st||j===i)continue;let d=L.arr[j]-L.dep[i];if(d<=0)d+=L.T;best=Math.min(best,d);}return best;}
+// 타고 있는 버스: 다음 정류장·내릴 곳까지 남은 분
+function busInfo(b){const L=b.line,s=busS(b),tau=((s%L.T)+L.T)%L.T;const ni=b.atIdx>=0?(b.atIdx+1)%L.stops.length:b.next;
+  let dn=L.arr[ni]-tau;if(dn<=0)dn+=L.T;const out={line:L,extra:b.extra,stop:b.stop,next:L.stops[ni],nextMin:busDt(b,dn),dest:null,destMin:null};
+  const dst=P.riding===b&&P.busDest&&P.busDest!=="next"?P.busDest:null;
+  if(dst){let m=1e9;for(let j=0;j<L.stops.length;j++){if(L.stops[j]!==dst)continue;let d=L.arr[j]-tau;if(d<=1e-6)d+=L.T;m=Math.min(m,d);}out.dest=dst;out.destMin=m<1e8?busDt(b,m):null;}return out;}
+function busEta(stop){const r=nextBusAt(stop);return r?Math.round(r.wait):99;}
+function alight(b,msg,st){P.riding=null;P.busDest=null;const c=st?st.c:[b.x,b.z];P.x=c[0];P.z=c[1];
+  if(buildingAt(P.x,P.z)){const f=freeSpot(P.x,P.z,b.x,b.z);P.x=f[0];P.z=f[1];}P.obj.visible=true;toast(msg);}
+function boardBus(b,dest,card){P.riding=b;b.holdUsed=0;P.busDest=dest||null;P.walkFlag=false;P.mt=null;badge("bus","셔틀 첫 탑승");if(card&&!dest)chooseDest(b);return true;}
+const fmtBusMin=m=>m<0.5?"곧 도착":"약 "+Math.round(m)+"분 후";
+const SH={LINES:BUS_LINES,STOPS,buses,stopById,nextBusAt,busNextAt,rideMin,busInfo,boardBus,alight,linePt,isRealTrip,fmtBusMin,D:BUS_D};// 첫 위치는 첫 simStep에서
 /* ───────── 소문, 피드 ───────── */
 const rumors=[];let rid=0;const feed=[];
 function post(who,txt){feed.unshift({who,txt,t:fmt(tmin)});if(feed.length>14)feed.pop();sideDirty=true;}
@@ -589,22 +656,24 @@ function nearbyBuilding(r){let best=null,bd=r;const gx=Math.floor(P.x/GRID),gz=M
     if(P.x<b.bb[0]-r||P.x>b.bb[2]+r||P.z<b.bb[1]-r||P.z>b.bb[3]+r)continue;let d=1e9;for(let k=0,m=b.p.length-1;k<b.p.length;m=k++)d=Math.min(d,segDist(P.x,P.z,b.p[m],b.p[k]));if(d<bd){bd=d;best=b;}}}
   return best;}
 let facing=null; // 가까운 건물
-function chooseDest(b){const here=b.stop;cardOpen("셔틀 탑승","어디서 내릴까요?",`<p class="note">정류장에 도착하면 자동으로 내려요. 창을 닫으면 다음 정류장에서 E로 내릴 수 있어요.</p>`);
-  for(const st of STOPS){if(st===here)continue;act(st.name+" (약 "+rideEta(b,st)+"분)",()=>{P.busDest=st;if(b.wait>0)b.wait=Math.min(b.wait,0.5);$("card").hidden=true;toast(st.name+"에서 내려요");},st===STOPS[STOPS.length-1]||st===STOPS[0]);}}
+function chooseDest(b){const L=b.line,here=b.stop;cardOpen("셔틀 탑승",L.name+(b.extra?" · 증편":"")+" · 어디서 내릴까요?",`<p class="note">${esc(L.name)} 노선 순서대로예요. 정류장에 도착하면 자동으로 내려요. 창을 닫으면 E로 다음 정류장에서 내릴 수 있어요.</p>`);
+  const s=busS(b),tau=((s%L.T)+L.T)%L.T,N=L.stops.length,i0=b.atIdx>=0?b.atIdx+1:b.next,seen=new Set([here]);
+  for(let k=0;k<N;k++){const j=(i0+k)%N,st=L.stops[j];if(seen.has(st))continue;seen.add(st);let d=L.arr[j]-tau;if(d<=1e-6)d+=L.T;const m=busDt(b,d);
+    act(st.name+" (약 "+Math.max(1,Math.round(m))+"분)",()=>{P.busDest=st;$("card").hidden=true;toast(st.name+"에서 내려요");},st===STOPS[STOPS.length-1]||st===STOPS[0]);}}
 function interact(){
   if(SM.on)return;
   if(!$("card").hidden&&!P.inside){closeCard();return;}
   if(P.inside){exitBuilding();return;}
-  if(P.riding){const b=P.riding;if(b.wait>0&&b.stop){alight(b,b.stop.name+" 하차");}else{P.busDest="next";toast("다음 정류장에서 내려요");}return;}
+  if(P.riding){const b=P.riding;if(b.wait>0&&b.stop){alight(b,b.stop.name+" 하차",b.stop);}else{P.busDest="next";toast("다음 정류장에서 내려요");}return;}
   if(HK("interact"))return;
   const t=nearestTalkable(6);if(t){openTalk(t);return;}
-  const b=boardableBus();if(b){P.riding=b;b.hold=0;P.busDest=null;P.walkFlag=false;P.mt=null;badge("bus","셔틀 첫 탑승");chooseDest(b);return;}
+  const b=boardableBus();if(b){boardBus(b,null,true);return;}
   if(facing){enterBuilding(facing);return;}
   const s=nearStop();if(s)waitBus(s);
 }
 function waitBus(s){// 정류장에서 E: 셔틀이 올 때까지 시간을 빨리 감는다 (최대 45분)
   let w=0;while(!boardableBus()&&w<45){simStep(0.25,true);w+=0.25;}
-  const b=boardableBus();toast(b?`${Math.round(w)}분 기다려 셔틀이 왔어요. E로 타기`:`45분을 기다렸지만 셔틀이 오지 않았어요`);}
+  const b=boardableBus();toast(b?`${Math.round(w)}분 기다려 ${b.line.name}${b.extra?"(증편)":""} 셔틀이 왔어요. E로 타기`:`45분을 기다렸지만 셔틀이 오지 않았어요`);}
 function closeCard(){if(P.inside){exitBuilding();return;}$("card").hidden=true;}
 function cardOpen(title,sub,html){$("cwho").innerHTML=esc(title)+(sub?` <small>${esc(sub)}</small>`:"");$("cbody").innerHTML=html;$("cacts").innerHTML="";$("card").hidden=false;}
 function act(label,fn,pri){const b=document.createElement("button");b.type="button";b.textContent=label;if(pri)b.className="pri";b.onclick=fn;$("cacts").appendChild(b);return b;}
@@ -767,18 +836,20 @@ function flushHud(){
   $("clock").textContent=fmt(tmin);const d=dayIdx();$("day").textContent=dateOf(d);
   $("stv").textContent=Math.round(P.st);$("stb").style.width=P.st+"%";$("stb").style.background=P.st<25?"var(--rose)":"var(--teal)";
   $("gpa").textContent=P.gpa.toFixed(2);$("rep").textContent=P.rep;$("pay").textContent=P.pay.toLocaleString()+"원";
-  let where=P.riding?"셔틀 안":P.inside?P.inside.label:null;
+  let where=P.riding?"셔틀 안 · "+P.riding.line.name:P.inside?P.inside.label:null;
   if(!where){if(BUDLE&&pip(P.x,P.z,BUDLE.p))where="버들골 (쉬면 체력 회복)";else{let nb=null,nd=60;for(const b of NAMED){const dd=Math.hypot(b.c[0]-P.x,b.c[1]-P.z);if(dd<nd){nd=dd;nb=b;}}where=(nb?nb.label+" 근처 · ":"")+"해발 "+Math.round(hAt(P.x,P.z)+BASE)+"m";}}
   $("where").textContent=where;
   let hint=null;const s=nearStop();
   if(SM.on)hint=null;
   else if(P.inside)hint=`<kbd>E</kbd> ${esc(P.inside.label)}에서 나가기`;
-  else if(P.riding)hint=P.riding.wait>0&&P.riding.stop?`<kbd>E</kbd> ${esc(P.riding.stop.name)}에서 내리기`:(P.busDest&&P.busDest!=="next"?`셔틀 이동 중 · ${esc(P.busDest.name)}에서 자동 하차`:P.busDest==="next"?"셔틀 이동 중 · 다음 정류장에서 하차":"셔틀 이동 중 · E로 다음 정류장 하차 예약");
+  else if(P.riding){const b=P.riding,I=busInfo(b),ln=esc(b.line.name)+(b.extra?" (증편)":"");// 셔틀 HUD: 다음 정류장·내릴 곳 도착 예정
+    hint=b.wait>0&&b.stop?`<kbd>E</kbd> ${esc(b.stop.name)}에서 내리기 · ${ln} 곧 출발`+(I.dest?` · ${esc(I.dest.name)} ${fmtBusMin(I.destMin)}`:"")
+      :`🚌 ${ln} · 다음 ${esc(I.next.name)} ${fmtBusMin(I.nextMin)}`+(I.dest?` · ${esc(I.dest.name)}에서 자동 하차 (${fmtBusMin(I.destMin)})`:P.busDest==="next"?" · 다음 정류장에서 하차":" · <kbd>E</kbd> 다음 정류장에서 내리기");}
   else{const t=nearestTalkable(6),bb=boardableBus();
     if(t)hint=`<kbd>E</kbd> ${esc(t.name)}${t.arch?" ("+ARCH[t.arch].label+")":""}에게 말 걸기`;
-    else if(bb)hint=`<kbd>E</kbd> 셔틀 타기${bb.stop?" ("+esc(bb.stop.name)+")":""}`;
+    else if(bb)hint=`<kbd>E</kbd> 셔틀 타기 · ${esc(bb.line.name)}${bb.extra?" · 증편":""}${bb.stop?" · "+esc(bb.stop.name):""}`;
     else if(facing)hint=`<kbd>E</kbd> ${esc(facing.label||"이름 없는 건물")} 들어가기`;
-    else if(s)hint=`${esc(s.name)} 정류장 · 다음 셔틀 약 ${busEta(s)}분 후 · <kbd>E</kbd> 기다리기`;}
+    else if(s)hint=`${esc(s.name)} 정류장 · `+s.lines.map(L=>{const r=nextBusAt(s,L.id);return r?`${esc(L.name)} ${r.wait<0.5?"곧 도착":"약 "+Math.round(r.wait)+"분"}${r.extra?"(증편)":""}`:"";}).filter(Boolean).join(" · ")+` · <kbd>E</kbd> 기다리기`;}
   {const h2=HK("hint",hint);if(h2!==undefined)hint=h2;}
   const he=$("hint");if(hint&&($("card").hidden||P.inside)&&!(P.inside&&!$("card").hidden)){he.innerHTML=hint;he.hidden=false;}else he.hidden=true;
 }
@@ -993,7 +1064,7 @@ function welcome(){const g=PHOTOS.find(p=>p.match==="__GATE__");
   TREES.trunk.visible=false;TREES.kenney=true;
 }catch(e){console.warn("나무 모델 교체 실패",e);}})();
 requestAnimationFrame(frame);
-window.__g={astar,renderer,skyDome,RAIN,MATS,HK,say,nearestNode,makeQuest,OUT_GATE,OUT_E,npcLeave,welcome,cardOpen,act,toast,post,badge,renderBuildingCard,skipMinutes,closeCard,newDayClasses,mkSched,sleep,walkTo,makeLabel,person,scene,D,BASE,LECTS,LABS,LIBS,DORMS,CLUBS,LIB,SU,ADMIN,ARCH,LINES,buildTT,isUG,isGrad,roomName,dateOf,hourOf,dayIdx,poiBy,GATE,BUDLE,JAHA,checkQuests,attendCheck,get speed(){return speed},markSide:()=>{sideDirty=true},COURSES,LECT_AT,BYDONG,setMajor,showTT,pickMajor,nowLectures,wday,pick:(x,y)=>{mv.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(mv,camera);const objs=[ground];for(const b of B)if(!b.collapsed)objs.push(b.ch?b.ch.im:b.mesh);const h=ray.intersectObjects(objs,false)[0];if(!h||h.object===ground)return null;return B.find(b=>b.mesh===h.object||(b.ch&&b.ch.im===h.object))||null;},joy,enableTouch,get camDist(){return camDist},camera,freeSpot,buildingAt,P,npcs,B,NAMED,STOPS,buses,get t(){return tmin},set t(v){tmin=v},simStep,enterBuilding,exitBuilding,openTalk,busPts,NODES,interact,nearStop,boardableBus,busEta,nearbyBuilding,SM,setSmash,hitAt,smashRay,restoreAll,smashResult,selectWeapon,FOODS,activeRumor,CATS,setSpeed,get facing(){return facing},hAt,keys};
+window.__g={astar,renderer,skyDome,RAIN,MATS,HK,say,nearestNode,makeQuest,OUT_GATE,OUT_E,npcLeave,welcome,cardOpen,act,toast,post,badge,renderBuildingCard,skipMinutes,closeCard,newDayClasses,mkSched,sleep,walkTo,makeLabel,person,scene,D,BASE,LECTS,LABS,LIBS,DORMS,CLUBS,LIB,SU,ADMIN,ARCH,LINES,buildTT,isUG,isGrad,roomName,dateOf,hourOf,dayIdx,poiBy,GATE,BUDLE,JAHA,checkQuests,attendCheck,get speed(){return speed},markSide:()=>{sideDirty=true},COURSES,LECT_AT,BYDONG,setMajor,showTT,pickMajor,nowLectures,wday,pick:(x,y)=>{mv.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(mv,camera);const objs=[ground];for(const b of B)if(!b.collapsed)objs.push(b.ch?b.ch.im:b.mesh);const h=ray.intersectObjects(objs,false)[0];if(!h||h.object===ground)return null;return B.find(b=>b.mesh===h.object||(b.ch&&b.ch.im===h.object))||null;},joy,enableTouch,get camDist(){return camDist},camera,freeSpot,buildingAt,P,npcs,B,NAMED,STOPS,buses,get t(){return tmin},set t(v){tmin=v},simStep,enterBuilding,exitBuilding,openTalk,busPts,NODES,interact,nearStop,boardableBus,busEta,SH,nearbyBuilding,SM,setSmash,hitAt,smashRay,restoreAll,smashResult,selectWeapon,FOODS,activeRumor,CATS,setSpeed,get facing(){return facing},hAt,keys};
 if(HK("init",window.__g)!==true)welcome();
 }
 </script>
@@ -1007,3 +1078,4 @@ if(HK("init",window.__g)!==true)welcome();
 <script src="quest-nav.js"></script><!-- 퀘스트 길찾기: 추적기·경로 표시·자동 이동·웨이포인트 (quest-nav.js) -->
 <script src="landmarks.js"></script><!-- 랜드마크·조형물·조경: 총장잔디·아크로·자하연·폭포·기념탑·OSM 계단, window.Landmarks (landmarks.js) -->
 <script src="icons.js"></script><!-- 아이템·UI 아이콘 SVG 약 100종, window.Icons.get(id) (icons.js, icons/) -->
+<script src="shuttle.js"></script><!-- 셔틀 길찾기 API: 걷기·셔틀 비교, 자동 탑승/하차, window.Shuttle (shuttle.js) -->

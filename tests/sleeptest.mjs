@@ -195,7 +195,7 @@ test("공동 목표: 걸음을 서버가 합치고, 채우면 모두에게 알�
   const s = mkStore(); let w = new World(s);
   const a = await mkChar(w, "걷는이", { x: 0, z: 0 }), b = await mkChar(w, "읽는이", { x: 5, z: 5 });
   const g = w.ensureGoal(); g.k = "walk"; g.target = 50; g.val = 0; g.by = {}; g.done = false;
-  for (let i = 1; i <= 8; i++) { adv(300); await a.say({ t: "p", x: i * 8, z: 0, mv: 1 }); }
+  for (let i = 1; i <= 12; i++) { adv(300); await a.say({ t: "p", x: i * 5, z: 0, mv: 1 }); }
   const d = a.last("goalDone"); assert.ok(d && d.goal.done && d.goal.mine >= 50, JSON.stringify(a.out.slice(-2)));
   assert.equal(b.last("goalDone").goal.mine, 0);
   adv(300); await a.say({ t: "p", x: 2000, z: 0, mv: 1 });     // 순간이동은 세지 않는다

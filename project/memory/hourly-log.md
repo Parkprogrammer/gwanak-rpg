@@ -3,6 +3,20 @@
 매시간 도는 예약 작업이 회차마다 몇 줄 덧붙인다. 같은 일을 반복하지 않도록 먼저 읽을 것.
 측정 도구: `tests/bldgshots.js`(swiftshader 1100×700, 기본 `?gfx=low`, 장면별 renderer.info.render.calls, 삼각형, `Q=bld=0`, `HOUR=21`, `VIEWS=gate,lib,...`, `MOBILE=1`).
 
+## 2026-11-30 05:10 KST, 14회차
+- 한 일:
+  - **겨울 가로수 잎 진 모양**(13회차 후보 1): roads.js 가로수 수관 InstancedMesh(cn)의 geometry 를 겨울에만 갈아 끼움(큰 가지 5개, 잔가지 15개, 삼각 기둥, 비색인 병합). 인스턴스 행렬과 그리기 호출은 그대로, 그림자도 앙상해짐. 겨울 색은 회갈색 #6b5d50 위주, 30%만 눈빛 #b4b2ad. Roads.streetTreeShape(s).
+  - 딴짓 도감 20칸째 dusk 노을 맛집(17.5~19.3시, 정문보다 50m 높은 곳, 가만히 30초). 영어 quirks.js 쌍과 i18n-en-2.js, 위키 quirks.md, changelog.md, quirkstest.js 한 줄(브라우저 테스트는 안 돌림).
+  - 가을 잔디(13회차 후보 2)는 tour.js 가을 tint(#ffd9a8, 발광 #3a1e00)를 낮춰 봤는데, 버들골 사진에서 연두 잔디 색이 그대로였다. 잔디는 tour.js findMats 가 잡는 큰 PlaneGeometry 가 아니라 다른 땅 셰이더(textures.js) 쪽인 듯해서 되돌림(커밋 안 함). 가까운 비탈의 주황 얼룩은 forest.js 숲 지붕(SEA_CAN autumn).
+  - 계절 바꿈 직후 4.5초 안에 찍은 사진에 단풍 색이 남아 보였는데, 6초 뒤 인스턴스 색을 세어 보니 되돌아와 있었다(details.js 2초, landmarks 3초 주기와 swiftshader 느린 프레임 탓). 버그 아님. seasonshots 대기를 늘리거나 SEA.check() 를 직접 부르면 됨.
+- 커밋: 6370cbd(겨울 가로수), bfeb4f2(노을 맛집), 이 기록.
+- 다음 후보:
+  1. 가을 잔디 연두: textures.js 땅 셰이더에 계절 uniform(가을 짚빛 섞기 0.3, 겨울은 눈 셰이더가 있는지 먼저 확인). tour.js groundM 이 실제로 어떤 메시인지 `__g.scene` 에서 확인할 것.
+  2. 가을 숲 지붕(forest.js SEA_CAN autumn) 가까이서 아직 주황 얼룩이 강함(버들골 앞 비탈). 바닥 갈색 쪽 채도를 더.
+  3. seasonshots.js 계절 바꾼 뒤 Forest/details/landmarks check 를 직접 불러 대기 줄이기.
+  4. 그리기 호출: 건물 b.mesh 멀리용 병합(tools/proto/bldg-merge.js).
+  5. 영어판 memes.js 1366줄.
+
 ## 2026-11-30 04:10 KST, 13회차
 - 한 일:
   - 계절 화면 점검 도구 `tests/seasonshots.js`(SEASONS, VIEWS=edge,budle,garden,lake,mountain, ?gfx=low, 장마다 sea_<계절>_<시점>.png). 캔버스 화소는 preserveDrawingBuffer 가 꺼져 0 으로 읽히므로 PNG 를 PIL 로 잰다.

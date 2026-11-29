@@ -77,10 +77,10 @@ const QK={story:"main",legend:"event",boss:"event",sem:"event",board:"daily",tou
 let G=null;const providers=[];const listeners={};
 const emit=(ev,...a)=>{for(const f of listeners[ev]||[])try{f(...a);}catch(e){console.warn("QuestNav",ev,e);}};
 let items=[],byId=new Map(),lastList=0;
-let trackedId=null,lastTrackT=0;const arrived=new Set(),alerted=new Set(),customs=new Map();
+let trackedId=null,lastTrackT=0,lastTitle="";const arrived=new Set(),arriveShown=new Set(),alerted=new Set(),customs=new Map();
 let auto=null,path=null,lastPathT=0,busPlan=null,busT=0;
 const sfx=n=>{try{window.__audio&&__audio.play&&__audio.play(n);}catch(_){}};
-const toast=m=>{try{G.toast(m);}catch(_){}};
+const toastT=new Map();const toast=(m,gap)=>{const now=performance.now(),k=String(m);if(now-(toastT.get(k)||-1e9)<(gap||4000))return;toastT.set(k,now);if(toastT.size>60)for(const [x,t] of toastT)if(now-t>120000)toastT.delete(x);try{G.toast(m);}catch(_){}}; // 같은 알림은 일정 시간 안에 한 번만(BUG-020)
 const isB=o=>!!(o&&Array.isArray(o.p)&&o.c&&o.door!=null);
 
 /* ───────── 장소 이름 → 좌표 ───────── */
@@ -104,9 +104,11 @@ function coreProvider(){const out=[],P=G.P,nowM=G.t%1440,h=G.hourOf();
     const base={title:q.title,sub:q.from&&q.from.name?q.from.name:"",kind,match:[q.title]};
     if(q.type==="cat"){const c=(G.CATS||[]).find(c=>c.name===q.target);if(!c)continue;o={...base,x:c.x,z:c.z,moving:true,r:8,sub:base.sub+", 고양이는 돌아다녀요"};}
     else if(isB(tg))o={...base,b:tg,inside:q.type==="deliver"||q.type==="food"||kind==="class"||!!q.rpg};
-    else if(tg&&tg.c){if(tg.top===-999&&!tg.label)continue;o={...base,x:tg.c[0],z:tg.c[1],r:tg.r?Math.max(8,Math.min(40,tg.r)):10};}
+    else if(tg&&tg.c){const lost=tg.top===-999;if(lost&&!tg.label)continue;const c=tg.c;o={...base,x:c[0],z:c[1],r:tg.r?Math.max(8,Math.min(40,tg.r)):10};
+      // 말 걸기 목표처럼 좌표가 getter(움직이는 NPC)면 따라가고, 그 NPC가 근처에 없어 좌표가 내 위치로 대신 채워졌으면 도착으로 치지 않는다(BUG-020)
+      if(Object.getOwnPropertyDescriptor(tg,"c")&&Object.getOwnPropertyDescriptor(tg,"c").get)o.moving=true;if(lost){o.noArrive=true;o.sub=(o.sub?o.sub+" · ":"")+"지금 근처에 없어요";}}
     else continue;
-    const tl=isB(tg)?tg.i:tg&&tg.c?Math.round(tg.c[0])+","+Math.round(tg.c[1]):q.target;
+    const tl=isB(tg)?tg.i:tg&&tg.c?(tg.label?"@"+tg.label:Math.round(tg.c[0])+","+Math.round(tg.c[1])):q.target; // 좌표가 움직여도 id가 바뀌지 않게 이름 우선(BUG-020)
     o.id="pq:"+(q.uid||k+":"+(q.lm||q.boss||tl)+":"+String(q.title||"").replace(/[\d/()\s]+/g,""));
     if(Array.isArray(q.reward))o.reward=Math.min(100,q.reward[0]*10+q.reward[1]/400);else if(kind==="main")o.reward=40;else if(k==="boss")o.reward=60;
     out.push(o);}
@@ -134,7 +136,7 @@ function norm(raw,src){if(!raw||raw.done||!raw.id)return null;let b=isB(raw.b)?r
   let gx=x,gz=z;if(b&&G.NODES[b.door]){gx=G.NODES[b.door][0];gz=G.NODES[b.door][1];}
   const gy=G.hAt(x,z);const top=typeof raw.y==="number"?raw.y:b?Math.max(b.top||gy+12,gy+6)+4:gy+4;
   return {id:String(raw.id),title:String(raw.title||"목표"),sub:raw.sub||"",kind,icon:raw.icon||K.ic,col:raw.col||K.col,x,z,b,inside:!!(b&&(raw.inside!==false)),gx,gz,gy,top,
-    priority:typeof raw.priority==="number"?raw.priority:K.pri,until:raw.until||0,startsIn:raw.startsIn,reward:raw.reward||0,moving:!!raw.moving,r:raw.r||(b?9:10),src,match:raw.match||[raw.title],raw};}
+    priority:typeof raw.priority==="number"?raw.priority:K.pri,until:raw.until||0,startsIn:raw.startsIn,reward:raw.reward||0,moving:!!raw.moving,noArrive:!!raw.noArrive,r:raw.r||(b?9:10),src,match:raw.match||[raw.title],raw};}
 function score(it,d){let s=it.priority-d/25+(it.reward||0)*0.6;if(it.until){const left=(it.until-Date.now())/60000;if(left>0&&left<15)s+=60;}return s;}
 function refresh(force){if(!G)return items;const now=performance.now();if(!force&&now-lastList<900)return items;lastList=now;const P=G.P;
   const raw=[];const run=(fn,name)=>{try{const r=fn(G);if(Array.isArray(r))for(const o of r)raw.push([o,name]);}catch(e){if(!fn.__warned){fn.__warned=1;console.warn("QuestNav provider 오류",name,e);}}};
@@ -150,7 +152,7 @@ function recommend(){const L=refresh();if(!L.length)return [];const out=[],used=
   for(const it of L)add(it,"");return out;}
 
 /* ───────── 추적 ───────── */
-function current(){return trackedId?byId.get(trackedId)||null:null;}
+function current(){const it=trackedId?byId.get(trackedId)||null:null;if(it)lastTitle=it.title;return it;}
 function track(id,quiet){refresh(true);if(id&&!byId.has(id)){id=null;}
   if(!id){const r=recommend()[0];id=r?r.item.id:null;}
   if(id===trackedId)return current();
@@ -191,7 +193,7 @@ function computePath(it){const [gx,gz]=goalOf(it);const r=route(gx,gz,it.b);
 function progress(){if(!path)return;const P=G.P,pts=path.pts;let best=1e9,bi=path.i,bt=0;
   for(let i=Math.max(0,path.i-3);i<Math.min(pts.length-1,path.i+40);i++){const a=pts[i],b=pts[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L=dx*dx+dz*dz||1e-6;const t=clamp(((P.x-a[0])*dx+(P.z-a[1])*dz)/L,0,1);const d=Math.hypot(P.x-a[0]-dx*t,P.z-a[1]-dz*t);if(d<best){best=d;bi=i;bt=t;}}
   path.i=bi;path.off=best;path.along=path.cum[bi]+bt*(path.cum[bi+1]-path.cum[bi]||0);path.left=Math.max(0,path.total-path.along)+best;}
-function ensurePath(it){if(!it){path=null;return null;}const P=G.P;const now=performance.now();
+function ensurePath(it){if(!it||it.noArrive){path=null;return null;}const P=G.P;const now=performance.now();
   if(P.riding){if(path)progress();return path;}
   const [gx,gz]=goalOf(it);
   const stale=!path||path.id!==it.id||Math.hypot(path.gx-gx,path.gz-gz)>(it.moving?10:3);
@@ -236,6 +238,7 @@ function autoTo(id,opt){opt=opt||{};if(!G)return false;refresh(true);if(id)track
   if(!it){toast("갈 목표가 없어요. 사람들에게 말을 걸어 부탁을 받아 보세요");return false;}
   const P=G.P;if(G.SM&&G.SM.on){toast("부수기 모드에서는 자동 이동을 쓸 수 없어요");return false;}
   if(P.inside===it.b&&it.b){toast("이미 도착했어요: "+it.title);return false;}
+  if(it.noArrive){toast("찾는 사람이 지금 근처에 없어요: "+it.title);return false;}
   if(P.riding){toast("셔틀에서 내린 뒤 자동 이동할게요");auto={id:it.id,leg:"waitAlight",tries:0};renderTracker(true);return true;}
   if(P.inside){try{G.exitBuilding();}catch(_){}}
   if(auto)stop(true);
@@ -247,10 +250,10 @@ function autoTo(id,opt){opt=opt||{};if(!G)return false;refresh(true);if(id)track
 function stop(quiet,why){if(!auto)return;setRun(false);const a=auto;auto=null;const P=G.P;
   if(quiet!=="keep"&&P.route===a.route){P.mt=null;P.route=[];}
   if(!quiet){toast(why||"자동 이동을 멈췄어요");sfx("close");}if(quiet!=="keep")emit("cancel",a.id,why||"");renderTracker(true);}
-function arrivedAt(it){const P=G.P;if(it.b){if(P.inside===it.b)return true;if(G.facing===it.b)return true;if(Math.hypot(P.x-it.gx,P.z-it.gz)<it.r)return true;return false;}
+function arrivedAt(it){const P=G.P;if(it.noArrive)return false;if(it.b){if(P.inside===it.b)return true;if(G.facing===it.b)return true;if(Math.hypot(P.x-it.gx,P.z-it.gz)<it.r)return true;return false;}
   return Math.hypot(P.x-it.x,P.z-it.z)<it.r;}
 function onArrive(it,byAuto){if(arrived.has(it.id))return;arrived.add(it.id);sfx("good");
-  const msg=it.b&&it.inside&&G.P.inside!==it.b?`📍 도착: ${it.title}, E로 ${it.b.label||"건물"} 들어가기`:`📍 도착: ${it.title}`;toast(msg);emit("arrive",it);
+  const msg=it.b&&it.inside&&G.P.inside!==it.b?`📍 도착: ${it.title} · E로 ${it.b.label||"건물"} 들어가기`:`📍 도착: ${it.title}`;if(!arriveShown.has(it.title)){arriveShown.add(it.title);if(arriveShown.size>200)arriveShown.delete(arriveShown.values().next().value);toast(msg,60000);}emit("arrive",it); // 도착 알림은 목표(제목)당 한 번(BUG-020)
   if(it.b&&it.inside&&S.autoEnter&&byAuto&&!G.P.inside){setTimeout(()=>{try{if(!G.P.inside&&!G.P.riding)G.enterBuilding(it.b);}catch(_){}},400);}
   if(it.id.startsWith("pt:")){customs.delete(it.id);}
   if(it.id.startsWith("wp:")){const i=wps.findIndex(w=>w.id===it.id);if(i>=0)wps.splice(i,1);refresh(true);
@@ -282,7 +285,7 @@ function autoStep(){if(!auto)return;const P=G.P;const it=byId.get(auto.id);
     if(auto.chkLeft-left<2){if(++auto.tries>5){stop(false,"길이 막혔어요. 직접 조금 움직여 주세요");return;}walk(it.gx,it.gz,it.b);return;}
     auto.chk=performance.now();auto.chkLeft=left;}
   if(!P.mt){// 길 끝인데 아직 아님: 건물에 막혔거나 경로가 짧게 끝남
-    if(Math.hypot(P.x-it.gx,P.z-it.gz)<Math.max(22,it.r*2)){onArrive(it,true);stop("keep");return;}
+    if(Math.hypot(P.x-it.gx,P.z-it.gz)<Math.max(22,it.r*2)){if(it.noArrive){stop(false,"찾는 사람이 근처에 없어요. 조금 뒤에 다시 해 보세요");return;}onArrive(it,true);stop("keep");return;}
     if(++auto.tries>5){stop(false,"길이 막혔어요. 직접 조금 움직여 주세요");return;}walk(it.gx,it.gz,it.b);}}
 
 /* ───────── 3D 표시 ───────── */
@@ -312,7 +315,7 @@ function draw3D(now){if(!trail)return;const P=G.P,it=current();
   else if(!hide&&S.trail&&!P.inside&&!P.riding&&P.mt&&!auto){/* 다른 곳을 눌러 걷는 중이면 그 길도 흰 화살표로 */}
   trail.count=n;if(n){trail.instanceMatrix.needsUpdate=true;if(trail.instanceColor)trail.instanceColor.needsUpdate=true;}
   // 목표 마커: 빛기둥 + 떠 있는 보석 + 바닥 고리
-  const show=!hide&&S.marker&&!(it.b&&P.inside===it.b);marker.visible=show;
+  const show=!hide&&S.marker&&!it.noArrive&&!(it.b&&P.inside===it.b);marker.visible=show;
   if(show){const u=marker.userData,col=tmpC.set(it.col);u.beam.material.color.copy(col);u.gem.material.color.copy(col);u.ring.material.color.copy(col);
     const d=Math.hypot(P.x-it.x,P.z-it.z);const near=d<25;
     marker.position.set(it.x,it.gy,it.z);u.gem.position.y=(it.top-it.gy)+Math.sin(now/350)*0.6;u.gem.rotation.y=now/500;u.gem.scale.setScalar(clamp(d/60,1,4));
@@ -414,10 +417,11 @@ function renderSettings(){const el=T.querySelector(".qset");el.hidden=!setOpen;i
   el.querySelectorAll("input").forEach(i=>i.onchange=()=>{set(i.dataset.k,i.checked);});}
 function set(k,v){if(!(k in DEF))return;S[k]=v;save();if(k==="fold")applyFold();renderSettings();renderTracker(true);}
 function rowMeta(it){const left=pathLeft(it);const sp=(S.run?RUN:WALK);const min=Math.max(1,Math.round(left/sp));let extra="";
-  if(it.startsIn!=null){extra=it.startsIn>0?`, <span class="${it.startsIn<=10?"urg":""}">시작까지 ${it.startsIn}분</span>`:`, <span class="urg">진행 중</span>`;if(it.startsIn>0&&min>it.startsIn)extra+=` <span class="urg">늦어요!</span>`;}
-  else if(it.until){const s=Math.max(0,Math.round((it.until-Date.now())/1000));extra=`, <span class="urg">⏳ ${s>=60?Math.floor(s/60)+"분 "+String(s%60).padStart(2,"0")+"초":s+"초"}</span>`;}
-  if(arrivedAt(it))return `도착!${it.b&&it.inside&&G.P.inside!==it.b?", E로 들어가기":""}`+extra;
-  return `${it===current()&&path&&path.id===it.id?"":"약 "}${distTxt(left)}, ${S.run?"뛰어서":"걸어서"} ${min}분`+extra;}
+  if(it.startsIn!=null){extra=it.startsIn>0?` · <span class="${it.startsIn<=10?"urg":""}">시작까지 ${it.startsIn}분</span>`:` · <span class="urg">진행 중</span>`;if(it.startsIn>0&&min>it.startsIn)extra+=` <span class="urg">늦어요!</span>`;}
+  else if(it.until){const s=Math.max(0,Math.round((it.until-Date.now())/1000));extra=` · <span class="urg">⏳ ${s>=60?Math.floor(s/60)+"분 "+String(s%60).padStart(2,"0")+"초":s+"초"}</span>`;}
+  if(it.noArrive)return "찾는 사람이 지금 근처에 없어요"+extra; // 내 위치로 대신 채운 좌표라 거리·도착을 보이지 않는다(BUG-020)
+  if(arrivedAt(it))return `도착!${it.b&&it.inside&&G.P.inside!==it.b?" · E로 들어가기":""}`+extra;
+  return `${it===current()&&path&&path.id===it.id?"":"약 "}${distTxt(left)} · ${S.run?"뛰어서":"걸어서"} ${min}분`+extra;}
 function renderTracker(force){if(!T||!G)return;const L=refresh();const cur=current();
   const rec=recommend();const others=rec.filter(r=>!cur||r.item.id!==cur.id).slice(0,cur?2:3);
   const key=(cur?cur.id+"|"+cur.title:"-")+"#"+others.map(r=>r.item.id+r.item.title+r.why).join("|")+"#"+(auto?auto.id+auto.leg:"")+"#"+L.length+(canTp()?"T":"");
@@ -451,7 +455,7 @@ function freeRect(){const now=performance.now();if(frC&&now-frT<500)return frC;f
   for(const e of [$("side"),T]){if(!vis(e))continue;const q=e.getBoundingClientRect();if(!q.width)continue;if(q.width<W/2&&q.left>W/2)r=Math.min(r,q.left);else if(q.top>H/2)b=Math.min(b,q.top);else if(q.width<W/2)t=Math.max(t,Math.min(q.bottom,H/2));}
   if(r-l<200){l=0;r=W;}if(b-t<200){t=0;b=H;}frC=[l,t,r,b];return frC;}
 function drawPin(){const it=current();const P=G.P;
-  if(!it||!S.edge||(G.SM&&G.SM.on)||(it.b&&P.inside===it.b)||!$("card").hidden&&P.inside){pin.hidden=true;return;}
+  if(!it||it.noArrive||!S.edge||(G.SM&&G.SM.on)||(it.b&&P.inside===it.b)||!$("card").hidden&&P.inside){pin.hidden=true;return;}
   const cam=G.camera;tmpV.set(it.x,it.top+3.2,it.z).project(cam);const W=innerWidth,H=innerHeight;
   let sx=(tmpV.x+1)/2*W,sy=(1-tmpV.y)/2*H;const behind=tmpV.z>1;const m=46;
   const d=pathLeft(it);const off=behind||sx<m||sx>W-m||sy<m+20||sy>H-m;
@@ -571,8 +575,10 @@ function slowTick(){const P=G.P;refresh(true);
   const urgent=items.find(i=>i.kind==="class"&&i.priority>=1000);
   if(urgent&&!alerted.has(urgent.id)){alerted.add(urgent.id);if(trackedId!==urgent.id)track(urgent.id,true);toast(`⏰ ${urgent.title} ${urgent.startsIn>0?urgent.startsIn+"분 전":"시작"}! ${urgent.b&&urgent.b.label||""}, G로 자동 이동`);sfx("toast");}
   // 추적 중 목표가 사라짐(완료) → 다음 목표
+  // 같은 제목의 목표가 id만 바뀌어 다시 나타났으면 완료가 아니다: 조용히 이어서 추적(BUG-020)
+  if(trackedId&&!byId.has(trackedId)&&lastTitle){const same=items.find(i=>i.title===lastTitle);if(same){if(arrived.has(trackedId))arrived.add(same.id);trackedId=same.id;S.track=same.id;path=null;if(auto&&auto.id!==same.id)auto.id=same.id;}}
   if(trackedId&&!byId.has(trackedId)){const was=trackedId;const wasAuto=auto&&auto.id===was;if(wasAuto)stop("keep");trackedId=null;path=null;emit("done",was);
-    if(S.autoNext&&items.length){const r=recommend()[0];if(r){track(r.item.id,true);toast(`✔ 목표 완료 → 다음 목표: ${r.item.title}`);sfx("good");}}
+    if(S.autoNext&&items.length){const r=recommend()[0];if(r){const wasT=lastTitle;track(r.item.id,true);if(r.item.title!==wasT){toast(`✔ 목표 완료 → 다음 목표: ${r.item.title}`,60000);sfx("good");}}}
     else{renderTracker(true);}}
   if(!trackedId&&items.length&&(S.autoNext||!started)&&performance.now()>holdUntil){const sv=S.track&&byId.has(S.track)?S.track:null;track(sv,true);}
   started=true;prevIds=new Set(byId.keys());

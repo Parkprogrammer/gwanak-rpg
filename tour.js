@@ -344,7 +344,8 @@ function beaconStep(now){const p=P(),nx=nextStop(),photo=document.body.classList
 /* ───────── 구간 기록 + 고스트 ───────── */
 const SEG={arm:null,run:null,ghost:null,gm:null};
 function segPos(s,end){return POS[s[end]];}
-function segStep(rdt){const p=P();if(!G.speed&&!SEG.run)return;
+function segStep(rdt){const p=P();if(SEG.gm&&!SEG.run&&SEG.gm.visible)SEG.gm.visible=false;// 도전 중이 아닐 때 고스트가 남지 않게(사진 찍기 뒤 되살아나는 것 포함, BUG-021)
+  if(!G.speed&&!SEG.run)return;
   const jump=SEG.px!==undefined&&Math.hypot(p.x-SEG.px,p.z-SEG.pz)>40;SEG.px=p.x;SEG.pz=p.z;if(jump&&!SEG.run){SEG.arm=null;}
   if(SEG.run){const r=SEG.run;if(G.speed>0)r.t+=rdt;
     if(p.riding||G.SM.on||Math.hypot(p.x-r.lx,p.z-r.lz)>40){segFail(p.riding?"셔틀을 타면 기록이 무효예요":"순간 이동은 기록 무효예요");return;}
@@ -357,11 +358,17 @@ function segStep(rdt){const p=P();if(!G.speed&&!SEG.run)return;
     if(inA){if(SEG.arm!==s){SEG.arm=s;}}
     else if(SEG.arm===s&&!p.inside&&!p.riding&&!jump){SEG.arm=null;segStart(s);break;}}}
 function segStart(s){const p=P();SEG.run={s,t:0,acc:0,path:[[+(p.x.toFixed(1)),+(p.z.toFixed(1)),0]],lx:p.x,lz:p.z};
-  const best=S.seg[s.id];if(best&&best.path){if(!SEG.gm){SEG.gm=G.person("#9fd3ff");SEG.gm.userData.tourHide=true;SEG.gm.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=0.45;o.material.depthWrite=false;}});const tag=G.makeLabel("내 최고 기록");tag.scale.multiplyScalar(0.35);tag.position.y=2.8;SEG.gm.add(tag);G.scene.add(SEG.gm);}SEG.gm.visible=true;}
-  G.toast(`구간 시작: ${s.name}${best?`, 최고 ${best.t.toFixed(1)}초`:""}`);snd("bell");}
+  const best=S.seg[s.id];if(best&&best.path){if(!SEG.gm){SEG.gm=G.person("#9fd3ff");SEG.gm.userData.tourHide=true;SEG.gm.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=0.38;o.material.depthWrite=false;o.castShadow=false;}});G.scene.add(SEG.gm);}
+    // 이름표에 뜻과 기록을 같이(예: 👻 내 기록 고스트 0:42). 구간마다 기록이 달라 시작할 때 새로 단다
+    if(SEG.tag){SEG.gm.remove(SEG.tag);SEG.tag=null;}const tag=G.makeLabel("👻 내 기록 고스트 "+mmss(best.t));tag.scale.multiplyScalar(0.35);tag.position.y=2.8;if(tag.material){tag.material.transparent=true;tag.material.opacity=0.8;}SEG.gm.add(tag);SEG.tag=tag;
+    SEG.gm.visible=true;ghostStep(SEG.run);}
+  G.toast(`구간 시작: ${s.name}${best?` · 최고 ${best.t.toFixed(1)}초 · 👻 파란 고스트가 내 최고 기록대로 달려요`:" · 도착 명소까지 달리면 기록이 남아요"}`);snd("bell");}
+const mmss=t=>Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");
 function ghostStep(r){const best=S.seg[r.s.id];if(!best||!best.path||!SEG.gm)return;const pth=best.path;let i=0;while(i<pth.length-1&&pth[i+1][2]<r.t)i++;
   const a=pth[i],b=pth[Math.min(pth.length-1,i+1)];const f=b[2]>a[2]?Math.min(1,(r.t-a[2])/(b[2]-a[2])):0;const x=a[0]+(b[0]-a[0])*f,z=a[1]+(b[1]-a[1])*f;
-  SEG.gm.position.set(x,G.hAt(x,z),z);SEG.gm.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);}
+  SEG.gm.position.set(x,G.hAt(x,z),z);SEG.gm.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);
+  // 고스트가 도착하고 1.5초 지나면, 또는 내가 고스트에서 150m 넘게 떨어지면 숨긴다(멈춰 선 정체 모를 사람으로 남지 않게)
+  const p=P();SEG.gm.visible=r.t<=pth[pth.length-1][2]+1.5&&Math.hypot(p.x-x,p.z-z)<150;}
 function medal(s,t){const a=POS[s.from],b=POS[s.to];if(!a||!b)return null;const d=Math.hypot(a.c[0]-b.c[0],a.c[1]-b.c[1])*1.25;
   return t<=d/9?["금","🥇"]:t<=d/7?["은","🥈"]:t<=d/5.2?["동","🥉"]:null;}
 function segFinish(){const r=SEG.run;SEG.run=null;if(SEG.gm)SEG.gm.visible=false;segHud();const s=r.s,prev=S.seg[s.id];const t=r.t;

@@ -57,7 +57,7 @@ function staticChecks(){
 const SKIP=/shots\.js$|^run\.js$|^sweep\.js$|^_|^enrolltest\.js$|^multitest\.js$/;
 const QUICK=['boot.js','rpgtest.js','playtest.js','jobstest.js','exploretest.js','wildtest.js'];
 // 환경 변수가 있어야 도는 테스트: 없으면 건너뛴다(실패로 치지 않는다)
-const NEEDS={'glbtest.js':'GLB'};
+const NEEDS={}; // glbtest.js는 GLB가 없으면 models/ 안의 GLB를 쓴다(BUG-019)
 const ENV={'exploretest.js':{NO_ASSETS:'1'},'wildtest.js':{NO_ASSETS:'1'},'goalstest.js':{NO_ASSETS:'1'}};
 function listTests(){let t=fs.readdirSync(__dirname).filter(f=>(/test\.(js|mjs)$/.test(f)||f==='boot.js')&&!SKIP.test(f)).sort(); // 이름이 …test.js, …test.mjs인 것만(측정, 그림 도구 제외)
   t=['boot.js',...t.filter(f=>f!=='boot.js')];if(flag('quick'))t=t.filter(f=>QUICK.includes(f));

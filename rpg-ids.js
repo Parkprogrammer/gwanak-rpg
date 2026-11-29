@@ -427,7 +427,11 @@ function gate(){if(R.started)return wallet();
   // rpg-jobs.js(라이더·지킴이·오리)는 조금 늦게 붙는다. 아직이면 잠깐 뒤 다시 그린다
   if(!A.ROLES.rider){clearTimeout(gateT);gateT=setTimeout(()=>{if(!R.started&&!$("card").hidden&&$("roleGrid")&&/정문/.test($("cwho").textContent))gate();},200);}
   G.act("합격통지서를 내민다 (새내기로 바로 시작)",()=>{G.closeCard();A.startRole("student");},true);
-  G.act("게임 소개",()=>{G.welcome();G.act("정문으로 돌아가기",gate);});}
+  G.act("게임 소개",()=>{G.welcome();G.act("정문으로 돌아가기",gate);});
+  // 저장된 진행이 있으면 맨 앞에 이어하기를 둔다. (정문 카드가 rpg-deep이 붙여 둔 이어하기·저장 슬롯 버튼을 지우고 새로 그리기 때문 — BUG-013)
+  try{const SV=window.RPGSave,L=SV?SV.list().filter(x=>!x.empty):[];if(L.length){const best=L.sort((a,b)=>String(b.savedAt).localeCompare(String(a.savedAt)))[0];
+    const b=G.act(`▶ 이어하기: ${best.roleName||best.role} Lv ${best.level}`,()=>SV.load(best.slot),true);$("cacts").insertBefore(b,$("cacts").firstChild);
+    G.act("💾 저장 슬롯",()=>SV.saveCard(()=>gate()));}}catch(_){}}
 function issue(id){const c=catOf(id),ro=A.ROLES[id],had=J.wallet[id];
   if(id==="prof"&&!had&&!(R.started&&R.role==="prof"))return profPick();
   const subs=c.subs&&!had?`<p style="margin-top:8px"><b>소속 고르기</b></p><div class="jsub" id="jsub"></div>`:c.subs?`<p class="note">소속: ${E(subName(id))}</p>`:"";

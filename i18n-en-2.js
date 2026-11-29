@@ -7870,5 +7870,14 @@ I18N.add({
 "아재 교수의 퀴즈":"Dad-joke professor's quiz",
 "체온(체력) −2, 내일 또 도전!":"Body heat (stamina) −2, try again tomorrow!",
 ", 오늘의 퀴즈!":", today's quiz!",
-"아재 교수와 이야기{s}":"Talk with the dad-joke professor{s}"
+"아재 교수와 이야기{s}":"Talk with the dad-joke professor{s}",
+"약 {#}m":"about {#} m",
+"약 {#}m, running {#} min":"about {#} m, running {#} min",
+"{#}m, running {#}분 ·":"{#} m, running {#} min",
+"{#}분 ·":"{#} min",
+"다음 셔틀":"Next shuttle",
+"🏆 경쟁 •":"🏆 Competition •",
+"경쟁":"Competition",
+"동 {#}호":"Rm {#}",
+"약":"about"
 });

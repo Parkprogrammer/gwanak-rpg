@@ -7,6 +7,7 @@
 #gm-title{position:fixed;inset:0;z-index:30;display:grid;grid-template-columns:minmax(0,1fr);align-content:end;
   background:linear-gradient(180deg,#0d151d00 0%,#0d151d88 45%,#0d151df2 100%);padding:max(24px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
 #gm-title .brand{font-family:var(--display);font-weight:400;line-height:.9;margin:0;color:var(--ink);font-size:clamp(72px,16vw,168px);letter-spacing:-.02em}
+#gm-title .brand .sub{display:block;font-size:.42em;letter-spacing:.04em;line-height:1.05;margin-top:.08em}
 #gm-title .stripe{height:10px;width:min(520px,80%);background:repeating-linear-gradient(90deg,var(--amber) 0 46px,transparent 46px 58px);margin:14px 0 10px;border-radius:2px}
 #gm-title .tag{color:var(--muted);font-size:14px;margin:0 0 22px;max-width:46ch;line-height:1.55}
 #gm-title nav{display:flex;flex-direction:column;align-items:flex-start;gap:2px}

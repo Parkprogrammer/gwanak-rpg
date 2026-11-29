@@ -3,7 +3,7 @@
    - 정문 조형물(ㄱ, ㅅ, ㄷ): 리벳 강판 질감의 ㅅ자 삼각 프레임 두 다리 + 서쪽(진입로 쪽) 다리 뒤 높은 기둥(위 ㄱ자 머리, 중간 서쪽으로 나온 가로 막대 둘 = ㄷ),
      다리 발치 원통 볼라드. 위치, 방향은 OSM way/419542255(man_made=portal) 가운데 (-230.2,-484.6), 긴 축 18m, 0.116rad.
      높이는 공개 수치를 찾지 못해 사진 비례로 정함: 다리 바깥 폭 18m(OSM 바닥 길이)일 때 꼭짓점 약 10.2m, 기둥 약 16.5m.
-   - 바닥: 밝은 흰색, 연회색 판석. 회색 타원 잎 인레이, ㅅ 다리 사이(캠퍼스 쪽) 교표 인레이, 그 뒤 삼각 유리 천창.
+   - 바닥: 밝은 흰색, 연회색 판석. 회색 타원 잎 인레이, ㅅ 다리 사이(캠퍼스 쪽) 교표 인레이. 아치 안쪽 삼각면에 짙은 파란 판(바닥 천창 아님).
      교표(방패, 열쇠, 책의 VERI LUX / TAS MEA, 양쪽 월계수, 엇갈린 펜과 횃불)는 캔버스로 직접 그림. 사용은 저장소 주인(교수)이 허락(2026-11-29).
    - 가장자리: 동쪽 낮은 흰 곡선 석벽(바깥면에 SEOUL NATIONAL UNIVERSITY 음각), 벽 안쪽 잔디 띠와 어린 가로수, 짙은 회색 T자 가로등 두 줄, 양 끝 볼라드 줄.
    - 진입로(OSM 390, 4차로): 광장 쪽 두 차로에 파랑, 분홍 유도선과 노면 글자 '신림역 관악구청'(나가는 차 기준으로 바로 읽힘),
@@ -89,59 +89,65 @@ const RIVET=(()=>{const [c,g]=cv(256,256);const gr=g.createLinearGradient(0,0,25
   for(const [ax,ay,dx,dy] of [[14,10,16,0],[10,14,0,16],[138,14,0,16]])for(let k=0;k<15;k++){const x=ax+dx*k,y=ay+dy*k;if(x>250||y>250)continue;
     g.fillStyle="rgba(60,64,70,0.55)";g.beginPath();g.arc(x+1,y+1,2.6,0,6.3);g.fill();g.fillStyle="#e3e6e9";g.beginPath();g.arc(x,y,2.4,0,6.3);g.fill();}
   const t=srgb(new T.CanvasTexture(c));t.wrapS=t.wrapT=T.RepeatWrapping;return t;})();
-// 아틀라스 1024²: 교표(0,0,1024,640), 벽 글씨(0,640,1024,64), 잎(0,704,256,128), 단색 칸(256+32k,704,32,32), 노면 글자(0,832,512,192)(512,832,512,192)
-const ATL=(()=>{const [c,g]=cv(1024,1024);g.clearRect(0,0,1024,1024);
-  const INK="rgba(104,106,109,0.93)";
-  /* 교표 */
-  g.save();g.fillStyle=INK;g.strokeStyle=INK;g.lineCap="round";
-  const cx=512,cy=330,rx=420,ry=270;
-  const leaf=(x,y,a,l,w)=>{g.save();g.translate(x,y);g.rotate(a);g.beginPath();g.ellipse(0,0,l,w,0,0,6.2832);g.fill();g.restore();};
-  for(const s of [-1,1]){// 월계수 가지: 아래 가운데에서 양옆으로 올라감
-    const th0=Math.PI/2+s*0.16,th1=Math.PI/2+s*2.15,N=15;g.lineWidth=7;g.beginPath();
-    for(let i=0;i<=40;i++){const th=th0+(th1-th0)*i/40;const x=cx+rx*Math.cos(th),y=cy+ry*Math.sin(th);i?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();
-    for(let i=0;i<N;i++){const th=th0+(th1-th0)*(i+0.6)/N;const x=cx+rx*Math.cos(th),y=cy+ry*Math.sin(th);const tx=-rx*Math.sin(th)*s,ty=ry*Math.cos(th)*s;const ta=Math.atan2(ty,tx)+(s<0?Math.PI:0);
-      const nxv=Math.cos(th),nyv=Math.sin(th);const L=34-i*0.9;
-      leaf(x+nxv*24,y+nyv*24,Math.atan2(ty,tx)-s*0.0+(s>0?-0.55:0.55)+Math.PI*(s<0?0:0),L,12);
-      leaf(x-nxv*24,y-nyv*24,Math.atan2(ty,tx)+(s>0?0.55:-0.55),L*0.92,11);}
-    // 가지 끝 잎 하나
-    {const x=cx+rx*Math.cos(th1),y=cy+ry*Math.sin(th1);leaf(x+s*6,y-22,s*0.4,30,11);}}
-  // 엇갈린 펜과 횃불(책 뒤로 지나감)
-  g.lineWidth=16;g.beginPath();g.moveTo(150,150);g.lineTo(880,600);g.stroke();g.beginPath();g.moveTo(874,150);g.lineTo(144,600);g.stroke();
-  g.beginPath();g.moveTo(118,128);g.lineTo(178,140);g.lineTo(160,178);g.closePath();g.fill();// 펜촉
-  g.beginPath();g.moveTo(874,150);g.bezierCurveTo(940,120,930,70,900,40);g.bezierCurveTo(905,90,860,100,850,135);g.closePath();g.fill();// 횃불
-  // 책
-  const rr=(x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();};
-  rr(282,300,460,210,14);g.fill();
-  // 방패
-  g.beginPath();g.moveTo(402,112);g.lineTo(446,104);g.lineTo(512,96);g.lineTo(578,104);g.lineTo(622,112);g.lineTo(616,226);g.quadraticCurveTo(600,286,512,312);g.quadraticCurveTo(424,286,408,226);g.closePath();g.fill();
-  // 곁 장식 막대
-  g.fillRect(222,398,34,12);g.fillRect(768,398,34,12);g.fillRect(232,430,24,10);g.fillRect(768,430,24,10);
-  // 밝은 부분은 지워서 바닥(판석)이 보이게: 책 테두리, 가운데 책등, 글씨, 열쇠
-  g.globalCompositeOperation="destination-out";g.lineWidth=5;g.strokeStyle="#000";g.fillStyle="#000";
-  rr(296,314,432,182,9);g.stroke();g.fillRect(509,316,6,178);
-  g.font="700 62px 'Noto Sans','Helvetica Neue',Arial,sans-serif";g.textAlign="center";g.textBaseline="middle";
-  g.fillText("VERI",400,368);g.fillText("LUX",622,368);g.fillText("TAS",400,446);g.fillText("MEA",622,446);
-  g.lineWidth=13;g.strokeRect(472,128,74,50);g.fillRect(504,178,16,108);g.fillRect(520,238,30,12);g.fillRect(520,262,24,12);
+// 아틀라스 2048²(선명하게): 교표(0,0,2048,1440), 벽 글씨(0,1440,2048,96), 잎(0,1536,512,256), 단색 칸(512+64k,1536,64,64), 노면 글자(1024,1536,1024,256)(1024,1792,1024,256)
+const AS=2048;
+const ATL=(()=>{const [c,g]=cv(AS,AS);g.clearRect(0,0,AS,AS);
+  /* 교표: 1024×720 좌표로 그리고 2배. 회색 단색 인레이, 밝은 부분은 지워서 판석이 보이게(대비 선명) */
+  const INK="#74777b";
+  g.save();g.scale(2,2);g.fillStyle=INK;g.strokeStyle=INK;g.lineCap="round";g.lineJoin="round";
+  const cx=512;
+  const leaf=(x,y,a,l,w)=>{g.save();g.translate(x,y);g.rotate(a);g.beginPath();g.moveTo(-l,0);g.quadraticCurveTo(0,-w*1.6,l,0);g.quadraticCurveTo(0,w*1.6,-l,0);g.closePath();g.fill();g.restore();};
+  // 1) 엇갈린 펜(왼쪽 위 끝)과 횃불(오른쪽 위 끝): 월계수 고리 뒤로 지나 위로 삐져나옴
+  g.lineWidth=24;g.lineCap="butt";
+  g.beginPath();g.moveTo(800,640);g.lineTo(232,112);g.stroke();
+  g.beginPath();g.moveTo(224,640);g.lineTo(788,112);g.stroke();
+  g.beginPath();g.moveTo(170,52);g.lineTo(252,96);g.lineTo(214,134);g.closePath();g.fill();// 펜촉
+  g.beginPath();g.moveTo(764,128);g.lineTo(812,92);g.bezierCurveTo(850,70,858,40,842,6);g.bezierCurveTo(828,40,800,48,790,66);g.bezierCurveTo(780,52,782,34,792,20);g.bezierCurveTo(760,40,752,80,764,128);g.closePath();g.fill();// 횃불
+  // 2) 월계수 고리: 아래 가운데에서 갈라져 양옆으로 크게 돌아 위쪽에서 끝남(위 가운데는 열린 채)
+  const ecx=512,ecy=350,rx=420,ry=300;
+  for(const s of [-1,1]){const th0=Math.PI/2+s*0.10,th1=Math.PI/2+s*2.55,N=16;
+    g.lineWidth=11;g.lineCap="round";g.beginPath();for(let i=0;i<=60;i++){const th=th0+(th1-th0)*i/60;const x=ecx+rx*Math.cos(th),y=ecy+ry*Math.sin(th);i?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();
+    for(let i=0;i<N;i++){const f=(i+0.5)/N,th=th0+(th1-th0)*f;const x=ecx+rx*Math.cos(th),y=ecy+ry*Math.sin(th);
+      const tx=-rx*Math.sin(th)*(th1>th0?1:-1),ty=ry*Math.cos(th)*(th1>th0?1:-1);const ta=Math.atan2(ty,tx);// 가지 진행 방향
+      const nx=Math.cos(th),ny=Math.sin(th),L=44-f*12,W=15-f*3;
+      leaf(x+nx*30+Math.cos(ta)*10,y+ny*30+Math.sin(ta)*10,ta-s*0.0+(s>0?-0.62:0.62)*(1),L,W);
+      leaf(x-nx*30+Math.cos(ta)*10,y-ny*30+Math.sin(ta)*10,ta+(s>0?0.62:-0.62),L*0.9,W*0.9);}
+    const ex=ecx+rx*Math.cos(th1),ey=ecy+ry*Math.sin(th1);leaf(ex+s*14,ey-18,s>0?-0.9:0.9+Math.PI,40,13);}
+  // 3) 펼친 책(두 면, 가운데로 살짝 처짐)
+  const bookTop=438,bookBot=612;
+  g.beginPath();g.moveTo(296,bookTop);g.quadraticCurveTo(404,bookTop-14,506,bookTop+12);g.lineTo(506,bookBot+10);g.quadraticCurveTo(404,bookBot-14,296,bookBot);g.closePath();g.fill();
+  g.beginPath();g.moveTo(728,bookTop);g.quadraticCurveTo(620,bookTop-14,518,bookTop+12);g.lineTo(518,bookBot+10);g.quadraticCurveTo(620,bookBot-14,728,bookBot);g.closePath();g.fill();
+  // 4) 방패 + 방패 위로 솟은 열쇠 손잡이(ㄱ자)
+  g.beginPath();g.moveTo(392,196);g.lineTo(632,196);g.lineTo(632,320);g.quadraticCurveTo(628,392,512,436);g.quadraticCurveTo(396,392,392,320);g.closePath();g.fill();
+  g.fillRect(430,112,98,36);g.fillRect(494,112,34,96);// 열쇠 ㄱ자 손잡이(방패 위로 솟음, 세로획이 열쇠 몸통으로 이어짐)
+  // 5) 밝은 부분(지움): 방패 테두리 안선, 방패 속 열쇠 몸통과 이, 책 테두리와 책등, 글씨
+  g.globalCompositeOperation="destination-out";g.fillStyle="#000";g.strokeStyle="#000";
+  g.lineWidth=6;g.beginPath();g.moveTo(406,210);g.lineTo(618,210);g.lineTo(618,320);g.quadraticCurveTo(614,382,512,420);g.quadraticCurveTo(410,382,406,320);g.closePath();g.stroke();
+  g.fillRect(498,214,28,170);g.fillRect(526,318,44,22);g.fillRect(526,352,34,22);// 열쇠: 몸통, 이 둘
+  g.lineWidth=5;g.beginPath();g.moveTo(310,bookTop+16);g.quadraticCurveTo(404,bookTop+2,496,bookTop+26);g.lineTo(496,bookBot-6);g.quadraticCurveTo(404,bookBot-28,310,bookBot-16);g.closePath();g.stroke();
+  g.beginPath();g.moveTo(714,bookTop+16);g.quadraticCurveTo(620,bookTop+2,528,bookTop+26);g.lineTo(528,bookBot-6);g.quadraticCurveTo(620,bookBot-28,714,bookBot-16);g.closePath();g.stroke();
+  g.font="900 70px 'Noto Sans','Arial Black','Helvetica Neue',Arial,sans-serif";g.textAlign="center";g.textBaseline="middle";
+  g.fillText("VERI",404,494,180);g.fillText("LUX",620,494,180);g.fillText("TAS",404,566,180);g.fillText("MEA",620,566,180);
   g.restore();
   /* 벽 음각 글씨 */
-  g.save();g.font="500 40px 'Noto Serif','Times New Roman',serif";g.textAlign="center";g.textBaseline="middle";
-  const wt="S E O U L   N A T I O N A L   U N I V E R S I T Y";g.fillStyle="rgba(255,255,255,0.55)";g.fillText(wt,513,674,1000);g.fillStyle="rgba(120,118,112,0.75)";g.fillText(wt,512,672,1000);g.restore();
+  g.save();g.font="500 80px 'Noto Serif','Times New Roman',serif";g.textAlign="center";g.textBaseline="middle";
+  const wt="S E O U L   N A T I O N A L   U N I V E R S I T Y";g.fillStyle="rgba(255,255,255,0.55)";g.fillText(wt,1026,1492,2000);g.fillStyle="rgba(120,118,112,0.8)";g.fillText(wt,1024,1488,2000);g.restore();
   /* 잎 */
-  g.save();g.fillStyle="rgba(136,138,141,0.82)";g.beginPath();g.ellipse(128,768,116,46,0,0,6.2832);g.fill();g.strokeStyle="rgba(160,162,164,0.9)";g.lineWidth=3;g.beginPath();g.moveTo(20,768);g.lineTo(236,768);g.stroke();g.restore();
+  g.save();g.fillStyle="rgba(128,130,133,0.9)";g.beginPath();g.ellipse(256,1664,232,92,0,0,6.2832);g.fill();g.strokeStyle="rgba(170,172,174,0.9)";g.lineWidth=6;g.beginPath();g.moveTo(40,1664);g.lineTo(472,1664);g.stroke();g.restore();
   /* 단색 칸 */
-  ["#8f9296","#f3f3ee","#f0b400","#2e7fd2","#e383ad","#3e4246","#5d6064"].forEach((col,k)=>{g.fillStyle=col;g.fillRect(256+k*32,704,32,32);});
-  /* 노면 글자: 흰색, 차가 달리는 방향으로 길게 늘어나게 위아래로 늘려 붙인다 */
-  g.save();g.fillStyle="#f2f2ec";g.textAlign="center";g.textBaseline="middle";g.font="800 150px 'Noto Sans KR','Malgun Gothic',sans-serif";
-  g.fillText("신림역",256,930,470);g.fillText("관악구청",768,930,490);g.restore();
-  const t=srgb(new T.CanvasTexture(c));t.anisotropy=8;return t;})();
-const SW=k=>[(256+k*32+16)/1024,1-(704+16)/1024];// 단색 칸 가운데 uv
-const RECT={mark:[0,0,1024,640],wall:[0,640,1024,64],leaf:[0,704,256,128],t1:[0,832,512,192],t2:[512,832,512,192]};
-const ruv=(r,s,t)=>[(r[0]+s*r[2])/1024,1-(r[1]+(1-t)*r[3])/1024];// s 오른쪽, t 위쪽(0~1)
+  ["#8f9296","#f3f3ee","#f0b400","#2e7fd2","#e383ad","#3e4246","#5d6064"].forEach((col,k)=>{g.fillStyle=col;g.fillRect(512+k*64,1536,64,64);});
+  /* 노면 글자 */
+  g.save();g.fillStyle="#f2f2ec";g.textAlign="center";g.textBaseline="middle";g.font="800 200px 'Noto Sans KR','Malgun Gothic',sans-serif";
+  g.fillText("신림역",1536,1664,940);g.fillText("관악구청",1536,1920,980);g.restore();
+  const t=srgb(new T.CanvasTexture(c));try{t.anisotropy=Math.max(8,G.renderer.capabilities.getMaxAnisotropy());}catch(e){t.anisotropy=8;}return t;})();
+const SW=k=>[(512+k*64+32)/AS,1-(1536+32)/AS];// 단색 칸 가운데 uv
+const RECT={mark:[0,0,2048,1440],wall:[0,1440,2048,96],leaf:[0,1536,512,256],t1:[1024,1536,1024,256],t2:[1024,1792,1024,256]};
+const ruv=(r,s,t)=>[(r[0]+s*r[2])/AS,1-(r[1]+(1-t)*r[3])/AS];// s 오른쪽, t 위쪽(0~1)
 
 /* ── 재질 5개 ── */
 const mDeck=new T.MeshStandardMaterial({map:PAVE,roughness:0.86,metalness:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
 const mDecal=new T.MeshStandardMaterial({map:ATL,side:T.DoubleSide,transparent:true,depthWrite:false,roughness:0.8,metalness:0,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8});
-const mSteel=new T.MeshStandardMaterial({map:RIVET,color:0xffffff,roughness:0.5,metalness:0.22,emissive:0x474b50});
+const mSteel=new T.MeshStandardMaterial({map:RIVET,color:0xc9cdd1,roughness:0.48,metalness:0.3,emissive:0x1e2124});
 const mProp=new T.MeshStandardMaterial({vertexColors:true,roughness:0.72,metalness:0.08});
 const mGlass=new T.MeshStandardMaterial({color:0x34444f,side:T.DoubleSide,roughness:0.06,metalness:0.85});
 for(const m of [mDeck,mDecal,mSteel,mProp,mGlass])m.customProgramCacheKey=(k=>()=>k)("gplaza-"+m.type+(m.map?"m":"")+(m.vertexColors?"v":""));
@@ -191,30 +197,36 @@ const ST=API.stats;
 
 /* ═════ 조형물(강판) ═════ */
 const gateM=new T.Matrix4().compose(VV.set(GATE[0],Y0,GATE[1]),QT.setFromAxisAngle(new T.Vector3(0,1,0),DIR),SV.set(1,1,1));
-const FOOT=8.2,LEGW=1.6,DEP=1.5,HA=10.2,K=HA/(FOOT+LEGW/2);
+// 정문 비례(정면 사진 기준): 다리 바깥 폭 18m, 바깥 꼭짓점 11m, 다리 보 단면 폭 2.0m(수직 방향) x 깊이 3.0m(앞뒤 두 보 + 사이 들어간 웹)
+const OUTF=9.0,HAO=11.0,K=HAO/OUTF,LEGW=2.0,HW=LEGW/Math.sin(Math.atan(K)),INF=OUTF-HW,FOOT=(OUTF+INF)/2,DEP=3.0,BEAM=0.95;
+API.dims={outer:OUTF*2,apex:HAO,innerApex:+(INF*K).toFixed(2),legWidth:LEGW,depth:DEP};
 {const b=Buf();
-  // ㅅ: 두 겹 보(앞, 뒤 0.6m)와 그 사이 들어간 웹판. 바깥 꼭짓점이 뾰족한 삼각 프레임(예전 사진 photos/main-gate.jpg 의 겹보 모양)
-  const dL=new T.Vector2(FOOT,HA).normalize();
+  const dL=new T.Vector2(FOOT,HAO).normalize();
   const legUV=(x,y,z,nx,ny,nz)=>{const sx=x<0?-1:1;const dx=dL.x*sx,dy=dL.y;
     if(Math.abs(nz)>0.7)return [(x*dx+y*dy)*0.5,(-x*dy+y*dx)*0.5];return [(x*dx+y*dy)*0.5,z*0.5];};
   const frame=(o,i,z0,z1)=>{const sh=new T.Shape();sh.moveTo(-o,-0.3);sh.lineTo(0,o*K);sh.lineTo(o,-0.3);sh.lineTo(i,-0.3);sh.lineTo(0,i*K);sh.lineTo(-i,-0.3);sh.closePath();
     const ex=new T.ExtrudeGeometry(sh,{depth:z1-z0,bevelEnabled:false});ex.translate(0,0,z0);addGeo(b,ex,gateM,null,legUV);ex.dispose();};
-  const o=FOOT+LEGW/2,i=FOOT-LEGW/2;
-  frame(o,i,-DEP/2,-DEP/2+0.6);frame(o,i,DEP/2-0.6,DEP/2);frame(o-0.22,i+0.22,-DEP/2+0.6,DEP/2-0.6);
-  // 기둥: 두 쌍기둥(0.8m 각) 사이 0.3m 틈, 틈을 잇는 판. 위 ㄱ 머리는 속이 빈 상자 틀(동쪽, 아치 쪽), 중간 ㄷ 판 둘(서쪽, 바깥쪽)
-  const TX=-FOOT,TZ=DEP/2+0.85,TH=16.5,PW=0.8,GAPW=0.3,TW=PW*2+GAPW,TD=1.1;
+  // 앞 보, 뒤 보(각 깊이 0.95m), 사이 웹(안팎으로 0.45m 들어감) → 두꺼운 상자 단면 보 둘이 나란한 모양
+  frame(OUTF,INF,-DEP/2,-DEP/2+BEAM);frame(OUTF,INF,DEP/2-BEAM,DEP/2);frame(OUTF-0.45,INF+0.45,-DEP/2+BEAM,DEP/2-BEAM);
   const part=(x,y,z,w,h,d)=>{const g=sized(G_BOX,w,h,d);addGeo(b,g,new T.Matrix4().multiplyMatrices(gateM,mat(x,y,z)),null,boxUV(0.5));g.dispose();};
-  for(const s2 of [-1,1])part(TX+s2*(PW+GAPW)/2,TH/2-0.3,TZ,PW,TH+0.6,TD);
-  for(let y=1.5;y<TH-1.5;y+=2.6)part(TX,y,TZ,GAPW+0.02,0.35,TD*0.7);
-  const HL=TW+2.0,hx0=TX-TW/2;// ㄱ 머리
-  part(hx0+HL/2,TH-0.18,TZ,HL,0.36,TD);part(hx0+HL/2,TH-1.25,TZ,HL,0.32,TD);part(hx0+HL-0.18,TH-0.72,TZ,0.36,1.4,TD);
-  part(TX,TH-0.72,TZ,TW,1.4,TD*0.6);
-  for(const y of [13.75,11.9])part(TX-0.65,y,TZ,TW+1.3,0.42,TD);// ㄷ: 바깥(서쪽)으로 1.3m
-  // 다리 발치 원통 볼라드
-  const bol=sized(G_CYL,0.42,0.75,0.42);
-  for(const s of [-1,1])for(const [dx,dz] of [[-2.5,-1.7],[-2.7,0.9],[-1.2,2.4],[0.9,2.3],[2.5,1.1],[2.4,-1.5],[0.4,-2.5],[-1.1,-2.4]]){
-    if(s<0&&dz>1.8&&dx<1.2&&dx>-1.6)continue;// 기둥 자리
-    const lx=s*FOOT+dx,lz=dz;const [wx,wz]=toW(lx,lz);addGeo(b,bol,new T.Matrix4().compose(VV.set(wx,deckY(wx,wz)+0.37,wz),QT.identity(),SV.set(1,1,1)),null,boxUV(0.5));}
+  // 속이 빈 상자 틀(모서리 12개)
+  const frameBox=(x0,x1,y0,y1,z0,z1,t)=>{const xm=(x0+x1)/2,ym=(y0+y1)/2,zm=(z0+z1)/2,W=x1-x0,H=y1-y0,Dd=z1-z0;
+    for(const y of [y0+t/2,y1-t/2])for(const z of [z0+t/2,z1-t/2])part(xm,y,z,W,t,t);
+    for(const x of [x0+t/2,x1-t/2])for(const z of [z0+t/2,z1-t/2])part(x,ym,z,t,H-2*t+0.002,t);
+    for(const x of [x0+t/2,x1-t/2])for(const y of [y0+t/2,y1-t/2])part(x,y,zm,t,t,Dd-2*t+0.002);};
+  // 탑: 서쪽 다리 뒤(남쪽), 속 빈 격자 틀. 위 ㄱ 머리는 아치 쪽(동쪽)으로, 가운데 ㄷ 가로대 둘은 바깥(서쪽)으로
+  const TX=-FOOT,TZ=DEP/2+0.25+0.8,TH=17.0,TW=2.6,TDp=1.6,TT=0.5;
+  const tx0=TX-TW/2,tx1=TX+TW/2,tz0=TZ-TDp/2,tz1=TZ+TDp/2;
+  for(const x of [tx0+TT/2,tx1-TT/2])for(const z of [tz0+TT/2,tz1-TT/2])part(x,TH/2-0.3,z,TT,TH+0.6,TT);// 네 모서리 기둥
+  for(const y of [0.25,4.6,8.4])frameBox(tx0,tx1,y-0.2,y+0.2,tz0,tz1,0.4);// 띠
+  frameBox(tx0,tx1+2.7,TH-1.8,TH,tz0,tz1,0.45);// ㄱ 머리
+  for(const [y0,y1] of [[12.4,13.7],[10.2,11.5]])frameBox(tx0-1.9,tx1,y0,y1,tz0,tz1,0.42);// ㄷ 가로대 둘
+  // 발치: 낮은 받침판과 짧은 사각 볼라드
+  for(const s of [-1,1]){const [px,pz]=toW(s*FOOT,0);part(s*FOOT,0.06,0,HW+1.4,0.24,DEP+1.4);}
+  const bol=sized(G_BOX,0.34,0.62,0.34);
+  for(const s of [-1,1])for(const [dx,dz] of [[-2.8,-2.4],[-2.9,0.2],[-2.6,2.5],[-0.6,3.0],[1.4,3.0],[2.9,1.4],[2.9,-1.2],[2.2,-2.9],[0.0,-3.0],[-1.6,-3.0]]){
+    const lx=s*FOOT+dx,lz=dz;if(s<0&&lz>1.4&&Math.abs(lx-TX)<TW/2+0.4)continue;// 탑 자리
+    const [wx,wz]=toW(lx,lz);addGeo(b,bol,new T.Matrix4().compose(VV.set(wx,deckY(wx,wz)+0.31,wz),QT.setFromAxisAngle(new T.Vector3(0,1,0),DIR),SV.set(1,1,1)),null,boxUV(0.5));}
   bol.dispose();
   const m=new T.Mesh(bufGeo(b),mSteel);m.castShadow=true;m.receiveShadow=true;m.name="gplaza-gate";root.add(m);API.gate=m;}
 
@@ -263,15 +275,11 @@ for(let it=0;it<2;it++){const o=[WALL[0]];for(let i=0;i<WALL.length-1;i++){const
 {const north=[[-246.2,-515.2],[-244.6,-518.6],[-242.2,-520.6],[-237.6,-522.6],[-220,-527]];let n=0;for(const [x,z,tx,tz] of along(north,1.8,null)){const [px,pz]=inward(x,z,tx,tz,0.7);if(inDeck(px,pz,0.3)){bollard(px,pz);n++;}}
   for(let s=0;s<=1.0001;s+=1/7){const x=-223.2+s*(-210.5+223.2),z=-433.5+s*(-431.4+433.5);if(pip(x,z,GP)&&Math.hypot(x-STOP1A[0],z-STOP1A[1])>2.8){bollard(x,z);n++;}}
   ST.bollards=n;}
-/* 천창: 교표 뒤(캠퍼스 쪽) 삼각 유리, 꼭짓점이 남쪽 */
-const SKY=[[-4.4,16.0],[4.4,16.0],[0,22.6]];
-{const W=SKY.map(([lx,lz])=>toW(lx,lz));const y=Math.max(...W.map(p=>deckY(p[0],p[1])))+0.1;
-  // 유리(가로 띠 셋: 살 사이)
-  for(const v of [W[0],W[2],W[1]]){gb.p.push(v[0],y,v[1]);gb.n.push(0,1,0);}
-  // 틀
-  for(let i=0;i<3;i++){const a=W[i],c=W[(i+1)%3],L=Math.hypot(c[0]-a[0],c[1]-a[1]);box(pb,"#45494d",(a[0]+c[0])/2,y-0.02,(a[1]+c[1])/2,L+0.3,0.22,0.3,Math.atan2(c[0]-a[0],c[1]-a[1])+Math.PI/2);}
-  for(const f of [0.33,0.62]){const lz=16.0+f*6.6,hw=4.4*(1-f);const [ax,az]=toW(-hw,lz),[cx,cz]=toW(hw,lz);box(pb,"#45494d",(ax+cx)/2,y+0.01,(az+cz)/2,hw*2,0.1,0.12,DIR);}
-  box(pb,"#45494d",...(()=>{const [x,z]=toW(0,19.3);return [x,y+0.01,z];})(),0.1,0.1,6.6,DIR);}
+/* 아치 안쪽 삼각면의 짙은 파란 판(행사 현수막 자리): 두 보 사이 가운데 깊이, 안쪽 꼭짓점 아래에 붙음. 바닥 천창은 사진에서 이것이 비친 것이라 두지 않음 */
+{const yb=4.8,yt=INF*K-0.02,xb=INF-yb/K;const sh=new T.Shape();sh.moveTo(-xb,yb);sh.lineTo(xb,yb);sh.lineTo(0,yt);sh.closePath();
+  const ex=new T.ExtrudeGeometry(sh,{depth:0.16,bevelEnabled:false});ex.translate(0,0,-0.08);addGeo(pb,ex,gateM,"#1f3e8a");ex.dispose();
+  const [bx,bz]=toW(0,0);// 아래 가장자리 강판 띠
+  const g=sized(G_BOX,xb*2+0.2,0.22,0.5);addGeo(pb,g,new T.Matrix4().multiplyMatrices(gateM,mat(0,yb-0.1,0)),"#aeb3b8");g.dispose();}
 /* 진입로: 가운데 선 찾기(OSM 390), 건너편 인도 소품, 노면 표시 */
 let road=null;{const D0=G.D;for(const r of (D0&&D0.r)||[]){if(!r.p||r.p.length<4)continue;if(r.p.some(p=>Math.hypot(p[0]+254.4,p[1]+494.5)<0.6)&&r.p.some(p=>Math.hypot(p[0]+251,p[1]+472.9)<0.6)){road=r;break;}}}
 const roadPts=[];if(road){const P=road.p.filter(p=>p[1]<-425&&p[1]>-530);// 광장 옆 구간
@@ -308,11 +316,11 @@ if(roadPts.length>3){
   ST.shelters=ns;}
 /* 바닥 인레이(데칼): 교표, 잎, 다리 발치 바닥 틀 */
 {// 교표: 다리 사이 캠퍼스 쪽. 사진처럼 북쪽(정문 밖)에서 볼 때 바로 읽힘: 그림 오른쪽 = 서쪽(-X), 그림 위 = 남쪽(+Z)
-  const [cx,cz]=toW(0,10.2);const W=15.2,L=W*640/1024;decal(db,cx,cz,-EX,-EZ,NX,NZ,W,L,(s,t)=>ruv(RECT.mark,s,t),(x,z)=>deckY(x,z)+0.012,4);ST.mark=[+cx.toFixed(1),+cz.toFixed(1),W,+L.toFixed(1)];
+  const [cx,cz]=toW(0,12.0);const W=13.4,L=W*1440/2048;decal(db,cx,cz,-EX,-EZ,NX,NZ,W,L,(s,t)=>ruv(RECT.mark,s,t),(x,z)=>deckY(x,z)+0.012,4);ST.mark=[+cx.toFixed(1),+cz.toFixed(1),W,+L.toFixed(1)];
   // 다리 발치 바닥 틀(회색 선)
-  for(const s of [-1,1]){const fx=s*FOOT;const c=[[fx-3.3,-2.8],[fx+3.3,-2.8],[fx+3.3,2.8+(s<0?1.4:0)],[fx-3.3,2.8+(s<0?1.4:0)],[fx-3.3,-2.8]].map(([a,b2])=>toW(a,b2));stripe(db,c,0.12,0,(x,z)=>deckY(x,z)+0.012);}
+  for(const s of [-1,1]){const fx=s*FOOT;const c=[[fx-3.5,-3.5],[fx+3.5,-3.5],[fx+3.5,3.5+(s<0?1.2:0)],[fx-3.5,3.5+(s<0?1.2:0)],[fx-3.5,-3.5]].map(([a,b2])=>toW(a,b2));stripe(db,c,0.12,0,(x,z)=>deckY(x,z)+0.012);}
   // 잎: 광장 곳곳, 교표, 천창, 발치 틀은 피함
-  const avoid=(lx,lz)=>(Math.abs(lx)<8.4&&lz>4.6&&lz<15.6)||(Math.abs(lx)<5.4&&lz>15&&lz<24)||(Math.abs(Math.abs(lx)-FOOT)<3.8&&lz>-3.4&&lz<4.6);
+  const avoid=(lx,lz)=>(Math.abs(lx)<7.6&&lz>6.6&&lz<17.4)||(Math.abs(Math.abs(lx)-FOOT)<4.2&&lz>-3.9&&lz<5.2);
   let nl=0;for(let i=0;i<260&&nl<64;i++){const x=BB[0]+rnd()*(BB[2]-BB[0]),z=-526+rnd()*(-438+526);if(!inDeck(x,z,2.2))continue;const dx=x-GATE[0],dz=z-GATE[1];const lx=dx*EX+dz*EZ,lz=dx*NX+dz*NZ;if(avoid(lx,lz))continue;
     if(edgeDist(x,z,GP)<3.6&&x>-226)continue;// 잔디 띠
     const a=rnd()*Math.PI,ux=Math.cos(a),uz=Math.sin(a),sc=0.8+rnd()*0.5;decal(db,x,z,ux,uz,-uz,ux,1.3*sc,0.55*sc,(s,t)=>ruv(RECT.leaf,s,t),(xx,zz)=>deckY(xx,zz)+0.01,1);nl++;}
@@ -325,8 +333,8 @@ ST.drawCalls=root.children.length;ST.verts=root.children.reduce((a,m)=>a+m.geome
 
 /* ═════ 3) 정리: 옛 정문, 랜드마크 광장 묶음, 광장 안 작은 고정 소품 ═════ */
 // 옛 정문 모델(assets.js, GLB 또는 코드 모델): ASSETS.gate, 없으면 정문 25m 안의 높은(8~45m) 최상위 물체. 늦게 붙을 수 있어 정리 때마다 다시 본다
-function hideOldGate(){try{const og=[];if(window.ASSETS&&ASSETS.gate)og.push(ASSETS.gate);const bx=new T.Box3();
-  for(const o of scene.children){if(o===root||og.includes(o)||/^(roads|landmarks)/.test(o.name||"")||o.isLight||o.isCamera||o.isSprite||o.userData.gplazaHidden)continue;if(!o.isGroup&&!o.isMesh&&o.type!=="Object3D")continue;
+function hideOldGate(list){try{const og=[];if(window.ASSETS&&ASSETS.gate)og.push(ASSETS.gate);const bx=new T.Box3();
+  for(const o of (list||scene.children)){if(o===root||og.includes(o)||/^(roads|landmarks)/.test(o.name||"")||o.isLight||o.isCamera||o.isSprite||o.userData.gplazaHidden)continue;if(!o.isGroup&&!o.isMesh&&o.type!=="Object3D")continue;
     bx.setFromObject(o);if(bx.isEmpty())continue;const h=bx.max.y-bx.min.y,w=Math.max(bx.max.x-bx.min.x,bx.max.z-bx.min.z);const cx=(bx.min.x+bx.max.x)/2,cz=(bx.min.z+bx.max.z)/2;
     if(h>8&&h<45&&w<45&&Math.hypot(cx-GATE[0],cz-GATE[1])<25)og.push(o);}
   let n=0;for(const o of og){if(!o.userData.gplazaHidden){o.visible=false;o.userData.gplazaHidden=1;n++;}}ST.oldGate=(ST.oldGate||0)+n;}catch(e){ST.oldGateErr=String(e);}}
@@ -346,9 +354,9 @@ function filterTris(mesh,yTop){const g=mesh.geometry,P=g.attributes.position;if(
   else{for(let t=0;t<P.count;t+=3){const c=cen(t,t+1,t+2);if(inDeck(c.x,c.z,0.25)&&c.y<yTop){for(let k=1;k<3;k++)P.setXYZ(t+k,P.getX(t),P.getY(t),P.getZ(t));n++;}}if(n)P.needsUpdate=true;}
   return n;}
 let sweepN=0;
-function sweep(){sweepN++;hideOldGate();scene.updateMatrixWorld(true);let hid=0,zer=0,tri=0;const tops=new Map();
+function sweep(list){sweepN++;hideOldGate(list);scene.updateMatrixWorld(true);let hid=0,zer=0,tri=0;const tops=new Map();
   const smallTop=t=>{if(!tops.has(t)){box3.setFromObject(t);tops.set(t,!box3.isEmpty()&&box3.max.y-box3.min.y<2.3&&box3.max.y-box3.min.y>0.3&&Math.max(box3.max.x-box3.min.x,box3.max.z-box3.min.z)<1.3);}return tops.get(t);};
-  for(const top of scene.children){if(SKIPTOP(top))continue;
+  for(const top of (list||scene.children)){if(SKIPTOP(top))continue;
     top.traverse(o=>{if(!o.isMesh||o===groundMesh||o.isSkinnedMesh||!o.visible)return;const g=o.geometry;if(!g||!g.attributes||!g.attributes.position)return;
       if(!g.boundingBox)g.computeBoundingBox();
       if(o.isInstancedMesh){if(o.instanceMatrix.usage===T.DynamicDrawUsage||protectedObj(o))return;const bb=g.boundingBox;let ch=false;
@@ -368,7 +376,12 @@ function sweep(){sweepN++;hideOldGate();scene.updateMatrixWorld(true);let hid=0,
   // flowerbeds 가 이미 지었다면 광장 안 꽃 인스턴스는 위 InstancedMesh 규칙이 지움
   ST.sweeps=sweepN;ST.hiddenMeshes=(ST.hiddenMeshes||0)+hid;ST.zeroedInstances=(ST.zeroedInstances||0)+zer;ST.collapsedTris=(ST.collapsedTris||0)+tri;}
 const safe=f=>()=>{try{f();}catch(e){console.warn("[GATE-PLAZA] sweep",e);}};
-safe(sweep)();for(const ms of [3000,10000,24000,50000])setTimeout(safe(sweep),ms);
+safe(sweep)();for(const ms of [3000,10000,24000,50000,120000])setTimeout(safe(sweep),ms);
+// 늦게 붙는 것(정문 GLB, details.js 안내도 등 ASSETS.gate 를 기다리는 소품): 새 최상위 물체만 1초마다 보고, 두 번 연속 같은 자리면 숨김. 5분까지
+{const seen=new Set(scene.children);let pend=[];const t1=performance.now();const iv=setInterval(()=>{try{
+  const fresh=scene.children.filter(o=>!seen.has(o));for(const o of fresh)seen.add(o);const list=pend.concat(fresh);pend=fresh;
+  if(list.length)sweep(list);else if(window.ASSETS&&ASSETS.gate&&!ASSETS.gate.userData.gplazaHidden)hideOldGate([]);
+  if(performance.now()-t1>300000)clearInterval(iv);}catch(e){}},1000);}
 // 계절이 바뀌면 flowerbeds 가 행렬을 다시 쓰므로 그때 한 번 더
 let beSea=null;setInterval(()=>{const s=window.FlowerBeds&&FlowerBeds.stats&&FlowerBeds.stats.season;if(s&&s!==beSea){beSea=s;if(sweepN>1)safe(sweep)();}},3000);
 
@@ -377,7 +390,7 @@ const C0=[-228,-475];const LOWQ=/[?&]gfx=low/.test(location.search)||Math.min(in
 if(LOWQ){mSteel.metalness=0.12;mGlass.roughness=0.2;}// 저사양: 부품은 그대로, 재질만 가볍게
 function lod(){const c=G.camera.position;const d=Math.hypot(c.x-C0[0],c.z-C0[1]);const inside=!!(G.P&&G.P.inside);root.visible=!inside&&d<FAR;}
 lod();setInterval(()=>{try{lod();}catch(e){}},400);
-ST.ms=Math.round(performance.now()-tb);API.ready=true;
+ST.ms=Math.round(performance.now()-tb);API._atlas=ATL.image;API.ready=true;
 console.log("[GATE-PLAZA] ready",JSON.stringify(ST));
 try{dispatchEvent(new CustomEvent("gateplaza:ready",{detail:ST}));}catch(e){}
 }

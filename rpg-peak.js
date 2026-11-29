@@ -27,13 +27,13 @@ const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=M
 const won=n=>Math.round(n).toLocaleString()+"원";
 let G=null,A=null,R=null,X=null;
 const day=()=>G.dayIdx(),H=()=>G.hourOf();
-const LVCAP=40,SPEC_LV=10,ACT_LV=10,CAP_LV=25,PEAK_LV=20,RN_NEED=800,RN_RATE=0.3,RESPEC=200000;
+const LVCAP=Infinity,SPEC_LV=10,ACT_LV=10,CAP_LV=25,PEAK_LV=20,RN_NEED=800,RN_RATE=0.3,RESPEC=200000;
 
 /* ───────── 상태 ───────── */
 const fresh=()=>({v:1,spec:{},actDay:{},rn:{pts:0,rank:0,free:0,a:{sta:0,luck:0,gig:0,study:0,xp:0,morn:0}},
   wk:{w:-1,ids:[],base:{},done:{}},wkAll:0,wkTotal:0,medals:0,walk:0,
   raid:{day:-1,best:{},clears:0,tier:0,wkClear:-1},exp:{run:null,best:{},clears:{}},
-  sem:{n:1,legacy:[],offered:0},skin:null,hall:[],titles:[],jq:{},adv:{},career:{}});
+  sem:{n:1,legacy:[],offered:0},skin:null,hall:[],titles:[],jq:{},adv:{},career:{},adv3:{},deep:{day:{},best:{},clears:{},turns:{},boss:0}});
 let Z=fresh();
 const roleSpec=()=>R&&R.started?Z.spec[R.role]||null:null;
 
@@ -102,10 +102,10 @@ const LEGACY={
  friends:{n:"넓은 인맥",d:"사건 운 +2%",b:{luck:0.02}},thrift:{n:"알뜰한 손",d:"알바 수입 +5%",b:{gig:0.05}},
  veteran:{n:"관록의 학번",d:"경험치 +3%",b:{xp:0.03}}};
 /* 상시 효과 합: 전직 + 명성 + 학기 유산 */
-function bon(k){let v=0;const s=specOf();if(s&&s.p[k])v+=s.p[k];if(s&&Z.adv[R.role]&&JOBX[s.id]&&JOBX[s.id].p2[k])v+=JOBX[s.id].p2[k];
+function bon(k){let v=0;const s=specOf();if(s&&s.p[k])v+=s.p[k];if(s&&Z.adv[R.role]&&JOBX[s.id]&&JOBX[s.id].p2[k])v+=JOBX[s.id].p2[k];if(s&&Z.adv3[R.role]&&JOBX[s.id]&&JOBX[s.id].p3&&JOBX[s.id].p3[k])v+=JOBX[s.id].p3[k];
   if(RN[k])v+=(Z.rn.a[k]||0)*RN[k].per;
   for(const id of Z.sem.legacy){const l=LEGACY[id];if(l&&l.b[k])v+=l.b[k];}return v;}
-function capStat(k){const s=specOf();return s&&Z.adv[R.role]&&s.cap[k]?s.cap[k]:0;}
+function capStat(k){const s=specOf();return s&&Z.adv[R.role]&&s.cap[k]?s.cap[k]+(Z.adv3[R.role]?2:0):0;}
 
 /* ───────── 알림, 보상 ───────── */
 function note(title,text,type,act){if(QUIET)return;try{if(window.Notify&&Notify.push){Notify.push({type:type||"reward",title,text:text||"",icon:"🏔️",priority:2,key:"peak:"+title,action:act||(()=>card())});return;}}catch(_){}G.toast(title+(text?", "+text:""));}
@@ -116,7 +116,7 @@ function title(t,set){if(!Z.titles.includes(t))Z.titles.push(t);if(set){T(()=>X.
   T(()=>{const S=X._story.S;if(!S.titles.includes(t)){S.titles.push(t);note("🎖️ 칭호 획득: "+t,"칭호 고르기에서 바꿔 달 수 있어요");}});}
 
 /* ───────── 명성 ───────── */
-function gain(x){if(!R||!R.started||!(x>0)||R.lv<PEAK_LV)return 0;const rate=R.lv>=LVCAP?1:RN_RATE;const mul=1+0.1*Math.min(3,Z.sem.n-1);
+function gain(x){if(!R||!R.started||!(x>0)||R.lv<PEAK_LV)return 0;const rate=RN_RATE;const mul=1+0.1*Math.min(3,Z.sem.n-1);
   const add=x*rate*mul;addRn(add);return add;}
 function addRn(n){Z.rn.pts+=n;let up=0;while(Z.rn.pts>=RN_NEED){Z.rn.pts-=RN_NEED;Z.rn.rank++;Z.rn.free++;up++;}
   if(up){const r=Z.rn.rank;note(`🌟 명성 ${r}등급`,`명성 점수 +${up}. 고학년 수첩에서 보너스를 고르세요`);
@@ -141,12 +141,20 @@ const CH={
  events:{n:"사건 카드 8장",e:"🃏",goal:8,v:()=>R.log.length},
  cells:{n:"탐험 안개 30칸 걷어내기",e:"🌫️",goal:30,v:()=>Explore.S.cells.length,ok:()=>!!(window.Explore&&Explore.S&&Explore.S.cells)},
  wins:{n:"전투 6번 이기기",e:"⚔️",goal:6,v:()=>X._deep.D.wins,ok:()=>!!(X&&X._deep&&X._deep.D)},
- met:{n:"새 얼굴 10명",e:"👋",goal:10,v:()=>metN()}};
+ met:{n:"새 얼굴 10명",e:"👋",goal:10,v:()=>metN()},
+ h_deep:{h:1,n:"고난도 지역 두 번 탐사 완주",e:"🕳️",goal:2,v:()=>Object.values(Z.deep.clears).reduce((a,b)=>a+b,0)},
+ h_legend:{h:1,n:"연쇄 보스 전설 완주",e:"👑",goal:1,v:()=>Z.raid.legend||0,ok:()=>R.lv>=50},
+ h_hard:{h:1,n:"연쇄 보스 어려움 이상 두 번",e:"🔥",goal:2,v:()=>Z.raid.hard||0},
+ h_study:{h:1,n:"도서관 공부 1,200분",e:"📚",goal:1200,v:()=>+(R.cnt.study||0)},
+ h_walk:{h:1,n:"걸어서 30km",e:"🚶",goal:30000,v:()=>Z.walk,f:v=>(v/1000).toFixed(1)+"km"},
+ h_boss:{h:1,n:"지역 보스 셋 쓰러뜨리기",e:"🗡️",goal:3,v:()=>Z.deep.boss},
+ h_climb:{h:1,n:"오르막 1,500m",e:"⛰️",goal:1500,v:()=>+(R.climb||0)}};
 const chOk=id=>{const c=CH[id];return T(()=>(c.ok?c.ok():true)&&isFinite(+c.v()),false);};
 const chVal=id=>T(()=>+CH[id].v()||0,0);
 function rollWeek(){const w=wkNo();if(Z.wk.w===w)return;const salt=T(()=>Balance.state().salt,"")||"peak";
-  const pool=Object.keys(CH).filter(chOk).sort((a,b)=>hash(salt+"|"+w+"|"+a)-hash(salt+"|"+w+"|"+b));
-  Z.wk={w,ids:pool.slice(0,3),base:{},done:{}};for(const id of Z.wk.ids)Z.wk.base[id]=chVal(id);lastCh={};}
+  const pool=Object.keys(CH).filter(chOk).sort((a,b)=>hash(salt+"|"+w+"|"+a)-hash(salt+"|"+w+"|"+b));const hard=hiLv()>=50;
+  const ids=hard?pool.filter(k=>CH[k].h).slice(0,2).concat(pool.filter(k=>!CH[k].h).slice(0,1)):pool.filter(k=>!CH[k].h).slice(0,3);
+  Z.wk={w,ids,base:{},done:{}};for(const id of Z.wk.ids)Z.wk.base[id]=chVal(id);lastCh={};}
 const chProg=id=>Math.max(0,chVal(id)-(Z.wk.base[id]||0));
 const hiLv=()=>Math.max(R.lv,T(()=>+window.__rpgid.meta.maxLv||0,0));
 /* 신분증을 갈아 끼우면 R.cnt 같은 값이 통째로 바뀐다: 그 차이는 진행으로 치지 않는다 */
@@ -154,38 +162,40 @@ let lastCh={};
 function chRebase(changed){for(const id of Z.wk.ids){const v=chVal(id);if(changed&&lastCh[id]!=null)Z.wk.base[id]=(Z.wk.base[id]||0)+(v-lastCh[id]);lastCh[id]=v;}}
 function claimCheck(){if(!R.started||hiLv()<PEAK_LV)return 0;rollWeek();let n=0;
   for(const id of Z.wk.ids){if(Z.wk.done[id])continue;const c=CH[id];if(chProg(id)>=c.goal){Z.wk.done[id]=1;n++;Z.wkTotal++;Z.medals++;
-    const r=gr("quest","peak:wk:"+id,{xp:220,money:20000,why:"주간 도전"});addRn(150);
-    note(`🏅 주간 도전 달성: ${c.e} ${c.n}`,`경험치 +${r.xp||0}, +${(r.money||0).toLocaleString()}원, 명성 +150, 도전 메달 +1`);}}
+    const hd=!!c.h;const r=gr("quest","peak:wk:"+id,{xp:hd?400:220,money:hd?40000:20000,why:"주간 도전"});addRn(hd?300:150);
+    note(`🏅 주간 도전 달성: ${c.e} ${c.n}`,`경험치 +${r.xp||0}, +${(r.money||0).toLocaleString()}원, 명성 +${hd?300:150}, 도전 메달 +1`);}}
   if(n&&Z.wk.ids.length&&Z.wk.ids.every(id=>Z.wk.done[id])&&!Z.wk.all){Z.wk.all=1;Z.wkAll++;addRn(300);note("🏆 이번 주 도전 모두 달성","명성 +300");if(Z.wkAll>=4)title("한 주도 쉬지 않는");}
   return n;}
 
 /* ───────── 기말 주간 연쇄 보스 ───────── */
-const TIERS=[null,{n:"보통",hp:0.75,atk:1,lv:20},{n:"어려움",hp:1.05,atk:1.05,lv:28},{n:"악몽",hp:1.25,atk:1.1,lv:35}];
-function tierOpen(t){if(t===1)return R.lv>=20;if(t===2)return R.lv>=28||Z.rn.rank>=5;if(t===3)return (R.lv>=35||Z.rn.rank>=15)&&Z.raid.tier>=2;return false;}
+const TIERS=[null,{n:"보통",hp:0.75,atk:1,lv:20},{n:"어려움",hp:1.05,atk:1.05,lv:28},{n:"악몽",hp:1.25,atk:1.1,lv:35},{n:"전설",hp:1.5,atk:1.15,lv:50}];
+function tierOpen(t){if(t===1)return R.lv>=20;if(t===2)return R.lv>=28||Z.rn.rank>=5;if(t===3)return (R.lv>=35||Z.rn.rank>=15)&&Z.raid.tier>=2;if(t===4)return R.lv>=50&&Z.raid.tier>=3;return false;}
 function raidFoes(t){const tb=TIERS[t],lv=R.lv,sem=1+0.08*Math.min(3,Z.sem.n-1);const BS=T(()=>X._.BOSSES,[])||[];
   const hpK=(1+0.1*(lv-1))*tb.hp*sem,atK=(1+0.02*lv)*tb.atk;
   const sc=(f,n)=>({n,hp:Math.round(f.hp*hpK),atk:[Math.round(f.atk[0]*atK),Math.round(f.atk[1]*atK)],moves:f.moves});
   const seat=BS.find(b=>b.id==="seatwar")||{hp:90,atk:[6,12],moves:["'5분만요' 메모를 붙였다","외투로 의자 두 개를 점령했다"]};
   const mine=BS.find(b=>b.role===R.role)||BS.find(b=>b.id==="midterm")||{hp:120,atk:[8,16],moves:["킬러 문항을 던졌다","남은 시간 10분을 외쳤다"]};
   const ai=T(()=>X._deep.BOSS,null)||{hp:180,atk:[10,17],moves:["'그 답은 틀렸습니다' 공격","과제 마감을 1시간 앞당겼다"]};
-  return [sc(seat,"기말 주간 자리맡기 군단"),sc(mine,"기말판 "+(mine.n||"대마왕")),sc(ai,"밤샘 모드 AI 조교")];}
+  const out=[sc(seat,"기말 주간 자리맡기 군단"),sc(mine,"기말판 "+(mine.n||"대마왕")),sc(ai,"밤샘 모드 AI 조교")];
+  if(t>=4)out.push(sc({hp:220,atk:[12,19],moves:["결재란을 하나 더 그렸다","'원본 대조 필요' 도장을 찍었다","서류를 한 층 더 쌓았다"]},"무한 결재 서류 탑"));return out;}
 let raidBusy=false;
 function raid(t){t=t||1;if(!R.started||!tierOpen(t)){G.toast("아직 이 난이도는 열리지 않았어요");return false;}
   if(Z.raid.day===day()){G.toast("연쇄 보스는 게임 하루에 한 번. 내일 다시 오세요");return false;}
   const battle=T(()=>X._deep.battle,null);if(!battle){G.toast("전투 모듈이 아직 준비되지 않았어요");return false;}
   Z.raid.day=day();raidBusy=true;const foes=raidFoes(t);let i=0,turns=0;const tb=TIERS[t];
-  const done=(win,fled)=>{raidBusy=false;const cleared=win?3:i;const exam2=T(()=>RPGLife.semNow().id==="exam2",false)?1.5:1;
+  const done=(win,fled)=>{raidBusy=false;const cleared=win?foes.length:i;const exam2=T(()=>RPGLife.semNow().id==="exam2",false)?1.5:1;
     const r=cleared?gr("battle","peak:raid:"+t,{xp:Math.round(70*t*cleared*exam2),money:Math.round(8000*t*cleared*exam2),why:"보스 격파"}):{};
     let extra="";if(win){Z.raid.clears++;Z.raid.tier=Math.max(Z.raid.tier,t);const k="t"+t;const best=Z.raid.best[k];
       if(best==null||turns<best){Z.raid.best[k]=turns;record("raid","연쇄 보스 "+tb.n,turns,"턴");extra+=` 새 기록 ${turns}턴!`;}
       if(Z.raid.wkClear!==wkNo()*10+t){Z.raid.wkClear=wkNo()*10+t;addRn(200*t);Z.medals++;extra+=` 이번 주 첫 완주: 명성 +${200*t}, 도전 메달 +1.`;}
+      if(t>=2)Z.raid.hard=(Z.raid.hard||0)+1;if(t>=4){Z.raid.legend=(Z.raid.legend||0)+1;title("전설의 기말 생존자");}
       if(t===3)title("기말을 이긴 사람");}
     else if(!fled)G.P.st=Math.max(G.P.st,15);
-    G.cardOpen(win?"🔥 연쇄 보스 완주!":"연쇄 보스 끝",`${tb.n}, ${cleared}/3 격파, ${turns}턴`,`<p>${win?"셋째 보스가 무너졌다. 열람실에 불이 하나둘 꺼진다.":fled?"오늘은 여기까지. 숨을 고르고 내일 다시.":"쓰러졌다. 체력 15로 정신을 차렸다."}</p><p class="note">경험치 +${r.xp||0}, +${(r.money||0).toLocaleString()}원${exam2>1?" (기말 주간 1.5배)":""}.${E(extra)}</p>`);
+    G.cardOpen(win?"🔥 연쇄 보스 완주!":"연쇄 보스 끝",`${tb.n}, ${cleared}/${foes.length} 격파, ${turns}턴`,`<p>${win?"셋째 보스가 무너졌다. 열람실에 불이 하나둘 꺼진다.":fled?"오늘은 여기까지. 숨을 고르고 내일 다시.":"쓰러졌다. 체력 15로 정신을 차렸다."}</p><p class="note">경험치 +${r.xp||0}, +${(r.money||0).toLocaleString()}원${exam2>1?" (기말 주간 1.5배)":""}.${E(extra)}</p>`);
     G.act("확인",G.closeCard,true);};
-  const next=()=>{const f=foes[i];battle([f],{title:`🔥 기말 주간 연쇄 보스 ${i+1}/3`,sub:tb.n,onEnd:(win,fled,B)=>{turns+=(B&&B.turn||0)+1;if(!win)return done(false,fled);i++;
+  const next=()=>{const f=foes[i];battle([f],{title:`🔥 기말 주간 연쇄 보스 ${i+1}/${foes.length}`,sub:tb.n,onEnd:(win,fled,B)=>{turns+=(B&&B.turn||0)+1;if(!win)return done(false,fled);i++;
     if(i>=foes.length)return done(true);
-    G.cardOpen("숨 고르기",`${i}/3 격파, 체력 ${Math.round(G.P.st)}`,`<p>${i===1?"자리맡기 메모가 흩어졌다. 복도 끝에서 시험지 넘기는 소리.":"마지막 문이 열린다. 서버실의 팬 소리가 커진다."}</p><p class="note">다음 보스: ${E(foes[i].n)} (${foes[i].hp})</p>`);
+    G.cardOpen("숨 고르기",`${i}/${foes.length} 격파, 체력 ${Math.round(G.P.st)}`,`<p>${i===1?"자리맡기 메모가 흩어졌다. 복도 끝에서 시험지 넘기는 소리.":"마지막 문이 열린다. 서버실의 팬 소리가 커진다."}</p><p class="note">다음 보스: ${E(foes[i].n)} (${foes[i].hp})</p>`);
     G.act("물 한 모금 마시고 다음으로 (체력 +40)",()=>{A.st(40);next();},true);G.act("여기서 멈춘다 (지금까지 보상)",()=>done(false,true));}});};
   G.cardOpen("🔥 기말 주간 연쇄 보스",tb.n,`<p>열람실 불이 꺼지지 않는 기말 주간. 보스 셋이 차례로 나온다. 사이사이 한 번씩 숨을 고를 수 있다.</p><p class="note">${foes.map(f=>E(f.n)+" "+f.hp).join(", ")}</p>`);
   G.act("시작",next,true);G.act("나중에",()=>{raidBusy=false;Z.raid.day=-1;G.closeCard();});return true;}
@@ -288,12 +298,13 @@ const JOBX={
   n2:"동네 대표",t2:"동네 대표",p2:{luck:0.03},o1:{hand:"coffee"},o2:{neck:"scarf"},
   q2:[cnt("met",12,"새 얼굴 12명 더"),go("budle","버들골에서 모임"),dd("su","학생회관에서 동네 회의",task(40,"안건 세 개가 다 통과됐다."))]}};
 const advOf=()=>R&&R.started&&!!Z.adv[R.role]&&!!specOf();
-const jobName=()=>{const s=specOf();if(!s)return null;return advOf()?JOBX[s.id].n2:s.n;};
+const jobName=()=>{const s=specOf();if(!s)return null;return Z.adv3[R.role]&&JOBX[s.id].n3?JOBX[s.id].n3:advOf()?JOBX[s.id].n2:s.n;};
+const jn=(st,id)=>st===1?specsFor(R.role).find(x=>x.id===id).n:st===2?JOBX[id].n2:JOBX[id].n3;
 const tgOf=st=>T(()=>tgP[st.at](),null);
 function atTg(tg){if(!tg)return false;const P=G.P;if(tg.pred)return !!P.inside&&tg.pred(P.inside);if(!tg.point&&(G.B||[]).includes(tg))return P.inside===tg||(!P.inside&&Math.hypot(P.x-tg.c[0],P.z-tg.c[1])<30);return near(tg,tg.r);}
 const tgLabel=tg=>tg?(tg.label||tg.name||""):"";
 function jqStart(stage,id){const s=specsFor(R.role).find(x=>x.id===id);if(!s)return false;const q=JOBX[id]["q"+stage];Z.jq[R.role]={stage,id,i:0,base:null};jqBase();
-  note(`📜 ${stage}차 전직 시험: ${stage===1?s.n:JOBX[id].n2}`,`${q.length}단계. 첫 과제: ${q[0].d}`,"quest");return true;}
+  note(`📜 ${stage}차 전직 시험: ${jn(stage,id)}`,`${q.length}단계. 첫 과제: ${q[0].d}`,"quest");return true;}
 function jqBase(){const j=Z.jq[R.role];if(!j)return;const st=JOBX[j.id]["q"+j.stage][j.i];j.base=st&&st.k==="cnt"?T(()=>cV[st.c](),0):null;}
 function jqStep(){const j=Z.jq[R.role];return j?JOBX[j.id]["q"+j.stage][j.i]:null;}
 function jqProg(){const j=Z.jq[R.role],st=jqStep();if(!st||st.k!=="cnt")return 0;return Math.max(0,T(()=>cV[st.c](),0)-(j.base||0));}
@@ -301,16 +312,16 @@ function jqAdvance(){const j=Z.jq[R.role];const q=JOBX[j.id]["q"+j.stage];j.i++;
   jqBase();note(`📜 전직 시험 ${j.i}/${q.length} 통과`,`다음: ${q[j.i].d}`,"quest");}
 function jqTick(){const st=jqStep();if(!st)return;if(st.k==="cnt"&&jqProg()>=st.goal)jqAdvance();else if(st.k==="go"&&atTg(tgOf(st)))jqAdvance();}
 function ceremonyApply(stage,id){const s=specsFor(R.role).find(x=>x.id===id),x=JOBX[id];if(stage===1){const was=Z.spec[R.role];Z.spec[R.role]=id;if(was!==id)Z.adv[R.role]=0;title(s.t,true);}
-  else{Z.adv[R.role]=1;title(x.t2,true);}
+  else if(stage===2){Z.adv[R.role]=1;title(x.t2,true);}else{Z.adv3[R.role]=1;title(x.t3,true);}
   const o=x["o"+stage]||{};const prev={};const C=window.Custom;if(C&&C.set&&C.S){for(const k in o){prev[k]=C.S[k];T(()=>C.set(k,o[k]));}}
-  gr("quest","peak:job"+stage+":"+id,{xp:stage===1?200:400,why:"전직 퀘스트"});if(stage===2)addRn(300);return prev;}
+  gr("quest","peak:job"+stage+":"+id,{xp:[0,200,400,600][stage],why:"전직 퀘스트"});if(stage>=2)addRn(stage===2?300:600);return prev;}
 function ceremony(stage,id){const s=specsFor(R.role).find(x=>x.id===id),x=JOBX[id];const ro=T(()=>A.roleOf(),{icon:"",name:""});
-  const prev=ceremonyApply(stage,id);const nm=stage===1?s.n:x.n2;const changed=Object.keys(prev).filter(k=>T(()=>Custom.S[k],null)!==prev[k]);
+  const prev=ceremonyApply(stage,id);const nm=jn(stage,id);const changed=Object.keys(prev).filter(k=>T(()=>Custom.S[k],null)!==prev[k]);
   try{window.__audio&&__audio.play("levelup");}catch(_){}G.post("관악당봇",`${ro.name} 한 명이 '${nm}'(으)로 전직했습니다`);
-  const ab=stage===1?`상시: ${s.pd}<br>전문 기술(하루 한 번): ${E(s.act.n)}, ${E(s.act.w)}`:`추가 상시: ${Object.entries(x.p2).map(([k,v])=>PK[k]+" +"+Math.round(v*100)+"%").join(", ")}<br>능력치: ${Object.entries(s.cap).map(([k,v])=>({INT:"지능",STA:"체력",CHA:"매력",LUK:"운"})[k]+" +"+v).join(", ")}`;
-  G.cardOpen(`🎖️ ${stage}차 전직식`,`${ro.icon} ${ro.name} → ${nm}`,`<p>${stage===1?"시험지를 걷어 간 선배가 어깨를 툭 친다. \"이제 너도 이쪽 사람이네.\"":"강당 맨 앞줄에 이름표가 붙어 있다. 박수 소리 사이로 이름이 불린다."}</p><p><b>칭호 「${E(stage===1?s.t:x.t2)}」</b></p><p class="note">${ab}</p>${changed.length?`<p class="note">차림이 바뀌었다(꾸미기에서 언제든 되돌릴 수 있다).</p>`:""}`);
+  const ab=stage===3?`추가 상시: ${Object.entries(x.p3).map(([k,v])=>PK[k]+(v<1?" +"+Math.round(v*100)+"%":" +"+v)).join(", ")}<br>능력치 +2 더`:stage===1?`상시: ${s.pd}<br>전문 기술(하루 한 번): ${E(s.act.n)}, ${E(s.act.w)}`:`추가 상시: ${Object.entries(x.p2).map(([k,v])=>PK[k]+" +"+Math.round(v*100)+"%").join(", ")}<br>능력치: ${Object.entries(s.cap).map(([k,v])=>({INT:"지능",STA:"체력",CHA:"매력",LUK:"운"})[k]+" +"+v).join(", ")}`;
+  G.cardOpen(`🎖️ ${stage}차 전직식`,`${ro.icon} ${ro.name} → ${nm}`,`<p>${stage===3?"정문부터 본관까지 사람들이 줄지어 박수를 친다. 오늘의 주인공은 당신이다.":stage===1?"시험지를 걷어 간 선배가 어깨를 툭 친다. \"이제 너도 이쪽 사람이네.\"":"강당 맨 앞줄에 이름표가 붙어 있다. 박수 소리 사이로 이름이 불린다."}</p><p><b>칭호 「${E(stage===1?s.t:stage===2?x.t2:x.t3)}」</b></p><p class="note">${ab}</p>${changed.length?`<p class="note">차림이 바뀌었다(꾸미기에서 언제든 되돌릴 수 있다).</p>`:""}`);
   if(changed.length)G.act("차림은 원래대로",()=>{for(const k of changed)T(()=>Custom.set(k,prev[k]));G.closeCard();});G.act("고맙습니다",G.closeCard,true);}
-const PK={study:"공부 인정",paper:"논문",prop:"제안서",climb:"오르막",gig:"알바 수입",sta:"체력 아끼기",luck:"사건 운",lect:"강의평가"};
+const PK={xp:"경험치",met:"새 얼굴 인맥",study:"공부 인정",paper:"논문",prop:"제안서",climb:"오르막",gig:"알바 수입",sta:"체력 아끼기",luck:"사건 운",lect:"강의평가"};
 /* 진로 전직: 다른 신분으로 갈아타며 Lv 10에서 시작(1차 전직 바로 가능) */
 const CAREER=[{from:"student",to:"grad",n:"대학원 진학"},{from:"grad",to:"prof",n:"교수 임용"},{from:"hiker",to:"guard",n:"캠퍼스 지킴이 특채"},{from:"rider",to:"driver",n:"셔틀 기사 채용"},{from:"gosi",to:"alum",n:"합격하고 동문으로"},{from:"exchange",to:"grad",n:"관악 대학원 진학"}];
 const lvOfId=id=>R.started&&R.role===id?R.lv:T(()=>window.__rpgid.wallet[id].lv,0)||0;
@@ -322,6 +333,72 @@ function career(c){if(!careerOk(c))return false;const tl=lvOfId(c.to);const J=wi
     G.act("지갑 열기",()=>T(()=>RPGJobs.wallet()),true);G.act("나중에",G.closeCard);}
   return true;}
 function careerTick(){const c=Z.career[R.role];if(c&&!c.done){if(R.lv<c.lv){R.lv=c.lv;R.xp=0;}c.done=true;note("🛤️ 진로 전직 완료",`Lv ${c.lv}에서 시작. 고학년 수첩에서 1차 전직을 고르세요`);}}
+
+/* ───────── 3차 전직 (Lv 40) ─────────
+   갈래마다 최종 직업. 이름은 모두 가상의 칭호다(실존 인물, 실제 상 이름 없음). p3 상시 효과, 능력치 +2 더, 칭호, 차림 */
+const J3={
+ ace:["관악 최우등 졸업생","전설의 수석",{study:0.1,xp:0.02},{fx:"fxbook"},[cnt("study",600,"한 학기치 공부 600분 더"),go("kyu","규장각에서 고문헌 해제 쓰기"),dd("lib","중앙도서관 지하 서고에서 졸업 논문 마무리",task(120,"마지막 각주를 달았다. 새벽 세 시였다."))]],
+ hub:["관악 축제의 아이콘","축제의 얼굴",{luck:0.03,met:1},{fx:"fxheart"},[cnt("met",15,"새 얼굴 15명 더"),go("budle","버들골에서 밤 축제 사전 답사"),dd("su","학생회관에서 연합축제 총괄 회의",task(90,"부스 마흔 개의 자리가 정해졌다."))]],
+ lab:["노벨 후보설 연구자","노벨 후보설의 주인공",{paper:0.2},{fx:"fxstar"},[cnt("paper",40,"논문 진척 40% 더"),go("eng","공대 심야 실험실 점검"),dd("lib","중앙도서관에서 평생 연구 계획 발표",task(120,"질의응답이 한 시간 넘게 이어졌다."))]],
+ ind:["관악 밸리 창업가","관악 밸리의 별",{gig:0.12},{hand:"laptop"},[cnt("gig",300000,"일해서 300,000원 더"),go("gate","정문 밖 투자자 미팅"),dd("admin","행정관에서 기술 이전 계약",task(90,"계약서에 연구실 이름이 먼저 적혔다."))]],
+ res:["학장 후보","학장 후보",{prop:0.15,paper:0.1},{neck:"bowtie"},[cnt("prop",60,"제안서 60% 더"),go("kyu","규장각에서 학교 역사 자료 열람"),dd("admin","행정관에서 단과대 발전 계획 발표",task(120,"박수가 회의실 밖까지 들렸다."))]],
+ edu:["명예교수 추대 후보","명예교수 후보",{lect:0.15,luck:0.02},{neck:"medal"},[cnt("lect",8,"강의 8번 더"),go("su","학생회관 졸업생 간담회"),dd("lect","강의동에서 마지막 강의 리허설",task(90,"칠판 가득 첫 강의 때 쓴 문장을 다시 적었다."))]],
+ desk:["행정의 전설","행정의 전설",{luck:0.04},{hand:"folder"},[cnt("desk",40,"민원 40건 더"),go("kyu","규장각에서 옛 공문서 보존 작업"),dd("admin","행정관에서 규정 전면 개정",task(120,"규정집이 절반 두께가 됐다."))]],
+ fac:["캠퍼스 총감독","캠퍼스 총감독",{sta:0.06},{hat:"hardhat"},[cnt("fix",15,"시설 고장 15건 더"),go("eng","공대 기계실 심야 점검"),dd("admin","행정관에 10년 시설 계획 제출",task(90,"건물마다 수명이 표 한 장에 정리됐다."))]],
+ keeper:["관악산 산신령급 산악인","산신령급 산악인",{luck:0.04,climb:0.1},{fx:"halo"},[cnt("climb",1000,"오르막 1,000m 더"),go("top","한밤 능선 최고 지점"),go("yaksu","새벽 약수정에서 하산 안내")]],
+ rock:["관악 바위의 전설","바위의 전설",{climb:0.2},{back:"bigpack"},[cnt("climb",1500,"오르막 1,500m 더"),go("top","능선 최고 지점에 세 번째로"),go("camp","제4야영장에서 후배 지도")]],
+ bolt:["관악 바람의 배달왕","바람의 배달왕",{sta:0.06},{fx:"fxfire"},[cnt("walk",20000,"20km 더"),go("top","산꼭대기 배달 한 건"),go("gate","정문까지 질주")]],
+ regular:["관악 골목 대장","골목 대장",{gig:0.1,luck:0.02},{hand:"shopbag"},[cnt("gig",250000,"일해서 250,000원 더"),go("dorm","기숙사 단골 모임"),dd("food","식당에서 골목 지도 완성",task(60,"단골 가게 지도가 벽에 붙었다."))]],
+ taste:["관악 학식의 명장","학식의 명장",{luck:0.04},{hat:"chefcap"},[cnt("serve",120,"120명 더 배식"),go("dorm","기숙사 식당 비법 전수"),dd("food","식당에서 전설의 국물 완성",task(120,"국자를 내려놓자 박수가 터졌다."))]],
+ swift:["배식의 신","배식의 신",{sta:0.06},{fit:"apron"},[cnt("serve",120,"120명 더 배식"),go("su","학생회관 점심 러시 지원"),dd("food","식당에서 1분 배식 신기록",task(60,"초시계가 59초에서 멈췄다."))]],
+ field:["관악 현장의 전설","현장의 전설",{sta:0.06},{hat:"cap"},[cnt("walk",20000,"20km 더"),cnt("climb",600,"오르막 600m 더"),go("top","능선 최고 지점")]],
+ people:["관악의 이장님","관악의 이장님",{luck:0.04,met:1},{neck:"scarf"},[cnt("met",20,"새 얼굴 20명 더"),go("budle","버들골 마을 잔치"),dd("su","학생회관에서 관악 주민 대회",task(90,"안건마다 박수로 통과됐다."))]]};
+for(const id in J3){const [n3,t3,p3,o3,q3]=J3[id];Object.assign(JOBX[id],{n3,t3,p3,o3,q3});}
+const adv3=()=>R&&R.started&&!!Z.adv3[R.role]&&!!specOf();
+
+/* ───────── 레벨 구간 (상한 없음) ───────── */
+const BANDS=[[40,"관악의 고수","3차 전직, 관악산 정상 야간 지역"],[50,"반백의 관악인","지하 서고 깊은 층, 연쇄 보스 전설 난이도, 고레벨 주간 도전"],[60,"관악 육십 계단","옛 시설 유적"],[75,"구름 위의 관악인","심층 지역 전설 모드"],[100,"관악의 백","백 번째 계단 기념식, 금빛 백 도장"]];
+function bandCheck(){for(const [lv,t] of BANDS)if(R.lv>=lv&&!Z.titles.includes(t)){title(t);if(lv===100&&!QUIET)R.queue.push(()=>{G.cardOpen("🏛️ 백 번째 계단","Lv 100",`<p>정문에서 연주대 방향 능선까지, 계단을 세다 포기한 지 오래다. 오늘 관악은 당신을 '관악의 백'이라 부른다.</p>`);G.act("계속",G.closeCard,true);});}}
+
+/* ───────── 고난도 지역: 층을 내려가는 탐사 ─────────
+   하루 한 번 지역마다. 층마다 문 셋(전투, 보물, 쉼터, 사건), 마지막 층에 지역 보스. Lv 75부터 전설 모드(층 두 배, 적 1.5배) */
+const RG={
+ summit:{n:"관악산 정상 야간 능선",e:"🌙",lv:40,fl:5,w:"밤 8시에서 새벽 4시, 능선 최고 지점 근처",ok:()=>{const h=H(),t=topPt();return (h>=20||h<4)&&!G.P.inside&&Math.hypot(G.P.x-t.c[0],G.P.z-t.c[1])<80;},
+   foes:[["길을 지우는 밤안개",50,[6,11],["앞이 하얘졌다","발밑을 감췄다"]],["미끄러운 이슬 바위",60,[7,12],["발을 헛디디게 했다","무릎을 노렸다"]],["꺼져 가는 손전등",45,[6,10],["깜빡였다","배터리 경고를 띄웠다"]],["능선의 칼바람",65,[8,13],["옷깃을 파고들었다","모자를 날렸다"]]],
+   boss:["관악 안개의 주인",200,[11,18],["능선 전체를 안개로 덮었다","길을 거꾸로 돌려놓았다","별빛을 가렸다"]],room:["바위 틈으로 서울 야경이 보인다.","풀벌레 소리가 끊겼다.","누군가 쌓은 돌탑이 바람에 흔들린다."]},
+ tunnel:{n:"중앙도서관 지하 서고 깊은 층",e:"🕯️",lv:50,fl:6,w:"중앙도서관 건물 카드",ok:()=>inLib(G.P.inside),
+   foes:[["반납 안 된 책 더미",55,[7,12],["책장을 무너뜨렸다","연체료를 들이밀었다"]],["깜빡이는 형광등 무리",50,[6,11],["눈을 어지럽혔다","윙 소리를 냈다"]],["길 잃은 열람 카드",45,[6,10],["청구기호를 뒤섞었다","목록을 지웠다"]],["습기 먹은 고서의 먼지",60,[8,13],["재채기를 부르는 먼지를 뿜었다","종이를 날렸다"]]],
+   boss:["지하 서고의 자리맡기왕",230,[12,19],["'여기 사람 있어요' 메모 천 장을 붙였다","책상 열두 개를 한꺼번에 점령했다","열람실 불을 껐다"]],room:["계단이 한 층 더 이어진다. 안내도에 없는 층이다.","오래된 청구기호 카드가 바닥에 흩어져 있다.","어디선가 책장 넘기는 소리."]},
+ ruins:{n:"체육관 뒤 옛 시설 유적",e:"🏚️",lv:60,fl:7,w:"체육관(71동) 건물 카드",ok:()=>{const b=bld(71);return b?G.P.inside===b:G.P.inside===G.SU;},
+   foes:[["녹슨 배관의 울림",60,[8,13],["쇳소리를 냈다","물방울을 떨어뜨렸다"]],["멈춘 기계의 그림자",65,[8,14],["톱니를 돌렸다","증기를 뿜었다"]],["낡은 안전 표지판",50,[7,11],["'출입 금지'를 외쳤다","화살표를 거꾸로 돌렸다"]],["바닥 타일 균열",55,[7,12],["발밑을 갈랐다","먼지를 피웠다"]]],
+   boss:["옛 기계실의 멈춘 시계탑",260,[13,20],["시곗바늘을 거꾸로 돌렸다","종을 열두 번 울렸다","시간을 멈춘 척했다"]],room:["물 빠진 옛 수조 바닥에 낙엽이 쌓여 있다.","벽에 오래된 시간표가 남아 있다.","천장에서 빛 한 줄기가 들어온다."]}};
+const rgOpen=id=>R.lv>=RG[id].lv;
+let rgBusy=false;
+function rgFoe(f,fl,leg){const lv=R.lv,k=(1+0.1*(lv-1))*(1+0.08*fl)*(leg?1.5:1),a=(1+0.02*lv)*(1+0.03*fl)*(leg?1.15:1);return {n:f[0],hp:Math.round(f[1]*k),atk:[Math.round(f[2][0]*a),Math.round(f[2][1]*a)],moves:f[3]};}
+function deep(id,force){const g=RG[id];if(!g||!R.started)return false;if(!rgOpen(id)){G.toast(`Lv ${g.lv}부터 열려요`);return false;}
+  if(Z.deep.day[id]===day()){G.toast("이 지역은 게임 하루에 한 번. 내일 다시 오세요");return false;}if(!force&&!g.ok()){G.toast(g.w+"에서 들어갈 수 있어요");return false;}
+  const battle=T(()=>X._deep.battle,null);if(!battle)return false;Z.deep.day[id]=day();rgBusy=true;
+  const leg=R.lv>=75,N=g.fl*(leg?2:1),run={fl:1,xp:0,money:0,turns:0};const pick=a=>a[Math.floor(Math.random()*a.length)];
+  const finish=(boss,down)=>{rgBusy=false;const r=(run.xp||run.money)?gr("explore","peak:deep:"+id,{xp:run.xp,money:run.money,why:"탐험"}):{};const reached=run.fl-(boss?0:1);
+    if((Z.deep.best[id]||0)<reached)Z.deep.best[id]=reached;let ex="";
+    if(boss){Z.deep.clears[id]=(Z.deep.clears[id]||0)+1;Z.deep.boss++;const k=id+(leg?":전설":"");const b=Z.deep.turns[k];if(b==null||run.turns<b){Z.deep.turns[k]=run.turns;record("deep",g.n+(leg?" 전설":""),run.turns,"턴");ex+=` 새 기록 ${run.turns}턴!`;}
+      if(Z.deep.clears[id]===1){addRn(400);title(g.boss[0]+"을 넘어선");ex+=" 첫 완주: 명성 +400.";}}
+    if(down)G.P.st=Math.max(G.P.st,15);
+    G.cardOpen(boss?`${g.e} ${g.n} 완주!`:`${g.e} 탐사 끝`,`${reached}/${N}층${leg?", 전설 모드":""}`,`<p>${boss?"지역의 주인이 물러났다. 돌아오는 길이 이상하게 짧다.":down?"쓰러졌다. 체력 15로 정신을 차렸다.":"챙길 것만 챙겨 올라왔다."}</p><p class="note">경험치 +${r.xp||0}, +${(r.money||0).toLocaleString()}원.${E(ex)}</p>`);G.act("확인",G.closeCard,true);return true;};
+  const fight=boss=>{const f=boss?rgFoe(g.boss,run.fl,leg):rgFoe(pick(g.foes),run.fl,leg);
+    battle([f],{title:`${g.e} ${boss?"보스: "+f.n:g.n}`,sub:`${run.fl}/${N}층`,onEnd:(win,fled,B)=>{run.turns+=(B&&B.turn||0)+1;if(!win)return finish(false,!fled);run.xp+=boss?260:40;run.money+=boss?20000:2000;if(boss)return finish(true);
+      G.cardOpen("이겼다",`${run.fl}/${N}층`,`<p>${E(f.n)}이(가) 물러났다.</p>`);G.act("더 깊이",()=>{run.fl++;room();},true);G.act("올라간다",()=>finish(false));}});};
+  const room=()=>{if(run.fl===N){G.cardOpen(`${g.e} ${run.fl}/${N}층`,"마지막 층",`<p>공기가 무겁다. ${E(g.boss[0])}이(가) 기다리고 있다.</p>`);G.act("⚔️ 맞선다",()=>fight(true),true);G.act("돌아간다",()=>finish(false));return;}
+    const L={f:"⚔️ 맞서기",t:"💰 뒤져 보기",r:"🛋️ 숨 고르기",e:"❓ 수상한 것"};const ds=[0,1,2].map(()=>pick(["f","f","t","r","e"]));
+    G.cardOpen(`${g.e} ${g.n} ${run.fl}/${N}층`,`체력 ${Math.round(G.P.st)}, 하나를 고르세요`,`<p>${E(pick(g.room))}</p>`);
+    ds.forEach((d,i)=>G.act(`${i+1}. ${L[d]}`,()=>enter(d),i===0));G.act("올라간다 (지금까지 얻은 것 챙김)",()=>finish(false));};
+  const nextFl=()=>{run.fl++;room();};
+  const enter=d=>{if(d==="f")return fight(false);
+    if(d==="t"){const m=1000*(1+Math.floor(run.fl/2));run.money+=m;run.xp+=15;G.cardOpen("💰 뒤져 보기","",`<p>쓸 만한 것을 찾았다. +${m.toLocaleString()}원 (나올 때 받음)</p>`);G.act("다음 층",nextFl,true);return;}
+    if(d==="r"){A.st(30);G.cardOpen("🛋️ 숨 고르기","",`<p>잠깐 앉아 숨을 골랐다. 체력 +30</p>`);G.act("다음 층",nextFl,true);return;}
+    const lucky=Math.random()<0.5+T(()=>X.luck(),0);G.cardOpen("❓ 수상한 것","",`<p>${lucky?"숨겨진 지름길을 찾았다. 한 층을 건너뛴다.":"함정이었다. 체력 −12"}</p>`);if(lucky)run.fl=Math.min(N-1,run.fl+1);else A.st(-12);G.act("다음 층",nextFl,true);};
+  G.cardOpen(`${g.e} ${g.n}`,`${N}층${leg?", 전설 모드":""}, 게임 하루 한 번`,`<p>${E(g.room[0])} 아래로 내려갈수록 적이 강해지고, 마지막 층에 ${E(g.boss[0])}.</p>`);
+  G.act("내려간다",room,true);G.act("나중에",()=>{rgBusy=false;Z.deep.day[id]=-1;G.closeCard();});return true;}
 
 /* ───────── 명예의 벽 ───────── */
 const HALL_LS="gwanak.peak.hall.v1";
@@ -341,6 +418,7 @@ const ownsSedan=()=>T(()=>Vehicles.owned().includes("sedan"),false);
 const SKINS={
  gold:{n:"금박 도장",c:"#ffe3a3",em:"#3a2a06",need:"명성 10등급, 경차나 세단",ok:()=>Z.rn.rank>=10&&ownsCar()},
  dawn:{n:"새벽 남색 광택",c:"#b9c6ff",em:"#0d1430",need:"숨은 탐험 두 코스 완주, 경차나 세단",ok:()=>Object.keys(Z.exp.clears).length>=2&&ownsCar()},
+ gold100:{n:"백 번째 금빛",c:"#fff1b8",em:"#5a4210",need:"Lv 100, 탈것 아무거나",ok:()=>R.lv>=100&&T(()=>Vehicles.owned().length>0,false)},
  ember:{n:"기말 붉은 줄",c:"#ffb3a6",em:"#3a0d08",need:"연쇄 보스 악몽 완주, 세단",ok:()=>Z.raid.tier>=3&&ownsSedan()}};
 const skinMats={};
 function skinTick(){const D=T(()=>Vehicles._D,null);if(!D||!D.on||!D.mesh)return;const want=Z.skin&&SKINS[Z.skin]&&SKINS[Z.skin].ok()?Z.skin:null;const m=D.mesh;
@@ -349,7 +427,7 @@ function skinTick(){const D=T(()=>Vehicles._D,null);if(!D||!D.on||!D.mesh)return
   if(!skinMats[want]){const k=m.__mat0.clone();k.color.set(SKINS[want].c);if(k.emissive)k.emissive.set(SKINS[want].em);skinMats[want]=k;}m.material=skinMats[want];m.__peak=want;}
 function hookCustom(){const C=window.Custom;if(!C||!C.UNLOCK||C.UNLOCK.__peak)return;C.UNLOCK.__peak=1;
   const or=(id,txt,f)=>{const o=C.UNLOCK[id];if(!o)return;C.UNLOCK[id]=[o[0].replace(/ 열려요$/,"")+", 또는 "+txt+" 열려요",()=>{try{if(o[1]())return true;}catch(_){}return T(f,false);}];};
-  or("crown","명성 10등급이면",()=>Z.rn.rank>=10);or("cape","2차 전직을 하면",()=>Object.values(Z.adv).some(Boolean));or("medal","주간 도전을 4개 해내면",()=>Z.wkTotal>=4);or("wings","숨은 탐험을 완주하면",()=>Object.keys(Z.exp.clears).length>=1);}
+  or("crown","명성 10등급이면",()=>Z.rn.rank>=10);or("cape","2차 전직을 하면",()=>Object.values(Z.adv).some(Boolean));or("medal","주간 도전을 4개 해내면",()=>Z.wkTotal>=4);or("wings","숨은 탐험을 완주하면",()=>Object.keys(Z.exp.clears).length>=1);or("rocketpack","Lv 50이면",()=>R.lv>=50);or("fxfire","Lv 60이면",()=>R.lv>=60);or("pethaetae","Lv 75면",()=>R.lv>=75);}
 
 /* ───────── 새 학기 ───────── */
 const semReady=()=>R&&R.started&&R.lv>=SPEC_LV&&day()>=28*Z.sem.n;
@@ -396,8 +474,7 @@ let deskAcc=0;
 function tick(){if(!R.started){P0=null;return;}const s=snap(),p=P0;P0=s;
   // 명성: 하루 경험치(R.xpDay, Balance가 깎은 뒤 값)의 증가분
   const xd=+R.xpDay||0;if(lastXd==null)lastXd=xd;let dx=xd-lastXd;if(dx<0)dx=xd;lastXd=xd;if(dx>0&&dx<5000)gain(dx);
-  if(R.lv>=LVCAP&&R.xp>0)R.xp=0;
-  careerTick();
+  careerTick();if(p&&p.lv!==s.lv)bandCheck();
   if(p&&p.role!==s.role){chRebase(true);return;}chRebase(false);
   if(!p||p.lv>s.lv)return;
   const P=G.P;const mv=Math.hypot(s.x-p.x,s.z-p.z);if(!s.riding&&!s.inside&&!p.inside&&mv>0.3&&mv<40&&!T(()=>Vehicles.driving(),false))Z.walk+=mv;
@@ -417,7 +494,7 @@ function tick(){if(!R.started){P0=null;return;}const s=snap(),p=P0;P0=s;
 
 /* ───────── 고학년 수첩 카드 ───────── */
 function card(){if(!G||!R.started)return;const lv=R.lv;const s=specOf();
-  let h=`<p class="note">Lv ${lv}/${LVCAP}${lv>=LVCAP?" (최고 레벨, 경험치가 모두 명성으로)":""}, ${Z.sem.n}학기째${Z.sem.legacy.length?", 학기 유산: "+Z.sem.legacy.map(k=>LEGACY[k].n).join(", "):""}</p>`;
+  let h=`<p class="note">Lv ${lv}${(BANDS.find(b=>b[0]>lv)||[])[0]?`, 다음 구간 Lv ${BANDS.find(b=>b[0]>lv)[0]}: ${BANDS.find(b=>b[0]>lv)[2]}`:""}, ${Z.sem.n}학기째${Z.sem.legacy.length?", 학기 유산: "+Z.sem.legacy.map(k=>LEGACY[k].n).join(", "):""}</p>`;
   // 전직
   h+=`<h4 style="margin:6px 0 2px">🧭 전직${jobName()?": "+E(jobName()):""}</h4>`;const jq=Z.jq[R.role];
   if(lv<SPEC_LV)h+=`<p class="note">Lv ${SPEC_LV}에 1차 전직, Lv ${CAP_LV}에 2차 전직. 이 신분의 갈래: ${specsFor(R.role).map(x=>E(x.n)+" → "+E(JOBX[x.id].n2)).join(", ")}</p>`;
@@ -425,11 +502,11 @@ function card(){if(!G||!R.started)return;const lv=R.lv;const s=specOf();
     h+=`<p>📜 ${jq.stage}차 전직 시험 ${jq.i+1}/${q.length}: <b>${E(st.d)}</b>${st.k==="cnt"?` (${Math.floor(Math.min(st.goal,jqProg())).toLocaleString()}/${st.goal.toLocaleString()})`:tg?` <small>${E(tgLabel(tg))}</small>`:""}${st.k==="do"?" <small>그 건물 카드에 과제 버튼</small>":""}</p>`;}
   else if(lv>=SPEC_LV&&!s)h+=`<p class="note">갈래 하나를 골라 1차 전직 시험(2단계)을 보세요. 신분증마다 따로 고르고, 전직 뒤에는 ${won(RESPEC)}으로 갈래를 바꿀 수 있어요.</p>`;
   if(s){const x=JOBX[s.id];h+=`<p><b>${E(s.n)}</b> 「${E(s.t)}」 ${E(s.pd)}<br><small>전문 기술: ${E(s.act.n)}, ${E(s.act.w)}${Z.actDay[R.role]===day()?", 오늘 씀":""}</small></p>
-    <p class="note">2차 전직 ${Z.adv[R.role]?"완료":`(Lv ${CAP_LV})`}: <b>${E(x.n2)}</b> 「${E(x.t2)}」, ${Object.entries(x.p2).map(([k,v])=>PK[k]+" +"+Math.round(v*100)+"%").join(", ")}, ${Object.entries(s.cap).map(([k,v])=>({INT:"지능",STA:"체력",CHA:"매력",LUK:"운"})[k]+" +"+v).join(", ")}</p>`;}
+    <p class="note">3차 전직 ${Z.adv3[R.role]?"완료":"(Lv 40)"}: <b>${E(x.n3)}</b> 「${E(x.t3)}」</p><p class="note">2차 전직 ${Z.adv[R.role]?"완료":`(Lv ${CAP_LV})`}: <b>${E(x.n2)}</b> 「${E(x.t2)}」, ${Object.entries(x.p2).map(([k,v])=>PK[k]+" +"+Math.round(v*100)+"%").join(", ")}, ${Object.entries(s.cap).map(([k,v])=>({INT:"지능",STA:"체력",CHA:"매력",LUK:"운"})[k]+" +"+v).join(", ")}</p>`;}
   {const cs=CAREER.filter(c=>c.from===R.role&&T(()=>A.ROLES[c.to],null));if(cs.length)h+=`<p class="note">🛤️ 진로 전직: ${cs.map(c=>`${E(c.n)} (${E(A.ROLES[c.to].name)}, ${Z.career[c.to]?"했음":careerOk(c)?"지금 가능":"1차 전직 뒤 Lv 20 또는 2차 전직"})`).join(", ")}</p>`;}
   // 명성
   h+=`<h4 style="margin:6px 0 2px">🌟 명성 ${Z.rn.rank}등급${Z.rn.free?` (남은 점수 ${Z.rn.free})`:""}</h4>`;
-  if(lv<PEAK_LV&&!Z.rn.rank)h+=`<p class="note">Lv ${PEAK_LV}부터 얻는 경험치의 30%가 명성으로도 쌓여요(Lv ${LVCAP}부터는 전부). ${RN_NEED}점마다 등급이 오르고 작은 보너스를 하나씩 골라요.</p>`;
+  if(lv<PEAK_LV&&!Z.rn.rank)h+=`<p class="note">Lv ${PEAK_LV}부터 얻는 경험치의 30%가 명성으로도 쌓여요. ${RN_NEED}점마다 등급이 오르고 작은 보너스를 하나씩 골라요.</p>`;
   else h+=`<div class="bar" style="height:5px;margin:2px 0 4px"><i style="width:${Math.round(100*Z.rn.pts/RN_NEED)}%"></i></div><p class="note">${Object.keys(RN).map(k=>`${RN[k].e} ${RN[k].n} ${Z.rn.a[k]||0}/${RN_MAX}`).join(", ")}${Z.sem.n>1?`, 학기 보너스 명성 +${Math.min(30,10*(Z.sem.n-1))}%`:""}</p>`;
   // 주간 도전
   h+=`<h4 style="margin:6px 0 2px">🏅 이번 주 도전 (도전 메달 ${Z.medals})</h4>`;
@@ -439,6 +516,7 @@ function card(){if(!G||!R.started)return;const lv=R.lv;const s=specOf();
   h+=`<h4 style="margin:6px 0 2px">🔥 기말 주간 연쇄 보스</h4><p class="note">중앙도서관 건물 카드에서. 게임 하루에 한 번, 보스 셋을 이어서. 기록: ${[1,2,3].map(t=>TIERS[t].n+" "+(Z.raid.best["t"+t]!=null?Z.raid.best["t"+t]+"턴":(tierOpen(t)?"-":"🔒"))).join(", ")}</p>`;
   h+=`<h4 style="margin:6px 0 2px">🗺️ 숨은 탐험 (게임 시간 기록)</h4><ul class="note">${Object.entries(EXPS).map(([k,e])=>`<li>${e.e} <b>${E(e.n)}</b> ${E(e.d)} 제한 ${e.lim}분${Z.exp.best[k]!=null?`, 내 기록 ${Z.exp.best[k]}분`:""}</li>`).join("")}</ul>`;
   if(Z.exp.run){const e=EXPS[Z.exp.run.id],pts=expPts(Z.exp.run.id)||[];h+=`<p>진행 중: ${e.e} ${E(e.n)} ${Z.exp.run.i}/${pts.length}, 다음 ${E((pts[Z.exp.run.i]||{}).label||"")}, ${Math.round(G.t-Z.exp.run.t0)}/${Z.exp.run.lim}분</p>`;}
+  h+=`<h4 style="margin:6px 0 2px">🕳️ 고난도 지역</h4><ul class="note">${Object.entries(RG).map(([k,g])=>`<li>${g.e} <b>${E(g.n)}</b> (Lv ${g.lv}) ${E(g.w)}, ${g.fl}층${rgOpen(k)?`, 최고 ${Z.deep.best[k]||0}층, 완주 ${Z.deep.clears[k]||0}`:" 🔒"}</li>`).join("")}</ul>`;
   // 위신
   const sk=Object.entries(SKINS).map(([k,v])=>`${v.ok()?(Z.skin===k?"✅ ":""):"🔒 "}${E(v.n)} <small>(${E(v.need)})</small>`).join(", ");
   h+=`<h4 style="margin:6px 0 2px">🚘 탈것 도장</h4><p class="note">${sk}</p><h4 style="margin:6px 0 2px">🏛️ 명예의 벽</h4>${hallHTML()}`;
@@ -446,6 +524,8 @@ function card(){if(!G||!R.started)return;const lv=R.lv;const s=specOf();
   G.cardOpen("🏔️ 고학년 수첩",`${T(()=>A.roleOf().icon,"")} ${E(T(()=>A.roleOf().name,""))}, Lv ${lv}`,h);
   if(lv>=SPEC_LV&&!jq)for(const x of specsFor(R.role))if(!s||s.id!==x.id)G.act(s?`🧭 갈래 바꾸기: ${x.n} (${won(RESPEC)})`:`📜 1차 전직 시험: ${x.n} (${x.pd})`,()=>{if(pickSpec(x.id))card();},!s&&x===specsFor(R.role)[0]);
   if(s&&!Z.adv[R.role]&&!jq&&lv>=CAP_LV)G.act(`📜 2차 전직 시험: ${JOBX[s.id].n2}`,()=>{jqStart(2,s.id);card();},true);
+  if(s&&Z.adv[R.role]&&!Z.adv3[R.role]&&!jq&&lv>=40)G.act(`📜 3차 전직 시험: ${JOBX[s.id].n3}`,()=>{jqStart(3,s.id);card();},true);
+  for(const [k,g] of Object.entries(RG))if(rgOpen(k)&&Z.deep.day[k]!==day()&&g.ok())G.act(`${g.e} ${g.n} 탐사`,()=>deep(k));
   if(jq)G.act("전직 시험 그만두기",()=>{Z.jq[R.role]=null;card();});
   for(const c of CAREER)if(careerOk(c))G.act(`🛤️ 진로 전직: ${c.n}`,()=>career(c));
   if(s&&Z.actDay[R.role]!==day()&&actOk(s))G.act(s.act.n,()=>useAct(G.P.inside),true);
@@ -461,7 +541,7 @@ function collect(){return JSON.parse(JSON.stringify(Z));}
 function applyS(o){if(!o||typeof o!=="object"||o.v!==1){Z=fresh();P0=null;lastXd=null;return;}const f=fresh();Z=Object.assign(f,o);
   Z.rn=Object.assign(f.rn,o.rn||{});Z.rn.a=Object.assign(fresh().rn.a,(o.rn||{}).a||{});for(const k in Z.rn.a)Z.rn.a[k]=cl(+Z.rn.a[k]||0,0,RN_MAX);
   Z.rn.rank=Math.max(0,+Z.rn.rank||0);Z.rn.free=cl(+Z.rn.free||0,0,Z.rn.rank);Z.rn.pts=cl(+Z.rn.pts||0,0,RN_NEED);
-  Z.wk=Object.assign(f.wk,o.wk||{});Z.raid=Object.assign(f.raid,o.raid||{});Z.exp=Object.assign(f.exp,o.exp||{});Z.sem=Object.assign(f.sem,o.sem||{});for(const k of ["jq","adv","career"])if(!Z[k]||typeof Z[k]!=="object")Z[k]={};Z.sem.n=Math.max(1,+Z.sem.n||1);
+  Z.wk=Object.assign(f.wk,o.wk||{});Z.raid=Object.assign(f.raid,o.raid||{});Z.exp=Object.assign(f.exp,o.exp||{});Z.sem=Object.assign(f.sem,o.sem||{});for(const k of ["jq","adv","career","adv3"])if(!Z[k]||typeof Z[k]!=="object")Z[k]={};Z.deep=Object.assign(f.deep,o.deep||{});for(const k of ["day","best","clears","turns"])if(!Z.deep[k]||typeof Z.deep[k]!=="object")Z.deep[k]={};Z.sem.n=Math.max(1,+Z.sem.n||1);
   if(!Array.isArray(Z.hall))Z.hall=[];if(!Array.isArray(Z.titles))Z.titles=[];P0=null;lastXd=null;}
 
 /* ───────── 붙이기 ───────── */
@@ -477,7 +557,7 @@ function boot(){X=window.RPGX;if(!X||!X._deep||!window.RPG||!window.RPG._||!wind
   chain("newDay",()=>{const m=(Z.rn.a.morn||0)*2;if(m&&R.started)G.P.st=Math.min(100,G.P.st+m);});
   chain("levelUp",lv=>{if(lv===SPEC_LV)note("📜 1차 전직이 열렸다",`고학년 수첩에서 갈래를 골라 전직 시험을 보세요: ${specsFor(R.role).map(s=>s.n).join(", ")}`);
     if(lv===CAP_LV&&specOf()&&!Z.adv[R.role])note("📜 2차 전직이 열렸다",JOBX[specOf().id].n2);if(lv===PEAK_LV)note("🌟 명성과 고레벨 도전이 열렸다","주간 도전, 연쇄 보스, 숨은 탐험");
-    if(lv>=LVCAP){title("관악 만렙",true);note(`🏔️ Lv ${LVCAP}, 최고 레벨`,"이제부터 경험치는 모두 명성으로 쌓여요");}});
+    if(lv===40&&specOf()&&Z.adv[R.role])note("📜 3차 전직이 열렸다",JOBX[specOf().id].n3);{const b=BANDS.find(x=>x[0]===lv);if(b)note(`🏔️ Lv ${lv} 구간`,b[2]);}bandCheck();});
   const bsr=X.statRows;X.statRows=(...a)=>{const r=(bsr?bsr(...a):null)||[];if(!R.started||R.lv<SPEC_LV)return r;const s=specOf();return r.concat([["직업",jobName()||(Z.jq[R.role]?"전직 시험 중":"전직 가능")]].concat(R.lv>=PEAK_LV?[["명성","★"+Z.rn.rank+(Z.rn.free?" (+"+Z.rn.free+")":"")]]:[]));};
   const bsh=X.sideHTML;X.sideHTML=()=>{const prev=bsh?bsh()||"":"";if(!R.started||R.lv<SPEC_LV-2)return prev;const s=specOf();const run=Z.exp.run;
     const wk=hiLv()>=PEAK_LV&&Z.wk.w===wkNo()?` 🏅 ${Z.wk.ids.filter(id=>Z.wk.done[id]).length}/${Z.wk.ids.length}`:"";
@@ -487,7 +567,8 @@ function boot(){X=window.RPGX;if(!X||!X._deep||!window.RPG||!window.RPG._||!wind
   chain("bcard",b=>{if(!R.started)return;const s=specOf();
     {const st=jqStep();if(st&&st.k==="do"){const tg=tgOf(st);if(tg&&(tg.pred?tg.pred(b):tg===b))G.act(`📜 전직 시험: ${st.d}`,()=>{const out=st.fx();G.cardOpen("📜 전직 시험",st.d,`<p>${E(out)}</p>`);G.act("확인",()=>{G.closeCard();jqAdvance();},true);},true);}}
     if(s&&R.lv>=ACT_LV&&s.act.at&&Z.actDay[R.role]!==day()&&actOk(s,b))G.act(s.act.n,()=>useAct(b));
-    if(inLib(b)&&R.lv>=PEAK_LV&&Z.raid.day!==day()&&!raidBusy){for(const t of [3,2,1])if(tierOpen(t)){G.act(`🔥 기말 주간 연쇄 보스 (${TIERS[t].n})`,()=>raid(t));}}});
+    for(const [k,g] of Object.entries(RG))if(k!=="summit"&&rgOpen(k)&&Z.deep.day[k]!==day()&&!rgBusy&&g.ok())G.act(`${g.e} ${g.n} 탐사`,()=>deep(k));
+    if(inLib(b)&&R.lv>=PEAK_LV&&Z.raid.day!==day()&&!raidBusy){for(const t of [4,3,2,1])if(tierOpen(t)){G.act(`🔥 기말 주간 연쇄 보스 (${TIERS[t].n})`,()=>raid(t));}}});
   chain("frame",()=>{const now=performance.now();if(now-(tick.t||0)<500)return;tick.t=now;try{tick();}catch(e){console.warn("peak tick",e);}});
   hookSemEvents();hookCustom();setTimeout(hookCustom,3000);
   try{RPGSave.register("peak",{collect,apply:applyS});}catch(_){}
@@ -499,6 +580,6 @@ function boot(){X=window.RPGX;if(!X||!X._deep||!window.RPG||!window.RPG._||!wind
     if(tg&&!tg.pred){if(tg.point){o.x=tg.c[0];o.z=tg.c[1];o.r=tg.r||22;}else{o.b=tg;o.inside=true;}}return [o];},"전직 시험");}catch(_){}
   X._peak=window.Peak;console.log("[Peak] ready");}
 window.Peak={get Z(){return Z;},SPECS,RN,CH,EXPS,SKINS,LEGACY,TIERS,LVCAP,card,pickSpec,useAct,gain,alloc,week:()=>{rollWeek();return Z.wk;},chProg,claimCheck,raid,raidFoes,expStart,expTick,expPts,
-  nextSem,semReady,semCard,bon,collect,apply:applyS,tick:()=>tick(),specOf,JOBX,CAREER,jqStart,jqStep,jqProg,jqAdvance,ceremony,career,careerOk,jobName};
+  nextSem,semReady,semCard,bon,collect,apply:applyS,tick:()=>tick(),specOf,JOBX,CAREER,jqStart,jqStep,jqProg,jqAdvance,ceremony,career,careerOk,jobName,RG,deep,BANDS,bandCheck,tierOpen};
 boot();
 })();

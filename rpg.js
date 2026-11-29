@@ -69,9 +69,9 @@ const PERKS={
 function xp(n,why){if(h()<9&&has("early"))n=Math.round(n*1.5);n=Math.round(n*(X("xpMul")||1));R.xp+=n;R.xpDay+=n;
   if(why&&n>=10)floatXP("+"+n+" XP "+why);
   while(R.lv<LVCAP&&R.xp>=need()){R.xp-=need();R.lv++;const lv=R.lv;R.queue.push(()=>levelUp(lv));}}
-/* 레벨 곡선(2026-11-29 rpg-peak.js와 함께): Lv 10까지 60+40×Lv, 그 뒤 460+20×(Lv−10)로 완만하게, 상한 Lv 40(넘는 경험치는 rpg-peak.js 명성으로) */
-const LVCAP=40;
-const need=()=>R.lv<=10?60+40*R.lv:460+20*(R.lv-10);
+/* 레벨 곡선(2026-11-29 rpg-peak.js와 함께): Lv 10까지 60+40×Lv, Lv 40까지 460+20×(Lv−10), 그 뒤 1060+6×(Lv−40). 상한 없음(명성은 Lv 20부터 병행) */
+const LVCAP=Infinity;
+const need=()=>R.lv<=10?60+40*R.lv:R.lv<=40?460+20*(R.lv-10):1060+6*(R.lv-40);
 function floatXP(t){const el=document.createElement("div");el.className="toast";el.style.background="#3a2f12";el.textContent=t;$("toasts").appendChild(el);setTimeout(()=>el.remove(),2200);}
 function st(n){const P=G.P;P.st=cl(P.st+n,0,100);R.lastSt=P.st;}
 function pay(n){G.P.pay+=n;}

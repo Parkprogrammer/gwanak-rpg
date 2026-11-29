@@ -41,12 +41,12 @@ const r=await p.evaluate(async()=>{const g=__g,K=Peak,A=RPG._,R=__rpg,o={};g.clo
   const sv=RPGSave.collect();o.saved=!!(sv.ext&&sv.ext.peak&&sv.ext.peak.spec.grad==='lab');const rk=K.Z.rn.rank;K.apply({});o.reset=K.Z.rn.rank;K.apply(sv.ext.peak);o.back=K.Z.rn.rank===rk&&K.Z.sem.n===2;
   o.side=(document.getElementById('rpgExtra')||{}).innerHTML.slice(-200);
   return o;});
-ok('곡선: Lv 10 그대로, 그 뒤 완만, 상한 40',r.n10===460&&r.n11===480&&r.n30===860&&r.cap===40,r);
+ok('곡선: Lv 10 그대로, 그 뒤 완만, 상한 없음',r.n10===460&&r.n11===480&&r.n30===860&&r.cap===Infinity,r);
 ok('전문화 선택(Lv 15+)',r.pickLow&&r.spec==='lab'&&r.specN==='연구 트랙',r);
 ok('전문화 상시 효과: 논문 +20%',r.paperGain>5.5,r.paperGain);
 ok('전문 기술 하루 한 번',r.act&&!r.act2,r);
 ok('명성 적립(30%)과 등급, 배분',r.rnGain>=200&&r.rnGain<=400&&r.rank>=1&&r.alloc&&r.luckA===1&&r.bonLuck>0,r);
-ok('상한 Lv 40: 레벨 그대로, 경험치는 명성 100%',r.lvAfter===40&&r.xpAfter===0&&r.capGain>=450,r);
+ok('상한 없음: Lv 40 뒤에도 레벨업',r.lvAfter>=40&&r.capGain>=100,r);
 ok('주간 도전 하나 완료',r.wk.length===3&&r.claim>=1&&r.wkDone>=1&&r.medal>=1,r);
 ok('연쇄 보스 셋',r.raid.length===3,r.raid);
 ok('새 학기: 유산, 2학기 사건',r.semReady&&r.sem&&r.semN===2&&r.legacy[0]==='notes'&&r.semEv===8,r);

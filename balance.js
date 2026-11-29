@@ -13,7 +13,7 @@
       ×60, 잠자기 반복으로 하루를 빨리 넘기면 조금씩만 회복.
    5) 다시 굴리기 막기: 버튼 클릭, E 처리 동안 Math.random을 (캐릭터 소금, 게임 날짜, 대상, 오늘 몇 번째) 시드 난수로 바꾼다.
       저장을 불러와 같은 행동을 다시 해도 결과가 같다. 횟수는 세이브(ext.balance)에 같이 저장.
-   6) 성장 곡선: 실제 플레이 첫 60분과 Lv 4까지는 그대로, 그 뒤 경험치 ×1/(1+0.03(Lv−4)). 2026-11-29 고레벨 조정: 0.1이면 Lv 30까지 약 10주라 0.03으로(rpg.js need()도 Lv 10 뒤 완만하게, 하루 700 XP 기준 Lv 20 약 2주, Lv 30 약 4.5주).
+   6) 성장 곡선: 실제 플레이 첫 60분과 Lv 4까지는 그대로, 그 뒤 경험치 ×1/(1+0.03(Lv−4)). 2026-11-29 고레벨 조정: 0.1이면 Lv 30까지 약 10주라 0.03으로(rpg.js need()도 Lv 10 뒤 완만하게, 하루 700 XP 기준 Lv 20 약 2주, Lv 30 약 4.5주). 레벨 상한을 없애며 곡선 배율은 Lv 30에서 멈춘다(CURVE_TO, 그 뒤 rpg.js need()가 Lv당 6씩만 늘어 Lv 50 약 12주, Lv 100 약 35주).
    7) 피로: 체력 10 미만이면 공부, 일, 소품, 탐험 보상 ×0.6.
    8) 생활비: 게임 이틀째부터 아침마다 신분별 고정 지출(통신비, 생필품 등, 기숙사생 기준). 돈이 모자라면 0원이 되고 체력 −10.
    처음 60분(실제 플레이)은 너그럽게: 상한 ×1.5, 반복 감소 free +1, 곡선 끔.
@@ -28,7 +28,7 @@
 if(window.Balance&&window.Balance.ready)return;
 const LS="gwanak.balance.v1";
 const CFG={REAL_DAY_SEC:480,GAP_MS:900,SPAM_N:10,SPAM_WIN:8000,SPAM_COOL:4000,HALF:0.5,
-  OVER1:0.2,OVER2:0.05,GRACE_MIN:60,GRACE_CAP:1.5,CURVE_FROM:4,CURVE_K:0.03,FATIGUE_ST:10,FATIGUE_MUL:0.6,WARN:0.8};
+  OVER1:0.2,OVER2:0.05,GRACE_MIN:60,GRACE_CAP:1.5,CURVE_FROM:4,CURVE_K:0.03,CURVE_TO:30,FATIGUE_ST:10,FATIGUE_MUL:0.6,WARN:0.8};
 /* 종류별 하루 상한(원래 게임이 주려던 양 기준, 곡선 적용 전). free = 같은 대상 100% 횟수. 수치는 정상 플레이 측정(tests/balancetest.js) 기준 */
 const CAPS={
   prop:   {label:"소품, 쉼터", xp:60,  money:5000,  rep:5,  free:2},
@@ -125,7 +125,7 @@ function endTok(t){if(!t||tok!==t)return;Math.random=t.mr;tok=null;
 
 /* ── 판정 ── */
 function capOf(kind,cur){const c=CAPS[kind]||CAPS.misc;return (c[cur]||0)*(grace()?CFG.GRACE_CAP:1);}
-function curve(){if(grace())return 1;const l=lv();return l<=CFG.CURVE_FROM?1:1/(1+CFG.CURVE_K*(l-CFG.CURVE_FROM));}
+function curve(){if(grace())return 1;const l=Math.min(lv(),CFG.CURVE_TO);return l<=CFG.CURVE_FROM?1:1/(1+CFG.CURVE_K*(l-CFG.CURVE_FROM));}
 /* gate(kind,target,amount,cur,{user}) → 지급할 양. user=true면 연타, 반복 규칙까지 */
 function gate(kind,target,amount,cur,opt){cur=cur||"xp";opt=opt||{};amount=+amount||0;if(!(amount>0))return amount;
   if(isPres()||!ready&&!G)return amount;rollover();kind=CAPS[kind]?kind:"misc";

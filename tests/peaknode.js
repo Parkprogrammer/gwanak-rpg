@@ -14,7 +14,7 @@ const xp=(n)=>{R.xp+=n;R.xpDay+=n;};
 const EVENTS=[];
 const ROLES={student:{name:"새내기",icon:"🎒"},grad:{name:"대학원생",icon:"🧪"},prof:{name:"교수",icon:"📚"}};
 const story={S:{titles:[],title:null},giveTitle(t){story.S.titles.push(t);story.S.title=t;}};
-const RPGX={_deep:{D:{wins:0},battle:null,BOSS:{hp:180,atk:[10,17],moves:["x"]}},_grow:{},_:{stat:k=>5,BOSSES:[]},_story:story};
+const RPGX={_deep:{D:{wins:0},battle:(f,o)=>o.onEnd(true,false,{turn:2}),BOSS:{hp:180,atk:[10,17],moves:["x"]}},_grow:{},_:{stat:k=>5,BOSSES:[]},_story:story};
 const custom={S:{hat:"none",hand:"none",fit:"tee",neck:"none"},set(k,v){custom.S[k]=v;},UNLOCK:{}};
 const regs={};
 const win={RPGX,RPG:{_:{xp,st:n=>{P.st+=n},stat:(k,n,lo,hi)=>{R.s[k]=Math.min(hi,(R.s[k]||0)+n)},mental:()=>{},EVENTS,ROLES,roleOf:()=>ROLES[R.role],good:()=>true}},
@@ -44,9 +44,19 @@ R.role="grad";R.lv=1;Pk.tick();ok("새 신분 Lv 10에서 시작",R.lv===10&&Pk.
 // 명성
 R.role="student";R.lv=21;Pk.tick();Pk.tick();const before=Pk.Z.rn.pts+Pk.Z.rn.rank*800;R.xpDay+=1000;Pk.tick();const g=Pk.Z.rn.pts+Pk.Z.rn.rank*800-before;ok("명성 30%",Math.abs(g-300)<1,g);
 Pk.gain(3000);ok("명성 등급, 배분",Pk.Z.rn.rank>=1&&Pk.alloc("luck")&&Pk.bon("luck")>0);
-R.lv=40;R.xp=500;R.xpDay+=500;const b2=Pk.Z.rn.pts+Pk.Z.rn.rank*800;Pk.tick();ok("상한: 명성 100%, XP 0",R.xp===0&&Math.abs(Pk.Z.rn.pts+Pk.Z.rn.rank*800-b2-500)<1);
+R.lv=40;R.xp=500;R.xpDay+=500;const b2=Pk.Z.rn.pts+Pk.Z.rn.rank*800;Pk.tick();ok("상한 없음: Lv 40에서도 XP 유지, 명성 30%",R.xp===500&&Math.abs(Pk.Z.rn.pts+Pk.Z.rn.rank*800-b2-150)<1);
 // 주간 도전
 R.lv=22;const w=Pk.week();const id=w.ids.includes("study")?"study":w.ids[0];if(id==="study")R.cnt.study+=600;else w.base[id]-=1e6;const m0=Pk.Z.medals;Pk.claimCheck();ok("주간 도전 하나 완료 ("+w.ids.join(",")+")",Pk.Z.medals>m0&&Pk.Z.wk.done[id]);
+
+// 3차 전직, 레벨 구간, 고난도 지역, 전설 보스, 고레벨 주간
+R.role="student";R.lv=40;Pk.tick();ok("3차 시험",Pk.jqStart(3,"ace"));R.cnt.study+=601;Pk.tick();P.inside=K;Pk.tick();P.inside=null;Pk.jqAdvance();
+ok("3차 전직 완료",Pk.Z.adv3.student===1&&Pk.jobName()==="관악 최우등 졸업생"&&RPGX._.stat("INT")===10,[Pk.jobName(),RPGX._.stat("INT")]);
+R.lv=60;Pk.bandCheck();ok("구간 칭호",story.S.titles.includes("관악의 고수")&&story.S.titles.includes("관악 육십 계단"));
+const run=lbl=>{const a=acts.find(x=>x[0].includes(lbl));if(!a)throw new Error("no act "+lbl+" in "+acts.map(x=>x[0]).join("/"));a[1]();};
+P.st=100;ok("지하 서고 시작",Pk.deep("tunnel",true));run("내려간다");let guard=0;while(!/완주|탐사 끝/.test(cardT)&&guard++<60){const a=acts.find(x=>/맞서|맞선다|다음 층|더 깊이/.test(x[0]))||acts[0];a[1]();}
+ok("지하 서고 완주",Pk.Z.deep.clears.tunnel===1&&Pk.Z.deep.boss===1,[cardT,Pk.Z.deep]);
+Pk.Z.raid.tier=3;R.lv=50;ok("전설 난이도 열림, 보스 넷",Pk.tierOpen(4)&&Pk.raidFoes(4).length===4);
+Pk.Z.wk.w=-1;win.__rpgid.meta.maxLv=50;const w2=Pk.week();ok("고레벨 주간 도전(어려움 2개)",w2.ids.filter(id=>Pk.CH[id].h).length===2,w2.ids);
 // 새 학기, 저장
 t=28*1440+600;ok("새 학기",Pk.nextSem("notes")&&Pk.Z.sem.n===2&&EVENTS.filter(e=>e.when()).length===8);
 const sv=regs.peak.collect();regs.peak.apply({});ok("초기화",!Pk.Z.spec.student);regs.peak.apply(sv);ok("저장 왕복",Pk.Z.spec.student==="ace"&&Pk.Z.adv.student===1&&Pk.Z.sem.n===2);

@@ -8269,4 +8269,8 @@ I18N.add({
 "해 질 녘 높은 데서 가만히 있기":"Stay still somewhere high around sunset",
 "해 질 녘 높은 곳에서 30초 동안 노을만 봤다. 사진은 안 찍었다. 눈에 담았다.":"You watched the sunset from up high for 30 seconds. No photo. You kept it in your eyes instead.",
 "여기가 노을 맛집이에요":"Best sunset spot on campus, right here.",
+// 노루 (critters.js, roe-jump.js)
+"관악산 노루":"Gwanaksan roe deer",
+"노루":"Roe deer",
+"흰 노루":"White roe deer",
 });

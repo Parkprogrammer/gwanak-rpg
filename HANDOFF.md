@@ -21,6 +21,7 @@
 | `parking.js` | 차 빼기 퍼즐 `window.ParkingPuzzle`: 지도 자료의 주차장 구역(parking) 가운데 넓은 곳에 팻말을 세우고, 가까이에서 E로 연다. 6x6 격자에서 이중주차된 차를 밀어 빨간 내 차를 출구로 빼는 밀기 퍼즐 24문제(쉬움, 보통, 어려움 8개씩), 최소 이동 수 기준 별, 되돌리기, 실시간 풀이 힌트 | `MiniGames.open` 틀, `RPGX.frame/interact/hint` 합성, `gwanak-parking-v1`, `tests/parkingtest.js`, 문제 생성 `tools/gen_parking.js` |
 | `minigames3.js` | 미니게임 3집 `window.MiniGames3`: 체육시설(`Sports.list`) 가까이에서 E로 여는 운동장 게시판의 버저비터(농구), 승부차기(축구), 400m 달리기, 그리고 도서관 건물 카드의 청구기호 책 정리 | `MiniGames.open` 틀, `RPGX.interact/hint/bcard` 합성(골대 앞 E는 sports.js 슛 연습이 먼저), `gwanak-minigames3-v1`, `tests/minigames3test.js` |
 | `deptgames.js` | 학과 미니게임 `window.DeptGames`: 학과 건물 카드의 🎓 버튼. 맞춤법(인문대)·칠판 암산(수리)·포물선(물리)·적정·현미경(자연과학관)·버그 잡기(301·302·138)·학식 지수 단타(경영)·메트로놈(음대)·한 획 원(미대)·모내기(농생대)·청진기(수의대)·알약 분류(약대). 저장 `gwanak-deptgames-v1` |
+| `researchgames.js` | 연구실 놀이 `window.ResearchGames`: 연구동(b.k lab)과 500동 카드의 🧑‍🔬 버튼, 500동 앞 박사과정 선배 NPC(10~24시). 정직한 연구자, 8쪽 맞추기, GPU 줄서기, 추세선 긋기, 밤샘 집중, 리뷰어 2의 답장. 놀이별 기준을 넘으면 연구 성과 도장, 3개 석사 6개 박사 칭호. 저장 `gwanak-research-v1` |
 | `minigames.js` | 미니게임 모음 `window.MiniGames`: 중도 자리 사수(도서관 건물 카드), 공대 언덕 등교(언덕 아래 공대 등산부원), ㄱㅅㄷ 삼행시(정문 옆 풍수 할아버지). 작은 화면 공통 틀 `MiniGames.open(game)`. 저장 `gwanak-minigames-v1` |
 | `pack.js` | 팩차기 `window.PackGame`: 학생회관 앞 05학번 선배 NPC(10~19시)가 "팩차기 하지 않을래?" 하고 부른다. E로 말을 걸면 작은 화면에서 혼자 차기·주고받기. 저장 `gwanak-pack-v1` |
 | `lexicon.js` | 관악어 사전 `window.Lexicon`: 서울대를 모르는 사람을 위한 낱말 풀이 42개(그 자리에 가면 실림), 정장(교표) 조각 4개, 교목 느티나무, 교조 백학, 광클의 9시. 정장 그림은 그리지 않는다(상표). 저장 `gwanak-lexicon-v1` |

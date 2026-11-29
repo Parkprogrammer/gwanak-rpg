@@ -100,6 +100,11 @@
      "icon": "🎓"
     },
     {
+     "id": "research",
+     "title": "연구실 놀이 6가지",
+     "icon": "🧑‍🔬"
+    },
+    {
      "id": "npc",
      "title": "살아 있는 NPC, 관악당",
      "icon": "🗣️"

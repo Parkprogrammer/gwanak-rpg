@@ -102,6 +102,14 @@ function buildPerson(kind,opt={}){
   if(ex.has("guitar"))body.push(part(CYL,"#b5651d",0.02,1.05,-0.21,Math.PI/2,0,0,0.34,0.08,0.4),box("#3a2a1e",-0.1,1.42,-0.2,0.06,0.5,0.04,0,0,0.35),box("#222",0,1.2,0.125,0.04,0.56,0.01,0,0,-0.7));
   if(ex.has("ecobag"))body.push(box("#e8dcc0",0.25,0.95,0.02,0.05,0.3,0.28),box("#e8dcc0",0.23,1.25,0.02,0.02,0.34,0.03));
   if(ex.has("wings"))body.push(box("#ffffff",-0.2,1.25,-0.16,0.3,0.36,0.02,0,0.5,0.3),box("#ffffff",0.2,1.25,-0.16,0.3,0.36,0.02,0,-0.5,-0.3));
+  // NPC 다양성·계절 옷 (npc-looks.js, 2026-11-29): 롱패딩·가디건·트렌치·이어폰·자전거 끌기·펼친 우산
+  if(ex.has("longpad")){const pc=top;body.push(box(pc,0,0.93,0,0.52,1.02,0.32),box(pc,0,1.46,-0.04,0.4,0.16,0.3),part(ICO,pc,0,1.52,-0.12,0,0,0,0.36,0.22,0.16),box("#1a1a1f",0,0.93,0.162,0.02,1.0,0.005));for(const y of [0.62,0.86,1.1,1.32])body.push(box(new T.Color(pc).multiplyScalar(0.78).getStyle(),0,y,0,0.525,0.018,0.325));}
+  if(ex.has("cardigan"))body.push(box(ac,-0.15,1.13,0.006,0.14,0.54,0.25),box(ac,0.15,1.13,0.006,0.14,0.54,0.25),box(ac,0,1.13,-0.01,0.44,0.54,0.23),box(ac,0,1.39,0,0.47,0.08,0.26));
+  if(ex.has("trench")){const tc="#c8ad7f";body.push(box(tc,-0.135,1.02,0.008,0.18,0.82,0.27),box(tc,0.135,1.02,0.008,0.18,0.82,0.27),box(tc,0,1.02,-0.015,0.46,0.82,0.24),box("#a88c5c",0,1.0,0,0.47,0.05,0.28),box(tc,0,1.4,0,0.5,0.1,0.28));}
+  if(ex.has("earbud"))body.push(box("#f6f6f2",-0.135,1.6,0.03,0.03,0.045,0.03),box("#f6f6f2",0.135,1.6,0.03,0.03,0.045,0.03));
+  if(ex.has("bike")){const bc=opt.bikec||ac,BK="#22262b",tor=new T.TorusGeometry(0.3,0.025,4,14);
+    body.push(part(tor,BK,0.5,0.32,0.52,0,Math.PI/2,0),part(tor,BK,0.5,0.32,-0.5,0,Math.PI/2,0),box(bc,0.5,0.6,0.0,0.035,0.035,0.9,0.1,0,0),box(bc,0.5,0.45,-0.22,0.035,0.38,0.035,0.5,0,0),box(bc,0.5,0.45,0.32,0.035,0.4,0.035,-0.4,0,0),box(bc,0.5,0.66,0.48,0.035,0.62,0.035,0.25,0,0),box(BK,0.5,0.96,0.55,0.5,0.03,0.03),box(BK,0.5,0.76,-0.28,0.1,0.04,0.2),box(BK,0.5,0.66,-0.28,0.025,0.16,0.025));}
+  if(ex.has("rainumb")){const uc=ac;body.push(cyl("#3a3a3a",0.2,1.55,0.14,0.012,1.2),part(CONE,uc,0.2,2.18,0.14,0,0,0,1.15,0.32,1.15),cyl("#3a3a3a",0.2,2.36,0.14,0.01,0.06),box(skin,0.22,1.0,0.14,0.08,0.08,0.08));}
   // 윗옷
   if(ex.has("padding"))body.push(box(top,0,1.0,0,0.5,0.92,0.3),box(top,0,1.47,-0.13,0.36,0.14,0.12),box("#2a2a30",0,1.0,0.152,0.02,0.9,0.005));
   if(ex.has("check")){for(const y of [1.0,1.12,1.24,1.36])body.push(box("#1c2230",0,y,0,0.425,0.02,0.245));for(const x of [-0.14,0,0.14])body.push(box("#1c2230",x,1.16,0,0.02,0.48,0.245));}
@@ -166,8 +174,10 @@ function buildPerson(kind,opt={}){
     if(slip)ps.push(box(shoe,0,-0.845,0.05,0.18,0.03,0.28),box(shoe,0,-0.8,0.1,0.18,0.04,0.1),box(skin,0,-0.8,0.0,0.13,0.06,0.16));
     else ps.push(box(shoe,0,-0.82,0.04,0.18,0.08,0.28));return merge(ps);};
   // 팔 (어깨 기준 y=1.4)
-  const sleeve=ex.has("varsity")||ex.has("labcoat")?"#f4f4f0":ex.has("raincoat")?(opt.accc||"#f2c94c"):top;
-  const arm=(right)=>{const ps=[box(sleeve,0,-0.22,0,0.12,0.46,0.13),box(skin,0,-0.53,0.01,0.1,0.14,0.1)];
+  const sleeve=opt.sleeve||(ex.has("varsity")||ex.has("labcoat")?"#f4f4f0":ex.has("raincoat")?(opt.accc||"#f2c94c"):ex.has("trench")?"#c8ad7f":ex.has("cardigan")?(opt.accc||"#e9776b"):top);
+  const arm=(right)=>{const ps=ex.has("shortsl")?[box(sleeve,0,-0.1,0,0.125,0.22,0.135),box(skin,0,-0.36,0.005,0.1,0.32,0.105),box(skin,0,-0.53,0.01,0.1,0.14,0.1)]:[box(sleeve,0,-0.22,0,0.12,0.46,0.13),box(skin,0,-0.53,0.01,0.1,0.14,0.1)];
+    if(right&&ex.has("phone"))ps.push(box("#1c1f24",0,-0.6,0.075,0.075,0.14,0.02),box("#5ec2b0",0,-0.6,0.086,0.06,0.11,0.004));
+    if(right&&ex.has("iced"))ps.push(cyl("#e8f3f7",0,-0.62,0.08,0.045,0.14),cyl("#6b3f26",0,-0.645,0.08,0.042,0.08),cyl("#5ec2b0",0.01,-0.51,0.08,0.006,0.1));
     if(right&&ex.has("book"))ps.push(box(pick(["#8b1e2d","#1e3a8b","#3a5a2d"]),0.02,-0.58,0.08,0.05,0.24,0.18));
     if(right&&ex.has("coffee"))ps.push(cyl("#f3efe6",0,-0.62,0.08,0.045,0.12),cyl("#5a3a28",0,-0.55,0.08,0.047,0.02));
     if(right&&ex.has("folder"))ps.push(box("#e9d27a",0.02,-0.56,0.1,0.03,0.26,0.2));

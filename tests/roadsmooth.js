@@ -1,0 +1,36 @@
+// 도로 노면 요철 재기 + 301, 303동 사이 도로 사진: node tests/run.js tests/roadsmooth.js 출력폴더
+// 재는 것: 301, 303동 구역 차도(OSM 길 211, 213, 222, 223, 225, 251)와 캠퍼스 전체 차도의 중심선을 1m 간격으로 따라가며
+//   차가 밟는 높이(Roads.vehH)에서 ±12m 이동 평균을 뺀 요철(bump), 2m 간격 2차 차분(kink)의 최댓값과 95% 값
+//   도로 메시 아래로 땅이 뚫고 올라오는 표본 수(pen)와 로딩 시간(Roads.stats.ms)
+// 찍는 것: road303.png(301과 303 사이 길을 낮게 내려다봄), road303b.png(303 주차장 진입로 쪽)
+const {chromium}=require('playwright');const URL=process.argv[2],OUT=process.argv[3]||'.';const PRE=process.env.PREFIX||'';
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const p=await b.newPage({viewport:{width:1000,height:640}});const errs=[];p.on('pageerror',e=>errs.push(String(e)));p.on('console',m=>{const t=m.text();if(/ROADS|Error/.test(t))errs.push(t.slice(0,300));});
+await p.goto(URL+'?server=off&gfx='+(process.env.GFX||'high'),{waitUntil:'commit'});
+await p.waitForFunction(()=>window.__g&&window.Roads&&(Roads.ready||Roads.off)&&window.B303&&(B303.ready||B303.off),null,{timeout:300000});
+await p.keyboard.press('Escape');await p.waitForTimeout(3000);
+const st=await p.evaluate(()=>{const g=__g,R=Roads,D=g.D;const CAR=/trunk|primary|secondary|tertiary|residential|living|unclassified|service/;
+  const prof=(r)=>{const out=[];const P=r.p;for(let k=1;k<P.length;k++){const L=Math.hypot(P[k][0]-P[k-1][0],P[k][1]-P[k-1][1]);const n=Math.max(1,Math.round(L));for(let j=0;j<n;j++){const f=j/n,x=P[k-1][0]+(P[k][0]-P[k-1][0])*f,z=P[k-1][1]+(P[k][1]-P[k-1][1])*f;out.push(R.isRoad(x,z)?R.vehH(x,z):null);}}return out;};
+  const measure=(h)=>{const bump=[],kink=[];for(let i=12;i<h.length-12;i++){if(h[i]==null)continue;let s=0,n=0,ok=true;for(let j=-12;j<=12;j++){if(h[i+j]==null){ok=false;break;}s+=h[i+j];n++;}if(!ok)continue;bump.push(Math.abs(h[i]-s/n));
+      if(h[i-2]!=null&&h[i+2]!=null)kink.push(Math.abs(h[i+2]-2*h[i]+h[i-2]));}return {bump,kink};};
+  const agg=(ids)=>{let B=[],K=[];for(const i of ids){const r=D.r[i];if(!r||!CAR.test(r.t)||r.tu)continue;const m=measure(prof(r));B=B.concat(m.bump);K=K.concat(m.kink);}
+    const q=(a,f)=>{if(!a.length)return 0;const s=a.slice().sort((x,y)=>x-y);return +s[Math.min(s.length-1,Math.floor(s.length*f))].toFixed(3);};
+    return {n:B.length,bumpMax:q(B,1),bump95:q(B,0.95),kinkMax:q(K,1),kink95:q(K,0.95)};};
+  const zone=[211,213,222,223,225,251];const all=[];D.r.forEach((r,i)=>{if(CAR.test(r.t)&&!r.tu)all.push(i);});
+  // 301과 303 사이 길(225) 높이 줄: 4m 간격
+  const r=D.r[225],h=prof(r);const line=[];for(let i=0;i<h.length;i+=4)line.push(h[i]==null?null:+h[i].toFixed(2));
+  return {zone:agg(zone),campus:agg(all),line225:line,roads:{ms:R.stats.ms,pen:R.stats.pen,smooth:R.stats.smooth},b303Y0:B303.Y0};});
+console.log(PRE+'stats',JSON.stringify(st));
+// 땅 뚫림(도로 메시 아래 땅이 위로)
+const pen=await p.evaluate(()=>{const R=Roads,gH=R.groundHeight;let n=0,under=0,worst=0;const W=[[1/3,1/3,1/3],[.5,.5,0],[0,.5,.5],[.5,0,.5]];
+  R.root.traverse(m=>{if(!m.isMesh||!/roads-(asphalt|sidewalk)/.test(m.name))return;const P=m.geometry.attributes.position,I=m.geometry.index;if(!I)return;
+    for(let t=0;t<I.count;t+=3){const a=I.getX(t),bb=I.getX(t+1),c=I.getX(t+2);for(const w of W){const x=P.getX(a)*w[0]+P.getX(bb)*w[1]+P.getX(c)*w[2],y=P.getY(a)*w[0]+P.getY(bb)*w[1]+P.getY(c)*w[2],z=P.getZ(a)*w[0]+P.getZ(bb)*w[1]+P.getZ(c)*w[2];
+      const d=y-gH(x,z);n++;if(d<0){under++;worst=Math.min(worst,d);}}}});return {samples:n,groundAbove:under,worstM:+worst.toFixed(3)};});
+console.log(PRE+'pen',JSON.stringify(pen));
+await p.evaluate(()=>{for(const s of ['#side','#hud','.panel','#toasts','#minimap','#net-chat','#tour-stamp','#tour-note','#mini','#minimap-wrap'])document.querySelectorAll(s).forEach(e=>e.style.display='none');
+  const g=__g,r=g.renderer,o=r.render.bind(r);r.render=(s,c)=>{const k=window.__cam;if(k&&s===g.scene){c.position.set(k[0],k[1],k[2]);c.lookAt(k[3],k[4],k[5]);c.updateMatrixWorld();}o(s,c);};});
+const shot=async(name,cx,cz,ex,ez,dy)=>{await p.evaluate(([cx,cz,ex,ez,dy])=>{const g=__g;const y=Roads.vehH(cx,cz),ye=Roads.vehH(ex,ez);g.P.x=cx;g.P.z=cz;window.__cam=[cx,y+dy,cz,ex,ye,ez];},[cx,cz,ex,ez,dy]);
+  await p.waitForTimeout(3500);await p.screenshot({path:`${OUT}/${PRE}${name}.png`});};
+await shot('road303',88,1440,88,1290,3.2);
+await shot('road303b',95,1200,87,1330,4.5);
+if(errs.length)console.log('errors',errs.slice(0,8));await b.close();})();

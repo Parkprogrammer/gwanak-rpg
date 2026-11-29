@@ -66,11 +66,15 @@ function buildMask(D,hAt,BASE){if(M.ok)return M;const t0=performance.now();
   for(let j=0;j<H;j++)for(let i=0;i<W;i++){const k=j*W+i;let v=E[k];if(!v)continue;if(i>0)v=Math.min(v,E[k-1]+D1);if(j>0){v=Math.min(v,E[k-W]+D1);if(i>0)v=Math.min(v,E[k-W-1]+D2);if(i<W-1)v=Math.min(v,E[k-W+1]+D2);}E[k]=v;}
   for(let j=H-1;j>=0;j--)for(let i=W-1;i>=0;i--){const k=j*W+i;let v=E[k];if(!v)continue;if(i<W-1)v=Math.min(v,E[k+1]+D1);if(j<H-1){v=Math.min(v,E[k+W]+D1);if(i<W-1)v=Math.min(v,E[k+W+1]+D2);if(i>0)v=Math.min(v,E[k+W-1]+D2);}E[k]=v;}
   const RDm=new Uint8Array(N);for(let i=0;i<N;i++)RDm[i]=Math.min(255,E[i]);
+  // 캠퍼스 안(경계 고리 안): 밝은 숲 색, 비탈 나무 더 심기(사용자 2026-11-29 "학교 내부 산이 너무 까만 느낌")
+  {const cc=mk(),gc=cc.getContext("2d");gc.fillStyle="#000";gc.fillRect(0,0,W,H);gc.fillStyle="#fff";if(D.campus)for(const ring of D.campus){gc.beginPath();ring.forEach((q,i)=>i?gc.lineTo(X(q[0]),Z(q[1])):gc.moveTo(X(q[0]),Z(q[1])));gc.closePath();gc.fill();}
+   const cd=gc.getImageData(0,0,W,H).data,CMm=new Uint8Array(N);for(let i=0;i<N;i++)CMm[i]=cd[i*4];M.camp=CMm;M.campCanvas=cc;}
   M.dens=Bm;M.edge=EG;M.road=RDm;M.ok=true;M.ms=Math.round(performance.now()-t0);return M;}
 const mIdx=(x,z)=>{const i=Math.floor((x-M.X0)/M.CS),j=Math.floor((z-M.Z0)/M.CS);if(i<0||j<0||i>=M.W||j>=M.H)return -1;return j*M.W+i;};
 const densAt=(x,z)=>{const k=mIdx(x,z);return k<0?0:M.dens[k]/255;};
 const edgeAt=(x,z)=>{const k=mIdx(x,z);return k<0?0:M.edge[k];};
 const roadAt=(x,z)=>{const k=mIdx(x,z);return k<0?255:M.road[k];};
+const campAt=(x,z)=>{const k=mIdx(x,z);return k<0||!M.camp?0:M.camp[k]/255;};API.campAt=campAt;
 API.masks=M;API.densAt=densAt;API.edgeAt=edgeAt;API.roadAt=roadAt;
 
 /* ───────── 2) index.html 숲 나무 솎기: 길가 띠만 오브젝트, 숲 안쪽은 지붕 셰이더가 맡는다 ─────────
@@ -85,8 +89,13 @@ API.thin=function(pts,o){if(GFXOFF)return pts;try{buildMask(o.D,o.hAt,o.BASE);}c
   for(const p of pts){const d=densAt(p[0],p[1]);if(d<0.5){keep.push(p);continue;}forest.push([roadAt(p[0],p[1]),p]);}
   forest.sort((a,b)=>a[0]-b[0]);let nb=0;while(nb<forest.length&&forest[nb][0]<=ROADBAND)nb++;
   const room=Math.max(nb,2*MINS-keep.length);const fk=forest.slice(0,Math.max(0,room));
-  const set=new Set(fk.map(f=>f[1]));for(const p of keep)set.add(p);const out=pts.filter(p=>set.has(p));// 원래 순서(종 배분) 유지
-  ST.thin={before:pts.length,after:out.length,park:keep.length,forestKept:fk.length,roadBand:nb,forestDropped:forest.length-fk.length,roadMax:fk.length?fk[fk.length-1][0]:0,maskMs:M.ms};return out;};
+  const set=new Set(fk.map(f=>f[1]));for(const p of keep)set.add(p);for(const f of forest)if(campAt(f[1][0],f[1][1])>0.5)set.add(f[1]);const out=pts.filter(p=>set.has(p));// 원래 순서(종 배분) 유지
+  // 캠퍼스 안 숲 비탈(밀도 0.5 이상, 길에서 4m, 건물 둘레는 마스크가 이미 뺌)에 격자+해시로 더 심는다. 휴대폰은 절반
+  const ADD=MOBILE?700:1400,CSx=MOBILE?9:6.5;let added=0;const cand=[];
+  for(let z=M.Z0;z<M.Z1;z+=CSx)for(let x=M.X0;x<M.X1;x+=CSx){const gx=Math.round(x/CSx),gz=Math.round(z/CSx);const h=h32(gx,gz,31);const px=x+((h&255)/256-0.5)*CSx*0.8,pz=z+(((h>>>8)&255)/256-0.5)*CSx*0.8;
+    if(campAt(px,pz)<0.5||densAt(px,pz)<0.5||roadAt(px,pz)<4)continue;cand.push([((h>>>16)&65535),px,pz]);}
+  cand.sort((a,b)=>a[0]-b[0]);for(const c of cand){if(added>=ADD)break;out.push([c[1],c[2]]);added++;}
+  ST.thin={before:pts.length,after:out.length,campusAdded:added,park:keep.length,forestKept:fk.length,roadBand:nb,forestDropped:forest.length-fk.length,roadMax:fk.length?fk[fk.length-1][0]:0,maskMs:M.ms};return out;};
 
 /* ───────── 3) 근경 고리: render.js impTick 이 원래 나무를 복사한 뒤 남은 칸을 채운다 ───────── */
 const OFFS={};function offsets(t){if(OFFS[t])return OFFS[t];const P=TIER[t],r=Math.ceil(P.ring/P.cell),a=[];for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const d=Math.hypot(i,j)*P.cell;if(d<=P.ring+P.cell)a.push([i,j,d]);}a.sort((p,q)=>p[2]-q[2]);return OFFS[t]=a;}
@@ -138,14 +147,17 @@ function canopyTex(R){const W2=Math.ceil(M.W/2),H2=Math.ceil(M.H/2),ch=4,a=new U
     const rock=Math.max(poly,Math.min(1,nat*1.4)*Math.min(1,sstep(0.38,0.85,sl)*sstep(250,380,e)+sstep(400,480,e)*0.7));
     const k=(j*W2+i)*ch;a[k]=r/n;a[k+1]=gg/n*(1-rock*0.8);a[k+2]=Math.max(0,Math.min(255,128-lap*14));a[k+3]=rock*255;}
   const tx=new T.DataTexture(a,W2,H2,T.RGBAFormat,T.UnsignedByteType);tx.minFilter=T.LinearFilter;tx.magFilter=T.LinearFilter;tx.generateMipmaps=false;tx.wrapS=tx.wrapT=T.ClampToEdgeWrapping;tx.needsUpdate=true;
-  ST.maskBytes=a.byteLength;ST.maskSize=W2+"x"+H2+" RGBA8";return tx;}
-const VS_HEAD=`uniform sampler2D gwFM;uniform vec4 gwFB;uniform vec4 gwFCam;uniform vec4 gwFL;varying vec4 vGwFM;varying vec4 vGwFW;\n`;
+  // 캠퍼스 무게 텍스처(같은 칸, 경계를 3칸 흐리게): 지형 정점 셰이더가 읽어 캠퍼스 안 숲을 밝게
+  {const c2=document.createElement("canvas");c2.width=W2;c2.height=H2;const g2=c2.getContext("2d");g2.fillStyle="#000";g2.fillRect(0,0,W2,H2);try{g2.filter="blur(3px)";}catch(e){}if(M.campCanvas)g2.drawImage(M.campCanvas,0,0,W2,H2);
+   const cdat=new Uint8Array(g2.getImageData(0,0,W2,H2).data);const ct=new T.DataTexture(cdat,W2,H2,T.RGBAFormat,T.UnsignedByteType);ct.minFilter=ct.magFilter=T.LinearFilter;ct.generateMipmaps=false;ct.needsUpdate=true;CAN.campTex=ct;}
+  ST.maskBytes=a.byteLength*2;ST.maskSize=W2+"x"+H2+" RGBA8 x2";return tx;}
+const VS_HEAD=`uniform sampler2D gwFM;uniform sampler2D gwFCm;varying float vGwCm;uniform vec4 gwFB;uniform vec4 gwFCam;uniform vec4 gwFL;varying vec4 vGwFM;varying vec4 vGwFW;\n`;
 const VS_BODY=`
 { vec4 gwW4 = modelMatrix * vec4( transformed, 1.0 );
   vec4 gwM = texture2D( gwFM, ( gwW4.xz - gwFB.xy ) * gwFB.zw );
   float gwD = distance( gwW4.xz, gwFCam.xy );
   float gwL = gwM.g * smoothstep( gwFCam.z, gwFCam.w, gwD ) * gwFL.x;
-  transformed.y += gwL; vGwFM = gwM; vGwFW = vec4( gwW4.x, gwL, gwW4.z, gwW4.y + gwL ); }`;
+  transformed.y += gwL; vGwFM = gwM; vGwCm = texture2D( gwFCm, ( gwW4.xz - gwFB.xy ) * gwFB.zw ).r; vGwFW = vec4( gwW4.x, gwL, gwW4.z, gwW4.y + gwL ); }`;
 // 중턱 구름 띠(지형, 원경 능선 띠가 같이 씀): 세계 높이 band 안에서 흐르는 잡음, 카메라에서 멀수록 짙게. gwFL.y 시간, gwFL.z 세기(맑음 낮음, 비 짙음)
 const CLOUD_FN=`
 float gwCloud( vec2 p, float y, float d, float t, float k ){
@@ -212,7 +224,7 @@ function texTick(){if(!FT.start||performance.now()<FT.start)return;const lo=tier
   ST.texGpuKB=Math.round((texPx(FT.key?TEXU.gwFT.value:null)+texPx(FT.gr))/1024);}
 // 매 프레임: 로드 뒤 1.2초에 걸쳐 사진 무게를 올린다(갑자기 바뀌지 않게)
 function texFade(){const n=performance.now();TEXU.gwFX.value.x=FT.t0?Math.min(1,(n-FT.t0)/1200):0;TEXU.gwFX.value.y=FT.gr&&FT.g0?Math.min(1,(n-FT.g0)/1200):0;}
-const FS_HEAD=`uniform vec4 gwFCam;uniform vec4 gwFL;uniform vec3 gwCa;uniform vec3 gwCb;uniform vec3 gwCc;uniform vec3 gwCp;uniform vec4 gwFS;varying vec4 vGwFM;varying vec4 vGwFW;
+const FS_HEAD=`varying float vGwCm;uniform vec4 gwFCam;uniform vec4 gwFL;uniform vec3 gwCa;uniform vec3 gwCb;uniform vec3 gwCc;uniform vec3 gwCp;uniform vec4 gwFS;varying vec4 vGwFM;varying vec4 vGwFW;
 `+NOISE+CLOUD_FN+TEX_FN+`float gwCanK = 0.0; float gwCanNW = 0.85; vec3 gwCanN = vec3( 0.0, 1.0, 0.0 );
 `;
 // 수관: 4.6m 세포의 가장 가까운 점까지 거리로 둥근 지붕(가짜 노멀), 틈 그늘, 세포마다 색(침엽, 활엽, 강조), 큰 얼룩(연두~짙은 녹색),
@@ -249,7 +261,7 @@ const FS_COLOR=`
     if ( gwPh < 0.5 ) gwSel = gwFVN( gwP * 0.21 ); gwAO = 0.7 + 0.3 * gwFVN( gwP * 0.43 + 7.0 );
 #endif
     }
-    gwAO = mix( gwAO, 1.0, gwPh );
+    gwAO = mix( gwAO, 1.0, gwPh ); gwAO = mix( gwAO, 1.0, 0.35 * vGwCm * gwFS.w ); // 캠퍼스 안: 틈 그늘 옅게
     gwCanNW = 0.85 * ( 1.0 - gwPh ); // 사진일 땐 지형 노멀 그대로(비탈 명암이 산 모양을 만든다), 잎 그늘은 사진에서
     float gwPine = step( gwSel, 0.18 + 0.25 * smoothstep( 0.45, 0.8, gwStand ) );
     float gwAcc = step( 1.0 - gwFS.x * ( 0.6 + gwStand * 0.8 ), fract( gwSel * 7.13 ) );
@@ -263,11 +275,13 @@ const FS_COLOR=`
     vec3 gwAvg = mix( mix( gwCb, gwCa, 0.25 + 0.5 * gwStand ), gwCp, 0.3 ) * 0.85;
     gwCol = mix( gwCol * gwAO, gwAvg, gwFar * mix( 0.7, 0.3, gwPh ) );
     gwCol *= clamp( 1.0 + gwCurv * 0.7, 0.55, 1.3 ); // 골짜기 어둡게, 능선 밝게
-    { float gwLu = dot( gwCol, vec3( 0.3, 0.59, 0.11 ) ); gwCol = mix( vec3( gwLu ), gwCol, 0.8 ); // 형광 초록 줄이기(QA 2026-11-29)
+    { float gwCm = clamp( vGwCm * 1.3, 0.0, 1.0 ) * gwFS.w; // 캠퍼스 안 숲: 밝고 생기 있게(사용자 2026-11-29 "학교 내부 산이 너무 까만 느낌")
+      gwCol = mix( gwCol, mix( gwCol, mix( gwCa, gwCb, 0.3 ) * 1.08, 0.5 ) * vec3( 1.18, 1.26, 1.06 ) + vec3( 0.03, 0.045, 0.0 ), gwCm );
+      float gwLu = dot( gwCol, vec3( 0.3, 0.59, 0.11 ) ); gwCol = mix( vec3( gwLu ), gwCol, mix( 0.8, 0.95, gwCm ) ); // 형광 초록 줄이기(QA 2026-11-29), 캠퍼스는 채도 조금 회복
       gwCol = mix( gwCol, mix( vec3( gwLu ), gwCol, 0.55 ) * vec3( 0.93, 0.99, 1.08 ), smoothstep( 300.0, 1600.0, gwD ) * 0.45 ); }
     // 발밑(카메라 18m 안)만 조금 숲 바닥(낙엽, 그늘) 쪽으로. 숲 안쪽은 가까이서도 지붕 무늬 그대로(나무 오브젝트 없음)
     float gwNear = 0.4 * ( 1.0 - smoothstep( 4.0, 18.0, gwD ) );
-    vec3 gwFloor = mix( diffuseColor.rgb * vec3( 0.78, 0.76, 0.66 ), gwCb * 0.7 + vec3( 0.06, 0.045, 0.03 ), 0.5 );
+    vec3 gwFloor = mix( diffuseColor.rgb * vec3( 0.78, 0.76, 0.66 ), gwCb * 0.7 + vec3( 0.06, 0.045, 0.03 ), 0.5 ) * mix( 1.0, 1.25, vGwCm * gwFS.w );
     // 사진 세부: 평균이 1 인 비율이라 계절, 얼룩 색은 유지. 사진의 노란 잎 끝, 검은 틈이 그대로 산다
     vec3 gwPhS = mix( vec3( dot( gwPhD, vec3( 0.333 ) ) ), gwPhD, 0.7 );
     vec3 gwLin = pow( gwCol, vec3( 2.2 ) ) * mix( vec3( 1.0 ), gwPhS, gwPh );
@@ -311,7 +325,7 @@ function applyCarve(){const tx=CAN.tex;if(!tx||!CARVE.length||!M.ok)return;const
 function canopyPatch(G){const R=G.renderer;let gm=null;G.scene.traverse(o=>{if(gm||!o.isMesh||!o.geometry||!o.geometry.parameters)return;const p=o.geometry.parameters;if(o.geometry.type==="PlaneGeometry"&&p.width>800&&p.height>800&&o.material&&o.material.map)gm=o;});
   if(!gm)return false;CAN.mesh=gm;const mat=gm.material;if(!CAN.tex){CAN.tex=canopyTex(R);applyCarve();}
   const W2=CAN.tex.image.width,H2=CAN.tex.image.height;
-  if(!CAN.U)CAN.U=Object.assign({gwFM:{value:CAN.tex},gwFB:{value:new T.Vector4(M.X0,M.Z0,1/(W2*M.CS*2),1/(H2*M.CS*2))},gwFCam:{value:new T.Vector4(0,0,100,200)},gwFL:{value:new T.Vector4(7,0,0,0)},
+  if(!CAN.U)CAN.U=Object.assign({gwFM:{value:CAN.tex},gwFCm:{value:CAN.campTex},gwFB:{value:new T.Vector4(M.X0,M.Z0,1/(W2*M.CS*2),1/(H2*M.CS*2))},gwFCam:{value:new T.Vector4(0,0,100,200)},gwFL:{value:new T.Vector4(7,0,0,0)},
     gwCa:{value:new T.Color()},gwCb:{value:new T.Color()},gwCc:{value:new T.Color()},gwCp:{value:new T.Color()},gwFS:{value:new T.Vector4()}},TEXU);
   const prev=mat.onBeforeCompile,prevKey=mat.customProgramCacheKey;
   const fn=function(sh,r){if(prev&&prev!==T.Material.prototype.onBeforeCompile)prev.call(this,sh,r);Object.assign(sh.uniforms,CAN.U);
@@ -319,7 +333,7 @@ function canopyPatch(G){const R=G.renderer;let gm=null;G.scene.traverse(o=>{if(g
     sh.fragmentShader=fsDefs(sh.fragmentShader)+FS_HEAD+sh.fragmentShader.replace("#include <color_fragment>","#include <color_fragment>"+FS_COLOR).replace("#include <normal_fragment_maps>","#include <normal_fragment_maps>"+FS_NORMAL).replace("#include <fog_fragment>",FOG_PRE+"#include <fog_fragment>"+FS_FOG);};
   fn.gwForest=1;mat.onBeforeCompile=fn;const k0=prevKey&&!prevKey.gwForest?prevKey:null;
   const key=function(){return (k0?k0.call(this):"")+"|gwForest"+TIER[tierNow()].q;};key.gwForest=1;mat.customProgramCacheKey=key;mat.needsUpdate=true;CAN.mat=mat;CAN.fn=fn;CAN.q=TIER[tierNow()].q;
-  gm.onBeforeRender=function(r,s,cam){CAN.U.gwFCam.value.set(cam.position.x,cam.position.z,22,95);CAN.U.gwFL.value.y=performance.now()/1000;CAN.U.gwFL.value.z=cloudK();texFade();/* 들어 올림: 카메라 22m 안 0 → 95m 에서 다(플레이어가 지붕 아래 묻히지 않게) */};
+  gm.onBeforeRender=function(r,s,cam){CAN.U.gwFCam.value.set(cam.position.x,cam.position.z,22,95);CAN.U.gwFL.value.y=performance.now()/1000;CAN.U.gwFL.value.z=cloudK();{const sk=window.GFX&&GFX._sky;CAN.U.gwFS.value.w=sk?Math.max(0,Math.min(1,sk.day*1.2)):1;}texFade();/* 들어 올림: 카메라 22m 안 0 → 95m 에서 다(플레이어가 지붕 아래 묻히지 않게) */};
   if(!FT.start)FT.start=performance.now()+(navigator.webdriver?500:3000);ST.canopy=true;return true;}
 function canopySeason(){if(!CAN.U)return;const s=season(),c=SEA_CAN[s]||SEA_CAN.summer;CAN.U.gwCa.value.set(c[0]);CAN.U.gwCb.value.set(c[1]);CAN.U.gwCc.value.set(c[2]);CAN.U.gwCp.value.set(c[3]);
   // 겨울 활엽은 앙상해 지붕이 낮아 보인다

@@ -124,7 +124,7 @@ const PRESETS=[
 
 /* ── 상태 ── */
 const S0=()=>({v:1,on:false,skin:SKIN[1],hair:HAIRC[0],hs:"short",fit:"tee",top:"#9ad1ff",bot:"#3b5b8a",shoe:"#f5f5f5",bt:"pants",foot:"shoes",hat:"none",hatc:"#7a1f2a",face:"none",neck:"none",back:"none",packc:"#3b4a6b",hand:"none",pet:"none",fx:"none",trail:"none",accc:"#e9776b",
-  handc:"#e9776b",petc:"#f0b33a",fxc:"#f0b33a",facec:"#222222",h:1,w:1,slots:[null,null,null],first:true,asked:false,tpos:"u",umb:true});
+  handc:"#e9776b",petc:"#f0b33a",fxc:"#f0b33a",facec:"#222222",h:1,w:1,slots:[null,null,null],first:true,asked:false,tpos:"u",umb:true,jbald:true});
 let S=S0();
 try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o&&o.v===1)S=Object.assign(S0(),o);}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
@@ -138,10 +138,26 @@ let RAIN=false;
 addEventListener("gwanak:weather",e=>{const r=!!(e.detail&&e.detail.rain);if(r!==RAIN){RAIN=r;if(S.on&&S.umb!==false&&S.hand==="none")apply();}});
 const lowGfx=()=>{try{return !!(window.GFX&&GFX.tier==="low");}catch(e){return false;}};
 
+/* ── 직업 복장 (사용자 "스님이나 목사 복장 에셋을 만들어줘. 직업이면 고정하게 해줘야지") ──
+   신분이 스님, 목사면 상의, 하의, 신발(과 그 색)을 직업 복장으로 고정한다(스님은 삭발 머리도, 옷장의 '삭발' 끄면 머리는 풀림).
+   모자, 얼굴, 목, 등, 손, 친구, 효과, 발자국 같은 작은 꾸미기는 그대로 고를 수 있다. 손이 비면 직업 소품(스님 단주, 목사 작은 책)을 든다.
+   직업 단계 2부터는 가사(스님), 영대(목사)를 더한다. 직업을 바꾸면 내가 골라 둔 원래 차림으로 돌아간다(S 값은 건드리지 않는다).
+   남에게는 pub()이 복장 id를 그대로 보내 같은 모습으로 보인다(서버가 받는 fit, bt, foot, hs, hand 칸). 메시는 cosmetics.js(monkrobe 등). */
+const UNI={monk:{fit:["monkrobe","monkrobe2"],bt:"monkpants",foot:"gomusin",top:"#8c877a",bot:"#8c877a",shoe:"#f4f2ea",bald:true,hand:"beadhand"},
+  pastor:{fit:["clerical","clerical2"],bt:"pants",foot:"loafer",top:"#1c1d22",bot:"#23252c",shoe:"#222222",hand:"book"}};
+const UNI_TIP=L("직업 복장 (직업을 바꾸면 풀려요)","Job uniform (unlocks when you change jobs)");
+function uniform(){let r=null,st=0;try{if(!(window.__rpg&&__rpg.started))return null;r=__rpg.role;}catch(e){return null;}const u=UNI[r];if(!u)return null;
+  try{st=+(window.JobsExt&&JobsExt.stageOf(r))||0;}catch(e){}
+  const o={role:r,fit:u.fit[st>=2?1:0],bt:u.bt,foot:u.foot,top:u.top,bot:u.bot,shoe:u.shoe,hand:u.hand};if(u.bald&&S.jbald!==false)o.hs="bald";
+  o.keys=["fit","bt","foot","top","bot","shoe"].concat(o.hs?["hs","hair"]:[]);return o;}
+const uniLocked=k=>{const u=uniform();return !!u&&u.keys.includes(k);};
+const withUni=(s,u)=>{if(!u)return s;const o=Object.assign({},s);for(const k of ["fit","bt","foot","top","bot","shoe"])o[k]=u[k];if(u.hs)o.hs=u.hs;return o;};
 /* 상태 → makePerson 옵션. 잠긴 항목은 입지 않은 것으로 친다(남의 look에는 적용하지 않음). tryOn={k,v}은 미리 보기에서만 입어 보기 */
 function toOpt(s,mine,tryOn){
-  const g=k=>{if(tryOn&&tryOn.k===k)return tryOn.v;const v=valid(k,s[k])?s[k]:OPTS[k][0][0];return mine&&!unlocked(v)?OPTS[k][0][0]:v;};
+  const u=mine?uniform():null;if(u){s=withUni(s,u);if(tryOn&&u.keys.includes(tryOn.k))tryOn=null;}
+  const g=k=>{if(tryOn&&tryOn.k===k)return tryOn.v;const v=valid(k,s[k])?s[k]:OPTS[k][0][0];return mine&&!(u&&u.keys.includes(k))&&!unlocked(v)?OPTS[k][0][0]:v;};
   const extra=[].concat(...CATS.filter(k=>k!=="trail").map(k=>exOf(g(k))));
+  if(u&&u.hand&&g("hand")==="none")extra.push(u.hand);
   if(mine&&!tryOn&&RAIN&&s.umb!==false&&g("hand")==="none")extra.push("umbrella");
   const o={extra};for(const k of COLS)if(hex(s[k]))o[k]=s[k];
   if(mine)for(const k of DYEABLE)if(o[k]&&!dyeOk(o[k]))delete o[k];
@@ -161,12 +177,12 @@ function unpack(acc){const o={};if(typeof acc!=="string"||acc[0]!=="k")return o;
 /* ── 게임에 입히기 ── */
 const A=()=>window.ASSETS;
 function apply(){const a=A();if(!a||!a.setPlayerLook||!window.__g)return false;try{a.setPlayerLook(a.stats.player||"fresh");return true;}catch(e){return false;}}
-function hook(){const a=A();if(!a)return false;a.playerOpt=()=>S.on?toOpt(S,true):null;return true;}
-function pub(){if(!S.on)return S.tpos==="d"?{acc:pack()}:null;const o={kind:"c"};for(const k of COLS.concat(CATS))o[k]=S[k];
-  for(const k of CATS)if(!unlocked(o[k]))o[k]=OPTS[k][0][0];
+function hook(){const a=A();if(!a)return false;a.playerOpt=()=>S.on||uniform()?toOpt(S,true):null;return true;}
+function pub(){const u=uniform();if(!S.on&&!u)return S.tpos==="d"?{acc:pack()}:null;const o={kind:"c"};const s=withUni(S,u);for(const k of COLS.concat(CATS))o[k]=s[k];
+  for(const k of CATS)if(!(u&&u.keys.includes(k))&&!unlocked(o[k]))o[k]=OPTS[k][0][0];if(u&&u.hand&&o.hand==="none")o.hand=u.hand;
   for(const k of ["hatc","packc","accc"])if(!dyeOk(o[k]))o[k]="#7a1f2a";
   delete o.trail;for(const k of ["handc","petc","fxc","facec"])delete o[k];o.acc=pack();
-  o.h=Math.round(S.h*100)/100;o.w=Math.round(S.w*100)/100;o.body=S.top;return o;}
+  o.h=Math.round(S.h*100)/100;o.w=Math.round(S.w*100)/100;o.body=o.top;return o;}
 function avatar(look){const a=A();if(!a||!a.makePerson||!look||look.kind!=="c")return null;
   const s=Object.assign(S0(),look,unpack(look.acc));s.hat=typeof look.hat==="string"&&valid("hat",look.hat)?look.hat:"none";
   const m=a.makePerson("fresh",toOpt(s,false));if(m&&s.trail&&s.trail!=="none")m.userData.trail=s.trail;return m;}
@@ -174,9 +190,9 @@ function avatar(look){const a=A();if(!a||!a.makePerson||!look||look.kind!=="c")r
 /* ── 바꾸기 ── */
 let dirty=false,tryOn=null,changes=0;
 function changed(){S.on=true;dirty=true;tryOn=null;save();apply();drawPreview();render();}
-const META=new Set(["tpos","umb"]);
-function setMeta(k,v){if(!META.has(k))return;if(k==="tpos")v=v==="d"?"d":"u";if(k==="umb")v=!!v;S[k]=v;save();if(k==="umb")apply();try{window.__net&&__net.saveNow&&__net.saveNow();}catch(e){}try{window.Titles&&Titles.retag&&Titles.retag();}catch(e){}render();}
-function set(k,v){if(!(k in S0()))return;if(META.has(k))return setMeta(k,v);if(OPTS[k]&&(!valid(k,v)||!unlocked(v)))return;if(COLS.includes(k)&&(!hex(v)||!dyeOk(v)))return;
+const META=new Set(["tpos","umb","jbald"]);
+function setMeta(k,v){if(!META.has(k))return;if(k==="tpos")v=v==="d"?"d":"u";if(k==="umb"||k==="jbald")v=!!v;S[k]=v;save();if(k==="umb"||k==="jbald"){apply();drawPreview();}try{window.__net&&__net.saveNow&&__net.saveNow();}catch(e){}try{window.Titles&&Titles.retag&&Titles.retag();}catch(e){}render();}
+function set(k,v){if(!(k in S0()))return;if(META.has(k))return setMeta(k,v);if(uniLocked(k)){note="🔒 "+UNI_TIP;render();return;}if(OPTS[k]&&(!valid(k,v)||!unlocked(v)))return;if(COLS.includes(k)&&(!hex(v)||!dyeOk(v)))return;
   if(k==="h")v=Math.max(0.85,Math.min(1.15,+v||1));if(k==="w")v=Math.max(0.85,Math.min(1.2,+v||1));if(k==="slots"||k==="v"||k==="on"||k==="first"||k==="asked")return;S[k]=v;changes++;changed();}
 function preset(id){const p=PRESETS.find(x=>x.id===id);if(!p)return;for(const k of CATS)S[k]=OPTS[k][0][0];S.shoe="#f5f5f5";Object.assign(S,p.v);changes++;changed();}
 function dept(i){const d=DEPTC[i];if(!d)return;S.top=d[1];S.accc=d[2];const dj=OPTS.fit.some(o=>o[0]==="deptjk")&&unlocked("deptjk");if(S.fit!=="varsity"&&S.fit!=="deptjk")S.fit=dj?"deptjk":"varsity";
@@ -189,7 +205,7 @@ const count=open=>CATS.reduce((n,k)=>n+OPTS[k].filter(o=>o[0]!=="none"&&(!open||
 const pk=a=>a[Math.floor(Math.random()*a.length)];
 function random(){S.skin=pk(SKIN);S.hair=pk(HAIRC);S.top=pk(CLOTH);S.bot=pk(BOTC);S.shoe=pk(SHOEC);S.hatc=pk(ACCC);S.packc=pk(ACCC);S.accc=pk(ACCC);S.handc=pk(ACCC);S.petc=pk(ACCC);S.fxc=pk(ACCC);
   for(const k of Object.keys(OPTS))S[k]=pk(OPTS[k].filter(o=>unlocked(o[0])))[0];S.h=Math.round((0.9+Math.random()*0.2)*100)/100;S.w=Math.round((0.92+Math.random()*0.2)*100)/100;Custom.randoms++;changes++;changed();}
-function reset(){const f=S.first,sl=S.slots,ak=S.asked,tp=S.tpos,um=S.umb;S=S0();S.first=f;S.slots=sl;S.asked=ak;S.tpos=tp;S.umb=um;S.on=false;dirty=true;tryOn=null;save();apply();drawPreview();render();}
+function reset(){const f=S.first,sl=S.slots,ak=S.asked,tp=S.tpos,um=S.umb,jb=S.jbald;S=S0();S.first=f;S.slots=sl;S.asked=ak;S.tpos=tp;S.umb=um;S.jbald=jb;S.on=false;dirty=true;tryOn=null;save();apply();drawPreview();render();}
 
 /* ── 화면 ── */
 const css=`#cz{position:fixed;right:12px;top:12px;bottom:12px;width:min(430px,calc(100vw - 24px));z-index:60;display:flex;flex-direction:column;background:#1b2733f7;border:1px solid var(--line,#3a4b5c);border-radius:12px;color:var(--ink,#f3ecd9);box-shadow:0 10px 40px #0008;overflow:hidden}
@@ -227,6 +243,8 @@ const css=`#cz{position:fixed;right:12px;top:12px;bottom:12px;width:min(430px,ca
 .cz-grid button.try{outline:2px dashed #f0b33a;opacity:1}
 .cz-grid button em{font-style:normal;font-size:9.5px;color:var(--muted,#a7b3bd)}
 .cz-ch button.lock{opacity:.55}
+#cz-slots .cz-ulock{position:absolute;margin-left:30px;margin-top:-4px;font-size:10px;font-style:normal}#cz-slots button{position:relative}
+.cz-uni{background:#f0b33a1a;border:1px solid #f0b33a55;border-radius:8px;padding:6px 8px}
 .cz-pre{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .cz-pre button{text-align:left;padding:8px}.cz-pre small{display:block;color:var(--muted,#a7b3bd);font-size:11px}
 .cz-set{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;margin-bottom:6px;background:#0002;border-radius:8px;padding:6px 8px}
@@ -265,8 +283,8 @@ function build(){if(el)return;const st=document.createElement("style");st.textCo
     else if(d.tab){tab=OLDTAB[d.tab]||d.tab;note="";zoom=FOCUS[tab]||null;if(PV&&zoom&&zoom[2]!=null)PV.yawT=zoom[2];render();}
     else if(d.pre)preset(d.pre);else if(d.keep)keep(+d.keep);else if(d.wear)wear(+d.wear);else if(d.dept)dept(+d.dept);
     else if(d.tpos)setMeta("tpos",d.tpos);
-    else if(d.k){if(d.lock){if(OPTS[d.k]){tryOn={k:d.k,v:d.v};note="🔒 "+d.lock+" "+L("(미리 보기에서만 입어 봐요)","(trying it on in the preview only)");drawPreview();render();return;}note="🔒 "+d.lock;render();return;}note="";set(d.k,d.v);}});
-  el.addEventListener("change",ev=>{const t=ev.target;if(t.id==="cz-only"){onlyOpen=t.checked;render();}else if(t.id==="cz-umb")setMeta("umb",t.checked);});
+    else if(d.k){if(uniLocked(d.k)){note="🔒 "+UNI_TIP;render();return;}if(d.lock){if(OPTS[d.k]){tryOn={k:d.k,v:d.v};note="🔒 "+d.lock+" "+L("(미리 보기에서만 입어 봐요)","(trying it on in the preview only)");drawPreview();render();return;}note="🔒 "+d.lock;render();return;}note="";set(d.k,d.v);}});
+  el.addEventListener("change",ev=>{const t=ev.target;if(t.id==="cz-only"){onlyOpen=t.checked;render();}else if(t.id==="cz-umb")setMeta("umb",t.checked);else if(t.id==="cz-jbald")setMeta("jbald",t.checked);});
   el.addEventListener("input",ev=>{if(ev.target.id==="cz-h"||ev.target.id==="cz-w"){const k=ev.target.id==="cz-h"?"h":"w";S[k]=+ev.target.value/100;S.on=true;dirty=true;save();apply();drawPreview();const v=$(k==="h"?"cz-hv":"cz-wv");if(v)v.textContent=ev.target.value+"%";}});
   for(const t of ["keydown","keyup"])el.addEventListener(t,ev=>{if(ev.key!=="Escape")ev.stopPropagation();});
   initPreview();}
@@ -282,14 +300,17 @@ const grid=k=>{const ic=(SLOTS.find(s=>s[3]===k)||[])[1]||"•";
 const onlyBox=()=>`<label><input type="checkbox" id="cz-only" ${onlyOpen?"checked":""}> ${L("열린 것만","Unlocked only")}</label>`;
 const short=k=>{const v=S[k];if(!v||v==="none")return "";return nameOf(k,v);};
 function render(){if(!el||el.hidden)return;
-  $("cz-slots").innerHTML=SLOTS.map(([id,ic,n,k])=>`<button type="button" role="tab" data-tab="${id}" class="${tab===id?"on":""}" aria-selected="${tab===id}"><i>${ic}</i>${n}${k?`<small>${E(short(k))}</small>`:""}</button>`).join("");
+  const U_=uniform(),lk=k=>!!U_&&U_.keys.includes(k),lockTag=`<span class="cz-ulock" title="${E(UNI_TIP)}" aria-label="${E(UNI_TIP)}">🔒</span>`;
+  $("cz-slots").innerHTML=SLOTS.map(([id,ic,n,k])=>{const lo=lk(k)||(id==="look"&&lk("hs"));return `<button type="button" role="tab" data-tab="${id}" class="${tab===id?"on":""}" aria-selected="${tab===id}"${lo?` title="${E(UNI_TIP)}"`:""}><i>${ic}</i>${n}${lo?lockTag:""}${k?`<small>${E(short(k))}</small>`:""}</button>`;}).join("");
   const slot=SLOTS.find(s=>s[0]===tab)||SLOTS[0],k=slot[3];let h="";
-  if(tab==="look")h=`<h4>피부</h4>${sw("skin",SKIN)}<h4>머리 모양</h4>${ch("hs")}<h4>머리 색</h4>${sw("hair",HAIRC)}<h4>키 <span id="cz-hv">${Math.round(S.h*100)}%</span></h4><input id="cz-h" type="range" min="85" max="115" value="${Math.round(S.h*100)}" style="width:100%" aria-label="키"><h4>체형 <span id="cz-wv">${Math.round(S.w*100)}%</span></h4><input id="cz-w" type="range" min="85" max="120" value="${Math.round(S.w*100)}" style="width:100%" aria-label="체형">`;
+  const uniBox=k2=>lk(k2)?`<p class="note cz-uni" title="${E(UNI_TIP)}">🔒 ${E(UNI_TIP)}: <b>${E(nameOf(k2,U_[k2]))}</b></p>`:"";
+  if(tab==="look")h=`<h4>피부</h4>${sw("skin",SKIN)}${U_&&U_.role==="monk"?`<h4><label style="margin-left:0"><input type="checkbox" id="cz-jbald" ${S.jbald!==false?"checked":""}> ${L("삭발한 스님 머리 (끄면 머리 모양을 고를 수 있어요)","Shaved monk's head (turn off to pick a hairstyle)")}</label></h4>`:""}${lk("hs")?`<p class="note cz-uni" title="${E(UNI_TIP)}">🔒 ${E(UNI_TIP)}</p>`:`<h4>머리 모양</h4>${ch("hs")}<h4>머리 색</h4>${sw("hair",HAIRC)}`}<h4>키 <span id="cz-hv">${Math.round(S.h*100)}%</span></h4><input id="cz-h" type="range" min="85" max="115" value="${Math.round(S.h*100)}" style="width:100%" aria-label="키"><h4>체형 <span id="cz-wv">${Math.round(S.w*100)}%</span></h4><input id="cz-w" type="range" min="85" max="120" value="${Math.round(S.w*100)}" style="width:100%" aria-label="체형">`;
   else if(tab==="pre"){const sum=o=>o?["hat","fit","back","hand","pet"].map(k=>o[k]&&o[k]!=="none"?nameOf(k,o[k]):"").filter(Boolean).slice(0,3).join(", ")||L("기본 차림","Basic outfit"):"비어 있음";
     h=`<h4>${L("내 세트 (세 벌까지)","My sets (up to three)")}</h4>${[0,1,2].map(i=>`<div class="cz-set"><span><b>${i+1}번 칸</b><small>${E(sum(S.slots[i]))}</small></span><button type="button" data-wear="${i}">${L("입기","Wear")}</button><button type="button" data-keep="${i}">${L("지금 차림 저장","Save current")}</button></div>`).join("")}
 <h4>추천 차림</h4><div class="cz-pre">${PRESETS.map(p=>{const lock=Object.values(p.v).find(v=>UNLOCK[v]&&!unlocked(v));return `<button type="button" data-pre="${p.id}"><b>${E(p.n)}</b><small>${E(p.d)}${lock?", 일부 🔒":""}</small></button>`;}).join("")}</div>
 <h4>${L("칭호 자리","Title position")}</h4><div class="cz-ch"><button type="button" data-tpos="u" class="${S.tpos!=="d"?"on":""}">${L("이름표 위","Above name")}</button><button type="button" data-tpos="d" class="${S.tpos==="d"?"on":""}">${L("이름표 아래","Below name")}</button></div>
 <h4>항목 ${count()}가지 가운데 ${count(true)}가지가 열려 있어요.</h4>`;}
+  else if(lk(k)){h=`<h4>${E(slot[2])} ${lockTag}</h4>${uniBox(k)}<p class="note">${E(L("모자, 얼굴, 목, 등, 손, 친구, 효과 같은 작은 꾸미기는 그대로 고를 수 있어요.","Small items like hats, face, neck, back, hand, pals and effects are still yours to choose."))}</p>`;}
   else{h=`<h4>${E(slot[2])} ${onlyBox()}</h4>${grid(k)}`;
     const c=CHAN[k];
     if(k==="fit")h+=`<h4>윗옷 색</h4>${sw("top",CLOTH)}<h4>${L("학과 점퍼 (단과대 색)","Department jacket (college colors)")}</h4><div class="cz-dept">${DEPTC.map((d,i)=>`<button type="button" data-dept="${i}"><b style="background:${d[1]}"></b><b style="background:${d[2]}"></b>${E(d[0])}</button>`).join("")}</div><h4>${L("소매, 포인트 색","Sleeve and accent color")}</h4>${sw("accc",ACCC,true)}`;
@@ -318,7 +339,7 @@ function initPreview(){try{const T=window.THREE,box=$("cz-prev");const r=new T.W
   }catch(e){PV=null;}}
 function drawPreview(){if(!PV||!el||el.hidden)return;const a=A();if(!a||!a.makePerson)return;
   if(PV.model){PV.pivot.remove(PV.model);try{a.forget&&a.forget(PV.model);}catch(e){}PV.model.traverse(o=>{if(o.isMesh)o.geometry.dispose();});}
-  const kind=(a.stats&&a.stats.player)||"fresh";const m=a.makePerson(kind,S.on||tryOn?toOpt(S,true,tryOn):{});try{a.forget&&a.forget(m);}catch(e){}const r=m.userData.rig;if(r)for(const l of [r.lL,r.lR,r.aL,r.aR])l.visible=true;PV.pivot.add(m);PV.model=m;
+  const kind=(a.stats&&a.stats.player)||"fresh";const m=a.makePerson(kind,S.on||tryOn||uniform()?toOpt(S,true,tryOn):{});try{a.forget&&a.forget(m);}catch(e){}const r=m.userData.rig;if(r)for(const l of [r.lL,r.lR,r.aL,r.aR])l.visible=true;PV.pivot.add(m);PV.model=m;
   try{CO()&&CO().preview&&CO().preview(PV,tryOn&&tryOn.k==="trail"?tryOn.v:(S.on?S.trail:"none"));}catch(e){}}
 function loop(){if(!PV||!el||el.hidden){if(PV)PV.raf=0;return;}const box=$("cz-prev"),w=box.clientWidth,h=box.clientHeight;
   if(w&&h){const c=PV.r.domElement;if(c.width!==Math.round(w*PV.r.getPixelRatio())||c.height!==Math.round(h*PV.r.getPixelRatio())){PV.r.setSize(w,h,false);PV.cam.aspect=w/h;PV.cam.updateProjectionMatrix();}
@@ -344,7 +365,7 @@ addEventListener("keydown",e=>{const t=e.target;if(t&&/INPUT|TEXTAREA|SELECT/.te
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key.toLowerCase()==="v"&&!(window.Vehicles&&Vehicles.wantsV&&Vehicles.wantsV(e))&&window.__g&&$("loading")&&$("loading").hidden){const typing=document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName);if(!typing)toggle();}},true);
 
-const Custom=window.Custom={get S(){return S;},open,close,toggle,apply,set,setMeta,preset,random,reset,keep,wear,count,pub,avatar,unlocked,dyeOk,unpack,pack,OPTS,PRESETS,UNLOCK,EXTRA,PAL,DYES,DEPTC,CHAN,unlockAll:false,outfits:0,randoms:0,
+const Custom=window.Custom={get S(){return S;},open,close,toggle,apply,set,setMeta,preset,random,reset,keep,wear,count,pub,avatar,unlocked,dyeOk,unpack,pack,OPTS,PRESETS,UNLOCK,EXTRA,PAL,DYES,DEPTC,CHAN,UNI,uniform,uniLocked,toOpt:(mine,tryOn)=>toOpt(S,mine,tryOn),unlockAll:false,outfits:0,randoms:0,
   get isOpen(){return !!el&&!el.hidden;},get rain(){return RAIN;},refresh(){if(el&&!el.hidden){render();drawPreview();}}};
 
 /* ── 처음에 꾸미기 ──
@@ -354,7 +375,11 @@ const Custom=window.Custom={get S(){return S;},open,close,toggle,apply,set,setMe
 const AUTO=!navigator.webdriver||/[?&]custom=first/.test(location.search);
 const human=()=>{try{const r=window.__rpg&&__rpg.role,a=A();return !!r&&!(a&&a.NONHUMAN&&a.NONHUMAN[r]);}catch(e){return false;}};
 const busy=()=>{const c=$("card");return (c&&!c.hidden)||!!document.getElementById("gm-title")||!!document.getElementById("gm-menu")||!!document.getElementById("gm-pause")||(window.GameMenu&&GameMenu.isOpen);};
-setInterval(()=>{const G=window.__g;if(!G||!$("loading")||!$("loading").hidden)return;
+let uniSig="";
+setInterval(()=>{const G=window.__g;
+  // 직업 복장: 신분, 단계, 삭발이 바뀌면 다시 입히고 다른 사람에게도 알린다
+  {const u=uniform(),k=u?u.role+":"+u.fit+":"+(u.hs||""):"";if(k!==uniSig){const first=uniSig===""&&!k;uniSig=k;if(!first&&G){apply();if(el&&!el.hidden){render();drawPreview();}try{window.__net&&__net.saveNow&&__net.saveNow();}catch(e){}}}}
+  if(!G||!$("loading")||!$("loading").hidden)return;
   // ① 역할 고르기 카드
   const grid=$("roleGrid"),acts=$("cacts");
   if(grid&&acts&&!$("card").hidden&&!$("cz-first")){const b=G.act("👕 먼저 캐릭터 꾸미기",()=>{welcome=true;open();});b.id="cz-first";}

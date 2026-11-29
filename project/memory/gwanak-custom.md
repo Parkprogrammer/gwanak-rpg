@@ -16,3 +16,4 @@ Youngjae 2026-11-29: "캐릭터 커스터마이징도 할 수 있게", 이어서
 - 테스트: tests/customtest.js (21/21). tests/menutest.js의 시작 화면 '새로 시작' 클릭 실패는 이 작업 전부터 있던 것.
 - 다음 후보: 걷기 말고 포즈·이모트, 과잠 등판 글자(단과대), 이름표 색, 꾸미기 아이템을 상점·제작과 연결, 사진 모드에서 옷장 열기.
 - 처음에 꾸미기(2026-11-29, Youngjae "처음에 꾸밀 수 있게"): ① 역할 고르기 카드에 "👕 먼저 캐릭터 꾸미기" 버튼(#cz-first, custom.js가 #roleGrid를 보고 G.act로 붙임) ② 역할을 고르고 안내 카드·메뉴가 다 닫히면 옷장이 한 번 저절로 열림(S.asked로 한 번만, 추천 차림 탭부터). 사람이 아닌 역할(ASSETS.NONHUMAN)은 건너뜀. webdriver에서는 ②를 끄고 ?custom=first로 켠다(다른 테스트를 가리지 않게).
+- 직업 복장 고정(2026-11-30, 사용자 "스님이나 목사 복장 에셋을 만들어줘. 직업이면 고정하게 해줘야지"): custom.js UNI 표. 신분이 monk, pastor 면 fit, bt, foot 과 top, bot, shoe 색(스님은 S.jbald 가 켜져 있으면 hs bald 도)을 직업 복장으로 덮어쓴다. S 값은 그대로라 직업을 바꾸면 원래 차림. 직업 단계 2부터 monkrobe2(가사), clerical2(영대). 손이 비면 단주(beadhand), 작은 책(book). 옷장 슬롯 칩에 🔒와 title "직업 복장 (직업을 바꾸면 풀려요)". pub()이 복장 id 를 실어 남에게도 보임. 메시는 cosmetics.js monkRobe, clerical, LEG monkpants, gomusin. 다른 직업으로 넓히려면 UNI 에 한 줄(메시가 있으면). 검사 tests/uniformnode.js.

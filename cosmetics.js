@@ -62,17 +62,24 @@ const IT=[
  ["snutee","fit","👕",L("이름만 쓴 학교 굿즈 티","Name-only campus tee"),1,{shop:["souvenir",25000]}],
  ["knitvest","fit","🧶",L("니트 조끼","Knit vest"),2,{craft:["club",{yarn:4,fabric:1}]}],
  ["xmasknit","fit","🎄",L("크리스마스 스웨터","Holiday sweater"),2,{season:[12]}],
+ // 직업 복장(custom.js 직업 복장 고정): 스님, 목사일 때 저절로 입고 잠긴다. 2단계부터 가사, 영대
+ ["monkrobe","fit","🧘",L("회색 승복","Gray monk's robe"),2,{role:["monk"]}],
+ ["monkrobe2","fit","📿",L("승복과 가사","Monk's robe and kasaya"),3,{role:["monk"]}],
+ ["clerical","fit","👔",L("검은 셔츠와 흰 칼라","Black clerical shirt"),2,{role:["pastor"]}],
+ ["clerical2","fit","🧣",L("칼라 셔츠와 영대","Clerical shirt and stole"),3,{role:["pastor"]}],
  // 하의
  ["cargo","bt","👖",L("카고 바지","Cargo pants"),1,{shop:["coop",29000]}],
  ["hikepants","bt","🥾",L("등산 바지","Hiking pants"),2,{title:"climb1",role:["hiker"]}],
  ["overall","bt","🧑‍🌾",L("멜빵바지","Overalls"),2,{craft:["club",{fabric:3,yarn:1,bolt:1}]}],
  ["plaidskirt","bt","👗",L("체크 치마","Plaid skirt"),1,{shop:["coop",29000]}],
+ ["monkpants","bt","👖",L("승복 바지와 행전","Monk's trousers and leg wraps"),2,{role:["monk"]}],
  // 신발
  ["hikeboot","foot","🥾",L("등산화","Hiking boots"),2,{title:"climb2",role:["hiker"]}],
  ["clog","foot","🩴",L("구멍 샌들","Holey clogs"),0,{shop:["dorm_store",15000]}],
  ["rainboot","foot","☔",L("장화","Rain boots"),2,{title:"rain"}],
  ["loafer","foot","👞",L("로퍼","Loafers"),1,{lv:15}],
  ["ledshoe","foot","💡",L("불빛 운동화","Light-up sneakers"),3,{title:"busmiss"}],
+ ["gomusin","foot","🥿",L("흰 고무신","White rubber shoes"),1,{role:["monk"]}],
  // 등
  ["duckpack","back","🦆",L("등에 업은 오리 인형","Duck plush piggyback"),3,{title:"jahaduck"}],
  ["violin","back","🎻",L("음대 악기 케이스","Music school instrument case"),2,{quest:"sandpebble",shop:["music_repair",45000]}],
@@ -96,6 +103,7 @@ const IT=[
  ["mic","hand","🎤",L("버스킹 마이크","Busking mic"),1,{legend:5}],
  ["pinwheel","hand","🎐",L("바람개비","Pinwheel"),0,{free:1}],
  ["clipboard","hand","📋",L("설문지 클립보드","Survey clipboard"),0,{shop:["stationery",6000]}],
+ ["beadhand","hand","📿",L("손에 든 단주","Short prayer beads in hand"),1,{role:["monk"]}],
  ["flashlight","hand","🔦",L("탐사대 손전등","Expedition flashlight"),2,{quest:"bunker_deep"}],
  ["pdumbrella","hand","☂️",L("분실물 아님 우산","Not-lost-property umbrella"),2,{quest:"pd_umbrella"}],
  ["pdcoupon","hand","🎟️",L("전설 등급 학식 쿠폰","Legendary-tier cafeteria coupon"),1,{quest:"pd_lootbox"}],
@@ -127,7 +135,7 @@ const BY={};for(const r of IT)BY[r[0]]={id:r[0],slot:r[1],icon:r[2],n:r[3],rar:r
 const SEAS_N=m=>[0,L("1월","Jan"),L("2월","Feb"),L("3월","Mar"),L("4월","Apr"),L("5월","May"),L("6월","Jun"),L("7월","Jul"),L("8월","Aug"),L("9월","Sep"),L("10월","Oct"),L("11월","Nov"),L("12월","Dec")][m];
 const SHOPN={souvenir:L("기념품 샵","souvenir shop"),coop:L("생협 매점","co-op store"),dorm_store:L("관악사 매점","dorm store"),eng_store:L("공대 매점","engineering store"),music_repair:L("음대 악기 수리점","music repair shop"),stationery:L("학관 문구점","stationery shop"),gate_stall:L("정문 밖 노점","gate stall"),art_supply:L("미대 화방","art supply shop"),home_store:L("생활대 원단 가게","fabric shop")};
 const STN={eng:L("공대 공방","engineering workshop"),art:L("미대 작업실","art studio"),club:L("동아리방","club room"),dorm:L("기숙사 부엌","dorm kitchen"),coop:L("생협 공방","co-op workshop")};
-const ROLEN={rider:L("배달 라이더","delivery rider"),grad:L("대학원생","grad student"),prof:L("교수","professor"),hiker:L("등산객","hiker")};
+const ROLEN={monk:L("스님","monk"),pastor:L("목사","pastor"),rider:L("배달 라이더","delivery rider"),grad:L("대학원생","grad student"),prof:L("교수","professor"),hiker:L("등산객","hiker")};
 const tname=id=>T_(()=>window.Titles.name(id),id);
 /* 얻는 길 → 짧은 안내 [카드 한 줄, 잠김 설명] */
 function howOf(it){const g=it.get,p=[];
@@ -220,6 +228,11 @@ const BODY={
  xmasknit:(P,H)=>{const R="#b3202a";P.push(H.box(R,0,1.16,0,0.44,0.5,0.262),H.box("#f6f6f2",0,1.22,0,0.445,0.06,0.266));if(!H.lite){P.push(H.part(H.CONE,"#2e7d32",0,1.07,0.134,0,0,0,0.1,0.12,0.02));for(const [x,y] of [[-0.14,1.36],[0.14,1.34],[-0.12,1.02],[0.13,1.05]])P.push(H.box("#f6f6f2",x,y,0.133,0.02,0.02,0.004));}},
  overall:(P,H)=>{const c=H.bot;P.push(H.box(c,0,1.1,0.126,0.24,0.26,0.012),H.box(c,-0.09,1.3,0.127,0.04,0.18,0.01),H.box(c,0.09,1.3,0.127,0.04,0.18,0.01),H.box(c,-0.09,1.25,-0.127,0.04,0.3,0.01),H.box(c,0.09,1.25,-0.127,0.04,0.3,0.01));if(!H.lite)P.push(H.box("#d4af37",-0.09,1.22,0.134,0.02,0.02,0.005),H.box("#d4af37",0.09,1.22,0.134,0.02,0.02,0.005),H.box(dk(c,0.8),0,1.08,0.133,0.1,0.07,0.004));},
  plaidskirt:(P,H)=>{for(const y of [0.68,0.8])P.push(H.part(H.CYL,H.ac,0,y,0,0,0,0,0.505,0.02,0.365));if(!H.lite)for(let i=0;i<6;i++){const a=i/6*6.283;P.push(H.box(H.ac,Math.sin(a)*0.25,0.76,Math.cos(a)*0.18,0.015,0.33,0.01,0,a,0));}},
+ // 직업 복장: 승복(넉넉한 저고리, 흰 동정, 고름, 목에 염주), 가사(왼 어깨에서 오른 옆구리로 두른 갈색 천), 검은 셔츠와 흰 칼라, 영대(목에 건 긴 띠)
+ monkrobe:(P,H)=>monkRobe(P,H,false),
+ monkrobe2:(P,H)=>monkRobe(P,H,true),
+ clerical:(P,H)=>clerical(P,H,false),
+ clerical2:(P,H)=>clerical(P,H,true),
  // 등
  duckpack:(P,H)=>{P.push(H.part(H.ICO,"#ffe066",0,1.12,-0.25,0,0,0,0.3,0.32,0.24),H.part(H.ICO,"#ffe066",0.09,1.5,-0.2,0,0,0,0.17,0.17,0.17),H.box("#ff9f1c",0.09,1.49,-0.105,0.07,0.03,0.06),H.box("#d9a520",-0.12,1.22,0.124,0.04,0.36,0.01,0,0,0.15),H.box("#d9a520",0.12,1.22,0.124,0.04,0.36,0.01,0,0,-0.15));if(!H.lite)P.push(H.box("#222",0.055,1.52,-0.12,0.015,0.015,0.01),H.box("#222",0.125,1.52,-0.12,0.015,0.015,0.01),H.box("#ffd54a",-0.16,1.12,-0.24,0.04,0.12,0.16,0,0,0.4),H.box("#ffd54a",0.16,1.12,-0.24,0.04,0.12,0.16,0,0,-0.4));},
  violin:(P,H)=>{P.push(H.part(H.ICO,H.pc,0,1.0,-0.2,0,0,0,0.22,0.3,0.1),H.part(H.ICO,H.pc,0,1.27,-0.2,0,0,0,0.17,0.2,0.09),H.box(H.pc,0,1.5,-0.2,0.06,0.2,0.07),H.box("#222",0,1.2,0.125,0.04,0.56,0.01,0,0,0.7));if(!H.lite)P.push(H.box("#d4af37",0,1.1,-0.252,0.04,0.02,0.01));},
@@ -247,6 +260,20 @@ const BODY={
  fxquest:(P,H)=>{P.push(H.box("#ffd23f",0,2.16,0,0.07,0.2,0.05),H.box("#ffd23f",0,1.99,0,0.07,0.06,0.05));if(!H.lite)P.push(H.box("#b8860b",0,2.16,-0.03,0.075,0.205,0.01));},
  pdheadset:(P,H)=>{P.push(H.box("#222",0,1.8,0,0.3,0.025,0.04),H.part(H.ICO,"#333",-0.15,1.64,0,0,0,0,0.08,0.11,0.11),H.part(H.ICO,"#333",0.15,1.64,0,0,0,0,0.08,0.11,0.11));if(!H.lite)P.push(H.box("#222",0.13,1.57,0.08,0.015,0.015,0.13,0,-0.5,0),H.part(H.ICO,"#e33b3b",0.1,1.56,0.15,0,0,0,0.035,0.035,0.035));},
 };
+function monkRobe(P,H,kasa){const c=H.top,d=dk(H.top,0.82);
+  P.push(H.box(c,0,1.1,0,0.5,0.62,0.3),H.box(c,0,0.8,0.01,0.46,0.12,0.28),H.box(c,0,1.4,0,0.5,0.08,0.29));// 넉넉한 저고리, 아랫단, 어깨
+  P.push(H.box("#f2f0e8",-0.045,1.36,0.15,0.05,0.2,0.012,0,0,-0.55),H.box("#f2f0e8",0.045,1.36,0.151,0.05,0.2,0.012,0,0,0.55));// 흰 동정(엇갈린 깃)
+  P.push(H.box(d,0.07,1.2,0.152,0.03,0.16,0.01,0,0,0.25),H.box(d,0.1,1.2,0.152,0.03,0.14,0.01,0,0,-0.2));// 고름
+  if(!kasa)P.push(H.box(d,0,0.88,0.152,0.42,0.025,0.01));
+  const n=H.lite?6:14;for(let i=0;i<n;i++){const a=-1.2+i/(n-1)*2.4,x=Math.sin(a)*0.13,y=1.37-Math.cos(a)*0.17+0.02;P.push(H.box("#4a2e1e",x,y,0.158,0.026,0.026,0.026,0,0,a));}// 목에 건 염주
+  P.push(H.box("#6b3b22",0,1.17,0.16,0.04,0.04,0.03));
+  if(kasa){const K="#8c3b2a",K2=dk(K,0.78);P.push(H.box(K,0.0,1.13,0.156,0.62,0.18,0.012,0,0,-0.78),H.box(K,0.0,1.13,-0.156,0.62,0.18,0.012,0,0,0.78),H.box(K,-0.17,1.41,0,0.17,0.04,0.31));// 앞, 뒤, 왼 어깨
+    if(!H.lite)P.push(H.box(K2,-0.06,1.22,0.164,0.012,0.17,0.006,0,0,-0.78),H.box(K2,0.08,1.06,0.164,0.012,0.17,0.006,0,0,-0.78),H.box("#c9a24a",-0.16,1.35,0.163,0.04,0.04,0.008));}}
+function clerical(P,H,stole){const K=H.top;P.push(H.box(K,0,1.16,0,0.44,0.5,0.252),H.box(K,0,1.42,0,0.18,0.06,0.2));// 검은 셔츠, 깃
+  P.push(H.box("#f6f6f2",0,1.43,0.128,0.06,0.04,0.012));// 흰 칼라 조각
+  if(!H.lite)for(const y of [1.32,1.2,1.08])P.push(H.box("#2a2c33",0,y,0.128,0.012,0.012,0.006));
+  if(stole){const S_="#5b2a86";P.push(H.box(S_,-0.08,1.12,0.132,0.07,0.56,0.012,0,0,0.04),H.box(S_,0.08,1.12,0.132,0.07,0.56,0.012,0,0,-0.04),H.box(S_,0,1.43,-0.05,0.24,0.04,0.2));
+    if(!H.lite)P.push(H.box("#d4af37",-0.08,0.85,0.14,0.07,0.015,0.006),H.box("#d4af37",0.08,0.85,0.14,0.07,0.015,0.006));}}
 /* 손 소품(오른손, 어깨 기준). 손 위치 y -0.55~-0.6, 앞 z 0.08~0.1 */
 const ARM={
  dejawa:(P,H)=>{P.push(H.cyl("#c79a5b",0,-0.62,0.08,0.036,0.11),H.cyl("#cfd3d6",0,-0.56,0.08,0.034,0.012),H.cyl("#f3efe6",0,-0.635,0.08,0.037,0.03));},
@@ -263,10 +290,13 @@ const ARM={
  flashlight:(P,H)=>{P.push(H.cyl("#f2c230",0,-0.6,0.12,0.025,0.16,0.6,0,0),H.cyl("#2b2b33",0,-0.526,0.171,0.036,0.05,0.6,0,0),H.cyl("#fff7c2",0,-0.504,0.186,0.031,0.008,0.6,0,0));},
  pdumbrella:(P,H)=>{P.push(H.cyl("#444",0,-0.28,0.1,0.01,0.66),H.part(new THREE.ConeGeometry(0.42,0.2,8),"#2a6fdb",0,0.12,0.1,0,0,0,1,1,1),H.box("#5c4a3a",0,-0.62,0.13,0.018,0.05,0.07));},
  pdcoupon:(P,H)=>{P.push(H.box("#fff3a0",0.02,-0.56,0.12,0.006,0.09,0.15),H.box("#f2a93b",0.024,-0.56,0.12,0.004,0.07,0.13));},
+ beadhand:(P,H)=>{for(let i=0;i<(H.lite?5:9);i++){const a=i/9*6.283;P.push(H.box("#4a2e1e",Math.sin(a)*0.05,-0.66+Math.cos(a)*0.05,0.1,0.024,0.024,0.024));}P.push(H.box("#c9a24a",0,-0.72,0.1,0.02,0.05,0.02));},
  clipboard:(P,H)=>{P.push(H.box("#a0703a",0.02,-0.58,0.1,0.03,0.26,0.2),H.box("#ffffff",0.037,-0.58,0.1,0.003,0.22,0.17),H.box("#9aa3ad",0.04,-0.46,0.1,0.012,0.03,0.06));}
 };
 /* 다리(엉덩이 기준, sx는 왼쪽 -1 오른쪽 1). 신발은 참을 돌려 기본 신발을 대신한다 */
 const LEG={
+ monkpants:(P,sx,H)=>{P.push(H.box(H.bot,0,-0.3,0,0.21,0.5,0.23),H.box("#ecebe4",0,-0.64,0.0,0.18,0.24,0.2));return false;},// 통 넓은 바지, 흰 행전
+ gomusin:(P,sx,H)=>{const W="#f4f2ea";P.push(H.box(W,0,-0.83,0.05,0.16,0.07,0.27),H.box(W,0,-0.8,0.19,0.1,0.04,0.06,0.5,0,0));if(!H.lite)P.push(H.box("#d9d6cc",0,-0.795,0.03,0.12,0.012,0.16));return true;},
  cargo:(P,sx,H)=>{P.push(H.box(dk(H.bot,0.8),sx*0.09,-0.42,0,0.025,0.14,0.12));return false;},
  hikepants:(P,sx,H)=>{P.push(H.box(dk(H.bot,0.75),0,-0.45,0.098,0.17,0.12,0.008),H.box("#222",0,-0.3,0,0.176,0.012,0.196));return false;},
  gradgown:(P,sx,H)=>{P.push(H.box("#16161c",sx*-0.02,-0.36,0,0.2,0.5,0.24));return false;},
@@ -276,7 +306,7 @@ const LEG={
  loafer:(P,sx,H)=>{P.push(H.box(H.shoe==="#f5f5f5"?"#5b4636":H.shoe,0,-0.825,0.05,0.17,0.07,0.28),H.box("#222",0,-0.795,0.1,0.175,0.015,0.05));return true;},
  ledshoe:(P,sx,H)=>{P.push(H.box(H.shoe,0,-0.81,0.04,0.18,0.08,0.28),H.box(H.ac,0,-0.855,0.04,0.186,0.022,0.286));if(!H.lite)P.push(H.box(H.ac,sx*0.091,-0.8,0.04,0.004,0.02,0.2));return true;}
 };
-const SLEEVE={deptjk:H=>H.ac,labgown:()=>"#f6f6f2",gradgown:()=>"#16161c",xmasknit:()=>"#b3202a",windbrk:H=>H.top};
+const SLEEVE={monkrobe:H=>H.top,monkrobe2:H=>H.top,clerical:H=>H.top,clerical2:H=>H.top,deptjk:H=>H.ac,labgown:()=>"#f6f6f2",gradgown:()=>"#16161c",xmasknit:()=>"#b3202a",windbrk:H=>H.top};
 function hookAssets(){const A=window.ASSETS;if(!A||!A.hooks||A.hooks.__cos)return !!(A&&A.hooks&&A.hooks.__cos);A.hooks.__cos=1;
   A.hooks.body.push((ex,P,H)=>{for(const id of ex){const f=BODY[id];if(f)f(P,H);}});
   A.hooks.arm.push((ex,P,right,H)=>{if(!right)return;for(const id of ex){const f=ARM[id];if(f)f(P,H);}});

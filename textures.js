@@ -66,7 +66,9 @@ async function ground(G){
  // 반복 깨기(2026-11-29 렌더 사실감): 20~60m 얼룩으로 잔디 밝기 ±10%, 군데군데 마른 풀(누런 기), 두 배율 섞어 타일 이음 흐리게
  {float n1=gdN(vWXZ/23.0),n2=gdN(vWXZ/61.0+7.3);float gm2=green*dAmt;
   vec3 Gr2=texture2D(dGrass,vWXZ/13.7+vec2(0.37,0.61)).rgb;c=mix(c,c*(Gr2/(dot(Gr2,vec3(0.333))+1e-3)*0.3+0.7),gm2*0.35*smoothstep(0.35,0.65,n1));
-  c*=mix(1.0,0.9+0.2*n2,gm2);c=mix(c,c*vec3(1.1,1.0,0.72),gm2*0.45*smoothstep(0.55,0.85,n1*0.6+n2*0.4));}
+  c*=mix(1.0,0.9+0.2*n2,gm2);c=mix(c,c*vec3(1.1,1.0,0.72),gm2*0.45*smoothstep(0.55,0.85,n1*0.6+n2*0.4));
+  // 잔디 채도 낮추기(매시간 11회차): 형광 연두(화소 116,167,53, 채도 68%)가 장난감처럼 보여 휘도 쪽으로 22% 섞고 아주 조금 어둡고 따뜻하게. 실제 잔디는 회녹색
+  float gLu=dot(c,vec3(0.2126,0.7152,0.0722));c=mix(c,mix(vec3(gLu),c,0.78)*vec3(0.97,0.94,0.9),gm2*(1.0-dark*0.6));}
  diffuseColor.rgb=c*diffuse;}`);};
   mat.customProgramCacheKey=()=>"snu-ground-detail";mat.needsUpdate=true;API.stats.ground=true;
 }

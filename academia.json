@@ -1,0 +1,4509 @@
+{
+ "v": 1,
+ "note": "학사 상호작용(academia.js) 자료. 장면, 심사위원, 질문, 답변 카드. 모든 인물은 지어낸 가상 인물이다. 새 문구는 en을 같이 둔다.",
+ "qtypes": {
+  "method": {
+   "n": "방법론",
+   "e": "🔬",
+   "en": "Methods"
+  },
+  "prior": {
+   "n": "선행연구",
+   "e": "📚",
+   "en": "Prior work"
+  },
+  "contrib": {
+   "n": "기여",
+   "e": "💡",
+   "en": "Contribution"
+  },
+  "limit": {
+   "n": "한계",
+   "e": "🧱",
+   "en": "Limits"
+  },
+  "curve": {
+   "n": "뜻밖의 질문",
+   "e": "🌀",
+   "en": "Curveball"
+  }
+ },
+ "judges": [
+  {
+   "id": "m",
+   "n": "한결 교수",
+   "tag": "방법론 담당",
+   "e": "🧐",
+   "fav": "method",
+   "line": "숫자 하나하나가 궁금한 사람",
+   "en": {
+    "n": "Prof. Hangyeol",
+    "tag": "Methods",
+    "line": "Curious about every single number"
+   }
+  },
+  {
+   "id": "p",
+   "n": "도담 교수",
+   "tag": "걸어 다니는 선행연구",
+   "e": "📚",
+   "fav": "prior",
+   "line": "50년치 논문을 기억한다는 소문",
+   "en": {
+    "n": "Prof. Dodam",
+    "tag": "Walking literature review",
+    "line": "Rumored to remember fifty years of papers"
+   }
+  },
+  {
+   "id": "c",
+   "n": "누리 교수",
+   "tag": "심사위원장",
+   "e": "🧭",
+   "fav": "contrib",
+   "line": "늘 마지막에 큰 그림을 묻는다",
+   "en": {
+    "n": "Prof. Nuri",
+    "tag": "Committee chair",
+    "line": "Always asks about the big picture at the end"
+   }
+  },
+  {
+   "id": "l",
+   "n": "보람 교수",
+   "tag": "외부 심사위원",
+   "e": "🔎",
+   "fav": "limit",
+   "line": "다정하지만 한계를 꼭 짚는다",
+   "en": {
+    "n": "Prof. Boram",
+    "tag": "External examiner",
+    "line": "Kind, but never skips the limitations"
+   }
+  },
+  {
+   "id": "x",
+   "n": "새솔 교수",
+   "tag": "엉뚱한 질문 담당",
+   "e": "🌀",
+   "fav": "curve",
+   "line": "질문이 어디로 튈지 아무도 모른다",
+   "en": {
+    "n": "Prof. Saesol",
+    "tag": "Curveball specialist",
+    "line": "Nobody knows where the question will go"
+   }
+  }
+ ],
+ "questions": {
+  "method": [
+   {
+    "n": "표본 크기는 어떻게 정했나요?",
+    "en": "How did you decide the sample size?"
+   },
+   {
+    "n": "대조군이 왜 이것 하나뿐이죠?",
+    "en": "Why is this your only control group?"
+   },
+   {
+    "n": "같은 실험을 다시 하면 같은 결과가 나옵니까?",
+    "en": "If you ran it again, would you get the same result?"
+   },
+   {
+    "n": "이 지표를 고른 이유가 있나요?",
+    "en": "Why this metric in particular?"
+   },
+   {
+    "n": "데이터 전처리 과정을 한 번 짚어 볼까요?",
+    "en": "Shall we walk through your preprocessing?"
+   },
+   {
+    "n": "p값 말고 효과 크기도 봤나요?",
+    "en": "Beyond the p-value, did you check the effect size?"
+   }
+  ],
+  "prior": [
+   {
+    "n": "3년 전 비슷한 연구와 뭐가 다르죠?",
+    "en": "How is this different from a similar study three years ago?"
+   },
+   {
+    "n": "이 분야 고전 논문은 왜 안 다뤘나요?",
+    "en": "Why didn't you discuss the classic paper in this field?"
+   },
+   {
+    "n": "다른 학파는 이 문제를 어떻게 봅니까?",
+    "en": "How does the other school of thought see this problem?"
+   },
+   {
+    "n": "관련 연구 장이 조금 얇은데요.",
+    "en": "Your related work chapter feels a bit thin."
+   },
+   {
+    "n": "올해 나온 논문도 확인했나요?",
+    "en": "Did you check this year's papers?"
+   },
+   {
+    "n": "이 용어, 보통 쓰는 뜻과 조금 다르게 쓴 것 같은데요.",
+    "en": "You seem to use this term a little differently from usual."
+   }
+  ],
+  "contrib": [
+   {
+    "n": "그래서 기여가 뭔가요?",
+    "en": "So, what is the contribution?"
+   },
+   {
+    "n": "한 문장으로 요약해 보세요.",
+    "en": "Summarize it in one sentence."
+   },
+   {
+    "n": "이 연구가 없으면 세상이 뭘 잃습니까?",
+    "en": "What would the world lose without this work?"
+   },
+   {
+    "n": "실제로 누가 쓸 수 있죠?",
+    "en": "Who could actually use this?"
+   },
+   {
+    "n": "개선 폭이 의미 있는 수준인가요?",
+    "en": "Is the improvement big enough to matter?"
+   },
+   {
+    "n": "5년 뒤에도 이 결과가 쓸모 있을까요?",
+    "en": "Will this result still matter in five years?"
+   }
+  ],
+  "limit": [
+   {
+    "n": "이 방법이 안 통하는 경우는요?",
+    "en": "When does this method not work?"
+   },
+   {
+    "n": "데이터가 한 지역에 몰려 있는 것 같은데요.",
+    "en": "Your data seems concentrated in one region."
+   },
+   {
+    "n": "가정이 너무 강하지 않나요?",
+    "en": "Aren't your assumptions too strong?"
+   },
+   {
+    "n": "실패한 실험은 어디 있나요?",
+    "en": "Where are the failed experiments?"
+   },
+   {
+    "n": "규모를 열 배로 키우면 어떻게 되죠?",
+    "en": "What happens at ten times the scale?"
+   },
+   {
+    "n": "연구윤리 심의는 받았나요?",
+    "en": "Did you go through ethics review?"
+   }
+  ],
+  "curve": [
+   {
+    "n": "이걸 고양이한테 설명한다면?",
+    "en": "How would you explain this to a cat?"
+   },
+   {
+    "n": "처음부터 다시 한다면 뭘 바꾸겠어요?",
+    "en": "If you started over, what would you change?"
+   },
+   {
+    "n": "이 그래프를 거꾸로 보면 뭐가 보이나요?",
+    "en": "Turn this graph upside down. What do you see?"
+   },
+   {
+    "n": "새내기가 물어본다면 뭐라고 하겠어요?",
+    "en": "What would you tell a freshman who asked?"
+   },
+   {
+    "n": "연구하면서 제일 재미있던 순간은요?",
+    "en": "What was the most fun moment of this research?"
+   },
+   {
+    "n": "논문 제목을 다섯 글자로 줄이면?",
+    "en": "Shrink your thesis title to three words."
+   }
+  ]
+ },
+ "cards": [
+  {
+   "id": "c_design",
+   "t": "method",
+   "n": "실험 설계 그림으로 짚기",
+   "pw": 12,
+   "en": "Walk through the design diagram"
+  },
+  {
+   "id": "c_control",
+   "t": "method",
+   "n": "통제 변수 표 보여 드리기",
+   "pw": 11,
+   "en": "Show the table of controls"
+  },
+  {
+   "id": "c_repro",
+   "t": "method",
+   "n": "재현 절차와 공개 코드 이야기",
+   "pw": 13,
+   "en": "Explain the replication steps and open code"
+  },
+  {
+   "id": "c_map",
+   "t": "prior",
+   "n": "선행연구 지도 한 장",
+   "pw": 12,
+   "en": "A one-page map of prior work"
+  },
+  {
+   "id": "c_diff",
+   "t": "prior",
+   "n": "차이점 비교표",
+   "pw": 11,
+   "en": "A side-by-side comparison table"
+  },
+  {
+   "id": "c_new",
+   "t": "prior",
+   "n": "올해 논문까지 읽은 메모",
+   "pw": 13,
+   "en": "Notes covering this year's papers"
+  },
+  {
+   "id": "c_one",
+   "t": "contrib",
+   "n": "기여 한 문장 요약",
+   "pw": 12,
+   "en": "The contribution in one sentence"
+  },
+  {
+   "id": "c_use",
+   "t": "contrib",
+   "n": "실제 쓰임새 예시",
+   "pw": 11,
+   "en": "A real-world use case"
+  },
+  {
+   "id": "c_num",
+   "t": "contrib",
+   "n": "숫자로 보이는 개선",
+   "pw": 13,
+   "en": "The improvement, in numbers"
+  },
+  {
+   "id": "c_honest",
+   "t": "limit",
+   "n": "한계 인정하고 후속 계획 말하기",
+   "pw": 12,
+   "en": "Admit the limit and share the follow-up plan"
+  },
+  {
+   "id": "c_fail",
+   "t": "limit",
+   "n": "실패한 실험도 보여 드리기",
+   "pw": 13,
+   "en": "Show the failed experiments too"
+  },
+  {
+   "id": "c_scope",
+   "t": "limit",
+   "n": "적용 범위 분명히 하기",
+   "pw": 11,
+   "en": "Spell out the scope"
+  },
+  {
+   "id": "c_think",
+   "t": "curve",
+   "n": "잠깐 생각하고 차분히",
+   "pw": 11,
+   "en": "Pause, think, answer calmly"
+  },
+  {
+   "id": "c_dunno",
+   "t": "curve",
+   "n": "모르는 건 모른다, 찾아보겠다",
+   "pw": 12,
+   "en": "Say you don't know, and how you'd find out"
+  },
+  {
+   "id": "c_meta",
+   "t": "curve",
+   "n": "쉬운 비유로 풀기",
+   "pw": 13,
+   "en": "Explain it with a simple analogy"
+  },
+  {
+   "id": "c_thanks",
+   "t": "any",
+   "n": "좋은 질문 감사합니다",
+   "pw": 4,
+   "en": "Thank you for the great question"
+  },
+  {
+   "id": "c_backup",
+   "t": "any",
+   "n": "백업 슬라이드 열기",
+   "pw": 14,
+   "prep": "expect",
+   "en": "Open the backup slide"
+  },
+  {
+   "id": "c_peer",
+   "t": "any",
+   "n": "연구실 동료가 써 준 메모",
+   "pw": 15,
+   "prep": "peer",
+   "en": "A note from your labmate"
+  },
+  {
+   "id": "c_dodge",
+   "t": "bad",
+   "n": "슬쩍 말 돌리기",
+   "pw": 0,
+   "en": "Quietly change the subject"
+  },
+  {
+   "id": "c_blunt",
+   "t": "bad",
+   "n": "그건 제 연구 범위가 아닙니다",
+   "pw": 0,
+   "en": "That's outside my research"
+  }
+ ],
+ "defPrep": [
+  {
+   "id": "expect",
+   "n": "예상 질문 정리",
+   "d": "다음 질문의 종류가 미리 보이고, 백업 슬라이드 카드 2장",
+   "min": 60,
+   "st": -5,
+   "en": {
+    "n": "Prepare expected questions",
+    "d": "See the next question's type ahead, plus 2 backup slide cards"
+   }
+  },
+  {
+   "id": "rehearse",
+   "n": "빈 강의실 리허설",
+   "d": "확신 최대치 +15, 답할 시간 1초 더",
+   "min": 90,
+   "st": -10,
+   "en": {
+    "n": "Rehearse in an empty classroom",
+    "d": "Max confidence +15, one more second to answer"
+   }
+  },
+  {
+   "id": "peer",
+   "n": "연구실 동료에게 모의 심사 부탁",
+   "d": "동료 메모 카드 2장, 확신 최대치 +5",
+   "min": 40,
+   "st": -3,
+   "en": {
+    "n": "Ask a labmate for a mock defense",
+    "d": "2 labmate note cards, max confidence +5"
+   }
+  },
+  {
+   "id": "reread",
+   "n": "선행연구 다시 읽기",
+   "d": "선행연구와 기여 카드 힘 +4",
+   "min": 60,
+   "st": -5,
+   "en": {
+    "n": "Reread the prior work",
+    "d": "Prior work and contribution cards +4 power"
+   }
+  }
+ ],
+ "defEnds": [
+  {
+   "k": "pass",
+   "n": "통과",
+   "d": "심사위원들이 차례로 서명한다. 위원장이 웃으며 말한다. \"축하합니다, 박사님.\" 연구실 단톡방이 폭죽 이모티콘으로 가득 찼다.",
+   "en": {
+    "n": "Passed",
+    "d": "The committee signs one by one. The chair smiles: \"Congratulations, Doctor.\" The lab group chat fills with fireworks emoji."
+   }
+  },
+  {
+   "k": "cond",
+   "n": "조건부 통과",
+   "d": "\"좋은 연구예요. 지적한 부분만 고쳐서 다시 보여 주세요.\" 수정할 목록이 생겼다. 내일부터 재심을 받을 수 있다.",
+   "en": {
+    "n": "Conditional pass",
+    "d": "\"Good research. Fix the points we raised and show us again.\" You now have a revision list. You can take the re-review from tomorrow."
+   }
+  },
+  {
+   "k": "redo",
+   "n": "재심사",
+   "d": "\"아직 다듬을 곳이 많아요. 다음 학기에 다시 봅시다.\" 위원장이 어깨를 두드린다. 연구실 선배가 데자와를 건넸다.",
+   "en": {
+    "n": "Re-examination",
+    "d": "\"There is still a lot to polish. Let's meet again next term.\" The chair pats your shoulder. A senior labmate hands you a Dejawa."
+   }
+  }
+ ],
+ "judgeStudent": {
+  "n": "석사과정 하늘 씨",
+  "e": "🧑‍🎓",
+  "en": "Haneul, master's student"
+ },
+ "judgeTopics": [
+  {
+   "n": "연구 동기",
+   "en": "Motivation",
+   "o": [
+    {
+     "k": "grow",
+     "n": "이 문제를 처음 붙잡게 된 계기가 궁금해요. 그 이야기가 첫 문단에 들어가면 더 좋겠어요.",
+     "en": "I'd love to hear how you first got hooked on this problem. That story would make a great first paragraph."
+    },
+    {
+     "k": "clar",
+     "n": "연구 질문을 한 문장으로 다시 말해 줄래요?",
+     "en": "Could you restate the research question in one sentence?"
+    },
+    {
+     "k": "harsh",
+     "n": "이걸 왜 연구하죠? 다 아는 얘기 같은데요.",
+     "en": "Why study this? Feels like common knowledge."
+    }
+   ]
+  },
+  {
+   "n": "방법",
+   "en": "Methods",
+   "o": [
+    {
+     "k": "grow",
+     "n": "다른 방법을 썼다면 결과가 어떻게 달라졌을지 같이 생각해 볼까요?",
+     "en": "Shall we think together about how another method might have changed the result?"
+    },
+    {
+     "k": "clar",
+     "n": "표본을 어떻게 모았는지 조금 더 설명해 주세요.",
+     "en": "Please explain a bit more about how you collected the samples."
+    },
+    {
+     "k": "harsh",
+     "n": "제가 하던 방식대로 했어야죠.",
+     "en": "You should have done it the way I do it."
+    }
+   ]
+  },
+  {
+   "n": "결과",
+   "en": "Results",
+   "o": [
+    {
+     "k": "grow",
+     "n": "이 결과에서 본인이 제일 놀란 점은 뭐였어요?",
+     "en": "What surprised you most in these results?"
+    },
+    {
+     "k": "clar",
+     "n": "그림 3의 축 단위가 뭔가요?",
+     "en": "What are the axis units in Figure 3?"
+    },
+    {
+     "k": "harsh",
+     "n": "숫자가 너무 좋은데, 좋은 것만 고른 거 아니에요?",
+     "en": "The numbers look too good. Did you cherry-pick?"
+    }
+   ]
+  },
+  {
+   "n": "한계",
+   "en": "Limits",
+   "o": [
+    {
+     "k": "grow",
+     "n": "한계를 하나 고른다면 다음 연구에서 어떻게 넘을 수 있을까요?",
+     "en": "If you pick one limitation, how could the next study get past it?"
+    },
+    {
+     "k": "clar",
+     "n": "가정이 깨지는 경우를 하나만 들어 줄래요?",
+     "en": "Can you give one case where the assumption breaks?"
+    },
+    {
+     "k": "harsh",
+     "n": "한계투성이네요.",
+     "en": "This is full of limitations."
+    }
+   ]
+  },
+  {
+   "n": "앞으로의 연구",
+   "en": "Future work",
+   "o": [
+    {
+     "k": "grow",
+     "n": "다른 분야 사람이 이 결과를 쓰려면 뭐가 필요할까요?",
+     "en": "What would someone from another field need to use this result?"
+    },
+    {
+     "k": "clar",
+     "n": "후속 연구 일정은 어떻게 잡았나요?",
+     "en": "What's your timeline for the follow-up work?"
+    },
+    {
+     "k": "harsh",
+     "n": "제 예전 논문은 왜 인용 안 했죠?",
+     "en": "Why didn't you cite my old paper?"
+    }
+   ]
+  }
+ ],
+ "judgeAns": {
+  "strong": {
+   "grow": {
+    "n": "\"아, 그건 생각 못 했어요. 바로 해 볼 수 있을 것 같아요!\" 눈이 반짝인다.",
+    "en": "\"Oh, I hadn't thought of that. I think I can try it right away!\" Their eyes light up."
+   },
+   "clar": {
+    "n": "\"네, 정리하면 이렇습니다.\" 막힘없이 짚는다.",
+    "en": "\"Yes, to sum up, it's like this.\" They explain without a hitch."
+   },
+   "harsh": {
+    "n": "\"…그 부분은 4장에 근거를 적어 두었습니다.\" 목소리가 살짝 떨렸다.",
+    "en": "\"...I put the evidence for that in chapter 4.\" Their voice wavers a little."
+   }
+  },
+  "ok": {
+   "grow": {
+    "n": "\"좋은 아이디어네요. 메모해 두겠습니다.\" 노트에 열심히 적는다.",
+    "en": "\"Good idea. I'll write that down.\" They take careful notes."
+   },
+   "clar": {
+    "n": "\"음, 그러니까…\" 조금 돌아가지만 결국 핵심에 닿는다.",
+    "en": "\"Um, so...\" A little roundabout, but they get to the point."
+   },
+   "harsh": {
+    "n": "\"죄송합니다…\" 다음 슬라이드를 넘기는 손이 굳었다.",
+    "en": "\"I'm sorry...\" Their hand freezes on the next slide."
+   }
+  },
+  "shaky": {
+   "grow": {
+    "n": "\"그렇게 보니 제 실험에 빈 곳이 보이네요. 고쳐 보겠습니다.\" 솔직하게 인정한다.",
+    "en": "\"Seen that way, I can see gaps in my experiment. I'll fix them.\" They admit it honestly."
+   },
+   "clar": {
+    "n": "\"그게… 아직 확실하지 않습니다.\" 데이터가 모자라 보인다.",
+    "en": "\"That's... not certain yet.\" The data looks thin."
+   },
+   "harsh": {
+    "n": "한참 아무 말이 없다. 방 안이 조용해졌다.",
+    "en": "A long silence. The room goes quiet."
+   }
+  }
+ },
+ "judgeVerdict": {
+  "n": "심사 결과를 정할 시간이다. 답변을 떠올려 보자.",
+  "en": "Time to decide the result. Think back on the answers.",
+  "o": [
+   {
+    "k": "strong",
+    "n": "통과",
+    "en": "Pass"
+   },
+   {
+    "k": "ok",
+    "n": "조건부 통과 (수정 후 재심)",
+    "en": "Conditional pass (revise and re-review)"
+   },
+   {
+    "k": "shaky",
+    "n": "재심사 (다음 학기)",
+    "en": "Re-examination (next term)"
+   }
+  ]
+ },
+ "scenes": [
+  {
+   "id": "claim",
+   "n": "성적 이의 신청",
+   "e": "📄",
+   "side": "ask",
+   "roles": [
+    "student",
+    "exchange"
+   ],
+   "at": "lect",
+   "when": {
+    "grade": true,
+    "h": [
+     9,
+     19
+    ]
+   },
+   "d": "근거를 챙겨 채점 조교와 교수님을 정중하게 찾아간다. 점수보다 기준을 이해하는 것이 먼저.",
+   "foes": [
+    {
+     "n": "채점 조교",
+     "e": "🧑‍🏫",
+     "en": "Grading TA"
+    },
+    {
+     "n": "담당 교수님",
+     "e": "👩‍🏫",
+     "en": "Course instructor"
+    }
+   ],
+   "g": {
+    "self": "침착",
+    "foe": "납득",
+    "en": {
+     "self": "Composure",
+     "foe": "Persuaded"
+    }
+   },
+   "prep": [
+    {
+     "id": "exam",
+     "n": "시험지 열람 신청",
+     "d": "내 답안에서 어디가 깎였는지 표시해 둔다",
+     "min": 30,
+     "en": {
+      "n": "Request to view the exam",
+      "d": "Mark where you lost points on your answer sheet"
+     }
+    },
+    {
+     "id": "rubric",
+     "n": "채점 기준 공지 다시 읽기",
+     "d": "기준표 몇 항인지 짚을 수 있다",
+     "min": 15,
+     "en": {
+      "n": "Reread the grading rubric",
+      "d": "Lets you point to the exact rubric item"
+     }
+    },
+    {
+     "id": "attend",
+     "n": "출석 기록 캡처",
+     "d": "빠진 출석을 증명할 수 있다",
+     "min": 10,
+     "en": {
+      "n": "Screenshot your attendance record",
+      "d": "Proves a missing attendance mark"
+     }
+    }
+   ],
+   "prompts": [
+    {
+     "pos": "first",
+     "w": 0,
+     "n": "안녕하세요. 어떤 문제 때문에 오셨어요?",
+     "en": "Hello. Which question brings you here?",
+     "o": [
+      {
+       "n": "4번 문제 부분 점수 기준이 궁금해서 왔습니다.",
+       "v": 2,
+       "en": "I'd like to understand the partial credit rule for question 4."
+      },
+      {
+       "n": "점수가 생각보다 낮아서요…",
+       "v": 1,
+       "en": "My score was lower than I expected..."
+      },
+      {
+       "n": "솔직히 채점이 이상한 것 같아요.",
+       "v": -1,
+       "en": "Honestly, the grading seems off."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "채점 기준표는 이미 공지됐는데, 보셨나요?",
+     "en": "The rubric was already posted. Did you see it?",
+     "o": [
+      {
+       "n": "네, 기준표 2항으로 보면 제 답이 어디에 해당하는지 표시해 왔어요.",
+       "v": 2,
+       "need": {
+        "prep": "rubric"
+       },
+       "en": "Yes, I marked where my answer falls under rubric item 2."
+      },
+      {
+       "n": "대충 봤는데 한 번만 다시 설명해 주실 수 있을까요?",
+       "v": 1,
+       "en": "I skimmed it. Could you explain it once more?"
+      },
+      {
+       "n": "그런 게 있었어요?",
+       "v": 0,
+       "en": "There was a rubric?"
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "이 답은 중간 과정이 빠져서 감점됐어요.",
+     "en": "This answer lost points because the steps were missing.",
+     "o": [
+      {
+       "n": "답안지 뒷면에 과정을 적어 뒀는데 확인해 주실 수 있을까요?",
+       "v": 2,
+       "need": {
+        "prep": "exam"
+       },
+       "en": "I wrote the steps on the back. Could you check?"
+      },
+      {
+       "n": "아, 그 부분은 제가 놓쳤네요. 다른 문항만 볼게요.",
+       "v": 1,
+       "en": "Ah, I missed that. Let's just look at the other item."
+      },
+      {
+       "n": "답만 맞으면 되는 거 아닌가요?",
+       "v": -1,
+       "en": "Isn't a right answer enough?"
+      }
+     ]
+    },
+    {
+     "w": 1,
+     "n": "출석 점수에 이견이 있다고요?",
+     "en": "You disagree with your attendance score?",
+     "o": [
+      {
+       "n": "3주차 출석이 빠져 있어서 기록을 가져왔습니다.",
+       "v": 2,
+       "need": {
+        "prep": "attend"
+       },
+       "en": "Week 3 is missing, so I brought the record."
+      },
+      {
+       "n": "아마 빠진 것 같아요.",
+       "v": 0,
+       "en": "I think one might be missing."
+      },
+      {
+       "n": "그날 친구가 대신 대답해 줬는데요…",
+       "v": -1,
+       "en": "A friend answered for me that day..."
+      }
+     ]
+    },
+    {
+     "w": 1,
+     "n": "다른 학생들과의 형평성도 생각해야 해서요.",
+     "en": "I also have to keep it fair for the other students.",
+     "o": [
+      {
+       "n": "맞습니다. 같은 기준을 적용했을 때 어떤지만 봐 주시면 좋겠어요.",
+       "v": 2,
+       "en": "Of course. I just hope you'll check it against the same standard."
+      },
+      {
+       "n": "그래도 저는 억울해요.",
+       "v": 0,
+       "en": "Still, it feels unfair to me."
+      },
+      {
+       "n": "다른 반은 다 올려 줬다던데요.",
+       "v": -1,
+       "en": "I heard the other section got bumped up."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "이 문항은 정말 애매하게 나오긴 했네요.",
+     "en": "This question really was worded ambiguously.",
+     "o": [
+      {
+       "n": "다음 학기 수강생을 위해 문장을 보완해 주시면 좋겠어요.",
+       "v": 2,
+       "en": "Maybe the wording could be clarified for next term's students."
+      },
+      {
+       "n": "그럼 전원 정답 처리인가요?",
+       "v": 1,
+       "en": "So does everyone get it right?"
+      },
+      {
+       "n": "그러니까 제 점수 올려 주세요.",
+       "v": 0,
+       "en": "So please raise my score."
+      }
+     ]
+    },
+    {
+     "pos": "last",
+     "w": 1,
+     "n": "검토해 보고 오늘 안에 메일 드릴게요. 더 하실 말씀 있나요?",
+     "en": "I'll review it and email you today. Anything else?",
+     "o": [
+      {
+       "n": "시간 내 주셔서 감사합니다. 결과와 상관없이 기준을 이해하게 됐어요.",
+       "v": 2,
+       "en": "Thank you for your time. Whatever happens, I understand the rubric now."
+      },
+      {
+       "n": "꼭 좀 부탁드립니다!",
+       "v": 1,
+       "en": "Please, I'm counting on you!"
+      },
+      {
+       "n": "올려 주실 거죠?",
+       "v": 0,
+       "en": "You'll raise it, right?"
+      }
+     ]
+    }
+   ],
+   "ends": [
+    {
+     "min": 70,
+     "n": "부분 점수 정정",
+     "d": "저녁에 메일이 왔다. \"검토 결과 2점 정정합니다. 근거를 깔끔하게 정리해 줘서 고마워요.\"",
+     "fx": {
+      "gpa": 0.05,
+      "xp": 60,
+      "item": "case_page",
+      "title": "정중한 이의 신청자",
+      "flag": "acad_claim"
+     },
+     "en": {
+      "n": "Partial credit restored",
+      "d": "An email arrives that evening: \"After review, we're adding 2 points. Thanks for laying out your evidence so clearly.\"",
+      "fx": {
+       "title": "Polite Appellant"
+      }
+     }
+    },
+    {
+     "min": 40,
+     "n": "점수는 그대로, 기준은 확실히",
+     "d": "점수는 바뀌지 않았지만 다음 시험에서 무엇을 써야 하는지 알게 됐다.",
+     "fx": {
+      "xp": 35,
+      "skill": {
+       "study": 8
+      }
+     },
+     "en": {
+      "n": "Same score, clear rubric",
+      "d": "The score didn't change, but now you know what to write next time."
+     }
+    },
+    {
+     "min": 0,
+     "n": "오늘은 여기까지",
+     "d": "말이 자꾸 엇나갔다. 근거부터 다시 챙겨서 오기로 했다.",
+     "fx": {
+      "xp": 10
+     },
+     "en": {
+      "n": "That's it for today",
+      "d": "The conversation kept going sideways. You'll come back with evidence first."
+     }
+    }
+   ],
+   "en": {
+    "n": "Grade appeal",
+    "d": "Bring your evidence and politely visit the grading TA and the professor. Understanding the rubric comes before the score."
+   }
+  },
+  {
+   "id": "claim_host",
+   "n": "이의 신청 응대",
+   "e": "⚖️",
+   "side": "host",
+   "roles": [
+    "grad",
+    "prof"
+   ],
+   "at": "work",
+   "when": {
+    "grade": true,
+    "h": [
+     9,
+     19
+    ]
+   },
+   "d": "성적 이의 신청을 받는 쪽. 같은 기준으로 공정하게, 그리고 친절하게.",
+   "foes": [
+    {
+     "n": "이의 신청하러 온 학생",
+     "e": "🙋",
+     "en": "Student with an appeal"
+    }
+   ],
+   "g": {
+    "self": "여유",
+    "foe": "신뢰",
+    "en": {
+     "self": "Patience",
+     "foe": "Trust"
+    }
+   },
+   "prompts": [
+    {
+     "pos": "first",
+     "w": 0,
+     "n": "4번 문제 점수가 이해가 안 돼서 왔어요.",
+     "en": "I came because I don't understand my score on question 4.",
+     "o": [
+      {
+       "n": "기준표를 같이 보면서 어디서 깎였는지 짚어 볼게요.",
+       "v": 2,
+       "en": "Let's go through the rubric together and find where points were lost."
+      },
+      {
+       "n": "기준표 공지했잖아요. 먼저 읽어 보고 와요.",
+       "v": 0,
+       "en": "The rubric is posted. Read it first and come back."
+      },
+      {
+       "n": "다들 비슷하게 받았어요. 넘어가죠.",
+       "v": -1,
+       "en": "Everyone got about the same. Let's move on."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "뒷면에 과정을 적어 놨는데 못 보신 것 같아요.",
+     "en": "I wrote the steps on the back. I think it was missed.",
+     "o": [
+      {
+       "n": "확인해 볼게요. 정말 있네요. 정정 요청 올릴게요.",
+       "v": 2,
+       "en": "Let me check. It really is there. I'll file a correction."
+      },
+      {
+       "n": "뒷면은 채점하지 않는다고 공지했어요. 다음엔 앞면에 써 줘요.",
+       "v": 1,
+       "en": "We announced the back isn't graded. Please use the front next time."
+      },
+      {
+       "n": "그건 제 잘못이 아니에요.",
+       "v": -1,
+       "en": "That's not my fault."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "친구는 비슷하게 썼는데 점수를 더 받았대요.",
+     "en": "My friend wrote something similar and got more points.",
+     "o": [
+      {
+       "n": "두 답안을 같은 기준으로 다시 볼게요. 틀렸으면 둘 다 바로잡아요.",
+       "v": 2,
+       "en": "I'll recheck both against the same standard and correct either if needed."
+      },
+      {
+       "n": "다른 학생 답안은 말해 줄 수 없어요.",
+       "v": 1,
+       "en": "I can't discuss another student's answer."
+      },
+      {
+       "n": "그 친구가 운이 좋았네요.",
+       "v": -1,
+       "en": "Your friend got lucky."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "이 점수에 장학금이 걸려 있어서 너무 불안해요.",
+     "en": "My scholarship depends on this, so I'm really anxious.",
+     "o": [
+      {
+       "n": "걱정되겠어요. 기준대로 꼼꼼히 다시 보고 오늘 안에 답할게요.",
+       "v": 2,
+       "en": "That must be stressful. I'll recheck carefully by the rubric and answer today."
+      },
+      {
+       "n": "사정은 알지만 점수는 기준대로 해요.",
+       "v": 1,
+       "en": "I understand, but scores follow the rubric."
+      },
+      {
+       "n": "그건 제가 알 바가 아니에요.",
+       "v": -1,
+       "en": "That's none of my business."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "문제 문장이 좀 애매했던 것 같아요.",
+     "en": "I think the question was worded a bit vaguely.",
+     "o": [
+      {
+       "n": "좋은 지적이에요. 두 해석을 다 인정할지 함께 검토할게요.",
+       "v": 2,
+       "en": "Good point. We'll review whether to accept both readings."
+      },
+      {
+       "n": "수업 시간에 설명한 내용이에요.",
+       "v": 1,
+       "en": "We went over that in class."
+      },
+      {
+       "n": "애매한 게 시험이죠.",
+       "v": 0,
+       "en": "Exams are supposed to be tricky."
+      }
+     ]
+    },
+    {
+     "pos": "last",
+     "w": 0,
+     "n": "결과는 언제 알 수 있을까요?",
+     "en": "When will I know the result?",
+     "o": [
+      {
+       "n": "오늘 저녁까지 이유와 함께 메일로 알려 줄게요.",
+       "v": 2,
+       "en": "I'll email you by this evening, with reasons."
+      },
+      {
+       "n": "나중에 공지 볼게요.",
+       "v": 0,
+       "en": "Watch for an announcement later."
+      },
+      {
+       "n": "글쎄요, 요즘 바빠서요.",
+       "v": -1,
+       "en": "Who knows, I'm busy these days."
+      }
+     ]
+    }
+   ],
+   "ends": [
+    {
+     "min": 70,
+     "n": "믿을 수 있는 채점",
+     "d": "학생이 꾸벅 인사하고 나갔다. 다음 주 강의평가에 \"이의 신청 응대가 공정했다\"는 말이 남았다.",
+     "fx": {
+      "xp": 50,
+      "mental": 8,
+      "eval": 0.04,
+      "title": "공정한 채점자"
+     },
+     "en": {
+      "n": "Grading you can trust",
+      "d": "The student bows on the way out. Next week's evaluations say \"appeals were handled fairly.\"",
+      "fx": {
+       "title": "Fair Grader"
+      }
+     }
+    },
+    {
+     "min": 40,
+     "n": "무난한 응대",
+     "d": "학생은 고개를 끄덕였지만 조금 아쉬운 얼굴이었다.",
+     "fx": {
+      "xp": 30
+     },
+     "en": {
+      "n": "Decent handling",
+      "d": "The student nods, though they look a little disappointed."
+     }
+    },
+    {
+     "min": 0,
+     "n": "찜찜한 마무리",
+     "d": "학생이 말없이 나갔다. 다음엔 기준표부터 같이 펼쳐 보자.",
+     "fx": {
+      "xp": 10
+     },
+     "en": {
+      "n": "An uneasy ending",
+      "d": "The student leaves without a word. Next time, open the rubric together first."
+     }
+    }
+   ],
+   "en": {
+    "n": "Handling grade appeals",
+    "d": "You're on the receiving end of grade appeals. Same standard for everyone, fair and kind."
+   }
+  },
+  {
+   "id": "office",
+   "n": "오피스아워 질문",
+   "e": "🚪",
+   "side": "ask",
+   "roles": [
+    "student",
+    "exchange"
+   ],
+   "at": "lect",
+   "when": {
+    "wd": [
+     0,
+     4
+    ],
+    "h": [
+     13,
+     18
+    ]
+   },
+   "d": "교수님 연구실 문을 두드린다. 무엇을 모르는지 알고 가면 대화가 깊어진다.",
+   "foes": [
+    {
+     "n": "교수님",
+     "e": "👨‍🏫",
+     "en": "Professor"
+    }
+   ],
+   "g": {
+    "self": "용기",
+    "foe": "흥미",
+    "en": {
+     "self": "Courage",
+     "foe": "Interest"
+    }
+   },
+   "prompts": [
+    {
+     "pos": "first",
+     "w": 0,
+     "n": "어서 와요. 무엇이 궁금했나요?",
+     "en": "Come in. What were you wondering about?",
+     "o": [
+      {
+       "n": "지난 강의 증명 3단계가 왜 성립하는지 궁금해요.",
+       "v": 2,
+       "en": "I'm curious why step 3 of last lecture's proof holds."
+      },
+      {
+       "n": "솔직히 다 헷갈려서요.",
+       "v": 1,
+       "en": "Honestly, I'm confused about all of it."
+      },
+      {
+       "n": "시험에 뭐 나와요?",
+       "v": 0,
+       "en": "What's on the exam?"
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "어디까지는 이해했어요?",
+     "en": "How far did you follow?",
+     "o": [
+      {
+       "n": "정의랑 첫 번째 정리까지는 이해했고 그 뒤부터 헷갈려요.",
+       "v": 2,
+       "en": "I got the definition and the first theorem. After that I'm lost."
+      },
+      {
+       "n": "처음부터요.",
+       "v": 1,
+       "en": "From the very beginning."
+      },
+      {
+       "n": "책은 아직 안 읽어 봤어요.",
+       "v": 0,
+       "en": "I haven't opened the book yet."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "이 예제를 직접 한번 풀어 볼래요?",
+     "en": "Want to try this example yourself?",
+     "o": [
+      {
+       "n": "(화이트보드에 풀어 본다) 여기서 막혀요.",
+       "v": 2,
+       "en": "(Works it on the whiteboard) I get stuck here."
+      },
+      {
+       "n": "먼저 보여 주시면 따라 해 볼게요.",
+       "v": 1,
+       "en": "Show me first and I'll follow."
+      },
+      {
+       "n": "다음에 해 볼게요.",
+       "v": 0,
+       "en": "I'll try it next time."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "좋은 질문이에요. 다음 주 내용과도 이어져요.",
+     "en": "Good question. It connects to next week's material.",
+     "o": [
+      {
+       "n": "그럼 미리 읽어 볼 자료를 추천해 주실 수 있나요?",
+       "v": 2,
+       "en": "Could you recommend something to read ahead?"
+      },
+      {
+       "n": "아, 그렇구나.",
+       "v": 1,
+       "en": "Oh, I see."
+      },
+      {
+       "n": "그럼 다음 주에 들을게요.",
+       "v": 0,
+       "en": "Then I'll just hear it next week."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "요즘 수업 속도는 어때요?",
+     "en": "How's the pace of the class lately?",
+     "o": [
+      {
+       "n": "조금 빠르지만 복습하면 따라갈 만해요. 예제가 하나 더 있으면 좋겠어요.",
+       "v": 2,
+       "en": "A bit fast, but manageable with review. One more example would help."
+      },
+      {
+       "n": "많이 빨라요.",
+       "v": 1,
+       "en": "It's really fast."
+      },
+      {
+       "n": "괜찮아요. (사실 안 괜찮다)",
+       "v": 0,
+       "en": "It's fine. (It isn't.)"
+      }
+     ]
+    },
+    {
+     "pos": "last",
+     "w": 0,
+     "n": "다음에도 편하게 와요. 더 있나요?",
+     "en": "Feel free to come again. Anything else?",
+     "o": [
+      {
+       "n": "오늘 설명 덕분에 정리가 됐어요. 감사합니다!",
+       "v": 2,
+       "en": "Your explanation really cleared things up. Thank you!"
+      },
+      {
+       "n": "네, 안녕히 계세요.",
+       "v": 1,
+       "en": "Okay, goodbye."
+      },
+      {
+       "n": "(인사 없이 휙 나간다)",
+       "v": -1,
+       "en": "(Leaves without a word)"
+      }
+     ]
+    }
+   ],
+   "ends": [
+    {
+     "min": 70,
+     "n": "질문이 열어 준 문",
+     "d": "교수님이 메모지에 책 제목 두 개를 적어 주셨다. \"궁금하면 또 와요.\"",
+     "fx": {
+      "gpa": 0.03,
+      "xp": 40,
+      "skill": {
+       "study": 10
+      },
+      "title": "오피스아워 단골"
+     },
+     "en": {
+      "n": "A door opened by a question",
+      "d": "The professor jots down two book titles. \"Come back if you're curious.\"",
+      "fx": {
+       "title": "Office Hours Regular"
+      }
+     }
+    },
+    {
+     "min": 40,
+     "n": "조금 정리됨",
+     "d": "반쯤은 이해했다. 나머지는 복습으로.",
+     "fx": {
+      "xp": 25,
+      "skill": {
+       "study": 5
+      }
+     },
+     "en": {
+      "n": "Somewhat clearer",
+      "d": "You got about half of it. The rest is for review."
+     }
+    },
+    {
+     "min": 0,
+     "n": "어색한 10분",
+     "d": "무엇을 물어야 할지 몰라 시계만 봤다. 다음엔 질문을 적어 가자.",
+     "fx": {
+      "xp": 8
+     },
+     "en": {
+      "n": "An awkward ten minutes",
+      "d": "You didn't know what to ask and kept glancing at the clock. Write your questions down next time."
+     }
+    }
+   ],
+   "en": {
+    "n": "Office hours question",
+    "d": "Knock on the professor's door. Knowing what you don't know makes the conversation deeper."
+   }
+  },
+  {
+   "id": "officehost",
+   "n": "오피스아워 열기",
+   "e": "☕",
+   "side": "host",
+   "roles": [
+    "prof"
+   ],
+   "at": "work",
+   "when": {
+    "wd": [
+     0,
+     4
+    ],
+    "h": [
+     13,
+     18
+    ]
+   },
+   "d": "연구실 문을 열어 두면 학생이 찾아온다. 정답보다 생각하는 길을 같이 찾아 주자.",
+   "foes": [
+    {
+     "n": "질문하러 온 학생",
+     "e": "🙋",
+     "en": "Student with a question"
+    }
+   ],
+   "g": {
+    "self": "인내",
+    "foe": "이해",
+    "en": {
+     "self": "Patience",
+     "foe": "Understanding"
+    }
+   },
+   "prompts": [
+    {
+     "pos": "first",
+     "w": 0,
+     "n": "교수님, 저… 질문해도 될까요?",
+     "en": "Professor, um... may I ask a question?",
+     "o": [
+      {
+       "n": "물론이죠. 앉아요. 어떤 부분이었어요?",
+       "v": 2,
+       "en": "Of course. Have a seat. Which part was it?"
+      },
+      {
+       "n": "짧게만 해요.",
+       "v": 0,
+       "en": "Keep it short."
+      },
+      {
+       "n": "수업 시간에 물어보지 그랬어요.",
+       "v": -1,
+       "en": "Why didn't you ask during class?"
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "처음부터 다 모르겠어요.",
+     "en": "I don't get any of it from the start.",
+     "o": [
+      {
+       "n": "그럼 아는 데까지 같이 거슬러 올라가 봐요.",
+       "v": 2,
+       "en": "Then let's trace back together to what you do know."
+      },
+      {
+       "n": "교재 3장을 다시 읽어 봐요.",
+       "v": 1,
+       "en": "Reread chapter 3 of the textbook."
+      },
+      {
+       "n": "그러면 곤란한데요.",
+       "v": -1,
+       "en": "That's a problem."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "이거 시험에 나와요?",
+     "en": "Is this on the exam?",
+     "o": [
+      {
+       "n": "나올 수도 있죠. 그보다 왜 중요한지 같이 볼까요?",
+       "v": 2,
+       "en": "It might be. More importantly, shall we see why it matters?"
+      },
+      {
+       "n": "그건 말해 줄 수 없어요.",
+       "v": 1,
+       "en": "I can't tell you that."
+      },
+      {
+       "n": "그런 질문은 안 받아요.",
+       "v": 0,
+       "en": "I don't take that kind of question."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "(학생이 화이트보드 앞에서 막혔다)",
+     "en": "(The student is stuck at the whiteboard)",
+     "o": [
+      {
+       "n": "여기까지 정말 잘했어요. 다음 줄 힌트만 하나 줄게요.",
+       "v": 2,
+       "en": "You did great up to here. Just one hint for the next line."
+      },
+      {
+       "n": "(분필을 받아 끝까지 대신 풀어 준다)",
+       "v": 1,
+       "en": "(Takes the chalk and solves it all for them)"
+      },
+      {
+       "n": "이것도 못 하면 어떡해요.",
+       "v": -1,
+       "en": "You can't even do this?"
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "수업이 좀 빨라요…",
+     "en": "The class is a bit fast...",
+     "o": [
+      {
+       "n": "알려 줘서 고마워요. 다음 시간엔 예제를 하나 더 넣을게요.",
+       "v": 2,
+       "en": "Thanks for telling me. I'll add another example next time."
+      },
+      {
+       "n": "진도가 정해져 있어서요.",
+       "v": 1,
+       "en": "The syllabus is fixed."
+      },
+      {
+       "n": "다른 학생들은 괜찮다던데요.",
+       "v": 0,
+       "en": "Other students say it's fine."
+      }
+     ]
+    },
+    {
+     "pos": "last",
+     "w": 0,
+     "n": "오늘 감사했습니다!",
+     "en": "Thank you for today!",
+     "o": [
+      {
+       "n": "다음 주에도 와요. 질문 잘하는 사람이 결국 잘해요.",
+       "v": 2,
+       "en": "Come again next week. People who ask good questions do well in the end."
+      },
+      {
+       "n": "그래요, 수고해요.",
+       "v": 1,
+       "en": "Sure, take care."
+      },
+      {
+       "n": "다음엔 준비 좀 해 와요.",
+       "v": 0,
+       "en": "Come better prepared next time."
+      }
+     ]
+    }
+   ],
+   "ends": [
+    {
+     "min": 70,
+     "n": "문이 열려 있는 연구실",
+     "d": "학생이 웃으며 나갔다. 다음 주 오피스아워 신청표에 이름이 세 개 늘었다.",
+     "fx": {
+      "xp": 40,
+      "eval": 0.05,
+      "title": "문이 열려 있는 연구실"
+     },
+     "en": {
+      "n": "The lab with an open door",
+      "d": "The student leaves smiling. Three more names appear on next week's office hour sheet.",
+      "fx": {
+       "title": "The Open Door Lab"
+      }
+     }
+    },
+    {
+     "min": 40,
+     "n": "괜찮은 면담",
+     "d": "학생이 고개를 끄덕이며 나갔다.",
+     "fx": {
+      "xp": 25
+     },
+     "en": {
+      "n": "A decent meeting",
+      "d": "The student nods and heads out."
+     }
+    },
+    {
+     "min": 0,
+     "n": "닫힌 문",
+     "d": "학생이 다음부터는 안 올 것 같다. 차 한 잔부터 권해 보자.",
+     "fx": {
+      "xp": 8
+     },
+     "en": {
+      "n": "A closed door",
+      "d": "The student probably won't be back. Start by offering a cup of tea."
+     }
+    }
+   ],
+   "en": {
+    "n": "Holding office hours",
+    "d": "Leave your door open and students will come. Help them find a way of thinking, not just the answer."
+   }
+  },
+  {
+   "id": "recommend",
+   "n": "추천서 부탁",
+   "e": "✉️",
+   "side": "ask",
+   "roles": [
+    "student",
+    "exchange",
+    "grad"
+   ],
+   "at": "lect",
+   "when": {
+    "wd": [
+     0,
+     4
+    ],
+    "h": [
+     10,
+     18
+    ]
+   },
+   "d": "추천서는 미리, 자료를 갖춰서. 교수님이 쓸 거리를 드리는 게 예의다.",
+   "foes": [
+    {
+     "n": "수업을 들은 교수님",
+     "e": "👩‍🏫",
+     "en": "A professor you studied with"
+    }
+   ],
+   "g": {
+    "self": "진심",
+    "foe": "확신",
+    "en": {
+     "self": "Sincerity",
+     "foe": "Confidence in you"
+    }
+   },
+   "prompts": [
+    {
+     "pos": "first",
+     "w": 0,
+     "n": "추천서요? 어디에 내려고요?",
+     "en": "A recommendation letter? What's it for?",
+     "o": [
+      {
+       "n": "교환학생 프로그램이에요. 지원 서류와 마감일을 정리해 왔습니다.",
+       "v": 2,
+       "en": "An exchange program. I brought the application details and deadline."
+      },
+      {
+       "n": "여기저기요. 일단 써 주시면요.",
+       "v": 0,
+       "en": "A few places. If you could just write one first..."
+      },
+      {
+       "n": "내일까지 꼭 필요해요!",
+       "v": -1,
+       "en": "I need it by tomorrow!"
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "내 수업에서 어떤 걸 했었죠?",
+     "en": "What did you do in my class again?",
+     "o": [
+      {
+       "n": "기말 프로젝트에서 데이터 정리를 맡았고 발표 자료를 첨부했어요.",
+       "v": 2,
+       "en": "I handled the data in the final project. I attached the slides."
+      },
+      {
+       "n": "열심히 들었습니다.",
+       "v": 1,
+       "en": "I listened very hard."
+      },
+      {
+       "n": "기억 안 나세요?",
+       "v": -1,
+       "en": "You don't remember?"
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "마감이 언제예요?",
+     "en": "When's the deadline?",
+     "o": [
+      {
+       "n": "3주 뒤예요. 일주일 전에 한 번 더 알려 드릴게요.",
+       "v": 2,
+       "en": "In three weeks. I'll remind you a week before."
+      },
+      {
+       "n": "다음 주요.",
+       "v": 1,
+       "en": "Next week."
+      },
+      {
+       "n": "모레요.",
+       "v": 0,
+       "en": "The day after tomorrow."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "꼭 들어갔으면 하는 내용이 있나요?",
+     "en": "Is there anything you'd like included?",
+     "o": [
+      {
+       "n": "문제를 끈기 있게 붙잡는 점을 봐 주셨으면 해요. 예시를 한 쪽으로 정리했어요.",
+       "v": 2,
+       "en": "I hope you can speak to how I stick with problems. I summarized examples on one page."
+      },
+      {
+       "n": "알아서 잘 써 주세요.",
+       "v": 1,
+       "en": "Whatever you think is best."
+      },
+      {
+       "n": "최고라고만 써 주시면 돼요.",
+       "v": 0,
+       "en": "Just say I'm the best."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "나보다 잘 아는 교수님이 있지 않을까요?",
+     "en": "Isn't there a professor who knows you better?",
+     "o": [
+      {
+       "n": "학과 교수님께도 부탁드렸고, 교수님은 프로젝트 과정을 봐 주실 수 있어서요.",
+       "v": 2,
+       "en": "I asked my department advisor too. You saw my project work firsthand."
+      },
+      {
+       "n": "교수님밖에 없어요.",
+       "v": 1,
+       "en": "You're the only one."
+      },
+      {
+       "n": "다른 분은 다 바쁘시대요.",
+       "v": 0,
+       "en": "Everyone else said they're busy."
+      }
+     ]
+    },
+    {
+     "pos": "last",
+     "w": 0,
+     "n": "알겠어요. 써 볼게요.",
+     "en": "Alright. I'll write it.",
+     "o": [
+      {
+       "n": "감사합니다. 결과 나오면 꼭 알려 드릴게요.",
+       "v": 2,
+       "en": "Thank you. I'll let you know the result for sure."
+      },
+      {
+       "n": "감사합니다!",
+       "v": 1,
+       "en": "Thank you!"
+      },
+      {
+       "n": "언제 써 주실 거예요?",
+       "v": 0,
+       "en": "When will you write it?"
+      }
+     ]
+    }
+   ],
+   "ends": [
+    {
+     "min": 70,
+     "n": "든든한 추천서",
+     "d": "일주일 뒤 메일이 왔다. \"제출했어요. 좋은 소식 기다릴게요.\"",
+     "fx": {
+      "xp": 50,
+      "rep": 2,
+      "item": "namecard",
+      "title": "추천서 부탁의 정석"
+     },
+     "en": {
+      "n": "A solid letter",
+      "d": "A week later: \"Submitted. Looking forward to good news.\"",
+      "fx": {
+       "title": "Recommendation Request Pro"
+      }
+     }
+    },
+    {
+     "min": 40,
+     "n": "평범한 추천서",
+     "d": "써 주시긴 하겠지만 내용이 짧을 것 같다.",
+     "fx": {
+      "xp": 30
+     },
+     "en": {
+      "n": "A plain letter",
+      "d": "They'll write it, but it may be short."
+     }
+    },
+    {
+     "min": 0,
+     "n": "다시 정리해서 오기",
+     "d": "\"자료를 정리해서 다시 와 줄래요?\" 마감은 다가온다.",
+     "fx": {
+      "xp": 8
+     },
+     "en": {
+      "n": "Come back organized",
+      "d": "\"Could you organize your materials and come back?\" The deadline creeps closer."
+     }
+    }
+   ],
+   "en": {
+    "n": "Asking for a recommendation",
+    "d": "Ask early, with materials ready. Giving the professor something to write about is the polite way."
+   }
+  },
+  {
+   "id": "recletter",
+   "n": "추천서 써 주기",
+   "e": "🖋️",
+   "side": "host",
+   "roles": [
+    "prof"
+   ],
+   "at": "work",
+   "when": {
+    "wd": [
+     0,
+     4
+    ],
+    "h": [
+     10,
+     18
+    ]
+   },
+   "d": "추천서를 부탁받았다. 솔직하고 따뜻하게, 학생이 준비할 것도 알려 주자.",
+   "foes": [
+    {
+     "n": "추천서를 부탁하는 학생",
+     "e": "🧑‍🎓",
+     "en": "Student asking for a letter"
+    }
+   ],
+   "g": {
+    "self": "여유",
+    "foe": "안심",
+    "en": {
+     "self": "Composure",
+     "foe": "Reassured"
+    }
+   },
+   "prompts": [
+    {
+     "pos": "first",
+     "w": 0,
+     "n": "교수님, 추천서 부탁드려도 될까요?",
+     "en": "Professor, may I ask you for a recommendation letter?",
+     "o": [
+      {
+       "n": "어디에 내는지, 마감이 언제인지부터 들어 볼게요.",
+       "v": 2,
+       "en": "Tell me where it's for and when it's due."
+      },
+      {
+       "n": "요즘 정말 바빠서요.",
+       "v": 0,
+       "en": "I'm really busy these days."
+      },
+      {
+       "n": "내 수업 들었던가요?",
+       "v": -1,
+       "en": "Did you even take my class?"
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "마감이 사흘 뒤예요…",
+     "en": "The deadline is in three days...",
+     "o": [
+      {
+       "n": "빠듯하지만 해 볼게요. 다음엔 한 달 전에 말해 줘요.",
+       "v": 2,
+       "en": "Tight, but I'll try. Next time, ask a month ahead."
+      },
+      {
+       "n": "그건 솔직히 어렵겠어요. 다른 분께도 여쭤봐요.",
+       "v": 1,
+       "en": "Honestly, that's hard. Ask someone else too."
+      },
+      {
+       "n": "왜 이제 왔어요?",
+       "v": 0,
+       "en": "Why are you only coming now?"
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "제가 뭘 준비하면 될까요?",
+     "en": "What should I prepare?",
+     "o": [
+      {
+       "n": "이력서랑 내 수업에서 한 일 세 가지만 정리해 줘요.",
+       "v": 2,
+       "en": "Your CV and three things you did in my class."
+      },
+      {
+       "n": "알아서 쓸게요.",
+       "v": 1,
+       "en": "I'll handle it."
+      },
+      {
+       "n": "초안을 직접 써 와요.",
+       "v": 0,
+       "en": "Write the draft yourself."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "부족한 점도 쓰시나요?",
+     "en": "Will you mention my weaknesses?",
+     "o": [
+      {
+       "n": "솔직하게 쓰되, 어떻게 성장했는지 같이 쓸게요.",
+       "v": 2,
+       "en": "I'll be honest, and write about how you grew."
+      },
+      {
+       "n": "그건 비밀이에요.",
+       "v": 1,
+       "en": "That's confidential."
+      },
+      {
+       "n": "꽤 많이 쓰게 될 것 같은데요.",
+       "v": -1,
+       "en": "There'll be quite a lot to write."
+      }
+     ]
+    },
+    {
+     "pos": "last",
+     "w": 0,
+     "n": "정말 감사합니다.",
+     "en": "Thank you so much.",
+     "o": [
+      {
+       "n": "좋은 소식 기다릴게요. 붙으면 학식 한 번 사요.",
+       "v": 2,
+       "en": "I'll wait for good news. Buy me a cafeteria lunch if you get in."
+      },
+      {
+       "n": "네.",
+       "v": 1,
+       "en": "Sure."
+      },
+      {
+       "n": "다음엔 미리 와요.",
+       "v": 0,
+       "en": "Come earlier next time."
+      }
+     ]
+    }
+   ],
+   "ends": [
+    {
+     "min": 70,
+     "n": "추천서 장인",
+     "d": "한 달 뒤 학생이 학식 식권 두 장을 들고 왔다. \"붙었어요!\"",
+     "fx": {
+      "xp": 45,
+      "rep": 2,
+      "title": "추천서 장인"
+     },
+     "en": {
+      "n": "Letter artisan",
+      "d": "A month later the student shows up with two cafeteria tickets. \"I got in!\"",
+      "fx": {
+       "title": "Letter Artisan"
+      }
+     }
+    },
+    {
+     "min": 40,
+     "n": "무난한 부탁",
+     "d": "학생은 감사 인사를 하고 나갔다.",
+     "fx": {
+      "xp": 25
+     },
+     "en": {
+      "n": "A routine request",
+      "d": "The student thanks you and leaves."
+     }
+    },
+    {
+     "min": 0,
+     "n": "어색한 부탁",
+     "d": "학생이 다른 교수님을 찾아가기로 한 것 같다.",
+     "fx": {
+      "xp": 8
+     },
+     "en": {
+      "n": "An awkward request",
+      "d": "The student seems to have decided to ask someone else."
+     }
+    }
+   ],
+   "en": {
+    "n": "Writing a recommendation",
+    "d": "A student asked for a letter. Be honest and warm, and tell them what to prepare."
+   }
+  },
+  {
+   "id": "groupwork",
+   "n": "조별과제 조원 설득",
+   "e": "👥",
+   "side": "ask",
+   "roles": [
+    "student",
+    "exchange"
+   ],
+   "at": "study",
+   "when": {
+    "h": [
+     10,
+     23
+    ]
+   },
+   "d": "단톡방에서 사라진 조원과 이야기한다. 탓하기보다 사정을 듣고 일을 나누면 조가 산다.",
+   "foes": [
+    {
+     "n": "연락이 뜸했던 조원",
+     "e": "😶",
+     "en": "A teammate who went quiet"
+    }
+   ],
+   "g": {
+    "self": "인내",
+    "foe": "참여",
+    "en": {
+     "self": "Patience",
+     "foe": "Engagement"
+    }
+   },
+   "prompts": [
+    {
+     "pos": "first",
+     "w": 0,
+     "n": "(읽음 표시만 사흘째) 아… 미안, 요즘 정신이 없어서.",
+     "en": "(Read receipts only for three days) Ah... sorry, I've been all over the place.",
+     "o": [
+      {
+       "n": "괜찮아, 무슨 일 있었어? 일정만 같이 맞춰 보자.",
+       "v": 2,
+       "en": "It's okay, is everything alright? Let's just sync our schedules."
+      },
+      {
+       "n": "다들 바빠. 너만 그런 거 아니야.",
+       "v": 0,
+       "en": "Everyone's busy. It's not just you."
+      },
+      {
+       "n": "교수님께 말씀드릴 거야.",
+       "v": -1,
+       "en": "I'm telling the professor."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "솔직히 뭘 해야 할지 모르겠어.",
+     "en": "Honestly, I don't know what I'm supposed to do.",
+     "o": [
+      {
+       "n": "자료 조사 파트 하나만 맡아 줄래? 예시 링크 보내 줄게.",
+       "v": 2,
+       "en": "Could you take the research part? I'll send example links."
+      },
+      {
+       "n": "그럼 발표만 해.",
+       "v": 1,
+       "en": "Then just do the presentation."
+      },
+      {
+       "n": "아무거나 해.",
+       "v": 0,
+       "en": "Do whatever."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "저녁마다 알바가 있어서 회의를 못 와.",
+     "en": "I work every evening, so I can't make the meetings.",
+     "o": [
+      {
+       "n": "회의를 점심으로 옮기고, 못 오면 회의록에 댓글만 달아 줘.",
+       "v": 2,
+       "en": "Let's move meetings to lunch. If you can't come, just comment on the notes."
+      },
+      {
+       "n": "그럼 어쩔 수 없지.",
+       "v": 1,
+       "en": "Well, nothing we can do."
+      },
+      {
+       "n": "그건 네 사정이고.",
+       "v": -1,
+       "en": "That's your problem."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "내가 하면 오히려 망칠 것 같아.",
+     "en": "I feel like I'd just ruin it.",
+     "o": [
+      {
+       "n": "처음엔 다 그래. 초안 주면 같이 다듬자.",
+       "v": 2,
+       "en": "Everyone feels that at first. Send a draft and we'll polish it together."
+      },
+      {
+       "n": "그럼 내가 할게. (또)",
+       "v": 0,
+       "en": "Then I'll do it. (Again.)"
+      },
+      {
+       "n": "그럴 수도 있겠다.",
+       "v": -1,
+       "en": "Yeah, maybe."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "다른 조원들도 나 싫어하지?",
+     "en": "The others hate me, don't they?",
+     "o": [
+      {
+       "n": "아니야. 맡은 거 올리면 다들 반가워할걸.",
+       "v": 2,
+       "en": "No. Once you post your part, everyone will be glad."
+      },
+      {
+       "n": "글쎄.",
+       "v": 0,
+       "en": "Who knows."
+      },
+      {
+       "n": "응, 조금.",
+       "v": -1,
+       "en": "Yeah, a little."
+      }
+     ]
+    },
+    {
+     "pos": "last",
+     "w": 0,
+     "n": "목요일까지 내 파트 올릴게!",
+     "en": "I'll post my part by Thursday!",
+     "o": [
+      {
+       "n": "고마워. 수요일 밤에 한 번 같이 맞춰 보자.",
+       "v": 2,
+       "en": "Thanks. Let's check in together Wednesday night."
+      },
+      {
+       "n": "진짜지?",
+       "v": 1,
+       "en": "For real?"
+      },
+      {
+       "n": "이번엔 믿어 볼게…",
+       "v": 0,
+       "en": "I'll believe it this time..."
+      }
+     ]
+    }
+   ],
+   "ends": [
+    {
+     "min": 70,
+     "n": "다시 굴러가는 조",
+     "d": "목요일 아침, 조원의 파트가 올라왔다. 생각보다 훨씬 꼼꼼했다. 발표 때 조원이 먼저 손을 들었다.",
+     "fx": {
+      "gpa": 0.03,
+      "xp": 45,
+      "rep": 1,
+      "title": "조별과제 구원자"
+     },
+     "en": {
+      "n": "The team's rolling again",
+      "d": "Thursday morning, the teammate's part is up, far more thorough than expected. At the presentation, they raise their hand first.",
+      "fx": {
+       "title": "Group Project Savior"
+      }
+     }
+    },
+    {
+     "min": 40,
+     "n": "절반의 참여",
+     "d": "파트는 올라왔지만 반쯤이다. 그래도 시작이 반.",
+     "fx": {
+      "xp": 25
+     },
+     "en": {
+      "n": "Half engaged",
+      "d": "Their part is up, about half of it. Still, a start is half the battle."
+     }
+    },
+    {
+     "min": 0,
+     "n": "결국 혼자 밤샘",
+     "d": "새벽 3시, 혼자 슬라이드를 만들었다. 다음엔 먼저 사정부터 물어보자.",
+     "fx": {
+      "xp": 10,
+      "st": -10
+     },
+     "en": {
+      "n": "An all-nighter alone",
+      "d": "3 a.m., making the slides by yourself. Next time, ask how they're doing first."
+     }
+    }
+   ],
+   "en": {
+    "n": "Group project teammate talk",
+    "d": "Talk with the teammate who vanished from the group chat. Listening and splitting the work saves the team better than blame."
+   }
+  },
+  {
+   "id": "scholar",
+   "n": "장학금 면접",
+   "e": "🎓",
+   "side": "ask",
+   "roles": [
+    "student",
+    "exchange"
+   ],
+   "at": "admin",
+   "when": {
+    "cal": [
+     "open",
+     "fair",
+     "vac"
+    ],
+    "wd": [
+     0,
+     4
+    ],
+    "h": [
+     9,
+     18
+    ]
+   },
+   "d": "행정관 장학 창구 옆 면접실. 솔직하게, 계획을 담아서.",
+   "foes": [
+    {
+     "n": "장학 위원",
+     "e": "🧑‍💼",
+     "en": "Scholarship panelist"
+    },
+    {
+     "n": "장학 위원",
+     "e": "👩‍💼",
+     "en": "Scholarship panelist"
+    }
+   ],
+   "g": {
+    "self": "침착",
+    "foe": "공감",
+    "en": {
+     "self": "Composure",
+     "foe": "Empathy"
+    }
+   },
+   "prompts": [
+    {
+     "pos": "first",
+     "w": 0,
+     "n": "자기소개를 짧게 부탁해요.",
+     "en": "Please introduce yourself briefly.",
+     "o": [
+      {
+       "n": "2학년입니다. 공부와 학생회관 알바를 같이 하며 시간 관리를 배웠어요.",
+       "v": 2,
+       "en": "I'm a sophomore. Juggling classes and a Student Center job taught me time management."
+      },
+      {
+       "n": "열심히 사는 학생입니다.",
+       "v": 1,
+       "en": "I'm a hard-working student."
+      },
+      {
+       "n": "장학금이 필요한 학생입니다. 이상입니다.",
+       "v": 0,
+       "en": "I'm a student who needs a scholarship. That's all."
+      }
+     ]
+    },
+    {
+     "w": 1,
+     "n": "장학금을 받으면 어디에 쓰고 싶나요?",
+     "en": "How would you use the scholarship?",
+     "o": [
+      {
+       "n": "알바 시간을 줄여 실험 수업에 더 집중하고 싶어요.",
+       "v": 2,
+       "en": "I'd cut back my work hours to focus on lab courses."
+      },
+      {
+       "n": "등록금에요.",
+       "v": 1,
+       "en": "On tuition."
+      },
+      {
+       "n": "새 노트북이요!",
+       "v": 0,
+       "en": "A new laptop!"
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "가장 힘들었던 순간과 극복한 방법은요?",
+     "en": "What was your hardest moment, and how did you get through it?",
+     "o": [
+      {
+       "n": "1학년 때 학점이 떨어졌는데 공부 모임을 만들어 다시 올렸어요.",
+       "v": 2,
+       "en": "My grades dropped freshman year, so I started a study group and brought them back up."
+      },
+      {
+       "n": "아직 극복 중이에요.",
+       "v": 1,
+       "en": "I'm still working through it."
+      },
+      {
+       "n": "딱히 힘든 적은 없었어요.",
+       "v": 0,
+       "en": "Nothing was really that hard."
+      }
+     ]
+    },
+    {
+     "w": 1,
+     "n": "본인의 강점은 뭐라고 생각하나요?",
+     "en": "What do you see as your strength?",
+     "o": [
+      {
+       "n": "받은 도움을 후배 튜터링으로 돌려줄 계획이 있다는 점이요.",
+       "v": 2,
+       "en": "I plan to pay it forward by tutoring younger students."
+      },
+      {
+       "n": "성실함이요.",
+       "v": 1,
+       "en": "Diligence."
+      },
+      {
+       "n": "제가 제일 절실해요.",
+       "v": 0,
+       "en": "I need it the most."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "학점이 조금 낮은데 이유가 있나요?",
+     "en": "Your GPA is a bit low. Any reason?",
+     "o": [
+      {
+       "n": "첫 학기에 적응을 못 했어요. 그 뒤 학기마다 오른 성적표를 가져왔어요.",
+       "v": 2,
+       "en": "I struggled to adjust my first term. I brought transcripts showing it rising every term since."
+      },
+      {
+       "n": "과목이 어려웠어요.",
+       "v": 1,
+       "en": "The courses were hard."
+      },
+      {
+       "n": "교수님들이 짜게 주셨어요.",
+       "v": -1,
+       "en": "The professors graded harshly."
+      }
+     ]
+    },
+    {
+     "pos": "last",
+     "w": 1,
+     "n": "마지막으로 하고 싶은 말은요?",
+     "en": "Anything you'd like to add?",
+     "o": [
+      {
+       "n": "결과와 상관없이 오늘 제 계획을 정리할 수 있어서 감사했습니다.",
+       "v": 2,
+       "en": "Whatever the result, thank you. Today helped me organize my plans."
+      },
+      {
+       "n": "꼭 뽑아 주세요!",
+       "v": 1,
+       "en": "Please pick me!"
+      },
+      {
+       "n": "없습니다.",
+       "v": 0,
+       "en": "Nothing."
+      }
+     ]
+    }
+   ],
+   "ends": [
+    {
+     "min": 70,
+     "n": "장학생 선정",
+     "d": "포털에 '선정' 두 글자가 떴다. 다음 학기 알바를 하나 줄일 수 있다.",
+     "fx": {
+      "xp": 60,
+      "pay": 100000,
+      "title": "관악 장학생"
+     },
+     "en": {
+      "n": "Scholarship awarded",
+      "d": "The portal shows 'Selected'. You can drop one part-time shift next term.",
+      "fx": {
+       "title": "Gwanak Scholar"
+      }
+     }
+    },
+    {
+     "min": 40,
+     "n": "부분 장학",
+     "d": "교재비 장학이 나왔다. 그래도 반갑다.",
+     "fx": {
+      "xp": 35,
+      "pay": 30000
+     },
+     "en": {
+      "n": "Partial scholarship",
+      "d": "You got a textbook stipend. Still welcome."
+     }
+    },
+    {
+     "min": 0,
+     "n": "다음 기회에",
+     "d": "이번엔 아니었다. 위원 한 분이 다음 공고 일정을 알려 주셨다.",
+     "fx": {
+      "xp": 12
+     },
+     "en": {
+      "n": "Next time",
+      "d": "Not this time. One panelist tells you when the next call opens."
+     }
+    }
+   ],
+   "en": {
+    "n": "Scholarship interview",
+    "d": "The interview room next to the scholarship office in the Administration Bldg. Be honest and bring a plan."
+   }
+  },
+  {
+   "id": "evalwrite",
+   "n": "강의평가 쓰기",
+   "e": "📝",
+   "side": "ask",
+   "roles": [
+    "student",
+    "exchange",
+    "grad"
+   ],
+   "at": "phone",
+   "when": {
+    "cal": [
+     "exam2",
+     "vac"
+    ]
+   },
+   "d": "익명이지만 읽는 사람이 있다. 다음 학기 수강생과 교수님 모두에게 쓸모 있는 한 줄을.",
+   "foes": [
+    {
+     "n": "다음 학기 수강생과 교수님",
+     "e": "👀",
+     "en": "Next term's students and the professor"
+    }
+   ],
+   "g": {
+    "self": "집중",
+    "foe": "쓸모",
+    "en": {
+     "self": "Focus",
+     "foe": "Usefulness"
+    }
+   },
+   "prompts": [
+    {
+     "pos": "first",
+     "w": 0,
+     "n": "이 강의에서 가장 좋았던 점은?",
+     "en": "What was best about this course?",
+     "o": [
+      {
+       "n": "매주 예제를 직접 풀게 해 주셔서 개념이 손에 잡혔어요.",
+       "v": 2,
+       "en": "Solving examples ourselves every week made the concepts click."
+      },
+      {
+       "n": "좋았어요.",
+       "v": 1,
+       "en": "It was good."
+      },
+      {
+       "n": "없음",
+       "v": 0,
+       "en": "Nothing"
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "개선했으면 하는 점은?",
+     "en": "What could be improved?",
+     "o": [
+      {
+       "n": "과제 공지가 늦을 때가 있어서, 일주일 전에 올라오면 좋겠어요.",
+       "v": 2,
+       "en": "Assignments were sometimes posted late. A week's notice would help."
+      },
+      {
+       "n": "과제가 많아요.",
+       "v": 1,
+       "en": "Too much homework."
+      },
+      {
+       "n": "교수님 목소리가 졸려요 ㅋㅋ",
+       "v": -1,
+       "en": "Prof's voice is a lullaby lol"
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "수업 속도는 적절했나요?",
+     "en": "Was the pace appropriate?",
+     "o": [
+      {
+       "n": "중간고사 뒤로 빨라졌어요. 요약 슬라이드가 있으면 따라가기 쉬울 것 같아요.",
+       "v": 2,
+       "en": "It sped up after midterms. Summary slides would make it easier to follow."
+      },
+      {
+       "n": "빨랐어요.",
+       "v": 1,
+       "en": "Fast."
+      },
+      {
+       "n": "몰라요, 잘 안 들어서.",
+       "v": -1,
+       "en": "Dunno, I didn't really listen."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "다른 학생에게 추천하나요?",
+     "en": "Would you recommend it?",
+     "o": [
+      {
+       "n": "선형대수를 먼저 들은 사람에게 추천해요. 그래야 2주차부터 덜 힘들어요.",
+       "v": 2,
+       "en": "Yes, if you've taken linear algebra first. Week 2 gets easier that way."
+      },
+      {
+       "n": "추천해요.",
+       "v": 1,
+       "en": "Recommended."
+      },
+      {
+       "n": "학점 잘 주면 추천.",
+       "v": 0,
+       "en": "Only if the grades are generous."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "조교 운영은 어땠나요?",
+     "en": "How were the TAs?",
+     "o": [
+      {
+       "n": "질문 게시판 답변이 빨라서 큰 도움이 됐어요. 감사했습니다.",
+       "v": 2,
+       "en": "Q&A board replies were fast and really helpful. Thank you."
+      },
+      {
+       "n": "괜찮았어요.",
+       "v": 1,
+       "en": "Fine."
+      },
+      {
+       "n": "기억 안 남.",
+       "v": 0,
+       "en": "Don't remember."
+      }
+     ]
+    },
+    {
+     "pos": "last",
+     "w": 0,
+     "n": "마지막으로 남길 말은?",
+     "en": "Any final words?",
+     "o": [
+      {
+       "n": "한 학기 동안 감사했습니다. 이 수업 덕에 전공이 좋아졌어요.",
+       "v": 2,
+       "en": "Thank you for the semester. This class made me love my major."
+      },
+      {
+       "n": "수고하셨습니다.",
+       "v": 1,
+       "en": "Thanks for your work."
+      },
+      {
+       "n": "성적 보려고 쓰는 중",
+       "v": 0,
+       "en": "Just filling this out to see my grade"
+      }
+     ]
+    }
+   ],
+   "ends": [
+    {
+     "min": 70,
+     "n": "쓸모 있는 강의평",
+     "d": "다음 학기 강의 계획서에 \"과제는 일주일 전에 공지합니다\"라는 줄이 생겼다.",
+     "fx": {
+      "xp": 30,
+      "rep": 1,
+      "title": "쓸모 있는 강의평 작가"
+     },
+     "en": {
+      "n": "A useful review",
+      "d": "Next term's syllabus gains a line: \"Assignments are posted one week in advance.\"",
+      "fx": {
+       "title": "Useful Reviewer"
+      }
+     }
+    },
+    {
+     "min": 40,
+     "n": "평범한 강의평",
+     "d": "제출 완료. 성적 확인 버튼이 열렸다.",
+     "fx": {
+      "xp": 18
+     },
+     "en": {
+      "n": "An ordinary review",
+      "d": "Submitted. The grade button is now unlocked."
+     }
+    },
+    {
+     "min": 0,
+     "n": "아무도 못 쓰는 강의평",
+     "d": "제출은 했지만 누구에게도 도움이 되진 않을 것 같다.",
+     "fx": {
+      "xp": 5
+     },
+     "en": {
+      "n": "A review nobody can use",
+      "d": "Submitted, but it probably won't help anyone."
+     }
+    }
+   ],
+   "en": {
+    "n": "Writing a course evaluation",
+    "d": "It's anonymous, but someone reads it. Write a line useful to next term's students and the professor."
+   }
+  },
+  {
+   "id": "evalread",
+   "n": "강의평가 읽기",
+   "e": "📊",
+   "side": "host",
+   "roles": [
+    "prof"
+   ],
+   "at": "phone",
+   "when": {
+    "cal": [
+     "exam2",
+     "vac",
+     "open"
+    ]
+   },
+   "d": "학기가 끝나고 강의평가가 열렸다. 마음을 가다듬고, 다음 학기를 바꿀 한 줄을 찾자.",
+   "foes": [
+    {
+     "n": "다음 학기의 나",
+     "e": "🌱",
+     "en": "Next term's you"
+    }
+   ],
+   "g": {
+    "self": "평정심",
+    "foe": "성장",
+    "en": {
+     "self": "Equanimity",
+     "foe": "Growth"
+    }
+   },
+   "prompts": [
+    {
+     "pos": "first",
+     "w": 0,
+     "n": "「과제 공지가 늦어요. 일주일 전에 올려 주세요.」",
+     "en": "\"Assignments are posted late. Please post them a week ahead.\"",
+     "o": [
+      {
+       "n": "다음 학기엔 과제 일정표를 첫 주에 공개하자.",
+       "v": 2,
+       "en": "Next term, publish the assignment schedule in week one."
+      },
+      {
+       "n": "바빴는데…",
+       "v": 1,
+       "en": "I was busy..."
+      },
+      {
+       "n": "이런 건 넘기자.",
+       "v": -1,
+       "en": "Skip this kind of thing."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "「목소리가 졸려요 ㅋㅋ」",
+     "en": "\"Prof's voice is a lullaby lol\"",
+     "o": [
+      {
+       "n": "웃고 넘기되, 중간중간 질문을 던져 분위기를 바꿔 보자.",
+       "v": 2,
+       "en": "Laugh it off, but mix in questions to change the mood."
+      },
+      {
+       "n": "마이크를 바꿔 볼까.",
+       "v": 1,
+       "en": "Maybe try a different mic."
+      },
+      {
+       "n": "익명이라고 별말을 다 하네.",
+       "v": 0,
+       "en": "Anonymity really brings it out."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "「예제를 직접 풀게 해 주셔서 좋았어요.」",
+     "en": "\"Loved solving examples ourselves.\"",
+     "o": [
+      {
+       "n": "잘 된 건 살리자. 예제를 한 주에 하나 더 넣어 볼까.",
+       "v": 2,
+       "en": "Keep what works. Maybe add one more example per week."
+      },
+      {
+       "n": "다행이다.",
+       "v": 1,
+       "en": "What a relief."
+      },
+      {
+       "n": "역시 내 방식이 맞았어.",
+       "v": 0,
+       "en": "I knew my way was right."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "「중간고사 뒤로 너무 빨랐어요.」",
+     "en": "\"Way too fast after midterms.\"",
+     "o": [
+      {
+       "n": "후반 진도를 다시 나누고 요약 슬라이드를 만들자.",
+       "v": 2,
+       "en": "Re-split the second half and make summary slides."
+      },
+      {
+       "n": "진도는 정해져 있어서…",
+       "v": 1,
+       "en": "The syllabus is fixed..."
+      },
+      {
+       "n": "따라온 학생도 있었는데.",
+       "v": 0,
+       "en": "Some students kept up."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "「학점 잘 주면 추천.」",
+     "en": "\"Only recommend if grades are generous.\"",
+     "o": [
+      {
+       "n": "평가 기준을 첫 시간에 더 분명히 설명해야겠다.",
+       "v": 2,
+       "en": "I should explain the grading criteria more clearly on day one."
+      },
+      {
+       "n": "하하.",
+       "v": 1,
+       "en": "Haha."
+      },
+      {
+       "n": "이런 건 지우고 싶다.",
+       "v": 0,
+       "en": "I wish I could delete these."
+      }
+     ]
+    },
+    {
+     "pos": "last",
+     "w": 0,
+     "n": "「한 학기 동안 감사했습니다. 이 수업 덕에 전공이 좋아졌어요.」",
+     "en": "\"Thank you for the semester. This class made me love my major.\"",
+     "o": [
+      {
+       "n": "(출력해서 모니터 옆에 붙인다)",
+       "v": 2,
+       "en": "(Prints it and tapes it next to the monitor)"
+      },
+      {
+       "n": "고마운 말이네.",
+       "v": 1,
+       "en": "How kind."
+      },
+      {
+       "n": "(다음 칸으로 넘긴다)",
+       "v": 0,
+       "en": "(Scrolls past)"
+      }
+     ]
+    }
+   ],
+   "ends": [
+    {
+     "min": 70,
+     "n": "피드백을 듣는 교수",
+     "d": "다음 학기 강의 계획서를 고쳤다. 첫 주 공지에 과제 일정표와 평가 기준이 들어갔다.",
+     "fx": {
+      "xp": 40,
+      "eval": 0.1,
+      "title": "피드백을 듣는 교수"
+     },
+     "en": {
+      "n": "A professor who listens",
+      "d": "You revise next term's syllabus. Week one now includes the assignment schedule and grading criteria.",
+      "fx": {
+       "title": "Professor Who Listens"
+      }
+     }
+    },
+    {
+     "min": 40,
+     "n": "조금 고친 계획서",
+     "d": "한두 군데를 고쳤다.",
+     "fx": {
+      "xp": 22,
+      "eval": 0.03
+     },
+     "en": {
+      "n": "A slightly revised syllabus",
+      "d": "You fixed a spot or two."
+     }
+    },
+    {
+     "min": 0,
+     "n": "창을 닫았다",
+     "d": "오늘은 마음이 지쳤다. 내일 다시 읽어 보자.",
+     "fx": {
+      "xp": 6
+     },
+     "en": {
+      "n": "Closed the window",
+      "d": "Too worn out today. Read them again tomorrow."
+     }
+    }
+   ],
+   "en": {
+    "n": "Reading course evaluations",
+    "d": "The term is over and evaluations are open. Steady yourself and find the line that changes next term."
+   }
+  },
+  {
+   "id": "leave",
+   "n": "휴학, 복학 상담",
+   "e": "🗓️",
+   "side": "ask",
+   "roles": [
+    "student",
+    "exchange",
+    "grad"
+   ],
+   "at": "admin",
+   "when": {
+    "cal": [
+     "open",
+     "fair",
+     "exam2",
+     "vac"
+    ],
+    "wd": [
+     0,
+     4
+    ],
+    "h": [
+     9,
+     18
+    ]
+   },
+   "d": "쉼표도 계획이다. 상담 선생님과 절차와 영향을 차근차근 확인한다.",
+   "foes": [
+    {
+     "n": "학사 상담 선생님",
+     "e": "🧑‍💼",
+     "en": "Academic counselor"
+    }
+   ],
+   "g": {
+    "self": "솔직함",
+    "foe": "이해",
+    "en": {
+     "self": "Candor",
+     "foe": "Understanding"
+    }
+   },
+   "prompts": [
+    {
+     "pos": "first",
+     "w": 0,
+     "n": "어떤 일로 오셨어요?",
+     "en": "What brings you in?",
+     "o": [
+      {
+       "n": "다음 학기 휴학을 고민 중이라 절차랑 영향부터 알고 싶어요.",
+       "v": 2,
+       "en": "I'm thinking about taking next term off and want to know the process and effects."
+      },
+      {
+       "n": "휴학하려고요. 그냥요.",
+       "v": 1,
+       "en": "I want to take a leave. Just because."
+      },
+      {
+       "n": "서류만 빨리 주세요.",
+       "v": 0,
+       "en": "Just give me the form, quickly."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "휴학하려는 이유를 들어 봐도 될까요?",
+     "en": "May I ask why?",
+     "o": [
+      {
+       "n": "현장 실습을 해 보고 진로를 정하고 싶어요.",
+       "v": 2,
+       "en": "I want to try an internship and decide my path."
+      },
+      {
+       "n": "좀 지쳐서 쉬고 싶은데, 말하기가 어려웠어요.",
+       "v": 2,
+       "en": "I'm worn out and need a rest. It was hard to say."
+      },
+      {
+       "n": "꼭 말해야 하나요?",
+       "v": 0,
+       "en": "Do I have to say?"
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "장학금이나 기숙사에 영향이 있을 수 있어요. 확인해 보셨나요?",
+     "en": "It can affect scholarships or housing. Have you checked?",
+     "o": [
+      {
+       "n": "장학 창구와 관악사에 미리 물어보고 메모해 왔어요.",
+       "v": 2,
+       "en": "I asked the scholarship office and the dorms and brought notes."
+      },
+      {
+       "n": "아니요, 알려 주세요.",
+       "v": 1,
+       "en": "No, please tell me."
+      },
+      {
+       "n": "상관없어요.",
+       "v": 0,
+       "en": "Doesn't matter."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "복학 시기는 생각해 두셨어요?",
+     "en": "Have you thought about when to return?",
+     "o": [
+      {
+       "n": "가을 학기 복학 신청 기간을 달력에 적어 뒀어요.",
+       "v": 2,
+       "en": "I put the fall re-enrollment window on my calendar."
+      },
+      {
+       "n": "아직 모르겠어요.",
+       "v": 1,
+       "en": "Not sure yet."
+      },
+      {
+       "n": "그때 가서 생각할게요.",
+       "v": 0,
+       "en": "I'll think about it then."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "학생상담센터와 연결해 드릴 수도 있어요.",
+     "en": "I can also connect you with the counseling center.",
+     "o": [
+      {
+       "n": "감사합니다. 한 번 이야기해 보고 싶어요.",
+       "v": 2,
+       "en": "Thank you. I'd like to talk to someone."
+      },
+      {
+       "n": "괜찮아요. 생각해 볼게요.",
+       "v": 1,
+       "en": "I'm okay. I'll think about it."
+      },
+      {
+       "n": "그런 건 필요 없어요.",
+       "v": 0,
+       "en": "I don't need that."
+      }
+     ]
+    },
+    {
+     "pos": "last",
+     "w": 0,
+     "n": "신청은 포털에서 하면 돼요. 더 궁금한 거 있나요?",
+     "en": "You can apply on the portal. Any other questions?",
+     "o": [
+      {
+       "n": "덕분에 정리됐어요. 감사합니다.",
+       "v": 2,
+       "en": "That really helped me sort it out. Thank you."
+      },
+      {
+       "n": "포털 어디서요?",
+       "v": 1,
+       "en": "Where on the portal?"
+      },
+      {
+       "n": "(그냥 나간다)",
+       "v": -1,
+       "en": "(Just leaves)"
+      }
+     ]
+    }
+   ],
+   "ends": [
+    {
+     "min": 70,
+     "n": "계획 있는 쉼표",
+     "d": "체크리스트 한 장을 들고 나왔다. 쉬는 것도 계획이 되니 마음이 가볍다.",
+     "fx": {
+      "xp": 35,
+      "st": 10,
+      "mental": 10,
+      "title": "계획 있는 쉼표"
+     },
+     "en": {
+      "n": "A planned pause",
+      "d": "You leave with a one-page checklist. Planning the break makes it feel lighter.",
+      "fx": {
+       "title": "Planned Pause"
+      }
+     }
+    },
+    {
+     "min": 40,
+     "n": "절차는 알았다",
+     "d": "어떻게 하는지는 알았다. 결정은 조금 더 생각해 보기로.",
+     "fx": {
+      "xp": 20
+     },
+     "en": {
+      "n": "Now you know the process",
+      "d": "You know how it works. You'll think a bit more before deciding."
+     }
+    },
+    {
+     "min": 0,
+     "n": "다시 오기로",
+     "d": "마음이 복잡해서 말이 잘 안 나왔다. 상담 선생님이 명함을 건넸다.",
+     "fx": {
+      "xp": 8
+     },
+     "en": {
+      "n": "Coming back later",
+      "d": "Too much on your mind to talk. The counselor hands you a card."
+     }
+    }
+   ],
+   "en": {
+    "n": "Leave of absence counseling",
+    "d": "A pause is a plan too. Go through the process and its effects step by step with the counselor."
+   }
+  },
+  {
+   "id": "contact",
+   "n": "연구실 컨택 메일",
+   "e": "📧",
+   "side": "ask",
+   "roles": [
+    "student",
+    "exchange"
+   ],
+   "at": "phone",
+   "when": {
+    "h": [
+     7,
+     24
+    ]
+   },
+   "d": "학부 연구생 자리를 묻는 메일 한 통. 받는 사람이 1분 안에 읽을 수 있게.",
+   "foes": [
+    {
+     "n": "교수님의 받은편지함",
+     "e": "📥",
+     "en": "The professor's inbox"
+    }
+   ],
+   "g": {
+    "self": "정성",
+    "foe": "관심",
+    "en": {
+     "self": "Care",
+     "foe": "Interest"
+    }
+   },
+   "prompts": [
+    {
+     "pos": "first",
+     "w": 0,
+     "n": "메일 제목을 고르자.",
+     "en": "Pick a subject line.",
+     "o": [
+      {
+       "n": "[학부 연구생 문의] 3학년, 그래프 학습 관심",
+       "v": 2,
+       "en": "[Undergrad research inquiry] Junior, interested in graph learning"
+      },
+      {
+       "n": "안녕하세요 교수님",
+       "v": 1,
+       "en": "Hello Professor"
+      },
+      {
+       "n": "급함!!! 꼭 읽어 주세요",
+       "v": -1,
+       "en": "URGENT!!! Please read"
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "첫 문장을 고르자.",
+     "en": "Pick the opening line.",
+     "o": [
+      {
+       "n": "교수님 연구실의 작년 논문을 읽고 연락드립니다.",
+       "v": 2,
+       "en": "I'm writing after reading your lab's paper from last year."
+      },
+      {
+       "n": "저는 열정이 넘치는 학생입니다.",
+       "v": 1,
+       "en": "I am a student full of passion."
+      },
+      {
+       "n": "아무 연구실이나 가고 싶어서요.",
+       "v": -1,
+       "en": "I just want to join any lab."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "관심 있는 이유를 쓰자.",
+     "en": "Explain your interest.",
+     "o": [
+      {
+       "n": "논문 4장의 실험을 작은 데이터로 따라 해 봤고 궁금한 점이 생겼어요.",
+       "v": 2,
+       "en": "I reproduced the chapter 4 experiment on a small dataset and came up with questions."
+      },
+      {
+       "n": "분야가 유망해 보여서요.",
+       "v": 1,
+       "en": "The field looks promising."
+      },
+      {
+       "n": "취업에 좋다고 들어서요.",
+       "v": 0,
+       "en": "I heard it's good for jobs."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "내가 할 수 있는 일을 쓰자.",
+     "en": "Say what you can do.",
+     "o": [
+      {
+       "n": "파이썬으로 데이터를 다룰 수 있고 주 10시간 참여할 수 있어요.",
+       "v": 2,
+       "en": "I can handle data in Python and commit 10 hours a week."
+      },
+      {
+       "n": "뭐든 시키시면 하겠습니다.",
+       "v": 1,
+       "en": "I'll do anything you ask."
+      },
+      {
+       "n": "아직 할 줄 아는 건 없어요.",
+       "v": 0,
+       "en": "I can't do anything yet."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "첨부 파일은?",
+     "en": "Attachments?",
+     "o": [
+      {
+       "n": "이력서와 성적표를 PDF 하나로 붙였어요.",
+       "v": 2,
+       "en": "CV and transcript in one PDF."
+      },
+      {
+       "n": "이력서만 붙였어요.",
+       "v": 1,
+       "en": "Just the CV."
+      },
+      {
+       "n": "첨부 파일 23개",
+       "v": 0,
+       "en": "23 attachments"
+      }
+     ]
+    },
+    {
+     "pos": "last",
+     "w": 0,
+     "n": "맺음말을 고르자.",
+     "en": "Pick the closing.",
+     "o": [
+      {
+       "n": "편하신 시간에 면담이 가능한지만 알려 주시면 감사하겠습니다.",
+       "v": 2,
+       "en": "I'd be grateful to know if a short meeting might be possible at your convenience."
+      },
+      {
+       "n": "답장 기다리겠습니다.",
+       "v": 1,
+       "en": "I look forward to your reply."
+      },
+      {
+       "n": "오늘 안에 답장 부탁드려요.",
+       "v": -1,
+       "en": "Please reply by today."
+      }
+     ]
+    }
+   ],
+   "ends": [
+    {
+     "min": 70,
+     "n": "답장이 왔다",
+     "d": "이틀 뒤 답장. \"목요일 4시에 연구실로 와요. 4장 질문 기대할게요.\"",
+     "fx": {
+      "xp": 40,
+      "item": "namecard",
+      "title": "답장 받는 메일",
+      "flag": "acad_contact"
+     },
+     "en": {
+      "n": "A reply arrived",
+      "d": "Two days later: \"Come by the lab Thursday at 4. Looking forward to your chapter 4 questions.\"",
+      "fx": {
+       "title": "Emails That Get Replies"
+      }
+     }
+    },
+    {
+     "min": 40,
+     "n": "짧은 답장",
+     "d": "\"지금은 자리가 없지만 다음 학기에 다시 연락 주세요.\"",
+     "fx": {
+      "xp": 22
+     },
+     "en": {
+      "n": "A short reply",
+      "d": "\"No openings now, but contact me again next term.\""
+     }
+    },
+    {
+     "min": 0,
+     "n": "읽음, 답장 없음",
+     "d": "일주일째 조용하다. 다음 메일은 더 짧고 구체적으로.",
+     "fx": {
+      "xp": 6
+     },
+     "en": {
+      "n": "Read, no reply",
+      "d": "A week of silence. Make the next one shorter and more specific."
+     }
+    }
+   ],
+   "en": {
+    "n": "Lab contact email",
+    "d": "One email asking about an undergrad research spot. Make it readable in under a minute."
+   }
+  },
+  {
+   "id": "gradinterview",
+   "n": "대학원 입시 면접",
+   "e": "🎤",
+   "side": "ask",
+   "roles": [
+    "student",
+    "exchange"
+   ],
+   "at": "lab",
+   "when": {
+    "cal": [
+     "exam2",
+     "vac",
+     "fest"
+    ],
+    "wd": [
+     0,
+     4
+    ],
+    "h": [
+     9,
+     18
+    ]
+   },
+   "d": "연구동 세미나실, 면접관 교수님 세 분. 아는 것은 분명하게, 모르는 것은 솔직하게.",
+   "foes": [
+    {
+     "n": "다온 교수",
+     "e": "👨‍🏫",
+     "en": "Prof. Daon"
+    },
+    {
+     "n": "하람 교수",
+     "e": "👩‍🏫",
+     "en": "Prof. Haram"
+    },
+    {
+     "n": "가온 교수",
+     "e": "🧑‍🏫",
+     "en": "Prof. Gaon"
+    }
+   ],
+   "g": {
+    "self": "침착",
+    "foe": "평가",
+    "en": {
+     "self": "Composure",
+     "foe": "Impression"
+    }
+   },
+   "prompts": [
+    {
+     "pos": "first",
+     "w": 0,
+     "n": "지원 동기를 말해 볼까요?",
+     "en": "Tell us why you're applying.",
+     "o": [
+      {
+       "n": "학부 연구생 때 풀지 못한 질문을 끝까지 파 보고 싶어서요.",
+       "v": 2,
+       "en": "I want to dig into a question I couldn't solve as an undergrad researcher."
+      },
+      {
+       "n": "더 공부하고 싶어서요.",
+       "v": 1,
+       "en": "I want to study more."
+      },
+      {
+       "n": "딱히 다른 계획이 없어서요…",
+       "v": 0,
+       "en": "I don't really have other plans..."
+      }
+     ]
+    },
+    {
+     "w": 1,
+     "n": "전공 기초 질문 하나. 이 개념을 설명해 보세요.",
+     "en": "A fundamentals question. Explain this concept.",
+     "o": [
+      {
+       "n": "정의부터 말하고 간단한 예를 들어 보겠습니다.",
+       "v": 2,
+       "en": "Let me start with the definition and give a simple example."
+      },
+      {
+       "n": "(외운 문장을 그대로 읊는다)",
+       "v": 1,
+       "en": "(Recites a memorized sentence)"
+      },
+      {
+       "n": "그건 시험 범위가 아니었는데요.",
+       "v": -1,
+       "en": "That wasn't on the syllabus."
+      }
+     ]
+    },
+    {
+     "w": 2,
+     "n": "연구하면서 실패한 일이 있나요?",
+     "en": "Have you ever failed at something in research?",
+     "o": [
+      {
+       "n": "실험이 두 달 동안 재현이 안 됐는데 원인을 기록하며 찾았어요.",
+       "v": 2,
+       "en": "An experiment wouldn't replicate for two months. I logged everything and found the cause."
+      },
+      {
+       "n": "실패는 없었습니다.",
+       "v": 0,
+       "en": "I've never failed."
+      },
+      {
+       "n": "선배 탓이었어요.",
+       "v": -1,
+       "en": "It was my senior's fault."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "우리 연구실의 어떤 연구에 관심 있죠?",
+     "en": "Which of our lab's work interests you?",
+     "o": [
+      {
+       "n": "작년 논문의 한계 부분을 넓혀 보고 싶어요.",
+       "v": 2,
+       "en": "I'd like to extend the limitations section of last year's paper."
+      },
+      {
+       "n": "다 좋아 보여요.",
+       "v": 1,
+       "en": "It all looks great."
+      },
+      {
+       "n": "연구실 이름이 멋있어서요.",
+       "v": 0,
+       "en": "The lab name sounds cool."
+      }
+     ]
+    },
+    {
+     "w": 1,
+     "n": "모르는 질문을 받으면 어떻게 하나요?",
+     "en": "What do you do with a question you can't answer?",
+     "o": [
+      {
+       "n": "모르는 건 인정하고 어떻게 찾아볼지 말씀드리겠습니다.",
+       "v": 2,
+       "en": "Admit it, and explain how I'd find out."
+      },
+      {
+       "n": "선배한테 물어봅니다.",
+       "v": 1,
+       "en": "Ask a senior."
+      },
+      {
+       "n": "일단 아는 척합니다.",
+       "v": -1,
+       "en": "Pretend I know."
+      }
+     ]
+    },
+    {
+     "pos": "last",
+     "w": 2,
+     "n": "마지막으로 질문 있나요?",
+     "en": "Any questions for us?",
+     "o": [
+      {
+       "n": "신입생이 연구실에서 처음 맡는 일이 무엇인지 궁금합니다.",
+       "v": 2,
+       "en": "What do new students usually work on first?"
+      },
+      {
+       "n": "발표는 언제 나요?",
+       "v": 1,
+       "en": "When are results announced?"
+      },
+      {
+       "n": "없습니다.",
+       "v": 0,
+       "en": "None."
+      }
+     ]
+    }
+   ],
+   "ends": [
+    {
+     "min": 70,
+     "n": "합격",
+     "d": "합격자 명단에 이름이 있다. 연구실에서 환영 메일과 함께 첫 읽을거리 목록이 왔다.",
+     "fx": {
+      "xp": 70,
+      "item": "oldpage",
+      "title": "관악 대학원 합격",
+      "admit": 1,
+      "flag": "acad_admit"
+     },
+     "en": {
+      "n": "Admitted",
+      "d": "Your name is on the list. The lab sends a welcome email with your first reading list.",
+      "fx": {
+       "title": "Gwanak Grad School Admit"
+      }
+     }
+    },
+    {
+     "min": 40,
+     "n": "추가 합격 대기",
+     "d": "예비 1번. 휴대폰을 자꾸 보게 된다.",
+     "fx": {
+      "xp": 40
+     },
+     "en": {
+      "n": "Waitlisted",
+      "d": "First on the waitlist. You keep checking your phone."
+     }
+    },
+    {
+     "min": 0,
+     "n": "다음 해에 다시",
+     "d": "이번엔 아니었다. 면접관 한 분이 \"연구 경험을 조금 더 쌓고 와요\"라고 하셨다.",
+     "fx": {
+      "xp": 15
+     },
+     "en": {
+      "n": "Try again next year",
+      "d": "Not this time. One interviewer said, \"Get a bit more research experience and come back.\""
+     }
+    }
+   ],
+   "en": {
+    "n": "Grad school interview",
+    "d": "A seminar room in the research building, three professors on the panel. Be clear about what you know, honest about what you don't."
+   }
+  },
+  {
+   "id": "interviewer",
+   "n": "입시 면접관",
+   "e": "📋",
+   "side": "host",
+   "roles": [
+    "prof"
+   ],
+   "at": "lab",
+   "when": {
+    "cal": [
+     "exam2",
+     "vac",
+     "fest"
+    ],
+    "wd": [
+     0,
+     4
+    ],
+    "h": [
+     9,
+     18
+    ]
+   },
+   "d": "대학원 입시 면접관을 맡았다. 지원자가 가진 걸 다 보여 줄 수 있게, 기준대로.",
+   "foes": [
+    {
+     "n": "긴장한 지원자",
+     "e": "🧑‍🎓",
+     "en": "A nervous applicant"
+    }
+   ],
+   "g": {
+    "self": "공정",
+    "foe": "실력 발휘",
+    "en": {
+     "self": "Fairness",
+     "foe": "Showing their best"
+    }
+   },
+   "prompts": [
+    {
+     "pos": "first",
+     "w": 0,
+     "n": "(지원자가 긴장해서 손을 떨고 있다)",
+     "en": "(The applicant's hands are shaking)",
+     "o": [
+      {
+       "n": "물 한 잔 마시고 천천히 시작해요.",
+       "v": 2,
+       "en": "Have some water and start slowly."
+      },
+      {
+       "n": "시간이 없으니 바로 시작하죠.",
+       "v": 1,
+       "en": "We're short on time, let's begin."
+      },
+      {
+       "n": "이렇게 긴장하면 연구 못 해요.",
+       "v": -1,
+       "en": "You can't do research this nervous."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "(지원자가 질문을 잘못 알아들었다)",
+     "en": "(The applicant misunderstood the question)",
+     "o": [
+      {
+       "n": "질문을 다른 말로 다시 해 볼게요.",
+       "v": 2,
+       "en": "Let me rephrase the question."
+      },
+      {
+       "n": "다음 질문으로 넘어가죠.",
+       "v": 1,
+       "en": "Let's move on."
+      },
+      {
+       "n": "질문도 못 알아듣네요.",
+       "v": -1,
+       "en": "You can't even follow the question."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "(학점은 낮지만 연구 경험이 풍부한 지원자다)",
+     "en": "(Low GPA, but lots of research experience)",
+     "o": [
+      {
+       "n": "연구 경험을 구체적으로 묻는다.",
+       "v": 2,
+       "en": "Ask about the research in detail."
+      },
+      {
+       "n": "학점 이야기부터 꺼낸다.",
+       "v": 1,
+       "en": "Start with the GPA."
+      },
+      {
+       "n": "학점만 보고 점수를 깎는다.",
+       "v": -1,
+       "en": "Mark them down on GPA alone."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "(지원자가 \"모르겠습니다\"라고 했다)",
+     "en": "(The applicant says, \"I don't know.\")",
+     "o": [
+      {
+       "n": "그럼 어떻게 접근해 볼지 생각을 들려줄래요?",
+       "v": 2,
+       "en": "Then how would you approach it?"
+      },
+      {
+       "n": "알겠어요.",
+       "v": 1,
+       "en": "Alright."
+      },
+      {
+       "n": "그것도 몰라요?",
+       "v": -1,
+       "en": "You don't know that?"
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "(지원자가 내 논문을 칭찬하기 시작했다)",
+     "en": "(The applicant starts praising your paper)",
+     "o": [
+      {
+       "n": "고마워요. 그런데 본인 연구 이야기가 더 궁금해요.",
+       "v": 2,
+       "en": "Thanks. But I'm more curious about your own research."
+      },
+      {
+       "n": "그 얘기는 됐고요.",
+       "v": 0,
+       "en": "Enough about that."
+      },
+      {
+       "n": "(기분이 좋아져 점수를 더 준다)",
+       "v": -1,
+       "en": "(Feels flattered and adds points)"
+      }
+     ]
+    },
+    {
+     "pos": "last",
+     "w": 0,
+     "n": "(면접이 끝났다. 점수를 매길 시간)",
+     "en": "(The interview is over. Time to score.)",
+     "o": [
+      {
+       "n": "기준표대로 매기고 이유를 한 줄씩 남긴다.",
+       "v": 2,
+       "en": "Score by the rubric and note a reason for each."
+      },
+      {
+       "n": "느낌대로 매긴다.",
+       "v": 0,
+       "en": "Go with your gut."
+      },
+      {
+       "n": "아는 학생이니 조금 더 준다.",
+       "v": -1,
+       "en": "You know them, so add a little."
+      }
+     ]
+    }
+   ],
+   "ends": [
+    {
+     "min": 70,
+     "n": "공정한 면접관",
+     "d": "다른 면접관들이 당신의 기준표 메모를 내년 양식으로 쓰자고 했다.",
+     "fx": {
+      "xp": 45,
+      "rep": 2,
+      "title": "공정한 면접관"
+     },
+     "en": {
+      "n": "A fair interviewer",
+      "d": "The other interviewers want to use your rubric notes as next year's template.",
+      "fx": {
+       "title": "Fair Interviewer"
+      }
+     }
+    },
+    {
+     "min": 40,
+     "n": "무난한 면접",
+     "d": "큰 문제 없이 끝났다.",
+     "fx": {
+      "xp": 25
+     },
+     "en": {
+      "n": "A routine interview",
+      "d": "It ended without problems."
+     }
+    },
+    {
+     "min": 0,
+     "n": "아쉬운 면접",
+     "d": "지원자가 가진 걸 다 보여 주지 못한 것 같다.",
+     "fx": {
+      "xp": 8
+     },
+     "en": {
+      "n": "A regrettable interview",
+      "d": "The applicant probably couldn't show what they had."
+     }
+    }
+   ],
+   "en": {
+    "n": "Admissions interviewer",
+    "d": "You're on the grad admissions panel. Let applicants show everything they have, by the rubric."
+   }
+  },
+  {
+   "id": "advisor",
+   "n": "지도교수 면담",
+   "e": "🧑‍🏫",
+   "side": "ask",
+   "roles": [
+    "grad"
+   ],
+   "at": "work",
+   "when": {
+    "wd": [
+     0,
+     4
+    ],
+    "h": [
+     10,
+     19
+    ]
+   },
+   "d": "진도 보고만이 아니라 진로와 마음 이야기까지. 솔직할수록 길이 보인다.",
+   "foes": [
+    {
+     "n": "지도교수님",
+     "e": "🧑‍🏫",
+     "en": "Advisor"
+    }
+   ],
+   "g": {
+    "self": "솔직함",
+    "foe": "이해",
+    "en": {
+     "self": "Candor",
+     "foe": "Understanding"
+    }
+   },
+   "prompts": [
+    {
+     "pos": "first",
+     "w": 0,
+     "n": "요즘 어때요? 진도 말고 사람 얘기부터 해요.",
+     "en": "How are you lately? Not progress, you first.",
+     "o": [
+      {
+       "n": "솔직히 좀 지쳤는데, 이번 달 목표는 정리해 왔어요.",
+       "v": 2,
+       "en": "Honestly a bit tired, but I brought this month's goals."
+      },
+      {
+       "n": "사실 많이 힘들어요.",
+       "v": 1,
+       "en": "Honestly, it's been really hard."
+      },
+      {
+       "n": "괜찮습니다. (안 괜찮다)",
+       "v": 0,
+       "en": "I'm fine. (Not fine.)"
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "졸업 뒤 진로는 생각해 봤어요?",
+     "en": "Have you thought about life after graduation?",
+     "o": [
+      {
+       "n": "학계와 산업 둘 다 궁금해서 이번 여름에 인턴을 해 보고 싶어요.",
+       "v": 2,
+       "en": "I'm curious about both academia and industry. I'd like to intern this summer."
+      },
+      {
+       "n": "아직 모르겠어요.",
+       "v": 1,
+       "en": "Not sure yet."
+      },
+      {
+       "n": "교수님이 정해 주세요.",
+       "v": 0,
+       "en": "Please decide for me."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "논문 주제가 좀 넓은 것 같아요.",
+     "en": "Your thesis topic seems a bit broad.",
+     "o": [
+      {
+       "n": "그럼 2장을 중심으로 좁혀 볼게요. 의견 주시겠어요?",
+       "v": 2,
+       "en": "Then I'll narrow it around chapter 2. Could you give feedback?"
+      },
+      {
+       "n": "다 하고 싶은데요.",
+       "v": 1,
+       "en": "But I want to do it all."
+      },
+      {
+       "n": "넓은 게 좋은 거 아닌가요?",
+       "v": 0,
+       "en": "Isn't broad better?"
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "학회 하나 같이 나가 볼래요?",
+     "en": "Want to go to a conference together?",
+     "o": [
+      {
+       "n": "좋아요. 포스터부터 준비해 볼게요.",
+       "v": 2,
+       "en": "Sure. I'll start with a poster."
+      },
+      {
+       "n": "발표는 아직 무서워요.",
+       "v": 1,
+       "en": "Presenting still scares me."
+      },
+      {
+       "n": "다음에요.",
+       "v": 0,
+       "en": "Maybe next time."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "연구실 일과 개인 연구 균형은 어때요?",
+     "en": "How's the balance between lab duties and your own research?",
+     "o": [
+      {
+       "n": "연구실 일이 몰리는 주가 있어서 미리 일정 조율을 부탁드려도 될까요?",
+       "v": 2,
+       "en": "Some weeks pile up. Could we coordinate schedules in advance?"
+      },
+      {
+       "n": "너무 많아요!",
+       "v": 1,
+       "en": "Too much!"
+      },
+      {
+       "n": "괜찮아요.",
+       "v": 0,
+       "en": "It's fine."
+      }
+     ]
+    },
+    {
+     "pos": "last",
+     "w": 0,
+     "n": "다음 면담은 2주 뒤에 할까요?",
+     "en": "Next meeting in two weeks?",
+     "o": [
+      {
+       "n": "네, 그때까지 2장 초안과 인턴 지원서를 가져오겠습니다.",
+       "v": 2,
+       "en": "Yes, I'll bring a chapter 2 draft and the internship application."
+      },
+      {
+       "n": "네.",
+       "v": 1,
+       "en": "Okay."
+      },
+      {
+       "n": "한 달 뒤면 안 될까요?",
+       "v": 0,
+       "en": "Could it be a month instead?"
+      }
+     ]
+    }
+   ],
+   "ends": [
+    {
+     "min": 70,
+     "n": "대화가 되는 연구실",
+     "d": "교수님이 화이트보드에 2장 목차를 같이 그려 주셨다. 나오는 길에 발걸음이 가볍다.",
+     "fx": {
+      "xp": 50,
+      "paper": 8,
+      "mental": 15,
+      "title": "대화가 되는 연구실"
+     },
+     "en": {
+      "n": "A lab where people talk",
+      "d": "Your advisor sketches the chapter 2 outline with you on the whiteboard. You walk out lighter.",
+      "fx": {
+       "title": "A Lab Where People Talk"
+      }
+     }
+    },
+    {
+     "min": 40,
+     "n": "괜찮은 면담",
+     "d": "숙제가 몇 개 생겼다. 해 볼 만하다.",
+     "fx": {
+      "xp": 30,
+      "paper": 3,
+      "mental": 5
+     },
+     "en": {
+      "n": "A decent meeting",
+      "d": "A few new to-dos. Doable."
+     }
+    },
+    {
+     "min": 0,
+     "n": "엇갈린 면담",
+     "d": "서로 다른 얘기를 한 것 같다. 다음엔 메모를 들고 가자.",
+     "fx": {
+      "xp": 10
+     },
+     "en": {
+      "n": "Crossed wires",
+      "d": "You two seemed to talk past each other. Bring notes next time."
+     }
+    }
+   ],
+   "en": {
+    "n": "Advisor meeting",
+    "d": "Not just a progress report, but career and how you're doing. The more candid, the clearer the path."
+   }
+  },
+  {
+   "id": "confqa",
+   "n": "학회 발표 Q&A",
+   "e": "🎙️",
+   "side": "ask",
+   "roles": [
+    "grad"
+   ],
+   "at": "eng",
+   "when": {
+    "wd": [
+     0,
+     5
+    ],
+    "h": [
+     9,
+     19
+    ]
+   },
+   "d": "발표는 끝났고 이제 질문 시간. 짧고 정확하게, 모르면 솔직하게.",
+   "foes": [
+    {
+     "n": "앞줄의 원로 연구자",
+     "e": "🧓",
+     "en": "Veteran researcher, front row"
+    },
+    {
+     "n": "다른 학교 박사과정",
+     "e": "🧑‍🔬",
+     "en": "PhD student from another school"
+    },
+    {
+     "n": "기업 연구원",
+     "e": "👩‍💻",
+     "en": "Industry researcher"
+    }
+   ],
+   "g": {
+    "self": "확신",
+    "foe": "관심",
+    "en": {
+     "self": "Confidence",
+     "foe": "Interest"
+    }
+   },
+   "prompts": [
+    {
+     "pos": "first",
+     "w": 2,
+     "n": "실제 서비스에 넣으면 속도는 얼마나 나오나요?",
+     "en": "How fast is it in a real service?",
+     "o": [
+      {
+       "n": "GPU 한 대로 초당 200건입니다. 부록 표에 정리했어요.",
+       "v": 2,
+       "en": "200 queries per second on one GPU. It's in the appendix table."
+      },
+      {
+       "n": "빠릅니다!",
+       "v": 1,
+       "en": "It's fast!"
+      },
+      {
+       "n": "그건 저희 관심사가 아니라서요.",
+       "v": -1,
+       "en": "That's not really our concern."
+      }
+     ]
+    },
+    {
+     "w": 1,
+     "n": "저희 연구실 방법과 비교해 보셨나요?",
+     "en": "Did you compare with our lab's method?",
+     "o": [
+      {
+       "n": "아직 못 했어요. 코드 공유해 주시면 꼭 비교해 보겠습니다.",
+       "v": 2,
+       "en": "Not yet. If you share your code, I'll definitely compare."
+      },
+      {
+       "n": "아마 비슷할 것 같아요.",
+       "v": 1,
+       "en": "Probably similar."
+      },
+      {
+       "n": "그 방법은 좀 오래되지 않았나요?",
+       "v": -1,
+       "en": "Isn't that method a bit dated?"
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "질문이라기보다 코멘트인데요… (5분째)",
+     "en": "This is more of a comment than a question... (minute five)",
+     "o": [
+      {
+       "n": "좋은 말씀 감사합니다. 그 관점은 후속 연구에 담아 보겠습니다.",
+       "v": 2,
+       "en": "Thank you. I'll bring that perspective into follow-up work."
+      },
+      {
+       "n": "(고개를 끄덕이며 좌장을 본다)",
+       "v": 1,
+       "en": "(Nods and glances at the session chair)"
+      },
+      {
+       "n": "그래서 질문이 뭔가요?",
+       "v": 0,
+       "en": "So what's the question?"
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "데이터 편향은 어떻게 다뤘나요?",
+     "en": "How did you handle dataset bias?",
+     "o": [
+      {
+       "n": "세 지역 데이터로 나눠 따로 평가했고, 차이를 14번 슬라이드에 담았어요.",
+       "v": 2,
+       "en": "We evaluated three regions separately. The differences are on slide 14."
+      },
+      {
+       "n": "편향은 크지 않습니다.",
+       "v": 0,
+       "en": "The bias isn't big."
+      },
+      {
+       "n": "다음 질문 받겠습니다.",
+       "v": -1,
+       "en": "Next question, please."
+      }
+     ]
+    },
+    {
+     "w": 1,
+     "n": "9번 슬라이드 그래프 다시 보여 줄 수 있나요?",
+     "en": "Could you show the slide 9 graph again?",
+     "o": [
+      {
+       "n": "(바로 9번으로 넘긴다) 이 축이 처리량입니다.",
+       "v": 2,
+       "en": "(Jumps straight to slide 9) This axis is throughput."
+      },
+      {
+       "n": "자료는 나중에 올릴게요.",
+       "v": 1,
+       "en": "I'll post the slides later."
+      },
+      {
+       "n": "(슬라이드를 한참 찾는다)",
+       "v": 0,
+       "en": "(Searches for the slide for a long time)"
+      }
+     ]
+    },
+    {
+     "pos": "last",
+     "w": 2,
+     "n": "끝나고 명함 하나 받을 수 있을까요?",
+     "en": "Could I get your card after this?",
+     "o": [
+      {
+       "n": "그럼요. 공동 연구도 환영합니다.",
+       "v": 2,
+       "en": "Of course. Collaboration is welcome."
+      },
+      {
+       "n": "명함이 없어서 메일 주소를 적어 드릴게요.",
+       "v": 1,
+       "en": "I don't have cards, but I'll write my email."
+      },
+      {
+       "n": "(못 들은 척한다)",
+       "v": -1,
+       "en": "(Pretends not to hear)"
+      }
+     ]
+    }
+   ],
+   "ends": [
+    {
+     "min": 70,
+     "n": "Q&A 고수",
+     "d": "좌장이 \"질문이 끊이지 않네요\" 하고 웃었다. 쉬는 시간에 명함 세 장을 받았다.",
+     "fx": {
+      "xp": 60,
+      "paper": 5,
+      "rep": 2,
+      "item": "namecard",
+      "title": "Q&A 고수"
+     },
+     "en": {
+      "n": "Q&A master",
+      "d": "The chair laughs, \"The questions just keep coming.\" You collect three business cards at the break.",
+      "fx": {
+       "title": "Q&A Master"
+      }
+     }
+    },
+    {
+     "min": 40,
+     "n": "무사히 넘김",
+     "d": "땀은 났지만 무사히 내려왔다.",
+     "fx": {
+      "xp": 35,
+      "paper": 2
+     },
+     "en": {
+      "n": "Made it through",
+      "d": "A little sweaty, but you made it off stage."
+     }
+    },
+    {
+     "min": 0,
+     "n": "진땀 나는 5분",
+     "d": "질문이 머리 위로 지나갔다. 다음엔 예상 질문부터 정리하자.",
+     "fx": {
+      "xp": 12,
+      "mental": -5
+     },
+     "en": {
+      "n": "Five sweaty minutes",
+      "d": "The questions flew over your head. Prepare expected questions next time."
+     }
+    }
+   ],
+   "en": {
+    "n": "Conference talk Q&A",
+    "d": "The talk is done, now questions. Short and precise, honest when you don't know."
+   }
+  },
+  {
+   "id": "counter",
+   "n": "민원 창구 응대",
+   "e": "🗂️",
+   "side": "host",
+   "roles": [
+    "staff"
+   ],
+   "at": "admin",
+   "when": {
+    "wd": [
+     0,
+     4
+    ],
+    "h": [
+     9,
+     18
+    ]
+   },
+   "d": "행정관 창구에 하루 종일 다양한 사람이 온다. 규정은 지키되 사람은 따뜻하게.",
+   "foes": [
+    {
+     "n": "오늘의 방문자들",
+     "e": "🧍",
+     "en": "Today's visitors"
+    }
+   ],
+   "g": {
+    "self": "평정심",
+    "foe": "만족",
+    "en": {
+     "self": "Equanimity",
+     "foe": "Satisfaction"
+    }
+   },
+   "prompts": [
+    {
+     "pos": "first",
+     "w": 0,
+     "n": "(새내기) 학생증을 잃어버렸어요… 시험이 내일인데요.",
+     "en": "(Freshman) I lost my student ID... and my exam is tomorrow.",
+     "o": [
+      {
+       "n": "임시 확인서를 바로 발급해 드릴게요. 재발급은 포털에서 신청하면 돼요.",
+       "v": 2,
+       "en": "I'll issue a temporary certificate now. You can request a new card on the portal."
+      },
+      {
+       "n": "포털에서 신청하세요.",
+       "v": 1,
+       "en": "Apply on the portal."
+      },
+      {
+       "n": "다음부턴 잘 챙기세요.",
+       "v": 0,
+       "en": "Be more careful next time."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "(교환학생) 영문 성적증명서가 필요해요. 한국어가 아직 서툴러요.",
+     "en": "(Exchange student) I need an English transcript. My Korean isn't great yet.",
+     "o": [
+      {
+       "n": "(천천히 영어로) 무인 발급기 사용법을 같이 해 볼게요.",
+       "v": 2,
+       "en": "(Slowly, in English) Let's use the kiosk together."
+      },
+      {
+       "n": "저쪽에 발급기 있어요.",
+       "v": 1,
+       "en": "The kiosk is over there."
+      },
+      {
+       "n": "한국어로 말씀해 주세요.",
+       "v": -1,
+       "en": "Please speak Korean."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "(대학원생) 복학 신청 기간을 하루 놓쳤어요.",
+     "en": "(Grad student) I missed the re-enrollment window by one day.",
+     "o": [
+      {
+       "n": "학과 확인을 받으면 추가 신청이 되는지 규정을 같이 찾아볼게요.",
+       "v": 2,
+       "en": "Let's check the rules together to see if a late application works with department approval."
+      },
+      {
+       "n": "기간이 지났어요. 다음 학기에 하세요.",
+       "v": 1,
+       "en": "The window has passed. Try next term."
+      },
+      {
+       "n": "공지는 왜 안 보셨어요?",
+       "v": -1,
+       "en": "Why didn't you read the notice?"
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "(학부모) 우리 애 성적 좀 알려 주세요.",
+     "en": "(Parent) Please tell me my child's grades.",
+     "o": [
+      {
+       "n": "본인 동의 없이는 알려 드릴 수 없어요. 학생과 함께 확인하는 방법을 안내해 드릴게요.",
+       "v": 2,
+       "en": "I can't share them without the student's consent. Let me explain how to check together with them."
+      },
+      {
+       "n": "안 됩니다.",
+       "v": 1,
+       "en": "Not possible."
+      },
+      {
+       "n": "(몰래 알려 준다)",
+       "v": -1,
+       "en": "(Tells them anyway)"
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "(교수) 연구비 영수증 처리 기한이 오늘까지라던데요?",
+     "en": "(Professor) I heard today is the deadline for grant receipts?",
+     "o": [
+      {
+       "n": "필요한 서류 목록을 드릴게요. 18시 전까지 오시면 접수해 둘게요.",
+       "v": 2,
+       "en": "Here's the document list. Bring them before 6 and I'll file them."
+      },
+      {
+       "n": "내일 오세요.",
+       "v": 0,
+       "en": "Come back tomorrow."
+      },
+      {
+       "n": "교수님도 기한은 지키셔야죠.",
+       "v": -1,
+       "en": "Professors have to meet deadlines too."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "(학생) 주차 등록이 안 돼요. 진짜 화나요!",
+     "en": "(Student) My parking registration won't go through. I'm so frustrated!",
+     "o": [
+      {
+       "n": "불편하셨죠. 차량 번호부터 같이 확인해 볼게요.",
+       "v": 2,
+       "en": "That must be frustrating. Let's check your plate number first."
+      },
+      {
+       "n": "시스템 문제라 저도 잘 몰라요.",
+       "v": 0,
+       "en": "It's a system issue, I don't really know."
+      },
+      {
+       "n": "목소리 좀 낮춰 주세요.",
+       "v": -1,
+       "en": "Lower your voice, please."
+      }
+     ]
+    },
+    {
+     "w": 0,
+     "n": "(점심시간 5분 전) 지금 접수되나요?",
+     "en": "(Five minutes before lunch) Can I still file this?",
+     "o": [
+      {
+       "n": "네, 이 건까지 받고 점심 갈게요.",
+       "v": 2,
+       "en": "Yes, I'll take this one before lunch."
+      },
+      {
+       "n": "1시에 다시 와 주세요.",
+       "v": 1,
+       "en": "Please come back at 1."
+      },
+      {
+       "n": "(말없이 창구 불을 끈다)",
+       "v": -1,
+       "en": "(Silently switches off the counter light)"
+      }
+     ]
+    },
+    {
+     "pos": "last",
+     "w": 0,
+     "n": "(오늘 마지막 방문자) 친절하게 해 주셔서 감사해요.",
+     "en": "(Last visitor of the day) Thank you for being so kind.",
+     "o": [
+      {
+       "n": "조심히 가세요. 궁금한 거 있으면 또 오세요.",
+       "v": 2,
+       "en": "Take care. Come back anytime with questions."
+      },
+      {
+       "n": "네.",
+       "v": 1,
+       "en": "Sure."
+      },
+      {
+       "n": "(이미 퇴근 준비 중)",
+       "v": 0,
+       "en": "(Already packing up)"
+      }
+     ]
+    }
+   ],
+   "ends": [
+    {
+     "min": 70,
+     "n": "행정관의 미소",
+     "d": "학교 게시판에 \"60동 창구 선생님 덕분에 살았다\"는 글이 올라왔다.",
+     "fx": {
+      "xp": 55,
+      "rep": 2,
+      "desk": 2,
+      "title": "행정관의 미소"
+     },
+     "en": {
+      "n": "The smile of the Admin Building",
+      "d": "A post appears on the school board: \"The Bldg 60 counter staff saved me.\"",
+      "fx": {
+       "title": "Smile of the Admin Building"
+      }
+     }
+    },
+    {
+     "min": 40,
+     "n": "무난한 하루",
+     "d": "큰 민원 없이 하루가 지나갔다.",
+     "fx": {
+      "xp": 30,
+      "desk": 1
+     },
+     "en": {
+      "n": "A routine day",
+      "d": "The day passed without major complaints."
+     }
+    },
+    {
+     "min": 0,
+     "n": "길었던 하루",
+     "d": "언성이 몇 번 높아졌다. 내일은 먼저 들어 주는 것부터.",
+     "fx": {
+      "xp": 10
+     },
+     "en": {
+      "n": "A long day",
+      "d": "Voices got raised a few times. Tomorrow, start by listening."
+     }
+    }
+   ],
+   "en": {
+    "n": "Service counter duty",
+    "d": "All kinds of people come to the Administration Bldg counter. Keep the rules, keep people warm."
+   }
+  }
+ ]
+}

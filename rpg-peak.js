@@ -326,7 +326,7 @@ const PK={xp:"경험치",met:"새 얼굴 인맥",study:"공부 인정",paper:"�
 /* 진로 전직: 다른 신분으로 갈아타며 Lv 10에서 시작(1차 전직 바로 가능) */
 const CAREER=[{from:"student",to:"grad",n:"대학원 진학"},{from:"grad",to:"prof",n:"교수 임용"},{from:"hiker",to:"guard",n:"캠퍼스 지킴이 특채"},{from:"rider",to:"driver",n:"셔틀 기사 채용"},{from:"gosi",to:"alum",n:"합격하고 동문으로"},{from:"exchange",to:"grad",n:"관악 대학원 진학"}];
 const lvOfId=id=>R.started&&R.role===id?R.lv:T(()=>window.__rpgid.wallet[id].lv,0)||0;
-const careerOk=c=>R.started&&R.role===c.from&&!!Z.spec[c.from]&&(Z.adv[c.from]||R.lv>=20)&&!Z.career[c.to]&&!!T(()=>A.ROLES[c.to],null);
+const careerOk=c=>R.started&&R.role===c.from&&!!Z.spec[c.from]&&(Z.adv[c.from]||R.lv>=20||T(()=>window.Academia.careerPass(c.to),false))&&!Z.career[c.to]&&!!T(()=>A.ROLES[c.to],null);
 function career(c){if(!careerOk(c))return false;const tl=lvOfId(c.to);const J=window.__rpgid;
   if(tl>=10){Z.career[c.to]={lv:10,done:true};addRn(300);note(`🛤️ ${c.n}`,"이미 그 신분증이 있어 명성 +300으로 대신");return true;}
   Z.career[c.to]={lv:10,done:false};T(()=>J.unlocked.add(c.to));title(`${c.n}의 길`);

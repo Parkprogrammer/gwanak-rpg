@@ -204,7 +204,7 @@ const RW={trunk:12,trunk_link:8,primary:11,primary_link:7,secondary:10,secondary
 tc.lineCap="round";tc.lineJoin="round";
 const drawRoads=(filter,col,extra)=>{for(const r of D.r){if(r.tu||!filter(r.t))continue;tc.strokeStyle=col;tc.lineWidth=(RW[r.t]||3)*sx+extra;tc.beginPath();r.p.forEach((p,i)=>i?tc.lineTo(TX(p[0]),TZ(p[1])):tc.moveTo(TX(p[0]),TZ(p[1])));tc.stroke();}};
 const CAR=t=>/trunk|primary|secondary|tertiary|residential|living|unclassified|service/.test(t);
-drawRoads(CAR,"#8b8d86",2.5);drawRoads(CAR,"#d8d3c6",0);
+if(new URLSearchParams(location.search).get("roads")==="0"){drawRoads(CAR,"#8b8d86",2.5);drawRoads(CAR,"#d8d3c6",0);}else{/* roads.js 가 3D 차도를 덮으므로 바닥엔 좁게만(3D 옆으로 삐져나오지 않게) */const keep={...RW};for(const k in RW)if(CAR(k))RW[k]=Math.min(RW[k],3.2);drawRoads(CAR,"#d8d3c6",0);Object.assign(RW,keep);}
 drawRoads(t=>/footway|path|pedestrian|cycleway|track/.test(t),"#eee5cc",0);
 drawRoads(t=>t==="steps","#e2a56a",0);
 // 캠퍼스 경계

@@ -317,7 +317,8 @@ function handle(m) {
 
 /* ───────── 로그인 뒤: 세이브 동기화, 부재중 일기 ───────── */
 const RS = () => window.RPGSave || null;
-const LS_SKIP = /claude|net|audio|key/i;
+// 서버 세이브에 넣지 않는 것. field-v: 현장(GPS) 모드 기록에는 실제로 걸은 좌표가 들어 있어 서버로 보내지 않는다(이 기기에만 둔다).
+const LS_SKIP = /claude|net|audio|key|field-v\d/i;
 const lsMine = k => /^gwanak/.test(k) && !LS_SKIP.test(k);
 function lsBundle() {
   const o = {}; let full = true;

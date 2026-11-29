@@ -7,10 +7,13 @@
 "use strict";
 const KEY = "gwmode.v1", QS = new URLSearchParams(location.search);
 // 모드마다 따로 두는 진행(다른 모듈들의 저장). 접속 정보, 설정, 언어 같은 것은 두 모드가 같이 쓴다.
-const SHARED = /claude|net|audio|key|uilayout|lang|i18n|gfx|quality|settings/i;
+// field-v: 현장(GPS) 모드 기록은 실제로 걸은 것이라 모드와 상관없이 하나다.
+const SHARED = /claude|net|audio|key|uilayout|lang|i18n|gfx|quality|settings|field-v\d/i;
 const mine = k => /^gwanak/.test(k) && !SHARED.test(k);
 let M = {}; try { M = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) {}
 M.stash = M.stash || {};
+// 같이 쓰는 것으로 바뀐 저장이 예전에 모드 칸에 들어가 있으면 꺼내 놓는다(현장 모드 기록)
+try { let ch = false; for (const box of Object.values(M.stash)) for (const k of Object.keys(box || {})) if (SHARED.test(k)) { if (localStorage.getItem(k) == null) localStorage.setItem(k, box[k]); delete box[k]; ch = true; } if (ch) localStorage.setItem(KEY, JSON.stringify(M)); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); return true; } catch (e) { return false; } };
 const keys = () => { const a = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (mine(k)) a.push(k); } } catch (e) {} return a; };
 // 지금 이 기기에 풀려 있는 진행이 어느 모드 것인지(data). 처음이면: 진행이 있으면 서버 캐릭터가 있는지로 짐작한다
@@ -73,6 +76,25 @@ function picker() {
   (document.body || document.documentElement).appendChild(d);
   const f = d.querySelector("button.last") || d.querySelector("button"); try { f.focus(); } catch (e) {}
 }
+/* 같은 브라우저의 다른 탭에서 모드가 바뀌면, 이 탭이 들고 있는 것은 옛 모드의 진행이다.
+   그대로 두면 이 탭의 저장이 새 모드 칸을 덮어쓴다 → 이 탭의 진행 저장을 막고 새로 고치게 한다. */
+let stale = false;
+try {
+  const set = Storage.prototype.setItem, del = Storage.prototype.removeItem;
+  Storage.prototype.setItem = function (k, v) { if (stale && this === localStorage && mine(String(k))) return; return set.call(this, k, v); };
+  Storage.prototype.removeItem = function (k) { if (stale && this === localStorage && mine(String(k))) return; return del.call(this, k); };
+} catch (e) {}
+addEventListener("storage", e => {
+  if (e.key !== KEY || !mode || stale) return;
+  let o = null; try { o = JSON.parse(e.newValue || "{}"); } catch (x) {}
+  const other = o && (o.want || o.data); if (!other || other === mode) return;
+  stale = true;
+  const d = document.createElement("div"); d.id = "gw-mode-stale";
+  d.style.cssText = "position:fixed;inset:0;z-index:310;display:grid;place-items:center;background:rgba(10,16,22,.82);color:#f3ecd9;font:15px/1.5 system-ui,sans-serif;text-align:center;padding:20px";
+  d.innerHTML = `<div style="max-width:420px;background:#1b2733;border-radius:16px;padding:20px"><b style="font-size:18px">다른 탭에서 모드를 바꿨어요</b><p style="color:#d5cdb8">두 모드의 진행이 섞이지 않게 이 탭은 잠시 멈췄어요. 새로 고치면 이어서 할 수 있어요.</p><button type="button" style="all:unset;cursor:pointer;background:#f0b33a;color:#1b2733;font-weight:700;border-radius:10px;padding:8px 16px">새로 고침</button></div>`;
+  d.querySelector("button").onclick = () => { try { sessionStorage.removeItem(KEY); } catch (x) {} location.reload(); };
+  (document.body || document.documentElement).appendChild(d); pickerOpen = true;
+});
 window.GwanakMode = { ready, get mode() { return mode; }, isMulti: () => mode === "multi", isSingle: () => mode === "single", switchTo, pick: picker, last: () => M.mode || null };
 const want = M.want === "single" || M.want === "multi" ? M.want : null; if (M.want) { delete M.want; save(); }
 if (want) decide(want, true);                                   // 지난번에 바꾸기로 한 모드

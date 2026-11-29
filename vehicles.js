@@ -12,6 +12,8 @@
      중고 경차 '봉천 미니' 2,000,000원 ≈ 44일(1~2개월)
      교수님 세단           6,500,000원 ≈ 144일(약 5개월)
      (상한을 매일 다 채우는 극단적 파밍 227,000원/일이어도 1.4일, 3.7일, 8.8일, 29일)
+     gigs.js(캠퍼스 알바, 배달, 장학금)를 성실히 하면 하루 +100,000~130,000원(Balance "gig" 상한 130,000) → 약 155,000원/일:
+     스쿠터 2일, 클래식 6일, 경차 13일, 세단 42일(6주). 상점 카드에 두 추정치를 같이 보여 준다.
    사딸라 스페셜: 가끔 정문 앞에 오는 '중고 오토바이 아저씨'와 흥정해서 4달러(= 5,400원)에 산다. 캐릭터당 한 번(팔아도 다시 못 삼). 성능은 가장 낮고 시동이 가끔 꺼진다.
 
    ── 유지비 ──
@@ -403,7 +405,7 @@ function daysFor(price){return Math.max(1,Math.round(price/DAILY_SAVE));}
 function open(){if(!G)return;const P=G.P,o=owned();const row=(id)=>{const s=CAT[id],ow=S.own[id];const sp=`최고 ${Math.round(s.vRace*KMH)}km/h(레이싱), 가속 ${s.acc}, 유지비 하루 ${won(s.upkeep)}`;
     return ow?`<div style="border:1px solid #ffffff30;border-radius:9px;padding:6px 8px;margin:4px 0"><b>${s.icon} ${E(s.name)}</b>${D.on&&D.id===id?", 🟢 타는 중":PARK&&PARK.id===id?", 🅿️ 주차 중":""}<br><small class="note">${sp}, ${(ow.km||0).toFixed(1)}km 주행, 지금 팔면 ${won(resale(id))}</small><br>
       <button type="button" data-v="ride:${id}">타기 (V)</button> <button type="button" data-v="sell:${id}">팔기</button></div>`
-     :`<div style="border:1px solid #ffffff20;border-radius:9px;padding:6px 8px;margin:4px 0"><b>${s.icon} ${E(s.name)}</b> — <b>${won(s.price)}</b> <small class="note">(정상 플레이 약 ${daysFor(s.price)}일치 저축)</small><br><small class="note">${E(s.desc)}<br>${sp}</small><br>
+     :`<div style="border:1px solid #ffffff20;border-radius:9px;padding:6px 8px;margin:4px 0"><b>${s.icon} ${E(s.name)}</b> — <b>${won(s.price)}</b> <small class="note">(정상 플레이 약 ${daysFor(s.price)}일치 저축${window.Gigs?`, 알바를 성실히 하면 약 ${Gigs.est(s.price).gig}일`:""})</small><br><small class="note">${E(s.desc)}<br>${sp}</small><br>
       <button type="button" data-v="buy:${id}" ${P.pay>=s.price||isPres()?"":"disabled"}>${P.pay>=s.price||isPres()?"사기":"돈이 모자라요"}</button></div>`;};
   const mine=Object.keys(CAT).filter(k=>S.own[k]),shop=ORDER.filter(k=>!S.own[k]);
   G.cardOpen("🚗 내 탈것, 관악 중고 탈것 상회","관악페이 "+won(P.pay),`${unclePresent()?'<p class="note">📢 오늘 정문 앞에 수상한 중고 오토바이 아저씨가 왔대요!</p>':""}
@@ -411,7 +413,7 @@ function open(){if(!G)return;const P=G.P,o=owned();const row=(id)=>{const s=CAT[
     <h4 style="margin:8px 0 2px">🛒 관악 중고 탈것 상회 (가상 상점)</h4>${shop.map(row).join("")||'<p class="note">다 샀어요! 부자시네요.</p>'}
     <p class="note">보험, 주차 정기권은 게임 하루마다, 주유비는 1km마다 빠져요. 주차장이 아닌 곳에 세워 두면 단속돼요. 평소 주행은 제한속도 30km/h.</p>`);
   const cb=$("cbody");cb.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{const [a,id]=b.dataset.v.split(":");if(a==="buy")confirmBuy(id);else if(a==="sell")confirmSell(id);else if(a==="ride"){G.closeCard();if(D.on&&D.id!==id)dismount(true);summon(id);}});
-  if(o.length)G.act("🏁 레이싱",openRace,true);if(D.on)G.act("내리기",()=>{G.closeCard();dismount();});G.act("닫기",G.closeCard);}
+  if(window.Gigs)G.act("💰 돈 벌기",()=>Gigs.open());if(o.length)G.act("🏁 레이싱",openRace,true);if(D.on)G.act("내리기",()=>{G.closeCard();dismount();});G.act("닫기",G.closeCard);}
 function confirmBuy(id){const s=CAT[id];G.cardOpen("🛒 정말 살까요?",s.name,`<p><b>${won(s.price)}</b>, 관악페이 ${won(G.P.pay)} → ${won(G.P.pay-s.price)}</p><p class="note">매일 보험, 주차 정기권 ${won(s.upkeep)}, 1km마다 주유 ${won(s.fuel)}. 되팔면 감가돼요.</p>`);
   G.act("사기",()=>{if(buy(id)){G.cardOpen("🎉 계약 완료!",s.name,`<p>${s.icon} ${E(s.name)}의 주인이 됐어요! 차도 근처에서 <kbd>V</kbd>(또는 🚗 버튼)로 불러 타세요.</p><p class="note">🏁 레이싱 모드도 열렸어요.</p>`);G.act("바로 타기",()=>{G.closeCard();summon(id);},true);G.act("차고",open);}else open();},true);G.act("취소",open);}
 function confirmSell(id){const s=CAT[id];G.cardOpen("💸 팔까요?",s.name,`<p>지금 팔면 <b>${won(resale(id))}</b> (산 값 ${won((S.own[id]||{}).paid||0)})</p>${id==="sadalla"?'<p class="note">사딸라 스페셜은 다시 살 수 없어요.</p>':""}`);

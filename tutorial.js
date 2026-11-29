@@ -76,7 +76,7 @@ function complete(skipped){if(!cur)return;const id=cur.id;
   S.i++;save();begin();}
 function finish(){S.st="done";save();document.body.classList.remove("tut-on");ring(null);try{if(window.Balance)Balance.grant("quest","tut:done",{xp:40,money:3000});}catch(_){}
   try{window.RPGX._story.giveTitle("관악 적응 완료");}catch(_){}
-  try{window.Notify?Notify.push({type:"reward",priority:2,icon:"🎓",title:"관악 적응 완료!",text:"칭호 「관악 적응 완료」, 이제 📅 오늘 카드와 추적기를 따라가 보세요",action:"ach"}):G.toast("🎓 관악 적응 완료! 칭호 「관악 적응 완료」");}catch(_){}
+  try{window.Notify?Notify.push({type:"reward",priority:2,icon:"🎓",title:"관악 적응 완료!",text:"칭호 「관악 적응 완료」, 이제 📅 오늘 카드와 추적기를 따라가 보세요. 돈이 필요하면 학생회관 앞 💰 알바 게시판",action:"ach"}):G.toast("🎓 관악 적응 완료! 칭호 「관악 적응 완료」");}catch(_){}
   snd("fanfare");const p=$("tut-panel");if(p)p.remove();try{QuestNav.refresh();}catch(_){}}
 function toastN(t,pr){try{window.Notify?Notify.push({type:"quest",title:t,priority:pr||1,icon:"🎓",key:"tut"}):G.toast(t);}catch(_){}}
 function start(){if(!G)return false;S.st="on";S.i=0;S.done=[];S.auto=[];S.skipped=[];S.role=role();save();document.body.classList.add("tut-on");

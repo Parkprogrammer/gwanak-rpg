@@ -1,0 +1,701 @@
+0	Title earned:
+1	@누군가 칭호 '{s}'를 얻었습니다	Someone earned the title '{s}'
+3	Take a photo in front of the main gate "Sha"
+4	📸 Main gate photo
+5	Symbol of the Gwanak campus
+6	The main gate sculpture is
+7	Seoul National University's
+8	initials
+9	said to be overlapped to form its shape. Students just call it "Sha."
+10	The photo spot for entrance day, graduation day, and admission results day.
+11	Take one with a V sign
+12	Photo
+13	Sha check-in
+14	Freshmen taking photos in front of the Sha gate are so cute
+15	Click! Today's photo saved
+16	Copy the Sha pose
+17	A passing tourist asks to take one together
+18	Your arms won't bend into the ㅅ shape
+19	Buy a drink from the vending machine (₩{#})
+20	Not enough balance. You need to top up GwanakPay
+21	🎰 Two drinks came out! Stamina +{#}
+22	Got two from the vending machine. Used up all my luck today
+23	🥫 The coin got stuck
+24	₩{#} vanished
+25	The vending machine is silent. The return button does nothing.
+26	Smack the side
+27	Clunk! A drink came out. Stamina +{#}
+28	Only your hand hurts. The person next to you stares
+29	Give up
+30	You posted "Beware: the vending machine in Bldg XX eats coins" on Gwanakdang
+31	Got a canned coffee. Stamina +{#}
+32	Got a sports drink. Stamina +{#}
+33	Got corn silk tea. Stamina +{#}
+34	Got sikhye. Stamina +{#}
+35	Vending machine VIP
+36	Vending machine regular
+37	Stand up a fallen shared scooter
+38	You stood the scooter up. Network +{#}
+39	Scooter tidying fairy
+40	Scooter tidying
+41	Ride a shared scooter (₩{#})
+42	🛴 Shared scooter
+43	₩{2} per {1} min · Helmet required (it says)
+44	₩{2} per {1} min
+45	Helmet required (it says)
+46	Gwanak's hills are brutal even for scooters.
+47	@{s} 앞까지 달릴까요?	Ride to {s}?
+48	Nowhere in particular to go. Just do a lap?
+49	Go (about {#} min)
+50	One lap ({#} min)
+51	Not enough balance
+52	Wobbled on a speed bump! Stamina −{#}. Should've walked
+53	Whoosh!
+54	Arrived
+55	The breeze feels great. Stamina +{#}
+56	Gwanak scooter menace
+57	Scooter master
+58	Don't ride
+59	Pick up a discarded coffee cup
+60	@커피컵을 주웠다 (손에 {#}개). 분리수거함에 버리자	Picked up a coffee cup ({#} in hand). Put it in a recycling bin
+62	@분리수거함에 컵 {#}개 버리기	Put {#} cups in the recycling bin
+64	Eco guardian
+65	Cups
+66	@컵 {#}개 분리수거 완료. 인맥 +{#}	Recycled {#} cups. Network +{#}
+67	Campus eco guardian
+68	Look at the bulletin board posters
+69	🎸 Band club recruiting new members
+70	Practice room in the Student Center basement. Drummer urgently needed.
+71	📚 TOEIC study group wanted
+72	Library study room every Tue/Thu at {#}. ₩1,000 fine for being late.
+73	🗳 Student council election
+74	If turnout tops {#}%, free fish buns in front of the Student Center.
+75	🎧 Lost: AirPods
+76	Lost near Jahayeon. A duck may have taken them.
+77	🚀 Startup competition
+78	Looking for teammates. Idea: shuttle line prediction app.
+79	⛰ Hiking club
+80	Regular Gwanaksan hike. Cup noodles at Yeonjudae.
+81	🏠 Room transfer
+82	Studio in Nokdu, {1} min uphill (read: {2} min).
+83	🍚 1,000-won breakfast
+84	Student cafeteria at {#} a.m. The early freshman gets the meal.
+85	📌 Bulletin board
+86	Posters up today
+87	Take a photo of the posters
+88	Bulletin board archaeologist
+89	Read the whole board
+90	Click. Probably won't look at it again
+91	Read the banner
+92	Polling station: in front of the Student Center
+93	They say you get a fish bun for voting.
+94	Go vote ({#} min)
+95	Vote
+96	Democratic citizen
+97	Voted! Got a fish bun. Stamina +{#}
+98	Banner:
+99	Rest at a parasol table
+100	It's lunchtime, so there are no free seats…
+101	☂️ Parasol table
+102	Sit for a bit?
+103	The evening breeze is cool. The next table ordered chicken.
+104	Morning sun. You could go for a coffee.
+105	Students are talking about assignments.
+106	Rest {#} min
+107	Stamina +{#}
+108	Eavesdrop on the next table
+109	"The professor says the final covers everything"
+110	"That place in Nokdu closed, apparently"
+111	"The shuttle line went past the main gate today"
+112	"The outlet seats on library floor {#} are the best"
+113	"A Gwanaksan cat followed me all the way to the lab"
+114	Overheard:
+115	Look through the pile of packages
+116	Nothing more to see today
+117	A box of cup noodles
+118	Major textbook
+119	Cat treats
+120	Can be given to a cat
+121	Side dishes sent by Mom
+122	Stamina +{#}; shared with your roommate, network +{#}
+123	It's my package!
+124	Someone else's package. Don't touch it
+125	"Room XX, Mr./Ms. XXX"… not me
+126	A cat has climbed into a box
+127	Climb Gwanaksan's Yeonjudae
+128	⛰ Gwanaksan trail
+129	To Yeonjudae ({#} m)
+130	The hill behind campus is Gwanaksan itself. At the summit, Yeonjudae, a hermitage sits on a cliff.
+131	About {#} hr round trip · Stamina −{#}
+132	About {#} hr round trip
+133	Stamina −{#}
+134	Go to the summit
+135	Not enough stamina. Go eat at the cafeteria first
+136	Yeonjudae
+137	Skipped class today and went to Yeonjudae. No regrets
+138	From the summit, the campus looked as small as a fingernail. XP +{#}
+139	Conqueror of Yeonjudae
+140	Gwanaksan summit
+141	Just a photo at the entrance
+142	A hiker uncle gave you a tangerine. Stamina +{#}
+143	Watch the Jahayeon ducks
+144	🦆 Jahayeon
+145	Pondside bench
+146	The ducks are taking it easy. A sign says:
+147	"Do not feed"
+148	Zone out ({#} min)
+149	Your head feels clear. Stamina +{#}
+150	Jahayeon meditator
+151	Duck watcher
+152	Throw snacks
+153	Saw someone throwing snacks into Jahayeon. Can't they see the sign?
+154	A passing cleaner clicks his tongue. Network −{#}
+155	Look at the campus guide map
+156	🗺 Campus guide map
+157	Gwanak campus
+158	The campus in this game has
+159	buildings and
+160	named places. Lectures in progress right now:
+161	.
+162	From the main gate to Engineering (Bldg {#}) is a {#}-minute walk, uphill. Take the shuttle.
+163	Decorate the snowman
+164	⛄ Snowman
+165	Who made it?
+166	A snowman in a scarf
+167	is guarding the front. The nose looks like a cafeteria carrot.
+168	Retie its scarf
+169	Snowman guardian
+170	Snowman friend
+171	The snowman looks a little warmer. Network +{#}
+172	Add a little snowman next to it
+173	Frozen hands. Little snowman done! Stamina −{#}
+174	Jump into a pile of leaves
+175	Toss a handful of cherry petals
+176	Crunch… already flattened
+177	Not many petals left
+178	Crunch! Feeling great. Stamina +{#}
+179	A ginkgo smell among the leaves… Stamina +{#}
+180	You made eye contact with the cleaner. Stamina +{#}
+181	Petals flutter everywhere. Perfect shot! Stamina +{#}
+182	It's like "Cherry Blossom Ending" is playing. Stamina +{#}
+183	Leaf diver
+184	Cherry blossom fairy
+185	Leaf dive
+186	Toss petals
+187	Read the direction sign
+188	Even with the sign you have no idea where you are (freshman rule)
+189	The sign helped you get your bearings
+190	The pigeons flapped up into the air
+191	Pigeon herder
+192	{#} pigeons
+193	Stair training
+194	Stamina +{#} (per rank)
+195	Sprint
+196	Battle: Stamina×{#}+{#} damage
+197	Iron body
+198	Walking stamina cost −{#}% (per rank)
+199	Preview
+200	Intelligence +{#} (per rank)
+201	Logic barrage
+202	Battle: Intelligence×{#} damage
+203	Insight
+204	XP gained +{#}% (per rank)
+205	Politeness
+206	Charm +{#} (per rank)
+207	Persuade
+208	Battle: enemy takes +{#}% damage ({#} turns)
+209	Companion attack +{#}% (per rank), up to {#} companions
+210	Battle: Intelligence×{#}+{#} damage
+211	Attendance check
+212	Battle: recover {#} HP
+213	Scholarship student
+214	Luck +{#}
+215	All-nighter
+216	Battle: next {#} attacks deal {#}×
+217	Data bomb
+218	Mental armor
+219	Damage taken −{#}%
+220	Question storm
+221	Battle: Charm×{#} damage + stun for {#} turn(s)
+222	Class cancelled notice
+223	Battle: stun the enemy for {#} turn(s)
+224	Dignity of a scholar
+225	Damage dealt +{#}%
+226	Read the rules aloud
+227	Battle: enemy attack −{#}% ({#} turns)
+228	Approval rejected
+229	Battle: Charm×{#} damage
+230	Clock-out instinct
+231	Battle: recover {2} HP every {1} turns
+232	Trekking pole jab
+233	Battle: Stamina×{#} damage
+234	A sip of sports drink
+235	Mountain spirit
+236	Horn
+237	Hard brake
+238	Battle: Stamina×{#}+Charm×{#} damage
+239	Accident-free driving
+240	Paw swipe
+241	Battle: Luck×{#} damage, hits twice
+242	Purr song
+243	Nine lives
+244	If you go down in battle, get back up once with {#} HP
+245	Wheelie
+246	Battle: Stamina×{#} damage, rams twice
+247	Building number memory
+248	Battle: stun the enemy for {#} turn(s) (gets them lost)
+249	Insulated bag
+250	Shine the flashlight
+251	There is nothing here
+252	Battle: Charm×{#}+Stamina×{#} damage
+253	Battle: Luck×{#} damage, pecks three times
+254	Splash
+255	Preen feathers
+256	Freshman skills
+257	Grad student skills
+258	Professor skills
+259	Staff skills
+260	Hiker skills
+261	Driver skills
+262	Cat skills
+263	Rider skills
+264	Guard skills
+265	Duck skills
+266	Brains
+267	Social
+268	Skill learned:
+269	(focus
+270	🌳 Skill tree
+271	· {#} points per level up
+272	Active skills cost focus in battle.
+273	Assignment paper
+274	Coffee beans
+275	Wire scrap
+276	Ball of yarn
+277	Gwanaksan herbs
+278	Cat fur
+279	Broken chip
+280	Old exam notes
+281	The wisdom of seniors. Intelligence +{#}
+282	Engineering circuit badge
+283	A shiny LED. Intelligence +{#}, Luck +{#}
+284	Handmade trekking pole
+285	Gwanaksan wood with a wire grip. Stamina +{#}
+286	Yarn scarf
+287	A scarf knitted from the Jahayeon magpie bridge yarn. Charm +{#}, Stamina +{#}
+288	Energy cookie
+289	All-purpose Churu
+290	Stamina +{#} (the best for cats)
+291	Lab hard hat
+292	Essential for the underground lab. Stamina +{#}, Intelligence +{#}
+293	Thermal tumbler
+294	Warm coffee all day. Stamina, Charm and Luck +{#}
+295	Crafted:
+296	🛠️ Crafting
+297	Collect materials to make gear and consumables
+298	Materials on hand:
+299	You pick up materials as you walk around campus, depending on the place (mountain: herbs, Engineering: wire, library: paper, cafeteria: coffee beans, Jahayeon: yarn). The underground lab drops chips.
+300	Material found:
+301	Cheer
+302	Damage {#}+
+303	Share old exams
+304	Code review
+305	Recommendation letter
+306	Recover {#} HP
+307	Performance
+308	Next attack {#}×
+309	Extra helping
+310	Camera flash
+311	{#}% chance to stun
+312	Companions max
+313	@{s}이(가) 동료가 됐다!	{s} became your companion!
+314	@{s}님이 누군가의 파티에 합류	{s} joined someone's party
+315	👥 Companions
+316	Max
+317	@명 · 친해진 사람(친밀도 {#} 이상)에게 말을 걸어 데려갈 수 있어요	· talk to someone you're close with (closeness {#}+) to bring them along
+318	Talk to someone you're close with (closeness {#}+) to bring them along
+319	No companions yet.
+320	) · bond
+321	Bond
+322	Battle skill:
+323	· click to send away
+324	to
+325	(critical)
+326	Battle
+327	Turn
+328	Me · HP
+329	Focus
+330	Stunned
+331	Weakened
+332	Shaken
+333	Companions:
+334	Attack
+335	Defend
+336	Defensive stance. Focus +{#}
+337	Use
+338	Flee
+339	You fled
+340	Couldn't flee!
+341	: HP +
+342	's
+343	: dazzled and stunned!
+344	@{s}은(는) 기절해 있다	{s} is stunned
+345	Clock-out instinct: HP +{#}
+346	Nine lives! Back on your feet
+347	Victory!
+348	Defeat
+349	You won!
+350	You backed off for now.
+351	You collapsed… and came to with {#} HP.
+352	Runaway robot vacuum
+353	rammed your ankle
+354	blew out dust
+355	Paper-chewing printer
+356	paper jam attack
+357	sprayed toner powder
+358	Night security drone
+359	searchlight glare
+360	warning siren
+361	Infinite loop bug
+362	repeated itself
+363	overflowed the stack
+364	Overheated GPU server
+365	blew hot air
+366	fan noise attack
+367	Awakened lab rat robot
+368	drew a maze
+369	demanded cheese
+370	AI TA of the underground server room
+371	"That answer is wrong" attack
+372	moved the assignment deadline up {#} hours
+373	hallucinated the answer
+374	took attendance again
+375	The underground lab is once a day. Come back tomorrow
+376	🕳️ Underground
+377	In front of the server room door
+378	Cold air. Dozens of monitors turn on at once and a synthetic voice says, "I will now take attendance."
+379	⚔️ Fight the boss
+380	Go back
+381	⚔️ Battle
+382	💰 Treasure chest
+383	🛋️ Break room
+384	❓ Suspicious room
+385	🕳️ Bldg {#} basement
+386	· pick a door
+387	Machine noises from the end of the hallway.
+388	One fluorescent light flickers.
+389	Cables snake across the floor.
+390	A note someone left: "No entry to the server room after {#} p.m."
+391	@{#}번 문:	Door {#}:
+392	Escape (keep what you've found so far)
+393	· GwanakPay
+394	To the next floor
+395	A couch and instant coffee someone left behind. Stamina +{#}
+396	Abandoned vending machine
+397	Put a coin in?
+398	Two drinks came out! Stamina +{#}
+399	It just ate your money. −₩{#}
+400	Locked lab
+401	You can see chips through the window
+402	You figured out the password (Intelligence). Chips ×{#}
+403	The alarm went off and you ran. Stamina −{#}
+404	Equation on the whiteboard
+405	A problem someone left half solved
+406	Solved it all the way. XP +{#}
+407	Give it a try
+408	Boss:
+409	Underground lab battle
+410	Underground
+411	obtained.
+412	Escape
+413	Dungeon
+414	AI TA's core chip
+415	Spoils from the underground server room boss. Intelligence +{#}, Luck +{#}
+416	Underground lab conquered
+417	Rumor: the AI TA in the Bldg {#} basement server room has fallen
+418	🏆 Underground lab conquered!
+419	Exploration over
+420	Collapsed and carried out
+421	Escape
+422	Reached
+423	Materials gained:
+424	· XP
+425	Spoils:
+426	Outside
+427	This isn't a Gwanak RPG save file
+428	Unsupported version (
+429	No role information
+430	Saved (
+431	Slot
+432	Save failed: browser storage is blocked
+433	Empty slot
+434	Loaded:
+435	No save to export
+436	Downloaded the save file
+437	imported to
+438	Couldn't read the file
+439	Lecture:
+440	Class:
+441	Library study
+442	Arrive at the lab
+443	Wrap up experiments
+444	Professor's lunch
+445	Office hours
+446	Complaints desk shift
+447	Processing approvals
+448	Ridge climb
+449	Reached the summit
+450	Meal after the descent
+451	Shuttle service starts
+452	Afternoon service
+453	Service ends
+454	Sunbathing
+455	Begging for food
+456	Night walk
+457	How your character spent the day while you were away
+458	💾 Save & load
+459	Autosave every {#} seconds. Export to a file to continue on another device
+460	Autosave
+461	Save here
+462	Export to file
+463	Import from file
+464	Export current state
+465	XP · skill points
+466	Skill points
+467	Record
+468	wins
+469	🌳 Skills
+470	🏷️ Titles
+471	📜 Role & goals
+472	💾 Save
+473	Skill points +
+474	(K: skill tree)
+475	Send away from companions
+476	👥 Bring as companion
+477	🕳️ Underground lab (again tomorrow)
+478	🕳️ Explore the underground lab (dungeon)
+479	▶ Continue:
+480	💾 Save slots
+481	Skills · companions · materials
+482	· Companions
+483	No skills learned
+484	Drive the shuttle, pick up passengers at stops, wait for runners (popularity +)
+485	Passengers carried
+486	Stops served
+487	Missed stops {#} or fewer
+488	Round trips completed
+489	Be cute (get snacks), nap (recover stamina), mark territory
+490	Snacks received
+491	Nap (min)
+492	Territory marked
+493	Get photographed
+494	Upperclassman
+495	Fossil
+496	Legendary class year
+497	New master's student
+498	Master's, nth semester
+499	PhD student
+500	PhD candidate (ABD)
+501	Postdoc
+502	New assistant professor
+503	Assistant professor
+504	Associate professor
+505	Full professor
+506	Distinguished professor
+507	New employee
+508	Officer
+509	Team lead
+510	Section chief
+511	Administration master
+512	Hiking newbie
+513	Neighborhood hiker
+514	Gwanak hiker
+515	Hiking club president
+516	Gwanaksan mountain spirit
+517	Trainee driver
+518	Driver
+519	Veteran driver
+520	Route master
+521	Shuttle legend
+522	Kitten
+523	Neighborhood cat
+524	Jahayeon old-timer
+525	Campus boss cat
+526	Gwanak cat god
+527	Main gate photographer
+528	1,000-won happiness
+529	{#} 1,000-won breakfasts
+530	{#} cafeteria meals
+531	Library ghost
+532	{#} min in the library
+533	Conqueror of the engineering hill
+534	Walked up the engineering hill
+535	Shuttle VIP
+536	{#} cats
+537	{#} people you know
+538	Gwanakian at {#} a.m.
+539	Awake between {#} and {#} a.m.
+540	Boss slayer
+541	{#} bosses
+542	Gwanak destroyer
+543	{#} buildings wrecked
+544	GPA fairy
+545	GPA {#}
+546	Gwanak big spender
+547	GwanakPay ₩{#}0,000
+548	Broke Gwanakian
+549	GwanakPay in the red
+550	Ridge conqueror
+551	Highest point on the ridge
+552	Toward max level
+553	Level {#}
+554	Complaint solver
+555	{#} complaints
+556	Great lecturer
+557	Course rating {#}
+558	Deadline survivor
+559	Paper {#}%
+560	God of clocking out
+561	{#} on-time clock-outs
+562	Treasure hunter
+563	{#} sparkling treasures
+564	Storyteller
+565	Role story complete
+566	Great fortune
+567	Excellent
+568	Excellent fortune
+569	Building number expert
+570	{#} building number quizzes
+571	Gwanak historian
+572	{#} history quizzes
+573	Magpie bridge builder
+574	Yarn bridge over Jahayeon
+575	Co-op member
+576	Joined the co-op
+577	Club member
+578	Packed shuttle
+579	{#} passengers
+580	Nap master
+581	{#} min of naps
+582	Star of the festival
+583	Joined the Lawn Plaza festival
+584	Fully geared
+585	All {#} gear slots
+586	earned · choose a title for your name tag
+587	earned
+588	Choose a title for your name tag
+589	Remove title
+590	Building number quiz
+591	@관악캠퍼스 건물엔 모두 번호가 있다. 근처의 '{s}'은(는) 몇 동일까?	Every building on the Gwanak campus has a number. What's the number of '{s}' nearby?
+593	Correct! Gwanakians call buildings by number more than by name.
+594	@땡. 정답은 {#}동. 지도에서 한번 찾아가 보자.	Nope. The answer is Bldg {#}. Try finding it on the map.
+596	In what year does the first-year photo record of the Gwanak campus mark it "completed"?
+597	{#}
+598	{#}. The campus, scattered across Dongsung-dong, Yeongeon and elsewhere, came together in Gwanak.
+599	In what year did posting admission results on the main sports field switch to phone notification?
+600	{#}. Before that, the board on the main field was where people cried and cheered.
+601	What meal did SNU's "1,000-won meals" first start with?
+602	Breakfast. It started with breakfast in {#}, then expanded to dinner ({#}) and lunch ({#}).
+603	What changed at the main gate for the {#}th anniversary ({#})?
+604	Painted and lit up
+605	Torn down and rebuilt
+606	Twice as tall
+607	Painted and lit up. Now the gate glows at night too.
+608	What was at Jahayeon pond until the early {#}s?
+609	A magpie bridge
+610	A fountain
+611	A ferry boat
+612	A magpie bridge. It's gone now, but students did an art project reconnecting it with yarn.
+613	Gwanak history quiz
+614	History
+615	Correct!
+616	So close!
+617	Festival
+618	The Lawn Plaza festival has started! Food trucks and booths are open
+619	🎪 Lawn Plaza festival
+620	Saturday evening
+621	Booths and food trucks fill the Lawn Plaza. A jazz club is playing on stage, and the closing concert is being set up at Pungsan Madang in Beodeulgol.
+622	Stamina +{#}, XP +{#}
+623	Food truck (−₩{#}, stamina +{#})
+624	Chicken skewer, yum
+625	Minigame booth (test your luck)
+626	Miss! Still fun
+627	This morning it's spicy beef soup. Rice as much as you want.
+628	The line started at {#}:{#}. Still, it's 1,000 won.
+629	"Cheaper than a roll of gimbap" really hits home.
+630	They ran out of bean sprouts, so it's fish cake stir-fry instead.
+631	You drove past a stop. Complaint filed…
+632	Round trips
+633	Doors are already open. Waiting to depart
+634	Passengers
+635	boarded · total
+636	boarded
+637	Total
+638	Student running for it
+639	Just as you're closing the doors, a student waves and runs toward you from far away.
+640	Wait for them ({#} min)
+641	"Thank you, driver!" A feel-good post went up on Gwanakdang.
+642	Leave on schedule
+643	The next shuttle is coming soon. Running on time matters too.
+644	Jahayeon bench
+645	Beodeulgol grass
+646	Steps in front of the Central Library
+647	Dorm hill
+648	Cafeteria back door
+649	Oh, a cat! Come here~
+650	Isn't that the Jahayeon one?
+651	I had Churu... oh, it's in my bag!
+652	Just one photo
+653	Be cute (roll over)
+654	Snack
+655	Got a snack! Nom nom. Stamina +{#}
+656	Only got petted. Still feels nice.
+657	Got photographed! Probably going up on Gwanakdang
+658	The campus cat is unbelievably cute today (photo)
+659	Hiss (run away)
+660	Whoosh-
+661	😴 Nap
+662	Sunny spot
+663	You knead, then curl up into a ball.
+664	{#}-min nap
+665	Refreshed. Stamina +{#}
+666	{#}-hour nap
+667	Slept well. Stamina +{#}
+668	Get up
+669	You've stopped at a stop! Press E to open the doors and let passengers on.
+670	The shuttle is heading to the next stop. Press E when you stop.
+671	Next territory candidates:
+672	. Go up to people and press E to be cute, or E on an empty spot to nap.
+673	Every good spot is your territory! Time for a nap.
+674	Assignment: campus shuttle no. {#}. Real stops
+675	Territory candidates
+676	🚌 Driver's seat
+677	Campus shuttle no. {#}
+678	· stops
+679	Stops
+680	· missed
+681	stops
+682	Missed
+683	· round trips
+684	Keep driving
+685	End service and clock out (next day {#}:{#})
+686	Territory
+687	Territory marked:
+688	· passengers boarding
+689	Open doors
+690	Driving the shuttle · E for driver's seat menu
+691	Driving the shuttle
+692	E for driver's seat menu
+693	@{s}에 영역 표시	Mark territory at {s}
+694	Take a nap
+695	Cats can't go in. Meow at the door.
+696	🍚 1,000-won breakfast (₩{#})
+697	1,000-won breakfast
+698	Join the co-op (₩{#} membership share)
+699	Not enough GwanakPay
+700	Joined the co-op! {#}% off co-op goods, plus a free student planner
+701	Promotion:
+702	@'{s}'(으)로 올라섰습니다	Promoted to '{s}'
+703	Rank · titles
+704	Rank
+705	· Achievement titles

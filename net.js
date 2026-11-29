@@ -36,6 +36,7 @@ if (!ST.dev) { ST.dev = "d" + Math.random().toString(36).slice(2, 10) + Date.now
 
 function serverURL() {
   if (QS.get("server") === "off") return "";
+  if (window.GwanakMode && !window.GwanakMode.isMulti()) return "";      // 혼자 하기(또는 아직 고르기 전)에는 서버에 붙지 않는다
   // 자동화 테스트(webdriver)는 ?server=를 직접 주지 않으면 실서버에 붙지 않는다(실서버 오염·입학 창이 클릭을 가로채는 것 방지)
   if (navigator.webdriver && !QS.get("server")) return "";
   let u = QS.get("server") || ST.server || window.GWANAK_SERVER || "";
@@ -73,7 +74,29 @@ function place(name) {
    서버가 쓰는 부재중 일기도 같은 시계라서 "지금 중앙도서관에 있다"가 모두에게 같다. */
 let skew = 0;   // 서버 시각 - 이 기기 시각(ms)
 const srvNow = () => Date.now() + skew;
-const worldMin = () => (srvNow() + 9 * 3600e3) / 60000;   // 한국 시각 기준 분(날짜 포함: 1440으로 나눈 몫이 날짜, 나머지가 하루 중 시각)
+/* 함께하기의 공동 시계: 게임 1분 = 실제 CLOCK.ms(서버가 알려 준다, 기본 2.5초 = ×4). 게임 하루 = 실제 1시간.
+   하루 중 시각은 모두 같고, 며칠째인지는 각자 진행대로다. 배속·일시정지·시간 건너뛰기는 꺼진다(index.html의 __mclock 확인). */
+const CLOCK = { ms: 2500 };
+const worldMin = () => srvNow() / CLOCK.ms;                // 공동 게임 시각(분, 날짜 포함). 부재중 캐릭터도 이 시계로 움직인다
+let clockOn = false, clockT = 0;
+function clockStart() {
+  if (clockOn) return; clockOn = true;
+  window.__mclock = { ms: CLOCK.ms, speed: 10000 / CLOCK.ms };
+  try { G.setSpeed(window.__mclock.speed); const n = $("spNote"); if (n) n.textContent = "함께하기: 게임 하루 = 실제 1시간. 모두 같은 시각이에요."; } catch (e) {}
+  clockSync();
+}
+function clockSync() {
+  if (!clockOn) return;
+  const sp = 10000 / CLOCK.ms; window.__mclock.ms = CLOCK.ms; window.__mclock.speed = sp;
+  try {
+    if (G.speed !== sp) G.setSpeed(sp);
+    const cur = G.t, tod = worldMin() % 1440; let nt = Math.floor(cur / 1440) * 1440 + tod, d = nt - cur;
+    if (d > 720) { nt -= 1440; d -= 1440; } else if (d < -720) { nt += 1440; d += 1440; }     // 가까운 쪽 날짜로
+    if (nt < 0) { nt += 1440; d += 1440; }
+    if (Math.abs(d) < 0.5) return;
+    if (d > 0 && d <= 20) G.simStep(d, true); else G.t = nt;    // 조금 뒤처졌으면 따라잡고, 많이 다르면 맞춘다
+  } catch (e) { console.warn("net clock", e); }
+}   // 한국 시각 기준 분(날짜 포함: 1440으로 나눈 몫이 날짜, 나머지가 하루 중 시각)
 function defaultSched(c) {
   const h = hash(c.id), pick = (arr, k) => arr && arr.length ? (arr[(h >>> k) % arr.length].label || arr[(h >>> k) % arr.length].name) : "학생회관";
   const L1 = pick(G.LECTS, 1), L2 = pick(G.LECTS, 5), LAB = pick(G.LABS, 3), DORM = pick(G.DORMS, 2), CLUB = pick(G.CLUBS, 4), FOOD = pick(G.FOODS, 6);
@@ -237,6 +260,7 @@ function handle(m) {
   switch (m.t) {
     case "welcome": {
       welcomed = true; backoff = 1500; SV = m.v || 1; if (m.now) skew = m.now - Date.now();
+      if (m.clock && m.clock.ms >= 250 && m.clock.ms <= 60000) CLOCK.ms = m.clock.ms; clockSync();
       total = m.total; board = m.top || []; boss = m.boss; meetup = m.meetup; myCh = m.ch || 1; chans = m.chans || []; setNotice(m.notice); lastP = null; sentMv = 0;
       if (m.you) { if (m.you.presOk) presOk = true; blocks = new Set(m.you.blocks || []); for (const id of ST.muted) if (!blocks.has(id)) { blocks.add(id); send({ t: "block", id }); } ST.muted = []; saveST(); }
       for (const c of m.chars || []) upsert(c);
@@ -678,7 +702,11 @@ const lob = document.createElement("div"); lob.id = "net-lobby"; lob.hidden = tr
 for (const t of ["keydown", "keyup", "keypress"]) lob.addEventListener(t, stop);
 lob.addEventListener("click", e => { if (e.target === lob) closeLobby(); });
 let nameT = 0, lobTab = (ST.chars && ST.chars.length) ? "login" : "new";
-const pane = (h) => { lob.innerHTML = `<div class="pane" role="dialog" aria-label="함께하기">${h}</div>`; lob.hidden = false; const c = $("net-close"); if (c) c.onclick = closeLobby; };
+const pane = (h) => { lob.innerHTML = `<div class="pane" role="dialog" aria-label="함께하기">${h}</div>`; lob.hidden = false; const c = $("net-close"); if (c) c.onclick = closeLobby;
+  // 함께하기 중이면 어느 창에서든 혼자 하기로 돌아갈 수 있게 한다(진행은 모드별로 따로 남는다)
+  const acts = lob.querySelector(".acts:last-of-type") || lob.querySelector(".acts");
+  if (acts && window.GwanakMode && window.GwanakMode.isMulti() && !$("net-tosingle") && !$("net-tomulti")) { const b = document.createElement("button"); b.type = "button"; b.id = "net-tosingle"; b.textContent = "혼자 하기로"; b.title = "혼자 하기 진행으로 바꿔요. 함께하기 진행은 서버와 이 기기에 그대로 남아요";
+    b.onclick = () => { try { saveNow(); } catch (e) {} setTimeout(() => window.GwanakMode.switchTo("single"), 400); }; acts.appendChild(b); } };
 function remember(c, tok) {
   ST.chars = (ST.chars || []).filter(x => x.id !== c.id); ST.chars.unshift({ id: c.id, sid: c.sid, name: c.name, tok: tok || ST.tok, col: c.look && c.look.body });
   ST.chars = ST.chars.slice(0, 5); saveST();
@@ -718,6 +746,7 @@ function idCard(c) {
 }
 function openLobby() {
   const url = serverURL();
+  if (!url && window.GwanakMode && window.GwanakMode.isSingle() && QS.get("server") !== "off") { pane(`<h2>🌐 함께하기</h2><p>지금은 <b>혼자 하기</b>예요. 함께하기로 바꾸면 다른 학생들과 같은 캠퍼스에서 같은 시각으로 지내요(게임 하루 = 실제 1시간, 배속·시간 건너뛰기 없음).</p><p>두 모드의 진행은 따로 저장돼요. 지금 하던 혼자 하기 진행은 그대로 남고, 다시 돌아오면 이어져요.</p><div class="acts"><button type="button" class="pri" id="net-tomulti">함께하기로 바꾸기</button><button type="button" id="net-close">닫기</button></div>`); $("net-tomulti").onclick = () => window.GwanakMode.switchTo("multi"); return; }
   if (!url) return pane(`<h2>🌐 함께하기</h2><p>아직 연결할 서버가 없어서 혼자 하기로 진행 중이에요. 공개 주소에서 열면 다른 학생들과 같은 캠퍼스에서 만납니다.</p><div class="acts"><button type="button" id="net-close">닫기</button></div>`);
   if (status === "kicked") { pane(`<h2>🌐 함께하기</h2><p>같은 캐릭터가 다른 탭이나 기기에서 접속해서, 이 화면은 연결을 쉬고 있어요. 진행이 서로 덮어쓰이지 않게 한 곳에서만 접속돼요.</p><div class="acts"><button type="button" class="pri" id="net-here">여기서 다시 접속</button><button type="button" id="net-close">닫기</button></div>`); $("net-here").onclick = () => { closeLobby(); reconnectHere(); }; return; }
   if (status !== "online" && status !== "guest") return pane(`<h2>🌐 함께하기</h2><p>서버에 연결하는 중이에요… 연결되지 않아도 혼자 하기는 그대로 됩니다.</p><div class="acts"><button type="button" id="net-close">닫기</button></div>`);
@@ -890,6 +919,7 @@ function loop(now) {
     }
     offs.sort((p, q) => p.dist - q.dist); offs.forEach((a, i) => { a.root.visible = i < 40 && a.dist < 300 && !isBlocked(a.id); });
     nearPanel(); renderEvent();
+    if (clockOn && now - clockT > 2000) { clockT = now; clockSync(); }
   }
   // 내 위치 보내기: 움직이는 동안만 초당 3번. 멈추면 "멈췄다"를 두 번(바로, 1.5초 뒤) 보내고 조용히 있는다.
   // 가만히 있는 사람의 위치는 서버가 기억했다가 지나가는 사람에게 알려 준다. (옛 서버(v1·v2)에는 3초마다 계속 보낸다)
@@ -969,5 +999,7 @@ addEventListener("pagehide", () => saveNow());
 applyPending();
 renderChip();
 requestAnimationFrame(loop);
-setTimeout(connect, 600);
+// 모드를 고른 뒤에 시작한다: 함께하기면 공동 시계를 켜고 서버에 붙는다. 혼자 하기면 아무것도 하지 않는다.
+const startNet = () => { if (!window.GwanakMode || window.GwanakMode.isMulti()) { if (window.GwanakMode) clockStart(); setTimeout(connect, 600); } else setStatus("off"); };
+if (window.GwanakMode) window.GwanakMode.ready.then(startNet); else startNet();
 })(0);

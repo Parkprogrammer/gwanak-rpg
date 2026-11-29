@@ -47,8 +47,8 @@ export class Campus extends DurableObject {
     const u = new URL(req.url);
     // /health 는 캐릭터를 읽지 않는다(누가 자꾸 불러도 저장소 읽기 요금이 들지 않게). ?full 을 붙이면 전체 수까지.
     if (u.pathname === "/health") {
-      if (u.searchParams.has("full")) await this.world.init();
-      return json({ ok: true, v: 3, online: this.world.onlineCount(), conns: this.ctx.getWebSockets().length, channels: this.world.channels().length, total: this.world.chars.size || null });
+      if (u.searchParams.has("full")) await this.world.init(); else await this.world.initEv();
+      return json({ ok: true, v: 3, usage: this.world.usagePub(), online: this.world.onlineCount(), conns: this.ctx.getWebSockets().length, channels: this.world.channels().length, total: this.world.chars.size || null });
     }
     if (u.pathname === "/channels") return json({ ok: true, channels: this.world.channels() });
     if (u.pathname === "/suggest") {
@@ -91,6 +91,7 @@ export class Campus extends DurableObject {
   /* 10분 경계마다: 공동 이벤트 시계를 돌리고, 소식 없는 연결을 정리한다. 접속자가 없으면 알람도 멈춘다. */
   async alarm() {
     try { await this.world.initEv(); this.world.tick(); } catch (e) { console.warn("tick", e && e.stack || e); }
+    try { await this.world.maintain(); } catch (e) { console.warn("maintain", e && e.stack || e); }   // 하루 한 번: 오래 안 온 캐릭터 정리
     const now = Date.now();
     for (const ws of this.ctx.getWebSockets()) {
       const conn = this.conn(ws), st = conn.st; if (!st) continue;

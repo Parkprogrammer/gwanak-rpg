@@ -1,4 +1,5 @@
 <title>관악 오픈월드 3D</title>
+<script src="mode.js"></script><!-- 혼자 하기 / 함께하기 고르기, 모드별 진행 분리 (mode.js) -->
 <script src="i18n.js"></script><!-- 언어 전환 한국어/English: 오른쪽 아래 버튼, 사전은 i18n-en.js (i18n.js) -->
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -640,7 +641,7 @@ $("zin").onclick=()=>camDist=clamp(camDist/1.25,8,220);$("zout").onclick=()=>cam
 // 게임 속도: ¼배부터 16배까지 단계 조절, 정지는 따로
 const SPEEDS=[0.25,0.5,1,2,4,8,16,32,60];let lastSpeed=1;
 const spLabel=s=>s===0.25?"×¼":s===0.5?"×½":"×"+s;
-function setSpeed(s){if(s>0)lastSpeed=s;speed=s;$("spv").textContent=spLabel(lastSpeed);$("sp0").textContent=s===0?"재생":"정지";$("sp0").classList.toggle("on",s===0);$("spv").classList.toggle("on",s>0);
+function setSpeed(s){if(window.__mclock&&s!==window.__mclock.speed){toast("함께하기에서는 시간이 모두에게 같이 흘러요 (게임 하루 = 실제 1시간)");return;}if(s>0)lastSpeed=s;speed=s;$("spv").textContent=spLabel(lastSpeed);$("sp0").textContent=s===0?"재생":"정지";$("sp0").classList.toggle("on",s===0);$("spv").classList.toggle("on",s>0);
   const sec=TSCALE/lastSpeed;$("spNote").textContent=s===0?"일시정지 중.":`게임 1분 = 실제 ${sec>=1?sec:sec.toFixed(sec<0.1?3:2).replace(/0+$/,"")}초.`;}
 function stepSpeed(d){const i=SPEEDS.indexOf(lastSpeed);setSpeed(SPEEDS[clamp((i<0?2:i)+d,0,SPEEDS.length-1)]);toast("게임 속도 "+spLabel(speed));}
 $("sp0").onclick=()=>setSpeed(speed===0?lastSpeed:0);$("spv").onclick=()=>setSpeed(1);$("spDn").onclick=()=>stepSpeed(-1);$("spUp").onclick=()=>stepSpeed(1);
@@ -756,8 +757,9 @@ function exitBuilding(){const b=P.inside;P.inside=null;$("card").hidden=true;P.o
   const o=P.outPos||[b.c[0],b.c[1]];const dx=o[0]-b.c[0],dz=o[1]-b.c[1],d=Math.hypot(dx,dz)||1;const f=freeSpot(o[0]+dx/d*1.5,o[1]+dz/d*1.5,b.c[0],b.c[1]);P.x=f[0];P.z=f[1];}
 function eat(b,meal){P.ateMeal[meal]=true;const r=activeRumor();const special=r&&r.food===b&&meal==="점심";const cost=special?6000:5000;P.pay-=cost;P.st=Math.min(100,P.st+(special?70:50));
   P.dexF.add(b.label+(special?" 특식":""));toast(`${b.label}에서 ${meal}${special?" (특식이 진짜였다!)":""} −${cost.toLocaleString()}원`);badge("meal","첫 학식");if(meal==="점심")checkQuests("food",b);if(special)post("익명","특식 진짜 나옴. 소문 믿길 잘했다");renderBuildingCard(b);sideDirty=true;}
-function skipMinutes(m){const end=tmin+m;while(tmin<end){simStep(Math.min(2,end-tmin),true);}}
+function skipMinutes(m){if(window.__mclock)return;/* 함께하기: 공동 시계라 시간을 건너뛰지 않는다 */const end=tmin+m;while(tmin<end){simStep(Math.min(2,end-tmin),true);}}
 function sleep(){const h=hourOf();const next=(dayIdx()+(h>=21?1:0))*1440+8*60;P.st=100;
+  if(window.__mclock){toast("푹 쉬었다. 함께하기에서는 시간이 건너뛰지 않아요");exitBuilding();return;}
   for(const n of npcs){if(n.loc&&!n.loc.hidden)n.loc.occ=Math.max(0,n.loc.occ-1);n.loc=null;n.path=[];n.dest=null;}
   tmin=next-1;lastMin=Math.floor(tmin);simStep(1.01,true);
   for(const n of npcs){const t=slotTarget(n);if(t!=="WANDER"){n.loc=t;t.occ++;n.vis=false;n.obj.visible=false;n.path=[];n.dest=null;}}
@@ -1074,7 +1076,7 @@ function welcome(){const g=PHOTOS.find(p=>p.match==="__GATE__");
   TREES.trunk.visible=false;TREES.kenney=true;
 }catch(e){console.warn("나무 모델 교체 실패",e);}})();
 requestAnimationFrame(frame);
-window.__g={ADJ,astar,renderer,skyDome,RAIN,MATS,HK,say,nearestNode,makeQuest,OUT_GATE,OUT_E,npcLeave,welcome,cardOpen,act,toast,post,badge,renderBuildingCard,skipMinutes,closeCard,newDayClasses,mkSched,sleep,walkTo,makeLabel,person,scene,D,BASE,LECTS,LABS,LIBS,DORMS,CLUBS,LIB,SU,ADMIN,ARCH,LINES,buildTT,isUG,isGrad,roomName,dateOf,hourOf,dayIdx,poiBy,GATE,BUDLE,JAHA,checkQuests,attendCheck,get speed(){return speed},markSide:()=>{sideDirty=true},COURSES,LECT_AT,BYDONG,setMajor,showTT,pickMajor,nowLectures,wday,pick:(x,y)=>{mv.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(mv,camera);const objs=[ground];for(const b of B)if(!b.collapsed)objs.push(b.ch?b.ch.im:b.mesh);const h=ray.intersectObjects(objs,false)[0];if(!h||h.object===ground)return null;return B.find(b=>b.mesh===h.object||(b.ch&&b.ch.im===h.object))||null;},joy,enableTouch,get camDist(){return camDist},camera,freeSpot,buildingAt,P,npcs,B,NAMED,STOPS,buses,get t(){return tmin},set t(v){tmin=v},simStep,enterBuilding,exitBuilding,openTalk,busPts,NODES,interact,nearStop,boardableBus,busEta,SH,nearbyBuilding,SM,setSmash,hitAt,smashRay,restoreAll,smashResult,selectWeapon,FOODS,activeRumor,CATS,setSpeed,get facing(){return facing},hAt,keys};
+window.__g={ADJ,astar,renderer,skyDome,RAIN,MATS,HK,say,nearestNode,makeQuest,OUT_GATE,OUT_E,npcLeave,welcome,cardOpen,act,toast,post,badge,renderBuildingCard,skipMinutes,closeCard,newDayClasses,mkSched,sleep,walkTo,makeLabel,person,scene,D,BASE,LECTS,LABS,LIBS,DORMS,CLUBS,LIB,SU,ADMIN,ARCH,LINES,buildTT,isUG,isGrad,roomName,dateOf,hourOf,dayIdx,poiBy,GATE,BUDLE,JAHA,checkQuests,attendCheck,get speed(){return speed},markSide:()=>{sideDirty=true},COURSES,LECT_AT,BYDONG,setMajor,showTT,pickMajor,nowLectures,wday,pick:(x,y)=>{mv.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(mv,camera);const objs=[ground];for(const b of B)if(!b.collapsed)objs.push(b.ch?b.ch.im:b.mesh);const h=ray.intersectObjects(objs,false)[0];if(!h||h.object===ground)return null;return B.find(b=>b.mesh===h.object||(b.ch&&b.ch.im===h.object))||null;},joy,enableTouch,get camDist(){return camDist},camera,freeSpot,buildingAt,P,npcs,B,NAMED,STOPS,buses,get t(){return tmin},set t(v){tmin=v;lastMin=Math.floor(v);},simStep,enterBuilding,exitBuilding,openTalk,busPts,NODES,interact,nearStop,boardableBus,busEta,SH,nearbyBuilding,SM,setSmash,hitAt,smashRay,restoreAll,smashResult,selectWeapon,FOODS,activeRumor,CATS,setSpeed,get facing(){return facing},hAt,keys};
 if(HK("init",window.__g)!==true)welcome();
 }
 </script>

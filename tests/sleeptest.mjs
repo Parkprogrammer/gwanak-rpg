@@ -178,6 +178,19 @@ test("도배하면 끊는다, 꽉 차면 받지 않는다", async () => {
   const x = mkConn(w); assert.equal(x.ok, false); assert.equal(x.out[0].code, "full");
 });
 
+test("요청 수 집계와 오래 안 온 캐릭터 정리", async () => {
+  const init = {}; const old = T - 90 * 864e5;
+  for (let i = 0; i < 5100; i++) { const id = "cx" + i; init["c:" + id] = { id, name: "옛" + i, sid: "2020-1" + String(i).padStart(4, "0"), role: "student", lv: i < 100 ? 5 : 1, lastSeen: old + i, created: old, saveAt: i < 100 ? 1 : 0 }; }
+  init["c:cnew"] = { id: "cnew", name: "요즘", sid: "2026-19999", role: "student", lv: 1, lastSeen: T - 864e5, created: T - 864e5 };
+  const s = mkStore(init), w = new World(s);
+  const a = mkConn(w); await a.say({ t: "hello", v: 3 }); await a.say({ t: "ping" });
+  const u = w.usagePub(); assert.equal(u.conns, 1); assert.equal(u.msgs, 2); assert.equal(u.req, 2); assert.equal(u.limit, 100000);
+  assert.equal(await w.maintain(), 300); assert.equal(w.chars.size, 4801);
+  assert.ok(w.chars.has("cnew") && w.chars.has("cx5"), "최근 캐릭터와 키운 캐릭터는 남는다"); assert.ok(!w.chars.has("cx100") && s.db.get("c:cx100") == null);
+  assert.equal(await w.maintain(), 0, "하루에 한 번만");
+  adv(864e5 + 1000); await a.say({ t: "ping" }); assert.equal(w.usagePub().prev.req, 2); assert.equal(w.usagePub().msgs, 1);
+});
+
 let fail = 0;
 for (const [n, f] of tests) { try { await f(); console.log("ok   " + n); } catch (e) { fail++; console.log("FAIL " + n + "\n     " + (e.stack || e).split("\n").slice(0, 4).join("\n     ")); } }
 Date.now = realNow;

@@ -29,7 +29,7 @@ setInterval(() => { try { world.tick(); } catch (e) { console.warn(e); } }, 5000
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".md": "text/plain; charset=utf-8" };
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, "http://x");
-  if (u.pathname === "/health") { res.writeHead(200, { "content-type": "application/json", "access-control-allow-origin": "*" }); return res.end(JSON.stringify({ ok: true, v: 3, online: world.onlineCount(), total: world.chars.size, channels: world.channels().length })); }
+  if (u.pathname === "/health") { res.writeHead(200, { "content-type": "application/json", "access-control-allow-origin": "*" }); return res.end(JSON.stringify({ ok: true, v: 3, usage: world.usagePub(), online: world.onlineCount(), total: world.chars.size, channels: world.channels().length })); }
   if (u.pathname === "/channels") { res.writeHead(200, { "content-type": "application/json", "access-control-allow-origin": "*" }); return res.end(JSON.stringify({ ok: true, channels: world.channels() })); }
   const J = (status, o) => { res.writeHead(status, { "content-type": "application/json", "access-control-allow-origin": "*" }); res.end(JSON.stringify(o)); };
   if (u.pathname === "/suggest") {
@@ -64,6 +64,7 @@ wss.on("connection", ws => {
   ws.on("close", () => world.close(conn).catch(e => console.warn(e)));
   ws.on("error", () => {});
 });
+setInterval(() => world.maintain().catch(e => console.warn(e)), 600e3);
 // 끊긴 연결 정리(30초마다 확인)
 setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; try { ws.ping(); } catch (e) {} } }, 30000);
 world.init().then(() => server.listen(PORT, () => console.log(`gwanak world on :${PORT} (ws /ws)`)));

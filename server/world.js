@@ -29,6 +29,10 @@
    서버에 setInterval/setTimeout을 두지 않는다(휴면을 막는다). 시계는 tick()을 메시지와 알람이 부른다.
 */
 const VERSION = 3;                    // 3: 휴면 대응, 일기 확인(diaryAck), 중복 접속 정리(kicked), 세이브 충돌(conflict), "ping"/"pong"
+const CLOCK_MS = 2500;                // 함께하기의 공동 시계: 게임 1분 = 실제 2.5초(×4 고정). 게임 하루 = 실제 1시간, 모두에게 같은 시각
+const MAX_CHARS = 5000;               // 캐릭터가 이보다 많아지면 오래 안 온 캐릭터부터 정리한다
+const PRUNE_AFTER = 60 * 864e5;       // 정리 대상: 60일 넘게 접속하지 않은 캐릭터(정지된 캐릭터는 남긴다)
+const FREE_REQ = 100000;              // Cloudflare 무료 요금제의 하루 요청 한도(UTC 기준 하루)
 const MAX_CONNS = 400;                // 한 캠퍼스(Durable Object 하나)에 동시에 붙을 수 있는 연결 수
 const MAX_SAVE = 96 * 1024;           // 세이브 JSON 최대 크기
 const AOI = 260;                      // 위치를 전달할 반경(m)
@@ -141,6 +145,8 @@ export class World {
     this.made = [];              // 최근 1분 동안 만들어진 캐릭터 시각
     this.evReady = null;
     this.cache = { board: null, boardAt: 0, recent: null, recentAt: 0 };
+    this.usage = { day: "", msgs: 0, conns: 0, prev: null }; this.uAt = 0; this.uN = 0;   // 오늘 들어온 메시지·연결 수(요금 어림)
+    this.pruneAt = 0;
     this.chars = new Map();      // id -> record (메모리 캐시)
     this.byName = new Map();     // 소문자 이름 -> Set(id). 이름은 겹쳐도 된다(학번·꼬리표로 구분)
     this.bySid = new Map();      // 학번 -> id
@@ -167,6 +173,8 @@ export class World {
     if (!this.evReady) this.evReady = (async () => {
       const b = await this.store.get("ev:bosses"); if (b && typeof b === "object") for (const [ch, v] of Object.entries(b)) if (v && v.id) this.bosses.set(+ch, v);
       const m = await this.store.get("ev:meetup"); if (m && m.id) this.meetup = m;
+      const u = await this.store.get("meta:usage"); if (u && u.day) this.usage = { ...u, msgs: (u.msgs || 0) + this.usage.msgs, conns: (u.conns || 0) + this.usage.conns };
+      this.pruneAt = (await this.store.get("meta:pruneAt")) || 0;
       const ch = await this.store.get("ev:chat"); if (ch && typeof ch === "object") for (const [k, v] of Object.entries(ch)) if (Array.isArray(v)) this.chatLogs.set(+k, v);
     })().catch(e => { this.evReady = null; throw e; });
     return this.evReady;
@@ -192,6 +200,32 @@ export class World {
   }
   async persist(c) { c.pAt = now(); await this.store.put("c:" + c.id, c); }
   async blob(id) { const v = await this.store.get("s:" + id); return v && typeof v.s === "string" ? v : null; }
+  /* ── 요금 어림: 들어온 메시지 20개 = 요청 1건, 연결 1번 = 1건. 하루는 UTC 기준(Cloudflare 한도가 그렇게 돈다) ── */
+  count(kind) {
+    const t = now(), day = new Date(t).toISOString().slice(0, 10), u = this.usage;
+    if (u.day !== day) { if (u.day) u.prev = { day: u.day, req: this.reqOf(u) }; u.day = day; u.msgs = 0; u.conns = 0; }
+    u[kind]++; this.uN++;
+    if (this.evReady && (t - this.uAt > 60000 || this.uN >= 400)) this.saveUsage();   // 저장은 1분에 한 번쯤만(쓰기도 요금이라)
+  }
+  reqOf(u) { return (u.conns || 0) + Math.ceil((u.msgs || 0) / 20); }
+  saveUsage() { if (!this.uN) return; this.uN = 0; this.uAt = now(); Promise.resolve(this.store.put("meta:usage", this.usage)).catch(e => this.log("usage " + e)); }
+  usagePub() { const u = this.usage, req = this.reqOf(u); return { day: u.day, req, msgs: u.msgs, conns: u.conns, limit: FREE_REQ, pct: Math.round(req / FREE_REQ * 1000) / 10, prev: u.prev || null }; }
+
+  /* ── 하루 한 번 하는 일(알람이 부른다): 캐릭터가 너무 많으면 오래 안 온 캐릭터를 정리 ──
+     MAX_CHARS를 넘었을 때만, 60일 넘게 안 온 캐릭터 중 (세이브 없는 Lv 1 먼저) 오래된 순으로, 한 번에 300명까지. */
+  async maintain() {
+    await this.initEv(); this.saveUsage();
+    if (now() - this.pruneAt < 864e5) return 0;
+    this.pruneAt = now(); await this.store.put("meta:pruneAt", this.pruneAt);
+    await this.init();
+    const target = Math.floor(MAX_CHARS * 0.9); if (this.chars.size <= MAX_CHARS) return 0;
+    const old = [...this.chars.values()].filter(c => !c.banned && !this.byId.has(c.id) && now() - (c.lastSeen || c.created || 0) > PRUNE_AFTER)
+      .sort((a, b) => ((a.saveAt || a.lv > 1 ? 1 : 0) - (b.saveAt || b.lv > 1 ? 1 : 0)) || (a.lastSeen || 0) - (b.lastSeen || 0));
+    let n = 0;
+    for (const c of old) { if (this.chars.size <= target || n >= 300) break; await this.removeChar(c, "오래 접속하지 않아 정리된 캐릭터예요."); n++; }
+    if (n) this.log(`prune: ${n} characters removed, ${this.chars.size} left`);
+    return n;
+  }
   saveEv(k) {
     const v = k === "bosses" ? Object.fromEntries(this.bosses) : k === "meetup" ? this.meetup : Object.fromEntries(this.chatLogs);
     Promise.resolve(this.store.put("ev:" + k, v || null)).catch(e => this.log("saveEv " + e));
@@ -227,6 +261,7 @@ export class World {
     const k = kept && typeof kept === "object" ? kept : {};
     conn.st = { id: null, ch: num(k.ch, 1, MAX_CH, 1) | 0, x: num(k.x, -3000, 3000), z: num(k.z, -3000, 3000), y: num(k.y, -10, 10), inside: k.in || null, mv: 0, r: 0, v: k.v || 1, pres: !!k.pres,
       last: {}, n: 0, w0: now(), wn: 0, logins: 0, got: new Map(), busy: false };
+    if (!kept) this.count("conns");
     if (!kept && this.conns.size >= MAX_CONNS) { try { conn.send(JSON.stringify({ t: "err", code: "full", msg: "지금 캠퍼스가 꽉 찼어요. 잠시 후 다시 들어와 주세요." })); conn.close(1013); } catch (e) {} return false; }
     this.conns.add(conn);
     if (k.id) { conn.st.id = k.id; this.byId.set(k.id, conn); }
@@ -284,6 +319,7 @@ export class World {
     const st = conn.st, t0 = now();
     // 도배 막기: 10초에 300개(초당 30개)를 넘기면 끊는다. 들어오는 메시지는 전부 요금이라서.
     if (t0 - st.w0 > 10000) { st.w0 = t0; st.wn = 0; }
+    this.count("msgs");
     if (++st.wn > 300) return this.drop(conn, "메시지가 너무 많아요.");
     let m; try { m = typeof raw === "string" ? JSON.parse(raw) : raw; } catch (e) { return; }
     if (!m || typeof m.t !== "string") return;
@@ -426,7 +462,7 @@ export class World {
         c.lastSeen = now();
       } else this.keep(conn);
       const ch = st.ch;
-      const base = { t: "welcome", v: VERSION, now: now(), ch, chans: this.channels(), chars: this.listFor(c), online: this.onlineCount(), total: this.chars.size, boss: this.bossPub(ch),
+      const base = { t: "welcome", v: VERSION, now: now(), clock: { ms: CLOCK_MS }, ch, chans: this.channels(), chars: this.listFor(c), online: this.onlineCount(), total: this.chars.size, boss: this.bossPub(ch),
         meetup: this.meetup && { ...this.meetup, at: undefined }, chat: (this.chatLogs.get(ch) || []).filter(x => !c || !this.blocked(c.id, x.id)).slice(-15), top: this.board(), notice: this.noticePub() };
       if (!c) return send({ ...base, you: null });
       send({ ...base, you: this.mine(c, sv), diary });
@@ -561,14 +597,11 @@ export class World {
     if (hrs < 0.25 && !(c.notes && c.notes.length) && !(c.meets && c.meets.length)) return null;
     const lines = [], rnd = (i) => hash(c.id + ":" + i + ":" + Math.floor(t0 / 3.6e6));
     const sched = c.sched && c.sched.length ? c.sched : [];
-    const evs = [];
-    for (let t = Math.max(t0, t1 - 72 * 3600e3); t < t1 && evs.length < 200; t += 3600e3) {
-      const k = kst(t);
-      for (const s of sched) if (s.h === k.h) evs.push({ at: t, s, k });
-    }
+    // 비운 동안의 일정에서 기억에 남을 만한 일을 몇 개 고른다(공동 시계로는 실제 1시간이 게임 하루라 날짜 없이 시각만)
+    const evs = hrs * 3600e3 >= CLOCK_MS * 60 ? sched.slice() : [];
     const pickN = Math.min(4, evs.length), seen = new Set();
     for (let i = 0; i < pickN; i++) { const e = evs[rnd(i) % evs.length]; if (seen.has(e)) continue; seen.add(e);
-      lines.push({ at: e.at, k: "do", m: `${e.k.mo}/${e.k.d} ${pad(e.s.h)}:${pad(e.s.m)} · ${e.s.b}에서 ${e.s.what || "시간을 보냈다"}` }); }
+      lines.push({ at: t0 + e.h * 60 + e.m, k: "do", m: `${pad(e.h)}:${pad(e.m)} · ${e.b}에서 ${e.what || "시간을 보냈다"}` }); }
     lines.sort((a, b) => a.at - b.at);
     const SMALL = ["자하연 오리에게 눈인사를 했다", "셔틀을 한 대 놓쳤다", "학식 메뉴를 보고 한숨을 쉬었다", "도서관 자리 맡기에 성공했다", "버들골에서 낮잠을 잤다", "고양이 한 마리가 따라왔다", "비가 와서 우산을 빌렸다", "중도 앞 계단에서 친구를 만났다",
       "공대 폭포 앞에서 사진을 찍었다", "자판기에서 음료가 두 개 나왔다", "관악산 쪽에서 바람이 불어왔다", "길 잃은 신입생에게 길을 알려 줬다"];
@@ -731,7 +764,7 @@ export class World {
     this.log(`admin op ${a.op}`);
     try {
       switch (a.op) {
-        case "stats": return ok({ online: this.onlineCount(), total: this.chars.size, channels: this.channels(), notice: this.noticePub(), reports: this.reports.length, banned: [...this.chars.values()].filter(c => c.banned).length });
+        case "stats": return ok({ usage: this.usagePub(), maxChars: MAX_CHARS, online: this.onlineCount(), total: this.chars.size, channels: this.channels(), notice: this.noticePub(), reports: this.reports.length, banned: [...this.chars.values()].filter(c => c.banned).length });
         case "notice": {
           const m = clampStr(a.m, 200);
           this.notice = m ? { m, at: now(), until: a.mins ? now() + num(a.mins, 1, 60 * 24 * 30) * 60e3 : 0 } : null;
@@ -823,4 +856,4 @@ export class World {
   }
 }
 
-export const _test = { scrub, SUG_KINDS, pbkdf2, PRES_HASH, tagOf, validName, kst, clean, sanitizeSched, validPin, SID_RE, validOwnSid, maskSid, CH_CAP };
+export const _test = { CLOCK_MS, MAX_CHARS, PRUNE_AFTER, scrub, SUG_KINDS, pbkdf2, PRES_HASH, tagOf, validName, kst, clean, sanitizeSched, validPin, SID_RE, validOwnSid, maskSid, CH_CAP };

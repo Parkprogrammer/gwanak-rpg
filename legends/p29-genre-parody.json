@@ -1,0 +1,1406 @@
+{
+ "id": "p29_genre_parody",
+ "name": "장르 패러디",
+ "about": "자연 다큐 내레이션, 무협 등산, 도서관 자리 연애 시뮬, 요구르트 탐정, 안 무서운 공포, 관악 속보. 모두 지어낸 이야기.",
+ "items": {
+  "pd_knee": {
+   "n": "관악 무림 무릎 보호대",
+   "slot": "acc",
+   "fx": {
+    "STA": 2
+   },
+   "d": "30년 고수의 마지막 비급. '내려갈 때가 더 위험하다.' 체력 +2",
+   "en": {
+    "n": "Gwanak Martial World Knee Brace",
+    "d": "The thirty-year master's final secret: 'The way down is more dangerous.' STA +2"
+   }
+  },
+  "pd_window_ticket": {
+   "n": "창가 자리 TRUE END 증명서",
+   "slot": "acc",
+   "fx": {
+    "CHA": 1,
+    "INT": 1
+   },
+   "d": "도서관 자리와 진 엔딩을 본 사람에게. 매력 +1, 지능 +1",
+   "en": {
+    "n": "Window Seat TRUE END Certificate",
+    "d": "For one who reached the true ending with a library seat. CHA +1, INT +1"
+   }
+  },
+  "pd_magnifier": {
+   "n": "냉장고 탐정의 돋보기",
+   "slot": "acc",
+   "fx": {
+    "INT": 2
+   },
+   "d": "왜 갖고 있었는지 아무도 모르는 돋보기. 지능 +2",
+   "en": {
+    "n": "The Fridge Detective's Magnifier",
+    "d": "A magnifier no one knows why you had. INT +2"
+   }
+  },
+  "pd_yogurt": {
+   "n": "같이 드세요 요구르트",
+   "slot": "use",
+   "st": 12,
+   "rep": 1,
+   "d": "뚜껑에 이름 대신 '같이 드세요'. 체력 +12, 인맥 +1",
+   "en": {
+    "n": "Please-Share Yogurt",
+    "d": "'Please share' on the lid instead of a name. Stamina +12, Network +1"
+   }
+  }
+ },
+ "legends": [
+  {
+   "id": "pd_docu",
+   "name": "관악 다큐멘터리: 학생의 왕국",
+   "cat": "장르 패러디",
+   "emoji": "🎥",
+   "teaser": "학생회관 앞에 낮고 차분한 목소리로 학생들을 '관찰'하는 다큐 촬영팀이 있대.",
+   "lore": "(지어낸 이야기) 촬영팀은 자연 다큐를 찍는 영상 동아리였다. 산짐승을 찍으러 관악산에 갔다가 비가 와서 학생회관으로 피했고, 거기서 더 놀라운 생태계를 발견했다. 다큐의 마지막 내레이션은 이렇다. '그리고 그들은, 내일도 같은 시각, 같은 줄에 설 것이다. 그것이 이 왕국의 질서다.'",
+   "src": "지어낸 이야기. 다큐, 무협, 연애 시뮬레이션, 추리, 공포, 뉴스 같은 장르의 말투만 빌렸고 특정 작품의 대사나 인물은 쓰지 않았다.",
+   "steps": [
+    {
+     "at": {
+      "key": "SU"
+     },
+     "title": "먹이 활동",
+     "txt": "카메라가 당신을 향한다. 낮고 차분한 내레이션. \"정오. 학생회관 앞. 굶주린 무리가 이동을 시작합니다. 이들은 수천 년 전부터... 아니, 3월부터 이 길을 걸어왔습니다. 오늘의 먹이는 제육볶음. 경쟁은 치열합니다.\"",
+     "choices": [
+      {
+       "label": "자연스럽게 줄을 선다",
+       "txt": "\"보십시오. 어린 개체가 무리의 질서를 익히고 있습니다. 놀라운 적응력입니다.\"",
+       "fx": {
+        "xp": 10
+       },
+       "memo": "다큐에 '어린 개체'로 나왔다.",
+       "en": {
+        "label": "Line up naturally",
+        "txt": "\"Observe. A young individual is learning the order of the herd. Remarkable adaptability.\"",
+        "memo": "Appeared in the documentary as 'a young individual'."
+       }
+      },
+      {
+       "label": "카메라를 쳐다본다",
+       "txt": "\"...개체가 우리를 인식했습니다. 드문 일입니다. 움직이지 마십시오.\" 촬영팀 전원이 굳는다.",
+       "fx": {
+        "xp": 10,
+        "skill": {
+         "talk": 2
+        }
+       },
+       "memo": "다큐 카메라를 정면으로 쳐다봤다.",
+       "en": {
+        "label": "Look straight into the camera",
+        "txt": "\"...The individual has noticed us. This is rare. Do not move.\" The whole crew freezes.",
+        "memo": "Stared right into the documentary camera."
+       }
+      }
+     ],
+     "en": {
+      "title": "Feeding Behavior",
+      "txt": "The camera turns to you. A low, calm narration. \"Noon. The Student Union. The hungry herd begins its migration. They have walked this path for thousands of years... no, since March. Today's prey: spicy stir-fried pork. Competition is fierce.\""
+     }
+    },
+    {
+     "at": {
+      "dong": "62"
+     },
+     "title": "동면",
+     "txt": "\"시험 기간이 다가오면 이들은 동면에 들어갑니다. 장소는 도서관. 담요를 덮고, 텀블러를 곁에 두고, 몇 시간이고 움직이지 않습니다. 가끔 깨어나 매점으로 이동하지만, 곧 다시 동면 자리로 돌아옵니다. 자리에 대한 집착이 대단합니다.\"",
+     "en": {
+      "title": "Hibernation",
+      "txt": "\"As exams approach, they enter hibernation. The location: the library. Draped in blankets, tumblers at their side, they remain motionless for hours. Occasionally they wake and move to the snack bar, but soon return to the hibernation spot. Their attachment to seats is extraordinary.\""
+     }
+    },
+    {
+     "at": {
+      "area": "버들골",
+      "r": 50
+     },
+     "title": "무리 짓기",
+     "txt": "\"오후의 버들골. 이들은 작은 무리를 이룹니다. 동아리라고 불리는 집단입니다. 무리마다 고유한 소리를 냅니다. 저 무리는 기타를, 저 무리는 공을, 그리고 저 무리는... 그냥 누워 있습니다. 이 역시 생존 전략입니다.\"",
+     "choices": [
+      {
+       "label": "누워 있는 무리에 합류한다",
+       "txt": "\"새로운 개체가 합류했습니다. 무리는 아무 반응도 하지 않습니다. 이것이 이 종의 환영 방식입니다.\"",
+       "fx": {
+        "xp": 10,
+        "st": 15
+       },
+       "memo": "다큐 속 '누워 있는 무리'에 합류했다.",
+       "en": {
+        "label": "Join the lying-down herd",
+        "txt": "\"A new individual has joined. The herd shows no reaction. This is how the species says welcome.\"",
+        "memo": "Joined the documentary's 'lying-down herd'."
+       }
+      },
+      {
+       "label": "내레이터에게 마이크를 빌린다",
+       "txt": "당신이 낮게 말한다. \"그리고 저기, 지친 촬영팀이 보입니다. 이들은 점심을 거른 채...\" 촬영팀이 웃음을 터뜨린다.",
+       "fx": {
+        "xp": 10,
+        "skill": {
+         "talk": 4
+        }
+       },
+       "memo": "다큐 내레이션을 빼앗아 촬영팀을 웃겼다.",
+       "en": {
+        "label": "Borrow the narrator's mic",
+        "txt": "You speak low: \"And there, an exhausted film crew. They have skipped lunch...\" The crew bursts out laughing.",
+        "memo": "Took over the narration and cracked up the crew."
+       }
+      }
+     ],
+     "en": {
+      "title": "Herding",
+      "txt": "\"Afternoon at Beodeulgol. They form small herds, groups known as 'clubs'. Each herd makes its own sound. That one, a guitar. That one, a ball. And that one... is simply lying down. This, too, is a survival strategy.\""
+     }
+    },
+    {
+     "at": {
+      "area": "자하연",
+      "r": 50
+     },
+     "title": "해 질 녘",
+     "txt": "\"해가 집니다. 자하연 물가에 하나둘 모여든 이들은 오늘 하루를 돌아봅니다. 내일도 같은 시각, 같은 줄에 설 것입니다. 그것이 이 왕국의 질서입니다.\" 내레이터가 마이크를 내리고 평범한 목소리로 말한다. \"수고했어. 덕분에 좋은 장면 많이 건졌어.\"",
+     "en": {
+      "title": "Dusk",
+      "txt": "\"The sun sets. Gathering one by one at the water's edge of Jahayeon, they reflect on their day. Tomorrow, at the same hour, they will stand in the same line. Such is the order of this kingdom.\" The narrator lowers the mic and speaks in a normal voice. \"Good work. Got a lot of great shots thanks to you.\""
+     }
+    }
+   ],
+   "reward": {
+    "xp": 45,
+    "title": "다큐 속 어린 개체",
+    "badge": [
+     "lg_pd_docu",
+     "학생의 왕국 출연"
+    ],
+    "memory": {
+     "t": "이 왕국의 질서",
+     "txt": "자연 다큐 말투로 보니 학식 줄도 대이동이었다.",
+     "en": {
+      "t": "The Order of This Kingdom",
+      "txt": "In nature-documentary voice, even the cafeteria line was a great migration."
+     }
+    },
+    "en": {
+     "title": "The Documentary's Young Individual",
+     "badge": [
+      "lg_pd_docu",
+      "Starred in Kingdom of the Students"
+     ]
+    }
+   },
+   "en": {
+    "name": "Gwanak Documentary: Kingdom of the Students",
+    "cat": "Genre Parody",
+    "teaser": "A documentary crew at the Student Union 'observes' students in a low, calm voice.",
+    "lore": "(Made-up story) The crew was a video club that shoots nature documentaries. They went to Gwanaksan to film wildlife, sheltered from rain in the Student Union, and found an even more remarkable ecosystem. The documentary's final narration: 'And tomorrow, at the same hour, they will stand in the same line. Such is the order of this kingdom.'",
+    "src": "Made-up story. Borrows only the tone of genres like nature documentaries, wuxia, dating sims, mysteries, horror, and news; no lines or characters from any specific work."
+   }
+  },
+  {
+   "id": "pd_wuxia",
+   "name": "관악 무림: 깔딱고개 비급",
+   "cat": "장르 패러디",
+   "emoji": "🥋",
+   "teaser": "관악산 입구에서 '관악 무림'의 비급을 전한다는 등산 고수가 기다린대.",
+   "lore": "(지어낸 이야기) 관악 무림의 비급은 세 줄이었다. 첫째, 숨은 코로 셋, 입으로 둘. 둘째, 보폭은 좁게, 발은 평평하게. 셋째, 내려갈 때가 더 위험하다. 고수는 이것을 30년 동안 깨달았다. 당신은 하루 만에 들었다. 깨닫는 건 다음 산행의 몫이다.",
+   "src": "지어낸 이야기. 다큐, 무협, 연애 시뮬레이션, 추리, 공포, 뉴스 같은 장르의 말투만 빌렸고 특정 작품의 대사나 인물은 쓰지 않았다.",
+   "steps": [
+    {
+     "at": {
+      "hike": "entry"
+     },
+     "title": "입문",
+     "txt": "관악산 입구. 등산 지팡이 두 개를 든 고수가 바위에 앉아 있다. \"젊은이, 그대의 하체에서 기가 흩어지는 것이 보이는군.\" 고수가 당신의 운동화를 본다. \"게다가 신발 끈이 풀렸구나. 이것이 첫 번째 가르침이다.\"",
+     "choices": [
+      {
+       "label": "포권을 하며 고개를 숙인다",
+       "txt": "\"예의가 바르구나. 하지만 그 전에 신발 끈부터 묶어라.\"",
+       "fx": {
+        "xp": 10
+       },
+       "memo": "관악 무림에 포권으로 입문했다.",
+       "en": {
+        "label": "Bow with a fist-and-palm salute",
+        "txt": "\"Your manners are good. But tie your shoelace first.\"",
+        "memo": "Entered the Gwanak Martial World with a fist-and-palm salute."
+       }
+      },
+      {
+       "label": "\"사부님, 비급을 주십시오\"",
+       "txt": "\"성급하구나. 비급은 약수정에서 주마. 거기까지 올라오면.\"",
+       "fx": {
+        "xp": 5
+       },
+       "en": {
+        "label": "\"Master, give me the manual\"",
+        "txt": "\"Impatient. I shall give you the manual at Yaksujeong. If you make it that far.\""
+       }
+      }
+     ],
+     "en": {
+      "title": "Entering the Sect",
+      "txt": "The Gwanaksan entrance. A master holding two trekking poles sits on a rock. \"Young one, I see the energy scattering from your lower body.\" The master looks at your sneakers. \"And your shoelace is untied. That is the first lesson.\""
+     }
+    },
+    {
+     "at": {
+      "hike": "yaksu"
+     },
+     "title": "약수정 내공 회복",
+     "txt": "약수정. 고수가 먼저 와 있다. 어떻게 먼저 왔는지는 묻지 않기로 한다. \"물을 마셔라. 내공이 회복될 것이다.\" 물을 마신다. 차갑다. 내공인지는 모르겠지만 갈증은 확실히 사라진다. 고수가 종이 한 장을 건넨다. 비급 첫 줄. '숨은 코로 셋, 입으로 둘.'",
+     "fx": {
+      "st": 15
+     },
+     "en": {
+      "title": "Restoring Inner Energy at Yaksujeong",
+      "txt": "Yaksujeong. The master got here first. You decide not to ask how. \"Drink the water. Your inner energy will be restored.\" You drink. It's cold. Inner energy or not, your thirst is definitely gone. The master hands you a sheet: the manual's first line. 'In for three through the nose, out for two through the mouth.'"
+     }
+    },
+    {
+     "at": {
+      "hike": "jaun"
+     },
+     "title": "깔딱고개 경공",
+     "txt": "깔딱고개. 숨이 턱까지 찬다. 고수가 바람처럼 지나가며 외친다. \"경공의 핵심은 날아오르는 것이 아니다! 보폭을 좁게, 발을 평평하게!\" 정말로 조금 덜 힘들다. 고수의 지팡이에 '30년'이라고 새겨져 있다.",
+     "choices": [
+      {
+       "label": "비급대로 걷는다",
+       "txt": "셋 들이쉬고 둘 내쉬고, 좁게, 평평하게. 다리가 덜 떨린다. 무공이 한 단계 올랐다(기분상).",
+       "fx": {
+        "xp": 15,
+        "skill": {
+         "body": 5
+        }
+       },
+       "memo": "깔딱고개를 비급대로 올랐다.",
+       "en": {
+        "label": "Walk by the manual",
+        "txt": "In for three, out for two, short, flat. Your legs shake less. Your martial art rose a level (in spirit).",
+        "memo": "Climbed the steep pass by the manual."
+       }
+      },
+      {
+       "label": "고수를 따라잡으려 뛴다",
+       "txt": "열 걸음 만에 주저앉는다. 고수가 돌아와 초코바를 건넨다. \"주화입마를 조심하라. 그리고 이건 당 보충이다.\"",
+       "fx": {
+        "xp": 10,
+        "st": 10
+       },
+       "memo": "고수를 따라잡으려다 초코바를 받았다.",
+       "en": {
+        "label": "Run to catch the master",
+        "txt": "You collapse after ten steps. The master comes back with a chocolate bar. \"Beware of qi deviation. And this is for blood sugar.\"",
+        "memo": "Tried to catch the master and got a chocolate bar."
+       }
+      }
+     ],
+     "en": {
+      "title": "Lightness Skill on the Steep Pass",
+      "txt": "The steep pass. You're gasping. The master passes like the wind, shouting, \"The heart of lightness skill isn't flying! Short strides, flat feet!\" It really does feel a bit easier. Carved on the master's pole: '30 years'."
+     }
+    },
+    {
+     "at": {
+      "hike": "top"
+     },
+     "title": "정상의 마지막 가르침",
+     "txt": "정상. 바람이 분다. 고수가 서울을 내려다보며 말한다. \"마지막 비급이다. 잘 들어라.\" 숨을 고른다. \"내려갈 때가 더 위험하다. 무릎을 아껴라.\" 고수가 무릎 보호대를 하나 건넨다. 무림의 비급은 결국 안전 수칙이었다.",
+     "en": {
+      "title": "The Final Lesson at the Summit",
+      "txt": "The summit. Wind blows. Gazing over Seoul, the master says, \"The final secret. Listen well.\" You catch your breath. \"The way down is more dangerous. Cherish your knees.\" The master hands you a knee brace. The martial world's secret manual was a safety guide all along."
+     }
+    }
+   ],
+   "reward": {
+    "xp": 55,
+    "item": "pd_knee",
+    "title": "관악 무림 입문생",
+    "badge": [
+     "lg_pd_wuxia",
+     "깔딱고개 비급"
+    ],
+    "memory": {
+     "t": "무릎을 아껴라",
+     "txt": "30년 고수의 비급은 결국 안전 수칙이었다.",
+     "en": {
+      "t": "Cherish Your Knees",
+      "txt": "The thirty-year master's secret was a safety guide."
+     }
+    },
+    "en": {
+     "title": "Disciple of the Gwanak Martial World",
+     "badge": [
+      "lg_pd_wuxia",
+      "Steep Pass Manual"
+     ]
+    }
+   },
+   "en": {
+    "name": "Gwanak Martial World: The Steep Pass Manual",
+    "cat": "Genre Parody",
+    "teaser": "At the Gwanaksan entrance, a hiking master waits to pass on the secret manual of the 'Gwanak Martial World'.",
+    "lore": "(Made-up story) The Gwanak Martial World's manual was three lines. One: breathe in for three through the nose, out for two through the mouth. Two: short strides, flat feet. Three: the way down is more dangerous. The master took thirty years to realize this. You heard it in one day. Realizing it is for your next hike.",
+    "src": "Made-up story. Borrows only the tone of genres like nature documentaries, wuxia, dating sims, mysteries, horror, and news; no lines or characters from any specific work."
+   }
+  },
+  {
+   "id": "pd_datesim",
+   "name": "두근두근 관정관: 창가 자리 공략",
+   "cat": "장르 패러디",
+   "emoji": "💘",
+   "teaser": "관정관 창가 자리와 친해지면 특별한 엔딩을 볼 수 있대. 호감도가 있다나.",
+   "lore": "(지어낸 이야기) 창가 자리는 많은 사람을 만났다. 밤새우던 사람, 졸던 사람, 창밖만 보던 사람. 창가 자리가 바란 건 하나였다. 누군가 자기에게 앉아서, 잠깐이라도 창밖 관악산을 봐 주는 것. 그걸 해 준 사람에게 창가 자리는 가장 좋은 오후 햇살을 준다. 그게 엔딩이다.",
+   "src": "지어낸 이야기. 연애 시뮬레이션 게임의 형식(호감도, 선택지, 엔딩)만 빌렸고, 상대는 사람이 아니라 도서관 자리다.",
+   "steps": [
+    {
+     "at": {
+      "dong": "62-1"
+     },
+     "title": "첫 만남",
+     "txt": "관정관 창가. 햇살이 비치는 자리 하나가 비어 있다. 화면 아래에 대화창이 뜬다. 【창가 자리】 \"...또 공부하러 온 사람이구나.\" 화면 구석에 하트 게이지. 호감도 0.",
+     "choices": [
+      {
+       "label": "\"여기 앉아도 될까요?\"",
+       "txt": "【창가 자리】 \"...물어본 사람은 처음이야.\" 호감도 +10. 배경에 꽃잎이 날린다(효과).",
+       "fx": {
+        "xp": 10
+       },
+       "flag": "ds_polite",
+       "memo": "창가 자리에게 앉아도 되냐고 물었다.",
+       "en": {
+        "label": "\"May I sit here?\"",
+        "txt": "[Window Seat] \"...You're the first to ask.\" Affection +10. Petals drift across the background (effect).",
+        "memo": "Asked the window seat for permission to sit."
+       }
+      },
+      {
+       "label": "가방을 툭 던져 놓는다",
+       "txt": "【창가 자리】 \"...가방 군단이구나.\" 호감도 -5. 의자가 살짝 삐걱거린다.",
+       "fx": {
+        "xp": 5
+       },
+       "flag": "ds_bag",
+       "en": {
+        "label": "Toss your bag down",
+        "txt": "[Window Seat] \"...One of the bag legion.\" Affection -5. The chair creaks slightly."
+       }
+      }
+     ],
+     "en": {
+      "title": "First Meeting",
+      "txt": "The Gwanjeong window. One sunlit seat is empty. A dialogue box appears at the bottom of the screen. [Window Seat] \"...Another person here to study.\" A heart gauge in the corner. Affection: 0."
+     }
+    },
+    {
+     "at": {
+      "dong": "62-1"
+     },
+     "stay": 10,
+     "title": "함께 보내는 오후",
+     "txt": "자리에 앉아 공부한다. 햇살이 조금씩 옮겨 간다. 【창가 자리】 \"...공부만 하는구나.\" 창밖으로 관악산 능선이 보인다. 잠깐 고개를 들어 볼까.",
+     "en": {
+      "title": "An Afternoon Together",
+      "txt": "You sit and study. The sunlight shifts bit by bit. [Window Seat] \"...All you do is study.\" Through the window, the ridge of Gwanaksan. Maybe look up for a moment."
+     }
+    },
+    {
+     "at": {
+      "dong": "62-1"
+     },
+     "title": "선택의 순간",
+     "txt": "해 질 녘. 【창가 자리】 \"...있잖아. 너는 왜 나를 골랐어?\" 선택지가 세 개 뜬다. 음악이 잔잔해진다.",
+     "choices": [
+      {
+       "label": "\"콘센트가 있어서\"",
+       "txt": "【창가 자리】 \"...솔직하네.\" 호감도 +5. 현실적인 엔딩으로 진행한다.",
+       "fx": {
+        "xp": 10
+       },
+       "flag": "ds_outlet",
+       "memo": "콘센트 때문이라고 솔직하게 말했다. (현실 엔딩)",
+       "en": {
+        "label": "\"Because there's an outlet\"",
+        "txt": "[Window Seat] \"...Honest.\" Affection +5. Proceeding to the Realistic Ending.",
+        "memo": "Honestly said it was for the outlet. (Realistic Ending)"
+       }
+      },
+      {
+       "label": "창밖 관악산을 본다",
+       "txt": "말없이 창밖을 본다. 노을에 물든 능선. 【창가 자리】 \"...그거면 돼.\" 호감도 MAX. 하트 게이지가 터지며 꽃잎이 쏟아진다.",
+       "fx": {
+        "xp": 20,
+        "st": 10
+       },
+       "flag": "ds_true",
+       "memo": "말없이 창밖 관악산을 봤다. (진 엔딩)",
+       "en": {
+        "label": "Look out at Gwanaksan",
+        "txt": "You look outside without a word. The ridge glowing in sunset. [Window Seat] \"...That's all I wanted.\" Affection MAX. The heart gauge bursts in a shower of petals.",
+        "memo": "Silently looked out at Gwanaksan. (True Ending)"
+       }
+      },
+      {
+       "label": "\"햇살이 좋아서\"",
+       "txt": "【창가 자리】 \"...햇살은 원래 내 매력이지.\" 호감도 +15. 자신감 있는 자리다.",
+       "fx": {
+        "xp": 15
+       },
+       "flag": "ds_sun",
+       "memo": "햇살이 좋아서라고 했다. (햇살 엔딩)",
+       "en": {
+        "label": "\"Because the sunlight is nice\"",
+        "txt": "[Window Seat] \"...Sunlight has always been my charm.\" Affection +15. A confident seat.",
+        "memo": "Said it was for the sunlight. (Sunlight Ending)"
+       }
+      }
+     ],
+     "en": {
+      "title": "The Moment of Choice",
+      "txt": "Dusk. [Window Seat] \"...Hey. Why did you pick me?\" Three choices appear. The music softens."
+     }
+    },
+    {
+     "at": {
+      "dong": "62-1"
+     },
+     "if": {
+      "flag": "ds_true"
+     },
+     "title": "진 엔딩: 오후 네 시의 햇살",
+     "txt": "다음 날 오후 네 시. 창가 자리에만 유난히 따뜻한 햇살이 든다. 【창가 자리】 \"...내일도 와. 창밖 보는 거 잊지 말고.\" 화면에 'TRUE END'가 뜬다. 그리고 작은 글씨. '자리 예약은 도서관 규칙을 따릅니다.'",
+     "fx": {
+      "xp": 15
+     },
+     "en": {
+      "title": "True Ending: Four O'Clock Sunlight",
+      "txt": "Four o'clock the next afternoon. Unusually warm light falls only on the window seat. [Window Seat] \"...Come again tomorrow. Don't forget to look outside.\" 'TRUE END' appears on screen. Then small text: 'Seat reservations follow library rules.'"
+     }
+    }
+   ],
+   "reward": {
+    "xp": 40,
+    "item": "pd_window_ticket",
+    "title": "창가 자리의 단골",
+    "badge": [
+     "lg_pd_datesim",
+     "호감도 MAX (자리)"
+    ],
+    "memory": {
+     "t": "두근두근 관정관",
+     "txt": "도서관 자리와의 엔딩을 봤다. 상대는 의자였다.",
+     "en": {
+      "t": "Heart-Pounding Gwanjeong",
+      "txt": "Reached an ending with a library seat. The love interest was a chair."
+     }
+    },
+    "en": {
+     "title": "Regular of the Window Seat",
+     "badge": [
+      "lg_pd_datesim",
+      "Affection MAX (Seat)"
+     ]
+    }
+   },
+   "en": {
+    "name": "Heart-Pounding Gwanjeong: Winning the Window Seat",
+    "cat": "Genre Parody",
+    "teaser": "Get close to the Gwanjeong window seat and you'll see a special ending. It has an affection meter.",
+    "lore": "(Made-up story) The window seat has met many people. All-nighters, dozers, window-gazers. It wanted just one thing: for someone sitting in it to look out at Gwanaksan, even briefly. To whoever does, the window seat gives the best afternoon sunlight. That's the ending.",
+    "src": "Made-up story. Borrows only the format of dating sims (affection meter, choices, endings); the 'love interest' is a library seat, not a person."
+   }
+  },
+  {
+   "id": "pd_yogurt",
+   "name": "명탐정: 누가 내 요구르트를 먹었나",
+   "cat": "장르 패러디",
+   "emoji": "🕵️",
+   "teaser": "대학원연구동 연구실 냉장고에서 이름 붙인 요구르트가 사라졌대. 용의자는 넷.",
+   "lore": "(지어낸 이야기) 요구르트 실종 사건의 범인은 냉장고 정리 당번표였다. 금요일은 유통기한 지난 것을 버리는 날이었고, 요구르트의 유통기한은 목요일이었다. 모든 용의자는 무죄였다. 다만 모두가 각자 조금씩 수상했을 뿐이다. 탐정은 다음 날 요구르트 네 개를 사서 냉장고에 넣었다. 이름표 대신 '같이 드세요'라고 적어서.",
+   "src": "지어낸 이야기. 다큐, 무협, 연애 시뮬레이션, 추리, 공포, 뉴스 같은 장르의 말투만 빌렸고 특정 작품의 대사나 인물은 쓰지 않았다.",
+   "steps": [
+    {
+     "at": {
+      "dong": "500"
+     },
+     "title": "사건 발생",
+     "txt": "대학원연구동 연구실. 냉장고 문을 연다. 어제 넣어 둔 요구르트가 없다. 뚜껑에 이름까지 적었던 그 요구르트. 당신은 천천히 돋보기를 꺼낸다(왜 있는지는 모른다). 용의자는 넷. 박사과정 선배, 포닥, 막내, 그리고 연구실 고양이.",
+     "choices": [
+      {
+       "label": "박사과정 선배를 심문한다",
+       "txt": "\"요구르트? 나는 3일째 커피만 마셨어.\" 눈 밑이 진짜 3일째다. 알리바이 확인.",
+       "fx": {
+        "xp": 5
+       },
+       "flag": "yg_phd",
+       "en": {
+        "label": "Question the PhD senior",
+        "txt": "\"Yogurt? I've had nothing but coffee for three days.\" The eye bags really are three days old. Alibi confirmed."
+       }
+      },
+      {
+       "label": "포닥을 심문한다",
+       "txt": "\"나 유당불내증이야.\" 포닥이 영양제 통을 흔든다. 강력한 알리바이.",
+       "fx": {
+        "xp": 5
+       },
+       "flag": "yg_post",
+       "en": {
+        "label": "Question the postdoc",
+        "txt": "\"I'm lactose intolerant.\" The postdoc shakes a supplement bottle. A strong alibi."
+       }
+      },
+      {
+       "label": "고양이를 심문한다",
+       "txt": "고양이가 하품을 한다. 수염에 아무것도 묻어 있지 않다. 그리고 고양이는 냉장고를 못 연다. 아마도.",
+       "fx": {
+        "xp": 5
+       },
+       "flag": "yg_cat",
+       "en": {
+        "label": "Question the cat",
+        "txt": "The cat yawns. Nothing on its whiskers. And cats can't open fridges. Probably."
+       }
+      }
+     ],
+     "en": {
+      "title": "The Case Begins",
+      "txt": "A lab in the Graduate Research Building. You open the fridge. The yogurt you put in yesterday is gone. The one with your name on the lid. You slowly take out a magnifying glass (no idea why you have one). Four suspects: the PhD senior, the postdoc, the newest member, and the lab cat."
+     }
+    },
+    {
+     "at": {
+      "dong": "500"
+     },
+     "title": "결정적 단서",
+     "txt": "쓰레기통을 뒤진다(탐정의 숙명). 빈 요구르트 통이 있다! 그런데 그 옆에 같은 날짜의 우유팩, 반찬통, 샌드위치 포장지가 같이 버려져 있다. 모두 유통기한이 목요일. 냉장고 옆 벽에 종이 한 장. '냉장고 정리 당번표'.",
+     "choices": [
+      {
+       "label": "당번표를 확인한다",
+       "txt": "금요일 당번: 막내. 비고: '유통기한 지난 것 버리기.' 오늘은 금요일이다.",
+       "fx": {
+        "xp": 10,
+        "skill": {
+         "study": 3
+        }
+       },
+       "flag": "yg_rota",
+       "en": {
+        "label": "Check the rota",
+        "txt": "Friday's duty: the newest member. Note: 'Toss expired items.' Today is Friday."
+       }
+      },
+      {
+       "label": "요구르트 통의 날짜를 본다",
+       "txt": "유통기한: 목요일. 당신은 수요일에 사서 목요일에 넣었다. 탐정의 얼굴이 굳는다.",
+       "fx": {
+        "xp": 10,
+        "skill": {
+         "study": 3
+        }
+       },
+       "flag": "yg_date",
+       "en": {
+        "label": "Check the date on the yogurt cup",
+        "txt": "Expiration: Thursday. You bought it Wednesday and put it in Thursday. The detective's face stiffens."
+       }
+      }
+     ],
+     "en": {
+      "title": "The Decisive Clue",
+      "txt": "You dig through the trash (a detective's fate). An empty yogurt cup! But beside it, a milk carton, a side dish container, a sandwich wrapper, all thrown out together. All expired Thursday. On the wall by the fridge, a sheet: 'Fridge Cleaning Rota'."
+     }
+    },
+    {
+     "at": {
+      "dong": "500"
+     },
+     "title": "모두를 모아라",
+     "txt": "탐정은 모든 용의자를 한 방에 모은다. 고양이도 상자째 데려온다. 조명이 극적으로 깜빡인다(형광등이 원래 그렇다). \"범인은... 이 안에 있습니다.\" 모두가 숨을 죽인다.",
+     "choices": [
+      {
+       "label": "\"범인은 당번표입니다\"",
+       "txt": "막내가 손을 든다. \"제가 버렸어요. 유통기한이 지나서...\" 아무도 잘못하지 않았다. 규칙대로 했을 뿐. 연구실에 안도의 웃음이 퍼진다.",
+       "fx": {
+        "xp": 20,
+        "rep": 2
+       },
+       "memo": "범인은 당번표였다. 모두 무죄.",
+       "en": {
+        "label": "\"The culprit is the cleaning rota\"",
+        "txt": "The newest member raises a hand. \"I threw it out. It was expired...\" No one did anything wrong. Just followed the rules. Relieved laughter spreads through the lab.",
+        "memo": "The culprit was the rota. Everyone innocent."
+       }
+      },
+      {
+       "label": "\"범인은... 고양이입니다\"",
+       "txt": "고양이가 당신을 빤히 본다. 막내가 조용히 당번표를 가리킨다. 탐정은 헛기침을 한다. \"방금 그건 함정 수사였습니다.\"",
+       "fx": {
+        "xp": 15
+       },
+       "memo": "고양이를 지목했다가 함정 수사였다고 둘러댔다.",
+       "en": {
+        "label": "\"The culprit is... the cat\"",
+        "txt": "The cat stares at you. The newest member quietly points to the rota. The detective clears their throat. \"That was a sting operation.\"",
+        "memo": "Accused the cat, then called it a sting operation."
+       }
+      }
+     ],
+     "en": {
+      "title": "Gather Everyone",
+      "txt": "The detective gathers every suspect in one room. Even the cat, box and all. The lights flicker dramatically (the fluorescent tube always does that). \"The culprit... is in this room.\" Everyone holds their breath."
+     }
+    },
+    {
+     "at": {
+      "dong": "500"
+     },
+     "wait": 1,
+     "title": "사건 종결",
+     "txt": "다음 날. 냉장고에 요구르트 네 개가 들어 있다. 뚜껑에는 이름 대신 '같이 드세요'. 고양이 몫으로는 간식 하나. 탐정은 돋보기를 서랍에 넣는다. 다음 사건이 올 때까지.",
+     "en": {
+      "title": "Case Closed",
+      "txt": "The next day. Four yogurts in the fridge. On the lids, instead of a name: 'Please share'. A treat for the cat, too. The detective puts the magnifying glass in a drawer. Until the next case."
+     }
+    }
+   ],
+   "reward": {
+    "xp": 50,
+    "item": "pd_magnifier",
+    "title": "냉장고 탐정",
+    "badge": [
+     "lg_pd_yogurt",
+     "요구르트 사건 해결"
+    ],
+    "memory": {
+     "t": "같이 드세요",
+     "txt": "요구르트 사건의 범인은 냉장고 당번표였다.",
+     "en": {
+      "t": "Please Share",
+      "txt": "The yogurt culprit was the fridge cleaning rota."
+     }
+    },
+    "en": {
+     "title": "Fridge Detective",
+     "badge": [
+      "lg_pd_yogurt",
+      "Yogurt Case Solved"
+     ]
+    }
+   },
+   "en": {
+    "name": "The Great Detective: Who Ate My Yogurt?",
+    "cat": "Genre Parody",
+    "teaser": "A labeled yogurt vanished from a lab fridge in the Graduate Research Building. Four suspects.",
+    "lore": "(Made-up story) The culprit of the yogurt case was the fridge cleaning rota. Friday was the day expired items get tossed, and the yogurt expired Thursday. Every suspect was innocent. Each was just a little suspicious in their own way. The next day, the detective bought four yogurts and put them in the fridge, labeled 'Please share' instead of with a name.",
+    "src": "Made-up story. Borrows only the tone of genres like nature documentaries, wuxia, dating sims, mysteries, horror, and news; no lines or characters from any specific work."
+   }
+  },
+  {
+   "id": "pd_horror",
+   "name": "하나도 안 무서운 인문관의 밤",
+   "cat": "장르 패러디",
+   "emoji": "🕯️",
+   "teaser": "밤의 인문관에서 기묘한 일이 일어난대. 그런데 들어 본 사람들이 다 웃으면서 나온다나.",
+   "lore": "(지어낸 이야기) 인문관의 밤에 일어나는 기묘한 일은 모두 설명이 된다. 혼자 켜지는 불은 동작 센서, 복도의 발소리는 늦게 퇴근하는 조교, 창문의 하얀 얼굴은 붙여 둔 시험 공지. 그래도 사람들은 매년 이 이야기를 한다. 무섭지 않은 공포는 친구와 같이 걷는 핑계가 되기 때문이다.",
+   "src": "지어낸 이야기. 다큐, 무협, 연애 시뮬레이션, 추리, 공포, 뉴스 같은 장르의 말투만 빌렸고 특정 작품의 대사나 인물은 쓰지 않았다.",
+   "when": {
+    "night": true
+   },
+   "steps": [
+    {
+     "at": {
+      "dong": "2"
+     },
+     "when": {
+      "night": true
+     },
+     "title": "혼자 켜지는 불",
+     "txt": "밤의 인문관 복도. 아무도 없다. 한 걸음 내딛자 천장 불이 '딸깍' 켜진다. 한 걸음 더, '딸깍'. 불이 당신을 따라온다. 소름이... 돋으려다 만다. 천장에 '동작 감지 센서'라고 적힌 작은 스티커가 있다.",
+     "choices": [
+      {
+       "label": "일부러 천천히 걸어 본다",
+       "txt": "센서가 당신을 놓쳤다. 불이 꺼진다. 손을 흔든다. 다시 켜진다. 센서와 숨바꼭질을 한다. 무섭지 않다. 재밌다.",
+       "fx": {
+        "xp": 10
+       },
+       "memo": "동작 센서와 숨바꼭질을 했다.",
+       "en": {
+        "label": "Walk deliberately slowly",
+        "txt": "The sensor loses you. Lights out. You wave. Lights on. Hide-and-seek with a sensor. Not scary. Fun.",
+        "memo": "Played hide-and-seek with a motion sensor."
+       }
+      },
+      {
+       "label": "비명을 지르는 연습을 한다",
+       "txt": "\"꺄...\" 목이 잠겨서 '캭' 정도로 나온다. 멀리서 누군가 '괜찮으세요?' 묻는다.",
+       "fx": {
+        "xp": 10,
+        "st": -2
+       },
+       "memo": "비명 연습을 하다 걱정을 샀다.",
+       "en": {
+        "label": "Practice screaming",
+        "txt": "\"Aaa...\" Your voice cracks into something like 'ack'. Someone far away asks, 'Are you okay?'",
+        "memo": "Practiced screaming and worried someone."
+       }
+      }
+     ],
+     "en": {
+      "title": "Lights That Turn On by Themselves",
+      "txt": "A Humanities Building hallway at night. No one around. You step forward and the ceiling light clicks on. Another step, click. The light follows you. Goosebumps almost... but don't. A small sticker on the ceiling: 'Motion Sensor'."
+     }
+    },
+    {
+     "at": {
+      "dong": "3"
+     },
+     "when": {
+      "night": true
+     },
+     "title": "복도의 발소리",
+     "txt": "옆 건물로 건너가자 뒤에서 발소리. 저벅, 저벅. 멈추면 멈춘다. 다시 걸으면 다시 걷는다. 천천히 뒤를 돌아본다. 조교가 서류 뭉치를 안고 서 있다. \"아, 놀라셨어요? 저도 나가는 길이에요. 같이 가요. 사실 저도 좀 무서웠어요.\"",
+     "fx": {
+      "rep": 1
+     },
+     "en": {
+      "title": "Footsteps in the Hallway",
+      "txt": "Crossing to the next building, footsteps behind you. Step, step. You stop; they stop. You walk; they walk. You slowly turn around. A TA stands there clutching a stack of papers. \"Oh, did I startle you? I'm heading out too. Let's go together. Honestly I was a little scared too.\""
+     }
+    },
+    {
+     "at": {
+      "dong": "5"
+     },
+     "when": {
+      "night": true
+     },
+     "title": "창문의 하얀 얼굴",
+     "txt": "어두운 강의실 창문에 하얀 얼굴 같은 게 보인다. 조교가 당신 팔을 꽉 잡는다. 둘이 같이 다가간다. 그건... 창문에 붙은 시험 공지였다. '기말고사 범위: 1장~12장'. 조교가 비명을 지른다. 이게 오늘 밤 가장 무서운 것이었다.",
+     "choices": [
+      {
+       "label": "같이 비명을 지른다",
+       "txt": "둘의 비명이 복도에 울린다. 그리고 둘 다 웃음이 터진다. 경비 아저씨가 손전등을 비추며 웃는다. \"또 시험 공지 보고 놀랐구먼.\"",
+       "fx": {
+        "xp": 15,
+        "rep": 1
+       },
+       "memo": "시험 공지를 보고 조교와 같이 비명을 질렀다.",
+       "en": {
+        "label": "Scream along",
+        "txt": "Your screams echo down the hall. Then you both burst out laughing. The security guard shines a flashlight and chuckles. \"Spooked by an exam notice again, eh.\"",
+        "memo": "Screamed with a TA at an exam notice."
+       }
+      },
+      {
+       "label": "공지 범위를 사진으로 찍는다",
+       "txt": "공포를 정보로 바꿨다. 조교가 감탄한다. \"진짜 무서운 사람은 당신이었네요.\"",
+       "fx": {
+        "xp": 15,
+        "skill": {
+         "study": 3
+        }
+       },
+       "memo": "공포의 시험 공지를 사진으로 찍었다.",
+       "en": {
+        "label": "Photograph the exam scope",
+        "txt": "You turned fear into information. The TA is impressed. \"You're the truly scary one.\"",
+        "memo": "Photographed the terrifying exam notice."
+       }
+      }
+     ],
+     "en": {
+      "title": "The White Face in the Window",
+      "txt": "In a dark classroom window, something like a white face. The TA grips your arm. You approach together. It's... an exam notice taped to the window. 'Final exam scope: Chapters 1 to 12.' The TA screams. That was the scariest thing all night."
+     }
+    }
+   ],
+   "reward": {
+    "xp": 40,
+    "title": "무서운 척 전문가",
+    "badge": [
+     "lg_pd_horror",
+     "하나도 안 무서웠음"
+    ],
+    "memory": {
+     "t": "1장에서 12장까지",
+     "txt": "밤의 인문관에서 가장 무서운 건 시험 범위였다.",
+     "en": {
+      "t": "Chapters 1 to 12",
+      "txt": "The scariest thing in the night Humanities Building was the exam scope."
+     }
+    },
+    "en": {
+     "title": "Expert at Pretending to Be Scared",
+     "badge": [
+      "lg_pd_horror",
+      "Not Scared at All"
+     ]
+    }
+   },
+   "en": {
+    "name": "A Totally Unscary Night at the Humanities Building",
+    "cat": "Genre Parody",
+    "teaser": "Strange things happen in the Humanities Building at night. But everyone who's heard them comes out laughing.",
+    "lore": "(Made-up story) Every strange thing on a Humanities Building night has an explanation. Lights that switch on by themselves: motion sensors. Footsteps in the hallway: a TA leaving late. A white face in the window: an exam notice taped up. Still, people tell this story every year. Unscary horror is a great excuse to walk with a friend.",
+    "src": "Made-up story. Borrows only the tone of genres like nature documentaries, wuxia, dating sims, mysteries, horror, and news; no lines or characters from any specific work."
+   }
+  },
+  {
+   "id": "pd_news",
+   "name": "관악 속보: 현장을 연결합니다",
+   "cat": "장르 패러디",
+   "emoji": "📺",
+   "teaser": "IBK커뮤니케이션센터 방송 동아리가 캠퍼스 '속보'를 찍는대. 현장 리포터를 구한다나.",
+   "lore": "(지어낸 이야기) 관악 속보의 시청자는 평균 열두 명이다. 그중 셋은 출연자 가족이다. 그래도 방송 동아리는 매주 속보를 낸다. '오늘 자하연 오리 세 마리 무사 귀환', '학식 제육 재등장 확인'. 세상에 작은 뉴스는 없다. 작게 보도된 뉴스가 있을 뿐이다.",
+   "src": "지어낸 이야기. 다큐, 무협, 연애 시뮬레이션, 추리, 공포, 뉴스 같은 장르의 말투만 빌렸고 특정 작품의 대사나 인물은 쓰지 않았다.",
+   "steps": [
+    {
+     "at": {
+      "dong": "64"
+     },
+     "title": "앵커 데스크",
+     "txt": "방송 스튜디오. 앵커가 넥타이를 고쳐 매고 카메라를 본다. \"속보입니다. 오늘 오전, 학생회관 식당에 제육볶음이 재등장했습니다. 현장에 리포터가 나가 있습니다. 리포터?\" 모두가 당신을 본다. 당신 손에 마이크가 쥐여진다.",
+     "choices": [
+      {
+       "label": "\"네, 현장입니다\"",
+       "txt": "PD가 엄지를 든다. \"좋아, 그 톤이야. 이제 진짜 현장으로 가자.\"",
+       "fx": {
+        "xp": 10,
+        "skill": {
+         "talk": 3
+        }
+       },
+       "memo": "관악 속보 현장 리포터가 되었다.",
+       "en": {
+        "label": "\"Yes, I'm on the scene\"",
+        "txt": "The producer gives a thumbs-up. \"Great, that's the tone. Now let's go to the actual scene.\"",
+        "memo": "Became a field reporter for Gwanak Breaking News."
+       }
+      }
+     ],
+     "en": {
+      "title": "The Anchor Desk",
+      "txt": "The broadcast studio. The anchor straightens their tie and faces the camera. \"Breaking news. This morning, spicy pork reappeared at the Student Union cafeteria. We have a reporter on the scene. Reporter?\" Everyone looks at you. A mic is pressed into your hand."
+     }
+    },
+    {
+     "at": {
+      "area": "자하연",
+      "r": 50
+     },
+     "title": "현장 연결: 오리 기자회견",
+     "txt": "자하연. 카메라가 돌아간다. \"네, 저는 지금 자하연에 나와 있습니다. 보시는 것처럼 오리 세 마리가 무사히... 아, 지금 한 마리가 입장을 밝히려는 것 같습니다.\" 오리가 카메라 앞으로 헤엄쳐 온다.",
+     "choices": [
+      {
+       "label": "오리에게 마이크를 댄다",
+       "txt": "\"꽥.\" \"네, 오리 측은 '꽥'이라는 짧은 입장을 밝혔습니다. 이상 자하연에서 전해 드렸습니다.\" PD가 감동한다. 오늘 방송 최고의 장면이다.",
+       "fx": {
+        "xp": 15,
+        "rep": 1
+       },
+       "memo": "오리의 '꽥' 입장문을 생중계했다.",
+       "en": {
+        "label": "Hold the mic out to the duck",
+        "txt": "\"Quack.\" \"Yes, the duck's side has issued a brief statement: 'Quack.' Reporting live from Jahayeon.\" The producer is moved. Best shot of the day.",
+        "memo": "Broadcast the duck's 'quack' statement live."
+       }
+      },
+      {
+       "label": "날씨 리포터로 전환한다",
+       "txt": "\"자하연은 현재 맑음, 바람 약간, 오리 지수 '매우 높음'입니다.\" 오리 지수라는 말이 다음 주 유행어가 된다.",
+       "fx": {
+        "xp": 15,
+        "skill": {
+         "talk": 3
+        }
+       },
+       "memo": "'오리 지수'라는 말을 만들었다.",
+       "en": {
+        "label": "Switch to weather reporting",
+        "txt": "\"Jahayeon is currently sunny with a light breeze, and the duck index is 'very high'.\" 'Duck index' becomes a buzzword next week.",
+        "memo": "Coined the term 'duck index'."
+       }
+      }
+     ],
+     "en": {
+      "title": "Live: The Duck Press Conference",
+      "txt": "Jahayeon. Camera rolling. \"Yes, I'm here at Jahayeon. As you can see, three ducks have safely... oh, one seems to be about to make a statement.\" A duck swims up to the camera."
+     }
+    },
+    {
+     "at": {
+      "key": "GATE"
+     },
+     "title": "교통 정보",
+     "txt": "정문 셔틀 정류장. \"교통 정보입니다. 현재 정문에서 공대 방면 셔틀 대기 줄은 약 40미터, 평소보다 '조금 길다' 수준입니다. 정류장에는 우산을 나눠 주는 어르신이 계시니 참고하시기 바랍니다.\" 지나가던 학생들이 카메라에 브이를 한다.",
+     "en": {
+      "title": "Traffic Report",
+      "txt": "The main gate shuttle stop. \"Here's the traffic report. The shuttle line from the main gate toward Engineering is about 40 meters, 'a bit longer than usual'. Note there's an elder handing out umbrellas at the stop.\" Passing students throw peace signs at the camera."
+     }
+    },
+    {
+     "at": {
+      "dong": "64"
+     },
+     "title": "클로징",
+     "txt": "스튜디오로 돌아온다. 앵커가 마무리한다. \"오늘의 관악 속보였습니다. 세상에 작은 뉴스는 없습니다. 작게 보도된 뉴스가 있을 뿐입니다. 시청해 주신 열두 분, 감사합니다.\" 조회수가 열세 명이 된다. 열세 번째는 당신의 가족이다.",
+     "en": {
+      "title": "Closing",
+      "txt": "Back at the studio. The anchor wraps up. \"That was Gwanak Breaking News. There is no small news, only news reported small. Thank you to our twelve viewers.\" The view count ticks to thirteen. The thirteenth is your family."
+     }
+    }
+   ],
+   "reward": {
+    "xp": 45,
+    "title": "관악 속보 리포터",
+    "badge": [
+     "lg_pd_news",
+     "오리 지수 매우 높음"
+    ],
+    "memory": {
+     "t": "오리 측의 입장",
+     "txt": "자하연 오리가 '꽥'이라는 입장을 밝혔다.",
+     "en": {
+      "t": "The Duck's Statement",
+      "txt": "A Jahayeon duck issued a statement: 'Quack.'"
+     }
+    },
+    "en": {
+     "title": "Gwanak Breaking News Reporter",
+     "badge": [
+      "lg_pd_news",
+      "Duck Index: Very High"
+     ]
+    }
+   },
+   "en": {
+    "name": "Gwanak Breaking News: Live from the Scene",
+    "cat": "Genre Parody",
+    "teaser": "The broadcasting club at the IBK Communication Center is filming campus 'breaking news'. They need a field reporter.",
+    "lore": "(Made-up story) Gwanak Breaking News has an average of twelve viewers. Three are cast members' families. Still, the club airs breaking news every week: 'Three Jahayeon ducks return safely today', 'Spicy pork confirmed back on the cafeteria menu'. There is no small news. Only news reported small.",
+    "src": "Made-up story. Borrows only the tone of genres like nature documentaries, wuxia, dating sims, mysteries, horror, and news; no lines or characters from any specific work."
+   }
+  }
+ ],
+ "events": [
+  {
+   "id": "pd_ev_docu",
+   "t": "내레이션이 들린다",
+   "b": "어디선가 낮고 차분한 목소리. \"...이 개체는 지금 학식 메뉴를 고민하고 있습니다. 결정은 늘 어렵습니다.\"",
+   "roles": [
+    "student",
+    "grad",
+    "staff",
+    "prof"
+   ],
+   "when": {
+    "h": [
+     11,
+     14
+    ],
+    "chance": 0.25
+   },
+   "ch": [
+    {
+     "label": "제육을 고른다",
+     "out": [
+      {
+       "txt": "\"...역시. 이 종은 매운 것을 선호합니다.\"",
+       "fx": {
+        "xp": 8,
+        "st": 10
+       },
+       "en": {
+        "txt": "\"...As expected. This species prefers spice.\""
+       }
+      }
+     ],
+     "en": {
+      "label": "Choose spicy pork"
+     }
+    },
+    {
+     "label": "일부러 샐러드를 고른다",
+     "out": [
+      {
+       "txt": "\"...놀랍습니다. 개체가 예측을 벗어났습니다. 촬영팀이 술렁입니다.\"",
+       "fx": {
+        "xp": 10,
+        "st": 6
+       },
+       "en": {
+        "txt": "\"...Astonishing. The individual has defied prediction. The crew is stirring.\""
+       }
+      }
+     ],
+     "en": {
+      "label": "Pick salad on purpose"
+     }
+    }
+   ],
+   "en": {
+    "t": "You Hear Narration",
+    "b": "A low, calm voice from somewhere: \"...This individual is now deliberating over the cafeteria menu. The decision is always difficult.\""
+   }
+  },
+  {
+   "id": "pd_ev_breaking",
+   "t": "관악 속보",
+   "b": "휴대폰에 알림. '[속보] 버들골 잔디 위 낮잠 인구 역대 최다 기록.'",
+   "roles": [
+    "student",
+    "grad",
+    "staff",
+    "prof",
+    "hiker"
+   ],
+   "when": {
+    "chance": 0.2
+   },
+   "ch": [
+    {
+     "label": "현장으로 간다",
+     "out": [
+      {
+       "txt": "기록 경신에 기여했다.",
+       "fx": {
+        "xp": 8,
+        "st": 12
+       },
+       "en": {
+        "txt": "You contributed to the new record."
+       }
+      }
+     ],
+     "en": {
+      "label": "Head to the scene"
+     }
+    },
+    {
+     "label": "후속 보도를 기다린다",
+     "out": [
+      {
+       "txt": "'[후속] 낮잠 인구 전원 기상, 4교시 출석.'",
+       "fx": {
+        "xp": 6
+       },
+       "en": {
+        "txt": "'[Follow-up] All nappers awake, attending fourth period.'"
+       }
+      }
+     ],
+     "en": {
+      "label": "Wait for follow-up reports"
+     }
+    }
+   ],
+   "en": {
+    "t": "Gwanak Breaking News",
+    "b": "A phone notification: '[Breaking] Record number of nappers on the Beodeulgol lawn.'"
+   }
+  },
+  {
+   "id": "pd_ev_mystery",
+   "t": "사라진 볼펜 사건",
+   "b": "방금까지 쥐고 있던 볼펜이 없다. 탐정의 피가 끓는다.",
+   "roles": [
+    "student",
+    "grad",
+    "staff",
+    "prof"
+   ],
+   "when": {
+    "chance": 0.2
+   },
+   "ch": [
+    {
+     "label": "현장을 재구성한다",
+     "out": [
+      {
+       "p": 0.7,
+       "txt": "범인은 당신의 귀였다. 볼펜은 귀에 꽂혀 있었다.",
+       "fx": {
+        "xp": 10
+       },
+       "en": {
+        "txt": "The culprit was your ear. The pen was tucked behind it."
+       }
+      },
+      {
+       "txt": "볼펜은 끝내 나오지 않았다. 미제 사건으로 남는다.",
+       "fx": {
+        "xp": 6
+       },
+       "en": {
+        "txt": "The pen never turned up. A cold case."
+       }
+      }
+     ],
+     "en": {
+      "label": "Reconstruct the scene"
+     }
+    },
+    {
+     "label": "새 볼펜을 꺼낸다",
+     "out": [
+      {
+       "txt": "필통에 똑같은 볼펜이 다섯 자루. 범인은 과거의 당신이었다.",
+       "fx": {
+        "xp": 6
+       },
+       "en": {
+        "txt": "Five identical pens in your pencil case. The culprit was past you."
+       }
+      }
+     ],
+     "en": {
+      "label": "Take out a new pen"
+     }
+    }
+   ],
+   "en": {
+    "t": "The Case of the Missing Pen",
+    "b": "The pen you were just holding is gone. Your detective blood boils."
+   }
+  }
+ ],
+ "apparitions": [
+  {
+   "id": "ap_pd_crew",
+   "at": {
+    "key": "SU",
+    "r": 45
+   },
+   "look": "figure",
+   "label": "🎥",
+   "title": "수풀 속 촬영팀",
+   "once": "day",
+   "txt": "학생회관 앞 화단에 위장복을 입은 사람들이 엎드려 있다. 망원 렌즈가 식당 입구를 향한다. \"...쉿. 무리가 이동합니다.\" 점심시간이다.",
+   "hint": "학생회관 앞 화단에 누가 숨어 있다는데...",
+   "fx": {
+    "xp": 8
+   },
+   "en": {
+    "title": "The Film Crew in the Bushes",
+    "txt": "People in camouflage lie prone in the Student Union flowerbed, a telephoto lens aimed at the cafeteria entrance. \"...Shh. The herd is moving.\" It's lunchtime.",
+    "hint": "Someone's hiding in the flowerbed outside the Student Union..."
+   }
+  },
+  {
+   "id": "ap_pd_master",
+   "at": {
+    "hike": "pagoda",
+    "r": 30
+   },
+   "look": "figure",
+   "label": "🥋",
+   "title": "바위 위의 고수",
+   "once": "day",
+   "txt": "바위 위에 한 다리로 선 등산객이 있다. 무협지 속 고수 같다. 가까이 가 보니 신발 속 돌멩이를 빼는 중이었다. 그래도 균형 감각은 고수급이다.",
+   "hint": "산길 바위 위에 고수가 서 있다는데...",
+   "fx": {
+    "xp": 10
+   },
+   "en": {
+    "title": "The Master on the Rock",
+    "txt": "A hiker stands on one leg atop a rock, like a master from a martial arts novel. Up close, they're shaking a pebble out of their shoe. Still, their balance is master-level.",
+    "hint": "A master stands on a rock along the trail..."
+   }
+  },
+  {
+   "id": "ap_pd_tvghost",
+   "at": {
+    "dong": "1",
+    "r": 40
+   },
+   "look": "ghost",
+   "label": "📄",
+   "title": "복도를 떠도는 하얀 것",
+   "when": {
+    "night": true
+   },
+   "once": "day",
+   "txt": "인문관 복도에 하얀 것이 둥실 떠다닌다. 숨을 죽이고 다가가 보니 창문 틈 바람에 날리는 휴강 공지였다. 내일 1교시 휴강. 오늘 밤 가장 기쁜 유령이다.",
+   "hint": "밤, 인문관 복도에 하얀 것이 떠다닌다는데...",
+   "fx": {
+    "xp": 12
+   },
+   "en": {
+    "title": "The White Thing Drifting in the Hallway",
+    "txt": "Something white floats along the Humanities hallway. You creep closer: a class-cancellation notice fluttering in a draft. Tomorrow's first period is cancelled. The happiest ghost tonight.",
+    "hint": "At night, something white drifts in the Humanities hallway..."
+   }
+  }
+ ],
+ "eggs": [
+  {
+   "id": "egg_pd_quack",
+   "name": "오리 측 입장",
+   "code": "news",
+   "at": {
+    "area": "자하연",
+    "r": 50
+   },
+   "hint": "자하연에서 보도를 시작하는 영어 한 단어.",
+   "txt": "오리 한 마리가 헤엄쳐 와 당신 앞에 멈춘다. \"꽥.\" 짧지만 단호한 입장이다. 기자 정신이 끓어오른다.",
+   "fx": {
+    "xp": 12
+   },
+   "en": {
+    "name": "The Duck's Statement",
+    "hint": "At Jahayeon, one English word that starts a broadcast.",
+    "txt": "A duck swims up and stops before you. \"Quack.\" Brief but firm. Your journalistic spirit boils."
+   }
+  },
+  {
+   "id": "egg_pd_docu",
+   "name": "내레이션",
+   "at": {
+    "key": "BUDLE"
+   },
+   "stay": 30,
+   "hint": "버들골에 오래 누워 있으면 어디선가 낮은 목소리가...",
+   "txt": "어디선가 낮은 목소리. \"...이 개체는 30초째 움직이지 않고 있습니다. 광합성을 하는 것으로 보입니다.\" 당신은 계속 움직이지 않는다. 광합성 중이니까.",
+   "fx": {
+    "xp": 12,
+    "st": 10
+   },
+   "en": {
+    "name": "Narration",
+    "hint": "Lie on Beodeulgol long enough and a low voice comes from somewhere...",
+    "txt": "A low voice from somewhere: \"...This individual has not moved for 30 seconds. It appears to be photosynthesizing.\" You keep still. You're photosynthesizing, after all."
+   }
+  },
+  {
+   "id": "egg_pd_yogurt",
+   "name": "냉장고 속 쪽지",
+   "code": "yogurt",
+   "at": {
+    "dong": "500"
+   },
+   "hint": "대학원연구동에서 사라진 그것을 영어로.",
+   "txt": "냉장고 문에 쪽지가 붙어 있다. '요구르트 실종 사건 이후 냉장고 정리 당번표가 코팅되었습니다.' 그 옆에 요구르트 하나. '같이 드세요.'",
+   "fx": {
+    "xp": 10,
+    "item": "pd_yogurt"
+   },
+   "en": {
+    "name": "A Note in the Fridge",
+    "hint": "At the Graduate Research Building, the thing that vanished, in English.",
+    "txt": "A note on the fridge door: 'Since the Yogurt Incident, the cleaning rota has been laminated.' Beside it, a yogurt: 'Please share.'"
+   }
+  },
+  {
+   "id": "egg_pd_wuxia",
+   "name": "포권",
+   "code": "kungfu",
+   "at": {
+    "hike": "jaun"
+   },
+   "hint": "깔딱고개에서 무술을 영어로 외쳐 봐.",
+   "txt": "어디선가 지팡이 두 개가 땅을 '탁' 짚는 소리. 바람결에 목소리. \"보폭은 좁게, 발은 평평하게.\" 다리에 힘이 조금 돌아온다.",
+   "fx": {
+    "xp": 12,
+    "st": 15
+   },
+   "en": {
+    "name": "Fist-and-Palm Salute",
+    "hint": "On the steep pass, shout martial arts in English.",
+    "txt": "From somewhere, two trekking poles strike the ground. A voice on the wind: \"Short strides, flat feet.\" A little strength returns to your legs."
+   }
+  },
+  {
+   "id": "egg_pd_boo",
+   "name": "하나도 안 무서운 유령",
+   "code": "boo",
+   "at": {
+    "dong": "2"
+   },
+   "when": {
+    "night": true
+   },
+   "hint": "밤의 인문관에서 유령 소리를 영어로 내 봐.",
+   "txt": "천장 불이 '딸깍' 켜진다. 센서가 당신의 목소리에 반응했다. 무섭지 않다. 오히려 밝아졌다.",
+   "fx": {
+    "xp": 10
+   },
+   "en": {
+    "name": "A Totally Unscary Ghost",
+    "hint": "At the night Humanities Building, make a ghost sound in English.",
+    "txt": "The ceiling light clicks on. The sensor reacted to your voice. Not scary. If anything, brighter."
+   }
+  }
+ ],
+ "chatter": [
+  {
+   "lines": [
+    "학생회관 앞에 다큐 찍는 사람들 있어. 우리를 '개체'라고 불러.",
+    "관악산 입구 고수가 신발 끈부터 묶으래.",
+    "약수정 물 마시면 내공이 회복된대. 갈증은 확실히 회복돼.",
+    "관정관 창가 자리 호감도 MAX 찍는 법 알아? 창밖을 봐.",
+    "우리 연구실 요구르트 사건, 범인이 당번표였대.",
+    "밤에 인문관 가면 불이 따라와. 센서야.",
+    "시험 공지 보고 비명 지른 조교 얘기 들었어?",
+    "관악 속보 시청자가 열두 명에서 열세 명 됐대.",
+    "오늘 오리 지수 매우 높음.",
+    "깔딱고개는 보폭 좁게, 발 평평하게. 무림의 비급이래.",
+    "내려갈 때가 더 위험하대. 무릎을 아껴.",
+    "탐정 놀이 하던 선배가 결국 요구르트 네 개 사 왔어.",
+    "공포 체험 갔는데 제일 무서운 게 시험 범위였어.",
+    "버들골에 오래 누워 있으면 광합성 한대. 다큐 내레이션으로.",
+    "창가 자리한테 콘센트 때문이라고 했더니 현실 엔딩 나왔어.",
+    "인문관 복도 하얀 거, 휴강 공지였대. 최고의 유령.",
+    "방송부가 셔틀 줄 길이 생중계했어. 40미터래.",
+    "다큐 팀이 학식 줄을 '대이동'이라고 불렀어."
+   ],
+   "en": {
+    "lines": [
+     "There's a documentary crew outside the Student Union. They call us 'individuals'.",
+     "The master at the Gwanaksan entrance says to tie your shoelaces first.",
+     "Drinking Yaksujeong water restores inner energy. It definitely restores thirst.",
+     "Know how to max affection with the Gwanjeong window seat? Look outside.",
+     "Our lab's yogurt case, the culprit was the cleaning rota.",
+     "At night in the Humanities Building, the lights follow you. Sensors.",
+     "Heard about the TA who screamed at an exam notice?",
+     "Gwanak Breaking News went from twelve to thirteen viewers.",
+     "Duck index very high today.",
+     "Steep pass: short strides, flat feet. The martial world's secret.",
+     "The way down is more dangerous. Cherish your knees.",
+     "The senior playing detective ended up buying four yogurts.",
+     "Went on a scare walk and the scariest thing was the exam scope.",
+     "Lie on Beodeulgol long enough and you photosynthesize. Per the documentary narration.",
+     "I told the window seat it was for the outlet and got the Realistic Ending.",
+     "The white thing in the Humanities hallway was a cancellation notice. Best ghost ever.",
+     "The broadcasting club livestreamed the shuttle line. 40 meters.",
+     "The documentary crew called the cafeteria line 'the great migration'."
+    ]
+   }
+  },
+  {
+   "when": {
+    "night": true
+   },
+   "lines": [
+    "밤의 인문관 괴담 들으러 갈래? 하나도 안 무섭대.",
+    "밤에 자연과학관 창밖에 점 하나 떠다닌대. 이상치 정령이래."
+   ],
+   "en": {
+    "lines": [
+     "Want to go hear the night Humanities ghost stories? Totally unscary, apparently.",
+     "A lone dot floats outside the Natural Sciences windows at night. The outlier spirit."
+    ]
+   }
+  }
+ ],
+ "en": {
+  "name": "Genre Parodies",
+  "about": "Nature-documentary narration, wuxia hiking, dating sim with a library seat, yogurt detective, unscary horror, Gwanak breaking news. All made up."
+ }
+}

@@ -59,3 +59,4 @@
 - [gwanak-vehicles](gwanak-vehicles.md) — 내 탈것과 레이싱 vehicles.js: 가격 근거, 사딸라 흥정, 운전과 충돌, 보행자 정지, VehPose 자세, 유지비와 단속, 코스와 고스트, net r 필드
 - [gwanak-pungsan](gwanak-pungsan.md) — 버들골 풍산마당 원형극장 pungsan.js(?pungsan=0): 객석, 금속 날개 셸, 광장, b.mesh 재사용, b.p 셸 띠, Roads.lift 감싸 걷는 높이, 무대 조명, 객석 E, real-details.js 와 경계(반경 36m)
 - [gwanak-asset-lib](gwanak-asset-lib.md) — CC0 에셋 라이브러리 asset-lib.js(window.AssetLib): models/cc0/library.json 43종(동물, 탈것, 기숙사 가구, 음식 소품, 야외, 식물), get/make/instance/near 지연 로딩, 캠퍼스 꾸미기(거치대, 새 무리, 축제 천막, 강아지 산책), 출처 project/docs/asset-sources.md
+- [gwanak-sangsan](gwanak-sangsan.md) — 상산수리과학관(129동) sangsan.js(?sangsan=0): 원통 석재 타워(외곽선 내접원으로 위치), 곡면 저층부, 캐노피, 현판, 소나무, 그리기 호출 최대 4, 이름표 '상산수리과학관 (129동)'

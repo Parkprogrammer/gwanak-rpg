@@ -15,6 +15,8 @@ fieldset{border:1px solid #ffffff22;border-radius:12px;margin:12px 0;padding:10p
 <fieldset><legend>공지</legend><div class="row"><input id="nm" placeholder="모두에게 보일 공지 (비우면 내림)" size="50"><input id="nmin" type="number" placeholder="분(0=계속)" style="width:110px">
 <button onclick="go({op:'notice',m:v('nm'),mins:+v('nmin')||0})">공지 올리기</button></div></fieldset>
 <fieldset><legend>신고</legend><div class="row"><button onclick="go({op:'reports',n:100})">최근 신고</button><button onclick="if(confirm('신고 목록을 비울까요?'))go({op:'clearReports'})">목록 비우기</button></div></fieldset>
+<fieldset><legend>건의함</legend><div class="row"><button onclick="go({op:'suggests',n:100})">최근 건의</button><input id="sseq" type="number" placeholder="건의 번호(seq)" style="width:150px"><button onclick="if(confirm('이 건의를 지울까요?'))go({op:'delSuggest',seq:+v('sseq')})">지우기</button></div>
+<p style="margin:4px 0;color:#f3ecd9aa">건의는 하루 한 번 공개 저장소의 suggestions/inbox 로 옮겨집니다. 옮겨지기 전에 지우면 저장소에 올라가지 않아요.</p></fieldset>
 <fieldset><legend>캐릭터</legend>
 <div class="row"><input id="q" placeholder="이름·학번·id"><button onclick="go({op:'find',q:v('q')})">찾기</button></div>
 <div class="row"><input id="id" placeholder="대상 id 또는 학번">

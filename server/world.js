@@ -51,6 +51,11 @@ async function pbkdf2(key, salt, it) {
 
 const BAD = ["시발", "씨발", "씨바", "병신", "좆", "존나", "개새", "미친놈", "니미", "엠창", "느금", "fuck", "shit", "bitch", "썅", "지랄"];
 const RESERVED = ["관리자", "운영자", "admin", "gm", "운영", "system", "시스템", "총장"];
+/* 건의함: 로그인 없이 남기는 짧은 건의. 공개 저장소(suggestions/)로 옮겨지므로 연락처·학번·링크처럼 보이는 것은 받는 자리에서 가린다 */
+const SUG_KINDS = ["joke", "meme", "place", "bug", "etc"];
+const SUG_KEEP = 2000, SUG_DAY_CAP = 400, SUG_GAP = 20000, SUG_PER_DAY = 12;
+const scrub = s => clean(String(s)).replace(/https?:\/\/\S+|www\.\S+/gi, "[링크]").replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "[메일]").replace(/\d[\d\s-]{6,}\d/g, "[번호]");
+const sugKey = seq => "sg:" + String(seq).padStart(8, "0");
 const REASONS = { abuse: "욕설·괴롭힘", spam: "도배", name: "불쾌한 이름", cheat: "부정행위", privacy: "개인정보 노출", etc: "기타" };
 const BOSSES = [
   { k: "midterm", name: "중간고사 괴물", hp: 400 },
@@ -152,6 +157,10 @@ export class World {
     this.chatLogs = new Map();   // 채널 -> 최근 전체 채팅 30개(새 접속자에게)
     this.notice = null;          // 관리자 공지 {m, until, at}
     this.reports = [];           // 최근 신고 200개
+    this.sugSeq = 0;             // 건의 일련번호(저장 키 sg:00000001 …  "s:"는 세이브 묶음이 쓴다)
+    this.sugReady = null;
+    this.sugDay = { d: -1, n: 0, by: new Map() };   // 오늘 받은 수, 보낸 곳별 횟수(메모리에만 둔다)
+    this.sugLast = [];           // 최근 건의 글 50개(같은 글 도배 막기)
   }
   /* 공동 이벤트·채팅만 읽는다(가볍다). 알람으로 깨어났을 때는 이것만으로 충분하다. */
   initEv() {
@@ -625,6 +634,43 @@ export class World {
     await this.persist(c);
     send({ t: "reported", id: c.id, msg: `신고를 접수했어요. (${REASONS[why]})${auto ? " 여러 신고가 모여 그 캐릭터의 채팅을 잠시 막았어요." : ""}` });
   }
+  /* ── 건의함 ── who는 도배를 막는 구분값(IP 등)으로만 쓰고 저장하지 않는다.
+     캐릭터를 읽는 init()을 부르지 않는다(건의 한 건 때문에 저장소 전체를 읽지 않게). 일련번호만 읽는다. */
+  sugInit() {
+    if (!this.sugReady) this.sugReady = (async () => { try { this.sugSeq = +(await this.store.get("meta:sugSeq")) || 0; } catch (e) {} })();
+    return this.sugReady;
+  }
+  async suggest(who, a) {
+    await this.sugInit();
+    a = a && typeof a === "object" ? a : {};
+    const bad = (status, msg) => ({ status, body: { ok: false, msg } });
+    const text = scrub(clampStr(a.text, 300));
+    if ([...text].length < 4) return bad(400, "조금만 더 길게 적어 주세요.");
+    const t = now(), day = Math.floor((t + KST) / 864e5);
+    if (this.sugDay.d !== day) this.sugDay = { d: day, n: 0, by: new Map() };
+    const key = hash("sug:" + who), u = this.sugDay.by.get(key) || { n: 0, last: 0 };
+    if (t - u.last < SUG_GAP) return bad(429, "건의는 20초에 한 번만 보낼 수 있어요.");
+    if (u.n >= SUG_PER_DAY) return bad(429, "오늘은 건의를 충분히 보냈어요. 내일 또 부탁해요.");
+    if (this.sugDay.n >= SUG_DAY_CAP) return bad(429, "오늘 건의함이 가득 찼어요. 내일 다시 넣어 주세요.");
+    u.n++; u.last = t; this.sugDay.by.set(key, u);
+    if (this.sugLast.includes(text)) return { status: 200, body: { ok: true, dup: true, msg: "이미 받은 건의예요. 고마워요!" } };
+    this.sugDay.n++; this.sugLast.push(text); if (this.sugLast.length > 50) this.sugLast.shift();
+    const seq = ++this.sugSeq;
+    const it = { seq, at: t, kind: SUG_KINDS.includes(a.kind) ? a.kind : "etc", text, nick: scrub(clampStr(a.nick, 12)) || "익명",
+      where: scrub(clampStr(a.where, 24)), role: ROLES.includes(a.role) ? a.role : "", ref: scrub(clampStr(a.ref, 120)) };
+    await this.store.put(sugKey(seq), it);
+    await this.store.put("meta:sugSeq", seq);
+    if (seq > SUG_KEEP) await this.store.del(sugKey(seq - SUG_KEEP));   // 오래된 것은 하나씩 밀어낸다
+    return { status: 200, body: { ok: true, seq, msg: "건의를 접수했어요. 고마워요!" } };
+  }
+  /* since 다음 번호부터 차례로 읽는다(목록 전체를 훑지 않는다). 지워진 번호는 건너뛴다 */
+  async suggestions(since, n) {
+    await this.sugInit();
+    since = Math.floor(num(since, 0, 1e12, 0)); n = num(n, 1, 500, 200);
+    const items = [];
+    for (let q = Math.max(since, this.sugSeq - SUG_KEEP) + 1; q <= this.sugSeq && items.length < n; q++) { const v = await this.store.get(sugKey(q)); if (v && v.seq === q) items.push(v); }
+    return { ok: true, seq: this.sugSeq, items };
+  }
   async renameChar(c, name) {
     this.nameDel(c);
     c.oldNames = [c.name, ...(c.oldNames || [])].slice(0, 5); c.name = name; c.renamedAt = now();
@@ -695,6 +741,8 @@ export class World {
         }
         case "reports": return ok({ reports: this.reports.slice(-num(a.n, 1, 200, 50)).reverse() });
         case "clearReports": this.reports = []; await this.store.put("meta:reports", []); return ok();
+        case "suggests": { const r = await this.suggestions(Math.max(0, this.sugSeq - num(a.n, 1, 500, 50)), 500); return ok({ seq: r.seq, suggests: r.items.reverse() }); }
+        case "delSuggest": { await this.sugInit(); await this.store.del(sugKey(num(a.seq, 0, 1e12))); return ok(); }
         case "find": { const q = clampStr(a.q, 40).toLowerCase(); const r = [...this.chars.values()].filter(c => c.id === a.q || c.sid === normSid(a.q) || c.name.toLowerCase().includes(q)).slice(0, 30).map(info); return ok({ chars: r }); }
         case "mute": { const c = need(); c.mutedUntil = num(a.mins, 0, 60 * 24 * 30, 60) ? now() + num(a.mins, 0, 60 * 24 * 30, 60) * 60e3 : 0; await this.persist(c);
           if (c.mutedUntil) this.bcast({ t: "err", code: "muted", msg: `운영자가 채팅을 ${Math.round((c.mutedUntil - now()) / 60000)}분 동안 막았어요.` }, null, k => k.st.id === c.id); return ok({ char: info(c) }); }
@@ -707,7 +755,7 @@ export class World {
           await this.renameChar(c, name); c.renamedAt = 0; await this.persist(c); return ok({ char: info(c) }); }
         case "freeSid": { const c = need(); this.bySid.delete(c.sid); c.sid = this.newSid(c.role); c.sidOwn = false; this.bySid.set(c.sid, c.id); await this.persist(c); return ok({ char: info(c) }); }
         case "delete": { const c = need(); await this.removeChar(c, "운영자가 캐릭터를 지웠어요."); return ok(); }
-        default: return { status: 400, body: { ok: false, msg: "op: stats|notice|reports|clearReports|find|mute|ban|kick|rename|freeSid|delete" } };
+        default: return { status: 400, body: { ok: false, msg: "op: stats|notice|reports|clearReports|suggests|delSuggest|find|mute|ban|kick|rename|freeSid|delete" } };
       }
     } catch (e) { if (e && e.status) return e; throw e; }
   }
@@ -775,4 +823,4 @@ export class World {
   }
 }
 
-export const _test = { pbkdf2, PRES_HASH, tagOf, validName, kst, clean, sanitizeSched, validPin, SID_RE, validOwnSid, maskSid, CH_CAP };
+export const _test = { scrub, SUG_KINDS, pbkdf2, PRES_HASH, tagOf, validName, kst, clean, sanitizeSched, validPin, SID_RE, validOwnSid, maskSid, CH_CAP };

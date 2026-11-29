@@ -101,5 +101,19 @@ const bb = w.bossPub(b.st.ch); await msg(b, { t: "hit", id: bb.id, d: 10 }); ok(
 const hp1 = w.bosses.get(b.st.ch).hp; await msg(b, { t: "hit", id: bb.id, d: 40 }); ok(w.bosses.get(b.st.ch).hp === hp1, "hit within 450ms ignored");
 Date.now = realNow;
 
+// 건의함: 접수·개인정보 가리기·도배 제한·내려받기·운영 삭제
+ok(_test.scrub("연락 010-1234-5678 / 2023-12345 / a@b.kr / https://x.y") === "연락 [번호] / [번호] / [메일] / [링크]", "suggest scrub");
+let sg = await w.suggest("ip1", { kind: "joke", text: "공대생이 관악산보다 자주 오르는 산은? 계산", nick: "자하연오리", where: "자하연", role: "student", ref: "x" });
+ok(sg.status === 200 && sg.body.seq === 1 && db["sg:00000001"].kind === "joke" && db["sg:00000001"].nick === "자하연오리" && !("ip" in db["sg:00000001"]), "suggest stored");
+sg = await w.suggest("ip1", { text: "바로 또 보내기" }); ok(sg.status === 429, "suggest gap per sender");
+sg = await w.suggest("ip2", { text: "짧" }); ok(sg.status === 400, "suggest too short");
+sg = await w.suggest("ip2", { kind: "해킹", text: "제 번호는 010 1234 5678 이에요 시발", nick: "", role: "nope" });
+ok(sg.status === 200 && db["sg:00000002"].kind === "etc" && /\[번호\]/.test(db["sg:00000002"].text) && !/시발/.test(db["sg:00000002"].text) && db["sg:00000002"].nick === "익명" && db["sg:00000002"].role === "", "suggest sanitized");
+sg = await w.suggest("ip3", { text: "공대생이 관악산보다 자주 오르는 산은? 계산" }); ok(sg.status === 200 && sg.body.dup && !db["sg:00000003"], "suggest dup not stored");
+sg = await w.suggestions(1, 500); ok(sg.ok && sg.seq === 2 && sg.items.length === 1 && sg.items[0].seq === 2, "suggestions since");
+r = await w.admin("secret-key", { op: "suggests" }); ok(r.body.suggests.length === 2 && r.body.suggests[0].seq === 2, "admin suggests");
+r = await w.admin("secret-key", { op: "delSuggest", seq: 2 }); ok((await w.suggestions(0)).items.length === 1, "admin delSuggest");
+{ const w2 = new World(store, {}); const r2 = await w2.suggestions(0); ok(w2.sugSeq === 2 && r2.items.length === 1 && !w2.ready, "suggest seq survives restart, no full init"); }
+
 console.log(`server: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

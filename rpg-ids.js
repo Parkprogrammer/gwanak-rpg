@@ -436,7 +436,7 @@ function issue(id){const c=catOf(id),ro=A.ROLES[id],had=J.wallet[id];
   if(id==="prof"&&!had&&!(R.started&&R.role==="prof"))return profPick();
   const subs=c.subs&&!had?`<p style="margin-top:8px"><b>소속 고르기</b></p><div class="jsub" id="jsub"></div>`:c.subs?`<p class="note">소속: ${E(subName(id))}</p>`:"";
   G.cardOpen(`${c.hi} ${c.hand}`,`${ro.icon} ${ro.name} 신분증 ${had?"· Lv "+had.lv:"발급"}`,
-   `<p class="jq">${E(GREET[id]||"\"그래, 들어가 보게.\"")}</p><p>${E(ro.pitch)}</p>
+   `<p class="jq">${E((Array.isArray(GREET[id])?pk(GREET[id]):GREET[id])||"\"그래, 들어가 보게.\"")}</p><p>${E(ro.pitch)}</p>
     <dl class="sum"><dt>시작하는 곳</dt><dd>${E(c.from)}</dd><dt>능력</dt><dd>${E(ro.ability)}</dd><dt>약점</dt><dd>${E(c.weak)}</dd></dl>${subs}
     <ul>${ro.goals.map(g=>`<li>${E(g[1])}${g[2]>1?" "+g[2].toLocaleString():""}</li>`).join("")}</ul>`);
   if(c.subs&&!had){if(!J.sub[id])J.sub[id]=c.subs[0][0];const el=$("jsub");const draw=()=>{el.innerHTML="";for(const [k,n,d] of c.subs){const b=document.createElement("button");b.type="button";b.className=J.sub[id]===k?"on":"";b.innerHTML=`<b>${E(n)}</b><br><small>${E(d)}</small>`;b.onclick=()=>{J.sub[id]=k;draw();};el.appendChild(b);}};draw();}
@@ -447,12 +447,17 @@ function profPick(){const cols=[...new Set(G.COURSES.filter(c=>G.isUG(c)&&c.cap>
     const b=document.createElement("button");b.type="button";b.innerHTML=`<b>${E(col)}</b><br><small>${deps.length}개 학과</small>`;b.onclick=()=>go("prof",{dept:pk(deps)});$("colGrid").appendChild(b);}
   G.act("뒤로",()=>R.started?wallet():gate());}
 function go(id,opt){if(R.started&&R.role!==id&&!near(PT.gate(),90)){G.skipMinutes(30);G.toast("정문까지 다녀왔다 (30분)");}begin(id,opt);}
-const GREET={student:"\"합격통지서라… 그 'ㄱㅅㄷ'을 '샤'라고 읽었다간 선배들이 웃을 걸세.\"",grad:"\"실험 노트구먼. 저 위 연구동은 밤에도 불이 안 꺼지지. 몸 챙기게.\"",
- staff:"\"공무원증이구먼. 이 학교가 굴러가는 건 자네들 덕이지. 여섯 시엔 꼭 퇴근하게.\"",hiker:"\"등산 스틱이라. 산은 저 뒤일세. 학교를 가로질러 가는 게 제일 빠르지. 해 지기 전엔 내려오게.\"",
+/* 값이 배열이면 볼 때마다 하나를 고른다(새내기 첫인사는 여러 벌) */
+const GREET={student:["\"합격통지서라… 축하하네. 저 문의 'ㄱㅅㄷ'은 '국립 서울 대학교'일세. 한 학기만 다녀 보게. '걸어서 산을 등반'으로 읽힐 테니.\"",
+  "\"합격통지서라… 고향에선 전교 1등이었겠구먼. 저 문을 넘으면 강의실 하나에 전교 1등이 이백 명일세. 그래서 다들 저 문을 '샤'라고 부르지. 자존심이 샤르르 녹거든.\"",
+  "\"합격통지서라… 오늘까지만 실컷 자랑하게. 내일부터 자네 손에 쥐어질 종이는 수강신청 대기번호뿐일세.\"",
+  "\"합격통지서구먼. 그런데 자네, 등산화는 챙겼는가? …농담 같지? 3월 말에 다시 얘기하세.\""],
+ grad:"\"실험 노트구먼. 저 위 연구동은 밤에도 불이 안 꺼지지. 졸업은 언제냐고? …허허, 그건 묻는 게 아닐세. 몸이나 챙기게.\"",
+ staff:"\"공무원증이구먼. 이 학교가 굴러가는 건 자네들 덕이지. 여섯 시엔 꼭 퇴근하게.\"",hiker:"\"등산 스틱이라. 산은 저 뒤일세. 걱정 말게, 여기 학생들도 매일 등산을 하네. 저들은 그걸 '등교'라고 부르지. 해 지기 전엔 내려오게.\"",
  rider:"\"헬멧을 보니 바쁜 사람이구먼. 여기 건물은 이름 말고 번호로 찾아야 하네. 301동이 제일 높은 데 있어.\"",guard:"\"손전등… 밤의 관악을 보는 사람이구먼. 버들골에서 누가 술을 권하거든 이름을 물어보게.\"",
  driver:"\"운전대를 잡았구먼. 학생들이 중간에 세워 달라고 할 걸세. 뭐라고 대답할지는 알지?\"",cook:"\"국자라. 천 원짜리 아침 한 끼가 이 학교를 버티게 하지. 한 국자 더 주는 건 자네 재량일세.\"",
  exchange:"\"먼 데서 왔구먼. 말이 좀 안 들려도 걱정 말게. 밥을 같이 먹으면 금방 들리네.\"",gosi:"\"법전이 손때가 탔구먼. 하루도 거르지 않는 사람을 산이 좋아하지.\"",
- alum:"\"졸업장… 오랜만일세. 많이 변했지? 자네 다니던 건물은 아마 없을 걸세.\"",visitor:"\"명찰을 보니 견학 온 학생이구먼. 정문에서 사진부터 찍게. 기운이 좋은 자리야.\"",
+ alum:"\"졸업장… 오랜만일세. 많이 변했지? 자네 다니던 건물은 아마 없을 걸세. 공사 펜스만 그 자리 그대로지.\"",visitor:"\"명찰을 보니 견학 온 학생이구먼. 정문에서 사진부터 찍게. 기운이 좋은 자리야.\"",
  resident:"\"산책 줄이구먼. 강아지는 이 학교 지리를 자네보다 잘 알 걸세.\"",duck:"\"…꽥? 허허, 자하연 식구구먼. 빵은 받아먹지 말게. 배탈 나네.\"",cat:"\"…야옹? 허허, 자네는 물어볼 것도 없지. 들어가게. 짠 음식은 받아먹지 말고.\"",
  pungsu:"\"패철을 들었구먼. 드디어 보이는가? 이 학교가 뭘 누르고 있는지.\""};
 function wallet(){const n=ringCount();const tot=CAT.length;const cur=R.started?A.roleOf():null;

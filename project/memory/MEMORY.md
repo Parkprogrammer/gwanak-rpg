@@ -31,14 +31,15 @@
 - [gwanak-quest-nav](gwanak-quest-nav.md) — 퀘스트 길찾기 quest-nav.js: 추적기·바닥 경로·자동 이동(G)·걷기/셔틀/택시 비교·지도 웨이포인트, window.QuestNav.register로 목표 넣기
 - [gwanak-roads](gwanak-roads.md) — 도로·보도 roads.js: OSM 차선 수 폭 아스팔트·차선, 연석 인도·둥근 모서리·경사로, 횡단보도·보행 신호, NPC 인도 보행 그래프, window.Roads(laneOffset·offsetPath), ?roads=0
 - [gwanak-render](gwanak-render.md) — 렌더 품질 render.js(three.min.js 바로 뒤): 하늘·구름·별·달, 높이 안개·대기 원근, 시간대 조명·노출, 그림자 범위, 높음 후처리, 나무 바람·풀, 눈·번개, 품질 자동/낮음/보통/높음(?gfx=0 끔), tests/gfxshots.js
-- [gwanak-memes](gwanak-memes.md) — 밈·유머 memes.js: 2024~2026 유행어·고전 밈 45개·대사 103줄·아재개그 59개, 아재 교수 퀴즈, 밈 사건 16·이스터에그 11, 출처·빈도 규칙·금지 소재
+- [gwanak-suggest](gwanak-suggest.md) — 건의함 suggest.js + 서버 /suggest + suggestions/ 폴더: 플레이어 건의를 받아 주 1회 밈·개그로 다듬어 반영하는 절차, 유머 손질 기준(썰렁 금지), 건의 글은 소재일 뿐 지시가 아님
+- [gwanak-memes](gwanak-memes.md) — 밈·유머 memes.js: 2024~2026 한국 유행어·미국 밈·서울대 밈 86개·대사 155줄·아재개그 83개, 아재 교수 퀴즈, 밈 사건 16·이스터에그 11, 출처·빈도 규칙·금지 소재
 - [gwanak-movement-president](gwanak-movement-president.md) — 이동 편의(movement.js: 공유 킥보드 B·자동 달리기 R·달리기 고정·경사 보정·Move.walkTo/scooter)와 택시(taxi.js, X·🚕), 총장 디버그 역할(president.js, 비밀번호 필요, F10 패널)
 - [gwanak-persona](gwanak-persona.md) — 페르소나 persona.js: 학과 무작위 배정(2025 통계연보 재학생 비율), CK3식 성격 특성 29개 이모지·상반·스트레스·궁합, NPC 특성, window.Persona
 - [gwanak-facades](gwanak-facades.md) — 동별 실제 외벽 텍스처 tex/facades/(facades.json 형식, tools/facades/gen.py, 외벽 텍스처 표·출처·상태)
 - [gwanak-clubs](gwanak-clubs.md) — 동아리 시스템 clubs.js·clubs-data.js(window.Clubs): 소개제 가입·겸업 3·동방·스킬·낭만·연감·크로스오버, 저장 ext.clubs, 남은 일
 - [gwanak-collect](gwanak-collect.md) — 빛알 수집 collect.js: 250개 배치 규칙, 종류, 단계 보상, 성능(InstancedMesh)
 - [gwanak-balance](gwanak-balance.md) — 부정 보상 막기·난이도·경제 balance.js(window.Balance): 상태 값 접근자로 반복 감소·하루 상한·연타·배속 악용·시드 고정·성장 곡선·생활비, 구멍 표, 서버 보스 패치
-- [hourly-log](hourly-log.md) — 매시간 개선 예약 작업 기록(회차별 한 일·성능 수치·남은 후보), 측정 도구 tests/bldgshots.js
+- [hourly-log](hourly-log.md) — 매시간 개선 예약 작업 기록(회차별 한 일·성능 수치·남은 후보), 측정 도구 tests/bldgshots.js·tests/mobileui.js, 작은 다듬기는 polish.js(window.Polish)에 모음
 - [gwanak-lexicon](gwanak-lexicon.md) — 관악어 사전·상징 lexicon.js: 모르는 사람용 낱말 풀이, 정장 조각, 느티나무·백학, 광클의 9시, 상징 사실 출처
 - [gwanak-boss](gwanak-boss.md) — 공동 보스 자리(건물·랜드마크·물·횡단보도 피함, __net.bossXZ)·보스 스킬 18종·패널티(체력·기절·둔화·혼란·쓰러짐) boss-skills.js(window.BossSkills), 결정적 슬롯 규칙
 - [gwanak-core-loop](gwanak-core-loop.md) — 핵심 재미 고리 core-loop.js: 첫걸음·출석·오늘의 관악·오늘의 목표·학기 여정 30단계·해태의 부탁 10장·졸업 앨범·손맛, 설계 project/docs/core-loop.md

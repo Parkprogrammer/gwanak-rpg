@@ -309,7 +309,7 @@ function buildSite301(hAt,onRoad){const A=Acc(),U=regUV(REG.plain),up=[0,1,0];
     q([[x,py(x),z],[xb,py(xb),z],[xb,py(xb),zb],[x,py(x),zb]],up,PV[hashI(Math.round(x*2),Math.round(z*2),3)%4]);}}
   // 북쪽 짧은 계단(RX ~ X1): 꼭짓점마다 자기 높이차를 5단으로(이음매 없이)
   const N=5,run=RUN/N,gN=x=>hAt(x,ZN-RUN-0.3);const STP=[];
-  for(let x=RX;x<X1-1e-6;x+=1.5){const xb=Math.min(X1,x+1.5);const ta=py(x),tb=py(xb),da=Math.max(0.05,ta-gN(x)),db=Math.max(0.05,tb-gN(xb));
+  for(let x=RX;x<X1-1e-6;x+=1.5){const xb=Math.min(X1,x+1.5);const sd=v=>Math.abs(v)<0.05?0.05:v;const ta=py(x),tb=py(xb),da=sd(ta-gN(x)),db=sd(tb-gN(xb));// 길이 광장보다 높으면 계단이 길 쪽으로 올라감
     for(let k=1;k<=N;k++){const za=ZN-(k-1)*run,zb=ZN-k*run,ya0=ta-(k-1)*da/N,yb0=tb-(k-1)*db/N,ya1=ta-k*da/N,yb1=tb-k*db/N,kc=k%2?ST:STD;
       q([[x,ya1,za],[xb,yb1,za],[xb,yb0,za],[x,ya0,za]],[0,0,-1],kc);if(k<N)q([[x,ya1,zb],[xb,yb1,zb],[xb,yb1,za],[x,ya1,za]],up,ST);}}
   STP.push(1);
@@ -346,7 +346,7 @@ function buildSite301(hAt,onRoad){const A=Acc(),U=regUV(REG.plain),up=[0,1,0];
       if(onRoad&&(onRoad(xa,z)||onRoad(xb,z)||onRoad(xa,zb)||onRoad(xb,zb)))continue;
       const g=(x,zz)=>hAt(x,zz)+0.07,k=GRN[hashI(Math.round(xa*3),Math.round(z),5)%4];q([[xa,g(xa,z),z],[xb,g(xb,z),z],[xb,g(xb,zb),zb],[xa,g(xa,zb),zb]],up,k);}}}
   const surf=(x,z)=>{if(x>=X0&&x<=X1&&z>=ZN&&z<=FZ(x)+0.2)return py(x);
-    if(z>=ZN-RUN&&z<ZN&&x>=X0&&x<=X1){if(x<RX)return rampY(x);const k=Math.min(N,Math.ceil((ZN-z)/run-1e-6));const d=Math.max(0.05,py(x)-gN(x));return py(x)-k*d/N+(k===N?0:0);}
+    if(z>=ZN-RUN&&z<ZN&&x>=X0&&x<=X1){if(x<RX)return rampY(x);const k=Math.min(N,Math.ceil((ZN-z)/run-1e-6));const dd=py(x)-gN(x),d=Math.abs(dd)<0.05?0.05:dd;return py(x)-k*d/N;}
     if(z>=SITE.P0[1]&&z<=SITE.P1[1]&&Math.abs(x-pathX(z))<=SITE.PW){for(const t of TR)if(z>=t[0]&&z<=t[1])return t[2];}
     return null;};
   return {geo:toGeo([[A,0]]),surf,stats:{tris:A.pos.length/9,treads:TR.length,top:TR.length?+TR[TR.length-1][2].toFixed(1):0,gap:(()=>{let lo=1e9,hi=-1e9;for(const t of TR)for(const z of [t[0],(t[0]+t[1])/2,t[1]]){const d=t[2]-hAt(pathX(z),z);lo=Math.min(lo,d);hi=Math.max(hi,d);}return [+lo.toFixed(2),+hi.toFixed(2)];})(),plazaN:[+(PY(126)-hAt(126,ZN-RUN-0.3)).toFixed(2),+(PY(110)-hAt(110,ZN-RUN-0.3)).toFixed(2)]}};}

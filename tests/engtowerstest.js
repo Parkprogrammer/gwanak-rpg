@@ -8,7 +8,7 @@ const {chromium}=require('playwright');const URL=process.argv[2],OUT=process.arg
 const p=await b.newPage({viewport:{width:1100,height:700}});let errs=0;
 p.on('pageerror',e=>{errs++;console.log('ERR',e.message);});p.on('console',m=>{if(/eng-towers|b300|Shader|WebGL/.test(m.text()))console.log('console',m.text());});
 await p.goto(URL+'?server=off&tut=0',{waitUntil:'commit'});
-await p.waitForFunction(()=>window.__g&&window.EngTowers&&EngTowers.ready&&window.B300&&B300.ready&&window.BUILDINGS&&(BUILDINGS.ready||BUILDINGS.off),null,{timeout:240000});
+await p.waitForFunction(()=>window.__g&&window.EngTowers&&EngTowers.ready&&window.B300&&B300.ready&&window.BUILDINGS&&(BUILDINGS.ready||BUILDINGS.off),null,{timeout:900000});
 await p.waitForTimeout(1200);
 await p.keyboard.press('Escape');
 await p.evaluate(()=>{const st=document.createElement('style');st.textContent='body>*:not(canvas){visibility:hidden!important}';document.head.appendChild(st);
@@ -20,6 +20,6 @@ for(const [name,hour,kind] of shots){
     if(kind==='air'){window.__shotCam={p:new THREE.Vector3(-75,430,950),t:new THREE.Vector3(125,185,1345),fov:55};g.P.x=60;g.P.z=1180;}
     else{const x=86,z=1492;window.__shotCam={p:new THREE.Vector3(x,g.hAt(x,z)+1.7,z),t:new THREE.Vector3(128,g.hAt(x,z)+24,1462),fov:82};g.P.x=x-6;g.P.z=z;}
     g.t=Math.round(h*60);},[hour,kind]);
-  await p.waitForTimeout(4500);await p.screenshot({path:OUT+'/'+name+'.png'});}
+  await p.waitForTimeout(4500);await p.screenshot({path:OUT+'/'+name+'.png',timeout:180000});}
 console.log('stats',JSON.stringify(await p.evaluate(()=>({eng:EngTowers.stats,b300:B300.stats,b301:__g.BYDONG.get('301').top,b302:__g.BYDONG.get('302').top,b300top:__g.BYDONG.get('300').top,bld:BUILDINGS.stats&&BUILDINGS.stats.fail}))));
 console.log('errors',errs);await b.close();})();

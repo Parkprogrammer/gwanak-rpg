@@ -97,6 +97,8 @@ const cen=p=>{let x=0,z=0;for(const q of p){x+=q[0];z+=q[1];}return [x/p.length,
 const lerp2=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
 const hashI=(a,b,c)=>{let h=(a*73856093)^(b*19349663)^(c*83492791);h=(h^(h>>>13))*1274126177;return (h^(h>>>16))>>>0;};
 const C=new T.Color();const col=h=>{C.set(h);return [C.r,C.g,C.b];};
+// 도로 고르기(roads.js 2b) 뒤 바뀐 땅: 벽 밑동, 입구를 깎인 땅까지 내린다(바닥 높이는 그대로)
+let GH=null;const lowG=(q,n)=>{if(!GH)return 1e9;return Math.min(GH(q[0],q[1]),GH(q[0]+n[0]*1.5,q[1]+n[2]*1.5));};
 function groundRange(p,hAt){let lo=1e9,hi=-1e9;const pts=p.slice();for(let i=0;i<p.length;i++)pts.push(lerp2(p[i],p[(i+1)%p.length],0.5));pts.push(cen(p));
   for(const q of pts){const h=hAt(q[0],q[1]);lo=Math.min(lo,h);hi=Math.max(hi,h);}return [lo,hi];}
 // 변마다 바깥 법선, 왼쪽 → 오른쪽(바깥에서 봄)
@@ -110,7 +112,7 @@ function build(hAt){const F=Acc(),N=Acc();// F: 공통(멀리도), N: 가까이 
   /* 본동: 1층 나무 루버 띠(면마다 가장 낮은 지면 + 4.4m), 그 위 층마다 타일 + 세로 유리 틈 */
   for(const e of edges(MAIN)){const {A0,B0,n,L}=e;const nc=Math.max(1,Math.round(L/CELL));let gmin=1e9;for(let j=0;j<=nc;j++){const q=lerp2(A0,B0,j/nc);gmin=Math.min(gmin,hAt(q[0],q[1]));}
     const wTop=gmin+4.4;
-    for(let j=0;j<nc;j++){const pa=lerp2(A0,B0,j/nc),pb=lerp2(A0,B0,(j+1)/nc);const ga=hAt(pa[0],pa[1]),gb=hAt(pb[0],pb[1]);const yBot=Math.min(ga,gb)-1.5;const fu=Math.hypot(pb[0]-pa[0],pb[1]-pa[1])/CELL;
+    for(let j=0;j<nc;j++){const pa=lerp2(A0,B0,j/nc),pb=lerp2(A0,B0,(j+1)/nc);const ga=hAt(pa[0],pa[1]),gb=hAt(pb[0],pb[1]);const yBot=Math.min(ga,gb,lowG(pa,n),lowG(pb,n))-1.5;const fu=Math.hypot(pb[0]-pa[0],pb[1]-pa[1])/CELL;
       // 나무 띠(4m 마다 한 번 반복)
       if(wTop>yBot){const nw=Math.max(1,Math.round(fu*CELL/4));for(let w=0;w<nw;w++){const qa=lerp2(pa,pb,w/nw),qb=lerp2(pa,pb,(w+1)/nw);
         quad4(F,[[qa[0],yBot,qa[1]],[qb[0],yBot,qb[1]],[qb[0],wTop,qb[1]],[qa[0],wTop,qa[1]]],n,cellUV(R.wood,1,clamp((wTop-yBot)/4,0.2,1)),K4([0.92,0.92,0.92]));}}
@@ -135,7 +137,7 @@ function build(hAt){const F=Acc(),N=Acc();// F: 공통(멀리도), N: 가까이 
     boxR(F,x1-6,mTop,(z0+z1)/2,7,2.6,10,0,col("#4c5155"),R.dark);boxR(N,x0+4,mTop,z0+3,2.2,1.4,2.2,0,GR);boxR(N,x0+7,mTop,z0+3,2.2,1.4,2.2,0,GR);}
   /* 곡면 저층부: 밝은 패널 + 띠창(층마다), 맨 아래 층은 나무 띠가 있는 변형, 옥상 데크 + 녹지 + 흰 난간 */
   for(const e of edges(POD)){const {A0,B0,n,L}=e;const nc=Math.max(1,Math.round(L/CELL));
-    for(let j=0;j<nc;j++){const pa=lerp2(A0,B0,j/nc),pb=lerp2(A0,B0,(j+1)/nc);const ga=hAt(pa[0],pa[1]),gb=hAt(pb[0],pb[1]);const yBot=Math.min(ga,gb)-1.5;const fu=Math.hypot(pb[0]-pa[0],pb[1]-pa[1])/CELL;
+    for(let j=0;j<nc;j++){const pa=lerp2(A0,B0,j/nc),pb=lerp2(A0,B0,(j+1)/nc);const ga=hAt(pa[0],pa[1]),gb=hAt(pb[0],pb[1]);const yBot=Math.min(ga,gb,lowG(pa,n),lowG(pb,n))-1.5;const fu=Math.hypot(pb[0]-pa[0],pb[1]-pa[1])/CELL;
       for(let r=0;;r++){const y1=pTop-0.6-r*FL;if(y1<=yBot)break;const y0=Math.max(yBot,y1-FL);const low=y0<=Math.max(ga,gb)+0.5;
         quad4(F,[[pa[0],y0,pa[1]],[pb[0],y0,pb[1]],[pb[0],y1,pb[1]],[pa[0],y1,pa[1]]],n,cellUV(low?R.pod2:R.pod,Math.min(1,fu),(y1-y0)/FL,(hashI(j,e.i,r)>>3)&1),K4(W));}
       quad4(F,[[pa[0],pTop-0.6,pa[1]],[pb[0],pTop-0.6,pb[1]],[pb[0],pTop,pb[1]],[pa[0],pTop,pa[1]]],n,midUV(R.plain),K4(WH));}
@@ -147,10 +149,10 @@ function build(hAt){const F=Acc(),N=Acc();// F: 공통(멀리도), N: 가까이 
   capUp(F,POD,pTop+0.02,R.deck,col("#c9b7a4"));
   const pc=cen(POD);boxR(F,pc[0]-6,pTop,pc[1]+4,12,0.45,7,-0.35,W,R.green);boxR(F,pc[0]+8,pTop,pc[1]+8,7,0.45,6,0.4,W,R.green);
   /* 출입구: 저층부 북서쪽 사선 변(길 쪽) 유리문 + 짙은 캐노피, 본동 서쪽 1층 */
-  {const a=[134.8,1235.0],b=[123.6,1243.7],m=lerp2(a,b,0.5),g=hAt(m[0],m[1]);const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);let n=[dz/L,0,-dx/L];const pcn=cen(POD);if(n[0]*(m[0]-pcn[0])+n[2]*(m[1]-pcn[1])<0)n=n.map(v=>-v);
+  {const a=[134.8,1235.0],b=[123.6,1243.7],m=lerp2(a,b,0.5),g=(GH||hAt)(m[0],m[1]);const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);let n=[dz/L,0,-dx/L];const pcn=cen(POD);if(n[0]*(m[0]-pcn[0])+n[2]*(m[1]-pcn[1])<0)n=n.map(v=>-v);
     const ry=Math.atan2(n[0],n[2]);boxR(F,m[0]+n[0]*2.2,g+3.6,m[1]+n[2]*2.2,9,0.35,4.4,ry,DK,R.dark);
     for(const s of [-1,1]){const q=lerp2(a,b,0.5+s*0.22);boxR(F,q[0]+n[0]*4,g-0.5,q[1]+n[2]*4,0.22,4.1,0.22,ry,GR);}}
-  {const x=141.9,z=1200,g=hAt(x-2,z);boxR(F,x-2,g+4.4,z,4,0.3,10,0,DK,R.dark);}
+  {const x=141.9,z=1200,g=(GH||hAt)(x-2,z);boxR(F,x-2,g+4.4,z,4,0.3,10,0,DK,R.dark);}
   return {geo:toGeo([F]),far:null,nearOnly:N,F,mTop,pTop,mLo,pLo};}
 
 function run(G){const t0=performance.now();const b=(G.BYDONG&&G.BYDONG.get("300"))||G.B.find(o=>o.dong==="300");if(!b||!b.mesh){console.warn("[b300] 300동 없음");API.ready=true;return;}
@@ -161,6 +163,7 @@ function run(G){const t0=performance.now();const b=(G.BYDONG&&G.BYDONG.get("300"
     sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform vec3 uSky;uniform float uDay;")
       .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n{float gm=1.0-smoothstep(0.15,0.4,roughnessFactor);vec3 vd=normalize(vViewPosition);float fr=pow(1.0-clamp(abs(dot(normal,vd)),0.0,1.0),2.5);\n totalEmissiveRadiance+=uSky*gm*uDay*(0.08+0.6*fr)*(0.3+diffuseColor.rgb);}");};
   MAT.customProgramCacheKey=()=>"b300-sky";MAT.userData.b300=1;
+  GH=(window.Roads&&Roads.ready&&!Roads.off&&!Roads.error&&Roads.groundHeight)?Roads.groundHeight:null;
   const B=build(G.hAt);const far=B.geo;const near=toGeo([B.F,B.nearOnly]);
   const m=b.mesh,old=m.geometry;m.geometry=far;m.material=MAT;m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);m.castShadow=false;m.receiveShadow=true;m.userData.b300=1;if(old&&old!==far)old.dispose();
   b.top=Math.max(B.mTop+0.9,B.pTop+1.1);b.H=b.top-b.ground;if(b.labelS)b.labelS.position.y=b.top+5;
@@ -177,5 +180,6 @@ function run(G){const t0=performance.now();const b=(G.BYDONG&&G.BYDONG.get("300"
       const fc=G.scene&&G.scene.fog&&G.scene.fog.color;if(fc)U.uSky.value.copy(fc).lerp(SKYB,0.4);
       const ev=env();if(ev&&MAT.envMap!==ev){MAT.envMap=ev;MAT.needsUpdate=true;}}catch(err){console.warn("[b300] tick",err);}}
   addEventListener("gwanak:env",()=>tick());setInterval(tick,400);tick();API.ready=true;}
-(function wait(n){const G=window.__g;if(G&&G.B&&G.hAt&&G.scene&&G.camera&&G.MATS){try{run(G);}catch(e){console.warn("[b300]",e);API.error=String(e);API.ready=true;}}else if(n<400)setTimeout(()=>wait(n+1),100);})(0);
+(function wait(n){const G=window.__g;if(G&&G.B&&G.hAt&&G.scene&&G.camera&&G.MATS){let done=false;const go=()=>{if(done)return;done=true;try{run(G);}catch(e){console.warn("[b300]",e);API.error=String(e);API.ready=true;}};
+    if(window.Roads&&Roads.whenReady&&!Roads.off){Roads.whenReady(go);setTimeout(go,15000);}else go();}else if(n<400)setTimeout(()=>wait(n+1),100);})(0);
 })();

@@ -179,3 +179,10 @@ metadata:
 - 그리기 호출 6(본체 3, 세부 3), 삼각형 약 1,030, 텍스처 512² 외벽 + 128² 3장 + 128x256 두 장 + 512x128 글자. Higgsfield 0 크레딧.
 - 테스트: tests/woosukshot.js (woosuk_near.png 서쪽 건널목, woosuk_mid.png 남서쪽 위 약 250m).
 - 출처: https://www.snua.or.kr/magazine?md=v&seqidx=8451 , https://www.hankyung.com/article/2021053184881 (제목만), https://ifs.snu.ac.kr/en/about/directions , https://sites.google.com/view/kerconf/venue
+## 중도 대계단, lib-stairs.js (?libstairs=0), 2026-11-29 중도 계단 스레드
+- 사용자 요청: 중도 계단이 좁은 보도와 회색 덩어리로 지형 위에 튀어나와 어색함, 사진처럼 넓은 계단과 가로수를 쫙 깔 것(지형 조절 허용). 사용자 사진(참고만).
+- OSM steps 두 줄(아크로 쪽 30m, 학생회관 쪽 비스듬한 45m)을 이 파일이 맡는다. landmarks.js 계단 덩어리, real-details.js 손잡이와 소나무, central-library.js 옆벽, 향나무, 걷는 높이는 LibStair.owns 로 건너뜀.
+- 지형: 바닥 꼭짓점(12x16m 칸)은 고치지 않는다(고치면 도서관, 아크로, 도로까지 흔들림). 부지에 1m 칸 덧땅(바닥 재질, 같은 UV, polygonOffset)을 깔고 채우기만 한다.
+  단 높이는 원래 땅의 가로 최고점(능선) 위로, 화단과 둘레는 계단 높이에서 원래 땅으로 13m 에 걸쳐 내려감. 아크로 광장, 건물 3.5m, 차도와 인도는 덧땅이 덮지 않음.
+- 모양: 폭 25m(OSM 선에서 학생회관 쪽으로 3m 옮김, 왼쪽은 도서관 벽), 28단(단 높이 약 0.13m, 디딤 0.48m) 12, 9, 7단 사이 층계참 둘, 위 포장 마당 15m, 0.55m 경사 난간벽, 오른쪽 첫 층계참 옆길 틈, 화단, 옆길 포장, 가로등.
+- 그리기 호출 6(석재, 덧땅, 화단과 옆길, 줄기, 수관, 관목). 테스트 tests/libstairshot.js.

@@ -52,7 +52,7 @@ function buildSteps(){STEPG=new Map();const R=(G.D&&G.D.r)||[];for(const r of R)
   for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i];const x0=Math.floor(Math.min(a[0],b[0])/20)-1,x1=Math.floor(Math.max(a[0],b[0])/20)+1,z0=Math.floor(Math.min(a[1],b[1])/20)-1,z1=Math.floor(Math.max(a[1],b[1])/20)+1;
     for(let gx=x0;gx<=x1;gx++)for(let gz=z0;gz<=z1;gz++){const k=gx+","+gz;if(!STEPG.has(k))STEPG.set(k,[]);STEPG.get(k).push([a,b]);}}}}
 function segD(px,pz,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],L=dx*dx+dz*dz||1;const t=clamp(((px-a[0])*dx+(pz-a[1])*dz)/L,0,1);return Math.hypot(px-a[0]-dx*t,pz-a[1]-dz*t);}
-function onSteps(x,z){if(!STEPG)return false;const l=STEPG.get(Math.floor(x/20)+","+Math.floor(z/20));if(!l)return false;for(const [a,b] of l)if(segD(x,z,a,b)<2.4)return true;return false;}
+function onSteps(x,z){try{if(window.LibStair&&LibStair.ready&&LibStair.inStair(x,z))return true;}catch(_){}if(!STEPG)return false;const l=STEPG.get(Math.floor(x/20)+","+Math.floor(z/20));if(!l)return false;for(const [a,b] of l)if(segD(x,z,a,b)<2.4)return true;return false;}
 
 /* 잔디(OSM grass, meadow, pitch, garden) */
 let GRASS=null;

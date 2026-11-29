@@ -22,6 +22,8 @@
      index.html 카메라 높이도 Roads.lift 를 더한다. ?roads=0 이면 Roads 가 없어 높이 보정이 빠진다.
    - 대계단(사진 lib-ref4) 양옆 화강석 옆벽, 정원 둥근 향나무와 관목(InstancedMesh 1), 원형 광장 은행나무와 원형 화단, 도라지(아틀라스 메시 1 + 벤치 InstancedMesh 1 + 유리 1).
    - E: 도라지 벤치 앉기, 중도 계단 앉아 멍때리기(체력은 Balance.gate). 칭호 2개.
+   3차(2026-11-29, 중도 계단 스레드): 대계단(사진 lib-ref4)과 학생회관 쪽 비스듬한 계단 줄은 lib-stairs.js 가 덧땅, 화강석 대계단, 난간벽, 가로수로 다시 짓는다.
+     여기서는 그 두 줄을 건너뛰어 옆벽, 둥근 향나무, 걷는 높이를 만들지 않는다(?libstairs=0 이면 예전대로). 계단 앉기(E)는 LibStair.inStair 로 그대로.
    API: window.CentralLib = { ready, off, stats, frame, tunnel, doraji, ginkgo, walkTop(x,z), S() } */
 (function(){
 "use strict";
@@ -440,6 +442,7 @@ function run(G){
   for(const r of (D0.r||[])){if(r.t!=="steps"||r.tu)continue;
     for(let i=1;i<r.p.length;i++){let a=r.p[i-1],b=r.p[i];const L2=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L2<1.2)continue;const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;
       if(Math.hypot(mx-CL[0],mz-CL[1])>280||G.buildingAt(mx,mz,0.6))continue;
+      if(window.LibStair&&LibStair.owns(a,b))continue;// 중도 대계단은 lib-stairs.js 가 짓고 걷는 높이도 맡는다(?libstairs=0 이면 예전대로)
       let ya=gH(a[0],a[1]),yb=gH(b[0],b[1]);if(ya>yb){[a,b]=[b,a];[ya,yb]=[yb,ya];}const S=stairPlan(L2,yb-ya);const W=L2>30?10:L2>18?5:2.8;
       const ux=(b[0]-a[0])/L2,uz=(b[1]-a[1])/L2,ry=Math.atan2(ux,uz);
       const top=lz=>ya+0.14+Math.min(S.n,Math.max(0,Math.floor((lz+L2/2)/S.d))+1)*S.rise;
@@ -621,7 +624,7 @@ function run(G){
   function discover(){const P=G.P;if(!P||SV.found||!DJ.inDeck||P.inside)return;if(!DJ.inDeck(P.x,P.z))return;SV.found=1;saveSV();
     say("📚 새 장소: 도라지. '도서관 라운지'를 줄여 부르던 학생들 말이 그대로 이름이 됐다. 벤치에서 E로 쉬어 가요");
     try{const X=window.RPGX;X&&X._more&&X._more.checkTitles&&X._more.checkTitles();}catch(_){}}
-  const onBig=(x,z)=>{const h=walkHit(x,z);return h&&h.w.big?h.w.big:null;};
+  const onBig=(x,z)=>{const h=walkHit(x,z);if(h&&h.w.big)return h.w.big;const LS=window.LibStair;if(LS&&LS.ready&&LS.big&&LS.inStair(x,z))return LS.big;return null;};
   const examTime=()=>{const d=new Date(),m=d.getMonth()+1,dd=d.getDate();return (m===4&&dd>=14)||(m===6&&dd>=8&&dd<=22)||(m===10&&dd>=14&&dd<=31)||(m===12&&dd>=5&&dd<=20);};
   const STEP_LINES=["계단 아래로 아크로가 내려다보인다. 아무 생각도 안 하기로 했다.","관악산 능선에 구름이 걸렸다. 다음 수업까지 10분.","비둘기 한 마리가 옆 단에 앉았다. 서로 모른 척.","누가 기타를 친다. 아는 노래인데 제목이 기억 안 난다.","해가 계단 돌을 데워 놨다. 엉덩이가 따뜻하다."];
   const EXAM_LINES=["시험기간이다. 계단에 앉은 사람마다 손에 커피가 들려 있다.","중도 자리를 못 잡은 사람들이 계단에 모였다. 동지애가 느껴진다.","오픈북이었으면 좋겠다는 생각을 열한 번째 했다."];

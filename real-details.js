@@ -348,7 +348,7 @@ function stairPlan(L2,dh){let n;if(L2<12)n=Math.max(2,Math.round(L2/.42));else n
 let railRuns=0,railPosts=0;
 place("rails",()=>{const inBp=p=>p[0]>X0+2&&p[0]<X1-2&&p[1]>Z0+2&&p[1]<Z1-2;const PS=LOW?4:2.6;
   for(const r of D.r){if(r.t!=="steps"||r.tu||!r.p.every(inBp))continue;
-    for(let i=1;i<r.p.length;i++){let a=r.p[i-1],b=r.p[i];const L2=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L2<2.4)continue;const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;if(bAt(mx,mz,0))continue;
+    for(let i=1;i<r.p.length;i++){let a=r.p[i-1],b=r.p[i];const L2=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L2<2.4)continue;const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;if(bAt(mx,mz,0))continue;if(window.LibStair&&LibStair.owns&&LibStair.owns(a,b))continue;// 중도 대계단은 lib-stairs.js(난간벽)
       let ya=gH(a[0],a[1]),yb=gH(b[0],b[1]);if(ya>yb){[a,b]=[b,a];[ya,yb]=[yb,ya];}const S=stairPlan(L2,yb-ya);const W=L2>30?10:L2>18?5:2.8;
       const ux=(b[0]-a[0])/L2,uz=(b[1]-a[1])/L2,ry=Math.atan2(ux,uz);const stepTop=t=>ya+STEP_LIFT+Math.min(S.n,Math.floor(t/S.d)+1)*S.rise;const nose=t=>ya+STEP_LIFT+clamp(t/S.d,0,S.n)*S.rise+S.rise*.5;
       const offs=W>=10?[[-(W/2-.3),C.dg],[0,C.steel],[W/2-.3,C.dg]]:W>=5?[[-(W/2-.25),C.dg],[W/2-.25,C.dg]]:[[W/2-.2,C.dg]];const c=chunk(mx,mz);
@@ -361,7 +361,7 @@ place("rails",()=>{const inBp=p=>p[0]>X0+2&&p[0]<X1-2&&p[1]>Z0+2&&p[1]<Z1-2;cons
 
 // 2-3b) 중앙도서관, 관정관 계단 둘레 적송(gwanjeong-snow.jpg: 계단길 옆 소나무)
 place("libpines",()=>{let n=0;for(const r of D.r){if(r.t!=="steps"||r.tu)continue;const m=r.p[Math.floor(r.p.length/2)];if(m[0]<20||m[0]>170||m[1]<230||m[1]>380)continue;
-    for(let i=1;i<r.p.length&&n<8;i++){const a=r.p[i-1],b=r.p[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<4)continue;const ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L;const W=L>30?10:L>18?5:2.8;
+    for(let i=1;i<r.p.length&&n<8;i++){const a=r.p[i-1],b=r.p[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<4)continue;if(window.LibStair&&LibStair.owns&&LibStair.owns(a,b))continue;const ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L;const W=L>30?10:L>18?5:2.8;
       for(const sd of [-1,1]){const t=L*(.3+rnd()*.4),o=sd*(W/2+2.6);const x=a[0]+ux*t-uz*o,z=a[1]+uz*t+ux*o;if(free(x,z,2.2,{noWalk:true,lm:0}))  {tree("pine",x,z,.95);n++;}}}}
   CNT["도서관 계단 소나무"]=n;});
 

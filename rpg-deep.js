@@ -34,8 +34,12 @@ const SIG={
  staff:[SK("rulebook","규정 낭독","전투: 상대 공격력 30% 감소 (3턴)","sig",1,[],1,"active",12,{fx:{weak:3}}),SK("reject","결재 반려","전투: 매력×5 피해","sig",2,["rulebook"],1,"active",20,{dmg:()=>stat("CHA")*5}),SK("clockout","칼퇴 본능","전투: 3턴마다 체력 10 회복","sig",3,["reject"],1,"passive")],
  hiker:[SK("pole","등산 스틱 찌르기","전투: 체력×5 피해","sig",1,[],1,"active",15,{dmg:()=>stat("STA")*5}),SK("ion","이온음료 한 모금","전투: 체력 35 회복","sig",2,["pole"],1,"active",15,{heal:35}),SK("mountain","산신령","체력 +2","sig",3,["ion"],1,"passive")],
  driver:[SK("horn","경적","전투: 상대 1턴 기절","sig",1,[],1,"active",15,{fx:{stun:1}}),SK("brake","급정거","전투: 체력×4+매력×2 피해","sig",2,["horn"],1,"active",20,{dmg:()=>stat("STA")*4+stat("CHA")*2}),SK("noacc","무사고 운전","받는 피해 15% 감소","sig",3,["brake"],1,"passive")],
- cat:[SK("punch","냥냥펀치","전투: 운×5 피해, 두 번 때림","sig",1,[],1,"active",10,{dmg:()=>stat("LUK")*5,hits:2}),SK("purr","골골송","전투: 체력 30 회복","sig",2,["punch"],1,"active",15,{heal:30}),SK("ninelives","아홉 목숨","전투에서 한 번 쓰러져도 체력 30으로 일어남","sig",3,["purr"],1,"passive")]};
-const SIGNAME={student:"새내기의 기술",grad:"대학원생의 기술",prof:"교수의 기술",staff:"교직원의 기술",hiker:"등산객의 기술",driver:"기사의 기술",cat:"고양이의 기술"};
+ cat:[SK("punch","냥냥펀치","전투: 운×5 피해, 두 번 때림","sig",1,[],1,"active",10,{dmg:()=>stat("LUK")*5,hits:2}),SK("purr","골골송","전투: 체력 30 회복","sig",2,["punch"],1,"active",15,{heal:30}),SK("ninelives","아홉 목숨","전투에서 한 번 쓰러져도 체력 30으로 일어남","sig",3,["purr"],1,"passive")],
+ rider:[SK("wheelie","윌리","전투: 체력×4 피해, 두 번 들이받음","sig",1,[],1,"active",15,{dmg:()=>stat("STA")*4,hits:2}),SK("dongmemo","동 번호 암기","전투: 상대 1턴 기절 (길을 잃게 만든다)","sig",2,["wheelie"],1,"active",14,{fx:{stun:1}}),SK("hotpack","보온 가방","전투: 체력 35 회복","sig",3,["dongmemo"],1,"active",18,{heal:35})],
+ guard:[SK("flash","손전등 비추기","전투: 상대 2턴 기절","sig",1,[],1,"active",16,{fx:{stun:2}}),SK("whistle","호루라기","전투: 상대가 받는 피해 +40% (2턴)","sig",2,["flash"],1,"active",12,{fx:{vuln:2}}),SK("nothing","아무것도 없습니다","전투: 매력×4+체력×3 피해","sig",3,["whistle"],1,"active",22,{dmg:()=>stat("CHA")*4+stat("STA")*3})],
+ duck:[SK("quack","꽥!","전투: 운×4 피해, 세 번 쪼기","sig",1,[],1,"active",12,{dmg:()=>stat("LUK")*4,hits:3}),SK("splash","물장구","전투: 상대 공격력 30% 감소 (3턴)","sig",2,["quack"],1,"active",12,{fx:{weak:3}}),SK("preen","깃털 고르기","전투: 체력 30 회복","sig",3,["splash"],1,"active",14,{heal:30})]};
+
+const SIGNAME={student:"새내기의 기술",grad:"대학원생의 기술",prof:"교수의 기술",staff:"교직원의 기술",hiker:"등산객의 기술",driver:"기사의 기술",cat:"고양이의 기술",rider:"라이더의 기술",guard:"지킴이의 기술",duck:"오리의 기술"};
 const BRANCHN={body:"몸",mind:"두뇌",social:"사교",sig:"역할"};
 const skillsFor=()=>[...SKILLS_COMMON,...(SIG[R.role]||SIG.student)];
 const skill=id=>skillsFor().find(s=>s.id===id);
@@ -103,7 +107,7 @@ function battle(foes,opt){opt=opt||{};const P=G.P;const role=R.role;D.battles++;
       <div class="row"><span>집중력</span><span>${Math.round(B.me.focus)}/${B.me.maxF}</span></div><div class="bar"><i style="width:${100*B.me.focus/B.me.maxF}%;background:#7f9cff"></i></div>
       ${D.party.length?`<p class="note">동료: ${D.party.map(p=>E(p.name)+"("+E((COMP[p.arch]||COMP.fresh).m)+")").join(", ")}</p>`:""}
       <ul class="note" style="margin:6px 0 0;padding-left:18px">${B.log.slice(-5).map(x=>`<li>${E(x)}</li>`).join("")}</ul>`);
-    const main={student:"INT",grad:"INT",prof:"CHA",staff:"CHA",hiker:"STA",driver:"STA",cat:"LUK"}[role]||"INT";
+    const main={student:"INT",grad:"INT",prof:"CHA",staff:"CHA",hiker:"STA",driver:"STA",cat:"LUK",rider:"STA",guard:"CHA",duck:"LUK"}[role]||"INT";
     G.act(`공격`,()=>{hurt(f,8+stat(main)*2+rr()*8,"공격");after();},true);
     for(const s of skillsFor().filter(s=>s.kind==="active"&&rank(s.id))){const b=G.act(`${s.n} (${s.cost})`,()=>useSkill(s));if(B.me.focus<s.cost)b.disabled=true;}
     G.act("방어",()=>{B.me.st.guard=1;B.me.focus=Math.min(B.me.maxF,B.me.focus+10);B.log.push("방어 자세. 집중력 +10");after();});

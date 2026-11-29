@@ -27,7 +27,7 @@ const RANKS={
  prof:["신임 조교수","조교수","부교수","정교수","석좌교수"],staff:["신규 직원","주무관","팀장","과장","행정의 달인"],
  hiker:["산린이","동네 산꾼","관악 산꾼","산악회장","관악산 산신령"],driver:["수습 기사","정기사","베테랑 기사","노선의 달인","셔틀의 전설"],
  cat:["아기 고양이","동네 고양이","자하연 터줏대감","캠퍼스 대장 고양이","관악 고양이 신"]};
-const rankOf=()=>{const l=(RANKS[R.role]||RANKS.student);const i=Math.min(l.length-1,Math.floor((R.lv-1)/3));return l[i];};
+const rankOf=()=>{const l=(RANKS[R.role]||(X&&X._jobRanks&&X._jobRanks[R.role])||RANKS.student);const i=Math.min(l.length-1,Math.floor((R.lv-1)/3));return l[i];};
 
 /* ───────── 업적 칭호 ───────── */
 const has=k=>R.perks&&R.perks.has(k);
@@ -140,7 +140,7 @@ function boot(){X=window.RPGX;if(!X||!X._story||!window.RPG||!window.RPG._){setT
   Object.assign(A.ROLES,NEWROLES);
   const base={...X};const chain=(k,fn,first)=>{X[k]=(...a)=>{if(first){const r0=fn(...a);if(r0!==undefined)return r0;return base[k]?base[k](...a):undefined;}let r;if(base[k])r=base[k](...a);const r2=fn(...a);return r!==undefined?r:r2;};};
   chain("start",role=>{G=window.__g;if(role==="driver"||role==="cat"){G.P.tt=[];G.P.profOf=new Map();G.P.major=null;}
-    if(role==="cat"){const a=G.D.a.find(a=>a.n==="자하연");if(a){G.P.x=a.p[0][0];G.P.z=a.p[0][1];}G.P.obj.scale.setScalar(0.5);}else G.P.obj.scale.setScalar(1);
+    if(role==="cat"){const a=G.D.a.find(a=>a.n==="자하연");if(a){G.P.x=a.p[0][0];G.P.z=a.p[0][1];}} // 몸 크기는 assets.js setPlayerLook이 정한다
     if(role==="driver"){const b=myBus();if(b){G.P.x=b.x;G.P.z=b.z;}}});
   chain("rankName",()=>{const ro=A.roleOf();const rk=rankOf();return rk===ro.name?ro.name:`${ro.name} · ${rk}`;},true);
   chain("goalVal",k=>{switch(k){case "pax":return M.pax;case "served":return M.stopsServed;case "missedLow":return M.stopsServed>=10&&M.missed<=3?1:0;case "laps":return M.laps;

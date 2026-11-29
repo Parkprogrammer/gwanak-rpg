@@ -65,6 +65,9 @@ function defaultSched(c) {
     case "hiker": return [{ h: 7, m: 0, b: "정문", what: "출발" }, { h: 8, m: 0, b: "버들골", what: "쉬는 중" }, { h: 10, m: 30, b: "공대폭포", what: "등산" }, { h: 13, m: 0, b: "학생회관", what: "학식" }, { h: 15, m: 0, b: "정문", what: "하산" }];
     case "cat": return [{ h: 7, m: 0, b: "자하연", what: "산책" }, { h: 11, m: 0, b: FOOD, what: "밥 기다림" }, { h: 14, m: 0, b: "버들골", what: "낮잠" }, { h: 19, m: 0, b: "중앙도서관", what: "순찰" }];
     case "cook": return [{ h: 7, m: 30, b: FOOD, what: "아침 준비" }, { h: 11, m: 0, b: FOOD, what: "배식" }, { h: 15, m: 0, b: "자하연", what: "휴식" }, { h: 16, m: 30, b: FOOD, what: "저녁 배식" }, { h: 20, m: 0, b: "정문", what: "퇴근" }];
+    case "rider": return [{ h: 11, m: 30, b: "정문", what: "점심 배달" }, { h: 14, m: 0, b: "학생회관", what: "콜 대기" }, { h: 18, m: 0, b: "정문", what: "저녁 배달" }, { h: 22, m: 0, b: LAB, what: "야식 배달" }];
+    case "guard": return [{ h: 6, m: 0, b: "정문", what: "교대" }, { h: 7, m: 0, b: DORM, what: "취침" }, { h: 21, m: 0, b: "정문", what: "출근" }, { h: 22, m: 0, b: "중앙도서관", what: "순찰" }, { h: 23, m: 30, b: "버들골", what: "순찰" }];
+    case "duck": return [{ h: 6, m: 0, b: "자하연", what: "아침 수영" }, { h: 10, m: 0, b: "버들골", what: "산책" }, { h: 13, m: 0, b: "자하연", what: "낮잠" }, { h: 17, m: 0, b: "자하연", what: "노을 구경" }];
     case "driver": return [{ h: 8, m: 0, b: "정문", what: "셔틀 운행" }, { h: 12, m: 0, b: "학생회관", what: "점심" }, { h: 13, m: 0, b: "정문", what: "셔틀 운행" }, { h: 19, m: 0, b: "정문", what: "퇴근" }];
     default: return [{ h: 9, m: 0, b: L1, what: "수업" }, { h: 10, m: 30, b: L2, what: "수업" }, { h: 12, m: 0, b: "학생회관", what: "학식" }, { h: 13, m: 0, b: L2, what: "수업" }, { h: 15, m: 0, b: "중앙도서관", what: "공부" }, { h: 18, m: 0, b: FOOD, what: "저녁" }, { h: 19, m: 30, b: CLUB, what: "동아리" }, { h: 22, m: 30, b: DORM, what: "귀가" }];
   }
@@ -100,7 +103,7 @@ let me = null;          // 내 공개 정보
 const RING = new THREE.RingGeometry(0.55, 0.8, 24); RING.rotateX(-Math.PI / 2);
 const RING_ON = new THREE.MeshBasicMaterial({ color: "#5ed37a", transparent: true, opacity: 0.85, depthWrite: false });
 const RING_OFF = new THREE.MeshBasicMaterial({ color: "#9aa6b2", transparent: true, opacity: 0.45, depthWrite: false });
-const ROLE_NAME = { student: "학부생", grad: "대학원생", prof: "교수", staff: "교직원", hiker: "등산객", driver: "셔틀 기사", cat: "고양이", cook: "식당 조리사" };
+const ROLE_NAME = { student: "학부생", grad: "대학원생", prof: "교수", staff: "교직원", hiker: "등산객", driver: "셔틀 기사", cat: "고양이", cook: "식당 조리사", rider: "배달 라이더", guard: "캠퍼스 지킴이", duck: "자하연 오리" };
 function subOf(c, st) { const r = c.roleName || ROLE_NAME[c.role] || ""; const yr = c.sid && /student|grad/.test(c.role) ? c.sid.slice(2, 4) + "학번 " : ""; return c.online ? `${yr}Lv ${c.lv || 1} ${r}${c.title ? " · " + c.title : ""}` : `💤 ${st && st.what ? st.what : "부재중"}`; }
 // 역할에 맞는 몸: 고양이는 고양이 모델(앞 +x → +z로 돌려 감쌈), 나머지는 사람
 function mkBody(c) {
@@ -397,11 +400,11 @@ function remember(c, tok) {
   ST.chars = ST.chars.slice(0, 5); saveST();
 }
 function myDept() { try { const ch = RS() && RS().collect().character; return (ch && (ch.dept || ch.major)) || ""; } catch (e) { return ""; } }
-function sidLabel(c) { return c.sidLabel || (c.role === "prof" ? "교번" : /staff|driver|cook/.test(c.role) ? "사번" : c.role === "hiker" ? "방문증" : c.role === "cat" ? "명찰" : "학번"); }
+function sidLabel(c) { return c.sidLabel || (c.role === "prof" ? "교번" : /staff|driver|cook|rider|guard/.test(c.role) ? "사번" : c.role === "hiker" ? "방문증" : /cat|duck/.test(c.role) ? "명찰" : "학번"); }
 function idCard(c) {
   const sid = c.sid || "----------", bars = sid.replace(/\D/g, "").split("").map((d, i) => `<i style="width:${1 + (+d % 3)}px;margin-right:${1 + ((+d + i) % 2)}px"></i>`).join("");
   const since = c.created ? new Date(c.created).toLocaleDateString("ko-KR") : "";
-  const kind = c.role === "prof" ? "교원증" : /staff|driver|cook/.test(c.role) ? "직원증" : c.role === "hiker" ? "방문증" : c.role === "cat" ? "고양이 명찰" : "학생증";
+  const kind = c.role === "prof" ? "교원증" : /staff|driver|cook|rider|guard/.test(c.role) ? "직원증" : c.role === "hiker" ? "방문증" : c.role === "cat" ? "고양이 명찰" : c.role === "duck" ? "오리 발목 밴드" : "학생증";
   return `<div class="net-id"><div class="top"><span>관악 월드 ${kind}</span><span>GWANAK</span></div>
 <div class="mid"><div class="ph" style="background:${E((c.look && c.look.body) || "#3f6fb5")}">${E((c.name || "?").slice(0, 1))}</div>
 <div><div class="nm">${E(c.name)}</div><div>${E(c.dept || "소속 미정")}</div><div>${E(c.roleName || ROLE_NAME[c.role] || "")} · Lv ${E(c.lv || 1)}${c.title ? " · " + E(c.title) : ""}</div></div></div>

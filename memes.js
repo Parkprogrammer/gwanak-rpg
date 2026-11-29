@@ -658,7 +658,7 @@ function mkProf(){const o=G.person("#b48a5a");
 function profBubble(txt){if(!PROF||!G.makeLabel)return;const o=PROF.obj;if(PROF.bub){o.remove(PROF.bub);try{PROF.bub.material.map.dispose();PROF.bub.material.dispose();}catch(e){}}
   const s=G.makeLabel(txt);s.scale.multiplyScalar(0.45/o.scale.x);s.position.y=3.5/o.scale.y;o.add(s);PROF.bub=s;PROF.bubT=5;}
 function profFrame(rdt){if(!PROF){try{mkProf();}catch(e){console.warn("[memes] prof",e);return;}}
-  const P=G.P,sl=slotNow();if(sl!==PROF.slot){PROF.slot=sl;if(sl){const sp=spot(sl);if(sp){let [x,z]=sp;try{if(G.buildingAt&&G.buildingAt(x,z,1)){const f=G.freeSpot(x,z,x+1,z);x=f[0];z=f[1];}}catch(e){}PROF.x=x;PROF.z=z;}else PROF.slot=null;}}
+  const P=G.P,sl=slotNow();if(sl!==PROF.slot){PROF.slot=sl;if(sl){const sp=spot(sl);if(sp){let [x,z]=sp;try{if(G.buildingAt&&G.buildingAt(x,z,1)){const f=G.freeSpot(x,z,x+1,z);x=f[0];z=f[1];}}catch(e){}try{if(window.PlacementFix&&PlacementFix.spot){[x,z]=PlacementFix.spot(x,z,0.5);}}catch(e){}PROF.x=x;PROF.z=z;}else PROF.slot=null;}}
   const o=PROF.obj;const d=Math.hypot(P.x-PROF.x,P.z-PROF.z);o.visible=!!PROF.slot&&!P.inside&&d<220;if(!o.visible)return;
   const t=performance.now();o.position.set(PROF.x,G.hAt(PROF.x,PROF.z)+Math.abs(Math.sin(t/420))*0.05,PROF.z);o.rotation.y=Math.atan2(P.x-PROF.x,P.z-PROF.z);
   PROF.bulb.material.color.set((t%2400)<1200?"#ffe27a":"#fff6c9");

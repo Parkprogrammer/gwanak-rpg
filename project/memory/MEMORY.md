@@ -46,3 +46,4 @@
 - [gwanak-boss](gwanak-boss.md) — 공동 보스 자리(건물·랜드마크·물·횡단보도 피함, __net.bossXZ)·보스 스킬 18종·패널티(체력·기절·둔화·혼란·쓰러짐) boss-skills.js(window.BossSkills), 결정적 슬롯 규칙
 - [gwanak-core-loop](gwanak-core-loop.md) — 핵심 재미 고리 core-loop.js: 첫걸음·출석·오늘의 관악·오늘의 목표·학기 여정 30단계·해태의 부탁 10장·졸업 앨범·손맛, 설계 project/docs/core-loop.md
 - [gwanak-pack](gwanak-pack.md) — 팩차기 미니게임 pack.js: 05학번 선배 NPC, 작은 화면 구조, 느린 기기 대응, 미니게임 추가할 때 본보기
+- [gwanak-placement](gwanak-placement.md) — 겹침 제거·실제 배치 placement-fix.js(?pfix=0): 차도·건물 위 소품 인도로·높이 맞춤, 정류장 쉼터·셔틀 연석 정렬·대기줄, 정문 OSM portal 위치, 감사 tests/overlapaudit.js

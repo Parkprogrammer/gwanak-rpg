@@ -77,7 +77,7 @@ const t0=performance.now();
 function boot(){const G=window.__g,A=window.ASSETS;
   if(!G||!G.scene||!G.D||!G.camera)return setTimeout(boot,300);
   if(!(A&&A.ready)&&performance.now()-t0<15000)return setTimeout(boot,300); // 에셋 스레드 소품이 먼저 자리 잡게 기다린다
-  const R=window.Roads;if(R&&!R.off&&!R.ready&&performance.now()-t0<20000)return setTimeout(boot,300); // 도로 마스크가 있어야 나무가 차도·인도에 안 선다
+  if(window.Roads&&!Roads.ready&&!Roads.off&&performance.now()-t0<25000)return setTimeout(boot,300); // 차도 폭(roads.js)을 알아야 소품을 차도 밖에 둔다
   try{build(G,A);}catch(e){console.warn("LANDMARKS",e);}}
 setTimeout(boot,200);
 
@@ -198,6 +198,7 @@ const OVL=[];// 계절마다 텍스처를 바꿀 깔개 재질들
 const OVM={};function ovMat(kind){if(OVM[kind])return OVM[kind];const m=new T.MeshLambertMaterial({map:tex(kind,"summer"),polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});m.userData.kind=kind;OVL.push(m);OVM[kind]=m;return m;}
 
 /* 다각형을 지형에 덮는 깔개: 삼각분할 후 긴 변을 잘게 나눠 바닥 굴곡을 따라간다 */
+const RDQ=(x,z)=>{const R=window.Roads;return !!(R&&R.ready&&R.isRoad&&(R.isRoad(x,z)||R.isCrosswalk(x,z)));};
 function drape(P,o={}){const lift=o.lift==null?0.06:o.lift,maxE=o.maxE||3.2,flat=o.flatY;
   const ct=P.map(p=>new T.Vector2(p[0],p[1]));const tris=T.ShapeUtils.triangulateShape(ct,[]);const out=[];
   const sub=(a,b,c,d)=>{const ab=a.distanceTo(b),bc=b.distanceTo(c),ca=c.distanceTo(a),m=Math.max(ab,bc,ca);if(m<=maxE||d>9){out.push(a,b,c);return;}
@@ -205,7 +206,8 @@ function drape(P,o={}){const lift=o.lift==null?0.06:o.lift,maxE=o.maxE||3.2,flat
   for(const t of tris)sub(ct[t[0]],ct[t[1]],ct[t[2]],0);
   const n=out.length,pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2);
   for(let i=0;i<n;i+=3){let a=out[i],b=out[i+1],c=out[i+2];if((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)>0){const t=b;b=c;c=t;}// 위를 보게
-    [a,b,c].forEach((p,k)=>{const j=i+k,y=flat!=null?flat:gH(p.x,p.y)+lift;pos[j*3]=p.x;pos[j*3+1]=y;pos[j*3+2]=p.y;
+    [a,b,c].forEach((p,k)=>{const j=i+k,y=flat!=null?flat:gH(p.x,p.y)+(RDQ(p.x,p.y)?0.005:lift);// 차도 위 꼭짓점은 아스팔트(+0.05) 아래로: z-fighting 없앰
+      pos[j*3]=p.x;pos[j*3+1]=y;pos[j*3+2]=p.y;
       if(flat!=null){nor[j*3+1]=1;}else{const hx=gH(p.x+1,p.y)-gH(p.x-1,p.y),hz=gH(p.x,p.y+1)-gH(p.x,p.y-1),l=Math.hypot(hx/2,1,hz/2);nor[j*3]=-hx/2/l;nor[j*3+1]=1/l;nor[j*3+2]=-hz/2/l;}
       const q=o.uv?o.uv(p.x,p.y):[p.x/6,p.y/6];uv[j*2]=q[0];uv[j*2+1]=q[1];});}
   const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(pos,3));g.setAttribute("normal",new T.BufferAttribute(nor,3));g.setAttribute("uv",new T.BufferAttribute(uv,2));g.computeBoundingSphere();return g;}
@@ -293,12 +295,14 @@ function L(id,ext=60){const d=byId(id);const g=new T.Group();g.name="lm-"+id;roo
   const st={id,d,g,det,parts:[],detParts:[],glow:[],sign:[],flowers:[],trees:[],ext,vis:d.vis||320,c:[d.x,d.z],extra:[]};LMS.push(st);return st;}
 const Y=(x,z)=>gH(x,z);
 function put(st,geo,x,z,ry=0,s=1,dy=0,detail=false){(detail?st.detParts:st.parts).push(xf(geo,x,Y(x,z)+dy,z,ry,s));}
-function lamp(st,x,z){put(st,PROTO.lamp,x,z);st.glow.push(xf(PROTO.globe,x,Y(x,z),z));}
-function bench(st,x,z,ry){if(bAt(x,z,0.3))return;put(st,PROTO.bench,x,z,ry,1,0,true);}
-function board(st,k,x,z,ry){put(st,PROTO.board,x,z,ry,1,0,true);const f=face(k,1.96,0.49);M4.compose(VV.set(x,Y(x,z)+1.42,z),QQ.setFromAxisAngle(UP,ry),SV.set(1,1,1));
+// 차도·횡단보도 위(roads.js 래스터)에는 소품·나무를 두지 않는다(placement-fix.js 와 같은 규칙, Roads 없으면 통과)
+const onRd=(x,z,r=0.45)=>{const R=window.Roads;if(!R||!R.ready||!R.isRoad)return false;for(const [dx,dz] of [[0,0],[r,0],[-r,0],[0,r],[0,-r]])if(R.isRoad(x+dx,z+dz)||R.isCrosswalk(x+dx,z+dz))return true;return false;};
+function lamp(st,x,z){if(onRd(x,z))return;put(st,PROTO.lamp,x,z);st.glow.push(xf(PROTO.globe,x,Y(x,z),z));}
+function bench(st,x,z,ry){if(bAt(x,z,0.3)||onRd(x,z,0.9))return;put(st,PROTO.bench,x,z,ry,1,0,true);}
+function board(st,k,x,z,ry){if(onRd(x,z,1))return;put(st,PROTO.board,x,z,ry,1,0,true);const f=face(k,1.96,0.49);M4.compose(VV.set(x,Y(x,z)+1.42,z),QQ.setFromAxisAngle(UP,ry),SV.set(1,1,1));
   const tr=new T.Matrix4().makeTranslation(0,0,0.02);f.applyMatrix4(tr.premultiply(M4));st.sign.push(f);}
 function plate(st,k,x,y,z,ry,w,h,vertical=false,tilt=0){const f=face(k,w,h,vertical);M4.compose(VV.set(x,y,z),QQ.setFromEuler(EU.set(tilt,ry,0,"YXZ")),SV.set(1,1,1));f.applyMatrix4(M4);st.sign.push(f);}
-function tree(st,sp,x,z,s=1,force=false){if(!force&&bAt(x,z,1.2))return false;const R=window.Roads;if(R&&R.ready&&R.blocked&&R.blocked(x,z,1.2))return false; // 차도·인도·횡단보도·주차장 위엔 나무 없음
+function tree(st,sp,x,z,s=1,force=false){if(!force&&(bAt(x,z,1.2)||onRd(x,z,0.8)))return false;const R=window.Roads;if(R&&R.ready&&R.blocked&&R.blocked(x,z,1.2))return false; // 차도·인도·횡단보도·주차장 위엔 나무 없음
 st.trees.push({sp,x,z,s:s*(0.85+rnd()*0.3),ry:rnd()*6.28,j:rnd()});return true;}
 function rock(st,x,z,s,dy=0,detail=false){const g=PROTO.rocks[Math.floor(rnd()*3)];(detail?st.detParts:st.parts).push(xf(g,x,Y(x,z)+dy-0.15*s,z,rnd()*6.28,s,s*(0.6+rnd()*0.5)));}
 function curb(st,P,h=0.16,w=0.24,col=C.curb,closed=true){const n=P.length;for(let i=0;i<(closed?n:n-1);i++){const a=P[i],b=P[(i+1)%n];const L=Math.hypot(b[0]-a[0],b[1]-a[1]),k=Math.max(1,Math.ceil(L/2.5)),ang=Math.atan2(b[0]-a[0],b[1]-a[1]);
@@ -419,7 +423,7 @@ const gatePos=(A&&A.gate)?[A.gate.position.x,A.gate.position.z]:[G.GATE[0],G.GAT
   for(let i=0;i<5;i++){const z=-500+i*16,x=-215.5+(z+500)*0.06;if(nearGate(x,z,18)||bAt(x,z,1))continue;const pl=merge([box(C.granite,0,0.3,0,2.4,0.6,7),box(C.soil,0,0.61,0,2.1,0.04,6.7)]);st.parts.push(xf(pl,x,gH(x,z),z,0.1));
     for(let k=0;k<22;k++)st.flowers.push(part(G_ICO0,"#ffffff",x+(rnd()-.5)*1.8,gH(x,z)+0.72,z+(rnd()-.5)*6.2,0,0,0,0.42,0.3,0.42));}
   for(let i=0;i<4;i++){const z=-505+i*20,x=-238+(z+505)*0.08;if(!nearGate(x,z))bench(st,x,z,Math.PI/2);if(!nearGate(x+1.5,z+9))lamp(st,x+1.5,z+9);}
-  for(let i=-3;i<=3;i++){const x=-232+i*2.2,z=-523;st.parts.push(xf(PROTO.bollard,x,gH(x,z),z));}
+  for(let i=-3;i<=3;i++){const x=-232+i*2.2,z=-523;if(!onRd(x,z,0.2))st.parts.push(xf(PROTO.bollard,x,gH(x,z),z));}
   for(const [x,z] of [[-242,-515],[-216,-512],[-240,-490],[-219,-470]])if(!nearGate(x,z,16))tree(st,"zel",x,z,1);
   board(st,14,-228,-508,Math.PI);st.cull=[{P:GP,inset:0}];}
 const AP=[[-101.7,-430.1],[-148.6,-418.1],[-153.6,-418.5],[-190.4,-411.0],[-194.2,-412.1],[-198.4,-413.8],[-206.1,-419.2],[-213.4,-494.3],[-213.2,-505.9],[-212.7,-509.9],[-212.2,-514.1],[-206.1,-517.5],[-169.6,-537.5],[-143.8,-506.1],[-133.7,-490.9],[-129.6,-485.0]];

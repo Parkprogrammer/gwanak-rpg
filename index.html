@@ -458,7 +458,7 @@ const CATS=[{name:"치즈",color:"#f3a64a",home:JAHA?centroid(JAHA.p):[76,144]},
    정류장 옆에 사람이 있거나 막 탄 사람이 내릴 곳을 고르는 중이면 잠깐 기다렸다가(지연), 다음 구간에서 30% 빨리 달려 시간표를 따라잡는다. */
 const BUS_D=0.3; // 정류장 정차(게임 분)
 const STOP_DEF=[ // [id, 이름, campus.json 정류장 이름, 못 찾으면 쓸 좌표]
- ["gate","정문",/^서울대정문$/],["law","법과대",/^법대\.사회대입구$/],["nat","자연대",/^자연대\.행정관입구$/],["agr","농생대",/^농생대$/],["d38","38동",/^공대입구$/],
+ ["gate","정문",/^정문\(1A\)$/,[-217.3,-430.2]],["law","법과대",/^법대\.사회대입구$/],["nat","자연대",/^자연대\.행정관입구$/],["agr","농생대",/^농생대$/],["d38","38동",/^공대입구$/],
  ["mat","신소재",/^신소재$/],["pp2","제2파워플랜트",/^제2파워플랜트$/],["d301","301동",/^유회진학술정보관/],["bio","유전공학연구소",/^유전공학연구소/],["fac","교수회관",/^교수회관입구$/],
  ["dorm3","기숙사삼거리",/^관악사삼거리$/],["gsis","국제대학원",/^국제대학원$/],["vet","수의대",/^수의대입구/],["biz","경영대",/^경영대\.행정대학원$/],
  ["cul","문화관",/^문화관입구$/],["ener","에너지자원연구소",/^에너지자원신기술연구소$/],["dorm","기숙사",/^학부생활관$/],["bk","BK국제관",/^BK국제관$/],["fam","가족생활동",/^가족생활동$/],
@@ -505,7 +505,7 @@ for(const L of BUS_LINES)for(let v=0;v<L.n;v++){const m=new THREE.Mesh(busGeo,bu
   buses.push({line:L,v,off:v*L.h-L.D,delay:0,sPrev:null,x:0,z:0,mesh:m,wait:0,stop:null,next:null,extra:false,holding:false,holdKey:null,holdUsed:0,holdReq:0,_w:0,label:null,labelTxt:""});}
 // 정류장 표지
 const stopM=new THREE.MeshLambertMaterial({color:"#f0b33a"});
-for(const s of STOPS){const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,3,6),stopM);pole.position.set(s.c[0],hAt(...s.c)+1.5,s.c[1]);scene.add(pole);const l=makeLabel("셔틀 "+s.name);l.scale.multiplyScalar(0.7);l.position.set(s.c[0],hAt(...s.c)+4.2,s.c[1]);scene.add(l);s.label=l;}
+for(const s of STOPS){const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,3,6),stopM);pole.position.set(s.c[0],hAt(...s.c)+1.5,s.c[1]);scene.add(pole);const l=makeLabel("셔틀 "+s.name);l.scale.multiplyScalar(0.7);l.position.set(s.c[0],hAt(...s.c)+4.2,s.c[1]);scene.add(l);s.label=l;s.pole=pole;}
 const BUS_CATCH=0.3; // 늦으면 이만큼 빨리 달려 따라잡는다
 const busS=b=>tmin-b.off-b.delay; // 버스의 '시간표상 시각'
 const isRealTrip=(L,depAbs)=>{const day=Math.floor(depAbs/1440+1e-6);return day%7<5&&L.real(((depAbs%1440)+1440)%1440);};
@@ -529,7 +529,7 @@ function busStep(b,dt){const L=b.line;
   if(P.riding===b&&s>s0){const big=s-s0>L.T;for(const ev of busEvents(L,s0,big?s0+L.T:s,"arr")){const st=L.stops[ev.i];
     if(P.busDest===st||P.busDest==="next"){b.sPrev=s;busPlace(b,s);alight(b,st.name+" 도착. 하차했어요",st);break;}}}
   b.sPrev=b.holding?s-1e-6:s;busPlace(b,s);b._w=b.wait;}
-function busPlace(b,s){const L=b.line,tau=((s%L.T)+L.T)%L.T,r=b.holding?{d:L.sd[b.holdIdx],at:b.holdIdx,next:b.holdIdx}:lineAt(L,tau);const p=linePt(L,r.d);b.x=p[0];b.z=p[1];
+function busPlace(b,s){const L=b.line,tau=((s%L.T)+L.T)%L.T,r=b.holding?{d:L.sd[b.holdIdx],at:b.holdIdx,next:b.holdIdx}:lineAt(L,tau);const p=linePt(L,r.d);b.x=p[0];b.z=p[1];if(window.PlacementFix&&PlacementFix.busOff){try{const o=PlacementFix.busOff(b,L,r.d,b.x,b.z);if(o){b.x=o[0];b.z=o[1];}}catch(e){}}
   b.stop=r.at>=0?L.stops[r.at]:null;b.atIdx=r.at;b.next=r.next;b.wait=b.holding?0.05:r.at>=0?Math.max(L.dep[r.at]-tau,0):0;if(b.wait<=1e-6){b.wait=0;b.stop=null;b.atIdx=-1;}
   const ex=!isRealTrip(L,s-tau+b.off+L.D);if(ex!==b.extra||!b.label){b.extra=ex;const txt=L.name+(ex?" · 증편":"");if(txt!==b.labelTxt){if(b.label){scene.remove(b.label);b.label.material.map.dispose();b.label.material.dispose();}
     b.label=makeLabel(txt);b.label.scale.multiplyScalar(0.5);scene.add(b.label);b.labelTxt=txt;}}
@@ -1101,3 +1101,4 @@ if(HK("init",window.__g)!==true)welcome();
 <script src="polish.js"></script><!-- 매시간 다듬기: 머리 위 이름표 크기 상한·건물 이름 가림, 휴대폰 목표·스탬프 카드 작게, ?polish=0 끄기, window.Polish (polish.js) -->
 <script src="core-loop.js"></script><!-- 핵심 재미 고리: 첫걸음·출석·오늘의 관악·오늘의 목표·학기 여정·해태의 부탁·졸업 앨범·손맛 (core-loop.js, window.CoreLoop) -->
 <script src="suggest.js"></script><!-- 건의함: 더 웃긴 개그·밈·캠퍼스 제보를 서버로 보내고 채택된 건의를 보여 준다, window.Suggest (suggest.js, suggestions/) -->
+<script src="placement-fix.js"></script><!-- 겹침 제거·실제 배치 정합: 차도·횡단보도·건물 안 소품을 인도로, 정류장 쉼터·셔틀 정차를 연석 쪽으로, window.PlacementFix, ?pfix=0 끄기 (placement-fix.js) -->

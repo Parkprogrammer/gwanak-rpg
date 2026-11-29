@@ -1,0 +1,15 @@
+---
+name: gwanak-placement
+description: 겹침 제거·실제 배치 정합 placement-fix.js — 감사 도구(tests/overlapaudit.js), 고친 규칙, 정문 실제 위치 근거, 남은 겹침
+metadata:
+  type: project
+  modified: 2026-11-29
+---
+2026-11-29 Youngjae "정문 입구쪽만 봐도 튀어나온 object들이 도로 위에 있어. 충돌나는건 없애고 실제 서울대랑 최대한 비슷하게" → 배치 정합 스레드. [[gwanak-roads]] [[gwanak-landmarks]]
+
+- 감사: `NODE_PATH=/opt/node22/lib/node_modules flock /tmp/pw.lock node tests/run.js tests/overlapaudit.js OUT` (SHOTS=1 스크린샷 pf_gateroad/gateplaza/junction/gatetop, BEFORE=1 이면 ?pfix=0 도). Object3D.add 를 가로채 스택의 .js 이름을 출처로 기록. 정적 Mesh·Group(12m 이하)·InstancedMesh 인스턴스의 바닥 중심+둘레 4점을 Roads.isRoad/isCrosswalk·__g.buildingAt 로 검사, 큰 물체끼리 겹침, 떠 있음/묻힘(바닥 vs 보이는 면: 인도·차도는 hAt+Roads.lift, 그 밖은 Roads.groundHeight), 납작한 것 z-fighting. 빛기둥(h>25)·quest-nav·DynamicDraw 인스턴스·머리 위(바닥+2.2m↑)는 뺌. 결과 after.json(list·pairs·vertEx·pflog).
+- 수치(도로 2차 들어간 main c6104d2 기준): 차도·횡단보도·건물 겹침 657→19(정문 150m 40→4), 묻힘 810→72, 뜸 250→23, 납작 z-fighting 304→79. 큰 물체 겹침 42→52(옮긴 덤불끼리, 장식이라 둠).
+- placement-fix.js(맨 마지막 로드, ?pfix=0 끔, window.PlacementFix): ① alignStops(G): assets.js 가 쉼터 만들기 전에 부름. 정류장 표지(STOPS.c)를 실제 정류장 쪽 인도(연석 +0.1~0.6m)로, 쉼터(s.shel)는 연석에서 0.5m+반 폭, 도로를 보게. 그 정류장을 지나는 노선의 진행 방향 오른쪽이 반대편이면 맞은편 쉼터 하나 더(12곳). ② busOff: index.html busPlace 고리 — 셔틀은 Roads.laneOffset 오른쪽(바깥) 차로, 정류장 25m 안에서는 연석 쪽(half-1.55)으로 붙음. ③ sweep(로드 뒤 2.5초·8·20·45초): 움직이는 것(0.9초 사이 위치 변화, DynamicDraw) 빼고, 차도 위면 roadAt 법선으로 연석 바깥 0.5m+반경(옆으로 ±2~10m 비켜 보기), 건물 안이면 나선 탐색, 반경 6m 넘는 덤불 무더기·옮길 곳 없음은 숨김. InstancedMesh 짝(개수·부모 같고 인스턴스가 1.5m 안: 가로등+불빛, 다중 재질 GLB)은 가장 큰 것의 변위로 같이. 높이: 옮긴 것은 보이는 면 위로, 안 옮긴 것도 인도 연석만큼 묻힌 것 올림·4~25cm 뜬 것 내림, 납작한 것은 면 +1.2cm, 차도 위 납작한 작은 것(옛 맨홀 등, roads 2차가 직접 그림)은 숨김. ④ fixData: 매 프레임 자기 자료로 그리는 collect.js SEEDS·lexicon.js EMB 좌표를 차도 밖으로. ⑤ spot(x,z,r)/okAt: 다른 모듈용(memes 아재 교수, clubs 소개제 천막).
+- 모듈 수정: assets.js(정문 위치·쉼터 s.shel·Roads 준비 대기·API.shelters), index.html(정문 셔틀 정류장을 OSM 정문(1A) 플랫폼 (-217.3,-430.2)로, s.pole, busPlace 고리, 스크립트 줄), details.js(안내도는 정문 아치 안쪽 광장, 셔틀 대기줄을 25개 정류장 모두: 정문 10·큰 정류장 6·나머지 3명, 쉼터 옆 연석과 나란히, 150m 밖 숨김), landmarks.js(Roads 준비 대기, 가로등·벤치·안내판·나무·볼라드 차도 위 생략, 광장 깔개 꼭짓점이 차도 위면 아스팔트 아래로 → z-fighting 제거), memes.js·clubs.js(spot).
+- 정문 근거: OSM way/419542255 man_made=portal historic=memorial name=서울대학교 정문, 바닥 (-239.3,-485.0)(-221.3,-487.1)(-221.0,-484.3)(-239.0,-482.2) → 가운데 (-230.2,-484.6), 긴 축 18m·방향 atan2(2.1,18)=0.116rad. 예전 모델은 셔틀 정류장 옆 (-220.2,-394.6)에 있어 90.6m 남쪽(보고의 '북쪽'은 반대). 진입로는 OSM 390(service lanes=4) 서쪽, 아치는 동쪽 보행 광장(OSM 1154919683 highway=pedestrian)을 가로지름. 탑은 동쪽 끝·북쪽: 위키미디어 공용 CC0 사진(H. Y. Shin 2017, photos/main-gate.jpg — 안쪽에서 북쪽을 볼 때 탑이 오른쪽 뒤, 오후 햇빛 왼쪽). 사진상 아치 아래로 차가 다니는데 OSM은 보행 광장으로 그려 둠 — 진입로를 아치 밑으로 옮기지 않고 OSM을 따름. 정문 셔틀 정류장 = OSM node 13392140067 '정문(1A)' operator=서울대학교(광장 남쪽 끝), 시내버스 '서울대정문' 정류장은 GATE 상수 그대로. OSM API(api.openstreetmap.org /map)로 확인, overpass·commons API는 막힘/제한.
+- 남은 것: tour.js 스탬프 판(PlaneGeometry) 9개는 늦게 생겨 sweep 뒤라 차도 위(tour.js 쪽에서 PlacementFix.spot 쓰면 해결), 반경 5~9m 덤불 무더기 몇, buildings.js 출입구 디딤판(DynamicDraw, 건물 스레드 몫), 짝 InstancedMesh 따라가는 쪽의 납작 z-fighting 34. 학생회관·중앙도서관·공대입구 80m 안 겹침 0.

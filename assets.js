@@ -389,14 +389,21 @@ function attach(G){
   // 버스
   for(const b of G.buses){const m=b.mesh;m.material=m.material.clone();m.material.visible=false;for(const c of m.children)c.visible=false;const bus=GLB.bus?GLB.bus.obj.clone():buildBus();m.add(bus);m.userData.model=bus;}
   // 정문
-  const gate=GLB.gate?GLB.gate.obj.clone():buildGate();let gx=G.GATE[0],gz=G.GATE[1];{let bd=1e9,bp=null;for(const p of G.busPts.slice(0,30)){const d=Math.hypot(p[0]-gx,p[1]-gz);if(d<bd){bd=d;bp=p;}}if(bp&&bd<40){gx=bp[0];gz=bp[1];}}
-  let dir=0;if(G.busPts&&G.busPts.length>3){const a=G.busPts[0],b=G.busPts[Math.min(6,G.busPts.length-1)];dir=Math.atan2(b[0]-a[0],b[1]-a[1]);}
+  // 정문 '샤': OSM man_made=portal way/419542255 '서울대학교 정문' 자리(바닥 다각형 가운데 -230.2,-484.6, 긴 축 18m가 동서로 약 6.6° 기울어짐).
+  // 예전엔 셔틀 정류장(서울대정문 버스 정류장, 약 90m 남쪽) 옆 노선 위에 세웠다. 아치는 진입로(4차로) 동쪽 보행 광장을 가로지르고 탑은 동쪽 끝(사진: 위키미디어 공용 CC0 H. Y. Shin 2017).
+  const gate=GLB.gate?GLB.gate.obj.clone():buildGate();const OSM_GATE=[-230.2,-484.6],OSM_GATE_DIR=Math.atan2(2.1,18.0);
+  let gx=OSM_GATE[0],gz=OSM_GATE[1],dir=OSM_GATE_DIR;
+  if(!(G.D&&G.D.bounds&&gx>G.D.bounds[0]&&gx<G.D.bounds[2]&&gz>G.D.bounds[1]&&gz<G.D.bounds[3])){gx=G.GATE[0];gz=G.GATE[1];dir=0;if(G.busPts&&G.busPts.length>3){const a=G.busPts[0],b=G.busPts[Math.min(6,G.busPts.length-1)];dir=Math.atan2(b[0]-a[0],b[1]-a[1]);}}
   gate.position.set(gx,G.hAt(gx,gz)-0.3,gz);gate.rotation.y=dir;scene.add(gate);API.gate=gate;
   // 고양이 GLB (있을 때만): 기존 구 모양 몸을 숨기고 모델을 붙인다
   if(GLB.cat&&G.CATS)for(const c of G.CATS){for(const ch of c.obj.children)ch.visible=false;const m=GLB.cat.obj.clone();m.rotation.y+=Math.PI/2;c.obj.add(m);}
   // 정류장 쉼터
-  for(const s of G.STOPS){const sh=buildShelter();const [x,z]=s.c;sh.position.set(x+2.5,G.hAt(x,z),z);
-    let best=null,bd=1e9;for(const p of G.busPts){const d=Math.hypot(p[0]-x,p[1]-z);if(d<bd){bd=d;best=p;}}if(best)sh.rotation.y=Math.atan2(x-best[0],z-best[1]);scene.add(sh);}
+  // placement-fix.js 가 있으면 표지·쉼터를 실제 정류장 쪽 인도(연석에서 0.5m)로 맞춘 자리(s.shel)에, 없으면 예전처럼 표지 옆
+  try{if(window.PlacementFix&&PlacementFix.alignStops)PlacementFix.alignStops(G);}catch(e){console.warn("ASSETS stops",e);}
+  API.shelters=[];
+  for(const s of G.STOPS){if(s.shel&&s.shel.length){for(const p of s.shel){const sh=buildShelter();sh.position.set(p.x,G.hAt(p.x,p.z)+(window.Roads&&Roads.lift?Roads.lift(p.x,p.z):0),p.z);sh.rotation.y=p.ry;scene.add(sh);API.shelters.push(sh);}continue;}
+    const sh=buildShelter();const [x,z]=s.c;sh.position.set(x+2.5,G.hAt(x,z),z);
+    let best=null,bd=1e9;for(const p of G.busPts){const d=Math.hypot(p[0]-x,p[1]-z);if(d<bd){bd=d;best=p;}}if(best)sh.rotation.y=Math.atan2(x-best[0],z-best[1]);scene.add(sh);API.shelters.push(sh);}
   // 가로등: 셔틀 노선(차도)을 따라 32m 간격, 양쪽 번갈아
   const lamps=[];let acc=0;const pts=G.busPts;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];const L=Math.hypot(b[0]-a[0],b[1]-a[1]);acc+=L;if(acc<32)continue;acc=0;
     const nx=-(b[1]-a[1])/(L||1),nz=(b[0]-a[0])/(L||1),s=(lamps.length%2?1:-1)*6.5;const x=b[0]+nx*s,z=b[1]+nz*s;if(G.buildingAt&&G.buildingAt(x,z,1))continue;lamps.push([x,z,Math.atan2(-nx*s,-nz*s)-Math.PI/2]);}
@@ -488,5 +495,5 @@ function attach(G){
 // 공동 보스 모델·연출과 번개 모임 마커(boss-fx.js, window.GwanakBoss). index.html 에 태그가 없어도 여기서 붙인다
 try{if(!window.GwanakBoss&&!document.querySelector('script[src*="boss-fx"]')){const bs=document.createElement("script");bs.src="boss-fx.js";bs.onerror=()=>{};document.head.appendChild(bs);}}catch(e){}
 (async function wait(){await loadGLBs().catch(()=>{});
-  const go=()=>{if(window.__g&&window.__g.npcs&&window.__g.npcs.length){try{attach(window.__g);}catch(e){console.warn("ASSETS attach",e);}return;}setTimeout(go,200);};go();})();
+  const t0w=performance.now();const go=()=>{if(window.__g&&window.__g.npcs&&window.__g.npcs.length&&(!window.Roads||Roads.ready||Roads.off||performance.now()-t0w>20000)){try{attach(window.__g);}catch(e){console.warn("ASSETS attach",e);}return;}setTimeout(go,200);};go();})();
 })();

@@ -78,9 +78,9 @@ const LIBS=(G.LIBS||[]),FOODS=(G.FOODS||[]),DORMS=(G.DORMS||[]),LECTS=(G.LECTS||
 {const c=document.createElement("canvas");c.width=512;c.height=320;const g=c.getContext("2d");g.fillStyle="#0e3b6b";g.fillRect(0,0,512,320);g.fillStyle="#fff";g.font="bold 28px sans-serif";g.fillText("캠퍼스 안내도",20,40);
   g.fillStyle="#cfe3c4";g.fillRect(20,56,472,244);const xs=G.NAMED.map(b=>b.c[0]),zs=G.NAMED.map(b=>b.c[1]);const x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs);
   for(const b of G.NAMED){const px=24+(b.c[0]-x0)/(x1-x0||1)*464,py=60+(b.c[1]-z0)/(z1-z0||1)*236;g.fillStyle=b===G.LIB?"#e74c3c":"#8a6d5a";g.fillRect(px-3,py-3,6,6);}
-  const gx=24+(G.GATE[0]-x0)/(x1-x0||1)*464,gy=60+(G.GATE[1]-z0)/(z1-z0||1)*236;g.fillStyle="#e67e22";g.beginPath();g.arc(gx,gy,8,0,7);g.fill();g.fillStyle="#000";g.font="bold 16px sans-serif";g.fillText("현위치",gx+10,gy+5);
+  const GP0=A.gate?[A.gate.position.x,A.gate.position.z]:G.GATE;const gx=24+(GP0[0]-x0)/(x1-x0||1)*464,gy=60+(GP0[1]-z0)/(z1-z0||1)*236;g.fillStyle="#e67e22";g.beginPath();g.arc(gx,gy,8,0,7);g.fill();g.fillStyle="#000";g.font="bold 16px sans-serif";g.fillText("현위치",gx+10,gy+5);
   const tex=new T.CanvasTexture(c);const g2=new T.Group();g2.add(new T.Mesh(merge([box("#2c3e50",0,1.45,-0.06,3.3,2.2,0.1),box("#2c3e50",-1.5,0.5,-0.06,0.12,1,0.12),box("#2c3e50",1.5,0.5,-0.06,0.12,1,0.12)]),MAT));
-  const f=new T.Mesh(new T.PlaneGeometry(3.1,1.95),new T.MeshLambertMaterial({map:tex}));f.position.set(0,1.45,0);g2.add(f);const [gx0,gz0]=G.GATE;const x=gx0+10,z=gz0+8;g2.position.set(x,G.hAt(x,z),z);g2.rotation.y=Math.atan2(gx0-x,gz0-z);scene.add(g2);stats.mapboard=1;SP.mapboard=[[x,z]];}
+  const f=new T.Mesh(new T.PlaneGeometry(3.1,1.95),new T.MeshLambertMaterial({map:tex}));f.position.set(0,1.45,0);g2.add(f);const [gx0,gz0]=A.gate?[A.gate.position.x,A.gate.position.z]:G.GATE;const x=gx0+6,z=gz0+12;/* 정문 아치 바로 안쪽 보행 광장(OSM highway=pedestrian) */g2.position.set(x,G.hAt(x,z),z);g2.rotation.y=Math.atan2(gx0-x,gz0-z);scene.add(g2);stats.mapboard=1;SP.mapboard=[[x,z]];}
 
 /* ── 움직이는 것들 ── */
 /* 9) 비둘기 무리: 식당·학생회관 앞에서 콕콕, 가까이 가면 날아오름 */
@@ -93,9 +93,18 @@ const ducks=[];let jc=null;SP.birds=null;if(G.JAHA&&G.JAHA.p){const pts=G.JAHA.p
   for(let i=0;i<5;i++)ducks.push({a:i*1.25,r:R*(0.5+rnd()*0.5),w:0.08+rnd()*0.05,y:G.hAt(jc[0],jc[1])+0.05});}
 const dim=new T.InstancedMesh(duckGeo,MAT,Math.max(1,ducks.length));dim.count=ducks.length;dim.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(dim);stats.duck=ducks.length;
 /* 11) 정문 셔틀 줄: 평일 아침 8~10시, 저녁 5~7시 */
-const queue=[];{const st=G.STOPS[0];if(st){const kinds=["fresh","fresh","senior","grad","fresh","senior","fresh","grad","fresh","tour"];const [x0,z0]=st.c;let bp=null,bd=1e9;for(const p of G.busPts.slice(0,20)){const d=Math.hypot(p[0]-x0,p[1]-z0);if(d<bd){bd=d;bp=p;}}
-  const ax=bp?x0-bp[0]:1,az=bp?z0-bp[1]:0,al=Math.hypot(ax,az)||1,ux=-az/al,uz=ax/al;
-  kinds.forEach((k,i)=>{L.setSeed(7000+i*31);const m=L.buildPerson(k);const x=x0+ax/al*2.5+ux*(2+i*0.9),z=z0+az/al*2.5+uz*(2+i*0.9);m.position.set(x,G.hAt(x,z),z);m.rotation.y=Math.atan2(-ux,-uz)+(rnd()-0.5)*0.5;m.visible=false;scene.add(m);queue.push(m);});}}
+/* 정류장마다 셔틀 대기줄(2026-11-29 배치 정합): placement-fix.js 가 맞춘 쉼터(s.shel) 옆 인도에서 연석과 나란히, 도로 쪽을 보고 선다.
+   정문 10명, 큰 정류장(302동·301동·법과대·기숙사삼거리) 6명, 나머지 3명. 쉼터 정보가 없으면 정문 하나만 예전 방식. 150m 밖은 숨김. */
+const queue=[];{const KIND=["fresh","fresh","senior","grad","fresh","senior","fresh","grad","fresh","tour"];const PF=window.PlacementFix;const ok=(x,z)=>!PF||!PF.okAt||PF.okAt(x,z,0.3);
+  const BIG={gate:10,d302:6,d301:6,law:6,dorm3:6};
+  G.STOPS.forEach((st,si)=>{const sh=st.shel&&st.shel[0];const n=BIG[st.id]||3;
+    let x0,z0,ux,uz,fx,fz;// 줄 시작점, 줄 방향(연석과 나란히), 바라보는 방향(도로 쪽)
+    if(sh){fx=Math.sin(sh.ry);fz=Math.cos(sh.ry);ux=-fz;uz=fx;x0=sh.x+fx*0.45+ux*2.6;z0=sh.z+fz*0.45+uz*2.6;}
+    else if(si===0){const [cx,cz]=st.c;let bp=null,bd=1e9;for(const p of G.busPts.slice(0,20)){const d=Math.hypot(p[0]-cx,p[1]-cz);if(d<bd){bd=d;bp=p;}}const ax=bp?cx-bp[0]:1,az=bp?cz-bp[1]:0,al=Math.hypot(ax,az)||1;fx=-ax/al;fz=-az/al;ux=-fz;uz=fx;x0=cx-fx*2.5+ux*2;z0=cz-fz*2.5+uz*2;}
+    else return;
+    let k=0;for(let i=0;i<n*2&&k<n;i++){const t=i*0.85;let x=x0+ux*t,z=z0+uz*t;if(!ok(x,z)){x=x0-ux*(t+5.2);z=z0-uz*(t+5.2);if(!ok(x,z))continue;}
+      L.setSeed(7000+si*97+k*31);const m=L.buildPerson(KIND[(k+si)%KIND.length]);const y=G.hAt(x,z)+(window.Roads&&Roads.lift?Roads.lift(x,z):0);
+      m.position.set(x+(rnd()-0.5)*0.15,y,z+(rnd()-0.5)*0.15);m.rotation.y=Math.atan2(fx,fz)+(rnd()-0.5)*0.6;m.visible=false;scene.add(m);m.userData.q={x,z,i:k,n};queue.push(m);k++;}});}
 stats.queue=queue.length;
 
 /* 12) 계절 디테일 (2026-11-29): tour.js 가 정한 계절(document.body.dataset.season, 없으면 게임 날짜)에 맞춰
@@ -144,7 +153,7 @@ function tick(now){const rdt=Math.min(0.1,(now-last)/1000);last=now;try{const sp
   // 오리
   ducks.forEach((d,i)=>{d.a+=d.w*dt;const x=jc[0]+Math.cos(d.a)*d.r,z=jc[1]+Math.sin(d.a)*d.r;Q.setFromAxisAngle(Y,-d.a);M.compose(V.set(x,d.y+Math.sin(now/600+i)*0.03,z),Q,ONE);dim.setMatrixAt(i,M);});if(ducks.length)dim.instanceMatrix.needsUpdate=true;
   // 셔틀 줄
-  const h=G.hourOf(),wk=(G.wday?G.wday():0)<5;const busy=wk&&((h>=8&&h<10)||(h>=17&&h<19));const nq=busy?queue.length:(h>=7&&h<22?2:0);queue.forEach((m,i)=>m.visible=i<nq);
+  const h=G.hourOf(),wk=(G.wday?G.wday():0)<5;const busy=wk&&((h>=8&&h<10)||(h>=17&&h<19));const cam=G.camera&&G.camera.position;queue.forEach(m=>{const q=m.userData.q;const nq=busy?q.n:(h>=7&&h<22?Math.min(2,q.n-1):0);m.visible=q.i<nq&&(!cam||Math.hypot(cam.x-q.x,cam.z-q.z)<150);});
 }catch(e){}requestAnimationFrame(tick);}
 requestAnimationFrame(tick);
 SP.birds=birds;SP.jaha=jc;A.details=stats;try{const fs=document.createElement('script');fs.src='fun.js';fs.onerror=()=>{};document.body.appendChild(fs);}catch(e){}console.log("[DETAILS] ready",JSON.stringify(stats));

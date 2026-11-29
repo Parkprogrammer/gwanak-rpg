@@ -224,7 +224,7 @@ let tents=null;
 function tentsUpdate(){if(!window.THREE||!G.scene||!G.SU)return;const on=fairOn();
   if(on&&!tents){try{const T=window.THREE;tents=new T.Group();const d=G.NODES[G.SU.door]||G.SU.c;const dx=d[0]-G.SU.c[0],dz=d[1]-G.SU.c[1],L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L,px=-uz,pz=ux;
     const cols=[0xe85d5d,0x4f8fe8,0xf2c14e,0x5cc28a,0xb07be0,0xf08a3c];
-    for(let i=0;i<6;i++){const o=(i-2.5)*5.2;const x=d[0]+ux*10+px*o,z=d[1]+uz*10+pz*o,y=G.hAt(x,z);
+    for(let i=0;i<6;i++){const o=(i-2.5)*5.2;let x=d[0]+ux*10+px*o,z=d[1]+uz*10+pz*o;try{const PF=window.PlacementFix;if(PF&&PF.okAt&&!PF.okAt(x,z,2)){[x,z]=PF.spot(x,z,2);}}catch(e){}/* 건물·차도 밖으로(placement-fix.js) */const y=G.hAt(x,z);
       const g=new T.Group();const base=new T.Mesh(new T.BoxGeometry(3.6,1,2.2),new T.MeshLambertMaterial({color:0xf3efe6}));base.position.y=0.5;g.add(base);
       const roof=new T.Mesh(new T.ConeGeometry(2.8,1.6,4),new T.MeshLambertMaterial({color:cols[i]}));roof.position.y=3.2;roof.rotation.y=Math.PI/4;g.add(roof);
       for(const s of [-1,1]){const p=new T.Mesh(new T.CylinderGeometry(0.06,0.06,2.4,5),new T.MeshLambertMaterial({color:0x777777}));p.position.set(s*1.6,1.2+1,0);g.add(p);}

@@ -15,7 +15,7 @@ await p.evaluate(()=>{const st=document.createElement('style');st.textContent='b
 const shots=[['e301_front','front'],['e301_air','air']];if(process.env.E301_DBG)shots.push(['e301_dbg','dbg']);if(process.env.E301_NIGHT)shots.push(['e301_night','front']);
 for(const [name,kind] of shots){
   await p.evaluate(([kind,name])=>{const g=__g;
-    if(kind==='front'){const x=124,z=1252,y=((window.Roads&&Roads.groundHeight)?Roads.groundHeight(x,z):g.hAt(x,z))+1.7;window.__shotCam={p:new THREE.Vector3(x,y,z),t:new THREE.Vector3(126.5,y+15,1300),fov:72};g.P.x=x;g.P.z=z-3;}
+    if(kind==='front'){const x=118,z=1259,y=((window.Roads&&Roads.groundHeight)?Roads.groundHeight(x,z):g.hAt(x,z))+1.7;window.__shotCam={p:new THREE.Vector3(x,y,z),t:new THREE.Vector3(126.5,y+14,1300),fov:74};g.P.x=x;g.P.z=z-3;}
     else if(kind==='dbg'){window.__shotCam={p:new THREE.Vector3(160,215,1300),t:new THREE.Vector3(127,225,1384),fov:60};g.P.x=150;g.P.z=1290;}
     else{window.__shotCam={p:new THREE.Vector3(128,240,1185),t:new THREE.Vector3(112,168,1318),fov:60};g.P.x=110;g.P.z=1230;}
     g.t=Math.round((name==='e301_night'?22:kind==='front'?9:14)*60);},[kind,name]);

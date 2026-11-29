@@ -39,3 +39,4 @@ Youngjae 2026-11-29: "보스들이 건물이나 랜드마크 그래픽이랑 겹
 
 ## API
 window.BossSkills = { active(), lastHit(), immune(on?), blocked(), state(), rewardMul(bossId), SKILLS, _plan(slot) }. net.js가 boss-skills.js를 동적으로 붙임(index.html 태그 없음). 테스트 tests/bossskills.js.
+- 2026-11-29 수정: 스킬 슬롯을 게임 시각(worldMin × 60000)으로 세고 있어서 공동 시계가 ×4일 때 8초 주기가 0.33초가 됐다. 예고가 끝나기 전에 다음 스킬로 바뀌어 스킬이 나가지 않았다(사용자 신고). 실제 시간(`__net.now()`, 서버와 맞춘 ms)으로 바꾸고, 예고 중에는 다음 슬롯으로 넘어가지 않게 했다.

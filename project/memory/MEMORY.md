@@ -34,7 +34,7 @@
 - 성능 예산(2026-11-29 사용자): 그래픽은 실제처럼, 단 무거워지지 않게·많은 사람이 끊김 없이. 휴대폰 30fps/데스크톱 60fps, 텍스처 ≤1024 JPEG·지연 로드, 그리기 호출 늘리지 않기(병합·인스턴싱·LOD), 후처리는 높음에서만. 자세한 규칙은 CLAUDE.md.
 - [gwanak-explore](gwanak-explore.md) — 탐험 모듈 explore.js: 안개 지도·전망·시간의 조각·해태 물길·보물 쪽지·놀이, 다른 모듈과 안 겹치게 나눈 기준
 - 위키(2026-11-29): `wiki/`(뷰어 index.html + pages/*.md + pages/index.json 목차) → https://yj-yu.github.io/gwanak-rpg/wiki/ . 콘텐츠마다 '플레이 방법/시스템 규칙/기획 의도/남은 일', 운영자 매뉴얼 admin.md(키 원문 금지), 개발자 가이드 dev.md, changelog.md. 기능을 바꾸면 해당 페이지도 갱신.
-- [gwanak-wild](gwanak-wild.md): 야생의 관악 wild.js. 3D 조우와 기싸움, 도감 55종(요정 18종, 자운암, 수수께끼, 전설 연동), 레벨 난이도, 역할별 기술, 테스트용 고리
+- [gwanak-wild](gwanak-wild.md): 야생의 관악 wild.js. 3D 조우와 기싸움, 도감 63종(요정 20종, 자운암, 수수께끼, 전설 연동), 레벨 난이도, 역할별 기술, 테스트용 고리
 - [gwanak-debug-sweep](gwanak-debug-sweep.md) — 주기적 디버깅: tests/sweep.js 정기 점검, BUGS.md 절차, 날마다 도는 예약 작업
 - [gwanak-quest-nav](gwanak-quest-nav.md) — 퀘스트 길찾기 quest-nav.js: 추적기·바닥 경로·자동 이동(G)·걷기/셔틀/택시 비교·지도 웨이포인트, window.QuestNav.register로 목표 넣기
 - [gwanak-roads](gwanak-roads.md) — 도로·보도 roads.js: OSM 차선 수 폭 아스팔트·차선, 연석 인도·둥근 모서리·경사로, 횡단보도·보행 신호, NPC 인도 보행 그래프, window.Roads(laneOffset·offsetPath), ?roads=0
@@ -59,6 +59,7 @@
 - [gwanak-minigames2](gwanak-minigames2.md) — 미니게임 2집과 좋아요·싫어요(서버 /rate·/rates), 미니게임 모음 카드
 - [gwanak-eggdrop](gwanak-eggdrop.md): 에그 드랍 미니게임 eggdrop.js. 달걀 감싸기 설계와 투하, 수치, 근거(창의설계축전은 사실, 종목은 지어낸 것)
 - [gwanak-parking](gwanak-parking.md): 차 빼기 퍼즐 parking.js. 주차장에서 E, 밀기 퍼즐 24문제, 문제 생성 도구와 별 기준
+- [gwanak-minigames3](gwanak-minigames3.md): 미니게임 3집 minigames3.js. 운동장 게시판(버저비터, 승부차기, 400m 달리기)과 청구기호 책 정리
 - [gwanak-deptgames](gwanak-deptgames.md) — 학과 미니게임 12가지, 건물 동 번호로 붙임
 - [gwanak-field-module](gwanak-field-module.md) — 현장 모드(GPS, 별도 시작 모드) field.html·field.js·field-link.js: 현장 도장 41곳·꽃길·큰 꽃·오늘의 씨앗·하루 돌아보기, 판정 규칙(반경 50m·정확도 50m·시속 15km·산자락 밤 쉼), 칭호만 보상, 좌표는 서버로 안 보냄, field-map.json 다시 만들기
 - [gwanak-proven-fun](gwanak-proven-fun.md) — 호평 재미 장치: 몸짓 휠(Z), 시 한 줄 벤치, 기숙사 방 꾸미기(U), 실제 날짜 축제 달력, 입구 fun-hub.js(🎐, Panels, Notify 연동), 조사 project/docs/proven-fun.md

@@ -20,7 +20,9 @@ const hash = s => { let h = 2166136261; s = String(s); for (let i = 0; i < s.len
 const rng = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const snd = k => { try { window.__audio && __audio.play && __audio.play(k); } catch (e) {} };
 const calm = () => { try { return !!(window.__uiPrefs && __uiPrefs.calm) || document.body.classList.contains("ui-calm"); } catch (e) { return false; } };
-const srvNow = () => { try { const w = N.worldMin && N.worldMin(); if (w) return w * 60000 - 9 * 3600e3; } catch (e) {} return Date.now(); };
+// 실제 시간(서버와 맞춘 ms)으로 슬롯을 센다. 전에는 게임 시각(worldMin)에 60000을 곱해 썼는데, 게임 시계는 실제보다 빨리 가서
+// 8초 주기가 1초 남짓으로 줄었고, 예고가 끝나기 전에 다음 스킬로 바뀌어 버렸다(2026-11-29 사용자 신고).
+const srvNow = () => { try { if (N.now) { const t = N.now(); if (typeof t === "number" && isFinite(t)) return t; } } catch (e) {} return Date.now(); };
 const RANGE = 60;
 
 /* ───────── 스킬 표 ───────── shape: circle(at target|boss), multi(원 여러 개), cone(보스→목표 부채꼴), line(보스→목표 직선), fan(직선 여러 개) */
@@ -283,7 +285,8 @@ function frame(now, dt) {
   if (bi) {
     const t = srvNow(), per = period(bi.f), slot = Math.floor(t / per), t0 = slot * per, dist = Math.hypot(P.x - bi.x, P.z - bi.z);
     const sid = bi.b.id + ":" + per + ":" + slot;
-    if (sid !== lastSlot) {
+    // 예고 중인 스킬이 끝나기 전에는 다음 스킬로 넘어가지 않는다(체력 구간이 바뀌어 주기가 달라져도 마찬가지)
+    if (sid !== lastSlot && !(cur && !cur.done)) {
       lastSlot = sid;
       const p = (t - t0 < 1000 && dist < 220) ? plan(bi, per + ":" + slot, now - (t - t0)) : null;
       if (p) { cur = p; showPlan(p); p.danger = hitAny(p, P.x, P.z) && dist <= RANGE;

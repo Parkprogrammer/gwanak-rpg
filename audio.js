@@ -5,10 +5,13 @@
    - 음악: 시간대(아침/낮/저녁/밤)와 부수기 모드에 따라 바뀌는 생성 음악(직접 작곡한 진행 + 무작위 선율)
    - 환경음: 바람(고도), 새(낮), 풀벌레(밤), 사람 웅성거림(주변 NPC 수), 셔틀 엔진·문 소리
    - 효과음: 발소리, 버튼, 카드 열고 닫기, 알림 종류별 소리, 부수기 타격
-   외부에서 쓰는 API: window.__audio = {S, set(key,value), play(name), smash(w), unlock()} */
+   - 함께하기(__net): 공동 보스 근처면 전투 음악(boss, 체력 35% 아래면 더 빠르고 높게)으로 크로스페이드,
+     보스 출현 뿔나팔·격파 팡파레·사라짐, 번개 모임 알림음, 채팅 알림음(S.chatSnd로 끔)
+   - 음악은 분위기마다 따로 재생기(player)를 두고, 바뀔 때 옛 재생기를 줄이며 새 것을 키운다(크로스페이드)
+   외부에서 쓰는 API: window.__audio = {S, set(key,value), play(name), smash(w), unlock(), mood, net} */
 (()=>{
 const LS="gwanak.audio.v1";
-const S=Object.assign({master:0.8,music:0.45,sfx:0.8,amb:0.7,mute:false},(()=>{try{return JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){return {}}})());
+const S=Object.assign({master:0.8,music:0.45,sfx:0.8,amb:0.7,mute:false,chatSnd:true},(()=>{try{return JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){return {}}})());
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
 let ctx=null,out,bus={},noiseBuf,muffle,lastT=0;
 const R=Math.random,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -67,9 +70,32 @@ const SFX={
   shutter(){// 카메라 셔터: 두 번 딸깍 + 짧은 바람
     const t=ctx.currentTime;noise(0.025,{ft:"highpass",f:3000,v:0.3,t});noise(0.06,{f:1200,q:2,v:0.12,t:t+0.01});noise(0.03,{ft:"highpass",f:2500,v:0.25,t:t+0.09});},
   smashMode(){const t=ctx.currentTime;tone(110,0.5,{type:"sawtooth",v:0.12,lp:600,slide:55,t});noise(0.6,{ft:"lowpass",f:900,fs:120,v:0.25,t});},
+  /* ── 함께하기 ── */
+  chat(){// 말풍선 톡: 짧고 부드러운 두 음 (자주 와도 거슬리지 않게 작게)
+    const t=ctx.currentTime;tone(mtof(84),0.07,{v:0.035,t});tone(mtof(91),0.12,{v:0.03,t:t+0.06});},
+  hit(){// 공동 보스 타격: 둔탁한 쿵 + 짧은 금속 딱 (음높이를 조금씩 바꿔 연타가 단조롭지 않게)
+    const t=ctx.currentTime,j=0.9+R()*0.25;tone(170*j,0.16,{v:0.22,slide:55,t});noise(0.1,{ft:"lowpass",f:1100*j,v:0.3,t});noise(0.05,{f:3800*j,q:4,v:0.07,t:t+0.01});tone(1900*j,0.08,{type:"square",v:0.015,lp:3500,t:t+0.01});},
+  bossAppear(){// 뿔나팔: 낮은 증4도 두 음 + 징
+    const t=ctx.currentTime;[[38,0],[44,0.42],[38,0.84]].forEach(([m,d])=>{tone(mtof(m),0.7,{type:"sawtooth",v:0.09,lp:700,a:0.06,t:t+d});tone(mtof(m+12),0.6,{type:"sawtooth",v:0.04,lp:900,a:0.08,t:t+d});});
+    noise(2.4,{ft:"lowpass",f:420,fs:120,v:0.22,a:0.02,t:t+0.02});tone(mtof(50),2.2,{v:0.05,t:t+0.02});tone(mtof(57)*1.01,2,{v:0.03,t:t+0.04});},
+  fanfare(){// 공동 보스 격파 팡파레: 금관 상승 + 큰 화음 + 작은북 롤
+    const t=ctx.currentTime;const br=(m,d,dur,v)=>{tone(mtof(m),dur,{type:"sawtooth",v,lp:2400,a:0.02,t:t+d});tone(mtof(m),dur,{type:"square",v:v*0.5,lp:1800,a:0.02,detune:8,t:t+d});};
+    [[67,0,0.16],[67,0.17,0.16],[67,0.34,0.16],[72,0.52,0.5]].forEach(([m,d,l])=>br(m,d,l,0.05));[76,79].forEach((m,i)=>br(m,1.02+i*0.17,0.18,0.045));
+    [72,76,79,84].forEach(m=>br(m,1.4,1.5,0.035));tone(mtof(48),1.6,{type:"triangle",v:0.14,t:t+1.4});
+    for(let i=0;i<14;i++)noise(0.05,{f:2200,q:0.8,v:0.04+i*0.005,t:t+0.7+i*0.05});noise(0.5,{ft:"highpass",f:5000,v:0.08,t:t+1.4});},
+  bossGone(){const t=ctx.currentTime;[69,65,62].forEach((m,i)=>tone(mtof(m),0.5,{type:"triangle",v:0.06,t:t+i*0.2}));noise(0.8,{ft:"lowpass",f:400,fs:100,v:0.08,t:t+0.4});},
+  meetup(){// 번개 모임: 반짝이는 띠리링 + 번개 지직
+    const t=ctx.currentTime;noise(0.18,{ft:"highpass",f:3500,v:0.12,t});noise(0.08,{ft:"highpass",f:6000,v:0.08,t:t+0.12});
+    [76,81,85,88,93].forEach((m,i)=>tone(mtof(m),0.32,{type:"triangle",v:0.06,t:t+0.12+i*0.07}));tone(mtof(100),0.6,{v:0.02,t:t+0.5});},
+  meetupWin(){const t=ctx.currentTime;SFX.good();for(let i=0;i<6;i++)noise(0.04,{f:1600+R()*800,q:1.2,v:0.12,t:t+0.35+i*0.11+R()*0.03});},
+  highfive(){const t=ctx.currentTime;noise(0.06,{f:2600,q:0.9,v:0.35,t});noise(0.12,{f:1200,q:0.7,v:0.15,t:t+0.01});tone(mtof(88),0.25,{type:"triangle",v:0.05,t:t+0.08});},
 };
-const cnt={};
-function play(name,...a){if(!ctx||S.mute||!SFX[name])return;cnt[name]=(cnt[name]||0)+1;try{SFX[name](...a);}catch(e){}}
+const cnt={};let lastBig=0,lastChat=0;
+const NETSND={chat:1,bossAppear:1,fanfare:1,bossGone:1,meetup:1,meetupWin:1,highfive:1};
+function play(name,...a){if(!ctx||S.mute||!SFX[name])return;
+  if(NETSND[name]&&S.chatSnd===false)return;
+  const now=performance.now();if(name==="chat"){if(now-lastChat<600||now-lastBig<1500)return;lastChat=now;}else if(NETSND[name])lastBig=now;
+  cnt[name]=(cnt[name]||0)+1;try{SFX[name](...a);}catch(e){}}
 // 부수기 타격음: 0 뿅망치, 1 폭죽, 2 식판, 3 지진
 function smash(w){if(!ctx||S.mute)return;const t=ctx.currentTime;
   if(w===0){tone(900,0.08,{type:"square",v:0.08,lp:3000,slide:300,t});noise(0.12,{f:1800,q:1.5,v:0.2,t});}
@@ -111,39 +137,75 @@ const MOODS={
   dusk:{bpm:78,prog:[[57,60,64,67],[53,57,60,64],[50,53,57,60],[52,56,59,62]],scale:[57,60,62,64,67,69,72,74],drums:1,mel:0.35,pad:"sine"},
   night:{bpm:66,prog:[[57,60,64,71],[53,57,64,67],[50,57,60,65],[52,59,62,68]],scale:[57,60,62,64,69,71,72,76],drums:0,mel:0.25,pad:"sine"},
   smash:{bpm:138,prog:[[52,55,59],[48,52,55],[50,53,57],[47,50,54]],scale:[64,67,69,71,74,76],drums:2,mel:0.55,pad:"sawtooth"},
+  // 공동 보스: D 프리지안(반음 위 E♭이 긴장), 8분음 베이스 오스티나토, 3-3-2 북, 마디 첫 박 금관
+  boss:{bpm:146,prog:[[50,53,57],[51,55,58],[50,53,57],[48,52,55],[50,53,57],[51,55,58],[46,50,53],[49,52,56]],scale:[62,63,65,67,69,70,72,74],drums:3,mel:0.6,pad:"sawtooth"},
 };
-let mood="day",nextNote=0,stepN=0,motif=null,musicGain=null,lpMusic=null;
-function startMusic(){musicGain=ctx.createGain();musicGain.gain.value=1;lpMusic=ctx.createBiquadFilter();lpMusic.type="lowpass";lpMusic.frequency.value=9000;musicGain.connect(lpMusic);lpMusic.connect(bus.music);nextNote=ctx.currentTime+0.3;setInterval(schedule,40);}
+const FADE={boss:2.2,smash:0.7};
+let mood="day",musicGain=null,lpMusic=null,players=[],bossHot=false;
+function mkPlayer(m,fade){const g=ctx.createGain();const t=ctx.currentTime;g.connect(musicGain);
+  if(fade){g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(1,t+fade);}else g.gain.value=1;
+  return {mood:m,g,nextNote:t+0.1,stepN:0,motif:null,dying:0};}
+function startMusic(){musicGain=ctx.createGain();musicGain.gain.value=1;lpMusic=ctx.createBiquadFilter();lpMusic.type="lowpass";lpMusic.frequency.value=9000;musicGain.connect(lpMusic);lpMusic.connect(bus.music);players=[mkPlayer(mood,0)];players[0].nextNote=ctx.currentTime+0.3;setInterval(schedule,40);}
 function newMotif(M){const m=[];for(let i=0;i<8;i++)m.push(R()<M.mel?M.scale[Math.floor(R()*M.scale.length)]:null);return m;}
-function schedule(){if(!ctx||ctx.state!=="running"||S.music<=0.001||S.mute)return;const M=MOODS[mood];const e8=60/M.bpm/2;
-  while(nextNote<ctx.currentTime+0.15){const t=nextNote,bar=Math.floor(stepN/8),i=stepN%8,ch=M.prog[bar%M.prog.length];
-    if(i===0){if(bar%2===0||!motif)motif=newMotif(M);
+function schedule(){if(!ctx||ctx.state!=="running"||S.music<=0.001||S.mute)return;const now=ctx.currentTime;
+  players=players.filter(p=>{if(p.dying&&now>p.dying){try{p.g.disconnect();}catch(_){}return false;}return true;});
+  for(const p of players)if(!p.dying||now<p.dying-0.3)run(p);}
+function osc(type,f,t,peak,a,dec,out,lp,stop){const o=ctx.createOscillator();o.type=type;o.frequency.value=f;const g=ctx.createGain();env(g,t,a,peak,dec);let last=o;
+  if(lp){const fl=ctx.createBiquadFilter();fl.type="lowpass";fl.frequency.value=lp;o.connect(fl);last=fl;}last.connect(g);g.connect(out);o.start(t);o.stop(t+(stop||a+dec+0.05));return o;}
+function run(p){const M=MOODS[p.mood];if(!M)return;const boss=p.mood==="boss",sm=p.mood==="smash",hard=boss||sm,hot=boss&&bossHot;const e8=60/(M.bpm*(hot?1.08:1))/2;const out=p.g;
+  if(p.nextNote<ctx.currentTime-0.2)p.nextNote=ctx.currentTime+0.05;// 멈췄다 다시 켜면 밀린 음을 한꺼번에 내지 않는다
+  while(p.nextNote<ctx.currentTime+0.15){const t=p.nextNote,bar=Math.floor(p.stepN/8),i=p.stepN%8,ch=M.prog[bar%M.prog.length];
+    if(i===0){if(bar%2===0||!p.motif)p.motif=newMotif(M);
       // 패드
       for(const m of ch){const o=ctx.createOscillator();o.type=M.pad;o.frequency.value=mtof(m);o.detune.value=(R()-0.5)*10;const g=ctx.createGain();const L=e8*8;
-        g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(mood==="smash"?0.018:0.03,t+L*0.3);g.gain.linearRampToValueAtTime(0.0001,t+L*1.02);
-        const f=ctx.createBiquadFilter();f.type="lowpass";f.frequency.value=mood==="smash"?900:1400;o.connect(f);f.connect(g);g.connect(musicGain);o.start(t);o.stop(t+L*1.05);}
+        g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(hard?(boss?0.014:0.018):0.03,t+L*0.3);g.gain.linearRampToValueAtTime(0.0001,t+L*1.02);
+        const f=ctx.createBiquadFilter();f.type="lowpass";f.frequency.value=hard?(boss?700:900):1400;o.connect(f);f.connect(g);g.connect(out);o.start(t);o.stop(t+L*1.05);}
+      // 보스: 마디 첫 박 금관 찌르기(두 마디마다), 네 마디마다 낮은 징
+      if(boss&&bar%2===0)for(const m of ch)osc("square",mtof(m+12),t,0.02,0.01,e8*1.3,out,1500);
+      if(boss&&bar%4===0)noise(e8*7,{ft:"lowpass",f:300,fs:90,v:0.09,a:0.01,t,bus:out});
     }
     // 베이스
-    if(i===0||i===4||(mood==="smash"&&i%2===0)){const b=ch[0]-12;const o=ctx.createOscillator();o.type=mood==="smash"?"square":"sine";o.frequency.value=mtof(b);const g=ctx.createGain();env(g,t,0.01,mood==="smash"?0.05:0.09,e8*(mood==="smash"?1.6:3.5));
-      const f=ctx.createBiquadFilter();f.type="lowpass";f.frequency.value=400;o.connect(f);f.connect(g);g.connect(musicGain);o.start(t);o.stop(t+e8*4);}
+    if(boss){const b=ch[0]-12+(i%2?12:0);osc("sawtooth",mtof(b),t,i%4===0?0.07:0.05,0.005,e8*0.85,out,hot?750:520);}
+    else if(i===0||i===4||(sm&&i%2===0)){const b=ch[0]-12;osc(sm?"square":"sine",mtof(b),t,sm?0.05:0.09,0.01,e8*(sm?1.6:3.5),out,400,e8*4);}
     // 선율: 두 마디짜리 동기를 반복하고 가끔 바꾼다
-    const mn=motif[i];if(mn!==null&&!(bar%4===3&&i>5)){const pm=mn+(bar%4===2&&R()<0.3?2:0);const o=ctx.createOscillator();o.type=mood==="smash"?"square":"triangle";o.frequency.value=mtof(pm);
-      const g=ctx.createGain();env(g,t,0.006,mood==="smash"?0.03:0.06,e8*(mood==="night"?3:1.8));const f=ctx.createBiquadFilter();f.type="lowpass";f.frequency.value=mood==="smash"?2200:2800;o.connect(f);f.connect(g);g.connect(musicGain);o.start(t);o.stop(t+e8*3.2);}
+    const mn=p.motif[i];if(mn!==null&&!(bar%4===3&&i>5)){const pm=mn+(bar%4===2&&R()<0.3?(boss?1:2):0)+(hot?12:0);
+      osc(hard?"square":"triangle",mtof(pm),t,hard?(boss?0.026:0.03):0.06,0.006,e8*(p.mood==="night"?3:boss?1.2:1.8),out,hard?2200:2800,e8*3.2);}
     // 드럼
-    if(M.drums){const four=M.drums===2;
-      if(i===0||i===4||(four&&(i===2||i===6))){const o=ctx.createOscillator();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(42,t+0.12);const g=ctx.createGain();env(g,t,0.003,four?0.28:0.16,0.2);o.connect(g);g.connect(musicGain);o.start(t);o.stop(t+0.25);}
-      if(i===2||i===6){noise(0.12,{f:1800,q:0.7,v:four?0.12:0.05,t,bus:musicGain});}
-      if(four||i%2===1)noise(0.025,{ft:"highpass",f:7000,v:four?0.05:0.025,t,bus:musicGain});}
-    nextNote+=e8*(i%2===0?1.04:0.96);// 살짝 스윙
-    stepN++;}}
-function setMood(m){if(m===mood||!MOODS[m])return;mood=m;stepN=0;motif=null;if(ctx){nextNote=Math.max(nextNote,ctx.currentTime+0.05);}}
+    if(M.drums===3){// 보스: 3-3-2 북, 넷째 박 작은북, 네 마디 끝에 톰 굴리기
+      if(i===0||i===3||i===6){const o=ctx.createOscillator();o.frequency.setValueAtTime(100,t);o.frequency.exponentialRampToValueAtTime(38,t+0.16);const g=ctx.createGain();env(g,t,0.003,i===0?0.32:0.24,0.24);o.connect(g);g.connect(out);o.start(t);o.stop(t+0.3);}
+      if(i===4)noise(0.14,{f:1900,q:0.7,v:0.13,t,bus:out});
+      if(hot||i%2===1)noise(0.025,{ft:"highpass",f:7500,v:hot?0.045:0.03,t,bus:out});
+      if(bar%4===3&&i>=5)for(let k=0;k<2;k++)osc("sine",[200,170,150,130,115,100][(i-5)*2+k]||100,t+k*e8/2,0.1,0.003,0.12,out);}
+    else if(M.drums){const four=M.drums===2;
+      if(i===0||i===4||(four&&(i===2||i===6))){const o=ctx.createOscillator();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(42,t+0.12);const g=ctx.createGain();env(g,t,0.003,four?0.28:0.16,0.2);o.connect(g);g.connect(out);o.start(t);o.stop(t+0.25);}
+      if(i===2||i===6){noise(0.12,{f:1800,q:0.7,v:four?0.12:0.05,t,bus:out});}
+      if(four||i%2===1)noise(0.025,{ft:"highpass",f:7000,v:four?0.05:0.025,t,bus:out});}
+    p.nextNote+=e8*(boss?1:(i%2===0?1.04:0.96));// 살짝 스윙(보스는 곧게)
+    p.stepN++;}}
+// 분위기 바꾸기: 옛 재생기는 줄이고 새 재생기를 키운다. 보스는 2.2초, 부수기 0.7초, 시간대는 4초
+function setMood(m){if(m===mood||!MOODS[m])return;const old=mood;mood=m;if(!ctx||!musicGain)return;
+  const f=FADE[m]||FADE[old]||4,t=ctx.currentTime;
+  for(const p of players)if(!p.dying){p.dying=t+f;p.g.gain.cancelScheduledValues(t);p.g.gain.setValueAtTime(Math.max(0.0001,p.g.gain.value),t);p.g.gain.linearRampToValueAtTime(0.0001,t+f);}
+  while(players.length>3){const p=players.shift();try{p.g.disconnect();}catch(_){}}
+  const np=mkPlayer(m,f);// 새 분위기는 박자 처음부터
+  players.push(np);}
+
+/* ───── 함께하기 상태 읽기(__net.boss / __net.meetup) ───── */
+let bossId=null,bossNear=false,meetKey=null,netT=0;
+function watchNet(g){const N=window.__net;if(!N||!g.P)return;let Bo=null,Me=null;try{Bo=N.boss;Me=N.meetup;}catch(_){return;}const P=g.P;
+  if(Bo&&Bo.hp>0){if(Bo.id!==bossId){bossId=Bo.id;play("bossAppear");}
+    let near=false;try{const q=N.place&&N.place(Bo.spot);if(q){const d=Math.hypot(q[0]-P.x,q[1]-P.z);near=bossNear?d<170:d<140;}}catch(_){}
+    bossNear=near&&!P.inside;bossHot=bossNear&&Bo.max>0&&Bo.hp/Bo.max<0.35;}
+  else{if(bossId){let gone=false;try{const ch=N.chat();const lm=ch[ch.length-1];gone=!!(lm&&lm.sys&&/사라졌/.test(lm.m)&&Date.now()-(lm.at||0)<6000);}catch(_){}
+      play(gone?"bossGone":"fanfare");bossId=null;}bossNear=false;bossHot=false;}
+  const mk=Me&&!Me.done?(Me.id||Me.spot)+"|"+(Me.until||""):null;if(mk&&mk!==meetKey)play("meetup");meetKey=mk;}
 
 /* ───── 게임 상태 읽기 ───── */
 let mo=null;
 function watchDom(){
   // 알림 종류별 소리
   const T=document.getElementById("toasts");if(T)new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){const s=n.textContent||"";
-    if(/업적 배지/.test(s))play("badge");else if(/퀘스트 완료/.test(s))play("good");else if(/결석|막혀/.test(s))play("bad");else if(/출석|지각/.test(s))play("bell");
+    if(/번개 모임 성공/.test(s))play("meetupWin");else if(/하이파이브!/.test(s))play("highfive");else if(/업적 배지/.test(s))play("badge");else if(/퀘스트 완료/.test(s))play("good");else if(/결석|막혀/.test(s))play("bad");else if(/출석|지각/.test(s))play("bell");
     else if(/원$|−[\d,]+원/.test(s))play("eat");else if(/소문/.test(s))play("rumor");else if(/고양이/.test(s))play("meow");else if(/푹 잤다/.test(s))play("sleep");else if(/붕괴/.test(s)){}else if(/도감/.test(s))play("coin");else play("toast");}}).observe(T,{childList:true});
   const C=document.getElementById("card");if(C){let was=C.hidden;new MutationObserver(()=>{if(C.hidden!==was){was=C.hidden;play(was?"close":"open");}}).observe(C,{attributes:true,attributeFilter:["hidden"]});}
   document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button");if(b)play("click");},true);
@@ -153,7 +215,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 function tick(now){requestAnimationFrame(tick);const g=window.__g;if(!ctx||!g||!g.P)return;const dt=Math.min(0.1,(now-lastT)/1000||0);lastT=now;const t=ctx.currentTime;const P=g.P;
   const tmin=g.t,h=(tmin%1440)/60,hA=g.hAt?g.hAt(P.x,P.z):0,cd=g.camDist||60;
   // 음악 분위기
-  setMood(g.SM&&g.SM.on?"smash":h>=5.5&&h<10?"morning":h>=10&&h<17?"day":h>=17&&h<20?"dusk":"night");
+  netT-=dt;if(netT<=0){netT=0.5;watchNet(g);}
+  setMood(g.SM&&g.SM.on?"smash":bossNear&&S.chatSnd!==false?"boss":h>=5.5&&h<10?"morning":h>=10&&h<17?"day":h>=17&&h<20?"dusk":"night");
   // 건물 안이면 바깥 소리를 먹먹하게
   const inside=!!P.inside;muffle.frequency.setTargetAtTime(inside?700:18000,t,0.2);lpMusic.frequency.setTargetAtTime(inside?2500:9000,t,0.3);
   if(inside!==prev.inside){if(prev.inside!==undefined)play("door");prev.inside=inside;}
@@ -181,5 +244,5 @@ function tick(now){requestAnimationFrame(tick);const g=window.__g;if(!ctx||!g||!
 function surface(g,P){if(!g.hAt)return "road";const s=Math.abs(g.hAt(P.x+1,P.z)-g.hAt(P.x-1,P.z))+Math.abs(g.hAt(P.x,P.z+1)-g.hAt(P.x,P.z-1));if(s>0.9)return "stairs";
   const w=document.getElementById("where");if(w&&/버들골|잔디|숲/.test(w.textContent))return "grass";return "road";}
 
-window.__audio={S,cnt,set(k,v){S[k]=v;save();applyVol();},play,smash,unlock,get ctx(){return ctx},get mood(){return mood}};
+window.__audio={S,cnt,set(k,v){S[k]=v;save();applyVol();},play,smash,unlock,get ctx(){return ctx},get mood(){return mood},get net(){return {bossId,bossNear,bossHot,meetKey,players:players.length}}};
 })();

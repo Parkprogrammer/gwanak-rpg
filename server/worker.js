@@ -1,6 +1,8 @@
 /* Cloudflare Worker + Durable Object. 캠퍼스 하나 = Durable Object 하나("campus").
-   wss://<worker>/ws 로 접속, /health 로 상태 확인. */
+   채널은 이 DO 안에서 나눈다(캐릭터 저장소를 함께 쓰기 위해).
+   wss://<worker>/ws 로 접속(?ch=2 로 채널 지정 가능), /health 상태, /channels 채널 목록, /admin 운영(ADMIN_KEY 시크릿 필요). */
 import { World } from "./world.js";
+import { ADMIN_HTML } from "./admin.js";
 
 export class Campus {
   constructor(state, env) {
@@ -9,12 +11,21 @@ export class Campus {
     this.world = new World({
       get: k => st.get(k),
       put: (k, v) => st.put(k, v),
+      del: k => st.delete(k),
       list: async p => [...(await st.list({ prefix: p })).entries()],
-    }, { log: console.log });
+    }, { log: console.log, adminKey: env.ADMIN_KEY || "", presidentKey: env.PRESIDENT_KEY || "" });
   }
   async fetch(req) {
     const u = new URL(req.url);
-    if (u.pathname === "/health") { await this.world.init(); return json({ ok: true, online: this.world.onlineCount(), total: this.world.chars.size }); }
+    if (u.pathname === "/health") { await this.world.init(); return json({ ok: true, online: this.world.onlineCount(), total: this.world.chars.size, channels: this.world.channels().length }); }
+    if (u.pathname === "/channels") { await this.world.init(); return json({ ok: true, channels: this.world.channels() }); }
+    if (u.pathname === "/admin") {
+      if (req.method === "GET") return new Response(ADMIN_HTML, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-frame-options": "DENY" } });
+      if (req.method !== "POST") return new Response("method", { status: 405 });
+      let body = {}; try { body = await req.json(); } catch (e) {}
+      const r = await this.world.admin(req.headers.get("x-admin-key"), body);
+      return json(r.body, r.status, true);
+    }
     if (req.headers.get("Upgrade") !== "websocket") return new Response("expected websocket", { status: 426 });
     const [client, server] = Object.values(new WebSocketPair());
     server.accept();
@@ -28,12 +39,12 @@ export class Campus {
     return new Response(null, { status: 101, webSocket: client });
   }
 }
-const json = o => new Response(JSON.stringify(o), { headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });
+const json = (o, status = 200, priv) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", ...(priv ? { "cache-control": "no-store" } : { "access-control-allow-origin": "*" }) } });
 
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
-    if (u.pathname === "/ws" || u.pathname === "/health") return env.CAMPUS.get(env.CAMPUS.idFromName("campus")).fetch(req);
+    if (["/ws", "/health", "/channels", "/admin"].includes(u.pathname)) return env.CAMPUS.get(env.CAMPUS.idFromName("campus")).fetch(req);
     return new Response("관악 월드 서버입니다. 게임은 GitHub Pages 주소에서 열어 주세요.", { headers: { "content-type": "text/plain; charset=utf-8" } });
   },
 };

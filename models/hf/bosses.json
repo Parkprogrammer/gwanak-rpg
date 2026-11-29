@@ -1,0 +1,9 @@
+{
+  "_source": "Higgsfield: GPT Image 2.6 concept -> Meshy 7 image-to-3D (textured, ~9k tris), textures shrunk to 1024 JPEG. 2026-11-29",
+  "midterm": { "file": "hf/boss-midterm.glb", "height": 8, "rotY": 0 },
+  "deadline": { "file": "hf/boss-deadline.glb", "height": 8.5, "rotY": 0 },
+  "queue": { "file": "hf/boss-queue.glb", "height": 7, "rotY": 0 },
+  "shuttle": { "file": "hf/boss-shuttle.glb", "height": 8, "rotY": 0 },
+  "storm": { "file": "hf/boss-storm.glb", "height": 8.5, "rotY": 0 },
+  "wifi": { "file": "hf/boss-wifi.glb", "height": 7.5, "rotY": 0 }
+}

@@ -225,10 +225,7 @@ const R={
    if(S&&S.importFile){const lab=document.createElement("label");lab.className="note";lab.style.cssText="display:block;margin-top:14px";lab.innerHTML=`저장 파일 가져오기 <input type="file" accept=".json,application/json">`;
      lab.querySelector("input").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{await S.importFile(f);toast("가져왔어요");rerender();}catch(err){toast("이 파일은 읽을 수 없어요");}};body.appendChild(lab);}},
  lobby(body){const N=window.__net;
-   if(N){let L=[];try{L=N.players()||[];}catch(_){}const on=L.filter(p=>p.online!==false);sub(`지금 ${on.length}명 접속`);
-     body.innerHTML=`<div class="gm-lobby"><div class="gm-sec"><h3>함께하기</h3><p>같은 캠퍼스에 들어온 다른 학생들이 보이고, 채팅과 이모트를 쓸 수 있어요. 이름표는 실명 대신 별명으로 정해 주세요.</p><div class="btns" id="gm-lb"></div></div>
-       <div class="gm-sec"><h3>접속자</h3><div id="gm-rooms">${on.length?on.map(p=>`<div class="gm-room"><div><div class="n">${E(p.name||"이름 없음")}</div><div class="m">${p.x!=null?"캠퍼스에 있음":""}</div></div></div>`).join(""):`<p class="gm-empty">아직 아무도 없어요. 친구에게 링크를 보내 보세요.</p>`}</div></div></div>`;
-     $("gm-lb").append(btn("로비 열기 · 이름 정하기",()=>{close();try{N.openLobby();}catch(_){}},true));return;}
+   if(N){lobbyNet(body,N);return;}
    const M=window.Multi;
    sub(M&&M.available?"같은 방 사람들이 같은 캠퍼스에 보입니다":"준비 중");
    const nm=(()=>{try{return localStorage.getItem("gwanak.nick")||"";}catch(_){return "";}})();
@@ -249,6 +246,65 @@ const R={
    Promise.resolve(M.rooms?M.rooms():[]).then(L=>{rooms.innerHTML=L&&L.length?"":`<p class="gm-empty">열린 방이 없어요. 방을 만들어 친구에게 코드를 보내 보세요.</p>`;
      for(const r of L||[]){const el=document.createElement("div");el.className="gm-room";el.innerHTML=`<div><div class="n">${E(r.name||r.code)}</div><div class="m">${r.n||0}명 · 코드 ${E(r.code)}</div></div>`;el.appendChild(btn("들어가기",async()=>{try{await M.join(r.code,$("gm-nick").value.trim());rerender();}catch(_){toast("들어가지 못했어요");}}));rooms.appendChild(el);}}).catch(()=>{});},
 };
+/* 함께하기(관악 월드 __net): 공지, 접속 상태, 공동 이벤트, 채널, 사람들(차단·신고). API는 있을 때만 쓴다:
+   __net.channels()→[{ch,n,cap}], channel()→번호, switchChannel(n), block(id,on), blocked(id)→bool, report(id,why,m) why=abuse|spam|name|cheat|privacy|etc, notice()→{m,until,at}|null
+   players() 항목의 ch·sameCh. (net.js 로비·근처 패널에도 같은 기능이 있고, 여기서는 한눈에 보여 주는 역할) */
+const RN={student:"학부생",grad:"대학원생",prof:"교수",staff:"교직원",hiker:"등산객",driver:"셔틀 기사",cat:"고양이",cook:"식당 조리사"};
+const blockedLocal=new Set();
+const fn=(N,k)=>N&&typeof N[k]==="function";
+function isBlocked(N,id){try{if(fn(N,"blocked")){const b=N.blocked(id);if(typeof b==="boolean")return b;if(b&&b.includes)return b.includes(id);}}catch(_){}return blockedLocal.has(id);}
+const leftMin=u=>u?Math.max(0,Math.ceil((u-Date.now())/60000)):0;
+function lobbyNet(body,N){let L=[];try{L=N.players()||[];}catch(_){}const st=(()=>{try{return N.status();}catch(_){return "off";}})();let me=null;try{me=N.me&&N.me();}catch(_){}
+  const on=L.filter(p=>p.online),off=L.filter(p=>!p.online);sub(st==="online"?`지금 ${on.length+(me?1:0)}명 접속`:st==="off"?"혼자 하기 중":"연결 중");
+  const SN={online:"접속 중",guest:"둘러보는 중(입학 전)",connecting:"연결 중…",retry:"다시 연결하는 중…",off:"서버 없음 · 혼자 하기"};
+  let nt=null;try{nt=fn(N,"notice")?N.notice():null;}catch(_){}if(nt&&nt.m&&(!nt.until||nt.until>Date.now()))body.insertAdjacentHTML("beforeend",`<div class="gm-notice" role="status"><b>📢 운영 공지</b> ${E(nt.m)}</div>`);
+  const wrap=document.createElement("div");wrap.className="gm-lobby";body.appendChild(wrap);
+  const colA=document.createElement("div"),colB=document.createElement("div");wrap.append(colA,colB);
+  /* 내 상태 */
+  const s1=document.createElement("div");s1.className="gm-sec";s1.innerHTML=`<h3>관악 월드</h3><p class="gm-net-st"><span class="dot ${st==="online"?"on":""}"></span>${E(SN[st]||st)}${me?` · <b>${E(me.name)}</b> ${E(me.sid||"")}`:""}</p>
+    <p class="note">같은 캠퍼스에 들어온 학생들이 실시간으로 보이고, 나가 있는 캐릭터도 자기 일정대로 캠퍼스를 오갑니다. 이름표는 실명 대신 별명으로 정해 주세요.</p><div class="btns" id="gm-lb"></div>`;colA.appendChild(s1);
+  s1.querySelector("#gm-lb").append(btn(me?"학생증 · 저장 · 비밀번호":"입학하기 · 학번으로 불러오기",()=>{close();try{N.openLobby();}catch(_){}},true));
+  /* 공동 이벤트 */
+  let B=null,M=null;try{B=N.boss;M=N.meetup;}catch(_){}
+  const s2=document.createElement("div");s2.className="gm-sec";s2.innerHTML=`<h3>공동 이벤트</h3>`;colA.appendChild(s2);
+  const evs=[];if(B&&B.hp>0)evs.push({k:"boss",t:`⚔️ ${B.name||"공동 보스"}`,m:`${B.spot} · 체력 ${B.hp}/${B.max}${B.until?` · ${leftMin(B.until)}분 남음`:""}`,pct:B.max?100*B.hp/B.max:0});
+  if(M&&!M.done)evs.push({k:"meet",t:"⚡ 번개 모임",m:`${M.spot}${M.until?` · ${leftMin(M.until)}분 남음`:""} · 모인 인원만큼 보상`});
+  if(evs.length)for(const e of evs){const el=document.createElement("div");el.className="gm-room gm-ev "+e.k;el.innerHTML=`<div><div class="n">${E(e.t)}</div><div class="m">${E(e.m)}</div>${e.pct!=null?`<div class="gm-evbar"><i style="width:${e.pct}%"></i></div>`:""}</div>`;
+    if(window.__ui&&__ui.showEvent)el.appendChild(btn("지도에서 보기",()=>{close();__ui.showEvent(e.k);}));s2.appendChild(el);}
+  else s2.insertAdjacentHTML("beforeend",`<p class="note">한국 시간 매시 <b>:20·:50</b>에 공동 보스가 나타나고(다 같이 <kbd>F</kbd>로 공격), <b>:00·:30</b>에는 번개 모임이 열려요(10분 안에 장소에 모이면 인원수만큼 보상). 열리면 큰 지도(<kbd>M</kbd>)에 ⚔️·⚡로 표시됩니다.</p>`);
+  /* 채널: 새 API가 있을 때만 */
+  if(fn(N,"channels")){const s3=document.createElement("div");s3.className="gm-sec";s3.innerHTML=`<h3>채널</h3><p class="note">사람이 많으면 캠퍼스를 여러 채널로 나눠요. 같은 채널 사람끼리 보이고 채팅합니다.</p><div class="gm-chans"></div>`;colA.appendChild(s3);
+    const box=s3.querySelector(".gm-chans");let cur=null;try{cur=fn(N,"channel")?N.channel():null;}catch(_){}
+    Promise.resolve((()=>{try{return N.channels();}catch(_){return [];}})()).then(CH=>{CH=Array.isArray(CH)?CH:[];if(!CH.length){box.innerHTML=`<p class="gm-empty" style="padding:6px 0">채널 정보를 받는 중이에요.</p>`;return;}
+      for(const c of [...CH].sort((a,b)=>a.ch-b.ch)){const mine=String(c.ch)===String(cur);const b=document.createElement("button");b.type="button";b.className="gm-chan"+(mine?" on":"");const cap=c.cap||c.max||40,full=(c.n||0)>=cap;
+        b.innerHTML=`<b>${E(c.ch)}</b><span>${E(c.n||0)}/${E(cap)}명${full&&!mine?" · 가득":""}</span><i style="width:${Math.min(100,(c.n||0)/cap*100)}%"></i>`;b.disabled=mine||(full&&!mine)||!fn(N,"switchChannel");b.title=mine?"지금 채널":`${c.ch}번 채널로 옮기기`;
+        b.onclick=()=>{try{N.switchChannel(c.ch);snd("click");toast(`${c.ch}번 채널로 옮겨요`);setTimeout(rerender,1200);}catch(e){toast("채널을 옮기지 못했어요");}};box.appendChild(b);}}).catch(()=>{});}
+  /* 사람들 */
+  const s4=document.createElement("div");s4.className="gm-sec";colB.appendChild(s4);
+  const canB=fn(N,"block"),canR=fn(N,"report");
+  s4.innerHTML=`<h3>사람들 <span class="note">접속 ${on.length} · 부재중 ${off.length}</span></h3><div id="gm-rooms"></div>`;
+  const rooms=s4.querySelector("#gm-rooms");
+  const list=[...on.filter(p=>p.sameCh!==false),...on.filter(p=>p.sameCh===false),...off.slice(0,30)];
+  if(!list.length)rooms.innerHTML=`<p class="gm-empty">아직 아무도 없어요. 친구에게 링크를 보내 보세요.</p>`;
+  for(const p of list){const el=document.createElement("div");el.className="gm-room gm-person"+(p.online?"":" off");const bl=isBlocked(N,p.id);
+    el.innerHTML=`<span class="dot ${p.online?"on":""}" aria-hidden="true"></span><div style="min-width:0"><div class="n">${E(p.name||"이름 없음")}${bl?` <span class="note">· 차단함</span>`:""}${p.online&&p.sameCh===false&&p.ch!=null?` <span class="gm-chtag">${E(p.ch)}채널</span>`:""}</div><div class="m">${E([p.roleName||RN[p.role]||"",p.lv?"Lv "+p.lv:"",p.title||""].filter(Boolean).join(" · "))}${p.online?"":` · ${E(p.what||"부재중")}`}</div></div>`;
+    const acts=document.createElement("div");acts.className="acts";
+    if(p.x!=null&&window.__ui)acts.appendChild(btn("지도",()=>{close();if(__ui.focusAt)__ui.focusAt(p.x,p.z,1.2);else __ui.openMap();}));
+    if(canB)acts.appendChild(btn(bl?"차단 풀기":"차단",()=>{try{N.block(p.id,!bl);bl?blockedLocal.delete(p.id):blockedLocal.add(p.id);toast(bl?`${p.name}님 차단을 풀었어요`:`${p.name}님을 차단했어요. 채팅·이모트·쪽지가 보이지 않아요`);}catch(_){toast("차단하지 못했어요");}rerender();}));
+    if(canR)acts.appendChild(btn("신고",()=>reportForm(el,N,p)));
+    el.appendChild(acts);rooms.appendChild(el);}
+  if(off.length>30)rooms.insertAdjacentHTML("beforeend",`<p class="note">부재중 ${off.length-30}명 더 있어요.</p>`);
+  /* 안전: 차단·신고 안내(새 API가 있을 때만) */
+  if(canB||canR){const s5=document.createElement("div");s5.className="gm-sec gm-safe";s5.innerHTML=`<h3>안전하게 함께하기</h3><ul>
+    ${canB?"<li><b>차단</b>하면 그 사람의 채팅·이모트·쪽지가 나에게 보이지 않아요. 언제든 풀 수 있어요.</li>":""}
+    ${canR?"<li><b>신고</b>는 운영자에게 전달돼요. 욕설, 도배, 실명·개인정보 노출, 괴롭힘을 알려 주세요.</li>":""}
+    <li>진짜 학번·전화번호·비밀번호는 채팅에 쓰지 마세요. 게임 학번은 가짜예요.</li></ul>`;colB.appendChild(s5);}}
+function reportForm(el,N,p){if(el.querySelector(".gm-report"))return;const f=document.createElement("div");f.className="gm-report";
+  const WHY=[["abuse","욕설·괴롭힘"],["spam","도배·광고"],["name","부적절한 이름"],["privacy","실명·개인정보"],["cheat","부정 행위"],["etc","기타"]];
+  f.innerHTML=`<div class="note">${E(p.name)}님을 신고하는 이유</div><div class="gm-whys">${WHY.map(([k,w])=>`<button type="button" data-w="${k}">${E(w)}</button>`).join("")}</div><input class="gm-rpm" maxlength="80" placeholder="덧붙일 말 (선택, 80자)">`;
+  const rpm=f.querySelector(".gm-rpm");rpm.addEventListener("keydown",e=>e.stopPropagation());rpm.addEventListener("keyup",e=>e.stopPropagation());
+  f.querySelectorAll("[data-w]").forEach(b=>b.onclick=e=>{e.stopPropagation();try{N.report(p.id,b.dataset.w,rpm.value.trim());toast("신고했어요. 운영자가 확인할게요");}catch(_){toast("신고하지 못했어요");}f.remove();});
+  f.appendChild(btn("취소",()=>f.remove()));el.after(f);}
 function roleName(id){const a=A();return a&&a.ROLES&&a.ROLES[id]?a.ROLES[id].icon+" "+a.ROLES[id].name:id;}
 
 /* 저장: RPGSave가 있으면 그것, 없으면 rpg-more의 단일 저장을 슬롯으로 복사 */

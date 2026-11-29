@@ -15,3 +15,6 @@ metadata:
 - models/hf/gate|bus|cat.json, manifest에 등록. assets.js 로더에 v.y(세로 오프셋) 지원 추가, 버스 y=-1.4 rotY=π/2.
 - 확인: node tests/run.js tests/hfshots.js OUT (on/off 비교).
 - 다음 후보: 행정관·중앙도서관 같은 랜드마크 건물 전용 외벽, 자하연·관악산 입구 표지석, 계절(눈) 텍스처.
+- 2026-11-29 새 계정(같은 Higgsfield 계정, plus, 826 크레딧에서 시작): 커스텀 커넥터 https://mcp.higgsfield.ai/mcp. 다운로드 호스트(upload.higgsfield.ai, 두 cloudfront)는 claude.ai Settings→Capabilities 허용 도메인에 사용자가 추가함.
+- 공동 보스 6종: GPT Image 2.6 콘셉트 6장(배치) → meshy_v7_image_to_3d(should_texture, target_polycount 9000, 38크레딧씩 = 228). 결과 models/hf/boss-<kind>.glb (텍스처 1024 JPEG로 줄임: shrink_glb.py), 목록 models/hf/bosses.json, boss-fx.js가 필요할 때만 불러옴.
+- 사용자 방침(2026-11-29): "크레딧 아끼는 방향, 아예 없이는 말고. 저퀄리티여도 되는데 필요한 건 힉스필드를 써." → 먼저 코드·CC0·웹, 꼭 필요할 때만 생성. 3D는 낮은 폴리곤/싼 모델(get_cost로 비교), 이미지는 저해상도.

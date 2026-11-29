@@ -468,6 +468,8 @@ function attach(G){
     requestAnimationFrame(tick);})(last);
   console.log("[ASSETS] ready",API.stats);
 }
+// 공동 보스 모델·연출과 번개 모임 마커(boss-fx.js, window.GwanakBoss). index.html 에 태그가 없어도 여기서 붙인다
+try{if(!window.GwanakBoss&&!document.querySelector('script[src*="boss-fx"]')){const bs=document.createElement("script");bs.src="boss-fx.js";bs.onerror=()=>{};document.head.appendChild(bs);}}catch(e){}
 (async function wait(){await loadGLBs().catch(()=>{});
   const go=()=>{if(window.__g&&window.__g.npcs&&window.__g.npcs.length){try{attach(window.__g);}catch(e){console.warn("ASSETS attach",e);}return;}setTimeout(go,200);};go();})();
 })();

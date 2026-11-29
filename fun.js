@@ -82,6 +82,16 @@ const ACTS=[
  ()=>{const n=near(SP.mapboard,4);if(!n)return null;return {hint:"캠퍼스 안내도 보기",run:()=>{
    const lect=G.nowLectures?G.nowLectures():0;card("🗺 캠퍼스 안내도","관악캠퍼스",`<p>이 게임의 캠퍼스에는 건물 <b>${G.B.length}</b>동, 이름 있는 장소 <b>${G.NAMED.length}</b>곳이 있어요. 지금 진행 중인 강의는 <b>${lect}</b>개.</p><p class="note">정문에서 공대(301동)까지는 걸어서 25분, 오르막. 셔틀을 타세요.</p>`);G.act("닫기",()=>G.closeCard(),true);}};},
  // 방향 안내판
+ // 겨울 눈사람 (details.js 계절 디테일)
+ ()=>{const S=A.season;if(!S||S.cur!=="winter")return null;const n=near(SP.snowman,2.8);if(!n)return null;return {hint:"눈사람 꾸미기",run:()=>{
+   card("⛄ 눈사람","누가 만들었을까",`<p>목도리를 두른 눈사람이 ${n.i%2?"기숙사":"건물"} 앞을 지키고 있다. 코는 학식 당근 같다.</p>`);
+   G.act("목도리 고쳐 매 주기",()=>{if(once("snow"+n.i)){xp(4);P().rep+=1;cnt("snowman");}milestone("snowman",3,"눈사람 수호자","눈사람 친구");done("눈사람이 조금 더 따뜻해 보인다. 인맥 +1");},true);
+   G.act("옆에 작은 눈사람 하나 더",()=>{G.skipMinutes(10);st(-4);if(once("snowmk"))xp(6);done("손이 꽁꽁. 작은 눈사람 완성! 체력 −4");});}};},
+ // 가을 낙엽 더미 / 봄 벚꽃잎 더미
+ ()=>{const S=A.season;if(!S||(S.cur!=="autumn"&&S.cur!=="spring"))return null;const n=near(SP.mound,2.2);if(!n)return null;const au=S.cur==="autumn";return {hint:au?"낙엽 더미에 뛰어들기":"벚꽃잎 한 줌 날리기",run:()=>{
+   if(!once((au?"leaf":"petal")+n.i)){G.toast(au?"바스락… 이미 납작해졌다":"꽃잎이 이제 별로 없다");return;}cnt(au?"leaf":"petal");xp(2);st(3);
+   G.toast(au?["바스락! 기분 최고. 체력 +3","낙엽 속에서 은행 냄새가… 체력 +3","청소 아저씨와 눈이 마주쳤다. 체력 +3"][Math.floor(Math.random()*3)]:["꽃잎이 흩날린다. 사진각! 체력 +3","벚꽃 엔딩이 흘러나오는 것 같다. 체력 +3"][Math.floor(Math.random()*2)]);
+   milestone(au?"leaf":"petal",5,au?"낙엽 다이버":"벚꽃 요정",au?"낙엽 다이브":"벚꽃 날리기");}};},
  ()=>{const n=near(SP.dirsign,3);if(!n)return null;return {hint:"방향 안내판 보기",run:()=>{G.toast(Math.random()<0.3?"안내판을 봐도 여기가 어딘지 모르겠다 (새내기 국룰)":"안내판 덕에 방향을 잡았다");if(once("dir"+n.i))xp(1);}};},
 ];
 function busy(){try{if(G.boardableBus&&G.boardableBus())return true;const p=P();for(const n of G.npcs)if(n.vis&&Math.hypot(n.x-p.x,n.z-p.z)<2.6)return true;for(const c of (G.CATS||[]))if(Math.hypot(c.x-p.x,c.z-p.z)<2.6)return true;}catch(e){}return false;}

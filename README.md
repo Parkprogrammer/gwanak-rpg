@@ -5,7 +5,8 @@
 ## 함께하기 (멀티플레이)
 - 이름과 비밀번호로 입학하면 겹치지 않는 **학번**(예: 2026-12345)이 나옵니다. 다른 기기에서는 학번+비밀번호로 불러옵니다.
 - 접속하지 않은 동안에도 내 캐릭터는 자기 역할 일정대로 캠퍼스를 다닙니다. 다른 학생이 인사·쪽지·하트를 남기면, 돌아왔을 때 **부재중 일기**와 보상으로 받습니다.
-- 채팅(전체/근처), 이모트, 하이파이브, 접속자 목록과 순위.
+- 채팅(전체/근처), 이모트, 하이파이브, 접속자 목록과 순위. 채널(최대 40명)마다 위치·채팅·공동 보스가 따로입니다.
+- 불편한 사람은 차단·신고할 수 있고, 여러 신고가 모이면 그 사람의 채팅이 잠시 막힙니다.
 - 공동 이벤트(한국 시간): 매시 :20/:50 **공동 보스**를 다 같이 때리고, :00/:30 **번개 모임** 장소에 모이면 인원수만큼 보상.
 - 서버에 연결되지 않으면 혼자 하기로 그대로 진행됩니다.
 
@@ -24,8 +25,14 @@ cd server && npm i && STATIC=.. node node.js
 ### Cloudflare 배포
 Cloudflare 대시보드 → Workers & Pages → Create → Import a repository → 이 저장소, Root directory `server`. 이후 `main`에 push하면 자동 배포됩니다.
 
+### 운영(관리자)
+Worker 설정 → Variables and Secrets에 `ADMIN_KEY`(Secret)를 넣고 `https://<서버>/admin` 을 열면 공지·신고 목록·채팅 금지·정지·이름 바꾸기·삭제를 할 수 있습니다. 로컬은 `ADMIN_KEY=... node node.js`.
+
+### 테스트
+`node tests/servertest.mjs`(서버 로직), `node tests/run.js tests/nettest.js /tmp/net`(멀티 화면, Playwright).
+
 ## 출처
 - 지도: © OpenStreetMap contributors (ODbL), 고도: AWS Terrain Tiles
 - 사진: Wikimedia Commons (각 사진의 저작자·라이선스는 `photos/photos.json`)
-- 3D 모델: Kenney (CC0), 3D 엔진: three.js (MIT)
+- 3D 모델: Kenney (CC0), Higgsfield 생성 모델(정문·버스·고양이·공동 보스), 3D 엔진: three.js (MIT)
 - 비공식 팬 프로젝트이며 서울대학교와 관계가 없습니다.

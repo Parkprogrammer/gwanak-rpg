@@ -29,14 +29,16 @@ for(const p of packs)for(const l of p.legends){const flags=new Set();for(const s
     const fl=JSON.stringify(s.if||{}).match(/"flag":"([^"]+)"/g)||[];for(const x of fl){const f=x.slice(8,-1);if(!flags.has(f))bad.push(w+' unknown flag '+f);}
     for(const c of (s.choices||[])){chkC(c.need,w);if(c.use&&!itemIds.has(c.use))bad.push(w+' use '+c.use);if(c.fx&&c.fx.skill)for(const k in c.fx.skill)if(!SKS.includes(k))bad.push(w+' fx skill '+k);}
     if(s.choices&&s.choices.length&&s.choices.every(c=>c.need))bad.push(w+' 모든 선택지가 잠김');});}
+for(const p of packs)for(const l of p.legends)if(l.reward&&l.reward.item&&!itemIds.has(l.reward.item)&&!['clubkey','oldlens'].includes(l.reward.item))bad.push('reward item '+l.reward.item);
+for(const p of packs)for(const k in (p.items||{}))if(/^m_/.test(k)&&!p.items[k].material)bad.push('material tag '+k);
 const shopN=[].concat(...packs.map(p=>p.shops||[])).length,itemN=packs.reduce((n,p)=>n+Object.keys(p.items||{}).length,0);
 ok('명물 아이템 15개 이상, 가게 '+shopN+'곳',itemN>=15&&shopN>=4,itemN+'');
 ok('장소, 신분, 선행 조건이 모두 실제로 있음',bad.length===0,bad.join(','));
 ok('p14+p15 전설 30개 이상, p16 14개',packs[0].legends.length+packs[1].legends.length>=30&&packs[2].legends.length===14);
 const txt=JSON.stringify(packs);ok('가운뎃점 없음',txt.indexOf('·')<0);
-global.window={};eval(fs.readFileSync(R+'/i18n-en.js','utf8'));const EN=window.I18N_EN;const miss=[];
-const walk=(o,k)=>{if(typeof o==='string'){if(/[가-힣]/.test(o)&&['name','title','txt','label','teaser','lore','src','about','memo','t','n','d','toast','b','hint'].includes(k)&&!EN[o])miss.push(o.slice(0,30));}else if(Array.isArray(o))o.forEach(x=>walk(x,k==='lines'?'txt':k==='badge'?'t':k));else if(o&&typeof o==='object')for(const kk in o)if(kk!=='at'&&kk!=='when')walk(o[kk],kk);};
-walk(packs,'');ok('영어 번역 빠짐 없음',miss.length===0,miss.slice(0,5).join(' | '));
+global.window={};eval(fs.readFileSync(R+'/i18n-en.js','utf8'));const EN=window.I18N_EN;const miss=[],missFull=[];
+const walk=(o,k)=>{if(typeof o==='string'){if(/[가-힣]/.test(o)&&['name','title','txt','label','teaser','lore','src','about','memo','t','n','d','toast','b','hint'].includes(k)&&!EN[o]){miss.push(o.slice(0,30));missFull.push(o);}}else if(Array.isArray(o))o.forEach(x=>walk(x,k==='lines'?'txt':k==='badge'?'t':k));else if(o&&typeof o==='object')for(const kk in o)if(kk!=='at'&&kk!=='when')walk(o[kk],kk);};
+walk(packs,'');if(process.env.MISS)fs.writeFileSync(process.env.MISS,JSON.stringify(miss.length?missFull:[],null,1));ok('영어 번역 빠짐 없음',miss.length===0,miss.slice(0,5).join(' | '));
 // legends.js를 가짜 게임 위에서 돌려 단계 진행 확인
 const store={};const noop=()=>{};
 global.window={RPG:{_:{R:{role:'student'},xp:noop,st:noop}}};Object.defineProperty(globalThis,"navigator",{value:{webdriver:true},configurable:true,writable:true});global.location={search:''};

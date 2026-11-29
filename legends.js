@@ -21,6 +21,7 @@
      {"wildseen":"hill"} 3D 몬스터를 만난 적 {"wildwin":3} 몬스터 승리 수 {"appts":2} 인연 약속 지킨 수 {"flag":"이름"} 선택으로 세운 깃발
    단계: "if":COND(안 맞으면 건너뜀, 분기), "wait":1(앞 단계 뒤 게임 날짜 하루 이상), "fx":FX(도착 때)
    선택지: "need":COND(안 맞으면 잠김, 이유 표시), "use":"아이템id"(써서 없어짐), "flag":"이름"(깃발 세우기), FX에 "skill":{"talk":10}, "spawn":"hill"(몬스터 부르기)
+   학과 재료: 아이템에 "material":"id","dept":"eng" 태그를 달면 window.Items(학과 재료 시스템)가 있을 때 거기에도 들어간다.
    가게 shop: {"id","name","emoji","at":PLACE,"when":COND,"sell":[["아이템id",값],..]} → 그 건물 카드에 버튼, 관악페이로 산다
    전설 legend: {"id","name","cat":"전설|밤의 미스터리|전통|실화|계절","emoji","teaser":"도감에 보이는 소문","lore":"다 풀면 보이는 진짜 이야기",
      "src":"출처/근거 한 줄","when":COND(시작 조건),"steps":[{"at":PLACE,"when":COND,"title","txt","stay":초,"choices":[{"label","txt","fx"}]}],"reward":FX}
@@ -148,7 +149,9 @@ function fx(f,why){if(!f)return [];const out=[];const R=window.RPG&&window.RPG._
 function hasItem(id){try{const W=RPGX._.W;return W.bag.includes(id)||Object.values(W.eq).includes(id);}catch(e){return false;}}
 function takeItem(id){try{const W=RPGX._.W;const i=W.bag.indexOf(id);if(i<0)return false;W.bag.splice(i,1);return true;}catch(e){return false;}}
 function itemDef(id){try{return (window.RPGX&&RPGX._&&RPGX._.ITEMS[id])||L.items[id];}catch(e){return L.items[id];}}
-function giveItem(id){try{const X=window.RPGX&&RPGX._;if(!X)return false;if(L.items[id]&&!X.ITEMS[id])X.ITEMS[id]=L.items[id];X.give(id,true);return true;}catch(e){return false;}}
+// 학과 재료: 아이템에 "material" 태그가 있고 학과 재료 시스템(window.Items)이 있으면 그쪽에도 넣는다
+function giveMat(def){try{if(def&&def.material&&window.Items){const I=window.Items;(I.give||I.add||function(){})(def.material,1);}}catch(e){}}
+function giveItem(id){giveMat(L.items[id]);try{const X=window.RPGX&&RPGX._;if(!X)return false;if(L.items[id]&&!X.ITEMS[id])X.ITEMS[id]=L.items[id];X.give(id,true);return true;}catch(e){return false;}}
 function giveTitle(t){try{const st=window.RPGX&&RPGX._story;if(st&&st.S){if(!st.S.titles.includes(t))st.S.titles.push(t);st.S.title=t;G.toast("칭호 획득: "+t);return;}}catch(e){}G.toast("칭호 획득: "+t);}
 const fxLine=a=>a.length?`<p class="note">${a.map(E).join(", ")}</p>`:"";
 

@@ -1,0 +1,186 @@
+/* 서버 테스트 2: 휴면(잠들었다 깨기)·비용·경합 관련. 실행: node tests/sleeptest.mjs  (네트워크 없이 World만 돌린다)
+   "서버가 잠들었다 깨는" 상황은 같은 저장소로 World를 새로 만들어 흉내 낸다. */
+import assert from "node:assert/strict";
+import { World } from "../server/world.js";
+
+let T = Date.UTC(2026, 10, 29, 3, 2, 0);          // KST 12:02
+const realNow = Date.now; Date.now = () => T;
+const adv = ms => { T += ms; };
+
+function mkStore(init = {}) {
+  const db = new Map(Object.entries(init)); const st = { puts: 0, lists: 0 };
+  return { db, st, async get(k) { return structuredClone(db.get(k)); }, async put(k, v) { st.puts++; db.set(k, structuredClone(v)); }, async list(p) { st.lists++; return [...db].filter(([k]) => k.startsWith(p)).map(([k, v]) => [k, structuredClone(v)]); } };
+}
+function mkConn(w, kept) {
+  const c = { out: [], closed: null, kept: kept || null, send(s) { c.out.push(JSON.parse(s)); }, close(code) { c.closed = code || 1000; }, keep(o) { c.kept = o; } };
+  c.ok = w.open(c, kept); c.say = m => w.message(c, JSON.stringify(m)); c.of = t => c.out.filter(m => m.t === t); c.last = t => c.of(t).pop(); c.clear = () => { c.out.length = 0; };
+  return c;
+}
+async function mkChar(w, name, extra = {}) {
+  const c = mkConn(w); await c.say({ t: "hello", v: 3 }); adv(3100);
+  await c.say({ t: "create", name, pin: "2468", role: "student", x: 0, z: 0, ...extra });
+  const m = c.last("created"); assert.ok(m, "created " + name + " " + JSON.stringify(c.out.slice(-1)));
+  c.tok = m.tok; c.id = m.you.id; c.sid = m.you.sid; return c;
+}
+const tests = [];
+const test = (n, f) => tests.push([n, f]);
+
+test("입학: 학번 발급, 손님으로 있다 입학하면 목록을 다시 받는다", async () => {
+  const w = new World(mkStore());
+  const g = mkConn(w); await g.say({ t: "hello", v: 3 });
+  assert.equal(g.last("welcome").you, null); assert.equal(g.last("welcome").v, 3);
+  const a = await mkChar(w, "자하연오리");
+  assert.match(a.sid, /^2026-1\d{4}$/);
+  adv(3100); await g.say({ t: "create", name: "버들골", pin: "2468" });
+  const cr = g.last("created"); assert.ok(cr.chars.some(c => c.id === a.id && c.online), "손님으로 기다리는 동안 들어온 사람이 목록에 있어야");
+});
+
+test("같은 학번(직접 입력)을 동시에 넣으면 하나만 된다", async () => {
+  const w = new World(mkStore());
+  const a = mkConn(w), b = mkConn(w); await a.say({ t: "hello" }); await b.say({ t: "hello" }); adv(3100);
+  await Promise.all([a.say({ t: "create", name: "쌍둥이", pin: "2468", sid: "2023-12345" }), b.say({ t: "create", name: "쌍둥이", pin: "2468", sid: "2023-12345" })]);
+  assert.equal(a.of("created").length + b.of("created").length, 1);
+  assert.equal([...w.chars.values()].filter(c => c.sid === "2023-12345").length, 1);
+});
+
+test("위치: 멈춰 있는 사람은 보내지 않아도, 다가온 사람이 그 위치를 받는다", async () => {
+  const w = new World(mkStore());
+  const a = await mkChar(w, "가만이", { x: 100, z: 100 }), b = await mkChar(w, "걷는이", { x: 900, z: 900 });
+  adv(200); await a.say({ t: "p", x: 100, z: 100, y: 1.5, mv: 0 }); a.clear(); b.clear();
+  adv(200); await b.say({ t: "p", x: 880, z: 880, mv: 1 });
+  assert.equal(a.of("p").length, 0, "멀리 있으면 안 온다");
+  adv(200); await b.say({ t: "p", x: 150, z: 120, mv: 1 });
+  assert.equal(a.last("p").id, b.id);
+  const got = b.last("p"); assert.ok(got && got.id === a.id && got.x === 100 && got.mv === 0 && got.y === 1.5, "가만히 있는 사람의 위치");
+  b.clear(); adv(200); await b.say({ t: "p", x: 151, z: 120, mv: 1 }); assert.equal(b.of("p").length, 0, "5초 안에는 다시 안 보낸다");
+  adv(5100); await b.say({ t: "p", x: 152, z: 120, mv: 1 }); assert.equal(b.of("p").length, 1);
+  // 새로 들어온 사람은 접속 중인 사람의 '지금' 위치를 받는다
+  const c = mkConn(w); await c.say({ t: "hello", v: 3 });
+  assert.deepEqual(c.last("welcome").chars.find(x => x.id === b.id).pos, { x: 152, z: 120 });
+});
+
+test("세이브: 기록과 따로 저장, 공개 정보가 안 바뀌면 알리지 않음, 충돌 감지", async () => {
+  const s = mkStore(), w = new World(s);
+  const a = await mkChar(w, "저장이"), b = await mkChar(w, "구경꾼");
+  adv(9000); b.clear(); await a.say({ t: "save", blob: "{\"x\":1}", base: 0, pub: { level: 3, title: "새내기" } });
+  const at1 = a.last("saved").at; assert.ok(at1);
+  assert.equal(s.db.get("s:" + a.id).s, "{\"x\":1}"); assert.ok(!("save" in s.db.get("c:" + a.id)));
+  assert.equal(b.of("char").length, 1);
+  adv(9000); b.clear(); const puts = s.st.puts; await a.say({ t: "save", blob: "{\"x\":2}", base: at1, pub: { level: 3, title: "새내기", pos: { x: 5, z: 5 } } });
+  assert.equal(b.of("char").length, 0, "레벨·칭호가 같으면 모두에게 알리지 않는다");
+  assert.equal(s.st.puts - puts, 1, "쓰기 한 번");
+  adv(9000); await a.say({ t: "save", blob: "{\"x\":3}", base: at1, pub: {} });
+  assert.ok(a.last("conflict"), "옛 기준으로 저장하면 충돌"); assert.equal(s.db.get("s:" + a.id).s, "{\"x\":2}");
+  adv(9000); await a.say({ t: "save", blob: "{\"x\":4}", base: at1, force: 1, pub: {} });
+  assert.equal(s.db.get("s:" + a.id).s, "{\"x\":4}");
+  adv(9000); await a.say({ t: "save", blob: "x".repeat(97 * 1024), pub: {} }); assert.equal(a.last("err").code, "too_big");
+  // 다시 접속하면 세이브가 온다
+  const a2 = mkConn(w); await a2.say({ t: "hello", v: 3, tok: a.tok });
+  assert.equal(a2.last("welcome").you.save, "{\"x\":4}"); assert.equal(a2.last("welcome").you.sid, a.sid);
+});
+
+test("같은 캐릭터로 또 접속하면 앞 연결을 내보낸다 (퇴장 알림 없이)", async () => {
+  const w = new World(mkStore());
+  const a = await mkChar(w, "두탭"), b = await mkChar(w, "이웃"); b.clear();
+  const a2 = mkConn(w); await a2.say({ t: "hello", v: 3, tok: a.tok });
+  assert.ok(a.last("kicked")); assert.equal(a.closed, 4001); assert.ok(a2.last("welcome").you);
+  await w.close(a);
+  assert.equal(b.of("leave").length, 0); assert.equal(b.of("join").length, 0); assert.equal(b.of("char").length, 1);
+  assert.equal(w.onlineCount(), 2);
+  // 옛 클라이언트(v1)끼리는 내보내지 않는다(서로 다시 붙으며 싸우지 않게)
+  const o1 = mkConn(w); await o1.say({ t: "hello", tok: b.tok }); assert.equal(b.closed, null); assert.equal(w.onlineCount(), 2);
+  await w.close(o1); assert.equal(w.onlineCount(), 2);
+});
+
+test("부재중 일기: 받았다는 확인이 올 때까지 사라지지 않는다", async () => {
+  const s = mkStore(), w = new World(s);
+  const a = await mkChar(w, "집순이", { sched: [{ h: 13, m: 0, b: "중앙도서관", what: "공부" }] }), b = await mkChar(w, "방문객");
+  await w.close(a); adv(3 * 3600e3);
+  await b.say({ t: "note", id: a.id, m: "밥 먹자", where: "학생회관" }); adv(5000); await b.say({ t: "like", id: a.id });
+  adv(5000); await b.say({ t: "like", id: a.id }); assert.match(b.last("ok").msg, /이미/);
+  let c = mkConn(w); await c.say({ t: "hello", v: 3, tok: a.tok });
+  let d = c.last("welcome").diary; assert.ok(d && d.lines.some(l => /밥 먹자/.test(l.m)) && d.lines.some(l => /하트/.test(l.m)) && d.reward.hours >= 3, JSON.stringify(d));
+  await w.close(c); adv(60e3);                       // 일기를 보기 전에 새로 고침
+  c = mkConn(w); await c.say({ t: "hello", v: 3, tok: a.tok });
+  const d2 = c.last("welcome").diary; assert.ok(d2 && d2.lines.some(l => /밥 먹자/.test(l.m)) && d2.from === d.from, "확인 전에는 다시 온다");
+  await c.say({ t: "diaryAck", to: d2.to });
+  assert.equal(s.db.get("c:" + a.id).notes.length, 0); assert.equal(s.db.get("c:" + a.id).since, 0);
+  await w.close(c); adv(60e3); c = mkConn(w); await c.say({ t: "hello", v: 3, tok: a.tok });
+  assert.equal(c.last("welcome").diary, null, "확인 뒤에는 없다");
+  // 옛 클라이언트는 확인을 못 보내므로 바로 지운다
+  await w.close(c); adv(2 * 3600e3); c = mkConn(w); await c.say({ t: "hello", tok: a.tok }); assert.ok(c.last("welcome").diary);
+  await w.close(c); adv(60e3); c = mkConn(w); await c.say({ t: "hello", tok: a.tok }); assert.equal(c.last("welcome").diary, null);
+});
+
+test("학번 로그인: 5번 틀리면 잠기고, 서버가 잠들었다 깨도 잠금이 남는다", async () => {
+  const s = mkStore(); let w = new World(s);
+  const a = await mkChar(w, "비번이"); await w.close(a);
+  let c = mkConn(w); await c.say({ t: "hello", v: 3 });
+  for (let i = 0; i < 5; i++) { adv(1600); await c.say({ t: "login", sid: a.sid, pin: "1111" + i }); assert.equal(c.last("err").code, "bad_login"); }
+  adv(1600); await c.say({ t: "login", sid: a.sid, pin: "2468" }); assert.equal(c.last("err").code, "locked");
+  w = new World(s); c = mkConn(w); await c.say({ t: "hello", v: 3 });
+  adv(1600); await c.say({ t: "login", sid: a.sid, pin: "2468" }); assert.equal(c.last("err").code, "locked", "깨어나도 잠금 유지");
+  adv(11 * 60e3); await c.say({ t: "login", sid: a.sid.replace("-", ""), pin: "2468" });
+  const l = c.last("login"); assert.ok(l && l.sid === a.sid);
+  const c2 = mkConn(w); await c2.say({ t: "hello", v: 3, tok: l.tok }); assert.equal(c2.last("welcome").you.name, "비번이");
+  // 동시에 여러 번 찔러도 5번을 넘기지 못한다
+  const cs = []; for (let i = 0; i < 20; i++) { const k = mkConn(w); await k.say({ t: "hello", v: 3 }); cs.push(k); }
+  adv(1600); await Promise.all(cs.map((k, i) => k.say({ t: "login", sid: a.sid, pin: "13" + String(i).padStart(2, "0") })));
+  assert.ok(cs.filter(k => k.last("err").code === "bad_login").length <= 5);
+});
+
+test("공동 보스: 잡은 뒤 서버가 잠들었다 깨도 다시 나오지 않는다, 각자 피해량을 받는다", async () => {
+  const s = mkStore(); let w = new World(s);
+  const a = await mkChar(w, "용사"), b = await mkChar(w, "구경");
+  T = Date.UTC(2026, 10, 29, 3, 21, 0); await a.say({ t: "board" });
+  const boss = a.last("boss").boss; assert.ok(boss && boss.hp === boss.max, JSON.stringify(a.out.map(m => m.t)));
+  let n = 0; while (!a.last("bossDown") && n++ < 200) { adv(300); await a.say({ t: "hit", id: boss.id, d: 40 }); }
+  assert.equal(a.last("bossDown").mine, n * 40 > boss.max ? a.last("bossDown").rank[0].dmg : n * 40); assert.equal(b.last("bossDown").mine, 0);
+  await new Promise(r => setTimeout(r, 5));
+  w = new World(s); const a2 = mkConn(w, a.kept); assert.equal(a2.st.id, a.id);
+  adv(30e3); await a2.say({ t: "board" }); assert.equal(a2.of("boss").length, 0, "다시 나오지 않는다");
+  const g = mkConn(w); await g.say({ t: "hello", v: 3 }); assert.equal(g.last("welcome").boss.hp, 0);
+  T = Date.UTC(2026, 10, 29, 3, 31, 0); adv(2500); await a2.say({ t: "board" }); assert.equal(a2.of("bossEnd").length, 0); assert.equal(w.bosses.size, 0);
+});
+
+test("번개 모임: 서버가 잠들었다 알람으로 깨어나도 마감을 알린다", async () => {
+  const s = mkStore(); let w = new World(s);
+  const a = await mkChar(w, "모임이");
+  T = Date.UTC(2026, 10, 29, 4, 1, 0); adv(2500); await a.say({ t: "board" }); const m = a.last("meetup").meetup; assert.ok(m.spot);
+  await new Promise(r => setTimeout(r, 5));
+  assert.equal(w.nextTick(), Date.UTC(2026, 10, 29, 4, 10, 1, 500));
+  T = w.nextTick(); w = new World(s); const a2 = mkConn(w, a.kept);
+  await w.initEv(); w.tick();                       // alarm()이 하는 일
+  assert.equal(a2.last("meetupEnd").id, m.id);
+  w.tick(); assert.equal(a2.of("meetupEnd").length, 1);
+});
+
+test("옛 저장 형식(기록 안의 세이브)을 옮긴다, 깨어난 연결은 hello 없이 이어진다", async () => {
+  const s = mkStore(); let w = new World(s);
+  const a = await mkChar(w, "옛사람"), b = await mkChar(w, "새사람");
+  const rec = s.db.get("c:" + a.id); rec.save = "{\"old\":1}"; rec.saveAt = 1234; s.db.set("c:" + a.id, rec);
+  w = new World(s); const b2 = mkConn(w, b.kept), a2 = mkConn(w);
+  await a2.say({ t: "hello", v: 3, tok: a.tok });
+  assert.equal(a2.last("welcome").you.save, "{\"old\":1}"); assert.equal(a2.last("welcome").you.saveAt, 1234);
+  assert.ok(!("save" in s.db.get("c:" + a.id))); assert.equal(s.db.get("s:" + a.id).s, "{\"old\":1}");
+  assert.ok(b2.last("join"), "깨어난 연결도 알림을 받는다");
+  adv(2000); await b2.say({ t: "chat", m: "안녕 <b>" }); assert.equal(a2.last("chat").m, "안녕 <b>");
+  w = new World(s); const g = mkConn(w); await g.say({ t: "hello", v: 3 }); assert.equal(g.last("welcome").chat.length, 1, "최근 채팅도 남는다");
+  await w.close(mkConn(w, b.kept)); assert.ok(s.db.get("c:" + b.id).since > 0);
+});
+
+test("도배하면 끊는다, 꽉 차면 받지 않는다", async () => {
+  const w = new World(mkStore());
+  const a = await mkChar(w, "도배꾼");
+  for (let i = 0; i < 320; i++) await a.say({ t: "ping" });
+  assert.equal(a.closed, 1008); assert.equal(w.onlineCount(), 0);
+  const cs = []; for (let i = 0; i < 400; i++) cs.push(mkConn(w));
+  const x = mkConn(w); assert.equal(x.ok, false); assert.equal(x.out[0].code, "full");
+});
+
+let fail = 0;
+for (const [n, f] of tests) { try { await f(); console.log("ok   " + n); } catch (e) { fail++; console.log("FAIL " + n + "\n     " + (e.stack || e).split("\n").slice(0, 4).join("\n     ")); } }
+Date.now = realNow;
+console.log(fail ? `\n${fail}개 실패` : `\n모두 통과 (${tests.length})`);
+process.exit(fail ? 1 : 0);
+

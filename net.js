@@ -5,6 +5,8 @@
    - 부재중 캐릭터에게 인사·쪽지·하트를 남기면, 주인이 돌아왔을 때 "부재중 일기"로 받는다.
    - 공동 이벤트: 매시 :20/:50 공동 보스(모두 같이 때린다), :00/:30 번개 모임.
    - 서버 주소가 없거나 연결이 안 되면 조용히 혼자 하기로 돌아간다.
+   - 서버 요금은 "들어오는 메시지 수"와 "저장 횟수"로 정해진다. 그래서 움직일 때만 위치를 보내고(초당 3번),
+     멈춰 있거나 탭이 가려져 있으면 아무것도 보내지 않으며, 진행이 바뀌었을 때만 저장한다.
    서버 주소: ?server=wss://... 또는 config.js의 window.GWANAK_SERVER
    - 채널: 실시간(위치·채팅·보스)은 채널별. channels()/channel()/switchChannel(n).
    - 운영: 차단(서버 저장, block(id,on))·신고(report(id,why,m))·공지·이름/학번 바꾸기·캐릭터 삭제.
@@ -29,6 +31,8 @@ const saveST = () => { try { localStorage.setItem(LS, JSON.stringify(ST)); } cat
 ST.muted = ST.muted || []; ST.hf = ST.hf || 0;
 let blocks = new Set(ST.muted);   // 서버에 저장되는 차단 목록(옛 기기별 '채팅 숨기기'도 합침)
 const isBlocked = id => blocks.has(id);
+// dev = 이 기기의 표시(서버 세이브를 어느 기기가 올렸는지 알아보려고), cur = 이 기기에 들어 있는 진행이 누구(캐릭터 id) 것인지
+if (!ST.dev) { ST.dev = "d" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); if (ST.cur === undefined && ST.tok) ST.cur = String(ST.tok).split(".")[0]; saveST(); }
 
 function serverURL() {
   if (QS.get("server") === "off") return "";
@@ -64,7 +68,12 @@ function place(name) {
   placeCache.set(name, r); return r;
 }
 
-/* ───────── 부재중 캐릭터의 하루 (모두의 화면에서 같은 결정적 일정) ───────── */
+/* ───────── 부재중 캐릭터의 하루 (모두의 화면에서 같은 결정적 일정) ─────────
+   게임 속 시각은 사람마다 다르게 흐르므로(배속·잠자기), 부재중 캐릭터는 실제 한국 시각을 따른다.
+   서버가 쓰는 부재중 일기도 같은 시계라서 "지금 중앙도서관에 있다"가 모두에게 같다. */
+let skew = 0;   // 서버 시각 - 이 기기 시각(ms)
+const srvNow = () => Date.now() + skew;
+const worldMin = () => (srvNow() + 9 * 3600e3) / 60000;   // 한국 시각 기준 분(날짜 포함: 1440으로 나눈 몫이 날짜, 나머지가 하루 중 시각)
 function defaultSched(c) {
   const h = hash(c.id), pick = (arr, k) => arr && arr.length ? (arr[(h >>> k) % arr.length].label || arr[(h >>> k) % arr.length].name) : "학생회관";
   const L1 = pick(G.LECTS, 1), L2 = pick(G.LECTS, 5), LAB = pick(G.LABS, 3), DORM = pick(G.DORMS, 2), CLUB = pick(G.CLUBS, 4), FOOD = pick(G.FOODS, 6);
@@ -171,55 +180,98 @@ function upsert(c) {
   if (c.pos && a.c.online) { a.tx = c.pos.x; a.tz = c.pos.z; }
   return a;
 }
-function removeAv(id) { const a = AV.get(id); if (!a) return; G.scene.remove(a.root); AV.delete(id); }
+function removeAv(id) {
+  const a = AV.get(id); if (!a) return; G.scene.remove(a.root); AV.delete(id);
+  for (const k of ["label", "bub"]) if (a[k]) { try { a[k].material.map.dispose(); a[k].material.dispose(); } catch (e) {} }
+}
+// 오래 켜 두면 다녀간 사람이 계속 쌓인다: 500명을 넘으면 오래전에 다녀간 부재중 캐릭터부터 지운다
+function prune() {
+  if (AV.size <= 500) return;
+  const off = [...AV.values()].filter(a => !a.c.online).sort((a, b) => (a.c.lastSeen || 0) - (b.c.lastSeen || 0));
+  for (const a of off.slice(0, AV.size - 400)) removeAv(a.id);
+}
 
 /* ───────── 연결 ───────── */
-let ws = null, status = "off", backoff = 1500, welcomed = false, lastSendP = 0, lastP = null, boss = null, meetup = null, board = [], total = 0;
+let ws = null, status = "off", backoff = 1500, retryT = 0, welcomed = false, lastSendP = 0, lastP = null, boss = null, meetup = null, board = [], total = 0;
 let myCh = 0, chans = [], notice = null, switching = false, presOk = false, presWait = null;
-const chatLog = [];
+let SV = 1, lastRecv = 0, pingAt = 0, sentMv = 0, holdSave = false, wantToast = false, pendingDiary = null;
+const chatLog = [], asked = new Map();
 function setStatus(s) { status = s; fire("status", s); renderChip(); }
-function send(o) { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(o)); return true; } return false; }
+function send(o) { if (ws && ws.readyState === 1) { try { ws.send(JSON.stringify(o)); return true; } catch (e) {} } return false; }
 function connect() {
+  clearTimeout(retryT);
+  if (ws) return;
   const url = serverURL(); if (!url) { setStatus("off"); return; }
+  if (document.hidden) { setStatus("retry"); return; }      // 가려진 탭은 다시 붙지 않는다. 돌아오면 붙는다(visibilitychange)
   setStatus("connecting");
-  try { ws = new WebSocket(url); } catch (e) { setStatus("off"); return; }
-  ws.onopen = () => { backoff = 1500; send({ t: "hello", tok: ST.tok || null, ch: ST.ch || 0 }); };
-  ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } handle(m); };
-  ws.onclose = () => { ws = null; welcomed = false; for (const a of AV.values()) if (a.c.online) { a.c.online = false; a.ring.material = RING_OFF; }
-    if (switching) { switching = false; setTimeout(connect, 200); return; }
-    if (status !== "off") setStatus("retry");
-    setTimeout(connect, backoff); backoff = Math.min(60000, backoff * 1.8); };
-  ws.onerror = () => {};
+  let sock; try { sock = new WebSocket(url); } catch (e) { setStatus("off"); return; }
+  ws = sock;
+  sock.onopen = () => { if (ws !== sock) return; lastRecv = performance.now(); pingAt = 0; send({ t: "hello", v: 3, tok: ST.tok || null, ch: ST.ch || 0 }); };
+  sock.onmessage = ev => { if (ws !== sock) return; lastRecv = performance.now(); if (ev.data === "pong") return; let m; try { m = JSON.parse(ev.data); } catch (e) { return; } try { handle(m); } catch (e) { console.warn("net", m && m.t, e); } };
+  sock.onclose = () => lost(sock);
+  sock.onerror = () => {};
 }
+function lost(sock) {
+  if (ws !== sock) return;
+  ws = null; welcomed = false; sock.onclose = sock.onmessage = null; try { sock.close(); } catch (e) {}
+  for (const a of AV.values()) if (a.c.online) { a.c.online = false; a.ring.material = RING_OFF; }
+  fire("players", players());
+  if (switching) { switching = false; clearTimeout(retryT); retryT = setTimeout(connect, 200); return; }   // 채널을 옮기는 중
+  if (status === "kicked" || status === "off") return;
+  setStatus("retry");
+  // 다시 붙기: 1.5초부터 점점 늘려 최대 5분, 모두가 한꺼번에 몰리지 않게 조금씩 어긋나게
+  retryT = setTimeout(connect, backoff * (0.7 + Math.random() * 0.6)); backoff = Math.min(300000, backoff * 1.8);
+}
+// 살아 있는지 확인: 30초마다 "ping". 지난번 ping 뒤로 아무 소식이 없으면 끊긴 것으로 보고 다시 붙는다.
+// (Cloudflare에서는 이 ping에 서버를 깨우지 않고 답한다. 옛 서버(v1·v2)는 ping을 모르므로 보내지 않는다.)
+setInterval(() => {
+  if (!ws || ws.readyState !== 1 || SV < 3 || !welcomed) return;
+  if (pingAt && lastRecv < pingAt) return lost(ws);
+  pingAt = performance.now(); try { ws.send("ping"); } catch (e) {}
+}, 30000);
+addEventListener("visibilitychange", () => { if (!document.hidden && !ws && status === "retry") { backoff = 1500; clearTimeout(retryT); retryT = setTimeout(connect, 300); } });
+addEventListener("online", () => { if (!ws && status === "retry") { backoff = 1500; clearTimeout(retryT); retryT = setTimeout(connect, 300); } });
+function reconnectHere() { if (ws) return; backoff = 1500; status = "retry"; connect(); }
 
 function handle(m) {
   switch (m.t) {
     case "welcome": {
-      welcomed = true; total = m.total; board = m.top || []; boss = m.boss; meetup = m.meetup; myCh = m.ch || 1; chans = m.chans || []; setNotice(m.notice);
+      welcomed = true; backoff = 1500; SV = m.v || 1; if (m.now) skew = m.now - Date.now();
+      total = m.total; board = m.top || []; boss = m.boss; meetup = m.meetup; myCh = m.ch || 1; chans = m.chans || []; setNotice(m.notice); lastP = null; sentMv = 0;
       if (m.you) { if (m.you.presOk) presOk = true; blocks = new Set(m.you.blocks || []); for (const id of ST.muted) if (!blocks.has(id)) { blocks.add(id); send({ t: "block", id }); } ST.muted = []; saveST(); }
       for (const c of m.chars || []) upsert(c);
-      for (const x of m.chat || []) pushChat(x, true);
-      if (m.you) { me = m.you; remember(me); setStatus("online"); afterLogin(m); }
-      else { setStatus("guest"); if (!ST.dismissed) setTimeout(openLobby, 1200); }
+      for (const x of m.chat || []) if (!chatLog.some(y => !y.sys && y.id === x.id && y.at === x.at)) pushChat(x, true);
+      prune();
+      if (m.you) { me = m.you; removeAv(me.id); remember(me); setStatus("online"); afterLogin(m); }
+      else { me = null; setStatus("guest"); if (!ST.dismissed) lobbyWhenReady(); }
       fire("players", players()); fire("board", board); fire("channels", { ch: myCh, list: chans }); renderEvent(); break;
     }
     case "login": ST.tok = m.tok; ST.lastUp = 0; ST.dismissed = 0; saveST(); G.toast(`${m.name}(${m.sid}) 불러오는 중…`); setTimeout(() => location.reload(), 500); break;
-    case "created": ST.tok = m.tok; ST.name = m.you.name; saveST(); me = m.you; if (m.boss) boss = m.boss; remember(me, m.tok); setStatus("online"); closeLobby(); G.toast(`${me.name}(으)로 관악 월드에 들어왔어요`); saveNow(true); recoveryCard(true); fire("players", players()); break;
+    case "created": ST.tok = m.tok; ST.name = m.you.name; ST.lastUp = 0; ST.cur = m.you.id; saveST(); me = m.you; holdSave = false; if (m.boss) boss = m.boss; remember(me, m.tok);
+      for (const c of m.chars || []) upsert(c); if (m.total) total = m.total;
+      setStatus("online"); closeLobby(); G.toast(`${me.name}(으)로 관악 월드에 들어왔어요`); saveNow(true); recoveryCard(true); fire("players", players()); break;
+    case "kicked": setStatus("kicked"); G.toast("다른 탭이나 기기에서 접속해서 이 화면의 연결을 쉬어요. 🌐를 누르면 여기서 다시 접속해요."); break;
+    case "conflict": onConflict(m); break;
     case "sidCheck": { const el = $("net-sidhint"); if (el && m.sid === ($("net-ownsid") || {}).value) { el.textContent = m.ok ? "쓸 수 있는 학번이에요" : (m.err || "쓸 수 없는 학번이에요"); el.className = m.ok ? "ok" : "bad"; } break; }
     case "names": { const el = $("net-namehint"); if (el && m.name === ($("net-name") || {}).value) { el.textContent = m.ok ? (m.dup ? `같은 이름이 ${m.dup}명 있어요. 학번으로 구분되니 써도 돼요` : "쓸 수 있는 이름이에요") : (m.err || "쓸 수 없는 이름이에요"); el.className = m.ok ? "ok" : "bad"; } break; }
     case "err":
-      if (m.code === "bad_token" || m.code === "banned") { delete ST.tok; saveST(); }
-      { const sh = /sid/.test(m.code) && $("net-sidhint"), el = sh || $("net-namehint") || $("net-mehint"); if (el && $("net-lobby") && !$("net-lobby").hidden) { el.textContent = m.msg; el.className = "bad"; } else if (m.code !== "slow") G.toast(m.msg); }
+      if (m.code === "bad_token" || m.code === "banned") { ST.chars = (ST.chars || []).filter(x => x.tok !== ST.tok); delete ST.tok; saveST(); }
+      if (m.code === "bye" || m.code === "full") backoff = Math.max(backoff, 20000);
+      { const sh = /sid/.test(m.code) && $("net-sidhint"), el = sh || $("net-namehint") || $("net-mehint"); if (el && $("net-lobby") && !$("net-lobby").hidden) { el.textContent = m.msg; el.className = "bad"; } else if (m.code !== "slow") G.toast(m.msg); else if (wantToast) { wantToast = false; G.toast(m.msg); } }
       break;
-    case "join": { fire("event", { t: "join", name: m.char.name, fresh: !!m.fresh, sameCh: (m.char.ch || 1) === myCh, at: Date.now() }); const a = upsert(m.char); if (a) { a.c.online = true; a.ring.material = RING_ON; } if (m.char.id !== (me && me.id) && (m.char.ch || 1) === myCh && !isBlocked(m.char.id)) sys(`${m.char.name}님이 ${m.fresh ? "처음 " : ""}접속했어요`); bumpChan(); fire("players", players()); break; }
-    case "leave": { const a = upsert(m.char); if (a) { a.c.online = false; a.c.ch = 0; a.ring.material = RING_OFF; } bumpChan(); fire("players", players()); break; }
+    case "join": { fire("event", { t: "join", name: m.char.name, fresh: !!m.fresh, sameCh: (m.char.ch || 1) === myCh, at: Date.now() }); const a = upsert(m.char); if (a) { a.c.online = true; a.ring.material = RING_ON; } if (m.char.id !== (me && me.id) && (m.char.ch || 1) === myCh && !isBlocked(m.char.id)) sys(`${m.char.name}님이 ${m.fresh ? "처음 " : ""}접속했어요`); bumpChan(m); fire("players", players()); break; }
+    case "leave": { const a = upsert(m.char); if (a) { a.c.online = false; a.c.ch = 0; a.ring.material = RING_OFF; } bumpChan(m); fire("players", players()); break; }
     case "char": upsert(m.char); fire("players", players()); break;
-    case "p": { let a = AV.get(m.id); if (!a) return; a.c.online = true; a.tx = m.x; a.tz = m.z; a.mv = !!m.mv; if (m.y != null) a.ty = m.y; a.c.inside = m.in; a.seen = performance.now(); a.c.pos = { x: m.x, z: m.z }; break; }
+    case "p": { let a = AV.get(m.id);
+      if (!a) { // 목록에 없던 사람: 누구인지 한 번 물어본다
+        if (me && m.id !== me.id && performance.now() - (asked.get(m.id) || -1e9) > 10000) { if (asked.size > 200) asked.clear(); asked.set(m.id, performance.now()); send({ t: "who", id: m.id }); }
+        return; }
+      if (!a.c.online) { a.c.online = true; a.ring.material = RING_ON; fire("players", players()); } a.tx = m.x; a.tz = m.z; a.mv = !!m.mv; if (m.y != null) a.ty = m.y; a.c.inside = m.in; a.seen = performance.now(); a.c.pos = { x: m.x, z: m.z }; break; }
     case "chat": if (isBlocked(m.id)) return; pushChat(m); bubble(AV.get(m.id), m.m); break;
     case "emote": onEmote(m); break;
-    case "visit": if (m.k === "note") G.toast(`✉️ ${m.by}님의 쪽지: ${m.m}`); else if (m.k === "like") G.toast(`♥ ${m.by}님이 하트를 보냈어요`); break;
+    case "visit": if (m.k === "note") G.toast(`✉️ ${m.by}님의 쪽지: ${m.m}`); else if (m.k === "like") G.toast(`♥ ${m.by}님이 하트를 보냈어요`); else if (m.k === "hi") G.toast(`👋 ${m.by}님이 인사했어요`); break;
     case "ok": G.toast(m.msg); break;
-    case "saved": ST.lastUp = m.at || Date.now(); saveST(); break;
+    case "saved": if (m.at) { ST.lastUp = m.at; saveST(); } if (wantToast) { wantToast = false; G.toast("☁️ 서버에 저장했어요"); } break;
     case "board": board = m.top; fire("board", board); break;
     case "boss": boss = m.boss; renderEvent(); sys(`⚔️ 공동 보스 '${boss.name}' 출현! ${boss.spot}로 모여라`); fire("event", { t: "bossUp", name: boss.name, k: boss.k, spot: boss.spot, at: Date.now() }); break;
     case "bossHp": if (boss && boss.id === m.id) { boss.hp = m.hp; boss.max = m.max; renderEvent(); if (m.by && m.by !== (me && me.name) && bossAv && BFX()) try { BFX().hit(bossAv, m.d || 1); } catch (e) {} } break;
@@ -241,12 +293,14 @@ function handle(m) {
 
 /* ───────── 로그인 뒤: 세이브 동기화·부재중 일기 ───────── */
 const RS = () => window.RPGSave || null;
+const LS_SKIP = /claude|net|audio|key/i;
+const lsMine = k => /^gwanak/.test(k) && !LS_SKIP.test(k);
 function lsBundle() {
-  const o = {};
-  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!/^gwanak/.test(k) || /claude|net|audio|key/i.test(k)) continue; o[k] = localStorage.getItem(k); } } catch (e) {}
+  const o = {}; let full = true;
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!lsMine(k)) continue; o[k] = localStorage.getItem(k); } } catch (e) { full = false; }
   // 너무 크면 큰 것부터 뺀다
-  let s = JSON.stringify(o); while (s.length > 80000) { const big = Object.keys(o).sort((a, b) => o[b].length - o[a].length)[0]; if (!big) break; delete o[big]; s = JSON.stringify(o); }
-  return o;
+  let s = JSON.stringify(o); while (s.length > 80000) { const big = Object.keys(o).sort((a, b) => o[b].length - o[a].length)[0]; if (!big) break; delete o[big]; full = false; s = JSON.stringify(o); }
+  return { o, full };
 }
 function myLook() { let cl = null; try { cl = window.Custom && Custom.pub(); } catch (e) {} return cl ? Object.assign({}, ST.look || {}, cl) : (ST.look || null); }
 function myPub() {
@@ -255,38 +309,103 @@ function myPub() {
   return { role: pr.role, roleName: pr.roleName, rank: pr.rank, level: pr.level, title: pr.title, sched: pr.sched, xp: (window.__rpg || {}).xp,
     pos: { x: P.x, z: P.z }, look: myLook() };
 }
+/* 서버에 저장. force = 사용자가 직접 누른 저장(바뀐 게 없어도, 서버 것이 더 새로워도 덮어쓴다).
+   자동 저장은 (1) 탭이 보이고 (2) 최근에 조작이 있었고 (3) 진행이 실제로 바뀌었을 때만 보낸다. */
+let saveSig = "", lastAct = Date.now(), lastSaveAt = 0;
+for (const t of ["keydown", "pointerdown", "touchstart"]) addEventListener(t, () => { lastAct = Date.now(); }, { passive: true, capture: true });
 function saveNow(force) {
   if (!me || !welcomed) return false;
+  if (holdSave && !force) return false;
+  const started = !window.__rpg || window.__rpg.started !== false;
+  if (!started && !force) return false;
   let rpg = null; try { rpg = RS() ? RS().collect() : null; } catch (e) {}
-  const blob = { kind: "bundle", v: 1, at: Date.now(), rpg, ls: lsBundle() };
-  let s = JSON.stringify(blob); if (s.length > 92000) { blob.ls = {}; s = JSON.stringify(blob); }
-  const ok = send({ t: "save", blob: s, pub: myPub() }); if (ok && force) G.toast("☁️ 서버에 저장했어요");
+  const ls = lsBundle();
+  const blob = { kind: "bundle", v: 1, at: Date.now(), dev: ST.dev, rpg, ls: ls.o, lsFull: ls.full };
+  // 바뀐 게 있는지: 저장 시각·게임 시계처럼 저절로 변하는 값은 빼고 비교한다
+  let sig = ""; try { sig = String(hash(JSON.stringify([rpg && { ...rpg, savedAt: 0, game: 0 }, ls.o]))); } catch (e) {}
+  if (!force && sig && sig === saveSig) return false;
+  if (!force && Date.now() - lastSaveAt < 8500) return false;
+  let s = JSON.stringify(blob); if (s.length > 92000) { blob.ls = {}; blob.lsFull = false; s = JSON.stringify(blob); }
+  // 아직 역할을 고르지 않았으면(게임 시작 전) 공개 정보만 보낸다. 빈 진행으로 서버 세이브를 덮지 않는다.
+  const ok = send(started ? { t: "save", blob: s, pub: myPub(), base: ST.lastUp || 0, force: force ? 1 : 0 } : { t: "save", pub: myPub() });
+  if (ok) { saveSig = sig; lastSaveAt = Date.now(); if (force) { holdSave = false; wantToast = true; } }
+  else if (force) G.toast("서버에 연결돼 있지 않아요");
   return ok;
 }
-function applyBlob(str) {
+function autoSave() { if (document.hidden || Date.now() - lastAct > 3 * 60e3) return false; return saveNow(); }
+function applyBlob(str, at) {
   let b; try { b = JSON.parse(str); } catch (e) { return G.toast("세이브를 읽지 못했어요"); }
-  try { for (const [k, v] of Object.entries(b.ls || {})) if (/^gwanak/.test(k)) localStorage.setItem(k, v); if (b.rpg) localStorage.setItem(PENDING, JSON.stringify(b.rpg)); } catch (e) {}
-  ST.lastUp = Date.now(); saveST(); location.reload();
+  try {
+    // 이 기기에 남아 있던 다른 캐릭터의 진행이 섞이지 않게, 서버 세이브에 없는 것은 지운다(세이브가 온전할 때만)
+    if (b.lsFull) { const drop = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (lsMine(k) && !(k in (b.ls || {}))) drop.push(k); } for (const k of drop) localStorage.removeItem(k); }
+    for (const [k, v] of Object.entries(b.ls || {})) if (lsMine(k)) localStorage.setItem(k, v);
+    if (b.rpg) { const j = JSON.stringify(b.rpg); localStorage.setItem(PENDING, j); localStorage.setItem("gwanak.rpg.v2.auto", j); }
+  } catch (e) {}
+  holdSave = true;              // 새로 고침 전에 옛 진행을 다시 올리지 않게
+  ST.lastUp = at || ST.lastUp || 0; if (me) ST.cur = me.id; saveST(); location.reload();
 }
+/* 새로 고침 뒤, 서버에서 받아 둔 진행을 게임에 넣는다.
+   RPG 모듈이 준비되기 전에는 apply가 실패하므로(예외) 될 때까지 다시 해 본다. 실패했다고 받아 둔 진행을 버리지 않는다.
+   끝내 안 되면 로컬 자동 저장 칸에 같은 진행이 들어 있으므로 역할 고르기 화면의 "이어하기"로 이어 갈 수 있다. */
 function applyPending() {
   let p = null; try { p = JSON.parse(localStorage.getItem(PENDING) || "null"); } catch (e) {}
-  if (!p) return; const tryIt = (n) => { if (RS() && RS().apply) { try { RS().apply(p, { keepTime: true }); G.toast("☁️ 서버 세이브를 불러왔어요"); } catch (e) { console.warn(e); } try { localStorage.removeItem(PENDING); } catch (e) {} } else if (n < 40) setTimeout(() => tryIt(n + 1), 500); };
+  if (!p) return; holdSave = true;
+  const done = () => { try { localStorage.removeItem(PENDING); } catch (e) {} };
+  const release = () => { if (window.__rpg && window.__rpg.started) holdSave = false; else setTimeout(release, 1000); };   // 게임이 시작돼야 저장을 다시 연다
+  const tryIt = (n) => {
+    let r; try { r = RS() && RS().apply ? RS().apply(p, { keepTime: true }) : undefined; } catch (e) { r = undefined; if (n === 0 || n === 239) console.warn("net: 세이브 적용 대기", e && e.message); }
+    if (r === true) { done(); G.toast("☁️ 서버 세이브를 불러왔어요"); return release(); }
+    if (r === false || n >= 240) { done(); return release(); }     // false = 형식이 맞지 않음(안내는 apply가 했다)
+    setTimeout(() => tryIt(n + 1), 500);
+  };
   tryIt(0);
 }
+// 게임 카드(역할 고르기 등)를 덮어쓰지 않게, 게임을 시작했고 카드가 닫혀 있을 때 실행한다
+function whenPlaying(fn, wait = 2500) {
+  const epoch = loginN, go = n => { if (epoch !== loginN) return; const st = !window.__rpg || window.__rpg.started !== false;
+    if (st && $("card").hidden) fn(); else if (n < 900) setTimeout(() => go(n + 1), 1000); };
+  setTimeout(() => go(0), wait);
+}
+let loginN = 0;
 function afterLogin(m) {
-  const you = m.you;
-  // 다른 기기에서 저장한 게 더 새로우면 불러올지 묻는다
-  if (you.save && you.saveAt > (ST.lastUp || 0) + 5000 && !localStorage.getItem(PENDING)) {
-    let lv = "?"; try { const b = JSON.parse(you.save); lv = b.rpg && b.rpg.character ? b.rpg.character.level : (you.lv || "?"); } catch (e) {}
-    const d = new Date(you.saveAt);
-    G.cardOpen("☁️ 서버 세이브", you.name, `<p>${E(d.toLocaleString("ko-KR"))}에 저장된 진행(Lv ${E(lv)})이 서버에 있어요. 이 기기의 진행보다 새로워요.</p>`);
-    G.act("서버 세이브 불러오기", () => { G.closeCard(); applyBlob(you.save); }, true);
-    G.act("이 기기 진행 유지", () => { G.closeCard(); ST.lastUp = Date.now(); saveST(); saveNow(); });
-  } else setTimeout(() => saveNow(), 4000);
-  if (m.diary) setTimeout(() => showDiary(m.diary), 2500);
+  const you = m.you; pendingDiary = m.diary || null; loginN++;
+  const diarySoon = () => whenPlaying(() => { const d = pendingDiary; pendingDiary = null; showDiary(d); });
+  // 서버 세이브와 이 기기의 진행 중 어느 쪽을 쓸지 정한다.
+  //  - 이 기기가 올린 세이브면(탭을 닫으며 올린 마지막 저장 포함) 그대로 이어 간다. 묻지 않는다.
+  //  - 다른 기기에서 더 새로 저장했으면 묻는다. 고르기 전에는 자동 저장을 멈춘다(새 진행을 옛 진행으로 덮지 않게).
+  //  - 이 기기에 이 캐릭터의 진행이 없으면(새 기기, 다른 캐릭터를 하던 기기) 묻지 않고 서버 것을 불러온다.
+  let sb = null; if (you.save) try { sb = JSON.parse(you.save); } catch (e) {}
+  const pending = !!localStorage.getItem(PENDING), mineHere = ST.cur === you.id;
+  const ours = !!(sb && sb.dev && sb.dev === ST.dev && mineHere);
+  let local = false; try { local = !!(window.__rpg && window.__rpg.started) || !!(RS() && RS().list().some(x => !x.empty)); } catch (e) {}
+  if (sb && !pending && !ours && (!mineHere || you.saveAt > (ST.lastUp || 0) + 5000)) {
+    holdSave = true;
+    if (!local || (!mineHere && ST.cur)) { G.toast("☁️ 서버에 저장된 진행을 불러와요…"); setTimeout(() => applyBlob(you.save, you.saveAt), 600); }
+    else whenPlaying(() => {
+      const lv = sb.rpg && sb.rpg.character ? sb.rpg.character.level : (you.lv || "?"), d = new Date(you.saveAt);
+      G.cardOpen("☁️ 서버 세이브", you.name, `<p>${E(d.toLocaleString("ko-KR"))}에 저장된 진행(Lv ${E(lv)})이 서버에 있어요. ${mineHere ? "이 기기의 진행보다 새로워요." : "이 기기에서 하던 진행과 달라요."}</p><p>고르기 전까지는 서버에 자동 저장하지 않아요.</p>`);
+      G.act("서버 세이브 불러오기", () => { G.closeCard(); applyBlob(you.save, you.saveAt); }, true);
+      G.act("이 기기 진행 유지", () => { G.closeCard(); ST.lastUp = you.saveAt; ST.cur = you.id; saveST(); saveNow(true); diarySoon(); });
+    }, 800);
+  } else {
+    if (!pending) holdSave = false;
+    if (ST.cur !== you.id || (you.saveAt && (ours || !ST.lastUp))) { ST.cur = you.id; if (you.saveAt) ST.lastUp = you.saveAt; saveST(); }
+    setTimeout(() => saveNow(), 4000); diarySoon();
+  }
   G.toast(`🌐 ${you.name}님 접속 · 지금 ${m.online}명`);
 }
+function onConflict(m) {
+  if (holdSave) return; holdSave = true;
+  G.cardOpen("☁️ 서버 세이브", me && me.name, `<p>다른 기기에서 더 새로 저장한 진행이 서버에 있어요. 어느 쪽을 남길까요?</p>`);
+  G.act("서버 것 불러오기", () => { G.closeCard(); ST.lastUp = 0; saveST(); location.reload(); }, true);
+  G.act("이 기기 진행으로 덮어쓰기", () => { G.closeCard(); ST.lastUp = m.saveAt || ST.lastUp; saveST(); setTimeout(() => saveNow(true), 8200); });
+}
 function showDiary(d) {
+  if (!d || !me) return;
+  // 한 번 받은 일기는 다시 받지 않는다. 받았다고 서버에 알려야 서버가 인사·쪽지를 지운다.
+  ST.dz = ST.dz || {}; const got = ST.dz[me.id] || 0;
+  ST.dz[me.id] = d.to; saveST(); send({ t: "diaryAck", to: d.to });
+  if (d.from < got) return;
   const lines = d.lines.map(l => "· " + l.m), rw = d.reward || {};
   const note = `${d.hours || rw.hours}시간 동안 비운 사이, 내 캐릭터는 캠퍼스에서 이렇게 지냈어요.\n` + lines.join("\n") + `\n걸음 ${rw.steps || 0}보`;
   if (RS() && RS().grant) { try { RS().grant({ xp: rw.xp || 0, money: rw.money || 0, note, title: "부재중 일기" }); return; } catch (e) { console.warn(e); } }
@@ -308,7 +427,12 @@ function setNotice(n, fresh) {
   el.querySelector("button").onclick = () => { ST.noticeSeen = notice.at; saveST(); el.remove(); };
   if (fresh) sys("📢 " + notice.m);
 }
-function bumpChan() { clearTimeout(bumpChan.t); bumpChan.t = setTimeout(() => send({ t: "chans" }), 800); }
+// 채널 인원: 새 서버(v3)는 접속·퇴장 알림에 채널 인원을 같이 실어 준다(묻는 메시지를 아끼려고). 옛 서버에는 물어본다.
+function bumpChan(m) {
+  if (m && m.chans) { chans = m.chans; fire("channels", { ch: myCh, list: chans }); renderChip(); return; }
+  if (SV >= 3) return;
+  clearTimeout(bumpChan.t); bumpChan.t = setTimeout(() => send({ t: "chans" }), 800);
+}
 function switchChannel(n) {
   n = Math.max(1, Math.min(30, n | 0)); if (n === myCh && welcomed) return;
   ST.ch = n; saveST(); saveNow();
@@ -370,8 +494,9 @@ function hitBoss() {
   try { __audio.play("hit"); } catch (e) {}
 }
 function onBossDown(m) {
-  const mine = boss && boss.id === m.id ? boss.myDmg || 0 : 0;
+  let mine = m.mine != null ? m.mine : (boss && boss.id === m.id ? boss.myDmg || 0 : 0);
   fire("event", { t: "bossDown", name: m.name, k: m.k, spot: boss && boss.spot, n: m.n, mvp: m.rank[0] ? m.rank[0].name : "", mine, at: Date.now() });
+  if (ST.bossGot === m.id) mine = 0; else if (mine > 0) { ST.bossGot = m.id; saveST(); }   // 보상은 보스마다 한 번
   const top = m.rank.slice(0, 5).map((r, i) => `${i + 1}. ${r.name} (${r.dmg})`).join("<br>");
   if (mine > 0) {
     const myRank = m.rank.findIndex(r => me && r.id === me.id);
@@ -499,14 +624,14 @@ function renderChip() {
     if (host) host.appendChild(b); else return;
   }
   const n = players().filter(p => p.online && p.sameCh).length + (me ? 1 : 0);
-  b.textContent = status === "online" ? `🌐 ${n}${chans.length > 1 ? " · " + myCh + "ch" : ""}` : status === "guest" ? "🌐 입장" : status === "off" ? "🌐" : "🌐 …";
+  b.textContent = status === "online" ? `🌐 ${n}${chans.length > 1 ? " · " + myCh + "ch" : ""}` : status === "guest" ? "🌐 입장" : status === "off" ? "🌐" : status === "kicked" ? "🌐 쉬는 중" : "🌐 …";
   b.style.opacity = status === "off" ? .5 : 1;
   const on = status === "online"; $("net-input").hidden = !on; box.querySelector(".net-emote").hidden = !on;
 }
 function renderEvent() {
   const parts = [];
   if (boss && boss.hp > 0) { const near = nearBoss(); parts.push(`⚔️ <b>${E(boss.name)}</b> @ ${E(boss.spot)} <span class="bar"><i style="width:${Math.round(100 * boss.hp / boss.max)}%"></i></span>${near ? `<button type="button" id="net-hit">공격 (F)</button>` : ""}`); }
-  if (meetup && !meetup.done) { const left = Math.max(0, Math.ceil((meetup.until - Date.now()) / 60000)); parts.push(`⚡ 번개 모임 @ ${E(meetup.spot)} · ${left}분`); }
+  if (meetup && !meetup.done && meetup.until > srvNow()) { const left = Math.max(0, Math.ceil((meetup.until - srvNow()) / 60000)); parts.push(`⚡ 번개 모임 @ ${E(meetup.spot)} · ${left}분`); }
   ev.hidden = !parts.length || status !== "online"; ev.innerHTML = parts.join(" &nbsp;|&nbsp; ");
   const h = $("net-hit"); if (h) h.onclick = hitBoss;
 }
@@ -558,6 +683,7 @@ function idCard(c) {
 function openLobby() {
   const url = serverURL();
   if (!url) return pane(`<h2>🌐 함께하기</h2><p>아직 연결할 서버가 없어서 혼자 하기로 진행 중이에요. 공개 주소에서 열면 다른 학생들과 같은 캠퍼스에서 만납니다.</p><div class="acts"><button type="button" id="net-close">닫기</button></div>`);
+  if (status === "kicked") { pane(`<h2>🌐 함께하기</h2><p>같은 캐릭터가 다른 탭이나 기기에서 접속해서, 이 화면은 연결을 쉬고 있어요. 진행이 서로 덮어쓰이지 않게 한 곳에서만 접속돼요.</p><div class="acts"><button type="button" class="pri" id="net-here">여기서 다시 접속</button><button type="button" id="net-close">닫기</button></div>`); $("net-here").onclick = () => { closeLobby(); reconnectHere(); }; return; }
   if (status !== "online" && status !== "guest") return pane(`<h2>🌐 함께하기</h2><p>서버에 연결하는 중이에요… 연결되지 않아도 혼자 하기는 그대로 됩니다.</p><div class="acts"><button type="button" id="net-close">닫기</button></div>`);
   if (me) return lobbyMe();
   const mine = (ST.chars || []).filter(x => x.tok);
@@ -648,6 +774,15 @@ ${blocks.size ? `<p style="margin-top:8px">차단한 사람 ${blocks.size}명</p
   send({ t: "board" });
 }
 function closeLobby() { lob.hidden = true; }
+// 처음 온 사람에게 입학 안내를 띄우되, 역할을 고르고 게임을 시작한 뒤에 띄운다(역할 고르기 화면을 가리지 않게)
+let lobbyWait = 0;
+function lobbyWhenReady() {
+  clearTimeout(lobbyWait);
+  const go = n => { if (me || ST.dismissed || status !== "guest") return; const st = !window.__rpg || window.__rpg.started !== false;
+    if (!lob.hidden) return;                                   // 이미 열려 있으면(입력 중일 수 있다) 다시 그리지 않는다
+    if (st && $("card").hidden) openLobby(); else if (n < 600) lobbyWait = setTimeout(() => go(n + 1), 1500); };
+  lobbyWait = setTimeout(() => go(0), 1500);
+}
 function chanButtons() {
   const list = chans.length ? chans.slice() : [{ ch: myCh || 1, n: 1, cap: 40 }];
   if (!list.some(c => c.ch === myCh)) list.push({ ch: myCh, n: 1, cap: 40 });
@@ -689,7 +824,7 @@ function nearPanel() {
   }
   el.hidden = false;
   el.onclick = e => { const b = e.target.closest("button[data-k]"); if (!b) return; const k = b.dataset.k;
-    if (k === "hi") { send({ t: "like", id: c.id, where }); bubble(best, "👋", 2); showMyBubble("👋 안녕!"); }
+    if (k === "hi") { send({ t: "like", hi: 1, id: c.id, where }); bubble(best, "👋", 2); showMyBubble("👋 안녕!"); }
     else if (k === "like") send({ t: "like", id: c.id, where });
     else if (k === "note") { const row = b.parentNode; row.innerHTML = `<input id="net-note" maxlength="80" placeholder="쪽지 (80자)" style="flex:1;min-width:0;border-radius:9px;border:1px solid #ffffff33;background:#101921;color:#f3ecd9;padding:5px 8px;font:inherit"><button type="button" data-k="notego">남기기</button>`; const i = $("net-note"); i.focus(); i.onkeydown = ev => { if (ev.key === "Enter") row.querySelector("[data-k=notego]").click(); }; }
     else if (k === "notego") { const i = $("net-note"); if (i && i.value.trim()) send({ t: "note", id: c.id, m: i.value.trim(), where }); nearKey = ""; }
@@ -704,25 +839,34 @@ function nearPanel() {
 
 /* ───────── 매 프레임 ───────── */
 let last = performance.now(), slow = 0, bossT = 0;
+const SEND_MS = 300;
 function loop(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now; slow -= dt;
-  const P = G.P, t = G.t;
+  const P = G.P;
   // 보이는 아바타 고르기: 접속자 전부 + 부재중 가까운 40명
   if (slow <= 0) {
     slow = 0.4;
-    const offs = [];
+    const offs = [], wm = worldMin();
     for (const a of AV.values()) {
-      if (!a.c.online) { a.st = offlineState(a.c, t); a.tx = a.st.x; a.tz = a.st.z; a.mv = a.st.mv; const d = Math.hypot(a.tx - P.x, a.tz - P.z); a.dist = d; offs.push(a); if (Math.abs(a.x - a.tx) + Math.abs(a.z - a.tz) > 60) { a.x = a.tx; a.z = a.tz; } }
+      if (!a.c.online) { a.st = offlineState(a.c, wm); a.tx = a.st.x; a.tz = a.st.z; a.mv = a.st.mv; const d = Math.hypot(a.tx - P.x, a.tz - P.z); a.dist = d; offs.push(a); if (Math.abs(a.x - a.tx) + Math.abs(a.z - a.tz) > 60) { a.x = a.tx; a.z = a.tz; } }
       else { a.st = null; a.dist = Math.hypot(a.x - P.x, a.z - P.z); a.root.visible = !a.c.inside && a.dist < 320 && (a.c.ch || myCh) === myCh && !isBlocked(a.id); }
       setLabel(a);
     }
     offs.sort((p, q) => p.dist - q.dist); offs.forEach((a, i) => { a.root.visible = i < 40 && a.dist < 300 && !isBlocked(a.id); });
     nearPanel(); renderEvent();
-    // 내 위치 보내기 (움직일 때 초당 5번, 멈춰 있으면 3초마다)
   }
+  // 내 위치 보내기: 움직이는 동안만 초당 3번. 멈추면 "멈췄다"를 두 번(바로, 1.5초 뒤) 보내고 조용히 있는다.
+  // 가만히 있는 사람의 위치는 서버가 기억했다가 지나가는 사람에게 알려 준다. (옛 서버(v1·v2)에는 3초마다 계속 보낸다)
   if (me && welcomed) {
-    const moved = !lastP || Math.abs(lastP.x - P.x) + Math.abs(lastP.z - P.z) > 0.15 || Math.abs(lastP.yaw - P.yaw) > 0.2;
-    if ((moved && now - lastSendP > 200) || now - lastSendP > 3000) { lastSendP = now; lastP = { x: P.x, z: P.z, yaw: P.yaw }; send({ t: "p", x: P.x, z: P.z, y: P.yaw, mv: moved ? 1 : 0, in: P.inside ? P.inside.label || P.inside.name : null, r: P.riding ? 1 : 0 }); }
+    const inside = P.inside ? P.inside.label || P.inside.name || "안" : null, riding = P.riding ? 1 : 0, gap = now - lastSendP;
+    const walked = !lastP || Math.abs(lastP.x - P.x) + Math.abs(lastP.z - P.z) > 0.15;
+    const turned = !!lastP && (Math.abs(lastP.yaw - P.yaw) > 0.2 || lastP.in !== inside || lastP.r !== riding);
+    const settle = !walked && sentMv > 0 && gap > (sentMv === 2 ? SEND_MS : 1500);
+    if (((walked || turned) && gap > SEND_MS) || settle || (SV < 3 && gap > 3000)) {
+      lastSendP = now; lastP = { x: P.x, z: P.z, yaw: P.yaw, in: inside, r: riding };
+      sentMv = walked ? 2 : Math.max(0, sentMv - 1);
+      send({ t: "p", x: Math.round(P.x * 10) / 10, z: Math.round(P.z * 10) / 10, y: Math.round(P.yaw * 100) / 100, mv: walked ? 1 : 0, in: inside, r: riding });
+    }
   }
   for (const a of AV.values()) {
     if (!a.root.visible) continue;
@@ -775,13 +919,13 @@ function makeMeetAv() {
 
 /* ───────── 공개 API ───────── */
 function players() { return [...AV.values()].filter(a => !isBlocked(a.id)).map(a => ({ id: a.id, name: a.c.name, label: dname(a.c), tag: a.c.tag, dup: !!a.c.dup, role: a.c.role, roleName: a.c.roleName, lv: a.c.lv, title: a.c.title, online: !!a.c.online, ch: a.c.online ? (a.c.ch || myCh) : 0, sameCh: !a.c.online || (a.c.ch || myCh) === myCh, x: a.x, z: a.z, what: a.st && a.st.what, lastSeen: a.c.lastSeen, likes: a.c.likes })); }
-window.__net = { on, players, say, emote, openLobby, closeLobby, saveNow, status: () => status, me: () => me, board: () => board, chat: () => chatLog.slice(), offlineState, place, defaultSched,
+window.__net = { on, players, say, emote, openLobby, closeLobby, saveNow, reconnect: reconnectHere, worldMin, serverVersion: () => SV, status: () => status, me: () => me, board: () => board, chat: () => chatLog.slice(), offlineState, place, defaultSched,
   presidentAuth, presidentOk: () => presOk || !!(me && me.presOk),
   channels: () => chans.slice(), channel: () => myCh, switchChannel, block, blocked: isBlocked, report, notice: () => notice,
-  get boss() { return boss; }, get meetup() { return meetup; }, _handle: handle };
+  get boss() { return boss; }, get meetup() { return meetup; }, _handle: handle, _send: send };
 
-// 자동 저장: 1분마다, 탭을 떠날 때
-setInterval(() => saveNow(), 60000);
+// 자동 저장: 90초마다(바뀐 게 있고, 탭이 보이고, 최근에 조작했을 때만), 그리고 탭을 떠날 때
+setInterval(autoSave, 90000);
 addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveNow(); });
 addEventListener("pagehide", () => saveNow());
 

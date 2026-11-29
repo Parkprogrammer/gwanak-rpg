@@ -17,9 +17,19 @@
      직접 넣은 학번은 다른 사람에게 "2023-1****"처럼 가려서 보여 주고, 본인에게만 전체를 준다.
 
    store 인터페이스: async get(k), async put(k,v), async list(prefix) -> [[k,v],...], async del(k)(없으면 put(k,null))
-   conn 인터페이스: send(str), close(), 그리고 서버가 붙이는 conn.st 상태.
+     키: "c:<id>" 캐릭터 기록(작게 유지, 전부 메모리에 올린다), "s:<id>" 세이브 묶음 {at, s}(접속할 때만 읽는다),
+         "ev:bosses" "ev:meetup" "ev:chat" 공동 이벤트·최근 채팅(서버가 잠들었다 깨도 이어지게), "meta:*" 공지·신고.
+   conn 인터페이스: send(str), close(code), 선택 keep(obj) — 서버가 잠들어도 남겨 둘 연결 상태(Cloudflare 휴면용).
+     서버가 붙이는 conn.st 가 연결 상태. 깨어날 때는 open(conn, keep으로 남긴 값)으로 되살린다.
+
+   비용 원칙(Cloudflare): 들어오는 메시지와 저장소 쓰기만 돈이 든다. 그래서
+     - 가만히 있는 접속자는 아무것도 보내지 않아도 되게 한다(주변 위치는 서버가 기억했다가 알려 준다),
+     - 메모리에만 두면 잠들 때 사라지는 것(보스 체력, 모임, 최근 채팅, 비밀번호 잠금)은 저장소에 둔다,
+     - 세이브 묶음은 캐릭터 기록과 따로 두어 깨어날 때 전부 읽지 않는다.
+   서버에 setInterval/setTimeout을 두지 않는다(휴면을 막는다). 시계는 tick()을 메시지와 알람이 부른다.
 */
-const VERSION = 2;
+const VERSION = 3;                    // 3: 휴면 대응, 일기 확인(diaryAck), 중복 접속 정리(kicked), 세이브 충돌(conflict), "ping"/"pong"
+const MAX_CONNS = 400;                // 한 캠퍼스(Durable Object 하나)에 동시에 붙을 수 있는 연결 수
 const MAX_SAVE = 96 * 1024;           // 세이브 JSON 최대 크기
 const AOI = 260;                      // 위치를 전달할 반경(m)
 const NEAR_CHAT = 70;                 // 근처 채팅 반경(m)
@@ -112,14 +122,22 @@ function sanitizeLook(l) {
   return o;
 }
 
+// 다른 사람에게 보이는 공개 정보가 바뀌었는지 볼 때 쓰는 열쇠
+const pubKey = c => JSON.stringify([c.role, c.roleName, c.rank, c.lv, c.title, c.look, c.home, c.sched, c.dept]);
+
 export class World {
   constructor(store, opts = {}) {
     this.store = store;
     this.conns = new Set();
+    this.byId = new Map();       // 캐릭터 id -> 가장 최근 연결
+    this.liked = new Set();      // "보낸이>받는이:날짜" 하루 한 번 하트
+    this.made = [];              // 최근 1분 동안 만들어진 캐릭터 시각
+    this.evReady = null;
+    this.cache = { board: null, boardAt: 0, recent: null, recentAt: 0 };
     this.chars = new Map();      // id -> record (메모리 캐시)
     this.byName = new Map();     // 소문자 이름 -> Set(id). 이름은 겹쳐도 된다(학번·꼬리표로 구분)
     this.bySid = new Map();      // 학번 -> id
-    this.fails = new Map();      // 학번 -> {n, until} 비밀번호 틀린 횟수
+    this.fails = new Map();      // 없는 학번에 대한 비밀번호 시도(있는 학번은 기록 c.fail에 저장)
     this.ready = null;
     this.bosses = new Map();     // 채널 -> 현재 공동 보스
     this.meetup = null;          // 현재 번개 모임(모든 채널 공통 장소·시간)
@@ -133,18 +151,40 @@ export class World {
     this.notice = null;          // 관리자 공지 {m, until, at}
     this.reports = [];           // 최근 신고 200개
   }
-  async init() {
+  /* 공동 이벤트·채팅만 읽는다(가볍다). 알람으로 깨어났을 때는 이것만으로 충분하다. */
+  initEv() {
+    if (!this.evReady) this.evReady = (async () => {
+      const b = await this.store.get("ev:bosses"); if (b && typeof b === "object") for (const [ch, v] of Object.entries(b)) if (v && v.id) this.bosses.set(+ch, v);
+      const m = await this.store.get("ev:meetup"); if (m && m.id) this.meetup = m;
+      const ch = await this.store.get("ev:chat"); if (ch && typeof ch === "object") for (const [k, v] of Object.entries(ch)) if (Array.isArray(v)) this.chatLogs.set(+k, v);
+    })().catch(e => { this.evReady = null; throw e; });
+    return this.evReady;
+  }
+  init() {
     if (!this.ready) this.ready = (async () => {
-      for (const [, c] of await this.store.list("c:")) { if (c && c.id) { this.chars.set(c.id, c); this.nameAdd(c); if (c.sid) this.bySid.set(c.sid, c.id); } }
-      // 학번이 없던 옛 캐릭터에게 학번을 준다
-      for (const c of this.chars.values()) if (!c.sid) { c.sid = this.newSid(c.role, c.created); this.bySid.set(c.sid, c.id); await this.persist(c); }
+      await this.initEv();
+      for (const [, c] of await this.store.list("c:")) { if (c && c.id && c.name) { this.chars.set(c.id, c); this.nameAdd(c); if (c.sid) this.bySid.set(c.sid, c.id); } }
+      for (const c of this.chars.values()) {
+        let ch = false;
+        if (!c.sid) { c.sid = this.newSid(c.role, c.created); this.bySid.set(c.sid, c.id); ch = true; }   // 학번이 없던 옛 캐릭터
+        if ("save" in c) {   // 옛 형식: 세이브 묶음이 기록 안에 있었다 → 따로 옮긴다
+          if (typeof c.save === "string") await this.store.put("s:" + c.id, { at: c.saveAt || c.lastSeen || now(), s: c.save });
+          delete c.save; ch = true;
+        }
+        if (ch) await this.persist(c);
+      }
       try { this.notice = (await this.store.get("meta:notice")) || null; } catch (e) {}
       try { this.reports = (await this.store.get("meta:reports")) || []; } catch (e) {}
       this.log(`world: ${this.chars.size} characters loaded`);
-    })();
+    })().catch(e => { this.ready = null; throw e; });
     return this.ready;
   }
-  async persist(c) { await this.store.put("c:" + c.id, c); }
+  async persist(c) { c.pAt = now(); await this.store.put("c:" + c.id, c); }
+  async blob(id) { const v = await this.store.get("s:" + id); return v && typeof v.s === "string" ? v : null; }
+  saveEv(k) {
+    const v = k === "bosses" ? Object.fromEntries(this.bosses) : k === "meetup" ? this.meetup : Object.fromEntries(this.chatLogs);
+    Promise.resolve(this.store.put("ev:" + k, v || null)).catch(e => this.log("saveEv " + e));
+  }
   nameAdd(c) { const k = c.name.toLowerCase(); if (!this.byName.has(k)) this.byName.set(k, new Set()); this.byName.get(k).add(c.id); }
   nameDel(c) { const k = c.name.toLowerCase(), s = this.byName.get(k); if (s) { s.delete(c.id); if (!s.size) this.byName.delete(k); } }
   nameCount(n) { const s = this.byName.get(String(n).toLowerCase()); return s ? s.size : 0; }
@@ -161,29 +201,54 @@ export class World {
 
   /* 공개용 캐릭터 정보(다른 사람에게 보이는 것) */
   pub(c, online) {
-    const ch = online ? this.chOf(c.id) : 0;
+    const k = online ? this.byId.get(c.id) : null, ch = k ? k.st.ch : 0;
+    // 접속 중이면 지금 서 있는 곳(멈춰 있는 사람은 위치를 보내지 않으므로 서버가 기억한 값), 아니면 마지막으로 저장된 곳
+    const pos = k ? { x: Math.round(k.st.x * 10) / 10, z: Math.round(k.st.z * 10) / 10 } : c.pos;
     return { id: c.id, name: c.name, role: c.role, roleName: c.roleName, rank: c.rank, lv: c.lv, title: c.title, look: c.look, home: c.home,
-      sched: c.sched, pos: c.pos, inside: c.inside || null, lastSeen: c.lastSeen, online: !!online, ch: ch || 0, likes: c.likes || 0,
+      sched: c.sched, pos, inside: (k ? k.st.inside : c.inside) || null, lastSeen: c.lastSeen, online: !!online, ch: ch || 0, likes: c.likes || 0,
       debug: DEBUG_ROLES.has(c.role) || undefined, sid: c.sidOwn ? maskSid(c.sid) : c.sid, sidOwn: !!c.sidOwn, tag: tagOf(c), dup: this.nameCount(c.name) > 1, sidLabel: SID_LABEL[c.role] || "학번", dept: c.dept || "", created: c.created };
   }
-  mine(c) { return { ...this.pub(c, true), presOk: !!c.presOk, sid: c.sid, save: c.save || null, saveAt: c.saveAt || 0, hasPin: !!c.pinH, blocks: c.blocks || [], renameAt: (c.renamedAt || 0) + RENAME_EVERY, sidAt: (c.sidAt || 0) + SID_EVERY, mutedUntil: c.mutedUntil || 0 }; }
+  mine(c, sv) { return { ...this.pub(c, true), presOk: !!c.presOk, sid: c.sid, save: sv ? sv.s : null, saveAt: sv ? sv.at : (c.saveAt || 0), hasPin: !!c.pinH, blocks: c.blocks || [], renameAt: (c.renamedAt || 0) + RENAME_EVERY, sidAt: (c.sidAt || 0) + SID_EVERY, mutedUntil: c.mutedUntil || 0 }; }
 
   /* ── 연결 ── */
-  open(conn) { conn.st = { id: null, ch: 1, x: 0, z: 0, inside: null, last: {}, n: 0 }; this.conns.add(conn); }
-  async close(conn) {
-    this.conns.delete(conn);
-    const id = conn.st && conn.st.id; if (!id) return;
-    if ([...this.conns].some(k => k.st.id === id)) return;   // 같은 캐릭터의 다른 탭이 남음
-    const c = this.chars.get(id); if (!c) return;
-    c.lastSeen = now(); c.pos = { x: conn.st.x, z: conn.st.z }; c.inside = conn.st.inside; await this.persist(c);
-    this.bcast({ t: "leave", id, char: this.pub(c, false) });
+  /* kept: 서버가 잠들기 전에 conn.keep()으로 남겨 둔 상태. 깨어나면 그대로 되살린다. */
+  open(conn, kept) {
+    const k = kept && typeof kept === "object" ? kept : {};
+    conn.st = { id: null, ch: num(k.ch, 1, MAX_CH, 1) | 0, x: num(k.x, -3000, 3000), z: num(k.z, -3000, 3000), y: num(k.y, -10, 10), inside: k.in || null, mv: 0, r: 0, v: k.v || 1, pres: !!k.pres,
+      last: {}, n: 0, w0: now(), wn: 0, logins: 0, got: new Map(), busy: false };
+    if (!kept && this.conns.size >= MAX_CONNS) { try { conn.send(JSON.stringify({ t: "err", code: "full", msg: "지금 캠퍼스가 꽉 찼어요. 잠시 후 다시 들어와 주세요." })); conn.close(1013); } catch (e) {} return false; }
+    this.conns.add(conn);
+    if (k.id) { conn.st.id = k.id; this.byId.set(k.id, conn); }
+    return true;
   }
-  chOf(id) { for (const k of this.conns) if (k.st.id === id) return k.st.ch; return 0; }
-  online(id) { return this.chOf(id) > 0; }
-  onlineCount(ch) { return new Set([...this.conns].filter(k => !ch || k.st.ch === ch).map(k => k.st.id).filter(Boolean)).size; }
+  keep(conn) { const s = conn.st; if (conn.keep) try { conn.keep({ id: s.id, ch: s.ch, x: Math.round(s.x), z: Math.round(s.z), y: s.y, in: s.inside, v: s.v, pres: s.pres ? 1 : 0 }); } catch (e) {} }
+  /* 연결에 캐릭터를 붙이거나(id) 뗀다(null). byId를 같이 맞춘다. */
+  attach(conn, id) {
+    const old = conn.st.id;
+    if (old && this.byId.get(old) === conn) { this.byId.delete(old); for (const k of this.conns) if (k !== conn && k.st.id === old) { this.byId.set(old, k); break; } }
+    conn.st.id = id || null; if (id) this.byId.set(id, conn);
+    this.keep(conn);
+  }
+  async close(conn) {
+    if (!this.conns.delete(conn)) return;
+    this.presFail.delete(conn);
+    const id = conn.st && conn.st.id; if (!id) return;
+    if (this.byId.get(id) === conn) { this.byId.delete(id); for (const k of this.conns) if (k.st.id === id) { this.byId.set(id, k); break; } }
+    if (this.byId.has(id)) return;   // 같은 캐릭터의 다른 탭이 남음
+    await this.init();
+    const c = this.chars.get(id); if (!c) return;
+    c.lastSeen = now(); c.pos = { x: conn.st.x, z: conn.st.z }; c.inside = conn.st.inside; if (!c.since) c.since = now();
+    this.bcast({ t: "leave", id, char: this.pub(c, false), chans: this.channels() });
+    await this.persist(c);
+  }
+  /* 서버 쪽에서 끊기: 알리고, 닫고, 바로 정리한다(닫힘 이벤트를 기다리지 않는다) */
+  drop(conn, msg, code) { try { if (msg) conn.send(JSON.stringify(typeof msg === "string" ? { t: "err", code: "bye", msg } : msg)); conn.close(code || 1008); } catch (e) {} return this.close(conn); }
+  chOf(id) { const k = this.byId.get(id); return k ? k.st.ch : 0; }
+  online(id) { return this.byId.has(id); }
+  onlineCount(ch) { if (!ch) return this.byId.size; let n = 0; for (const k of this.byId.values()) if (k.st.ch === ch) n++; return n; }
   channels() {
-    const m = new Map(); const seen = new Set();
-    for (const k of this.conns) if (k.st.id && !seen.has(k.st.id)) { seen.add(k.st.id); m.set(k.st.ch, (m.get(k.st.ch) || 0) + 1); }
+    const m = new Map();
+    for (const k of this.byId.values()) m.set(k.st.ch, (m.get(k.st.ch) || 0) + 1);
     if (!m.size) m.set(1, 0);
     return [...m.entries()].sort((a, b) => a[0] - b[0]).map(([ch, n]) => ({ ch, n, cap: CH_CAP }));
   }
@@ -204,38 +269,39 @@ export class World {
   noticePub() { const n = this.notice; return n && (!n.until || n.until > now()) ? { m: n.m, until: n.until, at: n.at } : null; }
 
   async message(conn, raw) {
-    await this.init();
+    if (!this.conns.has(conn)) return;
+    const st = conn.st, t0 = now();
+    // 도배 막기: 10초에 300개(초당 30개)를 넘기면 끊는다. 들어오는 메시지는 전부 요금이라서.
+    if (t0 - st.w0 > 10000) { st.w0 = t0; st.wn = 0; }
+    if (++st.wn > 300) return this.drop(conn, "메시지가 너무 많아요.");
     let m; try { m = typeof raw === "string" ? JSON.parse(raw) : raw; } catch (e) { return; }
     if (!m || typeof m.t !== "string") return;
-    if (++conn.st.n > 4000 && !conn.st.id) return conn.close();
+    if (++st.n > 400 && !st.id) return this.drop(conn);
+    await this.init();
+    if (!this.conns.has(conn)) return;
     this.tick();
     const send = o => { try { conn.send(JSON.stringify(o)); } catch (e) {} };
-    const me = conn.st.id ? this.chars.get(conn.st.id) : null;
+    const me = st.id ? this.chars.get(st.id) : null;
     switch (m.t) {
       case "hello": return this.hello(conn, m, send);
       case "create": return this.create(conn, m, send);
       case "login": return this.login(conn, m, send);
       case "names": { // 이름 중복 확인
-        const [n, err] = validName(m.name); const dup = n ? this.nameCount(n) : 0; return send({ t: "names", name: m.name, ok: !!n, dup, err });
+        if (!this.rate(conn, "names", 250)) return;
+        const [n, err] = validName(m.name); const dup = n ? this.nameCount(n) : 0; return send({ t: "names", name: clampStr(m.name, 40), ok: !!n, dup, err });
       }
       case "sidCheck": { // 직접 넣을 학번 확인
         if (!this.rate(conn, "sidCheck", 400)) return;
         const [s, err] = validOwnSid(m.sid); return send({ t: "sidCheck", sid: m.sid, ok: !!s && !this.bySid.has(s), err: err || (s && this.bySid.has(s) ? "이미 등록된 학번이에요." : null) });
       }
-      case "chans": return send({ t: "chans", list: this.channels(), ch: conn.st.ch });
+      case "chans": return this.rate(conn, "chans", 500) && send({ t: "chans", list: this.channels(), ch: conn.st.ch });
       case "presKey": return this.presAuth(conn, m, send);
       case "ping": return send({ t: "pong", at: now(), c: m.c });
     }
     if (!me) return send({ t: "err", code: "no_char", msg: "먼저 캐릭터를 만들어 주세요." });
     const ch = conn.st.ch;
     switch (m.t) {
-      case "p": { // 위치(초당 최대 ~8)
-        if (!this.rate(conn, "p", 110)) return;
-        conn.st.x = num(m.x, -3000, 3000); conn.st.z = num(m.z, -3000, 3000); conn.st.inside = m.in ? clampStr(m.in, 30) : null;
-        const o = { t: "p", id: me.id, x: Math.round(conn.st.x * 10) / 10, z: Math.round(conn.st.z * 10) / 10, y: Math.round(num(m.y, -10, 10) * 100) / 100, in: conn.st.inside, mv: m.mv ? 1 : 0, r: m.r ? 1 : 0 };
-        const X = conn.st.x, Z = conn.st.z;
-        return this.bcastCh(ch, o, conn, k => Math.abs(k.st.x - X) < AOI && Math.abs(k.st.z - Z) < AOI);
-      }
+      case "p": return this.move(conn, me, m);
       case "chat": {
         if (me.mutedUntil > now()) return send({ t: "err", code: "muted", msg: `채팅이 ${Math.ceil((me.mutedUntil - now()) / 60000)}분 동안 막혀 있어요.` });
         if (!this.rate(conn, "chat", 1200)) return send({ t: "err", code: "slow", msg: "채팅이 너무 빨라요." });
@@ -246,7 +312,7 @@ export class World {
         const scope = m.scope === "near" ? "near" : "all";
         const o = { t: "chat", id: me.id, name: me.name, tag: tagOf(me), dup: this.nameCount(me.name) > 1, title: me.title || "", m: txt, scope, x: conn.st.x, z: conn.st.z, at: now(), ch };
         const ok = k => !this.blocked(k.st.id, me.id);
-        if (scope === "all") { const log = this.chatLogs.get(ch) || []; log.push(o); if (log.length > 30) log.shift(); this.chatLogs.set(ch, log); return this.bcastCh(ch, o, null, ok); }
+        if (scope === "all") { const log = this.chatLogs.get(ch) || []; log.push(o); if (log.length > 30) log.shift(); this.chatLogs.set(ch, log); this.saveEv("chat"); return this.bcastCh(ch, o, null, ok); }
         const X = conn.st.x, Z = conn.st.z; return this.bcastCh(ch, o, null, k => ok(k) && Math.hypot(k.st.x - X, k.st.z - Z) < NEAR_CHAT);
       }
       case "emote": {
@@ -258,13 +324,22 @@ export class World {
       case "save": return this.save(conn, me, m, send);
       case "meet": case "note": case "like": return this.visit(conn, me, m, send);
       case "hit": return this.hit(conn, me, m, send);
-      case "board": return send({ t: "board", top: this.board() });
+      case "board": return this.rate(conn, "board", 2000) && send({ t: "board", top: this.board() });
+      case "diaryAck": { // 부재중 일기를 받았다: 그때까지의 인사·쪽지를 지운다
+        const to = num(m.to, 0, now() + 60000, 0); if (!to) return;
+        const n0 = (me.meets || []).length + (me.notes || []).length;
+        me.meets = (me.meets || []).filter(x => x.at > to); me.notes = (me.notes || []).filter(x => x.at > to);
+        if (me.since || n0 !== me.meets.length + me.notes.length) { me.since = 0; await this.persist(me); }
+        return;
+      }
       case "pin": { // 비밀번호 바꾸기(이미 있으면 지금 비밀번호 확인)
         if (me.pinH && m.old != null && !(await this.pinOk(me, m.old))) return send({ t: "err", code: "bad_pin", msg: "지금 비밀번호가 맞지 않아요." });
         if (!validPin(m.pin)) return send({ t: "err", code: "bad_pin", msg: "비밀번호는 숫자 4~6자리(같은 숫자 반복·1234 제외)로 정해 주세요." });
-        me.pinSalt = randHex(8); me.pinH = await sha(me.pinSalt + ":" + m.pin); await this.persist(me); return send({ t: "ok", msg: "비밀번호를 바꿨어요." });
+        if (!this.rate(conn, "pin", 2000)) return send({ t: "err", code: "slow", msg: "잠시 후 다시 시도해 주세요." });
+        const salt = randHex(8), h = await sha(salt + ":" + m.pin);
+        me.pinSalt = salt; me.pinH = h; delete me.fail; await this.persist(me); return send({ t: "ok", msg: "비밀번호를 바꿨어요." });
       }
-      case "who": { const c = this.chars.get(clampStr(m.id, 40)); return c && send({ t: "char", char: this.pub(c, this.online(c.id)) }); }
+      case "who": { if (!this.rate(conn, "who", 150)) return; const c = this.chars.get(clampStr(m.id, 40)); return c && send({ t: "char", char: this.pub(c, this.online(c.id)) }); }
       case "block": return this.block(conn, me, m, send);
       case "report": return this.report(conn, me, m, send);
       case "rename": return this.rename(conn, me, m, send);
@@ -273,52 +348,113 @@ export class World {
     }
   }
 
-  async hello(conn, m, send) {
-    let c = null;
-    if (m.tok && typeof m.tok === "string") {
-      const [id, secret] = m.tok.split(".");
-      const r = this.chars.get(id);
-      if (r && this.tokOk(r, await sha(secret || ""))) c = r;
-      else send({ t: "err", code: "bad_token", msg: "저장된 캐릭터를 찾지 못했어요. 새로 만들거나 학번으로 불러와 주세요." });
+  /* 위치. 움직일 때만 온다(멈춘 사람은 보내지 않는다). 그래서 지나가는 사람에게는
+     근처에 가만히 서 있는 사람의 위치를 서버가 대신 알려 준다(5초에 한 번). 같은 채널끼리만. */
+  move(conn, me, m) {
+    const st = conn.st, n = this.conns.size;
+    if (!this.rate(conn, "p", n > 200 ? 600 : n > 100 ? 250 : 110)) return;
+    st.x = num(m.x, -3000, 3000); st.z = num(m.z, -3000, 3000); st.y = Math.round(num(m.y, -10, 10) * 100) / 100;
+    st.inside = m.in ? clampStr(m.in, 30) : null; st.mv = m.mv ? 1 : 0; st.r = m.r ? 1 : 0;
+    this.keep(conn);
+    const s = JSON.stringify(this.pmsg(conn)), X = st.x, Z = st.z, t = now();
+    for (const k of this.conns) {
+      if (k === conn || !k.st.id || k.st.id === st.id || k.st.ch !== st.ch) continue;
+      if (Math.abs(k.st.x - X) >= AOI || Math.abs(k.st.z - Z) >= AOI) continue;
+      try { k.send(s); } catch (e) {}
+      k.st.got.set(st.id, t);
+      if (t - (st.got.get(k.st.id) || 0) > 5000) { st.got.set(k.st.id, t); try { conn.send(JSON.stringify(this.pmsg(k, true))); } catch (e) {} }
     }
-    if (c && c.banned) { send({ t: "err", code: "banned", msg: `이용이 정지된 캐릭터예요.${c.banWhy ? " (" + c.banWhy + ")" : ""}` }); c = null; }
-    conn.st.ch = this.pickCh(m.ch, c && c.id);
-    if (c) { conn.st.id = c.id; conn.st.x = c.pos ? c.pos.x : 0; conn.st.z = c.pos ? c.pos.z : 0; this.ensureBoss(conn.st.ch, true); }
-    const ch = conn.st.ch;
-    const list = [...this.chars.values()].filter(x => !x.banned && (!c || x.id !== c.id)).sort((a, b) => b.lastSeen - a.lastSeen).slice(0, MAX_LIST).map(x => this.pub(x, this.online(x.id)));
-    const base = { t: "welcome", v: VERSION, now: now(), ch, chans: this.channels(), chars: list, online: this.onlineCount(), total: this.chars.size, boss: this.bossPub(ch),
-      meetup: this.meetup && { ...this.meetup, at: undefined }, chat: (this.chatLogs.get(ch) || []).filter(x => !c || !this.blocked(c.id, x.id)).slice(-15), top: this.board(), notice: this.noticePub() };
-    if (!c) return send({ ...base, you: null });
-    const diary = this.diary(c);
-    c.lastSeen = now(); c.meets = []; c.notes = []; await this.persist(c);
-    send({ ...base, you: this.mine(c), diary });
-    this.bcast({ t: "join", char: this.pub(c, true) }, conn);
+    if (st.got.size > 600) st.got.clear();
+  }
+  pmsg(k, still) { const s = k.st; return { t: "p", id: s.id, x: Math.round(s.x * 10) / 10, z: Math.round(s.z * 10) / 10, y: s.y, in: s.inside, mv: still ? 0 : s.mv, r: s.r }; }
+
+  /* 접속 때 내려주는 목록: 접속 중인 사람 전부 + 최근에 다녀간 사람 */
+  listFor(c) {
+    const t = now();
+    if (!this.cache.recent || t - this.cache.recentAt > 15000) { this.cache.recent = [...this.chars.values()].filter(x => !x.banned).sort((a, b) => b.lastSeen - a.lastSeen).slice(0, MAX_LIST + 1); this.cache.recentAt = t; }
+    const out = [], seen = new Set(c ? [c.id] : []);
+    for (const id of this.byId.keys()) { const x = this.chars.get(id); if (x && !x.banned && !seen.has(id)) { seen.add(id); out.push(this.pub(x, true)); } }
+    for (const x of this.cache.recent) { if (out.length >= MAX_LIST) break; if (!seen.has(x.id) && this.chars.has(x.id)) { seen.add(x.id); out.push(this.pub(x, false)); } }
+    return out;
   }
 
-  /* 학번 + 비밀번호로 불러오기. 5번 틀리면 10분 잠금 */
+  async hello(conn, m, send) {
+    const st = conn.st; if (st.id || st.busy) return; st.busy = true;
+    try {
+      st.v = num(m.v, 1, 99, 1) | 0;
+      let c = null, sv = null;
+      if (m.tok && typeof m.tok === "string") {
+        const [id, secret] = m.tok.slice(0, 80).split(".");
+        const r = this.chars.get(id);
+        if (r && this.tokOk(r, await sha(secret || ""))) c = r;
+        else send({ t: "err", code: "bad_token", msg: "저장된 캐릭터를 찾지 못했어요. 새로 만들거나 학번으로 불러와 주세요." });
+      }
+      if (c && c.banned) { send({ t: "err", code: "banned", msg: `이용이 정지된 캐릭터예요.${c.banWhy ? " (" + c.banWhy + ")" : ""}` }); c = null; }
+      if (c) sv = await this.blob(c.id);
+      if (!this.conns.has(conn) || st.id) return;
+      if (c && !this.chars.has(c.id)) c = null;
+      // ── 여기부터 기록을 고치는 일은 중간에 끊기지 않게(await 없이) 한 번에 ──
+      let diary = null, was = false;
+      if (c) {
+        // 같은 캐릭터가 다른 탭·기기에 붙어 있으면 그쪽을 내보낸다(서로 세이브를 덮어쓰지 않게). 옛 클라이언트끼리는 그대로 둔다.
+        for (const k of [...this.conns]) if (k !== conn && k.st.id === c.id && k.st.v >= 3 && st.v >= 3) {
+          if (!m.ch) m.ch = k.st.ch;                                         // 있던 채널을 이어받는다
+          try { k.send(JSON.stringify({ t: "kicked", msg: "다른 탭이나 기기에서 같은 캐릭터로 접속했어요." })); } catch (e) {}
+          this.attach(k, null); this.conns.delete(k); try { k.close(4001); } catch (e) {}
+          was = true;
+        }
+        was = was || this.byId.has(c.id);
+      }
+      st.ch = this.pickCh(m.ch, c && c.id);
+      if (c) {
+        st.x = c.pos ? c.pos.x : 0; st.z = c.pos ? c.pos.z : 0; st.inside = null; this.attach(conn, c.id); this.ensureBoss(st.ch, true);
+        if (sv) c.saveAt = sv.at;
+        diary = was ? null : this.diary(c);
+        if (diary && !c.since) c.since = diary.from;                       // 받았다는 확인(diaryAck)이 올 때까지 남겨 둔다
+        if (st.v < 3) { c.meets = []; c.notes = []; c.since = 0; }          // 옛 클라이언트는 확인을 보내지 않으니 바로 지운다
+        c.lastSeen = now();
+      } else this.keep(conn);
+      const ch = st.ch;
+      const base = { t: "welcome", v: VERSION, now: now(), ch, chans: this.channels(), chars: this.listFor(c), online: this.onlineCount(), total: this.chars.size, boss: this.bossPub(ch),
+        meetup: this.meetup && { ...this.meetup, at: undefined }, chat: (this.chatLogs.get(ch) || []).filter(x => !c || !this.blocked(c.id, x.id)).slice(-15), top: this.board(), notice: this.noticePub() };
+      if (!c) return send({ ...base, you: null });
+      send({ ...base, you: this.mine(c, sv), diary });
+      this.bcast(was ? { t: "char", char: this.pub(c, true) } : { t: "join", char: this.pub(c, true), chans: this.channels() }, conn);
+      await this.persist(c);
+    } finally { st.busy = false; }
+  }
+
+  /* 학번 + 비밀번호로 불러오기. 5번 틀리면 잠금(10분, 되풀이되면 두 배씩 최대 하루). 잠금은 기록에 저장돼 서버가 잠들어도 남는다. */
   async login(conn, m, send) {
+    const st = conn.st;
+    if (++st.logins > 12) return this.drop(conn, "로그인 시도가 너무 많아요.");
     if (!this.rate(conn, "login", 1500)) return send({ t: "err", code: "slow", msg: "잠시 후 다시 시도해 주세요." });
     const sid = normSid(m.sid);
     if (!SID_RE.test(sid)) return send({ t: "err", code: "bad_login", msg: "학번은 2026-12345 모양으로 넣어 주세요." });
-    const f = this.fails.get(sid) || { n: 0, until: 0 };
-    if (f.until > now()) return send({ t: "err", code: "locked", msg: `비밀번호를 여러 번 틀려서 ${Math.ceil((f.until - now()) / 60000)}분 뒤에 다시 할 수 있어요.` });
     const c = this.chars.get(this.bySid.get(sid));
-    if (!c || !(await this.pinOk(c, m.pin))) {
-      f.n++; if (f.n >= 5) { f.n = 0; f.until = now() + 10 * 60e3; } this.fails.set(sid, f);
-      return send({ t: "err", code: "bad_login", msg: "학번이나 비밀번호가 맞지 않아요." });
-    }
-    if (c.banned) return send({ t: "err", code: "banned", msg: "이용이 정지된 캐릭터예요." });
-    this.fails.delete(sid);
+    const f = (c ? c.fail : this.fails.get(sid)) || { n: 0, until: 0, k: 0 };
+    if (f.until > now()) return send({ t: "err", code: "locked", msg: `비밀번호를 여러 번 틀려서 ${Math.ceil((f.until - now()) / 60000)}분 뒤에 다시 할 수 있어요.` });
+    // 확인하기 전에 먼저 한 번 센다(여러 연결로 동시에 찔러 보는 것을 막는다). 맞으면 지운다.
+    f.n++; if (f.n >= 5) { f.n = 0; f.until = now() + Math.min(24 * 60, 10 * 2 ** (f.k || 0)) * 60e3; f.k = (f.k || 0) + 1; }
+    if (c) c.fail = f; else { if (this.fails.size > 2000) this.fails.clear(); this.fails.set(sid, f); }
+    if (!c || !(await this.pinOk(c, String(m.pin || "").slice(0, 12)))) { if (c && this.chars.has(c.id)) await this.persist(c); return send({ t: "err", code: "bad_login", msg: "학번이나 비밀번호가 맞지 않아요." }); }
+    delete c.fail;
+    if (c.banned) { await this.persist(c); return send({ t: "err", code: "banned", msg: "이용이 정지된 캐릭터예요." }); }
     const tok = await this.issueTok(c); await this.persist(c);
     send({ t: "login", tok, name: c.name, sid: c.sid });
   }
 
   async create(conn, m, send) {
+    const st = conn.st;
+    if (st.id) return send({ t: "err", code: "have_char", msg: "이미 캐릭터로 접속해 있어요." });
+    if (st.busy) return;
     if (!this.rate(conn, "create", 3000)) return send({ t: "err", code: "slow", msg: "잠시 후 다시 시도해 주세요." });
     const [name, err] = validName(m.name); if (!name) return send({ t: "err", code: "bad_name", msg: err });
     if (!validPin(m.pin)) return send({ t: "err", code: "bad_pin", msg: "비밀번호는 숫자 4~6자리(같은 숫자 반복·1234 제외)로 정해 주세요." });
     let role = ROLES.includes(m.role) ? m.role : "student";
-    if (DEBUG_ROLES.has(role) && !conn.st.pres) return send({ t: "err", code: "need_pres", msg: "총장은 총장 비밀번호를 먼저 넣어야 만들 수 있어요." });
+    if (DEBUG_ROLES.has(role) && !st.pres) return send({ t: "err", code: "need_pres", msg: "총장은 총장 비밀번호를 먼저 넣어야 만들 수 있어요." });
+    const t = now(); this.made = this.made.filter(x => t - x < 60000);
+    if (this.made.length >= 40) return send({ t: "err", code: "slow", msg: "지금 입학 신청이 몰리고 있어요. 1분 뒤에 다시 해 주세요." });
     let sid, sidOwn = false;
     if (m.sid) {  // 학생이 자기 학번을 직접 넣음
       const [s, e] = validOwnSid(m.sid); if (!s) return send({ t: "err", code: "bad_sid", msg: e });
@@ -326,20 +462,31 @@ export class World {
       sid = s; sidOwn = true;
     } else sid = this.newSid(role);
     const id = "c" + randHex(6), pinSalt = randHex(8);
-    const c = { id, name, sid, sidOwn, pinSalt, pinH: await sha(pinSalt + ":" + m.pin), dept: clampStr(m.dept, 20), role, roleName: clampStr(m.roleName, 12), rank: clampStr(m.rank, 16), lv: 1, title: "", look: sanitizeLook(m.look),
-      home: clampStr(m.home, 30), sched: sanitizeSched(m.sched), pos: { x: num(m.x, -3000, 3000), z: num(m.z, -3000, 3000) }, created: now(), lastSeen: now(),
-      meets: [], notes: [], likes: 0, save: null, saveAt: 0, blocks: [], presOk: DEBUG_ROLES.has(role) || undefined };
-    const tok = await this.issueTok(c);
-    this.chars.set(id, c); this.nameAdd(c); this.bySid.set(sid, id); await this.persist(c);
-    conn.st.id = id; conn.st.x = c.pos.x; conn.st.z = c.pos.z;
-    this.ensureBoss(conn.st.ch, true);
-    send({ t: "created", tok, you: this.mine(c), boss: this.bossPub(conn.st.ch) });
-    this.bcast({ t: "join", char: this.pub(c, true), fresh: true }, conn);
+    this.made.push(t);
+    this.bySid.set(sid, id);          // 학번을 먼저 잡아 둔다(아래 await 사이에 같은 학번이 또 들어와도 막히게)
+    st.busy = true;
+    try {
+      const c = { id, name, sid, sidOwn, pinSalt, pinH: await sha(pinSalt + ":" + m.pin), dept: clampStr(m.dept, 20), role, roleName: clampStr(m.roleName, 12), rank: clampStr(m.rank, 16), lv: 1, title: "", look: sanitizeLook(m.look),
+        home: clampStr(m.home, 30), sched: sanitizeSched(m.sched), pos: { x: num(m.x, -3000, 3000), z: num(m.z, -3000, 3000) }, created: now(), lastSeen: now(),
+        meets: [], notes: [], likes: 0, saveAt: 0, since: 0, blocks: [], presOk: DEBUG_ROLES.has(role) || undefined };
+      const tok = await this.issueTok(c);
+      if (!this.conns.has(conn) || st.id) { if (this.bySid.get(sid) === id) this.bySid.delete(sid); return; }
+      this.chars.set(id, c); this.nameAdd(c); this.cache.recent = null;
+      st.v = Math.max(st.v, num(m.v, 1, 99, 1) | 0); st.x = c.pos.x; st.z = c.pos.z; this.attach(conn, id);
+      this.ensureBoss(st.ch, true);
+      // 손님으로 기다리는 동안 들어온 사람들을 놓치지 않게 목록을 다시 준다
+      send({ t: "created", tok, you: this.mine(c), boss: this.bossPub(st.ch), chars: this.listFor(c), online: this.onlineCount(), total: this.chars.size });
+      this.bcast({ t: "join", char: this.pub(c, true), fresh: true, chans: this.channels() }, conn);
+      await this.persist(c);
+    } catch (e) { if (!this.chars.has(id) && this.bySid.get(sid) === id) this.bySid.delete(sid); throw e; }
+    finally { st.busy = false; }
   }
 
   async save(conn, c, m, send) {
-    if (!this.rate(conn, "save", 8000)) return;
-    const p = m.pub || {};
+    if (!this.rate(conn, "save", 8000)) return send({ t: "err", code: "slow", msg: "저장은 잠시 뒤에 다시 돼요." });
+    // 다른 기기에서 더 새로 저장한 게 있으면 덮어쓰지 않는다(클라이언트가 base로 자기가 아는 마지막 저장 시각을 보낸다)
+    if (m.blob != null && m.base != null && !m.force && c.saveAt && num(m.base, 0, 1e15, 0) < c.saveAt) return send({ t: "conflict", saveAt: c.saveAt });
+    const before = pubKey(c), p = m.pub && typeof m.pub === "object" ? m.pub : {};
     if (p.role && ROLES.includes(p.role) && (!DEBUG_ROLES.has(p.role) || c.presOk || conn.st.pres)) { c.role = p.role; if (DEBUG_ROLES.has(p.role)) c.presOk = true; }
     c.roleName = clampStr(p.roleName, 12) || c.roleName; c.rank = clampStr(p.rank, 16) || c.rank;
     c.lv = num(p.level ?? p.lv, 1, 999, c.lv) | 0; c.title = clampStr(p.title, 20);
@@ -347,16 +494,21 @@ export class World {
     if (p.home) c.home = clampStr(p.home, 30);
     if (p.dept) c.dept = clampStr(p.dept, 20);
     if (p.sched) c.sched = sanitizeSched(p.sched);
-    if (p.pos) c.pos = { x: num(p.pos.x, -3000, 3000), z: num(p.pos.z, -3000, 3000) };
+    if (p.pos && typeof p.pos === "object") c.pos = { x: num(p.pos.x, -3000, 3000), z: num(p.pos.z, -3000, 3000) };
     c.xp = num(p.xp, 0, 1e9, c.xp || 0);
+    c.lastSeen = now();
+    const changed = pubKey(c) !== before;
     if (m.blob != null) {
       const s = typeof m.blob === "string" ? m.blob : JSON.stringify(m.blob);
       if (s.length > MAX_SAVE) return send({ t: "err", code: "too_big", msg: "세이브가 너무 커요." });
-      c.save = s; c.saveAt = now();
+      c.saveAt = now();
+      await this.store.put("s:" + c.id, { at: c.saveAt, s });
     }
-    c.lastSeen = now(); await this.persist(c);
+    if (!this.chars.has(c.id)) return;                 // 저장하는 사이에 지워진 캐릭터
+    // 캐릭터 기록은 공개 정보가 바뀌었을 때, 아니면 5분에 한 번만 쓴다(쓰기 한 번 = 요금 한 줄)
+    if (changed || now() - (c.pAt || 0) > 5 * 60e3) await this.persist(c);
     send({ t: "saved", at: c.saveAt });
-    this.bcast({ t: "char", char: this.pub(c, true) }, conn);
+    if (changed) { this.cache.board = null; this.bcast({ t: "char", char: this.pub(c, true) }, conn); }
   }
 
   /* 부재중 캐릭터 만나기: 인사(meet), 쪽지(note), 좋아요(like). 나를 차단한 사람에게는 조용히 무시 */
@@ -368,27 +520,33 @@ export class World {
     if (m.t === "note") {
       if (me.mutedUntil > now()) return send({ t: "err", code: "muted", msg: "지금은 쪽지를 보낼 수 없어요." });
       const txt = clean(clampStr(m.m, 80)); if (!txt) return;
+      if ((c.notes || []).filter(x => x.byId === me.id).length >= 3) return send({ t: "ok", msg: `${c.name}님이 아직 지난 쪽지를 읽지 않았어요.` });
       c.notes = (c.notes || []).slice(-9); c.notes.push({ by: me.name, byId: me.id, m: txt, where, at: now() });
       send({ t: "ok", msg: `${c.name}님에게 쪽지를 남겼어요.` });
-    } else if (m.t === "like") {
+    } else if (m.t === "like" && !m.hi) {
+      const dk = me.id + ">" + c.id + ":" + Math.floor((now() + KST) / 864e5);     // 하트는 한 사람에게 하루 한 번
+      if (this.liked.has(dk)) return send({ t: "ok", msg: `${c.name}님에게는 오늘 이미 하트를 보냈어요.` });
+      if (this.liked.size > 20000) this.liked.clear(); this.liked.add(dk);
       c.likes = (c.likes || 0) + 1; (c.meets = c.meets || []).push({ by: me.name, byId: me.id, k: "like", where, at: now() });
       send({ t: "ok", msg: `${c.name}님에게 하트를 보냈어요.` });
     } else {
       (c.meets = c.meets || []).push({ by: me.name, byId: me.id, k: "meet", where, at: now() });
+      if (m.hi) send({ t: "ok", msg: `${c.name}님에게 인사를 남겼어요.` });
     }
     if (c.meets && c.meets.length > 20) c.meets = c.meets.slice(-20);
     await this.persist(c);
-    if (this.online(c.id)) this.bcast({ t: "visit", k: m.t, to: c.id, by: me.name, byId: me.id, m: m.t === "note" ? c.notes[c.notes.length - 1].m : null }, null, k => k.st.id === c.id);
+    if (this.online(c.id) && m.t !== "meet") this.bcast({ t: "visit", k: m.hi ? "hi" : m.t, to: c.id, by: me.name, byId: me.id, m: m.t === "note" ? c.notes[c.notes.length - 1].m : null }, null, k => k.st.id === c.id);
   }
 
-  /* 부재중 일기: 비운 시간 동안 일정대로 지낸 일 + 만난 사람 + 쪽지 */
+  /* 부재중 일기: 비운 시간 동안 일정대로 지낸 일 + 만난 사람 + 쪽지.
+     since = 아직 일기로 받지 않은 부재의 시작(일기를 받았다는 확인 diaryAck가 오면 0으로). */
   diary(c) {
-    const t0 = c.lastSeen || now(), t1 = now(), hrs = Math.min(72, (t1 - t0) / 3.6e6);
-    if (hrs < 0.25 && !(c.notes && c.notes.length)) return null;
+    const t1 = now(), t0 = Math.min(t1, c.since || c.lastSeen || t1), hrs = Math.min(72, (t1 - t0) / 3.6e6);
+    if (hrs < 0.25 && !(c.notes && c.notes.length) && !(c.meets && c.meets.length)) return null;
     const lines = [], rnd = (i) => hash(c.id + ":" + i + ":" + Math.floor(t0 / 3.6e6));
     const sched = c.sched && c.sched.length ? c.sched : [];
     const evs = [];
-    for (let t = t0; t < t1 && evs.length < 200; t += 3600e3) {
+    for (let t = Math.max(t0, t1 - 72 * 3600e3); t < t1 && evs.length < 200; t += 3600e3) {
       const k = kst(t);
       for (const s of sched) if (s.h === k.h) evs.push({ at: t, s, k });
     }
@@ -404,12 +562,17 @@ export class World {
     for (const x of (c.notes || [])) if (!blk(x.byId)) lines.push({ at: x.at, k: "note", m: `${x.by}님의 쪽지: "${x.m}"` });
     const meets = (c.meets || []).length, notes = (c.notes || []).length;
     const reward = { xp: Math.round(hrs * 4 + meets * 6 + notes * 4), money: Math.round(hrs * 250 / 10) * 10, steps: Math.round(hrs * 900 + (rnd(7) % 500)), hours: Math.round(hrs * 10) / 10 };
-    return { from: t0, to: t1, lines: lines.slice(-14), reward };
+    return { from: t0, to: t1, hours: reward.hours, lines: lines.slice(-14), reward };
   }
 
   board() {
-    return [...this.chars.values()].filter(c => !c.banned && !DEBUG_ROLES.has(c.role)).sort((a, b) => (b.lv - a.lv) || ((b.xp || 0) - (a.xp || 0)) || (b.likes || 0) - (a.likes || 0)).slice(0, 10)
-      .map(c => ({ id: c.id, name: c.name, tag: tagOf(c), dup: this.nameCount(c.name) > 1, lv: c.lv, title: c.title, roleName: c.roleName, likes: c.likes || 0 }));
+    const t = now();
+    if (!this.cache.board || t - this.cache.boardAt > 30000) {    // 접속할 때마다 전체를 정렬하지 않게 30초 동안 기억한다
+      this.cache.board = [...this.chars.values()].filter(c => !c.banned && !DEBUG_ROLES.has(c.role)).sort((a, b) => (b.lv - a.lv) || ((b.xp || 0) - (a.xp || 0)) || (b.likes || 0) - (a.likes || 0)).slice(0, 10)
+        .map(c => ({ id: c.id, name: c.name, tag: tagOf(c), dup: this.nameCount(c.name) > 1, lv: c.lv, title: c.title, roleName: c.roleName, likes: c.likes || 0 }));
+      this.cache.boardAt = t;
+    }
+    return this.cache.board;
   }
 
   /* 총장 비밀번호 확인: 맞으면 이 연결(과 로그인한 캐릭터)이 총장이 될 수 있다. 5번 틀리면 10분 잠금 */
@@ -424,7 +587,7 @@ export class World {
       if (++this.presFailAll.n >= 30) this.presFailAll = { n: 0, until: now() + 10 * 60e3 };
       return send({ t: "presKey", ok: false, msg: "총장 비밀번호가 맞지 않아요." });
     }
-    this.presFail.delete(conn); conn.st.pres = true;
+    this.presFail.delete(conn); conn.st.pres = true; this.keep(conn);
     const me = conn.st.id && this.chars.get(conn.st.id); if (me) { me.presOk = true; await this.persist(me); }
     this.log("president auth ok");
     send({ t: "presKey", ok: true, msg: "총장 권한이 확인됐어요." });
@@ -458,7 +621,7 @@ export class World {
   async renameChar(c, name) {
     this.nameDel(c);
     c.oldNames = [c.name, ...(c.oldNames || [])].slice(0, 5); c.name = name; c.renamedAt = now();
-    this.nameAdd(c); await this.persist(c);
+    this.nameAdd(c); this.cache.board = null; await this.persist(c);
     this.bcast({ t: "char", char: this.pub(c, this.online(c.id)) });
   }
   async rename(conn, me, m, send) {
@@ -484,8 +647,9 @@ export class World {
   }
   async removeChar(c, why) {
     this.chars.delete(c.id); this.nameDel(c); if (c.sid) this.bySid.delete(c.sid);
-    await this.unstore("c:" + c.id);
-    for (const k of this.conns) if (k.st.id === c.id) { try { k.send(JSON.stringify({ t: "deleted", msg: why || "캐릭터를 지웠어요." })); } catch (e) {} k.st.id = null; }
+    this.cache.board = null; this.cache.recent = null;
+    await this.unstore("c:" + c.id); await this.unstore("s:" + c.id);
+    for (const k of [...this.conns]) if (k.st.id === c.id) { try { k.send(JSON.stringify({ t: "deleted", msg: why || "캐릭터를 지웠어요." })); } catch (e) {} this.attach(k, null); }
     this.bcast({ t: "gone", id: c.id });
   }
   async selfDelete(conn, me, m, send) {
@@ -528,9 +692,10 @@ export class World {
         case "mute": { const c = need(); c.mutedUntil = num(a.mins, 0, 60 * 24 * 30, 60) ? now() + num(a.mins, 0, 60 * 24 * 30, 60) * 60e3 : 0; await this.persist(c);
           if (c.mutedUntil) this.bcast({ t: "err", code: "muted", msg: `운영자가 채팅을 ${Math.round((c.mutedUntil - now()) / 60000)}분 동안 막았어요.` }, null, k => k.st.id === c.id); return ok({ char: info(c) }); }
         case "ban": { const c = need(); c.banned = a.on !== false; c.banWhy = clampStr(a.why, 60); await this.persist(c);
-          if (c.banned) for (const k of [...this.conns]) if (k.st.id === c.id) { try { k.send(JSON.stringify({ t: "err", code: "banned", msg: "이용이 정지됐어요." + (c.banWhy ? " (" + c.banWhy + ")" : "") })); } catch (e) {} k.close(); }
+          if (c.banned) for (const k of [...this.conns]) if (k.st.id === c.id) { try { this.drop(k, { t: "err", code: "banned", msg: "이용이 정지됐어요." + (c.banWhy ? " (" + c.banWhy + ")" : "") }); } catch (e) {} }
+          this.cache.board = null; this.cache.recent = null;
           return ok({ char: info(c) }); }
-        case "kick": { const c = need(); for (const k of [...this.conns]) if (k.st.id === c.id) k.close(); return ok(); }
+        case "kick": { const c = need(); for (const k of [...this.conns]) if (k.st.id === c.id) this.drop(k, "운영자가 연결을 끊었어요.", 1000); return ok(); }
         case "rename": { const c = need(); const [name, err] = validName(a.name); if (!name) return { status: 400, body: { ok: false, msg: err } };
           await this.renameChar(c, name); c.renamedAt = 0; await this.persist(c); return ok({ char: info(c) }); }
         case "freeSid": { const c = need(); this.bySid.delete(c.sid); c.sid = this.newSid(c.role); c.sidOwn = false; this.bySid.set(c.sid, c.id); await this.persist(c); return ok({ char: info(c) }); }
@@ -548,42 +713,51 @@ export class World {
     if (cur && cur.id === bid) return;
     const b = BOSSES[hash(bid) % BOSSES.length], n = Math.max(1, this.onlineCount(ch));
     const max = Math.round(b.hp * (0.6 + 0.4 * n));
-    this.bosses.set(ch, { id: bid, k: b.k, name: b.name, spot: SPOTS[hash(bid + "s") % SPOTS.length], hp: max, max, until: t + ((k.m >= 50 ? 60 : 30) - k.m) * 60e3, hit: {}, ch });
+    this.bosses.set(ch, { id: bid, k: b.k, name: b.name, spot: SPOTS[hash(bid + "s") % SPOTS.length], hp: max, max, until: t + ((k.m >= 50 ? 60 : 30) - k.m) * 60e3, hit: {}, ch, sAt: t });
+    this.saveEv("bosses");
     if (!quiet) this.bcastCh(ch, { t: "boss", boss: this.bossPub(ch) });
   }
   tick() {
     const t = now(), k = kst(t), slot = Math.floor((t + KST) / 1800e3);   // 30분 칸
     // 공동 보스: 매시 20분, 50분에 10분간. 사람이 있는 채널마다 하나씩
     if (this.bossWindow(k)) {
-      const chs = new Set([...this.conns].filter(c => c.st.id).map(c => c.st.ch));
+      const chs = new Set([...this.byId.values()].map(c => c.st.ch));
       for (const ch of chs) this.ensureBoss(ch);
     } else if (this.bosses.size) {
       for (const [ch, b] of this.bosses) if (b.hp > 0) this.bcastCh(ch, { t: "bossEnd", id: b.id, win: false });
-      this.bosses.clear();
+      this.bosses.clear(); this.saveEv("bosses");
     }
     // 번개 모임: 매시 정각·30분에 열리고 10분 뒤 마감
     const mid = "m" + slot, open = k.m % 30 < 10;
     if (open && (!this.meetup || this.meetup.id !== mid)) {
       this.meetup = { id: mid, spot: SPOTS[hash(mid) % SPOTS.length], until: t + (10 - (k.m % 30)) * 60e3, at: t };
+      this.saveEv("meetup");
       this.bcast({ t: "meetup", meetup: this.meetup });
-    } else if (!open && this.meetup && this.meetup.id === mid && !this.meetup.done) {
-      this.meetup.done = true;
-      this.bcast({ t: "meetupEnd", id: mid, spot: this.meetup.spot });   // 참석 판정은 각자 위치로(클라이언트), 보상은 인원수 비례
+    } else if (!open && this.meetup && !this.meetup.done) {
+      const mine = this.meetup.id === mid;      // 이번 칸의 모임이면 마감을 알린다(지난 칸 것은 조용히 닫는다)
+      this.meetup.done = true; this.saveEv("meetup");
+      if (mine) this.bcast({ t: "meetupEnd", id: mid, spot: this.meetup.spot });   // 참석 판정은 각자 위치로(클라이언트), 보상은 인원수 비례
     }
     if (this.notice && this.notice.until && this.notice.until < t) { this.notice = null; this.store.put("meta:notice", null); }
   }
+  /* 다음에 tick이 꼭 불려야 하는 때: 다음 10분 경계 직후(보스·모임이 열리고 닫히는 때) */
+  nextTick(t = now()) { return (Math.floor(t / 600e3) + 1) * 600e3 + 1500; }
   bossPub(ch) { const b = this.bosses.get(ch); return b && { id: b.id, k: b.k, name: b.name, spot: b.spot, hp: b.hp, max: b.max, until: b.until, ch }; }
   hit(conn, me, m, send) {
     const ch = conn.st.ch, b = this.bosses.get(ch); if (!b || b.id !== m.id || b.hp <= 0) return;
     if (!this.rate(conn, "hit", 280)) return;
-    const d = num(m.d, 1, 40, 5) | 0;
+    const d = num(m.d, 1, 40, 5) | 0, tt = now();
     b.hp = Math.max(0, b.hp - d); b.hit[me.id] = (b.hit[me.id] || 0) + d;
     if (b.hp <= 0) {
       const rank = Object.entries(b.hit).sort((p, q) => q[1] - p[1]).map(([id, dmg]) => ({ id, name: (this.chars.get(id) || {}).name || "?", dmg }));
-      this.bcastCh(ch, { t: "bossDown", id: b.id, name: b.name, k: b.k, rank: rank.slice(0, 10), n: rank.length });
+      const o = { t: "bossDown", id: b.id, name: b.name, k: b.k, rank: rank.slice(0, 10), n: rank.length };
+      // 각자에게 자기 피해량을 같이 보낸다(새로 고침해서 잊었어도 보상을 받게)
+      for (const k of this.conns) if (k.st.id && k.st.ch === ch) try { k.send(JSON.stringify({ ...o, mine: b.hit[k.st.id] || 0 })); } catch (e) {}
+      this.saveEv("bosses");
     } else {
-      // 체력 갱신은 0.4초에 한 번만 채널 모두에게
-      const tt = now(); if (!b.lastB || tt - b.lastB > 400) { b.lastB = tt; this.bcastCh(ch, { t: "bossHp", id: b.id, hp: b.hp, max: b.max, by: me.name, d }); }
+      // 체력 갱신은 0.4초에 한 번만 채널 모두에게, 저장은 15초에 한 번
+      if (!b.lastB || tt - b.lastB > 400) { b.lastB = tt; this.bcastCh(ch, { t: "bossHp", id: b.id, hp: b.hp, max: b.max, by: me.name, d }); }
+      if (tt - (b.sAt || 0) > 15000) { b.sAt = tt; this.saveEv("bosses"); }
     }
   }
 }

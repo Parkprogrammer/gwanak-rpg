@@ -26,6 +26,14 @@ cd server && npm i && STATIC=.. node node.js
 # http://localhost:8787/index.html?server=ws://localhost:8787
 ```
 
+### 서버 테스트
+```
+node tests/servertest.mjs && node tests/sleeptest.mjs   # 서버 로직
+cd server && npx wrangler dev --port 8788               # Cloudflare 로컬 실행기
+node wstest.mjs ws://127.0.0.1:8788/ws                  # 실제 웹소켓으로 점검
+```
+서버는 Cloudflare 요금이 적게 나오도록 짜여 있습니다(조용할 때 잠드는 휴면 방식, 움직일 때만 위치 전송). 자세한 내용은 `HANDOFF.md` 3-1장.
+
 ### Cloudflare 배포
 Cloudflare 대시보드 → Workers & Pages → Create → Import a repository → 이 저장소, Root directory `server`. 이후 `main`에 push하면 자동 배포됩니다.
 

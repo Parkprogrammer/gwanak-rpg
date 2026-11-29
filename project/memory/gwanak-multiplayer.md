@@ -20,3 +20,7 @@ Related: [[gwanak-rpg]] [[gwanak-ui-sound]]
 - 학번 직접 입력(사용자 요청 2026-11-29): 입학 때 '내 학번 직접 입력' → c.sidOwn, 다른 사람에게는 "2023-1****"로 가려 보임(pub), 본인(mine)만 전체. 중복이면 거절, 운영자가 freeSid로 풀어 줄 수 있음.
 - 테스트: node tests/servertest.mjs (41개, ws 없이), tests/nettest.js (페이지 안 가짜 WebSocket이 진짜 world.js를 돌림; http://game.local은 보안 컨텍스트가 아니라 crypto.subtle 대체 필요). CPU 2개라 브라우저 테스트는 flock /tmp/pw.lock 으로 하나씩.
 - 공동 보스 모델: Higgsfield GLB 6종 models/hf/boss-*.glb + bosses.json, boss-fx.js(window.GwanakBoss)가 지연 로드. net.js가 make/update/hit/down/dispose/meetMarker 호출, 없으면 빨간 사람 모형.
+- 2026-11-29 서버 v3 (사용자: "멀티가 버그 없이 잘 돌고 Cloudflare 비용이 적게"): 휴면 방식(acceptWebSocket + 10분 알람), 움직일 때만 위치 전송, 바뀐 때만 저장, 세이브 묶음 분리(s:<id>), 한 캐릭터 한 곳 접속(kicked), 일기 확인(diaryAck), 세이브 충돌(conflict), ALLOWED_ORIGINS. 요지는 HANDOFF.md 3-1장. 꼭 기억: 서버에 setInterval 금지, 메모리에만 둔 상태는 잠들 때 사라짐(conn.st에 새 값을 두면 World.keep에도 넣을 것), 게임 주소를 바꾸면 wrangler.toml ALLOWED_ORIGINS에 추가.
+- v2 작업(채널·운영)과 같은 시간에 따로 진행돼 나중에 합쳤다. 같은 파일을 두 세션이 동시에 고치면 이렇게 된다: 멀티 작업은 시작 전에 `git fetch`로 server/·net.js 변경부터 확인할 것.
+- 이 세션에서는 workers.dev·github.io에 닿았다(배포 뒤 /health의 v 값으로 확인 가능).
+

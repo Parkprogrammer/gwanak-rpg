@@ -2,7 +2,7 @@
   "name": "gwanak-world",
   "private": true,
   "type": "module",
-  "scripts": { "start": "node node.js", "deploy": "wrangler deploy" },
+  "scripts": { "start": "node node.js", "deploy": "wrangler deploy", "test": "node ../tests/servertest.mjs && node ../tests/sleeptest.mjs", "dev": "wrangler dev --port 8788" },
   "dependencies": { "ws": "^8.18.0" },
   "devDependencies": { "wrangler": "^4.0.0" }
 }

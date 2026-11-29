@@ -1,24 +1,54 @@
 /* Cloudflare Worker + Durable Object. 캠퍼스 하나 = Durable Object 하나("campus").
    채널은 이 DO 안에서 나눈다(캐릭터 저장소를 함께 쓰기 위해).
-   wss://<worker>/ws 로 접속(?ch=2 로 채널 지정 가능), /health 상태, /channels 채널 목록, /admin 운영(ADMIN_KEY 시크릿 필요). */
+   wss://<worker>/ws 로 접속, /health 상태, /channels 채널 목록, /admin 운영(ADMIN_KEY 시크릿 필요).
+
+   비용을 줄이는 구조(Cloudflare WebSocket Hibernation):
+   - 연결은 ctx.acceptWebSocket()으로 받는다. 아무도 말하지 않는 동안 이 객체는 메모리에서 내려가고(휴면)
+     그동안은 사용 시간 요금이 붙지 않는다. 연결은 Cloudflare가 붙들고 있다가 메시지가 오면 다시 깨운다.
+   - 깨어나면 constructor가 다시 돌기 때문에, 연결마다 꼭 필요한 상태(누구인지, 어디 서 있는지)는
+     ws.serializeAttachment()에 남겨 두었다가 되살린다. 그 밖의 상태는 world.js가 저장소에 둔다.
+   - setInterval/setTimeout은 휴면을 막으므로 쓰지 않는다. 공동 이벤트 시계는 10분 경계마다 알람으로 돈다.
+   - 살아 있는지 확인하는 "ping"은 Cloudflare가 대신 "pong"으로 답한다(객체를 깨우지 않는다). */
+import { DurableObject } from "cloudflare:workers";
 import { World } from "./world.js";
 import { ADMIN_HTML } from "./admin.js";
 
-export class Campus {
-  constructor(state, env) {
-    this.state = state;
-    const st = state.storage;
+const STALE = 4 * 60e3;          // 새 클라이언트(v3)는 30초마다 ping. 이만큼 소식이 없으면 끊긴 것으로 본다
+const GUEST_MAX = 30 * 60e3;     // 캐릭터 없이 붙어만 있는 옛 클라이언트 연결을 정리하는 시간
+
+export class Campus extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    const st = ctx.storage;
     this.world = new World({
       get: k => st.get(k),
       put: (k, v) => st.put(k, v),
       del: k => st.delete(k),
       list: async p => [...(await st.list({ prefix: p })).entries()],
     }, { log: console.log, adminKey: env.ADMIN_KEY || "", presidentKey: env.PRESIDENT_KEY || "" });
+    this.conns = new Map();      // WebSocket -> conn
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+    for (const ws of ctx.getWebSockets()) this.adopt(ws, ws.deserializeAttachment() || {});   // 휴면에서 깨어남
+  }
+  adopt(ws, kept) {
+    const conn = {
+      o: (kept && kept.o) || Date.now(),
+      send: s => { try { ws.send(s); } catch (e) {} },
+      close: code => { try { ws.close(code || 1000); } catch (e) {} },
+      keep: o => ws.serializeAttachment({ ...o, o: conn.o }),
+    };
+    this.conns.set(ws, conn);
+    if (!this.world.open(conn, kept)) this.conns.delete(ws);
+    return conn;
   }
   async fetch(req) {
     const u = new URL(req.url);
-    if (u.pathname === "/health") { await this.world.init(); return json({ ok: true, online: this.world.onlineCount(), total: this.world.chars.size, channels: this.world.channels().length }); }
-    if (u.pathname === "/channels") { await this.world.init(); return json({ ok: true, channels: this.world.channels() }); }
+    // /health 는 캐릭터를 읽지 않는다(누가 자꾸 불러도 저장소 읽기 요금이 들지 않게). ?full 을 붙이면 전체 수까지.
+    if (u.pathname === "/health") {
+      if (u.searchParams.has("full")) await this.world.init();
+      return json({ ok: true, v: 3, online: this.world.onlineCount(), conns: this.ctx.getWebSockets().length, channels: this.world.channels().length, total: this.world.chars.size || null });
+    }
+    if (u.pathname === "/channels") return json({ ok: true, channels: this.world.channels() });
     if (u.pathname === "/admin") {
       if (req.method === "GET") return new Response(ADMIN_HTML, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-frame-options": "DENY" } });
       if (req.method !== "POST") return new Response("method", { status: 405 });
@@ -28,23 +58,56 @@ export class Campus {
     }
     if (req.headers.get("Upgrade") !== "websocket") return new Response("expected websocket", { status: 426 });
     const [client, server] = Object.values(new WebSocketPair());
-    server.accept();
-    const conn = { send: s => { try { server.send(s); } catch (e) {} }, close: () => { try { server.close(1000); } catch (e) {} } };
-    this.world.open(conn);
-    server.addEventListener("message", ev => { if (typeof ev.data === "string" && ev.data.length < 131072) this.world.message(conn, ev.data).catch(e => console.warn(e)); });
-    const bye = () => this.world.close(conn);
-    server.addEventListener("close", bye); server.addEventListener("error", bye);
-    // 접속자가 있는 동안 30초마다 이벤트 시계를 돌린다
-    if (!this.timer) this.timer = setInterval(() => { this.world.tick(); if (!this.world.conns.size) { clearInterval(this.timer); this.timer = null; } }, 30000);
+    this.ctx.acceptWebSocket(server);
+    const o = Date.now(); server.serializeAttachment({ o });
+    this.adopt(server, null).o = o;
+    if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(this.world.nextTick());
     return new Response(null, { status: 101, webSocket: client });
   }
+  conn(ws) { return this.conns.get(ws) || this.adopt(ws, ws.deserializeAttachment() || {}); }
+  async webSocketMessage(ws, data) {
+    if (typeof data !== "string" || data.length > 131072) return;
+    try { await this.world.message(this.conn(ws), data); } catch (e) { console.warn("message", e && e.stack || e); }
+  }
+  async webSocketClose(ws, code, reason) {
+    try { if (code >= 1000 && code < 5000 && ![1004, 1005, 1006, 1015].includes(code)) ws.close(code, reason); else ws.close(); } catch (e) {}
+    await this.gone(ws);
+  }
+  async webSocketError(ws) { await this.gone(ws); }
+  async gone(ws) {
+    const conn = this.conns.get(ws); this.conns.delete(ws);
+    if (conn) try { await this.world.close(conn); } catch (e) { console.warn("close", e && e.stack || e); }
+  }
+  /* 10분 경계마다: 공동 이벤트 시계를 돌리고, 소식 없는 연결을 정리한다. 접속자가 없으면 알람도 멈춘다. */
+  async alarm() {
+    try { await this.world.initEv(); this.world.tick(); } catch (e) { console.warn("tick", e && e.stack || e); }
+    const now = Date.now();
+    for (const ws of this.ctx.getWebSockets()) {
+      const conn = this.conn(ws), st = conn.st; if (!st) continue;
+      let dead = false;
+      if (st.v >= 3) { const ts = this.ctx.getWebSocketAutoResponseTimestamp(ws); dead = now - Math.max(ts ? ts.getTime() : 0, conn.o) > STALE; }
+      else if (!st.id) dead = now - conn.o > GUEST_MAX;
+      if (dead) { conn.close(4002); await this.gone(ws); }
+    }
+    if (this.conns.size) await this.ctx.storage.setAlarm(this.world.nextTick());
+  }
 }
-const json = (o, status = 200, priv) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", ...(priv ? { "cache-control": "no-store" } : { "access-control-allow-origin": "*" }) } });
+const json = (o, status = 200, priv) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...(priv ? {} : { "access-control-allow-origin": "*" }) } });
+
+/* 게임 페이지가 아닌 다른 사이트가 이 서버를 끌어다 쓰지 못하게 한다(wrangler.toml의 ALLOWED_ORIGINS).
+   Origin 머리말이 없는 요청(터미널 도구 등)은 통과시킨다. */
+function originOk(origin, env) {
+  const list = String((env && env.ALLOWED_ORIGINS) || "*").split(",").map(s => s.trim()).filter(Boolean);
+  if (!origin || list.includes("*")) return true;
+  return list.some(p => new RegExp("^" + p.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*") + "$").test(origin));
+}
 
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
+    if (u.pathname === "/ws" && !originOk(req.headers.get("Origin"), env)) return new Response("이 주소에서는 접속할 수 없어요 (ALLOWED_ORIGINS).", { status: 403, headers: { "content-type": "text/plain; charset=utf-8" } });
     if (["/ws", "/health", "/channels", "/admin"].includes(u.pathname)) return env.CAMPUS.get(env.CAMPUS.idFromName("campus")).fetch(req);
     return new Response("관악 월드 서버입니다. 게임은 GitHub Pages 주소에서 열어 주세요.", { headers: { "content-type": "text/plain; charset=utf-8" } });
   },
 };
+export const _test = { originOk };

@@ -19,6 +19,7 @@
 | `rpg-jobs.js` `rpg-ids.js` `rpg-goals.js` | 라이더·지킴이·오리 / 신분 시스템(`window.RPGJobs`) / 목표 수첩(`window.RPGGoals`) |
 | `npc-mind.js` `npc-board.js` | 살아 있는 NPC(`window.Mind`), 관악당 글 |
 | `tour.js` | 여행 수첩(`window.Tour`) |
+| `explore.js` | 관악 탐험(`window.Explore`): 안개 지도·전망·시간의 조각·해태 물길·보물 쪽지 |
 | `legends.js` `legends/*.json` | 전설 엔진(`window.Legends`)과 팩 |
 | `snupi.js` | 138동 5층 이스터에그(스포일러는 파일 맨 위 주석) |
 | `custom.js` | 캐릭터 꾸미기(`window.Custom`) |
@@ -35,7 +36,7 @@
 | `project/` | 데이터 원본(`data/`), 옛 프로토타입(`prototype/`), 기획서(`docs/plan.md`), 작업 메모(`memory/`) |
 
 ### 스크립트 순서 (index.html)
-`i18n.js` → `loading.js` → `three.min.js` → `audio.js` → `rpg.js` → `rpg-world.js` → `rpg-story.js` → `rpg-more.js` → `rpg-deep.js` → `rpg-life.js` → `rpg-jobs.js` → `rpg-ids.js` → `rpg-goals.js` → `npc-board.js` → `npc-mind.js` → `tour.js` → `legends.js` → `snupi.js` → (본체) → `assets.js` → `custom.js` → `textures.js` → `ui.js` → `config.js` → `net.js` → `menus.js` → `landmarks.js` → `icons.js`. `details.js`·`fun.js`·`boss-fx.js`는 `assets.js`가 동적으로 붙입니다.
+`i18n.js` → `loading.js` → `three.min.js` → `audio.js` → `rpg.js` → `rpg-world.js` → `rpg-story.js` → `rpg-more.js` → `rpg-deep.js` → `rpg-life.js` → `rpg-jobs.js` → `rpg-ids.js` → `rpg-goals.js` → (`explore.js`) → `npc-board.js` → `npc-mind.js` → `tour.js` → `legends.js` → `snupi.js` → (본체) → `assets.js` → `custom.js` → `textures.js` → `ui.js` → `config.js` → `net.js` → `menus.js` → `landmarks.js` → `icons.js`. `details.js`·`fun.js`·`boss-fx.js`는 `assets.js`가 동적으로 붙입니다.
 
 ## 2. 모듈 연결 방식
 

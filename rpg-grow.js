@@ -49,7 +49,7 @@ let Z=fresh();
 const lv=k=>Z.sk[k]?Z.sk[k].l:0;
 function fmul(k){let m=1;if(Z.focus===k&&Z.focusW===wk())m*=1.5;const b=bonds();
   if(k==="study"&&b.prof)m*=1.25;if(k==="hand"&&b.grad)m*=1.25;if(k==="talk"&&b.fresh)m*=1.25;
-  if(k==="study"){if(Z.cond===0)m*=0.6;else if(Z.cond===3)m*=1.2;}return m;}
+  if(k==="study"){if(Z.cond===0)m*=0.6;else if(Z.cond===3)m*=1.2;}try{if(window.Skills&&Skills.growMul)m*=Skills.growMul(k)||1;}catch(_){}return m;} /* 스킬트리 g_ 키와 장비 공부, 말솜씨 특성 (skills-ext.js) */
 function add(k,x,raw){const s=Z.sk[k];if(!s||!(x>0))return 0;if(!raw)x*=fmul(k);if(s.l>=MAXL)return 0;s.x+=x;let up=0;
   while(s.l<MAXL&&s.x>=need(s.l)){s.x-=need(s.l);s.l++;up++;}if(s.l>=MAXL)s.x=0;
   if(up)levelUp(k);return x;}

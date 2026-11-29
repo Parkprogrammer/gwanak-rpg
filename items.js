@@ -81,7 +81,7 @@ function pop(id,n,first){try{if(!popBox){popBox=document.createElement("div");po
   snd(m.rar>=3?"badge":"good");}catch(_){}}
 
 /* ───────── 운, 특성, 하루 상한 ───────── */
-function perk(k){let v=0;const W=T_(()=>window.RPGX._.W,null),I=ITEMS();if(!W||!I)return 0;for(const s in W.eq){const it=I[W.eq[s]];if(it&&it.pk&&it.pk[k])v+=it.pk[k];}return v;}
+function perk(k){let v=T_(()=>+window.Skills.bon("i_"+k)||0,0);const W=T_(()=>window.RPGX._.W,null),I=ITEMS();if(!W||!I)return v;for(const s in W.eq){const it=I[W.eq[s]];if(it&&it.pk&&it.pk[k])v+=it.pk[k];}return v;} /* 스킬트리, 직업 기술, 버프의 i_ 키(skills-ext.js)도 더한다 */
 const stat=k=>T_(()=>window.RPGX._.stat(k),3);
 function luck(){return 1+Math.max(0,stat("LUK")-3)*0.03+T_(()=>window.Tree.bon("luck"),0)*3+perk("luck");}
 function caps(){const C=T_(()=>window.Balance.caps,null);if(!C)return;if(!C.loot)C.loot={label:"아이템 드랍",xp:0,money:0,rep:0,item:45,free:999};if(!C.trade)C.trade={label:"사고팔기",xp:0,money:40000,rep:0,free:999};}

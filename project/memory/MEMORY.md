@@ -11,6 +11,7 @@
 - [gwanak-higgsfield](gwanak-higgsfield.md) — Higgsfield 텍스처·3D 모델(정문·버스·고양이), 크레딧, 허용 호스트
 - [gwanak-rpg](gwanak-rpg.md) — RPG 모듈(rpg*.js) 구조·훅·저장(RPGSave)·테스트
 - [gwanak-legends-module](gwanak-legends-module.md) — 전설 엔진 legends.js, JSON 팩 p01~p06 소재 목록(중복 방지)
+- [gwanak-custom](gwanak-custom.md) — 캐릭터 꾸미기 custom.js(옷장 V 키), 항목 추가 방법, 멀티 look, 해금
 - [gwanak-tour-module](gwanak-tour-module.md) — 여행 모듈 tour.js(스탬프·코스·사진·등급)
 - [gwanak-ui-sound](gwanak-ui-sound.md) — audio.js, ui.js, menus.js, Figma UI 키트, 화면 정리 규칙
 - [gwanak-3d-assets](gwanak-3d-assets.md) — assets.js, details.js, fun.js, Kenney·GLB 경로

@@ -105,11 +105,14 @@ const RING_ON = new THREE.MeshBasicMaterial({ color: "#5ed37a", transparent: tru
 const RING_OFF = new THREE.MeshBasicMaterial({ color: "#9aa6b2", transparent: true, opacity: 0.45, depthWrite: false });
 const ROLE_NAME = { student: "학부생", grad: "대학원생", prof: "교수", staff: "교직원", hiker: "등산객", driver: "셔틀 기사", cat: "고양이", cook: "식당 조리사", rider: "배달 라이더", guard: "캠퍼스 지킴이", duck: "자하연 오리" };
 function subOf(c, st) { const r = c.roleName || ROLE_NAME[c.role] || ""; const yr = c.sid && /student|grad/.test(c.role) ? c.sid.slice(2, 4) + "학번 " : ""; return c.online ? `${yr}Lv ${c.lv || 1} ${r}${c.title ? " · " + c.title : ""}` : `💤 ${st && st.what ? st.what : "부재중"}`; }
-// 역할에 맞는 몸: 고양이는 고양이 모델(앞 +x → +z로 돌려 감쌈), 나머지는 사람
+// 역할에 맞는 몸: 고양이는 고양이 모델(앞 +x → +z로 돌려 감쌈), 사람은 꾸미기(custom.js) 차림이 있으면 그 모습, 없으면 색만 입힌 기본 몸
+const lookKey = l => JSON.stringify(l || null);
 function mkBody(c) {
   const A = window.ASSETS, nh = A && A.NONHUMAN && A.NONHUMAN[c.role];
-  if (nh) { const g = new THREE.Group(); const m = nh.build(); m.rotation.y = nh.rotY || 0; m.scale.setScalar(nh.size); g.add(m); g.userData.role = c.role; return g; }
-  const g = G.person((c.look && c.look.body) || "#3f6fb5"); g.userData.role = c.role; return g;
+  let g = null;
+  if (nh) { g = new THREE.Group(); const m = nh.build(); m.rotation.y = nh.rotY || 0; m.scale.setScalar(nh.size); g.add(m); }
+  else { try { g = window.Custom && Custom.avatar(c.look); } catch (e) {} if (!g) g = G.person((c.look && c.look.body) || "#3f6fb5"); }
+  g.userData.role = c.role; g.userData.lk = lookKey(c.look); return g;
 }
 function mkAvatar(c) {
   const root = new THREE.Group();
@@ -131,7 +134,7 @@ function bubble(a, text, sec = 5) {
 function upsert(c) {
   if (!c || !c.id || (me && c.id === me.id)) return null;
   let a = AV.get(c.id); if (!a) a = mkAvatar(c); else a.c = { ...a.c, ...c };
-  if (a.body.userData.role !== a.c.role) { const y = a.body.rotation.y; a.root.remove(a.body); a.body = mkBody(a.c); a.body.rotation.y = y; a.root.add(a.body); } // 역할이 바뀌면 몸도 바꾼다
+  if (a.body.userData.role !== a.c.role || a.body.userData.lk !== lookKey(a.c.look)) { const y = a.body.rotation.y; a.root.remove(a.body); a.body = mkBody(a.c); a.body.rotation.y = y; a.root.add(a.body); } // 역할이나 차림이 바뀌면 몸도 바꾼다
   a.ring.material = a.c.online ? RING_ON : RING_OFF;
   if (c.pos && a.c.online) { a.tx = c.pos.x; a.tz = c.pos.z; }
   return a;
@@ -199,11 +202,12 @@ function lsBundle() {
   let s = JSON.stringify(o); while (s.length > 80000) { const big = Object.keys(o).sort((a, b) => o[b].length - o[a].length)[0]; if (!big) break; delete o[big]; s = JSON.stringify(o); }
   return o;
 }
+function myLook() { let cl = null; try { cl = window.Custom && Custom.pub(); } catch (e) {} return cl ? Object.assign({}, ST.look || {}, cl) : (ST.look || null); }
 function myPub() {
   let pr = {}; try { pr = (RS() && RS().presence()) || {}; } catch (e) {}
   const P = G.P;
   return { role: pr.role, roleName: pr.roleName, rank: pr.rank, level: pr.level, title: pr.title, sched: pr.sched, xp: (window.__rpg || {}).xp,
-    pos: { x: P.x, z: P.z }, look: ST.look || null };
+    pos: { x: P.x, z: P.z }, look: myLook() };
 }
 function saveNow(force) {
   if (!me || !welcomed) return false;

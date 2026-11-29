@@ -3,89 +3,591 @@
  "npcs": [
   {
    "id": "menu",
-   "name": {"n": "학식 메뉴 예언가", "en": "The Cafeteria Oracle"},
-   "tag": {"n": "내일 점심을 봅니다", "en": "Sees tomorrow's lunch"},
-   "hintE": {"n": "내일 점심 예언 듣기", "en": "Hear tomorrow's lunch prophecy"},
-   "emoji": "🔮", "anim": "spin",
-   "look": {"kind": "senior", "top": "#4b2a6b", "bot": "#2c2c33", "extra": ["glasses", "scarf", "bag"], "accc": "#f0b33a"},
+   "name": {
+    "n": "학식 메뉴 예언가",
+    "en": "The Cafeteria Oracle"
+   },
+   "tag": {
+    "n": "내일 점심을 봅니다",
+    "en": "Sees tomorrow's lunch"
+   },
+   "hintE": {
+    "n": "내일 점심 예언 듣기",
+    "en": "Hear tomorrow's lunch prophecy"
+   },
+   "emoji": "🔮",
+   "anim": "spin",
+   "look": {
+    "kind": "senior",
+    "top": "#4b2a6b",
+    "bot": "#2c2c33",
+    "extra": [
+     "glasses",
+     "scarf",
+     "bag"
+    ],
+    "accc": "#f0b33a"
+   },
    "haunts": [
-    {"at": "b:63", "h": [11, 14], "days": [0, 1, 2, 3, 4]},
-    {"at": "b:75-1", "h": [17, 19], "days": [0, 1, 2, 3, 4]}
+    {
+     "at": "b:63",
+     "h": [
+      11,
+      14
+     ],
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "at": "b:75-1",
+     "h": [
+      17,
+      19
+     ],
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    }
    ],
-   "hint": {"n": "평일 점심때 학생회관 앞, 빈 식판을 수정구처럼 들여다보는 사람이 있다던데.", "en": "On weekday lunchtimes, someone outside the Student Center stares into an empty tray like it's a crystal ball."},
-   "intro": {"n": "멈춰라, 배고픈 자여. 너의 식판에서… 내일이 보인다. 잠깐, 이건 어제 묻은 카레네.", "en": "Halt, hungry one. In your tray I see... tomorrow. Wait, no. That's yesterday's curry."},
+   "hint": {
+    "n": "평일 점심때 학생회관 앞, 빈 식판을 수정구처럼 들여다보는 사람이 있다던데.",
+    "en": "On weekday lunchtimes, someone outside the Student Center stares into an empty tray like it's a crystal ball."
+   },
+   "intro": {
+    "n": "멈춰라, 배고픈 자여. 너의 식판에서… 내일이 보인다. 잠깐, 이건 어제 묻은 카레네.",
+    "en": "Halt, hungry one. In your tray I see... tomorrow. Wait, no. That's yesterday's curry."
+   },
    "calls": [
-    {"n": "내일 점심이 보인다… 보인다…", "en": "I see tomorrow's lunch... I see it..."},
-    {"n": "적중률 50%! 동전보다 낫다!", "en": "50% accuracy! Beats a coin!"},
-    {"n": "식판은 거짓말을 하지 않는다", "en": "The tray never lies"},
-    {"n": "예언 한 판, 천 원부터!", "en": "Prophecies from 1,000 won!"}
+    {
+     "n": "내일 점심이 보인다… 보인다…",
+     "en": "I see tomorrow's lunch... I see it..."
+    },
+    {
+     "n": "적중률 50%! 동전보다 낫다!",
+     "en": "50% accuracy! Beats a coin!"
+    },
+    {
+     "n": "식판은 거짓말을 하지 않는다",
+     "en": "The tray never lies"
+    },
+    {
+     "n": "예언 한 판, 천 원부터!",
+     "en": "Prophecies from 1,000 won!"
+    }
    ],
    "greet": [
     [
-     {"n": "오, 미래가 궁금한 얼굴이군. 아니면 그냥 배고픈 얼굴이거나.", "en": "Ah, a face hungry for the future. Or just hungry."},
-     {"n": "나는 예언가다. 전공은 식품영양학이 아니다. 묻지 마라.", "en": "I am an oracle. My major is not nutrition science. Do not ask."}
+     {
+      "n": "오, 미래가 궁금한 얼굴이군. 아니면 그냥 배고픈 얼굴이거나.",
+      "en": "Ah, a face hungry for the future. Or just hungry."
+     },
+     {
+      "n": "나는 예언가다. 전공은 식품영양학이 아니다. 묻지 마라.",
+      "en": "I am an oracle. My major is not nutrition science. Do not ask."
+     }
     ],
     [
-     {"n": "또 왔구나. 너의 위장이 나를 불렀다.", "en": "You return. Your stomach summoned me."},
-     {"n": "어제 예언? 기억 안 난다. 예언가는 뒤를 보지 않는다.", "en": "Yesterday's prophecy? Don't recall. Oracles never look back."}
+     {
+      "n": "또 왔구나. 너의 위장이 나를 불렀다.",
+      "en": "You return. Your stomach summoned me."
+     },
+     {
+      "n": "어제 예언? 기억 안 난다. 예언가는 뒤를 보지 않는다.",
+      "en": "Yesterday's prophecy? Don't recall. Oracles never look back."
+     }
     ],
     [
-     {"n": "친구여, 비밀 하나. 나도 내일 뭐 먹을지 모른다. 그래서 예언하는 거다.", "en": "Friend, a secret: I don't know what I'm eating tomorrow either. That's why I prophesy."},
-     {"n": "요즘 식판에 금이 갔다. 미래에 금이 간 걸까, 식판이 오래된 걸까.", "en": "My tray has a crack. Is it the future cracking, or just an old tray?"}
+     {
+      "n": "친구여, 비밀 하나. 나도 내일 뭐 먹을지 모른다. 그래서 예언하는 거다.",
+      "en": "Friend, a secret: I don't know what I'm eating tomorrow either. That's why I prophesy."
+     },
+     {
+      "n": "요즘 식판에 금이 갔다. 미래에 금이 간 걸까, 식판이 오래된 걸까.",
+      "en": "My tray has a crack. Is it the future cracking, or just an old tray?"
+     }
     ],
     [
-     {"n": "절친이니 고백한다. 내 수정구, 사실 생협에서 산 국그릇이다.", "en": "As my best friend, you deserve the truth. My crystal ball is a soup bowl from the co-op store."},
-     {"n": "너와 나 사이엔 예언이 필요 없지. 그래도 한 판 할래?", "en": "Between us, no prophecy is needed. ...One round anyway?"}
+     {
+      "n": "절친이니 고백한다. 내 수정구, 사실 생협에서 산 국그릇이다.",
+      "en": "As my best friend, you deserve the truth. My crystal ball is a soup bowl from the co-op store."
+     },
+     {
+      "n": "너와 나 사이엔 예언이 필요 없지. 그래도 한 판 할래?",
+      "en": "Between us, no prophecy is needed. ...One round anyway?"
+     }
     ]
    ],
    "react": {
-    "rain": [{"n": "비가 오면 식판에 김이 서려 미래가 흐리다. 오늘은 50%가 아니라 49%.", "en": "Rain fogs up the tray. Today I'm only 49% accurate."}],
-    "night": [{"n": "밤엔 예언 안 한다. 야식은 운명이 아니라 선택이다.", "en": "No prophecies at night. A midnight snack isn't destiny. It's a choice."}],
-    "exam": [{"n": "시험 기간엔 메뉴보다 네 학점이 더 잘 보여. 안 볼게. 서로를 위해.", "en": "During exams, I see your grades more clearly than the menu. I'll look away. For both of us."}],
-    "role:grad": [{"n": "대학원생이구나. 네 내일 점심은… 연구실 책상 위 김밥 한 줄. 이건 100%다.", "en": "A grad student. Your lunch tomorrow: one gimbap, eaten at your desk. That one's 100%."}],
-    "role:prof": [{"n": "교수님, 교수회관 메뉴는 제 관할이 아닙니다. 거긴 다른 예언가 구역이라.", "en": "Professor, the Faculty Club menu isn't my jurisdiction. That's another oracle's turf."}]
+    "rain": [
+     {
+      "n": "비가 오면 식판에 김이 서려 미래가 흐리다. 오늘은 50%가 아니라 49%.",
+      "en": "Rain fogs up the tray. Today I'm only 49% accurate."
+     }
+    ],
+    "night": [
+     {
+      "n": "밤엔 예언 안 한다. 야식은 운명이 아니라 선택이다.",
+      "en": "No prophecies at night. A midnight snack isn't destiny. It's a choice."
+     }
+    ],
+    "exam": [
+     {
+      "n": "시험 기간엔 메뉴보다 네 학점이 더 잘 보여. 안 볼게. 서로를 위해.",
+      "en": "During exams, I see your grades more clearly than the menu. I'll look away. For both of us."
+     }
+    ],
+    "role:grad": [
+     {
+      "n": "대학원생이구나. 네 내일 점심은… 연구실 책상 위 김밥 한 줄. 이건 100%다.",
+      "en": "A grad student. Your lunch tomorrow: one gimbap, eaten at your desk. That one's 100%."
+     }
+    ],
+    "role:prof": [
+     {
+      "n": "교수님, 교수회관 메뉴는 제 관할이 아닙니다. 거긴 다른 예언가 구역이라.",
+      "en": "Professor, the Faculty Club menu isn't my jurisdiction. That's another oracle's turf."
+     }
+    ]
    },
-   "gift": {"label": {"n": "바나나우유 사 드리기", "en": "Buy him a banana milk"}, "cost": 1500,
+   "gift": {
+    "label": {
+     "n": "바나나우유 사 드리기",
+     "en": "Buy him a banana milk"
+    },
+    "cost": 1500,
     "thanks": [
-     {"n": "오! 이 바나나우유가 나에게 올 줄… 사실 예언 못 했다. 고맙다.", "en": "Oh! I did not foresee this banana milk. Thank you, genuinely."},
-     {"n": "노란색은 행운의 색. 내일 예언 적중률 51%로 올라간다.", "en": "Yellow is the color of luck. Tomorrow's accuracy just went up to 51%."}
-    ]},
+     {
+      "n": "오! 이 바나나우유가 나에게 올 줄… 사실 예언 못 했다. 고맙다.",
+      "en": "Oh! I did not foresee this banana milk. Thank you, genuinely."
+     },
+     {
+      "n": "노란색은 행운의 색. 내일 예언 적중률 51%로 올라간다.",
+      "en": "Yellow is the color of luck. Tomorrow's accuracy just went up to 51%."
+     }
+    ]
+   },
    "quest": {
-    "kind": "bet", "emoji": "🔮",
-    "offer": {"n": "내일 점심 예언에 걸기", "en": "Bet on tomorrow's lunch"},
-    "stakes": [1000, 3000],
+    "kind": "bet",
+    "emoji": "🔮",
+    "offer": {
+     "n": "내일 점심 예언에 걸기",
+     "en": "Bet on tomorrow's lunch"
+    },
+    "stakes": [
+     1000,
+     3000
+    ],
     "chant": [
-     {"n": "식판을 빙글 돌린다. 숟가락을 이마에 댄다. 젓가락으로 공중에 뭔가를 쓴다.", "en": "He spins the tray. Presses a spoon to his forehead. Writes something in the air with chopsticks."},
-     {"n": "그가 눈을 감고 흥얼거린다. 아무래도 학생식당 배식 음악 같다.", "en": "He hums with his eyes closed. It sounds suspiciously like the cafeteria line music."}
+     {
+      "n": "식판을 빙글 돌린다. 숟가락을 이마에 댄다. 젓가락으로 공중에 뭔가를 쓴다.",
+      "en": "He spins the tray. Presses a spoon to his forehead. Writes something in the air with chopsticks."
+     },
+     {
+      "n": "그가 눈을 감고 흥얼거린다. 아무래도 학생식당 배식 음악 같다.",
+      "en": "He hums with his eyes closed. It sounds suspiciously like the cafeteria line music."
+     }
     ],
     "sealed": [
-     {"n": "운명은 봉인되었다. 환불은 안 된다. 운명이니까.", "en": "Destiny is sealed. No refunds. That's what destiny means."},
-     {"n": "좋다. 내일 이 시간, 진실의 식판 앞에서 보자.", "en": "Very well. Same time tomorrow, before the Tray of Truth."}
+     {
+      "n": "운명은 봉인되었다. 환불은 안 된다. 운명이니까.",
+      "en": "Destiny is sealed. No refunds. That's what destiny means."
+     },
+     {
+      "n": "좋다. 내일 이 시간, 진실의 식판 앞에서 보자.",
+      "en": "Very well. Same time tomorrow, before the Tray of Truth."
+     }
     ],
     "win": [
-     {"n": "봤지? 봤지?! 나 원래 이렇게 맞는 사람이야! 여기 두 배. 사진 찍어 둬, 증거로.", "en": "See?! SEE?! I'm always this right! Double your money. Take a picture, for evidence."},
-     {"n": "맞혔다. 나도 놀랐다. 아니, 안 놀랐다. 예언했으니까.", "en": "Nailed it. Even I was surprised. No wait, I wasn't. I foresaw it."}
+     {
+      "n": "봤지? 봤지?! 나 원래 이렇게 맞는 사람이야! 여기 두 배. 사진 찍어 둬, 증거로.",
+      "en": "See?! SEE?! I'm always this right! Double your money. Take a picture, for evidence."
+     },
+     {
+      "n": "맞혔다. 나도 놀랐다. 아니, 안 놀랐다. 예언했으니까.",
+      "en": "Nailed it. Even I was surprised. No wait, I wasn't. I foresaw it."
+     }
     ],
     "excuses": [
-     {"n": "음… 식당 아주머니가 메뉴를 바꾸신 거다. 예언은 맞았는데 현실이 틀렸어.", "en": "Hm... the kitchen changed the menu. My prophecy was right. Reality was wrong."},
-     {"n": "어제 수성이 역행했다. 수성이 역행하면 제육도 역행한다. 과학이다.", "en": "Mercury was in retrograde. When Mercury goes retrograde, so does the pork. It's science."},
-     {"n": "평행 세계의 나는 맞혔다. 거기서 네 돈 두 배 받았어. 축하해, 저쪽 너.", "en": "In a parallel universe, I was right. You doubled your money there. Congrats to the other you."},
-     {"n": "관악산 기운이 식당 환기구로 새어 들어와 예언 전파를 방해했다. 행정관에 민원 넣었다.", "en": "Gwanaksan's energy leaked into the cafeteria vents and jammed my prophecy signal. I filed a complaint with the Administration Building."},
-     {"n": "사실 네가 내 예언을 듣는 순간 미래가 바뀌었다. 관찰자 효과다. 물리학과 친구가 그랬어. 그 친구도 틀렸어.", "en": "The moment you heard my prophecy, the future changed. Observer effect. A physics friend told me. He's usually wrong too."},
-     {"n": "…솔직히 말하면, 그냥 틀렸다. 이 말을 하기까지 다섯 번이 걸렸다. 성장했다.", "en": "...Honestly? I was just wrong. It took me five tries to say that. I've grown."}
+     {
+      "n": "음… 식당 아주머니가 메뉴를 바꾸신 거다. 예언은 맞았는데 현실이 틀렸어.",
+      "en": "Hm... the kitchen changed the menu. My prophecy was right. Reality was wrong."
+     },
+     {
+      "n": "어제 수성이 역행했다. 수성이 역행하면 제육도 역행한다. 과학이다.",
+      "en": "Mercury was in retrograde. When Mercury goes retrograde, so does the pork. It's science."
+     },
+     {
+      "n": "평행 세계의 나는 맞혔다. 거기서 네 돈 두 배 받았어. 축하해, 저쪽 너.",
+      "en": "In a parallel universe, I was right. You doubled your money there. Congrats to the other you."
+     },
+     {
+      "n": "관악산 기운이 식당 환기구로 새어 들어와 예언 전파를 방해했다. 행정관에 민원 넣었다.",
+      "en": "Gwanaksan's energy leaked into the cafeteria vents and jammed my prophecy signal. I filed a complaint with the Administration Building."
+     },
+     {
+      "n": "사실 네가 내 예언을 듣는 순간 미래가 바뀌었다. 관찰자 효과다. 물리학과 친구가 그랬어. 그 친구도 틀렸어.",
+      "en": "The moment you heard my prophecy, the future changed. Observer effect. A physics friend told me. He's usually wrong too."
+     },
+     {
+      "n": "…솔직히 말하면, 그냥 틀렸다. 이 말을 하기까지 다섯 번이 걸렸다. 성장했다.",
+      "en": "...Honestly? I was just wrong. It took me five tries to say that. I've grown."
+     }
     ],
-    "reward": {"xp": 120, "pay": 5000, "title": {"n": "예언가의 단골", "en": "The Oracle's Regular"}, "cos": "tray", "keep": {"n": {"n": "금 간 예언 식판", "en": "Cracked Prophecy Tray"}, "d": {"n": "세 번 맞힌 날 예언가가 줬다. 금 사이로 미래가 보인다고 한다. 보이는 건 바닥이다.", "en": "Given after three correct calls. They say you can see the future through the crack. You can see the floor."}}},
-    "end": {"n": "세 번이나 맞혔다고? …사실 고백할게. 나는 주간 메뉴표를 읽는다. 근데 거꾸로 읽어서 반은 틀려. 이 식판은 네 거다. 금 간 데로 미래를 봐. 대충 반은 맞을 거야.", "en": "Three hits? ...Fine, a confession. I read the weekly menu board. Upside down. That's why I'm wrong half the time. Take this tray. Look at the future through the crack. You'll be right about half the time."}
+    "reward": {
+     "xp": 120,
+     "pay": 5000,
+     "title": {
+      "n": "예언가의 단골",
+      "en": "The Oracle's Regular"
+     },
+     "cos": "tray",
+     "keep": {
+      "n": {
+       "n": "금 간 예언 식판",
+       "en": "Cracked Prophecy Tray"
+      },
+      "d": {
+       "n": "세 번 맞힌 날 예언가가 줬다. 금 사이로 미래가 보인다고 한다. 보이는 건 바닥이다.",
+       "en": "Given after three correct calls. They say you can see the future through the crack. You can see the floor."
+      }
+     }
+    },
+    "end": {
+     "n": "세 번이나 맞혔다고? …사실 고백할게. 나는 주간 메뉴표를 읽는다. 근데 거꾸로 읽어서 반은 틀려. 이 식판은 네 거다. 금 간 데로 미래를 봐. 대충 반은 맞을 거야.",
+     "en": "Three hits? ...Fine, a confession. I read the weekly menu board. Upside down. That's why I'm wrong half the time. Take this tray. Look at the future through the crack. You'll be right about half the time."
+    }
    },
    "extras": [
-    {"kind": "lines", "emoji": "🥄", "label": {"n": "공짜 예언 하나만", "en": "One free prophecy"}, "lines": [
-     {"n": "너는 내일 숟가락을 떨어뜨린다. 두 번. 두 번째는 국에.", "en": "Tomorrow you will drop your spoon. Twice. The second time, into the soup."},
-     {"n": "다음 주 언젠가 단무지가 하나 더 나온다. 그날을 소중히 해라.", "en": "Some day next week, you'll get one extra pickled radish. Treasure that day."},
-     {"n": "앞사람이 마지막 돈까스를 가져간다. 운명이다. 받아들여라.", "en": "The person ahead of you will take the last pork cutlet. It is fate. Accept it."},
-     {"n": "식판이 말한다. 줄은 12시 5분이 가장 길다. 이건 예언이 아니라 통계다.", "en": "The tray speaks: the line is longest at 12:05. That's not prophecy. That's statistics."}
-    ]}
+    {
+     "kind": "lines",
+     "emoji": "🥄",
+     "label": {
+      "n": "공짜 예언 하나만",
+      "en": "One free prophecy"
+     },
+     "lines": [
+      {
+       "n": "너는 내일 숟가락을 떨어뜨린다. 두 번. 두 번째는 국에.",
+       "en": "Tomorrow you will drop your spoon. Twice. The second time, into the soup."
+      },
+      {
+       "n": "다음 주 언젠가 단무지가 하나 더 나온다. 그날을 소중히 해라.",
+       "en": "Some day next week, you'll get one extra pickled radish. Treasure that day."
+      },
+      {
+       "n": "앞사람이 마지막 돈까스를 가져간다. 운명이다. 받아들여라.",
+       "en": "The person ahead of you will take the last pork cutlet. It is fate. Accept it."
+      },
+      {
+       "n": "식판이 말한다. 줄은 12시 5분이 가장 길다. 이건 예언이 아니라 통계다.",
+       "en": "The tray speaks: the line is longest at 12:05. That's not prophecy. That's statistics."
+      }
+     ]
+    }
    ],
-   "about": {}
+   "about": {
+    "shuttle": {
+     "n": "셔틀 할머니는 미래를 본다. 분 단위로. 나는 끼니 단위다. 급이 다르다. 내가 아래로.",
+     "en": "Shuttle Granny sees the future. To the minute. I work by the meal. Different league. A lower one. Mine."
+    }
+   }
+  },
+  {
+   "id": "shuttle",
+   "name": {
+    "n": "셔틀 시간표 할머니",
+    "en": "Shuttle Timetable Granny"
+   },
+   "tag": {
+    "n": "다음 셔틀은 내가 안다",
+    "en": "Knows the next bus"
+   },
+   "hintE": {
+    "n": "다음 셔틀 물어보기",
+    "en": "Ask about the next shuttle"
+   },
+   "emoji": "⏱️",
+   "anim": "shake",
+   "look": {
+    "kind": "admin",
+    "top": "#c8a2c8",
+    "bot": "#4a4640",
+    "hair": "#d9d6cf",
+    "extra": [
+     "gray",
+     "bun",
+     "ecobag",
+     "scarf"
+    ],
+    "accc": "#d62839"
+   },
+   "haunts": [
+    {
+     "at": "stop:nat",
+     "h": [
+      7,
+      10
+     ],
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "at": "stop:gate",
+     "h": [
+      16,
+      19
+     ],
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "at": "stop:dorm3",
+     "h": [
+      10,
+      13
+     ],
+     "days": [
+      5,
+      6
+     ]
+    }
+   ],
+   "hint": {
+    "n": "평일 아침 자연대 정류장에 셔틀 기사보다 시간표를 잘 아는 할머니가 계신다던데.",
+    "en": "Weekday mornings at the Natural Sciences stop, there's a granny who knows the timetable better than the drivers."
+   },
+   "intro": {
+    "n": "어이, 학생! 뛰지 마! 셔틀은 도망 안 가. 내가 붙잡아 놨어. 4분 뒤에 와.",
+    "en": "Hey, you! Stop running! The shuttle isn't going anywhere. I've got it on a leash. Four minutes."
+   },
+   "calls": [
+    {
+     "n": "뛰지 마! 다음 거 타!",
+     "en": "Don't run! Take the next one!"
+    },
+    {
+     "n": "교내순환, 2분 뒤! 내 손목시계는 안 틀려",
+     "en": "Campus loop, two minutes! My watch is never wrong"
+    },
+    {
+     "n": "천천히 걸어. 셔틀이 기다려",
+     "en": "Walk slowly. The bus will wait. I'll make it"
+    },
+    {
+     "n": "기사 양반, 오늘 30초 빨라!",
+     "en": "Driver! You're thirty seconds early today!"
+    }
+   ],
+   "greet": [
+    [
+     {
+      "n": "몇 번 타? 몰라? 그럼 내가 정해 준다.",
+      "en": "Which bus? Don't know? Then I'll decide for you."
+     },
+     {
+      "n": "시간표는 외우는 게 아니야. 몸이 아는 거지. 사십 년 탔다.",
+      "en": "You don't memorize a timetable. Your body learns it. Forty years of riding."
+     }
+    ],
+    [
+     {
+      "n": "또 왔네. 오늘은 뛰지 않았구나. 칭찬한다.",
+      "en": "Back again. You didn't run this time. I'm proud of you."
+     },
+     {
+      "n": "어제 기사가 정류장을 하나 건너뛰었어. 내가 전화했지. 다시 돌아왔어.",
+      "en": "Yesterday a driver skipped a stop. I called him. He came back."
+     }
+    ],
+    [
+     {
+      "n": "우리 학생, 밥은 먹고 다녀? 셔틀은 내가 챙길 테니 밥은 네가 챙겨.",
+      "en": "Have you eaten? I'll handle the buses. You handle the meals."
+     },
+     {
+      "n": "요즘 셔틀 회사에서 나한테 시간표 검수해 달래. 농담이야. 반만.",
+      "en": "The bus company asked me to proofread their timetable. Kidding. Half kidding."
+     }
+    ],
+    [
+     {
+      "n": "너는 이제 내 정류장 식구다. 뛰는 거 보이면 이름 부른다.",
+      "en": "You're family at this stop now. If I see you running, I'll shout your name."
+     },
+     {
+      "n": "비밀 하나 알려 줄까. 막차는 사실 1분 기다려 줘. 기사가 날 무서워해서.",
+      "en": "Want a secret? The last bus actually waits one extra minute. The driver is scared of me."
+     }
+    ]
+   ],
+   "react": {
+    "rain": [
+     {
+      "n": "비 오는 날은 2분 늦어. 기사가 와이퍼를 구경하느라. 우산 안으로 들어와.",
+      "en": "Rainy days run two minutes late. The drivers get distracted by the wipers. Get under my umbrella."
+     }
+    ],
+    "exam": [
+     {
+      "n": "시험 보러 가? 한 대 일찍 타. 할머니 말 들어서 손해 본 사람 없다.",
+      "en": "Off to an exam? Take one bus earlier. Nobody ever lost out by listening to Granny."
+     }
+    ],
+    "weekend": [
+     {
+      "n": "주말엔 배차가 성겨. 이럴 땐 걷는 게 빨라. 근데 뛰지는 마.",
+      "en": "Weekend buses are sparse. Walking is faster. But don't run."
+     }
+    ],
+    "role:hiker": [
+     {
+      "n": "등산 가? 셔틀 말고 두 발로 가라니까. 근데 또 뛰네.",
+      "en": "Going hiking? Use your own two feet, I said. And now you're running."
+     }
+    ],
+    "role:prof": [
+     {
+      "n": "교수님도 줄 서요. 셔틀 앞에선 다 똑같아.",
+      "en": "Professors line up too. Everyone's equal before the shuttle."
+     }
+    ],
+    "dawn": [
+     {
+      "n": "첫차는 아직이야. 나는 첫차보다 먼저 나와.",
+      "en": "The first bus isn't here yet. I always beat the first bus."
+     }
+    ]
+   },
+   "gift": {
+    "label": {
+     "n": "귤 한 봉지 사 드리기",
+     "en": "Buy her a bag of tangerines"
+    },
+    "cost": 2000,
+    "thanks": [
+     {
+      "n": "아이고, 뭘 이런 걸. 하나 까 줄게. 셔틀 오기 전까지 다 먹어.",
+      "en": "Oh, you shouldn't have. I'll peel you one. Finish it before the bus comes."
+     },
+     {
+      "n": "귤 고마워. 답례로 내일 네가 탈 셔틀을 30초 붙잡아 줄게.",
+      "en": "Thanks for the tangerines. In return, I'll hold your bus for thirty seconds tomorrow."
+     }
+    ]
+   },
+   "quest": {
+    "kind": "ride",
+    "emoji": "🚌",
+    "offer": {
+     "n": "셔틀 타고 기사님께 안부 전하기",
+     "en": "Ride the shuttle and say hi to the driver for her"
+    },
+    "again": {
+     "n": "오늘도 셔틀 한 번 타 보기",
+     "en": "Take a shuttle ride today too"
+    },
+    "start": {
+     "n": "아무 셔틀이나 타. 기사한테 '정류장 할머니가 30초 빠르대요' 한마디만 전해. 그리고 천천히 걸어서 와.",
+     "en": "Hop on any shuttle. Tell the driver 'Granny says you're thirty seconds early.' Then walk back. Slowly."
+    },
+    "steps": [
+     {
+      "at": "ride",
+      "label": {
+       "n": "셔틀 타기",
+       "en": "Ride a shuttle"
+      },
+      "arrive": {
+       "n": "기사님이 백미러로 한숨을 쉰다. \"아, 그분이요… 저보다 노선을 잘 아세요. 지난주에 제가 길 헤맬 때 전화로 알려 주셨어요.\"",
+       "en": "The driver sighs into the rearview mirror. \"Oh, her... She knows the route better than I do. Last week I got lost and she talked me through it on the phone.\""
+      }
+     }
+    ],
+    "end": {
+     "n": "전했어? 그 기사가 뭐래. 길 헤맸다고? 그럴 줄 알았어. 걔 내 손주야. 면허 딴 지 삼 년인데 아직도 2번 정류장을 헷갈려. 이거 받아, 내가 뜬 시간표 덮개. 손주 건 안 떠 줬다.",
+     "en": "Did you tell him? What'd he say? Got lost? Figures. That's my grandson. Three years with a license and he still mixes up stop two. Here, a timetable cover I knitted. I didn't make one for him."
+    },
+    "endAgain": {
+     "n": "잘 타고 왔네. 안 뛰었지? 할머니는 다 봤다.",
+     "en": "Good ride? You didn't run, right? Granny sees everything."
+    },
+    "reward": {
+     "xp": 100,
+     "pay": 3000,
+     "title": {
+      "n": "정류장 식구",
+      "en": "Bus Stop Family"
+     },
+     "keep": {
+      "n": {
+       "n": "손뜨개 시간표 덮개",
+       "en": "Hand-knit Timetable Cover"
+      },
+      "d": {
+       "n": "할머니가 뜬 털실 덮개. 안에 시간표는 없다. 할머니가 다 외우니까 필요 없다고 하셨다.",
+       "en": "A yarn cover Granny knitted. There's no timetable inside. She said she doesn't need one."
+      }
+     }
+    },
+    "daily": {
+     "xp": 25
+    }
+   },
+   "extras": [
+    {
+     "kind": "shuttle",
+     "emoji": "⏱️",
+     "label": {
+      "n": "다음 셔틀 언제예요?",
+      "en": "When's the next shuttle?"
+     },
+     "none": [
+      {
+       "n": "지금은 안 와. 오늘은 걸어. 걷는 게 몸에 좋아. 천천히.",
+       "en": "Nothing coming now. Walk today. It's good for you. Slowly."
+      }
+     ],
+     "after": [
+      {
+       "n": "그러니까 뛰지 마. 숨 차서 타면 멀미한다.",
+       "en": "So don't run. Board out of breath and you'll get carsick."
+      },
+      {
+       "n": "기사가 늦으면 나한테 말해. 내가 혼낸다.",
+       "en": "If the driver's late, tell me. I'll have a word."
+      },
+      {
+       "n": "시간 남으면 저기 벤치에 앉아 있어. 차 오면 내가 부를게.",
+       "en": "Got time? Sit on that bench. I'll call you when it comes."
+      }
+     ]
+    }
+   ],
+   "about": {
+    "menu": {
+     "n": "점심 예언하는 그 총각? 반만 맞는다며. 나는 100%야. 그래도 착한 애야. 밥은 잘 먹어.",
+     "en": "That lunch-prophecy boy? Only right half the time, I hear. I'm right every time. Still, he's a good boy. Eats well."
+    }
+   }
   }
  ]
 }

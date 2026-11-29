@@ -65,7 +65,7 @@ function build(n){const T3=window.THREE;const o=new T3.Group();const lk=n.look||
   o.visible=false;G.scene.add(o);return {obj:o,emo,body,c:null,at:null,nextCall:0,hop:0};}
 function bubble(r,text){try{if(r.bub){r.obj.remove(r.bub);r.bub.material.map.dispose();r.bub.material.dispose();}const s=G.makeLabel(text);s.scale.multiplyScalar(0.5);s.position.y=3.9;r.obj.add(s);r.bub=s;r.bubEnd=performance.now()+4500;}catch(_){}}
 function spot(h){const p=place(h.at);if(!p)return null;if(p.live)return [p.c[0]+1.5,p.c[1]+1.5];
-  const o=h.off||[6,4];const f=T(()=>G.freeSpot(p.c[0]+o[0],p.c[1]+o[1],p.b?p.b.c[0]:p.c[0]-1,p.b?p.b.c[1]:p.c[1]-1),null);return f?[f[0],f[1]]:[p.c[0]+o[0],p.c[1]+o[1]];}
+  const o=h.off||(h.at.startsWith("stop:")?[1.6,1.6]:[6,4]);const f=T(()=>G.freeSpot(p.c[0]+o[0],p.c[1]+o[1],p.b?p.b.c[0]:p.c[0]-1,p.b?p.b.c[1]:p.c[1]-1),null);return f?[f[0],f[1]]:[p.c[0]+o[0],p.c[1]+o[1]];}
 
 /* ───────── 대사 고르기 ───────── */
 function ctxKeys(){const h=hour(),k=[];if(W.rain)k.push("rain");if(h>=20||h<4)k.push("night");if(h>=4&&h<7)k.push("dawn");if(isExam())k.push("exam");if(T(()=>G.wday(),0)>=5)k.push("weekend");const ro=role();if(ro)k.push("role:"+ro);return k;}

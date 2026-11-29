@@ -332,7 +332,7 @@ function buildBeacons(){beamG=new THREE.CylinderGeometry(1.1,1.6,46,10,1,true);r
     const grp=new THREE.Group();grp.userData.tourHide=true;
     const beam=new THREE.Mesh(beamG,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.28,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false}));beam.position.y=23;grp.add(beam);
     const ring=new THREE.Mesh(ringG,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.85}));ring.rotation.x=Math.PI/2;ring.position.y=0.6;grp.add(ring);
-    const lab=G.makeLabel(RARE[L.rare]+" "+L.name);lab.scale.multiplyScalar(0.55);lab.position.y=(q.b?Math.max(8,q.b.top-G.hAt(q.c[0],q.c[1])):6)+(q.b?1.4:4);/* 건물 위 명소 글씨판은 건물 이름표(지붕+5m) 아래로, 겹치지 않게 */grp.add(lab);
+    const lab=G.makeLabel(RARE[L.rare]+" "+L.name);lab.scale.multiplyScalar(0.55);if(q.b&&lab.material)lab.material.depthTest=true;/* 건물 위 명소 글씨판도 건물 이름표처럼 앞 건물 벽에 가려지게 */lab.position.y=(q.b?Math.max(8,q.b.top-G.hAt(q.c[0],q.c[1])):6)+(q.b?1.4:4);/* 건물 위 명소 글씨판은 건물 이름표(지붕+5m) 아래로, 겹치지 않게 */grp.add(lab);
     grp.position.set(q.c[0],G.hAt(q.c[0],q.c[1]),q.c[1]);
     grp.visible=false;G.scene.add(grp);BEAC.push({L,grp,beam,ring,lab});}}
 function beaconStep(now){const p=P(),nx=nextStop(),photo=document.body.classList.contains("tour-photo");

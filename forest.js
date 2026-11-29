@@ -405,7 +405,7 @@ function install(G){if(!M.ok)buildMask(G.D,G.hAt,G.BASE||40);buildRidge(G);ridge
   let tries=0;const tick=()=>{try{
     if(!CAN.mat){const tx=window.TEXTURES;if(tries++>16||!tx||tx.ready||tx.stats&&tx.stats.ground===false&&tries>4){if(canopyPatch(G))canopySeason();}}
     else{// 다른 모듈이 지형 재질 onBeforeCompile 을 다시 바꾸면 다시 감싼다, 품질(세포 잡음 켜기)이 바뀌면 다시 컴파일
-      if(CAN.mat.onBeforeCompile!==CAN.fn)canopyPatch(G);if(CAN.q!==TIER[tierNow()].q){CAN.q=TIER[tierNow()].q;CAN.mat.needsUpdate=true;}}
+      {let f=CAN.mat.onBeforeCompile,has=false;for(let i=0;f&&i<8;i++){if(f===CAN.fn){has=true;break;}f=f.gwWraps;}/* gfx-plus.js 가 감싼 경우(gwWraps) 다시 붙이지 않는다 */if(!has)canopyPatch(G);}if(CAN.q!==TIER[tierNow()].q){CAN.q=TIER[tierNow()].q;CAN.mat.needsUpdate=true;}}
     if(RIDGE.mesh&&RIDGE.q!==TIER[tierNow()].q){RIDGE.q=TIER[tierNow()].q;RIDGE.mesh.material.needsUpdate=true;}
     texTick();
     const s=season();if(s!==ST.season){ST.season=s;canopySeason();ridgeSeason();}else if(CAN.U)CAN.U.gwFL.value.x=TIER[tierNow()].lift*((SEA_CAN[s]||[])[5]?0.7:1);

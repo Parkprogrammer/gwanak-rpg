@@ -15,7 +15,7 @@
 "use strict";
 const T=window.THREE;if(!T)return;
 const QS=new URLSearchParams(location.search);
-const DONGS=["18","19","22","23","24","25","25-1","26","27","28","56","20","21","29","141","142","143","46","65","66","69","139","139-1"];
+const DONGS=["18","19","22","23","24","25","25-1","26","27","28","56","20","21","29","141","142","143","46","65","66","69","139","139-1","45","47","48","48-1","61"];
 const q=QS.get("natsci");
 const ONLY=q&&q!=="0"&&q!=="1"?new Set(q.split(",")):null;
 const API=window.ZoneNatsci={ready:false,off:q==="0",stats:{},list:DONGS.filter(d=>!ONLY||ONLY.has(d))};
@@ -29,16 +29,16 @@ const hash=(a,b,c)=>{let h=(a*73856093)^(b*19349663)^(c*83492791);h=(h^(h>>>13))
 /* ───────── 아틀라스 칸 ───────── */
 const NC=7,NT=49,BAYM=3.6,FHM=3.6;
 const TL={RB:0,RBW:1,RBX:2,DG:3,BR:4,BRX:5,GR:6,GRX:7,WBAND:8,RB2:9,RB2X:10,CU:11,CUX:12,DM:13,FINB:14,SLIT:15,GLASS:16,TILE:17,TILEX:18,
-  OB:19,OBX:20,WHITE:21,ROOF:22,STONE:23,GLC:24,FINW:25,STONEW:26,DARK:27,SOLAR:28,SIGN0:29,RED:34,BEIGE:35,DOME:36,SIGN5:37,CPW:38,CPX:39,TERRA:40,TERRAX:41,BRG:42};
-const SIGNT=[29,30,31,32,33,37];
+  OB:19,OBX:20,WHITE:21,ROOF:22,STONE:23,GLC:24,FINW:25,STONEW:26,DARK:27,SOLAR:28,SIGN0:29,RED:34,BEIGE:35,DOME:36,SIGN5:37,CPW:38,CPX:39,TERRA:40,TERRAX:41,BRG:42,CONC:43,CONCW:44,STUC:45,STUCX:46,SIGN6:47};
+const SIGNT=[29,30,31,32,33,37,47];
 // 칸 안 창 위치(m, 왼쪽 아래 기준 [x0,y0,x1,y1]). 낮 그림과 밤 발광 마스크가 같은 값을 쓴다
 const FULL=[[0.05,0.05,3.55,3.55]];
 const WINR={
   [TL.RB]:[[0.95,1.0,2.65,2.6]],[TL.RBW]:[[0.45,1.0,3.15,2.55]],[TL.DG]:FULL,[TL.BR]:[[0.5,1.1,3.1,2.9]],[TL.GR]:[[0.5,1.1,3.1,2.9]],
   [TL.WBAND]:[[0.0,1.0,3.6,2.7]],[TL.RB2]:[[0.3,1.05,3.3,2.55]],[TL.CU]:[[0.35,1.0,1.7,2.7],[1.9,1.0,3.25,2.7]],[TL.DM]:[[0,1.15,3.6,2.85]],
   [TL.FINB]:[[0,0.45,3.6,3.5]],[TL.SLIT]:[[0.55,0.5,1.05,3.3],[2.15,0.5,2.65,3.3]],[TL.GLASS]:FULL,[TL.TILE]:[[0.6,1.0,3.0,2.65]],
-  [TL.OB]:[[0.5,0.95,3.1,2.65]],[TL.GLC]:FULL,[TL.FINW]:[[0,0.4,3.6,3.5]],[TL.STONEW]:[[0.35,0.7,3.25,3.05]],[TL.CPW]:[[1.0,1.2,2.6,2.5]],[TL.TERRA]:[[0,1.1,3.6,2.4]],[TL.BRG]:[[0,1.0,3.6,2.8]]};
-const SIGNS=["18","19","20","21","22","23","24","25","25-1","26","27","28","29","56","141","142","143","46","65","66","69","139","139-1"];
+  [TL.OB]:[[0.5,0.95,3.1,2.65]],[TL.GLC]:FULL,[TL.FINW]:[[0,0.4,3.6,3.5]],[TL.STONEW]:[[0.35,0.7,3.25,3.05]],[TL.CPW]:[[1.0,1.2,2.6,2.5]],[TL.TERRA]:[[0,1.1,3.6,2.4]],[TL.BRG]:[[0,1.0,3.6,2.8]],[TL.CONCW]:[[0.6,1.0,3.0,2.5]],[TL.STUC]:[[1.1,1.0,2.5,2.6]]};
+const SIGNS=["18","19","20","21","22","23","24","25","25-1","26","27","28","29","56","141","142","143","46","65","66","69","139","139-1","45","47","48","48-1","61"];
 function tileUV(t,fu,fv){const col=t%NC,row=(t/NC)|0;return [(col+0.008+clamp(fu,0,1)*0.984)/NC,1-(row+1)/NC+(0.008+clamp(fv,0,1)*0.984)/NC];}
 function signUV(name,fu,fv){const i=Math.max(0,SIGNS.indexOf(name)),t=SIGNT[i>>2],sc=i&3;return tileUV(t,((sc&1)+fu)/2,((sc>>1)+fv)/2);}
 
@@ -161,6 +161,16 @@ function atlas(S){
     rect(0,0,BAYM,0.3,"#ece6dc");rect(0,2.4,BAYM,2.6,"#ece6dc");g.fillStyle="rgba(80,40,20,0.35)";for(let k=0;k<=6;k++)g.fillRect(PX(k*0.6),PY(BAYM),1,TW);grain(300,0.05);rm(0,0,BAYM,BAYM,170,0);};
   at(TL.TERRA,()=>{terra();win(0,1.1,3.6,2.4,{frame:"#e6e3dc",mull:3,depth:0.06});});
   at(TL.TERRAX,terra);
+  // 43, 44 베이지 노출 콘크리트(45동): 거푸집 판 줄, 쇠창살 창
+  const conc=()=>{rect(0,0,BAYM,BAYM,"#cbbfa8");for(let r=0;r<6;r++){const v=0.94+rnd()*0.08;rect(0,r*0.6,BAYM,r*0.6+0.6,`rgb(${196*v|0},${178*v|0},${148*v|0})`);}
+    g.fillStyle="rgba(90,80,64,0.3)";for(let r=0;r<=6;r++)g.fillRect(PX(0),PY(r*0.6),TW,1);for(let k=0;k<=3;k++)g.fillRect(PX(k*1.2),PY(BAYM),1,TW);
+    for(let i=0;i<18;i++){g.fillStyle="rgba(70,64,52,0.12)";g.fillRect(PX(rnd()*BAYM),PY(BAYM),1.5,TW*rnd());}grain(400,0.06);rm(0,0,BAYM,BAYM,220,0);};
+  at(TL.CONC,conc);
+  at(TL.CONCW,()=>{conc();win(0.6,1.0,3.0,2.5,{frame:"#5a5a56",mull:2,depth:0.14});g.fillStyle="#4b4a46";for(let x=0.75;x<3.0;x+=0.16)g.fillRect(PX(x),PY(2.5),1.6,1.5*mx);});
+  // 45, 46 크림 미장벽 + 붉은 창틀(48동)
+  const stuc=()=>{plain("#e2d0aa",900,0.05);rm(0,0,BAYM,BAYM,225,0);for(let i=0;i<6;i++){g.fillStyle="rgba(140,120,90,0.08)";g.fillRect(PX(rnd()*BAYM),PY(rnd()*1.2+0.2),20+rnd()*30,6+rnd()*10);}};
+  at(TL.STUC,()=>{stuc();rect(1.0,0.9,2.6,2.7,"#8e2f24");win(1.1,1.0,2.5,2.6,{frame:"#9a3326",mull:2,transom:0.7,sill:"#d8ccb4"});});
+  at(TL.STUCX,stuc);
   // 42 갈색 벽돌 허리벽 + 짙은 유리 띠(65 교수회관 위층)
   at(TL.BRG,()=>{bricks(0,BAYM,"#9a8676",[[138,84,62],[124,74,56],[150,94,70]]);rect(0,2.8,BAYM,3.0,"#cfc8be");
     win(0,1.0,3.6,2.8,{frame:"#3e4246",mull:3,depth:0.05,g0:"#5d6d74",g1:"#2f3c42",g2:"#1c2428",blind:false});rect(0,1.5,BAYM,1.56,"#9aa0a4");});at(TL.BEIGE,()=>{plain("#d8c6aa",400,0.05);});
@@ -482,6 +492,56 @@ SPEC["139-1"]=(A,b,P)=>{const M=frame(P);const ls=lowSide(M);const FH=3.9,nf=3;
   box(A,M.at(-M.len/2+2,0),YT+0.5,0.1,4,0.1,M.ry,TL.DARK);
   sign(A,"139-1",M.at(M.len/2-2.5,ls*(M.wid/2+0.02)),[M.ay[0]*ls,M.ay[1]*ls],YT-1.6,1.2);
   return {top:YT+0.65,fl:nf,r};};
+
+/* 45동 천문대(옛 천문 교육 동): 베이지 노출 콘크리트 3층, 1층 쇠창살 창, 가운데 탑(좁은 세로 유리), 입구 위 두꺼운 콘크리트 차양과 계단 */
+SPEC["45"]=(A,b,P)=>{const M=frame(P);const ls=lowSide(M);const FH=3.6,nf=3;
+  const r=slab(A,P,{nf,FH,seed:45,M,tile:c=>c.f<=0?(c.k%2?TL.CONCW:TL.CONC):(c.k%3===1?TL.CONCW:TL.CONC)});const YT=r.Y+nf*FH;capParapet(A,P,YT,0.8,TL.CONC,W1,TL.CONC);
+  const TP=blockPoly(M,M.len*0.18,6,ls,1.6,2);walls(A,TP,{Y0:r.Y,FH,fmin:r.fmin,f1:nf+1,tile:c=>(c.e.L<7&&c.f>=1)?TL.DG:TL.CONC,seed:451},null);capParapet(A,TP,YT+FH,0.6,TL.CONC,W1,TL.CONC);
+  const cq=M.at(-M.len*0.05,ls*(M.wid/2+1.6));box(A,cq,r.Y+3.3,6.5,0.9,3.2,M.ry,TL.CONC);steps(A,M,-M.len*0.05,ls,5.5,r.Y,4);
+  sign(A,"45",M.at(M.len*0.18+2,ls*(M.wid/2+1.62)),[M.ay[0]*ls,M.ay[1]*ls],YT+FH-1.5,0.9);
+  return {top:YT+FH+0.75,fl:nf,r};};
+/* 47동 기상관측소: 흰 패널 4층, 위 3개 층 앞으로 내민 흰 띠창 상자, 1층 필로티(흰 기둥, 유리), 옆 흰 막벽, 옥상 관측 기둥 */
+SPEC["47"]=(A,b,P)=>{const M=frame(P);const ls=lowSide(M);const FH=3.5,nf=4;
+  const r=slab(A,P,{nf,FH,seed:47,M,tile:c=>{if(c.e.L<15)return TL.WHITE;if(c.f<=0)return TL.GLASS;return TL.WBAND;}});const YT=r.Y+nf*FH;capParapet(A,P,YT,0.7,TL.WHITE,W1);
+  const L0=M.len*0.7;for(let f=1;f<nf;f++){const yb=r.Y+f*FH;const q=M.at(0,ls*(M.wid/2+0.45));
+    box(A,q,yb+0.85,L0,0.2,0.9,M.ry,TL.WHITE);box(A,q,yb+2.75,L0,0.3,0.9,M.ry,TL.WHITE);
+    for(const sg of [-1,1])box(A,M.at(sg*L0/2,ls*(M.wid/2+0.45)),yb+0.85,0.2,2.2,0.9,M.ry,TL.WHITE);
+    box(A,M.at(0,ls*(M.wid/2+0.85)),yb+1.05,L0-0.4,1.7,0.06,M.ry,TL.GLC,W1,true);}
+  columns(A,M,-M.len/2+3,M.len/2-3,M.len/4-1.5,ls,r.Y,r.Y+FH,0.45);
+  const tq=M.at(M.len*0.35,0);box(A,tq,YT+0.15,0.25,6,0.25,M.ry,TL.DARK,[1.3,1.3,1.3]);box(A,tq,YT+6,1.2,0.08,1.2,M.ry,TL.WHITE);
+  sign(A,"47",M.at(M.len/2-1.2,ls*(M.wid/2+0.02)),[M.ay[0]*ls,M.ay[1]*ls],YT-1.3,0.9);
+  return {top:YT+0.85,fl:nf,r};};
+/* 48동 지진관측소: 크림 미장 단층, 붉은 창틀, 얇은 처마 평지붕, 가운데 들인 입구 위 흰 판 차양과 넓은 계단 */
+SPEC["48"]=(A,b,P)=>{const M=frame(P);const ls=lowSide(M);const FH=4.0,nf=1;
+  const r=slab(A,P,{nf,FH,seed:48,M,tile:c=>c.f<0?TL.STUCX:(c.k%2?TL.STUC:TL.STUCX)});const YT=r.Y+nf*FH;
+  ring(A,P,0.25,YT,YT+0.55,YT+0.2,TL.STUCX,W1,0.25);ring(A,P,0.3,YT+0.55,YT+0.68,YT+0.55,TL.DARK,[1.2,1.2,1.2],0.25);roof(A,offsetPoly(P,-0.2),YT+0.2,TL.ROOF);
+  box(A,M.at(0,ls*(M.wid/2+1.2)),r.Y+3.0,4.5,0.3,2.4,M.ry,TL.WHITE);steps(A,M,0,ls,4.5,r.Y,4);
+  sign(A,"48",M.at(-2.2,ls*(M.wid/2+0.02)),[M.ay[0]*ls,M.ay[1]*ls],r.Y+2.0,0.6);
+  return {top:YT+0.68,fl:nf,r};};
+/* 48-1동 전파천문대: 붉은 벽돌 단층, 창마다 콘크리트 액자, 흰 콘크리트 차양 입구, 앞 벽돌 화단 담 */
+SPEC["48-1"]=(A,b,P)=>{const M=frame(P);const ls=lowSide(M);const FH=4.2,nf=1;
+  const r=slab(A,P,{nf,FH,seed:481,M,tile:c=>c.f<0?TL.RBX:(c.k%2?TL.RB:TL.RBX)});const YT=r.Y+nf*FH;capParapet(A,P,YT,0.5,TL.RBX,W1,TL.WHITE);
+  // 창 액자(내민 콘크리트 테): 긴 면 홀수 칸
+  for(const sg of [-1,1]){const nb=Math.max(1,Math.round(M.len/BAYM));for(let k=1;k<nb;k+=2){const s=-M.len/2+(k+0.5)*M.len/nb;const q=M.at(s,sg*(M.wid/2+0.12));
+      box(A,q,r.Y+2.6,2.0,0.18,0.3,M.ry,TL.WHITE);box(A,q,r.Y+0.85,2.0,0.12,0.3,M.ry,TL.WHITE);for(const d of [-0.95,0.95])box(A,M.at(s+d,sg*(M.wid/2+0.12)),r.Y+0.85,0.12,1.9,0.3,M.ry,TL.WHITE);}}
+  const sE=M.len*0.08;box(A,M.at(sE,ls*(M.wid/2+1.6)),r.Y+2.8,5,0.45,3.2,M.ry,TL.WHITE);box(A,M.at(sE+2.3,ls*(M.wid/2+3)),r.Y-0.3,0.35,3.4,0.35,M.ry,TL.WHITE);
+  steps(A,M,sE,ls,4.4,r.Y,3);for(const d of [5,8.5])box(A,M.at(sE+d,ls*(M.wid/2+2.2)),gh(...M.at(sE+d,ls*(M.wid/2+2.2)))-0.1,3.2,0.9,2.2,M.ry,TL.RBX);
+  sign(A,"48-1",M.at(-M.len/2+2.5,ls*(M.wid/2+0.02)),[M.ay[0]*ls,M.ay[1]*ls],r.Y+2.6,0.9);
+  return {top:YT+0.65,fl:nf,r};};
+/* 61동 기초교육원(학부대학): 연녹색 유리 커튼월 + 밝은 회색 석재 4층, 앞 2개 층 높이 회색 석재 문틀 매스와 유리 로비, 위 흰 퍼걸러 차양, 넓은 계단 */
+SPEC["61"]=(A,b,P)=>{const M=frame(P);const ls=lowSide(M);const FH=3.9,nf=4;
+  const tile=c=>{if(c.f<0)return TL.STONE;if(c.e.L<12)return TL.SLIT;if(c.f===0)return TL.GLASS;return (c.k%4===0)?TL.SLIT:TL.GLC;};
+  const r=slab(A,P,{nf,FH,seed:61,M,tile});const YT=r.Y+nf*FH;capParapet(A,P,YT,0.7,TL.WHITE,W1);
+  // 앞 석재 문틀 매스(2개 층), 안쪽 유리, 위 판
+  const sF=-M.len*0.2,wF=14;const FP=blockPoly(M,sF,wF,ls,3.2,0.5);
+  walls(A,FP,{Y0:r.Y,FH,fmin:r.fmin,f1:2,tile:c=>(c.e.L>10&&c.f>=0)?TL.GLASS:TL.STONEW,seed:611},null);capParapet(A,FP,r.Y+2*FH,0.6,TL.WHITE,W1);
+  box(A,M.at(sF,ls*(M.wid/2+3.6)),r.Y+2*FH-0.6,wF+0.6,0.6,0.8,M.ry,TL.DARK,[0.55,0.75,1.4]);
+  // 위 퍼걸러: 앞 쪽 흰 보 격자(지붕 위 기둥)
+  const pl=M.len*0.55;for(let s=-pl/2;s<=pl/2+0.01;s+=1.6)bar(A,M.at(s,ls*(M.wid/2+2.5)),M.at(s,0),YT+3.2,0.22,0.35,TL.WHITE);
+  bar(A,M.at(-pl/2,ls*(M.wid/2+2.5)),M.at(pl/2,ls*(M.wid/2+2.5)),YT+3.55,0.4,0.5,TL.WHITE);for(const s of [-pl/2,0,pl/2])box(A,M.at(s,ls*(M.wid/2-0.5)),YT+0.15,0.35,3.4,0.35,M.ry,TL.WHITE);
+  steps(A,M,sF,ls,wF-2,r.Y,5);
+  sign(A,"61",M.at(M.len/2-2,ls*(M.wid/2+0.02)),[M.ay[0]*ls,M.ay[1]*ls],YT-1.6,1.1);
+  return {top:YT+4.05,fl:nf,r};};
 
 /* ───────── b.mesh 바꿔 끼우기 ───────── */
 function useMesh(b,geo,mat){if(b.bldGeo){try{b.bldGeo.near&&b.bldGeo.near.dispose();b.bldGeo.far&&b.bldGeo.far.dispose();}catch(e){}b.bldGeo=null;}

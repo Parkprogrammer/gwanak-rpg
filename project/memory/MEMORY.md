@@ -30,3 +30,4 @@
 - [gwanak-quest-nav](gwanak-quest-nav.md) — 퀘스트 길찾기 quest-nav.js: 추적기·바닥 경로·자동 이동(G)·걷기/셔틀/택시 비교·지도 웨이포인트, window.QuestNav.register로 목표 넣기
 - [gwanak-roads](gwanak-roads.md) — 도로·보도 roads.js: OSM 차선 수 폭 아스팔트·차선, 연석 인도·둥근 모서리·경사로, 횡단보도·보행 신호, NPC 인도 보행 그래프, window.Roads(laneOffset·offsetPath), ?roads=0
 - [gwanak-render](gwanak-render.md) — 렌더 품질 render.js(three.min.js 바로 뒤): 하늘·구름·별·달, 높이 안개·대기 원근, 시간대 조명·노출, 그림자 범위, 높음 후처리, 나무 바람·풀, 눈·번개, 품질 자동/낮음/보통/높음(?gfx=0 끔), tests/gfxshots.js
+- [gwanak-memes](gwanak-memes.md) — 밈·유머 memes.js: 2024~2026 유행어·고전 밈 45개·대사 103줄·아재개그 59개, 아재 교수 퀴즈, 밈 사건 16·이스터에그 11, 출처·빈도 규칙·금지 소재

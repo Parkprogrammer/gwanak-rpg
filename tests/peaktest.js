@@ -1,4 +1,4 @@
-// 고레벨 성장 스모크(rpg-peak.js): 곡선과 상한, 전문화, 명성 적립과 배분, 주간 도전 하나 완료, 연쇄 보스 적 구성, 탐험 코스, 새 학기, 저장 왕복
+// 고레벨 성장 스모크(rpg-peak.js, 브라우저). 빠른 검증은 node tests/peaknode.js: 곡선과 상한, 전문화, 명성 적립과 배분, 주간 도전 하나 완료, 연쇄 보스 적 구성, 탐험 코스, 새 학기, 저장 왕복
 // 사용: node tests/run.js tests/peaktest.js [출력폴더]
 const {chromium}=require('playwright');
 const URL=process.argv[2]+'?rpg=1&role=grad&server=off&gfx=low',OUT=process.argv[3]||'.';
@@ -12,7 +12,7 @@ const r=await p.evaluate(async()=>{const g=__g,K=Peak,A=RPG._,R=__rpg,o={};g.clo
   R.lv=10;o.n10=A.need();R.lv=11;o.n11=A.need();R.lv=30;o.n30=A.need();o.cap=A.LVCAP;
   // 고레벨 상태 강제
   R.lv=16;R.xp=0;K.tick();
-  o.pickLow=K.pickSpec('lab');o.spec=K.Z.spec.grad;o.specN=(K.specOf()||{}).n;
+  o.pickLow=K.pickSpec('lab')&&!!K.Z.jq.grad;K.Z.jq.grad=null;K.ceremony(1,'lab');g.closeCard();R.queue.length=0;o.spec=K.Z.spec.grad;o.specN=(K.specOf()||{}).n;
   const p0=R.s.paper||0;K.tick();R.s.paper=p0+5;K.tick();o.paperGain=Math.round((R.s.paper-p0)*100)/100;
   // 전문 기술(Lv 18, 연구실)
   R.lv=18;g.P.inside=R.lab;const out=K.useAct(R.lab);o.act=!!out;o.act2=K.useAct(R.lab);g.closeCard();g.P.inside=null;

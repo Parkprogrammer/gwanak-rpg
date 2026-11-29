@@ -230,7 +230,7 @@ const confirmSafe=()=>true;
 function levelUp(lv){const pool=Object.keys(PERKS).filter(k=>!R.perks.has(k)&&(!PERKS[k].role||PERKS[k].role===R.role));
   const opts=[];while(opts.length<3&&pool.length){const i=Math.floor(rr()*pool.length);opts.push(pool.splice(i,1)[0]);}
   if(!opts.length){/* 특성을 다 모았을 때 빈 카드가 뜨던 문제: 안내와 닫기 버튼 */
-    G.cardOpen("레벨 업! Lv "+lv,"특성을 모두 모았어요",`<p>고를 특성이 더 없어요. Lv 15부터는 역할 카드의 🏔️ 고학년 수첩에서 전문화를, Lv 20부터는 명성과 고레벨 도전을 이어 가세요.</p>`);
+    G.cardOpen("레벨 업! Lv "+lv,"특성을 모두 모았어요",`<p>고를 특성이 더 없어요. Lv 10부터는 역할 카드의 🏔️ 고학년 수첩에서 전직을, Lv 20부터는 명성과 고레벨 도전을 이어 가세요.</p>`);
     G.act("계속",G.closeCard,true);st(20);X("levelUp",lv);G.badge("lv"+lv,"레벨 "+lv);return;}
   G.cardOpen("레벨 업! Lv "+lv,"특성 하나를 고르세요",`<div class="perks" id="perkGrid"></div>`);
   for(const k of opts){const b=document.createElement("button");b.type="button";b.innerHTML=`<b>${E(PERKS[k].n)}</b><br><small>${E(PERKS[k].d)}</small>`;

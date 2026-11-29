@@ -2,14 +2,15 @@
    사용자 "레벨링 시스템도 좀 더 고레벨을 위한 것도 만들고, 컨텐츠를 보강하자".
    진단(2026-11-29): 레벨 상한 없음, 특성은 Lv 10 무렵 바닥남(빈 카드), 신분 등급은 Lv 13에서 끝, Lv 20부터는 할 일이 같은 일의 반복뿐.
    여기서 붙이는 것(새 화면은 '🏔️ 고학년 수첩' 카드 하나, 나머지는 기존 카드, 건물 카드, 알림, 추적기에 붙는다):
-   1) 전문화 (Lv 15): 신분마다 두 갈래. 갈래마다 상시 효과 1개, 하루 한 번 쓰는 전문 기술 1개(Lv 18), 마무리 능력치(Lv 25), 칭호.
-      다시 고르기는 200,000원. 신분증마다 따로(대학원생은 연구, 교수는 교육 같은 식으로 섞어 키울 수 있다).
+   1) 전직: 1차(Lv 10) 신분마다 두 갈래, 2차(Lv 25) 갈래마다 상위 직업. 전직마다 그 직업다운 시험 2~3단계(실제 캠퍼스 장소, 추적기에 뜸),
+      전직식(카드, 칭호, 차림 변화). 1차: 상시 효과와 하루 한 번 전문 기술, 2차: 추가 상시 효과와 능력치 +3. 갈래 바꾸기 200,000원.
+      진로 전직: 새내기→대학원생, 대학원생→교수, 등산객→지킴이, 라이더→셔틀 기사 등. 1차 전직 뒤 Lv 20(또는 2차 전직)이면 새 신분증을 Lv 10에서 시작.
    2) 명성 (Lv 20): 그 뒤로 얻는 경험치의 30%가 명성으로도 쌓이고, 레벨 상한(Lv 40)에서는 100%가 명성으로 간다. 800점마다 명성 등급 하나,
       등급마다 명성 점수 1점을 작은 보너스 6갈래(갈래마다 10점 상한)에 나눠 넣는다. 등급은 끝없이 오르고 효과는 작게 묶인다.
    3) 고레벨 도전 (Lv 20): 주간 도전 3개(14종에서 주마다 돌아가며, 세이브마다 다른 순서), 기말 주간 연쇄 보스(기존 보스 셋을 이어 싸움,
       보통/어려움/악몽), 숨은 탐험 4코스(야간 능선 종주, 새벽 캠퍼스 종단, 순환도로 한 바퀴, 전망 포인트 순례)의 게임 시간 기록.
    4) 위신: 명성 칭호, 꾸미기 해금(왕관, 망토, 메달을 다른 길로도), 탈것 도장 3종(경차나 세단을 가진 사람만), 명예의 벽(이 기기 기록).
-   5) 새 학기: 4주(28일)를 살고 Lv 15가 넘은 캐릭터는 '다음 학기'로 넘어간다. 레벨, 전문화, 명성은 그대로, 학기 유산(작은 영구 보너스) 하나를
+   5) 새 학기: 4주(28일)를 살고 Lv 10이 넘은 캐릭터는 '다음 학기'로 넘어간다. 레벨, 전직, 명성은 그대로, 학기 유산(작은 영구 보너스) 하나를
       고르고, 2학기부터만 나오는 사건 카드 8장과 명성 +10%/학기(최대 +30%)가 열린다.
    곡선: rpg.js need()는 Lv 10까지 60+40×Lv, 그 뒤 460+20×(Lv−10), 상한 Lv 40. balance.js 곡선 계수 0.1→0.03.
    저장 RPGSave.register("peak"). 보상은 Balance.grant. 기록은 치트를 쓴 판이면 명예의 벽에 '치트'로 표시하고 기기 기록에는 안 올린다.
@@ -26,17 +27,17 @@ const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=M
 const won=n=>Math.round(n).toLocaleString()+"원";
 let G=null,A=null,R=null,X=null;
 const day=()=>G.dayIdx(),H=()=>G.hourOf();
-const LVCAP=40,SPEC_LV=15,ACT_LV=18,CAP_LV=25,PEAK_LV=20,RN_NEED=800,RN_RATE=0.3,RESPEC=200000;
+const LVCAP=40,SPEC_LV=10,ACT_LV=10,CAP_LV=25,PEAK_LV=20,RN_NEED=800,RN_RATE=0.3,RESPEC=200000;
 
 /* ───────── 상태 ───────── */
 const fresh=()=>({v:1,spec:{},actDay:{},rn:{pts:0,rank:0,free:0,a:{sta:0,luck:0,gig:0,study:0,xp:0,morn:0}},
   wk:{w:-1,ids:[],base:{},done:{}},wkAll:0,wkTotal:0,medals:0,walk:0,
   raid:{day:-1,best:{},clears:0,tier:0,wkClear:-1},exp:{run:null,best:{},clears:{}},
-  sem:{n:1,legacy:[],offered:0},skin:null,hall:[],titles:[]});
+  sem:{n:1,legacy:[],offered:0},skin:null,hall:[],titles:[],jq:{},adv:{},career:{}});
 let Z=fresh();
 const roleSpec=()=>R&&R.started?Z.spec[R.role]||null:null;
 
-/* ───────── 전문화 ─────────
+/* ───────── 전직 갈래(1차) ─────────
    p: 상시 효과 {study, paper, prop, climb, gig, sta, luck, met, guide, lect, desk, fix}
    act: 하루 한 번. at(b)이면 그 건물 카드에, 아니면 수첩 카드에서. cap: Lv 25 능력치 */
 const inLib=b=>b&&(b===G.LIB||(G.LIBS||[]).includes(b));
@@ -100,11 +101,11 @@ const LEGACY={
  notes:{n:"선배의 노트",d:"공부 인정 +5%",b:{study:0.05}},legs:{n:"단련된 다리",d:"체력 소모 −4%",b:{sta:0.04}},
  friends:{n:"넓은 인맥",d:"사건 운 +2%",b:{luck:0.02}},thrift:{n:"알뜰한 손",d:"알바 수입 +5%",b:{gig:0.05}},
  veteran:{n:"관록의 학번",d:"경험치 +3%",b:{xp:0.03}}};
-/* 상시 효과 합: 전문화 + 명성 + 학기 유산 */
-function bon(k){let v=0;const s=specOf();if(s&&s.p[k])v+=s.p[k];
+/* 상시 효과 합: 전직 + 명성 + 학기 유산 */
+function bon(k){let v=0;const s=specOf();if(s&&s.p[k])v+=s.p[k];if(s&&Z.adv[R.role]&&JOBX[s.id]&&JOBX[s.id].p2[k])v+=JOBX[s.id].p2[k];
   if(RN[k])v+=(Z.rn.a[k]||0)*RN[k].per;
   for(const id of Z.sem.legacy){const l=LEGACY[id];if(l&&l.b[k])v+=l.b[k];}return v;}
-function capStat(k){const s=specOf();return s&&R.lv>=CAP_LV&&s.cap[k]?s.cap[k]:0;}
+function capStat(k){const s=specOf();return s&&Z.adv[R.role]&&s.cap[k]?s.cap[k]:0;}
 
 /* ───────── 알림, 보상 ───────── */
 function note(title,text,type,act){if(QUIET)return;try{if(window.Notify&&Notify.push){Notify.push({type:type||"reward",title,text:text||"",icon:"🏔️",priority:2,key:"peak:"+title,action:act||(()=>card())});return;}}catch(_){}G.toast(title+(text?", "+text:""));}
@@ -222,6 +223,106 @@ function expTick(){const run=Z.exp.run;if(!run)return;const e=EXPS[run.id],pts=e
   if(Object.keys(EXPS).every(k=>Z.exp.clears[k]))title("관악의 모든 길을 걸은");
   note(`${e.e} ${e.n} 완주! ${mins}분`,`${nb?"새 기록! ":""}경험치 +${r.xp||0}${first?", 명성 +250":""}`);}
 
+/* ───────── 전직 (1차 Lv 10, 2차 Lv 25) ─────────
+   1차 전직 = 위 SPECS의 갈래. 전직 시험(2단계)을 끝내면 전직식: 칭호, 차림 변화, 상시 효과와 전문 기술.
+   2차 전직 = 갈래마다 상위 직업 하나. 시험 3단계 뒤 전직식: 칭호, 차림, 추가 상시 효과 p2와 능력치 cap.
+   시험 단계 k: go(그 자리에 가기), do(그 자리 건물 카드에서 과제 버튼), cnt(값을 goal만큼 더 올리기). */
+const bld=d=>T(()=>G.BYDONG.get(String(d))||G.BYDONG.get(+d),null);
+const tgP={lib:()=>G.LIB,su:()=>G.SU,admin:()=>G.ADMIN,lab:()=>R.lab||(G.LABS||[])[0],office:()=>R.office||(G.LECTS||[])[0],
+  lect:()=>({pred:b=>(G.LECTS||[]).includes(b),label:"강의동 아무 곳"}),food:()=>({pred:b=>(G.FOODS||[]).includes(b),label:"식당 아무 곳"}),
+  any:()=>({pred:b=>!!b,label:"건물 아무 곳"}),eng:()=>bld(301)||G.LIB,kyu:()=>bld(103)||G.LIB,dorm:()=>(G.DORMS||[])[0],
+  gate:()=>({c:G.GATE,label:"정문",r:30,point:true}),budle:()=>T(()=>{const a=G.BUDLE.p;return {c:[a.reduce((s,q)=>s+q[0],0)/a.length,a.reduce((s,q)=>s+q[1],0)/a.length],label:"버들골",r:60,point:true};},null)||({c:G.GATE,label:"정문",r:30,point:true}),
+  yaksu:()=>{const p=poi(/^약수정$/,"약수정 쉼터");return p&&{...p,point:true};},pagoda:()=>{const p=poi(/^파고다쉼터$/,"파고다쉼터");return p&&{...p,point:true};},
+  camp:()=>{const p=poi(/제4야영장/,"관악산 제4야영장");return p&&{...p,point:true};},top:()=>({...topPt(),point:true})};
+const cV={study:()=>+(R.cnt.study||0),paper:()=>+(R.s.paper||0),prop:()=>+(R.s.prop||0),met:()=>metN(),gig:()=>T(()=>Gigs.S.total,0)||0,lect:()=>+(R.cnt.lect||0),
+  desk:()=>+(R.cnt.desk||0),fix:()=>+(R.cnt.fix||0),guide:()=>+(R.cnt.guide||0),climb:()=>+(R.climb||0),walk:()=>Z.walk,serve:()=>T(()=>RPGLife.L().cook.serve,0)||0};
+const go=(at,d)=>({k:"go",at,d}),cnt=(c,goal,d)=>({k:"cnt",c,goal,d}),dd=(at,d,fx)=>({k:"do",at,d,fx});
+const task=(m,txt)=>()=>{G.skipMinutes(m);A.st(-6);return txt;};
+const JOBX={
+ ace:{q1:[cnt("study",90,"중앙도서관에서 90분 공부"),dd("lect","강의동에서 질문 노트 제출",task(30,"교수님이 노트 끝에 '좋은 질문'이라고 적어 주셨다."))],
+  n2:"조기 졸업 후보",t2:"조기 졸업 후보",p2:{study:0.1},o1:{hand:"book"},o2:{hat:"gradcap"},
+  q2:[cnt("study",300,"한 학기치 공부 300분"),go("kyu","규장각에서 옛 책 열람"),dd("lib","중앙도서관에서 졸업 논술 모의시험",task(90,"마지막 줄까지 썼다. 손목이 얼얼하다."))]},
+ hub:{q1:[cnt("met",5,"새 얼굴 5명 만나기"),dd("su","학생회관에서 동아리 연합 회의",task(40,"회의록에 내 이름이 세 번 나왔다."))],
+  n2:"축제 기획단장",t2:"축제 기획단장",p2:{luck:0.03},o1:{neck:"lanyard"},o2:{hand:"megaphone"},
+  q2:[cnt("met",10,"새 얼굴 10명 더"),go("budle","버들골 잔디에서 번개 모임"),dd("su","학생회관에서 축제 기획안 발표",task(60,"박수가 길었다. 예산은 짧았다."))]},
+ lab:{q1:[cnt("paper",10,"논문 진척 10%"),dd("lab","연구실에서 실험 노트 정리",task(40,"반년치 노트에 색인이 생겼다."))],
+  n2:"박사후 연구원 후보",t2:"포닥 후보",p2:{paper:0.15},o1:{fit:"labcoat"},o2:{face:"roundglass"},
+  q2:[cnt("paper",25,"논문 진척 25% 더"),go("lib","중앙도서관에서 학술 자료 검색"),dd("eng","공대 세미나실에서 공개 발표",task(60,"질문 세 개를 모두 받아냈다."))]},
+ ind:{q1:[cnt("gig",50000,"일해서 50,000원 벌기"),dd("lab","연구실에서 기업 회의 자료 준비",task(40,"슬라이드 마지막 장에 회사 로고가 들어갔다."))],
+  n2:"창업 연구원",t2:"실험실 창업가",p2:{gig:0.1},o1:{fit:"blazer"},o2:{hand:"laptop"},
+  q2:[cnt("gig",150000,"일해서 150,000원 더"),go("eng","공대에서 시제품 시연"),dd("admin","행정관에 산학 계약서 제출",task(40,"도장 여섯 개를 받았다."))]},
+ res:{q1:[cnt("paper",10,"논문 진척 10%"),dd("office","연구실에서 연구 계획서 정리",task(40,"다음 3년이 표 한 장에 들어갔다."))],
+  n2:"연구소장",t2:"연구소장",p2:{prop:0.15},o1:{face:"roundglass"},o2:{neck:"necktie"},
+  q2:[cnt("prop",40,"제안서 40% 더"),go("lib","중앙도서관에서 선행 연구 정리"),dd("admin","행정관에서 연구소 설립 심사",task(60,"심사위원들이 고개를 끄덕였다."))]},
+ edu:{q1:[cnt("lect",2,"강의 2번 하기"),dd("lect","강의동에서 강의 자료 공개",task(30,"수강생 게시판에 감사 글이 올라왔다."))],
+  n2:"올해의 명강의 교수",t2:"올해의 명강의",p2:{lect:0.1},o1:{neck:"necktie"},o2:{neck:"medal"},
+  q2:[cnt("lect",5,"강의 5번 더"),go("su","학생회관에서 학생 간담회"),dd("lect","강의동에서 공개 특강 리허설",task(60,"빈 강의실에서 혼자 박수를 쳤다."))]},
+ desk:{q1:[cnt("desk",10,"민원 10건 처리"),dd("admin","행정관에서 규정집 개정안 검토",task(40,"모순되는 조항 두 개를 찾아냈다."))],
+  n2:"행정의 달인",t2:"행정의 달인",p2:{luck:0.03},o1:{neck:"lanyard"},o2:{hand:"folder"},
+  q2:[cnt("desk",25,"민원 25건 더"),go("su","학생회관에서 현장 상담"),dd("admin","행정관에서 창구 매뉴얼 작성",task(60,"신규 직원이 읽고 바로 따라 했다."))]},
+ fac:{q1:[cnt("fix",3,"시설 고장 3건 처리"),dd("any","아무 건물에서 배전반 점검",task(40,"차단기 하나가 미리 나갔다. 다행히 지금."))],
+  n2:"시설 총괄",t2:"시설 총괄",p2:{sta:0.05},o1:{hat:"hardhat"},o2:{neck:"whistle"},
+  q2:[cnt("fix",8,"시설 고장 8건 더"),go("eng","공대 기계실 순회"),dd("admin","행정관에 시설 보고서 제출",task(40,"보고서가 내년 예산안에 그대로 실렸다."))]},
+ keeper:{q1:[go("yaksu","약수정 쉼터까지 오르기"),cnt("guide",2,"길 안내 2번")],
+  n2:"관악산 숲 해설가",t2:"숲 해설가",p2:{luck:0.03},o1:{hat:"hikerhat"},o2:{neck:"whistle"},
+  q2:[go("pagoda","파고다쉼터 들르기"),go("camp","제4야영장 둘러보기"),cnt("climb",400,"오르막 400m")]},
+ rock:{q1:[cnt("climb",200,"오르막 200m"),go("top","능선 최고 지점")],
+  n2:"암벽 등반 리더",t2:"바위의 대장",p2:{climb:0.15},o1:{back:"bigpack"},o2:{hand:"poles"},
+  q2:[cnt("climb",600,"오르막 600m 더"),go("camp","제4야영장에서 장비 점검"),go("top","능선 최고 지점에 다시")]},
+ bolt:{q1:[cnt("walk",3000,"3km 달리기"),go("gate","정문 찍고 오기")],
+  n2:"관악 퀵 레전드",t2:"퀵 레전드",p2:{sta:0.05},o1:{hat:"helmet"},o2:{fx:"fxstar"},
+  q2:[cnt("walk",10000,"10km 더"),go("eng","공대 꼭대기 배달"),go("dorm","기숙사 배달")]},
+ regular:{q1:[cnt("gig",30000,"일해서 30,000원"),dd("food","식당에서 단골 인사",task(30,"사장님이 내 이름을 외웠다."))],
+  n2:"배달 동네 대장",t2:"동네 대장",p2:{gig:0.08},o1:{back:"bag"},o2:{hand:"shopbag"},
+  q2:[cnt("gig",120000,"일해서 120,000원 더"),go("su","학생회관 단골 모임"),dd("food","식당에서 단골 장부 정리",task(40,"단골이 마흔 명이 넘었다."))]},
+ taste:{q1:[cnt("serve",20,"20명 배식"),dd("food","식당에서 신메뉴 시식회",task(40,"남긴 사람이 한 명도 없었다."))],
+  n2:"학식 총괄 셰프",t2:"총괄 셰프",p2:{luck:0.03},o1:{hat:"chefcap"},o2:{neck:"medal"},
+  q2:[cnt("serve",60,"60명 더 배식"),go("su","학생회관 식당 견학"),dd("food","식당에서 한 주 식단 짜기",task(60,"영양사님이 그대로 쓰겠다고 했다."))]},
+ swift:{q1:[cnt("serve",20,"20명 배식"),dd("food","식당에서 배식 동선 다시 짜기",task(30,"줄이 1분 빨라졌다."))],
+  n2:"배식 지휘관",t2:"배식 지휘관",p2:{sta:0.05},o1:{fit:"apron"},o2:{neck:"whistle"},
+  q2:[cnt("serve",60,"60명 더 배식"),go("dorm","기숙사 식당 지원"),dd("food","식당에서 러시 훈련",task(40,"신입이 국자를 제대로 잡았다."))]},
+ field:{q1:[cnt("walk",3000,"3km 걷기"),cnt("climb",100,"오르막 100m")],
+  n2:"현장 반장",t2:"현장 반장",p2:{sta:0.05},o1:{fit:"track"},o2:{hat:"cap"},
+  q2:[cnt("walk",10000,"10km 더"),cnt("climb",300,"오르막 300m 더"),go("gate","정문에서 마무리")]},
+ people:{q1:[cnt("met",5,"새 얼굴 5명"),go("su","학생회관 들르기")],
+  n2:"동네 대표",t2:"동네 대표",p2:{luck:0.03},o1:{hand:"coffee"},o2:{neck:"scarf"},
+  q2:[cnt("met",12,"새 얼굴 12명 더"),go("budle","버들골에서 모임"),dd("su","학생회관에서 동네 회의",task(40,"안건 세 개가 다 통과됐다."))]}};
+const advOf=()=>R&&R.started&&!!Z.adv[R.role]&&!!specOf();
+const jobName=()=>{const s=specOf();if(!s)return null;return advOf()?JOBX[s.id].n2:s.n;};
+const tgOf=st=>T(()=>tgP[st.at](),null);
+function atTg(tg){if(!tg)return false;const P=G.P;if(tg.pred)return !!P.inside&&tg.pred(P.inside);if(!tg.point&&(G.B||[]).includes(tg))return P.inside===tg||(!P.inside&&Math.hypot(P.x-tg.c[0],P.z-tg.c[1])<30);return near(tg,tg.r);}
+const tgLabel=tg=>tg?(tg.label||tg.name||""):"";
+function jqStart(stage,id){const s=specsFor(R.role).find(x=>x.id===id);if(!s)return false;const q=JOBX[id]["q"+stage];Z.jq[R.role]={stage,id,i:0,base:null};jqBase();
+  note(`📜 ${stage}차 전직 시험: ${stage===1?s.n:JOBX[id].n2}`,`${q.length}단계. 첫 과제: ${q[0].d}`,"quest");return true;}
+function jqBase(){const j=Z.jq[R.role];if(!j)return;const st=JOBX[j.id]["q"+j.stage][j.i];j.base=st&&st.k==="cnt"?T(()=>cV[st.c](),0):null;}
+function jqStep(){const j=Z.jq[R.role];return j?JOBX[j.id]["q"+j.stage][j.i]:null;}
+function jqProg(){const j=Z.jq[R.role],st=jqStep();if(!st||st.k!=="cnt")return 0;return Math.max(0,T(()=>cV[st.c](),0)-(j.base||0));}
+function jqAdvance(){const j=Z.jq[R.role];const q=JOBX[j.id]["q"+j.stage];j.i++;if(j.i>=q.length){Z.jq[R.role]=null;if(QUIET)ceremonyApply(j.stage,j.id);else R.queue.push(()=>ceremony(j.stage,j.id));return;}
+  jqBase();note(`📜 전직 시험 ${j.i}/${q.length} 통과`,`다음: ${q[j.i].d}`,"quest");}
+function jqTick(){const st=jqStep();if(!st)return;if(st.k==="cnt"&&jqProg()>=st.goal)jqAdvance();else if(st.k==="go"&&atTg(tgOf(st)))jqAdvance();}
+function ceremonyApply(stage,id){const s=specsFor(R.role).find(x=>x.id===id),x=JOBX[id];if(stage===1){const was=Z.spec[R.role];Z.spec[R.role]=id;if(was!==id)Z.adv[R.role]=0;title(s.t,true);}
+  else{Z.adv[R.role]=1;title(x.t2,true);}
+  const o=x["o"+stage]||{};const prev={};const C=window.Custom;if(C&&C.set&&C.S){for(const k in o){prev[k]=C.S[k];T(()=>C.set(k,o[k]));}}
+  gr("quest","peak:job"+stage+":"+id,{xp:stage===1?200:400,why:"전직 퀘스트"});if(stage===2)addRn(300);return prev;}
+function ceremony(stage,id){const s=specsFor(R.role).find(x=>x.id===id),x=JOBX[id];const ro=T(()=>A.roleOf(),{icon:"",name:""});
+  const prev=ceremonyApply(stage,id);const nm=stage===1?s.n:x.n2;const changed=Object.keys(prev).filter(k=>T(()=>Custom.S[k],null)!==prev[k]);
+  try{window.__audio&&__audio.play("levelup");}catch(_){}G.post("관악당봇",`${ro.name} 한 명이 '${nm}'(으)로 전직했습니다`);
+  const ab=stage===1?`상시: ${s.pd}<br>전문 기술(하루 한 번): ${E(s.act.n)}, ${E(s.act.w)}`:`추가 상시: ${Object.entries(x.p2).map(([k,v])=>PK[k]+" +"+Math.round(v*100)+"%").join(", ")}<br>능력치: ${Object.entries(s.cap).map(([k,v])=>({INT:"지능",STA:"체력",CHA:"매력",LUK:"운"})[k]+" +"+v).join(", ")}`;
+  G.cardOpen(`🎖️ ${stage}차 전직식`,`${ro.icon} ${ro.name} → ${nm}`,`<p>${stage===1?"시험지를 걷어 간 선배가 어깨를 툭 친다. \"이제 너도 이쪽 사람이네.\"":"강당 맨 앞줄에 이름표가 붙어 있다. 박수 소리 사이로 이름이 불린다."}</p><p><b>칭호 「${E(stage===1?s.t:x.t2)}」</b></p><p class="note">${ab}</p>${changed.length?`<p class="note">차림이 바뀌었다(꾸미기에서 언제든 되돌릴 수 있다).</p>`:""}`);
+  if(changed.length)G.act("차림은 원래대로",()=>{for(const k of changed)T(()=>Custom.set(k,prev[k]));G.closeCard();});G.act("고맙습니다",G.closeCard,true);}
+const PK={study:"공부 인정",paper:"논문",prop:"제안서",climb:"오르막",gig:"알바 수입",sta:"체력 아끼기",luck:"사건 운",lect:"강의평가"};
+/* 진로 전직: 다른 신분으로 갈아타며 Lv 10에서 시작(1차 전직 바로 가능) */
+const CAREER=[{from:"student",to:"grad",n:"대학원 진학"},{from:"grad",to:"prof",n:"교수 임용"},{from:"hiker",to:"guard",n:"캠퍼스 지킴이 특채"},{from:"rider",to:"driver",n:"셔틀 기사 채용"},{from:"gosi",to:"alum",n:"합격하고 동문으로"},{from:"exchange",to:"grad",n:"관악 대학원 진학"}];
+const lvOfId=id=>R.started&&R.role===id?R.lv:T(()=>window.__rpgid.wallet[id].lv,0)||0;
+const careerOk=c=>R.started&&R.role===c.from&&!!Z.spec[c.from]&&(Z.adv[c.from]||R.lv>=20)&&!Z.career[c.to]&&!!T(()=>A.ROLES[c.to],null);
+function career(c){if(!careerOk(c))return false;const tl=lvOfId(c.to);const J=window.__rpgid;
+  if(tl>=10){Z.career[c.to]={lv:10,done:true};addRn(300);note(`🛤️ ${c.n}`,"이미 그 신분증이 있어 명성 +300으로 대신");return true;}
+  Z.career[c.to]={lv:10,done:false};T(()=>J.unlocked.add(c.to));title(`${c.n}의 길`);
+  if(!QUIET){const ro=A.ROLES[c.to];G.cardOpen(`🛤️ 진로 전직: ${c.n}`,`${ro.icon} ${ro.name} 신분증 발급`,`<p>쌓아 온 경험이 새 자리로 이어진다. 새 신분증은 Lv 10에서 시작해 바로 1차 전직을 할 수 있다. 지금 신분증도 그대로 남는다.</p>`);
+    G.act("지갑 열기",()=>T(()=>RPGJobs.wallet()),true);G.act("나중에",G.closeCard);}
+  return true;}
+function careerTick(){const c=Z.career[R.role];if(c&&!c.done){if(R.lv<c.lv){R.lv=c.lv;R.xp=0;}c.done=true;note("🛤️ 진로 전직 완료",`Lv ${c.lv}에서 시작. 고학년 수첩에서 1차 전직을 고르세요`);}}
+
 /* ───────── 명예의 벽 ───────── */
 const HALL_LS="gwanak.peak.hall.v1";
 function record(kind,what,v,unit){const ent={kind,what,v,unit,d:day(),role:R.role,lv:R.lv,cheat:cheat(),multi:multi()};
@@ -248,7 +349,7 @@ function skinTick(){const D=T(()=>Vehicles._D,null);if(!D||!D.on||!D.mesh)return
   if(!skinMats[want]){const k=m.__mat0.clone();k.color.set(SKINS[want].c);if(k.emissive)k.emissive.set(SKINS[want].em);skinMats[want]=k;}m.material=skinMats[want];m.__peak=want;}
 function hookCustom(){const C=window.Custom;if(!C||!C.UNLOCK||C.UNLOCK.__peak)return;C.UNLOCK.__peak=1;
   const or=(id,txt,f)=>{const o=C.UNLOCK[id];if(!o)return;C.UNLOCK[id]=[o[0].replace(/ 열려요$/,"")+", 또는 "+txt+" 열려요",()=>{try{if(o[1]())return true;}catch(_){}return T(f,false);}];};
-  or("crown","명성 10등급이면",()=>Z.rn.rank>=10);or("cape","전문화하고 Lv 25가 되면",()=>!!roleSpec()&&R.lv>=CAP_LV);or("medal","주간 도전을 4개 해내면",()=>Z.wkTotal>=4);or("wings","숨은 탐험을 완주하면",()=>Object.keys(Z.exp.clears).length>=1);}
+  or("crown","명성 10등급이면",()=>Z.rn.rank>=10);or("cape","2차 전직을 하면",()=>Object.values(Z.adv).some(Boolean));or("medal","주간 도전을 4개 해내면",()=>Z.wkTotal>=4);or("wings","숨은 탐험을 완주하면",()=>Object.keys(Z.exp.clears).length>=1);}
 
 /* ───────── 새 학기 ───────── */
 const semReady=()=>R&&R.started&&R.lv>=SPEC_LV&&day()>=28*Z.sem.n;
@@ -271,7 +372,7 @@ const SEMEV=[
   ch:[["실험 실패담으로 솔직하게",()=>A.good(0.6)?(G.P.pay+=50000,A.xp(25),"면접관들이 웃었다. 장학금 +50,000원"):(A.xp(10),"좋은 대화였지만 이번엔 다른 사람에게 돌아갔다.")],["준비한 답을 또박또박",()=>{A.xp(15);return "무난했다. 결과는 다음 주.";}]]}];
 function hookSemEvents(){const EV=A.EVENTS;if(!EV||EV.__peak)return;EV.__peak=1;for(const e of SEMEV)EV.push({...e,when:()=>Z.sem.n>=2});}
 function semCard(){if(!semReady()){card();return;}const opts=Object.keys(LEGACY).filter(k=>!Z.sem.legacy.includes(k));
-  G.cardOpen(`🎓 ${Z.sem.n+1}학기 시작`,"레벨, 전문화, 명성은 그대로 간다",`<p>${Z.sem.n}학기를 무사히 버텼다. 새 학기에는 처음 보는 사건이 생기고(2학기부터만 나오는 사건 8장), 명성이 학기마다 10%씩 더 쌓인다(최대 30%). 연쇄 보스는 조금 더 단단해진다.</p><p>지난 학기에서 하나를 가져가세요.</p>`);
+  G.cardOpen(`🎓 ${Z.sem.n+1}학기 시작`,"레벨, 전직, 명성은 그대로 간다",`<p>${Z.sem.n}학기를 무사히 버텼다. 새 학기에는 처음 보는 사건이 생기고(2학기부터만 나오는 사건 8장), 명성이 학기마다 10%씩 더 쌓인다(최대 30%). 연쇄 보스는 조금 더 단단해진다.</p><p>지난 학기에서 하나를 가져가세요.</p>`);
   for(const k of opts)G.act(`${LEGACY[k].n}: ${LEGACY[k].d}`,()=>{nextSem(k);G.closeCard();},k===opts[0]);if(!opts.length)G.act("그냥 넘어간다",()=>{nextSem(null);G.closeCard();},true);
   G.act("아직 이 학기에 남는다",G.closeCard);}
 function nextSem(k){if(!semReady())return false;Z.sem.n++;if(k&&LEGACY[k]&&!Z.sem.legacy.includes(k))Z.sem.legacy.push(k);R.evDone=new Set([...R.evDone].filter(id=>!/^pk_/.test(id)));
@@ -283,8 +384,9 @@ function useAct(b){const s=specOf();if(!s||R.lv<ACT_LV)return null;const k=R.rol
   if(!actOk(s,b)){G.toast(`${s.act.w}에서 쓸 수 있어요`);return null;}Z.actDay[k]=day();const out=s.act.fx();
   G.cardOpen(s.act.n,`${s.n}, 전문 기술`,`<p>${E(out)}</p>`);G.act("확인",()=>{if(G.P.inside&&b)G.renderBuildingCard(b);else G.closeCard();},true);return out;}
 function pickSpec(id){if(!R.started||R.lv<SPEC_LV)return false;const s=specsFor(R.role).find(x=>x.id===id);if(!s)return false;const cur=Z.spec[R.role];
-  if(cur===id)return true;if(cur){const P=G.P;if(P.pay<T(()=>Cheat.need(RESPEC),RESPEC)){G.toast("다시 고르려면 "+won(RESPEC)+"이 필요해요");return false;}P.pay-=T(()=>Cheat.cost(RESPEC),RESPEC);}
-  Z.spec[R.role]=id;title(s.t,true);note(`🧭 전문화: ${s.n}`,`${s.pd}. Lv ${ACT_LV}에 전문 기술, Lv ${CAP_LV}에 능력치`);return true;}
+  if(cur===id)return true;if(!cur){if(Z.jq[R.role])return false;return jqStart(1,id);}
+  const P=G.P;if(P.pay<T(()=>Cheat.need(RESPEC),RESPEC)){G.toast("다시 고르려면 "+won(RESPEC)+"이 필요해요");return false;}P.pay-=T(()=>Cheat.cost(RESPEC),RESPEC);
+  Z.spec[R.role]=id;Z.adv[R.role]=0;Z.jq[R.role]=null;title(s.t,true);note(`🧭 전직 갈래 변경: ${s.n}`,`${s.pd}. 2차 전직은 다시 해야 해요`);return true;}
 
 /* ───────── 감시: 0.5초마다 ───────── */
 let P0=null,lastXd=null;
@@ -295,6 +397,7 @@ function tick(){if(!R.started){P0=null;return;}const s=snap(),p=P0;P0=s;
   // 명성: 하루 경험치(R.xpDay, Balance가 깎은 뒤 값)의 증가분
   const xd=+R.xpDay||0;if(lastXd==null)lastXd=xd;let dx=xd-lastXd;if(dx<0)dx=xd;lastXd=xd;if(dx>0&&dx<5000)gain(dx);
   if(R.lv>=LVCAP&&R.xp>0)R.xp=0;
+  careerTick();
   if(p&&p.role!==s.role){chRebase(true);return;}chRebase(false);
   if(!p||p.lv>s.lv)return;
   const P=G.P;const mv=Math.hypot(s.x-p.x,s.z-p.z);if(!s.riding&&!s.inside&&!p.inside&&mv>0.3&&mv<40&&!T(()=>Vehicles.driving(),false))Z.walk+=mv;
@@ -309,17 +412,21 @@ function tick(){if(!R.started){P0=null;return;}const s=snap(),p=P0;P0=s;
   const dD=s.desk-p.desk;if(dD>0&&dD<10&&bon("desk")>0){deskAcc+=dD;while(deskAcc>=3){deskAcc-=3;gr("work","peak:desk",{rep:1});}}
   const dF=s.fix-p.fix;if(dF>0&&dF<5&&bon("fix")>0)gr("work","peak:fix",{xp:15*dF,why:"시설"});
   const bg=bon("gig");if(s.gd!=null&&s.gd===p.gd&&bg>0){const earned=s.gig-p.gig;if(earned>0&&earned<300000){const m=Math.round(earned*bg/100)*100;if(m>0){gr("work","peak:gig",{money:m});s.gig=T(()=>Gigs.S.total,s.gig);}}}
-  expTick();claimCheck();skinTick();
+  jqTick();expTick();claimCheck();skinTick();
   if(semReady()&&Z.sem.offered<Z.sem.n&&!QUIET){Z.sem.offered=Z.sem.n;R.queue.push(semCard);}}
 
 /* ───────── 고학년 수첩 카드 ───────── */
 function card(){if(!G||!R.started)return;const lv=R.lv;const s=specOf();
   let h=`<p class="note">Lv ${lv}/${LVCAP}${lv>=LVCAP?" (최고 레벨, 경험치가 모두 명성으로)":""}, ${Z.sem.n}학기째${Z.sem.legacy.length?", 학기 유산: "+Z.sem.legacy.map(k=>LEGACY[k].n).join(", "):""}</p>`;
-  // 전문화
-  h+=`<h4 style="margin:6px 0 2px">🧭 전문화</h4>`;
-  if(lv<SPEC_LV)h+=`<p class="note">Lv ${SPEC_LV}에 열려요. 이 신분의 갈래: ${specsFor(R.role).map(x=>E(x.n)).join(", ")}</p>`;
-  else if(!s)h+=`<p class="note">갈래 하나를 고르세요. 신분증마다 따로 고르고, 나중에 ${won(RESPEC)}으로 바꿀 수 있어요.</p>`;
-  else h+=`<p><b>${E(s.n)}</b> 「${E(s.t)}」 ${E(s.pd)}<br><small>전문 기술${lv<ACT_LV?` (Lv ${ACT_LV})`:""}: ${E(s.act.n)}, ${E(s.act.w)}${Z.actDay[R.role]===day()?", 오늘 씀":""}. 마무리${lv<CAP_LV?` (Lv ${CAP_LV})`:""}: ${Object.entries(s.cap).map(([k,v])=>({INT:"지능",STA:"체력",CHA:"매력",LUK:"운"})[k]+" +"+v).join(", ")}</small></p>`;
+  // 전직
+  h+=`<h4 style="margin:6px 0 2px">🧭 전직${jobName()?": "+E(jobName()):""}</h4>`;const jq=Z.jq[R.role];
+  if(lv<SPEC_LV)h+=`<p class="note">Lv ${SPEC_LV}에 1차 전직, Lv ${CAP_LV}에 2차 전직. 이 신분의 갈래: ${specsFor(R.role).map(x=>E(x.n)+" → "+E(JOBX[x.id].n2)).join(", ")}</p>`;
+  if(jq){const q=JOBX[jq.id]["q"+jq.stage],st=q[jq.i];const tg=st.k!=="cnt"?tgOf(st):null;
+    h+=`<p>📜 ${jq.stage}차 전직 시험 ${jq.i+1}/${q.length}: <b>${E(st.d)}</b>${st.k==="cnt"?` (${Math.floor(Math.min(st.goal,jqProg())).toLocaleString()}/${st.goal.toLocaleString()})`:tg?` <small>${E(tgLabel(tg))}</small>`:""}${st.k==="do"?" <small>그 건물 카드에 과제 버튼</small>":""}</p>`;}
+  else if(lv>=SPEC_LV&&!s)h+=`<p class="note">갈래 하나를 골라 1차 전직 시험(2단계)을 보세요. 신분증마다 따로 고르고, 전직 뒤에는 ${won(RESPEC)}으로 갈래를 바꿀 수 있어요.</p>`;
+  if(s){const x=JOBX[s.id];h+=`<p><b>${E(s.n)}</b> 「${E(s.t)}」 ${E(s.pd)}<br><small>전문 기술: ${E(s.act.n)}, ${E(s.act.w)}${Z.actDay[R.role]===day()?", 오늘 씀":""}</small></p>
+    <p class="note">2차 전직 ${Z.adv[R.role]?"완료":`(Lv ${CAP_LV})`}: <b>${E(x.n2)}</b> 「${E(x.t2)}」, ${Object.entries(x.p2).map(([k,v])=>PK[k]+" +"+Math.round(v*100)+"%").join(", ")}, ${Object.entries(s.cap).map(([k,v])=>({INT:"지능",STA:"체력",CHA:"매력",LUK:"운"})[k]+" +"+v).join(", ")}</p>`;}
+  {const cs=CAREER.filter(c=>c.from===R.role&&T(()=>A.ROLES[c.to],null));if(cs.length)h+=`<p class="note">🛤️ 진로 전직: ${cs.map(c=>`${E(c.n)} (${E(A.ROLES[c.to].name)}, ${Z.career[c.to]?"했음":careerOk(c)?"지금 가능":"1차 전직 뒤 Lv 20 또는 2차 전직"})`).join(", ")}</p>`;}
   // 명성
   h+=`<h4 style="margin:6px 0 2px">🌟 명성 ${Z.rn.rank}등급${Z.rn.free?` (남은 점수 ${Z.rn.free})`:""}</h4>`;
   if(lv<PEAK_LV&&!Z.rn.rank)h+=`<p class="note">Lv ${PEAK_LV}부터 얻는 경험치의 30%가 명성으로도 쌓여요(Lv ${LVCAP}부터는 전부). ${RN_NEED}점마다 등급이 오르고 작은 보너스를 하나씩 골라요.</p>`;
@@ -337,8 +444,11 @@ function card(){if(!G||!R.started)return;const lv=R.lv;const s=specOf();
   h+=`<h4 style="margin:6px 0 2px">🚘 탈것 도장</h4><p class="note">${sk}</p><h4 style="margin:6px 0 2px">🏛️ 명예의 벽</h4>${hallHTML()}`;
   if(semReady())h+=`<p>🎓 이번 학기를 다 살았어요. 다음 학기로 넘어갈 수 있어요.</p>`;
   G.cardOpen("🏔️ 고학년 수첩",`${T(()=>A.roleOf().icon,"")} ${E(T(()=>A.roleOf().name,""))}, Lv ${lv}`,h);
-  if(lv>=SPEC_LV)for(const x of specsFor(R.role))if(!s||s.id!==x.id)G.act(`🧭 ${x.n}${s?` (${won(RESPEC)})`:""}: ${x.pd}`,()=>{if(pickSpec(x.id))card();},!s&&x===specsFor(R.role)[0]);
-  if(s&&lv>=ACT_LV&&Z.actDay[R.role]!==day()&&actOk(s))G.act(s.act.n,()=>useAct(G.P.inside),true);
+  if(lv>=SPEC_LV&&!jq)for(const x of specsFor(R.role))if(!s||s.id!==x.id)G.act(s?`🧭 갈래 바꾸기: ${x.n} (${won(RESPEC)})`:`📜 1차 전직 시험: ${x.n} (${x.pd})`,()=>{if(pickSpec(x.id))card();},!s&&x===specsFor(R.role)[0]);
+  if(s&&!Z.adv[R.role]&&!jq&&lv>=CAP_LV)G.act(`📜 2차 전직 시험: ${JOBX[s.id].n2}`,()=>{jqStart(2,s.id);card();},true);
+  if(jq)G.act("전직 시험 그만두기",()=>{Z.jq[R.role]=null;card();});
+  for(const c of CAREER)if(careerOk(c))G.act(`🛤️ 진로 전직: ${c.n}`,()=>career(c));
+  if(s&&Z.actDay[R.role]!==day()&&actOk(s))G.act(s.act.n,()=>useAct(G.P.inside),true);
   if(Z.rn.free)for(const k of Object.keys(RN))if((Z.rn.a[k]||0)<RN_MAX)G.act(`🌟 ${RN[k].e} ${RN[k].n} → ${RN[k].d((Z.rn.a[k]||0)+1)}`,()=>{alloc(k);card();});
   if(lv>=PEAK_LV&&!Z.exp.run)for(const [k,e] of Object.entries(EXPS))if(e.when()&&expPts(k))G.act(`${e.e} ${e.n} 출발`,()=>{if(expStart(k))G.closeCard();});
   if(Z.exp.run)G.act("탐험 그만두기",()=>{Z.exp.run=null;card();});
@@ -351,7 +461,7 @@ function collect(){return JSON.parse(JSON.stringify(Z));}
 function applyS(o){if(!o||typeof o!=="object"||o.v!==1){Z=fresh();P0=null;lastXd=null;return;}const f=fresh();Z=Object.assign(f,o);
   Z.rn=Object.assign(f.rn,o.rn||{});Z.rn.a=Object.assign(fresh().rn.a,(o.rn||{}).a||{});for(const k in Z.rn.a)Z.rn.a[k]=cl(+Z.rn.a[k]||0,0,RN_MAX);
   Z.rn.rank=Math.max(0,+Z.rn.rank||0);Z.rn.free=cl(+Z.rn.free||0,0,Z.rn.rank);Z.rn.pts=cl(+Z.rn.pts||0,0,RN_NEED);
-  Z.wk=Object.assign(f.wk,o.wk||{});Z.raid=Object.assign(f.raid,o.raid||{});Z.exp=Object.assign(f.exp,o.exp||{});Z.sem=Object.assign(f.sem,o.sem||{});Z.sem.n=Math.max(1,+Z.sem.n||1);
+  Z.wk=Object.assign(f.wk,o.wk||{});Z.raid=Object.assign(f.raid,o.raid||{});Z.exp=Object.assign(f.exp,o.exp||{});Z.sem=Object.assign(f.sem,o.sem||{});for(const k of ["jq","adv","career"])if(!Z[k]||typeof Z[k]!=="object")Z[k]={};Z.sem.n=Math.max(1,+Z.sem.n||1);
   if(!Array.isArray(Z.hall))Z.hall=[];if(!Array.isArray(Z.titles))Z.titles=[];P0=null;lastXd=null;}
 
 /* ───────── 붙이기 ───────── */
@@ -365,16 +475,17 @@ function boot(){X=window.RPGX;if(!X||!X._deep||!window.RPG||!window.RPG._||!wind
   const bs=X.staRefund;X.staRefund=(...a)=>((bs?bs(...a):0)||0)+(R.started?bon("sta"):0);
   chain("start",()=>{P0=null;});
   chain("newDay",()=>{const m=(Z.rn.a.morn||0)*2;if(m&&R.started)G.P.st=Math.min(100,G.P.st+m);});
-  chain("levelUp",lv=>{if(lv===SPEC_LV)note("🧭 전문화가 열렸다",`이 신분의 두 갈래 중 하나를 고르세요: ${specsFor(R.role).map(s=>s.n).join(", ")}`);
-    if(lv===ACT_LV&&specOf())note("🧭 전문 기술이 열렸다",specOf().act.n);if(lv===PEAK_LV)note("🌟 명성과 고레벨 도전이 열렸다","주간 도전, 연쇄 보스, 숨은 탐험");
-    if(lv===CAP_LV&&specOf())note("🧭 전문화 완성",Object.entries(specOf().cap).map(([k,v])=>k+" +"+v).join(", "));if(lv>=LVCAP){title("관악 만렙",true);note(`🏔️ Lv ${LVCAP}, 최고 레벨`,"이제부터 경험치는 모두 명성으로 쌓여요");}});
-  const bsr=X.statRows;X.statRows=(...a)=>{const r=(bsr?bsr(...a):null)||[];if(!R.started||R.lv<SPEC_LV)return r;const s=specOf();return r.concat([[R.lv>=PEAK_LV?"명성":"전문화",R.lv>=PEAK_LV?"★"+Z.rn.rank+(Z.rn.free?" (+"+Z.rn.free+")":""):(s?s.n:"고르기")]]);};
+  chain("levelUp",lv=>{if(lv===SPEC_LV)note("📜 1차 전직이 열렸다",`고학년 수첩에서 갈래를 골라 전직 시험을 보세요: ${specsFor(R.role).map(s=>s.n).join(", ")}`);
+    if(lv===CAP_LV&&specOf()&&!Z.adv[R.role])note("📜 2차 전직이 열렸다",JOBX[specOf().id].n2);if(lv===PEAK_LV)note("🌟 명성과 고레벨 도전이 열렸다","주간 도전, 연쇄 보스, 숨은 탐험");
+    if(lv>=LVCAP){title("관악 만렙",true);note(`🏔️ Lv ${LVCAP}, 최고 레벨`,"이제부터 경험치는 모두 명성으로 쌓여요");}});
+  const bsr=X.statRows;X.statRows=(...a)=>{const r=(bsr?bsr(...a):null)||[];if(!R.started||R.lv<SPEC_LV)return r;const s=specOf();return r.concat([["직업",jobName()||(Z.jq[R.role]?"전직 시험 중":"전직 가능")]].concat(R.lv>=PEAK_LV?[["명성","★"+Z.rn.rank+(Z.rn.free?" (+"+Z.rn.free+")":"")]]:[]));};
   const bsh=X.sideHTML;X.sideHTML=()=>{const prev=bsh?bsh()||"":"";if(!R.started||R.lv<SPEC_LV-2)return prev;const s=specOf();const run=Z.exp.run;
     const wk=hiLv()>=PEAK_LV&&Z.wk.w===wkNo()?` 🏅 ${Z.wk.ids.filter(id=>Z.wk.done[id]).length}/${Z.wk.ids.length}`:"";
-    return prev+`<div class="note peak-line" style="cursor:pointer" title="고학년 수첩 열기">🏔️ ${s?E(s.n):R.lv>=SPEC_LV?"전문화 고르기":"Lv "+SPEC_LV+" 전문화"}${R.lv>=PEAK_LV?` 🌟${Z.rn.rank}${Z.rn.free?"+":""}`:""}${wk}${run?` ${EXPS[run.id].e} ${run.i}/${(expPts(run.id)||[]).length}`:""}</div>`;};
+    return prev+`<div class="note peak-line" style="cursor:pointer" title="고학년 수첩 열기">🏔️ ${jobName()?E(jobName()):Z.jq[R.role]?"📜 전직 시험 "+(Z.jq[R.role].i+1)+"단계":R.lv>=SPEC_LV?"전직 가능":"Lv "+SPEC_LV+" 전직"}${R.lv>=PEAK_LV?` 🌟${Z.rn.rank}${Z.rn.free?"+":""}`:""}${wk}${run?` ${EXPS[run.id].e} ${run.i}/${(expPts(run.id)||[]).length}`:""}</div>`;};
   const bst=X.statusHTML;X.statusHTML=()=>(bst?bst()||"":"")+(R.lv>=SPEC_LV-2?`<p><button type="button" class="peak-open">🏔️ 고학년 수첩</button></p>`:"");
   document.addEventListener("click",e=>{const t=e.target&&e.target.closest&&e.target.closest(".peak-line,.peak-open");if(t){e.preventDefault();card();}});
   chain("bcard",b=>{if(!R.started)return;const s=specOf();
+    {const st=jqStep();if(st&&st.k==="do"){const tg=tgOf(st);if(tg&&(tg.pred?tg.pred(b):tg===b))G.act(`📜 전직 시험: ${st.d}`,()=>{const out=st.fx();G.cardOpen("📜 전직 시험",st.d,`<p>${E(out)}</p>`);G.act("확인",()=>{G.closeCard();jqAdvance();},true);},true);}}
     if(s&&R.lv>=ACT_LV&&s.act.at&&Z.actDay[R.role]!==day()&&actOk(s,b))G.act(s.act.n,()=>useAct(b));
     if(inLib(b)&&R.lv>=PEAK_LV&&Z.raid.day!==day()&&!raidBusy){for(const t of [3,2,1])if(tierOpen(t)){G.act(`🔥 기말 주간 연쇄 보스 (${TIERS[t].n})`,()=>raid(t));}}});
   chain("frame",()=>{const now=performance.now();if(now-(tick.t||0)<500)return;tick.t=now;try{tick();}catch(e){console.warn("peak tick",e);}});
@@ -383,8 +494,11 @@ function boot(){X=window.RPGX;if(!X||!X._deep||!window.RPG||!window.RPG._||!wind
   try{window.QuestNav&&QuestNav.register(()=>{const run=Z.exp.run;if(!run||!R.started)return [];const e=EXPS[run.id],pts=expPts(run.id);if(!pts)return [];const p=pts[run.i];if(!p)return [];
     const o={id:"peak:exp:"+run.id+":"+run.i,title:`${e.e} ${e.n} ${run.i+1}/${pts.length}`,sub:`${p.label}, ${Math.max(0,Math.round(run.lim-(G.t-run.t0)))}분 남음`,kind:"side",reward:120};
     if(p.b){o.b=p.b;}else{o.x=p.c[0];o.z=p.c[1];o.r=p.r||22;}return [o];},"숨은 탐험");}catch(_){}
+  try{window.QuestNav&&QuestNav.register(()=>{if(!R.started)return [];const j=Z.jq[R.role],st=jqStep();if(!j||!st)return [];const q=JOBX[j.id]["q"+j.stage];
+    const o={id:"peak:job:"+R.role+":"+j.stage+":"+j.i,title:`📜 ${j.stage}차 전직 시험 ${j.i+1}/${q.length}`,sub:st.d,kind:"main",reward:j.stage===1?200:400};const tg=st.k!=="cnt"?tgOf(st):null;
+    if(tg&&!tg.pred){if(tg.point){o.x=tg.c[0];o.z=tg.c[1];o.r=tg.r||22;}else{o.b=tg;o.inside=true;}}return [o];},"전직 시험");}catch(_){}
   X._peak=window.Peak;console.log("[Peak] ready");}
 window.Peak={get Z(){return Z;},SPECS,RN,CH,EXPS,SKINS,LEGACY,TIERS,LVCAP,card,pickSpec,useAct,gain,alloc,week:()=>{rollWeek();return Z.wk;},chProg,claimCheck,raid,raidFoes,expStart,expTick,expPts,
-  nextSem,semReady,semCard,bon,collect,apply:applyS,tick:()=>tick(),specOf};
+  nextSem,semReady,semCard,bon,collect,apply:applyS,tick:()=>tick(),specOf,JOBX,CAREER,jqStart,jqStep,jqProg,jqAdvance,ceremony,career,careerOk,jobName};
 boot();
 })();

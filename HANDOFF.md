@@ -16,7 +16,7 @@
 | 경로 | 내용 |
 | --- | --- |
 | `index.html` | 본체: 지형·건물·NPC·셔틀·부수기·카메라. `window.__g`로 내부를 노출, `HK(name,...)` 훅으로 `window.RPG` 호출 |
-| `minigames2.js` | 미니게임 2집 `window.MiniGames2`: 학식 식판 받기(식당), 조별과제 단톡방(강의동), 대학원생 칼퇴 작전(연구동), 상스 지키기(74동 앞 고양이 돌봄이). 저장 `gwanak-minigames2-v1` |
+| `minigames2.js` | 미니게임 2집 `window.MiniGames2`: 학식 식판 받기(식당), 조별과제 단톡방(강의동), 로봇 몰래 퇴근(연구동, 옛 이름 대학원생 칼퇴 작전), 상스 지키기(74동 앞 고양이 돌봄이). 저장 `gwanak-minigames2-v1` |
 | `eggdrop.js` | 에그 드랍 `window.EggDrop`: 공대 38동, 301동, 302동 건물 카드의 🥚 버튼. 달걀을 재료(빨대, 뽁뽁이, 신문지, 낙하산, 풍선, 테이프, 과잠)로 감싸 무게 60g 안에서 설계하고 3층, 옥상, 꼭대기에서 떨어뜨린다. 공기 저항과 바람, 부품 이탈, 비둘기, 닿는 속도로 생존 판정, 조교 심사평 | `MiniGames.open` 틀과 좋아요 줄 사용, `RPGX.bcard` 합성, `gwanak-eggdrop-v1`, `tests/eggdroptest.js`. 야생의 관악에 '탈출한 달걀' 추가 |
 | `parking.js` | 차 빼기 퍼즐 `window.ParkingPuzzle`: 지도 자료의 주차장 구역(parking) 가운데 넓은 곳에 팻말을 세우고, 가까이에서 E로 연다. 6x6 격자에서 이중주차된 차를 밀어 빨간 내 차를 출구로 빼는 밀기 퍼즐 24문제(쉬움, 보통, 어려움 8개씩), 최소 이동 수 기준 별, 되돌리기, 실시간 풀이 힌트 | `MiniGames.open` 틀, `RPGX.frame/interact/hint` 합성, `gwanak-parking-v1`, `tests/parkingtest.js`, 문제 생성 `tools/gen_parking.js` |
 | `minigames3.js` | 미니게임 3집 `window.MiniGames3`: 체육시설(`Sports.list`) 가까이에서 E로 여는 운동장 게시판의 버저비터(농구), 승부차기(축구), 400m 달리기, 그리고 도서관 건물 카드의 청구기호 책 정리 | `MiniGames.open` 틀, `RPGX.interact/hint/bcard` 합성(골대 앞 E는 sports.js 슛 연습이 먼저), `gwanak-minigames3-v1`, `tests/minigames3test.js` |
@@ -38,6 +38,7 @@
 | `legends.js`, `legends/*.json` | 도시전설·밤 목격담·계절/랜덤 사건·이스터에그 (JSON 팩 p01~p06을 fetch, 6집은 동아리·캠퍼스 밈) |
 | `snupi.js` | 숨은 이스터에그와 유영재 교수 NPC(arch prof, `fixed`라 강의 담당 무작위 배정에서 제외): 138동 '없는 5층'(509·512호·게시판), 301동 로봇 실험실, 배달 로봇 '파이', 밤의 꼭대기 창문, 전설 팩 `p05-5f`(JS로 Legends.add). 스포일러는 파일 맨 위 주석, 테스트 `tests/snupitest.js` 로봇 NPC 셋(배달 로봇 파이, 301동 앞 네 발 로봇 타우, 오후에 산책하는 휴머노이드), 512호 탁구. 분위기 규칙: 밤샘과 교수 재촉 농담 금지, 저녁이면 퇴근하고 밤에는 로봇만 남는다(`project/memory/gwanak-snupi.md`) |
 | `quirks.js` | 딴짓 도감 `window.Quirks`: 플레이어의 엉뚱한 행동(가만히 서 있기, 셔틀 탔다 바로 내리기 등)을 1초마다 판정해 적는 숨은 기록 17칸, 놀거리(🎐)에서 연다. 아재 교수 유행어 과외는 `memes.js`의 `TUTOR` |
+| `deptshow.js` | 전공 산책 `window.DeptShow`: 건물 카드의 "✨ 여기선 뭘 연구해요?" 단추로 여는 학과 소개 37장(한 줄 소개, 공부하는 것, 연구 한 스푼, 한국어와 영어), 놀거리의 전공 산책 수첩(오늘의 전공), 연구 이스터에그 22개(전설 팩 `research`, 건물 앞 타자 암호). 매 프레임 하는 일 없음. 저장 `gwanak-deptshow-v1`. 테스트 `tests/deptshowtest.js` |
 | `loading.js` | 로딩 화면 개그 문구·꿀팁 (`window.LoadingLines`) |
 | `suggest.js`, `suggest-hall.json`, `suggestions/` | 건의함 `window.Suggest`: 💡건의 버튼·게임 메뉴·아재 교수 카드에서 개그·밈·제보를 서버 `POST /suggest`로 보낸다. `.github/workflows/suggestions.yml`이 하루 한 번 `tools/pull_suggestions.mjs`로 `suggestions/inbox/`에 옮기고, 주 1회 읽어 게임에 반영한다(절차·금지 사항은 `suggestions/README.md`). 채택된 건의는 `suggest-hall.json`에 실려 건의 창에 보인다 |
 | `custom.js` | 캐릭터 꾸미기 옷장(V 키, 메뉴 캐릭터 탭 버튼): 피부·머리·옷·신발·모자·얼굴·목·가방·손·어깨 위 친구·머리 위 효과·키·체형, 추천 차림 14벌, 옷장 칸 3개, 해금 조건. `window.Custom`, 저장 `gwanak-custom-v1`. 모델은 `assets.js`의 `makePerson(kind,opt)`가 만들고, 멀티는 `Custom.pub()`→서버 `sanitizeLook`→`Custom.avatar(look)`. 테스트 `tests/customtest.js` |

@@ -30,6 +30,11 @@
      "icon": "🙃"
     },
     {
+     "id": "deptshow",
+     "title": "전공 산책, 연구 이스터에그",
+     "icon": "📒"
+    },
+    {
      "id": "lexicon",
      "title": "관악어 사전, 서울대 상징",
      "icon": "📖"

@@ -610,6 +610,10 @@
     "sugang": {
      "n": "그 손가락 빠른 애? 손가락은 빨라. 근데 셔틀은 맨날 놓쳐. 발은 느려.",
      "en": "The fast-finger boy? Fast fingers, sure. But he misses the bus every day. Slow feet."
+    },
+    "barefoot": {
+     "n": "맨발 영감님? 셔틀 타라고 해도 안 타. 걷는 게 더 빠르대. …근데 진짜 더 빨라. 셔틀이 오르막에서 지는 건 그 양반뿐이야.",
+     "en": "The barefoot old man? Won't ride the bus. Says walking is faster. ...And it is. He's the only person who beats the shuttle uphill."
     }
    }
   },
@@ -1312,6 +1316,10 @@
     "duck": {
      "n": "통역사 친구한테 내 옛날 오리어가 사투리래. 내가 신입생 땐 오리들이 다 그렇게 말했다고.",
      "en": "The interpreter says my Duckish is a dialect. Back in my freshman days, all the ducks talked like that."
+    },
+    "barefoot": {
+     "n": "맨발 할아버지? 내가 처음 입학했을 때도 맨발이셨어. 그때부터 발바닥이 학점보다 단단하셨지.",
+     "en": "The barefoot grandpa? He was barefoot when I first enrolled. His soles have always been tougher than my GPA."
     }
    }
   },
@@ -1924,6 +1932,258 @@
     "fossil": {
      "n": "화석 선배는 오리어를 '옛날 오리어'로 해요. 오리들이 사투리라고 웃어요.",
      "en": "Fossil speaks 'old Duckish'. The ducks giggle and call it a dialect."
+    },
+    "barefoot": {
+     "n": "맨발 할아버지 발소리를 오리들이 좋아해요. 번역: '저 사람 발은 우리처럼 착 붙는 소리가 난다.'",
+     "en": "The ducks love the barefoot grandpa's footsteps. Translation: 'His feet make our kind of slap.'"
+    }
+   }
+  },
+  {
+   "id": "barefoot",
+   "name": {
+    "n": "맨발 등산 할아버지",
+    "en": "Barefoot Grandpa of Gwanaksan"
+   },
+   "tag": {
+    "n": "신발은 사치다",
+    "en": "Shoes are a luxury"
+   },
+   "hintE": {
+    "n": "등산 비법 듣기",
+    "en": "Hear his hiking secrets"
+   },
+   "emoji": "🦶",
+   "anim": "bob",
+   "look": {
+    "kind": "hiker",
+    "top": "#2ec4b6",
+    "bot": "#4a4e3c",
+    "shoe": "#e0b48c",
+    "extra": [
+     "gray",
+     "hikerhat",
+     "vest2",
+     "poles"
+    ]
+   },
+   "haunts": [
+    {
+     "at": "jq:entry",
+     "h": [
+      5,
+      8
+     ],
+     "wx": "dry"
+    },
+    {
+     "at": "jq:jaun",
+     "h": [
+      8,
+      10
+     ],
+     "days": [
+      5,
+      6
+     ],
+     "wx": "dry"
+    }
+   ],
+   "hint": {
+    "n": "맑은 날 새벽 관악산 입구에 신발 없이 산을 오르내리는 할아버지가 계시다던데. 주말엔 자운암까지 올라가신대.",
+    "en": "On clear dawns at the Gwanaksan trailhead, there's a grandpa who climbs without shoes. Weekends, he's up at Jaunam."
+   },
+   "intro": {
+    "n": "허허, 젊은이. 새벽 다섯 시에 산 입구라니 기특하구먼. 내 발 보지 마. 신발? 1987년에 벗었어. 발이 숨을 쉬어야지.",
+    "en": "Ho ho, young one. At the trailhead at 5 AM? Admirable. Don't stare at my feet. Shoes? Took them off in 1987. Feet need to breathe."
+   },
+   "calls": [
+    {
+     "n": "허허, 발바닥이 산을 읽는 거야",
+     "en": "Ho ho, the soles read the mountain"
+    },
+    {
+     "n": "깔딱고개는 깔딱깔딱 가는 거야",
+     "en": "The gasping pass is meant to be gasped through"
+    },
+    {
+     "n": "숨은 코로, 웃음은 입으로",
+     "en": "Breathe through the nose, laugh through the mouth"
+    },
+    {
+     "n": "오이 하나면 연주대까지 간다",
+     "en": "One cucumber gets you to the summit"
+    }
+   ],
+   "greet": [
+    [
+     {
+      "n": "산은 서두르는 사람한테 안 열려. 천천히 가. 나는 빨리 가지만 그건 경력이야.",
+      "en": "The mountain doesn't open up to the hurried. Go slow. I go fast, but that's experience."
+     },
+     {
+      "n": "내 나이? 관악산 바위 중에 나보다 어린 것도 있어. 허허.",
+      "en": "My age? Some of the rocks on this mountain are younger than me. Ho ho."
+     }
+    ],
+    [
+     {
+      "n": "또 왔구먼. 다리는 안 아파? 아프면 그건 다리가 산이랑 친해지는 중이야.",
+      "en": "Back again! Legs sore? That's just your legs making friends with the mountain."
+     },
+     {
+      "n": "어제 다람쥐가 내 오이를 훔쳐 갔어. 대신 도토리를 두고 갔지. 공정한 거래야.",
+      "en": "A squirrel stole my cucumber yesterday. Left me an acorn. Fair trade."
+     }
+    ],
+    [
+     {
+      "n": "자네 숨소리가 좋아졌어. 처음엔 기관차였는데 이제 풍금이야.",
+      "en": "Your breathing has improved. You used to sound like a locomotive. Now you sound like a pump organ."
+     },
+     {
+      "n": "비법 하나 알려 줄까. 오르막에서는 발끝을 보고, 내리막에서는 하늘을 보지 마. 넘어져.",
+      "en": "Want a secret? Uphill, watch your toes. Downhill, don't look at the sky. You'll fall."
+     }
+    ],
+    [
+     {
+      "n": "자네는 이제 산 친구야. 산 친구는 같이 걷다가 말 안 해도 돼. 그냥 오이를 나눠 먹지.",
+      "en": "You're a mountain friend now. Mountain friends don't need to talk. They just share cucumbers."
+     },
+     {
+      "n": "다음 생엔 다람쥐로 태어날 거야. 신발 걱정이 없잖아.",
+      "en": "Next life, I'm coming back as a squirrel. No shoe problems."
+     }
+    ]
+   ],
+   "react": {
+    "dawn": [
+     {
+      "n": "새벽 공기는 공짜 보약이야. 많이 마셔. 리필도 돼.",
+      "en": "Dawn air is free medicine. Drink up. Free refills."
+     }
+    ],
+    "weekend": [
+     {
+      "n": "주말엔 등산객이 많아. 다들 내 발을 봐. 나는 그 사람들 신발을 보지. 다 비싸 보여.",
+      "en": "Busy on weekends. Everyone stares at my feet. I stare at their boots. They all look expensive."
+     }
+    ],
+    "exam": [
+     {
+      "n": "시험 기간에 산에 왔어? 잘했어. 머리가 꽉 차면 다리로 빼는 거야.",
+      "en": "Hiking during exams? Good. When the head is full, drain it out through the legs."
+     }
+    ],
+    "role:hiker": [
+     {
+      "n": "오, 동지! 그 등산화 좋구먼. 나도 한때는… 아니야, 없었어.",
+      "en": "Ah, a comrade! Nice boots. I once had... no. I never did."
+     }
+    ],
+    "role:squirrel": [
+     {
+      "n": "다람쥐 양반! 어제 내 오이 가져간 게 자네 친척인가? 도토리 고마웠다고 전해 줘.",
+      "en": "Mr. Squirrel! Was that your cousin who took my cucumber? Tell them thanks for the acorn."
+     }
+    ]
+   },
+   "gift": {
+    "label": {
+     "n": "오이 한 개 사 드리기",
+     "en": "Buy him a cucumber"
+    },
+    "cost": 1000,
+    "thanks": [
+     {
+      "n": "오이! 산사람의 에너지 음료야. 반 잘라 줄게. 반은 다람쥐 몫.",
+      "en": "A cucumber! The hiker's energy drink. I'll split it. Half for the squirrels."
+     },
+     {
+      "n": "허허, 고맙구먼. 이 오이로 깔딱고개 두 번은 넘겠어.",
+      "en": "Ho ho, thank you. This cucumber is worth two trips over the pass."
+     }
+    ]
+   },
+   "quest": {
+    "kind": "visit",
+    "emoji": "⛰️",
+    "npcGoes": true,
+    "minLv": 1,
+    "offer": {
+     "n": "깔딱고개까지 같이 걷기",
+     "en": "Walk with him to Kkaldak Pass"
+    },
+    "again": {
+     "n": "오늘도 깔딱고개 같이 가기",
+     "en": "Kkaldak Pass again"
+    },
+    "locked": {
+     "n": "같이 걸으려면 다리가 좀 익어야 해. 며칠 더 산에 와.",
+     "en": "Your legs need to ripen before we walk together. Come back a few more mornings."
+    },
+    "start": {
+     "n": "좋아, 같이 가자. 깔딱고개까지. 천천히 와. 나는 먼저 가서 기다릴게. …같이 가자는 게 그런 뜻이야.",
+     "en": "Good, let's walk together. To Kkaldak Pass. Take it slow. I'll go ahead and wait. ...That's what 'together' means to me."
+    },
+    "steps": [
+     {
+      "at": "jq:kkal",
+      "r": 12,
+      "label": {
+       "n": "깔딱고개에서 할아버지 만나기",
+       "en": "Meet Grandpa at Kkaldak Pass"
+      },
+      "arrive": {
+       "n": "",
+       "en": ""
+      }
+     }
+    ],
+    "end": {
+     "n": "허허, 왔구먼! 나는 오이 하나 다 먹었어. 숨 골라. …자네한테만 고백하지. 나 신발 있어. 이 가방에. 삼십 년째 들고만 다녀. 신으면 너무 빨라져서 반칙이거든. 이거 받아, 새 등산화야. 자네는 신어. 자네 발은 아직 산이랑 안 친해.",
+     "en": "Ho ho, you made it! I finished a whole cucumber. Catch your breath. ...A confession, just for you: I do own shoes. In this bag. Been carrying them for thirty years. If I wore them I'd be too fast. It'd be cheating. Take these, new hiking boots. You wear them. Your feet aren't friends with the mountain yet."
+    },
+    "endAgain": {
+     "n": "또 내가 먼저 왔네. 오이는 반 남겨 뒀어. 자네 몫이야.",
+     "en": "Beat you again. I saved half a cucumber. Yours."
+    },
+    "reward": {
+     "xp": 160,
+     "pay": 0,
+     "title": {
+      "n": "깔딱고개 동행",
+      "en": "Kkaldak Pass Companion"
+     },
+     "cos": "hikeboot",
+     "keep": {
+      "n": {
+       "n": "할아버지의 오이 반 개",
+       "en": "Grandpa's Half Cucumber"
+      },
+      "d": {
+       "n": "깔딱고개에서 받은 반쪽 오이. 먹기 아까워서 갖고 있었더니 수첩 속에서 피클이 되어 가는 중.",
+       "en": "Half a cucumber from the pass. Too precious to eat, so it's slowly pickling in your notebook."
+      }
+     }
+    },
+    "daily": {
+     "xp": 40
+    }
+   },
+   "about": {
+    "fossil": {
+     "n": "그 복학생? 나랑 같은 해에 처음 봤어. 그때 걔도 복학생이었어. 허허.",
+     "en": "That returning student? First met him the same year I took my shoes off. He was a returning student then too. Ho ho."
+    },
+    "shuttle": {
+     "n": "정류장 할머니는 셔틀을 타라 하고 나는 걸으라 하지. 그래서 우리는 사이가 좋아. 서로 손님을 안 뺏으니까.",
+     "en": "Granny at the bus stop says ride, I say walk. That's why we get along. We never steal each other's customers."
+    },
+    "duck": {
+     "n": "오리 통역사 아가씨가 그러는데 오리들도 맨발이래. 동지야, 동지.",
+     "en": "The duck interpreter says ducks are barefoot too. Comrades. All of us."
     }
    }
   }

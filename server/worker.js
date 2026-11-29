@@ -18,7 +18,7 @@ import { DurableObject } from "cloudflare:workers";
 import { World } from "./world.js";
 import { ADMIN_HTML } from "./admin.js";
 
-const BUILD = "2026-11-29-ps";   // /health 에 나온다: 배포가 됐는지 확인용(서버를 바꿀 때 고친다)
+const BUILD = "2026-11-29-rank";   // /health 에 나온다: 배포가 됐는지 확인용(서버를 바꿀 때 고친다)
 const STALE = 4 * 60e3;          // 새 클라이언트(v3)는 30초마다 ping. 이만큼 소식이 없으면 끊긴 것으로 본다
 const GUEST_MAX = 30 * 60e3;     // 캐릭터 없이 붙어만 있는 옛 클라이언트 연결을 정리하는 시간
 

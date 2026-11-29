@@ -115,5 +115,13 @@ r = await w.admin("secret-key", { op: "suggests" }); ok(r.body.suggests.length =
 r = await w.admin("secret-key", { op: "delSuggest", seq: 2 }); ok((await w.suggestions(0)).items.length === 1, "admin delSuggest");
 { const w2 = new World(store, {}); const r2 = await w2.suggestions(0); ok(w2.sugSeq === 2 && r2.items.length === 1 && !w2.ready, "suggest seq survives restart, no full init"); }
 
+// 랭킹: 옛 클라이언트 흐름은 그대로, 새 메시지는 답한다
+{ const rc = conn(); await msg(rc, { t: "hello" }); ok(last(rc, "welcome").lb === 1, "welcome lb flag");
+  await msg(rc, { t: "rank", k: "dex" }); ok(last(rc, "err").code === "no_char", "rank needs char");
+  await msg(rc, { t: "create", name: "랭킹손님", pin: "8642" }); await msg(rc, { t: "score", s: { "mg.pk": 7, "race.down": 5 } });
+  ok(last(rc, "scored").n === 1 && db["r:" + rc.st.id].a["mg.pk"] === 7 && !db["r:" + rc.st.id].a["race.down"], "score stored with range check");
+  await msg(rc, { t: "rank", k: "mg.pk", s: "all" }); const rr = last(rc, "rank"); ok(rr.me && rr.me.r === 1 && rr.top[0].name === "랭킹손님", "rank me");
+  await msg(rc, { t: "rank", k: "mg.pk" }); ok(last(rc, "err").code === "slow", "rank rate limit"); }
+
 console.log(`server: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

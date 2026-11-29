@@ -25,6 +25,8 @@ a.ws.send("ping"); await sleep(500); assert.deepEqual(a.raw, ["pong"]); console.
 a.say({ t: "p", x: 12, z: 12, y: 1, mv: 1 }); const w4 = (await b.wait("welcome")).v >= 4; { const m = await b.wait(w4 ? "ps" : "p"); assert.equal(w4 ? m.a[0][0] : m.id, ya.id); console.log("ok   위치 전달" + (w4 ? " (묶음 ps)" : "")); }
 await sleep(8100); a.say({ t: "save", blob: JSON.stringify({ hello: 1 }), base: 0, pub: { level: 2 } }); const at = (await a.wait("saved")).at; assert.ok(at);
 console.log("ok   저장");
+// 랭킹: 점수 보고와 순위(서버가 lb를 알릴 때만)
+if (a.last("welcome").lb) { a.say({ t: "score", s: { "mg.seat": 12 } }); await a.wait("scored"); a.say({ t: "rank", k: "mg.seat", s: "all" }); const rk = await a.wait("rank"); assert.ok(rk.me && rk.me.v === 12); console.log("ok   랭킹 점수, 순위"); }
 // 다른 사이트에서는 붙지 못한다(Cloudflare 워커에서만 검사)
 const evil = await cli("https://evil.example").then(c => { c.ws.close(); return "열림"; }, e => e.message);
 console.log(evil === "HTTP 403" ? "ok   다른 사이트 차단 (403)" : "주의 다른 사이트 차단 안 됨: " + evil + " (node.js 로컬 서버는 검사하지 않음)");

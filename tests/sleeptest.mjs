@@ -238,6 +238,46 @@ test("공동 목표: 걸음을 서버가 합치고, 채우면 모두에게 알�
   const a2 = mkConn(w, a.kept); await a2.say({ t: "markDel", id: mk.id }); assert.equal(w.marks.length, 0); assert.ok(c.out.length);
 });
 
+test("랭킹: 점수 보고, 범위와 증가 속도 검사, 순위, 주간, 차단, 휴면 뒤에도 남기, 옛 키는 그대로", async () => {
+  const s = mkStore(); let w = new World(s);
+  const a = await mkChar(w, "랭커가"), b = await mkChar(w, "랭커나"), c = await mkChar(w, "랭커다");
+  assert.equal(a.last("welcome") ? a.last("welcome").lb : 1, 1);
+  const lists0 = s.st.lists;
+  // 처음 보고: 캐릭터 나이 하루치까지만(도감 하루 60)
+  await a.say({ t: "score", s: { dex: 500, "race.hill": 10, "race.loop": 130.456, "mg.seat": 30, "mg.nope": 5, "bad kind": 1, legend: 3 } });
+  assert.equal(s.st.lists, lists0 + 1, "r: 를 한 번만 훑는다");
+  let r = s.db.get("r:" + a.id); assert.ok(r, "기록 저장");
+  assert.equal(r.a.dex, 60, "처음 값은 하루치로 자른다"); assert.ok(!("race.hill" in r.a), "너무 빠른 레이스 기록은 버린다"); assert.equal(r.a["race.loop"], 130.46);
+  assert.equal(r.a["mg.seat"], 30); assert.ok(!("mg.nope" in r.a) && !("bad kind" in r.a)); assert.ok(r.sus >= 2); assert.equal(r.a.lv, 1);
+  // 25초 안에 또 보내면 받지 않는다
+  await a.say({ t: "score", s: { legend: 9 } }); assert.equal(s.db.get("r:" + a.id).a.legend, 3);
+  adv(30e3);
+  await a.say({ t: "score", s: { legend: 9, dex: 1000 } }); r = s.db.get("r:" + a.id);
+  assert.equal(r.a.legend, 9); assert.ok(r.a.dex <= 91, "처음 날은 하루치 반만 더 " + r.a.dex);
+  adv(864e5); await a.say({ t: "score", s: { dex: 1000 } }); r = s.db.get("r:" + a.id); assert.ok(r.a.dex >= 145 && r.a.dex <= 152, "하루 지나면 하루치만큼 " + r.a.dex);
+  await b.say({ t: "score", s: { "race.loop": 120, "mg.seat": 50, dex: 10 } });
+  await c.say({ t: "score", s: { "race.loop": 125, "mg.seat": 10 } });
+  adv(1300);
+  await c.say({ t: "rank", k: "race.loop", s: "all" }); let rk = c.last("rank");
+  assert.deepEqual(rk.top.map(x => x.name), ["랭커나", "랭커다", "랭커가"], "시간은 짧을수록 위"); assert.equal(rk.me.r, 2); assert.equal(rk.n, 3);
+  await c.say({ t: "block", id: b.id }); adv(1300);
+  await c.say({ t: "rank", k: "mg.seat", s: "all" }); rk = c.last("rank");
+  assert.ok(!rk.top.some(x => x.id === b.id), "차단한 사람은 숨긴다"); assert.equal(rk.me.r, 3, "내 순위는 그대로");
+  adv(1300); await c.say({ t: "rank", k: "lv", s: "all" }); assert.equal(c.last("rank").n, 3);
+  adv(1300); await c.say({ t: "rank", k: "dex", s: "week" }); rk = c.last("rank"); assert.ok(rk.top.length === 1 && rk.top[0].id === a.id, "주간은 이번 주 늘어난 양");
+  adv(1300); await c.say({ t: "rank", k: "dex", s: "ch" }); assert.ok(c.last("rank").top.length >= 1);
+  adv(1300); await c.say({ t: "rank", k: "what.ever" }); assert.equal(c.last("rank").bad, 1);
+  // 잠들었다 깨도 남는다, 다음 주에는 지난주 상위가 보상 안내로 온다
+  adv(8 * 864e5);
+  w = new World(s); const a2 = mkConn(w, a.kept); await a2.say({ t: "rank", k: "mg.seat", s: "week" });
+  rk = a2.last("rank"); assert.equal(rk.n, 0, "새 주에는 주간이 비어 있다"); assert.ok(s.db.get("lb:prev"));
+  adv(1300); await a2.say({ t: "rank", k: "mg.seat", s: "all" }); rk = a2.last("rank"); assert.equal(rk.top.length, 3);
+  assert.ok(Array.isArray(rk.aw));
+  for (const k of s.db.keys()) assert.ok(/^(c:|s:|ev:|meta:|r:|lb:prev$)/.test(k), "모르는 키 " + k);
+  // 캐릭터를 지우면 기록도 지운다
+  await w.removeChar(w.chars.get(b.id)); assert.ok(!s.db.has("r:" + b.id) || s.db.get("r:" + b.id) == null);
+});
+
 let fail = 0;
 for (const [n, f] of tests) { try { await f(); console.log("ok   " + n); } catch (e) { fail++; console.log("FAIL " + n + "\n     " + (e.stack || e).split("\n").slice(0, 4).join("\n     ")); } }
 Date.now = realNow;

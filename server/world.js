@@ -28,7 +28,9 @@
      - 세이브 묶음은 캐릭터 기록과 따로 두어 깨어날 때 전부 읽지 않는다.
    서버에 setInterval/setTimeout을 두지 않는다(휴면을 막는다). 시계는 tick()을 메시지와 알람이 부른다.
 */
+import { Ranks } from "./rank.js";
 const VERSION = 4;                    // 3: 휴면 대응, 일기 확인(diaryAck), 중복 접속 정리(kicked), 세이브 충돌(conflict), "ping"/"pong"
+                                      // 랭킹(rank.js): welcome에 lb:1, "score"(점수 보고)와 "rank"(순위 요청). 버전 번호는 그대로(옛 클라이언트는 모른 채 지나간다)
                                       // 4: 위치 묶음 "ps"(hello v>=4인 클라이언트에게만, 옛 클라이언트는 "p" 하나씩), 속도(vx, vz) 전달
 const PS_V = 4;                       // 이 버전 이상 클라이언트만 묶음 "ps"를 안다
 const P_FLUSH = 150;                  // 위치는 채널마다 모아서 이 간격(ms)으로 한 번에 보낸다
@@ -188,7 +190,10 @@ export class World {
     this.pq = new Map();
     this.defer = opts.defer || ((f, ms) => setTimeout(f, ms));
     this.pstat = { in: 0, out: 0, fl: 0, ms: 0, since: now() };   // 깨어난 뒤 위치 메시지 통계(/health)
+    this.ranks = new Ranks(this);  // 랭킹: 순위, 점수 메시지가 처음 올 때만 "r:"를 읽는다
   }
+  isDebug(c) { return DEBUG_ROLES.has(c.role); }
+  tagOf(c) { return tagOf(c); }
   /* 공동 이벤트, 채팅만 읽는다(가볍다). 알람으로 깨어났을 때는 이것만으로 충분하다. */
   initEv() {
     if (!this.evReady) this.evReady = (async () => {
@@ -447,6 +452,14 @@ export class World {
       case "meet": case "note": case "like": return this.visit(conn, me, m, send);
       case "hit": return this.hit(conn, me, m, send);
       case "board": return this.rate(conn, "board", 2000) && send({ t: "board", top: this.board() });
+      case "score": { // 내 기록 보고(바뀐 것만 묶어서). 캐릭터마다 25초에 한 번
+        if (!this.rate(conn, "score", 20000)) return;
+        const n = await this.ranks.score(me, m.s); return send({ t: "scored", n: Math.max(0, n), wait: n < 0 ? 1 : 0 });
+      }
+      case "rank": { // 순위표 한 장
+        if (!this.rate(conn, "rank", 1200)) return send({ t: "err", code: "slow", msg: "순위는 잠시 뒤에 다시 볼 수 있어요." });
+        const r = await this.ranks.rank(me, clampStr(m.k, 20), m.s, ch); return send(r || { t: "rank", k: clampStr(m.k, 20), s: m.s, top: [], me: null, n: 0, bad: 1 });
+      }
       case "mark": case "markLike": case "markDel": return this.mark(conn, me, m, send);
       case "diaryAck": { // 부재중 일기를 받았다: 그때까지의 인사, 쪽지를 지운다
         const to = num(m.to, 0, now() + 60000, 0); if (!to) return;
@@ -588,7 +601,7 @@ export class World {
       } else this.keep(conn);
       const ch = st.ch;
       const base = { t: "welcome", v: VERSION, now: now(), clock: { ms: CLOCK_MS }, goal: this.goalPub(c && c.id), marks: this.marksFor(c), ch, chans: this.channels(), chars: this.listFor(c), online: this.onlineCount(), total: this.chars.size, boss: this.bossPub(ch),
-        meetup: this.meetup && { ...this.meetup, at: undefined }, chat: (this.chatLogs.get(ch) || []).filter(x => !c || !this.blocked(c.id, x.id)).slice(-15), top: this.board(), notice: this.noticePub() };
+        meetup: this.meetup && { ...this.meetup, at: undefined }, lb: 1, chat: (this.chatLogs.get(ch) || []).filter(x => !c || !this.blocked(c.id, x.id)).slice(-15), top: this.board(), notice: this.noticePub() };
       if (!c) return send({ ...base, you: null });
       send({ ...base, you: this.mine(c, sv), diary });
       this.bcast(was ? { t: "char", char: this.pub(c, true) } : { t: "join", char: this.pub(c, true), chans: this.channels() }, conn);
@@ -887,6 +900,7 @@ export class World {
   async removeChar(c, why) {
     this.chars.delete(c.id); this.nameDel(c); if (c.sid) this.bySid.delete(c.sid);
     this.cache.board = null; this.cache.recent = null; this.dropMarksOf(c.id);
+    try { await this.ranks.drop(c.id); } catch (e) { this.log("rank drop " + e); }
     await this.unstore("c:" + c.id); await this.unstore("s:" + c.id);
     for (const k of [...this.conns]) if (k.st.id === c.id) { try { k.send(JSON.stringify({ t: "deleted", msg: why || "캐릭터를 지웠어요." })); } catch (e) {} this.attach(k, null); }
     this.bcast({ t: "gone", id: c.id });

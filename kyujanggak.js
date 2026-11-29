@@ -293,6 +293,7 @@ function run(G){
     wall:new T.MeshStandardMaterial({map:wallTex(),vertexColors:true,roughness:0.88,metalness:0,envMap:env(),envMapIntensity:0.35}),
     glass:new T.MeshStandardMaterial({map:gT,vertexColors:true,roughness:0.18,metalness:0.25,envMap:env(),envMapIntensity:1,emissive:0xffd08a,emissiveMap:gE,emissiveIntensity:0}),
     text:new T.MeshStandardMaterial({map:textTex(),roughness:0.55,metalness:0.35,alphaTest:0.45,envMap:env(),envMapIntensity:0.5,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})};
+  window.NightLights&&NightLights.patch(M.glass,{cells:[4,1],base:0.75});// 밤 창 공통 조절(night-lights.js)
   const G0=build(false);
   // 입구: 길 노드 쪽 6m 이상 벽 중 가장 가까운 것 → 평지붕 캐노피, 유리문 벽, 현판, 표지석, 향나무
   let ent=null;

@@ -138,6 +138,7 @@ function build(){
   const wingGeo=toGeo(W);
   const wingM=new T.MeshLambertMaterial({color:"#ffffff",map:FT,emissive:0xffcf73,emissiveMap:FE,emissiveIntensity:0,vertexColors:true});
   wingM.map.repeat.set(1,1);
+  window.NightLights&&NightLights.patch(wingM,{kind:"lab",cells:[4,4],base:0.64});// 밤 창: 공통 밝기, 켜진 비율, 색(night-lights.js)
   const m=b.mesh;if(m.geometry)m.geometry.dispose();m.geometry=wingGeo;m.material=wingM;m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);m.castShadow=true;m.receiveShadow=true;m.userData.b303=1;
   /* ── 아트리움 유리 ── */
   const HF=Y0+26.6,HB=Y0+31.2;const roofAt=z=>HF+(z-AZ0)/(AZ1-AZ0)*(HB-HF);
@@ -271,7 +272,7 @@ function build(){
   const FAR=MOBILE?300:450,NEAR=MOBILE?160:260;const C=[58,1285];let lastE=-1;const dayC=new T.Color("#8a8e91"),nightC=new T.Color("#ffffff");
   setInterval(()=>{try{const c=G.camera.position,d=Math.hypot(c.x-C[0],c.z-C[1]);grp.visible=d<FAR&&b.mesh.visible;timber.visible=d<NEAR;
     const e=G.MATS&&G.MATS.brick?G.MATS.brick[1].emissiveIntensity:0;if(Math.abs(e-lastE)>0.01){lastE=e;const k=clamp(e/0.8,0,1);
-      wingM.emissiveIntensity=e*1.05;woodM.emissiveIntensity=0.15+k*0.75;glassM.emissiveIntensity=k*0.5;LHM.color.copy(dayC).lerp(nightC,k);}
+      const nb=window.NightLights&&!NightLights.off?Math.min(1,NightLights.bright*1.3):1;wingM.emissiveIntensity=e*1.05;woodM.emissiveIntensity=(0.15+k*0.75)*nb;glassM.emissiveIntensity=k*0.5*nb;LHM.color.copy(dayC).lerp(nightC,k);}
     API.stats.draws=1+(grp.visible?(timber.visible?4:3):0);}catch(err){}},300);
   API.ready=true;console.log("[B303]",JSON.stringify(API.stats));
 }

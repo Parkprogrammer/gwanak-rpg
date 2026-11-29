@@ -364,7 +364,7 @@ function run(G){
   const FAR=MOBILE?240:430;const C0=[(B62.c[0]+B621.c[0])/2,(B62.c[1]+B621.c[1])/2];
   const tick=()=>{try{const cp=G.camera.position;const d=Math.hypot(cp.x-C0[0],cp.z-C0[1]);const near=d<FAR;for(const o of extras)o.visible=near;
       let e=0;const bm=G.MATS&&G.MATS.brick&&G.MATS.brick[1];if(bm)e=bm.emissiveIntensity;else if(G.hourOf){const h=G.hourOf();e=(h>=19||h<6)?0.8:0;}
-      U.uNight.value=clamp(e/0.75,0,1);
+      U.uNight.value=clamp(e/0.75,0,1)*(window.NightLights?NightLights.level("library",0.62):1);
       const low=MOBILE||(window.Render&&Render.tier==="low");if(low!==LOW){LOW=low;MAT.defines=low?{CL_LOW:""}:{};MAT.needsUpdate=true;}
       if(!scene.environment&&!MAT.envMap&&window.BUILDINGS&&BUILDINGS._env){MAT.envMap=BUILDINGS._env;MAT.needsUpdate=true;}
       API.stats.draws=2+(near?3:0);API.stats.near=near;}catch(err){console.warn("[CLIB] tick",err);}};

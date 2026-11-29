@@ -136,7 +136,7 @@ body.touch #hint kbd,body.touch .keys{display:none}
 <div id="card" class="panel" hidden role="dialog" aria-live="polite"><div class="who" id="cwho"></div><div id="cbody"></div><div class="acts" id="cacts"></div></div>
 
 <script src="three.min.js"></script>
-<script src="render.js"></script><!-- 렌더 품질: 하늘, 구름, 별, 달, 높이 안개, 대기 원근, 시간대 조명, 노출, 그림자 범위, 후처리(높음), 나무 바람, 풀, 눈, 번개, 그래픽 품질 자동/낮음/보통/높음. 안개 셰이더 조각 때문에 재질 컴파일 전(여기)에 붙는다, ?gfx=0 끄기 (render.js) -->
+<script src="render.js"></script><script src="night-lights.js"></script><!-- 밤 창 불빛 공통 조절: 밝기 배율, 켜진 비율 시간 곡선, 색 섞기, 블라인드, window.NightLights, ?nl=0 끄기 (night-lights.js) --><!-- 렌더 품질: 하늘, 구름, 별, 달, 높이 안개, 대기 원근, 시간대 조명, 노출, 그림자 범위, 후처리(높음), 나무 바람, 풀, 눈, 번개, 그래픽 품질 자동/낮음/보통/높음. 안개 셰이더 조각 때문에 재질 컴파일 전(여기)에 붙는다, ?gfx=0 끄기 (render.js) -->
 <script src="audio.js"></script>
 <script src="sports-pad.js"></script><!-- 체육시설 바닥 다듬기: campus.json 고도에서 운동장, 코트 자리만 평평하게(본문 스크립트보다 먼저), ?sports=0 끄기 (sports-pad.js) -->
 <script src="forest.js"></script><!-- 숲: 산과 숲은 지형 셰이더 숲 지붕(나무 오브젝트 대신), 3D 나무는 길가 띠만, 지도 밖 산 능선 띠. 본문보다 먼저(나무 솎기), ?forest=0 끄기 (forest.js) -->

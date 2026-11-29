@@ -69,3 +69,21 @@ metadata:
 - render.js 고리 3곳: nearCap, Forest.dirty(계절, 품질 바뀌면 다시 채움), Forest.fillNear. index.html: 솎기 한 줄 + 난수 맞추기 한 줄.
 - 측정, 스크린샷: `GFXS=high FORESTS=0,1 NODE_PATH=/opt/node22/lib/node_modules flock /tmp/pw.lock node tests/run.js tests/forestshots.js 출력` (VIEWS=mountain,edge,bldg,gongdae, MEASURE 줄에 calls, tris, geometries, textures, 숲 버퍼 KB). 점검 tests/foresttest.js.
 - 주의: 헤드리스 테스트(화면 800×600)는 MOBILE 판정(min(screen)<760)이라 휴대폰 값(MINS 460, nearCap 420)으로 잰다.
+
+## 밤 창 불빛 공통 조절 (night-lights.js, 2026-11-29 야간 조명 스레드)
+- 사용자: "야간 조명이 좀 과한 느낌이 있어서 살짝 줄여주고, 자연스럽게 해보자". 21:31 화면에서 거의 모든 창이 같은 진한 주황으로 촘촘히 켜져 있었다.
+- index.html 에서 render.js 바로 다음에 `<script src="night-lights.js">`(건물 모듈보다 먼저). ?nl=0 끄기(전후 비교).
+- window.NightLights: bright(예전 대비 밝기, 0.55), curve(시각별 켜진 비율 [시, 일반, 연구동, 도서관, 기숙사], 24 넘으면 새벽), palette, ratio(kind,h), level(kind,base), blit(kind,key), patch(mat,opts), stats().
+- 켜진 비율: 저녁 18~21시 55%, 22~24시 약 35%, 새벽 1~5시 12%. 연구동(301, 302, 303, 138, 공대, 이름에 공학/공대/연구)은 새벽 27~30%, 도서관은 21시 72% → 23시 12% → 새벽 4%, 기숙사는 늦게까지.
+- 셰이더(patch): `#include <aomap_fragment>` 바로 앞(다른 모듈의 emissive 수정 뒤)에서 totalEmissiveRadiance 를 다시 정한다. 창 칸 id = 발광 텍스처 UV × cells(또는 world 모드: 월드 좌표 가로 w m, 층고 h m). 창마다 35~110 게임 분 주기로 켜짐을 다시 굴림(시작점도 창마다 달라 몇 분에 한두 개씩, 바뀔 때 0.5 게임 분(실제 5초) 서서히). 색은 층마다 해시(전구색 50%, 주광 흰색 35%, 형광 연청 15%, 창 넷 중 하나는 층과 다름, 휘도 1로 맞춤), 블라인드 18%(창 아래나 위 일부 어둡게), 커튼 14%(0.42 밝기, 따뜻하게). 발광 텍스처 값이 emissive 의 7~16% 아래인 곳(b303 외벽 아래 조명 같은 은은한 면)은 창으로 안 보고 밝기만 줄인다.
+- 밝기: 예전 주황(emissive 0xffcf73 × 주황 텍스처)의 휘도가 약 0.52배라서 셰이더 배율 = bright × 0.52. 창은 블룸 문턱(0.95) 밑이라 번지지 않는다.
+- 사용법(새 건물 모듈, moa.js, admin-hall.js, munhwa.js 등 아직 main 에 없는 것 포함): 발광 재질을 만든 줄 다음에 한 줄
+  `window.NightLights&&NightLights.patch(mat,{kind:"lab"|"library"|"dorm"|"general",cells:[가로칸,세로칸],base:원래켜진비율});`
+  cells = 발광 텍스처 한 장(반복 1번) 안의 창 칸 수, 창 하나가 한 칸에 들어가게. 가능하면 발광 텍스처에 모든 창을 그려 두고 base:1. emissiveIntensity 갱신(G.MATS.brick[1].emissiveIntensity 기준)은 그대로 둔다.
+  셰이더를 못 붙이는 재질(직접 짠 ShaderMaterial, uNight 같은 값)은 세기에 `NightLights.level(kind, base)` 를 곱한다(밝기 배율 × 켜진 비율/base, 창 수 대신 밝기로 줄어듦).
+- 붙인 곳: buildings.js(MATS 외벽 cells "auto", 랜드마크 외벽 LMATS, 실사 외벽 FMATS, 유리 GLASS_STD. 정점 속성 blit 를 '용도 정수부 + 건물 시드 소수부'로 바꾸고 patchWall 의 `*=vBLit` 는 NightLights 가 있을 때 뺌), textures.js(litCanvas 에 모든 창, canvas._nlFull), b303.js(cells 4×4, base 0.64, 아트리움 목재, 유리 빛은 bright 배율), eng-towers.js(아틀라스 16×8, base 0.55), ibk-center.js(4×2, 0.55), kyujanggak.js(4×1, 0.75). level 만: central-library.js(uNight × level("library",0.62)), sangsan.js(level("lab",0.6)). index MATS 복제본(부수기 chunkMat)은 night-lights.js 가 씬을 훑어 붙임(처음 90초 2초마다, 그 뒤 10초마다, buildings.js 준비 뒤).
+- night-gimmicks.js 301동 소등 릴레이: 창 판 색만 bright 배율(마지막 창 0.9)로 줄임. 켜짐 시각(off), 세 번 깜빡임 API 는 그대로.
+- render.js 밤 값: 노출 -18° 1.65→1.55, -9° 1.55→1.48, 블룸 -18° 0.5→0.3, -4° 0.4→0.32, 달빛 0.32→0.35, 가로등 빛 웅덩이 불투명도 0.42→0.3.
+- 그리기 호출, 텍스처 수 변화 없음(셰이더 계산만, uniform 공유).
+- 확인: `TAG=after NODE_PATH=/opt/node22/lib/node_modules flock /tmp/pw.lock node tests/run.js tests/nightlightshot.js 출력` (중앙도서관 남서쪽 위 21:30, NLH=23.5 처럼 시각, GFX=high|mid|low, UI=0 이면 겹침 검사 생략). 사건 카드(#card)와 구간 기록(#tour-seg) 겹침 면적도 잰다.
+- UI: tour.js 구간 기록 카드(#tour-seg)는 #card 가 열려 있으면 카드 왼쪽 옆(자리 없으면 카드 위)으로 비킨다(.seg-dodge-l/u). Panels 로 옮긴 경우(.pn-moved)는 건드리지 않는다.

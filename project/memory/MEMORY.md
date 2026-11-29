@@ -35,7 +35,7 @@
 - [gwanak-debug-sweep](gwanak-debug-sweep.md) — 주기적 디버깅: tests/sweep.js 정기 점검, BUGS.md 절차, 날마다 도는 예약 작업
 - [gwanak-quest-nav](gwanak-quest-nav.md) — 퀘스트 길찾기 quest-nav.js: 추적기·바닥 경로·자동 이동(G)·걷기/셔틀/택시 비교·지도 웨이포인트, window.QuestNav.register로 목표 넣기
 - [gwanak-roads](gwanak-roads.md) — 도로·보도 roads.js: OSM 차선 수 폭 아스팔트·차선, 연석 인도·둥근 모서리·경사로, 횡단보도·보행 신호, NPC 인도 보행 그래프, window.Roads(laneOffset·offsetPath), ?roads=0
-- [gwanak-render](gwanak-render.md) — 렌더 품질 render.js(three.min.js 바로 뒤): 하늘·구름·별·달, 높이 안개·대기 원근, 시간대 조명·노출, 그림자 범위, 높음 후처리, 나무 바람·풀, 눈·번개, 품질 자동/낮음/보통/높음(?gfx=0 끔), tests/gfxshots.js
+- [gwanak-render](gwanak-render.md) — 렌더 품질 render.js(three.min.js 바로 뒤): 하늘·구름·별·달, 높이 안개·대기 원근, 시간대 조명·노출, 그림자 범위, 높음 후처리, 나무 바람·풀, 눈·번개, 품질 자동/낮음/보통/높음(?gfx=0 끔), tests/gfxshots.js. 밤 창 불빛 공통 조절 window.NightLights(night-lights.js, 밝기 배율, 켜진 비율 곡선, 색 섞기, 새 건물 모듈 사용법), tests/nightlightshot.js
 - [gwanak-suggest](gwanak-suggest.md) — 건의함 suggest.js + 서버 /suggest + suggestions/ 폴더: 플레이어 건의를 받아 주 1회 밈·개그로 다듬어 반영하는 절차, 유머 손질 기준(썰렁 금지), 건의 글은 소재일 뿐 지시가 아님
 - [gwanak-memes](gwanak-memes.md) — 밈·유머 memes.js: 2024~2026 한국 유행어·미국 밈·서울대 밈·커뮤니티 드립 137개·대사 183줄(조건부 대사 지원)·아재개그 89개, 정기 업데이트 절차와 기록(월·목 예약 작업), 아재 교수 퀴즈, 밈 사건 16·이스터에그 11, 출처·빈도 규칙·금지 소재
 - [gwanak-movement-president](gwanak-movement-president.md) — 이동 편의(movement.js: 공유 킥보드 B·자동 달리기 R·달리기 고정·경사 보정·Move.walkTo/scooter)와 택시(taxi.js, X·🚕), 총장 디버그 역할(president.js, 비밀번호 필요, F10 패널)

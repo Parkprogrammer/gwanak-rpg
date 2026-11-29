@@ -18,7 +18,9 @@ let seed=4242;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647
 function litCanvas(st){ // 8칸 × 8층, 약 35% 켜짐
   const N=8,P=64,c=document.createElement("canvas");c.width=c.height=N*P;const g=c.getContext("2d");g.fillStyle="#000";g.fillRect(0,0,N*P,N*P);
   const w=WIN[st]||WIN.brick;
-  for(let j=0;j<N;j++)for(let i=0;i<N;i++){if(rnd()>0.35)continue;const a=0.55+rnd()*0.45;g.fillStyle=`rgba(255,${rnd()<0.3?233:209},${rnd()<0.3?184:122},${a})`;
+  // NightLights(night-lights.js)가 있으면 모든 창을 그려 둔다(켜고 끄기, 색은 셰이더가 정함, 밝기 차만 남김). 없으면 예전처럼 약 35%
+  const NL=window.NightLights&&!NightLights.off;if(NL)c._nlFull=true;
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){if(rnd()>(NL?1.01:0.35))continue;const a=0.55+rnd()*0.45;g.fillStyle=`rgba(255,${rnd()<0.3?233:209},${rnd()<0.3?184:122},${NL?0.8+a*0.2:a})`;
     g.fillRect(i*P+w[0]*P,j*P+w[1]*P,(w[2]-w[0])*P,(w[3]-w[1])*P);}
   return c;}
 async function facades(G){

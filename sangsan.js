@@ -231,7 +231,7 @@ function build(){
   /* 매 0.3초: 거리 숨김, 밤 창문 */
   const NEAR=MOBILE?170:300;const MB=G.MATS&&G.MATS.brick&&G.MATS.brick[1];
   const tick=()=>{try{const c=G.camera.position,d=Math.hypot(c.x-C[0],c.z-C[1])-RO;const near=d<NEAR;plaque.visible=near;pines.visible=near&&spots.length>0;
-    const e=MB?MB.emissiveIntensity:0;MT.emissiveIntensity=e;ML.emissiveIntensity=e*0.8;API.stats.draws=2+(near?1+(pines.visible?1:0):0);}catch(e){}};
+    const e=MB?MB.emissiveIntensity:0,nl=window.NightLights?NightLights.level("lab",0.6):1;MT.emissiveIntensity=e*nl;ML.emissiveIntensity=e*0.8*nl;API.stats.draws=2+(near?1+(pines.visible?1:0):0);}catch(e){}};
   setInterval(tick,300);tick();
   API.C=C;API.R=R;API.mesh=m;API.plaque=plaque;API.pines=pines;
   API.stats=Object.assign(API.stats,{YT0:+YT0.toFixed(2),YW:+YW.toFixed(2),YL:+YL.toFixed(2),entranceDeg:Math.round(wrap2(te)/D2R),wrapDeg:[Math.round(a0/D2R),Math.round(a1/D2R)],

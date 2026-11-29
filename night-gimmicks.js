@@ -244,7 +244,7 @@ function buildWindows(){winB=(G.B||[]).find(b=>b.dong==="301");if(!winB)return;c
   const c=new T.Color(),d=new T.Object3D();winList=spots.map((s,i)=>{const lit22=r()<0.34;return Object.assign(s,{i,off:lit22?22.2+r()*5.6:0});});
   const st=winList.filter(w=>w.off>0&&w.y>winB.ground+fh*6);const stub=st.length?st[Math.floor(r()*st.length)]:winList[0];stub.off=28;stub.stub=true;winB.stub=stub;
   winList.forEach(w=>{d.position.set(w.x,w.y,w.z);d.rotation.set(0,w.ry,0);d.scale.setScalar(0.0001);d.updateMatrix();win.setMatrixAt(w.i,d.matrix);
-    win.setColorAt(w.i,c.set(w.stub?"#fff3c4":r()<0.7?"#ffd98a":"#cfe6ff"));});win.instanceMatrix.needsUpdate=true;if(win.instanceColor)win.instanceColor.needsUpdate=true;win.userData.d=d;G.scene.add(win);}
+    c.set(w.stub?"#fff3c4":r()<0.7?"#ffd98a":"#cfe6ff");if(window.NightLights&&!NightLights.off)c.multiplyScalar(w.stub?0.9:Math.min(1,NightLights.bright*1.15));win.setColorAt(w.i,c);});win.instanceMatrix.needsUpdate=true;if(win.instanceColor)win.instanceColor.needsUpdate=true;win.userData.d=d;G.scene.add(win);}
 function winStep(dt){if(!win)return;const P=G.P,near=Math.hypot(P.x-winB.c[0],P.z-winB.c[1])<750&&!P.inside;win.visible=isNight()&&near;if(!win.visible){winLit=-1;return;}
   const h=nightH(),d=win.userData.d;let lit=0,sig="";for(const w of winList)if(w.off>h)lit++;
   if(blinkT>=0){blinkT+=dt;if(blinkT>2.6)blinkT=-1;}

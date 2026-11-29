@@ -130,8 +130,8 @@ const SU={uSunHaze:{value:new T.Color()},uMoonDir:{value:new T.Vector3(0,-1,0)},
 /* ───────── 4) 시간대 색 표 (해 고도 °). 색은 sRGB 16진수 → 선형으로 보간 ───────── */
 // [고도, 천정, 지평선(해 반대), 지평선(해 쪽), 햇빛색, 햇빛세기, 하늘광 위, 하늘광 아래, 하늘광 세기, 노출, 해쪽 산란]
 const KEYS=[
-  [-18,"#02050d","#0c1326","#0d1428","#9fb6ff",0.0,"#4a5f94","#16181e",0.55,1.65,0.0],
-  [-9, "#071331","#1c2850","#2a2a4c","#9fb6ff",0.0,"#5a6ea6","#1c1e26",0.62,1.55,0.2],
+  [-18,"#02050d","#0c1326","#0d1428","#9fb6ff",0.0,"#4a5f94","#16181e",0.55,1.55,0.0],
+  [-9, "#071331","#1c2850","#2a2a4c","#9fb6ff",0.0,"#5a6ea6","#1c1e26",0.62,1.48,0.2],
   [-3.5,"#1a2c5e","#4b5684","#c8735a","#ff7a40",0.0,"#7484b6","#34302c",0.62,1.35,0.8],
   [0.5,"#2f4f8c","#a993a6","#ff9150","#ff8a45",0.55,"#9fb0da","#574636",0.72,1.2,1.0],
   [5,  "#4570b2","#c7bcc2","#ffb57a","#ffb978",1.6,"#bccbea","#6a5f4a",0.82,1.1,0.9],
@@ -140,7 +140,8 @@ const KEYS=[
   [70, "#2f6cc4","#a0c0e4","#e2eaf2","#fff8ee",2.95,"#dbe9ff","#707b58",0.9,0.95,0.25]];
 const KC=KEYS.map(k=>k.map(v=>typeof v==="string"?new T.Color(v):v));
 // 색보정(높음 후처리): [고도, 그림자 색조, 밝은 곳 색조, 채도, 대비, 블룸]
-const GRADE=[[-18,"#b4c6ff","#ffe4c4",0.84,1.05,0.5],[-4,"#b2b8ff","#ffcc9a",0.96,1.06,0.4],[1,"#c0bcff","#ffcb92",1.14,1.07,0.32],[6,"#d4d8f4","#ffdfb0",1.15,1.07,0.2],[20,"#f2f6ff","#fffaf0",1.16,1.08,0.1],[70,"#f4f8ff","#fffcf6",1.15,1.08,0.1]];
+// 밤 블룸은 가로등 머리만 살짝(창 불빛은 night-lights.js 로 문턱 아래, 2026-11-29 야간 조명 줄이기)
+const GRADE=[[-18,"#b4c6ff","#ffe4c4",0.84,1.05,0.3],[-4,"#b2b8ff","#ffcc9a",0.96,1.06,0.32],[1,"#c0bcff","#ffcb92",1.14,1.07,0.32],[6,"#d4d8f4","#ffdfb0",1.15,1.07,0.2],[20,"#f2f6ff","#fffaf0",1.16,1.08,0.1],[70,"#f4f8ff","#fffcf6",1.15,1.08,0.1]];
 const GC=GRADE.map(k=>k.map(v=>typeof v==="string"?new T.Color(v):v));
 const tc=[new T.Color(),new T.Color(),new T.Color(),new T.Color(),new T.Color(),new T.Color()];
 function sample(tab,deg,i,out){let a=tab[0],b=tab[tab.length-1];if(deg<=a[0])a=b=tab[0];else if(deg>=b[0])a=b;else for(let j=1;j<tab.length;j++){if(deg<=tab[j][0]){a=tab[j-1];b=tab[j];break;}}
@@ -453,7 +454,7 @@ function update(cam){const now=performance.now(),rdt=Math.min(0.1,(now-lastT)/10
   const sun=SUN,hemi=HEMI;const camP=cam.position;
   let L=V1.set(S.x,Math.max(S.y,0.05),S.z).normalize();
   const moonUp=mdeg>-1,moonK=moonUp?sstep(-1,8,mdeg):0;
-  if(deg<-3.5&&moonUp){L=V1.set(Mo.x,Math.max(Mo.y,0.08),Mo.z).normalize();sun.color.set("#a9bdf5");sun.intensity=0.32*moonK*sstep(-3.5,-9,deg)*(1-k*0.8);}
+  if(deg<-3.5&&moonUp){L=V1.set(Mo.x,Math.max(Mo.y,0.08),Mo.z).normalize();sun.color.set("#a9bdf5");sun.intensity=0.35*moonK*sstep(-3.5,-9,deg)*(1-k*0.8);}
   else{sun.color.copy(sunC);sun.intensity=sunI;}
   hemi.color.copy(hSky);hemi.groundColor.copy(hGnd);hemi.intensity=hemiI*(1+0.15*night*moonK);
   // 땅 되튐빛: 햇빛 받은 바닥(반사율 ~0.2)이 그늘진 외벽, 처마 밑을 밝힌다 — 해 반대쪽 흰 콘크리트가 검게 뜨던 것(매시간 2회차)
@@ -474,7 +475,7 @@ function update(cam){const now=performance.now(),rdt=Math.min(0.1,(now-lastT)/10
   // 눈: 겨울에 비가 오면 빗줄기 대신 눈송이
   if(WX.snowK>0.03&&G.RAIN){G.RAIN.visible=false;}snowStep(rdt,WX.snowK,camP);
   // 가로등 빛 웅덩이
-  poolInit();if(POOL.mesh){const lit=clamp(1-day*1.4,0,1);POOL.mesh.visible=lit>0.02;POOL.mesh.material.opacity=0.42*lit;}
+  poolInit();if(POOL.mesh){const lit=clamp(1-day*1.4,0,1);POOL.mesh.visible=lit>0.02;POOL.mesh.material.opacity=0.3*lit;}
   // 노출, 색보정
   const ex=expo*(1+0.25*k*day);R.toneMappingExposure=ex;
   const C=M_COMP.uniforms;C.uExp.value=ex;sample(GC,deg,1,C.uShTint.value);sample(GC,deg,2,C.uHiTint.value);C.uSat.value=sample(GC,deg,3)*(1-0.22*k);C.uCon.value=sample(GC,deg,4);

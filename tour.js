@@ -384,7 +384,14 @@ function segHud(){let el=$("tour-seg");if(!SEG.run){if(el)el.hidden=true;return;
   const r=SEG.run,best=S.seg[r.s.id];let delta="";if(best&&best.path){const pth=best.path;// 같은 거리에서 비교: 도착점까지 남은 거리로
     const q=POS[r.s.to],p=P();const left=Math.hypot(p.x-q.c[0],p.z-q.c[1]);let gt=null;for(const pt of pth){if(Math.hypot(pt[0]-q.c[0],pt[1]-q.c[1])<=left){gt=pt[2];break;}}
     if(gt!==null){const dd=r.t-gt;delta=`<span class="${dd<=0?"ahead":"behind"}">${dd<=0?"−":"+"}${Math.abs(dd).toFixed(1)}초</span>`;}}
-  el.hidden=false;el.innerHTML=`<small>⏱ ${E(r.s.name)}</small><b>${r.t.toFixed(1)}</b>${delta}<small>도착까지 ${Math.round(distTo(r.s.to))}m</small>`;}
+  el.hidden=false;el.innerHTML=`<small>⏱ ${E(r.s.name)}</small><b>${r.t.toFixed(1)}</b>${delta}<small>도착까지 ${Math.round(distTo(r.s.to))}m</small>`;segDodge(el);}
+// 아래 가운데 #card(오늘의 핑 같은 사건, 대화 카드)가 열려 있으면 기록 카드가 겹치지 않게 비킨다.
+// 카드 왼쪽에 자리가 있으면 왼쪽 옆, 없으면(좁은 화면) 카드 위. 사용자가 Panels 로 옮긴 경우(.pn-moved)는 그 자리 그대로
+function segDodge(el){const cd=$("card");let mode="";
+  if(cd&&!cd.hidden&&!el.classList.contains("pn-moved")){const r=cd.getBoundingClientRect();
+    if(r.width>0&&r.height>0){const w=el.offsetWidth||150;if(r.left>=w+20){mode="l";el.style.setProperty("--seg-x",Math.round(r.left-10)+"px");}
+      else{mode="u";el.style.setProperty("--seg-b",Math.round(innerHeight-r.top+8)+"px");}}}
+  el.classList.toggle("seg-dodge-l",mode==="l");el.classList.toggle("seg-dodge-u",mode==="u");}
 
 /* ───────── 계절 ───────── */
 const SEASONS={auto:"게임 날짜대로",spring:"봄, 벚꽃",summer:"여름, 반딧불",autumn:"가을, 단풍",winter:"겨울, 눈"};
@@ -855,6 +862,7 @@ const CSS=`
 #tour-seg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:4;padding:8px 14px;display:flex;flex-direction:column;align-items:center;min-width:130px;font-variant-numeric:tabular-nums}
 #tour-tr{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:4;padding:6px 14px;display:flex;flex-direction:column;align-items:center;font:inherit;color:var(--ink)}#tour-tr b{font-family:var(--display);font-weight:400;font-size:22px}#tour-tr small{color:var(--muted);font-size:11px}
 body:has(#tour-seg:not([hidden])) #tour-tr{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+html body #tour-seg.seg-dodge-l{left:var(--seg-x)!important;transform:translateX(-100%)!important}html body #tour-seg.seg-dodge-u{bottom:var(--seg-b)!important}
 .pp-lv{display:flex;flex-direction:column;font-size:12px;color:var(--teal);min-width:110px}.pp-lv i{display:block;height:4px;border-radius:2px;margin-top:2px;background:linear-gradient(90deg,var(--teal) var(--w),#ffffff22 var(--w))}
 #tour-flash{position:fixed;left:50%;transform:translateX(-50%);top:calc(62px + env(safe-area-inset-top,0px));z-index:5;padding:7px 14px;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:200px;border-color:var(--amber);font-variant-numeric:tabular-nums}
 #tour-flash b{font-family:var(--display);font-weight:400;font-size:18px;color:var(--amber)}#tour-flash span{font-size:12.5px}#tour-flash .bar{width:100%}

@@ -50,3 +50,4 @@
 - [gwanak-minigames](gwanak-minigames.md) — 미니게임 모음 minigames.js: 공통 작은 화면 틀, 자리 사수·언덕 등교·삼행시, 새 미니게임 붙이는 법
 - [gwanak-zone-assets](gwanak-zone-assets.md) — 구역별 장소 소품 zone-assets.js: 공대 로봇·드론, 인문대 꽃·화단, 온실·텃밭, 조각·이젤, 카페, 공통 소품, 배치 격자·성능·계절, 로봇 조형물 GLB
 - [gwanak-minigames2](gwanak-minigames2.md) — 미니게임 2집과 좋아요·싫어요(서버 /rate·/rates), 미니게임 모음 카드
+- [gwanak-field-module](gwanak-field-module.md) — 현장 모드(GPS, 별도 시작 모드) field.html·field.js·field-link.js: 현장 도장 41곳·꽃길·큰 꽃·오늘의 씨앗·하루 돌아보기, 판정 규칙(반경 50m·정확도 50m·시속 15km·산자락 밤 쉼), 칭호만 보상, 좌표는 서버로 안 보냄, field-map.json 다시 만들기

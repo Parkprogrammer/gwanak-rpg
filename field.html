@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>관악 현장 모드</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#16212b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="관악 현장">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+/* 현장 모드: 실제 캠퍼스에서 GPS로 하는 별도 시작 모드. 3D 본체를 싣지 않는 가벼운 2D 지도 한 장.
+   색과 글꼴은 본체(index.html)와 같은 값을 쓴다. */
+:root{--ink:#f3ecd9;--panel:#1b2733f2;--line:#3a4b5c;--amber:#f0b33a;--teal:#5ec2b0;--rose:#e9776b;--muted:#a7b3bd;--bg:#16212b;
+  --display:"Do Hyeon","IBM Plex Sans KR",system-ui,sans-serif;
+  --body:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+[hidden]{display:none!important}
+#map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+
+/* 위 띠: 돌아가기 · 상태 · 설정 */
+#top{position:fixed;left:0;right:0;top:0;padding:calc(8px + var(--st)) 10px 8px;display:flex;gap:8px;align-items:center;pointer-events:none;z-index:3}
+#top>*{pointer-events:auto}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:0 14px;min-height:44px;display:inline-flex;align-items:center;gap:6px;font-size:14px;text-decoration:none;color:var(--ink);white-space:nowrap}
+#status{flex:1;min-width:0;justify-content:center;overflow:hidden;text-overflow:ellipsis}
+#status i{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
+#status.ok i{background:var(--teal)}#status.weak i{background:var(--amber)}#status.bad i{background:var(--rose)}
+#status.sim{border-color:var(--amber);color:var(--amber)}
+
+/* 오른쪽 둥근 버튼 */
+#fab{position:fixed;right:12px;bottom:calc(132px + var(--sb));display:flex;flex-direction:column;gap:10px;z-index:3;transition:bottom .25s}
+body.open #fab{bottom:calc(62vh + 12px)}
+.round{width:52px;height:52px;border-radius:50%;background:var(--panel);border:1px solid var(--line);font-size:22px;display:grid;place-items:center}
+.round.on{border-color:var(--teal);color:var(--teal)}
+
+/* 아래 서랍: 접으면 다음 목적지 한 줄, 펴면 명소 목록 */
+#sheet{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);border-radius:18px 18px 0 0;z-index:4;padding-bottom:var(--sb);max-height:62vh;display:flex;flex-direction:column}
+#grip{border:0;background:none;width:100%;padding:8px 16px 12px;text-align:left;min-height:108px}
+#grip::before{content:"";display:block;width:44px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 10px}
+#next{display:flex;align-items:center;gap:12px}
+#next .arrow{font-size:30px;width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;background:#0006;border:1px solid var(--line);color:var(--amber)}
+#next b{font-family:var(--display);font-weight:400;font-size:22px;display:block;line-height:1.15}
+#next small{color:var(--muted);font-size:13px}
+#prog{margin-top:8px;font-size:12px;color:var(--muted);display:flex;gap:10px;align-items:center}
+#prog .bar{flex:1;height:5px;border-radius:3px;background:#0006;overflow:hidden}#prog .bar i{display:block;height:100%;background:var(--amber);width:0}
+#list{overflow:auto;-webkit-overflow-scrolling:touch;padding:0 8px 10px;display:none}
+body.open #list{display:block}
+.tabs{display:flex;gap:6px;padding:0 6px 8px;position:sticky;top:0;background:#1b2733}
+.tabs button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:none;font-size:13px}
+.tabs button.on{background:var(--amber);color:#16212b;border-color:var(--amber);font-weight:600}
+.row{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:6px 8px;border:0;border-bottom:1px solid #ffffff10;background:none;text-align:left}
+.row .dot{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:15px;border:2px solid var(--c,#888);color:var(--c,#888)}
+.row.got .dot{background:var(--amber);border-color:var(--amber);color:#16212b}
+.row .nm{flex:1;min-width:0}.row .nm b{display:block;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .nm small{color:var(--muted);font-size:12px}
+.row .ds{font-size:14px;color:var(--ink);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row.tg{background:#f0b33a14}
+
+/* 가운데 창: 시작 안내 · 도착 도장 · 명소 설명 · 설정 */
+#veil{position:fixed;inset:0;background:#0b1218cc;z-index:8;display:grid;place-items:end center;padding:16px 12px calc(16px + var(--sb))}
+@media(min-height:700px){#veil{place-items:center}}
+#card{width:min(440px,100%);max-height:86vh;overflow:auto;background:#1b2733;border:1px solid var(--line);border-radius:18px;padding:20px 18px 16px}
+#card h1{font-family:var(--display);font-weight:400;font-size:34px;margin:0 0 4px;line-height:1.05}
+#card h2{font-family:var(--display);font-weight:400;font-size:24px;margin:0 0 6px}
+#card p{font-size:14.5px;line-height:1.6;margin:8px 0;color:var(--ink);word-break:keep-all}
+#card .note{color:var(--muted);font-size:12.5px}
+#card ul{margin:8px 0;padding-left:18px;font-size:14px;line-height:1.65}
+.acts{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.acts button,.acts a{min-height:50px;border-radius:12px;border:1px solid var(--line);background:none;font-size:16px;text-align:center;text-decoration:none;color:var(--ink);display:grid;place-items:center}
+.acts .pri{background:var(--amber);border-color:var(--amber);color:#16212b;font-weight:600}
+.seal{width:104px;height:104px;border-radius:50%;border:4px double var(--amber);color:var(--amber);display:grid;place-items:center;margin:2px auto 12px;font-family:var(--display);font-size:22px;text-align:center;line-height:1.05;transform:rotate(-9deg)}
+.seal small{display:block;font-family:var(--body);font-size:10px;letter-spacing:.08em}
+@media(prefers-reduced-motion:no-preference){.seal{animation:stampIn .5s cubic-bezier(.2,1.6,.4,1)}}
+@keyframes stampIn{from{transform:rotate(-9deg) scale(2.2);opacity:0}to{transform:rotate(-9deg) scale(1);opacity:1}}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;border-bottom:1px solid #ffffff10;font-size:15px}
+.sw input{width:22px;height:22px;accent-color:var(--amber)}
+
+#toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + var(--st));background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px;z-index:9;width:max-content;max-width:calc(100% - 24px);text-align:center;word-break:keep-all}
+#attr{position:fixed;left:8px;bottom:calc(112px + var(--sb));font-size:10px;color:#a7b3bd99;z-index:2;pointer-events:none}
+body.open #attr{display:none}
+</style>
+</head>
+<body>
+<canvas id="map" aria-label="관악캠퍼스 지도. 내 위치와 명소가 표시됩니다."></canvas>
+
+<div id="top">
+  <a class="chip" href="index.html" aria-label="3D 게임으로 돌아가기">← 관악</a>
+  <div class="chip" id="status" role="status"><i></i><span id="statusT">위치 꺼짐</span></div>
+  <button type="button" class="chip" id="setBtn" aria-label="설정">⚙</button>
+</div>
+
+<div id="fab">
+  <button type="button" class="round" id="northBtn" aria-label="캠퍼스 전체 보기">🗺</button>
+  <button type="button" class="round on" id="meBtn" aria-label="내 위치 따라가기">◎</button>
+</div>
+
+<div id="attr">지도 © OpenStreetMap 기여자</div>
+
+<section id="sheet" aria-label="명소">
+  <button type="button" id="grip" aria-expanded="false" aria-controls="list">
+    <div id="next"><span class="arrow" id="nArrow">📍</span><span><b id="nName">현장 모드</b><small id="nSub">위치를 켜면 가장 가까운 명소를 알려 드려요</small></span></div>
+    <div id="prog"><span id="pTxt">현장 도장 0/0</span><span class="bar"><i id="pBar"></i></span><span id="pCell"></span></div>
+  </button>
+  <div id="list">
+    <div class="tabs" role="tablist"><button type="button" data-f="todo" class="on">안 가 본 곳</button><button type="button" data-f="got">찍은 도장</button><button type="button" data-f="all">전체</button></div>
+    <div id="rows"></div>
+  </div>
+</section>
+
+<div id="veil" hidden><div id="card" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status" hidden></div>
+
+<script src="field.js"></script>
+</body>
+</html>

@@ -1,5 +1,6 @@
 <title>관악 오픈월드 3D</title>
 <script src="mode.js"></script><!-- 혼자 하기 / 함께하기 고르기, 모드별 진행 분리 (mode.js) -->
+<script>if(/[?&]mode=field\b/.test(location.search))location.replace("field.html");</script><!-- 현장 모드(GPS, 별도 시작 모드)로 바로 가기: index.html?mode=field → field.html -->
 <script src="i18n.js"></script><!-- 언어 전환 한국어/English: 오른쪽 아래 버튼, 사전은 i18n-en.js (i18n.js) -->
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -99,6 +100,7 @@ body.touch #hint kbd,body.touch .keys{display:none}
 <canvas id="c" aria-label="관악캠퍼스 3D 지도"></canvas>
 <div id="loading"><div><h1>관악 오픈월드</h1><p id="loadmsg">실제 캠퍼스 지도를 불러오는 중…</p></div></div>
 <script src="loading.js"></script><!-- 로딩 화면 개그 문구·꿀팁 (loading.js) -->
+<script src="field-link.js"></script><!-- 현장 모드 연결: 시작 화면 「현장 모드」 메뉴, 휴대폰 로딩 화면 지름길, 현장 칭호 반영. 현장 모드 본체는 field.html + field.js + field-map.json (field-link.js) -->
 
 <div id="hud" class="panel">
   <div><h1>관악 오픈월드 3D</h1><div class="sub">OpenStreetMap 실제 건물·길 + 실제 고도</div></div>

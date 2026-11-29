@@ -41,9 +41,11 @@ export const MG = {
   hoop: H(1000), pk: H(100), run400: TT(30, 600), books: H(100000),               // minigames3.js
   honest: H(100000), page8: H(100000), gpu: H(100000), fit: H(100000), coffee: H(100000), reviewer: H(100000),   // researchgames.js
   parking: H(72),                                                                 // 차 빼기 퍼즐: 별 합계
-  gserve: H(1000), gshelf: H(1000), gtutor: H(100), glab: H(1000), gbusk: H(1000), gstaff: H(1000), gdeliv: H(100),   // 알바 미니게임(배달은 남은 시간 %)
+  gig_serve: H(1000), gig_shelf: H(1000), gig_tutor: H(100), gig_lab: H(1000), gig_busk: H(1000), gig_staff: H(1000), gig_deliv: H(100),   // 알바 미니게임(배달은 남은 시간 %)
   duel: TT(2, 3600),                                                              // 야생 몬스터 겨루기 최단 시간(초)
-  fish: H(1e6), photo: H(1e6), treasure: H(1e6), sportsday: H(1e6), fishing: H(1e6), hunt: H(1e6),   // 다른 놀이가 Scores.report로 보낼 자리
+  // 다른 놀이가 Scores.report(PlayKit.score)로 보내는 것. 새 놀이는 여기에 한 줄(h: 높을수록, t: 낮을수록, 범위)
+  fish_biggest: H(1000), fish_dex: H(200), farm_harvest: H(100000), farm_orders: H(100000),
+  photo: H(1e6), treasure: H(1e6), sportsday: H(1e6), hunt: H(1e6),
 };
 const DEPT_GAMES = ["spell", "math", "physics", "titration", "micro", "bug", "stock", "beat", "circle", "rice", "stetho", "pill"];
 for (const id of DEPT_GAMES) if (!MG[id]) MG[id] = H(100000);                     // deptgames.js 학과 놀이(클라이언트가 보내는 id만 쓰인다)
@@ -56,9 +58,9 @@ export const FAMS = {
   deep: { t: "n", max: 40, day: 12 },             // 고난도 지역 최고 층
 };
 export function kindOf(k) {
-  if (typeof k !== "string" || k.length > 20) return null;
+  if (typeof k !== "string" || k.length > 28) return null;
   if (KINDS[k]) return KINDS[k];
-  const m = /^([a-z]{2,6})\.([a-z0-9]{1,12})$/.exec(k); if (!m) return null;
+  const m = /^([a-z]{2,6})\.([a-z0-9_]{1,24})$/.exec(k); if (!m) return null;
   if (m[1] === "mg") return MG[m[2]] || null;
   if (!FAMS[m[1]]) return null;
   const f = FAMS[m[1]]; return f.sub && f.sub[m[2]] != null ? { ...f, min: f.sub[m[2]] } : f;

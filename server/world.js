@@ -460,7 +460,7 @@ export class World {
       }
       case "rank": { // 순위표 한 장
         if (!this.rate(conn, "rank", 1200)) return send({ t: "err", code: "slow", msg: "순위는 잠시 뒤에 다시 볼 수 있어요." });
-        const r = await this.ranks.rank(me, clampStr(m.k, 20), m.s, ch); return send(r || { t: "rank", k: clampStr(m.k, 20), s: m.s, top: [], me: null, n: 0, bad: 1 });
+        const r = await this.ranks.rank(me, clampStr(m.k, 28), m.s, ch); return send(r || { t: "rank", k: clampStr(m.k, 28), s: m.s, top: [], me: null, n: 0, bad: 1 });
       }
       case "cup": { // 단과대 대항전 점수 보고(cup.js). 연결마다 20초에 한 번, 캐릭터마다 하루 상한
         if (!this.rate(conn, "cup", CUP_GAP)) return send({ t: "cup", slow: 1 });

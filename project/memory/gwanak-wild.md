@@ -1,6 +1,6 @@
 ---
 name: gwanak-wild
-description: 야생의 관악 wild.js(3D 조우, 기싸움, 도감 54종) 구조, 규칙, 난이도, 기술, 테스트
+description: 야생의 관악 wild.js(3D 조우, 기싸움, 도감 55종) 구조, 규칙, 난이도, 기술, 테스트
 metadata:
   type: project
   modified: 2026-11-29

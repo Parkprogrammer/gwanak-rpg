@@ -1,6 +1,6 @@
 /* 야생의 관악 (wild.js) — 캠퍼스를 걷다 보면 아주 가끔 '야생의 ○○'이 튀어나오는 턴제 기싸움.
    고전 몬스터 수집 RPG의 조우, 대결, 도감 구성을 오마주한 깜짝 재미 요소. 원작의 이름, 그림, 문구, 소리는 쓰지 않는다.
-   - 3D: 대결은 걷던 그 자리에서 벌어진다. 상대는 코드로 만든 로우폴리 모델 54종(눈알 달림)로 내 앞 12m에 떨어지고,
+   - 3D: 대결은 걷던 그 자리에서 벌어진다. 상대는 코드로 만든 로우폴리 모델 55종(눈알 달림)로 내 앞 12m에 떨어지고,
      내 아바타(꾸미기 차림 그대로)가 상대를 마주 본다. 카메라는 전체 → 내 아바타 클로즈업(기술 이름 컷인) → 상대(맞는 장면) 순으로 옮겨 간다.
      글 상자, 메뉴, 기세 막대만 HTML이고, 대결 중에는 HUD를 숨긴다. 카메라와 내 몸짓은 scene.onBeforeRender에서 덮어쓴다(본체 수정 없음).
    - 드물다: 걸은 거리 100m마다 3% + 실제 시간 4분 쿨다운(기본 '드물게'). 도감(Y)에서 '가끔/드물게/끔'으로 바꾼다.
@@ -214,7 +214,9 @@ const WILD=[
   mv:["'거의 다 왔다'고 했다(세 번째)","한 굽이를 더 꺼냈다","숨을 턱까지 채웠다"],d:"공대 오르막을 다 올랐다고 생각한 사람 앞에 나타난다. 다 오르면 풍경 소리가 들린다.",
   fact:"자운암은 서울대 신공학관 뒤 골짜기 중턱에 있다."},
  {id:"jsun",n:"자운암 해돋이",e:"🌅",tier:3,hp:56,atk:[3,6],weak:"STA",res:"INT",runs:.2,hint:"새벽, 자운암. 금방 떠오른다. 전설",when:c=>c.h>=5&&c.h<7.5&&near("자운암",380),w:8,
-  mv:["능선 위로 조금 더 올라왔다","캠퍼스를 금빛으로 칠했다","눈을 못 뜨게 했다"],d:"부지런한 사람만 본다. 붙잡을 수는 없고, 다 뜨기 전에 한 장 찍는 수밖에 없다."}
+  mv:["능선 위로 조금 더 올라왔다","캠퍼스를 금빛으로 칠했다","눈을 못 뜨게 했다"],d:"부지런한 사람만 본다. 붙잡을 수는 없고, 다 뜨기 전에 한 장 찍는 수밖에 없다."},
+ {id:"eggrun",n:"탈출한 달걀",e:"🥚",tier:1,hp:26,atk:[2,5],weak:"CHA",res:"STA",jong:true,hint:"낮, 공대 38동과 301동, 302동 근처",when:c=>c.h>=9&&c.h<19&&(near("38",260)||near("301",300)||near("302",300)),w:1.6,sp:["뽁뽁이 두르기","shell"],
+  mv:["데굴데굴 굴렀다","금이 갈 듯 말 듯 했다","작은 낙하산을 폈다"],d:"에그 드랍에서 살아남아 달아난 달걀. 세게 나가면 안 된다. 살살 달래야 한다."}
 ];
 const BY=Object.fromEntries(WILD.map(w=>[w.id,w]));
 const TIERN={1:"흔함",2:"드묾",3:"전설"},tierOf=w=>w.fairy?"요정":TIERN[w.tier],TIERW={1:10,2:4,3:.45};
@@ -312,7 +314,7 @@ const skills=()=>SK[role()]||DEF;
 // 특수기(30%): heal 기세 회복, sleep 내가 졸 수 있다, weak 내 다음 기술 반감, shell 다음에 받는 피해 반감
 const SP={nine:["스누즈","sleep"],team:["의욕 저하","weak"],vend:["동전 삼키기","heal"],duck:["군기 잡기","weak"],monday:["월요병","sleep"],sugang:["서버 점검","heal"],umb:["홀딱 젖기","weak"],xbox:["새로고침","heal"],reject:["재투고 권유","weak"]};
 // 혼잣말(메뉴에서 기다리는 동안 머리 위에 뜬다)
-const QUIP={f_cloud:["뭉게뭉게","紫雲? 慈雲?","노을 좋다"],f_chime:["댕그랑","안 졸아","바람 온다"],f_cairn:["돌 하나만","소원이 뭐야?","학점은 어려워"],f_lantern:["밥은 먹었니","전화해 봐","길 조심"],jstairs:["거의 다 왔어","진짜야","한 굽이만"],jsun:["일찍 왔네","금방 뜬다"],
+const QUIP={eggrun:["살았다!","조심조심","후라이는 싫어"],f_cloud:["뭉게뭉게","紫雲? 慈雲?","노을 좋다"],f_chime:["댕그랑","안 졸아","바람 온다"],f_cairn:["돌 하나만","소원이 뭐야?","학점은 어려워"],f_lantern:["밥은 먹었니","전화해 봐","길 조심"],jstairs:["거의 다 왔어","진짜야","한 굽이만"],jsun:["일찍 왔네","금방 뜬다"],
  f_sha:["샤 아니야","ㄱㅅㄷ이야","열쇠 봤어?"],f_brush:["노을 좋다","한 수 읊어 봐"],f_haetae:["불조심","물 좋아","으르렁"],f_star:["소원 빌어","길을 잃었어"],f_wind:["그립다…","누구였더라"],f_lux:["불 끄지 마","LUX!"],f_bell:["정숙","뎅—"],
  f_grass:["밟지 마…세요","삐익!"],f_worm:["쉿","사각사각"],f_drop:["퐁당","졸졸"],f_carp:["삐빅","못 본 걸로"],f_tiger:["어흥(야옹)","곶감 싫어"],f_plaster:["안 움직였어","이 각도 어때"],f_rice:["밥은 먹었어?","한 술 더"],
  nine:["일어나!","5분만?","출석 부른다"],team:["넵","확인했습니다","…(읽음)"],hill:["헉헉","아직 반도 안 왔어"],monday:["또 왔지롱","주말 끝"],retake:["또 보네?","이번엔 A?"],kick:["삐—","반납 좀…"],work:["우회하세요","쿵쿵쿵"],jumper:["주인 어디 갔어","3일째야"],
@@ -321,7 +323,7 @@ const QUIP={f_cloud:["뭉게뭉게","紫雲? 慈雲?","노을 좋다"],f_chime:[
  bus:["만차예요","다음 차!"],parcel:["내 거 찾아봐","문 앞이야"],pigeon:["구구","안 비켜"],snail:["…느릿","비 좋아"],leaves:["바스락","뛰어들어 봐"],balloon:["둥실","놓쳤지?"],cancel:["오늘 휴강!","…일까?"]};
 // 처음 도감에 실으면 주는 것: [관악페이, 한 줄]. 0원이면 체력 +6
 const GIFT={f_lantern:[0,"집에 전화하고 싶어졌다. 마음이 든든하다."],f_cairn:[0,"돌 하나를 얹고 소원을 빌었다. 뭘 빌었는지는 비밀."],jsun:[0,"해를 정면으로 받았다. 하루를 다 가진 기분이다."],f_rice:[0,"따뜻한 밥 냄새에 기운이 났다."],f_haetae:[0,"꼬리로 물을 뿌려 줬다. 시원하다."],f_star:[0,"소원 하나를 받아 갔다. 뭘 빌었는지는 비밀."],vend:[500,"삼켰던 동전 500원을 뱉어 냈다."],parcel:[2000,"섞여 있던 내 택배를 찾았다. 안에 든 상품권 2,000원."],jumper:[1000,"주머니의 학생증으로 주인을 찾아 줬다. 고맙다며 1,000원."],cutlet:[0,"든든하다. 체력이 조금 찼다."],bung:[0,"손이 따뜻해졌다. 체력이 조금 찼다."],cancel:[0,"오늘 하루가 길어진 기분이다."],balloon:[0,"풍선을 부스에 돌려줬다. 아이가 웃었다."],snail:[0,"길가 풀숲으로 옮겨 줬다."]};
-const FE={f_cloud:"☁️",f_chime:"🎐",f_cairn:"🪨",f_lantern:"✨",jstairs:"🥵",jsun:"☀️",f_sha:"🗝️",f_brush:"🖌️",f_haetae:"💦",f_star:"⭐",f_wind:"🍃",f_lux:"✨",f_bell:"🔔",f_grass:"🌱",f_worm:"📖",f_drop:"💧",f_carp:"🔩",f_tiger:"🐾",f_plaster:"🗿",f_rice:"🍚",bung:"♨️",blossom:"🌸",sleepy:"💤",printer:"📄",batt:"🪫",cutlet:"🍛",bus:"💨",parcel:"📦",pigeon:"🪶",snail:"🫧",leaves:"🍂",balloon:"🎈",cancel:"📢",nine:"⏰",team:"💬",hill:"🥵",monday:"📅",retake:"📉",kick:"🔊",work:"🚧",jumper:"🧥",magpie:"🪶",squirrel:"🌰",mosq:"💢",reject:"📧",duck:"🪪",vend:"🪙",xbox:"❌",sugang:"⏳",umb:"💦",cat:"💤",aplus:"✨",jong:"📆",snow:"❄️"};
+const FE={eggrun:"🫧",f_cloud:"☁️",f_chime:"🎐",f_cairn:"🪨",f_lantern:"✨",jstairs:"🥵",jsun:"☀️",f_sha:"🗝️",f_brush:"🖌️",f_haetae:"💦",f_star:"⭐",f_wind:"🍃",f_lux:"✨",f_bell:"🔔",f_grass:"🌱",f_worm:"📖",f_drop:"💧",f_carp:"🔩",f_tiger:"🐾",f_plaster:"🗿",f_rice:"🍚",bung:"♨️",blossom:"🌸",sleepy:"💤",printer:"📄",batt:"🪫",cutlet:"🍛",bus:"💨",parcel:"📦",pigeon:"🪶",snail:"🫧",leaves:"🍂",balloon:"🎈",cancel:"📢",nine:"⏰",team:"💬",hill:"🥵",monday:"📅",retake:"📉",kick:"🔊",work:"🚧",jumper:"🧥",magpie:"🪶",squirrel:"🌰",mosq:"💢",reject:"📧",duck:"🪪",vend:"🪙",xbox:"❌",sugang:"⏳",umb:"💦",cat:"💤",aplus:"✨",jong:"📆",snow:"❄️"};
 
 /* ── 3D: 모델 ──  바닥 y=0, 정면 +z, 높이 1~1.3 단위로 만들고 4배로 키운다(사람 키 약 3.8m). 눈알은 전부 달아 준다. */
 const T=window.THREE,FS=2.6;let GEO=null;
@@ -358,6 +360,8 @@ const MODEL={
  jsun(g){for(let i=0;i<5;i++)pt(g,"pyr",i%2?"#3f6b52":"#2f5a44",-.7+i*.35,.3+(i%2)*.1,.2,.6,.6+(i%3)*.16,.2);const sn=new T.Group();g.add(sn);sn.position.set(0,.8,0);g.userData.turn=null;g.userData.rise=sn;
   pt(sn,"cyl","#ff9a3c",0,0,0,.9,.1,.9,Math.PI/2);pt(sn,"cyl","#ffd84a",0,0,.02,.74,.1,.74,Math.PI/2);for(let i=0;i<10;i++){const a=i/10*6.28;pt(sn,"pyr","#ffb84a",Math.cos(a)*.6,Math.sin(a)*.6,-.02,.14,.3,.06,0,0,a-Math.PI/2);}
   const h=halo("#ffd9a0");h.scale.setScalar(1.9);h.position.z=-.2;sn.add(h);g.userData.halo=h;for(const s of [-1,1])pt(sn,"sph","#ff8a70",s*.22,-.1,.08,.1,.07,.03);eyes(sn,0,.08,.08,.09,.14);},
+ eggrun(g){pt(g,"sph","#f6ead2",0,.5,0,.62,.8,.62);pt(g,"sph","#fff7e6",-.1,.64,.2,.2,.26,.1);pt(g,"box","#e8c9a0",.16,.4,.28,.22,.08,.04,0,0,.5);pt(g,"cone","#5bb8f0",0,1.36,0,.9,.3,.9).material.side=T.DoubleSide;
+  for(const s of [-1,1]){pt(g,"cyl","#fbf9f1",s*.2,1.04,0,.012,.5,.012,0,0,-s*.5);pt(g,"cyl","#f0a23c",s*.14,.08,.06,.05,.16,.05);pt(g,"sph","#ffb0a0",s*.17,.42,.27,.08,.06,.03);}eyes(g,0,.56,.27,.1,.13);},
  /* 요정 공통: 날개(wings), 후광(halo). 날개는 tick3d에서 파닥인다 */
  f_sha(g){const f=fbody(g,.9,"#ffe9a8");pt(f,"sph","#cfd6dc",0,0,0,.7,.74,.6);pt(f,"sph","#c9a227",.2,-.2,.22,.2,.14,.1);label(f,"샤",0,-.04,.31,.42,.42,{fg:"#3d5a80"});wings(f,.1,-.1);
   const k=new T.Group();f.add(k);k.position.set(.5,-.1,.2);k.rotation.z=-.5;pt(k,"tor","#f0c040",0,.2,0,.24,.24,.3);pt(k,"box","#f0c040",0,-.08,0,.06,.4,.05);pt(k,"box","#f0c040",.08,-.2,0,.12,.06,.05);eyes(f,0,.2,.28,.1,.14);},

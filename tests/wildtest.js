@@ -14,7 +14,7 @@ await p.evaluate(()=>{RPG._.startRole('student');__g.closeCard();__wild.reset();
 const btns=()=>p.evaluate(()=>[...document.querySelectorAll('#wild .wl-menu button')].map(x=>x.textContent));
 const click=re=>p.evaluate(re=>{const b=[...document.querySelectorAll('#wild .wl-menu button')].find(x=>new RegExp(re).test(x.textContent));if(!b)return false;b.click();return true;},re);
 const idle=()=>p.waitForFunction(()=>!__wild.B||!__wild.B.busy,null,{timeout:20000});
-ok('명단, 조건',await p.evaluate(()=>__wild.WILD.length>=54&&new Set(__wild.WILD.map(w=>w.id)).size===__wild.WILD.length&&__wild.WILD.every(w=>__wild.QUIP[w.id]&&__wild.MODEL[w.id])&&__wild.WILD.every(w=>w.id&&w.n&&w.e&&w.mv.length>=3&&typeof w.when==='function')&&!__wild.WILD.some(w=>/들개|개$/.test(w.n))));
+ok('명단, 조건',await p.evaluate(()=>__wild.WILD.length>=55&&new Set(__wild.WILD.map(w=>w.id)).size===__wild.WILD.length&&__wild.WILD.every(w=>__wild.QUIP[w.id]&&__wild.MODEL[w.id])&&__wild.WILD.every(w=>w.id&&w.n&&w.e&&w.mv.length>=3&&typeof w.when==='function')&&!__wild.WILD.some(w=>/들개|개$/.test(w.n))));
 ok('뽑기는 조건을 지킨다',await p.evaluate(()=>{const d=Math.floor(__g.t/1440);__g.t=d*1440+13*60;const c={h:13};for(let i=0;i<300;i++){const w=__wild.pickWild();if(w.id==='nine'||w.id==='reject'||w.id==='retake')return false;}return true;}));
 ok('첫 만남 전에는 HUD 버튼 없음',await p.evaluate(()=>!document.getElementById('wl-btn')));
 // 연출 포함 한 판(화면 확인용)
@@ -41,7 +41,7 @@ await p.screenshot({path:OUT+'/wild-reg.png'});
 await click('가던 길');ok('닫으면 시간 재개',await p.evaluate(()=>!__wild.B&&document.getElementById('wild').hidden&&__g.speed>0));
 ok('3D 정리',await p.evaluate(()=>!document.body.classList.contains('wl-on')&&__wild.fxCount===0&&!__g.scene.children.some(o=>o.userData&&o.userData.inner)));
 ok('역할 전체(18종) 기술 4개씩',await p.evaluate(()=>Object.keys(RPG._.ROLES).every(r=>__wild.SK[r]&&__wild.SK[r].length===4&&__wild.SK[r][3].sig&&__wild.SK[r].every(k=>k.n&&k.e&&k.fx))&&Object.keys(__wild.SK).length>=18),await p.evaluate(()=>Object.keys(RPG._.ROLES).filter(r=>!__wild.SK[r]).join(',')));
-ok('모델 54종 생성',await p.evaluate(()=>__wild.WILD.every(w=>{const g=__wild.buildFoe(w,false);const b=new THREE.Box3().setFromObject(g);const h=b.max.y-b.min.y;return __wild.MODEL[w.id]&&h>1.2&&h<5.5;})),await p.evaluate(()=>__wild.WILD.map(w=>{const b=new THREE.Box3().setFromObject(__wild.buildFoe(w,false));return w.id+':'+(b.max.y-b.min.y).toFixed(1);}).join(' ')));
+ok('모델 55종 생성',await p.evaluate(()=>__wild.WILD.every(w=>{const g=__wild.buildFoe(w,false);const b=new THREE.Box3().setFromObject(g);const h=b.max.y-b.min.y;return __wild.MODEL[w.id]&&h>1.2&&h<5.5;})),await p.evaluate(()=>__wild.WILD.map(w=>{const b=new THREE.Box3().setFromObject(__wild.buildFoe(w,false));return w.id+':'+(b.max.y-b.min.y).toFixed(1);}).join(' ')));
 // 레벨 차: 레벨이 낮으면 덜 때리고 더 맞는다
 const duel=lvF=>p.evaluate(async lvF=>{const or=Math.random;Math.random=()=>0.5;try{__wild.force('work',{shiny:false,lv:lvF});const B=__wild.B;for(let i=0;i<200&&B.busy;i++)await new Promise(r=>setTimeout(r,5));const h0=B.hp,p0=B.php;[...document.querySelectorAll('#wild .wl-menu button')][0].click();[...document.querySelectorAll('#wild .wl-menu button')][1].click();
   await new Promise(r=>setTimeout(r,5));for(let i=0;i<400&&__wild.B.busy;i++)await new Promise(r=>setTimeout(r,5));const r=[h0-B.hp,p0-B.php];__wild.close();return r;}finally{Math.random=or;}},lvF);

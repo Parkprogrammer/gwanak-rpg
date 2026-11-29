@@ -1,0 +1,330 @@
+0	A pack of stray dogs over there
+1	A few stray dogs at the edge of Beodeulgol. {s}'s ears perk up. About to bark.
+2	Hold the leash short, avoid eye contact, and slowly take the side path
+3	You calmed {s} down and went around. The strays lay down as if they didn't care.
+4	Put a treat down on the other side and quietly back away
+5	The strays looked at the treat. You slipped away in the gap.
+6	Turn and run
+7	If you run, they chase. {s} tired out first and you carried them down. Stamina −{#}. Don't run next time.
+8	Sniffing
+9	{s} won't budge from under a streetlight. Some important news must be written there.
+10	All the news has been read. A reply was left too.
+11	Tug gently
+12	{s} sighed. Dogs sigh too.
+13	Students
+14	"Oh, a puppy!" Three students crouch down. {s} is already showing its belly.
+15	Let them say hi
+16	Neighbor greetings +{#}, Connections +{#}. They said it's their only joy during exam season.
+17	{s} looked back three times.
+18	A different way
+19	{s} suddenly wants to go up the opposite hill. A determined look.
+20	You're the boss today
+21	You climbed one more hill. Stamina −{#}. The dog is happy.
+22	Persuade them back to the usual route
+23	You settled it with one treat.
+24	🐕 Walk:
+25	Walk complete! {s} is satisfied · Day {s} of routine
+26	Walk complete! {s} is satisfied
+27	Day {s} of routine
+28	The dog that comes every morning is named {s}. Finally found out
+29	🐕 {s} is waiting at the door. Come out soon.
+30	Walk {s}/{s}: next is {s}. Finish at the same time as yesterday for routine +{#}
+31	Today's walk is done! See you at the same time tomorrow. Greet people to gain neighbors.
+32	Dog
+33	Routine
+34	Neighbors
+35	Today's walking buddy is
+36	If you meet stray dogs, don't run. Avoid eye contact and slowly take a side path.
+37	A key-shaped piece of iron stands facing the mountain. A cold, hard energy.
+38	Metal (金)
+39	Water from Gwanaksan pools here and catches the sunset. Energy that cools fire.
+40	Water (水)
+41	Paper, wooden desks, people growing. Energy that reaches upward.
+42	Wood (木)
+43	Broad earth covered in grass. Energy that accepts everything.
+44	Earth (土)
+45	The spot closest to the mountain. Lights that stay on all night. Hot energy.
+46	Fire (火)
+47	🧭 Ley line:
+48	The compass needle trembles
+49	What's the energy of this place?
+50	Ley line
+51	The needle stopped. You read it right. Seal reinforced +{#}
+52	The needle spins. This is the place of {s}. Still, you found the ley line.
+53	Gwanak geomancer
+54	You soothed the {s} ley line. Reinforced while the seal was weak (+{#})
+55	Next ley line:
+56	When the seal is below {#}%, like at night or on weekends, visit the ley lines to reinforce it.
+57	Seal {s}%. It fills up the more people study. {s}
+58	Seal
+59	Reinforce
+60	Rings
+61	Feng shui folklore says Gwanaksan has strong fire energy. In this game, the campus is the seal holding that fire down, and people's studying fills the seal. (A game setting borrowed from folklore.)
+62	Current seal:
+63	🧭 Read ley line:
+64	🥾 A visitor pass only gets you to the lobby. You can use the restroom. The most important info for a hiker.
+65	📗 Work-study: shelving books ({#} hr, +₩{#})
+66	Work-study
+67	You emptied three book carts. +₩{#}
+68	The middle of Lawn Plaza
+69	Lawn Plaza in front of the Administration Building. Cutting across saves {#} minutes. This was once the "President's Lawn," off limits.
+70	Walk across
+71	Nobody says anything. Since {#}, it's been a plaza anyone can rest in.
+72	Go around anyway
+73	Habits are scary.
+74	Your feet hesitated for a moment. Senior staff said they used to blow whistles here.
+75	Check the lawn condition (work)
+76	It's patchy after the festival. You sent Facilities a request to reseed.
+77	Students greet you. You realized too late you'd walked through the middle of a yoga class.
+78	Sit on the lawn and imagine an outdoor class
+79	Maybe next week if the weather's nice. Course evaluations might go up.
+80	"Wasn't this a hiking trail too?"
+81	You crossed with your poles clacking. Students on picnic mats made way.
+82	Take a cucumber out on the lawn
+83	Half of hiking is snacks. Stamina +{#}
+84	Lie down in the middle
+85	Nobody can chase you off. Twelve photos taken of you. Stamina +{#}
+86	Step onto a yoga mat
+87	The instructor introduced you as "today's teacher."
+88	Waddle across
+89	The yoga class paused. Everyone took out their phones.
+90	Look for bugs in the grass
+91	Way better than bread. Stamina +{#}
+92	"Back in my day we couldn't step here"
+93	The junior next to you said, "Ah, yes..." Latte gauge +{#}
+94	Silently step on it once
+95	A wish fulfilled after twenty years. Softer than expected.
+96	Patrol along the edge
+97	You logged a picnic mat left overnight as lost property.
+98	Now it's not the lawn you guard, but the people.
+99	Group jump shot on the lawn
+100	Everyone got airborne on the seventh try. Admission luck +{#}
+101	For about {#} minutes, you felt like a college student.
+102	The guard post behind Engineering
+103	On the slope behind Engineering is a small guard post and an iron gate. Everyone who passes glances at it. Rumors of robots underground have gone around for decades.
+104	Ask the guard
+105	"There's nothing here." Same answer after ten tries.
+106	Living with curiosity is a Gwanak tradition too.
+107	Send an official request for cooperation
+108	A reply came {#} weeks later: "Not applicable." Only the document number remains.
+109	Not my department. Not mine either.
+110	Ask a fellow professor
+111	"Good question." Then the topic turned to research funding.
+112	Not my research field.
+113	Come down from the mountain side and go around back
+114	After a long detour, the same guard was standing there. "There's nothing here."
+115	Not interested if it's not a hiking trail.
+116	"Delivery for you"
+117	"Nobody ordered anything." The gate didn't open. You checked the address again. It was Bldg {#}.
+118	Orders are piling up.
+119	Peek through the gap under the gate
+120	Dark, cool, and truly nothing there. Probably.
+121	Climb onto the guard's lap
+122	"...You get a pass." For the first time, a different line.
+123	Take over from the shift worker
+124	The handover notes were one line: "Nothing."
+125	Check the gate lock
+126	All normal. All normal for decades.
+127	Take out the compass
+128	The needle points sideways, not down. The energy isn't in the bunker but in the waterway beside it.
+129	What you see isn't everything.
+130	A shuttle with an unusually short line
+131	A "Direct to Bldg {#}" shuttle is at the stop. Other lines are long; only this one is short. It's direct, so it doesn't stop in between.
+132	Get in the short line
+133	You tried to get off midway, but "We don't stop in between." You rode to Bldg {#} and walked back down. Stamina −{#}
+134	There's no short line without a reason.
+135	You have a car, so you don't ride
+136	Instead, you circled for {#} minutes looking for parking.
+137	Try the shuttle today
+138	The students suddenly went quiet. Everyone got off together at Bldg {#}.
+139	You already know the commuter shuttle schedule
+140	The next loop shuttle is in {#} minutes. You waited at ease.
+141	You rode it knowingly. Let's say there was a facility check at Bldg {#}. Stamina −{#}
+142	You arrived {#} minutes after the shuttle. Not even out of breath.
+143	Ask the shuttle driver for directions
+144	"The mountain's that way. And we don't stop in between."
+145	Answer a student asking to be let off
+146	"We don't stop in between." Something you say about twenty times a day.
+147	Stop in between just this once
+148	The student was moved, and the schedule fell {#} minutes behind. Connections +{#}
+149	Overtake the shuttle on your scooter
+150	You rode side by side with the shuttle up the hill. The driver raised a hand.
+151	Follow behind the shuttle
+152	Best windbreak there is.
+153	You got dragged all the way to Bldg {#}. Three missed calls from the teacher. Admission luck −{#}
+154	Just follow the teacher
+155	Today's survival strategy.
+156	The elevator won't come
+157	The delivery is to floor {#}. The elevator has no intention of leaving floor {#}.
+158	Run up the stairs
+159	The soup survived. Stamina −{#}
+160	Wait ({#} min)
+161	It stopped at every floor. Only time passed.
+162	You rang the bell but nobody's there
+163	The lab door is locked and nobody answers the phone. A sign on the door: "Experiment in progress."
+164	Leave it at the door and send a photo
+165	Reply {#} minutes later: "Thank you ㅠㅠ the experiment isn't done yet"
+166	Leave it with the room next door
+167	You got to know the people in the next lab. Connections +{#}
+168	The building numbers are confusing
+169	The order says "Bldg {#}-{#}." It seems like it'd be next to Bldg {#}, but Gwanak's numbers aren't that honest.
+170	Open the map and check
+171	Good thing you checked. Number order and location are unrelated.
+172	Go by instinct
+173	Instinct was right! A {#}-year rider's intuition.
+174	Wrong. You crossed one more hill.
+175	Thirty lost umbrellas
+176	The night duty room's lost-and-found box has thirty black umbrellas. All identical.
+177	Tag and organize them
+178	Thirty tags for thirty umbrellas. Tomorrow there'll be thirty-one.
+179	Turn them into a free rainy-day rental box
+180	A heartwarming post went up on Gwanakdang. Connections +{#}
+181	The key ring
+182	Your master key ring has one key nobody knows the use of. Not your senior, not your senior's senior.
+183	Keep carrying it
+184	Someday the right door will appear.
+185	Try it in every door on patrol
+186	No door matched, but you found one that wasn't fully locked and locked it.
+187	Not enough soup
+188	Thirty people still in line, and you can see the bottom of the soup pot.
+189	Quickly cook another pot
+190	Done in {#} minutes. The line never broke. Stamina −{#}
+191	Ladle slightly smaller portions
+192	Nobody knows. Only you.
+193	A note on a tray
+194	A sticky note on a returned tray: "The soup today was really good. I'll do well on my exam."
+195	Stick it on the kitchen wall
+196	Seven notes on the wall now. Stamina +{#}
+197	Put it in your apron pocket
+198	You read it once more on the way home.
+199	Words you've never heard
+200	The students next to you say "bapyak," "jungdo," "gongkkang." They're not in the dictionary.
+201	Ask what they mean
+202	Meal appointment, Central Library, Engineering snack bar. All abbreviations. Korean +{#}
+203	Laugh as if you understand
+204	You laughed, and they invited you along. You don't know where.
+205	Video call from home
+206	Because of the time difference, the call comes at dawn. Your family waves through the screen.
+207	Show them the campus during the call
+208	"There's a mountain inside the school?" Yes. Stamina +{#}
+209	Say you'll call back tomorrow
+210	Class is in {#} minutes.
+211	A friend passed
+212	"I passed!!!" pops up in the group chat. A friend you studied with.
+213	Congratulate them sincerely and return to your seat
+214	{#} minutes of celebrating, {#} hours of studying. My turn is next.
+215	Call it a day early
+216	You need days like this too. Stamina +{#}
+217	The algorithm's temptation
+218	A video you meant to watch for {#} minutes on break turns into "binge {#} passer vlogs."
+219	Put your phone in the locker
+220	The sound of the locker door closing is refreshing. Progress +{#}%
+221	Just one episode
+222	You watched three. {#} minutes vanished.
+223	The building's gone
+224	Where your old lecture building stood, there's a glass building you've never seen. Even the map doesn't help.
+225	Ask a passing student for directions
+226	"Oh, that was built a few years ago." Connections +{#}. The day has come when a senior asks a junior for directions.
+227	Trust your memory and walk
+228	The shortcut in your memory was blocked by a construction fence. Stamina −{#}
+229	Cafeteria price board
+230	You stopped in front of the cafeteria price board. Back in my day, this much money bought three meals.
+231	Keep it to yourself
+232	You didn't say it. You've grown.
+233	Tell the person next to you
+234	"Oh, is that so..." Latte gauge +{#}
+235	You lost your group
+236	You looked up from taking photos and your class was gone. All the buildings look alike.
+237	Ask a student where the Student Center is
+238	"That's Bldg {#}." They told you by number. Questions +{#}
+239	Climb somewhere high to look
+240	From the top of the hill you spotted your class flag. Stamina −{#}
+241	A group of college students in department jackets walks by. Department names in big letters on their backs.
+242	Ask which major is good
+243	"They're all hard. Come for what you like." Questions +{#}, Admission luck +{#}
+244	Just take it in
+245	Next year, on my back too.
+246	Walking buddy
+247	Another dog owner you run into at the same time every day. You only know each other's dogs' names.
+248	Ask their name today too
+249	Introductions after {#} years. Connections +{#}
+250	Just let the dogs say hi
+251	The dogs are already best friends.
+252	Poop bags
+253	Not a single bag in your pocket. Of all times.
+254	Run to the store and buy some
+255	Cleaned up properly. Manners for borrowing the campus. Stamina −{#}, −₩{#}
+256	Get one from a passing resident
+257	The humanity of dog walkers. Connections +{#}
+258	The heat of exam season
+259	Energy rises from the library. The more people study, the more the mountain's fire is held down. But what about after exams?
+260	Soothe the ley line in front of the library
+261	Today's seal is plenty. Reinforced +{#}
+262	Note that studying alone isn't enough
+263	You wrote in your notebook: "You have to play to last."
+264	Tutoring day
+265	Tutoring at {#} p.m. As soon as the parent opens the door, they ask: "Teacher, what year did you enter?"
+266	Teach a full two hours
+267	GwanakPay +₩{#}, Stamina −{#}. They served fruit as a snack.
+268	Postpone today
+269	The parent's reply: "Yes teacher^^" The smiley is scary.
+270	"Aren't you the freshman who cried after botching course registration?" ...Must be someone who looks similar.
+271	"I think I saw you in the research building at dawn..." They tilt their head.
+272	They flinch. "...Professor? Oh, no. Sorry."
+273	"You look like the person at the Administration Building counter. The one who rejected my forms..."
+274	"Weren't you crossing Lawn Plaza with hiking poles yesterday?"
+275	"You look like the rider who made it to Bldg {#} in {#} minutes."
+276	"I think you're the one with the flashlight at night... Thank you for that."
+277	"Driver? Not driving today? The one who wouldn't stop in between..."
+278	"It's the one who gave me an extra ladle!" Their face lights up.
+279	"We met at the language exchange, right? Your Korean's gotten so good."
+280	"You own that window seat on floor {#} of the library, right? You're always there."
+281	"You look like the senior who bought me a meal. The one with the latte stories..."
+282	"Weren't you a visiting student? Already this..." Time flows strangely.
+283	"Where's your dog? You came alone today."
+284	They stare for a while. "...Strange, I'm reminded of the Jahayeon cat."
+285	Switched ID: {s} {s}{s}
+286	Campus people
+287	People who come and go
+288	Start at {s}
+289	❔ Hidden identity
+290	In front of the Gwanak main gate
+291	Term starts {2}/{3}/{1} · The feng shui grandpa
+292	The feng shui grandpa
+293	Under the "Sha" main gate, an old man with a cane blocks your way and asks.
+294	"What brings you to Gwanak?"
+295	Hold out the item in your hand. That item becomes your identity. Each identity has a different starting place, abilities and weaknesses, and later you can switch to another ID at the main gate.
+296	Close or press E to hand over the acceptance letter and start as a freshman. Locked identities open up as you spend time on campus.
+297	Hand over the acceptance letter (start as a freshman)
+298	Back to the main gate
+299	Choose affiliation
+300	{s} {s} ID {s}
+301	"All right, go on in."
+302	Starting place
+303	Abilities
+304	Weaknesses
+305	Switch to this ID
+306	Enter with this identity
+307	Look at another item
+308	📄 Letter of appointment
+309	"Oh, a professor. Which department are you in?"
+310	{s} departments
+311	Went to the main gate and back ({#} min)
+312	"An acceptance letter... Read that 'ㄱㅅㄷ' as 'Sha' and your seniors will laugh at you."
+313	"A lab notebook. The research buildings up there never turn off their lights at night. Take care of yourself."
+314	"A staff ID. This school runs thanks to people like you. Make sure you leave at six."
+315	"Hiking poles. The mountain's back there. Cutting across campus is fastest. Come down before sunset."
+316	"A helmet. A busy person, then. Here you find buildings by number, not name. Bldg {#} is the highest."
+317	"A flashlight... someone who watches Gwanak at night. If someone offers you a drink at Beodeulgol, ask their name."
+318	"A steering wheel. Students will ask you to stop in between. You know what to say, right?"
+319	"A ladle. A ₩1,000 breakfast keeps this school going. An extra ladle is up to you."
+320	"You've come from far away. Don't worry if you can't catch everything. Eat together and you'll understand soon."
+321	"That law code is well-worn. The mountain likes people who never skip a day."
+322	"A diploma... It's been a while. Changed a lot, hasn't it? Your old building is probably gone."
+323	"A badge. A visiting student, then. Take a photo at the main gate first. It's a lucky spot."
+324	"A leash. Your dog probably knows this campus better than you."
+325	"...Quack? Ha, one of the Jahayeon family. Don't eat the bread. You'll get a stomachache."
+326	"...Meow? Ha, no need to ask you. Go on in. And don't eat salty food."
+327	"You've got a compass. Can you finally see it? What this school is holding down."
+328	🪪 ID wallet
+329	No identity yet

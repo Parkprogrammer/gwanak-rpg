@@ -79,6 +79,14 @@ function core(c){
   var parts=c.split(/(\n|\s+·\s+|\s*\|\s*|\s+\/\s+)/);
   if(parts.length>1){var pr=parts.map(function(p,i){if(i%2)return p;var t=p.trim();if(!t||!H.test(t))return p;return p.replace(t,core(t));}).join("");var ph=hangulCount(pr);if(ph<bh){best=pr;bh=ph;}}
   if(bh>0){var q=pat(c);if(q!=null){var qh=hangulCount(q);if(qh<bh){best=q;bh=qh;}}}
+  // 조립된 문장 보조: 쉼표 목록, 앞쪽 시간·숫자, 뒤쪽 괄호를 떼어 따로 번역 (강좌명 목록 등)
+  if(bh>0&&c.length<600){
+    var alt=[];
+    var cs=c.split(/(,\s+)/);if(cs.length>1)alt.push(cs.map(function(p,i){return i%2?p:core(p);}).join(""));
+    var nm=c.match(/^([\d][\d:~\-–.\/ ]*\s+)([\s\S]*[가-힣][\s\S]*)$/);if(nm)alt.push(nm[1]+core(nm[2]));
+    var bm=c.match(/^([\s\S]*?[가-힣][\s\S]*?)(\s*)\(([^()]*)\)([.,:;!?]?)$/);if(bm)alt.push(core(bm[1])+(bm[2]||" ")+"("+core(bm[3])+")"+bm[4]);
+    for(var ai=0;ai<alt.length;ai++){var ah=hangulCount(alt[ai]);if(ah<bh){best=alt[ai];bh=ah;}}
+  }
   return best;
 }
 function tr(s){

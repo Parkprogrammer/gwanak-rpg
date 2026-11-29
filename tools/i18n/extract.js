@@ -6,7 +6,7 @@ const repo = process.argv[2], out = process.argv[3];
 const HANGUL = /[가-힣]/;
 
 function norm(s) {
-  return s.replace(/\{[ndk]\}/g, "{#}").replace(/\d[\d,.]*/g, m => /\d$/.test(m) ? "{#}" : "{#}" + m.slice(m.search(/[^\d,.]*$/)));
+  return s.replace(/\u0001/g, "{s}").replace(/\{[ndk]\}/g, "{#}").replace(/\d[\d,.]*/g, m => /\d$/.test(m) ? "{#}" : "{#}" + m.slice(m.search(/[^\d,.]*$/)));
 }
 function decode(s) {
   return s.replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
@@ -39,7 +39,11 @@ function fromJS(code, file) {
   catch (e) { console.error("parse fail", file, e.message); return; }
   walk.full(ast, n => {
     if (n.type === "Literal" && typeof n.value === "string" && HANGUL.test(n.value)) add(n.value, file);
-    if (n.type === "TemplateElement" && HANGUL.test(n.value.cooked || "")) add(n.value.cooked, file);
+    if (n.type === "TemplateLiteral") {
+      // 식이 든 템플릿은 통째로 하나의 틀로: `진도 +${g}% 연속 ${n}일째` -> "진도 +{s}% 연속 {s}일째"
+      const q = n.quasis.map(x => x.value.cooked || "");
+      if (q.some(x => HANGUL.test(x))) add(n.expressions.length ? q.join("\u0001") : q[0], file);
+    }
   });
 }
 function fromJSON(v, file) {

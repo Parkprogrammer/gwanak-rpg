@@ -1,0 +1,330 @@
+0	· {#} opens the hidden identity
+1	Each ID has its own level, traits, skills and goals; GwanakPay, bag, titles and collection are shared. Switching is instant at the main gate; elsewhere it takes {#} minutes to walk there and back.
+2	Seal rings {s}/{s} · Raise one identity to Lv {#} for one ring. Each ring gives +{#}% XP to all identities{s}
+3	Seal rings {s}/{s}
+4	Raise one identity to Lv {#} for one ring. Each ring gives +{#}% XP to all identities{s}
+5	Gwanak's seal is now {s}% · It fills up the more people study. As a geomancer you can read and reinforce it yourself.
+6	Gwanak's seal is now {s}%
+7	It fills up the more people study. As a geomancer you can read and reinforce it yourself.
+8	This is the ID you're using now
+9	◉ Seal ring #{s}: {s} Lv {#} · All identities XP +{s}%
+10	◉ Seal ring #{s}: {s} Lv {#}
+11	All identities XP +{s}%
+12	Another ring hangs on the main gate key (#{s})
+13	Three rings
+14	Every face of Gwanak
+15	🪪 New ID available: {s} {s}
+16	🪪 A new identity opened
+17	The old man at the main gate holds something out.
+18	Use the "ID" button on the HUD to switch in your wallet.
+19	Open wallet
+20	🎓 Graduation crossroads
+21	Freshman Lv {#} · Quietly closed the graduation credit calculator
+22	Freshman Lv {#}
+23	Quietly closed the graduation credit calculator
+24	Before you know it, graduation is in sight. The group chat has yet another "grad school vs job" poll. An infinite loop.
+25	The ID for the path you choose appears in your wallet. Your freshman ID stays.
+26	Get a job → Alumni
+27	Fresh graduate
+28	You thought about the day you'll come back to buy juniors a meal with your first paycheck. A diploma went into your wallet.
+29	Go to grad school → Grad student
+30	The standard route
+31	You remembered a senior saying "grad school isn't a choice, it's fate." You received a lab notebook.
+32	Take the civil service exam → Exam taker
+33	All in
+34	You got a room in a Nokdu Street study dorm. The law code is heavier than your wallet.
+35	Take a leave of absence first
+36	On leave
+37	You opened and closed the leave application page, then opened it again. This time you clicked. Stamina is full. The crossroads isn't going anywhere.
+38	🎓 Degree conferred
+39	Grad student Lv {#}
+40	The standard route all the way from freshman!
+41	For the first time, your advisor signed without "a simple revision." You got the stamp before the graduation requirements could grow.
+42	A title is added to your {s} professor ID.
+43	A Ph.D. by the standard route
+44	Go get your letter of appointment (wallet)
+45	A sheet of paper is posted on the Beodeulgol board at night: "Night staff wanted. Flashlight provided."
+46	Since you ride so often, the driver strikes up a conversation. "Got a driver's license? There's an opening on bus No. {#}."
+47	The cafeteria lady says as she takes your tray, "You're here every day. Want to work on this side?"
+48	As you got to know more people, the international exchange club reached out. "Want to be an exchange buddy? Or how about becoming an exchange student yourself?"
+49	The person next to your usual reading room seat hands you a note: "One spot left in our study group. Mock exams every Friday."
+50	Time passed. An envelope came in the mail. It's your diploma.
+51	Tourists ask, "Where do we start the campus tour?" Suddenly you wonder about the day you first came here.
+52	A local you often met on the mountain holds out a leash. "Could you walk my dog with me? A lap around campus."
+53	You've come to Jahayeon so often the ducks don't move out of your way. They must count you as family. Quack.
+54	You've said hi to all three. You blinked and the world got lower. Meow.
+55	Five rings hang on the key. The old man at the main gate holds out a compass. "Now you'll see it too."
+56	Serving the ₩1,000 breakfast
+57	Studying Korean
+58	Polishing the compass
+59	Gwanak person of three faces
+60	{#} IDs
+61	Eight layers of life
+62	Every ID
+63	Ladle master
+64	{#} served
+65	{#} regulars
+66	Korean skill {#}
+67	Passing story writer
+68	{#}% progress and mock exams
+69	The senior who buys great meals
+70	{#} meals, latte gauge {#} or below
+71	Full admission luck
+72	Admission luck {#}
+73	{#} days of same-time walks
+74	Seal reinforced {#} times
+75	· Affiliation
+76	ID wallet
+77	{s} IDs · Seal rings
+78	{s} IDs
+79	ID
+80	(XP +{s}%)
+81	🪪 Open wallet
+82	Switch to another ID
+83	On
+84	Attendance regular
+85	Attend classes. Late still counts
+86	Cafeteria conquest
+87	Eat at the cafeteria. Don't ask what's on the menu
+88	Hours survived in the library
+89	GPA defense
+90	Surviving on a {#} scale
+91	Meal date master
+92	Talk to people. Seniors are even better
+93	Heir to the {#} Great Fools
+94	Distance walked. The shuttle is a luxury
+95	Not getting left behind
+96	Ride the shuttle. Last bus at {#}:{#}
+97	Late-night mood
+98	Time spent outside between {#} p.m. and {#} a.m.
+99	It finally worked... it finally ran
+100	A simple revision
+101	Thesis progress. Figure {#} is week {#} of experiments
+102	Lab meeting survivor
+103	Survive advisor meetings and check-ins
+104	Keep your sanity (highest value)
+105	The lab lights never go out
+106	Time awake between {#} p.m. and {#} a.m.
+107	The cafeteria is the only joy
+108	Venting together
+109	Talk to people
+110	When do I graduate
+111	Days as a grad student
+112	This will be on the exam
+113	Teach classes
+114	The courage to open course evaluations
+115	Course evaluations (highest value)
+116	Friday {#}:00 deadline
+117	Grant proposal progress
+118	That's a good question
+119	War with Reviewer {#}
+120	The professor said hi first
+121	Talk to people
+122	The great parking spot quest
+123	Distance walked
+124	Years left until tenure
+125	Days as a professor
+126	Next, please
+127	The one who memorized the rulebook
+128	Review accuracy (over {#} cases, highest value)
+129	No toilet paper in the restroom
+130	Yes, I'm the person in charge
+131	Lunch hour is sacred
+132	Faster on foot than by memo
+133	Years of service
+134	Days as staff
+135	Stamp collector
+136	Hiking stamps
+137	Uphill is flat
+138	Total elevation gain
+139	Lost freshman rescue squad
+140	The real summit is over there
+141	Reach the highest point of the ridge
+142	Gwanak traverse
+143	Sharing cucumbers
+144	Talk to people on the mountain and campus
+145	Cafeteria instead of post-hike drinks
+146	Here every weekend
+147	Days as a hiker
+148	A promise at the stop
+149	The beauty of the loop
+150	Complaint-free driving
+151	Lower your missed-stop rate across {#}+ stops (score)
+152	We don't stop in between
+153	Days as a shuttle driver
+154	Late-night shuttle
+155	Hours driven after {#} p.m.
+156	Driving allowance
+157	Money earned
+158	The wheels keep turning
+159	Distance driven
+160	Churu connoisseur
+161	Time spent napping
+162	The best spot is mine
+163	Gwanakdang star
+164	A walk along the wall
+165	Distance roamed
+166	Night patrol chief
+167	Time roaming between {#} p.m. and {#} a.m.
+168	Taming humans
+169	Approach people
+170	One day of nine lives
+171	Days as a cat
+172	The order treadmill
+173	The soup never gets cold
+174	A walking building directory
+175	Tips are honest
+176	Tips received
+177	Distance ridden
+178	Savior of the late-night snack squad
+179	Time riding between {#} p.m. and {#} a.m.
+180	Good work again today
+181	Rain or shine
+182	Days as a rider
+183	Flashlight beam
+184	Catch the last bus
+185	Give the same answer
+186	The one who doesn't look back
+187	One more round
+188	Complete a patrol loop
+189	Hours worked between {#} p.m. and {#} a.m.
+190	A campus guarded on foot
+191	{#}:{#} shift change
+192	Days as a guard
+193	Heading home in a line
+194	No bread, thank you
+195	Even the shuttle stops
+196	Jahayeon to ourselves
+197	Time spent swimming in Jahayeon
+198	One quack, ten photos
+199	Waddle waddle
+200	What year are you
+201	Days as a duck
+202	The trays come back
+203	One more ladle
+204	Make regulars
+205	Every single one
+206	Perfect serving
+207	₩1,000 breakfast shifts
+208	Daily pay
+209	What's the soup today
+210	Early-morning shift
+211	Days as a cafeteria cook
+212	Hauling ingredients
+213	The ▒ disappears
+214	Korean skill
+215	Gwanak bucket list
+216	Fill in the bucket list
+217	Each other's language
+218	Pretending to understand
+219	Chopstick master
+220	What's a bapyak
+221	They say it doesn't stop in between
+222	There's a mountain in the school
+223	Read-throughs
+224	Progress
+225	Grit
+226	Study streak (longest record)
+227	One more wrong-answer notebook
+228	Take mock exams
+229	Cup rice sommelier
+230	Bowls
+231	Pure study hours
+232	Last light in the reading room
+233	Time awake after {#} p.m.
+234	D-how many
+235	Days as an exam taker
+236	Between the reading room and the study dorm
+237	Those were the days
+238	Memory spots
+239	Love passed down
+240	The one who buys the ₩1,000 breakfast
+241	₩1,000 meal donations
+242	The senior who holds back
+243	Visit {#}+ memory spots while keeping the latte gauge low (score)
+244	How are things these days
+245	Talk with juniors
+246	In front of the cafeteria price board
+247	Find the vanished building
+248	Homecoming
+249	Days as an alum
+250	Photo tour
+251	Admission luck
+252	Admission luck gathered (highest value)
+253	Collecting study tips
+254	Questions for students
+255	Line up!
+256	Lineup success
+257	Big brothers and sisters
+258	Tour pedometer
+259	They say the cafeteria is good
+260	My school next year
+261	Days as a visiting student
+262	Walk complete
+263	Dog walks completed
+264	Power of routine
+265	Same-time walk streak (longest record)
+266	Neighbors like family
+267	Neighbor greetings
+268	Calm owner
+269	Calming the dog
+270	Wherever the dog wants
+271	Knowing only the dog's name
+272	Cafeteria after a walk
+273	Neighborhood head
+274	Days as a resident
+275	Read ley lines
+276	Find the five ley lines
+277	A day of holding down fire
+278	Highest seal seen in person
+279	When the seal is weak
+280	A lap with the compass
+281	Suspiciously knowledgeable
+282	A quiet day on the mountain
+283	Days as a geomancer
+284	The one who hangs the rings
+285	Seal rings
+286	Apprentice
+287	Skilled
+288	Master
+289	Grandmaster
+290	The one who got bought meals became the one buying them
+291	Knows both sides
+292	Has both received and given "a simple revision"
+293	Both sides of the lectern
+294	Has been both the one asking and the one being asked
+295	Administration day and night
+296	Guarding campus with stamps by day and a flashlight by night
+297	Mountain-trail delivery
+298	Bldg {#} started to look flat
+299	Both sides of the tray
+300	Knows both the line and the serving side
+301	Jahayeon alliance
+302	The ducks take the pond, the cats take the benches
+303	People on wheels
+304	Riding side by side uphill, they raise a hand to each other
+305	Ley line hike
+306	Walking the mountain and reading the mountain were the same thing
+307	First-timers
+308	People who remember their first Gwanak give good directions
+309	Deadline comrades
+310	Exam days and conference deadlines are on the same calendar
+311	Eyes of the neighborhood
+312	The same route: walks in the morning, patrols at night
+313	Challenge
+314	{s} challenge complete: {s} ({s}) · +₩{s}
+315	{s} challenge complete: {s} ({s})
+316	You got {s} more ★ besides. Check your goal notebook
+317	This identity's XP +{#}%
+318	Stamina use −{#}%, daily allowance ₩{#}
+319	Title "{s} Grandmaster," all identities XP +{#}%
+320	{s} {s} appeared {s}
+321	Mastery up · ★ {s}/{s}
+322	Mastery up
+323	As challenge stars piled up,
+324	you became
+325	View goal notebook
+326	🤝 Combo: {s} ({s} + {s}) · XP +{#}%
+327	🤝 Combo: {s} ({s} + {s})
+328	XP +{#}%
+329	📋 Today's request done: {s} +₩{#}

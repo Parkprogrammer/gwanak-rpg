@@ -102,9 +102,9 @@ function facadeTextures(){
   const mull=(X,y,h,c1,c2,w)=>{for(let i=0;i<=TBAYS;i++){const x=X+Math.min(RW-w,Math.max(0,i*BW-w/2));R(mg,c1,x,y,w,h);R(mg,c2,x+1,y,1,h);RM(MULL[1],MULL[2],x,y,w,h);}};
   const noise=(x,y,w,h,a)=>{for(let n=0;n<w*h/40;n++){const v=rnd()<0.5?0:255;mg.fillStyle=`rgba(${v},${v},${v},${rnd()*a})`;mg.fillRect(x+rnd()*w,y+rnd()*h,2,2);}};
   for(let r=0;r<ROWS;r++){const y=r*RH;
-    // 0) 301 탑(정면 사진): 짙은 남청색 반사 유리 커튼월, 층마다 가로 두 칸(고운 정사각 격자), 얇은 남색 스팬드럴, 밝은 남회색 멀리언
+    // 0) 301 탑(정면 사진): 짙은 남청색 반사 유리 커튼월(16회차: 채도 46~58%는 하늘 반사와 겹쳐 코발트색이라 24~34%로), 층마다 가로 두 칸(고운 정사각 격자), 얇은 남색 스팬드럴, 밝은 남회색 멀리언
     {const X=0,sl=Math.round(RH*0.12);R(mg,"#1d2738",X,y+RH-sl,RW,sl);RM(SPAN[1],SPAN[2],X,y+RH-sl,RW,sl);
-      for(let i=0;i<TBAYS;i++){const x=X+i*BW;glass(x,y,BW,RH-sl,219+rnd()*8,46+rnd()*12,26+rnd()*8,0.3);RM(105,35,x,y,BW,RH-sl);lamp(x,y,BW,RH-sl,0.58);}
+      for(let i=0;i<TBAYS;i++){const x=X+i*BW;glass(x,y,BW,RH-sl,214+rnd()*8,24+rnd()*10,23+rnd()*7,0.3);RM(105,35,x,y,BW,RH-sl);lamp(x,y,BW,RH-sl,0.58);}
       R(mg,"#5d6c86",X,y+Math.round((RH-sl)/2),RW,1);R(mg,"#7d8ca6",X,y+RH-sl-1,RW,1);RM(MULL[1],MULL[2],X,y+RH-sl-1,RW,1);R(mg,"#2a3446",X,y,RW,1);mull(X,y,RH,"#3f4c63","#7584a0",2);}
     // 1) 302 띠 동: 위 55% 청색 반사 유리 띠, 아래 45% 회색 패널 띠(길 사진: 층마다 번갈아)
     {const X=RW,gh=Math.round(RH*0.55);
@@ -115,7 +115,7 @@ function facadeTextures(){
       R(mg,"#a6abae",X,y+gh+2,RW,2);R(mg,"#5f6467",X,y+RH-2,RW,2);}
     // 2) 302 큐브: 짙은 청색 반사 유리, 층마다 밝은 스팬드럴 선(길 사진 오른쪽 탑)
     {const X=RW*2,sl=Math.round(RH*0.13);
-      for(let i=0;i<TBAYS;i++){const x=X+i*BW;glass(x,y,BW,RH-sl,212+rnd()*8,40+rnd()*14,32+rnd()*9,0.5);lamp(x,y,BW,RH-sl,0.5);}
+      for(let i=0;i<TBAYS;i++){const x=X+i*BW;glass(x,y,BW,RH-sl,210+rnd()*8,26+rnd()*10,30+rnd()*8,0.5);lamp(x,y,BW,RH-sl,0.5);}
       R(mg,"#6f8396",X,y+RH-sl,RW,sl);RM(SPAN[1],SPAN[2],X,y+RH-sl,RW,sl);R(mg,"#a4b4c2",X,y+RH-sl,RW,1);
       mull(X,y,RH,"#2c3640","#58687a",2);}
     // 3) 301 포디움: 줄 0~3 = 짙은 회색 금속 패널(창 없음, 1.6m 칸, 층마다 가로 이음 둘), 줄 4~7 = 옅은 청록 유리 격자(아트리움, 아치 볼트)

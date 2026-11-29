@@ -19,7 +19,7 @@
 "use strict";
 const KEY="gwanak-wild-v1";
 let G=null,X=null;
-const S0=()=>({v:1,seen:{},reg:{},shiny:{},win:0,lose:0,flee:0,n:0,freq:1,titles:{},big:{},first:{}});
+const S0=()=>({v:1,seen:{},reg:{},shiny:{},win:0,lose:0,flee:0,n:0,freq:1,titles:{},big:{},first:{},trace:{}});
 let S=S0();
 // main에 먼저 들어갔던 2D판 저장({rate,met,dex:{id:{seen,caught,shiny}},wins,runs})도 읽어서 옮긴다
 function migrate(o){const N=S0();if(o&&o.v===1)return Object.assign(N,o);if(!o||!(o.dex||o.rate))return N;
@@ -51,6 +51,13 @@ const ptOf=k=>{try{if(k==="자하연"||k==="버들골"){const a=k==="자하연"?
   if(k==="중도")return G.LIB?G.LIB.c:null;if(k==="정문")return G.GATE||null;if(k==="행정관")return G.ADMIN?G.ADMIN.c:null;if(k==="자운암"){const h=((window.RPG&&RPG._.HIKE)||[]).find(x=>x.id==="jaun");if(h&&h.c)return h.c;const q=G.poiBy&&G.poiBy(/^자운암$/);return q?q.c:[278,1452];}if(k==="규장각"){const b=(G.NAMED||[]).find(x=>/규장각/.test(x.n||x.name||""));return b?b.c:null;}if(k==="학관")return G.SU?G.SU.c:null;const b=G.BYDONG.get(k);return b?b.c:null;}catch(e){return null;}};
 const near=(k,r)=>{const c=ptOf(k);return !!c&&Math.hypot(G.P.x-c[0],G.P.z-c[1])<r;};
 const nearDorm=r=>{try{return (G.DORMS||[]).some(b=>b&&b.c&&Math.hypot(G.P.x-b.c[0],G.P.z-b.c[1])<r);}catch(e){return false;}};
+// 서식지 판정: 건물 종류(lecture, lab, food, dorm, library, art, club), 지점 종류(cafe, convenience, bus_stop, bench...), 땅 종류(wood, grass, water, pitch...)
+const dP=c=>Math.hypot(G.P.x-c[0],G.P.z-c[1]);
+const nearB=(k,r)=>{try{return ((G.D&&G.D.b)||[]).some(b=>b.k===k&&b.c&&dP(b.c)<r);}catch(e){return false;}};
+const farB=r=>{try{return !((G.D&&G.D.b)||[]).some(b=>b.c&&dP(b.c)<r);}catch(e){return false;}};
+const nearPoi=(t,r)=>{try{return ((G.D&&G.D.poi)||[]).some(q=>q.t===t&&q.c&&dP(q.c)<r);}catch(e){return false;}};
+const nearArea=(ts,r)=>{try{return ((G.D&&G.D.a)||[]).some(a=>ts.includes(a.t)&&a.p&&a.p.some(q=>dP(q)<r));}catch(e){return false;}};
+const WOODS=["wood","forest","park","scrub"],GREEN=["grass","meadow","garden","water","shrubbery"];
 const hashS=s=>{let h=2166136261;for(const ch of String(s)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;};
 const month=()=>new Date(2026,2,2+G.dayIdx()).getMonth()+1;
 const raining=()=>{try{return !!G.RAIN.visible;}catch(e){return false;}};
@@ -58,31 +65,31 @@ const raining=()=>{try{return !!G.RAIN.visible;}catch(e){return false;}};
 /* ── 야생 명단 ──
    tier 1 흔함, 2 드묾, 3 전설.  weak/res: INT(논리), CHA(친화), STA(근성).  when(c): 나오는 조건.  hint: 도감의 서식지 힌트. */
 const WILD=[
- {id:"nine",n:"9시 수업",e:"🕘",tier:1,hp:40,atk:[6,10],weak:"STA",res:"INT",hint:"아침의 캠퍼스",when:c=>c.h>=6.5&&c.h<10,
+ {id:"nine",n:"9시 수업",e:"🕘",tier:1,hp:40,atk:[6,10],weak:"STA",res:"INT",hint:"아침, 강의동 앞",when:c=>c.h>=6.5&&c.h<10&&nearB("lecture",150),
   mv:["출석을 불렀다","'5분만 더'를 속삭였다","강의실을 꼭대기 층으로 옮겼다"],d:"눈을 떠 보면 이미 시작돼 있다. 논리로는 이길 수 없고, 일어나는 수밖에 없다."},
- {id:"team",n:"조별과제",e:"🗂️",tier:1,hp:44,atk:[6,10],weak:"CHA",res:"STA",hint:"낮의 캠퍼스 어디서나",when:c=>c.h>=9&&c.h<22,
+ {id:"team",n:"조별과제",e:"🗂️",tier:1,hp:44,atk:[6,10],weak:"CHA",res:"STA",hint:"낮, 강의동이나 카페 근처",when:c=>c.h>=9&&c.h<22&&(nearB("lecture",130)||nearPoi("cafe",110)),
   mv:["단톡방을 조용하게 만들었다","'발표만 할게요'를 꺼냈다","자료 조사를 통째로 넘겼다"],d:"혼자 버티면 혼자 하게 된다. 먼저 말을 거는 쪽이 이긴다."},
  {id:"hill",n:"공대 오르막",e:"⛰️",tier:1,hp:50,atk:[7,11],weak:"STA",res:"CHA",hint:"윗공대(301, 302동) 가는 길",when:c=>near("301",380)||near("302",380),w:2.5,
   mv:["경사를 한 단계 올렸다","눈앞에서 셔틀을 떠나보냈다","계단을 한 층 더 꺼냈다"],d:"애교는 통하지 않는다. 다리로 대답해야 한다.",
   fact:"서울대입구역에서 302동까지 가는 직통 셔틀은 중간에 서지 않는다."},
  {id:"monday",n:"월요일",e:"📅",tier:1,hp:46,atk:[7,11],weak:"CHA",res:"INT",jong:true,hint:"월요일에만",when:c=>c.wd===0,w:1.6,
   mv:["주말의 기억을 지웠다","알람을 세 개 울렸다","일주일을 통째로 내밀었다"],d:"일주일에 한 번, 반드시 온다. 같이 겪는 사람이 있으면 견딜 만하다."},
- {id:"retake",n:"재수강",e:"🔁",tier:1,hp:42,atk:[6,10],weak:"INT",res:"STA",hint:"저녁부터 밤",when:c=>c.h>=18,
+ {id:"retake",n:"재수강",e:"🔁",tier:1,hp:42,atk:[6,10],weak:"INT",res:"STA",hint:"저녁부터 밤, 강의동 근처",when:c=>c.h>=18&&nearB("lecture",150),
   mv:["지난 학기 성적표를 펼쳤다","같은 강의실로 다시 불렀다","'이번엔 다르겠지'를 속삭였다"],d:"버틴다고 사라지지 않는다. 이번에는 이해하고 넘어가야 한다."},
  {id:"kick",n:"방치된 킥보드",e:"🛴",tier:1,hp:36,atk:[5,9],weak:"INT",res:"STA",hint:"길 한가운데 어디서나",when:()=>true,
   mv:["길 한가운데 드러누웠다","삐— 경고음을 냈다","배터리 0%인 척했다"],d:"밀어도 안 움직인다. 반납 구역이 어디인지 아는 사람만 치울 수 있다."},
- {id:"work",n:"오늘의 공사",e:"🚧",tier:1,hp:48,atk:[6,10],weak:"INT",res:"STA",hint:"낮의 캠퍼스 어디서나",when:c=>c.h>=8&&c.h<18,
+ {id:"work",n:"오늘의 공사",e:"🚧",tier:1,hp:48,atk:[6,10],weak:"INT",res:"STA",hint:"낮, 공사장 근처",when:c=>c.h>=8&&c.h<18&&nearArea(["construction","brownfield","industrial"],160),
   mv:["가던 길을 막았다","우회로를 더 멀리 냈다","드릴 소리를 냈다"],d:"어제 없던 가림막이 오늘은 있다. 우회로를 먼저 찾는 쪽이 이긴다."},
  {id:"jumper",n:"주인 없는 과잠",e:"🧥",tier:1,hp:38,atk:[5,9],weak:"CHA",res:"INT",jong:true,hint:"저녁, 중앙도서관, 학생회관 근처",when:c=>c.h>=16&&(near("중도",300)||near("학관",300)),w:1.8,
   mv:["등판의 학번을 내밀었다","의자에 자리를 맡았다","소매를 휘둘렀다"],d:"의자에 걸린 지 사흘째. 주인을 찾아 주면 얌전해진다."},
- {id:"magpie",n:"까치",e:"🐦",tier:1,hp:34,atk:[4,8],weak:"CHA",res:"STA",animal:1,hint:"낮, 나무가 있는 곳",when:c=>c.h>=6&&c.h<18,
+ {id:"magpie",n:"까치",e:"🐦",tier:1,hp:34,atk:[4,8],weak:"CHA",res:"STA",animal:1,hint:"낮, 나무가 많은 곳",when:c=>c.h>=6&&c.h<18&&nearArea(WOODS,90),
   mv:["깍깍 울었다","반짝이는 것을 노려봤다","나뭇가지를 떨어뜨렸다"],d:"눈싸움 상대. 해치지 않는다. 이쪽이 먼저 웃으면 진다."},
  {id:"squirrel",n:"청설모",e:"🐿️",tier:1,hp:34,atk:[4,8],weak:"STA",res:"INT",animal:1,hint:"버들골과 산자락",when:c=>near("버들골",420)||c.role==="hiker",w:1.8,
   mv:["나무 위로 올라가 내려다봤다","꼬리를 부풀렸다","도토리를 숨겼다"],d:"따라잡을 수 없다. 숨이 찰 때까지 지켜보는 쪽이 이긴다."},
  {id:"mosq",n:"버들골 모기",e:"🦟",tier:1,hp:30,atk:[5,9],weak:"STA",res:"CHA",hint:"여름밤, 버들골, 자하연",when:c=>c.mo>=6&&c.mo<=9&&(c.h>=18||c.h<5)&&(near("버들골",420)||near("자하연",300)),w:2.5,
   mv:["귓가에서 앵 소리를 냈다","불을 끄자마자 나타났다","발목만 노렸다"],d:"여름 축제의 숨은 참가자.",
   fact:"버들골 지하에는 폭우 때 계곡물을 받아 두는 2만 톤짜리 빗물저류조가 있다."},
- {id:"reject",n:"리젝 메일",e:"📧",tier:2,hp:52,atk:[8,12],weak:"STA",res:"CHA",jong:true,hint:"새벽. 대학원생에게 더 자주",when:c=>c.h<6,w:c=>c.role==="grad"?3:1,
+ {id:"reject",n:"리젝 메일",e:"📧",tier:2,hp:52,atk:[8,12],weak:"STA",res:"CHA",jong:true,hint:"새벽, 연구동 근처. 대학원생에게 더 자주",when:c=>c.h<6&&nearB("lab",200),w:c=>c.role==="grad"?3:1,
   mv:["심사평을 길게 읊었다","'유감스럽게도'로 말문을 열었다","마감을 하루 당겼다"],d:"새벽에 온다. 친한 척은 통하지 않는다. 한 번 더 내는 사람이 이긴다."},
  {id:"duck",n:"선배 오리",e:"🦆",tier:2,hp:48,atk:[6,10],weak:"CHA",res:"INT",animal:1,hint:"자하연 물가",when:()=>near("자하연",170),w:3,
   mv:["'너 몇 학번?' 하고 물었다","학번으로 눌렀다","꽥 했다"],d:"자하연의 터줏대감. 따져 봐야 선배다. 인사를 잘하면 봐준다."},
@@ -92,27 +99,27 @@ const WILD=[
  {id:"xbox",n:"엑박",e:"❎",tier:2,hp:50,atk:[7,11],weak:"INT",res:"STA",jong:true,hint:"302동 근처",when:()=>near("302",260),w:2.5,
   mv:["이미지를 불러오지 못했다","새로고침을 무시했다","404를 띄웠다"],d:"아무리 기다려도 그림은 뜨지 않는다.",
   fact:"302동 외벽의 빨간 X자 부조를 학생들은 '엑박'이라고 부른다."},
- {id:"sugang",n:"수강신청 서버",e:"🖥️",tier:2,hp:56,atk:[8,12],weak:"STA",res:"INT",hint:"오전 9시 전후",when:c=>c.h>=8.5&&c.h<10,w:1.5,
+ {id:"sugang",n:"수강신청 서버",e:"🖥️",tier:2,hp:56,atk:[8,12],weak:"STA",res:"INT",hint:"오전 9시 전후, 도서관이나 강의동 근처",when:c=>c.h>=8.5&&c.h<10&&(nearB("library",220)||nearB("lecture",120)),w:1.5,
   mv:["대기 인원 3,412명을 띄웠다","정원을 0으로 만들었다","처음 화면으로 돌려보냈다"],d:"9시 정각에만 깨어난다. 매크로는 통하지 않는다. 손으로 버텨야 한다."},
  {id:"umb",n:"뒤집힌 우산",e:"☂️",tier:2,hp:44,atk:[6,10],weak:"STA",res:"CHA",jong:true,hint:"비 오는 날",when:c=>c.rain,w:5,
   mv:["바람을 타고 뒤집혔다","살 하나를 부러뜨렸다","빗물을 털었다"],d:"비 오는 날 오르막에서 태어난다.",
   fact:"정문에 비가 오면 301동에는 눈이 온다는 농담이 있을 만큼 캠퍼스 위아래의 높이 차가 크다."},
- {id:"cat",n:"캠퍼스 고양이",e:"🐈",tier:2,hp:1,atk:[0,0],weak:"",res:"",animal:1,peace:1,hint:"어디서나, 아주 가끔",when:()=>true,w:.7,
+ {id:"cat",n:"캠퍼스 고양이",e:"🐈",tier:2,hp:1,atk:[0,0],weak:"",res:"",animal:1,peace:1,hint:"덤불이나 나무 그늘, 아주 가끔",when:()=>nearArea(["shrubbery","garden","wood"],110),w:.7,
   mv:["하품을 했다","앞발을 핥았다","이쪽을 한 번 보고 고개를 돌렸다"],d:"겨룰 수 없다. 이미 졌다. 눈을 천천히 깜빡이면 인사를 받아 준다.",
   fact:"사람 음식은 고양이에게 해롭다. 캠퍼스 고양이에게는 먹을 것을 주지 않는다."},
  {id:"aplus",n:"A+",e:"💯",tier:3,hp:78,atk:[9,13],weak:"STA",res:"INT",jong:false,hint:"중앙도서관 근처. 전설",when:()=>near("중도",260),w:1,
   mv:["상대평가 비율을 꺼냈다","커트라인을 0.5점 올렸다","눈부시게 빛났다"],d:"모두가 찾지만 본 사람은 드물다. 머리보다 엉덩이가 무거운 쪽에게 온다.",
   fact:"이 게임의 학점 만점은 4.3이다."},
- {id:"jong",n:"종강",e:"🎉",tier:3,hp:60,atk:[5,9],weak:"CHA",res:"STA",jong:true,runs:.3,hint:"어디서나. 금방 달아난다. 전설",when:()=>true,w:1,
+ {id:"jong",n:"종강",e:"🎉",tier:3,hp:60,atk:[5,9],weak:"CHA",res:"STA",jong:true,runs:.3,hint:"6월과 12월에만. 금방 달아난다. 전설",when:c=>c.mo===6||c.mo===12,w:1,
   mv:["'아직 멀었다'고 했다","기말고사 뒤로 숨었다","달력을 한 장 넘겼다"],d:"보이면 달아난다. 다 같이 기다릴 때 가장 빨리 온다."},
  {id:"snow",n:"첫눈",e:"❄️",tier:3,hp:66,atk:[8,12],weak:"STA",res:"CHA",jong:true,hint:"11~12월. 전설",when:c=>c.mo>=11,w:6,
   mv:["펑펑 내렸다","오르막을 얼렸다","셔틀을 멈춰 세웠다"],d:"예쁘다는 말이 나오는 건 정문까지다. 윗공대에서는 생존의 문제다."},
  /* 2차 추가: 귀엽고 웃긴 것들 */
- {id:"bung",n:"붕어빵",e:"🐟",tier:1,hp:36,atk:[4,8],weak:"CHA",res:"STA",jong:true,hint:"11~2월, 어디서나",when:c=>c.mo>=11||c.mo<=2,w:2.2,sp:["한 봉지 더","heal"],
+ {id:"bung",n:"붕어빵",e:"🐟",tier:1,hp:36,atk:[4,8],weak:"CHA",res:"STA",jong:true,hint:"11~2월, 정류장이나 편의점 앞",when:c=>(c.mo>=11||c.mo<=2)&&(nearPoi("bus_stop",90)||nearPoi("convenience",90)||near("정문",300)),w:2.2,sp:["한 봉지 더","heal"],
   mv:["김을 모락모락 피웠다","꼬리부터 먹을지 머리부터 먹을지 물었다","팥이냐 슈크림이냐 따졌다"],d:"따끈따끈하다. 머리부터냐 꼬리부터냐, 답이 없는 질문을 던진다."},
  {id:"blossom",n:"자하연 벚꽃",e:"🌸",tier:1,hp:32,atk:[4,8],weak:"STA",res:"CHA",jong:true,hint:"4월, 자하연 근처",when:c=>c.mo===4&&near("자하연",320),w:4,sp:["꽃멀미","sleep"],
   mv:["꽃잎을 흩날렸다","사진 찍자고 졸랐다","'벚꽃의 꽃말은 중간고사'라고 속삭였다"],d:"예쁘다고 넋을 놓으면 시험 범위가 쌓인다."},
- {id:"sleepy",n:"식곤증",e:"😴",tier:1,hp:38,atk:[3,7],weak:"STA",res:"INT",jong:true,hint:"점심 먹은 뒤 1~3시",when:c=>c.h>=13&&c.h<15.5,w:2,sp:["꾸벅","sleep"],
+ {id:"sleepy",n:"식곤증",e:"😴",tier:1,hp:38,atk:[3,7],weak:"STA",res:"INT",jong:true,hint:"점심 먹은 뒤 1~3시, 식당이나 강의동 근처",when:c=>c.h>=13&&c.h<15.5&&(nearB("food",220)||nearB("lecture",130)),w:2,sp:["꾸벅","sleep"],
   mv:["눈꺼풀을 눌렀다","교수님 목소리를 자장가로 바꿨다","필기를 지렁이로 만들었다"],d:"점심을 든든히 먹을수록 강해진다. 논리로는 못 이긴다."},
  {id:"printer",n:"용지 걸린 프린터",e:"🖨️",tier:1,hp:46,atk:[5,9],weak:"INT",res:"CHA",hint:"중앙도서관 근처",when:()=>near("중도",300),w:2,sp:["다시 시작","heal"],
   mv:["종이를 반만 뱉었다","'토너 부족'을 띄웠다","과제 마감 5분 전에 멈췄다"],d:"급할수록 걸린다. 달래도 소용없고, 뚜껑을 열 줄 알아야 한다."},
@@ -122,17 +129,17 @@ const WILD=[
   mv:["줄이 길다고 알렸다","'품절 임박'을 띄웠다","바삭한 소리를 냈다"],d:"내 앞에서 끊기는 줄 알았는데 하나 남아 있었다. 줄을 버틴 사람의 것."},
  {id:"bus",n:"만원 셔틀",e:"🚌",tier:1,hp:52,atk:[6,10],weak:"STA",res:"CHA",jong:true,hint:"아침, 정문 근처",when:c=>c.h>=7.5&&c.h<10.5&&near("정문",420),w:3,sp:["다음 차 타세요","weak"],
   mv:["문을 닫았다","'안쪽으로 들어가세요'를 외쳤다","눈앞에서 출발했다"],d:"창문마다 얼굴이 눌려 있다. 부탁해도 자리는 안 생긴다."},
- {id:"parcel",n:"택배 산",e:"📦",tier:1,hp:48,atk:[5,9],weak:"INT",res:"STA",jong:true,hint:"저녁, 어디서나",when:c=>c.h>=17&&c.h<23,w:.9,sp:["상자 뒤에 숨기","shell"],
+ {id:"parcel",n:"택배 산",e:"📦",tier:1,hp:48,atk:[5,9],weak:"INT",res:"STA",jong:true,hint:"저녁, 기숙사나 우체국 근처",when:c=>c.h>=17&&c.h<23&&(nearDorm(260)||nearPoi("post_office",200)),w:.9,sp:["상자 뒤에 숨기","shell"],
   mv:["운송장 번호를 섞었다","비슷한 상자를 열 개 쌓았다","'문 앞에 두었습니다'라고 했다"],d:"내 것이 분명히 저 안에 있다. 힘으로는 못 찾는다. 운송장을 읽어야 한다."},
  {id:"pigeon",n:"학관 비둘기",e:"🕊️",tier:1,hp:36,atk:[4,8],weak:"STA",res:"CHA",animal:1,hint:"낮, 학생회관, 중앙도서관 앞",when:c=>c.h>=8&&c.h<18&&(near("학관",300)||near("중도",300)),w:2,sp:["안 비켜","shell"],
   mv:["비키지 않았다","고개를 까딱까딱했다","구구 했다"],d:"사람을 무서워하지 않는다. 길은 이쪽이 돌아가야 한다. 먹을 것은 주지 않는다."},
- {id:"snail",n:"비 온 뒤 달팽이",e:"🐌",tier:1,hp:28,atk:[2,5],weak:"CHA",res:"STA",animal:1,hint:"비 오는 날",when:c=>c.rain,w:4,sp:["껍데기에 숨기","shell"],
+ {id:"snail",n:"비 온 뒤 달팽이",e:"🐌",tier:1,hp:28,atk:[2,5],weak:"CHA",res:"STA",animal:1,hint:"비 오는 날, 풀밭이나 물가",when:c=>c.rain&&nearArea(GREEN,110),w:4,sp:["껍데기에 숨기","shell"],
   mv:["아주 천천히 다가왔다","더듬이를 세웠다","길 한가운데서 멈췄다"],d:"느리다. 그런데 기다려 주게 된다. 밟지 않게 길가로 옮겨 주면 고마워한다."},
- {id:"leaves",n:"낙엽 더미",e:"🍂",tier:1,hp:40,atk:[4,8],weak:"CHA",res:"INT",hint:"10~11월",when:c=>c.mo===10||c.mo===11,w:2.2,sp:["바스락","sleep"],
+ {id:"leaves",n:"낙엽 더미",e:"🍂",tier:1,hp:40,atk:[4,8],weak:"CHA",res:"INT",hint:"10~11월, 나무가 많은 곳",when:c=>(c.mo===10||c.mo===11)&&nearArea(WOODS,110),w:2.2,sp:["바스락","sleep"],
   mv:["바람에 다시 흩어졌다","발밑에서 바스락거렸다","쓸어 놓은 자리로 돌아왔다"],d:"쓸어도 쓸어도 돌아온다. 한 번 뛰어들어 주면 만족한다."},
- {id:"balloon",n:"놓친 풍선",e:"🎈",tier:2,hp:34,atk:[3,7],weak:"CHA",res:"STA",jong:true,runs:.15,hint:"축제철(5월, 9~10월)",when:c=>c.mo===5||c.mo===9||c.mo===10,w:2.5,
+ {id:"balloon",n:"놓친 풍선",e:"🎈",tier:2,hp:34,atk:[3,7],weak:"CHA",res:"STA",jong:true,runs:.15,hint:"축제철(5월, 9~10월), 버들골이나 학생회관, 운동장 근처",when:c=>(c.mo===5||c.mo===9||c.mo===10)&&(near("버들골",420)||near("학관",320)||nearArea(["pitch","stadium"],150)),w:2.5,
   mv:["조금 더 높이 올라갔다","줄을 살랑거렸다","나무에 걸릴 뻔했다"],d:"축제 부스에서 누가 놓쳤다. 뛰면 달아나고 달래면 내려온다."},
- {id:"cancel",n:"휴강 공지",e:"📢",tier:3,hp:58,atk:[4,8],weak:"CHA",res:"INT",runs:.25,hint:"평일 아침. 금방 사라진다. 전설",when:c=>c.wd<5&&c.h>=7&&c.h<11,w:1.6,
+ {id:"cancel",n:"휴강 공지",e:"📢",tier:3,hp:58,atk:[4,8],weak:"CHA",res:"INT",runs:.25,hint:"평일 아침, 강의동 앞. 금방 사라진다. 전설",when:c=>c.wd<5&&c.h>=7&&c.h<11&&nearB("lecture",160),w:1.6,
   mv:["'착오였습니다'라고 정정하려 했다","보강 날짜를 꺼냈다","다른 분반 이야기였다"],d:"아침에 떴다가 사라진다. 본 사람은 하루가 길어진다."},
  /* 3차 추가: 관악의 요정들. 전설 도감(L)의 설화, 실화와 짝을 이룬다(lg = 전설 id). 겨루기보다 수수께끼(quiz)가 지름길이다.
     tale과 quiz의 사실은 legends/*.json 팩과 소스북에 근거가 있는 것만 쓴다. 지어낸 이야기는 tale에 그렇게 적는다. */
@@ -148,7 +155,7 @@ const WILD=[
   mv:["관악산 쪽을 노려봤다","꼬리로 물을 튀겼다","으르렁(작게) 했다"],d:"불을 보면 노려보고 물을 보면 좋아한다. 쓰다듬으면 진다.",
   quiz:["풍수 설화에서 해태가 다스린다는 것은?",["물","바람","쇠"],0,"불기운을 누르는 물의 신수로 전해진다."],
   tale:"(전해지는 이야기) 관악산은 봉우리가 불꽃처럼 솟아 '불의 산'으로 여겨졌고, 그 기운을 누르려고 경복궁 앞에 물을 다스리는 해태상을 두었다는 설명이 널리 전해진다. 캠퍼스 땅속에는 큰비 때 계곡물을 받아 두는 빗물저류조가 실제로 있다. 꼬마 해태는 거기가 제 물그릇이라고 한다."},
- {id:"f_star",n:"별똥 요정",e:"🌠",fairy:1,tier:2,lr:[4,8],hp:38,atk:[3,6],weak:"INT",res:"CHA",jong:true,runs:.12,lg:"star",hint:"맑은 밤",when:c=>(c.h>=20||c.h<4)&&!c.rain,w:1.2,sp:["반짝","sleep"],
+ {id:"f_star",n:"별똥 요정",e:"🌠",fairy:1,tier:2,lr:[4,8],hp:38,atk:[3,6],weak:"INT",res:"CHA",jong:true,runs:.12,lg:"star",hint:"맑은 밤, 건물에서 떨어진 어두운 곳",when:c=>(c.h>=20||c.h<4)&&!c.rain&&farB(70),w:1.2,sp:["반짝","sleep"],
   mv:["꼬리로 선을 그었다","북쪽 하늘을 가리켰다","소원을 빌라고 재촉했다"],d:"낙성대 쪽으로 떨어지다가 길을 잘못 들었다. 소원은 한 개만 받는다.",
   quiz:["'낙성대(落星垈)'는 무슨 뜻일까?",["별이 떨어진 터","즐거운 성터","꽃잎이 진 언덕"],0,"강감찬이 태어날 때 큰 별이 떨어졌다는 이야기에서 왔다고 전해진다."],
   tale:"(전해지는 이야기) 캠퍼스 가까운 낙성대는 '별이 떨어진 터'라는 뜻이다. 고려의 장군 강감찬이 태어날 때 큰 별이 떨어졌다는 이야기에서 이름이 왔다고 한다. 별똥 요정은 자기가 그 별의 막내라고 한다."},
@@ -217,7 +224,7 @@ const WILD=[
  {id:"eggrun",n:"탈출한 달걀",e:"🥚",tier:1,hp:26,atk:[2,5],weak:"CHA",res:"STA",jong:true,hint:"낮, 공대 38동과 301동, 302동 근처",when:c=>c.h>=9&&c.h<19&&(near("38",260)||near("301",300)||near("302",300)),w:1.6,sp:["뽁뽁이 두르기","shell"],
   mv:["데굴데굴 굴렀다","금이 갈 듯 말 듯 했다","작은 낙하산을 폈다"],d:"에그 드랍에서 살아남아 달아난 달걀. 세게 나가면 안 된다. 살살 달래야 한다."},
  /* 5차 추가: 학교 상징 요정 둘과, 어디서나 불쑥 나오는 재미있는 것들 */
- {id:"f_crane",n:"학 요정",e:"🕊️",fairy:1,tier:2,lr:[4,8],hp:44,atk:[3,6],weak:"CHA",res:"INT",jong:true,runs:.1,hint:"낮, 캠퍼스 어디서나. 가끔 날아가 버린다",when:c=>c.h>=7&&c.h<18.5,w:1.3,sp:["고고한 날갯짓","shell"],
+ {id:"f_crane",n:"학 요정",e:"🕊️",fairy:1,tier:2,lr:[4,8],hp:44,atk:[3,6],weak:"CHA",res:"INT",jong:true,runs:.1,hint:"낮, 물가나 넓은 잔디밭. 가끔 날아가 버린다",when:c=>c.h>=7&&c.h<18.5&&(nearArea(["water"],220)||nearArea(["grass","meadow"],70)),w:1.3,sp:["고고한 날갯짓","shell"],
   mv:["한 다리로 서서 내려다봤다","목을 길게 뺐다","우아하게 한 바퀴 돌았다"],d:"고고하다. 그런데 목이 길어서 강의실 문에 자주 걸린다. 한 다리로 서서 조는 것을 들키면 못 본 척해 줘야 한다.",
   quiz:["서울대의 교조(학교를 상징하는 새)는?",["백학","까치","비둘기"],0,"고고하게 비상하는 백학."],
   tale:"서울대의 교조는 백학이다. 학교 안내서는 '고고하게 비상하는 백학'이라고 소개하고, 개교 60주년 엠블럼도 학의 모양을 응용해 만들었다. 학 요정은 캠퍼스에서 실제 학을 본 사람이 없다는 말에 조금 서운해한다."},
@@ -225,26 +232,26 @@ const WILD=[
   mv:["그늘을 넓게 드리웠다","잎을 한 장 떨어뜨렸다","가만히 서 있었다(원래 그렇다)"],d:"누구에게나 그늘을 내준다. 싸울 마음이 없어서 이쪽이 먼저 졸리다.",
   quiz:["서울대의 교목(학교를 상징하는 나무)은?",["느티나무","은행나무","소나무"],0,"만물을 포용하는 너그러움을 뜻하는 느티나무."],
   tale:"서울대의 교목은 느티나무다. 학교 안내서는 '만물을 포용하는 너그러움'을 상징한다고 소개한다. 1975년 관악으로 옮겨 올 때 진입로에 느티나무가 서 있었다는 사진 기록도 있다."},
- {id:"wifi",n:"한 칸 남은 와이파이",e:"📶",tier:1,hp:36,atk:[5,9],weak:"INT",res:"CHA",hint:"어디서나 불쑥",when:()=>true,w:.8,sp:["다시 연결 중","heal"],
+ {id:"wifi",n:"한 칸 남은 와이파이",e:"📶",tier:1,hp:36,atk:[5,9],weak:"INT",res:"CHA",hint:"건물에서 멀리 떨어진 곳",when:()=>farB(85),w:.8,sp:["다시 연결 중","heal"],
   mv:["한 칸으로 줄었다","로그인 창을 또 띄웠다","영상을 가장 궁금한 데서 멈췄다"],d:"분명히 잡히는데 아무것도 안 된다. 달래도 소용없고 자리를 옮겨야 한다."},
- {id:"pod",n:"이어폰 한 짝",e:"🎧",tier:1,hp:28,atk:[3,6],weak:"CHA",res:"STA",jong:true,hint:"어디서나 불쑥",when:()=>true,w:.8,sp:["배터리 부족","weak"],
+ {id:"pod",n:"이어폰 한 짝",e:"🎧",tier:1,hp:28,atk:[3,6],weak:"CHA",res:"STA",jong:true,hint:"정류장이나 벤치 근처",when:()=>nearPoi("bus_stop",80)||nearPoi("bench",60),w:.8,sp:["배터리 부족","weak"],
   mv:["한쪽 귀로만 들리게 했다","띠링 하고 꺼지려 했다","다른 한 짝을 찾아 두리번거렸다"],d:"왼쪽만 있다. 오른쪽은 셔틀 좌석 틈에 있다는 소문이다. 짝을 찾아 주고 싶어진다."},
- {id:"gimbap",n:"삼각김밥",e:"🍙",tier:1,hp:32,atk:[3,6],weak:"INT",res:"STA",jong:true,hint:"어디서나 불쑥",when:()=>true,w:.8,sp:["비닐 2번 줄","shell"],
+ {id:"gimbap",n:"삼각김밥",e:"🍙",tier:1,hp:32,atk:[3,6],weak:"INT",res:"STA",jong:true,hint:"편의점 근처",when:()=>nearPoi("convenience",110),w:.8,sp:["비닐 2번 줄","shell"],
   mv:["비닐이 한 번에 안 벗겨졌다","김이 반쯤 따라 나왔다","참치마요인 척했다(전주비빔이다)"],d:"1, 2, 3 순서대로 뜯어야 한다. 힘으로 뜯으면 김이 없다."},
- {id:"due",n:"마감 하루 전",e:"⏳",tier:1,hp:44,atk:[6,10],weak:"STA",res:"CHA",jong:true,hint:"어디서나 불쑥, 밤에 더 자주",when:()=>true,w:c=>c.h>=20||c.h<4?1.6:.6,sp:["자정 마감","weak"],
+ {id:"due",n:"마감 하루 전",e:"⏳",tier:1,hp:44,atk:[6,10],weak:"STA",res:"CHA",jong:true,hint:"밤, 도서관이나 연구동 근처",when:c=>(c.h>=19||c.h<6)&&(near("중도",320)||nearB("lab",180)),w:c=>c.h>=20||c.h<4?1.6:.6,sp:["자정 마감","weak"],
   mv:["모래가 더 빨리 떨어졌다","'아직 하루 남았다'고 속삭였다","제출 버튼을 숨겼다"],d:"하루 남았다고 생각하면 진다. 지금 시작하는 사람만 이긴다."},
- {id:"idcard",n:"주인 찾는 학생증",e:"💳",tier:1,hp:30,atk:[2,5],weak:"CHA",res:"INT",jong:true,hint:"어디서나 불쑥",when:()=>true,w:.7,sp:["목걸이 줄에 숨기","shell"],
+ {id:"idcard",n:"주인 찾는 학생증",e:"💳",tier:1,hp:30,atk:[2,5],weak:"CHA",res:"INT",jong:true,hint:"도서관이나 식당 근처",when:()=>near("중도",220)||nearB("food",150),w:.7,sp:["목걸이 줄에 숨기","shell"],
   mv:["목걸이 줄을 휘둘렀다","사진 쪽을 가렸다","'도서관 못 들어가는데' 하고 울먹였다"],d:"길에 떨어져 있었다. 주인은 지금쯤 도서관 문 앞에서 서성이고 있을 것이다."},
- {id:"noti",n:"쌓인 알림 300건",e:"🔔",jong:true,tier:1,hp:40,atk:[5,9],weak:"STA",res:"INT",hint:"어디서나 불쑥",when:()=>true,w:.8,sp:["단체방 초대","heal"],
+ {id:"noti",n:"쌓인 알림 300건",e:"🔔",jong:true,tier:1,hp:40,atk:[5,9],weak:"STA",res:"INT",hint:"카페나 벤치 근처",when:()=>nearPoi("cafe",100)||nearPoi("bench",60),w:.8,sp:["단체방 초대","heal"],
   mv:["띠링띠링 울렸다","빨간 숫자를 하나 더 올렸다","'확인 부탁드립니다'를 보냈다"],d:"하나씩 읽으면 끝이 없다. 눈 딱 감고 한 번에 넘기는 근성이 필요하다."},
  /* 6차 추가: 관악의 괴물들(mon). 무섭게 생겼지만 사정이 있다. 때려잡는 게 아니라 달래서 도감에 싣는다. */
- {id:"m_dokkaebi",n:"졸음 도깨비",e:"👹",mon:1,tier:1,hp:46,atk:[4,8],weak:"STA",res:"CHA",hint:"오후 수업 시간, 그리고 한밤",when:c=>(c.h>=13.5&&c.h<16)||c.h>=23||c.h<4,w:1.4,sp:["베개 던지기","sleep"],
+ {id:"m_dokkaebi",n:"졸음 도깨비",e:"👹",mon:1,tier:1,hp:46,atk:[4,8],weak:"STA",res:"CHA",hint:"오후에는 강의동, 한밤에는 기숙사 근처",when:c=>(c.h>=13.5&&c.h<16&&nearB("lecture",150))||((c.h>=23||c.h<4)&&nearDorm(300)),w:1.4,sp:["베개 던지기","sleep"],
   mv:["하품을 옮겼다","눈꺼풀에 매달렸다","'딱 5분만'이라고 꼬셨다"],d:"방망이 대신 베개를 들고 다닌다. 씨름을 걸어오는데 지면 한 시간이 사라진다."},
  {id:"m_bat",n:"학점 박쥐",e:"🦇",mon:1,tier:2,lr:[5,9],hp:44,atk:[5,9],weak:"INT",res:"CHA",hint:"밤, 중앙도서관 근처",when:c=>(c.h>=20||c.h<5)&&near("중도",420),w:2.2,sp:["학점 한 모금","weak"],
   mv:["성적표 쪽으로 날아들었다","A를 B로 고쳐 쓰려 했다","거꾸로 매달려 비웃었다"],d:"피 대신 학점을 빤다. 0.3씩만 가져가서 눈치채기 어렵다. 공부하는 사람 근처에는 못 온다."},
- {id:"m_slime",n:"카페인 슬라임",e:"☕",mon:1,tier:1,hp:50,atk:[4,8],weak:"STA",res:"INT",jong:true,hint:"밤과 새벽, 공대와 연구동 근처에 더 자주",when:c=>c.h>=21||c.h<8,w:c=>near("301",350)||near("302",350)||near("138",300)?2.2:.7,sp:["리필","heal"],
+ {id:"m_slime",n:"카페인 슬라임",e:"☕",mon:1,tier:1,hp:50,atk:[4,8],weak:"STA",res:"INT",jong:true,hint:"밤과 새벽, 카페나 연구동 근처",when:c=>(c.h>=21||c.h<8)&&(nearPoi("cafe",140)||nearB("lab",200)),w:c=>near("301",350)||near("302",350)||near("138",300)?2.2:.7,sp:["리필","heal"],
   mv:["끈적하게 달라붙었다","손을 떨리게 했다","'한 잔만 더'라고 속삭였다"],d:"쏟은 아메리카노가 밤새 굳어서 생겼다. 달래도 안 되고, 자야 사라진다."},
- {id:"m_mimic",n:"분실물 상자 괴물",e:"🧰",mon:1,tier:2,lr:[5,9],hp:52,atk:[5,9],weak:"CHA",res:"STA",jong:true,hint:"어디서나 아주 가끔. 상자인 척한다",when:()=>true,w:.45,sp:["뚜껑 닫기","shell"],
+ {id:"m_mimic",n:"분실물 상자 괴물",e:"🧰",mon:1,tier:2,lr:[5,9],hp:52,atk:[5,9],weak:"CHA",res:"STA",jong:true,hint:"정류장, 학생회관, 도서관 근처에서 아주 가끔. 상자인 척한다",when:()=>nearPoi("bus_stop",70)||near("학관",200)||near("중도",200),w:.45,sp:["뚜껑 닫기","shell"],
   mv:["우산을 삼켰다","뚜껑을 덜컹거렸다","'이거 네 거야?' 하고 혀를 내밀었다"],d:"분실물 상자인 줄 알고 손을 넣으면 문다. 삼킨 물건을 잘 달래면 돌려준다."},
  {id:"m_octo",n:"멀티탭 문어",e:"🐙",mon:1,tier:1,hp:48,atk:[4,8],weak:"INT",res:"STA",hint:"중앙도서관과 공대 근처",when:()=>near("중도",300)||near("301",300)||near("302",300),w:1.6,sp:["문어발 방어","shell"],
   mv:["콘센트를 다 차지했다","충전기 줄을 꼬았다","빨간 불을 깜빡였다"],d:"멀티탭에 멀티탭을 꽂다가 태어났다. 자리마다 콘센트를 하나씩 나눠 주면 얌전해진다."},
@@ -252,7 +259,7 @@ const WILD=[
   mv:["재채기를 나게 했다","구석으로 굴러갔다","양말 한 짝을 숨겼다"],d:"한 학기 동안 침대 밑에서 자랐다. 귀엽지만 청소기 소리를 들으면 운다."},
  {id:"m_bug",n:"새벽 버그",e:"🐞",mon:1,tier:1,hp:40,atk:[5,9],weak:"INT",res:"STA",hint:"새벽, 공대 근처",when:c=>c.h<6.5&&(near("301",380)||near("302",380)||near("138",320)),w:3,sp:["재현 안 됨","heal"],
   mv:["세미콜론을 하나 훔쳤다","제출 직전에 나타났다","'내 컴퓨터에선 되는데'를 시전했다"],d:"낮에는 안 보인다. 찾으려고 하면 숨고, 포기하면 나온다. 등딱지에 세미콜론이 있다."},
- {id:"m_ramen",n:"불은 컵라면",e:"🍜",mon:1,tier:1,hp:42,atk:[3,7],weak:"CHA",res:"INT",jong:true,hint:"한밤",when:c=>c.h>=22||c.h<3,w:1,sp:["물 더 붓기","heal"],
+ {id:"m_ramen",n:"불은 컵라면",e:"🍜",mon:1,tier:1,hp:42,atk:[3,7],weak:"CHA",res:"INT",jong:true,hint:"한밤, 편의점이나 기숙사 근처",when:c=>(c.h>=22||c.h<3)&&(nearPoi("convenience",130)||nearDorm(260)),w:1,sp:["물 더 붓기","heal"],
   mv:["면을 두 배로 불렸다","국물을 다 빨아들였다","'3분이라며' 하고 따졌다"],d:"3분만 기다리라고 했는데 30분이 지났다. 버림받은 설움으로 부풀었다. 사과하면 풀린다."},
  {id:"m_golem",n:"돌멩이 골렘",e:"🪨",mon:1,tier:2,lr:[6,10],hp:66,atk:[5,9],weak:"CHA",res:"STA",jong:true,hint:"산자락. 자운암 가는 길, 버들골, 등산객에게",when:c=>c.role==="hiker"||near("자운암",600)||near("버들골",360),w:1.6,sp:["웅크리기","shell"],
   mv:["길을 막고 앉았다","자갈을 굴렸다","천천히, 아주 천천히 일어났다"],d:"등산로 돌멩이들이 심심해서 뭉쳤다. 힘으로는 꿈쩍도 안 한다. 말을 걸어 주면 천 년 만이라며 좋아한다."},
@@ -260,11 +267,13 @@ const WILD=[
   mv:["입을 쩍 벌렸다","반납일을 읊었다","대출 정지를 예고했다"],d:"책을 먹고 산다. 늦게 돌려준 사람을 기억한다. 제때 반납한 책을 넣어 주면 트림을 한다."},
  {id:"m_mold",n:"장마 곰팡이 대왕",e:"🦠",mon:1,tier:2,lr:[5,9],hp:56,atk:[4,8],weak:"STA",res:"CHA",jong:true,hint:"장마철(6~8월), 비 오는 날이나 기숙사 근처",when:c=>c.mo>=6&&c.mo<=8&&(c.rain||nearDorm(300)),w:3,sp:["번식","heal"],
   mv:["벽지 뒤에서 세력을 넓혔다","빨래를 덜 마르게 했다","쿰쿰한 숨을 내쉬었다"],d:"반지하의 지배자를 자처한다. 왕관은 페트병 뚜껑이다. 환기와 제습기를 무서워한다."},
- {id:"m_planes",n:"시험지 종이비행기 떼",e:"✈️",mon:1,tier:1,hp:34,atk:[3,6],weak:"INT",res:"STA",runs:.12,hint:"낮, 어디서나 가끔",when:c=>c.h>=9&&c.h<18,w:.7,sp:["편대 비행","shell"],
+ {id:"m_planes",n:"시험지 종이비행기 떼",e:"✈️",mon:1,tier:1,hp:34,atk:[3,6],weak:"INT",res:"STA",runs:.12,hint:"낮, 강의동 근처",when:c=>c.h>=9&&c.h<18&&nearB("lecture",140),w:.7,sp:["편대 비행","shell"],
   mv:["머리 위를 빙빙 돌았다","틀린 문제 쪽을 보여 줬다","한 대가 뒤통수에 꽂혔다"],d:"돌려받고 싶지 않았던 시험지들이 스스로 접혀서 날아다닌다. 오답 노트를 쓰면 착륙한다."}
 ];
+// 소문: 아직 못 만난 상대는 도감에 수수께끼로만 적힌다. 한 번 만나야 정확한 서식지가 보인다
+const CLUE={nine:"해가 뜨면 칠판 앞에서 눈을 뜬다.",team:"이름 넷이 적힌 종이에서 태어난다. 커피 냄새를 좋아한다.",hill:"숨이 차는 곳에 누워 있다.",monday:"일곱 날 가운데 하루만 산다.",retake:"해가 지면 같은 교실로 돌아온다.",kick:"길이라면 어디든 눕는다.",work:"쇠 부딪는 소리가 나는 울타리 안쪽.",jumper:"해 질 녘, 책 읽는 곳과 밥 먹는 곳 사이 의자에 걸려 있다.",magpie:"나뭇가지 사이에서 손님을 기다린다.",squirrel:"골짜기 잔디와 산길 사이를 뛰어다닌다.",mosq:"더운 밤 물가에서 왱 소리가 난다.",reject:"모두 잠든 시간, 불 켜진 실험실 창가.",duck:"보랏빛 이름을 가진 연못의 선배.",vend:"윗공대 숫자 건물 앞에서 동전을 삼킨다.",xbox:"그 옆 건물에서는 그림이 안 뜬다.",sugang:"아홉 시 정각, 모두가 같은 단추를 누를 때.",umb:"하늘이 울면 뒤집힌다.",cat:"덤불 그늘에서 눈만 반짝인다.",aplus:"책이 가장 많은 집 앞을 서성이면 언젠가.",jong:"한 해에 두 번, 학기가 끝나는 달에만 스친다.",snow:"달력 끝자락에 하늘에서 내려온다.",bung:"추운 달, 버스를 기다리는 줄 옆에서 김이 난다.",blossom:"봄 한 달, 연못가가 분홍으로 물든다.",sleepy:"밥 먹은 뒤 눈꺼풀 위에 앉는다.",printer:"책의 집 근처에서 종이를 씹는다.",batt:"해가 지면 빨간 불이 깜빡인다.",cutlet:"점심때 학생들의 회관에 한 접시만 남는다.",bus:"아침에 큰 문 앞에서 사람을 삼킨다.",parcel:"저녁에 잠자는 집 문 앞에 쌓인다.",pigeon:"낮에 밥 먹는 곳 앞마당을 걷는다.",snail:"비 온 뒤 풀잎 위를 느리게 지나간다.",leaves:"가을 숲길에 수북이 쌓인다.",balloon:"잔치가 열리는 달에 잔디밭 위로 떠오른다.",cancel:"평일 아침 교실 문에 붙었다가 금세 떨어진다.",f_sha:"학교의 첫 글자가 서 있는 곳.",f_brush:"노을이 연못에 번질 때 붓 소리가 난다.",f_haetae:"비를 좋아하고 불을 싫어한다. 골짜기와 큰 문을 지킨다.",f_star:"맑은 밤, 불빛에서 먼 곳으로 떨어진다.",f_wind:"산꼭대기 바람을 타고 이른 아침에 내려온다.",f_lux:"밤에 책의 집 창문에서 새어 나온다.",f_bell:"해가 머리 꼭대기에 올 때 울린다.",f_grass:"밟으면 안 되는 풀밭에 산다.",f_worm:"낮에 오래된 책 사이를 기어 다닌다.",f_drop:"윗공대에 비가 오면 흐른다.",f_carp:"밤의 연못에서 두 번째로 태어났다.",f_tiger:"동이 트기 전 산에서 내려온다.",f_plaster:"밤이면 그림 그리는 집에서 자리를 옮긴다.",f_rice:"아침에 천 원으로 만난다.",f_cloud:"산 위 암자에 걸린 보랏빛.",f_chime:"처마 끝에서 바람을 기다린다.",f_cairn:"돌을 하나 얹고 소원을 빈다.",f_lantern:"저녁 암자에 불이 켜진다.",jstairs:"암자로 오르는 길, 끝이 없다.",jsun:"가장 먼저 해를 보는 암자에서, 가장 이른 시간에.",eggrun:"낮에 공대에서 떨어지기 싫어 달아난다.",f_crane:"낮의 물가와 잔디밭에 고고하게 선다.",f_zelkova:"큰 문 가까이, 가장 오래 서 있던 나무.",wifi:"지붕에서 멀어질수록 가까워진다.",pod:"기다리는 자리에 한 짝만 남는다.",gimbap:"스물네 시간 불 켜진 가게 앞.",due:"밤에 책의 집과 실험실 사이를 떠돈다.",idcard:"찍어야 들어가는 곳 앞에 떨어져 있다.",noti:"앉아서 쉬려고 하면 울린다.",m_dokkaebi:"낮에는 칠판 앞에서, 밤에는 이불 곁에서 씨름을 건다.",m_bat:"밤에 책의 집 처마에 거꾸로 매달린다.",m_slime:"밤새 불 켜진 곳, 쏟아진 잔 옆.",m_mimic:"잃어버린 것들이 모이는 자리에서 입을 벌린다.",m_octo:"구멍이 모자란 곳에 다리를 뻗는다.",m_dust:"침대가 많은 동네에서 굴러다닌다.",m_bug:"해 뜨기 전 공대에서만 보인다.",m_ramen:"한밤에 삼 분을 기다리다 잊힌 곳.",m_golem:"산길의 돌들이 심심하면 일어난다.",m_return:"낮에 책을 삼키는 상자.",m_mold:"눅눅한 달, 비 오는 날의 벽지 뒤.",m_planes:"낮에 교실 창문에서 날아오른다."};
 const BY=Object.fromEntries(WILD.map(w=>[w.id,w]));
-const TIERN={1:"흔함",2:"드묾",3:"전설"},tierOf=w=>w.fairy?"요정":w.mon?"괴물, "+TIERN[w.tier]:TIERN[w.tier],TIERW={1:10,2:4,3:.45};
+const TIERN={1:"흔함",2:"드묾",3:"전설"},tierOf=w=>w.fairy?"요정":w.mon?"괴물, "+TIERN[w.tier]:TIERN[w.tier],TIERW={1:10,2:2.6,3:.3};
 const KN={INT:"논리",CHA:"친화",STA:"근성"};
 // 도감 분류: 일상, 동물, 괴물, 요정, 전설
 const CATS=[["daily","일상","📎"],["animal","동물","🐾"],["mon","괴물","👹"],["fairy","요정","🧚"],["legend","전설","⭐"]];
@@ -273,10 +282,11 @@ const catOf=w=>w.tier===3?"legend":w.fairy?"fairy":w.mon?"mon":w.animal?"animal"
 function featured(){try{const pool=WILD.filter(w=>w.tier!==3&&!w.peace);return pool[hashS("wild-day:"+G.dayIdx())%pool.length];}catch(e){return null;}}
 const placeName=()=>{try{let best=null,bd=1e9;for(const b of G.NAMED||[]){const d=Math.hypot(G.P.x-b.c[0],G.P.z-b.c[1]);if(d<bd){bd=d;best=b;}}return best&&bd<260?String(best.name).replace(/^\d+동\s*/,"")||best.name:"캠퍼스 길가";}catch(e){return "캠퍼스 길가";}};
 const ctx=()=>({h:G.hourOf(),wd:G.wday(),mo:month(),rain:raining(),role:role()});
+let lure=null;
 function pickWild(){const c=ctx(),ft=featured();const pool=[];let sum=0;
   const c2=Object.assign({},c,{mo:new Date().getMonth()+1});// 달 조건은 게임 달력과 실제 달력 가운데 하나만 맞아도 된다
   for(const w of WILD){let ok=false;try{ok=!!w.when(c)||!!w.when(c2);}catch(e){}if(!ok)continue;
-    let k=TIERW[w.tier]*(typeof w.w==="function"?w.w(c):(w.w||1));if(ft&&ft.id===w.id)k=Math.max(k*5,6);sum+=k;pool.push([w,k]);}
+    let k=TIERW[w.tier]*(typeof w.w==="function"?w.w(c):(w.w||1));if(ft&&ft.id===w.id)k=Math.max(k*3,4);if(lure&&lure.id===w.id&&now()<lure.until)k=Math.max(k*4,5);sum+=k;pool.push([w,k]);}
   if(!pool.length)return BY.kick;let r=rr()*sum;for(const [w,k] of pool){r-=k;if(r<=0)return w;}return pool[0][0];}
 
 /* ── 기술 ──
@@ -748,7 +758,7 @@ function special(m,sp){const w=m.w,[n,t]=sp;m.wig=1;popAt(foeHead(m),n,"#ffe36a"
   else if(t==="weak"){m.weakMe=1;popAt(meHead(),"의욕↓","#cfe8ff");say(`${josa(w,"은/는")} 「${n}」! 다음 기술에 힘이 안 실릴 것 같다.`);}
   else{m.shell=1;burstAt(foeHead(m),"🛡️",4);say(`${josa(w,"은/는")} 「${n}」! 다음 기술은 절반만 먹힌다.`);}barDirty=true;}
 function chance(m){m=m||tgt;if(!m)return 0;const w=m.w;let p=w.peace?.55+m.trust*.12:.18+.68*(1-m.hp/m.max)+stat("LUK")*.02+(m.bonus||0);if(m.st==="down")p=Math.max(p,w.tier===3?.5:.75);
-  if(w.tier===3)p*=.65;if(!w.peace)p*=clamp(1-gap(m)*.05,.45,1.1);if(S.reg[w.id])p+=.1;return clamp(p,.05,.97);}
+  /* 수집 난이도(2026-11-29 "수집을 어렵게"): 드물수록 사진이 잘 흔들린다. 여러 번 만난 상대는 조금 익숙해진다 */p*=w.peace?1:w.tier===3?.42:(w.tier===2||w.fairy)?.6:.8;if(!S.reg[w.id])p+=Math.min(.2,Math.max(0,(S.seen[w.id]||1)-1)*.04);if(!w.peace)p*=clamp(1-gap(m)*.05,.45,1.1);if(S.reg[w.id])p+=.1;return clamp(p,.05,.97);}
 function snap(m){m=m||tgt;if(!m||m.st==="leave"||!ready(6))return false;CD[6]=now()+1500;const w=m.w;snd("shutter");flash();m.wig=1;
   if(m.forceReg!=null?m.forceReg:rr()<chance(m)){const first=!S.reg[w.id];S.reg[w.id]=S.reg[w.id]||Date.now();if(m.shiny)S.shiny[w.id]=1;S.big=S.big||{};S.first=S.first||{};if(!(S.big[w.id]>=m.size))S.big[w.id]=m.size||1;
     if(first){try{S.first[w.id]={d:G.dayIdx(),at:placeName()};}catch(e){}const ft=featured();if(ft&&ft.id===w.id){xp(12,"오늘의 몬스터");try{G.toast("오늘의 몬스터를 도감에 실었다! 경험치 +12");}catch(e){}}}save();snd("stamp");burstAt(foeHead(m),"✨",8);
@@ -825,8 +835,14 @@ let uiT=0,uiV=false;const uiOpen=()=>{const t=now();if(t-uiT>200){uiT=t;uiV=!!ui
 function calm(){if(busy()||uiOpen()||G.speed<=0)return false;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}
 function roll(){const p=S.n===0?.2:PROB[S.freq];if(rr()>=p)return false;const w=pickWild();cd=now()+COOL[S.freq]*1000;const m=spawn(w);if(!m)return false;
   if(w.tier===1&&!w.peace&&!w.fairy&&rr()<.2){const w2=pickWild();if(w2&&w2.tier===1&&!w2.peace&&w2.id!==w.id)spawn(w2);}return true;}
+// 기척: 300m쯤 걸을 때마다, 지금 이 자리에서 나올 수 있는 '도감에 없는' 상대가 있으면 가끔 귀띔한다. 귀띔 받은 상대는 4분 동안 더 잘 나온다
+const band=h=>h<5?"새벽":h<11?"아침":h<17?"낮":h<20?"저녁":"밤";let walk2=0;
+function here(){const c=ctx(),c2=Object.assign({},c,{mo:new Date().getMonth()+1});return WILD.filter(w=>{try{return !!w.when(c)||!!w.when(c2);}catch(e){return false;}});}
+function trace(force){const L=here().filter(w=>!S.reg[w.id]&&w.id!=="kick");if(!L.length||(!force&&rr()>.5))return null;const w=L.sort((a,b)=>(S.seen[a.id]||0)-(S.seen[b.id]||0))[Math.floor(rr()*Math.min(3,L.length))];
+  lure={id:w.id,until:now()+240000};S.trace=S.trace||{};if(!S.seen[w.id]){S.trace[w.id]={at:placeName(),b:band(G.hourOf())};save();}
+  try{G.toast(S.seen[w.id]?`👣 근처에 ${josa(w,"이/가")} 다녀간 흔적이 있다. 조금 더 걸어 보자.`:`👣 낯선 기척이 난다. 소문: ${CLUE[w.id]||"아직 아무도 모른다."}`);}catch(e){}return w;}
 function rollStep(){const P=G.P;if(lx===null||P.inside||P.riding){lx=P.x;lz=P.z;return;}
-  const d=Math.hypot(P.x-lx,P.z-lz);lx=P.x;lz=P.z;if(d<=0||d>40)return;walk+=d;
+  const d=Math.hypot(P.x-lx,P.z-lz);lx=P.x;lz=P.z;if(d<=0||d>40)return;walk+=d;walk2+=d;if(walk2>=300){walk2=0;if((!AUTO_OFF||forceRoll)&&S.freq&&!mons.length&&calm())trace();}
   if(walk<STEP)return;walk-=STEP;if(AUTO_OFF&&!forceRoll||!S.freq||now()<cd||mons.length>=MAXN||mons.some(m=>m.st==="fight")||!calm())return;roll();}
 function target(){let best=null,bd=1e9;for(const m of mons){if(m.st==="leave")continue;const d=dist(m);if(d<bd&&(d<=RANGE||m===tgt&&d<=FLEE)){bd=d;best=m;}}return best;}
 function frame(rdt){if(!G||!T)return;const dt=Math.min(.1,Math.max(0,rdt||.016));rollStep();if(!mons.length&&!FX.length&&now()>endT){if(lastShow)barStep();return;}
@@ -876,7 +892,7 @@ body.touch #wl-bar .wr-btns button{min-height:52px}
 .wl-freq{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0 12px;font-size:13px}
 .wl-freq button{font:inherit;font-size:13px;padding:4px 12px;border-radius:14px;border:0;box-shadow:inset 0 0 0 2px #8fa3b0;background:#fff;color:#1d2730;cursor:pointer}
 .wl-freq button.on{background:#2c3b46;color:#fff;box-shadow:none}
-.wl-today{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:#fff7d6;font-size:13px}.wl-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}.wl-tabs button{font:inherit;font-size:12.5px;padding:4px 10px;border-radius:14px;border:0;box-shadow:inset 0 0 0 2px #8fa3b0;background:#fff;color:#1d2730;cursor:pointer}.wl-tabs button.on{background:#2c3b46;color:#fff;box-shadow:none}
+.wl-ent .clue{margin-top:3px;font-style:italic;color:#6a5a2a}.wl-here{margin:0 0 10px;font-size:12.5px;color:#3d4a53}.wl-today{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:#fff7d6;font-size:13px}.wl-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}.wl-tabs button{font:inherit;font-size:12.5px;padding:4px 10px;border-radius:14px;border:0;box-shadow:inset 0 0 0 2px #8fa3b0;background:#fff;color:#1d2730;cursor:pointer}.wl-tabs button.on{background:#2c3b46;color:#fff;box-shadow:none}
 .wl-cat{margin:14px 0 6px;font-size:15px;display:flex;align-items:center;gap:8px}.wl-cat small{font-weight:500;color:#5b6b76}.wl-cat i{flex:1;height:6px;border-radius:3px;background:#d7d9d2;overflow:hidden}.wl-cat i u{display:block;height:100%;background:#4caf6a}
 .wl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
 .wl-ent{padding:9px 10px;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 2px #d9dccf;font-size:12.5px;line-height:1.5}
@@ -891,7 +907,7 @@ let dexCat="all";
 function openDex(){css();let d=$("wl-dex");if(!d){d=document.createElement("div");d.id="wl-dex";document.body.appendChild(d);d.addEventListener("click",e=>{if(e.target===d)closeDex();});}
   const reg=Object.keys(S.reg).length,seen=Object.keys(S.seen).length;
   const ent=w=>{const r=S.reg[w.id],s=S.seen[w.id];
-    if(!s)return `<div class="wl-ent no t${w.tier}"><div class="hd"><span>${w.e}</span>???</div><div class="tg">${tierOf(w)}, 서식지: ${E(w.hint)}</div></div>`;
+    if(!s)return `<div class="wl-ent no t${w.tier}"><div class="hd"><span>${w.e}</span>???</div><div class="tg">${tierOf(w)}</div><div class="clue">소문: ${E(CLUE[w.id]||"아직 아무도 모른다.")}</div>${(S.trace||{})[w.id]?`<div class="tg">👣 ${E(S.trace[w.id].b)}에 ${E(S.trace[w.id].at)} 근처에서 기척을 느꼈다</div>`:""}</div>`;
     return `<div class="wl-ent t${w.tier}${w.fairy?" fy":""}${r?" reg":""}"><div class="hd"><span>${w.e}</span>${E(w.n)}${S.shiny[w.id]?" ✨":""}</div>
      <div class="tg">${tierOf(w)}, 만남 ${s}회, ${r?"등록 완료":"미등록"}, ${E(w.hint)}</div>
      ${r&&(S.big||{})[w.id]?`<div class="tg">가장 컸던 개체 ${Math.round(S.big[w.id]*100)}%${S.big[w.id]>=1.24?" 🏆":""}${(S.first||{})[w.id]?`, 처음 실은 곳 ${E(S.first[w.id].at)} (${S.first[w.id].d+1}일째)`:""}</div>`:""}
@@ -900,7 +916,8 @@ function openDex(){css();let d=$("wl-dex");if(!d){d=document.createElement("div"
    <h3>🌿 관악 몬스터 도감</h3><div class="sub">등록 ${reg} / ${WILD.length}, 요정 ${WILD.filter(w=>w.fairy&&S.reg[w.id]).length} / ${WILD.filter(w=>w.fairy).length}, 만난 종류 ${seen}, ${S.win}승 ${S.lose}패, 도망 ${S.flee}회</div>
    <div class="wl-freq">나오는 빈도 ${[[2,"가끔"],[1,"드물게"],[0,"끔"]].map(([v,l])=>`<button type="button" data-f="${v}" class="${S.freq===v?"on":""}">${l}</button>`).join("")}
     <span class="tg" style="color:#5b6b76">걷다 보면 아주 가끔 길가에 나타난다. 다가가 겨루고, 멀어지면 끝. 빨간 원에 맞으면 HP가 조금 준다.</span></div>
-   ${(()=>{const ft=featured();return ft?`<div class="wl-today">오늘의 몬스터 <b>${S.seen[ft.id]?ft.e+" "+E(ft.n):"❓ 아직 못 만난 상대"}</b> <span class="tg">${E(ft.hint)}. 오늘은 훨씬 자주 나오고, 처음 실으면 경험치를 더 준다.</span></div>`:"";})()}
+   ${(()=>{const ft=featured();return ft?`<div class="wl-today">오늘의 몬스터 <b>${S.seen[ft.id]?ft.e+" "+E(ft.n):"❓ 아직 못 만난 상대"}</b> <span class="tg">${E(S.seen[ft.id]?ft.hint:"소문: "+(CLUE[ft.id]||""))} 오늘은 더 자주 나오고, 처음 실으면 경험치를 더 준다.</span></div>`:"";})()}
+   ${(()=>{const L=here(),nw=L.filter(w=>!S.reg[w.id]).length;return `<div class="wl-here">👣 지금 이 자리, 이 시간에 나올 수 있는 상대 <b>${L.length}종</b>${nw?`, 그중 도감에 없는 상대 <b>${nw}종</b>`:", 모두 도감에 있다"}. 장소와 시간을 바꾸면 달라진다.</div>`;})()}
    <div class="wl-tabs">${[["all","전체","📖"],...CATS].map(([k,n,e])=>{const L=k==="all"?WILD:WILD.filter(w=>catOf(w)===k);return `<button type="button" data-c="${k}" class="${dexCat===k?"on":""}">${e} ${n} ${L.filter(w=>S.reg[w.id]).length}/${L.length}</button>`;}).join("")}</div>
    ${CATS.filter(([k])=>dexCat==="all"||dexCat===k).map(([k,n,e])=>{const L=WILD.filter(w=>catOf(w)===k);const got=L.filter(w=>S.reg[w.id]).length;return `<h4 class="wl-cat">${e} ${n} <small>${got} / ${L.length}</small><i><u style="width:${Math.round(got/L.length*100)}%"></u></i></h4><div class="wl-grid">${L.map(ent).join("")}</div>`;}).join("")}</div>`;
   d.hidden=false;$("wl-x").onclick=closeDex;d.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{dexCat=b.dataset.c;openDex();});d.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{S.freq=+b.dataset.f;save();cd=performance.now()+COOL[S.freq]*500;openDex();});}
@@ -937,7 +954,7 @@ function wire(){X=window.RPGX;G=window.__g;
   css();const bf=X.frame;X.frame=(...a)=>{const r=bf?bf(...a):undefined;try{frame(a[0]);}catch(e){console.warn("[wild]",e);}return r;};
   try{G.renderer.domElement.addEventListener("click",onClick);}catch(e){}
   addBtn();addMenu();
-  window.Wild=window.__wild={CATS,catOf,featured,migrate,SK,skills,SP,QUIP,GIFT,MODEL,buildFoe,WILD,BY,pickWild,openDex,closeDex,spawn,act,auto,snap,look,flee,letgo,quiz,answer,chance,finish,roll,frame,
+  window.Wild=window.__wild={CLUE,here,trace,hab:{nearB,farB,nearPoi,nearArea,nearDorm},CATS,catOf,featured,migrate,SK,skills,SP,QUIP,GIFT,MODEL,buildFoe,WILD,BY,pickWild,openDex,closeDex,spawn,act,auto,snap,look,flee,letgo,quiz,answer,chance,finish,roll,frame,
     get mons(){return mons;},get target(){return tgt;},get me(){return ME;},get S(){return S;},get fxCount(){return FX.length;},get why(){uiT=0;return [uiWhy(),G.speed,busy()];},
     force(id,opt){return spawn(BY[id]||pickWild(),Object.assign({near:true},opt));},
     set nocd(v){nocd=!!v;},set forceRoll(v){forceRoll=!!v;},set cooldown(ms){cd=performance.now()+ms;},get walk(){return walk;},set walk(v){walk=v;},

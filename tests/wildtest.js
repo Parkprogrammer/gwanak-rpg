@@ -57,6 +57,28 @@ await p.screenshot({path:OUT+'/wild-dex-cats.png'});
 await p.evaluate(()=>{document.querySelector('#wl-dex .wl-tabs button[data-c="mon"]').click();});
 const dx3=await p.evaluate(()=>({cats:document.querySelectorAll('#wl-dex .wl-cat').length,ents:document.querySelectorAll('#wl-dex .wl-ent').length}));
 ok('도감: 분류 탭 여섯, 구역 다섯, 오늘의 몬스터, 괴물 탭을 누르면 12칸',dx2.tabs===6&&dx2.cats===5&&dx2.today&&dx3.cats===1&&dx3.ents===12,{dx2,dx3});
+// 서식지: 모든 상대가 캠퍼스 어딘가, 어느 때인가에는 나올 수 있어야 한다. 소문, 기척, 등록 난이도
+const hab=await p.evaluate(()=>{const W=__wild,P=__g.P,x0=P.x,z0=P.z,o={};const D=__g.D;const pts=[];for(const b of D.b)if(b.c)pts.push([b.c[0]+18,b.c[1]+18]);for(const q of D.poi)if(q.c)pts.push(q.c);for(const a of D.a)if(a.p&&a.p[0])pts.push(a.p[0]);
+  for(const k of ['자운암','자하연','버들골','정문'])try{}catch(e){}
+  const left=new Set(W.WILD.map(w=>w.id));const cs=[];for(const h of [2,5.5,7,8.8,12,14,17.5,19,21,23.5])for(const mo of [1,4,5,6,7,10,11,12])for(const rain of [false,true])cs.push({h,wd:h===2?0:2,mo,rain,role:'student'});cs.push({h:6,wd:0,mo:7,rain:false,role:'hiker'});
+  const cnt=[];for(let i=0;i<pts.length&&left.size;i+=1){P.x=pts[i][0];P.z=pts[i][1];for(const w of W.WILD){if(!left.has(w.id))continue;for(const c of cs){let ok=false;try{ok=!!w.when(c);}catch(e){}if(ok){left.delete(w.id);break;}}}}
+  // 자운암처럼 건물 자료 밖에 있는 곳
+  for(const xy of [[278,1452]]){P.x=xy[0];P.z=xy[1];for(const w of W.WILD){if(!left.has(w.id))continue;for(const c of cs){let ok=false;try{ok=!!w.when(c);}catch(e){}if(ok){left.delete(w.id);break;}}}}
+  o.left=[...left];
+  // 한낮 평범한 자리에서 나올 수 있는 종류는 전체의 일부뿐이어야 한다(돌아다녀야 모인다)
+  let mx=0,sum=0,n=0;const c0={h:14,wd:2,mo:4,rain:false,role:'student'};for(let i=0;i<pts.length;i+=7){P.x=pts[i][0];P.z=pts[i][1];let k=0;for(const w of W.WILD){try{if(w.when(c0))k++;}catch(e){}}mx=Math.max(mx,k);sum+=k;n++;}o.mx=mx;o.avg=+(sum/n).toFixed(1);
+  P.x=x0;P.z=z0;o.clue=W.WILD.every(w=>W.CLUE[w.id]&&!W.CLUE[w.id].includes(w.n));
+  const mk=id=>{W.clear();const m=W.spawn(id,{shiny:false,near:true});m.hp=0;m.st='down';return W.chance(m);};const sv=JSON.stringify(W.S.seen),rg=JSON.stringify(W.S.reg);
+  o.c1=mk('m_dust');o.c3=mk('aplus');delete W.S.reg.m_dust;W.S.seen.m_dust=1;const a=mk('m_dust');W.S.seen.m_dust=1;W.clear();const m2=W.spawn('m_dust',{shiny:false,near:true});m2.hp=0;m2.st='down';W.S.seen.m_dust=6;o.fam=W.chance(m2)>W.chance(Object.assign(m2,{}))-1e-9;W.clear();
+  const t=W.trace(true);o.trace=!!t;o.here=W.here().length;return o;});
+ok('75종 모두 캠퍼스 어딘가에서 나올 수 있다',hab.left.length===0,hab.left);
+ok('한자리에서 나오는 종류는 일부뿐(돌아다녀야 모인다)',hab.mx<=30&&hab.avg<=16,{mx:hab.mx,avg:hab.avg});
+ok('소문이 75종 모두 있고 이름을 직접 말하지 않는다',hab.clue,hab);
+ok('전설은 쓰러뜨려도 사진이 잘 흔들린다',hab.c3<0.6&&hab.c3<hab.c1,{c1:hab.c1,c3:hab.c3});
+ok('기척: 지금 나올 수 있는 미등록 상대를 귀띔',hab.trace&&hab.here>=1,hab);
+await p.evaluate(()=>{__wild.closeDex&&__wild.closeDex();__wild.openDex();});
+const dx4=await p.evaluate(()=>{const t=document.getElementById('wl-dex').innerText;return {clue:/소문: /.test(t),here:/지금 이 자리/.test(t),hab:/서식지: /.test(t)};});
+ok('도감: 못 만난 상대는 소문만, 지금 이 자리 안내',dx4.clue&&dx4.here&&!dx4.hab,dx4);
 ok('오류 없음',!errs.length,errs);
 }catch(e){console.log('FAIL exception',e.message);results.push(false);}finally{await b.close();}
 const pass=results.filter(Boolean).length;console.log(`${pass}/${results.length} passed`);process.exit(pass===results.length?0:1);})();

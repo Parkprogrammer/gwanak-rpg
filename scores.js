@@ -54,6 +54,16 @@ const K={
  "mg.gig_lab":{g:"mg",e:"🧪",n:L("조교 타이밍","Lab assistant timing"),u:L("점"," pts")},
  "mg.gig_busk":{g:"mg",e:"🎸",n:L("버스킹 박자","Busking rhythm"),u:L("점"," pts")},
  "mg.gig_deliv":{g:"mg",e:"📦",n:L("퀵 배달 남은 시간","Delivery time to spare"),u:"%"},
+ "mg.fish_biggest":{g:"mg",e:"🎣",n:L("가장 큰 물고기","Biggest fish"),u:"cm"},
+ "mg.fish_dex":{g:"dex",e:"🐟",n:L("물고기 도감","Fish dex"),u:L("종"," species")},
+ "mg.fish_week_rank":{g:"mg",b:"low",e:"🏆",n:L("주간 월척 대회 순위","Weekly big catch contest rank"),u:L("위","th")},
+ "mg.farm_harvest":{g:"mg",e:"🥬",n:L("텃밭 한 번 수확","Garden harvest"),u:L("개"," pcs")},
+ "mg.farm_orders":{g:"mg",e:"🧺",n:L("학식 납품","Cafeteria deliveries"),u:L("건"," orders")},
+ "mg.rhythm_concert":{g:"mg",e:"🎼",n:L("정기 공연 합계","Concert total"),u:L("점"," pts")},
+ "mg.sprint_100":{g:"mg",b:"low",f:SEC,e:"🏃",n:L("체육대회 100m","Sports day 100m")},
+ "mg.relay_4x100":{g:"mg",b:"low",f:SEC,e:"🏃‍♀️",n:L("체육대회 400m 계주","Sports day 4x100m relay")},
+ "mg.tug_wins":{g:"mg",e:"🪢",n:L("줄다리기 우승","Tug of war wins"),u:L("번","")},
+ "mg.radio_rating":{g:"mg",e:"📻",n:L("객원 DJ 청취율","Guest DJ rating"),u:"%"},
 };
 // 서버의 맨 위 종류(server/rank.js KINDS). 여기 있는 이름은 report해도 "mg."를 붙이지 않는다
 const TOP=new Set(["lv","fame","dex","legend","clife","good","items","orbs","cells","wkch","gig","quiz","codex","abyss","hq","wboss"]);
@@ -67,6 +77,7 @@ function meta(k){
   if(fam==="raid"){const t=T(()=>Peak.TIERS[+id.slice(1)],null);return {g:"rec",b:"low",e:"🔥",n:L("연쇄 보스: {s}","Boss chain: {s}",t?t.n:id),u:L("턴"," turns")};}
   if(fam==="deep"){const g=T(()=>Peak.RG[id],null);return {g:"rec",e:g?g.e:"🕳️",n:L("고난도 지역 최고 층: {s}","Deep zone best floor: {s}",g?g.n:id),u:L("층"," F")};}
   if(fam==="dboss"){const lg=/lg$/.test(id),g=T(()=>Peak.RG[id.replace(/lg$/,"")],null);return {g:"rec",b:"low",e:"🗡️",n:L("지역 보스 최단 턴: {s}","Zone boss fewest turns: {s}",(g?g.n:id)+(lg?L(" 전설"," legend"):"")),u:L("턴"," turns")};}
+  if(fam==="mg"&&/^rhythm_/.test(id)&&!S.meta[id]){return {g:"mg",e:"🎵",n:L("합주: {s}","Ensemble: {s}",id.slice(7)),u:L("점"," pts")};}
   if(fam==="mg"){const r=T(()=>MiniGames.REG.find(x=>x.id===id),null),mm=S.meta[id]||{};
     return {g:"mg",b:mm.b==="low"?"low":"high",e:r?r.icon:"🎮",n:mm.n||(r?r.name:id),u:mm.u||(mm.b==="low"?"":L("점"," pts"))};}
   return {g:"mg",e:"🎮",n:k};

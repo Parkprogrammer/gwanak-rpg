@@ -1,0 +1,119 @@
+{
+ "id": "p25",
+ "name": "학사 상호작용 이야기",
+ "about": "디펜스, 이의 신청, 컨택 메일, 대학원 면접 뒤에 이어지는 작은 이야기 (academia.js 결과로 열린다)",
+ "en": {"name": "Campus Affairs Stories", "about": "Small stories that follow a defense, a grade appeal, a lab email or a grad interview (unlocked by academia.js results)"},
+ "legends": [
+  {"id": "acad_thesis_shelf", "name": "서가에 꽂힌 첫 논문", "cat": "미담", "emoji": "📘",
+   "teaser": "디펜스를 통과하면 중앙도서관 학위논문 서가에 내 논문 자리가 생긴다는데.",
+   "lore": "(지어낸 이야기) 학위논문 서가 맨 끝, 아직 라벨도 없는 빈칸 하나. 몇 달 뒤면 거기 내 이름이 꽂힌다. 연구실 화이트보드 구석에는 졸업한 선배들이 남긴 한 줄 응원이 쌓여 있고, 오늘 거기 한 줄이 더 늘었다.",
+   "src": "지어낸 이야기. 인물은 모두 가상이다.",
+   "when": {"flag": "acad_defense"},
+   "steps": [
+    {"at": {"dong": "62"}, "title": "학위논문 서가", "txt": "중앙도서관 학위논문 서가. 두꺼운 표지들 사이 맨 끝에 라벨 없는 빈칸이 하나 있다. 사서 선생님이 웃는다. \"몇 달 뒤면 여기 꽂혀요.\""},
+    {"at": {"rpg": "lab"}, "title": "연구실 화이트보드", "txt": "화이트보드 구석에 졸업한 선배들이 남긴 한 줄들. '포기만 안 하면 된다', '리뷰어 2도 사람이다'. 마커를 집었다.",
+     "choices": [
+      {"label": "\"질문은 선물이다\"라고 쓴다", "txt": "다음 사람이 디펜스 전날 이 줄을 읽게 될 것이다.", "fx": {"rep": 2}, "memo": "화이트보드에 '질문은 선물이다'라고 남겼다."},
+      {"label": "\"데자와는 두 캔\"이라고 쓴다", "txt": "후배가 지나가다 크게 웃었다. 실용적인 조언이다.", "fx": {"st": 10}, "memo": "화이트보드에 '데자와는 두 캔'이라고 남겼다."}]},
+    {"at": {"key": "GATE"}, "title": "정문 앞 사진", "txt": "정문 조형물 앞에서 연구실 사람들과 사진 한 장. 누군가 학위복 대신 실험복을 입고 왔다."}],
+   "reward": {"xp": 200, "badge": ["lg_thesis_shelf", "서가의 첫 논문"], "memory": {"t": "서가에 꽂힌 첫 논문", "txt": "디펜스를 마치고 학위논문 서가의 빈칸과 연구실 화이트보드에 한 줄을 남겼다."}},
+   "en": {"name": "My First Thesis on the Shelf", "teaser": "They say passing your defense earns your thesis a spot on the Central Library thesis shelf.",
+    "lore": "(A made-up story) At the very end of the thesis shelf, one empty slot without a label. In a few months your name will be there. In a corner of the lab whiteboard, graduates have left one-line cheers over the years, and today there is one more.",
+    "steps": [
+     {"title": "The thesis shelf", "txt": "The Central Library thesis shelf. Among the thick covers, one unlabeled slot sits at the end. The librarian smiles. \"It'll be here in a few months.\""},
+     {"title": "The lab whiteboard", "txt": "Lines left by graduates in a corner of the whiteboard: 'Just don't give up', 'Reviewer 2 is human too'. You pick up a marker.",
+      "choices": [
+       {"label": "Write \"Questions are gifts\"", "txt": "Someone will read this the night before their defense.", "memo": "You wrote 'Questions are gifts' on the whiteboard."},
+       {"label": "Write \"Bring two cans of Dejawa\"", "txt": "A junior walking by laughs out loud. Practical advice.", "memo": "You wrote 'Bring two cans of Dejawa' on the whiteboard."}]},
+     {"title": "A photo at the Main Gate", "txt": "One photo with the lab in front of the Main Gate sculpture. Someone showed up in a lab coat instead of a gown."}],
+    "reward": {"badge": ["lg_thesis_shelf", "First Thesis on the Shelf"], "memory": {"t": "My First Thesis on the Shelf", "txt": "After the defense, you saw the empty slot on the thesis shelf and left a line on the lab whiteboard."}}}},
+
+  {"id": "acad_defense_eve", "name": "디펜스 전날 밤", "cat": "밤의 미스터리", "emoji": "🌙",
+   "teaser": "기말고사 주간 한밤중, 연구실 불을 끄려는데 빈 세미나실에서 누가 리허설을 하는 소리가 들린다던데.",
+   "lore": "(지어낸 이야기) 세미나실에는 아무도 없었다. 프로젝터 화면에는 '예상 질문 목록'이라는 슬라이드 한 장과 데자와 한 캔. 누가 두고 갔는지는 끝내 모른다. 매년 이맘때 비슷한 일이 있다는 소문만 남았다.",
+   "src": "지어낸 이야기. 학기말 연구실 분위기에서 떠올렸다.",
+   "when": {"role": ["grad"], "any": [{"cal": "exam2"}, {"exam": true}], "h": [22, 3]},
+   "steps": [
+    {"at": {"rpg": "lab"}, "title": "꺼지지 않는 세미나실", "txt": "복도 끝 세미나실에 불이 켜져 있다. \"그래서 기여가 뭐냐면요…\" 낮게 연습하는 목소리. 문을 열자 아무도 없다.",
+     "choices": [
+      {"label": "화면의 슬라이드를 읽어 본다", "txt": "'예상 질문 목록: 방법론, 선행연구, 한계, 그리고 고양이한테 설명하기.' 맨 아래에 '너는 할 수 있다'.", "fx": {"skill": {"study": 6}}},
+      {"label": "책상 위 데자와를 챙긴다", "txt": "차갑다. 방금 뽑은 것 같다. 쪽지가 붙어 있다. '내일 꼭 마셔.'", "fx": {"item": "dejawa"}}]}],
+   "reward": {"xp": 80, "badge": ["lg_defense_eve", "디펜스 전날 밤"]},
+   "en": {"name": "The Night Before the Defense", "teaser": "Late at night in finals week, as you turn off the lab lights, they say you can hear someone rehearsing in the empty seminar room.",
+    "lore": "(A made-up story) Nobody was in the seminar room. Only one slide on the projector, 'Expected questions', and a can of Dejawa. Nobody knows who left them. Just a rumor that it happens every year around this time.",
+    "steps": [
+     {"title": "The seminar room that never goes dark", "txt": "The seminar room at the end of the hall is lit. \"So the contribution is...\" a low voice practices. You open the door. Nobody.",
+      "choices": [
+       {"label": "Read the slide on the screen", "txt": "'Expected questions: methods, prior work, limits, and explaining it to a cat.' At the bottom: 'You can do this.'"},
+       {"label": "Take the Dejawa on the desk", "txt": "It's cold, like it was just bought. A note on it: 'Drink this tomorrow.'"}]}],
+    "reward": {"badge": ["lg_defense_eve", "The Night Before the Defense"]}}},
+
+  {"id": "acad_polite_appeal", "name": "한 장짜리 이의 신청서", "cat": "전설", "emoji": "📄",
+   "teaser": "학사 창구 직원들 사이에 전해지는 '한 장짜리 이의 신청서' 이야기가 있다던데.",
+   "lore": "(지어낸 이야기) 오래전 한 학생이 낸 이의 신청서는 딱 한 장이었다. 문항 번호, 기준표 항목, 내 답의 위치, 그리고 '결과와 상관없이 기준을 알려 주셔서 감사합니다'. 그 뒤로 몇몇 학과는 이의 신청 양식을 그 한 장처럼 바꿨다고 한다.",
+   "src": "지어낸 이야기. 인물은 모두 가상이다.",
+   "when": {"flag": "acad_claim"},
+   "steps": [
+    {"at": {"key": "ADMIN"}, "title": "창구 직원의 옛이야기", "txt": "행정관 창구 직원이 서랍에서 코팅된 종이 한 장을 꺼낸다. \"제일 기억에 남는 이의 신청서예요. 짧고, 근거가 다 있고, 고맙다는 말로 끝나요.\""},
+    {"at": {"dong": "62"}, "title": "옛 학내 신문", "txt": "중앙도서관 옛 신문 구석에 짧은 기사. '이의 신청 양식, 한 장으로 바뀐다.' 사진 속 양식이 창구에서 본 것과 똑같다.",
+     "choices": [
+      {"label": "후배들을 위해 양식을 정리해 둔다", "txt": "학과 게시판에 '이의 신청 한 장 양식'을 올렸다. 댓글이 줄줄이 달렸다.", "fx": {"rep": 3}, "memo": "후배들을 위해 한 장짜리 양식을 학과 게시판에 올렸다."},
+      {"label": "내 신청서와 비교해 본다", "txt": "내 것은 세 장이었다. 다음엔 한 장으로.", "fx": {"skill": {"talk": 6}}, "memo": "다음 이의 신청은 한 장으로 쓰기로 했다."}]}],
+   "reward": {"xp": 120, "badge": ["lg_polite_appeal", "한 장의 품격"], "memory": {"t": "한 장짜리 이의 신청서", "txt": "근거와 감사로 채운 한 장짜리 이의 신청서 이야기를 들었다."}},
+   "en": {"name": "The One-Page Grade Appeal", "teaser": "Counter staff pass down a story about 'the one-page grade appeal'.",
+    "lore": "(A made-up story) Long ago, a student submitted an appeal that was exactly one page: question number, rubric item, where their answer fit, and 'Thank you for explaining the rubric, whatever the result.' Afterwards, some departments reportedly redesigned their appeal forms to look just like it.",
+    "steps": [
+     {"title": "The counter clerk's old story", "txt": "A clerk at the Administration Bldg counter pulls a laminated sheet from a drawer. \"The appeal I remember best. Short, all the evidence, and it ends with a thank-you.\""},
+     {"title": "An old campus newspaper", "txt": "A short article in an old paper at the Central Library: 'Grade appeal form goes to one page.' The form in the photo is the same one from the counter.",
+      "choices": [
+       {"label": "Write up the form for younger students", "txt": "You post a 'one-page appeal' template on the department board. Comments pour in.", "memo": "You posted a one-page template on the department board for younger students."},
+       {"label": "Compare it with your own appeal", "txt": "Yours was three pages. One page next time.", "memo": "You decided your next appeal will be one page."}]}],
+    "reward": {"badge": ["lg_polite_appeal", "One-Page Class"], "memory": {"t": "The One-Page Grade Appeal", "txt": "You heard the story of a one-page appeal filled with evidence and gratitude."}}}},
+
+  {"id": "acad_first_reply", "name": "목요일 4시의 면담", "cat": "미담", "emoji": "📧",
+   "teaser": "컨택 메일에 답장이 왔다. 목요일 4시, 연구동.",
+   "lore": "(지어낸 이야기) 교수님은 메일 내용보다 '4장을 따라 해 봤다'는 한 줄을 기억했다. 첫 면담은 질문 세 개로 끝났고, 나가는 길에 연구실 선배가 자리 하나를 치워 주었다.",
+   "src": "지어낸 이야기. 인물은 모두 가상이다.",
+   "when": {"flag": "acad_contact"},
+   "steps": [
+    {"at": {"dong": "301"}, "title": "연구동 복도", "when": {"h": [15, 18]}, "txt": "복도 끝 연구실 문에 '노크 환영'이라는 종이가 붙어 있다. 심호흡 한 번.",
+     "choices": [
+      {"label": "준비한 질문 세 개를 꺼낸다", "txt": "교수님이 화이트보드에 그림을 그리며 답한다. \"다음 주부터 세미나에 와 봐요.\"", "fx": {"skill": {"study": 8}}, "memo": "첫 면담에서 질문 세 개를 하고 세미나 초대를 받았다."},
+      {"label": "솔직하게 아직 모르는 게 많다고 말한다", "txt": "\"모르는 게 많으니까 오는 거죠.\" 교수님이 읽을 논문 두 편을 적어 주었다.", "fx": {"skill": {"talk": 8}}, "memo": "모르는 게 많다고 말했더니 읽을 논문 두 편을 받았다."}]}],
+   "reward": {"xp": 120, "badge": ["lg_first_reply", "노크 환영"], "memory": {"t": "목요일 4시의 면담", "txt": "컨택 메일 답장 뒤 처음으로 연구실 문을 두드렸다."}},
+   "en": {"name": "The Thursday 4 p.m. Meeting", "teaser": "Your lab email got a reply. Thursday at 4, the research building.",
+    "lore": "(A made-up story) The professor remembered one line more than the rest: 'I tried reproducing chapter 4.' The first meeting ended after three questions, and on the way out a senior labmate cleared a desk for you.",
+    "steps": [
+     {"title": "Research building hallway", "txt": "A note on the lab door at the end of the hall: 'Knocking welcome.' One deep breath.",
+      "choices": [
+       {"label": "Bring out your three prepared questions", "txt": "The professor answers while sketching on the whiteboard. \"Come to our seminar starting next week.\"", "memo": "You asked three questions at the first meeting and were invited to the seminar."},
+       {"label": "Admit honestly that there's a lot you don't know", "txt": "\"That's why you come here.\" The professor writes down two papers to read.", "memo": "You said there was a lot you didn't know, and got two papers to read."}]}],
+    "reward": {"badge": ["lg_first_reply", "Knocking Welcome"], "memory": {"t": "The Thursday 4 p.m. Meeting", "txt": "After the reply, you knocked on a lab door for the first time."}}}},
+
+  {"id": "acad_admit_letter", "name": "합격 소식을 전하는 법", "cat": "미담", "emoji": "✉️",
+   "teaser": "대학원에 합격했다. 추천서를 써 주신 교수님께 먼저 알려야 할 텐데.",
+   "lore": "(지어낸 이야기) 추천서를 써 준 교수님은 합격 소식을 듣고 책상 서랍에서 학식 식권 한 장을 꺼냈다. \"붙으면 사라고 했던 거, 이번엔 내가 살게요.\"",
+   "src": "지어낸 이야기. 인물은 모두 가상이다.",
+   "when": {"flag": "acad_admit"},
+   "steps": [
+    {"at": {"key": "SU"}, "title": "학생회관 식당 앞", "txt": "교수님께 문자를 보냈다. 답장이 바로 왔다. \"축하해요! 점심 같이 해요. 학관 앞에서.\""},
+    {"at": {"key": "SU"}, "title": "학식 한 끼", "when": {"h": [11, 14]}, "txt": "식판 두 개. 교수님이 식권을 내밀었다. \"붙으면 사라고 했던 거, 이번엔 내가 살게요. 대학원 가서 힘들면 또 와요.\"",
+     "choices": [
+      {"label": "\"다음엔 제가 살게요\"", "txt": "교수님이 웃으며 약속을 받아 적는 시늉을 했다.", "fx": {"rep": 2}, "memo": "다음 학식은 내가 사기로 약속했다."},
+      {"label": "고마운 마음을 손편지로 남긴다", "txt": "식판 옆에 접은 쪽지를 놓았다. 교수님이 지갑 안쪽에 넣었다.", "fx": {"rep": 2}, "memo": "학식 자리에서 손편지를 건넸다."}]}],
+   "reward": {"xp": 100, "badge": ["lg_admit_letter", "학식 한 끼의 감사"], "memory": {"t": "합격 소식을 전하는 법", "txt": "추천서를 써 주신 교수님과 학식 한 끼로 합격을 축하했다."}},
+   "en": {"name": "How to Share Good News", "teaser": "You got into grad school. You should tell the professor who wrote your letter first.",
+    "lore": "(A made-up story) Hearing the news, the professor who wrote your letter took a cafeteria ticket from a desk drawer. \"You were supposed to buy if you got in, but this time it's on me.\"",
+    "steps": [
+     {"title": "Outside the Student Center cafeteria", "txt": "You text the professor. A reply comes at once: \"Congratulations! Let's have lunch. Meet in front of the Student Center.\""},
+     {"title": "A cafeteria lunch", "txt": "Two trays. The professor holds out a ticket. \"You were supposed to buy if you got in, but this time it's on me. Come by if grad school gets tough.\"",
+      "choices": [
+       {"label": "\"Next time it's on me\"", "txt": "The professor laughs and pretends to write the promise down.", "memo": "You promised to buy the next cafeteria lunch."},
+       {"label": "Leave a handwritten thank-you note", "txt": "You set a folded note beside the tray. The professor tucks it inside their wallet.", "memo": "You handed over a handwritten note at lunch."}]}],
+    "reward": {"badge": ["lg_admit_letter", "Thanks Over Lunch"], "memory": {"t": "How to Share Good News", "txt": "You celebrated your admission over a cafeteria lunch with the professor who wrote your letter."}}}}
+ ],
+ "events": [], "apparitions": [], "eggs": [],
+ "chatter": [
+  {"when": {"exam": true}, "lines": ["다음 주 디펜스래. 예상 질문 정리 같이 해 줄 사람?", "이의 신청은 한 장으로, 근거랑 감사 인사는 꼭.", "수강신청 정정 때 새로고침 백 번 했어."],
+   "en": {"lines": ["My defense is next week. Anyone want to help me prep expected questions?", "Grade appeals: one page, with evidence and a thank-you.", "I refreshed a hundred times during add/drop."]}}]
+}

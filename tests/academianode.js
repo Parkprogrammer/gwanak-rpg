@@ -182,6 +182,8 @@ const peak = fs.readFileSync(path.join(ROOT, "rpg-peak.js"), "utf8");
 ok("rpg-peak careerOk가 Academia.careerPass를 본다", /Academia\.careerPass\(c\.to\)/.test(peak));
 const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
 ok("index.html에 academia.js", /<script src="academia\.js"><\/script>/.test(html));
+const idx = JSON.parse(fs.readFileSync(path.join(ROOT, "legends/index.json"), "utf8"));
+ok("전설 팩 p25-academia.json 연결", idx.packs.includes("p25-academia.json") && fs.existsSync(path.join(ROOT, "legends/p25-academia.json")));
 
 console.log(res.filter(Boolean).length + "/" + res.length + " 통과");
 process.exit(res.every(Boolean) ? 0 : 1);

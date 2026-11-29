@@ -36,9 +36,10 @@ const CFG={
  "4":{ty:"mosaic",nf:5,fh:3.8,g:1},"8":{ty:"tan",nf:7,fh:3.6},"14":{ty:"wood",nf:5,fh:4.0,g:1},
  "16":{ty:"punch",nf:7,fh:3.6,drum:1},"16-1":{ty:"ribbon",nf:4,fh:3.9,g:1},
  "59":{ty:"dark",nf:7,fh:4.0,split:{x:118,nf:6,ty:"mgmt"}},
+ "72":{ty:"lawlib",nf:5,fh:4.0,g:1},"83":{ty:"media",nf:4,fh:4.4},"57":{ty:"stripe",nf:5,fh:3.8},"57-1":{ty:"orange",nf:8,fh:3.6},"@자하연식당":{ty:"jaha",nf:3,fh:4.2},
  "113":{ty:"beige",nf:4,fh:3.9,g:1},"15":{ty:"grayfin",nf:6,fh:3.8,g:1},"17":{ty:"redframe",nf:5,fh:3.8},"84":{ty:"stone",nf:2,fh:4.2}};
 const HUM=new Set(["1","2","3","4","5","6","7","8"]);
-API.owns=b=>!!(b&&b.dong&&CFG[b.dong]);
+API.owns=b=>!!(b&&((b.dong&&CFG[b.dong])||CFG["@"+b.name]));
 
 /* ───────── 지오메트리 도우미(b200.js 와 같은 방식) ───────── */
 function Acc(){return {p:[],n:[],u:[],c:[]};}
@@ -76,18 +77,19 @@ function clipX(P,X,keepLess){const inside=q=>keepLess?q[0]<=X:q[0]>=X;const out=
 /* ───────── 텍스처 아틀라스 4×4(한 칸 = 3.6m × 3.8m, 한 층 한 칸) ─────────
    0 인문 벽돌 띠 1 인문 1층 유리 2 유리 모자이크 3 황갈 벽돌 세로창 4 나무 루버 5 흰 네모창 6 흰 띠창 7 붉은 벽돌 창
    8 연회색 패널 세로창 9 짙은 반사 유리 10 베이지 석재 창 11 청록 유리 12 회색 핀 유리 13 석재 패널 14 1층 유리 15 마감 3×3 */
-const TL={HUM:0,HUMG:1,MOS:2,TAN:3,WOOD:4,PUNCH:5,RIB:6,RED:7,PANEL:8,DARK:9,BEIGE:10,GREEN:11,FIN:12,STONE:13,GLASS:14,TRIM:15};
+const TL={HUM:0,HUMG:1,MOS:2,TAN:3,WOOD:4,PUNCH:5,RIB:6,RED:7,PANEL:8,DARK:9,BEIGE:10,GREEN:11,FIN:12,STONE:13,GLASS:14,TRIM:15,METAL:16,STRIPE:17,ORANGE:18,JAHA:19};
+const NR=5;// 아틀라스 4열 × 5행
 // 마감 3×3: 0 흰 콘크리트 1 옥상 회색 2 짙은 금속 3 주황 처마 4 게시판 5 나무 6 붉은 벽돌 포장 7 밝은 회색 포장 8 붉은 벽돌 기둥
 const TR={WHITE:0,ROOF:1,METAL:2,ORANGE:3,BOARD:4,WOOD:5,PAVR:6,PAVG:7,BRICK:8};
 const BAY=3.6,FHT=3.8;
-function tileUV(t,fu,fv){const flip=t&32;t&=31;if(flip)fu=1-fu;const col=t&3,row=t>>2;return [(col+0.004+fu*0.992)/4,1-(row+1)/4+(0.004+fv*0.992)/4];}
+function tileUV(t,fu,fv){const flip=t&32;t&=31;if(flip)fu=1-fu;const col=t&3,row=t>>2;return [(col+0.004+fu*0.992)/4,1-(row+1)/NR+(0.004+fv*0.992)/NR];}
 function trimUV(r,fu,fv){const col=r%3,row=(r/3)|0;const u0=3/4,v0=0;// 칸 15 = 4열 4행 마지막
-  return [u0+(col+0.06+fu*0.88)/12,1-(v0+3)/4-(row+1)/12+(0.06+fv*0.88)/12+0];}
+  return [u0+(col+0.06+fu*0.88)/12,1-(v0+3)/NR-(row+1)/(3*NR)+(0.06+fv*0.88)/(3*NR)];}
 function cv(w,h){const c=document.createElement("canvas");c.width=w;c.height=h||w;return [c,c.getContext("2d")];}
 function tx(c,srgb){const t=new T.CanvasTexture(c);if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
 function atlas(S){
-  const [c,g]=cv(S,S),[ce,ge]=cv(S/2,S/2),[cr,gr]=cv(S/4,S/4);
-  ge.fillStyle="#000";ge.fillRect(0,0,S/2,S/2);gr.fillStyle="rgb(0,235,0)";gr.fillRect(0,0,S/4,S/4);
+  const SH=S*NR/4,[c,g]=cv(S,SH),[ce,ge]=cv(S/2,SH/2),[cr,gr]=cv(S/4,SH/4);
+  ge.fillStyle="#000";ge.fillRect(0,0,S/2,SH/2);gr.fillStyle="rgb(0,235,0)";gr.fillRect(0,0,S/4,SH/4);
   const TW=S/4,TH=S/4,mx=TW/BAY,my=TH/FHT;
   let x0=0,y0=0;
   const at=t=>{x0=(t&3)*TW;y0=(t>>2)*TH;};
@@ -167,6 +169,18 @@ function atlas(S){
     sub(TR.PAVR,(x,y,w,h)=>{g.fillStyle="#7a4a3c";g.fillRect(x,y,w,h);const n=6;for(let i=0;i<n;i++)for(let j=0;j<n*2;j++){const k=0.85+rnd()*0.25;g.fillStyle=`rgb(${168*k|0},${90*k|0},${70*k|0})`;g.fillRect(x+i*w/n+((j%2)*w/n/2)%w+1,y+j*h/(n*2)+1,w/n-2,h/(n*2)-2);}});RMs(TR.PAVR,225,0);
     sub(TR.PAVG,(x,y,w,h)=>{g.fillStyle="#9b9a95";g.fillRect(x,y,w,h);const n=4;for(let i=0;i<n;i++)for(let j=0;j<n;j++){const k=0.92+rnd()*0.12;g.fillStyle=`rgb(${196*k|0},${194*k|0},${188*k|0})`;g.fillRect(x+i*w/n+1,y+j*h/n+1,w/n-2,h/n-2);}});RMs(TR.PAVG,225,0);
     sub(TR.BRICK,(x,y,w,h)=>{g.fillStyle="#b9a796";g.fillRect(x,y,w,h);for(let j=0;j<12;j++)for(let i=-1;i<4;i++){const k=0.85+rnd()*0.25;g.fillStyle=`rgb(${150*k|0},${66*k|0},${46*k|0})`;g.fillRect(x+i*w/3+(j%2)*w/6+1,y+j*h/12+1,w/3-2,h/12-2);}});RMs(TR.BRICK,220,0);}
+  // 16 회색 금속 가로 패널 + 작은 네모창(83동 곡면)
+  sd=26;at(TL.METAL);for(let j=0;j<5;j++){const k=0.94+rnd()*0.08;R(0,j*0.76,BAY,0.76,`rgb(${150*k|0},${156*k|0},${162*k|0})`);R(0,j*0.76,BAY,0.03,"#6f757b");}RM(0,0,BAY,FHT,90,170);
+  win(1.4,1.3,0.8,0.8,{frame:"#55595d",blind:false});
+  // 17 연회색 금속 패널 + 파란 띠 + 둥근 창(57동)
+  sd=27;at(TL.STRIPE);R(0,0,BAY,FHT,"#d3d6d8");lineJ([0,1.2,2.4],[1.27,2.54],"#a9aeb2");R(0,0.35,BAY,0.16,"#3d6fb0");RM(0,0,BAY,FHT,120,120);RM(0,0.35,BAY,0.16,150,60);
+  win(0.25,1.0,1.9,1.7,{mull:2,frame:"#4c5257"});g.fillStyle="#3a4a52";g.beginPath();g.arc(x0+3.0*mx,Y(1.9),0.36*mx,0,7);g.fill();g.fillStyle="#7aa0b4";g.beginPath();g.arc(x0+3.0*mx,Y(1.9),0.28*mx,0,7);g.fill();
+  // 18 주황 패널 + 네모창(57-1동)
+  sd=28;at(TL.ORANGE);R(0,0,BAY,FHT,"#d88e52");for(let i=0;i<3;i++){const k=0.94+rnd()*0.1;R(i*1.2,0,1.2,FHT,`rgba(${226*k|0},${150*k|0},${92*k|0},0.6)`);}lineJ([0,1.2,2.4],[0.02],"#a8683a");RM(0,0,BAY,FHT,160,30);
+  win(0.5,1.0,1.1,1.55,{frame:"#3c3e40"});win(2.0,1.0,1.1,1.55,{frame:"#3c3e40"});
+  // 19 흰 격자 틀 + 파란 유리(자하연식당 위층)
+  sd=29;at(TL.JAHA);grad(0,0,BAY,FHT,"#5a93d0","#2f6aa8","#1f4a7c");RM(0,0,BAY,FHT,22,130);EM(0.3,0.5,3.0,2.9,"#fff0d0");
+  for(let k=0;k<4;k++)R(0.15+k*0.75*1.25,0.4,0.05,3.1,"#cfd8e0");R(0,0,BAY,0.45,"#eeeeea");R(0,3.45,BAY,0.35,"#eeeeea");R(0,0,0.3,FHT,"#f1f1ed");R(3.3,0,0.3,FHT,"#f1f1ed");RM(0,0,BAY,0.45,215,0);
   return {map:tx(c,true),emi:tx(ce,true),rmt:tx(cr,false)};}
 
 /* ───────── 짓기 ───────── */
@@ -225,6 +239,11 @@ function tileFn(ty,cfg,P,nf){const L0=longest(P);
       case "beige":return e.L<16?TL.GREEN:(f<=0&&k%3===1?TL.GLASS:TL.BEIGE);
       case "grayfin":return f===nf-1?TL.GLASS:(f<=0?TL.GLASS:TL.FIN);
       case "redframe":return (e.i===L0.i&&Math.abs(k-(nb-1)/2)<0.6)?TL.GLASS:(f<=0&&e.i===L0.i&&Math.abs(k-(nb-1)/2)<2)?TL.GLASS:TL.RED;
+      case "lawlib":return f<=0?TL.GLASS:TL.GREEN;
+      case "media":return md[0]>52?(f<=0&&k%3===1?TL.GLASS:TL.METAL):(f<=0?TL.GLASS:TL.GREEN);
+      case "stripe":return f<=0&&k%3===1?TL.GLASS:TL.STRIPE|fl;
+      case "orange":return e.L<14?TL.STRIPE:(f<=0?TL.GLASS:TL.ORANGE|fl);
+      case "jaha":return f<=0?TL.DARK:TL.JAHA;
       case "stone":return (f===0&&e.i===L0.i&&Math.abs(k-(nb-1)/2)<1.6)?TL.GLASS:TL.STONE;}
     return TL.PUNCH;};}
 
@@ -279,7 +298,7 @@ function build(){
   addEventListener("gwanak:env",e=>{const em=e&&e.detail&&e.detail.envMap;if(em){MF.envMap=em;MF.needsUpdate=true;}});
   if(window.NightLights){try{NightLights.patch(MF,{kind:"general",world:{w:BAY,h:3.8,y0:0},base:1,seed:1600});}catch(e){}}
   const built={};const meshes=[];let tris=0;
-  for(const dong in CFG){const b=G.BYDONG&&G.BYDONG.get(dong);if(!b||b.dong!==dong){API.stats["miss_"+dong]=1;continue;}
+  for(const dong in CFG){const b=dong[0]==="@"?G.B.find(o=>o.name===dong.slice(1)):(G.BYDONG&&G.BYDONG.get(dong));if(!b||(dong[0]!=="@"&&b.dong!==dong)){API.stats["miss_"+dong]=1;continue;}
     const c=CFG[dong];const P0=clean(b.p);if(P0.length<3)continue;
     const A=Acc();const [gmin,gmax]=gRange(P0);const Y0=gmax+0.1;let parts=[[P0,c]];
     if(c.split){const W=clipX(P0,c.split.x,true),E=clipX(P0,c.split.x,false);if(W.length>=3&&E.length>=3)parts=[[E,c],[W,Object.assign({},c,c.split,{split:null})]];}
@@ -301,6 +320,13 @@ function build(){
       const W=(p,Y,fu,fv)=>{const t=trimUV(TR.WHITE,fu,fv);return [p[0],Y,p[1],nn[0],0,nn[1],t[0],t[1],0.95];};quad(B.A,W(o0,y1,0,0),W(o1,y1,1,0),W(o1,y1+0.6,1,1),W(o0,y1+0.6,0,1));
       tri(B.A,TV(cc,y1+0.6,1,0.5,0.5),TV(o0,y1+0.6,1,0,0),TV(o1,y1+0.6,1,1,0));quad(B.A,TV(p0,y1,-1,0,0),TV(o0,y1,-1,0,1),TV(o1,y1,-1,1,1),TV(p1,y1,-1,1,0));}
     API.stats.drum=[+cx.toFixed(1),+cz.toFixed(1)];}
+  // 83동: 곡면 금속 정면 앞 높은 흰 원기둥 둘과 그 위 처마(사진 118)
+  if(built["83"]){const B=built["83"];let be=null;for(let i=0;i<B.P.length;i++){const a=B.P[i],c=B.P[(i+1)%B.P.length];const n=outN(a,c,B.P),L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L>5&&(!be||n[0]>be.n[0]))be={a,c,n,L};}
+    if(be){const ry=Math.atan2(be.c[1]-be.a[1],be.c[0]-be.a[0]),yt=B.Y0+2*B.c.fh;const m=[(be.a[0]+be.c[0])/2,(be.a[1]+be.c[1])/2];
+      for(const t of [-0.32,0.32]){const p=[m[0]+(be.c[0]-be.a[0])*t+be.n[0]*4.5,m[1]+(be.c[1]-be.a[1])*t+be.n[1]*4.5];const g0=gh(p[0],p[1])-0.3;
+        const N=8;for(let i=0;i<N;i++){const a0=i/N*6.283,a1=(i+1)/N*6.283,am=(a0+a1)/2,r=0.55;const q0=[p[0]+Math.cos(a0)*r,p[1]+Math.sin(a0)*r],q1=[p[0]+Math.cos(a1)*r,p[1]+Math.sin(a1)*r];
+          const V=(q,y,fu,fv)=>{const tt=trimUV(TR.WHITE,fu,fv);return [q[0],y,q[1],Math.cos(am),0,Math.sin(am),tt[0],tt[1],0.98];};quad(B.A,V(q0,g0,0,0),V(q1,g0,1,0),V(q1,yt,1,1),V(q0,yt,0,1));}}
+      boxT(B.A,[m[0]+be.n[0]*2.6,m[1]+be.n[1]*2.6],yt,be.L+3,0.7,6.2,ry,TRM(TR.METAL),TRM(TR.ROOF),1);}}
   // 인문대 동끼리 2층 연결 통로(1~8동은 안에서 이어짐, 나무위키). 3~18m 떨어진 가장 가까운 쌍
   let nBr=0;const hk=Object.keys(built).filter(d=>HUM.has(d));
   for(let i=0;i<hk.length;i++)for(let j=i+1;j<hk.length;j++){const A1=built[hk[i]],B1=built[hk[j]];const nr=nearest(A1.P,B1.P);if(nr.d<3||nr.d>18)continue;
@@ -322,10 +348,15 @@ function build(){
   const clear=(x,z)=>{let d=99;for(const b of G.B){if(Math.abs(b.c[0]-x)>140||Math.abs(b.c[1]-z)>140)continue;if(pip(x,z,b.p))return 0;d=Math.min(d,polyDist(x,z,b.p));}return d;};
   const X=Acc();
   // 해방터 자리: 2, 3, 5, 7, 8동 사이에서 건물과 가장 먼 점(추정)
-  let hb=null;for(let x=200;x<=262;x+=2)for(let z=170;z<=222;z+=2){if(isRoad(x,z)||wet(x,z))continue;const d=clear(x,z);if(!hb||d>hb.d)hb={x,z,d};}
+  const roadD=(x,z,R)=>{for(let r=2;r<=R;r+=2)for(let a=0;a<6.28;a+=0.52)if(isRoad(x+Math.cos(a)*r,z+Math.sin(a)*r))return r;return R+2;};
+  let hb=null;for(let x=196;x<=262;x+=2)for(let z=160;z<=222;z+=2){if(isRoad(x,z)||lifted(x,z)||wet(x,z))continue;const d=Math.min(clear(x,z),roadD(x,z,16));if(!hb||d>hb.d)hb={x,z,d};}
   let nPave=0,nBoard=0;
   if(hb&&hb.d>6){const Rr=Math.min(22,hb.d+6),cell=2;
-    for(let x=hb.x-Rr;x<hb.x+Rr;x+=cell)for(let z=hb.z-Rr;z<hb.z+Rr;z+=cell){const xc=x+1,zc=z+1;if(Math.hypot(xc-hb.x,zc-hb.z)>Rr)continue;if(bAt(xc,zc,0.6)||isRoad(xc,zc)||lifted(xc,zc)||wet(xc,zc))continue;
+    // 가운데에서 차도, 인도, 건물에 막히지 않고 이어지는 칸만(길 건너편으로 번지지 않게)
+    const ok=(x,z)=>Math.hypot(x+1-hb.x,z+1-hb.z)<=Rr&&!bAt(x+1,z+1,0.6)&&!isRoad(x+1,z+1)&&!lifted(x+1,z+1)&&!wet(x+1,z+1)&&!isRoad(x+1+1.5,z+1)&&!isRoad(x+1-1.5,z+1)&&!isRoad(x+1,z+1+1.5)&&!isRoad(x+1,z+1-1.5);
+    const k0=[Math.round(hb.x/cell)*cell-1,Math.round(hb.z/cell)*cell-1],seen=new Set([k0.join()]),Qf=[k0],cells=[];
+    while(Qf.length){const [x,z]=Qf.pop();if(!ok(x,z))continue;cells.push([x,z]);for(const [dx,dz] of [[cell,0],[-cell,0],[0,cell],[0,-cell]]){const q=[x+dx,z+dz],kk=q.join();if(!seen.has(kk)){seen.add(kk);Qf.push(q);}}}
+    for(const [x,z] of cells){const xc=x+1,zc=z+1;
       const u=Math.round((xc-hb.x)/cell),v=Math.round((zc-hb.z)/cell);const red=((u+v)%6+6)%6===0||((u-v)%6+6)%6===0;const r=red?TR.PAVR:TR.PAVG;
       const C=[[x,z],[x+cell,z],[x+cell,z+cell],[x,z+cell]].map((p,i)=>{const t=trimUV(r,i===1||i===2?1:0,i>=2?1:0);return [p[0],gh(p[0],p[1])+0.07,p[1],0,1,0,t[0],t[1],1];});quad(X,C[0],C[1],C[2],C[3]);nPave++;}
     // 게시판 셋: 광장 가장자리, 가운데를 보게

@@ -45,7 +45,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 var H0=/[가-힣]/;
 var SLOTW=/\{(?![#s]\})[A-Za-z_][\w]*\}/g; // {name} {place} 같은 이름 자리는 {s}로
 var PEND={};
-I18N.add=function(o){if(!o)return;for(var k in o){var v=o[k];if(typeof k!=="string"||typeof v!=="string"||!v||!H0.test(k))continue;PEND[k.trim().replace(SLOTW,"{s}")]=v.trim().replace(SLOTW,"{s}");}};
+I18N.add=function(o){if(!o)return;for(var k in o){var v=o[k];if(typeof k!=="string"||typeof v!=="string"||!v||(!H0.test(k)&&k.indexOf("{s}")<0))continue;PEND[k.trim().replace(SLOTW,"{s}")]=v.trim().replace(SLOTW,"{s}");}};
 I18N.L=function(ko,en){if(lang==="en"&&typeof ko==="string"&&typeof en==="string"){var o={};o[ko]=en;I18N.add(o);}return ko;};
 function pairs(ko,en,out){
   if(typeof ko==="string"&&typeof en==="string"){out[ko]=en;return;}
@@ -90,9 +90,11 @@ function pat(s){
   for(var i=0;i<PATS.length;i++){var p=PATS[i];var m=p.re.exec(s);if(!m)continue;
     var caps=[],ns=[],ss=[];
     for(var j=0;j<p.kinds.length;j++){var c=m[j+1];if(p.kinds[j]==="s"){c=tr(c);ss.push(c);}else ns.push(c);caps.push(c);}
-    var v=p.v;
-    if(/\{\d\}/.test(v))return v.replace(/\{(\d)\}/g,function(x,n){return caps[+n-1]==null?"":caps[+n-1];});
-    var a=0,b=0;return v.replace(/\{(#|s)\}/g,function(x,c){return c==="#"?(ns[a++]||""):(ss[b++]||"");});}
+    var v=p.v,out;
+    if(/\{\d\}/.test(v))out=v.replace(/\{(\d)\}/g,function(x,n){return caps[+n-1]==null?"":caps[+n-1];});
+    else{var a=0,b=0;out=v.replace(/\{(#|s)\}/g,function(x,c){return c==="#"?(ns[a++]||""):(ss[b++]||"");});}
+    /* 맞는 틀이 여럿이면 한글이 실제로 줄어드는 첫 틀을 쓴다 */
+    if(hangulCount(out)<hangulCount(s))return out;}
   return null;
 }
 function one0(s){

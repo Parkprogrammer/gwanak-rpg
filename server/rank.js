@@ -44,9 +44,12 @@ export const MG = {
   gig_serve: H(1000), gig_shelf: H(1000), gig_tutor: H(100), gig_lab: H(1000), gig_busk: H(1000), gig_staff: H(1000), gig_deliv: H(100),   // 알바 미니게임(배달은 남은 시간 %)
   duel: TT(2, 3600),                                                              // 야생 몬스터 겨루기 최단 시간(초)
   // 다른 놀이가 Scores.report(PlayKit.score)로 보내는 것. 새 놀이는 여기에 한 줄(h: 높을수록, t: 낮을수록, 범위)
-  fish_biggest: H(1000), fish_dex: H(200), farm_harvest: H(100000), farm_orders: H(100000),
+  fish_biggest: H(1000), fish_dex: H(200), fish_week_rank: TT(1, 100000), farm_harvest: H(100000), farm_orders: H(100000),
+  rhythm_concert: H(1e7), sprint_100: TT(8, 600), relay_4x100: TT(30, 1200), tug_wins: H(100000), radio_rating: H(100),
   photo: H(1e6), treasure: H(1e6), sportsday: H(1e6), hunt: H(1e6),
 };
+// 접두어로 허용하는 종류(곡마다 따로 오는 리듬 놀이 등): 한 판 점수, 높을수록
+const MG_PRE = ["rhythm_"], MG_PRE_KIND = H(1e7);
 const DEPT_GAMES = ["spell", "math", "physics", "titration", "micro", "bug", "stock", "beat", "circle", "rice", "stetho", "pill"];
 for (const id of DEPT_GAMES) if (!MG[id]) MG[id] = H(100000);                     // deptgames.js 학과 놀이(클라이언트가 보내는 id만 쓰인다)
 // 하위 종류가 있는 묶음: "race.hill" 처럼 쓴다. id는 영문 소문자, 숫자 12자 이내
@@ -61,7 +64,7 @@ export function kindOf(k) {
   if (typeof k !== "string" || k.length > 28) return null;
   if (KINDS[k]) return KINDS[k];
   const m = /^([a-z]{2,6})\.([a-z0-9_]{1,24})$/.exec(k); if (!m) return null;
-  if (m[1] === "mg") return MG[m[2]] || null;
+  if (m[1] === "mg") return MG[m[2]] || (MG_PRE.some(p => m[2].startsWith(p)) ? MG_PRE_KIND : null);
   if (!FAMS[m[1]]) return null;
   const f = FAMS[m[1]]; return f.sub && f.sub[m[2]] != null ? { ...f, min: f.sub[m[2]] } : f;
 }

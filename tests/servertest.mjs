@@ -121,7 +121,9 @@ r = await w.admin("secret-key", { op: "delSuggest", seq: 2 }); ok((await w.sugge
   await msg(rc, { t: "create", name: "랭킹손님", pin: "8642" }); await msg(rc, { t: "score", s: { "mg.pk": 7, "race.down": 5 } });
   ok(last(rc, "scored").n === 1 && db["r:" + rc.st.id].a["mg.pk"] === 7 && !db["r:" + rc.st.id].a["race.down"], "score stored with range check");
   await msg(rc, { t: "rank", k: "mg.pk", s: "all" }); const rr = last(rc, "rank"); ok(rr.me && rr.me.r === 1 && rr.top[0].name === "랭킹손님", "rank me");
-  await msg(rc, { t: "rank", k: "mg.pk" }); ok(last(rc, "err").code === "slow", "rank rate limit"); }
+  await msg(rc, { t: "rank", k: "mg.pk" }); ok(last(rc, "err").code === "slow", "rank rate limit");
+  rc.st.last = {}; w.ranks.last.clear(); await msg(rc, { t: "score", s: { "mg.rhythm_song1": 900, "mg.sprint_100": 5, "mg.relay_4x100": 44.2, "mg.fish_week_rank": 2 } });
+  const ra = db["r:" + rc.st.id].a; ok(ra["mg.rhythm_song1"] === 900 && !ra["mg.sprint_100"] && ra["mg.relay_4x100"] === 44.2 && ra["mg.fish_week_rank"] === 2, "play kinds whitelist"); }
 
 console.log(`server: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

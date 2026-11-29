@@ -1,7 +1,21 @@
-# 매시간 개선 기록 (편의성·그래픽·성능)
+# 매시간 개선 기록 (편의성, 그래픽, 성능)
 
 매시간 도는 예약 작업이 회차마다 몇 줄 덧붙인다. 같은 일을 반복하지 않도록 먼저 읽을 것.
-측정 도구: `tests/bldgshots.js`(swiftshader 1100×700, 기본 `?gfx=low`, 장면별 renderer.info.render.calls·삼각형, `Q=bld=0`·`HOUR=21`·`VIEWS=gate,lib,...`·`MOBILE=1`).
+측정 도구: `tests/bldgshots.js`(swiftshader 1100×700, 기본 `?gfx=low`, 장면별 renderer.info.render.calls, 삼각형, `Q=bld=0`, `HOUR=21`, `VIEWS=gate,lib,...`, `MOBILE=1`).
+
+## 2026-11-30 03:15 KST, 12회차
+- 한 일:
+  - **가까운 숲이 까맣던 원인**(11회차 후보 1): forest.js 계절 색 uniform 을 `Color.set('#..')`으로 넣었는데 three r160 은 이미 선형 값으로 바꿔 두고, 셰이더(FS_COLOR)는 이 값을 sRGB 로 보고 pow(2.2)를 또 걸었다. 그래서 산 숲 지붕 반사율이 1~3% 로 거의 검정(호수공원 서쪽 비탈 화소 8,19,6). `setStyle(c, LinearSRGBColorSpace)`로 sRGB 숫자 그대로 넣음. 그동안 메우던 캠퍼스 숲 밝히기 보정(×1.18~1.26, +0.03)은 ×1.04~1.07 로 줄임. 숲 바닥 색은 pow(gwCb) 로 예전 밝기 유지. `?fsrgb=0` 이면 예전 색(비교용).
+  - 조명 실험 방법 메모: render.js 가 매 프레임 조명 값을 다시 쓰므로 `Object.defineProperty(light,'intensity',{get,set})`로 잠가야 실험이 된다(해를 끄면 숲 화소가 1/3 로, 그림자 끄기는 영향 없음 → 그림자가 아니라 반사율 문제였음).
+  - 영어판 맞춤법 지키미(deptgames.js): 영어판에서는 SPELL_EN(your/you're, their/there 등 20문제)을 쓴다. 기준선 1416→1367, 남은 것은 memes.js 1366, ui-panels.js CSS 1.
+- 커밋: f90e309(숲 색), 3b63c4e(영어판 맞춤법).
+- 다른 셰이더에 같은 이중 선형화가 있는지 `vec3( 2.2 )` 로 찾아봤는데 forest.js 뿐이었다.
+- 다음 후보:
+  1. 가을, 겨울 숲 색을 한 장씩 볼 것(색이 제대로 밝아져서 가을 단풍 #c98a3a 가 너무 주황일 수 있음). 원경 능선 띠(ridge, 정점색)는 이번에 안 바꿨으니 가까운 숲과 색 이음이 맞는지도.
+  2. qasweep 기본 GFX=mid 가 swiftshader 에서 멈춤: 정문 ?gfx=mid 그리기 호출, 삼각형 확인.
+  3. 그리기 호출: 건물 b.mesh 멀리용 병합(tools/proto/bldg-merge.js).
+  4. 영어판 memes.js 1366줄: 밈 사전이라 덩어리로 나눠 몇 회차에 걸쳐(화면에 자주 나오는 것부터).
+  5. 수목원(garden) 잔디가 아직 밝은 연두(화소 157,179,122). 땅 셰이더 잔디 채도는 11회차에 낮췄으니 수목원은 다른 모듈 색인지 확인.
 
 ## 2026-11-30 02:00 KST, 11회차
 - 한 일:

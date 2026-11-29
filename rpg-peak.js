@@ -582,5 +582,7 @@ function boot(){X=window.RPGX;if(!X||!X._deep||!window.RPG||!window.RPG._||!wind
   X._peak=window.Peak;console.log("[Peak] ready");}
 window.Peak={get Z(){return Z;},SPECS,RN,CH,EXPS,SKINS,LEGACY,TIERS,LVCAP,card,pickSpec,useAct,gain,alloc,week:()=>{rollWeek();return Z.wk;},chProg,claimCheck,raid,raidFoes,expStart,expTick,expPts,
   nextSem,semReady,semCard,bon,collect,apply:applyS,tick:()=>tick(),specOf,JOBX,CAREER,jqStart,jqStep,jqProg,jqAdvance,ceremony,career,careerOk,jobName,RG,deep,BANDS,bandCheck,tierOpen,addBon:f=>{if(typeof f==="function")EXB.push(f);},hiLv:()=>hiLv(),addRn:n=>addRn(n),record:(k,w,v,u)=>record(k,w,v,u)};
+/* 확장 고리(jobs-ext.js): 새 신분의 갈래는 SPECS, JOBX에 넣고, 직업 단계 시험은 같은 자리(tgP), 값(cV), 판정(atTg)을 빌려 쓴다 */
+window.Peak._ext={tgP,cV,atTg,near,poi,topPt,title,note,gr,addRn,bld,metN};
 boot();
 })();

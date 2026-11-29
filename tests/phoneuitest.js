@@ -10,7 +10,7 @@ await p.waitForFunction(()=>window.__g,null,{timeout:240000});await p.waitForTim
 for(let i=0;i<5;i++){const ok=await p.evaluate(()=>{const t=document.getElementById('gm-title');if(t){const b=t.querySelector('button');if(b){b.click();return true;}}const c=document.getElementById('card');if(!c||c.hidden)return false;const btn=c.querySelector('#cacts button, button');if(btn){btn.click();return true;}return false;});if(!ok)break;await p.waitForTimeout(900);}
 await p.evaluate(()=>{try{window.Tutorial&&Tutorial.skip&&Tutorial.skip();}catch(_){}try{Notify.push({type:'quest',title:'알림 시험: 새 퀘스트가 생겼어요',text:'자세한 글'});Notify.push({type:'reward',title:'보상 시험 +20 XP'});}catch(_){}});
 await p.waitForTimeout(4000);
-for(const [w,h] of VPS){await p.setViewportSize({width:w,height:h});await p.waitForTimeout(1800);
+for(const [w,h] of VPS){await p.setViewportSize({width:w,height:h});await p.waitForTimeout(1500);await p.evaluate(()=>{try{Notify.push({type:'quest',title:'알림 시험: 새 퀘스트'});}catch(_){}});await p.waitForTimeout(500);
   await p.screenshot({path:`${OUT}/phone_${w}x${h}.png`});
   const r=await p.evaluate(()=>{const W=innerWidth,H=innerHeight;const vis=e=>{if(!e)return null;const s=getComputedStyle(e);if(s.display==='none'||s.visibility==='hidden'||+s.opacity<0.05)return null;const r=e.getBoundingClientRect();if(r.width<4||r.height<4)return null;if(r.right<0||r.bottom<0||r.left>W||r.top>H)return null;return r;};
     const ids=['hud','pn-mini','hx-now','qn-tracker','nt-stack','nt-banner','hx-bar','hx-main','hx-ctx','hx-sug','joy','net-box','ph-chat','ph-chatbtn','net-event','net-notice','side','exChip','coChip','exDet','wd-bar','vh-btn','vh-hud','tut-box','core-pill','hx-scoot','hx-taxi','hx-vh','hx-auto','hx-wheelb','qn-auto','tx-hud','bal-chip','em-qbtn'];
@@ -27,4 +27,8 @@ await p.screenshot({path:`${OUT}/phone_chat.png`});
 await p.evaluate(()=>{const b=document.getElementById('ph-chatbtn');if(b&&document.body.classList.contains('ph-chat-open'))b.click();try{Suggest.open();}catch(_){}});await p.waitForTimeout(900);
 await p.screenshot({path:`${OUT}/phone_suggest.png`});
 console.log('chat:',opened);
+// 몬스터 겨루기 줄(세로)
+await p.evaluate(()=>{try{__g.closeCard();}catch(_){}try{Wild.force();}catch(e){console.log(e.message)}});await p.waitForTimeout(5000);
+const wl=await p.evaluate(()=>{const b=document.getElementById('wl-bar');const r=b&&!b.hidden&&b.getBoundingClientRect();const j=document.getElementById('joy').getBoundingClientRect();return r?{wl:[r.top,r.bottom],joy:[j.top,j.bottom]}:null;});console.log('battle',JSON.stringify(wl));
+await p.screenshot({path:`${OUT}/phone_battle.png`});
 console.log(errs.length?'ERRORS '+errs.slice(0,6).join(' | '):'no errors');await b.close();})();

@@ -29,7 +29,7 @@ const L=(ko,en)=>{try{return window.I18N&&I18N.L?I18N.L(ko,en):ko;}catch(_){retu
 
 /* ───────── CSS ───────── */
 const CSS=`
-body.phone{--ph-sl:max(8px,env(safe-area-inset-left,0px));--ph-sr:max(8px,env(safe-area-inset-right,0px));--ph-st:env(safe-area-inset-top,0px);--ph-sb:env(safe-area-inset-bottom,0px);--ph-cb:calc(var(--hud-bar-h) + 18px);--ph-joyw:124px}
+body.phone{--hud-suggest-bottom:calc(var(--ph-cb) + 196px + env(safe-area-inset-bottom,0px));--ph-sl:max(8px,env(safe-area-inset-left,0px));--ph-sr:max(8px,env(safe-area-inset-right,0px));--ph-st:env(safe-area-inset-top,0px);--ph-sb:env(safe-area-inset-bottom,0px);--ph-cb:calc(var(--hud-bar-h) + 18px);--ph-joyw:124px}
 body.phone.ph-land{--ph-cb:12px}
 body.phone button,body.phone #joy,body.phone .hx-r{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 body.phone #hx-bar,body.phone #hx-move,body.phone #hx-main,body.phone #ph-chatbtn,body.phone #joy{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -39,23 +39,27 @@ body.phone #joy::before{content:"";position:absolute;inset:-22px;border-radius:5
 body.phone #joy::after{content:"";position:absolute;inset:-1px;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff18;pointer-events:none}
 html body.phone #hx-main{bottom:calc(var(--ph-cb) + var(--ph-sb))}
 /* 손가락 크기: 44px */
-html body.phone #pn-mini .nt-bell{min-width:40px;min-height:40px}
-html body.phone #pn-mini .msp button{min-width:36px;min-height:36px}
-html body.phone #hx-now .seg{min-height:40px}
+/* 상태판, 미니맵 등은 ui-polish.js가 zoom(--ui-scale)을 걸므로 화면에서 44px이 되게 나눠 준다 */
+/* 미니맵 머리의 게임 속도 단추는 휴대폰에선 빼고(더보기의 게임 속도로), 시계와 🔔만: 미니맵이 낮아져 부채꼴과 안 겹친다 */
+html body.phone #pn-mini .msp{display:none!important}
+html body.phone #pn-mini .nt-bell,html body.phone #hx-immx{min-width:calc(44px / var(--ui-scale,1));min-height:calc(44px / var(--ui-scale,1))}
+html body.phone #hx-now .seg{min-height:calc(44px / var(--zt,1))}
+html body.phone #hx-sug .hx-bub button{min-width:calc(40px / var(--ui-scale,1));min-height:calc(40px / var(--ui-scale,1))}
 html body.phone #hx-cardx{min-width:44px;min-height:44px;font-size:18px;top:4px;right:4px}
-html body.phone .pn-ctl button{min-width:40px;min-height:40px}
+html body.phone .pn-ctl button{min-width:calc(44px / var(--zt,1));min-height:calc(44px / var(--zt,1))}
 /* 오른쪽: 탈것 버튼은 건의함 옆(부채꼴과 안 겹침) */
 html body.phone.touch #vh-btn.has{right:calc(var(--hud-suggest-right) + 60px);bottom:var(--hud-suggest-bottom);width:52px;height:52px;z-index:7}
 /* 퀘스트 추적기, 튜토리얼: 상태판(공동 이벤트, 공지 줄 포함) 바로 아래 */
-html body.phone #qn-tracker{top:calc(var(--ui-top-c,var(--ui-hud-b,110px)) + 6px)!important}
-html body.phone #tut-panel{top:calc(var(--ui-top-c,var(--ui-hud-b,110px)) + 6px);max-width:calc(100vw - var(--hud-right-w,122px) - 30px)}
+html body.phone #qn-tracker{top:calc((var(--ui-top-c,var(--ui-hud-b,110px)) + 6px) / var(--zt,1))!important}
+html body.phone #tut-panel{top:calc((var(--ui-top-c,var(--ui-hud-b,110px)) + 6px) / var(--zt,1));max-width:calc(100vw - var(--hud-right-w,122px) - 30px)}
 body.phone:has(#tut-panel) #qn-tracker{display:none!important}
 html body.phone #nt-banner{top:calc(var(--ui-top-c,var(--ui-hud-b,110px)) + 6px);bottom:auto;left:var(--ph-sl);right:var(--ph-sr);transform:none;min-width:0;padding:8px 10px}
 html body.phone #nt-banner b{font-size:17px}
 /* 알림 토스트: 맨 위 한 줄(상태판 위에 잠깐 덮임), 가장 새 것 하나만 */
-html body.phone #nt-stack{top:calc(6px + var(--ph-st));left:var(--ph-sl);right:calc(var(--ph-sr) + var(--hud-right-w,122px) + 8px);width:auto;z-index:70;gap:0}
+html body.phone #nt-stack{top:calc(6px + var(--ph-st));left:var(--ph-sl);right:calc((var(--hud-right-w,104px) + 62px + env(safe-area-inset-right,0px)) * var(--ui-scale,1) / var(--zt,1));width:auto;z-index:70;gap:0}
 body.phone #nt-stack .nt-t:not(:last-child){display:none}
 body.phone #nt-stack .nt-t{min-height:40px;box-shadow:0 4px 14px #000a}
+body.phone.ph-sheet-full #nt-stack .nt-t:not(.p2){display:none}
 /* 세로: 상태판을 미니맵 왼쪽 한 줄로 */
 html body.phone:not(.ph-land) #hud{padding:6px 8px}
 /* ── 가로 ── */
@@ -64,15 +68,16 @@ html body.phone.ph-land #pn-mini #mini{width:96px!important;height:107px!importa
 html body.phone.ph-land #pn-mini{width:102px}
 body.phone.ph-land{--hud-right-w:108px}
 html body.phone.ph-land #nt-stack{left:50%;right:auto;transform:translateX(-50%);width:min(440px,calc(100vw - 2 * var(--hud-right-w) - 40px))}
-html body.phone.ph-land #qn-tracker{left:var(--ph-sl)!important;right:auto!important;width:min(280px,36vw)!important;max-height:calc(100% - var(--ui-top-c,80px) - 12px - var(--ph-leftb,210px))!important}
-html body.phone.ph-land #tut-panel{max-width:min(300px,38vw);max-height:calc(100% - var(--ui-top-c,80px) - 12px - var(--ph-leftb,210px));overflow:auto}
-html body.phone.ph-land #hx-bar{left:calc(var(--ph-sl) + 10px + var(--ph-joyw) + 16px);right:calc(var(--ph-sr) + 190px);bottom:calc(6px + var(--ph-sb));border-radius:16px;padding:3px}
+html body.phone.ph-land #qn-tracker{left:var(--ph-sl)!important;right:auto!important;width:min(280px,36vw)!important;max-height:calc((100vh - var(--ui-top-c,80px) - 12px - var(--ph-leftb,210px)) / var(--zt,1))!important}
+html body.phone.ph-land #tut-panel{max-width:min(300px,38vw);max-height:calc((100vh - var(--ui-top-c,80px) - 12px - var(--ph-leftb,210px)) / var(--zt,1));overflow:auto}
+html body.phone.ph-land #hx-bar{transform:none!important;width:auto!important;bottom:calc(6px + var(--ph-sb));border-radius:16px;padding:3px}
+html body.phone.ph-land #hx-bar>button{flex:1 1 0;min-width:0}
 html body.phone.ph-land #hx-bar>button{min-height:46px}
-html body.phone.ph-land #hx-sug{top:calc(var(--ph-st) + 8px);bottom:auto;right:calc(var(--ph-sr) + var(--hud-right-w) + 10px)}
+html body.phone.ph-land #hx-sug{top:calc(var(--ph-st) + 8px);bottom:auto;right:calc(var(--hud-right-w) + 64px + env(safe-area-inset-right,0px))}
 html body.phone.ph-land #hx-sug .hx-r{width:46px;height:46px;font-size:21px}
 html body.phone.ph-land #hx-sug .hx-bub{top:auto;bottom:-46px;right:0;transform:none;animation:none}
 html body.phone.ph-land #hx-sug .hx-bub::after{display:none}
-html body.phone.ph-land.touch #vh-btn.has{right:calc(var(--ph-sr) + 128px);bottom:calc(var(--ph-cb) + var(--ph-sb) + 150px)}
+html body.phone.ph-land.touch #vh-btn.has{right:calc(var(--ph-sr) + 136px);bottom:calc(var(--ph-cb) + var(--ph-sb) + 160px)}
 /* ── 몬스터 겨루기 줄 ── */
 html body.phone #wl-bar{z-index:9}
 html body.phone:not(.ph-land) #wl-bar{left:0;right:0;bottom:0;transform:none;width:auto;border-radius:16px 16px 0 0;padding:6px 8px calc(8px + var(--ph-sb))}
@@ -82,9 +87,9 @@ body.phone.ph-battle #hx-bar{display:none!important}
 /* ── 가운데 기둥에서 자리 모자라 숨긴 것 ── */
 body.phone .ph-over{visibility:hidden!important;pointer-events:none!important}
 /* ── 창: 아래에서 올라오는 시트, 키보드 위 ── */
-html body.phone #card{left:0!important;right:0!important;transform:none!important;width:auto!important;bottom:var(--ui-kb,0px)!important;top:auto;max-height:calc(100% - var(--ui-kb,0px) - var(--ph-st) - 20px)!important;border-radius:18px 18px 0 0;padding:10px 14px calc(12px + var(--ph-sb));z-index:60!important;box-shadow:0 -10px 40px #000a}
+html body.phone #card{left:0!important;right:0!important;transform:none!important;width:auto!important;bottom:calc(var(--ui-kb,0px) / var(--zt,1))!important;top:auto;max-height:calc((100vh - var(--ui-kb,0px) - var(--ph-st) - 20px) / var(--zt,1))!important;border-radius:18px 18px 0 0;padding:10px 14px calc(12px + var(--ph-sb));z-index:60!important;box-shadow:0 -10px 40px #000a}
 html body.phone #card::before{content:"";display:block;width:42px;height:5px;border-radius:3px;background:#ffffff40;margin:0 auto 6px}
-html body.phone #card:has(textarea,input:not([type=checkbox]):not([type=radio]):not([type=range])){top:calc(var(--ph-st) + 10px);overflow:auto}
+html body.phone #card:has(textarea,input:not([type=checkbox]):not([type=radio]):not([type=range])){top:calc((var(--ph-st) + 10px) / var(--zt,1));overflow:auto}
 html body.phone #card .acts button{min-height:46px;padding:0 14px}
 html body.phone #card textarea,html body.phone #card input{font-size:16px}
 body.phone #net-lobby{place-items:end center}
@@ -145,8 +150,9 @@ function mode(){const b=B();if(!b)return;const on=mq.matches&&touchish();const l
 
 /* ───────── 부채꼴(ui-polish.js layoutFan과 같은 모양, 바닥을 --ph-cb로: 가로에선 행동 줄 위가 아니라 화면 아래) ───────── */
 const FAN=["hx-scoot","hx-taxi","hx-vh","hx-auto","hx-wheelb"];
-function fan(){if(!isOn())return;const R=96,cx=56,size=50;
-  FAN.forEach((id,i)=>{const b=$(id);if(!b)return;const a=(90+i*24)*Math.PI/180;const right=cx-R*Math.cos(a)-size/2,bottom=40+R*Math.sin(a)-size/2;
+// 반지름 116, 84도부터 26도 간격: 버튼(50px)끼리 겹치지 않게(예전 96, 24도는 이웃 버튼과 10~40px 겹쳐 잘못 눌림)
+function fan(){if(!isOn())return;const R=116,cx=56,size=50;
+  FAN.forEach((id,i)=>{const b=$(id);if(!b)return;const a=(84+i*26)*Math.PI/180;const right=cx-R*Math.cos(a)-size/2,bottom=40+R*Math.sin(a)-size/2;
     b.style.right=`calc(${Math.round(right)}px + env(safe-area-inset-right,0px))`;b.style.bottom=`calc(var(--ph-cb) + ${Math.round(bottom)}px + env(safe-area-inset-bottom,0px))`;});}
 
 /* ───────── 창이 열려 있나(시트) ───────── */
@@ -164,8 +170,11 @@ const STACK=["hx-ctx","core-pill","qn-auto","tx-hud","vh-hud","tour-seg","tour-t
 const PROPS=["left","right","top","bottom","transform","max-width","width"];
 const stackCache=new Map();
 function clearStack(){for(const id of STACK){const el=$(id);if(!el)continue;for(const p of PROPS)el.style.removeProperty(p);el.classList.remove("ph-over");}stackCache.clear();
-  for(const id of ["wl-bar","ph-chatpv","net-box"]){const el=$(id);if(el)for(const p of PROPS)el.style.removeProperty(p);}}
-function setS(el,o){const key=JSON.stringify(o);if(stackCache.get(el)===key)return;stackCache.set(el,key);for(const p of PROPS){if(p in o)el.style.setProperty(p,o[p],"important");else el.style.removeProperty(p);}}
+  for(const id of ["wl-bar","ph-chatpv","net-box","hx-bar"]){const el=$(id);if(el)for(const p of PROPS)el.style.removeProperty(p);}}
+// 숫자는 화면에서 잰 px: zoom이 걸린 요소(ui-polish.js 크기 조절)는 그만큼 나눠서 넣는다
+const zoomOf=el=>parseFloat(getComputedStyle(el).zoom)||1;
+function setS(el,o){const key=JSON.stringify(o);if(stackCache.get(el)===key)return;stackCache.set(el,key);const z=zoomOf(el);
+  for(const p of PROPS){if(p in o){const v=o[p];el.style.setProperty(p,typeof v==="number"?(v/z).toFixed(1)+"px":v,"important");}else el.style.removeProperty(p);}}
 function rectOf(id){const el=typeof id==="string"?$(id):id;return shown(el)?el.getBoundingClientRect():null;}
 function tick(){mode();if(!isOn())return;const b=B(),W=innerWidth,H=innerHeight,land=b.classList.contains("ph-land");
   const sh=sheetState();b.classList.toggle("ph-sheet",sh.open);b.classList.toggle("ph-sheet-full",sh.full);
@@ -177,16 +186,17 @@ function tick(){mode();if(!isOn())return;const b=B(),W=innerWidth,H=innerHeight,
   const cbr=rectOf("ph-chatbtn")||joy;
   // 근처 학생 칸(#net-box)과 미리보기는 💬 위로 쌓는다
   let lb=cbr?Math.round(H-cbr.top+8):200;
-  const nb=$("net-box");if(nb){const near=$("net-near");if(near&&!near.hidden){setS(nb,{bottom:lb+"px",top:"auto"});const r=nb.getBoundingClientRect();if(r.height)lb=Math.round(H-r.top+6);}else setS(nb,{bottom:lb+"px",top:"auto"});}
-  const pv=$("ph-chatpv");if(pv)setS(pv,{bottom:lb+"px"});
+  const nb=$("net-box");if(nb){const near=$("net-near");if(near&&!near.hidden){setS(nb,{bottom:lb,top:"auto"});const r=nb.getBoundingClientRect();if(r.height)lb=Math.round(H-r.top+6);}else setS(nb,{bottom:lb,top:"auto"});}
+  const pv=$("ph-chatpv");if(pv)setS(pv,{bottom:lb});
   b.style.setProperty("--ph-leftb",(cbr?Math.round(H-cbr.top+10):210)+"px");
   // 기둥의 가로 범위와 바닥
   let Lx=8,Rx=W-8,base;
   const rightEls=["hx-main","vh-btn",...FAN].map(rectOf).filter(Boolean);
   if(land){const leftEls=[joy,rectOf("ph-chatbtn")].filter(Boolean);Lx=Math.max(8,...leftEls.map(r=>r.right+10));Rx=Math.min(W-8,...rightEls.map(r=>r.left-10));
-    if(battle){setS(wl,{left:Lx+"px",right:(W-Rx)+"px"});}
+    if(battle){setS(wl,{left:Lx,right:W-Rx});}
+    const hb=$("hx-bar");if(hb)setS(hb,{left:Lx,right:W-Rx});
     const bar=rectOf(battle?"wl-bar":"hx-bar");base=bar?H-bar.top+6:16;}
-  else{if(wl)setS(wl,{});if(battle){const h=Math.round(wl.getBoundingClientRect().height)||120;const want=Math.max(62,h);if(b.style.getPropertyValue("--hud-bar-h")!==want+"px")b.style.setProperty("--hud-bar-h",want+"px");}
+  else{if(wl)setS(wl,{});const hb=$("hx-bar");if(hb)setS(hb,{});if(battle){const h=Math.round(wl.getBoundingClientRect().height)||120;const want=Math.max(62,h);if(b.style.getPropertyValue("--hud-bar-h")!==want+"px")b.style.setProperty("--hud-bar-h",want+"px");}
     else b.style.removeProperty("--hud-bar-h");
     const all=[...rightEls,rectOf("hx-sug"),rectOf("ph-chatbtn"),joy,rectOf(battle?"wl-bar":"hx-bar")].filter(Boolean);base=all.length?Math.max(...all.map(r=>H-r.top))+6:H*0.4;
     if(pv&&shown(pv)){const r=pv.getBoundingClientRect();base=Math.max(base,H-r.top+6);}}
@@ -197,8 +207,8 @@ function tick(){mode();if(!isOn())return;const b=B(),W=innerWidth,H=innerHeight,
   const maxY=H-topLim;let y=base;const cx=Math.round((Lx+Rx)/2),mw=Math.max(120,Math.round(Rx-Lx));
   for(const id of STACK){const el=$(id);if(!el)continue;
     const vis=!el.hidden&&el.getClientRects().length&&getComputedStyle(el).display!=="none";if(!vis){el.classList.remove("ph-over");continue;}
-    setS(el,{left:cx+"px",right:"auto",top:"auto",bottom:Math.round(y)+"px",transform:"translateX(-50%)","max-width":mw+"px"});
-    const h=el.offsetHeight||0;if(!h)continue;
+    setS(el,{left:cx,right:"auto",top:"auto",bottom:Math.round(y),transform:"translateX(-50%)","max-width":mw});
+    const h=Math.round(el.getBoundingClientRect().height)||0;if(!h)continue;
     if(y+h>maxY){el.classList.add("ph-over");}else{el.classList.remove("ph-over");y+=h+6;}}}
 
 /* ───────── 채팅 시트 ───────── */

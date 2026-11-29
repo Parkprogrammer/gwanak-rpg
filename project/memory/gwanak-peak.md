@@ -44,4 +44,17 @@ metadata:
 - wild.js 겨루기에는 능력치 노드만 이어짐(그 파일은 안 고침).
 - 테스트 node tests/treenode.js(20항목).
 
+## 엔드게임 2차 rpg-endgame.js(window.Endgame, index.html에서 rpg-tree.js 다음)
+- 관악 백과 완성도 CODEX 가중치: 몬스터 25, 빛나는 변종 5, 재료 20(Items.S.seen ∩ ItemsData.MAT), 낚시 10, 전설 15, 칭호 10(80 기준), 탐험 지도 10, 건물 도감 5. 없는 모듈은 빼고 평균.
+  단계 TIERS 25/50/75/90/100: 칭호, Tree.addSrc 점수 2/3/4/5/6, Custom.UNLOCK medal/cape/crown/wings/halo '또는' 조건, 돈.
+- 컬렉션 세트 SETS 9종(Wild.catOf 갈래 전부, 물고기 전부, 희귀 재료 전부, 전설 20, 변종 5): Peak.addBon과 X._.stat.
+- 고레벨 의뢰 HQ 16종: Lv 20부터 하루 3(day 해시), 주 5(week 해시), band()=hiLv 40/60/80 경계로 목표 표 g[0..3], 주간은 ×3. 보상 quest 종류 xp 120/300×band, 명성 60/200(Peak.addRn).
+- 관악 심연: 301동 건물 카드, Lv 30, 하루 한 번. 층마다 hp×(1+0.12층), 5층마다 보스(지역 보스, AI 조교, 서류 탑), 보스 층 재료(층에 따라 등급), 10층마다 기록 지점(cp). battle 종류 보상.
+- 주간 보스: WBOSS 6종, salt|week 해시로 하나, 건물 카드에서 하루 한 번, 주 첫 처치 보상, 최소 턴은 Peak.record.
+- 프레스티지: 그 신분증 3차 전직 뒤 spec/adv/adv3/jq를 지우고 Z.pres[role]+1(최대 5), 경험치 +2%/성, 모든 능력치 +1/성.
+- 랭킹: send()가 PlayKit.score(없으면 Scores.report)로 바뀐 값만. codex, abyss, hq, wboss(server/rank.js KINDS에 추가함), fame, wkch, exp.*, raid.t*, deep.*, dboss.*. 치트 판은 안 보냄.
+  'gwanak:rank' 이벤트 {k,s,top,me}를 받으면(랭킹 클라이언트가 보내야 함) 순위 하락 알림, 주간 3위 안 칭호와 진열장 트로피.
+- 휴식 안내: 실제 플레이 90분(60/120/끔, localStorage gwanak.rest.v1)마다 Notify.
+- 테스트 node tests/endgamenode.js(18항목).
+
 Related: [[gwanak-grow]] [[gwanak-balance]] [[gwanak-rpg]] [[gwanak-jobs]]

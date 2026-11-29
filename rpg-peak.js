@@ -581,6 +581,6 @@ function boot(){X=window.RPGX;if(!X||!X._deep||!window.RPG||!window.RPG._||!wind
     if(tg&&!tg.pred){if(tg.point){o.x=tg.c[0];o.z=tg.c[1];o.r=tg.r||22;}else{o.b=tg;o.inside=true;}}return [o];},"전직 시험");}catch(_){}
   X._peak=window.Peak;console.log("[Peak] ready");}
 window.Peak={get Z(){return Z;},SPECS,RN,CH,EXPS,SKINS,LEGACY,TIERS,LVCAP,card,pickSpec,useAct,gain,alloc,week:()=>{rollWeek();return Z.wk;},chProg,claimCheck,raid,raidFoes,expStart,expTick,expPts,
-  nextSem,semReady,semCard,bon,collect,apply:applyS,tick:()=>tick(),specOf,JOBX,CAREER,jqStart,jqStep,jqProg,jqAdvance,ceremony,career,careerOk,jobName,RG,deep,BANDS,bandCheck,tierOpen,addBon:f=>{if(typeof f==="function")EXB.push(f);},hiLv:()=>hiLv()};
+  nextSem,semReady,semCard,bon,collect,apply:applyS,tick:()=>tick(),specOf,JOBX,CAREER,jqStart,jqStep,jqProg,jqAdvance,ceremony,career,careerOk,jobName,RG,deep,BANDS,bandCheck,tierOpen,addBon:f=>{if(typeof f==="function")EXB.push(f);},hiLv:()=>hiLv(),addRn:n=>addRn(n),record:(k,w,v,u)=>record(k,w,v,u)};
 boot();
 })();

@@ -28,6 +28,10 @@ export const KINDS = {
   wkch: { t: "n", max: 100000, day: 30 },         // 주간 도전 달성 누계
   gig: { t: "n", max: 1e11, day: 5e6 },           // 알바 누적 수입(원). 주간 탭은 이번 주 번 돈
   quiz: { t: "n", max: 100000, day: 120 },        // 관악 상식 퀴즈 맞힌 수
+  codex: { t: "n", max: 100, day: 10 },           // 관악 백과 완성도(%, rpg-endgame)
+  abyss: { t: "n", max: 100000, day: 40 },        // 관악 심연 최고 층(rpg-endgame)
+  hq: { t: "n", max: 100000, day: 10 },           // 고레벨 의뢰 완료 누계(rpg-endgame)
+  wboss: { t: "n", max: 10000, day: 2 },          // 주간 보스 처치 누계(rpg-endgame)
 };
 // 미니게임 한 판 최고 기록(h: 높을수록, t: 낮을수록). 여기 없는 id는 서버가 받지 않는다(클라이언트의 이 기기 랭킹에만 남는다)
 const H = max => ({ t: "h", max }), TT = (min, max) => ({ t: "t", min, max });

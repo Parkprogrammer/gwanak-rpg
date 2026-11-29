@@ -78,8 +78,10 @@ const fresh=()=>({v:1,c:{},j:{},spent:0,resets:0});
 let S=fresh();
 const jr=()=>R&&R.started?(S.j[R.role]=S.j[R.role]||{}):{};
 const rank=id=>{if(NODES[id])return S.c[id]||0;return (R&&R.started&&S.j[R.role]&&S.j[R.role][id])||0;};
+const SRC=[];
 function points(){const P=window.Peak;const hl=T_(()=>P.hiLv(),R?R.lv:1)||1;const gr=T_(()=>Object.values(window.Grow.Z.sk).reduce((a,s)=>a+(s.l||0),0),0)||0;const rn=T_(()=>P.Z.rn.rank,0)||0;
-  const earned=Math.max(0,hl-1)+gr+rn;return {earned,spent:S.spent,left:Math.max(0,earned-S.spent),from:{lv:Math.max(0,hl-1),grow:gr,rn}};}
+  let ex=0;for(const f of SRC){try{ex+=Math.max(0,+f()||0);}catch(_){}}
+  const earned=Math.max(0,hl-1)+gr+rn+ex;return {earned,spent:S.spent,left:Math.max(0,earned-S.spent),from:{lv:Math.max(0,hl-1),grow:gr,rn,ex}};}
 function lvNow(){return Math.max(R?R.lv:1,T_(()=>window.Peak.hiLv(),1)||1);}
 function why(id){const n=nodeOf(id);if(!n)return "없는 노드";const r=rank(id);if(r>=n.max)return "다 배웠어요";if(n.need&&!n.need())return `${n.stage}차 전직을 하면 열려요`;
   if(lvNow()<n.lv)return `Lv ${n.lv}부터`;if(n.req.length&&!n.req.some(q=>rank(q)>0))return "앞 노드를 먼저 (이어진 것 중 하나)";if(points().left<n.cost)return `점수 ${n.cost} 필요`;return "";}
@@ -131,7 +133,7 @@ function fxTxt(n){const f=n.fx;if(f.t==="p")return `${PKN[f.k]||f.k} +${f.k==="l
 function open(t){if(!G||!R||!R.started)return;if(t)tab=t;const pt=points();
   const tabs=[...BKEYS.map(b=>[b,BR[b].e+" "+BR[b].n]),["job","🎖️ 직업"],["etc","특성"]];
   let h=`<div class="tree-tabs" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px">${tabs.map(([k,l])=>`<button type="button" data-tab="${k}" style="padding:3px 7px;${tab===k?"outline:2px solid var(--amber)":""}">${E(l)}</button>`).join("")}</div>
-   <p class="note">점수 ${pt.left} (얻은 ${pt.earned}: 레벨 ${pt.from.lv}, 솜씨 ${pt.from.grow}, 명성 ${pt.from.rn}, 쓴 ${pt.spent})</p>`;
+   <p class="note">점수 ${pt.left} (얻은 ${pt.earned}: 레벨 ${pt.from.lv}, 솜씨 ${pt.from.grow}, 명성 ${pt.from.rn}${pt.from.ex?`, 백과 ${pt.from.ex}`:""}, 쓴 ${pt.spent})</p>`;
   let list=null,cols=3;
   if(BKEYS.includes(tab)){list=Object.values(NODES).filter(n=>n.br===tab);h+=`<p class="note">${BR[tab].e} ${BR[tab].n} 갈래: ⚔ 전투 기술, ✚ 능력치, 💬 생활 기술, ● 상시 효과. 테두리가 청록이면 지금 배울 수 있어요.</p>`;}
   else if(tab==="job"){list=jobNodes();if(!list.length)h+=`<p class="note">1차 전직(Lv 10)을 하면 직업 트리가 열려요. 🏔️ 고학년 수첩에서 전직 시험을 보세요.</p>`;else h+=`<p class="note">왼쪽부터 1차, 2차, 3차 전직. 직업 트리는 신분증마다 따로예요.</p>`;}
@@ -165,6 +167,6 @@ function boot(){X=window.RPGX;PK=window.Peak;if(!X||!X._deep||!X._peak||!PK||!wi
   try{RPGSave.register("tree",{collect,apply:applyS});}catch(_){}
   const reg=(n)=>{if(window.HUD&&HUD.register){HUD.register("tree",{icon:"🌳",name:"스킬트리",fn:()=>open(),title:"공통, 직업 스킬트리"});return;}if(n<40)setTimeout(()=>reg(n+1),500);};reg(0);
   X._tree=window.Tree;console.log("[Tree] ready");}
-window.Tree={get T(){return S;},acts:()=>learnedAll().filter(([n])=>n.fx.t==="act").map(([n])=>n).sort((a,b)=>b.fx.cost-a.fx.cost),hookEvents:()=>hookEvents(),NODES,BR,open,learn,can,why,points,reset,rank,jobNodes,bon,statB,collect,apply:applyS,installActs};
+window.Tree={addSrc:f=>{if(typeof f==="function")SRC.push(f);},get T(){return S;},acts:()=>learnedAll().filter(([n])=>n.fx.t==="act").map(([n])=>n).sort((a,b)=>b.fx.cost-a.fx.cost),hookEvents:()=>hookEvents(),NODES,BR,open,learn,can,why,points,reset,rank,jobNodes,bon,statB,collect,apply:applyS,installActs};
 boot();
 })();

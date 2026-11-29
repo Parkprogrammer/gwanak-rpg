@@ -71,7 +71,7 @@ function orb(g,cx,cy,r,s,col,t,num,small,low){
   g.restore();
   // 테두리
   const pulse=low?.5+.5*Math.sin(t*6):0;g.lineWidth=small?1.6:Math.max(2.5,r*.085);
-  const rg=g.createLinearGradient(cx-r,cy-r,cx+r,cy+r);rg.addColorStop(0,low?`rgba(255,${120-80*pulse|0},90,1)`:col.rim);rg.addColorStop(.5,"#3b3326");rg.addColorStop(1,low?"#ff6b5b":col.rim);
+  const rg=g.createLinearGradient(cx-r,cy-r,cx+r,cy+r);rg.addColorStop(0,low?"#ff5a4a":col.rim);rg.addColorStop(.5,"#3b3326");rg.addColorStop(1,low?"#ff6b5b":col.rim);
   g.strokeStyle=rg;g.beginPath();g.arc(cx,cy,r,0,Math.PI*2);g.stroke();
   if(low&&!small){g.globalAlpha=.35*pulse;g.lineWidth=6;g.strokeStyle="#ff3b2b";g.beginPath();g.arc(cx,cy,r+3,0,Math.PI*2);g.stroke();g.globalAlpha=1;}
   // 숫자
@@ -80,18 +80,21 @@ function orb(g,cx,cy,r,s,col,t,num,small,low){
 function label(g,cx,y,txt){g.font="700 10px system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";g.lineWidth=3;g.strokeStyle="rgba(0,0,0,.7)";g.strokeText(txt,cx,y);g.fillStyle="#f3ecd9";g.fillText(txt,cx,y);}
 function phoneOn(){const ln=$("hx-line");if(!ln)return false;if(!phoneOn.t||now()-phoneOn.t>800){phoneOn.t=now();phoneOn.v=getComputedStyle(ln).display!=="none";}return phoneOn.v;}
 function visible(el){if(!el||el.hidden)return null;const r=el.getBoundingClientRect();return r.width>0&&r.height>0?r:null;}
-function placeDesk(){const W=innerWidth,H=innerHeight;let a=visible($("wl-bar"))||visible($("hx-bar"));if(!a){const cx=W/2;a={left:cx-170,right:cx+170,bottom:H-8,top:H-60};}
+/* 자리는 화면 크기로만 정한다(다른 줄이 나타나고 사라져도 구슬이 움직이지 않게). 카드에 0.6초 넘게 가려질 때만 숨긴다 */
+let hideSince=0;
+function placeDesk(){const W=innerWidth,H=innerHeight;const cx=W/2,a={left:cx-190,right:cx+190,bottom:H-8,top:H-60};
   const bot=Math.max(6,H-a.bottom);const lx=Math.max(6,a.left-10-cL._w),rx=Math.min(W-6-cR._w,a.right+10);
   cL.style.left=lx+"px";cL.style.bottom=bot+"px";cR.style.left=rx+"px";cR.style.bottom=bot+"px";
   const card=visible($("card"));const hit=c=>{if(!card)return false;const r=c.getBoundingClientRect();return !(r.right<card.left||r.left>card.right||r.bottom<card.top||r.top>card.bottom);};
-  const tooNarrow=W<560;cL.classList.toggle("on",!tooNarrow&&!hit(cL));cR.classList.toggle("on",!tooNarrow&&!hit(cR));}
+  const tooNarrow=W<560,covered=hit(cL)||hit(cR);if(covered){if(!hideSince)hideSince=now();}else hideSince=0;
+  const show=!tooNarrow&&!(hideSince&&now()-hideSince>600);cL.classList.toggle("on",show);cR.classList.toggle("on",show);}
 let lastDraw=0,lastPlace=0,tt=0;
 function draw(force){const v=vals();const t0=now();const fps=calm()||T(()=>Render.tier==="low",false)?12:30;
   if(!force&&t0-lastDraw<1000/fps)return;const dt=Math.min(.2,(t0-(lastDraw||t0))/1000);lastDraw=t0;tt+=dt;
-  const on=PREF.mode==="orb"&&!!v&&T(()=>R.started,false)&&!document.hidden;document.body.classList.toggle("vt-orbs",PREF.mode==="orb"&&!!v);
-  if(!on){if(cL){cL.classList.remove("on");cR.classList.remove("on");}return;}
+  const on=PREF.mode==="orb"&&!!v&&T(()=>R.started,false)&&!document.hidden;if(PREF.mode!=="orb"||v)document.body.classList.toggle("vt-orbs",PREF.mode==="orb");
+  if(!on){if(PREF.mode==="orb"&&!document.hidden)return;if(cL){cL.classList.remove("on");cR.classList.remove("on");}return;}
   for(const k of ["hp","mp","st"])track(k,v[k][0],v[k][1],dt);
-  const lowHp=v.hp[0]<v.hp[1]*.25,stCol=v.st[0]<25?COL.stLo:COL.st,t=calm()?0:tt;
+  const lowHp=v.hp[0]<v.hp[1]*.25,stCol=v.st[0]<25?COL.stLo:COL.st,t=0;
   if(phoneOn()){if(cL){cL.classList.remove("on");cR.classList.remove("on");}
     const slot=document.querySelector("#hx-line .vt-orbslot");if(!slot)return;if(cP.parentNode!==slot){slot.innerHTML="";slot.appendChild(cP);}
     const g=cP.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,cP._w,cP._h);const r=12;
@@ -104,7 +107,7 @@ function draw(force){const v=vals();const t0=now();const fps=calm()||T(()=>Rende
     shakeEl(cL,ST.hp.shake>0||ST.st.shake>0);}
   if(cR.classList.contains("on")){const g=cR.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,cR._w,cR._h);
     orb(g,48,48,44,ST.mp,COL.mp,t,Math.floor(v.mp[0]),false,false);label(g,48,cR._h-5,`MP ${Math.floor(v.mp[0])}/${v.mp[1]}`);shakeEl(cR,ST.mp.shake>0);}}
-function shakeEl(el,on){if(calm())return;if(on&&!el._sh){el._sh=1;el.classList.remove("ob-shake");void el.offsetWidth;el.classList.add("ob-shake");setTimeout(()=>{el._sh=0;el.classList.remove("ob-shake");},320);}}
+function shakeEl(el,on){return;if(on&&!el._sh){el._sh=1;el.classList.remove("ob-shake");void el.offsetWidth;el.classList.add("ob-shake");setTimeout(()=>{el._sh=0;el.classList.remove("ob-shake");},320);}}
 function setMode(m){PREF.mode=m==="bar"?"bar":"orb";savePref();try{document.body.classList.toggle("vt-orbs",PREF.mode==="orb");}catch(_){}const ln=$("hx-line");if(ln)ln.dataset.k="";syncSeg();draw(true);
   try{G&&G.toast(PREF.mode==="orb"?L("체력 표시: 구슬","Vitals display: orbs"):L("체력 표시: 바","Vitals display: bars"));}catch(_){}}
 /* 설정 '화면' 칸에 「체력 표시」 */
@@ -200,7 +203,9 @@ function boot(){if(!window.__g||!__g.P||!window.Vitals||!window.__rpg||!document
   try{RPGSave.register("orbs",{collect,apply});}catch(_){}
   setInterval(()=>{wrapUI();inject();},1500);
   requestAnimationFrame(frame);console.log("[Orbs] ready");}
-window.Orbs={get mode(){return PREF.mode;},setMode,drop,drops:()=>DROPS.map(o=>({k:o.k,x:o.x,z:o.z,t:o.t})),springs:()=>SPR.map(s=>({id:s.id,n:s.n,k:s.k,x:s.x,z:s.z,ready:springReady(s)})),
+/* 상태 줄이 다시 그려져도 같은 캔버스를 바로 옮겨 붙여 깜빡이지 않게 */
+function reattach(){const slot=cP&&document.querySelector("#hx-line .vt-orbslot");if(slot&&cP.parentNode!==slot){slot.innerHTML="";slot.appendChild(cP);}}
+window.Orbs={reattach,get mode(){return PREF.mode;},setMode,drop,drops:()=>DROPS.map(o=>({k:o.k,x:o.x,z:o.z,t:o.t})),springs:()=>SPR.map(s=>({id:s.id,n:s.n,k:s.k,x:s.x,z:s.z,ready:springReady(s)})),
   pick,draw:()=>draw(true),collect,apply,get Z(){return Z;}};
 boot();
 })();

@@ -22,7 +22,9 @@
    사건 event (rpg.js 사건 풀에 합류): {"id","t":"제목","b":"본문","when":COND,"roles":[..],"ch":[{"label","out":[{"p":0.5,"txt","fx"}]}]}
    출몰 apparition: {"id","at":PLACE,"when":COND,"look":"ghost|light|cat|dog|figure|orb","label","title","txt","fx","once":"day|ever"}
    이스터에그 egg: {"id","name","hint","at":PLACE,"when":COND,"stay":초,"code":"타자 암호","txt","fx"}
-   잡담 chatter: {"when":COND,"lines":["..",".."]}  → 근처 NPC가 가끔 말한다 */
+   잡담 chatter: {"when":COND,"lines":["..",".."]}  → 근처 NPC가 가끔 말한다
+   (2026-11-29 추가) 회상 카드: reward에 "memory":{"t":"카드 제목","txt":"한 줄"}을 넣으면 다 풀었을 때 회상 카드 한 장이 남는다
+     (도감 '회상' 탭, 여행 수첩 사진첩). 선택지에 "memo":"한 줄"을 넣으면 그 선택이 카드 끝에 붙어 결말마다 카드가 달라진다. */
 (function(){
 "use strict";
 let G=null;
@@ -35,7 +37,7 @@ const hashS=s=>{let h=2166136261;for(const ch of String(s)){h^=ch.charCodeAt(0);
 
 /* ── 저장 ── */
 const KEY="gwanak-legends-v1";
-const S0=()=>({v:1,done:{},step:{},eggs:{},seen:{},events:{},first:true});
+const S0=()=>({v:1,done:{},step:{},eggs:{},seen:{},events:{},mem:{},memo:{},first:true});
 let S=S0();
 function load(){try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o&&o.v===1)S=Object.assign(S0(),o);}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
@@ -155,15 +157,29 @@ const pending=new Map(),cool=new Map();
 function runStep(l,sp,back){if(pending.has(l.id))return;pending.set(l.id,performance.now());
   const fin=extra=>{pending.delete(l.id);S.step[l.id]++;let html=extra||"";const last=S.step[l.id]>=l.steps.length;
     if(last){S.done[l.id]={t:Date.now(),day:G.dayIdx()};delete S.step[l.id];const got=fx(l.reward,"전설");
-      html+=`<p><b>${E(l.emoji||"🌙")} 전설 「${E(l.name)}」 풀림!</b></p>${l.lore?`<div class="lg-lore">${E(l.lore)}</div>`:""}${l.src?`<p class="lg-src">근거: ${E(l.src)}</p>`:""}`+fxLine(got);
+      html+=`<p><b>${E(l.emoji||"🌙")} 전설 「${E(l.name)}」 풀림!</b></p>${l.lore?`<div class="lg-lore">${E(l.lore)}</div>`:""}${l.src?`<p class="lg-src">근거: ${E(l.src)}</p>`:""}`+fxLine(got)+memory(l);
       G.post("관악당봇",`누군가 전설 '${l.name}'의 비밀을 풀었다고 합니다`);
       const n=Object.keys(S.done).length;if(n===1)G.badge("legend1","전설 입문");if(n===5)G.badge("legend5","도시전설 수집가");if(n===12)G.badge("legend12","관악의 이야기꾼");if(n===25)G.badge("legend25","관악 전설 사전");if(n===40)G.badge("legend40","관악 구전 문학 연구회");}
     else{fx({xp:15},"전설");html+=`<p class="note">다음: ${E(l.steps[S.step[l.id]].title)}</p>`;}
     save();syncQuest();rankCheck();return html;};
   show(q=>{const head=`${l.emoji||"🌙"} ${l.name}`,sub=`${l.cat||"전설"}, ${S.step[l.id]+1}/${l.steps.length}`;
-    if(q){if(sp.choices&&sp.choices.length){fx(sp.choices[0].fx);}fin();return;}
-    if(sp.choices&&sp.choices.length){card(head,sub,`<p>${E(sp.txt)}</p>`,sp.choices.map((c,i)=>[c.label,()=>{const got=fx(c.fx);const h=`<p>${E(c.txt||"")}</p>`+fxLine(got);const html=fin(h);G.cardOpen(head,sub,`<div class="lg-card">${html}</div>`);G.act("계속",back||G.closeCard,true);},i===0]));}
+    if(q){if(sp.choices&&sp.choices.length){const c0=sp.choices[0];if(c0.memo)S.memo[l.id]=c0.memo;fx(c0.fx);}fin();return;}
+    if(sp.choices&&sp.choices.length){card(head,sub,`<p>${E(sp.txt)}</p>`,sp.choices.map((c,i)=>[c.label,()=>{if(c.memo)S.memo[l.id]=c.memo;const got=fx(c.fx);const h=`<p>${E(c.txt||"")}</p>`+fxLine(got);const html=fin(h);G.cardOpen(head,sub,`<div class="lg-card">${html}</div>`);G.act("계속",back||G.closeCard,true);},i===0]));}
     else{const html=fin(`<p>${E(sp.txt)}</p>`);card(head,sub,html,[["계속",back||G.closeCard,true]]);}});}
+/* ── 회상 카드: 다 푼 이야기 한 장을 도감과 사진첩에 남긴다 ── */
+function memory(l){const m=l.reward&&l.reward.memory;if(!m)return "";if(!S.mem)S.mem={};if(!S.memo)S.memo={};
+  const rec={id:l.id,t:m.t||l.name,txt:m.txt||"",end:S.memo[l.id]||"",emoji:l.emoji||"📷",gt:G.dateOf?G.dateOf(G.dayIdx()):"",role:role()};
+  S.mem[l.id]=rec;save();try{memAlbum(rec);}catch(e){}
+  return `<div class="lg-mem"><b>${E(rec.emoji)} 회상 카드: ${E(rec.t)}</b><p>${E(rec.txt)}</p>${rec.end?`<p><i>${E(rec.end)}</i></p>`:""}<small>${E(rec.gt)}</small></div>`;}
+function memAlbum(rec){if(QUIET||!window.Tour||!Tour.addAlbum)return;const tt=s=>{try{return window.I18N&&I18N.t?I18N.t(s):s;}catch(e){return s;}};
+  const c=document.createElement("canvas");c.width=540;c.height=360;const x=c.getContext("2d");
+  const g=x.createLinearGradient(0,0,0,360);g.addColorStop(0,"#2a2440");g.addColorStop(1,"#14202b");x.fillStyle=g;x.fillRect(0,0,540,360);
+  x.fillStyle="#f6efe0";x.fillRect(18,18,504,324);x.fillStyle="#3b3350";x.font="44px system-ui";x.fillText(rec.emoji,36,80);
+  x.font="bold 26px system-ui";x.fillText(tt(rec.t),96,72);x.font="18px system-ui";x.fillStyle="#4a4458";
+  const wrap=(s,y)=>{let line="";for(const ch of String(s)){if(x.measureText(line+ch).width>460){x.fillText(line,40,y);y+=26;line=ch;}else line+=ch;}if(line){x.fillText(line,40,y);y+=26;}return y;};
+  let y=wrap(tt(rec.txt),124);if(rec.end){x.fillStyle="#6b5f86";y=wrap(tt(rec.end),y+10);}
+  x.fillStyle="#8a8296";x.font="14px system-ui";x.fillText(tt(rec.gt),40,322);
+  Tour.addAlbum(c.toDataURL("image/jpeg",0.85),tt("회상 카드")+": "+tt(rec.t));}
 function syncQuest(){if(!G)return;const p=P();p.quests=p.quests.filter(q=>!(q.rpg&&q.kind==="legend"));
   for(const l of active().slice(0,2)){const sp=curStep(l);if(!sp)continue;const pl=place(sp.at);if(!pl)continue;
     p.quests.unshift({rpg:true,kind:"legend",type:"rpg",target:pl.b||{c:pl.c,top:G.hAt(pl.c[0],pl.c[1])-6,label:pl.label,point:true,r:pl.r},title:`${l.emoji||"🌙"} ${l.name} ${S.step[l.id]+1}/${l.steps.length}: ${sp.title}`+(sp.when&&!cond(sp.when,l.id+":"+S.step[l.id])?" ("+whenText(sp.when)+")":""),from:{name:"전설",rel:0},done:false});}
@@ -256,6 +272,8 @@ function css(){if($("lg-css"))return;const s=document.createElement("style");s.i
 #lg-pp .packrow button{margin-top:4px;font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line,#3a4b5c);background:transparent;color:inherit;cursor:pointer}
 .lg-card .lg-lore{border-left:3px solid #b9a4ff;padding:6px 10px;margin:8px 0;background:#b9a4ff14;border-radius:6px;line-height:1.55}
 .lg-card .lg-src{font-size:12px;color:var(--muted,#a7b3bd)}
+.lg-card .lg-mem,#lg-pp .lg-mem{border:1px solid #e8d9a8aa;background:#f6efe014;border-radius:10px;padding:8px 10px;margin:8px 0;line-height:1.5}
+.lg-mem p{margin:4px 0}.lg-mem small{color:var(--muted,#a7b3bd)}
 @media (max-width:520px){#lg-pp .grid{grid-template-columns:1fr}}`;document.head.appendChild(s);}
 function open(){if(!G)return;css();let el=$("lg-pp");if(!el){el=document.createElement("div");el.id="lg-pp";document.body.appendChild(el);
     el.addEventListener("click",e=>{if(e.target===el)close();const t=e.target.closest("[data-tab]");if(t){tab=t.dataset.tab;render();return;}
@@ -285,6 +303,8 @@ function bodyHTML(){let body="";const pk=it=>`<small class="pk">${E(packName(it.
     body=`<div class="grid">${list.map(a=>{const seen=seenAp(a);return `<div class="it ${seen?"done":""}"><b>${seen?E(a.title||a.label):"??? 목격담"}</b><small>${seen?E(a.txt):E(a.hint||"어딘가에서 "+whenText(a.when)+" 무언가가 보인다는데...")}</small>${pk(a)}</div>`;}).join("")||"<p class='note'>찾는 목격담이 없어요.</p>"}</div>`;}
   else if(tab==="egg"){const list=L.eggs.filter(g=>okPack(g)&&hit(S.eggs[g.id]?g.name:"",S.eggs[g.id]?g.txt:"",g.hint,packName(g._pack)));
     body=`<div class="grid">${list.map(g=>{const f=S.eggs[g.id];return `<div class="it ${f?"done":""}"><b>${f?"🥚 "+E(g.name):"🥚 ???"}</b><small>${f?E(g.txt):"힌트: "+E(g.hint||"???")}</small>${pk(g)}</div>`;}).join("")||"<p class='note'>찾는 이스터에그가 없어요.</p>"}</div>`;}
+  else if(tab==="mem"){const list=Object.values(S.mem||{}).filter(m=>hit(m.t,m.txt,m.end));
+    body=list.length?`<div class="grid">${list.map(m=>`<div class="lg-mem"><b>${E(m.emoji)} ${E(m.t)}</b><p>${E(m.txt)}</p>${m.end?`<p><i>${E(m.end)}</i></p>`:""}<small>${E(m.gt)}</small></div>`).join("")}</div>`:"<p class='note'>아직 회상 카드가 없어요. 신분마다 있는 '한 학기 이야기'나 마음에 남는 이야기를 끝까지 따라가 보세요.</p>";}
   else if(tab==="packs"){body=packs.filter(p=>hit(p.name,p.about,p.id)).map(p=>{const s=packStat(p.id),tot=s.nl+s.na+s.ne,got=s.dl+s.da+s.de;
       return `<div class="packrow"><b>${E(p.name||p.id)}</b><small>${E(p.about||"")}</small><div class="bar"><i style="width:${Math.round(100*got/Math.max(1,tot))}%"></i></div><small>전설 ${s.dl}/${s.nl}, 목격 ${s.da}/${s.na}, 이스터에그 ${s.de}/${s.ne}, 사건 ${s.nev}개</small><button type="button" data-pack="${E(p.id)}" data-go="1">이 팩 전설 보기</button></div>`;}).join("");}
   else if(tab==="today"){const ev=L.events.filter(e=>cond(e.when,"lg_"+e.id));const cand=L.legends.filter(l=>startable(l)||S.step[l.id]!=null);
@@ -303,7 +323,7 @@ function render(){const el=$("lg-pp");if(!el)return;const nL=L.legends.length,dL
     <div class="bar"><i style="width:${Math.round(100*(dL+dE+dA)/Math.max(1,nL+nE+nA))}%"></i></div>
     <p style="margin:6px 0 2px">등급: <b style="color:#d9ccff">${E(rk.name)}</b>, ${rk.p}점${rk.next?` (다음 「${E(rk.next[1])}」까지 ${rk.next[0]-rk.p}점)`:""}</p>
     <small>수집 ${Math.round(100*(dL+dE+dA)/Math.max(1,nL+nE+nA))}%, 전설 ${dL}/${nL}, 목격 ${dA}/${nA}, 이스터에그 ${dE}/${nE}, 팩 ${packs.length}개</small>
-    <div class="tabs">${[["today","지금"],["legend","전설"],["night","밤의 목격담"],["egg","이스터에그"],["packs","팩별 진행"]].map(([k,n])=>`<button type="button" data-tab="${k}" class="${tab===k?"on":""}">${n}</button>`).join("")}</div>
+    <div class="tabs">${[["today","지금"],["legend","전설"],["night","밤의 목격담"],["egg","이스터에그"],["mem","회상"],["packs","팩별 진행"]].map(([k,n])=>`<button type="button" data-tab="${k}" class="${tab===k?"on":""}">${n}</button>`).join("")}</div>
     ${showF?`<div id="lg-filt">${tab==="packs"?`<div class="find"><input id="lg-q" type="search" placeholder="팩 검색" value="${E(fq)}" aria-label="팩 검색"></div>`:filters(tab==="legend")}</div>`:""}<div id="lg-body">${bodyHTML()}</div></div>`;
 }
 function addBtn(){const btns=document.querySelector("#hud .btns");if(!btns||$("lg-btn"))return !!$("lg-btn");css();const b=document.createElement("button");b.type="button";b.id="lg-btn";b.innerHTML="🌙 전설";b.title="관악 전설 도감 (L)";b.onclick=()=>open();btns.appendChild(b);return true;}

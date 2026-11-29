@@ -930,5 +930,5 @@ function compose(k){const b=getBase()[k];const mine=MINE[k];if(!mine)return b;
 const px=new Proxy({},{get(t,k){return k in MINE?compose(k):getBase()[k];},set(t,k,v){getBase()[k]=v;return true;},has(t,k){return k in MINE||k in getBase();}});
 try{Object.defineProperty(window,"RPG",{configurable:true,get(){return px;},set(v){if(prev&&prev.set)prev.set(v);else baseVal=v||{};}});}catch(e){window.RPG=px;}
 
-window.Tour={NOTES,TRIVIA,achList,LTD,ltdNow,ltdOK,realSeason,get TR(){return TR;},get FL(){return FL;},tp,lvBar,treasureOn,on,note,open,close,photo,geo,get S(){return S;},LM,ROUTES,SEGS,SNAPS,POS,stampNow,setSeason,renderView,startRoute,snapCheck,shoot,get GEO(){return GEO;},get SEG(){return SEG;},reset(){S=S0();save();}};
+window.Tour={addAlbum,NOTES,TRIVIA,achList,LTD,ltdNow,ltdOK,realSeason,get TR(){return TR;},get FL(){return FL;},tp,lvBar,treasureOn,on,note,open,close,photo,geo,get S(){return S;},LM,ROUTES,SEGS,SNAPS,POS,stampNow,setSeason,renderView,startRoute,snapCheck,shoot,get GEO(){return GEO;},get SEG(){return SEG;},reset(){S=S0();save();}};
 })();

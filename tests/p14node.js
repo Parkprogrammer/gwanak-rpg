@@ -1,0 +1,40 @@
+// 전설 14~16집 빠른 검사 (브라우저 없이 node만): JSON, 장소가 실제 캠퍼스 자료에 있는지, 영어 사전, legends.js로 단계 진행과 회상 카드.
+// 실행: node tests/p14node.js   (tests/p14test.js는 브라우저로 같은 것을 본다)
+const fs=require('fs'),path=require('path');const R=path.resolve(__dirname,'..');
+const res=[];const ok=(n,c,i='')=>res.push([c?'PASS':'FAIL',n,i]);
+const idx=JSON.parse(fs.readFileSync(R+'/legends/index.json','utf8'));
+const NEW=['p14-chain-capers.json','p15-last-lecture.json','p16-semester-stories.json'];
+ok('index.json에 새 팩',NEW.every(f=>idx.packs.includes(f)));
+const packs=NEW.map(f=>JSON.parse(fs.readFileSync(R+'/legends/'+f,'utf8')));
+const C=JSON.parse(fs.readFileSync(R+'/campus.json','utf8'));
+const dongs=new Set(C.b.map(b=>b.d).filter(Boolean)),areas=new Set(C.a.map(a=>a.n)),pois=C.poi.map(p=>p.n||'');
+const HIKE=['entry','dulle','yaksu','jaun','pagoda','camp','top'],KEYS=['LIB','SU','ADMIN','GATE','BUDLE','JAHA'];
+const ROLES=['student','grad','prof','staff','hiker','driver','cat','duck','cook','exchange','gosi','alum','visitor','resident','pungsu','rider','guard'];
+const all=[].concat(...packs.map(p=>p.legends));const ids=new Set();const bad=[];
+for(const p of packs)for(const l of p.legends){if(ids.has(l.id))bad.push('dup '+l.id);ids.add(l.id);
+  for(const [i,s] of l.steps.entries()){const a=s.at;const good=a.dong?dongs.has(a.dong):a.area?areas.has(a.area):a.hike?HIKE.includes(a.hike):a.key?KEYS.includes(a.key):a.poi?pois.some(n=>new RegExp(a.poi).test(n)):!!a.rpg;if(!good)bad.push(l.id+'#'+i);}
+  for(const r of ((l.when||{}).role||[]))if(!ROLES.includes(r))bad.push('role '+r);}
+for(const l of all){const a=(l.when||{}).after;if(a&&!ids.has(a))bad.push('after '+a);}
+ok('장소, 신분, 선행 조건이 모두 실제로 있음',bad.length===0,bad.join(','));
+ok('p14+p15 전설 30개 이상, p16 14개',packs[0].legends.length+packs[1].legends.length>=30&&packs[2].legends.length===14);
+const txt=JSON.stringify(packs);ok('가운뎃점 없음',txt.indexOf('·')<0);
+global.window={};eval(fs.readFileSync(R+'/i18n-en.js','utf8'));const EN=window.I18N_EN;const miss=[];
+const walk=(o,k)=>{if(typeof o==='string'){if(/[가-힣]/.test(o)&&['name','title','txt','label','teaser','lore','src','about','memo','t','n','d','toast'].includes(k)&&!EN[o])miss.push(o.slice(0,30));}else if(Array.isArray(o))o.forEach(x=>walk(x,k==='lines'?'txt':k==='badge'?'t':k));else if(o&&typeof o==='object')for(const kk in o)if(kk!=='at'&&kk!=='when')walk(o[kk],kk);};
+walk(packs,'');ok('영어 번역 빠짐 없음',miss.length===0,miss.slice(0,5).join(' | '));
+// legends.js를 가짜 게임 위에서 돌려 단계 진행 확인
+const store={};const noop=()=>{};
+global.window={RPG:{_:{R:{role:'student'},xp:noop,st:noop}}};Object.defineProperty(globalThis,"navigator",{value:{webdriver:true},configurable:true,writable:true});global.location={search:''};
+global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>{store[k]=v;}};
+global.document={getElementById:()=>null,querySelector:()=>null,createElement:()=>({}),head:{appendChild:noop},body:{appendChild:noop}};
+global.addEventListener=noop;global.fetch=async()=>({ok:false});global.performance={now:()=>Date.now()};
+eval(fs.readFileSync(R+'/legends.js','utf8'));const Lg=window.Legends;const badges=[];
+const P={x:0,z:0,quests:[],pay:0,rep:0};
+const G={P,hourOf:()=>12,dayIdx:()=>3,wday:()=>2,dateOf:d=>'3월 '+d+'일',badge:(a,b)=>badges.push(a),post:noop,toast:noop,cardOpen:noop,act:noop,closeCard:noop,hAt:()=>0,NAMED:[],B:[],BYDONG:new Map(),D:{a:[]},poiBy:()=>null,markSide:noop};
+window.RPG.init(G);for(const p of packs)Lg.add(p);
+for(const id of ['umbrella_trip','regular_tray','sem_hiker']){const l=Lg.L.legends.find(x=>x.id===id);const seen=[];for(let i=0;i<l.steps.length+1&&!Lg.S.done[id];i++){Lg.fire(id);seen.push(Lg.S.step[id]);}
+  ok('단계 진행 '+id+' ('+l.steps.length+'단계)',!!Lg.S.done[id]&&seen.slice(0,-1).every((v,i)=>v===i+1),JSON.stringify(seen));}
+ok('회상 카드와 선택 결말',!!(Lg.S.mem.sem_hiker&&Lg.S.mem.sem_hiker.end&&Lg.S.mem.regular_tray));
+ok('배지',badges.includes('lg_umbrella')&&badges.includes('lg_sem_hiker'));
+window.RPG._.R.role='alum';ok('신분 이야기 이어짐 (조리원 편 뒤 동문 편)',Lg.cond({role:['alum'],after:'regular_tray'},'x'));
+window.RPG._.R.role='grad';ok('선행 안 풀면 막힘',!Lg.cond(Lg.L.legends.find(x=>x.id==='half_board_b').when,'x'));
+for(const r of res)console.log(r.join('  '));const f=res.filter(r=>r[0]==='FAIL').length;console.log(f?f+' FAIL':'ALL PASS');process.exit(f?1:0);

@@ -131,11 +131,11 @@ test("학번 로그인: 5번 틀리면 잠기고, 서버가 잠들었다 깨도 
 
 test("공동 보스: 잡은 뒤 서버가 잠들었다 깨도 다시 나오지 않는다, 각자 피해량을 받는다", async () => {
   const s = mkStore(); let w = new World(s);
-  const a = await mkChar(w, "용사"), b = await mkChar(w, "구경");
+  const a = await mkChar(w, "용사");            // 혼자일 때는 한 사람이 끝까지 잡을 수 있다(여럿이면 한 사람 몫은 25%)
   T = Date.UTC(2026, 10, 29, 3, 21, 0); await a.say({ t: "board" });
   const boss = a.last("boss").boss; assert.ok(boss && boss.hp === boss.max, JSON.stringify(a.out.map(m => m.t)));
-  let n = 0; while (!a.last("bossDown") && n++ < 200) { adv(300); await a.say({ t: "hit", id: boss.id, d: 40 }); }
-  assert.equal(a.last("bossDown").mine, n * 40 > boss.max ? a.last("bossDown").rank[0].dmg : n * 40); assert.equal(b.last("bossDown").mine, 0);
+  let n = 0; while (!a.last("bossDown") && n++ < 400) { adv(500); await a.say({ t: "hit", id: boss.id, d: 40 }); }
+  const down = a.last("bossDown"); assert.ok(down, "보스를 잡았다"); assert.equal(down.mine, down.rank[0].dmg); assert.ok(down.mine >= boss.max);
   await new Promise(r => setTimeout(r, 5));
   w = new World(s); const a2 = mkConn(w, a.kept); assert.equal(a2.st.id, a.id);
   adv(30e3); await a2.say({ t: "board" }); assert.equal(a2.of("boss").length, 0, "다시 나오지 않는다");

@@ -1,0 +1,981 @@
+0	Claude Opus {#} (default, most natural)
+1	Claude Haiku {#} (fast and cheap)
+9	Polite
+12	Hello!
+13	Oh, hello.
+14	Oh, nice to see you.
+15	Easygoing
+18	Oh hi!
+19	Hey, good to see you!
+20	Oh, it's you!
+21	Joker
+23	Oh, you're here lol
+24	And here's today's star!
+25	Oh hi lol, you're alive
+26	Blunt
+27	...Hi.
+28	Yeah.
+29	Yeah, hi.
+30	Worrier
+31	Oh, hello... are you busy, by any chance?
+32	Oh, hi... I'm kind of all over the place right now
+33	Hello! I look weird, don't I?
+34	Spreading a mat in Beodeulgol
+35	Taking cat photos
+36	Watching club performances
+37	Trying every cafeteria dish
+38	Gwanaksan night views
+39	Guarding the best library seat
+40	Exploring Nokdu-geori restaurants
+41	Biking the loop road
+42	Board game club
+43	Coding contests
+44	Dawn lab radio
+45	Pulling espresso shots
+46	Falling asleep reading papers
+47	Hiking Gwanaksan ({#} times a week, in theory)
+48	Campus walks
+49	Organizing old photos
+50	Taking student questions
+51	Gwanaksan Dulle-gil trail
+52	Band practice
+53	Planning festival booths
+54	Drawing concert posters
+55	Finding after-party spots
+56	Developing new menu items
+57	Remembering regulars' faces
+58	Instant coffee after lunch
+59	Taking photos
+60	Visiting the museum
+61	Main gate photo
+62	Gwanaksan's Yeonjudae
+63	Picking up trash on the trail
+64	A glass of makgeolli
+65	Sorting admin paperwork
+66	Lunchtime walks
+67	I think I blew course registration
+68	Walking from the main gate to Engineering, I feel like my legs are going to vanish
+69	I don't have many friends yet
+70	I don't know what format the assignment is supposed to be
+71	I'm {#} credits short for graduation
+72	Juggling job prep and classes is hard
+73	The internship application deadline is this week
+74	I still haven't finished my gen-eds
+75	My experiment hasn't worked for {#} weeks
+76	The conference deadline is right around the corner
+77	Meetings with my advisor scare me
+78	I lost a receipt for grant expense reporting
+79	I'm worried students don't ask many questions
+80	I have a mountain of exams to grade
+81	I wonder if my lab students are eating properly
+82	No new members are joining
+83	We can't book a venue for the show
+84	Club funds have run out
+85	The line at {#}:{#} is way too long
+86	Some students don't return their trays
+87	I think I'm lost
+88	The campus is so big
+89	The way down is confusing
+90	Complaints have piled up
+91	If I stay up this late, tomorrow's me is going to hate me.
+92	Stay up this late and tomorrow's me will chew me out.
+93	They say dawn on campus belongs to cats and grad students.
+94	Dawn on campus belongs to cats and grad students.
+95	Gwanaksan's shadow past the streetlights is a bit creepy.
+96	Seeing the mountain's shadow past the streetlights is creepy.
+97	Thinking about a late-night snack. Cup noodles from the convenience store?
+98	Craving a snack. Cup noodles?
+99	You can see the stars better than I thought. Must be because we're on the mountainside.
+100	Stars are really visible here. Must be the mountainside.
+101	At this hour your footsteps echo in the buildings, so I end up tiptoeing.
+102	Footsteps echo at this hour, so I end up tiptoeing.
+103	The dawn air is cold, isn't it? Still, this is the best time to walk.
+104	Dawn air is cold. Still, best time for a walk.
+105	It's before the first shuttle, so campus is quiet.
+106	Before the first shuttle, so it's totally quiet.
+107	Hikers are already heading up past the main gate.
+108	Hikers are already heading up.
+109	Did you see the sun hanging on the Gwanaksan ridge? Spectacular.
+110	See the sun on the ridge? Spectacular.
+111	The birds are up before me.
+112	The birds are more diligent than me.
+113	On your way to period {#}? Watch the hill.
+114	Period {#}? Brace for the hill.
+115	Saw the morning shuttle line and just walked.
+116	Saw the shuttle line and just walked.
+117	I can't open my eyes without an Americano.
+118	Can't open my eyes without iced Americano.
+119	I hope today goes by without trouble.
+120	Let's get through today safely.
+121	Had breakfast? Student Center breakfast is actually pretty good.
+122	Had breakfast? Student Center breakfast is kinda good.
+123	If I arrive before roll call, today's a success.
+124	Make it before roll call and it's a win.
+125	The library's glass windows are sparkling in the morning sun.
+126	Library windows sparkling in the morning sun.
+127	Where are you having lunch? I'm looking for a short line.
+128	Where are you eating lunch? Looking for a short line.
+129	Checked the Student Center menu? The soup is supposed to be good today.
+130	See the Student Center menu? Soup's good today, apparently.
+131	At lunchtime, the Jahayeon benches are the best spot.
+132	Jahayeon benches are the spot at lunch.
+133	I always get sleepy after eating.
+134	Why do I get so sleepy after eating?
+135	How about a lap around Beodeulgol after lunch?
+136	Want to do a lap of Beodeulgol after lunch?
+137	Avoid {#}:{#}. The line goes out of the building.
+138	Avoid {#}:{#}. The line goes outside.
+139	Afternoon classes are a fight against sleep.
+140	Afternoon class is fighting sleep time.
+141	Sometimes a short walk in the sun is better than studying.
+142	A walk in the sun counts as studying too.
+143	Around {#} your blood sugar crashes. Want a chocolate?
+144	Sugar crash at {#}. Want chocolate?
+145	In the afternoon, sunlight comes in beautifully at the library window seats.
+146	Afternoon sun at the library windows is so good.
+147	I can't believe half the day is still left.
+148	Half the day left? No way.
+149	At sunset, you can see all of Seoul looking down from the engineering side.
+150	At sunset you can see all of Seoul from Engineering.
+151	What to have for dinner is today's biggest worry.
+152	Dinner is today's biggest puzzle.
+153	Recruiting people to go to Nokdu-geori.
+154	Anyone going to Nokdu?
+155	Time for the club room lights to come on.
+156	Club room lights about to come on.
+157	The breeze is cool now that the sun's down.
+158	Nice breeze now the sun's down.
+159	Campus at night feels like a completely different place from daytime.
+160	Campus at night is a different world.
+161	The library lights are still on. Everyone's amazing.
+162	Library lights still on. Everyone's hardcore.
+163	Know when the last shuttle is? Miss it and you're walking down.
+164	You know the last shuttle, right? Miss it and you walk down.
+165	Did you finish everything today? I did half.
+166	Get everything done today? I did half.
+167	I like the sound of insects at night.
+168	Love the bugs chirping at night.
+169	On rainy days, the Student Center is a refuge.
+170	When it rains, the Student Center is the refuge.
+171	Want to share my umbrella? It's a bit small though.
+172	Share my umbrella? It's kinda small.
+173	I feel like rain sounds would help me study, but they just make me sleepy.
+174	Rain sounds should help me study but I just get sleepy.
+175	A hill on a rainy day is cheating.
+176	Hills on rainy days are cheating.
+177	The stairs are slippery, be careful.
+178	Stairs are slippery, careful.
+179	On rainy days, the cafeteria soup tastes especially good.
+180	Rainy days = best cafeteria soup.
+181	This isn't rain, it's a waterfall...
+182	This isn't rain, it's a waterfall...
+183	My socks are soaked. I'm staying indoors today.
+184	Soaked to the socks. Indoor life today.
+185	See the water running down the road to Engineering? It's a real valley.
+186	See the water on the way to Engineering? It's a creek.
+187	Gwanaksan smells nice after the rain, doesn't it?
+188	The mountain smells nice after rain.
+189	The grass is wet, so don't sit in Beodeulgol.
+190	Grass is wet, don't sit in Beodeulgol.
+191	The air is clean now that the rain stopped.
+192	Air's clear now the rain stopped.
+193	The sky is so blue. Let's take a photo before we go.
+194	The sky is insane. Let's take a photo.
+195	A day like this, the Beodeulgol grass is calling.
+196	Days like this, Beodeulgol is calling.
+197	On breezy days I want to bike the loop road.
+198	Nice breeze. Want to bike the loop road.
+199	You came to school on the weekend? Impressive.
+200	At school on the weekend? Impressive.
+201	There are more hikers than students on campus on weekends.
+202	More hikers than students on weekends.
+203	The cafeterias close early on weekends, so meals are a problem.
+204	Where to eat is a problem on weekends.
+205	The library is nice and quiet on weekends.
+206	The library is nice and quiet on weekends.
+207	Monday mornings are always heavy.
+208	Why are Mondays always so heavy?
+209	The weekend was too short.
+210	Where did the weekend go...
+211	It's Friday! Just hang on a bit and it's the weekend.
+212	It's Friday! Hang in there.
+213	Nokdu-geori will be packed on Friday evening.
+214	Nokdu will be packed on Friday.
+215	The wind is still cold. They say it's a spring cold snap.
+216	Still cold. Spring cold snap, they say.
+217	I dressed too lightly and regret it.
+218	Dressed too light, regretting it.
+219	My hands were cold, so I bought a hand warmer.
+220	Hands cold, bought a hand warmer.
+221	It's add/drop, so I keep refreshing for open seats.
+222	Add/drop, so I'm just refreshing.
+223	Did your add/drop work out? I'm still praying.
+224	Add/drop work out? Still praying here.
+225	The cherry blossoms are out! It's especially pretty by Jahayeon.
+226	Cherry blossoms are out! Jahayeon's pretty.
+227	I was looking at the cherry blossoms and remembered midterms, and got sad.
+228	Looked at the blossoms, remembered midterms, got sad.
+229	They say if you catch a falling petal, your wish comes true.
+230	Catch a petal and your wish comes true, they say.
+231	So many people are taking photos the path is blocked.
+232	So many people taking photos the path's blocked.
+233	A few weeks into the semester and I'm getting tired.
+234	The start-of-term buff wore off. Getting tired.
+235	It's the time when assignments all come at once.
+236	Assignment swarm season.
+237	Gwanaksan gets greener every day.
+238	The mountain's so green. Darker every day.
+239	The weather is just right these days. I wish it would stay like this.
+240	Weather's perfect lately. Stay like this.
+241	It's a good season for studying outside.
+242	Perfect season for studying outdoors.
+243	It's Children's Day, so lots of families are out on campus.
+244	Lots of families out for Children's Day.
+245	Maybe it's the holiday, but campus is quiet.
+246	Quiet campus because of the holiday.
+247	It's Teachers' Day, so I'm taking a card to the professor.
+248	Teachers' Day, taking a card to the professor.
+249	There's one more plant in the lab now.
+250	One more plant in the lab.
+251	It's already hot. Summer must be coming.
+252	Already hot. Summer's coming.
+253	It's the kind of weather that makes you miss the air-conditioned library.
+254	The air-conditioned library is heaven.
+255	I want an ice cream.
+256	Craving ice cream.
+257	They say this week is the last class. Already?
+258	Last class this week. Already?
+259	The professor's parting words at the last class were nice.
+260	The professor's words at the last class were nice.
+261	Term's over! Any plans for break?
+262	Term's over! What are you doing over break?
+263	Thanks for all your hard work this semester.
+264	Good work this semester.
+265	I'll come visit campus sometimes over break.
+266	I'll drop by over break sometimes.
+267	I walked halfway around campus looking for my classroom.
+268	Walked halfway around campus looking for my classroom.
+269	It's a new semester, so everyone's dressed neatly. In {#} weeks it'll all be hoodies.
+270	New semester, everyone's neat. In {#} weeks, all hoodies.
+271	I got ten pieces of candy from club booths and nothing else.
+272	Got ten candies from booths, that's it.
+273	I filled out three application forms. Is that okay?
+274	Filled out three applications. That's fine, right?
+275	There's no end in sight to the exam scope.
+276	Can't see the end of the scope.
+277	I slept three hours last night. I'm fine... probably.
+278	Slept three hours. I'm fine... probably.
+279	No old exams, just willpower.
+280	No old exams, just willpower.
+281	I'm making a to-do list for after exams.
+282	Making a post-exam to-do list.
+283	Seen the festival pub menus? The competition between departments is fierce.
+284	See the pub menus? Departments are going all out.
+285	I can hear the stage rehearsal from here.
+286	Can hear the rehearsal from here.
+287	Everyone looks happy during the festival.
+288	Everyone lights up during the festival.
+289	I still get confused by building numbers. The {#}s feel like another country.
+290	Still confused by building numbers. The {#}s are a foreign country.
+291	Seniors told me the best restaurants, and they're all the Student Center.
+292	Seniors recommended restaurants and they're all the Student Center.
+293	The department group chat gets {#} notifications a day.
+294	Department chat: {#} notifications a day.
+295	I turned in my first assignment! Scared about the grade though.
+296	Turned in my first assignment! Scared of the grade though.
+297	My calves are getting firm thanks to the hills.
+298	Calves getting solid thanks to the hills.
+299	Reminds me of my freshman days. I didn't even know about the shuttle back then.
+300	Reminds me of freshman year. Didn't even know about the shuttle.
+301	Will I miss this hill after I graduate?
+302	Will I miss the hill after graduation?
+303	I lost myself writing my cover letter.
+304	Lost myself writing my cover letter.
+305	I know every campus shortcut. Ask me.
+306	I know all the shortcuts. Ask me.
+307	Experiments are the art of waiting.
+308	Experiments are the art of waiting.
+309	The lab coffee machine is my closest colleague.
+310	The lab coffee machine is my best friend.
+311	Why is Reviewer {#} always so strict?
+312	Why is Reviewer {#} always so picky?
+313	If I can just get through this week's lab meeting, I'll survive.
+314	Get through this week's lab meeting and I'm alive.
+315	Gwanaksan through the lab window is my only break.
+316	Gwanaksan through the lab window is my only healing.
+317	Preparing lectures, I learn a lot of new things too.
+318	I worry whether my lab students are eating properly.
+319	This campus used to be much barer than now. The trees have all grown.
+320	Nobody came to office hours, and I was a little disappointed.
+321	Questions are always welcome. There's no wrong question.
+322	I drew the poster for this show!
+323	I drew the poster for this show!
+324	I lost the club room key again.
+325	Lost the club room key again.
+326	When new members come, I'm buying tteokbokki.
+327	New members get tteokbokki on me.
+328	It's a war booking the practice room.
+329	Practice room booking is war.
+330	Today's side dish is the one I'm most confident about.
+331	Just hearing "that was delicious" gives me energy.
+332	I'd really appreciate it if you returned your tray.
+333	I remember all my regulars' faces.
+334	I didn't know the campus was this big.
+335	I came to take a photo in front of the main gate sculpture.
+336	I heard there's a museum too. Where is it?
+337	I went up to Yeonjudae today. My legs are shaking.
+338	Hit Yeonjudae. Legs are shaking.
+339	Seeing students makes me envy their youth.
+340	Seeing students makes me jealous.
+341	A cafeteria meal after coming down the mountain is a treat.
+342	A cafeteria meal after the descent is a treat.
+343	Please be sure to meet document deadlines.
+344	Handling complaints, the day goes by fast.
+345	A lap around Jahayeon on my lunch walk is my joy.
+346	Cherry blossom season
+347	Children's Day
+348	Teachers' Day
+349	Last week of classes
+350	End of term
+351	We meet again! Nice to see you.
+352	Saw you again! Good to see you.
+353	Oh, you're the one from before, right? Hello.
+354	Oh, it's you! Hi.
+355	We keep running into each other lately.
+356	Seeing you a lot lately.
+357	Oh, you're here? I was waiting.
+358	Oh, you came? I was waiting.
+359	I needed someone to talk to, perfect timing.
+360	Needed someone to talk to, good timing.
+361	You look happy today!
+362	You look good today!
+363	You're here! How was your day? Tell me everything.
+364	You're here! How was today? Tell me all of it.
+365	Seeing you gives me energy.
+366	Seeing you cheers me up.
+367	We're hanging out together again today, right?
+368	Hanging out again today, right?
+369	I saw the red outfit from far away and knew right away.
+370	Saw the red outfit from far away and knew.
+371	We know each other now. Next time I'll say hi first.
+372	We know each other now. I'll say hi first next time.
+373	We're friends now, right? My birthday is {bday}. Remember it.
+374	We're friends now, right? My birthday's {bday}. Remember it.
+375	Honestly, you're the person I'm most comfortable with on campus. I'm counting on you.
+376	Honestly you're the easiest person to be around on campus. Counting on you, bestie.
+377	Chocolate milk
+378	Tteokbokki
+379	Highlighter set
+380	Little potted plant
+381	Energy bar
+382	Handwritten letter
+383	We just met and you're giving me this... but it's something I really love!
+384	We just met and you got me this? But it's my favorite!
+385	Oh my, this is my favorite! How did you know?
+386	Whoa, this is my favorite! How'd you know?
+387	You really know me. Thank you so much!
+388	You really know me. Thanks so much!
+389	I think I made it through today just to get this. You're the best.
+390	I must've survived today to get this. The best.
+391	Knowing each other without saying it, so this is what that's like.
+392	Knowing without saying, that's what this is.
+393	Oh... we just met, is it okay to give me this? Thank you.
+394	Oh, we just met, you sure? Thanks.
+395	Thank you! I'll enjoy it.
+396	Thanks! I'll use it.
+397	Oh, I needed this.
+398	Oh, I needed this.
+399	Wow, thank you. Next time it's on me.
+400	Oh thanks. Next time's on me.
+401	You got me something again. I should get you something too.
+402	Got me something again. I should get you something too.
+403	Ah, thank you. The thought is enough.
+404	Ah thanks. It's the thought that counts.
+405	Hmm, thank you. I'll share it with a friend.
+406	Hmm thanks. I'll share it with a friend.
+407	Thank you. But you don't know my taste yet, do you? I'll tell you next time.
+408	Thanks. But you don't know my taste yet, right? I'll give you a hint.
+409	Hehe, thank you. I'm happy with anything.
+410	Lol thanks. Anything's good.
+411	Oh... thank you. I don't really use this, but I appreciate the thought.
+412	Oh... thanks. It's not really my thing, but I'll take the thought.
+413	Band "Uphill"
+414	Board game club "Dice Den"
+415	Photo club "Sunset Glow"
+416	Hiking club "Ridge"
+417	Coding club "Semicolon"
+418	Theater club "Intermission"
+419	Cat care group "Team Churu"
+420	Choir "Echo"
+421	Roommate
+422	Senior labmate
+423	Junior labmate
+424	Advisor
+425	Advisee
+426	Club member
+427	Club friend
+428	My roommate {o는} turned off all five alarms and slept in again today.
+429	My roommate {o는} turned off all five alarms and slept in again.
+430	I share a room with {o랑}, and every night we hold a meeting about late-night snacks.
+431	I room with {o랑} and every night we have a snack meeting.
+432	My roommate {o가} even folded my laundry. Such a kind person.
+433	My roommate {o가} even folded my laundry. An angel.
+434	{o는} has a habit of humming in the room. Actually sings pretty well.
+435	{o는} hums in the room and actually sings pretty well.
+436	My senior labmate {o가} teaches me lots of experiment tricks.
+437	My senior labmate {o가} teaches me lots of experiment tips.
+438	{o} replies even at dawn. When do they sleep...
+439	{o} replies even at dawn. When do they sleep?
+440	My junior {o가} seems to be getting the hang of experiments lately. I'm proud.
+441	My junior {o} is getting the hang of experiments. Proud.
+442	I should buy {o} a coffee. They've been working hard lately.
+443	Should buy {o} a coffee. They've been working so hard.
+444	My advisor, Professor {o}, pushed this week's meeting back a day. Saved.
+445	My advisor {o} pushed the meeting back a day. Saved.
+446	Professor {o} looked at my graph and said "interesting." That's good, right?
+447	{o} looked at my graph and said "interesting." That's good, right?
+448	{o}, a student in my lab, is diligent and trustworthy.
+449	I'm worried {o} has been pulling a lot of all-nighters lately.
+450	{o} got good results this time. I should praise them.
+451	Our club president {o는} has amazing drive.
+452	President {o} has insane drive.
+453	President {o} says dinner's on them after this show.
+454	President {o} says dinner's on them after the show.
+455	{o가} just joined our {club}. Full of passion.
+456	{o가} just joined {club}. So much passion.
+457	{o는} has never missed a practice.
+458	{o는} has never missed practice.
+459	I'm in {club} with {o랑}. We work well together.
+460	I'm in {club} with {o랑}. We're in sync.
+461	Whose turn is it to clean the room today?
+462	...Yours?
+463	Want to order a late-night snack?
+464	Deal. Tteokbokki?
+465	See you in the room later
+466	OK, I'll leave the light on
+467	You took my charger, didn't you?
+468	...Hold on
+469	Want to get dinner together?
+470	Sure, let's go to the Student Center
+471	Could you look at this result?
+472	Oh, that came out well
+473	Did you start the experiment?
+474	Yes! Just now
+475	Done with the lab meeting slides?
+476	Almost...!
+477	Hello, Professor!
+478	How are the experiments going?
+479	Professor, when should we meet this week?
+480	How about Thursday?
+481	Have you eaten?
+482	Yes, Professor, just now!
+483	Don't overdo it
+484	Yes, thank you!
+485	What time is practice this week?
+486	{#}! Don't be late
+487	Seen the show poster?
+488	It looked so cool
+489	I bought snacks for the club room
+490	You're the best
+491	Where's the after-party today?
+492	The usual place
+493	Stranger
+494	Acquaintance
+495	Friend
+496	Best friend
+497	Uncomfortable
+498	Awkward
+499	Just met
+500	About to explode from stress
+501	Great mood
+502	Good mood
+503	Exhausted
+504	A bit tired
+505	Okay
+506	First week of term
+507	The longest main gate shuttle lines of the year. Freshmen get lost.
+508	Club booths go up in front of the Student Center. Crowds from lunch to afternoon.
+509	Midterm period
+510	Battle for Central Library seats. Everyone heads to the library every evening.
+511	Spring festival
+512	The Beodeulgol stage and pubs. In the evening, the whole campus is buzzing.
+513	Final exam period
+514	A week of caffeine and sighs.
+515	from around
+516	rain expected. Bring an umbrella
+517	Heavy
+518	from today
+519	Heavy rain
+520	Rain
+521	Oh, it's raining!
+522	I don't have an umbrella...
+523	Run to the Student Center!
+524	Walking uphill in the rain, seriously?
+525	The shuttle line will be long today
+526	It's raining. Where's the umbrella seller in front of the Student Center
+527	No room to put umbrellas at the library entrance
+528	You can see rain clouds coming down Gwanaksan
+529	The shuttle line is twice as long because of umbrellas
+530	Rain stopped. Beodeulgol grass is wet, don't sit
+531	Rainbow! Look toward Engineering
+532	The air's nice now that the rain stopped
+533	cancelled for the whole week
+534	special menu with dessert too
+535	napping belly-up
+536	cut in half, they say
+537	two teams are coming, they say
+538	helped all day, they say
+539	lost the whole thing, they say
+540	even shook hands, they say
+541	until sunrise
+542	came a whole hour early
+543	{#}-tier cake
+544	next class is cancelled, they say
+545	is napping nearby, they say
+546	library
+547	A famous band is coming on the last day of the festival, they say
+548	Wait in the pub line and you get free tteokbokki, they say
+549	You can secretly watch the Beodeulgol stage rehearsal, they say
+550	The gen-ed exam scope got smaller, they say
+551	The outlet seats on library floor {#} are all taken by {#} a.m., they say
+552	The Student Center hands out snacks the day before exams, they say
+553	The band club is doing a pop-up show today, they say
+554	Get every club fair stamp and you get a souvenir, they say
+555	Did you know?
+556	Gwanakdang best ♥
+559	@{s}의 생일! 마주치면 축하해 주세요	It's {s}'s birthday! Wish them a happy birthday if you see them
+560	Celebrated a birthday
+561	Tomorrow
+562	@{s} 생일이래. 다들 몰래 케이크 준비한대	It's {s}'s birthday, they say. Everyone's secretly getting a cake
+563	Sleeping
+564	Moving
+566	Yesterday
+567	drives the shuttle super smoothly, they say. You arrive comfortably even if you doze off
+568	gives generous portions, they say
+569	was seen patrolling nearby
+570	worked hard until late and is sound asleep now, they say
+571	was studying late into the night at
+572	The lab lights
+573	stayed on until dawn, they say. Hope the experiment goes well
+574	came early to class and sat in the front row, they say
+575	I saw them, and they looked so serious choosing from the menu
+576	was working hard on something in the club room until late, they say
+577	went all the way to Gwanaksan, they say. Amazing stamina
+578	is super kind when you go to office hours, they say
+579	processes documents quickly, so everyone's grateful, they say
+580	finished the day's schedule and went home early. So diligent
+581	Lately
+582	is often seen around
+583	already has
+584	hearts, they say. Popular for being so friendly
+585	@요즘 관악 월드 레벨 {#}위가 빨간 옷 입은 사람이래. Lv	They say the #{#} player in Gwanak World these days is the person in red. Lv
+586	, I hear
+587	These days the #{#} level in Gwanak World is
+588	, they say. Lv
+589	' title, they say
+590	is on campus right now, they say. Say hi if you run into them
+591	Over there,
+592	is here too! Lv
+593	, apparently.
+594	is here too! Lv
+595	, they say.
+596	Dozing off
+597	on the way to
+598	in the middle of
+599	is around. They're away right now, but
+600	. If you leave a greeting, they'll see it when they're back.
+601	. They're away, but
+602	. Leave a hello, they'll see it when they're back.
+605	There hasn't been much news about other people on campus lately.
+606	Not much news about other people lately.
+607	These days the #{#} level is
+608	, they say. Lv
+609	! They must go to every corner of campus.
+610	! Amazing, right?
+611	hearts
+612	received, they say. People who say hi are popular.
+613	, they say. People who say hi are popular.
+614	is on campus too, they say. Wave if you see them.
+615	is here too, they say. Say hi if you see them.
+616	. I should learn from them.
+617	. I should learn from them.
+618	Online and on campus right now
+619	On campus right now
+620	Away right now, so sleeping, they say
+621	Away now, so sleeping, they say
+622	Away right now, but
+623	, they say
+624	Away now, but
+625	, they say
+626	I know them! Lv
+627	' title too
+628	? I know them! Lv
+629	' title too
+630	Someone
+631	Gwanakdang live ♥
+632	enrolled for the first time, they say. Let's give them a warm welcome
+633	Several
+634	appeared at '
+635	' and everyone took it down together, they say
+636	. The MVP was
+637	· away
+638	· level rank #{#}
+639	became
+640	became
+641	Make an NPC friend
+642	Make an NPC best friend
+643	Give a gift ·
+644	Allowance
+645	Huh? For me?
+646	Huh? For me?
+647	· Likes:
+648	· Birthday today!
+649	won)
+650	Want to talk about something else?
+651	Talk about something else?
+652	Declined a gift
+653	The thought is enough. Instead of a gift, ask one question in class. That's the best present.
+654	You already gave me something today, and again? The thought is enough, thank you.
+655	Already got one today, and again? The thought's enough, thanks.
+656	Gave a gift
+657	How did you know it's my birthday?
+658	How'd you know it's my birthday?
+659	Really loves it
+660	Browsing club fair booths
+661	Cramming for exams
+662	Finishing gen-ed homework
+663	Trying the new cafeteria dish
+664	Dinner plans with classmates
+665	Saving a library seat
+666	Checking graduation requirements
+667	Writing internship applications
+668	Buying juniors a meal
+669	Plotting experiment graphs
+670	Preparing lab meeting slides
+671	Replying to paper revisions
+672	Keeping office hours
+673	Writing midterm questions
+674	Conference paper deadline
+675	Festival stage rehearsal
+676	Staffing the club fair booth
+677	Preparing lunch service
+678	Photo at the main gate
+679	on the way
+680	is at
+681	at
+682	Walking around campus
+683	Oh... aren't you the one who was smashing buildings earlier? I'm a little scared.
+684	You... you were smashing buildings, right? Stay away.
+685	Did you see it? My heart's still pounding.
+686	Earlier
+687	See it? I really thought I was going to die.
+688	I don't think we've met.
+689	Haven't seen you before?
+690	Last time
+691	days ago
+692	Remember?
+693	Remember?
+694	You're back! We keep seeing each other today.
+695	You're back! We must be glued together today.
+696	We meet again! Running into you a lot today.
+697	Met again! Our paths must overlap today.
+698	Actually, today's my birthday! I've been getting congratulated since morning.
+699	Actually, it's my birthday today! Lots of congrats since morning.
+700	Something good happened today, so I'm in a good mood.
+701	Something good happened today, I'm in a good mood.
+702	I'm still grateful you helped me last time.
+703	Thanks so much for helping me last time.
+704	It's raining, do you have an umbrella?
+705	It's raining, got an umbrella?
+706	It's the festival today, so everyone's excited.
+707	Festival! Going to Beodeulgol tonight?
+708	It's exam season, so I'm completely frazzled.
+709	Exam season, my soul has left my body.
+710	Finals, so I'm all over the place.
+711	Finals... save me.
+712	Seen the club fair? Lots of booths in front of the Student Center.
+713	Been to the fair? It's chaos in front of the Student Center.
+714	Term started, so campus is bustling.
+715	Term started... where did break go?
+716	I have
+717	class soon, so I can't stay long.
+718	I have
+719	soon, gotta go.
+720	You're up early.
+721	What are you doing this early?
+722	You're at school this late?
+723	At school at this hour?
+724	Honestly, I've been a bit worn out lately. I'm only telling you.
+725	Honestly my mental's gone lately. Only telling you.
+726	Honestly, I've been a bit worn out lately.
+727	Honestly my mental's gone lately.
+728	That's right, today's my birthday! Thanks for remembering.
+729	Yep, my birthday today! Thanks for remembering.
+730	My birthday is
+731	. Be sure to come that day!
+732	My birthday's
+733	. Come that day!
+734	My birthday? I'll tell you when we're a bit closer.
+735	Birthday? I'll tell you when we're closer.
+736	Hmm, that's a secret.
+737	That's a secret.
+738	I don't have many close friends on campus yet. Will you hang out with me?
+739	Don't have many close friends yet. Hang out with me?
+746	For me,
+747	is the best thing to get. Just saying.
+748	Me,
+749	is my favorite. Just saying.
+750	A gift? The thought is enough.
+751	A gift? The thought's enough.
+755	often. Avoid {#}:{#}, the line never ends.
+756	. Don't go at {#}:{#}, the line's insane.
+757	Student Center
+758	Next is
+759	My classes are all done for today.
+760	Done with class! Freedom.
+761	It's exam season right now, so getting a library seat is war.
+762	It's exam season. You have to get to the library before {#} a.m. for a seat.
+763	I want to believe exams are still far off.
+764	Exams? I can't hear you, I can't hear you.
+765	Cheese is often at Jahayeon, Kkamang at Beodeulgol, and the calico near the library.
+766	Cheese at Jahayeon, Kkamang at Beodeulgol, the calico near the library. They like being petted.
+767	You have to get to the Central Library window seats before {#}.
+768	Library window seats before {#}. Outlet seats even earlier.
+769	If you're going to Engineering, take the shuttle. The hill is real.
+770	Going to Engineering? Shuttle, no question. The hill is no joke.
+771	It's raining, so everyone took shelter in the Student Center and the library.
+772	It's raining, everyone fled to the Student Center.
+773	It's supposed to rain around
+774	It's supposed to rain around
+775	It's clear today. A good day for Beodeulgol.
+776	Nice weather. Beodeulgol time.
+777	Go to the Beodeulgol stage this evening!
+778	Let's go to the Beodeulgol stage tonight!
+779	The spring festival is in mid-month {#}.
+780	The festival's mid-month {#}. Hang on till then.
+781	Want to join our club? We meet at the Student Center.
+782	Join our club! We meet at the Student Center.
+783	For clubs, go to the front of the Student Center during the club fair.
+784	For clubs, check the fair in front of the Student Center.
+785	For office hours, email to set a time and come by. Questions welcome.
+786	About my advisor... let's talk another time.
+787	They say using professors' office hours is a good idea.
+788	Try office hours, they're kinder than you'd think.
+789	I have deadlines too.
+790	I've got deadlines too.
+791	I like it.
+792	I like it.
+793	Actually,
+794	... thanks for listening.
+795	... thanks for listening.
+796	Oh, don't mention it!
+797	For this? Don't mention it!
+798	It's okay, thanks for apologizing.
+799	Fine, you apologized, so I'll let it go.
+800	Jokes like that scare me...
+801	Don't say that, the Facilities guys will cry.
+802	Right now
+803	Rumor
+804	Hmm, I see. So how are you these days?
+805	Oh yeah? How about you lately?
+806	I'm not sure about that. These days I'm into
+807	.
+808	No idea about that, but lately I'm into
+809	.
+810	Haha, you're funny.
+811	Lol you're funny.
+812	I see.
+813	I see.
+814	" That's all I know.
+815	" That's all I know.
+816	I haven't heard anything lately.
+817	Quiet lately. Haven't heard anything.
+818	Did you hear?
+819	Hey,
+820	But
+821	... was that you, by any chance?
+822	But
+823	. Was it you?
+824	. It's not you, is it?
+825	. It's not you, right?
+826	Though it seems a little different from what I first heard.
+827	But it kinda changed from what I first heard?
+828	Failed to load SDK
+829	What the NPC says. {#}-{#} sentences in Korean.
+830	Change in affection toward the player, -{#} to {#}
+831	One line the NPC will remember from this conversation (e.g. "talked about cats"). Empty string if nothing to remember.
+832	true if the NPC told a rumor it knows this time
+846	Hobbies:
+848	Polite speech
+849	Casual speech
+856	, event
+858	[Today's schedule]
+859	(done)
+860	[Memory]
+861	days ago
+862	Seeing the player for the first time
+880	week
+881	Dawn
+882	Early morning
+883	Lunchtime
+884	Afternoon
+885	Night
+886	, hearts
+887	, title '
+888	Away:
+889	on schedule
+892	(online)
+893	(away character)
+896	Did you get all that?
+897	It's a bit late, but
+898	Oh right, I have a spare Student Center coupon. Take it!
+899	Oh right, I've got a spare Student Center coupon. It's yours!
+900	Allowance +₩{#} (gift from your best friend)
+901	· Memory
+902	· AI chat
+903	How are you these days?
+904	talked about
+905	I'm doing okay.
+906	I'm alright.
+907	These days
+908	Worries lately (
+909	) talked about
+910	I'm telling you because it's you,
+911	. Still, I get by
+912	ing.
+913	Only telling you because it's you,
+914	is how I'm hanging in there.
+915	Honestly
+916	What are you doing today?
+917	Talked about today's schedule
+918	(done)
+919	Nothing in particular
+920	. Right now
+921	Today?
+922	Seen the Gwanakdang best post?
+923	I don't read Gwanakdang these days.
+924	Haven't looked at Gwanakdang in ages.
+925	I laughed out loud at this.
+926	This is totally me.
+927	The comment beat the post lol
+928	...Relatable.
+929	This made me worry more...
+930	Gwanakdang '
+931	' post: talked about it
+932	Seen today's best post? "
+933	" A comment said "
+934	".
+935	See today's best? "
+936	" A comment said "
+937	Heard any rumors?
+938	Heard a rumor:
+939	' rumor: told them
+940	Pass on the special lunch rumor
+941	Told them the special lunch rumor
+942	Really? I'll go there for lunch. Thanks!
+943	Really? Going there for lunch. Thanks!
+944	' rumor: told them
+945	Oh, I think I heard that somewhere too. Thanks!
+946	Oh wow. Thanks, I'll tell my friends.
+947	Hmm... are you sure? Sounds a bit exaggerated.
+948	Nah, isn't that fake? Sounds blown up.
+949	🎂 Happy birthday!
+950	Wished them a happy birthday
+951	You didn't forget! The best birthday wish I've had today.
+952	You didn't forget! Best birthday wish today.
+953	How did you know? Thank you, you made the day even better.
+954	How'd you know? Thanks, you made it an even better day.
+955	Give a gift
+956	News about Gwanak people
+957	Shared news about other people
+958	' favor: asked
+959	Say something
+960	@{s}에게 할 말	Say something to {s}
+961	Say
+962	Thinking...
+963	Can't connect to the AI, so here's a default reply:
+964	' talked about
+965	I'm going to be late!
+966	Gotta run!
+967	Before roll call...
+968	When will the rain stop
+969	Share my umbrella?
+970	My shoes are soaked
+971	Let's run to the Student Center
+972	Love the sound of rain
+973	Hello~
+976	Sleeping, shh
+977	Today too,
+978	, I should leave a hello
+979	so diligent
+980	It's my birthday today!
+981	Happy because it's my birthday
+982	I want cake
+983	Happy birthday, Professor!
+984	Happy birthday!
+985	Ah
+986	Seen Gwanakdang?
+987	Did you hear?
+988	Whoa, really?
+989	No way
+990	Oh wow
+991	Who said that?
+992	A person in red did me a favor
+993	Did you see the building collapse earlier?
+994	Which pub are we going to today?
+995	What's the exam scope?
+996	I bombed this final
+997	How many booths did you visit?
+998	Do you know where the classroom is?
+999	Want to go do
+1000	Me too...
+1001	Lol for real
+1002	Okay, see you later
+1003	Right?
+1004	Later
+1005	I should
+1006	collapse
+1007	building collapse
+1008	A person in red
+1009	smashed it, they say
+1010	A loud crash over by... any witnesses?
+1011	' favor: helped
+1012	Helped with someone's favor, they say
+1013	Thank you!!
+1014	Encore!
+1015	Love this song
+1016	I'll get tteokbokki
+1017	Let's take a photo!
+1018	Stamp please
+1019	What do you do if you join?
+1020	What time is the show today?
+1021	people. So many people saved seats and went off to eat
+1022	Beodeulgol right now:
+1023	+ people gathered. The show's starting!
+1024	stops around)
+1025	Clear,
+1026	rain expected around
+1027	week · weather
+1028	Weather
+1029	An ordinary day
+1030	Rumors I've heard
+1031	% know it
+1032	· distorted
+1033	People nearby
+1034	· affection
+1035	· 🎂 birthday today
+1036	Let NPCs talk with Claude
+1037	Enter a key and NPCs will answer with Claude in "Say something," based on their memories, schedule, mood and rumors. The key stays only in this browser's storage and is sent only to the Anthropic API. Without a key, everything still works with rule-based lines.
+1038	<input id="mindKey" type="password" placeholder="Anthropic API key (sk-ant-...)" value="
+1039	For testing: turn today into a special day to see how NPCs react.
+1040	AI chat on
+1041	AI chat off (default lines)
+1042	Festival today
+1043	Exam period today
+1044	Club fair today
+1045	Make it rain now
+1046	Ordinary day
+1047	Start
+1048	Beodeulgol festival stage
+1049	Student Center stage
+1050	Student Center club booths

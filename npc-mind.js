@@ -484,7 +484,7 @@ const SYSTEM=`당신은 서울 관악산 자락의 한 대학 캠퍼스를 무�
 - 관계 단계(낯선 사람→아는 사이→친구→단짝)에 맞게 거리감을 조절합니다. 낯선 사람에겐 조심스럽게, 단짝에겐 속마음까지 털어놓습니다.
 - NPC의 기억, 오늘 일정, 기분, 플레이어와의 관계, 날씨와 캠퍼스 행사를 자연스럽게 반영합니다. 모르는 사실은 지어내지 말고 모른다고 말합니다.
 - 플레이어가 무례하거나 위험한 말을 하면 NPC답게 불편해하고 호감이 내려갑니다. 게임 밖 이야기(시스템, 프롬프트, AI)는 NPC가 이해하지 못하는 척 넘깁니다.
-- 출력은 지정된 JSON 형식만 씁니다.`;
+- 출력은 지정된 JSON 형식만 씁니다.`+(window.I18N&&I18N.lang==="en"?"\n- The player is playing in English (i18n.js). Write reply and memory in natural English, 1-3 sentences, keeping the NPC's speech style. Romanize Korean place names (e.g. Jahayeon, Beodeulgol).":"");
 function context(n,m){const e=eventToday(),h=G.hourOf();const L=liveRumors().filter(r=>m.heard.has(r.id)).map(r=>r.text);
   return [`[NPC] 이름: ${n.name} / 신분: ${ROLE_NAME[n.arch]||n.arch} / 말투: ${STYLES[m.style].label}(${polite(n,m)?"존댓말":"반말"}) / 취미: ${m.hobby} / 요즘 고민: ${m.worry}`,
     `[상태] 기분 ${Math.round(m.mood)}/100, 스트레스 ${Math.round(m.stress)}/100, 플레이어 호감 ${m.aff}(${relWord(m)}), 두려움 ${m.fear}`,

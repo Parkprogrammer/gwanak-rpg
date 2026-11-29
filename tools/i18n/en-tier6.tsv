@@ -1,0 +1,306 @@
+0	Lab cookie
+1	A person-shaped cookie from the snack drawer in Room {#}. Look closely and it has joints. Stamina +{#}
+2	Teleoperation glove
+3	A glove worn smooth from the leader arm handle. Proof of five demos. Intelligence +{#}, Luck +{#}
+4	Photo of a floor {#} window at dawn
+5	A photo of Bldg {#} with only one top-floor window lit. Intelligence and Charm +{#}
+6	Floor {#} visitor pass
+7	A visitor pass that reads "From Agentic to Physical Intelligence." Intelligence +{#}, Charm +{#}, Luck +{#}
+8	SNUPI honorary researcher
+9	Everything on floor {#}
+10	Rumor has it someone got a visitor pass on floor {2} of Bldg {1}
+11	The hallway lights are half off. But at the end of the hallway,
+12	is the only one lit. A low whirr of motors through the door gap.
+13	A quiet morning hallway. Two coffee cups sit in front of Room {#}. A sign of an all-nighter, or of someone coming in early?
+14	A fluorescent light flickers. From Room {#}, keyboard sounds and the occasional "Oh, it worked!" The sound of robot arm joints turning mixes in.
+15	Computer Research Institute, floor {#}
+16	Hallway
+17	The directory clearly said the building only goes up to floor {#}, but the stairs kept going one more floor.
+18	🚪 Stand in front of Room {#}
+19	🚪 Try opening the door to Room {#}
+20	🚪 Try the handle of Room {#}
+21	Locked. All you hear is the fan of a charging robot inside
+22	📌 Hallway bulletin board
+23	Go down to floor {#}
+24	In
+25	In a meeting
+26	Away on a trip
+27	Through the door, an English video call and fast typing.
+28	Laughter from inside, and someone saying "Then let's just try that with the robot." The meeting is in full swing.
+29	A conference poster tube and two delivery boxes lean against the door. Off presenting somewhere again, it seems.
+30	. Light leaks under the door. Must be deadline season.
+31	The lights are off. A note by the door: "Email me for anything urgent :)"
+32	✊ Knock knock
+33	Wait until the meeting ends ({#} min)
+34	The door opens and people pour out
+35	The meeting runs long. From inside, "just one more thing" for the third time
+36	Don't knock; leave a canned coffee at the door (₩{#})
+37	You quietly left a canned coffee. Network +{#}
+38	🔎 Look closely at the nameplate
+39	Nameplate
+40	A palm-sized sticker under the nameplate:
+41	. Next to it, someone has drawn a tiny
+42	in ballpoint pen.
+43	From AI agents that work inside a screen to AI that moves a body in the real world. It seems to be the motto of the people on this floor.
+44	To the hallway
+45	Professor's office
+46	Youngjae Yu
+47	"Did you think about what we talked about? Come by again."
+48	"Yes, come in.
+49	What have you been working on lately?"
+50	Oh, were you one of the people on our floor?
+51	Ah, a new face.
+52	"I'm building AI agents"
+53	"Nice. Once you've got an agent that works well inside a screen, next comes a body. Think about what that agent would do if it held a robot arm, and come back next week."
+54	"I'm teaching robots"
+55	"Does it run in real time? Robots don't wait for you to finish thinking. Make it move while it thinks."
+56	"Honestly… I was playing a game"
+57	"Oh, that's data too. We sometimes collect lots of what people do with a keyboard and mouse and teach it to robots. Just make sure you have fun. If the data is boring, the model gets bored too."
+58	As you leave, from behind you: "Oh, and you know the deadline is midnight Sunday, right?"
+59	· Network +{#}
+60	, but
+61	people are still here. One is watching the GPU queue, one is watching a robot.
+62	people are talking about graphs over takeout.
+63	people are each at their monitors. Someone asks, "What if we predict that with a world model?"
+64	You open the door to monitor glow and server fan noise. At the top of the whiteboard in big letters:
+65	By the window, two robot arms face each other. The
+66	leader arm
+67	, which a person moves by its handle, and the
+68	follower arm
+69	, which copies that movement exactly. On a stand in the corner, a human-sized humanoid stands with its charging cable plugged in and its eyes (?) closed.
+70	🤖 Try teleoperation ({#} min)
+71	📝 Look at the whiteboard
+72	🖥 Peek at the next monitor
+73	🍪 Open the snack drawer
+74	💺 Sit in the empty seat
+75	☕ Stack three cups
+76	Three cups became a tower. Someone behind you shouts, "Save that one!"
+77	At the third cup the arm hesitates and the tower falls. "It's fine, failure data is data too."
+78	🧺 Fold a towel
+79	Matched all four corners and folded it neatly. Slower than a person, but neater.
+80	The towel wrapped around the arm and the robot ended up wearing a cape. Someone took a photo and posted it in the group chat.
+81	🍪 Pick up a cookie without breaking it
+82	Gently picked up the cookie and moved it to the plate. Grip control: passed.
+83	The cookie broke in two. House rule: whoever broke it eats it. Stamina +{#}
+84	Teleoperation
+85	Room {#} window
+86	You grab the leader arm handle. Turn your wrist and the follower arm across from you turns its wrist the same way. Demos recorded like this become the robot's textbook.
+87	Demos I've recorded so far:
+88	But the follower arm seems to move just a hair before your hand. "We set it up to move while predicting the next motion. If it stops until it's done thinking, the robot gets choppy."
+89	Demo
+90	Demo saved · total
+91	Demo saved
+92	· XP +{#}
+93	XP +{#}
+94	"Five already? Take this."
+95	You got a well-worn glove.
+96	One more
+97	Look around the lab
+98	Stop
+99	On the left, a spiky star; on the right, a fluffy cloud. Underneath:
+100	"Which one is 'kiki'?"
+101	The spiky one
+102	That's what most people pick. An intuition linking speech sounds and shapes. In the corner of the board, small:
+103	"Do language models link sound and meaning too?"
+104	The round one
+105	A rare choice. Someone wrote in red pen:
+106	"Put minority opinions in the data too!"
+107	The equations are half Korean, half English.
+108	"Conditions: x > {#}
+109	So the minimum is…"
+110	← Solve better when you mix them?
+111	Keep solving
+112	Answer: the minimum is {#}. You started in Korean, calculated in English and finished in Korean. Without realizing it.
+113	One line: "A problem nobody has solved yet." Below it, in big letters:
+114	"How do you grade an answer to a problem with no known answer?"
+115	Write your answer
+116	A moment later someone graded it in red pen:
+117	Answer {#} pts, reasoning {#} pts.
+118	This room grades the work, not just the answer.
+119	A deadline calendar. Conference acronyms line up next to circled dates. At the bottom, someone wrote big:
+120	"This fall: NeurIPS {#} · CoRL {#} · EMNLP {#} 🎉"
+121	"This fall: NeurIPS {#}
+122	Clap 👏
+123	Someone looks up from behind a monitor and claps along. Network +{#}
+124	Whiteboard
+125	Look at another section
+126	A graph next to a robot arm video. The title is "Moving while thinking." Smooth, uninterrupted motion seems to be the point.
+127	A table: one delivery robot's daily profit and loss. Electricity, wheel repairs, number of sidewalk-block bumps… The bottom number is in red. You think of that little robot you saw outside.
+128	Thousands of hours of desktop screen recordings. A note says the robot is learning what people did with a mouse.
+129	A paper draft. The cursor has been hovering over "Submit" for {#} minutes. The monitor's owner is holding their breath.
+130	Terminal: GPU queue, position {#}. The monitor's owner is asleep face-down.
+131	Robot's-eye video. Just before the hand grabs an object, a small dot on screen points "here."
+132	Next monitor
+133	The monitor shows a {#}D campus. Computer Research Institute, floor {#}, Room {#}… Inside Room {#} on the screen, someone is standing and peeking at the next monitor.
+134	You look behind you. Nobody.
+135	Window title in the corner of the monitor:
+136	…Pretend you didn't see
+137	Sneak one more look
+138	Politely stop
+139	The drawer is empty. Someone will fill it tomorrow
+140	The drawer is full of person-shaped cookies. You take one. Look closely: joint lines are drawn on its arms and legs.
+141	…At that moment a cookie leaps out of the drawer and disappears between the desks. You rub your eyes. You must be tired.
+142	Snack drawer
+143	My desk
+144	It's your desk. More sticky notes on the monitor:
+145	Water the plant · meeting slides · {#} demos
+146	Water the plant
+147	Meeting slides
+148	{#} demos
+149	Empty seat
+150	Sticky note on the monitor:
+151	For the new person :)
+152	Sit here and this becomes your lab. Experiments, papers and meetings all happen here.
+153	Make this my lab
+154	Joined
+155	My lab: Computer Research Institute, Room {#}
+156	Heard there's a new face on floor {#} of the Computer Research Institute
+157	Just sit for a moment
+158	A note on an empty desk:
+159	Looking for people to research with: agents, robots, and both
+160	A QR code is stuck underneath.
+161	Scan the QR code
+162	Click. Probably won't look at it… actually, maybe?
+163	🎉 {#} fall conference news
+164	{#} NeurIPS, {#} CoRL and {#} EMNLP papers accepted. Congratulations!
+165	{#} NeurIPS
+166	{#} CoRL
+167	{#} EMNLP papers accepted. Congratulations!
+168	🧠 Weekly lab seminar
+169	This week's topic: world models. Snacks provided (first come, usually gone in {#} min)
+170	🤖 No drinks near the robots
+171	Especially Americanos. Remember what happened last time.
+172	📸 AI Festa {#} demo recap
+173	There was a line at the physical AI booth. The robot was the most photographed thing there.
+174	👋 New members, fall {#}
+175	Seven students and two postdocs. Say hi if you pass them in the hallway.
+176	🏝 Lab retreat photos
+177	The Jeju sea, green tea fields, and sausages burned on the grill.
+178	🦾 The day the first robot arrived
+179	An hour just to open the box. Everyone in the photo is smiling.
+180	📌 Floor {#} hallway bulletin board
+181	Derpy is away 🐯
+182	Look closely at the sticky note in the corner
+183	"Derpy away at an event 🐯 — don't look for me." Nobody will explain who Derpy is
+184	Click. Floor {#} bulletin board recorded
+185	Lab at the end of the hallway
+186	A sheet of paper on the door:
+187	Robot experiment in progress — please close the door
+188	A path taped on the floor, ending at a wooden ramp. A robot that looks just like the little delivery robot you saw in front of Bldg {#} rolls its wheels back and forth in front of the ramp, deliberating. On the blackboard:
+189	"To Bldg {#}: cost comparison"
+190	📊 Look at the cost table on the blackboard
+191	To Bldg {#}: cost comparison
+192	Blackboard
+193	🚌 Shuttle: ₩{#} · average wait {#} min ·
+194	🚌 Shuttle: ₩{#}
+195	average wait {#} min ·
+196	feels like {#} min in line
+197	🚶 Walking (from the main gate): {#} min · stamina −{#} · sore legs for two days
+198	🚶 Walking (from the main gate): {#} min
+199	sore legs for two days
+200	🤖 Robot: electricity ₩{#} ·
+201	stopped three times on the hill · carried by a person {#} times
+202	stopped three times on the hill
+203	carried by a person {#} times
+204	Conclusion:
+205	Counting the cost of people carrying it, the robot is the most expensive.
+206	→ Next paper topic?
+207	🛞 Help with the ramp test ({#} min)
+208	Today's experiments are done. The robot is charging
+209	Ramp test
+210	XP +{#} · Stamina −{#}
+211	On the third try it made it to the top of the ramp! Everyone claps. On the robot's screen: ^ ^
+212	Halfway up, it slides back down. "The engineering hill is still a benchmark."
+213	Leave
+214	Calculating destination… um, so the shortest path is the stairs, but I'm on wheels.
+215	안녕하세요! Hello! Both are correct greetings. I'm comfortable thinking in a mix.
+216	Predicting next action. Probability you'll step aside to the left: {#}%.
+217	I crossed {#} sidewalk-block gaps today. I remember every single one.
+218	My dream is to get up to Bldg {#} on my own. For now it's just a dream.
+219	My name is Pi. Not the number… actually, yes, the number.
+220	I learned by watching people. I watched a lot of games on screen too. Are you, by any chance…?
+221	Today's trip
+222	· electricity
+223	· sidewalk bumps
+224	{#} deliveries P&L
+225	(reason: hills)
+226	Times given way
+227	· times rescued
+228	Friend of robots
+229	🤖 Little delivery robot
+230	Charging
+231	"Charging… zZ. Dreaming about desktop screens. The mouse keeps moving…"
+232	Leave it be
+233	🤖 Robot stuck on a curb
+234	In front of the Computer Research Institute
+235	Its front wheel is caught on the curb and its LED blinks red. "Help… 도움… I need help. This situation wasn't in my training data."
+236	Lift it gently
+237	Robot rescue
+238	A robot was stuck on the curb in front of the Computer Research Institute and someone lifted it. Faith in humanity restored
+239	Rescued
+240	"Thank you! 감사합니다! I'll record that motion so I can do it myself next time."
+241	Network +{#} · XP +{#}
+242	Network +{#}
+243	Just walk past
+244	In front of the Computer Research Institute · test drive
+245	Test drive
+246	Step aside
+247	Robot: "Thank you. 감사합니다. Times given way:
+248	."
+249	Ask where it's going
+250	Robot: "It's a secret."
+251	Distance calculation
+252	. Straight line
+253	m, along the road
+254	. I learned distance as numbers, but I learned hills with my wheels."
+255	, climb
+256	m. Feels like
+257	m or so
+258	High five!
+259	The robot has no arms. Instead, the eyes on its screen turned into a smile. Your raised palm feels a little awkward.
+260	Gwanak legend: floor {#}
+261	Floor {2} of Bldg {1} and Bldg {3}. Research descriptions are based on the public website; events are dramatized.
+262	The floor {2} light in a {1}-floor building
+263	True story
+264	The Computer Research Institute is a {#}-floor building, but they say at dawn the windows on floor {#} are lit. Something like an arm moves by the window.
+265	There really is a lab on floor {2} of the Computer Research Institute (Bldg {1}) that researches agents and robots together. Its motto is "From Agentic to Physical Intelligence": starting from AI agents that work on screens and going all the way to AI that moves a body in the real world. It reportedly researches multimodal agents that handle language, images, video and sound together, world models that predict how the world changes with actions, policies that let robots move smoothly while thinking, AI that runs on small devices, and safe AI. The arm moving by the window was a teleoperation robot that a person holds to demonstrate. The light at dawn wasn't a ghost; it was a deadline.
+266	SNU PI Lab website (pi.snu.ac.kr) research description and location (Bldg {#} Rm {#}). The dawn scene is dramatized for the game.
+267	Look up at the top window of Bldg {#}
+268	Almost all the lights in the building are off. But at a height not on the map, one top window is lit. By the window, something shaped like an arm slowly picks up a cup and puts it down.
+269	Find the same arm in Engineering
+270	At the end of an engineering hallway, through the gap of a door with a "Robot experiment in progress" sign, you see a robot arm exactly like the one in the window. The people seem to work across both buildings.
+271	Knock on Room {2}, floor {1}
+272	A sleepy-eyed researcher opens the door. "Oh, the arm in the window? We were recording demos. A person moves the leader arm and the robot learns by copying. Want to see? Just take the stairs all the way up."
+273	Witness of floor {#}
+274	A robot pulling a sleigh?
+275	On a night in month {#}, something is said to sparkle in the sky over the Computer Research Institute...
+276	A small light passes over the roof of Bldg {1}. You rub your eyes and look again: a wheeled robot is pulling a sleigh. The sleigh is full of person-shaped cookies. Someone waves from a floor {2} window.
+277	In front of Bldg {#}, type the room number of the top-floor lab
+278	A "beep" from somewhere. A little robot that was wandering nearby shows {#}, {#}, {#} on its screen one character at a time, then rocks back and forth. It seems to be a greeting. Small in the corner of the screen: SNUPI.
+279	Pi
+280	Four digits of pi in front of Bldg {#}
+281	π. The name of that little robot, and hidden in the name of a certain lab on the top floor. The next digit is {1}, floor {2}.
+282	Bouba and kiki
+283	Answer the question on the Room {#} whiteboard
+284	Spiky shapes are "kiki," round shapes are "bouba." Do language models share the human intuition linking speech sounds and shapes? It's a question the people on the top floor of Bldg {#} are really working on.
+285	That's data too
+286	Answer honestly in Room {#}
+287	Even your gaming hand movements can become a robot's textbook. There's research that collects what people do with a keyboard and mouse and transfers it to robots.
+288	Room {#} on screen
+289	If you keep peeking at the next monitor in Room {#}
+290	Inside Room {2} of the {1}D campus on the monitor, there you were. You think you know where the person who made this game is.
+291	The runaway cookie
+292	Room {#} snack drawer
+293	A cookie with joints ran off between the desks. They say that in winter, the people in this lab draw cookies and robot sleighs.
+294	Away 🐯
+295	Corner of the floor {#} hallway bulletin board
+296	"Derpy is away." Derpy, who went to a robot event with a tiger emoji. Who Derpy is was never revealed.
+297	The Computer Research Institute has {#} floors, right? But they say the stairs go up one more
+298	Did you see the little delivery robot in front of Bldg {#}? It keeps getting stuck on the curb
+299	I stepped aside for a robot and it thanked me. Half in Korean, half in English
+300	At dawn I saw that only the top window of the Computer Research Institute was lit
+301	🪜 Climb the stairs all the way up
+302	🔧 Motor noises from the end of the hallway
+303	Little delivery robot
+304	(charging)
+305	(stuck on the curb)

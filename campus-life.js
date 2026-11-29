@@ -165,7 +165,7 @@ function mkNpcMesh(n){const def=n.def,A=window.ASSETS;let o;
   try{if(A&&A.makePerson){o=new THREE.Group();const m=A.makePerson(def.kind,{extra:def.extra,top:def.top});o.add(m);}}catch(e){o=null;}
   if(!o){o=G.person(def.top);}
   const ring=new THREE.Mesh(new THREE.TorusGeometry(0.55,0.06,6,20),new THREE.MeshBasicMaterial({color:"#ffcf5a"}));ring.rotation.x=Math.PI/2;ring.position.y=0.05;ring.userData.own=true;o.add(ring);
-  if(G.makeLabel){const s=G.makeLabel(def.emoji+" "+def.name);s.scale.multiplyScalar(0.28);s.position.y=2.5;o.add(s);n.label=s;}
+  if(G.makeLabel){const s=G.makeLabel(def.emoji+" "+def.name);s.scale.multiplyScalar(0.28);s.position.y=2.5;o.add(s);n.label=s;window.Labels&&Labels.register("npc",s);}
   G.scene.add(o);return o;}
 function npcTick(){const p=G.P;
   for(const n of NP){const e=entryNow(n.def);const key=e?n.def.sched.indexOf(e)+"@"+DAY():null;

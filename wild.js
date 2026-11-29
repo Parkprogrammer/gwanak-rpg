@@ -615,7 +615,7 @@ const V=(x,y,z)=>new T.Vector3(x,y,z);
 const gy=(x,z)=>{let y=0;try{y=G.hAt(x,z);if(window.Roads&&Roads.lift)y+=Roads.lift(x,z)||0;}catch(e){}return y;};
 const meHead=()=>V(G.P.x,gy(G.P.x,G.P.z)+1.6,G.P.z);
 const foeHead=m=>V(m.x,m.g.position.y+m.H*.6,m.z);
-function popAt(p,txt,color,talk){const s=textSprite(txt,color,talk);p=p.clone();p.y+=talk?.9:1.2;s.position.copy(p);if(talk)return fx(s,1.9,(o,k)=>{o.position.y=p.y+Math.sin(Math.min(1,k*5)*Math.PI/2)*.3;o.material.opacity=k>.8?1-(k-.8)/.2:1;const z=.62*Math.min(1,k*6);o.scale.set(4.4*z,1.1*z,1);});
+function popAt(p,txt,color,talk){const s=textSprite(txt,color,talk);if(!talk&&window.Labels)Labels.register("damage",s);p=p.clone();p.y+=talk?.9:1.2;s.position.copy(p);if(talk)return fx(s,1.9,(o,k)=>{o.position.y=p.y+Math.sin(Math.min(1,k*5)*Math.PI/2)*.3;o.material.opacity=k>.8?1-(k-.8)/.2:1;const z=.62*Math.min(1,k*6);o.scale.set(4.4*z,1.1*z,1);});
   return fx(s,.95,(o,k)=>{o.position.y=p.y+k*1.4;o.material.opacity=k<.7?1:1-(k-.7)/.3;const z=k<.15?.6+k/.15*.5:1.1-Math.min(.1,(k-.15));o.scale.set(4.4*z,1.1*z,1);});}
 function fling(e,a,b,dur,size,spin){const s=emo(e,size);s.position.copy(a);return fx(s,dur,(o,k)=>{o.position.lerpVectors(a,b,k);o.position.y+=Math.sin(k*Math.PI)*1.3;o.material.rotation=k*(spin==null?6:spin);});}
 function castFx(sk,a,b){if(sk.fx==="rain"){for(let i=0;i<6;i++){const tgt=b.clone().add(V((rr()-.5)*2.4,-.9,(rr()-.5)*2.4)),src=tgt.clone().add(V((rr()-.5)*2,7+rr()*2.5,(rr()-.5)*2));const s=emo(sk.e,1.1);s.position.copy(src);const d=i*.05;

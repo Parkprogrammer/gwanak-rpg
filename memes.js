@@ -1044,7 +1044,7 @@ function mkProf(){const o=G.person("#b48a5a");
   try{const A=window.ASSETS;if(A&&A.ready&&A.makePerson){const old=o.children.filter(c=>c.isMesh&&c.position.y>0.3&&c.position.y<1.6);for(const c of old)o.remove(c);const m=A.makePerson("prof");m.scale.multiplyScalar(1/o.scale.x);o.add(m);}}catch(e){}
   // 학사모 대신 뿔테 안경 대용: 머리 위 작은 '개그 전구'
   const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.16,10,8),new THREE.MeshBasicMaterial({color:"#ffe27a"}));bulb.position.y=2.45/o.scale.y;o.add(bulb);
-  if(G.makeLabel){const t=G.makeLabel("아재 교수 (E)");t.scale.multiplyScalar(0.32/o.scale.x);t.position.y=2.9/o.scale.y;o.add(t);}
+  if(G.makeLabel){const t=G.makeLabel("아재 교수 (E)");t.scale.multiplyScalar(0.32/o.scale.x);t.position.y=2.9/o.scale.y;o.add(t);window.Labels&&Labels.register("npc",t);}
   o.visible=false;G.scene.add(o);PROF={obj:o,bulb,x:0,z:0,slot:null,bub:null,bubT:0,nextBub:0};}
 function profBubble(txt){if(!PROF||!G.makeLabel)return;const o=PROF.obj;if(PROF.bub){o.remove(PROF.bub);try{PROF.bub.material.map.dispose();PROF.bub.material.dispose();}catch(e){}}
   const s=G.makeLabel(txt);s.scale.multiplyScalar(0.45/o.scale.x);s.position.y=3.5/o.scale.y;o.add(s);PROF.bub=s;PROF.bubT=5;}

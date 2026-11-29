@@ -415,8 +415,9 @@ function open(){if(!G)return;const P=G.P,o=owned();const row=(id)=>{const s=CAT[
     <p class="note">보험, 주차 정기권은 게임 하루마다, 주유비는 1km마다 빠져요. 주차장이 아닌 곳에 세워 두면 단속돼요. 평소 주행은 제한속도 30km/h.</p>`);
   const cb=$("cbody");cb.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{const [a,id]=b.dataset.v.split(":");if(a==="buy")confirmBuy(id);else if(a==="sell")confirmSell(id);else if(a==="ride"){G.closeCard();if(D.on&&D.id!==id)dismount(true);summon(id);}});
   if(window.Gigs)G.act("💰 돈 벌기",()=>Gigs.open());if(o.length)G.act("🏁 레이싱",openRace,true);if(D.on)G.act("내리기",()=>{G.closeCard();dismount();});G.act("닫기",G.closeCard);}
-function confirmBuy(id){const s=CAT[id];G.cardOpen("🛒 정말 살까요?",s.name,`<p><b>${won(s.price)}</b>, 관악페이 ${won(G.P.pay)} → ${won(G.P.pay-s.price)}</p><p class="note">매일 보험, 주차 정기권 ${won(s.upkeep)}, 1km마다 주유 ${won(s.fuel)}. 되팔면 감가돼요.</p>`);
-  G.act("사기",()=>{if(buy(id)){G.cardOpen("🎉 계약 완료!",s.name,`<p>${s.icon} ${E(s.name)}의 주인이 됐어요! 차도 근처에서 <kbd>V</kbd>(또는 🚗 버튼)로 불러 타세요.</p><p class="note">🏁 레이싱 모드도 열렸어요.</p>`);G.act("바로 타기",()=>{G.closeCard();summon(id);},true);G.act("차고",open);}else open();},true);G.act("취소",open);}
+function confirmBuy(id){const s=CAT[id];if(window.UIOpt&&UIOpt.get("fewConfirm")&&s.price<=G.P.pay*0.1){buyNow(id);return;}/* 설정 › 확인 창 줄이기: 가진 돈의 10% 이하는 바로 */G.cardOpen("🛒 정말 살까요?",s.name,`<p><b>${won(s.price)}</b>, 관악페이 ${won(G.P.pay)} → ${won(G.P.pay-s.price)}</p><p class="note">매일 보험, 주차 정기권 ${won(s.upkeep)}, 1km마다 주유 ${won(s.fuel)}. 되팔면 감가돼요.</p>`);
+  G.act("사기",()=>buyNow(id),true);G.act("취소",open);}
+function buyNow(id){const s=CAT[id];if(buy(id)){G.cardOpen("🎉 계약 완료!",s.name,`<p>${s.icon} ${E(s.name)}의 주인이 됐어요! 차도 근처에서 <kbd>V</kbd>(또는 🚗 버튼)로 불러 타세요.</p><p class="note">🏁 레이싱 모드도 열렸어요.</p>`);G.act("바로 타기",()=>{G.closeCard();summon(id);},true);G.act("차고",open);}else open();}
 function confirmSell(id){const s=CAT[id];G.cardOpen("💸 팔까요?",s.name,`<p>지금 팔면 <b>${won(resale(id))}</b> (산 값 ${won((S.own[id]||{}).paid||0)})</p>${id==="sadalla"?'<p class="note">사딸라 스페셜은 다시 살 수 없어요.</p>':""}`);
   G.act("팔기",()=>{sell(id);open();},true);G.act("취소",open);}
 function openRace(){if(!G)return;if(!owned().length){G.cardOpen("🏁 레이싱","캠퍼스 도로 폐쇄 이벤트","<p>탈것을 가진 사람만 나갈 수 있어요. 🚗 메뉴의 관악 중고 탈것 상회에서 사 보세요.</p>");G.act("상점",open,true);G.act("닫기",G.closeCard);return;}

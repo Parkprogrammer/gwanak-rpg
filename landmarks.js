@@ -570,7 +570,7 @@ for(const st of LMS){
   if(st.glow.length){st.det.add(new T.Mesh(merge(st.glow),GLOW));}
   if(st.sign.length){const g=merge(st.sign.map(f=>{if(!f.attributes.normal)f.computeVertexNormals();return f;}),true);st.det.add(new T.Mesh(g,SIGNMAT));}
   if(st.flowers.length){const m=new T.Mesh(merge(st.flowers.map(shadeY)),FLOWER);st.det.add(m);}
-  try{if(G.makeLabel&&st.id!=="libsteps"&&st.id!=="ojak"){const s=G.makeLabel(st.d.name,"랜드마크");s.scale.multiplyScalar(0.62);const [x,z]=st.c;s.position.set(x,gH(x,z)+(st.id==="m419"?15:st.id==="fall"?8:6.5),z);s.visible=false;root.add(s);st.label=s;}}catch(e){}
+  try{if(G.makeLabel&&st.id!=="libsteps"&&st.id!=="ojak"){const s=G.makeLabel(st.d.name,"랜드마크");s.scale.multiplyScalar(0.62);const [x,z]=st.c;s.position.set(x,gH(x,z)+(st.id==="m419"?15:st.id==="fall"?8:6.5),z);s.visible=false;root.add(s);st.label=s;window.Labels&&Labels.register("landmark",s);}}catch(e){}
   st.parts=st.detParts=st.glow=st.sign=st.flowers=null;}
 
 /* ───────── 다른 스레드 나무가 잔디, 광장, 연못 한가운데 서 있으면 숨긴다(행렬 크기 0, 화면만) ───────── */
@@ -617,7 +617,7 @@ checkSeason();lod();requestAnimationFrame(tick);
 
 /* ───────── focus: 랜드마크 위에 빛기둥(길찾기 표시) ───────── */
 const beacon=new T.Group();{const m=new T.Mesh(new T.CylinderGeometry(0.9,0.9,60,12,1,true),new T.MeshBasicMaterial({color:0xf0b33a,transparent:true,opacity:0.28,depthWrite:false,side:T.DoubleSide}));m.position.y=30;
-  const r=new T.Mesh(new T.RingGeometry(2.2,2.9,32),new T.MeshBasicMaterial({color:0xf0b33a,transparent:true,opacity:0.8,side:T.DoubleSide,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.y=0.25;beacon.add(m,r);beacon.visible=false;root.add(beacon);}
+  const r=new T.Mesh(new T.RingGeometry(2.2,2.9,32),new T.MeshBasicMaterial({color:0xf0b33a,transparent:true,opacity:0.8,side:T.DoubleSide,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.y=0.25;beacon.add(m,r);beacon.visible=false;root.add(beacon);window.Labels&&Labels.register("marker",beacon);}
 let beaconT=null;
 API.focus=function(id,opt={}){const d=API.get(id);if(!d)return null;beacon.position.set(d.x,gH(d.x,d.z),d.z);beacon.visible=true;clearTimeout(beaconT);beaconT=setTimeout(()=>{beacon.visible=false;},(opt.ms||15000));
   if(opt.walk&&G.walkTo)try{G.walkTo(d.x,d.z);}catch(e){}try{dispatchEvent(new CustomEvent("landmarks:focus",{detail:d}));}catch(e){}return d;};

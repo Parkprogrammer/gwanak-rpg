@@ -27,7 +27,7 @@ function spot(){const b=G.SU;const d=G.NODES[b.door]||b.c;const f=G.freeSpot(d[0
 function mkSenior(){const o=G.person("#3f6fb5");
   try{const AS=window.ASSETS;if(AS&&AS.ready&&AS.makePerson){const old=o.children.filter(c=>c.isMesh&&c.position.y>0.3&&c.position.y<1.6);for(const c of old)o.remove(c);const m=AS.makePerson("senior");m.scale.multiplyScalar(1/o.scale.x);o.add(m);}}catch(_){}
   const T=window.THREE;const pack=new T.Mesh(new T.BoxGeometry(0.22,0.05,0.22),new T.MeshLambertMaterial({color:0xf4f4ee}));pack.position.set(0.35,0.5,0.3);o.add(pack);
-  if(G.makeLabel){const t=G.makeLabel("05학번 선배 (E)");t.scale.multiplyScalar(0.32/o.scale.x);t.position.y=2.9/o.scale.y;o.add(t);}
+  if(G.makeLabel){const t=G.makeLabel("05학번 선배 (E)");t.scale.multiplyScalar(0.32/o.scale.x);t.position.y=2.9/o.scale.y;o.add(t);window.Labels&&Labels.register("npc",t);}
   const c=spot();o.position.set(c[0],G.hAt(c[0],c[1]),c[1]);o.visible=false;G.scene.add(o);SR={obj:o,pack,c,nextCall:0};}
 const here=()=>{const h=G.hourOf();return h>=10&&h<19;};
 const nearSr=r=>SR&&SR.obj.visible&&Math.hypot(G.P.x-SR.c[0],G.P.z-SR.c[1])<r;

@@ -165,7 +165,7 @@ function startRole(role,opt){R.role=role;R.started=true;const P=G.P,ro=ROLES[rol
   if(window.ASSETS&&window.ASSETS.setPlayerLook){try{window.ASSETS.setPlayerLook(ro.look||(role==="staff"?"admin":role==="student"?"fresh":role));}catch(_){}}
   else if(P.obj.children[0]&&P.obj.children[0].material)P.obj.children[0].material.color.set(ro.color);
   for(const ch of [...P.obj.children])if(ch.isSprite){P.obj.remove(ch);}
-  const tag=G.makeLabel("나, "+ro.tag);tag.scale.multiplyScalar(0.4);tag.position.y=3.0;P.obj.add(tag);
+  const tag=G.makeLabel("나, "+ro.tag);tag.scale.multiplyScalar(0.4);tag.position.y=3.0;P.obj.add(tag);window.Labels&&Labels.register("me",tag);
   R.s={};P.quests=P.quests.filter(q=>!q.rpg);
   const at=b=>{const d=G.NODES[b.door]||[b.c[0],b.c[1]];const f=G.freeSpot(d[0],d[1],b.c[0],b.c[1]);P.x=f[0];P.z=f[1];};
   if(role==="student"){/* 기본 흐름 그대로 */}

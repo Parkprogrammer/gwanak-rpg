@@ -294,7 +294,7 @@ for(const st of SITES){let sx=0,sz=0,n=0,mx=0;const pts=[];for(const p of st.pad
   if(st.lines.length){const m=new T.Mesh(merge(st.lines),LINEMAT);m.receiveShadow=true;st.det.add(m);}
   if(st.nets.length){const m=new T.Mesh(merge(st.nets,true),NETMAT);m.visible=netLoaded;st.det.add(m);st.net=m;}
   if(st.glow.length){const m=new T.Mesh(merge(st.glow),GLOW);st.g.add(m);st.glowM=m;}
-  try{if(G.makeLabel){const s=G.makeLabel(st.name,"체육시설");s.scale.multiplyScalar(0.6);s.position.set(st.c[0],gH(st.c[0],st.c[1])+7,st.c[1]);s.visible=false;root.add(s);st.label=s;}}catch(e){}
+  try{if(G.makeLabel){const s=G.makeLabel(st.name,"체육시설");s.scale.multiplyScalar(0.6);s.position.set(st.c[0],gH(st.c[0],st.c[1])+7,st.c[1]);s.visible=false;root.add(s);st.label=s;window.Labels&&Labels.register("landmark",s);}}catch(e){}
   st.parts=st.lines=st.nets=st.glow=null;}
 API.hoops=SITES.flatMap(s=>s.hoops);API.sites=SITES;
 

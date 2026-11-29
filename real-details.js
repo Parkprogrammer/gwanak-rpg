@@ -451,7 +451,7 @@ if(WN.length){const NG=new T.PlaneGeometry(1.4*NW/NH,1.4);const NT=srgb(new T.Ca
   NM.onBeforeCompile=sh=>{sh.uniforms.uSlot={value:new T.Vector2(NW/1024,NH/1024)};sh.vertexShader="attribute vec2 aSlot;\nuniform vec2 uSlot;\n"+sh.vertexShader.replace("#include <uv_vertex>","#include <uv_vertex>\n#ifdef USE_MAP\n vMapUv = vMapUv*uSlot + aSlot;\n#endif");};
   NM.customProgramCacheKey=()=>"rd-wallnum";const aS=new Float32Array(WN.length*2);wnIM=new T.InstancedMesh(NG,NM,WN.length);
   WN.forEach((w,i)=>{M4.compose(VV.set(w.x,w.y,w.z),QQ.setFromAxisAngle(UP,w.ry),SV.set(1,1,1));wnIM.setMatrixAt(i,M4);aS[i*2]=(w.k%NCOL)*NW/1024;aS[i*2+1]=1-(Math.floor(w.k/NCOL)+1)*NH/1024;});
-  NG.setAttribute("aSlot",new T.InstancedBufferAttribute(aS,2));wnIM.computeBoundingSphere&&wnIM.computeBoundingSphere();wnIM.userData.rd=1;root.add(wnIM);
+  NG.setAttribute("aSlot",new T.InstancedBufferAttribute(aS,2));wnIM.computeBoundingSphere&&wnIM.computeBoundingSphere();wnIM.userData.rd=1;root.add(wnIM);window.Labels&&Labels.register("dong",wnIM);
   // buildings.js 가 나중에 b.custom 을 표시하면(위 묻기에 안 걸린 전용 건물) 그 번호는 크기 0으로 숨긴다
   const Z0=new T.Matrix4().makeScale(0,0,0);(function late(n){const BL=window.BUILDINGS;if(!(BL&&(BL.ready||BL.off))&&n<240)return setTimeout(()=>late(n+1),500);
     let hid=0;WN.forEach((w,i)=>{if(w.b.custom){wnIM.setMatrixAt(i,Z0);hid++;}});if(hid){wnIM.instanceMatrix.needsUpdate=true;CNT["벽 동 번호 늦게 숨김"]=hid;}})(0);}

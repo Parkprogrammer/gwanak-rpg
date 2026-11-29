@@ -5,7 +5,7 @@
    - 서버(함께하기): 바뀐 기록만 묶어서 {t:"score"}로 보낸다(40초 넘게 간격, 연결돼 있고 치트가 꺼져 있을 때만).
      순위는 화면을 열었을 때만 {t:"rank"}로 묻고 30초 동안 기억한다. 서버가 모르는 종류(server/rank.js 표에 없는 것)는 이 기기 랭킹에만.
    - 혼자 하기: 서버에 보내지 않고 '이 기기 랭킹'(내 기록과 명예의 벽)으로 보여 준다.
-   - 화면: HUD 더보기 '🏆 랭킹'. 분야(성장, 수집, 기록, 미니게임), 탭(전체, 이번 주, 같은 채널, 우리 학과), 내 순위 강조와 변동(▲▼),
+   - 화면: 아래 행동 줄의 🏆 랭킹(순위 변동, 새 기록이면 작은 배지, Scores.badge). 분야(성장, 수집, 기록, 미니게임), 탭(전체, 이번 주, 같은 채널, 우리 학과), 내 순위 강조와 변동(▲▼),
      다음 순위까지 남은 값, 주간 시즌 남은 시간, 주간 보상 미리보기, 새 기록 축하 알림과 공유 이미지(기록 카드).
    - 새 종류 넣기: 아래 K 표에 한 줄(이름, 단위, 방향). 서버 순위까지 올리려면 server/rank.js의 MG(또는 KINDS) 표에도 한 줄.
    저장: localStorage "gwanak-scores-v1" {best, meta, sent, last, aw, at} (모드별 칸). 테스트용 Scores._ */
@@ -270,6 +270,7 @@ const tot=k=>{const M=meta(k);return M.tot?T(()=>M.tot(),0):0;};
 function crown(){return !!(S.crown&&Date.now()-S.crown.at<864e5);}
 function rewards(){return `<p class="note" style="margin:6px 0 2px">${E(L("주간 보상 미리보기 (이번 주 탭 기준, 월요일에 지급)","Weekly rewards preview (This week tab, given on Monday)"))}</p><ul class="rw"><li>🥇 ${E(L("1위: 칭호 '이번 주 관악 1등'과 뱃지","Rank 1: title 'Gwanak No. 1 of the week' and a badge"))}</li><li>🥈🥉 ${E(L("2~3위: 칭호 '이번 주 시상대'와 뱃지","Rank 2 to 3: title 'Weekly podium' and a badge"))}</li></ul>`;}
 function open(k,s){const g=G();if(!g||!g.cardOpen)return;
+  S.opened=Date.now();rkNow=null;save();
   if(k){k=/\./.test(k)||K[k]||TOP.has(k)?k:"mg."+k;UI.k=k;UI.g=meta(k).g;}
   if(s)UI.s=s;
   g.cardOpen("🏆 "+L("랭킹","Rankings"),L("기록을 깨고 순위를 올려 보세요","Break records and climb the board"),`<div id="sc-root"></div>`);
@@ -307,7 +308,7 @@ function mgDone(id,box){if(!id)return;const k="mg."+id,v=harvest()[k];if(v!=null
 /* ───────── 시작 ───────── */
 (function wait(n){const g=G();
   if(!g||!window.HUD||!HUD.register){if(n<120)setTimeout(()=>wait(n+1),500);return;}
-  try{HUD.register("rank",{icon:"🏆",name:L("랭킹","Rankings"),fn:()=>open(),title:L("레벨, 도감, 레이싱, 미니게임 순위와 주간 시즌","Level, dex, racing and minigame boards with weekly seasons")});}catch(_){}
+  // 🏆 랭킹은 아래 행동 줄의 상시 버튼(ui-polish.js #hx-rank)이라 더보기에는 넣지 않는다
   try{window.FunHub&&FunHub.add&&FunHub.add("rank",{label:"🏆 "+L("랭킹","Rankings"),sub:L("전체, 이번 주, 같은 채널, 우리 학과","All, this week, my channel, my dept"),fn:()=>open()});}catch(_){}
 })(0);
 (function hook(n){if(window.__net&&__net.on){try{__net.on("msg",onMsg);}catch(_){}return;}if(n<200)setTimeout(()=>hook(n+1),500);})(0);
@@ -317,5 +318,11 @@ let seen=null;
 function markPB(h){let ch=false;S.pv=S.pv||{};for(const [k,v] of Object.entries(h)){const p=S.pv[k];if(p==null||better(k,v,p)){if(p!=null)S.at[k]=Date.now();S.pv[k]=v;ch=true;}}if(ch)save();}
 setInterval(()=>{if(document.hidden)return;const mp=online();if(!mp&&!$("sc-root"))return;
   const h=harvest();markPB(h);if(seen)for(const [k,v] of Object.entries(h))if(LOW_FAM.test(k)&&seen[k]!=null&&v<seen[k])celebrate(k,v,seen[k]);seen=h;if(mp)flush();},45000);
-window.Scores={report,open,harvest,crown,lineHTML,attach,mgDone,meta,fmt,K,ask,flush,get lbOK(){return lbOK;},_:{S,onMsg,low}};
+/* 행동 줄 🏆 배지: 함께하기 중이면 5분마다 마지막으로 본 분야의 전체 순위를 한 번 물어(30초 캐시) 지난번 본 순위와 비교,
+   아니면 지난번 랭킹을 연 뒤 새 개인 기록이 생겼는지. 랭킹을 열면 지워진다 */
+let rkNow=null;
+function badge(){if(rkNow&&rkNow.prev&&rkNow.r!==rkNow.prev)return {d:rkNow.prev-rkNow.r};const o=S.opened||0;return Object.values(S.at).some(t=>t>o)?{pb:true}:null;}
+setInterval(()=>{if(document.hidden||!online()||lbOK===false||$("sc-root")||navigator.webdriver)return;const k=UI.k||"lv";
+  ask(k,"all").then(r=>{if(r&&!r.bad&&r.me)rkNow={k,r:r.me.r,prev:S.last[k+"|all"]||null};}).catch(()=>{});},300000);
+window.Scores={report,open,badge,harvest,crown,lineHTML,attach,mgDone,meta,fmt,K,ask,flush,get lbOK(){return lbOK;},_:{S,onMsg,low}};
 })();

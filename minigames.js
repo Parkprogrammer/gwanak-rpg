@@ -201,7 +201,7 @@ const NPCS=[];
 function nodeNear(pt,lo,hi,id){let best=null,bd=1e9;for(const n of G.NODES){const d=Math.hypot(n[0]-pt[0],n[1]-pt[1]);if(d<lo||d>hi)continue;const s=Math.abs(d-(lo+hi)/2)+(hsh(id+n[0])%7);if(s<bd){bd=s;best=n;}}
   const n=best||[pt[0]+lo,pt[1]];const f=G.freeSpot(n[0]+2,n[1]+2,n[0],n[1]);return [f[0],f[1]];}
 function mkNpc(o){const p=G.person(o.col);try{const AS=window.ASSETS;if(AS&&AS.ready&&AS.makePerson){const old=p.children.filter(c=>c.isMesh&&c.position.y>0.3&&c.position.y<1.6);for(const c of old)p.remove(c);const m=AS.makePerson(o.look);m.scale.multiplyScalar(1/p.scale.x);p.add(m);}}catch(_){}
-  if(G.makeLabel){const t=G.makeLabel(o.label);t.scale.multiplyScalar(0.32/p.scale.x);t.position.y=2.9/p.scale.y;p.add(t);}
+  if(G.makeLabel){const t=G.makeLabel(o.label);t.scale.multiplyScalar(0.32/p.scale.x);t.position.y=2.9/p.scale.y;p.add(t);window.Labels&&Labels.register("npc",t);}
   p.position.set(o.c[0],G.hAt(o.c[0],o.c[1]),o.c[1]);p.visible=false;G.scene.add(p);const n={...o,obj:p,next:0,bubEnd:0,nn:{obj:p}};NPCS.push(n);return n;}
 function buildNpcs(){const door=b=>b?(G.NODES[b.door]?[G.NODES[b.door][0],G.NODES[b.door][1]]:[b.c[0],b.c[1]]):null;
   mkNpc({id:"grandpa",label:"풍수 할아버지 (E)",look:"prof",col:"#8d8d86",c:nodeNear([G.GATE[0],G.GATE[1]],18,34,"gp"),h:[6,22],calls:["삼행시 한 수 어떤가?","저 정문이 '샤'로 보이나?","ㄱ, ㅅ, ㄷ… 허허"],run:poemStart,hint:"풍수 할아버지: ㄱㅅㄷ 삼행시"});

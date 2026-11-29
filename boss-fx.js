@@ -94,7 +94,7 @@ function tickAll(now){const dt=Math.min(0.05,Math.max(0,(now-lastT)/1000));lastT
 function addFx(f){live.add(f);if(!raf){lastT=performance.now();raf=requestAnimationFrame(tickAll);}}
 
 /* ───────── 데미지 숫자 스프라이트 ───────── */
-function popSprite(){const [c,g]=cv(256,128);const tex=ctex(c);const mat=new T.SpriteMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false,toneMapped:false});const s=new T.Sprite(mat);s.renderOrder=999;s.visible=false;s.userData={c,g,tex,t:0,life:0};return s;}
+function popSprite(){const [c,g]=cv(256,128);const tex=ctex(c);const mat=new T.SpriteMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false,toneMapped:false});const s=new T.Sprite(mat);s.renderOrder=999;s.visible=false;s.userData={c,g,tex,t:0,life:0};window.Labels&&Labels.register("damage",s);return s;}
 function drawPop(s,text,color,big){const {c,g,tex}=s.userData;g.clearRect(0,0,256,128);g.font=`bold ${big?84:66}px ${FONT}`;g.textAlign="center";g.textBaseline="middle";g.lineJoin="round";
   g.lineWidth=12;g.strokeStyle="rgba(20,10,30,0.9)";g.strokeText(text,128,66);g.fillStyle=color;g.fillText(text,128,66);if(big){g.lineWidth=2;g.strokeStyle="#fff";g.strokeText(text,128,66);}tex.needsUpdate=true;}
 

@@ -44,7 +44,7 @@ L("지난주 결과","Last week");L("결산 보기","Show results");L("그림으
 L("주간 결산","Weekly results");L("우승!","Champions!");L("보상 받기","Claim reward");L("받았어요","Claimed");
 L("우승 단과대의 기둥","Pillar of the Champion College");L("대항전 단골","Cup Regular");
 L("휴식 안내","Break reminders");L("켜기","On");L("끄기","Off");
-L("한 시간 넘게 놀았어요. 물 한 잔 하고 기지개 켜고 와요. (경쟁 창에서 끌 수 있어요)","You've played over an hour. Grab some water and stretch. (You can turn this off in the Compete window)");
+L("한참 놀았어요. 물 한 잔 하고 기지개 켜고 와요. (설정의 편의 칸에서 주기를 바꾸거나 끌 수 있어요)","You've been playing a while. Grab some water and stretch. (Change or turn off the interval in Settings, Convenience)");
 L("치트를 쓴 판은 대항전 서버와 랭킹에 올리지 않아요.","Runs with cheats are not sent to the Cup server or rankings.");
 L("총장은 대항전에 점수를 보태지 않아요.","The president does not add Cup points.");
 L("단과대 바꾸기는 다음 주부터 돼요","You can change college from next week");
@@ -179,8 +179,8 @@ function flagFrame(){if(!flag||!G||!G.P)return;const v=Math.hypot(flag.position.
   const cl=flag.children[1];const p=cl.geometry.attributes.position;const t=performance.now()/600;for(let i=0;i<p.count;i++){const px=p.getX(i);p.setZ(i,Math.sin(t+px*2.2)*0.12*(px+1.2)/2.4);}p.needsUpdate=true;}
 
 /* ── 휴식 안내 (끌 수 있음) ── */
-function restTick(dt){if(document.hidden)return;S.playMs+=dt;if(!S.rest)return;if(S.playMs-S.restAt>=60*60e3){S.restAt=S.playMs;save();
-  const t=L("한 시간 넘게 놀았어요. 물 한 잔 하고 기지개 켜고 와요. (경쟁 창에서 끌 수 있어요)","You've played over an hour. Grab some water and stretch. (You can turn this off in the Compete window)");
+function restTick(dt){if(document.hidden)return;S.playMs+=dt;if(!S.rest)return;const per=window.UIOpt?UIOpt.restMs():3600e3;/* 설정 › 휴식 안내 주기 */if(!per)return;if(S.playMs-S.restAt>=per){S.restAt=S.playMs;save();
+  const t=L("한참 놀았어요. 물 한 잔 하고 기지개 켜고 와요. (설정의 편의 칸에서 주기를 바꾸거나 끌 수 있어요)","You've been playing a while. Grab some water and stretch. (Change or turn off the interval in Settings, Convenience)");
   try{if(window.Notify&&Notify.push){Notify.push({title:"☕ "+t,type:"system"});return;}}catch(_){}toast("☕ "+t);}}
 
 /* ── 창 ── */

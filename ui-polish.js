@@ -6,7 +6,7 @@
      왼쪽 위   상태판(#hud): 체력, 학점, 인맥, 관악페이, 레벨, 게임 속도
      오른쪽 위 미니맵, 시계, 🔔 알림(#pn-mini), 그 아래 퀘스트 추적기(#qn-tracker). 토스트는 미니맵 왼쪽(휴대폰은 미니맵 아래)
      위 가운데 지금 할 만한 것 한 줄(#hx-now), 공동 이벤트 줄
-     아래 가운데 행동 버튼 줄(#hx-bar): ☰ 메뉴, 🗺 지도, 📜 퀘스트, 🎒 가방, 📅 오늘, 📒 수첩, ⋯ 더보기
+     아래 가운데 행동 버튼 줄(#hx-bar): ☰ 메뉴, 🗺 지도, 📜 퀘스트, 🎒 가방, 🏆 랭킹, 📅 오늘, 📒 수첩, ⋯ 더보기 (휴대폰은 가방, 수첩, 도움말을 더보기로)
      오른쪽 아래 이동 수단(#hx-move): 🛴 킥보드, 🚕 택시, 🚗 탈것 상회, ▶ 자동 이동, 🎡 빠른 선택. 휴대폰은 큰 행동 버튼(E/달리기) + 부채꼴
      건의함 💡 자리: CSS 변수 --hud-suggest-right / --hud-suggest-bottom (이동 수단 묶음 바로 위, 비워 둠)
    - 빠른 선택 휠: Tab 길게(데스크톱), 🎡 누르기(휴대폰). Tab 짧게는 그대로 게임 메뉴
@@ -23,6 +23,7 @@ const mq=matchMedia("(max-width:760px),(max-height:500px) and (pointer:coarse)")
 const click=id=>{const b=$(id);if(b){b.click();return true;}return false;};
 const key=(k)=>{try{dispatchEvent(new KeyboardEvent("keydown",{key:k,bubbles:true}));dispatchEvent(new KeyboardEvent("keyup",{key:k,bubbles:true}));}catch(_){}};
 let G=null;
+const L=(ko,en)=>{try{window.I18N&&I18N.L&&I18N.L(ko,en);}catch(_){}return ko;};
 
 /* ───────── CSS ───────── */
 const CSS=`
@@ -67,6 +68,8 @@ body:has(#side:not([hidden])) #nt-stack{top:auto;bottom:calc(var(--hud-bar-h) + 
 #hx-bar kbd{position:absolute;top:2px;right:3px;font-size:9.5px;padding:0 3px;opacity:.75}
 #hx-bar .dot::after,#hx-bar button.dot::after{content:"";position:absolute;top:5px;left:12px;width:8px;height:8px;border-radius:50%;background:#e9776b}
 #hx-bar .pn-grip{align-self:center;padding:0 2px}
+#hx-bar .hx-bdg{position:absolute;top:1px;left:calc(50% + 5px);min-width:16px;height:16px;line-height:16px;border-radius:999px;padding:0 4px;font-size:10px;font-weight:700;background:#e9776b;color:#1b2733;pointer-events:none}
+#hx-bar .hx-bdg.up{background:#6fd69a}body.uo-cb #hx-bar .hx-bdg{background:#e69f00}body.uo-cb #hx-bar .hx-bdg.up{background:#56b4e9}
 /* 오른쪽 아래 이동 수단 */
 #hx-move{position:fixed;z-index:7;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;align-items:center}
 .hx-r{width:50px;height:50px;border-radius:50%;padding:0;font-size:21px;display:grid;place-items:center;background:#17222ce0;border:1px solid #ffffff38;color:var(--ink);box-shadow:0 4px 14px #0006;position:relative}
@@ -215,12 +218,13 @@ function buildBar(){if($("hx-bar"))return;const bar=document.createElement("nav"
   const items=[["hx-menu","☰","메뉴","Tab",()=>{const GM=window.GameMenu;if(GM)GM.isOpen?GM.close():GM.open(GM.tab||"char");},"게임 메뉴: 캐릭터, 가방, 스킬, 여정, 저장"],
     ["hx-map","🗺️","지도","M",()=>{const U=window.__ui;if(U)U.mapOpen?U.closeMap():U.openMap();},"캠퍼스 지도: 건물 찾기, 웨이포인트 찍기"],
     ["hx-quest","📜","퀘스트","Q",openQuests,"퀘스트 수첩"],["hx-bag","🎒","가방","I",openBag,"가방, 장비"],
+    ["hx-rank","🏆",L("랭킹","Rankings"),"",()=>{if(window.Scores&&Scores.open)Scores.open();},L("랭킹: 레벨, 도감, 레이싱, 미니게임 순위와 주간 시즌","Rankings: level, dex, racing and minigame boards with weekly seasons")],
     ["hx-today","📅","오늘","",()=>{if(window.CoreLoop)CoreLoop.today();else click("cl-btn");},"오늘의 관악: 출석, 오늘의 목표, 럭키 장소"],
     ["hx-side","📒","수첩","",()=>click("sideToggle"),"학기 수첩: 오늘 할 일, 소문, 관악당, 도감"],
     ["hx-more","⋯","더보기","",()=>more(),"모든 기능, 게임 속도, 패널, UI 배치, 도움말"],
     ["hx-help","？","도움말","F1",()=>help(),"단축키 도움말"]];
   for(const [id,i,n,k,fn,tip] of items){const b=document.createElement("button");b.type="button";b.id=id;b.title=tip+(k?` (${k})`:"");b.setAttribute("aria-label",n+(k?`, 단축키 ${k}`:""));
-    b.innerHTML=`<span class="i" aria-hidden="true">${i}</span><span>${n}</span>${k?`<kbd>${k}</kbd>`:""}`;b.onclick=()=>{snd("click");fn();};if(id==="hx-side")b.classList.add("hx-desk");if(id==="hx-help")b.classList.add("hx-desk");bar.appendChild(b);}
+    b.innerHTML=`<span class="i" aria-hidden="true">${i}</span><span>${n}</span>${k?`<kbd>${k}</kbd>`:""}`;b.onclick=()=>{snd("click");fn();};if(id==="hx-side"||id==="hx-help"||id==="hx-bag")b.classList.add("hx-desk");/* 휴대폰은 자리가 좁아 🎒 가방(☰ 메뉴, 더보기에도 있음), 수첩, 도움말을 더보기로 */bar.appendChild(b);}
   document.body.appendChild(bar);
   if(window.Panels)Panels.make(bar,{id:"bar",title:"행동 버튼",icon:"⌨️",handle:(()=>{const g=document.createElement("span");g.className="pn-grip";g.textContent="⠿";g.title="끌어서 옮기기";bar.prepend(g);return g;})(),min:false,close:false});}
 
@@ -334,6 +338,7 @@ function renderMore(){const body=moreEl.querySelector(".ui-body");body.innerHTML
     x.onclick=()=>{closeMore();setTimeout(()=>b.click(),0);};grid.appendChild(x);}
   addReg(false);
   const extra=[["👕","옷장","V",()=>window.Custom&&Custom.open()],["🗓️","주간 시간표","T",()=>G.showTT&&G.showTT()],["🔔","알림 센터","",()=>window.Notify&&Notify.open()]];
+  if(phone())extra.unshift(["🎒","가방","I",openBag]);
   if($("langToggle"))extra.push(["🔤",$("langToggle").textContent||"English","",()=>click("langToggle")]);
   for(const [i,n,k,fn] of extra){const x=document.createElement("button");x.type="button";x.innerHTML=`<span class="i">${i}</span><span>${n}</span>${k?`<kbd>${k}</kbd>`:""}`;x.onclick=()=>{closeMore();setTimeout(fn,0);};grid.appendChild(x);}
   // 2) 게임 속도(휴대폰은 여기서만)
@@ -426,7 +431,11 @@ function boot(){G=window.__g;const st=document.createElement("style");st.id="hx-
   let m=0;const sg=setInterval(()=>{if(buildSug()||++m>40)clearInterval(sg);},1000);
   setInterval(ctxTick,300);setInterval(()=>{moveTick();spSync();},700);setInterval(nowTick,2000);nowTick();
   // 📅 오늘 안 본 날이면 점
-  setInterval(()=>{const d=$("cl-btn"),t=$("hx-today");if(d&&t)t.classList.toggle("dot",d.classList.contains("dot"));},2000);}
+  setInterval(()=>{const d=$("cl-btn"),t=$("hx-today");if(d&&t)t.classList.toggle("dot",d.classList.contains("dot"));},2000);
+  // 🏆 랭킹 배지: 순위가 바뀌었으면 ▲n/▼n, 지난번에 연 뒤 새 개인 기록이면 N (scores.js Scores.badge)
+  let bdgK="";setInterval(()=>{const b=$("hx-rank");if(!b)return;const r=T(()=>Scores.badge(),null);const k=r?(r.d?(r.d>0?"▲"+r.d:"▼"+(-r.d)):"N"):"";if(k===bdgK)return;bdgK=k;
+    let s=b.querySelector(".hx-bdg");if(!k){if(s)s.remove();return;}if(!s){s=document.createElement("span");s.className="hx-bdg";s.setAttribute("aria-hidden","true");b.appendChild(s);}
+    s.textContent=k;s.classList.toggle("up",!!(r.d&&r.d>0));},3000);}
 const w=setInterval(()=>{if(window.__g&&__g.P&&$("hud")&&document.querySelector("#hud .btns")){clearInterval(w);setTimeout(boot,300);}},300);
 
 function register(id,o){if(!id||!o||typeof o.fn!=="function")return false;REG.set(String(id),Object.assign({},o));return true;}

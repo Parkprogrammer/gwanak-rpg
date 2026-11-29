@@ -79,7 +79,7 @@ let LOTS=[],lotT=0;
 const cen=p=>[p.reduce((s,q)=>s+q[0],0)/p.length,p.reduce((s,q)=>s+q[1],0)/p.length];
 const areaOf=p=>{let a=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1];}return Math.abs(a)/2;};
 function buildLots(){try{const A=(G.D&&G.D.a)||[];for(const a of A){if(a.t!=="parking"||!a.p||a.p.length<3)continue;const ar=areaOf(a.p);if(ar<120)continue;const c=cen(a.p);try{if(G.buildingAt&&G.buildingAt(c[0],c[1],0))continue;}catch(_){}
-      const r=clamp(Math.sqrt(ar/Math.PI),12,28);let tag=null;try{if(G.makeLabel){tag=G.makeLabel("🅿️ 차 빼기 퍼즐");tag.scale.multiplyScalar(.5);tag.position.set(c[0],G.hAt(c[0],c[1])+6,c[1]);tag.visible=false;G.scene.add(tag);}}catch(_){}
+      const r=clamp(Math.sqrt(ar/Math.PI),12,28);let tag=null;try{if(G.makeLabel){tag=G.makeLabel("🅿️ 차 빼기 퍼즐");tag.scale.multiplyScalar(.5);tag.position.set(c[0],G.hAt(c[0],c[1])+6,c[1]);tag.visible=false;G.scene.add(tag);window.Labels&&Labels.register("landmark",tag);}}catch(_){}
       LOTS.push({c,r,tag});}}catch(e){console.warn("Parking lots",e);}}
 function nearLot(){if(!G||!R||!R.started)return null;const P=G.P;if(P.inside||P.riding)return null;for(const l of LOTS)if(Math.hypot(P.x-l.c[0],P.z-l.c[1])<l.r)return l;return null;}
 function frame(rdt){lotT-=rdt||.016;if(lotT>0)return;lotT=.5;const P=G.P;for(const l of LOTS)if(l.tag)l.tag.visible=!P.inside&&Math.hypot(P.x-l.c[0],P.z-l.c[1])<150;}

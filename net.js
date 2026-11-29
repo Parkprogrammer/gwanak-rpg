@@ -171,7 +171,7 @@ const RING = new THREE.RingGeometry(0.55, 0.8, 24); RING.rotateX(-Math.PI / 2);
 const RING_ON = new THREE.MeshBasicMaterial({ color: "#5ed37a", transparent: true, opacity: 0.85, depthWrite: false });
 const RING_OFF = new THREE.MeshBasicMaterial({ color: "#9aa6b2", transparent: true, opacity: 0.45, depthWrite: false });
 const ROLE_NAME = { student: "학부생", grad: "대학원생", prof: "교수", staff: "교직원", hiker: "등산객", driver: "셔틀 기사", cat: "고양이", cook: "학관 조리원", rider: "배달 라이더", guard: "캠퍼스 지킴이", duck: "자하연 오리", president: "총장", exchange: "교환학생", gosi: "고시생", alum: "동문", visitor: "견학생", resident: "동네 주민", pungsu: "풍수사" };
-function subOf(c, st) { const r = c.roleName || ROLE_NAME[c.role] || ""; const yr = c.sid && /student|grad/.test(c.role) ? c.sid.slice(2, 4) + "학번 " : ""; return c.online ? `${yr}Lv ${c.lv || 1} ${r}${c.title ? ", " + c.title : ""}` : `💤 ${st && st.what ? st.what : "부재중"}`; }
+function subOf(c, st) { const r = c.roleName || ROLE_NAME[c.role] || ""; const yr = c.sid && /student|grad/.test(c.role) ? c.sid.slice(2, 4) + "학번 " : ""; return c.online ? `${yr}Lv ${c.lv || 1} ${r}${c.title && !(window.UIOpt && !UIOpt.titleOn()) ? ", " + c.title : ""}` : `💤 ${st && st.what ? st.what : "부재중"}`; }
 // 역할에 맞는 몸: 고양이는 고양이 모델(앞 +x → +z로 돌려 감쌈), 사람은 꾸미기(custom.js) 차림이 있으면 그 모습, 없으면 색만 입힌 기본 몸
 const lookKey = l => JSON.stringify(l || null);
 function mkBody(c) {
@@ -192,7 +192,7 @@ function mkAvatar(c) {
 function setLabel(a) {
   const key = dname(a.c) + "|" + subOf(a.c, a.st); if (key === a.labelKey) return; a.labelKey = key;
   if (a.label) { a.root.remove(a.label); a.label.material.map.dispose(); a.label.material.dispose(); }
-  const s = G.makeLabel(dname(a.c), subOf(a.c, a.st)); s.scale.multiplyScalar(0.42); s.position.y = 3.0; a.root.add(s); a.label = s;
+  const s = G.makeLabel(dname(a.c), subOf(a.c, a.st)); s.scale.multiplyScalar(0.42); s.position.y = 3.0; a.root.add(s); a.label = s; window.Labels && Labels.register("player", s);
 }
 function bubble(a, text, sec = 5) {
   if (!a) return; if (a.bub) { a.root.remove(a.bub); a.bub.material.map.dispose(); a.bub.material.dispose(); }

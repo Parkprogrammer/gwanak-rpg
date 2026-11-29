@@ -246,7 +246,7 @@ function apStep(now){for(const a of L.apparitions){const seenK=a.once==="ever"?a
     if(want&&!o){const pl=place(a.at);if(!pl)continue;let [x,z]=pl.b&&pl.door?pl.door:pl.c;const off=(hashS(a.id)%628)/100;x+=Math.cos(off)*(pl.b?4:3);z+=Math.sin(off)*(pl.b?4:3);
       if(G.buildingAt&&G.buildingAt(x,z,1)){const f=G.freeSpot(x,z,x+1,z);x=f[0];z=f[1];}
       const m=mkLook(a.look);m.position.set(x,G.hAt(x,z),z);m.userData.y0=m.position.y;
-      if(a.label&&G.makeLabel){const t=G.makeLabel(a.label);t.scale.multiplyScalar(0.35);t.position.y=a.look==="cat"||a.look==="dog"?1.6:3.2;m.add(t);}
+      if(a.label&&G.makeLabel){const t=G.makeLabel(a.label);t.scale.multiplyScalar(0.35);t.position.y=a.look==="cat"||a.look==="dog"?1.6:3.2;m.add(t);window.Labels&&Labels.register("npc",t);}
       G.scene.add(m);o={m,a,x,z};AP.set(a.id,o);}
     else if(!want&&o){G.scene.remove(o.m);AP.delete(a.id);continue;}
     if(!o)continue;const m=o.m;m.position.y=m.userData.y0+(a.look==="cat"||a.look==="dog"?0:0.25+Math.sin(now/500+o.x)*0.25);

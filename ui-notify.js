@@ -123,11 +123,12 @@ function banner(n){css();let b=$("nt-banner");if(!b){b=document.createElement("d
 function push(o){if(!o)return null;if(typeof o==="string")o={title:o};
   const n={id:++seq,type:TN[o.type]?o.type:"system",title:String(o.title||o.text||""),text:o.title?(o.text||""):"",icon:o.icon||"",priority:Math.max(1,Math.min(3,o.priority|0||1)),action:o.action,key:o.key,at:Date.now(),n:1,read:false};
   if(!n.title)return null;
+  const uoOff=!!(window.UIOpt&&UIOpt.noteOff&&UIOpt.noteOff(n.type,n.title+" "+n.text));// 설정 창 표시 › 알림 종류별 끄기(ui-options.js)
   // 같은 글이 3초 안에 다시 오면 기록은 하나로(×n)
   const last=S.log[0];if(last&&last.type===n.type&&norm(last.title)===norm(n.title)&&n.at-last.at<3000){last.n=(last.n||1)+1;last.at=n.at;last.title=n.title;last.read=false;n.id=last.id;}
   else{S.log.unshift(n);if(S.log.length>120)S.log.length=120;}
   const muted=!!S.mute[n.type];const q=quiet()&&n.priority<2;
-  if(!o.logOnly&&!muted&&!q&&!document.body.classList.contains("tour-photo")){if(n.priority>=3)banner(n);else toastOf(n);}
+  if(!o.logOnly&&!uoOff&&!muted&&!q&&!document.body.classList.contains("tour-photo")){if(n.priority>=3)banner(n);else toastOf(n);}
   if(!o.silent&&!o.legacy&&!S.snd[n.type]&&!(q||muted))snd(n.priority>=3?"bossAppear":n.type==="reward"?"badge":"toast");
   save();bell();if(centerOpen)renderList();for(const f of subs)try{f(n);}catch(_){}
   return n.id;}

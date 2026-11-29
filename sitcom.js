@@ -376,7 +376,7 @@ function hidePill(){pend=null;if(pill)pill.hidden=true;}
 function trigger(force){const g=K.G();if(!g||!g.P)return null;rollDay();const s=S();if(!force){if(QUIET||g.P.inside||!$("card").hidden||!T(()=>K.R().started,false))return null;if(s.dn>=6||Date.now()-s.last<240000)return null;}
   const el=eligible(placeTag());if(!el.length)return null;const e=el[Math.floor(Math.random()*el.length)];pend=e.id;pendT=Date.now();s.dn++;s.last=Date.now();ST.save();showPill(e);return e.id;}
 let warm=Date.now();
-function tick(){if(pend&&Date.now()-pendT>25000)hidePill();if(!pend&&Date.now()-warm>90000&&Math.random()<0.12)trigger();}
+function tick(){if(pend&&Date.now()-pendT>25000)hidePill();const rate=window.UIOpt?UIOpt.sitcomRate():1;/* 설정 › 시트콤 자동 장면 빈도 */if(!pend&&rate>0&&Date.now()-warm>90000&&Math.random()<0.12*rate)trigger();}
 
 /* ── 도감 ── */
 function open(tab){const g=K.G();if(!g)return;tab=tab||"eps";const s=S();const seenN=Object.keys(s.seen).length;

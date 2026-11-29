@@ -302,7 +302,7 @@ function build3D(){const sc=G.scene;
   const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.9,0.9,70,14,1,true),new THREE.MeshBasicMaterial({map:bt,color:0xffffff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false,toneMapped:false}));beam.position.y=35;
   const gem=new THREE.Mesh(new THREE.OctahedronGeometry(1.7,0),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.95,fog:false,toneMapped:false}));
   const ring=new THREE.Mesh(new THREE.RingGeometry(2.6,3.4,40),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.8,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false,toneMapped:false}));ring.rotation.x=-Math.PI/2;
-  marker.add(beam,gem,ring);marker.userData={beam,gem,ring};sc.add(marker);}
+  marker.add(beam,gem,ring);marker.userData={beam,gem,ring};sc.add(marker);window.Labels&&Labels.register("marker",marker);}
 function draw3D(now){if(!trail)return;const P=G.P,it=current();
   const hide=!it||(G.SM&&G.SM.on);
   // 바닥 화살표 (앞 110m만)

@@ -72,7 +72,7 @@ K.pondMat=function(){const r=K.ripple().clone();r.needsUpdate=true;r.repeat.set(
   const m=new T.MeshStandardMaterial({color:0x2a3a30,roughness:0.06,metalness:0.6,normalMap:r,normalScale:new T.Vector2(0.18,0.18),polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
   m.customProgramCacheKey=()=>"natkit-pond";m.userData.rip=r;return m;};
 K.streamMat=function(){const r=K.ripple().clone();r.needsUpdate=true;
-  const m=new T.MeshStandardMaterial({color:0x6f8f8a,roughness:0.12,metalness:0.35,normalMap:r,normalScale:new T.Vector2(0.45,0.45),transparent:true,opacity:0.82,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6});
+  const m=new T.MeshStandardMaterial({color:0x9bbcbd,roughness:0.1,metalness:0.25,envMapIntensity:1.3,normalMap:r,normalScale:new T.Vector2(0.45,0.45),transparent:true,opacity:0.88,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6});
   m.customProgramCacheKey=()=>"natkit-stream";m.userData.rip=r;return m;};
 
 /* ───────── 아틀라스(안내판 글자) ───────── */

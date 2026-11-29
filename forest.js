@@ -119,8 +119,8 @@ const CAN={tex:null,U:null,mat:null,fn:null};
 const WXF={rain:false,heavy:false,k:0.12};addEventListener("gwanak:weather",e=>{const d=e.detail||{};WXF.rain=!!d.rain;WXF.heavy=!!d.heavy;});
 function cloudK(){const t=WXF.heavy?1:WXF.rain?0.85:0.12;WXF.k+=(t-WXF.k)*0.01;return WXF.k;}
 const SEA_CAN={// [밝은 활엽(연두), 짙은 활엽, 강조(꽃, 단풍), 침엽, 강조 비율, 앙상(겨울 회갈색) 0~1, 눈]
-  spring:["#8fc05a","#3f7a35","#e8c3cf",  "#2f5230",0.02,0,0],
-  summer:["#7fa548","#2f5426","#9cbc5a",  "#2a4a2e",0.12,0,0],
+  spring:["#7d9c58","#3a5f37","#d9c3c9",  "#2c4630",0.02,0,0],
+  summer:["#6c8848","#2c4829","#87a05c",  "#283f2d",0.12,0,0],
   autumn:["#c98a3a","#8f5a2c","#d9b03a",  "#34502e",0.55,0,0],
   winter:["#8a7c6a","#6f6455","#9a8e7e",  "#2f452c",0.1,1,0.55]};
 /* 마스크 텍스처 하나(8m 칸 RGBA8): R 지붕 색 무게, G 들어 올림 무게, B 지형 곡률(128 = 평평, 밝음 = 능선, 어두움 = 골짜기),
@@ -258,16 +258,19 @@ const FS_COLOR=`
       gwAcc = smoothstep( 0.86 - gwFS.x * 0.5, 0.9 - gwFS.x * 0.5, gwFVN( gwP * 0.035 + 9.1 ) ); }
     // 큰 얼룩: 연두 무리와 짙은 무리(수십 m) + 세포마다 흔들림
     float gwBlob = smoothstep( 0.3, 0.75, gwStand * 0.75 + fract( gwSel * 3.7 ) * 0.25 );
-    vec3 gwBroad = mix( mix( gwCb, gwCa, gwBlob ), gwCc, gwAcc );
+    vec3 gwBroad = mix( mix( gwCb, gwCa, 0.18 + gwBlob * 0.55 ), gwCc, gwAcc );
     gwCol = mix( gwBroad, gwCp, gwPine );
     vec3 gwAvg = mix( mix( gwCb, gwCa, 0.25 + 0.5 * gwStand ), gwCp, 0.3 ) * 0.85;
     gwCol = mix( gwCol * gwAO, gwAvg, gwFar * mix( 0.7, 0.3, gwPh ) );
-    gwCol *= clamp( 1.0 + gwCurv * 0.55, 0.6, 1.3 ); // 골짜기 어둡게, 능선 밝게
+    gwCol *= clamp( 1.0 + gwCurv * 0.7, 0.55, 1.3 ); // 골짜기 어둡게, 능선 밝게
+    { float gwLu = dot( gwCol, vec3( 0.3, 0.59, 0.11 ) ); gwCol = mix( vec3( gwLu ), gwCol, 0.8 ); // 형광 초록 줄이기(QA 2026-11-29)
+      gwCol = mix( gwCol, mix( vec3( gwLu ), gwCol, 0.55 ) * vec3( 0.93, 0.99, 1.08 ), smoothstep( 300.0, 1600.0, gwD ) * 0.45 ); }
     // 발밑(카메라 18m 안)만 조금 숲 바닥(낙엽, 그늘) 쪽으로. 숲 안쪽은 가까이서도 지붕 무늬 그대로(나무 오브젝트 없음)
     float gwNear = 0.4 * ( 1.0 - smoothstep( 4.0, 18.0, gwD ) );
-    vec3 gwFloor = mix( diffuseColor.rgb * vec3( 0.62, 0.6, 0.5 ), gwCb * 0.55 + vec3( 0.05, 0.035, 0.02 ), 0.5 );
+    vec3 gwFloor = mix( diffuseColor.rgb * vec3( 0.78, 0.76, 0.66 ), gwCb * 0.7 + vec3( 0.06, 0.045, 0.03 ), 0.5 );
     // 사진 세부: 평균이 1 인 비율이라 계절, 얼룩 색은 유지. 사진의 노란 잎 끝, 검은 틈이 그대로 산다
-    vec3 gwLin = pow( gwCol, vec3( 2.2 ) ) * mix( vec3( 1.0 ), gwPhD, gwPh );
+    vec3 gwPhS = mix( vec3( dot( gwPhD, vec3( 0.333 ) ) ), gwPhD, 0.7 );
+    vec3 gwLin = pow( gwCol, vec3( 2.2 ) ) * mix( vec3( 1.0 ), gwPhS, gwPh );
     // 겨울 눈: 위를 향한 면(사진일 땐 밝은 수관 끝), 침엽 아닌 곳에
     float gwUp = mix( smoothstep( 0.55, 0.95, gwCanN.y ), smoothstep( 0.9, 1.7, dot( gwPhD, vec3( 0.33 ) ) ), gwPh );
     gwLin = mix( gwLin, vec3( 0.86, 0.9, 0.95 ), gwFS.z * gwUp * ( 1.0 - gwPine * 0.6 ) * ( 1.0 - gwNear ) );
@@ -303,7 +306,7 @@ const CARVE=[];API.carve=function(list){if(list&&list.length)CARVE.push(list);if
 function applyCarve(){const tx=CAN.tex;if(!tx||!CARVE.length||!M.ok)return;const a=tx.image.data,W2=tx.image.width,H2=tx.image.height,C2=M.CS*2;
   for(const list of CARVE.splice(0))for(const q of list){const x=q[0],z=q[1],r=q[2]||4,R2=r+C2;
     const i0=Math.max(0,Math.floor((x-R2-M.X0)/C2)),i1=Math.min(W2-1,Math.ceil((x+R2-M.X0)/C2)),j0=Math.max(0,Math.floor((z-R2-M.Z0)/C2)),j1=Math.min(H2-1,Math.ceil((z+R2-M.Z0)/C2));
-    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const d=Math.hypot(M.X0+(i+.5)*C2-x,M.Z0+(j+.5)*C2-z),k=sstep(r*0.5,R2,d),o=(j*W2+i)*4+1;if(k<1)a[o]=Math.min(a[o],Math.round(a[o]*k));}}
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const d=Math.hypot(M.X0+(i+.5)*C2-x,M.Z0+(j+.5)*C2-z),k=sstep(r,R2+C2*0.5,d),o=(j*W2+i)*4+1;if(k<1)a[o]=Math.min(a[o],Math.round(a[o]*k));}}
   tx.needsUpdate=true;ST.carved=(ST.carved||0)+1;}
 function canopyPatch(G){const R=G.renderer;let gm=null;G.scene.traverse(o=>{if(gm||!o.isMesh||!o.geometry||!o.geometry.parameters)return;const p=o.geometry.parameters;if(o.geometry.type==="PlaneGeometry"&&p.width>800&&p.height>800&&o.material&&o.material.map)gm=o;});
   if(!gm)return false;CAN.mesh=gm;const mat=gm.material;if(!CAN.tex){CAN.tex=canopyTex(R);applyCarve();}

@@ -21,6 +21,7 @@ const TABS=[
  {id:"bag",n:"가방·장비",k:"I",c:"#e7ae73"},
  {id:"skills",n:"스킬",k:"K",c:"#5ec2b0"},
  {id:"quests",n:"퀘스트",k:"Q",c:"#7f9cff"},
+ {id:"journey",n:"여정",k:"",c:"#e9776b"},// 학기 여정·이야기·졸업 앨범·기록 (core-loop.js가 render.journey를 채운다)
  {id:"ach",n:"업적·칭호",k:"",c:"#ffd36b"},
  {id:"party",n:"동료",k:"",c:"#ff8fc4"},
  {id:"craft",n:"제작",k:"",c:"#c9a06b"},
@@ -118,6 +119,7 @@ const btn=(label,fn,pri)=>{const b=document.createElement("button");b.type="butt
 const SN={STA:"체력",INT:"지능",CHA:"매력",LUK:"운"};
 const SLOTN={head:"머리",body:"몸",feet:"발",acc:"장신구"};
 const R={
+ journey(body){const C=window.CoreLoop;if(C&&C.render)C.render(body,"pass");else body.innerHTML=`<p class="gm-empty">여정을 불러오는 중이에요.</p>`;},
  char(body){const a=A(),x=X(),P=G.P;const r=a&&a.R;const ro=a&&r?a.ROLES[r.role]:null;
    const need=a&&a.need?a.need():100;const pct=r?Math.min(100,Math.round(100*r.xp/need)):0;
    const title=window.__rpgs&&__rpgs.title;

@@ -306,6 +306,10 @@
     "fossil": {
      "n": "화석 선배라고 알아? 그 사람 학번은 내가 예언 못 해. 우주의 비밀이야.",
      "en": "Know Fossil? I cannot prophesy his class year. That's a cosmic secret."
+    },
+    "duck": {
+     "n": "오리 통역사 말로는 오리 적중률이 70%래. 오리한테 지다니. 다음 생엔 오리로 태어나서 예언할 거야.",
+     "en": "The duck interpreter says ducks are 70% accurate. Beaten by a duck. Next life, I'm coming back as a duck oracle."
     }
    }
   },
@@ -1304,6 +1308,10 @@
     "sugang": {
      "n": "0.01초 걔? 착한 놈이야. 나는 종이 수강신청 시절에도 늦었어. 우리 둘이 합치면 0.02초 늦지.",
      "en": "The 0.01-second kid? Good kid. I was late even in the paper registration days. Together we're 0.02 seconds late."
+    },
+    "duck": {
+     "n": "통역사 친구한테 내 옛날 오리어가 사투리래. 내가 신입생 땐 오리들이 다 그렇게 말했다고.",
+     "en": "The interpreter says my Duckish is a dialect. Back in my freshman days, all the ducks talked like that."
     }
    }
   },
@@ -1591,6 +1599,331 @@
     "shuttle": {
      "n": "셔틀 할머니한테 서버 시간 맞추는 법 배웠어. 할머니 시계가 서버보다 정확해.",
      "en": "Shuttle Granny taught me to sync to server time. Her watch is more accurate than the server."
+    },
+    "duck": {
+     "n": "오리들 반응 속도가 나보다 빠르대. 빵 던지면 0.008초. 나는 0.01초. 졌다.",
+     "en": "Apparently ducks have faster reflexes than me. Throw bread: 0.008 seconds. Me: 0.01. I lose."
+    }
+   }
+  },
+  {
+   "id": "duck",
+   "name": {
+    "n": "자하연 오리 통역사",
+    "en": "The Jahayeon Duck Interpreter"
+   },
+   "tag": {
+    "n": "꽥 → 한국어",
+    "en": "Quack → English"
+   },
+   "hintE": {
+    "n": "오리 말 통역 듣기",
+    "en": "Get a duck translation"
+   },
+   "emoji": "🦆",
+   "anim": "shake",
+   "look": {
+    "kind": "grad",
+    "top": "#f0c419",
+    "bot": "#3b5b8a",
+    "extra": [
+     "sunhat",
+     "glasses",
+     "book",
+     "raincoat"
+    ],
+    "accc": "#f2c94c"
+   },
+   "haunts": [
+    {
+     "at": "a:자하연",
+     "h": [
+      9,
+      17
+     ],
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "at": "a:자하연",
+     "h": [
+      7,
+      19
+     ],
+     "wx": "rain"
+    }
+   ],
+   "hint": {
+    "n": "평일 낮 자하연 연못가에 노란 비옷을 입고 오리 말을 받아 적는 사람이 있다던데. 비 오면 더 오래 있대.",
+    "en": "On weekdays, someone in a yellow raincoat by Jahayeon pond takes dictation from ducks. Stays longer when it rains."
+   },
+   "intro": {
+    "n": "잠깐, 움직이지 마세요. 방금 저 오리가 말했어요. '꽥.' 번역하면… '당신 신발 끈 풀렸어요. 그리고 그 과자 봉지, 저는 다 봤습니다.'",
+    "en": "Wait, don't move. That duck just spoke. 'Quack.' Translation: 'Your shoelace is untied. Also, I saw the snack bag. I see everything.'"
+   },
+   "calls": [
+    {
+     "n": "꽥 (번역: 오늘 수면이 아주 반짝입니다)",
+     "en": "Quack (translation: the pond is extra sparkly today)"
+    },
+    {
+     "n": "저 오리 지금 교수님 흉내 내는 중이에요",
+     "en": "That duck is doing an impression of a professor"
+    },
+    {
+     "n": "오리어 1급 자격증 보유",
+     "en": "Certified Level 1 Duckish interpreter"
+    },
+    {
+     "n": "빵 주지 마세요. 오리가 다이어트 중이에요",
+     "en": "Please don't feed them bread. They're on a diet"
+    }
+   ],
+   "greet": [
+    [
+     {
+      "n": "저는 오리어 통역사예요. 석사 논문 주제가 '꽥의 억양 연구'였어요. 심사 위원 중 한 분이 오리였죠.",
+      "en": "I'm a Duckish interpreter. My master's thesis was 'Intonation in the Quack.' One of my committee members was a duck."
+     },
+     {
+      "n": "오리는 하루에 평균 사백 번 꽥 해요. 그중 삼백 번이 불평이에요.",
+      "en": "A duck quacks about four hundred times a day. Three hundred of those are complaints."
+     }
+    ],
+    [
+     {
+      "n": "어서 오세요. 오리들이 당신 얘기를 해요. '그 사람, 빵은 안 주지만 인사는 잘해.'",
+      "en": "Welcome back. The ducks have been talking about you. 'Never brings bread, but very polite.'"
+     },
+     {
+      "n": "오늘 연못 회의 안건은 '벤치 밑 과자 부스러기 분배 문제'예요. 세 시간째 결론이 안 나요.",
+      "en": "Today's pond meeting agenda: 'Redistribution of crumbs under the bench.' Three hours in, no consensus."
+     }
+    ],
+    [
+     {
+      "n": "당신 오리 이름 생겼어요. '꽥꽥 꽤액'. 번역하면 '빵 안 주는 착한 사람'.",
+      "en": "You have a duck name now. 'Quack-quack quaaack.' Translation: 'The nice one who doesn't bring bread.'"
+     },
+     {
+      "n": "어제 오리가 저한테 '너는 왜 날지 않아?'라고 물었어요. 대답을 못 했어요. 학위가 있는데도요.",
+      "en": "Yesterday a duck asked me, 'Why don't you fly?' I had no answer. Despite my degree."
+     }
+    ],
+    [
+     {
+      "n": "친구니까 고백할게요. 저 사실 오리어를 반만 알아요. 나머지 반은 분위기로 번역해요. 근데 오리들도 그래요.",
+      "en": "As a friend, I'll confess: I only understand half of Duckish. The other half I translate by vibes. So do the ducks."
+     },
+     {
+      "n": "오리들이 당신을 명예 오리로 추대했어요. 투표는 꽥 3, 꽥꽥 1, 기권 1. 기권한 오리는 자고 있었어요.",
+      "en": "The ducks have named you an honorary duck. Vote: 3 quacks, 1 double-quack, 1 abstention. The abstainer was asleep."
+     }
+    ]
+   ],
+   "react": {
+    "rain": [
+     {
+      "n": "비다! 오리들이 신났어요. 번역: '드디어 우리 날씨다. 인간들은 우산 쓰고 다녀라. 수고.'",
+      "en": "Rain! The ducks are thrilled. Translation: 'Finally, our weather. Humans, enjoy your umbrellas. Good luck.'"
+     }
+    ],
+    "exam": [
+     {
+      "n": "시험 기간엔 오리들도 조용해요. 학생들이 연못 보면서 멍 때리니까 배려하는 거래요. 진짜예요. 아마.",
+      "en": "During exams, even the ducks keep it down. Students come here to stare blankly at the pond, and the ducks respect that. Really. Probably."
+     }
+    ],
+    "weekend": [
+     {
+      "n": "주말엔 사람이 없어서 오리들이 벤치에 앉아요. 다리를 꼬고. 못 믿겠죠.",
+      "en": "On weekends there are no people, so the ducks sit on the benches. Legs crossed. You don't believe me."
+     }
+    ],
+    "role:prof": [
+     {
+      "n": "교수님, 저 오리가 지금 '저분 수업 들어 봤는데 출석을 너무 자주 불러'라고 하네요. 번역은 제 책임이 아닙니다.",
+      "en": "Professor, that duck says, 'I took his class. Too many roll calls.' I take no responsibility for translations."
+     }
+    ],
+    "role:butler": [
+     {
+      "n": "고양이 냄새가 나요. 오리들이 경계해요. 번역: '저 사람… 그쪽 편이야.'",
+      "en": "You smell like cats. The ducks are on alert. Translation: 'That one... is with THEM.'"
+     }
+    ]
+   },
+   "gift": {
+    "label": {
+     "n": "오리용 채소 사료 사 드리기",
+     "en": "Buy duck-safe veggie pellets"
+    },
+    "cost": 1500,
+    "thanks": [
+     {
+      "n": "오리들이 줄을 섰어요! 번역: '이건 빵보다 건강하다. 하지만 빵이 그립다.' 고마워요.",
+      "en": "The ducks lined up! Translation: 'This is healthier than bread. We miss bread.' Thank you."
+     },
+     {
+      "n": "맨 앞 오리가 꽥 했어요. 번역: '감사합니다. 영수증 주세요.' 장부 쓰는 오리예요.",
+      "en": "The lead duck quacked. Translation: 'Thank you. Receipt, please.' She does the accounts."
+     }
+    ]
+   },
+   "quest": {
+    "kind": "visit",
+    "emoji": "✉️",
+    "minLv": 1,
+    "offer": {
+     "n": "오리의 편지 전해 주기",
+     "en": "Deliver a letter from the ducks"
+    },
+    "again": {
+     "n": "오늘도 연못 우편 배달",
+     "en": "Pond mail run"
+    },
+    "locked": {
+     "n": "오리들이 아직 당신을 잘 몰라요. 번역: '두 번은 와야 믿는다.'",
+     "en": "The ducks don't know you well yet. Translation: 'Come twice. Then we'll talk.'"
+    },
+    "start": {
+     "n": "오리 대표가 버들골 고양이 까망이한테 할 말이 있대요. 내용은 '연못가 벤치 오후 자리, 협상하자'. 꽥 세 번, 꽥 한 번이에요. 외워요. 꽥꽥꽥, 꽥.",
+     "en": "The duck delegate has a message for Kkamang, the cat at Beodeulgol: 'Let's negotiate the afternoon bench.' It goes quack-quack-quack, quack. Memorize it."
+    },
+    "steps": [
+     {
+      "at": "cat:까망",
+      "r": 8,
+      "label": {
+       "n": "버들골 까망이에게 꽥꽥꽥, 꽥 전하기",
+       "en": "Deliver 'quack-quack-quack, quack' to Kkamang"
+      },
+      "arrive": {
+       "n": "까망이 앞에서 꽥꽥꽥, 꽥 했다. 지나가던 사람이 쳐다본다. 까망이는 한참 보더니 대답했다. \"…꽥.\"",
+       "en": "You quack-quack-quack, quack at Kkamang. A passerby stares. Kkamang considers this for a long while, then replies: \"...Quack.\""
+      }
+     }
+    ],
+    "end": {
+     "n": "까망이가 '꽥'이라고 했다고요? …큰일이네요. 저 고양이, 오리어를 할 줄 알아요. 지금까지 연못 회의를 다 엿들었던 거예요. 번역: '협상 수락. 단, 화요일은 내 자리.' 이거 받아요. 오리 대표가 고맙대요. 등에 업는 오리 인형인데, 대표 본인이 모델이에요.",
+     "en": "Kkamang said 'quack'? ...This is bad. That cat speaks Duckish. It's been eavesdropping on every pond meeting. Translation: 'Deal accepted. But Tuesdays are mine.' Here, the delegate says thanks. A piggyback duck plush, modeled on the delegate herself."
+    },
+    "endAgain": {
+     "n": "답장 왔어요. 번역: '화요일 협상은 아직 결렬. 회의는 계속된다.' 연못 정치는 끝이 없어요.",
+     "en": "Reply received. Translation: 'Tuesday talks remain deadlocked. The meeting continues.' Pond politics never end."
+    },
+    "reward": {
+     "xp": 110,
+     "pay": 2000,
+     "title": {
+      "n": "명예 오리",
+      "en": "Honorary Duck"
+     },
+     "cos": "duckpack",
+     "keep": {
+      "n": {
+       "n": "오리어 단어장",
+       "en": "Duckish Phrasebook"
+      },
+      "d": {
+       "n": "모든 쪽에 '꽥'만 적혀 있다. 억양 표시가 다르다고 한다.",
+       "en": "Every page just says 'quack'. Apparently the accent marks are different."
+      }
+     }
+    },
+    "daily": {
+     "xp": 30
+    }
+   },
+   "extras": [
+    {
+     "kind": "quack",
+     "emoji": "🦆",
+     "label": {
+      "n": "방금 오리가 뭐래요?",
+      "en": "What did that duck just say?"
+     },
+     "quacks": [
+      {
+       "duck": {
+        "n": "꽥.",
+        "en": "Quack."
+       },
+       "t": {
+        "n": "'관계자 외 출입 금지. 여기 관계자는 오리입니다.'",
+        "en": "'Authorized personnel only. The personnel are ducks.'"
+       }
+      },
+      {
+       "duck": {
+        "n": "꽤애액!",
+        "en": "QUAAACK!"
+       },
+       "t": {
+        "n": "'누가 내 자리에 낙엽 놨어. 범인은 바람이다. 바람 나와.'",
+        "en": "'Who put a leaf in my spot? It was the wind. Wind, show yourself.'"
+       }
+      },
+      {
+       "duck": {
+        "n": "꽥 꽥.",
+        "en": "Quack quack."
+       },
+       "t": {
+        "n": "'점심 메뉴 뭐냐. 우리는 늘 수초다. 부럽냐.'",
+        "en": "'What's for lunch? We always have pond weed. Jealous?'"
+       }
+      },
+      {
+       "duck": {
+        "n": "…꽥?",
+        "en": "...Quack?"
+       },
+       "t": {
+        "n": "'저 인간 왜 혼잣말하냐.' 저요? 아, 저요.",
+        "en": "'Why is that human talking to herself?' Me? Oh. Me."
+       }
+      },
+      {
+       "duck": {
+        "n": "꽥꽥꽥꽥꽥.",
+        "en": "Quackquackquackquackquack."
+       },
+       "t": {
+        "n": "'과제 다 했냐. 우리는 할 과제가 없다. 대신 날 수 있다. 너는?'",
+        "en": "'Finished your assignment? We don't have assignments. We can fly instead. Can you?'"
+       }
+      },
+      {
+       "duck": {
+        "n": "꽥~",
+        "en": "Quack~"
+       },
+       "t": {
+        "n": "'오늘 물 온도 18도. 수영하기 딱 좋음. 사람은 들어오지 마.'",
+        "en": "'Water temp 18 degrees. Perfect for swimming. Humans, stay out.'"
+       }
+      }
+     ]
+    }
+   ],
+   "about": {
+    "menu": {
+     "n": "오리들이 메뉴 예언가를 좋아해요. 그 사람 예언이 오리들 예측보다 못하거든요. 오리들은 70%예요.",
+     "en": "The ducks love the menu oracle. His predictions are worse than theirs. The ducks are at 70%."
+    },
+    "seat": {
+     "n": "도서관 자리 아저씨가 '연못 자리 생태계' 강의를 해 달래요. 오리들이 수강료로 빵을 요구했어요. 협상 중이에요.",
+     "en": "The library seat man wants a lecture on 'pond seating ecology'. The ducks want bread as tuition. Negotiations ongoing."
+    },
+    "fossil": {
+     "n": "화석 선배는 오리어를 '옛날 오리어'로 해요. 오리들이 사투리라고 웃어요.",
+     "en": "Fossil speaks 'old Duckish'. The ducks giggle and call it a dialect."
     }
    }
   }

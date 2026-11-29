@@ -261,7 +261,7 @@ function facMat(dong,fe,fallback){const m=new T.MeshLambertMaterial({color:"#fff
       m.map=t;m.emissiveMap=e;m.color.set("#ffffff");const gl=fe.glass===true?0.35:+fe.glass||0;
       if(gl>0&&API._env){m.envMap=API._env;m.combine=T.MixOperation;m.specularMap=sp;m.userData.refl=Math.min(0.6,gl);m.reflectivity=m.userData.refl;}
       m.needsUpdate=true;API.stats.facLoaded=(API.stats.facLoaded||0)+1;}catch(err){console.warn("[buildings] facade",dong,err);}};
-  im.onerror=()=>{API.stats.facFail=(API.stats.facFail||0)+1;};im.src=FAC_DIR+fe.file;return m;}
+  im.onerror=()=>{API.stats.facFail=(API.stats.facFail||0)+1;};im.src=/^tex\//.test(fe.file)?fe.file:FAC_DIR+fe.file;return m;}
 
 function run(G){
   const t0=performance.now();const B=G.B,MATS=G.MATS,scene=G.scene,hAt=G.hAt;

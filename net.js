@@ -150,6 +150,16 @@ function randomSpot(seed) {
   if (!spotPool) { spotPool = []; for (const b of G.B || []) { if (!b.inCampus) continue; const n = b.door != null && G.NODES[b.door]; spotPool.push({ at: n ? [n[0], n[1]] : [b.c[0], b.c[1]], b: b.label || b.name || "캠퍼스" }); } if (!spotPool.length) spotPool.push({ at: [G.GATE[0], G.GATE[1]], b: "정문" }); }
   return spotPool[seed % spotPool.length];
 }
+function poolOf(list) { const out = []; for (const b of list || []) { if (!b) continue; const n = b.door != null && G.NODES[b.door]; out.push({ at: n ? [n[0], n[1]] : [b.c[0], b.c[1]], b: b.label || b.name || "캠퍼스" }); } return out; }
+let altPools = null;
+function altSpot(name, role, r) {
+  if (!altPools) altPools = { food: poolOf(G.FOODS), lib: poolOf(G.LIBS), lect: poolOf(G.LECTS), club: poolOf(G.CLUBS) };
+  const pick = a => a && a.length ? a[(r >>> 4) % a.length] : null;
+  if (name === "학생회관") return pick(altPools.food.length ? altPools.food : null);
+  if (name === "중앙도서관") return pick(altPools.lib.length > 1 ? altPools.lib : altPools.lect);
+  if (name === "행정관" && role !== "staff" && role !== "prof") return pick(altPools.lect);
+  return null;
+}
 const WANDER = ["산책", "구경", "친구 기다리는 중", "사진 찍는 중", "쉬는 중", "길 찾는 중", "간식 먹는 중"];
 function offlineState(c, tmin) {
   const day = Math.floor(tmin / 1440), base = c.sched && c.sched.length ? c.sched : (c._ds || (c._ds = defaultSched(c)));
@@ -157,6 +167,9 @@ function offlineState(c, tmin) {
     c._sday = day;
     c._sch = base.map((s, i) => { const r = hash(c.id + ":" + day + ":" + i), jit = (r % 41) - 20;
       let at = place(s.b), b = s.b, what = s.what;
+      // 학생회관, 중앙도서관, 행정관(아크로폴리스 둘레)으로 몰리지 않게: 같은 종류의 다른 건물로 날마다 흩는다
+      const alt = altSpot(s.b, c.role, r);
+      if (alt && r % 100 < 75) { at = alt.at; b = alt.b; }
       if (!at || r % 100 < 30) { const sp = randomSpot(hash(c.id + "/" + day + "/" + i)); at = sp.at; b = sp.b; what = WANDER[(r >>> 8) % WANDER.length]; }
       return { ...s, b, what, t: ((s.h * 60 + s.m + jit) + 1440) % 1440, at }; }).filter(s => s.at).sort((p, q) => p.t - q.t);
   }
@@ -169,7 +182,7 @@ function offlineState(c, tmin) {
   const el = ((now - cur.t) + 1440) % 1440;
   const p = pathBetween(prev.at, cur.at), travel = clamp(p.len / 75, 2, 25);   // 분당 75m
   if (el < travel && p.len > 8) { const [x, z, yaw] = along(p, el / travel); return { x, z, yaw, mv: true, what: cur.b + "로 가는 중" }; }
-  const ang = (hh % 628) / 100 + now * 0.07, r = 4 + (hh % 19);
+  const ang = (hh % 628) / 100 + now * 0.07, r = 6 + (hh % 27);
   const sleep = i === sched.length - 1 && (now >= 24 * 60 - 30 || now < sched[0].t) && /귀가|퇴근/.test(cur.what || "");
   return { x: cur.at[0] + Math.cos(ang) * r, z: cur.at[1] + Math.sin(ang) * r, yaw: ang + Math.PI / 2, mv: !sleep && (hh + Math.floor(now)) % 5 === 0, what: sleep ? "💤 자는 중" : `${cur.b}에서 ${cur.what || "시간 보내는 중"}`, sleep };
 }

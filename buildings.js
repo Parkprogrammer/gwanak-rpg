@@ -76,6 +76,8 @@ const LANDMARK={
  // 관악사 901동: 황갈색 벽돌, 흰 창틀 작은 창. 근거: 공용 '관악사 전경.jpg' (Snudormcomp, CC BY-SA 3.0)
  "901":{wall:"tan",trim:"warm",ok:"확인(외벽), 층수 미확인"},
  "301":{mast:2,ok:"추정(안테나)"},"302":{mast:3,ok:"추정(안테나)"},
+ // 해동첨단공학관(303, 2024 신축, 신축·누락 건물 스레드): 1층 필로티(캠퍼스맵 '303동 주차장 지상1층') + 들인 유리 로비, 외벽은 tex/facades 303(추정)
+ "303":{recess:{fl:1,d:3.5,col:7.5,mat:"glass",colMat:"light",colW:0.8},trim:"light",canopyNo:true,ok:"추정(1층 필로티=캠퍼스맵 주차장 층)"},
 };
 
 let sd=1;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};

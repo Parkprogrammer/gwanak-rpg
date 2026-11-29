@@ -1,0 +1,32 @@
+{
+ "_about": "OSM에 아직 없는 서울대 관악캠퍼스 건물(신축 등). tools/add_extra_buildings.py 가 campus.json 의 b 배열에 덧붙인다(같은 동번호가 이미 있으면 건너뜀, OSM에 생기면 자동으로 OSM 쪽이 이김). build_campus.py 도 마지막에 이 파일을 합친다. 좌표: 원점 126.951E 37.462N 미터, x 동쪽 z 남쪽. 확인 안 되는 건물은 넣지 않는다.",
+ "b": [
+  {
+   "n": "해동첨단공학관",
+   "d": "303",
+   "al": null,
+   "en": "Haedong Advanced Engineering Center",
+   "fl": 7,
+   "h": 30.0,
+   "hs": "news+추정",
+   "p": [[48.0, 1265.0], [80.0, 1265.0], [80.0, 1306.0], [73.0, 1306.0], [73.0, 1320.0], [48.0, 1320.0]],
+   "k": "lab",
+   "in": true,
+   "mat": null,
+   "col": null,
+   "rcol": null,
+   "_src": {
+    "completed": "2024-04-25 준공식",
+    "location": "map.snu.ac.kr 검색 '303동': 공과대학 해동첨단공학관(303동) 37.450376N 126.951799E, 1층 엘리베이터 37.450144N 126.951665E, '303동 해동학술첨단공학관 주차장 지상1층'. 옛 301동 앞 주차장(OSM parking) 동쪽, 윗공대 구름다리 북쪽 끝",
+    "floors_height": "지상 7층, 높이 30m, 연면적 약 1만㎡(9,997㎡), 대지 12,881㎡, RC+낙엽송 글루램 목구조(중정 7층), 외벽 OSC 유닛 모듈 — 뉴데일리 2024-04-29, 아시아경제 2024-04-25, Canada Wood, 서울공대 해동첨단공학센터 소개",
+    "footprint": "추정: OSM·공개 측량 윤곽 없음. 캠퍼스맵 점 2개·주변 길(동쪽 공대 순환로 x≈86, 북쪽 301동 정류장)·연면적/층수로 약 32x55m",
+    "urls": ["https://biz.newdaily.co.kr/site/data/html/2024/04/29/2024042900115.amp.html", "https://view.asiae.co.kr/en/article/2024042509470967393", "https://canadawood.org/?p=4778", "https://eng.snu.ac.kr/en/about/support-facilities/haedong-advanced-engineering-center", "https://map.snu.ac.kr/"]
+   }
+  }
+ ],
+ "_not_added": {
+  "73 문화관": "2025-07-03 기존 건물 해체·새문화관(뉴하우스) 착공(서울대 문화예술원 뉴스레터 newhouse.stibee.com/p/45). 준공 전이라 넣지 않음. OSM은 construction 면",
+  "31~32동 증개축·간호대학 이전": "2025-10-14 기공, 준공 예정 2030-09(대학저널 dhnews 2025-10-22). 미준공",
+  "로보틱스 연구동": "해동첨단공학관 뒤 주차장 일부, 2027 착공 예정(한국경제 2026-08-12). 미착공"
+ }
+}

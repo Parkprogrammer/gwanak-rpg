@@ -726,7 +726,7 @@ function renderBuildingCard(b){
   const inside=npcs.filter(n=>n.loc===b);
   let html="";
   if(ph)html+=`<figure><img src="${esc(ph.file)}" alt="${esc(ph.alt||b.label)}"><figcaption>${esc(ph.title)} · ${esc(ph.artist)} · ${esc(ph.lic)} · 위키미디어 공용</figcaption></figure>`;
-  const HS={height:"OSM 높이",levels:"OSM 층수",snumap:"캠퍼스맵 층 정보","snumap+default":"캠퍼스맵 + 추정",default:"추정"};
+  const HS={height:"OSM 높이",levels:"OSM 층수",snumap:"캠퍼스맵 층 정보","snumap+default":"캠퍼스맵 + 추정","news+추정":"보도자료 층수·높이, 윤곽 추정",default:"추정"};
   html+=`<dl class="bfacts">${b.dong?`<dt>동 번호</dt><dd>${esc(b.dong)}동${b.al.length?` (${b.al.map(esc).join(", ")}동 포함)`:""}</dd>`:""}${b.en?`<dt>영문</dt><dd>${esc(b.en)}</dd>`:""}<dt>용도</dt><dd>${esc(KIND[b.k]?KIND[b.k][1]:"건물")}</dd><dt>규모</dt><dd>지상 ${b.fl||"?"}층 · 높이 약 ${Math.round(b.h)}m <span class="note">(${HS[b.hs]||"추정"})</span></dd><dt>해발</dt><dd>${Math.round(b.ground+BASE)}m</dd><dt>지금 안에</dt><dd>${inside.length}명</dd></dl>`;
   const L=LECT_AT.get(b);if(L){const w=wday(),m=tmin%1440;const today=L.filter(x=>x.d===w);const now=today.filter(x=>m>=x.s-10&&m<x.e),next=today.filter(x=>x.s>m).slice(0,4);
     html+=`<p class="note">이 건물의 이번 학기 강의 ${new Set(L.map(x=>x.c)).size}개 · 오늘 ${today.length}회</p>`;

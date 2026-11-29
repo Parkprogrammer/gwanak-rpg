@@ -172,6 +172,9 @@ for nid,(lon,lat,tags) in nodes.items():
   po.append({'t':t,'n':tags.get('name'),'c':P(lon,lat)})
 out={'origin':[LON0,LAT0],'bounds':[x0,z0,x1,z1],'hm':{'n':G+1,'v':hm},'b':out_b,'r':rs,'a':ar,'poi':po,'campus':cb,
  'attr':'Map data © OpenStreetMap contributors (ODbL 1.0). Building numbers and floors: 서울대학교 캠퍼스맵(map.snu.ac.kr). Elevation: Mapzen Terrain Tiles on AWS (SRTM/NASA and others).'}
+# OSM에 아직 없는 신축 건물(tools/extra_buildings.json, 예: 303동 해동첨단공학관) 덧붙이기
+import os,sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from add_extra_buildings import merge;print('extra buildings',merge(out))
 json.dump(out,open('campus_new.json','w'),ensure_ascii=False,separators=(',',':'))
 print(len(out_b),len(rs),len(ar),len(po),x0,z0,x1,z1,min(hm),max(hm))
 print(collections.Counter(b['hs'] for b in out_b))

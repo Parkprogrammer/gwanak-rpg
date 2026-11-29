@@ -50,6 +50,14 @@ const tu=await p.evaluate(async()=>{const M=Memes;const bad=M.TUTOR.filter(t=>!M
   const after=c.textContent;return {bad,acts:acts.length,learned:Object.keys(M.S.tut||{}).length,shows:after.includes(t[5]),heard:!!M.S.heard[t[0]],again:M.S.tutDay!=null};});
 ok('유행어 과외: 낱말 12개가 밈 사전에 있고, 정답을 고르면 교수가 배운다',tu.bad.length===0&&tu.acts===3&&tu.learned===1&&tu.shows&&tu.heard,tu);
 await p.screenshot({path:OUT+'/qk-tutor.png'});
+// 일화(썰): NPC에게 '재밌는 얘기 없어요?'
+await calm();
+const ta=await p.evaluate(async()=>{const M=Memes,g=__g;const n=g.npcs.find(n=>n.vis&&!n.inside&&!n.isCat&&n.name)||g.npcs[0];const ids=new Set(M.TALES.map(t=>t[0]));
+  let cards=0;for(let i=0;i<5;i++){M.tale(n);await new Promise(r=>setTimeout(r,80));if(!document.getElementById('card').hidden)cards++;}
+  const heard=Object.keys(M.S.tales||{}).length;M.taleBook();await new Promise(r=>setTimeout(r,80));const book=document.getElementById('card').textContent;
+  const brag=JSON.stringify([M.TALES,M.JOKES,M.GAGS,Object.values(M.M)]).match(/전교 1등|수능 만점|과잠|학벌/g);
+  return {n:M.TALES.length,uniq:ids.size,cards,heard,book:book.includes('썰 수첩'),brag};});
+ok('일화: 36개 안팎, 하루 새 얘기 4개까지, 썰 수첩에 모임, 자랑 낱말 없음',ta.n>=30&&ta.uniq===ta.n&&ta.cards===5&&ta.heard===4&&ta.book&&!ta.brag,ta);
 ok('오류 없음',errs.length===0,errs.slice(0,5));
 }finally{await b.close();}
 const f=results.filter(x=>!x).length;console.log(`\n${results.length-f}/${results.length} pass`);process.exit(f?1:0);})();

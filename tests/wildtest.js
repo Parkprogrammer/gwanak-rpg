@@ -13,7 +13,7 @@ await p.waitForFunction(()=>{const l=document.getElementById('loading');return !
 const quiet=()=>p.evaluate(()=>{try{window.GameMenu&&GameMenu.hideTitle();}catch(_){}__g.closeCard();if(RPG._.R.queue)RPG._.R.queue.length=0;RPG._.R.nextEvt=1e12;if(__g.P.inside)__g.exitBuilding();if(__g.speed===0)__g.setSpeed(1);});
 await quiet();await p.waitForTimeout(300);
 const def=await p.evaluate(()=>{const W=__wild.WILD;return {n:W.length,models:W.filter(w=>!__wild.MODEL[w.id]).map(w=>w.id),noDog:!W.some(w=>/들개/.test(w.n)),box:!!document.getElementById('wild')};});
-ok('명단 75종 이상, 모두 3D 모양, 2D 대결 화면 없음',def.n>=75&&!def.models.length&&def.noDog&&!def.box,def);
+ok('명단 87종 이상, 모두 3D 모양, 2D 대결 화면 없음',def.n>=87&&!def.models.length&&def.noDog&&!def.box,def);
 
 const rl=await p.evaluate(()=>{const g=__g;g.closeCard();if(RPG._.R.queue)RPG._.R.queue.length=0;void __wild.why;__wild.cooldown=0;const x0=g.P.x;const R0=Math.random;Math.random=()=>0.01;__wild.walk=0;__wild.frame(0.016);for(let i=0;i<30&&!__wild.mons.length;i++){g.P.x+=5;__wild.frame(0.016);}Math.random=R0;
   const n=__wild.mons.length,inScene=__wild.mons.every(m=>m.g.parent===g.scene),sp=g.speed;g.P.x=x0;__wild.clear();return {n,inScene,sp,why:__wild.why};});
@@ -49,14 +49,14 @@ const catz=await p.evaluate(()=>{const W=__wild,o={};o.n=W.WILD.length;o.cats=W.
   const f=W.featured();o.ft=!!f&&f.tier!==3&&!f.peace;const or=Math.random;let hit=0;try{const P=__g.P,x0=P.x,z0=P.z;for(let i=0;i<400;i++)if(W.pickWild().id===f.id)hit++;}finally{Math.random=or;}o.hit=hit;
   W.clear&&W.clear();const m=W.spawn('m_dust',{shiny:false,size:1.27,near:true});o.size=!!m&&Math.abs(m.g.scale.x-1.27)<1e-6;if(m){m.hp=0;m.st='down';m.downAt=performance.now();m.forceReg=true;W.target&&(W.target.m=m);}
   return o;});
-ok('명단 75종, 분류 다섯(일상, 동물, 괴물 12, 요정 20, 전설), 괴물마다 모양과 혼잣말',catz.n>=75&&catz.cats.length===5&&catz.cats.every(n=>n>0)&&catz.cats[2]===12&&catz.cats[3]===20&&catz.mon,catz);
+ok('명단 87종, 분류 다섯(일상, 동물, 괴물 14, 요정 20, 전설), 괴물마다 모양과 혼잣말',catz.n>=87&&catz.cats.length===5&&catz.cats.every(n=>n>0)&&catz.cats[2]===14&&catz.cats[3]===20&&catz.mon,catz);
 ok('크기가 개체마다 다르게 적용된다',catz.size,catz);
 await p.evaluate(()=>{__wild.closeDex&&__wild.closeDex();__wild.openDex();});
 const dx2=await p.evaluate(()=>({tabs:document.querySelectorAll('#wl-dex .wl-tabs button').length,cats:document.querySelectorAll('#wl-dex .wl-cat').length,today:/오늘의 몬스터/.test(document.getElementById('wl-dex').innerText)}));
 await p.screenshot({path:OUT+'/wild-dex-cats.png'});
 await p.evaluate(()=>{document.querySelector('#wl-dex .wl-tabs button[data-c="mon"]').click();});
 const dx3=await p.evaluate(()=>({cats:document.querySelectorAll('#wl-dex .wl-cat').length,ents:document.querySelectorAll('#wl-dex .wl-ent').length}));
-ok('도감: 분류 탭 여섯, 구역 다섯, 오늘의 몬스터, 괴물 탭을 누르면 12칸',dx2.tabs===6&&dx2.cats===5&&dx2.today&&dx3.cats===1&&dx3.ents===12,{dx2,dx3});
+ok('도감: 분류 탭 여섯, 구역 다섯, 오늘의 몬스터, 괴물 탭을 누르면 14칸',dx2.tabs===6&&dx2.cats===5&&dx2.today&&dx3.cats===1&&dx3.ents===14,{dx2,dx3});
 // 서식지: 모든 상대가 캠퍼스 어딘가, 어느 때인가에는 나올 수 있어야 한다. 소문, 기척, 등록 난이도
 const hab=await p.evaluate(()=>{const W=__wild,P=__g.P,x0=P.x,z0=P.z,o={};const D=__g.D;const pts=[];for(const b of D.b)if(b.c)pts.push([b.c[0]+18,b.c[1]+18]);for(const q of D.poi)if(q.c)pts.push(q.c);for(const a of D.a)if(a.p&&a.p[0])pts.push(a.p[0]);
   for(const k of ['자운암','자하연','버들골','정문'])try{}catch(e){}
@@ -71,14 +71,17 @@ const hab=await p.evaluate(()=>{const W=__wild,P=__g.P,x0=P.x,z0=P.z,o={};const 
   const mk=id=>{W.clear();const m=W.spawn(id,{shiny:false,near:true});m.hp=0;m.st='down';return W.chance(m);};const sv=JSON.stringify(W.S.seen),rg=JSON.stringify(W.S.reg);
   o.c1=mk('m_dust');o.c3=mk('aplus');delete W.S.reg.m_dust;W.S.seen.m_dust=1;const a=mk('m_dust');W.S.seen.m_dust=1;W.clear();const m2=W.spawn('m_dust',{shiny:false,near:true});m2.hp=0;m2.st='down';W.S.seen.m_dust=6;o.fam=W.chance(m2)>W.chance(Object.assign(m2,{}))-1e-9;W.clear();
   const t=W.trace(true);o.trace=!!t;o.here=W.here().length;return o;});
-ok('75종 모두 캠퍼스 어딘가에서 나올 수 있다',hab.left.length===0,hab.left);
+ok('87종 모두 캠퍼스 어딘가에서 나올 수 있다',hab.left.length===0,hab.left);
 ok('한자리에서 나오는 종류는 일부뿐(돌아다녀야 모인다)',hab.mx<=30&&hab.avg<=16,{mx:hab.mx,avg:hab.avg});
-ok('소문이 75종 모두 있고 이름을 직접 말하지 않는다',hab.clue,hab);
+ok('소문이 87종 모두 있고 이름을 직접 말하지 않는다',hab.clue,hab);
 ok('전설은 쓰러뜨려도 사진이 잘 흔들린다',hab.c3<0.6&&hab.c3<hab.c1,{c1:hab.c1,c3:hab.c3});
 ok('기척: 지금 나올 수 있는 미등록 상대를 귀띔',hab.trace&&hab.here>=1,hab);
 await p.evaluate(()=>{__wild.closeDex&&__wild.closeDex();__wild.openDex();});
 const dx4=await p.evaluate(()=>{const t=document.getElementById('wl-dex').innerText;return {clue:/소문: /.test(t),here:/지금 이 자리/.test(t),hab:/서식지: /.test(t)};});
 ok('도감: 못 만난 상대는 소문만, 지금 이 자리 안내',dx4.clue&&dx4.here&&!dx4.hab,dx4);
+// 8차 새 얼굴 12종: 모델이 만들어지고 키가 알맞다
+const nw=await p.evaluate(()=>{const W=__wild,T=THREE,ids=['dpark','rimball','m_metro','atm','tomato','iced','seatbag','ribbon','lastbus','wetpaint','m_gains','traytower'],o={};for(const id of ids){try{const w=W.BY[id];const g=W.buildFoe(w,false);g.updateMatrixWorld(true);const b=new T.Box3().setFromObject(g.userData.inner);const k=g.userData.inner.scale.y||1;o[id]=+((b.max.y-b.min.y)/k).toFixed(2);}catch(e){o[id]='ERR '+e.message;}}return o;});
+ok('새 얼굴 12종 모델 생성, 키 0.7~2.4',Object.values(nw).every(v=>typeof v==='number'&&v>=.7&&v<=2.4),nw);
 ok('오류 없음',!errs.length,errs);
 }catch(e){console.log('FAIL exception',e.message);results.push(false);}finally{await b.close();}
 const pass=results.filter(Boolean).length;console.log(`${pass}/${results.length} passed`);process.exit(pass===results.length?0:1);})();

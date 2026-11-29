@@ -15,3 +15,4 @@ Youngjae 2026-11-29: 웹 공개로 많은 학생이 하게, 멀티플레이. "�
 Related: [[gwanak-rpg]] [[gwanak-ui-sound]]
 - 2026-11-29 02:26 UTC: 사용자 "지금 공개(실제 이름)" 승인. yj-yu/gwanak-rpg main에 push 완료. 프록시가 Pages API를 막아 사용자가 Settings→Pages→GitHub Actions를 직접 켜야 함. 다시 올릴 때: python3 /mnt/project-files/server/sync_repo.py /home/user/gwanak-rpg 후 commit/push. 서버 주소는 저장소 config.js의 GWANAK_SERVER.
 - 2026-11-29: 공개 주소 https://yj-yu.github.io/gwanak-rpg/ , 서버 wss://gwanak-world.youngjae4yu.workers.dev/ws (config.js에 넣음, Cloudflare가 저장소 server/를 자동 배포). 클라우드 세션 프록시는 github.io·workers.dev 접속을 막음(직접 확인 불가). 게임플레이 스레드가 아티팩트 새 버전마다 알려 주면 이 스레드가 sync_repo.py로 저장소 동기화.
+- 2026-11-29 02:53 UTC: 학번 로그인(입학연도-5자리, 신분별 첫 자리, PIN 4~6, 5회 실패 10분 잠금) 추가. 사용자가 다른 계정으로 옮기려 해서 저장소에 전 자료+HANDOFF.md를 넣고 최종 push(83e503b). 새 프로젝트는 이 저장소를 원본으로 씀.

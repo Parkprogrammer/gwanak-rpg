@@ -29,7 +29,7 @@
 | `project/data/` | OSM GeoJSON·고도·건물 번호 매칭 원본과 파이프라인(`project/data/pipeline/`) |
 | `project/prototype/` | 옛 2D 프로토타입과 회차별 구현 프롬프트 기록 `prompts.md` |
 | `project/docs/plan.md` | 게임 기획서 전문 |
-| `project/notes/` | 작업하며 남긴 노트(모듈별 구조, 결정, 출처, 주의점). 새 세션은 여기부터 읽으면 빠르다 |
+| `project/memory/` | 원래 프로젝트 메모리 원본(MEMORY.md 색인 + 주제별 파일: 모듈 구조, 결정, 출처, 주의점). 새 세션은 여기부터 읽으면 빠르다 |
 
 Pages 배포 때는 `server project tests tools docs HANDOFF.md`를 빼고 올린다.
 

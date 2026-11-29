@@ -1,0 +1,2088 @@
+{
+ "id": "p28_campus_parody",
+ "name": "캠퍼스 생활 패러디",
+ "about": "조별과제 잠수함, 마지막으로 하나만, 가방 군단, 학식 소믈리에, 셔틀 레이드, 리모컨 쟁탈전, 99퍼센트 업로드, 이상치 정령, 리뷰어 2번, 와이파이 신, 단톡방 999+. 모두 지어낸 이야기.",
+ "items": {
+  "pd_sommelier": {
+   "n": "학식 소믈리에 2급 자격증",
+   "slot": "acc",
+   "fx": {
+    "INT": 1,
+    "CHA": 1
+   },
+   "d": "학식 쿠폰 뒷면에 적힌 자격증. 특기: 매콤함 구분. 지능 +1, 매력 +1",
+   "en": {
+    "n": "Cafeteria Sommelier Level 2 Certificate",
+    "d": "A certificate written on the back of a cafeteria coupon. Specialty: telling spicy apart. INT +1, CHA +1"
+   }
+  },
+  "pd_wifi_charm": {
+   "n": "와이파이 부적",
+   "slot": "acc",
+   "fx": {
+    "LUK": 1
+   },
+   "d": "공유기 모양 부적. 신호가 한 칸 더 뜨는 기분이 든다. 기분만. 운 +1",
+   "en": {
+    "n": "Wi-Fi Charm",
+    "d": "A router-shaped charm. Feels like one extra bar. Only feels. LUK +1"
+   }
+  },
+  "pd_blanket": {
+   "n": "26도 조약 담요",
+   "slot": "use",
+   "st": 15,
+   "cond": 1,
+   "d": "추위파에게 지급되는 평화의 담요. 체력 +15, 컨디션 한 단계",
+   "en": {
+    "n": "26-Degree Treaty Blanket",
+    "d": "A peace blanket issued to the Cold Faction. Stamina +15, condition up one step"
+   }
+  }
+ },
+ "legends": [
+  {
+   "id": "pd_freeloader",
+   "name": "조별과제의 잠수함",
+   "cat": "캠퍼스 패러디",
+   "emoji": "🫥",
+   "teaser": "사회과학관에 발표 당일에만 떠오르는 '잠수함'이 산대. 평소엔 단톡방에서 숫자 1만 지운다나.",
+   "lore": "(지어낸 이야기) 잠수함은 악당이 아니었다. 그 주에 아르바이트 세 개와 이사가 겹쳤을 뿐이다. 다만 그 사실을 말하지 않았을 뿐. 발표가 끝난 뒤 잠수함은 조원 모두에게 커피를 돌렸고, 다음 조별과제에서는 첫 회의에 제일 먼저 나타났다. 소통은 최고의 수면 위 부상 장치다.",
+   "src": "지어낸 이야기. 실제 인물, 수업, 연구실과 관계없고, 사람이 아니라 상황을 놀린다.",
+   "steps": [
+    {
+     "at": {
+      "dong": "16"
+     },
+     "title": "조 편성",
+     "txt": "사회과학관 강의실. 조가 발표된다. 네 명. 단톡방이 열린다. \"안녕하세요!\" \"반가워요!\" \"잘 부탁드려요!\" 네 번째 조원의 숫자 1이 사라진다. 그리고 아무 말이 없다. 수면 아래로 무언가 가라앉는 소리가 난 것 같다.",
+     "choices": [
+      {
+       "label": "역할 분담표를 만든다",
+       "txt": "자료 조사, 피피티, 발표, 그리고 '아직 미정'. 네 번째 칸에 물음표를 적는다.",
+       "fx": {
+        "xp": 10,
+        "skill": {
+         "talk": 3
+        }
+       },
+       "flag": "fr_chart",
+       "memo": "역할 분담표를 만들었다.",
+       "en": {
+        "label": "Make a role chart",
+        "txt": "Research, slides, presenting, and 'TBD'. You write a question mark in the fourth box.",
+        "memo": "Made a role chart."
+       }
+      },
+      {
+       "label": "\"혹시 바쁘세요?\" 개인 메시지를 보낸다",
+       "txt": "1이 사라진다. 답은 없다. 하지만 사라졌다는 건 살아 있다는 뜻이다.",
+       "fx": {
+        "xp": 10,
+        "rep": 1
+       },
+       "flag": "fr_dm",
+       "memo": "잠수함에게 먼저 안부를 물었다.",
+       "en": {
+        "label": "Send a DM: \"Are you busy?\"",
+        "txt": "The 1 disappears. No reply. But disappearing means they're alive.",
+        "memo": "Checked in on the submarine first."
+       }
+      }
+     ],
+     "en": {
+      "title": "Teams Assigned",
+      "txt": "A Social Sciences classroom. Teams are announced. Four people. A group chat opens. \"Hello!\" \"Nice to meet you!\" \"Looking forward to it!\" The fourth member's read counter ticks down. Then silence. Something seems to sink beneath the surface."
+     }
+    },
+    {
+     "at": {
+      "dong": "62"
+     },
+     "title": "회의 3회차: 음파 탐지",
+     "txt": "도서관 스터디룸. 세 명이 모였다. 네 번째 자리에는 가방도 없다. 누군가 화이트보드에 잠수함 그림을 그린다. 귀엽다. 문제는 발표가 내일이라는 것.",
+     "choices": [
+      {
+       "label": "셋이서 밤새 끝낸다",
+       "txt": "새벽 4시, 피피티 31장 완성. 마지막 장 '감사합니다' 밑에 아무도 이름 넣는 걸 잊지 않았다. 네 개.",
+       "fx": {
+        "xp": 15,
+        "st": -15
+       },
+       "memo": "셋이서 밤새 피피티를 끝냈다.",
+       "en": {
+        "label": "Finish it overnight, the three of you",
+        "txt": "4 AM, 31 slides done. Below 'Thank you' on the last slide, nobody forgot the names. All four.",
+        "memo": "Finished the slides overnight with three people."
+       }
+      },
+      {
+       "label": "단톡방에 마지막 신호를 보낸다",
+       "txt": "\"내일 발표예요! 혹시 오시면 마지막 장 결론 부탁드려요.\" 1이 사라진다. 그리고 처음으로 답장이 온다. \"넵.\" 수면 위로 잠망경이 올라왔다.",
+       "fx": {
+        "xp": 15,
+        "skill": {
+         "talk": 5
+        }
+       },
+       "flag": "fr_signal",
+       "memo": "잠수함에게 결론 한 장을 맡겼다.",
+       "en": {
+        "label": "Send a final signal to the group chat",
+        "txt": "\"Presentation's tomorrow! If you come, could you do the conclusion slide?\" The 1 disappears. And for the first time, a reply: \"Yep.\" A periscope breaks the surface.",
+        "memo": "Gave the submarine the conclusion slide."
+       }
+      }
+     ],
+     "en": {
+      "title": "Meeting #3: Sonar",
+      "txt": "A library study room. Three of you showed up. The fourth seat doesn't even have a bag. Someone draws a submarine on the whiteboard. It's cute. The problem is the presentation is tomorrow."
+     }
+    },
+    {
+     "at": {
+      "dong": "83"
+     },
+     "title": "부상: 발표 당일",
+     "txt": "멀티미디어강의동. 발표 5분 전. 문이 열린다. 네 번째 조원이 정장을 입고 서 있다. \"제가 발표할게요.\" 교실이 술렁인다. 잠수함이 떠올랐다. 그것도 함장 모자를 쓰고.",
+     "choices": [
+      {
+       "label": "결론 한 장을 맡긴다",
+       "txt": "잠수함이 결론을 말한다. 의외로 완벽하다. 밤새 혼자 대본을 외웠다고 한다. 알고 보니 그 주에 아르바이트가 세 개였다.",
+       "fx": {
+        "xp": 20,
+        "rep": 2
+       },
+       "memo": "잠수함이 결론을 완벽하게 해냈다.",
+       "en": {
+        "label": "Hand them the conclusion slide",
+        "txt": "The submarine delivers the conclusion. Surprisingly flawless. They memorized the script alone all night. Turns out they had three part-time jobs that week.",
+        "memo": "The submarine nailed the conclusion."
+       }
+      },
+      {
+       "label": "기여도 평가표를 꺼낸다",
+       "txt": "공정하게 적는다. 잠수함도 스스로 낮은 점수를 적어 낸다. 그리고 발표 뒤 모두에게 커피를 돌린다. \"다음엔 제가 첫 회의 잡을게요.\"",
+       "fx": {
+        "xp": 20,
+        "skill": {
+         "talk": 4
+        }
+       },
+       "memo": "기여도를 공정하게 적었고, 커피를 받았다.",
+       "en": {
+        "label": "Pull out the contribution evaluation form",
+        "txt": "You fill it in fairly. The submarine gives themselves a low score too. After the presentation they buy everyone coffee. \"I'll set up the first meeting next time.\"",
+        "memo": "Rated contributions fairly, and got coffee."
+       }
+      }
+     ],
+     "en": {
+      "title": "Surfacing: Presentation Day",
+      "txt": "The Multimedia Lecture Building. Five minutes before presenting. The door opens. The fourth member stands there in a suit. \"I'll present.\" The room murmurs. The submarine has surfaced. Wearing a captain's hat."
+     }
+    }
+   ],
+   "reward": {
+    "xp": 45,
+    "title": "잠수함 구조대",
+    "badge": [
+     "lg_pd_freeloader",
+     "조별과제 생존"
+    ],
+    "memory": {
+     "t": "화이트보드의 잠수함",
+     "txt": "발표 당일, 잠수함이 함장 모자를 쓰고 떠올랐다.",
+     "en": {
+      "t": "The Submarine on the Whiteboard",
+      "txt": "On presentation day, the submarine surfaced in a captain's hat."
+     }
+    },
+    "en": {
+     "title": "Submarine Rescue Team",
+     "badge": [
+      "lg_pd_freeloader",
+      "Group Project Survivor"
+     ]
+    }
+   },
+   "en": {
+    "name": "The Group Project Submarine",
+    "cat": "Campus Parody",
+    "teaser": "A 'submarine' lives in the Social Sciences Building and surfaces only on presentation day. The rest of the time it just clears the 1 next to your messages.",
+    "lore": "(Made-up story) The submarine wasn't a villain. That week, three part-time jobs and a move just happened to overlap. They just didn't mention it. After the presentation, the submarine bought coffee for the whole team, and on the next group project they were first to the first meeting. Communication is the best surfacing device.",
+    "src": "Made-up story. Unrelated to any real person, class, or lab; it pokes fun at situations, not people."
+   }
+  },
+  {
+   "id": "pd_lastq",
+   "name": "\"마지막으로 하나만\"",
+   "cat": "캠퍼스 패러디",
+   "emoji": "☝️",
+   "teaser": "인문관 어느 강의는 10시 50분에 끝나는데, 교수님의 '마지막으로 하나만'이 일곱 번 나온대.",
+   "lore": "(지어낸 이야기, 가상 인물) '마지막으로 하나만'은 사실 교수님의 애정 표현이다. 하고 싶은 말이 너무 많은데 시간이 모자란 사람의 문장이다. 그 강의의 기말고사는 일곱 번째 '마지막으로 하나만'에서 나왔다. 아무도 놀라지 않았다.",
+   "src": "지어낸 이야기. 실제 인물, 수업, 연구실과 관계없고, 사람이 아니라 상황을 놀린다.",
+   "steps": [
+    {
+     "at": {
+      "dong": "1"
+     },
+     "title": "10시 49분",
+     "txt": "인문관 강의실. 시계가 10시 49분. 다들 가방 지퍼에 손을 얹고 있다. 교수님(가상 인물)이 분필을 내려놓는다. 그리고 다시 집는다. \"아, 마지막으로 하나만.\" 지퍼 소리가 일제히 멈춘다.",
+     "en": {
+      "title": "10:49",
+      "txt": "A Humanities classroom. The clock says 10:49. Everyone has a hand on their bag zipper. The professor (fictional) sets down the chalk. Then picks it up again. \"Ah, just one last thing.\" Every zipper stops at once."
+     }
+    },
+    {
+     "at": {
+      "dong": "1"
+     },
+     "stay": 8,
+     "title": "두 번째 마지막",
+     "txt": "\"그리고 정말 마지막으로...\" 10시 53분. 뒷자리 학생이 조용히 다음 수업 교수님께 '조금 늦어요' 문자를 보낸다. 그 교수님도 지금 '마지막으로 하나만' 중이라고 답이 온다.",
+     "en": {
+      "title": "The Second Last Thing",
+      "txt": "\"And really, finally...\" 10:53. A student in the back quietly texts the next class's professor: 'Running a bit late.' The reply: that professor is also currently doing 'just one last thing'."
+     }
+    },
+    {
+     "at": {
+      "dong": "1"
+     },
+     "title": "일곱 번째 마지막",
+     "txt": "10시 58분. \"이게 진짜 마지막인데.\" 교수님 눈이 반짝인다. \"이건 시험에 나와요.\" 강의실 전체가 다시 필통을 연다. 지퍼가 거꾸로 열리는 소리가 합창처럼 울린다.",
+     "choices": [
+      {
+       "label": "받아 적는다",
+       "txt": "기말고사 3번 문제가 되었다. 일곱 번째 마지막의 힘.",
+       "fx": {
+        "xp": 20,
+        "skill": {
+         "study": 5
+        }
+       },
+       "memo": "일곱 번째 마지막을 받아 적었고, 시험에 나왔다.",
+       "en": {
+        "label": "Write it down",
+        "txt": "It became exam question 3. The power of the seventh last thing.",
+        "memo": "Wrote down the seventh last thing, and it was on the exam."
+       }
+      },
+      {
+       "label": "손을 들고 질문한다",
+       "txt": "교수님이 무척 기뻐한다. \"좋은 질문이에요. 그럼 마지막으로 하나만 더...\" 강의실의 시선이 당신에게 꽂힌다. 따뜻한 시선은 아니다.",
+       "fx": {
+        "xp": 15,
+        "rep": -1,
+        "skill": {
+         "talk": 4
+        }
+       },
+       "memo": "질문을 해서 여덟 번째 마지막을 불렀다.",
+       "en": {
+        "label": "Raise your hand and ask a question",
+        "txt": "The professor is delighted. \"Great question. Then just one more last thing...\" Every eye in the room turns to you. Not warmly.",
+        "memo": "Asked a question and summoned an eighth last thing."
+       }
+      }
+     ],
+     "en": {
+      "title": "The Seventh Last Thing",
+      "txt": "10:58. \"This really is the last one.\" The professor's eyes gleam. \"This will be on the exam.\" The entire room reopens their pencil cases. The sound of zippers going the other way rings out like a choir."
+     }
+    }
+   ],
+   "reward": {
+    "xp": 35,
+    "badge": [
+     "lg_pd_lastq",
+     "일곱 번의 마지막"
+    ],
+    "memory": {
+     "t": "거꾸로 열리는 지퍼",
+     "txt": "'이건 시험에 나와요' 한마디에 지퍼가 합창했다.",
+     "en": {
+      "t": "Zippers Going Backwards",
+      "txt": "One 'this will be on the exam' and the zippers sang in chorus."
+     }
+    },
+    "en": {
+     "badge": [
+      "lg_pd_lastq",
+      "Seven Last Things"
+     ]
+    }
+   },
+   "en": {
+    "name": "\"Just One Last Thing\"",
+    "cat": "Campus Parody",
+    "teaser": "A class in the Humanities Building ends at 10:50, but the professor says 'just one last thing' seven times.",
+    "lore": "(Made-up story, fictional person) 'Just one last thing' is really the professor's way of showing affection. It's the sentence of someone with too much to say and too little time. That class's final exam question came from the seventh 'just one last thing'. Nobody was surprised.",
+    "src": "Made-up story. Unrelated to any real person, class, or lab; it pokes fun at situations, not people."
+   }
+  },
+  {
+   "id": "pd_bags",
+   "name": "관정관 가방 군단",
+   "cat": "캠퍼스 패러디",
+   "emoji": "🎒",
+   "teaser": "시험 기간 관정관 자리는 사람이 아니라 가방이 지킨대. 가방들이 군단을 이뤘다나.",
+   "lore": "(지어낸 이야기) 가방 군단의 군단장은 작은 노란 필통이었다. 주인은 사흘째 나타나지 않았다. 군단장의 마지막 명령은 '주인이 오면 자리를 비켜라'였다. 그 명령은 지금도 지켜진다. 도서관 자리 맡기 규칙도 그렇다. 자리는 사람을 위해 있다.",
+   "src": "지어낸 이야기. 실제 인물, 수업, 연구실과 관계없고, 사람이 아니라 상황을 놀린다.",
+   "steps": [
+    {
+     "at": {
+      "dong": "62-1"
+     },
+     "title": "빈자리 없음, 사람도 없음",
+     "txt": "관정관 열람실. 자리가 꽉 찼다. 그런데 사람이 없다. 가방, 텀블러, 담요, 책 세 권 탑. 자리마다 물건이 앉아 있다. 맨 앞자리 노란 필통이 당신을 노려보는 것 같다. 군단장이다.",
+     "choices": [
+      {
+       "label": "군단장과 협상한다",
+       "txt": "필통에게 조용히 말을 건다. 대답은 없다. 옆자리 학생이 이상하게 쳐다본다. 협상은 원래 이렇게 시작된다.",
+       "fx": {
+        "xp": 5,
+        "skill": {
+         "talk": 2
+        }
+       },
+       "en": {
+        "label": "Negotiate with the commander",
+        "txt": "You quietly address the pencil case. No answer. The student nearby gives you a strange look. All negotiations start like this."
+       }
+      },
+      {
+       "label": "좌석 배정 시스템을 확인한다",
+       "txt": "화면에는 빈자리 47석. 현실에는 빈자리 0석. 물건들은 예약을 하지 않는다.",
+       "fx": {
+        "xp": 10,
+        "skill": {
+         "study": 2
+        }
+       },
+       "flag": "bag_sys",
+       "en": {
+        "label": "Check the seat reservation system",
+        "txt": "The screen says 47 open seats. Reality says 0. Objects don't make reservations."
+       }
+      }
+     ],
+     "en": {
+      "title": "No Seats, No People",
+      "txt": "The Gwanjeong reading room. Every seat taken. But no people. Bags, tumblers, blankets, towers of three books. Objects sit in every seat. A yellow pencil case in the front row seems to glare at you. The commander."
+     }
+    },
+    {
+     "at": {
+      "dong": "62"
+     },
+     "title": "군단의 비밀",
+     "txt": "본관 안내 데스크. 직원이 한숨을 쉰다. \"자리 비움 두 시간이 넘으면 정리해요. 근데 다들 담요를 덮어 두면 사람인 줄 알고...\" 직원이 '자리 비움 확인' 스티커 뭉치를 건넨다.",
+     "choices": [
+      {
+       "label": "스티커를 들고 돌아간다",
+       "txt": "스티커에는 시각이 적힌다. 두 시간 뒤 정리. 공정한 규칙이다.",
+       "fx": {
+        "xp": 10
+       },
+       "flag": "bag_sticker",
+       "memo": "자리 비움 확인 스티커를 받았다.",
+       "en": {
+        "label": "Take the stickers back",
+        "txt": "The stickers get a timestamp. Cleared after two hours. A fair rule.",
+        "memo": "Got the Away Check stickers."
+       }
+      }
+     ],
+     "en": {
+      "title": "The Legion's Secret",
+      "txt": "The main library's info desk. The staffer sighs. \"If a seat's empty over two hours, we clear it. But people drape blankets so it looks like someone's there...\" The staffer hands you a bundle of 'Away Check' stickers."
+     }
+    },
+    {
+     "at": {
+      "dong": "62-1"
+     },
+     "title": "군단 해산",
+     "txt": "두 시간 뒤. 스티커가 붙은 자리 몇 개가 정리된다. 주인들이 하나둘 돌아와 가방을 챙긴다. \"아, 밥 먹고 왔어요. 죄송해요.\" 마지막으로 노란 필통의 주인이 나타난다. 신입생이다. 사흘 동안 필통을 놓고 간 걸 잊어버렸다고 한다.",
+     "choices": [
+      {
+       "label": "필통을 돌려주며 웃는다",
+       "txt": "신입생이 꾸벅 인사하고 옆자리를 가리킨다. \"여기 비었어요. 같이 공부해요.\" 자리가 생겼다. 사람이 앉는 자리.",
+       "fx": {
+        "xp": 15,
+        "rep": 1,
+        "item": "seat"
+       },
+       "memo": "군단장 필통을 주인에게 돌려줬다.",
+       "en": {
+        "label": "Return the pencil case with a smile",
+        "txt": "The freshman bows and points to the next seat. \"This one's free. Let's study together.\" You have a seat. A seat for a person.",
+        "memo": "Returned the commander pencil case to its owner."
+       }
+      }
+     ],
+     "en": {
+      "title": "The Legion Disbands",
+      "txt": "Two hours later. Several stickered seats are cleared. Owners trickle back for their bags. \"Oh, I was at lunch. Sorry.\" Finally the yellow pencil case's owner appears. A freshman. They forgot they'd left it there for three days."
+     }
+    }
+   ],
+   "reward": {
+    "xp": 35,
+    "title": "가방 군단 해산자",
+    "badge": [
+     "lg_pd_bags",
+     "자리는 사람을 위해"
+    ],
+    "memory": {
+     "t": "노란 필통 군단장",
+     "txt": "사흘 동안 자리를 지킨 필통의 주인은 신입생이었다.",
+     "en": {
+      "t": "Commander Yellow Pencil Case",
+      "txt": "The owner of the pencil case that held a seat for three days was a freshman."
+     }
+    },
+    "en": {
+     "title": "Disbander of the Bag Legion",
+     "badge": [
+      "lg_pd_bags",
+      "Seats Are for People"
+     ]
+    }
+   },
+   "en": {
+    "name": "The Bag Legion of Gwanjeong Library",
+    "cat": "Campus Parody",
+    "teaser": "During exams, seats at Gwanjeong Library are held by bags, not people. The bags have formed a legion.",
+    "lore": "(Made-up story) The commander of the bag legion was a small yellow pencil case. Its owner hadn't appeared for three days. The commander's last order was 'When the owner comes, yield the seat.' That order is still kept. So are the library's seat rules. Seats are for people.",
+    "src": "Made-up story. Unrelated to any real person, class, or lab; it pokes fun at situations, not people."
+   }
+  },
+  {
+   "id": "pd_sommelier",
+   "name": "학식 소믈리에",
+   "cat": "캠퍼스 패러디",
+   "emoji": "🍷",
+   "teaser": "학생회관 식당에 눈 감고 국 한 숟갈로 요일을 맞히는 감별사가 있대.",
+   "lore": "(지어낸 이야기) 학식 소믈리에는 4년 동안 학식을 1,200끼 먹었다. 그가 알아낸 진리는 하나였다. '학식은 같은 메뉴라도 같은 맛이 아니다. 먹는 사람의 하루가 들어가기 때문이다.' 그리고 하나 더. '목요일 미역국은 언제나 옳다.'",
+   "src": "지어낸 이야기. 실제 인물, 수업, 연구실과 관계없고, 사람이 아니라 상황을 놀린다.",
+   "steps": [
+    {
+     "at": {
+      "key": "SU"
+     },
+     "title": "감별사와의 만남",
+     "txt": "학생회관 식당 구석. 한 학생이 식판의 국을 숟가락으로 빙글 돌리고, 향을 맡고, 한 모금 머금는다. \"음. 화요일 산 미역국이군. 조리 시각은 오전 10시 40분. 국자는 왼손잡이.\" 옆자리 사람들이 박수를 친다.",
+     "choices": [
+      {
+       "label": "제자로 받아 달라고 한다",
+       "txt": "\"좋아. 첫 수업: 젓가락은 감별의 도구이지, 무기가 아니다.\"",
+       "fx": {
+        "xp": 10
+       },
+       "memo": "학식 소믈리에의 제자가 되었다.",
+       "en": {
+        "label": "Ask to become an apprentice",
+        "txt": "\"Very well. Lesson one: chopsticks are tools of discernment, not weapons.\"",
+        "memo": "Became the cafeteria sommelier's apprentice."
+       }
+      },
+      {
+       "label": "진짜인지 시험해 본다",
+       "txt": "몰래 다른 식당 국을 가져온다. 감별사가 한 모금 마시고 웃는다. \"제3식당이군. 거기 국은 조금 더 정이 많아.\"",
+       "fx": {
+        "xp": 10,
+        "skill": {
+         "study": 2
+        }
+       },
+       "en": {
+        "label": "Test whether it's real",
+        "txt": "You sneak in soup from another cafeteria. One sip and the sommelier smiles. \"Cafeteria 3. Their soup has a little more heart.\""
+       }
+      }
+     ],
+     "en": {
+      "title": "Meeting the Sommelier",
+      "txt": "A corner of the Student Union cafeteria. A student swirls soup with a spoon, sniffs it, takes a sip. \"Mm. Tuesday seaweed soup. Prepared at 10:40 AM. Ladled by a left-hander.\" The tables nearby applaud."
+     }
+    },
+    {
+     "at": {
+      "dong": "75-1"
+     },
+     "title": "블라인드 테이스팅",
+     "txt": "제3식당. 감별사가 눈을 가린 당신 앞에 반찬 세 가지를 놓는다. \"하나는 제육, 하나는 닭갈비, 하나는... 맞혀 봐.\" 첫 번째를 먹는다. 매콤하다. 두 번째, 매콤하다. 세 번째, 매콤하다.",
+     "choices": [
+      {
+       "label": "\"세 번째는 어묵볶음이에요\"",
+       "txt": "\"정답!\" 감별사가 감동한다. 사실 젓가락에 걸린 모양으로 맞혔다. 감별사도 그걸 안다. 그것도 감별이다.",
+       "fx": {
+        "xp": 15,
+        "skill": {
+         "hand": 3
+        }
+       },
+       "flag": "som_win",
+       "en": {
+        "label": "\"The third is stir-fried fish cake\"",
+        "txt": "\"Correct!\" The sommelier is moved. Actually you guessed by the shape on your chopsticks. The sommelier knows. That counts as discernment too."
+       }
+      },
+      {
+       "label": "\"전부 맛있어요\"",
+       "txt": "감별사가 잠시 말이 없다. 그리고 눈가를 훔친다. \"그게 가장 높은 단계의 감별이야.\"",
+       "fx": {
+        "xp": 15,
+        "st": 10
+       },
+       "flag": "som_all",
+       "en": {
+        "label": "\"They're all delicious\"",
+        "txt": "The sommelier falls silent. Then wipes their eyes. \"That is the highest level of discernment.\""
+       }
+      }
+     ],
+     "en": {
+      "title": "Blind Tasting",
+      "txt": "Cafeteria 3. The sommelier places three side dishes before you, blindfolded. \"One is spicy pork, one is spicy chicken, and one is... guess.\" First bite: spicy. Second: spicy. Third: spicy."
+     }
+    },
+    {
+     "at": {
+      "key": "SU"
+     },
+     "title": "소믈리에 자격증",
+     "txt": "감별사가 학식 쿠폰 뒷면에 무언가를 적어 건넨다. '학식 감별 2급. 특기: 매콤함 구분.' 그리고 마지막 가르침. \"목요일 미역국은 언제나 옳다. 이것만 기억해.\"",
+     "en": {
+      "title": "The Sommelier Certificate",
+      "txt": "The sommelier writes something on the back of a cafeteria coupon and hands it over: 'Cafeteria Sommelier, Level 2. Specialty: Telling spicy apart.' And a final lesson: \"Thursday seaweed soup is always right. Remember only that.\""
+     }
+    }
+   ],
+   "reward": {
+    "xp": 35,
+    "item": "pd_sommelier",
+    "title": "학식 소믈리에 2급",
+    "memory": {
+     "t": "셋 다 매콤했다",
+     "txt": "블라인드 테이스팅의 정답은 젓가락이 알고 있었다.",
+     "en": {
+      "t": "All Three Were Spicy",
+      "txt": "In the blind tasting, the chopsticks knew the answer."
+     }
+    },
+    "en": {
+     "title": "Cafeteria Sommelier, Level 2"
+    }
+   },
+   "en": {
+    "name": "The Cafeteria Sommelier",
+    "cat": "Campus Parody",
+    "teaser": "There's a sommelier at the Student Union cafeteria who can name the weekday from one spoonful of soup, eyes closed.",
+    "lore": "(Made-up story) The cafeteria sommelier ate 1,200 cafeteria meals over four years. They found one truth: 'The same menu never tastes the same, because the eater's day goes into it.' And one more: 'Thursday seaweed soup is always right.'",
+    "src": "Made-up story. Unrelated to any real person, class, or lab; it pokes fun at situations, not people."
+   }
+  },
+  {
+   "id": "pd_raid",
+   "name": "셔틀 레이드: 8시 50분 공대행",
+   "cat": "캠퍼스 패러디",
+   "emoji": "🚌",
+   "teaser": "아침 8시 50분 공대행 셔틀은 40인 레이드래. 공략 없이 가면 전멸한다나.",
+   "lore": "(지어낸 이야기) 셔틀 레이드의 공략법은 세대를 거쳐 전해진다. 줄은 두 줄, 백팩은 앞으로, 문 앞에 서지 말고 안쪽으로. 공략의 핵심은 결국 '서로 조금씩 양보하기'다. 그걸 아는 파티는 전멸하지 않는다. 다만 가끔 버스가 그냥 꽉 찬다. 그건 공략이 아니라 운명이다.",
+   "src": "지어낸 이야기. 실제 인물, 수업, 연구실과 관계없고, 사람이 아니라 상황을 놀린다.",
+   "steps": [
+    {
+     "at": {
+      "key": "GATE"
+     },
+     "title": "레이드 파티 모집",
+     "txt": "아침 8시 45분, 정문 셔틀 정류장. 40명이 줄을 섰다. 공략을 아는 고학번이 외친다. \"1페이즈: 줄 서기. 두 줄로! 새치기는 즉시 어그로!\" 모두 고개를 끄덕인다. 레이드가 시작된다.",
+     "choices": [
+      {
+       "label": "탱커를 맡는다 (문 옆에서 줄 정리)",
+       "txt": "당신이 서자 줄이 반듯해진다. 새치기하려던 사람이 조용히 뒤로 간다. 어그로 관리 성공.",
+       "fx": {
+        "xp": 10,
+        "rep": 1
+       },
+       "flag": "raid_tank",
+       "memo": "셔틀 레이드에서 탱커를 맡았다.",
+       "en": {
+        "label": "Tank (organize the line by the door)",
+        "txt": "Your presence straightens the line. Someone about to cut quietly goes to the back. Aggro managed.",
+        "memo": "Tanked the shuttle raid."
+       }
+      },
+      {
+       "label": "힐러를 맡는다 (뛰어오는 사람에게 손짓)",
+       "txt": "헐레벌떡 뛰어오던 학생에게 \"아직 안 떠났어요!\" 외친다. 그 학생의 체력이 회복된다.",
+       "fx": {
+        "xp": 10,
+        "skill": {
+         "talk": 3
+        }
+       },
+       "flag": "raid_heal",
+       "memo": "셔틀 레이드에서 힐러를 맡았다.",
+       "en": {
+        "label": "Heal (wave in latecomers)",
+        "txt": "You shout to a student sprinting over, \"It hasn't left yet!\" Their stamina recovers.",
+        "memo": "Healed in the shuttle raid."
+       }
+      }
+     ],
+     "en": {
+      "title": "Raid Party Forming",
+      "txt": "8:45 AM, the main gate shuttle stop. Forty people in line. A veteran upperclassman calls out: \"Phase one: lining up. Two lines! Cutting draws instant aggro!\" Everyone nods. The raid begins."
+     }
+    },
+    {
+     "at": {
+      "key": "GATE"
+     },
+     "title": "2페이즈: 만차 광역기",
+     "txt": "셔틀 도착! 문이 열린다. 사람들이 탄다. 버스 안에서 기사님의 광역기가 시전된다. \"안쪽으로 좀 들어가 주세요!\" 모두가 한 걸음씩 안쪽으로 이동한다. 기적처럼 다섯 명이 더 탄다. 백팩을 앞으로 멘 사람들의 힘이다.",
+     "choices": [
+      {
+       "label": "백팩을 앞으로 멘다",
+       "txt": "공간이 생긴다. 뒤에 있던 마지막 한 명이 탄다. 문이 닫힌다. 파티원 전원 탑승.",
+       "fx": {
+        "xp": 15
+       },
+       "memo": "백팩을 앞으로 메서 마지막 한 명을 태웠다.",
+       "en": {
+        "label": "Wear your backpack in front",
+        "txt": "Space opens up. The last person squeezes in. The doors close. Full party aboard.",
+        "memo": "Wore the backpack in front and let the last person on."
+       }
+      },
+      {
+       "label": "다음 셔틀을 기다린다",
+       "txt": "레이드 포기. 하지만 3분 뒤 온 셔틀은 텅 비어 있었다. 숨겨진 보너스 스테이지였다.",
+       "fx": {
+        "xp": 15,
+        "st": 10
+       },
+       "memo": "다음 셔틀을 기다렸더니 텅 비어 있었다.",
+       "en": {
+        "label": "Wait for the next shuttle",
+        "txt": "Raid abandoned. But the shuttle three minutes later was empty. A hidden bonus stage.",
+        "memo": "Waited for the next shuttle and it was empty."
+       }
+      }
+     ],
+     "en": {
+      "title": "Phase Two: Full-Bus AoE",
+      "txt": "The shuttle arrives! Doors open. People board. Inside, the driver casts an area-of-effect skill: \"Please move further in!\" Everyone steps in. Like a miracle, five more people fit. The power of front-worn backpacks."
+     }
+    },
+    {
+     "at": {
+      "dong": "301"
+     },
+     "title": "레이드 클리어",
+     "txt": "제1공학관 앞. 문이 열리고 40명이 쏟아져 나온다. 누군가 \"수고하셨습니다!\"라고 외친다. 다른 사람들도 따라 외친다. 기사님이 손을 흔든다. 보상: 9시 수업 정시 도착. 레이드 보상 중 가장 귀한 것이다.",
+     "en": {
+      "title": "Raid Cleared",
+      "txt": "In front of Engineering Bldg 1. The doors open and forty people pour out. Someone shouts \"Good work everyone!\" Others join in. The driver waves. Reward: arriving on time for 9 AM class. The rarest raid loot of all."
+     }
+    }
+   ],
+   "reward": {
+    "xp": 40,
+    "title": "셔틀 레이드 공략가",
+    "badge": [
+     "lg_pd_raid",
+     "8시 50분 클리어"
+    ],
+    "memory": {
+     "t": "백팩은 앞으로",
+     "txt": "모두가 한 걸음씩 들어가자 다섯 명이 더 탔다.",
+     "en": {
+      "t": "Backpacks in Front",
+      "txt": "When everyone stepped in, five more people fit."
+     }
+    },
+    "en": {
+     "title": "Shuttle Raid Strategist",
+     "badge": [
+      "lg_pd_raid",
+      "8:50 Cleared"
+     ]
+    }
+   },
+   "en": {
+    "name": "Shuttle Raid: 8:50 to Engineering",
+    "cat": "Campus Parody",
+    "teaser": "The 8:50 AM shuttle to Engineering is a 40-person raid. Go in without a strategy and the party wipes.",
+    "lore": "(Made-up story) Shuttle raid strategy is passed down through generations: two lines, backpacks in front, don't block the door, move inside. The core of the strategy is 'everyone yields a little'. Parties that know this don't wipe. Sometimes the bus is just full, though. That's not strategy; that's fate.",
+    "src": "Made-up story. Unrelated to any real person, class, or lab; it pokes fun at situations, not people."
+   }
+  },
+  {
+   "id": "pd_remote",
+   "name": "에어컨 리모컨 쟁탈전",
+   "cat": "캠퍼스 패러디",
+   "emoji": "🎛️",
+   "teaser": "대학원연구동 어느 연구실에서 추위파와 더위파가 리모컨을 두고 전쟁 중이래.",
+   "lore": "(지어낸 이야기) 리모컨 전쟁은 '26도 조약'으로 끝났다. 조약 제1조: 온도는 26도. 제2조: 추운 사람은 담요, 더운 사람은 선풍기. 제3조: 리모컨은 아무도 갖지 않고, 벽에 건다. 조약문은 지금도 벽에 붙어 있다. 리모컨 옆에.",
+   "src": "지어낸 이야기. 실제 인물, 수업, 연구실과 관계없고, 사람이 아니라 상황을 놀린다.",
+   "steps": [
+    {
+     "at": {
+      "dong": "500"
+     },
+     "title": "전선 형성",
+     "txt": "대학원연구동 어느 연구실. 창가 쪽은 패딩을 입고 있다. 문 쪽은 반팔에 부채질 중이다. 같은 방, 다른 계절. 리모컨이 사라졌다. 양쪽 모두 상대가 숨겼다고 믿는다.",
+     "choices": [
+      {
+       "label": "추위파의 말을 듣는다",
+       "txt": "\"18도로 해 두면 우리는 얼어 죽어. 지난주에 펭귄 한 마리가 들어와서 따뜻하다고 하고 나갔어.\"",
+       "fx": {
+        "xp": 5
+       },
+       "flag": "rm_cold",
+       "en": {
+        "label": "Hear out the Cold Faction",
+        "txt": "\"At 18 degrees we freeze. Last week a penguin walked in, said it was cozy, and left.\""
+       }
+      },
+      {
+       "label": "더위파의 말을 듣는다",
+       "txt": "\"28도면 컴퓨터보다 우리가 먼저 과열돼. 서버실이 부러워.\"",
+       "fx": {
+        "xp": 5
+       },
+       "flag": "rm_hot",
+       "en": {
+        "label": "Hear out the Heat Faction",
+        "txt": "\"At 28 we overheat before the computers do. We envy the server room.\""
+       }
+      }
+     ],
+     "en": {
+      "title": "The Front Lines",
+      "txt": "A lab in the Graduate Research Building. The window side wears padded jackets. The door side fans themselves in T-shirts. Same room, different seasons. The remote is missing. Each side believes the other hid it."
+     }
+    },
+    {
+     "at": {
+      "dong": "500"
+     },
+     "stay": 6,
+     "title": "리모컨 수색",
+     "txt": "책상 밑, 서랍 속, 화분 뒤. 리모컨은 어디에도 없다. 그러다 연구실 막내가 조용히 손을 든다. 리모컨은 냉장고 안에 있었다. 누군가 요구르트를 꺼내다 두고 간 것이다. 리모컨은 차갑다. 추위파 쪽으로 기운 증거다.",
+     "en": {
+      "title": "Searching for the Remote",
+      "txt": "Under desks, in drawers, behind the plant. The remote is nowhere. Then the lab's newest member quietly raises a hand. The remote was in the fridge. Someone left it there while grabbing a yogurt. It's cold. Evidence leaning toward the Cold Faction."
+     }
+    },
+    {
+     "at": {
+      "dong": "500"
+     },
+     "title": "26도 조약",
+     "txt": "양측이 회의 탁자에 마주 앉는다. 당신이 중재자다. 탁자 위에 차가운 리모컨.",
+     "choices": [
+      {
+       "label": "26도 조약을 제안한다",
+       "txt": "26도, 담요와 선풍기, 리모컨은 벽에. 양측이 악수한다. 막내가 조약문을 출력한다. 프린터는 아직 살아 있다.",
+       "fx": {
+        "xp": 20,
+        "rep": 2,
+        "skill": {
+         "talk": 5
+        }
+       },
+       "memo": "26도 조약을 맺어 평화를 가져왔다.",
+       "en": {
+        "label": "Propose the 26-Degree Treaty",
+        "txt": "26 degrees, blankets and fans, remote on the wall. Both sides shake hands. The newest member prints the treaty. The printer is still alive.",
+        "memo": "Brought peace with the 26-Degree Treaty."
+       }
+      },
+      {
+       "label": "리모컨을 들고 도망친다",
+       "txt": "양측이 처음으로 힘을 합쳐 당신을 쫓는다. 공동의 적은 평화를 가져온다. 결국 26도로 맞추고 리모컨은 벽에 걸렸다.",
+       "fx": {
+        "xp": 15,
+        "st": -10
+       },
+       "memo": "리모컨을 들고 도망쳐 공동의 적이 되었다.",
+       "en": {
+        "label": "Run off with the remote",
+        "txt": "For the first time, both sides join forces to chase you. A common enemy brings peace. In the end they set it to 26 and hung the remote on the wall.",
+        "memo": "Ran off with the remote and became the common enemy."
+       }
+      }
+     ],
+     "en": {
+      "title": "The 26-Degree Treaty",
+      "txt": "Both sides sit across the meeting table. You are the mediator. On the table, a cold remote."
+     }
+    }
+   ],
+   "reward": {
+    "xp": 40,
+    "title": "26도의 중재자",
+    "badge": [
+     "lg_pd_remote",
+     "리모컨 평화 조약"
+    ],
+    "memory": {
+     "t": "냉장고 속 리모컨",
+     "txt": "같은 방, 다른 계절이 26도에서 만났다.",
+     "en": {
+      "t": "The Remote in the Fridge",
+      "txt": "Same room, different seasons, meeting at 26 degrees."
+     }
+    },
+    "en": {
+     "title": "Mediator of 26 Degrees",
+     "badge": [
+      "lg_pd_remote",
+      "Remote Peace Treaty"
+     ]
+    }
+   },
+   "en": {
+    "name": "The Air Conditioner Remote War",
+    "cat": "Campus Parody",
+    "teaser": "In a lab in the Graduate Research Building, the Cold Faction and the Heat Faction are at war over the remote.",
+    "lore": "(Made-up story) The remote war ended with the '26-Degree Treaty'. Article 1: the temperature is 26. Article 2: cold people get blankets, hot people get fans. Article 3: nobody holds the remote; it hangs on the wall. The treaty is still posted on the wall. Next to the remote.",
+    "src": "Made-up story. Unrelated to any real person, class, or lab; it pokes fun at situations, not people."
+   }
+  },
+  {
+   "id": "pd_upload",
+   "name": "99퍼센트에서 멈춘 업로드 바",
+   "cat": "캠퍼스 패러디",
+   "emoji": "⏳",
+   "teaser": "종합교육연구동 컴퓨터실에서 마감 1분 전 업로드 바가 99퍼센트에서 멈춘대. 매번.",
+   "lore": "(지어낸 이야기) 업로드 바의 마지막 1퍼센트에는 정령이 산다. 정령은 마감 직전의 긴장을 먹고 산다. 정령을 달래는 방법은 단 하나, 마감 하루 전에 내는 것. 정령은 그날 굶는다. 그래도 정령은 화내지 않는다. 오히려 기뻐한다. 굶는 날이 많을수록 학생들이 잘 자니까.",
+   "src": "지어낸 이야기. 실제 인물, 수업, 연구실과 관계없고, 사람이 아니라 상황을 놀린다.",
+   "steps": [
+    {
+     "at": {
+      "dong": "220"
+     },
+     "title": "23시 59분",
+     "txt": "컴퓨터실. 마감 23시 59분 59초. 지금 23시 59분. 업로드 버튼을 누른다. 바가 차오른다. 30퍼센트, 70퍼센트, 99퍼센트. 멈춘다. 99퍼센트. 방 안의 모든 모니터가 99퍼센트다.",
+     "choices": [
+      {
+       "label": "기도한다",
+       "txt": "손을 모은다. 옆자리도 손을 모은다. 컴퓨터실이 순간 조용한 예배당이 된다.",
+       "fx": {
+        "xp": 5
+       },
+       "flag": "up_pray",
+       "en": {
+        "label": "Pray",
+        "txt": "You clasp your hands. So does the person next to you. For a moment the computer room becomes a quiet chapel."
+       }
+      },
+      {
+       "label": "새로고침에 손을 올린다",
+       "txt": "옆자리 선배가 손목을 잡는다. \"안 돼. 그건 금기야.\"",
+       "fx": {
+        "xp": 5
+       },
+       "flag": "up_refresh",
+       "en": {
+        "label": "Hover over Refresh",
+        "txt": "The senior beside you grabs your wrist. \"No. That's forbidden.\""
+       }
+      }
+     ],
+     "en": {
+      "title": "11:59 PM",
+      "txt": "The computer room. Deadline 11:59:59 PM. It's 11:59 now. You press Upload. The bar fills. 30 percent, 70, 99. It stops. 99 percent. Every monitor in the room says 99 percent."
+     }
+    },
+    {
+     "at": {
+      "dong": "220"
+     },
+     "stay": 6,
+     "title": "마지막 1퍼센트의 정령",
+     "txt": "99퍼센트 막대 끝에서 작은 빛이 나와 모니터 위에 앉는다. 정령이다. \"긴장 맛있다.\" 정령이 당신의 긴장을 한입 먹는다. 신기하게 마음이 조금 편해진다. 59초. 100퍼센트. '제출 완료.'",
+     "en": {
+      "title": "The Spirit of the Last 1 Percent",
+      "txt": "A tiny light emerges from the end of the 99 percent bar and perches atop the monitor. The spirit. \"Tension. Delicious.\" It takes a bite of your nerves. Strangely, you feel a little calmer. 59 seconds. 100 percent. 'Submitted.'"
+     }
+    },
+    {
+     "at": {
+      "dong": "220"
+     },
+     "title": "정령의 부탁",
+     "txt": "정령이 모니터에서 내려오며 말한다. \"다음엔 하루 일찍 내. 나는 굶어도 돼. 너희가 자는 게 더 좋아.\" 그리고 옆자리 99퍼센트로 날아간다.",
+     "choices": [
+      {
+       "label": "다음 과제는 하루 일찍 내겠다고 약속한다",
+       "txt": "정령이 엄지를 든다. 정령에게 엄지가 있는지는 모르겠다.",
+       "fx": {
+        "xp": 15,
+        "st": 10
+       },
+       "memo": "다음엔 하루 일찍 내겠다고 정령에게 약속했다.",
+       "en": {
+        "label": "Promise to submit the next one a day early",
+        "txt": "The spirit gives a thumbs-up. Whether it has thumbs is unclear.",
+        "memo": "Promised the spirit to submit a day early next time."
+       }
+      },
+      {
+       "label": "정령에게 남은 긴장을 나눠 준다",
+       "txt": "정령이 배부르게 웃는다. 당신은 오늘 밤 아주 푹 잔다.",
+       "fx": {
+        "xp": 15,
+        "st": 15
+       },
+       "memo": "남은 긴장을 정령에게 다 줬다.",
+       "en": {
+        "label": "Share your remaining tension with the spirit",
+        "txt": "The spirit laughs, full. You sleep very soundly tonight.",
+        "memo": "Gave all my leftover tension to the spirit."
+       }
+      }
+     ],
+     "en": {
+      "title": "The Spirit's Request",
+      "txt": "Climbing down from the monitor, the spirit says, \"Next time, submit a day early. I don't mind going hungry. I'd rather you all sleep.\" Then it flies to the next 99 percent."
+     }
+    }
+   ],
+   "reward": {
+    "xp": 35,
+    "badge": [
+     "lg_pd_upload",
+     "99퍼센트 생존자"
+    ],
+    "memory": {
+     "t": "23시 59분 59초",
+     "txt": "마지막 1퍼센트에 사는 정령이 긴장을 먹고 갔다.",
+     "en": {
+      "t": "11:59:59 PM",
+      "txt": "The spirit of the last 1 percent ate my nerves and left."
+     }
+    },
+    "en": {
+     "badge": [
+      "lg_pd_upload",
+      "99 Percent Survivor"
+     ]
+    }
+   },
+   "en": {
+    "name": "The Upload Bar Stuck at 99 Percent",
+    "cat": "Campus Parody",
+    "teaser": "In the computer room of the General Education Research Building, the upload bar stops at 99 percent a minute before the deadline. Every time.",
+    "lore": "(Made-up story) A spirit lives in the last 1 percent of every upload bar. It feeds on last-minute tension. There is only one way to appease it: submit a day early. The spirit goes hungry that day. It doesn't get angry. It's actually glad. The more days it goes hungry, the better students sleep.",
+    "src": "Made-up story. Unrelated to any real person, class, or lab; it pokes fun at situations, not people."
+   }
+  },
+  {
+   "id": "pd_outlier",
+   "name": "이상치 정령의 항변",
+   "cat": "캠퍼스 패러디",
+   "emoji": "📈",
+   "teaser": "자연과학관 실험실 그래프에 혼자 동떨어진 점 하나가 밤마다 말을 건대. '나 지우지 마.'",
+   "lore": "(지어낸 이야기) 이상치 정령은 지워지는 게 무서웠다. 하지만 정말 원한 건 살아남는 게 아니라 '왜 거기 있는지' 누가 물어봐 주는 것이었다. 어떤 이상치는 측정 실수다. 어떤 이상치는 새 발견의 첫 번째 점이다. 둘을 구분하는 방법은 한 번 더 재 보는 것뿐이다.",
+   "src": "지어낸 이야기. 실제 인물, 수업, 연구실과 관계없고, 사람이 아니라 상황을 놀린다.",
+   "steps": [
+    {
+     "at": {
+      "dong": "25"
+     },
+     "title": "동떨어진 점",
+     "txt": "자연과학관 실험실. 모니터 속 그래프에 점 마흔아홉 개가 반듯한 직선 위에 있다. 그리고 하나가 저 위에 혼자 떠 있다. 점이 깜빡인다. 작은 목소리. \"나 지우지 마. 나도 데이터야.\"",
+     "choices": [
+      {
+       "label": "\"왜 거기 있는데?\"",
+       "txt": "점이 놀란다. \"아무도 그걸 물어본 적이 없어.\" 점이 측정 날짜를 알려 준다. 비 오던 화요일.",
+       "fx": {
+        "xp": 10,
+        "skill": {
+         "study": 3
+        }
+       },
+       "flag": "ol_ask",
+       "memo": "이상치에게 왜 거기 있는지 물었다.",
+       "en": {
+        "label": "\"Why are you up there?\"",
+        "txt": "The dot is startled. \"No one's ever asked me that.\" It tells you the measurement date. A rainy Tuesday.",
+        "memo": "Asked the outlier why it was there."
+       }
+      },
+      {
+       "label": "삭제 버튼에 커서를 올린다",
+       "txt": "점이 바들바들 떤다. \"제발... 적어도 한 번만 다시 재 봐.\" 양심이 커서를 멈춘다.",
+       "fx": {
+        "xp": 5
+       },
+       "flag": "ol_del",
+       "en": {
+        "label": "Hover the cursor over Delete",
+        "txt": "The dot trembles. \"Please... at least measure once more.\" Your conscience stops the cursor."
+       }
+      }
+     ],
+     "en": {
+      "title": "The Lonely Dot",
+      "txt": "A Natural Sciences lab. On the monitor, forty-nine dots sit neatly on a straight line. One floats alone far above. It blinks. A small voice: \"Don't delete me. I'm data too.\""
+     }
+    },
+    {
+     "at": {
+      "dong": "24"
+     },
+     "title": "다시 재 보기",
+     "txt": "옆 건물 장비실. 같은 조건, 같은 장비로 다시 잰다. 그런데 오늘은 맑다. 결과는 직선 위다. 그럼 비 오던 화요일에는 뭐가 달랐을까? 습도계를 본다.",
+     "choices": [
+      {
+       "label": "습도를 높여 다시 잰다",
+       "txt": "점이 다시 저 위로 튄다! 측정 실수가 아니었다. 습도에 따라 값이 바뀐다. 이상치가 새 변수를 데려왔다.",
+       "fx": {
+        "xp": 20,
+        "skill": {
+         "study": 6
+        }
+       },
+       "flag": "ol_found",
+       "memo": "이상치가 습도라는 새 변수를 찾아 줬다.",
+       "en": {
+        "label": "Raise the humidity and measure again",
+        "txt": "The dot jumps up again! It wasn't an error. The value depends on humidity. The outlier brought a new variable.",
+        "memo": "The outlier revealed humidity as a new variable."
+       }
+      },
+      {
+       "label": "장비 기록을 확인한다",
+       "txt": "그날 장비 교정 기록이 비어 있다. 정직한 측정 실수였다. 이상치에게 사실대로 말하기로 한다.",
+       "fx": {
+        "xp": 15,
+        "skill": {
+         "hand": 3
+        }
+       },
+       "flag": "ol_err",
+       "memo": "이상치가 정직한 측정 실수였음을 밝혔다.",
+       "en": {
+        "label": "Check the instrument log",
+        "txt": "The calibration log for that day is blank. An honest measurement error. You decide to tell the outlier the truth.",
+        "memo": "Showed the outlier was an honest measurement error."
+       }
+      }
+     ],
+     "en": {
+      "title": "Measuring Again",
+      "txt": "The equipment room next door. Same conditions, same instrument, measured again. But today is sunny. The result lands on the line. So what was different on that rainy Tuesday? You check the hygrometer."
+     }
+    },
+    {
+     "at": {
+      "dong": "25"
+     },
+     "title": "각주 한 줄",
+     "txt": "모니터 앞으로 돌아온다. 점에게 결과를 알려 준다. 점은 생각보다 담담하다. \"지워져도 괜찮아. 누가 이유를 물어봐 줬으니까.\" 당신은 보고서에 각주를 단다. '한 점은 비 오는 날 측정되었으며, 그 이유는 본문 4장에서 다룬다.'",
+     "en": {
+      "title": "A Single Footnote",
+      "txt": "Back at the monitor. You tell the dot the result. It's calmer than expected. \"It's okay if I'm deleted. Someone asked me why.\" You add a footnote to the report: 'One point was measured on a rainy day; the reason is discussed in Chapter 4.'"
+     }
+    }
+   ],
+   "reward": {
+    "xp": 45,
+    "title": "이상치의 친구",
+    "badge": [
+     "lg_pd_outlier",
+     "한 번 더 재 봄"
+    ],
+    "memory": {
+     "t": "비 오던 화요일의 점",
+     "txt": "지우기 전에 한 번 더 재 봤다.",
+     "en": {
+      "t": "The Dot from a Rainy Tuesday",
+      "txt": "Measured once more before deleting."
+     }
+    },
+    "en": {
+     "title": "Friend of Outliers",
+     "badge": [
+      "lg_pd_outlier",
+      "Measured Once More"
+     ]
+    }
+   },
+   "en": {
+    "name": "The Outlier Spirit's Plea",
+    "cat": "Campus Parody",
+    "teaser": "A lone dot far from the others on a Natural Sciences lab graph speaks every night: 'Don't delete me.'",
+    "lore": "(Made-up story) The outlier spirit was afraid of being deleted. But what it really wanted wasn't survival; it wanted someone to ask 'why are you there?' Some outliers are measurement errors. Some are the first dot of a new discovery. The only way to tell is to measure once more.",
+    "src": "Made-up story. Unrelated to any real person, class, or lab; it pokes fun at situations, not people."
+   }
+  },
+  {
+   "id": "pd_reviewer2",
+   "name": "리뷰어 2번 레이드",
+   "cat": "캠퍼스 패러디",
+   "emoji": "📝",
+   "teaser": "대학원연구동에 '리뷰어 2번'이라는 보스가 산대. 모든 논문에 '좋지만 완전히 다른 연구를 했으면'이라고 쓴다나.",
+   "lore": "(지어낸 이야기) 리뷰어 2번의 정체는 밝혀지지 않았다. 다만 모두가 한 번쯤 리뷰어 2번이 된다는 것만은 확실하다. 그 깨달음이 레이드의 진짜 보상이다. 다음에 심사를 맡으면, 조금 더 친절한 리뷰어 2번이 되기로 한다.",
+   "src": "지어낸 이야기. 실제 인물, 수업, 연구실과 관계없고, 사람이 아니라 상황을 놀린다.",
+   "steps": [
+    {
+     "at": {
+      "dong": "500"
+     },
+     "title": "심사평 도착",
+     "txt": "대학원연구동. 메일함에 심사평이 왔다. 리뷰어 1번: '훌륭합니다. 오타 두 개만 고쳐 주세요.' 리뷰어 3번: '좋습니다.' 리뷰어 2번: 'A4 일곱 장.' 첫 줄. '본 연구는 흥미로우나, 저자가 완전히 다른 연구를 했다면 더 좋았을 것이다.'",
+     "choices": [
+      {
+       "label": "일곱 장을 끝까지 읽는다",
+       "txt": "다섯 번째 장에 진짜 좋은 지적이 하나 있다. 모래 속 진주다.",
+       "fx": {
+        "xp": 15,
+        "skill": {
+         "study": 4
+        }
+       },
+       "flag": "r2_read",
+       "memo": "일곱 장을 다 읽고 진주 하나를 찾았다.",
+       "en": {
+        "label": "Read all seven pages",
+        "txt": "On page five there's one genuinely good point. A pearl in the sand.",
+        "memo": "Read all seven pages and found one pearl."
+       }
+      },
+      {
+       "label": "일단 노트북을 덮는다",
+       "txt": "오늘은 덮는다. 리뷰어 2번은 내일도 거기 있다. 체력을 회복하고 오자.",
+       "fx": {
+        "st": 10
+       },
+       "en": {
+        "label": "Close the laptop for now",
+        "txt": "Closed for today. Reviewer 2 will still be there tomorrow. Come back with stamina restored."
+       }
+      }
+     ],
+     "en": {
+      "title": "Reviews Arrive",
+      "txt": "The Graduate Research Building. Reviews in your inbox. Reviewer 1: 'Excellent. Please fix two typos.' Reviewer 3: 'Good.' Reviewer 2: 'Seven pages.' First line: 'This study is interesting, but it would have been better had the authors done an entirely different study.'"
+     }
+    },
+    {
+     "at": {
+      "area": "버들골",
+      "r": 50
+     },
+     "wait": 1,
+     "title": "하루 뒤, 버들골",
+     "txt": "잔디에 누워 심사평을 다시 떠올린다. 하룻밤 자고 나니 일곱 장 중 세 장은 맞는 말이다. 두 장은 오해다. 두 장은... 그냥 리뷰어 2번의 취향이다.",
+     "en": {
+      "title": "A Day Later, Beodeulgol",
+      "txt": "Lying on the grass, you recall the review again. After a night's sleep, three of the seven pages are fair. Two are misunderstandings. Two are... just Reviewer 2's taste."
+     }
+    },
+    {
+     "at": {
+      "dong": "500"
+     },
+     "title": "답변서 작성",
+     "txt": "답변서를 쓴다. 첫 줄은 정해져 있다. '귀중한 의견에 감사드립니다.' 그 뒤가 문제다.",
+     "choices": [
+      {
+       "label": "맞는 세 장은 고치고, 오해 두 장은 정중히 설명한다",
+       "txt": "두 달 뒤 메일. '리뷰어 2번: 저자들의 성실한 답변에 감사합니다. 게재를 추천합니다.' 보스가 쓰러졌다. 의외로 마지막 말이 다정하다.",
+       "fx": {
+        "xp": 25,
+        "rep": 1
+       },
+       "memo": "성실한 답변서로 리뷰어 2번을 쓰러뜨렸다.",
+       "en": {
+        "label": "Fix the fair three pages, politely explain the two misunderstandings",
+        "txt": "Two months later: 'Reviewer 2: I thank the authors for their sincere response. I recommend acceptance.' The boss falls. Its final words are surprisingly kind.",
+        "memo": "Defeated Reviewer 2 with a sincere response."
+       }
+      },
+      {
+       "label": "'완전히 다른 연구'를 진짜 시작한다",
+       "txt": "새 연구가 의외로 재밌다. 3년 뒤 그 논문의 감사의 글에 '익명의 리뷰어 2번께'가 들어간다.",
+       "fx": {
+        "xp": 25,
+        "skill": {
+         "study": 5
+        }
+       },
+       "memo": "리뷰어 2번 말대로 완전히 다른 연구를 시작했다.",
+       "en": {
+        "label": "Actually start 'a completely different study'",
+        "txt": "The new study turns out to be fun. Three years later, that paper's acknowledgments include 'To anonymous Reviewer #2'.",
+        "memo": "Took Reviewer 2's advice and started a completely different study."
+       }
+      }
+     ],
+     "en": {
+      "title": "Writing the Response",
+      "txt": "You write the response letter. The first line is fixed: 'We thank the reviewer for their valuable comments.' What follows is the problem."
+     }
+    }
+   ],
+   "reward": {
+    "xp": 50,
+    "title": "리뷰어 2번 생존자",
+    "badge": [
+     "lg_pd_reviewer2",
+     "귀중한 의견에 감사드립니다"
+    ],
+    "memory": {
+     "t": "A4 일곱 장",
+     "txt": "다섯 번째 장에 진주가 하나 있었다.",
+     "en": {
+      "t": "Seven Pages",
+      "txt": "There was one pearl on page five."
+     }
+    },
+    "en": {
+     "title": "Reviewer #2 Survivor",
+     "badge": [
+      "lg_pd_reviewer2",
+      "Thank You for Your Valuable Comments"
+     ]
+    }
+   },
+   "en": {
+    "name": "Raid: Reviewer #2",
+    "cat": "Campus Parody",
+    "teaser": "A boss called 'Reviewer #2' lives in the Graduate Research Building. It writes 'good, but I wish you'd done a completely different study' on every paper.",
+    "lore": "(Made-up story) The identity of Reviewer #2 was never revealed. One thing is certain: everyone becomes Reviewer #2 at least once. That realization is the true raid reward. Next time you review, you resolve to be a slightly kinder Reviewer #2.",
+    "src": "Made-up story. Unrelated to any real person, class, or lab; it pokes fun at situations, not people."
+   }
+  },
+  {
+   "id": "pd_wifi",
+   "name": "와이파이 신을 모시는 법",
+   "cat": "캠퍼스 패러디",
+   "emoji": "📶",
+   "teaser": "중앙도서관 어딘가에 와이파이 신이 산대. 신호가 끊기면 다들 휴대폰을 하늘로 든다나.",
+   "lore": "(지어낸 이야기) 와이파이 신은 사실 천장에 달린 작은 공유기다. 신은 사람을 가리지 않는다. 다만 한 곳에 너무 많은 사람이 모이면 지친다. 신을 기쁘게 하는 방법은 단순하다. 큰 파일은 밤에 받고, 안 쓰는 기기는 끄고, 가끔 천장을 보며 고맙다고 하는 것.",
+   "src": "지어낸 이야기. 실제 인물, 수업, 연구실과 관계없고, 사람이 아니라 상황을 놀린다.",
+   "steps": [
+    {
+     "at": {
+      "dong": "62"
+     },
+     "title": "신호가 끊겼다",
+     "txt": "도서관 열람실. 갑자기 와이파이가 끊긴다. 열람실 전체가 동시에 휴대폰을 위로 든다. 누군가 창가로 간다. 누군가 의자 위에 올라간다. 마치 기우제 같다. 신호 기우제.",
+     "choices": [
+      {
+       "label": "휴대폰을 하늘로 든다",
+       "txt": "한 칸이 뜬다! 내리면 사라진다. 팔이 아프다. 신앙은 고통을 동반한다.",
+       "fx": {
+        "xp": 5,
+        "st": -3
+       },
+       "flag": "wf_raise",
+       "en": {
+        "label": "Raise your phone to the sky",
+        "txt": "One bar appears! Lower it and it vanishes. Your arm aches. Faith involves suffering."
+       }
+      },
+      {
+       "label": "천장을 살핀다",
+       "txt": "천장 구석에 작은 흰 상자. 초록 불이 빨갛게 깜빡인다. 신이 지쳤다.",
+       "fx": {
+        "xp": 10,
+        "skill": {
+         "hand": 2
+        }
+       },
+       "flag": "wf_look",
+       "en": {
+        "label": "Inspect the ceiling",
+        "txt": "A small white box in a corner of the ceiling. Its green light blinks red. The god is tired."
+       }
+      }
+     ],
+     "en": {
+      "title": "The Signal Dropped",
+      "txt": "The library reading room. Suddenly the Wi-Fi drops. The whole room raises their phones at once. Someone goes to the window. Someone climbs on a chair. It looks like a rain dance. A signal dance."
+     }
+    },
+    {
+     "at": {
+      "area": "자하연",
+      "r": 50
+     },
+     "title": "성지 순례",
+     "txt": "자하연 앞. 여기는 신호가 좋기로 유명하다. 학생 여럿이 벤치에서 과제 파일을 받고 있다. 한 선배가 말한다. \"도서관 신이 지치면 다들 여기로 와. 신이 쉬는 동안 여기 신이 일하는 거지. 교대 근무야.\"",
+     "en": {
+      "title": "Pilgrimage",
+      "txt": "In front of Jahayeon. Famous for good signal. Several students on benches are downloading assignment files. A senior says, \"When the library god gets tired, everyone comes here. While it rests, the god here works. Shift work.\""
+     }
+    },
+    {
+     "at": {
+      "dong": "62"
+     },
+     "title": "재부팅 의식",
+     "txt": "도서관으로 돌아오니 사서 선생님이 사다리 옆에 서 있다. \"공유기 재부팅할 거예요. 잠깐 다들 끊겨요.\" 열람실 전체가 숨을 죽인다. 불이 꺼진다. 다시 켜진다. 초록 불.",
+     "choices": [
+      {
+       "label": "천장을 보며 고맙다고 한다",
+       "txt": "옆자리 학생도, 그 옆도 따라 한다. 사서 선생님이 웃는다. 신호가 다섯 칸이다.",
+       "fx": {
+        "xp": 15,
+        "rep": 1
+       },
+       "memo": "재부팅된 와이파이 신에게 고맙다고 했다.",
+       "en": {
+        "label": "Look up and say thanks",
+        "txt": "The student beside you does it too, and the next. The librarian laughs. Five bars.",
+        "memo": "Thanked the rebooted Wi-Fi god."
+       }
+      },
+      {
+       "label": "큰 파일은 밤에 받기로 한다",
+       "txt": "신에게 바치는 가장 실용적인 공양이다. 신이 기뻐하는 듯 신호가 한 칸 더 오른다.",
+       "fx": {
+        "xp": 15,
+        "skill": {
+         "study": 2
+        }
+       },
+       "memo": "큰 파일은 밤에 받기로 신에게 약속했다.",
+       "en": {
+        "label": "Resolve to download big files at night",
+        "txt": "The most practical offering to the god. The signal rises a bar as if pleased.",
+        "memo": "Promised the god to download big files at night."
+       }
+      }
+     ],
+     "en": {
+      "title": "The Rebooting Rite",
+      "txt": "Back at the library, the librarian stands by a ladder. \"I'm rebooting the router. Everyone will drop for a moment.\" The room holds its breath. The light goes out. Comes back. Green."
+     }
+    }
+   ],
+   "reward": {
+    "xp": 35,
+    "item": "pd_wifi_charm",
+    "badge": [
+     "lg_pd_wifi",
+     "신호 다섯 칸"
+    ],
+    "memory": {
+     "t": "신호 기우제",
+     "txt": "열람실 전체가 휴대폰을 하늘로 들었다.",
+     "en": {
+      "t": "The Signal Dance",
+      "txt": "The whole reading room raised their phones to the sky."
+     }
+    },
+    "en": {
+     "badge": [
+      "lg_pd_wifi",
+      "Five Bars"
+     ]
+    }
+   },
+   "en": {
+    "name": "How to Worship the Wi-Fi God",
+    "cat": "Campus Parody",
+    "teaser": "A Wi-Fi god lives somewhere in the central library. When the signal drops, everyone raises their phones to the sky.",
+    "lore": "(Made-up story) The Wi-Fi god is actually a small router on the ceiling. The god plays no favorites. But when too many people gather in one spot, it tires. Pleasing it is simple: download big files at night, turn off unused devices, and now and then look up and say thanks.",
+    "src": "Made-up story. Unrelated to any real person, class, or lab; it pokes fun at situations, not people."
+   }
+  },
+  {
+   "id": "pd_groupchat",
+   "name": "읽지 않은 메시지 999+",
+   "cat": "캠퍼스 패러디",
+   "emoji": "💬",
+   "teaser": "학과 단톡방에 한 시간 만에 메시지가 999개 쌓였대. 결론은 한 줄이라나.",
+   "lore": "(지어낸 이야기) 999개의 메시지를 요약하면 이렇다. '내일 회의 없음.' 그 한 줄에 이르기까지 사람들은 날씨, 점심 메뉴, 고양이 사진 41장, 그리고 '회의가 있나요?'라는 질문 17번을 지나왔다. 단톡방의 결론은 늘 마지막에 있다. 그래서 다들 맨 아래로 내린다.",
+   "src": "지어낸 이야기. 실제 인물, 수업, 연구실과 관계없고, 사람이 아니라 상황을 놀린다.",
+   "steps": [
+    {
+     "at": {
+      "key": "SU"
+     },
+     "title": "휴대폰이 뜨겁다",
+     "txt": "학생회관에서 점심을 먹는데 주머니가 진동한다. 계속. 멈추지 않는다. 꺼내 보니 학과 단톡방, 읽지 않은 메시지 999+. 휴대폰이 살짝 따뜻하다.",
+     "choices": [
+      {
+       "label": "처음부터 읽는다",
+       "txt": "첫 메시지: '혹시 내일 회의 있나요?' 두 번째: '저도 궁금해요.' 세 번째: 고양이 사진. 갈 길이 멀다.",
+       "fx": {
+        "xp": 10,
+        "st": -5
+       },
+       "flag": "gc_read",
+       "en": {
+        "label": "Read from the beginning",
+        "txt": "First message: 'Is there a meeting tomorrow?' Second: 'I'm wondering too.' Third: a cat photo. Long road ahead."
+       }
+      },
+      {
+       "label": "맨 아래로 내린다",
+       "txt": "마지막 메시지: '그럼 내일 회의 없는 걸로!' 999개의 여정이 한 줄로 끝났다.",
+       "fx": {
+        "xp": 10
+       },
+       "flag": "gc_skip",
+       "en": {
+        "label": "Scroll to the bottom",
+        "txt": "Last message: 'So no meeting tomorrow!' A 999-message journey ending in one line."
+       }
+      }
+     ],
+     "en": {
+      "title": "Your Phone Is Hot",
+      "txt": "Eating lunch at the Student Union, your pocket vibrates. And keeps vibrating. Nonstop. You check: department group chat, 999+ unread. The phone is slightly warm."
+     }
+    },
+    {
+     "at": {
+      "dong": "63"
+     },
+     "if": {
+      "flag": "gc_read"
+     },
+     "title": "고양이 사진 41장",
+     "txt": "끝까지 읽는다. 중간에 고양이 사진이 41장 있다. 전부 같은 고양이다. 학과 건물 앞 고양이. 각도가 다 다르다. 이상하게 기운이 난다.",
+     "fx": {
+      "st": 10
+     },
+     "en": {
+      "title": "41 Cat Photos",
+      "txt": "You read to the end. There are 41 cat photos along the way. All the same cat. The cat in front of the department building. Every angle different. Oddly energizing."
+     }
+    },
+    {
+     "at": {
+      "key": "SU"
+     },
+     "title": "결론 한 줄",
+     "txt": "단톡방이 다시 조용해진다. 그때 메시지 하나. '혹시 내일 회의 있나요?' 1,000번째 메시지다. 처음 질문과 똑같다. 역사는 반복된다.",
+     "choices": [
+      {
+       "label": "\"없어요! 위에 결론 있어요\"",
+       "txt": "감사 이모티콘 30개가 달린다. 당신은 단톡방의 영웅이 되었다. 다음 999개까지.",
+       "fx": {
+        "xp": 15,
+        "rep": 2
+       },
+       "memo": "1,000번째 질문에 답해 단톡방 영웅이 되었다.",
+       "en": {
+        "label": "\"No! The conclusion's above\"",
+        "txt": "Thirty thank-you emoji pile on. You are the group chat's hero. Until the next 999.",
+        "memo": "Answered the 1,000th question and became the group chat hero."
+       }
+      },
+      {
+       "label": "공지 기능으로 결론을 고정한다",
+       "txt": "상단에 고정: '내일 회의 없음.' 다음 질문까지 걸린 시간 4분. 최고 기록이다.",
+       "fx": {
+        "xp": 15,
+        "skill": {
+         "talk": 3
+        }
+       },
+       "memo": "결론을 공지로 고정했다. 4분 버텼다.",
+       "en": {
+        "label": "Pin the conclusion as an announcement",
+        "txt": "Pinned to the top: 'No meeting tomorrow.' Time until the next question: 4 minutes. A record.",
+        "memo": "Pinned the conclusion. It held for 4 minutes."
+       }
+      }
+     ],
+     "en": {
+      "title": "One Line of Conclusion",
+      "txt": "The chat goes quiet. Then one message: 'Is there a meeting tomorrow?' The 1,000th message. Identical to the first. History repeats."
+     }
+    }
+   ],
+   "reward": {
+    "xp": 30,
+    "badge": [
+     "lg_pd_groupchat",
+     "999+ 생존"
+    ],
+    "memory": {
+     "t": "내일 회의 없음",
+     "txt": "999개 메시지의 결론은 맨 아래 한 줄이었다.",
+     "en": {
+      "t": "No Meeting Tomorrow",
+      "txt": "The conclusion of 999 messages was one line at the bottom."
+     }
+    },
+    "en": {
+     "badge": [
+      "lg_pd_groupchat",
+      "999+ Survivor"
+     ]
+    }
+   },
+   "en": {
+    "name": "999+ Unread Messages",
+    "cat": "Campus Parody",
+    "teaser": "The department group chat piled up 999 messages in an hour. The conclusion was one line.",
+    "lore": "(Made-up story) Summarized, the 999 messages say: 'No meeting tomorrow.' To reach that line, people passed through weather talk, lunch menus, 41 cat photos, and the question 'Is there a meeting?' 17 times. A group chat's conclusion is always at the end. That's why everyone scrolls to the bottom.",
+    "src": "Made-up story. Unrelated to any real person, class, or lab; it pokes fun at situations, not people."
+   }
+  }
+ ],
+ "events": [
+  {
+   "id": "pd_ev_lastq",
+   "t": "\"마지막으로 하나만\"",
+   "b": "수업 끝나기 1분 전, 교수님이 분필을 다시 집는다.",
+   "roles": [
+    "student"
+   ],
+   "when": {
+    "h": [
+     9,
+     18
+    ],
+    "wd": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "chance": 0.25
+   },
+   "ch": [
+    {
+     "label": "필기 준비",
+     "out": [
+      {
+       "p": 0.6,
+       "txt": "시험에 나왔다. 마지막의 힘.",
+       "fx": {
+        "xp": 15
+       },
+       "en": {
+        "txt": "It was on the exam. The power of the last thing."
+       }
+      },
+      {
+       "txt": "마지막이 네 번 더 나왔다. 손목이 아프다.",
+       "fx": {
+        "xp": 8,
+        "st": -5
+       },
+       "en": {
+        "txt": "Four more last things came. Your wrist hurts."
+       }
+      }
+     ],
+     "en": {
+      "label": "Get ready to take notes"
+     }
+    },
+    {
+     "label": "지퍼를 살짝 연다",
+     "out": [
+      {
+       "txt": "교수님과 눈이 마주쳤다. 지퍼를 조용히 닫는다.",
+       "fx": {
+        "xp": 5
+       },
+       "en": {
+        "txt": "You lock eyes with the professor. You quietly zip it shut."
+       }
+      }
+     ],
+     "en": {
+      "label": "Quietly open your zipper"
+     }
+    }
+   ],
+   "en": {
+    "t": "\"Just One Last Thing\"",
+    "b": "One minute before class ends, the professor picks up the chalk again."
+   }
+  },
+  {
+   "id": "pd_ev_chat",
+   "t": "단톡방 알림 폭탄",
+   "b": "주머니가 30초째 진동 중이다. 읽지 않은 메시지 412개.",
+   "roles": [
+    "student",
+    "grad",
+    "staff"
+   ],
+   "when": {
+    "chance": 0.25
+   },
+   "ch": [
+    {
+     "label": "맨 아래로 내린다",
+     "out": [
+      {
+       "txt": "결론: '취소요.' 412개가 세 글자가 됐다.",
+       "fx": {
+        "xp": 8
+       },
+       "en": {
+        "txt": "Conclusion: 'Cancelled.' 412 messages became one word."
+       }
+      }
+     ],
+     "en": {
+      "label": "Scroll to the bottom"
+     }
+    },
+    {
+     "label": "알림을 끈다",
+     "out": [
+      {
+       "p": 0.7,
+       "txt": "평화가 찾아왔다.",
+       "fx": {
+        "st": 8
+       },
+       "en": {
+        "txt": "Peace arrives."
+       }
+      },
+      {
+       "txt": "평화가 찾아왔는데, 중요한 공지 하나를 놓쳤다. 내일 아침 친구가 알려 준다.",
+       "fx": {
+        "st": 5,
+        "rep": 1
+       },
+       "en": {
+        "txt": "Peace arrives, but you missed one important notice. A friend tells you tomorrow morning."
+       }
+      }
+     ],
+     "en": {
+      "label": "Mute notifications"
+     }
+    }
+   ],
+   "en": {
+    "t": "Group Chat Notification Bomb",
+    "b": "Your pocket has been vibrating for 30 seconds. 412 unread messages."
+   }
+  },
+  {
+   "id": "pd_ev_remote",
+   "t": "에어컨 리모컨이 사라졌다",
+   "b": "강의실이 너무 춥다. 아니, 너무 덥다. 사람마다 다르다. 리모컨은 어디에도 없다.",
+   "roles": [
+    "student",
+    "grad",
+    "staff",
+    "prof"
+   ],
+   "when": {
+    "season": [
+     "summer",
+     "winter"
+    ],
+    "chance": 0.3
+   },
+   "ch": [
+    {
+     "label": "26도 조약을 제안한다",
+     "out": [
+      {
+       "txt": "모두가 박수를 친다. 리모컨은 교탁 서랍에 있었다.",
+       "fx": {
+        "xp": 10,
+        "rep": 1
+       },
+       "en": {
+        "txt": "Everyone applauds. The remote was in the lectern drawer."
+       }
+      }
+     ],
+     "en": {
+      "label": "Propose the 26-Degree Treaty"
+     }
+    },
+    {
+     "label": "겉옷을 입었다 벗었다 한다",
+     "out": [
+      {
+       "txt": "한 시간 동안 일곱 번. 운동이 됐다.",
+       "fx": {
+        "xp": 5,
+        "st": -3
+       },
+       "en": {
+        "txt": "Seven times in an hour. Counts as exercise."
+       }
+      }
+     ],
+     "en": {
+      "label": "Put your jacket on, take it off, repeat"
+     }
+    }
+   ],
+   "en": {
+    "t": "The AC Remote Is Gone",
+    "b": "The classroom is too cold. No, too hot. Depends who you ask. The remote is nowhere."
+   }
+  },
+  {
+   "id": "pd_ev_outlier",
+   "t": "그래프에 점 하나가 튄다",
+   "b": "실험 결과 그래프에 혼자 동떨어진 점 하나. 삭제 버튼이 손짓한다.",
+   "roles": [
+    "grad",
+    "prof"
+   ],
+   "when": {
+    "chance": 0.25
+   },
+   "ch": [
+    {
+     "label": "한 번 더 잰다",
+     "out": [
+      {
+       "p": 0.3,
+       "txt": "또 튄다! 새로운 현상일지도 모른다. 연구 노트에 별표.",
+       "fx": {
+        "xp": 25
+       },
+       "en": {
+        "txt": "It jumps again! Could be a new phenomenon. A star in the lab notebook."
+       }
+      },
+      {
+       "txt": "이번엔 직선 위다. 그날 장비가 피곤했나 보다.",
+       "fx": {
+        "xp": 12
+       },
+       "en": {
+        "txt": "On the line this time. The instrument must have been tired that day."
+       }
+      }
+     ],
+     "en": {
+      "label": "Measure once more"
+     }
+    },
+    {
+     "label": "일단 지우고 잊는다",
+     "out": [
+      {
+       "txt": "그날 밤 꿈에 점 하나가 나와 '왜?'라고 묻는다.",
+       "fx": {
+        "xp": 5,
+        "st": -5
+       },
+       "en": {
+        "txt": "That night a dot appears in your dream and asks, 'Why?'"
+       }
+      }
+     ],
+     "en": {
+      "label": "Delete it and forget"
+     }
+    }
+   ],
+   "en": {
+    "t": "One Dot Jumps on the Graph",
+    "b": "On the results graph, one lone dot sits apart. The Delete button beckons."
+   }
+  },
+  {
+   "id": "pd_ev_bags",
+   "t": "가방이 지키는 자리",
+   "b": "열람실 빈자리를 찾았다. 아니, 가방이 앉아 있다. 주인은 세 시간째 없다.",
+   "roles": [
+    "student",
+    "grad"
+   ],
+   "when": {
+    "exam": true,
+    "chance": 0.35
+   },
+   "ch": [
+    {
+     "label": "자리 비움 스티커를 붙인다",
+     "out": [
+      {
+       "txt": "규칙대로. 한 시간 뒤 자리가 났다.",
+       "fx": {
+        "xp": 10
+       },
+       "en": {
+        "txt": "By the rules. An hour later, the seat opened up."
+       }
+      }
+     ],
+     "en": {
+      "label": "Attach an Away Check sticker"
+     }
+    },
+    {
+     "label": "다른 열람실로 간다",
+     "out": [
+      {
+       "p": 0.5,
+       "txt": "거기엔 진짜 빈자리가 있었다.",
+       "fx": {
+        "xp": 8
+       },
+       "en": {
+        "txt": "There was a real empty seat there."
+       }
+      },
+      {
+       "txt": "거기엔 담요 군단이 있었다.",
+       "fx": {
+        "st": -5
+       },
+       "en": {
+        "txt": "There was a blanket legion there."
+       }
+      }
+     ],
+     "en": {
+      "label": "Go to another reading room"
+     }
+    }
+   ],
+   "en": {
+    "t": "A Seat Guarded by a Bag",
+    "b": "You found an empty seat in the reading room. No, a bag is sitting there. Its owner has been gone for three hours."
+   }
+  }
+ ],
+ "apparitions": [
+  {
+   "id": "ap_pd_sub",
+   "at": {
+    "area": "자하연",
+    "r": 50
+   },
+   "look": "figure",
+   "label": "🫥",
+   "title": "자하연의 잠망경",
+   "once": "day",
+   "txt": "자하연 수면 위로 막대 같은 것이 쑥 올라왔다가 사라진다. 잠수함인가? 가까이 가 보니 물에 빠진 셀카봉이었다. 누군가의 셀카봉도 단톡방처럼 잠수 중이다.",
+   "hint": "자하연에 잠망경이 떠오른다는데...",
+   "fx": {
+    "xp": 8
+   },
+   "en": {
+    "title": "The Periscope in Jahayeon",
+    "txt": "Something like a pole rises above Jahayeon's surface and disappears. A submarine? Up close, it's a selfie stick that fell in. Someone's selfie stick is lying low too, like a group chat lurker.",
+    "hint": "A periscope surfaces in Jahayeon, they say..."
+   }
+  },
+  {
+   "id": "ap_pd_bagking",
+   "at": {
+    "dong": "62-1",
+    "r": 40
+   },
+   "look": "ghost",
+   "label": "🎒",
+   "title": "혼자 걷는 가방",
+   "when": {
+    "h": [
+     21,
+     2
+    ]
+   },
+   "once": "day",
+   "txt": "밤의 관정관 앞, 가방 하나가 혼자 걸어간다. 가까이서 보니 아주 큰 가방을 멘 아주 작은 신입생이었다. 가방 군단의 탈영병이다.",
+   "hint": "밤, 관정관 앞을 가방이 혼자 걷는다는데...",
+   "fx": {
+    "xp": 10
+   },
+   "en": {
+    "title": "The Walking Bag",
+    "txt": "Outside Gwanjeong at night, a bag walks by itself. Up close it's a very small freshman wearing a very large backpack. A deserter from the bag legion.",
+    "hint": "At night, a bag walks alone outside Gwanjeong..."
+   }
+  },
+  {
+   "id": "ap_pd_dot",
+   "at": {
+    "dong": "25",
+    "r": 40
+   },
+   "look": "orb",
+   "label": "•",
+   "title": "떠다니는 점 하나",
+   "when": {
+    "night": true
+   },
+   "once": "day",
+   "txt": "자연과학관 창문 밖에 작은 빛 점 하나가 다른 불빛들과 떨어져 떠 있다. 이상치 정령이 산책 중이다. 다른 불빛들에 섞이지 않아도 괜찮다는 듯 천천히 떠다닌다.",
+   "hint": "밤, 자연과학관 창밖에 점 하나가 떠다닌다는데...",
+   "fx": {
+    "xp": 10
+   },
+   "en": {
+    "title": "A Single Floating Dot",
+    "txt": "Outside a Natural Sciences window, a small dot of light floats apart from the other lights. The outlier spirit on a walk. It drifts slowly, as if it's fine not to blend in.",
+    "hint": "At night, a lone dot floats outside the Natural Sciences windows..."
+   }
+  }
+ ],
+ "eggs": [
+  {
+   "id": "egg_pd_remote",
+   "name": "벽에 걸린 리모컨",
+   "code": "26",
+   "at": {
+    "dong": "500"
+   },
+   "hint": "대학원연구동에서 평화의 온도를 숫자로 쳐 봐.",
+   "txt": "어디선가 '삑' 소리. 에어컨이 26도로 맞춰진다. 창가의 패딩과 문가의 반팔이 동시에 고개를 끄덕인다. 평화다.",
+   "fx": {
+    "xp": 12,
+    "item": "pd_blanket"
+   },
+   "en": {
+    "name": "The Remote on the Wall",
+    "hint": "At the Graduate Research Building, type the temperature of peace as a number.",
+    "txt": "A beep from somewhere. The AC sets to 26. The padded jackets by the window and the T-shirts by the door nod at once. Peace."
+   }
+  },
+  {
+   "id": "egg_pd_99",
+   "name": "마지막 1퍼센트",
+   "code": "99",
+   "at": {
+    "dong": "220"
+   },
+   "hint": "종합교육연구동에서 업로드가 멈추는 숫자를 쳐 봐.",
+   "txt": "모니터 구석에서 작은 빛이 손을 흔든다. \"오늘은 하루 일찍 냈구나. 배고프지만 기뻐.\"",
+   "fx": {
+    "xp": 12,
+    "st": 10
+   },
+   "en": {
+    "name": "The Last 1 Percent",
+    "hint": "At the General Education Research Building, type the number where uploads freeze.",
+    "txt": "A tiny light waves from a corner of the monitor. \"You submitted a day early today. I'm hungry, but happy.\""
+   }
+  },
+  {
+   "id": "egg_pd_wifi",
+   "name": "신호 다섯 칸",
+   "code": "wifi",
+   "at": {
+    "dong": "62"
+   },
+   "hint": "중앙도서관에서 신의 이름을 영어로 불러 봐.",
+   "txt": "휴대폰 신호가 다섯 칸으로 차오른다. 3초 뒤 다시 두 칸. 신은 바쁘다.",
+   "fx": {
+    "xp": 10
+   },
+   "en": {
+    "name": "Five Bars",
+    "hint": "At the central library, call the god's name in English.",
+    "txt": "Your signal fills to five bars. Three seconds later, back to two. The god is busy."
+   }
+  },
+  {
+   "id": "egg_pd_seat",
+   "name": "담요의 정체",
+   "at": {
+    "dong": "62-1"
+   },
+   "stay": 25,
+   "hint": "관정관에서 빈 의자 옆에 오래 서 있으면...",
+   "txt": "담요가 덮인 의자를 조심스레 본다. 담요 아래에는... 또 담요가 있다. 담요 두 장으로 지킨 자리. 자리 비움 확인 스티커를 붙여 둔다.",
+   "fx": {
+    "xp": 12
+   },
+   "en": {
+    "name": "What's Under the Blanket",
+    "hint": "Stand by an empty chair at Gwanjeong Library long enough...",
+    "txt": "You carefully look at a blanket-draped chair. Under the blanket is... another blanket. A seat held by two blankets. You attach an Away Check sticker."
+   }
+  }
+ ],
+ "chatter": [
+  {
+   "lines": [
+    "우리 조 네 번째 조원 이름만 알아. 얼굴은 발표 날 볼 예정.",
+    "단톡방에서 1만 사라지는 거 그것도 일종의 생존 신호래.",
+    "교수님이 '마지막으로 하나만' 하시면 최소 세 개야.",
+    "관정관 자리 반은 가방이 공부하고 있어.",
+    "학식 국 한 숟갈로 요일 맞히는 사람 봤어. 소믈리에래.",
+    "8시 50분 셔틀은 레이드야. 백팩은 앞으로 메.",
+    "우리 연구실은 26도 조약 맺었어. 리모컨은 벽에 걸려 있어.",
+    "업로드 바는 꼭 99퍼센트에서 쉬더라.",
+    "그래프에 튀는 점 지우기 전에 한 번 더 재 봐. 정령이 산대.",
+    "리뷰어 2번이 또 '완전히 다른 연구'를 원한대.",
+    "도서관 와이파이 끊기면 다들 휴대폰 들고 기우제 지내.",
+    "자하연 앞이 신호 성지야. 교대 근무 중이래.",
+    "단톡방 999개 다 읽었는데 결론이 '내일 회의 없음'이었어.",
+    "학과 고양이 사진만 41장 받았어. 다 같은 고양이야.",
+    "발표 당일 정장 입고 나타나는 조원, 전설로만 들었는데 진짜 있더라.",
+    "셔틀 기사님이 '안쪽으로 좀' 하시면 다섯 명은 더 탈 수 있어.",
+    "목요일 미역국은 언제나 옳대.",
+    "우리 방은 창가가 겨울이고 문가가 여름이야.",
+    "마감 하루 전에 내면 정령이 굶는대. 근데 정령이 그걸 더 좋아한대.",
+    "리뷰어 1번은 천사, 3번은 바쁨, 2번은 일곱 장.",
+    "열람실 의자 위 담요 들춰 보면 담요가 또 있어."
+   ],
+   "en": {
+    "lines": [
+     "I only know our fourth teammate's name. I'll see their face on presentation day.",
+     "They say the read counter disappearing is a kind of proof of life.",
+     "When the professor says 'just one last thing', it's at least three.",
+     "Half the seats at Gwanjeong are occupied by bags studying.",
+     "I saw someone guess the weekday from one spoonful of soup. A sommelier, apparently.",
+     "The 8:50 shuttle is a raid. Wear your backpack in front.",
+     "Our lab signed the 26-Degree Treaty. The remote hangs on the wall.",
+     "The upload bar always takes a break at 99 percent.",
+     "Before deleting an outlier, measure once more. A spirit lives there.",
+     "Reviewer 2 wants 'a completely different study' again.",
+     "When the library Wi-Fi drops, everyone does a rain dance with their phones.",
+     "The front of Jahayeon is the signal holy land. It works shifts.",
+     "I read all 999 messages and the conclusion was 'no meeting tomorrow'.",
+     "I got 41 photos of the department cat. All the same cat.",
+     "The teammate who shows up in a suit on presentation day. I thought it was a legend, but it's real.",
+     "When the driver says 'move in a bit', five more people fit.",
+     "Thursday seaweed soup is always right, they say.",
+     "In our room, the window side is winter and the door side is summer.",
+     "Submit a day early and the spirit goes hungry. But apparently it prefers that.",
+     "Reviewer 1 is an angel, 3 is busy, 2 is seven pages.",
+     "Lift the blanket on a reading room chair and there's another blanket."
+    ]
+   }
+  },
+  {
+   "when": {
+    "exam": true
+   },
+   "lines": [
+    "시험 기간엔 관정관 가방도 밤을 새.",
+    "업로드 정령이 요즘 배부르대. 다들 마감 직전이라."
+   ],
+   "en": {
+    "lines": [
+     "During exams, even the bags at Gwanjeong pull all-nighters.",
+     "The upload spirit is well fed these days. Everyone's submitting at the last minute."
+    ]
+   }
+  }
+ ],
+ "en": {
+  "name": "Campus Life Parodies",
+  "about": "Group project submarine, just one last thing, bag legion, cafeteria sommelier, shuttle raid, remote war, 99 percent upload, outlier spirit, Reviewer #2, Wi-Fi god, 999+ group chat. All made up."
+ }
+}

@@ -65,7 +65,7 @@
 - [gwanak-sangsan](gwanak-sangsan.md) — 상산수리과학관(129동) sangsan.js(?sangsan=0): 원통 석재 타워(외곽선 내접원으로 위치), 곡면 저층부, 캐노피, 현판, 소나무, 그리기 호출 최대 4, 이름표 '상산수리과학관 (129동)'
 - [gwanak-ibk-center](gwanak-ibk-center.md) — IBK커뮤니케이션센터 64동 ibk-center.js(?ibk=0): 나무 루버 인스턴스, 지그재그 계단 띠, 기운 흰 측벽, 그리기 호출 6, buildings.js 건너뛰기
 - [gwanak-dure](gwanak-dure.md) — 두레문예관 67동 dure.js(?dure=0): 곡면 녹청 유리 커튼월, 석재 셰이더 창, 계단식 매스, 계단 광장과 구형 가로등, 그리기 호출 5, 브라우저 확인 남음
-- [building-assets](building-assets.md) — 건물 전용 에셋 목록(파일, 끄는 주소, 근거 출처, 다음 후보). 학생회관 63동 student-hall.js(?shall=0): 필로티 유리 1층, 벽돌 띠창, 현수막, 그리기 호출 3
+- [building-assets](building-assets.md) — 건물 전용 에셋 목록(파일, 끄는 주소, 근거 출처, 다음 후보). 학생회관 63동 student-hall.js(?shall=0): 필로티 유리 1층, 벽돌 띠창, 현수막, 그리기 호출 3. SK경영관 58동 sk-hall.js(?skh=0): 벽돌 두 동, 삼각 돌출창, 반원 매스와 둥근 천창, 호출 5
 - [gwanak-quirks](gwanak-quirks.md) — 딴짓 도감 quirks.js(엉뚱한 행동을 눈치채는 숨은 기록 17칸, 1초 판정, NPC 한마디)와 아재 교수 유행어 과외(memes.js TUTOR 12개), 칸과 낱말 추가법
 - [building-assets](building-assets.md) — 전용 절차 모델 건물 목록(규장각, 중앙도서관과 관정관, IBK, 상산, 303, 301과 302, 풍산마당, 정문 광장, 미술관 MoA moa.js, 행정관 admin-hall.js), 공통 방식, 근거 출처. 새 건물 맡기 전에 중복 확인
 - [gwanak-zone-match](gwanak-zone-match.md) — 구역 사진 대조 zone-match.js(?zm=0): 서울대 사진갤러리 등 공개 사진으로 자하연, 사회대, 버들골, 관악사, 942 앞 조경을 맞추고 facades.json 외벽(1, 2, 16, 10-1, 223, 72, 74, 관악사) 교체, 사진 목록 project/docs/zone-photos.md

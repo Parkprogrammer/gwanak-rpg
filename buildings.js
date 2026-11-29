@@ -405,28 +405,11 @@ function run(G){
     if(b.dong==="129"&&window.Sangsan&&!Sangsan.off){b.custom=true;continue;}
     if(window.ZoneHumSoc&&!ZoneHumSoc.off&&ZoneHumSoc.owns(b)){b.custom=true;continue;}// zone-humsoc.js 가 인문대 1~8, 14동, 사회대 16, 16-1, 경영대 59(59-1), 113, 법대 15, 17, 84동을 따로 짓는다(b.p 그대로)
     if(window.ZoneArts&&ZoneArts.owns&&ZoneArts.owns(b)){b.custom=true;continue;}// zone-arts.js 가 미대, 음대, 사범대, 생활과학대, 박물관, 체육관, 학생회관, 교수회관 동을 구역 묶음 메시로 따로 짓는다(b.p, b.door 그대로)
-    if(window.ZoneArts&&ZoneArts.owns&&ZoneArts.owns(b)){b.custom=true;continue;}// zone-arts.js 가 미대, 음대, 사범대, 생활과학대, 박물관, 체육관, 학생회관 동을 구역 묶음 메시로 따로 짓는다(b.p, b.door 그대로)
-    if(b.dong==="151"&&window.MoA&&!MoA.off){b.custom=true;continue;}// moa.js 가 미술관 MoA(경사에 뜬 U글라스 상자, 코어, 유리 로비)로 따로 짓는다. 충돌, 길찾기 외곽(b.p)은 그대로
-    if(b.dong==="60"&&window.AdminHall&&!AdminHall.off){b.custom=true;continue;}// admin-hall.js 가 행정관(루버 격자, 두꺼운 처마, 화강석 열주, 국기 게양대)으로 따로 짓는다// sangsan.js 가 상산수리과학관(원통 타워+곡면 저층부)으로 따로 짓는다. 충돌, 길찾기 외곽(b.p)은 그대로
-    if(b.name==="버들골 풍산마당"&&!(window.Pungsan&&Pungsan.off))continue;// pungsan.js 가 원형극장·금속 셸로 따로 짓는다
-    if(b.dong==="129"&&window.Sangsan&&!Sangsan.off)continue;// sangsan.js 가 상산수리과학관(원통 타워+곡면 저층부)으로 따로 짓는다. 충돌, 길찾기 외곽(b.p)은 그대로
-    if((b.dong==="62"||b.dong==="62-1")&&QS.get("clib")!=="0")continue;// central-library.js 가 중앙도서관 본관, 관정관을 따로 짓는다
-    if(b.dong==="64"&&window.IBKCenter&&!IBKCenter.off)continue;// ibk-center.js 가 루버, 계단, 기운 측벽으로 따로 짓는다(충돌, 길찾기 외곽 b.p 는 그대로)
-    if(b.dong==="63"&&window.StudentHall&&!StudentHall.off)continue;// student-hall.js 가 학생회관(필로티, 벽돌 띠창, 현수막)으로 따로 짓는다(b.p 그대로)
-    if(b.dong==="303"&&QS.get("b303")!=="0")continue;// b303.js 가 두 날개동, 유리 아트리움, 광장으로 따로 짓는다
-    if(b.dong==="67"&&window.Dure&&!Dure.off)continue;// dure.js 가 곡면 유리 커튼월, 계단식 석재 매스, 계단 광장으로 따로 짓는다(b.p, b.door 그대로)
-    if((b.dong==="75"||b.dong==="75-1")&&window.B75&&!B75.off)continue;// b75.js 가 75동 융합관(벽돌 기단, 핀 격자 상자, 유리 박스)과 75-1동 제3식당(석재 패널, 녹색 커튼월, 데크)을 따로 짓는다(b.p 그대로)
-    if(window.B500&&!B500.off&&B500.owns(b))continue;
     if(window.ZoneEng&&!ZoneEng.off&&ZoneEng.owns(b)){b.custom=true;continue;}// zone-eng.js 가 공대 구역(30~44동, 실험동 40~48, 310~316동)을 따로 짓는다(b.p 그대로)// b500.js 가 자연대 500동 단지(벽돌 띠창 날개, 유리 계단실, 회랑, 광장, 풋살장)를 따로 짓는다(b.p 그대로)
     if(window.ZoneSouth&&!ZoneSouth.off&&ZoneSouth.owns(b)){b.custom=true;continue;}// zone-south.js 가 남쪽, 동쪽 구역 건물(수의대, 호암, 관악사, 연구공원, 130번대 등)을 따로 짓는다(b.p 그대로)
-    if(window.B500&&!B500.off&&B500.owns(b))continue;// b500.js 가 자연대 500동 단지(벽돌 띠창 날개, 유리 계단실, 회랑, 광장, 풋살장)를 따로 짓는다(b.p 그대로)
-    if(b.dong==="73"&&QS.get("munhwa")!=="0")continue;// munhwa.js 가 새 문화관(공연장 두 동, 테라스동, 광장, 잔디)을 따로 짓는다
-    if((b.dong==="200"||b.dong==="203")&&QS.get("b200")!=="0")continue;// b200.js 가 농생대 200동(ㄱ자 판상 동 두 개, 저층 유리 매스), 203동을 따로 짓는다(충돌, 길찾기 외곽 b.p 그대로)// b303.js 가 두 날개동, 유리 아트리움, 광장으로 따로 짓는다
     if(b.dong==="138"&&QS.get("b138")!=="0"){b.custom=true;continue;}// b138.js 가 컴퓨터연구소(석재 패널 띠창, 둥근 파란 유리 계단탑, 캐노피, 옥상 퍼골라)로 따로 짓는다(b.p, b.door 그대로)
-    if(ENG_OWN.has(b.dong)){const g=b.mesh.geometry;if(g&&!g.attributes.color){const n=g.attributes.position.count;g.setAttribute("color",new T.BufferAttribute(new Float32Array(n*3).fill(1),3));g.setAttribute("blit",new T.BufferAttribute(new Float32Array(n).fill(1),1));}continue;}// eng-towers.js 가 301, 302동을 따로 짓는다(충돌, 길찾기 외곽선 b.p 는 그대로)
-    if(b.dong==="129"&&window.Sangsan&&!Sangsan.off)continue;
-    if(b.dong==="151"&&window.MoA&&!MoA.off)continue;// moa.js 가 미술관 MoA(경사에 뜬 U글라스 상자, 코어, 유리 로비)로 따로 짓는다. 충돌, 길찾기 외곽(b.p)은 그대로
-    if(b.dong==="60"&&window.AdminHall&&!AdminHall.off)continue;// admin-hall.js 가 행정관(루버 격자, 두꺼운 처마, 화강석 열주, 국기 게양대)으로 따로 짓는다// sangsan.js 가 상산수리과학관(원통 타워+곡면 저층부)으로 따로 짓는다. 충돌, 길찾기 외곽(b.p)은 그대로
+    if(b.dong==="151"&&window.MoA&&!MoA.off){b.custom=true;continue;}// moa.js 가 미술관 MoA(경사에 뜬 U글라스 상자, 코어, 유리 로비)로 따로 짓는다. 충돌, 길찾기 외곽(b.p)은 그대로
+    if(b.dong==="60"&&window.AdminHall&&!AdminHall.off){b.custom=true;continue;}// admin-hall.js 가 행정관(루버 격자, 두꺼운 처마, 화강석 열주, 국기 게양대)으로 따로 짓는다// sangsan.js 가 상산수리과학관(원통 타워+곡면 저층부)으로 따로 짓는다. 충돌, 길찾기 외곽(b.p)은 그대로
     try{
       if(b.dong==="103"&&QS.get("kyu")!=="0"){b.custom=true;continue;}// 규장각은 kyujanggak.js 가 따로 짓는다(충돌, 길찾기, 클릭은 b.p, b.mesh 그대로)
       const pO=clean(b.p);if(pO.length<3)continue;let p=pO;

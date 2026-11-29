@@ -5,7 +5,7 @@ const {chromium}=require('playwright');const fs=require('fs');const URL=process.
   const p=await b.newPage({viewport:{width:1200,height:800}});const errs=[];p.on('pageerror',e=>errs.push(String(e).slice(0,300)));
   p.on('console',m=>{const t=m.text();if(/GATE-FENCE/.test(t))console.log('console:',t.slice(0,600));});
   await p.goto(URL+'?server=off'+(process.env.Q||''),{waitUntil:'commit'});
-  await p.waitForFunction(()=>window.GateFence&&(GateFence.ready||GateFence.error||GateFence.off),null,{timeout:300000});
+  await p.waitForFunction(()=>window.GateFence&&(GateFence.ready||GateFence.error||GateFence.off),null,{timeout:+(process.env.BOOT||900000)});
   await p.waitForTimeout(+(process.env.WAIT||8000));await p.keyboard.press('Escape');
   const res={stats:await p.evaluate(()=>({stats:GateFence.stats,error:GateFence.error||null,holes:GateFence.holes,ends:[GateFence.line[0],GateFence.line[GateFence.line.length-1]]}))};
   console.log(JSON.stringify(res.stats));

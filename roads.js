@@ -550,9 +550,23 @@ if(TREES_.length&&qs.get("roadtrees")!=="0"){const tg=new T.CylinderGeometry(0.1
   {const orig=cn.instanceColor.array.slice(),c=new T.Color(),c2=new T.Color();let cur="";
     const AUT=["#b8662e","#9a4a26","#d4a234","#a9703a","#c98d34"];
     const sea=()=>{const s=document.body&&document.body.dataset.season;if(s)return s;try{if(window.ASSETS&&ASSETS.season&&ASSETS.season.cur)return ASSETS.season.cur;}catch(e){}return "summer";};
-    const tint=()=>{const s=sea();if(s===cur)return;cur=s;const a=cn.instanceColor.array;let h=911;const r=()=>{h=(h*16807)%2147483647;return h/2147483647;};
+    // 겨울(14회차): 색만 회갈색이던 둥근 잎 덩어리 대신 잎 진 모양. 줄기에서 갈라진 큰 가지 다섯 개와 잔가지 열다섯 개(삼각 기둥)로 갈아 끼운다.
+    // 인스턴스 행렬은 건드리지 않으니(차도 위 숨김 행렬 0 그대로) 그리기 호출, 인스턴스 수 그대로. 그림자도 저절로 앙상해진다
+    const sumG=cn.geometry;let winG=null;
+    const mkWin=()=>{const parts=[];const add=(g)=>{const n=g.index?g.toNonIndexed():g;parts.push(n);};
+      const limb=(ox,oy,oz,t,a,L,r0,r1)=>{const b=new T.CylinderGeometry(r1,r0,L,3,1,true);b.translate(0,L/2,0);b.rotateZ(t);b.rotateY(a);b.translate(ox,oy,oz);add(b);
+        return [ox-L*Math.sin(t)*Math.cos(a),oy+L*Math.cos(t),oz+L*Math.sin(t)*Math.sin(a)];};
+      for(let k=0;k<5;k++){const a=k*1.2566+0.3,t=0.5+(k%2)*0.18;const tip=limb(0,2.45,0,t,a,1.9,0.1,0.05);
+        const mid=[tip[0]*0.55,2.45+(tip[1]-2.45)*0.55,tip[2]*0.55];limb(mid[0],mid[1],mid[2],t+0.45,a+0.6,1.1,0.035,0.012);
+        limb(tip[0],tip[1],tip[2],t-0.25,a-0.35,1.25,0.045,0.012);limb(tip[0],tip[1],tip[2],t+0.35,a+0.4,1.05,0.04,0.012);}
+      let n=0;for(const g of parts)n+=g.attributes.position.count;const pos=new Float32Array(n*3),nor=new Float32Array(n*3);let o=0;
+      for(const g of parts){pos.set(g.attributes.position.array,o*3);nor.set(g.attributes.normal.array,o*3);o+=g.attributes.position.count;g.dispose();}
+      const m=new T.BufferGeometry();m.setAttribute("position",new T.BufferAttribute(pos,3));m.setAttribute("normal",new T.BufferAttribute(nor,3));m.computeBoundingSphere();return m;};
+    const shape=(s)=>{const w=s==="winter";if(w&&!winG)winG=mkWin();const g=w?winG:sumG;if(cn.geometry!==g){cn.geometry=g;cn.computeBoundingSphere&&cn.computeBoundingSphere();}};
+    API.streetTreeShape=shape;
+    const tint=()=>{const s=sea();if(s===cur)return;cur=s;try{shape(s);}catch(e){}const a=cn.instanceColor.array;let h=911;const r=()=>{h=(h*16807)%2147483647;return h/2147483647;};
       for(let i=0;i<cn.count;i++){c.setRGB(orig[i*3],orig[i*3+1],orig[i*3+2]);const q=r();
-        if(s==="autumn")c.lerp(c2.set(AUT[i%5]),q<0.85?0.75:0.3);else if(s==="winter")c.lerp(c2.set(q<0.5?"#d3d8dc":"#7c6d5e"),0.86);else if(s==="spring")c.lerp(c2.set("#94c25e"),0.22);
+        if(s==="autumn")c.lerp(c2.set(AUT[i%5]),q<0.85?0.75:0.3);else if(s==="winter")c.lerp(c2.set(q<0.3?"#b4b2ad":"#6b5d50"),0.88);else if(s==="spring")c.lerp(c2.set("#94c25e"),0.22);
         a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b;}cn.instanceColor.needsUpdate=true;API.streetTreeSeason=s;};
     API.streetTreeTint=tint;setInterval(()=>{try{tint();}catch(e){}},2000);setTimeout(()=>{try{tint();}catch(e){}},600);}}
 G.scene.add(root);API.root=root;

@@ -380,6 +380,7 @@ function run(G){
   for(const b of B){
     if(b.name==="버들골 풍산마당"&&!(window.Pungsan&&Pungsan.off))continue;// pungsan.js 가 원형극장·금속 셸로 따로 짓는다
     try{
+      if(b.dong==="103"&&QS.get("kyu")!=="0")continue;// 규장각은 kyujanggak.js 가 따로 짓는다(충돌, 길찾기, 클릭은 b.p, b.mesh 그대로)
       const pO=clean(b.p);if(pO.length<3)continue;let p=pO;
       const lm=b.dong&&LANDMARK[b.dong];
       // 그리기용 외곽선 보정(충돌, 길찾기는 b.p 그대로)

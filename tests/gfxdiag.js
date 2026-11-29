@@ -14,7 +14,7 @@ const VIEWS={
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const report={};
 for(const gfx of GFXS){const p=await b.newPage({viewport:{width:960,height:600}});const errs=[];p.on('pageerror',e=>errs.push(String(e)));p.on('console',m=>{const t=m.text();if(m.type()==='error'||/\[render\]|THREE\.WebGLProgram/.test(t))errs.push(t.slice(0,300));});
   await p.goto(URL+'?server=off&gfx='+gfx+Q,{waitUntil:'commit'});
-  await p.waitForFunction(()=>window.__g&&window.ASSETS&&ASSETS.ready&&(!window.GFX||GFX.ready||GFX.off),null,{timeout:300000});
+  await p.waitForFunction(()=>window.__g&&window.ASSETS&&ASSETS.ready&&(!window.GFX||GFX.ready||GFX.off),null,{timeout:900000});
   await p.keyboard.press('Escape');await p.waitForTimeout(1500);
   await p.evaluate(()=>{const g=__g;const c=document.getElementById('card');if(c)c.hidden=true;document.body.classList.add('ui-clean');document.body.dataset.season=document.body.dataset.season||'spring';
     for(const s of ['#side','#hud','.panel','#toasts','#minimap','#mini','#tour-stamp','#tour-note','#ui-miniov','.ui-ov','#net-box','#qn-tracker','#card'])document.querySelectorAll(s).forEach(e=>e.style.display='none');
@@ -26,7 +26,7 @@ for(const gfx of GFXS){const p=await b.newPage({viewport:{width:960,height:600}}
     await p.waitForTimeout(4000);
     const info=await p.evaluate(()=>{const r=__g.renderer;const i=r.info;return new Promise(res=>requestAnimationFrame(()=>{r.info.autoReset=false;r.info.reset();requestAnimationFrame(()=>{const o={calls:i.render.calls,tris:i.render.triangles,tex:i.memory.textures,geo:i.memory.geometries,progs:(i.programs||[]).length};r.info.autoReset=true;res(o);});}));});
     report[gfx][v+'_'+h]=info;
-    await p.screenshot({path:`${OUT}/${TAG}_${gfx}_${v}_${h}.png`});}
+    await p.screenshot({path:`${OUT}/${TAG}_${gfx}_${v}_${h}.png`,timeout:180000});}
   report[gfx].stats=await p.evaluate(()=>window.GFX&&GFX.stats?GFX.stats():null);
   report[gfx].errors=errs.slice(0,8);await p.close();}
 require('fs').writeFileSync(`${OUT}/${TAG}_report.json`,JSON.stringify(report,null,1));console.log(JSON.stringify(report));

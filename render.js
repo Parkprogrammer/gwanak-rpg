@@ -135,13 +135,13 @@ const KEYS=[
   [-3.5,"#1a2c5e","#4b5684","#c8735a","#ff7a40",0.0,"#7484b6","#3a3530",0.86,1.45,0.8],
   [0.5,"#2f4f8c","#a993a6","#ff9150","#ff8a45",0.55,"#9fb0da","#5c4b3a",0.98,1.32,1.0],
   [5,  "#4570b2","#c7bcc2","#ffb57a","#ffb978",1.6,"#bccbea","#6a5f4a",0.94,1.16,0.9],
-  [14, "#3d78c4","#b2c9e2","#f2dcc0","#ffe4c4",2.35,"#d2e2f8","#6f7056",0.88,1.0,0.55],
-  [32, "#3473c8","#a3c2e4","#dfe8ee","#fff3e4",2.8,"#dbe9ff","#6f7a58",0.9,0.95,0.3],
-  [70, "#2f6cc4","#a0c0e4","#e2eaf2","#fff8ee",2.95,"#dbe9ff","#707b58",0.9,0.95,0.25]];
+  [14, "#3d78c4","#b2c9e2","#f2dcc0","#ffe4c4",2.5,"#d2e2f8","#7a7a60",0.92,1.04,0.55],
+  [32, "#3473c8","#a3c2e4","#dfe8ee","#fff3e4",3.0,"#dbe9ff","#7f8664",0.95,1.02,0.3],
+  [70, "#2f6cc4","#a0c0e4","#e2eaf2","#fff8ee",3.15,"#dbe9ff","#808766",0.95,1.02,0.25]];
 const KC=KEYS.map(k=>k.map(v=>typeof v==="string"?new T.Color(v):v));
 // 색보정(높음 후처리): [고도, 그림자 색조, 밝은 곳 색조, 채도, 대비, 블룸]
 // 밤 블룸은 가로등 머리만 살짝(창 불빛은 night-lights.js 로 문턱 아래, 2026-11-29 야간 조명 줄이기)
-const GRADE=[[-18,"#b4c6ff","#ffe4c4",0.84,1.05,0.3],[-4,"#b2b8ff","#ffcc9a",0.96,1.06,0.32],[1,"#c0bcff","#ffcb92",1.14,1.07,0.32],[6,"#d4d8f4","#ffdfb0",1.1,1.07,0.2],[20,"#f2f6ff","#fffaf0",1.04,1.08,0.1],[70,"#f4f8ff","#fffcf6",1.03,1.08,0.1]];
+const GRADE=[[-18,"#b4c6ff","#ffe4c4",0.84,1.05,0.3],[-4,"#b2b8ff","#ffcc9a",0.96,1.06,0.32],[1,"#c0bcff","#ffcb92",1.14,1.07,0.32],[6,"#d4d8f4","#ffdfb0",1.1,1.07,0.2],[20,"#f2f6ff","#fffaf0",1.1,1.08,0.1],[70,"#f4f8ff","#fffcf6",1.1,1.08,0.1]];
 const GC=GRADE.map(k=>k.map(v=>typeof v==="string"?new T.Color(v):v));
 const tc=[new T.Color(),new T.Color(),new T.Color(),new T.Color(),new T.Color(),new T.Color()];
 function sample(tab,deg,i,out){let a=tab[0],b=tab[tab.length-1];if(deg<=a[0])a=b=tab[0];else if(deg>=b[0])a=b;else for(let j=1;j<tab.length;j++){if(deg<=tab[j][0]){a=tab[j-1];b=tab[j];break;}}
@@ -397,6 +397,15 @@ function impTick(force){if(!IMP.on)return;const c=G.camera.position,p=G.P;const 
     if(window.Forest&&Forest.fillNear)n=Forest.fillNear(L.o.geometry,dm,dc,n,cap,cx,cz,IMP.list.indexOf(L));// 숲 근경 고리(forest.js)
     L.near.count=n;L.near.instanceMatrix.needsUpdate=true;L.near.instanceColor.needsUpdate=true;L.near.receiveShadow=P.treeRecv;}}
 
+/* 노면 밝기(사용자 2026-11-29 "도로랑 맵이 좀 더 밝으면, 날씨 화창할 때 잘 드러나게"): roads.js 아스팔트(텍스처 평균 sRGB 72, 반사율 ~4.5%로 거의 검정)와
+   보도블록 재질 색에 배율을 곱한다. 늘 1.5배(실제 낡은 아스팔트 반사율 ~7%), 맑은 낮(해 고도 8~25도 위, 비 없음)에는 2.9배(~13%, 밝은 회색)까지.
+   roads.js 의 젖은 노면(Roads.wet)은 그대로 곱해 비 오면 어둡게. 재질 색만 바꾸므로 그리기 호출, 텍스처 추가 없음 */
+const RL={mats:null,t:0,base:new Map(),g:1};
+function roadLift(deg,k){const now=performance.now();if(!RL.mats||now-RL.t>3000){RL.t=now;const s=new Set();G.scene.traverse(o=>{if(o.isMesh&&(o.name==="roads-asphalt"||o.name==="roads-sidewalk")&&o.material&&!Array.isArray(o.material))s.add(o.material);});RL.mats=s;}
+  if(!RL.mats.size)return;const clear=sstep(8,25,deg)*(1-clamp(k*1.5,0,1));const wet=window.Roads&&Roads.wet?Roads.wet():0;
+  for(const m of RL.mats){let b=RL.base.get(m);if(!b){b=m.color.clone().multiplyScalar(1/Math.max(0.2,1-0.38*wet));RL.base.set(m,b);}
+    const asph=b.r<0.8||/asph/.test(m.map&&m.map.image&&m.map.image.src||"");const g=(asph?1.5+1.4*clear:1.08+0.2*clear)*(1-(asph?0.38:0.3)*wet);RL.g=g;m.color.copy(b).multiplyScalar(g);}}
+
 /* ───────── 10) 품질 적용 ───────── */
 function eachMat(fn){G.scene.traverse(o=>{const m=o.material;if(!m)return;if(Array.isArray(m))m.forEach(fn);else fn(m);});}
 function setTier(t,why){if(!TIERS[t]||t===tier)return;const old=tier?TIERS[tier]:null;tier=t;P=TIERS[t];API.tier=t;ST.why=why||"";
@@ -482,7 +491,7 @@ function update(cam){const now=performance.now(),rdt=Math.min(0.1,(now-lastT)/10
   C.uBloom.value=sample(GC,deg,5)+0.15*k*night;C.uFlash.value=fl*0.8;C.uVig.value=0.3;
   if(k>0.01){C.uShTint.value.lerp(cA.set("#e4ecf4"),k*0.6);C.uHiTint.value.lerp(cA.set("#eef2f6"),k*0.6);}
   CA.x=P.cloudSh*sstep(2,12,deg)*(1-k)*sstep(0.05,0.25,cov);CA.y=cloudOff[0];CA.z=cloudOff[1];CA.w=cov;
-  wetStep(rdt,k);
+  wetStep(rdt,k);roadLift(deg,k);
   API._sky={deg,mdeg,k,day,night};envTick(now,deg,k);}
 
 /* ───────── 12) 붙이기 ───────── */

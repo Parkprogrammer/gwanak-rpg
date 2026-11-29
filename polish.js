@@ -5,6 +5,8 @@
       - 내 이름표: 화면 높이 3.2% 이하, 카메라가 아주 가까우면 흐리게.
    2) 휴대폰(≤760px): 접힌 목표 추적기는 목표 한 줄만(이동 수단 비교, 셔틀 안내는 펼치면), 스탬프 카드는 설명 없이 작게, 신호 칩 위로,
       접힌 상태판의 빠른 버튼은 두 줄 대신 옆으로 넘기는 한 줄.
+   3) 휴대폰 게임 중(매시간 3회차): '🎯 오늘 보상' 칩이 상태판 오른쪽 위(체력 숫자·눈 버튼)를 덮던 것 → 상태판 바로 아래 왼쪽으로,
+      오른쪽 아래 'English' 버튼이 정류장 안내·행동 버튼을 덮던 것 → 그 칩 아래 작은 'EN'/'한' 단추로. 0.5초마다 상태판 높이를 따라감.
    끄기: ?polish=0 */
 (function(){"use strict";
 if(/[?&]polish=0/.test(location.search))return;
@@ -46,6 +48,17 @@ function boot(){G=window.__g;T=window.THREE;if(!G||!T||!G.NAMED||!G.P||!G.P.obj)
   // 내 이름표(역할, 칭호가 바뀌면 새로 만들어짐) — 가끔 훑기
   const scanMe=()=>{try{for(const c of G.P.obj.children)if(c.isSprite)attach(c,true);}catch(e){}};scanMe();setInterval(scanMe,1000);
   css();
+  setInterval(dock,500);
   window.Polish={CAP,attach,on:true};}
+// 3) 휴대폰: 보상 칩·언어 버튼을 상태판 아래 왼쪽에 쌓기
+const MQ=matchMedia("(max-width:760px)");let docked=false;
+function dock(){try{const hud=document.getElementById("hud"),chip=document.getElementById("bal-chip"),lt=document.getElementById("langToggle");
+  const R=window.__rpg,on=MQ.matches&&R&&R.started&&hud&&hud.getClientRects().length>0;
+  if(!on){if(docked){docked=false;if(chip)chip.style.cssText="";if(lt){lt.style.left=lt.style.top="";lt.style.right="10px";lt.style.bottom="10px";lt.style.padding="7px 12px";lt.textContent=lt.dataset.plTxt||lt.textContent;}}return;}
+  docked=true;const y=Math.round(hud.getBoundingClientRect().bottom)+6;let y2=y;
+  if(chip&&!chip.hidden&&chip.getClientRects().length>0){chip.style.cssText="top:"+y+"px;left:10px;right:auto;bottom:auto;max-width:140px";y2=y+chip.offsetHeight+6;}
+  if(lt){if(!lt.dataset.plTxt)lt.dataset.plTxt=lt.textContent;const en=document.documentElement.lang==="en";
+    lt.textContent=en?"한":"EN";lt.style.right="auto";lt.style.bottom="auto";lt.style.left="10px";lt.style.top=y2+"px";lt.style.padding="5px 9px";}
+}catch(e){}}
 boot();
 })();

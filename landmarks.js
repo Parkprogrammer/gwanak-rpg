@@ -536,7 +536,7 @@ function MAT_K(){return MAT_K.m||(MAT_K.m=new T.MeshLambertMaterial({color:0x1d1
 
 /* ═════════ 14) 캠퍼스 전체 OSM 계단 → 실제 계단 (200m 덩어리별 LOD) ═════════ */
 const STEP_CH=new Map();let stepCount=0;
-{const col=(c,k)=>{CC.set(c);return [CC.r*k,CC.g*k,CC.b*k];};const cT=col("#d6cdbd",1),cT2=col("#cbc2b2",1),cR=col("#6f695f",1),cS=col("#a8a195",1),cN=col("#8d867b",1);
+{const col=(c,k)=>{CC.set(c);return [CC.r*k,CC.g*k,CC.b*k];};const cT=col("#d6cdbd",1),cT2=col("#cbc2b2",1),cR=col("#a39b8e",1),cS=col("#a8a195",1),cN=col("#8d867b",1);
   for(const r of D.r){if(r.t!=="steps"||r.tu)continue;const pts=r.p;if(!pts.every(inB))continue;
     for(let i=1;i<pts.length;i++){let a=pts[i-1],b=pts[i];const L2=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L2<1.2)continue;const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;if(bAt(mx,mz,0))continue;
       let ya=gH(a[0],a[1]),yb=gH(b[0],b[1]);if(ya>yb){[a,b]=[b,a];[ya,yb]=[yb,ya];}const S=stairPlan(L2,yb-ya);const W=L2>30?10:L2>18?5:2.8;

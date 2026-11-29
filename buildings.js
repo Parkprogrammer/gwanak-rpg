@@ -34,7 +34,7 @@
 "use strict";
 const T=window.THREE;if(!T)return;
 const QS=new URLSearchParams(location.search);
-const API=window.BUILDINGS={ready:false,off:QS.get("bld")==="0",stats:{}};
+const API=window.BUILDINGS={ready:false,off:QS.get("bld")==="0",stats:{},fillK:QS.has("fill")?+QS.get("fill"):1.4};
 if(API.off)return;
 const MOBILE=innerWidth<760||/Mobi|Android/i.test(navigator.userAgent||"");
 
@@ -228,13 +228,15 @@ function specTex(st){const N=64,[c,g]=cv(N);const w=WIN[st]||WIN.brick;g.fillSty
    - 창 안쪽 방 흉내(interior mapping): 가까운 건물에서만, 창 사각형(bWin, 한 칸 안 비율, 위→아래) 안의 픽셀에
      시선 방향으로 상자 방(뒷벽, 옆벽, 바닥, 천장)을 그려 깊이감을 준다. 텍스처 없이 계산만, 방마다 색, 블라인드가 다르다. */
 let GRIME_T=null;const U_DAY={value:1};
+// 하늘·땅 채움빛(매시간 3회차): 그늘진 외벽이 거의 검게 뜨던 것. 반구광 색×세기에 비례(밤·비엔 자동으로 약해짐), 해를 등진 면에 더 많이.
+const U_FILL={value:new T.Color(0,0,0)};
 function patchWall(m,amt){if(m.userData.bldPatched)return;m.userData.bldPatched=true;m.vertexColors=true;
-  const U={bGrime:{value:GRIME_T},bGrimeAmt:{value:amt},bWin:{value:new T.Vector4(0,0,0,0)},bCell:{value:new T.Vector2(BAY,FLOOR)},bInt:{value:0},bDay:U_DAY};m.userData.bldU=U;
+  const U={bGrime:{value:GRIME_T},bGrimeAmt:{value:amt},bWin:{value:new T.Vector4(0,0,0,0)},bCell:{value:new T.Vector2(BAY,FLOOR)},bInt:{value:0},bDay:U_DAY,bFill:U_FILL};m.userData.bldU=U;
   const prev=m.onBeforeCompile;
   m.onBeforeCompile=(sh,r)=>{if(prev&&prev!==T.Material.prototype.onBeforeCompile)prev(sh,r);Object.assign(sh.uniforms,U);
     sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute float blit;varying float vBLit;varying float vNear;varying vec2 vBUv;varying vec3 vBWp;varying vec3 vBWn;")
       .replace("#include <begin_vertex>","#include <begin_vertex>\nvBLit=abs(blit);vNear=step(0.0,blit);vBUv=uv;vBWp=(modelMatrix*vec4(transformed,1.0)).xyz;vBWn=normalize(mat3(modelMatrix)*objectNormal);");
-    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform sampler2D bGrime;uniform float bGrimeAmt;uniform vec4 bWin;uniform vec2 bCell;uniform float bInt;uniform float bDay;varying float vBLit;varying float vNear;varying vec2 vBUv;varying vec3 vBWp;varying vec3 vBWn;")
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform sampler2D bGrime;uniform float bGrimeAmt;uniform vec4 bWin;uniform vec2 bCell;uniform float bInt;uniform float bDay;uniform vec3 bFill;varying float vBLit;varying float vNear;varying vec2 vBUv;varying vec3 vBWp;varying vec3 vBWn;")
       .replace("#include <map_fragment>",`#include <map_fragment>
 {float gr=texture2D(bGrime,vec2(vBUv.x/23.0,vBUv.y/11.4)).r;diffuseColor.rgb*=mix(1.0,gr,bGrimeAmt);}
 if(bInt>0.0&&vNear>0.5){vec2 cc=vec2(vBUv.x/bCell.x,vBUv.y/bCell.y);vec2 id=floor(cc);vec2 f=fract(cc);
@@ -253,9 +255,10 @@ if(bInt>0.0&&vNear>0.5){vec2 cc=vec2(vBUv.x/bCell.x,vBUv.y/bCell.y);vec2 id=floo
     c*=mix(1.0,0.5,clamp(h.z/DP,0.0,1.0));
     if(rn2>0.68&&q.y>1.0-0.55*rn)c=vec3(0.82,0.79,0.70);
     float k=bInt*mix(0.25,1.0,bDay);diffuseColor.rgb=mix(diffuseColor.rgb,c*mix(0.35,1.0,bDay),k);}}`)
-      .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\ntotalEmissiveRadiance*=vBLit;");};
+      .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\ntotalEmissiveRadiance*=vBLit;")
+      .replace("#include <lights_fragment_end>","#include <lights_fragment_end>\n{float bSk=1.0;\n#if NUM_DIR_LIGHTS > 0\nbSk=1.0-0.75*max(dot(normal,directionalLights[0].direction),0.0);\n#endif\nreflectedLight.indirectDiffuse+=bFill*bSk*BRDF_Lambert(material.diffuseColor);}");};
   const key=(m.customProgramCacheKey&&m.customProgramCacheKey!==T.Material.prototype.customProgramCacheKey)?m.customProgramCacheKey.bind(m):null;
-  m.customProgramCacheKey=()=>"bld-wall2|"+(key?key():"");m.needsUpdate=true;}
+  m.customProgramCacheKey=()=>"bld-wall3|"+(key?key():"");m.needsUpdate=true;}
 // 창 안쪽 방 흉내 켜기: rect = 한 칸 안 창 비율 [x0,y0,x1,y1](위→아래), bayU = 한 칸 가로(텍스처 m), strength 0~1
 function setInterior(m,rect,bayU,strength){const U=m.userData.bldU;if(!U||!rect)return;U.bWin.value.set(rect[0],rect[1],rect[2],rect[3]);U.bCell.value.set(bayU,FLOOR);U.bInt.value=strength;}
 
@@ -531,6 +534,8 @@ function run(G){
     for(const st in MATS){const m=MATS[st][1];if(m.envMap&&m.userData.refl!=null)m.reflectivity=m.userData.refl*(0.15+0.85*dayK);}
     for(const k in LMATS){const m=LMATS[k];if(m.envMap)m.reflectivity=m.userData.refl*(0.15+0.85*dayK);}
     U_DAY.value=dayK;
+    if(!API._hemi)G.scene.traverse(o=>{if(o.isHemisphereLight&&!API._hemi)API._hemi=o;});
+    if(API._hemi){const h=API._hemi,fk=API.fillK;U_FILL.value.copy(h.color).lerp(h.groundColor,0.35).multiplyScalar(h.intensity*fk);}
     if(GLASS_STD){GLASS_STD.emissiveIntensity=e;GLASS_STD.envMapIntensity=0.25+0.85*dayK;const re=window.Render&&Render.envMap;if(re&&GLASS_STD.envMap!==re){GLASS_STD.envMap=re;GLASS_STD.needsUpdate=true;}}
     // 겨울(여행 수첩 계절)엔 옥상에 눈
     const winter=document.body&&document.body.dataset.season==="winter";if(winter!==API._winter){API._winter=winter;for(const k in ROOFM){ROOFM[k].emissive.set(winter?"#7d858c":"#000000");}}

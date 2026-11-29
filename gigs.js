@@ -156,7 +156,7 @@ function pay(id,tier,opt){opt=opt||{};G=window.__g||G;const g=GIGS[id];if(!g)ret
   tier=Math.max(1,Math.min(3,tier|0));let m=g.pay[tier-1];const notes=[];
   if(id==="serve"){const H=T(()=>G.hourOf(),12);if((H>=11.5&&H<13.5)||(H>=17.5&&H<19)){m*=1.3;notes.push("식사 시간 ×1.3");}}
   if(id==="tutor"&&G.P.gpa>=3.5){m*=1.15;notes.push("학점 우대 ×1.15");}
-  if(id==="busk"){const c=Math.min(6,opt.crowd!=null?opt.crowd:crowd());if(c){m+=c*700;notes.push(`구경꾼 ${c}명`);}}
+  if(id==="busk"){const eb=T(()=>Ensemble.buskBonus(),0)||0;const c=Math.min(6+eb,(opt.crowd!=null?opt.crowd:crowd())+eb);if(c){m+=c*700;notes.push(`구경꾼 ${c}명`);}if(eb)notes.push(I18N.L("합주실 연습 효과 +{#}명","Practice room bonus +{#}").replace("{#}",eb));}
   S.n[id]=(S.n[id]||0)+1;
   const r=grant("gig","gig:"+id,m,g.n);
   if(!opt.noTime){try{G.skipMinutes(g.min);}catch(_){}try{RPG._.st(-g.st);}catch(_){G.P.st=Math.max(0,G.P.st-g.st);}}

@@ -230,9 +230,10 @@ function setup(g){
     setEl.innerHTML=`<div class="ui-sheet"><div class="ui-head"><h2>설정</h2><span class="sp"></span><button type="button" class="ui-x" id="ui-setX" aria-label="설정 닫기">✕</button></div><div class="ui-body">
       <section><h3>소리</h3>${sl("master","전체")}${sl("music","음악")}${sl("sfx","효과음")}${sl("amb","환경음")}
         <div class="ui-row"><span>지금 음악</span><b id="ui-musNow">-</b><span style="flex:1"></span><button type="button" id="ui-musNext">다음 곡</button></div>
+        <label class="ui-chk"><input type="checkbox" id="ui-college"> 단과대학마다 다른 음악 (건물 안과 그 근처)</label>
         <label class="ui-chk"><input type="checkbox" id="ui-chatSnd"> 채팅, 함께하기 알림음 (공동 보스 음악 포함)</label>
         <div class="btns" style="margin-top:6px"><button type="button" id="ui-muteAll"></button><button type="button" id="ui-test">소리 들어 보기</button></div>
-        <p class="note">음악과 소리는 모두 브라우저에서 즉석으로 작곡하고 합성합니다(외부 음원 없음). 시간대와 장소(도서관, 버들골, 자하연, 공대, 예술관), 비, 축제, 레이싱, 부수기에 따라 곡이 천천히 바뀌고, 공동 보스 근처에서는 전투 음악으로 넘어갑니다. 건물에 들어가면 바깥 소리가 먹먹해집니다.</p></section>
+        <p class="note">음악과 소리는 모두 브라우저에서 즉석으로 작곡하고 합성합니다(외부 음원 없음). 시간대와 장소(도서관, 버들골, 자하연, 단과대학마다 다른 곡), 비, 축제, 레이싱, 부수기에 따라 곡이 천천히 바뀌고, 공동 보스 근처에서는 전투 음악으로 넘어갑니다. 건물에 들어가면 바깥 소리가 먹먹해집니다.</p></section>
       <section><h3>접근성</h3><div class="ui-row"><span>글자 크기</span><span class="ui-seg" id="ui-fs-seg" role="group" aria-label="글자 크기"><button type="button" data-v="0">기본</button><button type="button" data-v="1">크게</button><button type="button" data-v="2">아주 크게</button></span></div>
         <label class="ui-chk"><input type="checkbox" id="ui-calm"> 흔들림, 움직임 줄이기 (화면 흔들림, 깜빡이는 효과, 창 애니메이션)</label>
         <p class="note">상태판, 수첩, 채팅, 알림, 창의 글자와 버튼이 함께 커집니다. <kbd>H</kbd>로 화면 UI를 한 번에 숨길 수 있어요.</p></section>
@@ -245,6 +246,7 @@ function setup(g){
     const mb=$("ui-muteAll");const sync=()=>{const A=window.__audio;mb.textContent=A&&A.S.mute?"소리 켜기":"모두 끄기";mb.classList.toggle("on",!!(A&&A.S.mute));syncMute();};sync();
     mb.onclick=()=>{const A=window.__audio;if(!A)return;A.unlock();A.set("mute",!A.S.mute);sync();};
     $("ui-test").onclick=()=>{const A=window.__audio;if(!A)return;A.unlock();setTimeout(()=>A.play("badge"),60);};
+    const cg=$("ui-college");cg.checked=!(window.__audio&&__audio.S.college===false);cg.onchange=()=>{const A=window.__audio;if(A){A.unlock();A.set("college",cg.checked);}};
     const cs=$("ui-chatSnd");cs.checked=!(window.__audio&&__audio.S.chatSnd===false);cs.onchange=()=>{const A=window.__audio;if(A){A.unlock();A.set("chatSnd",cs.checked);if(cs.checked)A.play("chat");}};
     const LY=window.__uiLayout,seg=$("ui-fs-seg"),syncA=()=>{const st=(LY&&LY.state)||{};seg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",+b.dataset.v===(st.fs||0)));$("ui-calm").checked=!!st.calm;};syncA();
     seg.querySelectorAll("button").forEach(b=>b.onclick=()=>{LY&&LY.setA11y({fs:+b.dataset.v});syncA();});$("ui-calm").onchange=e=>{LY&&LY.setA11y({calm:e.target.checked});syncA();};

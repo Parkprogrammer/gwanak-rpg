@@ -8129,7 +8129,23 @@ I18N.add({
 "2030년 9월": "September 2030",
 "2026년 3월": "March 2026",
 "2040년 3월": "March 2040",
-"2025년 10월에 첫 삽을 떴고, 목표는 2030년 9월이다.": "Ground broke in October 2025, and the target is September 2030."
+"2025년 10월에 첫 삽을 떴고, 목표는 2030년 9월이다.": "Ground broke in October 2025, and the target is September 2030.",
+"단과대학마다 다른 음악 (건물 안과 그 근처)": "A different song for each college (inside its buildings and nearby)",
+"음악과 소리는 모두 브라우저에서 즉석으로 작곡하고 합성합니다(외부 음원 없음). 시간대와 장소(도서관, 버들골, 자하연, 단과대학마다 다른 곡), 비, 축제, 레이싱, 부수기에 따라 곡이 천천히 바뀌고, 공동 보스 근처에서는 전투 음악으로 넘어갑니다. 건물에 들어가면 바깥 소리가 먹먹해집니다.": "All music and sound are composed and synthesized live in the browser (no outside audio files). Songs change slowly with the time of day, the place (library, Beodeulgol, Jahayeon pond, and a different song for each college), rain, festivals, racing and wrecking mode, and switch to battle music near a raid boss. Inside buildings, outside sounds are muffled.",
+"인문대학: 피아노와 현": "Humanities: Piano and strings",
+"사회과학대학: 재즈 로파이": "Social Sciences: Jazz lo-fi",
+"자연과학대학: 앰비언트 신스와 벨": "Natural Sciences: Ambient synths and bells",
+"공과대학: 칩튠 연구실": "Engineering: Chiptune lab",
+"농업생명과학대학: 어쿠스틱 포크": "Agriculture and Life Sciences: Acoustic folk",
+"미술대학: 몽글몽글 앰비언트": "Fine Arts: Dreamy ambient",
+"음악대학: 실내악 왈츠": "Music: Chamber waltz",
+"사범대학: 밝은 마림바": "Education: Bright marimba",
+"경영대학: 스무스 재즈": "Business: Smooth jazz",
+"법과대학: 바로크 쳄발로": "Law: Baroque harpsichord",
+"수의과대학: 경쾌한 우쿨렐레": "Veterinary Medicine: Bouncy ukulele",
+"약학대학: 미니멀 펄스": "Pharmacy: Minimal pulse",
+"생활과학대학: 카페 보사노바": "Human Ecology: Cafe bossa nova",
+"학부대학: 기타 로파이": "College of Liberal Studies: Guitar lo-fi"
 });
 
 /* 관악 상식 더하기 snufacts-3 (snu-facts.js sf3_ 문제) */

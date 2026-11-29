@@ -106,9 +106,10 @@ function toastOf(n){const key=n.key||(n.type+"|"+norm(n.title));
   el.innerHTML=`<span class="ic">${E(n.icon||ICON[n.type])}</span><span class="tx"><b>${E(n.title)}</b>${n.text?`<span class="s">${E(n.text)}</span>`:""}</span><span class="n" hidden></span><button type="button" class="x" aria-label="알림 닫기">✕</button>`;
   const t={key,el,n:1,data:n};el.onclick=e=>{if(e.target.closest(".x")||isPhone()){drop(t);return;}drop(t);markRead(n.id);defAction(t.data);};
   stackEl().appendChild(el);live.push(t);t.t=setTimeout(()=>drop(t),life(n));
-  while(live.length>(isPhone()?2:3))drop(live[0],true);}
+  while(live.length>(isPhone()?1:3))drop(live[0],true);}
 const isPhone=()=>matchMedia("(max-width:760px),(max-height:500px) and (pointer:coarse)").matches;
-const life=n=>n.priority>=2?6000:3800;
+// 휴대폰은 맨 위 한 줄에 하나씩, 더 짧게(화면을 오래 가리지 않게). 놓친 알림은 🔔 알림 센터에 남는다
+const life=n=>isPhone()?(n.priority>=2?4200:2600):(n.priority>=2?6000:3800);
 function drop(t,now){const i=live.indexOf(t);if(i<0)return;live.splice(i,1);clearTimeout(t.t);if(now||calm()){t.el.remove();return;}t.el.classList.add("out");setTimeout(()=>t.el.remove(),260);}
 
 /* 긴급 배너 */

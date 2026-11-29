@@ -230,7 +230,8 @@ function setup(g){
         <label class="ui-chk"><input type="checkbox" id="ui-calm"> 흔들림·움직임 줄이기 (화면 흔들림, 깜빡이는 효과, 창 애니메이션)</label>
         <p class="note">상태판·수첩·채팅·알림·창의 글자와 버튼이 함께 커집니다. <kbd>H</kbd>로 화면 UI를 한 번에 숨길 수 있어요.</p></section>
       <section><h3>조작</h3><dl class="ui-keys"><dt><kbd>WASD</kbd> <kbd>←↑↓→</kbd></dt><dd>걷기 (<kbd>Shift</kbd> 달리기)</dd><dt><kbd>E</kbd> <kbd>Space</kbd></dt><dd>말 걸기, 들어가기, 셔틀 타고 내리기</dd><dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>게임 속도 느리게·빠르게 (휴대폰은 상태판의 ◀ ▶)</dd><dt><kbd>0</kbd></dt><dd>정지·재생 (휴대폰은 상태판의 정지 버튼)</dd><dt><kbd>P</kbd></dt><dd>사진 모드 (Enter·C로 찍기)</dd><dt><kbd>J</kbd></dt><dd>여행 수첩</dd><dt><kbd>H</kbd></dt><dd>화면 UI 전부 숨기기·다시 보이기 (상태판 오른쪽 위 눈 버튼)</dd><dt><kbd>Tab</kbd> <kbd>I</kbd> <kbd>K</kbd> <kbd>Q</kbd></dt><dd>게임 메뉴, 가방, 스킬, 퀘스트</dd><dt><kbd>Esc</kbd></dt><dd>열린 창 닫기 · 일시정지</dd><dt><kbd>M</kbd></dt><dd>캠퍼스 지도 · 건물 찾아 걷기 · 공동 보스와 번개 모임 장소</dd><dt><kbd>Enter</kbd></dt><dd>함께하기 채팅 (💬 버튼으로 채팅창 접기)</dd><dt><kbd>F</kbd></dt><dd>공동 보스 가까이에서 공격</dd><dt><kbd>T</kbd></dt><dd>내 시간표</dd><dt>드래그 · 휠</dt><dd>시점 돌리기 · 확대</dd><dt>휴대폰</dt><dd>왼쪽 아래 조이스틱으로 걷고, 건물이나 사람을 눌러 이동·대화. 두 손가락으로 확대</dd></dl></section>
-      <section><h3>화면</h3><div class="btns"><button type="button" id="ui-fs">전체 화면</button></div></section>
+      <section><h3>화면</h3><div class="ui-row" id="ui-gfx-row"><span>그래픽 품질</span><span class="ui-seg" id="ui-gfx-seg" role="group" aria-label="그래픽 품질"><button type="button" data-v="auto">자동</button><button type="button" data-v="low">낮음</button><button type="button" data-v="mid">보통</button><button type="button" data-v="high">높음</button></span></div>
+        <p class="note" id="ui-gfx-note"></p><div class="btns"><button type="button" id="ui-fs">전체 화면</button></div></section>
       <section><h3>출처</h3><div id="ui-cred" class="note"></div></section></div></div>`;
     document.body.appendChild(setEl);setEl.addEventListener("click",e=>{if(e.target===setEl)closeSettings();});$("ui-setX").onclick=closeSettings;
     setEl.querySelectorAll("input[type=range]").forEach(inp=>{inp.addEventListener("input",()=>{const A=window.__audio;inp.nextElementSibling.textContent=inp.value;if(A){A.unlock();A.set(inp.dataset.k,inp.value/100);}});inp.addEventListener("keydown",e=>e.stopPropagation());});
@@ -240,9 +241,14 @@ function setup(g){
     const cs=$("ui-chatSnd");cs.checked=!(window.__audio&&__audio.S.chatSnd===false);cs.onchange=()=>{const A=window.__audio;if(A){A.unlock();A.set("chatSnd",cs.checked);if(cs.checked)A.play("chat");}};
     const LY=window.__uiLayout,seg=$("ui-fs-seg"),syncA=()=>{const st=(LY&&LY.state)||{};seg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",+b.dataset.v===(st.fs||0)));$("ui-calm").checked=!!st.calm;};syncA();
     seg.querySelectorAll("button").forEach(b=>b.onclick=()=>{LY&&LY.setA11y({fs:+b.dataset.v});syncA();});$("ui-calm").onchange=e=>{LY&&LY.setA11y({calm:e.target.checked});syncA();};
+    // 그래픽 품질 (render.js 의 window.GFX). 자동은 처음 몇 초 FPS를 재서 단계를 고른다
+    const gseg=$("ui-gfx-seg"),gnote=$("ui-gfx-note"),TN={low:"낮음",mid:"보통",high:"높음"},syncG=()=>{const X=window.GFX;if(!X||X.off||!X.set){$("ui-gfx-row").hidden=true;gnote.textContent=X&&X.off?"그래픽 개선이 꺼져 있습니다 (?gfx=0).":"";return;}
+      gseg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===X.mode));const s=X.stats();
+      gnote.textContent=`지금 ${TN[X.tier]||"-"}${X.mode==="auto"?" (자동)":""}${s.fps?` · ${s.fps} FPS`:""}. 낮음: 해상도·그림자를 줄여 휴대폰에서 빠르게. 보통: 부드러운 그림자. 높음: 빛 번짐·색보정·가까운 풀까지.`;};syncG();
+    gseg.querySelectorAll("button").forEach(b=>b.onclick=()=>{const X=window.GFX;if(X&&X.set){X.set(b.dataset.v);syncG();}});addEventListener("gwanak:gfx",()=>{if(setOpen)syncG();});setEl.__syncG=syncG;
     $("ui-fs").onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}catch(e){}};
     const cr=$("credits");if(cr){$("ui-cred").innerHTML=cr.innerHTML;}}
-  function openSettings(){if(!setEl)buildSettings();if(mapOpen)closeMap();const cr=$("credits");if(cr&&cr.innerHTML)$("ui-cred").innerHTML=cr.innerHTML;setOpen=true;setEl.hidden=false;window.__audio&&__audio.play("open");}
+  function openSettings(){if(!setEl)buildSettings();if(setEl.__syncG)setEl.__syncG();if(mapOpen)closeMap();const cr=$("credits");if(cr&&cr.innerHTML)$("ui-cred").innerHTML=cr.innerHTML;setOpen=true;setEl.hidden=false;window.__audio&&__audio.play("open");}
   function closeSettings(){if(!setEl)return;setOpen=false;setEl.hidden=true;window.__audio&&__audio.play("close");}
   // 수첩 맨 아래의 긴 출처는 설정으로 옮기고 링크만 남긴다
   const cr=$("credits");if(cr){const mv=()=>{if(!cr.dataset.ui&&cr.innerHTML){cr.dataset.ui=1;cr.hidden=true;const a=document.createElement("button");a.type="button";a.textContent="지도·사진·강좌 자료 출처";a.style.cssText="align-self:flex-start;font-size:11px;color:var(--muted)";a.onclick=openSettings;cr.after(a);}};mv();setTimeout(mv,500);}

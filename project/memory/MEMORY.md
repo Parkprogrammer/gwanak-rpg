@@ -29,3 +29,4 @@
 - 위키(2026-11-29): `wiki/`(뷰어 index.html + pages/*.md + pages/index.json 목차) → https://yj-yu.github.io/gwanak-rpg/wiki/ . 콘텐츠마다 '플레이 방법/시스템 규칙/기획 의도/남은 일', 운영자 매뉴얼 admin.md(키 원문 금지), 개발자 가이드 dev.md, changelog.md. 기능을 바꾸면 해당 페이지도 갱신.
 - [gwanak-quest-nav](gwanak-quest-nav.md) — 퀘스트 길찾기 quest-nav.js: 추적기·바닥 경로·자동 이동(G)·걷기/셔틀/택시 비교·지도 웨이포인트, window.QuestNav.register로 목표 넣기
 - [gwanak-roads](gwanak-roads.md) — 도로·보도 roads.js: OSM 차선 수 폭 아스팔트·차선, 연석 인도·둥근 모서리·경사로, 횡단보도·보행 신호, NPC 인도 보행 그래프, window.Roads(laneOffset·offsetPath), ?roads=0
+- [gwanak-render](gwanak-render.md) — 렌더 품질 render.js(three.min.js 바로 뒤): 하늘·구름·별·달, 높이 안개·대기 원근, 시간대 조명·노출, 그림자 범위, 높음 후처리, 나무 바람·풀, 눈·번개, 품질 자동/낮음/보통/높음(?gfx=0 끔), tests/gfxshots.js

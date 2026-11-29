@@ -7,6 +7,7 @@ metadata:
 ---
 Youngjae 2026-11-29: 깜짝 요소로 조우·턴제·도감. 조건은 "꼭 사람일 필요 없음, 귀찮지 않게, 레어한 재미". 처음 만든 세션은 push 권한이 없어 패치로만 남았고, 그 패치는 다음 세션에서 찾을 수 없었다. 그래서 설계 문서(프로젝트 `claude/야생의-관악-조우-시스템.md`)대로 최신 main 위에 다시 만들어 넣었다.
 
+- **주의(2026-11-29)**: main의 wild.js는 2D 화면판(첫 설계 기준)이다. 다른 세션에 3D 대결·역할별 기술 4개·레벨 난이도·공동 보스 반격을 넣은 더 새 판이 패치 `gwanak-wild-3d.patch`(`21827e2` 기준, 테스트 37항목)로만 남아 있다(프로젝트 문서 `claude/야생의-관악-조우-시스템.md`가 그 판을 설명). 그 패치를 구하면 wild.js·tests/wildtest.js는 패치 것으로 바꾸고, index.html 스크립트 줄·위키·HANDOFF 줄은 이미 있으니 겹치는 부분만 건너뛴다. 저장 키와 도감 형식(`gwanak-wild-v1`)이 같은지 확인할 것.
 - index.html에서 explore.js 다음 한 줄. `RPGX.frame`만 감싼다(interact·hint는 건드리지 않음). 화면은 자체 전체 화면 창 `#wildBox`(카드 `#card`를 쓰지 않는다), 도감만 `G.cardOpen`.
 - window.Wild {S, WILD, SP, start(id,{shiny}), close, dex, setRate, pick, candidates, ctx, roll, frame, choose(i), chance, battle, blocked}. 테스트용: `Wild.rnd=fn`(난수 바꾸기), `Wild.force=true`(webdriver에서도 굴림), `Wild.cool`, `Wild.walked`.
 - 굴림: 야외에서 걸은 100m마다 3%(rare)·7%(some), 쿨다운 240초·110초(performance.now 기준), 도망 뒤 1.5배, 첫 만남 전에는 20%. 한 프레임에 30m 넘게 움직인 것(순간 이동·해태 물길)은 걸은 거리로 치지 않는다.

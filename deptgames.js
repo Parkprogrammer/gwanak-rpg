@@ -25,13 +25,19 @@ const emoji=(c,e,x,y,sz)=>{c.font=`${sz||26}px "Apple Color Emoji","Segoe UI Emo
 const say=(st,t,s)=>{st.say=t;st.sayT=s||1.5;};
 
 /* ── 1) 인문대: 맞춤법 지키미 ── */
-const SPELL=[["그러면 안 ___.","돼","되"],["숙제를 ___ 했다.","안","않"],["공부하지 ___았다.","않","안"],["이게 ___ 일이야?","웬","왠"],["___지 기분이 좋다.","왠","웬"],["오늘이 ___이지?","며칠","몇일"],["___ 없는 실수","어이","어의"],["내일 꼭 ___.","할게","할께"],["소문이 ___ 퍼졌다.","금세","금새"],["조장 ___을 맡았다.","역할","역활"],
- ["___는 내가 할게.","설거지","설겆이"],["참 ___한 일이다.","희한","희안"],["___에 만난 동기","오랜만","오랫만"],["학생___ 할 일","로서","로써"],["___를 베고 잤다.","베개","배게"],["___하는 선배들","내로라","내노라"],["이제 ___?","어떡해","어떻해"],["책상을 ___ 닦았다.","깨끗이","깨끗히"],["___ 확인했다.","일일이","일일히"],["교수님이 ___ 주셨다.","가르쳐","가르켜"]];
+const SPELL=[["그러면 안 ___.","돼","되"],["숙제를 ___ 했다.","안","않"],["공부하지 ___았다.","않","안"],["이게 ___ 일이야?","웬","왠"],["___지 기분이 좋다.","왠","웬"],["오늘이 ___이지?","며칠","몇일"],["___ 없는 실수","어이","어의"],["내일 꼭 ___.","할게","할께"],["소문이 ___ 퍼졌다.","금세","금새"],["조장 ___을 맡았다.","역할","역활"], /*i18n-skip*/
+ ["___는 내가 할게.","설거지","설겆이"],["참 ___한 일이다.","희한","희안"],["___에 만난 동기","오랜만","오랫만"],["학생___ 할 일","로서","로써"],["___를 베고 잤다.","베개","배게"],["___하는 선배들","내로라","내노라"],["이제 ___?","어떡해","어떻해"],["책상을 ___ 닦았다.","깨끗이","깨끗히"],["___ 확인했다.","일일이","일일히"],["교수님이 ___ 주셨다.","가르쳐","가르켜"]]; /*i18n-skip*/
+// 영어판: 한국어 맞춤법 대신 영어에서 흔히 헷갈리는 짝(같은 규칙: [문장, 맞는 말, 틀린 말])
+const SPELL_EN=[["___ going to be late.","You're","Your"],["Leave it on ___ desk.","their","there"],["The cafeteria lost ___ charm.","its","it's"],["This line is longer ___ yesterday's.","than","then"],["Rain won't ___ the festival.","affect","effect"],
+ ["Don't ___ your student ID.","lose","loose"],["I ___ have studied more.","should've","should of"],["We walked ___ the campus.","through","threw"],["___ book is this?","Whose","Who's"],["Take a deep ___.","breath","breathe"],
+ ["Please be ___ in the reading room.","quiet","quite"],["We ___ the bus stop.","passed","past"],["Thanks ___!","a lot","alot"],["I will ___ finish it.","definitely","definately"],["Keep the files ___.","separate","seperate"],
+ ["Hand in the essay ___ Friday.","by","buy"],["I need some ___.","advice","advise"],["Did you ___ my email?","receive","recieve"],["Everyone came ___ me.","except","accept"],["I can't decide ___ to go.","whether","weather"]];
+const SPELLS=()=>window.I18N&&I18N.lang==="en"?SPELL_EN:SPELL;
 function spellGame(){const W=360,H=380,DUR=25;let st;
-  const next=()=>{const q=st.pool.pop()||pk(SPELL);const left=rr()<.5;st.q={s:q[0],a:left?q[1]:q[2],b:left?q[2]:q[1],ok:q[1]};};
+  const next=()=>{const q=st.pool.pop()||pk(SPELLS());const left=rr()<.5;st.q={s:q[0],a:left?q[1]:q[2],b:left?q[2]:q[1],ok:q[1]};};
   const pickSide=s=>{if(!st||st.over||st.fz>0)return;const ch=s?st.q.b:st.q.a;if(ch===st.q.ok){st.n++;st.flash={ok:true,t:.35,w:st.q.ok};MG.snd("good");}else{st.clock+=2;st.fz=.7;st.flash={ok:false,t:.9,w:st.q.ok};say(st,`정답은 '${st.q.ok}' (−2초)`,1.1);MG.snd("click");}next();};
   const g={id:"spell",title:"📝 맞춤법 지키미 (인문대)",w:W,h:H,buttons:[["◀ 왼쪽",()=>pickSide(0),true,true],["오른쪽 ▶",()=>pickSide(1),true,true],["다시",()=>g.start()]],
-   start(){st={clock:0,n:0,fz:0,over:false,flash:null,say:"",sayT:0,pool:shuf(SPELL)};next();MG.tip("빈칸에 맞는 말을 고른다. 틀리면 2초가 줄어든다.");MG.sub(`최고 ${rec("spell").best}문제`);},
+   start(){st={clock:0,n:0,fz:0,over:false,flash:null,say:"",sayT:0,pool:shuf(SPELLS())};next();MG.tip("빈칸에 맞는 말을 고른다. 틀리면 2초가 줄어든다.");MG.sub(`최고 ${rec("spell").best}문제`);},
    key(k,d){if(!d)return false;if(k==="ArrowLeft"){pickSide(0);return true;}if(k==="ArrowRight"){pickSide(1);return true;}return false;},tap(x){pickSide(x<W/2?0:1);},
    step(dt){st.clock+=dt;st.fz-=dt;st.sayT-=dt;if(st.flash)st.flash.t-=dt;if(st.over)return;if(st.clock>=DUR){const n=st.n;done(st,"spell",n,n>=15?"국립국어원에서 연락이 올 것 같다":n>=10?"맞춤법 지키미. 단톡방의 빛":n>=5?"단톡방에서 지적받지 않을 정도":"…오늘부터 사전을 들고 다니자",{name:"맞춤법",xp:40,div:.4,unit:"문제",good:n>=10,titles:[[n>=12,"맞춤법 지키미"],[n>=18,"걸어 다니는 국어사전"]]});}},
    draw(c){c.fillStyle="#f6efe1";c.fillRect(0,0,W,H);head(c,W,"인문관, 국어 시간",`${Math.max(0,Math.ceil(DUR-st.clock))}초, ${st.n}문제`,"#6b3d2e");

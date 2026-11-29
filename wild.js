@@ -690,7 +690,7 @@ function strike(m,r,what){if(m.weakMe){m.weakMe=0;r.d=Math.max(1,Math.ceil(r.d/2
   if(r.eff>1)m.known=true;snd(r.eff>1?"good":"click");say(`${what}${r.crit?" 급소!":""}${r.eff>1?" "+pk(GOOD):r.eff<1?" "+pk(MEH):""}`);labelDraw(m);if(m.hp<=0)knock(m);}
 const CDS=[1.5,1.5,2.4];const CD={0:0,1:0,2:0,3:0,5:0,6:0};const ready=i=>nocd||now()>=(CD[i]||0);
 function setCd(i,s){CD[i]=now()+s*1000;for(const j of [0,1,2])if(j!==i)CD[j]=Math.max(CD[j],now()+500);}
-function engage(m){if(m.st!=="idle")return;m.st="fight";m.nextAtk=now()+2400;if(!mons.some(o=>o!==m&&o.st==="fight"))ME.php=Math.max(ME.php,Math.round(ME.pmax*.6));
+function engage(m){if(m.st!=="idle")return;m.st="fight";m.fT=now();m.nextAtk=now()+2400;if(!mons.some(o=>o!==m&&o.st==="fight"))ME.php=Math.max(ME.php,Math.round(ME.pmax*.6));
   const w=m.w;say(w.peace?`${josa(w,"은/는")} 이쪽을 보고 있다.`:`${josa(w,"과/와")} 기세 겨루기!`);
   if(!w.peace&&m.flv-lv()>=4)say(`Lv ${m.flv}. 지금 레벨(${lv()})로는 버거운 상대다. 약점을 찌르거나, 📸만 노리거나, 걸어서 멀어져도 된다.`);
   if(w.fairy)say(m.friend?`전설 「${m.friend}」을(를) 아는 사람이다. 요정이 반가워한다.`:"요정이다! 🔮 수수께끼를 맞히면 금방 친해진다.");barDirty=true;}
@@ -723,7 +723,7 @@ function treeUse(m,j){const n=treeActs()[j];if(!n)return false;const f=n.fx,key=
   const x=f.fx||{};if(x.stun){m.skip=1;m.nextAtk=Math.max(m.nextAtk,now()+1500*x.stun);if(m.tele&&x.stun>=1){m.tele=null;m.teleG.visible=false;}say(`${josa(m.w,"은/는")} 잠깐 얼어붙었다.`);}
   if(x.weak){m.guard=Math.max(m.guard,x.weak);say("상대의 공격이 한동안 덜 매섭다.");}if(x.vuln)m.bonus+=.1;
   if(!f.dmg&&!f.heal&&!x.stun&&!x.weak)say(`🌳 ${n.n}!`);barDirty=true;return true;}
-function knock(m){if(m.st==="down"||m.st==="leave")return;m.st="down";m.tele=null;m.teleG.visible=false;m.downAt=now();S.win++;save();snd("good");burstAt(foeHead(m),"⭐",8);m.wig=1;
+function knock(m){if(m.st==="down"||m.st==="leave")return;if(m.fT&&!m.w.peace)try{window.Scores&&Scores.report("duel",(now()-m.fT)/1000,{better:"low",unit:"s"});}catch(_){}m.st="down";m.tele=null;m.teleG.visible=false;m.downAt=now();S.win++;save();snd("good");burstAt(foeHead(m),"⭐",8);m.wig=1;
   xp(10+m.w.tier*7+m.flv*2,"관악 몬스터");say(`${josa(m.w,"은/는")} 기세가 다 꺾였다. 이겼다! 지금 📸`);labelDraw(m);barDirty=true;}
 // 몬스터 차례: 내 발밑에 원이 차오르고(1.1초) 판정. 원 밖으로 걸어 나가면 피한다
 function foeStart(m){const w=m.w;if(w.runs&&m.atkN>0&&rr()<w.runs){m.wig=1;say(`${josa(w,"은/는")} 달아나 버렸다!`);return finish(m,"ran2");}

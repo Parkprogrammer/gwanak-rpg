@@ -163,11 +163,12 @@ function pay(id,tier,opt){opt=opt||{};G=window.__g||G;const g=GIGS[id];if(!g)ret
   book(r.money,id);S.best[id]=Math.max(S.best[id]||0,tier);save();r.notes=notes;r.tier=tier;return r;}
 function book(money,id){S.earn+=money;S.total+=money;S.cnt++;S.week=(S.week||[]);S.week.push(day());if(S.pick===id)S.pick=null;save();try{G.markSide&&G.markSide();}catch(_){}}
 function result(id,tier,score){const g=GIGS[id];const r=pay(id,tier);if(!r)return;snd(tier>=3?"levelup":"good");
+  try{if(window.Scores&&Number.isFinite(+score))Scores.report("gig_"+id,+score,{better:"high"});}catch(_){}
   if(id==="busk")try{window.Emote&&Emote.play("bow");}catch(_){}
   const cut=r.full?"오늘 몫은 이미 다 했어요":r.money<r.ask?`오늘 알바 보상 한도를 넘어 ${won(r.ask)} 중 ${won(r.money)}만 받았어요 (내일 회복)`:"";
   G.cardOpen(g.ic+" "+g.n,"근무 끝",`<p style="font-size:20px;text-align:center">${"⭐".repeat(tier)}${"☆".repeat(3-tier)}</p>
     <p style="text-align:center">수고했어요! <b>+${won(r.money)}</b>${r.xp?`, +${r.xp} XP`:""}</p>${r.notes&&r.notes.length?`<p class="note">${E(r.notes.join(", "))}</p>`:""}
-    ${cut?`<p class="note">${E(cut)}</p>`:""}<p class="note">오늘 ${g.n} ${used(id)}/${g.max}, 오늘 번 돈 ${won(S.earn)}, 시간 ${g.min}분, 체력 −${g.st}</p>`);
+    ${cut?`<p class="note">${E(cut)}</p>`:""}<p class="note">오늘 ${g.n} ${used(id)}/${g.max}, 오늘 번 돈 ${won(S.earn)}, 시간 ${g.min}분, 체력 −${g.st}</p>${T(()=>Scores.lineHTML("gig_"+id),"")}`);
   G.act("돈 벌기 목록",open,true);G.act("닫기",()=>G.closeCard());}
 
 /* ───────── 캠퍼스 퀵 배달 ───────── */
@@ -195,6 +196,7 @@ function deliverTick(){const o=S.deliv;if(!o||!G)return;const P=G.P;
   if(late){m*=0.5;notes.push("늦어서 반값");}
   roll();S.n.deliv=(S.n.deliv||0)+1;
   const r=grant("gig","gig:deliv:"+o.bi,m,"배달");book(r.money,"deliv");
+  try{if(window.Scores&&o.limit>0)Scores.report("gig_deliv",Math.max(0,Math.min(100,Math.round(100*(1-(G.t-o.t0)/o.limit)))),{better:"high",unit:"%"});}catch(_){}
   try{RPG._.st(-3);}catch(_){}
   snd(late?"error":"good");
   G.toast(`📦 배달 완료! +${won(r.money)}${notes.length?" ("+notes.join(", ")+")":""}${r.money<r.ask?", 오늘 한도 넘음":""} 오늘 ${used("deliv")}/${GIGS.deliv.max}`);

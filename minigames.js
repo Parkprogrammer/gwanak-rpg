@@ -54,7 +54,7 @@ function mgOpen(g){mgClose();let sp=1;try{sp=G.speed||1;G.setSpeed(0);}catch(_){
   g.start();M.t=performance.now();loop();}
 function mgClose(){if(!M)return;cancelAnimationFrame(M.raf);for(const t of ["keydown","keyup","keypress"])window.removeEventListener(t,mgKey,true);M.ov.remove();try{G.setSpeed(M.sp||1);}catch(_){}M=null;}
 function sim(dt){if(!M)return;let left=Math.min(0.25,dt);while(left>1e-6){const h=Math.min(1/120,left);M.g.step(h);left-=h;}checkOver();}
-function checkOver(){if(M&&M.g.id&&!M.rated&&M.g.state&&M.g.state.over){M.rated=true;rateRow(M.g.id,M.g.title,M.ov.querySelector(".box"));}}
+function checkOver(){if(M&&M.g.id&&!M.rated&&M.g.state&&M.g.state.over){M.rated=true;rateRow(M.g.id,M.g.title,M.ov.querySelector(".box"));try{window.Scores&&Scores.mgDone(M.g.id,M.ov.querySelector(".box"));}catch(_){}}}
 function loop(){if(!M)return;const now=performance.now();const dt=(now-M.t)/1000;M.t=now;if(!M.manual)sim(dt);try{M.g.draw(M.cx);}catch(e){console.warn("MiniGames draw",e);}
   checkOver();M.raf=requestAnimationFrame(loop);}
 function banner(c,w,big,small){c.fillStyle="rgba(10,20,28,.72)";c.fillRect(0,150,w,78);c.fillStyle="#fff";c.textAlign="center";c.font="700 22px sans-serif";c.fillText(big,w/2,184);c.font="13px sans-serif";c.fillText(small,w/2,210);}

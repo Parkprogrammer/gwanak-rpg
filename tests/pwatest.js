@@ -1,0 +1,90 @@
+// PWA 점검 (Node만, 브라우저 없음): node tests/pwatest.js
+// 1) manifest.webmanifest 파싱, 필수 칸, 아이콘 파일이 있고 PNG 크기가 적힌 대로인지
+// 2) sw.js route(): 요청별 캐시 방식(개발 dev / 배포 BUILD 두 경우), shellList(): 배포된 index.html에서 미리 받을 주소 뽑기
+// 3) pages.yml이 sw.js의 BUILD 줄을 바꿀 수 있는지(문자열이 그대로 있는지), index.html head에 manifest, pwa.js가 붙었는지
+// 4) app/ Capacitor 설정 JSON 파싱
+"use strict";
+const fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("assert");
+const ROOT = path.resolve(__dirname, "..");
+const rd = f => fs.readFileSync(path.join(ROOT, f), "utf8");
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+
+/* 1. manifest */
+const m = JSON.parse(rd("manifest.webmanifest"));
+for (const k of ["name", "short_name", "start_url", "scope", "display", "icons", "theme_color", "background_color"]) ok(m[k], "manifest." + k);
+ok(m.short_name.length <= 12, "short_name 12자 이하");
+const pngSize = f => { const b = fs.readFileSync(path.join(ROOT, f)); ok(b.slice(1, 4).toString() === "PNG", f + " PNG"); return b.readUInt32BE(16) + "x" + b.readUInt32BE(20); };
+for (const ic of m.icons) ok(pngSize(ic.src) === ic.sizes, ic.src + " 크기 " + ic.sizes);
+ok(m.icons.some(i => i.sizes === "512x512" && i.purpose === "maskable"), "maskable 512");
+ok(m.icons.some(i => i.sizes === "192x192" && i.purpose === "any"), "any 192");
+ok(pngSize("app-icons/apple-touch-icon.png") === "180x180", "apple-touch-icon 180");
+ok(pngSize("app/assets/icon-only.png") === "1024x1024", "app icon 1024");
+ok(pngSize("app/assets/splash.png") === "2732x2732", "splash 2732");
+
+/* 2. sw.js */
+function load(build) {
+  let src = rd("sw.js");
+  if (build) src = src.replace(/^const BUILD = "dev";/m, `const BUILD = "${build}";`);
+  const ctx = { URL, console, location: new URL("https://yj-yu.github.io/gwanak-rpg/sw.js") };
+  ctx.self = ctx; vm.createContext(ctx); vm.runInContext(src, ctx, { filename: "sw.js" });
+  return ctx.__sw;
+}
+const B = "https://yj-yu.github.io/gwanak-rpg/";
+const prod = load("abcd1234"), dev = load(null);
+ok(prod.SHELL === "shell-abcd1234" && dev.SHELL === "shell-dev", "캐시 이름에 BUILD");
+const cases = [
+  ["index.html?source=pwa", { mode: "navigate" }, "net"],
+  ["", { mode: "navigate" }, "net"],
+  ["field.html", {}, "net"],
+  ["net.js?v=abcd1234", {}, "cache"],
+  ["menus.css?v=abcd1234", {}, "cache"],
+  ["campus.json?v=abcd1234", {}, "cache"],
+  ["campus.json", {}, "swr"],
+  ["legends/index.json", {}, "swr"],
+  ["models/hf/bosses.json", {}, "swr"],
+  ["models/foo.glb", {}, "swr"],
+  ["tex/grass.jpg", {}, "swr"],
+  ["vendor/x.js", {}, "net"],
+  ["sw.js", {}, "pass"],
+  ["index.html", { method: "POST" }, "pass"],
+  ["https://gwanak-world.example.workers.dev/health", {}, "pass"],
+  ["https://gwanak-world.example.workers.dev/suggest", { method: "POST" }, "pass"],
+  ["https://fonts.googleapis.com/css2?family=Do+Hyeon", {}, "font"],
+  ["https://fonts.gstatic.com/s/x.woff2", {}, "font"],
+  ["https://cdn.example.com/a.js", {}, "pass"],
+  ["https://yj-yu.github.io/other-repo/a.js", {}, "pass"],
+];
+for (const [u, r, want] of cases) ok(prod.route(new URL(u, B).href, r) === want, `prod route ${u} -> ${want} (got ${prod.route(new URL(u, B).href, r)})`);
+ok(dev.route(B + "net.js", {}) === "net" && dev.route(B + "campus.json", {}) === "net", "dev는 net");
+ok(dev.route("https://fonts.gstatic.com/s/x.woff2", {}) === "font", "dev 글꼴");
+ok(dev.route("wss://gwanak-world.example.workers.dev/ws", {}) === "pass", "웹소켓 pass");
+const html = `<script src="perf.js?v=abcd1234"></script><script src="https://x.com/a.js"></script><link rel="stylesheet" href="menus.css?v=abcd1234">
+<link rel="manifest" href="manifest.webmanifest"><script>fetch("campus.json?v=abcd1234");jf("photos/photos.json?v=abcd1234")</script>`;
+const list = prod.shellList(html);
+ok(list.includes("perf.js?v=abcd1234") && list.includes("menus.css?v=abcd1234") && list.includes("campus.json?v=abcd1234") && list.includes("photos/photos.json?v=abcd1234") && list.includes("manifest.webmanifest"), "shellList " + list);
+ok(!list.some(u => /^https?:/.test(u)), "shellList 외부 주소 제외");
+// 실제 index.html도 스탬프 흉내를 내고 뽑아 보기(136개 남짓 스크립트)
+const real = rd("index.html").replace(/(<script\b[^>]*\bsrc=")(?!https?:|\/\/|data:)([^"?#]+\.js)"/g, '$1$2?v=abcd1234"');
+ok(prod.shellList(real).filter(u => /\.js\?v=/.test(u)).length > 100, "실제 index.html 스크립트 목록");
+
+/* 3. 배포 연동, head */
+ok(/^const BUILD = "dev";$/m.test(rd("sw.js")), "sw.js BUILD 줄(pages.yml이 바꿈)");
+const yml = rd(".github/workflows/pages.yml");
+ok(yml.includes('s/^const BUILD = \\"dev\\";/const BUILD = \\"$V\\";/') && yml.includes("sw.js"), "pages.yml BUILD 스탬프");
+ok(!/rm -rf[^\n]*\b(app-icons|sw\.js|pwa\.js|privacy\.html|manifest)/.test(yml), "pages.yml이 PWA 파일을 지우지 않음");
+ok(/rm -rf[^\n]*\bapp\b/.test(yml), "pages.yml이 app/ 폴더는 배포에서 뺌");
+const idx = rd("index.html").slice(0, 4000);
+ok(idx.includes('rel="manifest"') && idx.includes('<script src="pwa.js">') && idx.includes("apple-touch-icon") && idx.includes('name="theme-color"'), "index.html head");
+ok(fs.existsSync(path.join(ROOT, "privacy.html")), "privacy.html");
+
+/* 4. app/ */
+const cap = JSON.parse(rd("app/capacitor.config.json"));
+ok(cap.appId && cap.appName === "SNU Online" && cap.webDir === "www", "capacitor.config.json");
+ok(!cap.server || !cap.server.url, "기본은 번들 모드(server.url 없음)");
+const pkg = JSON.parse(rd("app/package.json"));
+ok(pkg.dependencies["@capacitor/core"] && pkg.devDependencies["@capacitor/cli"], "app/package.json");
+for (const f of ["app/scripts/build-www.mjs", "app/scripts/patch-native.mjs", "app/scripts/mode.mjs"]) { require("child_process").execFileSync(process.execPath, ["--check", path.join(ROOT, f)]); n++; }
+
+/* 문법 */
+for (const f of ["sw.js", "pwa.js"]) { new Function(rd(f)); n++; }
+console.log(`pwatest ok (${n} checks)`);

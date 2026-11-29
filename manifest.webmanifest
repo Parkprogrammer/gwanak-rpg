@@ -1,0 +1,104 @@
+{
+ "id": "./",
+ "name": "SNU Online",
+ "short_name": "SNU Online",
+ "description": "서울대학교 관악캠퍼스를 걸어 다니는 오픈월드 RPG. Open-world RPG set on Seoul National University's Gwanak campus.",
+ "lang": "ko",
+ "dir": "ltr",
+ "start_url": "./index.html?source=pwa",
+ "scope": "./",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "any",
+ "theme_color": "#1b2733",
+ "background_color": "#1b2733",
+ "categories": [
+  "games",
+  "education"
+ ],
+ "icons": [
+  {
+   "src": "app-icons/icon-48.png",
+   "sizes": "48x48",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "app-icons/icon-72.png",
+   "sizes": "72x72",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "app-icons/icon-96.png",
+   "sizes": "96x96",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "app-icons/icon-128.png",
+   "sizes": "128x128",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "app-icons/icon-144.png",
+   "sizes": "144x144",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "app-icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "app-icons/icon-256.png",
+   "sizes": "256x256",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "app-icons/icon-384.png",
+   "sizes": "384x384",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "app-icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "app-icons/maskable-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "app-icons/maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "현장 모드 (Field mode)",
+   "short_name": "현장 모드",
+   "url": "./field.html?source=pwa",
+   "icons": [
+    {
+     "src": "app-icons/icon-96.png",
+     "sizes": "96x96"
+    }
+   ]
+  }
+ ],
+ "prefer_related_applications": false
+}

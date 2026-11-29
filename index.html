@@ -6,6 +6,15 @@
 <script src="i18n.js"></script><!-- 언어 전환 한국어/English: 오른쪽 아래 버튼, 사전은 i18n-en.js (i18n.js) -->
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><!-- 홈 화면 앱(PWA): 이름, 아이콘, 전체 화면 (manifest.webmanifest, sw.js, pwa.js) -->
+<meta name="theme-color" content="#1b2733">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SNU Online">
+<link rel="icon" type="image/png" sizes="192x192" href="app-icons/icon-192.png">
+<link rel="apple-touch-icon" href="app-icons/apple-touch-icon.png">
+<script src="pwa.js"></script><!-- 서비스 워커 등록, 휴대폰 「홈 화면에 추가」 안내, 네이티브 앱(Capacitor) 상태 바와 뒤로 가기 (pwa.js) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
 <style>

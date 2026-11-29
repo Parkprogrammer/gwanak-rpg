@@ -34,8 +34,11 @@ const CSS=`
 .ob-c{position:fixed;z-index:7;pointer-events:none;display:none}
 body.vt-orbs .ob-c.on{display:block}
 body.vt-orbs:not(.phone) #vt-box .vt-bar{display:none}
-.ob-d{display:none}body.vt-orbs:not(.phone) #vt-box .ob-d{display:block}
-.vt-orbslot{display:inline-flex;align-items:center;min-width:84px;height:26px}
+#ob-panel{position:fixed;z-index:8;pointer-events:none;display:none;padding:3px 6px;border-radius:10px;background:rgba(14,22,30,.82);border:1px solid #f0b33a55;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+body.vt-orbs #ob-panel{display:block}#ob-panel canvas{display:block}
+body.phone #ob-panel{transform:scale(.85);transform-origin:top left}
+body.wl-fight #ob-panel,body.minigame-open #ob-panel{display:none}
+.vt-orbslot{display:none!important}
 .vt-orbslot canvas{display:block}
 .ob-shake{animation:obsh .3s linear}@keyframes obsh{20%{translate:-3px 0}40%{translate:3px 1px}60%{translate:-2px 0}80%{translate:2px -1px}}
 #ui-orb-seg button.on{background:var(--amber,#f0b33a);color:#1b2733}
@@ -43,7 +46,7 @@ body.vt-orbs:not(.phone) #vt-box .vt-bar{display:none}
 const g8={hp:null,mp:null,st:null};       // 보여 주는 값(부드럽게), 잔상, 흔들림
 const S0=()=>({f:-1,gh:-1,hold:0,shake:0,last:-1});
 const ST={hp:S0(),mp:S0(),st:S0()};
-let cL=null,cR=null,cP=null,cD=null,dpr=1;
+let cL=null,cR=null,cP=null,cD=null,panel=null,dpr=1;
 function mkCanvas(cls,w,h){const c=document.createElement("canvas");c.className=cls;c._w=w;c._h=h;sizeC(c);return c;}
 function sizeC(c){dpr=Math.min(2,window.devicePixelRatio||1);c.width=Math.round(c._w*dpr);c.height=Math.round(c._h*dpr);c.style.width=c._w+"px";c.style.height=c._h+"px";}
 function vals(){const V=window.Vitals,P=G&&G.P;if(!V||!P)return null;return {hp:[V.hp,V.max],mp:[V.mp,V.mpMax],st:[P.st||0,V.stMax||100]};}
@@ -105,17 +108,18 @@ let lastDraw=0,lastPlace=0,tt=0;
 function draw(force){const v=vals();const t0=now();const fps=calm()||T(()=>Render.tier==="low",false)?12:30;
   if(!force&&t0-lastDraw<1000/fps)return;const dt=Math.min(.2,(t0-(lastDraw||t0))/1000);lastDraw=t0;tt+=dt;
   const on=PREF.mode==="orb"&&!!v&&T(()=>R.started,false)&&!document.hidden;if(PREF.mode!=="orb"||v)document.body.classList.toggle("vt-orbs",PREF.mode==="orb");
-  if(!on){if(PREF.mode==="orb"&&!document.hidden)return;if(cL){cL.classList.remove("on");cR.classList.remove("on");}return;}
+  if(!on){if(PREF.mode==="orb"&&!document.hidden)return;if(panel)panel.remove();if(cL){cL.classList.remove("on");cR.classList.remove("on");}return;}
   for(const k of ["hp","mp","st"])track(k,v[k][0],v[k][1],dt);
   const lowHp=v.hp[0]<v.hp[1]*.25,stCol=v.st[0]<v.st[1]*.25?COL.stLo:COL.st,t=0;
-  if(phoneOn()){if(cL){cL.classList.remove("on");cR.classList.remove("on");}
+  if(false&&phoneOn()){if(cL){cL.classList.remove("on");cR.classList.remove("on");}
     const slot=document.querySelector("#hx-line .vt-orbslot");if(!slot)return;if(cP.parentNode!==slot){slot.innerHTML="";slot.appendChild(cP);}
     const g=cP.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,cP._w,cP._h);
     tube(g,2,2,7,22,ST.hp,COL.hp,lowHp);g.font="800 9px system-ui,sans-serif";g.fillStyle="#fff";g.textBaseline="middle";g.textAlign="left";g.fillText(Math.floor(v.hp[0]),12,13);
     tube(g,32,2,7,22,ST.mp,COL.mp,false);g.fillText(Math.floor(v.mp[0]),42,13);
     tube(g,62,2,7,22,ST.st,stCol,false);g.fillText(Math.round(v.st[0]),72,13);return;}
   if(cL){cL.classList.remove("on");cR.classList.remove("on");}
-  { const bars=document.querySelector("#vt-box .bars");if(bars&&cD.parentNode!==bars)bars.insertBefore(cD,bars.querySelector(".sts"));
+  { if(cD.parentNode!==panel){panel.appendChild(cD);}if(!panel.isConnected)document.body.appendChild(panel);
+    if(t0-lastPlace>500){lastPlace=t0;const h=$("hud"),r=h&&h.getBoundingClientRect();const top=r&&r.height>8?Math.round(r.bottom+6):10,left=r&&r.width>8?Math.round(r.left):10;panel.style.top=top+"px";panel.style.left=left+"px";}
     if(cD.parentNode){const g=cD.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,cD._w,cD._h);
       const col=[["HP",ST.hp,COL.hp,lowHp,`${Math.floor(v.hp[0])}/${v.hp[1]}`],["MP",ST.mp,COL.mp,false,`${Math.floor(v.mp[0])}/${v.mp[1]}`],["ST",ST.st,stCol,false,`${Math.round(v.st[0])}/${v.st[1]}`]];
       col.forEach((c,i)=>{const x=2+i*62;tube(g,x,3,10,36,c[1],c[2],c[3]);tubeTxt(g,x+15,15,c[0],c[4],false);});}
@@ -215,7 +219,7 @@ function apply(o){Z.spr={};if(o&&o.spr&&typeof o.spr==="object")for(const k in o
 function boot(){if(!window.__g||!__g.P||!window.Vitals||!window.__rpg||!document.body||!window.THREE){setTimeout(boot,150);return;}
   G=window.__g;R=window.__rpg;
   const st=document.createElement("style");st.id="ob-css";st.textContent=CSS;document.head.appendChild(st);
-  cL=mkCanvas("ob-c ob-l",158,108);cR=mkCanvas("ob-c ob-r",96,108);cP=mkCanvas("ob-p",84,26);cD=mkCanvas("ob-d",188,42);document.body.append(cL,cR);
+  cL=mkCanvas("ob-c ob-l",158,108);cR=mkCanvas("ob-c ob-r",96,108);cP=mkCanvas("ob-p",84,26);cD=mkCanvas("ob-d",188,42);panel=document.createElement("div");panel.id="ob-panel";panel.className="ui-keep";document.body.append(cL,cR);
   addEventListener("resize",()=>{for(const c of [cL,cR,cP])sizeC(c);lastPlace=0;});
   if(G.scene){root=new THREE.Group();root.name="orbs";G.scene.add(root);try{buildSprings();}catch(e){console.warn("[Orbs] springs",e);}}
   try{window.Balance&&Balance.caps&&!Balance.caps.orb&&(Balance.caps.orb={label:L("회복 구슬","recovery orbs"),xp:0,money:0,rep:0,st:400,free:999});}catch(_){}

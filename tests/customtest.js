@@ -42,6 +42,21 @@ ok('기본 차림으로 되돌리기',await p.evaluate(()=>!Custom.S.on&&Custom.
 // 가까이서 한 장: 프리셋 입고 카메라 앞
 await p.evaluate(()=>{Custom.unlockAll=true;Custom.preset('busk');});await p.waitForTimeout(1500);
 await p.screenshot({path:OUT+'/custom-world.png'});
+// 처음에 꾸미기: 역할 카드의 버튼, 역할을 고른 뒤 한 번 저절로 열림
+const q=await (await b.newContext({viewport:{width:1280,height:800}})).newPage();q.on('pageerror',e=>errs.push('pageerror2: '+e.message));
+await q.goto(URL+'?custom=first&server=off',{waitUntil:'commit'});
+await q.waitForFunction(()=>window.__g&&window.Custom&&window.ASSETS&&ASSETS.ready&&document.getElementById('loading').hidden,null,{timeout:120000});
+await q.evaluate(()=>{try{GameMenu.hideTitle&&GameMenu.hideTitle();}catch(e){}if(document.getElementById('card').hidden)RPG._.rolePicker&&RPG._.rolePicker();});
+await q.waitForFunction(()=>!!document.getElementById('cz-first'),null,{timeout:20000}).catch(()=>{});
+ok('역할 카드에 꾸미기 버튼',await q.evaluate(()=>!!document.getElementById('cz-first')));
+await q.evaluate(()=>document.getElementById('cz-first').click());await q.waitForTimeout(400);
+ok('역할 고르기 전에 옷장 열림',await q.evaluate(()=>Custom.isOpen&&/환영/.test(document.getElementById('cz-note').textContent)));
+await q.evaluate(()=>{Custom.close();Custom.S.asked=false;__g.closeCard();RPG._.startRole('student');});
+await q.waitForFunction(()=>Custom.isOpen,null,{timeout:20000}).catch(()=>{});
+ok('시작 직후 옷장이 저절로 열림',await q.evaluate(()=>Custom.isOpen&&Custom.S.asked));
+await q.screenshot({path:OUT+'/custom-first.png'});
+await q.evaluate(()=>Custom.close());await q.waitForTimeout(1500);
+ok('두 번은 안 열림',await q.evaluate(()=>!Custom.isOpen));
 ok('에러 없음',errs.length===0,errs.slice(0,5).join(' | '));
 }catch(e){ok('실행',false,e.message);}finally{b&&await b.close();}
 for(const r of results)console.log(r.join('  '));const f=results.filter(r=>r[0]==='FAIL').length;console.log(f?`${f} FAIL`:'ALL PASS');process.exit(f?1:0);})();

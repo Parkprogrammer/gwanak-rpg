@@ -1,5 +1,6 @@
 /* 캐릭터 꾸미기 (custom.js) — 옷장을 열어 내 캐릭터의 피부·머리·옷·신발·모자·얼굴·목·가방·손에 든 것·어깨 위 친구·머리 위 효과·키·체형을 고른다. 옷장 칸 세 개에 차림을 넣어 둘 수 있다.
    · 여는 법: V 키, 또는 게임 메뉴(Tab) 캐릭터 탭의 "👕 꾸미기" 버튼, 또는 Custom.open()
+   · 처음에: 역할 고르기 카드의 "먼저 캐릭터 꾸미기" 버튼, 그리고 새로 시작해 역할을 고른 직후 옷장이 한 번 저절로 열린다
    · 본체는 건드리지 않는다. assets.js의 makePerson(kind,opt)에 값을 넘겨 플레이어 몸만 바꾼다(ASSETS.playerOpt 고리).
    · 저장: localStorage "gwanak-custom-v1" (gwanak* 이므로 멀티플레이 서버 저장에 함께 실린다)
    · 멀티: Custom.pub()이 짧은 look 객체를 돌려주고 net.js가 서버에 올린다. 다른 사람은 Custom.avatar(look)으로 같은 모습을 본다.
@@ -101,7 +102,7 @@ const PRESETS=[
 ];
 
 /* ── 상태 ── */
-const S0=()=>({v:1,on:false,skin:SKIN[1],hair:HAIRC[0],hs:"short",fit:"tee",top:"#9ad1ff",bot:"#3b5b8a",shoe:"#f5f5f5",bt:"pants",foot:"shoes",hat:"none",hatc:"#7a1f2a",face:"none",neck:"none",back:"none",packc:"#3b4a6b",hand:"none",pet:"none",fx:"none",accc:"#e9776b",h:1,w:1,slots:[null,null,null],first:true});
+const S0=()=>({v:1,on:false,skin:SKIN[1],hair:HAIRC[0],hs:"short",fit:"tee",top:"#9ad1ff",bot:"#3b5b8a",shoe:"#f5f5f5",bt:"pants",foot:"shoes",hat:"none",hatc:"#7a1f2a",face:"none",neck:"none",back:"none",packc:"#3b4a6b",hand:"none",pet:"none",fx:"none",accc:"#e9776b",h:1,w:1,slots:[null,null,null],first:true,asked:false});
 let S=S0();
 try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o&&o.v===1)S=Object.assign(S0(),o);}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
@@ -129,7 +130,7 @@ function avatar(look){const a=A();if(!a||!a.makePerson||!look||look.kind!=="c")r
 /* ── 바꾸기 ── */
 let dirty=false;
 function changed(){S.on=true;dirty=true;save();apply();drawPreview();render();}
-function set(k,v){if(!(k in S0()))return;if(OPTS[k]&&(!valid(k,v)||!unlocked(v)))return;if(k==="h")v=Math.max(0.85,Math.min(1.15,+v||1));if(k==="w")v=Math.max(0.85,Math.min(1.2,+v||1));if(k==="slots"||k==="v"||k==="on"||k==="first")return;S[k]=v;changed();}
+function set(k,v){if(!(k in S0()))return;if(OPTS[k]&&(!valid(k,v)||!unlocked(v)))return;if(k==="h")v=Math.max(0.85,Math.min(1.15,+v||1));if(k==="w")v=Math.max(0.85,Math.min(1.2,+v||1));if(k==="slots"||k==="v"||k==="on"||k==="first"||k==="asked")return;S[k]=v;changed();}
 function preset(id){const p=PRESETS.find(x=>x.id===id);if(!p)return;for(const k of CATS)S[k]=OPTS[k][0][0];S.shoe="#f5f5f5";Object.assign(S,p.v);changed();}
 /* 옷장 칸: 지금 차림을 세 벌까지 넣어 두고 꺼내 입는다 */
 const snap=()=>{const o={};for(const k of COLS.concat(CATS,["h","w"]))o[k]=S[k];return o;};
@@ -139,7 +140,7 @@ const count=open=>CATS.reduce((n,k)=>n+OPTS[k].filter(o=>o[0]!=="none"&&(!open||
 const pk=a=>a[Math.floor(Math.random()*a.length)];
 function random(){S.skin=pk(SKIN);S.hair=pk(HAIRC);S.top=pk(CLOTH);S.bot=pk(BOTC);S.shoe=pk(SHOEC);S.hatc=pk(ACCC);S.packc=pk(ACCC);S.accc=pk(ACCC);
   for(const k of Object.keys(OPTS))S[k]=pk(OPTS[k].filter(o=>unlocked(o[0])))[0];S.h=Math.round((0.9+Math.random()*0.2)*100)/100;S.w=Math.round((0.92+Math.random()*0.2)*100)/100;changed();}
-function reset(){const f=S.first,sl=S.slots;S=S0();S.first=f;S.slots=sl;S.on=false;dirty=true;save();apply();drawPreview();render();}
+function reset(){const f=S.first,sl=S.slots,ak=S.asked;S=S0();S.first=f;S.slots=sl;S.asked=ak;S.on=false;dirty=true;save();apply();drawPreview();render();}
 
 /* ── 화면 ── */
 const css=`#cz{position:fixed;right:12px;top:12px;bottom:12px;width:min(360px,calc(100vw - 24px));z-index:60;display:flex;flex-direction:column;background:#1b2733f7;border:1px solid var(--line,#3a4b5c);border-radius:12px;color:var(--ink,#f3ecd9);box-shadow:0 10px 40px #0008;overflow:hidden}
@@ -219,8 +220,9 @@ function loop(){if(!PV||!el||el.hidden){if(PV)PV.raf=0;return;}const box=$("cz-p
   PV.raf=requestAnimationFrame(loop);}
 
 /* ── 열고 닫기 ── */
+let welcome=false;
 function open(){build();if(!el.hidden)return;el.hidden=false;note="";dirty=false;render();drawPreview();if(PV&&!PV.raf)loop();
-  if(S.first){S.first=false;save();note="처음이라면 '추천 차림'부터 눌러 보세요.";render();}}
+  if(S.first||welcome){S.first=false;S.asked=true;save();note=welcome?"관악에 오신 걸 환영해요. 먼저 차림을 골라 보세요. 나중에 V 키로 언제든 바꿀 수 있어요.":"처음이라면 '추천·옷장'의 추천 차림부터 눌러 보세요.";if(welcome)tab="pre";welcome=false;render();}}
 function close(){if(!el||el.hidden)return;el.hidden=true;
   if(dirty){dirty=false;const G=window.__g;try{G&&G.toast(S.on?"새 차림으로 갈아입었어요.":"역할 기본 차림으로 돌아왔어요.");if(S.on&&G&&G.badge)G.badge("custom_first","오늘의 착장");}catch(e){}
     try{window.__net&&__net.saveNow&&__net.saveNow();}catch(e){}}}
@@ -231,6 +233,22 @@ addEventListener("keydown",e=>{const t=e.target;if(t&&/INPUT|TEXTAREA|SELECT/.te
   if(e.key.toLowerCase()==="v"&&window.__g&&$("loading")&&$("loading").hidden){const typing=document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName);if(!typing)toggle();}},true);
 
 const Custom=window.Custom={get S(){return S;},open,close,toggle,apply,set,preset,random,reset,keep,wear,count,pub,avatar,unlocked,OPTS,PRESETS,UNLOCK,unlockAll:false,get isOpen(){return !!el&&!el.hidden;}};
+
+/* ── 처음에 꾸미기 ──
+   ① 역할 고르기 카드에 "먼저 캐릭터 꾸미기" 버튼을 붙인다(역할을 고르기 전에도 옷장을 열 수 있다).
+   ② 새로 시작해 역할을 고른 뒤 안내 카드가 닫히면 옷장을 한 번 저절로 연다(S.asked로 한 번만).
+   자동 테스트(webdriver)에서는 다른 테스트를 가리지 않게 ②를 끈다. 켜려면 주소에 ?custom=first */
+const AUTO=!navigator.webdriver||/[?&]custom=first/.test(location.search);
+const human=()=>{try{const r=window.__rpg&&__rpg.role,a=A();return !!r&&!(a&&a.NONHUMAN&&a.NONHUMAN[r]);}catch(e){return false;}};
+const busy=()=>{const c=$("card");return (c&&!c.hidden)||!!document.getElementById("gm-title")||!!document.getElementById("gm-menu")||!!document.getElementById("gm-pause")||(window.GameMenu&&GameMenu.isOpen);};
+setInterval(()=>{const G=window.__g;if(!G||!$("loading")||!$("loading").hidden)return;
+  // ① 역할 고르기 카드
+  const grid=$("roleGrid"),acts=$("cacts");
+  if(grid&&acts&&!$("card").hidden&&!$("cz-first")){const b=G.act("👕 먼저 캐릭터 꾸미기",()=>{welcome=true;open();});b.id="cz-first";}
+  // ② 시작 직후 한 번
+  if(AUTO&&!S.asked&&!(el&&!el.hidden)){let st=false;try{st=!!(window.__rpg&&__rpg.started);}catch(e){}
+    if(st&&!busy()){if(S.on||!human()){if(human()){S.asked=true;save();}return;}welcome=true;open();}}
+},600);
 
 /* ASSETS가 준비되면 고리를 걸고, 저장된 차림이 있으면 바로 입힌다 */
 (function wait(n){if(hook()&&window.__g&&A().ready){if(S.on)apply();return;}if(n<600)setTimeout(()=>wait(n+1),200);})(0);

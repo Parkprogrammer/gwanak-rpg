@@ -13,5 +13,6 @@ Youngjae 2026-11-29: "캐릭터 커스터마이징도 할 수 있게", 이어서
 - 플레이어 적용: ASSETS.playerOpt 고리 → setPlayerLook이 부른다. S.on이 false면 역할 기본 차림. 미리 보기는 별도 WebGLRenderer, 미리 보기 모델은 ASSETS.forget으로 걷기·LOD 대상에서 뺀다(안 빼면 팔다리가 숨겨짐).
 - 멀티: net.js myLook()이 Custom.pub()을 ST.look에 합쳐 저장 때 올림 → server/world.js sanitizeLook이 색(#rrggbb)·id·h·w만 통과 → 다른 화면은 mkBody()가 Custom.avatar(look)으로 그림(look.kind==="c"일 때). 서버는 main push 때 Cloudflare가 자동 배포.
 - 해금: 레벨(학사모 10, 꽃다발 15, 날개·천사 고리 20), 전설(기타·방망이·유니폼·모형 로켓·확성기·잉어·해태·불기운·왕관 10개·망토 5개), 도감(고양이, 학식), 여행 스탬프 10(메달), 138동 숨은 것(배달 로봇), 역할, 계절(산타 12월, 붕어빵 11~2월, 아이스크림 6~8월). 시험은 ?custom=all 또는 Custom.unlockAll=true.
-- 테스트: tests/customtest.js (17/17). tests/menutest.js의 시작 화면 '새로 시작' 클릭 실패는 이 작업 전부터 있던 것.
+- 테스트: tests/customtest.js (21/21). tests/menutest.js의 시작 화면 '새로 시작' 클릭 실패는 이 작업 전부터 있던 것.
 - 다음 후보: 걷기 말고 포즈·이모트, 과잠 등판 글자(단과대), 이름표 색, 꾸미기 아이템을 상점·제작과 연결, 사진 모드에서 옷장 열기.
+- 처음에 꾸미기(2026-11-29, Youngjae "처음에 꾸밀 수 있게"): ① 역할 고르기 카드에 "👕 먼저 캐릭터 꾸미기" 버튼(#cz-first, custom.js가 #roleGrid를 보고 G.act로 붙임) ② 역할을 고르고 안내 카드·메뉴가 다 닫히면 옷장이 한 번 저절로 열림(S.asked로 한 번만, 추천 차림 탭부터). 사람이 아닌 역할(ASSETS.NONHUMAN)은 건너뜀. webdriver에서는 ②를 끄고 ?custom=first로 켠다(다른 테스트를 가리지 않게).

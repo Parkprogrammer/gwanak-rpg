@@ -21,6 +21,9 @@ let D=null;fetch("campus.json").then(r=>r.json()).then(j=>{D=j;}).catch(()=>{});
 const wait=setInterval(()=>{if(window.__g&&window.__g.P&&$("hud")){clearInterval(wait);setup(window.__g);}},200);
 
 const KCOL={lecture:"#d7c39b",lab:"#c3b19b",food:"#e7ae73",library:"#aeb8cc",admin:"#cdc6b4",dorm:"#a9c7b0",art:"#deadbf",club:"#bdd197",other:"#cdc8bd"};
+/* 큰 지도 필터(셔틀, 학식, 퀘스트, 친구, 명소): 범례 칩을 눌러 켜고 끈다. 저장 gwanak.mapf.v1 */
+const MF=(()=>{try{return JSON.parse(localStorage.getItem("gwanak.mapf.v1"))||{};}catch(_){return {};}})();const mf=k=>MF[k]!==false;
+const MFL=[["bus","🚌","셔틀","#f0b33a"],["food","🍱","학식","#e7ae73"],["quest","📜","퀘스트","#f0b33a"],["friend","🧑‍🤝‍🧑","친구","#6fd69a"],["tour","★","명소","#e9776b"]];
 const KNAME={lecture:"강의동",lab:"연구동",food:"식당",library:"도서관",admin:"행정",dorm:"기숙사",art:"예술",club:"학생 공간",other:"기타"};
 
 function setup(g){
@@ -87,10 +90,11 @@ function setup(g){
     mapEl.innerHTML=`<div class="ui-sheet"><div class="ui-head"><h2>캠퍼스 안내도</h2><input id="ui-search" type="search" placeholder="동 번호나 이름 (예: 301, 중앙도서관, 학생회관)" autocomplete="off" aria-label="건물 찾기"><span class="sp"></span><button type="button" class="ui-x" id="ui-mapX" aria-label="지도 닫기">✕</button></div>
     <div class="ui-mapwrap"><canvas id="ui-mapc"></canvas><div id="ui-mapev" aria-label="지금 열린 공동 이벤트"></div><div id="ui-results" hidden></div>
     <div class="ui-zoom"><button type="button" id="ui-zi" aria-label="확대">＋</button><button type="button" id="ui-zo" aria-label="축소">－</button><button type="button" id="ui-me" aria-label="내 위치" style="font-size:13px">나</button></div>
-    <div class="ui-legend">${["lecture","lab","library","food","dorm","art","club"].map(k=>`<span><i style="background:${KCOL[k]}"></i>${KNAME[k]}</span>`).join("")}<span><i style="background:#f0b33a;border-radius:50%"></i>셔틀 정류장</span><span><i style="background:#e9776b;border-radius:50%"></i>나, 여행 명소(★ 도장 전, ✓ 받음)</span><span><i style="background:#6fd69a;border-radius:50%"></i>다른 학생</span><span>⚔️ 공동 보스, ⚡ 번개 모임</span></div>
+    <div class="ui-legend"><span class="ui-mf" role="group" aria-label="지도 필터">${MFL.map(f=>`<button type="button" data-mf="${f[0]}" class="${mf(f[0])?"on":""}" aria-pressed="${mf(f[0])}" style="--mc:${f[3]}">${f[1]} ${f[2]}</button>`).join("")}</span><span class="ui-lg2">${["lecture","lab","library","food","dorm"].map(k=>`<span><i style="background:${KCOL[k]}"></i>${KNAME[k]}</span>`).join("")}<span><i style="background:#e9776b;border-radius:50%"></i>나</span><span>📍 웨이포인트, ⚔️ 보스, ⚡ 번개</span></span></div>
     <div id="ui-pick" hidden></div></div></div>`;
     document.body.appendChild(mapEl);mc=$("ui-mapc");
     mapEl.addEventListener("click",e=>{if(e.target===mapEl)closeMap();});
+    mapEl.querySelectorAll("[data-mf]").forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.mf;MF[k]=!mf(k);try{localStorage.setItem("gwanak.mapf.v1",JSON.stringify(MF));}catch(_){}b.classList.toggle("on",mf(k));b.setAttribute("aria-pressed",String(mf(k)));draw();});
     $("ui-mapX").onclick=closeMap;$("ui-zi").onclick=()=>zoomAt(1.4);$("ui-zo").onclick=()=>zoomAt(1/1.4);$("ui-me").onclick=()=>{view.cx=g.P.x;view.cz=g.P.z;draw();};
     const S=$("ui-search");S.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Escape"){if(S.value){S.value="";search("");}else closeMap();}if(e.key==="Enter"){const f=$("ui-results").querySelector("button");f&&f.click();}});S.addEventListener("keyup",e=>e.stopPropagation());S.addEventListener("input",()=>search(S.value));
     // 끌어서 이동, 휠, 두 손가락 확대, 눌러서 선택
@@ -153,11 +157,11 @@ function setup(g){
         c.fillStyle=b===sel?"#1b2733":"#fff";c.font="600 12px 'Do Hyeon','IBM Plex Sans KR',sans-serif";c.fillText(b.dong,x0+nw/2,y+0.5);x0+=nw+6;}
       if(showName){c.font="500 11px 'IBM Plex Sans KR',sans-serif";c.textAlign="left";c.lineWidth=3;c.strokeStyle="#ffffffd8";c.strokeText(name,x0,y);c.fillStyle="#1b2733";c.fillText(name,x0,y);c.textAlign="center";}}
     // 여행 명소: 도장 받은 곳은 채운 원, 아직이면 빈 원
-    const T=window.Tour;if(T&&T.LM&&T.POS){for(const L of T.LM){const q=T.POS[L.id];if(!q||!q.c)continue;const got=T.S&&T.S.stamps&&T.S.stamps[L.id];const x=X(q.c[0]),y=Z(q.c[1]);if(x<-20||x>w+20||y<-20||y>h+20)continue;
+    const T=window.Tour;if(mf("tour")&&T&&T.LM&&T.POS){for(const L of T.LM){const q=T.POS[L.id];if(!q||!q.c)continue;const got=T.S&&T.S.stamps&&T.S.stamps[L.id];const x=X(q.c[0]),y=Z(q.c[1]);if(x<-20||x>w+20||y<-20||y>h+20)continue;
       c.beginPath();c.arc(x,y,7,0,7);c.fillStyle=got?"#e9776b":"#ffffffcc";c.fill();c.lineWidth=2;c.strokeStyle="#e9776b";c.stroke();c.fillStyle=got?"#fff":"#e9776b";c.font="700 9px 'IBM Plex Sans KR',sans-serif";c.fillText(got?"✓":"★",x,y+0.5);
       if(s>0.9&&L.name){c.font="600 11px 'IBM Plex Sans KR',sans-serif";c.textAlign="left";c.lineWidth=3;c.strokeStyle="#fff";c.strokeText(L.name,x+10,y-8);c.fillStyle="#a8473d";c.fillText(L.name,x+10,y-8);c.textAlign="center";}}}
     // 함께하기: 다른 플레이어
-    if(window.__net&&__net.players){let L=[];try{L=__net.players()||[];}catch(_){}for(const o of L){if(o.online===false||o.x==null)continue;const x=X(o.x),y=Z(o.z);if(x<-20||x>w+20||y<-20||y>h+20)continue;
+    if(mf("friend")&&window.__net&&__net.players){let L=[];try{L=__net.players()||[];}catch(_){}for(const o of L){if(o.online===false||o.x==null)continue;const x=X(o.x),y=Z(o.z);if(x<-20||x>w+20||y<-20||y>h+20)continue;
       c.fillStyle="#6fd69a";c.strokeStyle="#1b2733";c.lineWidth=2;c.beginPath();c.arc(x,y,5.5,0,7);c.fill();c.stroke();if(s>0.6&&o.name){c.font="600 11px 'IBM Plex Sans KR',sans-serif";c.textAlign="left";c.lineWidth=3;c.strokeStyle="#fff";c.strokeText(o.name,x+8,y);c.fillStyle="#1d6b44";c.fillText(o.name,x+8,y);c.textAlign="center";}}}
     // 공동 이벤트: 공동 보스(⚔️)와 번개 모임(⚡). 화면 밖이면 가장자리에 방향 표시
     const calm=document.body.classList.contains("ui-calm");evPix=[];
@@ -171,10 +175,11 @@ function setup(g){
       c.lineWidth=3.5;c.strokeStyle="#fff";c.strokeText(lab,lx,y-1);c.fillStyle=ev.k==="boss"?"#9e2a24":"#7a5400";c.fillText(lab,lx,y-1);c.textAlign="center";evPix.push([x,y,ev.k]);
       if(ev.k===selEv){c.strokeStyle="#f0b33a";c.lineWidth=2.5;c.setLineDash([3,3]);c.beginPath();c.arc(x,y,19,0,7);c.stroke();c.setLineDash([]);}}
     // 셔틀 정류장과 버스
-    for(const st of g.STOPS||[]){const x=X(st.c[0]),y=Z(st.c[1]);c.fillStyle="#f0b33a";c.strokeStyle="#1b2733";c.lineWidth=2;c.beginPath();c.arc(x,y,6,0,7);c.fill();c.stroke();if(s>0.4){c.font="600 11px 'IBM Plex Sans KR',sans-serif";c.textAlign="left";c.lineWidth=3;c.strokeStyle="#fff";c.strokeText(st.name,x+9,y);c.fillStyle="#7a5400";c.fillText(st.name,x+9,y);c.textAlign="center";}}
-    for(const bu of g.buses||[]){const x=X(bu.x),y=Z(bu.z);c.fillStyle="#2e8b57";c.strokeStyle="#fff";c.lineWidth=1.5;c.beginPath();c.roundRect?c.roundRect(x-6,y-6,12,12,3):c.rect(x-6,y-6,12,12);c.fill();c.stroke();}
+    if(mf("bus"))for(const st of g.STOPS||[]){const x=X(st.c[0]),y=Z(st.c[1]);c.fillStyle="#f0b33a";c.strokeStyle="#1b2733";c.lineWidth=2;c.beginPath();c.arc(x,y,6,0,7);c.fill();c.stroke();if(s>0.4){c.font="600 11px 'IBM Plex Sans KR',sans-serif";c.textAlign="left";c.lineWidth=3;c.strokeStyle="#fff";c.strokeText(st.name,x+9,y);c.fillStyle="#7a5400";c.fillText(st.name,x+9,y);c.textAlign="center";}}
+    if(mf("bus"))for(const bu of g.buses||[]){const x=X(bu.x),y=Z(bu.z);c.fillStyle="#2e8b57";c.strokeStyle="#fff";c.lineWidth=1.5;c.beginPath();c.roundRect?c.roundRect(x-6,y-6,12,12,3):c.rect(x-6,y-6,12,12);c.fill();c.stroke();}
     // 고양이와 퀘스트
-    for(const q of g.P.quests||[])if(!q.done){let x,z;if(q.type==="cat"){const ct=(g.CATS||[]).find(k=>k.name===q.target);if(!ct)continue;x=ct.x;z=ct.z;}else if(q.target&&q.target.c){x=q.target.c[0];z=q.target.c[1];}else continue;
+    if(mf("food"))for(const b of g.B){if(b.k!=="food"||!b.c)continue;const x=X(b.c[0]),y=Z(b.c[1]);if(x<-20||x>w+20||y<-20||y>h+20)continue;c.fillStyle="#fff7ea";c.strokeStyle="#c97a2b";c.lineWidth=2;c.beginPath();c.arc(x,y,9,0,7);c.fill();c.stroke();c.font="11px sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText("🍱",x,y+0.5);}
+    if(mf("quest"))for(const q of g.P.quests||[])if(!q.done){let x,z;if(q.type==="cat"){const ct=(g.CATS||[]).find(k=>k.name===q.target);if(!ct)continue;x=ct.x;z=ct.z;}else if(q.target&&q.target.c){x=q.target.c[0];z=q.target.c[1];}else continue;
       c.fillStyle="#f0b33a";c.strokeStyle="#1b2733";c.lineWidth=1.5;c.beginPath();const px=X(x),py=Z(z);c.moveTo(px,py-12);c.lineTo(px+6,py);c.lineTo(px-6,py);c.closePath();c.fill();c.stroke();}
     // 걷는 길
     const P=g.P;if(P.mt){c.strokeStyle="#e9776b";c.setLineDash([4,4]);c.lineWidth=2.5;c.beginPath();c.moveTo(X(P.x),Z(P.z));c.lineTo(X(P.mt[0]),Z(P.mt[1]));for(const q of P.route||[])c.lineTo(X(q[0]),Z(q[1]));c.stroke();c.setLineDash([]);}

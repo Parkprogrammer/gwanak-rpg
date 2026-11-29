@@ -210,3 +210,11 @@ body.ui-calm *,body.ui-calm *::before,body.ui-calm *::after{animation-duration:.
   body.ui-fs1.ui-typing #net-box{bottom:calc((var(--ui-kb,0px) + 8px)/1.12)}body.ui-fs2.ui-typing #net-box{bottom:calc((var(--ui-kb,0px) + 8px)/1.25)}
   body.ui-fs1 #toasts{top:calc((var(--ui-top-c,120px) + 6px)/1.12)}body.ui-fs2 #toasts{top:calc((var(--ui-top-c,120px) + 6px)/1.25)}
 }
+
+/* 큰 지도 필터 칩(셔틀, 학식, 퀘스트, 친구, 명소) — ui.js MFL, 2026-11-29 UI 정리 */
+.ui-legend{align-items:center;max-width:calc(100% - 360px)}
+.ui-mf{display:inline-flex;gap:4px;flex-wrap:wrap}
+.ui-mf button{min-height:30px;padding:2px 9px;border-radius:999px;font-size:12px;background:#ffffff;color:#1b2733;border:1.5px solid var(--mc);opacity:.55}
+.ui-mf button.on{background:var(--mc);opacity:1;font-weight:600}
+.ui-lg2{display:inline-flex;flex-wrap:wrap;gap:4px 10px}
+@media (max-width:760px){.ui-legend{display:flex!important;left:8px;right:8px;bottom:auto;top:8px;max-width:none;background:#ffffffe0;overflow-x:auto;flex-wrap:nowrap}.ui-lg2{display:none}.ui-mf{flex-wrap:nowrap}.ui-mf button{flex:none;min-height:36px}#ui-mapev{top:58px}}

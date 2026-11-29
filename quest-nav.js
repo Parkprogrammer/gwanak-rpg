@@ -442,7 +442,7 @@ function renderTracker(force){if(!T||!G)return;const L=refresh();const cur=curre
     xh=`<div class="qbus">🚌 ${auto.leg==="toStop"?`${esc(pl.A.name)} 정류장으로 가는 중, 다음 셔틀 약 ${eta}분`:auto.leg==="wait"?`${esc(pl.A.name)}에서 셔틀 기다리는 중, 약 ${eta}분, <kbd>E</kbd> 빨리 감기`:`셔틀 타는 중, ${esc(pl.B.name)}에서 내려 마저 걸어가요`}</div>`;}
   if(cur&&cur.b&&cur.inside&&!P.inside&&!P.riding&&arrivedAt(cur))xh+=`<div class="qin">🚪 <span style="flex:1">${esc(cur.b.label||"건물")} 입구예요</span><button type="button" class="pri" data-enter>들어가기 (E)</button></div>`;
   if(X.innerHTML!==xh)X.innerHTML=xh;}
-function layout(){if(!T)return;if(mobile()){T.style.top="";T.style.right="";T.style.maxHeight="";return;}
+function layout(){if(!T)return;if(T.classList.contains("pn-moved"))return;/* 사용자가 끌어서 옮긴 위치(ui-panels.js)는 건드리지 않는다 */if(mobile()){T.style.top="";T.style.right="";T.style.maxHeight="";return;}
   const side=$("side");let top=10,right=10;const h=T.offsetHeight||160;
   if(side&&!side.hidden&&getComputedStyle(side).display!=="none"&&!document.body.classList.contains("ui-clean")){const r=side.getBoundingClientRect();
     if(r.height>0){if(r.bottom+8+Math.min(h,240)<innerHeight-170)top=r.bottom+8;else if(r.left-8-270>250){right=innerWidth-r.left+8;const tl=r.left-8-262;top=tl>innerWidth/2+235?10:Math.min(220,Math.max(10,innerHeight-170-h));}else top=Math.min(r.bottom+8,innerHeight-330);}}

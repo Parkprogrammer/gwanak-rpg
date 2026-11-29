@@ -38,6 +38,7 @@ const API=window.BUILDINGS={ready:false,off:QS.get("bld")==="0",stats:{},fillK:Q
 if(API.off)return;
 const MOBILE=innerWidth<760||/Mobi|Android/i.test(navigator.userAgent||"");
 const ENG_OWN=new Set(QS.get("eng")==="0"?[]:["301","302"]);// eng-towers.js 담당(?eng=0 이면 여기서 평소대로)
+if(QS.get("b300")!=="0")ENG_OWN.add("300");// b300.js 가 유회진 학술정보관을 따로 짓는다(?b300=0 이면 평소대로)
 
 /* ───────── 층수 보정표 ─────────
    campus.json 의 층수 출처(hs): levels/height = OSM 태그, snumap = 서울대 캠퍼스맵(map.snu.ac.kr) 지상층,

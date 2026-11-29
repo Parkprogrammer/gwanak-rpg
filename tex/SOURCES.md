@@ -24,3 +24,7 @@ Higgsfield 안 씀. 원본 사진을 잘라 색을 고르고(노을빛 금색 �
 - tex/canopy.jpg (512), tex/canopy-256.jpg (낮음 품질): 위키미디어 공용 "Sunlit treetops from above (Unsplash).jpg", Ozark Drones(ozarkdrones), CC0. 미주리 오자크 참나무 활엽수림 드론 수직 사진(가운데 정사각 잘라냄)
 - tex/granite.jpg (512): Poly Haven "aerial_rocks_02"(Rob Tuytel), CC0. 50m 항공 스캔 판상 바위. 바위는 탈색해 회백, 베이지(관악산 화강암 색), 틈의 이끼, 풀은 짙은 녹색으로
 - 색 참고만(잘라 쓰지 않음): 위키미디어 공용 "관악산너럭바위 - panoramio.jpg", "관악산 바위 - panoramio.jpg"(CC BY 3.0), "Gwanaksan Mountain 01 (16741408044).jpg"(CC BY-SA 2.0)
+# 300동 유회진 학술정보관 (b300.js, 2026-11-29)
+- b300-tile.jpg: Higgsfield GPT Image 2.6(low, 1k, 텍스트만, 0.75 크레딧) "짙은 회색 대형 포세린 타일 외벽, 세로 엇갈림 줄눈" → 512² JPEG 80
+- b300-wood.jpg: Higgsfield GPT Image 2.6(low, 1k, 텍스트만, 약 0.75 크레딧) "IPE 나무 세로 루버" → 512² JPEG 80
+- 재료 선택 근거: 한국건축가협회 월간지 소개 kiramonthly.tistory.com/668(외부 마감 저반사 로이복층유리, 포세린 타일, IPE 나무). 사용자 사진은 텍스처로 쓰지 않음.

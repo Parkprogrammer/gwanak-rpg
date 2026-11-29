@@ -78,6 +78,8 @@ const SPEC=[
  {id:"312",cl:2,fl:5,fh:3.9,m:TL.CB312,e:TL.WHITE,el:7,eave:0.3,par:1.0,sign:"312",cols:3},
  {id:"313",cl:2,fl:4,fh:4.0,m:TL.GDARK,e:TL.CHAMP,el:12,eave:0.2,par:0.8,sign:"313",fins:1,face:(e,f,k)=>k%3===0?TL.CHAMP:-1},
  {id:"314",cl:2,fl:5,fh:3.8,m:TL.GREENR,e:TL.GREY,el:10,eave:0.2,par:0.9,sign:"314",shade:1,x:"tower314"},
+ {id:"PP2",name:"제2파워플랜트",cl:2,fl:3,fh:4.6,m:TL.GREY,g:TL.ROLL,e:TL.SHED,el:12,eave:0.2,par:0.7,kind:1,sign:null,x:"stack",face:(e,f,k)=>f===1&&k%2===0?TL.GREYR:-1},
+ {id:"331",cl:2,fl:1,fh:5.0,m:TL.ROLL,e:TL.SHED,el:12,eave:0.6,par:0.4,kind:0,sign:"331"},
  {id:"316",cl:2,fl:4,fh:3.9,m:TL.WHITER,e:TL.WHITE,el:10,pil:2.4,eave:0.5,par:1.0,sign:"316"}];
 const CLN=["아랫공대","실험동","윗공대"];
 for(const s of SPEC)if(s.sign)s.si=SIGNS.push(s.sign)-1;
@@ -377,6 +379,10 @@ const XTRA={
     // 앞 처마 아래 흰 기둥(가로 트러스 끝)
     for(let x=a0+2;x<=a1-2;x+=6)for(const z of [b0-1.5,b1+1.5]){const p=W(x,z);const g0=gh(p[0],p[1]);box(Tm,p,Math.min(g0,I.Y0)-0.3,0.35,yT-Math.min(g0,I.Y0)+0.3,0.35,L.ry,TR.W,0.95);}
     I.top=yT+H+1.3;API.stats.truss310=n;},
+  // 제2파워플랜트(발전, 열 공급 설비, 추정): 옥상 굴뚝 둘과 냉각탑 상자
+  stack(b,S,F,Tm,I){const c=inside(I.P,b.c,4);const u=[Math.cos(I.LG.ry),Math.sin(I.LG.ry)];
+    for(const s of [-6,6]){const q=[c[0]+u[0]*s,c[1]+u[1]*s];box(Tm,q,I.YT+0.2,1.6,12,1.6,I.LG.ry,TR.SILVER,0.95);box(Tm,q,I.YT+12.2,1.9,0.5,1.9,I.LG.ry,TR.DARK,0.9);}
+    const q=inside(I.P,[c[0]+u[1]*8,c[1]-u[0]*8],4);box(Tm,q,I.YT+0.2,6,3.2,5,I.LG.ry,TR.ROOF,0.85);box(Tm,q,I.YT+3.4,4.6,0.4,3.6,I.LG.ry,TR.DARK,0.8);I.top=I.YT+12.7;},
   // 311: 옥상 흰 처마 틀(사진의 루버 지붕 테)
   eaveframe(b,S,F,Tm,I){const L=I.LG,n=L.n;for(let k=0;k<12;k++){const t=0.05+k*0.08;if(t>0.95)break;const p=[L.a[0]+(L.c[0]-L.a[0])*t+n[0]*0.6,L.a[1]+(L.c[1]-L.a[1])*t+n[1]*0.6];box(Tm,p,I.YT+I.par,0.15,0.2,3.2,L.ry,TR.W,1);}
     const p0=[(L.a[0]+L.c[0])/2+n[0]*1.9,(L.a[1]+L.c[1])/2+n[1]*1.9];box(Tm,p0,I.YT+I.par+0.2,L.L*0.9,0.18,0.2,L.ry,TR.W,1);},
@@ -458,7 +464,7 @@ function fallSheet(info){const U={uT:{value:0}};
   const m=new T.Mesh(g,M);m.name="zeng-fall";m.renderOrder=3;G.scene.add(m);return {mesh:m,U};}
 
 /* ───────── 소유 ───────── */
-const KEY=b=>{if(b.dong)return String(b.dong);if(b.name==="공과대학")return "30";if(b.name==="공대간이식당")return "30-2";return null;};
+const KEY=b=>{if(b.dong)return String(b.dong);if(b.name==="공과대학")return "30";if(b.name==="공대간이식당")return "30-2";if(b.name==="제2파워플랜트")return "PP2";return null;};
 const BYID=new Map(SPEC.map(s=>[s.id,s]));
 API.owns=b=>{const k=KEY(b);if(!k||!BYID.has(k))return false;const s=BYID.get(k);if(s.name&&b.dong&&String(b.dong)!==s.id)return false;
   if(!b.dong&&s.name&&b.name!==s.name)return false;return true;};

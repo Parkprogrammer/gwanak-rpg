@@ -394,6 +394,7 @@ function run(G){
     if(b.dong==="303"&&QS.get("b303")!=="0")continue;// b303.js 가 두 날개동, 유리 아트리움, 광장으로 따로 짓는다
     if(b.dong==="67"&&window.Dure&&!Dure.off)continue;// dure.js 가 곡면 유리 커튼월, 계단식 석재 매스, 계단 광장으로 따로 짓는다(b.p, b.door 그대로)
     if((b.dong==="75"||b.dong==="75-1")&&window.B75&&!B75.off)continue;// b75.js 가 75동 융합관(벽돌 기단, 핀 격자 상자, 유리 박스)과 75-1동 제3식당(석재 패널, 녹색 커튼월, 데크)을 따로 짓는다(b.p 그대로)
+    if(window.B500&&!B500.off&&B500.owns(b))continue;// b500.js 가 자연대 500동 단지(벽돌 띠창 날개, 유리 계단실, 회랑, 광장, 풋살장)를 따로 짓는다(b.p 그대로)
     if(ENG_OWN.has(b.dong)){const g=b.mesh.geometry;if(g&&!g.attributes.color){const n=g.attributes.position.count;g.setAttribute("color",new T.BufferAttribute(new Float32Array(n*3).fill(1),3));g.setAttribute("blit",new T.BufferAttribute(new Float32Array(n).fill(1),1));}continue;}// eng-towers.js 가 301, 302동을 따로 짓는다(충돌, 길찾기 외곽선 b.p 는 그대로)
     if(b.dong==="129"&&window.Sangsan&&!Sangsan.off)continue;
     if(b.dong==="151"&&window.MoA&&!MoA.off)continue;// moa.js 가 미술관 MoA(경사에 뜬 U글라스 상자, 코어, 유리 로비)로 따로 짓는다. 충돌, 길찾기 외곽(b.p)은 그대로

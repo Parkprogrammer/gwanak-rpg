@@ -31,3 +31,4 @@
 - [gwanak-roads](gwanak-roads.md) — 도로·보도 roads.js: OSM 차선 수 폭 아스팔트·차선, 연석 인도·둥근 모서리·경사로, 횡단보도·보행 신호, NPC 인도 보행 그래프, window.Roads(laneOffset·offsetPath), ?roads=0
 - [gwanak-render](gwanak-render.md) — 렌더 품질 render.js(three.min.js 바로 뒤): 하늘·구름·별·달, 높이 안개·대기 원근, 시간대 조명·노출, 그림자 범위, 높음 후처리, 나무 바람·풀, 눈·번개, 품질 자동/낮음/보통/높음(?gfx=0 끔), tests/gfxshots.js
 - [gwanak-memes](gwanak-memes.md) — 밈·유머 memes.js: 2024~2026 유행어·고전 밈 45개·대사 103줄·아재개그 59개, 아재 교수 퀴즈, 밈 사건 16·이스터에그 11, 출처·빈도 규칙·금지 소재
+- [gwanak-movement-president](gwanak-movement-president.md) — 이동 편의(movement.js: 공유 킥보드 B·자동 달리기 R·달리기 고정·경사 보정·Move.walkTo/scooter)와 택시(taxi.js, X·🚕), 총장 디버그 역할(president.js, 비밀번호 필요, F10 패널)

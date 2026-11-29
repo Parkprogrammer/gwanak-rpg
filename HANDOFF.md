@@ -28,6 +28,7 @@
 | `legends.js`, `legends/*.json` | 도시전설·밤 목격담·계절/랜덤 사건·이스터에그 (JSON 팩 p01~p06을 fetch, 6집은 동아리·캠퍼스 밈) |
 | `snupi.js` | 숨은 이스터에그와 유영재 교수 NPC(arch prof, `fixed`라 강의 담당 무작위 배정에서 제외): 138동 '없는 5층'(509·512호·게시판), 301동 로봇 실험실, 배달 로봇 '파이', 밤의 꼭대기 창문, 전설 팩 `p05-5f`(JS로 Legends.add). 스포일러는 파일 맨 위 주석, 테스트 `tests/snupitest.js` |
 | `loading.js` | 로딩 화면 개그 문구·꿀팁 (`window.LoadingLines`) |
+| `suggest.js`, `suggest-hall.json`, `suggestions/` | 건의함 `window.Suggest`: 💡건의 버튼·게임 메뉴·아재 교수 카드에서 개그·밈·제보를 서버 `POST /suggest`로 보낸다. `.github/workflows/suggestions.yml`이 하루 한 번 `tools/pull_suggestions.mjs`로 `suggestions/inbox/`에 옮기고, 주 1회 읽어 게임에 반영한다(절차·금지 사항은 `suggestions/README.md`). 채택된 건의는 `suggest-hall.json`에 실려 건의 창에 보인다 |
 | `custom.js` | 캐릭터 꾸미기 옷장(V 키, 메뉴 캐릭터 탭 버튼): 피부·머리·옷·신발·모자·얼굴·목·가방·손·어깨 위 친구·머리 위 효과·키·체형, 추천 차림 14벌, 옷장 칸 3개, 해금 조건. `window.Custom`, 저장 `gwanak-custom-v1`. 모델은 `assets.js`의 `makePerson(kind,opt)`가 만들고, 멀티는 `Custom.pub()`→서버 `sanitizeLook`→`Custom.avatar(look)`. 테스트 `tests/customtest.js` |
 | `i18n.js` `i18n-en.js` | 한국어/English 전환. 오른쪽 아래 버튼 또는 `?lang=en`. 코드는 그대로 두고 화면 글자를 사전으로 바꿔 끼운다(DOM·캔버스·alert). 사전은 `tools/i18n/`에서 생성(`node tools/i18n/build.js i18n-en.js`), 못 바꾼 글자는 `?lang=en&i18ndebug=1` 뒤 `I18N.misses` |
 | `ui.js`, `ui.css`, `menus.js`, `menus.css`, `audio.js` | 큰 지도(M), 설정, 게임 메뉴(Tab), 휴대폰 접이식 상태판, Web Audio 합성 음악·효과음 |
@@ -46,7 +47,7 @@
 | `project/docs/plan.md` | 게임 기획서 전문 |
 | `project/memory/` | 원래 프로젝트 메모리 원본(MEMORY.md 색인 + 주제별 파일: 모듈 구조, 결정, 출처, 주의점). 새 세션은 여기부터 읽으면 빠르다 |
 
-Pages 배포 때는 `server project tests tools docs HANDOFF.md`를 빼고 올린다.
+Pages 배포 때는 `server project tests tools docs suggestions HANDOFF.md`를 빼고 올린다.
 
 ## 3. 멀티플레이 (관악 상주 월드)
 

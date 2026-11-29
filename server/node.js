@@ -31,6 +31,15 @@ const server = http.createServer((req, res) => {
   const u = new URL(req.url, "http://x");
   if (u.pathname === "/health") { res.writeHead(200, { "content-type": "application/json", "access-control-allow-origin": "*" }); return res.end(JSON.stringify({ ok: true, v: 3, online: world.onlineCount(), total: world.chars.size, channels: world.channels().length })); }
   if (u.pathname === "/channels") { res.writeHead(200, { "content-type": "application/json", "access-control-allow-origin": "*" }); return res.end(JSON.stringify({ ok: true, channels: world.channels() })); }
+  const J = (status, o) => { res.writeHead(status, { "content-type": "application/json", "access-control-allow-origin": "*" }); res.end(JSON.stringify(o)); };
+  if (u.pathname === "/suggest") {
+    if (req.method === "OPTIONS") { res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type" }); return res.end(); }
+    if (req.method !== "POST") return J(405, { ok: false, msg: "POST" });
+    let b = ""; req.on("data", d => { b += d; if (b.length > 4000) req.destroy(); });
+    req.on("end", async () => { let body = {}; try { body = JSON.parse(b); } catch (e) {} const r = await world.suggest(req.socket.remoteAddress || "?", body); J(r.status, r.body); });
+    return;
+  }
+  if (u.pathname === "/suggestions") { world.suggestions(u.searchParams.get("since"), u.searchParams.get("n") || 500).then(r => J(200, r)); return; }
   if (u.pathname === "/admin") {
     if (req.method === "GET") { res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }); return res.end(ADMIN_HTML); }
     let b = ""; req.on("data", d => { b += d; if (b.length > 1e5) req.destroy(); });

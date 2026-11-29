@@ -1,0 +1,31 @@
+name: Pull suggestions
+# 건의함: 게임 서버에 쌓인 새 건의를 하루 한 번 suggestions/inbox/ 로 옮겨 커밋한다.
+# 이 커밋은 GITHUB_TOKEN으로 올리므로 Pages 배포를 다시 일으키지 않는다(건의 폴더는 사이트에 올리지도 않는다).
+on:
+  schedule:
+    - cron: "17 18 * * *"   # 매일 03:17 KST
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: suggestions
+  cancel-in-progress: false
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: pull
+        run: node tools/pull_suggestions.mjs
+      - name: Commit new suggestions
+        run: |
+          if [ -z "$(git status --porcelain suggestions)" ]; then echo "변경 없음"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add suggestions
+          git commit -m "건의함: 새 건의 ${{ steps.pull.outputs.count }}건 받아 옴"
+          git pull --rebase origin main
+          git push origin HEAD:main

@@ -125,6 +125,11 @@
      "icon": "🌐"
     },
     {
+     "id": "suggest",
+     "title": "건의함",
+     "icon": "💡"
+    },
+    {
      "id": "english",
      "title": "영어판",
      "icon": "🔤"

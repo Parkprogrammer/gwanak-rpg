@@ -258,9 +258,9 @@ const EVENTS=[
  {id:"prof_hall",t:"복도에서 교수님과 마주침",b:"지난 시간 질문하려던 교수님이 엘리베이터 앞에 서 계신다.",roles:["student"],when:()=>h()>=9&&h()<18&&wd()<5,
   ch:[["질문한다",()=>{G.P.gpa=Math.min(4.3,G.P.gpa+0.02);xp(12);return "교수님이 반가워하셨다. 학점 +0.02";}],["계단으로 돌아간다",()=>{st(-4);return "계단 6층. 체력 −4";}]]},
  {id:"lab_conflict",t:"장비 예약이 겹쳤다",b:"공동기기 예약표에 옆 연구실 이름이 겹쳐 적혀 있다.",roles:["grad"],when:()=>h()>=9&&h()<20,
-  ch:[["양보하고 새벽 시간 잡기",()=>{mental(-8);stat("paper",3,0,100);return "새벽 3시 실험 확정. 멘탈 −8, 대신 논문 +3%";}],["정중히 협상한다",()=>good(0.5)?(stat("paper",6,0,100),xp(15),"반반 나누기로 했다. 논문 +6%"):(mental(-12),"분위기만 험악해졌다. 멘탈 −12")]]},
- {id:"simple_fix",t:"\"간단한 수정\"",b:"지도교수님 메일: '그림 3을 간단히 다시 그려 주세요.' 그림 3은 실험 2주치다.",roles:["grad"],when:()=>true,
-  ch:[["밤새 다시 한다",()=>{st(-25);mental(-10);stat("paper",10,0,100);xp(20);return "새벽 공대 불빛 하나가 당신 것이었다. 논문 +10%";}],["대안을 제안하는 답장",()=>good(0.55)?(stat("paper",4,0,100),"교수님이 대안을 받아들였다. 논문 +4%"):(mental(-6),"'일단 해 보세요.' 멘탈 −6")]]},
+  ch:[["양보하고 내일 아침 시간 잡기",()=>{mental(-8);stat("paper",3,0,100);return "내일 아침 8시 실험 확정. 멘탈 −8, 대신 논문 +3%";}],["정중히 협상한다",()=>good(0.5)?(stat("paper",6,0,100),xp(15),"반반 나누기로 했다. 논문 +6%"):(mental(-12),"분위기만 험악해졌다. 멘탈 −12")]]},
+ {id:"simple_fix",t:"\"간단한 수정\"",b:"지도교수님 메일: '그림 3 색만 조금 바꿔 볼까요? 급하지 않아요.' 급하지 않다는 말이 제일 어렵다.",roles:["grad"],when:()=>true,
+  ch:[["내일 오전에 한다",()=>{st(-5);stat("paper",10,0,100);xp(20);return "오전 한 시간이면 됐다. 진짜로 간단했다. 논문 +10%";}],["대안을 제안하는 답장",()=>good(0.55)?(stat("paper",4,0,100),"교수님이 대안을 받아들였다. 논문 +4%"):(mental(-6),"'그것도 좋네요. 천천히 해요.' 그런데 뭘 천천히 하라는 건지 모르겠다. 멘탈 −6")]]},
  {id:"lab_dinner",t:"연구실 회식",b:"오늘 저녁 낙성대 고깃집에서 연구실 회식이 있대.",roles:["grad"],when:()=>h()>=16&&h()<19,
   ch:[["간다 (2시간)",()=>{G.skipMinutes(120);mental(20);st(10);pay(0);xp(10);return "선배가 졸업 노하우를 알려줬다. 멘탈 +20";}],["실험 핑계로 빠진다",()=>{stat("paper",3,0,100);mental(-5);return "조용한 연구실. 논문 +3%";}]]},
  {id:"grade_mail",t:"학생 메일: 성적 문의",b:"'교수님, 퀴즈 3번 채점 기준이 궁금합니다.' 정중하지만 길다.",roles:["prof"],when:()=>true,
@@ -465,7 +465,7 @@ RPG.frame=(rdt,dt)=>{if(!G)return;const P=G.P;
 function newDay(prev){const P=G.P;X("newDay",prev);
   if(has("thrift"))pay(3000);if(R.role==="grad"){mental(8);}R.meetDone=false;
   const ro=roleOf();const g=Math.round(goalsDone()*100);
-  const heads={student:["새내기, 공대 언덕 도보 정복 소문","중도 열람실 8시 오픈런 성공담 화제"],grad:["공대 불 켜진 연구실 오늘도 11곳","'간단한 수정' 피해 사례 모음 글 인기"],prof:["어느 교수님 강의 박수 소문","연구비 마감 앞두고 교수 연구동 야근"],staff:["행정관 민원 창구 대기 0명 신화","시설 고장 신고 처리 속도 화제"],hiker:["관악산 다람쥐 볼살 사진 화제","캠퍼스 뒷산 등산객 증가"],driver:["셔틀 기사님 정시 운행 칭찬 글","뛰어오는 학생 기다려 준 셔틀 미담"],cat:["자하연 고양이 낮잠 사진 화제","고양이 급식소 새 겨울집 설치"],cook:["학생회관 식당 신메뉴에 줄이 두 바퀴","배식 속도 '광속' 조리사 화제"],rider:["점심 피크 배달 오토바이 행렬 화제","배달 기사님 안전 운행 칭찬 글"],guard:["밤사이 캠퍼스 순찰 무사고 소식","지킴이 선생님 길 안내 미담"],duck:["자하연 오리 산책 영상 화제","오리 가족 연못 순찰 목격담"]};
+  const heads={student:["새내기, 공대 언덕 도보 정복 소문","중도 열람실 8시 오픈런 성공담 화제"],grad:["연구실 화분에 새잎 났다는 속보","'간단한 수정'이 진짜 간단했다는 미담 화제"],prof:["어느 교수님 강의 박수 소문","교수 연구동 화분 자랑 대회 소문"],staff:["행정관 민원 창구 대기 0명 신화","시설 고장 신고 처리 속도 화제"],hiker:["관악산 다람쥐 볼살 사진 화제","캠퍼스 뒷산 등산객 증가"],driver:["셔틀 기사님 정시 운행 칭찬 글","뛰어오는 학생 기다려 준 셔틀 미담"],cat:["자하연 고양이 낮잠 사진 화제","고양이 급식소 새 겨울집 설치"],cook:["학생회관 식당 신메뉴에 줄이 두 바퀴","배식 속도 '광속' 조리사 화제"],rider:["점심 피크 배달 오토바이 행렬 화제","배달 기사님 안전 운행 칭찬 글"],guard:["밤사이 캠퍼스 순찰 무사고 소식","지킴이 선생님 길 안내 미담"],duck:["자하연 오리 산책 영상 화제","오리 가족 연못 순찰 목격담"]};
   const xpd=R.xpDay;R.xpDay=0;
   if(day()>=7&&!R.weekDone){R.weekDone=true;R.queue.push(weekEnd);return;}
   R.queue.push(()=>{G.cardOpen("하루 정산",G.dateOf(prev),`<dl class="sum"><dt>역할</dt><dd>${ro.icon} ${E(ro.name)}, Lv ${R.lv}</dd><dt>오늘 경험치</dt><dd>+${xpd} XP</dd><dt>주간 목표</dt><dd>${g}% 달성</dd>${R.role==="grad"?`<dt>논문, 멘탈</dt><dd>${Math.floor(R.s.paper)}%, ${Math.round(R.s.mental)}</dd>`:""}${R.role==="prof"?`<dt>강의평가</dt><dd>${R.s.evalN?R.s.eval.toFixed(2):"-"}, 제안서 ${Math.floor(R.s.prop)}%</dd>`:""}${R.role==="staff"?`<dt>민원, 정확도</dt><dd>${R.cnt.desk}건, ${R.cnt.desk?Math.round(100*R.cnt.deskOk/R.cnt.desk):0}%</dd>`:""}${R.role==="hiker"?`<dt>스탬프</dt><dd>${R.stamps.size}/${HIKE.length}, 오르막 ${Math.floor(R.climb)}m</dd>`:""}<dt>관악당 1면</dt><dd>${E(pk(heads[R.role]||X("heads")||["관악의 하루가 또 지나갔다"]))}</dd></dl><p class="note">한 주(7일)가 끝나면 결산과 등급을 받아요. ${7-day()}일 남았어요.</p>`);G.act("새 하루 시작",G.closeCard,true);});}

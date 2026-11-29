@@ -269,7 +269,7 @@ const TPL=[
  T("nightlib","night","밤 10시 넘어 도서관 불빛 확인","'중도 불은 언제 꺼지나' 내기를 했어요. 밤 10시 넘어 가 봐 주세요.",{area:"도서관",xp:40,money:4000}),
  T("nightgate","night","밤 정문 조명 사진","밤에 빛나는 정문 사진이 필요해요. 밤 10시 넘어서!",{area:"정문",xp:40,money:4000}),
  T("note","deliver","고학번의 노트를 {b}에 전달","고학번에게 노트를 받아 {b}에 갖다 주세요.",{arch:"senior",xp:45,money:4000}),
- T("lunchbox","deliver","조리사의 도시락을 {b}에 배달","식당 조리사가 {b}에서 야근하는 분께 도시락을 보낸대요.",{arch:"staff",xp:45,money:3000,items:["riceball"]}),
+ T("lunchbox","deliver","조리사의 도시락을 {b}에 배달","식당 조리사가 {b}에서 점심을 놓친 분께 도시락을 보낸대요.",{arch:"staff",xp:45,money:3000,items:["riceball"]}),
  T("report","deliver","대학원생의 보고서를 {b}에 제출","대학원생이 마감에 쫓겨요. 보고서를 받아 {b}에 내 주세요.",{arch:"grad",xp:45,money:5000}),
  T("gift","cnt","누군가에게 선물하기","관악 친절 캠페인: 오늘 한 명에게 작은 선물을.",{key:"gifts",n:[1,1],xp:30,money:2000}),
  T("dish","cnt","학식 도감 새 메뉴 {n}개","학식 지도 앱에 넣을 메뉴를 모아요. 새 메뉴 {n}개!",{key:"dish",n:[1,2],xp:35,money:3000}),

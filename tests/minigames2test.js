@@ -25,10 +25,10 @@ const chat=await run(()=>{const g=__g,MG=MiniGames;const lb=g.B.find(b=>b.k==='l
   const s=G2.state;MG.close();return {over:s.over,hit:s.hit,wrong:s.wrong,grade:s.grade};});
 ok('조별과제 단톡방: 핑계를 누르면 지목, 성실한 말은 감점, 끝나면 학점',chat.over&&chat.hit>=8&&chat.wrong===1&&!!chat.grade,chat);
 // 칼퇴
-const esc=await run(()=>{const g=__g,MG=MiniGames;const lab=g.B.find(b=>b.k==='lab');g.enterBuilding(lab);[...document.querySelectorAll('#cacts button')].find(x=>/칼퇴/.test(x.textContent)).click();MG.cur.manual=true;const G2=MG.cur.g;
+const esc=await run(()=>{const g=__g,MG=MiniGames;const lab=g.B.find(b=>b.k==='lab');g.enterBuilding(lab);[...document.querySelectorAll('#cacts button')].find(x=>/몰래 퇴근/.test(x.textContent)).click();MG.cur.manual=true;const G2=MG.cur.g;
   for(let i=0;i<120*46;i++){const s=G2.state;if(s.over)break;s.hold=s.ph==='away';MG.sim(1/120);}const good=G2.state;const r1={over:good.over,win:good.win,lives:good.lives};
   G2.start();for(let i=0;i<120*46;i++){const s=G2.state;if(s.over)break;s.hold=true;MG.sim(1/120);}const bad=G2.state;MG.close();return {...r1,bad:{over:bad.over,win:bad.win,lives:bad.lives}};});
-ok('대학원생 칼퇴 작전: 안 볼 때만 움직이면 성공, 계속 움직이면 들킨다',esc.over&&esc.win&&esc.lives===3&&esc.bad.lives<3,esc);
+ok('로봇 몰래 퇴근: 안 볼 때만 움직이면 성공, 계속 움직이면 붙잡힌다',esc.over&&esc.win&&esc.lives===3&&esc.bad.lives<3,esc);
 // 상스 지키기
 const cat=await run(async()=>{const g=__g,MG=MiniGames,M2=MiniGames2;const n=M2.catNpc;g.t=Math.floor(g.t/1440)*1440+12*60;g.P.x=n.c[0]+2;g.P.z=n.c[1]+2;await new Promise(r=>setTimeout(r,900));MG.frame();RPG._.R.queue.length=0;document.getElementById('card').hidden=true;
   const h=RPGX.hint('');RPGX.interact();[...document.querySelectorAll('#cacts button')].find(x=>/지켜요/.test(x.textContent)).click();MG.cur.manual=true;const G2=MG.cur.g;

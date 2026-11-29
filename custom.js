@@ -87,7 +87,7 @@ const unlocked=id=>ALL||Custom.unlockAll||!UNLOCK[id]||!!UNLOCK[id][1]();
 const PRESETS=[
   {id:"fresh",n:"과잠 새내기",d:"입학 첫 주",v:{hs:"short",fit:"varsity",top:"#24324a",bot:"#3b5b8a",shoe:"#f5f5f5",hat:"none",face:"none",back:"backpack",hand:"none",packc:"#222222"}},
   {id:"exam",n:"시험기간",d:"후드, 마스크, 텀블러",v:{hs:"messy",fit:"hood",top:"#3d3d46",bot:"#2c2c33",shoe:"#222222",hat:"headphone",face:"mask",back:"backpack",hand:"tumbler",accc:"#5ec2b0",packc:"#3b4a6b"}},
-  {id:"lab",n:"연구실 지박령",d:"실험복과 커피",v:{hs:"messy",fit:"labcoat",top:"#6c5ce7",bot:"#2c2c33",shoe:"#5b4636",hat:"none",face:"glasses",back:"none",hand:"coffee"}},
+  {id:"lab",n:"실험복 차림",d:"실험복과 커피",v:{hs:"messy",fit:"labcoat",top:"#6c5ce7",bot:"#2c2c33",shoe:"#5b4636",hat:"none",face:"glasses",back:"none",hand:"coffee"}},
   {id:"prof",n:"정년 보장",d:"재킷, 넥타이, 전공책",v:{hs:"short",hair:"#b9b9b9",fit:"blazer",top:"#1c2230",bot:"#2c2c33",shoe:"#222222",hat:"none",face:"glasses",back:"none",hand:"book"}},
   {id:"hiker",n:"주말 등산객",d:"원색일수록 고수",v:{hs:"short",fit:"hikervest",top:"#e71d36",bot:"#3d3a33",shoe:"#5b4636",hat:"hikerhat",hatc:"#d9c7a0",face:"sunglass",back:"bigpack",packc:"#2e5e4e",hand:"poles"}},
   {id:"busk",n:"버들골 버스킹",d:"비니와 기타",v:{hs:"long",fit:"tee",top:"#f2c94c",bot:"#2f3e55",shoe:"#f5f5f5",hat:"beanie",hatc:"#7a1f2a",face:"none",back:"guitar",hand:"none"}},

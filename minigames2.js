@@ -3,8 +3,8 @@
       천 원짜리 동전은 보너스. 미역국을 받으면 시험 징크스로 손이 미끄러져 3초 동안 좌우가 뒤바뀐다.
    2) 💬 조별과제 단톡방 (강의동 건물 카드): 단톡방에 말풍선이 올라온다. "저 이번 주 바빠서…" 같은 무임승차 핑계만 골라 눌러 지목한다.
       성실한 조원의 말을 누르면 감점. 마감이 다가올수록 빨라진다. 끝나면 조별과제 학점.
-   3) 🏃 대학원생 칼퇴 작전 (연구동 건물 카드): '살금살금'을 누르고 있으면 문 쪽으로 간다. 교수님이 뒤돌아보면 멈춰야 한다(무궁화 꽃 방식).
-      의자가 삐걱하면 곧 돌아본다는 신호지만, 가끔은 기지개만 켜고 다시 모니터를 본다.
+   3) 🤫 로봇 몰래 퇴근 (연구동 건물 카드, 옛 이름 '대학원생 칼퇴 작전'): '살금살금'을 누르고 있으면 문 쪽으로 간다. 연구실 로봇이 돌아보면 멈춰야 한다(무궁화 꽃 방식). 붙잡는 쪽은 놀아 달라는 로봇이다(2026-11-29 사용자: 교수가 나빠 보이는 내용 빼기).
+      모터가 윙 하면 곧 돌아본다는 신호지만, 가끔은 돌아보지 않는다.
    4) 🐈 상스 지키기 (예술복합연구동 앞 '고양이 돌봄이'): 사방에서 손이 간식을 내민다. 사람 음식(떡볶이, 치킨, 소시지, 과자)은 눌러서 막고,
       고양이 사료, 물은 그냥 둔다. 짠 사람 음식은 고양이에게 위험하다는 캠퍼스 돌봄 수칙을 놀이로 옮겼다.
    모두 지어낸 이름 없는 인물이다. 진행은 localStorage "gwanak-minigames2-v1". */
@@ -93,19 +93,19 @@ function chatGame(){const W=360,H=440,DUR=40;let st=null;
    get state(){return st;}};
   return g;}
 
-/* ═════════ 3) 대학원생 칼퇴 작전 ═════════ */
+/* ═════════ 3) 로봇 몰래 퇴근 ═════════ */
 function escapeGame(){const W=360,H=380,X0=46,DOOR=318,LIMIT=45;let st=null;
-  const CAUGHT=["잠깐, 그림 3 다시 그렸어?","어디 가? 랩미팅 자료는?","실험은 돌려 놨지?","(…눈이 마주쳤다)","○○씨, 잠깐 얘기 좀 할까요?","그 논문 리비전 오늘까지 아니었나?"];
+  const CAUGHT=["수건 개는 거 한 번만 더 봐 주세요!","탁구 한 판만요! 한 판만!","어디 가세요? 저 방금 새 동작 배웠는데요","(…눈이 마주쳤다. 손을 흔든다)","산책… 산책 가는 거죠?","데모 하나만 더 찍고 가요!"];
   const say=(t,s)=>{st.say=t;st.sayT=s||1.6;};
   const clock=k=>{const s=17*3600+58*60+Math.floor(k*2.7);return `${String(Math.floor(s/3600)).padStart(2,"0")}:${String(Math.floor(s/60)%60).padStart(2,"0")}`;};
-  function setPhase(p){st.ph=p;st.pt=p==="away"?1.1+rr()*2.2:p==="warn"?0.45+rr()*0.25:p==="look"?1.0+rr()*0.9:0;if(p==="warn"){st.fake=rr()<0.3;say(pk(["삐걱…","(의자 소리)","흠…"]),0.7);}if(p==="look")st.lookT=0;}
+  function setPhase(p){st.ph=p;st.pt=p==="away"?1.1+rr()*2.2:p==="warn"?0.45+rr()*0.25:p==="look"?1.0+rr()*0.9:0;if(p==="warn"){st.fake=rr()<0.3;say(pk(["윙…","(모터 소리)","삐빅?"]),0.7);}if(p==="look")st.lookT=0;}
   function end(win){st.over=true;st.win=win;const f=first("escape");const k=st.clock;
-    if(win){D.escape.wins++;const sc=Math.round(1000-k*10+st.lives*50);if(sc>D.escape.best)D.escape.best=sc;st.result=st.lives===3?"아무도 모르게 퇴근. 엘리베이터 문이 닫힌다":"들킬 뻔했지만 퇴근 성공";if(f)xp(30,"칼퇴");title("칼퇴 성공한 대학원생");if(st.lives===3)title("연구실의 그림자");if(D.escape.wins>=5)title("6시 땡");}
-    else{st.result=st.lives<=0?"\"이왕 남은 김에 실험 하나만 더…\" 오늘도 야근":"시간이 너무 지났다. 저녁은 연구실에서";if(f)xp(10,"칼퇴");}
+    if(win){D.escape.wins++;const sc=Math.round(1000-k*10+st.lives*50);if(sc>D.escape.best)D.escape.best=sc;st.result=st.lives===3?"로봇 몰래 퇴근. 엘리베이터 문이 닫힌다":"붙잡힐 뻔했지만 퇴근 성공";if(f)xp(30,"칼퇴");title("칼퇴 성공한 대학원생");if(st.lives===3)title("연구실의 그림자");if(D.escape.wins>=5)title("6시 땡");}
+    else{st.result=st.lives<=0?"\"한 판만 더요!\" 로봇과 탁구 세 판을 쳤다. 그래도 6시 반엔 나왔다":"망설이다 보니 로봇이 문 앞까지 배웅을 나왔다";if(f)xp(10,"칼퇴");}
     save();tip(st.result);sub(`칼퇴 ${D.escape.wins}번`);snd(win?"badge":"click");}
-  const g={id:"escape",title:"🏃 대학원생 칼퇴 작전",w:W,h:H,buttons:[["🤫 살금살금 (누르고 있기)",v=>{st.hold=v;},true,false,true],["다시",()=>g.start()]],
+  const g={id:"escape",title:"🤫 로봇 몰래 퇴근",w:W,h:H,buttons:[["🤫 살금살금 (누르고 있기)",v=>{st.hold=v;},true,false,true],["다시",()=>g.start()]],
    start(){st={clock:0,x:X0,hold:false,lives:3,frz:0,ph:"away",pt:2,fake:false,lookT:0,over:false,win:false,say:"",sayT:0,result:"",bob:0};setPhase("away");st.pt=1.6;
-     tip("살금살금(스페이스, 버튼, 화면 누르고 있기)으로 문까지! 교수님이 돌아볼 때 움직이면 들킨다. 의자가 삐걱하면 곧 돌아본다.");sub(`칼퇴 ${D.escape.wins}번`);say("17:58… 오늘은 6시에 간다",1.8);},
+     tip("살금살금(스페이스, 버튼, 화면 누르고 있기)으로 문까지! 로봇이 돌아볼 때 움직이면 놀아 달라고 붙잡는다. 모터가 윙 하면 곧 돌아본다.");sub(`칼퇴 ${D.escape.wins}번`);say("17:58… 로봇이 놀자고 하기 전에 나가자",1.8);},
    key(k,down){if(k===" "||k==="ArrowRight"||k==="d"||k==="D"){st.hold=down;return true;}return false;},
    tap(){st.hold=true;},release(){st.hold=false;},
    step(dt){st.clock+=dt;st.sayT-=dt;if(st.over)return;st.frz-=dt;if(st.clock>=LIMIT){end(false);return;}
@@ -117,16 +117,16 @@ function escapeGame(){const W=360,H=380,X0=46,DOOR=318,LIMIT=45;let st=null;
    draw(c){c.fillStyle="#e8e2d4";c.fillRect(0,0,W,H);c.fillStyle="#d3cbb8";c.fillRect(0,H-90,W,90);
      c.fillStyle="#3b3f45";c.fillRect(DOOR+4,H-210,34,120);c.fillStyle="#7fc4a0";c.fillRect(DOOR+8,H-230,26,14);c.fillStyle="#fff";c.font="9px sans-serif";c.textAlign="center";c.fillText("EXIT",DOOR+21,H-219);
      c.fillStyle="#cfc7b2";c.fillRect(150,H-150,90,10);c.fillStyle="#2b3a44";c.fillRect(178,H-200,50,36);c.fillStyle="#7fb2d9";c.fillRect(182,H-196,42,28);
-     const look=st.ph==="look";c.save();c.translate(196,H-118);c.fillStyle="#5a4632";c.fillRect(-14,-6,28,40);c.fillStyle="#3d5a80";c.fillRect(-13,-44,26,40);c.fillStyle="#f1d2b3";c.beginPath();c.arc(0,-54,11,0,7);c.fill();
-     c.fillStyle="#555";if(look){c.beginPath();c.arc(-4,-55,1.8,0,7);c.arc(4,-55,1.8,0,7);c.fill();c.strokeStyle="#222";c.strokeRect(-8,-58,6,5);c.strokeRect(2,-58,6,5);}else{c.beginPath();c.arc(0,-58,11,Math.PI,0);c.fill();}c.restore();
-     if(st.ph==="warn"){c.fillStyle="#d9480f";c.font="700 16px sans-serif";c.textAlign="center";c.fillText("삐걱…",196,H-196-32);}
+     const look=st.ph==="look";c.save();c.translate(196,H-118);c.fillStyle="#2d6fb3";c.fillRect(-14,-6,28,40);c.fillStyle="#e3e8ec";c.fillRect(-13,-44,26,40);c.fillStyle="#eef1f4";c.fillRect(-12,-66,24,22);
+     if(look){c.fillStyle="#0e1a24";c.fillRect(-10,-61,20,9);c.fillStyle="#8fe3ff";c.fillRect(-7,-58,4,3);c.fillRect(3,-58,4,3);}else{c.fillStyle="#c9d2d9";c.fillRect(-10,-61,20,9);}c.restore();
+     if(st.ph==="warn"){c.fillStyle="#d9480f";c.font="700 16px sans-serif";c.textAlign="center";c.fillText("윙…",196,H-196-32);}
      if(look){c.fillStyle="rgba(217,72,15,.12)";c.beginPath();c.moveTo(196,H-170);c.lineTo(0,H-260);c.lineTo(0,H-40);c.closePath();c.fill();}
      c.fillStyle="#cfc7b2";c.fillRect(16,H-150,70,10);
      c.save();c.translate(st.x,H-92);c.strokeStyle="#2b3a44";c.lineWidth=4;c.lineCap="round";const s=Math.sin(st.bob)*6;c.beginPath();c.moveTo(0,-24);c.lineTo(-5+s,0);c.stroke();c.beginPath();c.moveTo(0,-24);c.lineTo(5-s,0);c.stroke();
      c.fillStyle="#b48cff";c.fillRect(-9,-52,18,30);c.fillStyle="#4a4a4a";c.fillRect(-15,-50,8,22);c.fillStyle="#f1d2b3";c.beginPath();c.arc(0,-62,9,0,7);c.fill();c.restore();
      c.fillStyle="#12222c";c.textAlign="left";c.font="700 24px sans-serif";c.fillText(clock(st.clock),12,32);c.font="12px sans-serif";c.fillText(`목숨 ${"❤️".repeat(Math.max(0,st.lives))}, 문까지 ${Math.max(0,Math.round((DOOR-st.x)/(DOOR-X0)*100))}%`,12,52);
      c.textAlign="right";c.fillText(look?"교수님이 보고 있다!":st.ph==="warn"?"…?":"교수님: 모니터 보는 중",W-12,32);
-     if(st.sayT>0&&st.say)bubble(c,st.say,W,62);if(st.over)MG.banner(c,W,st.win?"칼퇴 성공!":"야근 확정…",st.result);},
+     if(st.sayT>0&&st.say)bubble(c,st.say,W,62);if(st.over)MG.banner(c,W,st.win?"칼퇴 성공!":"탁구 확정…",st.result);},
    get state(){return st;}};
   return g;}
 
@@ -174,17 +174,17 @@ function boot(){X=window.RPGX;G=window.__g;MG=window.MiniGames;if(!X||!G||!MG||!
       const run=f=>()=>{G.exitBuilding&&G.exitBuilding();MG.open(f());};
       if(b.k==="food"||b===G.SU)G.act("🍱 학식 식판 받기 (40초)",run(trayGame));
       if(b.k==="lecture")G.act("💬 조별과제 단톡방 (40초)",run(chatGame));
-      if(b.k==="lab")G.act("🏃 대학원생 칼퇴 작전",run(escapeGame));}}catch(_){}return r;};
+      if(b.k==="lab")G.act("🤫 로봇 몰래 퇴근",run(escapeGame));}}catch(_){}return r;};
   try{const t=G.BYDONG.get("74");const door=t?(G.NODES[t.door]?[G.NODES[t.door][0],G.NODES[t.door][1]]:[t.c[0],t.c[1]]):(G.JAHA?[G.JAHA.p[0][0],G.JAHA.p[0][1]]:[G.GATE[0],G.GATE[1]]);
     catNpc=MG.mkNpc({id:"catcare",label:"고양이 돌봄이 (E)",look:"fresh",col:"#5fd0b8",c:MG.nodeNear(door,8,30,"cc"),h:[8,21],calls:["사람 음식은 주지 마세요~","상스 좀 같이 지켜 줄래요?","고양이 밥은 사료로!"],hint:"고양이 돌봄이: 상스 지키기",
       run:()=>{G.cardOpen("고양이 돌봄이","르네상스 타워 앞, 수의대 동아리(자칭)",`<p>"이 타워에 사는 고양이가 상스예요. 다들 예쁘다고 떡볶이며 치킨을 주려고 하는데, 짠 사람 음식은 고양이한테 위험하거든요. 같이 좀 막아 줄래요? 사료랑 물은 괜찮아요!"</p><p class="note">${D.cat.best?`최고 ${D.cat.best}점`:"아직 기록 없음"}</p>`);
         G.act("같이 지켜요!",()=>{G.closeCard();MG.open(catGame());},true);G.act("다음에요",G.closeCard);}});}catch(e){console.warn("MiniGames2 npc",e);}
   MG.register({id:"tray",icon:"🍱",name:"학식 식판 받기",where:"식당, 학생회관 건물 안",best:()=>D.tray.best?`최고 ${D.tray.best}점`:""});
   MG.register({id:"chat",icon:"💬",name:"조별과제 단톡방",where:"아무 강의동 건물 안",best:()=>D.chat.best?`최고 학점 ${D.chat.grade}`:""});
-  MG.register({id:"escape",icon:"🏃",name:"대학원생 칼퇴 작전",where:"연구동 건물 안",best:()=>D.escape.wins?`칼퇴 ${D.escape.wins}번`:""});
+  MG.register({id:"escape",icon:"🏃",name:"로봇 몰래 퇴근",where:"연구동 건물 안",best:()=>D.escape.wins?`칼퇴 ${D.escape.wins}번`:""});
   MG.register({id:"cat",icon:"🐈",name:"상스 지키기",where:"예술복합연구동(74동) 앞 고양이 돌봄이 (8~21시)",best:()=>D.cat.best?`최고 ${D.cat.best}점`:""});
   try{X._more.TITLES.push(["mg2_tray","식판의 달인",()=>D.tray.best>=40,"식판 40점"],["mg2_chat","무임승차 감별사",()=>D.chat.grade==="A+","조별과제 A+"],["mg2_esc","칼퇴 성공한 대학원생",()=>D.escape.wins>=1,"칼퇴 작전 성공"],["mg2_cat","캠퍼스 고양이 돌봄이",()=>D.cat.best>=20,"상스 지키기 20점"]);}catch(_){}
-  try{const L=window.Lexicon;if(L&&!L.W.some(w=>w[0]==="freeride"))L.W.push(["freeride","무임승차","조별과제에서 아무것도 안 하고 점수만 받아 가는 조원.","\"저 이번 주 바빠서…\"가 대표 대사다.",()=>D.chat.plays>=1]);if(L&&!L.W.some(w=>w[0]==="kaltoe"))L.W.push(["kaltoe","칼퇴","퇴근 시간에 칼같이 퇴근하는 것.","대학원생에게는 전설 속의 말이다.",()=>D.escape.plays>=1]);}catch(_){}
+  try{const L=window.Lexicon;if(L&&!L.W.some(w=>w[0]==="freeride"))L.W.push(["freeride","무임승차","조별과제에서 아무것도 안 하고 점수만 받아 가는 조원.","\"저 이번 주 바빠서…\"가 대표 대사다.",()=>D.chat.plays>=1]);if(L&&!L.W.some(w=>w[0]==="kaltoe"))L.W.push(["kaltoe","칼퇴","퇴근 시간에 칼같이 퇴근하는 것.","로봇에게는 퇴근이 없어서 이 말을 제일 부러워한다.",()=>D.escape.plays>=1]);}catch(_){}
   ready=true;window.MiniGames2={D,trayGame,chatGame,escapeGame,catGame,get catNpc(){return catNpc;}};}
 boot();
 })();

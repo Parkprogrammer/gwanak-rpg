@@ -29,7 +29,7 @@ const SKILLS_COMMON=[
  SK("lead","리더십","동료 공격력 +20% (등급마다), 동료 최대 3명","social",3,["persuade"],2,"passive")];
 const SIG={
  student:[SK("cram","벼락치기","전투: 지능×5+5 피해","sig",1,[],1,"active",20,{dmg:()=>stat("INT")*5+5}),SK("rollcall","출석 체크","전투: 체력 25 회복","sig",2,["cram"],1,"active",10,{heal:25}),SK("scholar","장학생","운 +2","sig",3,["rollcall"],1,"passive")],
- grad:[SK("allnight","밤샘","전투: 다음 3번 공격 1.5배","sig",1,[],1,"active",15,{fx:{power:3}}),SK("databomb","데이터 폭탄","전투: 지능×6 피해","sig",2,["allnight"],1,"active",25,{dmg:()=>stat("INT")*6}),SK("mentalarmor","멘탈 갑옷","받는 피해 15% 감소","sig",3,["databomb"],1,"passive")],
+ grad:[SK("allnight","몰입","전투: 다음 3번 공격 1.5배","sig",1,[],1,"active",15,{fx:{power:3}}),SK("databomb","데이터 폭탄","전투: 지능×6 피해","sig",2,["allnight"],1,"active",25,{dmg:()=>stat("INT")*6}),SK("mentalarmor","멘탈 갑옷","받는 피해 15% 감소","sig",3,["databomb"],1,"passive")],
  prof:[SK("barrage","폭풍 질문","전투: 매력×4 피해 + 1턴 기절","sig",1,[],1,"active",20,{dmg:()=>stat("CHA")*4,fx:{stun:1}}),SK("cancel","휴강 공지","전투: 상대 2턴 기절","sig",2,["barrage"],1,"active",18,{fx:{stun:2}}),SK("eminence","석학의 위엄","주는 피해 10% 증가","sig",3,["cancel"],1,"passive")],
  staff:[SK("rulebook","규정 낭독","전투: 상대 공격력 30% 감소 (3턴)","sig",1,[],1,"active",12,{fx:{weak:3}}),SK("reject","결재 반려","전투: 매력×5 피해","sig",2,["rulebook"],1,"active",20,{dmg:()=>stat("CHA")*5}),SK("clockout","칼퇴 본능","전투: 3턴마다 체력 10 회복","sig",3,["reject"],1,"passive")],
  hiker:[SK("pole","등산 스틱 찌르기","전투: 체력×5 피해","sig",1,[],1,"active",15,{dmg:()=>stat("STA")*5}),SK("ion","이온음료 한 모금","전투: 체력 35 회복","sig",2,["pole"],1,"active",15,{heal:35}),SK("mountain","산신령","체력 +2","sig",3,["ion"],1,"passive")],

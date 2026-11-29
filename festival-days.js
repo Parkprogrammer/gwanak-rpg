@@ -33,7 +33,7 @@ const FEST=[
  {id:"fall",n:"관악 가을 축제",ic:"🪭",from:"09-22",to:"09-26",at:"budle",game:"timing",cfg:{verb:"부채 응원",ic:"🪭"},keep:"k_fan",d:"선선한 바람과 함께 돌아온 축제 주간. 부채를 박자에 맞춰 펼친다."},
  {id:"found",n:"개교기념 등불의 날",ic:"🏮",from:"10-13",to:"10-15",at:"admin",game:"timing",cfg:{verb:"등불 띄우기",ic:"🏮"},keep:"k_light",d:"학교가 걸어온 시간을 기리는 날. 행정관 앞에서 작은 등을 하나씩 조용히 띄운다."},
  {id:"leaf",n:"단풍 줍기 날",ic:"🍁",from:"10-30",to:"11-08",at:"turf",game:"catch",cfg:{good:["🍁","🍂","🍁"],bad:["🌧️"],basket:"🧺"},keep:"k_leaf",d:"총장잔디가 붉고 노랗게 덮이는 때. 가장 예쁜 잎을 골라 책갈피 표본을 만든다."},
- {id:"exam",n:"기말 야식 나눔",ic:"🍙",from:"12-07",to:"12-12",at:"lib",game:"memory",cfg:{pool:["🍙","🥪","🍌","☕","🧃","🍪"],verb:"야식 주문"},keep:"k_snack",d:"기말고사 주간, 도서관 앞에 야식 나눔 줄이 선다. 밤샘하는 사람들의 주문을 기억해 건네자."},
+ {id:"exam",n:"기말 야식 나눔",ic:"🍙",from:"12-07",to:"12-12",at:"lib",game:"memory",cfg:{pool:["🍙","🥪","🍌","☕","🧃","🍪"],verb:"야식 주문"},keep:"k_snack",d:"기말고사 주간, 도서관 앞에 야식 나눔 줄이 선다. 늦게까지 공부하는 사람들의 주문을 기억해 건네자."},
  {id:"snow",n:"눈사람 콘테스트",ic:"⛄",from:"12-22",to:"12-27",at:"turf",game:"timing",cfg:{verb:"눈 굴리기",ic:"⛄"},keep:"k_snow",d:"종강 뒤 조용한 캠퍼스. 잔디밭에 저마다의 눈사람이 선다. 박자 맞춰 굴려 크게 만들자."}];
 const BY=Object.fromEntries(FEST.map(f=>[f.id,f]));
 const md=d=>(d.getUTCMonth()+1)*100+d.getUTCDate();

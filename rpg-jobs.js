@@ -49,12 +49,12 @@ function bounce(msg){G.closeCard();if(G.P.inside&&G.exitBuilding)G.exitBuilding(
 const SHOPS=["샤로수길 마라탕집","샤로수길 수제버거","녹두거리 떡볶이","낙성대 족발","서울대입구역 치킨","샤로수길 쌀국수","봉천동 피자"];
 const MENUS=[["떡볶이+튀김","문 앞에 두고 벨 누르지 마세요"],["치킨 한 마리","콜라 꼭 챙겨 주세요"],["마라탕","3단계로 했는데 4단계로 주세요"],["족발 소(小)","조교실이라 조용히 부탁드려요"],
  ["피자 라지 두 판","조별과제 중입니다. 살려 주세요"],["쌀국수","젓가락 2개요 (혼자 먹음)"],["수제버거 세트","감자튀김 눅눅해지기 전에…"],["김밥 열 줄","동아리 회의용이에요"]];
-const NIGHT_LAB=["아메리카노 열두 잔","연구실 야식 (교수님 몰래)"];
+const NIGHT_LAB=["붕어빵 열두 마리","귤 한 상자"];
 const REVIEW_OK=["★★★★★ 301동인데 이 속도 실화?","★★★★★ 따뜻하게 왔어요. 동 번호 정확히 찾으심","★★★★☆ 엘리베이터 때문에 늦은 건 이해합니다","★★★★★ 조별과제 살렸습니다"];
 const REVIEW_LATE=["★★☆☆☆ 식었어요… 그래도 기사님 고생하셨어요","★☆☆☆☆ 마라탕이 아니라 마라 국물 냉채","★★★☆☆ 동 번호가 어렵긴 하죠"];
 const RD={order:null,offers:null};
 function mkOffer(){const P=G.P;const pool=G.NAMED.filter(b=>b.dong&&b.door!=null&&Math.hypot(b.c[0]-G.GATE[0],b.c[1]-G.GATE[1])>150);if(!pool.length)return null;
-  const b=pk(pool);const H=G.hourOf();const lab=(H>=22||H<4)&&G.LABS.includes(b);const [menu,req]=lab?[pk(NIGHT_LAB),"연구실 불 켜진 데로 오세요"]:pk(MENUS);
+  const b=pk(pool);const H=G.hourOf();const lab=(H>=22||H<4)&&G.LABS.includes(b);const [menu,req]=lab?[pk(NIGHT_LAB),"경비실에 맡겨 주세요. 내일 아침 간식이에요"]:pk(MENUS);
   const dist=Math.hypot(b.c[0]-G.GATE[0],b.c[1]-G.GATE[1])+Math.hypot(P.x-G.GATE[0],P.z-G.GATE[1]);
   return {b,shop:pk(SHOPS),menu,req,limit:Math.round(8+dist/120),fee:Math.round((3000+dist*2)/100)*100,picked:false,due:0};}
 function riderApp(){const P=G.P;

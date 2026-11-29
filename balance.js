@@ -92,7 +92,7 @@ function rollover(){const d=dayNow();if(S.day===null){S.day=d;return;}if(d===S.d
 
 /* ── 생활비(돈 소모처) ── */
 const LIVING={student:6000,grad:5000,prof:0,staff:3000,hiker:2000,driver:3000,cat:0,cook:3000,rider:4000,guard:3000,duck:0,exchange:6000,gosi:7000,alum:0,visitor:0,resident:0,pungsu:2000,president:0};
-const LIVING_WHY={student:"기숙사비, 통신비, 생필품",grad:"연구실 야식, 통신비",staff:"출퇴근 교통비",hiker:"등산로 입구 김밥",driver:"작업복 세탁",cook:"위생복 세탁",rider:"오토바이 기름값, 보험",guard:"야간 간식",exchange:"통신비, 생필품",gosi:"독서실, 컵밥",pungsu:"부적 종이"};
+const LIVING_WHY={student:"기숙사비, 통신비, 생필품",grad:"연구실 간식, 통신비",staff:"출퇴근 교통비",hiker:"등산로 입구 김밥",driver:"작업복 세탁",cook:"위생복 세탁",rider:"오토바이 기름값, 보험",guard:"야간 간식",exchange:"통신비, 생필품",gosi:"독서실, 컵밥",pungsu:"부적 종이"};
 function living(d){if(isPres()||(window.Cheat&&Cheat.free)||!R||!R.started)return;if(d<1||S.living>=d)return;S.living=d;const role=R.role;const c=LIVING[role]==null?3000:LIVING[role];if(!c)return;
   const P=G.P;bypass++;try{if(P.pay>=c){P.pay-=c;spend("living",c);note("living",`🧾 생활비 −${c.toLocaleString()}원 (${LIVING_WHY[role]||"생활비"})`,0);}
     else{const had=Math.max(0,P.pay);P.pay=0;spend("living",had);P.st=Math.max(0,P.st-10);note("living",`🧾 생활비가 모자라 끼니를 줄였다 (−${had.toLocaleString()}원, 체력 −10). 의뢰, 알바로 벌어 두세요`,0);}}finally{bypass--;}}

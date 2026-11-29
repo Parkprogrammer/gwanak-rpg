@@ -34,7 +34,7 @@ const SKILLS = {
   deadline: [
     { id: "scythe", n: "시계 낫", say: "23:59…", shape: "cone", ang: 75, len: 19, warn: 1.4, fx: { dmg: 12 } },
     { id: "due", n: "마감 임박", say: "제출까지 1분!", shape: "circle", at: "target", r: 9, warn: 1.5, fx: { slow: 3.5, dmg: 4 } },
-    { id: "allnight", n: "밤샘 저주", say: "오늘도 밤새자", shape: "circle", at: "boss", r: 14, warn: 1.8, fx: { dmg: 10 } }],
+    { id: "allnight", n: "미루기 저주", say: "내일의 나에게 맡기자", shape: "circle", at: "boss", r: 14, warn: 1.8, fx: { dmg: 10 } }],
   queue: [
     { id: "tray", n: "식판 날리기", say: "식판 반납은 저쪽!", shape: "line", w: 3.2, len: 34, warn: 1.3, fx: { dmg: 10 }, proj: true },
     { id: "lineup", n: "줄 서세요!", say: "새치기 금지! 줄 서세요!", shape: "circle", at: "boss", r: 17, warn: 1.7, fx: { pull: 9, stun: 0.7 } },

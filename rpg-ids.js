@@ -278,7 +278,7 @@ function dogOn(on){const P=G.P;if(dogSprite){P.obj.remove(dogSprite);dogSprite=n
 
 /* ───────── 풍수사 (히든) ───────── */
 const VEIN=[["gate","정문","열쇠 모양의 쇠붙이가 산을 향해 서 있다. 차갑고 단단한 기운.","금(金)"],["jaha","자하연","관악산에서 내려온 물이 고여 노을빛을 받는다. 불을 식히는 기운.","수(水)"],
- ["lib","중앙도서관 앞","종이와 나무 책상, 자라는 사람들. 위로 뻗는 기운.","목(木)"],["budle","버들골","잔디가 덮은 너른 흙. 모든 것을 받아 주는 기운.","토(土)"],["eng","공대 언덕","산과 가장 가까운 곳. 밤새 꺼지지 않는 불빛. 뜨거운 기운.","화(火)"]];
+ ["lib","중앙도서관 앞","종이와 나무 책상, 자라는 사람들. 위로 뻗는 기운.","목(木)"],["budle","버들골","잔디가 덮은 너른 흙. 모든 것을 받아 주는 기운.","토(土)"],["eng","공대 언덕","산과 가장 가까운 곳. 해가 제일 먼저 닿는 자리. 뜨거운 기운.","화(火)"]];
 const OHENG=["금(金)","수(水)","목(木)","토(土)","화(火)"];
 function sealNow(){const ns=G.npcs;let st=0;for(const n of ns){const k=n.loc&&n.loc.k;if(k==="library"||k==="lecture"||k==="lab")st++;}const h=G.hourOf();const base=ns.length?st/ns.length:0;return Math.round(cl(28+base*95+(h>=9&&h<18?6:0),5,100));}
 JOB.pungsu={
@@ -485,7 +485,7 @@ function crossroads(){if(QUIET)return;
     G.act("대학원에 간다 → 대학원생",pick("grad","정석 루트","\"대학원은 선택이 아니라 운명\"이라던 선배의 말이 떠올랐다. 실험 노트를 받았다."));
     G.act("고시를 본다 → 고시생",pick("gosi","배수진","녹두거리 고시원에 방을 잡았다. 법전이 지갑보다 무겁다."));
     G.act("일단 휴학한다",()=>{J.meta.path="rest";A.st(100);try{X._story.giveTitle("휴학생");}catch(_){}$("cbody").innerHTML="<p>휴학 신청 페이지를 열었다 닫았다 열었다. 이번엔 눌렀다. 체력이 가득 찼다. 갈림길은 어디 가지 않는다.</p>";$("cacts").innerHTML="";G.act("닫기",G.closeCard,true);});});}
-  if(R.role==="grad"&&R.lv>=5&&!J.meta.grad2){J.meta.grad2=1;A.R.queue.push(()=>{G.cardOpen("🎓 학위 수여","대학원생 Lv 5",`<p>지도교수님이 처음으로 '간단한 수정' 없이 서명했다. 졸업 조건이 더 늘어나기 전에 얼른 도장을 받았다.</p><p class="note">${J.meta.path==="grad"?"새내기부터 올라온 정석 루트! ":""}교수 신분증에 칭호가 붙습니다.</p>`);
+  if(R.role==="grad"&&R.lv>=5&&!J.meta.grad2){J.meta.grad2=1;A.R.queue.push(()=>{G.cardOpen("🎓 학위 수여","대학원생 Lv 5",`<p>지도교수님이 처음으로 '간단한 수정' 없이 서명했다. 서명하는 교수님 손이 나보다 더 떨렸다.</p><p class="note">${J.meta.path==="grad"?"새내기부터 올라온 정석 루트! ":""}교수 신분증에 칭호가 붙습니다.</p>`);
     try{X._story.giveTitle(J.meta.path==="grad"?"정석으로 올라온 박사":"박사");}catch(_){}G.act("임용장을 받으러 간다 (지갑)",wallet,true);G.act("나중에",G.closeCard);});}}
 const UNLOCKTXT={guard:"밤의 버들골 게시판에 종이 한 장이 붙어 있다. '야간 근무자 모집. 손전등 지급.'",driver:"자주 타다 보니 기사님이 말을 건다. \"학생, 운전면허 있어? 1호차 자리가 비는데.\"",
  cook:"식당 여사님이 식판을 받으며 말한다. \"맨날 오네. 아예 이쪽에서 일해 볼래?\"",exchange:"아는 사람이 늘자 국제 교류 동아리에서 연락이 왔다. \"교환학생 버디 해 볼래요? 아니, 직접 교환학생이 돼 보는 건?\"",

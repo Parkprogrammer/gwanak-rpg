@@ -176,7 +176,7 @@ function raidFoes(t){const tb=TIERS[t],lv=R.lv,sem=1+0.08*Math.min(3,Z.sem.n-1);
   const seat=BS.find(b=>b.id==="seatwar")||{hp:90,atk:[6,12],moves:["'5분만요' 메모를 붙였다","외투로 의자 두 개를 점령했다"]};
   const mine=BS.find(b=>b.role===R.role)||BS.find(b=>b.id==="midterm")||{hp:120,atk:[8,16],moves:["킬러 문항을 던졌다","남은 시간 10분을 외쳤다"]};
   const ai=T(()=>X._deep.BOSS,null)||{hp:180,atk:[10,17],moves:["'그 답은 틀렸습니다' 공격","과제 마감을 1시간 앞당겼다"]};
-  const out=[sc(seat,"기말 주간 자리맡기 군단"),sc(mine,"기말판 "+(mine.n||"대마왕")),sc(ai,"밤샘 모드 AI 조교")];
+  const out=[sc(seat,"기말 주간 자리맡기 군단"),sc(mine,"기말판 "+(mine.n||"대마왕")),sc(ai,"채점 모드 AI 조교")];
   if(t>=4)out.push(sc({hp:220,atk:[12,19],moves:["결재란을 하나 더 그렸다","'원본 대조 필요' 도장을 찍었다","서류를 한 층 더 쌓았다"]},"무한 결재 서류 탑"));return out;}
 let raidBusy=false;
 function raid(t){t=t||1;if(!R.started||!tierOpen(t)){G.toast("아직 이 난이도는 열리지 않았어요");return false;}

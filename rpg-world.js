@@ -82,7 +82,7 @@ function visitSpot(s){W.dex.add(s.id);A.R.log.push("명물: "+s.name);
 
 /* ───────── 상점 (학생회관 생협, 교보문고, 편의점) ───────── */
 const SHOP=[["americano",2500],["kimbap",1500],["choco",800],["energy",2200],["seat",1000],["hoodie",39000],["sneakers",49000],["boots",79000],["glasses",25000]];
-function shopCard(where,back){const P=G.P;G.cardOpen(where,"관악페이 "+P.pay.toLocaleString()+"원",`<div class="perks" id="shopGrid"></div>`);
+function shopCard(where,back){if(window.Shops&&Shops.legacy&&Shops.legacy(where,back,SHOP))return;/* 공통 상점(shops.js) */const P=G.P;G.cardOpen(where,"관악페이 "+P.pay.toLocaleString()+"원",`<div class="perks" id="shopGrid"></div>`);
   for(const [id,p0] of SHOP){const price=Math.round(p0*(window.__rpgm&&window.__rpgm.coop?0.9:1));const it=ITEMS[id];const b=document.createElement("button");b.type="button";b.innerHTML=`<b>${E(it.n)}</b>, ${price.toLocaleString()}원<br><small>${E(it.d)}</small>`;
     b.onclick=()=>{if(P.pay<Cheat.need(price)){G.toast("관악페이가 모자라요");return;}P.pay-=price;give(id);shopCard(where,back);};$("shopGrid").appendChild(b);}
   G.act("가방",bagCard);G.act("돌아가기",back||G.closeCard,true);}
@@ -93,8 +93,9 @@ function bagCard(){const back=G.P.inside?()=>G.renderBuildingCard(G.P.inside):G.
   const sts=Object.keys(SN).map(k=>`<div class="row"><span>${SN[k]}</span><span>${stat(k)}${stat(k)!==W.stats[k]?` <small class="note">(기본 ${W.stats[k]})</small>`:""}</span></div>`).join("");
   G.cardOpen("가방","능력치, 장비, 아이템",`<div class="docs"><div class="doc"><h4>능력치</h4>${sts}</div><div class="doc"><h4>장비</h4>${eq}</div></div><div class="perks" id="bagGrid"></div>${W.bag.length?"":'<p class="note">가방이 비었어요. 명물을 찾아가거나 생협, 교보문고에서 사 보세요.</p>'}`);
   const cnt={};for(const id of W.bag)cnt[id]=(cnt[id]||0)+1;
-  for(const id in cnt){const it=ITEMS[id];const b=document.createElement("button");b.type="button";b.innerHTML=`<b>${E(it.n)}</b>${cnt[id]>1?" ×"+cnt[id]:""}, ${it.slot==="use"?"사용":SLOTN[it.slot]+" 장착"}<br><small>${E(it.d)}</small>`;
-    b.onclick=()=>{if(it.slot==="use")useItem(id);else{equip(id);G.toast(it.n+" 장착");}bagCard();};$("bagGrid").appendChild(b);}
+  for(const id in cnt){const it=ITEMS[id];const b=document.createElement("button");b.type="button";b.dataset.id=id;b.innerHTML=`<b>${E(it.n)}</b>${cnt[id]>1?" ×"+cnt[id]:""}, ${it.slot==="use"?"사용":SLOTN[it.slot]?SLOTN[it.slot]+" 장착":"보관"}<br><small>${E(it.d)}</small>`;
+    b.onclick=()=>{if(it.slot==="use")useItem(id);else if(SLOTN[it.slot]){equip(id);G.toast(it.n+" 장착");}else{try{window.Items&&Items.inspect(id);}catch(_){}}bagCard();};$("bagGrid").appendChild(b);}
+  try{window.Items&&Items.bagExtra&&Items.bagExtra();}catch(_){}/* 재료 주머니, 등급 색(items.js) */
   G.act("닫기",back,true);}
 
 /* ───────── 보스전 (턴제) ───────── */

@@ -55,3 +55,6 @@ progress.jobs = { v:1,
 `progress.goals = { v:1, stars:{role:{goalId:0~3}}, peak:{"role:key":최고값}, t:{role:{walk,talks,night,earn,days,ride,lastDay}}, daily:{day,role,items:[{g,need,base,done}],all}, streak, streakDay, dailyDone, tier:{role:n}, combos:["a+b"], ranks:{role:0~3} }`
 
 없는 저장은 빈 수첩으로 시작합니다. 이미 쌓인 집계가 있으면 불러온 직후 별이 한꺼번에 들어옵니다.
+
+`ext.items` (items.js, `v:1`): `{day, drop(오늘 드랍 수), known{레시피:1}, seen{재료:누적}, made{레시피:수}, gat{채집지점:재생성 시각 ms}, auto(자동 줍기), cheatMats, tot{drop,craft,gather}, best(걸작 수)}`. 재료 개수 자체는 `inventory.materials`.
+`ext.shops` (shops.js, `v:1`): `{day, n(오늘 판 횟수), money(오늘 판 돈), tot}`.

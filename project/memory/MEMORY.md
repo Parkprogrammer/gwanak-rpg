@@ -83,3 +83,4 @@
 - [gwanak-snupi](gwanak-snupi.md) — 5층 PI 랩(snupi.js): **밤샘과 교수 재촉 농담 금지(사용자 결정 2026-11-29)**, 저녁이면 퇴근하고 밤에는 로봇만 남는 설정, 로봇 NPC 파이, 타우, 휴머노이드, 탁구
 - [gwanak-peak](gwanak-peak.md) — 고레벨 rpg-peak.js(window.Peak): 곡선 진단과 조정(상한 Lv 40), 전문화 Lv 15, 명성 Lv 20, 주간 도전, 연쇄 보스, 숨은 탐험 기록, 탈것 도장, 명예의 벽, 새 학기
 - [gwanak-vitals](gwanak-vitals.md) — HP, MP, 쓰러짐과 랜덤 리스폰, 상태판 세 줄 바, 보건진료소, 캐릭터 정보 창 vitals.js(window.Vitals) 수치와 고리
+- [gwanak-items](gwanak-items.md) — 아이템 드랍, 채집, 제작, 상점(items-data.js, items.js window.Items, shops.js window.Shops): 재료 87종, 레시피 60개, 학과 재료와 m_ 퀘스트 재료, 드랍은 상태 값 지켜보기, Balance loot/trade 상한

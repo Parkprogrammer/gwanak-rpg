@@ -110,6 +110,11 @@ const ATL=(()=>{const [c,g]=cv(AS,AS);g.clearRect(0,0,AS,AS);
   g.save();g.fillStyle="#f2f2ec";g.textAlign="center";g.textBaseline="middle";g.font="800 200px 'Noto Sans KR','Malgun Gothic',sans-serif";
   g.fillText("신림역",1536,1664,940);g.fillText("관악구청",1536,1920,980);g.restore();
   const t=srgb(new T.CanvasTexture(c));try{t.anisotropy=Math.max(8,G.renderer.capabilities.getMaxAnisotropy());}catch(e){t.anisotropy=8;}return t;})();
+// 잎 모양: Higgsfield 로 만든 월계수 잎 마스크(tex/gate-leaf.png, 위쪽이 잎끝)를 받아 아틀라스 잎 칸(잎끝이 오른쪽)에 돌려 그리고 인레이 회색으로 칠함. 받기 전엔 위 캔버스 잎
+{const img=new Image();img.onload=()=>{try{const c=ATL.image,g=c.getContext("2d");const [tc,tg]=cv(512,256);tg.save();tg.translate(256,128);tg.rotate(Math.PI/2);
+    tg.drawImage(img,-128*0.98,-256*0.98,256*0.98,512*0.98);tg.restore();// 세로 256 → 가로 512(2배)
+    tg.globalCompositeOperation="source-in";tg.fillStyle="#82858a";tg.fillRect(0,0,512,256);
+    g.clearRect(0,1536,512,256);g.drawImage(tc,0,1536);ATL.needsUpdate=true;API.stats.leafTex="tex/gate-leaf.png";}catch(e){}};img.src="tex/gate-leaf.png";}
 const SW=k=>[(512+k*64+32)/AS,1-(1536+32)/AS];// 단색 칸 가운데 uv
 const RECT={mark:[0,0,2048,1440],wall:[0,1440,2048,96],leaf:[0,1536,512,256],t1:[1024,1536,1024,256],t2:[1024,1792,1024,256]};
 const ruv=(r,s,t)=>[(r[0]+s*r[2])/AS,1-(r[1]+(1-t)*r[3])/AS];// s 오른쪽, t 위쪽(0~1)
@@ -316,7 +321,7 @@ if(roadPts.length>3){
     const sc=1.05-Math.min(0.35,r/120)+rnd()*0.25,minD=1.1+r*0.05;if(placed.some(q=>Math.hypot(q[0]-x,q[1]-z)<minD))continue;placed.push([x,z]);
     const a=Math.atan2(lz-EZc,lx)+(rnd()-0.5)*0.7;// 바깥 방사 + 흔들림
     const dlx=Math.cos(a),dlz=Math.sin(a);const ux=dlx*EX+dlz*NX,uz=dlx*EZ+dlz*NZ;// 조형물 좌표 → 세계 방향
-    decal(db,x,z,ux,uz,-uz,ux,1.5*sc,0.62*sc,(s2,t2)=>ruv(RECT.leaf,s2,t2),(xx,zz)=>deckY(xx,zz)+0.01,1);nl++;}
+    decal(db,x,z,ux,uz,-uz,ux,1.5*sc,0.75*sc,(s2,t2)=>ruv(RECT.leaf,s2,t2),(xx,zz)=>deckY(xx,zz)+0.01,1);nl++;}
   ST.leaves=nl;}
 
 {const m=new T.Mesh(bufGeo(pb),mProp);m.castShadow=true;m.receiveShadow=true;m.name="gplaza-props";root.add(m);API.props=m;}

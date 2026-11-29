@@ -426,6 +426,35 @@ css.textContent = `
 .net-id .mid{display:flex;gap:10px;align-items:center;margin-top:8px}.net-id .ph{width:48px;height:60px;border-radius:8px;display:grid;place-items:center;color:#fff;font-size:24px;font-weight:700;flex:none}
 .net-id .nm{font-size:17px;font-weight:700}.net-id .sid{margin-top:6px;font-size:15px;letter-spacing:.5px}.net-id .sid b{font-family:ui-monospace,monospace}
 .net-id .bc{display:flex;height:22px;margin-top:4px}.net-id .bc i{display:block;background:#1b2733;height:100%}.net-id .ft{font-size:10px;color:#5b6570;margin-top:3px}
+/* S-card 느낌 학생증(앞·뒤). 실제 은행·카드사 로고와 교표는 쓰지 않고 분위기만 */
+.scard-wrap{display:flex;gap:10px;margin:8px 0;flex-wrap:wrap;perspective:900px}
+.scard{position:relative;width:186px;height:294px;border-radius:14px;overflow:hidden;flex:none;box-shadow:0 6px 18px #0007,inset 0 0 0 1px #ffffff14;font:11px/1.35 'IBM Plex Sans KR',system-ui,sans-serif}
+.scard.front{background:radial-gradient(120% 80% at 20% 0%,#1d3a7a 0%,#0c1f4f 55%,#081638 100%);color:#e8ecf6}
+.scard.front .brand{position:absolute;left:12px;top:10px;font-weight:700;font-size:11px;letter-spacing:.3px;display:flex;gap:5px;align-items:center}
+.scard.front .brand i{width:14px;height:14px;border-radius:50%;background:linear-gradient(135deg,#f2f5fb,#9fb0d6);display:inline-block}
+.scard.front .sc{position:absolute;right:12px;top:10px;font-weight:700;font-size:11px;letter-spacing:.6px}
+.scard.front .caret{position:absolute;left:50%;top:9px;transform:translateX(-50%);font-size:12px;opacity:.8}
+.scard.front .chip{position:absolute;left:18px;top:48px;width:40px;height:30px;border-radius:6px;background:linear-gradient(135deg,#f4e3a6,#c9a24a 45%,#f0d98c 70%,#b88c33);box-shadow:inset 0 0 0 1px #0003}
+.scard.front .chip:before{content:"";position:absolute;inset:7px 9px;border:1px solid #0003;border-radius:3px}
+.scard.front .wm{position:absolute;right:-26px;top:86px;width:190px;height:190px;opacity:.16}
+.scard.front .uni{position:absolute;left:14px;bottom:52px;font-size:15px;font-weight:800;letter-spacing:1px}
+.scard.front .uni small{display:block;font-size:7.5px;font-weight:600;letter-spacing:.8px;opacity:.85;margin-top:1px}
+.scard.front .rib{position:absolute;left:0;right:0;bottom:0;height:40px;background:linear-gradient(90deg,#0a1a44,#13306b);border-top:1px solid #ffffff1c;display:flex;align-items:center;padding:0 12px;gap:6px;font-size:9px;opacity:.95}
+.scard.back{background:linear-gradient(180deg,#eef1f7,#dde3ee);color:#1b2733}
+.scard.back .stripe{position:absolute;right:0;top:0;bottom:0;width:26px;background:linear-gradient(180deg,#c8ced9,#b4bccb)}
+.scard.back .ph{position:absolute;left:14px;top:14px;width:62px;height:78px;border-radius:6px;background:#9aa5b6;overflow:hidden}
+.scard.back .info{position:absolute;left:14px;top:98px;right:34px}
+.scard.back .info b{display:block;font-size:13px}.scard.back .info .en{font-size:9px;letter-spacing:.6px;color:#3a4656;margin-bottom:3px}
+.scard.back .info .ln{font-size:9.5px;color:#2b3645}
+.scard.back .info .sid{font:700 10.5px ui-monospace,monospace;margin-top:2px}
+.scard.back .mark{position:absolute;right:34px;top:96px;width:44px;height:26px;border-radius:4px;background:linear-gradient(135deg,#0c1f4f,#25488f);color:#fff;font:700 6.5px/1.2 'IBM Plex Sans KR',sans-serif;display:grid;place-items:center;text-align:center;padding:2px}
+.scard.back .num{position:absolute;left:14px;top:178px;font:700 13.5px ui-monospace,monospace;letter-spacing:1px}
+.scard.back .num small{display:block;font:600 7px 'IBM Plex Sans KR',sans-serif;color:#5b6570;letter-spacing:0}
+.scard.back .sig{position:absolute;left:14px;right:34px;top:214px;height:18px;border-radius:3px;background:repeating-linear-gradient(135deg,#f6f7fa 0 4px,#e3e7ee 4px 8px);font:italic 600 9px 'IBM Plex Sans KR',sans-serif;color:#2b3645;padding:2px 6px}
+.scard.back .foot{position:absolute;left:14px;right:34px;bottom:12px;display:flex;justify-content:space-between;align-items:flex-end;font-size:7px;color:#5b6570}
+.scard.back .nfc{width:18px;height:18px;opacity:.7}
+.scard.back .gw{width:34px;height:22px;border-radius:5px;background:linear-gradient(135deg,#0c1f4f,#25488f);color:#fff;font:800 8px/22px sans-serif;text-align:center}
+@media (max-width:420px){.scard{width:150px;height:238px}.scard.back .info{top:84px}.scard.back .num{top:150px;font-size:11px}.scard.back .sig{top:180px}.scard.front .uni{font-size:13px}}
 #net-players{margin-top:8px}#net-players li{display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-bottom:1px solid #ffffff12}
 #net-players .on{color:#8fe0a0}
 #net-notice{position:fixed;left:50%;top:48px;transform:translateX(-50%);z-index:32;background:#f0b33a;color:#1b2733;border-radius:12px;padding:6px 10px;font:13px/1.4 'IBM Plex Sans KR',system-ui,sans-serif;display:flex;gap:8px;align-items:center;max-width:calc(100vw - 24px);box-shadow:0 4px 16px #0005}
@@ -495,7 +524,29 @@ function remember(c, tok) {
 }
 function myDept() { try { const ch = RS() && RS().collect().character; return (ch && (ch.dept || ch.major)) || ""; } catch (e) { return ""; } }
 function sidLabel(c) { return c.sidLabel || (c.role === "president" ? "임명번호" : c.role === "prof" ? "교번" : /staff|driver|cook|rider|guard/.test(c.role) ? "사번" : /hiker|visitor|resident|gosi/.test(c.role) ? "방문증" : c.role === "alum" ? "동문 번호" : /cat|duck/.test(c.role) ? "명찰" : c.role === "pungsu" ? "부적 번호" : "학번"); }
+// 학부·대학원생: S-card 느낌의 앞·뒤 학생증 (교표·은행·카드사 로고 없이, 비공식 게임 신분증)
+function sCard(c) {
+  const sid = c.sid || "----------", grad = c.role === "grad", body = E((c.look && c.look.body) || "#3f6fb5"), hair = E((c.look && c.look.hair) || "#2b2118");
+  const h = hash(String(c.id || c.name)), dig = (String(h) + String(hash(h + ":gw")) + "000000000000").slice(0, 12);   // 학번과 무관한 게임 번호(직접 넣은 학번이 드러나지 않게)
+  const num = `GW ${dig.slice(0, 4)} ${dig.slice(4, 8)} ${dig.slice(8, 12)}`;
+  const since = c.created ? new Date(c.created) : new Date(), ym = `${String(since.getFullYear()).slice(2)}/${String(since.getMonth() + 1).padStart(2, "0")}`;
+  const course = grad ? "석박사과정" : c.role === "student" ? "학사과정" : (c.roleName || ROLE_NAME[c.role] || "학생");
+  const enCourse = grad ? "GRADUATE" : "UNDERGRADUATE";
+  const wm = `<svg class="wm" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="#fff" stroke-width="3"/><circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-width="1.2"/><path d="M16 62 L32 44 L42 52 L55 34 L70 50 L84 62 Z" fill="#fff"/><path d="M30 70 Q50 62 50 74 Q50 62 70 70 L70 76 Q50 70 50 80 Q50 70 30 76 Z" fill="#fff"/><text x="50" y="22" font-size="7" text-anchor="middle" fill="#fff" font-family="sans-serif" letter-spacing="2">GWANAK</text></svg>`;
+  const face = `<svg viewBox="0 0 62 78" width="62" height="78" aria-hidden="true"><rect width="62" height="78" fill="#a9b3c3"/><circle cx="31" cy="29" r="14" fill="#f1d3b8"/><path d="M17 27 Q31 8 45 27 Q44 17 31 14 Q18 17 17 27Z" fill="${hair}"/><path d="M6 78 Q8 50 31 48 Q54 50 56 78Z" fill="${body}"/></svg>`;
+  return `<div class="scard-wrap" aria-label="학생증 앞뒤">
+<div class="scard front"><div class="brand"><i></i>관악 월드</div><div class="caret">^</div><div class="sc">S-CARD</div><div class="chip"></div>${wm}
+<div class="uni">서울대학교<small>SEOUL NATIONAL UNIVERSITY</small></div><div class="rib">GWANAK WORLD · STUDENT ID</div></div>
+<div class="scard back"><div class="stripe"></div><div class="ph">${face}</div>
+<div class="mark">관악 월드<br>${grad ? "대학원" : "학부"}</div>
+<div class="info"><b>${E(c.name)}${c.tag && c.dup ? ` <small style="font-weight:400">#${E(c.tag)}</small>` : ""}</b><div class="en">${enCourse}</div>
+<div class="ln">${E(course)}</div><div class="ln">${E(c.dept || "소속 미정")}</div><div class="sid">${E(sid)}</div></div>
+<div class="num"><small>GAME ID · ${E(ym)}</small>${E(num)}</div>
+<div class="sig">${E(c.name)}</div>
+<div class="foot"><span>비공식 게임 학생증<br>실제 결제·출입 불가</span><svg class="nfc" viewBox="0 0 24 24"><path d="M8 5c3 4 3 10 0 14M12 3c4 5 4 13 0 18M16 6c2 3 2 9 0 12" fill="none" stroke="#1b2733" stroke-width="1.8" stroke-linecap="round"/></svg><div class="gw">GW</div></div></div></div>`;
+}
 function idCard(c) {
+  if (/^(student|grad|exchange)$/.test(c.role || "student")) return sCard(c);
   const sid = c.sid || "----------", bars = sid.replace(/\D/g, "").split("").map((d, i) => `<i style="width:${1 + (+d % 3)}px;margin-right:${1 + ((+d + i) % 2)}px"></i>`).join("");
   const since = c.created ? new Date(c.created).toLocaleDateString("ko-KR") : "";
   const kind = c.role === "president" ? "총장 임명장" : c.role === "prof" ? "교원증" : /staff|driver|cook|rider|guard/.test(c.role) ? "직원증" : /hiker|visitor|resident|gosi/.test(c.role) ? "방문증" : c.role === "alum" ? "동문증" : c.role === "pungsu" ? "풍수사 부적" : c.role === "cat" ? "고양이 명찰" : c.role === "duck" ? "오리 발목 밴드" : "학생증";

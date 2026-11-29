@@ -18,7 +18,7 @@ const MAX_SAVE = 96 * 1024;           // 세이브 JSON 최대 크기
 const AOI = 260;                      // 위치를 전달할 반경(m)
 const NEAR_CHAT = 70;                 // 근처 채팅 반경(m)
 const MAX_LIST = 240;                 // 접속 때 내려주는 캐릭터 수
-const ROLES = ["student", "grad", "prof", "staff", "hiker", "driver", "cat", "cook"];
+const ROLES = ["student", "grad", "prof", "staff", "hiker", "driver", "cat", "cook", "rider", "guard", "exchange", "gosi", "alum", "visitor", "resident", "pungsu"];
 
 const BAD = ["시발", "씨발", "씨바", "병신", "좆", "존나", "개새", "미친놈", "니미", "엠창", "느금", "fuck", "shit", "bitch", "썅", "지랄"];
 const RESERVED = ["관리자", "운영자", "admin", "gm", "운영", "system", "시스템", "총장"];
@@ -56,9 +56,9 @@ function validName(n) {
 }
 
 /* 학번(신분 번호): 서울대 학번처럼 "입학연도-5자리". 첫 자리로 신분을 나눈다(게임 안의 약속).
-   1 학부생, 2 대학원생, 5 교수, 6 교직원, 7 셔틀 기사·식당 조리사, 8 등산객(방문증), 9 고양이(명찰) */
-const SID_HEAD = { student: 1, grad: 2, prof: 5, staff: 6, driver: 7, cook: 7, hiker: 8, cat: 9 };
-const SID_LABEL = { student: "학번", grad: "학번", prof: "교번", staff: "사번", driver: "사번", cook: "사번", hiker: "방문증", cat: "명찰" };
+   1 학부생, 2 대학원생, 3 교환학생, 4 동문, 5 교수, 6 교직원·지킴이, 7 셔틀 기사·조리원, 8 등산객·라이더·고시생·견학생·주민(방문증), 9 고양이·풍수사 */
+const SID_HEAD = { student: 1, grad: 2, exchange: 3, alum: 4, prof: 5, staff: 6, guard: 6, driver: 7, cook: 7, hiker: 8, rider: 8, gosi: 8, visitor: 8, resident: 8, cat: 9, pungsu: 9 };
+const SID_LABEL = { student: "학번", grad: "학번", exchange: "학번", alum: "동문 번호", prof: "교번", staff: "사번", guard: "사번", driver: "사번", cook: "사번", hiker: "방문증", rider: "방문증", gosi: "방문증", visitor: "방문증", resident: "방문증", cat: "명찰", pungsu: "부적 번호" };
 const SID_RE = /^(19|20)\d{2}-\d{5}$/;
 const validPin = p => typeof p === "string" && /^\d{4,6}$/.test(p) && !/^(\d)\1+$/.test(p) && !["1234", "12345", "123456", "4321", "0000"].includes(p);
 

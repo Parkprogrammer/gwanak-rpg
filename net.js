@@ -65,6 +65,14 @@ function defaultSched(c) {
     case "hiker": return [{ h: 7, m: 0, b: "정문", what: "출발" }, { h: 8, m: 0, b: "버들골", what: "쉬는 중" }, { h: 10, m: 30, b: "공대폭포", what: "등산" }, { h: 13, m: 0, b: "학생회관", what: "학식" }, { h: 15, m: 0, b: "정문", what: "하산" }];
     case "cat": return [{ h: 7, m: 0, b: "자하연", what: "산책" }, { h: 11, m: 0, b: FOOD, what: "밥 기다림" }, { h: 14, m: 0, b: "버들골", what: "낮잠" }, { h: 19, m: 0, b: "중앙도서관", what: "순찰" }];
     case "cook": return [{ h: 7, m: 30, b: FOOD, what: "아침 준비" }, { h: 11, m: 0, b: FOOD, what: "배식" }, { h: 15, m: 0, b: "자하연", what: "휴식" }, { h: 16, m: 30, b: FOOD, what: "저녁 배식" }, { h: 20, m: 0, b: "정문", what: "퇴근" }];
+    case "rider": return [{ h: 11, m: 0, b: "정문", what: "점심 배달" }, { h: 14, m: 0, b: "학생회관", what: "콜 대기" }, { h: 18, m: 0, b: FOOD, what: "저녁 배달" }, { h: 22, m: 0, b: LAB, what: "야식 배달" }];
+    case "guard": return [{ h: 9, m: 0, b: "행정관", what: "숙직실에서 쉬는 중" }, { h: 21, m: 0, b: "중앙도서관", what: "야간 순찰" }, { h: 23, m: 0, b: "자하연", what: "야간 순찰" }, { h: 1, m: 0, b: "버들골", what: "야간 순찰" }];
+    case "exchange": return [{ h: 9, m: 30, b: L1, what: "수업" }, { h: 12, m: 0, b: "학생회관", what: "학식 체험" }, { h: 14, m: 0, b: "자하연", what: "언어교환" }, { h: 17, m: 0, b: "버들골", what: "버킷리스트" }, { h: 22, m: 0, b: DORM, what: "귀가" }];
+    case "gosi": return [{ h: 8, m: 0, b: "중앙도서관", what: "순공" }, { h: 12, m: 0, b: "학생회관", what: "컵밥" }, { h: 13, m: 0, b: "중앙도서관", what: "순공" }, { h: 22, m: 30, b: "정문", what: "귀가" }];
+    case "alum": return [{ h: 10, m: 0, b: "정문", what: "추억 여행" }, { h: 12, m: 0, b: "학생회관", what: "후배 밥 사는 중" }, { h: 14, m: 0, b: "자하연", what: "나 때는…" }, { h: 17, m: 0, b: "정문", what: "귀가" }];
+    case "visitor": return [{ h: 10, m: 0, b: "정문", what: "인증샷" }, { h: 10, m: 30, b: "학생회관", what: "집합" }, { h: 14, m: 0, b: "중앙도서관", what: "견학" }, { h: 16, m: 0, b: "정문", what: "버스 탑승" }];
+    case "resident": return [{ h: 7, m: 0, b: "정문", what: "강아지 산책" }, { h: 7, m: 40, b: "자하연", what: "강아지 산책" }, { h: 8, m: 20, b: "버들골", what: "강아지 산책" }, { h: 9, m: 0, b: "정문", what: "귀가" }];
+    case "pungsu": return [{ h: 9, m: 0, b: "정문", what: "지맥 살피는 중" }, { h: 13, m: 0, b: "자하연", what: "수기 읽는 중" }, { h: 18, m: 0, b: "버들골", what: "봉인 보강" }];
     case "driver": return [{ h: 8, m: 0, b: "정문", what: "셔틀 운행" }, { h: 12, m: 0, b: "학생회관", what: "점심" }, { h: 13, m: 0, b: "정문", what: "셔틀 운행" }, { h: 19, m: 0, b: "정문", what: "퇴근" }];
     default: return [{ h: 9, m: 0, b: L1, what: "수업" }, { h: 10, m: 30, b: L2, what: "수업" }, { h: 12, m: 0, b: "학생회관", what: "학식" }, { h: 13, m: 0, b: L2, what: "수업" }, { h: 15, m: 0, b: "중앙도서관", what: "공부" }, { h: 18, m: 0, b: FOOD, what: "저녁" }, { h: 19, m: 30, b: CLUB, what: "동아리" }, { h: 22, m: 30, b: DORM, what: "귀가" }];
   }
@@ -100,7 +108,7 @@ let me = null;          // 내 공개 정보
 const RING = new THREE.RingGeometry(0.55, 0.8, 24); RING.rotateX(-Math.PI / 2);
 const RING_ON = new THREE.MeshBasicMaterial({ color: "#5ed37a", transparent: true, opacity: 0.85, depthWrite: false });
 const RING_OFF = new THREE.MeshBasicMaterial({ color: "#9aa6b2", transparent: true, opacity: 0.45, depthWrite: false });
-const ROLE_NAME = { student: "학부생", grad: "대학원생", prof: "교수", staff: "교직원", hiker: "등산객", driver: "셔틀 기사", cat: "고양이", cook: "식당 조리사" };
+const ROLE_NAME = { student: "학부생", grad: "대학원생", prof: "교수", staff: "교직원", hiker: "등산객", driver: "셔틀 기사", cat: "고양이", cook: "학관 조리원", rider: "배달 라이더", guard: "캠퍼스 지킴이", exchange: "교환학생", gosi: "고시생", alum: "동문", visitor: "견학생", resident: "동네 주민", pungsu: "풍수사" };
 function subOf(c, st) { const r = c.roleName || ROLE_NAME[c.role] || ""; const yr = c.sid && /student|grad/.test(c.role) ? c.sid.slice(2, 4) + "학번 " : ""; return c.online ? `${yr}Lv ${c.lv || 1} ${r}${c.title ? " · " + c.title : ""}` : `💤 ${st && st.what ? st.what : "부재중"}`; }
 function mkAvatar(c) {
   const root = new THREE.Group();
@@ -390,11 +398,11 @@ function remember(c, tok) {
   ST.chars = ST.chars.slice(0, 5); saveST();
 }
 function myDept() { try { const ch = RS() && RS().collect().character; return (ch && (ch.dept || ch.major)) || ""; } catch (e) { return ""; } }
-function sidLabel(c) { return c.sidLabel || (c.role === "prof" ? "교번" : /staff|driver|cook/.test(c.role) ? "사번" : c.role === "hiker" ? "방문증" : c.role === "cat" ? "명찰" : "학번"); }
+function sidLabel(c) { return c.sidLabel || (c.role === "prof" ? "교번" : /staff|driver|cook|guard/.test(c.role) ? "사번" : /hiker|rider|visitor|resident|gosi/.test(c.role) ? "방문증" : c.role === "alum" ? "동문 번호" : c.role === "cat" ? "명찰" : c.role === "pungsu" ? "부적 번호" : "학번"); }
 function idCard(c) {
   const sid = c.sid || "----------", bars = sid.replace(/\D/g, "").split("").map((d, i) => `<i style="width:${1 + (+d % 3)}px;margin-right:${1 + ((+d + i) % 2)}px"></i>`).join("");
   const since = c.created ? new Date(c.created).toLocaleDateString("ko-KR") : "";
-  const kind = c.role === "prof" ? "교원증" : /staff|driver|cook/.test(c.role) ? "직원증" : c.role === "hiker" ? "방문증" : c.role === "cat" ? "고양이 명찰" : "학생증";
+  const kind = c.role === "prof" ? "교원증" : /staff|driver|cook|guard/.test(c.role) ? "직원증" : /hiker|visitor|resident|gosi/.test(c.role) ? "방문증" : c.role === "rider" ? "배달 출입증" : c.role === "alum" ? "동문증" : c.role === "cat" ? "고양이 명찰" : c.role === "pungsu" ? "풍수사 부적" : "학생증";
   return `<div class="net-id"><div class="top"><span>관악 월드 ${kind}</span><span>GWANAK</span></div>
 <div class="mid"><div class="ph" style="background:${E((c.look && c.look.body) || "#3f6fb5")}">${E((c.name || "?").slice(0, 1))}</div>
 <div><div class="nm">${E(c.name)}</div><div>${E(c.dept || "소속 미정")}</div><div>${E(c.roleName || ROLE_NAME[c.role] || "")} · Lv ${E(c.lv || 1)}${c.title ? " · " + E(c.title) : ""}</div></div></div>
@@ -426,21 +434,34 @@ function openLobby() {
 <label>이름 (2~12자)<input id="net-name" maxlength="12" value="${E(ST.name || "")}" placeholder="예: 자하연오리" autocomplete="off"></label>
 <label>비밀번호 (숫자 4~6자리)<input id="net-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label><div id="net-namehint"></div>
 <p style="margin-top:8px">옷 색깔</p><div class="cols">${COLORS.map(c => `<button type="button" data-c="${c}" style="background:${c}" class="${c === col ? "on" : ""}" aria-label="색 ${c}"></button>`).join("")}</div>
-<p>신분: <b>${E(rn || ROLE_NAME[role] || role)}</b>${dept ? ` · ${E(dept)}` : ""} <small>(게임에서 고른 역할을 따라가요)</small></p>
+${jobsHTML(role, rn, dept)}
 <p style="font-size:12px">실명·진짜 학번·연락처는 넣지 마세요. 게임 학번은 서버가 겹치지 않게 새로 정해 줍니다. 채팅은 모두에게 보입니다.</p>
 <div class="acts"><button type="button" class="pri" id="net-make">입학하기</button><button type="button" id="net-later">나중에</button></div>${quick}`);
-    let pickCol = col; ST.look = { body: pickCol };
+    let pickCol = col; ST.look = { body: pickCol }; let pickRole = role;
+    const jb = lob.querySelector(".jobs"); if (jb) jb.onclick = e => { const b = e.target.closest("button[data-r]"); if (!b || b.disabled) return; pickRole = b.dataset.r; jb.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); const h = $("net-jobhint"); if (h) h.textContent = b.title || ""; };
     lob.querySelector(".cols").onclick = e => { const b = e.target.closest("button[data-c]"); if (!b) return; pickCol = b.dataset.c; lob.querySelectorAll(".cols button").forEach(x => x.classList.toggle("on", x === b)); };
     const nm = $("net-name"); nm.focus();
     nm.oninput = () => { clearTimeout(nameT); nameT = setTimeout(() => send({ t: "names", name: nm.value }), 350); };
     const make = () => { const pin = $("net-pin").value; if (!/^\d{4,6}$/.test(pin)) { const h = $("net-namehint"); h.textContent = "비밀번호는 숫자 4~6자리예요"; h.className = "bad"; return; }
-      ST.look = { body: pickCol }; ST.name = nm.value; saveST(); let pr = {}; try { pr = (RS() && RS().presence()) || {}; } catch (e) {}
-      send({ t: "create", name: nm.value, pin, role: pr.role || role, roleName: pr.roleName, rank: pr.rank, dept, look: ST.look, sched: pr.sched, x: G.P.x, z: G.P.z }); };
+      ST.look = { body: pickCol }; ST.name = nm.value; saveST();
+      // 입학 화면에서 고른 신분으로 실제 게임 역할도 맞춘다 (예전엔 역할 카드를 못 고른 채 입학하면 무조건 새내기가 됐다)
+      try { const JB = window.RPGJobs; if (JB && pickRole && (!JB.started() || JB.current() !== pickRole)) JB.begin(pickRole, { quiet: true }); } catch (e) { console.warn("net jobs", e); }
+      let pr = {}; try { pr = (RS() && RS().presence()) || {}; } catch (e) {}
+      send({ t: "create", name: nm.value, pin, role: pr.role || pickRole || role, roleName: pr.roleName, rank: pr.rank, dept, look: ST.look, sched: pr.sched, x: G.P.x, z: G.P.z }); };
     $("net-make").onclick = make; $("net-pin").onkeydown = e => { if (e.key === "Enter") make(); };
     $("net-later").onclick = () => { ST.dismissed = 1; saveST(); closeLobby(); };
   }
   lob.querySelector(".tabs").onclick = e => { const b = e.target.closest("button[data-t]"); if (b) { lobTab = b.dataset.t; openLobby(); } };
   lob.querySelectorAll("button[data-q]").forEach(b => b.onclick = () => { const x = mine[+b.dataset.q]; ST.tok = x.tok; ST.lastUp = 0; saveST(); location.reload(); });
+}
+/* 입학 화면의 신분 고르기: RPGJobs가 있으면 열린 신분을 칩으로 보여 준다 */
+function jobsHTML(role, rn, dept) {
+  const JB = window.RPGJobs; let list = []; try { list = JB ? JB.list() : []; } catch (e) {}
+  if (!list.length) return `<p>신분: <b>${E(rn || ROLE_NAME[role] || role)}</b>${dept ? ` · ${E(dept)}` : ""} <small>(게임에서 고른 역할을 따라가요)</small></p>`;
+  const cur = (JB.started() && JB.current()) || role;
+  return `<p style="margin-top:8px">어떤 신분으로 들어갈까요? <small>(정문에서 내미는 물건이 신분이 돼요. 잠긴 신분은 지내다 보면 열립니다)</small></p>
+<div class="jobs">${list.map(j => `<button type="button" data-r="${E(j.id)}" class="${j.id === cur ? "on" : ""}" ${j.open ? "" : "disabled"} title="${E(j.open ? j.hand + "을(를) 내민다" : "🔒 " + j.lock)}">${j.open ? j.icon : "🔒"} ${E(j.open || !/cat|pungsu/.test(j.id) ? j.name : "???")}</button>`).join("")}</div>
+<div id="net-jobhint" style="font-size:12px;min-height:1.2em"></div>`;
 }
 function lobbyMe() {
   const list = players().sort((a, b) => (b.online - a.online) || (b.lastSeen || 0) - (a.lastSeen || 0)).slice(0, 40);

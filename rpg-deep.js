@@ -191,22 +191,22 @@ function apply(o,opt){opt=opt||{};const err=validate(o);if(err){G.toast(err);ret
   try{X._story.syncQuest();}catch(_){}
   R.dexB=P.dexB.size;R.met=G.npcs.filter(n=>n.met).length;R.qdone=P.quests.filter(q=>q.done&&!q.rpg).length;
   G.markSide();A.renderUI();return true;}
-function save(slot,silent){if(!R.started)return false;try{localStorage.setItem(KEY(slot),JSON.stringify(collect()));if(!silent)G.toast(`저장했어요 (${slot==="auto"?"자동":"슬롯 "+slot})`);return true;}catch(e){if(!silent)G.toast("저장 실패: 브라우저 저장소가 막혀 있어요");return false;}}
+function save(slot,silent){if(!R.started)return false;try{localStorage.setItem(KEY(slot),JSON.stringify(window.RPGSave.collect()));if(!silent)G.toast(`저장했어요 (${slot==="auto"?"자동":"슬롯 "+slot})`);return true;}catch(e){if(!silent)G.toast("저장 실패: 브라우저 저장소가 막혀 있어요");return false;}}
 function read(slot){try{const j=JSON.parse(localStorage.getItem(KEY(slot))||"null");return j&&!validate(j)?j:null;}catch(_){return null;}}
 function v1toV2(j){// rpg-more.js의 옛 자동 저장(gwanak.rpg.v1)을 v2로
   return {format:FORMAT,version:VERSION,savedAt:new Date(j.at||Date.now()).toISOString(),game:{day:Math.floor(j.t/1440),minute:Math.floor(j.t%1440),t:j.t},
    character:{role:j.role,level:j.lv,xp:j.xp,title:j.S&&j.S.title,titles:(j.S&&j.S.titles)||[],achievements:(j.M&&j.M.titles)||[],perks:j.perks||[],stats:j.W.stats,skills:{},sp:Math.max(0,j.lv-1),st:j.P.st,gpa:j.P.gpa,rep:j.P.rep,money:j.P.pay,major:j.P.major,dept:j.dept,club:j.club,pos:{x:j.P.x,z:j.P.z},timetable:j.P.tt,lab:j.lab,office:j.office},
    inventory:{bag:j.W.bag,equipped:j.W.eq,materials:{}},progress:{counters:j.cnt,roleStats:j.s,stamps:j.stamps,climb:j.climb,events:j.evDone,bosses:j.W.boss,story:{done:j.S.done,active:j.S.story,step:j.S.step,shinyFound:j.S.found},more:j.M},party:[]};}
 function load(slot){let j=read(slot);if(!j&&slot==="auto"){try{const o=JSON.parse(localStorage.getItem("gwanak.rpg.v1")||"null");if(o&&o.v===1)j=v1toV2(o);}catch(_){}}if(!j){G.toast("빈 슬롯이에요");return false;}
-  const ok=apply(j);if(ok){G.closeCard();G.toast(`불러왔어요: ${j.character.roleName||j.character.role} Lv ${j.character.level}`);}return ok;}
+  const ok=window.RPGSave.apply(j);if(ok){G.closeCard();G.toast(`불러왔어요: ${j.character.roleName||j.character.role} Lv ${j.character.level}`);}return ok;}
 function list(){return SLOTS.map(s=>{let j=read(s);if(!j&&s==="auto"){try{const o=JSON.parse(localStorage.getItem("gwanak.rpg.v1")||"null");if(o&&o.v===1)j=v1toV2(o);}catch(_){}}
   return {slot:s,empty:!j,role:j&&j.character.role,roleName:j&&(j.character.roleName||(A.ROLES[j.character.role]||{}).name),level:j&&j.character.level,title:j&&j.character.title,day:j&&j.game.day+1,savedAt:j&&j.savedAt};});}
 function del(slot){try{localStorage.removeItem(KEY(slot));}catch(_){}}
-function exportFile(slot){const j=slot?read(slot):collect();if(!j){G.toast("내보낼 저장이 없어요");return;}
+function exportFile(slot){const j=slot?read(slot):window.RPGSave.collect();if(!j){G.toast("내보낼 저장이 없어요");return;}
   const blob=new Blob([JSON.stringify(j,null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);
   a.download=`gwanak-rpg-${j.character.role}-Lv${j.character.level}-${j.savedAt.slice(0,10)}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);G.toast("저장 파일을 내려받았어요");}
 function importFile(file,slot){return new Promise(res=>{const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);const err=validate(j);if(err){G.toast(err);return res(false);}
-  if(slot){localStorage.setItem(KEY(slot),JSON.stringify(j));G.toast("슬롯 "+slot+"에 가져왔어요");return res(true);}res(apply(j));}catch(e){G.toast("파일을 읽지 못했어요");res(false);}};r.readAsText(file);});}
+  if(slot){localStorage.setItem(KEY(slot),JSON.stringify(j));G.toast("슬롯 "+slot+"에 가져왔어요");return res(true);}res(window.RPGSave.apply(j));}catch(e){G.toast("파일을 읽지 못했어요");res(false);}};r.readAsText(file);});}
 function schedToday(){const P=G.P,L=[],bn=b=>b?(b.label||b.name||""):"",add=(h,m,b,what)=>L.push({h,m,b,what});const lab=R.lab?bn(R.lab):"301동",office=R.office?bn(R.office):"행정관",food=G.FOODS[0]?bn(G.FOODS[0]):"학생회관";
   const cls=(P.classes||[]).map(c=>({h:Math.floor(c.h),m:Math.round((c.h%1)*60),b:c.room||bn(c.b),what:(R.role==="prof"?"강의: ":"수업: ")+c.name}));
   const r=R.role;if(r==="student"){L.push(...cls);add(12,0,food,"점심");add(18,30,G.LIB?bn(G.LIB):"중앙도서관","도서관 공부");}

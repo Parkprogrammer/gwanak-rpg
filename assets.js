@@ -250,7 +250,7 @@ function swapBody(obj,kind){ // n.obj 그룹 안의 기본 몸통·머리 메시
 function roleKind(v){v=String(v||"").toLowerCase();if(!v)return null;
   if(/hik|등산/.test(v))return "hiker";if(/prof|교수/.test(v))return "prof";if(/staff|admin|employee|교직원|직원/.test(v))return "admin";
   if(/grad|대학원/.test(v))return "grad";if(/tour|visit|관광/.test(v))return "tour";if(/stud|fresh|학생|새내기/.test(v))return "fresh";return null;}
-function playerKind(G){const P=G.P;const R=window.RPG||{};return roleKind(P.role&&(P.role.id||P.role.key||P.role.name||P.role))||roleKind(P.roleId)||roleKind(R.role&&(R.role.id||R.role))||roleKind(R.current)||"fresh";}
+function playerKind(G){const P=G.P;const R=window.RPG||{};try{const k=window.RPGJobs&&window.RPGJobs.look&&window.RPGJobs.look();if(k)return k;}catch(_){}return roleKind(P.role&&(P.role.id||P.role.key||P.role.name||P.role))||roleKind(P.roleId)||roleKind(R.role&&(R.role.id||R.role))||roleKind(R.current)||"fresh";}
 API.setPlayerLook=function(kind){const G=window.__g;if(!G)return;seed=777;const m=swapBody(G.P.obj,LOOKS[kind]?kind:"fresh");
   // 플레이어 강조: 발밑 링
   if(!G.P.obj.userData.halo){const h=new T.Mesh(new T.RingGeometry(0.5,0.62,24),new T.MeshBasicMaterial({color:0xe9776b,transparent:true,opacity:0.8,side:T.DoubleSide}));h.rotation.x=-Math.PI/2;h.position.y=0.06;G.P.obj.add(h);G.P.obj.userData.halo=h;}

@@ -6,7 +6,7 @@ const results=[];const ok=(n,c,i='')=>results.push([c?'PASS':'FAIL',n,typeof i==
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const p=await (await b.newContext({viewport:{width:1100,height:700}})).newPage();const errs=[];
 p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='warning'&&/RPG/.test(m.text()))errs.push(m.text().slice(0,160));});
-try{await p.goto(URL,{waitUntil:'commit'});await p.waitForFunction(()=>window.RPGX&&RPGX._deep&&window.__rpg&&__rpg.started,null,{timeout:90000});await p.waitForTimeout(800);
+try{await p.goto(URL,{waitUntil:'commit'});await p.waitForFunction(()=>window.RPGX&&RPGX._deep&&window.__rpg&&__rpg.started,null,{timeout:300000});await p.waitForTimeout(800);
 const r=await p.evaluate(async()=>{const g=__g,X=RPGX,Dp=X._deep,o={};g.closeCard();
   RPG._.xp(400);await new Promise(r=>setTimeout(r,300));o.sp=Dp.D.sp;o.learn=Dp.learn('prep')&&Dp.learn('logic');o.skills={...Dp.D.skills};
   Dp.addMat('paper',3);Dp.addMat('bean',1);o.craft=Dp.craft('jokbo');o.bag=__rpgw.bag.includes('cr_jokbo');

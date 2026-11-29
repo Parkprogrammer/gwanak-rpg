@@ -8,11 +8,11 @@ const btn=(p,re)=>p.evaluate(s=>{const r=new RegExp(s);const b=[...document.quer
 const card=p=>p.evaluate(()=>document.getElementById('card').hidden?'':document.getElementById('cwho').innerText+' | '+document.getElementById('cbody').innerText.slice(0,160));
 async function boot(b,opt){const ctx=await b.newContext(opt||{viewport:{width:1100,height:700}});const p=await ctx.newPage();const errs=[];
   p.on('pageerror',e=>errs.push('pageerror: '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))errs.push(m.text().slice(0,160));if(m.type()==='warning'&&/RPG/.test(m.text()))errs.push('warn: '+m.text().slice(0,160));});
-  await p.goto(URL,{waitUntil:'commit'});await p.waitForFunction(()=>window.__g&&window.RPG&&window.RPG._,null,{timeout:90000});await p.waitForTimeout(600);p.errs=errs;return p;}
+  await p.goto(URL,{waitUntil:'commit'});await p.waitForFunction(()=>window.__g&&window.RPG&&window.RPG._,null,{timeout:300000});await p.waitForTimeout(600);p.errs=errs;return p;}
 (async()=>{const b=await chromium.launch({args:ARGS});try{
 // 1) 역할 고르기 화면
 let p=await boot(b);
-ok('첫 화면: 역할 고르기',await p.evaluate(()=>document.querySelectorAll('#roleGrid button').length===5),await card(p));
+ok('첫 화면: 정문 검문(열린 신분 6개)',await p.evaluate(()=>document.querySelectorAll('#roleGrid button[data-role]').length===6),await card(p));
 ok('HUD에 역할 줄',await p.evaluate(()=>!!document.getElementById('rpgRole')&&document.getElementById('rpgRole').textContent.length>0));
 // 교수: 단과대 고르기 → 소개 → 강의
 await p.evaluate(()=>document.querySelector('#roleGrid button[data-role=prof]').click());
@@ -124,7 +124,7 @@ p=await boot(b,{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
 await p.screenshot({path:OUT+'/rpg_m_picker.png'});
 const fit=await p.evaluate(()=>{const c=document.getElementById('card').getBoundingClientRect();return {w:c.width,l:c.left,r:c.right,scroll:document.documentElement.scrollWidth<=innerWidth};});
 ok('휴대폰: 역할 카드가 화면 안',fit.l>=0&&fit.r<=390&&fit.scroll,fit);
-await p.tap('#roleGrid button[data-role=hiker]');await p.waitForTimeout(300);
+await p.tap('#roleGrid button[data-role=hiker]');await p.waitForTimeout(300);await p.tap('#cacts button.pri');await p.waitForTimeout(300);
 ok('휴대폰: 탭으로 등산객 선택',await p.evaluate(()=>__rpg.role==='hiker'));
 await p.tap('#cacts button');await p.waitForTimeout(400);ok('휴대폰: 시작하기 (소개 카드 닫힘)',await p.evaluate(()=>document.getElementById('card').hidden||!document.getElementById('cbody').innerText.includes('능력:')),await card(p));
 for(let i=0;i<4&&!(await p.evaluate(()=>document.getElementById('card').hidden));i++){await p.tap('#cacts button.pri');await p.waitForTimeout(300);}

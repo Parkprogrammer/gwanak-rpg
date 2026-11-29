@@ -47,10 +47,10 @@ function showTitle(){if(titleEl)return;speedBefore=(G.speed!=null?G.speed:1)||1;
   titleEl=document.createElement("div");titleEl.id="gm-title";titleEl.setAttribute("role","dialog");titleEl.setAttribute("aria-label","시작 화면");
   const cont=hasContinue();
   titleEl.innerHTML=`<h1 class="brand">관악</h1><div class="stripe" aria-hidden="true"></div>
-    <p class="tag">실제 지도와 실제 시간표로 만든 캠퍼스에서 일주일을 살아 보세요. 새내기, 대학원생, 교수, 직원, 등산객 중 하나를 고릅니다.</p>
+    <p class="tag">실제 지도와 실제 시간표로 만든 캠퍼스에서 일주일을 살아 보세요. 정문 앞에서 손에 든 물건을 내밀면 그게 신분이 됩니다. 새내기, 대학원생, 교수, 직원, 등산객, 배달 라이더로 시작하고, 지내다 보면 숨은 신분이 열려요.</p>
     <nav>
       ${cont?`<button type="button" class="gm-big" data-a="continue">이어하기 <small>마지막 저장에서</small></button>`:""}
-      <button type="button" class="gm-big" data-a="new">새로 시작 <small>역할 고르기</small></button>
+      <button type="button" class="gm-big" data-a="new">새로 시작 <small>뭐 하러 관악에 왔나?</small></button>
       <button type="button" class="gm-big" data-a="load">불러오기 <small>저장 슬롯</small></button>
       <button type="button" class="gm-big" data-a="lobby">함께하기 <small>친구와 같은 캠퍼스</small></button>
       <button type="button" class="gm-big" data-a="settings">설정</button>
@@ -174,7 +174,7 @@ const R={
    const q=(done,t,src,pg,go)=>rows.push({done,t,src,pg,go});
    for(const c of P.classes||[])q(c.st==="done"||c.st==="late",`${fmt(c.h*60)} ${c.name}`,`오늘 수업 · ${c.room||(c.b&&c.b.label)||""}${c.st==="miss"?" · 결석":c.st==="late"?" · 지각":""}`,null,c.b);
    for(const x of P.quests||[]){const tg=x.target&&x.target.c?x.target:null;q(!!x.done,x.title,x.from&&x.from.name?`부탁 · ${x.from.name}`:"퀘스트",null,tg);}
-   if(a&&a.R&&a.ROLES[a.R.role]){const r=a.R;for(const [k,l,n] of a.ROLES[r.role].goals){const v=(r.cnt&&r.cnt[k])!=null?r.cnt[k]:k==="friends"?G.npcs.filter(m=>m.met).length:0;q(v>=n,l,"이번 주 목표",[Math.min(v,n),n]);}}
+   if(a&&a.R&&a.ROLES[a.R.role]){const r=a.R;for(const [k,l,n] of a.ROLES[r.role].goals){const v=a.goalVal?a.goalVal(k):(r.cnt&&r.cnt[k])!=null?r.cnt[k]:k==="friends"?G.npcs.filter(m=>m.met).length:0;q(v>=n,l,"이번 주 목표",[Math.min(v,n),n]);}}
    const st=window.__rpgs;if(st&&st.story)q(false,`이야기 ${st.step+1}단계`,"역할 이야기");
    sub(`${rows.filter(r=>!r.done).length}개 진행 중`);
    if(!rows.length){body.innerHTML=`<p class="gm-empty">아직 퀘스트가 없어요. 사람들에게 말을 걸어 보세요.</p>`;return;}

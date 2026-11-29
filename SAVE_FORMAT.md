@@ -18,3 +18,17 @@ API: `collect()`, `validate(o)`(문제 없으면 null), `apply(o,{keepTime})`, `
 `presence()` = `{role, roleName, rank, level, title, look, pos{x,z}, yaw, inside, party[], sched:[{h,m,b,what}] (최대 8개)}`.
 
 형식을 바꾸면 version을 올리고 이 문서와 validate/마이그레이션을 같이 고칩니다.
+
+## 직업 시스템 확장 (rpg-jobs.js, 버전은 2 그대로)
+
+`rpg-jobs.js`가 `RPGSave.collect/apply/presence`를 감싸 `progress.jobs`를 덧붙입니다. 없는 저장도 그대로 읽습니다(지갑이 빈 상태로 시작).
+
+```
+progress.jobs = { v:1,
+  wallet:{ <role>:{lv,xp,perks[],s{},cnt{},stamps[],climb,dept,lab,office,major,tt[code],club,stats{STA,INT,CHA,LUK},skills{},sp,spGot,step} },  // 신분증마다 따로 크는 것
+  unlocked:[role], rings:[role],            // 열린 신분, 봉인의 고리(Lv 3 이상)
+  meta:{rides,meals,study,tourTalk,nightBudle,switches,maxLv,grad1,grad2,path},  // 해금 판정용 평생 집계
+  sub:{staff|hiker|rider:key}, subDone:{role:1}, s:{ <role>:{...신분별 진행} }, gigDay }
+```
+
+`character.role`에 올 수 있는 값이 늘었습니다: `rider, guard, cook, exchange, gosi, alum, visitor, resident, pungsu` (기존 `student, grad, prof, staff, hiker, driver, cat`). 관악페이·가방·장비·칭호·도감·배지·부탁은 신분을 바꿔도 함께 씁니다.

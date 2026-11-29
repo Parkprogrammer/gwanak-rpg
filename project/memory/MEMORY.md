@@ -8,3 +8,5 @@
 - Shuttle must be ~4x faster / finer speed control (user feedback).
 - [npc-mind-module](npc-mind-module.md) — living NPC system files, hooks, Claude key, community-post content rule- [gwanak-multiplayer](gwanak-multiplayer.md) — 공개 배포(GitHub Pages+Cloudflare), 상주 월드 서버·net.js
 - [gwanak-higgsfield](gwanak-higgsfield.md) — Higgsfield 텍스처·3D 모델(정문·버스·고양이), 크레딧, 허용 호스트
+
+- [gwanak-jobs](gwanak-jobs.md) — 직업(신분) 시스템 rpg-jobs.js: 정문 검문, 신분증 지갑, 신분 16종, 해금, 테스트

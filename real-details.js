@@ -437,19 +437,24 @@ const NC=document.createElement("canvas");NC.width=NC.height=1024;const ng=NC.ge
 function numSlot(t){if(NSLOT.has(t))return NSLOT.get(t);if(nK>=NCOL*NROW)return -1;const k=nK++;const x=(k%NCOL)*NW,y=Math.floor(k/NCOL)*NH;ng.fillStyle="#1f2d4d";ng.textAlign="center";ng.textBaseline="middle";
   ng.font=`800 ${t.length>4?20:t.length>3?24:28}px ${FONT}`;ng.fillText(t,x+NW/2,y+NH/2+1,NW-4);NSLOT.set(t,k);return k;}
 const WN=[];
-for(const b of G.B){if(b.custom)continue;// 전용 모델 건물(buildings.js 가 b.custom 표시)은 높이, 벽이 달라 번호가 뜨거나 묻힌다
+// 전용 모델 건물인지: buildings.js 의 b.custom 표시가 아직 없을 때(느린 기기에서 BUILDINGS 기다림이 시간 초과로 먼저 돌 때)도 구역 모듈에 직접 묻는다
+const ownedBy=b=>{try{return !!(b.custom||(window.ZoneArts&&ZoneArts.owns&&ZoneArts.owns(b))||(window.ZoneHumSoc&&!ZoneHumSoc.off&&ZoneHumSoc.owns&&ZoneHumSoc.owns(b))||(window.ZoneEng&&!ZoneEng.off&&ZoneEng.owns&&ZoneEng.owns(b))||(window.ZoneSouth&&!ZoneSouth.off&&ZoneSouth.owns&&ZoneSouth.owns(b))||(window.ZoneNatsci&&ZoneNatsci.owns&&ZoneNatsci.owns(b.dong))||(window.B500&&!B500.off&&B500.owns&&B500.owns(b)));}catch(_){return !!b.custom;}};
+for(const b of G.B){if(ownedBy(b))continue;// 전용 모델 건물(buildings.js 가 b.custom 표시)은 높이, 벽이 달라 번호가 뜨거나 묻힌다
   if(!b.inCampus||!b.dong||!/^\d{1,3}(-\d{1,2})?$/.test(b.dong)||b.door==null||!G.NODES[b.door]||!b.p||b.p.length<3||b.collapsed)continue;const top=b.top;if(!(top>-1e4))continue;
   const d=G.NODES[b.door];let best=null,bd=1e9;for(let i=0;i<b.p.length;i++){const a=b.p[i],c=b.p[(i+1)%b.p.length],dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<7)continue;
     const t=clamp(((d[0]-a[0])*dx+(d[1]-a[1])*dz)/(L*L),0,1),dd=Math.hypot(a[0]+dx*t-d[0],a[1]+dz*t-d[1]);if(dd<bd){bd=dd;best={a,c,L,ux:dx/L,uz:dz/L};}}
   if(!best||bd>14)continue;let nx=best.uz,nz=-best.ux;const mx=(best.a[0]+best.c[0])/2,mz=(best.a[1]+best.c[1])/2;if(pip(mx+nx*.6,mz+nz*.6,b.p)){nx=-nx;nz=-nz;}
   const s=best.L-2.4,x=best.a[0]+best.ux*s+nx*.07,z=best.a[1]+best.uz*s+nz*.07,gy=gH(x,z);const y=top-1.7;if(y-gy<4.5)continue;
-  const k=numSlot(b.dong);if(k<0)break;WN.push({x,y,z,ry:Math.atan2(nx,nz),k});}
+  const k=numSlot(b.dong);if(k<0)break;WN.push({x,y,z,ry:Math.atan2(nx,nz),k,b});}
 let wnIM=null;
 if(WN.length){const NG=new T.PlaneGeometry(1.4*NW/NH,1.4);const NT=srgb(new T.CanvasTexture(NC));const NM=new T.MeshLambertMaterial({map:NT,alphaTest:.5,transparent:false});
   NM.onBeforeCompile=sh=>{sh.uniforms.uSlot={value:new T.Vector2(NW/1024,NH/1024)};sh.vertexShader="attribute vec2 aSlot;\nuniform vec2 uSlot;\n"+sh.vertexShader.replace("#include <uv_vertex>","#include <uv_vertex>\n#ifdef USE_MAP\n vMapUv = vMapUv*uSlot + aSlot;\n#endif");};
   NM.customProgramCacheKey=()=>"rd-wallnum";const aS=new Float32Array(WN.length*2);wnIM=new T.InstancedMesh(NG,NM,WN.length);
   WN.forEach((w,i)=>{M4.compose(VV.set(w.x,w.y,w.z),QQ.setFromAxisAngle(UP,w.ry),SV.set(1,1,1));wnIM.setMatrixAt(i,M4);aS[i*2]=(w.k%NCOL)*NW/1024;aS[i*2+1]=1-(Math.floor(w.k/NCOL)+1)*NH/1024;});
-  NG.setAttribute("aSlot",new T.InstancedBufferAttribute(aS,2));wnIM.computeBoundingSphere&&wnIM.computeBoundingSphere();wnIM.userData.rd=1;root.add(wnIM);}
+  NG.setAttribute("aSlot",new T.InstancedBufferAttribute(aS,2));wnIM.computeBoundingSphere&&wnIM.computeBoundingSphere();wnIM.userData.rd=1;root.add(wnIM);
+  // buildings.js 가 나중에 b.custom 을 표시하면(위 묻기에 안 걸린 전용 건물) 그 번호는 크기 0으로 숨긴다
+  const Z0=new T.Matrix4().makeScale(0,0,0);(function late(n){const BL=window.BUILDINGS;if(!(BL&&(BL.ready||BL.off))&&n<240)return setTimeout(()=>late(n+1),500);
+    let hid=0;WN.forEach((w,i)=>{if(w.b.custom){wnIM.setMatrixAt(i,Z0);hid++;}});if(hid){wnIM.instanceMatrix.needsUpdate=true;CNT["벽 동 번호 늦게 숨김"]=hid;}})(0);}
 CNT["벽 동 번호"]=WN.length;
 
 // 3-4) 셔틀 노선 가로등을 짙은 회색 LED 등으로 (assets.js InstancedMesh 지오메트리만 교체: 불빛 위치 x 0.65, 높이 4.55 그대로)

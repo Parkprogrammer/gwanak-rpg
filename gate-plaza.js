@@ -76,8 +76,8 @@ const cv=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;r
 let sd=7;const rnd=()=>{sd=(sd*16807)%2147483647;return (sd-1)/2147483646;};
 const srgb=t=>{t.colorSpace=T.SRGBColorSpace||t.colorSpace;t.anisotropy=8;return t;};
 // 판석 512px = 4m: 0.5×1.0m 엇갈림 쌓기, 아주 밝은 회백색 차이, 줄눈
-const PAVE=(()=>{const [c,g]=cv(512,512);g.fillStyle="#c9c6bf";g.fillRect(0,0,512,512);
-  for(let r=0;r<8;r++){const off=(r%2)*64;for(let k=-1;k<5;k++){const x=k*128+off,y=r*64;const v=232+Math.floor(rnd()*14),w=v-2-Math.floor(rnd()*3);
+const PAVE=(()=>{const [c,g]=cv(512,512);g.fillStyle="#b4b0a8";// 한낮에 하얗게 날아가 보여(QA 2026-11-29) 화강석 판을 조금 어둡게 g.fillRect(0,0,512,512);
+  for(let r=0;r<8;r++){const off=(r%2)*64;for(let k=-1;k<5;k++){const x=k*128+off,y=r*64;const v=208+Math.floor(rnd()*16),w=v-2-Math.floor(rnd()*3);
     g.fillStyle=`rgb(${v},${v-1},${w})`;g.fillRect(x+1,y+1,126,62);
     for(let i=0;i<40;i++){const a=rnd()*0.05;g.fillStyle=`rgba(120,115,105,${a})`;g.fillRect(x+1+rnd()*124,y+1+rnd()*60,2,2);}}}
   g.fillStyle="rgba(150,146,138,0.35)";g.fillRect(0,0,512,2);// 4m마다 가로 줄

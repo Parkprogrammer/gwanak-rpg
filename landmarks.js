@@ -571,6 +571,10 @@ for(const st of LMS){
   try{if(G.makeLabel&&st.id!=="libsteps"&&st.id!=="ojak"){const s=G.makeLabel(st.d.name,"랜드마크");s.scale.multiplyScalar(0.62);const [x,z]=st.c;s.position.set(x,gH(x,z)+(st.id==="m419"?15:st.id==="fall"?8:6.5),z);s.visible=false;root.add(s);st.label=s;}}catch(e){}
   st.parts=st.detParts=st.glow=st.sign=st.flowers=null;}
 
+// 같은 이름의 명소 글씨판(tour.js, "★★ 아크로폴리스 광장")이 바로 옆에 따로 뜨면 랜드마크 글씨판은 숨긴다(두 판이 겹쳐 보이던 것)
+// 명소 판은 스탬프를 찍기 전에만 뜨므로, 찍은 뒤에는 랜드마크 판을 다시 보인다
+function dupTour(st){const T0=window.Tour;if(!T0||!T0.LM)return false;if(st._tl===undefined){const L=Array.isArray(T0.LM)?T0.LM:Object.values(T0.LM);st._tl=L.find(l=>l&&l.name===st.d.name)||null;}
+  if(!st._tl)return false;const S=T0.S;return !(S&&S.stamps&&S.stamps[st._tl.id]);}
 /* ───────── 다른 스레드 나무가 잔디, 광장, 연못 한가운데 서 있으면 숨긴다(행렬 크기 0, 화면만) ───────── */
 const CULL=[];for(const st of LMS)if(st.cull)for(const c of st.cull){let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const p of c.P){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1]);}CULL.push({...c,bb:[x0,z0,x1,z1]});}
 let culled=0;const ZERO=new T.Matrix4().makeScale(0,0,0),tmpM=new T.Matrix4(),tmpP=new T.Vector3();
@@ -597,7 +601,7 @@ let sunL=null;scene.traverse(o=>{if(o.isDirectionalLight&&!sunL)sunL=o;});
 let lodT=0,secT=0,seaT=0,last=performance.now(),tt=0;const camP=new T.Vector3();
 function lod(){const c=G.camera.position,P=G.P||{x:c.x,z:c.z};const inside=!!(G.P&&G.P.inside);
   for(const st of LMS){const dc=Math.hypot(c.x-st.c[0],c.z-st.c[1]),dp=Math.hypot(P.x-st.c[0],P.z-st.c[1]);const d=Math.min(dc,dp)-st.ext;
-    st.g.visible=d<st.vis;st.det.visible=d<110;if(st.label)st.label.visible=!inside&&dp<st.ext*0.6+40;}
+    st.g.visible=d<st.vis;st.det.visible=d<110;if(st.label)st.label.visible=!inside&&dp<st.ext*0.6+40&&!dupTour(st);}
   for(const ch of STEP_CH.values()){const d=Math.min(Math.hypot(c.x-ch.cx,c.z-ch.cz),Math.hypot(P.x-ch.cx,P.z-ch.cz));ch.mesh.visible=d<330;}}
 function tick(now){const dt=Math.min(0.1,(now-last)/1000);last=now;
   try{const sp=G.speed;tt+=dt*(sp>0?1:0.2);WU.uT.value=tt;PU.uT.value=tt;FU.uT.value=tt;PU.uScale.value=innerHeight/2;

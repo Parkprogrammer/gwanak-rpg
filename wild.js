@@ -746,7 +746,7 @@ function disposeMon(m){if(BT&&BT.m===m)close();const i=mons.indexOf(m);if(i>=0)m
    상대는 세 번째 차례마다 벼르던 한 방(1.7배), 30%로 특수기(회복, 졸음, 의욕 저하, 방어). 맞으면 기세와 함께 HP(vitals.js)도 조금 준다. */
 let BT=null,fast=false,advance=null,el=null;
 const ABORT={abort:1};
-const VT=()=>window.Vitals;
+const VT=()=>window.Vitals,FC=()=>window.FunCombo;
 const SIG_MP=15;
 const wait=ms=>new Promise(r=>{if(fast||!ms)return r();const t=setTimeout(()=>{advance=null;r();},ms);advance=()=>{clearTimeout(t);advance=null;r();};});
 const live=b=>!!b&&BT===b&&!b.done;
@@ -761,6 +761,7 @@ function menu(items,back,force){const b=BT;if(!b||(b.done&&!force)||!el)return;c
 function lock(){if(!BT)return;BT.busy=true;if(el)el.querySelector(".wt-menu").classList.add("wait");}
 function bars(){const b=BT;if(!b||!el)return;const m=b.m;const set=(sel,v,max)=>{const u=el.querySelector(sel+" u");if(!u)return;const p=clamp(v/max,0,1);u.style.width=(p*100)+"%";u.className=p<.22?"low":p<.5?"mid":"";};
   set(".wt-info.foe",m.hp,m.max);set(".wt-info.me",ME.php,ME.pmax);el.querySelector(".wt-num").textContent=`${Math.max(0,Math.ceil(ME.php))} / ${ME.pmax}`;
+  try{const h=FC()?+FC().heat()||0:0,c=el.querySelector(".wt-combo");c.hidden=h<1;if(h>=1)c.textContent=`🔥 ${h}연승`;}catch(e){}
   const V=VT();el.querySelector(".wt-vt").textContent=V?`HP ${Math.round(V.hp)}/${V.max}, MP ${Math.round(V.mp)}/${V.mpMax}`:"";labelDraw(m);}
 function cut(html){if(fast||!el)return;const d=document.createElement("div");d.className="wt-cut";d.innerHTML=html;el.appendChild(d);setTimeout(()=>d.remove(),1000);}
 
@@ -776,7 +777,9 @@ function stage(m){const b=BT,P=G.P,y0=gy(P.x,P.z),base=Math.atan2(m.x-P.x,m.z-P.
   Object.assign(b,{f,r,sgn:best.s,fp:V(P.x+f.x*D,0,P.z+f.z*D),y0,bx:P.x,bz:P.z,yaw:Math.atan2(f.x,f.z),drop:0,
     cam:{pos:G.camera.position.clone(),look:V(P.x,y0+2,P.z),shot:"foe",t:0},me:{hop:0,lunge:0,spin:0,shake:0,t:0,joy:0},tags:[]});
   try{P.obj.traverse(o=>{if(o.isSprite&&o.visible){o.visible=false;b.tags.push(o);}});}catch(e){}
-  try{m.label.visible=false;}catch(e){}m.hx=b.fp.x;m.hz=b.fp.z;document.body.classList.add("wl-turn");}
+  try{m.label.visible=false;}catch(e){}m.hx=b.fp.x;m.hz=b.fp.z;document.body.classList.add("wl-turn","wl-fight");
+  // 3D 글씨판(NPC 이름표, 건물 이름, 표식)도 겨루는 동안만 숨긴다. 상대 몬스터 몸에 붙은 것은 그대로
+  try{const mine=new Set();m.g.traverse(o=>mine.add(o));G.scene.traverse(o=>{if(o.isSprite&&o.visible&&!mine.has(o)){o.visible=false;b.tags.push(o);}});}catch(e){}}
 function shotOf(name){const b=BT,me=V(b.bx,b.y0,b.bz),fo=V(b.fp.x,gy(b.fp.x,b.fp.z),b.fp.z),mid=me.clone().lerp(fo,.5),f=b.f,r=b.r,h=clamp(b.m.H/3.2,1,1.8);
   const asp=innerWidth/Math.max(1,innerHeight),k=clamp(1.35/asp,1,2.3);const at=(o,a,s,c)=>o.clone().addScaledVector(f,a*k).addScaledVector(r,s*k).add(V(0,c*(.6+.4*k),0));
   if(name==="me")return [at(me,3.1,1.6,1.6),me.clone().add(V(0,.95,0))];
@@ -807,7 +810,7 @@ function ui(){css();if(!el){el=document.createElement("div");el.id="wl-turn";el.
   const b=BT,m=b.m,w=m.w;let rn="나";try{rn=RP().roleOf().name||rn;}catch(e){}
   el.className=(b.sgn<0?"flip ":"")+(document.body.classList.contains("touch")||innerWidth<=760?"ph":"");
   el.innerHTML=`<div class="wt-info foe"><b>${m.shiny?"✨ ":""}${E(w.e)} ${E(w.n)}</b><small class="t${w.fairy?"f":w.tier}">${E(tierOf(w))}</small>${w.peace?"":`<small class="${m.flv-lv()>=4?"hi":""}">Lv ${m.flv}</small>`}${w.peace?`<div class="wt-peace">겨루지 않는다</div>`:`<div class="wt-bar">기세<i><u></u></i></div>`}</div>
-   <div class="wt-box"><div class="wt-info me"><b>${E(rn)}</b><small>Lv ${lv()}</small><div class="wt-bar">기세<i><u></u></i></div><div class="wt-sub"><span class="wt-vt"></span><span class="wt-num"></span></div></div>
+   <div class="wt-box"><div class="wt-info me"><b>${E(rn)}</b><small>Lv ${lv()}</small><small class="wt-combo" hidden></small><div class="wt-bar">기세<i><u></u></i></div><div class="wt-sub"><span class="wt-vt"></span><span class="wt-num"></span></div></div>
    <div class="wt-txt" aria-live="polite"></div><div class="wt-menu wait"></div></div>`;
   el.hidden=false;boxT=0;const lt=$("langToggle");if(lt)lt.style.visibility="hidden";bars();}
 
@@ -839,11 +842,14 @@ function moveMenu(){const b=BT;if(!live(b))return;const m=b.m,w=m.w,L=skills(),V
 // 레벨 차(gap>0 이면 상대가 높다): 내 피해는 줄고 상대 피해는 는다
 const gap=m=>m.flv-lv();
 function dmgOf(m,k,mul){const w=m.w;let d=(9+Math.sqrt(Math.max(0,stat(k)))*3.6+Math.min(lv(),40)*.3)*(mul||1)*(.88+rr()*.24)*clamp(1-gap(m)*.07,.4,1.5);let eff=1;if(k&&k===w.weak)eff=1.6;else if(k&&k===w.res)eff=.6;
-  const crit=rr()<Math.min(.3,.06+stat("LUK")*.02);if(crit)d*=1.5;return {d:Math.max(1,Math.round(d*eff)),eff,crit};}
+  const crit=rr()<Math.min(.3,.06+stat("LUK")*.02);if(crit)d*=1.5;
+  // 상성(fun-together.js FunCombo): 분류마다 논리, 친화, 근성이 잘 먹히거나 덜 먹힌다
+  let a={mul:1};try{if(FC()&&k)a=FC().affinity(k,w)||a;}catch(e){}d*=+a.mul||1;
+  return {d:Math.max(1,Math.round(d*eff)),eff,crit,aff:a.text||""};}
 const GOOD=["제대로 꽂혔다!","제대로 먹혔다!","정곡을 찔렸다!"],MEH=["잘 통하지 않는 것 같다…","콧방귀를 뀌었다…","들은 척도 안 한다…"];
 async function strike(m,r,what){if(m.weakMe){m.weakMe=0;r.d=Math.max(1,Math.ceil(r.d/2));what+=" <small>(의욕이 없다)</small>";}if(m.shell){m.shell=0;r.d=Math.max(1,Math.ceil(r.d/2));what+=" <small>(막혔다)</small>";}
   m.hp=Math.max(0,m.hp-r.d);m.hits++;m.punch=1;m.shake=1;const h=foeHead(m);popAt(h,"-"+r.d,r.eff>1?"#ffd23f":r.crit?"#ff8a5c":"#fff");burstAt(h,r.eff>1?"💥":"💢",r.eff>1?6:3);
-  if(r.eff>1)m.known=true;snd(r.eff>1?"good":"click");bars();
+  if(r.eff>1)m.known=true;snd(r.eff>1?"good":"click");bars();if(r.aff)what+=` <small>(${E(r.aff)})</small>`;
   await say(`${what}${r.crit?" <em>결정타!</em>":""}${r.eff>1?` <em>${pk(GOOD)}</em>`:r.eff<1?" "+pk(MEH):""}`);}
 // 내 차례 연출: 내 아바타를 가까이 잡고 기술 이름 띠 → 이펙트 → 상대 쪽으로 카메라
 async function myMove(sk,sig){const b=BT;cam("me");cut(`${sig?"<small>필 살 기</small>":""}「${E(sk.n)}」`);b.me.hop=1;if(sig)b.me.spin=1;snd(sig?"badge":"click");await say(`<em>「${E(sk.n)}」</em>!`,sig?900:650);}
@@ -944,7 +950,10 @@ async function reg(m){const b=BT,w=m.w;const first=!S.reg[w.id];b.first=first;S.
   const gf=first&&GIFT[w.id];if(gf){try{if(gf[0])RP().pay(gf[0]);else RP().st(6);}catch(e){}burstAt(meHead(),"🎁",5);await say(E("선물: "+gf[1]),1500);}
   m.gone=.01;finish(m,"reg");}
 function knock(m){if(m.st!=="fight")return;if(m.fT&&!m.w.peace)try{window.Scores&&Scores.report("duel",(now()-m.fT)/1000,{better:"low",unit:"s"});}catch(_){}
-  m.st="down";m.downAt=now();S.win++;save();snd("good");burstAt(foeHead(m),"⭐",8);m.wig=1;xp(10+m.w.tier*7+m.flv*2,"관악 몬스터 겨루기 승리");labelDraw(m);}
+  m.st="down";m.downAt=now();S.win++;save();snd("good");burstAt(foeHead(m),"⭐",8);m.wig=1;winXp(m);labelDraw(m);}
+// 승리 경험치: 연승 콤보(FunCombo.mul 1~1.25)를 곱해 Balance.grant("battle")로(전투 상한 안). 없으면 예전처럼
+function winXp(m){let mul=1;try{if(FC()){FC().win(m.w);mul=+FC().mul()||1;}}catch(e){}const n=Math.round((10+m.w.tier*7+m.flv*2)*mul),why="관악 몬스터 겨루기 승리";
+  try{if(window.Balance&&Balance.grant){Balance.grant("battle","wild:"+m.w.id,{xp:n,why});return;}}catch(e){}xp(n,why);}
 // 기세를 다 꺾으면: 아직 도감에 없으면(또는 처음 보는 반짝이면) 물러가기 전에 마지막으로 한 장
 async function win(){const b=BT,m=b.m,w=m.w;knock(m);cam("foe");await say(E(`${josa(w,"은/는")} 기세가 다 꺾였다. 이겼다!`),1300);
   const leave=async()=>{lock();m.gone=.01;await say(E(`${josa(w,"은/는")} 꾸벅 인사하고 물러갔다.`),900);finish(m,"win");};
@@ -955,7 +964,7 @@ async function win(){const b=BT,m=b.m,w=m.w;knock(m);cam("foe");await say(E(`${j
 async function lose(){const b=BT,m=b.m;let hp=false,fainted=false;try{if(VT()){fainted=!!Vitals.hurt(8,{src:"wild",why:m.w.n}).fainted;hp=true;}else RP().st(-5);}catch(e){}
   if(fainted||!live(b))return;S.lose++;save();cam("me");await say(`기세가 완전히 꺾였다… 한 걸음 물러난다. (${hp?"HP -8":"체력 -5"})`,1500);finish(m,"lose");}
 async function fleeT(){const b=BT,m=b.m;lock();S.flee++;save();cam("me");b.me.spin=.5;await say(m.w.peace?"조용히 자리를 떴다.":"슬그머니 뒷걸음질 쳐서 빠져나왔다.",800);finish(m,"flee");}
-function finish(m,how){if(!m||m.st==="leave")return;m.result=how;m.st="leave";if(how==="flee")cd=now()+COOL[S.freq]*1000*1.5;
+function finish(m,how){if(!m||m.st==="leave")return;m.result=how;m.st="leave";if(how==="lose")try{FC()&&FC().lose();}catch(e){}if(how==="flee")cd=now()+COOL[S.freq]*1000*1.5;
   if(how==="reg"||how==="ran2"||how==="win"||how==="calm")m.gone=m.gone||.01;if(BT&&BT.m===m)endBattle(how);}
 // 겨루기 끝: 가던 길로 돌아가기 전에 결과를 한 번 보여 준다(Space, Esc, 25초 뒤 저절로)
 function endBattle(how){const b=BT;if(!b||b.done)return;b.done=how;b.doneAt=now();b.busy=false;advance=null;
@@ -968,7 +977,7 @@ function endBattle(how){const b=BT;if(!b||b.done)return;b.done=how;b.doneAt=now(
 function close(){const b=BT;if(!b)return;BT=null;advance=null;const m=b.m;
   for(const o of b.tags||[])o.visible=true;try{m.label.visible=true;}catch(e){}
   if(m.st!=="leave"){m.result=m.result||"flee";m.st="leave";}
-  document.body.classList.remove("wl-turn");if(el){el.hidden=true;el.innerHTML="";}const lt=$("langToggle");if(lt)lt.style.visibility="";
+  document.body.classList.remove("wl-turn","wl-fight");if(el){el.hidden=true;el.innerHTML="";}const lt=$("langToggle");if(lt)lt.style.visibility="";
   if(tgt===m)tgt=null;walk=0;if(S.freq)cd=Math.max(cd,now()+30000);addBtn();}
 function milestones(){const n=Object.keys(S.reg).length;const give=(k,t)=>{if(!S.titles[k]){S.titles[k]=1;save();title(t);}};
   if(n>=5)give("t5","관악 채집가");if(n>=10)give("t10","관악 몬스터 박사");if(n>=WILD.length){give("all","관악 도감 완성");try{G.badge("wild_all","관악 몬스터 도감 완성");}catch(e){}}
@@ -1048,9 +1057,13 @@ function css(){if($("wl-css"))return;const s=document.createElement("style");s.i
 @keyframes wt-cut{0%{opacity:0;translate:-30% 0}18%{opacity:1;translate:0 0}80%{opacity:1}100%{opacity:0;translate:8% 0}}
 @keyframes wt-bang{from{transform:translate(-50%,-10%) scale(.3);opacity:0}}
 body.wl-turn #joy,body.wl-turn #runBtn,body.wl-turn #hint{display:none!important}
+body.wl-fight>*:not(#c):not(#card):not(#wl-turn):not(#wl-flash):not(#wl-dex):not(#pn-mini):not(#loading):not(#bsk-edge):not([id^="vt-"]):not(script):not(style){visibility:hidden!important;pointer-events:none!important}
+body.wl-fight #pn-mini>*:not(.mh),body.wl-fight #pn-mini .mh>*:not(.clk):not(.msp){display:none!important}
+#wl-turn .wt-info.foe,#wl-turn.flip .wt-info.foe{left:50%;right:auto;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px))}
+#wl-turn .wt-info small.wt-combo{background:#d9532b}
 #wl-turn.ph .wt-box{left:0;transform:none;width:100vw;bottom:0;grid-template-columns:1fr;grid-template-areas:"me" "txt" "menu";gap:6px;border-radius:14px 14px 0 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
 #wl-turn.ph .wt-txt{min-height:52px;font-size:15px;padding:8px 12px}#wl-turn.ph .wt-menu button{min-height:56px;font-size:16px}
-#wl-turn.ph .wt-info.foe{top:calc(56px + env(safe-area-inset-top,0px));min-width:0;max-width:64vw;padding:6px 9px 8px}#wl-turn.ph .wt-info b{font-size:14px}
+#wl-turn.ph .wt-info.foe{left:10px;transform:none;top:calc(10px + env(safe-area-inset-top,0px));min-width:0;max-width:calc(100vw - 150px);padding:6px 9px 8px}#wl-turn.ph .wt-info b{font-size:14px}
 #wl-flash{position:fixed;inset:0;z-index:41;pointer-events:none;background:#fff;opacity:0;animation:wlfl .35s ease-out}
 @keyframes wlfl{0%{opacity:.75}100%{opacity:0}}
 .wl-ent.fy.reg{box-shadow:inset 0 0 0 2px #b05fc0;background:#fbf2ff}.wl-ent .tale{margin-top:4px;padding-top:4px;border-top:1px dashed #d9c3e6;color:#6b3a80}
@@ -1132,7 +1145,7 @@ function wire(){X=window.RPGX;G=window.__g;
   css();const bf=X.frame;X.frame=(...a)=>{const r=bf?bf(...a):undefined;try{frame(a[0]);}catch(e){console.warn("[wild]",e);}return r;};
   try{const sc=G.scene,ob=sc.onBeforeRender;sc.onBeforeRender=function(){if(ob)ob.apply(this,arguments);try{beforeRender();}catch(e){}};}catch(e){}
   try{G.renderer.domElement.addEventListener("click",onClick);}catch(e){}
-  addBtn();addMenu();
+  addBtn();addMenu();addEventListener("gwanak:combo",()=>{try{bars();}catch(e){}});
   window.Wild=window.__wild={CLUE,here,trace,hab:{nearB,farB,nearPoi,nearArea,nearDorm},CATS,catOf,featured,migrate,SK,skills,SP,QUIP,GIFT,MODEL,buildFoe,WILD,BY,pickWild,openDex,closeDex,spawn,battle,act,close,chance,finish,roll,frame,
     get mons(){return mons;},get target(){return tgt;},get me(){return ME;},get S(){return S;},get B(){return BT;},get menu(){return menuLabels();},get text(){return BT?BT.log:"";},get fxCount(){return FX.length;},get why(){uiT=0;return [uiWhy(),G.speed,busy()];},
     force(id,opt){return spawn(BY[id]||pickWild(),Object.assign({near:true},opt));},

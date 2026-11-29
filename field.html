@@ -33,7 +33,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #status.sim{border-color:var(--amber);color:var(--amber)}
 
 /* 오른쪽 둥근 버튼 */
-#fab{position:fixed;right:12px;bottom:calc(132px + var(--sb));display:flex;flex-direction:column;gap:10px;z-index:3;transition:bottom .25s}
+#fab{position:fixed;right:12px;bottom:calc(128px + var(--sb));display:flex;flex-direction:column;gap:10px;z-index:3;transition:bottom .25s}
 body.open #fab{bottom:calc(62vh + 12px)}
 .round{width:52px;height:52px;border-radius:50%;background:var(--panel);border:1px solid var(--line);font-size:22px;display:grid;place-items:center}
 .round.on{border-color:var(--teal);color:var(--teal)}
@@ -79,8 +79,11 @@ body.open #list{display:block}
 @keyframes stampIn{from{transform:rotate(-9deg) scale(2.2);opacity:0}to{transform:rotate(-9deg) scale(1);opacity:1}}
 .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;border-bottom:1px solid #ffffff10;font-size:15px}
 .sw input{width:22px;height:22px;accent-color:var(--amber)}
+#card input[type=text]{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:#0005;color:var(--ink);font:inherit;font-size:16px;padding:0 12px;margin-top:4px}
+.acts button[disabled]{opacity:.4}
 
 #toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + var(--st));background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px;z-index:9;width:max-content;max-width:calc(100% - 24px);text-align:center;word-break:keep-all}
+#veil:not([hidden])~#toast{top:auto;bottom:calc(14px + var(--sb))}
 #attr{position:fixed;left:8px;bottom:calc(112px + var(--sb));font-size:10px;color:#a7b3bd99;z-index:2;pointer-events:none}
 body.open #attr{display:none}
 </style>
@@ -95,6 +98,7 @@ body.open #attr{display:none}
 </div>
 
 <div id="fab">
+  <button type="button" class="round" id="logBtn" aria-label="하루 돌아보기">📖</button>
   <button type="button" class="round" id="northBtn" aria-label="캠퍼스 전체 보기">🗺</button>
   <button type="button" class="round on" id="meBtn" aria-label="내 위치 따라가기">◎</button>
 </div>

@@ -35,7 +35,7 @@ const spots=[];const miss=[];
 for(const L of LM){const q=resolve(L);if(!q){miss.push(L.id);continue;}
   const out=!inCampus(q.c);
   spots.push({id:L.id,n:L.name,cat:L.cat,rare:L.rare||1,c:[R(q.c[0]),R(q.c[1])],
-    r:Math.max(35,R(q.r)),           // GPS 오차를 감안해 게임(22m~)보다 넉넉하게
+    r:Math.max(50,R(q.r)),           // 넉넉한 상호작용 반경: 게임(22m~)보다 넓게. 포켓몬GO가 40m→80m로 넓혀 굳힌 것과 같은 이유(편의·안전), 캠퍼스는 촘촘해 50m
     poly:q.poly?RP(thin(q.poly)):undefined,dong:q.dong||undefined,d:L.d,
     out:out||undefined,
     wild:(out&&/자연|숨은/.test(L.cat))||undefined});} // 캠퍼스 밖 산자락: 밤에는 쉰다

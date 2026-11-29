@@ -9,7 +9,7 @@ const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.messag
 await p.goto(BASE+'field.html',{waitUntil:'commit'});await p.waitForFunction(()=>window.Field&&Field.M,null,{timeout:30000});await p.evaluate(()=>Field.ready);
 const d0=await p.evaluate(()=>({n:Field.M.spots.length,ids:new Set(Field.M.spots.map(s=>s.id)).size,minR:Math.min(...Field.M.spots.map(s=>s.r)),st:Field.state(),bytes:JSON.stringify(Field.M).length,
   rt:(()=>{const ll=Field.toLL(120,-340),xz=Field.toXZ(ll[0],ll[1]);return Math.hypot(xz[0]-120,xz[1]+340);})(),gate:Field.toLL(Field.M.gate[0],Field.M.gate[1])}));
-ok('로드: 명소 41곳, 반경 35m 이상, 지도 300KB 이하, 좌표 왕복 오차 없음, 정문 위경도가 관악',d0.n===41&&d0.ids===41&&d0.minR>=35&&d0.bytes<300000&&d0.rt<0.01&&Math.abs(d0.gate[0]-37.4656)<0.002&&Math.abs(d0.gate[1]-126.9483)<0.004&&d0.st.cellTotal>200,d0);
+ok('로드: 명소 41곳, 반경 50m 이상, 지도 300KB 이하, 좌표 왕복 오차 없음, 정문 위경도가 관악',d0.n===41&&d0.ids===41&&d0.minR>=50&&d0.bytes<300000&&d0.rt<0.01&&Math.abs(d0.gate[0]-37.4656)<0.002&&Math.abs(d0.gate[1]-126.9483)<0.004&&d0.st.cellTotal>200,d0);
 ok('첫 화면: 안내 창과 「위치 켜고 시작」, 위치는 아직 꺼짐',/현장 모드/.test(d0.st.card||'')&&/위치 켜고 시작/.test(d0.st.card)&&!d0.st.tracking,d0.st);
 await p.screenshot({path:OUT+'/field-intro.png'});
 // 가짜 위치 넣기: 명소 좌표(m)를 위경도로 바꿔 Field.feed로
@@ -34,14 +34,41 @@ const rows=await p.evaluate(()=>({got:Field.state().n,n:document.querySelectorAl
 ok('목록: 안 가 본 곳이 가까운 순으로, 방향 화살표와 거리',rows.open&&rows.got>=3&&rows.n===41-rows.got&&/[↑↗→↘↓↙←↖] \d/.test(rows.first),rows);
 await p.screenshot({path:OUT+'/field-list.png'});await p.evaluate(()=>{document.getElementById('grip').click();});
 await p.waitForTimeout(200);await p.screenshot({path:OUT+'/field-map.png'});
+// ── 2단계: 거리 재기·꽃길·씨앗·큰 꽃·돌아보기 ──
+const walkTo=(x,z)=>p.evaluate(([x,z])=>{document.getElementById('veil').hidden=true;Field.simWalk(x,z);return Field.state();},[x,z]);
+const jit=await p.evaluate(()=>{const F=Field,m0=F.S.m,f0=F.S.flowers,s=F.M.spots.find(s=>s.id==='acro');let t=F.me.t+600000;const a=F.toLL(s.c[0],s.c[1]);F.feed({lat:a[0],lon:a[1],acc:10,speed:null,t});
+  for(let i=0;i<40;i++){t+=1000;const ll=F.toLL(s.c[0]+(i%5-2)*3,s.c[1]+(i%3-1)*5);F.feed({lat:ll[0],lon:ll[1],acc:10,speed:null,t});}
+  const still=F.S.m-m0;t+=1000;const far=F.toLL(s.c[0]+300,s.c[1]);F.feed({lat:far[0],lon:far[1],acc:10,speed:null,t});// 1초에 300m: 튄 값
+  return {still,jump:F.S.m-m0,flowers:F.S.flowers-f0};});
+ok('거리 재기: 제자리 GPS 흔들림(40번)과 순간 이동은 거리·꽃에 더하지 않는다',jit.still===0&&jit.jump===0&&jit.flowers===0,jit);
+const w0=await p.evaluate(()=>Field.state());const acro=await p.evaluate(()=>Field.M.spots.find(s=>s.id==='acro').c);
+await walkTo(acro[0],acro[1]);const wA=await p.evaluate(()=>Field.state());await walkTo(acro[0]+90,acro[1]);await walkTo(acro[0],acro[1]);const w1=await p.evaluate(()=>Field.state());
+ok('꽃길: 걷는 속도로 180m 걸으면 거리와 꽃(12m마다)이 늘어난다',Math.abs((w1.m-wA.m)-180)<15&&w1.flowers-wA.flowers>=13&&w1.flowers-wA.flowers<=16,{dm:w1.m-wA.m,df:w1.flowers-wA.flowers});
+const seeds=await p.evaluate(()=>{const F=Field,a=F.seedsToday(),b=F.seedsToday();const pip=(x,z,p)=>{let s=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const xi=p[i][0],zi=p[i][1],xj=p[j][0],zj=p[j][1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))s=!s;}return s;};
+  return {n:a.length,cells:new Set(a.map(q=>q.id)).size,same:JSON.stringify(a)===JSON.stringify(b),inC:a.every(q=>pip(q.x,q.z,F.M.campus)),list:a};});
+ok('오늘의 씨앗: 12곳, 칸마다 하나, 캠퍼스 안 길 위, 날짜로 정해져 누구에게나 같다',seeds.n===12&&seeds.cells===12&&seeds.same&&seeds.inC,{n:seeds.n,cells:seeds.cells});
+const sd=seeds.list[0];const g1=await walkTo(sd.x,sd.z);const lights0=g1.lights;
+ok('씨앗 줍기: 30m 안에 들어가면 저절로 줍고 300m짜리로 자라기 시작한다',g1.grow.length>=1&&g1.grow.length<=3,g1.grow);
+await walkTo(sd.x+60,sd.z+160);const g2=await walkTo(sd.x,sd.z);const g3=await walkTo(sd.x+60,sd.z+160);
+ok('씨앗 기르기: 300m 넘게 걸으면 현장 빛알로 핀다',g3.lights>lights0,{l0:lights0,l:g3.lights,grow:g3.grow});
+const lib=await p.evaluate(()=>Field.M.spots.find(s=>s.id==='lib').c);await walkTo(lib[0],lib[1]);const b0=(await p.evaluate(()=>Field.state())).bloomed;
+for(let i=0;i<5;i++){await walkTo(lib[0]+80,lib[1]+20);await walkTo(lib[0]-60,lib[1]-10);}
+const b1=await p.evaluate(()=>({n:Field.state().bloomed,lib:!!Field.S.bloomed.lib}));
+ok('큰 꽃: 꽃은 가장 가까운 명소 하나를 키우고 30송이가 모이면 핀다(1.4km 걸어 1~6곳)',b1.n>b0&&b1.n<=6,{b0,b1});
+await p.screenshot({path:OUT+'/field-flowers.png'});
+const lb=await p.evaluate(async()=>{const F=Field;F.lookback();const c=document.getElementById('lbMap'),t=document.getElementById('card').textContent;const px=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let col=0;for(let i=0;i<px.length;i+=4)if(px[i]>200&&px[i+1]>120)col++;
+  const m=document.getElementById('lbMemo');m.value='공대 오르막은 진짜였다';m.dispatchEvent(new Event('input',{bubbles:true}));const size=await F.postcard();const d=Object.keys(F.S.log)[0];return {t,col,size,memo:F.S.log[d].memo,st:F.S.log[d].st.length,p:F.S.log[d].p.length};});
+await p.screenshot({path:OUT+'/field-lookback.png'});
+ok('하루 돌아보기: 걸은 길 그림·요약·한 줄 일기, 엽서 그림이 만들어진다',/오늘 돌아보기/.test(lb.t)&&/걷고 · 꽃 \d+송이 · 도장 \d/.test(lb.t)&&lb.col>200&&lb.size>20000&&lb.memo==='공대 오르막은 진짜였다'&&lb.st>=3&&lb.p>50,{col:lb.col,size:lb.size,st:lb.st,p:lb.p});
+await p.evaluate(()=>{document.getElementById('veil').hidden=true;});
 // 연습 모드: 기록에 남지 않는다
-const before=await p.evaluate(()=>localStorage.getItem('gwanak-field-v1'));
+await p.waitForTimeout(50);const before=await p.evaluate(()=>{window.dispatchEvent(new Event('pagehide'));return localStorage.getItem('gwanak-field-v1');});
 const sm=await p.evaluate(()=>{Field.startSim();const s=Field.M.spots.find(s=>s.id==='su');const ll=Field.toLL(s.c[0],s.c[1]);Field.feed({lat:ll[0],lon:ll[1],acc:6,speed:1,t:Date.now()+5000});return {sim:Field.sim,n:Field.state().n,card:Field.state().card,st:Field.state().status};});
 await p.waitForTimeout(100);const after=await p.evaluate(()=>localStorage.getItem('gwanak-field-v1'));
 ok('연습 모드: 도장은 찍히지만 저장은 그대로',sm.sim&&sm.n===1&&/연습/.test(sm.card||'')&&/연습 모드/.test(sm.st)&&before===after,sm);
 // 다시 열면 기록이 이어진다
 await p.reload({waitUntil:'commit'});await p.waitForFunction(()=>window.Field&&Field.M);await p.evaluate(()=>Field.ready);
-const re=await p.evaluate(()=>Field.state());ok('다시 열기: 현장 도장·발자국이 이어진다',re.n===rows.got&&re.cells>=2,re);
+const re=await p.evaluate(()=>Field.state());ok('다시 열기: 현장 도장·발자국·꽃·빛알이 이어진다',re.n>=rows.got&&re.cells>=2&&re.flowers>=40&&re.lights>=1&&re.bloomed>=1,re);
 // 본체 연결(field-link.js): 3D를 띄우지 않고 시작 화면 메뉴와 칭호 반영만 확인
 const q=await ctx.newPage();await q.goto(BASE+'tests/_f404.js',{waitUntil:'commit'}).catch(()=>{});
 await q.setContent('<body><div id="gm-title"><nav><button data-a="new" class="gm-big">새로 시작</button><button data-a="settings" class="gm-big">설정</button></nav></div></body>');

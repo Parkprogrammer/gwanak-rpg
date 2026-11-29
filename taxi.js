@@ -209,5 +209,5 @@ function init(g){G=g;buildCar();buildUI();mapWatch();
   setTimeout(loadModel,4000);}
 const wait=setInterval(()=>{const g=window.__g;if(g&&g.P&&g.D&&g.astar&&g.NODES&&g.scene&&window.THREE){clearInterval(wait);init(g);}},250);
 
-window.Taxi={riding:()=>T.st==="riding",call,go,plan,cancel,pickDest,fastForward,exit:()=>exitHere(),state:()=>({st:T.st,x:T.x,z:T.z,dest:T.dest,rideDist:Math.round(T.rideDist),fare:fareOf(T.rideDist),model:!!(T.obj&&!T.obj.userData.box)}),fareOf};
+window.Taxi={obj:()=>T.obj,riding:()=>T.st==="riding",call,go,plan,cancel,pickDest,fastForward,exit:()=>exitHere(),state:()=>({st:T.st,x:T.x,z:T.z,dest:T.dest,rideDist:Math.round(T.rideDist),fare:fareOf(T.rideDist),model:!!(T.obj&&!T.obj.userData.box)}),fareOf};
 })();

@@ -24,7 +24,7 @@ const dl=await p.evaluate(()=>{const g=__g;Balance._reset({play:999999});Gigs.S.
   return {took,fee,d:g.P.pay-b,dist:o.dist,limit:o.limit,left:Gigs.delivery()};});
 ok('퀵 배달: 받기, 도착 정산, 탈것 ×1.5',dl.took&&!dl.left&&dl.d>=Math.round(dl.fee*1.5/100)*100,JSON.stringify(dl));
 // 장학금
-const sc=await p.evaluate(()=>{const g=__g;Balance._reset({play:999999});g.P.gpa=3.8;Gigs.S.schol=-99;const b=g.P.pay;Gigs.applySchol();const d1=g.P.pay-b;const b2=g.P.pay;Gigs.applySchol();return {d1,d2:g.P.pay-b2};});
+const sc=await p.evaluate(()=>{const g=__g;Balance._reset({play:999999});g.P.gpa=3.8;Gigs.S.schol=-99;const b=g.P.pay;const info=Gigs.scholInfo();Gigs.applySchol();const d1=g.P.pay-b;const lg=Balance.log.slice(-3);const b2=g.P.pay;Gigs.applySchol();return {d1,d2:g.P.pay-b2,info,lg};});
 ok('장학금: 학점 3.8 → 50,000원, 7일에 한 번',sc.d1===50000&&sc.d2===0,JSON.stringify(sc));
 // 카드, 미니게임(서가 정리: 도서관 안에서)
 const ui=await p.evaluate(()=>{const g=__g;Gigs.S.n={};Gigs.open();const rows=document.querySelectorAll('#cbody [data-g]').length;const btn=!!document.getElementById('moneyBtn');

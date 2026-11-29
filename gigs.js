@@ -33,7 +33,7 @@ const BASE_SAVE=45000,GIG_DAY=110000;   // 하루 순저축 추정(원래 플레
 /* Balance에 '알바, 부업'과 '장학금' 종류를 더한다(상한 표는 같은 객체라 바로 반영) */
 function caps(){try{const C=window.Balance&&Balance.caps;if(!C)return false;
   if(!C.gig)C.gig={label:"알바, 부업",xp:220,money:130000,rep:8,free:3};
-  if(!C.schol)C.schol={label:"장학금",xp:60,money:80000,rep:5,free:1};return true;}catch(_){return false;}}
+  if(!C.schol)C.schol={label:"장학금",xp:120,money:80000,rep:5,free:2};/* 7일 한 번은 이 파일이 막는다(free 1이면 같은 정산의 돈이 반으로 잘림) */return true;}catch(_){return false;}}
 caps();
 
 const GIGS={

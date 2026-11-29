@@ -1,0 +1,177 @@
+import json,math,re,glob,collections
+import xml.etree.ElementTree as ET
+from PIL import Image
+import numpy as np
+LON0,LAT0=126.951,37.462
+KX=111320*math.cos(math.radians(LAT0));KY=110574
+def P(lon,lat):return [round((lon-LON0)*KX,1),round(-(lat-LAT0)*KY,1)]
+W,S,E,N=126.938,37.4455,126.962,37.472
+nodes={};ways={};rels={}
+for fn in sorted(glob.glob('osm2/t*.osm'))+['osm2/campus.osm']:
+  r=ET.parse(fn).getroot()
+  for n in r.iter('node'):
+    nodes[n.get('id')]=(float(n.get('lon')),float(n.get('lat')),{t.get('k'):t.get('v') for t in n.findall('tag')})
+  for w in r.iter('way'):
+    ways[w.get('id')]=([nd.get('ref') for nd in w.findall('nd')],{t.get('k'):t.get('v') for t in w.findall('tag')})
+  for rl in r.iter('relation'):
+    rels[rl.get('id')]=([(m.get('type'),m.get('ref'),m.get('role')) for m in rl.findall('member')],{t.get('k'):t.get('v') for t in rl.findall('tag')})
+print(len(nodes),len(ways),len(rels))
+def coords(ids):return [nodes[i][:2] for i in ids if i in nodes]
+def rings(rel):
+  segs=[ways[ref][0] for t,ref,role in rel[0] if t=='way' and role in('outer','') and ref in ways]
+  out=[]
+  segs=[s[:] for s in segs]
+  while segs:
+    cur=segs.pop(0)
+    changed=True
+    while cur[0]!=cur[-1] and changed:
+      changed=False
+      for i,s in enumerate(segs):
+        if s[0]==cur[-1]:cur+=s[1:];segs.pop(i);changed=True;break
+        if s[-1]==cur[-1]:cur+=s[::-1][1:];segs.pop(i);changed=True;break
+        if s[-1]==cur[0]:cur=s+cur[1:];segs.pop(i);changed=True;break
+        if s[0]==cur[0]:cur=s[::-1]+cur[1:];segs.pop(i);changed=True;break
+    if len(cur)>3:out.append(cur)
+  return out
+# heightmap
+tiles={}
+for f in glob.glob('tiles/*.png'):
+  x,y=map(int,re.findall(r'(\d+)-(\d+)',f)[0]);a=np.asarray(Image.open(f).convert('RGB')).astype(float)
+  tiles[(x,y)]=a[:,:,0]*256+a[:,:,1]+a[:,:,2]/256-32768
+def elev(lon,lat):
+  n=2**15;fx=(lon+180)/360*n;fy=(1-math.asinh(math.tan(math.radians(lat)))/math.pi)/2*n
+  tx,ty=int(fx),int(fy);px=(fx-tx)*256;py=(fy-ty)*256
+  t=tiles[(tx,ty)];i,j=min(254,int(py)),min(254,int(px));u,v=px-int(px),py-int(py)
+  return t[i,j]*(1-u)*(1-v)+t[i,j+1]*u*(1-v)+t[i+1,j]*(1-u)*v+t[i+1,j+1]*u*v
+x0,z0=P(W,N);x1,z1=P(E,S)
+GX=160;GZ=round(GX*(z1-z0)/(x1-x0))
+# the game expects a square GN grid; use GN=max and sample uniformly in each axis
+G=180
+hm=[]
+for r in range(G+1):
+  lat=N+(S-N)*r/G
+  for c in range(G+1):
+    lon=W+(E-W)*c/G;hm.append(round(elev(lon,lat),1))
+# campus
+crel=rels.get('11917142')
+cb=[[P(*c) for c in coords(r)] for r in rings(crel)] if crel else None
+def pip(x,z,poly):
+  ins=False;j=len(poly)-1
+  for i in range(len(poly)):
+    xi,zi=poly[i];xj,zj=poly[j]
+    if (zi>z)!=(zj>z) and x<(xj-xi)*(z-zi)/(zj-zi+1e-12)+xi:ins=not ins
+    j=i
+  return ins
+def incampus(x,z):return any(pip(x,z,r) for r in cb) if cb else True
+# SNU campus map building index (public map.snu.ac.kr search results)
+SM=json.load(open('snu/mapsearch_all.json'))
+def kind(n):
+  if re.search(r'식당|Pascucci|카페|교수회관|복지관',n):return 'food'
+  if re.search(r'도서관|학술정보관|규장각',n):return 'library'
+  if re.fullmatch(r'9\d\d[A-D]?',n) or '생활관' in n or '관악사' in n or '기숙사' in n:return 'dorm'
+  if re.search(r'미술|음악|예술|미대|음대',n):return 'art'
+  if re.search(r'학생회관|두레|문화|체육|스포츠|체육관',n):return 'club'
+  if re.search(r'행정관|본부|입학',n):return 'admin'
+  if re.search(r'연구소|연구원|실험|기기원|센터|공장|수조|풍동|변전|폐기물|파워|발전',n):return 'lab'
+  if re.search(r'호암|게스트|아파트|어린이집|병원',n):return 'other'
+  return 'lecture'
+def cleanname(snu,osm,dn):
+  n=snu or ''
+  n=re.sub(r'^관악 \S+동\[(.*)\]$',r'\1',n)
+  n=n.split(':')[0]
+  n=re.sub(r'\([^)]*\d+동[^)]*\)','',n)
+  n=re.sub(r'\*?\d+(-\d+)?\s?동(점)?','',n)
+  n=re.sub(r'^\((공대|법대|관악사)\)','',n)
+  n=re.sub(r'^(공대|자연대|인문대)\s','',n)
+  n=re.sub(r'\s+',' ',n).strip(' *')
+  if not n or re.search(r'층|옆|출입구|공사|라인|벽면|로비|앞$',n):n=''
+  if not n or re.fullmatch(r'[\d\s-]*',n):n=osm or ''
+  n=re.sub(r'\([^)]*\d+동[^)]*\)','',n)
+  n=re.sub(r'\d+(-\d+)?동','',n).strip()
+  if not n and dn:n=dn+'동'
+  return n
+bs=[]
+def addb(ringids,tags):
+  cs=coords(ringids)
+  if len(cs)<3:return
+  pts=[P(*c) for c in cs]
+  if pts[0]==pts[-1]:pts=pts[:-1]
+  cx=sum(q[0] for q in pts)/len(pts);cz=sum(q[1] for q in pts)/len(pts)
+  if not(x0<cx<x1 and z0<cz<z1):return
+  n=tags.get('name') or ''
+  lv=None
+  try:lv=float(tags.get('building:levels'))
+  except:pass
+  h=None
+  try:h=float(re.sub('[^0-9.]','',tags.get('height','')) or 'x')
+  except:pass
+  bs.append({'n':n,'en':tags.get('name:en'),'lv':lv,'hgt':h,'p':pts,'c':[round(cx,1),round(cz,1)],'osm':tags,'in':incampus(cx,cz)})
+for wid,(ids,tags) in ways.items():
+  if 'building' in tags and tags['building']!='no' and ids[0]==ids[-1]:addb(ids,tags)
+for rid,rel in rels.items():
+  t=rel[1]
+  if 'building' in t and t.get('type')=='multipolygon':
+    rr=rings(rel)
+    if rr:addb(rr[0],t)
+print('buildings',len(bs))
+# match SNU map points (by containment, else nearest centroid within 30 m)
+used=set()
+for dn,x in SM.items():
+  X,Z=P(float(x['lon_val']),float(x['lat_val']))
+  best=None
+  for b in bs:
+    if pip(X,Z,b['p']):best=b;break
+  if not best:
+    cand=sorted(bs,key=lambda b:math.hypot(b['c'][0]-X,b['c'][1]-Z))
+    if cand and math.hypot(cand[0]['c'][0]-X,cand[0]['c'][1]-Z)<30:best=cand[0]
+  if best is not None:
+    if 'dn' in best and best['dn']!=dn:
+      # one OSM footprint can hold several SNU numbers (connected wings); the main one is the shortest, non-connector number
+      rank=lambda d:(re.fullmatch(r'25\d',d) is not None,len(d),d)
+      if rank(dn)<rank(best['dn']):
+        best.setdefault('alias',[]).append(best['dn'])
+      else:
+        best.setdefault('alias',[]).append(dn);continue
+    best['dn']=dn;best['snu']=x['name'];best['snuen']=x.get('ename');best['mfl']=x.get('up',0)
+print('matched',sum(1 for b in bs if 'dn' in b),'of',len(SM))
+out_b=[]
+for b in bs:
+  name=cleanname(b.get('snu'),b['n'],b.get('dn'))
+  osmk=b['osm'].get('building')
+  k=kind(name) if name else ('other' if not b['in'] else 'lecture')
+  area=abs(sum(b['p'][i][0]*b['p'][i-1][1]-b['p'][i-1][0]*b['p'][i][1] for i in range(len(b['p']))))/2
+  dflt={'dorm':6,'food':3,'club':3,'other':3}.get(k,4)
+  if area<250:dflt=2
+  if osmk in('house','detached','shed','garage','kiosk','toilets','roof'):dflt=1
+  if osmk=='apartments':dflt=12
+  if b['hgt']:h=b['hgt'];hs='height';fl=b['lv'] or round(h/3.7)
+  elif b['lv']:fl=b['lv'];h=fl*3.8+1.2;hs='levels'
+  elif b.get('mfl'):fl=max(b['mfl'],dflt);h=fl*3.8+1.2;hs='snumap' if b['mfl']>=dflt else 'snumap+default'
+  else:fl=dflt;h=fl*3.7+1;hs='default'
+  out_b.append({'n':name,'d':b.get('dn'),'al':b.get('alias'),'en':b.get('snuen') or b['en'],'fl':int(fl),'h':round(h,1),'hs':hs,'p':b['p'],'c':b['c'],'k':k,'in':b['in'],
+   'mat':b['osm'].get('building:material'),'col':b['osm'].get('building:colour'),'rcol':b['osm'].get('roof:colour')})
+rs=[];ar=[];po=[]
+AREA_KEYS=('leisure','natural','landuse','amenity')
+for wid,(ids,tags) in ways.items():
+  if 'highway' in tags:
+    cs=coords(ids)
+    if len(cs)<2:continue
+    rs.append({'t':tags['highway'],'n':tags.get('name'),'p':[P(*c) for c in cs],'tu':1 if tags.get('tunnel') in('yes','building_passage') else 0})
+  elif ids[0]==ids[-1] and 'building' not in tags and any(k in tags for k in AREA_KEYS):
+    t=tags.get('leisure') or tags.get('natural') or tags.get('landuse') or tags.get('amenity')
+    ar.append({'t':t,'n':tags.get('name'),'p':[P(*c) for c in coords(ids)[:-1]]})
+for rid,rel in rels.items():
+  t=rel[1]
+  if t.get('type')=='multipolygon' and 'building' not in t and any(k in t for k in AREA_KEYS):
+    for r in rings(rel):ar.append({'t':t.get('leisure') or t.get('natural') or t.get('landuse') or t.get('amenity'),'n':t.get('name'),'p':[P(*c) for c in coords(r)[:-1]]})
+for nid,(lon,lat,tags) in nodes.items():
+  if not tags:continue
+  t=tags.get('amenity') or tags.get('highway') or tags.get('shop') or tags.get('tourism') or tags.get('public_transport')
+  if not t:continue
+  if not(W<lon<E and S<lat<N):continue
+  po.append({'t':t,'n':tags.get('name'),'c':P(lon,lat)})
+out={'origin':[LON0,LAT0],'bounds':[x0,z0,x1,z1],'hm':{'n':G+1,'v':hm},'b':out_b,'r':rs,'a':ar,'poi':po,'campus':cb,
+ 'attr':'Map data © OpenStreetMap contributors (ODbL 1.0). Building numbers and floors: 서울대학교 캠퍼스맵(map.snu.ac.kr). Elevation: Mapzen Terrain Tiles on AWS (SRTM/NASA and others).'}
+json.dump(out,open('campus_new.json','w'),ensure_ascii=False,separators=(',',':'))
+print(len(out_b),len(rs),len(ar),len(po),x0,z0,x1,z1,min(hm),max(hm))
+print(collections.Counter(b['hs'] for b in out_b))

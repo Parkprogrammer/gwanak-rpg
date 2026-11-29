@@ -1,0 +1,92 @@
+# HANDOFF · 관악 RPG (서울대 관악캠퍼스 3D 오픈월드)
+
+다른 계정·새 프로젝트에서 이어 하기 위한 인수인계 문서. 2026-11-29 기준. 이 저장소 하나에 게임, 서버, 데이터, 기획 자료, 작업 노트가 모두 들어 있다.
+
+## 1. 지금 상태 한눈에
+
+- **공개 게임**: https://yj-yu.github.io/gwanak-rpg/ (GitHub Pages, `main`에 push하면 `.github/workflows/pages.yml`이 배포)
+- **멀티플레이 서버**: `wss://gwanak-world.youngjae4yu.workers.dev/ws` (Cloudflare Worker + Durable Object, 저장소 `server/`를 Cloudflare가 자동 배포). 상태: `/health`
+- **옛 Claude 아티팩트**(원래 계정, 비공개): 3D https://claude.ai/artifact/8cZktL13WtqLtb2FZ1bzns , 2D https://claude.ai/artifact/XCQPysNrZACj9AuyBTKkc6 , 기획서 https://claude.ai/artifact/91jA1m2Q1tADRaDCjNfyrb (내용은 `project/docs/plan.md`로 옮김)
+- 기술: three.js r160 UMD(`three.min.js`), 빌드 도구 없음. 모든 모듈은 `<script>`로 붙는 순수 JS.
+
+## 2. 폴더 구조
+
+| 경로 | 내용 |
+| --- | --- |
+| `index.html` | 본체: 지형·건물·NPC·셔틀·부수기·카메라. `window.__g`로 내부를 노출, `HK(name,...)` 훅으로 `window.RPG` 호출 |
+| `rpg.js`, `rpg-world.js`, `rpg-story.js`, `rpg-more.js`, `rpg-deep.js` | RPG: 역할 8종, 레벨·칭호·능력치·장비·보스·스킬 트리·동료·제작·던전. 저장은 `window.RPGSave` (형식 `SAVE_FORMAT.md`) |
+| `npc-mind.js`, `npc-board.js` | 살아 있는 NPC(기억·소문·일정·날씨), 선택적 Claude 대화(사용자가 자기 API 키 입력, `vendor/anthropic-sdk.js`), 커뮤니티 베스트 글 |
+| `tour.js` | 여행: 스탬프·코스·관악 게서·사진 모드·구간 기록·계절 |
+| `legends.js`, `legends/*.json` | 도시전설·밤 목격담·계절/랜덤 사건·이스터에그 (JSON 팩 p01~p04를 fetch) |
+| `ui.js`, `ui.css`, `menus.js`, `menus.css`, `audio.js` | 큰 지도(M), 설정, 게임 메뉴(Tab), 휴대폰 접이식 상태판, Web Audio 합성 음악·효과음 |
+| `assets.js`, `gltf-loader.js`, `models/`, `textures.js`, `tex/`, `details.js`, `fun.js` | 3D 모델(Kenney CC0, Higgsfield/Meshy 생성 `models/hf`), 외벽·바닥 텍스처, 소품 디테일 |
+| `net.js`, `config.js` | 멀티플레이 클라이언트(`window.__net`)와 서버 주소 |
+| `campus.json`, `courses.json`, `photos/` | 캠퍼스 지도 데이터(OSM→미터 좌표, 고도), 실제 강의 시간표, 위키미디어 사진 |
+| `server/` | 월드 서버: `world.js`(핵심), `worker.js`(Cloudflare DO), `node.js`(로컬/VPS), `wrangler.toml`, `sync_repo.py` |
+| `tests/` | Playwright 테스트 (`node tests/run.js tests/<name>.js <outdir>`가 폴더를 직접 서빙) |
+| `tools/` | 데이터 빌드 스크립트(build_campus.py, build_courses.py, fetch_osm.py) |
+| `docs/` | 스크린샷 |
+| `project/data/` | OSM GeoJSON·고도·건물 번호 매칭 원본과 파이프라인(`project/data/pipeline/`) |
+| `project/prototype/` | 옛 2D 프로토타입과 회차별 구현 프롬프트 기록 `prompts.md` |
+| `project/docs/plan.md` | 게임 기획서 전문 |
+| `project/notes/` | 작업하며 남긴 노트(모듈별 구조, 결정, 출처, 주의점). 새 세션은 여기부터 읽으면 빠르다 |
+
+Pages 배포 때는 `server project tests tools docs HANDOFF.md`를 빼고 올린다.
+
+## 3. 멀티플레이 (관악 상주 월드)
+
+- 이름+비밀번호(숫자 4~6)로 **입학**하면 서버가 겹치지 않는 **학번**을 준다: `입학연도-5자리`, 첫 자리로 신분 구분(1 학부, 2 대학원, 5 교수, 6 교직원, 7 기사·조리사, 8 등산객, 9 고양이). 라벨은 학번/교번/사번/방문증/명찰.
+- **학번+비밀번호로 어느 기기에서든 불러오기**. 5번 틀리면 10분 잠금. 예비로 복구 코드(토큰)도 있음. 토큰은 해시만 저장, 기기별 최대 6개.
+- 진행 저장: `RPGSave.collect()` + 다른 모듈의 `gwanak*` localStorage 묶음을 서버에 1분마다·탭을 떠날 때 저장. 다른 기기에서 더 새 세이브가 있으면 불러올지 묻는다.
+- **부재중 캐릭터**: 나간 캐릭터도 자기 일정(`sched`, 없으면 역할별 기본 일정)대로 캠퍼스를 오간다. 위치는 일정+게임 시각만으로 정해지는 결정적 계산이라 모든 화면에서 같다. 다른 사람이 인사·쪽지·하트를 남기면 돌아왔을 때 **부재중 일기**와 보상(`RPGSave.grant`).
+- 채팅(전체/근처, 욕설 가림), 이모트, 하이파이브(서로 5초 안 🙌), 접속자 목록·순위, 학생증 화면.
+- 공동 이벤트(한국 시간): 매시 :20/:50 **공동 보스**(F로 공격, 체력은 접속자 수 비례), :00/:30 **번개 모임**(10분 안에 장소에 모이면 인원수만큼 보상).
+- 서버 주소가 없거나 끊기면 혼자 하기로 그대로 진행. `?server=ws://localhost:8787` 로 바꿀 수 있고 `?server=off`로 끔.
+
+로컬 실행: `cd server && npm i && STATIC=.. node node.js` → `http://localhost:8787/index.html?server=ws://localhost:8787`
+
+## 4. 배포·동기화 절차
+
+1. 새 계정에서 이어 갈 때: 이 저장소를 fork하거나 새 저장소로 옮긴 뒤 Settings → Pages → Source를 **GitHub Actions**로.
+2. Cloudflare: Workers & Pages → Create → Import a repository → 이 저장소, Path(Root directory) `server`, 프로젝트 이름 `gwanak-world`, Build command 비움, Deploy command 기본(`npx wrangler deploy`). Durable Object 바인딩은 `wrangler.toml`에 있음. 새 주소를 `config.js`의 `GWANAK_SERVER`에 넣고 push.
+3. 원래 프로젝트에서는 게임 원본이 `/mnt/project-files/prototype3d`(프로젝트 공유 폴더)에 있었고 `server/sync_repo.py`로 이 저장소에 복사했다. 새 프로젝트에서는 **이 저장소 자체를 원본으로** 쓰면 된다.
+4. 클라우드 세션 프록시는 github.io·workers.dev 접속을 막아서 공개 사이트 확인은 사람이 해야 했다. 테스트는 로컬 서버나 `tests/run.js`로.
+
+## 5. 다른 스레드(작업 분담)였던 것
+
+원래 프로젝트는 여러 스레드가 나눠 맡았다. 새 프로젝트에서도 같은 단위로 나누면 충돌이 적다.
+
+- 게임플레이·셔틀·공개(아티팩트 공개와 tests 소유) — index.html 본체
+- RPG(rpg*.js, SAVE_FORMAT.md)
+- UI·사운드(ui.js, menus.js, audio.js, Figma UI 키트 https://www.figma.com/design/ieIAyBW23BVqieGVe8LgpR )
+- 3D 에셋·텍스처(assets.js, textures.js, models/hf — Higgsfield 유료 플랜으로 생성)
+- 여행(tour.js), 도시전설(legends.js), 살아 있는 NPC(npc-mind.js)
+- 멀티플레이·공개 배포(net.js, server/)
+- 기획서 개선 루프(30분), 구현 루프(1시간)
+
+규칙: index.html은 통째로 덮어쓰지 말고 고정된 문자열 기준으로 고친다. 새 기능은 별도 파일 + `window.RPG` 훅/`window.__g`로 붙인다.
+
+## 6. 콘텐츠·데이터 규칙 (꼭 지킬 것)
+
+- 공개 자료만. 로그인해야 보이는 게시판(에브리타임, SNULife 로그인 영역)은 긁지 않는다. 커뮤니티 글은 주제만 참고하고 문장은 새로 쓴다(나무위키도 주제만, CC BY-NC-SA).
+- 실존 인물 이름·개인정보 금지. NPC에 교수 실명 금지. 게임 학번은 가짜이며 진짜 학번을 넣지 말라고 안내한다.
+- 지도: © OpenStreetMap contributors(ODbL) 표기. 사진은 `photos/photos.json`의 라이선스 표기 유지. 네이버·카카오·구글 거리뷰/3D를 본떠 모델링하지 않는다.
+- 학교 이름은 실제 이름 사용(2026-11-29 사용자 결정), README에 "비공식 팬 프로젝트" 표기.
+
+## 7. 사용자 선호 (Youngjae)
+
+- 승인 묻지 말고 진행. 아이디어를 먼저 내고 인기 웹·스팀 게임 메커니즘을 적극 가져오기. 계속 개선, 끝없는 콘텐츠, 레벨업·칭호, 서울대 재미있는 사실.
+- 테스트는 지금은 최소(스모크), 마지막에 꼼꼼히.
+- 셔틀은 아주 빠르게, 속도 조절은 잘게.
+- Meshy 무료 플랜은 생성 불가, 대신 CC0(Kenney) 또는 Higgsfield.
+- 한국어로 소통.
+
+## 8. 남은 일 (TODO)
+
+- 공개 사이트에서 실서버 멀티플레이 확인(두 기기 접속, 학번 로그인, 부재중 일기).
+- 서버 운영: 신고·차단(지금은 개인 숨기기만), 관리자 공지, 이름 변경, 캐릭터 삭제.
+- 접속자가 많아지면 채널(방) 나누기: Durable Object를 `campus-1`, `campus-2`… 로 나누고 로비에서 고르기.
+- 부재중 캐릭터와 NPC 시스템(npc-mind) 연결: 부재중 캐릭터도 소문·대화에 등장.
+- 공동 보스 전용 모델과 연출, 번개 모임 장소 표시를 지도에.
+- 휴대폰에서 채팅창 배치 다듬기(UI 스레드가 `#net-*` 스타일 정리 예정이었음).
+- 마지막 단계 전체 테스트(사용자 요청: 최종에 꼼꼼히).

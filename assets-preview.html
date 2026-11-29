@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><title>관악 에셋 미리보기</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#cfe3f0;font-family:sans-serif}canvas{display:block}#t{position:fixed;left:12px;top:10px;background:#fffd;padding:6px 10px;border-radius:8px;font-size:13px}</style>
+<div id="t">관악 RPG 로우폴리 에셋 · 드래그로 회전 · <a href="index.html">게임으로</a></div>
+<script src="three.min.js"></script><script src="gltf-loader.js"></script><script src="assets.js"></script>
+<script>
+const A=window.ASSETS,r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(2,devicePixelRatio));r.shadowMap.enabled=true;document.body.appendChild(r.domElement);
+const s=new THREE.Scene();s.background=new THREE.Color("#cfe3f0");s.add(new THREE.HemisphereLight(0xffffff,0x88aa77,0.9));const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(20,40,25);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-40,right:40,top:40,bottom:-40});sun.shadow.mapSize.set(2048,2048);s.add(sun);
+const gnd=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshLambertMaterial({color:"#8fb07a"}));gnd.rotation.x=-Math.PI/2;gnd.receiveShadow=true;s.add(gnd);
+const view=(new URLSearchParams(location.search)).get("v")||"all";
+const cam=new THREE.PerspectiveCamera(40,1,0.1,500);
+const kinds=["fresh","senior","grad","prof","club","staff","admin","tour","hiker"];
+const walkers=[];
+if(view==="people"||view==="all"){kinds.forEach((k,i)=>{const m=A.makePerson(k);m.position.set((i-4)*1.4,0,view==="all"?8:0);s.add(m);walkers.push(m);
+  const c=document.createElement("canvas");c.width=128;c.height=32;const g=c.getContext("2d");g.font="bold 20px sans-serif";g.textAlign="center";g.fillStyle="#123";g.fillText(A.looks[k].label,64,22);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));sp.scale.set(1.6,0.4,1);sp.position.set(m.position.x,2.5,m.position.z);s.add(sp);});}
+if(view==="gate"||view==="all"){const g=A.buildGate();g.position.set(view==="all"?-6:0,0,view==="all"?-25:0);s.add(g);}
+if(view==="bus"||view==="all"){const b=A.buildBus();b.position.set(view==="all"?14:0,1.4,view==="all"?2:0);b.rotation.y=view==="all"?-0.6:0.7;s.add(b);}
+if(view==="extra"){[["#f3a64a","치즈"],["#2b2b2b","까망"],["#ece4d4","삼색이"]].forEach(([c,n],i)=>{const k=A.buildCat(c,n);k.position.set(-3+i*1.2,0,3);k.rotation.y=-Math.PI/2+0.5;s.add(k);if(i===2){k.userData.awake.visible=false;k.userData.sleep.visible=true;}});
+ const car=A.buildCar("#2c4f7c");car.position.set(-4,0,-2);car.rotation.y=0.9;s.add(car);const sc=A.buildScooter();sc.position.set(1,0,-1);sc.rotation.y=-0.8;s.add(sc);
+ [[A.props.vendGeo(),[4,0,-3]],[A.props.rackGeo(),[4,0,1.5]],[A.props.binGeo(),[1.8,0,2.5]],[A.props.benchGeo(),[-0.5,0,-4]],[A.props.lampGeo(),[6.5,0,-1]]].forEach(([g,pp])=>{const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));m.position.set(...pp);m.castShadow=true;s.add(m);});
+ const sh=A.buildShelter();sh.position.set(-1,0,-7);s.add(sh);}
+if(view==="kenney"){const ld=new THREE.GLTFLoader();"abcdefghijklmnopqr".split("").forEach((c,i)=>ld.load("models/kenney/blocky/character-"+c+".glb",g=>{const o=g.scene;o.position.set((i%9-4)*1.3,0,Math.floor(i/9)*-2.5);s.add(o);
+  const cv=document.createElement("canvas");cv.width=64;cv.height=32;const x=cv.getContext("2d");x.font="bold 22px sans-serif";x.fillStyle="#123";x.textAlign="center";x.fillText(c,32,24);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv)}));sp.scale.set(0.8,0.4,1);sp.position.set(o.position.x,2.0,o.position.z);s.add(sp);}));
+ ["sedan","suv","taxi","van","delivery","garbage-truck","hatchback-sports"].forEach((c,i)=>ld.load("models/kenney/cars/"+c+".glb",g=>{const o=g.scene;o.position.set((i-3)*3.2,0,5);s.add(o);}));}
+const preset={kenney:[0,5,16,0,0.8,0],extra:[3,6,13,0,0.8,-1],all:[0,16,34,0,6,-4],people:[0,3,13,0,1.1,0],gate:[25,10,40,8,9,0],bus:[9,5,10,0,1.2,0]}[view];
+let yaw=Math.atan2(preset[0]-preset[3],preset[2]-preset[5]),dist=Math.hypot(preset[0]-preset[3],preset[2]-preset[5]),h=preset[1];const tgt=new THREE.Vector3(preset[3],preset[4],preset[5]);
+let drag=null;addEventListener("pointerdown",e=>drag=e.clientX);addEventListener("pointerup",()=>drag=null);addEventListener("pointermove",e=>{if(drag!==null){yaw-=(e.clientX-drag)*0.01;drag=e.clientX;}});
+function size(){r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();}addEventListener("resize",size);size();
+let t0=performance.now();(function f(now){const dt=(now-t0)/1000;t0=now;cam.position.set(tgt.x+Math.sin(yaw)*dist,h,tgt.z+Math.cos(yaw)*dist);cam.lookAt(tgt);
+ // 걷는 흉내: 제자리에서 다리·팔 흔들기
+ for(const w of walkers){const R=w.userData.rig;R.ph+=dt*6;const a=Math.sin(R.ph)*0.6;R.lL.rotation.x=a;R.lR.rotation.x=-a;R.aL.rotation.x=-a*0.8;R.aR.rotation.x=a*0.8;}
+ r.render(s,cam);requestAnimationFrame(f);})(t0);
+</script>

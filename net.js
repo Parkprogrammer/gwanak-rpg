@@ -101,7 +101,7 @@ const RING = new THREE.RingGeometry(0.55, 0.8, 24); RING.rotateX(-Math.PI / 2);
 const RING_ON = new THREE.MeshBasicMaterial({ color: "#5ed37a", transparent: true, opacity: 0.85, depthWrite: false });
 const RING_OFF = new THREE.MeshBasicMaterial({ color: "#9aa6b2", transparent: true, opacity: 0.45, depthWrite: false });
 const ROLE_NAME = { student: "학부생", grad: "대학원생", prof: "교수", staff: "교직원", hiker: "등산객", driver: "셔틀 기사", cat: "고양이", cook: "식당 조리사" };
-function subOf(c, st) { const r = c.roleName || ROLE_NAME[c.role] || ""; return c.online ? `Lv ${c.lv || 1} ${r}${c.title ? " · " + c.title : ""}` : `💤 ${st && st.what ? st.what : "부재중"}`; }
+function subOf(c, st) { const r = c.roleName || ROLE_NAME[c.role] || ""; const yr = c.sid && /student|grad/.test(c.role) ? c.sid.slice(2, 4) + "학번 " : ""; return c.online ? `${yr}Lv ${c.lv || 1} ${r}${c.title ? " · " + c.title : ""}` : `💤 ${st && st.what ? st.what : "부재중"}`; }
 function mkAvatar(c) {
   const root = new THREE.Group();
   const body = G.person((c.look && c.look.body) || "#3f6fb5"); root.add(body);
@@ -150,11 +150,12 @@ function handle(m) {
       welcomed = true; total = m.total; board = m.top || []; boss = m.boss; meetup = m.meetup;
       for (const c of m.chars || []) upsert(c);
       for (const x of m.chat || []) pushChat(x, true);
-      if (m.you) { me = m.you; setStatus("online"); afterLogin(m); }
+      if (m.you) { me = m.you; remember(me); setStatus("online"); afterLogin(m); }
       else { setStatus("guest"); if (!ST.dismissed) setTimeout(openLobby, 1200); }
       fire("players", players()); fire("board", board); renderEvent(); break;
     }
-    case "created": ST.tok = m.tok; ST.name = m.you.name; saveST(); me = m.you; setStatus("online"); closeLobby(); G.toast(`${me.name}(으)로 관악 월드에 들어왔어요`); saveNow(true); recoveryCard(true); fire("players", players()); break;
+    case "login": ST.tok = m.tok; ST.lastUp = 0; ST.dismissed = 0; saveST(); G.toast(`${m.name}(${m.sid}) 불러오는 중…`); setTimeout(() => location.reload(), 500); break;
+    case "created": ST.tok = m.tok; ST.name = m.you.name; saveST(); me = m.you; remember(me, m.tok); setStatus("online"); closeLobby(); G.toast(`${me.name}(으)로 관악 월드에 들어왔어요`); saveNow(true); recoveryCard(true); fire("players", players()); break;
     case "names": { const el = $("net-namehint"); if (el && m.name === ($("net-name") || {}).value) { el.textContent = m.ok ? "쓸 수 있는 이름이에요" : (m.err || "이미 있는 이름이에요"); el.className = m.ok ? "ok" : "bad"; } break; }
     case "err":
       if (m.code === "bad_token") { delete ST.tok; saveST(); }
@@ -320,6 +321,13 @@ css.textContent = `
 #net-lobby .acts{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}#net-lobby .acts button{border-radius:10px;border:1px solid #ffffff33;background:#26394b;color:#f3ecd9;padding:8px 12px;font:inherit;cursor:pointer}
 #net-lobby .acts .pri{background:#f0b33a;color:#1b2733;border-color:#f0b33a;font-weight:700}
 #net-namehint.ok{color:#8fe0a0}#net-namehint.bad{color:#ff9a8f}#net-namehint{font-size:12px;min-height:16px}
+#net-lobby .tabs{display:flex;gap:4px;margin:8px 0 4px}#net-lobby .tabs button{flex:1;border-radius:10px;border:1px solid #ffffff33;background:#101921;color:#d5cdb8;padding:7px;font:inherit;cursor:pointer}#net-lobby .tabs button.on{background:#26394b;color:#f3ecd9;border-color:#f0b33a}
+#net-lobby label{display:block;margin-top:8px}
+.net-id{margin:8px 0;border-radius:14px;padding:10px 12px;background:linear-gradient(135deg,#f6f1e4,#e4dccb);color:#1b2733;box-shadow:0 2px 10px #0004;font:13px/1.4 'IBM Plex Sans KR',system-ui,sans-serif;max-width:340px}
+.net-id .top{display:flex;justify-content:space-between;font-weight:700;font-size:12px;color:#123f78;border-bottom:2px solid #123f78;padding-bottom:4px}
+.net-id .mid{display:flex;gap:10px;align-items:center;margin-top:8px}.net-id .ph{width:48px;height:60px;border-radius:8px;display:grid;place-items:center;color:#fff;font-size:24px;font-weight:700;flex:none}
+.net-id .nm{font-size:17px;font-weight:700}.net-id .sid{margin-top:6px;font-size:15px;letter-spacing:.5px}.net-id .sid b{font-family:ui-monospace,monospace}
+.net-id .bc{display:flex;height:22px;margin-top:4px}.net-id .bc i{display:block;background:#1b2733;height:100%}.net-id .ft{font-size:10px;color:#5b6570;margin-top:3px}
 #net-players{margin-top:8px}#net-players li{display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-bottom:1px solid #ffffff12}
 #net-players .on{color:#8fe0a0}
 @media (max-width:720px){#net-box{left:auto;bottom:150px;right:8px;width:min(260px,calc(100vw - 120px))}#net-chat{max-height:90px}}
@@ -370,60 +378,97 @@ function renderEvent() {
   const h = $("net-hit"); if (h) h.onclick = hitBoss;
 }
 
-/* 로비: 캐릭터 만들기 / 복구 / 접속자 */
+/* 로비: 새로 입학(캐릭터 만들기) / 학번으로 불러오기 / 학생증 / 접속자 */
 const COLORS = ["#3f6fb5", "#c0504d", "#4f9a5a", "#8064a2", "#e0a030", "#2a9d9b", "#d46a9f", "#333d47"];
 const lob = document.createElement("div"); lob.id = "net-lobby"; lob.hidden = true; document.body.appendChild(lob);
 for (const t of ["keydown", "keyup", "keypress"]) lob.addEventListener(t, stop);
 lob.addEventListener("click", e => { if (e.target === lob) closeLobby(); });
-let nameT = 0;
+let nameT = 0, lobTab = (ST.chars && ST.chars.length) ? "login" : "new";
+const pane = (h) => { lob.innerHTML = `<div class="pane" role="dialog" aria-label="함께하기">${h}</div>`; lob.hidden = false; const c = $("net-close"); if (c) c.onclick = closeLobby; };
+function remember(c, tok) {
+  ST.chars = (ST.chars || []).filter(x => x.id !== c.id); ST.chars.unshift({ id: c.id, sid: c.sid, name: c.name, tok: tok || ST.tok, col: c.look && c.look.body });
+  ST.chars = ST.chars.slice(0, 5); saveST();
+}
+function myDept() { try { const ch = RS() && RS().collect().character; return (ch && (ch.dept || ch.major)) || ""; } catch (e) { return ""; } }
+function sidLabel(c) { return c.sidLabel || (c.role === "prof" ? "교번" : /staff|driver|cook/.test(c.role) ? "사번" : c.role === "hiker" ? "방문증" : c.role === "cat" ? "명찰" : "학번"); }
+function idCard(c) {
+  const sid = c.sid || "----------", bars = sid.replace(/\D/g, "").split("").map((d, i) => `<i style="width:${1 + (+d % 3)}px;margin-right:${1 + ((+d + i) % 2)}px"></i>`).join("");
+  const since = c.created ? new Date(c.created).toLocaleDateString("ko-KR") : "";
+  const kind = c.role === "prof" ? "교원증" : /staff|driver|cook/.test(c.role) ? "직원증" : c.role === "hiker" ? "방문증" : c.role === "cat" ? "고양이 명찰" : "학생증";
+  return `<div class="net-id"><div class="top"><span>관악 월드 ${kind}</span><span>GWANAK</span></div>
+<div class="mid"><div class="ph" style="background:${E((c.look && c.look.body) || "#3f6fb5")}">${E((c.name || "?").slice(0, 1))}</div>
+<div><div class="nm">${E(c.name)}</div><div>${E(c.dept || "소속 미정")}</div><div>${E(c.roleName || ROLE_NAME[c.role] || "")} · Lv ${E(c.lv || 1)}${c.title ? " · " + E(c.title) : ""}</div></div></div>
+<div class="sid"><small>${E(sidLabel(c))}</small> <b>${E(sid)}</b></div><div class="bc">${bars}</div><div class="ft">발급 ${E(since)} · 비공식 게임 신분증</div></div>`;
+}
 function openLobby() {
-  const url = serverURL(); let h;
-  if (!url) h = `<h2>🌐 함께하기</h2><p>아직 연결할 서버가 없어서 혼자 하기로 진행 중이에요. 공개 주소에서 열면 다른 학생들과 같은 캠퍼스에서 만납니다.</p>`;
-  else if (status !== "online" && status !== "guest") h = `<h2>🌐 함께하기</h2><p>서버에 연결하는 중이에요… 연결되지 않아도 혼자 하기는 그대로 됩니다.</p>`;
-  else if (!me) {
+  const url = serverURL();
+  if (!url) return pane(`<h2>🌐 함께하기</h2><p>아직 연결할 서버가 없어서 혼자 하기로 진행 중이에요. 공개 주소에서 열면 다른 학생들과 같은 캠퍼스에서 만납니다.</p><div class="acts"><button type="button" id="net-close">닫기</button></div>`);
+  if (status !== "online" && status !== "guest") return pane(`<h2>🌐 함께하기</h2><p>서버에 연결하는 중이에요… 연결되지 않아도 혼자 하기는 그대로 됩니다.</p><div class="acts"><button type="button" id="net-close">닫기</button></div>`);
+  if (me) return lobbyMe();
+  const mine = (ST.chars || []).filter(x => x.tok);
+  const tabs = `<div class="tabs"><button type="button" data-t="new" class="${lobTab === "new" ? "on" : ""}">🎓 새로 입학</button><button type="button" data-t="login" class="${lobTab === "login" ? "on" : ""}">🔑 학번으로 불러오기</button></div>`;
+  const quick = mine.length ? `<p style="margin-top:10px">이 기기에서 쓰던 캐릭터</p><div class="acts" style="margin-top:4px">${mine.map((x, i) => `<button type="button" data-q="${i}">${E(x.name)} <small>${E(x.sid || "")}</small></button>`).join("")}</div>` : "";
+  if (lobTab === "login") {
+    pane(`<h2>관악 월드</h2>${tabs}<p>입학할 때 받은 학번(교번·사번)과 비밀번호를 넣으면 어느 기기에서든 내 캐릭터와 진행을 불러와요.</p>
+<label>학번<input id="net-sid" inputmode="numeric" maxlength="10" placeholder="2026-12345" autocomplete="username"></label>
+<label>비밀번호 (숫자 4~6자리)<input id="net-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"></label><div id="net-namehint"></div>
+<div class="acts"><button type="button" class="pri" id="net-login">불러오기</button><button type="button" id="net-restore">복구 코드로</button><button type="button" id="net-close">닫기</button></div>${quick}`);
+    const sidI = $("net-sid"); sidI.focus();
+    sidI.oninput = () => { const d = sidI.value.replace(/\D/g, "").slice(0, 9); sidI.value = d.length > 4 ? d.slice(0, 4) + "-" + d.slice(4) : d; };
+    const go = () => send({ t: "login", sid: sidI.value, pin: $("net-pin").value });
+    $("net-login").onclick = go; $("net-pin").onkeydown = e => { if (e.key === "Enter") go(); };
+    $("net-restore").onclick = restoreForm;
+  } else {
     let role = "student", rn = ""; try { const p = RS() && RS().presence(); if (p && p.role) { role = p.role; rn = p.roleName || ""; } } catch (e) {}
-    const col = ST.look && ST.look.body || COLORS[hash(Date.now()) % COLORS.length];
-    h = `<h2>관악 월드에 내 캐릭터 만들기</h2>
-<p>이름을 지으면 캐릭터와 진행이 서버에 저장돼요. 내가 접속하지 않은 동안에도 캐릭터는 자기 일정대로 캠퍼스를 다니고, 다른 학생이 인사나 쪽지를 남기면 돌아왔을 때 일기로 받아요.</p>
-<label>이름 (2~12자)<input id="net-name" maxlength="12" value="${E(ST.name || "")}" placeholder="예: 자하연오리" autocomplete="off"></label><div id="net-namehint"></div>
+    const col = ST.look && ST.look.body || COLORS[hash(Date.now()) % COLORS.length], dept = myDept();
+    pane(`<h2>관악 월드</h2>${tabs}
+<p>이름과 비밀번호를 정하면 <b>학번</b>이 발급되고, 캐릭터와 진행이 서버에 저장돼요. 내가 없는 동안에도 캐릭터는 자기 일정대로 캠퍼스를 다니고, 다른 학생이 남긴 인사·쪽지는 돌아왔을 때 일기로 받아요.</p>
+<label>이름 (2~12자)<input id="net-name" maxlength="12" value="${E(ST.name || "")}" placeholder="예: 자하연오리" autocomplete="off"></label>
+<label>비밀번호 (숫자 4~6자리)<input id="net-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label><div id="net-namehint"></div>
 <p style="margin-top:8px">옷 색깔</p><div class="cols">${COLORS.map(c => `<button type="button" data-c="${c}" style="background:${c}" class="${c === col ? "on" : ""}" aria-label="색 ${c}"></button>`).join("")}</div>
-<p>역할: <b>${E(rn || ROLE_NAME[role] || role)}</b> <small>(게임 안에서 고른 역할을 따라가요)</small></p>
-<p style="font-size:12px">실명·학번·연락처는 이름에 넣지 마세요. 채팅은 모두에게 보입니다.</p>
-<div class="acts"><button type="button" class="pri" id="net-make">만들기</button><button type="button" id="net-restore">다른 기기에서 쓰던 캐릭터</button><button type="button" id="net-later">나중에</button></div>`;
-    lob.innerHTML = `<div class="pane" role="dialog" aria-label="함께하기">${h}</div>`; lob.hidden = false;
+<p>신분: <b>${E(rn || ROLE_NAME[role] || role)}</b>${dept ? ` · ${E(dept)}` : ""} <small>(게임에서 고른 역할을 따라가요)</small></p>
+<p style="font-size:12px">실명·진짜 학번·연락처는 넣지 마세요. 게임 학번은 서버가 겹치지 않게 새로 정해 줍니다. 채팅은 모두에게 보입니다.</p>
+<div class="acts"><button type="button" class="pri" id="net-make">입학하기</button><button type="button" id="net-later">나중에</button></div>${quick}`);
     let pickCol = col; ST.look = { body: pickCol };
     lob.querySelector(".cols").onclick = e => { const b = e.target.closest("button[data-c]"); if (!b) return; pickCol = b.dataset.c; lob.querySelectorAll(".cols button").forEach(x => x.classList.toggle("on", x === b)); };
     const nm = $("net-name"); nm.focus();
     nm.oninput = () => { clearTimeout(nameT); nameT = setTimeout(() => send({ t: "names", name: nm.value }), 350); };
-    nm.onkeydown = e => { if (e.key === "Enter") $("net-make").click(); };
-    $("net-make").onclick = () => { ST.look = { body: pickCol }; saveST(); let pr = {}; try { pr = (RS() && RS().presence()) || {}; } catch (e) {}
-      send({ t: "create", name: nm.value, role: pr.role || role, roleName: pr.roleName, rank: pr.rank, look: ST.look, sched: pr.sched, x: G.P.x, z: G.P.z }); };
-    $("net-restore").onclick = restoreForm; $("net-later").onclick = () => { ST.dismissed = 1; saveST(); closeLobby(); };
-    return;
-  } else {
-    const list = players().sort((a, b) => (b.online - a.online) || (b.lastSeen || 0) - (a.lastSeen || 0)).slice(0, 40);
-    h = `<h2>🌐 관악 월드 · ${E(me.name)}</h2><p>지금 접속 ${list.filter(p => p.online).length + 1}명 · 등록된 캐릭터 ${total}명</p>
+    const make = () => { const pin = $("net-pin").value; if (!/^\d{4,6}$/.test(pin)) { const h = $("net-namehint"); h.textContent = "비밀번호는 숫자 4~6자리예요"; h.className = "bad"; return; }
+      ST.look = { body: pickCol }; ST.name = nm.value; saveST(); let pr = {}; try { pr = (RS() && RS().presence()) || {}; } catch (e) {}
+      send({ t: "create", name: nm.value, pin, role: pr.role || role, roleName: pr.roleName, rank: pr.rank, dept, look: ST.look, sched: pr.sched, x: G.P.x, z: G.P.z }); };
+    $("net-make").onclick = make; $("net-pin").onkeydown = e => { if (e.key === "Enter") make(); };
+    $("net-later").onclick = () => { ST.dismissed = 1; saveST(); closeLobby(); };
+  }
+  lob.querySelector(".tabs").onclick = e => { const b = e.target.closest("button[data-t]"); if (b) { lobTab = b.dataset.t; openLobby(); } };
+  lob.querySelectorAll("button[data-q]").forEach(b => b.onclick = () => { const x = mine[+b.dataset.q]; ST.tok = x.tok; ST.lastUp = 0; saveST(); location.reload(); });
+}
+function lobbyMe() {
+  const list = players().sort((a, b) => (b.online - a.online) || (b.lastSeen || 0) - (a.lastSeen || 0)).slice(0, 40);
+  pane(`<h2>🌐 관악 월드</h2>${idCard({ ...me, lv: (window.__rpg || {}).lv || me.lv })}
+<p>지금 접속 ${list.filter(p => p.online).length + 1}명 · 등록된 캐릭터 ${total}명${me.hasPin === false ? " · <b style='color:#f0b33a'>비밀번호를 정해 두면 학번으로 어디서든 불러올 수 있어요</b>" : ""}</p>
 <h3 style="margin:10px 0 2px;font-size:15px">🏅 순위</h3><ol style="margin:0 0 0 18px;padding:0">${board.map(b => `<li>${E(b.name)} · Lv ${E(b.lv)} ${E(b.roleName || "")}${b.title ? " · " + E(b.title) : ""}${b.likes ? " ♥" + E(b.likes) : ""}</li>`).join("")}</ol>
 <h3 style="margin:10px 0 2px;font-size:15px">사람들</h3><ul id="net-players" style="list-style:none;margin:0;padding:0">${list.map(p => `<li><span class="${p.online ? "on" : ""}">${p.online ? "●" : "○"} ${E(p.name)}</span><span>${E(p.online ? "접속 중" : p.what || "부재중")}</span></li>`).join("") || "<li>아직 아무도 없어요</li>"}</ul>
-<div class="acts"><button type="button" class="pri" id="net-save">지금 서버에 저장</button><button type="button" id="net-code">복구 코드 보기</button><button type="button" id="net-close">닫기</button></div>`;
-  }
-  lob.innerHTML = `<div class="pane" role="dialog" aria-label="함께하기">${h}${!me ? `<div class="acts"><button type="button" id="net-close">닫기</button></div>` : ""}</div>`; lob.hidden = false;
-  const c = $("net-close"); if (c) c.onclick = closeLobby;
-  const s = $("net-save"); if (s) s.onclick = () => { saveNow(true); };
-  const k = $("net-code"); if (k) k.onclick = () => recoveryCard(false);
-  if (me) send({ t: "board" });
+<div class="acts"><button type="button" class="pri" id="net-save">지금 서버에 저장</button><button type="button" id="net-pinset">${me.hasPin === false ? "비밀번호 정하기" : "비밀번호 바꾸기"}</button><button type="button" id="net-code">복구 코드</button><button type="button" id="net-out">다른 캐릭터로</button><button type="button" id="net-close">닫기</button></div>`);
+  $("net-save").onclick = () => saveNow(true);
+  $("net-code").onclick = () => recoveryCard(false);
+  $("net-out").onclick = () => { saveNow(); setTimeout(() => { delete ST.tok; ST.dismissed = 0; lobTab = "login"; saveST(); location.reload(); }, 400); };
+  $("net-pinset").onclick = () => { const a = lob.querySelector(".acts"); a.insertAdjacentHTML("beforebegin", `<label>새 비밀번호 (숫자 4~6자리)<input id="net-pin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>`);
+    const i = $("net-pin2"); i.focus(); i.onkeydown = e => { if (e.key === "Enter") { send({ t: "pin", pin: i.value }); me.hasPin = true; i.parentNode.remove(); } }; };
+  send({ t: "board" });
 }
 function closeLobby() { lob.hidden = true; }
 function restoreForm() {
-  lob.querySelector(".pane").innerHTML = `<h2>다른 기기에서 쓰던 캐릭터</h2><p>그 기기의 함께하기 → 복구 코드 보기에서 나온 코드를 넣어 주세요.</p><input id="net-tok" placeholder="c1234….abcd…" autocomplete="off"><div class="acts"><button type="button" class="pri" id="net-tokgo">불러오기</button><button type="button" id="net-close">취소</button></div>`;
-  $("net-close").onclick = closeLobby;
+  pane(`<h2>복구 코드로 불러오기</h2><p>예전 기기의 함께하기 → 복구 코드에서 나온 코드를 넣어 주세요.</p><input id="net-tok" placeholder="c1234….abcd…" autocomplete="off"><div class="acts"><button type="button" class="pri" id="net-tokgo">불러오기</button><button type="button" id="net-close">취소</button></div>`);
   $("net-tokgo").onclick = () => { const v = $("net-tok").value.trim(); if (!/^c[0-9a-f]{12}\.[0-9a-f]{32}$/.test(v)) return G.toast("코드 모양이 달라요"); ST.tok = v; ST.lastUp = 0; saveST(); location.reload(); };
 }
 function recoveryCard(first) {
-  if (!ST.tok) return;
+  if (!ST.tok || !me) return;
   closeLobby();
-  G.cardOpen("🔑 복구 코드", me && me.name, `<p>${first ? "캐릭터를 만들었어요! " : ""}다른 기기나 브라우저에서 이 캐릭터로 들어가려면 아래 코드를 넣으면 돼요. 비밀번호처럼 남에게 보여 주지 마세요.</p><p style="user-select:all;word-break:break-all;font-family:monospace;background:#0003;padding:6px;border-radius:8px">${E(ST.tok)}</p>`);
-  G.act("복사", () => { try { navigator.clipboard.writeText(ST.tok); G.toast("복사했어요"); } catch (e) {} }, true); G.act("닫기", G.closeCard);
+  G.cardOpen(first ? "🎓 입학을 축하해요!" : "🔑 복구 코드", me.name, `${idCard({ ...me, lv: (window.__rpg || {}).lv || me.lv })}
+<p>${first ? `${E(sidLabel(me))} <b>${E(me.sid)}</b>와 정한 비밀번호로 어느 기기에서든 불러올 수 있어요. 학번을 꼭 적어 두세요.` : "학번·비밀번호를 잊었을 때 쓰는 예비 코드예요."} 비밀번호를 잊으면 아래 복구 코드로 들어갈 수 있어요. 남에게 보여 주지 마세요.</p>
+<details><summary>복구 코드 보기</summary><p style="user-select:all;word-break:break-all;font-family:monospace;background:#0003;padding:6px;border-radius:8px">${E(ST.tok)}</p></details>`);
+  G.act("학번 복사", () => { try { navigator.clipboard.writeText(me.sid); G.toast("학번을 복사했어요"); } catch (e) {} }, true);
+  G.act("복구 코드 복사", () => { try { navigator.clipboard.writeText(ST.tok); G.toast("복사했어요"); } catch (e) {} }); G.act("닫기", G.closeCard);
 }
 
 /* 가까이 있는 사람과 하기 */

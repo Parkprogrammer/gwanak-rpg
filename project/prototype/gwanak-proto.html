@@ -1,0 +1,592 @@
+<title>관악 오픈월드 프로토타입</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+/* 레이아웃: 화면 전체 캔버스 지도 + 왼쪽 위 상태판, 오른쪽 접이식 학기 수첩, 아래 대화창. 지도 하나의 세계관으로 고정한 단일 테마. */
+:root{
+  --ink:#f3ecd9;        /* 패널 글자: 오래된 안내판 크림 */
+  --panel:#1b2733e8;    /* 패널 바탕: 밤 캠퍼스 남색 */
+  --panel-line:#3a4b5c;
+  --amber:#f0b33a;      /* 퀘스트·강조: 셔틀 노선 노랑 */
+  --teal:#5ec2b0;       /* 체력·좋음 */
+  --rose:#e9776b;       /* 경고 */
+  --muted:#a7b3bd;
+  --display:"Do Hyeon","IBM Plex Sans KR",system-ui,sans-serif;
+  --body:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+[hidden]{display:none!important}
+body{background:#22313d;color:var(--ink);font-family:var(--body);overflow:hidden;margin:0}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.panel{background:var(--panel);border:1px solid var(--panel-line);border-radius:10px;backdrop-filter:blur(4px)}
+#hud{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:max(10px,env(safe-area-inset-left,0px));padding:10px 12px;width:230px;display:flex;flex-direction:column;gap:7px;font-size:12.5px}
+#hud h1{font-family:var(--display);font-weight:400;font-size:20px;margin:0;letter-spacing:.5px;line-height:1.1}
+#hud .sub{color:var(--muted);font-size:11px}
+#clock{font-family:var(--display);font-size:26px;font-variant-numeric:tabular-nums;line-height:1}
+.bar{height:7px;background:#ffffff18;border-radius:4px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--teal);transition:width .2s}
+.row{display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
+.btns{display:flex;gap:5px;flex-wrap:wrap}
+button{font:inherit;font-size:12px;color:var(--ink);background:#ffffff12;border:1px solid var(--panel-line);border-radius:6px;padding:4px 8px;cursor:pointer}
+button:hover{background:#ffffff22}
+button:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+button.on{background:var(--amber);color:#1b2733;border-color:var(--amber)}
+#side{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));width:290px;max-height:calc(100% - 140px);overflow:auto;padding:10px 12px;font-size:12.5px;display:flex;flex-direction:column;gap:10px}
+#side h2{font-family:var(--display);font-weight:400;font-size:16px;margin:0 0 4px;color:var(--amber);letter-spacing:.5px}
+#side ul{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:3px}
+#side li.done{color:var(--muted);text-decoration:line-through}
+#side li.miss{color:var(--rose)}
+.post{border-top:1px dashed var(--panel-line);padding:5px 0 0;margin-top:5px}
+.post b{color:var(--teal);font-weight:600;font-size:11px}
+.post .t{color:var(--muted);font-size:10.5px;float:right}
+#dex{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#dex div{background:#ffffff10;border-radius:5px;padding:4px 2px;text-align:center;font-size:10.5px}
+#dex div.got{background:#f0b33a30;color:var(--amber)}
+#sideToggle{display:none}
+#dialog{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(620px,calc(100% - 24px));padding:12px 14px;font-size:14px;line-height:1.55}
+#dialog .who{font-family:var(--display);font-size:17px;color:var(--amber)}
+#dialog .who small{font-family:var(--body);font-size:11.5px;color:var(--muted);margin-left:6px}
+#dialog .acts{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));padding:6px 12px;font-size:12.5px;pointer-events:none}
+#toasts{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+.toast{background:var(--amber);color:#1b2733;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600;animation:tin .25s ease-out}
+@keyframes tin{from{transform:translateY(-8px);opacity:.3}}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}}
+kbd{font-family:var(--body);background:#ffffff1c;border-radius:4px;padding:0 4px;font-size:11px}
+.note{color:var(--muted);font-size:10.5px;line-height:1.45}
+@media (max-width:760px){
+  #hud{width:auto;right:max(10px,env(safe-area-inset-right,0px));padding:8px 10px;gap:5px}
+  #hud .sub,#hud .keys{display:none}
+  #side{top:auto;bottom:calc(64px + env(safe-area-inset-bottom,0px));left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));width:auto;max-height:45%}
+  #sideToggle{display:inline-block}
+  #dialog{bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+}
+</style>
+
+<canvas id="game" aria-label="관악대학교 캠퍼스 지도"></canvas>
+
+<div id="hud" class="panel">
+  <div><h1>관악 오픈월드</h1><div class="sub">프로토타입 0단계 · 가칭 관악대학교</div></div>
+  <div class="row"><span id="clock">08:40</span><span id="day" style="align-self:end;color:var(--muted)">3월 1주 월</span></div>
+  <div><div class="row"><span>체력</span><span id="stv">100</span></div><div class="bar"><i id="stb" style="width:100%"></i></div></div>
+  <div class="row"><span>학점</span><span id="gpa">3.00</span></div>
+  <div class="row"><span>인맥</span><span id="rep">0</span></div>
+  <div class="row"><span>관악페이</span><span id="pay">20,000원</span></div>
+  <div class="row"><span>위치</span><span id="where" style="text-align:right">정문</span></div>
+  <div class="btns">
+    <button id="sp0" type="button">일시정지</button><button id="sp1" type="button" class="on">×1</button><button id="sp4" type="button">×4</button>
+    <button id="zin" type="button" aria-label="확대">＋</button><button id="zout" type="button" aria-label="축소">－</button>
+    <button id="sideToggle" type="button">수첩</button>
+  </div>
+  <div class="note keys"><kbd>WASD</kbd> 이동 · <kbd>E</kbd> 대화/셔틀 · 지도 클릭으로도 이동. 게임 1분 = 실제 1초.</div>
+</div>
+
+<div id="side" class="panel">
+  <section><h2>오늘 할 일</h2><ul id="todo"></ul></section>
+  <section><h2>소문 레이더</h2><div id="rumors"></div></section>
+  <section><h2>관악당 피드</h2><div id="feed"></div></section>
+  <section><h2>도감</h2><div id="dex"></div></section>
+  <section class="note">건물 배치와 동 번호는 기획용 예시이며 실측 지도가 아닙니다. 다음 단계에서 OpenStreetMap 외곽선과 수치표고로 교체합니다. 등장인물은 모두 가상 인물입니다.</section>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+<div id="hint" class="panel" hidden></div>
+<div id="dialog" class="panel" hidden role="dialog" aria-live="polite"><div class="who" id="dwho"></div><div id="dtext"></div><div class="acts" id="dacts"></div></div>
+
+<script>
+"use strict";
+/* ───────── 세계: 기획용 배치(실측 아님), 단위 m ───────── */
+const WW=2000, WH=1500;
+const sm=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+function elev(x,y){
+  return 35 + 115*sm(620,1450,y)*(0.5+0.5*sm(350,1500,x))
+       + 70*sm(1300,1500,y)*sm(500,1000,x)*(1-sm(1150,1450,x))
+       + 28*sm(1450,1900,x)*sm(650,1050,y)
+       + 5*Math.sin(x/85)*Math.cos(y/120);
+}
+const NODES={G:[230,215],N1:[420,270],N2:[610,305],N3:[800,330],N4:[1000,380],N5:[1250,430],N6:[1550,510],N7:[1800,610],E:[1970,610],
+  C1:[500,470],C2:[650,575],C3:[800,625],C4:[1000,660],C5:[1200,710],C6:[1450,810],C7:[1700,900],
+  W1:[330,640],W2:[390,800],W3:[300,960],S1:[640,850],S2:[860,980],S3:[1050,1080],S4:[1250,1170],S5:[1400,1235],S6:[1560,1140],S7:[1660,1040],M1:[900,1380]};
+const EDGES="G-N1 N1-N2 N2-N3 N3-N4 N4-N5 N5-N6 N6-N7 N7-E N1-C1 N2-C1 C1-C2 C2-C3 C3-C4 C4-C5 C5-C6 C6-C7 C7-N6 N4-C4 N5-C5 C1-W1 W1-W2 W2-W3 W2-S1 C2-S1 S1-S2 C3-S2 S2-S3 S3-S4 S4-S5 S5-S6 S6-S7 S7-C6 C5-S4 S2-M1 W3-S1 C6-S6".split(" ").map(s=>s.split("-"));
+const ADJ={};for(const k in NODES)ADJ[k]=[];
+for(const [a,b] of EDGES){const [ax,ay]=NODES[a],[bx,by]=NODES[b];const d=Math.hypot(bx-ax,by-ay);const dh=elev(bx,by)-elev(ax,ay);
+  ADJ[a].push([b,d*(1+Math.max(0,dh)/d*7)]);ADJ[b].push([a,d*(1+Math.max(0,-dh)/d*7)]);}
+// kind: lecture food library admin dorm art club lab out
+const B=[
+ {id:"60",name:"60동 행정관",x:450,y:330,w:70,h:46,f:4,k:"admin"},
+ {id:"58",name:"58동 경영대",x:640,y:385,w:84,h:46,f:6,k:"lecture"},
+ {id:"62",name:"62동 중앙도서관",x:520,y:545,w:92,h:70,f:6,k:"library"},
+ {id:"63",name:"63동 학생회관",x:610,y:670,w:70,h:50,f:4,k:"food",food:"학생회관 식당"},
+ {id:"109",name:"109동 자하연식당",x:870,y:720,w:52,h:40,f:3,k:"food",food:"자하연식당"},
+ {id:"1",name:"1동 인문대",x:250,y:590,w:60,h:40,f:4,k:"lecture"},
+ {id:"7",name:"7동 인문대",x:310,y:720,w:58,h:40,f:4,k:"lecture"},
+ {id:"16",name:"16동 사회대",x:450,y:870,w:72,h:48,f:5,k:"lecture"},
+ {id:"49",name:"49동 미대",x:220,y:1010,w:60,h:48,f:4,k:"art"},
+ {id:"54",name:"54동 음대",x:340,y:1075,w:60,h:46,f:4,k:"art"},
+ {id:"75",name:"75동 문화관",x:690,y:930,w:68,h:46,f:3,k:"club"},
+ {id:"500",name:"500동 자연대",x:1010,y:575,w:84,h:48,f:5,k:"lecture"},
+ {id:"25",name:"25동 자연대",x:1110,y:780,w:62,h:46,f:5,k:"lecture"},
+ {id:"27",name:"27동 자연대",x:960,y:820,w:56,h:40,f:4,k:"lab"},
+ {id:"302",name:"302동 공대",x:1290,y:1255,w:72,h:50,f:8,k:"lecture",food:"302동 식당"},
+ {id:"301",name:"301동 공대",x:1430,y:1310,w:82,h:60,f:11,k:"lab"},
+ {id:"311",name:"311동 공대",x:1580,y:1215,w:60,h:40,f:5,k:"lecture"},
+ {id:"RP",name:"연구공원",x:1730,y:1110,w:84,h:58,f:6,k:"lab"},
+ {id:"919",name:"919동 관악사",x:1730,y:830,w:62,h:40,f:8,k:"dorm",food:"기숙사 식당"},
+ {id:"921",name:"921동 관악사",x:1810,y:925,w:52,h:40,f:10,k:"dorm"},
+ {id:"GATE",name:"정문 밖",x:150,y:190,w:10,h:10,f:0,k:"out",hidden:true,node:"G"},
+ {id:"NOKDU",name:"녹두거리",x:1985,y:610,w:10,h:10,f:0,k:"out",hidden:true,node:"E"},
+];
+const BM={};B.forEach(b=>{BM[b.id]=b;if(!b.node){let best=null,bd=1e9;for(const k in NODES){const d=Math.hypot(NODES[k][0]-b.x,NODES[k][1]-b.y);if(d<bd){bd=d;best=k}}b.node=best;}b.occ=0;});
+const GREENS=[{name:"버들골",x:880,y:1070,rx:120,ry:60},{name:"대운동장",x:840,y:220,rx:110,ry:55,field:true}];
+const POND={x:770,y:705,rx:46,ry:26};
+const FOODS=B.filter(b=>b.food);
+const LECTS=B.filter(b=>b.k==="lecture"||b.k==="lab"||b.k==="art");
+
+function route(from,to){ // Dijkstra over ~30 nodes
+  const dist={},prev={},Q=new Set(Object.keys(NODES));for(const k of Q)dist[k]=Infinity;dist[from]=0;
+  while(Q.size){let u=null;for(const k of Q)if(u===null||dist[k]<dist[u])u=k;Q.delete(u);if(u===to)break;
+    for(const [v,w] of ADJ[u])if(Q.has(v)&&dist[u]+w<dist[v]){dist[v]=dist[u]+w;prev[v]=u;}}
+  const p=[];let c=to;while(c){p.unshift(c);c=prev[c];}return p[0]===from?p:[from,to];
+}
+function nearestNode(x,y){let best=null,bd=1e9;for(const k in NODES){const d=Math.hypot(NODES[k][0]-x,NODES[k][1]-y);if(d<bd){bd=d;best=k}}return best;}
+
+/* ───────── 랜덤(시드 고정) ───────── */
+let seed=20260302;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+const pick=a=>a[Math.floor(rnd()*a.length)];
+
+/* ───────── 시간 ───────── */
+let tmin=8*60+40; // 게임 분, 0=1일차 00:00
+let speed=1;
+const hourOf=()=>(tmin%1440)/60, dayIdx=()=>Math.floor(tmin/1440);
+const DAYN=["월","화","수","목","금","토","일"];
+const fmt=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(Math.floor(m%60)).padStart(2,"0")};
+
+/* ───────── NPC ───────── */
+const ARCH={
+ fresh:{label:"새내기",color:"#ffd36b",n:22,speed:72},
+ senior:{label:"고학번",color:"#9fb7ff",n:14,speed:60},
+ grad:{label:"대학원생",color:"#c49bff",n:10,speed:66},
+ prof:{label:"교수",color:"#ff9d7a",n:6,speed:55},
+ club:{label:"동아리 회장",color:"#7fe0a6",n:5,speed:74},
+ staff:{label:"식당 직원",color:"#e6e6e6",n:6,speed:58},
+ tour:{label:"관광객",color:"#ff8fc4",n:5,speed:50},
+};
+const FAM="김이박최정강조윤장임한오서신권황안송류홍".split("");
+const GIV=["하늘","도윤","서연","지호","민준","예린","유나","시우","하린","준서","다은","현우","소율","태오","가온","나래","은호","라온","보미","건우","채아","지안","로운","세빈"];
+const npcs=[];let nid=0;
+function mkSched(a){
+  const s=[];const put=(h0,h1,b)=>s.push({h0,h1,b});
+  const lect=()=>pick(LECTS).id, food=()=>pick(FOODS).id;
+  const home=rnd()<0.55?pick(["919","921"]):pick(["GATE","NOKDU"]);
+  if(a==="fresh"||a==="senior"){
+    const c=[9,11,14,16].filter(()=>rnd()<0.6);if(!c.length)c.push(11);
+    put(0,8+rnd()*1.3,home);
+    c.forEach(h=>put(h-0.15,h+1.3,lect()));
+    put(12,13,"LUNCH");put(18,19,rnd()<0.5?food():"NOKDU");
+    put(19.2,22,a==="senior"?"62":pick(["75","63","62","NOKDU"]));put(22.5,24,home);
+  }else if(a==="grad"){
+    const lab=pick(["301","RP","27","311"]);put(0,9.5+rnd(),pick(["919","921","NOKDU"]));put(10,24,lab);put(12,12.8,"LUNCH");put(18,18.7,lab==="27"?"109":"302");
+  }else if(a==="prof"){
+    const of=pick(LECTS).id;put(0,9.5,"GATE");put(9.5,18+rnd()*2,of);put(14,15.3,lect());put(12,13,"LUNCH");put(19,24,"GATE");
+  }else if(a==="club"){
+    put(0,10,pick(["919","NOKDU"]));put(10.5,12,"63");put(12,13,"LUNCH");put(13,17,pick(["75","63"]));put(17,23,"75");put(23,24,"NOKDU");
+  }else if(a==="staff"){
+    const f=food();put(0,7.5,"GATE");put(7.5,20,f);put(20.5,24,"GATE");
+  }else if(a==="tour"){
+    put(0,10+rnd()*3,"GATE");put(10+rnd()*3,14+rnd()*2,"WANDER");put(16,24,"GATE");
+  }
+  return s;
+}
+for(const a in ARCH)for(let i=0;i<ARCH[a].n;i++){
+  const n={id:nid++,arch:a,name:(a==="prof"?pick(FAM)+" 교수":pick(FAM)+pick(GIV)),x:0,y:0,path:[],loc:null,dest:null,vis:false,
+    sched:mkSched(a),rum:new Set(),rel:0,talked:-1,quest:null,said:null,sayT:0,wander:0,pref:pick(FOODS).id,met:false};
+  const b=BM[slotTarget(n)]||BM.GATE;n.loc=b.id;b.occ++;n.x=b.x;n.y=b.y;npcs.push(n);
+}
+function slotTarget(n){
+  const h=hourOf();let t=null;
+  for(const s of n.sched)if(h>=s.h0&&h<s.h1)t=s.b; // 뒤에 있는 칸이 우선
+  if(t==="LUNCH"){const r=activeRumor();t=(r&&n.rum.has(r.id))?r.food:n.pref;}
+  if(t===null){t=n.loc&&n.loc!=="WANDER"?n.loc:"GATE";}
+  return t;
+}
+const CATS=[{name:"치즈",color:"#f3a64a",hx:790,hy:680},{name:"까망",color:"#2a2a2a",hx:880,hy:1050},{name:"삼색이",color:"#e9e2d2",hx:520,hy:620}].map(c=>({...c,x:c.hx,y:c.hy,tx:c.hx,ty:c.hy,nap:0,aff:0}));
+
+/* ───────── 셔틀 ───────── */
+const BUS_ROUTE=["G","N1","N2","N3","N4","N5","C5","S4","S5"];
+const STOPS={G:"정문",N2:"경영대 앞",N5:"자연대 앞",S5:"301동 앞"};
+const buses=[0,4].map(i=>({seg:i,t:0,dir:1,wait:0,x:0,y:0}));
+function busStep(bus,dt){
+  if(bus.wait>0){bus.wait-=dt;return}
+  let i=bus.seg,j=i+bus.dir;if(j<0||j>=BUS_ROUTE.length){bus.dir*=-1;j=i+bus.dir;}
+  const [ax,ay]=NODES[BUS_ROUTE[i]],[bx,by]=NODES[BUS_ROUTE[j]];const L=Math.hypot(bx-ax,by-ay);
+  bus.t+=dt*150/L;
+  if(bus.t>=1){bus.t=0;bus.seg=j;if(STOPS[BUS_ROUTE[j]])bus.wait=6;}
+  const t=Math.min(1,bus.t);const k=BUS_ROUTE[bus.seg],[cx,cy]=NODES[k];
+  if(bus.t===0){bus.x=cx;bus.y=cy}else{bus.x=ax+(bx-ax)*t;bus.y=ay+(by-ay)*t;}
+}
+buses.forEach(b=>{const [x,y]=NODES[BUS_ROUTE[b.seg]];b.x=x;b.y=y;});
+
+/* ───────── 소문 ───────── */
+const rumors=[];let rid=0;
+function seedRumor(){
+  const f=pick(FOODS);const r={id:rid++,food:f.id,text:`오늘 점심 ${f.food} 특식 나온대`,day:dayIdx(),born:tmin};
+  rumors.push(r);
+  const pool=npcs.filter(n=>n.arch!=="tour");for(let i=0;i<3;i++)pick(pool).rum.add(r.id);
+  post("익명",`${r.text}?? 아는 사람`);
+}
+const activeRumor=()=>{for(let i=rumors.length-1;i>=0;i--)if(rumors[i].day===dayIdx())return rumors[i];return null};
+
+/* ───────── 플레이어 ───────── */
+const P={x:255,y:250,st:100,gpa:3.0,rep:0,pay:20000,inside:null,riding:null,mt:null,walkFlag:true,dexB:new Set(),dexF:new Set(),dexC:new Set(),badges:new Set(),rum:new Set(),quests:[],classes:[],ateMeal:{}};
+function newDayClasses(){
+  const opts=[["일반화학","500"],["공학수학","302"],["대학글쓰기","1"],["경제원론","16"],["미술의 이해","49"],["물리학실험","27"],["경영학원론","58"],["철학개론","7"]];
+  const a=pick(opts);let b=pick(opts);while(b===a)b=pick(opts);
+  P.classes=[{h:10,name:a[0],b:a[1],st:"todo",prof:null},{h:14,name:b[0],b:b[1],st:"todo",prof:null}];
+  const profs=npcs.filter(n=>n.arch==="prof");P.classes.forEach((c,i)=>c.prof=profs[(dayIdx()*2+i)%profs.length]);
+}
+newDayClasses();
+
+/* ───────── 이벤트, 피드, 토스트 ───────── */
+const feed=[];
+function post(who,txt){feed.unshift({who,txt,t:fmt(tmin)});if(feed.length>14)feed.pop();renderSide();}
+function toast(t){const el=document.createElement("div");el.className="toast";el.textContent=t;document.getElementById("toasts").appendChild(el);setTimeout(()=>el.remove(),2600);}
+function badge(id,label){if(P.badges.has(id))return;P.badges.add(id);toast("업적 배지: "+label);post("관악당봇",`누군가 '${label}' 배지를 땄습니다`);}
+
+/* ───────── 대사 ───────── */
+const LINES={
+ fresh:["{bld} 어디예요? 지도 봐도 모르겠어요","학식 {food} 가봤어요? 줄이 장난 아니던데","선배... 아니 동기시죠? 반가워요!","동아리 박람회 어디서 해요?","정문에서 여기까지 걸어왔는데 다리가 사라졌어요"],
+ senior:["졸업요건 계산하다 교양 2학점 모자란 걸 알았어","라떼는 셔틀 줄이 정문까지 섰어","중도 3층 창가 자리는 8시 전에 가야 돼","공대 언덕은 셔틀 타. 진심이야","족보? 그런 건 성실함 앞에 무력해"],
+ grad:["마감이 내일인데 실험이 아직 안 돌아가","끼니는 샌드위치로 때우는 중","연구실 컨택? 교수님 메일은 짧게 써","301동 엘리베이터는 인내심 테스트야","지도교수님이 '간단한 수정'이라고 하셨어. 불안해"],
+ prof:["이번 주 퀴즈는 예고 없이 봅니다","질문은 언제든 연구실로 오세요","오늘 수업 내용이 시험에 나올 수도 있고 아닐 수도 있어요","학회 출장 때문에 다음 주는 보강합니다"],
+ club:["우리 동아리 오늘 저녁 문화관에서 공연해!","신입 부원 모집 중이야. 관심 있어?","축제 부스 준비 도와줄 사람 구해","뒷풀이는 녹두거리에서!"],
+ staff:["오늘 메뉴는 제육볶음이에요","식판은 저쪽에 반납해 주세요","단골이네? 밥 조금 더 줄게요","12시 10분이 제일 붐벼요"],
+ tour:["정문 조형물 앞에서 사진 좀 찍어줄래요?","캠퍼스가 이렇게 넓은 줄 몰랐어요","박물관은 어느 쪽이에요?"],
+};
+const CHAT=["과제 다 했어?","오늘 휴강이래!","{food} 갈래?","중도 만석이래","셔틀 놓쳤어...","내일 퀴즈 있대","고양이 봤어?"];
+function fill(s){return s.replace("{bld}",pick(LECTS).name).replace("{food}",pick(FOODS).food);}
+
+/* ───────── 입력 ───────── */
+const keys={};
+addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==="e"||e.key===" "){interact();e.preventDefault();}if(e.key==="Escape")closeDialog();});
+addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false});
+const cv=document.getElementById("game"),ctx=cv.getContext("2d");
+let zoom=innerWidth<760?0.75:1.05,camX=P.x,camY=P.y,DPR=1;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);cv.width=innerWidth*DPR;cv.height=innerHeight*DPR;}
+addEventListener("resize",resize);resize();
+const toWorld=(sx,sy)=>[(sx-innerWidth/2)/zoom+camX,(sy-innerHeight/2)/zoom+camY];
+cv.addEventListener("pointerdown",e=>{const [x,y]=toWorld(e.clientX,e.clientY);
+  // 가까운 NPC/고양이를 누르면 대화
+  const t=nearestTalkable(x,y,26/zoom+8);if(t&&Math.hypot(t.x-P.x,t.y-P.y)<60){openTalk(t);return}
+  if(P.riding)return;P.mt=[Math.max(5,Math.min(WW-5,x)),Math.max(5,Math.min(WH-5,y))];});
+cv.addEventListener("wheel",e=>{zoom=Math.max(0.35,Math.min(2.6,zoom*(e.deltaY<0?1.12:0.89)));e.preventDefault();},{passive:false});
+const $=id=>document.getElementById(id);
+$("zin").onclick=()=>zoom=Math.min(2.6,zoom*1.2);$("zout").onclick=()=>zoom=Math.max(0.35,zoom/1.2);
+function setSpeed(s){speed=s;["sp0","sp1","sp4"].forEach(id=>$(id).classList.remove("on"));$(s===0?"sp0":s===1?"sp1":"sp4").classList.add("on");}
+$("sp0").onclick=()=>setSpeed(0);$("sp1").onclick=()=>setSpeed(1);$("sp4").onclick=()=>setSpeed(4);
+$("sideToggle").onclick=()=>{$("side").hidden=!$("side").hidden};
+if(innerWidth<760)$("side").hidden=true;
+
+/* ───────── 상호작용 ───────── */
+function nearestTalkable(x,y,r){let best=null,bd=r;for(const n of npcs)if(n.vis){const d=Math.hypot(n.x-x,n.y-y);if(d<bd){bd=d;best=n}}
+  for(const c of CATS){const d=Math.hypot(c.x-x,c.y-y);if(d<bd){bd=d;best=c}}return best;}
+function nearStop(){for(const k in STOPS){const [x,y]=NODES[k];if(Math.hypot(P.x-x,P.y-y)<35)return k}return null}
+function busAt(k){const [x,y]=NODES[k];return buses.find(b=>b.wait>0&&Math.hypot(b.x-x,b.y-y)<4)}
+function interact(){
+  if(!$("dialog").hidden){closeDialog();return}
+  if(P.riding){const b=P.riding;const k=BUS_ROUTE[b.seg];if(b.wait>0&&STOPS[k]){P.riding=null;P.x=b.x+14;P.y=b.y+10;toast(STOPS[k]+" 하차");}else toast("정류장에서만 내릴 수 있어요");return}
+  const k=nearStop();if(k){const b=busAt(k);if(b){P.riding=b;P.walkFlag=false;P.mt=null;toast("셔틀 탑승. 정류장에서 E로 하차");badge("bus","셔틀 첫 탑승");return}}
+  const t=nearestTalkable(P.x,P.y,45);if(t)openTalk(t);
+}
+function closeDialog(){$("dialog").hidden=true;}
+function openTalk(t){
+  const d=$("dialog"),who=$("dwho"),tx=$("dtext"),acts=$("dacts");acts.innerHTML="";d.hidden=false;
+  const add=(label,fn)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=fn;acts.appendChild(b);};
+  if(!t.arch){ // 고양이
+    who.innerHTML=`${t.name} <small>교내 고양이 · 호감도 ${t.aff}</small>`;
+    tx.textContent=t.nap>0?"(햇볕 아래에서 자고 있다. 꼬리만 살짝 움직인다.)":"냐아. (당신의 가방 냄새를 맡는다.)";
+    if(!P.dexC.has(t.name)){P.dexC.add(t.name);toast("고양이 도감: "+t.name);if(P.dexC.size===3)badge("cats","고양이 3마리 만남");}
+    add("쓰다듬기",()=>{t.aff++;tx.textContent="골골골... 호감도가 올랐다.";checkQuests("cat",t.name);});
+    add("닫기",closeDialog);renderSide();return;
+  }
+  const A=ARCH[t.arch];who.innerHTML=`${t.name} <small>${A.label}${t.rel?` · 친밀도 ${t.rel}`:""}</small>`;
+  let line;
+  const cls=P.classes.find(c=>c.prof===t);
+  if(cls&&cls.st==="miss")line="지난 "+cls.name+" 시간에 안 보이던데요? 다음엔 꼭 와요.";
+  else if(cls&&cls.st==="done")line=cls.name+" 수업 잘 들었죠? 출석 성실해서 좋네요.";
+  else if(t.talked===dayIdx())line=pick(["또 만났네!","아까 얘기한 거 기억하지?","오늘 자주 보네"]);
+  else line=fill(pick(LINES[t.arch]));
+  const r=activeRumor();
+  if(r&&t.rum.has(r.id)&&!P.rum.has(r.id)){line+=" 아 그리고, "+r.text+"!";P.rum.add(r.id);toast("소문을 들었다");badge("rumor","첫 소문 듣기");}
+  tx.textContent=line;
+  if(!t.met){t.met=true;P.rep+=1;}
+  if(t.talked!==dayIdx()){t.talked=dayIdx();t.rel++;}
+  if(r&&P.rum.has(r.id)&&!t.rum.has(r.id)&&t.arch!=="tour")add("소문 전하기",()=>{t.rum.add(r.id);P.rep+=1;tx.textContent="진짜? 점심에 거기 가봐야겠다. 고마워!";acts.innerHTML="";add("닫기",closeDialog);renderSide();});
+  if(!t.quest&&t.arch!=="tour"&&t.arch!=="staff"&&rnd()<0.6&&P.quests.filter(q=>!q.done).length<3){
+    const q=makeQuest(t);add("부탁 들어주기",()=>{t.quest=q;P.quests.push(q);tx.textContent=q.ask;toast("퀘스트: "+q.title);acts.innerHTML="";add("닫기",closeDialog);renderSide();});
+  }
+  add("닫기",closeDialog);renderSide();
+}
+function makeQuest(n){
+  const tp=rnd();
+  if(tp<0.45){let b=pick(LECTS);while(Math.hypot(b.x-n.x,b.y-n.y)<300)b=pick(LECTS);
+    return {from:n,type:"deliver",target:b.id,title:`${b.name}에 노트 전달`,ask:`${b.name}에 이 노트 좀 전해줄래? 나 지금 거기까지 갈 체력이 없어.`,reward:[2,3000]};}
+  if(tp<0.75){const c=pick(CATS);return {from:n,type:"cat",target:c.name,title:`고양이 ${c.name} 찾기`,ask:`${c.name} 오늘 아무도 못 봤대. 혹시 보면 쓰다듬어 주고 와줘.`,reward:[2,0]};}
+  const f=pick(FOODS);return {from:n,type:"food",target:f.id,title:`${f.food} 메뉴 정찰`,ask:`밥 시간에 ${f.food} 가서 오늘 메뉴 어떤지 좀 봐줘. 줄 길면 안 갈래.`,reward:[1,2000]};
+}
+function checkQuests(type,target){
+  for(const q of P.quests)if(!q.done&&q.type===type&&q.target===target){q.done=true;P.rep+=q.reward[0];P.pay+=q.reward[1];q.from.rel+=2;
+    toast("퀘스트 완료: "+q.title);post(q.from.name.slice(0,1)+"○○",pick(["부탁 들어준 사람 진짜 고마워요","관악 인류애 충전 완료","이 학교에 천사가 있다"]));
+    if(P.quests.filter(x=>x.done).length>=3)badge("helper","부탁 3개 해결");}
+}
+
+/* ───────── 시뮬레이션 ───────── */
+let lastMin=Math.floor(tmin),chatCD=0;
+function npcLeave(n){const b=BM[n.loc];if(b){n.x=b.hidden?NODES[b.node][0]:b.x;n.y=b.hidden?NODES[b.node][1]:b.y+b.h/2;b.occ=Math.max(0,b.occ-1);}n.loc=null;n.vis=true;}
+function npcGo(n,target){
+  if(target==="WANDER"){const k=pick(Object.keys(NODES).filter(k=>k!=="E"));n.dest="WANDER";n.path=route(nearestNode(n.x,n.y),k).map(k=>NODES[k].slice());return}
+  const b=BM[target];if(!b)return;n.dest=target;
+  const p=route(nearestNode(n.x,n.y),b.node).map(k=>NODES[k].slice());if(!b.hidden)p.push([b.x,b.y+b.h/2-2]);
+  // 같은 길을 걸어도 겹치지 않게 살짝 흩뜨림
+  p.forEach(q=>{q[0]+=(rnd()-.5)*14;q[1]+=(rnd()-.5)*14});n.path=p;
+}
+function npcMinute(n){
+  const t=slotTarget(n);
+  if(n.loc===t||n.dest===t)return;
+  if(n.loc&&n.loc!==t)npcLeave(n);
+  npcGo(n,t);
+}
+function moveToward(o,tx,ty,spd,dt){const dx=tx-o.x,dy=ty-o.y,d=Math.hypot(dx,dy);if(d<1e-3)return true;
+  const sl=(elev(o.x+dx/d*5,o.y+dy/d*5)-elev(o.x,o.y))/5;const f=1/(1+Math.max(0,sl)*9);const s=spd*f*dt;
+  if(s>=d){o.x=tx;o.y=ty;return true}o.x+=dx/d*s;o.y+=dy/d*s;return false;}
+function simStep(dt){ // dt: 게임 분
+  tmin+=dt;
+  const m=Math.floor(tmin);
+  while(lastMin<m){lastMin++;onMinute(lastMin);}
+  for(const n of npcs){
+    if(n.loc)continue;
+    if(n.path.length){const [tx,ty]=n.path[0];if(moveToward(n,tx,ty,ARCH[n.arch].speed,dt))n.path.shift();}
+    else if(n.dest==="WANDER"){if(rnd()<0.02*dt)npcGo(n,"WANDER");}
+    else if(n.dest){const b=BM[n.dest];n.loc=n.dest;n.dest=null;n.vis=false;b.occ++;if(b.hidden){}}
+  }
+  // 바깥에서 마주친 NPC끼리 소문 전파
+  const r=activeRumor();
+  if(r){const vis=npcs.filter(n=>n.vis);for(let i=0;i<vis.length;i++)for(let j=i+1;j<vis.length;j++){const a=vis[i],b=vis[j];
+    if(Math.abs(a.x-b.x)<18&&Math.abs(a.y-b.y)<18&&(a.rum.has(r.id)!==b.rum.has(r.id))&&rnd()<0.25*dt){a.rum.add(r.id);b.rum.add(r.id);}}}
+  for(const b of buses)busStep(b,dt);
+  for(const c of CATS){const h=hourOf();if(c.nap>0){c.nap-=dt;continue}
+    if(moveToward(c,c.tx,c.ty,25,dt)){if(rnd()<0.3&&h>11&&h<16)c.nap=20+rnd()*40;else{c.tx=c.hx+(rnd()-.5)*140;c.ty=c.hy+(rnd()-.5)*100;}}}
+  // 군중 잡담 말풍선
+  chatCD-=dt;if(chatCD<=0){chatCD=3+rnd()*4;const near=npcs.filter(n=>n.vis&&Math.hypot(n.x-P.x,n.y-P.y)<260);if(near.length){const n=pick(near);n.said=fill(pick(CHAT));n.sayT=4;}}
+  for(const n of npcs)if(n.sayT>0)n.sayT-=dt;
+}
+function onMinute(m){
+  const h=(m%1440)/60;
+  for(const n of npcs)npcMinute(n);
+  // 하루 시작
+  if(m%1440===8*60){seedRumor();}
+  if(m%1440===0){newDayClasses();P.ateMeal={};post("관악당봇",`${dayIdx()+1}일차가 시작됐습니다. 오늘 수업: ${P.classes.map(c=>c.name).join(", ")}`);}
+  // 출석 판정
+  for(const c of P.classes){if(c.st!=="todo")continue;
+    if(P.inside===c.b&&h>=c.h-0.2&&h<c.h+0.5){c.st="done";P.gpa=Math.min(4.3,P.gpa+0.03);toast(c.name+" 출석");c.prof&&(c.prof.rel+=1);renderSide();}
+    else if(h>=c.h+0.5){c.st="miss";P.gpa=Math.max(0,P.gpa-0.02);toast(c.name+" 결석. 교수님이 기억합니다");renderSide();}}
+  // 두 시간마다 피드
+  if(m%120===0)autoPost(h);
+  if(m%10===0)renderSide();
+}
+function autoPost(h){
+  const lib=BM["62"].occ, r=activeRumor();
+  const opts=[];
+  if(lib>=8)opts.push(["익명",`중도 지금 ${lib}명... 자리 없음`]);
+  if(r){const pct=Math.round(100*npcs.filter(n=>n.rum.has(r.id)).length/npcs.length);opts.push(["익명",`${r.text}는 소문 퍼진 정도 ${pct}%. 이 정도면 진짜 아님?`]);}
+  if(h>=8&&h<10)opts.push(["익명","셔틀 줄 정문 앞까지 섰다"]);
+  if(h>=17&&h<20)opts.push(["익명","녹두에서 밥 먹을 사람"]);
+  if(h>=22||h<2)opts.push(["익명","301동 불 켜진 방 세는 중. 대학원생분들 화이팅"]);
+  opts.push(["익명",pick(["공대 언덕 걸어 올라간 사람 손","오늘 고양이 치즈 자하연에서 낮잠 잠","교양 수강신청 팁 좀","버들골 바람 좋다"])]);
+  const [w,t]=pick(opts);post(w,t);
+}
+
+/* ───────── 플레이어 이동 ───────── */
+function playerStep(dt,rdt){
+  if(P.riding){P.x=P.riding.x;P.y=P.riding.y;return}
+  let vx=0,vy=0;if(keys.w||keys.arrowup)vy--;if(keys.s||keys.arrowdown)vy++;if(keys.a||keys.arrowleft)vx--;if(keys.d||keys.arrowright)vx++;
+  if(vx||vy)P.mt=null;
+  if(P.mt){const dx=P.mt[0]-P.x,dy=P.mt[1]-P.y,d=Math.hypot(dx,dy);if(d<3)P.mt=null;else{vx=dx/d;vy=dy/d;}}
+  const L=Math.hypot(vx,vy);
+  if(L&&speed>0){vx/=L;vy/=L;const tired=P.st<=0?0.4:1;const ox=P.x,oy=P.y,e0=elev(P.x,P.y);
+    moveToward(P,P.x+vx*60,P.y+vy*60,85*tired,dt);
+    P.x=Math.max(5,Math.min(WW-5,P.x));P.y=Math.max(5,Math.min(WH-5,P.y));
+    const dh=elev(P.x,P.y)-e0,dist=Math.hypot(P.x-ox,P.y-oy);P.st=Math.max(0,P.st-(Math.max(0,dh)*0.22+dist*0.004));}
+  // 버들골에서 쉬면 회복
+  const g=GREENS[0];if(((P.x-g.x)/g.rx)**2+((P.y-g.y)/g.ry)**2<1&&!L)P.st=Math.min(100,P.st+dt*0.5);
+  // 건물 출입
+  let ins=null;for(const b of B)if(!b.hidden&&Math.abs(P.x-b.x)<b.w/2&&Math.abs(P.y-b.y)<b.h/2)ins=b.id;
+  if(ins!==P.inside){P.inside=ins;if(ins)enterBuilding(BM[ins]);}
+  if(P.y<330&&P.x<520)P.walkFlag=true;
+}
+function enterBuilding(b){
+  if(!P.dexB.has(b.id)){P.dexB.add(b.id);toast("건물 도감: "+b.name);if(P.dexB.size===5)badge("b5","건물 5곳 방문");}
+  checkQuests("deliver",b.id);
+  if(b.id==="301"&&P.walkFlag)badge("hill","공대 언덕 도보 완주");
+  const h=hourOf();
+  if(b.food){const meal=(h>=11.5&&h<14)?"점심":(h>=17.5&&h<19.5)?"저녁":(h>=7.5&&h<9)?"아침":null;
+    if(meal&&!P.ateMeal[meal]){P.ateMeal[meal]=true;const r=activeRumor();const special=r&&r.food===b.id&&meal==="점심";
+      const cost=special?6000:5000;P.pay-=cost;P.st=Math.min(100,P.st+(special?70:50));
+      P.dexF.add(b.food+(special?" 특식":""));toast(`${b.food}에서 ${meal}${special?" (특식이 진짜였다!)":""} −${cost.toLocaleString()}원`);
+      badge("meal","첫 학식");if(meal==="점심")checkQuests("food",b.id);
+      if(special)post("익명","특식 진짜 나옴. 소문 믿길 잘했다");}
+    else if(!meal)toast(b.food+"은 지금 영업시간이 아니에요");}
+  if(b.k==="dorm"&&(h>=22||h<6)){const next=(dayIdx()+(h>=22?1:0))*1440+8*60;tmin=next-0.01;lastMin=Math.floor(tmin);P.st=100;onMinute(Math.floor(next));lastMin=Math.floor(next);toast("푹 잤다. 다음 날 08:00");
+    for(const n of npcs){const t=slotTarget(n);if(n.loc)BM[n.loc].occ=Math.max(0,BM[n.loc].occ-1);const bb=BM[t]||BM.GATE;n.loc=bb.id;bb.occ++;n.vis=false;n.path=[];n.dest=null;}}
+  if(b.k==="library")badge("lib","중도 입성");
+}
+
+/* ───────── 지형 미리 그리기 ───────── */
+const TS=4,terr=document.createElement("canvas");terr.width=WW/TS;terr.height=WH/TS;
+(function(){const c=terr.getContext("2d"),img=c.createImageData(terr.width,terr.height),d=img.data;
+  for(let j=0;j<terr.height;j++)for(let i=0;i<terr.width;i++){const x=i*TS,y=j*TS,e=elev(x,y);
+    const ex=elev(x+TS,y)-e,ey=elev(x,y+TS)-e;const shade=Math.max(-1,Math.min(1,(-ex*0.9-ey*0.6)*0.6));
+    const t=Math.max(0,Math.min(1,(e-30)/170));const forest=sm(1260,1480,y)*sm(450,800,x)*(1-sm(1300,1600,x))+sm(1350,1500,y)*0.6;
+    let r=150+40*t-50*forest,g=172+18*t-25*forest,b=128-10*t-40*forest;
+    r+=shade*26;g+=shade*24;b+=shade*18;
+    const cl=Math.floor(e/10)!==Math.floor(elev(x+TS,y)/10)||Math.floor(e/10)!==Math.floor(elev(x,y+TS)/10);if(cl){r-=22;g-=22;b-=16;}
+    const k=(j*terr.width+i)*4;d[k]=r;d[k+1]=g;d[k+2]=b;d[k+3]=255;}
+  c.putImageData(img,0,0);})();
+
+/* ───────── 렌더 ───────── */
+const FLOOR=3.2,LIFT=0.55;
+function tint(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;r=Math.min(255,r*f)|0;g=Math.min(255,g*f)|0;b=Math.min(255,b*f)|0;return`rgb(${r},${g},${b})`}
+const KCOL={lecture:"#d9c7a3",lab:"#c9b6a0",food:"#e5b27a",library:"#c3c9d6",admin:"#d6d0c2",dorm:"#bcd0c0",art:"#e0b9c6",club:"#c8d7a8"};
+function draw(){
+  const w=innerWidth,h=innerHeight;ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle="#22313d";ctx.fillRect(0,0,w,h);
+  ctx.save();ctx.translate(w/2,h/2);ctx.scale(zoom,zoom);ctx.translate(-camX,-camY);
+  ctx.imageSmoothingEnabled=true;ctx.drawImage(terr,0,0,WW,WH);
+  // 녹지, 운동장, 연못
+  for(const g of GREENS){ctx.fillStyle=g.field?"#b9a77f":"#8fbf78";ctx.beginPath();ctx.ellipse(g.x,g.y,g.rx,g.ry,0,0,7);ctx.fill();
+    if(g.field){ctx.strokeStyle="#f4efe2";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(g.x,g.y,g.rx-14,g.ry-12,0,0,7);ctx.stroke();}}
+  ctx.fillStyle="#6fa8c9";ctx.beginPath();ctx.ellipse(POND.x,POND.y,POND.rx,POND.ry,0,0,7);ctx.fill();
+  // 길
+  ctx.lineCap="round";ctx.lineJoin="round";
+  ctx.strokeStyle="#8a8f86";ctx.lineWidth=15;ctx.beginPath();for(const [a,b] of EDGES){ctx.moveTo(...NODES[a]);ctx.lineTo(...NODES[b]);}ctx.stroke();
+  ctx.strokeStyle="#ebe4d2";ctx.lineWidth=11;ctx.stroke();
+  // 셔틀 노선
+  ctx.strokeStyle="#f0b33a99";ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.beginPath();BUS_ROUTE.forEach((k,i)=>i?ctx.lineTo(...NODES[k]):ctx.moveTo(...NODES[k]));ctx.stroke();ctx.setLineDash([]);
+  for(const k in STOPS){const [x,y]=NODES[k];ctx.fillStyle="#f0b33a";ctx.fillRect(x-5,y-5,10,10);ctx.fillStyle="#1b2733";ctx.font="bold 7px sans-serif";ctx.textAlign="center";ctx.fillText("B",x,y+2.5);}
+  // 정문 조형물
+  {const [x,y]=NODES.G;ctx.fillStyle="#5a6470";ctx.fillRect(x-18,y-34,8,30);ctx.fillRect(x-18,y-34,34,8);ctx.fillRect(x+4,y-26,8,22);}
+  // 깊이 정렬: 건물, NPC, 고양이, 버스, 플레이어
+  const items=[];
+  for(const b of B)if(!b.hidden)items.push({y:b.y+b.h/2,d:()=>drawBuilding(b)});
+  for(const n of npcs)if(n.vis)items.push({y:n.y,d:()=>drawPerson(n.x,n.y,ARCH[n.arch].color,n)});
+  for(const c of CATS)items.push({y:c.y,d:()=>drawCat(c)});
+  for(const b of buses)items.push({y:b.y,d:()=>drawBus(b)});
+  if(!P.riding)items.push({y:P.y,d:()=>drawPlayer()});
+  items.sort((a,b)=>a.y-b.y).forEach(i=>i.d());
+  // 퀘스트 목표 표시
+  for(const q of P.quests)if(!q.done){let tx,ty;if(q.type==="cat"){const c=CATS.find(c=>c.name===q.target);tx=c.x;ty=c.y-20}else{const b=BM[q.target];tx=b.x;ty=b.y-b.h/2-b.f*FLOOR*LIFT-14;}
+    const bob=Math.sin(performance.now()/250)*3;ctx.fillStyle="#f0b33a";ctx.beginPath();ctx.moveTo(tx,ty+bob);ctx.lineTo(tx-7,ty-12+bob);ctx.lineTo(tx+7,ty-12+bob);ctx.fill();}
+  // 말풍선
+  ctx.font="11px "+getComputedStyle(document.body).fontFamily;ctx.textAlign="center";
+  for(const n of npcs)if(n.vis&&n.sayT>0&&n.said){const tw=ctx.measureText(n.said).width+12;ctx.fillStyle="#fffdf6ee";roundRect(n.x-tw/2,n.y-36,tw,17,6);ctx.fill();ctx.fillStyle="#22313d";ctx.fillText(n.said,n.x,n.y-24);}
+  ctx.restore();
+  // 밤 색조
+  const hh=hourOf();const night=hh<6?0.5:hh<7.5?0.5*(1-(hh-6)/1.5):hh>19?Math.min(0.5,(hh-19)/2*0.5):0;
+  if(night>0){ctx.fillStyle=`rgba(16,24,58,${night})`;ctx.fillRect(0,0,w,h);}
+  // 미니맵
+  drawMinimap(w,h);
+}
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function drawBuilding(b){
+  const H=b.f*FLOOR*LIFT,x0=b.x-b.w/2,y0=b.y-b.h/2,col=KCOL[b.k]||"#ccc";
+  ctx.fillStyle="rgba(30,40,40,.22)";ctx.fillRect(x0+H*0.35,y0+4,b.w,b.h);
+  ctx.fillStyle=tint(col,0.72);ctx.fillRect(x0,y0+b.h-H,b.w,H);              // 앞면
+  ctx.fillStyle=col;ctx.fillRect(x0,y0-H,b.w,b.h);                            // 지붕
+  ctx.strokeStyle=tint(col,0.55);ctx.lineWidth=1;ctx.strokeRect(x0+.5,y0-H+.5,b.w-1,b.h-1);
+  // 창문 줄
+  ctx.fillStyle=hourOf()>18.5||hourOf()<6.5?"#ffe7a0":tint(col,0.5);
+  for(let f=0;f<b.f;f++){const yy=y0+b.h-H+f*FLOOR*LIFT+1;for(let xx=x0+4;xx<x0+b.w-4;xx+=7)ctx.fillRect(xx,yy,3,Math.max(1,FLOOR*LIFT-1.2));}
+  if(P.dexB.has(b.id)){ctx.fillStyle="#f0b33a";ctx.beginPath();ctx.arc(x0+b.w-6,y0-H+6,3.5,0,7);ctx.fill();}
+  if(zoom>0.55){ctx.fillStyle="#1b2733";ctx.font=`600 ${Math.max(9,11/zoom*0.9)}px `+getComputedStyle(document.body).fontFamily;ctx.textAlign="center";
+    ctx.fillText(b.id==="RP"?"연구공원":b.id+"동",b.x,y0-H+b.h/2+2);
+    if(b.occ>0&&zoom>0.8){ctx.font=`${Math.max(8,9/zoom*0.9)}px sans-serif`;ctx.fillStyle="#3b4a58";ctx.fillText(`${b.occ}명`,b.x,y0-H+b.h/2+14);}}
+}
+function drawPerson(x,y,col,n){
+  ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(x,y+1,4.5,2,0,0,7);ctx.fill();
+  ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y-5,4.2,0,7);ctx.fill();ctx.strokeStyle="#1b2733";ctx.lineWidth=1;ctx.stroke();
+  const r=activeRumor();if(r&&n.rum.has(r.id)&&zoom>0.7){ctx.fillStyle="#e9776b";ctx.beginPath();ctx.arc(x+4,y-10,1.8,0,7);ctx.fill();}
+  if(n.quest&&!n.quest.done&&zoom>0.6){ctx.strokeStyle="#f0b33a";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y-5,7,0,7);ctx.stroke();}
+}
+function drawCat(c){ctx.fillStyle=c.color;ctx.beginPath();ctx.ellipse(c.x,c.y-2,5,3,0,0,7);ctx.fill();ctx.beginPath();ctx.arc(c.x+4.5,c.y-4,2.4,0,7);ctx.fill();
+  ctx.beginPath();ctx.moveTo(c.x+3.5,c.y-6);ctx.lineTo(c.x+4,c.y-8.2);ctx.lineTo(c.x+5,c.y-6);ctx.fill();ctx.strokeStyle="#1b2733";ctx.lineWidth=.6;ctx.stroke();
+  if(c.nap>0&&zoom>0.7){ctx.fillStyle="#1b2733";ctx.font="8px sans-serif";ctx.fillText("z",c.x+9,c.y-9);}}
+function drawBus(b){ctx.save();ctx.translate(b.x,b.y-6);ctx.fillStyle="#2e8b57";roundRect(-12,-6,24,11,3);ctx.fill();ctx.fillStyle="#d8f2e4";ctx.fillRect(-9,-4,18,4);ctx.restore();
+  if(P.riding===b){drawPlayer(b.x,b.y-16);}}
+function drawPlayer(x=P.x,y=P.y){ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(x,y+1,6,2.5,0,0,7);ctx.fill();
+  ctx.fillStyle="#ffffff";ctx.beginPath();ctx.arc(x,y-6,5.5,0,7);ctx.fill();ctx.strokeStyle="#e9776b";ctx.lineWidth=2.2;ctx.stroke();
+  ctx.fillStyle="#e9776b";ctx.font="bold 9px sans-serif";ctx.textAlign="center";ctx.fillText("나",x,y-15);
+  if(P.mt){ctx.strokeStyle="#ffffffaa";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(P.mt[0],P.mt[1],6,0,7);ctx.stroke();}}
+function drawMinimap(w,h){
+  const mw=Math.min(180,w*0.3),mh=mw*WH/WW,mx=10+(innerWidth<760?0:0),my=h-mh-10-(parseFloat(getComputedStyle(document.documentElement).paddingBottom)||0);
+  if(innerWidth<760)return;
+  ctx.globalAlpha=.92;ctx.drawImage(terr,mx,my,mw,mh);ctx.globalAlpha=1;ctx.strokeStyle="#3a4b5c";ctx.lineWidth=1;ctx.strokeRect(mx+.5,my+.5,mw-1,mh-1);
+  const s=mw/WW;ctx.fillStyle="#6b5a40";for(const b of B)if(!b.hidden)ctx.fillRect(mx+(b.x-b.w/2)*s,my+(b.y-b.h/2)*s,Math.max(2,b.w*s),Math.max(2,b.h*s));
+  ctx.fillStyle="#1b2733";for(const n of npcs)if(n.vis)ctx.fillRect(mx+n.x*s-0.7,my+n.y*s-0.7,1.4,1.4);
+  ctx.fillStyle="#e9776b";ctx.beginPath();ctx.arc(mx+P.x*s,my+P.y*s,3,0,7);ctx.fill();
+  const vw=innerWidth/zoom*s,vh=innerHeight/zoom*s;ctx.strokeStyle="#ffffffaa";ctx.strokeRect(mx+camX*s-vw/2,my+camY*s-vh/2,vw,vh);
+}
+
+/* ───────── 사이드 패널 ───────── */
+let sideDirty=true;function renderSide(){sideDirty=true}
+function flushSide(){
+  if(!sideDirty)return;sideDirty=false;
+  const todo=[];
+  for(const c of P.classes)todo.push(`<li class="${c.st==="done"?"done":c.st==="miss"?"miss":""}">${fmt(c.h*60)} ${c.name} · ${BM[c.b].name}${c.st==="miss"?" (결석)":""}</li>`);
+  const h=hourOf();todo.push(`<li class="${P.ateMeal["점심"]?"done":""}">점심 먹기 (11:30~14:00, 식당 건물에 들어가기)</li>`);
+  for(const q of P.quests)todo.push(`<li class="${q.done?"done":""}" style="${q.done?"":"color:var(--amber)"}">${q.title} <span class="note">(${q.from.name})</span></li>`);
+  if(h>=21)todo.push(`<li>관악사(919·921동)에 들어가 자기</li>`);
+  $("todo").innerHTML=todo.join("");
+  const r=activeRumor();
+  if(r){const c=npcs.filter(n=>n.rum.has(r.id)).length;const pct=Math.round(100*c/npcs.length);
+    $("rumors").innerHTML=`<div>“${r.text}”</div><div class="bar" style="margin:5px 0 3px"><i style="width:${pct}%;background:var(--rose)"></i></div><div class="note">캠퍼스의 ${pct}%(${c}명)가 알고 있음. 빨간 점이 달린 사람이 소문을 아는 사람입니다. 점심때 소문을 아는 NPC는 그 식당으로 갑니다.${P.rum.has(r.id)?" 당신도 들었습니다. 다른 NPC에게 전할 수 있어요.":""}</div>`;}
+  else $("rumors").innerHTML=`<div class="note">아침 8시에 오늘의 소문이 생깁니다.</div>`;
+  $("feed").innerHTML=feed.slice(0,7).map(p=>`<div class="post"><b>${p.who}</b><span class="t">${p.t}</span><div>${p.txt}</div></div>`).join("")||`<div class="note">아직 글이 없어요.</div>`;
+  const cells=[];for(const b of B)if(!b.hidden)cells.push(`<div class="${P.dexB.has(b.id)?"got":""}" title="${b.name}">${b.id==="RP"?"연구공원":b.id}</div>`);
+  cells.push(`<div class="${P.dexC.size?"got":""}">고양이 ${P.dexC.size}/3</div>`,`<div class="${P.dexF.size?"got":""}">학식 ${P.dexF.size}</div>`,`<div class="${P.badges.size?"got":""}">배지 ${P.badges.size}</div>`);
+  $("dex").innerHTML=cells.join("");
+}
+function flushHud(){
+  $("clock").textContent=fmt(tmin);const d=dayIdx();$("day").textContent=`3월 ${Math.floor(d/7)+1}주 ${DAYN[d%7]}`;
+  $("stv").textContent=Math.round(P.st);$("stb").style.width=P.st+"%";$("stb").style.background=P.st<25?"var(--rose)":"var(--teal)";
+  $("gpa").textContent=P.gpa.toFixed(2);$("rep").textContent=P.rep;$("pay").textContent=P.pay.toLocaleString()+"원";
+  let where=P.riding?"셔틀 안":P.inside?BM[P.inside].name:null;
+  if(!where){const g=GREENS[0];if(((P.x-g.x)/g.rx)**2+((P.y-g.y)/g.ry)**2<1)where="버들골 (쉬면 체력 회복)";else where=`야외 · 해발 ${Math.round(elev(P.x,P.y))}m`;}
+  $("where").textContent=where;
+  // 힌트
+  let hint=null;const k=nearStop();
+  if(P.riding){const s=STOPS[BUS_ROUTE[P.riding.seg]];hint=P.riding.wait>0&&s?`<kbd>E</kbd> ${s}에서 내리기`:"셔틀 이동 중";}
+  else if(k){hint=busAt(k)?`<kbd>E</kbd> 셔틀 타기 (${STOPS[k]})`:`${STOPS[k]} 정류장 · 셔틀을 기다리는 중`;}
+  else{const t=nearestTalkable(P.x,P.y,45);if(t)hint=`<kbd>E</kbd> ${t.name}${t.arch?" ("+ARCH[t.arch].label+")":""}에게 말 걸기`;}
+  const hel=$("hint");if(hint&&$("dialog").hidden){hel.innerHTML=hint;hel.hidden=false}else hel.hidden=true;
+}
+
+/* ───────── 루프 ───────── */
+let last=performance.now(),hudT=0;
+function frame(now){
+  const rdt=Math.min(0.1,(now-last)/1000);last=now;
+  const dt=rdt*speed; // 실제 1초 = 게임 1분
+  if(dt>0){simStep(dt);}
+  playerStep(dt,rdt);
+  camX+=(P.x-camX)*Math.min(1,rdt*6);camY+=(P.y-camY)*Math.min(1,rdt*6);
+  draw();hudT-=rdt;if(hudT<=0){hudT=0.15;flushHud();flushSide();}
+  requestAnimationFrame(frame);
+}
+// 시작 상태: 이미 8시가 지났으니 오늘 소문을 바로 만든다
+seedRumor();
+for(const n of npcs)npcMinute(n);
+post("관악당봇","새 학기 첫날입니다. 정문에서 출발해 보세요. 10시 수업 늦지 않게!");
+toast("정문 도착. 첫 수업은 10시");
+requestAnimationFrame(frame);
+window.__game={P,npcs,B,get t(){return tmin},set t(v){tmin=v},simStep,openTalk,interact};
+</script>

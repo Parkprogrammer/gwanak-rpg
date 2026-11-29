@@ -1,0 +1,32 @@
+{
+ "bbox_wsen": [
+  126.94,
+  37.444,
+  126.962,
+  37.472
+ ],
+ "campus_relation": "relation/11917142",
+ "crs": "EPSG:4326 (lon,lat)",
+ "updated": "2026-11-28",
+ "sources": {
+  "osm": "OpenStreetMap API 0.6 /map, 12 tiles. License ODbL 1.0, (c) OpenStreetMap contributors",
+  "dem": "AWS Terrain Tiles (terrarium, z15). Korea values come from ~30 m SRTM-class data, so small slopes and stairs are smoothed.",
+  "building_numbers": "SNU official Gwanak campus map PDF (https://eng.snu.ac.kr/sites/default/files/notice/Gwanak_Campusmap_kor.pdf). Number labels georeferenced with a 2nd-order polynomial fit on 40 control buildings (median error 9.7 m), then matched to the nearest OSM polygon."
+ },
+ "files": {
+  "buildings.geojson": "polygons. props: name, building, building:levels, height, est_height_m, height_source, base_elev_m, in_campus, dong (from OSM name), snu_no, snu_zone, snu_name, snu_match (osm_name|high=label inside polygon|medium<30m|low), snu_match_m",
+  "highways.geojson": "lines incl. footway/steps/path. props include elev_profile_m (one value per vertex)",
+  "areas.geojson": "amenity/leisure/landuse/natural polygons with base_elev_m",
+  "pois.geojson": "points with base_elev_m",
+  "campus.geojson": "campus boundary relation/11917142 and a few university polygons",
+  "heightmap.json": "256x256 grid, north-to-south rows, west-to-east cols, metres above sea level",
+  "heightmap_16bit.png": "same grid normalised to 0..65535 between min and max in heightmap.json",
+  "snu_buildings.json": "official building number list (zone, name) and which OSM polygon it was matched to"
+ },
+ "known_gaps": [
+  "Most buildings have no height or levels tag; est_height_m defaults to 14 m (university) or 9 m.",
+  "Unmatched map numbers: 73 (문화관), 115, 121, 122-A..I (교수아파트), 144, 31-1, 907-909: no matching OSM polygon.",
+  "931-935 have no name in the PDF legend.",
+  "The PDF map is an illustration, not a survey; low-confidence matches should be checked by eye."
+ ]
+}

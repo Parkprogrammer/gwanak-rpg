@@ -55,10 +55,17 @@ function validName(n) {
   return [n, null];
 }
 
+/* 학번(신분 번호): 서울대 학번처럼 "입학연도-5자리". 첫 자리로 신분을 나눈다(게임 안의 약속).
+   1 학부생, 2 대학원생, 5 교수, 6 교직원, 7 셔틀 기사·식당 조리사, 8 등산객(방문증), 9 고양이(명찰) */
+const SID_HEAD = { student: 1, grad: 2, prof: 5, staff: 6, driver: 7, cook: 7, hiker: 8, cat: 9 };
+const SID_LABEL = { student: "학번", grad: "학번", prof: "교번", staff: "사번", driver: "사번", cook: "사번", hiker: "방문증", cat: "명찰" };
+const SID_RE = /^(19|20)\d{2}-\d{5}$/;
+const validPin = p => typeof p === "string" && /^\d{4,6}$/.test(p) && !/^(\d)\1+$/.test(p) && !["1234", "12345", "123456", "4321", "0000"].includes(p);
+
 // 공개용 캐릭터 정보(다른 사람에게 보이는 것)
 function pub(c, online) {
   return { id: c.id, name: c.name, role: c.role, roleName: c.roleName, rank: c.rank, lv: c.lv, title: c.title, look: c.look, home: c.home,
-    sched: c.sched, pos: c.pos, inside: c.inside || null, lastSeen: c.lastSeen, online: !!online, likes: c.likes || 0 };
+    sched: c.sched, pos: c.pos, inside: c.inside || null, lastSeen: c.lastSeen, online: !!online, likes: c.likes || 0, sid: c.sid, sidLabel: SID_LABEL[c.role] || "학번", dept: c.dept || "", created: c.created };
 }
 
 function sanitizeSched(a) {
@@ -78,6 +85,8 @@ export class World {
     this.conns = new Set();
     this.chars = new Map();      // id -> record (메모리 캐시)
     this.byName = new Map();     // 소문자 이름 -> id
+    this.bySid = new Map();      // 학번 -> id
+    this.fails = new Map();      // 학번 -> {n, until} 비밀번호 틀린 횟수
     this.ready = null;
     this.boss = null;            // 현재 공동 보스
     this.meetup = null;          // 현재 번개 모임
@@ -86,12 +95,22 @@ export class World {
   }
   async init() {
     if (!this.ready) this.ready = (async () => {
-      for (const [, c] of await this.store.list("c:")) { if (c && c.id) { this.chars.set(c.id, c); this.byName.set(c.name.toLowerCase(), c.id); } }
+      for (const [, c] of await this.store.list("c:")) { if (c && c.id) { this.chars.set(c.id, c); this.byName.set(c.name.toLowerCase(), c.id); if (c.sid) this.bySid.set(c.sid, c.id); } }
+      // 학번이 없던 옛 캐릭터에게 학번을 준다
+      for (const c of this.chars.values()) if (!c.sid) { c.sid = this.newSid(c.role, c.created); this.bySid.set(c.sid, c.id); await this.persist(c); }
       this.log(`world: ${this.chars.size} characters loaded`);
     })();
     return this.ready;
   }
   async persist(c) { await this.store.put("c:" + c.id, c); }
+  newSid(role, at) {
+    const y = new Date((at || now()) + KST).getUTCFullYear(), head = SID_HEAD[role] || 1;
+    for (let i = 0; i < 2000; i++) { const n = head * 10000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 10000); const s = `${y}-${String(n).padStart(5, "0")}`; if (!this.bySid.has(s)) return s; }
+    for (let n = head * 10000; n < head * 10000 + 10000; n++) { const s = `${y}-${n}`; if (!this.bySid.has(s)) return s; }
+    return `${y + 1}-${head}0000`;
+  }
+  tokOk(c, h) { return c && (c.tokH === h || (c.toks || []).includes(h)); }
+  async issueTok(c) { const secret = randHex(16), h = await sha(secret); c.toks = [h, ...(c.toks || []).filter(x => x !== h)].slice(0, 6); return c.id + "." + secret; }
 
   /* ── 연결 ── */
   open(conn) { conn.st = { id: null, x: 0, z: 0, inside: null, last: {}, n: 0 }; this.conns.add(conn); }
@@ -119,6 +138,7 @@ export class World {
     switch (m.t) {
       case "hello": return this.hello(conn, m, send);
       case "create": return this.create(conn, m, send);
+      case "login": return this.login(conn, m, send);
       case "names": { // 이름 중복 확인
         const [n, err] = validName(m.name); return send({ t: "names", name: m.name, ok: !!n && !this.byName.has(n.toLowerCase()), err });
       }
@@ -150,6 +170,10 @@ export class World {
       case "meet": case "note": case "like": return this.visit(conn, me, m, send);
       case "hit": return this.hit(conn, me, m, send);
       case "board": return send({ t: "board", top: this.board() });
+      case "pin": { // 비밀번호 바꾸기
+        if (!validPin(m.pin)) return send({ t: "err", code: "bad_pin", msg: "비밀번호는 숫자 4~6자리(같은 숫자 반복·1234 제외)로 정해 주세요." });
+        me.pinSalt = randHex(8); me.pinH = await sha(me.pinSalt + ":" + m.pin); await this.persist(me); return send({ t: "ok", msg: "비밀번호를 바꿨어요." });
+      }
       case "who": { const c = this.chars.get(clampStr(m.id, 40)); return c && send({ t: "char", char: pub(c, this.online(c.id)) }); }
       case "ping": return send({ t: "pong", at: now(), c: m.c });
     }
@@ -160,7 +184,7 @@ export class World {
     if (m.tok && typeof m.tok === "string") {
       const [id, secret] = m.tok.split(".");
       const r = this.chars.get(id);
-      if (r && r.tokH === await sha(secret || "")) c = r;
+      if (r && this.tokOk(r, await sha(secret || ""))) c = r;
       else send({ t: "err", code: "bad_token", msg: "저장된 캐릭터를 찾지 못했어요. 새로 만들거나 복구 코드를 넣어 주세요." });
     }
     const list = [...this.chars.values()].filter(x => !c || x.id !== c.id).sort((a, b) => b.lastSeen - a.lastSeen).slice(0, MAX_LIST).map(x => pub(x, this.online(x.id)));
@@ -169,22 +193,42 @@ export class World {
     conn.st.id = c.id; conn.st.x = c.pos ? c.pos.x : 0; conn.st.z = c.pos ? c.pos.z : 0;
     const diary = this.diary(c);
     c.lastSeen = now(); c.meets = []; c.notes = []; await this.persist(c);
-    send({ ...base, you: { ...pub(c, true), save: c.save || null, saveAt: c.saveAt || 0 }, diary });
+    send({ ...base, you: { ...pub(c, true), save: c.save || null, saveAt: c.saveAt || 0, hasPin: !!c.pinH }, diary });
     this.bcast({ t: "join", char: pub(c, true) }, conn);
+  }
+
+  /* 학번 + 비밀번호로 불러오기. 5번 틀리면 10분 잠금 */
+  async login(conn, m, send) {
+    if (!this.rate(conn, "login", 1500)) return send({ t: "err", code: "slow", msg: "잠시 후 다시 시도해 주세요." });
+    const sid = clampStr(m.sid, 12).replace(/^(\d{4})(\d{5})$/, "$1-$2");
+    if (!SID_RE.test(sid)) return send({ t: "err", code: "bad_login", msg: "학번은 2026-12345 모양으로 넣어 주세요." });
+    const f = this.fails.get(sid) || { n: 0, until: 0 };
+    if (f.until > now()) return send({ t: "err", code: "locked", msg: `비밀번호를 여러 번 틀려서 ${Math.ceil((f.until - now()) / 60000)}분 뒤에 다시 할 수 있어요.` });
+    const c = this.chars.get(this.bySid.get(sid));
+    if (!c || !c.pinH || c.pinH !== await sha(c.pinSalt + ":" + String(m.pin || ""))) {
+      f.n++; if (f.n >= 5) { f.n = 0; f.until = now() + 10 * 60e3; } this.fails.set(sid, f);
+      return send({ t: "err", code: "bad_login", msg: "학번이나 비밀번호가 맞지 않아요." });
+    }
+    this.fails.delete(sid);
+    const tok = await this.issueTok(c); await this.persist(c);
+    send({ t: "login", tok, name: c.name, sid: c.sid });
   }
 
   async create(conn, m, send) {
     if (!this.rate(conn, "create", 3000)) return send({ t: "err", code: "slow", msg: "잠시 후 다시 시도해 주세요." });
     const [name, err] = validName(m.name); if (!name) return send({ t: "err", code: "bad_name", msg: err });
     if (this.byName.has(name.toLowerCase())) return send({ t: "err", code: "taken", msg: "이미 있는 이름이에요." });
-    const id = "c" + randHex(6), secret = randHex(16);
+    if (!validPin(m.pin)) return send({ t: "err", code: "bad_pin", msg: "비밀번호는 숫자 4~6자리(같은 숫자 반복·1234 제외)로 정해 주세요." });
+    const id = "c" + randHex(6);
     const role = ROLES.includes(m.role) ? m.role : "student";
-    const c = { id, name, tokH: await sha(secret), role, roleName: clampStr(m.roleName, 12), rank: clampStr(m.rank, 16), lv: 1, title: "", look: sanitizeLook(m.look),
+    const sid = this.newSid(role), pinSalt = randHex(8);
+    const c = { id, name, sid, pinSalt, pinH: await sha(pinSalt + ":" + m.pin), dept: clampStr(m.dept, 20), role, roleName: clampStr(m.roleName, 12), rank: clampStr(m.rank, 16), lv: 1, title: "", look: sanitizeLook(m.look),
       home: clampStr(m.home, 30), sched: sanitizeSched(m.sched), pos: { x: num(m.x, -3000, 3000), z: num(m.z, -3000, 3000) }, created: now(), lastSeen: now(),
       meets: [], notes: [], likes: 0, save: null, saveAt: 0 };
-    this.chars.set(id, c); this.byName.set(name.toLowerCase(), id); await this.persist(c);
+    const tok = await this.issueTok(c);
+    this.chars.set(id, c); this.byName.set(name.toLowerCase(), id); this.bySid.set(sid, id); await this.persist(c);
     conn.st.id = id; conn.st.x = c.pos.x; conn.st.z = c.pos.z;
-    send({ t: "created", tok: id + "." + secret, you: { ...pub(c, true), save: null, saveAt: 0 } });
+    send({ t: "created", tok, you: { ...pub(c, true), save: null, saveAt: 0, hasPin: true } });
     this.bcast({ t: "join", char: pub(c, true), fresh: true }, conn);
   }
 
@@ -196,6 +240,7 @@ export class World {
     c.lv = num(p.level ?? p.lv, 1, 999, c.lv) | 0; c.title = clampStr(p.title, 20);
     if (p.look) c.look = sanitizeLook(p.look);
     if (p.home) c.home = clampStr(p.home, 30);
+    if (p.dept) c.dept = clampStr(p.dept, 20);
     if (p.sched) c.sched = sanitizeSched(p.sched);
     if (p.pos) c.pos = { x: num(p.pos.x, -3000, 3000), z: num(p.pos.z, -3000, 3000) };
     c.xp = num(p.xp, 0, 1e9, c.xp || 0);
@@ -301,4 +346,4 @@ export class World {
   }
 }
 
-export const _test = { validName, kst, clean, sanitizeSched };
+export const _test = { validName, kst, clean, sanitizeSched, validPin, SID_RE };

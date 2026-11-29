@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Leave the server code out of the site
-        run: rm -rf server .github
+        run: rm -rf server .github project tests tools docs HANDOFF.md
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

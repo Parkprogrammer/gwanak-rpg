@@ -1,0 +1,1811 @@
+[
+{
+"no": "1",
+"zone": "H",
+"name": "인문대학",
+"on_map": true,
+"osm_id": "way/167984624",
+"osm_name": "인문대학",
+"match": "high"
+},
+{
+"no": "2",
+"zone": "H",
+"name": "인문대학",
+"on_map": true,
+"osm_id": "way/167983080",
+"osm_name": "인문대학",
+"match": "high"
+},
+{
+"no": "3",
+"zone": "H",
+"name": "인문대학",
+"on_map": true,
+"osm_id": "way/167983609",
+"osm_name": "인문대학",
+"match": "high"
+},
+{
+"no": "4",
+"zone": "H",
+"name": "신양인문학술정보관",
+"on_map": true,
+"osm_id": "way/167666702",
+"osm_name": "신양학술정보관 Ⅱ",
+"match": "high"
+},
+{
+"no": "5",
+"zone": "H",
+"name": "인문대학",
+"on_map": true,
+"osm_id": "way/167983611",
+"osm_name": "인문대학",
+"match": "high"
+},
+{
+"no": "6",
+"zone": "H",
+"name": "인문대학",
+"on_map": true,
+"osm_id": "way/238936948",
+"osm_name": "인문대학",
+"match": "high"
+},
+{
+"no": "7",
+"zone": "H",
+"name": "인문대학",
+"on_map": true,
+"osm_id": "way/238937021",
+"osm_name": "인문대학",
+"match": "high"
+},
+{
+"no": "8",
+"zone": "H",
+"name": "인문대학",
+"on_map": true,
+"osm_id": "way/238937058",
+"osm_name": "두산인문관",
+"match": "high"
+},
+{
+"no": "9",
+"zone": "H",
+"name": "사범대학",
+"on_map": true,
+"osm_id": "way/148286666",
+"osm_name": "사범대학",
+"match": "high"
+},
+{
+"no": "10",
+"zone": "H",
+"name": "사범대학",
+"on_map": true,
+"osm_id": "way/180954536",
+"osm_name": "사범대학",
+"match": "high"
+},
+{
+"no": "10-1",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": "way/238937145",
+"osm_name": "교육정보관",
+"match": "high"
+},
+{
+"no": "11",
+"zone": "H",
+"name": "사범대학",
+"on_map": true,
+"osm_id": "way/146155734",
+"osm_name": "사범대학",
+"match": "high"
+},
+{
+"no": "12",
+"zone": "H",
+"name": "사범대학",
+"on_map": true,
+"osm_id": "way/238936704",
+"osm_name": "기초사범교육협력센터",
+"match": "high"
+},
+{
+"no": "13",
+"zone": "H",
+"name": "사범대학",
+"on_map": true,
+"osm_id": "way/251646340",
+"osm_name": "사범대학",
+"match": "high"
+},
+{
+"no": "14",
+"zone": "H",
+"name": "인문대학",
+"on_map": true,
+"osm_id": "way/167609164",
+"osm_name": "인문대학",
+"match": "high"
+},
+{
+"no": "15",
+"zone": "B",
+"name": "법학전문대학원",
+"on_map": true,
+"osm_id": "way/185936758",
+"osm_name": "법과대학",
+"match": "high"
+},
+{
+"no": "15-1",
+"zone": "B",
+"name": "법학전문대학원",
+"on_map": true,
+"osm_id": "way/231167704",
+"osm_name": "사회과학관 (이희건관)",
+"match": "low"
+},
+{
+"no": "16",
+"zone": "B",
+"name": "사회과학대학",
+"on_map": true,
+"osm_id": "way/1537839925",
+"osm_name": "한국경제혁신센터",
+"match": "high"
+},
+{
+"no": "16-1",
+"zone": "B",
+"name": "신양사회과학학술정보관",
+"on_map": true,
+"osm_id": "way/238935654",
+"osm_name": "신양학술정보관 Ⅲ",
+"match": "high"
+},
+{
+"no": "17",
+"zone": "B",
+"name": "법학전문대학원",
+"on_map": true,
+"osm_id": "way/238935911",
+"osm_name": "법과대학",
+"match": "medium"
+},
+{
+"no": "18",
+"zone": "G",
+"name": "자연과학대학",
+"on_map": true,
+"osm_id": "way/436516340",
+"osm_name": "자연과학대학",
+"match": "high"
+},
+{
+"no": "19",
+"zone": "G",
+"name": "자연과학대학",
+"on_map": true,
+"osm_id": "way/436516339",
+"osm_name": "자연과학대학",
+"match": "high"
+},
+{
+"no": "20",
+"zone": "C",
+"name": "약학대학",
+"on_map": true,
+"osm_id": "way/167598095",
+"osm_name": "약학대학",
+"match": "high"
+},
+{
+"no": "21",
+"zone": "C",
+"name": "약학대학",
+"on_map": true,
+"osm_id": "way/167598052",
+"osm_name": "약학대학",
+"match": "high"
+},
+{
+"no": "22",
+"zone": "C",
+"name": "자연과학대학",
+"on_map": true,
+"osm_id": "way/167605495",
+"osm_name": "자연과학대학",
+"match": "high"
+},
+{
+"no": "23",
+"zone": "C",
+"name": "자연과학대학",
+"on_map": true,
+"osm_id": "way/161957771",
+"osm_name": "자연과학대학",
+"match": "high"
+},
+{
+"no": "24",
+"zone": "C",
+"name": "자연과학대학",
+"on_map": true,
+"osm_id": "way/238937635",
+"osm_name": "24동",
+"match": "osm_name"
+},
+{
+"no": "25",
+"zone": "C",
+"name": "자연과학대학",
+"on_map": true,
+"osm_id": "way/161957772",
+"osm_name": "25동",
+"match": "osm_name"
+},
+{
+"no": "25-1",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": "way/167656591",
+"osm_name": "25-1동",
+"match": "osm_name"
+},
+{
+"no": "26",
+"zone": "C",
+"name": "자연과학대학",
+"on_map": true,
+"osm_id": "way/179742151",
+"osm_name": "26동",
+"match": "osm_name"
+},
+{
+"no": "27",
+"zone": "C",
+"name": "자연과학대학",
+"on_map": true,
+"osm_id": "way/161950628",
+"osm_name": "27동",
+"match": "osm_name"
+},
+{
+"no": "28",
+"zone": "C",
+"name": "자연과학대학",
+"on_map": true,
+"osm_id": "way/167608115",
+"osm_name": "자연과학대학",
+"match": "high"
+},
+{
+"no": "29",
+"zone": "G",
+"name": "약학대학",
+"on_map": true,
+"osm_id": "way/436516338",
+"osm_name": "약학대학",
+"match": "high"
+},
+{
+"no": "30",
+"zone": "E",
+"name": "공과대학",
+"on_map": true,
+"osm_id": "way/389628347",
+"osm_name": "공과대학",
+"match": "high"
+},
+{
+"no": "30-2",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": "way/377154957",
+"osm_name": "공대간이식당",
+"match": "high"
+},
+{
+"no": "31",
+"zone": "E",
+"name": "공과대학",
+"on_map": true,
+"osm_id": "way/389628348",
+"osm_name": "공과대학",
+"match": "high"
+},
+{
+"no": "31-1",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": null,
+"osm_name": null,
+"match": null
+},
+{
+"no": "32",
+"zone": "E",
+"name": "공과대학",
+"on_map": true,
+"osm_id": "way/1530459898",
+"osm_name": null,
+"match": "high"
+},
+{
+"no": "33",
+"zone": "E",
+"name": "공과대학",
+"on_map": true,
+"osm_id": "way/347804717",
+"osm_name": "공과대학",
+"match": "high"
+},
+{
+"no": "34",
+"zone": "E",
+"name": "공과대학",
+"on_map": true,
+"osm_id": "way/347806720",
+"osm_name": "공학관5",
+"match": "high"
+},
+{
+"no": "35",
+"zone": "E",
+"name": "공과대학",
+"on_map": true,
+"osm_id": "way/892896238",
+"osm_name": "공과대학",
+"match": "high"
+},
+{
+"no": "36",
+"zone": "E",
+"name": "공과대학",
+"on_map": true,
+"osm_id": "way/347806719",
+"osm_name": "공학관7",
+"match": "high"
+},
+{
+"no": "37",
+"zone": "E",
+"name": "공과대학",
+"on_map": true,
+"osm_id": "way/262983332",
+"osm_name": "공과대학",
+"match": "high"
+},
+{
+"no": "38",
+"zone": "E",
+"name": "공과대학",
+"on_map": true,
+"osm_id": "way/93549089",
+"osm_name": "글로벌공학교육센터",
+"match": "high"
+},
+{
+"no": "39",
+"zone": "E",
+"name": "공과대학",
+"on_map": true,
+"osm_id": "way/179742154",
+"osm_name": "공과대학",
+"match": "high"
+},
+{
+"no": "40",
+"zone": "E",
+"name": "공과대학",
+"on_map": true,
+"osm_id": "way/439703621",
+"osm_name": "공과대학",
+"match": "high"
+},
+{
+"no": "41",
+"zone": "E",
+"name": "공과대학",
+"on_map": true,
+"osm_id": "way/430040357",
+"osm_name": "선박실험공장동",
+"match": "high"
+},
+{
+"no": "42",
+"zone": "E",
+"name": "공과대학",
+"on_map": true,
+"osm_id": "way/430040355",
+"osm_name": "선형수조실험공장동",
+"match": "high"
+},
+{
+"no": "42-1",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": "way/460919054",
+"osm_name": "42-1동",
+"match": "osm_name"
+},
+{
+"no": "43",
+"zone": "E",
+"name": "공과대학",
+"on_map": true,
+"osm_id": "way/386890918",
+"osm_name": "폐기물보관소",
+"match": "high"
+},
+{
+"no": "43-1",
+"zone": "E",
+"name": "공과대학",
+"on_map": true,
+"osm_id": "way/162045723",
+"osm_name": "멀티미디어강의동 (이공계)",
+"match": "high"
+},
+{
+"no": "44",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": "way/439703625",
+"osm_name": "풍동실험동2",
+"match": "high"
+},
+{
+"no": "44-1",
+"zone": "G",
+"name": "신양공학학술정보관",
+"on_map": true,
+"osm_id": "way/347806722",
+"osm_name": "신양학술정보관 I",
+"match": "high"
+},
+{
+"no": "45",
+"zone": "G",
+"name": "천문대, 관측소",
+"on_map": true,
+"osm_id": "way/460919056",
+"osm_name": "45동",
+"match": "osm_name"
+},
+{
+"no": "46",
+"zone": "G",
+"name": "천문대, 관측소",
+"on_map": true,
+"osm_id": "way/439704951",
+"osm_name": "천문대",
+"match": "high"
+},
+{
+"no": "47",
+"zone": "F",
+"name": "천문대, 관측소",
+"on_map": true,
+"osm_id": "way/439703632",
+"osm_name": "대기환경관측소",
+"match": "high"
+},
+{
+"no": "48",
+"zone": "G",
+"name": "천문대, 관측소",
+"on_map": true,
+"osm_id": "way/439704949",
+"osm_name": "지진관측소",
+"match": "medium"
+},
+{
+"no": "48-1",
+"zone": "G",
+"name": "천문대, 관측소",
+"on_map": true,
+"osm_id": "way/439704947",
+"osm_name": "전파천문대",
+"match": "medium"
+},
+{
+"no": "49",
+"zone": "I",
+"name": "예술관",
+"on_map": true,
+"osm_id": "way/386890380",
+"osm_name": "예술관",
+"match": "high"
+},
+{
+"no": "50",
+"zone": "I",
+"name": "미술대학",
+"on_map": true,
+"osm_id": "way/439693760",
+"osm_name": "미술대학",
+"match": "medium"
+},
+{
+"no": "51",
+"zone": "I",
+"name": "미술대학",
+"on_map": true,
+"osm_id": "way/439693761",
+"osm_name": "미술대학",
+"match": "high"
+},
+{
+"no": "52",
+"zone": "I",
+"name": "미술대학",
+"on_map": true,
+"osm_id": "way/439693762",
+"osm_name": "미술대학",
+"match": "high"
+},
+{
+"no": "53",
+"zone": "I",
+"name": "음악대학",
+"on_map": true,
+"osm_id": "way/439693764",
+"osm_name": "음악대학",
+"match": "high"
+},
+{
+"no": "54",
+"zone": "I",
+"name": "음악대학",
+"on_map": true,
+"osm_id": "way/439693765",
+"osm_name": "음악대학",
+"match": "high"
+},
+{
+"no": "55",
+"zone": "I",
+"name": "음악대학",
+"on_map": true,
+"osm_id": "way/439693766",
+"osm_name": "음악대학",
+"match": "high"
+},
+{
+"no": "56",
+"zone": "C",
+"name": "자연과학대학",
+"on_map": true,
+"osm_id": "way/167595745",
+"osm_name": "자연과학대학",
+"match": "high"
+},
+{
+"no": "57",
+"zone": "I",
+"name": "행정대학원",
+"on_map": true,
+"osm_id": "way/439693756",
+"osm_name": "행정대학원(57동)",
+"match": "osm_name"
+},
+{
+"no": "57-1",
+"zone": "I",
+"name": "행정대학원",
+"on_map": true,
+"osm_id": "way/386890861",
+"osm_name": "행정대학원(57-1동)",
+"match": "osm_name"
+},
+{
+"no": "58",
+"zone": "I",
+"name": "경영대학",
+"on_map": true,
+"osm_id": "way/185936759",
+"osm_name": "경영대학 (SK경영관)",
+"match": "high"
+},
+{
+"no": "59",
+"zone": "I",
+"name": "경영전문대학원",
+"on_map": true,
+"osm_id": "way/439693755",
+"osm_name": "경영전문대학원 (LG경영관)",
+"match": "medium"
+},
+{
+"no": "60",
+"zone": "C",
+"name": "행정관",
+"on_map": true,
+"osm_id": "way/167609409",
+"osm_name": "행정관",
+"match": "high"
+},
+{
+"no": "61",
+"zone": "H",
+"name": "교수학습개발센터",
+"on_map": true,
+"osm_id": "way/193893591",
+"osm_name": "교수학습개발센터 및 기초교육원",
+"match": "high"
+},
+{
+"no": "62",
+"zone": "C",
+"name": "중앙도서관",
+"on_map": true,
+"osm_id": "way/148286730",
+"osm_name": "중앙도서관",
+"match": "high"
+},
+{
+"no": "62-1",
+"zone": "C",
+"name": "중앙도서관",
+"on_map": true,
+"osm_id": "way/329398175",
+"osm_name": "관정도서관",
+"match": "medium"
+},
+{
+"no": "63",
+"zone": "C",
+"name": "학생회관",
+"on_map": true,
+"osm_id": "way/167607356",
+"osm_name": "학생회관(63)",
+"match": "high"
+},
+{
+"no": "64",
+"zone": "B",
+"name": "IBK 커뮤니케이션센터",
+"on_map": true,
+"osm_id": "way/297044753",
+"osm_name": "IBK 커뮤니케이션센터",
+"match": "high"
+},
+{
+"no": "65",
+"zone": "G",
+"name": "교수회관",
+"on_map": true,
+"osm_id": "way/167659979",
+"osm_name": "교수회관",
+"match": "high"
+},
+{
+"no": "66",
+"zone": "G",
+"name": "학군단",
+"on_map": true,
+"osm_id": "way/436516327",
+"osm_name": "학생군사교육단",
+"match": "high"
+},
+{
+"no": "67",
+"zone": "B",
+"name": "두레문예관",
+"on_map": true,
+"osm_id": "way/231168242",
+"osm_name": "두레학생문예관",
+"match": "high"
+},
+{
+"no": "68",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": "way/430291671",
+"osm_name": "파워플랜트",
+"match": "high"
+},
+{
+"no": "69",
+"zone": "G",
+"name": "실험동물자원관리원",
+"on_map": true,
+"osm_id": "way/905718842",
+"osm_name": "실험동물자원관리원",
+"match": "high"
+},
+{
+"no": "70",
+"zone": "I",
+"name": "박물관",
+"on_map": true,
+"osm_id": "way/439693757",
+"osm_name": "서울대학교 박물관",
+"match": "high"
+},
+{
+"no": "71",
+"zone": "A",
+"name": "체육관",
+"on_map": true,
+"osm_id": "way/386891006",
+"osm_name": "종합체육관",
+"match": "high"
+},
+{
+"no": "71-1",
+"zone": "A",
+"name": "체육문화교육연구동",
+"on_map": true,
+"osm_id": "way/456356713",
+"osm_name": "체육문화교육연구동(71-1동)",
+"match": "osm_name"
+},
+{
+"no": "71-2",
+"zone": "A",
+"name": "포스코스포츠센터",
+"on_map": true,
+"osm_id": "way/439687811",
+"osm_name": "포스코스포츠센터",
+"match": "high"
+},
+{
+"no": "72",
+"zone": "B",
+"name": "법학도서관",
+"on_map": true,
+"osm_id": "way/238935744",
+"osm_name": "법학도서관 (국산도서관, 서암관)",
+"match": "high"
+},
+{
+"no": "73",
+"zone": "C",
+"name": "문화관",
+"on_map": true,
+"osm_id": null,
+"osm_name": null,
+"match": null
+},
+{
+"no": "74",
+"zone": "I",
+"name": "예술계복합교육연구동",
+"on_map": true,
+"osm_id": "way/439693758",
+"osm_name": "예술계복합교육연구동",
+"match": "high"
+},
+{
+"no": "75",
+"zone": "D",
+"name": "대학신문",
+"on_map": true,
+"osm_id": "way/347806723",
+"osm_name": "대학신문",
+"match": "high"
+},
+{
+"no": "75-1",
+"zone": "D",
+"name": "학생식당, 두레미담",
+"on_map": true,
+"osm_id": "way/167660634",
+"osm_name": "제3식당 (전망대)",
+"match": "high"
+},
+{
+"no": "76",
+"zone": "H",
+"name": "학생식당, 두레미담",
+"on_map": true,
+"osm_id": "way/167983986",
+"osm_name": "제4식당",
+"match": "high"
+},
+{
+"no": "80",
+"zone": "A",
+"name": "동물병원",
+"on_map": true,
+"osm_id": "way/439687812",
+"osm_name": "생물공학연구소",
+"match": "medium"
+},
+{
+"no": "80-1",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": "relation/9741477",
+"osm_name": "수의대부속 동물병원",
+"match": "high"
+},
+{
+"no": "81",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": "way/439687814",
+"osm_name": "생명공학연구동",
+"match": "high"
+},
+{
+"no": "82",
+"zone": "I",
+"name": "환경대학원",
+"on_map": true,
+"osm_id": "way/297047483",
+"osm_name": "환경대학원",
+"match": "high"
+},
+{
+"no": "83",
+"zone": "B",
+"name": "멀티미디어강의동(인문사회계)",
+"on_map": true,
+"osm_id": "way/167663455",
+"osm_name": "멀티미디어강의동 (인문사회계)",
+"match": "high"
+},
+{
+"no": "84",
+"zone": "B",
+"name": "근대법학교육100주년기념관",
+"on_map": true,
+"osm_id": "way/238935767",
+"osm_name": "근대법학교육100주년기념관",
+"match": "high"
+},
+{
+"no": "85",
+"zone": "A",
+"name": "수의과대학",
+"on_map": true,
+"osm_id": "way/238937965",
+"osm_name": "수의과대학",
+"match": "high"
+},
+{
+"no": "86",
+"zone": "A",
+"name": "관악서울대학교치과병원",
+"on_map": true,
+"osm_id": "way/439687813",
+"osm_name": "관악서울대학교치과병원",
+"match": "high"
+},
+{
+"no": "97",
+"zone": "A",
+"name": "환경안전원",
+"on_map": true,
+"osm_id": "way/439687808",
+"osm_name": "방사선동위원소폐기물보관소",
+"match": "high"
+},
+{
+"no": "98",
+"zone": "A",
+"name": "환경안전원",
+"on_map": true,
+"osm_id": "way/439687807",
+"osm_name": "환경안전원",
+"match": "medium"
+},
+{
+"no": "100",
+"zone": "G",
+"name": "풍산마당",
+"on_map": true,
+"osm_id": "way/193893586",
+"osm_name": "버들골 풍산마당",
+"match": "high"
+},
+{
+"no": "101",
+"zone": "B",
+"name": "아시아센터",
+"on_map": true,
+"osm_id": "way/231168241",
+"osm_name": "아시아연구소",
+"match": "high"
+},
+{
+"no": "102",
+"zone": "C",
+"name": "정보화본부",
+"on_map": true,
+"osm_id": "way/193893590",
+"osm_name": "정보화본부(102동)",
+"match": "osm_name"
+},
+{
+"no": "103",
+"zone": "C",
+"name": "규장각",
+"on_map": true,
+"osm_id": "way/238935852",
+"osm_name": "규장각한국학연구원",
+"match": "high"
+},
+{
+"no": "104",
+"zone": "G",
+"name": "반도체공동연구소",
+"on_map": true,
+"osm_id": "way/430040354",
+"osm_name": "반도체공동연구소",
+"match": "high"
+},
+{
+"no": "104-1",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": "way/439704946",
+"osm_name": "반도체공동연구소 교육관",
+"match": "high"
+},
+{
+"no": "105",
+"zone": "G",
+"name": "유전공학연구소",
+"on_map": true,
+"osm_id": "way/424949442",
+"osm_name": "유전공학연구소",
+"match": "high"
+},
+{
+"no": "109",
+"zone": "H",
+"name": "자하연 식당",
+"on_map": true,
+"osm_id": "way/167665986",
+"osm_name": "자하연식당",
+"match": "high"
+},
+{
+"no": "111",
+"zone": "H",
+"name": "카페",
+"on_map": true,
+"osm_id": "way/439707885",
+"osm_name": "Caffè Pascucci",
+"match": "medium"
+},
+{
+"no": "113",
+"zone": "I",
+"name": "동원관",
+"on_map": true,
+"osm_id": "way/167663930",
+"osm_name": "동원생활관",
+"match": "high"
+},
+{
+"no": "115",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": null,
+"osm_name": null,
+"match": null
+},
+{
+"no": "121",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": null,
+"osm_name": null,
+"match": null
+},
+{
+"no": "122",
+"zone": "K",
+"name": "교수아파트",
+"on_map": false,
+"osm_id": null,
+"osm_name": null,
+"match": null
+},
+{
+"no": "122-A",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": null,
+"osm_name": null,
+"match": null
+},
+{
+"no": "122-B",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": null,
+"osm_name": null,
+"match": null
+},
+{
+"no": "122-C",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": null,
+"osm_name": null,
+"match": null
+},
+{
+"no": "122-D",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": null,
+"osm_name": null,
+"match": null
+},
+{
+"no": "122-E",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": null,
+"osm_name": null,
+"match": null
+},
+{
+"no": "122-F",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": null,
+"osm_name": null,
+"match": null
+},
+{
+"no": "122-G",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": null,
+"osm_name": null,
+"match": null
+},
+{
+"no": "125",
+"zone": "K",
+"name": "호암교수회관",
+"on_map": true,
+"osm_id": "way/424324200",
+"osm_name": "호암교수회관",
+"match": "high"
+},
+{
+"no": "125-1",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": "way/439707882",
+"osm_name": "호암컨벤션센터",
+"match": "high"
+},
+{
+"no": "125-2",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": "way/439707881",
+"osm_name": "게스트하우스",
+"match": "high"
+},
+{
+"no": "126",
+"zone": "K",
+"name": "호암교수회관",
+"on_map": true,
+"osm_id": "way/439707884",
+"osm_name": "호암동관",
+"match": "high"
+},
+{
+"no": "127",
+"zone": "K",
+"name": "호암교수회관",
+"on_map": true,
+"osm_id": "way/439707883",
+"osm_name": "호암서관",
+"match": "medium"
+},
+{
+"no": "129",
+"zone": "C",
+"name": "상산수리과학관",
+"on_map": true,
+"osm_id": "way/167606938",
+"osm_name": "상산수리과학관",
+"match": "high"
+},
+{
+"no": "130",
+"zone": "E",
+"name": "공과대학연구시설",
+"on_map": true,
+"osm_id": "way/439703623",
+"osm_name": "기초전력연구원",
+"match": "high"
+},
+{
+"no": "131",
+"zone": "E",
+"name": "공과대학연구시설",
+"on_map": true,
+"osm_id": "way/439703629",
+"osm_name": "신소재공동연구소",
+"match": "high"
+},
+{
+"no": "132",
+"zone": "G",
+"name": "공과대학연구시설",
+"on_map": true,
+"osm_id": "way/430040359",
+"osm_name": "뉴미디어통신공동연구소",
+"match": "high"
+},
+{
+"no": "133",
+"zone": "E",
+"name": "공과대학연구시설",
+"on_map": true,
+"osm_id": "way/439703622",
+"osm_name": "신소재공동연구소",
+"match": "high"
+},
+{
+"no": "135",
+"zone": "G",
+"name": "공과대학연구시설",
+"on_map": true,
+"osm_id": "way/439703626",
+"osm_name": "에너지자원신기술연구소",
+"match": "high"
+},
+{
+"no": "137",
+"zone": "A",
+"name": "언어교육원",
+"on_map": true,
+"osm_id": "way/430291669",
+"osm_name": "언어교육원",
+"match": "high"
+},
+{
+"no": "137-1",
+"zone": "A",
+"name": "언어교육원",
+"on_map": true,
+"osm_id": "way/430291668",
+"osm_name": "언어교육원 CJ어학관",
+"match": "medium"
+},
+{
+"no": "137-2",
+"zone": "A",
+"name": "대림국제관",
+"on_map": true,
+"osm_id": "way/439687815",
+"osm_name": "대림국제관",
+"match": "high"
+},
+{
+"no": "138",
+"zone": "G",
+"name": "공과대학연구시설",
+"on_map": true,
+"osm_id": "way/436516336",
+"osm_name": "컴퓨터연구소",
+"match": "high"
+},
+{
+"no": "139",
+"zone": "G",
+"name": "공과대학연구시설",
+"on_map": true,
+"osm_id": "way/436516337",
+"osm_name": "기초과학공동기기원",
+"match": "high"
+},
+{
+"no": "139-1",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": "way/439704948",
+"osm_name": "기초과학공동기기원",
+"match": "high"
+},
+{
+"no": "140",
+"zone": "I",
+"name": "국제대학원",
+"on_map": true,
+"osm_id": "way/386889980",
+"osm_name": "국제대학원",
+"match": "high"
+},
+{
+"no": "141",
+"zone": "G",
+"name": "약학대학",
+"on_map": true,
+"osm_id": "way/435330211",
+"osm_name": "약학대학",
+"match": "high"
+},
+{
+"no": "142",
+"zone": "G",
+"name": "약학대학",
+"on_map": true,
+"osm_id": "way/435330210",
+"osm_name": "약학대학",
+"match": "high"
+},
+{
+"no": "143",
+"zone": "G",
+"name": "약학대학",
+"on_map": true,
+"osm_id": "way/434754623",
+"osm_name": "약학대학 신약개발센터",
+"match": "high"
+},
+{
+"no": "144",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": null,
+"osm_name": null,
+"match": null
+},
+{
+"no": "150",
+"zone": "A",
+"name": "입학본부",
+"on_map": true,
+"osm_id": "way/386891016",
+"osm_name": "입학본부",
+"match": "high"
+},
+{
+"no": "151",
+"zone": "A",
+"name": "미술관",
+"on_map": true,
+"osm_id": "way/252233408",
+"osm_name": "서울대학교 미술관",
+"match": "high"
+},
+{
+"no": "152",
+"zone": "A",
+"name": "국제협력본부",
+"on_map": true,
+"osm_id": "way/439687810",
+"osm_name": "CJ인터내셔널센터",
+"match": "high"
+},
+{
+"no": "152-1",
+"zone": "A",
+"name": "롯데국제관",
+"on_map": true,
+"osm_id": "way/439687809",
+"osm_name": "롯데국제교육관",
+"match": "high"
+},
+{
+"no": "153",
+"zone": "A",
+"name": "우정원",
+"on_map": true,
+"osm_id": "way/456356711",
+"osm_name": "우정원 글로벌사회공헌센터(153동)",
+"match": "osm_name"
+},
+{
+"no": "200",
+"zone": "D",
+"name": "농업생명과학대학원",
+"on_map": true,
+"osm_id": "way/179742149",
+"osm_name": "농업생명과학대학",
+"match": "high"
+},
+{
+"no": "201",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": "way/439703618",
+"osm_name": "농생명과학공동기기원",
+"match": "high"
+},
+{
+"no": "203",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": "way/439696422",
+"osm_name": "SPC 농생명과학 및 기초과학연구동",
+"match": "high"
+},
+{
+"no": "220",
+"zone": "I",
+"name": "종합교육연구동",
+"on_map": true,
+"osm_id": "way/297046999",
+"osm_name": "종합교육연구동",
+"match": "high"
+},
+{
+"no": "221",
+"zone": "I",
+"name": "보건대학원",
+"on_map": true,
+"osm_id": "way/297047243",
+"osm_name": "보건대학원",
+"match": "high"
+},
+{
+"no": "222",
+"zone": "I",
+"name": "생활과학대학",
+"on_map": true,
+"osm_id": "way/386890828",
+"osm_name": "생활과학대학",
+"match": "high"
+},
+{
+"no": "300",
+"zone": "F",
+"name": "유회진학술정보관",
+"on_map": true,
+"osm_id": "way/430289534",
+"osm_name": "유회진학술정보관 (300동)",
+"match": "osm_name"
+},
+{
+"no": "301",
+"zone": "F",
+"name": "공과대학",
+"on_map": true,
+"osm_id": "way/228476658",
+"osm_name": "제1공학관",
+"match": "high"
+},
+{
+"no": "302",
+"zone": "F",
+"name": "공과대학",
+"on_map": true,
+"osm_id": "way/482207537",
+"osm_name": "제2공학관",
+"match": "high"
+},
+{
+"no": "310",
+"zone": "F",
+"name": "엔지니어하우스",
+"on_map": true,
+"osm_id": "way/386890466",
+"osm_name": "엔지니어하우스",
+"match": "high"
+},
+{
+"no": "311",
+"zone": "F",
+"name": "공과대학",
+"on_map": true,
+"osm_id": "way/430163191",
+"osm_name": "화학공정신기술연구소",
+"match": "high"
+},
+{
+"no": "312",
+"zone": "F",
+"name": "공과대학",
+"on_map": true,
+"osm_id": "way/777502176",
+"osm_name": "312 정밀기계설계 실험동",
+"match": "high"
+},
+{
+"no": "313",
+"zone": "F",
+"name": "공과대학",
+"on_map": true,
+"osm_id": "way/430289140",
+"osm_name": "정밀기계설계공동연구소",
+"match": "high"
+},
+{
+"no": "314",
+"zone": "F",
+"name": "공과대학",
+"on_map": true,
+"osm_id": "way/430289533",
+"osm_name": "차세대자동차기술연구센터",
+"match": "high"
+},
+{
+"no": "315",
+"zone": "F",
+"name": "공과대학",
+"on_map": false,
+"osm_id": null,
+"osm_name": null,
+"match": null
+},
+{
+"no": "316",
+"zone": "F",
+"name": "공과대학",
+"on_map": true,
+"osm_id": "way/439703637",
+"osm_name": "대형구조실험동",
+"match": "high"
+},
+{
+"no": "330",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": "way/439703635",
+"osm_name": "제2파워플랜트",
+"match": "high"
+},
+{
+"no": "331",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": "way/439703636",
+"osm_name": "차량정비고",
+"match": "medium"
+},
+{
+"no": "500",
+"zone": "D",
+"name": "자연과학대학",
+"on_map": true,
+"osm_id": "way/179742155",
+"osm_name": "자연과학대학",
+"match": "medium"
+},
+{
+"no": "900",
+"zone": "J",
+"name": "관악학생생활관",
+"on_map": true,
+"osm_id": "way/482220667",
+"osm_name": "900",
+"match": "osm_name"
+},
+{
+"no": "901",
+"zone": "J",
+"name": "관악학생생활관",
+"on_map": true,
+"osm_id": "way/482220682",
+"osm_name": "901",
+"match": "osm_name"
+},
+{
+"no": "902",
+"zone": "J",
+"name": "관악학생생활관",
+"on_map": true,
+"osm_id": "way/482220680",
+"osm_name": "902",
+"match": "osm_name"
+},
+{
+"no": "903",
+"zone": "J",
+"name": "관악학생생활관",
+"on_map": true,
+"osm_id": "way/482220678",
+"osm_name": "903",
+"match": "osm_name"
+},
+{
+"no": "904",
+"zone": "J",
+"name": "관악학생생활관",
+"on_map": true,
+"osm_id": "way/482220673",
+"osm_name": "904",
+"match": "osm_name"
+},
+{
+"no": "905",
+"zone": "J",
+"name": "관악학생생활관",
+"on_map": true,
+"osm_id": "way/482220675",
+"osm_name": "905",
+"match": "osm_name"
+},
+{
+"no": "906",
+"zone": "J",
+"name": "관악학생생활관",
+"on_map": true,
+"osm_id": "way/482220672",
+"osm_name": "906",
+"match": "osm_name"
+},
+{
+"no": "907",
+"zone": "K",
+"name": "외국인학생기숙사",
+"on_map": true,
+"osm_id": null,
+"osm_name": null,
+"match": null
+},
+{
+"no": "908",
+"zone": "K",
+"name": "외국인학생기숙사",
+"on_map": true,
+"osm_id": null,
+"osm_name": null,
+"match": null
+},
+{
+"no": "909",
+"zone": "K",
+"name": "외국인학생기숙사",
+"on_map": true,
+"osm_id": null,
+"osm_name": null,
+"match": null
+},
+{
+"no": "918",
+"zone": "J",
+"name": "관악학생생활관",
+"on_map": true,
+"osm_id": "way/391747018",
+"osm_name": "918",
+"match": "osm_name"
+},
+{
+"no": "919",
+"zone": "J",
+"name": "관악학생생활관",
+"on_map": true,
+"osm_id": "way/456300256",
+"osm_name": "919B",
+"match": "osm_name"
+},
+{
+"no": "920",
+"zone": "J",
+"name": "관악학생생활관",
+"on_map": true,
+"osm_id": "way/482425587",
+"osm_name": "920",
+"match": "osm_name"
+},
+{
+"no": "921",
+"zone": "J",
+"name": "관악학생생활관",
+"on_map": true,
+"osm_id": "way/482220683",
+"osm_name": "921",
+"match": "osm_name"
+},
+{
+"no": "922",
+"zone": "J",
+"name": "관악학생생활관",
+"on_map": true,
+"osm_id": "way/482220668",
+"osm_name": "922",
+"match": "osm_name"
+},
+{
+"no": "923",
+"zone": "J",
+"name": "관악학생생활관",
+"on_map": true,
+"osm_id": "way/482220679",
+"osm_name": "923",
+"match": "osm_name"
+},
+{
+"no": "924",
+"zone": "J",
+"name": "관악학생생활관",
+"on_map": true,
+"osm_id": "way/482220670",
+"osm_name": "924",
+"match": "osm_name"
+},
+{
+"no": "925",
+"zone": "J",
+"name": "관악학생생활관",
+"on_map": true,
+"osm_id": "way/482425585",
+"osm_name": "925",
+"match": "osm_name"
+},
+{
+"no": "926",
+"zone": "J",
+"name": "관악학생생활관",
+"on_map": true,
+"osm_id": "way/482425586",
+"osm_name": "926",
+"match": "osm_name"
+},
+{
+"no": "931",
+"zone": "K",
+"name": "(미상, 지도 범례에 이름 없음)",
+"on_map": true,
+"osm_id": "way/439707895",
+"osm_name": "931",
+"match": "osm_name"
+},
+{
+"no": "932",
+"zone": "K",
+"name": "(미상, 지도 범례에 이름 없음)",
+"on_map": true,
+"osm_id": "way/439707894",
+"osm_name": "932",
+"match": "osm_name"
+},
+{
+"no": "933",
+"zone": "K",
+"name": "(미상, 지도 범례에 이름 없음)",
+"on_map": true,
+"osm_id": "way/439707893",
+"osm_name": "933",
+"match": "osm_name"
+},
+{
+"no": "934",
+"zone": "K",
+"name": "(미상, 지도 범례에 이름 없음)",
+"on_map": true,
+"osm_id": "way/439707892",
+"osm_name": "934",
+"match": "osm_name"
+},
+{
+"no": "935",
+"zone": "K",
+"name": "(미상, 지도 범례에 이름 없음)",
+"on_map": true,
+"osm_id": "way/409030550",
+"osm_name": "935",
+"match": "osm_name"
+},
+{
+"no": "936",
+"zone": "K",
+"name": "직원아파트",
+"on_map": true,
+"osm_id": "way/439707880",
+"osm_name": "직원아파트",
+"match": "medium"
+},
+{
+"no": "940",
+"zone": "K",
+"name": "연구공원 본관",
+"on_map": true,
+"osm_id": "way/439707875",
+"osm_name": "연구공원",
+"match": "high"
+},
+{
+"no": "941",
+"zone": "K",
+"name": "어린이보육지원센터",
+"on_map": true,
+"osm_id": "way/439707877",
+"osm_name": "백학어린이집",
+"match": "high"
+},
+{
+"no": "941-1",
+"zone": null,
+"name": null,
+"on_map": true,
+"osm_id": "way/439707878",
+"osm_name": "느티나무 어린이집",
+"match": "high"
+},
+{
+"no": "942",
+"zone": "K",
+"name": "산학협력연구동",
+"on_map": true,
+"osm_id": "way/439707876",
+"osm_name": "LG전자 서울대연구소",
+"match": "medium"
+},
+{
+"no": "943",
+"zone": "K",
+"name": "산학협력연구동",
+"on_map": true,
+"osm_id": "way/313338192",
+"osm_name": "SK텔레콤 연구동",
+"match": "high"
+},
+{
+"no": "944",
+"zone": "K",
+"name": "산학협력연구동",
+"on_map": true,
+"osm_id": "way/700872151",
+"osm_name": "삼성전자서울대연구소",
+"match": "high"
+},
+{
+"no": "945",
+"zone": "K",
+"name": "산학협력연구동",
+"on_map": true,
+"osm_id": "way/424946985",
+"osm_name": "코웨이 R&D 센터",
+"match": "medium"
+},
+{
+"no": "946",
+"zone": "K",
+"name": "BK국제관",
+"on_map": true,
+"osm_id": "way/310022287",
+"osm_name": "BK국제관",
+"match": "high"
+},
+{
+"no": "950",
+"zone": "K",
+"name": "국제백신연구소",
+"on_map": true,
+"osm_id": "way/230089557",
+"osm_name": "국제백신연구소",
+"match": "medium"
+}
+]

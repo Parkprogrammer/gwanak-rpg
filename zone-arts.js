@@ -26,7 +26,7 @@
 "use strict";
 const T=window.THREE;if(!T)return;
 const QS=new URLSearchParams(location.search);
-const OWN=new Set(["49","50","51","52","52-1","53","54","55","74","9","10","10-1","11","12","13","76","222","220","221","70","71","63","71-2","140"]);// 65 교수회관은 zone-natsci.js 몫
+const OWN=new Set(["49","50","51","52","52-1","53","54","55","74","9","10","10-1","11","12","13","76","222","220","221","70","71","63","71-2"]);// 140 은 zone-south.js 몫// 65 교수회관은 zone-natsci.js 몫
 const PASC="Caffè Pascucci";
 const NAMES=new Set([PASC,"체육문화교육연구동","미술대학"]);// 동 번호 없는 외곽선(이름으로)
 const API=window.ZoneArts={ready:false,off:QS.get("zarts")==="0",stats:{},owns:b=>!API.off&&!!b&&(OWN.has(b.dong)||(!b.dong&&NAMES.has(b.name)))};
@@ -372,11 +372,6 @@ const SPEC={
    extra:(A,c)=>vault(A,c)},
  "체육문화교육연구동":{nf:6,fh:3.8,tile:c=>c.f===c.nf-1?K.GLASS:c.f===0&&c.e.front?K.SHOP:K.SGRID,lower:()=>K.SGRID,par:{h:0.9,d:0.1,t:K.T_GREY},cl:"gym",extra:(A,c)=>penthouse(A,c,6,3,5,K.T_GREY)},
  "미술대학":{nf:4,fh:3.8,tile:c=>c.e.L<6?K.BRK:(c.k%3===1?K.BRK:K.BRK_WIN),lower:()=>K.BRK,par:{h:0.7,d:0.08,t:K.T_WHITE},cl:"art"},
- "140":{nf:5,fh:3.8,tile:c=>{if(c.f===0)return c.e.front||c.k%2?K.SHOP:K.WP;if(c.e.L<8)return K.GSIS;return c.k%3===2?K.WP:K.STONE_W;},lower:()=>K.WP,par:{h:1.0,d:0.15,t:K.T_WHITE},cl:"eco",sign:[26,"front",0.12,"top",2.4],
-   extra:(A,c)=>{const e=edgeAt(c.P,c.front);// 1층 유리 차양과 짙은 처마, 테라스 파라솔 자리(사진 096)
-     box(A,along(e,0.5,1.6),c.Y0+3.6,e.L*0.85,0.35,3.2,e.ry,K.T_GREY,1);box(A,along(e,0.2,1.3),c.Y0+3.95,Math.min(10,e.L*0.3),1.2,2.6,e.ry,K.GLASS,1);
-     for(let t=0.45;t<0.9;t+=0.12){const q=along(e,t,5);const g0=gh(q[0],q[1]);box(A,q,g0,0.06,2.3,0.06,0,K.T_GREY,0.8);box(A,q,g0+2.2,2.2,0.12,2.2,0.4,K.OCHRE,1);}
-     penthouse(A,c,7,3,5);}},
  "222":{nf:7,fh:3.7,tile:c=>{const ax=c.axis;const s=(c.md[0]-ax.c[0])*ax.u[0]+(c.md[1]-ax.c[1])*ax.u[1];if(s>ax.L*0.12)return c.f===0&&c.e.front?K.SHOP:K.GP_BAND;
      if(c.e.L<9)return K.OR;if(c.f===0&&c.e.front&&c.k%3===1)return K.SHOP;return K.OR_BAND;},lower:()=>K.T_GREY,par:{h:1.0,d:0.25,t:K.T_WHITE},cl:"eco",sign:[14,"front",0.15,"top"],extra:(A,c)=>penthouse(A,c,8,3.4,6)},
  "220":{nf:6,fh:4.0,tile:c=>{if(c.e.L<14)return K.GP_BAND;return K.GLASS;},lower:()=>K.T_GREY,pil:{f:2,inset:3.5,every:2,r:0.55,round:true,t:K.T_WHITE},par:{h:1.2,d:0.15,t:K.T_GREY},cl:"eco",sign:[16,"front",0.9,"top"],

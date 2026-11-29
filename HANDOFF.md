@@ -18,6 +18,7 @@
 | `npc-mind.js`, `npc-board.js` | 살아 있는 NPC(기억·소문·일정·날씨), 선택적 Claude 대화(사용자가 자기 API 키 입력, `vendor/anthropic-sdk.js`), 커뮤니티 베스트 글 |
 | `tour.js` | 여행: 스탬프·코스·관악 게서·사진 모드·구간 기록·계절 |
 | `legends.js`, `legends/*.json` | 도시전설·밤 목격담·계절/랜덤 사건·이스터에그 (JSON 팩 p01~p04를 fetch) |
+| `snupi.js` | 숨은 이스터에그: 138동 '없는 5층'(509·512호·게시판), 301동 로봇 실험실, 배달 로봇 '파이', 밤의 꼭대기 창문, 전설 팩 `p05-5f`(JS로 Legends.add). 스포일러는 파일 맨 위 주석, 테스트 `tests/snupitest.js` |
 | `ui.js`, `ui.css`, `menus.js`, `menus.css`, `audio.js` | 큰 지도(M), 설정, 게임 메뉴(Tab), 휴대폰 접이식 상태판, Web Audio 합성 음악·효과음 |
 | `assets.js`, `gltf-loader.js`, `models/`, `textures.js`, `tex/`, `details.js`, `fun.js` | 3D 모델(Kenney CC0, Higgsfield/Meshy 생성 `models/hf`), 외벽·바닥 텍스처, 소품 디테일 |
 | `net.js`, `config.js` | 멀티플레이 클라이언트(`window.__net`)와 서버 주소 |

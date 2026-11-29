@@ -19,7 +19,7 @@
 "use strict";
 const KEY="gwanak-wild-v1";
 let G=null,X=null;
-const S0=()=>({v:1,seen:{},reg:{},shiny:{},win:0,lose:0,flee:0,n:0,freq:1,titles:{}});
+const S0=()=>({v:1,seen:{},reg:{},shiny:{},win:0,lose:0,flee:0,n:0,freq:1,titles:{},big:{},first:{}});
 let S=S0();
 // main에 먼저 들어갔던 2D판 저장({rate,met,dex:{id:{seen,caught,shiny}},wins,runs})도 읽어서 옮긴다
 function migrate(o){const N=S0();if(o&&o.v===1)return Object.assign(N,o);if(!o||!(o.dex||o.rate))return N;
@@ -49,6 +49,8 @@ const cen=p=>{let x=0,z=0;for(const q of p){x+=q[0];z+=q[1];}return [x/p.length,
 const ptOf=k=>{try{if(k==="자하연"||k==="버들골"){const a=k==="자하연"?G.JAHA:G.BUDLE;return a?(a.c||cen(a.p)):null;}
   if(k==="중도")return G.LIB?G.LIB.c:null;if(k==="정문")return G.GATE||null;if(k==="행정관")return G.ADMIN?G.ADMIN.c:null;if(k==="자운암"){const h=((window.RPG&&RPG._.HIKE)||[]).find(x=>x.id==="jaun");if(h&&h.c)return h.c;const q=G.poiBy&&G.poiBy(/^자운암$/);return q?q.c:[278,1452];}if(k==="규장각"){const b=(G.NAMED||[]).find(x=>/규장각/.test(x.n||x.name||""));return b?b.c:null;}if(k==="학관")return G.SU?G.SU.c:null;const b=G.BYDONG.get(k);return b?b.c:null;}catch(e){return null;}};
 const near=(k,r)=>{const c=ptOf(k);return !!c&&Math.hypot(G.P.x-c[0],G.P.z-c[1])<r;};
+const nearDorm=r=>{try{return (G.DORMS||[]).some(b=>b&&b.c&&Math.hypot(G.P.x-b.c[0],G.P.z-b.c[1])<r);}catch(e){return false;}};
+const hashS=s=>{let h=2166136261;for(const ch of String(s)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;};
 const month=()=>new Date(2026,2,2+G.dayIdx()).getMonth()+1;
 const raining=()=>{try{return !!G.RAIN.visible;}catch(e){return false;}};
 
@@ -233,16 +235,47 @@ const WILD=[
  {id:"idcard",n:"주인 찾는 학생증",e:"💳",tier:1,hp:30,atk:[2,5],weak:"CHA",res:"INT",jong:true,hint:"어디서나 불쑥",when:()=>true,w:.7,sp:["목걸이 줄에 숨기","shell"],
   mv:["목걸이 줄을 휘둘렀다","사진 쪽을 가렸다","'도서관 못 들어가는데' 하고 울먹였다"],d:"길에 떨어져 있었다. 주인은 지금쯤 도서관 문 앞에서 서성이고 있을 것이다."},
  {id:"noti",n:"쌓인 알림 300건",e:"🔔",jong:true,tier:1,hp:40,atk:[5,9],weak:"STA",res:"INT",hint:"어디서나 불쑥",when:()=>true,w:.8,sp:["단체방 초대","heal"],
-  mv:["띠링띠링 울렸다","빨간 숫자를 하나 더 올렸다","'확인 부탁드립니다'를 보냈다"],d:"하나씩 읽으면 끝이 없다. 눈 딱 감고 한 번에 넘기는 근성이 필요하다."}
+  mv:["띠링띠링 울렸다","빨간 숫자를 하나 더 올렸다","'확인 부탁드립니다'를 보냈다"],d:"하나씩 읽으면 끝이 없다. 눈 딱 감고 한 번에 넘기는 근성이 필요하다."},
+ /* 6차 추가: 관악의 괴물들(mon). 무섭게 생겼지만 사정이 있다. 때려잡는 게 아니라 달래서 도감에 싣는다. */
+ {id:"m_dokkaebi",n:"졸음 도깨비",e:"👹",mon:1,tier:1,hp:46,atk:[4,8],weak:"STA",res:"CHA",hint:"오후 수업 시간, 그리고 한밤",when:c=>(c.h>=13.5&&c.h<16)||c.h>=23||c.h<4,w:1.4,sp:["베개 던지기","sleep"],
+  mv:["하품을 옮겼다","눈꺼풀에 매달렸다","'딱 5분만'이라고 꼬셨다"],d:"방망이 대신 베개를 들고 다닌다. 씨름을 걸어오는데 지면 한 시간이 사라진다."},
+ {id:"m_bat",n:"학점 박쥐",e:"🦇",mon:1,tier:2,lr:[5,9],hp:44,atk:[5,9],weak:"INT",res:"CHA",hint:"밤, 중앙도서관 근처",when:c=>(c.h>=20||c.h<5)&&near("중도",420),w:2.2,sp:["학점 한 모금","weak"],
+  mv:["성적표 쪽으로 날아들었다","A를 B로 고쳐 쓰려 했다","거꾸로 매달려 비웃었다"],d:"피 대신 학점을 빤다. 0.3씩만 가져가서 눈치채기 어렵다. 공부하는 사람 근처에는 못 온다."},
+ {id:"m_slime",n:"카페인 슬라임",e:"☕",mon:1,tier:1,hp:50,atk:[4,8],weak:"STA",res:"INT",jong:true,hint:"밤과 새벽, 공대와 연구동 근처에 더 자주",when:c=>c.h>=21||c.h<8,w:c=>near("301",350)||near("302",350)||near("138",300)?2.2:.7,sp:["리필","heal"],
+  mv:["끈적하게 달라붙었다","손을 떨리게 했다","'한 잔만 더'라고 속삭였다"],d:"쏟은 아메리카노가 밤새 굳어서 생겼다. 달래도 안 되고, 자야 사라진다."},
+ {id:"m_mimic",n:"분실물 상자 괴물",e:"🧰",mon:1,tier:2,lr:[5,9],hp:52,atk:[5,9],weak:"CHA",res:"STA",jong:true,hint:"어디서나 아주 가끔. 상자인 척한다",when:()=>true,w:.45,sp:["뚜껑 닫기","shell"],
+  mv:["우산을 삼켰다","뚜껑을 덜컹거렸다","'이거 네 거야?' 하고 혀를 내밀었다"],d:"분실물 상자인 줄 알고 손을 넣으면 문다. 삼킨 물건을 잘 달래면 돌려준다."},
+ {id:"m_octo",n:"멀티탭 문어",e:"🐙",mon:1,tier:1,hp:48,atk:[4,8],weak:"INT",res:"STA",hint:"중앙도서관과 공대 근처",when:()=>near("중도",300)||near("301",300)||near("302",300),w:1.6,sp:["문어발 방어","shell"],
+  mv:["콘센트를 다 차지했다","충전기 줄을 꼬았다","빨간 불을 깜빡였다"],d:"멀티탭에 멀티탭을 꽂다가 태어났다. 자리마다 콘센트를 하나씩 나눠 주면 얌전해진다."},
+ {id:"m_dust",n:"침대 밑 먼지 토끼",e:"🐇",mon:1,tier:1,hp:30,atk:[2,5],weak:"STA",res:"CHA",hint:"기숙사 근처",when:()=>nearDorm(280),w:2.4,sp:["뭉치기","heal"],
+  mv:["재채기를 나게 했다","구석으로 굴러갔다","양말 한 짝을 숨겼다"],d:"한 학기 동안 침대 밑에서 자랐다. 귀엽지만 청소기 소리를 들으면 운다."},
+ {id:"m_bug",n:"새벽 버그",e:"🐞",mon:1,tier:1,hp:40,atk:[5,9],weak:"INT",res:"STA",hint:"새벽, 공대 근처",when:c=>c.h<6.5&&(near("301",380)||near("302",380)||near("138",320)),w:3,sp:["재현 안 됨","heal"],
+  mv:["세미콜론을 하나 훔쳤다","제출 직전에 나타났다","'내 컴퓨터에선 되는데'를 시전했다"],d:"낮에는 안 보인다. 찾으려고 하면 숨고, 포기하면 나온다. 등딱지에 세미콜론이 있다."},
+ {id:"m_ramen",n:"불은 컵라면",e:"🍜",mon:1,tier:1,hp:42,atk:[3,7],weak:"CHA",res:"INT",jong:true,hint:"한밤",when:c=>c.h>=22||c.h<3,w:1,sp:["물 더 붓기","heal"],
+  mv:["면을 두 배로 불렸다","국물을 다 빨아들였다","'3분이라며' 하고 따졌다"],d:"3분만 기다리라고 했는데 30분이 지났다. 버림받은 설움으로 부풀었다. 사과하면 풀린다."},
+ {id:"m_golem",n:"돌멩이 골렘",e:"🪨",mon:1,tier:2,lr:[6,10],hp:66,atk:[5,9],weak:"CHA",res:"STA",jong:true,hint:"산자락. 자운암 가는 길, 버들골, 등산객에게",when:c=>c.role==="hiker"||near("자운암",600)||near("버들골",360),w:1.6,sp:["웅크리기","shell"],
+  mv:["길을 막고 앉았다","자갈을 굴렸다","천천히, 아주 천천히 일어났다"],d:"등산로 돌멩이들이 심심해서 뭉쳤다. 힘으로는 꿈쩍도 안 한다. 말을 걸어 주면 천 년 만이라며 좋아한다."},
+ {id:"m_return",n:"연체 반납함",e:"📕",mon:1,tier:1,hp:48,atk:[5,9],weak:"INT",res:"CHA",jong:true,hint:"낮, 중앙도서관 근처",when:c=>c.h>=8&&c.h<22&&near("중도",280),w:1.8,sp:["연체료 청구","weak"],
+  mv:["입을 쩍 벌렸다","반납일을 읊었다","대출 정지를 예고했다"],d:"책을 먹고 산다. 늦게 돌려준 사람을 기억한다. 제때 반납한 책을 넣어 주면 트림을 한다."},
+ {id:"m_mold",n:"장마 곰팡이 대왕",e:"🦠",mon:1,tier:2,lr:[5,9],hp:56,atk:[4,8],weak:"STA",res:"CHA",jong:true,hint:"장마철(6~8월), 비 오는 날이나 기숙사 근처",when:c=>c.mo>=6&&c.mo<=8&&(c.rain||nearDorm(300)),w:3,sp:["번식","heal"],
+  mv:["벽지 뒤에서 세력을 넓혔다","빨래를 덜 마르게 했다","쿰쿰한 숨을 내쉬었다"],d:"반지하의 지배자를 자처한다. 왕관은 페트병 뚜껑이다. 환기와 제습기를 무서워한다."},
+ {id:"m_planes",n:"시험지 종이비행기 떼",e:"✈️",mon:1,tier:1,hp:34,atk:[3,6],weak:"INT",res:"STA",runs:.12,hint:"낮, 어디서나 가끔",when:c=>c.h>=9&&c.h<18,w:.7,sp:["편대 비행","shell"],
+  mv:["머리 위를 빙빙 돌았다","틀린 문제 쪽을 보여 줬다","한 대가 뒤통수에 꽂혔다"],d:"돌려받고 싶지 않았던 시험지들이 스스로 접혀서 날아다닌다. 오답 노트를 쓰면 착륙한다."}
 ];
 const BY=Object.fromEntries(WILD.map(w=>[w.id,w]));
-const TIERN={1:"흔함",2:"드묾",3:"전설"},tierOf=w=>w.fairy?"요정":TIERN[w.tier],TIERW={1:10,2:4,3:.45};
+const TIERN={1:"흔함",2:"드묾",3:"전설"},tierOf=w=>w.fairy?"요정":w.mon?"괴물, "+TIERN[w.tier]:TIERN[w.tier],TIERW={1:10,2:4,3:.45};
 const KN={INT:"논리",CHA:"친화",STA:"근성"};
+// 도감 분류: 일상, 동물, 괴물, 요정, 전설
+const CATS=[["daily","일상","📎"],["animal","동물","🐾"],["mon","괴물","👹"],["fairy","요정","🧚"],["legend","전설","⭐"]];
+const catOf=w=>w.tier===3?"legend":w.fairy?"fairy":w.mon?"mon":w.animal?"animal":"daily";
+// 오늘의 몬스터: 날마다 한 종이 훨씬 자주 나오고(조건이 맞을 때), 그날 처음 도감에 실으면 경험치를 더 준다
+function featured(){try{const pool=WILD.filter(w=>w.tier!==3&&!w.peace);return pool[hashS("wild-day:"+G.dayIdx())%pool.length];}catch(e){return null;}}
+const placeName=()=>{try{let best=null,bd=1e9;for(const b of G.NAMED||[]){const d=Math.hypot(G.P.x-b.c[0],G.P.z-b.c[1]);if(d<bd){bd=d;best=b;}}return best&&bd<260?String(best.name).replace(/^\d+동\s*/,"")||best.name:"캠퍼스 길가";}catch(e){return "캠퍼스 길가";}};
 const ctx=()=>({h:G.hourOf(),wd:G.wday(),mo:month(),rain:raining(),role:role()});
-function pickWild(){const c=ctx();const pool=[];let sum=0;
+function pickWild(){const c=ctx(),ft=featured();const pool=[];let sum=0;
   const c2=Object.assign({},c,{mo:new Date().getMonth()+1});// 달 조건은 게임 달력과 실제 달력 가운데 하나만 맞아도 된다
   for(const w of WILD){let ok=false;try{ok=!!w.when(c)||!!w.when(c2);}catch(e){}if(!ok)continue;
-    const k=TIERW[w.tier]*(typeof w.w==="function"?w.w(c):(w.w||1));sum+=k;pool.push([w,k]);}
+    let k=TIERW[w.tier]*(typeof w.w==="function"?w.w(c):(w.w||1));if(ft&&ft.id===w.id)k=Math.max(k*5,6);sum+=k;pool.push([w,k]);}
   if(!pool.length)return BY.kick;let r=rr()*sum;for(const [w,k] of pool){r-=k;if(r<=0)return w;}return pool[0][0];}
 
 /* ── 기술 ──
@@ -331,7 +364,7 @@ const skills=()=>SK[role()]||DEF;
 // 특수기(30%): heal 기세 회복, sleep 내가 졸 수 있다, weak 내 다음 기술 반감, shell 다음에 받는 피해 반감
 const SP={nine:["스누즈","sleep"],team:["의욕 저하","weak"],vend:["동전 삼키기","heal"],duck:["군기 잡기","weak"],monday:["월요병","sleep"],sugang:["서버 점검","heal"],umb:["홀딱 젖기","weak"],xbox:["새로고침","heal"],reject:["재투고 권유","weak"]};
 // 혼잣말(메뉴에서 기다리는 동안 머리 위에 뜬다)
-const QUIP={f_crane:["에헴","고고하게","목이 걸렸어"],f_zelkova:["쉬다 가렴","그늘 넓지?"],wifi:["연결 중…","한 칸이야"],pod:["내 짝 봤어?","띠링"],gimbap:["2번 줄부터야","김 조심"],due:["하루 남았어","똑딱똑딱"],idcard:["주인 찾아 줘","도서관 가야 해"],noti:["띠링","301개"],eggrun:["살았다!","조심조심","후라이는 싫어"],f_cloud:["뭉게뭉게","紫雲? 慈雲?","노을 좋다"],f_chime:["댕그랑","안 졸아","바람 온다"],f_cairn:["돌 하나만","소원이 뭐야?","학점은 어려워"],f_lantern:["밥은 먹었니","전화해 봐","길 조심"],jstairs:["거의 다 왔어","진짜야","한 굽이만"],jsun:["일찍 왔네","금방 뜬다"],
+const QUIP={m_dokkaebi:["씨름 한 판?","5분만 자","하암"],m_bat:["0.3만 줘","A는 맛있어"],m_slime:["한 잔 더","덜덜덜"],m_mimic:["난 그냥 상자야","이거 네 거?"],m_octo:["콘센트 내 거","다 꽂았어"],m_dust:["에취","청소기 싫어"],m_bug:["내 컴에선 돼",";"],m_ramen:["3분이라며","불었잖아"],m_golem:["천 년 만이군","…느릿"],m_return:["연체야","책 줘"],m_mold:["짐은 왕이다","습해서 좋군"],m_planes:["슈웅","오답이야"],f_crane:["에헴","고고하게","목이 걸렸어"],f_zelkova:["쉬다 가렴","그늘 넓지?"],wifi:["연결 중…","한 칸이야"],pod:["내 짝 봤어?","띠링"],gimbap:["2번 줄부터야","김 조심"],due:["하루 남았어","똑딱똑딱"],idcard:["주인 찾아 줘","도서관 가야 해"],noti:["띠링","301개"],eggrun:["살았다!","조심조심","후라이는 싫어"],f_cloud:["뭉게뭉게","紫雲? 慈雲?","노을 좋다"],f_chime:["댕그랑","안 졸아","바람 온다"],f_cairn:["돌 하나만","소원이 뭐야?","학점은 어려워"],f_lantern:["밥은 먹었니","전화해 봐","길 조심"],jstairs:["거의 다 왔어","진짜야","한 굽이만"],jsun:["일찍 왔네","금방 뜬다"],
  f_sha:["샤 아니야","ㄱㅅㄷ이야","열쇠 봤어?"],f_brush:["노을 좋다","한 수 읊어 봐"],f_haetae:["불조심","물 좋아","으르렁"],f_star:["소원 빌어","길을 잃었어"],f_wind:["그립다…","누구였더라"],f_lux:["불 끄지 마","LUX!"],f_bell:["정숙","뎅—"],
  f_grass:["밟지 마…세요","삐익!"],f_worm:["쉿","사각사각"],f_drop:["퐁당","졸졸"],f_carp:["삐빅","못 본 걸로"],f_tiger:["어흥(야옹)","곶감 싫어"],f_plaster:["안 움직였어","이 각도 어때"],f_rice:["밥은 먹었어?","한 술 더"],
  nine:["일어나!","5분만?","출석 부른다"],team:["넵","확인했습니다","…(읽음)"],hill:["헉헉","아직 반도 안 왔어"],monday:["또 왔지롱","주말 끝"],retake:["또 보네?","이번엔 A?"],kick:["삐—","반납 좀…"],work:["우회하세요","쿵쿵쿵"],jumper:["주인 어디 갔어","3일째야"],
@@ -339,8 +372,8 @@ const QUIP={f_crane:["에헴","고고하게","목이 걸렸어"],f_zelkova:["쉬
  aplus:["난 귀하신 몸","상위 30%만"],jong:["아직 멀었어","잡아 봐"],snow:["펑펑","미끄럽지?"],bung:["따끈따끈","꼬리부터?","팥이지"],blossom:["사진 찍자","시험은?"],sleepy:["쿨…","5분만…"],printer:["지이잉…","토너 부족"],batt:["1%…","충전기…"],cutlet:["바삭","나 마지막이야"],
  bus:["만차예요","다음 차!"],parcel:["내 거 찾아봐","문 앞이야"],pigeon:["구구","안 비켜"],snail:["…느릿","비 좋아"],leaves:["바스락","뛰어들어 봐"],balloon:["둥실","놓쳤지?"],cancel:["오늘 휴강!","…일까?"]};
 // 처음 도감에 실으면 주는 것: [관악페이, 한 줄]. 0원이면 체력 +6
-const GIFT={idcard:[1000,"학생증을 주인에게 돌려줬다. 고맙다며 1,000원."],pod:[0,"다른 한 짝이 있을 만한 곳을 알 것 같다. 기분이 좋다."],f_zelkova:[0,"그늘에서 잠깐 쉬었다. 체력이 조금 찼다."],f_lantern:[0,"집에 전화하고 싶어졌다. 마음이 든든하다."],f_cairn:[0,"돌 하나를 얹고 소원을 빌었다. 뭘 빌었는지는 비밀."],jsun:[0,"해를 정면으로 받았다. 하루를 다 가진 기분이다."],f_rice:[0,"따뜻한 밥 냄새에 기운이 났다."],f_haetae:[0,"꼬리로 물을 뿌려 줬다. 시원하다."],f_star:[0,"소원 하나를 받아 갔다. 뭘 빌었는지는 비밀."],vend:[500,"삼켰던 동전 500원을 뱉어 냈다."],parcel:[2000,"섞여 있던 내 택배를 찾았다. 안에 든 상품권 2,000원."],jumper:[1000,"주머니의 학생증으로 주인을 찾아 줬다. 고맙다며 1,000원."],cutlet:[0,"든든하다. 체력이 조금 찼다."],bung:[0,"손이 따뜻해졌다. 체력이 조금 찼다."],cancel:[0,"오늘 하루가 길어진 기분이다."],balloon:[0,"풍선을 부스에 돌려줬다. 아이가 웃었다."],snail:[0,"길가 풀숲으로 옮겨 줬다."]};
-const FE={f_crane:"🪶",f_zelkova:"🍃",wifi:"📶",pod:"🎵",gimbap:"🍙",due:"⏳",idcard:"💳",noti:"🔔",eggrun:"🫧",f_cloud:"☁️",f_chime:"🎐",f_cairn:"🪨",f_lantern:"✨",jstairs:"🥵",jsun:"☀️",f_sha:"🗝️",f_brush:"🖌️",f_haetae:"💦",f_star:"⭐",f_wind:"🍃",f_lux:"✨",f_bell:"🔔",f_grass:"🌱",f_worm:"📖",f_drop:"💧",f_carp:"🔩",f_tiger:"🐾",f_plaster:"🗿",f_rice:"🍚",bung:"♨️",blossom:"🌸",sleepy:"💤",printer:"📄",batt:"🪫",cutlet:"🍛",bus:"💨",parcel:"📦",pigeon:"🪶",snail:"🫧",leaves:"🍂",balloon:"🎈",cancel:"📢",nine:"⏰",team:"💬",hill:"🥵",monday:"📅",retake:"📉",kick:"🔊",work:"🚧",jumper:"🧥",magpie:"🪶",squirrel:"🌰",mosq:"💢",reject:"📧",duck:"🪪",vend:"🪙",xbox:"❌",sugang:"⏳",umb:"💦",cat:"💤",aplus:"✨",jong:"📆",snow:"❄️"};
+const GIFT={m_mimic:[1500,"삼켰던 내 우산과 지갑을 뱉어 냈다. 지갑에 1,500원이 그대로다."],m_golem:[0,"반들반들한 조약돌을 하나 줬다. 주머니가 든든하다."],m_dust:[0,"잃어버린 양말 한 짝을 돌려받았다."],m_return:[0,"연체 기록을 한 번 눈감아 줬다."],idcard:[1000,"학생증을 주인에게 돌려줬다. 고맙다며 1,000원."],pod:[0,"다른 한 짝이 있을 만한 곳을 알 것 같다. 기분이 좋다."],f_zelkova:[0,"그늘에서 잠깐 쉬었다. 체력이 조금 찼다."],f_lantern:[0,"집에 전화하고 싶어졌다. 마음이 든든하다."],f_cairn:[0,"돌 하나를 얹고 소원을 빌었다. 뭘 빌었는지는 비밀."],jsun:[0,"해를 정면으로 받았다. 하루를 다 가진 기분이다."],f_rice:[0,"따뜻한 밥 냄새에 기운이 났다."],f_haetae:[0,"꼬리로 물을 뿌려 줬다. 시원하다."],f_star:[0,"소원 하나를 받아 갔다. 뭘 빌었는지는 비밀."],vend:[500,"삼켰던 동전 500원을 뱉어 냈다."],parcel:[2000,"섞여 있던 내 택배를 찾았다. 안에 든 상품권 2,000원."],jumper:[1000,"주머니의 학생증으로 주인을 찾아 줬다. 고맙다며 1,000원."],cutlet:[0,"든든하다. 체력이 조금 찼다."],bung:[0,"손이 따뜻해졌다. 체력이 조금 찼다."],cancel:[0,"오늘 하루가 길어진 기분이다."],balloon:[0,"풍선을 부스에 돌려줬다. 아이가 웃었다."],snail:[0,"길가 풀숲으로 옮겨 줬다."]};
+const FE={m_dokkaebi:"💤",m_bat:"🩸",m_slime:"☕",m_mimic:"🌂",m_octo:"🔌",m_dust:"🧦",m_bug:"🐞",m_ramen:"🍜",m_golem:"🪨",m_return:"📕",m_mold:"🦠",m_planes:"✈️",f_crane:"🪶",f_zelkova:"🍃",wifi:"📶",pod:"🎵",gimbap:"🍙",due:"⏳",idcard:"💳",noti:"🔔",eggrun:"🫧",f_cloud:"☁️",f_chime:"🎐",f_cairn:"🪨",f_lantern:"✨",jstairs:"🥵",jsun:"☀️",f_sha:"🗝️",f_brush:"🖌️",f_haetae:"💦",f_star:"⭐",f_wind:"🍃",f_lux:"✨",f_bell:"🔔",f_grass:"🌱",f_worm:"📖",f_drop:"💧",f_carp:"🔩",f_tiger:"🐾",f_plaster:"🗿",f_rice:"🍚",bung:"♨️",blossom:"🌸",sleepy:"💤",printer:"📄",batt:"🪫",cutlet:"🍛",bus:"💨",parcel:"📦",pigeon:"🪶",snail:"🫧",leaves:"🍂",balloon:"🎈",cancel:"📢",nine:"⏰",team:"💬",hill:"🥵",monday:"📅",retake:"📉",kick:"🔊",work:"🚧",jumper:"🧥",magpie:"🪶",squirrel:"🌰",mosq:"💢",reject:"📧",duck:"🪪",vend:"🪙",xbox:"❌",sugang:"⏳",umb:"💦",cat:"💤",aplus:"✨",jong:"📆",snow:"❄️"};
 
 /* ── 3D: 모델 ──  바닥 y=0, 정면 +z, 높이 1~1.3 단위로 만들고 4배로 키운다(사람 키 약 3.8m). 눈알은 전부 달아 준다. */
 const T=window.THREE,FS=2.6;let GEO=null;
@@ -400,6 +433,33 @@ const MODEL={
   label(f,"학생증",0,.38,.04,.5,.16,{fg:"#fbf9f1"});for(let i=0;i<3;i++)pt(f,"box","#c9d3d8",.18,.1-i*.12,.03,.26,.04,.02);pt(f,"tor","#e9546b",0,.72,0,.5,.5,.3);pt(f,"box","#8fa3b0",0,.54,0,.12,.08,.06);eyes(f,0,-.3,.04,.09,.13);},
  noti(g){pt(g,"box","#1d2730",0,.7,0,.66,1.2,.1,-.08);pt(g,"box","#3a444a",0,.7,.03,.58,1.08,.08,-.08);for(let i=0;i<4;i++)pt(g,"box",i%2?"#5b9bd5":"#e6ecef",(i%2?.06:-.06),1.02-i*.2,.08,.4,.12,.02,-.08);
   pt(g,"cyl","#d9483b",.3,1.3,.1,.44,.08,.44,Math.PI/2);label(g,"300+",.3,1.3,.15,.34,.16,{fg:"#fbf9f1"});for(const s of [-1,1])pt(g,"cyl","#8a8371",s*.14,.08,0,.04,.18,.04);eyes(g,0,.3,.1,.09,.13);},
+ /* 괴물들 */
+ m_dokkaebi(g){const C="#5aa9a0";pt(g,"sph",C,0,.6,0,1,.96,.86);pt(g,"cone","#f0c040",0,1.22,.06,.2,.4,.2,-.2);pt(g,"sph","#3a2a2a",0,.36,.36,.5,.22,.1);for(const s of [-1,1]){pt(g,"cone","#fbf9f1",s*.14,.44,.42,.08,.16,.08,Math.PI);pt(g,"sph",C,s*.56,.5,.1,.26);pt(g,"cyl","#3f7f78",s*.24,.1,0,.2,.22,.2);pt(g,"box","#3f7f78",s*.2,.92,.4,.26,.06,.06,0,0,-s*.25);pt(g,"sph","#ff9db8",s*.34,.56,.36,.1,.07,.04);}
+  pt(g,"box","#fbf9f1",.74,.52,.2,.5,.34,.16,0,0,.3);pt(g,"box","#bcd3f0",.74,.52,.29,.4,.06,.02,0,0,.3);pt(g,"box","#e9a23a",0,.2,0,.9,.14,.8);eyes(g,0,.78,.4,.12,.2);},
+ m_bat(g){const f=new T.Group();g.add(f);f.position.y=1;g.userData.hover=f;g.userData.hy=1;const C="#6a4a9a";pt(f,"sph",C,0,0,0,.6,.66,.54);pt(f,"sph","#8a6fd0",0,-.08,.2,.36,.4,.2);g.userData.wings=[];for(const s of [-1,1]){pt(f,"cone",C,s*.2,.4,0,.16,.3,.16);pt(f,"cone","#fbf9f1",s*.08,-.16,.26,.05,.12,.05,Math.PI);
+    const w=new T.Group();w.position.set(s*.26,.06,0);f.add(w);pt(w,"pyr","#4a326e",s*.4,0,0,.8,.5,.04,0,0,s*Math.PI/2);pt(w,"pyr","#4a326e",s*.3,-.2,0,.5,.4,.04,0,0,s*2.2);g.userData.wings.push(w);}
+  label(f,"A→B",0,-.5,.1,.5,.2,{bg:"#fbf9f1",fg:"#d9483b"});eyes(f,0,.1,.24,.11,.15);},
+ m_slime(g){const b=pt(g,"sph","#6b3f22",0,.42,0,1.2,.84,1.1);b.material.transparent=true;b.material.opacity=.88;pt(g,"sph","#8a5a34",-.2,.6,.3,.3,.2,.2);for(let i=0;i<4;i++)pt(g,"sph","#6b3f22",Math.cos(i*1.7)*.6,.08,Math.sin(i*1.7)*.5,.3,.12,.3);
+  pt(g,"cyl","#fbf9f1",0,.92,0,.56,.1,.56);pt(g,"cyl","#fbf9f1",0,1,0,.44,.08,.44);pt(g,"cyl","#3a2a1a",.1,1.06,0,.1,.04,.1);label(g,"덜덜",.5,1.3,.1,.34,.16,{fg:"#8a5a34"});for(const s of [-1,1])pt(g,"sph","#ffb0a0",s*.3,.36,.5,.1,.07,.04);eyes(g,0,.52,.5,.13,.2);},
+ m_mimic(g){pt(g,"box","#a8743c",0,.3,0,1.1,.6,.8);pt(g,"box","#8a5a2b",0,.3,.41,1.12,.1,.02);const lid=new T.Group();lid.position.set(0,.6,-.4);lid.rotation.x=-.6;g.add(lid);g.userData.sway=null;pt(lid,"box","#b8843c",0,.12,.4,1.1,.24,.8);pt(lid,"box","#8a5a2b",0,.02,.8,1.12,.06,.04);
+  for(let i=0;i<6;i++){pt(g,"cone","#fbf9f1",-.42+i*.17,.66,.34,.1,.16,.1);pt(lid,"cone","#fbf9f1",-.42+i*.17,-.08,.74,.1,.16,.1,Math.PI);}pt(g,"sph","#e9546b",0,.62,.3,.5,.08,.5);pt(g,"cyl","#3d7edb",.3,.86,.1,.03,.5,.03,0,0,.5);
+  label(g,"분실물",0,.3,.42,.6,.2,{bg:"#fbf9f1",fg:"#1d2730"});g.userData.pupils=[];for(const s of [-1,1]){pt(g,"sph","#ffe27a",s*.22,.74,.02,.16);const p=pt(g,"sph","#15191c",s*.22,.74,.09,.07);p.userData.o=[s*.22,.74,.03];g.userData.pupils.push(p);}},
+ m_octo(g){pt(g,"box","#f4f6f8",0,.7,0,1,.36,.5);for(let i=0;i<4;i++){pt(g,"box","#3a3f45",-.33+i*.22,.7,.26,.12,.14,.02);}pt(g,"box","#ff5a4f",.42,.84,.26,.08,.06,.02);for(let i=0;i<6;i++){const a=i/6*Math.PI*2,x=Math.cos(a)*.4,z=Math.sin(a)*.3;pt(g,"cyl","#3a3f45",x*1.2,.36,z*1.2,.07,.6,.07,z*1.2,0,-x*1.2);pt(g,"cyl","#3a3f45",x*1.9,.1,z*1.9,.07,.4,.07,Math.PI/2,-a,0);pt(g,"box","#fbf9f1",x*2.4,.1,z*2.4,.14,.14,.14);}
+  for(const s of [-1,1])pt(g,"sph","#ffb0a0",s*.3,.62,.27,.08,.06,.03);eyes(g,0,.96,.2,.12,.18);},
+ m_dust(g){const f=new T.Group();g.add(f);f.position.y=.5;g.userData.hover=f;g.userData.hy=.5;const C=["#b9b9b4","#a8a8a2","#c8c8c2"];pt(f,"sph",C[0],0,0,0,.8,.7,.8);for(let i=0;i<9;i++){const a=i/9*6.28;pt(f,"sph",C[i%3],Math.cos(a)*.34,Math.sin(a*1.3)*.2,Math.sin(a)*.34,.34);}
+  for(const s of [-1,1]){pt(f,"sph",C[1],s*.16,.56,-.04,.16,.56,.12,0,0,-s*.2);pt(f,"sph","#f4a6a0",s*.16,.56,.02,.07,.36,.04,0,0,-s*.2);pt(f,"sph","#ffb0a0",s*.22,-.08,.36,.08,.06,.03);}pt(f,"sph","#f4a6a0",0,-.02,.4,.06);pt(g,"box","#5b9bd5",.5,.06,.2,.3,.06,.14,0,.5);eyes(f,0,.12,.36,.1,.14);},
+ m_bug(g){pt(g,"sph","#d9483b",0,.46,0,.96,.7,1.1);pt(g,"box","#1d2730",0,.5,0,.03,.72,1.12);pt(g,"sph","#1d2730",0,.44,.56,.5,.44,.36);for(const s of [-1,1]){for(let i=0;i<3;i++){pt(g,"cyl","#1d2730",s*.5,.2,-.3+i*.3,.04,.44,.04,0,0,s*.9);pt(g,"sph","#1d2730",s*(.2+i%2*.14),.74-i*.03,-.26+i*.26,.16,.06,.16);}pt(g,"cyl","#1d2730",s*.12,.84,.7,.02,.34,.02,.6,0,-s*.3);}
+  label(g,";",0,.86,-.1,.3,.3,{fg:"#fbf9f1",rx:-Math.PI/2.4});eyes(g,0,.56,.7,.1,.14);},
+ m_ramen(g){pt(g,"cyl","#fbf9f1",0,.4,0,.9,.76,.9);pt(g,"cyl","#d9483b",0,.4,0,.92,.3,.92);pt(g,"cyl","#fbf9f1",0,.8,0,1,.06,1);for(let i=0;i<7;i++){const a=i*1.1;pt(g,"tor","#f0c95a",Math.cos(a)*.2,.9+i*.06,Math.sin(a)*.2,.5-i*.03,.5-i*.03,.9,Math.PI/2+Math.sin(a)*.4,0,a);}
+  pt(g,"sph","#f0c95a",.3,1.2,.1,.4,.3,.4);for(const s of [-1,1])pt(g,"cyl","#8a5a2b",.36+s*.05,1.2,-.2,.025,.9,.025,.5,0,-.3);pt(g,"sph","#6abf5a",-.2,1.1,.2,.1,.04,.1);label(g,"3분",0,.4,.47,.36,.18,{fg:"#fbf9f1"});for(const s of [-1,1])pt(g,"sph","#ffb0a0",s*.26,.5,.44,.08,.06,.03);eyes(g,0,.62,.44,.11,.16);},
+ m_golem(g){const C=["#8d949a","#a3a9ad","#7f868c"];pt(g,"sph",C[0],0,.5,0,1,.8,.8);pt(g,"sph",C[1],0,1.06,.04,.6,.5,.54);for(const s of [-1,1]){pt(g,"sph",C[2],s*.6,.62,0,.34,.4,.34);pt(g,"sph",C[1],s*.74,.3,.06,.3,.3,.3);pt(g,"sph",C[2],s*.26,.12,.04,.4,.24,.44);}
+  pt(g,"sph","#7fae6c",.14,1.3,-.04,.36,.1,.3);pt(g,"sph","#7fae6c",-.34,.8,.2,.3,.08,.2);pt(g,"cyl","#6abf5a",.2,1.4,0,.02,.14,.02);pt(g,"sph","#ffd84a",.2,1.48,0,.06);pt(g,"box","#5b6268",0,.94,.28,.2,.03,.03);eyes(g,0,1.1,.26,.09,.15);},
+ m_return(g){pt(g,"box","#3d5a80",0,.66,0,.9,1.1,.7);pt(g,"box","#2c4360",0,1.24,0,.96,.08,.76);pt(g,"box","#15191c",0,.78,.36,.64,.2,.04);for(let i=0;i<5;i++){pt(g,"cone","#fbf9f1",-.24+i*.12,.86,.38,.07,.1,.07,Math.PI);pt(g,"cone","#fbf9f1",-.24+i*.12,.7,.38,.07,.1,.07);}
+  pt(g,"box","#c0563f",.06,.78,.5,.4,.08,.3,.2,.2);pt(g,"box","#fbf9f1",.06,.78,.5,.36,.05,.3,.2,.2);label(g,"반납",0,.4,.36,.5,.2,{bg:"#fbf9f1",fg:"#3d5a80"});for(const s of [-1,1])pt(g,"box","#2c4360",s*.3,.06,0,.2,.12,.5);eyes(g,0,1.06,.36,.11,.18);},
+ m_mold(g){const C=["#3f5a3a","#55764c","#2f4a36","#6b8f5a"];pt(g,"sph",C[0],0,.46,0,1.1,.8,1);for(let i=0;i<10;i++){const a=i/10*6.28;pt(g,"sph",C[i%4],Math.cos(a)*.5,.2+((i*7)%5)*.12,Math.sin(a)*.44,.36+((i*3)%4)*.05);}pt(g,"sph",C[1],0,.94,0,.6,.44,.56);
+  pt(g,"cyl","#3d7edb",0,1.2,0,.3,.1,.3);for(let i=0;i<5;i++){const a=i/5*6.28;pt(g,"pyr","#3d7edb",Math.cos(a)*.13,1.3,Math.sin(a)*.13,.08,.12,.08);}g.userData.bits=[];for(let i=0;i<8;i++){const b=pt(g,"sph","#9fbf8a",(rr()-.5)*1.4,.9+rr()*.6,(rr()-.5)*.8,.07);b.userData.p=rr()*6;g.userData.bits.push(b);}eyes(g,0,.96,.26,.1,.15);},
+ m_planes(g){const f=new T.Group();g.add(f);f.position.y=1;g.userData.hover=f;g.userData.hy=1;const ring=new T.Group();f.add(ring);g.userData.turn=null;g.userData.rings=null;const pl=(x,y,z,k,ry)=>{const q=new T.Group();q.position.set(x,y,z);q.rotation.y=ry;q.scale.setScalar(k);ring.add(q);pt(q,"pyr","#fbfbf7",0,0,0,.5,.9,.06,Math.PI/2,0,0);pt(q,"box","#e6ecef",0,-.06,0,.02,.12,.8);pt(q,"box","#d9483b",.1,.02,-.1,.12,.01,.08);return q;};
+  const lead=pl(0,0,.3,1,0);for(let i=0;i<4;i++){const a=i/4*6.28+.6;pl(Math.cos(a)*.7,(i%2?.2:-.16),Math.sin(a)*.5-.2,.6,a);}label(lead,"52점",0,.05,-.1,.3,.14,{fg:"#d9483b",rx:-Math.PI/2});eyes(lead,0,.08,.3,.07,.1);g.userData.orbit=ring;},
  /* 요정 공통: 날개(wings), 후광(halo). 날개는 tick3d에서 파닥인다 */
  f_sha(g){const f=fbody(g,.9,"#ffe9a8");pt(f,"sph","#cfd6dc",0,0,0,.7,.74,.6);pt(f,"sph","#c9a227",.2,-.2,.22,.2,.14,.1);label(f,"샤",0,-.04,.31,.42,.42,{fg:"#3d5a80"});wings(f,.1,-.1);
   const k=new T.Group();f.add(k);k.position.set(.5,-.1,.2);k.rotation.z=-.5;pt(k,"tor","#f0c040",0,.2,0,.24,.24,.3);pt(k,"box","#f0c040",0,-.08,0,.06,.4,.05);pt(k,"box","#f0c040",.08,-.2,0,.12,.06,.05);eyes(f,0,.2,.28,.1,.14);},
@@ -517,7 +577,7 @@ function disposeObj(o){o.traverse(m=>{if(!m.isMesh&&!m.isSprite)return;const mt=
 
 // 코드 모델은 부품마다 메시라 그리기 호출이 많다. 움직이지 않는 단색 부품은 정점색 메시 하나로 굽는다(눈동자, 날개, 떠 있는 몸 같은 움직이는 부분과 글자판은 그대로)
 function bake(g,shiny){const u=g.userData,inner=u.inner;const keep=new Set();const add=o=>{if(!o)return;if(Array.isArray(o))o.forEach(add);else if(o.isObject3D)keep.add(o);};
-  for(const k of ["pupils","hover","spin","turn","sway","rise","fw","wings","rings","bits","halo","shadow"])add(u[k]);
+  for(const k of ["pupils","hover","spin","turn","sway","rise","fw","wings","rings","bits","halo","shadow","orbit"])add(u[k]);
   g.updateMatrixWorld(true);const inv=new T.Matrix4().copy(inner.matrixWorld).invert(),mt=new T.Matrix4();const parts=[],rm=[];
   inner.traverse(o=>{if(!o.isMesh)return;for(let q=o;q&&q!==inner;q=q.parent)if(keep.has(q))return;const m=o.material;if(!m||Array.isArray(m)||m.map||m.transparent||!m.color)return;
     const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();for(const k of Object.keys(geo.attributes))if(k!=="position"&&k!=="normal")geo.deleteAttribute(k);
@@ -590,15 +650,17 @@ function spawn(w,opt){if(!G||!T)return null;if(typeof w==="string")w=BY[w];if(!w
   const shiny=opt.shiny!=null?!!opt.shiny:rr()<1/30;const LR=w.lr||{1:[2,5],2:[6,10],3:[12,16]}[w.tier];const flv=opt.lv!=null?opt.lv:w.peace?1:LR[0]+Math.floor(rr()*(LR[1]-LR[0]+1))+(shiny?2:0);
   const hp=w.peace?1:Math.round(w.hp*(1.1+flv*.05))+(shiny?10:0);let friend=null;try{if(w.lg&&window.Legends&&Legends.S.done[w.lg])friend=lgName(w.lg)||"그 이야기";}catch(e){}
   const p=opt.at||spot(!!opt.near);const g=buildFoe(w,shiny);try{bake(g,shiny);}catch(e){console.warn("[wild] bake",e);}
+  // 개체마다 크기가 다르다(0.82~1.28배). 도감에는 가장 컸던 기록이 남는다
+  const size=opt.size||+(.82+rr()*.46).toFixed(2);g.scale.setScalar(size);
   const box=new T.Box3().setFromObject(g),H=Math.max(1.2,box.max.y-box.min.y);
-  const m={w,g,x:p[0],z:p[1],hx:p[0],hz:p[1],yaw:Math.atan2(G.P.x-p[0],G.P.z-p[1]),t:rr()*9,st:"idle",hp,max:hp,flv,shiny,friend,bonus:friend?.2:0,born:now(),H,
+  const m={w,g,x:p[0],z:p[1],hx:p[0],hz:p[1],yaw:Math.atan2(G.P.x-p[0],G.P.z-p[1]),t:rr()*9,st:"idle",hp,max:hp,flv,shiny,friend,bonus:friend?.2:0,born:now(),H,size,
     punch:0,shake:0,wig:0,lunge:0,drop:1,nextAtk:0,atkN:0,tele:null,guard:0,reflect:0,skip:0,shell:0,weakMe:0,sigUsed:false,quizzed:false,known:!!S.reg[w.id],hits:0,trust:0,qt:2+rr()*3,mats:[]};
   g.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive&&!m.mats.includes(o.material))m.mats.push(o.material);});
   const c=document.createElement("canvas");c.width=320;c.height=92;m.lc=c;m.lg=c.getContext("2d");m.lt=new T.CanvasTexture(c);if(T.SRGBColorSpace)m.lt.colorSpace=T.SRGBColorSpace;
   m.label=new T.Sprite(new T.SpriteMaterial({map:m.lt,transparent:true,depthTest:false,depthWrite:false}));m.label.renderOrder=18;m.label.scale.set(3.2,.92,1);m.label.position.y=H+.7;g.add(m.label);labelDraw(m);
   m.teleG=teleMesh();G.scene.add(m.teleG);G.scene.add(g);place(m);mons.push(m);
   const first=!S.seen[w.id];S.seen[w.id]=(S.seen[w.id]||0)+1;S.n++;save();
-  try{G.toast(`${w.e} ${josa(w,"이/가")} 근처 길가에 나타났다${shiny?" (반짝이)":""}`);}catch(e){}snd("bell");
+  try{const ft=featured();G.toast(`${w.e} ${size>=1.2?"유난히 큰 ":size<=.88?"유난히 작은 ":""}${josa(w,"이/가")} 근처 길가에 나타났다${shiny?" (반짝이)":""}${ft&&ft.id===w.id?", 오늘의 몬스터":""}`);}catch(e){}snd("bell");
   if(S.n===1)setTimeout(()=>{try{G.toast("다가가서 1~4나 E로 기세를 꺾고 📸로 도감에 싣자. 멀어지면 끝난다.");}catch(e){}},1800);
   burstAt(foeHead(m),"✨",5);addBtn();barDirty=true;return m;}
 function place(m){const y=gy(m.x,m.z);m.g.position.set(m.x+Math.sin(m.t*42)*m.shake*.3,y+.05+m.drop*m.drop*6,m.z);m.g.rotation.y=m.yaw;}
@@ -611,7 +673,7 @@ function animFoe(m,dt){const g=m.g,u=g.userData,inner=u.inner;m.t+=dt;
   if(u.shadow){u.shadow.scale.setScalar(Math.max(.01,sc));}
   if(u.pupils)for(const p of u.pupils){const o=p.userData.o;if(!o.s)o.s=p.scale.x;p.scale.setScalar(o.s*(1+m.punch*.9));p.position.x=o[0]+Math.sin(m.t*1.3)*o[2]*.5;p.position.y=o[1]+Math.cos(m.t*1.7)*o[2]*.4;}
   if(u.spin)u.spin.rotation.z+=dt*2.2;if(u.turn)u.turn.rotation.y=Math.sin(m.t*.9)*.5;if(u.hover)u.hover.position.y=(u.hy||.85)+Math.sin(m.t*(u.wings?5:2.2))*(u.wings?.12:.07);
-  if(u.sway)u.sway.rotation.z=Math.sin(m.t*2.6)*.35;if(u.rise)u.rise.position.y=.62+Math.sin(m.t*.8)*.2;
+  if(u.orbit)u.orbit.rotation.y+=dt*1.3;if(u.sway)u.sway.rotation.z=Math.sin(m.t*2.6)*.35;if(u.rise)u.rise.position.y=.62+Math.sin(m.t*.8)*.2;
   if(u.fw)for(const h of u.fw)h.rotation.y=h.userData.s*(.25+Math.sin(m.t*16)*.45);if(u.halo)u.halo.material.opacity=.6+Math.sin(m.t*3)*.2;if(u.rings)u.rings.forEach((r,i)=>r.rotation.z+=dt*(1.5+i));
   if(u.wings)u.wings.forEach((w,i)=>w.rotation.z=(i?1:-1)*(.35+Math.sin(m.t*60)*.5));if(u.bits)for(const b of u.bits){b.rotation.x+=dt*3;b.position.y+=Math.sin(m.t*3+b.userData.p)*dt*.25;}
   const fl=m.punch*.8;for(const mt of m.mats){if(mt.userData.e0==null)mt.userData.e0=mt.emissiveIntensity;mt.emissiveIntensity=fl>0.01?Math.max(mt.userData.e0,fl):mt.userData.e0;if(fl>0.01&&!m.shiny)mt.emissive.setRGB(fl,fl,fl*.9);else if(!m.shiny)mt.emissive.setRGB(0,0,0);}}
@@ -672,7 +734,8 @@ function special(m,sp){const w=m.w,[n,t]=sp;m.wig=1;popAt(foeHead(m),n,"#ffe36a"
 function chance(m){m=m||tgt;if(!m)return 0;const w=m.w;let p=w.peace?.55+m.trust*.12:.18+.68*(1-m.hp/m.max)+stat("LUK")*.02+(m.bonus||0);if(m.st==="down")p=Math.max(p,w.tier===3?.5:.75);
   if(w.tier===3)p*=.65;if(!w.peace)p*=clamp(1-gap(m)*.05,.45,1.1);if(S.reg[w.id])p+=.1;return clamp(p,.05,.97);}
 function snap(m){m=m||tgt;if(!m||m.st==="leave"||!ready(6))return false;CD[6]=now()+1500;const w=m.w;snd("shutter");flash();m.wig=1;
-  if(m.forceReg!=null?m.forceReg:rr()<chance(m)){const first=!S.reg[w.id];S.reg[w.id]=S.reg[w.id]||Date.now();if(m.shiny)S.shiny[w.id]=1;save();snd("stamp");burstAt(foeHead(m),"✨",8);
+  if(m.forceReg!=null?m.forceReg:rr()<chance(m)){const first=!S.reg[w.id];S.reg[w.id]=S.reg[w.id]||Date.now();if(m.shiny)S.shiny[w.id]=1;S.big=S.big||{};S.first=S.first||{};if(!(S.big[w.id]>=m.size))S.big[w.id]=m.size||1;
+    if(first){try{S.first[w.id]={d:G.dayIdx(),at:placeName()};}catch(e){}const ft=featured();if(ft&&ft.id===w.id){xp(12,"오늘의 몬스터");try{G.toast("오늘의 몬스터를 도감에 실었다! 경험치 +12");}catch(e){}}}save();snd("stamp");burstAt(foeHead(m),"✨",8);
     say(`📸 ${w.n}${m.shiny?" ✨":""}, 도감에 ${first?"새로 ":"다시 "}실었다!`);try{G.toast(`📸 ${w.n} 도감 ${first?"첫 등록":"등록"}`);}catch(e){}
     xp(first?22+w.tier*14+m.flv*2:8+w.tier*4,"관악 몬스터 도감");const gf=first&&GIFT[w.id];if(gf){try{if(gf[0])RP().pay(gf[0]);else RP().st(6);}catch(e){}burstAt(meHead(),"🎁",5);say("선물: "+gf[1]);}
     if(first&&w.fact)say("깨알 사실: "+w.fact);if(first&&w.tale){const l=w.lg&&lgOf(w.lg);say(`${w.n}의 이야기: ${w.tale}${l?` (전설 도감 L의 「${l.name}」)`:""}`);}
@@ -696,6 +759,9 @@ function finish(m,how){if(!m||m.st==="leave")return;m.result=how;m.st="leave";m.
 function milestones(){const n=Object.keys(S.reg).length;const give=(k,t)=>{if(!S.titles[k]){S.titles[k]=1;save();title(t);}};
   if(n>=5)give("t5","관악 채집가");if(n>=10)give("t10","관악 몬스터 박사");if(n>=WILD.length){give("all","관악 도감 완성");try{G.badge("wild_all","관악 몬스터 도감 완성");}catch(e){}}
   if(Object.keys(S.shiny).length)give("shiny","반짝이는 관악");
+  const ms=WILD.filter(w=>catOf(w)==="mon"),mn=ms.filter(w=>S.reg[w.id]).length;if(mn>=5)give("m5","괴물 달래기 선수");if(mn>=ms.length)give("mall","관악 괴물 박사");
+  const an=WILD.filter(w=>catOf(w)==="animal");if(an.every(w=>S.reg[w.id]))give("aall","캠퍼스 동물의 친구");const dl=WILD.filter(w=>catOf(w)==="daily");if(dl.every(w=>S.reg[w.id]))give("dall","일상 수집가");
+  if(Object.values(S.big||{}).some(v=>v>=1.24))give("big","대물을 만난 사람");
   const fy=WILD.filter(w=>w.fairy),fn=fy.filter(w=>S.reg[w.id]).length;if(fn>=3)give("f3","요정의 친구");if(fn>=fy.length){give("fall","관악 요정 박사");try{G.badge("wild_fairy","관악의 요정을 모두 만났다");}catch(e){}}}
 function flash(){const f=$("wl-flash");if(!f)return;f.style.animation="none";void f.offsetWidth;f.style.animation="";}
 
@@ -791,6 +857,8 @@ body.touch #wl-bar .wr-btns button{min-height:52px}
 .wl-freq{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0 12px;font-size:13px}
 .wl-freq button{font:inherit;font-size:13px;padding:4px 12px;border-radius:14px;border:0;box-shadow:inset 0 0 0 2px #8fa3b0;background:#fff;color:#1d2730;cursor:pointer}
 .wl-freq button.on{background:#2c3b46;color:#fff;box-shadow:none}
+.wl-today{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:#fff7d6;font-size:13px}.wl-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}.wl-tabs button{font:inherit;font-size:12.5px;padding:4px 10px;border-radius:14px;border:0;box-shadow:inset 0 0 0 2px #8fa3b0;background:#fff;color:#1d2730;cursor:pointer}.wl-tabs button.on{background:#2c3b46;color:#fff;box-shadow:none}
+.wl-cat{margin:14px 0 6px;font-size:15px;display:flex;align-items:center;gap:8px}.wl-cat small{font-weight:500;color:#5b6b76}.wl-cat i{flex:1;height:6px;border-radius:3px;background:#d7d9d2;overflow:hidden}.wl-cat i u{display:block;height:100%;background:#4caf6a}
 .wl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
 .wl-ent{padding:9px 10px;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 2px #d9dccf;font-size:12.5px;line-height:1.5}
 .wl-ent.reg{box-shadow:inset 0 0 0 2px #4caf6a}.wl-ent.t3.reg{box-shadow:inset 0 0 0 2px #b8860b;background:#fffbe9}
@@ -800,19 +868,23 @@ body.touch #wl-bar .wr-btns button{min-height:52px}
   if(!$("wl-flash")){const f=document.createElement("div");f.id="wl-flash";f.style.animation="none";document.body.appendChild(f);}}
 
 /* ── 도감 ── */
+let dexCat="all";
 function openDex(){css();let d=$("wl-dex");if(!d){d=document.createElement("div");d.id="wl-dex";document.body.appendChild(d);d.addEventListener("click",e=>{if(e.target===d)closeDex();});}
   const reg=Object.keys(S.reg).length,seen=Object.keys(S.seen).length;
   const ent=w=>{const r=S.reg[w.id],s=S.seen[w.id];
     if(!s)return `<div class="wl-ent no t${w.tier}"><div class="hd"><span>${w.e}</span>???</div><div class="tg">${tierOf(w)}, 서식지: ${E(w.hint)}</div></div>`;
     return `<div class="wl-ent t${w.tier}${w.fairy?" fy":""}${r?" reg":""}"><div class="hd"><span>${w.e}</span>${E(w.n)}${S.shiny[w.id]?" ✨":""}</div>
      <div class="tg">${tierOf(w)}, 만남 ${s}회, ${r?"등록 완료":"미등록"}, ${E(w.hint)}</div>
+     ${r&&(S.big||{})[w.id]?`<div class="tg">가장 컸던 개체 ${Math.round(S.big[w.id]*100)}%${S.big[w.id]>=1.24?" 🏆":""}${(S.first||{})[w.id]?`, 처음 실은 곳 ${E(S.first[w.id].at)} (${S.first[w.id].d+1}일째)`:""}</div>`:""}
      ${r?`<div>${E(w.d)}</div>${w.peace?"":`<div class="tg">약점 ${KN[w.weak]}, 내성 ${KN[w.res]}</div>`}${w.fact?`<div class="fact">${E(w.fact)}</div>`:""}${w.tale?`<div class="tale">${E(w.tale)}</div>`:""}`:`<div class="tg">📸 도감에 등록하면 설명이 열린다.</div>`}</div>`;};
   d.innerHTML=`<div class="wl-book" role="dialog" aria-label="관악 몬스터 도감"><button type="button" class="x" id="wl-x">닫기 (Y)</button>
    <h3>🌿 관악 몬스터 도감</h3><div class="sub">등록 ${reg} / ${WILD.length}, 요정 ${WILD.filter(w=>w.fairy&&S.reg[w.id]).length} / ${WILD.filter(w=>w.fairy).length}, 만난 종류 ${seen}, ${S.win}승 ${S.lose}패, 도망 ${S.flee}회</div>
    <div class="wl-freq">나오는 빈도 ${[[2,"가끔"],[1,"드물게"],[0,"끔"]].map(([v,l])=>`<button type="button" data-f="${v}" class="${S.freq===v?"on":""}">${l}</button>`).join("")}
     <span class="tg" style="color:#5b6b76">걷다 보면 아주 가끔 길가에 나타난다. 다가가 겨루고, 멀어지면 끝. 져도 잃는 건 체력 5뿐.</span></div>
-   <div class="wl-grid">${WILD.map(ent).join("")}</div></div>`;
-  d.hidden=false;$("wl-x").onclick=closeDex;d.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{S.freq=+b.dataset.f;save();cd=performance.now()+COOL[S.freq]*500;openDex();});}
+   ${(()=>{const ft=featured();return ft?`<div class="wl-today">오늘의 몬스터 <b>${S.seen[ft.id]?ft.e+" "+E(ft.n):"❓ 아직 못 만난 상대"}</b> <span class="tg">${E(ft.hint)}. 오늘은 훨씬 자주 나오고, 처음 실으면 경험치를 더 준다.</span></div>`:"";})()}
+   <div class="wl-tabs">${[["all","전체","📖"],...CATS].map(([k,n,e])=>{const L=k==="all"?WILD:WILD.filter(w=>catOf(w)===k);return `<button type="button" data-c="${k}" class="${dexCat===k?"on":""}">${e} ${n} ${L.filter(w=>S.reg[w.id]).length}/${L.length}</button>`;}).join("")}</div>
+   ${CATS.filter(([k])=>dexCat==="all"||dexCat===k).map(([k,n,e])=>{const L=WILD.filter(w=>catOf(w)===k);const got=L.filter(w=>S.reg[w.id]).length;return `<h4 class="wl-cat">${e} ${n} <small>${got} / ${L.length}</small><i><u style="width:${Math.round(got/L.length*100)}%"></u></i></h4><div class="wl-grid">${L.map(ent).join("")}</div>`;}).join("")}</div>`;
+  d.hidden=false;$("wl-x").onclick=closeDex;d.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{dexCat=b.dataset.c;openDex();});d.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{S.freq=+b.dataset.f;save();cd=performance.now()+COOL[S.freq]*500;openDex();});}
 function closeDex(){const d=$("wl-dex");if(d)d.hidden=true;}
 const dexOpen=()=>{const d=$("wl-dex");return !!d&&!d.hidden;};
 // HUD 버튼은 첫 만남 뒤에만 생긴다(그 전에는 깜짝 요소)
@@ -846,7 +918,7 @@ function wire(){X=window.RPGX;G=window.__g;
   css();const bf=X.frame;X.frame=(...a)=>{const r=bf?bf(...a):undefined;try{frame(a[0]);}catch(e){console.warn("[wild]",e);}return r;};
   try{G.renderer.domElement.addEventListener("click",onClick);}catch(e){}
   addBtn();addMenu();
-  window.Wild=window.__wild={migrate,SK,skills,SP,QUIP,GIFT,MODEL,buildFoe,WILD,BY,pickWild,openDex,closeDex,spawn,act,auto,snap,look,flee,letgo,quiz,answer,chance,finish,roll,frame,
+  window.Wild=window.__wild={CATS,catOf,featured,migrate,SK,skills,SP,QUIP,GIFT,MODEL,buildFoe,WILD,BY,pickWild,openDex,closeDex,spawn,act,auto,snap,look,flee,letgo,quiz,answer,chance,finish,roll,frame,
     get mons(){return mons;},get target(){return tgt;},get me(){return ME;},get S(){return S;},get fxCount(){return FX.length;},get why(){uiT=0;return [uiWhy(),G.speed,busy()];},
     force(id,opt){return spawn(BY[id]||pickWild(),Object.assign({near:true},opt));},
     set nocd(v){nocd=!!v;},set forceRoll(v){forceRoll=!!v;},set cooldown(ms){cd=performance.now()+ms;},get walk(){return walk;},set walk(v){walk=v;},

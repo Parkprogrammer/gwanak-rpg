@@ -13,7 +13,7 @@ await p.waitForFunction(()=>{const l=document.getElementById('loading');return !
 const quiet=()=>p.evaluate(()=>{try{window.GameMenu&&GameMenu.hideTitle();}catch(_){}__g.closeCard();if(RPG._.R.queue)RPG._.R.queue.length=0;RPG._.R.nextEvt=1e12;if(__g.P.inside)__g.exitBuilding();if(__g.speed===0)__g.setSpeed(1);});
 await quiet();await p.waitForTimeout(300);
 const def=await p.evaluate(()=>{const W=__wild.WILD;return {n:W.length,models:W.filter(w=>!__wild.MODEL[w.id]).map(w=>w.id),noDog:!W.some(w=>/들개/.test(w.n)),box:!!document.getElementById('wild')};});
-ok('명단 55종 이상, 모두 3D 모양, 2D 대결 화면 없음',def.n>=55&&!def.models.length&&def.noDog&&!def.box,def);
+ok('명단 75종 이상, 모두 3D 모양, 2D 대결 화면 없음',def.n>=75&&!def.models.length&&def.noDog&&!def.box,def);
 
 const rl=await p.evaluate(()=>{const g=__g;g.closeCard();if(RPG._.R.queue)RPG._.R.queue.length=0;void __wild.why;__wild.cooldown=0;const x0=g.P.x;const R0=Math.random;Math.random=()=>0.01;__wild.walk=0;__wild.frame(0.016);for(let i=0;i<30&&!__wild.mons.length;i++){g.P.x+=5;__wild.frame(0.016);}Math.random=R0;
   const n=__wild.mons.length,inScene=__wild.mons.every(m=>m.g.parent===g.scene),sp=g.speed;g.P.x=x0;__wild.clear();return {n,inScene,sp,why:__wild.why};});
@@ -44,6 +44,19 @@ const away=await p.evaluate(()=>{const P=__g.P;const m=__wild.spawn('team',{shin
 ok('멀어지면 겨루기 끝(도망)',away.st==='fight'&&away.r==='flee',away);
 await p.evaluate(()=>__wild.openDex());await p.waitForTimeout(500);await p.screenshot({path:OUT+'/wild-dex.png'});
 const dx=await p.evaluate(()=>document.getElementById('wl-dex').innerText);ok('도감에 등록 표시',/방치된 킥보드/.test(dx)&&/등록 완료/.test(dx),dx.slice(0,200));
+// 도감 분류, 괴물 12종, 오늘의 몬스터, 크기 기록
+const catz=await p.evaluate(()=>{const W=__wild,o={};o.n=W.WILD.length;o.cats=W.CATS.map(c=>W.WILD.filter(w=>W.catOf(w)===c[0]).length);o.mon=W.WILD.filter(w=>w.mon).every(w=>W.MODEL[w.id]&&W.QUIP[w.id]&&w.mv.length>=3&&w.sp);
+  const f=W.featured();o.ft=!!f&&f.tier!==3&&!f.peace;const or=Math.random;let hit=0;try{const P=__g.P,x0=P.x,z0=P.z;for(let i=0;i<400;i++)if(W.pickWild().id===f.id)hit++;}finally{Math.random=or;}o.hit=hit;
+  W.clear&&W.clear();const m=W.spawn('m_dust',{shiny:false,size:1.27,near:true});o.size=!!m&&Math.abs(m.g.scale.x-1.27)<1e-6;if(m){m.hp=0;m.st='down';m.downAt=performance.now();m.forceReg=true;W.target&&(W.target.m=m);}
+  return o;});
+ok('명단 75종, 분류 다섯(일상, 동물, 괴물 12, 요정 20, 전설), 괴물마다 모양과 혼잣말',catz.n>=75&&catz.cats.length===5&&catz.cats.every(n=>n>0)&&catz.cats[2]===12&&catz.cats[3]===20&&catz.mon,catz);
+ok('크기가 개체마다 다르게 적용된다',catz.size,catz);
+await p.evaluate(()=>{__wild.closeDex&&__wild.closeDex();__wild.openDex();});
+const dx2=await p.evaluate(()=>({tabs:document.querySelectorAll('#wl-dex .wl-tabs button').length,cats:document.querySelectorAll('#wl-dex .wl-cat').length,today:/오늘의 몬스터/.test(document.getElementById('wl-dex').innerText)}));
+await p.screenshot({path:OUT+'/wild-dex-cats.png'});
+await p.evaluate(()=>{document.querySelector('#wl-dex .wl-tabs button[data-c="mon"]').click();});
+const dx3=await p.evaluate(()=>({cats:document.querySelectorAll('#wl-dex .wl-cat').length,ents:document.querySelectorAll('#wl-dex .wl-ent').length}));
+ok('도감: 분류 탭 여섯, 구역 다섯, 오늘의 몬스터, 괴물 탭을 누르면 12칸',dx2.tabs===6&&dx2.cats===5&&dx2.today&&dx3.cats===1&&dx3.ents===12,{dx2,dx3});
 ok('오류 없음',!errs.length,errs);
 }catch(e){console.log('FAIL exception',e.message);results.push(false);}finally{await b.close();}
 const pass=results.filter(Boolean).length;console.log(`${pass}/${results.length} passed`);process.exit(pass===results.length?0:1);})();

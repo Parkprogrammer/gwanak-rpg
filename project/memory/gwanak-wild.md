@@ -89,4 +89,11 @@ Related: [[gwanak-explore]] [[gwanak-custom]]
 - 화면: 아래 가운데 #wl-bar(데스크톱 bottom 72px, 휴대폰 158px), 📸 흰 번쩍 #wl-flash. '튀어나왔다', '색이 다른', '효과가 굉장했다' 같은 표현은 버렸다.
 - 테스트 훅: __wild.spawn, mons, target, act(i|'q0'), auto(), nocd=true, clear(), me, why, m.forceReg.
 - Higgsfield: tripo_3d(5크레딧) 6건(알람시계, 자판기, 오리, 콘, 우산, 폭죽)을 제출했다가 방침 변경("최소로, 통일해서")으로 쓰지 않음. 결과 GLB는 저장소에 없다.
+- 6차(2026-11-29) 괴물 12종(`mon:1`, id는 `m_`로 시작)과 도감 손질. 명단 75종. 사용자 요청: "재미있는 몬스터 캐릭터들도 넣어. 도감 다양하게 하고".
+  - 분류 `CATS`/`catOf(w)`: 전설(tier 3) > 요정 > 괴물 > 동물 > 일상 순으로 판정. 도감 탭 `dexCat`, 갈래별 진행 막대.
+  - 오늘의 몬스터 `featured()`: `hashS("wild-day:"+G.dayIdx())`로 전설과 peace를 뺀 명단에서 하루 한 종. pickWild에서 가중치 5배(최소 6), when 조건은 그대로 지킨다. 그날 첫 등록이면 xp +12.
+  - 크기: spawn에서 `size`(0.82~1.28, `opt.size`로 고정 가능)를 `g.scale`에 준다(inner.scale은 FS라 따로). 등록 때 `S.big[id]`(최대값), `S.first[id]={d,at}`를 저장. S0에 big, first 추가했고 옛 저장은 등록 때 `S.big=S.big||{}`로 메운다.
+  - 새 userData 키 `orbit`(종이비행기 떼가 도는 그룹): bake의 keep 목록과 프레임 애니메이션에 넣었다. 새로 움직이는 부품을 만들면 keep 목록에 꼭 넣을 것(안 넣으면 구워져서 안 움직인다).
+  - 기숙사 근처 판정 `nearDorm(r)`은 `G.DORMS`의 `c`를 쓴다.
+  - 괴물 모델은 테스트에서 생성과 도감만 확인했고, 가까이서 찍은 화면으로 모양을 본 적은 없다. 어색한 부분이 있으면 `MODEL.m_*`를 손볼 것.
 

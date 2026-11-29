@@ -135,6 +135,7 @@ body.touch #hint kbd,body.touch .keys{display:none}
 <script src="three.min.js"></script>
 <script src="render.js"></script><!-- 렌더 품질: 하늘·구름·별·달, 높이 안개·대기 원근, 시간대 조명·노출, 그림자 범위, 후처리(높음), 나무 바람·풀, 눈·번개, 그래픽 품질 자동/낮음/보통/높음. 안개 셰이더 조각 때문에 재질 컴파일 전(여기)에 붙는다, ?gfx=0 끄기 (render.js) -->
 <script src="audio.js"></script>
+<script src="sports-pad.js"></script><!-- 체육시설 바닥 다듬기: campus.json 고도에서 운동장·코트 자리만 평평하게(본문 스크립트보다 먼저), ?sports=0 끄기 (sports-pad.js) -->
 <script src="rpg.js"></script>
 <script src="rpg-world.js"></script>
 <script src="rpg-story.js"></script>
@@ -1101,4 +1102,6 @@ if(HK("init",window.__g)!==true)welcome();
 <script src="polish.js"></script><!-- 매시간 다듬기: 머리 위 이름표 크기 상한·건물 이름 가림, 휴대폰 목표·스탬프 카드 작게, ?polish=0 끄기, window.Polish (polish.js) -->
 <script src="core-loop.js"></script><!-- 핵심 재미 고리: 첫걸음·출석·오늘의 관악·오늘의 목표·학기 여정·해태의 부탁·졸업 앨범·손맛 (core-loop.js, window.CoreLoop) -->
 <script src="suggest.js"></script><!-- 건의함: 더 웃긴 개그·밈·캠퍼스 제보를 서버로 보내고 채택된 건의를 보여 준다, window.Suggest (suggest.js, suggestions/) -->
+<script src="sports.js"></script><!-- 체육시설: 대운동장 트랙·축구장, 농구장(E 슛 연습), 테니스장, 야구장, 관악사 풋살장, 야외 운동기구, 공 차는 사람, window.Sports (sports.js) -->
+<script src="landmarks2.js"></script><!-- 표지물: 동 번호 표지석, 캠퍼스 안내도(OSM), 서울둘레길 이정표, 시내버스 정류장 표지, 낙성대 방면 후문, window.Landmarks2 (landmarks2.js) -->
 <script src="placement-fix.js"></script><!-- 겹침 제거·실제 배치 정합: 차도·횡단보도·건물 안 소품을 인도로, 정류장 쉼터·셔틀 정차를 연석 쪽으로, window.PlacementFix, ?pfix=0 끄기 (placement-fix.js) -->

@@ -385,7 +385,7 @@ function run(G){
   // 사진 외벽(textures.js)에도 창 안쪽 방 흉내(가까운 건물만)
   for(const st in MATS)if(WIN[st])setInterior(MATS[st][1],WIN[st],BAY,st==="glass"?0.35:0.5);
   const FMATS={};let nFac=0;
-  const NODES=G.NODES||[];let nEnt=0,nRoof=0,nFix=0,nLm=0,nFail=0;const fixed=[];
+  const NODES=G.NODES||[];let nEnt=0,nRoof=0,nFix=0,nLow=0,nLm=0,nFail=0;const fixed=[];
   for(const b of B){
     // 전용 모듈이 따로 짓는 건물: 아래 건너뛰기 줄마다 b.custom=true 로 표시한다(real-details.js 벽 동 번호 등 일반 상자 기준 장식이 이 표시를 보고 건너뜀)
     if(b.name==="버들골 풍산마당"&&!(window.Pungsan&&Pungsan.off)){b.custom=true;continue;}// pungsan.js 가 원형극장·금속 셸로 따로 짓는다
@@ -424,6 +424,10 @@ function run(G){
       const fFl=b.dong&&FLOORS[b.dong]?FLOORS[b.dong][0]:(fe&&fe.ok&&fe.floors>0?Math.round(fe.floors):0);
       if(fFl&&fFl!==b.fl){const nf=fFl;const nh=nf*FLOOR+1.2;fixed.push(b.dong+":"+b.fl+"→"+nf);
         b.fl=nf;b.h=nh;b.H=nh+slope;b.top=b.ground+b.H;if(b.labelS)b.labelS.position.y=b.top+5;nFix++;}
+      // 외곽선 둘레 땅(Roads.groundHeight: 땅 메시 삼각형 + 도로 고르기)이 바닥보다 낮으면 기단을 그만큼 땅까지 내린다(꼭대기, 층 높이는 그대로)
+      {const R=window.Roads,gh=R&&R.ready&&!R.error&&R.groundHeight;if(gh){let lo=1e9;for(let i=0;i<p.length;i++){const a=p[i],c=p[(i+1)%p.length];const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<0.05)continue;const ux=dz/L,uz=-dx/L;
+          for(let t=0;t<=L;t+=2){const x=a[0]+dx*t/L,z=a[1]+dz*t/L;lo=Math.min(lo,gh(x+ux*0.4,z+uz*0.4),gh(x-ux*0.4,z-uz*0.4));}}
+        const nb=lo-0.3;if(nb<b.mesh.position.y-0.05){const d=b.mesh.position.y-nb;b.mesh.position.y=nb;b.H+=d;b.lowered=+d.toFixed(2);nLow++;}}}
       const H=b.H,base=b.mesh.position.y;const fl=b.fl>0?b.fl:Math.max(1,Math.round((b.h-1)/3.7));
       const floorH=clamp((b.h-PARA)/fl,2.8,6.5);const vs=FLOOR/floorH;
       const anchor=(b.ground+slope)-base;// 높은 쪽 지면(로컬 y): 여기서부터 층을 센다
@@ -575,9 +579,9 @@ function run(G){
     const winter=document.body&&document.body.dataset.season==="winter";if(winter!==API._winter){API._winter=winter;for(const k in ROOFM){ROOFM[k].emissive.set(winter?"#7d858c":"#000000");}}
   }catch(err){console.warn("[buildings] tick",err);}}
   setInterval(tick,300);tick();
-  API.stats={ms:Math.round(performance.now()-t0),buildings:B.length,entrances:nEnt,roofs:nRoof,landmarks:nLm,fixed,instances:nInst,itemTypes:Object.keys(IMS).length,fail:nFail,mobile:MOBILE,facades:nFac,roofKinds:roofUse,glassPBR:!!GLASS_STD};
+  API.stats={ms:Math.round(performance.now()-t0),buildings:B.length,entrances:nEnt,roofs:nRoof,landmarks:nLm,fixed,lowered:nLow,instances:nInst,itemTypes:Object.keys(IMS).length,fail:nFail,mobile:MOBILE,facades:nFac,roofKinds:roofUse,glassPBR:!!GLASS_STD};
   API.ready=true;API.FLOORS=FLOORS;API.LANDMARK=LANDMARK;
 }
 const facP=loadFacList();
-(function wait(n){const G=window.__g;if(G&&G.B&&G.MATS&&G.scene&&G.camera&&G.hAt){facP.then(j=>{FAC=j;try{run(G);}catch(e){console.warn("[buildings]",e);API.ready=true;API.error=String(e);}});}else if(n<400)setTimeout(()=>wait(n+1),100);})(0);
+(function wait(n){const G=window.__g;if(G&&G.B&&G.MATS&&G.scene&&G.camera&&G.hAt&&(!window.Roads||Roads.ready||Roads.off||n>150)){facP.then(j=>{FAC=j;try{run(G);}catch(e){console.warn("[buildings]",e);API.ready=true;API.error=String(e);}});}else if(n<400)setTimeout(()=>wait(n+1),100);})(0);
 })();

@@ -228,9 +228,17 @@ if(SMS.on){const t1=performance.now();const GNX=GP.widthSegments,GNZ=GP.heightSe
   const SKIP=[[106,1273,148,1409]].concat(Array.isArray(window.RoadSmoothSkip)?window.RoadSmoothSkip:[]);
   const skipK=(x,z)=>{let k=1;for(const b of SKIP){const dx=Math.max(b[0]-x,0,x-b[2]),dz=Math.max(b[1]-z,0,z-b[3]),d=Math.hypot(dx,dz);if(d<5)k=Math.min(k,d/5);}return k;};
   const BLD=(x,z)=>G.buildingAt&&G.buildingAt(x,z,0.5)&&!(ras(x,z)&1);
+  // 건물 외곽선까지 거리(8m 까지). 건물 둘레 3m 안 땅은 절대 내리지 않고 3~8m 에서 서서히 허용한다(내리면 건물 바닥이 떠 보인다)
+  const BG=new Map(),BGC=32,BL=(G.B&&G.B.length?G.B:D.b).filter(b=>b&&b.p&&b.p.length>2&&!b.collapsed);
+  for(const b of BL){let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const q of b.p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);}b._rb=[x0-8,z0-8,x1+8,z1+8];
+    for(let i=Math.floor(b._rb[0]/BGC);i<=Math.floor(b._rb[2]/BGC);i++)for(let j=Math.floor(b._rb[1]/BGC);j<=Math.floor(b._rb[3]/BGC);j++){const k=i+","+j;if(!BG.has(k))BG.set(k,[]);BG.get(k).push(b);}}
+  const bDist=(x,z)=>{const l=BG.get(Math.floor(x/BGC)+","+Math.floor(z/BGC));if(!l)return 8;let best=8;for(const b of l){const r=b._rb;if(x<r[0]||x>r[2]||z<r[1]||z>r[3])continue;const P=b.p;let ins=false;
+    for(let i=0,j=P.length-1;i<P.length;j=i++){const xi=P[i][0],zi=P[i][1],xj=P[j][0],zj=P[j][1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))ins=!ins;
+      const dx=xi-xj,dz=zi-zj,L=dx*dx+dz*dz||1e-9;let t=((x-xj)*dx+(z-zj)*dz)/L;t=t<0?0:t>1?1:t;const d=Math.hypot(xj+dx*t-x,zj+dz*t-z);if(d<best)best=d;}if(ins)return 0;}return best;};
+  SMS.bDist=bDist;
   PCELL=new Uint8Array(GNX*GNZ);let nz=0,dmax=0;const DL=WM;// WM 를 Δ 로 다시 쓴다
   for(let j=0;j<PNZ;j++)for(let i=0;i<PNX;i++){const v=j*PNX+i,w=WM[v];if(w<=0){DL[v]=0;continue;}const x=X0+i*cwx,z=Z0+j*cwz;let dd=0;
-    const sk=(ras(x,z)&1)?1:skipK(x,z);if(sk>0&&!(w<1&&BLD(x,z))){dd=w*sk*(SWT[v]/SW[v]-gH0(x,z));dd=Math.max(-22,Math.min(22,dd));if(Math.abs(dd)<0.015)dd=0;}
+    const sk=(ras(x,z)&1)?1:skipK(x,z);if(sk>0&&!(w<1&&BLD(x,z))){dd=w*sk*(SWT[v]/SW[v]-gH0(x,z));dd=Math.max(-22,Math.min(22,dd));if(dd<0){const bd=bDist(x,z);if(bd<8)dd*=Math.min(1,Math.max(0,(w<1?(bd-3)/5:1)));}if(Math.abs(dd)<0.015)dd=0;}
     DL[v]=dd;if(!dd)continue;nz++;dmax=Math.max(dmax,Math.abs(dd));
     const ca=i%N===0?i/N-1:Math.floor(i/N),cb=Math.floor(i/N),za=j%N===0?j/N-1:Math.floor(j/N),zb=Math.floor(j/N);
     for(let cz=za;cz<=zb;cz++)for(let cx=ca;cx<=cb;cx++)if(cx>=0&&cz>=0&&cx<GNX&&cz<GNZ)PCELL[cz*GNX+cx]=1;}
@@ -453,7 +461,7 @@ const addF=(A,bs)=>{for(const b of bs){const P=b.p;for(let k=0;k<P.length;k+=3)P
 // 도로, 인도, 횡단보도(래스터 1|4|8)와 3m 안의 땅 꼭짓점은 15cm 내린다. 그런 칸이 아직 원래 땅이면 덮개 칸으로 바꾼다(같은 높이라 모양은 그대로)
 if(PCELL){const t3=performance.now();const GNX=GP.widthSegments,GNZ=GP.heightSegments,N=PN,cwx=SMS.cwx,cwz=SMS.cwz,NZ=SMS.PNZ;DROP=new Uint8Array(PNX*NZ);let nd=0,nc=0;
   const DR=[[0,0],[1.5,0],[-1.5,0],[0,1.5],[0,-1.5],[3,0],[-3,0],[0,3],[0,-3],[2.1,2.1],[-2.1,2.1],[2.1,-2.1],[-2.1,-2.1]];const onR=(x,z)=>{for(const d of DR)if(ras(x+d[0],z+d[1])&13)return true;return false;};
-  for(let j=0;j<NZ;j++){const z=Z0+j*cwz;for(let i=0;i<PNX;i++){const x=X0+i*cwx;if(!onR(x,z))continue;DROP[j*PNX+i]=15;nd++;
+  for(let j=0;j<NZ;j++){const z=Z0+j*cwz;for(let i=0;i<PNX;i++){const x=X0+i*cwx;if(!onR(x,z))continue;if(!(ras(x,z)&13)&&SMS.bDist(x,z)<3)continue;DROP[j*PNX+i]=15;nd++;
     const ca=i%N===0?i/N-1:Math.floor(i/N),cb=Math.floor(i/N),za=j%N===0?j/N-1:Math.floor(j/N),zb=Math.floor(j/N);
     for(let cz=za;cz<=zb;cz++)for(let cx=ca;cx<=cb;cx++){if(cx<0||cz<0||cx>=GNX||cz>=GNZ||PCELL[cz*GNX+cx])continue;PCELL[cz*GNX+cx]=1;nc++;
       // 새 칸 꼭짓점 높이 = 원래 땅(이 칸 꼭짓점은 모두 Δ=0 이라 옆 덮개 칸과 같은 값)

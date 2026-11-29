@@ -118,8 +118,7 @@ Pages 배포 때는 `server project tests tools docs HANDOFF.md`를 빼고 올�
 
 - 직업 시스템 후속: 신분끼리 실제 플레이어 상호작용(교수가 낸 과제가 학생 플레이어 퀘스트로, 라이더가 다른 플레이어에게 배달), 전설 팩에 새 신분 전용 전설, 견학생 인솔 교사·라이더 스쿠터 3D 모델, 풍수사 메인 퀘스트 연결. 설계는 프로젝트 문서 「직업-시스템-설계」.
 - 서버 `ROLES`에 새 신분 6종을 넣었다. Cloudflare가 `main`을 자동 배포하기 전까지는 새 신분으로 입학해도 서버가 새내기로 기록한다(게임 안 역할은 정상).
-- 영어판: `rpg-ids.js`(정문 검문·지갑·새 신분 7종) 문구는 아직 번역 목록에 없다. `tools/i18n/extract.js`로 뽑아 번역할 것.
-- 영어판 2단계: 첫 화면(본체·UI·메뉴·로딩·로그인·역할·직업·건물 이름)만 번역됨. 남은 것은 `tour.js` `legends.js`·전설 팩 6개 `npc-mind.js` `npc-board.js` `rpg-world/story/more/deep.js` `snupi.js` `fun.js`(약 3,800조각)와 `courses.json` 강좌명 3,574개. `tools/i18n/extract.js`로 목록을 뽑아 `en-tierN.tsv`를 더하면 된다.
+- 영어판: 2026-11-29 기준 모든 화면 문구·전설 팩 11개·강좌명 4,700여 개가 사전에 있다. 새 문구를 넣었으면 `node tools/i18n/extract.js . tools/i18n/strings3.json` → `node tools/i18n/mk2.js <다음번호> 330 <파일들>`로 미번역 목록(tierN.txt)을 만들고 같은 줄 번호로 `en-tierN.tsv`를 써서 `node tools/i18n/build.js i18n-en.js`. 템플릿 문자열은 `${}` 자리가 `{s}`인 틀 하나로 잡힌다. `{s}`·`{#}` 개수는 `validate.js`로 확인.
 - 공개 사이트에서 실서버 멀티플레이 확인(두 기기 접속, 학번 로그인, 부재중 일기, 채널 이동).
 - Cloudflare 자동 배포 확인(서버 v2가 실제로 올라갔는지 `/health`의 channels 필드로).
 - 접속자가 아주 많아지면 채널을 Durable Object 여러 개로(캐릭터 저장소는 별도 DO로 분리 필요). 지금은 한 DO 안의 논리 채널.

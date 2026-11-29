@@ -1,0 +1,61 @@
+---
+name: gwanak-buildings
+description: 관악 RPG 건물 그래픽(buildings.js) — 자료원별 합법성·비용·키, 적용한 개선, 랜드마크 근거 표(확인/추정/미확인), 다음 후보
+metadata:
+  type: project
+  modified: 2026-11-29
+---
+건물 그래픽 스레드 메모. 게임 [[gwanak-prototype-loop]], 텍스처 [[gwanak-higgsfield]], 데이터 [[gwanak-real-data-sources]].
+
+## 1. 자료원 조사 (2026-11-29)
+| 자료원 | 게임에 쓸 수 있나 | 비용·키 | 근거 |
+| --- | --- | --- | --- |
+| 네이버·카카오·구글 거리뷰/항공/3D 화면을 보고 본뜨기, 잘라 텍스처, 타일 저장 | **불가** (각 사 약관. 사용자 허락으로 풀리지 않음) | - | 아래 각 약관 |
+| Google Photorealistic 3D Tiles (Map Tiles API) | 공식 API로 **실시간 스트리밍 표시만** 가능. 추출·저장·캐시(Cache-Control 따름)·본뜬 모델 금지, 오프라인 금지, Google Maps 로고+데이터 출처 한 줄 표시, 우리 3D와 섞으면 어느 것이 구글 것인지 구분 표시 | Enterprise SKU. 월 1,000 과금 이벤트 무료, 이후 1,000건당 $6(0~10만) → $5.1 → $4.2 → $3.3 → $2.4. 과금 = 루트 타일셋 요청(세션 토큰 1개로 3시간 렌더 요청). 하루 루트 1만 건 한도. API 키+결제 계정 필요 | developers.google.com/maps/documentation/tile/policies , /usage_limits , /maps/billing-and-pricing/pricing |
+| → 렌더러 | 3d-tiles-renderer(NASA-AMMOS, Apache-2.0) + GoogleCloudAuthPlugin. npm/ES 모듈이라 빌드 없는 이 게임엔 esbuild로 IIFE 번들(unminified) 필요 | - | github.com/NASA-AMMOS/3DTilesRendererJS |
+| 네이버 지도 API v3 파노라마(naver.maps.Panorama) | 공식 API로 **웹 페이지 안에 거리뷰 창을 띄우는 것** 가능(streetview.js). 이미지를 저장·텍스처·모델링에 쓰면 안 됨. 3D 건물/항공 3D API는 없음(파노라마의 항공뷰만) | NCP Maps: Web Dynamic Map 월 600만 건 무료(대표 계정 1개만), Client ID(ncpKeyId)+Web 서비스 URL 등록 | navermaps.github.io/maps.js.en/docs/tutorial-Panorama.html , guide.ncloud-docs.com/docs/en/maps-app , ncloud.com/product/applicationService/maps |
+| VWorld(국토부 공간정보 오픈플랫폼) | 배경지도·항공(WMTS) 표시: 공공누리 1유형(출처 표시), 무료. 3D 건물 모델 데이터: 웹 3D 지도 API로 표시는 되나 내려받아 게임 에셋화는 근거 못 찾음(포럼에서 운영자는 '표출만' 문제없다고 함, 공간정보산업진흥법상 복제·국외반출 논란) | 회원가입+인증키(자동 승인, 도메인 등록). 이 환경 셸에서 vworld.kr 차단 | data.go.kr/data/15059358 , community.openstreetmap.org/t/vworld-kr-usage-in-osm/133041 |
+| 건축물대장 표제부(건축HUB, data.go.kr 15134735) | 층수·높이 '사실' 데이터라 게임 높이 보정에 사용 가능 | 무료, 인증키(활용신청 자동 승인), 개발 1만 건. apis.data.go.kr는 셸에서 접속됨(www.data.go.kr는 차단) → tools/fetch_bldreg.py | data.go.kr/en/data/15134735/openapi.do |
+| OSM building:levels/height/roof:shape | 사용 중(ODbL). 2026-11-29 재조회: 건물 406개 중 levels 52, height 12, roof:shape 1 → campus.json에 이미 반영된 것 외 새 정보 없음 | 무료 | api.openstreetmap.org |
+| 서울대 캠퍼스맵(map.snu.ac.kr) | 층수는 '시설이 있는 층'만 나와 하한값일 뿐(재조회 결과). 동 번호·이름에만 사용 | - | tools/mapsearch.js |
+| 위키미디어 공용 | CC0/PD/CC BY/CC BY-SA 사진은 출처 표시하고 텍스처·참고에 사용 가능(BY-SA는 파생 텍스처도 BY-SA). API·썸네일이 429 잦음(몇 초 간격) | 무료 | commons.wikimedia.org |
+| Mapillary | CC BY-SA 4.0. 출처(제목·링크·사용자·라이선스) 표시, 파생물 BY-SA. graph.mapillary.com은 토큰 필요 | 무료(토큰) | help.mapillary.com/hc/en-us/articles/115001770409 |
+| 서울대 사진 아카이브 photosnu.snu.ac.kr | **참고만**. 비영리 사용 지원이지만 '사진의 2차 제공 금지' → 텍스처로 잘라 쓰거나 힉스필드 업로드 금지 | - | photosnu.snu.ac.kr/campus/view/25 (2005 항공사진, 223개 동) |
+| 핀터레스트 | **참고만**(핀마다 저작권자 다름). robots로 자동 열람 불가 | - | - |
+
+## 2. 적용한 것 (buildings.js, ?bld=0 으로 끔)
+- 외벽 UV를 벽마다 둘레 거리 기준으로 다시 계산: 대각선 벽도 창 폭 일정, 벽마다 창 칸 수를 정수로(모서리에서 창 안 잘림), 세로는 실제 층 높이((h-1.1)/층수)로 늘려 텍스처 층 수 = 건물 층수, 층은 높은 쪽 지면부터 셈(경사지 낮은 쪽은 지하층 노출). 벽·건물마다 반복 시작점을 칸 단위로 흩어 밤 창문 무늬 반복이 덜 보임.
+- 형태: 파라펫(바깥+안쪽 면)과 0.95m 아래 옥상, 1층 화강석 띠, 출입구(유리문·캐노피·기둥·디딤판, 길 노드에서 가장 가까운 6m 이상 벽), 옥상 설비(계단실·실외기 무리·물탱크+받침), 공대 301·302 안테나.
+- 재질: 벽 얼룩·빗물 자국 셰이더(텍스처 1장), 정점색 AO(지면 근처 어둡게)·벽면별 밝기 차, 창 유리만 하늘 반사(등장방형 캔버스 envMap + 창 위치 specularMap, 밤엔 줄임), 밤 창문 밝기 용도별(도서관·기숙사·연구동↑, 행정↓, 정점 속성 blit).
+- LOD: 건물마다 가까이용(파라펫·화강석 띠·회랑, 그룹 4~6)/멀리용(벽+지붕 2그룹, 예전과 같은 호출 수) 지오메트리를 카메라 300m(휴대폰 170m)에서 교체. 출입구·옥상 설비·기둥·루버는 종류별 InstancedMesh 1개(호출 약 10), 가까운 건물 것만 행렬 채움, 그림자는 큰 소품만. 휴대폰은 실외기 수도 줄임. 성능 측정: tests/bldperf.js(390x844 ?gfx=low / 1100x700, bld on/off).
+- 실사 외벽 로더: tex/facades/facades.json(형식은 buildings.js 맨 위 주석) 있으면 동별 텍스처를 층 높이·창 칸에 맞춰 입힘, 밤 불빛·반사 마스크는 win 비율이나 이미지의 어둡고 푸른 부분에서 자동. floors 는 status 확인됨일 때만 높이 반영. 지금은 빈 {}.
+- 랜드마크 외관(사진 기반 절차 텍스처 FACADE + 형태): 아래 표.
+- streetview.js: config.js에 window.NAVER_MAP_CLIENT_ID 가 있으면 '🛣 실제 거리뷰' 버튼 → 네이버 파노라마 창(플레이어 위치·카메라 방향). 없으면 숨김.
+- tools/fetch_bldreg.py: 건축물대장 키가 생기면 관악캠퍼스(신림동 산56-1) 동별 층수·높이를 받아 FLOORS 표에 옮김.
+- tests/bldshots.js: 같은 카메라로 on/off 비교 샷(BLD_MODE=on|off|both, BLD_SHOTS=admin,gwanjeong,...).
+
+## 3. 랜드마크 건물 근거 표 (점점 업데이트할 것)
+상태: 확인 = 재사용 가능한 사진으로 확인, 추정 = 근거 약함, 미확인 = 손대지 않음.
+| 동 | 이름 | 바꾼 것 | 상태 | 근거 |
+| --- | --- | --- | --- | --- |
+| 60 | 행정관 | 흰 콘크리트 격자 차양(층 슬래브+1.5m 세로 핀) 외벽, 1층 들인 유리벽+검은 화강석 사각 기둥 | 확인 | 공용 'The 61st Seoul National University student council "Neil" ... (1).jpg' (고려, CC BY 4.0) |
+| 62 | 중앙도서관 본관 | 1층 깊은 열주 회랑(밝은 사각 기둥·천장) | 확인(1층만), 위층 외벽 미확인 | 공용 'SNU library night.jpg' (JeongAhn, PD) |
+| 62-1 | 관정관 | 8층으로 보정, 샴페인색 패널+엇갈린 세로 창 외벽, 아래 2층 들인 유리층(3m)+어두운 석재 기둥, 옥상 설비 없음. OSM 외곽선이 약 127×13m 띠라 실제 상자보다 얇음(외곽선 보정은 다음 후보) | 확인(층수는 내부 사진 '관정도서관 8층 내부.JPG' 존재로 8층 이상) | 공용 'SNU library with Snow.jpg', '가을의 관정도서관.jpeg', '관정도서관 후문.jpeg' (Tchaikovsky3719, CC BY-SA 4.0) |
+| 54 | 음악대학 | 진갈색 벽돌+작은 세로 창, 맨 위층 적갈색 세로 루버(가장 긴 벽 한 면) | 외벽 확인, 루버 위치 추정 | 공용 'College of Music, Seoul National University.jpeg' (Maru4u, CC BY-SA 4.0) |
+| 70 | 박물관 | 베이지 석재 패널, 창 없음, 갈색 두겁 | 확인 | 공용 'Seoul National University Museum. Main entrance.jpg' (Ismoon, CC BY-SA 4.0) |
+| 901 | 관악사 | 황갈색 벽돌+흰 창틀 작은 창 | 외벽 확인, 층수 미확인(사진상 8~9층으로 보이나 campus.json 6층 유지) | 공용 '관악사 전경.jpg' (Snudormcomp, CC BY-SA 3.0) |
+| 301, 302 | 공학관 | 옥상 안테나 | 추정 | - |
+| 63, 302, 58 등 | 학생회관·제2공학관·SK경영관 등 | 손대지 않음 | 미확인 | 재사용 가능한 공용 사진 못 찾음 |
+공용에서 찾은 다른 사진(아직 안 씀): 'SNU 75.jpg'(대학신문 건물, PD), 'Newgwanaskacomplete.JPG'(관악사, PD), 'SNUGwanaksa070101.jpg'(옛 관악사, PD), 'SNU Ssanghak.JPG'(조형물, landmarks 담당).
+
+## 4. 사용자에게 필요한 것
+- 네이버 거리뷰 창: NCP 콘솔 → AI·NAVER API(또는 Services > Application Services > Maps) → Application 등록 → Maps의 Web Dynamic Map 선택 → Web 서비스 URL에 https://yj-yu.github.io (로컬은 http://localhost) → Client ID를 config.js에 `window.NAVER_MAP_CLIENT_ID="..."`. 대표 계정에서만 무료, 콘솔에서 사용량 한도 설정 권장.
+- 건축물대장 층수: data.go.kr 활용신청(15134735) → 인증키 → `DATA_GO_KR_KEY=... python3 tools/fetch_bldreg.py`.
+- Google 3D Tiles(선택): Google Cloud 결제 계정 + Map Tiles API 키(HTTP referrer 제한). 아직 구현 안 함.
+- VWorld(선택): vworld.kr 가입 → 인증키(서비스 URL 등록). 셸 허용 호스트에 vworld.kr, api.vworld.kr 추가 필요.
+
+## 5. 다음 후보
+- 사진 더 찾기(공용에 학생회관 63, 302동, 문화관 73, 경영대 58, 사범대 10~13, MoA 151 사진이 거의 없음) → 사용자가 직접 찍은 사진(본인 저작물)을 받으면 가장 확실.
+- 건축물대장 키로 전체 층수 보정, 그 뒤 경사 건물 바닥 처리.
+- 행정관 앞 넓은 계단·중앙도서관 회랑 천장 조명(밤), 관정관 상자 아래 내닫이(캔틸레버) 형태를 외곽선 분할로.
+- Google 3D Tiles 옵션: ?g3d=1 + 키 있을 때만 3d-tiles-renderer 번들 로드, 원점 위경도에 ENU 변환, 화면 아래 'Google' 로고·출처 줄, 게임 건물은 숨기거나 반투명.

@@ -1,0 +1,330 @@
+0	Enjoy your meal~
+1	Cook {s}: "{s}"
+2	Take a tray
+3	Bonus: one more side dish! Stamina +{#}
+4	Chatting with {s} in line. Friendship +{#}
+5	Career counseling
+6	"I'm torn between grad school and getting a job."
+7	Grade inquiry
+8	"I'm curious about the grading on midterm question {#}."
+9	Recommendation letter request
+10	"I need a recommendation letter for an exchange program application."
+11	🚪 Office hours
+12	A knock. {s}: {s}
+13	Offer tea and listen at length ({#} min)
+14	The student left with a much brighter face. Good for course evaluations.
+15	Keep it short ({#} min)
+16	You summarized just the key points. You wrote a bit of your paper with the time left. Paper +{#}%
+17	Professor
+18	🚪 Office meeting
+19	You knock and hear "Come in." Books are piled to the ceiling.
+20	"When you find something you want to do, come back. My door's always open." Connections +{#}
+21	Ask about grades and study methods
+22	They pointed out which parts of the textbook to review. GPA +{#}
+23	Hear about grad school
+24	They gave you a tour of the lab. Senior grad students wave.
+25	(Go deliver)
+26	🚪 {s} office meeting (weekdays {#}-{#}:00, {s})
+27	Request a meeting
+28	📎 Advisor errand: submit grant paperwork at the Administration Building
+29	🪪 Take the found student ID to the Administration Building lost-and-found
+30	🚌 "Hello, driver!" The driver raised a hand in reply
+31	Eaten
+32	Event week progress
+33	🪪 You found a student ID in a rock crevice. Let's take it to the Administration Building lost-and-found
+34	At the stop, the student you waited for yesterday holds out a can of coffee. "Thanks to you, I wasn't late for my exam!"
+35	Accept gratefully
+36	Sweet canned coffee. Today's driving is smoother. Stamina +{#}
+37	Laugh and say "On-time service is the rule..."
+38	The student smiled, left the coffee next to the driver's seat and got off.
+39	🍳 Clock in at {#}:{#}. Prep ingredients to get ready for serving
+40	🍱 {#}:{#} breakfast serving starts! Serving rush in a cafeteria building
+41	🍱 {#}:{#} lunch serving starts!
+42	🍱 {#}:{#} dinner serving starts!
+43	🌙 {#}:{#} serving over. Go home or work on new menus
+44	Serving rush S rank
+45	Get every order right in one rush
+46	Cafeteria developer
+47	Develop {#} new menus
+48	Rich in regulars
+49	Fixer apprentice
+50	{#} requests
+51	Gwanak fixer
+52	Steady Gwanak local
+53	{#}-day request streak
+54	Connection collector
+55	{#} connection cards
+56	Term perfect attendance
+57	{#} event week chains
+58	{#} fact cards
+59	Make a best friend
+60	♥{#} with someone
+61	Gift master
+62	{#} gifts
+63	Cafeteria explorer
+64	{#} cafeteria collection entries
+65	{#} bundles
+66	{s} serving over! Use the remaining time to develop new menus or look after regulars.
+67	It's {s} serving time! Go into a cafeteria building ({s}, etc.) for a "serving rush."
+68	{#}:{#}-{#}:{#} prep ingredients in the kitchen (prep {s}/{#}, +{#} sec serving time limit each).
+69	Serving's done for today. Go home or develop tomorrow's special.
+70	Between servings: develop new menus (special {s}) · talk to students to make regulars.
+71	Between servings: develop new menus (special {s})
+72	Talk to students to make regulars.
+73	Kitchen. Serving rushes open at {#}:{#} breakfast, {#}:{#} lunch and {#}:{#} dinner. Get orders (menu, rice amount, extras) right for tips and combos; get the same customer right twice and they become a regular.
+74	Served {s}, accuracy {s}%, regulars {s}, new menus {s}.
+75	📝 Just missed passing
+76	Review for {#} minutes and try again.
+77	Again
+78	🍱 Start {s} serving rush
+79	🔪 Prep ingredients ({#} min, {s}/{#})
+80	🧪 Develop new menu ({#} hr)
+81	🍽️ Join the serving line
+82	🚪 Open office hours
+83	⭐ Special request (other identity)
+84	📎 Submit grant paperwork
+85	🪪 Lost-and-found
+86	📄 Get documents at the service counter
+87	🎁 Gift
+88	💗 Story (♥{s})
+89	Friendship
+90	📌 Pick up request item
+91	Got it! Take it to {s}
+92	📅 Request a meeting
+93	Meeting appointment: {s} (weekdays {#}-{#}:00)
+94	📎 Take the professor's errand
+95	They want you to submit grant paperwork at the Administration Building
+96	Hear the reason for absence
+97	I missed the shuttle and was running up the Engineering hill... sorry.
+98	I caught a cold. I'll submit a doctor's note.
+99	My part-time job ran late. I'll definitely come next time.
+100	You heard them out: friendship +{#}
+101	🍙 Hand over a rice ball
+102	{s}: "Wow, thank you! I'll definitely come for lunch tomorrow"
+103	🐟 Fish at the back door
+104	The back door opens and cook {s} crouches down. "It's unseasoned. Just a little." You got fish scraps! Stamina +{#}
+105	Nyaa
+106	Meow at the cafeteria back door (fish scraps?)
+107	· Served {s} · Regulars {s}
+108	· Served {s}
+109	Gwanak life
+110	Requests {s} · Coins {s} · Cafeteria collection {s} · Fact cards {s} · Connections {s}/{s}{s}
+111	🧠 One Gwanak trivia question
+112	🧠 Gwanak trivia
+113	Wrong answer
+114	Fact cards {s}/{s} · Collect them in Character → 📚 Collection
+115	Fact cards {s}/{s}
+116	Collect them in Character → 📚 Collection
+117	Request board · Term calendar · Collection · Bundles
+118	Stamp earned! {s}
+119	Course complete: {s}
+120	{s} completion postcard
+121	Today's Gwanak done! {s}-day streak
+122	· Best {s} sec
+123	Segment start: {s}{s}
+124	· New record! ({s} sec faster)
+125	Someone ran the {s} segment in {s} sec
+126	{s} m to arrival
+127	{s} {s} · {s} · Gwanak campus
+128	📸 Photo mission success: {s}
+129	Saved to your album. Photo missions {s}/{s}
+130	🧭 GwanakGuessr{s}
+131	{s} looks around
+132	GwanakGuessr {s}
+133	GwanakGuessr {s} points {s}
+134	📜 Found notes · Today {s}/{s} · Trivia dictionary {s}/{s}
+135	Trivia dictionary {s}/{s}
+136	Traveler rank up! {s}
+137	Someone became "{s}"
+138	⚡ Success! +{s}P · Lucky note: {s}
+139	Lucky note: {s}
+140	⚡ Surprise mission! Reach {s} within {s} sec
+141	⏳ Limited spot · {s} · +{s}P · Limited collected {s}/{s}
+142	⏳ Limited spot
+143	Limited collected {s}/{s}
+144	Treasure found! {s}
+145	Someone found "{s}" near {s}
+146	🧭 Treasure detector · {s}
+147	🧭 Treasure detector
+148	{s} · Tap to turn off
+149	Tap to turn off
+150	Detector on: a roadside not far from {s}
+151	Done for today! You've been traveling {s} days in a row.
+152	Walk here · {s} m
+153	is lying around. Hint: near Bldg {s}. Turn on the detector and walk; it tells you hot or cold.
+154	Today's record: {s} points {s}
+155	Seasonal and time-limited · {s}/{s}
+156	Seasonal and time-limited
+157	Next
+158	({s} m). Follow the yellow arrow and the light pillar.
+159	{s} · Changes daily
+160	Changes daily
+161	Spots collected {s}/{s}. Each card image is the screen at the moment you arrived. Places you haven't been are question marks.
+162	⭕ Right
+163	❌ Wrong
+164	The moment I arrived · {s}{s}
+165	The moment I arrived
+166	{s} · Completion badge "{s}"
+167	Completion badge "{s}"
+168	Best {s} points · {s} rounds
+169	Best {s} points
+170	Photo missions {s}/{s}
+171	{s} · Completed {s} times
+172	Completed {s} times
+173	Walk to the start line · {s} m
+174	Walk to the start line
+175	· {s}P to next rank
+176	· Travel points {s}P{s}
+177	Gwanak trivia dictionary {s}/{s}
+178	Travel records are saved only in this browser. {s} stamps, {s} photos.
+179	(best {s} sec)
+180	⏱ Segment start line: {s} · Timing starts when you leave the circle{s}
+181	⏱ Segment start line: {s}
+182	Timing starts when you leave the circle{s}
+183	Day {s} / {#}
+184	Next stamp: {s} (about {s} m above sea level). Follow the yellow arrow.
+185	Run experiments and write papers in the lab ({s}). Recover sanity with cafeteria food and cats.
+186	Your office is {s}. Enter a classroom and "Teach" → "Lecture." Talk to grad students to hold meetings.
+187	A {s} appeared on campus. {s}
+188	Stamps: {s}
+189	{s} ({s}, {s} enrolled)
+190	Professor. Courses taught: {s}
+191	. {s}You start with thesis progress at {#}%.
+192	. {s} rules apply today. One more rule is added each day.
+193	You start in front of Sillim Line Gwanaksan Station. {s} stamps: {s}.
+194	This week's goal ({s}%)
+195	{s} requests handled · {s} correct
+196	{s} requests handled
+197	{s} correct
+198	Service counter {s}/{s}
+199	Student ID{s}
+200	{s} rules apply today
+201	{s} · {s} enrolled · {s} in the building now
+202	{s} enrolled
+203	{s} in the building now
+204	· This lecture's reaction {s}/{#} {s}
+205	Cumulative course evaluation {s} ({s} times)
+206	The {s} that was {s} got fixed. Fast
+207	{s} activity ({#} hr)
+208	Thesis progress {s}%
+209	📣 Lecture: {s}
+210	Convenience store in front of Gwanaksan Station. GwanakPay {s}
+211	Today's stamps {s}/{s}, total elevation gain {s} m. Go home and rest?
+212	Just missed. Proposal completeness {s}%. Aim for the next call.
+213	Stamp {s}/{s}: {s} ({s} m above sea level)
+214	Post praising a shuttle driver's on-time service
+215	Heartwarming story of a shuttle that waited for a running student
+216	Photo of the Jahayeon cat napping goes viral
+217	New winter house installed at the cat feeding station
+218	Line wraps twice around for the Student Center's new menu
+219	"Speed-of-light" serving cook goes viral
+220	Lunch-peak parade of delivery motorbikes goes viral
+221	Post praising a delivery rider's safe driving
+222	No incidents on overnight campus patrol
+223	Heartwarming story of a guard giving directions
+224	Video of Jahayeon ducks on a walk goes viral
+225	Sighting of the duck family patrolling the pond
+226	{s} · Proposal {s}%
+227	Proposal {s}%
+228	{s}/{s} · Elevation gain {s} m
+229	Elevation gain {s} m
+230	Another day at Gwanak has passed
+231	At the end of each week ({#} days) you get a summary and a rank. {s} days left.
+232	Course evaluation {s}, grant ₩{s}×10,000.
+233	{s} requests, {s}% accuracy, left on time {s} times.
+234	Stamps {s}/{s}, total elevation gain {s} m.
+235	GPA {s}, attendance {s}, {s}.
+236	Try living as another identity
+237	addRole: id must be lowercase English letters; def.name is required
+238	Cafeteria experience
+239	Language exchange
+240	Bucket list
+241	Pure study
+242	Cup rice
+243	Memory trip
+244	Buying a junior a meal
+245	Back in my day...
+246	Lineup
+247	Field trip
+248	Boarding the bus
+249	Dog walk
+250	Checking ley lines
+251	Reading water energy
+252	Reinforcing the seal
+253	Loading {s} ({s})...
+254	There are {s} people with the same name. It's fine to use; you're told apart by student number
+255	{s} {s}logged in
+256	✉️ Note from {s}: {s}
+257	♥ {s} sent you a heart
+258	⚔️ Co-op boss "{s}" appeared! Gather at {s}
+259	⚡ Flash meetup: at {s} for {#} minutes!
+260	There's progress saved to {s} (Lv {s}) on the server. It's newer than the progress on this device.
+261	🌐 {s} logged in · {s} online now
+262	🌐 {s} logged in
+263	{s} online now
+264	While you were away for {s} hours, here's how your character spent time on campus.
+265	{s} steps
+266	Your character's day while you were away for {s} hours
+267	Reward: XP +{s}, allowance +₩{s}
+268	Moving to channel {s}...
+269	🙌 High five with {s}! (+{#} XP)
+270	{s} people fought together
+271	My damage {s}{s}
+272	🏆 "{s}" defeated! ({s} participants) MVP {s}
+273	⚡ Flash meetup success! {s} gathered · +{s} XP
+274	⚡ Flash meetup success! {s} gathered
+275	⚡ Flash meetup @ {s} · {s} min
+276	⚡ Flash meetup @ {s}
+277	Alumni number
+278	Talisman number
+279	Alumni card
+280	Geomancer's talisman
+281	Gwanak World {s}
+282	Issued {s} · Unofficial game ID
+283	Unofficial game ID
+284	Enter my student number myself
+285	is held out
+286	Which identity will you enter as?
+287	(The item you hold out at the main gate becomes your identity. Locked identities open as you play)
+288	{s} blocked people
+289	{s} online now · {s} registered characters{s}
+290	{s} online now
+291	{s} registered characters{s}
+292	Now on channel {s} · Location, chat and co-op bosses are separate per channel
+293	Now on channel {s}
+294	Change {s} {s}
+295	Channel {s} · {s} people
+296	＋ Channel {s} (new)
+297	{s} If you forget your password, you can log in with the recovery code below. Don't show it to anyone.
+298	{s} · The owner isn't online now
+299	The owner isn't online now
+300	Ladle smash
+301	A hearty bowl
+302	Kitchen heat
+303	Serving rush time limit +{#} sec, damage taken −{#}%
+304	Cook's skills
+305	(Focus {s})
+306	{s} skill points left · {#} per level up
+307	{#} per level up
+308	Materials owned: {s}
+309	Up to {s} companions
+310	{s} joined someone's party
+311	Up to {s} · Talk to someone you've gotten close to (friendship {#}+) to bring them along
+312	Up to {s}
+313	Combat skills: {s} · {s} · Tap to send
+314	Combat skills: {s}
+315	Tap to send
+316	{s}'s {s}: Stamina +{s}
+317	{s}'s {s}: Stunned by the glare!
+318	🕳️ Basement floor {s}
+319	🕳️ Bldg {#} basement floor {s}
+320	Stamina {s} · Choose a door
+321	Choose a door
+322	· GwanakPay ₩{s}
+323	Basement floor {s}
+324	Reached floor {s}
+325	Materials gained: {s} · XP {s}
+326	Materials gained: {s}
+327	XP {s}
+328	Unsupported version ({s})
+329	Saved ({s})

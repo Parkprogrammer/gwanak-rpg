@@ -24,7 +24,7 @@ const sl=await p.evaluate(()=>{const C=Collect,g=__g,X=Explore;const s=C.SEEDS.f
 ok('잠든 빛알: 구역 탐험 50%를 넘어야 깨어난다',sl.before===false&&sl.pct>=50&&sl.after===true,sl);
 // 골프공
 await calm();
-const gb=await p.evaluate(async()=>{const C=Collect,g=__g;const b=C.BALLS[4];g.P.x=b.x+1;g.P.z=b.z+1;await new Promise(r=>setTimeout(r,500));C.frame();return {got:C.golfGot.has(b.id),t:document.getElementById('cwho').innerText,far:g.NODES.every(n=>Math.hypot(n[0]-b.x,n[1]-b.z)>=29.9)};});
+const gb=await p.evaluate(async()=>{const C=Collect,g=__g;const b=C.BALLS[4];g.P.x=b.x+1;g.P.z=b.z+1;await new Promise(r=>setTimeout(r,500));RPG._.R.queue.length=0;document.getElementById('card').hidden=true;C.frame();return {got:C.golfGot.has(b.id),t:document.getElementById('cwho').innerText,far:g.NODES.every(n=>Math.hypot(n[0]-b.x,n[1]-b.z)>=29.9)};});
 ok('녹슨 골프공: 길에서 30m 넘게 떨어진 풀숲, 주우면 스코어카드',gb.got&&/골프공/.test(gb.t)&&gb.far,gb);
 // 단계 보상: 정문에서만
 await calm();

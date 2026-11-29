@@ -102,7 +102,7 @@ function talk(n){if(typeof n==="string")n=byId(n);if(!n)return;const s=st(n.id),
   open(n,html);acts(n);}
 function acts(n){const s=st(n.id),Q=n.quest,lv=lvOf(n.id);
   if(Q&&Q.kind!=="story"&&!(S.q&&S.q.id===n.id)){const can=lv>=(Q.minLv||0);if(can){const again=s.done>0;
-      if(!again||s.qday!==day())G.act((Q.emoji||"❗")+" "+tx(again?(Q.again||Q.offer):Q.offer),()=>startQuest(n),true);}
+      if(!again||s.qday!==day()||Q.kind==="react")G.act((Q.emoji||"❗")+" "+tx(again?(Q.again||Q.offer):Q.offer),()=>startQuest(n),true);}
     else G.act("🔒 "+F(L("친해지면 ({0}단계)","When closer (level {0})"),(Q.minLv||0)+1),()=>{$("cbody").innerHTML=para((Q.locked?tx(Q.locked):L("아직은 좀…","Not yet...")));});}
   if(S.q&&S.q.id===n.id)G.act(L("부탁 그만두기","Drop the errand"),()=>{S.q=null;save();talk(n);});
   for(const ex of n.extras||[])if(lv>=(ex.minLv||0))G.act((ex.emoji||"💬")+" "+tx(ex.label),()=>extra(n,ex));

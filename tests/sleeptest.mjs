@@ -191,6 +191,28 @@ test("요청 수 집계와 오래 안 온 캐릭터 정리", async () => {
   adv(864e5 + 1000); await a.say({ t: "ping" }); assert.equal(w.usagePub().prev.req, 2); assert.equal(w.usagePub().msgs, 1);
 });
 
+test("공동 목표: 걸음을 서버가 합치고, 채우면 모두에게 알린다. 포스트잇: 붙이기·하트·지우기·잠든 뒤에도 남기", async () => {
+  const s = mkStore(); let w = new World(s);
+  const a = await mkChar(w, "걷는이", { x: 0, z: 0 }), b = await mkChar(w, "읽는이", { x: 5, z: 5 });
+  const g = w.ensureGoal(); g.k = "walk"; g.target = 50; g.val = 0; g.by = {}; g.done = false;
+  for (let i = 1; i <= 12; i++) { adv(300); await a.say({ t: "p", x: i * 5, z: 0, mv: 1 }); }
+  const d = a.last("goalDone"); assert.ok(d && d.goal.done && d.goal.mine >= 50, JSON.stringify(a.out.slice(-2)));
+  assert.equal(b.last("goalDone").goal.mine, 0);
+  adv(300); await a.say({ t: "p", x: 2000, z: 0, mv: 1 });     // 순간이동은 세지 않는다
+  adv(9000); await b.say({ t: "save", pub: {} }); assert.ok(b.last("saved").goal.done);
+  // 포스트잇
+  adv(1000); await a.say({ t: "mark", m: "여기 노을 맛집 http://x.com 010-1234-5678" });
+  const mk = b.last("mark").mark; assert.ok(mk && /노을 맛집/.test(mk.m) && !/x\.com|1234/.test(mk.m), JSON.stringify(mk));
+  adv(1000); await a.say({ t: "mark", m: "또" }); assert.equal(a.last("err").code, "mark");
+  adv(2000); await b.say({ t: "markLike", id: mk.id }); assert.equal(a.last("markLike").likes, 1);
+  adv(2000); await b.say({ t: "markLike", id: mk.id }); assert.equal(w.marks[0].likes, 1, "하트는 한 번");
+  await b.say({ t: "markDel", id: mk.id }); assert.equal(w.marks.length, 1, "남의 글은 못 지운다");
+  await new Promise(r => setTimeout(r, 5));
+  w = new World(s); const c = mkConn(w); await c.say({ t: "hello", v: 3 });
+  assert.equal(c.last("welcome").marks.length, 1); assert.ok(c.last("welcome").goal.done);
+  const a2 = mkConn(w, a.kept); await a2.say({ t: "markDel", id: mk.id }); assert.equal(w.marks.length, 0); assert.ok(c.out.length);
+});
+
 let fail = 0;
 for (const [n, f] of tests) { try { await f(); console.log("ok   " + n); } catch (e) { fail++; console.log("FAIL " + n + "\n     " + (e.stack || e).split("\n").slice(0, 4).join("\n     ")); } }
 Date.now = realNow;

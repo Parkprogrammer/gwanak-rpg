@@ -47,7 +47,7 @@ function decide(m, early) {
   mode = m; M.mode = m; M.data = m; save();
   try { sessionStorage.setItem(KEY, m); } catch (e) {}
   document.documentElement.classList.toggle("mode-multi", m === "multi"); document.documentElement.classList.toggle("mode-single", m === "single");
-  if (m === "multi" && !document.getElementById("gw-mode-css")) { const st = document.createElement("style"); st.id = "gw-mode-css"; st.textContent = ".mode-multi #sp0,.mode-multi #spDn,.mode-multi #spUp{display:none!important}"; (document.head || document.documentElement).appendChild(st); }
+  if (m === "multi" && !document.getElementById("gw-mode-css")) { const st = document.createElement("style"); st.id = "gw-mode-css"; st.textContent = ".mode-multi #sp0,.mode-multi [data-s=sp0]{display:none!important}"; (document.head || document.documentElement).appendChild(st); }
   const el = document.getElementById("gw-mode"); if (el) el.remove(); pickerOpen = false;
   resolve(m);
 }

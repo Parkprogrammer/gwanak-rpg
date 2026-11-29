@@ -35,3 +35,4 @@
 - [gwanak-movement-president](gwanak-movement-president.md) — 이동 편의(movement.js: 공유 킥보드 B·자동 달리기 R·달리기 고정·경사 보정·Move.walkTo/scooter)와 택시(taxi.js, X·🚕), 총장 디버그 역할(president.js, 비밀번호 필요, F10 패널)
 - [gwanak-persona](gwanak-persona.md) — 페르소나 persona.js: 학과 무작위 배정(2025 통계연보 재학생 비율), CK3식 성격 특성 29개 이모지·상반·스트레스·궁합, NPC 특성, window.Persona
 - [gwanak-facades](gwanak-facades.md) — 동별 실제 외벽 텍스처 tex/facades/(facades.json 형식, tools/facades/gen.py, 외벽 텍스처 표·출처·상태)
+- [gwanak-clubs](gwanak-clubs.md) — 동아리 시스템 clubs.js·clubs-data.js(window.Clubs): 소개제 가입·겸업 3·동방·스킬·낭만·연감·크로스오버, 저장 ext.clubs, 남은 일

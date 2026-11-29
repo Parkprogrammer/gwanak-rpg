@@ -61,6 +61,11 @@ const SPEC=[
  {id:"43-1",cl:0,fl:4,fh:3.9,m:TL.WHITER,g:TL.STORE,e:TL.GREY,el:9,eave:0.3,par:0.9,sign:"43-1"},
  {id:"43-2",cl:0,fl:3,fh:4.0,m:TL.GREYR,g:TL.STORE,e:TL.GREY,el:12,eave:0.2,par:0.6,sign:"43-2",slope:1},
  {id:"44-1",cl:0,fl:4,fh:3.9,m:TL.BAND,g:TL.STORE,e:TL.BAND,el:0,eave:1.3,eaveT:TR.TEAL,par:0.9,kind:2,sign:null},
+ /* ── 공대 연구소(130, 131, 133, 135) ── */
+ {id:"130",cl:0,fl:3,fh:3.9,m:TL.BAND,g:TL.STORE,e:TL.WHITE,el:9,eave:0.5,par:0.9,sign:"130"},
+ {id:"131",cl:0,fl:4,fh:3.9,m:TL.WHITER,e:TL.WHITE,el:8,eave:0.3,par:1.0,sign:"131"},
+ {id:"133",cl:0,fl:5,fh:3.8,m:TL.GREYR,g:TL.STORE,e:TL.GREY,el:9,slab:0.5,eave:0.3,par:0.9,sign:"133"},
+ {id:"135",cl:0,fl:4,fh:3.7,m:TL.BRICKW,e:TL.BRICK,el:8,eave:0.3,par:0.8,sign:null,x:"canopy481"},
  /* ── 실험동 ── */
  {id:"40",cl:1,fl:2,fh:4.6,m:TL.WHITE,g:TL.ROLL,e:TL.BRICK,el:12,eave:0.3,par:0.8,sign:"40",face:(e,f,k)=>f<=0&&k%3!==1?TL.BRICK:-1},
  {id:"41",cl:1,fl:2,fh:3.8,m:TL.GREYR,e:TL.GREY,el:9,eave:0.2,par:0.7,sign:"41",x:"stairbox"},
@@ -275,10 +280,12 @@ const isRoad=(x,z)=>{try{return !!(window.Roads&&Roads.isRoad&&Roads.isRoad(x,z)
 /* ───────── 건물 하나 ───────── */
 function buildOne(b,S,F,Tm){
   const P=clean(b.p);if(P.length<3)return null;
-  let gmx=-1e9,gmn=1e9;for(const v of P){const h=gh(v[0],v[1]);gmx=Math.max(gmx,h);gmn=Math.min(gmn,h);}
+  // 바닥 = 외곽선 둘레 2m 간격 지면 최저값(공통 규칙). 비탈이 크면 높은 쪽에서도 두 개 층이 보이게 층을 더함
+  let gmx=-1e9,gmn=1e9;for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length];const L=Math.hypot(c[0]-a[0],c[1]-a[1]),n=Math.max(1,Math.ceil(L/2));
+    for(let k=0;k<n;k++){const t=k/n,h=gh(a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t);gmx=Math.max(gmx,h);gmn=Math.min(gmn,h);}}
   const rng=gmx-gmn;const FH=S.fh,BAY=S.bay||3.6;
-  const Y0=rng<4.5?gmx+0.12:gmx-Math.min(3.5,rng*0.3);
-  const FMIN=-Math.max(0,Math.ceil((Y0-(gmn-0.6))/FH-0.02));
+  const Y0=gmn+0.05,FMIN=0;
+  if(!S.fl0)S.fl0=S.fl;S.fl=Math.max(S.fl0,Math.ceil(rng/FH)+Math.min(2,S.fl0));
   const YT=Y0+S.fl*FH;const kind=S.kind!=null?S.kind:1;const seed=hash(b.c[0]|0,b.c[1]|0,3);
   const PI=S.pil?offsetPoly(P,-S.pil):null;
   const pick=(e,md,f,k,nb)=>{if(f<0)return S.pil?TL.STORE:TL.BASE;

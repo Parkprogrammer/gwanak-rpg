@@ -11,7 +11,7 @@
 - `project/memory/MEMORY.md`: 모듈별 결정과 주의점
 
 ## 주기적 디버깅
-- 날마다 예약 작업이 `node tests/sweep.js /tmp/sweep`으로 전체를 점검하고, 실패를 `BUGS.md`에 적고 고친다. 절차는 `BUGS.md` 「주기적 디버깅」.
+- 정기 점검은 `node tests/sweep.js /tmp/sweep`으로 전체를 점검하고, 실패를 `BUGS.md`에 적고 고친다(날마다 도는 예약 작업으로 돌릴 계획, 등록 전에는 "정기 점검 해 줘"로 실행). 절차는 `BUGS.md` 「주기적 디버깅」.
 - 새 모듈을 넣으면 `tests/<이름>test.js`를 같이 넣는다. 그래야 정기 점검이 그 모듈을 본다. 무작위로 화면을 가리는 기능은 자동 테스트(`navigator.webdriver`)에서 꺼 둔다.
 
 ## 작업 방식

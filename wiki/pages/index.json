@@ -1,0 +1,37 @@
+{
+ "note": "위키 목차. 새 페이지는 wiki/pages/<id>.md를 만들고 여기 groups에 {id,title,icon} 한 줄을 넣는다.",
+ "groups": [
+  {"name": "처음", "pages": [
+   {"id": "home", "title": "대문", "icon": "🏠"},
+   {"id": "start", "title": "시작하기·조작법", "icon": "🎮"},
+   {"id": "faq", "title": "자주 묻는 질문", "icon": "❓"}
+  ]},
+  {"name": "캐릭터", "pages": [
+   {"id": "roles", "title": "신분·직업", "icon": "🎒"},
+   {"id": "wallet", "title": "신분증 지갑·정문 검문", "icon": "🪪"},
+   {"id": "goals", "title": "목표 수첩", "icon": "⭐"},
+   {"id": "rpg", "title": "레벨·스킬·전투·제작·던전", "icon": "⚔️"},
+   {"id": "custom", "title": "캐릭터 꾸미기", "icon": "👕"}
+  ]},
+  {"name": "캠퍼스 생활", "pages": [
+   {"id": "life", "title": "생활 콘텐츠", "icon": "🍚"},
+   {"id": "npc", "title": "살아 있는 NPC·관악당", "icon": "🗣️"},
+   {"id": "transport", "title": "셔틀·교통·길찾기", "icon": "🚌"},
+   {"id": "landmarks", "title": "랜드마크", "icon": "🏛️"}
+  ]},
+  {"name": "탐험·수집", "pages": [
+   {"id": "tour", "title": "여행 수첩", "icon": "🧭"},
+   {"id": "legends", "title": "도시전설", "icon": "🌙"},
+   {"id": "eggs", "title": "이스터에그 힌트", "icon": "🥚"}
+  ]},
+  {"name": "함께하기", "pages": [
+   {"id": "multiplayer", "title": "멀티플레이", "icon": "🌐"},
+   {"id": "english", "title": "영어판", "icon": "🔤"}
+  ]},
+  {"name": "운영·개발", "pages": [
+   {"id": "admin", "title": "운영자 매뉴얼", "icon": "🛡️"},
+   {"id": "dev", "title": "개발자 가이드", "icon": "🛠️"},
+   {"id": "changelog", "title": "변경 기록", "icon": "📜"}
+  ]}
+ ]
+}

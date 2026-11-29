@@ -10,8 +10,8 @@ const $=id=>document.getElementById(id);
 const W={stats:{STA:3,INT:3,CHA:3,LUK:3},bag:[],eq:{},dex:new Set(),boss:new Set(),inFight:false,lastMark:0};
 window.__rpgw=W;
 const SN={STA:"체력",INT:"지능",CHA:"매력",LUK:"운"};
-const MAIN={student:"INT",grad:"INT",prof:"CHA",staff:"CHA",hiker:"STA"};
-const BASE={student:{STA:3,INT:4,CHA:3,LUK:3},grad:{STA:2,INT:6,CHA:2,LUK:3},prof:{STA:2,INT:6,CHA:5,LUK:2},staff:{STA:3,INT:4,CHA:5,LUK:2},hiker:{STA:7,INT:2,CHA:3,LUK:3}};
+const MAIN={student:"INT",grad:"INT",prof:"CHA",staff:"CHA",hiker:"STA",driver:"STA",cat:"LUK",cook:"STA"};
+const BASE={student:{STA:3,INT:4,CHA:3,LUK:3},grad:{STA:2,INT:6,CHA:2,LUK:3},prof:{STA:2,INT:6,CHA:5,LUK:2},staff:{STA:3,INT:4,CHA:5,LUK:2},hiker:{STA:7,INT:2,CHA:3,LUK:3},driver:{STA:5,INT:3,CHA:4,LUK:2},cat:{STA:3,INT:2,CHA:5,LUK:6},cook:{STA:6,INT:3,CHA:4,LUK:2}};
 
 /* ───────── 아이템 ─────────
    slot: head/body/feet/acc(장비), use(소모품) */
@@ -144,7 +144,7 @@ function fight(bs,back){W.inFight=true;const P=G.P;let hp=bs.hp,guard=false,skil
 
 /* ───────── rpg.js에서 부르는 고리 ───────── */
 const X={};
-X.start=role=>{A=window.RPG._;G=window.__g;W.started=true;W.stats={...BASE[role]};if(!SPOTS.length)buildSpots();refreshBossQuests();};
+X.start=role=>{A=window.RPG._;G=window.__g;W.started=true;W.stats={...(BASE[role]||BASE.student)};if(!SPOTS.length)buildSpots();refreshBossQuests();};
 X.levelUp=lv=>{const k=MAIN[A.R.role]||"INT";W.stats[k]++;const o=pk(Object.keys(SN));W.stats[o]++;G.toast(`능력치 상승: ${SN[k]} +1, ${SN[o]} +1`);};
 X.staRefund=()=>Math.min(0.3,Math.max(0,stat("STA")-3)*0.03);
 X.luck=()=>stat("LUK")*0.015;

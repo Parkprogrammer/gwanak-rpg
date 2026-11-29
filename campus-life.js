@@ -10,7 +10,7 @@
       부탁 단계 목표는 P.quests(kind "clife")에 넣어 QuestNav가 길을 안내한다.
    3) 숨은 방 3곳(건물 카드 버튼), 몸짓 이스터에그 5개(Emote.play 감싸기) → Legends.egg(id).
    5) 보스전 4개(bosses): 부탁을 끝낸 자리지기 할아버지, 별점 다섯, 정상 교수, 시계 노인은 조건(밤/시험 기간, 점심, 새벽, 자정 전)에서 '⚔️ 도전'.
-      wild.js의 실시간 겨루기(Wild.spawn에 상대 객체를 직접 넘김, 빨간 원 피하기 + 기술 버튼)를 그대로 쓴다. 기세를 다 꺾으면 승리: 칭호, 명물 아이템(처음 한 번), 하루 한 번.
+      wild.js의 턴제 겨루기(Wild.spawn에 상대 객체를 직접 넘김, 다가가면 차례대로 기술 고르기)를 그대로 쓴다. 기세를 다 꺾으면 승리: 칭호, 명물 아이템(처음 한 번), 하루 한 번.
    6) 미담(kindness) 10개: 특별 NPC가 누군가를 돕는 장면이 가끔 지도에 일어나고, 참여하면 미담 수첩 기록 + 그 NPC와 인연(3번마다 인맥 보너스).
    4) 도감: 놀거리(🎐)의 '🏮 관악 생활 도감'. 인물, 괴담(clife 목격담과 괴담 퀘스트), 사건, 숨은 재미.
    성능: 사건 판정 0.5초마다, 연출은 InstancedMesh 위주(사건 하나에 그리기 1~8번), 멀어지면 바로 dispose. NPC는 거리 안에서만 보인다.
@@ -211,7 +211,7 @@ function syncQuest(){if(!G||!G.P)return;const p=G.P;p.quests=(p.quests||[]).filt
     if(!target)continue;p.quests.push({rpg:true,kind:"clife",type:"rpg",target,title:`${n.def.emoji} ${n.def.quest.name} ${qi+1}/${n.def.quest.steps.length}: ${st.title}`,from:{name:n.def.name,rel:0},done:false});}
   G.markSide&&G.markSide();}
 
-/* ───────── 보스전: 부탁을 끝낸 전설의 인물 4명과 wild.js 실시간 겨루기(빨간 원 피하기 + 기술 버튼)로 겨룬다 ───────── */
+/* ───────── 보스전: 부탁을 끝낸 전설의 인물 4명과 wild.js 턴제 겨루기로 겨룬다 ───────── */
 const bossOf=n=>(D.bosses||[]).find(b=>b.npc===n.def.id);
 let BOSS=null;// {n,b,m,won}
 function bossReady(n){const b=bossOf(n);return !!b&&!!S.qdone[n.def.id]&&S.bossDay[b.id]!==DAY()&&LG.cond(b.when,b.id);}

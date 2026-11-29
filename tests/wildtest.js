@@ -1,4 +1,4 @@
-// 관악 몬스터(wild.js) 스모크 테스트: 2D 대결 화면 없음, ?wild=on 강제 스폰(월드 3D), 실시간 겨루기 한 판, 도감 등록, 요정 수수께끼, 고양이, 도망, 저장, 스크린샷 2장
+// 관악 몬스터(wild.js) 스모크 테스트: 2D 대결 화면 없음, ?wild=on 강제 스폰(월드 3D), 그 자리 3D 턴제 겨루기 한 판, 도감 등록, 요정 수수께끼, 고양이, 도망, 저장, 스크린샷 2장
 // 실행: NO_ASSETS=1 node tests/run.js tests/wildtest.js <출력폴더>
 const {chromium}=require('playwright');
 const URL=process.argv[2]+'?rpg=1&server=off&role=student&wild=on',OUT=process.argv[3]||'.';
@@ -19,29 +19,33 @@ const rl=await p.evaluate(()=>{const g=__g;g.closeCard();if(RPG._.R.queue)RPG._.
   const n=__wild.mons.length,inScene=__wild.mons.every(m=>m.g.parent===g.scene),sp=g.speed;g.P.x=x0;__wild.clear();return {n,inScene,sp,why:__wild.why};});
 ok('걷다가 3D 몬스터가 월드에 나타남(시간 안 멈춤)',rl.n>=1&&rl.inScene&&rl.sp>0,rl);
 
+// 턴제(2026-11-30 "포켓몬식 전투를 유지해"): 다가가면 그 자리 3D에서 차례대로 겨룬다
 const fight=await p.evaluate(async()=>{const g=__g,P=g.P,c=g.camera;g.closeCard();if(RPG._.R.queue)RPG._.R.queue.length=0;void __wild.why;let fx=P.x-c.position.x,fz=P.z-c.position.z;const L=Math.hypot(fx,fz)||1;fx/=L;fz/=L;
-  const m=__wild.spawn('kick',{shiny:false,lv:1,at:[P.x+fx*7,P.z+fz*7]});for(let i=0;i<5;i++)__wild.frame(0.05);let calls=0;m.g.traverse(o=>{if(o.isMesh||o.isSprite)calls++;});
-  await new Promise(r=>setTimeout(r,1500));return {st:m.st,tgt:__wild.target===m,bar:!document.getElementById('wl-bar').hidden,btns:document.querySelectorAll('#wl-bar button').length,calls,why:__wild.why};});
-ok('가까이 가면 겨루기 시작, 버튼 줄, 그리기 호출 적음',fight.st==='fight'&&fight.tgt&&fight.bar&&fight.btns>=6&&fight.calls<=16,fight);
+  const m=__wild.spawn('kick',{shiny:false,lv:5,at:[P.x+fx*6,P.z+fz*6]});const cx=c.position.x;for(let i=0;i<40&&!__wild.menu.length;i++)await new Promise(r=>setTimeout(r,200));let calls=0;m.g.traverse(o=>{if(o.isMesh||o.isSprite)calls++;});
+  const el=document.getElementById('wl-turn');return {st:m.st,tgt:__wild.target===m,B:!!__wild.B,ui:!!el&&!el.hidden,menu:__wild.menu,calls,camMoved:Math.abs(c.position.x-cx)>0.01,flat:!document.getElementById('wild'),why:__wild.why};});
+ok('다가가면 턴제 겨루기 시작, 3D 무대 위 메뉴(기술, 가방, 📸, 살펴보기, 도망), 그리기 호출 적음',fight.st==='fight'&&fight.tgt&&fight.B&&fight.ui&&fight.menu.length===5&&/기술/.test(fight.menu[0])&&/가방/.test(fight.menu[1])&&/도망/.test(fight.menu[4])&&fight.calls<=16&&fight.flat,fight);
 await p.screenshot({path:OUT+'/wild-fight.png'});
-await quiet();await p.waitForTimeout(300);
-const win=await p.evaluate(()=>{const m=__wild.target;__wild.nocd=true;const h0=m.hp;__wild.act(0);const d1=h0-m.hp;
-  m.tele=null;m.nextAtk=0;__wild.frame(0.05);const tele=!!m.tele;const my0=__wild.me.php;if(m.tele)m.tele.t0-=3000;__wild.frame(0.05);const hurt=my0-__wild.me.php;
-  let n=0;while(m.st==='fight'&&n<40){__wild.act(n%3);n++;}const down=m.st;m.forceReg=true;__wild.act(6);const res=m.result;__wild.nocd=false;
-  const saved=JSON.parse(localStorage.getItem('gwanak-wild-v1')||'{}');return {d1,tele,hurt,n,down,res,reg:!!__wild.S.reg.kick,win:__wild.S.win,saved:!!(saved.reg&&saved.reg.kick),sp:__g.speed,why:__wild.why};});
-ok('기술로 기세 감소, 몬스터 예고 공격 판정',win.d1>0&&win.tele&&win.hurt>0,win);
-ok('기세 꺾임 → 📸 도감 등록, 저장',win.down==='down'&&win.res==='reg'&&win.reg&&win.win>=1&&win.saved&&win.sp>0,win);
-await p.waitForTimeout(2000);await quiet();await p.waitForTimeout(300);
-const fy=await p.evaluate(()=>{const P=__g.P;__g.closeCard();void __wild.why;const m=__wild.spawn('f_sha',{shiny:false,at:[P.x+5,P.z]});for(let i=0;i<3;i++)__wild.frame(0.05);const h0=m.hp;__wild.act(9);__wild.frame(0.05);
-  const q=m.w.quiz,labels=[...document.querySelectorAll('#wl-bar button')].map(b=>b.textContent);const right=labels.findIndex(t=>t.includes(q[1][q[2]]));__wild.act('q'+right);const r={h0,h1:m.hp,labels};__wild.finish(m,'flee');return r;});
-ok('요정 수수께끼 맞히면 기세가 크게 꺾임',fy.h1<fy.h0*0.7,fy);
-await p.waitForTimeout(2000);
-const cat=await p.evaluate(()=>{for(let i=0;i<40;i++)__wild.frame(0.05);const P=__g.P;const m=__wild.spawn('cat',{shiny:false,at:[P.x+4,P.z]});for(let i=0;i<3;i++)__wild.frame(0.05);
-  const labels=[...document.querySelectorAll('#wl-bar button')].map(b=>b.textContent);m.nextAtk=0;for(let i=0;i<10;i++)__wild.frame(0.05);const tele=!!m.tele;
-  const f0=__wild.S.flee;__wild.flee(m);for(let i=0;i<40;i++)__wild.frame(0.05);return {labels,tele,fl:__wild.S.flee-f0,left:__wild.mons.length};});
-ok('고양이: 겨루기 버튼 없음, 공격 안 함',!cat.labels.some(t=>/반박|질문|밥약|휴강|벼락/.test(t))&&!cat.tele&&cat.fl===1,cat);
-const away=await p.evaluate(()=>{const P=__g.P;const m=__wild.spawn('team',{shiny:false,at:[P.x+5,P.z]});for(let i=0;i<3;i++)__wild.frame(0.05);const st=m.st;const x0=P.x;P.x-=40;__wild.frame(0.05);const r=m.result;P.x=x0;for(let i=0;i<40;i++)__wild.frame(0.05);return {st,r};});
-ok('멀어지면 겨루기 끝(도망)',away.st==='fight'&&away.r==='flee',away);
+const win=await p.evaluate(async()=>{const W=__wild,m=W.target;W.fast=true;const idle=async()=>{await new Promise(r=>setTimeout(r,20));for(let i=0;i<300&&W.B&&W.B.busy;i++)await new Promise(r=>setTimeout(r,10));};
+  W.act(0);await idle();const moves=W.menu.slice();const h0=m.hp,my0=W.me.php;W.act(0);await idle();const d1=h0-m.hp,turn=m.turn,hurt=my0-W.me.php;
+  let n=0,down=null;while(m.st==='fight'&&n<40){W.me.php=W.me.pmax;try{Vitals.heal(999);}catch(_){}if(/기술/.test(W.menu[0]))W.act(0);await idle();if(m.st!=='fight')break;W.act(0);await idle();n++;}down=m.st;const last=W.menu.slice();
+  m.forceReg=true;W.act(0);await idle();const res=m.result,done=W.B&&W.B.done,end=W.menu.slice();W.close();W.fast=false;
+  const saved=JSON.parse(localStorage.getItem('gwanak-wild-v1')||'{}');return {moves,d1,turn,hurt,n,down,last,res,done,end,reg:!!W.S.reg.kick,win:W.S.win,saved:!!(saved.reg&&saved.reg.kick),cls:document.body.classList.contains('wl-turn'),why:W.why};});
+ok('기술 4개와 뒤로, 내 기술 뒤 상대 차례(턴 증가)',win.moves.length>=5&&/뒤로/.test(win.moves[win.moves.length-1])&&win.d1>0&&win.turn===1,win);
+ok('기세 꺾임(down, 드랍 고리) → 마지막 한 장 → 도감 등록, 저장, 끝내면 원래 화면',win.down==='down'&&/마지막/.test(win.last[0])&&win.res==='reg'&&win.done==='reg'&&win.reg&&win.win>=1&&win.saved&&!win.cls,win);
+await p.waitForTimeout(1500);await quiet();await p.waitForTimeout(300);
+const fy=await p.evaluate(async()=>{const W=__wild,P=__g.P;W.fast=true;const idle=async()=>{await new Promise(r=>setTimeout(r,20));for(let i=0;i<300&&W.B&&W.B.busy;i++)await new Promise(r=>setTimeout(r,10));};
+  const m=W.spawn('f_sha',{shiny:false,at:[P.x+5,P.z]});W.battle(m);await idle();const h0=m.hp;const qi=W.menu.findIndex(t=>t.includes('수수께끼'));W.act(qi);await idle();
+  const q=m.w.quiz,labels=W.menu.slice();const right=labels.findIndex(t=>t.includes(q[1][q[2]]));W.act(right);await idle();const r={qi,h0,h1:m.hp,labels};W.finish(m,'flee');W.close();W.fast=false;return r;});
+ok('요정 수수께끼 맞히면 기세가 크게 꺾임',fy.qi>=0&&fy.h1<fy.h0*0.7,fy);
+await p.waitForTimeout(1500);
+const cat=await p.evaluate(async()=>{const W=__wild;W.fast=true;const idle=async()=>{await new Promise(r=>setTimeout(r,20));for(let i=0;i<300&&W.B&&W.B.busy;i++)await new Promise(r=>setTimeout(r,10));};for(let i=0;i<40;i++)W.frame(0.05);const P=__g.P;const m=W.spawn('cat',{shiny:false,at:[P.x+4,P.z]});W.battle(m);await idle();
+  const labels=W.menu.slice();const my0=W.me.php;W.act(0);await idle();const hurt=my0-W.me.php;const f0=W.S.flee;W.act(3);await idle();const r={labels,hurt,fl:W.S.flee-f0,res:m.result,done:W.B?W.B.done:'closed'};W.close();W.fast=false;for(let i=0;i<40;i++)W.frame(0.05);return r;});
+ok('고양이: 겨루기 기술 없음, 공격 안 함, 물러나기',!cat.labels.some(t=>/기술|반박|질문|밥약|휴강|벼락/.test(t))&&cat.hurt===0&&cat.fl===1&&cat.res==='flee'&&/flee|closed/.test(cat.done),cat);
+const keyb=await p.evaluate(()=>{const P=__g.P;__wild.fast=true;const m=__wild.spawn('team',{shiny:false,at:[P.x+9,P.z]});return !!m;});
+await p.keyboard.press('e');await p.waitForFunction(()=>__wild.B&&!__wild.B.busy,null,{timeout:8000}).catch(()=>{});await p.keyboard.press('Escape');await p.waitForTimeout(200);
+const kb=await p.evaluate(()=>({done:__wild.B&&__wild.B.done}));await p.keyboard.press('Space');await p.waitForTimeout(200);
+const kb2=await p.evaluate(()=>{const r={B:!!__wild.B};__wild.fast=false;return r;});
+ok('E로 겨루기, Esc로 도망, Space로 원래 화면',keyb&&kb.done==='flee'&&!kb2.B,{kb,kb2});
 await p.evaluate(()=>__wild.openDex());await p.waitForTimeout(500);await p.screenshot({path:OUT+'/wild-dex.png'});
 const dx=await p.evaluate(()=>document.getElementById('wl-dex').innerText);ok('도감에 등록 표시',/방치된 킥보드/.test(dx)&&/등록 완료/.test(dx),dx.slice(0,200));
 // 도감 분류, 괴물 12종, 오늘의 몬스터, 크기 기록

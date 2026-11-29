@@ -1,0 +1,25 @@
+// 식물원, 등산로 Node 배치 검증(브라우저 없이): NODE_PATH=/opt/node22/lib/node_modules node tests/gardensim.js
+// Node 배치 검증: three.min.js + 가짜 DOM 으로 garden.js, trails.js build 를 돌린다
+const fs=require('fs'),vm=require('vm');const ROOT=require('path').resolve(__dirname,'..');
+const D=JSON.parse(fs.readFileSync(ROOT+'/campus.json'));
+const ctx2d=new Proxy({},{get(t,k){if(k==='measureText')return ()=>({width:10});if(k==='getImageData')return (x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)});if(k==='createImageData')return (w,h)=>({data:new Uint8ClampedArray(w*h*4)});if(k in t)return t[k];return ()=>{};},set(t,k,v){t[k]=v;return true;}});
+const document={createElement:()=>({width:0,height:0,getContext:()=>ctx2d,style:{}}),body:{dataset:{season:'autumn'}}};
+const timers=[];const win={document,navigator:{userAgent:'node'},screen:{width:1920,height:1080},location:{search:''},performance,console,setTimeout:(f,t)=>{timers.push(f);return 0;},setInterval:()=>0,URLSearchParams,Math,JSON,Map,Set,Float32Array,Uint8Array,Uint8ClampedArray,Int32Array,Uint16Array,Uint32Array,Array,Object,Proxy,addEventListener(){},dispatchEvent(){},fetch:null};
+win.window=win;win.self=win;win.globalThis=win;vm.createContext(win);
+vm.runInContext(fs.readFileSync(ROOT+'/three.min.js','utf8'),win);
+if(!win.THREE)throw 'no THREE';
+// D 를 전역 렉시컬로: garden 의 dig 가 typeof D 를 본다
+vm.runInContext('var D=null;',win);win.D=D;
+for(const f of ['nature-kit.js','garden.js','trails.js'])vm.runInContext(fs.readFileSync(ROOT+'/'+f,'utf8'),win,{filename:f});
+// 높이: index.html hAt 과 같은 식(dig 뒤)
+const [X0,Z0,X1,Z1]=D.bounds,GN=D.hm.n,HV=D.hm.v,BASE=40;const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+function hAt(x,z){const u=cl((x-X0)/(X1-X0),0,1)*(GN-1),v=cl((z-Z0)/(Z1-Z0),0,1)*(GN-1);const c=Math.min(GN-2,Math.floor(u)),r=Math.min(GN-2,Math.floor(v)),fu=u-c,fv=v-r;return HV[r*GN+c]*(1-fu)*(1-fv)+HV[r*GN+c+1]*fu*(1-fv)+HV[(r+1)*GN+c]*(1-fu)*fv+HV[(r+1)*GN+c+1]*fu*fv-BASE;}
+const pip=(x,z,P)=>{let o=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])o=!o;}return o;};
+const T=win.THREE;const scene=new T.Scene();
+win.__g={scene,camera:{position:{x:-270,y:60,z:100}},D,hAt,BASE,renderer:{},P:{},poiBy:re=>D.poi.find(p=>p.n&&re.test(p.n)),buildingAt:(x,z,pad)=>D.b.find(b=>{const xs=b.p.map(p=>p[0]),zs=b.p.map(p=>p[1]);if(x<Math.min(...xs)-pad||x>Math.max(...xs)+pad||z<Math.min(...zs)-pad||z>Math.max(...zs)+pad)return false;return pip(x,z,b.p)||pad>0;})||null};
+win.ASSETS={ready:true};win.Roads={off:true};
+// dig 은 로드할 때 tryDig: __g 없고 D 있음 → 이미 되었나?
+console.log('dig',JSON.stringify(win.Garden.stats.dig));
+for(let k=0;k<40&&timers.length;k++){const f=timers.shift();try{f();}catch(e){console.log('timer err',e&&e.stack);}}
+console.log('GARDEN',win.Garden.ready,win.Garden.error||'');console.log('TRAILS',win.Trails.ready,win.Trails.error||'');
+let calls=0;scene.traverse(o=>{if(o.isMesh)calls++;});console.log('meshes',calls);console.log('GSTATS',JSON.stringify(win.Garden.stats));console.log('TSTREAMS',JSON.stringify(win.Trails.stats.streams),win.Trails.stats.bridges,win.Trails.stats.pools.length);

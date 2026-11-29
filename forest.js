@@ -297,8 +297,16 @@ const FS_FOG=`
 { float gwCl = gwCloud( vGwFW.xz, vGwFW.w, distance( vGwFW.xz, gwFCam.xy ), gwFL.y, gwFL.z );
   gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * 1.12 + vec3( 0.03 ), gwCl ); }
 #endif`;
+/* 숲 지붕 파내기: 다른 모듈(trails.js 계곡 물줄기, 등산로)이 [x,z,r] 원 목록을 주면 그 둘레의 들어 올림(G)을 0 쪽으로 낮춘다.
+   멀리서 볼 때 물과 길이 가짜 지붕 밑에 묻히지 않게. CAN.tex 가 아직 없으면 모아 두었다가 만들 때 적용. */
+const CARVE=[];API.carve=function(list){if(list&&list.length)CARVE.push(list);if(CAN.tex)applyCarve();};
+function applyCarve(){const tx=CAN.tex;if(!tx||!CARVE.length||!M.ok)return;const a=tx.image.data,W2=tx.image.width,H2=tx.image.height,C2=M.CS*2;
+  for(const list of CARVE.splice(0))for(const q of list){const x=q[0],z=q[1],r=q[2]||4,R2=r+C2;
+    const i0=Math.max(0,Math.floor((x-R2-M.X0)/C2)),i1=Math.min(W2-1,Math.ceil((x+R2-M.X0)/C2)),j0=Math.max(0,Math.floor((z-R2-M.Z0)/C2)),j1=Math.min(H2-1,Math.ceil((z+R2-M.Z0)/C2));
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const d=Math.hypot(M.X0+(i+.5)*C2-x,M.Z0+(j+.5)*C2-z),k=sstep(r*0.5,R2,d),o=(j*W2+i)*4+1;if(k<1)a[o]=Math.min(a[o],Math.round(a[o]*k));}}
+  tx.needsUpdate=true;ST.carved=(ST.carved||0)+1;}
 function canopyPatch(G){const R=G.renderer;let gm=null;G.scene.traverse(o=>{if(gm||!o.isMesh||!o.geometry||!o.geometry.parameters)return;const p=o.geometry.parameters;if(o.geometry.type==="PlaneGeometry"&&p.width>800&&p.height>800&&o.material&&o.material.map)gm=o;});
-  if(!gm)return false;CAN.mesh=gm;const mat=gm.material;if(!CAN.tex)CAN.tex=canopyTex(R);
+  if(!gm)return false;CAN.mesh=gm;const mat=gm.material;if(!CAN.tex){CAN.tex=canopyTex(R);applyCarve();}
   const W2=CAN.tex.image.width,H2=CAN.tex.image.height;
   if(!CAN.U)CAN.U=Object.assign({gwFM:{value:CAN.tex},gwFB:{value:new T.Vector4(M.X0,M.Z0,1/(W2*M.CS*2),1/(H2*M.CS*2))},gwFCam:{value:new T.Vector4(0,0,100,200)},gwFL:{value:new T.Vector4(7,0,0,0)},
     gwCa:{value:new T.Color()},gwCb:{value:new T.Color()},gwCc:{value:new T.Color()},gwCp:{value:new T.Color()},gwFS:{value:new T.Vector4()}},TEXU);

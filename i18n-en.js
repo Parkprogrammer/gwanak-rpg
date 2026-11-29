@@ -17134,4 +17134,23 @@ Object.assign(window.I18N_EN,{
 "솔밭식당 알아? 버들골 올라가는 소나무숲에 있던 국숫집.":"Know Solbat Diner? The noodle place in the pine grove up to Beodeulgol.",
 "공깡이냐 사깡이냐, 선배들은 아직도 싸워.":"Gongkkang or Sakkang? The seniors still argue.",
 "중도 터널 라운지 이름이 도라지래. 도서관 라운지.":"The library tunnel lounge is called Dorazi. Library lounge."});
+/* 식물원, 호수공원, 등산로 안내판 (garden.js, trails.js) */
+Object.assign(window.I18N_EN,{"관악산공원 야외식물원":"Gwanaksan Park Outdoor Botanical Garden",
+"현재 위치":"You are here",
+"입구 꽃밭":"Entrance flowerbed",
+"단풍나무원":"Maple garden",
+"약용식물원":"Medicinal plant garden",
+"습지원":"Wetland garden",
+"수국 철쭉원":"Hydrangea and azalea garden",
+"야생화원":"Wildflower garden",
+"자하정":"Jahajeong Pavilion",
+"관악산 호수공원":"Gwanaksan Lake Park",
+"1997년 개장, 정자 자하정과 인공섬":"Opened 1997, Jahajeong Pavilion and island",
+"관악산 계곡길":"Gwanaksan Valley Trail",
+"서울대 공대 계곡길":"SNU Engineering Valley Trail",
+"자운암 능선길":"Jaunam Ridge Trail",
+"산불 조심, 정해진 길로 다녀요":"Prevent wildfires, stay on the trail",
+"연주대 방면":"To Yeonjudae",
+"자운암 능선":"Jaunam Ridge",
+"윗공대":"Upper Engineering"});
 window.I18N&&I18N._install&&I18N._install();

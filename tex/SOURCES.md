@@ -18,3 +18,9 @@
 - 음악대학(54): "College of Music, Seoul National University.jpeg" — Maru4u, CC BY-SA 4.0
 - 박물관(70): "Seoul National University Museum. Main entrance.jpg" — Ismoon, CC BY-SA 4.0
 - 관악사(901): "관악사 전경.jpg" — Snudormcomp, CC BY-SA 3.0
+
+# 관악산 숲 지붕, 화강암 실사 타일 (2026-11-29, 산 실사 텍스처 스레드, forest.js 가 지연 로드)
+Higgsfield 안 씀. 원본 사진을 잘라 색을 고르고(노을빛 금색 걷기, 큰 조명 기울기 평탄화, 대비 낮춤) 반 칸 밀어 섞어 이음새 없는 타일로 만들었다.
+- tex/canopy.jpg (512), tex/canopy-256.jpg (낮음 품질): 위키미디어 공용 "Sunlit treetops from above (Unsplash).jpg", Ozark Drones(ozarkdrones), CC0. 미주리 오자크 참나무 활엽수림 드론 수직 사진(가운데 정사각 잘라냄)
+- tex/granite.jpg (512): Poly Haven "aerial_rocks_02"(Rob Tuytel), CC0. 50m 항공 스캔 판상 바위. 바위는 탈색해 회백, 베이지(관악산 화강암 색), 틈의 이끼, 풀은 짙은 녹색으로
+- 색 참고만(잘라 쓰지 않음): 위키미디어 공용 "관악산너럭바위 - panoramio.jpg", "관악산 바위 - panoramio.jpg"(CC BY 3.0), "Gwanaksan Mountain 01 (16741408044).jpg"(CC BY-SA 2.0)

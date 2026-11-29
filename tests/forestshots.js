@@ -9,7 +9,8 @@ const VIEWS={// 카메라 [x,dy,z] → 바라볼 점 [x,dy,z] (dy 는 그 자리
   edge:[[-196,2.4,318],[-330,10,370]],        // 서쪽 순환로에서 서쪽 숲 가장자리
   budle:[[455,5,655],[400,2,330]],          // 버들골 남쪽 끝에서 북쪽 언덕
   bldg:[[60,28,1415],[126,6,1489]],         // 302동(산비탈 공대) 둘레를 북서쪽 위에서
-  gongdae:[[40,70,1180],[700,0,1800]]};     // 공대 쪽에서 관악산 비탈 올려다보기(참고 사진 각도)
+  gongdae:[[40,70,1180],[700,0,1800]],
+  pano:[[-250,190,-420],[520,170,1900]]};   // 사용자 참고 사진(캠퍼스 위 높은 곳에서 캠퍼스 너머 관악산 능선 파노라마) 각도     // 공대 쪽에서 관악산 비탈 올려다보기(참고 사진 각도)
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 for(const f of FORESTS)for(const gfx of GFXS){const p=await b.newPage({viewport:{width:960,height:600}});const errs=[];p.on('pageerror',e=>errs.push(String(e)));p.on('console',m=>{const t=m.text();if(m.type()==='error'||/\[forest\]|\[render\]|THREE\.WebGLProgram/.test(t))errs.push(t.slice(0,400));});
   const t0=Date.now();await p.goto(URL+'?server=off&wild=off&gfx='+gfx+'&forest='+f,{waitUntil:'commit'});

@@ -97,7 +97,8 @@ w.bosses.clear();
 const realNow = Date.now; const base = realNow(); const kstNow = new Date(base + 9 * 3600e3); const mm = kstNow.getUTCMinutes();
 Date.now = () => base + ((20 - mm + 60) % 60 + 1) * 60e3;   // 다음 :21
 w.tick(); ok(w.bosses.size >= 2, "boss per channel " + w.bosses.size);
-const bb = w.bossPub(b.st.ch); await msg(b, { t: "hit", id: bb.id, d: 10 }); ok(w.bosses.get(b.st.ch).hp === bb.max - 10 && w.bosses.get(h.st.ch).hp === w.bosses.get(h.st.ch).max, "boss hp separate");
+const bb = w.bossPub(b.st.ch); await msg(b, { t: "hit", id: bb.id, d: 10 }); ok(w.bosses.get(b.st.ch).hp < bb.max && w.bosses.get(b.st.ch).hp > bb.max - 40 && w.bosses.get(h.st.ch).hp === w.bosses.get(h.st.ch).max, "boss hp separate (server-computed damage)");
+const hp1 = w.bosses.get(b.st.ch).hp; await msg(b, { t: "hit", id: bb.id, d: 40 }); ok(w.bosses.get(b.st.ch).hp === hp1, "hit within 450ms ignored");
 Date.now = realNow;
 
 console.log(`server: ${pass} passed, ${fail} failed`);

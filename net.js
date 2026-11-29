@@ -486,7 +486,7 @@ function bossSpot() { return boss && place(boss.spot); }
 function nearBoss() { const p = bossSpot(); return p && Math.hypot(p[0] - G.P.x, p[1] - G.P.z) < 45; }
 function hitBoss() {
   if (!boss || !me || boss.hp <= 0) return; if (!nearBoss()) return G.toast(`${boss.spot}(으)로 가야 때릴 수 있어요`);
-  const t = Date.now(); if (t - lastHit < 300) return; lastHit = t;
+  const t = Date.now(); if (t - lastHit < 450) return; lastHit = t;
   let lv = 1; try { lv = (window.__rpg || {}).lv || 1; } catch (e) {}
   const d = clamp(4 + Math.floor(lv / 3) + Math.floor(Math.random() * 5), 1, 40);
   boss.myDmg = (boss.myDmg || 0) + d; send({ t: "hit", id: boss.id, d });

@@ -380,8 +380,8 @@ function checkStage(n,m){const s=stage(m);if(s>(m.stageSeen|0)&&m.fear<4){m.stag
 function giftMenu(n,m){const d=G.dayIdx();G.cardOpen(n.name,"선물하기 · "+header(n,m),`<p class="mind-line">${esc(T(n,m,"어? 저 주시려고요?","어? 나 주려고?"))}</p><p class="note">용돈 ${(G.P.pay|0).toLocaleString()}원${stage(m)>=2?` · 좋아하는 것: ${GIFTS.find(g=>g.id===m.love).label}`:""}${isBday(m)?" · 오늘 생일!":""}</p>`);
   for(const g of GIFTS){if(g.id==="letter"&&stage(m)<1)continue;if(g.price>(G.P.pay|0))continue;G.act(`${g.label}${g.price?` (${g.price.toLocaleString()}원)`:""}`,()=>giveGift(n,m,g));}
   G.act("뒤로",()=>render(n,m,T(n,m,"뭐 다른 얘기 할까요?","다른 얘기 할까?")));}
-function giveGift(n,m,g){const d=G.dayIdx(),st=stage(m);G.P.pay-=g.price;m.gifts++;
-  if(n.arch==="prof"&&g.id!=="letter"&&g.id!=="plant"){m.aff+=1;remember(m,"gift",`${g.label} 선물을 사양한 것`,1);G.P.pay+=g.price;say2(n,m,"마음만 받을게요. 선물 대신 수업 시간에 질문 하나 해 주면 그게 제일 좋아요.");return;}
+function giveGift(n,m,g){const d=G.dayIdx(),st=stage(m);if(m.giftDay===d){say2(n,m,T(n,m,"오늘 벌써 받았는데 또요? 마음만 받을게요, 고마워요.","오늘 벌써 받았는데 또? 마음만 받을게, 고마워."));G.markSide();return;}G.P.pay-=g.price;m.gifts++;
+  if(n.arch==="prof"&&g.id!=="letter"&&g.id!=="plant"){m.giftDay=d;m.aff+=1;remember(m,"gift",`${g.label} 선물을 사양한 것`,1);G.P.pay+=g.price;say2(n,m,"마음만 받을게요. 선물 대신 수업 시간에 질문 하나 해 주면 그게 제일 좋아요.");return;}
   if(m.giftDay===d){m.aff+=1;say2(n,m,T(n,m,"오늘 벌써 받았는데 또요? 마음만 받을게요, 고마워요.","오늘 벌써 받았는데 또? 마음만 받을게, 고마워."));G.markSide();return;}
   m.giftDay=d;const pref=g.id===m.love?"love":g.id===m.hate?"hate":(g.id==="letter"||g.id==="coffee"&&n.arch==="grad"||g.id==="choco")?"like":(hashId(n.id+g.id)%2?"like":"meh");
   let gain={love:7,like:4,meh:2,hate:0}[pref];const bd=isBday(m);if(bd)gain*=2;m.aff+=gain;m.mood=clamp(m.mood+gain*2-(pref==="hate"?4:0),0,100);m.stress=clamp(m.stress-gain,0,100);
@@ -450,8 +450,8 @@ const INTENTS=[
   [/과제|레포트|마감/,(n,m)=>T(n,m,`저도 마감이 있어요. ${m.worry}.`,`나도 마감 있어. ${m.worry}.`)],
   [/취미|좋아|주말/,(n,m)=>T(n,m,`저는 ${m.hobby} 좋아해요.`,`난 ${m.hobby} 좋아해.`)],
   [/힘들|고민|걱정|요즘/,(n,m)=>T(n,m,`사실 ${m.worry}... 들어줘서 고마워요.`,`사실 ${m.worry}... 들어줘서 고마워.`)],
-  [/고마|감사/,(n,m)=>{m.aff+=1;return T(n,m,"에이, 별말씀을요!","뭘 이런 걸로!");}],
-  [/미안|죄송/,(n,m)=>{if(m.fear>0)m.fear--;m.aff+=1;return T(n,m,"괜찮아요, 사과해줘서 고마워요.","됐어, 사과했으니 봐줄게.");}],
+  [/고마|감사/,(n,m)=>{if(m.thankDay!==G.dayIdx()){m.thankDay=G.dayIdx();m.aff+=1;}return T(n,m,"에이, 별말씀을요!","뭘 이런 걸로!");}],
+  [/미안|죄송/,(n,m)=>{if(m.fear>0)m.fear--;if(m.sorryDay!==G.dayIdx()){m.sorryDay=G.dayIdx();m.aff+=1;}return T(n,m,"괜찮아요, 사과해줘서 고마워요.","됐어, 사과했으니 봐줄게.");}],
   [/부숴|부수|지진|파괴/,(n,m)=>{m.fear+=1;return T(n,m,"그런 농담 무서워요...","그런 소리 하지 마, 시설과 아저씨 운다.");}],
   [/어디|가는|길/,(n,m)=>T(n,m,`지금은 ${doingNow(n)}이에요.`,`지금 ${doingNow(n)}.`)]];
 function scriptedReply(n,m,text){try{const ap=aboutPlayerByName(n,m,text);if(ap)return ap;}catch(e){}
@@ -566,7 +566,7 @@ function openInput(n,m){const body=$("cbody");if(!body||$("mindInput"))return;co
     const box=document.createElement("p");box.className="note";box.textContent=apiKey()?`${n.name}${IGA(n.name).slice(-1)==="이"?"이":"가"} 생각 중...`:"";body.appendChild(box);
     let line=null,o=null;
     if(apiKey()){try{o=await llmTalk(n,m,text);}catch(e){console.warn("Claude",e);box.textContent="AI 연결이 안 돼서 기본 대사로 답해요: "+(e&&e.status?e.status:"")+" "+(e&&e.message?e.message.slice(0,80):"");}}
-    if(o&&o.reply){line=o.reply;m.mood=clamp(m.mood+clamp(o.mood_delta|0,-10,10),0,100);m.aff+=clamp(o.affinity_delta|0,-5,5);if(o.memory)remember(m,"talk",o.memory.slice(0,60),2);
+    if(o&&o.reply){line=o.reply;m.mood=clamp(m.mood+clamp(o.mood_delta|0,-10,10),0,100);{const dA=clamp(o.affinity_delta|0,-5,5),dd=G.dayIdx();if(m.aiDay!==dd){m.aiDay=dd;m.aiAff=0;}const add=dA>0?Math.min(dA,Math.max(0,6-m.aiAff)):dA;m.aff+=add;if(add>0)m.aiAff+=add;}if(o.memory)remember(m,"talk",o.memory.slice(0,60),2);
       if(o.share_rumor){for(const r of liveRumors())if(m.heard.has(r.id))PK.add(r.id);renderPanel();}}
     else{line=scriptedReply(n,m,text);const key=text.replace(/\s+/g," ").slice(0,14);remember(m,"talk",`'${key}' 얘기를 했던 것`,1);}
     if(cur===n&&!$("card").hidden){say2(n,m,line);setTimeout(()=>openInput(n,m),0);}else m.convo.push({r:"n",text:line});

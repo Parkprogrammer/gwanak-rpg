@@ -62,6 +62,8 @@ const BOSSES = [
 ];
 // 장소 이름만 서버가 정하고 좌표는 클라이언트가 지도에서 찾는다(net.js PLACES)
 const SPOTS = ["중앙도서관", "학생회관", "자하연", "버들골", "정문", "잔디광장", "공대 폭포", "관악사"];
+// 공동 보스 장소 좌표(net.js place()와 같은 값, 미터). 비어 있으면 거리 확인만 건너뜀
+const BOSS_XZ = {};
 
 const now = () => Date.now();
 const KST = 9 * 3600e3;
@@ -489,7 +491,12 @@ export class World {
     const before = pubKey(c), p = m.pub && typeof m.pub === "object" ? m.pub : {};
     if (p.role && ROLES.includes(p.role) && (!DEBUG_ROLES.has(p.role) || c.presOk || conn.st.pres)) { c.role = p.role; if (DEBUG_ROLES.has(p.role)) c.presOk = true; }
     c.roleName = clampStr(p.roleName, 12) || c.roleName; c.rank = clampStr(p.rank, 16) || c.rank;
-    c.lv = num(p.level ?? p.lv, 1, 999, c.lv) | 0; c.title = clampStr(p.title, 20);
+    { // 레벨은 은행만큼만 오른다(4분에 1, 최대 5). 내려가는 건(새 판) 그대로, 총장은 예외
+      const want = num(p.level ?? p.lv, 1, 999, c.lv) | 0, prev = c.lv || 1, tl = now();
+      c.lvBank = Math.min(5, (c.lvBank ?? 3) + (tl - (c.lvT || tl)) / 240e3); c.lvT = tl;
+      const up = Math.max(0, Math.min(want - prev, Math.floor(c.lvBank)));
+      c.lv = want <= prev || DEBUG_ROLES.has(c.role) ? want : prev + up; c.lvBank -= up; }
+    c.title = clampStr(p.title, 20);
     if (p.look) c.look = sanitizeLook(p.look);
     if (p.home) c.home = clampStr(p.home, 30);
     if (p.dept) c.dept = clampStr(p.dept, 20);
@@ -745,8 +752,14 @@ export class World {
   bossPub(ch) { const b = this.bosses.get(ch); return b && { id: b.id, k: b.k, name: b.name, spot: b.spot, hp: b.hp, max: b.max, until: b.until, ch }; }
   hit(conn, me, m, send) {
     const ch = conn.st.ch, b = this.bosses.get(ch); if (!b || b.id !== m.id || b.hp <= 0) return;
-    if (!this.rate(conn, "hit", 280)) return;
-    const d = num(m.d, 1, 40, 5) | 0, tt = now();
+    // 피해는 서버가 정한다(m.d 무시): 캐릭터당(탭 여러 개 합산) 450ms에 한 번, 보스 60m 안, Lv은 30까지만, 여럿이면 한 사람 몫은 체력의 25%까지
+    const tt = now(); b.lastHit = b.lastHit || {}; b.hitN = b.hitN || {};
+    if (tt - (b.lastHit[me.id] || 0) < 450) return; b.lastHit[me.id] = tt;
+    const sp = BOSS_XZ[b.spot]; if (sp && Math.hypot(conn.st.x - sp[0], conn.st.z - sp[1]) > 60) return;
+    const hn = b.hitN[me.id] = (b.hitN[me.id] || 0) + 1, hlv = Math.max(1, Math.min(30, me.lv | 0));
+    const share = this.onlineCount(ch) <= 1 ? b.max : Math.max(40, Math.ceil(b.max * 0.25));
+    const d = Math.min(4 + Math.floor(hlv / 3) + hash(b.id + ":" + me.id + ":" + hn) % 5, share - (b.hit[me.id] || 0));
+    if (d <= 0) return;
     b.hp = Math.max(0, b.hp - d); b.hit[me.id] = (b.hit[me.id] || 0) + d;
     if (b.hp <= 0) {
       const rank = Object.entries(b.hit).sort((p, q) => q[1] - p[1]).map(([id, dmg]) => ({ id, name: (this.chars.get(id) || {}).name || "?", dmg }));

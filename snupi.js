@@ -143,7 +143,7 @@ function teleop(b){card("텔레오퍼레이션","512호 창가",`<p>리더 팔 �
   [...TASKS.map((t,i)=>[t[0],()=>{G.skipMinutes(15);st(-3);found("teleop");const ok=rr()<t[1]+stat("LUK")*0.02;
     let html=`<p>${E(ok?t[2]:t[3])}</p>`;if(!ok&&i===2)st(3);
     if(rr()<0.25)html+=`<p class="note">그런데 팔로워 팔이 내 손보다 아주 살짝 먼저 움직인 것 같다. "다음 동작을 미리 예측하면서 움직이게 해 둔 거예요. 생각 끝날 때까지 멈춰 있으면 로봇이 뚝뚝 끊기거든요."</p>`;
-    if(ok){const d=cnt("demo");xp(12,"데모");html+=`<p class="note">데모 저장 · 누적 ${d}개 · 경험치 +12</p>`;if(d===5){give("snupi_glove");html+=`<p><b>"다섯 개나요? 이거 가져가요."</b> 손때 묻은 장갑을 받았다.</p>`;}}
+    if(ok){const d=cnt("demo");const gx=d<=5?12:0;xp(gx,"데모");html+=`<p class="note">데모 저장 · 누적 ${d}개 · 경험치 +${gx}</p>`;if(d===5){give("snupi_glove");html+=`<p><b>"다섯 개나요? 이거 가져가요."</b> 손때 묻은 장갑을 받았다.</p>`;}}
     else{xp(4);html+=`<p class="note">경험치 +4</p>`;}
     card("텔레오퍼레이션","512호 창가",html,[["한 번 더",()=>teleop(b),true],["연구실 둘러보기",()=>lab(b)]]);},i===0]),["그만둔다",()=>lab(b)]]);}
 const BOARDS=[

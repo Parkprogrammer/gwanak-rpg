@@ -63,7 +63,7 @@ const ACTS=[
  ()=>{const n=near(SP.parasol,2.6);if(!n)return null;return {hint:"파라솔 테이블에서 쉬기",run:()=>{
    const h=hr();if(h>=12&&h<13.5&&Math.random()<0.5){G.toast("점심시간이라 빈자리가 없다…");return;}
    card("☂️ 파라솔 테이블","잠깐 앉아 갈까요?",`<p>${h>=19?"저녁 바람이 선선하다. 옆 테이블은 치킨을 시켰다.":h<10?"아침 햇살. 커피 한 잔이 생각난다.":"학생들이 과제 얘기를 하고 있다."}</p>`);
-   G.act("15분 쉬기",()=>{G.skipMinutes(15);st(15);xp(2);cnt("rest");done("체력 +15");},true);G.act("옆 테이블 대화 엿듣기",()=>{G.skipMinutes(5);const R=["\"교수님이 기말 범위 다 나간대\"","\"녹두 그 집 문 닫았대\"","\"셔틀 줄 오늘 정문 밖까지 섰대\"","\"중도 4층 콘센트 자리 명당\"","\"관악산 고양이가 연구실까지 따라왔어\""];done("들은 이야기: "+R[Math.floor(Math.random()*R.length)]);xp(2);});}};},
+   G.act("15분 쉬기",()=>{G.skipMinutes(15);st(15);if(once("rest"+n.i))xp(2);cnt("rest");done("체력 +15");},true);G.act("옆 테이블 대화 엿듣기",()=>{G.skipMinutes(5);const R=["\"교수님이 기말 범위 다 나간대\"","\"녹두 그 집 문 닫았대\"","\"셔틀 줄 오늘 정문 밖까지 섰대\"","\"중도 4층 콘센트 자리 명당\"","\"관악산 고양이가 연구실까지 따라왔어\""];done("들은 이야기: "+R[Math.floor(Math.random()*R.length)]);xp(2);});}};},
  // 기숙사 택배
  ()=>{const n=near(SP.parcel,2.4);if(!n)return null;return {hint:"택배 더미 살펴보기",run:()=>{
    if(F.parcel.has(day()+":"+n.i)){G.toast("오늘은 더 볼 게 없다");return;}F.parcel.add(day()+":"+n.i);
@@ -72,11 +72,11 @@ const ACTS=[
  // 등산로 표지판
  ()=>{const n=near(SP.trail,6);if(!n)return null;return {hint:"관악산 연주대 오르기",run:()=>{
    card("⛰ 관악산 등산로","연주대(629m)까지",`<p>캠퍼스 뒷산이 바로 관악산. 정상 연주대에는 절벽 위 암자가 있어요.</p><p class="note">왕복 약 2시간 · 체력 −45</p>`);
-   G.act("정상까지 간다",()=>{if(P().st<45){done("체력이 부족해요. 학식 먹고 오세요");return;}G.skipMinutes(120);st(-45);xp(40,"연주대");cnt("summit");G.post("익명","오늘 수업 째고 연주대 감. 후회 없음");done("정상에서 본 캠퍼스는 손톱만 했다. XP +40");milestone("summit",1,"연주대 정복자","관악산 정상");},true);G.act("입구에서 사진만",()=>{xp(3);done("등산객 아저씨가 귤을 줬다. 체력 +5");st(5);});}};},
+   G.act("정상까지 간다",()=>{if(P().st<45){done("체력이 부족해요. 학식 먹고 오세요");return;}G.skipMinutes(120);st(-45);xp(once("summit")?40:8,"연주대");cnt("summit");G.post("익명","오늘 수업 째고 연주대 감. 후회 없음");done("정상에서 본 캠퍼스는 손톱만 했다. XP +40");milestone("summit",1,"연주대 정복자","관악산 정상");},true);G.act("입구에서 사진만",()=>{if(once("trailpic")){xp(3);st(5);done("등산객 아저씨가 귤을 줬다. 체력 +5");}else done("오늘은 귤이 떨어졌대요. 사진만 찰칵");});}};},
  // 자하연 오리
  ()=>{if(!SP.jaha)return null;const p=P();if(Math.hypot(p.x-SP.jaha[0],p.z-SP.jaha[1])>26)return null;return {hint:"자하연 오리 구경",run:()=>{
    card("🦆 자하연","연못가 벤치",`<p>오리들이 한가롭다. 팻말: <b>"먹이를 주지 마세요"</b></p>`);
-   G.act("멍 때리기 (10분)",()=>{G.skipMinutes(10);st(10);xp(3);cnt("duck");done("머리가 맑아졌다. 체력 +10");milestone("duck",3,"자하연 명상가","오리 관찰자");},true);
+   G.act("멍 때리기 (10분)",()=>{G.skipMinutes(10);st(10);if(once("duck"))xp(3);cnt("duck");done("머리가 맑아졌다. 체력 +10");milestone("duck",3,"자하연 명상가","오리 관찰자");},true);
    G.act("과자를 던진다",()=>{P().rep=Math.max(0,P().rep-1);G.post("익명","자하연에 과자 던지는 사람 봤다 팻말 안 보이나");done("지나가던 청소 아저씨가 혀를 찬다. 인맥 −1");});}};},
  // 정문 안내도
  ()=>{const n=near(SP.mapboard,4);if(!n)return null;return {hint:"캠퍼스 안내도 보기",run:()=>{

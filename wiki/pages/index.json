@@ -70,6 +70,11 @@
      "icon": "🍚"
     },
     {
+     "id": "pack",
+     "title": "팩차기",
+     "icon": "🥛"
+    },
+    {
      "id": "npc",
      "title": "살아 있는 NPC·관악당",
      "icon": "🗣️"

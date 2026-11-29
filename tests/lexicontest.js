@@ -11,7 +11,7 @@ await p.goto(URL,{waitUntil:'commit'});await p.waitForFunction(()=>window.__g&&w
 const calm=()=>p.evaluate(()=>{try{window.GameMenu&&GameMenu.hideTitle();}catch(_){}RPG._.R.queue.length=0;__g.P.inside&&__g.exitBuilding();document.getElementById('card').hidden=true;});
 await calm();
 const def=await p.evaluate(()=>{const L=Lexicon;const bad=[];for(const w of L.W){try{w[4]();}catch(e){bad.push(w[0]+': '+e.message);}}return {n:L.W.length,ids:new Set(L.W.map(w=>w[0])).size,bad,emb:L.EMB.length,tree:!!L.TREE};});
-ok('낱말 42개, 조건 함수 오류 없음, 정장 조각 4개, 느티나무',def.n===42&&def.ids===42&&def.bad.length===0&&def.emb===4&&def.tree,def);
+ok('낱말 43개(팩차기 포함), 조건 함수 오류 없음, 정장 조각 4개, 느티나무',def.n===43&&def.ids===43&&def.bad.length===0&&def.emb===4&&def.tree,def);
 const w=await p.evaluate(async()=>{const L=Lexicon,g=__g;g.P.x=g.GATE[0]+3;g.P.z=g.GATE[1]+3;for(let i=0;i<4;i++){await new Promise(r=>setTimeout(r,1100));document.getElementById('card').hidden=true;RPG._.R.queue.length=0;L.frame();}return L.S.w.slice();});
 ok('정문에 가면 샤·ㄱㅅㄷ이 사전에 실린다',w.includes('sha')&&w.includes('gsd'),w);
 await calm();
@@ -24,7 +24,7 @@ const ck=await p.evaluate(async()=>{const L=Lexicon,g=__g;g.enterBuilding(g.LIB)
 ok('광클의 9시: 정각에 누르면 기록',ck.click===1&&ck.best>=0&&ck.best<1500&&/ms/.test(ck.msg),ck);
 await calm();
 const ui=await p.evaluate(()=>{document.getElementById('lxBtn').click();const a={t:document.getElementById('cwho').innerText,n:document.querySelectorAll('#lxG button').length,open:document.querySelectorAll('#lxG button:not([disabled])').length};document.querySelector('#lxG button:not([disabled])').click();const wc=document.getElementById('cwho').innerText;__g.closeCard();window.dispatchEvent(new Event('beforeunload'));const sv=JSON.parse(localStorage.getItem('gwanak-lexicon-v1'));return {a,wc,sv:{w:sv.w.length,emb:sv.emb.length}};});
-ok('사전 화면 42칸, 낱말 카드, 저장',/관악어 사전/.test(ui.a.t)&&ui.a.n===42&&ui.a.open>=2&&/📖/.test(ui.wc)&&ui.sv.w>=2&&ui.sv.emb===4,ui);
+ok('사전 화면 43칸, 낱말 카드, 저장',/관악어 사전/.test(ui.a.t)&&ui.a.n===43&&ui.a.open>=2&&/📖/.test(ui.wc)&&ui.sv.w>=2&&ui.sv.emb===4,ui);
 await p.evaluate(()=>Lexicon.book());await p.waitForTimeout(9000);await p.screenshot({path:OUT+'/관악어-사전.png'});
 ok('오류 없음',errs.length===0,errs.slice(0,5).join(' | '));
 }catch(e){ok('예외',false,String(e&&e.stack||e).slice(0,600));}finally{await b.close();console.log(results.filter(Boolean).length+'/'+results.length+' 통과');}})();

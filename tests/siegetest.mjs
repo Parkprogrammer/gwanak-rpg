@@ -76,5 +76,13 @@ ok(q.sites.su.own === "음악대학" && q.sites.su.held === 1, "captured over de
 const w2 = new World(store, {}); await w2.init(); const q2 = await w2.siege.query(ch); ok(q2.sites.su.own === "음악대학", "persisted");
 // 랭킹 종류
 const { kindOf } = await import("../server/rank.js"); ok(kindOf("siege.su") && kindOf("siege.su").t === "h", "rank kind siege.<id>");
+// 캠퍼스 최초 달성 공지: 랭킹 기록으로 서버가 판단, 문턱마다 한 사람
+{ const ca = [...w.chars.values()].find(c => c.name === "공략왕"); ca.lv = 25; unrate(a); a.st.last.first = 0; await msg(a, { t: "first" });
+  let f = last(a, "first"); ok(f && f.got.some(x => x.k === "lv" && x.v === 20) && !f.got.some(x => x.v === 40), "first lv20");
+  ok(last(b, "firstnews") && last(b, "firstnews").n === "공략왕", "first broadcast");
+  const cb = [...w.chars.values()].find(c => c.name === "구경꾼"); cb.lv = 30; b.st.last.first = 0; await msg(b, { t: "first" }); ok(last(b, "first").got.length === 0, "first only once");
+  await w.ranks.init(); w.ranks.recs.set(cb.id, { v: 1, a: { abyss: 12 }, sus: 0 }); b.st.last.first = 0; await msg(b, { t: "first" }); ok(last(b, "first").got.some(x => x.k === "abyss" && x.v === 10), "first from rank record");
+  w.ranks.recs.set(cb.id, { v: 1, a: { abyss: 30 }, sus: 5 }); b.st.last.first = 0; await msg(b, { t: "first" }); ok(last(b, "first").got.length === 0, "suspicious skipped");
+  a.st.last.first = Date.now(); const n0 = a.inbox.length; await msg(a, { t: "first" }); ok(a.inbox.length === n0, "first rate limited"); }
 console.log(`siege: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

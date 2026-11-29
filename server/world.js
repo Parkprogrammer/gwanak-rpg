@@ -31,6 +31,7 @@
 import { Ranks } from "./rank.js";
 import { Cup, CUP_GAP } from "./cup.js";
 import { Siege } from "./siege.js";
+import { Firsts } from "./firsts.js";
 const VERSION = 4;                    // 3: 휴면 대응, 일기 확인(diaryAck), 중복 접속 정리(kicked), 세이브 충돌(conflict), "ping"/"pong"
                                       // 랭킹(rank.js): welcome에 lb:1, "score"(점수 보고)와 "rank"(순위 요청). 버전 번호는 그대로(옛 클라이언트는 모른 채 지나간다)
                                       // 4: 위치 묶음 "ps"(hello v>=4인 클라이언트에게만, 옛 클라이언트는 "p" 하나씩), 속도(vx, vz) 전달
@@ -197,6 +198,7 @@ export class World {
     this.ranks = new Ranks(this);  // 랭킹: 순위, 점수 메시지가 처음 올 때만 "r:"를 읽는다
     this.cup = new Cup(this);      // 단과대 대항전, 동아리 리그, 월드 이벤트 기여(cup.js). 점수 메시지가 처음 올 때만 읽는다
     this.siege = new Siege(this);  // 캠퍼스 거점 쟁탈전(siege.js). 쟁탈전 메시지가 처음 올 때만 읽는다
+    this.firsts = new Firsts(this); // 캠퍼스 최초 달성 공지(firsts.js)
   }
   isDebug(c) { return DEBUG_ROLES.has(c.role); }
   tagOf(c) { return tagOf(c); }
@@ -471,6 +473,10 @@ export class World {
         return send(await this.cup.add(me, m));
       }
       case "cupq": return this.rate(conn, "cupq", 3000) && send(await this.cup.query(me));
+      case "first": { // 캠퍼스 최초 달성 확인(인자 없음, 서버가 랭킹 기록으로 판단). 연결마다 1분에 한 번
+        if (!this.rate(conn, "first", 60e3)) return;
+        const got = await this.firsts.check(me, o => this.bcast(o)); return send({ t: "first", got, all: this.firsts.pub() });
+      }
       case "sgq": return this.rate(conn, "sgq", 2500) && send(await this.siege.query(me));   // 거점 쟁탈전 현황
       case "sgs": return this.rate(conn, "sgs", 3000) ? send(await this.siege.start(me, m)) : send({ t: "sgs", ok: 0, err: "slow" });
       case "sgsub": return this.rate(conn, "sgsub", 3000) ? send(await this.siege.submit(me, m, o => this.bcast(o))) : send({ t: "sgr", ok: 0, err: "slow" });

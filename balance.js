@@ -41,7 +41,8 @@ const CAPS={
   battle: {label:"전투, 보스", xp:300, money:20000, rep:5,  free:3},
   social: {label:"멀티, 함께", xp:200, money:12000, rep:10, free:3},
   daily:  {label:"하루 보상", xp:300, money:25000, rep:10, free:6},
-  misc:   {label:"기타",      xp:260, money:20000, rep:10, free:3}};
+  misc:   {label:"기타",      xp:260, money:20000, rep:10, free:3},
+  orb:    {label:"회복 구슬", xp:0,   money:0,     rep:0,  st:400, free:999}};   // orbs.js: 값 단위 = 회복 %(하루 400%까지 100%)
 const KIND_RE=[
   ["battle",/보스|던전|전투|격파|AI 조교|승리/],
   ["social",/하이파이브|번개|부재중|함께|공동|MVP/],

@@ -22,3 +22,11 @@ metadata:
 - 식사는 P.ateMeal 개수, 잠과 공부는 같은 건물 안에서 게임 시간이 30분 넘게 뛴 것으로 알아챈다.
 - 함께하기: 쓰러지면 기존 emote 메시지로 😵만. 서버 프로토콜은 그대로.
 - 저장 RPGSave ext.vitals {hp,mp,faints,caf,lastWake}. 테스트 tests/vitalstest.js(Playwright, 아직 안 돌림).
+
+## 구슬 (orbs.js, 2026-11-30)
+- 사용자 "그리고 HP, MP, Stamina 구슬을 만들어서 RPG 요소 넣어".
+- 구슬 게이지: 캔버스 2D, 초당 30번(낮음, 움직임 줄이기면 12번). 데스크톱은 #hx-bar(겨루기 중 #wl-bar) 왼쪽에 기력+HP, 오른쪽에 MP, 대화 카드와 겹치면 숨김, 폭 560px 미만이면 숨김.
+  휴대폰은 #hx-line 안 작은 구슬 셋(Vitals.lineHTML이 .vt-orbslot을 내주고 lineKey는 "orb"로 고정). 설정 '화면'의 「체력 표시」 구슬/바, localStorage "gwanak.orbs.v1".
+- 월드 구슬: 겨루기 승리 2~3, 카드 전투 승리 2, 공동 보스(내가 참여한 bossDown) 4, 사건 35%, 빛알 25%. 빨강 HP 10%, 파랑 MP 12%, 초록 기력 15. 7m 안이면 빨려 옴, 90초, 동시 24개.
+- 회복 샘: 약수정, 파고다쉼터, 정자(campus.json poi), 학식 건물 앞 6, 도서관 입구 3, 버들골, 자하연. 게임 시간이 다음 시로 넘어가면 다시 참, 작은 구슬의 2.5배.
+- 하루 상한: balance.js CAPS.orb {st:400}. Balance.gate("orb",kind,%, "st"). 저장 RPGSave ext.orbs {spr}.

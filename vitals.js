@@ -17,7 +17,7 @@
    - 화면: 상태판에 초상(신분 아이콘, 레벨)과 HP(빨강), MP(파랑), 기력(초록, 낮으면 노랑) 세 줄 바. 줄면 흔들리고 잔상이 늦게 따라온다.
      상태 이상 아이콘(녹초, 피곤, 상쾌, 졸림, 카페인 과다, 지침, 부상, 명상, 보스 기절, 둔화, 혼란, 깨어난 직후 보호). 피해, 회복 숫자 팝업. 레벨업 연출.
      초상을 누르면(또는 더보기 '캐릭터 정보') 능력치, 장비, HP/MP/기력, 전직, 칭호, 솜씨, 상태를 한 화면에.
-     휴대폰 접힌 상태 줄(ui-polish #hx-line)은 Vitals.lineHTML()로 작은 바 세 개.
+     휴대폰 접힌 상태 줄(ui-polish #hx-line)은 Vitals.lineHTML()로 작은 바 세 개(구슬 표시면 orbs.js의 작은 구슬 자리).
    - 저장 RPGSave.register("vitals"). 테스트 tests/vitalstest.js.
    API: window.Vitals = { hp, mp, max, mpMax, hurt(n,{src,why,soft,quiet}) → {dmg,fainted}, heal(n,why), restoreMP(n,why), spendMP(n,why) → bool,
         faint(src), fainting(), crash(v,race), item(it,id), status(), sheet(), lineHTML(), spots(), respawnAt(i), collect, apply } */
@@ -253,9 +253,9 @@ function hud(){if(now()-hudT<150)return;hudT=now();if(!mountHud())return;const P
   const ro=T(()=>A.ROLES[R.role],null);const k=(ro&&ro.icon||"🎒")+"|"+lv()+"|"+status().map(s=>s[0]).join("");
   if(k!==hudKey){hudKey=k;box.querySelector(".por .ic").textContent=ro&&ro.icon||"🎒";box.querySelector(".por b").textContent=lv();
     box.querySelector(".sts").innerHTML=status().map(s=>`<span title="${E(s[1]+": "+s[2])}">${s[0]}</span>`).join("");}}
-function lineHTML(){if(!G)return "";norm();const P=G.P,H=hpMax(),M=mpMax();const m=(c,v,max,ic)=>`<span class="vt-mini v">${ic}<i style="--c:${c};--w:${cl(v/max*100,0,100).toFixed(0)}%"></i>${Math.floor(v)}</span>`;
+function lineHTML(){if(!G)return "";norm();if(window.Orbs&&Orbs.mode==="orb")return '<span class="vt-orbslot" aria-label="HP, MP, ST"></span>';const P=G.P,H=hpMax(),M=mpMax();const m=(c,v,max,ic)=>`<span class="vt-mini v">${ic}<i style="--c:${c};--w:${cl(v/max*100,0,100).toFixed(0)}%"></i>${Math.floor(v)}</span>`;
   return m("#ff6b5b",Z.hp,H,"❤️")+m("#6fb6ff",Z.mp,M,"🔷")+m(P.st<25?"#ffd34e":"#7fe08f",P.st||0,100,"⚡");}
-function lineKey(){return G?Math.round(Z.hp||0)+"/"+Math.round(Z.mp||0):"";}
+function lineKey(){if(window.Orbs&&Orbs.mode==="orb")return "orb";return G?Math.round(Z.hp||0)+"/"+Math.round(Z.mp||0):"";}
 let edgeEl=null;function edge(d){if(calm())return;if(!edgeEl){edgeEl=document.createElement("div");edgeEl.id="vt-edge";document.body.appendChild(edgeEl);}edgeEl.style.transition="none";edgeEl.style.opacity=String(Math.min(0.9,0.25+d/30));void edgeEl.offsetWidth;edgeEl.style.transition="";setTimeout(()=>{edgeEl.style.opacity="0";},120);}
 const V3=()=>new THREE.Vector3();
 function pop(txt,cls){try{if(!G.camera||!window.THREE)return;const P=G.P;const v=V3();v.set(P.x,T(()=>P.obj.position.y,0)+2.6,P.z).project(G.camera);if(v.z>1)return;
@@ -302,7 +302,7 @@ function boot(){X=window.RPGX;if(!window.__g||!window.__g.P||!window.RPG||!RPG._
   requestAnimationFrame(loop);console.log("[Vitals] ready");}
 window.Vitals={get hp(){return Z.hp==null?hpMax():Z.hp;},set hp(v){Z.hp=+v;norm();},get mp(){return Z.mp==null?mpMax():Z.mp;},set mp(v){Z.mp=+v;norm();},
   get max(){return hpMax();},get mpMax(){return mpMax();},get Z(){return Z;},hurt,heal,restoreMP,spendMP,faint,fainting:()=>!!faintSt,crash,item,status,sheet,clinic,
-  lineHTML,lineKey,spots:()=>buildSpots().map(s=>({...s})),respawnAt:i=>{faintSt=faintSt||{x:G.P.x,z:G.P.z};respawn(i);},inFight,collect,apply:applyS,
+  lineHTML,lineKey,pop,spots:()=>buildSpots().map(s=>({...s})),respawnAt:i=>{faintSt=faintSt||{x:G.P.x,z:G.P.z};respawn(i);},inFight,collect,apply:applyS,
   set grace(ms){wakeGrace=now()+ms;},_lvfx:levelFx};
 boot();
 })();

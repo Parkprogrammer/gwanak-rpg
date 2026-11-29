@@ -1,0 +1,1882 @@
+{
+ "id": "p27_tropes",
+ "name": "게임 클리셰 패러디",
+ "about": "설명 많은 안내 선배, 자각한 심부름, 전설의 학생증, 기말 2페이즈, 느린 호위, 프린터 추모, 수강신청 스피드런, 쉼터 우산, 정직한 뽑기 상자. 모두 지어낸 이야기.",
+ "items": {
+  "pd_acorn10": {
+   "n": "도토리 10/10",
+   "slot": "acc",
+   "fx": {
+    "LUK": 1
+   },
+   "d": "심부름 퀘스트를 끝낸 증표. 하나는 원래 선배 주머니에 있었다. 운 +1",
+   "en": {
+    "n": "Acorns 10/10",
+    "d": "Proof of a finished fetch quest. One was in the senior's pocket all along. LUK +1"
+   }
+  },
+  "pd_legend_id": {
+   "n": "전설의 학생증",
+   "slot": "acc",
+   "fx": {
+    "LUK": 2,
+    "CHA": 1
+   },
+   "d": "도서관 게이트에서 뽑은 내 신입생 학생증. 화들짝 놀란 사진이 매력 포인트. 운 +2, 매력 +1",
+   "en": {
+    "n": "Legendary Student ID",
+    "d": "My freshman ID, drawn from the library gate. The startled photo is its charm point. LUK +2, CHA +1"
+   }
+  },
+  "pd_prof_candy": {
+   "n": "느긋한 교수님의 사탕",
+   "slot": "use",
+   "st": 15,
+   "mental": 5,
+   "d": "호위 퀘스트 보상. 1987년산은 아니다. 아마도. 체력 +15",
+   "en": {
+    "n": "The Leisurely Professor's Candy",
+    "d": "Escort quest reward. Not from 1987. Probably. Stamina +15"
+   }
+  },
+  "pd_umbrella": {
+   "n": "분실물 아님 우산",
+   "slot": "acc",
+   "fx": {
+    "STA": 1
+   },
+   "d": "쉼터 어르신이 준 선물. 맑은 날엔 양산, 비 오는 날엔 영웅. 체력 +1",
+   "en": {
+    "n": "Not-Lost-Property Umbrella",
+    "d": "A gift from the shelter elder. A parasol on sunny days, a hero on rainy ones. STA +1"
+   }
+  },
+  "pd_coupon": {
+   "n": "전설 등급 학식 쿠폰",
+   "slot": "use",
+   "st": 25,
+   "d": "관악 행운 상자에서 나온 쿠폰. 일반 등급과 똑같지만 테두리가 반짝인다. 체력 +25",
+   "en": {
+    "n": "Legendary-Tier Cafeteria Coupon",
+    "d": "A coupon from the Gwanak Lucky Box. Identical to the common one, but the border sparkles. Stamina +25"
+   }
+  },
+  "pd_savepoint": {
+   "n": "세이브 포인트 조각",
+   "slot": "acc",
+   "fx": {
+    "LUK": 1
+   },
+   "d": "자하연 벤치에서 반짝이던 빛 조각. 진행 상황은 원래 자동 저장된다. 운 +1",
+   "en": {
+    "n": "Save Point Shard",
+    "d": "A shard of light from a Jahayeon bench. Progress is auto-saved anyway. LUK +1"
+   }
+  }
+ },
+ "legends": [
+  {
+   "id": "pd_tutorial",
+   "name": "설명이 너무 많은 안내 선배",
+   "cat": "게임 패러디",
+   "emoji": "📖",
+   "teaser": "정문에 '친절한 안내 선배'가 산다던데, 걷는 법부터 다시 가르쳐 준대.",
+   "lore": "(지어낸 이야기) 안내 선배는 입학 첫날 길을 잃은 뒤로, 다시는 누구도 길을 잃지 않게 하겠다고 맹세했다. 그 맹세가 조금 지나쳤을 뿐이다. 선배의 설명서는 지금 312쪽이고, 그중 40쪽이 '설명 건너뛰기 버튼 사용법'이다.",
+   "src": "지어낸 이야기. 특정 게임의 문구, 인물, 로고를 옮기지 않고 흔한 게임 관습(클리셰)만 빌려 새로 썼다. 등장인물은 모두 가상이다.",
+   "steps": [
+    {
+     "at": {
+      "key": "GATE"
+     },
+     "title": "어서 와, 관악은 처음이지?",
+     "txt": "정문 아래, 형광 조끼를 입은 선배가 손을 흔든다. \"안녕! 지금 네가 서 있는 이 땅을 '바닥'이라고 해. 바닥은 밟으라고 있는 거야. 한번 밟아 볼래? 좋아! 아주 잘했어! 이제 고개를 들어 봐. 저 위에 있는 파란 것이 '하늘'이야. 하늘은 밟을 수 없어. 아직은.\"",
+     "choices": [
+      {
+       "label": "\"건너뛰기\"를 누른다",
+       "txt": "선배가 눈을 반짝인다. \"오, 건너뛰기 버튼을 찾았구나! 그럼 건너뛰기 버튼에 대해 설명해 줄게. 건너뛰기는 총 세 단계로...\" 설명이 4분 늘었다.",
+       "fx": {
+        "xp": 5
+       },
+       "flag": "tut_skip",
+       "memo": "건너뛰기를 눌렀다가 건너뛰기 강의를 들었다.",
+       "en": {
+        "label": "Press \"Skip\"",
+        "txt": "The senior's eyes light up. \"Oh, you found the Skip button! Then let me explain the Skip button. Skipping happens in three stages...\" The tutorial got four minutes longer.",
+        "memo": "Pressed Skip and got a lecture on skipping."
+       }
+      },
+      {
+       "label": "성실하게 고개를 끄덕인다",
+       "txt": "선배가 감동한다. \"이렇게 잘 듣는 후배는 처음이야.\" 수첩에 별 다섯 개를 그린다. 수첩에는 별이 이미 9천 개쯤 있다.",
+       "fx": {
+        "rep": 1
+       },
+       "memo": "모든 설명을 끝까지 들었다.",
+       "en": {
+        "label": "Nod sincerely",
+        "txt": "The senior is moved. \"No junior has ever listened this well.\" They draw five stars in a notebook. The notebook already has about nine thousand stars.",
+        "memo": "Listened to every explanation to the end."
+       }
+      }
+     ],
+     "en": {
+      "title": "Welcome, First Time at Gwanak?",
+      "txt": "Under the main gate, a senior in a neon vest waves. \"Hi! The ground you're standing on is called 'the floor'. Floors are for stepping on. Want to try? Great! You did amazing! Now look up. That blue thing is 'the sky'. You can't step on the sky. Not yet.\""
+     }
+    },
+    {
+     "at": {
+      "dong": "60"
+     },
+     "title": "문 여는 법 심화 과정",
+     "txt": "행정관 앞. 선배가 따라와 있다. \"이건 '문'이야. 문은 열 수도 있고, 닫을 수도 있어. 가끔은 당겨야 하는데 밀게 되지. 그건 네 잘못이 아니야. 문 디자인의 잘못이야.\" 선배가 문을 민다. 안 열린다. 당긴다. 열린다. \"방금 그건 시범이었어.\"",
+     "en": {
+      "title": "Advanced Door Opening",
+      "txt": "In front of the Administration Building. The senior has followed you. \"This is a 'door'. Doors can open, and they can close. Sometimes you need to pull but you push. That's not your fault. It's the door's fault.\" The senior pushes. Nothing. Pulls. It opens. \"That was a demonstration.\""
+     }
+    },
+    {
+     "at": {
+      "area": "자하연",
+      "r": 50
+     },
+     "title": "연못은 들어가는 곳이 아니야",
+     "txt": "자하연 앞에서 선배가 진지해진다. \"이건 물이야. 물에 들어가면 젖어. 젖으면 축축해. 축축하면...\" 오리 한 마리가 지나가다 선배를 빤히 본다. 오리도 이 설명을 세 번째 듣는 중이다.",
+     "choices": [
+      {
+       "label": "\"선배, 저 이제 알 것 같아요\"",
+       "txt": "선배가 떨리는 손으로 수료증을 꺼낸다. 아직 한 단계 남았다고 한다. 수료식 진행 방법 설명이 남아 있다.",
+       "fx": {
+        "xp": 10
+       },
+       "en": {
+        "label": "\"I think I get it now\"",
+        "txt": "With trembling hands the senior produces a certificate. Apparently there's one step left. The explanation of how the graduation ceremony works."
+       }
+      },
+      {
+       "label": "오리에게 대신 설명을 부탁한다",
+       "txt": "오리가 \"꽥\" 한마디로 모든 걸 요약한다. 선배가 받아 적는다. \"꽥... 아주 함축적이네.\"",
+       "fx": {
+        "xp": 10,
+        "skill": {
+         "talk": 4
+        }
+       },
+       "memo": "오리가 튜토리얼을 한 단어로 끝냈다.",
+       "en": {
+        "label": "Ask the duck to explain instead",
+        "txt": "The duck sums it all up with one \"Quack.\" The senior takes notes. \"Quack... very concise.\"",
+        "memo": "A duck finished the tutorial in one word."
+       }
+      }
+     ],
+     "en": {
+      "title": "Ponds Are Not for Entering",
+      "txt": "At Jahayeon pond, the senior turns serious. \"This is water. If you go in, you get wet. If you get wet, you're damp. If you're damp...\" A duck swims by and stares. It's the third time the duck has heard this too."
+     }
+    },
+    {
+     "at": {
+      "key": "SU"
+     },
+     "title": "튜토리얼 수료식",
+     "txt": "학생회관. 선배가 박수를 친다. \"축하해! 이제 너는 걷고, 문을 열고, 물에 안 들어갈 수 있어! 앞으로 모르는 게 있으면 언제든 물어봐. 아, 물어보는 법을 설명해 줄까?\" 당신은 조용히, 그러나 빠르게 걸어 나간다. 배운 대로.",
+     "en": {
+      "title": "Tutorial Graduation",
+      "txt": "Student Union. The senior applauds. \"Congratulations! You can now walk, open doors, and not enter water! If you ever have questions, just ask. Oh, should I explain how to ask?\" You walk out quietly but quickly. Just as you were taught."
+     }
+    }
+   ],
+   "reward": {
+    "xp": 40,
+    "title": "튜토리얼 수료생",
+    "badge": [
+     "lg_pd_tutorial",
+     "설명 끝까지 들음"
+    ],
+    "memory": {
+     "t": "312쪽짜리 안내",
+     "txt": "걷는 법, 문 여는 법, 물에 안 들어가는 법을 배웠다.",
+     "en": {
+      "t": "A 312-Page Guide",
+      "txt": "Learned to walk, open doors, and not enter water."
+     }
+    },
+    "en": {
+     "title": "Tutorial Graduate",
+     "badge": [
+      "lg_pd_tutorial",
+      "Heard the Whole Explanation"
+     ]
+    }
+   },
+   "en": {
+    "name": "The Guide Who Explains Too Much",
+    "cat": "Game Parody",
+    "teaser": "They say a 'friendly guide' lives by the main gate and will teach you how to walk. Again.",
+    "lore": "(Made-up story) The guide got lost on their first day and swore no one would ever get lost again. The oath just went a little too far. Their manual is now 312 pages long, and 40 of those are 'How to Use the Skip Button'.",
+    "src": "Made-up story. No text, characters, or logos from any specific game; it only borrows common game conventions (tropes), rewritten from scratch. All characters are fictional."
+   }
+  },
+  {
+   "id": "pd_fetch",
+   "name": "자기가 심부름인 걸 아는 심부름",
+   "cat": "게임 패러디",
+   "emoji": "🌰",
+   "teaser": "학생회관 앞 선배가 도토리 열 개를 모아 오래. 본인도 이게 좀 뻔하다는 걸 안대.",
+   "lore": "(지어낸 이야기) 선배는 도토리가 필요 없었다. 그냥 누가 버들골에 가서 하늘을 한 번 올려다보길 바랐다. 심부름 퀘스트가 존재하는 진짜 이유는 늘 이런 것이다. 아니면 정말로 도토리묵이 먹고 싶었거나.",
+   "src": "지어낸 이야기. 특정 게임의 문구, 인물, 로고를 옮기지 않고 흔한 게임 관습(클리셰)만 빌려 새로 썼다. 등장인물은 모두 가상이다.",
+   "steps": [
+    {
+     "at": {
+      "key": "SU"
+     },
+     "title": "도토리 열 개만",
+     "txt": "머리 위에 커다란 느낌표가 떠 있는 선배. \"저기, 도토리 열 개만 모아 줄래? 응, 알아. 열 개. 뻔하지. 나도 이 대사 칠 때마다 좀 민망해. 근데 규칙이 그래. 보상은 경험치랑, 음, 내 진심 어린 감사?\"",
+     "choices": [
+      {
+       "label": "\"왜 직접 안 가세요?\"",
+       "txt": "\"나는 여기 서 있어야 해. 계약서에 그렇게 돼 있어. 이 자리에서 한 발짝도 못 움직여.\" 선배 발밑에 정말로 테이프로 X 표시가 있다.",
+       "fx": {
+        "xp": 5
+       },
+       "memo": "선배가 왜 못 움직이는지 물어봤다.",
+       "en": {
+        "label": "\"Why don't you go yourself?\"",
+        "txt": "\"I have to stand here. It's in my contract. I can't move a single step from this spot.\" There really is an X taped under their feet.",
+        "memo": "Asked why the senior couldn't move."
+       }
+      },
+      {
+       "label": "말없이 출발한다",
+       "txt": "\"오, 대화 건너뛰고 바로 가는 타입이구나. 존중해.\"",
+       "fx": {
+        "xp": 5
+       },
+       "en": {
+        "label": "Leave without a word",
+        "txt": "\"Oh, you're the skip-the-dialogue type. Respect.\""
+       }
+      }
+     ],
+     "en": {
+      "title": "Just Ten Acorns",
+      "txt": "A senior with a giant exclamation mark floating overhead. \"Hey, could you gather ten acorns? Yeah, I know. Ten. Predictable. I get a little embarrassed every time I say this line. But those are the rules. The reward is XP and, um, my heartfelt gratitude?\""
+     }
+    },
+    {
+     "at": {
+      "area": "버들골",
+      "r": 50
+     },
+     "stay": 6,
+     "title": "도토리를 줍는다",
+     "txt": "버들골 잔디에서 도토리를 줍는다. 하나, 둘... 아홉. 아무리 찾아도 아홉 개다. 다람쥐 한 마리가 마지막 하나를 들고 당신을 본다. 다람쥐에게도 퀘스트가 있는 모양이다. '겨울 식량 모으기 (9/10)'.",
+     "choices": [
+      {
+       "label": "다람쥐에게 양보한다",
+       "txt": "다람쥐 머리 위에 '퀘스트 완료!'가 뜬 것 같다. 기분 탓이다. 아마도.",
+       "fx": {
+        "xp": 10,
+        "rep": 1
+       },
+       "flag": "fetch_kind",
+       "memo": "마지막 도토리를 다람쥐에게 양보했다.",
+       "en": {
+        "label": "Let the squirrel have it",
+        "txt": "For a moment it looks like 'Quest Complete!' pops over the squirrel's head. It's your imagination. Probably.",
+        "memo": "Gave the last acorn to the squirrel."
+       }
+      },
+      {
+       "label": "하늘을 올려다본다",
+       "txt": "그러고 보니 오늘 하늘이 꽤 예쁘다. 도토리 생각을 잠깐 잊는다.",
+       "fx": {
+        "st": 10
+       },
+       "memo": "도토리 대신 하늘을 봤다.",
+       "en": {
+        "label": "Look up at the sky",
+        "txt": "Come to think of it, the sky is pretty today. You forget about acorns for a moment.",
+        "memo": "Looked at the sky instead of acorns."
+       }
+      }
+     ],
+     "en": {
+      "title": "Gathering Acorns",
+      "txt": "You pick up acorns on the Beodeulgol lawn. One, two... nine. No matter how hard you look, nine. A squirrel holds the last one and stares at you. Apparently the squirrel has a quest too. 'Gather Winter Food (9/10)'."
+     }
+    },
+    {
+     "at": {
+      "key": "SU"
+     },
+     "title": "9/10의 결말",
+     "txt": "\"아홉 개? 아, 잠깐.\" 선배가 주머니를 뒤진다. 도토리 하나가 나온다. \"처음부터 하나 갖고 있었네. 미안. 이것도 클리셰야.\" 선배가 열 개를 받아 들고 진지하게 말한다. \"사실 도토리가 필요했던 게 아니야. 너 버들골 처음 가 봤지? 좋은 데지?\"",
+     "en": {
+      "title": "The 9/10 Ending",
+      "txt": "\"Nine? Oh, wait.\" The senior digs through a pocket. Out comes an acorn. \"I had one the whole time. Sorry. That's a trope too.\" Taking all ten, they say seriously, \"I didn't actually need acorns. First time at Beodeulgol? Nice place, right?\""
+     }
+    }
+   ],
+   "reward": {
+    "xp": 35,
+    "item": "pd_acorn10",
+    "memory": {
+     "t": "도토리 9/10",
+     "txt": "심부름이 사실은 산책 초대장이었다.",
+     "en": {
+      "t": "Acorns 9/10",
+      "txt": "The fetch quest was really an invitation for a walk."
+     }
+    }
+   },
+   "en": {
+    "name": "The Fetch Quest That Knows It's a Fetch Quest",
+    "cat": "Game Parody",
+    "teaser": "A senior at the Student Union wants ten acorns. They admit it's a bit predictable.",
+    "lore": "(Made-up story) The senior didn't need acorns. They just wanted someone to go to Beodeulgol and look up at the sky once. That's the real reason fetch quests exist. Either that, or they really wanted acorn jelly.",
+    "src": "Made-up story. No text, characters, or logos from any specific game; it only borrows common game conventions (tropes), rewritten from scratch. All characters are fictional."
+   }
+  },
+  {
+   "id": "pd_idphoto",
+   "name": "전설의 학생증 사진",
+   "cat": "게임 패러디",
+   "emoji": "🪪",
+   "teaser": "중앙도서관 출입 게이트에 꽂힌 채 뽑히지 않는 학생증이 있대. 사진이 잘 나온 자만 뽑을 수 있다나.",
+   "lore": "(지어낸 이야기) 바위에 꽂힌 검은 선택받은 자만 뽑는다. 출입 게이트에 꽂힌 학생증은 사진 속 자기 얼굴을 받아들인 자만 뽑는다. 그 학생증은 결국 당신이 신입생 때 잃어버린 것이었다. 사진 속 당신은 놀란 표정이었지만, 그건 그날 셔터가 너무 빨랐을 뿐이다.",
+   "src": "지어낸 이야기. 특정 게임의 문구, 인물, 로고를 옮기지 않고 흔한 게임 관습(클리셰)만 빌려 새로 썼다. 등장인물은 모두 가상이다.",
+   "steps": [
+    {
+     "at": {
+      "dong": "62"
+     },
+     "title": "게이트에 꽂힌 학생증",
+     "txt": "도서관 출입 게이트 틈에 학생증 하나가 꽂혀 있다. 주변에 학생들이 줄을 서 있다. 한 명씩 잡아당겨 본다. 꿈쩍도 안 한다. 게이트 화면에 글자가 뜬다. '자신의 사진을 사랑하는 자, 이 카드를 뽑으리라.'",
+     "choices": [
+      {
+       "label": "힘껏 당긴다",
+       "txt": "꿈쩍도 안 한다. 대신 게이트가 '삐빅' 하고 당신을 들여보내 준다. 그건 원래 되던 거다.",
+       "fx": {
+        "xp": 5
+       },
+       "en": {
+        "label": "Pull with all your might",
+        "txt": "It won't move. Instead the gate beeps and lets you in. That always worked anyway."
+       }
+      },
+      {
+       "label": "내 학생증 사진을 꺼내 본다",
+       "txt": "당신의 학생증 사진은... 화들짝 놀란 얼굴이다. 게이트가 조용하다. 아직 자격이 없다.",
+       "fx": {
+        "xp": 5
+       },
+       "memo": "내 학생증 사진을 마주 봤다.",
+       "en": {
+        "label": "Take out your own ID photo",
+        "txt": "Your ID photo is... a startled face. The gate is silent. You are not yet worthy.",
+        "memo": "Faced my own ID photo."
+       }
+      }
+     ],
+     "en": {
+      "title": "The ID in the Gate",
+      "txt": "A student ID is wedged in the library entry gate. Students are lined up, each tugging in turn. It won't budge. The gate screen reads: 'Whoso loveth their own photo shall draw this card.'"
+     }
+    },
+    {
+     "at": {
+      "key": "SU"
+     },
+     "title": "사진관의 세 번의 시련",
+     "txt": "학생회관 즉석 사진기. 다시 찍어 보기로 한다. 첫 장: 눈 감음. 둘째 장: 재채기 직전. 셋째 장: 뒤에 지나가던 친구가 브이를 하고 있다. 기회는 이걸로 끝이다.",
+     "choices": [
+      {
+       "label": "눈 감은 사진을 고른다",
+       "txt": "평온해 보인다. 명상하는 사람처럼. 혹은 3교시처럼.",
+       "flag": "ph_calm",
+       "memo": "눈 감은 사진을 골랐다.",
+       "en": {
+        "label": "Pick the eyes-closed one",
+        "txt": "You look peaceful. Like someone meditating. Or like third period.",
+        "memo": "Chose the eyes-closed photo."
+       }
+      },
+      {
+       "label": "재채기 사진을 고른다",
+       "txt": "역동적이다. 에너지가 넘친다. 다만 얼굴의 절반이 콧구멍이다.",
+       "flag": "ph_sneeze",
+       "memo": "재채기 직전 사진을 골랐다.",
+       "en": {
+        "label": "Pick the sneeze one",
+        "txt": "Dynamic. Full of energy. Half your face is nostril, though.",
+        "memo": "Chose the mid-sneeze photo."
+       }
+      },
+      {
+       "label": "친구가 브이 한 사진을 고른다",
+       "txt": "사진 속 주인공은 확실히 친구다. 그래도 둘 다 웃고 있다.",
+       "fx": {
+        "rep": 1
+       },
+       "flag": "ph_friend",
+       "memo": "친구가 끼어든 사진을 골랐다.",
+       "en": {
+        "label": "Pick the one with the friend's peace sign",
+        "txt": "The star of the photo is definitely your friend. Still, you're both smiling.",
+        "memo": "Chose the photo your friend photobombed."
+       }
+      }
+     ],
+     "en": {
+      "title": "The Photo Booth's Three Trials",
+      "txt": "The instant photo booth in the Student Union. You try a retake. First shot: eyes closed. Second: mid-sneeze. Third: a friend walking by is throwing a peace sign behind you. That's all the tries you get."
+     }
+    },
+    {
+     "at": {
+      "area": "자하연",
+      "r": 50
+     },
+     "stay": 5,
+     "title": "물에 비친 얼굴",
+     "txt": "자하연 물에 얼굴을 비춰 본다. 사진 속 얼굴이나 물속 얼굴이나 다 나다. 오리가 지나가며 물결을 일으킨다. 물속의 나는 잠깐 웃는 얼굴이 된다. 그거면 됐다.",
+     "en": {
+      "title": "The Face in the Water",
+      "txt": "You look at your reflection in Jahayeon. The face in the photo and the face in the water are both you. A duck swims by and ripples the surface. For a moment the you in the water is smiling. That's enough."
+     }
+    },
+    {
+     "at": {
+      "dong": "62"
+     },
+     "title": "선택받은 자",
+     "txt": "다시 게이트 앞. 손을 뻗는다. 학생증이 스르륵 빠진다. 웅성거림. 누군가 휴대폰을 든다. 학생증을 뒤집어 보니... 당신 이름이다. 신입생 때 잃어버린 그 카드. 사진 속 당신은 여전히 화들짝 놀라 있다. 이제 보니 좀 귀엽다.",
+     "en": {
+      "title": "The Chosen One",
+      "txt": "Back at the gate. You reach out. The ID slides free. Murmurs. Someone raises a phone. You flip the card over... it's your name. The card you lost as a freshman. In the photo you still look startled. Now it seems kind of cute."
+     }
+    }
+   ],
+   "reward": {
+    "xp": 50,
+    "item": "pd_legend_id",
+    "title": "사진을 받아들인 자",
+    "badge": [
+     "lg_pd_idphoto",
+     "전설의 학생증"
+    ],
+    "memory": {
+     "t": "게이트에서 뽑은 카드",
+     "txt": "전설의 무기는 신입생 때 잃어버린 내 학생증이었다.",
+     "en": {
+      "t": "The Card Drawn from the Gate",
+      "txt": "The legendary weapon was the ID I lost as a freshman."
+     }
+    },
+    "en": {
+     "title": "One Who Accepted the Photo",
+     "badge": [
+      "lg_pd_idphoto",
+      "Legendary Student ID"
+     ]
+    }
+   },
+   "en": {
+    "name": "The Legendary Student ID Photo",
+    "cat": "Game Parody",
+    "teaser": "There's a student ID stuck in the central library gate that no one can pull out. Only one whose photo turned out well can draw it, they say.",
+    "lore": "(Made-up story) A sword in a stone can only be drawn by the chosen one. A student ID stuck in a library gate can only be drawn by one who accepts their own face in the photo. In the end, it was the ID you lost as a freshman. You look startled in the photo, but the shutter was just too fast that day.",
+    "src": "Made-up story. No text, characters, or logos from any specific game; it only borrows common game conventions (tropes), rewritten from scratch. All characters are fictional."
+   }
+  },
+  {
+   "id": "pd_phase2",
+   "name": "기말고사 2페이즈",
+   "cat": "게임 패러디",
+   "emoji": "💀",
+   "teaser": "기말고사를 쓰러뜨려도 끝이 아니래. 체력바가 다시 차오른다나.",
+   "lore": "(지어낸 이야기) 모든 보스에게는 2페이즈가 있다. 기말고사의 2페이즈는 추가시험, 3페이즈는 성적 정정 기간, 숨겨진 4페이즈는 '다음 학기'다. 4페이즈는 아직 아무도 깨지 못했다. 다들 방학으로 도망쳤기 때문이다.",
+   "src": "지어낸 이야기. 특정 게임의 문구, 인물, 로고를 옮기지 않고 흔한 게임 관습(클리셰)만 빌려 새로 썼다. 등장인물은 모두 가상이다.",
+   "steps": [
+    {
+     "at": {
+      "dong": "83"
+     },
+     "title": "보스 등장: 기말고사",
+     "txt": "강의실 불이 어두워진다. 웅장한 음악(머릿속에서). 화면에 붉은 글자. '기말고사, 출제 범위: 전부.' 체력바가 화면 위를 가로지른다. 당신은 샤프를 뽑는다.",
+     "choices": [
+      {
+       "label": "서술형부터 공략한다",
+       "txt": "크리티컬! 아는 단어를 모두 적었다. 문장은 아니지만 단어는 맞다.",
+       "fx": {
+        "xp": 15
+       },
+       "memo": "서술형부터 쳤다.",
+       "en": {
+        "label": "Attack the essay questions first",
+        "txt": "Critical hit! You wrote every word you know. Not sentences, but correct words.",
+        "memo": "Went for the essays first."
+       }
+      },
+      {
+       "label": "객관식 패턴을 읽는다",
+       "txt": "3번, 3번, 3번... 보스가 패턴을 바꿨다! 4번이 나온다. 학습형 보스다.",
+       "fx": {
+        "xp": 10,
+        "skill": {
+         "study": 4
+        }
+       },
+       "memo": "객관식 패턴을 읽으려 했다.",
+       "en": {
+        "label": "Read the multiple-choice pattern",
+        "txt": "3, 3, 3... The boss changed its pattern! A 4 appears. It's an adaptive boss.",
+        "memo": "Tried to read the multiple-choice pattern."
+       }
+      }
+     ],
+     "en": {
+      "title": "Boss Appears: The Final Exam",
+      "txt": "The lecture hall lights dim. Epic music (in your head). Red letters on screen: 'FINAL EXAM. Scope: Everything.' A health bar stretches across the top of the screen. You draw your mechanical pencil."
+     }
+    },
+    {
+     "at": {
+      "dong": "83"
+     },
+     "title": "체력바가 다시 차오른다",
+     "txt": "종이 울린다. 이겼다! ...그런데 교수님이 공지를 띄운다. '이번 시험 일부 문항 오류로 추가시험을 봅니다.' 쓰러졌던 보스가 일어선다. 체력바가 다시 가득 찬다. 이번엔 색깔이 보라색이다. 보라색은 늘 더 세다.",
+     "choices": [
+      {
+       "label": "\"2페이즈가 있을 줄 알았어\"",
+       "txt": "미리 남겨 둔 체력으로 버틴다. 베테랑의 여유.",
+       "fx": {
+        "xp": 15,
+        "st": -5
+       },
+       "flag": "p2_ready",
+       "en": {
+        "label": "\"I knew there'd be a phase two\"",
+        "txt": "You hold out with stamina you saved. The calm of a veteran."
+       }
+      },
+      {
+       "label": "바닥에 눕는다",
+       "txt": "눕는다고 보스가 사라지진 않는다. 하지만 천장이 의외로 깨끗하다.",
+       "fx": {
+        "st": 10
+       },
+       "flag": "p2_lie",
+       "en": {
+        "label": "Lie down on the floor",
+        "txt": "Lying down doesn't make the boss disappear. But the ceiling is surprisingly clean."
+       }
+      }
+     ],
+     "en": {
+      "title": "The Health Bar Refills",
+      "txt": "The bell rings. Victory! ...Then the professor posts a notice: 'Due to errors in some questions, there will be a makeup exam.' The fallen boss rises. The health bar refills. This time it's purple. Purple is always stronger."
+     }
+    },
+    {
+     "at": {
+      "dong": "60"
+     },
+     "title": "3페이즈: 성적 정정 기간",
+     "txt": "행정관 앞에서 보스가 마지막 형태로 변신한다. 이름은 '성적 정정 기간'. 공격 패턴: 메일 답장 대기. 체력은 낮지만 시간 제한이 있다. 당신은 정중한 메일을 쓴다. 제목: '문의드립니다(학번, 이름)'.",
+     "choices": [
+      {
+       "label": "정중하게 근거를 붙인다",
+       "txt": "답장이 온다. '확인해 보니 채점 실수가 맞습니다. 정정했습니다.' 보스가 빛이 되어 사라진다.",
+       "fx": {
+        "xp": 20
+       },
+       "memo": "정중한 메일로 3페이즈를 깼다.",
+       "en": {
+        "label": "Politely attach your reasoning",
+        "txt": "A reply comes: 'Upon review, it was indeed a grading error. Corrected.' The boss dissolves into light.",
+        "memo": "Beat phase three with a polite email."
+       }
+      },
+      {
+       "label": "메일을 썼다 지웠다 반복한다",
+       "txt": "기간이 끝났다. 보스는 스스로 퇴장했다. 성적은 그대로지만, 마음은 조금 가벼워졌다.",
+       "fx": {
+        "xp": 10,
+        "st": 5
+       },
+       "memo": "메일을 못 보냈지만 마음은 가벼워졌다.",
+       "en": {
+        "label": "Write and delete the email over and over",
+        "txt": "The period ended. The boss left on its own. The grade stayed the same, but your heart feels lighter.",
+        "memo": "Never sent the email, but felt lighter."
+       }
+      }
+     ],
+     "en": {
+      "title": "Phase Three: Grade Appeal Period",
+      "txt": "In front of the Administration Building the boss transforms into its final form: 'Grade Appeal Period'. Attack pattern: waiting for an email reply. Low HP, but there's a time limit. You write a polite email. Subject: 'Inquiry (student ID, name)'."
+     }
+    },
+    {
+     "at": {
+      "key": "BUDLE"
+     },
+     "title": "숨겨진 4페이즈",
+     "txt": "버들골 잔디에 누워 하늘을 본다. 하늘 저편에 아주 희미하게 체력바가 보인다. 이름은 '다음 학기'. 지금은 레벨이 부족하다. 일단 방학이라는 세이브 포인트에서 쉬기로 한다.",
+     "en": {
+      "title": "The Hidden Phase Four",
+      "txt": "Lying on the Beodeulgol lawn, you look at the sky. Faintly, far away, a health bar appears. Its name is 'Next Semester'. Your level's too low for now. You decide to rest at the save point called vacation."
+     }
+    }
+   ],
+   "reward": {
+    "xp": 60,
+    "title": "2페이즈 생존자",
+    "badge": [
+     "lg_pd_phase2",
+     "추가시험 격파"
+    ],
+    "memory": {
+     "t": "보라색 체력바",
+     "txt": "기말고사를 쓰러뜨렸더니 추가시험이 일어섰다.",
+     "en": {
+      "t": "The Purple Health Bar",
+      "txt": "I beat the final, and the makeup exam rose up."
+     }
+    },
+    "en": {
+     "title": "Phase Two Survivor",
+     "badge": [
+      "lg_pd_phase2",
+      "Makeup Exam Slayer"
+     ]
+    }
+   },
+   "en": {
+    "name": "Finals: Phase Two",
+    "cat": "Game Parody",
+    "teaser": "Defeating the final exam isn't the end, they say. Its health bar refills.",
+    "lore": "(Made-up story) Every boss has a phase two. The final exam's second phase is the makeup exam, the third is the grade appeal period, and the hidden fourth is 'next semester'. No one has beaten phase four yet. Everyone flees into vacation.",
+    "src": "Made-up story. No text, characters, or logos from any specific game; it only borrows common game conventions (tropes), rewritten from scratch. All characters are fictional."
+   }
+  },
+  {
+   "id": "pd_escort",
+   "name": "느긋한 교수님 수레 호위",
+   "cat": "게임 패러디",
+   "emoji": "🛒",
+   "teaser": "명예교수연구동에서 도서관까지 책 수레를 호위해 줄 사람을 찾는대. 교수님 걸음이 아주, 아주 느리시대.",
+   "lore": "(지어낸 이야기, 가상 인물) 호위 퀘스트의 법칙: 호위 대상은 당신보다 느리거나 빠르다. 절대 같은 속도는 아니다. 느긋한 교수님은 그 법칙을 넘어섰다. 교수님은 멈춘다. 오리를 위해, 은행나무를 위해, 그리고 스무 해 전 제자의 안부를 묻기 위해. 수레는 결국 해 질 녘에 도착했고, 아무도 늦었다고 말하지 않았다.",
+   "src": "지어낸 이야기. 특정 게임의 문구, 인물, 로고를 옮기지 않고 흔한 게임 관습(클리셰)만 빌려 새로 썼다. 등장인물은 모두 가상이다.",
+   "steps": [
+    {
+     "at": {
+      "dong": "150"
+     },
+     "title": "호위 대상: 느긋한 교수님",
+     "txt": "백발의 교수님(가상 인물)이 책이 가득한 수레 옆에 서 있다. \"자네가 호위인가? 고맙네. 도서관에 반납할 책이 좀 있어서. 서두를 건 없네. 책도 서두르지 않았거든. 이 책들은 1987년에 빌렸지.\"",
+     "choices": [
+      {
+       "label": "수레를 대신 밀겠다고 한다",
+       "txt": "\"아니, 아니. 수레는 내가 미네. 이건 내 운동이야.\" 교수님이 수레를 민다. 1초에 20센티미터.",
+       "fx": {
+        "xp": 5
+       },
+       "en": {
+        "label": "Offer to push the cart",
+        "txt": "\"No, no. I push the cart. It's my exercise.\" The professor pushes. Twenty centimeters per second."
+       }
+      },
+      {
+       "label": "1987년 연체료를 계산해 본다",
+       "txt": "계산기가 '오류'를 띄운다. 교수님이 웃는다. \"걱정 말게, 사서 선생님과 얘기가 됐네.\"",
+       "fx": {
+        "xp": 5,
+        "skill": {
+         "study": 3
+        }
+       },
+       "en": {
+        "label": "Calculate the overdue fee since 1987",
+        "txt": "The calculator shows 'ERROR'. The professor laughs. \"Don't worry, I've spoken with the librarian.\""
+       }
+      }
+     ],
+     "en": {
+      "title": "Escort Target: The Leisurely Professor",
+      "txt": "A white-haired professor (fictional) stands beside a cart piled with books. \"You're my escort? Thank you. I have a few books to return to the library. No need to hurry. The books didn't hurry either. I borrowed these in 1987.\""
+     }
+    },
+    {
+     "at": {
+      "area": "자하연",
+      "r": 55
+     },
+     "stay": 10,
+     "title": "교수님이 멈추셨다",
+     "txt": "자하연에서 교수님이 멈춘다. 오리 한 마리 한 마리에게 인사한다. \"자네는 작년에도 봤지.\" 오리가 꽥 한다. 호위 퀘스트 체력바는 꽉 차 있다. 위협은 하나도 없다. 오직 시간만 흐른다. 가만히 기다린다.",
+     "en": {
+      "title": "The Professor Has Stopped",
+      "txt": "At Jahayeon the professor stops and greets each duck one by one. \"I saw you last year, didn't I.\" The duck quacks. The escort health bar is full. There are zero threats. Only time passes. You wait quietly."
+     }
+    },
+    {
+     "at": {
+      "dong": "61"
+     },
+     "title": "스무 해 전 제자",
+     "txt": "기초교육원 앞에서 교수님이 또 멈춘다. 지나가던 중년 직원이 교수님을 알아보고 깍듯이 인사한다. 스무 해 전 제자라고 한다. 두 사람이 이야기꽃을 피운다. 당신은 수레를 지킨다. 수레를 노리는 적은 없다. 비둘기 한 마리가 책 위에 앉았다가 간다.",
+     "choices": [
+      {
+       "label": "이야기에 함께 귀 기울인다",
+       "txt": "1990년대 관악 이야기를 듣는다. 그때도 셔틀은 만원이었다고 한다. 역사는 반복된다.",
+       "fx": {
+        "xp": 10,
+        "rep": 1
+       },
+       "memo": "스무 해 전 관악 이야기를 들었다.",
+       "en": {
+        "label": "Listen in on the stories",
+        "txt": "You hear stories of Gwanak in the 1990s. The shuttle was packed back then too. History repeats.",
+        "memo": "Heard stories of Gwanak twenty years ago."
+       }
+      },
+      {
+       "label": "비둘기를 경계한다",
+       "txt": "비둘기와 눈싸움을 한다. 비둘기가 이겼다. 비둘기는 늘 이긴다.",
+       "fx": {
+        "xp": 5
+       },
+       "memo": "비둘기와 눈싸움을 해서 졌다.",
+       "en": {
+        "label": "Stand guard against the pigeon",
+        "txt": "You have a staring contest with the pigeon. The pigeon wins. Pigeons always win.",
+        "memo": "Lost a staring contest to a pigeon."
+       }
+      }
+     ],
+     "en": {
+      "title": "A Student from Twenty Years Ago",
+      "txt": "In front of the Faculty of Liberal Education the professor stops again. A middle-aged staff member recognizes them and bows deeply. A student from twenty years ago. The two chat happily. You guard the cart. No enemies target it. A pigeon lands on the books and leaves."
+     }
+    },
+    {
+     "at": {
+      "dong": "62"
+     },
+     "title": "해 질 녘 도착",
+     "txt": "도서관 반납대. 사서 선생님이 책을 받으며 웃는다. \"교수님, 이번엔 1987년 거네요.\" \"다음엔 1991년 걸 가져오지.\" 교수님이 당신 손에 사탕 하나를 쥐여 준다. \"호위 고맙네. 덕분에 오리들한테 인사를 다 했어.\"",
+     "en": {
+      "title": "Arrival at Sunset",
+      "txt": "The library return desk. The librarian smiles, taking the books. \"Professor, the 1987 batch this time.\" \"Next time I'll bring the 1991 ones.\" The professor presses a candy into your hand. \"Thank you for the escort. Thanks to you I said hello to all the ducks.\""
+     }
+    }
+   ],
+   "reward": {
+    "xp": 45,
+    "item": "pd_prof_candy",
+    "badge": [
+     "lg_pd_escort",
+     "세상에서 가장 느린 호위"
+    ],
+    "memory": {
+     "t": "1초에 20센티미터",
+     "txt": "가장 느린 호위 퀘스트가 가장 따뜻했다.",
+     "en": {
+      "t": "Twenty Centimeters per Second",
+      "txt": "The slowest escort quest was the warmest."
+     }
+    },
+    "en": {
+     "badge": [
+      "lg_pd_escort",
+      "Slowest Escort in the World"
+     ]
+    }
+   },
+   "en": {
+    "name": "Escort the Leisurely Professor's Cart",
+    "cat": "Game Parody",
+    "teaser": "Someone's needed to escort a book cart from the Emeritus Professors' Building to the library. The professor walks very, very slowly.",
+    "lore": "(Made-up story, fictional person) The law of escort quests: your charge is always slower or faster than you. Never the same speed. The leisurely professor transcended that law. The professor stops. For ducks, for ginkgo trees, and to ask after a student from twenty years ago. The cart arrived at sunset, and no one said it was late.",
+    "src": "Made-up story. No text, characters, or logos from any specific game; it only borrows common game conventions (tropes), rewritten from scratch. All characters are fictional."
+   }
+  },
+  {
+   "id": "pd_printer",
+   "name": "프린터의 마지막 출력",
+   "cat": "게임 패러디",
+   "emoji": "🖨️",
+   "teaser": "도서관 3층 프린터가 마감 10분 전에 숨을 거뒀대. 다들 조의를 표하러 간다나.",
+   "lore": "(지어낸 이야기) 프린터는 일곱 해 동안 과제 4만 장을 뽑았다. 마지막 순간에 '용지 걸림'이라고 했지만 용지는 걸려 있지 않았다. 아마 그냥 쉬고 싶었던 것 같다. 지금은 공대 창고에서 부품 기증자로 새 삶을 산다. 그 토너는 지금도 어딘가에서 누군가의 레포트를 검게 물들이고 있다.",
+   "src": "지어낸 이야기. 특정 게임의 문구, 인물, 로고를 옮기지 않고 흔한 게임 관습(클리셰)만 빌려 새로 썼다. 등장인물은 모두 가상이다.",
+   "steps": [
+    {
+     "at": {
+      "dong": "62"
+     },
+     "title": "마감 10분 전의 비보",
+     "txt": "도서관 프린터 앞에 학생 다섯 명이 고개를 숙이고 있다. 화면에는 '용지 걸림'. 아무리 열어 봐도 걸린 용지는 없다. 마지막으로 뽑힌 종이에는 반쯤 찍힌 글자. '결론적으로 본 연구는'. 프린터는 결론을 보지 못했다.",
+     "choices": [
+      {
+       "label": "F를 눌러 조의를 표한다",
+       "txt": "당신이 F를 누르자 옆 사람도, 그 옆 사람도 F를 누른다. 키보드 소리가 조용히 울려 퍼진다. 프린터 램프가 마지막으로 한 번 깜빡인 것 같다.",
+       "fx": {
+        "xp": 10,
+        "rep": 1
+       },
+       "flag": "pr_f",
+       "memo": "F를 눌러 프린터에 조의를 표했다.",
+       "en": {
+        "label": "Press F to pay respects",
+        "txt": "You press F, then the person next to you, then the next. Quiet keystrokes echo. The printer lamp seems to blink one last time.",
+        "memo": "Pressed F to pay respects to the printer."
+       }
+      },
+      {
+       "label": "전원을 껐다 켠다",
+       "txt": "의식이 돌아온다! 한 장을 뽑더니 다시 조용해진다. 그 한 장은 당신 것이 아니라 2019년 누군가의 영수증이다.",
+       "fx": {
+        "xp": 10,
+        "skill": {
+         "hand": 3
+        }
+       },
+       "flag": "pr_reboot",
+       "memo": "전원을 껐다 켰더니 2019년 영수증이 나왔다.",
+       "en": {
+        "label": "Turn it off and on again",
+        "txt": "It regains consciousness! It prints one page and falls silent again. That page isn't yours. It's someone's receipt from 2019.",
+        "memo": "Rebooted it and got a receipt from 2019."
+       }
+      }
+     ],
+     "en": {
+      "title": "Tragic News Ten Minutes Before Deadline",
+      "txt": "Five students stand with heads bowed before the library printer. The screen says 'Paper jam'. Open it as you might, no paper is jammed. The last sheet out has half-printed words: 'In conclusion, this study'. The printer never saw the conclusion."
+     }
+    },
+    {
+     "at": {
+      "dong": "301"
+     },
+     "title": "공대의 먼 친척",
+     "txt": "제1공학관 복도 끝, 같은 모델의 프린터가 있다. 먼 친척이다. 조용히 레포트를 뽑아 준다. 마감 3분 전. 공대 학생이 말한다. \"얘도 언젠가는 가겠지. 그 전에 많이 뽑아 둬.\"",
+     "en": {
+      "title": "A Distant Relative in Engineering",
+      "txt": "At the end of the Engineering Bldg 1 hallway stands a printer of the same model. A distant relative. It quietly prints your report. Three minutes to deadline. An engineering student says, \"This one'll go someday too. Print a lot before then.\""
+     }
+    },
+    {
+     "at": {
+      "key": "SU"
+     },
+     "title": "추모식",
+     "txt": "학생회관 게시판에 추모 포스터가 붙었다. '7년간 4만 장. 당신의 토너를 잊지 않겠습니다.' 그 아래 포스트잇이 빼곡하다. '덕분에 졸업했어요', '양면 인쇄 늘 고마웠어', '근데 왜 꼭 마감 직전에...'",
+     "choices": [
+      {
+       "label": "포스트잇을 붙인다",
+       "txt": "'편히 쉬어. 걸린 용지 없는 곳에서.' 지나가던 사람들이 고개를 끄덕인다.",
+       "fx": {
+        "xp": 10
+       },
+       "memo": "'걸린 용지 없는 곳에서' 포스트잇을 붙였다.",
+       "en": {
+        "label": "Add a sticky note",
+        "txt": "'Rest easy. Somewhere with no paper jams.' Passersby nod.",
+        "memo": "Left a 'somewhere with no paper jams' sticky note."
+       }
+      }
+     ],
+     "en": {
+      "title": "The Memorial",
+      "txt": "A memorial poster appears on the Student Union board: '40,000 pages over 7 years. We will never forget your toner.' Below it, a crowd of sticky notes: 'Graduated thanks to you', 'Always grateful for duplex printing', 'But why always right before deadlines...'"
+     }
+    }
+   ],
+   "reward": {
+    "xp": 35,
+    "badge": [
+     "lg_pd_printer",
+     "프린터 추모객"
+    ],
+    "memory": {
+     "t": "결론을 보지 못한 프린터",
+     "txt": "'결론적으로 본 연구는'에서 멈춘 마지막 한 장.",
+     "en": {
+      "t": "The Printer That Never Saw the Conclusion",
+      "txt": "The last page, stopped at 'In conclusion, this study'."
+     }
+    },
+    "en": {
+     "badge": [
+      "lg_pd_printer",
+      "Printer Mourner"
+     ]
+    }
+   },
+   "en": {
+    "name": "The Printer's Last Page",
+    "cat": "Game Parody",
+    "teaser": "The library's third-floor printer passed away ten minutes before a deadline. Everyone's going to pay respects.",
+    "lore": "(Made-up story) The printer printed 40,000 assignment pages over seven years. In its last moment it reported a 'paper jam', but no paper was jammed. It probably just wanted a rest. Now it lives on as a parts donor in an engineering storeroom. Its toner still darkens someone's report somewhere.",
+    "src": "Made-up story. No text, characters, or logos from any specific game; it only borrows common game conventions (tropes), rewritten from scratch. All characters are fictional."
+   }
+  },
+  {
+   "id": "pd_speedrun",
+   "name": "수강신청 스피드런 세계 기록",
+   "cat": "게임 패러디",
+   "emoji": "⏱️",
+   "teaser": "컴퓨터연구소에 수강신청 스피드런 기록 보유자가 있대. 0.8초 만에 다 담았다나.",
+   "lore": "(지어낸 이야기) 수강신청 스피드런은 세 부문이 있다. '아무 과목 퍼센트', '전공 필수 퍼센트', 그리고 전설의 '1교시 회피 퍼센트'. 세계 기록 보유자는 기록을 세운 다음 학기에 휴학했다. 기록은 아직 깨지지 않았다.",
+   "src": "지어낸 이야기. 특정 게임의 문구, 인물, 로고를 옮기지 않고 흔한 게임 관습(클리셰)만 빌려 새로 썼다. 등장인물은 모두 가상이다.",
+   "steps": [
+    {
+     "at": {
+      "dong": "138"
+     },
+     "title": "기록 보유자의 강의",
+     "txt": "컴퓨터연구소 구석. 모니터 세 대 앞에 앉은 학생이 손가락을 푼다. \"스피드런의 기본은 루트야. 장바구니 미리 담기, 서버 시계 맞추기, 그리고 새로고침 프레임 단위 입력.\" 화면 구석에 타이머가 있다.",
+     "choices": [
+      {
+       "label": "'1교시 회피 퍼센트'에 도전한다",
+       "txt": "\"야심차네. 그 부문은 1교시 과목이 운명처럼 따라와. 조심해.\"",
+       "flag": "sr_nofirst",
+       "memo": "1교시 회피 퍼센트에 도전했다.",
+       "en": {
+        "label": "Attempt 'No-First-Period%'",
+        "txt": "\"Ambitious. In that category, first-period classes follow you like fate. Be careful.\"",
+        "memo": "Attempted No-First-Period%."
+       }
+      },
+      {
+       "label": "'아무 과목 퍼센트'로 간다",
+       "txt": "\"현명해. 일단 시간표를 채우고 나중에 정정 기간에 갈아타는 거지.\"",
+       "flag": "sr_any",
+       "memo": "아무 과목 퍼센트로 갔다.",
+       "en": {
+        "label": "Go for 'Any%'",
+        "txt": "\"Wise. Fill the timetable first, swap during the correction period.\"",
+        "memo": "Went for Any%."
+       }
+      }
+     ],
+     "en": {
+      "title": "Lessons from the Record Holder",
+      "txt": "A corner of the Computer Research Institute. A student before three monitors stretches their fingers. \"The basics of speedrunning are the route. Pre-fill your cart, sync to the server clock, and frame-perfect refresh inputs.\" A timer sits in the corner of the screen."
+     }
+    },
+    {
+     "at": {
+      "dong": "138"
+     },
+     "stay": 5,
+     "title": "9시 59분 59초",
+     "txt": "서버 시계가 9시 59분 59초를 가리킨다. 숨을 참는다. 옆자리 사람도 숨을 참는다. 방 전체가 숨을 참는다. 에어컨만 숨을 쉰다.",
+     "en": {
+      "title": "9:59:59",
+      "txt": "The server clock reads 9:59:59. You hold your breath. So does the person next to you. The whole room holds its breath. Only the air conditioner breathes."
+     }
+    },
+    {
+     "at": {
+      "dong": "138"
+     },
+     "title": "결과 발표",
+     "txt": "딸깍. 화면이 하얘진다. 대기 순번 412번. 기록 보유자가 어깨를 두드린다. \"대기열 버그야. 이건 누구도 못 피해. 하지만 네 입력은 완벽했어. 0.9초. 개인 최고 기록이야.\"",
+     "choices": [
+      {
+       "label": "기록 영상을 올린다",
+       "txt": "댓글이 달린다. '대기열 412번에서 시간표 다 잡은 거 실화?' 정정 기간의 기적이었다.",
+       "fx": {
+        "xp": 15,
+        "rep": 1
+       },
+       "en": {
+        "label": "Upload the run",
+        "txt": "Comments roll in: 'You got your whole timetable from queue position 412??' It was the miracle of the correction period."
+       }
+      },
+      {
+       "label": "다시 시도한다 (리셋)",
+       "txt": "스피드러너의 숙명. 리셋. 하지만 수강신청은 한 학기에 한 번뿐이다. 기록 보유자가 조용히 고개를 젓는다.",
+       "fx": {
+        "xp": 10,
+        "st": -5
+       },
+       "en": {
+        "label": "Try again (reset)",
+        "txt": "The speedrunner's fate: reset. But registration only happens once a semester. The record holder quietly shakes their head."
+       }
+      }
+     ],
+     "en": {
+      "title": "Results",
+      "txt": "Click. The screen goes white. Queue position 412. The record holder pats your shoulder. \"Queue bug. No one can avoid it. But your input was perfect. 0.9 seconds. Personal best.\""
+     }
+    }
+   ],
+   "reward": {
+    "xp": 40,
+    "title": "0.9초의 사나이",
+    "badge": [
+     "lg_pd_speedrun",
+     "수강신청 개인 최고 기록"
+    ],
+    "memory": {
+     "t": "대기 순번 412",
+     "txt": "입력은 완벽했고, 대기열은 공평했다.",
+     "en": {
+      "t": "Queue Position 412",
+      "txt": "The input was perfect, and the queue was fair."
+     }
+    },
+    "en": {
+     "title": "The 0.9-Second Runner",
+     "badge": [
+      "lg_pd_speedrun",
+      "Registration Personal Best"
+     ]
+    }
+   },
+   "en": {
+    "name": "Course Registration Speedrun World Record",
+    "cat": "Game Parody",
+    "teaser": "There's a course registration speedrun record holder at the Computer Research Institute. Filled their whole cart in 0.8 seconds, they say.",
+    "lore": "(Made-up story) Course registration speedruns have three categories: 'Any%', 'Required Courses%', and the legendary 'No-First-Period%'. The world record holder took a leave of absence the semester after setting the record. It still stands.",
+    "src": "Made-up story. No text, characters, or logos from any specific game; it only borrows common game conventions (tropes), rewritten from scratch. All characters are fictional."
+   }
+  },
+  {
+   "id": "pd_umbrella",
+   "name": "혼자 가면 젖는다, 이걸 가져가",
+   "cat": "게임 패러디",
+   "emoji": "☂️",
+   "teaser": "정문 정류장 쉼터의 어르신이 지나가는 학생마다 우산을 건넨대. 맑은 날에도.",
+   "lore": "(지어낸 이야기) 오래된 모험 이야기에는 늘 동굴 속 노인이 있다. 위험하니 이걸 가져가라며 무기를 건넨다. 관악의 노인은 우산을 건넨다. 관악에서는 비가 늘 갑자기 오기 때문이다. 분실물 센터의 우산 500개는 모두 그 어르신이 나눠 준 것이다. 어르신은 그걸 알고, 그래서 내일도 우산을 나눠 준다.",
+   "src": "지어낸 이야기. 특정 게임의 문구, 인물, 로고를 옮기지 않고 흔한 게임 관습(클리셰)만 빌려 새로 썼다. 등장인물은 모두 가상이다.",
+   "steps": [
+    {
+     "at": {
+      "key": "GATE"
+     },
+     "title": "쉼터의 어르신",
+     "txt": "정문 정류장 쉼터, 그늘진 벤치에 어르신이 앉아 있다. 당신을 보더니 우산 하나를 내민다. \"저 밖은 하늘이 변덕스러워. 맨몸으로 가면 흠뻑 젖지. 이거라도 들고 가게.\" 하늘은 구름 한 점 없다.",
+     "fx": {
+      "item": "pd_umbrella"
+     },
+     "choices": [
+      {
+       "label": "공손히 받는다",
+       "txt": "어르신이 고개를 끄덕인다. \"현명하군.\" 우산 손잡이에 작은 글씨가 있다. '분실물 아님. 선물임.'",
+       "fx": {
+        "rep": 1
+       },
+       "en": {
+        "label": "Accept politely",
+        "txt": "The elder nods. \"Wise.\" Small writing on the handle: 'Not lost property. A gift.'"
+       }
+      },
+      {
+       "label": "\"오늘 맑은데요?\"",
+       "txt": "\"지금은 그렇지.\" 어르신이 의미심장하게 웃는다. 대사가 너무 그럴듯해서 반박할 수가 없다.",
+       "fx": {
+        "xp": 5
+       },
+       "en": {
+        "label": "\"But it's sunny today?\"",
+        "txt": "\"For now.\" The elder smiles meaningfully. The line is too convincing to argue with."
+       }
+      }
+     ],
+     "en": {
+      "title": "The Elder in the Shelter",
+      "txt": "In the main gate bus shelter, an elder sits on a shady bench. Seeing you, they hold out an umbrella. \"The sky out there is fickle. Go empty-handed and you'll be soaked. Take this, at least.\" There isn't a cloud in the sky."
+     }
+    },
+    {
+     "at": {
+      "key": "BUDLE"
+     },
+     "title": "양산이 된 우산",
+     "txt": "버들골. 해가 쨍쨍하다. 우산을 편다. 그늘이 생긴다. 옆에 누운 학생이 부러워한다. 어르신의 말은 틀렸다. 그런데 이상하게 맞은 기분이다.",
+     "en": {
+      "title": "The Umbrella Becomes a Parasol",
+      "txt": "Beodeulgol. Blazing sun. You open the umbrella. Shade. The student lying next to you looks jealous. The elder was wrong. Yet somehow it feels like they were right."
+     }
+    },
+    {
+     "at": {
+      "key": "SU"
+     },
+     "title": "분실물 센터의 우산 500개",
+     "txt": "학생회관 분실물 보관함. 똑같은 우산이 500개쯤 꽂혀 있다. 손잡이마다 같은 글씨. '분실물 아님. 선물임.' 직원이 한숨을 쉰다. \"그 어르신 우산이에요. 다들 받고는 잊어버려요. 비 오는 날만 빼고.\" 그때 창밖에 갑자기 소나기가 쏟아진다.",
+     "choices": [
+      {
+       "label": "우산 하나를 더 챙겨 친구에게 준다",
+       "txt": "이제 당신도 우산을 나눠 주는 사람이다. 전설은 이렇게 이어진다.",
+       "fx": {
+        "xp": 15,
+        "rep": 2
+       },
+       "memo": "우산을 하나 더 챙겨 친구에게 줬다.",
+       "en": {
+        "label": "Take one more for a friend",
+        "txt": "Now you're someone who hands out umbrellas too. That's how legends continue.",
+        "memo": "Took an extra umbrella for a friend."
+       }
+      },
+      {
+       "label": "내 우산을 펴고 당당히 나간다",
+       "txt": "소나기 속을 걷는 사람들 사이, 당신만 보송보송하다. 어르신 쪽을 향해 고개를 숙인다.",
+       "fx": {
+        "xp": 15,
+        "st": 10
+       },
+       "memo": "소나기 속에서 혼자 보송보송했다.",
+       "en": {
+        "label": "Open your umbrella and stride out",
+        "txt": "Among people walking through the downpour, you alone are dry. You bow toward the elder's shelter.",
+        "memo": "Stayed dry alone in the downpour."
+       }
+      }
+     ],
+     "en": {
+      "title": "500 Umbrellas at the Lost-and-Found",
+      "txt": "The Student Union lost-and-found. About 500 identical umbrellas. The same writing on every handle: 'Not lost property. A gift.' The staffer sighs. \"Those are the elder's umbrellas. Everyone takes one and forgets it. Except on rainy days.\" Just then a sudden shower pours outside."
+     }
+    }
+   ],
+   "reward": {
+    "xp": 40,
+    "badge": [
+     "lg_pd_umbrella",
+     "어르신의 우산"
+    ],
+    "memory": {
+     "t": "분실물 아님, 선물임",
+     "txt": "맑은 날 받은 우산이 소나기 날 빛났다.",
+     "en": {
+      "t": "Not Lost Property, a Gift",
+      "txt": "An umbrella received on a sunny day shone on a rainy one."
+     }
+    },
+    "en": {
+     "badge": [
+      "lg_pd_umbrella",
+      "The Elder's Umbrella"
+     ]
+    }
+   },
+   "en": {
+    "name": "It's Wet Out There Alone, Take This",
+    "cat": "Game Parody",
+    "teaser": "An elder at the main gate bus shelter hands every passing student an umbrella. Even on sunny days.",
+    "lore": "(Made-up story) Old adventure stories always have an elder in a cave who hands you a weapon because the road is dangerous. Gwanak's elder hands you an umbrella, because at Gwanak the rain always comes suddenly. All 500 umbrellas in the lost-and-found came from that elder. The elder knows this, and so will hand out umbrellas again tomorrow.",
+    "src": "Made-up story. No text, characters, or logos from any specific game; it only borrows common game conventions (tropes), rewritten from scratch. All characters are fictional."
+   }
+  },
+  {
+   "id": "pd_lootbox",
+   "name": "관악 행운 상자 (확률 공개)",
+   "cat": "게임 패러디",
+   "emoji": "🎁",
+   "teaser": "학생회관에 공짜 뽑기 상자가 생겼대. 확률표가 붙어 있는데 좀 이상하다나.",
+   "lore": "(지어낸 이야기, 실제 돈은 받지 않는 농담) 관악 행운 상자의 확률표는 정직했다. 학식 쿠폰 100퍼센트. 전설 등급 연출, 무지개 빛, 웅장한 효과음. 그리고 학식 쿠폰. 이 상자를 만든 동아리는 '뽑기의 두근거림만 남기고 나머지는 학식으로'를 모토로 한다. 동아리 회비는 학식 쿠폰으로 받는다.",
+   "src": "지어낸 이야기. 실제 결제나 돈은 전혀 없고, 게임 안에서도 0원이다. 뽑기 상자를 놀리는 농담이다.",
+   "steps": [
+    {
+     "at": {
+      "key": "SU"
+     },
+     "title": "수상한 확률표",
+     "txt": "학생회관 로비에 반짝이는 상자. '관악 행운 상자. 가격: 0원.' 옆에 확률표. '전설 등급: 학식 쿠폰 (33.3%), 희귀 등급: 학식 쿠폰 (33.3%), 일반 등급: 학식 쿠폰 (33.4%).' 아래에 작은 글씨. '실제 돈은 받지 않습니다. 애초에 학식 쿠폰밖에 없습니다.'",
+     "choices": [
+      {
+       "label": "상자를 연다",
+       "txt": "상자가 흔들린다! 빛이 파랑, 보라, 그리고 금색으로 바뀐다! 하늘에서 별이 쏟아진다! ...학식 쿠폰이다. 전설 등급 학식 쿠폰. 일반 등급과 똑같이 생겼다. 테두리만 반짝인다.",
+       "fx": {
+        "xp": 10,
+        "item": "pd_coupon"
+       },
+       "memo": "전설 등급 학식 쿠폰을 뽑았다.",
+       "en": {
+        "label": "Open the box",
+        "txt": "The box shakes! The light shifts blue, purple, then gold! Stars rain from the sky! ...A cafeteria coupon. A legendary-tier cafeteria coupon. It looks exactly like the common one. Only the border sparkles.",
+        "memo": "Pulled a legendary-tier cafeteria coupon."
+       }
+      },
+      {
+       "label": "확률표를 꼼꼼히 읽는다",
+       "txt": "맨 아래에 더 작은 글씨. '천장 시스템: 100번 열면 학식 쿠폰 확정.' 이미 확정이다.",
+       "fx": {
+        "xp": 10,
+        "skill": {
+         "study": 2
+        }
+       },
+       "en": {
+        "label": "Read the odds table carefully",
+        "txt": "Even smaller print at the very bottom: 'Pity system: guaranteed cafeteria coupon after 100 opens.' It's already guaranteed."
+       }
+      }
+     ],
+     "en": {
+      "title": "A Suspicious Odds Table",
+      "txt": "A sparkling box in the Student Union lobby. 'Gwanak Lucky Box. Price: 0 won.' Beside it, an odds table: 'Legendary: Cafeteria Coupon (33.3%), Rare: Cafeteria Coupon (33.3%), Common: Cafeteria Coupon (33.4%).' Fine print below: 'We take no real money. There is nothing but cafeteria coupons anyway.'"
+     }
+    },
+    {
+     "at": {
+      "dong": "75-1"
+     },
+     "title": "전설의 쿠폰을 쓰다",
+     "txt": "제3식당 계산대. 쿠폰을 내민다. 직원이 쿠폰을 보더니 놀란다. \"어머, 전설 등급이네요.\" 식판에 반찬이 똑같이 담긴다. 그런데 직원이 계란후라이를 하나 더 얹어 준다. \"전설 등급이니까요.\" 확률표에 없던 보상이다.",
+     "en": {
+      "title": "Using the Legendary Coupon",
+      "txt": "The Cafeteria 3 counter. You hand over the coupon. The staffer looks surprised. \"Oh my, it's legendary tier.\" The tray gets the same side dishes. But the staffer adds an extra fried egg. \"Because it's legendary.\" A reward that wasn't on the odds table."
+     }
+    },
+    {
+     "at": {
+      "key": "SU"
+     },
+     "title": "상자를 만든 사람들",
+     "txt": "상자 뒤에 '뽑기 연구회' 동아리 부스. 회장이 웃는다. \"뽑기에서 진짜 즐거운 건 열기 직전의 두근거림이잖아. 그것만 남기고 나머지는 학식으로 바꿨어. 아무도 돈을 잃지 않고, 모두가 밥을 먹지.\" 부스에 '오늘 뽑힌 학식 쿠폰: 1,204장' 이라는 숫자가 걸려 있다.",
+     "choices": [
+      {
+       "label": "동아리에 가입한다 (회비: 학식 쿠폰 1장)",
+       "txt": "쿠폰을 내자 회원증이 나온다. 회원증 뒷면에도 확률표가 있다. '이 회원증이 진짜일 확률: 100%'.",
+       "fx": {
+        "xp": 10,
+        "rep": 1
+       },
+       "memo": "뽑기 연구회에 학식 쿠폰으로 가입했다.",
+       "en": {
+        "label": "Join the club (dues: 1 cafeteria coupon)",
+        "txt": "You hand over the coupon and get a membership card. Its back has an odds table too: 'Chance this card is real: 100%'.",
+        "memo": "Joined the Lucky Draw Society with a cafeteria coupon."
+       }
+      },
+      {
+       "label": "\"정직한 뽑기, 최고예요\"",
+       "txt": "회장이 감동해 쿠폰을 한 장 더 준다. 물론 학식 쿠폰이다.",
+       "fx": {
+        "xp": 10,
+        "item": "pd_coupon"
+       },
+       "en": {
+        "label": "\"Honest loot boxes are the best\"",
+        "txt": "Moved, the president hands you another coupon. A cafeteria coupon, of course."
+       }
+      }
+     ],
+     "en": {
+      "title": "The People Behind the Box",
+      "txt": "Behind the box, a 'Lucky Draw Society' club booth. The president smiles. \"The fun part of a draw is the thrill right before opening, right? We kept that and swapped everything else for cafeteria food. Nobody loses money, everyone eats.\" A sign reads 'Cafeteria coupons drawn today: 1,204'."
+     }
+    }
+   ],
+   "reward": {
+    "xp": 30,
+    "title": "확률표를 읽는 자",
+    "badge": [
+     "lg_pd_lootbox",
+     "학식 쿠폰 100%"
+    ],
+    "memory": {
+     "t": "정직한 확률표",
+     "txt": "무지개 빛 연출 끝에 나온 건 늘 학식 쿠폰이었다.",
+     "en": {
+      "t": "An Honest Odds Table",
+      "txt": "At the end of every rainbow effect was always a cafeteria coupon."
+     }
+    },
+    "en": {
+     "title": "One Who Reads the Odds",
+     "badge": [
+      "lg_pd_lootbox",
+      "Cafeteria Coupon 100%"
+     ]
+    }
+   },
+   "en": {
+    "name": "Gwanak Lucky Box (Odds Disclosed)",
+    "cat": "Game Parody",
+    "teaser": "A free lucky box appeared at the Student Union. There's an odds table posted, and it's a bit strange.",
+    "lore": "(Made-up story, a joke that never takes real money) The Gwanak Lucky Box's odds table was honest: Cafeteria Coupon 100%. Legendary-tier effects, rainbow lights, epic sound. And a cafeteria coupon. The club that made it has the motto 'Keep the thrill of the draw, make the rest cafeteria food.' Club dues are paid in cafeteria coupons.",
+    "src": "Made-up story. No real payment or money at all, and it costs 0 won in-game too. A joke poking fun at loot boxes."
+   }
+  }
+ ],
+ "events": [
+  {
+   "id": "pd_ev_survey",
+   "t": "야생의 설문조사원이 나타났다!",
+   "b": "길 한가운데, 태블릿을 든 학생이 앞을 막아선다. \"잠깐 설문 하나만요! 5분이면 돼요!\" 배경 음악이 바뀐 것 같다.",
+   "roles": [
+    "student",
+    "grad",
+    "staff"
+   ],
+   "when": {
+    "h": [
+     10,
+     18
+    ],
+    "chance": 0.3
+   },
+   "ch": [
+    {
+     "label": "싸운다 (설문에 응한다)",
+     "out": [
+      {
+       "p": 0.6,
+       "txt": "효과는 굉장했다! 기프티콘을 얻었다. 5분은 15분이었다.",
+       "fx": {
+        "xp": 10,
+        "pay": 3000
+       },
+       "en": {
+        "txt": "It's super effective! You got a gift voucher. Five minutes was fifteen."
+       }
+      },
+      {
+       "txt": "문항이 47개였다. 당신은 기절했다. 기프티콘은 받았다.",
+       "fx": {
+        "xp": 10,
+        "st": -10,
+        "pay": 3000
+       },
+       "en": {
+        "txt": "There were 47 questions. You fainted. You did get the voucher."
+       }
+      }
+     ],
+     "en": {
+      "label": "Fight (take the survey)"
+     }
+    },
+    {
+     "label": "도망친다",
+     "out": [
+      {
+       "p": 0.5,
+       "txt": "무사히 도망쳤다!",
+       "fx": {
+        "st": -3
+       },
+       "en": {
+        "txt": "Got away safely!"
+       }
+      },
+      {
+       "txt": "도망칠 수 없다! 상대는 학과 동기였다.",
+       "fx": {
+        "rep": 1
+       },
+       "en": {
+        "txt": "Can't escape! It was a classmate from your department."
+       }
+      }
+     ],
+     "en": {
+      "label": "Run"
+     }
+    }
+   ],
+   "en": {
+    "t": "A Wild Survey Taker Appeared!",
+    "b": "In the middle of the path, a student with a tablet blocks your way. \"Just one quick survey! Only five minutes!\" The background music seems to change."
+   }
+  },
+  {
+   "id": "pd_ev_box",
+   "t": "관악 행운 상자 출장 판매",
+   "b": "뽑기 연구회가 길거리 부스를 열었다. '0원. 확률 공개. 결과: 학식 쿠폰.'",
+   "roles": [
+    "student",
+    "grad",
+    "staff",
+    "prof"
+   ],
+   "when": {
+    "h": [
+     11,
+     15
+    ],
+    "chance": 0.25
+   },
+   "ch": [
+    {
+     "label": "연다",
+     "out": [
+      {
+       "p": 0.34,
+       "txt": "무지개 빛! 전설 등급! 학식 쿠폰!",
+       "fx": {
+        "xp": 8,
+        "item": "pd_coupon"
+       },
+       "en": {
+        "txt": "Rainbow light! Legendary tier! Cafeteria coupon!"
+       }
+      },
+      {
+       "p": 0.5,
+       "txt": "보라 빛! 희귀 등급! 학식 쿠폰!",
+       "fx": {
+        "xp": 6,
+        "item": "pd_coupon"
+       },
+       "en": {
+        "txt": "Purple light! Rare tier! Cafeteria coupon!"
+       }
+      },
+      {
+       "txt": "파란 빛. 일반 등급. 학식 쿠폰. 맛은 똑같다.",
+       "fx": {
+        "xp": 4,
+        "item": "pd_coupon"
+       },
+       "en": {
+        "txt": "Blue light. Common tier. Cafeteria coupon. Tastes the same."
+       }
+      }
+     ],
+     "en": {
+      "label": "Open it"
+     }
+    },
+    {
+     "label": "확률표만 구경한다",
+     "out": [
+      {
+       "txt": "확률표가 너무 정직해서 감동했다.",
+       "fx": {
+        "xp": 5
+       },
+       "en": {
+        "txt": "The odds table was so honest you were moved."
+       }
+      }
+     ],
+     "en": {
+      "label": "Just look at the odds table"
+     }
+    }
+   ],
+   "en": {
+    "t": "Gwanak Lucky Box: Pop-up",
+    "b": "The Lucky Draw Society set up a street booth. '0 won. Odds disclosed. Result: cafeteria coupon.'"
+   }
+  },
+  {
+   "id": "pd_ev_achieve",
+   "t": "업적 달성: 계단 100개",
+   "b": "오늘 오른 계단이 100개를 넘었다. 머릿속에 '띠링' 하는 소리와 함께 업적 창이 뜬다. 업적 점수: 5. 다리 근육: 비명.",
+   "roles": [
+    "student",
+    "grad",
+    "staff",
+    "prof",
+    "hiker"
+   ],
+   "when": {
+    "chance": 0.2
+   },
+   "ch": [
+    {
+     "label": "업적 화면을 캡처한다",
+     "out": [
+      {
+       "txt": "친구에게 보냈다. 친구는 계단 300개 업적을 보냈다. 공대생이었다.",
+       "fx": {
+        "xp": 8
+       },
+       "en": {
+        "txt": "You send it to a friend. They send back a 300-stairs achievement. An engineering student."
+       }
+      }
+     ],
+     "en": {
+      "label": "Screenshot the achievement"
+     }
+    },
+    {
+     "label": "엘리베이터를 찾는다",
+     "out": [
+      {
+       "txt": "업적 '편리함의 추구'를 달성했다.",
+       "fx": {
+        "st": 8
+       },
+       "en": {
+        "txt": "Achievement 'Pursuit of Convenience' unlocked."
+       }
+      }
+     ],
+     "en": {
+      "label": "Look for an elevator"
+     }
+    }
+   ],
+   "en": {
+    "t": "Achievement Unlocked: 100 Stairs",
+    "b": "You've climbed over 100 stairs today. A 'ding' in your head and an achievement window pops up. Achievement points: 5. Leg muscles: screaming."
+   }
+  },
+  {
+   "id": "pd_ev_unskip",
+   "t": "이 대화는 건너뛸 수 없습니다",
+   "b": "복도에서 만난 선배가 이야기를 시작한다. \"내가 신입생 때 말이야...\" 화면 구석 건너뛰기 버튼이 회색이다.",
+   "roles": [
+    "student",
+    "grad"
+   ],
+   "when": {
+    "chance": 0.2
+   },
+   "ch": [
+    {
+     "label": "끝까지 듣는다",
+     "out": [
+      {
+       "p": 0.5,
+       "txt": "의외로 꿀팁이 있었다. 3층 화장실이 제일 깨끗하다.",
+       "fx": {
+        "xp": 12,
+        "rep": 1
+       },
+       "en": {
+        "txt": "Surprisingly, there was a great tip. The third-floor restroom is the cleanest."
+       }
+      },
+      {
+       "txt": "40분짜리였다. 결말은 '그래서 나도 몰라'.",
+       "fx": {
+        "xp": 6,
+        "st": -5
+       },
+       "en": {
+        "txt": "It lasted 40 minutes. The ending: 'So I don't know either.'"
+       }
+      }
+     ],
+     "en": {
+      "label": "Listen to the end"
+     }
+    },
+    {
+     "label": "버튼을 연타한다",
+     "out": [
+      {
+       "txt": "연타할수록 선배 말이 빨라진다. 내용은 그대로다.",
+       "fx": {
+        "xp": 5
+       },
+       "en": {
+        "txt": "The more you mash, the faster the senior talks. The content stays the same."
+       }
+      }
+     ],
+     "en": {
+      "label": "Mash the button"
+     }
+    }
+   ],
+   "en": {
+    "t": "This Dialogue Cannot Be Skipped",
+    "b": "A senior you meet in the hallway begins a story. \"Back when I was a freshman...\" The skip button in the corner is grayed out."
+   }
+  }
+ ],
+ "apparitions": [
+  {
+   "id": "ap_pd_pigeon",
+   "at": {
+    "key": "JAHA",
+    "r": 50
+   },
+   "look": "light",
+   "label": "!",
+   "title": "머리 위에 느낌표가 뜬 비둘기",
+   "once": "day",
+   "txt": "비둘기 머리 위에 노란 느낌표가 떠 있다. 말을 걸어 본다. \"구구.\" 퀘스트 내용: 과자 부스러기 1개 모아 오기. 보상: 구구.",
+   "hint": "자하연 근처에 퀘스트를 주는 새가 있다는데...",
+   "fx": {
+    "xp": 8
+   },
+   "en": {
+    "title": "A Pigeon with an Exclamation Mark",
+    "txt": "A yellow exclamation mark hovers over a pigeon. You talk to it. \"Coo.\" Quest: bring 1 cookie crumb. Reward: coo.",
+    "hint": "They say a bird near Jahayeon gives quests..."
+   }
+  },
+  {
+   "id": "ap_pd_tpose",
+   "at": {
+    "dong": "301",
+    "r": 40
+   },
+   "look": "figure",
+   "label": "T",
+   "title": "팔을 쫙 편 채 굳은 학생",
+   "when": {
+    "night": true
+   },
+   "once": "day",
+   "txt": "공학관 앞에 양팔을 수평으로 쫙 편 채 굳어 있는 사람. 애니메이션이 안 불러와진 줄 알았는데, 그냥 스트레칭 중인 대학원생이었다. 일곱 시간째 코딩 끝의 스트레칭.",
+   "hint": "밤, 공학관 앞에 이상한 자세의 사람이 있다는데...",
+   "fx": {
+    "xp": 10
+   },
+   "en": {
+    "title": "A Student Frozen with Arms Out",
+    "txt": "Someone frozen by the engineering building, arms straight out sideways. You thought their animation failed to load, but it's a grad student stretching. The stretch after seven hours of coding.",
+    "hint": "At night, someone strikes a strange pose outside the engineering building..."
+   }
+  },
+  {
+   "id": "ap_pd_merchant",
+   "at": {
+    "hike": "yaksu",
+    "r": 30
+   },
+   "look": "figure",
+   "label": "$",
+   "title": "산중 떠돌이 상인",
+   "once": "day",
+   "txt": "약수터 옆, 커다란 배낭을 멘 사람이 속삭인다. \"뭘 사겠나?\" 배낭을 열자 오이 한 개, 귤 두 개, 초코바 하나. 그냥 등산객의 간식이었다. 귤 하나를 얻었다.",
+   "hint": "약수터에 수상한 상인이 있다는데...",
+   "fx": {
+    "xp": 8,
+    "st": 10
+   },
+   "en": {
+    "title": "The Wandering Mountain Merchant",
+    "txt": "By the spring, someone with a huge backpack whispers, \"What're you buying?\" The pack opens: one cucumber, two tangerines, one chocolate bar. Just a hiker's snacks. You got a tangerine.",
+    "hint": "They say there's a suspicious merchant at the mountain spring..."
+   }
+  },
+  {
+   "id": "ap_pd_clip",
+   "at": {
+    "dong": "62",
+    "r": 40
+   },
+   "look": "ghost",
+   "label": "?",
+   "title": "벽에 낀 학생",
+   "when": {
+    "h": [
+     22,
+     3
+    ]
+   },
+   "once": "day",
+   "txt": "도서관 벽에 반쯤 파묻힌 사람이 보인다. 버그인가? 가까이 가 보니 벽에 기대 선 채 잠든 학생이 기둥 그림자에 가려진 것이었다. 깨우지 않기로 한다.",
+   "hint": "밤늦게 도서관 벽 속에 사람이 있다는데...",
+   "fx": {
+    "xp": 10
+   },
+   "en": {
+    "title": "The Student Stuck in the Wall",
+    "txt": "Someone appears half-buried in the library wall. A clipping bug? Up close, it's a student asleep standing against the wall, hidden in a pillar's shadow. You decide not to wake them.",
+    "hint": "Late at night, there's someone inside the library wall..."
+   }
+  }
+ ],
+ "eggs": [
+  {
+   "id": "egg_pd_save",
+   "name": "반짝이는 벤치",
+   "hint": "자하연 벤치에 오래 앉아 있으면 무언가 반짝인다는데.",
+   "at": {
+    "area": "자하연",
+    "r": 40
+   },
+   "stay": 20,
+   "txt": "벤치 위에 작은 빛이 맴돈다. '진행 상황을 저장하시겠습니까?' 예를 누르기도 전에 사라진다. 원래 자동 저장이다. 그래도 마음이 놓인다.",
+   "fx": {
+    "xp": 15,
+    "item": "pd_savepoint"
+   },
+   "en": {
+    "name": "The Glowing Bench",
+    "hint": "Sit long enough on a Jahayeon bench and something sparkles.",
+    "txt": "A small light hovers over the bench. 'Save your progress?' It vanishes before you can press Yes. It's auto-save anyway. Still, you feel reassured."
+   }
+  },
+  {
+   "id": "egg_pd_wall",
+   "name": "보이지 않는 벽",
+   "hint": "관악산 꼭대기에서 더 가려고 하면...",
+   "at": {
+    "hike": "top",
+    "r": 30
+   },
+   "stay": 15,
+   "txt": "앞으로 걸어가려는데 무언가에 부딪힌 느낌. 아무것도 없다. 바람이 말한다. '여기서부터는 아직 안 만들었어.' 아니, 그냥 바위였다.",
+   "fx": {
+    "xp": 20
+   },
+   "en": {
+    "name": "The Invisible Wall",
+    "hint": "Try to go further from the summit of Gwanaksan...",
+    "txt": "You try to walk forward and bump into something. There's nothing there. The wind says, 'We haven't built past here yet.' No, it was just a rock."
+   }
+  },
+  {
+   "id": "egg_pd_npc",
+   "name": "나는 NPC인가",
+   "code": "npc",
+   "hint": "어디서든 세 글자. 자기가 누구인지 묻는 말.",
+   "txt": "화면 구석에 작은 글씨가 뜬다. '확인 결과: 당신은 NPC가 아닙니다. 아마도.' 지나가던 학생이 같은 대사를 반복한다. 그 학생은 좀 의심스럽다.",
+   "fx": {
+    "xp": 10
+   },
+   "en": {
+    "name": "Am I an NPC?",
+    "hint": "Three letters, anywhere. Asking who you really are.",
+    "txt": "Small text appears in a corner: 'Verified: you are not an NPC. Probably.' A passing student repeats the same line. That student is a little suspicious."
+   }
+  },
+  {
+   "id": "egg_pd_levelup",
+   "name": "팡파르",
+   "code": "levelup",
+   "at": {
+    "area": "대운동장",
+    "r": 80
+   },
+   "hint": "대운동장에서 성장했다고 외쳐 봐(영어로).",
+   "txt": "어디선가 팡파르가 울린다. 몸에서 빛이 난다. 아무 능력치도 오르지 않았다. 기분만 레벨업했다. 그것도 중요하다.",
+   "fx": {
+    "xp": 15,
+    "st": 10
+   },
+   "en": {
+    "name": "Fanfare",
+    "hint": "Shout that you've grown, at the main field (in English).",
+    "txt": "A fanfare sounds from somewhere. You glow. No stats went up. Only your mood leveled up. That matters too."
+   }
+  },
+  {
+   "id": "egg_pd_patch",
+   "name": "패치 노트",
+   "code": "patch",
+   "at": {
+    "dong": "60"
+   },
+   "hint": "행정관 앞에서 업데이트 내역을 요청해 봐(영어 다섯 글자).",
+   "txt": "행정관 게시판에 종이가 붙는다. '패치 노트: 셔틀 대기열 버그 수정 (실패). 학식 제육 등장 확률 상향 (소문). 계단 개수 조정 없음 (영원히). 알려진 문제: 월요일.'",
+   "fx": {
+    "xp": 15
+   },
+   "en": {
+    "name": "Patch Notes",
+    "hint": "Request the update log in front of the Administration Building (five English letters).",
+    "txt": "A notice appears on the board: 'Patch notes: Fixed shuttle queue bug (failed). Increased spicy pork drop rate (rumor). No change to stair count (ever). Known issues: Mondays.'"
+   }
+  },
+  {
+   "id": "egg_pd_respawn",
+   "name": "부활 지점",
+   "code": "respawn",
+   "at": {
+    "key": "BUDLE"
+   },
+   "hint": "버들골에서 다시 태어나는 말을 쳐 봐(영어).",
+   "txt": "잔디 위에 동그란 빛 고리가 생긴다. 당신이 그 위에 서자 '부활 지점이 설정되었습니다.' 버들골에서 쓰러지면 버들골에서 일어난다. 버들골이니까 괜찮다.",
+   "fx": {
+    "xp": 10,
+    "st": 15
+   },
+   "en": {
+    "name": "Respawn Point",
+    "hint": "Type the word for being reborn at Beodeulgol (in English).",
+    "txt": "A ring of light forms on the grass. Step on it: 'Respawn point set.' Fall at Beodeulgol and you rise at Beodeulgol. It's Beodeulgol, so that's fine."
+   }
+  },
+  {
+   "id": "egg_pd_skip",
+   "name": "건너뛸 수 없는 대화",
+   "code": "skip",
+   "at": {
+    "key": "GATE"
+   },
+   "hint": "정문에서 넘기고 싶은 마음을 쳐 봐(영어 네 글자).",
+   "txt": "멀리서 안내 선배의 목소리. \"건너뛰기를 원했구나! 그럼 건너뛰기에 대해...\" 당신은 이미 뛰고 있다.",
+   "fx": {
+    "xp": 10
+   },
+   "en": {
+    "name": "Unskippable Dialogue",
+    "hint": "At the main gate, type your wish to move on (four English letters).",
+    "txt": "From afar, the guide's voice: \"You want to skip! Then let me tell you about skipping...\" You're already running."
+   }
+  }
+ ],
+ "chatter": [
+  {
+   "lines": [
+    "정문 안내 선배 만났어? 숨 쉬는 법까지 설명해 주더라.",
+    "학생회관 선배가 도토리 열 개 모아 오래. 근데 꼭 하나가 모자라.",
+    "도서관 게이트에 학생증 꽂힌 거 봤어? 아무도 못 뽑아.",
+    "기말 끝났다고 좋아했는데 추가시험 공지 떴어. 2페이즈래.",
+    "명예교수님 수레 호위하면 오리 전부한테 인사하는 걸 지켜봐야 돼.",
+    "3층 프린터 소식 들었어? F 눌러야지.",
+    "수강신청 0.9초 찍었는데 대기 412번이었어. 입력은 완벽했다고.",
+    "정문 쉼터 어르신이 맑은 날 우산 주셨는데, 오후에 진짜 비 왔어.",
+    "행운 상자 열었는데 무지개 빛 나오더니 학식 쿠폰이었어.",
+    "확률표에 학식 쿠폰 100퍼센트라고 써 있는데 왜 다들 두근거리는 거야.",
+    "자하연 벤치에 오래 앉아 있으면 저장되는 느낌이 들어.",
+    "방금 비둘기한테 퀘스트 받았어. 보상이 '구구'래.",
+    "공학관 앞에 팔 쫙 편 사람 있던데 버그 아니고 스트레칭이래.",
+    "우리 학과 계단은 업적 점수 주면 좋겠다.",
+    "약수터 상인이 '뭘 사겠나' 해서 봤더니 오이였어.",
+    "선배 이야기는 건너뛰기 버튼이 회색이야.",
+    "관악산 꼭대기에서 더 가려니까 보이지 않는 벽이 있대. 그냥 낭떠러지야. 가지 마.",
+    "오늘 셔틀은 리스폰 주기가 길다.",
+    "학식 줄은 서버 대기열보다 빨리 줄어. 그게 학식의 힘이야.",
+    "오늘 패치 노트: 월요일 너프 없음.",
+    "방금 '레벨업' 소리 들린 거 나만 그래?"
+   ],
+   "en": {
+    "lines": [
+     "Met the gate guide? They even explained how to breathe.",
+     "The Student Union senior wants ten acorns. There's always one missing.",
+     "Seen the ID stuck in the library gate? No one can pull it out.",
+     "I was celebrating the end of finals and then the makeup exam notice dropped. Phase two.",
+     "If you escort the emeritus professor's cart, you watch them greet every single duck.",
+     "Heard about the third-floor printer? Press F.",
+     "I hit 0.9 seconds on registration and got queue position 412. My input was perfect, though.",
+     "The elder at the gate shelter gave me an umbrella on a sunny day, and it actually rained that afternoon.",
+     "Opened the lucky box, got a rainbow effect, and then a cafeteria coupon.",
+     "The odds table literally says cafeteria coupon 100 percent. Why is everyone so excited?",
+     "Sit on a Jahayeon bench long enough and it feels like you've saved.",
+     "Just got a quest from a pigeon. The reward is 'coo'.",
+     "There was someone with arms straight out in front of engineering. Not a bug, just stretching.",
+     "I wish our department's stairs gave achievement points.",
+     "The spring merchant asked what I was buying, and it was a cucumber.",
+     "Senior stories have a grayed-out skip button.",
+     "They say there's an invisible wall past the summit. It's just a cliff. Don't go.",
+     "The shuttle's respawn timer is long today.",
+     "The cafeteria line moves faster than the server queue. That's the power of the cafeteria.",
+     "Today's patch notes: no nerf to Mondays.",
+     "Did anyone else just hear a 'level up' sound?"
+    ]
+   }
+  }
+ ],
+ "en": {
+  "name": "Game Trope Parodies",
+  "about": "Over-explaining guide, self-aware fetch quest, legendary student ID, finals phase two, slow escort, printer memorial, registration speedrun, shelter umbrella, honest loot box. All made up."
+ }
+}

@@ -614,6 +614,10 @@
     "barefoot": {
      "n": "맨발 영감님? 셔틀 타라고 해도 안 타. 걷는 게 더 빠르대. …근데 진짜 더 빨라. 셔틀이 오르막에서 지는 건 그 양반뿐이야.",
      "en": "The barefoot old man? Won't ride the bus. Says walking is faster. ...And it is. He's the only person who beats the shuttle uphill."
+    },
+    "keys": {
+     "n": "짤랑짤랑 그 양반? 셔틀 탈 때도 열쇠 소리 때문에 기사가 '문 열어 드려요?' 해. 셔틀 문은 원래 열려 있는데.",
+     "en": "Mr. Jingle-jangle? The driver hears his keys and asks 'Shall I open the door?' The bus door's already open."
     }
    }
   },
@@ -1046,6 +1050,10 @@
     "fossil": {
      "n": "그 복학생 학생 말이죠. 제가 맡아 둔 자리가 있는데 오지를 않습니다. 이십 년째입니다. 의자가 기다립니다.",
      "en": "Ah, that returning student. I've been saving him a seat. He hasn't come. Twenty years now. The chair waits."
+    },
+    "keys": {
+     "n": "열쇠왕 선생은 제 오랜 이웃입니다. 그분이 문을 열고 제가 자리를 찾았지요. 아침 6시의 동맹이었습니다.",
+     "en": "The Key King is an old neighbor. He opened the doors, I found the seats. The 6 AM alliance."
     }
    }
   },
@@ -1320,6 +1328,10 @@
     "barefoot": {
      "n": "맨발 할아버지? 내가 처음 입학했을 때도 맨발이셨어. 그때부터 발바닥이 학점보다 단단하셨지.",
      "en": "The barefoot grandpa? He was barefoot when I first enrolled. His soles have always been tougher than my GPA."
+    },
+    "keys": {
+     "n": "열쇠왕 아저씨한테 아직 동아리방 열쇠 있어. 그 동아리가 뭐였는지는 둘 다 기억 못 해.",
+     "en": "The Key King and I both have keys to a club room. Neither of us remembers what the club was."
     }
    }
   },
@@ -2184,6 +2196,307 @@
     "duck": {
      "n": "오리 통역사 아가씨가 그러는데 오리들도 맨발이래. 동지야, 동지.",
      "en": "The duck interpreter says ducks are barefoot too. Comrades. All of us."
+    }
+   }
+  },
+  {
+   "id": "keys",
+   "name": {
+    "n": "열쇠왕",
+    "en": "The Key King"
+   },
+   "tag": {
+    "n": "짤랑짤랑",
+    "en": "Jingle jangle"
+   },
+   "hintE": {
+    "n": "열쇠 꾸러미 소리 듣기",
+    "en": "Listen to the key ring"
+   },
+   "emoji": "🔑",
+   "anim": "shake",
+   "look": {
+    "kind": "admin",
+    "top": "#46523a",
+    "bot": "#2e3440",
+    "extra": [
+     "gray",
+     "vest",
+     "lanyard",
+     "cap"
+    ],
+    "hatc": "#2b2f3a"
+   },
+   "haunts": [
+    {
+     "at": "b:60",
+     "h": [
+      9,
+      12
+     ],
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "at": "b:73",
+     "h": [
+      14,
+      17
+     ],
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "at": "b:70",
+     "h": [
+      11,
+      15
+     ],
+     "days": [
+      5
+     ]
+    }
+   ],
+   "hint": {
+    "n": "행정관 앞에서 열쇠 꾸러미를 흔들어 대답하는 퇴직한 아저씨가 있다던데. 오후엔 문화관, 토요일엔 박물관.",
+    "en": "Outside the Administration Building, a retired man answers questions by jingling a huge key ring. Afternoons at the Culture Hall, Saturdays at the Museum."
+   },
+   "intro": {
+    "n": "짤랑. (안녕.) 짤랑짤랑. (나는 열쇠왕.) 짤랑짤랑짤랑… (관악의 모든 문을 열 수 있지. 딱 하나만 빼고.)",
+    "en": "Jingle. (Hello.) Jingle jingle. (I am the Key King.) Jingle jingle jingle... (I can open every door on campus. All except one.)"
+   },
+   "calls": [
+    {
+     "n": "짤랑 (거기 문 잠겼어)",
+     "en": "Jingle (that door's locked)"
+    },
+    {
+     "n": "짤랑짤랑 (나한텐 안 잠겼지만)",
+     "en": "Jingle jingle (not to me, though)"
+    },
+    {
+     "n": "열쇠 412개. 문은 413개",
+     "en": "412 keys. 413 doors"
+    },
+    {
+     "n": "짤랑… (열쇠 하나가 모자라…)",
+     "en": "Jingle... (one key short...)"
+    }
+   ],
+   "greet": [
+    [
+     {
+      "n": "짤랑. (나는 삼십오 년 동안 캠퍼스 열쇠를 지켰지.) 짤랑짤랑. (퇴직할 때 반납하라는데 못 했어. 정이 들어서.)",
+      "en": "Jingle. (I kept the campus keys for thirty-five years.) Jingle jingle. (They asked me to return them when I retired. Couldn't. Got attached.)"
+     },
+     {
+      "n": "짤랑. 아, 그냥 말로 할게. 짤랑으로 하면 다들 못 알아들어. 근데 짤랑이 더 편해.",
+      "en": "Jingle. Oh, I'll just talk. Nobody understands jingle. Jingle's more comfortable though."
+     }
+    ],
+    [
+     {
+      "n": "짤랑짤랑! (반가워!) 이 열쇠는 1983년 화장실 열쇠야. 그 화장실은 없어졌는데 열쇠는 남았지.",
+      "en": "Jingle jingle! (Good to see you!) This one's a 1983 restroom key. The restroom's gone. The key remains."
+     },
+     {
+      "n": "누가 연구실에 열쇠 두고 나오면 나한테 전화했어. 이제는 다들 카드 찍더라. 짤랑… (외로워.)",
+      "en": "People used to call me when they locked themselves out. Now it's all key cards. Jingle... (Lonely.)"
+     }
+    ],
+    [
+     {
+      "n": "짤랑짤랑짤랑. (세 번은 '친구'라는 뜻이야.) 이제 알아듣지?",
+      "en": "Jingle jingle jingle. (Three means 'friend'.) You're getting it now, right?"
+     },
+     {
+      "n": "열쇠마다 이야기가 있어. 이건 대운동장 창고, 이건 옛날 방송실, 이건… 기억 안 나. 그래도 버리면 안 돼. 어디 하나는 열릴 거야.",
+      "en": "Every key has a story. Sports field shed. Old broadcast room. This one... no idea. Can't throw it out though. It opens something somewhere."
+     }
+    ],
+    [
+     {
+      "n": "짤랑. (너는 내 마지막 열쇠 같은 친구야.) 오글거리지? 짤랑. (나도.)",
+      "en": "Jingle. (You're like my last key, friend.) Cheesy? Jingle. (I agree.)"
+     },
+     {
+      "n": "열쇠를 몇 개 너한테 물려주고 싶은데, 대부분 지금은 안 맞아. 마음만 받아.",
+      "en": "I'd like to pass some keys down to you, but most don't fit anything anymore. Take the sentiment."
+     }
+    ]
+   ],
+   "react": {
+    "rain": [
+     {
+      "n": "비 오면 열쇠가 녹슬까 봐 품에 안고 다녀. 짤랑. (따뜻해.)",
+      "en": "When it rains I hug the keys so they won't rust. Jingle. (Warm.)"
+     }
+    ],
+    "night": [
+     {
+      "n": "밤엔 문이 다 잠기지. 그 소리가 좋아. 철컥. 하루 끝.",
+      "en": "At night every door locks. I love that sound. Click. Day's done."
+     }
+    ],
+    "exam": [
+     {
+      "n": "시험 기간엔 빈 강의실 문 열어 달라는 부탁이 많았지. 지금은 못 해 줘. 퇴직했으니까. 짤랑… (미안.)",
+      "en": "During exams, everyone used to beg me to unlock empty lecture rooms. Can't now. Retired. Jingle... (Sorry.)"
+     }
+    ],
+    "role:staff": [
+     {
+      "n": "교직원이구나! 짤랑짤랑! (후배!) 카드키 잃어버리면 나한테 와. 나는 못 열지만 위로는 해 줄게.",
+      "en": "Staff! Jingle jingle! (Junior colleague!) Lose your key card, come see me. I can't open it, but I'll console you."
+     }
+    ],
+    "role:prof": [
+     {
+      "n": "교수님 연구실 3층 맞죠? 그 문, 아래를 살짝 들고 돌려야 열려요. 삼십 년째 그래요.",
+      "en": "Your office is on the third floor, right, Professor? That door, you lift it slightly and turn. Been that way for thirty years."
+     }
+    ]
+   },
+   "gift": {
+    "label": {
+     "n": "열쇠고리 하나 사 드리기",
+     "en": "Buy him a keychain"
+    },
+    "cost": 1200,
+    "thanks": [
+     {
+      "n": "짤랑짤랑짤랑짤랑! (네 번은 '감동'이야.) 이 열쇠고리엔 아무 열쇠도 안 달 거야. 너무 예뻐서.",
+      "en": "Jingle jingle jingle jingle! (Four means 'touched'.) I won't put any keys on it. Too pretty."
+     },
+     {
+      "n": "열쇠고리 413번째. 이제 열쇠보다 고리가 하나 많아졌어.",
+      "en": "Keychain number 413. Now I have one more ring than I have keys."
+     }
+    ]
+   },
+   "quest": {
+    "kind": "visit",
+    "emoji": "🗝️",
+    "minLv": 1,
+    "offer": {
+     "n": "마지막 열쇠의 수수께끼",
+     "en": "The mystery of the last key"
+    },
+    "again": {
+     "n": "열쇠 순찰 같이 돌기",
+     "en": "Do a key patrol with him"
+    },
+    "locked": {
+     "n": "짤랑. (이건 친구한테만 말해 주는 얘기야.) 좀 더 놀러 와.",
+     "en": "Jingle. (This story is for friends only.) Come by a few more times."
+    },
+    "start": {
+     "n": "짤랑. 열쇠 412개, 문은 413개. 열쇠가 없는 문이 딱 하나 있어. 그게 어디인지 나도 몰라. 박물관, 규장각, 체육관 문에 이 꾸러미를 대 봐. 다 맞으면, 남은 하나가 어디인지 감이 올 거야.",
+     "en": "Jingle. 412 keys, 413 doors. There's exactly one door without a key. I don't know which. Try this ring on the Museum, Kyujanggak, and the Gymnasium. If they all fit, you'll figure out the last one."
+    },
+    "steps": [
+     {
+      "at": "b:70",
+      "label": {
+       "n": "박물관 문에 열쇠 대 보기",
+       "en": "Try the keys at the Museum"
+      },
+      "arrive": {
+       "n": "꾸러미를 대자 열쇠 하나가 저절로 빛나는 것 같다. 기분 탓이다. 그래도 맞는다. 철컥.",
+       "en": "As you raise the ring, one key seems to glow. It doesn't. But it fits. Click."
+      }
+     },
+     {
+      "at": "b:103",
+      "label": {
+       "n": "규장각 문에 열쇠 대 보기",
+       "en": "Try the keys at Kyujanggak"
+      },
+      "arrive": {
+       "n": "가장 오래돼 보이는 열쇠가 맞는다. 꼬리표에 '규장각, 조심히'라고 적혀 있다. 조심히 돌렸다.",
+       "en": "The oldest-looking key fits. Its tag reads 'Kyujanggak. Gently.' You turn it gently."
+      }
+     },
+     {
+      "at": "b:71",
+      "label": {
+       "n": "체육관 문에 열쇠 대 보기",
+       "en": "Try the keys at the Gymnasium"
+      },
+      "arrive": {
+       "n": "농구공 그림 꼬리표 열쇠가 맞는다. 문 안에서 공 튀는 소리가 난다. 아무도 없는데. 못 들은 척했다.",
+       "en": "The key with the basketball tag fits. A ball bounces somewhere inside. Nobody's there. You pretend you didn't hear."
+      }
+     },
+     {
+      "at": "poi:^노천강당$",
+      "r": 30,
+      "label": {
+       "n": "노천강당에서 남은 문 찾기",
+       "en": "Look for the last door at the Open-air Amphitheater"
+      },
+      "arrive": {
+       "n": "노천강당 한가운데 섰다. 문을 찾았다. 계단, 하늘, 바람, 그리고… 문이 없다. 열쇠가 있을 수가 없는 문. 꾸러미가 처음으로 조용하다.",
+       "en": "You stand in the middle of the amphitheater, searching for the door. Steps, sky, wind, and... no door. A door no key could ever open. For the first time, the ring is silent."
+      }
+     }
+    ],
+    "end": {
+     "n": "…노천강당? 문이 없다고? 짤랑. 짤랑짤랑. 하하하! 삼십오 년! 삼십오 년 동안 열쇠를 못 만든 문이 문이 없어서였다니! 열쇠가 필요 없는 문이었어. 늘 열려 있었던 거야. 이거 받아. 꾸러미에서 하나 뺐어. 어디에도 안 맞는 열쇠. 이제 413개 중 하나는 네 거야.",
+     "en": "...The amphitheater? No door? Jingle. Jingle jingle. HA! Thirty-five years! Thirty-five years I couldn't make a key for a door that doesn't exist! It never needed a key. It was always open. Here, I took one off the ring. A key that fits nothing. One of the 413 is yours now."
+    },
+    "endAgain": {
+     "n": "순찰 끝! 짤랑짤랑. (수고했어.) 오늘도 노천강당은 열려 있었지? 다행이야.",
+     "en": "Patrol complete! Jingle jingle. (Good work.) The amphitheater was open today too, right? Good."
+    },
+    "reward": {
+     "xp": 180,
+     "pay": 4130,
+     "title": {
+      "n": "문 없는 문의 열쇠지기",
+      "en": "Keeper of the Doorless Door"
+     },
+     "keep": {
+      "n": {
+       "n": "아무 데도 안 맞는 열쇠",
+       "en": "The Key That Fits Nothing"
+      },
+      "d": {
+       "n": "열쇠왕의 꾸러미에서 빠진 한 개. 노천강당 문 열쇠라고 한다. 문은 없다.",
+       "en": "One key from the King's ring. It's for the amphitheater door, he says. There is no door."
+      }
+     }
+    },
+    "daily": {
+     "xp": 40
+    }
+   },
+   "about": {
+    "seat": {
+     "n": "도서관 아저씨? 내가 중도 열쇠를 다 갖고 있을 때 맨날 맨 먼저 와 있었어. 나보다 먼저. 열쇠도 없이. 짤랑? (어떻게?)",
+     "en": "The library man? When I had all the library keys, he was always there first. Before me. Without a key. Jingle? (How?)"
+    },
+    "fossil": {
+     "n": "그 복학생, 옛날 동아리방 열쇠를 아직 갖고 있어. 그 동아리는 없어졌는데. 우리 둘이 열쇠 동지야.",
+     "en": "That returning student still has an old club room key. The club doesn't exist anymore. We're key comrades."
+    },
+    "barefoot": {
+     "n": "맨발 영감님은 문을 안 열어. 산에는 문이 없으니까. 부러워. 짤랑… (조금.)",
+     "en": "The barefoot old man never opens doors. Mountains don't have any. I'm jealous. Jingle... (A little.)"
+    },
+    "shuttle": {
+     "n": "셔틀 할머니는 셔틀 문 열리는 시간을 초 단위로 알아. 나는 문 여는 법을 알고. 우리 둘이 있으면 못 들어갈 데가 없어.",
+     "en": "Shuttle Granny knows when the bus doors open, to the second. I know how to open doors. Together, there's nowhere we can't get in."
     }
    }
   }

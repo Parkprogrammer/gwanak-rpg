@@ -48,7 +48,7 @@ function showTitle(){if(titleEl)return;speedBefore=(G.speed!=null?G.speed:1)||1;
   titleEl=document.createElement("div");titleEl.id="gm-title";titleEl.setAttribute("role","dialog");titleEl.setAttribute("aria-label","시작 화면");
   const cont=hasContinue();
   titleEl.innerHTML=`<h1 class="brand">SNU<span class="sub">Online</span></h1><div class="stripe" aria-hidden="true"></div>
-    <p class="tag">관악산 아래, 실제 지도와 시간표 위에 다시 세운 캠퍼스. 정문에서 내민 물건 하나가 당신의 신분이 되고, 강의실과 연구실, 버들골에서 보낸 하루하루가 당신만의 관악이 됩니다. 새내기, 대학원생, 교수, 직원, 등산객, 배달 라이더로 시작해 보세요. 오래 머물수록 숨은 신분이 열려요.</p>
+    <p class="tag">관악산 아래, 실제 지도 위에 다시 세운 캠퍼스. 이곳에서 당신만의 하루를 살아 보세요.</p>
     <nav>
       ${cont?`<button type="button" class="gm-big" data-a="continue">이어하기 <small>마지막 저장에서</small></button>`:""}
       <button type="button" class="gm-big" data-a="new">새로 시작 <small>뭐 하러 관악에 왔나?</small></button>

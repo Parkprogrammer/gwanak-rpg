@@ -237,7 +237,8 @@ function buildWindows(){winB=(G.B||[]).find(b=>b.dong==="301");if(!winB)return;c
   for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<18)continue;
     let nx=-dz/L*sgn,nz=dx/L*sgn;const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;if(pip(mx+nx*1.5,mz+nz*1.5,p)){nx=-nx;nz=-nz;}
     const cols=Math.floor(L/3.8);for(let c=0;c<cols;c++){const t=(c+0.5)/cols,x=a[0]+dx*t+nx*0.18,z=a[1]+dz*t+nz*0.18,g=G.hAt(x,z);
-      for(let f=1;f<winB.fl;f++){const y=winB.ground+f*fh+fh*0.45;if(y<g+1.4||y>winB.top-1.2)continue;spots.push({x,y,z,ry:Math.atan2(nx,nz)});}}}
+      const tp=window.EngTowers&&EngTowers.topAt?EngTowers.topAt(x,z):null;// eng-towers.js 의 낮은 날개 위로 창이 뜨지 않게
+      for(let f=1;f<winB.fl;f++){const y=winB.ground+f*fh+fh*0.45;if(y<g+1.4||y>winB.top-1.2||(tp!=null&&y>tp-1.2))continue;spots.push({x,y,z,ry:Math.atan2(nx,nz)});}}}
   if(!spots.length)return;const r=rng(301);const n=spots.length;
   win=new T.InstancedMesh(new T.PlaneGeometry(1.9,1.25),new T.MeshBasicMaterial({color:0xffffff,fog:true}),n);win.frustumCulled=false;win.visible=false;win.renderOrder=1;
   const c=new T.Color(),d=new T.Object3D();winList=spots.map((s,i)=>{const lit22=r()<0.34;return Object.assign(s,{i,off:lit22?22.2+r()*5.6:0});});

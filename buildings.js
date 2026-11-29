@@ -37,6 +37,7 @@ const QS=new URLSearchParams(location.search);
 const API=window.BUILDINGS={ready:false,off:QS.get("bld")==="0",stats:{},fillK:QS.has("fill")?+QS.get("fill"):1.4};
 if(API.off)return;
 const MOBILE=innerWidth<760||/Mobi|Android/i.test(navigator.userAgent||"");
+const ENG_OWN=new Set(QS.get("eng")==="0"?[]:["301","302"]);// eng-towers.js 담당(?eng=0 이면 여기서 평소대로)
 
 /* ───────── 층수 보정표 ─────────
    campus.json 의 층수 출처(hs): levels/height = OSM 태그, snumap = 서울대 캠퍼스맵(map.snu.ac.kr) 지상층,
@@ -383,6 +384,7 @@ function run(G){
     if((b.dong==="62"||b.dong==="62-1")&&QS.get("clib")!=="0")continue;// central-library.js 가 중앙도서관 본관, 관정관을 따로 짓는다
     if(b.dong==="64"&&window.IBKCenter&&!IBKCenter.off)continue;// ibk-center.js 가 루버, 계단, 기운 측벽으로 따로 짓는다(충돌, 길찾기 외곽 b.p 는 그대로)
     if(b.dong==="303"&&QS.get("b303")!=="0")continue;// b303.js 가 두 날개동, 유리 아트리움, 광장으로 따로 짓는다
+    if(ENG_OWN.has(b.dong)){const g=b.mesh.geometry;if(g&&!g.attributes.color){const n=g.attributes.position.count;g.setAttribute("color",new T.BufferAttribute(new Float32Array(n*3).fill(1),3));g.setAttribute("blit",new T.BufferAttribute(new Float32Array(n).fill(1),1));}continue;}// eng-towers.js 가 301, 302동을 따로 짓는다(충돌, 길찾기 외곽선 b.p 는 그대로)
     try{
       if(b.dong==="103"&&QS.get("kyu")!=="0")continue;// 규장각은 kyujanggak.js 가 따로 짓는다(충돌, 길찾기, 클릭은 b.p, b.mesh 그대로)
       const pO=clean(b.p);if(pO.length<3)continue;let p=pO;

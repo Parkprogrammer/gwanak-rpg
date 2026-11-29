@@ -8,6 +8,8 @@
 - **멀티플레이 서버**: `wss://gwanak-world.youngjae4yu.workers.dev/ws` (Cloudflare Worker + Durable Object, 저장소 `server/`를 Cloudflare가 자동 배포). 상태: `/health`
 - **옛 Claude 아티팩트**(원래 계정, 비공개): 3D https://claude.ai/artifact/8cZktL13WtqLtb2FZ1bzns , 2D https://claude.ai/artifact/XCQPysNrZACj9AuyBTKkc6 , 기획서 https://claude.ai/artifact/91jA1m2Q1tADRaDCjNfyrb (내용은 `project/docs/plan.md`로 옮김)
 - 기술: three.js r160 UMD(`three.min.js`), 빌드 도구 없음. 모든 모듈은 `<script>`로 붙는 순수 JS.
+- 운영 페이지: `https://gwanak-world.youngjae4yu.workers.dev/admin` (Cloudflare 시크릿 `ADMIN_KEY` 필요). 서버 버전 확인: `/health`에 `channels` 필드가 있고 `/admin`이 HTML을 주면 v2.
+- **여러 세션이 같은 저장소에 동시에 push한다.** push 전에 항상 `git fetch` 후 최신 main 위로 올리고, 전설 팩 번호·역할 id처럼 겹치기 쉬운 것은 push 직전에 다시 확인.
 
 ## 2. 폴더 구조
 
@@ -26,10 +28,12 @@
 | `i18n.js` `i18n-en.js` | 한국어/English 전환. 오른쪽 아래 버튼 또는 `?lang=en`. 코드는 그대로 두고 화면 글자를 사전으로 바꿔 끼운다(DOM·캔버스·alert). 사전은 `tools/i18n/`에서 생성(`node tools/i18n/build.js i18n-en.js`), 못 바꾼 글자는 `?lang=en&i18ndebug=1` 뒤 `I18N.misses` |
 | `ui.js`, `ui.css`, `menus.js`, `menus.css`, `audio.js` | 큰 지도(M), 설정, 게임 메뉴(Tab), 휴대폰 접이식 상태판, Web Audio 합성 음악·효과음 |
 | `assets.js`, `gltf-loader.js`, `models/`, `textures.js`, `tex/`, `details.js`, `fun.js` | 3D 모델(Kenney CC0, Higgsfield/Meshy 생성 `models/hf`), 외벽·바닥 텍스처, 소품 디테일 |
-| `net.js`, `config.js` | 멀티플레이 클라이언트(`window.__net`)와 서버 주소 |
+| `net.js`, `config.js` | 멀티플레이 클라이언트(`window.__net`)와 서버 주소, 총장 비밀번호 해시(`GWANAK_PRESIDENT`, 혼자 하기용) |
+| `boss-fx.js` | 공동 보스 연출 `window.GwanakBoss`(make/update/hit/down/dispose/meetMarker). 코드 모델 6종 + `models/hf/boss-*.glb`(Higgsfield) 지연 교체, `models/hf/bosses.json`. assets.js가 자동으로 붙임 |
+| `rpg-life.js` | 생활 콘텐츠 `window.RPGLife`: 식당 조리사 일과(배식 러시·신메뉴·단골), 역할 간 사건, 학기 이벤트 주간 체인, 의뢰 게시판, 선물·우정, 도감. 역할 등록 API `window.RPGRoles.register(id, def)`(rpg.js), 저장 확장 `RPGSave.register(key,{collect,apply})` |
 | `campus.json`, `courses.json`, `photos/` | 캠퍼스 지도 데이터(OSM→미터 좌표, 고도), 실제 강의 시간표, 위키미디어 사진 |
-| `server/` | 월드 서버: `world.js`(핵심), `worker.js`(Cloudflare DO), `node.js`(로컬/VPS), `wrangler.toml`, `sync_repo.py` |
-| `tests/` | Playwright 테스트 (`node tests/run.js tests/<name>.js <outdir>`가 폴더를 직접 서빙) |
+| `server/` | 월드 서버: `world.js`(핵심), `worker.js`(Cloudflare DO), `node.js`(로컬/VPS), `admin.js`(운영 페이지), `wrangler.toml`. `sync_repo.py`는 옛 계정용(안 씀) |
+| `tests/` | Playwright 테스트 (`node tests/run.js tests/<name>.js <outdir>`가 폴더를 직접 서빙). 서버 로직 `node tests/servertest.mjs`, 멀티 화면 `tests/nettest.js`(페이지 안 가짜 WebSocket이 진짜 world.js를 돌림). 자동화 브라우저는 `?server=`를 직접 주지 않으면 실서버에 붙지 않는다. CPU 2개 환경에선 `flock /tmp/pw.lock node tests/run.js ...`로 하나씩 |
 | `tools/` | 데이터 빌드 스크립트(build_campus.py, build_courses.py, fetch_osm.py) |
 | `docs/` | 스크린샷 |
 | `project/data/` | OSM GeoJSON·고도·건물 번호 매칭 원본과 파이프라인(`project/data/pipeline/`) |
@@ -48,6 +52,13 @@ Pages 배포 때는 `server project tests tools docs HANDOFF.md`를 빼고 올�
 - 채팅(전체/근처, 욕설 가림), 이모트, 하이파이브(서로 5초 안 🙌), 접속자 목록·순위, 학생증 화면.
 - 공동 이벤트(한국 시간): 매시 :20/:50 **공동 보스**(F로 공격, 체력은 접속자 수 비례), :00/:30 **번개 모임**(10분 안에 장소에 모이면 인원수만큼 보상).
 - 서버 주소가 없거나 끊기면 혼자 하기로 그대로 진행. `?server=ws://localhost:8787` 로 바꿀 수 있고 `?server=off`로 끔.
+- (v2, 2026-11-29) **채널**: 캐릭터 저장소는 하나, 위치·채팅·이모트·공동 보스는 채널별(한 채널 40명, 자동 배정은 자리 남은 가장 붐비는 채널, 로비에서 선택). 번개 모임은 모든 채널 공통.
+- **운영**: 차단(서버 저장, 기기 무관), 신고(24시간 안 3명 → 1시간 채팅 금지), 도배 막기, 공지(상단 띠), 본인 이름 바꾸기(7일)·학번 바꾸기(30일)·캐릭터 삭제(비밀번호). 관리자 `/admin`: 공지·신고 목록·찾기·채팅 금지·정지·내보내기·이름 바꾸기·직접 넣은 학번 풀기·삭제.
+- **학번 직접 입력**: 입학 때 '내 학번 직접 입력'(형식·중복 확인). 다른 사람에게는 `2023-1****`로 가려 보이고 본인만 전체를 본다.
+- **같은 이름 허용**: 이름이 겹치면 `이름#꼬리표`로 구분(게임 학번이면 뒤 4자리, 직접 넣은 학번이면 id에서 만든 4글자).
+- **부재중 캐릭터 배치**: 날마다 바뀌는 고정 난수로 일정 시각을 ±20분 흔들고 일부를 캠퍼스 아무 건물로 바꿔 흩어 놓는다(모든 화면에서 같음).
+- **총장(president)**: 권능이 많은 디버그 역할. 서버가 비밀번호를 확인한 연결·캐릭터만 총장으로 만들거나 바꿀 수 있고, 순위에서 빠진다. 비밀번호 원문은 저장소에 없다(PBKDF2 해시만, Cloudflare 시크릿 `PRESIDENT_KEY`가 있으면 우선). 클라이언트 `__net.presidentAuth(key)`.
+- 이벤트 신호 `__net.on('event', fn)`: bossUp·bossDown·bossEnd·meetup·meetupEnd·join (npc-mind가 관악당 글·소문에 씀).
 
 로컬 실행: `cd server && npm i && STATIC=.. node node.js` → `http://localhost:8787/index.html?server=ws://localhost:8787`
 
@@ -55,8 +66,9 @@ Pages 배포 때는 `server project tests tools docs HANDOFF.md`를 빼고 올�
 
 1. 새 계정에서 이어 갈 때: 이 저장소를 fork하거나 새 저장소로 옮긴 뒤 Settings → Pages → Source를 **GitHub Actions**로.
 2. Cloudflare: Workers & Pages → Create → Import a repository → 이 저장소, Path(Root directory) `server`, 프로젝트 이름 `gwanak-world`, Build command 비움, Deploy command 기본(`npx wrangler deploy`). Durable Object 바인딩은 `wrangler.toml`에 있음. 새 주소를 `config.js`의 `GWANAK_SERVER`에 넣고 push.
+2-1. Cloudflare 시크릿(Worker → Settings → Variables and Secrets): `ADMIN_KEY`(운영 페이지), `PRESIDENT_KEY`(총장 비밀번호, 선택). push 뒤 `/health`·`/admin`으로 새 버전이 올라갔는지 확인한다(2026-11-29 push 뒤 자동 배포가 안 되는 것처럼 보여 사용자에게 대시보드 확인을 요청함).
 3. 원래 프로젝트에서는 게임 원본이 `/mnt/project-files/prototype3d`(프로젝트 공유 폴더)에 있었고 `server/sync_repo.py`로 이 저장소에 복사했다. 새 프로젝트에서는 **이 저장소 자체를 원본으로** 쓰면 된다.
-4. 클라우드 세션 프록시는 github.io·workers.dev 접속을 막아서 공개 사이트 확인은 사람이 해야 했다. 테스트는 로컬 서버나 `tests/run.js`로.
+4. (새 계정에서는) 클라우드 세션에서 github.io·workers.dev·Higgsfield 다운로드 호스트에 접속된다(사용자가 허용 도메인 추가). 테스트는 `tests/run.js`로.
 
 ## 5. 다른 스레드(작업 분담)였던 것
 
@@ -78,6 +90,9 @@ Pages 배포 때는 `server project tests tools docs HANDOFF.md`를 빼고 올�
 
 - 공개 자료만. 로그인해야 보이는 게시판(에브리타임, SNULife 로그인 영역)은 긁지 않는다. 커뮤니티 글은 주제만 참고하고 문장은 새로 쓴다(나무위키도 주제만, CC BY-NC-SA).
 - 실존 인물 이름·개인정보 금지. NPC에 교수 실명 금지. 예외: 유영재 교수(SNUPI 연구실, 저장소 주인 본인 허락 2026-11-29)는 `snupi.js`에서 실명 NPC로 등장한다. 게임 학번은 가짜이며 진짜 학번을 넣지 말라고 안내한다.
+- 학번은 게임이 발급하거나, 학생이 자기 학번을 직접 넣을 수 있다(2026-11-29 사용자 결정) — 직접 넣은 학번은 다른 사람에게 가려서만 보여 준다.
+- 구글·네이버·카카오 거리뷰/3D 화면은 텍스처로 쓰거나 본떠 모델링하지 않는다(약관). 공식 API로 화면에 띄우는 것(구글 3D 타일, 네이버 파노라마)은 키가 있으면 가능. 텍스처 원본은 재사용 허가된 사진(위키미디어 등)만, 출처 기록.
+- 비밀번호·키 원문은 저장소(코드·테스트·메모)에 쓰지 않는다.
 - 지도: © OpenStreetMap contributors(ODbL) 표기. 사진은 `photos/photos.json`의 라이선스 표기 유지. 네이버·카카오·구글 거리뷰/3D를 본떠 모델링하지 않는다.
 - 학교 이름은 실제 이름 사용(2026-11-29 사용자 결정), README에 "비공식 팬 프로젝트" 표기.
 
@@ -88,6 +103,8 @@ Pages 배포 때는 `server project tests tools docs HANDOFF.md`를 빼고 올�
 - 셔틀은 아주 빠르게, 속도 조절은 잘게.
 - Meshy 무료 플랜은 생성 불가, 대신 CC0(Kenney) 또는 Higgsfield.
 - 한국어로 소통.
+- (2026-11-29) 여러 스레드(서브에이전트)로 나눠 진행, 업데이트하면 바로 push. Higgsfield는 **아끼는 방향**(코드·CC0·웹 자료가 기본, 꼭 필요한 것만, 저퀄리티 OK, 생성 전 get_cost). 건물 사실화에는 사용 허용.
+- 셔틀은 실제 시간표대로 정시 도착, 302동까지 순환, 자주, 정차는 짧게. 길찾기는 셔틀 포함 가장 빠른 방법으로 자동 이동.
 
 ## 7-1. 새 프로젝트(claude.ai 'gwanak-rpg')의 문서
 
@@ -100,12 +117,10 @@ Pages 배포 때는 `server project tests tools docs HANDOFF.md`를 빼고 올�
 - 서버 `ROLES`에 새 신분 6종을 넣었다. Cloudflare가 `main`을 자동 배포하기 전까지는 새 신분으로 입학해도 서버가 새내기로 기록한다(게임 안 역할은 정상).
 - 영어판: `rpg-ids.js`(정문 검문·지갑·새 신분 7종) 문구는 아직 번역 목록에 없다. `tools/i18n/extract.js`로 뽑아 번역할 것.
 - 영어판 2단계: 첫 화면(본체·UI·메뉴·로딩·로그인·역할·직업·건물 이름)만 번역됨. 남은 것은 `tour.js` `legends.js`·전설 팩 6개 `npc-mind.js` `npc-board.js` `rpg-world/story/more/deep.js` `snupi.js` `fun.js`(약 3,800조각)와 `courses.json` 강좌명 3,574개. `tools/i18n/extract.js`로 목록을 뽑아 `en-tierN.tsv`를 더하면 된다.
-
-- 공개 사이트에서 실서버 멀티플레이 확인(두 기기 접속, 학번 로그인, 부재중 일기).
-- 서버 운영: 신고·차단(지금은 개인 숨기기만), 관리자 공지, 이름 변경, 캐릭터 삭제.
-- 접속자가 많아지면 채널(방) 나누기: Durable Object를 `campus-1`, `campus-2`… 로 나누고 로비에서 고르기.
-- 부재중 캐릭터와 NPC 시스템(npc-mind) 연결: 부재중 캐릭터도 소문·대화에 등장.
-- 공동 보스 전용 모델과 연출, 번개 모임 장소 표시를 지도에.
-- 휴대폰에서 채팅창 배치 다듬기(UI 스레드가 `#net-*` 스타일 정리 예정이었음).
+- 공개 사이트에서 실서버 멀티플레이 확인(두 기기 접속, 학번 로그인, 부재중 일기, 채널 이동).
+- Cloudflare 자동 배포 확인(서버 v2가 실제로 올라갔는지 `/health`의 channels 필드로).
+- 접속자가 아주 많아지면 채널을 Durable Object 여러 개로(캐릭터 저장소는 별도 DO로 분리 필요). 지금은 한 DO 안의 논리 채널.
+- 2026-11-29 진행 중이던 스레드(결과가 아직 main에 없을 수 있음): 건물 그래픽(buildings.js, 실제 사진 기반 외벽·형태, 네이버 파노라마 임베드 조사), 퀘스트 길찾기·자동 이동(quest-nav.js), 랜드마크·조형물·총장잔디(landmarks.js), 이동 편의·총장(movement.js, president.js), 셔틀 시간표·순환(index.html 셔틀 부분, shuttle.js).
+- tests/rpgtest.js 기대값(역할 버튼 수 등) 갱신, 휴대폰에서 tour 패널이 역할 카드를 덮는 문제.
 - 마지막 단계 전체 테스트(사용자 요청: 최종에 꼼꼼히).
 - 기획 문서 가운데 아직 코드에 없는 것: 오프닝 "뭐 하러 왔나" 선택과 신분증 지갑(직업 설계 1장), 해금 직업 8종·히든 2종, 같은 퀘스트의 직업별 풀이, 낭만 게이지와 동아리 가입·동방 꾸미기, 미니게임(광클의 9시, 쉬는 시간, 동아리 주점 타이쿤 등).

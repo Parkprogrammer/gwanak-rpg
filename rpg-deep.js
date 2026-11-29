@@ -34,21 +34,22 @@ const SIG={
  staff:[SK("rulebook","규정 낭독","전투: 상대 공격력 30% 감소 (3턴)","sig",1,[],1,"active",12,{fx:{weak:3}}),SK("reject","결재 반려","전투: 매력×5 피해","sig",2,["rulebook"],1,"active",20,{dmg:()=>stat("CHA")*5}),SK("clockout","칼퇴 본능","전투: 3턴마다 체력 10 회복","sig",3,["reject"],1,"passive")],
  hiker:[SK("pole","등산 스틱 찌르기","전투: 체력×5 피해","sig",1,[],1,"active",15,{dmg:()=>stat("STA")*5}),SK("ion","이온음료 한 모금","전투: 체력 35 회복","sig",2,["pole"],1,"active",15,{heal:35}),SK("mountain","산신령","체력 +2","sig",3,["ion"],1,"passive")],
  driver:[SK("horn","경적","전투: 상대 1턴 기절","sig",1,[],1,"active",15,{fx:{stun:1}}),SK("brake","급정거","전투: 체력×4+매력×2 피해","sig",2,["horn"],1,"active",20,{dmg:()=>stat("STA")*4+stat("CHA")*2}),SK("noacc","무사고 운전","받는 피해 15% 감소","sig",3,["brake"],1,"passive")],
+ cook:[SK("ladle","국자 스매시","전투: 체력×3+매력×2 피해","sig",1,[],1,"active",14,{dmg:()=>stat("STA")*3+stat("CHA")*2}),SK("bowl","든든한 한 그릇","전투: 체력 40 회복","sig",2,["ladle"],1,"active",18,{heal:40}),SK("kitchen","주방의 열기","배식 러시 제한 시간 +2초, 받는 피해 10% 감소","sig",3,["bowl"],1,"passive")],
  cat:[SK("punch","냥냥펀치","전투: 운×5 피해, 두 번 때림","sig",1,[],1,"active",10,{dmg:()=>stat("LUK")*5,hits:2}),SK("purr","골골송","전투: 체력 30 회복","sig",2,["punch"],1,"active",15,{heal:30}),SK("ninelives","아홉 목숨","전투에서 한 번 쓰러져도 체력 30으로 일어남","sig",3,["purr"],1,"passive")],
  rider:[SK("wheelie","윌리","전투: 체력×4 피해, 두 번 들이받음","sig",1,[],1,"active",15,{dmg:()=>stat("STA")*4,hits:2}),SK("dongmemo","동 번호 암기","전투: 상대 1턴 기절 (길을 잃게 만든다)","sig",2,["wheelie"],1,"active",14,{fx:{stun:1}}),SK("hotpack","보온 가방","전투: 체력 35 회복","sig",3,["dongmemo"],1,"active",18,{heal:35})],
  guard:[SK("flash","손전등 비추기","전투: 상대 2턴 기절","sig",1,[],1,"active",16,{fx:{stun:2}}),SK("whistle","호루라기","전투: 상대가 받는 피해 +40% (2턴)","sig",2,["flash"],1,"active",12,{fx:{vuln:2}}),SK("nothing","아무것도 없습니다","전투: 매력×4+체력×3 피해","sig",3,["whistle"],1,"active",22,{dmg:()=>stat("CHA")*4+stat("STA")*3})],
  duck:[SK("quack","꽥!","전투: 운×4 피해, 세 번 쪼기","sig",1,[],1,"active",12,{dmg:()=>stat("LUK")*4,hits:3}),SK("splash","물장구","전투: 상대 공격력 30% 감소 (3턴)","sig",2,["quack"],1,"active",12,{fx:{weak:3}}),SK("preen","깃털 고르기","전투: 체력 30 회복","sig",3,["splash"],1,"active",14,{heal:30})]};
 
-const SIGNAME={student:"새내기의 기술",grad:"대학원생의 기술",prof:"교수의 기술",staff:"교직원의 기술",hiker:"등산객의 기술",driver:"기사의 기술",cat:"고양이의 기술",rider:"라이더의 기술",guard:"지킴이의 기술",duck:"오리의 기술"};
+const SIGNAME={cook:"조리사의 기술",student:"새내기의 기술",grad:"대학원생의 기술",prof:"교수의 기술",staff:"교직원의 기술",hiker:"등산객의 기술",driver:"기사의 기술",cat:"고양이의 기술",rider:"라이더의 기술",guard:"지킴이의 기술",duck:"오리의 기술"};
 const BRANCHN={body:"몸",mind:"두뇌",social:"사교",sig:"역할"};
-const skillsFor=()=>[...SKILLS_COMMON,...(SIG[R.role]||SIG.student)];
+const skillsFor=()=>[...SKILLS_COMMON,...(SIG[R.role]||(A.ROLES[R.role]||{}).sig||SIG.student)];
 const skill=id=>skillsFor().find(s=>s.id===id);
 function canLearn(id){const s=skill(id);if(!s||D.sp<1||rank(id)>=s.max)return false;return s.req.every(r=>rank(r)>0);}
 function learn(id){if(!canLearn(id))return false;D.sp--;D.skills[id]=rank(id)+1;
   const bump={stairs:["STA",1],prep:["INT",1],greet:["CHA",1],scholar:["LUK",2],mountain:["STA",2]}[id];if(bump)W.stats[bump[0]]+=bump[1];
   G.toast("스킬 습득: "+skill(id).n+(skill(id).max>1?` ${rank(id)}단계`:""));A.renderUI();return true;}
 function skillCard(back){const list=skillsFor();const by=b=>list.filter(s=>s.branch===b).sort((a,b)=>a.tier-b.tier);
-  const col=b=>`<div class="doc"><h4>${E(b==="sig"?SIGNAME[R.role]||"역할":BRANCHN[b])}</h4>${by(b).map(s=>{const r=rank(s.id),ok=canLearn(s.id),lock=!s.req.every(q=>rank(q)>0);
+  const col=b=>`<div class="doc"><h4>${E(b==="sig"?SIGNAME[R.role]||(A.ROLES[R.role]||{}).sigName||"역할":BRANCHN[b])}</h4>${by(b).map(s=>{const r=rank(s.id),ok=canLearn(s.id),lock=!s.req.every(q=>rank(q)>0);
     return `<div style="margin:4px 0"><button type="button" data-sk="${s.id}" ${ok?"":"disabled"} style="width:100%;text-align:left">${lock?"🔒 ":r?"✅ ":""}<b>${E(s.n)}</b> ${s.max>1?`${r}/${s.max}`:""} ${s.kind==="active"?`<small>(집중력 ${s.cost})</small>`:""}<br><small>${E(s.d)}</small></button></div>`;}).join("")}</div>`;
   G.cardOpen("🌳 스킬 트리",`남은 스킬 포인트 ${D.sp} · 레벨업마다 1점`,`<div class="docs">${col("body")}${col("mind")}</div><div class="docs">${col("social")}${col("sig")}</div><p class="note">액티브 스킬은 전투에서 집중력을 써서 사용해요.</p>`);
   document.querySelectorAll("#cbody [data-sk]").forEach(b=>b.onclick=()=>{learn(b.dataset.sk);skillCard(back);});G.act("닫기",back||G.closeCard,true);}
@@ -107,7 +108,7 @@ function battle(foes,opt){opt=opt||{};const P=G.P;const role=R.role;D.battles++;
       <div class="row"><span>집중력</span><span>${Math.round(B.me.focus)}/${B.me.maxF}</span></div><div class="bar"><i style="width:${100*B.me.focus/B.me.maxF}%;background:#7f9cff"></i></div>
       ${D.party.length?`<p class="note">동료: ${D.party.map(p=>E(p.name)+"("+E((COMP[p.arch]||COMP.fresh).m)+")").join(", ")}</p>`:""}
       <ul class="note" style="margin:6px 0 0;padding-left:18px">${B.log.slice(-5).map(x=>`<li>${E(x)}</li>`).join("")}</ul>`);
-    const main={student:"INT",grad:"INT",prof:"CHA",staff:"CHA",hiker:"STA",driver:"STA",cat:"LUK",rider:"STA",guard:"CHA",duck:"LUK"}[role]||"INT";
+    const main={student:"INT",grad:"INT",prof:"CHA",staff:"CHA",hiker:"STA",driver:"STA",cat:"LUK",rider:"STA",guard:"CHA",duck:"LUK",cook:"STA"}[role]||(A.ROLES[role]||{}).main||"INT";
     G.act(`공격`,()=>{hurt(f,8+stat(main)*2+rr()*8,"공격");after();},true);
     for(const s of skillsFor().filter(s=>s.kind==="active"&&rank(s.id))){const b=G.act(`${s.n} (${s.cost})`,()=>useSkill(s));if(B.me.focus<s.cost)b.disabled=true;}
     G.act("방어",()=>{B.me.st.guard=1;B.me.focus=Math.min(B.me.maxF,B.me.focus+10);B.log.push("방어 자세. 집중력 +10");after();});
@@ -124,7 +125,7 @@ function battle(foes,opt){opt=opt||{};const P=G.P;const role=R.role;D.battles++;
     if(!alive().length)return end(true);
     // 상대 차례
     for(const f of alive()){if(f.st.stun>0){f.st.stun--;B.log.push(`${f.n}은(는) 기절해 있다`);continue;}
-      let d=f.atk[0]+rr()*(f.atk[1]-f.atk[0])-stat("STA")*0.5;if(f.st.weak>0){d*=0.7;f.st.weak--;}if(B.me.st.guard){d/=2;B.me.st.guard=0;}if(rank("mentalarmor")||rank("noacc"))d*=0.85;
+      let d=f.atk[0]+rr()*(f.atk[1]-f.atk[0])-stat("STA")*0.5;if(f.st.weak>0){d*=0.7;f.st.weak--;}if(B.me.st.guard){d/=2;B.me.st.guard=0;}if(rank("mentalarmor")||rank("noacc"))d*=0.85;if(rank("kitchen"))d*=0.9;
       d=Math.max(1,Math.round(d));A.st(-d);B.log.push(`${f.n}: ${pk(f.moves)} (−${d})`);if(f.st.vuln>0)f.st.vuln--;}
     B.turn++;B.me.focus=Math.min(B.me.maxF,B.me.focus+6);if(rank("clockout")&&B.turn%3===0){A.st(10);B.log.push("칼퇴 본능: 체력 +10");}
     if(P.st<=0){if(rank("ninelives")&&!B.revived){B.revived=true;A.st(30);B.log.push("아홉 목숨! 다시 일어났다");}else return end(false);}
@@ -163,6 +164,10 @@ function startDungeon(back){if(D.dungeonDay===G.dayIdx()){G.toast("지하 실험
   G.skipMinutes(10);room();}
 
 /* ───────── 저장 v2 ───────── */
+const lookOf=()=>(A.ROLES[R.role]||{}).look||(R.role==="staff"?"admin":R.role==="student"?"fresh":R.role==="cook"?"staff":R.role);
+// 확장 상태: 다른 모듈이 RPGSave.register(key,{collect,apply})로 붙이면 저장 파일의 ext[key]에 들어간다(버전 2 그대로, 없어도 읽힘)
+const EXT={};let pendingExt=null;
+function register(key,h){EXT[key]=h;if(pendingExt&&key in pendingExt){try{h.apply(pendingExt[key]);}catch(e){console.warn("RPGSave ext "+key,e);}}}
 const VERSION=2,FORMAT="gwanak-rpg-save",KEY=s=>"gwanak.rpg.v2."+s,SLOTS=["auto","1","2","3"];
 function serQuest(q){const t=q.target;const tgt=t&&t.i!=null&&G.B[t.i]===t?{b:t.i}:t&&t.c?{c:[t.c[0],t.c[1]],label:t.label||""}:typeof t==="string"?{cat:t}:null;
   return {rpg:!!q.rpg,kind:q.kind||null,type:q.type,title:q.title,done:!!q.done,boss:q.boss||null,issue:q.issue||null,from:q.from&&q.from.id!=null?{npc:q.from.id}:{name:q.from?q.from.name:""},target:tgt,reward:q.reward||null,ask:q.ask||null};}
@@ -174,12 +179,12 @@ function collect(){const P=G.P;const ro=A.ROLES[R.role]||{};
   return {format:FORMAT,version:VERSION,savedAt:new Date().toISOString(),game:{day:G.dayIdx(),minute:Math.floor(G.t%1440),t:G.t},
    character:{role:R.role,roleName:ro.name,rank:X._more?X._more.rankOf():null,level:R.lv,xp:R.xp,title:S.title||null,titles:S.titles.slice(),achievements:[...M.titles],perks:[...R.perks],
      stats:{...W.stats},skills:{...D.skills},sp:D.sp,spGot:D.spGot,st:Math.round(P.st),gpa:P.gpa,rep:P.rep,money:P.pay,major:P.major||null,dept:R.dept||null,club:R.club||null,
-     pos:{x:+P.x.toFixed(1),z:+P.z.toFixed(1)},look:R.role==="staff"?"admin":R.role==="student"?"fresh":R.role,timetable:(P.tt||[]).map(c=>c.code),lab:R.lab?R.lab.i:null,office:R.office?R.office.i:null},
+     pos:{x:+P.x.toFixed(1),z:+P.z.toFixed(1)},look:lookOf(),timetable:(P.tt||[]).map(c=>c.code),lab:R.lab?R.lab.i:null,office:R.office?R.office.i:null},
    inventory:{bag:W.bag.slice(),equipped:{...W.eq},materials:{...D.mat},customItems:Object.fromEntries(Object.entries(X._.ITEMS).filter(([k])=>/^cr_|^ai_chip$/.test(k)))},
    progress:{counters:{...R.cnt},roleStats:{...R.s},stamps:[...R.stamps],climb:R.climb,events:[...R.evDone],bosses:[...W.boss],
      story:{done:[...S.done],active:S.story,step:S.step,shinyFound:S.found},more:{...Object.fromEntries(Object.entries(M).filter(([k,v])=>typeof v!=="object"||Array.isArray(v))),turf:[...M.turf]},
      badges:[...P.badges],dex:{buildings:[...P.dexB],foods:[...P.dexF],cats:[...P.dexC]},quests:P.quests.map(serQuest),dungeonDay:D.dungeonDay,battles:D.battles,wins:D.wins},
-   party:D.party.map(p=>({...p}))};}
+   party:D.party.map(p=>({...p})),ext:Object.fromEntries(Object.entries(EXT).map(([k,h])=>{try{return [k,h.collect()];}catch(e){console.warn("RPGSave ext "+k,e);return [k,null];}}))};}
 function validate(o){if(!o||o.format!==FORMAT)return "관악 RPG 저장 파일이 아니에요";if(o.version!==VERSION)return `지원하지 않는 버전(${o.version})`;if(!o.character||!A.ROLES[o.character.role])return "역할 정보가 없어요";return null;}
 function apply(o,opt){opt=opt||{};const err=validate(o);if(err){G.toast(err);return false;}const c=o.character,p=o.progress||{},inv=o.inventory||{},P=G.P;
   if(inv.customItems)Object.assign(X._.ITEMS,inv.customItems);
@@ -194,6 +199,7 @@ function apply(o,opt){opt=opt||{};const err=validate(o);if(err){G.toast(err);ret
   if(p.quests){P.quests=p.quests.map(deQuest).filter(q=>q.target!==null||q.done);}
   try{X._story.syncQuest();}catch(_){}
   R.dexB=P.dexB.size;R.met=G.npcs.filter(n=>n.met).length;R.qdone=P.quests.filter(q=>q.done&&!q.rpg).length;
+  pendingExt=o.ext||{};for(const [k,h] of Object.entries(EXT)){try{h.apply(pendingExt[k]);}catch(e){console.warn("RPGSave ext "+k,e);}}
   G.markSide();A.renderUI();return true;}
 function save(slot,silent){if(!R.started)return false;try{localStorage.setItem(KEY(slot),JSON.stringify(window.RPGSave.collect()));if(!silent)G.toast(`저장했어요 (${slot==="auto"?"자동":"슬롯 "+slot})`);return true;}catch(e){if(!silent)G.toast("저장 실패: 브라우저 저장소가 막혀 있어요");return false;}}
 function read(slot){try{const j=JSON.parse(localStorage.getItem(KEY(slot))||"null");return j&&!validate(j)?j:null;}catch(_){return null;}}
@@ -219,19 +225,21 @@ function schedToday(){const P=G.P,L=[],bn=b=>b?(b.label||b.name||""):"",add=(h,m
   else if(r==="staff"){add(9,0,office,"민원 창구 근무");add(12,0,food,"점심");add(13,0,office,"결재 처리");add(18,0,"정문","퇴근");}
   else if(r==="hiker"){add(7,0,"정문","관악산 입구");add(9,30,"관악산","능선 등반");add(12,0,"연주대","정상 도착");add(15,0,food,"하산 후 식사");}
   else if(r==="driver"){add(8,0,"정문","셔틀 운행 시작");add(12,0,food,"점심");add(13,0,"정문","오후 운행");add(19,0,"정문","운행 종료");}
+  else if(r==="cook"){add(6,30,food,"재료 손질");add(7,30,food,"아침 배식");add(11,30,food,"점심 배식");add(15,0,"자하연","휴식");add(17,30,food,"저녁 배식");add(19,30,"정문","퇴근");}
   else if(r==="cat"){add(8,0,"자하연","햇볕 쬐기");add(12,0,food,"밥 얻어먹기");add(15,0,G.LIB?bn(G.LIB):"중앙도서관","낮잠");add(21,0,"자하연","밤 산책");}
+  else{const ro=A.ROLES[r]||{};const sc=typeof ro.sched==="function"?ro.sched():ro.sched;if(Array.isArray(sc))for(const x of sc)add(x.h,x.m||0,x.b||"",x.what||"");else{L.push(...cls);add(12,0,food,"점심");}}
   return L.sort((a,b)=>a.h*60+a.m-(b.h*60+b.m)).slice(0,8);}
 function grant(g){g=g||{};const P=G.P;if(g.money)P.pay+=Math.round(g.money);for(const id of g.items||[])if(X._.ITEMS[id])X._.give(id,true);for(const [k,n] of Object.entries(g.materials||{}))if(MATS[k])addMat(k,n);
   if(g.xp)A.xp(Math.round(g.xp),"부재중");const lines=[g.note,g.xp?`경험치 +${Math.round(g.xp)}`:"",g.money?`관악페이 ${Math.round(g.money).toLocaleString()}원`:"",...(g.items||[]).filter(id=>X._.ITEMS[id]).map(id=>X._.ITEMS[id].n),...Object.entries(g.materials||{}).filter(([k])=>MATS[k]).map(([k,n])=>MATS[k]+" ×"+n)].filter(Boolean);
   if(g.silent){G.toast(lines.join(" · "));}else{G.cardOpen("📔 부재중 일기",g.title||"내가 없는 동안 캐릭터가 지낸 하루",`<ul>${lines.map(x=>`<li>${E(x)}</li>`).join("")}</ul>`);G.act("확인",G.closeCard,true);}A.renderUI();return true;}
-function presence(){const P=G.P,ro=A.ROLES[R.role]||{};return {sched:schedToday(),role:R.role,roleName:ro.name,rank:X._more?X._more.rankOf():null,level:R.lv,title:S.title||null,look:R.role==="staff"?"admin":R.role==="student"?"fresh":R.role,pos:{x:+P.x.toFixed(1),z:+P.z.toFixed(1)},yaw:+P.yaw.toFixed(2),inside:P.inside?P.inside.label:null,party:D.party.map(p=>p.name)};}
+function presence(){const P=G.P,ro=A.ROLES[R.role]||{};return {sched:schedToday(),role:R.role,roleName:ro.name,rank:X._more?X._more.rankOf():null,level:R.lv,title:S.title||null,look:lookOf(),pos:{x:+P.x.toFixed(1),z:+P.z.toFixed(1)},yaw:+P.yaw.toFixed(2),inside:P.inside?P.inside.label:null,party:D.party.map(p=>p.name)};}
 function saveCard(back){const L=list();G.cardOpen("💾 저장·불러오기","자동 저장은 20초마다. 파일로 내보내면 다른 기기에서도 이어할 수 있어요",`<div class="perks" id="slotGrid"></div><input type="file" id="impFile" accept="application/json,.json" hidden>`);
   for(const s of L){const d=document.createElement("div");d.className="doc";d.innerHTML=`<h4>${s.slot==="auto"?"자동 저장":"슬롯 "+s.slot}</h4>${s.empty?'<p class="note">비어 있음</p>':`<p>${E(s.roleName||"")} Lv ${s.level}${s.title?" · "+E(s.title):""} · ${s.day}일째<br><small class="note">${E(new Date(s.savedAt).toLocaleString())}</small></p>`}<div class="btns"></div>`;
     const bb=d.querySelector(".btns");const mk=(t,f,dis)=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.disabled=!!dis;b.onclick=f;bb.appendChild(b);};
     if(s.slot!=="auto")mk("여기에 저장",()=>{save(s.slot);saveCard(back);},!R.started);mk("불러오기",()=>load(s.slot),s.empty);mk("파일로 내보내기",()=>exportFile(s.slot),s.empty);if(s.slot!=="auto")mk("지우기",()=>{del(s.slot);saveCard(back);},s.empty);$("slotGrid").appendChild(d);}
   $("impFile").onchange=e=>{const f=e.target.files[0];if(f)importFile(f).then(ok=>{if(ok)G.closeCard();});};
   G.act("파일에서 가져오기",()=>$("impFile").click());if(R.started)G.act("지금 상태 내보내기",()=>exportFile(null));G.act("닫기",back||G.closeCard,true);}
-window.RPGSave={VERSION,FORMAT,SLOTS,collect,apply,validate,save,load,read,list,del,exportFile,importFile,presence,grant,schedToday,saveCard};
+window.RPGSave={VERSION,FORMAT,SLOTS,collect,apply,validate,save,load,read,list,del,exportFile,importFile,presence,grant,schedToday,saveCard,register,ext:EXT};
 
 /* ───────── 캐릭터 허브 카드 ───────── */
 function hub(){const P=G.P,ro=A.ROLES[R.role]||{};const back=hub;
@@ -239,7 +247,8 @@ function hub(){const P=G.P,ro=A.ROLES[R.role]||{};const back=hub;
    `<div class="docs"><div class="doc"><h4>능력치</h4>${["STA","INT","CHA","LUK"].map(k=>`<div><span>${{STA:"체력",INT:"지능",CHA:"매력",LUK:"운"}[k]}</span><b>${stat(k)}</b></div>`).join("")}</div>
     <div class="doc"><h4>기록</h4><div><span>전투</span><b>${D.wins}/${D.battles} 승</b></div><div><span>동료</span><b>${D.party.length}명</b></div><div><span>재료</span><b>${Object.values(D.mat).reduce((a,b)=>a+b,0)}개</b></div><div><span>칭호</span><b>${S.titles.length}</b></div></div></div>`);
   G.act(`🌳 스킬${D.sp?` (${D.sp})`:""}`,()=>skillCard(back),D.sp>0);G.act("🎒 가방",()=>X._.bagCard());G.act("🛠️ 제작",()=>craftCard(back));G.act("👥 동료",()=>partyCard(back));
-  if(X._more)G.act("🏷️ 칭호",()=>X._more.titleCard());G.act("📜 역할·목표",()=>{const b=$("rpgBtn");b&&b.click();});G.act("💾 저장",()=>saveCard(back));G.act("닫기",G.closeCard);}
+  if(X._more)G.act("🏷️ 칭호",()=>X._more.titleCard());
+  if(window.RPGLife){G.act("📌 의뢰",()=>RPGLife.boardCard());G.act("📅 달력",()=>RPGLife.calendarCard());G.act("📚 도감",()=>RPGLife.dexCard());G.act("🧺 꾸러미",()=>RPGLife.bundleCard());}G.act("📜 역할·목표",()=>{const b=$("rpgBtn");b&&b.click();});G.act("💾 저장",()=>saveCard(back));G.act("닫기",G.closeCard);}
 
 /* ───────── 연결 ───────── */
 const open=tab=>{if(window.GameMenu&&window.GameMenu.open){try{return window.GameMenu.open(tab);}catch(e){console.warn(e);}}
@@ -265,4 +274,7 @@ function boot(){X=window.RPGX;if(!X||!X._more||!X._story||!window.RPG||!window.R
     if(k==="i"){hub();e.preventDefault();}if(k==="k"){skillCard();e.preventDefault();}});
   X._deep={open,D,SKILLS:SKILLS_COMMON,SIG,skillsFor,skill,learn,canLearn,MATS,RECIPES,craft,canCraft,addMat,COMP,recruit,dismiss,battle,startDungeon,hub,skillCard,craftCard,partyCard,saveCard,FOES,BOSS};}
 boot();
+// 5차 생활 모듈(rpg-life.js): index.html에 태그가 없으면 문서 로드 뒤 여기서 붙인다(태그가 있으면 건너뜀)
+(function loadLife(){const go=()=>{if(window.__rpgLife||document.querySelector('script[src*="rpg-life.js"]'))return;const sc=document.createElement("script");sc.src="rpg-life.js";document.head.appendChild(sc);};
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",go);else setTimeout(go,0);})();
 })();

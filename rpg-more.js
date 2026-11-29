@@ -20,14 +20,19 @@ const NEWROLES={
    ability:"셔틀 운전, 정류장 승객 태우기, 기다려 주기(인기 +)",goals:[["pax","승객 수송",150],["served","정류장 정차 처리",30],["missedLow","놓친 정류장 3곳 이하",1],["laps","왕복 완주",3]]},
  cat:{name:"캠퍼스 고양이",icon:"🐈",color:"#f3a64a",tag:"고양이",
    pitch:"자하연 출신 노란 고양이로 하루를 살아요. 사람에게 애교를 부려 간식을 얻고, 볕 좋은 곳에서 낮잠을 자고, 고양이 명당을 내 영역으로 만드세요. 건물 안에는 못 들어가요.",
-   ability:"애교(간식 획득), 낮잠(체력 회복), 영역 표시",goals:[["snack","간식 얻기",10],["nap","낮잠(분)",240],["turf","영역 표시",5],["photo","사진 찍히기",3]]}
+   ability:"애교(간식 획득), 낮잠(체력 회복), 영역 표시",goals:[["snack","간식 얻기",10],["nap","낮잠(분)",240],["turf","영역 표시",5],["photo","사진 찍히기",3]]},
+ // 5차: 식당 조리사. 일과·배식 러시·신메뉴·단골은 rpg-life.js
+ cook:{name:"식당 조리사",icon:"🍳",color:"#f4f4f4",tag:"조리사",
+   pitch:"학생회관 식당 주방을 맡았어요. 새벽엔 재료를 손질하고, 아침·점심·저녁 배식 러시에서 줄 선 학생·교수·대학원생의 주문(메뉴·밥 양·추가)을 빠르게 맞추세요. 신메뉴를 개발해 특식으로 내고, 단골을 만드세요.",
+   ability:"배식 러시(주문 맞추기·팁·콤보), 재료 손질, 신메뉴 개발, 단골 수첩, 남은 반찬 나누기",goals:[["cServe","배식 인원",200],["cRush","배식 러시 완료",6],["cMenu","신메뉴 개발",2],["cAcc","배식 정확도 85% 이상",1],["cReg","단골 만들기",5]]}
 };
 const RANKS={
  student:["새내기","헌내기","고학번","화석","전설의 학번"],grad:["석사 신입생","석사 n학기","박사 과정","박사 수료","포닥"],
  prof:["신임 조교수","조교수","부교수","정교수","석좌교수"],staff:["신규 직원","주무관","팀장","과장","행정의 달인"],
  hiker:["산린이","동네 산꾼","관악 산꾼","산악회장","관악산 산신령"],driver:["수습 기사","정기사","베테랑 기사","노선의 달인","셔틀의 전설"],
- cat:["아기 고양이","동네 고양이","자하연 터줏대감","캠퍼스 대장 고양이","관악 고양이 신"]};
-const rankOf=()=>{const l=(RANKS[R.role]||(X&&X._jobRanks&&X._jobRanks[R.role])||RANKS.student);const i=Math.min(l.length-1,Math.floor((R.lv-1)/3));return l[i];};
+ cat:["아기 고양이","동네 고양이","자하연 터줏대감","캠퍼스 대장 고양이","관악 고양이 신"],
+ cook:["주방 보조","조리원","조리사","주방장","관악 학식의 전설"]};
+const rankOf=()=>{const l=(RANKS[R.role]||(X&&X._jobRanks&&X._jobRanks[R.role])||(A&&A.ROLES[R.role]||{}).ranks||RANKS.student);const i=Math.min(l.length-1,Math.floor((R.lv-1)/3));return l[i];};
 
 /* ───────── 업적 칭호 ───────── */
 const has=k=>R.perks&&R.perks.has(k);
@@ -86,7 +91,7 @@ const HIST=[
  {q:"개교 60주년(2006년)에 정문에 생긴 변화는?",a:"채색과 점등",w:["철거 후 재건","높이 두 배"],x:"채색과 점등. 밤에도 정문이 빛나게 됐다."},
  {q:"자하연 연못에 2000년대 초반까지 있던 것은?",a:"오작교",w:["분수대","나룻배"],x:"오작교. 지금은 사라졌지만 학생들이 실뭉치로 다리를 다시 잇는 예술 프로젝트를 했다."}];
 function histEvent(){const h=pk(HIST);const opts=[h.a,...h.w].sort(()=>rr()-.5);
-  return {id:"hist"+Date.now(),t:"관악 역사 퀴즈",b:h.q,ch:opts.map(o=>[o,()=>{if(o===h.a){M.histOk++;A.xp(20,"역사");return "정답! "+h.x;}return "아쉽! "+h.x;}])};}
+  return {id:"hist"+Date.now(),t:"관악 역사 퀴즈",b:h.q,ch:opts.map(o=>[o,()=>{if(o===h.a){M.histOk++;A.xp(20,"역사");if(window.RPGLife)window.RPGLife.learn(h.id||("h"+HIST.indexOf(h)));return "정답! "+h.x;}return "아쉽! "+h.x;}])};}
 function festivalCard(){M.festival=G.dayIdx();A.st(20);A.xp(40,"축제");G.post("관악당봇","잔디광장 축제 시작! 푸드트럭과 부스가 열렸습니다");
   G.cardOpen("🎪 잔디광장 축제","토요일 저녁",`<p>잔디광장에 부스와 푸드트럭이 들어섰다. 무대에선 재즈 동아리 공연, 버들골 풍산마당에선 폐막 공연 준비가 한창이다.</p><p class="note">체력 +20, 경험치 +40</p>`);
   G.act("푸드트럭 (−6,000원, 체력 +30)",()=>{G.P.pay-=6000;A.st(30);G.toast("닭꼬치 냠");},true);G.act("미니게임 부스 (운 시험)",()=>{const ok=rr()<0.4+(X.luck?X.luck():0);if(ok){X._.give(pk(["cap","postcard","choco"]));}else G.toast("꽝! 그래도 재밌다");});G.act("닫기",G.closeCard);}
@@ -102,7 +107,7 @@ function driverFrame(){const b=myBus();if(!b)return;const P=G.P;P.x=b.x;P.z=b.z;
 function driverServe(){const b=myBus();if(!(b&&b.wait>0&&b.stop))return false;if(M.served){G.toast("이미 문을 열었어요. 출발을 기다리는 중");return true;}
   M.served=true;const n=busPax(b.stop);M.pax+=n;M.stopsServed++;A.xp(Math.min(30,5+n),"승객");G.toast(`${b.stop.name}: ${n}명 탑승 · 누적 ${M.pax}명`);
   if(rr()<0.35&&!QUIET)A.R.queue.push(()=>A.runEvent({id:"run"+Date.now(),t:"뛰어오는 학생",b:"문을 닫으려는데 저 멀리서 학생 하나가 손을 흔들며 뛰어온다.",
-    ch:[["기다려 준다 (1분)",()=>{b.wait+=1;M.pax++;G.P.rep+=2;A.xp(10);return "'감사합니다 기사님!' 관악당에 미담이 올라갔다.";}],["시간표대로 출발",()=>"다음 셔틀이 곧 온다. 정시 운행도 중요하다."]]}));
+    ch:[["기다려 준다 (1분)",()=>{b.wait+=1;M.pax++;M.waited=(M.waited||0)+1;M.waitDay=G.dayIdx();G.P.rep+=2;A.xp(10);return "'감사합니다 기사님!' 관악당에 미담이 올라갔다.";}],["시간표대로 출발",()=>"다음 셔틀이 곧 온다. 정시 운행도 중요하다."]]}));
   return true;}
 
 /* ───────── 캠퍼스 고양이 ───────── */
@@ -139,15 +144,16 @@ function boot(){X=window.RPGX;if(!X||!X._story||!window.RPG||!window.RPG._){setT
   A=window.RPG._;R=window.__rpg;W=window.__rpgw;S=window.__rpgs;
   Object.assign(A.ROLES,NEWROLES);
   const base={...X};const chain=(k,fn,first)=>{X[k]=(...a)=>{if(first){const r0=fn(...a);if(r0!==undefined)return r0;return base[k]?base[k](...a):undefined;}let r;if(base[k])r=base[k](...a);const r2=fn(...a);return r!==undefined?r:r2;};};
-  chain("start",role=>{G=window.__g;if(role==="driver"||role==="cat"){G.P.tt=[];G.P.profOf=new Map();G.P.major=null;}
+  chain("start",role=>{G=window.__g;if(role==="driver"||role==="cat"||role==="cook"){G.P.tt=[];G.P.profOf=new Map();G.P.major=null;}
+    if(role==="cook"){try{window.ASSETS&&window.ASSETS.setPlayerLook&&window.ASSETS.setPlayerLook("staff");}catch(_){}const k=G.FOODS.find(b=>/학생회관/.test(b.name))||G.SU||G.FOODS[0];if(k){const d=G.NODES[k.door]||[k.c[0],k.c[1]];const f=G.freeSpot(d[0],d[1],k.c[0],k.c[1]);G.P.x=f[0];G.P.z=f[1];}}
     if(role==="cat"){const a=G.D.a.find(a=>a.n==="자하연");if(a){G.P.x=a.p[0][0];G.P.z=a.p[0][1];}} // 몸 크기는 assets.js setPlayerLook이 정한다
     if(role==="driver"){const b=myBus();if(b){G.P.x=b.x;G.P.z=b.z;}}});
   chain("rankName",()=>{const ro=A.roleOf();const rk=rankOf();return rk===ro.name?ro.name:`${ro.name} · ${rk}`;},true);
   chain("goalVal",k=>{switch(k){case "pax":return M.pax;case "served":return M.stopsServed;case "missedLow":return M.stopsServed>=10&&M.missed<=3?1:0;case "laps":return M.laps;
     case "snack":return M.snack;case "nap":return M.nap;case "turf":return M.turf.size;case "photo":return M.photo;}},true);
-  chain("tip",()=>{if(R.role==="driver"){const b=myBus();return b&&b.wait>0?"정류장에 섰어요! E로 문을 열고 승객을 태우세요.":"셔틀이 다음 정류장으로 달리는 중. 정류장에 서면 E.";}
+  chain("tip",()=>{{const ro=A.ROLES[R.role];if(ro&&ro.tip){try{const t=ro.tip();if(t)return t;}catch(_){}}}if(R.role==="driver"){const b=myBus();return b&&b.wait>0?"정류장에 섰어요! E로 문을 열고 승객을 태우세요.":"셔틀이 다음 정류장으로 달리는 중. 정류장에 서면 E.";}
     if(R.role==="cat"){const nx=TURF.find(t=>!M.turf.has(t[0]));return nx?`다음 영역 후보: ${nx[1]}. 사람에게 다가가 E로 애교, 빈 곳에서 E로 낮잠.`:"모든 명당이 내 영역! 낮잠이나 자자.";}},true);
-  chain("intro",()=>{if(R.role==="driver")return `<p>배차: 교내 셔틀 1호차. 실제 정류장 ${G.STOPS.map(s=>E(s.name)).join(" → ")}.</p>`;if(R.role==="cat")return `<p>영역 후보 ${TURF.length}곳: ${TURF.map(t=>t[1]).join(", ")}.</p>`;});
+  chain("intro",()=>{{const ro=A.ROLES[R.role];if(ro&&ro.intro){try{return ro.intro();}catch(_){}}}if(R.role==="driver")return `<p>배차: 교내 셔틀 1호차. 실제 정류장 ${G.STOPS.map(s=>E(s.name)).join(" → ")}.</p>`;if(R.role==="cat")return `<p>영역 후보 ${TURF.length}곳: ${TURF.map(t=>t[1]).join(", ")}.</p>`;});
   chain("interact",()=>{if(R.role==="driver"){if(driverServe())return true;G.cardOpen("🚌 운전석","교내 셔틀 1호차",`<p>승객 ${M.pax}명 · 정차 ${M.stopsServed}곳 · 놓친 곳 ${M.missed}곳 · 왕복 ${M.laps}번</p>`);G.act("계속 운행",G.closeCard,true);if(G.hourOf()>=18)G.act("운행 종료하고 퇴근 (다음 날 08:00)",()=>{A.xp(15);G.sleep();});return true;}
     if(R.role==="cat"){const P=G.P;const t=G.npcs.find(n=>n.vis&&Math.hypot(n.x-P.x,n.z-P.z)<6);if(t){G.cardOpen(t.name,"사람",`<p></p>`);catTalk(t);return true;}
       for(const [id,n,f] of TURF){const c=f();if(c&&!M.turf.has(id)&&Math.hypot(P.x-c[0],P.z-c[1])<18){M.turf.add(id);A.xp(25,"영역");G.toast(`영역 표시: ${n} (${M.turf.size}/${TURF.length})`);return true;}}
@@ -175,6 +181,6 @@ function boot(){X=window.RPGX;if(!X||!X._story||!window.RPG||!window.RPG._){setT
   // 칭호 버튼
   const add=()=>{const btns=document.querySelector("#hud .btns");if(!btns){setTimeout(add,300);return;}if($("titleBtn"))return;const b=document.createElement("button");b.type="button";b.id="titleBtn";b.textContent="칭호";b.onclick=titleCard;btns.appendChild(b);};add();
   addEventListener("beforeunload",()=>{if(R.started){if(window.RPGSave)window.RPGSave.save("auto",true);else snapshot();}});
-  X._more={M,TITLES,checkTitles,titleCard,snapshot,loadSave,restore,quizEvent,histEvent,festivalCard,driverServe,catNap,rankOf,TURF};}
+  X._more={M,TITLES,HIST,checkTitles,titleCard,snapshot,loadSave,restore,quizEvent,histEvent,festivalCard,driverServe,catNap,rankOf,TURF};}
 boot();
 })();

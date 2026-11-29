@@ -10,10 +10,27 @@ localStorage 키: `gwanak.rpg.v2.<slot>`, 슬롯 `auto`, `1`, `2`, `3`. 자동 �
   progress:{ counters, roleStats, stamps[], climb, events[], bosses[], story{done,active,step,shinyFound}, more{...},
              badges[], dex{buildings,foods,cats}, quests[{rpg,kind,type,title,done,from{npc|name},target{b|c|cat},reward}],
              dungeonDay, battles, wins },
-  party:[{id,name,arch,bond}] }
+  party:[{id,name,arch,bond}],
+  ext:{ life:{...} } }   // 5차부터, 선택 항목
 ```
 
-API: `collect()`, `validate(o)`(문제 없으면 null), `apply(o,{keepTime})`, `save(slot,silent)`, `load(slot)`, `read(slot)`, `list()`, `del(slot)`, `exportFile(slot|null)`, `importFile(File,slot?)`, `presence()`, `grant({xp,money,items[],materials{},note,title,silent})`, `schedToday()`, `saveCard()`.
+### ext (확장 상태, 2026-11-29 5차)
+
+`RPGSave.register(key,{collect,apply})`로 붙인 모듈의 상태가 `ext[key]`에 들어갑니다. 버전은 2 그대로이며 `ext`가 없는 옛 세이브도 그대로 읽힙니다(그때 각 모듈의 `apply(undefined)`가 기본값으로 초기화). 모듈이 세이브를 적용한 뒤에 늦게 등록되면 마지막으로 적용한 `ext`를 바로 넘겨받습니다.
+
+`ext.life` (rpg-life.js, `v:1`):
+```
+{ v:1,
+  cook:{serve,ok,tot,rush,perfect,menus[],prep,regs{"npcId:이름":{name,arch}},seen{"npcId:이름":n},special,rushDone["day:끼니"],lastRush},
+  sem:{cur(체인 id|null),step,base,occ:"id:주차",done{id:횟수}},
+  board:{day,week,offers[],weekly[],active[{uid,tpl,kind,weekly,client,title,ask,b,bl,key,n,base,area,arch,phase,done,rw{xp,money,mats,items,rep,coin}}],doneN,coin,streak,lastDay,seq},
+  fr{"npcId:이름":{p(우정 0~1000, 100=♥1),g(선물한 날),t(대화한 날),ev[본 하트 이야기]}}, links{id:횟수}, facts[사실 카드 id], dish[학식 도감 이름], bundles[꾸러미 id],
+  quizOk, gifts, cnt:{talk,walk,catpet,mats,rides,visits,talkA{arch:n}},
+  day:{oh,vip,doc,greet,cookcat,lost,errand}, ohReq:{id,b}|null, errand, lostId, absent[npcId], waitedSeen }
+```
+NPC 키는 `id:이름`이라 이름이 달라진 NPC의 기록은 무시됩니다. 조리사 역할은 `character.role:"cook"`, `presence().look:"staff"`(식당 직원 외형). 기사 답례용으로 `progress.more.waited/waitDay`가 추가됐습니다(숫자, 자동 포함).
+
+API: `register(key,{collect,apply})`, `ext`(등록된 모듈), `collect()`, `validate(o)`(문제 없으면 null), `apply(o,{keepTime})`, `save(slot,silent)`, `load(slot)`, `read(slot)`, `list()`, `del(slot)`, `exportFile(slot|null)`, `importFile(File,slot?)`, `presence()`, `grant({xp,money,items[],materials{},note,title,silent})`, `schedToday()`, `saveCard()`.
 
 `presence()` = `{role, roleName, rank, level, title, look, pos{x,z}, yaw, inside, party[], sched:[{h,m,b,what}] (최대 8개)}`.
 

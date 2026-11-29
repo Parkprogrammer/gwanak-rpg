@@ -417,6 +417,8 @@ function run(G){
     if((b.dong==="75"||b.dong==="75-1")&&window.B75&&!B75.off)continue;// b75.js 가 75동 융합관(벽돌 기단, 핀 격자 상자, 유리 박스)과 75-1동 제3식당(석재 패널, 녹색 커튼월, 데크)을 따로 짓는다(b.p 그대로)
     if(window.B500&&!B500.off&&B500.owns(b))continue;
     if(window.ZoneEng&&!ZoneEng.off&&ZoneEng.owns(b)){b.custom=true;continue;}// zone-eng.js 가 공대 구역(30~44동, 실험동 40~48, 310~316동)을 따로 짓는다(b.p 그대로)// b500.js 가 자연대 500동 단지(벽돌 띠창 날개, 유리 계단실, 회랑, 광장, 풋살장)를 따로 짓는다(b.p 그대로)
+    if(window.ZoneSouth&&!ZoneSouth.off&&ZoneSouth.owns(b)){b.custom=true;continue;}// zone-south.js 가 남쪽, 동쪽 구역 건물(수의대, 호암, 관악사, 연구공원, 130번대 등)을 따로 짓는다(b.p 그대로)
+    if(window.B500&&!B500.off&&B500.owns(b))continue;// b500.js 가 자연대 500동 단지(벽돌 띠창 날개, 유리 계단실, 회랑, 광장, 풋살장)를 따로 짓는다(b.p 그대로)
     if(b.dong==="73"&&QS.get("munhwa")!=="0")continue;// munhwa.js 가 새 문화관(공연장 두 동, 테라스동, 광장, 잔디)을 따로 짓는다
     if((b.dong==="200"||b.dong==="203")&&QS.get("b200")!=="0")continue;// b200.js 가 농생대 200동(ㄱ자 판상 동 두 개, 저층 유리 매스), 203동을 따로 짓는다(충돌, 길찾기 외곽 b.p 그대로)// b303.js 가 두 날개동, 유리 아트리움, 광장으로 따로 짓는다
     if(b.dong==="138"&&QS.get("b138")!=="0"){b.custom=true;continue;}// b138.js 가 컴퓨터연구소(석재 패널 띠창, 둥근 파란 유리 계단탑, 캐노피, 옥상 퍼골라)로 따로 짓는다(b.p, b.door 그대로)

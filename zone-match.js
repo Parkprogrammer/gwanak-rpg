@@ -209,7 +209,8 @@ zone("socbiz","사회대 16동, 83동 앞",[30,-170],90,z=>{
 zone("ws223","우석경제관 앞",[400,-372],60,z=>{z.src=["3370"];const b=G.BYDONG&&G.BYDONG.get("223");if(!b||!R||!R.crossings)return;let best=null;
   try{for(const c of R.crossings()){const cx=c.x!=null?c.x:c[0],cz=c.z!=null?c.z:c[1];const d=Math.hypot(cx-b.c[0],cz-b.c[1]);if(d<70&&(!best||d<best.d))best={x:cx,z:cz,d};}}catch(e){}
   if(!best)return;let n=0;for(let a=0;a<6.283&&n<7;a+=0.2){for(const rr of [5,6,7]){const x=best.x+Math.cos(a)*rr,zz=best.z+Math.sin(a)*rr;if(!R.isSidewalk||!R.isSidewalk(x,zz))continue;
-    let road=false;for(const o of [0.9,1.3])if(R.isRoad(x+Math.cos(a)*o,zz+Math.sin(a)*o))road=true;if(!road)continue;if(USED.some(q=>Math.hypot(q[0]-x,q[1]-zz)<1.6))continue;add("delin",x,Y(x,zz),zz,1,0.75,1,0);use(x,zz,0.2);n++;break;}}
+    // 연석 모서리: 건널목 쪽(안쪽)으로 0.9~1.6m 안에 차도가 있어야 한다(예전엔 바깥쪽을 봐서 0개였다)
+    let road=false;for(const o of [0.9,1.3,1.6])if(R.isRoad(x-Math.cos(a)*o,zz-Math.sin(a)*o))road=true;if(!road)continue;if(USED.some(q=>Math.hypot(q[0]-x,q[1]-zz)<1.6))continue;add("delin",x,Y(x,zz),zz,1,0.75,1,0);use(x,zz,0.2);n++;break;}}
   z.delin=n;});
 
 /* ═════════ 3) 버들골 둘레 ═════════ */

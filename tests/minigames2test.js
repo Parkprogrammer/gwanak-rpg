@@ -38,6 +38,6 @@ ok('상스 지키기: 돌봄이 E, 사람 음식 막고 사료는 두면 점수�
 await p.screenshot({path:OUT+'/상스.png'});await p.evaluate(()=>MiniGames.close());
 // 모음 카드
 const hub=await run(async()=>{await MiniGames.hub();const n=document.querySelectorAll('#mgHub .it').length;const mine=/내 표 👍/.test(document.getElementById('mgHub').innerText);__g.closeCard();return {n,mine};});
-ok('미니게임 모음: 8가지와 내 표',hub.n===8&&hub.mine,hub);
+ok('미니게임 모음: 8가지 이상과 내 표',hub.n>=8&&hub.mine,hub);
 ok('오류 없음',errs.length===0,errs.slice(0,5).join(' | '));
 }catch(e){ok('예외',false,String(e&&e.stack||e).slice(0,600));}finally{await b.close();console.log(results.filter(Boolean).length+'/'+results.length+' 통과');}})();

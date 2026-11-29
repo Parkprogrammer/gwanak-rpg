@@ -85,6 +85,11 @@
      "icon": "👍"
     },
     {
+     "id": "deptgames",
+     "title": "학과 미니게임 12가지",
+     "icon": "🎓"
+    },
+    {
      "id": "npc",
      "title": "살아 있는 NPC·관악당",
      "icon": "🗣️"

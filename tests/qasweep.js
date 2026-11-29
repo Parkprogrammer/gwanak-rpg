@@ -31,7 +31,9 @@ const L=[
  ['n_gate',{cam:[-265,9,-575],at:[-215,10,-470]},22,[]],
  ['n_lib',{cam:[30,8,250],at:[100,14,320]},22,['62']],
  ['n_eng301',{cam:[175,30,1225],at:[120,40,1400]},22,['301','302']]].map(r=>typeof r[1]==='object'&&!Array.isArray(r[1])?[r[0],r[1],0,0,0,r[2],r[3]]:r);
-const ONLY=process.env.ONLY?process.env.ONLY.split(','):null;
+// CUSTOM='이름:cx,dy,cz,ax,ay,az[,시각];이름2:...' 로 임시 시점 추가(dy, ay 는 지면 위 높이). 장마다 화면 가운데 광선이 맞은 물체 이름(hit)도 적는다
+if(process.env.CUSTOM)for(const it of process.env.CUSTOM.split(';')){const [nm,v]=it.split(':');const a=v.split(',').map(Number);L.push([nm,{cam:a.slice(0,3),at:a.slice(3,6)},0,0,0,a[6]||13,[]]);}
+const ONLY=process.env.ONLY?process.env.ONLY.split(',').concat(process.env.CUSTOM?process.env.CUSTOM.split(';').map(s=>s.split(':')[0]):[]):null;
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   const p=await b.newPage({viewport:{width:1100,height:700}});const errs=[];
   p.on('pageerror',e=>errs.push('PAGE '+String(e).slice(0,300)));p.on('console',m=>{if(m.type()==='error')errs.push('CONSOLE '+m.text().slice(0,300));});
@@ -56,7 +58,11 @@ const ONLY=process.env.ONLY?process.env.ONLY.split(','):null;
       window.__cam=[cx,yc,cz,tx,yt,tz];}const K=window.__cam;g.P.x=K[3]+(K[0]-K[3])*0.3;g.P.z=K[5]+(K[2]-K[5])*0.3;g.t=g.dayIdx()*1440+hour*60;
       const bs=dongs.map(d=>{const bb=g.BYDONG.get(d);if(!bb)return d+':없음';const m=bb.mesh;let vis=!!(m&&m.visible);let o=m;while(vis&&o){if(!o.visible)vis=false;o=o.parent;}const inScene=!!(m&&(()=>{let q=m;while(q.parent)q=q.parent;return q===g.scene;})());
         return d+':'+(m?(vis&&inScene?'보임':'숨김'+(inScene?'':'(장면 밖)')):'mesh없음')+(bb.collapsed?'(무너짐)':'');});
-      return {cam:window.__cam.map(v=>Math.round(v)),bs};},[tgt,deg,dist,hh,hour,dongs]);
+      let hit=null;try{const T=THREE,K2=window.__cam,o=new T.Vector3(K2[0],K2[1],K2[2]),d=new T.Vector3(K2[3]-K2[0],K2[4]-K2[1],K2[5]-K2[2]).normalize();
+        const rc=new T.Raycaster(o,d,0.5,2000);rc.camera=g.camera;const hs=rc.intersectObjects(g.scene.children,true).filter(h=>{let q=h.object;while(q){if(!q.visible)return false;q=q.parent;}return !(h.object.isSprite||h.object.isPoints||h.object.isLine);});
+        if(hs[0]){const ch=[];let q=hs[0].object;while(q&&q!==g.scene&&ch.length<4){ch.push((q.name||q.type)+(q.userData&&q.userData.dong?'#'+q.userData.dong:''));q=q.parent;}
+          const bb=(g.NAMED||[]).concat([...g.BYDONG.values()]).find(b=>b.mesh&&(b.mesh===hs[0].object||b.mesh===hs[0].object.parent));hit={d:Math.round(hs[0].distance),p:hs[0].point.toArray().map(Math.round),chain:ch.join('<'),bld:bb?(bb.dong+' '+(bb.name||'')):null};}}catch(e){hit=String(e).slice(0,80);}
+      return {cam:window.__cam.map(v=>Math.round(v)),bs,hit};},[tgt,deg,dist,hh,hour,dongs]);
     await p.waitForTimeout(4500);await p.screenshot({path:`${OUT}/qa_${name}.png`});
     const ri=await p.evaluate(()=>window.__info);const row={name,hour,err:errs.length-e0,newErr:errs.slice(e0,e0+3),...info,calls:ri&&ri.calls,tris:ri&&ri.tris};rows.push(row);console.log(JSON.stringify(row));}
   fs.writeFileSync(OUT+'/qa_report.json',JSON.stringify({rows,errs:errs.slice(0,40),total:errs.length},null,1));

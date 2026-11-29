@@ -229,7 +229,8 @@ const TX=x=>(x-X0)*sx,TZ=z=>(z-Z0)*sz;
     const sh=clamp((-ex*0.8+ez*0.7)*0.18,-1,1);const t=clamp((e-10)/240,0,1);
     let r=158-55*t,g=176-40*t,b=130-55*t;r+=sh*30;g+=sh*28;b+=sh*20;const k=(j*R+i)*4;d[k]=r;d[k+1]=g;d[k+2]=b;d[k+3]=255;}
   c.putImageData(img,0,0);tc.imageSmoothingEnabled=true;tc.drawImage(sm,0,0,TEX,tex.height);}
-const ACOL={wood:"#5d7d4c",forest:"#5d7d4c",scrub:"#7c9660",shrubbery:"#7f9e62",grass:"#a3c47f",park:"#9fc27d",garden:"#a5c784",pitch:"#7fae6a",stadium:"#c9b48a",water:"#6aa6c8",swimming_pool:"#77c0dc",parking:"#bdb9b0",residential:null,school:null,industrial:"#b9b2a6",university:null};
+/* 잔디밭(grass, park, garden)은 바탕 땅(158,176,130)보다 밝은 연두(#a3c47f)라 정문 예술 공원, 버들골, 수목원이 넓게 형광빛이었다(매시간 17회차). 바탕보다 조금 더 푸르되 밝기는 비슷하게 */
+const ACOL={wood:"#5d7d4c",forest:"#5d7d4c",scrub:"#7c9660",shrubbery:"#7f9e62",grass:"#8fae72",park:"#8cab70",garden:"#91b075",pitch:"#7fae6a",stadium:"#c9b48a",water:"#6aa6c8",swimming_pool:"#77c0dc",parking:"#bdb9b0",residential:null,school:null,industrial:"#b9b2a6",university:null};
 function poly(pts){tc.beginPath();pts.forEach((p,i)=>i?tc.lineTo(TX(p[0]),TZ(p[1])):tc.moveTo(TX(p[0]),TZ(p[1])));tc.closePath();}
 for(const a of D.a){const col=ACOL[a.t];if(!col||!a.p.some(inBounds))continue;tc.fillStyle=col;poly(a.p);tc.fill();
   if(a.t==="pitch"||a.t==="stadium"){tc.strokeStyle="#f2eee0aa";tc.lineWidth=1.2;tc.stroke();}}

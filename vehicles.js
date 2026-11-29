@@ -69,7 +69,7 @@ const BY_CODE={};for(const [k,v] of Object.entries(CAT))BY_CODE[v.code]=k;
 /* ───────── 상태 ───────── */
 // 저장(ext.vehicles): own{id:{at,km,paid}}, sel, sadalla(한 번 산 적 있음), upDay, rec{course:{best,veh,at}}, rewDay{course:day}, rewAt, tickets
 const S={v:1,own:{},sel:null,sadalla:false,upDay:-1,rec:{},rewDay:{},rewAt:0,tickets:0};
-const GH_KEY="gwanak.vehghost.v1";let GHOST={};try{GHOST=JSON.parse(localStorage.getItem(GH_KEY)||"{}")||{};}catch(_){GHOST={};}
+let GOV=null;/* 도전장(duel.js)이 잠시 끼워 넣는 남의 고스트 {cid,g} */const GH_KEY="gwanak.vehghost.v1";let GHOST={};try{GHOST=JSON.parse(localStorage.getItem(GH_KEY)||"{}")||{};}catch(_){GHOST={};}
 const saveGhost=()=>{try{localStorage.setItem(GH_KEY,JSON.stringify(GHOST));}catch(_){}};
 let G=null;
 const D={on:false,id:null,spec:null,x:0,z:0,yaw:0,v:0,steer:0,mesh:null,pitch:0,roll:0,stallT:0,nextStall:40,fuelAcc:0,kmAcc:0,smokeT:0,msg:{}};
@@ -328,7 +328,7 @@ function startRace(cid){if(!G)return false;const C=buildCourses();const c=C&&C[c
   Object.assign(R,{on:true,phase:"count",c,t:0,cp:0,rec:[],recT:0,offT:0,countT:3.2,idx:0,veh:D.id});R.near=mkGrid(c);
   if(!R.rings.length)R.rings=[ringMesh("#f0b33a"),ringMesh("#9fd0e8")];if(!R.line)R.line=lineMesh();
   const yaw=D.yaw;R.line.position.set(p0[0]+Math.sin(yaw)*3,surfY(p0[0],p0[1]),p0[1]+Math.cos(yaw)*3);R.line.rotation.y=yaw;R.line.visible=true;
-  R.gdata=GHOST[cid]||null;if(R.ghost){G.scene.remove(R.ghost);R.ghost=null;}if(R.gdata&&CAT[R.gdata.veh]){R.ghost=makeMesh(R.gdata.veh,true);G.scene.add(R.ghost);R.ghost.visible=false;}
+  R.gdata=(GOV&&GOV.cid===cid&&GOV.g&&Array.isArray(GOV.g.p)?GOV.g:null)||GHOST[cid]||null;if(R.ghost){G.scene.remove(R.ghost);R.ghost=null;}if(R.gdata&&CAT[R.gdata.veh]){R.ghost=makeMesh(R.gdata.veh,true);G.scene.add(R.ghost);R.ghost.visible=false;}
   showRings();toast(`🚧 캠퍼스 도로 폐쇄 이벤트, ${c.name}, 코스의 차량, 보행자는 잠시 비켜 있어요`);hud();return true;}
 function showRings(){const c=R.c;if(!c)return;const a=c.cps[R.cp],b=c.cps[R.cp+1];placeRing(R.rings[0],c,a);if(b!=null)placeRing(R.rings[1],c,b);else R.rings[1].visible=false;}
 function stopRace(quiet){if(!R.on)return;R.on=false;R.phase="";for(const m of R.rings)m.visible=false;if(R.line)R.line.visible=false;if(R.ghost){G.scene.remove(R.ghost);R.ghost=null;}
@@ -349,6 +349,7 @@ function raceTick(rdt){const c=R.c;if((G.speed||0)<=0)return;
 const fmtT=t=>{const m=Math.floor(t/60),s=t-m*60;return (m?m+":":"")+(m&&s<10?"0":"")+s.toFixed(2);};
 function finish(){const c=R.c,t=R.t,veh=R.veh;R.rec.push(Math.round(D.x*10),Math.round(D.z*10),Math.round(D.yaw*100));const rec=R.rec.slice();stopRace(true);
   const valid=t>=c.minT;const old=S.rec[c.id];const pb=valid&&(!old||t<old.best);
+  try{dispatchEvent(new CustomEvent("gwanak:race",{detail:{course:c.id,t,valid,veh,rec}}));}catch(_){}/* 도전장, 랭킹이 듣는다 */
   if(pb){S.rec[c.id]={best:Math.round(t*100)/100,veh,at:day()};GHOST[c.id]={veh,dt:0.5,p:rec};saveGhost();}
   // 보상: 코스마다 하루 한 번 + 실제 3분 간격 + Balance 하루 상한
   let rw=null;const d=day();
@@ -493,5 +494,6 @@ window.Vehicles={CAT,open,openRace,toggle,summon,dismount,driving:()=>D.on,buy,s
   uncle:()=>({present:unclePresent(),x:U.x,z:U.z,shown:!!U.obj}),resale,
   state:()=>({on:D.on,id:D.id,x:D.x,z:D.z,yaw:D.yaw,v:D.v,kmh:Math.round(Math.abs(D.v)*KMH),pitch:D.pitch,onRoad:D.on?onRoad(D.x,D.z):null,park:PARK&&{id:PARK.id,x:PARK.x,z:PARK.z,ticket:PARK.ticket},
     race:R.on?{course:R.c.id,phase:R.phase,t:R.t,cp:R.cp,n:R.c.cps.length}:null,own:owned(),sadalla:S.sadalla}),
+  setGhost:(cid,g)=>{GOV=cid&&g?{cid,g}:null;},ghostOf:cid=>GHOST[cid]||null,
   _S:S,_D:D,_R:R,_keys:KS};
 })();

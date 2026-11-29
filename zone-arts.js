@@ -29,7 +29,7 @@ const QS=new URLSearchParams(location.search);
 const OWN=new Set(["49","50","51","52","52-1","53","54","55","74","9","10","10-1","11","12","13","76","222","220","221","70","71","63","71-2"]);// 140 은 zone-south.js 몫// 65 교수회관은 zone-natsci.js 몫
 const PASC="Caffè Pascucci";
 const NAMES=new Set([PASC,"체육문화교육연구동","미술대학"]);// 동 번호 없는 외곽선(이름으로)
-const API=window.ZoneArts={ready:false,off:QS.get("zarts")==="0",stats:{},owns:b=>!API.off&&!!b&&(OWN.has(b.dong)||(!b.dong&&NAMES.has(b.name)))};
+const API=window.ZoneArts={ready:false,off:QS.get("zarts")==="0",stats:{},owns:b=>!API.off&&!!b&&!(b.dong==="70"&&window.Museum70&&!Museum70.off)&&(OWN.has(b.dong)||(!b.dong&&NAMES.has(b.name)))};
 if(API.off)return;
 const MOBILE=innerWidth<760||/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent||"");
 const LOW=MOBILE||(window.GFX&&GFX.tier==="low")||/[?&]gfx=low/.test(location.search);

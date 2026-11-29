@@ -1355,6 +1355,176 @@
     "t": "Smell of Roasted Sweet Potatoes",
     "b": "After sunset, the smell of roasting sweet potatoes drifts in from somewhere. It seems to come from the bus stop by the Main Gate."
    }
+  },
+  {
+   "id": "foggy_glasses",
+   "t": "김 서린 안경",
+   "b": "찬바람을 맞고 중앙도서관 문을 들어서자 안경이 순식간에 하얗게 흐려진다. 세상이 우윳빛이다.",
+   "at": {
+    "dong": "62",
+    "r": 45
+   },
+   "when": {
+    "season": "winter",
+    "inside": true,
+    "h": [
+     8,
+     23
+    ],
+    "chance": 0.35
+   },
+   "ch": [
+    {
+     "label": "소매로 닦는다",
+     "out": [
+      {
+       "txt": "닦았다. 다시 하얘졌다. 또 닦았다. 또 하얘졌다. 안경이 실내 온도를 따라잡을 때까지 이 의식은 계속된다.",
+       "fx": {
+        "xp": 6
+       },
+       "en": {
+        "txt": "You wipe them. They fog up again. You wipe again. Fog again. The ritual goes on until the lenses catch up with the room temperature."
+       }
+      }
+     ],
+     "en": {
+      "label": "Wipe them on your sleeve"
+     }
+    },
+    {
+     "label": "김이 걷힐 때까지 가만히 서 있는다",
+     "out": [
+      {
+       "txt": "뿌연 채로 서 있다가 김이 걷히니, 바로 옆에 똑같은 자세로 서 있는 사람이 보인다. 그쪽도 안경. 눈이 마주치자 둘 다 웃음이 터진다.",
+       "fx": {
+        "xp": 8,
+        "rep": 1
+       },
+       "en": {
+        "txt": "You stand still in the haze. When it clears, someone right beside you is frozen in the exact same pose. Glasses too. Your eyes meet and you both crack up."
+       }
+      }
+     ],
+     "en": {
+      "label": "Stand still until the fog clears"
+     }
+    },
+    {
+     "label": "안경을 벗고 감으로 자리를 찾아간다",
+     "out": [
+      {
+       "p": 0.5,
+       "txt": "익숙한 자리에 앉았는데 책상 위에 낯선 가방이 있다. 남의 자리였다. 작게 사과하고 한 칸 옆으로.",
+       "fx": {
+        "xp": 5
+       },
+       "en": {
+        "txt": "You sit at your usual spot, but there is an unfamiliar bag on the desk. Someone else's seat. A quiet apology, then one seat over."
+       }
+      },
+      {
+       "txt": "정확히 늘 앉던 자리. 몸이 길을 기억한다. 이번 학기 출석이 이 정도였나 싶어 조금 뿌듯하다.",
+       "fx": {
+        "xp": 10
+       },
+       "en": {
+        "txt": "Exactly your usual seat. Your body remembers the way. Proof of how many days you showed up this semester, and you feel a bit proud."
+       }
+      }
+     ],
+     "en": {
+      "label": "Take them off and find your seat by feel"
+     }
+    }
+   ],
+   "en": {
+    "t": "Fogged-up Glasses",
+    "b": "You step into the Central Library out of the cold wind and your glasses instantly turn white. The whole world is milky."
+   }
+  },
+  {
+   "id": "hot_can",
+   "t": "온장고의 빨간 불",
+   "b": "길가 자판기 아래 칸에 빨간 '따뜻함' 불이 켜져 있다. 장갑을 벗기 싫은 손가락이 버튼 앞에서 망설인다.",
+   "when": {
+    "season": "winter",
+    "inside": false,
+    "h": [
+     7,
+     23
+    ],
+    "chance": 0.3
+   },
+   "ch": [
+    {
+     "label": "데자와를 뽑는다",
+     "out": [
+      {
+       "txt": "덜컹. 뜨끈한 캔이 굴러 나온다. 손바닥에서 굴리면 손난로, 식으면 음료. 하나로 둘을 누린다.",
+       "fx": {
+        "item": "dejawa",
+        "pay": -1200,
+        "xp": 4
+       },
+       "en": {
+        "txt": "Clunk. A hot can rolls out. Roll it between your palms and it's a hand warmer. Once it cools, it's a drink. Two uses for one price."
+       }
+      }
+     ],
+     "en": {
+      "label": "Get a can of Dejawa"
+     }
+    },
+    {
+     "label": "캔커피를 뽑아 주머니에 넣고 다닌다",
+     "out": [
+      {
+       "txt": "한 시간 동안 주머니 속 손난로 노릇을 톡톡히 했다. 마시려고 따 보니 이미 미지근하다. 그래도 할 일은 다 한 캔이다.",
+       "fx": {
+        "st": 10,
+        "pay": -1000
+       },
+       "en": {
+        "txt": "For an hour it works hard as a pocket hand warmer. By the time you open it, it's lukewarm. Still, that can did its job."
+       }
+      }
+     ],
+     "en": {
+      "label": "Get a canned coffee and keep it in your pocket"
+     }
+    },
+    {
+     "label": "버튼 불빛만 보고 손을 녹인다",
+     "out": [
+      {
+       "p": 0.3,
+       "txt": "누르지도 않았는데 옆 칸에 '품절' 불이 들어온다. 오늘 온장고는 인기 폭발이다.",
+       "fx": {
+        "xp": 3
+       },
+       "en": {
+        "txt": "You didn't even press anything, yet the slot next to it lights up 'SOLD OUT'. The hot drinks are a hit today."
+       }
+      },
+      {
+       "txt": "빨간 불 앞에 손을 대 본다. 당연히 하나도 안 따뜻하다. 그래도 기분은 조금 따뜻하다.",
+       "fx": {
+        "xp": 2
+       },
+       "en": {
+        "txt": "You hold your hands up to the red light. Of course it isn't warm at all. Your mood is, a little."
+       }
+      }
+     ],
+     "en": {
+      "label": "Just warm your hands by the button lights"
+     }
+    }
+   ],
+   "en": {
+    "t": "The Red Light on the Hot-Drink Slot",
+    "b": "The bottom row of a roadside vending machine glows with a red 'HOT' light. Fingers that don't want to leave their gloves hesitate in front of the buttons."
+   }
   }
  ],
  "chatter": [

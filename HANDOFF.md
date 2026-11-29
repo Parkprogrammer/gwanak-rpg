@@ -34,7 +34,7 @@
 | `npc-mind.js`, `npc-board.js` | 살아 있는 NPC(기억·소문·일정·날씨), 선택적 Claude 대화(사용자가 자기 API 키 입력, `vendor/anthropic-sdk.js`), 커뮤니티 베스트 글 |
 | `tour.js` | 여행: 스탬프·코스·관악 게서·사진 모드·구간 기록·계절 |
 | `legends.js`, `legends/*.json` | 도시전설·밤 목격담·계절/랜덤 사건·이스터에그 (JSON 팩 p01~p06을 fetch, 6집은 동아리·캠퍼스 밈) |
-| `snupi.js` | 숨은 이스터에그와 유영재 교수 NPC(arch prof, `fixed`라 강의 담당 무작위 배정에서 제외): 138동 '없는 5층'(509·512호·게시판), 301동 로봇 실험실, 배달 로봇 '파이', 밤의 꼭대기 창문, 전설 팩 `p05-5f`(JS로 Legends.add). 스포일러는 파일 맨 위 주석, 테스트 `tests/snupitest.js` |
+| `snupi.js` | 숨은 이스터에그와 유영재 교수 NPC(arch prof, `fixed`라 강의 담당 무작위 배정에서 제외): 138동 '없는 5층'(509·512호·게시판), 301동 로봇 실험실, 배달 로봇 '파이', 밤의 꼭대기 창문, 전설 팩 `p05-5f`(JS로 Legends.add). 스포일러는 파일 맨 위 주석, 테스트 `tests/snupitest.js` 로봇 NPC 셋(배달 로봇 파이, 301동 앞 네 발 로봇 타우, 오후에 산책하는 휴머노이드), 512호 탁구. 분위기 규칙: 밤샘과 교수 재촉 농담 금지, 저녁이면 퇴근하고 밤에는 로봇만 남는다(`project/memory/gwanak-snupi.md`) |
 | `quirks.js` | 딴짓 도감 `window.Quirks`: 플레이어의 엉뚱한 행동(가만히 서 있기, 셔틀 탔다 바로 내리기 등)을 1초마다 판정해 적는 숨은 기록 17칸, 놀거리(🎐)에서 연다. 아재 교수 유행어 과외는 `memes.js`의 `TUTOR` |
 | `loading.js` | 로딩 화면 개그 문구·꿀팁 (`window.LoadingLines`) |
 | `suggest.js`, `suggest-hall.json`, `suggestions/` | 건의함 `window.Suggest`: 💡건의 버튼·게임 메뉴·아재 교수 카드에서 개그·밈·제보를 서버 `POST /suggest`로 보낸다. `.github/workflows/suggestions.yml`이 하루 한 번 `tools/pull_suggestions.mjs`로 `suggestions/inbox/`에 옮기고, 주 1회 읽어 게임에 반영한다(절차·금지 사항은 `suggestions/README.md`). 채택된 건의는 `suggest-hall.json`에 실려 건의 창에 보인다 |

@@ -200,6 +200,7 @@ addEventListener("keydown",e=>{if(!G||(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.
   if(k.length===1){typed=(typed+k).slice(-24);for(const g of L.eggs)if(g.code&&!S.eggs[g.id]&&typed.endsWith(g.code.toLowerCase())&&(!g.at||atPlace(place(g.at)))&&cond(g.when,g.id))egg(g);}});
 function egg(g){S.eggs[g.id]={t:Date.now()};save();rankCheck();const got=fx(g.fx||{xp:20},"이스터에그");
   const n=Object.keys(S.eggs).length;if(n===3)G.badge("egg3","숨은 그림 찾기");if(n===10)G.badge("egg10","관악 이스터에그 장인");
+  if(n===25){G.badge("egg25","이스터에그 사냥꾼");giveTitle("이스터에그 사냥꾼");}if(n===50){G.badge("egg50","관악의 숨은 그림 박사");giveTitle("숨은 그림 박사");}if(n===80){G.badge("egg80","관악의 모든 비밀");giveTitle("관악의 모든 비밀");}
   show(q=>{if(q)return;card("🥚 "+(g.name||"이스터에그"),"숨은 이야기 발견",`<p>${E(g.txt)}</p>`+fxLine(got));});}
 let eggStay={id:null,t:0};
 function eggStep(rdt){const p=P();for(const g of L.eggs){if(S.eggs[g.id]||g.code)continue;const pl=g.at?place(g.at):null;if(g.at&&!pl)continue;

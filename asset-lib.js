@@ -118,8 +118,8 @@ function festival(g){const lm=window.Landmarks&&Landmarks.list?Landmarks.list().
     AL.instance("canopy",[-1,0,1].map(o=>({x:site.x+site.tx*o*3.3,z:site.z+site.tz*o*3.3,ry,color:o?0xffffff:0xfff0e0})),{parent:root,far:180});
     const fx=site.x+(cx-site.x)*0.18+site.tx*6.5,fz=site.z+(cz-site.z)*0.18+site.tz*6.5;
     AL.make("banner_frame").then(m=>{const grp=new T.Group();grp.add(m);const cv=document.createElement("canvas");cv.width=512;cv.height=128;const c=cv.getContext("2d");
-      c.fillStyle="#f7f7f2";c.fillRect(0,0,512,128);c.fillStyle="#1f4e8c";c.font="bold 46px sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText("관악 축제 부스 자리",256,52);
-      c.fillStyle="#555";c.font="26px sans-serif";c.fillText("동아리, 학과 신청은 학생회관에서",256,100);
+      c.fillStyle="#f7f7f2";c.fillRect(0,0,512,128);c.fillStyle="#1f4e8c";c.font="bold 46px sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(I18N.L("관악 축제 부스 자리","Festival booth spot"),256,52);
+      c.fillStyle="#555";c.font="26px sans-serif";c.fillText(I18N.L("동아리, 학과 신청은 학생회관에서","Clubs and departments sign up at the Student Center"),256,100);
       const pl=new T.Mesh(new T.PlaneGeometry(3.86,0.96),new T.MeshLambertMaterial({map:new T.CanvasTexture(cv)}));pl.position.set(0,1.75,0.03);grp.add(pl);
       grp.position.set(fx,g.hAt(fx,fz),fz);grp.rotation.y=ry;grp.userData.__pfDone=1;root.add(grp);FAR.push({o:grp,far:160});});
     const P=[];const T2=[];for(const o of [-1,1]){const x=site.x+(cx-site.x)*0.3+site.tx*o*2.2,z=site.z+(cz-site.z)*0.3+site.tz*o*2.2;if(ok(x,z,1.2)){P.push({x,z});T2.push({x,z});}}

@@ -179,7 +179,7 @@ for (const f of fs.readdirSync(ROOT).sort()) {
 }
 { // index.html: 안쪽 스크립트 + 본문 글자
   const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-  for (const m of html.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)) scanJS(m[1], "index.html", items, codePairs);
+  for (const m of html.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)) scanJS(m[1].replace(/^.*\/\*i18n-skip\*\/.*$/mg, ""), "index.html", items, codePairs);
   const rest = html.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "").replace(/<!--[\s\S]*?-->/g, "");
   items.push({ s: rest, line: 0, file: "index.html(html)" });
 }

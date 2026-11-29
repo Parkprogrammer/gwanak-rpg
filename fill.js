@@ -43,7 +43,7 @@ const LOT=(()=>{const A=[-107,232],Bp=[-89,195],L=Math.hypot(Bp[0]-A[0],Bp[1]-A[
   // 주차 칸: [s 시작, t 시작, 깊이 방향(+1 = t 증가 쪽이 안쪽)]
   const rows=[[T1,1],[T1+11.5,-1]].map(([t0,dir])=>({t0,dir}));
   const stalls=[];for(const r of rows)for(let i=0;i<NS;i++){const s=SA+(SL-2*SA-NS*2.5)/2+1.25+i*2.5;stalls.push({s,t:r.dir>0?r.t0+2.5:r.t0+2.5,dir:r.dir,row:r.t0});}
-  return {o,u,w,P,poly,rows,stalls,T0,T1,T2,SL,SA,NS,ref:"OSM 471 서비스 도로, 102동, 자연대.행정관입구 정류장"};})();
+  return {o,u,w,P,poly,rows,stalls,T0,T1,T2,SL,SA,NS,ref:"OSM 471 서비스 도로, 102동, 자연대.행정관입구 정류장"};})();/*i18n-skip*/
 
 /* ───────── 빈터 찾기 + 나무 자리(순수 함수) ─────────
    D: campus.json, o: {hAt(x,z)→세계 높이(BASE 뺀), BASE, dens(x,z)→숲 지붕 밀도 0~1(없으면 해발로), mobile, cell} */

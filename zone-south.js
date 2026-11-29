@@ -110,7 +110,7 @@ SPEC["68"]=S_({fl:2,fh:5.5,wall:TL.RED,blank:TL.REDb,sparse:4,floorTile:{1:TL.ST
 SPEC["68-1"]=S_({fl:4,wall:TL.CRM,blank:TL.CRM,strip:{tile:TL.GTE,at:[0.3,0.7]},src:"199"});
 SPEC["121"]=S_({fl:2,fh:3.6,wall:TL.BEI,blank:TL.BEIb,alt:{when:"odd",tile:TL.APW,blank:TL.APW},cap:TR.W,kit:false,src:"170"});
 SPEC["122"]=S_({fl:12,fh:3.0,wall:TL.APW,blank:TL.APW,low:{n:3,tile:TL.BEI},roof:"barrel",roofT:TR.DG,dorm:1,kit:false,src:"171"});
-SPEC["936"]=S_({fl:12,fh:3.0,wall:TL.APW,blank:TL.APW,low:{n:2,tile:TL.BEI},dorm:1,src:"171(추정)"});
+SPEC["936"]=S_({fl:12,fh:3.0,wall:TL.APW,blank:TL.APW,low:{n:2,tile:TL.BEI},dorm:1,src:"171(추정)"});/*i18n-skip*/
 for(const d of ["922","923","924","925","926"])SPEC[d]=Object.assign({},SPEC["921"],{src:String(186+(+d-922))});
 for(const d of ["919A","919C","919D"])SPEC[d]=SPEC["919"];
 // 동 번호 없는 외곽선(이름, 중심)

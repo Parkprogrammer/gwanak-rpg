@@ -174,7 +174,7 @@ function run(G){const t0=performance.now();const b=(G.BYDONG&&G.BYDONG.get("300"
   function tick(){try{const cp=cam.position;const dd=Math.hypot(c[0]-cp.x,c[1]-cp.z)-rad;const want=dd<NEAR?"near":"far";
       if(want!==cur){cur=want;m.geometry=want==="near"?near:far;}m.castShadow=dd<300;if(!b.ch&&!b.collapsed)m.visible=dd<HIDE;
       if(!loaded&&dd<LOADR)load();
-      API.stats.lod=cur+(m.visible?"":"(숨김)");API.stats.draws=m.visible?1:0;
+      API.stats.lod=cur+(m.visible?"":"(숨김)");API.stats.draws=m.visible?1:0;/*i18n-skip*/
       const e=G.MATS&&G.MATS.brick?G.MATS.brick[1].emissiveIntensity:0;const dayK=clamp(1-e/0.8,0,1);
       MAT.emissiveIntensity=clamp(e*1.2,0,1);MAT.envMapIntensity=0.5+1.0*dayK;U.uDay.value=0.15+0.85*dayK;
       const fc=G.scene&&G.scene.fog&&G.scene.fog.color;if(fc)U.uSky.value.copy(fc).lerp(SKYB,0.4);

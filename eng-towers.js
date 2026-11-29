@@ -501,7 +501,7 @@ function run(G){const t0=performance.now();computeTops(G.hAt);
         o.m.castShadow=dd<300;
         const hide=dd>HIDE;if(!o.b.ch&&!o.b.collapsed)o.m.visible=!hide;if(o.m.visible)draws+=o.m.geometry.groups.length;
         if(o.site){o.site.visible=!hide;if(!hide)draws++;}}
-      API.stats.draws=draws;API.stats.lod=LIST.map(o=>o.b.dong+":"+o.cur+(o.m.visible?"":"(숨김)")).join(" ");
+      API.stats.draws=draws;API.stats.lod=LIST.map(o=>o.b.dong+":"+o.cur+(o.m.visible?"":"(숨김)")).join(" ");/*i18n-skip*/
       // 밤 불빛: index.html 창문 밝기(0~0.8)를 따라, 연구실이라 조금 더 밝게. 낮엔 반사와 하늘빛을 키운다
       const e=G.MATS&&G.MATS.brick?G.MATS.brick[1].emissiveIntensity:0;const dayK=clamp(1-e/0.8,0,1);
       FAC.emissiveIntensity=clamp(e*1.35,0,1.1);FAC.envMapIntensity=0.5+1.1*dayK;U.uDay.value=0.15+0.85*dayK;

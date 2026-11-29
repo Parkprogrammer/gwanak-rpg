@@ -176,7 +176,7 @@ let backGate=null;
       else c.parts.push(box("#e7e3da",x,y+1.2,z,2.0,2.4,2.0,roadRy),box("#3d4c5a",x,y+1.55,z,2.04,0.8,1.6,roadRy),box("#b9b4aa",x,y+2.5,z,2.4,0.15,2.4,roadRy),box("#8f897f",x,y+0.05,z,2.3,0.1,2.3,roadRy));
       const px=hit.x+nx*sd*(half+0.6)+tx*7,pz=hit.z+nz*sd*(half+0.6)+tz*7,py=gH(px,pz);c.parts.push(box("#d0d4d8",px,py+0.5,pz,0.3,1.0,0.3,roadRy),box("#c0392b",px,py+2.4,pz,0.1,3.4,0.1,roadRy,0,0.12),box("#f4f4ef",px,py+1.9,pz,0.11,0.4,0.11,roadRy,0,0.12),box("#f4f4ef",px,py+2.9,pz,0.11,0.4,0.11,roadRy,0,0.12));
       use(x,z,1.5);done=true;}if(done)break;}
-  if(items.length){backGate={x:hit.x,z:hit.z};ITEMS.push({id:"backgate",name:"서울대학교 후문 (낙성대 방면)",x:Math.round(hit.x),z:Math.round(hit.z),src:"OSM 낙성대로 × 캠퍼스 경계 relation/11917142, 정류장 이름 '서울대후문.연구공원'"});}}
+  if(items.length){backGate={x:hit.x,z:hit.z};ITEMS.push({id:"backgate",name:"서울대학교 후문 (낙성대 방면)",x:Math.round(hit.x),z:Math.round(hit.z),src:"OSM 낙성대로 × 캠퍼스 경계 relation/11917142, 정류장 이름 '서울대후문.연구공원'"});}}/*i18n-skip*/
 
 /* ───────── 덩어리 메시 ───────── */
 STEX.needsUpdate=true;

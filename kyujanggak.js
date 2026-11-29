@@ -68,7 +68,7 @@ function glassTex(){const W=MOBILE?128:256,H=W/2;const [c,g]=cv(W,H),[ce,ge]=cv(
   return [rtex(c),rtex(ce)];}
 // 글자: 위 줄은 표지석(오른쪽부터 읽는 閣章奎, 새긴 먹색), 아래 줄은 현판(奎章閣, 금속 청동색)
 function textTex(){const [c,g]=cv(512,256);g.clearRect(0,0,512,256);g.textAlign="center";g.textBaseline="middle";
-  const F="'Noto Serif CJK KR','Noto Serif KR','Source Han Serif K','Batang','바탕','Noto Sans CJK KR','Malgun Gothic',serif";
+  const F="'Noto Serif CJK KR','Noto Serif KR','Source Han Serif K','Batang','바탕','Noto Sans CJK KR','Malgun Gothic',serif";/*i18n-skip*/
   g.font="bold 104px "+F;const r1="閣章奎",r2="奎章閣";
   for(let i=0;i<3;i++){g.fillStyle="#3b3631";g.fillText(r1[i],86+i*170,66);g.fillStyle="rgba(255,255,255,0.25)";g.fillText(r1[i],88+i*170,69);g.fillStyle="#2a2521";g.fillText(r1[i],86+i*170,66);}
   g.font="bold 96px "+F;for(let i=0;i<3;i++){g.fillStyle="#2b2620";g.fillText(r2[i],88+i*170,196);g.fillStyle="#7a6648";g.fillText(r2[i],86+i*170,193);}

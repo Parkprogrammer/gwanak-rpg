@@ -268,7 +268,7 @@ const DEF={
  liftgate:{n:"차단기",r:.35,max:8,face:"road",make:(x,z,ry)=>put("liftgate",P.liftgate,x,z,ry)},
  booth:{n:"경비 초소",r:1.3,max:8,face:"road",make:(x,z,ry)=>put("booth",P.booth,x,z,ry)},
  gate:{n:"철문(열림)",r:1.4,max:6,face:"road",make:(x,z,ry)=>put("gate",P.gate,x,z,ry)},
- tree:{n:"가로수(OSM natural=tree)",r:.6,max:2.5,o:{spotOk:true},make:(x,z)=>tree("zel",x,z,1)},
+ tree:{n:"가로수(OSM natural=tree)",r:.6,max:2.5,o:{spotOk:true},make:(x,z)=>tree("zel",x,z,1)},/*i18n-skip*/
  rock:{n:"이름 있는 바위",r:2,max:6,o:{padOk:true},make:(x,z,ry,e,id)=>{const k=id==="n10609324968"?"rockFace":"rockPig";put(k,P[k],x,z,ry,{dy:-.3});}},
  spring:{n:"약수터",r:1.2,max:6,face:"path",make:(x,z,ry)=>put("spring",P.spring,x,z,ry)},
  fit:{n:"야외 운동기구",r:1.1,face:"path",make:(x,z,ry)=>put("fit",P.fit,x,z,ry)},
@@ -282,16 +282,16 @@ const DEF={
  mapb:{n:"지역 안내도",r:1,max:5,face:"path",make:(x,z,ry)=>put("mapb",P.mapb,x,z,ry)}
 };
 function roadFace(x,z){try{const ra=R&&R.roadAt&&R.roadAt(x,z);if(ra&&ra.nx!=null)return Math.atan2(-ra.side*ra.nx,-ra.side*ra.nz);}catch(e){}return facePath(x,z,0);}
-for(const [ty,ox,oz,id,e] of OSM){const d=DEF[ty];if(!d){skip(ty,"종류 없음");continue;}
-  if(d.dup&&SPOTS.some(q=>d.dup.test(q.k)&&Math.hypot(q.x-ox,q.z-oz)<3)){skip(ty,"중복");continue;}
+for(const [ty,ox,oz,id,e] of OSM){const d=DEF[ty];if(!d){skip(ty,"종류 없음");continue;}/*i18n-skip*/
+  if(d.dup&&SPOTS.some(q=>d.dup.test(q.k)&&Math.hypot(q.x-ox,q.z-oz)<3)){skip(ty,"중복");continue;}/*i18n-skip*/
   if(d.indoor&&bAt(ox,oz,0)){skip(ty,"실내");continue;}
-  if(ty==="manhole"&&onRoad(ox,oz)){skip(ty,"차도(roads 데칼)");continue;}
-  const o=Object.assign({max:d.max==null?3.5:d.max},d.o||{});const p=near(ox,oz,d.r||.5,o);if(!p){skip(ty,"빈자리 없음");continue;}
+  if(ty==="manhole"&&onRoad(ox,oz)){skip(ty,"차도(roads 데칼)");continue;}/*i18n-skip*/
+  const o=Object.assign({max:d.max==null?3.5:d.max},d.o||{});const p=near(ox,oz,d.r||.5,o);if(!p){skip(ty,"빈자리 없음");continue;}/*i18n-skip*/
   const ry=d.face==="road"?roadFace(ox,oz):d.face==="path"?facePath(p[0],p[1]):rnd()*6.283;
-  try{d.make(p[0],p[1],ry,e,id);}catch(err){skip(ty,"오류");console.warn("REALDETAILS make",ty,err);continue;}
+  try{d.make(p[0],p[1],ry,e,id);}catch(err){skip(ty,"오류");console.warn("REALDETAILS make",ty,err);continue;}/*i18n-skip*/
   if(ty!=="tree")use(p[0],p[1],d.r||.5);mySpot(ty,p[0],p[1]);cnt("osm:"+ty);item(ty,d.n,p[0],p[1],"OSM "+id);}
 // OSM 거울(campus.json poi traffic_mirror)
-for(const q of D.poi){if(q.t!=="traffic_mirror")continue;const p=near(q.c[0],q.c[1],.3,{max:4});if(!p)continue;put("mirror",P.mirror,p[0],p[1],roadFace(q.c[0],q.c[1]));use(p[0],p[1],.4);cnt("osm:mirror");item("mirror","도로 반사경",p[0],p[1],"OSM highway=traffic_mirror");}
+for(const q of D.poi){if(q.t!=="traffic_mirror")continue;const p=near(q.c[0],q.c[1],.3,{max:4});if(!p)continue;put("mirror",P.mirror,p[0],p[1],roadFace(q.c[0],q.c[1]));use(p[0],p[1],.4);cnt("osm:mirror");item("mirror","도로 반사경",p[0],p[1],"OSM highway=traffic_mirror");}/*i18n-skip*/
 // OSM 선 울타리, 담: 금속 철망(철망 텍스처), 담(콘크리트), 철문(기둥만)
 const LINK=(()=>{const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");g.clearRect(0,0,64,64);g.strokeStyle="#ffffff";g.lineWidth=3;
   for(let i=-64;i<128;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+64,64);g.stroke();g.beginPath();g.moveTo(i+64,0);g.lineTo(i,64);g.stroke();}const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t;})();
@@ -308,11 +308,11 @@ for(const [kind,id,pts] of OSMW){for(let i=1;i<pts.length;i++){const a=pts[i-1],
         else{const mx=(x+prev[0])/2,mz=(z+prev[1])/2,my=(y+prev[2])/2,l=Math.hypot(x-prev[0],z-prev[1])+.05;c.parts.push(box("#b4afa6",mx,my+.55,mz,.28,1.3,l,ang),box("#9a958c",mx,my+1.23,mz,.36,.08,l+.02,ang));wallM++;}}
       prev=ok?[x,z,y]:null;}}
   cnt("osm:"+kind);}
-item("fence","금속 울타리, 담(OSM barrier=wall/fence)",0,0,"OSM "+OSMW.length+"줄");
+item("fence","금속 울타리, 담(OSM barrier=wall/fence)",0,0,"OSM "+OSMW.length+"줄");/*i18n-skip*/
 
 /* ═════════ 2) 대표 장소 ═════════ */
 const LM=id=>{try{return window.Landmarks&&Landmarks._dbg&&Landmarks._dbg.LMS.find(s=>s.id===id);}catch(e){return null;}};
-const place=(name,fn)=>{try{fn();cnt("place:"+name);}catch(e){console.warn("REALDETAILS place",name,e);skip(name,"오류");}};
+const place=(name,fn)=>{try{fn();cnt("place:"+name);}catch(e){console.warn("REALDETAILS place",name,e);skip(name,"오류");}};/*i18n-skip*/
 
 // 2-1) 정문 광장: 사진(main-gate.jpg, CC0) — 진입로와 광장 사이 주황 차선규제봉 줄, 정문 다리 옆 A형 바리케이드, 동쪽 잔디 단풍(벚나무)
 place("gate",()=>{const gate=(A&&A.gate)?[A.gate.position.x,A.gate.position.z]:[-230.2,-484.6];
@@ -320,11 +320,11 @@ place("gate",()=>{const gate=(A&&A.gate)?[A.gate.position.x,A.gate.position.z]:[
   let nD=0;const step=LOW?4.4:2.2;
   for(let i=0;i<GP.length;i++){const a=GP[i],b=GP[(i+1)%GP.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<2)continue;const ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L;let nx=-uz,nz=ux;const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;if(pip(mx+nx,mz+nz,GP)){nx=-nx;nz=-nz;}
     for(let t=1;t<L-1;t+=step){const x=a[0]+ux*t-nx*.45,z=a[1]+uz*t-nz*.45;if(Math.hypot(x-gate[0],z-gate[1])>75)continue;if(!onRoad(x+nx*1.6,z+nz*1.6))continue;if(!free(x,z,.12,{pad:.2,spotOk:true}))continue;put("deli",P.deli,x,z,0);use(x,z,.15);nD++;}}
-  CNT["gate:차선규제봉"]=nD;
+  CNT["gate:차선규제봉"]=nD;/*i18n-skip*/
   let nA=0;for(const [dx,dz] of [[-9,4],[-8,-3],[-10,10],[9,-6]]){if(nA>=3)break;const p=near(gate[0]+dx,gate[1]+dz,.8,{max:3,spotOk:true});if(!p)continue;put("aframe",P.aframe,p[0],p[1],facePath(p[0],p[1]));use(p[0],p[1],.9);nA++;}
-  CNT["gate:A형 바리케이드"]=nA;
+  CNT["gate:A형 바리케이드"]=nA;/*i18n-skip*/
   let nT=0;for(let i=0;i<40&&nT<5;i++){const x=-204+rnd()*16,z=-505+rnd()*80;if(Math.hypot(x-gate[0],z-gate[1])<20)continue;if(free(x,z,2.6,{noWalk:true,spotOk:false})){tree("cherry",x,z,1);nT++;}}
-  CNT["gate:벚나무"]=nT;item("gateplaza","정문 광장 차선규제봉, 바리케이드, 벚나무",gate[0],gate[1],"photos/main-gate.jpg (CC0, H. Y. Shin 2017)");});
+  CNT["gate:벚나무"]=nT;item("gateplaza","정문 광장 차선규제봉, 바리케이드, 벚나무",gate[0],gate[1],"photos/main-gate.jpg (CC0, H. Y. Shin 2017)");});/*i18n-skip*/
 
 // 2-2) 자하연: 인문관 쪽 물가에 물 위로 낸 나무 데크 + 물 쪽 나무 난간
 place("jaha",()=>{const JA=[[76.3,144.6],[88.3,158.0],[109.2,165.5],[117.0,153.0],[86.4,131.4]];const st=LM("jaha");
@@ -340,7 +340,7 @@ place("jaha",()=>{const JA=[[76.3,144.6],[88.3,158.0],[109.2,165.5],[117.0,153.0
   raw(cx,cz,list);use((a[0]+b[0])/2+nx*1.2,(a[1]+b[1])/2+nz*1.2,L/2);
   // 데크 위 벤치 둘(물을 봄)
   for(const t of [L*.33,L*.66]){const x=a[0]+ux*t+nx*.75,z=a[1]+uz*t+nz*.75;put("benchN",P.benchN,x,z,Math.atan2(nx,nz)+Math.PI,{y:top+.03});}
-  item("jahadeck","자하연 나무 데크, 난간",(a[0]+b[0])/2,(a[1]+b[1])/2,"landmarks 자하연 면(OSM natural=water) 인문관 쪽 물가, 데크, 난간 형태는 대표 사진 확인 불가로 일반형");});
+  item("jahadeck","자하연 나무 데크, 난간",(a[0]+b[0])/2,(a[1]+b[1])/2,"landmarks 자하연 면(OSM natural=water) 인문관 쪽 물가, 데크, 난간 형태는 대표 사진 확인 불가로 일반형");});/*i18n-skip*/
 
 // 2-3) 계단 손잡이: 캠퍼스 모든 OSM 계단(landmarks.js 계단 빌더와 같은 규칙으로 디딤판 높이 계산). 넓은 계단(10m)은 가운데 스테인리스 손잡이 추가
 const STEP_LIFT=0.14;
@@ -371,7 +371,7 @@ place("su",()=>{const su=G.B.find(b=>b.dong==="63");if(!su)return;const door=su.
   const dx=door[0]-su.c[0],dz=door[1]-su.c[1],l=Math.hypot(dx,dz)||1,nx=dx/l,nz=dz/l;for(const q of [[-6,283,4],[10,300,1],[20,270,1],[24,284,2]])use(q[0],q[1],q[2]);// 아크로 대자보 벽, 가로등, 나무
   let n=0;for(const s of [-9,-5.5,5.5,9,13]){if(n>=4)break;const x=door[0]+nx*4.2+nz*s,z=door[1]+nz*4.2-nx*s;if(!free(x,z,.8,{spotOk:false}))continue;put("planter",P.planter,x,z,Math.atan2(nx,nz));flowers(x,Y(x,z)+.82,z,.75,.75,LOW?8:14);use(x,z,.9);n++;}
   CNT["학생회관 화분"]=n;const p=near(door[0]+nx*6-nz*14,door[1]+nz*6+nx*14,2.4,{max:8});if(p){put("bikeC12",P.bikeC12,p[0],p[1],Math.atan2(nx,nz)+Math.PI/2);use(p[0],p[1],2.6);CNT["학생회관 자전거 거치대"]=1;}
-  item("su","학생회관 앞 화분, 자전거 거치대",door[0],door[1],"kyujanggak.jpg 화분 형태, 위치는 63동 출입구(campus.json)");});
+  item("su","학생회관 앞 화분, 자전거 거치대",door[0],door[1],"kyujanggak.jpg 화분 형태, 위치는 63동 출입구(campus.json)");});/*i18n-skip*/
 
 // 2-5) 버들골: 잔디 보호 나무 말뚝, 밧줄 울타리(길 쪽 가장자리), 피크닉 테이블, 쓰레기통
 place("budle",()=>{const BP=D.a.find(a=>a.n==="버들골");if(!BP)return;const Pp=BP.p;let np=0,pr=null;const gap=LOW?4.5:3;
@@ -382,18 +382,18 @@ place("budle",()=>{const BP=D.a.find(a=>a.n==="버들골");if(!BP)return;const P
       pr=[x,z,y];}}
   CNT["버들골 말뚝"]=np;let nt=0;for(let i=0;i<120&&nt<4;i++){const x=360+rnd()*160,z=310+rnd()*310;if(!pip(x,z,Pp)||edgeDist(x,z,Pp)<8||!free(x,z,1.3,{noWalk:true}))continue;put("picnic",P.picnic,x,z,rnd()*6.28);use(x,z,1.5);nt++;}
   CNT["버들골 피크닉 테이블"]=nt;let nb=0;for(let i=0;i<Pp.length&&nb<3;i+=Math.max(1,Math.floor(Pp.length/4))){const q=Pp[i];const pp=nearestPath(q[0],q[1],12);if(!pp)continue;const p=near(pp[0]+2,pp[1]+2,.4,{max:4});if(!p)continue;put("bin",P.bin,p[0],p[1],facePath(p[0],p[1]));use(p[0],p[1],.5);nb++;}
-  CNT["버들골 쓰레기통"]=nb;item("budle","버들골 말뚝 울타리, 피크닉 테이블",440,430,"OSM leisure=park name=버들골(면), 일반형 잔디 보호 울타리");});
+  CNT["버들골 쓰레기통"]=nb;item("budle","버들골 말뚝 울타리, 피크닉 테이블",440,430,"OSM leisure=park name=버들골(면), 일반형 잔디 보호 울타리");});/*i18n-skip*/
 
 // 2-6) 공대폭포: 낮은 쪽(서쪽) 물가 관람 데크 + 난간 + 벤치 둘 (OSM natural=tree 8그루는 1)에서)
 place("fall",()=>{const a=[139.9,911.8],b=[140.1,917.1];const L=Math.hypot(b[0]-a[0],b[1]-a[1]);const ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L,nx=-1,nz=0;const ang=Math.atan2(ux,uz);const list=[];
   const base=Math.max(gH(a[0]-1.4,a[1]+2.6),gH(a[0]-.3,a[1]+2.6));const top=base+.3;let ok=true;for(let t=-1;t<=L+1;t+=1)for(const o of [.3,2.6])if(onRoad(a[0]+ux*t+nx*o,a[1]+uz*t+nz*o)||bAt(a[0]+ux*t+nx*o,a[1]+uz*t+nz*o,.2))ok=false;
-  if(!ok){skip("fall","데크 자리 차도, 건물");return;}
+  if(!ok){skip("fall","데크 자리 차도, 건물");return;}/*i18n-skip*/
   for(let t=-1;t<=L+1;t+=.3){const x=a[0]+ux*t+nx*1.45,z=a[1]+uz*t+nz*1.45;list.push(box(((t*10|0)%3)?"#9a6a40":"#8c5f38",x,top,z,2.4,.06,.27,ang));}
   for(let t=-1;t<=L+1;t+=2)for(const o of [.35,2.55]){const x=a[0]+ux*t+nx*o,z=a[1]+uz*t+nz*o;list.push(box(C.woodD,x,(top+gH(x,z)-.2)/2,z,.12,top-gH(x,z)+.2,.12,ang));}
   for(let t=-1;t<=L+1.01;t+=1.4){const x=a[0]+ux*t+nx*.3,z=a[1]+uz*t+nz*.3;list.push(box(C.woodD,x,top+.5,z,.1,.95,.1,ang));}
   {const x=a[0]+ux*L/2+nx*.3,z=a[1]+uz*L/2+nz*.3;list.push(box("#7a5132",x,top+.95,z,.12,.06,L+2.1,ang),box(C.woodD,x,top+.55,z,.06,.05,L+2.1,ang));}
   raw(a[0],a[1],list);use(a[0]-1.4,a[1]+2.6,4);for(const t of [L*.25,L*.75]){const x=a[0]+ux*t+nx*1.9,z=a[1]+uz*t+nz*1.9;put("benchN",P.benchN,x,z,Math.PI/2,{y:top+.03});}
-  item("falldeck","공대폭포 관람 데크, 난간",a[0]-1.4,a[1]+2.6,"OSM natural=water name=공대폭포 서쪽 물가");});
+  item("falldeck","공대폭포 관람 데크, 난간",a[0]-1.4,a[1]+2.6,"OSM natural=water name=공대폭포 서쪽 물가");});/*i18n-skip*/
 
 // 2-7) 기숙사(관악사) 삼거리: 도로 반사경, 파란 방향 표지 둘, 느티나무
 place("dorm3",()=>{const bs=D.poi.filter(p=>p.t==="bus_stop"&&p.n&&/관악사삼거리/.test(p.n));const c0=bs.length?[bs.reduce((s,p)=>s+p.c[0],0)/bs.length,bs.reduce((s,p)=>s+p.c[1],0)/bs.length]:[502.6,145.4];
@@ -402,7 +402,7 @@ place("dorm3",()=>{const bs=D.poi.filter(p=>p.t==="bus_stop"&&p.n&&/관악사삼
   for(const [dx,dz,k] of [[6,-12,k1],[-6,12,k2],[7,10,k1],[-7,-10,k2]]){if(ns>=2)break;const p=near(c0[0]+dx,c0[1]+dz,.4,{max:4});if(!p)continue;const ry=facePath(p[0],p[1]);const y=Y(p[0],p[1]);
     put("dpole",()=>[cyl(C.dg,0,1.4,0,.05,2.8,G_CYL6),box(C.blue,0,2.4,0,1.1,.36,.04)],p[0],p[1],ry);addFace(k,1.08,.34,p[0],y+2.4,p[1],ry,.025,true);use(p[0],p[1],.5);ns++;}
   let nt=0;for(let i=0;i<30&&nt<3;i++){const a=rnd()*6.283,d=14+rnd()*14,x=c0[0]+Math.cos(a)*d,z=c0[1]+Math.sin(a)*d;if(free(x,z,2.4,{noWalk:true})){tree("zel",x,z,1.05);nt++;}}
-  CNT["삼거리 반사경"]=n;CNT["삼거리 방향 표지"]=ns;CNT["삼거리 느티나무"]=nt;item("dorm3","관악사 삼거리 반사경, 방향 표지, 느티나무",c0[0],c0[1],"OSM bus_stop 관악사삼거리, 교목 느티나무(lexicon.js)");});
+  CNT["삼거리 반사경"]=n;CNT["삼거리 방향 표지"]=ns;CNT["삼거리 느티나무"]=nt;item("dorm3","관악사 삼거리 반사경, 방향 표지, 느티나무",c0[0],c0[1],"OSM bus_stop 관악사삼거리, 교목 느티나무(lexicon.js)");});/*i18n-skip*/
 
 
 // 2-8) 규장각 앞 나무 사각 화분 다섯(kyujanggak.jpg: 입구 앞 광장에 나무 화분, 가을엔 국화)
@@ -416,7 +416,7 @@ place("shrubs",()=>{let n=0;const want=LOW?4:8;for(const dg of ["60","62","63","
     const d=G.NODES[b.door],dx=d[0]-b.c[0],dz=d[1]-b.c[1],l=Math.hypot(dx,dz)||1,nx=dx/l,nz=dz/l;let k=0;
     for(const s of [-3.2,3.2,-4.6,4.6,-6,6,-7.4,7.4,-8.8,8.8]){if(k>=want)break;for(const f of [1.6,2.6]){const x=d[0]+nx*f+nz*s,z=d[1]+nz*f-nx*s;if(!free(x,z,.7,{noWalk:true,pad:.15,lm:0}))continue;
       put("shrub",SHRUB,x,z,rnd()*6.28,{s:.8+rnd()*.35,dy:-.05});use(x,z,.75);mySpot("shrub",x,z);k++;n++;break;}}}
-  CNT["회양목"]=n;item("shrubs","출입구 둥근 회양목",0,0,"photos/museum.jpg (CC0) 둥근 관목");});
+  CNT["회양목"]=n;item("shrubs","출입구 둥근 회양목",0,0,"photos/museum.jpg (CC0) 둥근 관목");});/*i18n-skip*/
 
 /* ═════════ 3) 공통 통일 ═════════ */
 // 3-1) 주요 건물 앞 파란 안내판(kyujanggak.jpg: 파란 바탕 흰 글씨). 이름은 학교 공식 명칭의 일반형(기업 이름 뺌)
@@ -424,7 +424,7 @@ const DIRS=[["60","행정관"],["62","중앙도서관"],["63","학생회관"],["
 let nDir=0;for(const [dg,nm] of DIRS){const b=G.B.find(q=>q.dong===dg);if(!b||b.door==null||!G.NODES[b.door])continue;const d=G.NODES[b.door],dx=d[0]-b.c[0],dz=d[1]-b.c[1],l=Math.hypot(dx,dz)||1,nx=dx/l,nz=dz/l;
   let p=null;for(const [f,s] of [[4,4.5],[4,-4.5],[5.5,6],[5.5,-6],[3,7],[3,-7]]){const x=d[0]+nx*f+nz*s,z=d[1]+nz*f-nx*s;if(free(x,z,.8,{lm:3})){p=[x,z];break;}}if(!p)continue;
   const ry=Math.atan2(nx,nz),y=Y(p[0],p[1]);put("dirsign",P.dirsign,p[0],p[1],ry);addFace(textCell("dong"+dg,nm,{bg:C.blue,band:"#ffffff",num:dg+"동",numFg:C.blue,sub:"서울대학교 관악캠퍼스"}),1.14,.57,p[0],y+1.62,p[1],ry,.012);
-  use(p[0],p[1],.9);nDir++;item("dirsign",dg+"동 "+nm+" 안내판",p[0],p[1],"kyujanggak.jpg 파란 안내판 색");}
+  use(p[0],p[1],.9);nDir++;item("dirsign",dg+"동 "+nm+" 안내판",p[0],p[1],"kyujanggak.jpg 파란 안내판 색");}/*i18n-skip*/
 CNT["파란 건물 안내판"]=nDir;
 
 // 3-2) 횡단보도 양끝 노란 점자블록(장애인 편의시설 기준의 일반형)

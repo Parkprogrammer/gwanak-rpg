@@ -31,7 +31,7 @@ const EUN=w=>josa(w,"은","는"),IGA=w=>josa(w,"이","가"),EUL=w=>josa(w,"을",
 
 /* ── 성격, 말투, 관심사 ── */
 const STYLES={
-  polite:{label:"깍듯함",end:["요","습니다"],hi:["안녕하세요!","아, 안녕하세요.","어, 반가워요."]},
+  polite:{label:"깍듯함",end:["요","습니다"],hi:["안녕하세요!","아, 안녕하세요.","어, 반가워요."]},/*i18n-skip*/
   casual:{label:"털털함",end:["어","지"],hi:["오 안녕!","야 반가워!","어 너구나!"]},
   joker:{label:"드립 장인",end:["ㅋㅋ","임"],hi:["오 왔냐ㅋㅋ","등장! 오늘의 주인공","어 안녕 ㅋㅋ 살아 있었구나"]},
   dry:{label:"무뚝뚝",end:["","요"],hi:["...안녕.","어.","응, 안녕."]},
@@ -257,7 +257,7 @@ function flavor(n,m,extra){const pool=[];for(const k of flavorTags()){const L=FL
 
 /* ── 인연(룸메이트, 연구실, 동아리): 결정적으로 정해서 저장하지 않아도 매번 같다 ── */
 function oJosa(s,o){if(window.I18N&&I18N.lang==="en")return s.replace(/\{o(는|가|랑)?\}/g,o); // 영어판: 조사 없이 이름만(사전 틀이 {s}로 받는다)
-  return s.replace(/\{o는\}/g,EUN(o)).replace(/\{o가\}/g,IGA(o)).replace(/\{o랑\}/g,josa(o,"이랑","랑")).replace(/\{o\}/g,o);}
+  return s.replace(/\{o는\}/g,EUN(o)).replace(/\{o가\}/g,IGA(o)).replace(/\{o랑\}/g,josa(o,"이랑","랑")).replace(/\{o\}/g,o);}/*i18n-skip*/
 function buildTies(){const N=G.npcs,add=(a,b,k,kb)=>{const ma=mindOf(a),mb=mindOf(b);if(!ma.ties.some(t=>t.id===b.id))ma.ties.push({id:b.id,k});if(!mb.ties.some(t=>t.id===a.id))mb.ties.push({id:a.id,k:kb||k});};
   const dorm=new Set(G.DORMS||[]);const byHome=new Map();
   for(const n of N)if(/fresh|senior|club/.test(n.arch)&&dorm.has(n.home)){const k=n.home;if(!byHome.has(k))byHome.set(k,[]);byHome.get(k).push(n);}
@@ -324,7 +324,7 @@ function nearPlayer(x,z,r){let best=null,bd=r;for(const p of others()){if(p.same
 function playerAside(n,m,p){const w=parseWhat(p.what);const N=PN(p);
   if(p.online)return T(n,m,`저기 ${N}도 와 계시네요! Lv ${p.lv} ${p.roleName||""}이래요.`,`저기 ${N}도 와 있네! Lv ${p.lv} ${p.roleName||""}래.`);
   const doing=w.sleep?"꾸벅꾸벅 자는 중":w.move?`${w.place}로 가는 길`:`${w.act} 중`;
-  return T(n,m,`저기 ${N} 계시네요. 지금은 부재중인데 ${doing}이에요. 인사 남기면 돌아와서 보신대요.`,`저기 ${josa(N,"이다","다")}. 부재중인데 ${doing}이야. 인사 남겨 봐, 돌아오면 본대.`);}
+  return T(n,m,`저기 ${N} 계시네요. 지금은 부재중인데 ${doing}이에요. 인사 남기면 돌아와서 보신대요.`,`저기 ${josa(N,"이다","다")}. 부재중인데 ${doing}이야. 인사 남겨 봐, 돌아오면 본대.`);}/*i18n-skip*/
 function playerNews(n,m){const L=others();if(!L.length)return T(n,m,"요즘은 캠퍼스에 다른 분들 소식이 조용하네요.","요즘 다른 사람들 소식은 조용해.");
   const k=hashId(n.id+"|"+G.dayIdx()+"|"+(m.talksToday|0))%4,top=pRank(L);
   if(k===0&&top&&!top.you)return T(n,m,`요즘 레벨 1위가 ${top.name}님이래요. Lv ${top.lv}! 캠퍼스 구석구석 다 다니시나 봐요.`,`요즘 레벨 1위가 ${top.name}님이래. Lv ${top.lv}! 대단하지?`);
@@ -433,7 +433,7 @@ function greet(n,m){const S=STYLES[m.style]||STYLES.polite;const h=G.hourOf(),d=
 /* ── 규칙 기반 자유 대화 (키 없을 때) ── */
 const INTENTS=[
   [/생일/,(n,m)=>isBday(m)?T(n,m,"맞아요, 오늘 제 생일이에요! 기억해 줘서 고마워요.","응 오늘 내 생일! 기억해 줘서 고마워."):stage(m)>=2?T(n,m,`제 생일은 ${bdayStr(m)}이에요. 그날 꼭 와요!`,`내 생일 ${bdayStr(m)}. 그날 꼭 와!`):stage(m)>=1?T(n,m,"생일이요? 조금 더 친해지면 알려줄게요.","생일? 좀 더 친해지면 알려줄게."):T(n,m,"음, 그건 비밀이에요.","그건 비밀.")],
-  [/룸메|선배|후배|친한|친구|지도교수|동아리 사람/,(n,m)=>{if(!m.ties.length)return T(n,m,"아직 캠퍼스에 친한 사람이 많지 않아요. 같이 다녀 줄래요?","아직 친한 사람 별로 없어. 같이 다닐래?");const t=pk(m.ties),o=G.npcs[t.id];const tn=TIE_NAME[t.k];return T(n,m,`${o.name}${EUN(o.name).slice(-1)} 제 ${josa(tn,"이에요","예요")}. `,`${o.name}${EUN(o.name).slice(-1)} 내 ${josa(tn,"이야","야")}. `)+tieLine(n,m,t);}],
+  [/룸메|선배|후배|친한|친구|지도교수|동아리 사람/,(n,m)=>{if(!m.ties.length)return T(n,m,"아직 캠퍼스에 친한 사람이 많지 않아요. 같이 다녀 줄래요?","아직 친한 사람 별로 없어. 같이 다닐래?");const t=pk(m.ties),o=G.npcs[t.id];const tn=TIE_NAME[t.k];return T(n,m,`${o.name}${EUN(o.name).slice(-1)} 제 ${josa(tn,"이에요","예요")}. `,`${o.name}${EUN(o.name).slice(-1)} 내 ${josa(tn,"이야","야")}. `)+tieLine(n,m,t);}],/*i18n-skip*/
   [/선물|좋아하는 (거|것)|뭐 좋아/,(n,m)=>{const g=GIFTS.find(x=>x.id===m.love);return stage(m)>=1?T(n,m,`저는 ${g.label} 받으면 제일 좋아요. 그냥 그렇다고요.`,`난 ${g.label}${EUL(g.label).slice(-1)} 제일 좋아해. 그냥 그렇다고.`):T(n,m,"선물이요? 마음만으로 충분해요.","선물? 마음만으로 충분해.");}],
   [/순위|1위|레벨|접속|사람들|플레이어|부재중/,(n,m)=>others().length?playerNews(n,m):null],
   [/안녕|하이|반가/,(n,m)=>pk(STYLES[m.style].hi)],

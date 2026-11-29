@@ -46,7 +46,7 @@ if(QS.get("b300")!=="0")ENG_OWN.add("300");// b300.js 가 유회진 학술정보
    여기 값은 [지상층수, 출처]. 건축물대장(건축HUB) 키가 생기면 tools/fetch_bldreg.py 결과로 이 표를 채운다. */
 const FLOORS={
  // 위키미디어 공용 사진으로 확인: 관정관은 아래 유리층 위에 큰 상자가 얹힌 8층 규모(사진 'SNU library with Snow.jpg', CC BY-SA 4.0)
- "62-1":[8,"사진(위키미디어 공용) 판독"],
+ "62-1":[8,"사진(위키미디어 공용) 판독"],/*i18n-skip*/
 };
 const PARA=1.1;          // 옥상 난간 높이(m): campus.json 높이 = 층수×층고 + 약 1.2m
 const BAY=6,FLOOR=3.8;   // 외벽 텍스처 한 칸(창 1개, 한 층) 크기(m). index.html facade(), textures.js 와 같다
@@ -68,21 +68,21 @@ const LANDMARK={
  //  근거: 공용 'The 61st Seoul National University student council ... (1).jpg' (고려, CC BY 4.0)
  "60":{wall:"admin",recess:{fl:1,d:3.2,col:7.5,mat:"glass",colMat:"granite",colW:1.0},trim:"light",canopyNo:true,ok:"확인"},
  // 중앙도서관 본관: 1층 깊은 열주 회랑(밝은 사각 기둥, 밝은 천장). 근거: 공용 'SNU library night.jpg' (JeongAhn, PD)
- "62":{recess:{fl:1,d:3.6,col:6.5,mat:"stone",colMat:"light",colW:0.9},canopyNo:true,ok:"확인(1층 회랑)"},
+ "62":{recess:{fl:1,d:3.6,col:6.5,mat:"stone",colMat:"light",colW:0.9},canopyNo:true,ok:"확인(1층 회랑)"},/*i18n-skip*/
  // 관정관: 샴페인색 패널 + 엇갈린 세로 창의 큰 상자가 아래 유리층, 회색 석재 위에 떠 있음, 8층(내부 사진 '관정도서관 8층 내부.JPG')
  //  근거: 공용 'SNU library with Snow.jpg', '가을의 관정도서관.jpeg', '관정도서관 후문.jpeg' (Tchaikovsky3719, CC BY-SA 4.0)
  //  외곽선: OSM 은 약 127×13m 띠뿐. 포스코 뉴스룸 '스틸로 만들어낸 반짝이는 도서관'(길이 165m, 폭 30m, 기존 도서관 우측면과 상부를 ㄱ자로 덮음)에 따라
  //  위층 상자만 폭 30m 로(기존 중앙도서관 쪽으로) 넓힌다. 충돌, 길찾기용 외곽선(b.p)은 그대로. 아래 2층은 OSM 띠를 1m 들인 유리층.
  "62-1":{wall:"gwj",recess:{fl:2,d:1,col:12,mat:"glass",colMat:"stoneDark",colW:1.4,fromOrig:true},outline:{width:30,toward:"62"},garden:true,trim:"warm",noRoofKit:true,canopyNo:true,ok:"확인"},
  // 음악대학(54동): 진갈색 벽돌, 작은 세로 창, 맨 위층 적갈색 세로 루버. 근거: 공용 'College of Music, Seoul National University.jpeg' (Maru4u, CC BY-SA 4.0)
- "54":{wall:"music",louver:"#a4513a",trim:"brown",ok:"확인(한 면), 루버 위치 추정"},
+ "54":{wall:"music",louver:"#a4513a",trim:"brown",ok:"확인(한 면), 루버 위치 추정"},/*i18n-skip*/
  // 박물관(70동): 베이지 석재 패널, 창 거의 없음, 어두운 갈색 두겁. 근거: 공용 'Seoul National University Museum. Main entrance.jpg' (Ismoon, CC BY-SA 4.0)
  "70":{wall:"museum",trim:"brown",canopyNo:true,ok:"확인"},
  // 관악사 901동: 황갈색 벽돌, 흰 창틀 작은 창. 근거: 공용 '관악사 전경.jpg' (Snudormcomp, CC BY-SA 3.0)
- "901":{wall:"tan",trim:"warm",ok:"확인(외벽), 층수 미확인"},
- "301":{mast:2,ok:"추정(안테나)"},"302":{mast:3,ok:"추정(안테나)"},
+ "901":{wall:"tan",trim:"warm",ok:"확인(외벽), 층수 미확인"},/*i18n-skip*/
+ "301":{mast:2,ok:"추정(안테나)"},"302":{mast:3,ok:"추정(안테나)"},/*i18n-skip*/
  // 해동첨단공학관(303, 2024 신축, 신축, 누락 건물 스레드): 1층 필로티(캠퍼스맵 '303동 주차장 지상1층') + 들인 유리 로비, 외벽은 tex/facades 303(추정)
- "303":{recess:{fl:1,d:3.5,col:7.5,mat:"glass",colMat:"light",colW:0.8},trim:"light",canopyNo:true,ok:"추정(1층 필로티=캠퍼스맵 주차장 층)"},
+ "303":{recess:{fl:1,d:3.5,col:7.5,mat:"glass",colMat:"light",colW:0.8},trim:"light",canopyNo:true,ok:"추정(1층 필로티=캠퍼스맵 주차장 층)"},/*i18n-skip*/
 };
 
 let sd=1;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
@@ -313,7 +313,7 @@ function facNorm(fe){if(!fe||!fe.file)return null;const o=Object.assign({},fe);c
   if(!o.win&&Array.isArray(o.windows)&&o.windows.length){const w0=o.windows.reduce((a,w)=>w[1]<a[1]-1e-3||(Math.abs(w[1]-a[1])<1e-3&&w[0]<a[0])?w:a,o.windows[0]);
     const row=o.windows.filter(w=>Math.abs(w[1]-w0[1])<0.02);const bays=o.baysPerTile||row.length||1;o.baysPerTile=bays;
     const cx=Math.floor(w0[0]*bays),cy=Math.floor(w0[1]*fpt);o.win=[w0[0]*bays-cx,w0[1]*fpt-cy,w0[2]*bays-cx,w0[3]*fpt-cy];}
-  o.glassK=o.glass===true?0.35:+o.glass||0;o.ok=o.status==="확인"||o.status==="확인됨";return o;}
+  o.glassK=o.glass===true?0.35:+o.glass||0;o.ok=o.status==="확인"||o.status==="확인됨";return o;}/*i18n-skip*/
 // 한 동의 실사 외벽 재질: 이미지가 오면 map 을 채우고, 창 마스크로 밤 불빛, 반사 맵을 만든다
 function facMat(dong,fe,fallback){const m=new T.MeshLambertMaterial({color:"#ffffff",map:null,emissive:0xffcf73,emissiveIntensity:0});
   if(fe.wallColor)m.color.set(fe.wallColor);m.userData.fac=dong;

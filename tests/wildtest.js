@@ -14,7 +14,7 @@ await p.evaluate(()=>{RPG._.startRole('student');__g.closeCard();__wild.reset();
 const btns=()=>p.evaluate(()=>[...document.querySelectorAll('#wild .wl-menu button')].map(x=>x.textContent));
 const click=re=>p.evaluate(re=>{const b=[...document.querySelectorAll('#wild .wl-menu button')].find(x=>new RegExp(re).test(x.textContent));if(!b)return false;b.click();return true;},re);
 const idle=()=>p.waitForFunction(()=>!__wild.B||!__wild.B.busy,null,{timeout:20000});
-ok('명단, 조건',await p.evaluate(()=>__wild.WILD.length>=48&&new Set(__wild.WILD.map(w=>w.id)).size===__wild.WILD.length&&__wild.WILD.every(w=>__wild.QUIP[w.id]&&__wild.MODEL[w.id])&&__wild.WILD.every(w=>w.id&&w.n&&w.e&&w.mv.length>=3&&typeof w.when==='function')&&!__wild.WILD.some(w=>/들개|개$/.test(w.n))));
+ok('명단, 조건',await p.evaluate(()=>__wild.WILD.length>=54&&new Set(__wild.WILD.map(w=>w.id)).size===__wild.WILD.length&&__wild.WILD.every(w=>__wild.QUIP[w.id]&&__wild.MODEL[w.id])&&__wild.WILD.every(w=>w.id&&w.n&&w.e&&w.mv.length>=3&&typeof w.when==='function')&&!__wild.WILD.some(w=>/들개|개$/.test(w.n))));
 ok('뽑기는 조건을 지킨다',await p.evaluate(()=>{const d=Math.floor(__g.t/1440);__g.t=d*1440+13*60;const c={h:13};for(let i=0;i<300;i++){const w=__wild.pickWild();if(w.id==='nine'||w.id==='reject'||w.id==='retake')return false;}return true;}));
 ok('첫 만남 전에는 HUD 버튼 없음',await p.evaluate(()=>!document.getElementById('wl-btn')));
 // 연출 포함 한 판(화면 확인용)
@@ -41,14 +41,14 @@ await p.screenshot({path:OUT+'/wild-reg.png'});
 await click('가던 길');ok('닫으면 시간 재개',await p.evaluate(()=>!__wild.B&&document.getElementById('wild').hidden&&__g.speed>0));
 ok('3D 정리',await p.evaluate(()=>!document.body.classList.contains('wl-on')&&__wild.fxCount===0&&!__g.scene.children.some(o=>o.userData&&o.userData.inner)));
 ok('역할 전체(18종) 기술 4개씩',await p.evaluate(()=>Object.keys(RPG._.ROLES).every(r=>__wild.SK[r]&&__wild.SK[r].length===4&&__wild.SK[r][3].sig&&__wild.SK[r].every(k=>k.n&&k.e&&k.fx))&&Object.keys(__wild.SK).length>=18),await p.evaluate(()=>Object.keys(RPG._.ROLES).filter(r=>!__wild.SK[r]).join(',')));
-ok('모델 48종 생성',await p.evaluate(()=>__wild.WILD.every(w=>{const g=__wild.buildFoe(w,false);const b=new THREE.Box3().setFromObject(g);const h=b.max.y-b.min.y;return __wild.MODEL[w.id]&&h>1.2&&h<5.5;})),await p.evaluate(()=>__wild.WILD.map(w=>{const b=new THREE.Box3().setFromObject(__wild.buildFoe(w,false));return w.id+':'+(b.max.y-b.min.y).toFixed(1);}).join(' ')));
+ok('모델 54종 생성',await p.evaluate(()=>__wild.WILD.every(w=>{const g=__wild.buildFoe(w,false);const b=new THREE.Box3().setFromObject(g);const h=b.max.y-b.min.y;return __wild.MODEL[w.id]&&h>1.2&&h<5.5;})),await p.evaluate(()=>__wild.WILD.map(w=>{const b=new THREE.Box3().setFromObject(__wild.buildFoe(w,false));return w.id+':'+(b.max.y-b.min.y).toFixed(1);}).join(' ')));
 // 레벨 차: 레벨이 낮으면 덜 때리고 더 맞는다
 const duel=lvF=>p.evaluate(async lvF=>{const or=Math.random;Math.random=()=>0.5;try{__wild.force('work',{shiny:false,lv:lvF});const B=__wild.B;for(let i=0;i<200&&B.busy;i++)await new Promise(r=>setTimeout(r,5));const h0=B.hp,p0=B.php;[...document.querySelectorAll('#wild .wl-menu button')][0].click();[...document.querySelectorAll('#wild .wl-menu button')][1].click();
   await new Promise(r=>setTimeout(r,5));for(let i=0;i<400&&__wild.B.busy;i++)await new Promise(r=>setTimeout(r,5));const r=[h0-B.hp,p0-B.php];__wild.close();return r;}finally{Math.random=or;}},lvF);
 const easy=await duel(1),hard=await duel(12);
 // 요정: 14종, 수수께끼, 전설 도감 연동, 설화
-ok('요정 14종: 수수께끼, 설화, 전설 짝',await p.evaluate(()=>{const F=__wild.WILD.filter(w=>w.fairy);const ids=new Set(((Legends.L&&Legends.L.legends)||[]).map(l=>l.id));
-  return F.length===14&&F.every(w=>w.tale&&w.tale.length>30&&w.quiz&&w.quiz[1].length===3&&w.quiz[2]>=0&&w.quiz[2]<3&&w.quiz[3]&&w.lr&&(!w.lg||ids.has(w.lg)));}),await p.evaluate(()=>{const ids=new Set(((Legends.L&&Legends.L.legends)||[]).map(l=>l.id));return __wild.WILD.filter(w=>w.fairy&&w.lg&&!ids.has(w.lg)).map(w=>w.id+':'+w.lg).join(',')+' n='+__wild.WILD.filter(w=>w.fairy).length;}));
+ok('요정 18종: 수수께끼, 설화, 전설 짝',await p.evaluate(()=>{const F=__wild.WILD.filter(w=>w.fairy);const ids=new Set(((Legends.L&&Legends.L.legends)||[]).map(l=>l.id));
+  return F.length===18&&F.every(w=>w.tale&&w.tale.length>30&&w.quiz&&w.quiz[1].length===3&&w.quiz[2]>=0&&w.quiz[2]<3&&w.quiz[3]&&w.lr&&(!w.lg||ids.has(w.lg)));}),await p.evaluate(()=>{const ids=new Set(((Legends.L&&Legends.L.legends)||[]).map(l=>l.id));return __wild.WILD.filter(w=>w.fairy&&w.lg&&!ids.has(w.lg)).map(w=>w.id+':'+w.lg).join(',')+' n='+__wild.WILD.filter(w=>w.fairy).length;}));
 const fq=await p.evaluate(async()=>{const idle=async()=>{await new Promise(r=>setTimeout(r,5));for(let i=0;i<400&&__wild.B&&__wild.B.busy;i++)await new Promise(r=>setTimeout(r,5));};const o={};const or=Math.random;Math.random=()=>0.5;try{
   const btn=()=>[...document.querySelectorAll('#wild .wl-menu button')];delete Legends.S.done.jaha;
   __wild.force('f_brush',{shiny:false,lv:3});await idle();let B=__wild.B;o.tag=/요정/.test(document.querySelector('.wl-info.foe').textContent);o.menu=btn().some(b=>/수수께끼/.test(b.textContent));o.stranger=!B.friend;
@@ -57,6 +57,11 @@ const fq=await p.evaluate(async()=>{const idle=async()=>{await new Promise(r=>se
   Legends.S.done.jaha=1;__wild.force('f_brush',{shiny:false,lv:3});await idle();B=__wild.B;o.friend=!!B.friend&&B.bonus>=.2;btn().find(b=>/수수께끼/.test(b.textContent)).click();const p0=B.php;btn().find(b=>/푸른 연못/.test(b.textContent)).click();await idle();o.wrong=B.php<p0&&B.hp===B.max;__wild.close();delete Legends.S.done.jaha;
   }finally{Math.random=or;}return JSON.stringify(o);});
 ok('요정 수수께끼, 전설 연동, 설화',fq==='{"tag":true,"menu":true,"stranger":true,"right":true,"once":true,"tale":true,"friend":true,"wrong":true}',fq);
+// 자운암: 전설 팩 p13과 장소, 자운암에서만 나오는 상대
+ok('자운암 전설 팩과 장소',await p.evaluate(()=>{const L=Legends.L.legends,a=L.find(l=>l.id==='jaunam'),m=L.find(l=>l.id==='jaunmother');return !!a&&!!m&&a.steps.concat(m.steps).every(s=>Legends.place(s.at))&&Legends.L.eggs.some(e=>e.id==='egg_jahadong')&&Legends.packs.some(x=>x.id==='p13');}));
+ok('자운암에서만 나오는 상대',await p.evaluate(()=>{const P=__g.P,x0=P.x,z0=P.z,d=Math.floor(__g.t/1440);const ids=()=>{const s=new Set();for(let i=0;i<600;i++)s.add(__wild.pickWild().id);return s;};
+  __g.t=d*1440+18*60;const far=ids();const h=RPG._.HIKE.find(x=>x.id==='jaun');P.x=h.c[0];P.z=h.c[1];const at=ids();__g.t=d*1440+6*60;const dawn=ids();P.x=x0;P.z=z0;__g.t=d*1440+13*60;
+  return !['f_chime','f_cairn','f_lantern','jstairs','jsun'].some(k=>far.has(k))&&['f_cloud','f_chime','f_cairn','f_lantern','jstairs'].every(k=>at.has(k))&&dawn.has('jsun')&&!at.has('jsun');}));
 // 특수기 4종과 첫 등록 선물
 const spec=await p.evaluate(async()=>{const or=Math.random;const idle=async()=>{await new Promise(r=>setTimeout(r,5));for(let i=0;i<400&&__wild.B&&__wild.B.busy;i++)await new Promise(r=>setTimeout(r,5));};const o={};
   try{__wild.force('vend',{shiny:false,lv:3});await idle();let B=__wild.B;B.hp=10;await __wild.special(['동전 삼키기','heal']);o.heal=B.hp>10;
@@ -83,8 +88,8 @@ await p.evaluate(()=>{__wild.force('cat',{shiny:false,reg:true});});await idle()
 ok('고양이는 겨룰 수 없다',!cb.some(t=>/겨룬다|먹이|간식/.test(t))&&cb.some(t=>/깜빡/.test(t)),cb.join('|'));
 await click('깜빡');await idle();ok('고양이 인사로 등록',await p.evaluate(()=>!!__wild.S.reg.cat&&__wild.B.php===__wild.B.pmax));await p.keyboard.press('Escape');
 // 대결 중 E, 이동 키가 본체로 새지 않는다
-await quiet();await p.evaluate(()=>{__wild.force('work');});await idle();const pos=await p.evaluate(()=>{document.getElementById('card').hidden=true;return [__g.P.x,__g.P.z];});await p.keyboard.press('e');await p.keyboard.down('w');await p.waitForTimeout(400);await p.keyboard.up('w');
-ok('대결 중 입력 차단',await p.evaluate(q=>document.getElementById('card').hidden&&Math.hypot(__g.P.x-q[0],__g.P.z-q[1])<0.01,pos),await p.evaluate(q=>JSON.stringify({card:document.getElementById('card').hidden?'':document.getElementById('cwho').textContent,d:Math.hypot(__g.P.x-q[0],__g.P.z-q[1])}),pos));await p.keyboard.press('Escape');await idle();await p.keyboard.press('Escape');
+await quiet();await p.evaluate(()=>{__wild.force('work');});await idle();const pos=await p.evaluate(()=>{const c=document.getElementById('card');return [__g.P.x,__g.P.z,c.hidden,document.getElementById('cwho').textContent];});await p.keyboard.press('e');await p.keyboard.down('w');await p.waitForTimeout(400);await p.keyboard.up('w');
+ok('대결 중 입력 차단',await p.evaluate(q=>{const c=document.getElementById('card');return c.hidden===q[2]&&document.getElementById('cwho').textContent===q[3]&&Math.hypot(__g.P.x-q[0],__g.P.z-q[1])<0.01;},pos));await p.keyboard.press('Escape');await idle();await p.keyboard.press('Escape');
 // 도감
 await p.keyboard.press('y');await p.waitForTimeout(100);
 ok('Y로 도감',await p.evaluate(()=>!document.getElementById('wl-dex').hidden&&/등록 5 \//.test(document.querySelector('.wl-book .sub').textContent)&&document.querySelectorAll('.wl-ent.no').length>10));

@@ -1,6 +1,6 @@
 ---
 name: gwanak-wild
-description: 야생의 관악 wild.js(3D 조우, 기싸움, 도감 48종) 구조, 규칙, 난이도, 기술, 테스트
+description: 야생의 관악 wild.js(3D 조우, 기싸움, 도감 54종) 구조, 규칙, 난이도, 기술, 테스트
 metadata:
   type: project
   modified: 2026-11-29
@@ -43,7 +43,7 @@ Youngjae 2026-11-29: "꼭 사람일 필요 없음, 귀찮지 않게, 레어한 �
 - 첫 등록 선물 `GIFT[id]` = [관악페이, 한 줄]. 0원이면 체력 +6.
 - 총장 역할 기술 추가(담화문 발표, 악수 순회, 임기 4년, 총장 직인). 역할 18종.
 
-## 요정 14종 (3차 추가)
+## 요정 18종 (3차 추가)
 
 - 전설 도감(L)의 설화, 실화와 짝을 이루는 관악의 요정. `fairy:1`, 등급 꼬리표는 '요정', 레벨 범위는 `lr`(3~9)로 낮고 회심의 일격을 쓰지 않는다. 날개(`wings`), 후광(`halo`), 반짝이가 있다(`fbody`).
 - 명단(짝 전설 id): 샤 요정(gsdkey), 자하의 붓 요정(jaha), 꼬마 해태(fire), 별똥 요정(star), 연주대 바람 요정(yeonju), 빛 요정 룩스(veritas), 종지기 요정(justicebell), 잔디 요정(presgrass), 책벌레 요정(bookworm), 폭포 물방울 요정(falls), 잉어 요정 Mk.II(carp), 호암산 아기 호랑이(tiger), 석고상 요정(plaster), 천원 밥알 요정(짝 없음).
@@ -52,9 +52,17 @@ Youngjae 2026-11-29: "꼭 사람일 필요 없음, 귀찮지 않게, 레어한 �
 - tale, quiz의 사실은 `legends/*.json` 팩의 lore, src와 소스북에 있는 것만 쓴다. 지어낸 이야기는 tale 앞에 그렇게 적는다.
 - 칭호: 요정 3종 '요정의 친구', 전부 '관악 요정 박사'.
 
+## 자운암 (4차 추가)
+
+- Youngjae 2026-11-29: "자운암 관련 컨텐츠도 넣어줘".
+- 전설 팩 `legends/p13-jaunam.json`: 전설 `jaunam`(자줏빛 구름의 암자, 3단계: 신공학관 뒤에서 올려다보기, 마당에 서기, 해 질 녘 구름 보기), `jaunmother`(어머니를 위한 위패, 집에 전화하기 선택지), 이스터에그 `egg_jahadong`(자운암에서 jaha 입력), 잡담 3줄.
+- 야생 상대 6종: 자줏빛 구름 요정, 풍경 물고기 요정, 소원 돌탑 요정(이상 짝 전설 jaunam), 연등 요정(짝 jaunmother), 자운암 가는 돌계단(흔함), 자운암 해돋이(전설, 새벽 5시~7시 반, 달아남). 장소는 `ptOf("자운암")`이 `RPG._.HIKE`의 jaun 좌표를 쓴다.
+- 근거: 관악구청 전통사찰 소개와 한국관광공사 관광정보. 1396년 무학대사 창건 전승, 처음 이름 紫雲庵이 1734년 중수 때 慈雲庵으로 바뀜, 성종이 어머니를 위해 모신 위패, 신공학관 뒤 골짜기, 자하동천. 창건과 위패는 "전해진다"로만 쓴다.
+- 지금도 기도하러 오는 절이다. 절과 신앙은 웃음거리로 쓰지 않고, 스님과 신도는 등장시키지 않는다. 웃음은 계단과 시험 앞의 학생 쪽에 둔다. 돌탑과 전화 이야기는 지어낸 것이라고 본문에 적었다.
+
 ## 저장, 테스트
 - 저장 `gwanak-wild-v1` {seen, reg, shiny, win, lose, flee, n, freq}.
-- `node tests/run.js tests/wildtest.js <폴더>` 43항목 (`NO_ASSETS=1` 권장, 주소에 `wild=on`). `__wild.force(id,{shiny,reg,lv})`, `__wild.fast=true`, `__wild.cooldown=0`.
+- `node tests/run.js tests/wildtest.js <폴더>` 45항목 (`NO_ASSETS=1` 권장, 주소에 `wild=on`). `__wild.force(id,{shiny,reg,lv})`, `__wild.fast=true`, `__wild.cooldown=0`.
 
 ## 남은 것
 - 영어판(i18n) 문구 없음. 휴대폰 세로 화면은 한 장만 확인.

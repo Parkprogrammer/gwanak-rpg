@@ -1036,7 +1036,7 @@ function frame(now){
   let q=P.quests.find(q=>!q.done);if(!q){const c=P.classes.find(c=>c.st==="todo");if(c)q={type:"class",target:c.b};}if(q){let x,y,z;if(q.type==="cat"){const c=CATS.find(c=>c.name===q.target);x=c.x;z=c.z;y=hAt(x,z)+3.5;}else{x=q.target.c[0];z=q.target.c[1];y=q.target.top+11;}
     qMark.position.set(x,y+Math.sin(now/300)*0.8,z);qMark.rotation.y=now/600;qMark.visible=true;}else qMark.visible=false;
   // 카메라
-  const py=hAt(P.x,P.z)+1.6;camTarget.lerp(new THREE.Vector3(P.x,py,P.z),Math.min(1,rdt*8));
+  const py=hAt(P.x,P.z)+(window.Roads&&Roads.lift&&!P.inside&&!P.riding?Roads.lift(P.x,P.z):0)+1.6;camTarget.lerp(new THREE.Vector3(P.x,py,P.z),Math.min(1,rdt*8));
   const cy=Math.sin(camPitch)*camDist,ch=Math.cos(camPitch)*camDist;
   let cxp=camTarget.x+Math.sin(camYaw)*ch,czp=camTarget.z+Math.cos(camYaw)*ch,cyp=camTarget.y+cy;cyp=Math.max(cyp,hAt(cxp,czp)+2);
   camera.position.set(cxp,cyp,czp);camera.lookAt(camTarget);

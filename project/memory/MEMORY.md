@@ -9,7 +9,7 @@
 - Shuttle must be ~4x faster / finer speed control (user feedback).
 - [npc-mind-module](npc-mind-module.md) — living NPC system files, hooks, Claude key, community-post content rule
 - [gwanak-multiplayer](gwanak-multiplayer.md) — 공개 배포(GitHub Pages+Cloudflare), 상주 월드 서버·net.js
-- [gwanak-buildings](gwanak-buildings.md) — 건물 그래픽(buildings.js), 규장각 전용 모델(kyujanggak.js)·자료원 합법성/비용·랜드마크 근거 표·네이버 거리뷰 창(streetview.js)
+- [gwanak-buildings](gwanak-buildings.md) — 건물 그래픽(buildings.js), 규장각 전용 모델(kyujanggak.js), 중앙도서관, 관정관(central-library.js: 본관 아래 통로, 포털 계단, 도라지, 중도 계단 걷는 높이)·자료원 합법성/비용·랜드마크 근거 표·네이버 거리뷰 창(streetview.js)
 - [gwanak-higgsfield](gwanak-higgsfield.md) — Higgsfield 텍스처·3D 모델(정문·버스·고양이), 크레딧, 허용 호스트
 - [gwanak-rpg](gwanak-rpg.md) — RPG 모듈(rpg*.js) 구조·훅·저장(RPGSave)·테스트
 - [gwanak-legends-module](gwanak-legends-module.md) — 전설 엔진 legends.js, JSON 팩 p01~p12 소재 목록(중복 방지), 다음 p13

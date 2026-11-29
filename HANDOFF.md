@@ -65,6 +65,8 @@ Pages 배포 때는 `server project tests tools docs HANDOFF.md`를 빼고 올�
 - 여행(tour.js), 도시전설(legends.js), 살아 있는 NPC(npc-mind.js)
 - 멀티플레이·공개 배포(net.js, server/)
 - 기획서 개선 루프(30분), 구현 루프(1시간)
+- **버그 수정** — `BUGS.md`가 할 일 목록. 재현 테스트 먼저, 한 버그 한 커밋 (2026-11-29 신설)
+- 새 직업 모듈(rpg-jobs.js: 배달 라이더·캠퍼스 지킴이·자하연 오리). 사람이 아닌 몸은 `assets.js`의 `ASSETS.NONHUMAN`, 사람 외형은 `ASSETS.ROLE_LOOK`에 등록하고, 서버 `server/world.js`의 `ROLES`에도 추가해야 저장된다
 
 규칙: index.html은 통째로 덮어쓰지 말고 고정된 문자열 기준으로 고친다. 새 기능은 별도 파일 + `window.RPG` 훅/`window.__g`로 붙인다.
 

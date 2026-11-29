@@ -1,0 +1,158 @@
+0	Main gate and Sharosu-gil side
+1	Central Library and Jahayeon
+2	Administration Building and Lawn Plaza
+3	Agriculture and west ridge
+4	Roads outside campus
+5	Exploration
+6	🗺️ {s} explored {s}% · +₩{s}
+7	Someone walked every path of "{s}"
+8	🧭 All of Gwanak {s}% explored! +₩{s}
+9	A walking map
+10	side view
+11	Nameless ridge viewpoint
+12	Edge of the Beodeulgol woods
+13	In {#}, the scattered colleges gathered at Gwanak. Before that, this land was a golf course. That's why rusty golf balls turn up in the woods.
+14	Near the main gate
+15	The main gate built in {#} isn't "Sha" but ㄱ, ㅅ and ㄷ. It was ochre at first; in {#}, the school's {#}th anniversary, it was painted silver-gray and lit up.
+16	Around the main field
+17	Until results switched to phone notifications in {#}, the list of admitted students was posted on the main field board. That was the spot for laughing and crying.
+18	A photo from {#} shows Ojakgyo crossing Jahayeon. It's gone now. During {#} Arts Week, students reconnected a bridge there with balls of yarn.
+19	Near Agriculture
+20	In fall {#}, the College of Agriculture and Life Sciences moved from Suwon to Gwanak. The big buildings on the west ridge went up then.
+21	Next to the tennis courts
+22	Tennis courts {#}-{#}
+23	In {#} (month {#}), the baseball team won its first game after {#} straight losses. A {#}-{#} shutout.
+24	Near the Engineering Waterfall
+25	After the Dorimcheon flooded in {#}, stormwater tanks were built: {#}×10,000 tons under Beodeulgol and {#},000 tons under the Engineering Waterfall. In heavy rain, Gwanaksan's water is held here.
+26	Around the Student Center
+27	In {#} (month {#}), the Student Center cafeteria started serving breakfast for ₩1,000. A meal that runs on donations.
+28	Mountain slope behind Engineering
+29	The outdoor pool, there since the golf course days, closed in the early {#}s, became famous for its graffiti wall, and was demolished in {#} to become a park.
+30	Edge of Lawn Plaza
+31	The lawn in front of the Administration Building was once the "President's Lawn," off limits. In {#} it was redone into Lawn Plaza, open to everyone.
+32	Far side of the main field
+33	In {#} (month {#}), the baseball team won its second game in {#} years. {#}-{#}, a called game in the {#}th inning. They lost more than {#} times between the two wins.
+34	Around the Central Library
+35	{#} marked {#} years since gathering at Gwanak. They called it the "{#}th anniversary of consolidation."
+36	{#} was the school's {#}th anniversary. An "SNU {#}" sculpture stood on Lawn Plaza, and the fall festival was called LUMINES.
+37	The Gwanaksa hill is daily cardio. The last late-night shuttle leaves at {#} a.m. Miss it and you walk.
+38	Main gate haetae
+39	Jahayeon haetae
+40	Beodeulgol haetae
+41	Engineering Waterfall haetae
+42	Gwanaksa haetae
+43	Gwanaksan entrance haetae
+44	Directionally challenged
+45	Campus explorer
+46	Gwanak guide
+47	Mapmaker
+48	Feet of Gwanak
+49	Walking legend
+50	🧭 Exploration rank: {s}
+51	Exploration rank
+52	View
+53	🚩 Viewpoint
+54	{s} time fragments near here.
+55	{s} haetae statues.
+56	You catch your breath and look around. The paths below come into view at once.
+57	{s} tiles of fog cleared.{s}{s}
+58	Stack stones
+59	Exploration notebook
+60	Eye of the ridge
+61	Time fragment
+62	🕰️ Time fragment
+63	Brushing off the dirt reveals a small metal plate with writing engraved on it.
+64	+₩{#} · Added to the "Gwanak Chronicle" in your exploration notebook.
+65	+₩{#}
+66	Added to the "Gwanak Chronicle" in your exploration notebook.
+67	Gwanak Chronicle
+68	Gwanak Chronicle author
+69	Someone completed the Gwanak Chronicle
+70	Haetae
+71	Haetae waterways {s}/{s}
+72	A knee-high haetae statue sits in the grass. The creature said to control water and ward off fire. Its eyes glow blue.
+73	The haetae blinks as if it recognizes you.
+74	You can ride the waterway to another haetae you've found. ({#} game minutes)
+75	Find one more haetae and a waterway opens between them.
+76	You rode the waterway and stood in front of {s}. Your clothes aren't wet at all
+77	Friend of the haetae
+78	The number {s} minus {s}
+79	The number {s} plus {s}
+80	Half of {s}
+81	Go to the building of {s}. A spot about {s} m above sea level.
+82	📜 Treasure note
+83	Line {s}/{#}
+84	(Used a hint, so half reward)
+85	It's the feng shui grandpa's handwriting.
+86	Gwanak's buildings go by numbers. Find the number on the big map (M). There's no arrow.{s}
+87	Go find it
+88	Hint: show answer (half reward)
+89	The answer is Bldg {s} · {s}
+90	The answer is Bldg {s}
+91	Answer:
+92	Throw away the note
+93	Treasure note
+94	Right, Bldg {s}! The next line comes to mind
+95	🎁 Treasure found
+96	Bldg {s} flower bed · Treasure #{s}
+97	Bldg {s} flower bed
+98	Treasure #{s}
+99	There's a small tin between the flower bed stones. Inside: a folded bill and a note. "Whoever memorizes the numbers shall never get lost."
+100	🎁 Treasure found! +₩{s}
+101	🪨 Stack stones
+102	Best record {s} levels
+103	Place it when the swaying stone is centered. Your hands speed up with each level.
+104	Stone tower
+105	· New record!
+106	Crash...
+107	Go down
+108	Stone tower master
+109	Wish granted
+110	Place stone
+111	levels
+112	Stop stacking
+113	🍀 Look for a four-leaf clover
+114	Beodeulgol · Found {s} times
+115	Found {s} times
+116	You crouched on the grass. Among the three-leaf clovers there's exactly one four-leaf.
+117	Four-leaf clover
+118	🍀 Found it! You pressed it in your notebook. Something good might happen today.
+119	+₩{#}, Connections +{#}
+120	Your legs fell asleep, so you got up. Look for a four-leaf again tomorrow.
+121	Get up
+122	Luck picker
+123	Stop looking
+124	🧭 Exploration notebook
+125	(next rank {s})
+126	{s} · Exploration score {s}{s}
+127	Exploration score {s}{s}
+128	Total exploration
+129	· 🚩 Views {s}/{s} · 🕰️ Time fragments {s}/{s} · 💧 Haetae {s}/{s} · 🎁 Treasures {s} · 🪨 Stone tower {s} levels
+130	🕰️ Time fragments {s}/{s}
+131	🪨 Stone tower {s} levels
+132	Paths you've walked light up in the area's color. White dots are viewpoints, blue dots haetae, gold dots fragments found, and the red dot is you.
+133	📜 Reread treasure note
+134	📜 Get today's treasure note
+135	No note today
+136	🕰️ Gwanak Chronicle
+137	Time fragments {s}/{s}
+138	(somewhere in {s})
+139	The detector only turns on when a fragment is within {#} m. Five bars means it's under your feet.
+140	Faint signal
+141	Signal picked up
+142	Getting closer
+143	Very close
+144	Right under your feet!
+145	Dig in the dirt (time fragment)
+146	· Ride the waterway
+147	Examine the statue
+148	Look for a four-leaf clover
+149	🧭 Explore
+150	{s} · Total {s}% · Views {s}/{s} · Fragments {s}/{s} · Haetae {s}/{s}
+151	🧭 Open exploration notebook
+152	Fog map, treasure notes, Gwanak Chronicle
+153	Walked half of Gwanak
+154	Total exploration {#}%
+155	All haetae statues
+156	Time collector
+157	{#} time fragments

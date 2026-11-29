@@ -1,0 +1,330 @@
+0	Hear course reviews from {#} upperclassmen
+1	I'm making next term's timetable. Reviews from {#} upperclassmen, please!
+2	Thank the cafeteria cooks
+3	Please tell the people who feed us every day thank you.
+4	Guide {#} tourists
+5	They say lots of tourists ask for directions at the main gate. Help just {#} of them.
+6	Ask the professor a question for me
+7	I couldn't ask my question after class. If you see the professor, please ask for me.
+8	Say hi to any {#} people
+9	Today's Gwanak social butterfly challenge: say hi to {#} people.
+10	Eat {#} cafeteria meals and leave a review
+11	I write a cafeteria review blog. Try {#} meals and tell me.
+12	Prove {#} minutes of library study
+13	Study group fine waiver: {#} minutes in the library.
+14	Walk {#} m around campus
+15	I'm doing a 10,000-step challenge. Let's walk {#} m together.
+16	Climb {#} m uphill
+17	Requirement to join the Engineering Hill Conquerors: {#} m uphill.
+18	Pet cats {#} times
+19	We're the cat feeding club. Check the kids' condition (petting) {#} times!
+20	Gather {#} materials
+21	We're short on workshop materials. Any {#} materials!
+22	Ride the shuttle {#} times
+23	We're beta testing a shuttle route app. Please ride {#} times.
+24	Do your main job {#} times
+25	Help Gwanakdang's "People Working Today" series: main job {#} times.
+26	Win {#} battles
+27	Bosses or the underground lab, tell me your victory stories.
+28	Answer {#} Gwanak quiz questions correctly
+29	I'm preparing a gen-ed presentation. Just {#} Gwanak facts!
+30	Take a photo of Jahayeon pond
+31	We need a cover photo for the school paper. One shot of Jahayeon pond!
+32	Report on the Beodeulgol grass
+33	Please check if the Beodeulgol grass is okay before the weekend club event.
+34	Take a "Sha" main gate photo for someone
+35	My parents want to see a photo of the main gate. Could you take one for me?
+36	Check the Gwanaksan entrance sign
+37	Hiking club notice: please check the Gwanaksan entrance sign for trail closures.
+38	Check the library lights after {#} p.m.
+39	We bet on "when do the library lights go out." Go check after {#} p.m.
+40	Photo of the main gate lit at night
+41	I need a photo of the main gate glowing at night. After {#} p.m.!
+42	Deliver an upperclassman's notes to {s}
+43	Get notes from an upperclassman and bring them to {s}.
+44	Deliver the cook's lunchbox to {s}
+45	The cafeteria cook is sending a lunchbox to someone working late in {s}.
+46	Submit a grad student's report to {s}
+47	A grad student is racing a deadline. Take the report and submit it to {s}.
+48	Give someone a gift
+49	Gwanak kindness campaign: a small gift for one person today.
+50	{#} new menus in the cafeteria collection
+51	We're collecting menus for a cafeteria map app. {#} new menus!
+52	Serve {#} people
+53	(Cooks only) Request from the dietitian: serve {#} people today!
+54	Gwanakdang anonymous
+55	Club Federation
+56	Student Center board
+57	Upperclassman
+58	Graduate Student Council
+59	Co-op
+60	Gwanak Hiking Club
+61	School paper
+62	📌 A new request was posted on the request board
+63	Up to {#} requests in progress
+64	Request accepted:
+65	{s}-day request streak! Gwanak coins +{#}
+66	Request complete: {s} · XP {s}{s} · Coins +{s}
+67	Request complete: {s}
+68	XP {s}{s}
+69	· Materials
+70	· Items
+71	Reward: XP {s}{s}{s}{s} · Coins {s}
+72	Reward: XP {s}{s}{s}{s}
+73	📌 Request board
+74	Gwanak coins {s} · {s} done · {s}-day streak · Today {s}
+75	Gwanak coins {s}
+76	{s} done
+77	{s}-day streak
+78	You've taken all of today's requests. New ones go up tomorrow.
+79	New ones go up next week.
+80	This week's special request
+81	Rewards are given automatically on completion. Coin bonus for every three days in a row.
+82	🪙 Coin shop
+83	🪙 Gwanak coin shop
+84	Exchange:
+85	To the board
+86	Morning bundle
+87	For the people who keep the ₩1,000 breakfast going
+88	Gwanaksan bundle
+89	Supplies for the hiking club rescue box
+90	Engineering bundle
+91	Donation to the Bldg {#} maker workshop
+92	Cat bundle
+93	Winter houses for the cat feeding club
+94	Library bundle
+95	Shared stationery box for the reading room
+96	Cafeteria bundle
+97	Cheering on the Student Center kitchen
+98	🧺 Community bundles
+99	{s}/{s} complete · Student Center board
+100	Gather and deliver materials to make campus a little better and earn rewards. Fill them all for the title "Hero of the Gwanak Community."
+101	Pet cats
+102	Study (min)
+103	Cafeteria collection
+104	Bundle complete:
+105	Hero of the Gwanak Community
+106	Someone filled all the community bundles. The campus sparkles
+107	🍱 Cafeteria
+108	📖 Facts
+109	🤝 Connections
+110	💗 Relationships
+111	📅 Weeks
+112	Fills when you eat at a cafeteria (any role), serve, or develop new menus. {s}/{s}
+113	Answer Gwanak quizzes to unlock cards. {s}/{s}
+114	Events involving other roles. Switch roles to collect them. {s}/{s}
+115	You haven't gotten close to anyone yet.
+116	Talking once a day gives friendship +{#}; gifts raise it a lot. Stories at hearts {#} and {#}, a gift at {#}.
+117	📚 Gwanak collection
+118	{s} · Week {s} · Now: {s} {s}
+119	Campus news:
+120	(Moves to the next week every {#} game days)
+121	Completed!
+122	Not started yet.
+123	This week's chain is {s}
+124	🎂 Birthday today: {s} (double gifts)
+125	A quest chain opens each event week.{s}
+126	🌿 Gwanak life
+127	Requests · Calendar · Collection · Bundles
+128	Calendar
+129	Coins {s} · Requests {s} · Cafeteria collection {s} · Fact cards {s} · Connections {s}/{s} · Bundles {s}/{s}
+130	Requests {s}
+131	Cafeteria collection {s}
+132	Fact cards {s}
+133	Bundles {s}/{s}
+134	📒 Regulars notebook
+135	Less
+136	More
+137	Extra kimchi
+138	Fried egg
+139	Serving for this meal is over
+140	Anonymous freshman
+141	Rushed upperclassman
+142	Hungry grad student
+143	The {s} {s} serving was super fast today
+144	The {s} {s} line went down so fast. What happened with the cook?
+145	The {s} at {s} {s} was delicious
+146	🍱 {s} serving over · Rank {s}
+147	🍱 {s} serving over
+148	Served {s} · Accurate {s} · Best combo {s} · Tips ₩{s} · XP {s}
+149	Served {s}
+150	Accurate {s}
+151	Best combo {s}
+152	What should we do with the leftover side dishes?
+153	Donate to the food bank (connections +{#})
+154	Sent to the local food bank
+155	Fill the cat feeding station
+156	The cats lined up. Picked up cat fur
+157	Staff meal (Stamina +{#})
+158	The meal at the end of serving is the best
+159	Thank you!
+160	Thanks for the food!
+161	Exactly what I wanted!
+162	The Student Center never fails!
+163	· 📒 Regular registered: {s}
+164	⌛ It took too long and the customer went to another line.
+165	Uh... this isn't what I ordered.
+166	I don't eat eggs...
+167	I asked for lots of rice!
+168	Finish serving
+169	Next customer
+170	The usual!
+171	{s}, rice {s}{s}, please.
+172	(The professor also lined up holding a tray)
+173	📒 View regulars notebook
+174	🍱 {s} serving rush {s}/{s}
+175	· Special
+176	{s} · Accurate {s} · Combo {s}{s}
+177	Rice amount
+178	Extras
+179	Send out ▶
+180	Stop rush
+181	Plenty of ingredients prepped
+182	Ingredient prep {s}/{#} · Next serving time limit +{#} sec
+183	Ingredient prep {s}/{#}
+184	Next serving time limit +{#} sec
+185	🧪 New menu development
+186	Choose two ingredients (cost ₩{#} · {#} hr)
+187	Choose two ingredients (cost ₩{#}
+188	{#} hr)
+189	A developed menu becomes "today's special" at the next serving and goes into the cafeteria collection. Developed {s}/{s}
+190	Try cooking
+191	New menu
+192	Develop
+193	(New menu!)
+194	It becomes today's special at the next serving. Customers +{#}, and more will order the special.
+195	Develop every cafeteria menu
+196	{s}... an experimental dish came out. A fellow cook said, "Hmm, original."
+197	Try a different combination.
+198	To the kitchen
+199	{s} regulars
+200	When they say "the usual," serve what's written here!
+201	Serve the same customer accurately twice and they become a regular.
+202	The gas flame went out
+203	{#} minutes before lunch, the flame under the big pot went out. The soup is lukewarm.
+204	Call Facilities right away
+205	Staff arrived in {#} minutes. The Administration Building and the kitchen are one team.
+206	Hold out with the backup burner
+207	Your arms feel like falling off, but the soup boiled. Stamina −{#}
+208	Hygiene inspection
+209	A health officer came for a kitchen hygiene inspection. They check the fridge thermometer first.
+210	Walk them through the checklist item by item
+211	Passed every item. An "Excellent" sticker went up on the kitchen wall.
+212	Put it off, saying serving prep is urgent
+213	It was postponed to next week.
+214	"Insufficient cooperation" was written on the checklist.
+215	Club MT lunchbox order
+216	The club president says, "{#} lunchboxes for tomorrow morning!" and catches their breath.
+217	Accept (prepare at night)
+218	Group order
+219	{#} lunchboxes done. GwanakPay +₩{#}, and one is yours.
+220	Decline due to kitchen circumstances
+221	The president was disappointed but understood.
+222	Allergy customer
+223	A freshman carefully asks, "Does this have peanuts?"
+224	Check the ingredient list for them
+225	You plated separately, leaving out the side dish with peanut sauce. The freshman bowed several times.
+226	Say there probably aren't any
+227	Luckily there really weren't. Check next time.
+228	There was peanut powder in it! Luckily they noticed before eating.
+229	Rice delivery delay
+230	A call says the rice truck is delayed by construction at the main gate.
+231	Switch the menu to noodles
+232	Substitute menu
+233	Today's special: banquet noodles. Surprisingly well received.
+234	Ask the shuttle driver for cargo space
+235	The shuttle driver brought two sacks of rice. You're buying the driver's coffee.
+236	Soup rush on a rainy day
+237	When rain poured outside, soup refill requests doubled.
+238	Hold two ladles
+239	Ladles in both hands. Customers served +{#}
+240	Post a one-refill-only notice
+241	You posted the notice. Disappointed faces pass by.
+242	₩1,000 breakfast ingredient shortage
+243	The ₩1,000 breakfast line is {#} people longer than expected. Not enough side dishes.
+244	Fry eggs on the spot
+245	{#} fried eggs. A warm breakfast down to the last student in line.
+246	Substitute with seaweed
+247	One pack of seaweed each. Nobody complained. It's ₩1,000, after all.
+248	The yellow cat at the back door
+249	Cheese is sitting at the kitchen back door. Looks like it knows it's fish prep day.
+250	A few unseasoned scraps
+251	Cheese purred. Let the cat feeding club know too.
+252	Shoo it away, saying the kitchen is dangerous
+253	Cheese walked off toward Jahayeon, looking hurt.
+254	📋 Take attendance
+255	{s} · {s} enrolled NPCs
+256	{s} enrolled NPCs
+257	(Nobody has come yet)
+258	Absent: {s} · If you see them tomorrow, hear them out.
+259	If you see them tomorrow, hear them out.
+260	Friendship +{#} with students who attended. Bonus on the next course evaluation.
+261	Go teach
+262	Grant receipt settlement
+263	Amount requested
+264	Receipt total
+265	Period of use
+266	Within research period
+267	The receipt total must equal the amount requested
+268	Dissertation submission
+269	Thesis title
+270	A Study of Measurement Error Based on Temperature Correction
+271	Committee signatures
+272	Submission deadline
+273	This Friday
+274	All {#} committee signatures are required
+275	Cook hygiene training completion check
+276	Training name
+277	Institutional foodservice hygiene training
+278	Completion date
+279	{#} years after completion
+280	No more than {#} years may have passed since completion (today: {#}, month {#})
+281	Shuttle driving log submission
+282	Start of service
+283	Break time
+284	A day's driving, excluding breaks, must not exceed {#} hours
+285	Lost item pickup
+286	Name on ID
+287	Same as application
+288	Different from application
+289	Place lost
+290	The name on the ID must match the application
+291	Visitor
+292	⭐ Special request
+293	It really needs to be processed today.
+294	This is the right counter, isn't it?
+295	I brought all the documents!
+296	To the counter
+297	Enrollment certificate for a scholarship
+298	Scholarship documents received! GwanakPay +₩{#} (living-expense scholarship paid in advance)
+299	Lab access card renewal
+300	Access card renewed. Dawn experiments are no problem. Sanity +{#}
+301	Grant expenditure confirmation
+302	Confirmation issued. It can be attached to a proposal. Proposal +{#}%
+303	Health certificate renewal check
+304	Health certificate renewal confirmed. No more worrying about hygiene inspections. Connections +{#}
+305	Submit driving log
+306	Driving log submitted. Nominated for an on-time driving award. Connections +{#}
+307	Campus visitor pass
+308	Visitor pass issued. You can stop by campus buildings without feeling awkward. Stamina +{#}
+309	📄 Service counter
+310	Administration Building · {s}
+311	In front of the queue ticket machine. {#} waiting. The staff member at the counter calls, "Next, please."
+312	Documents
+313	Errand
+314	You also submitted your advisor's grant paperwork. Sanity +{#}
+315	Take a number and wait ({#} min)
+316	Try the self-service kiosk (luck)
+317	Done in {#} minutes at the self-service kiosk!
+318	The kiosk showed "identity verification failed," so you ended up at the counter.
+319	🪪 Turn in a found student ID
+320	Found the student ID I lost on Gwanaksan at the Administration Building. Thank you to the hiker who picked it up
+321	You turned it in at the lost-and-found. An hour later a thank-you post went up on Gwanakdang. Connections +{#}
+322	The line's short today. Last week I stood for {#} minutes.
+323	(Laptop under arm) I have to go straight into an experiment after this...
+324	It's my first time trying this menu!
+325	Even when I was a student, this cafeteria's soup was the best.
+326	🍽️ Serving line
+327	{s} · {s} · Today's menu {s}
+328	Today's menu {s}
+329	Oh, you're back! I'll give you an extra side dish.

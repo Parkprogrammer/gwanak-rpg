@@ -5,7 +5,7 @@ const dir = __dirname, out = process.argv[2];
 const dict = {};
 let total = 0, skipped = 0;
 function clean(s) { s = s.replace(/^">/, ""); const i = s.search(/<|"\s*(?:placeholder|aria-label|alt|title|autocomplete)=/); if (i >= 0) s = s.slice(0, i); return s.trim(); }
-const SLOT = s => s.replace(/\{(spot|boss|mvp|name|place|act|title|bld|food|who|item|club|bday|o[^}]{0,1})\}/g, "{s}").replace(/\{(lv|likes|n)\}/g, "{#}");
+const SLOT = s => s.replace(/\{(b|spot|boss|mvp|name|place|act|title|bld|food|who|item|club|bday|o[^}]{0,1})\}/g, "{s}").replace(/\{(lv|likes|n)\}/g, "{#}");
 function put(k, v) {
   if (!k || !v) return;
   k = SLOT(k); v = SLOT(v);

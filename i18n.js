@@ -84,6 +84,7 @@ function core(c){
     var alt=[];
     var cs=c.split(/(,\s+)/);if(cs.length>1)alt.push(cs.map(function(p,i){return i%2?p:core(p);}).join(""));
     var nm=c.match(/^([\d][\d:~\-–.\/ ]*\s+)([\s\S]*[가-힣][\s\S]*)$/);if(nm)alt.push(nm[1]+core(nm[2]));
+    var ds=c.split(/(\s+\d[\d.,\/]*(?:\s?k?m)?:?(?=\s|$))/);if(ds.length>1)alt.push(ds.map(function(p,i){if(i%2)return p.replace(/(\d)(k?m)$/,"$1 $2");var t=p.trim();return t&&H.test(t)?p.replace(t,core(t)):p;}).join(""));
     var bm=c.match(/^([\s\S]*?[가-힣][\s\S]*?)(\s*)\(([^()]*)\)([.,:;!?]?)$/);if(bm)alt.push(core(bm[1])+(bm[2]||" ")+"("+core(bm[3])+")"+bm[4]);
     for(var ai=0;ai<alt.length;ai++){var ah=hangulCount(alt[ai]);if(ah<bh){best=alt[ai];bh=ah;}}
   }

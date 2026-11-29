@@ -1,0 +1,330 @@
+0	A lunchbox packed by the kitchen. Stamina +{#}
+1	A rice ball made from leftover rice. Stamina +{#}
+2	Proof of serving mastery. Stamina +{#}, Charm +{#}
+3	Issued by the Student Center kitchen. Stamina +{#}, Luck +{#}
+4	Cat bundle reward. Luck +{#}, Charm +{#}
+5	Armband of a request board regular. Charm +{#}, Intelligence and Luck +{#}
+6	A badge from a best friend. Charm +{#}
+7	Morning bundle reward. Stamina and Intelligence +{#}
+8	Completed {#} event week chains. All stats +{#}
+9	What does the motto "VERITAS LUX MEA" mean?
+10	Light is my path
+11	I seek the truth
+12	Latin for "Truth is my light." It's written on the open book in the school emblem.
+13	What letters does the main gate sculpture represent?
+14	ㄱ, ㅅ, ㄷ, the initials of Gukrip Seoul Dae
+15	The English initials SNU
+16	Three peaks of Gwanaksan
+17	The gate symbol stands for ㄱㅅㄷ, the initials of "Gukrip Seoul Dae" (Seoul National University). People usually call it "Sha."
+18	What language is the phrase on the open book in the school emblem?
+19	Latin
+20	Classical Chinese
+21	Latin: VERITAS LUX MEA.
+22	What does the laurel wreath on the emblem stand for?
+23	The highest academic honor
+24	The forests of Gwanaksan
+25	Sports team victories
+26	The laurel wreath stands for victory and academic achievement, a hall of academic honor.
+27	What on the emblem means "lighting the nation's path through the pursuit of knowledge"?
+28	The pen and torch
+29	The key and lamp
+30	The brush and star
+31	The pen and torch represent that will.
+32	How many school colors does SNU have?
+33	{#}
+34	Five: SNU Blue, Beige, Gray, Gold and Silver.
+35	When was the initial logo based on S, N and U created?
+36	{#}. There are three versions, including "I love you, SNU" wrapped in a heart.
+37	When was Seoul National University founded?
+38	{2}/{3}/{1}
+39	It launched on {2}/{3}/{1} with {4} colleges and a graduate school.
+40	When was the Gwanak campus site (northwest of Gwanaksan) chosen?
+41	Chosen in {#} as the site for campus consolidation; groundbreaking in {#}.
+42	When did the move to the Gwanak campus begin?
+43	The move began in {#} (month {#}); the first entrance ceremony at Gwanak was in month {#}.
+44	When did the Gwanak Central Library first open?
+45	Opened in {#} (month {#}). The same year as the move to Gwanak.
+46	When did campus consolidation finish with Engineering moving to Gwanak?
+47	{#}. That's why Engineering sits on the highest hill of campus.
+48	When did SNU become a "national university corporation"?
+49	Incorporated in {#} (month {#}).
+50	When did Kwanjeong Library open?
+51	Opened in {#} (month {#}). It's the new building next to the Central Library.
+52	When was the Pyeongchang campus in Gangwon Province completed?
+53	Completed in {#}. A hub for green bio research.
+54	When was the {#}th student council launched?
+55	{#} (month {#}).
+56	What anniversary is the year {#}?
+57	{#}th anniversary
+58	The {#}th anniversary counting from founding in {#}. {#} was the {#}th anniversary of consolidation.
+59	About how many cafeterias and cafés are on the Gwanak campus?
+60	More than {#}
+61	About {#}
+62	More than {#}. The co-op runs many of the cafeterias.
+63	What price range is listed for one meal at a campus cafeteria?
+64	About ₩{#}-{#}
+65	About ₩{#} or more
+66	Mostly Korean food: rice or noodles with soup and three or four side dishes.
+67	What building number is the Student Center?
+68	Bldg {#}. Cafeterias, a bookstore and club rooms are gathered there. (The Administration Building is Bldg {#}.)
+69	What's Kwanjeong Library's building number?
+70	Bldg {#}-{#}. The Central Library is Bldg {#}, so it got a branch number.
+71	What building number is Dongwon Hall (the cafeteria building near the dorms)?
+72	Bldg {#}.
+73	How many menu options do campus cafeterias usually offer at lunch and dinner?
+74	{#}-{#}
+75	{#} or more
+76	Each cafeteria offers two or three menus at lunch and dinner.
+77	Pollack soup set meal
+78	Dried pollack hangover soup
+79	Egg rice set meal
+80	Bean sprout soup with rice
+81	Toast set
+82	Spicy pork rice bowl
+83	Pork cutlet
+84	Mountain vegetable bibimbap
+85	Soft tofu stew
+86	Curry rice
+87	Jajangmyeon
+88	Chicken mayo rice bowl
+89	Banquet noodles
+90	Kimchi stew
+91	Spicy braised chicken
+92	Squid rice bowl
+93	Army stew
+94	Beef bulgogi
+95	Tteokbokki set
+96	Rice
+97	Kimchi
+98	Egg
+99	Pork
+100	Chicken
+101	Fish
+102	Vegetables
+103	Noodles
+104	Gwanak omelet rice
+105	The yellow egg blanket rises as high as the Engineering hill.
+106	Kimchi spicy pork rice bowl
+107	Spicy and sweet; makes you forget an assignment or two.
+108	Tofu with kimchi
+109	Looks like it'll become a professor's lunch regular.
+110	Student Center-style dakgalbi
+111	Smoky flavor even without an iron griddle.
+112	Braised mackerel with radish
+113	Everyone knows the radish is the best part.
+114	Spicy cold noodles
+115	A must during summer finals.
+116	Gwanak jajangmyeon
+117	Two pickled radishes max.
+118	Cheese rabokki
+119	Grad students' late-night snack #{#}.
+120	Cheese pork cutlet
+121	Cut it and the cheese stretches all the way to Beodeulgol.
+122	Kimchi fried rice
+123	The miracle of leftover rice and kimchi.
+124	Steamed egg with vegetables
+125	A soft, filling breakfast.
+126	Chicken breast rice bowl
+127	The sports teams line up for it.
+128	Tofu salad (vegan)
+129	Vegetarian students love it.
+130	Salmon rice bowl
+131	Today only.
+132	Egg ramen
+133	Comfort during exam season.
+134	Cheese omelet
+135	A candidate for the ₩1,000 breakfast special.
+136	Cafeteria collection +{#}: {s}{s}
+137	Take attendance
+138	The professor calls attendance for student NPCs in the classroom
+139	Absence note
+140	A student who missed attendance explains to the professor the next day
+141	A student comes to the professor's office for a meeting
+142	Knock on the office door
+143	A student requests a meeting and visits the professor's office
+144	Special request
+145	Professors, grad students, cooks, drivers and hikers bring paperwork to the staff counter
+146	One sheet of paper
+147	Another role gets a document at the Administration Building counter
+148	Errand for the professor
+149	A grad student submits their advisor's grant paperwork at the Administration Building
+150	The serving line
+151	Professors, grad students and freshmen stand in the same line to get trays from the cook
+152	Even professors line up
+153	A professor customer comes during the cook's serving rush
+154	Fish at the back door
+155	A cat gets fish scraps from the cook at the cafeteria back door
+156	Cat feeding station
+157	The cook fills the cat feeding station with leftover ingredients
+158	A student ID found on the mountain
+159	A hiker turns in a found student ID at the Administration Building lost-and-found
+160	Hello, driver
+161	Greet the driver as you board the shuttle
+162	One can of coffee
+163	A student the driver waited for brings a can of coffee the next day
+164	Connection
+165	Connection card: {s} ({s}/{s})
+166	A freshman's confession
+167	"Actually, I still don't know where Jahayeon is..." You walked there together and stood by the pond. The freshman changed their phone wallpaper.
+168	The day of ordering department jackets
+169	"We voted on our department jacket design, and mine won!" The "Sha" pattern on the back shines.
+170	A senior's graduation worries
+171	"I have one requirement left. One gen-ed course." Flipping through the course catalog together, you both burst out laughing.
+172	Last semester
+173	"I'll tell you all the shortcuts I know." You learned three staircases that aren't on the map.
+174	The lab at dawn
+175	{#} a.m., two cup noodles under the lab lights. "If this experiment works, I graduate." The seventh time you've heard that.
+176	Conference talk practice
+177	You listened to a practice talk in an empty seminar room. On the last slide, the grad student smiled confidently for the first time.
+178	The lab's potted plant
+179	A wilted plant on the lab windowsill. "I've had it since I was a student." You watered and repotted it together.
+180	The professor's first lecture
+181	"At my first lecture there were three students." They laugh, showing you an old attendance book.
+182	Club room cleanup
+183	Among dusty trophies you found a performance photo from {#} years ago. The president hung it back on the wall.
+184	Regular concert
+185	You saved front-row seats. After the encore, they wave from the stage.
+186	Behind the kitchen
+187	"Could you taste this soup for seasoning?" Your first taste in front of a huge pot. You said it's a bit salty, and they add half a ladle of water.
+188	A {#}-year ladle
+189	"How many people do you think this ladle has fed?" They let you hold the ladle with its worn handle for a moment.
+190	A tourist's map
+191	You wrote "must-visit spots" on a hand-drawn map. The tourist drew a small heart on it.
+192	One postcard
+193	"I'll send it when I get home." A few days later, a postcard from across the sea really arrived in the Student Center mailbox.
+194	{s} gave you a friendship badge!
+195	🎁 Give a gift
+196	· 🎂 Birthday today!
+197	(double on birthdays)
+198	Your bag is empty. Gather materials or consumables.
+199	You can give one gift a day. Give something they like and you'll get much closer{s}.
+200	You already gave a gift today
+201	Thank you.
+202	F-for me?!
+203	Totally my taste!
+204	How did you know? The best!
+205	I really wanted this!
+206	Oh, nice. I'll use it well.
+207	Good taste!
+208	Hmm... this is a bit...
+209	Ah, yes... thanks(?)
+210	(double for birthday)
+211	Finals
+212	Summer break
+213	First week of the new term
+214	Term-start fairy
+215	Term-start photo in front of the "Sha" main gate
+216	The main gate sculpture is modeled on ㄱ, ㅅ and ㄷ, the initials of "Gukrip Seoul Dae." Click, the new term has begun.
+217	Buy new-term supplies at the co-op
+218	Get supplies at the Student Center
+219	Notebooks, highlighters, name tags. The checkout line is as long as the main gate shuttle line.
+220	Help a lost freshman
+221	"Excuse me, where's Bldg {#}?" Someone who knows building numbers is faster than a map app.
+222	Complete your first tasks (main job {#} times)
+223	Classes, complaints or serving, you learned the first week by doing.
+224	Club fair pilgrimage
+225	Club fair pilgrim
+226	The booth street in front of the Student Center
+227	Dozens of tents. Your hands fill with candy and flyers.
+228	Listen to a club president's pitch
+229	"Our club has two MTs!" Three of their five selling points are MTs.
+230	Watch busking at Beodeulgol
+231	Guitar from the Pungsan Madang side. Sometimes one round of applause decides a club.
+232	Talk to {#} people
+233	Conversations instead of flyers. A fair is really about people-watching.
+234	Submit an application / Make a donation
+235	Submit an application
+236	Make a donation
+237	Apply
+238	You submitted an application and got the club room location. Welcome party next week!
+239	Midterm seat war
+240	Midterm survivor
+241	Find an empty reading room seat
+242	Grab a seat in the Central Library
+243	Every empty seat has a note: "Away until {#}:{#}." The notes guard the seats. Finally, one window seat.
+244	Study {#} minutes in the library
+245	You used up a whole highlighter.
+246	Ask a senior about the exam
+247	"There are no past exams. Do all the textbook exercises." The most honest and scariest advice.
+248	Eat a proper meal
+249	Don't skip meals, especially during exams. You cleaned your tray.
+250	Take the exam ({#} Gwanak trivia questions)
+251	Take the exam
+252	Walking out after turning in the exam, the sky is especially blue.
+253	Save the festival
+254	Festival planner
+255	Submit booth permit paperwork
+256	Get a booth permit at the Administration Building
+257	Three forms, two stamps. The staff member underlines the "power capacity" box for you.
+258	Gather decoration materials at Jahayeon
+259	You picked up ribbon and yarn by the pond. Heirs to the Ojakgyo yarn project.
+260	Watch the performance rehearsal
+261	The drums are half a beat fast. Should you say something... You did. They thanked you.
+262	Talk food with the cafeteria cook
+263	"We'll try the rice cake skewers in our kitchen." The cafeteria cook's hidden skills.
+264	Enjoy the festival at the Beodeulgol stage
+265	The lights come on and the first song rings out. Today the campus belongs to everyone.
+266	The final sprint to the end of term
+267	End-of-term fairy
+268	Library opening rush
+269	{#} minutes before opening, the line already reaches the stairs.
+270	Ask the TA a question
+271	"Grading follows the announced criteria." TAs fear finals too.
+272	You turned to the last page.
+273	Get some air at Beodeulgol
+274	{#} minutes lying on the grass. The clouds cover the exam material for you.
+275	Take the final ({#} Gwanak trivia questions)
+276	Final exam
+277	You turned in your last answer. Term is over!
+278	Gwanak on break
+279	Breaktime leisure
+280	The empty main gate
+281	No shuttle line. The main gate feels unfamiliarly wide.
+282	Look around the exhibition rooms
+283	See the Kyujanggak exhibition
+284	The smell of old bookshelves. The exhibition room is quiet during break.
+285	See the permanent exhibition
+286	Museum permanent exhibition
+287	You stood in front of one piece of pottery for {#} minutes.
+288	Walk to the Gwanaksan entrance
+289	Gwanaksan during break belongs to hikers. Even the squirrels are relaxed.
+290	Say goodbye for break to the Jahayeon cat
+291	Cheese yawns. Take care until term starts.
+292	→ Driving the shuttle instead ({#} stops)
+293	Cats don't have exams (walk {#} m)
+294	→ Cat walk instead
+295	(to the door)
+296	{s} event week: {s}
+297	Quest chain · Stage {s}
+298	Quest chain
+299	Finish it all for the title "{s}" and rewards. Follow the yellow arrow or the quest list. Calendar: Character → 📅.
+300	📅 Term calendar
+301	Event week
+302	Chain complete
+303	Someone finished the "{s}" chain
+304	Chain complete!
+305	{s}XP {s}{s}{s}
+306	Gwanak fact card +{#} ({s}/{s})
+307	Gwanak quiz
+308	⭕ Correct!
+309	❌ So close!
+310	Retrieve the umbrella left in {s}
+311	I left my umbrella in {s} when it rained yesterday. It's a long blue umbrella.
+312	Put up a poster on the {s} board
+313	It's a club performance poster. Please put it on the floor {#} board in {s}.
+314	Check if the {s} vending machine is sold out
+315	Please check whether my favorite drink is still in the {s} vending machine. I'm serious.
+316	Refill paper in the {s} printer
+317	They say the shared printer in {s} is out of paper. Please bring a ream.
+318	Turn in a wallet at the {s} lost-and-found
+319	I found a wallet on the street. The {s} lost-and-found box is closest.
+320	Water the plants in the {s} lobby
+321	I was on plant duty in the {s} lobby before break, but I forgot...
+322	Check for space in the {s} seminar room
+323	Could you see if the {s} seminar room is free for today's study group?
+324	Survey {#} freshmen
+325	It's a "freshman life satisfaction" survey. Just {#} freshmen!
+326	Recruit {#} grad students for research
+327	I'm looking for experiment participants. Please talk to {#} grad students.
+328	Discuss a joint concert with {#} club presidents
+329	We want to do a joint concert. Please talk to {#} club presidents.

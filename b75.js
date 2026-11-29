@@ -545,7 +545,7 @@ function build(){
 
 /* ───────── 시작: buildings.js 가 두 동을 건너뛰므로 순서 무관. 지면 높이는 Roads 준비 뒤가 정확 ───────── */
 (function wait(n){const g=window.__g;if(g&&g.B&&g.scene&&g.hAt&&g.camera){G=g;
-    const go=()=>{try{build();}catch(e){console.warn("[B75]",e);API.error=String(e&&e.stack||e);}};
+    const go=((f)=>window.BuildQueue?BuildQueue.wrap("B75",f,{dong:"75"}):f)(()=>{try{build();}catch(e){console.warn("[B75]",e);API.error=String(e&&e.stack||e);}}); /* 첫 화면 뒤 가까운 것부터 짓기(perf.js BuildQueue) */
     if(window.Roads&&Roads.whenReady&&!Roads.off){let done=false;Roads.whenReady(()=>{if(!done){done=true;go();}});setTimeout(()=>{if(!done){done=true;go();}},12000);}else go();}
   else if(n<1200)setTimeout(()=>wait(n+1),100);})(0);
 })();

@@ -382,5 +382,5 @@ function run(G){
     yTerrace:+yT.toFixed(1),ridge:+yG.toFixed(1),ground:[+gLo.toFixed(1),+gHi.toFixed(1)],center:W(cs,ct).map(v=>+v.toFixed(1)),...API.stats};
   API.group=grp;API.ready=true;
 }
-(function wait(n){const G=window.__g;if(G&&G.B&&G.scene&&G.camera&&G.hAt){try{run(G);}catch(e){console.warn("[kyujanggak]",e);API.ready=true;API.error=String(e);}}else if(n<400)setTimeout(()=>wait(n+1),100);})(0);
+(function wait(n){const G=window.__g;if(G&&G.B&&G.scene&&G.camera&&G.hAt){const f=()=>{try{run(G);}catch(e){console.warn("[kyujanggak]",e);API.ready=true;API.error=String(e);}};if(window.BuildQueue)BuildQueue.add("kyujanggak",f,{dong:"103"});else f(); /* 첫 화면 뒤 가까운 것부터(perf.js BuildQueue) */}else if(n<400)setTimeout(()=>wait(n+1),100);})(0);
 })();

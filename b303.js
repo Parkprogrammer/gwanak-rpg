@@ -472,7 +472,7 @@ API.clearSite=clearSite;
 
 /* ───────── 시작 ───────── */
 (function wait(n){const g=window.__g;if(g&&g.B&&g.scene&&g.hAt&&g.camera){G=g;
-    const go=()=>{try{build();}catch(e){console.warn("[B303]",e);API.error=String(e&&e.stack||e);API._building=false;}};
+    const go=((f)=>window.BuildQueue?BuildQueue.wrap("B303",f,{dong:"303"}):f)(()=>{try{build();}catch(e){console.warn("[B303]",e);API.error=String(e&&e.stack||e);API._building=false;}}); /* 첫 화면 뒤 가까운 것부터 짓기(perf.js BuildQueue) */
     if(window.Roads&&Roads.whenReady&&!Roads.off){let done=false;Roads.whenReady(()=>{if(!done){done=true;go();}});setTimeout(()=>{if(!done){done=true;go();}},12000);}else go();}
   else if(n<1200)setTimeout(()=>wait(n+1),100);})(0);
 })();

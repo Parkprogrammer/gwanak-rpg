@@ -479,7 +479,7 @@ function build(){
 
 (function wait(n){const g=window.__g;const BL=window.BUILDINGS;
   if(g&&g.B&&g.scene&&g.hAt&&g.camera&&(!BL||BL.off||BL.ready||n>300)){G=g;
-    const go=()=>{try{build();}catch(e){console.warn("[ZoneSouth]",e);API.error=String(e&&e.stack||e);API.ready=true;}};
+    const go=((f)=>window.BuildQueue?BuildQueue.wrap("ZoneSouth",f,{dong:"950"}):f)(()=>{try{build();}catch(e){console.warn("[ZoneSouth]",e);API.error=String(e&&e.stack||e);API.ready=true;}}); /* 첫 화면 뒤 가까운 것부터 짓기(perf.js BuildQueue) */
     if(window.Roads&&!Roads.ready&&n<400)return setTimeout(()=>wait(n+1),100);go();}
   else if(n<1500)setTimeout(()=>wait(n+1),100);})(0);
 })();

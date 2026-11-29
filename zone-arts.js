@@ -508,7 +508,7 @@ function build(){
 }
 
 (function wait(n){const g=window.__g;if(g&&g.B&&g.scene&&g.hAt&&g.camera&&g.buildingAt){G=g;
-    const go=()=>{try{build();}catch(e){console.warn("[ZONE-ARTS]",e);API.error=String(e&&e.stack||e);API.ready=true;}};
+    const go=((f)=>window.BuildQueue?BuildQueue.wrap("ZONE-ARTS",f,{dong:"76"}):f)(()=>{try{build();}catch(e){console.warn("[ZONE-ARTS]",e);API.error=String(e&&e.stack||e);API.ready=true;}}); /* 첫 화면 뒤 가까운 것부터 짓기(perf.js BuildQueue) */
     if(window.Roads&&Roads.whenReady&&!Roads.off){let done=false;Roads.whenReady(()=>{if(!done){done=true;go();}});setTimeout(()=>{if(!done){done=true;go();}},12000);}else go();}
   else if(n<1200)setTimeout(()=>wait(n+1),100);})(0);
 })();

@@ -661,6 +661,6 @@ function run(G){
   API.stats.ms=Math.round(performance.now()-t0);API.stats.cols=COLS.length;API.stats.roofItems=ROOFI.length;API.stats.yB=+yB.toFixed(1);API.stats.yT=+yT.toFixed(1);API.stats.low=LOW;
   API.ready=true;console.log("[CLIB]",JSON.stringify(API.stats));
 }
-(function wait(n){const G=window.__g;if(G&&G.B&&G.scene&&G.camera&&G.hAt&&G.buildingAt){try{run(G);}catch(e){console.warn("[CLIB]",e);API.error=String(e);API.ready=true;}}
+(function wait(n){const G=window.__g;if(G&&G.B&&G.scene&&G.camera&&G.hAt&&G.buildingAt){const f=()=>{try{run(G);}catch(e){console.warn("[CLIB]",e);API.error=String(e);API.ready=true;}};if(window.BuildQueue)BuildQueue.add("CLIB",f,{dong:"62"});else f(); /* 첫 화면 뒤 가까운 것부터(perf.js BuildQueue) */}
   else if(n<1200)setTimeout(()=>wait(n+1),100);})(0);
 })();

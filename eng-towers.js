@@ -506,7 +506,7 @@ function run(G){const t0=performance.now();computeTops(G.hAt);
   API.ready=true;}
 // 도로 고르기 상자에서 301 앞 광장은 빼 둔다(광장 높이 PY 유지, 둘레 계단과 경사로가 새 도로 높이로 내려감)
 (window.RoadSmoothSkip=window.RoadSmoothSkip||[]).push([103.0,1264.6,146.5,1273.2]);
-(function wait(n){const G=window.__g;if(G&&G.B&&G.hAt&&G.scene&&G.camera&&G.MATS){let done=false;const go=()=>{if(done)return;done=true;try{run(G);}catch(e){console.warn("[eng-towers]",e);API.error=String(e);API.ready=true;}};
+(function wait(n){const G=window.__g;if(G&&G.B&&G.hAt&&G.scene&&G.camera&&G.MATS){let done=false;const go=((f)=>window.BuildQueue?BuildQueue.wrap("eng-towers",f,{dong:"301"}):f)(()=>{if(done)return;done=true;try{run(G);}catch(e){console.warn("[eng-towers]",e);API.error=String(e);API.ready=true;}}); /* 첫 화면 뒤 가까운 것부터 짓기(perf.js BuildQueue) */
     if(window.Roads&&Roads.whenReady&&!Roads.off){Roads.whenReady(go);setTimeout(go,15000);}else go();}
   else if(n<400)setTimeout(()=>wait(n+1),100);})(0);
 })();

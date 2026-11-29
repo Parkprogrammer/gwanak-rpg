@@ -1,0 +1,1113 @@
+{
+ "id": "snufacts3",
+ "name": "학과 골목 산책",
+ "about": "단과대와 학과마다 다른 반 이름, 답사, 기념일, 건물 이야기. 끝내면 그 학과 재료를 받는다",
+ "en": {
+  "name": "Department Alley Walk",
+  "about": "Group names, field trips, anniversaries and building stories that differ by college and department. Finish one to get that department's material"
+ },
+ "items": {
+  "sf3_mole": {
+   "n": "두더지 스티커",
+   "slot": "acc",
+   "fx": {
+    "INT": 1
+   },
+   "d": "고고미술사학과 두더지 마스코트 스티커. 땅을 파야 보이는 게 있다. 지능 +1 (인문대 재료)",
+   "material": "m_classic",
+   "dept": "hum",
+   "en": {
+    "n": "Mole sticker",
+    "d": "A sticker of the Archaeology and Art History mole mascot. Some things only show up when you dig. Intelligence +1 (Humanities material)"
+   }
+  },
+  "sf3_fieldnote": {
+   "n": "답사 수첩",
+   "slot": "acc",
+   "fx": {
+    "INT": 1
+   },
+   "d": "지리학과와 인류학과 선배들이 쓰던 답사 수첩. 지도와 인터뷰 메모가 반반이다. 지능 +1 (사회대 재료)",
+   "material": "m_survey",
+   "dept": "soc",
+   "en": {
+    "n": "Field notebook",
+    "d": "A field notebook from Geography and Anthropology seniors. Half maps, half interview notes. Intelligence +1 (Social Sciences material)"
+   }
+  },
+  "sf3_rubbing": {
+   "n": "답사 탁본 한 장",
+   "slot": "acc",
+   "fx": {
+    "CHA": 1
+   },
+   "d": "역사교육과 답사에서 뜬 탁본. 먹 냄새가 아직 난다. 매력 +1 (사범대 재료)",
+   "material": "m_lessonplan",
+   "dept": "edu",
+   "en": {
+    "n": "Field trip rubbing",
+    "d": "A rubbing from a History Education field trip. Still smells of ink. Charm +1 (Education material)"
+   }
+  },
+  "sf3_seedtag": {
+   "n": "품종 이름표",
+   "slot": "acc",
+   "fx": {
+    "LUK": 1
+   },
+   "d": "농대 실습 밭에서 쓰던 품종 이름표. 반 이름이 햇반이라 그런지 볍씨 그림이다. 운 +1 (농생대 재료)",
+   "material": "m_seedling",
+   "dept": "agri",
+   "en": {
+    "n": "Variety label",
+    "d": "A variety label from the agriculture practice field. It has a rice grain on it. Luck +1 (Agriculture material)"
+   }
+  },
+  "sf3_vetcard": {
+   "n": "동물병원 진료 카드",
+   "slot": "acc",
+   "fx": {
+    "STA": 1
+   },
+   "d": "수의대 동물병원 견학 때 받은 빈 진료 카드. 체력 +1 (수의대 재료)",
+   "material": "m_stetho",
+   "dept": "vet",
+   "en": {
+    "n": "Animal hospital chart card",
+    "d": "A blank chart card from the veterinary hospital tour. Stamina +1 (Veterinary material)"
+   }
+  },
+  "sf3_slides": {
+   "n": "오픈세션 발표 자료",
+   "slot": "use",
+   "st": 10,
+   "d": "경영대 반 학회 오픈세션에서 받은 발표 자료. 넘겨 보면 기운 +10 (경영대 재료)",
+   "material": "m_pitch",
+   "dept": "biz",
+   "en": {
+    "n": "Open session slides",
+    "d": "Slides from a business school group society open session. Flip through for +10 stamina (Business material)"
+   }
+  },
+  "sf3_apron": {
+   "n": "조리실습 앞치마",
+   "slot": "acc",
+   "fx": {
+    "CHA": 1
+   },
+   "d": "222동 조리실습실 앞치마. 소매 끝 천이 유난히 튼튼하다. 매력 +1 (생활대 재료)",
+   "material": "m_fabric",
+   "dept": "home",
+   "en": {
+    "n": "Cooking lab apron",
+    "d": "An apron from the Bldg 222 cooking lab. The cuff fabric is oddly sturdy. Charm +1 (Human Ecology material)"
+   }
+  },
+  "sf3_charcoal": {
+   "n": "디자인과 스케치 목탄",
+   "slot": "acc",
+   "fx": {
+    "CHA": 1
+   },
+   "d": "디자인과와 공예과가 나뉘던 해 쓰던 목탄 한 자루. 매력 +1 (미대 재료)",
+   "material": "m_charcoal",
+   "dept": "art",
+   "en": {
+    "n": "Design sketch charcoal",
+    "d": "A stick of charcoal from the year Design and Crafts split. Charm +1 (Fine Arts material)"
+   }
+  }
+ },
+ "legends": [
+  {
+   "id": "sf3_hum_bans",
+   "name": "인문대 반 이름 지도",
+   "cat": "전통",
+   "emoji": "🗺️",
+   "teaser": "인문대 7동 복도엔 반 이름 팻말이 줄줄이 붙어 있대. 두더지 그림 붙은 문도 있다던데.",
+   "lore": "인문대는 열몇 개 학과마다 반 이름이 따로 있다. 중문과는 심장반, 영문과는 생동반, 서문과는 어울반, 언어학과는 너울반, 고고미술사학과는 공명반, 철학과는 思考뭉치반이다. 언어학과에는 '워그'라는 마스코트가 있고 고고미술사학과 마스코트는 두더지다. 학부생 과방은 7동에 많이 모여 있고, 철학과와 미학과는 둘이서 체육대회 '철미전'을 연다.",
+   "src": "나무위키 「서울대학교/학부」와 단과대 문서(2026.11 열람)에서 주제만 참고해 새로 씀. 학생회가 정하는 이름과 관행이라 바뀔 수 있어 실화 표시는 하지 않음. 등장인물은 지어낸 것.",
+   "steps": [
+    {
+     "at": {
+      "dong": "7"
+     },
+     "title": "7동 과방 복도",
+     "txt": "7동 복도에 반 이름 팻말이 줄지어 있다. 심장반, 생동반, 어울반, 너울반. 한 문에는 두더지 그림이, 다른 문에는 정체 모를 동물 '워그'가 그려져 있다.",
+     "choices": [
+      {
+       "label": "두더지 문을 두드린다",
+       "txt": "고고미술사학과 학생이 나온다. \"우리 마스코트예요. 땅을 파야 보이는 게 있거든요.\" 스티커 한 장을 받았다.",
+       "fx": {
+        "item": "sf3_mole"
+       },
+       "memo": "고고미술사학과 두더지 스티커를 받았다."
+      },
+      {
+       "label": "'워그'가 뭔지 묻는다",
+       "txt": "언어학과 학생이 웃는다. \"그건 설명하면 재미없어요. 과잠에도 있어요.\"",
+       "fx": {
+        "xp": 15
+       },
+       "memo": "언어학과 마스코트 워그가 뭔지 끝내 못 들었다."
+      }
+     ]
+    },
+    {
+     "at": {
+      "dong": "3"
+     },
+     "title": "철미전 공지",
+     "txt": "3동 학생회실 앞 게시판: '철미전, 철학과 대 미학과. 종목은 축구와 피구. 응원은 논증으로.' 아래에 누가 적었다. '아름다운 패배도 패배인가?'",
+     "choices": [
+      {
+       "label": "철학과 편에서 응원한다",
+       "txt": "\"이기는 것의 본질은 무엇인가!\" 옆 사람이 진지하게 고개를 끄덕였다.",
+       "fx": {
+        "st": 8
+       },
+       "memo": "철미전에서 철학과를 응원했다."
+      },
+      {
+       "label": "미학과 편에서 응원한다",
+       "txt": "\"졌어도 폼은 우리가 이겼다!\" 미학과 쪽이 박수를 쳤다.",
+       "fx": {
+        "rep": 1
+       },
+       "memo": "철미전에서 미학과를 응원했다."
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "xp": 110,
+    "title": "인문대 반 지도 제작자",
+    "badge": [
+     "lg_sf3_hum",
+     "인문대 반 지도"
+    ],
+    "memory": {
+     "t": "인문대 반 이름 지도",
+     "txt": "심장반, 너울반, 두더지와 워그, 그리고 철미전."
+    }
+   },
+   "en": {
+    "name": "Humanities Group Name Map",
+    "teaser": "The Bldg 7 hallway in Humanities is lined with group-name signs. One door has a mole on it.",
+    "lore": "Every Humanities department has its own group name. Chinese Lit is Simjang (Heart), English is Saengdong (Lively), Spanish is Eoul (Together), Linguistics is Neoul (Wave), Archaeology and Art History is Gongmyeong (Resonance), and Philosophy is Sago-Mungchi (Bundle of Thoughts). Linguistics has a mascot called 'Worg', and Archaeology and Art History's mascot is a mole. Many undergrad lounges are in Bldg 7, and Philosophy and Aesthetics hold their own sports day, the 'Cheol-Mi Match'.",
+    "src": "Topics taken from the Namuwiki pages on SNU colleges (read Nov 2026) and rewritten. These names and customs are set by students and may change, so this is not marked as a true story. Characters are made up.",
+    "steps": [
+     {
+      "title": "Bldg 7 lounge hallway",
+      "txt": "Group-name signs line the Bldg 7 hallway. Heart, Lively, Together, Wave. One door has a mole drawn on it, another a mystery creature called 'Worg'.",
+      "choices": [
+       {
+        "label": "Knock on the mole door",
+        "txt": "An Archaeology and Art History student comes out. \"It's our mascot. Some things only show up when you dig.\" You get a sticker.",
+        "memo": "You got the Archaeology and Art History mole sticker."
+       },
+       {
+        "label": "Ask what a 'Worg' is",
+        "txt": "A Linguistics student laughs. \"It's no fun if I explain. It's on our department jacket too.\"",
+        "memo": "You never found out what the Linguistics mascot Worg is."
+       }
+      ]
+     },
+     {
+      "title": "Cheol-Mi Match notice",
+      "txt": "The board outside the Bldg 3 student council room: 'Cheol-Mi Match, Philosophy vs Aesthetics. Soccer and dodgeball. Cheer with arguments.' Someone wrote underneath: 'Is a beautiful loss still a loss?'",
+      "choices": [
+       {
+        "label": "Cheer for Philosophy",
+        "txt": "\"What is the essence of winning!\" The person next to you nods seriously.",
+        "memo": "You cheered for Philosophy at the Cheol-Mi Match."
+       },
+       {
+        "label": "Cheer for Aesthetics",
+        "txt": "\"We lost, but we won on style!\" The Aesthetics side applauds.",
+        "memo": "You cheered for Aesthetics at the Cheol-Mi Match."
+       }
+      ]
+     }
+    ],
+    "reward": {
+     "title": "Humanities Group Mapmaker",
+     "badge": [
+      "lg_sf3_hum",
+      "Humanities Group Map"
+     ],
+     "memory": {
+      "t": "Humanities Group Name Map",
+      "txt": "Heart, Wave, a mole and a Worg, and the Cheol-Mi Match."
+     }
+    }
+   }
+  },
+  {
+   "id": "sf3_soc_move",
+   "name": "사회대 피난 강의실",
+   "cat": "전통",
+   "emoji": "🏗️",
+   "teaser": "사회대 16동이 공사 중이라 수업이 여기저기 흩어졌대. 83동이랑 101동까지.",
+   "lore": "사회과학대학 16동은 2024년부터 리모델링 중이다. 그동안 사회대 강의는 인문사회계멀티미디어강의동(83동)과 아시아연구소(101동)로 나뉘어 열린다. 사회대에도 반 이름이 있다. 경제학부는 불꽃반, 飛반, 始반, 지리학과는 겨레반, 인류학과는 한음반, 심리학과는 알반, 언론정보학과는 꼼반이다. 지리학과와 인류학과는 답사가 많아 답사 비용이 등록금에 반영되어 있다고 한다.",
+   "src": "나무위키 「서울대학교/학부」와 단과대 문서(2026.11 열람)에서 주제만 참고해 새로 씀. 학생회가 정하는 이름과 관행이라 바뀔 수 있어 실화 표시는 하지 않음. 등장인물은 지어낸 것.",
+   "steps": [
+    {
+     "at": {
+      "dong": "16"
+     },
+     "title": "16동 가림막",
+     "txt": "16동이 가림막에 싸여 있다. 안내문: '리모델링 기간 사회대 강의는 83동, 101동에서.' 그 옆에 누가 붙인 쪽지: '겨레반 짐은 3층 창고에'."
+    },
+    {
+     "at": {
+      "dong": "83"
+     },
+     "title": "83동 임시 강의실",
+     "txt": "83동 강의실 문에 사회대 시간표가 덧붙어 있다. 경제학 원론 앞에서 불꽃반, 飛반, 始반 학생들이 자리를 놓고 눈치 싸움 중이다.",
+     "choices": [
+      {
+       "label": "자리를 양보한다",
+       "txt": "\"고마워요, 始반은 늘 늦어서.\" 시작이 늦는 반이라니, 이름과 반대다.",
+       "fx": {
+        "rep": 1
+       },
+       "memo": "83동 임시 강의실에서 자리를 양보했다."
+      }
+     ]
+    },
+    {
+     "at": {
+      "dong": "101"
+     },
+     "title": "101동 복도의 답사 수첩",
+     "txt": "아시아연구소 복도 의자에 지리학과와 인류학과 선배들이 답사 계획을 펼쳐 놓았다. 지도 반, 인터뷰 질문 반. \"답사비가 등록금에 들어 있으니 본전은 뽑아야지.\"",
+     "choices": [
+      {
+       "label": "헌 답사 수첩을 얻는다",
+       "txt": "\"작년 거야. 빈 장이 꽤 남았어.\" 지도와 메모가 반반인 수첩을 받았다.",
+       "fx": {
+        "item": "sf3_fieldnote"
+       },
+       "memo": "지리학과 선배에게 헌 답사 수첩을 받았다."
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "xp": 110,
+    "badge": [
+     "lg_sf3_soc",
+     "사회대 피난 강의실"
+    ],
+    "memory": {
+     "t": "사회대 피난 강의실",
+     "txt": "16동이 공사하는 동안 83동과 101동을 오갔다."
+    }
+   },
+   "en": {
+    "name": "Social Sciences Refugee Classrooms",
+    "teaser": "Bldg 16 is under construction, so Social Sciences classes are scattered around. Even to Bldg 83 and Bldg 101.",
+    "lore": "Social Sciences Bldg 16 has been under renovation since 2024. Meanwhile its lectures are split between the Multimedia Lecture Building (Bldg 83) and the Asia Center (Bldg 101). Social Sciences has group names too. Economics has Bulkkot (Flame), Bi (Fly) and Si (Start), Geography is Gyeore (Nation), Anthropology is Haneum (One Sound), Psychology is Al (Egg), and Communication is Kkom (Meticulous). Geography and Anthropology do so much fieldwork that the trip costs are built into their tuition, reportedly.",
+    "src": "Topics taken from the Namuwiki pages on SNU colleges (read Nov 2026) and rewritten. These names and customs are set by students and may change, so this is not marked as a true story. Characters are made up.",
+    "steps": [
+     {
+      "title": "Bldg 16 hoarding",
+      "txt": "Bldg 16 is wrapped in construction hoarding. Notice: 'During renovation, Social Sciences lectures are in Bldg 83 and Bldg 101.' A note stuck next to it: 'Gyeore group stuff is in the 3rd floor storeroom'."
+     },
+     {
+      "title": "Temporary classroom in Bldg 83",
+      "txt": "Social Sciences timetables are taped onto the Bldg 83 classroom doors. Outside Intro to Economics, Flame, Fly and Start students are sizing each other up for seats.",
+      "choices": [
+       {
+        "label": "Give up your seat",
+        "txt": "\"Thanks, Start group is always late.\" A group named Start that starts late. Ironic.",
+        "memo": "You gave up your seat in the temporary Bldg 83 classroom."
+       }
+      ]
+     },
+     {
+      "title": "Field notebooks in the Bldg 101 hallway",
+      "txt": "On hallway chairs at the Asia Center, Geography and Anthropology seniors have spread out their field trip plans. Half maps, half interview questions. \"The trip fee is in our tuition, so we'd better get our money's worth.\"",
+      "choices": [
+       {
+        "label": "Take an old field notebook",
+        "txt": "\"Last year's. Plenty of blank pages left.\" You get a notebook that's half maps, half notes.",
+        "memo": "A Geography senior gave you an old field notebook."
+       }
+      ]
+     }
+    ],
+    "reward": {
+     "badge": [
+      "lg_sf3_soc",
+      "Social Sciences Refugee Classrooms"
+     ],
+     "memory": {
+      "t": "Social Sciences Refugee Classrooms",
+      "txt": "While Bldg 16 was renovated, you shuttled between Bldg 83 and Bldg 101."
+     }
+    }
+   }
+  },
+  {
+   "id": "sf3_edu_trip",
+   "name": "사범대 답사와 옥상 별",
+   "cat": "전통",
+   "emoji": "🧭",
+   "teaser": "역사교육과는 답사를 여섯 번 가야 졸업한대. 가기 전에 시험도 본다던데.",
+   "lore": "사범대도 학과마다 반 이름이 있다. 교육학과 시작이반, 영어교육과 태풍반, 불어교육과 장미반, 역사교육과 불패반, 지리교육과 막강반, 윤리교육과 하나반, 화학교육과 나눔반, 지구과학교육과 나침반 같은 식이다. 역사교육과는 학술고적답사를 여섯 번 다녀와야 졸업할 수 있고, 답사 전에는 시험을 본다. 학기 중에는 탁본 답사도 간다. 지구과학교육과는 10-1동 교육정보관 옥상의 작은 천문관측소에서 관측 실습을 한다.",
+   "src": "나무위키 「서울대학교/학부」와 단과대 문서(2026.11 열람)에서 주제만 참고해 새로 씀. 학생회가 정하는 이름과 관행이라 바뀔 수 있어 실화 표시는 하지 않음. 등장인물은 지어낸 것.",
+   "steps": [
+    {
+     "at": {
+      "dong": "9"
+     },
+     "title": "사범관 반 공지판",
+     "txt": "9동 게시판에 반별 공지가 빼곡하다. 시작이반, 태풍반, 장미반, 불패반, 막강반. 역사교육과 공지: '다음 주 고적답사. 출발 전 고사 있음. 붓펜 지참.'",
+     "choices": [
+      {
+       "label": "답사 전 고사 문제를 훔쳐본다",
+       "txt": "첫 문제: '이번 답사지 석탑의 층수와 그 이유를 쓰시오.' 답사가 놀러 가는 게 아니었다.",
+       "fx": {
+        "xp": 15
+       },
+       "memo": "역사교육과 답사 전 고사 첫 문제를 봤다."
+      },
+      {
+       "label": "탁본 답사를 따라간다",
+       "txt": "선배가 한지에 먹을 두드리는 법을 알려 줬다. 글자가 하얗게 떠오른다. 한 장을 기념으로 받았다.",
+       "fx": {
+        "item": "sf3_rubbing"
+       },
+       "memo": "역사교육과 탁본 답사에서 한 장을 받았다."
+      }
+     ]
+    },
+    {
+     "at": {
+      "dong": "10-1"
+     },
+     "when": {
+      "h": [
+       19,
+       5
+      ]
+     },
+     "title": "10-1동 옥상 관측소",
+     "txt": "교육정보관 옥상에 작은 돔이 열려 있다. 지구과학교육과 학생들이 망원경을 맞추며 말한다. \"나중에 학생들한테 보여 줄 거라, 지금 많이 봐 둬야 해요.\"",
+     "choices": [
+      {
+       "label": "망원경을 한 번 들여다본다",
+       "txt": "달 가장자리가 울퉁불퉁하다. 이걸 처음 보는 중학생 표정이 벌써 상상된다.",
+       "fx": {
+        "st": 8
+       },
+       "memo": "10-1동 옥상 관측소에서 달을 봤다."
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "xp": 110,
+    "badge": [
+     "lg_sf3_edu",
+     "사범대 답사꾼"
+    ],
+    "memory": {
+     "t": "사범대 답사와 옥상 별",
+     "txt": "답사 전 고사, 탁본 한 장, 10-1동 옥상의 달."
+    }
+   },
+   "en": {
+    "name": "Education Field Trips and Rooftop Stars",
+    "teaser": "History Education students must go on six field trips to graduate. With a test before each one, apparently.",
+    "lore": "The College of Education has group names by department too: Education is Sijagi (Beginning), English Ed is Taepung (Typhoon), French Ed is Jangmi (Rose), History Ed is Bulpae (Undefeated), Geography Ed is Makgang (Mighty), Ethics Ed is Hana (One), Chemistry Ed is Nanum (Sharing), Earth Science Ed is Nachim (Compass). History Education students need six historical site trips to graduate, with a test before each. During the semester they also go on rubbing trips. Earth Science Education does observation practice at a small observatory on the roof of Bldg 10-1.",
+    "src": "Topics taken from the Namuwiki pages on SNU colleges (read Nov 2026) and rewritten. These names and customs are set by students and may change, so this is not marked as a true story. Characters are made up.",
+    "steps": [
+     {
+      "title": "Education building notice board",
+      "txt": "The Bldg 9 board is packed with group notices. Beginning, Typhoon, Rose, Undefeated, Mighty. History Ed: 'Site trip next week. Test before departure. Bring a brush pen.'",
+      "choices": [
+       {
+        "label": "Peek at the pre-trip test",
+        "txt": "Question one: 'Give the number of stories of the stone pagoda at this site, and why.' The trip is not a vacation.",
+        "memo": "You saw the first question of the History Ed pre-trip test."
+       },
+       {
+        "label": "Tag along on a rubbing trip",
+        "txt": "A senior shows you how to dab ink onto hanji. The letters float up in white. You get one sheet to keep.",
+        "memo": "You got a sheet from the History Ed rubbing trip."
+       }
+      ]
+     },
+     {
+      "title": "Bldg 10-1 rooftop observatory",
+      "txt": "A small dome is open on the roof of the education information building. Earth Science Ed students adjust a telescope. \"We'll show this to our students someday, so we need to look a lot now.\"",
+      "choices": [
+       {
+        "label": "Look through the telescope",
+        "txt": "The edge of the Moon is bumpy. You can already picture a middle schooler seeing it for the first time.",
+        "memo": "You saw the Moon from the Bldg 10-1 rooftop observatory."
+       }
+      ]
+     }
+    ],
+    "reward": {
+     "badge": [
+      "lg_sf3_edu",
+      "Education Field Tripper"
+     ],
+     "memory": {
+      "t": "Education Field Trips and Rooftop Stars",
+      "txt": "A pre-trip test, one rubbing, and the Moon from the Bldg 10-1 roof."
+     }
+    }
+   }
+  },
+  {
+   "id": "sf3_cals_sept",
+   "name": "농대의 9월",
+   "cat": "실화",
+   "emoji": "🌾",
+   "teaser": "농대는 학교 개교기념일 말고 9월에 따로 기념일이 있대. 120년쯤 된 날이라던데.",
+   "lore": "농업생명과학대학의 뿌리는 1906년 9월 농상공학교에서 갈라져 나온 농림학교다. 이듬해 1월 수원으로 옮겼고, 2003년 9월 관악으로 왔다. 그래서 농대는 9월에 따로 기념일을 챙긴다. 1993년 4월에는 농업과학사박물관이 문을 열었다. 학생들 사이에서는 반 이름도 재밌다. 작물생명과학은 햇반, 원예는 튼싹반, 산림환경은 아름드리반, 식품생명공학은 열혈반, 동물생명공학은 강력반, 바이오시스템공학은 배추반이다. 산림환경학 전공생은 수목학 시간에 태백산을 오르며 나무 이름을 익힌다고 한다.",
+   "src": "농생대 영문 연혁 https://cals.snu.ac.kr/en/about/history (1906.9 농림학교 분리, 1907.1 수원, 1993.4 농업과학사박물관, 2003.9 관악), 나무위키 「서울대학교/학부」 농생대 항목(9월 1일 기념일, 반 이름, 태백산 실습, 주제만 참고). 반 이름과 실습은 학생 문화라 바뀔 수 있다. 등장인물은 지어낸 것.",
+   "steps": [
+    {
+     "at": {
+      "dong": "200"
+     },
+     "title": "200동 로비 현수막",
+     "txt": "200동 로비에 현수막: '농학 교육, 1906년 9월부터.' 그 아래 반별 축하 문구가 줄지어 있다. 햇반: '밥심으로 120년.' 튼싹반: '싹수 있는 120년.' 아름드리반: '나이테로 셉니다.'",
+     "choices": [
+      {
+       "label": "햇반 선배에게 이름표를 얻는다",
+       "txt": "\"실습 밭에서 쓰던 품종 이름표야. 우리 반 상징이 볍씨거든.\"",
+       "fx": {
+        "item": "sf3_seedtag"
+       },
+       "memo": "햇반 선배에게 품종 이름표를 받았다."
+      },
+      {
+       "label": "아름드리반 태백산 이야기를 듣는다",
+       "txt": "\"수목학 시간엔 태백산을 올라. 나무 이름 외우다 보면 정상이야.\"",
+       "fx": {
+        "xp": 15
+       },
+       "memo": "아름드리반 선배에게 태백산 수목학 이야기를 들었다."
+      }
+     ]
+    },
+    {
+     "at": {
+      "dong": "203"
+     },
+     "title": "203동 게시판의 박물관 포스터",
+     "txt": "203동 게시판에 농업과학사박물관 포스터가 붙어 있다. '1993년 개관. 옛 농기구와 수원 시절 사진.' 수원에서 관악으로 짐을 싸 온 지 이제 스무 해가 넘었다."
+    }
+   ],
+   "reward": {
+    "xp": 120,
+    "badge": [
+     "lg_sf3_cals",
+     "농대의 9월"
+    ],
+    "memory": {
+     "t": "농대의 9월",
+     "txt": "1906년 9월에 시작한 농학 교육, 햇반과 아름드리반의 축하 문구."
+    }
+   },
+   "en": {
+    "name": "Agriculture's September",
+    "teaser": "Apart from the university's founding day, the agriculture college has its own anniversary in September. About 120 years old.",
+    "lore": "The College of Agriculture and Life Sciences traces its roots to the College of Agriculture and Forestry, which split off from the agriculture, commerce and engineering school in September 1906. It moved to Suwon the next January and came to Gwanak in September 2003. So the college marks its own anniversary in September. The Agricultural Science Museum opened in April 1993. The student group names are fun too: Crop Science is Hetban (also a famous instant rice brand), Horticulture is Teunssak (Sturdy Sprout), Forest Environment is Areumdeuri (Arm-Spanning Tree), Food Biotech is Yeolhyeol (Hot-Blooded), Animal Biotech is Gangnyeok (Powerful), and Biosystems Engineering is Baechu (Napa Cabbage). Forest Environment students reportedly climb Taebaeksan in dendrology class to learn tree names.",
+    "src": "CALS English history page (College of Agriculture and Forestry split off 1906.9, Suwon 1907.1, Agricultural Science Museum 1993.4, Gwanak 2003.9), Namuwiki SNU colleges page, agriculture section (September anniversary, group names, Taebaeksan practice, topic only). Group names and practice trips are student culture and may change. Characters are made up.",
+    "steps": [
+     {
+      "title": "Banner in the Bldg 200 lobby",
+      "txt": "A banner in the Bldg 200 lobby: 'Agricultural education, since September 1906.' Under it, congratulations by group. Hetban: '120 years powered by rice.' Teunssak: '120 years of sprouting promise.' Areumdeuri: 'We count in tree rings.'",
+      "choices": [
+       {
+        "label": "Get a label from a Hetban senior",
+        "txt": "\"It's a variety label from the practice field. Our group's symbol is a rice grain.\"",
+        "memo": "A Hetban senior gave you a variety label."
+       },
+       {
+        "label": "Hear the Areumdeuri Taebaeksan story",
+        "txt": "\"In dendrology we climb Taebaeksan. Memorize tree names and suddenly you're at the top.\"",
+        "memo": "An Areumdeuri senior told you about dendrology on Taebaeksan."
+       }
+      ]
+     },
+     {
+      "title": "Museum poster on the Bldg 203 board",
+      "txt": "An Agricultural Science Museum poster is on the Bldg 203 board. 'Opened 1993. Old farm tools and photos from the Suwon years.' It's been over twenty years since the move from Suwon to Gwanak."
+     }
+    ],
+    "reward": {
+     "badge": [
+      "lg_sf3_cals",
+      "Agriculture's September"
+     ],
+     "memory": {
+      "t": "Agriculture's September",
+      "txt": "Agricultural education since September 1906, and congratulations from Hetban and Areumdeuri."
+     }
+    }
+   }
+  },
+  {
+   "id": "sf3_vet_1908",
+   "name": "1908년부터, 수의대",
+   "cat": "실화",
+   "emoji": "🐾",
+   "teaser": "수의대 역사가 관악캠퍼스보다 훨씬 길대. 동물병원도 몇 번이나 이사했다던데.",
+   "lore": "서울대 수의학의 시작은 1908년 4월 수원 농림학교에 생긴 수의학과다. 1953년 4월 수의과대학이 됐고, 1954년 2월 동물병원이 처음 문을 열었다. 동물병원은 1978년 종로에 두 번째로 열렸다가 1997년 관악캠퍼스에 자리 잡았고, 2017년 11월 새 동물병원 건물이 생겼다. 2020년 10월에는 생명공학연구동 수의학도서관 로비에 수의학박물관이 문을 열었다.",
+   "src": "서울대 수의과대학 영문 연혁 https://vet.snu.ac.kr/en/history/ (1908.4, 1953.4, 1954.2, 1978, 1997, 2017.11), 데일리벳 2020.10 「서울대 수의대 수의학박물관 개관」(2020.10.26, 생명공학연구동 수의학도서관 로비), 나무위키 「서울대학교 수의과대학」(주제만 참고). 등장인물은 지어낸 것.",
+   "steps": [
+    {
+     "at": {
+      "dong": "85"
+     },
+     "title": "85동 복도 연표",
+     "txt": "85동 복도에 연표가 걸려 있다. 1908년 수원, 1953년 수의과대학, 1954년 첫 동물병원. 연표 끝에 누군가 볼펜으로 '그리고 오늘, 나'라고 적었다.",
+     "choices": [
+      {
+       "label": "동물병원 견학을 신청한다",
+       "txt": "\"보호자 대기실까지만이에요.\" 견학 끝에 빈 진료 카드 한 장을 기념으로 받았다.",
+       "fx": {
+        "item": "sf3_vetcard"
+       },
+       "memo": "수의대 동물병원 견학에서 진료 카드를 받았다."
+      },
+      {
+       "label": "'그리고 오늘, 나' 옆에 하트를 그린다",
+       "txt": "작은 하트 하나. 지나가던 수의예과생이 웃었다.",
+       "fx": {
+        "rep": 1
+       },
+       "memo": "수의대 연표 끝에 하트를 그렸다."
+      }
+     ]
+    },
+    {
+     "at": {
+      "dong": "81"
+     },
+     "title": "수의학박물관",
+     "txt": "생명공학연구동 수의학도서관 로비가 작은 박물관이다. 옛 진료 도구, 낡은 교과서, 수원 시절 사진. 2020년 가을에 문을 열었다는 안내판 옆에 오래된 청진기가 놓여 있다."
+    }
+   ],
+   "reward": {
+    "xp": 120,
+    "badge": [
+     "lg_sf3_vet",
+     "1908년부터"
+    ],
+    "memory": {
+     "t": "1908년부터, 수의대",
+     "txt": "수원에서 시작해 관악까지, 동물병원은 세 번 자리를 옮겼다."
+    }
+   },
+   "en": {
+    "name": "Since 1908, Veterinary Medicine",
+    "teaser": "The vet school's history is much longer than the Gwanak campus. Its animal hospital has moved several times too.",
+    "lore": "SNU veterinary medicine began in April 1908 as a veterinary department at the Suwon agricultural school. It became the College of Veterinary Medicine in April 1953, and the animal hospital first opened in February 1954. A second hospital opened in Jongno in 1978, it settled on the Gwanak campus in 1997, and a new animal hospital building opened in November 2017. In October 2020 a Veterinary Medicine Museum opened in the veterinary library lobby of the Biotechnology Research Building.",
+    "src": "SNU College of Veterinary Medicine English history (1908.4, 1953.4, 1954.2, 1978, 1997, 2017.11), Dailyvet 2020.10 'SNU Veterinary Medicine Museum opens' (2020.10.26, veterinary library lobby, Biotechnology Research Building), Namuwiki 'SNU College of Veterinary Medicine' (topic only). Characters are made up.",
+    "steps": [
+     {
+      "title": "Timeline in the Bldg 85 hallway",
+      "txt": "A timeline hangs in the Bldg 85 hallway. 1908 Suwon, 1953 College of Veterinary Medicine, 1954 first animal hospital. At the end someone added in ballpoint: 'And today, me'.",
+      "choices": [
+       {
+        "label": "Sign up for the animal hospital tour",
+        "txt": "\"Only as far as the waiting room.\" At the end you get a blank chart card as a souvenir.",
+        "memo": "You got a chart card on the veterinary hospital tour."
+       },
+       {
+        "label": "Draw a heart next to 'And today, me'",
+        "txt": "One small heart. A passing pre-vet student smiles.",
+        "memo": "You drew a heart at the end of the vet school timeline."
+       }
+      ]
+     },
+     {
+      "title": "Veterinary Medicine Museum",
+      "txt": "The veterinary library lobby in the Biotechnology Research Building is a small museum. Old clinical tools, worn textbooks, photos from the Suwon years. Next to a sign saying it opened in fall 2020 sits an old stethoscope."
+     }
+    ],
+    "reward": {
+     "badge": [
+      "lg_sf3_vet",
+      "Since 1908"
+     ],
+     "memory": {
+      "t": "Since 1908, Veterinary Medicine",
+      "txt": "From Suwon to Gwanak, the animal hospital moved three times."
+     }
+    }
+   }
+  },
+  {
+   "id": "sf3_free_map",
+   "name": "자전생의 지도",
+   "cat": "전통",
+   "emoji": "🧩",
+   "teaser": "자유전공학부 사람들은 선배가 온갖 학과에 다 있대. 길을 물으면 지도를 그려 준다던데.",
+   "lore": "자유전공학부는 2009년에 생겼고, 2025년 학부대학이 생기면서 그 아래로 들어갔다. 학생들은 스스로를 '자전생'이라 부른다. 220동 2층과 3층에 과방 겸 라운지와 '햇살도서관'이 있고, 반 이름은 해밀, 여우비, 라온, 나래다. 같은 해 생긴 학부대학 광역 신입생은 61동을 쓰고 반 이름은 한울반이다. 전공을 정한 뒤에도 자유전공학부 소속으로 남는 게 자전생의 특징이라, 선배들이 정말 여러 학과에 흩어져 있다.",
+   "src": "서울대 연혁(2025 학부대학 설립), 한경 생글생글 2008 자유전공학부 신설 보도, 나무위키 「서울대학교/학부/학부대학」(220동, 61동, 반 이름, 주제만 참고). 반 이름과 공간은 바뀔 수 있다. 등장인물은 지어낸 것.",
+   "steps": [
+    {
+     "at": {
+      "dong": "220"
+     },
+     "title": "220동 햇살도서관",
+     "txt": "220동 3층 햇살도서관 창가에서 자전생 선배가 종이에 캠퍼스를 그리고 있다. \"경제는 해밀반 선배, 컴공은 여우비반 선배, 미학은 라온반 선배한테 물어. 나래반은 다 해.\"",
+     "choices": [
+      {
+       "label": "선배 지도를 받는다",
+       "txt": "학과마다 선배 이름 대신 반 이름이 적힌 지도다. 생각보다 쓸모 있다.",
+       "fx": {
+        "xp": 20
+       },
+       "memo": "자전생 선배에게 반 이름이 적힌 학과 지도를 받았다."
+      }
+     ]
+    },
+    {
+     "at": {
+      "dong": "61"
+     },
+     "title": "61동 한울반",
+     "txt": "61동 1층 학부대학 광역 학생회실 문에 '한울반'이라고 붙어 있다. 실제로는 과방으로 쓴다. 새내기 하나가 묻는다. \"자전이랑 우리랑 뭐가 달라요?\" 선배가 답한다. \"우린 전공 정하면 그 과로 가. 자전은 남고.\"",
+     "choices": [
+      {
+       "label": "한울반 새내기에게 지도를 넘긴다",
+       "txt": "220동에서 받은 지도를 건넸다. \"선배가 이렇게 많아요?\" 이제 너도 그중 하나다.",
+       "fx": {
+        "rep": 2
+       },
+       "memo": "220동에서 받은 지도를 한울반 새내기에게 넘겼다."
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "xp": 110,
+    "title": "지도 넘겨주는 선배",
+    "badge": [
+     "lg_sf3_free",
+     "자전생의 지도"
+    ],
+    "memory": {
+     "t": "자전생의 지도",
+     "txt": "해밀, 여우비, 라온, 나래가 적힌 지도를 한울반 새내기에게 넘겼다."
+    }
+   },
+   "en": {
+    "name": "The Free Major Map",
+    "teaser": "Liberal Studies students have seniors in every department. Ask them for directions and they'll draw you a map.",
+    "lore": "The College of Liberal Studies was founded in 2009 and moved under the new Faculty of Liberal Education in 2025. Its students call themselves 'Jajeon-saeng'. Floors 2 and 3 of Bldg 220 hold their lounge and the 'Haetsal (Sunshine) Library', and the groups are Haemil, Yeoubi, Raon and Narae. The undeclared freshmen of the Faculty of Liberal Education, founded the same year, use Bldg 61 and their group is Hanul. Liberal Studies students stay in their college even after choosing a major, so their seniors really are spread across many departments.",
+    "src": "SNU timeline (Faculty of Liberal Education founded 2025), Hankyung Saenggeul 2008 report on the new College of Liberal Studies, Namuwiki SNU Faculty of Liberal Education page (Bldg 220, Bldg 61, group names, topic only). Names and spaces may change. Characters are made up.",
+    "steps": [
+     {
+      "title": "Sunshine Library, Bldg 220",
+      "txt": "By the window of the Sunshine Library on the 3rd floor of Bldg 220, a Liberal Studies senior is drawing the campus on paper. \"For Economics ask a Haemil senior, for CS a Yeoubi senior, for Aesthetics a Raon senior. Narae does everything.\"",
+      "choices": [
+       {
+        "label": "Take the senior's map",
+        "txt": "A map with group names instead of senior names for each department. More useful than it looks.",
+        "memo": "A Liberal Studies senior gave you a department map labeled by group."
+       }
+      ]
+     },
+     {
+      "title": "Hanul group, Bldg 61",
+      "txt": "The door of the Faculty of Liberal Education student room on the 1st floor of Bldg 61 says 'Hanul group'. It's really used as a lounge. A freshman asks, \"What's the difference between us and Liberal Studies?\" A senior answers, \"We move to the department when we pick a major. They stay.\"",
+      "choices": [
+       {
+        "label": "Hand your map to a Hanul freshman",
+        "txt": "You pass on the map from Bldg 220. \"There are this many seniors?\" Now you're one of them.",
+        "memo": "You passed the Bldg 220 map to a Hanul freshman."
+       }
+      ]
+     }
+    ],
+    "reward": {
+     "title": "Senior Who Passes the Map",
+     "badge": [
+      "lg_sf3_free",
+      "The Free Major Map"
+     ],
+     "memory": {
+      "t": "The Free Major Map",
+      "txt": "You passed a map labeled Haemil, Yeoubi, Raon and Narae to a Hanul freshman."
+     }
+    }
+   }
+  },
+  {
+   "id": "sf3_biz_lawn",
+   "name": "경영대 앞뜰",
+   "cat": "전통",
+   "emoji": "🎾",
+   "teaser": "경영대 건물 앞 잔디에서 공식 행사가 없어도 사람들이 모인대. 테니스 대회는 30년째라던데.",
+   "lore": "경영대 앞뜰 잔디는 경영대 행사와 축제가 열리는 곳이고, 행사가 없어도 학생들이 모여 앉는다. 경영대 테니스장에서는 30년쯤 이어진 학장배 테니스 대회가 열린다. 반마다 학회가 있고, 해마다 학생회가 여는 학회 오픈세션에서 신입생이 학회를 고른다. 동원생활관(113동)에는 식당과 카페, 경영대 동아리방이 있다.",
+   "src": "나무위키 「서울대학교/학부」와 단과대 문서(2026.11 열람)에서 주제만 참고해 새로 씀. 학생회가 정하는 이름과 관행이라 바뀔 수 있어 실화 표시는 하지 않음. 등장인물은 지어낸 것.",
+   "steps": [
+    {
+     "at": {
+      "dong": "58"
+     },
+     "title": "경영대 앞뜰 잔디",
+     "txt": "SK경영관 앞 잔디에 돗자리가 몇 장 펼쳐져 있다. 공식 행사는 없다. 그냥 날씨가 좋다. 한쪽에서는 반 학회 오픈세션 홍보 중이다.",
+     "choices": [
+      {
+       "label": "오픈세션 자료를 받는다",
+       "txt": "재무, 마케팅, 인사조직. 학회마다 슬라이드가 한 묶음이다. 맨 뒤 장에 '질문 환영'.",
+       "fx": {
+        "item": "sf3_slides"
+       },
+       "memo": "경영대 앞뜰에서 학회 오픈세션 자료를 받았다."
+      },
+      {
+       "label": "돗자리 끝에 앉는다",
+       "txt": "모르는 사람들 사이에 앉아도 아무도 이상해하지 않는다. 앞뜰의 규칙이다.",
+       "fx": {
+        "st": 10
+       },
+       "memo": "경영대 앞뜰 돗자리 끝에 앉아 쉬었다."
+      }
+     ]
+    },
+    {
+     "at": {
+      "dong": "113"
+     },
+     "title": "동원관 게시판",
+     "txt": "동원생활관 1층 게시판: '학장배 테니스 대회 참가 신청. 잔디 코트와 클레이 코트. 30년 전통.' 아래에 누가 적었다. '작년 우승팀 라켓 아직 줄 안 갈았음.'",
+     "choices": [
+      {
+       "label": "복식 신청서에 이름을 적는다",
+       "txt": "파트너 칸이 비었다. 지나가던 대학원생이 \"저도 껴도 돼요?\" 한다. 팀 결성.",
+       "fx": {
+        "rep": 1,
+        "st": 5
+       },
+       "memo": "학장배 테니스 복식에 즉석 파트너와 신청했다."
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "xp": 100,
+    "badge": [
+     "lg_sf3_biz",
+     "경영대 앞뜰"
+    ],
+    "memory": {
+     "t": "경영대 앞뜰",
+     "txt": "행사 없는 잔디, 오픈세션 자료, 30년 된 테니스 대회 신청서."
+    }
+   },
+   "en": {
+    "name": "The Business School Lawn",
+    "teaser": "People gather on the business school lawn even without an official event. The tennis tournament is 30 years old.",
+    "lore": "The front lawn of the business school hosts its events and festivals, and students sit there even when nothing is on. The business school tennis courts host the Dean's Cup tennis tournament, running for about 30 years. Each group has its own societies, and every year at the student council's open session freshmen pick one. Dongwon Hall (Bldg 113) has cafeterias, a cafe and business school club rooms.",
+    "src": "Topics taken from the Namuwiki pages on SNU colleges (read Nov 2026) and rewritten. These names and customs are set by students and may change, so this is not marked as a true story. Characters are made up.",
+    "steps": [
+     {
+      "title": "Business school front lawn",
+      "txt": "A few picnic mats are spread on the lawn in front of the SK Business Building. No official event. Just good weather. On one side, a group society is promoting its open session.",
+      "choices": [
+       {
+        "label": "Take open session slides",
+        "txt": "Finance, marketing, organizational behavior. A stack of slides per society. The last page says 'Questions welcome'.",
+        "memo": "You got open session slides on the business school lawn."
+       },
+       {
+        "label": "Sit at the edge of a mat",
+        "txt": "Sitting among strangers, nobody finds it odd. That's the rule of the lawn.",
+        "memo": "You rested at the edge of a mat on the business school lawn."
+       }
+      ]
+     },
+     {
+      "title": "Dongwon Hall notice board",
+      "txt": "Board on the 1st floor of Dongwon Hall: 'Dean's Cup tennis sign-up. Grass and clay courts. 30-year tradition.' Someone wrote underneath: 'Last year's champs still haven't restrung their rackets.'",
+      "choices": [
+       {
+        "label": "Sign up for doubles",
+        "txt": "The partner box is empty. A passing grad student asks, \"Can I join?\" Team formed.",
+        "memo": "You signed up for Dean's Cup doubles with an instant partner."
+       }
+      ]
+     }
+    ],
+    "reward": {
+     "badge": [
+      "lg_sf3_biz",
+      "The Business School Lawn"
+     ],
+     "memory": {
+      "t": "The Business School Lawn",
+      "txt": "A lawn with no event, open session slides, and a 30-year-old tennis sign-up sheet."
+     }
+    }
+   }
+  }
+ ],
+ "eggs": [
+  {
+   "id": "egg_sf3_worg",
+   "name": "워그",
+   "at": {
+    "dong": "7",
+    "r": 45
+   },
+   "code": "worg",
+   "hint": "인문대 7동 앞에서, 언어학과 마스코트 이름을 영어로.",
+   "txt": "언어학과 마스코트 '워그'. 과잠에도, 후디에도, 굿즈에도 있다. 정체는 언어학과 사람에게 직접 물어보자. 대답 대신 음운 규칙을 들을지도 모른다.",
+   "fx": {
+    "xp": 20
+   },
+   "en": {
+    "name": "Worg",
+    "hint": "In front of Humanities Bldg 7, type the Linguistics mascot's name in English.",
+    "txt": "The Linguistics mascot, 'Worg'. It's on the department jacket, the hoodies and the merch. Ask a Linguistics student what it is. You might get a phonology rule instead of an answer."
+   }
+  },
+  {
+   "id": "egg_sf3_mole",
+   "name": "땅 파는 학과",
+   "at": {
+    "dong": "5",
+    "r": 30
+   },
+   "stay": 20,
+   "hint": "고고미술사학과 사무실이 있는 인문관 앞에서 잠깐 땅을 내려다보자.",
+   "txt": "고고미술사학과 마스코트는 두더지다. 고고학은 땅을 파고, 미술사는 그림 밑을 판다. 둘 다 겉만 봐서는 모른다는 뜻이다.",
+   "fx": {
+    "xp": 20
+   },
+   "en": {
+    "name": "The Digging Department",
+    "hint": "Outside the Humanities building with the Archaeology and Art History office, look down at the ground for a while.",
+    "txt": "The Archaeology and Art History mascot is a mole. Archaeology digs into the ground, art history digs under the paint. Either way, the surface doesn't tell you much."
+   }
+  }
+ ],
+ "events": [
+  {
+   "id": "ev_sf3_cook",
+   "t": "222동 조리실습실 냄새",
+   "b": "생활과학대학 222동 앞을 지나는데 버터 냄새가 진하다. 조리실습실 창문이 열려 있고, 식품영양학과 학생들이 같은 소스를 열두 번째 다시 끓이는 중이다.",
+   "ch": [
+    {
+     "label": "창문 너머로 응원한다",
+     "out": [
+      {
+       "p": 0.6,
+       "txt": "\"맛볼래요? 열한 번째 거예요.\" 조금 짰다. 그래도 고맙다며 앞치마 하나를 내밀었다. 남는 거라고.",
+       "fx": {
+        "item": "sf3_apron"
+       }
+      },
+      {
+       "p": 0.4,
+       "txt": "\"이번엔 성공이에요!\" 안에서 환호성이 났다. 덩달아 기분이 좋다.",
+       "fx": {
+        "st": 8
+       }
+      }
+     ]
+    },
+    {
+     "label": "냄새만 맡고 학식으로 간다",
+     "out": [
+      {
+       "p": 1,
+       "txt": "오늘 학식 메뉴가 버터 치킨이길 빌었다. 아니었다.",
+       "fx": {
+        "st": 3
+       }
+      }
+     ]
+    }
+   ],
+   "en": {
+    "t": "Smells from the Bldg 222 cooking lab",
+    "b": "Passing Human Ecology Bldg 222, there's a strong smell of butter. The cooking lab window is open and Food and Nutrition students are making the same sauce for the twelfth time.",
+    "ch": [
+     {
+      "label": "Cheer through the window",
+      "out": [
+       {
+        "txt": "\"Want a taste? It's number eleven.\" A bit salty. They hand you a spare apron as thanks."
+       },
+       {
+        "txt": "\"This one worked!\" Cheers from inside. You feel good too."
+       }
+      ]
+     },
+     {
+      "label": "Just sniff and head to the cafeteria",
+      "out": [
+       {
+        "txt": "You hoped today's cafeteria menu was butter chicken. It wasn't."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "ev_sf3_artsplit",
+   "t": "미대 50동 이삿짐",
+   "b": "미대 50동 복도에 상자가 쌓여 있다. 디자인과와 공예과가 각자 과로 나뉘면서 짐을 다시 나누는 중이란다. 한 상자에는 '공예. 도자기 조심', 다른 상자에는 '디자인. 모니터 조심'.",
+   "ch": [
+    {
+     "label": "도자기 상자를 같이 든다",
+     "out": [
+      {
+       "p": 1,
+       "txt": "무사히 옮겼다. 공예과 학생이 고맙다며 쓰던 목탄 한 자루를 줬다. \"디자인과 친구 거였는데 두고 갔어요.\"",
+       "fx": {
+        "item": "sf3_charcoal"
+       }
+      }
+     ]
+    },
+    {
+     "label": "상자 사이로 조심히 지나간다",
+     "out": [
+      {
+       "p": 1,
+       "txt": "아무것도 깨지 않았다. 미대 복도에서는 그게 최고의 매너다.",
+       "fx": {
+        "rep": 1
+       }
+      }
+     ]
+    }
+   ],
+   "en": {
+    "t": "Moving boxes in Fine Arts Bldg 50",
+    "b": "Boxes are piled in the Bldg 50 hallway. Design and Crafts are splitting into separate departments, so they're dividing their things again. One box says 'Crafts. Careful, ceramics', another 'Design. Careful, monitors'.",
+    "ch": [
+     {
+      "label": "Help carry the ceramics box",
+      "out": [
+       {
+        "txt": "Delivered safely. A Crafts student gives you a stick of charcoal as thanks. \"A Design friend left it behind.\""
+       }
+      ]
+     },
+     {
+      "label": "Squeeze carefully between the boxes",
+      "out": [
+       {
+        "txt": "Nothing broke. In a Fine Arts hallway, that's the best manners."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "ev_sf3_vetvisit",
+   "t": "동물병원 앞 대기 줄",
+   "b": "수의대 동물병원 앞에 보호자와 반려동물이 줄을 섰다. 강아지 한 마리가 문 앞에서 버티고, 보호자가 간식으로 달랜다.",
+   "ch": [
+    {
+     "label": "강아지에게 손을 흔든다",
+     "out": [
+      {
+       "p": 0.7,
+       "txt": "꼬리가 한 번 흔들렸다. 그 틈에 문 안으로 쏙 들어갔다. 보호자가 고개 숙여 인사했다.",
+       "fx": {
+        "rep": 1
+       }
+      },
+      {
+       "p": 0.3,
+       "txt": "강아지가 더 버틴다. 낯선 사람은 오히려 방해였다. 조용히 물러났다.",
+       "fx": {
+        "xp": 5
+       }
+      }
+     ]
+    },
+    {
+     "label": "멀리서 지켜본다",
+     "out": [
+      {
+       "p": 1,
+       "txt": "결국 들어갔다. 동물병원 문턱은 언제나 높다.",
+       "fx": {
+        "st": 3
+       }
+      }
+     ]
+    }
+   ],
+   "en": {
+    "t": "Line outside the animal hospital",
+    "b": "Owners and pets are lined up outside the veterinary hospital. A puppy is refusing to go through the door, and its owner is coaxing it with a treat.",
+    "ch": [
+     {
+      "label": "Wave at the puppy",
+      "out": [
+       {
+        "txt": "One tail wag, and in that moment it slipped inside. The owner bows thanks."
+       },
+       {
+        "txt": "The puppy digs in harder. A stranger only made it worse. You quietly step back."
+       }
+      ]
+     },
+     {
+      "label": "Watch from a distance",
+      "out": [
+       {
+        "txt": "It finally went in. The animal hospital doorstep is always a high one."
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "chatter": [
+  {
+   "when": {},
+   "lines": [
+    "인문대 과방은 7동에 몰려 있대.",
+    "철학과랑 미학과는 둘이서 체육대회를 연대. 철미전.",
+    "언어학과 마스코트가 워그래. 뭔지는 아무도 설명을 안 해 줘.",
+    "사회대 16동 공사 중이라 83동까지 걸어가야 돼.",
+    "역사교육과는 답사를 여섯 번 가야 졸업한대.",
+    "농대는 9월에 따로 기념일이 있대. 1906년부터라나.",
+    "수의대는 1908년에 수원에서 시작했대.",
+    "자전생은 전공을 정해도 자전 소속이래.",
+    "간호대 3, 4학년은 연건 함춘사에서 산대. 병원 실습 때문에.",
+    "경영대 학장배 테니스 대회가 30년 됐대."
+   ],
+   "en": {
+    "lines": [
+     "Most Humanities lounges are in Bldg 7.",
+     "Philosophy and Aesthetics hold their own sports day. The Cheol-Mi Match.",
+     "The Linguistics mascot is called Worg. Nobody will explain what it is.",
+     "Social Sciences Bldg 16 is under construction, so you have to walk all the way to Bldg 83.",
+     "History Education students need six field trips to graduate.",
+     "The agriculture college has its own anniversary in September. Since 1906, apparently.",
+     "The vet school started in Suwon in 1908.",
+     "Liberal Studies students stay in their college even after picking a major.",
+     "Nursing juniors and seniors live in the Hamchunsa dorm in Yeongeon. Because of hospital training.",
+     "The business school's Dean's Cup tennis tournament is 30 years old."
+    ]
+   }
+  }
+ ]
+}

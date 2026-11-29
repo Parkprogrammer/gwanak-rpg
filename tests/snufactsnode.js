@@ -51,6 +51,6 @@ const G={P,hourOf:()=>12,dayIdx:()=>day,wday:()=>2,dateOf:d=>'3월 '+d+'일',bad
 window.RPG.init(G);for(const p of packs)Lg.add(p);
 for(const p of packs)for(const l of p.legends){for(let i=0;i<l.steps.length+3&&!Lg.S.done[l.id];i++){Lg.fire(l.id);day++;}
   ok('단계 진행 '+l.id+' ('+l.steps.length+'단계)',!!Lg.S.done[l.id]&&!!Lg.S.mem[l.id],JSON.stringify(Lg.S.step[l.id]));}
-ok('배지',badges.includes('lg_sf_gown')&&badges.includes('lg_sf_kyu')&&badges.includes('lg_sf2_ban')&&badges.includes('lg_sf2_gwanaksa'));
+ok('배지',badges.includes('lg_sf_gown')&&badges.includes('lg_sf_kyu')&&badges.includes('lg_sf2_ban')&&badges.includes('lg_sf2_gwanaksa')&&badges.includes('lg_sf3_hum')&&badges.includes('lg_sf3_vet'));
 let f=0;for(const r of res){console.log(r[0],r[1],r[2]?'  '+r[2]:'');if(r[0]==='FAIL')f++;}
 console.log(f?f+' FAIL':'ALL PASS');process.exit(f?1:0);

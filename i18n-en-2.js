@@ -8131,3 +8131,25 @@ I18N.add({
 "2040년 3월": "March 2040",
 "2025년 10월에 첫 삽을 떴고, 목표는 2030년 9월이다.": "Ground broke in October 2025, and the target is September 2030."
 });
+
+/* 관악 상식 더하기 snufacts-3 (snu-facts.js sf3_ 문제) */
+I18N.add({
+"농생대의 뿌리인 농림학교가 농상공학교에서 갈라져 나온 때는?": "When did the College of Agriculture and Forestry, the root of today's agriculture college, split off from the agriculture, commerce and engineering school?",
+"1906년 9월": "September 1906",
+"1946년 10월": "October 1946",
+"1975년 3월": "March 1975",
+"1906년 9월. 이듬해 1월 수원으로 옮겼고, 2003년 9월 관악으로 왔다.": "September 1906. It moved to Suwon the next January and came to Gwanak in September 2003.",
+"농생대 농업과학사박물관이 문을 연 해는?": "In what year did the Agricultural Science Museum open?",
+"1993년": "1993",
+"2010년": "2010",
+"1954년": "1954",
+"2017년": "2017",
+"2020년": "2020",
+"2003년": "2003",
+"2014년": "2014",
+"1993년 4월. 2013년에 새로 단장했다.": "April 1993. It was remodeled in 2013.",
+"서울대 수의대 동물병원이 처음 문을 연 해는?": "In what year did the SNU veterinary hospital first open?",
+"1954년 2월. 관악에는 1997년에 자리 잡았고 2017년 11월 새 건물이 생겼다.": "February 1954. It settled in Gwanak in 1997 and got a new building in November 2017.",
+"생명공학연구동 수의학도서관 로비에 수의학박물관이 문을 연 해는?": "In what year did the Veterinary Medicine Museum open in the veterinary library lobby of the Biotechnology Research Building?",
+"2020년 10월. 옛 진료 도구와 수원 시절 사진이 있다.": "October 2020. It has old clinical tools and photos from the Suwon years."
+});

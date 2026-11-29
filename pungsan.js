@@ -222,7 +222,7 @@ function wireE(){const WX=window.RPGX;if(!WX||!G){setTimeout(wireE,300);return;}
   const clubHere=()=>{try{return !!(window.Clubs&&Clubs.hereTasks&&Clubs.hereTasks(null).length);}catch(e){return false;}};// 동아리 공연 단계가 먼저
   const can=()=>{const p=P();return p&&!p.inside&&!p.riding&&inSeats(p.x,p.z)&&!busy()&&!clubHere();};
   const once=k=>{const d=G.dayIdx();if(d!==day){day=d;did={};}if(did[k])return false;did[k]=1;return true;};
-  const st=n=>{const p=P();p.st=Math.max(0,Math.min(100,p.st+n));};
+  const st=n=>{const p=P();p.st=Math.max(0,Math.min((window.Vitals?Vitals.stMax:100),p.st+n));};
   const run=()=>{const p=P();p.yaw=Math.atan2(SC[0]-p.x,SC[1]-p.z);const L=lit();
     G.cardOpen("🎭 버들골 풍산마당","원형극장 객석",`<p>${L?"무대에 조명이 들어왔다. 금속 지붕이 빛을 받아 물결처럼 반짝인다.":"햇볕에 데워진 화강석 계단에 앉았다. 은빛 지붕 너머로 관악산 숲이 보인다."}</p><p class="note">축제 때는 이 무대에 공연이 오른다. 저녁 6시 반부터 조명이 켜진다.</p>`);
     G.act("15분 앉아 쉬기",()=>{G.skipMinutes(15);st(15);if(once("rest"))xp(3,"풍산마당에서 쉬기");G.closeCard();G.toast("객석에서 한숨 돌렸다. 체력 +15");G.markSide();},true);

@@ -124,7 +124,7 @@ function bossAt(b){return bossFor().find(x=>{const w=x.where();return w&&w===b;}
 function fight(bs,back){W.inFight=true;const P=G.P;let hp=bs.hp,guard=false,skillUsed=false,turn=0,log=[];const main=MAIN[A.R.role]||"INT";
   const draw=()=>{G.cardOpen("보스전, "+bs.n,`턴 ${turn+1}`,
     `<p class="note">${E(bs.intro)}</p><div class="row"><span>${E(bs.n)}</span><span>${Math.max(0,Math.round(hp))}/${bs.hp}</span></div><div class="bar"><i style="width:${100*Math.max(0,hp)/bs.hp}%;background:var(--rose)"></i></div>
-     <div class="row" style="margin-top:6px"><span>나 (체력)</span><span>${Math.round(P.st)}/100</span></div><div class="bar"><i style="width:${P.st}%"></i></div>
+     <div class="row" style="margin-top:6px"><span>나 (체력)</span><span>${Math.round(P.st)}/${(window.Vitals?Vitals.stMax:100)}</span></div><div class="bar"><i style="width:${Math.min(100,P.st/(window.Vitals?Vitals.stMax:100)*100)}%"></i></div>
      ${log.length?`<ul class="note" style="margin:6px 0 0;padding-left:18px">${log.slice(-4).map(x=>`<li>${E(x)}</li>`).join("")}</ul>`:""}`);
     G.act(`공격 (${SN[main]} ${stat(main)})`,()=>hit(8+stat(main)*2+rr()*8,"공격"),true);
     if(!skillUsed)G.act(`스킬: ${bs.skill.n}`,()=>{skillUsed=true;hit(stat(bs.skill.k)*bs.skill.m+10+rr()*10,bs.skill.n);});

@@ -629,7 +629,7 @@ function run(G){
   const STEP_LINES=["계단 아래로 아크로가 내려다보인다. 아무 생각도 안 하기로 했다.","관악산 능선에 구름이 걸렸다. 다음 수업까지 10분.","비둘기 한 마리가 옆 단에 앉았다. 서로 모른 척.","누가 기타를 친다. 아는 노래인데 제목이 기억 안 난다.","해가 계단 돌을 데워 놨다. 엉덩이가 따뜻하다."];
   const EXAM_LINES=["시험기간이다. 계단에 앉은 사람마다 손에 커피가 들려 있다.","중도 자리를 못 잡은 사람들이 계단에 모였다. 동지애가 느껴진다.","오픈북이었으면 좋겠다는 생각을 열한 번째 했다."];
   function sitPose(){try{window.Emote&&Emote.pose&&Emote.pose("sit",{hold:true});}catch(_){}}
-  function rest(target,amt){const P=G.P;let g=amt;try{if(window.Balance&&Balance.gate)g=Balance.gate("rest",target,amt,"st");}catch(_){}g=Math.max(0,Math.round(g||0));P.st=Math.min(100,P.st+g);return g;}
+  function rest(target,amt){const P=G.P;let g=amt;try{if(window.Balance&&Balance.gate)g=Balance.gate("rest",target,amt,"st");}catch(_){}g=Math.max(0,Math.round(g||0));P.st=Math.min((window.Vitals?Vitals.stMax:100),P.st+g);return g;}
   function sitDoraji(){const P=G.P;let best=null,bd=1e9;for(const q of DJ.seats||[]){const d=Math.hypot(q[0]-P.x,q[1]-P.z);if(d<bd){bd=d;best=q;}}
     if(best&&bd<4){P.x=best[0];P.z=best[1];}P.yaw=Math.atan2(DJ.n[0],DJ.n[1]);P.mt=null;if(P.route)P.route=[];sitPose();try{G.skipMinutes(10);}catch(_){}
     const g=rest("doraji",12);SV.dsit++;saveSV();G.toast(`도라지 벤치에 앉았다. 유리 난간 너머로 나뭇잎이 흔들린다.${g?` 체력 +${g}`:" (오늘은 충분히 쉬었다)"}`);try{G.markSide();}catch(_){}}

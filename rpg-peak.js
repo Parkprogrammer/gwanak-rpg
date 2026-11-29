@@ -555,7 +555,7 @@ function boot(){X=window.RPGX;if(!X||!X._deep||!window.RPG||!window.RPG._||!wind
   const bl=X.luck;X.luck=(...a)=>((bl?bl(...a):0)||0)+(R.started?bon("luck"):0);
   const bs=X.staRefund;X.staRefund=(...a)=>((bs?bs(...a):0)||0)+(R.started?bon("sta"):0);
   chain("start",()=>{P0=null;});
-  chain("newDay",()=>{const m=(Z.rn.a.morn||0)*2;if(m&&R.started)G.P.st=Math.min(100,G.P.st+m);});
+  chain("newDay",()=>{const m=(Z.rn.a.morn||0)*2;if(m&&R.started)G.P.st=Math.min((window.Vitals?Vitals.stMax:100),G.P.st+m);});
   chain("levelUp",lv=>{if(lv===SPEC_LV)note("📜 1차 전직이 열렸다",`고학년 수첩에서 갈래를 골라 전직 시험을 보세요: ${specsFor(R.role).map(s=>s.n).join(", ")}`);
     if(lv===CAP_LV&&specOf()&&!Z.adv[R.role])note("📜 2차 전직이 열렸다",JOBX[specOf().id].n2);if(lv===PEAK_LV)note("🌟 명성과 고레벨 도전이 열렸다","주간 도전, 연쇄 보스, 숨은 탐험");
     if(lv===40&&specOf()&&Z.adv[R.role])note("📜 3차 전직이 열렸다",JOBX[specOf().id].n3);{const b=BANDS.find(x=>x[0]===lv);if(b)note(`🏔️ Lv ${lv} 구간`,b[2]);}bandCheck();});

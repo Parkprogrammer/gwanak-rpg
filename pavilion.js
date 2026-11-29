@@ -190,7 +190,7 @@ function wireE(){const WX=window.RPGX,G=window.__g;if(!WX||!G){setTimeout(wireE,
   const run=()=>{const p=P(),s=siteAt(p.x,p.z);if(!s)return;const kind=s.kind==="poly"?(s.n===8?I18N.L("팔각정","octagonal pavilion"):I18N.L("육각정","hexagonal pavilion")):I18N.L("사각정","square pavilion");
     const title=s.name?I18N.L(s.name[0],s.name[1]):I18N.L("산속 정자","Mountain pavilion");
     G.cardOpen("⛰️ "+title,kind,`<p>${I18N.L("기와 처마 아래 마루에 바람이 지나간다. 나무 사이로 산 아래 동네가 내려다보인다.","A breeze runs across the wooden floor under the tiled eaves. The town below shows between the trees.")}</p><p class="note">${I18N.L("등산하다 쉬어 가는 정자. 마루에 올라 앉아 쉴 수 있다.","A pavilion where hikers stop for a rest. Step up onto the floor and sit.")}</p>`);
-    G.act(I18N.L("마루에 앉아 15분 쉬기","Sit on the floor and rest 15 min"),()=>{G.skipMinutes(15);p.st=Math.max(0,Math.min(100,(p.st||0)+15));const d=G.dayIdx?G.dayIdx():0;if(d!==day){day=d;did=false;}if(!did){did=true;xp(3,I18N.L("정자에서 쉬기","Rest at a pavilion"));}
+    G.act(I18N.L("마루에 앉아 15분 쉬기","Sit on the floor and rest 15 min"),()=>{G.skipMinutes(15);p.st=Math.max(0,Math.min((window.Vitals?Vitals.stMax:100),(p.st||0)+15));const d=G.dayIdx?G.dayIdx():0;if(d!==day){day=d;did=false;}if(!did){did=true;xp(3,I18N.L("정자에서 쉬기","Rest at a pavilion"));}
       G.closeCard();if(!s.inFloor(p.x,p.z)){p.x=s.cx;p.z=s.cz;}// 마루 위로 올라가 앉는다
       try{if(window.Emote&&Emote.pose)Emote.pose("sit",{hold:true});}catch(e){}G.toast(I18N.L("정자 마루에서 땀을 식혔다. 체력 +15","Cooled off on the pavilion floor. Stamina +15"));try{G.markSide&&G.markSide();}catch(e){}},true);
     G.act(I18N.L("닫기","Close"),()=>G.closeCard());};

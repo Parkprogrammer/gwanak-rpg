@@ -1,14 +1,21 @@
 /* HP, MP, 쓰러짐과 랜덤 리스폰, RPG 상태창 (vitals.js) — window.Vitals
    사용자 "HP가 있고, 죽으면 랜덤 리스폰 된다거나 그런 시스템도 넣어", "HP랑 MP, Stamina 바를 넣자. RPG 컨셉도 좀 더 강화하도록 하자."
-   - HP: 체력(스태미나 P.st)과 따로. 최대 = 100 + 레벨당 3(레벨 120까지) + 체력 능력치×3(장비, 스킬트리 능력치 노드 포함) + 몸 솜씨 Lv×4.
+   사용자 "체력이랑 스태미나 등도 현실적으로 하고, 레벨업이랑 연계되게 해. 체력 깎일 이벤트도 자주 만들고" (생활 사고는 mishaps.js).
+   - 기력(P.st): 최대 = stMax() = 100 + 레벨당 2 + 체력×2 + 몸 솜씨×3, 배고픔(마지막 식사 6/10/16시간 뒤 7/15/25%), 피곤(8%), 녹초(20%), 새벽(5%)이면 잠깐 줄어듦(합쳐 40%까지).
+     P.st를 채우는 곳은 모두 Vitals.stMax로 자른다(index.html STMAX()). 옛 저장(0~100)은 그대로 맞는다.
+     소모: 걷기, 달리기, 오르막(index.html), 움직일 때 땡볕(여름 11~17시), 추위(겨울), 비(우산 없을 때), 큰 가방, 새벽 바깥. 체력 능력치와 몸 솜씨가 소모를 줄인다(최대 40%).
+     회복: 가만히 쉬기(바깥 초당 0.25, 건물 안 0.5), 평지를 천천히 걷기(0.06), 버들골, 학식, 잠, 아이템. 체력 능력치와 몸 솜씨가 회복을 늘린다(최대 2배).
+   - HP: 체력(스태미나 P.st)과 따로. 최대 = 100 + 레벨당 4(레벨 120까지) + 체력 능력치×3(장비, 스킬트리 능력치 노드 포함) + 몸 솜씨 Lv×4.
+     자연 회복: 5분에 가득(가만히 2배, 건물 안 1.5배, 버들골 3배, 밥 먹은 직후 2배, 컨디션, 회복 배수).
+     레벨업: 모두 가득 채우고 '+최대 HP n, +최대 기력 n, +최대 MP n' 표시.
      피해: 몬스터 겨루기의 빨간 원(wild.js), 공동 보스 스킬(boss-skills.js), 카드 전투(rpg-deep, rpg-world, 쓰러지지는 않고 1에서 멈춤),
      탈것 벽 충돌(vehicles.js, 시속 12km 넘을 때), 높은 곳에서 떨어짐(한 프레임에 4.5m 넘게 내려감), 산 위(해발 230m+)에서 기력 0으로 오르기(탈진),
      밤샘 녹초(🥴)면 HP 최대의 절반까지 천천히 줄어듦. 건물 안, 셔틀, 택시, 튜토리얼 중, 깨어난 직후 15초는 피해 없음.
      회복: 전투 밖 8초 뒤 자연 회복(2분 반에 가득, 버들골 3배, 컨디션 따라), 학식(식사 한 번 35%), 아이템 hp 값(rpg-world useItem),
      보건진료소(학생회관 63동 3층, 2,000원, 치트면 무료), 기숙사 잠(가득), 낮잠(30%), 레벨업(가득).
-   - MP: 최대 = 40 + 지능×4 + 공부 솜씨 Lv×3 + 레벨당 1. 쓰는 곳: 몬스터 겨루기 필살기(15, 쿨다운 12초)와 스킬트리 전투 기술(노드 비용, 쿨다운 6초),
+   - MP: 최대 = 40 + 레벨당 2 + 지능×4 + 공부 솜씨 Lv×3. 자연 회복 6분에 가득(도서관 4배, 식당, 카페 2.5배, 다른 건물 안 1.5배). 쓰는 곳: 몬스터 겨루기 필살기(15, 쿨다운 12초)와 스킬트리 전투 기술(노드 비용, 쿨다운 6초),
      카드 전투의 스킬트리 기술(노드 비용, 한 전투에 한 번 제한 대신), 전직 전문 기술(20).
-     회복: 자연(4분에 가득), 도서관 안 4배, 버들골과 자운암에서 가만히 서 있으면 명상(3배), 공부로 시간을 보내면(도서관에서 1시간당 25%),
+     회복: 자연(6분에 가득), 도서관 안 4배, 버들골과 자운암에서 가만히 서 있으면 명상(3배), 공부로 시간을 보내면(도서관에서 1시간당 25%),
      커피, 데자와 같은 아이템 mp 값, 잠.
    - 쓰러짐: HP 0이면 화면이 흐려지고 한 줄 문구, 3초 뒤 캠퍼스 곳곳 안전한 곳(정류장, 도서관, 기숙사, 학생회관 보건진료소, 버들골, 강의동 입구) 중
      한 곳에서 깨어난다(가까울수록, 저레벨은 캠퍼스 가운데일수록 잘 뽑힘, 쓰러진 곳 40m 안은 빼고). 장소마다 짧은 장면 카드, 가끔 아는 특별 NPC(campus-life)가 도와준 이야기.
@@ -32,29 +39,59 @@ const pk=a=>a[Math.floor(Math.random()*a.length)];
 const now=()=>performance.now();
 const snd=k=>{try{window.__audio&&__audio.play&&__audio.play(k);}catch(_){}};
 const calm=()=>T(()=>!!(window.__uiPrefs&&__uiPrefs.calm),false);
+const L=(ko,en)=>{try{return window.I18N&&I18N.L?I18N.L(ko,en):ko;}catch(_){return ko;}};
 let G=null,A=null,R=null,X=null;
 
 /* ───────── 상태 ───────── */
-const fresh=()=>({v:1,hp:null,mp:null,faints:0,caf:[],lastWake:null});
+const fresh=()=>({v:1,hp:null,mp:null,faints:0,caf:[],lastWake:null,fed:null});
 let Z=fresh();
 const lv=()=>T(()=>R.lv,1)|0||1;
 const stat=k=>T(()=>X._.stat(k),0)|0;
 const skl=k=>T(()=>Grow.lv(k),0)|0;
-function hpMax(){return Math.round(100+3*Math.min(lv()-1,120)+3*Math.max(0,stat("STA"))+4*skl("body"));}
-function mpMax(){return Math.round(40+4*Math.max(0,stat("INT"))+3*skl("study")+Math.min(lv()-1,120));}
+const lvx=()=>Math.min(lv()-1,120);
+function hpMax(){return Math.round(100+4*lvx()+3*Math.max(0,stat("STA"))+4*skl("body"));}
+function mpMax(){return Math.round(40+2*lvx()+4*Math.max(0,stat("INT"))+3*skl("study"));}
+/* 기력(P.st) 최대: 레벨, 체력 능력치, 몸 솜씨로 늘고, 배고픔, 피곤, 새벽에는 잠깐 줄어든다(mods) */
+function stBase(){return Math.round(100+2*lvx()+2*Math.max(0,stat("STA"))+3*skl("body"));}
+/* 회복 배수와 소모 줄임: 체력 능력치와 몸 솜씨(스킬트리 능력치 노드, 장비 포함) */
+const regenMul=()=>Math.min(2,1+0.04*Math.max(0,stat("STA"))+0.03*skl("body"));
+const drainMul=()=>Math.max(0.6,1-0.015*Math.max(0,stat("STA"))-0.02*skl("body"));
+const gmin=()=>T(()=>G.t,0);
+function hungerH(){if(Z.fed==null)return 0;return Math.max(0,(gmin()-Z.fed)/60);}
+function season(){const s=T(()=>document.body.dataset.season,"");if(s)return s;const m=T(()=>new Date(2026,2,2+G.dayIdx()).getMonth()+1,4);return m>=3&&m<=5?"spring":m<=8?"summer":m<=11?"autumn":"winter";}
+let WX={rain:false,heavy:false};addEventListener("gwanak:weather",e=>{const d=e.detail||{};WX.rain=!!d.rain;WX.heavy=!!d.heavy;});
+const hasUmb=()=>T(()=>{const S=Custom.S;return S.hand==="umbrella"||(S.on!==false&&S.umb!==false&&S.hand==="none");},false)||T(()=>X._.W.eq.acc==="umbrella",false);
+const heavyBag=()=>T(()=>["bigpack","cello","guitar","tube","rocketpack"].includes(Custom.S.back),false);
+/* 기력 최대를 잠깐 줄이는 것: [아이콘, 이름, 줄이는 비율, 이유] */
+function stMods(){const out=[];const hh=hungerH(),c=T(()=>Grow.cond(),2),h=T(()=>G.hourOf(),12);
+  if(R&&R.started){if(hh>=16)out.push(["🍽️",L("많이 배고픔","Starving"),0.25,L("한참 못 먹었다. 학식 한 끼면 풀린다","Haven't eaten in ages. One cafeteria meal fixes it")]);
+    else if(hh>=10)out.push(["🍽️",L("배고픔","Hungry"),0.15,L("끼니를 걸렀다. 밥을 먹으면 풀린다","Skipped a meal. Eat to fix it")]);
+    else if(hh>=6)out.push(["🍽️",L("출출함","Peckish"),0.07,L("슬슬 배가 고프다","Getting hungry")]);}
+  if(c===0)out.push(["🥴",L("녹초","Exhausted"),0.2,L("밤을 새웠다. 자면 풀린다","Pulled an all-nighter. Sleep fixes it")]);
+  else if(c===1)out.push(["😪",L("피곤","Tired"),0.08,L("늦게 잤다. 낮잠이나 쉬기로","Slept late. Nap or rest")]);
+  if(h>=2&&h<6&&c<=2&&R&&R.started)out.push(["🌙",L("새벽","Small hours"),0.05,L("잘 시간이다","It's bedtime")]);
+  return out;}
+function stMax(){const b=stBase();let f=0;for(const m of stMods())f+=m[2];return Math.max(40,Math.round(b*(1-Math.min(0.4,f))));}
+/* 지금 기력을 깎는 환경: [아이콘, 이름, 초당 추가 소모(움직일 때), 이유] */
+function stDrains(){const out=[];const P=G&&G.P;if(!P||P.inside||P.riding)return out;const s=season(),h=T(()=>G.hourOf(),12);
+  if(s==="summer"&&h>=11&&h<17&&!WX.rain)out.push(["☀️",L("땡볕","Scorching sun"),0.03,L("여름 한낮 야외. 그늘과 물","Summer midday outside. Find shade and water")]);
+  if(s==="winter")out.push(["🥶",L("추위","Cold"),0.02,L("겨울 바깥은 기력이 빨리 준다","Winter outdoors drains stamina faster")]);
+  if(WX.rain&&!hasUmb())out.push(["🌧️",L("비 맞음","Getting rained on"),0.02,L("우산이 없다","No umbrella")]);
+  if(heavyBag())out.push(["🎒",L("무거운 짐","Heavy load"),0.015,L("큰 가방을 메고 있다","Carrying a big bag")]);
+  return out;}
 function norm(){const H=hpMax(),M=mpMax();if(Z.hp==null||!isFinite(Z.hp))Z.hp=H;if(Z.mp==null||!isFinite(Z.mp))Z.mp=M;Z.hp=cl(Z.hp,0,H);Z.mp=cl(Z.mp,0,M);}
 
 /* ───────── 언제 피해를 안 받나 ───────── */
 let wakeGrace=0,lastHit=-1e9,faintSt=null,lastFightT=-1e9;
 const isPres=()=>T(()=>R.role==="president",false);
-function safeNow(){const P=G.P;if(!R||!R.started)return true;if(P.inside||P.riding)return true;
+function safeNow(inOk){const P=G.P;if(!R||!R.started)return true;if((P.inside&&!inOk)||P.riding)return true;
   if(T(()=>Taxi.riding(),false))return true;if(T(()=>Tutorial.S.st==="on",false))return true;
   if(isPres()&&T(()=>BossSkills.immune(),false))return true;return false;}
 function inFight(){return T(()=>Wild.mons.some(m=>m.st==="fight"),false)||T(()=>{const s=BossSkills.active();return !!s;},false)||now()-lastFightT<8000;}
 
 /* ───────── 피해와 회복 ───────── */
 function hurt(n,o){o=o||{};n=Math.round(+n||0);if(!G||n<=0||faintSt)return {dmg:0,fainted:false};
-  if(o.src!=="battle"&&(safeNow()||now()<wakeGrace))return {dmg:0,fainted:false};
+  if(o.src!=="battle"&&(safeNow(o.inOk)||now()<wakeGrace))return {dmg:0,fainted:false};
   norm();const was=Z.hp;Z.hp=Math.max(o.soft?Math.min(1,was):0,was-n);const d=Math.round(was-Z.hp);lastHit=now();
   if(o.src==="wild"||o.src==="boss"||o.src==="battle")lastFightT=now();
   if(d>0){if(!o.quiet)pop("-"+d,"hp");bump("hp",-1);edge(d);}
@@ -75,18 +112,22 @@ function crash(v,race){v=Math.abs(+v||0);if(v<10||now()-(crash.t||0)<1200)return
 const CAF=new Set(["americano","energy","dejawa","dejawa_big","friend_gift"]);
 function item(it,id){if(!it||!G)return;const h=it.hp!=null?+it.hp:(it.st>0?Math.round(it.st*0.5):0),m=+it.mp||0;
   const out=[];const dh=h>0?heal(h,null,true):0,dm=m>0?restoreMP(m,null,true):0;if(dh){out.push("HP +"+dh);pop("+"+dh,"heal");bump("hp",1);}if(dm){out.push("MP +"+dm);pop("+"+dm+" MP","mp");bump("mp",1);}
+  if(it.st>0&&Z.fed!=null)Z.fed=Math.min(gmin(),Z.fed+Math.min(300,it.st*4));
+  if((it.st>0||it.hp>0)&&!CAF.has(id)){const hh=T(()=>G.hourOf(),12);if((hh>=21||hh<3)&&Math.random()<0.5)Z.lateAt=now();}
   if(CAF.has(id)){Z.caf.push(T(()=>G.t,0));Z.caf=Z.caf.slice(-6);if(cafOver())toast1("caf","☕ 카페인 과다! 손이 떨린다. MP는 잘 차지만 HP 자연 회복이 멈춘다",4000);}
   if(out.length)toast1("item",`${it.n}: ${out.join(", ")}`,2200);}
 function cafOver(){const t=T(()=>G.t,0);return Z.caf.filter(x=>t-x<180&&t>=x).length>=3;}
 
 /* ───────── 상태 이상 ───────── */
-let meditating=false,stillT=0;
+let meditating=false,stillT=0,lastMeal=-1e9;
 function status(){const out=[];const c=T(()=>Grow.cond(),2),h=T(()=>G.hourOf(),12),P=G&&G.P;
   if(c===0)out.push(["🥴","녹초","밤을 새웠다. HP가 최대의 절반까지 천천히 줄고 자연 회복이 없다. 기숙사에서 자거나 낮잠으로"]);
   else if(c===1)out.push(["😪","피곤","HP 자연 회복 절반"]);
   else if(c===3&&h<14)out.push(["😄","상쾌","HP 회복 1.5배, MP 회복 1.3배 (14시까지)"]);
   if(h>=2&&h<6&&c<=2)out.push(["💤","졸림","새벽이다. MP 회복 절반"]);
   if(cafOver())out.push(["☕","카페인 과다","MP 회복 1.5배, HP 자연 회복 멈춤 (게임 3시간)"]);
+  for(const m of stMods())if(m[0]!=="🥴"&&m[0]!=="😪")out.push([m[0],m[1],L("기력 최대","Max stamina")+" -"+Math.round(m[2]*100)+"%. "+m[3]]);
+  for(const d of stDrains())out.push([d[0],d[1],L("움직이면 기력이 더 준다","Moving drains more stamina")+". "+d[3]]);
   if(P&&P.st<10)out.push(["🫠","지침","기력이 바닥났다. 산 위에서 무리하면 HP가 준다"]);
   if(Z.hp!=null&&Z.hp<hpMax()*0.25)out.push(["🩹","부상","HP가 적다. 쉬거나 학생회관 3층 보건진료소로"]);
   if(meditating)out.push(["🧘","명상","가만히 숨 고르기. MP 회복 3배"]);
@@ -95,17 +136,23 @@ function status(){const out=[];const c=T(()=>Grow.cond(),2),h=T(()=>G.hourOf(),1
   return out;}
 
 /* ───────── 매 순간 ───────── */
-let lastT=now(),lastGT=null,lastMeals=0,ly=null,lx=0,lz=0,climbAcc=0,drainAcc=0,flyGrace=0,lastInside=null,lastLv=null;
+let lastT=now(),lastGT=null,lastMeals=0,ly=null,lx=0,lz=0,climbAcc=0,drainAcc=0,flyGrace=0,lastInside=null,lastLv=null,lastMax=null;
 function pip(x,z,pts){let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i][0],zi=pts[i][1],xj=pts[j][0],zj=pts[j][1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))ins=!ins;}return ins;}
 const inBudle=()=>T(()=>pip(G.P.x,G.P.z,G.BUDLE.p),false);
 const nearJaun=()=>T(()=>{const j=(RPG._.HIKE||[]).find(h=>h.id==="jaun");return !!j&&Math.hypot(G.P.x-j.c[0],G.P.z-j.c[1])<70;},false);
+const fight0=()=>T(()=>inFight(),false);
+/* HP 자연 회복 비율(최대의 몇 분의 1, 초당): 기본 5분에 가득, 가만히 쉬면 2배, 건물 안 1.5배, 버들골 3배, 밥 먹은 직후 2배, 컨디션과 체력 능력치 */
+function hpRate(){const P=G.P,c=T(()=>Grow.cond(),2);let k=c===0?0:c===1?0.5:c===3&&T(()=>G.hourOf(),12)<14?1.5:1;if(cafOver())k=0;
+  if(stillT>3)k*=2;if(inBudle())k*=3;if(P&&P.inside)k*=1.5;if(now()-lastMeal<120000)k*=2;return k*regenMul()/300;}
 function loop(){requestAnimationFrame(loop);const t=now(),dt=Math.min(0.25,(t-lastT)/1000);lastT=t;if(!G||!G.P)return;
   try{step(dt);}catch(e){if(!step.w){step.w=1;console.warn("[Vitals]",e);}}}
 function step(dt){const P=G.P;norm();
   if(faintSt){P.x=faintSt.x;P.z=faintSt.z;P.mt=null;if(P.route&&P.route.length)P.route=[];hud();return;}
   const sp=G.speed||0,started=R&&R.started;
   // 레벨업
-  const L=lv();if(lastLv!=null&&L>lastLv&&started)levelFx(L);lastLv=L;
+  const Lv=lv();if(lastLv!=null&&Lv>lastLv&&started)levelFx(Lv);if(Lv===lastLv||lastLv==null)lastMax={h:hpMax(),m:mpMax(),s:stBase()};lastLv=Lv;
+  // 기력 최대 넘지 않게(배고픔, 피곤으로 줄면 같이 내려온다)
+  const SM=stMax();if(P.st>SM)P.st=SM;if(!(P.st>=0))P.st=0;
   // 낙차: 그려진 내 몸 높이가 거의 제자리에서 확 내려가면
   const y=T(()=>P.obj.position.y,null),fly=T(()=>Move.free.on,false);if(fly)flyGrace=now()+2500;
   if(y!=null){const dxz=Math.hypot(P.x-lx,P.z-lz);if(ly!=null&&started&&sp>0&&!fly&&now()>flyGrace&&dxz<3&&dxz>0.01&&!P.inside&&!P.riding){const drop=ly-y;
@@ -113,24 +160,31 @@ function step(dt){const P=G.P;norm();
     ly=y;lx=P.x;lz=P.z;}
   if(!started||sp<=0){hud();return;}
   // 식사, 잠, 공부: 게임 시간 점프와 식사 기록으로 알아챈다
-  const meals=Object.values(P.ateMeal||{}).filter(Boolean).length;if(meals>lastMeals)heal(hpMax()*0.35,"든든한 한 끼");lastMeals=meals;
+  const meals=Object.values(P.ateMeal||{}).filter(Boolean).length;if(meals>lastMeals){heal(hpMax()*0.35,"든든한 한 끼");Z.fed=gmin();lastMeal=now();const hh=T(()=>G.hourOf(),12);if((hh>=21||hh<3)&&Math.random()<0.5)Z.lateAt=now();}lastMeals=meals;
+  if(Z.fed==null)Z.fed=gmin();
   const gt=T(()=>G.t,0);if(lastGT!=null){const jump=gt-lastGT,b=P.inside;
     if(jump>=30&&b&&b===lastInside){
-      if((G.DORMS||[]).includes(b)){if(jump>=240){heal(hpMax(),"푹 잤다");restoreMP(mpMax(),"푹 잤다");}else if(jump>=50){heal(hpMax()*0.3,"낮잠");restoreMP(mpMax()*0.2,null);}}
+      if((G.DORMS||[]).includes(b)){if(jump>=240){heal(hpMax(),"푹 잤다");restoreMP(mpMax(),"푹 잤다");Z.fed=Math.max(Z.fed==null?0:Z.fed,gmin()-300);}else if(jump>=50){heal(hpMax()*0.3,"낮잠");restoreMP(mpMax()*0.2,null);}}
       else if(b.k==="library")restoreMP(mpMax()*0.25*jump/60,"공부하며 머리를 굴렸다");}}
   lastGT=gt;lastInside=P.inside;
   // 움직임
-  const moving=Math.hypot(P.x-(step.px??P.x),P.z-(step.pz??P.z))>0.02;step.px=P.x;step.pz=P.z;
+  const mv=Math.hypot(P.x-(step.px??P.x),P.z-(step.pz??P.z)),moving=mv>0.02,vel=dt>0?mv/dt:0;step.px=P.x;step.pz=P.z;
   stillT=moving?0:stillT+dt;meditating=stillT>3&&!P.inside&&!inFight()&&(inBudle()||nearJaun());
   // 탈진: 산 위에서 기력 0으로 오르기
   const elev=T(()=>G.hAt(P.x,P.z)+G.BASE,0);const h0=step.ph??elev;step.ph=elev;
   if(P.st<=1&&moving&&elev>230&&elev>h0+0.01){climbAcc+=dt;if(climbAcc>=1){climbAcc=0;hurt(2,{src:"climb",why:"탈진",msg:"🥵 숨이 턱까지 찼다. 깔딱고개는 쉬어 가는 곳이다. HP −{d}"});}}else climbAcc=Math.max(0,climbAcc-dt);
+  // 기력: 환경 소모(땡볕, 추위, 비, 짐), 새벽 버티기, 쉬면 회복, 천천히 걸으면 조금 회복
+  if(!P.riding){const dm=drainMul(),rm=regenMul(),SM2=stMax();let d=0;
+    if(moving&&!P.inside){for(const x of stDrains())d+=x[2]*(vel>11?2:1);}
+    const hh=T(()=>G.hourOf(),12);if(hh>=1&&hh<6&&!P.inside)d+=0.01;
+    let g=0;if(!fight0()){if(!moving)g=(P.inside?0.5:inBudle()?0.3:0.25)*(stillT>3?1:0.4);else if(vel<10&&Math.abs(elev-h0)<0.02*Math.max(mv,0.01)+0.005)g=0.06;}
+    if(d>0)P.st=Math.max(0,P.st-d*dm*dt);if(g>0&&P.st<SM2)P.st=Math.min(SM2,P.st+g*rm*dt);}
   // 녹초: 절반까지 천천히
   const c=T(()=>Grow.cond(),2);if(c===0&&!P.inside&&Z.hp>hpMax()*0.5){drainAcc+=dt;if(drainAcc>=15){drainAcc=0;hurt(1,{src:"tired",soft:true,quiet:true});}}else drainAcc=0;
   // 자연 회복
   const H=hpMax(),M=mpMax(),fight=inFight();
-  if(!fight&&now()-lastHit>8000&&Z.hp<H){let k=c===0?0:c===1?0.5:c===3&&T(()=>G.hourOf(),12)<14?1.5:1;if(cafOver())k=0;if(inBudle())k*=3;if(P.inside)k*=1.5;Z.hp=Math.min(H,Z.hp+H/150*k*dt);}
-  if(Z.mp<M){let k=fight?0.3:1;if(P.inside&&P.inside.k==="library")k*=4;if(meditating)k*=3;if(cafOver())k*=1.5;if(c===3&&T(()=>G.hourOf(),12)<14)k*=1.3;const hh=T(()=>G.hourOf(),12);if(hh>=2&&hh<6&&c<=2)k*=0.5;Z.mp=Math.min(M,Z.mp+M/240*k*dt);}
+  if(!fight&&now()-lastHit>8000&&Z.hp<H){Z.hp=Math.min(H,Z.hp+H*hpRate()*dt);}
+  if(Z.mp<M){let k=fight?0.3:1;if(P.inside&&P.inside.k==="library")k*=4;else if(P.inside&&P.inside.k==="food")k*=2.5;else if(P.inside)k*=1.5;if(meditating)k*=3;if(cafOver())k*=1.5;if(c===3&&T(()=>G.hourOf(),12)<14)k*=1.3;const hh=T(()=>G.hourOf(),12);if(hh>=2&&hh<6&&c<=2)k*=0.5;Z.mp=Math.min(M,Z.mp+M/360*k*dt);}
   hud();}
 
 /* ───────── 쓰러짐과 리스폰 ───────── */
@@ -192,9 +246,12 @@ function clinic(){const P=G.P;norm();const H=hpMax();if(Z.hp>=H-0.5){G.toast("�
   P.pay-=c;T(()=>G.skipMinutes(20));heal(H,null,true);restoreMP(mpMax()*0.3,null,true);bump("hp",1);snd("good");
   G.cardOpen("🩺 보건진료소","학생회관 3층",`<p>${E(pk(["간단히 진찰받고 수액 대신 이온음료를 받았다. '푹 자는 게 제일 좋은 약이에요.'","파스 한 장과 '무리하지 마세요' 한마디. 신기하게 다 나은 것 같다.","혈압, 체온 정상. '밥은 드셨어요?' 학식 쿠폰 대신 잔소리를 받았다."]))}</p><p class="note">HP 가득, MP 조금${c?`, 진료비 ${c.toLocaleString()}원`:", 치트 중이라 무료"}.</p>`);G.act("고맙습니다",G.closeCard,true);}
 let lvEl=null;
-function levelFx(L){norm();Z.hp=hpMax();Z.mp=mpMax();bump("hp",1);bump("mp",1);
+function levelFx(Lv){norm();const pm=lastMax||{h:hpMax(),m:mpMax(),s:stBase()};Z.hp=hpMax();Z.mp=mpMax();try{G.P.st=stMax();}catch(_){}bump("hp",1);bump("mp",1);bump("st",1);
+  const dH=hpMax()-pm.h,dM=mpMax()-pm.m,dS=stBase()-pm.s;lastMax={h:hpMax(),m:mpMax(),s:stBase()};
+  const gain=[dH>0?L("+최대 HP ","+Max HP ")+dH:"",dS>0?L("+최대 기력 ","+Max stamina ")+dS:"",dM>0?L("+최대 MP ","+Max MP ")+dM:""].filter(Boolean).join(", ");
   if(!lvEl){lvEl=document.createElement("div");lvEl.id="vt-lvup";lvEl.innerHTML='<div class="ray"></div><b>LEVEL UP</b><span></span><small></small>';document.body.appendChild(lvEl);}
-  lvEl.querySelector("span").textContent="Lv "+L;lvEl.querySelector("small").textContent=`최대 HP ${hpMax()}, 최대 MP ${mpMax()}, 모두 회복`;
+  lvEl.querySelector("span").textContent="Lv "+Lv;lvEl.querySelector("small").textContent=(gain?gain+", ":"")+L("모두 회복","fully restored");
+  if(gain)toast1("lvgain","🎉 Lv "+Lv+": "+gain,1500);
   lvEl.classList.remove("on");void lvEl.offsetWidth;lvEl.classList.add("on");if(calm())lvEl.classList.add("calm");else lvEl.classList.remove("calm");
   clearTimeout(levelFx.t);levelFx.t=setTimeout(()=>lvEl.classList.remove("on"),2600);}
 
@@ -246,16 +303,16 @@ function mountHud(){if(box&&box.isConnected)return box;const hud=$("hud");if(!hu
   box.querySelector(".por").onclick=e=>{e.stopPropagation();sheet();};return box;}
 function setBar(k,v,max){const el=box&&box.querySelector(`.vt-bar.${k}`);if(!el)return;const w=cl(v/max*100,0,100);const fl=el.querySelector(".fl"),gh=el.querySelector(".gh");
   const pw=prev[k];fl.style.width=w+"%";if(pw<0||w>=pw){gh.style.transition="none";gh.style.width=w+"%";void gh.offsetWidth;gh.style.transition="";}else gh.style.width=w+"%";prev[k]=w;
-  el.querySelector(".num").textContent=`${Math.floor(v)}/${max}`;if(k==="hp")el.classList.toggle("lo",v<max*0.25);if(k==="st")el.classList.toggle("lo",v<25);}
+  el.querySelector(".num").textContent=`${Math.floor(v)}/${max}`;if(k==="hp")el.classList.toggle("lo",v<max*0.25);if(k==="st")el.classList.toggle("lo",v<max*0.25);}
 function bump(k,dir){const el=box&&box.querySelector(`.vt-bar.${k}`);if(!el||calm())return;const c=dir<0?"vt-shake":"vt-glow";el.classList.remove(c);void el.offsetWidth;el.classList.add(c);setTimeout(()=>el.classList.remove(c),dir<0?340:500);}
 function hud(){if(now()-hudT<150)return;hudT=now();if(!mountHud())return;const P=G.P;
-  setBar("hp",Z.hp,hpMax());setBar("mp",Z.mp,mpMax());setBar("st",P.st||0,100);
+  setBar("hp",Z.hp,hpMax());setBar("mp",Z.mp,mpMax());setBar("st",P.st||0,stMax());
   const ro=T(()=>A.ROLES[R.role],null);const k=(ro&&ro.icon||"🎒")+"|"+lv()+"|"+status().map(s=>s[0]).join("");
   if(k!==hudKey){hudKey=k;box.querySelector(".por .ic").textContent=ro&&ro.icon||"🎒";box.querySelector(".por b").textContent=lv();
     box.querySelector(".sts").innerHTML=status().map(s=>`<span title="${E(s[1]+": "+s[2])}">${s[0]}</span>`).join("");}}
-function lineHTML(){if(!G)return "";norm();if(window.Orbs&&Orbs.mode==="orb")return '<span class="vt-orbslot" aria-label="HP, MP, ST"></span>';const P=G.P,H=hpMax(),M=mpMax();const m=(c,v,max,ic)=>`<span class="vt-mini v">${ic}<i style="--c:${c};--w:${cl(v/max*100,0,100).toFixed(0)}%"></i>${Math.floor(v)}</span>`;
-  return m("#ff6b5b",Z.hp,H,"❤️")+m("#6fb6ff",Z.mp,M,"🔷")+m(P.st<25?"#ffd34e":"#7fe08f",P.st||0,100,"⚡");}
-function lineKey(){if(window.Orbs&&Orbs.mode==="orb")return "orb";return G?Math.round(Z.hp||0)+"/"+Math.round(Z.mp||0):"";}
+function lineHTML(){if(!G)return "";norm();if(window.Orbs&&Orbs.mode==="orb")return '<span class="vt-orbslot" aria-label="HP, MP, ST"></span>';const P=G.P,H=hpMax(),M=mpMax(),SM=stMax();const m=(c,v,max,ic)=>`<span class="vt-mini v">${ic}<i style="--c:${c};--w:${cl(v/max*100,0,100).toFixed(0)}%"></i>${Math.floor(v)}</span>`;
+  return m("#ff6b5b",Z.hp,H,"❤️")+m("#6fb6ff",Z.mp,M,"🔷")+m(P.st<SM*0.25?"#ffd34e":"#7fe08f",P.st||0,SM,"⚡");}
+function lineKey(){if(window.Orbs&&Orbs.mode==="orb")return "orb";return G?Math.round(Z.hp||0)+"/"+Math.round(Z.mp||0)+"/"+Math.round(T(()=>G.P.st,0)):"";}
 let edgeEl=null;function edge(d){if(calm())return;if(!edgeEl){edgeEl=document.createElement("div");edgeEl.id="vt-edge";document.body.appendChild(edgeEl);}edgeEl.style.transition="none";edgeEl.style.opacity=String(Math.min(0.9,0.25+d/30));void edgeEl.offsetWidth;edgeEl.style.transition="";setTimeout(()=>{edgeEl.style.opacity="0";},120);}
 const V3=()=>new THREE.Vector3();
 function pop(txt,cls){try{if(!G.camera||!window.THREE)return;const P=G.P;const v=V3();v.set(P.x,T(()=>P.obj.position.y,0)+2.6,P.z).project(G.camera);if(v.z>1)return;
@@ -265,7 +322,7 @@ const lastToast={};function toast1(k,msg,gap){if(now()-(lastToast[k]||-1e9)<(gap
 
 /* ───────── 캐릭터 정보 ───────── */
 function sheet(){if(!G||!R)return;norm();const P=G.P,ro=T(()=>A.ROLES[R.role],{})||{},H=hpMax(),M=mpMax();
-  const bar=(k,lab,v,max)=>`<div class="vt-bar ${k}${k==="st"&&v<25?" lo":""}"><span class="lab">${lab}</span><div class="tr"><i class="fl" style="width:${cl(v/max*100,0,100)}%"></i></div><span class="num">${Math.floor(v)}/${max}</span></div>`;
+  const SM=stMax(),SB=stBase();const bar=(k,lab,v,max)=>`<div class="vt-bar ${k}${k==="st"&&v<max*0.25?" lo":""}"><span class="lab">${lab}</span><div class="tr"><i class="fl" style="width:${cl(v/max*100,0,100)}%"></i></div><span class="num">${Math.floor(v)}/${max}</span></div>`;
   const SN={INT:"🧠 지능",STA:"💪 체력",CHA:"💬 매력",LUK:"🍀 운"};
   const W=T(()=>X._.W,null),IT=T(()=>X._.ITEMS,{});const SLOT={head:"머리",body:"몸",feet:"발",acc:"장신구"};
   const eq=W&&W.eq?Object.keys(SLOT).map(s=>`<div>${SLOT[s]}: ${W.eq[s]&&IT[W.eq[s]]?E(IT[W.eq[s]].n):'<span class="note">비어 있음</span>'}</div>`).join(""):"";
@@ -273,10 +330,11 @@ function sheet(){if(!G||!R)return;norm();const P=G.P,ro=T(()=>A.ROLES[R.role],{}
   const bad=[...(P.badges||[])].length;const sk=T(()=>Object.keys(Grow.SK).map(k=>`${Grow.SK[k].e} ${Grow.SK[k].n} ${Grow.lv(k)}`).join(", "),"");
   const sts=status();const tp=T(()=>Tree.points(),null);
   const h=`<div class="vt-sheet"><div style="display:flex;gap:10px;align-items:center"><div style="font-size:38px">${ro.icon||"🎒"}</div><div><b style="font-size:16px">${E(ro.name||R.role)} Lv ${lv()}</b><div class="note">경험치 ${T(()=>R.xp,0)}/${T(()=>A.need(),0)}${job?`, ${E(job[0])} ${E(job[1])}`:""}</div></div></div>
-   <h4>상태</h4>${bar("hp","HP",Z.hp,H)}${bar("mp","MP",Z.mp,M)}${bar("st","ST",P.st||0,100)}
+   <h4>상태</h4>${bar("hp","HP",Z.hp,H)}${bar("mp","MP",Z.mp,M)}${bar("st","ST",P.st||0,SM)}
+   <p class="note" style="margin:4px 0 0">${regenHTML(H,M,SM,SB)}</p>
    <p class="note" style="margin:4px 0 0">${sts.length?sts.map(s=>`${s[0]} ${E(s[1])}: ${E(s[2])}`).join("<br>"):"특별한 상태 이상 없음"}</p>
    <h4>능력치</h4><div class="grid2">${Object.keys(SN).map(k=>`<div>${SN[k]} <b>${stat(k)}</b></div>`).join("")}</div>
-   <p class="note" style="margin:3px 0 0">최대 HP = 100 + 레벨, 체력, 몸 솜씨. 최대 MP = 40 + 지능, 공부 솜씨, 레벨.</p>
+   <p class="note" style="margin:3px 0 0">${E(L("최대 HP = 100 + 레벨당 4 + 체력×3 + 몸 솜씨×4. 최대 MP = 40 + 레벨당 2 + 지능×4 + 공부 솜씨×3. 최대 기력 = 100 + 레벨당 2 + 체력×2 + 몸 솜씨×3 (배고픔, 피곤이면 잠깐 줄어듦). 체력 능력치와 몸 솜씨가 높을수록 회복이 빠르고 소모가 적다.","Max HP = 100 + 4 per level + STA x3 + Body skill x4. Max MP = 40 + 2 per level + INT x4 + Study skill x3. Max stamina = 100 + 2 per level + STA x2 + Body skill x3 (briefly lower when hungry or tired). Higher STA and Body skill mean faster recovery and less drain."))}</p>
    ${eq?`<h4>장비</h4><div class="grid2">${eq}</div>`:""}
    ${rows.length?`<h4>기록</h4><div class="grid2">${rows.map(r=>`<div>${E(r[0])}: ${E(r[1])}</div>`).join("")}</div>`:""}
    ${sk?`<h4>솜씨</h4><p class="note" style="margin:0">${E(sk)}</p>`:""}
@@ -285,23 +343,34 @@ function sheet(){if(!G||!R)return;norm();const P=G.P,ro=T(()=>A.ROLES[R.role],{}
   G.cardOpen("🧑 캐릭터 정보",E(P.name||""),h);
   if(window.Titles)G.act("🏷️ "+I18N.L("칭호","Titles"),()=>{G.closeCard();Titles.open();});if(window.Custom)G.act("👕 "+I18N.L("꾸미기","Outfit"),()=>{G.closeCard();Custom.open();});if(window.Tree&&Tree.open)G.act("🌳 스킬트리",()=>Tree.open());if(window.Grow&&Grow.card)G.act("🌱 솜씨 카드",()=>Grow.card());if(window.Peak&&Peak.card&&lv()>=8)G.act("🏔️ 고학년 수첩",()=>Peak.card());
   G.act("닫기",G.closeCard,true);}
+function regenHTML(H,M,SM,SB){const P=G.P,mods=stMods(),dr=stDrains();
+  const hpMin=Math.round(H*hpRate()*60),rm=regenMul(),dm=drainMul();
+  const parts=[L("회복","Recovery")+": HP +"+hpMin+L("/분","/min")+(now()-lastHit<8000?L(" (다친 직후 잠깐 멈춤)"," (paused right after a hit)"):""),
+    L("쉬면 기력이 차고, 천천히 걸어도 조금 찬다","Stamina refills when resting, a little while walking slowly"),
+    L("회복 배수 ","Recovery x")+rm.toFixed(2)+", "+L("소모 배수 ","Drain x")+dm.toFixed(2)];
+  if(SM<SB)parts.push(L("기력 최대 ","Max stamina ")+SB+" → "+SM);
+  for(const m of mods)parts.push(E(m[1])+": "+L("기력 최대","max stamina")+" -"+Math.round(SB*m[2]));
+  for(const d of dr)parts.push(E(d[1])+": "+L("움직이면 기력 소모 증가","more stamina drain while moving"));
+  const hh=hungerH();parts.push(L("마지막 식사 ","Last meal ")+(hh<1?L("방금","just now"):Math.floor(hh)+L("시간 전","h ago")));
+  return parts.join("<br>");}
 const Wild0=()=>T(()=>`, 관악 몬스터 승 ${Wild.S.win} 패 ${Wild.S.lose}`,"");
 
 /* ───────── 저장, 붙이기 ───────── */
-function collect(){norm();return {v:1,hp:Math.round(Z.hp),mp:Math.round(Z.mp),faints:Z.faints,caf:Z.caf.slice(-6),lastWake:Z.lastWake};}
-function applyS(o){Z=fresh();if(o&&typeof o==="object"){Z.hp=+o.hp;Z.mp=+o.mp;Z.faints=+o.faints||0;Z.caf=Array.isArray(o.caf)?o.caf.filter(x=>isFinite(x)).slice(-6):[];Z.lastWake=o.lastWake||null;}if(!(Z.hp>0))Z.hp=null;if(!(Z.mp>=0))Z.mp=null;faintSt=null;if(G)norm();}
+function collect(){norm();return {v:1,hp:Math.round(Z.hp),mp:Math.round(Z.mp),faints:Z.faints,caf:Z.caf.slice(-6),lastWake:Z.lastWake,fed:Z.fed==null?null:Math.round(Z.fed)};}
+function applyS(o){Z=fresh();if(o&&typeof o==="object"){Z.hp=+o.hp;Z.mp=+o.mp;Z.faints=+o.faints||0;Z.caf=Array.isArray(o.caf)?o.caf.filter(x=>isFinite(x)).slice(-6):[];Z.lastWake=o.lastWake||null;Z.fed=isFinite(o.fed)&&o.fed!==null?+o.fed:null;}if(!(Z.hp>0))Z.hp=null;if(!(Z.mp>=0))Z.mp=null;faintSt=null;if(G)norm();}
 function boot(){X=window.RPGX;if(!window.__g||!window.__g.P||!window.RPG||!RPG._||!window.__rpg||!X||!window.RPGSave){setTimeout(boot,120);return;}
   G=window.__g;A=RPG._;R=window.__rpg;
   const st=document.createElement("style");st.id="vt-css";st.textContent=CSS;document.head.appendChild(st);
   const chain=(k,fn)=>{const b=X[k];X[k]=(...a)=>{let r;if(b)r=b(...a);const r2=fn(...a);return r!==undefined?r:r2;};};
-  chain("start",()=>{Z.hp=hpMax();Z.mp=mpMax();lastLv=null;});
+  chain("start",()=>{Z.hp=hpMax();Z.mp=mpMax();Z.fed=gmin();lastLv=null;});
   chain("bcard",b=>{if(!R.started||b!==G.SU)return;norm();G.act(`🩺 보건진료소 (3층)${Z.hp<hpMax()-0.5?`, ${T(()=>Cheat.free,false)?"무료":CLINIC.toLocaleString()+"원"}`:""}`,()=>clinic());});
   try{RPGSave.register("vitals",{collect,apply:applyS});}catch(_){}
   try{window.HUD&&HUD.register&&HUD.register("vitals",{icon:"🧑",name:"캐릭터 정보",fn:sheet,title:"능력치, 장비, HP, MP, 기력, 전직, 칭호"});}catch(_){}
   lastMeals=Object.values(G.P.ateMeal||{}).filter(Boolean).length;norm();
   requestAnimationFrame(loop);console.log("[Vitals] ready");}
 window.Vitals={get hp(){return Z.hp==null?hpMax():Z.hp;},set hp(v){Z.hp=+v;norm();},get mp(){return Z.mp==null?mpMax():Z.mp;},set mp(v){Z.mp=+v;norm();},
-  get max(){return hpMax();},get mpMax(){return mpMax();},get Z(){return Z;},hurt,heal,restoreMP,spendMP,faint,fainting:()=>!!faintSt,crash,item,status,sheet,clinic,
+  get max(){return hpMax();},get mpMax(){return mpMax();},get stMax(){return G?stMax():100;},get stBase(){return G?stBase():100;},stMods:()=>G?stMods():[],stDrains:()=>G?stDrains():[],hungerH:()=>G?hungerH():0,
+  regenMul:()=>G?regenMul():1,drainMul:()=>G?drainMul():1,hasUmb,season:()=>season(),get wx(){return {...WX};},get stillT(){return stillT;},get Z(){return Z;},hurt,heal,restoreMP,spendMP,faint,fainting:()=>!!faintSt,crash,item,status,sheet,clinic,
   lineHTML,lineKey,pop,spots:()=>buildSpots().map(s=>({...s})),respawnAt:i=>{faintSt=faintSt||{x:G.P.x,z:G.P.z};respawn(i);},inFight,collect,apply:applyS,
   set grace(ms){wakeGrace=now()+ms;},_lvfx:levelFx};
 boot();

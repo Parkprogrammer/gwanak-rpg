@@ -103,7 +103,7 @@ function finish(){const s=sess.s,day=dayKey();const p={id:s.id,d:day,l:sess.line
   const first=!S.first[s.id];let msg="";
   if(S.day[s.id]!==day){S.day[s.id]=day;
     try{const r=Balance.grant("explore","poem:"+s.id,{xp:first?40:10,why:"시 한 줄"});if(r&&r.xp)msg+=` +${r.xp} XP`;}catch(_){}
-    if(S.stDay!==day){S.stDay=day;S.stN=0;}if(S.stN<3){S.stN++;try{const g=window.Balance?Balance.gate("misc","poem:st",8,"st"):8;const f=()=>{G.P.st=Math.min(100,G.P.st+g);};window.Balance?Balance.pass(f):f();}catch(_){}msg+=", 체력 +8";}}
+    if(S.stDay!==day){S.stDay=day;S.stN=0;}if(S.stN<3){S.stN++;try{const g=window.Balance?Balance.gate("misc","poem:st",8,"st"):8;const f=()=>{G.P.st=Math.min((window.Vitals?Vitals.stMax:100),G.P.st+g);};window.Balance?Balance.pass(f):f();}catch(_){}msg+=", 체력 +8";}}
   if(first){S.first[s.id]=day;}
   const n=Object.keys(S.first).length;
   if(n>=SPOTS.length&&!S.frame&&SPOTS.length>=5){S.frame=true;try{window.DormRoom&&DormRoom.give("poemframe","시 한 줄 벤치 전부");}catch(_){}msg+=", 🖼️ 내 방 가구 '시 액자'";}

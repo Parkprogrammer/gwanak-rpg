@@ -36,7 +36,7 @@ const RP=()=>window.RPG&&window.RPG._;
 const role=()=>{try{return window.__rpg.role;}catch(e){return null;}};
 const hh=()=>String(Math.floor(H())).padStart(2,"0")+":"+String(Math.floor((H()%1)*60)).padStart(2,"0");
 function xp(n,why){try{RP().xp(n,why||"5층");}catch(e){}}
-function st(n){try{RP().st(n);}catch(e){G.P.st=Math.max(0,Math.min(100,G.P.st+n));}}
+function st(n){try{RP().st(n);}catch(e){G.P.st=Math.max(0,Math.min((window.Vitals?Vitals.stMax:100),G.P.st+n));}}
 function give(id){try{X._.give(id);}catch(e){}}
 function stat(k){try{return X._.stat(k)||0;}catch(e){return 0;}}
 function title(t){try{const s=X._story;if(s&&s.S){if(!s.S.titles.includes(t))s.S.titles.push(t);s.S.title=t;}}catch(e){}G.toast("칭호 획득: "+t);snd("badge");}

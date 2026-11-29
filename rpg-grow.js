@@ -104,7 +104,7 @@ function tick(){if(!R.started){P0=null;return;}const s=snap(),p=P0;P0=s;if(!p)re
   // 잠 감지: 혼자 하기는 시간이 4시간 넘게 뛰어 8시 무렵에 내림, 함께하기는 밤에 기숙사에서 체력이 가득
   const hNow=H();
   if(dt>=240&&hNow>=7.8&&hNow<8.5){const bh=((p.t%1440)+1440)%1440/60;sleepAt(bh);}
-  else if(window.__mclock&&s.st>=100&&p.st<85&&(hNow>=21||hNow<6)&&P.inside&&(G.DORMS||[]).includes(P.inside)){sleepAt(hNow);}
+  else if(window.__mclock&&s.st>=(window.Vitals?Vitals.stMax:100)-0.5&&p.st<(window.Vitals?Vitals.stMax:100)*0.85&&(hNow>=21||hNow<6)&&P.inside&&(G.DORMS||[]).includes(P.inside)){sleepAt(hNow);}
   // 안 자고 하루를 넘김(밤샘)
   if(Z.awake==null)Z.awake=G.t;
   if(G.t-Z.awake>=1320&&Z.cond>0&&dt<240){Z.awake=G.t-600;setCond(0,"밤을 새웠다. 경험치 ×0.75, 낮잠이 필요하다");}
@@ -118,7 +118,7 @@ function tick(){if(!R.started){P0=null;return;}const s=snap(),p=P0;P0=s;if(!p)re
   if(walking&&mv>0.3){lastMove=G.t;walkAcc+=mv;while(walkAcc>=100){walkAcc-=100;add("body",1);}}
   const dC=s.climb-p.climb;if(walking&&dC>0&&dC<30){climbAcc+=dC;while(climbAcc>=5){climbAcc-=5;add("body",1);add("nav",0.5);}}
   const dSt=p.st-s.st;if(walking&&dSt>0&&dSt<10&&dt<30){const up=Math.max(0,dC)*0.35;const flat=Math.max(0,dSt-up);
-    const back=flat*0.03*lv("body")+Math.min(up,dSt)*0.05*lv("nav");if(back>0){P.st=Math.min(100,P.st+back);s.st=P.st;}}
+    const back=flat*0.03*lv("body")+Math.min(up,dSt)*0.05*lv("nav");if(back>0){P.st=Math.min((window.Vitals?Vitals.stMax:100),P.st+back);s.st=P.st;}}
   // 사람
   const dT=s.talk-p.talk;if(dT>0&&dT<10)add("talk",4*dT);const dM=s.met-p.met;if(dM>0&&dM<10)add("talk",5*dM);
   const dD=s.desk-p.desk;if(dD>0&&dD<10)add("talk",2*dD);
@@ -128,13 +128,13 @@ function tick(){if(!R.started){P0=null;return;}const s=snap(),p=P0;P0=s;if(!p)re
   // 길
   const dB=s.dexB-p.dexB;if(dB>0&&dB<5)add("nav",6*dB);const dP=s.stamps-p.stamps;if(dP>0&&dP<5)add("nav",12*dP);
   // 밥: 식당 직원 인연
-  const dMl=s.meals-p.meals;if(dMl>0&&dMl<4&&bonds().staff){P.st=Math.min(100,P.st+10*dMl);}
+  const dMl=s.meals-p.meals;if(dMl>0&&dMl<4&&bonds().staff){P.st=Math.min((window.Vitals?Vitals.stMax:100),P.st+10*dMl);}
   // 알바: 종류별 솜씨와 손재주 보너스
   if(s.gd!=null&&s.gd===p.gd){let earned=s.gtot-p.gtot;for(const id in s.gn){const d=(s.gn[id]||0)-(p.gn[id]||0);if(d>0&&d<5){add(GIGK[id]||"hand",10*d);add("hand",4*d);}}
     if(earned>0&&lv("hand")>0){const bonus=Math.round(earned*0.04*lv("hand")/100)*100;if(bonus>0){const got=T(()=>Balance.grant("gig","gig:hand",{money:bonus,why:"손재주"}),null);
       const m=got?got.money||0:(P.pay+=bonus,bonus);if(m>0)note(`🔧 손재주 보너스 +${m.toLocaleString()}원`,"","reward");s.gtot=Gigs.S.total||s.gtot;}}}
   // 버들골에서 쉬기
-  if(!P.inside&&!s.riding&&dt>0&&dt<30){const a=budl();if(a&&Math.hypot(P.x-a.c[0],P.z-a.c[1])<a.r&&mv<0.5){restAcc+=dt;if(restAcc>=30&&Z.restDay!==day()){restAcc=0;Z.restDay=day();P.st=Math.min(100,P.st+15);try{window.Persona&&Persona.stressEvent&&Persona.stressEvent("rest",3,true);}catch(_){}
+  if(!P.inside&&!s.riding&&dt>0&&dt<30){const a=budl();if(a&&Math.hypot(P.x-a.c[0],P.z-a.c[1])<a.r&&mv<0.5){restAcc+=dt;if(restAcc>=30&&Z.restDay!==day()){restAcc=0;Z.restDay=day();P.st=Math.min((window.Vitals?Vitals.stMax:100),P.st+15);try{window.Persona&&Persona.stressEvent&&Persona.stressEvent("rest",3,true);}catch(_){}
         setCond(Math.min(3,Z.cond+1),"버들골 바람을 쐬었다. 머리가 맑아졌다, 체력 +15");}}else restAcc=0;}
   // 약속
   apptTick();

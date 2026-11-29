@@ -78,7 +78,7 @@ const LVCAP=Infinity;
 const needAt=lv=>lv<=10?60+40*lv:lv<=40?460+20*(lv-10):1060+12*(lv-40);
 const need=()=>needAt(R.lv);
 function floatXP(t){const el=document.createElement("div");el.className="toast";el.style.background="#3a2f12";el.textContent=t;$("toasts").appendChild(el);setTimeout(()=>el.remove(),2200);}
-function st(n){const P=G.P;P.st=cl(P.st+n,0,100);R.lastSt=P.st;}
+function st(n){const P=G.P;P.st=cl(P.st+n,0,(window.Vitals?Vitals.stMax:100));R.lastSt=P.st;}
 function pay(n){G.P.pay+=n;}
 function stat(k,n,lo,hi){R.s[k]=cl((R.s[k]||0)+n,lo??-1e9,hi??1e9);}
 function mental(n){if(R.role!=="grad")return;if(n<0&&has("steel"))n*=0.6;stat("mental",n,0,100);}
@@ -445,7 +445,7 @@ RPG.minute=m=>{if(!G)return;const md=m%1440,P=G.P,w=Math.floor(m/1440)%7;
 };
 RPG.frame=(rdt,dt)=>{if(!G)return;const P=G.P;
   // 체력 소모 감소 특성
-  if(P.st<R.lastSt){const drop=R.lastSt-P.st;let f=0;if(has("legs"))f+=0.25;if(R.role==="hiker")f+=0.35;if(has("pole"))f+=0.2;f+=X("staRefund")||0;f=Math.min(0.8,f);P.st=Math.min(100,P.st+drop*f);}
+  if(P.st<R.lastSt){const drop=R.lastSt-P.st;let f=0;if(has("legs"))f+=0.25;if(R.role==="hiker")f+=0.35;if(has("pole"))f+=0.2;f+=X("staRefund")||0;f=Math.min(0.8,f);P.st=Math.min((window.Vitals?Vitals.stMax:100),P.st+drop*f);}
   R.lastSt=P.st;
   // 등산: 오르막 누적과 스탬프
   const e=G.hAt(P.x,P.z);if(R.lastH!==null&&!P.inside&&!P.riding){const dh=e-R.lastH;if(dh>0&&dh<5)R.climb+=dh;}R.lastH=e;

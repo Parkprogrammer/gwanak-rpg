@@ -16,7 +16,7 @@ const near=(list,r)=>{if(!list)return null;const p=P();let best=null,bd=r;list.f
 const card=(t,sub,html)=>G.cardOpen(t,sub,html);
 const done=(msg)=>{G.closeCard();if(msg)G.toast(msg);G.markSide();};
 const pay=n=>{P().pay+=n;};
-const st=n=>{P().st=Math.max(0,Math.min(100,P().st+n));};
+const st=n=>{P().st=Math.max(0,Math.min((window.Vitals?Vitals.stMax:100),P().st+n));};
 
 /* 각 상호작용: test() → 근처면 {hint, run} */
 const ACTS=[

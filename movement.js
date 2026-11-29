@@ -89,7 +89,7 @@ function frame(rdt){if(!G||!G.P)return;const P=G.P,spd=G.speed||0;
       let m=1;
       if(riding()){const V=VEH[S.vehicle]||VEH.share;const g=s>0?1/(1+V.up*s):1+Math.min(V.downMax,-s*V.down);m=V.mult*g*(1+4*up);
         // 탈것은 체력을 덜 쓴다: 본체가 깎은 몫을 대부분 돌려준다
-        const run=!!G.keys.shift;const drain=up*d*0.35+d*0.006*(run?3:1);P.st=Math.min(100,P.st+drain*(V.share?0.95:0.75));m*=npcBump();}
+        const run=!!G.keys.shift;const drain=up*d*0.35+d*0.006*(run?3:1);P.st=Math.min((window.Vitals?Vitals.stMax:100),P.st+drain*(V.share?0.95:0.75));m*=npcBump();}
       else if(S.slope&&up>0){m=(1+4*up)/(1+(stepsNow?1.6:2)*up);}
       m*=MV.mult||1;
       if(Math.abs(m-1)>0.01){let ex=dx*(m-1),ez=dz*(m-1);

@@ -104,7 +104,7 @@ function battle(foes,opt){opt=opt||{};const P=G.P;const role=R.role;D.battles++;
   const draw=()=>{const f=tgt();
     G.cardOpen(opt.title||"전투",`턴 ${B.turn+1}${opt.sub?", "+opt.sub:""}`,
      `${B.foes.map(f=>`<div class="row"><span>${f.hp>0?"":"💀 "}${E(f.n)}${Object.entries(f.st).filter(([k,v])=>v>0).map(([k,v])=>` <small class="note">${{stun:"기절",weak:"약화",vuln:"흔들림"}[k]}${v}</small>`).join("")}</span><span>${Math.max(0,Math.round(f.hp))}/${f.max}</span></div><div class="bar"><i style="width:${100*Math.max(0,f.hp)/f.max}%;background:var(--rose)"></i></div>`).join("")}
-      <div class="row" style="margin-top:6px"><span>나, 체력</span><span>${Math.round(P.st)}/100</span></div><div class="bar"><i style="width:${P.st}%"></i></div>
+      <div class="row" style="margin-top:6px"><span>나, 체력</span><span>${Math.round(P.st)}/${(window.Vitals?Vitals.stMax:100)}</span></div><div class="bar"><i style="width:${Math.min(100,P.st/(window.Vitals?Vitals.stMax:100)*100)}%"></i></div>
       <div class="row"><span>집중력</span><span>${Math.round(B.me.focus)}/${B.me.maxF}</span></div><div class="bar"><i style="width:${100*B.me.focus/B.me.maxF}%;background:#7f9cff"></i></div>
       ${D.party.length?`<p class="note">동료: ${D.party.map(p=>E(p.name)+"("+E((COMP[p.arch]||COMP.fresh).m)+")").join(", ")}</p>`:""}
       <ul class="note" style="margin:6px 0 0;padding-left:18px">${B.log.slice(-5).map(x=>`<li>${E(x)}</li>`).join("")}</ul>`);

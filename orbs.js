@@ -46,7 +46,7 @@ const ST={hp:S0(),mp:S0(),st:S0()};
 let cL=null,cR=null,cP=null,cD=null,dpr=1;
 function mkCanvas(cls,w,h){const c=document.createElement("canvas");c.className=cls;c._w=w;c._h=h;sizeC(c);return c;}
 function sizeC(c){dpr=Math.min(2,window.devicePixelRatio||1);c.width=Math.round(c._w*dpr);c.height=Math.round(c._h*dpr);c.style.width=c._w+"px";c.style.height=c._h+"px";}
-function vals(){const V=window.Vitals,P=G&&G.P;if(!V||!P)return null;return {hp:[V.hp,V.max],mp:[V.mp,V.mpMax],st:[P.st||0,100]};}
+function vals(){const V=window.Vitals,P=G&&G.P;if(!V||!P)return null;return {hp:[V.hp,V.max],mp:[V.mp,V.mpMax],st:[P.st||0,V.stMax||100]};}
 function track(k,v,max,dt){const s=ST[k],f=max>0?cl(v/max,0,1):0;
   if(s.f<0){s.f=s.gh=f;s.last=f;return s;}
   if(f<s.last-0.004){s.shake=0.3;s.hold=0.35;s.gh=Math.max(s.gh,s.last);}s.last=f;
@@ -107,7 +107,7 @@ function draw(force){const v=vals();const t0=now();const fps=calm()||T(()=>Rende
   const on=PREF.mode==="orb"&&!!v&&T(()=>R.started,false)&&!document.hidden;if(PREF.mode!=="orb"||v)document.body.classList.toggle("vt-orbs",PREF.mode==="orb");
   if(!on){if(PREF.mode==="orb"&&!document.hidden)return;if(cL){cL.classList.remove("on");cR.classList.remove("on");}return;}
   for(const k of ["hp","mp","st"])track(k,v[k][0],v[k][1],dt);
-  const lowHp=v.hp[0]<v.hp[1]*.25,stCol=v.st[0]<25?COL.stLo:COL.st,t=0;
+  const lowHp=v.hp[0]<v.hp[1]*.25,stCol=v.st[0]<v.st[1]*.25?COL.stLo:COL.st,t=0;
   if(phoneOn()){if(cL){cL.classList.remove("on");cR.classList.remove("on");}
     const slot=document.querySelector("#hx-line .vt-orbslot");if(!slot)return;if(cP.parentNode!==slot){slot.innerHTML="";slot.appendChild(cP);}
     const g=cP.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,cP._w,cP._h);
@@ -155,13 +155,13 @@ function drop(x,z,n,kinds){if(!G||!root||!T(()=>R.started,false))return 0;n=Math
   for(let i=0;i<n;i++){if(DROPS.length>=MAXD)break;const k=kinds?kinds[i%kinds.length]:pickKind();const a=Math.random()*6.283,d=1.2+Math.random()*2.2;
     const o={k,x:x+Math.sin(a)*d,z:z+Math.cos(a)*d,sx:x,sz:z,t:0,life:90,s:sprite(k,0.9),suck:0,ph:Math.random()*6};o.y0=groundY(o.x,o.z);DROPS.push(o);made++;}
   return made;}
-function pickKind(){const V=window.Vitals,P=G.P;const need={hp:V?1-V.hp/V.max:0,mp:V?1-V.mp/V.mpMax:0,st:1-(P.st||0)/100};
+function pickKind(){const V=window.Vitals,P=G.P;const need={hp:V?1-V.hp/V.max:0,mp:V?1-V.mp/V.mpMax:0,st:1-(P.st||0)/((V&&V.stMax)||100)};
   let sum=0;const w={};for(const k in need){w[k]=0.25+need[k]*1.5;sum+=w[k];}let r=Math.random()*sum;for(const k in w){r-=w[k];if(r<=0)return k;}return "hp";}
 /* 회복 적용: Balance "orb" 하루 상한을 거친다(값 단위 = %) */
 function pick(k,pct,why){const V=window.Vitals,P=G.P;let got=pct;try{if(window.Balance&&Balance.gate)got=Balance.gate("orb",k,pct,"st");}catch(_){}
   if(!(got>0)){toast1("cap",L("오늘은 구슬 기운이 잘 안 스며든다(하루 상한)","Orbs barely work for the rest of today (daily cap)"));return 0;}
   if(k==="hp"&&V)V.heal(Math.max(4,Math.round(V.max*got/100)),why||null);else if(k==="mp"&&V)V.restoreMP(Math.max(3,Math.round(V.mpMax*got/100)),why||null);
-  else{const add=Math.round(got);P.st=Math.min(100,(P.st||0)+add);try{V&&V.pop&&V.pop("+"+add+" ST","heal");}catch(_){}}
+  else{const add=Math.round(got);P.st=Math.min((V&&V.stMax)||100,(P.st||0)+add);try{V&&V.pop&&V.pop("+"+add+" ST","heal");}catch(_){}}
   snd("coin");return got;}
 const lastT={};function toast1(k,m){if(now()-(lastT[k]||-1e9)<6000)return;lastT[k]=now();try{G.toast(m);}catch(_){}}
 function burst(x,y,z,k){if(calm())return;for(let i=0;i<6;i++){const s=sprite(k,0.35);const a=i/6*6.283;FX.push({s,x,y,z,vx:Math.sin(a)*3,vy:2+Math.random()*2,vz:Math.cos(a)*3,t:0});}}

@@ -428,6 +428,7 @@ const centroid=pts=>[pts.reduce((s,p)=>s+p[0],0)/pts.length,pts.reduce((s,p)=>s+
 const BUDLE=AREA("버들골"),JAHA=AREA("자하연");
 
 /* ───────── 시간 ───────── */
+const STMAX=()=>window.Vitals?Vitals.stMax:100;/* 기력 최대(레벨, 체력 능력치로 늘고 배고픔, 피곤으로 잠깐 줄어든다. vitals.js) */
 const TSCALE=10; // ×1에서 게임 1분 = 실제 10초. 걸음(초당 8m)과 합치면 게임 1분에 80m로 실제 걷는 속도와 맞는다
 let tmin=8*60+20,speed=1;const hourOf=()=>(tmin%1440)/60,dayIdx=()=>Math.floor(tmin/1440);const DAYN=["월","화","수","목","금","토","일"];
 const wday=()=>dayIdx()%7;const dateOf=d=>{const t=new Date(2026,2,2+d);return `${t.getMonth()+1}월 ${t.getDate()}일 (${DAYN[d%7]})`;};
@@ -791,13 +792,13 @@ function freeSpot(x,z,awayX,awayZ){// 건물 밖 빈자리를 찾는다: 건물 
   return [x,z];}
 function exitBuilding(){const b=P.inside;P.inside=null;$("card").hidden=true;P.obj.visible=true;
   const o=P.outPos||[b.c[0],b.c[1]];const dx=o[0]-b.c[0],dz=o[1]-b.c[1],d=Math.hypot(dx,dz)||1;const f=freeSpot(o[0]+dx/d*1.5,o[1]+dz/d*1.5,b.c[0],b.c[1]);P.x=f[0];P.z=f[1];}
-function eat(b,meal){P.ateMeal[meal]=true;const r=activeRumor();const special=r&&r.food===b&&meal==="점심";const cost=special?6000:5000;P.pay-=cost;P.st=Math.min(100,P.st+(special?70:50));
+function eat(b,meal){P.ateMeal[meal]=true;const r=activeRumor();const special=r&&r.food===b&&meal==="점심";const cost=special?6000:5000;P.pay-=cost;P.st=Math.min(STMAX(),P.st+(special?70:50));
   P.dexF.add(b.label+(special?" 특식":""));toast(`${b.label}에서 ${meal}${special?" (특식이 진짜였다!)":""} −${cost.toLocaleString()}원`);badge("meal","첫 학식");if(meal==="점심")checkQuests("food",b);if(special)post("익명","특식 진짜 나옴. 소문 믿길 잘했다");renderBuildingCard(b);sideDirty=true;}
 function skipMinutes(m){if(window.__mclock){P.st=Math.max(0,P.st-Math.min(8,m/20));return;}/* 함께하기: 공동 시계라 시간을 건너뛰지 않는다. 대신 걸린 시간만큼 체력이 조금 든다(1시간에 3) */const end=tmin+m;while(tmin<end){simStep(Math.min(2,end-tmin),true);}}
-function sleep(){if(window.__mclock)window.__mclock.st0=P.st;const h=hourOf();const next=(dayIdx()+(h>=21?1:0))*1440+8*60;P.st=100;
+function sleep(){if(window.__mclock)window.__mclock.st0=P.st;const h=hourOf();const next=(dayIdx()+(h>=21?1:0))*1440+8*60;P.st=STMAX();
   if(window.__mclock){const night=Math.floor((tmin+180)/1440);/* 함께하기: 시간은 건너뛰지 않고 체력만 채운다. 하룻밤에 한 번 */
     let was=-1;try{was=+localStorage.getItem("gwanak.net.slept");}catch(_){}
-    if(was===night){P.st=Math.min(100,(window.__mclock.st0||0)+15);toast("오늘 밤은 이미 한 번 잤다. 잠깐 눈만 붙였다");exitBuilding();return;}
+    if(was===night){P.st=Math.min(STMAX(),(window.__mclock.st0||0)+15);toast("오늘 밤은 이미 한 번 잤다. 잠깐 눈만 붙였다");exitBuilding();return;}
     try{localStorage.setItem("gwanak.net.slept",night);}catch(_){}toast("푹 잤다. 체력이 가득 찼어요 (함께하기에서는 시간이 건너뛰지 않아요)");exitBuilding();return;}
   for(const n of npcs){if(n.loc&&!n.loc.hidden)n.loc.occ=Math.max(0,n.loc.occ-1);n.loc=null;n.path=[];n.dest=null;}
   tmin=next-1;lastMin=Math.floor(tmin);simStep(1.01,true);
@@ -862,7 +863,7 @@ function playerStep(rdt){ // rdt: 배속이 곱해진 시간(초). 정지 중이
     else{if(!inBounds([sx,sz]))return;const dh=hAt(sx,sz)-e0;P.x=sx;P.z=sz;P.st=Math.max(0,P.st-(Math.max(0,dh)*0.35+spd/(P.spdMul||1)*rdt*0.006*(run?3:1)));}
     P.yaw=Math.atan2(vx,vz);}
   else{const ahead=buildingAt(P.x+Math.sin(P.yaw)*1.6,P.z+Math.cos(P.yaw)*1.6);if(ahead)facing=ahead;}
-  if(BUDLE&&pip(P.x,P.z,BUDLE.p)&&!L)P.st=Math.min(100,P.st+rdt*0.5);
+  if(BUDLE&&pip(P.x,P.z,BUDLE.p)&&!L)P.st=Math.min(STMAX(),P.st+rdt*0.5);
   if(Math.hypot(P.x-GATE[0],P.z-GATE[1])<40)P.walkFlag=true;
   if(!facing)facing=nearbyBuilding(4.5);
   if(!P.mt&&P.mtB){const nb=nearbyBuilding(25);if(nb===P.mtB||Math.hypot(NODES[P.mtB.door][0]-P.x,NODES[P.mtB.door][1]-P.z)<6)facing=P.mtB;else if(Math.hypot(P.mtB.c[0]-P.x,P.mtB.c[1]-P.z)>200)P.mtB=null;}
@@ -885,7 +886,7 @@ function flushSide(){if(!sideDirty)return;sideDirty=false;const h=hourOf();const
 }
 function flushHud(){
   $("clock").textContent=fmt(tmin);const d=dayIdx();$("day").textContent=dateOf(d);
-  $("stv").textContent=Math.round(P.st);$("stb").style.width=P.st+"%";$("stb").style.background=P.st<25?"var(--rose)":"var(--teal)";
+  $("stv").textContent=Math.round(P.st);$("stb").style.width=Math.min(100,P.st/STMAX()*100)+"%";$("stb").style.background=P.st<STMAX()*0.25?"var(--rose)":"var(--teal)";
   $("gpa").textContent=P.gpa.toFixed(2);$("rep").textContent=P.rep;$("pay").textContent=P.pay.toLocaleString()+"원";
   let where=P.riding?"셔틀 안, "+P.riding.line.name:P.inside?P.inside.label:null;
   if(!where){if(BUDLE&&pip(P.x,P.z,BUDLE.p))where="버들골 (쉬면 체력 회복)";else{let nb=null,nd=60;for(const b of NAMED){const dd=Math.hypot(b.c[0]-P.x,b.c[1]-P.z);if(dd<nd){nd=dd;nb=b;}}where=(nb?nb.label+" 근처, ":"")+"해발 "+Math.round(hAt(P.x,P.z)+BASE)+"m";}}
@@ -1209,7 +1210,7 @@ if(HK("init",window.__g)!==true)welcome();
 <script src="sitcom.js"></script><!-- 관악 시트콤: 가상 고정 캐스트 여섯 명, 에피소드 42개(연작 넷, 단편, 시즌 피날레), 장소별 우연한 목격, 선택과 반전 결말, 결말 도감, window.Sitcom (sitcom.js) -->
 <script src="rpg-grow.js"></script><!-- 성장 심화: 행동으로 오르는 솜씨 5가지, 잠과 컨디션, 인연 약속과 ♥5 혜택, 주간 시험과 회고, 사건 카드 솜씨 선택지 (rpg-grow.js, window.Grow) -->
 <script src="rpg-peak.js"></script><!-- 고레벨 성장과 엔드게임: 전문화(Lv 15), 명성(Lv 20, 상한 Lv 40 뒤에도), 주간 도전, 기말 주간 연쇄 보스, 숨은 탐험 기록, 탈것 도장, 명예의 벽, 새 학기 (rpg-peak.js) -->
-<script src="rpg-tree.js"></script><script src="vitals.js"></script><script src="orbs.js"></script><!-- 구슬 게이지(HP, MP, 기력 유리 구슬, 설정에서 구슬/바)와 월드 회복 구슬(전투, 사건, 채집 때 떨어짐, 회복 샘), window.Orbs (orbs.js) --><!-- HP, MP, 기력 세 줄 바와 초상, 쓰러짐과 랜덤 리스폰, 보건진료소, 상태 이상 아이콘, 피해 숫자, 레벨업 연출, 캐릭터 정보 창, window.Vitals (vitals.js) --><!-- 통합 스킬트리: 공통 5갈래 80노드, 전직별 직업 트리, 전투 기술, 생활 기술, 노드 그래프 화면 (rpg-tree.js) -->
+<script src="rpg-tree.js"></script><script src="vitals.js"></script><script src="mishaps.js"></script><script src="orbs.js"></script><!-- 구슬 게이지(HP, MP, 기력 유리 구슬, 설정에서 구슬/바)와 월드 회복 구슬(전투, 사건, 채집 때 떨어짐, 회복 샘), window.Orbs (orbs.js) --><!-- HP, MP, 기력 세 줄 바와 초상, 쓰러짐과 랜덤 리스폰, 보건진료소, 상태 이상 아이콘, 피해 숫자, 레벨업 연출, 캐릭터 정보 창, window.Vitals (vitals.js) --><!-- 통합 스킬트리: 공통 5갈래 80노드, 전직별 직업 트리, 전투 기술, 생활 기술, 노드 그래프 화면 (rpg-tree.js) -->
 <script src="rpg-endgame.js"></script><!-- 고레벨, 고수집 엔드게임 2차: 관악 백과 완성도, 컬렉션 세트, 고레벨 의뢰, 관악 심연, 주간 보스, 프레스티지, 랭킹 보고, 휴식 안내 (rpg-endgame.js) -->
 <script src="fun-boost.js"></script><!-- 재미 더하기: 휴식 보너스(쉰 만큼), 오늘의 첫 걸음, 레벨 이정표와 다음 목표 안내, 파티 따라잡기 (fun-boost.js) -->
 <script src="jobs-ext.js"></script><!-- 신분 확장과 직업 단계: 스님, 목사, 고양이 집사, 사서, 다람쥐, 크리에이터, 모든 신분의 4단계 전직 사다리와 단계 시험 (jobs-ext.js) --><!-- HP, MP, 기력 세 줄 바와 초상, 쓰러짐과 랜덤 리스폰, 보건진료소, 상태 이상 아이콘, 피해 숫자, 레벨업 연출, 캐릭터 정보 창, window.Vitals (vitals.js) --><!-- 통합 스킬트리: 공통 5갈래 80노드, 전직별 직업 트리, 전투 기술, 생활 기술, 노드 그래프 화면 (rpg-tree.js) -->

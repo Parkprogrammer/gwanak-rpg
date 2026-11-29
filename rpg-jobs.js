@@ -197,7 +197,7 @@ function boot(){X=window.RPGX;if(!X||!X._more||!window.RPG||!window.RPG._||!wind
   chain("interact",()=>{if(!mine())return;const P=G.P;
     if(R.role==="rider"){if(G.facing&&!P.inside)return;if(RD.order&&!RD.order.picked&&near(G.GATE,25)){pickUp();return true;}riderApp();return true;}
     if(R.role==="guard"){if(!onDuty()){G.cardOpen("🔦 근무 끝","교대 시간",`<p>해가 떴다. 오늘 밤 순찰 ${GD.seen.size}/${CHECK.length}곳, 지금까지 ${J.rounds}바퀴.</p>`);
-        G.act("퇴근하고 자기 (21:00 출근)",()=>{const H=G.hourOf();const m=Math.round(((21-H+24)%24)*60);G.skipMinutes(m);P.st=100;GD.seen.clear();nextCheck();G.closeCard();G.toast("출근! 손전등 배터리 확인");},true);G.act("닫기",G.closeCard);return true;}
+        G.act("퇴근하고 자기 (21:00 출근)",()=>{const H=G.hourOf();const m=Math.round(((21-H+24)%24)*60);G.skipMinutes(m);P.st=(window.Vitals?Vitals.stMax:100);GD.seen.clear();nextCheck();G.closeCard();G.toast("출근! 손전등 배터리 확인");},true);G.act("닫기",G.closeCard);return true;}
       for(const [id,name,f] of CHECK){const c=f();if(c&&!GD.seen.has(id)&&near(c,16)){guardCheck(id,name);return true;}}
       const n=nearNpc(6);if(n&&guardTalk(n))return true;return;}
     if(R.role==="duck"){const b=DK.babies.find(b=>b.state==="lost"&&Math.hypot(b.x-P.x,b.z-P.z)<7);

@@ -46,7 +46,7 @@ async function ground(G){
   const mat=gm.material;const U={dAsph:{value:tx[0]},dPave:{value:tx[1]},dGrass:{value:tx[2]},dForest:{value:tx[3]},dAmt:{value:1}};API.groundUniforms=U;
   mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
     sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec2 vWXZ;").replace("#include <begin_vertex>","#include <begin_vertex>\nvWXZ=(modelMatrix*vec4(transformed,1.0)).xz;");
-    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec2 vWXZ;uniform sampler2D dAsph,dPave,dGrass,dForest;uniform float dAmt;")
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec2 vWXZ;uniform sampler2D dAsph,dPave,dGrass,dForest;uniform float dAmt;\nfloat gdH(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\nfloat gdN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gdH(i),gdH(i+vec2(1,0)),f.x),mix(gdH(i+vec2(0,1)),gdH(i+vec2(1,1)),f.x),f.y);}")
      .replace("#include <map_fragment>",`#include <map_fragment>
 {vec3 lin=sampledDiffuseColor.rgb;vec3 s=pow(max(lin,vec3(0.0)),vec3(1.0/2.2));
  float mx=max(s.r,max(s.g,s.b)),mn=min(s.r,min(s.g,s.b)),sat=mx-mn,lum=dot(s,vec3(0.299,0.587,0.114));
@@ -63,6 +63,10 @@ async function ground(G){
  float pl=dot(P,vec3(0.333))+1e-3;c=mix(c,mix(c,P*(dot(c,vec3(0.333))/pl),0.45)*(P/pl*0.5+0.5),walk*0.9*dAmt);
  float plain=(1.0-green)*(1.0-road)*(1.0-walk);
  c=mix(c,c*mix(vec3(1.0),Gr/(dot(Gr,vec3(0.333))+1e-3),0.35),plain*0.6*dAmt);
+ // 반복 깨기(2026-11-29 렌더 사실감): 20~60m 얼룩으로 잔디 밝기 ±10%, 군데군데 마른 풀(누런 기), 두 배율 섞어 타일 이음 흐리게
+ {float n1=gdN(vWXZ/23.0),n2=gdN(vWXZ/61.0+7.3);float gm2=green*dAmt;
+  vec3 Gr2=texture2D(dGrass,vWXZ/13.7+vec2(0.37,0.61)).rgb;c=mix(c,c*(Gr2/(dot(Gr2,vec3(0.333))+1e-3)*0.3+0.7),gm2*0.35*smoothstep(0.35,0.65,n1));
+  c*=mix(1.0,0.9+0.2*n2,gm2);c=mix(c,c*vec3(1.1,1.0,0.72),gm2*0.45*smoothstep(0.55,0.85,n1*0.6+n2*0.4));}
  diffuseColor.rgb=c*diffuse;}`);};
   mat.customProgramCacheKey=()=>"snu-ground-detail";mat.needsUpdate=true;API.stats.ground=true;
 }

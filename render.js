@@ -402,9 +402,18 @@ function impTick(force){if(!IMP.on)return;const c=G.camera.position,p=G.P;const 
    roads.js 의 젖은 노면(Roads.wet)은 그대로 곱해 비 오면 어둡게. 재질 색만 바꾸므로 그리기 호출, 텍스처 추가 없음 */
 const RL={mats:null,t:0,base:new Map(),g:1};
 function roadLift(deg,k){const now=performance.now();if(!RL.mats||now-RL.t>3000){RL.t=now;const s=new Set();G.scene.traverse(o=>{if(o.isMesh&&(o.name==="roads-asphalt"||o.name==="roads-sidewalk")&&o.material&&!Array.isArray(o.material))s.add(o.material);});RL.mats=s;}
+  for(const m of RL.mats)if(!m.userData.gwWear)patchWear(m);
   if(!RL.mats.size)return;const clear=sstep(8,25,deg)*(1-clamp(k*1.5,0,1));const wet=window.Roads&&Roads.wet?Roads.wet():0;
   for(const m of RL.mats){let b=RL.base.get(m);if(!b){b=m.color.clone().multiplyScalar(1/Math.max(0.2,1-0.38*wet));RL.base.set(m,b);}
     const asph=b.r<0.8||/asph/.test(m.map&&m.map.image&&m.map.image.src||"");const g=(asph?1.5+1.4*clear:1.08+0.2*clear)*(1-(asph?0.38:0.3)*wet);RL.g=g;m.color.copy(b).multiplyScalar(g);}}
+
+// 노면 낡음: 세계 좌표 잡음으로 10~40m 얼룩(±9%), 0.3m 알갱이(±4%). 텍스처 반복이 줄무늬로 보이던 것을 깬다. 계산만(텍스처 추가 없음)
+function patchWear(m){m.userData.gwWear=1;const asph=/asph/.test(m.map&&m.map.image&&m.map.image.src||"")||m.color.r<0.8;const prev=m.onBeforeCompile;
+  m.onBeforeCompile=function(sh,r){if(prev&&prev!==T.Material.prototype.onBeforeCompile)prev.call(this,sh,r);
+    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec2 vGwWr;").replace("#include <begin_vertex>","#include <begin_vertex>\nvGwWr=(modelMatrix*vec4(transformed,1.0)).xz;");
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec2 vGwWr;\nfloat gwWH(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\nfloat gwWN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gwWH(i),gwWH(i+vec2(1,0)),f.x),mix(gwWH(i+vec2(0,1)),gwWH(i+vec2(1,1)),f.x),f.y);}")
+      .replace("#include <map_fragment>","#include <map_fragment>\n{float gwA=gwWN(vGwWr/13.0)*0.6+gwWN(vGwWr/41.0+3.7)*0.4;float gwG=gwWN(vGwWr*3.3);diffuseColor.rgb*=(1.0+"+(asph?"0.18":"0.1")+"*(gwA-0.5))*(1.0+0.08*(gwG-0.5));"+(asph?"diffuseColor.rgb*=mix(vec3(1.0),vec3(1.04,1.02,0.97),smoothstep(0.55,0.8,gwA));":"")+"}");};
+  const pk=m.customProgramCacheKey,pkp=T.Material.prototype.customProgramCacheKey;m.customProgramCacheKey=function(){return (pk&&pk!==pkp?pk.call(this):"")+"|gwWear"+(asph?1:0);};m.needsUpdate=true;}
 
 /* ───────── 10) 품질 적용 ───────── */
 function eachMat(fn){G.scene.traverse(o=>{const m=o.material;if(!m)return;if(Array.isArray(m))m.forEach(fn);else fn(m);});}

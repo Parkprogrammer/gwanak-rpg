@@ -372,7 +372,7 @@ function impInit(){if(IMP.on||IMP.tried>60)return;IMP.tried++;const t=findTrees(
     sh.fragmentShader="varying vec3 vGwC;\n"+sh.fragmentShader.replace("#include <color_fragment>","#include <color_fragment>\ndiffuseColor.rgb *= vGwC;");};fm.customProgramCacheKey=()=>"gwImp";
   let N=0;for(const o of t)N+=o.count;const far=new T.InstancedMesh(crossGeo(),fm,N);far.geometry.setAttribute("gwC",new T.InstancedBufferAttribute(new Float32Array(N*4).fill(1),4));
   far.frustumCulled=false;far.castShadow=false;far.receiveShadow=false;far.userData.gwImp=1;G.scene.add(far);IMP.far=far;
-  let off=0;t.forEach((o,i)=>{const near=new T.InstancedMesh(o.geometry,o.material,Math.min(o.count,MOBILE?900:2600));near.count=0;near.instanceColor=new T.InstancedBufferAttribute(new Float32Array(near.instanceMatrix.count*3),3);
+  let off=0;t.forEach((o,i)=>{const near=new T.InstancedMesh(o.geometry,o.material,Math.min(o.count,window.Forest&&Forest.nearCap?Forest.nearCap(MOBILE):(MOBILE?900:2600)));near.count=0;near.instanceColor=new T.InstancedBufferAttribute(new Float32Array(near.instanceMatrix.count*3),3);
     near.castShadow=true;near.receiveShadow=P.treeRecv;near.customDepthMaterial=treeDepth();near.frustumCulled=false;near.userData.gwImp=1;
     o.visible=false;G.scene.add(near);const c=at.cells[i];IMP.list.push({o,far,near,off,cell:c,size:new T.Matrix4().makeScale(c.w,c.h,c.w),mv:-1,cv:-1});off+=o.count;});
   IMP.on=true;IMP.R=0;}
@@ -382,7 +382,7 @@ function impCopyFar(L){const src=L.o.instanceMatrix.array,dst=L.far.instanceMatr
   for(let i=0;i<L.o.count;i++){const k=L.off+i;_m4.fromArray(src,i*16).multiply(L.size);_m4.toArray(dst,k*16);gc[k*4]=cs?cs[i*3]:1;gc[k*4+1]=cs?cs[i*3+1]:1;gc[k*4+2]=cs?cs[i*3+2]:1;gc[k*4+3]=L.cell.u;}
   L.far.instanceMatrix.needsUpdate=true;ga.needsUpdate=true;}
 function impTick(force){if(!IMP.on)return;const c=G.camera.position,p=G.P;const cx=(c.x+p.x)/2,cz=(c.z+p.z)/2;const R_=P.near;
-  let dirty=force||R_!==IMP.R||Math.hypot(cx-IMP.cx,cz-IMP.cz)>14;
+  let dirty=force||R_!==IMP.R||Math.hypot(cx-IMP.cx,cz-IMP.cz)>14||!!(window.Forest&&Forest.dirty&&Forest.dirty());
   for(const L of IMP.list){if(L.o.instanceMatrix.version!==L.mv||(L.o.instanceColor&&L.o.instanceColor.version!==L.cv)){dirty=true;impCopyFar(L);L.mv=L.o.instanceMatrix.version;if(L.o.instanceColor)L.cv=L.o.instanceColor.version;}
     L.o.visible=false;}
   if(!dirty)return;IMP.cx=cx;IMP.cz=cz;IMP.R=R_;
@@ -393,6 +393,7 @@ function impTick(force){if(!IMP.on)return;const c=G.camera.position,p=G.P;const 
   for(const L of IMP.list){const src=L.o.instanceMatrix.array,cs=L.o.instanceColor?L.o.instanceColor.array:null,dm=L.near.instanceMatrix.array,dc=L.near.instanceColor.array,cap=L.near.instanceMatrix.count;let n=0;
     for(let i=0;i<L.o.count&&n<cap;i++){const j=i*16;const dx=src[j+12]-cx,dz=src[j+14]-cz;if(dx*dx+dz*dz>=R2)continue;if(src[j]===0&&src[j+5]===0&&src[j+10]===0)continue;
       dm.set(src.subarray(j,j+16),n*16);if(cs)dc.set(cs.subarray(i*3,i*3+3),n*3);else dc.fill(1,n*3,n*3+3);n++;}
+    if(window.Forest&&Forest.fillNear)n=Forest.fillNear(L.o.geometry,dm,dc,n,cap,cx,cz,IMP.list.indexOf(L));// 숲 근경 고리(forest.js)
     L.near.count=n;L.near.instanceMatrix.needsUpdate=true;L.near.instanceColor.needsUpdate=true;L.near.receiveShadow=P.treeRecv;}}
 
 /* ───────── 10) 품질 적용 ───────── */

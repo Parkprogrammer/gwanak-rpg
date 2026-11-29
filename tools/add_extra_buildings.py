@@ -20,5 +20,7 @@ if __name__=='__main__':
   fn=sys.argv[1] if len(sys.argv)>1 else 'campus.json'
   c=json.load(open(fn,encoding='utf-8'))
   a=merge(c)
+  DROP={'위험물저장고'}  # 위치가 실제와 맞지 않아 뺀 건물
+  c['b']=[b for b in c['b'] if b.get('n') not in DROP]
   json.dump(c,open(fn,'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
   print('added',a)

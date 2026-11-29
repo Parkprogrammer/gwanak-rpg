@@ -437,7 +437,7 @@ const NC=document.createElement("canvas");NC.width=NC.height=1024;const ng=NC.ge
 function numSlot(t){if(NSLOT.has(t))return NSLOT.get(t);if(nK>=NCOL*NROW)return -1;const k=nK++;const x=(k%NCOL)*NW,y=Math.floor(k/NCOL)*NH;ng.fillStyle="#1f2d4d";ng.textAlign="center";ng.textBaseline="middle";
   ng.font=`800 ${t.length>4?20:t.length>3?24:28}px ${FONT}`;ng.fillText(t,x+NW/2,y+NH/2+1,NW-4);NSLOT.set(t,k);return k;}
 const WN=[];
-for(const b of G.B){if(window.ZoneNatsci&&ZoneNatsci.owns&&ZoneNatsci.owns(b.dong))continue;// zone-natsci.js 동은 모델에 번호 사인이 있다
+for(const b of G.B){if(b.custom)continue;// 전용 모델 건물(buildings.js 가 b.custom 표시)은 높이, 벽이 달라 번호가 뜨거나 묻힌다
   if(!b.inCampus||!b.dong||!/^\d{1,3}(-\d{1,2})?$/.test(b.dong)||b.door==null||!G.NODES[b.door]||!b.p||b.p.length<3||b.collapsed)continue;const top=b.top;if(!(top>-1e4))continue;
   const d=G.NODES[b.door];let best=null,bd=1e9;for(let i=0;i<b.p.length;i++){const a=b.p[i],c=b.p[(i+1)%b.p.length],dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<7)continue;
     const t=clamp(((d[0]-a[0])*dx+(d[1]-a[1])*dz)/(L*L),0,1),dd=Math.hypot(a[0]+dx*t-d[0],a[1]+dz*t-d[1]);if(dd<bd){bd=dd;best={a,c,L,ux:dx/L,uz:dz/L};}}

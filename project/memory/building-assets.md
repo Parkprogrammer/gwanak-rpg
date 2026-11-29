@@ -71,6 +71,7 @@ metadata:
 - 그리기 호출은 건물당 4~6. 거리 LOD 는 일반 시야 거리(데스크톱 700m, 휴대폰 450m) 밖에서만 단순 지오메트리로 바꾼다. 그 안에서는 부품을 숨기지 않는다(사용자 지시).
 - 지형 맞춤: `Roads.groundHeight`(없으면 G.hAt)로 벽 밑동, 바닥, 계단을 맞춘다.
 - index.html 에서 placement-fix.js 줄 바로 앞에 script.
+- buildings.js 건너뛰기 줄은 `{b.custom=true;continue;}` 꼴로 쓴다. real-details.js 벽 동 번호처럼 일반 상자 높이를 기준으로 붙이는 장식은 b.custom 인 건물을 건너뛴다(새 전용 모듈도 이 줄만 더하면 됨).
 - Higgsfield 안 씀. 거리뷰, 3D 지도 화면은 보거나 본뜨지 않는다.
 
 ## 목록

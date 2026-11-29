@@ -38,7 +38,7 @@ const R0=12.6,ROWS=13,RD=0.95,RISE=0.42,RW=R0+ROWS*RD,RT=RW+2.25,RB=RT+7,TH=105*
 const plazaR=t=>{const a=Math.abs(t);return a<=TH?R0:a>=125*D2R?17:lerp(R0,17,(a-TH)/(20*D2R));};
 const SC=at(PI,1.5),SR=6.5,SH=0.5;// 무대 원형 단
 // 셸 등뼈: [θ°, 바닥 반지름, 높이, 안쪽으로 내민 길이]. 서쪽 낮은 벽 → 무대 위 날개 → 동쪽 다리
-const SPINE=[[-58,RT+1.3,1.2,0],[-92,RT+1.2,1.5,0.15],[-122,RT-1.2,2.1,0.5],[-148,21,3.8,1.8],[-166,17.2,6.8,4.8],[180,15.6,9.6,8.2],[160,15,8.9,7.2],[142,13.6,5.2,3.2],[129,12.8,1.7,0.8],[121,12.5,0.35,0.1]];
+const SPINE=[[-50,RT+1.3,1.1,0],[-80,RT+1.2,1.3,0.1],[-108,RT+0.4,1.6,0.3],[-128,RT-3.5,2.4,0.8],[-146,20.5,4.6,3.0],[-161,18.2,8.0,6.8],[-176,17.2,10.2,9.4],[168,17.2,10.4,9.8],[153,17.6,9.4,8.4],[140,16.8,5.8,4.0],[129,15.4,2.2,1.0],[121,14.6,0.4,0.1]];
 
 /* ───────── 작은 절차 텍스처 (256px 캔버스 2장) ───────── */
 function cv(n){const c=document.createElement("canvas");c.width=c.height=n;return [c,c.getContext("2d")];}
@@ -127,7 +127,7 @@ function build(){
         quad(BM,[a[0],gh(a[0],a[1])-0.6,a[1]],[c[0],gh(c[0],c[1])-0.6,c[1]],[c[0],yc,c[1]],[a[0],ya,a[1]],UVG,UVG,UVG,UVG,K.soil);}}}
   for(let n=0;n<BM.p.length;n++)ST.p.push(BM.p[n]);for(let n=0;n<BM.u.length;n++)ST.u.push(BM.u[n]);for(let n=0;n<BM.c.length;n++)ST.c.push(BM.c[n]);
   /* 가로등: 산책 단과 무대 뒤 포장 */
-  const LAMPS=[[-80,RT-0.45],[-40,RT-0.45],[0,RT-0.45],[40,RT-0.45],[80,RT-0.45],[134,16.2],[-136,16.2]];
+  const LAMPS=[[-80,RT-0.45],[-40,RT-0.45],[0,RT-0.45],[40,RT-0.45],[80,RT-0.45],[131,13.2],[-134,15.5]];
   for(const [ad,r] of LAMPS){const t=ad*D2R,p=at(t,r);const y=surf(p[0],p[1]);const y0=y==null?gh(p[0],p[1]):y;const inw=t+ROT+PI;// 머리는 안쪽(무대)으로
     box(ST,p[0],y0,p[1],0.16,0.16,5.2,inw,K.pole);const hx=p[0]+Math.sin(inw)*0.45,hz=p[1]+Math.cos(inw)*0.45;box(ST,hx,y0+5.05,hz,0.12,0.9,0.1,inw,K.pole);
     box(LH,hx+Math.sin(inw)*0.35,y0+4.92,hz+Math.cos(inw)*0.35,0.32,0.55,0.13,inw,[1,1,1]);}
@@ -152,12 +152,12 @@ function build(){
   grid(NS,1,(a,c)=>{const q=S[a];return [secPt(q,1,c===1),[q.len/6,c*0.1],K.metal];});// 날개 끝 테두리
   for(const a of [0,NS])grid(NV,1,(v,c)=>{const q=S[a];return [secPt(q,v/NV,c===1),[c*0.1,v/NV*SL[a]/4],K.metal];});
   /* 아치 입구: 반타원 굴(가로 12m, 높이 7.4m)이 무대 뒤로 6m 들어가 셸 안으로 묻힌다 */
-  {const A=6,Bh=7.4,TK=0.45,NP=24,r0=8.4,r1=14.6;const dc=dir(PI),lat=[Math.cos(PI+ROT),-Math.sin(PI+ROT)];
+  {const A=6.8,Bh=7.8,TK=0.45,NP=24,r0=9.4,r1=14.4;const dc=dir(PI),lat=[Math.cos(PI+ROT),-Math.sin(PI+ROT)];
     const P=(phi,r,o)=>{const l=(A+o)*Math.cos(phi),y=Y0-0.3+(Bh+o)*Math.sin(phi);return [O[0]+dc[0]*r+lat[0]*l,y,O[1]+dc[1]*r+lat[1]*l];};
     for(const o of [0,TK])grid(NP,2,(a,c)=>{const phi=a/NP*PI,r=lerp(r0,r1,c/2);return [P(phi,r,o),[phi*(A+o)/6,(r-r0)/4],K.metal];});
     grid(NP,1,(a,c)=>{const phi=a/NP*PI;return [P(phi,r0,c*TK),[phi*A/6,c*0.12],K.metal];});}
   /* 무대 뒤 유리벽(아치 안쪽 공간) */
-  {const NG=24,rg=11.6,t0=140*D2R,t1=220*D2R,h=4.6;grid(NG,1,(a,c)=>{const t=lerp(t0,t1,a/NG),p=at(t,rg);return [[p[0],c?Y0+h:Y0-0.3,p[1]],[t*rg/1.5,c?h/1.0:0],c?K.glassF:K.glass];});}
+  {const NG=24,rg=13.2,t0=153*D2R,t1=207*D2R,h=6.2;grid(NG,1,(a,c)=>{const t=lerp(t0,t1,a/NG),p=at(t,rg);return [[p[0],c?Y0+h:Y0-0.3,p[1]],[t*rg/1.5,c?h/1.0:0],c?K.glassF:K.glass];});}
   const shellGeo=toGeo(SHL);
   /* 무대 조명: 캐노피 밑 등기구(등 머리 메시) + 빛줄기, 바닥 빛 웅덩이(가산 혼합 메시 하나) */
   const BM2=Acc();const FIX=[[-24,7.4,"#ffe2a8"],[-8,7.0,"#ff7ad1"],[8,7.0,"#7ad8ff"],[24,7.4,"#ffe2a8"]];
@@ -169,9 +169,9 @@ function build(){
       tri(BM2,[tg[0],yS,tg[1]],b0,b1,UVG,UVG,UVG,[c.map(v=>v*0.55),[0,0,0],[0,0,0]]);}}
   /* 재질, 메시 */
   const env=()=>(window.Render&&Render.envMap)||G.scene.environment||null;
-  const SHM=new T.MeshStandardMaterial({color:"#e9edf2",map:panelTex(),vertexColors:true,metalness:env()?0.5:0.25,roughness:0.4,envMapIntensity:1.2,emissive:"#3a3e44",side:T.DoubleSide});
+  const SHM=new T.MeshStandardMaterial({color:"#eef1f5",map:panelTex(),vertexColors:true,metalness:env()?0.45:0.2,roughness:0.38,envMapIntensity:1.3,emissive:"#5a5f66",side:T.DoubleSide});
   if(window.Render&&Render.envMap)SHM.envMap=Render.envMap;
-  addEventListener("gwanak:env",e=>{const m=e&&e.detail&&e.detail.envMap;if(m){SHM.envMap=m;SHM.metalness=0.5;SHM.needsUpdate=true;}});
+  addEventListener("gwanak:env",e=>{const m=e&&e.detail&&e.detail.envMap;if(m){SHM.envMap=m;SHM.metalness=0.45;SHM.needsUpdate=true;}});
   const STM=new T.MeshLambertMaterial({color:"#ffffff",map:stoneTex(),vertexColors:true,side:T.DoubleSide});
   const LHM=new T.MeshBasicMaterial({color:"#d6d6cf",vertexColors:true});
   const BMM=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.5,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false});

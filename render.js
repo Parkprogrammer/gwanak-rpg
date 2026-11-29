@@ -40,12 +40,12 @@ if(API.off)return;
 
 /* ───────── 1) 안개 셰이더 조각: 높이 안개 + 대기 원근 (모든 내장 재질에 적용, 재질이 컴파일되기 전에 붙어야 한다) ─────────
    uniform 값은 일반 객체({x,y,z})로 두어 재질마다 복제되지 않고 하나를 공유한다(three 의 cloneUniforms 는 Vector 만 복제). */
-const FA={x:0,y:0.00028,z:1/170,w:0},FB={x:0,y:1,z:0,w:0},FH={x:0.7,y:0.8,z:0.9},FS={x:1,y:0.8,z:0.6};
-API.fogUniforms={gwFogA:FA,gwFogB:FB,gwHaze:FH,gwSunHaze:FS};
+const CA={x:0,y:0,z:0,w:0.3},FA={x:0,y:0.00028,z:1/170,w:0},FB={x:0,y:1,z:0,w:0},FH={x:0.7,y:0.8,z:0.9},FS={x:1,y:0.8,z:0.6};
+API.fogUniforms={gwFogA:FA,gwFogB:FB,gwHaze:FH,gwSunHaze:FS,gwCloudA:CA};
 {const C=T.ShaderChunk;
   C.fog_pars_vertex="#ifdef USE_FOG\n\tvarying float vFogDepth;\n\tvarying vec3 vFogW;\n#endif";
   C.fog_vertex="#ifdef USE_FOG\n\tvFogDepth = - mvPosition.z;\n\tvFogW = vec3( dot( viewMatrix[0].xyz, mvPosition.xyz ), dot( viewMatrix[1].xyz, mvPosition.xyz ), dot( viewMatrix[2].xyz, mvPosition.xyz ) );\n#endif";
-  C.fog_pars_fragment="#ifdef USE_FOG\n\tuniform vec3 fogColor;\n\tvarying float vFogDepth;\n\tvarying vec3 vFogW;\n\tuniform vec4 gwFogA;\n\tuniform vec4 gwFogB;\n\tuniform vec3 gwHaze;\n\tuniform vec3 gwSunHaze;\n\t#ifdef FOG_EXP2\n\t\tuniform float fogDensity;\n\t#else\n\t\tuniform float fogNear;\n\t\tuniform float fogFar;\n\t#endif\n#endif";
+  C.fog_pars_fragment="#ifdef USE_FOG\n\tuniform vec3 fogColor;\n\tvarying float vFogDepth;\n\tvarying vec3 vFogW;\n\tuniform vec4 gwFogA;\n\tuniform vec4 gwFogB;\n\tuniform vec3 gwHaze;\n\tuniform vec3 gwSunHaze;\n\tuniform vec4 gwCloudA;\n\tfloat gwH21( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }\n\tfloat gwVN( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( gwH21( i ), gwH21( i + vec2( 1, 0 ) ), f.x ), mix( gwH21( i + vec2( 0, 1 ) ), gwH21( i + vec2( 1, 1 ) ), f.x ), f.y ); }\n\tfloat gwCloudShadow( vec3 wp ) {\n\t\tif ( gwCloudA.x < 0.01 || gwFogB.y < 0.05 ) return 1.0;\n\t\tvec2 uv = ( wp.xz + gwFogB.xz / gwFogB.y * ( 1200.0 - wp.y ) ) * 0.002 + gwCloudA.yz;\n\t\tvec2 p1 = uv * 2.03 + vec2( 1.7, 9.2 ); vec2 p2 = p1 * 2.03 + vec2( 1.7, 9.2 );\n\t\tfloat n = 0.5 * gwVN( uv ) + 0.25 * gwVN( p1 ) + 0.125 * gwVN( p2 ) + 0.03;\n\t\treturn 1.0 - gwCloudA.x * smoothstep( 1.0 - gwCloudA.w - 0.12, 1.0 - gwCloudA.w + 0.28, n );\n\t}\n\t#ifdef FOG_EXP2\n\t\tuniform float fogDensity;\n\t#else\n\t\tuniform float fogNear;\n\t\tuniform float fogFar;\n\t#endif\n#endif";
   C.fog_fragment=`#ifdef USE_FOG
 	#ifdef FOG_EXP2
 		float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );
@@ -66,15 +66,16 @@ API.fogUniforms={gwFogA:FA,gwFogB:FB,gwHaze:FH,gwSunHaze:FS};
 	}
 	gl_FragColor.rgb = mix( gl_FragColor.rgb, gwFC, fogFactor );
 #endif`;
-  const add=u=>{u.gwFogA={value:FA};u.gwFogB={value:FB};u.gwHaze={value:FH};u.gwSunHaze={value:FS};};
+  C.lights_fragment_begin=C.lights_fragment_begin.replace("getDirectionalLightInfo( directionalLight, directLight );","getDirectionalLightInfo( directionalLight, directLight );\n\t\t#ifdef USE_FOG\n\t\tdirectLight.color *= gwCloudShadow( cameraPosition + vFogW );\n\t\t#endif");
+  const add=u=>{u.gwCloudA={value:CA};u.gwFogA={value:FA};u.gwFogB={value:FB};u.gwHaze={value:FH};u.gwSunHaze={value:FS};};
   add(T.UniformsLib.fog);for(const k in T.ShaderLib){const u=T.ShaderLib[k].uniforms;if(u&&u.fogColor)add(u);}}
 
 /* ───────── 2) 품질 단계 ───────── */
 const DPR=window.devicePixelRatio||1;
 const TIERS={
-  low: {pr:Math.min(DPR,1),   shadow:1024,soft:false,shadowR:80, shadowEvery:2,post:false,grass:0,  oct:2,snow:700, treeRecv:false},
-  mid: {pr:Math.min(DPR,1.5), shadow:2048,soft:true, shadowR:115,shadowEvery:1,post:false,grass:0,  oct:3,snow:1600,treeRecv:true},
-  high:{pr:Math.min(DPR,2),   shadow:2048,soft:true, shadowR:150,shadowEvery:1,post:true, grass:1,  oct:4,snow:3000,treeRecv:true}};
+  low: {pr:Math.min(DPR,1),   shadow:1024,soft:false,shadowR:80, shadowEvery:2,post:false,grass:0,  oct:2,snow:700, treeRecv:false,cloudSh:0,  ao:false,near:160,env:64},
+  mid: {pr:Math.min(DPR,1.5), shadow:2048,soft:true, shadowR:115,shadowEvery:1,post:false,grass:0,  oct:3,snow:1600,treeRecv:true,cloudSh:0.5,ao:true, near:240,env:128},
+  high:{pr:Math.min(DPR,2),   shadow:2048,soft:true, shadowR:150,shadowEvery:1,post:true, grass:1,  oct:4,snow:3000,treeRecv:true,cloudSh:0.55,ao:true,near:340,env:128}};
 const ORDER=["low","mid","high"];
 let saved={};try{saved=JSON.parse(localStorage.getItem(LS)||"{}")||{};}catch(e){}
 API.mode=TIERS[QG]?QG:(saved.mode&&(saved.mode==="auto"||TIERS[saved.mode])?saved.mode:"auto");
@@ -139,7 +140,7 @@ const KEYS=[
   [70, "#2f6cc4","#a0c0e4","#e2eaf2","#fff8ee",2.95,"#dbe9ff","#707b58",0.9,0.95,0.25]];
 const KC=KEYS.map(k=>k.map(v=>typeof v==="string"?new T.Color(v):v));
 // 색보정(높음 후처리): [고도, 그림자 색조, 밝은 곳 색조, 채도, 대비, 블룸]
-const GRADE=[[-18,"#c4d0ff","#d8dcff",0.78,1.02,0.55],[-4,"#c8c4ff","#ffd2b4",0.92,1.03,0.4],[1,"#c9c8ff","#ffd6a8",1.08,1.05,0.3],[6,"#dcdcf6","#ffe6c4",1.1,1.05,0.2],[20,"#f2f6ff","#fffaf0",1.16,1.08,0.1],[70,"#f4f8ff","#fffcf6",1.15,1.08,0.1]];
+const GRADE=[[-18,"#b4c6ff","#ffe4c4",0.84,1.05,0.5],[-4,"#b2b8ff","#ffcc9a",0.96,1.06,0.4],[1,"#c0bcff","#ffcb92",1.14,1.07,0.32],[6,"#d4d8f4","#ffdfb0",1.15,1.07,0.2],[20,"#f2f6ff","#fffaf0",1.16,1.08,0.1],[70,"#f4f8ff","#fffcf6",1.15,1.08,0.1]];
 const GC=GRADE.map(k=>k.map(v=>typeof v==="string"?new T.Color(v):v));
 const tc=[new T.Color(),new T.Color(),new T.Color(),new T.Color(),new T.Color(),new T.Color()];
 function sample(tab,deg,i,out){let a=tab[0],b=tab[tab.length-1];if(deg<=a[0])a=b=tab[0];else if(deg>=b[0])a=b;else for(let j=1;j<tab.length;j++){if(deg<=tab[j][0]){a=tab[j-1];b=tab[j];break;}}
@@ -216,7 +217,7 @@ function patchTreeMat(m){if(!m||m.userData.gwTree)return;m.userData.gwTree=1;con
 let DEPTH_TREE=null;
 function treeDepth(){if(DEPTH_TREE)return DEPTH_TREE;DEPTH_TREE=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});patchTreeMat(DEPTH_TREE);return DEPTH_TREE;}
 const TREES={meshes:[],geo:""};
-function findTrees(){const c=[];G.scene.traverse(o=>{if(o.isInstancedMesh&&o.instanceColor&&o.count>300&&o.castShadow&&!o.userData.gwGrass)c.push(o);});c.sort((a,b)=>b.count-a.count);return c.slice(0,2);}
+function findTrees(){const c=[];G.scene.traverse(o=>{if(o.isInstancedMesh&&o.instanceColor&&o.count>300&&o.castShadow&&!o.userData.gwGrass&&!o.userData.gwImp)c.push(o);});c.sort((a,b)=>b.count-a.count);return c.slice(0,2);}
 function treeTick(){const t=findTrees();const key=t.map(m=>m.geometry.uuid+m.material.uuid).join();if(key===TREES.geo)return;TREES.geo=key;TREES.meshes=t;
   for(const m of t){patchTreeMat(m.material);m.customDepthMaterial=treeDepth();m.receiveShadow=P.treeRecv;}}
 
@@ -291,13 +292,106 @@ function pointsTick(){for(const o of G.scene.children)if(o.isPoints&&!o.frustumC
 
 /* 하늘 환경맵: 하늘 돔만 있는 작은 장면을 PMREM 으로 구워 scene.environment 에 둔다(해 고도 2°·날씨가 바뀔 때만, 최소 4초 간격).
    MeshStandard/Physical 재질(건물 유리·물·차 등)이 하늘을 반사한다. 지금 본체 재질은 Lambert 라 영향 없음. 공개 API: window.Render.envMap */
-const ENV={pm:null,rt:null,scene:null,key:"",t:0,n:0};
+const ENV={pm:null,rt:null,scene:null,cube:null,cam:null,size:0,key:"",t:0,n:0};
 function envTick(now,deg,k){if(!R||!SKY)return;const key=Math.round(deg/2)+"|"+Math.round(k*5)+"|"+(tier||"");if(key===ENV.key||now-ENV.t<4000)return;ENV.key=key;ENV.t=now;
-  try{if(!ENV.pm){ENV.pm=new T.PMREMGenerator(R);ENV.scene=new T.Scene();const m=new T.Mesh(new T.SphereGeometry(100,32,16),SKY);ENV.scene.add(m);}
-    const old=ENV.rt;const ac=R.toneMapping;ENV.rt=ENV.pm.fromScene(ENV.scene,0,1,1000);
+  try{if(!ENV.pm){ENV.pm=new T.PMREMGenerator(R);ENV.scene=new T.Scene();const m=new T.Mesh(new T.SphereGeometry(100,32,16),SKY);ENV.scene.add(m);
+      // 지평선 아래는 땅·건물 색: 벽(수직면)의 반사는 대부분 아래를 향하므로 하늘색이면 벽이 파랗게 뜬다
+      ENV.gnd=new T.Mesh(new T.CircleGeometry(95,24),new T.MeshBasicMaterial({color:0x555348,side:T.DoubleSide,fog:false,toneMapped:false}));ENV.gnd.rotation.x=-Math.PI/2;ENV.gnd.position.y=-3;ENV.scene.add(ENV.gnd);}
+    {const dk=API._sky?API._sky.day:1;ENV.gnd.material.color.set("#6a675a").multiplyScalar(0.06+0.5*dk*(1-0.4*k));}
+    if(!ENV.cube||ENV.size!==P.env){if(ENV.cube)ENV.cube.dispose();ENV.size=P.env;
+      ENV.cube=new T.WebGLCubeRenderTarget(P.env,{type:postSupported()?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:false});ENV.cam=new T.CubeCamera(1,1000,ENV.cube);
+      RENDER.envCube=ENV.cube.texture;}
+    ENV.cam.update(R,ENV.scene);
+    const old=ENV.rt;ENV.rt=ENV.pm.fromCubemap(ENV.cube.texture);
     G.scene.environment=ENV.rt.texture;RENDER.envMap=ENV.rt.texture;if(old)old.dispose();ENV.n++;
     try{dispatchEvent(new CustomEvent("gwanak:env",{detail:{envMap:ENV.rt.texture}}));}catch(e){}}catch(e){if(ST.errors++<3)console.warn("[render] env",e);ENV.t=now+60000;}}
-const RENDER=window.Render={envMap:null,get tier(){return API.tier},sky:()=>API.sky&&API.sky()};
+const RENDER=window.Render={envMap:null,envCube:null,get tier(){return API.tier},sky:()=>API.sky&&API.sky()};
+
+/* ───────── 2차(2026-11-29): 반사 연결·젖은 길·접지 AO·먼 나무 임포스터 ───────── */
+// 반사: 다른 모듈 재질은 직접 고치지 않고 표식으로 찾아 환경맵만 연결한다(Lambert 는 큐브 텍스처만 받으므로 envCube)
+const REF={mats:new Set(),road:[],carClone:new Map(),water:new Set(),wet:0,n:0};
+function refTick(){const cube=RENDER.envCube;if(!cube)return;for(const m of REF.mats)if(m.envMap!==cube){m.envMap=cube;m.needsUpdate=true;}
+  const link=(m,refl)=>{if(m.envMap!==cube){const first=!m.envMap||!m.envMap.isCubeTexture&&!m.envMap.isRenderTargetTexture;m.envMap=cube;m.combine=T.MixOperation;if(refl!=null)m.reflectivity=refl;if(first||true)m.needsUpdate=true;}REF.mats.add(m);};
+  G.scene.traverse(o=>{const ms=o.material;if(!ms)return;for(const m of Array.isArray(ms)?ms:[ms]){if(!m)continue;
+    // 건물 유리·창(buildings.js 의 고정 하늘 그림 → 실제 시간대 하늘)
+    if(m.envMap&&m.envMap.isCanvasTexture&&m.envMap.mapping===T.EquirectangularReflectionMapping){link(m,null);continue;}
+    // 자하연·공대폭포 연못(landmarks.js 물 셰이더): 반사 방향의 하늘 그라데이션
+    if(m.isShaderMaterial&&m.uniforms&&m.uniforms.uDeep&&m.uniforms.uSky&&!m.userData.gwWater)patchWater(m);
+    // 젖은 길(roads.js 아스팔트·보도블록)
+    if(m.isMeshLambertMaterial&&!m.userData.gwRoad&&m.map&&m.map.image&&/asphalt|paver/.test(m.map.image.src||m.map.image.currentSrc||"")){m.userData.gwRoad=/asphalt/.test(m.map.image.src)?0.38:0.2;m.userData.gwBase=m.color.clone();REF.road.push(m);}}});
+  for(const m of REF.road)link(m,0);
+  // 차량(assets.js traffic): 공유 재질은 복제본에만 반사를 준다(벤치·가로등은 그대로)
+  const A=window.ASSETS;if(A&&A.traffic)for(const t of A.traffic){const o=t&&t.o;if(!o||!o.traverse)continue;o.traverse(c=>{if(!c.isMesh||!c.material||Array.isArray(c.material))return;const m=c.material;
+    if(m.isMeshStandardMaterial||m.userData.gwCar)return;if(!m.isMeshLambertMaterial&&!m.isMeshPhongMaterial)return;let cl=REF.carClone.get(m);if(!cl){cl=m.clone();cl.userData.gwCar=1;REF.carClone.set(m,cl);}link(cl,0.2);c.material=cl;});}
+  REF.n=REF.mats.size;}
+function patchWater(m){m.userData.gwWater=1;REF.water.add(m);const prev=m.onBeforeCompile;
+  m.onBeforeCompile=function(sh,r){if(prev&&prev!==T.Material.prototype.onBeforeCompile)prev.call(this,sh,r);sh.uniforms.gwTop=SKYU.top;sh.uniforms.gwHor=SKYU.hor;sh.uniforms.gwSunHazeW=SU.uSunHaze;sh.uniforms.gwScatW=SU.uScat;sh.uniforms.gwSunDirW=SKYU.sunDir;
+    const a="vec3 col=mix(uDeep*(0.35+0.65*uSunI),uSky,fr);";if(sh.fragmentShader.indexOf(a)<0)return;
+    sh.fragmentShader="uniform vec3 gwTop,gwHor,gwSunHazeW,gwSunDirW;uniform float gwScatW;\n"+sh.fragmentShader.replace(a,"vec3 gwR=reflect(-v,n);float gwRy=max(gwR.y,0.0);vec3 gwHz=mix(gwHor,gwSunHazeW,gwScatW*pow(max(dot(gwR,gwSunDirW),0.0),6.0));vec3 gwSkyR=mix(gwHz,gwTop,pow(gwRy,0.48));vec3 col=mix(uDeep*(0.35+0.65*uSunI),gwSkyR,fr);");};
+  const pk=m.customProgramCacheKey;m.customProgramCacheKey=function(){return (pk?pk.call(this):"")+"|gwWater";};m.needsUpdate=true;}
+function wetStep(rdt,k){if(window.Roads&&Roads.setWet)return;/* 도로 2차(roads.js)가 젖은 노면을 맡음 */REF.wet+=(k>0.05?Math.min(1,k*1.3)-REF.wet:-REF.wet)*Math.min(1,rdt*(k>0.05?0.25:0.012));const w=REF.wet;
+  for(const m of REF.road){m.reflectivity=m.userData.gwRoad*w;m.color.copy(m.userData.gwBase).multiplyScalar(1-0.32*w);}}
+
+// 접지 AO(보통·높음): 건물 외곽선 바깥 3.2m 띠를 지면에 깔아 벽 밑을 어둡게. 메시 하나, 멀면 사라짐
+const AO={mesh:null,key:""};
+function aoBuild(){const B=G.B||[];const pos=[],col=[],idx=[];let v=0;const W=3.2,A0=0.5;
+  for(const b of B){if(b.collapsed||!b.p||b.p.length<3)continue;let p=b.p;if(p.length>3&&p[0][0]===p[p.length-1][0]&&p[0][1]===p[p.length-1][1])p=p.slice(0,-1);const n=p.length;if(n<3||n>200)continue;
+    let ar=0;for(let i=0;i<n;i++){const a=p[i],c=p[(i+1)%n];ar+=a[0]*c[1]-c[0]*a[1];}const sg=ar>0?-1:1;
+    const nrm=[];for(let i=0;i<n;i++){const a=p[i],c=p[(i+1)%n];const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz)||1;nrm.push([dz/L*sg,-dx/L*sg]);}
+    const v0=v;for(let i=0;i<n;i++){const a=nrm[(i+n-1)%n],c=nrm[i];let mx=a[0]+c[0],mz=a[1]+c[1];const L=Math.hypot(mx,mz)||1;mx/=L;mz/=L;const dt=Math.max(0.5,mx*c[0]+mz*c[1]);const ox=mx/dt*W,oz=mz/dt*W;
+      const x=p[i][0],z=p[i][1];pos.push(x,G.hAt(x,z)+0.09,z,x+ox,G.hAt(x+ox,z+oz)+0.09,z+oz);col.push(0,0,0,A0,0,0,0,0);v+=2;}
+    for(let i=0;i<n;i++){const a=v0+i*2,c=v0+((i+1)%n)*2;idx.push(a,a+1,c+1,a,c+1,c);}}
+  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("color",new T.Float32BufferAttribute(col,4));g.setIndex(idx);g.computeBoundingSphere();return g;}
+function aoTick(){const on=P.ao&&G.B;if(!on){if(AO.mesh)AO.mesh.visible=false;return;}
+  const key=G.B.filter(b=>b.collapsed).length+"";if(!AO.mesh){const m=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
+      m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace("#include <fog_fragment>","#ifdef USE_FOG\n gl_FragColor.a *= 1.0 - smoothstep( 160.0, 420.0, vFogDepth );\n#endif");};m.customProgramCacheKey=()=>"gwAO";
+      AO.mesh=new T.Mesh(aoBuild(),m);AO.mesh.renderOrder=1;AO.mesh.frustumCulled=false;AO.mesh.userData.gwAO=1;G.scene.add(AO.mesh);AO.key=key;}
+  else if(key!==AO.key){AO.key=key;AO.mesh.geometry.dispose();AO.mesh.geometry=aoBuild();}
+  AO.mesh.visible=!(G.P&&G.P.inside);}
+
+// 먼 나무 임포스터: 원래 나무 InstancedMesh 둘은 숨기고(계절 색·도로가 숨긴 나무는 원본에서 계속 읽음),
+// 가까운 나무만 원래 모양으로(복사본), 먼 나무는 한 번 구운 그림을 붙인 십자 판 두 장(정점 8개)으로 그린다
+const IMP={on:false,list:[],cx:1e9,cz:1e9,R:0,uNear:{value:new T.Vector4(0,0,0,0)},tried:0};
+// 두 나무 모양을 아틀라스 한 장(왼쪽 반·오른쪽 반)에 굽는다 → 먼 나무 전부를 그리기 호출 하나로
+function bakeAtlas(geos){const S=128,H=256,rt=new T.WebGLRenderTarget(S*geos.length,H,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});rt.texture.colorSpace=T.SRGBColorSpace;
+  const cc=R.getClearColor(new T.Color()),ca=R.getClearAlpha();R.setRenderTarget(rt);R.setClearColor(0x2c3a24,0);R.clear();const out=[];
+  geos.forEach((geo,i)=>{geo.computeBoundingBox();const bb=geo.boundingBox;const w=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z),h=bb.max.y-bb.min.y;
+    const sc=new T.Scene(),mat=new T.MeshLambertMaterial({vertexColors:true}),dl=new T.DirectionalLight(0xffffff,1.2);dl.position.set(0.4,1,1);sc.add(new T.Mesh(geo,mat),new T.AmbientLight(0xffffff,2.2),dl);
+    const cam=new T.OrthographicCamera(-w/2,w/2,h,0,-100,100);cam.position.set(0,0,10);cam.lookAt(0,0,0);
+    rt.viewport.set(i*S,0,S,H);rt.scissor.set(i*S,0,S,H);rt.scissorTest=true;R.setRenderTarget(rt);PREV(sc,cam);mat.dispose();out.push({w,h,u:i/geos.length});});
+  rt.scissorTest=false;rt.viewport.set(0,0,S*geos.length,H);R.setRenderTarget(null);R.setClearColor(cc,ca);return {tex:rt.texture,rt,cells:out,du:1/geos.length};}
+function crossGeo(){const g=new T.BufferGeometry();const P_=[-.5,0,0,.5,0,0,.5,1,0,-.5,1,0, 0,0,-.5,0,0,.5,0,1,.5,0,1,-.5];const UV=[0,0,1,0,1,1,0,1,0,0,1,0,1,1,0,1];
+  g.setAttribute("position",new T.Float32BufferAttribute(P_,3));g.setAttribute("uv",new T.Float32BufferAttribute(UV,2));g.setAttribute("normal",new T.Float32BufferAttribute(new Array(24).fill(0).map((_,i)=>i%3===1?1:0),3));g.setIndex([0,1,2,0,2,3,4,5,6,4,6,7]);return g;}
+function impInit(){if(IMP.on||IMP.tried>60)return;IMP.tried++;const t=findTrees();if(t.length<2)return;for(const o of t)if(!o.geometry.attributes.color)return;// Kenney 교체 뒤에만
+  if(window.Roads&&!Roads.ready&&!Roads.off&&IMP.tried<40)return;
+  const at=bakeAtlas(t.map(o=>o.geometry));IMP.atlas=at;const fm=new T.MeshLambertMaterial({map:at.tex,alphaTest:0.45,side:T.DoubleSide});
+  fm.onBeforeCompile=sh=>{sh.uniforms.gwNear=IMP.uNear;sh.uniforms.gwDU={value:at.du};
+    sh.vertexShader="uniform vec4 gwNear;\nuniform float gwDU;\nattribute vec4 gwC;\nvarying vec3 vGwC;\n"+sh.vertexShader.replace("#include <uv_vertex>","#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv.x = vMapUv.x * gwDU + gwC.w;\n#endif").replace("#include <begin_vertex>","#include <begin_vertex>\nvGwC = gwC.rgb;\n#ifdef USE_INSTANCING\nif ( distance( instanceMatrix[3].xz, gwNear.xz ) < gwNear.w ) transformed *= 0.0;\n#endif");
+    sh.fragmentShader="varying vec3 vGwC;\n"+sh.fragmentShader.replace("#include <color_fragment>","#include <color_fragment>\ndiffuseColor.rgb *= vGwC;");};fm.customProgramCacheKey=()=>"gwImp";
+  let N=0;for(const o of t)N+=o.count;const far=new T.InstancedMesh(crossGeo(),fm,N);far.geometry.setAttribute("gwC",new T.InstancedBufferAttribute(new Float32Array(N*4).fill(1),4));
+  far.frustumCulled=false;far.castShadow=false;far.receiveShadow=false;far.userData.gwImp=1;G.scene.add(far);IMP.far=far;
+  let off=0;t.forEach((o,i)=>{const near=new T.InstancedMesh(o.geometry,o.material,Math.min(o.count,MOBILE?900:2600));near.count=0;near.instanceColor=new T.InstancedBufferAttribute(new Float32Array(near.instanceMatrix.count*3),3);
+    near.castShadow=true;near.receiveShadow=P.treeRecv;near.customDepthMaterial=treeDepth();near.frustumCulled=false;near.userData.gwImp=1;
+    o.visible=false;G.scene.add(near);const c=at.cells[i];IMP.list.push({o,far,near,off,cell:c,size:new T.Matrix4().makeScale(c.w,c.h,c.w),mv:-1,cv:-1});off+=o.count;});
+  IMP.on=true;IMP.R=0;}
+// 먼 판 복사: 원본 행렬 × (나무 폭·높이) 크기, 색 + 아틀라스 칸
+const _m4=new T.Matrix4();
+function impCopyFar(L){const src=L.o.instanceMatrix.array,dst=L.far.instanceMatrix.array,cs=L.o.instanceColor?L.o.instanceColor.array:null,ga=L.far.geometry.attributes.gwC,gc=ga.array;
+  for(let i=0;i<L.o.count;i++){const k=L.off+i;_m4.fromArray(src,i*16).multiply(L.size);_m4.toArray(dst,k*16);gc[k*4]=cs?cs[i*3]:1;gc[k*4+1]=cs?cs[i*3+1]:1;gc[k*4+2]=cs?cs[i*3+2]:1;gc[k*4+3]=L.cell.u;}
+  L.far.instanceMatrix.needsUpdate=true;ga.needsUpdate=true;}
+function impTick(force){if(!IMP.on)return;const c=G.camera.position,p=G.P;const cx=(c.x+p.x)/2,cz=(c.z+p.z)/2;const R_=P.near;
+  let dirty=force||R_!==IMP.R||Math.hypot(cx-IMP.cx,cz-IMP.cz)>14;
+  for(const L of IMP.list){if(L.o.instanceMatrix.version!==L.mv||(L.o.instanceColor&&L.o.instanceColor.version!==L.cv)){dirty=true;impCopyFar(L);L.mv=L.o.instanceMatrix.version;if(L.o.instanceColor)L.cv=L.o.instanceColor.version;}
+    L.o.visible=false;}
+  if(!dirty)return;IMP.cx=cx;IMP.cz=cz;IMP.R=R_;
+  // 가까운 나무가 복사본 용량을 넘으면 반경을 줄여 구멍이 나지 않게(먼 판과 같은 반경을 쓴다)
+  let Rr=R_;for(let pass=0;pass<3;pass++){let worst=0;const R2=Rr*Rr;for(const L of IMP.list){const src=L.o.instanceMatrix.array;let c=0;for(let i=0;i<L.o.count;i++){const j=i*16,dx=src[j+12]-cx,dz=src[j+14]-cz;if(dx*dx+dz*dz<R2)c++;}worst=Math.max(worst,c/L.near.instanceMatrix.count);}
+    if(worst<=1)break;Rr*=Math.sqrt(1/worst)*0.95;}
+  IMP.Rr=Rr;IMP.uNear.value.set(cx,0,cz,Rr);const R2=Rr*Rr;
+  for(const L of IMP.list){const src=L.o.instanceMatrix.array,cs=L.o.instanceColor?L.o.instanceColor.array:null,dm=L.near.instanceMatrix.array,dc=L.near.instanceColor.array,cap=L.near.instanceMatrix.count;let n=0;
+    for(let i=0;i<L.o.count&&n<cap;i++){const j=i*16;const dx=src[j+12]-cx,dz=src[j+14]-cz;if(dx*dx+dz*dz>=R2)continue;if(src[j]===0&&src[j+5]===0&&src[j+10]===0)continue;
+      dm.set(src.subarray(j,j+16),n*16);if(cs)dc.set(cs.subarray(i*3,i*3+3),n*3);else dc.fill(1,n*3,n*3+3);n++;}
+    L.near.count=n;L.near.instanceMatrix.needsUpdate=true;L.near.instanceColor.needsUpdate=true;L.near.receiveShadow=P.treeRecv;}}
 
 /* ───────── 10) 품질 적용 ───────── */
 function eachMat(fn){G.scene.traverse(o=>{const m=o.material;if(!m)return;if(Array.isArray(m))m.forEach(fn);else fn(m);});}
@@ -308,7 +402,7 @@ function setTier(t,why){if(!TIERS[t]||t===tier)return;const old=tier?TIERS[tier]
   R.shadowMap.autoUpdate=P.shadowEvery===1;R.shadowMap.needsUpdate=true;
   SU.uOct.value=P.oct;snowInit(P.snow);for(const m of TREES.meshes)m.receiveShadow=P.treeRecv;
   if(!P.post&&PP.rt){for(const k of ["rt","b1","b2","b3","b4"])if(PP[k]){PP[k].dispose();PP[k]=null;}PP.w=0;}
-  grassTick(true);
+  grassTick(true);try{impTick(true);aoTick();}catch(e){}
   try{dispatchEvent(new CustomEvent("gwanak:gfx",{detail:{tier:t,mode:API.mode}}));}catch(e){}}
 API.set=function(mode){if(mode!=="auto"&&!TIERS[mode])return;API.mode=mode;try{localStorage.setItem(LS,JSON.stringify({mode}));}catch(e){}
   if(!R)return;if(mode==="auto"){AUTO.t0=performance.now();AUTO.lock=false;AUTO.samples=[];setTier(MOBILE?"low":"mid","auto");}else setTier(mode,"user");};
@@ -381,6 +475,8 @@ function update(cam){const now=performance.now(),rdt=Math.min(0.1,(now-lastT)/10
   const C=M_COMP.uniforms;C.uExp.value=ex;sample(GC,deg,1,C.uShTint.value);sample(GC,deg,2,C.uHiTint.value);C.uSat.value=sample(GC,deg,3)*(1-0.22*k);C.uCon.value=sample(GC,deg,4);
   C.uBloom.value=sample(GC,deg,5)+0.15*k*night;C.uFlash.value=fl*0.8;C.uVig.value=0.3;
   if(k>0.01){C.uShTint.value.lerp(cA.set("#e4ecf4"),k*0.6);C.uHiTint.value.lerp(cA.set("#eef2f6"),k*0.6);}
+  CA.x=P.cloudSh*sstep(2,12,deg)*(1-k)*sstep(0.05,0.25,cov);CA.y=cloudOff[0];CA.z=cloudOff[1];CA.w=cov;
+  wetStep(rdt,k);
   API._sky={deg,mdeg,k,day,night};envTick(now,deg,k);}
 
 /* ───────── 12) 붙이기 ───────── */
@@ -401,8 +497,8 @@ function install(g){G=g;R=g.renderer;
     return inner.call(R,scene,cam);};
   AUTO.t0=performance.now();
   const start=forced?QG:(API.mode==="auto"?(MOBILE?"low":"mid"):API.mode);setTier(start,forced?"url":API.mode==="auto"?"auto":"user");
-  setInterval(()=>{try{treeTick();grassTick(false);pointsTick();}catch(e){if(ST.errors++<5)console.warn("[render] tick",e);}},500);treeTick();
-  API.stats=()=>({mode:API.mode,tier,pr:R.getPixelRatio(),fps:ST.fps,shadow:P.shadow,post:!!(P.post&&PP.ok),postMs:Math.round(ST.postMs*10)/10,grass:GR.n,trees:TREES.meshes.length,lampPools:POOL.mesh?POOL.mesh.count:0,env:ENV.n,auto:AUTO.samples.slice(-5),why:ST.why,errors:ST.errors,sky:API._sky&&{deg:+API._sky.deg.toFixed(1),moon:+API._sky.mdeg.toFixed(1),rain:+API._sky.k.toFixed(2)}});
+  setInterval(()=>{try{treeTick();grassTick(false);pointsTick();impInit();impTick(false);aoTick();if(frameN%4===0||!REF.n)refTick();}catch(e){if(ST.errors++<5)console.warn("[render] tick",e);}},500);treeTick();
+  API.stats=()=>({mode:API.mode,tier,pr:R.getPixelRatio(),fps:ST.fps,shadow:P.shadow,post:!!(P.post&&PP.ok),postMs:Math.round(ST.postMs*10)/10,grass:GR.n,trees:TREES.meshes.length,lampPools:POOL.mesh?POOL.mesh.count:0,env:ENV.n,refl:REF.n,wet:+REF.wet.toFixed(2),ao:!!(AO.mesh&&AO.mesh.visible),nearTrees:IMP.list.map(L=>L.near.count),impostor:IMP.on,auto:AUTO.samples.slice(-5),why:ST.why,errors:ST.errors,sky:API._sky&&{deg:+API._sky.deg.toFixed(1),moon:+API._sky.mdeg.toFixed(1),rain:+API._sky.k.toFixed(2)}});
   API.sky=()=>({top:SKYU.top.value.clone(),horizon:SKYU.hor.value.clone(),sunHaze:SU.uSunHaze.value.clone(),sunDir:SKYU.sunDir.value.clone(),fog:FA});
   API.TIERS=TIERS;API.ready=true;}
 (function wait(n){const g=window.__g;if(g&&g.renderer&&g.scene&&g.camera&&g.skyDome&&g.P&&g.hourOf){try{install(g);}catch(e){console.warn("[render] install",e);API.ready=true;API.error=String(e);}}else if(n<1200)setTimeout(()=>wait(n+1),50);})(0);

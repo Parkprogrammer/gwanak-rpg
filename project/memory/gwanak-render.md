@@ -37,9 +37,21 @@ metadata:
 - `cd 저장소 && NODE_PATH=/opt/node22/lib/node_modules flock /tmp/pw.lock node tests/run.js tests/gfxshots.js /tmp/gfx` — GFXS=0,high VIEWS=south,lawn,gate TIMES=morning,noon,dusk,night EXTRA=1(근접·비·눈). 파일 <gfx>_<view>_<time>.png. 한 페이지 로드 ~100초, 장면당 ~3.5초+렌더.
 - 화면의 큰 분홍/흰 점은 tour.js 계절 입자(이 모듈 아님).
 
+## 2차 (2026-11-29, 코디네이터 요청: 실사 품질·성능 예산)
+- 환경맵: 하늘 장면을 WebGLCubeRenderTarget(낮음 64·보통/높음 128, half float)에 CubeCamera 로 굽고 PMREM 은 fromCubemap 으로. **window.Render.envCube**(Lambert·Phong 용 — Lambert 는 큐브만 받음, PMREM CubeUV 를 주면 반사가 0) / **window.Render.envMap**(PMREM, Standard·Physical 용, scene.environment). 둘 다 해 고도 2°·비·품질 변화 때만, 최소 4초 간격.
+- 환경 장면에는 하늘 돔 + 지평선 아래 땅색 원판(낮 밝기 따라). 없으면 수직 벽의 반사(대부분 아래를 향함)가 하늘색이 되어 벽돌 벽이 파랗게 뜬다(1회 확인).
+- 반사 연결(refTick, 2초쯤마다 씬 훑기): buildings.js 의 고정 하늘 그림(CanvasTexture equirect) envMap → envCube 로 바꿔 유리가 실제 시간대 하늘(노을·밤)을 비춤. landmarks.js 물 셰이더(uDeep·uSky uniform 표식)는 onBeforeCompile 로 반사 방향의 하늘 그라데이션(top/hor/해 쪽 산란) 사용. 차(ASSETS.traffic[i].o)는 공유 재질 MAT 의 복제본에만 envCube 반사 0.2(벤치·가로등은 그대로), GLB(Standard) 차는 scene.environment.
+- 젖은 길: roads.js 의 아스팔트·보도블록 Lambert 재질(map 이미지 경로로 식별)에 envCube + reflectivity=0.38/0.2×wet, 색 32% 어둡게. wet 은 비 오면 빨리 오르고 그친 뒤 천천히(약 1~2분) 마름.
+- 구름 그림자(보통 0.5·높음 0.55): lights_fragment_begin 의 방향광에 gwCloudShadow(월드 위치) 곱. 위치 = 카메라+vFogW(안개 varying 재사용), 해 방향으로 고도 1200m 구름면에 투영, 하늘 구름과 같은 값 잡음 3옥타브·같은 덮임/흐름 → 구름이 땅 위로 천천히 흘러감. 낮음은 uniform 0 으로 바로 return.
+- 접지 AO(보통·높음): 건물 외곽선 바깥 3.2m 띠(정점 알파 0.5→0) 메시 하나, 안개 대신 160~420m 에서 알파 사라짐, 부서진 건물 수가 바뀌면 다시 만듦. SSAO 는 깊이 패스가 그리기 호출을 두 배로 만들어 예산상 보류.
+- 먼 나무 임포스터: 원래 나무 InstancedMesh 둘(Kenney 굽힌 것)은 숨기고, 반경(낮음 160·보통 240·높음 340m, 복사본 용량 넘으면 자동 축소) 안은 원래 모양 복사본(그림자·바람), 밖은 시작 때 두 모양을 아틀라스 한 장(128×256 칸 2개)에 구운 십자 판(정점 8개) — 두 종류 먼 나무를 InstancedMesh 하나로(그리기 호출 1). 경계는 uniform gwNear 하나로 두 쪽이 같게. 원본의 instanceMatrix/instanceColor version 이 바뀌면(roads 가 숨김, details 계절 색) 다시 복사. 정점 수가 수백만 → 수십만 수준으로 줄어 휴대폰에 특히 이득.
+- 색보정: 노을은 그림자 푸른 보라·밝은 곳 주황, 밤은 푸른 그림자·따뜻한 창 불빛 쪽으로.
+- 그리기 호출: 나무 원본 2 → 가까운 복사본 2 + 먼 판 1(+1, 대신 정점 수 크게 감소), 접지 AO +1(보통·높음만). 낮음은 +1 뿐.
+- stats(): env, refl(반사 연결 재질 수), wet, ao, nearTrees, impostor.
+
 ## 다음 후보
 - 중간 품질 가짜 AO: 지금은 index 의 지면 텍스처 접지 그림자 + buildings.js 정점 AO 뿐. 건물 바닥 어두운 데칼 링 추가 후보.
-- SSAO(깊이 텍스처 + 저해상도 SAO, 높음만), 구름 그림자(지면에 흐르는 그림자), 물(자하연) 반사는 랜드마크 스레드에 GFX.sky() 로 하늘색 제공.
+- SSAO(깊이 텍스처 재사용 방식이면 높음만), 물에 실제 주변 건물 반사(평면 반사는 비쌈 → 보류).
 - 비 올 때 젖은 바닥 반사·물웅덩이, 비 튀김, 겨울 입김.
 - 나무 종류 늘리기(Kenney tree_detailed/default 를 세 번째 InstancedMesh 로 — details.js 계절 findTrees 가 큰 둘만 보므로 같이 고쳐야 함).
 - 해 질 녘 건물 실루엣 림라이트, 시간대 LUT 텍스처.

@@ -67,3 +67,4 @@
 - [gwanak-quirks](gwanak-quirks.md) — 딴짓 도감 quirks.js(엉뚱한 행동을 눈치채는 숨은 기록 17칸, 1초 판정, NPC 한마디)와 아재 교수 유행어 과외(memes.js TUTOR 12개), 칸과 낱말 추가법
 - [building-assets](building-assets.md) — 전용 절차 모델 건물 목록(규장각, 중앙도서관과 관정관, IBK, 상산, 303, 301과 302, 풍산마당, 정문 광장, 미술관 MoA moa.js, 행정관 admin-hall.js), 공통 방식, 근거 출처. 새 건물 맡기 전에 중복 확인
 - [gwanak-zone-match](gwanak-zone-match.md) — 구역 사진 대조 zone-match.js(?zm=0): 서울대 사진갤러리 등 공개 사진으로 자하연, 사회대, 버들골, 관악사, 942 앞 조경을 맞추고 facades.json 외벽(1, 2, 16, 10-1, 223, 72, 74, 관악사) 교체, 사진 목록 project/docs/zone-photos.md
+- [gwanak-b75](gwanak-b75.md): 75동 융합관, 75-1동 제3식당 절차 모델 b75.js, 근거와 남은 확인

@@ -12,6 +12,7 @@
 | 상산수리과학관 | 129 | sangsan.js | ?sangsan=0 |
 | 버들골 풍산마당 | - | pungsan.js | ?pungsan=0 |
 | 학생회관 | 63 | student-hall.js | ?shall=0 |
+| 융합관(옛 복지관), 제3학생식당 | 75, 75-1 | b75.js | ?b75=0 |
 
 ## 다른 작업이 만들고 있다고 들은 것 (main 에 아직 없음, 만들지 말 것)
 303동 b303.js, 301동과 302동 eng-towers.js, 정문 광장 gate-plaza.js, 미술관 MoA moa.js, 행정관 admin-hall.js
@@ -79,3 +80,7 @@ metadata:
 
 ## 확인
 - `node tests/run.js tests/moashot.js 출력폴더` → moa.png(낮은 쪽 아래에서), moa_mid.png(약 250m), admin.png(잔디 쪽 정면), admin_mid.png(약 260m). window.MoA.stats, window.AdminHall.stats.
+
+## 75동 융합관, 75-1동 제3학생식당, b75.js, 2026-11-29
+- 자세한 내용은 gwanak-b75.md. 그리기 호출 8(두 동 합계), 텍스처 모두 절차, 사용자 사진은 참고만.
+- 출처: snunews.com/news/articleView.html?idxno=33566 (2024-11-03), snua.or.kr/magazine?md=v&seqidx=10216 (2021 착공 기사), snu.ac.kr/campuslife/facilities/amenities (75-1 시설).

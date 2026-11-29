@@ -393,6 +393,7 @@ function run(G){
     if((b.dong==="62"||b.dong==="62-1")&&QS.get("clib")!=="0"){b.custom=true;continue;}// central-library.js 가 중앙도서관 본관, 관정관을 따로 짓는다
     if(b.dong==="64"&&window.IBKCenter&&!IBKCenter.off){b.custom=true;continue;}// ibk-center.js 가 루버, 계단, 기운 측벽으로 따로 짓는다(충돌, 길찾기 외곽 b.p 는 그대로)
     if(b.dong==="58"&&window.SKHall&&!SKHall.off){b.custom=true;continue;}// sk-hall.js 가 SK경영관(벽돌 두 동, 삼각 돌출창, 반원 매스와 둥근 천창)을 따로 짓는다(b.p 그대로)
+    if(b.dong==="223"&&window.Woosuk&&!Woosuk.off){b.custom=true;continue;}// woosuk.js 가 우석경제관(밝은 회색 석재 패널 네모 창, 짙은 유리 상자 동, 석재 캐노피)을 따로 짓는다(b.p 그대로)
     if(b.dong==="63"&&window.StudentHall&&!StudentHall.off){b.custom=true;continue;}// student-hall.js 가 학생회관(필로티, 벽돌 띠창, 현수막)으로 따로 짓는다(b.p 그대로)
     if(b.dong==="303"&&QS.get("b303")!=="0"){b.custom=true;continue;}// b303.js 가 두 날개동, 유리 아트리움, 광장으로 따로 짓는다
     if(b.dong==="67"&&window.Dure&&!Dure.off){b.custom=true;continue;}// dure.js 가 곡면 유리 커튼월, 계단식 석재 매스, 계단 광장으로 따로 짓는다(b.p, b.door 그대로)

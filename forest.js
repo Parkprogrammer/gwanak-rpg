@@ -276,12 +276,12 @@ const FS_COLOR=`
     gwCol = mix( gwCol * gwAO, gwAvg, gwFar * mix( 0.7, 0.3, gwPh ) );
     gwCol *= clamp( 1.0 + gwCurv * 0.7, 0.55, 1.3 ); // 골짜기 어둡게, 능선 밝게
     { float gwCm = clamp( vGwCm * 1.3, 0.0, 1.0 ) * gwFS.w; // 캠퍼스 안 숲: 밝고 생기 있게(사용자 2026-11-29 "학교 내부 산이 너무 까만 느낌")
-      gwCol = mix( gwCol, mix( gwCol, mix( gwCa, gwCb, 0.3 ) * 1.08, 0.5 ) * vec3( 1.18, 1.26, 1.06 ) + vec3( 0.03, 0.045, 0.0 ), gwCm );
-      float gwLu = dot( gwCol, vec3( 0.3, 0.59, 0.11 ) ); gwCol = mix( vec3( gwLu ), gwCol, mix( 0.8, 0.95, gwCm ) ); // 형광 초록 줄이기(QA 2026-11-29), 캠퍼스는 채도 조금 회복
+      gwCol = mix( gwCol, mix( gwCol, mix( gwCa, gwCb, 0.3 ), 0.3 ) * vec3( 1.04, 1.07, 1.0 ), gwCm ); // 계절 색 이중 선형화를 고친 뒤(2026-11-30) 보정은 조금만
+      float gwLu = dot( gwCol, vec3( 0.3, 0.59, 0.11 ) ); gwCol = mix( vec3( gwLu ), gwCol, mix( 0.8, 0.86, gwCm ) ); // 형광 초록 줄이기(QA 2026-11-29), 캠퍼스는 채도 조금 회복
       gwCol = mix( gwCol, mix( vec3( gwLu ), gwCol, 0.55 ) * vec3( 0.93, 0.99, 1.08 ), smoothstep( 300.0, 1600.0, gwD ) * 0.45 ); }
     // 발밑(카메라 18m 안)만 조금 숲 바닥(낙엽, 그늘) 쪽으로. 숲 안쪽은 가까이서도 지붕 무늬 그대로(나무 오브젝트 없음)
     float gwNear = 0.4 * ( 1.0 - smoothstep( 4.0, 18.0, gwD ) );
-    vec3 gwFloor = mix( diffuseColor.rgb * vec3( 0.78, 0.76, 0.66 ), gwCb * 0.7 + vec3( 0.06, 0.045, 0.03 ), 0.5 ) * mix( 1.0, 1.25, vGwCm * gwFS.w );
+    vec3 gwFloor = mix( diffuseColor.rgb * vec3( 0.78, 0.76, 0.66 ), pow( gwCb, vec3( 2.2 ) ) * 0.7 + vec3( 0.06, 0.045, 0.03 ), 0.5 ) * mix( 1.0, 1.25, vGwCm * gwFS.w );
     // 사진 세부: 평균이 1 인 비율이라 계절, 얼룩 색은 유지. 사진의 노란 잎 끝, 검은 틈이 그대로 산다
     vec3 gwPhS = mix( vec3( dot( gwPhD, vec3( 0.333 ) ) ), gwPhD, 0.7 );
     vec3 gwLin = pow( gwCol, vec3( 2.2 ) ) * mix( vec3( 1.0 ), gwPhS, gwPh );
@@ -335,7 +335,10 @@ function canopyPatch(G){const R=G.renderer;let gm=null;G.scene.traverse(o=>{if(g
   const key=function(){return (k0?k0.call(this):"")+"|gwForest"+TIER[tierNow()].q;};key.gwForest=1;mat.customProgramCacheKey=key;mat.needsUpdate=true;CAN.mat=mat;CAN.fn=fn;CAN.q=TIER[tierNow()].q;
   gm.onBeforeRender=function(r,s,cam){CAN.U.gwFCam.value.set(cam.position.x,cam.position.z,22,95);CAN.U.gwFL.value.y=performance.now()/1000;CAN.U.gwFL.value.z=cloudK();{const sk=window.GFX&&GFX._sky;CAN.U.gwFS.value.w=sk?Math.max(0,Math.min(1,sk.day*1.2)):1;}texFade();/* 들어 올림: 카메라 22m 안 0 → 95m 에서 다(플레이어가 지붕 아래 묻히지 않게) */};
   if(!FT.start)FT.start=performance.now()+(navigator.webdriver?500:3000);ST.canopy=true;return true;}
-function canopySeason(){if(!CAN.U)return;const s=season(),c=SEA_CAN[s]||SEA_CAN.summer;CAN.U.gwCa.value.set(c[0]);CAN.U.gwCb.value.set(c[1]);CAN.U.gwCc.value.set(c[2]);CAN.U.gwCp.value.set(c[3]);
+// 계절 색은 셰이더가 sRGB 값으로 보고 pow(2.2)로 선형화한다. three r160 의 Color.set('#..')은 이미 선형으로 바꿔 두므로
+// 두 번 어두워져 숲이 거의 까맣게 보였다(호수공원 서쪽 비탈 화소 8,19,6). sRGB 숫자 그대로 넣는다. ?fsrgb=0 이면 예전처럼(비교용)
+const CS_RAW=QS.get("fsrgb")==="0"?undefined:T.LinearSRGBColorSpace;
+function canopySeason(){if(!CAN.U)return;const s=season(),c=SEA_CAN[s]||SEA_CAN.summer;CAN.U.gwCa.value.setStyle(c[0],CS_RAW);CAN.U.gwCb.value.setStyle(c[1],CS_RAW);CAN.U.gwCc.value.setStyle(c[2],CS_RAW);CAN.U.gwCp.value.setStyle(c[3],CS_RAW);
   // 겨울 활엽은 앙상해 지붕이 낮아 보인다
   CAN.U.gwFS.value.set(c[4],c[5],c[6],0);CAN.U.gwFL.value.x=TIER[tierNow()].lift*(c[5]?0.7:1);}
 

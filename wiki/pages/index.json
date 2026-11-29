@@ -4,6 +4,7 @@
   {"name": "처음", "pages": [
    {"id": "home", "title": "대문", "icon": "🏠"},
    {"id": "start", "title": "시작하기·조작법", "icon": "🎮"},
+   {"id": "lexicon", "title": "관악어 사전·서울대 상징", "icon": "📖"},
    {"id": "faq", "title": "자주 묻는 질문", "icon": "❓"}
   ]},
   {"name": "캐릭터", "pages": [

@@ -39,3 +39,4 @@
 - [gwanak-collect](gwanak-collect.md) — 빛알 수집 collect.js: 250개 배치 규칙, 종류, 단계 보상, 성능(InstancedMesh)
 - [gwanak-balance](gwanak-balance.md) — 부정 보상 막기·난이도·경제 balance.js(window.Balance): 상태 값 접근자로 반복 감소·하루 상한·연타·배속 악용·시드 고정·성장 곡선·생활비, 구멍 표, 서버 보스 패치
 - [hourly-log](hourly-log.md) — 매시간 개선 예약 작업 기록(회차별 한 일·성능 수치·남은 후보), 측정 도구 tests/bldgshots.js
+- [gwanak-lexicon](gwanak-lexicon.md) — 관악어 사전·상징 lexicon.js: 모르는 사람용 낱말 풀이, 정장 조각, 느티나무·백학, 광클의 9시, 상징 사실 출처

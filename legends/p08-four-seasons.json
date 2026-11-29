@@ -1202,6 +1202,159 @@
     "t": "Icy Morning Stairs",
     "b": "The stairs froze overnight, and everyone is walking on them like penguins."
    }
+  },
+  {
+   "id": "lost_glove",
+   "t": "난간 위의 장갑 한 짝",
+   "b": "계단 난간 기둥에 털장갑 한 짝이 손바닥을 펴고 꽂혀 있다. 누군가 주워서 잘 보이게 올려 둔 모양이다.",
+   "when": {
+    "season": "winter",
+    "h": [
+     8,
+     20
+    ],
+    "chance": 0.3
+   },
+   "ch": [
+    {
+     "label": "더 잘 보이게 손 흔드는 모양으로 바꿔 둔다",
+     "out": [
+      {
+       "txt": "엄지를 세우고 손가락을 살짝 벌려 두니 꼭 '여기야!' 하고 손 흔드는 것 같다. 지나가던 사람이 웃으며 사진을 찍는다.",
+       "fx": {
+        "xp": 10,
+        "rep": 1
+       },
+       "en": {
+        "txt": "Thumb up, fingers spread a little, it looks like it is waving, \"Over here!\" A passerby laughs and snaps a photo."
+       }
+      }
+     ],
+     "en": {
+      "label": "Pose it so it waves at passersby"
+     }
+    },
+    {
+     "label": "근처 학과 사무실 분실물 상자에 맡긴다",
+     "out": [
+      {
+       "p": 0.6,
+       "txt": "조교가 상자를 열어 보인다. 장갑 한 짝만 벌써 일곱 개. 짝이 맞는 건 하나도 없다. 겨울은 짝 잃은 장갑의 계절이다.",
+       "fx": {
+        "xp": 12,
+        "rep": 2
+       },
+       "en": {
+        "txt": "The TA opens the box. Seven single gloves already, and not one pair among them. Winter is the season of lonely gloves."
+       }
+      },
+      {
+       "txt": "맡기러 가는 길에 주인이 헐레벌떡 뛰어온다. \"그거 제 거예요! 나머지 한 짝만 끼고 다녔어요.\" 고맙다며 핫팩을 하나 쥐여 준다.",
+       "fx": {
+        "xp": 15,
+        "rep": 2,
+        "item": "p5_hotpack"
+       },
+       "en": {
+        "txt": "On the way, the owner comes running. \"That's mine! I've been walking around wearing just the other one.\" They press a hand warmer into your palm as thanks."
+       }
+      }
+     ],
+     "en": {
+      "label": "Take it to the nearest department office lost-and-found"
+     }
+    },
+    {
+     "label": "그냥 지나간다",
+     "out": [
+      {
+       "txt": "돌아보니 장갑이 계속 손을 들고 있다. 괜히 마음에 걸린다.",
+       "fx": {
+        "xp": 3
+       },
+       "en": {
+        "txt": "You look back. The glove is still holding up its hand. It stays on your mind a little."
+       }
+      }
+     ],
+     "en": {
+      "label": "Walk on by"
+     }
+    }
+   ],
+   "en": {
+    "t": "A Single Glove on the Railing",
+    "b": "A knitted glove sits on a railing post, palm open. Someone must have picked it up and left it where the owner would see it."
+   }
+  },
+  {
+   "id": "sweet_potato",
+   "t": "군고구마 냄새",
+   "b": "해가 지자 어디선가 군고구마 굽는 냄새가 난다. 정문 쪽 버스 정류장에서 오는 것 같다.",
+   "when": {
+    "season": [
+     "autumn",
+     "winter"
+    ],
+    "h": [
+     16.5,
+     20
+    ],
+    "chance": 0.3
+   },
+   "ch": [
+    {
+     "label": "한 봉지 사서 친구들과 나눈다",
+     "out": [
+      {
+       "txt": "신문지 봉투째 손난로. 껍질 벗기다 손가락이 까매졌지만 아무도 신경 쓰지 않는다. \"이거 먹고 한 시간만 더 하자.\"",
+       "fx": {
+        "st": 15,
+        "rep": 1,
+        "pay": -4000
+       },
+       "en": {
+        "txt": "The paper bag doubles as a hand warmer. Peeling them blackens your fingers, and nobody cares. \"One more hour of studying after this.\""
+       }
+      }
+     ],
+     "en": {
+      "label": "Buy a bag and share it with friends"
+     }
+    },
+    {
+     "label": "냄새만 맡고 학식으로 간다",
+     "out": [
+      {
+       "p": 0.5,
+       "txt": "오늘 학식 디저트가 하필 고구마 맛탕이다. 우주가 고구마를 먹으라고 한다.",
+       "fx": {
+        "st": 8,
+        "xp": 5
+       },
+       "en": {
+        "txt": "Today's cafeteria dessert happens to be candied sweet potato. The universe really wants you to eat sweet potato."
+       }
+      },
+      {
+       "txt": "배는 채웠지만 코끝에 남은 냄새가 자꾸 뒤를 돌아보게 한다.",
+       "fx": {
+        "xp": 4
+       },
+       "en": {
+        "txt": "Your stomach is full, but the smell lingering in your nose keeps making you look back."
+       }
+      }
+     ],
+     "en": {
+      "label": "Just enjoy the smell and head to the cafeteria"
+     }
+    }
+   ],
+   "en": {
+    "t": "Smell of Roasted Sweet Potatoes",
+    "b": "After sunset, the smell of roasting sweet potatoes drifts in from somewhere. It seems to come from the bus stop by the Main Gate."
+   }
   }
  ],
  "chatter": [

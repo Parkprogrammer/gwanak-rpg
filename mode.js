@@ -30,23 +30,33 @@ function swapTo(m) {   // 지금 진행을 넣어 두고 m의 진행을 꺼낸�
   for (const [k, v] of Object.entries(back)) try { localStorage.setItem(k, v); } catch (e) {}
   return true;
 }
-function decide(m, noReload) {
-  if (M.data && M.data !== m && keys().length + Object.keys(M.stash[m] || {}).length) {
-    if (!swapTo(m)) { alert("저장 공간이 모자라 모드를 바꾸지 못했어요."); m = M.data; }
-    else { try { sessionStorage.setItem(KEY, m); } catch (e) {} if (!noReload) { location.reload(); return; } }
+/* 모드를 정한다.
+   early = 이 스크립트가 막 돌 때(다른 모듈이 저장을 읽기 전): 진행 칸이 다르면 그 자리에서 바꾼다(새로 고침 필요 없음).
+   늦게(고르는 화면에서) 정했는데 칸을 바꿔야 하면: "다음에 열 때 바꿔라"만 적어 두고 새로 고친다.
+   → 진행을 바꾸는 일은 언제나 페이지가 막 열렸을 때만 한다. 돌아가는 중에 바꾸면 다른 모듈들이 페이지를 떠나며
+     하는 저장(beforeunload)이 옛 모드의 진행을 새 모드 칸에 써 버린다. */
+function decide(m, early) {
+  if (M.data && M.data !== m) {
+    const need = keys().length + Object.keys(M.stash[m] || {}).length > 0;
+    if (need && !early) { M.want = m; save(); try { sessionStorage.setItem(KEY, m); } catch (e) {} location.reload(); return; }
+    if (need) { if (!swapTo(m)) { console.warn("mode: 저장 공간이 모자라 모드를 바꾸지 못함"); m = M.data; } }
   }
-  mode = m; M.mode = m; M.data = M.data || m; if (keys().length) M.data = m; save();
+  mode = m; M.mode = m; M.data = m; save();
   try { sessionStorage.setItem(KEY, m); } catch (e) {}
   document.documentElement.classList.toggle("mode-multi", m === "multi"); document.documentElement.classList.toggle("mode-single", m === "single");
   if (m === "multi" && !document.getElementById("gw-mode-css")) { const st = document.createElement("style"); st.id = "gw-mode-css"; st.textContent = ".mode-multi #sp0,.mode-multi #spDn,.mode-multi #spUp{display:none!important}"; (document.head || document.documentElement).appendChild(st); }
-  const el = document.getElementById("gw-mode"); if (el) el.remove();
+  const el = document.getElementById("gw-mode"); if (el) el.remove(); pickerOpen = false;
   resolve(m);
 }
-/* 모드 바꾸기(메뉴·로비에서 부른다): 지금 진행을 넣어 두고 새로 고친다 */
-function switchTo(m) { if (m !== "single" && m !== "multi" || m === mode) return; try { sessionStorage.setItem(KEY, m); } catch (e) {} if (M.data === mode || !M.data) { M.data = mode; } if (!swapTo(m)) return alert("저장 공간이 모자라 모드를 바꾸지 못했어요."); location.reload(); }
+/* 모드 바꾸기(로비에서 부른다): 적어 두고 새로 고친다. 실제로 바꾸는 것은 다음에 열릴 때. */
+function switchTo(m) { if ((m !== "single" && m !== "multi") || m === mode) return; M.want = m; if (!save()) return alert("저장 공간이 모자라 모드를 바꾸지 못했어요."); try { sessionStorage.setItem(KEY, m); } catch (e) {} location.reload(); }
 
+// 고르는 화면이 떠 있는 동안에는 키가 뒤의 게임으로 새지 않게 한다(E로 뒤의 카드가 닫히는 일 등)
+let pickerOpen = false;
+for (const t of ["keydown", "keyup", "keypress"]) addEventListener(t, e => { if (pickerOpen) e.stopPropagation(); }, true);
 function picker() {
-  const last = M.mode, d = document.createElement("div"); d.id = "gw-mode";
+  if (document.getElementById("gw-mode")) return;
+  const last = M.mode, d = document.createElement("div"); d.id = "gw-mode"; pickerOpen = true;
   d.innerHTML = `<style>
 #gw-mode{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:rgba(10,16,22,.78);font:15px/1.5 'IBM Plex Sans KR',system-ui,sans-serif;color:#f3ecd9}
 #gw-mode .pane{width:min(560px,calc(100vw - 28px));max-height:calc(100vh - 28px);overflow:auto;background:#1b2733;border-radius:18px;padding:20px;box-shadow:0 14px 44px #000a}
@@ -60,13 +70,14 @@ function picker() {
 <div class="two"><button type="button" data-m="multi" class="${last === "multi" ? "last" : ""}"><b>🌐 함께하기</b><small>다른 학생들과 같은 캠퍼스, 같은 시각. 게임 하루가 실제 1시간으로 모두 같이 흘러요(배속·시간 건너뛰기 없음). 진행은 서버에 저장되고 어느 기기에서든 학번으로 불러와요.</small>${last === "multi" ? "<em>지난번에 고른 모드</em>" : ""}</button>
 <button type="button" data-m="single" class="${last === "single" ? "last" : ""}"><b>🚶 혼자 하기</b><small>내 속도로. 배속·일시정지·잠자기로 시간을 마음대로 쓰고, 진행은 이 기기에만 저장돼요. 서버에 연결하지 않아요.</small>${last === "single" ? "<em>지난번에 고른 모드</em>" : ""}</button></div></div>`;
   d.addEventListener("click", e => { const b = e.target.closest("button[data-m]"); if (b) decide(b.dataset.m); });
-  for (const t of ["keydown", "keyup", "keypress"]) d.addEventListener(t, e => e.stopPropagation());
   (document.body || document.documentElement).appendChild(d);
   const f = d.querySelector("button.last") || d.querySelector("button"); try { f.focus(); } catch (e) {}
 }
 window.GwanakMode = { ready, get mode() { return mode; }, isMulti: () => mode === "multi", isSingle: () => mode === "single", switchTo, pick: picker, last: () => M.mode || null };
-if (forced) decide(forced, false);           // 주소로 정함(진행 칸이 다르면 바꾸고 새로 고침)
-else if (sess === "single" || sess === "multi") decide(sess);   // 같은 탭에서 새로 고침: 다시 묻지 않는다
-else if (navigator.webdriver) decide("single");                 // 자동화 테스트는 묻지 않고 혼자 하기
+const want = M.want === "single" || M.want === "multi" ? M.want : null; if (M.want) { delete M.want; save(); }
+if (want) decide(want, true);                                   // 지난번에 바꾸기로 한 모드
+else if (forced) decide(forced, true);                          // 주소로 정함
+else if (sess === "single" || sess === "multi") decide(sess, true);   // 같은 탭에서 새로 고침: 다시 묻지 않는다
+else if (navigator.webdriver) decide("single", true);           // 자동화 테스트는 묻지 않고 혼자 하기
 else if (document.body) picker(); else addEventListener("DOMContentLoaded", picker);
 })();

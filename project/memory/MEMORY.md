@@ -33,3 +33,4 @@
 - [gwanak-memes](gwanak-memes.md) — 밈·유머 memes.js: 2024~2026 유행어·고전 밈 45개·대사 103줄·아재개그 59개, 아재 교수 퀴즈, 밈 사건 16·이스터에그 11, 출처·빈도 규칙·금지 소재
 - [gwanak-movement-president](gwanak-movement-president.md) — 이동 편의(movement.js: 공유 킥보드 B·자동 달리기 R·달리기 고정·경사 보정·Move.walkTo/scooter)와 택시(taxi.js, X·🚕), 총장 디버그 역할(president.js, 비밀번호 필요, F10 패널)
 - [gwanak-persona](gwanak-persona.md) — 페르소나 persona.js: 학과 무작위 배정(2025 통계연보 재학생 비율), CK3식 성격 특성 29개 이모지·상반·스트레스·궁합, NPC 특성, window.Persona
+- [gwanak-facades](gwanak-facades.md) — 동별 실제 외벽 텍스처 tex/facades/(facades.json 형식, tools/facades/gen.py, 외벽 텍스처 표·출처·상태)

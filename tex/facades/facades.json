@@ -1,0 +1,767 @@
+{
+ "_format": {
+  "desc": "외벽 텍스처 한 장 = 가로 tileWidthM(m) x 세로 floorsPerTile개 층(층고 floorM). 위가 위층(이미지 맨 위 = 위층 꼭대기). 가로·세로 이음매 없이 반복. AO·빗물 자국·얼룩이 구워져 있음.",
+  "windows": "창 사각형 [x0,y0,x1,y1] = 타일 안 비율(왼쪽 위 0,0). 밤 창문 불빛·유리 반사 마스크용. 1층(출입층)은 건물 스레드의 recess/출입구가 맡는다.",
+  "normal": "OpenGL 방식(+Y 위) 노멀맵, 알베도의 절반 해상도",
+  "status": "확인 = 재사용 가능한 사진 또는 문헌으로 재료·패턴 확인. 추정 항목은 넣지 않음",
+  "roof": "flat | hip(전통 모임지붕) — 형태는 건물 스레드 판단",
+  "generator": "tools/facades/gen.py (python3 gen.py OUT PHOTODIR)"
+ },
+ "60": {
+  "name": "행정관",
+  "file": "tex/facades/60.jpg",
+  "normal": "tex/facades/60_n.jpg",
+  "floorsPerTile": 2,
+  "tileWidthM": 12,
+  "floorM": 3.8,
+  "px": [
+   1024,
+   649
+  ],
+  "wallColor": "#bfc1c1",
+  "roof": "flat",
+  "glass": false,
+  "floors": 5,
+  "windows": [
+   [
+    0.02,
+    0.125,
+    0.105,
+    0.4671
+   ],
+   [
+    0.145,
+    0.125,
+    0.23,
+    0.4671
+   ],
+   [
+    0.27,
+    0.125,
+    0.355,
+    0.4671
+   ],
+   [
+    0.395,
+    0.125,
+    0.48,
+    0.4671
+   ],
+   [
+    0.52,
+    0.125,
+    0.605,
+    0.4671
+   ],
+   [
+    0.645,
+    0.125,
+    0.73,
+    0.4671
+   ],
+   [
+    0.77,
+    0.125,
+    0.855,
+    0.4671
+   ],
+   [
+    0.895,
+    0.125,
+    0.98,
+    0.4671
+   ],
+   [
+    0.02,
+    0.625,
+    0.105,
+    0.9671
+   ],
+   [
+    0.145,
+    0.625,
+    0.23,
+    0.9671
+   ],
+   [
+    0.27,
+    0.625,
+    0.355,
+    0.9671
+   ],
+   [
+    0.395,
+    0.625,
+    0.48,
+    0.9671
+   ],
+   [
+    0.52,
+    0.625,
+    0.605,
+    0.9671
+   ],
+   [
+    0.645,
+    0.625,
+    0.73,
+    0.9671
+   ],
+   [
+    0.77,
+    0.625,
+    0.855,
+    0.9671
+   ],
+   [
+    0.895,
+    0.625,
+    0.98,
+    0.9671
+   ]
+  ],
+  "status": "확인",
+  "note": "흰 노출콘크리트 격자 차양: 층마다 두꺼운 슬래브 띠 + 1.5m 간격 세로 핀, 칸 안은 그늘진 짙은 유리. 1층은 들인 유리벽+검은 화강석 기둥(건물 스레드 recess). 측면 끝벽은 적갈색 벽돌.",
+  "src": [
+   "https://commons.wikimedia.org/wiki/File:The_61st_Seoul_National_University_student_council_%22Neil%22_is_conducting_a_press_conference_against_the_appointment_of_Cho_Kuk,_the_nominee_for_justice_minister_(1).jpg",
+   "참고만: 서울대 홍보팀 'SNU History in Photos 2018' 2015 항공사진(재사용 불가, 형태·색 판독에만 사용)"
+  ],
+  "license": "절차 생성(사진 픽셀 미사용). 참고 사진: 고려, CC BY 4.0"
+ },
+ "62": {
+  "name": "중앙도서관 본관",
+  "file": "tex/facades/62.jpg",
+  "normal": "tex/facades/62_n.jpg",
+  "floorsPerTile": 2,
+  "tileWidthM": 12,
+  "floorM": 3.8,
+  "px": [
+   1024,
+   649
+  ],
+  "wallColor": "#b7b2a7",
+  "roof": "flat",
+  "glass": false,
+  "windows": [
+   [
+    0.0233,
+    0.1513,
+    0.1017,
+    0.4803
+   ],
+   [
+    0.1483,
+    0.1513,
+    0.2267,
+    0.4803
+   ],
+   [
+    0.2733,
+    0.1513,
+    0.3517,
+    0.4803
+   ],
+   [
+    0.3983,
+    0.1513,
+    0.4767,
+    0.4803
+   ],
+   [
+    0.5233,
+    0.1513,
+    0.6017,
+    0.4803
+   ],
+   [
+    0.6483,
+    0.1513,
+    0.7267,
+    0.4803
+   ],
+   [
+    0.7733,
+    0.1513,
+    0.8517,
+    0.4803
+   ],
+   [
+    0.8983,
+    0.1513,
+    0.9767,
+    0.4803
+   ],
+   [
+    0.0233,
+    0.6513,
+    0.1017,
+    0.9803
+   ],
+   [
+    0.1483,
+    0.6513,
+    0.2267,
+    0.9803
+   ],
+   [
+    0.2733,
+    0.6513,
+    0.3517,
+    0.9803
+   ],
+   [
+    0.3983,
+    0.6513,
+    0.4767,
+    0.9803
+   ],
+   [
+    0.5233,
+    0.6513,
+    0.6017,
+    0.9803
+   ],
+   [
+    0.6483,
+    0.6513,
+    0.7267,
+    0.9803
+   ],
+   [
+    0.7733,
+    0.6513,
+    0.8517,
+    0.9803
+   ],
+   [
+    0.8983,
+    0.6513,
+    0.9767,
+    0.9803
+   ]
+  ],
+  "status": "확인",
+  "note": "회베이지 노출콘크리트, 층마다 굵은 수평 띠(스팬드럴)와 1.5m 간격 기둥 사이의 네모 창. 1층은 깊은 열주 회랑(건물 스레드 recess). 층수는 사진상 지상 5~6층으로 보이나 OSM 8층 유지(미확정).",
+  "src": [
+   "https://commons.wikimedia.org/wiki/File:SNU_library_night.jpg",
+   "참고만: 서울대 홍보팀 'SNU History in Photos 2018' 2015 항공사진(재사용 불가, 형태·색 판독에만 사용)"
+  ],
+  "license": "절차 생성(사진 픽셀 미사용). 참고 사진: JeongAhn, Public domain"
+ },
+ "62-1": {
+  "name": "관정관",
+  "file": "tex/facades/62-1.jpg",
+  "normal": "tex/facades/62-1_n.jpg",
+  "floorsPerTile": 2,
+  "tileWidthM": 12,
+  "floorM": 3.8,
+  "px": [
+   1024,
+   649
+  ],
+  "wallColor": "#b5a684",
+  "roof": "flat",
+  "glass": false,
+  "floors": 8,
+  "windows": [
+   [
+    0.0375,
+    0.0724,
+    0.0833,
+    0.4079
+   ],
+   [
+    0.0375,
+    0.5724,
+    0.0833,
+    0.9079
+   ],
+   [
+    0.1667,
+    0.3421,
+    0.2125,
+    0.6776
+   ],
+   [
+    0.1667,
+    0.8421,
+    0.2125,
+    1.1776
+   ],
+   [
+    0.2958,
+    0.1118,
+    0.3417,
+    0.4474
+   ],
+   [
+    0.2958,
+    0.6118,
+    0.3417,
+    0.9474
+   ],
+   [
+    0.4125,
+    0.3224,
+    0.4583,
+    0.6579
+   ],
+   [
+    0.4125,
+    0.8224,
+    0.4583,
+    1.1579
+   ],
+   [
+    0.5417,
+    0.0921,
+    0.5875,
+    0.4276
+   ],
+   [
+    0.5417,
+    0.5921,
+    0.5875,
+    0.9276
+   ],
+   [
+    0.6708,
+    0.3618,
+    0.7167,
+    0.6974
+   ],
+   [
+    0.6708,
+    0.8618,
+    0.7167,
+    1.1974
+   ],
+   [
+    0.7875,
+    0.0724,
+    0.8333,
+    0.4079
+   ],
+   [
+    0.7875,
+    0.5724,
+    0.8333,
+    0.9079
+   ],
+   [
+    0.9167,
+    0.3421,
+    0.9625,
+    0.6776
+   ],
+   [
+    0.9167,
+    0.8421,
+    0.9625,
+    1.1776
+   ]
+  ],
+  "status": "확인",
+  "note": "샴페인색 아노다이징 패널(16도 기울인 사다리꼴 모듈) + 스틸 커튼월, 좁고 긴 세로 창이 칸마다 엇갈림. 지상 8층, 아래 2층은 들인 유리층·어두운 석재.",
+  "src": [
+   "https://commons.wikimedia.org/wiki/File:%EA%B0%80%EC%9D%84%EC%9D%98_%EA%B4%80%EC%A0%95%EB%8F%84%EC%84%9C%EA%B4%80.jpeg",
+   "https://commons.wikimedia.org/wiki/File:SNU_library_with_Snow.jpg",
+   "https://newsroom.posco.com/kr/ (포스코 뉴스룸 '스틸로 만들어낸 반짝이는 도서관, 서울대학교 관정도서관': 이노빌트 스틸커튼월+아노다이징 패널, 16도, 사다리꼴 모듈, 지상 8층)"
+  ],
+  "license": "절차 생성(사진 픽셀 미사용). 참고 사진: Tchaikovsky3719, CC BY-SA 4.0"
+ },
+ "103": {
+  "name": "규장각한국학연구원",
+  "file": "tex/facades/103.jpg",
+  "normal": "tex/facades/103_n.jpg",
+  "floorsPerTile": 2,
+  "tileWidthM": 12,
+  "floorM": 3.8,
+  "px": [
+   512,
+   324
+  ],
+  "wallColor": "#8e908f",
+  "roof": "hip",
+  "glass": false,
+  "windows": [
+   [
+    0,
+    0.1513,
+    1,
+    0.3882
+   ],
+   [
+    0,
+    0.6513,
+    1,
+    0.8882
+   ]
+  ],
+  "status": "확인",
+  "note": "회색 노출콘크리트, 위층은 가로로 긴 띠창(1m 멀리언, 아래 흰 스팬드럴 패널), 전통 기와 모임지붕(우진각) 형태, 아래는 회색 석재 기단.",
+  "src": [
+   "https://commons.wikimedia.org/wiki/File:Kyujanggak_Institute_for_Korean_Studies_2019.jpg"
+  ],
+  "license": "절차 생성(사진 픽셀 미사용). 참고 사진: Ismoon, CC BY-SA 4.0"
+ },
+ "54": {
+  "name": "음악대학",
+  "file": "tex/facades/54.jpg",
+  "normal": "tex/facades/54_n.jpg",
+  "floorsPerTile": 2,
+  "tileWidthM": 12,
+  "floorM": 3.8,
+  "px": [
+   512,
+   324
+  ],
+  "wallColor": "#5e5044",
+  "roof": "flat",
+  "glass": false,
+  "windows": [
+   [
+    0.0875,
+    0.1382,
+    0.1625,
+    0.3487
+   ],
+   [
+    0.3375,
+    0.1382,
+    0.4125,
+    0.3487
+   ],
+   [
+    0.5875,
+    0.1382,
+    0.6625,
+    0.3487
+   ],
+   [
+    0.8375,
+    0.1382,
+    0.9125,
+    0.3487
+   ],
+   [
+    0.0875,
+    0.6382,
+    0.1625,
+    0.8487
+   ],
+   [
+    0.3375,
+    0.6382,
+    0.4125,
+    0.8487
+   ],
+   [
+    0.5875,
+    0.6382,
+    0.6625,
+    0.8487
+   ],
+   [
+    0.8375,
+    0.6382,
+    0.9125,
+    0.8487
+   ]
+  ],
+  "status": "확인",
+  "note": "진갈색 벽돌, 3m 간격 작은 세로 창(0.9x1.6m) 회색 창틀, 맨 위층 적갈색 세로 루버(건물 스레드 louver).",
+  "src": [
+   "https://commons.wikimedia.org/wiki/File:College_of_Music,_Seoul_National_University.jpeg"
+  ],
+  "license": "절차 생성(사진 픽셀 미사용). 참고 사진: Maru4u, CC BY-SA 4.0"
+ },
+ "70": {
+  "name": "박물관",
+  "file": "tex/facades/70.jpg",
+  "normal": "tex/facades/70_n.jpg",
+  "floorsPerTile": 2,
+  "tileWidthM": 12,
+  "floorM": 3.8,
+  "px": [
+   512,
+   324
+  ],
+  "wallColor": "#c4beb3",
+  "roof": "flat",
+  "glass": false,
+  "windows": [],
+  "status": "확인",
+  "note": "박물관: 베이지 석재 패널(약 1.2x0.6m, 맞댄 줄눈) 외벽, 창 거의 없음, 어두운 갈색 두겁(처마).",
+  "src": [
+   "https://commons.wikimedia.org/wiki/File:Seoul_National_University_Museum_building_and_stele.jpg",
+   "https://commons.wikimedia.org/wiki/File:Seoul_National_University_Museum._Main_entrance.jpg"
+  ],
+  "license": "사진 기반(CC0, EllalineSeoul): 정면 패치 결을 절차 판에 섞음. 참고: Ismoon CC BY-SA 4.0(픽셀 미사용)"
+ },
+ "84": {
+  "name": "근대법학교육100주년기념관",
+  "file": "tex/facades/84.jpg",
+  "normal": "tex/facades/84_n.jpg",
+  "floorsPerTile": 2,
+  "tileWidthM": 12,
+  "floorM": 3.8,
+  "px": [
+   512,
+   324
+  ],
+  "wallColor": "#c1bbb1",
+  "roof": "flat",
+  "glass": false,
+  "windows": [],
+  "status": "확인",
+  "note": "근대법학교육 100주년 기념관(1995): 베이지 화강석 판(약 0.7x0.5m) 격자, 위층 창 거의 없음, 곡면 벽, 1층 일부 유리.",
+  "src": [
+   "https://commons.wikimedia.org/wiki/File:Memorial_Hall_for_Centennial_of_Modern_Legal_Education_in_Korea.jpg"
+  ],
+  "license": "사진 기반(CC0, EllalineSeoul): 정면 패치 잘라 조명 평탄화·반복. CC0라 표시 의무 없음(출처는 기록)"
+ },
+ "151": {
+  "name": "서울대학교미술관(MoA)",
+  "file": "tex/facades/151.jpg",
+  "normal": "tex/facades/151_n.jpg",
+  "floorsPerTile": 2,
+  "tileWidthM": 12,
+  "floorM": 3.8,
+  "px": [
+   512,
+   324
+  ],
+  "wallColor": "#cdd3cf",
+  "roof": "flat",
+  "glass": true,
+  "floors": 3,
+  "windows": [],
+  "status": "확인",
+  "note": "렘 콜하스(OMA) 설계, 반투명 U자형 채널 유리(LINIT P26/60/7) 외피 뒤로 철골 트러스가 비친다. 지상 3층(+지하 3층), 높이 17.5m, 중앙 코어 위에 떠 있는 상자.",
+  "src": [
+   "https://www.lamberts.info/en/project/national-university-museum-of-art",
+   "https://en.wikipedia.org/wiki/Seoul_National_University_Museum_of_Art"
+  ],
+  "license": "절차 생성(문헌 기반, 사진 미사용)"
+ },
+ "900": {
+  "name": "관악사 900동",
+  "file": "tex/facades/gwanaksa.jpg",
+  "normal": "tex/facades/gwanaksa_n.jpg",
+  "floorsPerTile": 2,
+  "tileWidthM": 12,
+  "floorM": 3.8,
+  "px": [
+   512,
+   324
+  ],
+  "wallColor": "#bf9f82",
+  "roof": "flat",
+  "glass": false,
+  "windows": [
+   [
+    0.075,
+    0.1316,
+    0.175,
+    0.3026
+   ],
+   [
+    0.325,
+    0.1316,
+    0.425,
+    0.3026
+   ],
+   [
+    0.575,
+    0.1316,
+    0.675,
+    0.3026
+   ],
+   [
+    0.825,
+    0.1316,
+    0.925,
+    0.3026
+   ],
+   [
+    0.075,
+    0.6316,
+    0.175,
+    0.8026
+   ],
+   [
+    0.325,
+    0.6316,
+    0.425,
+    0.8026
+   ],
+   [
+    0.575,
+    0.6316,
+    0.675,
+    0.8026
+   ],
+   [
+    0.825,
+    0.6316,
+    0.925,
+    0.8026
+   ]
+  ],
+  "status": "확인",
+  "note": "관악사(2010년 리모델링 단지) 황갈색 벽돌 + 흰 창틀 작은 창(1.2x1.3m, 2단 미닫이+아래 환기창), 일부 칸 사이 갈색 패널. 사진으로 900·901·905동 확인. 층수: 사진상 901은 9층 안팎(미확정이라 floors 생략).",
+  "src": [
+   "https://commons.wikimedia.org/wiki/File:%EA%B4%80%EC%95%85%EC%82%AC_%EC%A0%84%EA%B2%BD.jpg",
+   "https://commons.wikimedia.org/wiki/File:Newgwanaskacomplete.JPG"
+  ],
+  "license": "절차 생성(사진 픽셀 미사용). 참고 사진: Snudormcomp, CC BY-SA 3.0 / Public domain",
+  "shared": "관악사 단지 공용(사진으로 확인된 900·901·905동만 등록)"
+ },
+ "901": {
+  "name": "관악사 901동",
+  "file": "tex/facades/gwanaksa.jpg",
+  "normal": "tex/facades/gwanaksa_n.jpg",
+  "floorsPerTile": 2,
+  "tileWidthM": 12,
+  "floorM": 3.8,
+  "px": [
+   512,
+   324
+  ],
+  "wallColor": "#bf9f82",
+  "roof": "flat",
+  "glass": false,
+  "windows": [
+   [
+    0.075,
+    0.1316,
+    0.175,
+    0.3026
+   ],
+   [
+    0.325,
+    0.1316,
+    0.425,
+    0.3026
+   ],
+   [
+    0.575,
+    0.1316,
+    0.675,
+    0.3026
+   ],
+   [
+    0.825,
+    0.1316,
+    0.925,
+    0.3026
+   ],
+   [
+    0.075,
+    0.6316,
+    0.175,
+    0.8026
+   ],
+   [
+    0.325,
+    0.6316,
+    0.425,
+    0.8026
+   ],
+   [
+    0.575,
+    0.6316,
+    0.675,
+    0.8026
+   ],
+   [
+    0.825,
+    0.6316,
+    0.925,
+    0.8026
+   ]
+  ],
+  "status": "확인",
+  "note": "관악사(2010년 리모델링 단지) 황갈색 벽돌 + 흰 창틀 작은 창(1.2x1.3m, 2단 미닫이+아래 환기창), 일부 칸 사이 갈색 패널. 사진으로 900·901·905동 확인. 층수: 사진상 901은 9층 안팎(미확정이라 floors 생략).",
+  "src": [
+   "https://commons.wikimedia.org/wiki/File:%EA%B4%80%EC%95%85%EC%82%AC_%EC%A0%84%EA%B2%BD.jpg",
+   "https://commons.wikimedia.org/wiki/File:Newgwanaskacomplete.JPG"
+  ],
+  "license": "절차 생성(사진 픽셀 미사용). 참고 사진: Snudormcomp, CC BY-SA 3.0 / Public domain",
+  "shared": "관악사 단지 공용(사진으로 확인된 900·901·905동만 등록)"
+ },
+ "905": {
+  "name": "관악사 905동",
+  "file": "tex/facades/gwanaksa.jpg",
+  "normal": "tex/facades/gwanaksa_n.jpg",
+  "floorsPerTile": 2,
+  "tileWidthM": 12,
+  "floorM": 3.8,
+  "px": [
+   512,
+   324
+  ],
+  "wallColor": "#bf9f82",
+  "roof": "flat",
+  "glass": false,
+  "windows": [
+   [
+    0.075,
+    0.1316,
+    0.175,
+    0.3026
+   ],
+   [
+    0.325,
+    0.1316,
+    0.425,
+    0.3026
+   ],
+   [
+    0.575,
+    0.1316,
+    0.675,
+    0.3026
+   ],
+   [
+    0.825,
+    0.1316,
+    0.925,
+    0.3026
+   ],
+   [
+    0.075,
+    0.6316,
+    0.175,
+    0.8026
+   ],
+   [
+    0.325,
+    0.6316,
+    0.425,
+    0.8026
+   ],
+   [
+    0.575,
+    0.6316,
+    0.675,
+    0.8026
+   ],
+   [
+    0.825,
+    0.6316,
+    0.925,
+    0.8026
+   ]
+  ],
+  "status": "확인",
+  "note": "관악사(2010년 리모델링 단지) 황갈색 벽돌 + 흰 창틀 작은 창(1.2x1.3m, 2단 미닫이+아래 환기창), 일부 칸 사이 갈색 패널. 사진으로 900·901·905동 확인. 층수: 사진상 901은 9층 안팎(미확정이라 floors 생략).",
+  "src": [
+   "https://commons.wikimedia.org/wiki/File:%EA%B4%80%EC%95%85%EC%82%AC_%EC%A0%84%EA%B2%BD.jpg",
+   "https://commons.wikimedia.org/wiki/File:Newgwanaskacomplete.JPG"
+  ],
+  "license": "절차 생성(사진 픽셀 미사용). 참고 사진: Snudormcomp, CC BY-SA 3.0 / Public domain",
+  "shared": "관악사 단지 공용(사진으로 확인된 900·901·905동만 등록)"
+ }
+}

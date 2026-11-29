@@ -442,7 +442,7 @@ function build(){
   const FAR=MOBILE?450:700;const C0=[60,1295];let lastE=-1;const dayC=new T.Color("#8a8e91"),nightC=new T.Color("#ffffff");
   setInterval(()=>{try{const c=G.camera.position,d=Math.hypot(c.x-C0[0],c.z-C0[1]);const v=b.mesh.visible;grp.visible=v;near.visible=v&&d<FAR;
     const e=G.MATS&&G.MATS.brick?G.MATS.brick[1].emissiveIntensity:0;if(Math.abs(e-lastE)>0.01){lastE=e;const k=clamp(e/0.8,0,1);
-      const nb=window.NightLights&&!NightLights.off?Math.min(1,NightLights.bright*1.3):1;wingM.emissiveIntensity=e*1.05;woodM.emissiveIntensity=(0.15+k*0.75)*nb;glassM.emissiveIntensity=k*0.45*nb;LHM.color.copy(dayC).lerp(nightC,k);}}catch(err){}},300);
+      const nb=window.NightLights&&!NightLights.off?Math.min(1,NightLights.bright*1.3):1;wingM.emissiveIntensity=e*1.05;woodM.emissiveIntensity=(0.015+k*0.1)*nb;/* 목재 틀이 밤에 통째로 주황으로 빛나던 것: 은은한 반사광만(렌더 2차) */glassM.emissiveIntensity=k*0.45*nb;LHM.color.copy(dayC).lerp(nightC,k);}}catch(err){}},300);
   API.ready=true;API._building=false;
   [0,4000,15000,45000].forEach(t=>setTimeout(clearSite,t));
   console.log("[B303]",JSON.stringify(API.stats));

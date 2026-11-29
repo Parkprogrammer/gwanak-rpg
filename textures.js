@@ -58,7 +58,7 @@ async function ground(G){
  float dark=1.0-smoothstep(0.38,0.55,lum);
  vec3 c=lin;
  vec3 gd=mix(Gr,F,dark);float gl=dot(gd,vec3(0.333))+1e-3;
- vec3 gm=mix(vec3(1.0),gd/gl,0.55);c=mix(c,c*gm*0.92,green*mix(0.9,0.7,dark)*dAmt);
+ vec3 gm=mix(vec3(1.0),gd/gl,0.72);c=mix(c,c*gm*vec3(0.84,0.93,0.9),green*mix(0.95,0.75,dark)*dAmt);
  c=mix(c,A*1.05,smoothstep(0.0,0.6,road)*dAmt);
  float pl=dot(P,vec3(0.333))+1e-3;c=mix(c,mix(c,P*(dot(c,vec3(0.333))/pl),0.45)*(P/pl*0.5+0.5),walk*0.9*dAmt);
  float plain=(1.0-green)*(1.0-road)*(1.0-walk);

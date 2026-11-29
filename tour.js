@@ -409,8 +409,8 @@ function applySeason(){findMats();const s=seasonNow();
   if(roofMs)for(const m of roofMs){if(s==="winter")set(m,"#ffffff","#7d858c");else if(saveCol.has(m)){const o=saveCol.get(m);m.color.copy(o[0]);if(o[1])m.emissive.copy(o[1]);}}
   makeParticles(s);document.body.dataset.season=s;}
 function makeParticles(s){if(ptsKind===s)return;ptsKind=s;if(PTS){G.scene.remove(PTS);PTS.geometry.dispose();PTS.material.dispose();PTS=null;}
-  const cfg={spring:{n:420,col:"#ffc6d9",size:0.55,fall:1.2,sway:1.4},autumn:{n:300,col:"#e98a3a",size:0.6,fall:1.6,sway:1.8},winter:{n:900,col:"#ffffff",size:0.42,fall:2.2,sway:0.6},summer:{n:120,col:"#e8ff8a",size:0.35,fall:0,sway:0.8,night:true}}[s];
-  if(!cfg)return;const g=new THREE.BufferGeometry(),pos=new Float32Array(cfg.n*3),ph=new Float32Array(cfg.n);for(let i=0;i<cfg.n;i++){pos[i*3]=(Math.random()-.5)*160;pos[i*3+1]=Math.random()*60;pos[i*3+2]=(Math.random()-.5)*160;ph[i]=Math.random()*6.28;}
+  const cfg={spring:{n:220,col:"#ffd3e0",size:0.4,fall:0.9,sway:1.4,top:13},autumn:{n:200,col:"#d9873e",size:0.45,fall:1.3,sway:1.8,top:14},winter:{n:900,col:"#ffffff",size:0.42,fall:2.2,sway:0.6,top:55},summer:{n:120,col:"#e8ff8a",size:0.35,fall:0,sway:0.8,night:true}}[s];
+  if(!cfg)return;const g=new THREE.BufferGeometry(),pos=new Float32Array(cfg.n*3),ph=new Float32Array(cfg.n);for(let i=0;i<cfg.n;i++){pos[i*3]=(Math.random()-.5)*160;pos[i*3+1]=Math.random()*(cfg.top||40);pos[i*3+2]=(Math.random()-.5)*160;ph[i]=Math.random()*6.28;}
   g.setAttribute("position",new THREE.BufferAttribute(pos,3));const m=new THREE.PointsMaterial({color:cfg.col,size:cfg.size,transparent:true,opacity:0.9,depthWrite:false,map:dotTex(),alphaTest:0.05});
   PTS=new THREE.Points(g,m);PTS.frustumCulled=false;PTS.userData={cfg,ph};G.scene.add(PTS);}
 function particleStep(rdt,now){if(!PTS)return;const {cfg,ph}=PTS.userData;const p=P();const cx=p.x,cz=p.z,cy=G.hAt(cx,cz);
@@ -418,7 +418,7 @@ function particleStep(rdt,now){if(!PTS)return;const {cfg,ph}=PTS.userData;const 
   if(!PTS.visible)return;const a=PTS.geometry.attributes.position,arr=a.array;PTS.position.set(cx,cy,cz);
   for(let i=0;i<arr.length;i+=3){const k=i/3;arr[i+1]-=cfg.fall*rdt*(0.6+0.4*Math.sin(ph[k]));arr[i]+=Math.sin(now/900+ph[k])*cfg.sway*rdt;arr[i+2]+=Math.cos(now/1100+ph[k])*cfg.sway*rdt*0.6;
     if(cfg.fall===0){arr[i+1]=2+Math.abs(Math.sin(now/2000+ph[k]))*6;}
-    if(arr[i+1]<0){arr[i+1]=55+Math.random()*5;arr[i]=(Math.random()-.5)*160;arr[i+2]=(Math.random()-.5)*160;}}
+    if(arr[i+1]<0){arr[i+1]=(cfg.top||40)*(0.85+Math.random()*0.15);arr[i]=(Math.random()-.5)*160;arr[i+2]=(Math.random()-.5)*160;}}
   a.needsUpdate=true;}
 let DOT=null;function dotTex(){if(DOT)return DOT;const c=document.createElement("canvas");c.width=c.height=32;const g=c.getContext("2d");const r=g.createRadialGradient(16,16,1,16,16,15);r.addColorStop(0,"#fff");r.addColorStop(0.55,"#ffffffdd");r.addColorStop(1,"#ffffff00");g.fillStyle=r;g.beginPath();g.arc(16,16,15,0,Math.PI*2);g.fill();DOT=new THREE.CanvasTexture(c);return DOT;}
 function setSeason(s){S.season=s;save();applySeason();}

@@ -99,6 +99,8 @@ void main(){
   float s=max(dot(d,sunDir),0.0);
   vec3 hz=mix(hor,uSunHaze,uScat*pow(s,6.0));
   vec3 c=mix(hz,top,pow(h,0.48));
+  // 낮 지평선 띠: 두꺼운 공기층이라 지평선 바로 위가 희뿌옇다(실사 하늘 그라데이션)
+  c=mix(c,hz*1.05+vec3(0.025),pow(1.0-h,9.0)*(1.0-uNight)*0.55);
   c+=uSunHaze*uScat*pow(s,3.0)*0.18*(1.0-h);
   // 별: 3차원 칸마다 하나, 지평선 근처와 구름 뒤는 가림
   if(uNight>0.01){vec3 q=d*140.0;vec3 cell=floor(q);float r=h31(cell);
@@ -117,6 +119,10 @@ void main(){
     float den=smoothstep(1.0-cov-0.12,1.0-cov+0.28,n)*smoothstep(0.0,0.12,d.y);
     float thick=smoothstep(0.35,1.0,n);vec3 cc=mix(uCloudLit,uCloudDark,thick*uCloud.w);cc+=sunCol*0.25*pow(s,8.0)*(1.0-thick);
     c=mix(c,cc,den*0.92);}
+  // 높은 새털구름(높음만, 낮): 한쪽으로 길게 늘인 옅은 줄무늬
+  if(uOct>3.5&&d.y>0.0&&uNight<0.5){vec2 cu=d.xz/(d.y+0.2)*vec2(1.1,5.5)+uCloud.yz*0.6+vec2(3.1,7.7);
+    float ci=smoothstep(0.6,0.92,vn(cu)*0.6+vn(cu*2.7+1.3)*0.4)*smoothstep(0.06,0.35,d.y)*(1.0-uCloud.x*0.7)*(1.0-uNight*2.0);
+    c=mix(c,uCloudLit*1.08,ci*0.32);}
   // 해
   c+=sunCol*(smoothstep(1.0-uSunSize,1.0-uSunSize*0.6,s)*14.0+pow(s,1400.0)*3.0+pow(s,90.0)*0.35);
   if(d.y<0.0)c=mix(hz,hz*0.85,clamp(-d.y*4.0,0.0,1.0));
@@ -412,7 +418,7 @@ function patchWear(m){m.userData.gwWear=1;const asph=/asph/.test(m.map&&m.map.im
   m.onBeforeCompile=function(sh,r){if(prev&&prev!==T.Material.prototype.onBeforeCompile)prev.call(this,sh,r);
     sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec2 vGwWr;").replace("#include <begin_vertex>","#include <begin_vertex>\nvGwWr=(modelMatrix*vec4(transformed,1.0)).xz;");
     sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec2 vGwWr;\nfloat gwWH(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\nfloat gwWN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gwWH(i),gwWH(i+vec2(1,0)),f.x),mix(gwWH(i+vec2(0,1)),gwWH(i+vec2(1,1)),f.x),f.y);}")
-      .replace("#include <map_fragment>","#include <map_fragment>\n{float gwA=gwWN(vGwWr/13.0)*0.6+gwWN(vGwWr/41.0+3.7)*0.4;float gwG=gwWN(vGwWr*3.3);diffuseColor.rgb*=(1.0+"+(asph?"0.18":"0.1")+"*(gwA-0.5))*(1.0+0.08*(gwG-0.5));"+(asph?"diffuseColor.rgb*=mix(vec3(1.0),vec3(1.04,1.02,0.97),smoothstep(0.55,0.8,gwA));":"")+"}");};
+      .replace("#include <map_fragment>","#include <map_fragment>\n{float gwA=gwWN(vGwWr/13.0)*0.6+gwWN(vGwWr/41.0+3.7)*0.4;float gwG=gwWN(vGwWr*3.3);diffuseColor.rgb*=(1.0+"+(asph?"0.18":"0.1")+"*(gwA-0.5))*(1.0+0.08*(gwG-0.5));"+(asph?"diffuseColor.rgb*=mix(vec3(1.0),vec3(1.04,1.02,0.97),smoothstep(0.55,0.8,gwA));":"\n#ifdef USE_MAP\n{float gwJl=dot(sampledDiffuseColor.rgb,vec3(0.3,0.59,0.11));diffuseColor.rgb*=mix(0.62,1.04,smoothstep(0.07,0.15,gwJl));}\n#endif\n")+"}");};
   const pk=m.customProgramCacheKey,pkp=T.Material.prototype.customProgramCacheKey;m.customProgramCacheKey=function(){return (pk&&pk!==pkp?pk.call(this):"")+"|gwWear"+(asph?1:0);};m.needsUpdate=true;}
 
 /* ───────── 10) 품질 적용 ───────── */

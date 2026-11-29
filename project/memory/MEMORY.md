@@ -23,3 +23,4 @@
 - Google/Naver/Kakao 거리뷰·3D 화면은 텍스처로 쓰거나 본떠 모델링 금지(약관). 공식 API로 화면에 띄우는 것(구글 3D 타일, 네이버 파노라마)은 키가 있으면 가능.
 - [gwanak-jobs](gwanak-jobs.md) — 신분 시스템 rpg-ids.js: 정문 검문, 신분증 지갑, 신분 19종, 해금, 테스트 (rpg-jobs.js의 라이더·지킴이·오리 위에 얹음)
 - [gwanak-goals](gwanak-goals.md) — 목표 수첩 rpg-goals.js: 도전 과제 ★, 숙련도, 오늘의 의뢰, 겸직 콤보, 값 함수가 읽는 집계 위치
+- [gwanak-explore](gwanak-explore.md) — 탐험 모듈 explore.js: 안개 지도·전망·시간의 조각·해태 물길·보물 쪽지·놀이, 다른 모듈과 안 겹치게 나눈 기준

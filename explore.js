@@ -49,6 +49,8 @@ function buildGrid(){let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const n of G.NODES){i
   for(const n of G.NODES){const [ix,iz]=cellOf(n[0],n[1]);const k=ck(ix,iz);if(reach.has(k))continue;const cx=X0+(ix+.5)*CELL,cz=Z0+(iz+.5)*CELL;let best=ZONES.length-1,bd=520;
     for(let i=0;i<ZONES.length-1;i++){const d=Math.hypot(cx-ZONES[i][1][0],cz-ZONES[i][1][1]);if(d<bd){bd=d;best=i;}}reach.set(k,best);zoneTot[best]++;}
   for(const k of [...cellSet])if(!reach.has(k))cellSet.delete(k);}
+function zoneOfPt(x,z){let best=ZONES.length-1,bd=520;for(let i=0;i<ZONES.length-1;i++){const d=Math.hypot(x-ZONES[i][1][0],z-ZONES[i][1][1]);if(d<bd){bd=d;best=i;}}return best;}
+const zonePct=i=>{const g=zoneGot();return zoneTot[i]?100*g[i]/zoneTot[i]:0;};
 const zoneGot=()=>{const g=ZONES.map(()=>0);for(const k of cellSet){const z=reach.get(k);if(z!=null)g[z]++;}return g;};
 /* 전체 탐험률은 캠퍼스 구역만 센다. 마지막 구역(캠퍼스 바깥 길)은 덤 */
 const totalPct=()=>{const g=zoneGot();let a=0,b=0;for(let i=0;i<ZONES.length-1;i++){a+=g[i];b+=zoneTot[i];}return b?100*a/b:0;};
@@ -212,6 +214,6 @@ function boot(){X=window.RPGX;G=window.__g;T=window.THREE;if(!X||!G||!T||!window
   X.frame=(...a)=>{const r=bf?bf(...a):undefined;try{frame();}catch(e){console.warn("Explore frame",e);}return r;};
   try{X._more.TITLES.push(["ex_fog50","관악 절반은 밟아 봤다",()=>totalPct()>=50,"전체 탐험 50%"],["ex_hae","해태의 벗",()=>HA.length>0&&S.hae.length>=HA.length,"해태 석상 전부"],["ex_frag7","시간을 줍는 사람",()=>S.frag.length>=7,"시간의 조각 7개"]);}catch(_){}
   addEventListener("beforeunload",save);ready=true;addUI();
-  window.Explore={S,book,chronicle,tower,clover,newHunt,huntCard,get VISTA(){return VISTA},get FRAG(){return FR},get HAE(){return HA},get ZONES(){return ZONES},reveal,totalPct,points,rank:()=>RANKS[rankIdx()][0],find,frame,onVista,onFrag,onHae,huntTick,cells:cellSet,reach:()=>reach.size};}
+  window.Explore={S,book,chronicle,tower,clover,newHunt,huntCard,get VISTA(){return VISTA},get FRAG(){return FR},get HAE(){return HA},get ZONES(){return ZONES},reveal,totalPct,points,zoneOfPt,zonePct,rank:()=>RANKS[rankIdx()][0],find,frame,onVista,onFrag,onHae,huntTick,cells:cellSet,reach:()=>reach.size};}
 boot();
 })();

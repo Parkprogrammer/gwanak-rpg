@@ -395,7 +395,7 @@ function build(){
 function relabel(){if(!b)return;b.label=LABEL;
   try{if(b.labelS&&G.makeLabel){const vis=b.labelS.visible;G.scene.remove(b.labelS);if(b.labelS.material){if(b.labelS.material.map)b.labelS.material.map.dispose();b.labelS.material.dispose();}
     const s=G.makeLabel(LABEL);s.position.set(b.c[0],b.top+5,b.c[1]);s.visible=vis;G.scene.add(s);b.labelS=s;}}catch(e){}
-  const R=window.RPG;if(R&&!R._munhwaCard){const prev=R.bcard;R.bcard=function(bb,...a){const r=prev?prev.call(this,bb,...a):undefined;
+  const R=window.RPG&&(window.RPG.__raw||window.RPG);if(R&&!R._munhwaCard){const prev=R.bcard;R.bcard=function(bb,...a){const r=prev?prev.call(this,bb,...a):undefined;
       try{if(bb===b){const el=document.getElementById("cbody");if(el&&!el.querySelector(".munhwa-note"))el.insertAdjacentHTML("afterbegin",`<p class="note munhwa-note">🚧 ${NOTE}</p>`);}}catch(e){}return r;};R._munhwaCard=1;}}
 
 /* ───────── 시작 ───────── */

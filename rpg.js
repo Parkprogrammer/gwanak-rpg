@@ -493,5 +493,7 @@ RPG._={addRole,roleVisible,R,intro,rolePicker,goalsDone,goalVal,need,st,pay,stat
 RPG.todo=(todo,h)=>{if(!R.started)return;{const xt=X("todo",todo,h);if(Array.isArray(xt))return xt;}if(R.role==="student"||R.role==="grad")return;
   return todo.map(li=>{if(li.includes("점심 먹기 (11:30")&&TODO_TXT.lunch[R.role]){const done=/class="done"/.test(li);return `<li class="${done?"done":""}">${E(TODO_TXT.lunch[R.role])}</li>`;}
     if(li.includes("관악사(9xx동)"))return `<li>${E(TODO_TXT.night[R.role]||"근무지에서 퇴근하기")}</li>`;return li;});};
+// 프록시 겹(legends, tour, npc-mind 등)을 거치지 않은 날 객체. 고리를 직접 감쌀 때는 이걸 감싸야 위 겹의 고리가 두 번 돌지 않는다
+Object.defineProperty(RPG,"__raw",{value:RPG,enumerable:false});
 window.RPG=RPG;
 })();

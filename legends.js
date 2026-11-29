@@ -346,8 +346,8 @@ const MINE={
     apStep(now);eggStep(rdt);
     if(now-lastSync>4000){lastSync=now;syncQuest();}},
   bcard(b){if(!G)return;for(const l of L.legends){let sp=curStep(l);const fresh=S.step[l.id]==null;if(fresh){if(!startable(l))continue;sp=l.steps[0];}
-      if(!sp)continue;const pl=place(sp.at);if(!pl||pl.b!==b)continue;if(!cond(sp.when,l.id+":"+(S.step[l.id]||0))){G.act(`🌙 ${fresh?"???":sp.title} (${whenText(sp.when)||"아직 아니다"})`,()=>G.toast("지금은 아무 일도 없다... "+(whenText(sp.when)?whenText(sp.when)+" 다시 와 보자.":"")),false);continue;}
-      G.act(`🌙 ${fresh?"이상한 기척을 살핀다":sp.title}`,()=>{if(fresh)begin(l);runStep(l,curStep(l),()=>G.renderBuildingCard(b));},true);}
+      if(!sp)continue;const pl=place(sp.at);if(!pl||pl.b!==b)continue;if(!cond(sp.when,l.id+":"+(S.step[l.id]||0))){G.act(`🌙 ${fresh?"???":sp.title} (${whenText(sp.when)||"아직 아니다"})`,()=>G.toast("지금은 아무 일도 없다... "+(whenText(sp.when)?whenText(sp.when)+" 다시 와 보자.":"")),false,"lg:"+l.id);continue;}
+      G.act(fresh?`🌙 이상한 기척을 살핀다: ${sp.title}`:`🌙 ${sp.title}`,()=>{if(fresh)begin(l);runStep(l,curStep(l),()=>G.renderBuildingCard(b));},true,"lg:"+l.id);}
     return undefined;},
   hint(h){if(!G||h)return undefined;const p=P();if(p.inside||p.riding)return undefined;
     for(const o of AP.values()){const d=Math.hypot(p.x-o.x,p.z-o.z);if(d<45)return `👻 어딘가에서 서늘한 기운이... (${Math.round(d)}m)`;}

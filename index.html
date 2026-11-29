@@ -698,7 +698,7 @@ function waitBus(s){// 정류장에서 E: 셔틀이 올 때까지 시간을 빨�
   const b=boardableBus();toast(b?`${Math.round(w)}분 기다려 ${b.line.name}${b.extra?"(증편)":""} 셔틀이 왔어요. E로 타기`:`45분을 기다렸지만 셔틀이 오지 않았어요`);}
 function closeCard(){if(P.inside){exitBuilding();return;}$("card").hidden=true;}
 function cardOpen(title,sub,html){$("cwho").innerHTML=esc(title)+(sub?` <small>${esc(sub)}</small>`:"");$("cbody").innerHTML=html;$("cacts").innerHTML="";$("card").hidden=false;}
-function act(label,fn,pri){const b=document.createElement("button");b.type="button";b.textContent=label;if(pri)b.className="pri";b.onclick=fn;$("cacts").appendChild(b);return b;}
+function act(label,fn,pri,key){const box=$("cacts");key=String(key||label||"");if(key)for(const o of box.children)if(o.dataset.key===key)return o;const b=document.createElement("button");b.type="button";b.textContent=label;if(key)b.dataset.key=key;if(pri)b.className="pri";b.onclick=fn;box.appendChild(b);return b;}
 function openTalk(t){
   if(t.isCat){cardOpen(t.name,"교내 고양이, 호감도 "+t.aff,`<p>${t.nap>0?"(햇볕 아래에서 자고 있다. 꼬리만 살짝 움직인다.)":"냐아. (당신의 가방 냄새를 맡는다.)"}</p>`);
     if(!P.dexC.has(t.name)){P.dexC.add(t.name);toast("고양이 도감: "+t.name);if(P.dexC.size===3)badge("cats","고양이 3마리 만남");}
@@ -756,7 +756,7 @@ function renderBuildingCard(b){
     if(meal&&!P.ateMeal[meal])act(meal+" 먹기",()=>eat(b,meal),true);else if(!meal)$("cbody").insertAdjacentHTML("beforeend",`<p class="note">지금은 영업시간이 아니에요. (아침 7:30~9:00, 점심 11:30~14:00, 저녁 17:30~19:30)</p>`);}
   if(b.k==="library")act("한 시간 공부하기",()=>{if(P.st<8){toast("너무 지쳐서 글자가 안 들어온다. 밥이나 잠으로 체력부터");return;}skipMinutes(60);P.gpa=Math.min(4.3,P.gpa+0.02);P.st=Math.max(0,P.st-8);toast("집중! 학점 +0.02");renderBuildingCard(b);});
   if(b.k==="dorm"&&(h>=21||h<6))act("자기",()=>sleep(),true);
-  inside.slice(0,3).forEach(n=>act(n.name+"에게 말 걸기",()=>openTalk(n)));
+  inside.slice(0,3).forEach((n,i)=>act(n.name+"에게 말 걸기",()=>openTalk(n),false,"npc"+i+":"+n.name));
   HK("bcard",b);
   act("나가기",exitBuilding);
 }

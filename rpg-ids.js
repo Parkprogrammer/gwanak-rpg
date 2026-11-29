@@ -548,7 +548,7 @@ function boot(){X=window.RPGX;if(!X||!X._story||!X._more||!X._deep||!window.RPG|
     {const nj=!P.inside&&near(PT.jaha(),45);if(nj&&!atJaha)J.meta.jaha=(J.meta.jaha||0)+1;atJaha=nj;}
     const d=jd();if(d&&d.tick){try{d.tick();}catch(e){console.warn("RPGJobs tick",e);}}});
   // rpg.js의 고리(대화, 분 단위)는 window.RPG에 직접 건다: npc-mind가 RPG를 감싸도 _ 는 그대로다
-  const RP=window.RPG;const talk0=RP.talk;
+  const RP=window.RPG.__raw||window.RPG;const talk0=RP.talk;
   RP.talk=t=>{const r=talk0?talk0(t):undefined;try{if(R.started){if(t.arch==="tour"&&t._tt!==G.dayIdx()){t._tt=G.dayIdx();J.meta.tourTalk++;}const d=jd();if(d&&d.talk)d.talk(t);
       if(R.role==="staff"&&J.sub.staff!=="facility"&&J.sub.staff!=="hq"&&/fresh|senior/.test(t.arch)&&t._sd!==G.dayIdx()){t._sd=G.dayIdx();G.P.rep++;}
       if(t._ed!==G.dayIdx()&&rr()<0.18){const others=Object.keys(J.wallet).filter(k=>k!==R.role&&ECHO[k]);if(others.length){t._ed=G.dayIdx();$("cbody").insertAdjacentHTML("beforeend",`<p class="note">${E(ECHO[pk(others)])}</p>`);}}}}catch(e){console.warn("RPGJobs talk",e);}return r;};

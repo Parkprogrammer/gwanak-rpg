@@ -1020,7 +1020,7 @@ function taleTalk(n){css();const nm=n&&n.name||"학생";const t=talePick();
 function taleBook(){css();const c=taleN();
   G.cardOpen("📒 썰 수첩",`${c}/${TALES.length}개`,`<div class="mm-card"><p class="note">캠퍼스 사람들한테 '재밌는 얘기 없어요?' 하고 물으면 하나씩 들려줘요. 하루에 새 얘기 ${TALE_DAY}개까지.</p><div class="mm-dict">${TALES.map(t=>S.tales&&S.tales[t[0]]?`<div><b>${E(t[2])}</b>${t[4]?" <small>(실제 있었던 얘기)</small>":""}<br>${E(t[3])}</div>`:`<div class="no">???</div>`).join("")}</div></div>`);
   G.act("닫기",G.closeCard,true);}
-function hookTalk(){const R=window.RPG;if(!R)return false;const prevTalk=R.talk;
+function hookTalk(){const R=window.RPG&&(window.RPG.__raw||window.RPG);if(!R)return false;const prevTalk=R.talk;
   R.talk=function(n,...a){let r;if(prevTalk){try{r=prevTalk.call(this,n,...a);}catch(e){console.warn("RPG talk",e);}}
     try{if(G&&n&&!n.isCat&&n!==PROF&&n.name){G.act("🤣 요즘 유행어 뭐예요?",()=>memeTalk(n));if(!EN)G.act("🗣️ 재밌는 얘기 없어요?",()=>taleTalk(n));}}catch(e){}return r;};return true;}
 

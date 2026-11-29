@@ -285,7 +285,7 @@ function boot(){X=window.RPGX;if(!X||!X._story||!X._more||!X._deep||!X._ids||!wi
     if(P.riding&&!t._r){t.ride++;}t._r=!!P.riding;
     if(lastPay!=null&&now>payHold){const d=P.pay-lastPay;if(d>0&&d<300000)t.earn+=d;}lastPay=P.pay;
     try{checkStars();checkDaily();checkTier();sidePanel();}catch(e){console.warn("RPGGoals tick",e);}});
-  const RP=window.RPG;const talk0=RP.talk;RP.talk=t=>{const r=talk0?talk0(t):undefined;try{if(R.started&&t&&t._zd!==G.dayIdx()+":"+R.role){t._zd=G.dayIdx()+":"+R.role;tr().talks++;}}catch(_){}return r;};
+  const RP=window.RPG.__raw||window.RPG;const talk0=RP.talk;RP.talk=t=>{const r=talk0?talk0(t):undefined;try{if(R.started&&t&&t._zd!==G.dayIdx()+":"+R.role){t._zd=G.dayIdx()+":"+R.role;tr().talks++;}}catch(_){}return r;};
   try{X._more.TITLES.push(["z_star50","별 수집가",()=>Object.keys(GOALS).reduce((a,r)=>a+starsOf(r),0)>=50,"도전 과제 ★ 50개"],["z_star150","별이 쏟아지는 관악",()=>Object.keys(GOALS).reduce((a,r)=>a+starsOf(r),0)>=150,"도전 과제 ★ 150개"],
     ["z_combo3","겸직의 달인",()=>Z.combos.length>=3,"겸직 콤보 3개"],["z_daily10","의뢰 해결사",()=>Z.dailyDone>=10,"오늘의 의뢰 개근 10번"]);}catch(_){}
   addUI();

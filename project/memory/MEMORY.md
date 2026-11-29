@@ -41,3 +41,4 @@
 - [hourly-log](hourly-log.md) — 매시간 개선 예약 작업 기록(회차별 한 일·성능 수치·남은 후보), 측정 도구 tests/bldgshots.js
 - [gwanak-lexicon](gwanak-lexicon.md) — 관악어 사전·상징 lexicon.js: 모르는 사람용 낱말 풀이, 정장 조각, 느티나무·백학, 광클의 9시, 상징 사실 출처
 - [gwanak-boss](gwanak-boss.md) — 공동 보스 자리(건물·랜드마크·물·횡단보도 피함, __net.bossXZ)·보스 스킬 18종·패널티(체력·기절·둔화·혼란·쓰러짐) boss-skills.js(window.BossSkills), 결정적 슬롯 규칙
+- [gwanak-core-loop](gwanak-core-loop.md) — 핵심 재미 고리 core-loop.js: 첫걸음·출석·오늘의 관악·오늘의 목표·학기 여정 30단계·해태의 부탁 10장·졸업 앨범·손맛, 설계 project/docs/core-loop.md

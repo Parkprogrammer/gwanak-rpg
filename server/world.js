@@ -33,6 +33,14 @@ const CLOCK_MS = 2500;                // 함께하기의 공동 시계: 게임 1
 const MAX_CHARS = 5000;               // 캐릭터가 이보다 많아지면 오래 안 온 캐릭터부터 정리한다
 const PRUNE_AFTER = 60 * 864e5;       // 정리 대상: 60일 넘게 접속하지 않은 캐릭터(정지된 캐릭터는 남긴다)
 const FREE_REQ = 100000;              // Cloudflare 무료 요금제의 하루 요청 한도(UTC 기준 하루)
+// 오늘의 공동 목표: 모두의 행동을 합쳐서 채운다(날마다 하나, 한국 시간 자정에 바뀜). 따로 메시지를 받지 않고 서버가 이미 아는 것만 센다.
+const GOALS = [
+  { k: "walk", name: "다 같이 관악 30km 걷기", target: 30000, unit: "m" },
+  { k: "greet", name: "인사·하트·쪽지 25번 나누기", target: 25, unit: "번" },
+  { k: "boss", name: "공동 보스 3마리 잡기", target: 3, unit: "마리" },
+];
+// 캠퍼스 포스트잇: 서 있는 자리에 짧은 글을 남기면 지나가는 사람이 읽고 하트를 준다(모든 채널 공통, 7일 뒤 사라짐)
+const MARK_MAX = 150, MARK_MINE = 3, MARK_EVERY = 5 * 60e3, MARK_TTL = 7 * 864e5;
 const MAX_CONNS = 400;                // 한 캠퍼스(Durable Object 하나)에 동시에 붙을 수 있는 연결 수
 const MAX_SAVE = 96 * 1024;           // 세이브 JSON 최대 크기
 const AOI = 260;                      // 위치를 전달할 반경(m)
@@ -147,6 +155,8 @@ export class World {
     this.cache = { board: null, boardAt: 0, recent: null, recentAt: 0 };
     this.usage = { day: "", msgs: 0, conns: 0, prev: null }; this.uAt = 0; this.uN = 0;   // 오늘 들어온 메시지·연결 수(요금 어림)
     this.pruneAt = 0;
+    this.goal = null; this.goalAt = 0;   // 오늘의 공동 목표 {day,k,name,target,unit,val,by:{id:기여},done}
+    this.marks = []; this.marksAt = 0;   // 캠퍼스 포스트잇
     this.chars = new Map();      // id -> record (메모리 캐시)
     this.byName = new Map();     // 소문자 이름 -> Set(id). 이름은 겹쳐도 된다(학번·꼬리표로 구분)
     this.bySid = new Map();      // 학번 -> id
@@ -175,6 +185,8 @@ export class World {
       const m = await this.store.get("ev:meetup"); if (m && m.id) this.meetup = m;
       const u = await this.store.get("meta:usage"); if (u && u.day) this.usage = { ...u, msgs: (u.msgs || 0) + this.usage.msgs, conns: (u.conns || 0) + this.usage.conns };
       this.pruneAt = (await this.store.get("meta:pruneAt")) || 0;
+      const g = await this.store.get("ev:goal"); if (g && g.day) this.goal = g;
+      const mk = await this.store.get("ev:marks"); if (Array.isArray(mk)) this.marks = mk;
       const ch = await this.store.get("ev:chat"); if (ch && typeof ch === "object") for (const [k, v] of Object.entries(ch)) if (Array.isArray(v)) this.chatLogs.set(+k, v);
     })().catch(e => { this.evReady = null; throw e; });
     return this.evReady;
@@ -226,8 +238,60 @@ export class World {
     if (n) this.log(`prune: ${n} characters removed, ${this.chars.size} left`);
     return n;
   }
+  /* ── 오늘의 공동 목표 ── */
+  ensureGoal() {
+    const day = Math.floor((now() + KST) / 864e5);
+    if (this.goal && this.goal.day === day) return this.goal;
+    const g = GOALS[hash("goal" + day) % GOALS.length];
+    this.goal = { day, k: g.k, name: g.name, target: g.target, unit: g.unit, val: 0, by: {}, done: false };
+    const cut = now() - MARK_TTL, n = this.marks.length; this.marks = this.marks.filter(x => x.at > cut); if (this.marks.length !== n) this.saveEv("marks");   // 하루 한 번 오래된 포스트잇 치우기
+    this.saveEv("goal"); return this.goal;
+  }
+  goalAdd(kind, id, n) {
+    const g = this.ensureGoal(); if (g.k !== kind || g.done || !(n > 0)) return;
+    g.val += n; if (g.by[id] != null || Object.keys(g.by).length < 500) g.by[id] = (g.by[id] || 0) + n;
+    const t = now();
+    if (g.val >= g.target) {
+      g.done = true; this.saveEv("goal");
+      for (const k of this.conns) if (k.st.id) try { k.send(JSON.stringify({ t: "goalDone", goal: this.goalPub(k.st.id) })); } catch (e) {}
+    } else if (t - this.goalAt > 60000) { this.goalAt = t; this.saveEv("goal"); }      // 저장은 1분에 한 번만
+  }
+  goalPub(id) { const g = this.ensureGoal(); return { day: g.day, k: g.k, name: g.name, target: g.target, unit: g.unit, val: Math.min(g.target, Math.round(g.val)), done: !!g.done, mine: Math.round((id && g.by[id]) || 0), n: Object.keys(g.by).length }; }
+
+  /* ── 캠퍼스 포스트잇 ── */
+  marksFor(c) { return this.marks.filter(x => !c || !this.blocked(c.id, x.byId)); }
+  async mark(conn, me, m, send) {
+    if (m.t === "markLike") {
+      const x = this.marks.find(k => k.id === m.id); if (!x || x.byId === me.id || !this.rate(conn, "markLike", 1500)) return;
+      const dk = me.id + ">" + x.id; if (this.liked.has(dk)) return send({ t: "ok", msg: "이미 하트를 준 글이에요." });
+      if (this.liked.size > 20000) this.liked.clear(); this.liked.add(dk);
+      x.likes = (x.likes || 0) + 1; this.goalAdd("greet", me.id, 1);
+      if (now() - this.marksAt > 60000) { this.marksAt = now(); this.saveEv("marks"); }
+      return this.bcast({ t: "markLike", id: x.id, likes: x.likes });
+    }
+    if (m.t === "markDel") {
+      const x = this.marks.find(k => k.id === m.id); if (!x || x.byId !== me.id) return;
+      this.marks = this.marks.filter(k => k !== x); this.saveEv("marks"); return this.bcast({ t: "markGone", id: x.id });
+    }
+    if (me.mutedUntil > now()) return send({ t: "err", code: "muted", msg: "지금은 글을 남길 수 없어요." });
+    if (conn.st.inside) return send({ t: "err", code: "mark", msg: "포스트잇은 건물 밖에서 붙일 수 있어요." });
+    const txt = scrub(clampStr(m.m, 50)); if (!txt) return;     // 링크·연락처는 가린다(오래 남는 글이라)
+    if (now() - (me.markAt || 0) < MARK_EVERY) return send({ t: "err", code: "mark", msg: `포스트잇은 5분에 한 장 붙일 수 있어요. (${Math.ceil((MARK_EVERY - (now() - me.markAt)) / 60000)}분 뒤)` });
+    me.markAt = now();
+    const x = { id: "m" + randHex(5), x: Math.round(conn.st.x), z: Math.round(conn.st.z), m: txt, by: me.name, byId: me.id, at: now(), likes: 0 };
+    const gone = []; const mineOld = this.marks.filter(k => k.byId === me.id);
+    while (mineOld.length >= MARK_MINE) gone.push(mineOld.shift());                      // 한 사람 3장까지: 넘으면 자기 옛 글부터
+    this.marks = this.marks.filter(k => !gone.includes(k)); this.marks.push(x);
+    while (this.marks.length > MARK_MAX) gone.push(this.marks.shift());
+    this.saveEv("marks");
+    for (const k of gone) this.bcast({ t: "markGone", id: k.id });
+    this.bcast({ t: "mark", mark: x }, null, k => !this.blocked(k.st.id, me.id));
+    send({ t: "ok", msg: "포스트잇을 붙였어요. 지나가는 사람들이 읽을 수 있어요." });
+  }
+  dropMarksOf(id) { const gone = this.marks.filter(k => k.byId === id); if (!gone.length) return; this.marks = this.marks.filter(k => k.byId !== id); this.saveEv("marks"); for (const k of gone) this.bcast({ t: "markGone", id: k.id }); }
+
   saveEv(k) {
-    const v = k === "bosses" ? Object.fromEntries(this.bosses) : k === "meetup" ? this.meetup : Object.fromEntries(this.chatLogs);
+    const v = k === "bosses" ? Object.fromEntries(this.bosses) : k === "meetup" ? this.meetup : k === "goal" ? this.goal : k === "marks" ? this.marks : Object.fromEntries(this.chatLogs);
     Promise.resolve(this.store.put("ev:" + k, v || null)).catch(e => this.log("saveEv " + e));
   }
   nameAdd(c) { const k = c.name.toLowerCase(); if (!this.byName.has(k)) this.byName.set(k, new Set()); this.byName.get(k).add(c.id); }
@@ -372,6 +436,7 @@ export class World {
       case "meet": case "note": case "like": return this.visit(conn, me, m, send);
       case "hit": return this.hit(conn, me, m, send);
       case "board": return this.rate(conn, "board", 2000) && send({ t: "board", top: this.board() });
+      case "mark": case "markLike": case "markDel": return this.mark(conn, me, m, send);
       case "diaryAck": { // 부재중 일기를 받았다: 그때까지의 인사·쪽지를 지운다
         const to = num(m.to, 0, now() + 60000, 0); if (!to) return;
         const n0 = (me.meets || []).length + (me.notes || []).length;
@@ -400,8 +465,11 @@ export class World {
   move(conn, me, m) {
     const st = conn.st, n = this.conns.size;
     if (!this.rate(conn, "p", n > 200 ? 600 : n > 100 ? 250 : 110)) return;
+    const ox = st.x, oz = st.z, had = st.had, pt = st.pt || 0, tn = now(); st.had = true; st.pt = tn;
     st.x = num(m.x, -3000, 3000); st.z = num(m.z, -3000, 3000); st.y = Math.round(num(m.y, -10, 10) * 100) / 100;
     st.inside = m.in ? clampStr(m.in, 30) : null; st.mv = m.mv ? 1 : 0; st.r = m.r ? 1 : 0;
+    // 공동 목표 '걷기': 탈것은 세지 않고, 지난 메시지 뒤로 흐른 시간에 걸을 수 있는 만큼(초당 20m, 한 번에 3초분)까지만 센다(순간이동 방지)
+    if (had && !st.r) { const d = Math.hypot(st.x - ox, st.z - oz); if (d > 0.5) this.goalAdd("walk", me.id, Math.min(d, Math.min(3000, tn - pt) * 0.02)); }
     this.keep(conn);
     const s = JSON.stringify(this.pmsg(conn)), X = st.x, Z = st.z, t = now();
     for (const k of this.conns) {
@@ -462,7 +530,7 @@ export class World {
         c.lastSeen = now();
       } else this.keep(conn);
       const ch = st.ch;
-      const base = { t: "welcome", v: VERSION, now: now(), clock: { ms: CLOCK_MS }, ch, chans: this.channels(), chars: this.listFor(c), online: this.onlineCount(), total: this.chars.size, boss: this.bossPub(ch),
+      const base = { t: "welcome", v: VERSION, now: now(), clock: { ms: CLOCK_MS }, goal: this.goalPub(c && c.id), marks: this.marksFor(c), ch, chans: this.channels(), chars: this.listFor(c), online: this.onlineCount(), total: this.chars.size, boss: this.bossPub(ch),
         meetup: this.meetup && { ...this.meetup, at: undefined }, chat: (this.chatLogs.get(ch) || []).filter(x => !c || !this.blocked(c.id, x.id)).slice(-15), top: this.board(), notice: this.noticePub() };
       if (!c) return send({ ...base, you: null });
       send({ ...base, you: this.mine(c, sv), diary });
@@ -559,7 +627,7 @@ export class World {
     if (!this.chars.has(c.id)) return;                 // 저장하는 사이에 지워진 캐릭터
     // 캐릭터 기록은 공개 정보가 바뀌었을 때, 아니면 5분에 한 번만 쓴다(쓰기 한 번 = 요금 한 줄)
     if (changed || now() - (c.pAt || 0) > 5 * 60e3) await this.persist(c);
-    send({ t: "saved", at: c.saveAt });
+    send({ t: "saved", at: c.saveAt, goal: this.goalPub(c.id) });        // 저장 답에 공동 목표 진행을 실어 보낸다(따로 묻지 않게)
     if (changed) { this.cache.board = null; this.bcast({ t: "char", char: this.pub(c, true) }, conn); }
   }
 
@@ -586,6 +654,7 @@ export class World {
       if (m.hi) send({ t: "ok", msg: `${c.name}님에게 인사를 남겼어요.` });
     }
     if (c.meets && c.meets.length > 20) c.meets = c.meets.slice(-20);
+    this.goalAdd("greet", me.id, 1);
     await this.persist(c);
     if (this.online(c.id) && m.t !== "meet") this.bcast({ t: "visit", k: m.hi ? "hi" : m.t, to: c.id, by: me.name, byId: me.id, m: m.t === "note" ? c.notes[c.notes.length - 1].m : null }, null, k => k.st.id === c.id);
   }
@@ -733,7 +802,7 @@ export class World {
   }
   async removeChar(c, why) {
     this.chars.delete(c.id); this.nameDel(c); if (c.sid) this.bySid.delete(c.sid);
-    this.cache.board = null; this.cache.recent = null;
+    this.cache.board = null; this.cache.recent = null; this.dropMarksOf(c.id);
     await this.unstore("c:" + c.id); await this.unstore("s:" + c.id);
     for (const k of [...this.conns]) if (k.st.id === c.id) { try { k.send(JSON.stringify({ t: "deleted", msg: why || "캐릭터를 지웠어요." })); } catch (e) {} this.attach(k, null); }
     this.bcast({ t: "gone", id: c.id });
@@ -780,15 +849,18 @@ export class World {
         case "mute": { const c = need(); c.mutedUntil = num(a.mins, 0, 60 * 24 * 30, 60) ? now() + num(a.mins, 0, 60 * 24 * 30, 60) * 60e3 : 0; await this.persist(c);
           if (c.mutedUntil) this.bcast({ t: "err", code: "muted", msg: `운영자가 채팅을 ${Math.round((c.mutedUntil - now()) / 60000)}분 동안 막았어요.` }, null, k => k.st.id === c.id); return ok({ char: info(c) }); }
         case "ban": { const c = need(); c.banned = a.on !== false; c.banWhy = clampStr(a.why, 60); await this.persist(c);
+          if (c.banned) this.dropMarksOf(c.id);
           if (c.banned) for (const k of [...this.conns]) if (k.st.id === c.id) { try { this.drop(k, { t: "err", code: "banned", msg: "이용이 정지됐어요." + (c.banWhy ? " (" + c.banWhy + ")" : "") }); } catch (e) {} }
           this.cache.board = null; this.cache.recent = null;
           return ok({ char: info(c) }); }
+        case "marks": return ok({ marks: this.marks.slice(-num(a.n, 1, 200, 100)).reverse() });
+        case "delMark": { const x = this.marks.find(k => k.id === a.id); if (!x) return { status: 404, body: { ok: false, msg: "그 포스트잇이 없어요." } }; this.marks = this.marks.filter(k => k !== x); this.saveEv("marks"); this.bcast({ t: "markGone", id: x.id }); return ok(); }
         case "kick": { const c = need(); for (const k of [...this.conns]) if (k.st.id === c.id) this.drop(k, "운영자가 연결을 끊었어요.", 1000); return ok(); }
         case "rename": { const c = need(); const [name, err] = validName(a.name); if (!name) return { status: 400, body: { ok: false, msg: err } };
           await this.renameChar(c, name); c.renamedAt = 0; await this.persist(c); return ok({ char: info(c) }); }
         case "freeSid": { const c = need(); this.bySid.delete(c.sid); c.sid = this.newSid(c.role); c.sidOwn = false; this.bySid.set(c.sid, c.id); await this.persist(c); return ok({ char: info(c) }); }
         case "delete": { const c = need(); await this.removeChar(c, "운영자가 캐릭터를 지웠어요."); return ok(); }
-        default: return { status: 400, body: { ok: false, msg: "op: stats|notice|reports|clearReports|suggests|delSuggest|find|mute|ban|kick|rename|freeSid|delete" } };
+        default: return { status: 400, body: { ok: false, msg: "op: marks|delMark|stats|notice|reports|clearReports|suggests|delSuggest|find|mute|ban|kick|rename|freeSid|delete" } };
       }
     } catch (e) { if (e && e.status) return e; throw e; }
   }
@@ -847,6 +919,7 @@ export class World {
       const o = { t: "bossDown", id: b.id, name: b.name, k: b.k, rank: rank.slice(0, 10), n: rank.length };
       // 각자에게 자기 피해량을 같이 보낸다(새로 고침해서 잊었어도 보상을 받게)
       for (const k of this.conns) if (k.st.id && k.st.ch === ch) try { k.send(JSON.stringify({ ...o, mine: b.hit[k.st.id] || 0 })); } catch (e) {}
+      { const g = this.ensureGoal(); if (g.k === "boss" && !g.done) { for (const id of Object.keys(b.hit)) if (id !== me.id && (g.by[id] != null || Object.keys(g.by).length < 500)) g.by[id] = (g.by[id] || 0) + 1; this.goalAdd("boss", me.id, 1); } }   // 때린 사람 모두의 기여로
       this.saveEv("bosses");
     } else {
       // 체력 갱신은 0.4초에 한 번만 채널 모두에게, 저장은 15초에 한 번

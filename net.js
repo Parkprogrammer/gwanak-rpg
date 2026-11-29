@@ -230,7 +230,7 @@ function connect() {
   let sock; try { sock = new WebSocket(url); } catch (e) { setStatus("off"); return; }
   ws = sock;
   sock.onopen = () => { if (ws !== sock) return; lastRecv = performance.now(); pingAt = 0; send({ t: "hello", v: 3, tok: ST.tok || null, ch: ST.ch || 0 }); };
-  sock.onmessage = ev => { if (ws !== sock) return; lastRecv = performance.now(); if (ev.data === "pong") return; let m; try { m = JSON.parse(ev.data); } catch (e) { return; } try { handle(m); } catch (e) { console.warn("net", m && m.t, e); } };
+  sock.onmessage = ev => { if (ws !== sock) return; lastRecv = performance.now(); if (ev.data === "pong") return; let m; try { m = JSON.parse(ev.data); } catch (e) { return; } try { handle(m); } catch (e) { console.warn("net", m && m.t, e); } fire("msg", m); };   // "msg": 덧붙인 모듈(net-fun.js)이 서버 메시지를 같이 받는다
   sock.onclose = () => lost(sock);
   sock.onerror = () => {};
 }
@@ -911,13 +911,14 @@ function loop(now) {
   // 보이는 아바타 고르기: 접속자 전부 + 부재중 가까운 40명
   if (slow <= 0) {
     slow = 0.4;
-    const offs = [], wm = worldMin();
+    const offs = [], ons = [], wm = worldMin();
     for (const a of AV.values()) {
       if (!a.c.online) { a.st = offlineState(a.c, wm); a.tx = a.st.x; a.tz = a.st.z; a.mv = a.st.mv; const d = Math.hypot(a.tx - P.x, a.tz - P.z); a.dist = d; offs.push(a); if (Math.abs(a.x - a.tx) + Math.abs(a.z - a.tz) > 60) { a.x = a.tx; a.z = a.tz; } }
-      else { a.st = null; a.dist = Math.hypot(a.x - P.x, a.z - P.z); a.root.visible = !a.c.inside && a.dist < 320 && (a.c.ch || myCh) === myCh && !isBlocked(a.id); }
-      setLabel(a);
+      else { a.st = null; a.dist = Math.hypot(a.x - P.x, a.z - P.z); a.root.visible = false; if (!a.c.inside && a.dist < 320 && (a.c.ch || myCh) === myCh && !isBlocked(a.id)) ons.push(a); }
     }
-    offs.sort((p, q) => p.dist - q.dist); offs.forEach((a, i) => { a.root.visible = i < 40 && a.dist < 300 && !isBlocked(a.id); });
+    // 그리는 수를 묶는다: 접속자는 가까운 60명, 부재중은 가까운 40명. 이름표는 보이는 사람 것만 만든다(안 보이는 수백 명 것까지 만들지 않는다)
+    ons.sort((p, q) => p.dist - q.dist); ons.forEach((a, i) => { a.root.visible = i < 60; if (a.root.visible) setLabel(a); });
+    offs.sort((p, q) => p.dist - q.dist); offs.forEach((a, i) => { a.root.visible = i < 40 && a.dist < 300 && !isBlocked(a.id); if (a.root.visible) setLabel(a); });
     nearPanel(); renderEvent();
     if (clockOn && now - clockT > 2000) { clockT = now; clockSync(); }
   }

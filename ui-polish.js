@@ -7,12 +7,13 @@
      오른쪽 위 미니맵, 시계, 🔔 알림(#pn-mini), 그 아래 퀘스트 추적기(#qn-tracker). 토스트는 미니맵 왼쪽(휴대폰은 미니맵 아래)
      위 가운데 지금 할 만한 것 한 줄(#hx-now), 공동 이벤트 줄
      아래 가운데 행동 버튼 줄(#hx-bar): ☰ 메뉴, 🗺 지도, 📜 퀘스트, 🎒 가방, 📅 오늘, 📒 수첩, ⋯ 더보기
-     오른쪽 아래 이동 수단(#hx-move): 🛴 킥보드, 🚕 택시, ▶ 자동 이동, 🎡 빠른 선택. 휴대폰은 큰 행동 버튼(E/달리기) + 부채꼴
+     오른쪽 아래 이동 수단(#hx-move): 🛴 킥보드, 🚕 택시, 🚗 탈것 상회, ▶ 자동 이동, 🎡 빠른 선택. 휴대폰은 큰 행동 버튼(E/달리기) + 부채꼴
      건의함 💡 자리: CSS 변수 --hud-suggest-right / --hud-suggest-bottom (이동 수단 묶음 바로 위, 비워 둠)
    - 빠른 선택 휠: Tab 길게(데스크톱), 🎡 누르기(휴대폰). Tab 짧게는 그대로 게임 메뉴
    - 단축키 도움말: ? 또는 F1. UI 배치 편집: F2 (ui-panels.js). 창은 Esc, 바깥 누르기, ✕로 닫히고 휴대폰은 아래에서 올라오는 시트
    - H(body.ui-clean), __uiPrefs.calm(움직임 줄이기)을 따른다. DOM은 바뀔 때만 고친다(0.3~2초 간격 비교).
-   외부 API: window.HUD = {more(), help(), wheel(), refresh(), slots} */
+   외부 API: window.HUD = {more(), help(), wheel(), register(id,{icon,name,key,fn,title,top}), unregister(id), refresh(), slots}
+   새 기능 버튼은 #hud .btns에 붙이거나(저절로 더보기에 나옴), data-hud-more 속성을 달거나, HUD.register로 등록한다 */
 (()=>{
 const $=id=>document.getElementById(id);
 const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -26,7 +27,7 @@ let G=null;
 /* ───────── CSS ───────── */
 const CSS=`
 :root{--hud-bar-h:64px;--hud-right-w:196px;--hud-right-b:250px;--hud-toast-right:calc(max(10px,env(safe-area-inset-right,0px)) + 204px);
-  --hud-move-h:226px;--hud-suggest-right:max(14px,env(safe-area-inset-right,0px));--hud-suggest-bottom:calc(var(--hud-move-h) + 26px + env(safe-area-inset-bottom,0px));
+  --hud-move-h:284px;--hud-suggest-right:max(14px,env(safe-area-inset-right,0px));--hud-suggest-bottom:calc(var(--hud-move-h) + 26px + env(safe-area-inset-bottom,0px));
   --hud-wild-right:calc(var(--hud-suggest-right) + 58px);--hud-wild-bottom:var(--hud-suggest-bottom)}
 /* 원래 버튼 줄은 숨긴다(대리 버튼이 대신). 원래 버튼은 DOM에 그대로 있어 단축키, 다른 모듈이 쓴다 */
 #hud .btns,#hud .ui-quick,#hud .ui-speed,#hud .keys,#hud .sub,#ui-next,#ui-minicap{display:none!important}
@@ -170,6 +171,7 @@ body.touch .pn-ctl button{min-width:36px;min-height:36px}
 .hx-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:64px;padding:6px 4px;font-size:12.5px;line-height:1.2;text-align:center;border-radius:12px}
 .hx-grid button .i{font-size:22px}.hx-grid button kbd{font-size:10px}
 .hx-grid button.on{outline:2px solid var(--amber)}
+.hx-grid button.hx-hot{background:#3a2f12;border-color:#f0b33a}
 .hx-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.hx-row button{min-height:40px}
 #hx-help .ui-sheet{width:min(860px,100%);max-height:min(720px,100%)}
 .hx-keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px 18px}
@@ -195,7 +197,12 @@ const KNOWN={
  "ui-setBtn":["⚙️","설정",""],"ui-muteBtn":["🔊","소리",""],"smBtn":["💥","부수기 모드",""],"exBtn":["🗺️","탐험 수첩",""],"coBtn":["✨","빛알",""],"lg-btn":["🌙","전설","L"],
  "lifeBtn":["📋","생활, 의뢰",""],"jobBtn":["🪪","신분증",""],"clubBtn":["🎸","동아리",""],"lxBtn":["📖","관악어 사전",""],"mvSetBtn":["🛴","이동 설정",""],"goalBtn":["🎯","목표 수첩",""],
  "titleBtn":["🏷️","칭호",""],"charBtn":["🧑","캐릭터","C"],"txHudBtn":["🚕","택시","X"],"net-chip":["🌐","함께하기",""],"prHudBtn":["👑","총장","F10"],
- "zin":["＋","가까이",""],"wildBtn":["🌿","야생 도감","Y"],"sugBtn":["💡","건의함",""],"zout":["－","멀리",""],"ttBtn":["🗓️","시간표","T"],"rpgBtn":["🎭","역할",""],"bagBtn":["🎒","가방","I"],"tour-cam":["📷","사진 모드","P"],"tour-qcam":["📷","사진 모드","P"]};
+ "zin":["＋","가까이",""],"wildBtn":["🌿","야생 도감","Y"],"sugBtn":["💡","건의함",""],"zout":["－","멀리",""],"ttBtn":["🗓️","시간표","T"],"rpgBtn":["🎭","역할",""],"bagBtn":["🎒","가방","I"],"tour-cam":["📷","사진 모드","P"],"tour-qcam":["📷","사진 모드","P"],
+ "vhHudBtn":["🚗","탈것 상회, 레이싱","V"],"em-qbtn":["😀","몸짓 휠","Z"],"fh-btn":["🎐","놀거리",""],"fieldBtn":["📍","현장 모드",""],"sv-btn":["🛣","실제 거리뷰",""],"pr-crown":["👑","총장","F10"]};
+// 더보기 '기능' 맨 앞에 둘 것(눈에 잘 띄게)
+const MORE_FIRST=["vhHudBtn"];
+// 공통 등록: window.HUD.register(id,{icon,name,key,fn,title,top}) 로 넣은 항목은 더보기 '기능'에 저절로 나온다(top이면 맨 앞)
+const REG=new Map();
 const BAR_SKIP=new Set(["gm-btn","ui-mapBtn","cl-btn","sideToggle","sp0","spDn","spv","spUp","zin","zout","txHudBtn","gm-qbtn","cl-qbtn","tour-qbtn","ui-qMap","sugBtn","bagBtn","tour-qcam"]);
 function labelOf(b){const k=KNOWN[b.id];const txt=(b.textContent||"").trim();
   if(k){let name=k[1];if(b.id==="net-chip")name=txt.replace(/^🌐\s*/,"")?("함께하기 "+txt.replace(/^🌐\s*/,"")):"함께하기";if(b.id==="smBtn")name=txt||k[1];if(b.id==="ui-muteBtn")name=T(()=>__audio.S.mute,false)?"소리 켜기":"소리 끄기";return {i:k[0],n:name,k:k[2]};}
@@ -220,6 +227,7 @@ function buildBar(){if($("hx-bar"))return;const bar=document.createElement("nav"
 /* ───────── 이동 수단 묶음(오른쪽 아래) + 휴대폰 큰 행동 버튼 ───────── */
 const MOVE=[["hx-scoot","🛴","킥보드","B",()=>{if(window.Move&&Move.ride)Move.ride();else key("b");}],
   ["hx-taxi","🚕","택시","X",()=>{if(window.Taxi&&Taxi.call)Taxi.call();else key("x");}],
+  ["hx-vh","🚗","탈것 상회","V",()=>{if(window.Vehicles&&Vehicles.open)Vehicles.open();else click("vhHudBtn");}],
   ["hx-auto","▶","자동 이동","G",()=>{const Q=window.QuestNav;if(!Q)return;const on=T(()=>!!Q.path().auto,false);if(on||$("qn-auto")&&!$("qn-auto").hidden)Q.stop();else Q.autoTo();}],
   ["hx-wheelb","🎡","빠른 선택","Tab 길게",()=>wheel()]];
 function buildMove(){if($("hx-move"))return;const w=document.createElement("div");w.id="hx-move";w.setAttribute("aria-label","이동 수단");
@@ -232,7 +240,7 @@ function buildMove(){if($("hx-move"))return;const w=document.createElement("div"
 // 휴대폰: 큰 버튼 둘레에 부채꼴(위 → 왼쪽)
 function layoutFan(){const ids=MOVE.map(x=>x[0]);const R=96,cx=16+40,size=50;
   ids.forEach((id,i)=>{const b=$(id);if(!b)return;if(!phone()){b.style.right=b.style.bottom="";return;}
-    const a=(90+i*30)*Math.PI/180;const right=cx-R*Math.cos(a)-size/2,bottom=40+R*Math.sin(a)-size/2;
+    const a=(90+i*24)*Math.PI/180;const right=cx-R*Math.cos(a)-size/2,bottom=40+R*Math.sin(a)-size/2;
     b.style.right=`calc(${Math.round(right)}px + env(safe-area-inset-right,0px))`;b.style.bottom=`calc(var(--hud-bar-h) + ${Math.round(18+bottom)}px + env(safe-area-inset-bottom,0px))`;});}
 // 상황 버튼: #hint 글(E 말 걸기/타기/들어가기…)을 읽어 큰 버튼 글자를 바꾼다
 const VERB=/(말 걸기|셔틀 타기|타기|들어가기|나가기|내리기|기다리기|줍기|열기|보기|먹기|사기|앉기)/g;
@@ -246,6 +254,7 @@ function ctxTick(){const h=$("hint"),m=$("hx-main"),c=$("hx-ctx");if(!h||!m)retu
   if(c){c.hidden=!on||!phone();if(on)c.innerHTML=html;}}
 function moveTick(){const st=T(()=>Move.state(),null);const sc=$("hx-scoot");if(sc&&st){sc.classList.toggle("on",!!st.ride);}
   const tx=$("hx-taxi");if(tx)tx.classList.toggle("on",T(()=>Taxi.state().st!=="idle",false));
+  const vh=$("hx-vh");if(vh)vh.classList.toggle("on",T(()=>Vehicles.driving(),false));
   const au=$("hx-auto");if(au){const on=!!($("qn-auto")&&!$("qn-auto").hidden);if(au.classList.contains("on")!==on){au.classList.toggle("on",on);au.firstChild.textContent=on?"■":"▶";}}}
 
 /* ───────── 건의함 💡: 늘 보이는 떠 있는 버튼(suggest.js의 #sugBtn, Suggest.open을 누른다). 자리는 --hud-suggest-right/bottom ───────── */
@@ -313,10 +322,17 @@ function renderMore(){const body=moreEl.querySelector(".ui-body");body.innerHTML
   const sec=(t)=>{const s=document.createElement("section");s.innerHTML=`<h3>${t}</h3>`;body.appendChild(s);return s;};
   // 1) 기능: #hud .btns / .ui-quick 의 버튼(행동 줄, 이동 묶음에 있는 것 빼고)
   const s1=sec("기능");const grid=document.createElement("div");grid.className="hx-grid";s1.appendChild(grid);const seen=new Set();
-  const src=[...document.querySelectorAll("#hud .btns button, #hud .ui-quick button")];
+  const src=[...document.querySelectorAll("#hud .btns button, #hud .ui-quick button, [data-hud-more]")];
+  for(const id of ["sv-btn"]){const b=$(id);if(b)src.push(b);}
+  const rank=b=>{const i=MORE_FIRST.indexOf(b.id);return i<0?99:i;};src.sort((a,b)=>rank(a)-rank(b));
+  const regItems=[...REG.entries()];
+  const addReg=(top)=>{for(const [id,o] of regItems){if(!!o.top!==top||seen.has(id))continue;seen.add(id);const x=document.createElement("button");x.type="button";x.innerHTML=`<span class="i">${E(o.icon||"•")}</span><span>${E(o.name||id)}</span>${o.key?`<kbd>${E(o.key)}</kbd>`:""}`;x.title=o.title||o.name||id;x.onclick=()=>{closeMore();setTimeout(()=>{try{o.fn();}catch(e){console.warn("HUD.register",id,e);}},0);};grid.appendChild(x);}};
+  addReg(true);
   for(const b of src){if(!b.id||BAR_SKIP.has(b.id)||seen.has(b.id))continue;if(getComputedStyle(b).display==="none"&&b.closest(".btns")===null)continue;seen.add(b.id);
     const L=labelOf(b);const x=document.createElement("button");x.type="button";x.innerHTML=`<span class="i">${E(L.i)}</span><span>${E(L.n)}</span>${L.k?`<kbd>${E(L.k)}</kbd>`:""}`;x.title=b.title||L.n;if(b.classList.contains("on"))x.classList.add("on");
+    if(MORE_FIRST.includes(b.id))x.classList.add("hx-hot");
     x.onclick=()=>{closeMore();setTimeout(()=>b.click(),0);};grid.appendChild(x);}
+  addReg(false);
   const extra=[["👕","옷장","V",()=>window.Custom&&Custom.open()],["🗓️","주간 시간표","T",()=>G.showTT&&G.showTT()],["🔔","알림 센터","",()=>window.Notify&&Notify.open()]];
   if($("langToggle"))extra.push(["🔤",$("langToggle").textContent||"English","",()=>click("langToggle")]);
   for(const [i,n,k,fn] of extra){const x=document.createElement("button");x.type="button";x.innerHTML=`<span class="i">${i}</span><span>${n}</span>${k?`<kbd>${k}</kbd>`:""}`;x.onclick=()=>{closeMore();setTimeout(fn,0);};grid.appendChild(x);}
@@ -344,14 +360,14 @@ let helpEl=null;
 const K=(...k)=>k.map(x=>`<kbd>${x}</kbd>`).join(" ");
 function help(){if(!helpEl){helpEl=document.createElement("div");helpEl.id="hx-help";helpEl.className="ui-ov";helpEl.setAttribute("role","dialog");helpEl.setAttribute("aria-label","단축키 도움말");
     const g=[["🚶 움직이기",[[K("W","A","S","D"),"걷기 (방향키도 됨)"],[K("Shift"),"달리기 (누르고 있기)"],[K("CapsLock"),"달리기 고정"],[K("R"),"자동 달리기"],["드래그, 휠","시점 돌리기, 거리"]]],
-      ["🖐 행동",[[K("E")+" / "+K("Space"),"말 걸기, 타기, 들어가기, 줍기"],[K("F"),"공동 보스 공격"],[K("P"),"사진 모드"],[K("V"),"옷장(꾸미기)"]]],
-      ["🛴 이동 수단",[[K("G"),"추적 목표로 자동 이동 / 멈춤"],[K("N"),"다음 목표로 추적 바꾸기"],[K("B"),"공유 킥보드 타기, 내리기"],[K("X"),"택시 부르기"],[K("Tab")+" 길게","빠른 선택 휠"]]],
-      ["📒 창",[[K("Tab"),"게임 메뉴"],[K("I")+" "+K("K")+" "+K("Q"),"가방, 스킬, 퀘스트"],[K("M"),"캠퍼스 지도"],[K("T"),"주간 시간표"],[K("J"),"여행 수첩"],[K("L"),"전설 도감"],[K("Esc"),"창 닫기, 일시정지"]]],
+      ["🖐 행동",[[K("E")+" / "+K("Space"),"말 걸기, 타기, 들어가기, 줍기"],[K("F"),"공동 보스 공격"],[K("P")+" "+K("O"),"사진 모드"],[K("V"),"옷장(꾸미기), 내 탈것이 있으면 타기, 내리기"],[K("Z"),"몸짓 휠"],[K("U"),"내 방(기숙사)"]]],
+      ["🛴 이동 수단",[[K("G"),"추적 목표로 자동 이동 / 멈춤"],[K("N"),"다음 목표로 추적 바꾸기"],[K("B"),"공유 킥보드 타기, 내리기"],[K("X"),"택시 부르기"],["🚗","탈것 상회: 차, 오토바이 사기, 흥정, 레이싱 (오른쪽 아래)"],[K("Tab")+" 길게","빠른 선택 휠"]]],
+      ["📒 창",[[K("Tab"),"게임 메뉴"],[K("I")+" "+K("K")+" "+K("Q"),"가방, 스킬, 퀘스트"],[K("M"),"캠퍼스 지도"],[K("T"),"주간 시간표"],[K("J"),"여행 수첩"],[K("L"),"전설 도감"],[K("Y"),"야생의 관악 도감"],[K("Esc"),"창 닫기, 일시정지"]]],
       ["⏱ 시간",[[K("[")+" "+K("]"),"게임 속도 느리게, 빠르게"],[K("0"),"정지, 재생"]]],
       ["🖥 화면",[[K("H"),"UI 전부 숨기기, 다시 보이기"],[K("F2"),"UI 배치 편집(패널 옮기기)"],[K("?")+" "+K("F1"),"이 도움말"],["🔔","알림 센터 (미니맵 위)"]]]];
     helpEl.innerHTML=`<div class="ui-sheet"><div class="ui-head"><h2>⌨️ 조작 한눈에</h2><span class="sp"></span><button type="button" class="ui-x" aria-label="닫기">✕</button></div><div class="ui-body">
       <div class="hx-keys">${g.map(([h,rows])=>`<section><h3>${h}</h3><dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("")}</dl></section>`).join("")}</div>
-      <section><h3>📱 휴대폰</h3><p class="note" style="font-size:12.5px">왼쪽 아래 조이스틱으로 걷기, 오른쪽 아래 큰 버튼은 근처 대상에 맞춰 <b>E 말 걸기/타기/들어가기</b>, 대상이 없으면 달리기, 둘레의 🛴 킥보드 🚕 택시 ▶ 자동 이동 🎡 빠른 선택, 아래 줄 ⋯ 더보기에 나머지 기능, 패널 머리를 길게 누르면 옮기기, 두 손가락으로 확대</p></section></div></div>`;
+      <section><h3>📱 휴대폰</h3><p class="note" style="font-size:12.5px">왼쪽 아래 조이스틱으로 걷기, 오른쪽 아래 큰 버튼은 근처 대상에 맞춰 <b>E 말 걸기/타기/들어가기</b>, 대상이 없으면 달리기, 둘레의 🛴 킥보드 🚕 택시 🚗 탈것 상회 ▶ 자동 이동 🎡 빠른 선택, 아래 줄 ⋯ 더보기에 나머지 기능, 패널 머리를 길게 누르면 옮기기, 두 손가락으로 확대</p></section></div></div>`;
     document.body.appendChild(helpEl);helpEl.addEventListener("click",e=>{if(e.target===helpEl)closeHelp();});helpEl.querySelector(".ui-x").onclick=closeHelp;}
   else if(!helpEl.hidden){closeHelp();return;}helpEl.hidden=false;snd("open");}
 function closeHelp(){if(helpEl&&!helpEl.hidden){helpEl.hidden=true;snd("close");}}
@@ -413,7 +429,9 @@ function boot(){G=window.__g;const st=document.createElement("style");st.id="hx-
   setInterval(()=>{const d=$("cl-btn"),t=$("hx-today");if(d&&t)t.classList.toggle("dot",d.classList.contains("dot"));},2000);}
 const w=setInterval(()=>{if(window.__g&&__g.P&&$("hud")&&document.querySelector("#hud .btns")){clearInterval(w);setTimeout(boot,300);}},300);
 
-window.HUD={more,help,wheel,refresh:()=>{nowKey="";nowTick();},slots:{suggest:"--hud-suggest-right/--hud-suggest-bottom",wild:"--hud-wild-right/--hud-wild-bottom"}};
+function register(id,o){if(!id||!o||typeof o.fn!=="function")return false;REG.set(String(id),Object.assign({},o));return true;}
+function unregister(id){return REG.delete(String(id));}
+window.HUD={more,help,wheel,register,unregister,registered:()=>[...REG.keys()],refresh:()=>{nowKey="";nowTick();},slots:{suggest:"--hud-suggest-right/--hud-suggest-bottom",wild:"--hud-wild-right/--hud-wild-bottom"}};
 })();
 
 /* ───────── 휴대폰 편의(2026-11-29 사용자: "폰에서 UI가 많이 가린다") ─────────

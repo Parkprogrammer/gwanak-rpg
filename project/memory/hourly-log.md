@@ -3,6 +3,20 @@
 매시간 도는 예약 작업이 회차마다 몇 줄 덧붙인다. 같은 일을 반복하지 않도록 먼저 읽을 것.
 측정 도구: `tests/bldgshots.js`(swiftshader 1100×700, 기본 `?gfx=low`, 장면별 renderer.info.render.calls, 삼각형, `Q=bld=0`, `HOUR=21`, `VIEWS=gate,lib,...`, `MOBILE=1`).
 
+## 2026-11-30 04:10 KST, 13회차
+- 한 일:
+  - 계절 화면 점검 도구 `tests/seasonshots.js`(SEASONS, VIEWS=edge,budle,garden,lake,mountain, ?gfx=low, 장마다 sea_<계절>_<시점>.png). 캔버스 화소는 preserveDrawingBuffer 가 꺼져 0 으로 읽히므로 PNG 를 PIL 로 잰다.
+  - **가로수가 늘 초록**: roads.js 가로수 351그루(roads-tree, InstancedMesh)는 details.js 계절 색이 안 닿아 겨울 눈밭에서도 잎이 무성했다. 원래 색을 떠 두고 2초마다 계절이 바뀔 때만 다시 칠함(가을 적갈색, 은행 노랑 5색, 겨울 회갈색과 눈빛 86%, 봄 연두 22%). Roads.streetTreeTint(), Roads.streetTreeSeason.
+  - forest.js 가을 수관(12회차 후보 1): 산 전체가 주황 융단(버들골 화소 148,117,60) → #ad7f45/#6f4a2b, 강조 붉은 #c4673a 비율 0.55→0.4. 신갈나무 적갈색과 소나무 초록이 섞여 보임.
+  - 딴짓 도감 두 칸(19칸): tree 가로수 친구(Roads.treeSpots 2.2m 안 가만히 15초), snow 첫 발자국(겨울 6~9시 눈길 100m). 영어는 quirks.js 쌍과 i18n-en-2.js 둘 다. 위키 quirks.md, changelog.md 갱신.
+- 커밋: 04f2a93(가로수 계절, 가을 숲), 딴짓 두 칸, 이 기록.
+- 다음 후보:
+  1. 겨울 가로수가 여전히 잎 덮인 공 모양(색만 회갈색). 겨울엔 수관 크기를 줄이거나 가지 모양 텍스처로 앙상하게(인스턴스 행렬 y 스케일 0.6 정도, 그림자도 줄어듦).
+  2. 가을 잔디(tour.js applySeason autumn #ffd9a8 + emissive #3a1e00)가 겨자색. 실제 늦가을 잔디는 짚빛 황갈색이라 채도를 조금 낮출지 한 장 더 볼 것.
+  3. 수목원(garden) 여름 잔디가 다른 곳보다 연두(화소 153,182,117). 땅 셰이더 green 판정 영역 차이인지.
+  4. 그리기 호출: 건물 b.mesh 멀리용 병합(tools/proto/bldg-merge.js).
+  5. 영어판 memes.js 1366줄: 화면에 자주 나오는 것부터 덩어리로.
+
 ## 2026-11-30 03:15 KST, 12회차
 - 한 일:
   - **가까운 숲이 까맣던 원인**(11회차 후보 1): forest.js 계절 색 uniform 을 `Color.set('#..')`으로 넣었는데 three r160 은 이미 선형 값으로 바꿔 두고, 셰이더(FS_COLOR)는 이 값을 sRGB 로 보고 pow(2.2)를 또 걸었다. 그래서 산 숲 지붕 반사율이 1~3% 로 거의 검정(호수공원 서쪽 비탈 화소 8,19,6). `setStyle(c, LinearSRGBColorSpace)`로 sRGB 숫자 그대로 넣음. 그동안 메우던 캠퍼스 숲 밝히기 보정(×1.18~1.26, +0.03)은 ×1.04~1.07 로 줄임. 숲 바닥 색은 pow(gwCb) 로 예전 밝기 유지. `?fsrgb=0` 이면 예전 색(비교용).

@@ -1,0 +1,96 @@
+/* 로딩, 런타임 성능 공통 도구 (perf.js) — 다른 스크립트보다 먼저 붙는다. 다른 모듈 로직은 건드리지 않는다.
+   window.Prof       부팅 타임라인. Prof.mark("이름"), Prof.span("이름",fn). ?prof=1 이면 스크립트별 평가 시간, 모듈 ready 시각을 모아
+                     부팅이 끝난 뒤 화면 왼쪽 위에 표를 띄우고 console.table로도 찍는다. Prof.report()로 언제든 꺼낼 수 있다.
+   window.BuildQueue 무거운 전용 건물 빌드를 첫 화면 뒤로 미루고, 플레이어에서 가까운 것부터 프레임당 8ms 예산으로 하나씩 짓는다.
+   window.TexCache   같은 캔버스 텍스처를 여러 모듈이 만들지 않게 키로 나눠 쓴다.
+   window.DistVis    먼 오브젝트 숨기기(거리 기반 가시성)를 타이머 하나로 모아 돈다.
+
+   ── 기존 건물 모듈에 BuildQueue 적용(한 줄) ──
+   모듈 끝의 wait() 안에서 build()를 바로 부르는 곳:
+       const go=()=>{try{build();}catch(e){...}};
+   를 아래처럼 감싸기만 하면 된다(동 번호 또는 [x,z] 좌표, 생략하면 맨 뒤):
+       const go=BuildQueue.wrap("B75",()=>{try{build();}catch(e){...}},{dong:"75"});
+   - 첫 화면이 그려진 뒤(rAF 2번) 시작하고, 한 프레임에 8ms를 넘기면 다음 프레임으로 넘긴다. 빌드 하나는 쪼개지 않으므로 큰 빌드는 그 프레임 하나를 쓴다.
+   - 매번 남은 일 중 플레이어(__g.P)와 가장 가까운 것을 고른다. 탭이 숨어 rAF가 멈춰도 250ms 타이머로 계속 진행한다.
+   - ?bq=0 이면 미루지 않고 바로 부른다(전후 비교). 자동 테스트도 똑같이 돌므로 API.ready는 조금 늦게 올 뿐이다.
+   ── TexCache ──
+       const t=TexCache.get("pave-granite-256",()=>{...캔버스 그려서 return new THREE.CanvasTexture(c)});
+   같은 키는 같은 텍스처를 돌려준다(dispose 하지 말 것). 키에는 크기, 색 등 결과를 바꾸는 값을 모두 넣는다.
+   ── DistVis ──
+       DistVis.add(obj,{x,z,far:1500,near:340,onNear(bool){...}})  // far 밖이면 obj.visible=false, 안이면 원래대로
+   CLAUDE.md 규칙: 일반 시야(데스크톱 700m, 휴대폰 450m) 안에서는 숨기지 않는다. far는 그보다 크게.
+*/
+(function(){
+"use strict";
+const QS=new URLSearchParams(location.search);const now=()=>performance.now();
+const ON=QS.get("prof")==="1";
+
+/* ───────── Prof ───────── */
+const marks=[],spans=[],scripts=[],ready={};
+const Prof=window.Prof={on:ON,marks,spans,scripts,ready,
+  mark(n){const t=now();marks.push([n,t]);try{performance.mark("g:"+n);}catch(e){}return t;},
+  span(n,fn){const t=now();try{return fn();}finally{const d=now()-t;spans.push([n,t,d]);try{performance.measure("g:"+n,{start:t,duration:d});}catch(e){}}},
+  report(){const rt={};try{for(const e of performance.getEntriesByType("resource")){const f=e.name.replace(/^.*\//,"").replace(/\?.*$/,"");rt[f]={kb:Math.round((e.encodedBodySize||0)/1024),end:e.responseEnd};}}catch(e){}
+    let prev=0;const sc=scripts.map(s=>{const r=rt[s.src]||{};const ev=s.load?Math.max(0,s.load-Math.max(prev,r.end||0)):null;if(s.load)prev=s.load;return {src:s.src,kb:r.kb,evalMs:ev==null?null:Math.round(ev),at:s.load?Math.round(s.load):null};});
+    return {marks:marks.map(([n,t])=>[n,Math.round(t)]),spans:spans.map(([n,t,d])=>[n,Math.round(t),Math.round(d)]),ready:Object.assign({},ready),scripts:sc,
+      buildQueue:BQ.stats(),texCache:TC.stats(),json:Object.entries(rt).filter(([k])=>/\.json$/.test(k)).map(([k,v])=>[k,v.kb,Math.round(v.end)])};}};
+Prof.mark("perf.js");
+if(ON){
+  // 스크립트별 평가 시간: 파서가 넣는 <script>마다 load 시각을 적는다
+  try{new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.tagName==="SCRIPT"&&n.src){const s={src:n.src.replace(/^.*\//,"").replace(/\?.*$/,"")};scripts.push(s);n.addEventListener("load",()=>{s.load=now();},{once:true});}})
+    .observe(document,{childList:true,subtree:true});}catch(e){}
+  // 모듈 ready 시각(window.X.ready===true가 처음 된 때)
+  let stable=0,lastN=0;const poll=()=>{for(const k of Object.keys(window)){let v;try{v=window[k];}catch(e){continue;}if(v&&typeof v==="object"&&v.ready===true&&!(k in ready))ready[k]=Math.round(now());}
+    if(window.__g&&!ready.__g)ready.__g=Math.round(now());const n=Object.keys(ready).length;if(n===lastN&&ready.__g)stable++;else{stable=0;lastN=n;}
+    if(stable>=20&&!Prof.shown){Prof.shown=true;show();}else setTimeout(poll,200);};setTimeout(poll,200);
+  // 첫 화면 뒤 프레임 시간
+  function show(){const r=Prof.report();const ft=[];let lt=now();const end=lt+3000;
+    const f=()=>{const n=now();ft.push(n-lt);lt=n;if(n<end)requestAnimationFrame(f);else done();};requestAnimationFrame(f);
+    function done(){ft.sort((a,b)=>a-b);const q=x=>ft.length?ft[Math.min(ft.length-1,Math.floor(ft.length*x))].toFixed(1):"-";
+      const g=window.__g,R=g&&g.renderer;r.frames={n:ft.length,p50:q(.5),p90:q(.9)};if(R)r.render={calls:R.info.render.calls,tris:R.info.render.triangles,geo:R.info.memory.geometries,tex:R.info.memory.textures};
+      Prof.last=r;try{console.log("[Prof]",JSON.stringify({ready:r.ready,spans:r.spans,frames:r.frames,render:r.render,bq:r.buildQueue}));console.table(r.scripts.filter(s=>s.evalMs!=null).sort((a,b)=>b.evalMs-a.evalMs).slice(0,15));}catch(e){}
+      const box=document.createElement("pre");box.id="prof-box";box.style.cssText="position:fixed;left:6px;top:6px;z-index:99999;max-height:80vh;overflow:auto;background:rgba(0,0,0,.78);color:#cfe;font:11px/1.35 monospace;padding:8px 10px;border-radius:6px;pointer-events:auto;white-space:pre";
+      const L=[];L.push("부팅 타임라인 (ms, 페이지 시작 기준)  [닫기: 클릭]");for(const [n,t,d] of r.spans)L.push(("  "+n).padEnd(26)+String(t).padStart(7)+"  +"+d);
+      for(const [n,t] of r.marks)L.push(("  @"+n).padEnd(26)+String(t).padStart(7));
+      L.push("모듈 ready");for(const [k,t] of Object.entries(r.ready).sort((a,b)=>a[1]-b[1]))L.push(("  "+k).padEnd(26)+String(t).padStart(7));
+      L.push("무거운 스크립트(평가 ms, KB)");for(const s of r.scripts.filter(s=>s.evalMs!=null).sort((a,b)=>b.evalMs-a.evalMs).slice(0,10))L.push(("  "+s.src).padEnd(26)+String(s.evalMs).padStart(7)+"  "+(s.kb==null?"":s.kb+"KB"));
+      L.push("JSON");for(const [k,kb,t] of r.json)L.push(("  "+k).padEnd(26)+String(t).padStart(7)+"  "+kb+"KB");
+      if(r.render)L.push("그리기 "+r.render.calls+"회, 삼각형 "+r.render.tris+", 텍스처 "+r.render.tex+", 지오메트리 "+r.render.geo);
+      L.push("프레임 p50 "+r.frames.p50+"ms, p90 "+r.frames.p90+"ms");const b=r.buildQueue;if(b.done)L.push("BuildQueue "+b.done+"개, 합 "+b.ms+"ms, 가장 큰 "+b.max[0]+" "+b.max[1]+"ms");
+      box.textContent=L.join("\n");box.onclick=()=>box.remove();(document.body||document.documentElement).appendChild(box);}}
+}
+
+/* ───────── BuildQueue ───────── */
+const BUDGET=8,OFF=QS.get("bq")==="0";const Q=[];let started=false,firstFrame=false,pending=false;const st={done:0,ms:0,max:["",0],log:[]};
+function posOf(t){const o=t.at;if(!o)return null;if(typeof o==="function"){try{return o();}catch(e){return null;}}
+  if(Array.isArray(o))return o;if(o.dong!=null){const g=window.__g;const b=g&&g.BYDONG&&g.BYDONG.get(String(o.dong));if(b&&b.c)return b.c;}if(o.x!=null)return [o.x,o.z];return null;}
+function nextTask(){const g=window.__g,P=g&&g.P;let bi=-1,bd=Infinity;for(let i=0;i<Q.length;i++){const t=Q[i];let d=t.prio!=null?-1e9+t.prio:1e8+i;
+    const p=P&&posOf(t);if(p&&t.prio==null)d=Math.hypot(p[0]-P.x,p[1]-P.z);if(d<bd){bd=d;bi=i;}}return bi<0?null:Q.splice(bi,1)[0];}
+function step(){pending=false;const t0=now();while(Q.length&&now()-t0<BUDGET){const t=nextTask();if(!t)break;const s=now();
+    try{t.fn();}catch(e){console.warn("[BuildQueue] "+t.name,e);}const d=now()-s;st.done++;st.ms+=d;if(d>st.max[1])st.max=[t.name,Math.round(d)];st.log.push([t.name,Math.round(s),Math.round(d)]);Prof.spans.push(["bq:"+t.name,s,d]);}
+  if(Q.length)schedule();}
+function schedule(){if(pending)return;pending=true;let fired=false;const run=()=>{if(fired)return;fired=true;step();};
+  requestAnimationFrame(()=>setTimeout(run,0));setTimeout(run,250);}
+function kick(){if(started)return;started=true;
+  // 첫 화면이 그려진 뒤 시작: __g가 생기고 rAF 두 번
+  (function w(n){if(window.__g||n>600){requestAnimationFrame(()=>requestAnimationFrame(()=>{firstFrame=true;Prof.mark("firstFrame");schedule();}));setTimeout(()=>{if(!firstFrame){firstFrame=true;schedule();}},3000);}else setTimeout(()=>w(n+1),100);})(0);}
+const BQ=window.BuildQueue={budget:BUDGET,off:OFF,
+  add(name,fn,at,prio){if(OFF){try{fn();}catch(e){console.warn("[BuildQueue] "+name,e);}return;}Q.push({name,fn,at,prio});if(firstFrame)schedule();else kick();},
+  wrap(name,fn,at,prio){return function(){BQ.add(name,fn,at,prio);};},
+  get pending(){return Q.length;},
+  stats(){return {done:st.done,ms:Math.round(st.ms),max:st.max,pending:Q.length,log:st.log.slice(-40)};}};
+
+/* ───────── TexCache ───────── */
+const tex=new Map();let hits=0;
+const TC=window.TexCache={get(key,make){let t=tex.get(key);if(t){hits++;return t;}t=make();if(t)tex.set(key,t);return t;},
+  has(k){return tex.has(k);},stats(){return {n:tex.size,hits};}};
+
+/* ───────── DistVis ───────── */
+const DV=[];let dvT=0;
+function dvTick(){const g=window.__g,cam=g&&g.camera;if(!cam)return;const cx=cam.position.x,cz=cam.position.z;
+  for(let i=DV.length-1;i>=0;i--){const e=DV[i];const o=e.obj;if(!o||e.dead){DV.splice(i,1);continue;}const d=Math.hypot(e.x-cx,e.z-cz);
+    const vis=d<=e.far;if(vis!==e.vis){e.vis=vis;o.visible=vis&&e.base;}if(e.onNear){const n=d<=e.near;if(n!==e.isNear){e.isNear=n;try{e.onNear(n);}catch(err){}}}}}
+window.DistVis={add(obj,o){const e={obj,x:o.x,z:o.z,far:o.far||1500,near:o.near||340,onNear:o.onNear,vis:null,isNear:null,base:obj.visible!==false};DV.push(e);
+    if(!dvT)dvT=setInterval(dvTick,300);return {remove(){e.dead=true;if(e.obj)e.obj.visible=e.base;},setBase(v){e.base=v;if(e.vis!=null)obj.visible=e.vis&&v;}};},
+  get count(){return DV.length;}};
+})();

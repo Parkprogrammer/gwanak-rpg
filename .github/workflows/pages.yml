@@ -20,6 +20,22 @@ jobs:
       - uses: actions/checkout@v4
       - name: Leave the server code out of the site
         run: rm -rf server .github project tests tools docs suggestions HANDOFF.md
+      - name: Stamp file versions so browsers drop stale cached scripts after a deploy
+        run: |
+          V=${GITHUB_SHA::8}
+          python3 - "$V" index.html field.html <<'PY'
+          import re,sys
+          v=sys.argv[1]
+          for f in sys.argv[2:]:
+              try: s=open(f,encoding='utf-8').read()
+              except FileNotFoundError: continue
+              loc=r'(?!https?:|//|data:)([^"?#]+\.(?:js|css))'
+              s=re.sub(r'(<script\b[^>]*\bsrc=")'+loc+'"',lambda m:m.group(1)+m.group(2)+'?v='+v+'"',s)
+              s=re.sub(r'(<link\b[^>]*\bhref=")'+loc+'"',lambda m:m.group(1)+m.group(2)+'?v='+v+'"',s)
+              s=re.sub(r'\b(fetch|jf)\("((?:photos/)?[a-z-]+\.json)"\)',lambda m:m.group(1)+'("'+m.group(2)+'?v='+v+'")',s)
+              open(f,'w',encoding='utf-8').write(s)
+          PY
+          grep -c "?v=$V" index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

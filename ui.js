@@ -17,8 +17,9 @@ const ICON={map:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stro
 // 화면 크기 메타 (휴대폰에서 데스크톱 폭으로 그려지는 문제 방지)
 if(!document.querySelector('meta[name=viewport]')){const m=document.createElement("meta");m.name="viewport";m.content="width=device-width,initial-scale=1,viewport-fit=cover";document.head.appendChild(m);}
 
-let D=null;fetch("campus.json").then(r=>r.json()).then(j=>{D=j;}).catch(()=>{});
-const wait=setInterval(()=>{if(window.__g&&window.__g.P&&$("hud")){clearInterval(wait);setup(window.__g);}},200);
+/* 지도 자료는 본체가 이미 읽은 것(__g.D)을 같이 쓴다. 따로 받으면 campus.json(600KB)을 한 번 더 내려받고 파싱한다 */
+let D=null;
+const wait=setInterval(()=>{if(window.__g&&window.__g.P&&$("hud")){clearInterval(wait);D=window.__g.D||null;if(!D)fetch("campus.json").then(r=>r.json()).then(j=>{D=j;}).catch(()=>{});setup(window.__g);}},200);
 
 const KCOL={lecture:"#d7c39b",lab:"#c3b19b",food:"#e7ae73",library:"#aeb8cc",admin:"#cdc6b4",dorm:"#a9c7b0",art:"#deadbf",club:"#bdd197",other:"#cdc8bd"};
 /* 큰 지도 필터(셔틀, 학식, 퀘스트, 친구, 명소): 범례 칩을 눌러 켜고 끈다. 저장 gwanak.mapf.v1 */

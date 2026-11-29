@@ -1,4 +1,5 @@
 <title>SNU Online</title>
+<script src="perf.js"></script><!-- 로딩, 성능 공통 도구: 부팅 타임라인(?prof=1), BuildQueue, TexCache, DistVis (perf.js) -->
 <script src="mode.js"></script><!-- 혼자 하기 / 함께하기 고르기, 모드별 진행 분리 (mode.js) -->
 <script src="cheat.js"></script><!-- 치트(혼자 하기 전용): 설정의 스위치로 뭐든지 공짜, window.Cheat (cheat.js) -->
 <script>if(/[?&]mode=field\b/.test(location.search))location.replace("field.html");</script><!-- 현장 모드(GPS, 별도 시작 모드)로 바로 가기: index.html?mode=field → field.html -->
@@ -185,11 +186,14 @@ let D,CRS,PHOTOS=[];
 const LP=(v,s)=>{try{window.LoadingLines&&LoadingLines.progress&&LoadingLines.progress(v,s);}catch(e){}};/* 로딩 진행바(loading.js) */
 (async function boot(){
   try{
-    D=await (await fetch("campus.json")).json();LP(40,"사진첩 펴는 중");
-    try{PHOTOS=await (await fetch("photos/photos.json")).json();}catch(e){PHOTOS=[];}LP(55,"시간표 짜는 중");
-    try{CRS=await (await fetch("courses.json")).json();}catch(e){CRS=null;}
+    /* 세 JSON을 한꺼번에 받기 시작하고(내려받기가 겹치게) 차례대로 읽는다 */
+    const PM=window.Prof||{mark(){},span(n,f){return f();}};PM.mark("boot");const jf=u=>fetch(u).then(r=>r.json());
+    const fC=jf("campus.json"),fP=jf("photos/photos.json").catch(()=>[]),fR=jf("courses.json").catch(()=>null);fC.catch(()=>{});
+    D=await fC;PM.mark("campus.json");LP(40,"사진첩 펴는 중");
+    PHOTOS=await fP;LP(55,"시간표 짜는 중");
+    CRS=await fR;PM.mark("courses.json");
     LP(72,"건물 세우는 중");await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
-    start();
+    PM.span("start()",start);
   }catch(e){$("loadmsg").textContent="지도 데이터를 불러오지 못했어요: "+e.message;}
 })();
 

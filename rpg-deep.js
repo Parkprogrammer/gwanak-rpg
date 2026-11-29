@@ -126,7 +126,7 @@ function battle(foes,opt){opt=opt||{};const P=G.P;const role=R.role;D.battles++;
     // 상대 차례
     for(const f of alive()){if(f.st.stun>0){f.st.stun--;B.log.push(`${f.n}은(는) 기절해 있다`);continue;}
       let d=f.atk[0]+rr()*(f.atk[1]-f.atk[0])-stat("STA")*0.5;if(f.st.weak>0){d*=0.7;f.st.weak--;}if(B.me.st.guard){d/=2;B.me.st.guard=0;}if(rank("mentalarmor")||rank("noacc"))d*=0.85;if(rank("kitchen"))d*=0.9;
-      d=Math.max(1,Math.round(d));A.st(-d);B.log.push(`${f.n}: ${pk(f.moves)} (−${d})`);if(f.st.vuln>0)f.st.vuln--;}
+      d=Math.max(1,Math.round(d));A.st(-d);try{window.Vitals&&Vitals.hurt(Math.round(d*.4),{src:"battle",soft:true,quiet:true});}catch(_){}B.log.push(`${f.n}: ${pk(f.moves)} (−${d})`);if(f.st.vuln>0)f.st.vuln--;}
     B.turn++;B.me.focus=Math.min(B.me.maxF,B.me.focus+6);if(rank("clockout")&&B.turn%3===0){A.st(10);B.log.push("칼퇴 본능: 체력 +10");}
     if(P.st<=0){if(rank("ninelives")&&!B.revived){B.revived=true;A.st(30);B.log.push("아홉 목숨! 다시 일어났다");}else return end(false);}
     draw();};

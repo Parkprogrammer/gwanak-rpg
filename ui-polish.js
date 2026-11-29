@@ -514,8 +514,8 @@ body:not(.touch).hx-imm #hx-immx{display:grid}
 function line(){const hud=$("hud");if(!hud||$("hx-line"))return;const b=document.createElement("button");b.type="button";b.id="hx-line";b.className="ui-keep";b.setAttribute("aria-label","상태판 펼치기, 접기");b.setAttribute("aria-expanded","false");
   b.onclick=()=>{const o=hud.classList.toggle("hx-open");b.setAttribute("aria-expanded",String(o));};hud.prepend(b);
   let key="";setInterval(()=>{const g=window.__g;if(!g||!g.P)return;const P=g.P;const lv=(()=>{try{return __rpg.lv;}catch(_){return null;}})();
-    const k=Math.round(P.st)+"|"+P.pay+"|"+lv;if(k===key)return;key=k;
-    b.innerHTML=`<span class="v${P.st<25?" lo":""}">❤️ ${Math.round(P.st)}</span><span class="v">💰 ${Number(P.pay||0).toLocaleString()}원</span>${lv?`<span class="v">🎓 Lv ${lv}</span>`:""}<span class="ar">▾</span>`;},1000);}
+    const VT=window.Vitals&&Vitals.lineHTML;const k=Math.round(P.st)+"|"+P.pay+"|"+lv+"|"+(VT?Vitals.lineKey():"");if(k===key)return;key=k;
+    b.innerHTML=`${VT?Vitals.lineHTML():`<span class="v${P.st<25?" lo":""}">❤️ ${Math.round(P.st)}</span>`}<span class="v">💰 ${Number(P.pay||0).toLocaleString()}원</span>${lv?`<span class="v">🎓 Lv ${lv}</span>`:""}<span class="ar">▾</span>`;},1000);}
 function imm(on){if(on===undefined)on=!document.body.classList.contains("hx-imm");document.body.classList.toggle("hx-imm",on);try{__audio.play(on?"close":"open");}catch(_){}}
 function immBtn(){if($("hx-immx"))return;const b=document.createElement("button");b.type="button";b.id="hx-immx";b.textContent="⛶";b.title="몰입 모드: 조이스틱, 행동 버튼만 (두 손가락 톡으로도)";b.setAttribute("aria-label","몰입 모드 켜기, 끄기");b.onclick=()=>imm();document.body.appendChild(b);}
 // 두 손가락 톡(0.3초 안, 거의 안 움직임) → 몰입 모드. 두 손가락 확대와 구분

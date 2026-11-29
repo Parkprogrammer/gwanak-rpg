@@ -193,7 +193,10 @@ function apply(p) {
   const fx = p.sk.fx, P = G.P, now = performance.now(), c = calm();
   lastHitV = { n: p.sk.n, id: p.sk.id, at: Date.now(), fx: Object.assign({}, fx) };
   const msg = [];
-  if (fx.dmg) { P.st = Math.max(0, (P.st || 0) - fx.dmg); msg.push(`체력 −${fx.dmg}`); }
+  let ko = false;
+  if (fx.dmg) { if (window.Vitals) { const r = Vitals.hurt(fx.dmg, { src: "boss", why: p.sk.n }); ko = r.fainted; if (ko) KO[p.bossId] = (KO[p.bossId] || 0) + 1; msg.push(`HP −${r.dmg}`); }   // HP(vitals.js): 0이면 쓰러져 다른 곳에서 깨어난다
+    else { P.st = Math.max(0, (P.st || 0) - fx.dmg); msg.push(`체력 −${fx.dmg}`); } }
+  if (ko) return;
   if (fx.pull) { const dx = p.bx - P.x, dz = p.bz - P.z, d = Math.hypot(dx, dz); push(dx, dz, Math.max(0, Math.min(fx.pull, d - 5))); msg.push("끌려감"); }
   if (fx.knock) { const fx2 = Math.sin(p.dir), fz2 = Math.cos(p.dir), side = -(P.x - p.bx) * fz2 + (P.z - p.bz) * fx2, sg = side >= 0 ? 1 : -1; push(-fz2 * sg, fx2 * sg, fx.knock); msg.push("튕겨 나감"); }
   if (fx.stun) { st.stun = Math.max(st.stun, now + fx.stun * 1000); msg.push(`기절 ${fx.stun}초`); }
@@ -203,7 +206,7 @@ function apply(p) {
   snd(fx.dmg >= 14 ? "stamp" : "bad");
   edgeEl.style.transition = "none"; edgeEl.style.opacity = c ? 0.35 : 0.9; edgeT = 0.15;
   if (!c) shakeT = fx.dmg >= 12 || fx.stun ? 0.35 : 0.2;
-  if (fx.dmg && P.st <= 0 && st.down < now) knockdown(p);
+  if (fx.dmg && !window.Vitals && P.st <= 0 && st.down < now) knockdown(p);
 }
 function resolve(p) {
   flashPlan(p);
@@ -257,7 +260,7 @@ function renderHud(near) {
     if (st.confuse > now) parts.push(`<span>📶 조작 반전</span>`);
     if (combo >= 2) parts.push(`<span>💨 회피 ×${combo}</span>`);
     const hi = healItem(), X = window.RPGX && RPGX._;
-    if (hi && (G.P.st || 0) < 70) parts.push(`<button type="button" data-k="heal">🍙 ${X.ITEMS[hi].n} (+${X.ITEMS[hi].st})</button>`);
+    if (hi && (window.Vitals ? Vitals.hp < Vitals.max * 0.7 : (G.P.st || 0) < 70)) parts.push(`<button type="button" data-k="heal">🍙 ${X.ITEMS[hi].n} (+${X.ITEMS[hi].st})</button>`);
     if (isPres()) parts.push(`<button type="button" data-k="imm">🛡 무적 ${immuneOn ? "켬" : "끔"}</button>`);
   }
   const key = parts.join("");

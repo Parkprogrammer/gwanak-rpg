@@ -35,10 +35,10 @@ const ITEMS={
  audit_badge:{n:"감사 무사통과 배지",slot:"acc",fx:{CHA:3},d:"행정관의 명예. 매력 +3"},
  eval_plaque:{n:"우수 강의 감사패",slot:"acc",fx:{CHA:3},d:"학과 복도에 걸린다. 매력 +3"},
  seat_army:{n:"자리 비움 메모 묶음",slot:"acc",fx:{LUK:2,INT:1},d:"중도 자리 전쟁 전리품. 운 +2, 지능 +1"},
- americano:{n:"아이스 아메리카노",slot:"use",st:20,d:"체력 +20"},
- kimbap:{n:"삼각김밥",slot:"use",st:30,d:"체력 +30"},
- choco:{n:"초코파이",slot:"use",st:15,d:"체력 +15, 보스전에서 쓰면 기세 +"},
- energy:{n:"에너지 드링크",slot:"use",st:45,d:"체력 +45. 멘탈 −5(대학원생)"},
+ americano:{n:"아이스 아메리카노",slot:"use",st:20,hp:5,mp:20,d:"체력 +20, HP +5, MP +20"},
+ kimbap:{n:"삼각김밥",slot:"use",st:30,hp:25,d:"체력 +30, HP +25"},
+ choco:{n:"초코파이",slot:"use",st:15,hp:12,d:"체력 +15, HP +12, 보스전에서 쓰면 기세 +"},
+ energy:{n:"에너지 드링크",slot:"use",st:45,hp:10,mp:30,d:"체력 +45, HP +10, MP +30. 멘탈 −5(대학원생)"},
  seat:{n:"열람실 좌석권",slot:"use",st:0,study:60,d:"도서관 안에서 쓰면 공부 60분 인정"}
 };
 const SLOTN={head:"머리",body:"몸",feet:"발",acc:"장신구"};
@@ -47,7 +47,7 @@ function stat(k){let v=W.stats[k]||0;for(const s in W.eq){const it=ITEMS[W.eq[s]
 function equip(id){const it=ITEMS[id];const prev=W.eq[it.slot];W.eq[it.slot]=id;const i=W.bag.indexOf(id);if(i>=0)W.bag.splice(i,1);if(prev)W.bag.push(prev);}
 function useItem(id){const it=ITEMS[id];const i=W.bag.indexOf(id);if(i<0)return false;
   if(it.study){if(!(G.P.inside&&G.P.inside.k==="library")){G.toast("도서관 안에서 쓸 수 있어요");return false;}A.R.cnt.study+=it.study;}
-  W.bag.splice(i,1);if(it.st)A.st(it.st);/* 명물 아이템(legends 팩): 컨디션, 솜씨, 인맥, 멘탈 */try{const Gr=window.Grow;if(it.cond&&Gr)Gr.setCond(Gr.cond()+it.cond,it.n);if(it.skill&&Gr)for(const k in it.skill)Gr.add(k,it.skill[k]);if(it.rep)G.P.rep+=it.rep;if(it.mental)A.mental(it.mental);}catch(_){}if(id==="energy")A.mental(-5);if(id==="americano")A.mental(4);G.toast(it.n+" 사용");return true;}
+  W.bag.splice(i,1);if(it.st)A.st(it.st);/* 명물 아이템(legends 팩): 컨디션, 솜씨, 인맥, 멘탈 */try{const Gr=window.Grow;if(it.cond&&Gr)Gr.setCond(Gr.cond()+it.cond,it.n);if(it.skill&&Gr)for(const k in it.skill)Gr.add(k,it.skill[k]);if(it.rep)G.P.rep+=it.rep;if(it.mental)A.mental(it.mental);}catch(_){}if(id==="energy")A.mental(-5);if(id==="americano")A.mental(4);try{window.Vitals&&Vitals.item(it,id);}catch(_){}G.toast(it.n+" 사용");return true;}
 
 /* ───────── 명물 도감 ───────── */
 let SPOTS=[];
@@ -131,7 +131,7 @@ function fight(bs,back){W.inFight=true;const P=G.P;let hp=bs.hp,guard=false,skil
     const usable=[...new Set(W.bag.filter(id=>ITEMS[id].slot==="use"&&ITEMS[id].st))];for(const id of usable.slice(0,2))G.act(ITEMS[id].n+" 사용",()=>{useItem(id);if(id==="choco"){hp-=6;log.push("초코파이의 정(情)으로 기세 +6");}else log.push(ITEMS[id].n+" 사용");bossTurn();});
     G.act("후퇴",()=>{W.inFight=false;G.toast("일단 물러났다. 다시 도전할 수 있어요");back();});};
   const hit=(d,what)=>{const crit=rr()<0.08+stat("LUK")*0.02;if(crit)d*=1.6;d=Math.round(d);hp-=d;log.push(`${what}! ${d} 피해${crit?" (치명타)":""}`);if(hp<=0)return win();bossTurn();};
-  const bossTurn=()=>{turn++;let d=bs.atk[0]+rr()*(bs.atk[1]-bs.atk[0])-stat("STA")*0.6;if(guard){d/=2;guard=false;}d=Math.max(2,Math.round(d));A.st(-d);log.push(`${bs.n}: ${pk(bs.moves)} (−${d})`);
+  const bossTurn=()=>{turn++;let d=bs.atk[0]+rr()*(bs.atk[1]-bs.atk[0])-stat("STA")*0.6;if(guard){d/=2;guard=false;}d=Math.max(2,Math.round(d));A.st(-d);try{window.Vitals&&Vitals.hurt(Math.round(d*.4),{src:"battle",soft:true,quiet:true});}catch(_){}log.push(`${bs.n}: ${pk(bs.moves)} (−${d})`);
     if(P.st<=0)return lose();draw();};
   const win=()=>{W.inFight=false;W.boss.add(bs.id);give(bs.reward,true);window.RPG._.xp(bs.xp,"보스");G.badge("boss_"+bs.id,bs.n+" 격파");
     if(bs.id==="reviewer2")A.stat("paper",15,0,100);if(bs.id==="committee")A.stat("fund",2000);if(bs.id==="midterm")P.gpa=Math.min(4.3,P.gpa+0.2);

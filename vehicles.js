@@ -26,7 +26,7 @@
    W/↑ 가속, S/↓ 브레이크, 후진, A/D 조향, Space 핸드브레이크. 휴대폰은 조이스틱(위 가속, 좌우 조향).
    평소 주행은 캠퍼스 제한속도(화면 30km/h)로 묶인다. 빠르게 달리는 건 통제된 레이싱 코스에서만.
    차도를 벗어나면 느려지고(인도는 더 느림), 언덕은 지형(Roads.groundHeight)을 따라 앞뒤, 좌우로 기운다.
-   사람(NPC, 플레이어, 고양이)과 부딪칠 것 같으면 자동으로 멈춘다(다치지 않음). 셔틀, 택시, 차와는 겹치지 않고 멈춘다.
+   사람(NPC, 플레이어, 고양이)과 부딪칠 것 같으면 자동으로 멈춘다(다치지 않음). 벽에 시속 12km 넘게 부딪히면 HP가 준다(vitals.js, 레이싱은 더 아프다). 셔틀, 택시, 차와는 겹치지 않고 멈춘다.
 
    ── 레이싱 ──
    탈것을 가진 사람만. 코스 3개(본체 셔틀 순환로 busPts 위): 정문→공대 언덕 힐클라임, 순환도로 한 바퀴, 기숙사 다운힐.
@@ -275,7 +275,7 @@ function drive(rdt){const P=G.P,s=D.spec;
     // 건물, 경계
     const half=s.len/2,fx2=Math.sin(D.yaw),fz2=Math.cos(D.yaw),dir=Math.sign(D.v)||1,lx=Math.cos(D.yaw)*s.wid*0.45,lz=-Math.sin(D.yaw)*s.wid*0.45;
     const tx=nx+fx2*half*dir,tz=nz+fz2*half*dir;const b=G.D.bounds;
-    if(G.buildingAt(tx+lx,tz+lz)||G.buildingAt(tx-lx,tz-lz)||G.buildingAt(nx,nz)||nx<b[0]+5||nx>b[2]-5||nz<b[1]+5||nz>b[3]-5){if(Math.abs(D.v)>5)hitMsg="🧱 쿵! 벽에 막혀 멈췄어요 (차는 멀쩡해요)";D.v=-D.v*0.15;continue;}
+    if(G.buildingAt(tx+lx,tz+lz)||G.buildingAt(tx-lx,tz-lz)||G.buildingAt(nx,nz)||nx<b[0]+5||nx>b[2]-5||nz<b[1]+5||nz>b[3]-5){if(Math.abs(D.v)>5){const hd=window.Vitals?Vitals.crash(D.v,R.on):0;hitMsg=hd?null:"🧱 쿵! 벽에 막혀 멈췄어요 (차는 멀쩡해요)";if(hd&&Vitals.fainting()){D.v=0;break;}}D.v=-D.v*0.15;continue;}
     // 차량
     const mh=Math.max(0,half-s.wid/2),mr=s.wid/2+0.1;const C0=circles(D.x,D.z,D.yaw,mh,mr),C1=circles(nx,nz,D.yaw,mh,mr);let blocked=null;
     for(const o of obs){const B=circles(o.x,o.z,o.yaw,o.h,o.r);const g1=gap(C1,B);if(g1<0&&g1<gap(C0,B)){blocked=o;break;}}

@@ -9,7 +9,7 @@
      📸, 살펴보기 또는 🔮 수수께끼(요정), 물러나기. 키 1~5, E(지금 쓸 수 있는 가장 좋은 기술), 몬스터 클릭, 폰은 버튼 터치.
      몬스터는 3초 남짓마다 자기 기술(mv[])을 쓴다: 내 발밑에 빨간 원이 1.1초 차오른 뒤 판정, 원 밖으로 걸어 나가면 피한다. 세 번째마다 회심의 일격(원이 크다).
      30%로 특수기(회복, 졸음=기술 느려짐, 의욕 저하, 방어). 22m 넘게 멀어지면 겨루기 끝(도망). 기세를 다 꺾으면 15초 동안 어지러워하고 그 사이 📸.
-     내 기세가 바닥나면 체력 -5만 잃고 몬스터가 물러간다.
+     원에 맞으면 기세와 함께 HP(vitals.js)도 조금 준다. 내 기세가 바닥나면 HP -8을 잃고 몬스터가 물러간다. HP가 0이면 쓰러져 다른 곳에서 깨어난다.
    - 레벨: 상대마다 레벨(흔함 2~5, 드묾 6~10, 전설 12~16). 내 레벨이 낮으면 덜 먹히고 더 아프고 등록도 어렵다.
    - 요정: 전설 도감(L)의 이야기와 짝. 🔮 수수께끼(3지선다)를 맞히면 기세가 45% 꺾이고 등록이 쉬워진다. 처음 실으면 이야기가 열린다.
    - 상대는 사람이 아니다. 들개는 나오지 않는다. 고양이(peace)는 겨룰 수 없고 먹이 선택지도 없다(깜빡이기, 사진, 물러나기만).
@@ -726,7 +726,9 @@ function foeHit(m){const tl=m.tele,w=m.w,P=G.P;m.tele=null;m.teleG.visible=false
   if(!inside){say(`${josa(w,"은/는")} ${tl.mv}. 살짝 피했다!`);popAt(meHead(),"피함!","#9fe8ff");return;}
   const g=m.guard>0;if(g){d=Math.max(1,Math.round(d/2));m.guard--;}ME.php=Math.max(0,ME.php-d);snd("bad");popAt(meHead(),(g?"🛡 ":"")+"-"+d,g?"#cfe8ff":"#ff8a8a");
   say(`${josa(w,"은/는")} ${tl.mv}.${tl.big?" 회심의 일격!":""} 기세가 ${d} 꺾였다.${g?" (절반만 받았다)":""}`);barDirty=true;
-  if(ME.php<=0){S.lose++;save();try{RP().st(-5);}catch(e){}say("기세가 완전히 꺾였다… 한 걸음 물러난다. (체력 -5)");finish(m,"lose");}}
+  // 빨간 원에 맞으면 HP도 준다(vitals.js). HP가 0이면 Vitals가 겨루기를 진 것으로 끝내고 다른 곳에서 깨어난다
+  try{if(window.Vitals&&Vitals.hurt(Math.max(1,Math.round(d*.5)),{src:"wild",why:w.n}).fainted)return;}catch(e){}
+  if(ME.php<=0){S.lose++;save();let hp=false;try{if(window.Vitals){Vitals.hurt(8,{src:"wild",why:w.n});hp=true;}else RP().st(-5);}catch(e){}say(`기세가 완전히 꺾였다… 한 걸음 물러난다. (${hp?"HP -8":"체력 -5"})`);finish(m,"lose");}}
 function special(m,sp){const w=m.w,[n,t]=sp;m.wig=1;popAt(foeHead(m),n,"#ffe36a");snd("rumor");m.nextAtk=now()+2800;
   if(t==="heal"){const h=Math.round(m.max*.18);m.hp=Math.min(m.max,m.hp+h);burstAt(foeHead(m),"💚",5);say(`${josa(w,"은/는")} 「${n}」! 기세를 ${h} 되찾았다.`);labelDraw(m);}
   else if(t==="sleep"){fling("💤",foeHead(m),meHead(),.5,1.5,1);for(const j of [0,1,2])CD[j]=Math.max(CD[j]||0,now())+2000;say(`${josa(w,"은/는")} 「${n}」! 눈꺼풀이 무거워진다… (기술이 잠깐 느려진다)`);}
@@ -881,7 +883,7 @@ function openDex(){css();let d=$("wl-dex");if(!d){d=document.createElement("div"
   d.innerHTML=`<div class="wl-book" role="dialog" aria-label="관악 몬스터 도감"><button type="button" class="x" id="wl-x">닫기 (Y)</button>
    <h3>🌿 관악 몬스터 도감</h3><div class="sub">등록 ${reg} / ${WILD.length}, 요정 ${WILD.filter(w=>w.fairy&&S.reg[w.id]).length} / ${WILD.filter(w=>w.fairy).length}, 만난 종류 ${seen}, ${S.win}승 ${S.lose}패, 도망 ${S.flee}회</div>
    <div class="wl-freq">나오는 빈도 ${[[2,"가끔"],[1,"드물게"],[0,"끔"]].map(([v,l])=>`<button type="button" data-f="${v}" class="${S.freq===v?"on":""}">${l}</button>`).join("")}
-    <span class="tg" style="color:#5b6b76">걷다 보면 아주 가끔 길가에 나타난다. 다가가 겨루고, 멀어지면 끝. 져도 잃는 건 체력 5뿐.</span></div>
+    <span class="tg" style="color:#5b6b76">걷다 보면 아주 가끔 길가에 나타난다. 다가가 겨루고, 멀어지면 끝. 빨간 원에 맞으면 HP가 조금 준다.</span></div>
    ${(()=>{const ft=featured();return ft?`<div class="wl-today">오늘의 몬스터 <b>${S.seen[ft.id]?ft.e+" "+E(ft.n):"❓ 아직 못 만난 상대"}</b> <span class="tg">${E(ft.hint)}. 오늘은 훨씬 자주 나오고, 처음 실으면 경험치를 더 준다.</span></div>`:"";})()}
    <div class="wl-tabs">${[["all","전체","📖"],...CATS].map(([k,n,e])=>{const L=k==="all"?WILD:WILD.filter(w=>catOf(w)===k);return `<button type="button" data-c="${k}" class="${dexCat===k?"on":""}">${e} ${n} ${L.filter(w=>S.reg[w.id]).length}/${L.length}</button>`;}).join("")}</div>
    ${CATS.filter(([k])=>dexCat==="all"||dexCat===k).map(([k,n,e])=>{const L=WILD.filter(w=>catOf(w)===k);const got=L.filter(w=>S.reg[w.id]).length;return `<h4 class="wl-cat">${e} ${n} <small>${got} / ${L.length}</small><i><u style="width:${Math.round(got/L.length*100)}%"></u></i></h4><div class="wl-grid">${L.map(ent).join("")}</div>`;}).join("")}</div>`;

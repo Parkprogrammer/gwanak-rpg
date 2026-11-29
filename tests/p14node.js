@@ -19,6 +19,16 @@ const CORE=['seat','americano','kimbap','choco','energy'];const itemIds=new Set(
 for(const p of packs){for(const sh of (p.shops||[])){if(!(sh.at.dong&&dongs.has(sh.at.dong)))bad.push('shop '+sh.id);for(const [id,pr] of sh.sell)if(!itemIds.has(id)||!(pr>0))bad.push('sell '+id);}
   for(const g of (p.eggs||[]))if(g.fx&&g.fx.item&&!itemIds.has(g.fx.item))bad.push('egg item '+g.fx.item);
   for(const l of p.legends)for(const s of l.steps)for(const c of (s.choices||[]))if(c.fx&&c.fx.item&&!itemIds.has(c.fx.item)&&!['clubkey','oldlens'].includes(c.fx.item))bad.push('item '+c.fx.item);}
+const WILDS=new Set((fs.readFileSync(R+'/wild.js','utf8').match(/^ \{id:"([a-z0-9_]+)"/gm)||[]).map(x=>x.slice(6,-1)));
+const SPECS=new Set((fs.readFileSync(R+'/rpg-peak.js','utf8').match(/\{id:"([a-z_0-9]+)",n:"/g)||[]).map(x=>x.slice(5,-5)));
+const SKS=['study','body','hand','talk','nav'];
+const chkC=(c,w)=>{if(!c||typeof c!=='object')return;if(c.spec)for(const x of [].concat(c.spec))if(!SPECS.has(x))bad.push(w+' spec '+x);if(c.skill)for(const k in c.skill)if(!SKS.includes(k))bad.push(w+' skill '+k);
+  if(c.item&&!itemIds.has(c.item))bad.push(w+' need item '+c.item);if(c.wildseen&&!WILDS.has(c.wildseen))bad.push(w+' wild '+c.wildseen);for(const x of (c.any||[]))chkC(x,w);if(c.not)chkC(c.not,w);};
+for(const p of packs)for(const l of p.legends){const flags=new Set();for(const s of l.steps)for(const c of (s.choices||[]))for(const f of [].concat(c.flag||[]))flags.add(f);
+  l.steps.forEach((s,i)=>{const w=l.id+'#'+i;chkC(s.when,w);chkC(s.if,w);if(s.fx&&s.fx.spawn&&!WILDS.has(s.fx.spawn))bad.push(w+' spawn '+s.fx.spawn);
+    const fl=JSON.stringify(s.if||{}).match(/"flag":"([^"]+)"/g)||[];for(const x of fl){const f=x.slice(8,-1);if(!flags.has(f))bad.push(w+' unknown flag '+f);}
+    for(const c of (s.choices||[])){chkC(c.need,w);if(c.use&&!itemIds.has(c.use))bad.push(w+' use '+c.use);if(c.fx&&c.fx.skill)for(const k in c.fx.skill)if(!SKS.includes(k))bad.push(w+' fx skill '+k);}
+    if(s.choices&&s.choices.length&&s.choices.every(c=>c.need))bad.push(w+' 모든 선택지가 잠김');});}
 const shopN=[].concat(...packs.map(p=>p.shops||[])).length,itemN=packs.reduce((n,p)=>n+Object.keys(p.items||{}).length,0);
 ok('명물 아이템 15개 이상, 가게 '+shopN+'곳',itemN>=15&&shopN>=4,itemN+'');
 ok('장소, 신분, 선행 조건이 모두 실제로 있음',bad.length===0,bad.join(','));
@@ -38,7 +48,12 @@ const P={x:0,z:0,quests:[],pay:0,rep:0};
 const G={P,hourOf:()=>12,dayIdx:()=>3,wday:()=>2,dateOf:d=>'3월 '+d+'일',badge:(a,b)=>badges.push(a),post:noop,toast:noop,cardOpen:noop,act:noop,closeCard:noop,hAt:()=>0,NAMED:[],B:[],BYDONG:new Map(),D:{a:[]},poiBy:()=>null,markSide:noop};
 window.RPG.init(G);for(const p of packs)Lg.add(p);
 window.RPG._.R.role='student';ok('legends.js가 가게를 읽음',Lg.L.shops.length>=5,String(Lg.L.shops.length));for(const id of [...ids].filter(i=>['umbrella_trip','regular_tray','sem_hiker','underlined_book'].includes(i)||!/^(half_board|regular_return)/.test(i)&&Lg.L.legends.find(x=>x.id===i)._pack>='p18')){const l=Lg.L.legends.find(x=>x.id===id);const seen=[];for(let i=0;i<l.steps.length+1&&!Lg.S.done[id];i++){Lg.fire(id);seen.push(Lg.S.step[id]);}
-  ok('단계 진행 '+id+' ('+l.steps.length+'단계)',!!Lg.S.done[id]&&seen.slice(0,-1).every((v,i)=>v===i+1),JSON.stringify(seen));}
+  const br=l.steps.some(x=>x.if);ok('단계 진행 '+id+' ('+l.steps.length+'단계'+(br?', 분기':'')+')',!!Lg.S.done[id]&&seen.slice(0,-1).every((v,i)=>br?v>(i?seen[i-1]:0):v===i+1),JSON.stringify(seen));}
+{const l=Lg.L.legends.find(x=>x.id==='lost_thesis');ok('분기: 첫 선택(행정관) 깃발과 건너뛴 단계',Lg.S.done.lost_thesis&&Lg.S.flags.th_admin&&!Lg.S.flags.th_ask&&Lg.S.flags.th_prof,JSON.stringify(Lg.S.flags));}
+ok('분기: 동아리 공연 길',Lg.S.done.club_rescue&&Lg.S.flags.cl_show&&!Lg.S.flags.cl_booth);
+ok('조건: 솜씨, 아이템, 전직 없으면 막힘',!Lg.cond({skill:{talk:2}},'x')&&!Lg.cond({item:'dejawa'},'x')&&!Lg.cond({spec:['desk']},'x'));
+global.window.Grow=global.Grow={lv:k=>k==='talk'?3:0,Z:{apptOk:2}};ok('조건: 솜씨 레벨, 인연 약속',Lg.cond({skill:{talk:2}},'x')&&!Lg.cond({skill:{hand:1}},'x')&&Lg.cond({appts:2},'x'));
+global.window.RPGX=global.RPGX={_:{W:{bag:['dejawa'],eq:{}}}};ok('조건: 가방 아이템',Lg.cond({item:'dejawa'},'x'));
 ok('회상 카드와 선택 결말',!!(Lg.S.mem.sem_hiker&&Lg.S.mem.sem_hiker.end&&Lg.S.mem.regular_tray));
 ok('배지',badges.includes('lg_umbrella')&&badges.includes('lg_sem_hiker'));
 window.RPG._.R.role='alum';ok('신분 이야기 이어짐 (조리원 편 뒤 동문 편)',Lg.cond({role:['alum'],after:'regular_tray'},'x'));

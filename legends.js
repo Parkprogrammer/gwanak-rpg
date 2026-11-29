@@ -17,6 +17,10 @@
    효과 FX: {"xp":30,"pay":3000,"st":10,"rep":1,"item":"아이템id","toast":"..","post":["관악당봇",".."],"badge":["id","이름"],"title":"칭호","sound":"good"}
    아이템 정의: 팩의 "items":{"id":{"n":"이름","slot":"acc|use","fx":{"LUK":2},"st":20,"d":"설명"}}  → 가방(rpg-world)에 등록
      (2026-11-29) 쓰는 아이템에 "cond":1(컨디션 한 단계, rpg-grow), "skill":{"study":8}(솜씨), "rep":1, "mental":5 도 된다.
+   (2026-11-29 심화) 조건: {"skill":{"study":3}} 솜씨 레벨(rpg-grow) {"spec":["ace","hub"]} 전직 갈래(rpg-peak) {"item":"dejawa"} 가방에 있음
+     {"wildseen":"hill"} 3D 몬스터를 만난 적 {"wildwin":3} 몬스터 승리 수 {"appts":2} 인연 약속 지킨 수 {"flag":"이름"} 선택으로 세운 깃발
+   단계: "if":COND(안 맞으면 건너뜀, 분기), "wait":1(앞 단계 뒤 게임 날짜 하루 이상), "fx":FX(도착 때)
+   선택지: "need":COND(안 맞으면 잠김, 이유 표시), "use":"아이템id"(써서 없어짐), "flag":"이름"(깃발 세우기), FX에 "skill":{"talk":10}, "spawn":"hill"(몬스터 부르기)
    가게 shop: {"id","name","emoji","at":PLACE,"when":COND,"sell":[["아이템id",값],..]} → 그 건물 카드에 버튼, 관악페이로 산다
    전설 legend: {"id","name","cat":"전설|밤의 미스터리|전통|실화|계절","emoji","teaser":"도감에 보이는 소문","lore":"다 풀면 보이는 진짜 이야기",
      "src":"출처/근거 한 줄","when":COND(시작 조건),"steps":[{"at":PLACE,"when":COND,"title","txt","stay":초,"choices":[{"label","txt","fx"}]}],"reward":FX}
@@ -39,7 +43,7 @@ const hashS=s=>{let h=2166136261;for(const ch of String(s)){h^=ch.charCodeAt(0);
 
 /* ── 저장 ── */
 const KEY="gwanak-legends-v1";
-const S0=()=>({v:1,done:{},step:{},eggs:{},seen:{},events:{},mem:{},memo:{},first:true});
+const S0=()=>({v:1,done:{},step:{},eggs:{},seen:{},events:{},mem:{},memo:{},flags:{},sday:{},first:true});
 let S=S0();
 function load(){try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o&&o.v===1)S=Object.assign(S0(),o);}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
@@ -92,6 +96,13 @@ function cond(c,id){if(!c)return true;if(!G)return false;
   if(c.lcount&&Object.keys(S.done).length<c.lcount)return false;
   if(c.realh&&!inH(realNow().getHours()+realNow().getMinutes()/60,c.realh))return false;
   if(c.riding!==undefined&&(!!G.P.riding)!==!!c.riding)return false;
+  if(c.skill){try{for(const k in c.skill)if(!(window.Grow&&Grow.lv(k)>=c.skill[k]))return false;}catch(_){return false;}}
+  if(c.spec){let sp=null;try{sp=window.Peak&&Peak.Z.spec[role()];}catch(_){}if(![].concat(c.spec).includes(sp))return false;}
+  if(c.item&&!hasItem(c.item))return false;
+  if(c.wildseen){let ok=false;try{ok=!!(window.Wild&&Wild.S.seen[c.wildseen]);}catch(_){}if(!ok)return false;}
+  if(c.wildwin){let n=0;try{n=window.Wild?Wild.S.win:0;}catch(_){}if(n<c.wildwin)return false;}
+  if(c.appts){let n=0;try{n=window.Grow?Grow.Z.apptOk||0:0;}catch(_){}if(n<c.appts)return false;}
+  if(c.flag&&![].concat(c.flag).every(f=>S.flags&&S.flags[f]))return false;
   if(c.chance!==undefined&&!dayRoll(id||"x",c.chance))return false;
   return true;}
 function inRange(v,r){if(r.length===2&&r[0]>r[1])return v>=r[0]||v<=r[1];return r.length===2?(v>=r[0]&&v<=r[1]):r.includes(v);}
@@ -129,9 +140,13 @@ function fx(f,why){if(!f)return [];const out=[];const R=window.RPG&&window.RPG._
   if(f.badge)G.badge(f.badge[0],f.badge[1]);
   if(f.post)G.post(f.post[0],f.post[1]);
   if(f.title)giveTitle(f.title);
+  if(f.skill&&window.Grow){for(const k in f.skill){try{Grow.add(k,f.skill[k]);}catch(_){}}out.push("솜씨 +");}
+  if(f.spawn&&window.Wild&&!QUIET){try{Wild.force(f.spawn);}catch(_){}}
   if(f.toast)G.toast(f.toast);
   snd(f.sound||"good");if(G.markSide)G.markSide();}catch(e){console.warn("Legends fx",e);}
   return out;}
+function hasItem(id){try{const W=RPGX._.W;return W.bag.includes(id)||Object.values(W.eq).includes(id);}catch(e){return false;}}
+function takeItem(id){try{const W=RPGX._.W;const i=W.bag.indexOf(id);if(i<0)return false;W.bag.splice(i,1);return true;}catch(e){return false;}}
 function itemDef(id){try{return (window.RPGX&&RPGX._&&RPGX._.ITEMS[id])||L.items[id];}catch(e){return L.items[id];}}
 function giveItem(id){try{const X=window.RPGX&&RPGX._;if(!X)return false;if(L.items[id]&&!X.ITEMS[id])X.ITEMS[id]=L.items[id];X.give(id,true);return true;}catch(e){return false;}}
 function giveTitle(t){try{const st=window.RPGX&&RPGX._story;if(st&&st.S){if(!st.S.titles.includes(t))st.S.titles.push(t);st.S.title=t;G.toast("칭호 획득: "+t);return;}}catch(e){}G.toast("칭호 획득: "+t);}
@@ -150,14 +165,17 @@ const active=()=>L.legends.filter(l=>S.step[l.id]!=null&&!S.done[l.id]);
 function curStep(l){const i=S.step[l.id];return i==null?null:l.steps[i];}
 function startable(l){return !S.done[l.id]&&S.step[l.id]==null&&cond(l.when,l.id);}
 let lastBegin=-1e9,initT=0;
-function begin(l){lastBegin=performance.now();S.step[l.id]=0;save();syncQuest();}
+function begin(l){lastBegin=performance.now();S.step[l.id]=0;skipIf(l);save();syncQuest();}
+// 분기: 지금 단계의 "if"가 안 맞으면 맞는 단계까지 건너뛴다
+function skipIf(l){let i=S.step[l.id];while(i!=null&&i<l.steps.length&&l.steps[i].if&&!cond(l.steps[i].if,l.id))i++;S.step[l.id]=i;}
+const waitOk=(l,sp)=>!sp.wait||(S.sday&&S.sday[l.id]!=null?G.dayIdx()-S.sday[l.id]>=sp.wait:true);
 function stepHere(l,sp,fromCard){const pl=place(sp.at);const isB=pl&&pl.b;
   if(!atPlace(pl))return false;if(isB&&!fromCard&&P().inside)return false; // 건물 안에서는 버튼으로
-  return cond(sp.when,l.id+":"+S.step[l.id]);}
+  return waitOk(l,sp)&&cond(sp.when,l.id+":"+S.step[l.id]);}
 let stayT=0,stayKey=null;
 const pending=new Map(),cool=new Map();
 function runStep(l,sp,back){if(pending.has(l.id))return;pending.set(l.id,performance.now());
-  const fin=extra=>{pending.delete(l.id);S.step[l.id]++;let html=extra||"";const last=S.step[l.id]>=l.steps.length;
+  const fin=extra=>{pending.delete(l.id);S.step[l.id]++;skipIf(l);S.sday[l.id]=G.dayIdx();let html=extra||"";const last=S.step[l.id]>=l.steps.length;
     if(last){S.done[l.id]={t:Date.now(),day:G.dayIdx()};delete S.step[l.id];const got=fx(l.reward,"전설");
       html+=`<p><b>${E(l.emoji||"🌙")} 전설 「${E(l.name)}」 풀림!</b></p>${l.lore?`<div class="lg-lore">${E(l.lore)}</div>`:""}${l.src?`<p class="lg-src">근거: ${E(l.src)}</p>`:""}`+fxLine(got)+memory(l);
       G.post("관악당봇",`누군가 전설 '${l.name}'의 비밀을 풀었다고 합니다`);
@@ -165,8 +183,9 @@ function runStep(l,sp,back){if(pending.has(l.id))return;pending.set(l.id,perform
     else{fx({xp:15},"전설");html+=`<p class="note">다음: ${E(l.steps[S.step[l.id]].title)}</p>`;}
     save();syncQuest();rankCheck();return html;};
   show(q=>{const head=`${l.emoji||"🌙"} ${l.name}`,sub=`${l.cat||"전설"}, ${S.step[l.id]+1}/${l.steps.length}`;
-    if(q){if(sp.choices&&sp.choices.length){const c0=sp.choices[0];if(c0.memo)S.memo[l.id]=c0.memo;fx(c0.fx);}fin();return;}
-    if(sp.choices&&sp.choices.length){card(head,sub,`<p>${E(sp.txt)}</p>`,sp.choices.map((c,i)=>[c.label,()=>{if(c.memo)S.memo[l.id]=c.memo;const got=fx(c.fx);const h=`<p>${E(c.txt||"")}</p>`+fxLine(got);const html=fin(h);G.cardOpen(head,sub,`<div class="lg-card">${html}</div>`);G.act("계속",back||G.closeCard,true);},i===0]));}
+    if(sp.fx)fx(sp.fx);
+    if(q){if(sp.choices&&sp.choices.length){const c0=sp.choices.find(c=>!c.need||cond(c.need,l.id))||sp.choices[sp.choices.length-1];pickC(l,c0);}fin();return;}
+    if(sp.choices&&sp.choices.length){card(head,sub,`<p>${E(sp.txt)}</p>`,sp.choices.map((c,i)=>[c.need&&!cond(c.need,l.id)?`🔒 ${c.label} (${needText(c.need)})`:c.label,()=>{if(c.need&&!cond(c.need,l.id)){G.toast("아직 할 수 없어요: "+needText(c.need));return;}const got=pickC(l,c);const h=`<p>${E(c.txt||"")}</p>`+fxLine(got);const html=fin(h);G.cardOpen(head,sub,`<div class="lg-card">${html}</div>`);G.act("계속",back||G.closeCard,true);},i===0]));}
     else{const html=fin(`<p>${E(sp.txt)}</p>`);card(head,sub,html,[["계속",back||G.closeCard,true]]);}});}
 /* ── 가게, 자판기: 팩의 "shops":[{"id","name","emoji","at":PLACE,"when":COND,"sell":[["아이템id",값],..]}] → 그 건물 카드에 버튼 ── */
 function shopCard(sh,back){const p=P();const html=`<div class="lg-shop">${sh.sell.map(([id,price],i)=>{const it=itemDef(id)||{n:id,d:""};return `<button type="button" data-buy="${i}" class="lg-buy"><b>${E(it.n)}</b>, ${Number(price).toLocaleString()}원<br><small>${E(it.d||"")}</small></button>`;}).join("")}</div>`;
@@ -188,11 +207,17 @@ function memAlbum(rec){if(QUIET||!window.Tour||!Tour.addAlbum)return;const tt=s=
   let y=wrap(tt(rec.txt),124);if(rec.end){x.fillStyle="#6b5f86";y=wrap(tt(rec.end),y+10);}
   x.fillStyle="#8a8296";x.font="14px system-ui";x.fillText(tt(rec.gt),40,322);
   Tour.addAlbum(c.toDataURL("image/jpeg",0.85),tt("회상 카드")+": "+tt(rec.t));}
+function pickC(l,c){if(c.memo)S.memo[l.id]=c.memo;if(c.flag)for(const f of [].concat(c.flag))S.flags[f]=true;if(c.use)takeItem(c.use);return fx(c.fx);}
+function needText(c){const t=[];const SKN={study:"공부",body:"몸",hand:"손재주",talk:"말솜씨",nav:"길눈"};
+  if(c.skill)for(const k in c.skill)t.push(`${SKN[k]||k} 솜씨 Lv ${c.skill[k]}`);if(c.item)t.push(`${(itemDef(c.item)||{n:c.item}).n} 필요`);
+  if(c.spec)t.push("전직 갈래: "+[].concat(c.spec).map(id=>{try{for(const r in Peak.SPECS){const s=Peak.SPECS[r].find(x=>x.id===id);if(s)return s.n;}}catch(_){}return id;}).join(", "));
+  if(c.wildwin)t.push(`몬스터 ${c.wildwin}번 이기기`);if(c.appts)t.push(`인연 약속 ${c.appts}번`);if(c.role)t.push("신분 필요");
+  return t.join(", ")||whenText(c)||"조건";}
 function syncQuest(){if(!G)return;const p=P();p.quests=p.quests.filter(q=>!(q.rpg&&q.kind==="legend"));
   for(const l of active().slice(0,2)){const sp=curStep(l);if(!sp)continue;const pl=place(sp.at);if(!pl)continue;
-    p.quests.unshift({rpg:true,kind:"legend",type:"rpg",target:pl.b||{c:pl.c,top:G.hAt(pl.c[0],pl.c[1])-6,label:pl.label,point:true,r:pl.r},title:`${l.emoji||"🌙"} ${l.name} ${S.step[l.id]+1}/${l.steps.length}: ${sp.title}`+(sp.when&&!cond(sp.when,l.id+":"+S.step[l.id])?" ("+whenText(sp.when)+")":""),from:{name:"전설",rel:0},done:false});}
+    p.quests.unshift({rpg:true,kind:"legend",type:"rpg",target:pl.b||{c:pl.c,top:G.hAt(pl.c[0],pl.c[1])-6,label:pl.label,point:true,r:pl.r},title:`${l.emoji||"🌙"} ${l.name} ${S.step[l.id]+1}/${l.steps.length}: ${sp.title}`+(!waitOk(l,sp)?" (하루 지나고)":sp.when&&!cond(sp.when,l.id+":"+S.step[l.id])?" ("+whenText(sp.when)+")":""),from:{name:"전설",rel:0},done:false});}
   G.markSide&&G.markSide();}
-function whenText(c){if(!c)return "";const t=[];if(c.h)t.push(`${c.h[0]}시~${c.h[1]}시`);if(c.night)t.push("밤에");if(c.night===false)t.push("낮에");if(c.rain)t.push("비 올 때");if(c.wd)t.push(c.wd.map(d=>"월화수목금토일"[d]).join("")+"요일");if(c.season)t.push({spring:"봄",summer:"여름",autumn:"가을",winter:"겨울"}[c.season]||c.season);if(c.cal)t.push("학사 일정 중");if(c.exam)t.push("시험 기간");if(c.weekend)t.push("주말");if(c.weekend===false)t.push("평일");if(c.alt)t.push(`해발 ${c.alt[0]}m 이상`);if(c.realh)t.push(`실제 시각 ${c.realh[0]}~${c.realh[1]}시`);if(c.real&&c.real.m)t.push(c.real.m.length===2?`실제 ${c.real.m[0]}~${c.real.m[1]}월`:`실제 ${c.real.m.join(", ")}월`);if(c.tour)t.push("여행 스탬프 필요");if(c.lcount)t.push(`전설 ${c.lcount}개 푼 뒤`);return t.join(", ");}
+function whenText(c){if(!c)return "";const t=[];if(c.h)t.push(`${c.h[0]}시~${c.h[1]}시`);if(c.night)t.push("밤에");if(c.night===false)t.push("낮에");if(c.rain)t.push("비 올 때");if(c.wd)t.push(c.wd.map(d=>"월화수목금토일"[d]).join("")+"요일");if(c.season)t.push({spring:"봄",summer:"여름",autumn:"가을",winter:"겨울"}[c.season]||c.season);if(c.cal)t.push("학사 일정 중");if(c.exam)t.push("시험 기간");if(c.weekend)t.push("주말");if(c.weekend===false)t.push("평일");if(c.alt)t.push(`해발 ${c.alt[0]}m 이상`);if(c.realh)t.push(`실제 시각 ${c.realh[0]}~${c.realh[1]}시`);if(c.real&&c.real.m)t.push(c.real.m.length===2?`실제 ${c.real.m[0]}~${c.real.m[1]}월`:`실제 ${c.real.m.join(", ")}월`);if(c.tour)t.push("여행 스탬프 필요");if(c.lcount)t.push(`전설 ${c.lcount}개 푼 뒤`);if(c.wildseen)t.push("그 몬스터를 만난 뒤");if(c.item)t.push(`${(itemDef(c.item)||{n:c.item}).n} 필요`);return t.join(", ");}
 
 /* ── 전설 등급: 전설 3점, 목격 1점, 이스터에그 1점 → 등급 칭호 ── */
 const RANKS=[[0,"소문만 들은 사람"],[3,"괴담 입문생"],[8,"관악 미스터리 동아리원"],[15,"도시전설 수집가"],[25,"관악의 이야기꾼"],[40,"걸어 다니는 관악 전설"],[60,"관악 그 자체"],[90,"관악 전설 편찬위원"],[130,"관악산 산신령(?)"]];
@@ -355,7 +380,8 @@ const MINE={
     if(now-lastSync>4000){lastSync=now;syncQuest();}},
   bcard(b){if(!G)return;for(const sh of L.shops){const pl=place(sh.at);if(pl&&pl.b===b&&cond(sh.when,sh.id))G.act(`${sh.emoji||"🛒"} ${sh.name}`,()=>shopCard(sh,()=>G.renderBuildingCard(b)),false);}
     for(const l of L.legends){let sp=curStep(l);const fresh=S.step[l.id]==null;if(fresh){if(!startable(l))continue;sp=l.steps[0];}
-      if(!sp)continue;const pl=place(sp.at);if(!pl||pl.b!==b)continue;if(!cond(sp.when,l.id+":"+(S.step[l.id]||0))){G.act(`🌙 ${fresh?"???":sp.title} (${whenText(sp.when)||"아직 아니다"})`,()=>G.toast("지금은 아무 일도 없다... "+(whenText(sp.when)?whenText(sp.when)+" 다시 와 보자.":"")),false,"lg:"+l.id);continue;}
+      if(!sp)continue;const pl=place(sp.at);if(!pl||pl.b!==b)continue;if(!fresh&&!waitOk(l,sp)){G.act(`🌙 ${sp.title} (하루 지나고 다시)`,()=>G.toast("오늘은 여기까지. 게임 날짜로 하루 지나고 다시 와 보자."),false);continue;}
+      if(!cond(sp.when,l.id+":"+(S.step[l.id]||0))){G.act(`🌙 ${fresh?"???":sp.title} (${whenText(sp.when)||"아직 아니다"})`,()=>G.toast("지금은 아무 일도 없다... "+(whenText(sp.when)?whenText(sp.when)+" 다시 와 보자.":"")),false,"lg:"+l.id);continue;}
       G.act(fresh?`🌙 이상한 기척을 살핀다: ${sp.title}`:`🌙 ${sp.title}`,()=>{if(fresh)begin(l);runStep(l,curStep(l),()=>G.renderBuildingCard(b));},true,"lg:"+l.id);}
     return undefined;},
   hint(h){if(!G||h)return undefined;const p=P();if(p.inside||p.riding)return undefined;

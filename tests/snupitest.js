@@ -36,6 +36,25 @@ await p.evaluate(()=>{__5f.lab(__5f.B);[...document.querySelectorAll('#cacts but
 ok('쿠키 아이템',await p.evaluate(()=>RPGX._.W.bag.includes('snupi_cookie')&&!!RPGX._.ITEMS.snupi_cookie));
 await p.evaluate(()=>{__5f.lab(__5f.B);[...document.querySelectorAll('#cacts button')].find(x=>/빈 자리/.test(x.textContent)).click();[...document.querySelectorAll('#cacts button')].find(x=>/내 연구실로/.test(x.textContent)).click();});
 ok('대학원생: 512호를 내 연구실로',await p.evaluate(()=>__rpg.lab===__5f.B));
+// 교수 NPC
+ok('교수 NPC',await p.evaluate(()=>{const n=__5f.prof;return !!n&&__g.npcs.includes(n)&&n.arch==='prof'&&n.name==='유영재 교수'&&n.sched.length>1;}));
+ok('강의 담당 교수 배정에서 제외',await p.evaluate(()=>{__g.setMajor&&__g.setMajor(__g.P.major||'공과대학');return ![...(__g.P.profOf||new Map()).values()].includes(__5f.prof)&&!__g.P.classes.some(c=>c.prof===__5f.prof);}));
+await p.evaluate(()=>{__g.openTalk(__5f.prof);});await p.waitForTimeout(100);
+ok('교수님 대화 카드',await p.evaluate(()=>/유영재 교수/.test(document.getElementById('cwho').textContent)&&[...document.querySelectorAll('#cacts button')].some(x=>/연구/.test(x.textContent))));
+await p.screenshot({path:OUT+'/5f-prof.png'});
+await p.evaluate(()=>[...document.querySelectorAll('#cacts button')].find(x=>/무슨 연구/.test(x.textContent)).click());
+ok('연구 이야기',await p.evaluate(()=>/에이전트|월드|로봇/.test(document.getElementById('cbody').textContent)));
+await p.evaluate(()=>{__5f.profTalk();const b=[...document.querySelectorAll('#cacts button')].find(x=>/사진/.test(x.textContent));b&&b.click();});
+ok('사진 에그',await p.evaluate(()=>!!Legends.S.eggs.sp_selfie));
+await p.evaluate(()=>{__5f.prof.loc=__g.BYDONG.get('301');__5f.prof.vis=false;__5f.office(__5f.B);});
+ok('509호가 교수 위치를 따름',await p.evaluate(()=>/301동/.test(document.getElementById('cbody').textContent)),await p.evaluate(()=>document.getElementById('cbody').textContent.slice(0,120)));
+await p.evaluate(()=>{__5f.review(__5f.B);document.querySelector('#cacts button').click();});
+ok('리뷰 결과·반박',await p.evaluate(()=>/Accept|Reject/.test(document.getElementById('cbody').textContent)));
+await p.evaluate(()=>{__5f.gpu(__5f.B);document.querySelector('#cacts button').click();});
+ok('GPU 학습',await p.evaluate(()=>/loss/.test(document.getElementById('cbody').textContent)));
+await p.evaluate(()=>{__5f.nameBot(__5f.B);document.getElementById('sp-name').value='관악이';document.querySelector('#cacts button').click();});
+ok('휴머노이드 이름',await p.evaluate(()=>__5f.S.humName==='관악이'&&!!Legends.S.eggs.sp_name));
+ok('교수 NPC 하루 일정 갱신',await p.evaluate(()=>{const n=__5f.prof;n.sched=[];n._sd=-1;return new Promise(r=>setTimeout(()=>r(n.sched.length>1),300));}));
 // 301동
 await p.evaluate(()=>{__g.exitBuilding();__g.enterBuilding(__g.BYDONG.get('301'));});await p.waitForTimeout(100);
 ok('301동 실험실 버튼',await p.evaluate(()=>[...document.querySelectorAll('#cacts button')].some(x=>/모터 소리/.test(x.textContent))));

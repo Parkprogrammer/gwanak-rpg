@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');const URL=process.argv[2]||'http://localhost:8765/index.html',OUT=process.argv[3]||'.';
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const p=await b.newPage({viewport:{width:1100,height:700}});const errs=[];p.on('pageerror',e=>errs.push('pageerror: '+e.message));p.on('console',m=>{if(m.type()==='error'||m.text().includes('ASSETS'))errs.push(m.type()+': '+m.text().slice(0,200))});
-await p.goto(URL,{waitUntil:'domcontentloaded',timeout:90000});await p.waitForFunction(()=>window.ASSETS&&ASSETS.ready,null,{timeout:120000});
+await p.goto(URL,{waitUntil:'domcontentloaded',timeout:+(process.env.BOOT_TIMEOUT||240000)});await p.waitForFunction(()=>window.ASSETS&&ASSETS.ready,null,{timeout:120000});
 await p.keyboard.press('e');
 console.log(JSON.stringify(await p.evaluate(()=>ASSETS.stats)));
 const shot=async(name,fn,arg)=>{await p.evaluate(fn,arg);await p.waitForTimeout(1500);await p.screenshot({path:OUT+'/'+name+'.png'});};

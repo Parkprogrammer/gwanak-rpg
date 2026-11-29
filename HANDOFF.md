@@ -20,7 +20,7 @@
 | `npc-mind.js`, `npc-board.js` | 살아 있는 NPC(기억·소문·일정·날씨), 선택적 Claude 대화(사용자가 자기 API 키 입력, `vendor/anthropic-sdk.js`), 커뮤니티 베스트 글 |
 | `tour.js` | 여행: 스탬프·코스·관악 게서·사진 모드·구간 기록·계절 |
 | `legends.js`, `legends/*.json` | 도시전설·밤 목격담·계절/랜덤 사건·이스터에그 (JSON 팩 p01~p06을 fetch, 6집은 동아리·캠퍼스 밈) |
-| `snupi.js` | 숨은 이스터에그: 138동 '없는 5층'(509·512호·게시판), 301동 로봇 실험실, 배달 로봇 '파이', 밤의 꼭대기 창문, 전설 팩 `p05-5f`(JS로 Legends.add). 스포일러는 파일 맨 위 주석, 테스트 `tests/snupitest.js` |
+| `snupi.js` | 숨은 이스터에그와 유영재 교수 NPC(arch prof, `fixed`라 강의 담당 무작위 배정에서 제외): 138동 '없는 5층'(509·512호·게시판), 301동 로봇 실험실, 배달 로봇 '파이', 밤의 꼭대기 창문, 전설 팩 `p05-5f`(JS로 Legends.add). 스포일러는 파일 맨 위 주석, 테스트 `tests/snupitest.js` |
 | `loading.js` | 로딩 화면 개그 문구·꿀팁 (`window.LoadingLines`) |
 | `custom.js` | 캐릭터 꾸미기 옷장(V 키, 메뉴 캐릭터 탭 버튼): 피부·머리·옷·신발·모자·얼굴·목·가방·손·어깨 위 친구·머리 위 효과·키·체형, 추천 차림 14벌, 옷장 칸 3개, 해금 조건. `window.Custom`, 저장 `gwanak-custom-v1`. 모델은 `assets.js`의 `makePerson(kind,opt)`가 만들고, 멀티는 `Custom.pub()`→서버 `sanitizeLook`→`Custom.avatar(look)`. 테스트 `tests/customtest.js` |
 | `i18n.js` `i18n-en.js` | 한국어/English 전환. 오른쪽 아래 버튼 또는 `?lang=en`. 코드는 그대로 두고 화면 글자를 사전으로 바꿔 끼운다(DOM·캔버스·alert). 사전은 `tools/i18n/`에서 생성(`node tools/i18n/build.js i18n-en.js`), 못 바꾼 글자는 `?lang=en&i18ndebug=1` 뒤 `I18N.misses` |
@@ -77,7 +77,7 @@ Pages 배포 때는 `server project tests tools docs HANDOFF.md`를 빼고 올�
 ## 6. 콘텐츠·데이터 규칙 (꼭 지킬 것)
 
 - 공개 자료만. 로그인해야 보이는 게시판(에브리타임, SNULife 로그인 영역)은 긁지 않는다. 커뮤니티 글은 주제만 참고하고 문장은 새로 쓴다(나무위키도 주제만, CC BY-NC-SA).
-- 실존 인물 이름·개인정보 금지. NPC에 교수 실명 금지. 게임 학번은 가짜이며 진짜 학번을 넣지 말라고 안내한다.
+- 실존 인물 이름·개인정보 금지. NPC에 교수 실명 금지. 예외: 유영재 교수(SNUPI 연구실, 저장소 주인 본인 허락 2026-11-29)는 `snupi.js`에서 실명 NPC로 등장한다. 게임 학번은 가짜이며 진짜 학번을 넣지 말라고 안내한다.
 - 지도: © OpenStreetMap contributors(ODbL) 표기. 사진은 `photos/photos.json`의 라이선스 표기 유지. 네이버·카카오·구글 거리뷰/3D를 본떠 모델링하지 않는다.
 - 학교 이름은 실제 이름 사용(2026-11-29 사용자 결정), README에 "비공식 팬 프로젝트" 표기.
 

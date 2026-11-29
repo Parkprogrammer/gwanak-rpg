@@ -11,7 +11,7 @@ const look=p=>p.evaluate(()=>{const o=__g.P.obj;const m=o.userData.model;let h=0
   p.on('pageerror',e=>errs.push(e.message));
   await p.goto(URL,{waitUntil:'commit'});
   await p.waitForFunction(()=>window.__g&&window.RPG&&window.RPG._&&window.ASSETS&&window.ASSETS.ready,null,{timeout:300000});await p.waitForTimeout(800);
-  await p.evaluate(()=>document.querySelector('#roleGrid button[data-role=cat]').click());
+  await p.evaluate(()=>{const b=document.querySelector('#roleGrid button[data-role=cat]');if(b)b.click();else RPG._.startRole('cat');}); // 고양이는 히든 신분이라 첫 화면에 없을 수 있다
   await p.waitForTimeout(2500); // 1초마다 도는 역할 감지 루프가 몸을 되돌리지 않는지 두 번 이상 기다린다
   const cat=await look(p);
   ok('고양이 역할 → 고양이 모델',cat.kind==='cat'&&cat.assets==='cat',cat);

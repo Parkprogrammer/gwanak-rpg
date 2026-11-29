@@ -16,6 +16,7 @@
 | 경로 | 내용 |
 | --- | --- |
 | `index.html` | 본체: 지형·건물·NPC·셔틀·부수기·카메라. `window.__g`로 내부를 노출, `HK(name,...)` 훅으로 `window.RPG` 호출 |
+| `pack.js` | 팩차기 `window.PackGame`: 학생회관 앞 05학번 선배 NPC(10~19시)가 "팩차기 하지 않을래?" 하고 부른다. E로 말을 걸면 작은 화면에서 혼자 차기·주고받기. 저장 `gwanak-pack-v1` |
 | `lexicon.js` | 관악어 사전 `window.Lexicon`: 서울대를 모르는 사람을 위한 낱말 풀이 42개(그 자리에 가면 실림), 정장(교표) 조각 4개, 교목 느티나무, 교조 백학, 광클의 9시. 정장 그림은 그리지 않는다(상표). 저장 `gwanak-lexicon-v1` |
 | `core-loop.js` | 핵심 재미 고리 `window.CoreLoop`: 첫걸음(관악에 온 이유 → 첫 목표 4개), 실제 날짜 출석·휴강 쿠폰, 📅 오늘의 관악 카드, 오늘의 목표 3개, 럭키 장소·숨은 물건, 학기 여정 30단계(칭호·꾸미기·킥보드 색), 이야기 「해태의 부탁」 10장, 졸업 앨범, 손맛. 게임 메뉴 '여정' 탭. 설계 `project/docs/core-loop.md`, 저장 `gwanak-core-v1`·`ext.core` |
 | `collect.js` | 빛알 수집 `window.Collect`: 숨은 빛알 250개(낮·밤·잠든 세 종류, 구역별 집계)와 녹슨 골프공 18개, 정문에서 받는 단계 보상 8개, 빛알 나침반. InstancedMesh 3개. 저장 `gwanak-collect-v1` |

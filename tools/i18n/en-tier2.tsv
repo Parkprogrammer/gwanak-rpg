@@ -1,0 +1,452 @@
+0	Gwanaksan 119 Rescue Unit
+1	Gaonnuri Studios
+2	Myeongseong Building
+3	Cheonggwang Apartments
+4	Singye Church
+5	Jeil Church
+6	SNU Venture Town Station Sillim Square
+7	Engineering Bldg 1
+8	Engineer House
+9	Institute of Chemical Processes
+10	Institute of Advanced Machines and Design
+11	Next-Generation Vehicle Research Center
+12	Yoo Hoe-jin Library
+13	Power Plant 2
+14	Vehicle Maintenance Garage
+15	Large Structures Lab
+16	Engineering Bldg 2
+17	Precision Machinery Lab Building
+18	Global Engineering Education Center
+19	Central Library Main Building
+20	Bldg 27
+21	College of Natural Sciences
+22	Natural Sciences Bldg 7
+23	Science & Engineering Multimedia Lecture Hall
+24	Natural Sciences Bldg 10
+25	Pharmacy Bldg 1
+26	Pharmacy Bldg 3
+27	Natural Sciences Bldg 4
+28	Mathematical Sciences Research Bldg
+29	Natural Sciences (Large)
+30	Natural Sciences Lecture & Lab Bldg
+31	Faculty Club
+32	Cafeteria 3
+33	College of Agriculture and Life Sciences
+34	Natural Sciences Bldg 8
+35	Graduate Research Bldg (Phase 1)
+36	Engineering Bldg 8
+37	Haedong Center
+38	Gwanjeong Library
+39	Engineering Bldg 4
+40	Engineering Bldg 7
+41	Engineering Bldg 5
+42	Shinyang Library
+43	Welfare Center
+44	Engineering Snack Bar
+45	Data Science / Engineering Lecture Hall 1
+46	College of Engineering
+47	Engineering Bldg 2
+48	Institute of Molecular Biology and Genetics
+49	Inter-university Semiconductor Research Center
+50	Towing Tank Lab
+51	Hull Structure Lab
+52	New Media Communications Research Center
+53	Pharmacy Drug Development Center
+54	Pharmacy Bldg 5
+55	College of Pharmacy
+56	ROTC
+57	National Center for Inter-university Research Facilities
+58	Pharmacy Bldg 2
+59	Natural Sciences Bldg 2
+60	Natural Sciences Bldg 1
+61	SPC Agricultural and Basic Sciences Research Bldg
+62	Agriculture Environment Bldg
+63	Wind Tunnel Lab 1
+64	Automation Research Institute
+65	Electrical Power Research Institute
+66	Wind Tunnel Lab 2
+67	New Energy Technology Research Bldg
+68	Research Institute of Advanced Materials
+69	Weather Station
+70	Semiconductor Education Center
+71	Hazardous Materials Storage
+72	Sloshing Lab
+73	Bldg 45
+74	Engineering Bldg 6
+75	Laboratory Animal Resources Center
+76	Data Science / Engineering Lecture Hall 2
+77	Bldg 32
+78	Student Center (63)
+79	Administration Bldg
+80	Humanities & Social Sciences Multimedia Lecture Hall
+81	Dongwon Hall
+82	Jahayeon Cafeteria
+83	Shinyang Humanities Library
+84	Humanities Bldg 2
+85	Humanities Bldg 3
+86	Humanities Bldg 4
+87	Humanities Bldg 1
+88	College of Natural Sciences (502)
+89	Graduate Research Bldg (Phase 2)
+90	Law Bldg 1
+91	SK Business Hall
+92	Asian Music Research Institute
+93	Faculty of Liberal Education
+94	Social Sciences Bldg
+95	Asia Center
+96	NH Dure Culture Hall
+97	Shinyang Library Parking
+98	Law Library
+99	Centennial Hall of Modern Legal Education
+100	Kyujanggak
+101	Law Bldg 2
+102	Doosan Humanities Hall
+103	Natural Sciences Bldg 6
+104	Science Education Bldg
+105	IBK Communication Center
+106	General Education & Research Bldg
+107	Graduate School of Environmental Studies
+108	Arts Research Bldg
+109	College of Human Ecology
+110	Graduate School of Public Administration
+111	LG Business Hall
+112	Museum
+113	Arts Complex
+114	Fine Arts Bldg 1
+115	College of Fine Arts
+116	Fine Arts Bldg 2
+117	Fine Arts Bldg 3
+118	Fine Arts Practice Bldg
+119	Music Bldg 1
+120	College of Music
+121	Main Stadium Grandstand
+122	Korea Economic Innovation Center
+123	College of Veterinary Medicine
+124	Museum of Art
+125	Gymnasium
+126	Emeritus Professors Bldg
+127	Zelkova Tree
+128	Language Education Institute
+129	Environment and Safety Institute
+130	Lotte International Education Center
+131	Office of International Affairs
+132	POSCO Sports Center
+133	Veterinary Medical Teaching Hospital
+134	School of Dentistry Advanced Education Complex
+135	Biotechnology Research Bldg
+136	Daelim International Hall
+137	Woojeong Global Social Contribution Center
+138	Sports and Culture Education Bldg
+139	Reservoir entrance
+140	Sillim Public Garage Office
+141	7-Eleven
+142	Beodeulgol Pungsan Madang
+143	Student Military Education Unit
+144	Computer Research Institute
+145	Radio Astronomy Observatory
+146	Electrostatic Accelerator Bldg
+147	(Natural Sciences) Seismic Station
+148	Observatory
+149	Education Bldg 3
+150	Education Bldg 1
+151	Humanities Bldg 7
+152	Cafeteria 4
+153	Education Bldg 2
+154	International Vaccine Institute
+155	Education Cooperation Center
+156	Humanities Bldg 5
+157	College of Humanities
+158	Education Information Center
+159	Graduate School of Public Health
+160	BK International Hall
+161	Graduate School of International Studies
+162	Graduate Dorms
+163	Coway R&D Center
+164	Undergraduate Dorms
+165	Gwanak Residence Halls
+166	Residence Hall Welfare Bldg
+167	International Student Dorm
+168	Wooseok Economics Hall
+169	SK Telecom Research Bldg
+170	Hoam Faculty House
+171	Power Plant
+172	Sillim Substation
+173	Research Park
+174	LG Research Bldg
+175	Baekhak Daycare
+176	Zelkova Daycare
+177	Staff Apartments
+178	Guest House
+179	Hoam Faculty House (Ttranchae)
+180	Hoam East Wing
+181	President's Residence
+182	Gwanak Residence (Family Housing)
+183	Samsung Electronics SNU Lab
+184	Veterinary Teaching Hospital
+185	Gwanaksan Nadeul-gil Trail
+186	Sillim-ro 11-gil
+187	Daehak-gil
+188	Gangnam Circular Road
+189	Sillim-ro 8-gil
+190	Sillim-ro 12-gil
+191	Sillim-ro
+192	Sillim-ro 14-gil
+193	Seorim 11ga-gil
+194	Seorim 3-gil
+195	Seorim-gil
+196	Seorim 11-gil
+197	Sillim-ro 3-gil
+198	Sillim-ro 7-gil
+199	Sillim-ro 3ga-gil
+200	Sillim-ro 7ga-gil
+201	Daehak 5-gil
+202	Daehak 7-gil
+203	Daehak 7ga-gil
+204	Sillim-ro 11ga-gil
+205	Sillim-ro 7na-gil
+206	Daehak 21-gil
+207	Jaunam Ridge
+208	Upper Engineering Sky Bridge
+209	SNU Engineering Valley Trail
+210	SNU-gil
+211	Drug Development Road
+212	Gwanaksan Nadeul-gil / Seoul Dulle-gil Course 12 (Hoamsan)
+213	Gwanak-ro
+214	[Seoul Dulle-gil] Course 11 (Gwanaksan)
+215	Gwanaksan Nadeul-gil / Seoul Dulle-gil Course 11 (Gwanaksan)
+216	Swimming Pool Ridge
+217	Nakseongdae-ro
+218	Nakseongdae-ro 15-gil
+219	Seoul Dulle-gil
+220	Seongjuam Hermitage
+221	Saemmal Park
+222	Shindonga Blue Apartments
+223	Sillim-dong Kumho Town Apartments
+224	Sillim Middle School
+225	Cheongnyongsan
+226	Samsung Middle School
+227	Seoul Samsung Elementary School
+228	Eutteum Park
+229	Sillim Geonyoung 3 Apartments
+230	Gwanak Apartments
+231	Sillim Public Garage 1
+232	Samsung Elementary Kindergarten
+233	Hannam Transit Seorim Garage
+234	Nadeulmok Park
+235	Engineering Tennis Court A
+236	Engineering Tennis Courts B&C
+237	Engineering Falls
+238	June 15 North-South Joint Declaration Memorial Park
+239	Circular Plaza
+240	Main Sports Field
+241	Tennis Courts 4-6
+242	Tennis Courts 7-8
+243	Tennis Courts 12-14
+244	Jahayeon
+245	Gwanaksan Outdoor Botanical Garden
+246	Tennis Courts 9-11
+247	SNU Main Gate Art Park
+248	Rest area
+249	Beodeulgol
+250	Gwanak Residence (Graduate Dorms)
+251	Gwanak Residence (Undergraduate Dorms)
+252	Tennis Courts 1-3
+253	SNU Faculty Apartments
+254	Nakseongdae Park
+255	Nakseongdae Soccer Field
+256	Dorimcheon Stream
+257	SNU Gwanak Campus
+258	Daehak-dong Saemmal Park
+259	Gwanak IC
+260	Shindonga Apartments
+261	Bodeoksa Temple
+262	Gwanak Transit EV Bus Charging Station
+263	Shindonga Apartments EV Charging
+264	Lucky Discount Mart
+267	Daehak-dong Gosichon Entrance
+270	Seoul Sillim-dong Post Office
+272	Gwanak Cultural Center Library
+273	Nakseongdae JC
+274	Sillim Church
+275	Seongburam Hermitage
+276	Daehak-dong (boarding) (25A)
+278	Wang Pharmacy
+285	Gwanaksan
+286	Sillim Middle / Samsung High / Gwanak Art Hall / Library
+296	Papa John's SNU
+303	Seoul Industry Information School
+304	Daehak-dong Gosichon (exam-prep village)
+310	Starbucks
+311	Woori Bank
+313	Daehak-dong (alighting) (25B)
+314	Gwanak Art Hall
+335	CU Gwanak Haengun
+336	CU Gwanaksan
+337	CU Gwanak Seongyeong
+338	GS25 Sillim Jangwon
+339	CU Sillim J
+340	CU Sillim Blue
+341	GS25 Sillim Shinseong
+343	Yoo Hoe-jin Library / Engineering Bldg 1
+345	NongHyup
+346	Shinhan Bank
+347	Quiznos
+348	Cafeteria
+349	Faculty Cafeteria
+350	Gusia (Bldg 300 cafeteria)
+353	Pagoda Shelter
+354	Gwanaksan Campsite 4
+356	In front of the Construction & Environmental Research Institute
+357	Construction & Environmental Research Institute
+358	Yaksujeong
+359	Engineering Bldg (10B)
+360	Engineering Bldg (9B)
+361	Molecular Biology Institute / Semiconductor Research Center
+362	Energy Resources Technology Institute
+363	Materials Science
+364	Agriculture
+365	Engineering Entrance
+366	BBQ Chicken
+368	NH Bank
+370	Culture Center Entrance
+371	Natural Sciences / Admin Entrance
+372	SNU Main Gate
+373	Law / Social Sciences Entrance
+374	SNU Post Office
+375	SNU Student Cafeteria
+377	Lotteria
+378	Paris Baguette
+379	Gong Cha
+380	Mega MGC Coffee
+381	Café 109
+382	A Twosome Place
+383	Compose Coffee
+384	Kyobo Bookstore
+387	Smoking area
+389	Gwanaksan Entrance / Gwanak Art Hall / Central Library
+390	Business School / Graduate School of Public Administration
+391	Seoul National University
+392	Pho Four In (Vietnamese noodles)
+394	Hannam Transit EV Bus Charging Station
+395	SNU Main Gate
+396	SNU / Dental Hospital / Animal Hospital
+397	Main Gate (1A)
+398	Seoul Dulle-gil Hoamsan Course 1 stamp
+399	ST 11-29 / Sadang Stn junction 4.6 km / Gwanaksan Park entrance 1.1 km
+400	ST 11-30 / Sadang Stn junction 4.7 km / Gwanaksan Park entrance 1.0 km
+401	Dust blower
+402	ST 11-31 / Sadang Stn junction 4.9 km / Gwanaksan Park entrance 800 m
+403	Gwanaksan Entrance / Gwanaksan Station
+404	ST 11-32 / Sadang Stn junction 4.9 km / Gwanaksan Park entrance 800 m
+405	Jaunam Hermitage
+406	Faculty Club Entrance
+407	Gwanaksa Junction
+408	Underground parking
+409	Open-air Amphitheater
+410	Undergraduate Dorms
+411	SNU Back Gate / Research Park
+412	Graduate Dorms
+413	Ourhome
+414	Café Grand
+415	Dorm Cafeteria
+416	Seoul Science Exhibition Hall
+417	Family Housing
+418	Inheon Apartments
+419	Seoul Science Exhibition Hall
+420	Nakseongdae Park, Gwanak Lifelong Learning Center
+421	Vet School Entrance / School of Public Health
+422	SNU Hoam Faculty House
+423	Nakseongdae Science Exhibition Hall
+424	Nakseongdae Faculty Apartments
+425	Nakseongdae Gang Gam-chan Statue
+426	Hoam Faculty House (23A)
+427	ST 11-22 / Sadang Stn junction 3.9 km / Gwanaksan Park entrance 1.8 km
+428	ST 11-23 / Sadang Stn junction 4.0 km / Gwanaksan Park entrance 1.7 km
+429	ST 11-24 / Sadang Stn junction 4.1 km / Gwanaksan Park entrance 1.6 km
+430	Map data © OpenStreetMap contributors (ODbL 1.0). Building numbers and floors: SNU Campus Map (map.snu.ac.kr). Elevation: Mapzen Terrain Tiles on AWS (SRTM/NASA and others).
++	{#}동 {s}	Bldg {#} {s}
++	{#}-{#}동 {s}	Bldg {#}-{#} {s}
++	{#}-{#}동	Bldg {#}-{#}
++	해발 {#}m	Elevation {#} m
++	{#}번	#{#}
++	{#}마리	{#}
++	건물 {#}/{#}	Buildings {#}/{#}
++	고양이 {#}/{#}	Cats {#}/{#}
++	학식 {#}	Cafeteria {#}
++	배지 {#}	Badges {#}
++	아는 사람 {#}	People you know {#}
++	부탁 {#}	Favors {#}
++	기본 {#}, 장비 +{#}	Base {#}, gear +{#}
++	꿀팁 · {s}	Tip · {s}
++	{s} (전설)	{s} (legend)
++	(전설)	(legend)
++	여행: {s}	Travel: {s}
++	지금 캠퍼스에서 실제 시간표상 {#}개 강의가 진행 중	Right now on campus, {#} lectures are in progress per the real timetable
++	캠퍼스의 {#}%({#}명)가 알고 있음. 머리 위 빨간 점이 소문을 아는 사람이고, 점심때 그 식당으로 갑니다.	{#}% of campus ({#} people) know it. A red dot over someone's head means they know the rumor, and they'll go to that cafeteria at lunch.
++	“오늘 점심 {#}동 학생회관 특식 나온대”	“There's a special lunch at the Student Center (Bldg {#}) today”
++	오늘 점심 {#}동 학생회관 특식 나온대	There's a special lunch at the Student Center (Bldg {#}) today
++	오늘 점심 {#}동 학생회관 특식 나온대?? 아는 사람	There's a special lunch at the Student Center (Bldg {#}) today?? Someone you know
++	오늘 {#}시쯤부터 비 예보. 우산 챙기세요	Rain expected from around {#}:00 today. Bring an umbrella
++	오늘은 개강 주간. 정문 셔틀 줄이 가장 긴 주. 새내기들이 길을 잃는다.	It's the first week of term. The longest main gate shuttle lines of the year. Freshmen get lost.
++	개강 첫날. 오늘 수업: {s}	First day of term. Today's classes: {s}
++	{s}({#}동 {#}호)	{s} (Bldg {#} Rm {#})
++	{s}, {s}	{s}, {s}
++	Someone earned the '{s}' badge	Someone earned the '{s}' badge
++	기상 알림	Weather alert
++	(처음 온 관악)	(first time in Gwanak)
++	{#}학년도 {#}학기	{#} academic year, semester {#}
++	{#}호	Rm {#}
++	AI 대화 설정	AI chat settings
++	칭호	Titles
++	여행	Travel
++	전설	Legends
++	캠퍼스 고양이	Campus cat
++	{s} {#}m	{s} {#} m
++	셔틀 {s}	Shuttle {s}
++	색 {s}	Color {s}
++	이모트 {s}	Emote {s}
++	{#}월 {#}일 ({s}) {#}:{#}	{1}/{2} ({3}) {4}:{5}
++	Lv {#} · 다음 레벨까지 {#} XP	Lv {#} · {#} XP to next level
++	다음 레벨까지 {#} XP	{#} XP to next level
++	{#}학번 Lv {#}	Class of '{#} Lv {#}
++	{s}에서 도서관 공부	Study in the library at {s}
++	설정 닫기	Close settings
++	메뉴	Menu
++	메뉴 닫기	Close menu
++	채팅 범위	Chat range
++	말하기 (Enter)	Say (Enter)
++	사진 모드	Photo mode
++	사진 모드 (P)	Photo mode (P)
++	관악 여행 수첩 (J)	Gwanak travel notebook (J)
++	관악 전설 도감 (L)	Gwanak legend compendium (L)
++	업적 배지: {s}	Achievement badge: {s}
++	+{#} XP 명소	+{#} XP landmark
++	+{#} XP 전설	+{#} XP legend
++	코스 시작: 다음은 {s}	Course started: next is {s}
++	첫 스탬프	First stamp
++	신림선 관악산역	Sillim Line Gwanaksan Station
++	개강 주간 · 날씨 맑음	First week of term · Clear
++	NPC에게 '들은 소문 있어요?'라고 물어보세요.	Ask NPCs, "Heard any rumors?"
++	· 위키미디어 공용.	· Wikimedia Commons.
++	위키미디어 공용	Wikimedia Commons
++	교내 셔틀 운전대를 잡았어요. 정문부터 신소재까지 실제 정류장 순서대로 달리고, 정류장에 서면 E로 문을 열어 승객을 태우세요. 문을 안 열고 지나치면 민원이 들어와요.	You're behind the wheel of the campus shuttle. Drive the real stops in order from the main gate to Materials Science, and when you stop, press E to open the doors and let passengers on. Skip the doors and you'll get complaints.
++	자하연 출신 노란 고양이로 하루를 살아요. 사람에게 애교를 부려 간식을 얻고, 볕 좋은 곳에서 낮잠을 자고, 고양이 명당을 내 영역으로 만드세요. 건물 안에는 못 들어가요.	Spend a day as the yellow cat from Jahayeon. Charm people for snacks, nap in sunny spots, and claim the best cat spots as your territory. You can't go inside buildings.
++	💤 자는 중	💤 Sleeping
++	중간고사 괴물	Midterm Monster
++	잔디광장	Lawn Plaza
++	아크로폴리스 광장	Acropolis Plaza
++	미술관 MoA	Museum of Art (MoA)
++	두레문예관	Dure Culture Hall
++	공대 언덕	Engineering hill
++	두레미담	Duremidam
++	관악산 야외식물원	Gwanaksan Outdoor Botanical Garden
++	낙성대	Nakseongdae
++	자하연 오작교 터	Site of the Jahayeon magpie bridge
++	인문관 1동	Humanities Bldg 1
++	제3학	Cafeteria 3
++	반짝	Sparkle
++	찌릿	Zap
++	웅웅	Hum
++	@ {s}	@ {s}
++	건물 {#}	Buildings {#}
++	고양이 {#}	Cats {#}

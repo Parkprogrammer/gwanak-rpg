@@ -1,0 +1,129 @@
+/* 언어 전환 (i18n.js): 화면 오른쪽 아래 버튼으로 한국어/English를 바꾼다.
+   본체와 모듈 코드는 그대로 두고, 화면에 나오는 글자를 사전(i18n-en.js)으로 바꿔 끼운다.
+   - DOM 글자와 title·aria-label·placeholder: MutationObserver로 생길 때마다 번역
+   - 캔버스 글자(이름표, 지도 라벨): CanvasRenderingContext2D.fillText/strokeText/measureText 감싸기
+   - alert/confirm/prompt, 문서 제목
+   사전 찾는 순서: 통째로 → 숫자를 {#}로 바꾼 틀 → " · ", " | ", " / ", 줄바꿈으로 나눈 조각별. 사전에 없으면 한국어 그대로 둔다.
+   언어는 ?lang=en|ko 또는 localStorage 'gwanak-lang'. 바꾸면 새로고침한다(모듈들이 처음에 글자를 만들어 두기 때문).
+   외부 API: window.I18N = {lang, set(l), t(s)} */
+(function(){
+"use strict";
+var KEY="gwanak-lang";
+var qs=new URLSearchParams(location.search);var q=qs.get("lang");
+var lang=q||(function(){try{return localStorage.getItem(KEY);}catch(e){return null;}})()||"ko";
+if(lang!=="en")lang="ko";
+if(q){try{localStorage.setItem(KEY,lang);}catch(e){}}
+document.documentElement.lang=lang;
+
+var I18N=window.I18N={lang:lang,t:function(s){return s;},
+  set:function(l){try{localStorage.setItem(KEY,l);}catch(e){}
+    var u=new URL(location.href);u.searchParams.delete("lang");location.replace(u.toString());}};
+
+/* 언어 버튼: 어느 화면에서든 오른쪽 아래 */
+function addToggle(){
+  if(document.getElementById("langToggle"))return;
+  var b=document.createElement("button");b.type="button";b.id="langToggle";
+  b.textContent=lang==="en"?"한국어":"English";
+  b.setAttribute("aria-label",lang==="en"?"한국어로 보기":"Switch to English");
+  b.setAttribute("data-i18n-skip","1");
+  b.style.cssText="position:fixed;right:10px;bottom:10px;z-index:2147483000;font:600 13px/1 system-ui,sans-serif;padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(15,23,35,.85);color:#fff;cursor:pointer";
+  b.onclick=function(){I18N.set(lang==="en"?"ko":"en");};
+  document.body.appendChild(b);
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",addToggle);else addToggle();
+
+if(lang!=="en")return;
+/* 영어 사전은 이 다음에 바로 읽는다. 사전 파일 끝에서 I18N._install()을 부른다 */
+document.write('<script src="i18n-en.js"><\/script>');
+
+var H=/[가-힣]/;
+var NUM=/\d+(?:[.,]\d+)*/g;
+var cache=new Map();
+var D=null;
+
+function fill(tpl,nums){
+  if(/\{\d\}/.test(tpl))return tpl.replace(/\{(\d)\}/g,function(m,i){var v=nums[+i-1];return v==null?"":v;});
+  var i=0;return tpl.replace(/\{#\}/g,function(){var v=nums[i++];return v==null?"":v;});
+}
+/* {s}가 든 틀: "{s}에게 말 걸기" → "Talk to {s}". 잡힌 조각도 다시 번역한다 */
+var PATS=[];
+function compile(){
+  PATS=[];
+  for(var k in D){if(k.indexOf("{s}")<0)continue;
+    var kinds=[];var re=k.replace(/[.*+?^$()|[\]\\]/g,"\\$&").replace(/\{(#|s)\}/g,function(m,c){kinds.push(c);return c==="#"?"(\\d+(?:[.,]\\d+)*)":"(.+?)";});
+    PATS.push({re:new RegExp("^"+re+"$"),kinds:kinds,v:D[k],lit:k.replace(/\{(#|s)\}/g,"").length});}
+  PATS.sort(function(a,b){return b.lit-a.lit;});
+}
+function pat(s){
+  for(var i=0;i<PATS.length;i++){var p=PATS[i];var m=p.re.exec(s);if(!m)continue;
+    var caps=[],ns=[],ss=[];
+    for(var j=0;j<p.kinds.length;j++){var c=m[j+1];if(p.kinds[j]==="s"){c=tr(c);ss.push(c);}else ns.push(c);caps.push(c);}
+    var v=p.v;
+    if(/\{\d\}/.test(v))return v.replace(/\{(\d)\}/g,function(x,n){return caps[+n-1]==null?"":caps[+n-1];});
+    var a=0,b=0;return v.replace(/\{(#|s)\}/g,function(x,c){return c==="#"?(ns[a++]||""):(ss[b++]||"");});}
+  return null;
+}
+function one0(s){
+  if(Object.prototype.hasOwnProperty.call(D,s))return D[s];
+  var nums=s.match(NUM);
+  if(nums){var k=s.replace(NUM,"{#}");if(Object.prototype.hasOwnProperty.call(D,k))return fill(D[k],nums);}
+  return null;
+}
+function hangulCount(x){var n=0;for(var i=0;i<x.length;i++){var c=x.charCodeAt(i);if(c>=0xac00&&c<=0xd7a3)n++;}return n;}
+/* 통째로/숫자 틀 → 앞뒤 기호(이모지 등) 떼고 → 구분자로 나눈 조각별 → {s} 틀. 한글이 가장 적게 남는 쪽을 쓴다 */
+function core(c){
+  var r=one0(c);if(r!=null)return r;
+  var pm=c.match(/^([^가-힣A-Za-z0-9"'“‘(\[「]+)([\s\S]+)$/);
+  if(pm&&H.test(pm[2])){var x=core(pm[2]);if(x!==pm[2])return pm[1]+x;}
+  var best=c,bh=hangulCount(c);
+  var parts=c.split(/(\n|\s+·\s+|\s*\|\s*|\s+\/\s+)/);
+  if(parts.length>1){var pr=parts.map(function(p,i){if(i%2)return p;var t=p.trim();if(!t||!H.test(t))return p;return p.replace(t,core(t));}).join("");var ph=hangulCount(pr);if(ph<bh){best=pr;bh=ph;}}
+  if(bh>0){var q=pat(c);if(q!=null){var qh=hangulCount(q);if(qh<bh){best=q;bh=qh;}}}
+  return best;
+}
+function tr(s){
+  if(typeof s!=="string"||!H.test(s)||!D)return s;
+  var c=cache.get(s);if(c!==undefined)return c;
+  var m=s.match(/^(\s*)([\s\S]*?)(\s*)$/);
+  var out=m[1]+core(m[2])+m[3];
+  if(cache.size>20000)cache.clear();cache.set(s,out);return out;
+}
+I18N.t=tr;
+
+var ATTRS=["title","aria-label","placeholder","alt"];
+function skip(el){return !el||el.closest&&el.closest("script,style,textarea,[contenteditable],[data-i18n-skip]");}
+function doText(n){var v=n.nodeValue;if(!H.test(v))return;var el=n.parentElement;if(skip(el))return;var t=tr(v);if(t!==v)n.nodeValue=t;}
+function doAttrs(el){
+  if(el.nodeType!==1||skip(el))return;
+  for(var i=0;i<ATTRS.length;i++){var a=el.getAttribute(ATTRS[i]);if(a&&H.test(a)){var t=tr(a);if(t!==a)el.setAttribute(ATTRS[i],t);}}
+  if(el.tagName==="INPUT"&&(el.type==="button"||el.type==="submit")&&H.test(el.value))el.value=tr(el.value);
+}
+function walkAll(root){
+  if(root.nodeType===3){doText(root);return;}
+  if(root.nodeType!==1&&root.nodeType!==9&&root.nodeType!==11)return;
+  if(root.nodeType===1)doAttrs(root);
+  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);var n;
+  while((n=w.nextNode())){if(n.nodeType===3)doText(n);else doAttrs(n);}
+}
+
+I18N._install=function(){
+  D=window.I18N_EN||{};compile();
+  /* ?i18ndebug=1: 못 바꾼 글자를 I18N.misses에 모은다 */
+  if(qs.get("i18ndebug")){I18N.misses=new Map();var tr0=tr;tr=function(s){var r=tr0(s);if(r===s&&typeof s==="string"&&H.test(s)){var k=s.trim();I18N.misses.set(k,(I18N.misses.get(k)||0)+1);}return r;};I18N.t=tr;}
+  /* 캔버스 글자 */
+  var P=window.CanvasRenderingContext2D&&CanvasRenderingContext2D.prototype;
+  if(P){["fillText","strokeText","measureText"].forEach(function(fn){var o=P[fn];if(!o)return;P[fn]=function(t){if(typeof t==="string"&&H.test(t)){var a=Array.prototype.slice.call(arguments);a[0]=tr(t);return o.apply(this,a);}return o.apply(this,arguments);};});}
+  /* 대화상자 */
+  ["alert","confirm","prompt"].forEach(function(fn){var o=window[fn];if(!o)return;window[fn]=function(msg){var a=Array.prototype.slice.call(arguments);if(typeof msg==="string")a[0]=tr(msg);return o.apply(window,a);};});
+  /* DOM */
+  var mo=new MutationObserver(function(list){
+    for(var i=0;i<list.length;i++){var r=list[i];
+      if(r.type==="characterData")doText(r.target);
+      else if(r.type==="attributes")doAttrs(r.target);
+      else for(var j=0;j<r.addedNodes.length;j++)walkAll(r.addedNodes[j]);}
+  });
+  mo.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS.concat(["value"])});
+  walkAll(document.documentElement);
+  document.addEventListener("DOMContentLoaded",function(){walkAll(document.documentElement);});
+};
+})();

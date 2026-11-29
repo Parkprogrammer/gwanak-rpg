@@ -1,0 +1,1720 @@
+0	Freshman
+1	Senior student
+2	Grad student
+3	Professor
+4	Club president
+5	Cafeteria worker
+6	Tourist
+7	Cheese
+8	GwanakBot
+9	Anonymous
+10	Close
+11	Couldn't load the map data:
+12	Lecture hall
+13	Research building
+14	Cafeteria
+15	Library
+16	Administration
+17	Dormitory
+18	Arts
+19	Student space
+20	Other
+21	Bldg
+23	Undergraduate
+24	College of Humanities
+25	Korean, History, Philosophy, etc.
+26	College of Social Sciences
+27	Economics, Politics, Psychology, etc.
+28	College of Natural Sciences
+29	Math, Physics, Chemistry, Biology
+30	College of Engineering
+31	Bldg {#}/{#} hill
+32	Business School
+33	Bldgs {#}, {#}
+34	College of Fine Arts
+35	Bldgs {#}-{#}
+36	College of Agriculture and Life Sciences
+37	Bldg {#}
+38	College of Education
+39	Major elective
+40	Major required
+41	General education
+42	College of Liberal Studies
+43	Outside the main gate
+44	Toward Nokdu-geori
+45	Beodeulgol
+46	Jahayeon
+47	Mon
+48	Tue
+49	Wed
+50	Thu
+51	Fri
+52	Sat
+53	Sun
+56	Haneul
+57	Doyun
+58	Seoyeon
+59	Jiho
+60	Minjun
+61	Yerin
+62	Yuna
+63	Siwoo
+64	Harin
+65	Junseo
+66	Daeun
+67	Hyunwoo
+68	Soyul
+69	Taeo
+70	Gaon
+71	Narae
+72	Eunho
+73	Raon
+74	Bomi
+75	Geonwoo
+76	Chaea
+77	Jian
+78	Rowoon
+79	Sebin
+80	Paper
+81	Kkamang
+82	Calico
+83	SNU Main Gate
+84	Law / Social Sciences Entrance
+85	Natural Sciences / Admin Entrance
+86	Agriculture
+87	Engineering Entrance
+88	Materials Science
+89	Shuttle
+90	Arrived. You got off.
+91	Today's lunch
+92	There's a special menu, they say
+93	?? Someone you know
+94	Me
+95	General Chemistry
+96	Engineering Mathematics
+97	College Writing
+98	Principles of Economics
+99	Understanding Art
+100	Physics
+101	Principles of Management
+102	Introduction to Philosophy
+103	Statistics
+104	Korean History
+105	Couldn't load course data, so a random timetable is used.
+106	Day
+107	No class
+108	Year {#} ·
+109	courses
+110	credits ·
+111	Based on the real course catalog
+112	credits. Course, course number, day/time and classroom
+113	come from the real course catalog.
+114	credits · capacity
+115	GPA
+116	Capacity
+117	people
+118	My timetable
+119	Change major and rebuild
+120	Course registration
+121	Pick a major again
+122	{#} academic year, semester {#}
+123	Which college do you want to start in as a freshman? I'll build a real timetable from that college's year {#}-{#} major courses plus general education. You only get attendance if you go to the real building and classroom for each class.
+124	Start
+125	Rebuild timetable
+126	Achievement badge:
+127	@누군가 '{s}' 배지를 땄습니다	Someone earned the '{s}' badge
+129	{bld}: where is it? I looked at the map and still can't find it
+130	Have you been to {food}? The line is crazy
+131	I walked here from the main gate and my legs are gone
+132	Where's the club fair?
+133	This campus is a mountain. A mountain.
+134	I was checking graduation requirements and found I'm {#} gen-ed credits short
+135	You have to get to the library window seats before {#}
+136	If you're going to Engineering, take the shuttle. I mean it
+137	Back in my day the shuttle line went out past the main gate
+138	Take the stairs for the shortcut to {bld}
+139	The deadline is tomorrow and my experiment still doesn't run
+140	Living on sandwiches
+141	Contacting a lab? Keep the email short
+142	My advisor said "a simple revision." I'm nervous
+143	Dinner at {food} is the only good thing today
+144	There will be an unannounced quiz this week
+145	Come to my office any time with questions
+146	Today's material may or may not be on the exam
+147	I have a conference trip, so there's a make-up class next week
+148	We're performing tonight! Come watch
+149	We're recruiting new members. Interested?
+150	Looking for people to help set up the festival booth
+151	After-party in Nokdu-geori!
+152	Today's menu is spicy stir-fried pork
+153	Please return your tray over there
+154	A regular, huh? I'll give you a bit extra
+155	{#}:{#} is the busiest time
+156	Could you take a photo of me in front of the main gate?
+157	I didn't know the campus was this big
+158	Which way is the museum?
+159	Did you finish the assignment?
+160	Class is cancelled today!
+161	Want to go to {food}?
+162	The library is full, they say
+163	Missed the shuttle...
+164	There's a quiz tomorrow, apparently
+165	Did you see the cat?
+166	This hill, seriously?
+167	Play
+168	Pause
+169	Paused.
+170	1 game min =
+171	real sec.
+172	Game speed
+173	Shuttle
+174	Where do you want to get off?
+175	You get off automatically at the stop. If you close this, you can press E to get off at the next stop.
+176	@{s} (약 {#}분)	{s} (about {#} min)
+178	@{s}에서 내려요	Getting off at {s}
+179	Get off
+180	Getting off at the next stop
+181	First shuttle ride
+182	@{#}분 기다려 셔틀이 왔어요. E로 타기	The shuttle came after {#} min. Press E to board
+183	You waited {#} min but no shuttle came
+184	Campus cat · Affection
+185	Campus cat
+186	Affection
+187	(Sleeping in the sun. Only the tail twitches.)
+188	Meow. (Sniffs your bag.)
+189	Cat compendium:
+190	Met {#} cats
+191	Pet
+192	Purr... Affection went up.
+193	Last
+194	class, I didn't see you. Make sure you come next time.
+195	Enjoyed the class? Good to see you attending.
+196	We meet again!
+197	Remember what I told you earlier?
+198	Seeing you a lot today
+199	Oh, and also,
+200	Heard a rumor
+201	First rumor heard
+202	· Closeness
+203	Pass on the rumor
+204	Really? I'll check it out at lunch. Thanks!
+205	Do a favor
+206	Quest:
+207	@{s}에 노트 전달	Deliver notes to {s}
+208	@{s}에 이 노트 좀 전해줄래? 나 지금 거기까지 갈 체력이 없어.	Could you take these notes to {s}? I don't have the energy to go all the way there.
+209	Cat
+210	Find
+211	Nobody's seen it today. If you see it, give it a pet for me.
+212	Menu scouting
+213	At mealtime
+214	go and see what's on the menu today. If the line is long, I'm not going.
+215	Quest complete:
+216	Thanks so much to whoever helped me out
+217	Faith in Gwanak humanity restored
+218	There's an angel at this school
+219	{#} favors done
+220	Building compendium:
+221	Visited {#} buildings
+222	Walked up the engineering hill
+223	Made it into the library
+224	· Wikimedia Commons
+225	OSM height
+226	OSM floors
+227	Campus map floor data
+228	Campus map + estimate
+229	Estimate
+230	Use
+231	Size
+232	Above ground
+233	floors · height about
+234	floors
+235	Height about
+236	Elevation
+237	Inside now
+238	Building number
+239	incl. bldg)
+240	English name
+241	Building
+242	Lectures in this building this semester
+243	· today
+244	courses
+245	Today
+246	times
+247	Now
+248	Rm ·
+249	· enrolled
+250	more
+251	lectures in progress
+252	People inside:
+253	Indoors
+254	Attend class
+255	Wait until
+256	Lunch
+257	Dinner
+258	Breakfast
+259	Eat
+260	Not open right now. (Breakfast {#}:{#}-{#}:{#}, lunch {#}:{#}-{#}:{#}, dinner {#}:{#}-{#}:{#})
+261	Study for an hour
+262	Focus! GPA +{#}
+263	Sleep
+264	@{s}에게 말 걸기	Talk to {s}
+265	Leave
+266	Special menu
+267	at
+268	won
+269	(The special menu was real!)
+270	First cafeteria meal
+271	The special menu really happened. Glad I believed the rumor
+272	Slept well. Next day {#}:{#}
+273	Late
+274	Present
+275	Absent. The professor will remember
+276	Today's classes:
+277	No classes today
+278	Library right now:
+279	people... no seats
+280	rumor spread
+281	%. Isn't it real at this point?
+282	The shuttle line goes all the way to the main gate
+283	Anyone want to eat in Nokdu?
+284	Counting lit windows in Engineering. Hang in there, grad students
+285	Raise your hand if you walked up the engineering hill
+286	Cheese the cat napped at Jahayeon today
+287	Tips for gen-ed registration, anyone?
+288	Nice breeze in Beodeulgol
+289	Sharing the outlet seats in the Gwanjeong reading room
+290	Today
+291	no classes
+292	It's the weekend, so
+293	(absent)
+294	(late)
+295	(past class)
+296	Right now on campus, per the real timetable,
+297	lectures are in progress
+298	No lectures in progress right now
+299	">Eat lunch ({#}:{#}-{#}:{#}, E at a cafeteria building)
+300	Go into the dorms (Bldg {#}xx) to sleep
+301	On campus,
+302	people) know it. A red dot over someone's head means they know the rumor, and they'll go to that cafeteria at lunch.
+303	You heard it too, so you can pass it on.
+304	Today's rumor appears at {#} a.m.
+305	No posts yet.
+306	">Buildings
+307	">Cats
+308	">Cafeteria
+309	">Badges
+310	">People you know
+311	">Favors
+312	On the shuttle
+313	Beodeulgol (rest to recover stamina)
+314	near ·
+315	@{s}에서 나가기	Leave {s}
+316	@{s}에서 내리기	Get off at {s}
+317	On the shuttle ·
+318	@{s}에서 자동 하차	auto stop at {s}
+319	On the shuttle · getting off at the next stop
+320	On the shuttle
+321	Getting off at the next stop
+322	On the shuttle · press E to get off at the next stop
+323	Press E to get off at the next stop
+324	Board shuttle
+325	Enter
+326	Unnamed building
+327	Stop · next shuttle in about
+328	Stop
+329	Next shuttle in about
+330	min ·
+331	Wait
+332	Squeaky hammer
+333	Festival fireworks
+334	Cafeteria tray missile
+335	Gwanaksan earthquake
+336	Combo ×
+337	Collapse cancelled the rest of today's
+338	lectures
+339	Collapse!
+340	Just now
+341	saw it collapse
+342	Class cancelled for sure?
+343	Everyone in front ran away
+344	Aaah!
+345	My assignment is in there!
+346	Not the cafeteria!
+347	Is this on the exam?
+348	The professor's office...
+349	Run!
+350	Campus restored. Thanks to the Facilities staff
+351	Buildings destroyed
+352	· People startled
+353	· Combo ×
+354	Back to campus life
+355	Wrecking mode
+356	Wrecking mode. Click a building ({#}-{#} weapons, R to restore)
+357	Gwanak Open World wrecking results
+358	Score
+359	· Grade
+360	People startled
+361	· Hits
+362	Hits
+363	times
+364	Wrecking results
+365	Grade
+366	Copy the results and send them to a friend.
+367	Copy results
+368	Copied
+369	Copying is blocked. Long-press the text to copy it
+370	Copying is blocked
+371	Sound on
+372	Sound off
+373	Map: ©
+374	contributors (ODbL). Elevation: Mapzen Terrain Tiles (SRTM etc.). Building numbers, names and floors:
+375	SNU Campus Map
+376	. Courses, times, rooms:
+377	SNU course catalog (sugang.snu.ac.kr), professor names omitted. Buildings without confirmed floor counts use estimated heights. All characters are fictional.
+378	Photos:
+379	· Wikimedia Commons.
+380	First day of term. Today's classes:
+381	Arrived at the main gate
+382	" alt="Main gate">
+383	Real buildings from OpenStreetMap:
+384	buildings and roads, built on real elevation data.
+385	Follow the yellow arrow, or take the shuttle from the main gate stop.
+386	Move with WASD (Shift to run), E to talk, enter or ride the shuttle, drag to turn the camera. On phones, tap the screen to move.
+387	Building numbers and floors from the SNU campus map,
+388	real courses
+389	are included. Students go to classrooms on their own real timetables.
+390	Your first class is
+391	.
+392	Pick a college and build a timetable
+393	See my timetable
+394	Couldn't swap the tree model
+395	Gwanak campus {#}D map
+396	Pause
+397	Slower
+398	Game speed. Click for ×{#}
+399	Faster
+400	Zoom in
+401	Zoom out
+402	Gwanak Open World {#}D
+403	Gwanak Open World
+404	Loading the real campus map…
+405	Real OpenStreetMap buildings and roads + real elevation
+406	{1}/{2} (Mon)
+407	Stamina
+408	Network
+409	GwanakPay
+410	₩{#}
+411	Location
+412	Main Gate
+413	Notebook
+414	Move ·
+415	Run ·
+416	Talk/Enter/Shuttle · drag to turn the camera, wheel to zoom.
+417	Talk/Enter/Shuttle
+418	Drag to turn the camera, wheel to zoom.
+419	Game speed,
+420	Pause.
+421	1 game min = {2} real sec.
+422	Today's to-do
+423	Weekly timetable
+424	Rumor radar
+425	Gwanakdang feed
+426	Compendium
+427	Click a building
+428	{#} Squeaky hammer
+429	{#} Festival fireworks
+430	{#} Cafeteria tray missile
+431	{#} Gwanaksan earthquake
+432	Restore all
+433	See results
+434	Run
+435	Campus guide map
+436	Settings
+437	Campus map
+438	Map
+439	All
+440	min
+441	Next class
+442	Campus status
+443	Travel notebook
+444	Campus map (M)
+445	Settings (sound, controls)
+446	Sound on/off
+447	Turn sound on
+448	Turn sound off
+449	☰ Menu
+450	Expand menu
+451	✕ Collapse
+452	Semester notebook
+453	Sound
+454	Open the big map
+455	Map M
+456	min left
+457	Shuttle stop
+458	Me · Travel spots (★ no stamp yet, ✓ stamped)
+459	Travel spots (★ no stamp yet, ✓ stamped)
+460	@‘{s}’에 맞는 건물이 없어요. 동 번호(예: {#})나 이름 일부로 찾아 보세요.	No building matches ‘{s}’. Try a building number (e.g. {#}) or part of a name.
+461	· From here
+462	, about a walk of
+463	Walk here
+464	Close map
+465	· Above ground
+466	Classes here today:
+467	You can't walk directly from a shuttle or a building
+468	Listen
+469	All music and sound are synthesized live in the browser. The music changes with the time of day (morning, day, evening, night) and in wrecking mode, and outside sounds get muffled when you go into a building.
+470	Controls
+471	Walk (
+472	run)
+473	Talk, enter buildings, get on and off the shuttle
+474	Slow down / speed up the game (on phones, ◀ ▶ in the status panel)
+475	Pause / play (on phones, the pause button in the status panel)
+476	Photo mode (Enter or C to take a shot)
+477	Hide / show all UI (eye button at the top right of the status panel)
+478	Game menu, bag, skills, quests
+479	Close window · pause
+480	Close the open window
+481	Campus map · find a building and walk there
+482	Find a building and walk there
+483	Close window
+484	Drag · wheel
+485	Drag
+486	Wheel
+487	Turn camera · zoom
+488	Turn camera
+489	Zoom
+490	Phone
+491	Walk with the joystick at the bottom left; tap buildings or people to move or talk. Pinch with two fingers to zoom
+492	Display
+493	Full screen
+494	Credits
+495	Music
+496	Sound effects
+497	Ambience
+498	Mute all
+499	Map, photo and course data credits
+500	Expand status panel
+501	Collapse status panel
+502	Hide UI (H)
+503	Show UI
+504	Show UI again (H)
+505	Character
+506	Bag & gear
+507	Skills
+508	Quests
+509	Achievements & titles
+510	Companions
+511	Crafting
+512	Save & load
+513	Play together
+514	Title screen
+515	Gwanak
+516	Live a week on a campus built from the real map and real timetables. Pick one: freshman, grad student, professor, staff or hiker.
+517	New game
+518	Choose a role
+519	Load
+520	Save slots
+521	Same campus as your friends
+522	Map © OpenStreetMap contributors · Courses {#}-{#} course catalog · All characters are fictional
+523	Map © OpenStreetMap contributors
+524	Courses {#}-{#} course catalog
+525	All characters are fictional
+526	Continue
+527	From the last save
+528	Continue:
+529	No save to continue. Please start a new game
+530	Resume
+531	Game menu
+532	To title screen
+533	Couldn't draw this screen. Keep playing and try opening it again.
+534	Intelligence
+535	Charm
+536	Luck
+537	Head
+538	Body
+539	Feet
+540	Accessory
+541	<span class="track" title="Base
+542	, gear +
+543	Stats
+544	Green is base, yellow is the bonus from gear.
+545	Life
+546	· Cats
+547	· Cafeteria
+548	Badges
+549	Date
+550	Traits
+551	No role yet
+552	· to next level
+553	Pick a role from New game
+554	Stats appear once you pick a role.
+555	You can pick a trait when you level up.
+556	Your bag appears once you pick a role.
+557	Bag
+558	slots
+559	Empty
+560	· click to remove
+561	Removed
+562	Gear
+563	Click to use
+564	Click to equip (
+565	Equipped
+566	Your bag is empty. Find local specialties or buy something at a shop.
+567	Materials
+568	Skill points left
+569	Common
+570	Tier
+571	· active skill
+572	First:
+573	Learn (
+574	Learned
+575	Skills open once you pick a role.
+576	· pick one each time you level up
+577	Pick one each time you level up
+578	Today's classes ·
+579	· absent
+580	· late
+581	Favors ·
+582	This week's goals
+583	Story
+584	Role story
+585	in progress
+586	No quests yet. Try talking to people.
+587	Special titles
+588	Achievement badges
+589	Achieved
+590	No achievements yet.
+591	Choose the title over your head
+592	Companions are coming soon. You'll be able to walk around with people you've met on campus.
+593	No companions yet. Talk to someone you're close with and you can ask them to come along.
+594	Closeness
+595	Part ways
+596	Crafting is coming soon. You'll collect materials around campus to make souvenirs and snacks.
+597	Recipes
+598	Make
+599	Not enough materials
+600	Made
+601	Saves stay in this browser
+602	Saved in this browser (temporary)
+603	Auto
+604	· Game
+605	day
+606	Saves every {#} seconds and when you close the window
+607	You can save here
+608	Overwrite
+609	Save
+610	To file
+611	Delete
+612	Click again to delete
+613	Import save file
+614	Imported
+615	Can't read this file
+616	online
+617	You'll see other students on the same campus and can use chat and emotes. Use a nickname for your name tag, not your real name.
+618	Online
+619	No name
+620	On campus
+621	Nobody here yet. Send a friend the link.
+622	Open lobby · set name
+623	Open lobby
+624	Set name
+625	People in the same room see the same campus
+626	Coming soon
+627	My name tag
+628	Name others will see (a nickname, not your real name)
+629	" placeholder="e.g. Ghost of Bldg {#}">
+630	Create / join room
+631	Room code
+632	Open rooms
+633	Play together is still getting its server connection ready. Once it's open, you'll see characters and name tags of friends in the same room, and share rumors and the Gwanakdang feed.
+634	Create room
+635	Play together is coming soon
+636	No open rooms yet.
+637	Couldn't create the room
+638	Please enter a room code
+639	Joined
+640	Couldn't find that room
+641	Current room:
+642	No open rooms. Create one and send the code to a friend.
+643	people · code
+644	Code
+645	Couldn't join
+646	Can't save yet. Pick a role first
+647	Saved to slot
+648	Not enough storage space
+649	Loaded
+650	Can't load
+651	Can't read this save
+652	Deleted
+653	☰ Game menu
+654	Game menu (Tab)
+655	🎒 Bag
+656	Correcting freshmen who read the front gate as "Sha"...
+657	Taking submissions for new readings of ㄱㅅㄷ... (Go-Stop, soju and cigarettes already taken)
+658	Politely refusing a mid-route stop on the Bldg {#} express shuttle...
+659	Recalculating the engineering hill gradient... still steep
+660	Recharging stamina for engineering students who missed the shuttle...
+661	Leaving a bag on a library seat to hold it...
+662	Queueing for the 1,000-won breakfast at the Student Center... {#} people ahead
+663	Checking the Gwanaksan fire seal... not exam season, all clear
+664	Reconfirming that the underground facility is not a Taekwon V hangar...
+665	Recording the line "There is nothing here"... (take {#})
+666	Not turning your back on the stray dogs...
+667	Investigating snacks missing from the dog trap... suspect: King of the Trap
+668	Stopping a student from feeding tteokbokki to the cat...
+669	Negotiating rent for floor {#} of Renaissance Tower... rejected with a paw swipe
+670	Waiting for the course registration server... you are number {#}
+671	Adding courses to the registration cart... and losing every one of them
+672	Feeling {2} points cheated because the max GPA is {1}...
+673	Translating VERITAS LUX MEA... truth is my light, tuition is my debt
+674	Got lost looking for a lecture hall, reconnecting GPS halfway up Gwanaksan...
+675	Learning to call buildings by number instead of name... "See you at {#}"
+676	Trying to believe the building numbers follow some rule...
+677	Waiting for the Bldg {#} elevator... the stairs are faster
+678	Climbing the dorm hill... today's cardio done
+679	Squeezing onto the {#} bus...
+680	Looking for the end of the Gwanak {#} village bus line...
+681	Setting an alarm for the last night shuttle at {#}:{#}...
+682	Practicing "Oh, just a school around Gwanak" for when people ask where you study...
+683	Working up the nerve to wear the department jacket on the subway...
+684	Saving report_final_REALfinal_rev{#}hwp...
+685	Counting read-but-ignored messages in the group project chat...
+686	Waiting for the professor to reply... D+{#}
+687	Rendering prayer: "please let class be cancelled today"...
+688	Calculating an engineering student's daily sunlight... {#} minutes
+689	Predicting when the lab lights go off... failed (they don't)
+690	Skipping the grad student NPC sleep animation...
+691	Grad school or a job?... infinite loop detected
+692	Booking a meal with a senior... seventh one this week
+693	Writing your name on the Sharosu-gil waitlist...
+694	Queueing for a photo at the Yeonjudae summit stone... the real summit is {#} m higher
+695	Spreading a picnic mat in Beodeulgol... the grass is still recovering from the festival
+696	Planning a retirement party for the "Keep off the grass" sign on the President's Lawn...
+697	Syncing the Jahayeon cherry blossoms with the midterm schedule...
+698	Negotiating right of way with a hiker...
+699	Topping up Haetae's water...
+700	Offsetting Gwanaksan's fire energy with study energy... {#} students studying right now
+701	Taking seaweed soup off the cafeteria menu for exam day...
+702	Highlighting only the first page of the textbook...
+703	Resetting "this semester I'll really try"... (attempt {#})
+704	Interpolating attendance from {#}% in week 1 to {#}% in the last week...
+705	Opening the graduation credit calculator, then quietly closing it...
+706	Spreading festival lineup rumors...
+707	Calculating the angle of the falling star at Nakseongdae...
+708	Filling the {#}0,000-ton tank under the front gate plaza...
+709	Hiding rusty golf balls in the woods... (this used to be a golf course)
+710	Negotiating a tutoring rate... the parent asks for your entry year first
+711	Recalculating the baseball team's win rate... this time for real
+712	Checking the sign of gravity in Bldg {#}... negative again
+713	Finding the way from floor {2} to floor {3} in Bldg {1}... go outside
+714	Loading the Bldg {#} wall image... broken image icon
+715	Uploading firmware to the Jahayeon carp... please pretend you didn't see
+716	Telling a Jahayeon duck your entry year... the duck was your senior
+717	Retrieving the rocket club's package from the theater club...
+718	Joined three clubs, deleting evening plans...
+719	Loading the orchestra club's break schedule... break is when term starts
+720	Making it rain at the main gate and snow at Bldg {#}...
+721	Assigning weekend bus seats to hikers...
+722	Randomizing today's construction fences... under construction since {#}
+723	If you meet the stray dogs, do not turn and run. Put down any food you're holding and walk slowly down a side path.
+724	Don't give cats human food. Salty food is dangerous for them.
+725	There's a reason the "Express to Bldg {#}" shuttle line is so short.
+726	Go to the Student Center between {#} and {#} a.m. and 1,000 won buys a full day of stamina.
+727	After {#} p.m., Beodeulgol feels different.
+728	The Yeonjudae summit stone is not the real summit.
+729	Rumor has it someone recites poetry near Jahayeon around sunset.
+730	Try typing gsd in front of the main gate.
+731	Keep talking to the shuttle driver. The answer will be... the same.
+732	During exams there are fewer students, and Gwanaksan heats up.
+733	When the guard says "there is nothing here," there really is nothing there. Probably.
+734	If you find a rusty golf ball in the woods, that's proof this campus was once a golf course.
+735	Press L to open the legend compendium you've collected so far.
+736	Press H to hide all the windows on screen at once.
+737	Look closely into Jahayeon late at night. Something blinks.
+738	At dusk, a very old senior shows up on the main sports field.
+739	Solve the baseball team, the agriculture band and the rocket misdelivery, and a new story opens at the Student Center.
+740	Tip ·
+741	Staff
+742	Hiker
+743	Shuttle driver
+744	Dorms
+745	Student Center
+746	Research
+747	Lecture
+748	Meeting
+749	Administration Bldg
+750	Meeting
+751	Off work
+752	Experiment
+753	Night experiment
+754	Going home
+755	Working
+756	Handling complaints
+757	Departing
+758	Resting
+759	Engineering Falls
+760	Hiking
+761	Cafeteria
+762	Heading down
+763	Walking
+764	Waiting for food
+765	Nap
+766	Central Library
+767	Patrol
+768	Breakfast prep
+769	Serving
+770	Break
+771	Dinner service
+772	Lunch delivery
+773	Waiting for orders
+774	Dinner delivery
+775	Late-night delivery
+776	Shift change
+777	Sleeping
+778	Heading to work
+779	Morning swim
+780	Watching the sunset
+781	Driving the shuttle
+782	Class
+783	Studying
+784	Club
+785	@{s}로 가는 중	Heading to {s}
+786	💤 Sleeping
+787	Passing time
+788	Undergraduate
+789	Cafeteria cook
+790	Delivery rider
+791	Campus guard
+792	Jahayeon duck
+793	Student ID no.
+794	Away
+795	) loading…
+796	@{s}(으)로 관악 월드에 들어왔어요	Entered Gwanak World as {s}
+797	Name available
+798	Name already taken
+799	@{s}님이	{s}
+800	@{s} 접속했어요	{s} is online
+801	First time
+802	@{s}님의 쪽지:	Note from {s}:
+803	@{s}님이 하트를 보냈어요	{s} sent you a heart
+804	@⚔️ 공동 보스 '{s}' 출현!	⚔️ Raid boss '{s}' has appeared!
+806	@{s}로 모여라	Gather at {s}
+807	@'{s}'이(가) 사라졌다…	'{s}' disappeared…
+808	⚡ Flash meetup:
+809	@{s}에서 {#}분 동안!	at {s} for {#} min!
+810	☁️ Saved to the server
+811	Couldn't read the save
+812	☁️ Loaded the server save
+813	☁️ Server save
+814	@{s}에 저장된 진행(Lv {#})이 서버에 있어요. 이 기기의 진행보다 새로워요.	The server has progress saved {s} (Lv {#}). It's newer than the progress on this device.
+816	Load server save
+817	Keep this device's progress
+818	@{s}님 접속 · 지금	{s} online · now
+819	@{s}님 접속	{s} online
+820	@{#}시간 동안 비운 사이, 내 캐릭터는 캠퍼스에서 이렇게 지냈어요.	While you were away for {#} hours, here's how your character spent time on campus.
+821	steps
+822	steps
+823	Away diary
+824	📔 Away diary
+825	@{#}시간 동안 비운 사이 내 캐릭터의 하루	Your character's day while you were away for {#} hours
+826	Reward: XP +
+827	, allowance +
+828	Claim
+829	Not connected to the server
+830	@{s}님이 하이파이브를 기다려요! 🙌	{s} is waiting for a high five! 🙌
+831	@{s}님과 하이파이브! (+{#} XP)	High five with {s}! (+{#} XP)
+832	High five
+833	High-five master
+834	{#} high fives!
+835	@{s}(으)로 가야 때릴 수 있어요	You have to go to {s} to attack
+836	@'{s}' 격파!	'{s}' defeated!
+837	@{#}명이 함께 싸웠다	{#} people fought together
+838	My damage
+839	Defeated
+840	Boss MVP
+841	Boss
+842	@'{s}' 격파! ({#}명 참가) MVP	'{s}' defeated! ({#} participants) MVP
+844	⚡ Flash meetup success!
+845	@{#}명 모임 · +	{#} people gathered · +
+846	@{#}명 모임	{#} people gathered
+847	Flash meetup
+848	Flash
+849	Nearby
+850	Send
+851	" aria-label="Emote
+852	🌐 Online
+853	Attack (F)
+854	⚡ Flash meetup @
+855	Faculty no.
+856	Staff no.
+857	Visitor pass
+858	Name tag
+859	Faculty ID
+860	Staff ID
+861	Cat name tag
+862	Duck ankle band
+863	Student ID
+864	Gwanak World
+865	Issued
+866	· Unofficial game ID
+867	Affiliation TBD
+868	🌐 Play together
+869	There's no server to connect to yet, so you're playing solo. Open the public address to meet other students on the same campus.
+870	Connecting to the server… Solo play works even if it doesn't connect.
+871	">🎓 New student
+872	">🔑 Load by student ID
+873	Character used on this device
+874	Enter the student ID (or faculty/staff number) and password you got when you enrolled to load your character and progress on any device.
+875	Password ({#}-{#} digits)
+876	Use recovery code
+877	Choose a name and password and you'll get a
+878	, and your character and progress are saved on the server. Even while you're away, your character goes around campus on its own schedule, and greetings and notes other students leave come to you as a diary when you're back.
+879	Name ({#}-{#} chars)<input id="net-name" maxlength="{#}" value="
+880	" placeholder="e.g. JahayeonDuck" autocomplete="off">
+881	Outfit color
+882	Role:
+883	(follows the role you picked in the game)
+884	Don't enter your real name, real student ID or contact info. The server assigns a game student ID that won't overlap. Chat is visible to everyone.
+885	Enroll
+886	Later
+887	" aria-label="Color
+888	The password is {#}-{#} digits
+889	🌐 Gwanak World
+890	Online now
+891	· registered characters
+892	Registered characters
+893	🏅 Ranking
+894	People
+895	Save to server now
+896	Recovery code
+897	Use another character
+898	Set a password and you can load by student ID anywhere
+899	Online
+900	Nobody here yet
+901	Set password
+902	Change password
+903	New password ({#}-{#} digits)
+904	Load with recovery code
+905	Enter the code from Play together → Recovery code on your old device.
+906	Cancel
+907	That doesn't look like a valid code
+908	🎓 Welcome, new student!
+909	🔑 Recovery code
+910	If you forget your password, you can get in with the recovery code below. Don't show it to anyone.
+911	Show recovery code
+912	and your password let you load from any device. Be sure to write down your student ID.
+913	A backup code for when you forget your student ID or password.
+914	Copy student ID
+915	Student ID copied
+916	Copy recovery code
+917	Campus
+918	· The owner isn't online right now
+919	👋 Greet
+920	✉️ Note
+921	♥ Heart
+922	🙌 High five
+923	👋 Wave
+924	Show chat
+925	Hide chat
+926	👋 Hi!
+927	Leave
+928	Everyone attack! (F)
+929	Band club
+930	GPA +{#}
+931	Continue
+932	Club fair
+933	None
+934	Leadership
+935	Cramming
+936	Role
+937	OK
+938	Passing by
+939	Lab
+940	Gwanaksan entrance
+941	Info
+942	places:
+943	Cafeteria gourmet
+944	Cat butler
+945	Gwanak social butterfly
+946	Join a club
+947	Correct
+948	CU Gwanaksan branch
+949	Me ·
+950	Back
+951	Student
+952	Go to classes on a timetable built from the real {#}-{#} course catalog, plus cafeteria meals, clubs and the fight for library seats. Grow your GPA and your network.
+953	Student ID: cafeteria meals for ₩{#}, Central Library reading room access, club membership
+954	Attend classes
+955	Eat at the cafeteria
+956	Study in the library (min)
+957	People you know
+958	Run experiments in the lab and finish your paper before the conference deadline at midnight Sunday. There's an advisor meeting Wednesday at {#}. Managing your mental health is key.
+959	Lab access: run experiments, write papers, nap on the lab couch
+960	Paper progress (%)
+961	Run experiments
+962	Advisor meeting
+963	Attend grad classes
+964	Keep mental {#}+
+965	Teach real courses from your chosen department in real classrooms, write a grant proposal due Friday at {#}, and meet with grad students.
+966	Choose teaching style, use your lab (faculty research building), {#} class cancellation notices
+967	Teach
+968	Course rating {#}+
+969	Grant proposal (%)
+970	Grad student meetings
+971	Review documents at the complaints desk in the Administration Building (Bldg {#}) and handle facility repair reports around campus. The rules grow every day. The goal is leaving on the dot at {#}.
+972	Run the complaints desk, facility inspection access, free work vehicle (shuttle)
+973	Review accuracy {#}%+
+974	Handle facility repairs
+975	Leave on the dot at {#}
+976	Start from Gwanaksan Station and collect stamps at shelters, hermitages and campsites that exist on the real OpenStreetMap. Get down before sunset.
+977	Born hiker (uphill stamina cost −{#}%), buy water and gimbap at CU Gwanaksan
+978	Stamps
+979	Total climb (m)
+980	Give directions
+981	Reach the highest point
+982	Strong legs
+983	Stamina cost of walking and running −{#}%
+984	+{#} extra stamina every meal
+985	+{#} extra network every new person you meet
+986	Early bird
+987	{2}× XP before {1} a.m.
+988	Thrifty Gwanakian
+989	GwanakPay +₩{#} every morning
+990	Lucky star
+991	Better odds of good outcomes on event cards
+992	Petting a cat gives stamina +{#} and mental +{#}
+993	Front-row regular
+994	(Student) +{#} extra GPA when attending
+995	(Student) Library study time counts {#}×
+996	Steel nerves
+997	(Grad student) Mental loss −{#}%
+998	Experiment god
+999	(Grad student) Half the chance of failed experiments
+1000	Great lecturer
+1001	(Professor) Course rating gains +{#}%
+1002	Grant hunter
+1003	(Professor) {#}× proposal progress
+1004	Veteran eye
+1005	(Staff) Odd fields on documents show up in yellow
+1006	Universal toolbox
+1007	(Staff) Half the facility repair time, {#}× XP
+1008	Trekking poles
+1009	(Hiker) Stamina cost a further −{#}%
+1010	Blessing of the mountain spirit
+1011	(Hiker) {#}× stamp XP
+1012	Gwanak RPG
+1013	Live as different people on the real map, elevation and timetable
+1014	Mental
+1015	Conference deadline
+1016	Sun {#}:{#}
+1017	Course rating
+1018	Proposal
+1019	Grant
+1021	Complaints
+1022	cases
+1023	Accuracy
+1024	Facilities
+1025	Clock out
+1026	Climb
+1027	day / {#} days
+1028	{#} days
+1029	Get down to the Gwanaksan entrance before sunset and go home
+1030	Clock out from your workplace
+1031	The complaints desk at the Administration Building (Bldg {2}) opens at {1}.
+1032	Go into the Administration Building and choose "Open complaints desk." Yellow arrows mark facility repair reports.
+1033	Leave the Administration Building before {#}:{#} to count as clocking out on time.
+1034	Next stamp:
+1035	(elevation about
+1036	m). Follow the yellow arrow.
+1037	You've got all the stamps! Head down to the Gwanaksan entrance and go home.
+1038	Advisor meeting in the lab today at {#}:{#}.
+1039	Lab (
+1040	): run experiments and write. Recover mental with cafeteria food and cats.
+1041	Your lab is
+1042	. Go into the classroom and choose "Teach" → "Run the lecture." Talk to grad students to hold meetings.
+1043	Go into the lecture building to get attendance. In the evening, join a club at the Student Center or a club building.
+1044	Gwanaksan entrance signboard
+1045	Seoul Dulle-gil Hoamsan course stamp box
+1046	Yaksujeong shelter
+1047	Jaunam hermitage
+1048	Pagoda shelter
+1049	Gwanaksan campsite {#}
+1050	Highest point on the ridge toward Yeonjudae
+1051	Grad school
+1052	@{s} 한 명이 캠퍼스에 나타났습니다.	A {s} has appeared on campus.
+1053	Stamps:
+1054	Hiking notebook
+1055	Who will you be? · Term starts {2}/{3}/{1}
+1056	Who will you be?
+1057	Term starts {2}/{3}/{1}
+1058	Live one week ({3} days) on the real Gwanak campus map and elevation, with real courses from the {1} academic year, semester {2}. Each role has different goals, schedules and abilities, and you pick a trait each time you level up. At the end of the week you get a summary and can try again as another role.
+1059	Close this or press E to start as a freshman.
+1060	Start as a freshman now
+1061	About the game
+1062	Choose role again
+1063	Start as a professor
+1064	Which department do you teach in?
+1065	You'll take a department with many courses this semester in your chosen college. Course titles, days, times and classrooms are straight from the real course catalog.
+1066	departments
+1067	Back
+1068	Professor. Courses:
+1069	, enrolled
+1070	people)
+1071	MTWTF
+1072	Lab:
+1073	Paper progress starts at {#}%.
+1074	Your classes:
+1075	Workplace:
+1076	Administration Bldg (Bldg {#})
+1077	. Rules in effect today:
+1078	. One new rule is added every day.
+1079	Start in front of Sillim Line Gwanaksan Station. Stamps:
+1080	Yeonjudae ({#} m) is outside the map, so you go to the highest point on the ridge in that direction.
+1081	Abilities:
+1082	Start
+1083	See timetable
+1084	This week's goals (
+1085	Recent events
+1086	Switch roles and start over
+1087	Level up! Lv
+1088	Pick one trait
+1089	Trait:
+1090	Level
+1091	Sudden shower
+1092	The sky over Gwanaksan in month {#} goes dark and rain pours down.
+1093	Buy a convenience store umbrella (−₩{#})
+1094	One more clear umbrella. That's seven at home now.
+1095	Just run
+1096	It stopped sooner than expected. Refreshing.
+1097	Soaked to the skin. Stamina −{#}
+1098	Shuttle full
+1099	The main gate shuttle line stretches past the stop.
+1100	Wait for the next shuttle ({#} min)
+1101	The shuttle {#} min later had plenty of room.
+1102	Walk up
+1103	Gwanak's hills train your thighs.
+1104	Found a student ID on the street
+1105	The face in the photo looks familiar. Same department, maybe?
+1106	Hand it in at the Student Center lost and found
+1107	Good deed
+1108	A post went up on Gwanakdang: "Thank you to whoever found my student ID."
+1109	Post a photo on Gwanakdang
+1110	Found a student ID. Bench by Jahayeon
+1111	The owner got in touch right away.
+1112	Cheese is following you
+1113	Jahayeon's yellow cat rubs against your ankle.
+1114	Crouch down and pet it ({#} min)
+1115	Purring. Stamina +{#}
+1116	, mental +{#}
+1117	Too busy
+1118	The cat walks off looking hurt.
+1119	A senior is buying you a meal
+1120	A club senior says, "Have you eaten? Let's go to Nokdu."
+1121	Go along ({#} min)
+1122	Sundae soup in Nokdu-geori. You listened to the senior worry about graduation requirements.
+1123	Decline because of homework
+1124	Got a bit more homework done. GPA +{#}
+1125	Group project chat
+1126	Three messages in a row: "I'm kind of busy this week..."
+1127	Take the lead
+1128	Did the research and slides alone. GPA +{#}, stamina −{#}
+1129	Wait quietly
+1130	Someone suddenly woke up and did everything.
+1131	Nobody did anything. GPA −{#}
+1132	Add/drop period
+1133	Rumor says a seat opened up in the elective you wanted.
+1134	Spam refresh
+1135	Registration success
+1136	Success! You got the elective you wanted.
+1137	Missed it by {#} seconds.
+1138	Not interested
+1139	You're happy with your current timetable.
+1140	Ran into the professor in the hallway
+1141	The professor you meant to ask about last class is standing by the elevator.
+1142	Ask a question
+1143	The professor was glad to see you. GPA +{#}
+1144	Go around by the stairs
+1145	{#} floors of stairs. Stamina −{#}
+1146	Equipment booking clash
+1147	The lab next door's name is written over yours on the shared equipment sheet.
+1148	Yield and take a dawn slot
+1149	Experiment booked for {#} a.m. Mental −{#}, but paper +{#}%
+1150	Negotiate politely
+1151	You agreed to split it. Paper +{#}%
+1152	Things just got tense. Mental −{#}
+1153	"A simple revision"
+1154	Email from your advisor: "Please just redraw Figure {#} quickly." Figure {#} is {#} weeks of experiments.
+1155	Redo it overnight
+1156	One of the lights in Engineering at dawn was yours. Paper +{#}%
+1157	Reply with an alternative
+1158	The professor accepted the alternative. Paper +{#}%
+1159	"Just try it first." Mental −{#}
+1160	Lab dinner
+1161	There's a lab dinner tonight at a barbecue place in Nakseongdae.
+1162	Go ({#} hr)
+1163	A senior shared tips for graduating. Mental +{#}
+1164	Skip it, citing experiments
+1165	Quiet lab. Paper +{#}%
+1166	Student email: grade inquiry
+1167	"Professor, I'm wondering about the grading criteria for quiz {#}." Polite, but long.
+1168	Reply carefully ({#} min)
+1169	The student wrote back to say thanks. Good for course ratings.
+1170	Announce it next class
+1171	You decided to explain the criteria in class.
+1172	A favor from the department chair
+1173	"Professor, could you take one more seat on the admissions committee?"
+1174	Accept
+1175	Department network +{#}, but less time for the proposal (−{#}%).
+1176	Decline, citing sabbatical
+1177	Got away with it.
+1178	The mood got a little chilly. Network −{#}
+1179	Comments from Reviewer {#}
+1180	"The authors seem unaware of the basic literature in this field." All five papers they want cited are by the same author.
+1181	Rebut politely
+1182	Rebuttal success
+1183	The editor took your side. Paper +{#}%
+1184	Reviewer {#} got angrier. Paper −{#}%
+1185	Cite all five
+1186	The references got five lines longer. Paper +{#}%
+1187	President's inspection
+1188	A memo came down: the main office is doing an inspection this afternoon.
+1189	Tidy the desk and replace the bulletin board
+1190	The inspection went fine. The section chief praised you.
+1191	Work as usual
+1192	The inspection went to another building.
+1193	You got called out for last semester's posters on the board.
+1194	Request to extend the festival booth deadline
+1195	A club president hands over a form: "Just one more day, please."
+1196	Reject per the rules
+1197	The president was disappointed but understood the rules.
+1198	Report to the section chief and make an exception
+1199	Exception approved. The club sent drinks to say thanks.
+1200	"We can't set a precedent." You got scolded.
+1201	A squirrel is eyeing your gimbap
+1202	A squirrel on a rock stares hard at your backpack.
+1203	Pretend not to notice
+1204	Not feeding wildlife is a national and provincial park rule. Well done.
+1205	Just take a photo
+1206	Posted a Gwanaksan squirrel photo. Those cheeks, seriously
+1207	A squirrel photo went up on Gwanakdang.
+1208	Lost freshman
+1209	A student in slippers asks, "Is this the shortcut to Engineering?"
+1210	Walk them to the engineering path ({#} min)
+1211	The student bowed: "Thank you, hiker!"
+1212	Just point the way
+1213	You pointed at the ridge.
+1214	Fork in the trail
+1215	The ridge trail and the valley trail split. The ridge has the view, the valley has the shade.
+1216	Ridge trail
+1217	Ridge
+1218	All of Seoul at a glance. Climb +{#} m
+1219	Valley trail
+1220	Trickling water. Stamina +{#}
+1221	Club flyer
+1222	A band club is busking in front of the Student Center.
+1223	Watch and take an application form
+1224	You got invited to next week's welcome party.
+1225	You put your earphones back in.
+1226	Wi-Fi drops
+1227	{#} min before the assignment is due, the snu Wi-Fi dies.
+1228	Turn on hotspot (data bomb)
+1229	Submitted. It feels like −₩{#} on the phone bill.
+1230	Run to the library
+1231	Submitted with {#} min to spare!
+1232	Too late. GPA −{#}
+1233	Coffee?
+1234	The smell of the café on floor {#} pulls you in.
+1235	Iced Americano (−₩{#})
+1236	Caffeine boost. Stamina +{#}
+1237	Drink water
+1238	Feeling healthier.
+1239	Event ·
+1240	Hiking club
+1241	Coding club
+1242	Theater club
+1243	Astronomy club
+1244	Volunteer club
+1245	@{s}에 새 부원이 들어왔습니다	A new member joined {s}
+1246	All applications: student ID number must match the form
+1247	All applications: student ID must be valid past today
+1248	Leave of absence: advisor's signature required
+1249	Scholarship: previous semester GPA {#}+, {#}+ credits completed
+1250	Classroom booking: date must be {#}+ days from today
+1251	English certificate: English name on the form must match the passport
+1252	Certificate of enrollment
+1253	Leave of absence application
+1254	Campus scholarship application
+1255	Classroom booking request
+1256	English certificate of enrollment
+1257	processed · correct
+1258	processed
+1259	Application
+1260	Advisor approval
+1261	✍ Signed
+1262	(blank)
+1263	Previous semester GPA
+1264	Credits completed
+1265	Date of use
+1266	English name
+1267	Name
+1268	Valid until
+1269	Passport name
+1270	Complaints desk
+1271	Application form
+1272	Rules in effect today
+1273	Hello, please process this.
+1274	It's urgent, please hurry!
+1275	I came before but was missing documents, so I'm back.
+1276	This really has to go through today...
+1277	· Passport
+1278	There was nothing wrong with the documents
+1279	✅ Correct
+1280	❌ Incorrect
+1281	The audit team left a note.
+1282	Next person
+1283	Close desk
+1284	Approve
+1285	Reject
+1286	The elevator stopped
+1287	The classroom projector won't turn on
+1288	Water is leaking from the bathroom ceiling
+1289	The reading room outlets don't work
+1290	The heating isn't on
+1291	The door card reader is broken
+1292	The hallway lights are flickering
+1293	Facility:
+1294	Facility report
+1295	Facility repair report:
+1296	Chalkboard lecture
+1297	Calm and reliable
+1298	Discussion class
+1299	Great if it works, dead silence if not
+1300	Pop quiz
+1301	Attendance goes up, but so do complaints
+1302	Hands-on / demo
+1303	Lots of prep, but students love it
+1304	· in the building now
+1305	In the building now
+1306	How will you teach today?
+1307	The students applauded.
+1308	Questions poured in.
+1309	After class, three students asked where your office is.
+1310	It was fine. A few people nodded.
+1311	Steady sound of note-taking.
+1312	You could see someone dozing in the back row.
+1313	"Is this on the exam?" Three times. That was all.
+1314	A long silence.
+1315	· Reaction to this lecture
+1316	Overall course rating
+1317	times)
+1318	Look around the classroom
+1319	Teach
+1320	Handle
+1321	Done:
+1322	was fixed. That was fast
+1323	Look around clubs
+1324	Which club will you join?
+1325	Activity ({#} hr)
+1326	Run experiment ({#} hr)
+1327	The experiment failed. The cause... think about it tomorrow. Mental −{#}
+1328	Jackpot
+1329	Jackpot! Better than expected. Paper +{#}%
+1330	Clean result. Paper +{#}%
+1331	Ambiguous result. Paper +{#}%
+1332	Experiment:
+1333	Write paper ({#} hr)
+1334	"Looks good. Let's take this to the deadline."
+1335	Meeting
+1336	"One more figure would be nice."
+1337	"...Can you make this deadline?"
+1338	Paper progress
+1339	To the lab
+1340	Nap on the lab couch
+1341	Write grant proposal ({#} hr)
+1342	This call is closed
+1343	Clock out (next day {#}:{#})
+1344	🗂️ Open complaints desk ({#} people)
+1345	Wait until {#}:00
+1346	🏃 Out on the dot!
+1347	Hello, Professor! I have a question about last class.
+1348	Your class is fun, Professor. Just a bit less homework...
+1349	Professor, could I talk to you about grad school?
+1350	Research meeting ({#} min)
+1351	Paper progress +{#}%
+1352	Professor, the experiment results are finally in!
+1353	I'm stuck on this part...
+1354	Could you watch me practice my conference talk?
+1355	Take questions ({#} min)
+1356	The student nodded and took notes. It'll probably show in the next course ratings.
+1357	Excuse me, where do I get a certificate of enrollment?
+1358	Do you know when the leave of absence deadline is?
+1359	Which floor of the Administration Building should I go to?
+1360	Here for a hike? The summit is that ridge over there.
+1361	Wow, you walked all the way to campus?
+1362	I heard the Gwanaksan trail connects to Engineering.
+1363	Show the trail
+1364	The tourist gave you a tangerine as thanks. Stamina +{#}
+1365	Ask the professor
+1366	"Good question. Let's cover it together next class."
+1367	Commiserate ({#} min)
+1368	"Does your advisor say 'a simple revision' too?" Solidarity. Mental +{#}
+1369	Supplies before the hike
+1370	Convenience store at Gwanaksan Station. GwanakPay
+1371	Water (₩{#}, stamina +{#})
+1372	Not enough money
+1373	Gulp. Stamina +{#}
+1374	Tuna gimbap (₩{#}, stamina +{#})
+1375	That hits the spot. Stamina +{#}
+1376	Back down
+1377	Today's stamps
+1378	, total climb
+1379	m. Go home and rest?
+1380	Go home (next day {#}:{#})
+1381	Walk a bit more
+1382	Buy water and gimbap at CU Gwanaksan
+1383	Head down and go home
+1384	until
+1385	Lecture starts
+1386	{#}:{#} advisor meeting
+1387	Advisor meeting today at {#}
+1388	Grant awarded
+1389	Grant results
+1390	Due Friday {#}:{#}
+1391	Selected! A ₩{#}0,000 grant. One less semester of worrying about grad student pay.
+1392	Not selected this time. Proposal completeness
+1393	%. Aim for the next call.
+1394	The sun is setting
+1395	In month {1}, the sun sets on Gwanaksan around {2}:{3}. You're still on the ridge.
+1396	Turn on your phone flashlight and go slowly
+1397	You made it down, but your legs are shaking. Stamina −{#}
+1398	Call {#} for your location
+1399	The Gwanaksan {#} rescue team guided you down. Head down earlier next time.
+1400	(elevation
+1401	Highest point on the Gwanak ridge
+1402	Campus seen from the Gwanaksan ridge looks like Lego
+1403	Favor
+1404	Rumor: a freshman conquered the engineering hill on foot
+1405	Story of a {#} a.m. open run at the library reading room goes viral
+1406	Lit labs in Engineering tonight: {#}
+1407	Post collecting "simple revision" horror stories is trending
+1408	Rumor: a professor's lecture got applause
+1409	Late nights at the faculty research building before the grant deadline
+1410	Legend of {#} people waiting at the Administration complaints desk
+1411	Facility repair speed goes viral
+1412	Gwanaksan squirrel cheek photo goes viral
+1413	More hikers on the hill behind campus
+1414	Daily summary
+1415	Today's XP
+1416	Weekly goals
+1417	% done
+1418	Gwanakdang page {#}
+1419	At the end of the week ({#} days) you get a summary and a grade.
+1420	days left.
+1421	Paper · Mental
+1422	· Proposal
+1423	Complaints · Accuracy
+1424	cases ·
+1425	· Climb
+1426	Start a new day
+1427	Sunday {#}:{#}, you hit the submit button. Conference deadline made!
+1428	You missed the deadline. The next conference deadline is three months away.
+1429	, grant
+1431	cases, accuracy
+1432	%, on-time clock-outs
+1433	times.
+1434	, attendance
+1435	times,
+1436	No club
+1437	Gwanak RPG week {#} summary
+1438	Week {#} summary · Grade
+1439	Week {#} summary
+1440	Live again as a different role and the same campus looks completely different.
+1441	Start a new week as another role
+1442	Keep exploring
+1443	Clear
+1444	Quack!
+1445	Rider
+1446	Pick up Sharosu-gil food at the main gate and deliver it all over campus. The address is always just "Bldg XXX." The motorbike is the fastest way around, but you only get as far as the lobby, and the tall buildings are elevator hell.
+1447	Motorbike ({#}× speed), E to open the delivery app, memorize building numbers
+1448	Deliveries done
+1449	Tips earned (won)
+1450	Building numbers memorized
+1451	On-time deliveries
+1452	Guard
+1453	At {#} p.m., you guard the campus after everyone has left. Take your flashlight around the patrol points, send late students home, and always give the same answer to students asking about the bunker rumor.
+1454	Night patrol (flashlight), send students home, "There is nothing here"
+1455	Patrol points checked
+1456	Late students sent home
+1457	"There is nothing here"
+1458	Pass the stray dogs safely
+1459	Duck
+1460	You become a Jahayeon mallard. Find the five ducklings scattered around campus, lead them in a line, and bring them back to the pond. If people try to give you bread, politely refuse. Bread hurts a duck's stomach.
+1461	Swimming (recover stamina in Jahayeon), line up the ducklings, quack
+1462	Bring ducklings home
+1463	Politely refuse bread
+1464	Duck family crosses the road
+1465	Swimming in Jahayeon (min)
+1466	Rookie rider
+1467	Neighborhood rider
+1468	Gwanak rider
+1469	Bldg {#} master
+1470	Delivery god
+1471	Trainee guard
+1472	Night patrol crew
+1473	Eyes of Gwanak
+1474	The guardian who never sleeps
+1475	Egg
+1476	Duckling
+1477	Master of the pond
+1478	Gwanak duck boss
+1479	Sharosu-gil malatang place
+1480	Sharosu-gil burger joint
+1481	Nokdu-geori tteokbokki
+1482	Nakseongdae jokbal
+1483	Seoul Nat'l Univ. Station chicken
+1484	Sharosu-gil pho
+1485	Bongcheon-dong pizza
+1486	Tteokbokki + fried snacks
+1487	Leave it at the door, don't ring the bell
+1488	A whole fried chicken
+1489	Please don't forget the cola
+1490	Malatang
+1491	I ordered level {#} spice, please make it level {#}
+1492	Jokbal, small
+1493	This is the TA office, please be quiet
+1494	Two large pizzas
+1495	We're doing a group project. Please save us
+1496	Pho
+1497	{#} pairs of chopsticks (eating alone)
+1498	Burger combo
+1499	Before the fries get soggy…
+1500	Ten rolls of gimbap
+1501	For a club meeting
+1502	Twelve Americanos
+1503	Lab late-night snack (don't tell the professor)
+1504	★★★★★ Bldg {#} and this fast, seriously?
+1505	★★★★★ Arrived warm. Found the building number exactly
+1506	★★★★☆ I get that the elevator made you late
+1507	★★★★★ You saved our group project
+1508	★★☆☆☆ It got cold… but thanks for your hard work
+1509	★☆☆☆☆ This isn't malatang, it's cold mala soup
+1510	★★★☆☆ Building numbers are hard, I know
+1511	Come to the room with the lights on
+1512	🛵 Delivery app
+1513	Current delivery
+1514	Deliver to:
+1515	Request:
+1516	(first pick up the food at the main gate)
+1517	Time left
+1518	min late…
+1519	E at the main gate rider stand
+1520	Keep riding
+1521	Cancel delivery (rating drops)
+1522	You cancelled the delivery. You can hear the owner sigh
+1523	New order · the address is just a building number
+1524	New order
+1525	The address is just a building number
+1526	Pick up the food at the main gate rider stand and take it to the address. Press E at the building door to hand it over.
+1527	· today's weather
+1528	Today's weather
+1529	Rain (delivery fee +{#}%)
+1530	Pick up: main gate rider stand
+1531	Rider stand
+1532	Accepted! First pick up the food at the main gate
+1533	Delivery:
+1534	@{#}동 ({s}	Bldg {#} ({s}
+1535	Picked up!
+1536	@{#}분 안에 {#}동으로	to Bldg {2} within {1} min
+1538	Waiting for the elevator… the stairs might have been faster
+1539	Delivery
+1540	Delivery review
+1541	✅ Delivered
+1542	@{#}동 ·	Bldg {#} ·
+1543	Delivered. Fee
+1544	Review:
+1545	+ tip
+1546	Memorized a new building number:
+1547	Take the next order
+1548	The lab lights are still on. A grad student waves through the window.
+1549	Wave back
+1550	You nodded at each other. Long night for both of you.
+1551	Leave a "Don't stay too late" note
+1552	The next day, "Thank you :)" was stuck next to the note.
+1553	In a corner of the reading room, a student is asleep with their face in a book.
+1554	Wake them gently and tell them when the last shuttle is
+1555	"Oh no, the night shuttle!" The student thanked you and ran off.
+1556	Just check the heating and leave them
+1557	Steady snoring. All clear.
+1558	A student comes over and offers a warm can of coffee. "Thanks for always being here."
+1559	Accept gratefully
+1560	Your hands warmed up. Stamina +{#}
+1561	"You drink it"
+1562	The student laughed and pulled out a second can. One was theirs all along.
+1563	Kkamang appears out of nowhere and follows your patrol.
+1564	Walk together
+1565	Kkamang followed for exactly three points and vanished at Beodeulgol. Cats have work zones too.
+1566	All clear. The stars are especially bright tonight.
+1567	Look up for a moment
+1568	One star over the Gwanaksan ridge. All clear.
+1569	A classroom door is ajar. On the board: "Exam covers: everything."
+1570	Lock the door
+1571	Click. You couldn't lock away the exam scope.
+1572	…I said there's nothing.
+1573	There is nothing here.
+1574	Curious student
+1575	"There's an underground bunker behind Engineering, right? Where Taekwon V comes out."
+1576	"Have you seen the auditorium ceiling open?"
+1577	"I heard there's a tunnel from under the main office, right?"
+1578	"Is it true missiles come out when the pool floor splits?"
+1579	Professionalism
+1580	The student said "I knew it…" and left looking even more convinced.
+1581	The student left looking suspicious. There really is nothing.
+1582	(Try to say what you really think)
+1583	The words won't come out. Professionalism is stronger than you thought.
+1584	Two stray dogs
+1585	Two stray dogs stand at the path toward Beodeulgol. Their ears are up.
+1586	Avoid eye contact and slowly take a side path
+1587	Calm
+1588	The dogs yawned like they couldn't care less. Safe passage.
+1589	Shine the flashlight and turn and run
+1590	They chase you as soon as you run! You lost them after a long detour. Stamina −{#}. Don't turn and run.
+1591	Full patrol loop
+1592	Patrol loop complete! All clear
+1593	Patrol:
+1594	Late night
+1595	My assignment isn't done…
+1596	Until when does the night shuttle run?
+1597	Just came out for some air
+1598	My experiment is still…
+1599	"It's late, get home safe"
+1600	@{s}: "네, 감사합니다!"	{s}: "Okay, thank you!"
+1601	Tell them the night shuttle times (last one {#}:{#})
+1602	Last shuttle from Bldg {#} at {#}:{#}
+1603	Beodeulgol bushes
+1604	Under the Central Library stairs
+1605	Shade behind the Student Center
+1606	Main gate flower bed
+1607	Dorm hill drainage ditch
+1608	@{#}마리 데리고 자하연으로	Take {#} to Jahayeon
+1609	Find ducklings:
+1610	(following
+1611	To Jahayeon (
+1612	ducklings)
+1613	@{#}마리 무사 귀가! 🐣	{#} ducklings home safe! 🐣
+1614	Gwanakdang
+1615	Saw ducklings marching into Jahayeon ㅠㅠ
+1616	Looks like the Jahayeon duck family is complete today
+1617	The mallard dad led the kids into the pond (I have video)
+1618	Crossing the road
+1619	The shuttle stopped. The duck family is crossing 🦆🐥🐥
+1620	Looked left and right… the duck family crossed safely!
+1621	The shuttle driver waited for the duck family to cross
+1622	Person
+1623	Oh, a duck! Want some bread?
+1624	Isn't that a Jahayeon duck? Want a snack?
+1625	Hang on, I had bread in my bag…
+1626	Turn your head away from the bread
+1627	Healthy choice
+1628	The person said "oh right, you're not supposed to give bread" and put it away
+1629	A photo instead of bread. Much better
+1630	Quack quack (hello)
+1631	Got photographed! Headed for Gwanakdang's top posts
+1632	A Jahayeon duck said hi to me (for real)
+1633	Open the delivery app and take your first order (E)
+1634	@{#}동으로! 건물 문 앞에서 E. 남은 시간	To Bldg {#}! Press E at the building door. Time left
+1635	Press E at the main gate rider stand to pick up the food
+1636	Press E to open the delivery app and take an order. Shift to go faster.
+1637	Press E at patrol points. After {#} p.m., press E on remaining students to send them home.
+1638	Not your working hours ({#}:{#}-{#}:{#}). Press E to clock out and rest.
+1639	@{#}마리가 캠퍼스에서 길을 잃었어요. 다가가 E로 데려오기.	{#} ducklings are lost on campus. Go up to them and press E to bring them along.
+1640	All together! Swim and rest in Jahayeon.
+1641	You start at the main gate rider stand. Orders only show a building number. Deliver to a new building and you memorize its number.
+1642	Shift: {#}:{#}-{#}:{#} · patrol points
+1643	Watch out for stray dogs in Beodeulgol. Don't turn and run; take a side path slowly.
+1644	Where the ducklings are:
+1645	. If you lead them across the shuttle road, the shuttle waits.
+1646	🔦 Shift over
+1647	Shift change
+1648	The sun is up. Tonight's patrol:
+1649	points, total so far
+1650	loops.
+1651	Clock out and sleep (start at {#}:{#})
+1652	On duty! Check the flashlight battery
+1653	@{s}에서 아기 오리 발견! 삐약 ({#}마리 따라오는 중)	Found a duckling at {s}! Peep ({#} following)
+1655	🦆 Duck
+1656	Take a short rest
+1657	Preen your feathers and catch your breath.
+1658	Preen feathers ({#} min)
+1659	Shiny. Stamina +{#}
+1660	Pick up food
+1661	Deliver to bldg
+1662	Delivery app
+1663	Open delivery app
+1664	Check patrol point
+1665	Send home
+1666	Clock out
+1667	Bring the duckling
+1668	Quack
+1669	Floating · recovering stamina
+1670	Floating
+1671	Recovering stamina
+1672	Riders only go as far as the lobby. This isn't the delivery address
+1673	Ducks can't go into buildings. Quack at the door.
+1674	Not your working hours right now
+1675	Delivery time's up! Still, see it through
+1676	Recruiting new members
+1677	Study group wanted
+1678	Aiming for TOEIC {#}
+1679	Student council election
+1680	2nd week of month {#}
+1681	Lost and found
+1682	Looking for my AirPods
+1683	Startup competition
+1684	Prize ₩{#}0,000
+1685	Hiking club
+1686	Regular Gwanaksan hike
+1687	Room transfer
+1688	Studio in Nokdu
+1689	Special lecture
+1690	AI and the future
+1691	Welcome, freshmen
+1692	Spring festival, 3rd week of month {#}
+1693	Vote in the student council election
+1694	Library open {#} hours during exams
+1695	Shuttle line on the right side of the main gate
+1696	You are here
+1697	Campus loop
+1698	Gwanaksan trail
+1699	→ Yeonjudae
++	{#}동 {#}호	Bldg {#} Rm {#}
++	{#}동	Bldg {#}
++	{#}동 {#}층	Bldg {#}, floor {#}
++	{#}분	{#} min
++	{#}분 후	in {#} min
++	{#}명	{#} people
++	{#}학점	{#} credits
++	{#}층	Floor {#}
++	{#}일째	Day {#}
++	{#}개	{#}
++	{#}회	{#} times
++	{#}원	₩{#}
++	{#}월 {#}일 ({s})	{1}/{2} ({3})
++	{s} · {s}	{s} · {s}
++	{s} ({s})	{s} ({s})
++	{s}: {s}	{s}: {s}
++	{s} 새내기	{s} Freshman
++	{s}에게 말 걸기	Talk to {s}
++	{s} 하차	Get off at {s}
++	{s} 정류장	{s} stop
++	{s} 근처	Near {s}
++	다음 수업 {s}	Next class {s}
++	{s} 후	in {s}
++	Lv {#} · {#}/{#} XP	Lv {#} · {#}/{#} XP
++	{#}일째 / {#}일	Day {#} / {#}
++	{#}일 남았어요.	{#} days left.
++	{#}시	{#}:00
++	{#}:{#}~{#}:{#} {s} · {s}	{#}:{#}-{#}:{#} {s} · {s}
++	{#}:{#}~{#}:{#} {s}	{#}:{#}-{#}:{#} {s}
++	교내 고양이 · 호감도 {#}	Campus cat · Affection {#}
++	{s} · 친밀도 {#}	{s} · Closeness {#}
++	{s}(으)로 가는 중	Heading to {s}

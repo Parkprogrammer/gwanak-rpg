@@ -21,6 +21,7 @@
 | `snupi.js` | 숨은 이스터에그: 138동 '없는 5층'(509·512호·게시판), 301동 로봇 실험실, 배달 로봇 '파이', 밤의 꼭대기 창문, 전설 팩 `p05-5f`(JS로 Legends.add). 스포일러는 파일 맨 위 주석, 테스트 `tests/snupitest.js` |
 | `loading.js` | 로딩 화면 개그 문구·꿀팁 (`window.LoadingLines`) |
 | `custom.js` | 캐릭터 꾸미기 옷장(V 키, 메뉴 캐릭터 탭 버튼): 피부·머리·옷·신발·모자·얼굴·목·가방·손·어깨 위 친구·머리 위 효과·키·체형, 추천 차림 14벌, 옷장 칸 3개, 해금 조건. `window.Custom`, 저장 `gwanak-custom-v1`. 모델은 `assets.js`의 `makePerson(kind,opt)`가 만들고, 멀티는 `Custom.pub()`→서버 `sanitizeLook`→`Custom.avatar(look)`. 테스트 `tests/customtest.js` |
+| `i18n.js` `i18n-en.js` | 한국어/English 전환. 오른쪽 아래 버튼 또는 `?lang=en`. 코드는 그대로 두고 화면 글자를 사전으로 바꿔 끼운다(DOM·캔버스·alert). 사전은 `tools/i18n/`에서 생성(`node tools/i18n/build.js i18n-en.js`), 못 바꾼 글자는 `?lang=en&i18ndebug=1` 뒤 `I18N.misses` |
 | `ui.js`, `ui.css`, `menus.js`, `menus.css`, `audio.js` | 큰 지도(M), 설정, 게임 메뉴(Tab), 휴대폰 접이식 상태판, Web Audio 합성 음악·효과음 |
 | `assets.js`, `gltf-loader.js`, `models/`, `textures.js`, `tex/`, `details.js`, `fun.js` | 3D 모델(Kenney CC0, Higgsfield/Meshy 생성 `models/hf`), 외벽·바닥 텍스처, 소품 디테일 |
 | `net.js`, `config.js` | 멀티플레이 클라이언트(`window.__net`)와 서버 주소 |
@@ -92,6 +93,8 @@ Pages 배포 때는 `server project tests tools docs HANDOFF.md`를 빼고 올�
 - `claude/직업-시스템-설계.md`(직업 16종·신분증 지갑), `claude/학생플레이-동아리-확장-소스북.md`(학기 루프·동아리 길드), `claude/서울대-도시전설-퀘스트-소스북.md`, `claude/로딩-화면-문구.md`: 기획·소재 문서. 전설 5집·6집과 loading.js가 여기서 나왔다.
 
 ## 8. 남은 일 (TODO)
+
+- 영어판 2단계: 첫 화면(본체·UI·메뉴·로딩·로그인·역할·직업·건물 이름)만 번역됨. 남은 것은 `tour.js` `legends.js`·전설 팩 6개 `npc-mind.js` `npc-board.js` `rpg-world/story/more/deep.js` `snupi.js` `fun.js`(약 3,800조각)와 `courses.json` 강좌명 3,574개. `tools/i18n/extract.js`로 목록을 뽑아 `en-tierN.tsv`를 더하면 된다.
 
 - 공개 사이트에서 실서버 멀티플레이 확인(두 기기 접속, 학번 로그인, 부재중 일기).
 - 서버 운영: 신고·차단(지금은 개인 숨기기만), 관리자 공지, 이름 변경, 캐릭터 삭제.

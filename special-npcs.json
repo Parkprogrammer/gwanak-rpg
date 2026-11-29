@@ -298,6 +298,10 @@
     "shuttle": {
      "n": "셔틀 할머니는 미래를 본다. 분 단위로. 나는 끼니 단위다. 급이 다르다. 내가 아래로.",
      "en": "Shuttle Granny sees the future. To the minute. I work by the meal. Different league. A lower one. Mine."
+    },
+    "seat": {
+     "n": "중도 자리 아저씨 알아? 내가 '내일 3층 창가 빈다' 예언했더니 '그건 오후 3시 햇빛 때문'이라고 과학으로 반박했어. 예언가의 적은 과학이다.",
+     "en": "Know the library seat guy? I prophesied the window seat would be free tomorrow. He debunked me: 'Afternoon glare.' Science, the oracle's natural enemy."
     }
    }
   },
@@ -586,6 +590,438 @@
     "menu": {
      "n": "점심 예언하는 그 총각? 반만 맞는다며. 나는 100%야. 그래도 착한 애야. 밥은 잘 먹어.",
      "en": "That lunch-prophecy boy? Only right half the time, I hear. I'm right every time. Still, he's a good boy. Eats well."
+    },
+    "seat": {
+     "n": "도서관 그 양반? 착해. 근데 자리 양보하다 막차 놓친 게 몇 번인지 몰라. 그래서 내가 시간을 알려 주지.",
+     "en": "The library fellow? Sweet man. But he's missed the last bus who knows how many times giving up his seat. So I keep him on schedule."
+    }
+   }
+  },
+  {
+   "id": "seat",
+   "name": {
+    "n": "중도 자리 요정 아저씨",
+    "en": "The Library Seat Whisperer"
+   },
+   "tag": {
+    "n": "빈자리를 압니다",
+    "en": "Knows where the seats are"
+   },
+   "hintE": {
+    "n": "빈자리 찾기와 자리 매너",
+    "en": "Seat finding and seat etiquette"
+   },
+   "emoji": "🪑",
+   "anim": "bob",
+   "look": {
+    "kind": "prof",
+    "top": "#6b5a3a",
+    "bot": "#4a4640",
+    "extra": [
+     "gray",
+     "glasses",
+     "cardigan",
+     "book",
+     "slipper"
+    ],
+    "accc": "#c9b79c"
+   },
+   "haunts": [
+    {
+     "at": "b:62",
+     "h": [
+      8,
+      12
+     ]
+    },
+    {
+     "at": "b:62",
+     "h": [
+      13,
+      21
+     ],
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      6
+     ]
+    }
+   ],
+   "hint": {
+    "n": "중앙도서관 앞에 빈자리를 귀신같이 아는 카디건 차림 아저씨가 있다던데. 일요일 오후엔 안 보인다고.",
+    "en": "A man in a cardigan outside the Central Library can sense empty seats like a ghost. Never there on Sunday afternoons."
+   },
+   "intro": {
+    "n": "쉿. 들립니까? 3층 창가, 의자 다리가 바닥을 긁는 소리. 방금 한 자리가 났습니다. 자연은 이렇게 자리를 내어 줍니다.",
+    "en": "Shh. Hear that? Third floor, window side. A chair leg scraping the floor. A seat has just opened. Nature provides."
+   },
+   "calls": [
+    {
+     "n": "4층 열람실, 자리 하나 났습니다",
+     "en": "Fourth floor reading room. One seat, freshly hatched"
+    },
+    {
+     "n": "저 가방은 세 시간째 주인을 기다리고 있지요",
+     "en": "That bag has waited for its owner for three hours now"
+    },
+    {
+     "n": "도서관의 생태계는 오전 9시에 깨어납니다",
+     "en": "The library ecosystem awakens at 9 AM"
+    },
+    {
+     "n": "콘센트 자리는 멸종 위기종입니다",
+     "en": "Outlet seats are an endangered species"
+    }
+   ],
+   "greet": [
+    [
+     {
+      "n": "자리 찾으러 왔군요. 서두르지 마세요. 자리는 쫓는 게 아니라 기다리는 겁니다.",
+      "en": "Looking for a seat? Don't rush. You don't chase a seat. You wait for it."
+     },
+     {
+      "n": "저는 은퇴했습니다. 무엇에서 은퇴했는지는 비밀입니다. 지금은 자리를 관찰합니다.",
+      "en": "I'm retired. From what, I won't say. Now I observe seats."
+     }
+    ],
+    [
+     {
+      "n": "다시 오셨군요. 오늘 2층 노트북실 생태계는 평화롭습니다. 키보드 소리가 잔잔해요.",
+      "en": "Welcome back. The second-floor laptop room ecosystem is calm today. Gentle keyboard tides."
+     },
+     {
+      "n": "어제 한 학생이 자리에 가방만 두고 이틀을 사라졌습니다. 가방이 먼저 졸업할 뻔했지요.",
+      "en": "Yesterday a student left a bag on a seat and vanished for two days. The bag nearly graduated first."
+     }
+    ],
+    [
+     {
+      "n": "당신은 이제 자리를 읽는 눈이 생겼군요. 식은 커피와 따뜻한 의자를 구별하는 눈.",
+      "en": "You're learning to read seats now. To tell a cold coffee from a warm chair."
+     },
+     {
+      "n": "저 창가 자리는 오후 3시에 햇빛이 키보드에 반사됩니다. 그래서 늘 비어 있지요. 자연의 섭리입니다.",
+      "en": "That window seat gets keyboard glare at 3 PM. That's why it's always free. The way of nature."
+     }
+    ],
+    [
+     {
+      "n": "친구여, 제 최고의 비밀 자리를 알려 드리죠. …아닙니다. 그건 제가 죽을 때 알려 드리겠습니다. 농담입니다. 3층 기둥 뒤.",
+      "en": "My friend, let me tell you my secret seat. ...No. I'll tell you on my deathbed. Kidding. Third floor, behind the pillar."
+     },
+     {
+      "n": "당신 같은 사람이 많아지면 자리 요정은 필요 없어질 텐데. 그날이 오면 저는 진짜로 은퇴합니다.",
+      "en": "If everyone were like you, the world wouldn't need a seat whisperer. On that day, I'll truly retire."
+     }
+    ]
+   ],
+   "react": {
+    "exam": [
+     {
+      "n": "시험 기간입니다. 지금 도서관은 세렝게티입니다. 아침 7시, 무리가 이동합니다. 조심하세요.",
+      "en": "Exam season. The library is the Serengeti now. At 7 AM, the herds migrate. Be careful out there."
+     }
+    ],
+    "rain": [
+     {
+      "n": "비가 오면 우산꽂이가 먼저 만석이 됩니다. 자리보다 우산 자리가 귀하지요.",
+      "en": "When it rains, the umbrella stand fills up first. An umbrella spot is harder to get than a seat."
+     }
+    ],
+    "weekend": [
+     {
+      "n": "주말 도서관은 고요합니다. 진정한 실력자들만 남지요. 그리고 저.",
+      "en": "The weekend library is silent. Only the true masters remain. And me."
+     }
+    ],
+    "role:grad": [
+     {
+      "n": "대학원생이시군요. 연구실 자리가 있으시잖아요. …아, 연구실이 더 시끄럽다고요. 이해합니다.",
+      "en": "A grad student. You have a lab desk, don't you? ...Ah, the lab is louder. I understand."
+     }
+    ],
+    "role:student": [
+     {
+      "n": "새내기 시절엔 자리를 못 잡아 계단에서 공부했지요. 그 계단도 이제 자리 예약제랍니다. 거짓말입니다.",
+      "en": "As a freshman I studied on the stairs because I couldn't get a seat. The stairs now need a reservation too. That's a lie."
+     }
+    ]
+   },
+   "gift": {
+    "label": {
+     "n": "보온병 보리차 채워 드리기",
+     "en": "Refill his thermos with barley tea"
+    },
+    "cost": 1000,
+    "thanks": [
+     {
+      "n": "고맙습니다. 보리차는 조용한 음료입니다. 도서관과 잘 어울리지요.",
+      "en": "Thank you. Barley tea is a quiet beverage. It suits a library."
+     },
+     {
+      "n": "따뜻하군요. 이 보온병은 제가 처음 중도에 온 해부터 함께했습니다. 그해가 언제냐면… 비밀입니다.",
+      "en": "Warm. This thermos has been with me since my first year at this library. Which year? A secret."
+     }
+    ]
+   },
+   "quest": {
+    "kind": "pick",
+    "emoji": "🪑",
+    "per": 3,
+    "pass": 3,
+    "offer": {
+     "n": "자리 매너 시험 보기",
+     "en": "Take the seat etiquette exam"
+    },
+    "again": {
+     "n": "자리 매너 복습하기",
+     "en": "Review seat etiquette"
+    },
+    "fail": {
+     "n": "흠. 아직 도서관의 법칙을 다 익히지 못했군요. 괜찮습니다. 저도 처음엔 남의 가방에 앉을 뻔했습니다.",
+     "en": "Hm. You haven't mastered the laws of the library yet. That's fine. I once nearly sat on someone's bag."
+    },
+    "rounds": [
+     {
+      "q": {
+       "n": "가방만 있고 사람이 없다. 아이스커피는 얼음이 다 녹았다. 쪽지: '잠깐 화장실'. 날짜는 지난 학기.",
+       "en": "A bag, no person. The iced coffee is fully melted. Note: 'Just went to the restroom.' Dated last semester."
+      },
+      "opts": [
+       {
+        "t": {
+         "n": "사서 선생님께 먼저 알린다",
+         "en": "Tell the librarian first"
+        },
+        "ok": true,
+        "say": {
+         "n": "정답. 남의 짐은 손대지 않는 게 원칙이죠. 저 화장실은 꽤 멀었나 봅니다.",
+         "en": "Correct. Never touch other people's things. That must have been a very long restroom trip."
+        }
+       },
+       {
+        "t": {
+         "n": "가방을 옆자리로 슬쩍 옮긴다",
+         "en": "Quietly slide the bag to the next seat"
+        },
+        "say": {
+         "n": "가방에도 자존심이 있습니다. 그리고 옆자리 사람에게도.",
+         "en": "Bags have dignity too. So does the person next to it."
+        }
+       },
+       {
+        "t": {
+         "n": "기다린다. 곧 오겠지",
+         "en": "Wait. They'll be back soon"
+        },
+        "say": {
+         "n": "아름다운 믿음입니다. 다음 학기쯤 오실 겁니다.",
+         "en": "A beautiful faith. They'll be back next semester, probably."
+        }
+       }
+      ]
+     },
+     {
+      "q": {
+       "n": "콘센트가 둘. 하나는 노트북, 하나엔 충전기 셋이 문어발로 꽂혀 있다.",
+       "en": "Two outlets. One has a laptop. The other has a three-headed charger hydra."
+      },
+      "opts": [
+       {
+        "t": {
+         "n": "하나만 써도 되냐고 조용히 묻는다",
+         "en": "Quietly ask if you can borrow one plug"
+        },
+        "ok": true,
+        "say": {
+         "n": "그렇지요. 문어도 대화는 통합니다.",
+         "en": "Exactly. Even a hydra can be reasoned with."
+        }
+       },
+       {
+        "t": {
+         "n": "문어발 하나를 몰래 뽑는다",
+         "en": "Secretly unplug one of the heads"
+        },
+        "say": {
+         "n": "그 휴대폰이 졸업 논문을 백업하던 중이었다면요? 무섭죠.",
+         "en": "What if that phone was backing up someone's thesis? Terrifying."
+        }
+       },
+       {
+        "t": {
+         "n": "보조배터리로 버틴다. 평화가 최고",
+         "en": "Make do with a power bank. Peace above all"
+        },
+        "ok": true,
+        "say": {
+         "n": "현자의 선택입니다. 평화는 배터리보다 오래갑니다.",
+         "en": "The sage's choice. Peace lasts longer than batteries."
+        }
+       }
+      ]
+     },
+     {
+      "q": {
+       "n": "옆자리 사람이 키보드를 피아노 치듯 두드린다. 쾅. 쾅쾅. 엔터는 특히 세게.",
+       "en": "The person next to you types like a concert pianist. BANG. BANG BANG. Extra hard on Enter."
+      },
+      "opts": [
+       {
+        "t": {
+         "n": "포스트잇으로 노트북실을 정중히 알려 준다",
+         "en": "Politely leave a sticky note about the laptop room"
+        },
+        "ok": true,
+        "say": {
+         "n": "좋습니다. 쪽지 끝에 웃는 얼굴 하나. 그게 비결입니다.",
+         "en": "Good. Add a smiley at the end. That's the secret."
+        }
+       },
+       {
+        "t": {
+         "n": "더 세게 쳐서 화답한다",
+         "en": "Type even louder in reply"
+        },
+        "say": {
+         "n": "그렇게 도서관 협주곡이 탄생합니다. 관객은 아무도 원하지 않았지요.",
+         "en": "And thus a library concerto is born. No one asked for it."
+        }
+       },
+       {
+        "t": {
+         "n": "귀마개를 하고 웃는다",
+         "en": "Put in earplugs and smile"
+        },
+        "ok": true,
+        "say": {
+         "n": "부처의 길이군요. 저는 아직 그 경지는 아닙니다.",
+         "en": "The path of the enlightened. I haven't reached that level myself."
+        }
+       }
+      ]
+     },
+     {
+      "q": {
+       "n": "자리를 잡고 밥 먹으러 간다. 얼마나 비워도 될까?",
+       "en": "You grab a seat, then go eat. How long can you leave it?"
+      },
+      "opts": [
+       {
+        "t": {
+         "n": "한 시간 안에 돌아온다",
+         "en": "Back within an hour"
+        },
+        "ok": true,
+        "say": {
+         "n": "모범 답안. 돈까스 줄이 길어도 한 시간이면 충분합니다.",
+         "en": "Textbook answer. Even with a long cutlet line, an hour is plenty."
+        }
+       },
+       {
+        "t": {
+         "n": "점심, 저녁, 야식까지 먹고 온다",
+         "en": "After lunch, dinner, and a late-night snack"
+        },
+        "say": {
+         "n": "그건 자리가 아니라 별장입니다.",
+         "en": "That's not a seat anymore. That's a vacation home."
+        }
+       },
+       {
+        "t": {
+         "n": "책 한 권 놓아 두면 영원히 내 자리",
+         "en": "Leave one book and it's yours forever"
+        },
+        "say": {
+         "n": "그 책은 지금 화석이 되었습니다. 박물관에서 연락이 왔지요.",
+         "en": "That book has since fossilized. The museum called."
+        }
+       }
+      ]
+     },
+     {
+      "q": {
+       "n": "시험 기간 아침 7시. 단톡방에서 '내 자리도 좀 맡아 줘' 다섯 명.",
+       "en": "Exam week, 7 AM. Five people in the group chat: 'Save me a seat too.'"
+      },
+      "opts": [
+       {
+        "t": {
+         "n": "내 자리만 잡고 다들 오라고 한다",
+         "en": "Take only your own seat and tell them to come"
+        },
+        "ok": true,
+        "say": {
+         "n": "정답입니다. 우정은 자리가 아니라 같이 먹는 학식에서 증명합니다.",
+         "en": "Correct. Friendship isn't proven with seats. It's proven over cafeteria lunch."
+        }
+       },
+       {
+        "t": {
+         "n": "가방, 필통, 텀블러, 양말로 여섯 자리를 맡는다",
+         "en": "Claim six seats with a bag, pencil case, tumbler, and socks"
+        },
+        "say": {
+         "n": "양말은 선을 넘었습니다.",
+         "en": "The socks crossed a line."
+        }
+       },
+       {
+        "t": {
+         "n": "포기하고 단톡방을 나간다",
+         "en": "Give up and leave the group chat"
+        },
+        "say": {
+         "n": "과감하군요. 하지만 그들은 다시 초대할 겁니다.",
+         "en": "Bold. But they will invite you back."
+        }
+       }
+      ]
+     }
+    ],
+    "end": {
+     "n": "만점이군요. 이제 고백하겠습니다. 저는 이 도서관에서 자리를 한 번도 잡아 본 적이 없습니다. 늘 남에게 양보했거든요. 그래서 이렇게 연구하게 됐지요. 이 손수건을 받으세요. 자리에 두면 '곧 옴'이라는 뜻입니다. 한 시간만.",
+     "en": "A perfect score. Now, a confession. I have never once gotten a seat in this library. I always gave mine away. That's how I became a researcher of seats. Take this handkerchief. Leave it on a seat and it means 'back soon.' One hour, max."
+    },
+    "endAgain": {
+     "n": "훌륭합니다. 오늘 3층 기둥 뒤가 비었습니다. 가 보세요. 소문내지는 마시고.",
+     "en": "Splendid. Third floor, behind the pillar, is free today. Go. Don't tell anyone."
+    },
+    "reward": {
+     "xp": 110,
+     "pay": 2000,
+     "title": {
+      "n": "중도 자리 감별사",
+      "en": "Library Seat Sommelier"
+     },
+     "cos": "bookpile",
+     "keep": {
+      "n": {
+       "n": "'곧 옴' 손수건",
+       "en": "'Back Soon' Handkerchief"
+      },
+      "d": {
+       "n": "자리 요정 아저씨가 준 손수건. 한 시간짜리 약속이 수놓여 있다.",
+       "en": "A handkerchief from the Seat Whisperer, embroidered with a one-hour promise."
+      }
+     }
+    },
+    "daily": {
+     "xp": 30
+    }
+   },
+   "about": {
+    "menu": {
+     "n": "메뉴 예언가 청년은 점심때만 나옵니다. 그 시간 도서관 2층이 비거든요. 저는 그걸로 시간을 압니다.",
+     "en": "The menu oracle only appears at lunchtime. That's when the second floor empties. That's how I tell time."
+    },
+    "shuttle": {
+     "n": "정류장 할머니와는 오래 알았지요. 그분은 셔틀을, 저는 자리를 압니다. 둘 다 아무도 안 시켰습니다.",
+     "en": "Shuttle Granny and I go way back. She knows buses, I know seats. Nobody asked either of us to."
     }
    }
   }

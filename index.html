@@ -490,9 +490,9 @@ const P={x:GATE[0]+14,z:GATE[1]-10,yaw:0,st:100,gpa:3.0,rep:0,pay:20000,inside:n
 P.obj=person("#ffffff");P.obj.children[0].material=new THREE.MeshLambertMaterial({color:"#e9776b"});scene.add(P.obj);
 const meTag=makeLabel("나");meTag.scale.multiplyScalar(0.4);meTag.position.y=3.0;P.obj.add(meTag);
 function newDayClassesRandom(){const a=pick(LECTS);let b=pick(LECTS);while(b===a)b=pick(LECTS);const subj=["일반화학","공학수학","대학글쓰기","경제원론","미술의 이해","물리학","경영학원론","철학개론","통계학","한국사"];
-  const s1=pick(subj);let s2=pick(subj);while(s2===s1)s2=pick(subj);const profs=npcs.filter(n=>n.arch==="prof");
+  const s1=pick(subj);let s2=pick(subj);while(s2===s1)s2=pick(subj);const profs=npcs.filter(n=>n.arch==="prof"&&!n.fixed);
   P.classes=[{h:10,end:11.25,name:s1,b:a,st:"todo",prof:profs[(dayIdx()*2)%profs.length]},{h:14,end:15.25,name:s2,b:b,st:"todo",prof:profs[(dayIdx()*2+1)%profs.length]}];}
-function setMajor(college){P.major=college;P.tt=freshmanTT(college);P.profOf=new Map();const profs=npcs.filter(n=>n.arch==="prof");
+function setMajor(college){P.major=college;P.tt=freshmanTT(college);P.profOf=new Map();const profs=npcs.filter(n=>n.arch==="prof"&&!n.fixed);
   P.tt.forEach((c,i)=>{const pr=profs[i%profs.length];if(!pr)return;P.profOf.set(c,pr);if(!pr.tt.includes(c))pr.tt.push(c);pr.sched=mkSched(pr.arch,pr);});
   newDayClasses();try{sideDirty=true;}catch(e){}}
 function newDayClasses(){if(!COURSES.length||!P.tt){newDayClassesRandom();return;}const w=wday();

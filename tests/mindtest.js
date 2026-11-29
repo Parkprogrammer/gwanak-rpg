@@ -12,7 +12,7 @@ await p.evaluate(()=>{document.getElementById('card').hidden=true;});
 ok('모든 NPC에 마음이 생김',await p.evaluate(()=>__g.npcs.every(n=>Mind.minds.has(n.id))));
 ok('사이드에 캠퍼스 상황 패널',await p.evaluate(()=>!!document.getElementById('mindPanel')&&document.getElementById('mindPanel').innerText.includes('캠퍼스 상황')));
 // 대화: 밖에 있는 NPC 옆으로 가서 E
-const info=await p.evaluate(()=>{const g=__g;let n=g.npcs.find(n=>n.vis&&n.tt&&n.tt.length)||g.npcs.find(n=>n.vis);if(!n){n=g.npcs.find(n=>n.tt&&n.tt.length);g.npcLeave(n);}g.P.x=n.x+1.5;g.P.z=n.z+1;window.__n=n;return n.name;});
+const info=await p.evaluate(()=>{const g=__g;let n=g.npcs.find(n=>n.vis&&!n.fixed&&n.tt&&n.tt.length)||g.npcs.find(n=>n.vis&&!n.fixed);if(!n){n=g.npcs.find(n=>!n.fixed&&n.tt&&n.tt.length);g.npcLeave(n);}g.P.x=n.x+1.5;g.P.z=n.z+1;window.__n=n;return n.name;});
 await p.waitForTimeout(300);await p.keyboard.press('e');
 const card=await p.evaluate(()=>({open:!document.getElementById('card').hidden,who:document.getElementById('cwho').innerText,body:document.getElementById('cbody').innerText,btns:[...document.querySelectorAll('#cacts button')].map(b=>b.textContent)}));
 ok('E로 대화 카드(마음 버전)',card.open&&/처음 보는 사이|아는 사이/.test(card.who),card.who);
@@ -41,7 +41,8 @@ const day2=await p.evaluate(()=>document.querySelector('.mind-line').innerText);
 ok('다음 날 기억을 언급',/어제|기억/.test(day2),day2);
 await p.evaluate(()=>{document.getElementById('card').hidden=true;});
 // 소문 전파
-const spread=await p.evaluate(()=>{const g=__g;const L=Mind.liveRumors();const r=L[0];const before=r?Mind.rumorPct(r):0;for(let i=0;i<240;i++)g.simStep(1,true);return {n:L.length,before,after:r?Mind.rumorPct(r):0,kinds:L.map(x=>x.kind),mut:Mind.RUM.filter(x=>x.ver>0).length};});
+// 오늘 살아 있는 소문 전체의 합으로 본다(소문 하나만 보면 첫 소문을 든 NPC 위치에 따라 무작위로 실패)
+const spread=await p.evaluate(()=>{const g=__g;const L=Mind.liveRumors();const sum=()=>L.reduce((s,r)=>s+Mind.rumorPct(r),0);const before=sum();for(let i=0;i<240;i++)g.simStep(1,true);return {n:L.length,before,after:sum(),kinds:L.map(x=>x.kind),mut:Mind.RUM.filter(x=>x.ver>0).length};});
 ok('매일 소문이 생김',spread.n>=2,JSON.stringify(spread));
 ok('소문이 사람 사이로 퍼짐',spread.after>spread.before,`${spread.before}% → ${spread.after}%`);
 // 이벤트: 시험 기간이면 저녁에 도서관으로

@@ -127,6 +127,7 @@ function rareList(){const S=B.S,out=[];const v=B.V;
   if(v.roof()>0)out.push(["🪜",B.F(L("옥상 {#}곳","{#} rooftops"),v.roof())]);
   if(v.terms()>0)out.push(["🎋",B.F(L("절기 {#}/24","Solar terms {#}/24"),v.terms())]);
   if(v.issues()>0)out.push(["📰",B.F(L("주간호 {#}부","{#} issues"),v.issues())]);
+  const et=B.T(()=>Endgame.Z.trophies.length,0);if(et>0)out.unshift(["🏆",B.F(L("랭킹 트로피 {#}개","{#} ranking trophies"),et)]);
   return out.slice(0,6);}
 function wrap(c,text,x,y,maxW,lh,maxL){const words=String(text).split(/(\s+)/);let line="",n=0;for(const w of words){const t=line+w;if(c.measureText(t).width>maxW&&line){c.fillText(line.trim(),x,y);y+=lh;n++;line=w.trimStart();if(maxL&&n>=maxL)return y;}else line=t;}if(line)c.fillText(line.trim(),x,y);return y+lh;}
 const FONT=`"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif`,EMO=`"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
@@ -186,7 +187,8 @@ function shelf(items,el){const E=B.E;if(!items.length){el.innerHTML=`<p class="n
 function caseTab(bd){const E=B.E;bd.innerHTML=`<p class="note">${E(L("트로피는 기숙사 방(U) 가구로도 들어가요. 방 코드로 친구가 구경할 수 있고, 아래 진열장 코드를 보내면 친구가 내 진열장을 볼 수 있어요.","Trophies also arrive as furniture for your dorm room (U). Friends can visit with your room code, or view this case with the code below."))}</p><div id="bs-shelf"></div>
   <h3>${E(L("진열장 코드","Trophy case code"))}</h3><button type="button" class="btn" data-a="code">📋 ${E(L("내 진열장 코드 복사","Copy my case code"))}</button>${window.DormRoom?`<button type="button" class="btn" data-a="room">🏠 ${E(L("내 방 열기","Open my room"))}</button>`:""}
   <h3>${E(L("친구 진열장 구경","Visit a friend's case"))}</h3><input id="bs-in" placeholder="BRAG1:..." style="width:min(420px,100%);padding:7px;border-radius:8px;border:1px solid #4a5363;background:#10141a;color:#fff"> <button type="button" class="btn" data-a="view">👀 ${E(L("보기","View"))}</button><div id="bs-view" style="margin-top:10px"></div>`;
-  shelf(B.S.showcase,$("bs-shelf"));const inp=$("bs-in");["keydown","keyup","keypress"].forEach(k=>inp.addEventListener(k,e=>e.stopPropagation()));
+  shelf(B.S.showcase,$("bs-shelf"));const et=B.T(()=>Endgame.Z.trophies.slice(-12),[]);
+  if(et.length){const d=document.createElement("div");d.innerHTML=`<h3>${E(L("랭킹 트로피","Ranking trophies"))}</h3><div class="flt">${et.map(t=>`<button type="button" class="on">🏆 ${E(String(t.t||"").slice(0,30))}</button>`).join("")}</div>`;$("bs-shelf").appendChild(d);}const inp=$("bs-in");["keydown","keyup","keypress"].forEach(k=>inp.addEventListener(k,e=>e.stopPropagation()));
   bd.querySelector("[data-a=code]").onclick=()=>{const c=myCode();try{navigator.clipboard.writeText(c);B.notify(L("진열장 코드를 복사했어요","Case code copied"));}catch(_){inp.value=c;}};
   const rb=bd.querySelector("[data-a=room]");if(rb)rb.onclick=()=>{B.close();DormRoom.open();};
   bd.querySelector("[data-a=view]").onclick=()=>{const o=dec(inp.value),out=$("bs-view");if(!o){out.innerHTML=`<p class="note">${E(L("코드를 읽지 못했어요","Could not read that code"))}</p>`;return;}

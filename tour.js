@@ -403,7 +403,9 @@ let PTS=null,ptsKind=null,groundM=null,roofMs=null;const saveCol=new Map();
 function findMats(){if(groundM)return;let best=null,ba=0;G.scene.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.type==="PlaneGeometry"&&o.material&&o.material.map){const pa=o.geometry.parameters;const a=(pa.width||0)*(pa.height||0);if(a>ba){ba=a;best=o;}}});groundM=best?best.material:null;
   roofMs=new Set();for(const b of G.B){const m=b.mesh&&b.mesh.material;if(Array.isArray(m)&&m[0])roofMs.add(m[0]);}}
 function applySeason(){findMats();const s=seasonNow();
-  const tint={spring:["#eaf0e6",null],summer:["#e2f7d6",null],autumn:["#ffd9a8","#3a1e00"],winter:["#ffffff","#a3adb6"]}[s]||["#ffffff",null];
+  const tint={spring:["#eaf0e6",null],summer:["#e2f7d6",null],autumn:["#fbe9d2","#1c1000"],winter:["#ffffff","#a3adb6"]}[s]||["#ffffff",null];
+  /* 잔디 마름 정도(textures.js 땅 셰이더 dDry): 땅 전체를 주황으로 물들이던 것 대신 잔디만 짚빛으로 */
+  {const dry={autumn:0.55,winter:0.7}[s]||0;const TX=window.TEXTURES;if(TX){TX.dry=dry;const U=TX.groundUniforms;if(U&&U.dDry)U.dDry.value=dry;}}
   const set=(m,col,em)=>{if(!m)return;if(!saveCol.has(m))saveCol.set(m,[m.color.clone(),m.emissive?m.emissive.clone():null]);const o=saveCol.get(m);m.color.copy(o[0]).multiply(new THREE.Color(col));if(m.emissive&&o[1]){m.emissive.copy(o[1]);if(em)m.emissive.add(new THREE.Color(em));}};
   set(groundM,tint[0],tint[1]);
   if(roofMs)for(const m of roofMs){if(s==="winter")set(m,"#ffffff","#7d858c");else if(saveCol.has(m)){const o=saveCol.get(m);m.color.copy(o[0]);if(o[1])m.emissive.copy(o[1]);}}

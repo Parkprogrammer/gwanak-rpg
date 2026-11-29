@@ -414,6 +414,7 @@ function run(G){
     if(b.dong==="138"&&QS.get("b138")!=="0"){b.custom=true;continue;}// b138.js 가 컴퓨터연구소(석재 패널 띠창, 둥근 파란 유리 계단탑, 캐노피, 옥상 퍼골라)로 따로 짓는다(b.p, b.door 그대로)
     if(b.dong==="151"&&window.MoA&&!MoA.off){b.custom=true;continue;}// moa.js 가 미술관 MoA(경사에 뜬 U글라스 상자, 코어, 유리 로비)로 따로 짓는다. 충돌, 길찾기 외곽(b.p)은 그대로
     if(b.dong==="60"&&window.AdminHall&&!AdminHall.off){b.custom=true;continue;}// admin-hall.js 가 행정관(루버 격자, 두꺼운 처마, 화강석 열주, 국기 게양대)으로 따로 짓는다// sangsan.js 가 상산수리과학관(원통 타워+곡면 저층부)으로 따로 짓는다. 충돌, 길찾기 외곽(b.p)은 그대로
+    if(window.BldPlus&&!BldPlus.off&&BldPlus.owns(b)){b.custom=true;continue;}// bld-plus.js 가 남은 일반 상자(관악사 902~906, 915~917, 931~935, 201, 149, 한국경제혁신센터, 캠퍼스 밖 신림동 건물)를 따로 짓는다(b.p 그대로). 다른 전용 모듈 줄보다 뒤에 둘 것
     try{
       if(b.dong==="103"&&QS.get("kyu")!=="0"){b.custom=true;continue;}// 규장각은 kyujanggak.js 가 따로 짓는다(충돌, 길찾기, 클릭은 b.p, b.mesh 그대로)
       const pO=clean(b.p);if(pO.length<3)continue;let p=pO;

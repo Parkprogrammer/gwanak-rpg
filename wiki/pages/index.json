@@ -21,6 +21,7 @@
   ]},
   {"name": "탐험·수집", "pages": [
    {"id": "tour", "title": "여행 수첩", "icon": "🧭"},
+   {"id": "explore", "title": "관악 탐험", "icon": "🗺️"},
    {"id": "legends", "title": "도시전설", "icon": "🌙"},
    {"id": "eggs", "title": "이스터에그 힌트", "icon": "🥚"}
   ]},

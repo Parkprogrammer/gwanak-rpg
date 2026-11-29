@@ -193,6 +193,7 @@ let lastCell=null,tickT=0,ready=false;
 function frame(){if(!ready||!R.started)return;const P=G.P;const now=performance.now();animate(now/1000);
   if(!P.inside){const [ix,iz]=cellOf(P.x,P.z);const k=ck(ix,iz);if(k!==lastCell){lastCell=k;if(reach.has(k)&&!cellSet.has(k)){cellSet.add(k);if(!P.riding)xp(1);}}}
   if(now-tickT<450)return;tickT=now;detector();
+  for(const m of meshes){const u=m.userData;if(u.k!=="frag")m.visible=Math.hypot(m.position.x-P.x,m.position.z-P.z)<420;} // 성능: 멀리 있는 표식은 그리지 않는다
   if(!P.inside&&!P.riding&&$("card").hidden)for(const v of VISTA)if(!S.vista.includes(v.id)&&near(v.c,13)){onVista(v);break;}
   huntTick();fogRewards();checkRank();if(now-saveT>15000){saveT=now;save();}}
 function addUI(){const btns=document.querySelector("#hud .btns");if(btns&&!$("exBtn")){const b=document.createElement("button");b.type="button";b.id="exBtn";b.textContent="🧭 탐험";b.title="탐험 수첩";b.onclick=()=>{if(ready)book();};btns.appendChild(b);}

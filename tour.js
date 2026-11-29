@@ -327,10 +327,10 @@ function streakNow(){const s=S.streak;return s.last===today()||s.last===yday()?s
 
 /* ───────── 비컨 (다가가면 찍히는 명소 표시) ───────── */
 const BEAC=[];let beamG=null,ringG=null;
-function buildBeacons(){beamG=new THREE.CylinderGeometry(1.1,1.6,46,10,1,true);ringG=new THREE.TorusGeometry(3.2,0.28,6,28);
+function buildBeacons(){beamG=new THREE.CylinderGeometry(0.7,1.1,24,10,1,true);ringG=new THREE.TorusGeometry(3.2,0.28,6,28);
   for(const L of LM){const q=POS[L.id];if(!q)continue;const col=new THREE.Color(CATC[L.cat]||"#f0b33a");
     const grp=new THREE.Group();grp.userData.tourHide=true;
-    const beam=new THREE.Mesh(beamG,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.28,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false}));beam.position.y=23;grp.add(beam);
+    const beam=new THREE.Mesh(beamG,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.28,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false}));beam.position.y=12;grp.add(beam);// 빛기둥은 낮고 흐리게, 가까울 때만(QA: 한 화면에 4~6개라 산만)
     const ring=new THREE.Mesh(ringG,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.85}));ring.rotation.x=Math.PI/2;ring.position.y=0.6;grp.add(ring);
     const lab=G.makeLabel(RARE[L.rare]+" "+L.name);lab.scale.multiplyScalar(0.55);if(q.b&&lab.material)lab.material.depthTest=true;/* 건물 위 명소 글씨판도 건물 이름표처럼 앞 건물 벽에 가려지게 */lab.position.y=(q.b?Math.max(8,q.b.top-G.hAt(q.c[0],q.c[1])):6)+(q.b?1.4:4);/* 건물 위 명소 글씨판은 건물 이름표(지붕+5m) 아래로, 겹치지 않게 */grp.add(lab);
     grp.position.set(q.c[0],G.hAt(q.c[0],q.c[1]),q.c[1]);
@@ -338,8 +338,8 @@ function buildBeacons(){beamG=new THREE.CylinderGeometry(1.1,1.6,46,10,1,true);r
 function beaconStep(now){const p=P(),nx=nextStop(),photo=document.body.classList.contains("tour-photo");
   for(const b of BEAC){const got=!!S.stamps[b.L.id],d=distTo(b.L.id),isNx=nx&&nx.id===b.L.id;
     const show=!photo&&!G.SM.on&&(isNx||(!got&&d<520)||isTodayLM(b.L.id)&&d<900);b.grp.visible=show;if(!show)continue;
-    const pulse=0.5+0.5*Math.sin(now/400+b.L.id.length);b.beam.material.opacity=(isNx?0.42:0.22)+pulse*0.08;b.beam.scale.set(isNx?1.6:1,1,isNx?1.6:1);
-    b.ring.rotation.z=now/900;b.ring.scale.setScalar(1+pulse*0.15);b.lab.visible=d<(isNx?400:180);}}
+    const pulse=0.5+0.5*Math.sin(now/400+b.L.id.length);b.beam.visible=isNx||d<60;b.beam.material.opacity=(isNx?0.3:0.16)+pulse*0.06;b.beam.scale.set(isNx?1.6:1,1,isNx?1.6:1);
+    b.ring.rotation.z=now/900;b.ring.scale.setScalar(1+pulse*0.15);b.lab.visible=d<(isNx?400:180)&&!(window.Landmarks&&Landmarks.labelNear&&Landmarks.labelNear(b.grp.position.x,b.grp.position.z,20));}}// 20m 안에 랜드마크 글씨판이 떠 있으면 그쪽 하나만
 
 /* ───────── 구간 기록 + 고스트 ───────── */
 const SEG={arm:null,run:null,ghost:null,gm:null};

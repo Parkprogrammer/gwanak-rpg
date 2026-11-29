@@ -76,8 +76,8 @@ const cv=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;r
 let sd=7;const rnd=()=>{sd=(sd*16807)%2147483647;return (sd-1)/2147483646;};
 const srgb=t=>{t.colorSpace=T.SRGBColorSpace||t.colorSpace;t.anisotropy=8;return t;};
 // 판석 512px = 4m: 0.5×1.0m 엇갈림 쌓기, 아주 밝은 회백색 차이, 줄눈
-const PAVE=(()=>{const [c,g]=cv(512,512);g.fillStyle="#b4b0a8";// 한낮에 하얗게 날아가 보여(QA 2026-11-29) 화강석 판을 조금 어둡게 g.fillRect(0,0,512,512);
-  for(let r=0;r<8;r++){const off=(r%2)*64;for(let k=-1;k<5;k++){const x=k*128+off,y=r*64;const v=208+Math.floor(rnd()*16),w=v-2-Math.floor(rnd()*3);
+const PAVE=(()=>{const [c,g]=cv(512,512);g.fillStyle="#aaa69e";// 한낮에 하얗게 날아가 보여(QA 2026-11-29) 화강석 판을 조금 어둡게 g.fillRect(0,0,512,512);
+  for(let r=0;r<8;r++){const off=(r%2)*64;for(let k=-1;k<5;k++){const x=k*128+off,y=r*64;const v=198+Math.floor(rnd()*16),w=v-2-Math.floor(rnd()*3);
     g.fillStyle=`rgb(${v},${v-1},${w})`;g.fillRect(x+1,y+1,126,62);
     for(let i=0;i<40;i++){const a=rnd()*0.05;g.fillStyle=`rgba(120,115,105,${a})`;g.fillRect(x+1+rnd()*124,y+1+rnd()*60,2,2);}}}
   g.fillStyle="rgba(150,146,138,0.35)";g.fillRect(0,0,512,2);// 4m마다 가로 줄
@@ -120,7 +120,7 @@ const RECT={mark:[0,0,2048,1440],wall:[0,1440,2048,96],leaf:[0,1536,512,256],t1:
 const ruv=(r,s,t)=>[(r[0]+s*r[2])/AS,1-(r[1]+(1-t)*r[3])/AS];// s 오른쪽, t 위쪽(0~1)
 
 /* ── 재질 5개 ── */
-const mDeck=new T.MeshStandardMaterial({map:PAVE,roughness:0.86,metalness:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
+const mDeck=new T.MeshStandardMaterial({map:PAVE,color:0xd2d0cb,roughness:0.86,metalness:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
 const mDecal=new T.MeshStandardMaterial({map:ATL,side:T.DoubleSide,transparent:true,depthWrite:false,roughness:0.8,metalness:0,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8});
 const mSteel=new T.MeshStandardMaterial({map:RIVET,color:0xc9cdd1,roughness:0.48,metalness:0.3,emissive:0x1e2124});
 const mProp=new T.MeshStandardMaterial({vertexColors:true,roughness:0.72,metalness:0.08});
@@ -231,8 +231,8 @@ for(let it=0;it<2;it++){const o=[WALL[0]];for(let i=0;i<WALL.length-1;i++){const
   for(let i=0;i<WALL.length-1;i++){const a=WALL[i],c=WALL[i+1],L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L<0.05)continue;const tx=(c[0]-a[0])/L,tz=(c[1]-a[1])/L;
     let nx=-tz,nz=tx;const mx=(a[0]+c[0])/2,mz=(a[1]+c[1])/2;if(pip(mx+nx*0.8,mz+nz*0.8,GP)){nx=-nx;nz=-nz;}// 바깥쪽
     const top=Math.max(deckY(a[0],a[1]),deckY(c[0],c[1]))+UP;const bot=Math.min(gH(a[0]+nx*1.5,a[1]+nz*1.5),gH(c[0]+nx*1.5,c[1]+nz*1.5),gH(mx,mz))-0.6;
-    const h=top-bot,cxw=mx+nx*TH/2,czw=mz+nz*TH/2;box(pb,"#e6e4de",cxw,bot+h/2,czw,L+0.06,h,TH,Math.atan2(tx,tz)+Math.PI/2);
-    box(pb,"#f1efea",cxw,top+0.03,czw,L+0.06,0.06,TH+0.06,Math.atan2(tx,tz)+Math.PI/2);
+    const h=top-bot,cxw=mx+nx*TH/2,czw=mz+nz*TH/2;box(pb,"#cbc8c0",cxw,bot+h/2,czw,L+0.06,h,TH,Math.atan2(tx,tz)+Math.PI/2);
+    box(pb,"#d9d6cf",cxw,top+0.03,czw,L+0.06,0.06,TH+0.06,Math.atan2(tx,tz)+Math.PI/2);
     wallLen+=L;
     // 음각 글씨: 북쪽 끝에서 약 14m 떨어진 바깥면(동쪽을 봄), 한 번만
     if(!textDone&&mz<-513&&mz>-517){textDone=true;const W=7.2,Hh=0.45;const fx=mx+nx*(TH+0.012),fz=mz+nz*(TH+0.012),fy=top-0.32;

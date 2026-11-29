@@ -12,11 +12,11 @@ await p.evaluate(()=>{__g.closeCard&&__g.closeCard();try{GameMenu.hideTitle&&Gam
 ok('처음엔 역할 기본 차림',await p.evaluate(()=>!Custom.S.on&&Custom.pub()===null));
 await p.evaluate(()=>Custom.open());await p.waitForTimeout(500);
 ok('옷장 열림',await p.evaluate(()=>Custom.isOpen&&!!document.querySelector('#cz-prev canvas')));
-await p.click('#cz [data-tab="wear"]');await p.click('#cz [data-k="fit"][data-v="varsity"]');await p.click('#cz [data-k="top"][data-v="#e71d36"]');
+await p.click('#cz [data-tab="fit"]');await p.click('#cz [data-k="fit"][data-v="varsity"]');await p.click('#cz [data-k="top"][data-v="#e71d36"]');
 ok('과잠, 빨강 적용',await p.evaluate(()=>Custom.S.on&&Custom.S.fit==='varsity'&&Custom.S.top==='#e71d36'&&!!__g.P.obj.userData.model));
-await p.click('#cz [data-tab="acc"]');await p.click('#cz [data-k="hat"][data-v="gradcap"]');
-ok('학사모는 잠김(레벨 10)',await p.evaluate(()=>Custom.S.hat!=='gradcap'&&/레벨 10/.test(document.getElementById('cz-note').textContent)));
-await p.click('#cz [data-k="hat"][data-v="beanie"]');await p.click('#cz [data-tab="item"]');await p.click('#cz [data-k="hand"][data-v="tumbler"]');
+await p.click('#cz [data-tab="hat"]');await p.click('#cz [data-k="hat"][data-v="gradcap"]');
+ok('학사모는 잠김(레벨 10), 입어 보기만',await p.evaluate(()=>Custom.S.hat!=='gradcap'&&/레벨 10/.test(document.getElementById('cz-note').textContent)&&document.getElementById('cz-try').classList.contains('on')));
+await p.click('#cz [data-k="hat"][data-v="beanie"]');await p.click('#cz [data-tab="hand"]');await p.click('#cz [data-k="hand"][data-v="tumbler"]');
 ok('비니, 텀블러 적용',await p.evaluate(()=>Custom.S.hat==='beanie'&&Custom.S.hand==='tumbler'));
 await p.screenshot({path:OUT+'/custom-panel.png'});
 await p.click('#cz [data-tab="pre"]');await p.click('#cz [data-pre="exam"]');
@@ -32,11 +32,11 @@ ok('전부 해금 시 학사모',await p.evaluate(()=>Custom.S.hat==='gradcap'&&
 ok('저장됨',await p.evaluate(()=>JSON.parse(localStorage.getItem('gwanak-custom-v1')).fit==='blazer'));
 // 모든 항목이 오류 없이 만들어지는지, 옷장 칸
 const built=await p.evaluate(()=>{let n=0;const bad=[];for(const k of Object.keys(Custom.OPTS))for(const [v] of Custom.OPTS[k]){try{const l=Object.assign({kind:'c'},{[k]:v});const m=Custom.avatar(l);if(!m)bad.push(v);else{n++;ASSETS.forget(m);m.traverse(o=>{if(o.isMesh)o.geometry.dispose();});}}catch(e){bad.push(v+':'+e.message);}}return {n,bad};});
-ok('모든 항목 만들기',built.bad.length===0&&built.n>90,built.n+'개 '+built.bad.join(','));
-ok('항목 수',await p.evaluate(()=>Custom.count()>=95),String(await p.evaluate(()=>Custom.count())));
+ok('모든 항목 만들기',built.bad.length===0&&built.n>160,built.n+'개 '+built.bad.join(','));
+ok('항목 수(새 꾸미기 포함)',await p.evaluate(()=>Custom.count()>=170),String(await p.evaluate(()=>Custom.count())));
 await p.evaluate(()=>{Custom.preset('winter');Custom.set('pet','petpigeon');Custom.set('fx','fxnote');Custom.set('w',1.15);Custom.keep(0);Custom.preset('eng');Custom.wear(0);});
 ok('옷장 칸 저장, 꺼내 입기',await p.evaluate(()=>Custom.S.fit==='padding'&&Custom.S.pet==='petpigeon'&&Custom.S.w===1.15&&Custom.pub().fx==='fxnote'));
-await p.evaluate(()=>Custom.open());await p.click('#cz [data-tab="pal"]');await p.waitForTimeout(700);await p.screenshot({path:OUT+'/custom-pal.png'});await p.evaluate(()=>Custom.close());
+await p.evaluate(()=>Custom.open());await p.click('#cz [data-tab="pet"]');await p.waitForTimeout(700);await p.screenshot({path:OUT+'/custom-pal.png'});await p.evaluate(()=>Custom.close());
 await p.evaluate(()=>{Custom.random();Custom.reset();});
 ok('기본 차림으로 되돌리기',await p.evaluate(()=>!Custom.S.on&&Custom.pub()===null));
 // 가까이서 한 장: 프리셋 입고 카메라 앞

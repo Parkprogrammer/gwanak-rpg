@@ -28,6 +28,8 @@ function merge(parts){let n=0;for(const p of parts)n+=p.attributes.position.coun
   for(const p of parts){pos.set(p.attributes.position.array,o*3);nor.set(p.attributes.normal.array,o*3);cc.set(p.attributes.color.array,o*3);o+=p.attributes.position.count;p.dispose();}
   const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(pos,3));g.setAttribute("normal",new T.BufferAttribute(nor,3));g.setAttribute("color",new T.BufferAttribute(cc,3));
   g.computeBoundingSphere();return g;}
+/* 꾸미기 확장 고리 (cosmetics.js): body(ex,parts,H) 몸에 붙는 소품(따로 한 메시로 합쳐 먼 거리에서 숨김), arm(ex,parts,right,H), leg(ex,parts,sx,H) 참이면 기본 신발을 그리지 않음, sleeve(ex,H) 소매 색 */
+const HOOKS={body:[],arm:[],leg:[],sleeve:[]};
 const BOX=new T.BoxGeometry(1,1,1),CYL=new T.CylinderGeometry(0.5,0.5,1,8),CYL6=new T.CylinderGeometry(0.5,0.5,1,6),ICO=new T.IcosahedronGeometry(0.5,1),CONE=new T.ConeGeometry(0.5,1,8),SPH=new T.SphereGeometry(0.5,8,6);
 const box=(c,x,y,z,w,h,d,rx=0,ry=0,rz=0)=>part(BOX,c,x,y,z,rx,ry,rz,w,h,d);
 const cyl=(c,x,y,z,r,h,rx=0,ry=0,rz=0,g=CYL)=>part(g,c,x,y,z,rx,ry,rz,r*2,h,r*2);
@@ -166,15 +168,19 @@ function buildPerson(kind,opt={}){
   if(ex.has("fxq"))body.push(part(new T.TorusGeometry(0.06,0.02,6,12,4.4),"#f0b33a",0,2.1,0,0,0,-0.6,1,1,1),box("#f0b33a",0,2.02,0,0.03,0.05,0.03),box("#f0b33a",0,1.95,0,0.035,0.035,0.035));
   if(ex.has("fxfire"))body.push(part(CONE,"#ff9f1c",0,2.03,0,0,0,0,0.12,0.2,0.12),part(CONE,"#ffd54a",0,2.0,0,0,0,0,0.07,0.12,0.07));
   if(ex.has("fxbook"))body.push(box("#3b5b8a",0,1.95,0,0.22,0.04,0.16),box("#8b1e2d",0.01,1.99,0,0.2,0.04,0.15),box("#5a8f4e",-0.01,2.03,0,0.18,0.04,0.14));}
+  // 꾸미기 확장(cosmetics.js): 소품은 몸통과 따로 한 메시로 합친다(먼 거리, 휴대폰에서 숨기기 쉽게)
+  const H={T,box,cyl,part,ICO,CONE,SPH,BOX,CYL,CYL6,skin,hair,top,bot,shoe,ex,opt,lite:!!opt.lite,hc:opt.hatc||"#7a1f2a",pc:opt.packc||"#3b4a6b",ac:opt.accc||"#e9776b",hd:opt.handc||opt.accc||"#e9776b",pt:opt.petc||"#f3a64a",fc:opt.facec||"#111111",fxc:opt.fxc||"#ffd54a"};
+  const accP=[];for(const f of HOOKS.body){try{f(ex,accP,H);}catch(e){}}
   // 다리 (엉덩이 기준 y=0.86)
   const bare=ex.has("shorts")||ex.has("skirt"),boots=ex.has("boots"),slip=ex.has("slipper");
   const leg=(sx)=>{const ps=bare?[box(bot,0,-0.17,0,0.18,0.34,0.2),box(skin,0,-0.57,0,0.13,0.46,0.14)]:[box(bot,0,-0.4,0,0.17,0.8,0.19)];
     if(ex.has("jogger"))ps.push(box("#f2f2f2",sx*0.088,-0.4,0,0.006,0.8,0.05));
     if(boots)ps.push(box(shoe,0,-0.68,0.01,0.19,0.3,0.22));
     if(slip)ps.push(box(shoe,0,-0.845,0.05,0.18,0.03,0.28),box(shoe,0,-0.8,0.1,0.18,0.04,0.1),box(skin,0,-0.8,0.0,0.13,0.06,0.16));
-    else ps.push(box(shoe,0,-0.82,0.04,0.18,0.08,0.28));return merge(ps);};
+    else{let own=false;for(const f of HOOKS.leg){try{own=f(ex,ps,sx,H)||own;}catch(e){}}if(!own)ps.push(box(shoe,0,-0.82,0.04,0.18,0.08,0.28));}return merge(ps);};
   // 팔 (어깨 기준 y=1.4)
-  const sleeve=opt.sleeve||(ex.has("varsity")||ex.has("labcoat")?"#f4f4f0":ex.has("raincoat")?(opt.accc||"#f2c94c"):ex.has("trench")?"#c8ad7f":ex.has("cardigan")?(opt.accc||"#e9776b"):top);
+  let hs=null;for(const f of HOOKS.sleeve){try{hs=f(ex,H)||hs;}catch(e){}}
+  const sleeve=opt.sleeve||hs||(ex.has("varsity")||ex.has("labcoat")?"#f4f4f0":ex.has("raincoat")?(opt.accc||"#f2c94c"):ex.has("trench")?"#c8ad7f":ex.has("cardigan")?(opt.accc||"#e9776b"):top);
   const arm=(right)=>{const ps=ex.has("shortsl")?[box(sleeve,0,-0.1,0,0.125,0.22,0.135),box(skin,0,-0.36,0.005,0.1,0.32,0.105),box(skin,0,-0.53,0.01,0.1,0.14,0.1)]:[box(sleeve,0,-0.22,0,0.12,0.46,0.13),box(skin,0,-0.53,0.01,0.1,0.14,0.1)];
     if(right&&ex.has("phone"))ps.push(box("#1c1f24",0,-0.6,0.075,0.075,0.14,0.02),box("#5ec2b0",0,-0.6,0.086,0.06,0.11,0.004));
     if(right&&ex.has("iced"))ps.push(cyl("#e8f3f7",0,-0.62,0.08,0.045,0.14),cyl("#6b3f26",0,-0.645,0.08,0.042,0.08),cyl("#5ec2b0",0.01,-0.51,0.08,0.006,0.1));
@@ -196,15 +202,17 @@ function buildPerson(kind,opt={}){
     if(!right&&ex.has("shopbag"))ps.push(box("#f3efe6",0,-0.72,0.02,0.05,0.26,0.24),box("#e9776b",-0.027,-0.72,0.02,0.002,0.08,0.08));
     if(!right&&ex.has("laptop"))ps.push(box("#b8bcc4",-0.03,-0.4,0.06,0.03,0.24,0.34));
     if(right&&ex.has("megaphone"))ps.push(part(CONE,"#f2f2f2",0,-0.6,0.18,Math.PI/2,0,0,0.16,0.26,0.16));
+    for(const f of HOOKS.arm){try{f(ex,ps,right,H);}catch(e){}}
     if(ex.has("poles"))ps.push(cyl("#9aa3ad",0,-0.95,0.12,0.012,0.95,0.12,0,0),cyl("#222",0,-0.55,0.06,0.025,0.12));
     return merge(ps);};
   const g=new T.Group();
   const torso=new T.Mesh(merge(body),MAT);torso.castShadow=true;g.add(torso);
+  let acc=null;if(accP.length){acc=new T.Mesh(merge(accP),MAT);acc.castShadow=false;torso.add(acc);}
   const mk=(geo,x,y)=>{const piv=new T.Group();piv.position.set(x,y,0);const m=new T.Mesh(geo,MAT);m.castShadow=true;piv.add(m);g.add(piv);return piv;};
   const lL=mk(leg(-1),-0.1,0.86),lR=mk(leg(1),0.1,0.86),aL=mk(arm(false),-0.29,1.4),aR=mk(arm(true),0.29,1.4);
   aL.rotation.z=-0.08;aR.rotation.z=0.08;
   {const wd=opt.w||1;g.scale.set(1.12*sh*wd,1.12*sh,1.12*sh*wd);}
-  g.userData.rig={lL,lR,aL,aR,torso,ph:rnd()*6.28,lx:null,lz:null,amp:0,kind};
+  g.userData.rig={lL,lR,aL,aR,torso,acc,ph:rnd()*6.28,lx:null,lz:null,amp:0,kind};
   RIGS.add(g);return g;}
 
 /* ───────── 걷기 애니메이션 + LOD ───────── */
@@ -217,6 +225,7 @@ function animate(dt,cam){
     const d=cam?wp.distanceTo(cam.position):0;
     const near=d<140;const limbs=[r.lL,r.lR,r.aL,r.aR];
     for(const l of limbs)l.visible=near;r.torso.castShadow=d<90;
+    if(r.acc)r.acc.visible=d<(ACC_FAR.v);
     if(!near)continue;
     const mv=r.lx===null?0:Math.hypot(wp.x-r.lx,wp.z-r.lz);r.lx=wp.x;r.lz=wp.z;
     const spd=dt>0?mv/dt:0;const target=spd>0.3&&spd<400?Math.min(1,spd/2.2):0;r.amp+=(target-r.amp)*Math.min(1,dt*8);
@@ -225,6 +234,8 @@ function animate(dt,cam){
     r.torso.position.y=Math.abs(Math.cos(r.ph))*0.04*r.amp;}
 }
 const tmpV=new T.Vector3();
+/* 꾸미기 소품 메시를 보이는 거리: 데스크톱 70m, 품질 '낮음'(휴대폰) 35m */
+const ACC_FAR={get v(){try{return window.GFX&&GFX.tier==="low"?35:70;}catch(e){return 70;}}};
 
 /* ───────── 셔틀버스 ───────── */
 function busSignTex(text){const c=document.createElement("canvas");c.width=256;c.height=48;const x=c.getContext("2d");x.fillStyle="#111";x.fillRect(0,0,256,48);x.fillStyle="#ffb347";x.font="bold 30px 'IBM Plex Sans KR',sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(text,128,25);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace||t.colorSpace;return t;}
@@ -348,6 +359,7 @@ async function loadGLBs(){
 /* ───────── 게임에 붙이기 ───────── */
 const API=window.ASSETS={looks:LOOKS,makePerson:buildPerson,buildBus,buildGate,buildCat,buildCar,buildScooter,buildShelter,props:{vendGeo,rackGeo,binGeo,benchGeo,lampGeo},ready:false,stats:{}};
 API.forget=g=>{RIGS.delete(g);}; // 게임 밖(미리 보기)에서 쓰는 모델은 걷기, LOD 대상에서 뺀다
+API.hooks=HOOKS;
 function swapBody(obj,kind,opt){ // n.obj 그룹 안의 기본 몸통, 머리 메시를 바꾼다 (말풍선, 점, 링은 유지)
   const old=obj.children.filter(c=>c.isMesh&&(c.geometry.type==="CylinderGeometry"||c.geometry.type==="SphereGeometry")&&c.position.y>0.3&&c.position.y<1.6);
   for(const o of old)obj.remove(o);

@@ -380,6 +380,7 @@ function run(G){
   for(const b of B){
     if(b.name==="버들골 풍산마당"&&!(window.Pungsan&&Pungsan.off))continue;// pungsan.js 가 원형극장·금속 셸로 따로 짓는다
     if(b.dong==="129"&&window.Sangsan&&!Sangsan.off)continue;// sangsan.js 가 상산수리과학관(원통 타워+곡면 저층부)으로 따로 짓는다. 충돌, 길찾기 외곽(b.p)은 그대로
+    if((b.dong==="62"||b.dong==="62-1")&&QS.get("clib")!=="0")continue;// central-library.js 가 중앙도서관 본관, 관정관을 따로 짓는다
     try{
       if(b.dong==="103"&&QS.get("kyu")!=="0")continue;// 규장각은 kyujanggak.js 가 따로 짓는다(충돌, 길찾기, 클릭은 b.p, b.mesh 그대로)
       const pO=clean(b.p);if(pO.length<3)continue;let p=pO;

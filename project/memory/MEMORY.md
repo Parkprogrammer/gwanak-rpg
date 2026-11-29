@@ -72,3 +72,4 @@
 - [gwanak-zone-match](gwanak-zone-match.md) — 구역 사진 대조 zone-match.js(?zm=0): 서울대 사진갤러리 등 공개 사진으로 자하연, 사회대, 버들골, 관악사, 942 앞 조경을 맞추고 facades.json 외벽(1, 2, 16, 10-1, 223, 72, 74, 관악사) 교체, 사진 목록 project/docs/zone-photos.md
 - [gwanak-b75](gwanak-b75.md): 75동 융합관, 75-1동 제3식당 절차 모델 b75.js, 근거와 남은 확인
 - [gwanak-b500](gwanak-b500.md) — 자연대 500동 단지 절차 모델 b500.js: 묶음 판정, 배치 해석(추정), 풋살장, 그리기 호출 6, 남은 확인
+- [gwanak-grow](gwanak-grow.md) — 성장 심화 rpg-grow.js(window.Grow): 행동 솜씨 5가지, 잠과 컨디션, 인연 약속과 ♥5 혜택, 금요일 시험(학점), 7일 회고와 다짐, 사건 카드 솜씨 선택지

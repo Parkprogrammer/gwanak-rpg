@@ -605,7 +605,7 @@ JOB.rotc={start(){const b=rotcB();const c=door(b)||[275.9,591.1];moveTo([c[0]+4,
    수업(실제 2026-1 강좌명): 불교, 명상 → 스님 / 기독교, 성서, 종교학, 상담 → 목사 / 군사학, 안보 → 학군단. 시간표에 있으면 출석, 없으면 그 시간 그 건물에서 청강. */
 const CRS={bud:/불교|명상과 수행/,faithC:/기독교|성서|종교학의 이해|세계종교|인간과 종교|상담과 생활지도|생활지도 및 상담/,mil:/군사학|안보론/};/*i18n-skip*/
 const CRSN={bud:L("스님","Monk"),faithC:L("목사","Pastor"),mil:L("학군 사관후보생","ROTC Cadet")};
-function courseTick(){for(const c of (G.P.classes||[])){if(c._jx||!(c.st==="done"||c.st==="late"))continue;c._jx=1;for(const k in CRS)if(CRS[k].test(c.name||"")){Z.meta[k]=(Z.meta[k]||0)+1;}}}
+function courseTick(){for(const c of (G.P.classes||[])){if(c._jx||!(c.st==="done"||c.st==="late"))continue;c._jx=1;Z.meta.att=(Z.meta.att||0)+1;for(const k in CRS)if(CRS[k].test(c.name||"")){Z.meta[k]=(Z.meta[k]||0)+1;}}}
 function auditBtns(b){const w=T(()=>G.wday(),-1),h=H();const ad=Z.meta.ad||(Z.meta.ad={});
   for(const c of (G.COURSES||[])){let k=null;for(const kk in CRS)if(CRS[kk].test(c.name)){k=kk;break;}if(!k)continue;
     for(const x of (c.slots||[])){if(x.d!==w||x.b!==b||h<x.s/60-0.5||h>x.e/60)continue;const key=c.code+":"+day();if(ad[key])continue;
@@ -669,6 +669,207 @@ function stTick(){if(!R.started)return;const S=sz();if(R.role===PRS.role&&R.lv>=
 function stBcard(b){const s=stCur();if(!s||s.k!=="do")return;const tg=tgOf(s);if(tg&&(tg.pred?tg.pred(b):tg===b))G.act(`🎖️ ${s.d}`,()=>{G.skipMinutes(s.m||30);G.cardOpen(`🎖️ ${PRS.n}`,s.d,`<p>${E(s.txt)}</p>`);G.act(L("확인","OK"),()=>{G.closeCard();stNext();},true);},true);}
 const prsBon=k=>k==="paper"&&R&&R.started&&R.role==="grad"&&T(()=>sz().prs.done,0)?0.03:0;
 
+/* ═════════ 재밌는 직업 2차: 공통 틀로 만든 열세 직업 ═════════
+   직업마다: 시작 위치, 하루 일과 셋(spot=그 자리에서 E, bld=그 건물 카드, talk=사람에게 말 걸기), 고유 능력, 전투 기술 셋, 해금 경로(경험 하나), 4단계 사다리,
+   직업 소품 하나(custom.js 옷장 항목: 그 신분이면 열리고, 처음 시작할 때 한 번 입혀 준다). */
+const PL={gate:[L("정문","Main Gate"),()=>[G.GATE[0],G.GATE[1]]],jaha:[L("자하연","Jahayeon Pond"),()=>jahaC()],budle:[L("버들골","Beodeulgol"),()=>budleC()],
+ yaksu:[L("약수정 쉼터","Yaksujeong Shelter"),()=>poiC(/^약수정$/,[-342,1446])],top:[L("능선 최고 지점","Highest point of the ridge"),()=>T(()=>PE().topPt().c,[278,1600])],jaun:[L("자운암","Jaunam Hermitage"),()=>jaunC()],
+ su:[L("학생회관","Student Center"),()=>G.SU,1],lib:[L("중앙도서관","Central Library"),()=>G.LIB,1],kyu:[L("규장각","Kyujanggak"),()=>T(()=>G.BYDONG.get("103")||G.BYDONG.get(103),null),1],
+ dorm:[L("기숙사","Dormitory"),()=>(G.DORMS||[])[0],1],food:[L("식당","Cafeteria"),()=>({pred:isFood}),1]};
+const plAt=(k,b)=>{const p=PL[k];if(!p||!p[2])return false;const t=T(p[1],null);if(!t)return false;return t.pred?t.pred(b):t===b;};
+const plC=k=>{const p=PL[k];if(!p)return null;const t=T(p[1],null);if(!t)return null;return p[2]?door(t):t;};
+L("{s} ({#}분)","{s} ({#} min)");L("{s} {#}번 하기","{s} ×{#}");L("{s}에서 보고하기","Report at {s}");L("{s}에서 일과 마무리","Wrap up the day at {s}");
+const FUN={},FUNKEYS=[];const inH=r=>!r.h||(r.h[1]>24?(H()>=r.h[0]||H()<r.h[1]-24):(H()>=r.h[0]&&H()<r.h[1]));
+function fun(id,o){FUN[id]=o;const rs=o.r;for(const r of rs)if(!FUNKEYS.includes(r.k))FUNKEYS.push(r.k);
+  ROLES[id]={name:o.n,icon:o.i,color:o.c,tag:o.tag,look:o.look,pitch:o.p,ability:o.ab,stats:o.st,main:Object.entries(o.st).sort((a,b)=>b[1]-a[1])[0][0],
+    goals:rs.map((r,i)=>[r.k,r.n,[3,3,2][i]]),sched:rs.map((r,i)=>({h:[9,13,17][i],m:0,b:PL[r.at]?PL[r.at][0]:L("캠퍼스","Campus"),what:r.n}))};
+  CATS.push({id,hand:o.hand,hi:o.i,from:PL[o.home][0],weak:o.weak,grp:o.grp||"학내",lock:o.un[0],test:o.un[1],prog:o.un[2]});
+  const [a,b,c]=rs;const sk={study:"study",INT:"study",STA:"body",CHA:"talk",LUK:"nav"}[ROLES[id].main]||"talk";
+  const pr=k=>PL[k]?PL[k][0]:"";
+  LAD[id]={b:o.lad[0],k:o.k||"luck",s:[
+   [o.lad[1],[C.my(a.k,8,a.n),C.my(b.k,3,b.n)],[go(o.home,`${pr(o.home)}에서 보고하기`),cnt(a.k,3,`${a.n} 3번 하기`)]],
+   [o.lad[2],[C.my(b.k,15,b.n),C.sk(sk,3),C.board(2)],[go(o.at2||a.at,`${pr(o.at2||a.at)}에서 보고하기`),cnt(b.k,3,`${b.n} 3번 하기`)]],
+   [o.lad[3],[C.my(c.k,20,c.n),C.titles(8)],[cnt(c.k,4,`${c.n} 4번 하기`),go("gate",`${pr("gate")}에서 보고하기`)]],
+   [o.lad[4],[C.my(a.k,100,a.n),C.bond(2),C.legend(3)],[go(o.home,`${pr(o.home)}에서 일과 마무리`),cnt(a.k,5,`${a.n} 5번 하기`),cnt(b.k,3,`${b.n} 3번 하기`)],o.cer]]};
+  SIG[id]=[SKX(id.slice(0,4)+"_a",o.sk[0],L("전투: 주 능력치×5 피해","Battle: main stat ×5 damage"),1,[],"active",12,{dmg:()=>stat(ROLES[id].main)*5}),
+   SKX(id.slice(0,4)+"_b",o.sk[1],L("전투: 체력 30 회복","Battle: recover 30 stamina"),2,[id.slice(0,4)+"_a"],"active",14,{heal:30}),
+   SKX(id.slice(0,4)+"_c",o.sk[2],L("전투: 상대 공격력 30% 감소 (3턴)","Battle: enemy attack −30% (3 turns)"),3,[id.slice(0,4)+"_b"],"active",14,{fx:{weak:3}})];
+  const rDone=r=>{const s=my();const dd=s["_d_"+r.k]||0;return r.per&&(s["d_"+r.k]===day()&&dd>=r.per);};
+  const doR=(r,b)=>{const s=my();if(!inH(r))return G.toast(L("지금은 할 수 없는 시간이에요","Not the right time for this"));
+    if(s["d_"+r.k]!==day()){s["d_"+r.k]=day();s["_d_"+r.k]=0;}if(r.per&&s["_d_"+r.k]>=r.per)return G.toast(L("오늘은 여기까지. 내일 다시","That's it for today. Again tomorrow"));
+    s["_d_"+r.k]++;s[r.k]=(s[r.k]||0)+1;G.skipMinutes(r.m||20);if(r.cost)A.st(-r.cost);gr(r.money?"work":"social","jobsext:"+id+":"+r.k,{xp:r.xp||12,rep:r.rep||0,money:r.money||0,why:r.n});
+    if(r.fx)T(()=>r.fx(s));G.toast(`${r.e} ${pk(r.t)}`);if(b)G.renderBuildingCard(b);};
+  const lbl=r=>`${r.e} ${r.n} (${r.m||20}분)`;
+  JOB[id]={start(){const c=plC(o.home)||[G.GATE[0],G.GATE[1]];moveTo([c[0]+4,c[1]+4]);setJobQuest(`${o.i} ${a.n}`,c,pr(o.home));
+     const C2=window.Custom;if(C2&&C2.set&&!my()._prop){my()._prop=1;T(()=>C2.set(o.prop[0],o.prop[1]));}},
+   tip(){return o.tip;},rows(){const s=my();return rs.map(r=>[r.n,s[r.k]||0]);},goal(k){return my()[k]||0;},intro(){return `<p>${E(o.intro)}</p>`;},
+   act(){for(const r of rs){if(r.w!=="spot")continue;const c=plC(r.at);if(near(c,r.rad||30)&&!rDone(r)&&inH(r))return [lbl(r),()=>doR(r)];}return null;},
+   bcard(b){for(const r of rs)if(r.w==="bld"&&plAt(r.at,b)&&!rDone(r))G.act(lbl(r),()=>doR(r,b));},
+   talk(t){for(const r of rs){if(r.w!=="talk"||(r.arch&&!r.arch.test(t.arch||""))||t["_jx"+r.k]===day()||rDone(r))continue;G.act(lbl(r),()=>{t["_jx"+r.k]=day();doR(r);T(()=>RPGLife.addFr(t,15));});}},
+   day(){return rs.map(r=>[`${r.e} ${r.n} (${r.w==="talk"?L("사람에게 말 걸기","talk to people"):pr(r.at)})`,rDone(r)]);},
+   abil:[`${o.abil[0]} (MP ${o.abil[1]})`,()=>{const s=my();if(s.abT!=null&&G.t-s.abT<60&&G.t>=s.abT)return G.toast(L("고유 능력은 게임 시간 1시간에 한 번","Unique ability once per game hour"));if(window.Vitals&&!Vitals.spendMP(o.abil[1],o.abil[0]))return;s.abT=G.t;T(()=>o.abil[2](s));G.toast(o.abil[3]);}]};
+  PROPS[id]=o.prop;}
+const PROPS={};
+const R_=(w,at,k,e,n,m,t,x)=>Object.assign({w,at,k,e,n,m,t,per:1},x||{});
+const lvAny=()=>T(()=>X._ids.J.meta.maxLv,1),jm=k=>T(()=>X._ids.J.meta[k],0)||0,metNow=()=>T(()=>G.npcs.reduce((a,x)=>a+(x.met?1:0),0),0);
+fun("clicker",{n:L("광클의 달인","Click Master"),i:"⌨️",c:"#4a6fa5",tag:L("광클","Clicker"),look:"fresh",home:"lib",k:"study",hand:L("손때 묻은 키보드","A well-worn keyboard"),
+ p:L("수강신청 날의 손가락. 매크로 없이 손으로만, 공정하게 연습합니다. 도서관 PC로 모의 연습을 하고, 시간표를 같이 짜 주고, 헤매는 새내기에게 요령을 알려 주세요.","Fingers built for registration day. Practice fairly, by hand only, no macros. Run mock drills on library PCs, help plan timetables, and teach lost freshmen the ropes."),
+ ab:L("모의 연습, 시간표 상담, 요령 전수, 광클 집중","Mock drills, timetable help, passing on tips, click focus"),st:{STA:3,INT:5,CHA:3,LUK:4},weak:L("서버는 내 편이 아니다, 손목","the server isn't on your side, wrists"),
+ r:[R_("bld","lib","drill","⌨️",L("수강신청 모의 연습","Mock registration drill"),20,[L("새로고침 없이 정각에 눌렀다. 모의 서버 기준 0.3초.","Pressed right on the hour without refreshing. 0.3 seconds on the mock server."),L("장바구니 순서를 바꿨더니 한 번에 다 들어갔다.","Reordering the cart got everything in at once.")],{per:3}),
+  R_("bld","su","plan","🗓️",L("시간표 짜기 상담","Timetable planning help"),30,[L("공강 하루를 만들어 줬다. 상대가 박수를 쳤다.","You carved out a free day. They applauded."),L("1교시 넷을 둘로 줄였다. 생명을 구했다.","Cut four 9 AM classes down to two. A life saved.")],{rep:1}),
+  R_("talk",null,"tip","💡",L("새내기에게 요령 알려 주기","Teach a freshman the tricks"),10,[L("\"정정 기간을 노려요. 빈자리는 꼭 나요.\"","\"Aim for the add/drop period. Seats always open up.\""),L("\"관심 강좌 순서가 반이에요.\"","\"Half of it is the order of your saved courses.\"")],{arch:/fresh|senior|club/,per:3})],
+ abil:[L("⌨️ 광클 집중","⌨️ Click focus"),10,s=>{T(()=>Vitals.restoreMP(5,null));A.st(10);},L("손가락을 풀고 숨을 골랐다. 체력 +10","You loosened your fingers and steadied your breath. +10 stamina")],sk:[L("정각 클릭","On-the-Hour Click"),L("손목 스트레칭","Wrist Stretch"),L("정정 기간","Add/Drop Period")],
+ un:[L("어느 신분으로든 수업 2번 출석하기","Attend class twice with any identity"),()=>(Z.meta.att||0)>=2,()=>`${Math.min(2,Z.meta.att||0)}/2`],prop:["hand","laptop"],
+ lad:[L("광클 입문자","Click Novice"),L("광클 연습생","Click Trainee"),L("시간표 장인","Timetable Artisan"),L("수강신청 코치","Registration Coach"),L("정정 기간의 전설","Legend of Add/Drop")],
+ tip:L("중앙도서관 카드에서 모의 연습(하루 세 번), 학생회관에서 시간표 상담, 새내기에게 말을 걸어 요령 알려 주기. 매크로는 쓰지 않는다.","Mock drills on the Central Library card (three a day), timetable help at the Student Center, and tips for freshmen. No macros."),
+ intro:L("수강신청 날의 공기는 시험 날보다 무겁다. 하지만 연습한 손가락은 거짓말을 하지 않는다. 오늘도 공정하게, 손으로만.","Registration day air is heavier than exam day. But practiced fingers don't lie. Fair and by hand, as always.")});
+fun("clubpres",{n:L("동아리 연합회장","Club Union President"),i:"📣",c:"#e07a5f",tag:L("연합회장","Union pres."),look:"club",home:"su",k:"luck",hand:L("동아리 연합 도장","Club union seal"),
+ p:L("학생회관의 수많은 동아리를 잇습니다. 연합 회의를 열고, 버들골에 홍보 부스를 세우고, 새내기에게 맞는 동아리를 찾아 주세요.","Connect the Student Center's many clubs. Hold union meetings, set up booths at Beodeulgol, and help freshmen find their club."),
+ ab:L("연합 회의, 홍보 부스, 가입 권유, 모두 모여","Union meetings, booths, recruiting, everyone gather"),st:{STA:3,INT:3,CHA:7,LUK:2},weak:L("회의는 늘 길어진다, 동방 배정","meetings always run long, club room allocation"),
+ r:[R_("bld","su","meet","📣",L("동아리 연합 회의","Club union meeting"),40,[L("동방 배정 안건이 30분 만에 끝났다. 기적이다.","The room allocation item ended in 30 minutes. A miracle."),L("예산표에 모두가 동의했다. 다들 놀랐다.","Everyone agreed on the budget. Everyone was surprised.")],{rep:2}),
+  R_("spot","budle","booth","🎪",L("버들골 홍보 부스","Booth at Beodeulgol"),30,[L("현수막을 달자 새내기 셋이 다가왔다.","Three freshmen came over once the banner went up."),L("사탕 한 봉지가 금방 비었다.","A bag of candy emptied fast.")]),
+  R_("talk",null,"recruit","🤝",L("동아리 찾아 주기","Help find a club"),10,[L("\"사진 좋아하면 이 동아리 어때요?\" 눈이 반짝였다.","\"If you like photos, how about this club?\" Their eyes lit up."),L("셋 중에 고르기 어렵다며 웃었다.","They laughed that picking one of three was hard.")],{arch:/fresh|club|senior/,per:3})],
+ abil:[L("📣 모두 모여","📣 Everyone gather"),10,s=>{G.P.rep+=1;},L("확성기 한 번에 사람들이 모였다. 인맥 +1","One call on the megaphone and people gathered. +1 connection")],sk:[L("안건 상정","Table the Motion"),L("간식 돌리기","Pass the Snacks"),L("만장일치","Unanimous")],
+ un:[L("동아리 하나 가입하기","Join a club"),()=>T(()=>Clubs.state().joined.length,0)>=1||!!T(()=>R.club,null),()=>`${Math.min(1,T(()=>Clubs.state().joined.length,0))}/1`],prop:["hand","megaphone"],
+ lad:[L("동아리 막내","Club Rookie"),L("동아리 회장","Club President"),L("분과 대표","Division Representative"),L("동아리 연합회장","Club Union President"),L("관악 동아리의 대부","Godparent of Gwanak Clubs")],
+ tip:L("학생회관 카드에서 연합 회의, 버들골에서 E로 홍보 부스, 새내기에게 말을 걸어 동아리 찾아 주기.","Union meetings on the Student Center card, press E at Beodeulgol for a booth, and talk to freshmen to help them find a club."),
+ intro:L("학생회관 3층 복도에는 동아리 포스터가 겹겹이 붙어 있다. 그 모든 이름을 외우는 사람, 그게 연합회장이다.","Club posters layer the Student Center's third floor. The one who knows every name: that's the union president.")});
+fun("gardener",{n:L("캠퍼스 정원사","Campus Gardener"),i:"🌷",c:"#6a994e",tag:L("정원사","Gardener"),look:"admin",home:"jaha",k:"sta",hand:L("모종삽","A trowel"),
+ p:L("관악의 계절을 가꿉니다. 자하연 화단을 손보고, 버들골 잔디를 정리하고, 정문 화분에 물을 주세요. 꽃이 피면 사진 찍는 사람이 늘어납니다.","Tend Gwanak's seasons. Care for the Jahayeon flowerbeds, tidy the Beodeulgol lawn, and water the Main Gate planters. When flowers bloom, more people stop for photos."),
+ ab:L("화단 손질, 잔디 정리, 물 주기, 흙냄새","Flowerbed care, lawn tidying, watering, the smell of soil"),st:{STA:6,INT:3,CHA:3,LUK:3},weak:L("장마, 밟힌 잔디","monsoon, trampled grass"),
+ r:[R_("spot","jaha","bed","🌷",L("자하연 화단 손질","Tend the Jahayeon flowerbeds"),30,[L("시든 꽃대를 자르고 새 모종을 심었다.","You cut spent stalks and planted new seedlings."),L("오리가 와서 구경하고 갔다.","A duck came to watch and left.")],{cost:4}),
+  R_("spot","budle","lawn","🌳",L("버들골 잔디 정리","Tidy the Beodeulgol lawn"),30,[L("돗자리 자국을 고르고 빈 곳에 씨를 뿌렸다.","You smoothed mat marks and seeded the bare spots."),L("잔디 위에 '쉬는 중' 팻말을 꽂았다.","You staked a 'Resting' sign on the grass.")],{cost:4}),
+  R_("spot","gate","water","💧",L("정문 화분 물 주기","Water the Main Gate planters"),15,[L("물뿌리개 세 번에 화분이 반짝였다.","Three cans and the planters gleamed."),L("지나가던 견학생이 꽃 이름을 물었다.","A visiting student asked the flower's name.")])],
+ abil:[L("🌱 흙냄새","🌱 Smell of soil"),10,s=>{A.st(15);T(()=>Vitals.heal(10,null));},L("손에 묻은 흙냄새에 마음이 놓인다. 체력 +15","The soil on your hands calms you. +15 stamina")],sk:[L("가지치기","Pruning"),L("새싹의 힘","Sprout Power"),L("가시 덤불","Thorn Hedge")],
+ un:[L("버들골과 자하연에 한 번씩 들르기","Visit both Beodeulgol and Jahayeon"),()=>(Z.meta.budle||0)>=1&&jm("jaha")>=1,()=>`${Z.meta.budle?1:0}/1, ${Math.min(1,jm("jaha"))}/1`],prop:["hat","straw"],
+ lad:[L("정원 보조","Garden Assistant"),L("화단 지기","Flowerbed Keeper"),L("계절 정원사","Seasonal Gardener"),L("캠퍼스 수목 반장","Campus Tree Chief"),L("관악의 사계절을 짓는 사람","Builder of Gwanak's Four Seasons")],
+ tip:L("자하연, 버들골, 정문에서 E로 일과. 하루 한 번씩.","Press E at Jahayeon, Beodeulgol, and the Main Gate for your routine. Once each a day."),
+ intro:L("새벽 이슬이 마르기 전에 물뿌리개를 채운다. 학생들은 모르지만, 꽃은 저절로 피지 않는다.","You fill the watering can before the dew dries. Students may not know it, but flowers don't bloom on their own.")});
+fun("catphoto",{n:L("길고양이 사진가","Street Cat Photographer"),i:"📷",c:"#8d6e63",tag:L("사진가","Photographer"),look:"tour",home:"jaha",k:"luck",hand:L("망원 렌즈","A telephoto lens"),
+ p:L("캠퍼스 고양이를 멀리서, 플래시 없이 찍습니다. 좋은 사진을 골라 엽서로 나누면 고양이를 아끼는 사람이 늘어납니다. 고양이가 피하면 따라가지 않는 것이 규칙.","Photograph campus cats from afar, no flash. Pick the best shots and share them as postcards, and more people will care for the cats. Rule: if a cat moves away, don't follow."),
+ ab:L("멀리서 찍기, 사진 고르기, 엽서 나눔, 기다림","Shoot from afar, pick photos, share postcards, patience"),st:{STA:3,INT:3,CHA:4,LUK:5},weak:L("고양이는 모델 계약을 하지 않았다, 역광","the cats never signed a model contract, backlight"),
+ r:[R_("spot","jaha","shot","📷",L("멀리서 고양이 사진","Cat photo from afar"),20,[L("셔터 소리를 줄이고 기다렸다. 하품하는 순간을 잡았다.","You muted the shutter and waited. Caught the yawn."),L("가까이 오지 않았다. 그래서 좋은 사진이 됐다.","It didn't come closer. That's why it's a good photo.")],{per:2}),
+  R_("bld","lib","pick","🖼️",L("사진 고르기","Pick photos"),30,[L("삼백 장 중에 세 장. 한 장은 꼬리만 나왔다.","Three out of three hundred. One is just a tail."),L("초점이 맞은 한 장에 오래 머물렀다.","You lingered on the one in focus.")]),
+  R_("talk",null,"card","📮",L("고양이 엽서 나눠 주기","Share a cat postcard"),10,[L("\"자하연 그 치즈 맞죠?\" 엽서를 소중히 넣었다.","\"That's the ginger from Jahayeon, right?\" They tucked it away carefully."),L("엽서 뒤에 '사람 음식은 주지 마세요'를 적어 두었다.","On the back you wrote 'Please don't feed human food.'")],{per:3})],
+ abil:[L("📷 기다림","📷 Patience"),10,s=>{s.shot=(s.shot||0)+0;A.st(8);},L("숨을 죽이고 기다렸다. 체력 +8","You held your breath and waited. +8 stamina")],sk:[L("연사","Burst Shot"),L("렌즈 닦기","Clean the Lens"),L("역광 실루엣","Backlit Silhouette")],
+ un:[L("캠퍼스 고양이 한 마리 만나고 자하연에 한 번 가 보기","Meet one campus cat and visit Jahayeon once"),()=>T(()=>G.P.dexC.size,0)>=1&&jm("jaha")>=1,()=>`${Math.min(1,T(()=>G.P.dexC.size,0))}/1, ${Math.min(1,jm("jaha"))}/1`],prop:["neck","camera"],
+ lad:[L("폰카 집사","Phone-Cam Fan"),L("고양이 사진가","Cat Photographer"),L("사진전 작가","Exhibiting Photographer"),L("캠퍼스 고양이 기록가","Campus Cat Archivist"),L("관악 고양이 사진의 전설","Legend of Gwanak Cat Photos")],
+ tip:L("자하연에서 E로 멀리서 촬영(하루 두 번), 중앙도서관에서 사진 고르기, 사람에게 엽서 나누기. 플래시 금지.","Press E at Jahayeon to shoot from afar (twice a day), pick photos at the Central Library, share postcards with people. No flash."),
+ intro:L("망원 렌즈를 끼우고 자하연 돌담에 앉는다. 고양이가 먼저 다가오지 않으면, 사진도 다가가지 않는다.","You fit the telephoto lens and sit on Jahayeon's stone wall. If the cat doesn't come to you, neither does the photo.")});
+fun("stargazer",{n:L("별 관측 동아리장","Stargazing Club Leader"),i:"🔭",c:"#3d405b",tag:L("관측","Stargazer"),look:"senior",home:"budle",k:"luck",hand:L("성도 한 장","A star chart"),
+ p:L("밤의 관악을 올려다봅니다. 버들골에서 망원경을 펴고, 맑은 날엔 능선까지 올라가고, 학생회관에서 성도 그리기 모임을 엽니다. 도시 불빛 사이로도 별은 있습니다.","Look up at Gwanak by night. Set up the telescope at Beodeulgol, climb to the ridge on clear nights, and host star chart sessions at the Student Center. Even through city lights, the stars are there."),
+ ab:L("별 관측, 능선 관측, 성도 모임, 밤눈","Stargazing, ridge viewing, star chart circle, night eyes"),st:{STA:3,INT:5,CHA:3,LUK:4},weak:L("흐린 날, 아침 수업","cloudy nights, morning classes"),
+ r:[R_("spot","budle","star","🔭",L("버들골 별 관측","Stargazing at Beodeulgol"),40,[L("목성의 줄무늬가 보였다. 다들 줄을 섰다.","Jupiter's bands showed. Everyone lined up."),L("구름 사이로 북두칠성이 잠깐 나왔다.","The Big Dipper peeked through the clouds.")],{h:[20,28],rad:70}),
+  R_("spot","top","ridge","🌌",L("능선 관측","Ridge viewing"),60,[L("도시 불빛 위로 은하수 끝자락이 희미하게 보였다.","Above the city glow, the edge of the Milky Way showed faintly."),L("유성 하나가 지나갔다. 소원은 다들 속으로.","A meteor streaked by. Everyone wished silently.")],{h:[20,28],cost:6}),
+  R_("bld","su","chart","🗺️",L("성도 그리기 모임","Star chart circle"),30,[L("새내기가 처음으로 오리온자리를 찾았다.","A freshman found Orion for the first time."),L("별자리 이름 퀴즈에서 다들 졌다. 나만 빼고.","Everyone lost the constellation quiz. Except you.")],{rep:1})],
+ abil:[L("🌙 밤눈","🌙 Night eyes"),10,s=>{T(()=>Vitals.restoreMP(10,null));},L("눈이 어둠에 익었다. MP가 조금 찼다","Your eyes adjusted to the dark. A little MP restored")],sk:[L("별빛 조준","Starlight Aim"),L("따뜻한 보온병","Warm Thermos"),L("유성우","Meteor Shower")],
+ un:[L("밤 10시 넘어 버들골에서 하늘 보기","Look at the sky at Beodeulgol after 10 PM"),()=>jm("nightBudle")>=1,()=>`${Math.min(1,jm("nightBudle"))}/1`],prop:["fx","fxstar"],
+ lad:[L("별 보는 새내기","Star-Watching Freshman"),L("관측 부원","Observation Member"),L("관측 동아리장","Observation Club Leader"),L("관악 밤하늘 해설가","Gwanak Night Sky Guide"),L("별을 세는 전설","Legend Who Counts the Stars")],
+ tip:L("밤 8시부터 버들골, 능선 최고 지점에서 E로 관측. 학생회관에서 성도 모임.","From 8 PM, press E at Beodeulgol or the ridge top to observe. Star chart circle at the Student Center."),
+ intro:L("버들골 잔디에 삼각대를 세운다. 오늘 하늘은 맑음. 지나가던 사람들이 하나둘 멈춰 선다.","You set the tripod on the Beodeulgol lawn. Clear skies tonight. Passersby stop one by one.")});
+fun("menuchef",{n:L("학식 메뉴 개발 셰프","Cafeteria Menu Chef"),i:"👨‍🍳",c:"#f4a261",tag:L("메뉴 셰프","Menu chef"),look:"staff",home:"su",k:"gig",hand:L("레시피 노트","A recipe notebook"),
+ p:L("다음 주 학식 메뉴를 만듭니다. 신메뉴 시식회를 열고, 설문을 받고, 먹는 사람의 의견을 듣습니다. 천 원으로도 맛있어야 한다는 것이 철칙.","Create next week's cafeteria menu. Run tastings, collect surveys, and listen to the people eating. The rule: it must be delicious even at 1,000 won."),
+ ab:L("신메뉴 시식회, 메뉴 설문, 시식 의견 듣기, 맛보기","Tastings, menu surveys, feedback, taste test"),st:{STA:4,INT:4,CHA:5,LUK:2},weak:L("예산, 모두의 입맛은 다르다","budget, everyone's taste differs"),
+ r:[R_("bld","food","taste","🧪",L("신메뉴 시식회","New menu tasting"),40,[L("마라 떡볶이 덮밥이 오늘의 승자다.","Mala tteokbokki rice bowl wins today."),L("단호박 수프 냄비가 십 분 만에 비었다.","The pumpkin soup pot emptied in ten minutes.")],{money:8000}),
+  R_("bld","su","survey","📝",L("메뉴 설문 받기","Collect menu surveys"),20,[L("'돈가스 주 2회' 의견이 압도적이다.","'Pork cutlet twice a week' wins by a landslide."),L("'채식 메뉴 늘려 주세요' 의견을 메모했다.","You noted 'More vegetarian options, please.'")]),
+  R_("talk",null,"fb","🍱",L("시식 의견 듣기","Hear tasting feedback"),10,[L("\"국이 조금 짜요.\" 바로 적었다.","\"The soup's a bit salty.\" Noted at once."),L("\"이거 또 나와요?\" 최고의 칭찬이다.","\"Will this be on again?\" The highest praise.")],{per:3})],
+ abil:[L("👅 맛보기","👅 Taste test"),10,s=>{A.st(20);},L("국자 끝으로 간을 봤다. 딱 좋다. 체력 +20","A sip from the ladle. Just right. +20 stamina")],sk:[L("국자 강타","Ladle Strike"),L("든든한 한 그릇","Hearty Bowl"),L("매운맛 3단계","Spice Level 3")],
+ un:[L("학식 3번 먹기","Eat at the cafeteria 3 times"),()=>jm("meals")>=3,()=>`${Math.min(3,jm("meals"))}/3`],prop:["hat","chefcap"],
+ lad:[L("시식 담당","Taster"),L("메뉴 연구원","Menu Researcher"),L("학식 메뉴 셰프","Cafeteria Menu Chef"),L("관악 식단 총괄","Gwanak Menu Director"),L("천 원의 미식가","Gourmet of 1,000 Won")],
+ tip:L("식당 카드에서 신메뉴 시식회, 학생회관에서 설문, 사람에게 말을 걸어 의견 듣기.","Tastings on a cafeteria card, surveys at the Student Center, and talk to people for feedback."),
+ intro:L("레시피 노트 첫 장에 적혀 있다. '천 원이어도 맛있게.' 오늘도 그 문장에서 시작한다.","The recipe notebook's first page reads: 'Delicious, even at 1,000 won.' Today starts from that line too.")});
+fun("tourguide",{n:L("캠퍼스 투어 가이드","Campus Tour Guide"),i:"🚩",c:"#2a9d8f",tag:L("가이드","Guide"),look:"tour",home:"gate",k:"luck",hand:L("가이드 깃발","A guide flag"),
+ p:L("정문에서 방문객을 모아 캠퍼스를 안내합니다. 자하연의 이야기, 규장각의 옛 책, 건물 번호의 비밀까지. 길을 잃은 관광객도 그냥 지나치지 않습니다.","Gather visitors at the Main Gate and show them the campus: Jahayeon's stories, Kyujanggak's old books, the secret of building numbers. You never pass a lost tourist by."),
+ ab:L("투어 모으기, 자하연 이야기, 규장각 해설, 길 안내","Gather tours, Jahayeon stories, Kyujanggak commentary, directions"),st:{STA:4,INT:4,CHA:6,LUK:1},weak:L("오르막, 같은 질문 백 번","hills, the same question a hundred times"),
+ r:[R_("spot","gate","gather","🚩",L("정문에서 투어 모으기","Gather a tour at the Main Gate"),30,[L("'샤'의 뜻을 묻는 질문으로 투어가 시작됐다.","The tour began with a question about what the gate's letters mean."),L("견학 온 고등학생 스무 명이 깃발을 따라왔다.","Twenty visiting high schoolers followed the flag.")],{money:5000}),
+  R_("spot","jaha","story","🦆",L("자하연 이야기 들려주기","Tell Jahayeon's story"),20,[L("오리 가족이 때맞춰 지나갔다. 박수가 나왔다.","The duck family passed right on cue. Applause."),L("'자하'라는 이름의 뜻을 설명하자 다들 고개를 끄덕였다.","Explaining the name 'Jaha,' everyone nodded.")]),
+  R_("bld","kyu","kyu","📜",L("규장각 해설","Kyujanggak commentary"),30,[L("옛 책의 표지를 가리키자 다들 목소리를 낮췄다.","Pointing to an old cover, everyone lowered their voices."),L("질문이 끝나지 않아 투어가 십 분 늘었다.","Questions kept coming; the tour ran ten minutes long.")],{rep:1})],
+ abil:[L("🚩 깃발 들기","🚩 Raise the flag"),10,s=>{G.P.rep+=1;},L("깃발을 높이 들자 흩어졌던 일행이 모였다. 인맥 +1","Raise the flag and the scattered group regathers. +1 connection")],sk:[L("깃발 흔들기","Flag Wave"),L("쉬어 가기","Rest Stop"),L("길 안내","Directions")],
+ un:[L("관광객과 한 번 이야기하기","Talk with a tourist once"),()=>jm("tourTalk")>=1,()=>`${Math.min(1,jm("tourTalk"))}/1`],prop:["hand","flag"],
+ lad:[L("견습 가이드","Apprentice Guide"),L("캠퍼스 가이드","Campus Guide"),L("명소 해설사","Landmark Commentator"),L("관악 투어 대표","Head of Gwanak Tours"),L("걸어 다니는 관악 백과","Walking Gwanak Encyclopedia")],
+ tip:L("정문에서 E로 투어 모으기, 자하연에서 이야기, 규장각 카드에서 해설.","Press E at the Main Gate to gather a tour, tell stories at Jahayeon, and give commentary on the Kyujanggak card."),
+ intro:L("깃발을 펴고 정문 아래 선다. \"서울대 투어 오신 분, 이쪽입니다!\" 오늘은 몇 명이 따라올까.","You unfurl the flag under the Main Gate. \"SNU tour, this way!\" How many will follow today?")});
+fun("tutor",{n:L("과외 선생","Private Tutor"),i:"✏️",c:"#577590",tag:L("과외","Tutor"),look:"fresh",home:"dorm",k:"gig",hand:L("빨간 펜","A red pen"),
+ p:L("공부를 가르치며 학비를 법니다. 도서관에서 수업을 준비하고, 저녁이면 정문 밖으로 과외를 가고, 캠퍼스에서 모르는 문제를 묻는 후배도 봐 줍니다.","Teach to pay your way. Prepare lessons at the library, head out the Main Gate for evening tutoring, and help juniors stuck on problems."),
+ ab:L("수업 준비, 저녁 과외, 문제 봐 주기, 설명의 힘","Lesson prep, evening tutoring, problem help, power of explanation"),st:{STA:3,INT:6,CHA:4,LUK:2},weak:L("학부모님의 '선생님 몇 학번이세요?', 저녁 시간","\"What year are you, teacher?\", evenings"),
+ r:[R_("bld","lib","prep","📚",L("수업 준비","Lesson prep"),30,[L("기출 문제 열 개를 골라 해설을 달았다.","You picked ten past problems and wrote solutions."),L("학생이 틀릴 만한 곳에 빨간 동그라미를 쳤다.","Red circles where the student will likely slip.")]),
+  R_("spot","gate","lesson","🚌",L("저녁 과외 가기","Evening tutoring"),120,[L("두 시간 꽉 채웠다. 간식으로 과일이 나왔다.","A full two hours. Fruit for a snack."),L("학생이 처음으로 혼자 문제를 풀었다. 둘 다 놀랐다.","The student solved one alone for the first time. Both of you were surprised.")],{h:[17,21],money:40000,cost:12}),
+  R_("talk",null,"qa","✏️",L("모르는 문제 봐 주기","Help with a problem"),15,[L("\"아, 그래서 그렇구나!\" 그 표정이 보람이다.","\"Oh, that's why!\" That face is the reward."),L("그림 하나 그렸더니 바로 풀렸다.","One diagram and it was solved.")],{arch:/fresh|senior|club/,per:3})],
+ abil:[L("💡 설명의 힘","💡 Power of explanation"),10,s=>{T(()=>Vitals.restoreMP(8,null));xp(5);},L("설명하다 보니 나도 더 잘 알게 됐다","Explaining made you understand it better too")],sk:[L("빨간 펜","Red Pen"),L("쉬는 시간","Break Time"),L("기출 폭격","Past Exam Barrage")],
+ un:[L("도서관에서 누적 60분 공부하기","Study 60 minutes in total at the library"),()=>jm("study")>=60,()=>`${Math.min(60,Math.floor(jm("study")))}/60`],prop:["hand","book"],
+ lad:[L("새내기 과외 선생","Rookie Tutor"),L("인기 과외 선생","Popular Tutor"),L("대기 명단 있는 선생","Tutor with a Waitlist"),L("과외계의 명강사","Star Tutor"),L("관악의 스승","Teacher of Gwanak")],
+ tip:L("중앙도서관 카드에서 수업 준비, 저녁 5시에서 9시 정문에서 E로 과외 가기, 후배에게 말을 걸어 문제 봐 주기.","Prep lessons on the Central Library card, press E at the Main Gate between 5 and 9 PM to go tutoring, and help juniors with problems."),
+ intro:L("기숙사 책상에 교재 세 권이 쌓여 있다. 오늘 저녁은 중학교 수학. 빨간 펜 잉크는 충분하다.","Three textbooks stack on your dorm desk. Tonight: middle school math. The red pen has plenty of ink.")});
+fun("reporter",{n:L("관악당 기자","Gwanak Board Reporter"),i:"📰",c:"#6d597a",tag:L("기자","Reporter"),look:"senior",home:"su",k:"luck",hand:L("취재 수첩","A reporter's notebook"),
+ p:L("학내 소식을 기사로 씁니다. 현장을 취재하고, 동의를 받아 인터뷰하고, 마감 시간에 맞춰 관악당에 올리세요. 확인하지 않은 소문은 쓰지 않습니다.","Write campus news. Report on site, interview with consent, and post to the Gwanak board by deadline. Never print unverified rumors."),
+ ab:L("현장 취재, 인터뷰, 기사 마감, 팩트 체크","On-site reporting, interviews, deadlines, fact check"),st:{STA:3,INT:5,CHA:5,LUK:2},weak:L("마감, 익명 제보","deadlines, anonymous tips"),
+ r:[R_("spot","jaha","scene","📝",L("현장 취재","On-site reporting"),20,[L("자하연 산책로 보수 공사 일정을 확인했다.","Confirmed the Jahayeon path repair schedule."),L("오리 가족 수를 직접 셌다. 일곱 마리.","Counted the duck family yourself. Seven.")]),
+  R_("talk",null,"iv","🎙️",L("인터뷰 (동의 받고)","Interview (with consent)"),15,[L("\"이름은 빼 주세요.\" 그렇게 하기로 했다.","\"Please leave my name out.\" Agreed."),L("녹음 전에 먼저 허락을 구했다. 대답이 더 솔직해졌다.","You asked before recording. The answers got more honest.")],{per:3}),
+  R_("bld","su","issue","🗞️",L("기사 마감","Meet the deadline"),60,[L("제목을 다섯 번 고쳤다. 마지막 것이 제일 담백했다.","You rewrote the headline five times. The last was the plainest."),L("출처를 두 번 확인하고 올렸다.","You double-checked sources and posted.")],{rep:1,fx:()=>T(()=>G.post(L("관악당 기자","Gwanak Reporter"),pk([L("[학내] 자하연 산책로 보수, 다음 주 마무리","[Campus] Jahayeon path repairs to finish next week"),L("[생활] 시험 기간 열람실 연장 운영 안내","[Life] Extended reading room hours during exams"),L("[사람] 30년째 정문을 지키는 화단 이야기","[People] The flowerbed that has guarded the gate for 30 years")])))})],
+ abil:[L("🔍 팩트 체크","🔍 Fact check"),10,s=>{xp(6);},L("소문 하나를 확인했다. 사실이 아니었다. 안 쓰기로 했다","You checked a rumor. It wasn't true. You won't print it")],sk:[L("특종","Scoop"),L("마감 커피","Deadline Coffee"),L("정정 보도","Correction Notice")],
+ un:[L("아는 사람 5명 만들기","Get to know 5 people"),()=>metNow()>=5,()=>`${Math.min(5,metNow())}/5`],prop:["hand","folder"],
+ lad:[L("수습 기자","Cub Reporter"),L("관악당 기자","Gwanak Board Reporter"),L("취재 팀장","Reporting Team Lead"),L("편집장","Editor in Chief"),L("관악의 기록자","Chronicler of Gwanak")],
+ tip:L("자하연에서 E로 현장 취재, 사람에게 말을 걸어 인터뷰(동의 먼저), 학생회관 카드에서 기사 마감.","Press E at Jahayeon to report, talk to people for interviews (consent first), and meet the deadline on the Student Center card."),
+ intro:L("취재 수첩 첫 장: '확인한 것만 쓴다.' 펜 뚜껑을 열고 학생회관을 나선다.","The notebook's first page: 'Write only what you've verified.' You uncap the pen and leave the Student Center.")});
+fun("cheer",{n:L("응원단원","Cheer Squad Member"),i:"📯",c:"#d62828",tag:L("응원단","Cheer"),look:"club",home:"budle",k:"sta",hand:L("응원 수술","Pom-poms"),
+ p:L("관악의 기운을 북돋웁니다. 버들골에서 응원 연습을 하고, 학생회관에서 응원가를 맞추고, 시험 기간엔 정문에서 등교하는 사람들을 응원하세요.","Lift Gwanak's spirits. Practice cheers at Beodeulgol, rehearse chants at the Student Center, and cheer people arriving at the Main Gate during exams."),
+ ab:L("응원 연습, 응원가, 정문 응원, 힘내라","Cheer practice, chants, gate cheering, go for it"),st:{STA:6,INT:2,CHA:5,LUK:2},weak:L("목소리, 비 오는 날","your voice, rainy days"),
+ r:[R_("spot","budle","drill","📯",L("응원 연습","Cheer practice"),40,[L("동작이 처음으로 다 맞았다. 다들 소리를 질렀다.","For the first time every move synced. Everyone shouted."),L("땀이 비 오듯 했다. 그래도 웃음이 났다.","Sweat poured. Still, you laughed.")],{cost:8}),
+  R_("bld","su","chant","🥁",L("응원가 맞추기","Rehearse chants"),30,[L("후렴에서 박자가 딱 맞았다.","The chorus landed right on beat."),L("새 응원가 가사를 다 같이 외웠다.","Everyone memorized the new chant together.")],{rep:1}),
+  R_("spot","gate","gatecheer","🙌",L("정문 응원","Cheer at the Main Gate"),20,[L("\"오늘 시험 다 잘 봐요!\" 몇 명이 손을 흔들었다.","\"Ace your exams today!\" A few waved back."),L("등교하던 교수님도 웃으며 지나갔다.","Even a professor smiled walking by.")],{h:[7,11]})],
+ abil:[L("📯 힘내라","📯 Go for it"),10,s=>{A.st(20);},L("크게 외쳤다. 나도 힘이 난다. 체력 +20","You shouted loud. You feel it too. +20 stamina")],sk:[L("함성","Roar"),L("물 한 모금","Sip of Water"),L("파도타기","The Wave")],
+ un:[L("버들골에 한 번 가고 어느 신분으로든 Lv 2","Visit Beodeulgol once and reach Lv 2 with any identity"),()=>(Z.meta.budle||0)>=1&&lvAny()>=2,()=>`${Z.meta.budle?1:0}/1, Lv ${Math.min(2,lvAny())}/2`],prop:["hand","lightstick"],
+ lad:[L("응원단 신입","Cheer Rookie"),L("응원단원","Cheer Squad Member"),L("응원 동작 리더","Routine Leader"),L("응원단장","Head Cheerleader"),L("관악 함성의 전설","Legend of the Gwanak Roar")],
+ tip:L("버들골에서 E로 응원 연습, 학생회관 카드에서 응원가, 아침 7시에서 11시 정문에서 응원.","Press E at Beodeulgol for practice, chants on the Student Center card, and cheer at the Main Gate 7 to 11 AM."),
+ intro:L("버들골에 북소리가 울린다. 오늘은 누구를 응원할까. 사실 대답은 늘 같다. 관악의 모두.","Drums echo at Beodeulgol. Who do you cheer for today? The answer is always the same: everyone at Gwanak.")});
+fun("lostfound",{n:L("분실물 센터 지킴이","Lost and Found Keeper"),i:"🧳",c:"#9c6644",tag:L("분실물","Lost & found"),look:"admin",home:"su",k:"luck",hand:L("분실물 장부","Lost-and-found ledger"),
+ p:L("캠퍼스에서 잃어버린 것들이 모이는 곳을 지킵니다. 습득물을 정리하고, 도서관 앞에서 수거하고, 주인을 찾아 돌려주세요. 검은 우산은 언제나 서른 개.","Keep the place where lost things gather. Sort found items, collect them outside the library, and return them to their owners. There are always thirty black umbrellas."),
+ ab:L("분실물 정리, 습득물 수거, 주인 찾기, 눈썰미","Sorting, collecting, finding owners, sharp eye"),st:{STA:4,INT:4,CHA:4,LUK:3},weak:L("똑같은 검은 우산, 이름 없는 텀블러","identical black umbrellas, unlabeled tumblers"),
+ r:[R_("bld","su","sort","🧳",L("분실물 정리","Sort lost items"),30,[L("학생증 셋, 이어폰 한 쪽, 검은 우산 넷.","Three IDs, one earbud, four black umbrellas."),L("이름표를 붙여 칸마다 정리했다.","Labeled and shelved by section.")]),
+  R_("bld","lib","collect","🔎",L("습득물 수거","Collect found items"),20,[L("열람실 데스크에서 텀블러 일곱 개를 받았다.","Seven tumblers from the reading room desk."),L("필통 속 이름을 찾아 장부에 적었다.","Found a name in a pencil case and logged it.")]),
+  R_("talk",null,"owner","📣",L("주인 찾아 주기","Return to the owner"),10,[L("\"제 학생증!\" 눈이 동그래졌다.","\"My student ID!\" Their eyes went wide."),L("사흘 찾던 이어폰이었다며 고개를 숙였다.","They'd searched three days for it, and bowed.")],{per:3,rep:1})],
+ abil:[L("👀 눈썰미","👀 Sharp eye"),10,s=>{s.collect=(s.collect||0);if(rr()<0.5){G.P.pay+=1000;}},L("벤치 밑에서 떨어진 것을 하나 찾아 장부에 올렸다","You spotted something under a bench and logged it")],sk:[L("장부 펼치기","Open the Ledger"),L("따뜻한 보리차","Warm Barley Tea"),L("우산 방패","Umbrella Shield")],
+ un:[L("아는 사람 3명 만들기","Get to know 3 people"),()=>metNow()>=3,()=>`${Math.min(3,metNow())}/3`],prop:["hand","umbrella"],
+ lad:[L("분실물 담당","Lost Items Clerk"),L("분실물 센터 지킴이","Lost and Found Keeper"),L("주인 찾기 달인","Owner-Finding Master"),L("캠퍼스 보관함의 주인","Master of the Campus Lockers"),L("관악에서 잃어버린 것은 없다","Nothing Is Lost at Gwanak")],
+ tip:L("학생회관 카드에서 분실물 정리, 중앙도서관 카드에서 습득물 수거, 사람에게 말을 걸어 주인 찾아 주기.","Sort items on the Student Center card, collect on the Central Library card, and talk to people to return items."),
+ intro:L("분실물 센터 선반이 오늘도 꽉 찼다. 하나하나가 누군가의 하루다. 장부를 펼친다.","The lost-and-found shelves are full again. Each item is someone's day. You open the ledger.")});
+fun("busker",{n:L("캠퍼스 버스커","Campus Busker"),i:"🎸",c:"#bc4749",tag:L("버스커","Busker"),look:"club",home:"jaha",k:"gig",hand:L("기타 피크","A guitar pick"),
+ p:L("캠퍼스 곳곳에서 노래합니다. 자하연 앞에서 한 곡, 버들골 노을에 한 곡, 학생회관에서 새 곡 연습. 지나가던 사람이 멈춰 서면 그날은 성공.","Sing around campus. A song by Jahayeon, one at Beodeulgol sunset, new songs practiced at the Student Center. If a passerby stops, the day's a success."),
+ ab:L("자하연 버스킹, 노을 공연, 곡 연습, 앙코르","Jahayeon busking, sunset show, practice, encore"),st:{STA:4,INT:2,CHA:7,LUK:2},weak:L("소음 민원, 바람","noise complaints, wind"),
+ r:[R_("spot","jaha","busk","🎸",L("자하연 버스킹","Busking at Jahayeon"),30,[L("세 명이 멈춰 섰다. 한 명은 끝까지 들었다.","Three stopped. One stayed to the end."),L("기타 케이스에 동전과 쪽지가 들어왔다. '힘내요.'","Coins and a note landed in the case: 'Keep going.'")],{money:6000}),
+  R_("spot","budle","sunset","🌇",L("버들골 노을 공연","Sunset show at Beodeulgol"),40,[L("노을이 질 때 마지막 곡이 끝났다. 박수가 길었다.","The last song ended as the sun set. Long applause."),L("돗자리에 앉은 사람들이 후렴을 따라 불렀다.","People on mats sang along with the chorus.")],{h:[16,20],money:8000,rad:70}),
+  R_("bld","su","practice","🎵",L("새 곡 연습","Practice a new song"),30,[L("코드 진행 하나를 드디어 손에 익혔다.","You finally got a chord progression down."),L("동아리방 옆 사람이 박자를 맞춰 줬다.","The person next door kept time for you.")])],
+ abil:[L("🎶 앙코르","🎶 Encore"),10,s=>{A.st(12);G.P.rep+=1;},L("한 곡 더! 인맥 +1, 체력 +12","One more song! +1 connection, +12 stamina")],sk:[L("파워 코드","Power Chord"),L("발라드","Ballad"),L("앙코르 함성","Encore Cheer")],
+ un:[L("자하연에 두 번 들르고 어느 신분으로든 Lv 2","Visit Jahayeon twice and reach Lv 2 with any identity"),()=>jm("jaha")>=2&&lvAny()>=2,()=>`${Math.min(2,jm("jaha"))}/2, Lv ${Math.min(2,lvAny())}/2`],prop:["back","guitar"],
+ lad:[L("길거리 신입","Street Rookie"),L("캠퍼스 버스커","Campus Busker"),L("자하연의 목소리","Voice of Jahayeon"),L("축제 무대 단골","Festival Stage Regular"),L("관악의 노래","Song of Gwanak")],
+ tip:L("자하연에서 E로 버스킹, 오후 4시에서 8시 버들골 노을 공연, 학생회관 카드에서 새 곡 연습.","Press E at Jahayeon to busk, sunset show at Beodeulgol 4 to 8 PM, practice on the Student Center card."),
+ intro:L("기타 줄을 맞추고 자하연 앞 벤치에 앉는다. 첫 코드를 잡는 순간이 늘 제일 떨린다.","You tune the strings and sit on the bench by Jahayeon. The first chord is always the most nerve-wracking.")});
+fun("yaksuman",{n:L("약수터 할아버지","Spring Water Grandpa"),i:"🫖",c:"#7f6a4f",tag:L("약수터","Spring"),look:"hiker",home:"yaksu",k:"sta",grp:"외부",hand:L("낡은 물바가지","An old water dipper"),
+ p:L("동네 주민 갈래의 새 신분. 아침마다 약수정 쉼터에 올라 물을 받고, 쉼터를 쓸고, 숨 고르는 등산객에게 덕담을 건넵니다. 산에서 오래 산 사람만 아는 지름길도 압니다.","A new branch of the neighborhood resident. Every morning climb to Yaksujeong Shelter, fetch water, sweep the shelter, and offer kind words to hikers catching their breath. You know shortcuts only longtime mountain folk know."),
+ ab:L("약수 받기, 쉼터 청소, 덕담, 산바람","Fetching water, sweeping the shelter, kind words, mountain breeze"),st:{STA:6,INT:3,CHA:4,LUK:2},weak:L("무릎, 산 아래는 멀다","knees, the bottom of the mountain is far"),
+ r:[R_("spot","yaksu","water","🫖",L("약수 받기","Fetch spring water"),20,[L("물통 두 개를 채웠다. 물맛이 달다.","Two jugs filled. The water tastes sweet."),L("줄 선 사람들에게 먼저 받으라고 했다.","You let those in line go first.")],{h:[5,10]}),
+  R_("spot","yaksu","sweep","🧹",L("쉼터 청소","Sweep the shelter"),20,[L("의자 위 낙엽을 쓸고 쓰레기를 주웠다.","You swept leaves off the benches and picked up trash."),L("누가 두고 간 컵을 씻어 걸어 두었다.","You washed a forgotten cup and hung it up.")],{per:1}),
+  R_("talk",null,"word","🍵",L("등산객에게 덕담","Kind words for hikers"),10,[L("\"천천히 가. 산은 안 도망가.\"","\"Take it slow. The mountain isn't going anywhere.\""),L("\"물 한 모금 하고 가.\" 등산객이 고개를 숙였다.","\"Have a sip before you go.\" The hiker bowed.")],{per:3})],
+ abil:[L("🍃 산바람","🍃 Mountain breeze"),10,s=>{A.st(18);T(()=>Vitals.heal(10,null));},L("땀을 식히는 바람. 체력 +18","A breeze to cool the sweat. +18 stamina")],sk:[L("지팡이 짚기","Walking Stick"),L("약수 한 바가지","Dipper of Spring Water"),L("호통 한마디","One Stern Word")],
+ un:[L("약수정 쉼터에 한 번 가 보기 (또는 동네 주민 Lv 3)","Visit Yaksujeong Shelter once (or neighborhood resident Lv 3)"),()=>(Z.meta.yaksu||0)>=1||T(()=>X._ids.J.wallet.resident.lv,0)>=3||(R.role==="resident"&&R.lv>=3),()=>`${Math.min(1,Z.meta.yaksu||0)}/1`],prop:["hand","tumbler"],
+ lad:[L("약수터 새 얼굴","New Face at the Spring"),L("약수터 단골","Spring Regular"),L("쉼터 지킴이","Shelter Keeper"),L("약수정의 어른","Elder of Yaksujeong"),L("관악산 약수터의 전설","Legend of the Gwanaksan Spring")],
+ tip:L("약수정 쉼터에서 E로 약수 받기(아침 5시에서 10시)와 쉼터 청소, 등산객에게 말을 걸어 덕담.","Press E at Yaksujeong Shelter to fetch water (5 to 10 AM) and sweep, and talk to hikers for kind words."),
+ intro:L("새벽 다섯 시, 물통 두 개를 들고 약수정으로 오른다. 삼십 년째 같은 길. 오늘도 먼저 온 사람이 인사를 한다.","5 AM, up to Yaksujeong with two jugs. Thirty years on the same path. Today, too, someone who came earlier says hello.")});
+
+/* 직업 소품: 옷장(custom.js) 항목을 그 신분이면 열리게 */
+function hookProps(){const C2=window.Custom;if(!C2||!C2.UNLOCK||C2.UNLOCK.__jx)return;C2.UNLOCK.__jx=1;
+  for(const id in PROPS){const it=PROPS[id][1];const o=C2.UNLOCK[it];if(!o)continue;const nm=ROLES[id].name;C2.UNLOCK[it]=[o[0]+" ("+L("또는 이 직업","or this job")+": "+nm+")",()=>{try{if(o[1]())return true;}catch(_){}return !!(R&&R.started&&R.role===id);}];}}
+/* 관악산 다람쥐 전용 저폴리 모델(그리기 호출 줄이려 재질 넷만 공유) */
+function buildSquirrel(){const TH=window.THREE;if(!TH)return null;const g=new TH.Group();const M=c=>new TH.MeshLambertMaterial({color:c,flatShading:true});
+  const fur=M("#a0673a"),belly=M("#e8cfa8"),dark=M("#5a3820"),eye=M("#141414");const ico=new TH.IcosahedronGeometry(1,1);
+  const add=(geo,mat,x,y,z,sx,sy,sz,rz)=>{const m=new TH.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);if(rz)m.rotation.z=rz;g.add(m);return m;};
+  add(ico,fur,0,0.28,0,0.26,0.22,0.18);add(ico,belly,0.09,0.25,0,0.16,0.16,0.13);add(ico,fur,0.25,0.44,0,0.15,0.14,0.13);
+  add(ico,belly,0.36,0.41,0,0.06,0.05,0.06);add(new TH.ConeGeometry(1,1,4),fur,0.22,0.6,0.07,0.04,0.09,0.03);add(new TH.ConeGeometry(1,1,4),fur,0.22,0.6,-0.07,0.04,0.09,0.03);
+  add(ico,eye,0.36,0.47,0.07,0.025,0.03,0.025);add(ico,eye,0.36,0.47,-0.07,0.025,0.03,0.025);add(ico,dark,0.405,0.43,0,0.02,0.02,0.02);
+  for(const [x,z] of [[0.13,0.08],[0.13,-0.08],[-0.1,0.1],[-0.1,-0.1]])add(ico,dark,x,0.07,z,0.05,0.07,0.05);
+  for(let i=0;i<5;i++){const a=i/4;add(ico,i%2?fur:dark,-0.26-0.12*Math.sin(a*2.2),0.3+0.42*a,0,0.13-0.01*i,0.13,0.11);}
+  add(new TH.CylinderGeometry(1,1,1,5),dark,-0.12,0.42,0,0.012,0.4,0.012,0.3);return g;}
+
 /* 사건 카드 */
 const EVENTS=[
  {id:"jx_monk_lost",t:L("길을 묻는 등산객","A hiker asks the way"),b:L("갈림길에서 등산객이 지도를 거꾸로 들고 서 있다. \"연주대가 이쪽 맞아요?\"","At a fork, a hiker stands holding the map upside down. \"Is Yeonjudae this way?\""),roles:["monk"],when:()=>true,
@@ -701,7 +902,7 @@ function wildCalm(){if(!R.started||R.role!=="monk")return;const W=window.Wild;co
 /* ───────── 붙이기 ───────── */
 function addLooks(){const AS=window.ASSETS;if(!AS||!AS.looks)return false;for(const k in LOOKS)if(!AS.looks[k])AS.looks[k]=LOOKS[k];
   if(AS.ROLE_LOOK){AS.ROLE_LOOK.butler="senior";}
-  if(AS.NONHUMAN&&AS.NONHUMAN.cat&&!AS.NONHUMAN.squirrel&&AS.buildCat)AS.NONHUMAN.squirrel={...AS.NONHUMAN.cat,objScale:0.36,build:()=>AS.buildCat("#9a6233",L("다람쥐","Squirrel"))};return true;}
+  if(AS.NONHUMAN&&AS.NONHUMAN.cat&&!AS.NONHUMAN.squirrel)AS.NONHUMAN.squirrel={...AS.NONHUMAN.cat,objScale:0.36,build:()=>buildSquirrel()||AS.buildCat("#9a6233",L("다람쥐","Squirrel"))};return true;}
 function unlockOpen(){const J=T(()=>X._ids.J,null);if(J)for(const id of OPEN_NOW)J.unlocked.add(id);}
 function collect(){const o=JSON.parse(JSON.stringify(Z));for(const k in o.r)for(const kk of Object.keys(o.r[k]))if(kk[0]==="_")delete o.r[k][kk];return o;}
 function applyS(o){Z=fresh();if(o&&typeof o==="object"&&o.v===1){for(const k of ["rank","trial","r","told","cd","st"])if(o[k]&&typeof o[k]==="object")Z[k]=o[k];if(o.meta)Object.assign(Z.meta,o.meta);
@@ -714,7 +915,7 @@ function boot(){X=window.RPGX;if(!X||!X._ids||!X._deep||!window.RPG||!window.RPG
   const ids=X._ids;for(const c of CATS)if(!ids.CAT.find(x=>x.id===c.id))ids.CAT.push(c);Object.assign(ids.JOB,JOB);
   Object.assign(X._deep.SIG,SIG);T(()=>{for(const k in WSK)if(!Wild.SK[k])Wild.SK[k]=WSK[k];});
   for(const e of EVENTS)if(!A.EVENTS.find(x=>x.id===e.id))A.EVENTS.push(e);
-  unlockOpen();peakSpecs();relax();setTimeout(relax,3000);
+  unlockOpen();peakSpecs();relax();setTimeout(relax,3000);hookProps();setTimeout(hookProps,3000);
   // rpg-peak 시험 값과 자리에 새 신분 것을 더한다
   for(const k of ["pt","mil","lead","dawn","sweep","tea","calm","listen","counsel","club","kind","feed","check","shelve","seat","help","arch","stash","refuse","videos","subs","consent"])if(!PX.cV[k])PX.cV[k]=()=>{const v=my()[k];return Array.isArray(v)?v.length:+v||0;};
   if(!PX.cV.board)PX.cV.board=()=>T(()=>RPGLife.L().board.doneN,0);
@@ -736,7 +937,7 @@ function boot(){X=window.RPGX;if(!X||!X._ids||!X._deep||!window.RPG||!window.RPG
     try{const P=G.P;const nj=near(jaunC(),45);if(nj&&!Z.meta.atJaun)Z.meta.jaun=(Z.meta.jaun||0)+1;Z.meta.atJaun=nj?1:0;
       if(R.role==="monk"&&window.Vitals&&!P.inside&&!P.riding){const mv=Math.hypot(P.x-(boot.px??P.x),P.z-(boot.pz??P.z));boot.still=mv<0.05?(boot.still||0)+0.5:0;if(boot.still>=3&&!T(()=>Wild.target,null))T(()=>Vitals.restoreMP(mpMax()*0.004,null));}
       boot.px=P.x;boot.pz=P.z;
-      courseTick();stTick();if(near(budleC(),70))Z.meta.budle=1;tTick();wildCalm();if(now-(boot.e||0)>3000){boot.e=now;eligCheck();}}catch(e){console.warn("jobsext tick",e);}});
+      courseTick();stTick();if(near(budleC(),70))Z.meta.budle=1;if(near(PL.yaksu[1](),30))Z.meta.yaksu=1;tTick();wildCalm();if(now-(boot.e||0)>3000){boot.e=now;eligCheck();}}catch(e){console.warn("jobsext tick",e);}});
   // 세이브를 불러오면 rpg-ids가 열린 신분을 다시 만든다: 처음부터 열린 새 신분을 다시 넣는다
   const SV=window.RPGSave;if(!SV._jx){SV._jx=1;const a0=SV.apply;SV.apply=(o,opt)=>{const ok=a0(o,opt);try{unlockOpen();}catch(_){}return ok;};}
   try{SV.register("jobsext",{collect,apply:applyS});}catch(_){}
@@ -748,7 +949,7 @@ function boot(){X=window.RPGX;if(!X||!X._ids||!X._deep||!window.RPG||!window.RPG
   // 첫 화면(정문)이 이미 떠 있으면 새 신분이 보이게 다시 그린다
   try{if(!R.started&&!$("card").hidden&&$("roleGrid")&&!document.querySelector('#roleGrid [data-role="monk"]'))ids.gate();}catch(_){}
   X._jobsext=window.JobsExt;console.log("[JobsExt] ready");}
-window.JobsExt={get Z(){return Z;},PRS,CRS,relax,stStart,stCur,stNext,LAD,ROLES,CATS,JOB,LV,card,day:()=>dayCard(),start:st=>trialStart(st),stageOf,can,conds,steps,name,val,tStep,tAdvance,tick:()=>tTick(),bonusOf,collect,apply:applyS,
+window.JobsExt={get Z(){return Z;},FUN,FUNKEYS,PROPS,buildSquirrel,PRS,CRS,relax,stStart,stCur,stNext,LAD,ROLES,CATS,JOB,LV,card,day:()=>dayCard(),start:st=>trialStart(st),stageOf,can,conds,steps,name,val,tStep,tAdvance,tick:()=>tTick(),bonusOf,collect,apply:applyS,
   _test:{rise:st=>riseApply(st)}};
 boot();
 })();

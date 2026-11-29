@@ -4,11 +4,12 @@
 const fs=require("fs"),path=require("path"),vm=require("vm");
 const ROOT=path.resolve(__dirname,"..");
 const ctx={console,setTimeout:()=>0,navigator:{webdriver:true},location:{search:""},document:{addEventListener(){}},performance:{now:()=>0}};ctx.window=ctx;vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(ROOT,"jobs-ext.js"),"utf8"),ctx);
+vm.runInContext(fs.readFileSync(path.join(ROOT,"jobs-ext.js"),"utf8"),ctx);const CVX=[];
 const JX=ctx.JobsExt;let bad=0;const fail=m=>{bad++;console.log("FAIL",m);};
 const roles=["student","grad","prof","staff","hiker","rider","guard","driver","cook","exchange","gosi","alum","visitor","resident","pungsu","cat","duck","president",...Object.keys(JX.ROLES)];
+for(const k of JX.FUNKEYS)CVX.push(k);
 const TG=new Set(["lib","su","admin","lab","office","lect","food","any","eng","kyu","dorm","gate","budle","yaksu","pagoda","camp","top","jaun","jaha","rotc"]);
-const CV=new Set(["study","paper","prop","met","gig","lect","desk","fix","guide","climb","walk","serve","board","pt","mil","lead","dawn","sweep","tea","calm","listen","counsel","club","kind","feed","check","shelve","seat","help","arch","stash","refuse","videos","subs","consent"]);
+const CV=new Set([...CVX,"study","paper","prop","met","gig","lect","desk","fix","guide","climb","walk","serve","board","pt","mil","lead","dawn","sweep","tea","calm","listen","counsel","club","kind","feed","check","shelve","seat","help","arch","stash","refuse","videos","subs","consent"]);
 const animal=new Set(["cat","duck","squirrel"]);
 for(const r of roles){const l=JX.LAD[r];if(!l){fail("단계 없음 "+r);continue;}if(!l.b)fail("기본 이름 "+r);if(l.s.length!==4)fail("4단계 아님 "+r);
   l.s.forEach((s,i)=>{const n=typeof s[0]==="string"?s[0]:s[0]&&s[0]._;if(!n)fail(`${r} ${i+1} 이름`);if(!Array.isArray(s[1])||!s[1].length)fail(`${r} ${i+1} 조건`);
@@ -22,6 +23,9 @@ for(const id of ["monk","pastor","rotc","butler","librarian","squirrel","creator
 if(!JX.CRS.bud.test("불교철학의 이해")||!JX.CRS.bud.test("명상과 수행")||!JX.CRS.faithC.test("성서와 기독교 사상의 이해")||!JX.CRS.mil.test("안보학(군사학)"))fail("수업 이름 매칭");
 // 실제 강좌 목록에 해금 수업이 있어야 한다
 {const cj=JSON.parse(fs.readFileSync(path.join(ROOT,"courses.json"),"utf8"));const names=(cj.c||[]).map(c=>c[0]);for(const k of ["bud","faithC","mil"])if(!names.some(n=>JX.CRS[k].test(n)))fail("courses.json에 수업 없음 "+k);}
+for(const [id,o] of Object.entries(JX.FUN)){if(o.r.length!==3)fail("일과 셋 아님 "+id);if(!JX.PROPS[id]||JX.PROPS[id].length!==2)fail("소품 "+id);if(!o.abil||!o.sk||o.sk.length!==3)fail("능력 "+id);}
+if(Object.keys(JX.FUN).length<13)fail("재밌는 직업 수");
+if(!JX.buildSquirrel)fail("다람쥐 모델");
 if(JX.LV.join()!=="0,10,25,40,60")fail("LV");
 // 저장: 이상한 값은 걸러진다
 JX.apply({v:1,rank:{hiker:9,monk:2},trial:{hiker:{st:7,i:0}}});if(JX.Z.rank.hiker!==4||JX.Z.rank.monk!==2||JX.Z.trial.hiker)fail("apply 정리");

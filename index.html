@@ -157,11 +157,13 @@ const HK=(n,...a)=>{const f=window.RPG&&window.RPG[n];if(!f)return;try{return f(
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 let D,CRS,PHOTOS=[];
+const LP=(v,s)=>{try{window.LoadingLines&&LoadingLines.progress&&LoadingLines.progress(v,s);}catch(e){}};/* 로딩 진행바(loading.js) */
 (async function boot(){
   try{
-    D=await (await fetch("campus.json")).json();
-    try{PHOTOS=await (await fetch("photos/photos.json")).json();}catch(e){PHOTOS=[];}
+    D=await (await fetch("campus.json")).json();LP(40,"사진첩 펴는 중");
+    try{PHOTOS=await (await fetch("photos/photos.json")).json();}catch(e){PHOTOS=[];}LP(55,"시간표 짜는 중");
     try{CRS=await (await fetch("courses.json")).json();}catch(e){CRS=null;}
+    LP(72,"건물 세우는 중");await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
     start();
   }catch(e){$("loadmsg").textContent="지도 데이터를 불러오지 못했어요: "+e.message;}
 })();
@@ -953,7 +955,7 @@ $("credits").innerHTML=`지도: © <a href="https://www.openstreetmap.org/copyri
   (PHOTOS.length?` 사진: `+PHOTOS.map(p=>`<a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.title)}</a> (${esc(p.artist)}, ${esc(p.lic)})`).join(", ")+" · 위키미디어 공용.":"");
 seedRumor();for(const n of npcs){const t=slotTarget(n);if(t!=="WANDER"){n.loc=t;t.occ++;}else{const d=NODES[pick(NAMED).door];n.x=d[0];n.z=d[1];n.vis=true;n.obj.visible=true;n.loc=null;n.dest="WANDER";}}
 post("관악당봇",`개강 첫날. 오늘 수업: ${P.classes.map(c=>c.name+"("+(c.room||c.b.label)+")").join(", ")}`);
-$("loading").hidden=true;
+{const hideLoading=()=>{$("loading").hidden=true;};try{window.LoadingLines&&LoadingLines.finish?LoadingLines.finish(hideLoading):hideLoading();}catch(e){hideLoading();}}
 function welcome(){const g=PHOTOS.find(p=>p.match==="__GATE__");
  cardOpen("정문 도착",dateOf(0)+" "+fmt(tmin),(g?`<figure><img src="${esc(g.file)}" alt="정문"><figcaption>${esc(g.title)} · ${esc(g.artist)} · ${esc(g.lic)} · 위키미디어 공용</figcaption></figure>`:"")+
   `<p>OpenStreetMap의 실제 건물 ${B.length}동과 길, 실제 고도로 만든 관악캠퍼스예요. ${COURSES.length?`서울대 캠퍼스맵의 동 번호와 층 정보, ${esc(CRS.sem)} 실제 강좌 ${COURSES.length.toLocaleString()}개가 들어 있어요. 학생들은 각자 실제 시간표대로 강의실을 오갑니다. `:""}${P.classes[0]?`첫 수업은 ${fmt(P.classes[0].h*60)} <b>${esc(P.classes[0].name)}</b> · ${esc(P.classes[0].room||P.classes[0].b.label)}입니다.`:""} 노란 화살표를 따라가거나, 정문 정류장에서 셔틀을 타 보세요.</p><p class="note">이동 WASD(달리기 Shift), 말 걸기·입장·셔틀 E, 드래그로 시점 회전. 휴대폰은 화면을 눌러 이동.</p>`);

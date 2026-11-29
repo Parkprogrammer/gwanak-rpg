@@ -108,8 +108,8 @@ function injectUI(){
   d.innerHTML=`<div class="rl"><span class="rn" id="rpgRole"></span><span class="lv" id="rpgLv"></span></div><div class="bar"><i id="rpgXp" style="width:0%"></i></div><div class="rs" id="rpgStats"></div>`;
   const btns=hud.querySelector(".btns");hud.insertBefore(d,btns);
   const rb=document.createElement("button");rb.type="button";rb.id="rpgBtn";rb.textContent="역할";rb.onclick=showStatus;btns.appendChild(rb);X("ui",btns);
-  const t=hud.querySelector("h1");if(t)t.textContent="관악 RPG";const sub=hud.querySelector(".sub");if(sub)sub.textContent="실제 지도, 고도, 시간표 위에서 여러 사람으로 살아 보기";
-  document.title="관악 RPG";
+  const t=hud.querySelector("h1");if(t)t.textContent="SNU Online";const sub=hud.querySelector(".sub");if(sub)sub.textContent="실제 지도, 고도, 시간표 위에서 여러 사람으로 살아 보기";
+  document.title="SNU Online";
   const side=$("side");const sec=document.createElement("section");sec.id="rpgSec";
   sec.innerHTML=`<h2>이번 주 목표 <span class="note" id="rpgWeek" style="float:right"></span></h2><ul id="rpgGoals"></ul><div class="note" id="rpgTip"></div><div id="rpgExtra" style="display:flex;flex-direction:column;gap:2px;margin-top:4px"></div>`;
   side.insertBefore(sec,side.firstChild);}

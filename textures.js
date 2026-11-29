@@ -50,13 +50,14 @@ async function ground(G){
  float mx=max(s.r,max(s.g,s.b)),mn=min(s.r,min(s.g,s.b)),sat=mx-mn,lum=dot(s,vec3(0.299,0.587,0.114));
  vec3 A=texture2D(dAsph,vWXZ/9.0).rgb,P=texture2D(dPave,vWXZ/2.6).rgb,Gr=texture2D(dGrass,vWXZ/5.0).rgb,F=texture2D(dForest,vWXZ/7.0).rgb;
  float road=(1.0-smoothstep(0.05,0.11,distance(s,vec3(0.847,0.827,0.776))));
- float walk=(1.0-smoothstep(0.05,0.11,distance(s,vec3(0.933,0.898,0.8))));
+ road=max(road,1.0-smoothstep(0.04,0.09,distance(s,vec3(0.545,0.553,0.525)))); // 도로 테두리 회색도 아스팔트
+ float walk=(1.0-smoothstep(0.03,0.07,distance(s,vec3(0.933,0.898,0.8))))*(1.0-road); // 도로색을 보도로 잘못 읽어 노란 얼룩이 생기던 것 막음
  float green=smoothstep(0.02,0.08,s.g-max(s.r,s.b)*0.92);
  float dark=1.0-smoothstep(0.38,0.55,lum);
  vec3 c=lin;
  vec3 gd=mix(Gr,F,dark);float gl=dot(gd,vec3(0.333))+1e-3;
  vec3 gm=mix(vec3(1.0),gd/gl,0.55);c=mix(c,c*gm*0.92,green*mix(0.9,0.7,dark)*dAmt);
- c=mix(c,A*1.05,road*0.92*dAmt);
+ c=mix(c,A*1.05,smoothstep(0.0,0.6,road)*dAmt);
  float pl=dot(P,vec3(0.333))+1e-3;c=mix(c,mix(c,P*(dot(c,vec3(0.333))/pl),0.45)*(P/pl*0.5+0.5),walk*0.9*dAmt);
  float plain=(1.0-green)*(1.0-road)*(1.0-walk);
  c=mix(c,c*mix(vec3(1.0),Gr/(dot(Gr,vec3(0.333))+1e-3),0.35),plain*0.6*dAmt);

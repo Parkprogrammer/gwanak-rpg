@@ -28,3 +28,4 @@
 - [gwanak-explore](gwanak-explore.md) — 탐험 모듈 explore.js: 안개 지도·전망·시간의 조각·해태 물길·보물 쪽지·놀이, 다른 모듈과 안 겹치게 나눈 기준
 - 위키(2026-11-29): `wiki/`(뷰어 index.html + pages/*.md + pages/index.json 목차) → https://yj-yu.github.io/gwanak-rpg/wiki/ . 콘텐츠마다 '플레이 방법/시스템 규칙/기획 의도/남은 일', 운영자 매뉴얼 admin.md(키 원문 금지), 개발자 가이드 dev.md, changelog.md. 기능을 바꾸면 해당 페이지도 갱신.
 - [gwanak-quest-nav](gwanak-quest-nav.md) — 퀘스트 길찾기 quest-nav.js: 추적기·바닥 경로·자동 이동(G)·걷기/셔틀/택시 비교·지도 웨이포인트, window.QuestNav.register로 목표 넣기
+- [gwanak-roads](gwanak-roads.md) — 도로·보도 roads.js: OSM 차선 수 폭 아스팔트·차선, 연석 인도·둥근 모서리·경사로, 횡단보도·보행 신호, NPC 인도 보행 그래프, window.Roads(laneOffset·offsetPath), ?roads=0

@@ -358,7 +358,7 @@ function astar(s,t,carOnly){
   const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m;}}return top;};
   const closed=new Set();let it=0;
   while(heap.length&&it++<60000){const [,u]=pop();if(u===t)break;if(closed.has(u))continue;closed.add(u);
-    for(const [v,w,car] of ADJ[u]){if(carOnly&&!car)continue;const ng=g.get(u)+w;if(ng<(g.has(v)?g.get(v):1e18)){g.set(v,ng);prev.set(v,u);push([ng+h(v),v]);}}}
+    for(const [v,w,car,pw] of ADJ[u]){if(carOnly&&!car)continue;const ng=g.get(u)+(carOnly||pw===undefined?w:pw);if(ng<(g.has(v)?g.get(v):1e18)){g.set(v,ng);prev.set(v,u);push([ng+h(v),v]);}}}
   if(!g.has(t))return null;const path=[];let c=t;while(c!==undefined){path.push(c);c=prev.get(c);}return path.reverse();
 }
 for(const b of B)b.door=nearestNode(b.c[0],b.c[1]);
@@ -1004,9 +1004,9 @@ function frame(now){
   // 배속에 맞춰 내 걸음도 빨라진다. 한 번에 1m 넘게 움직이지 않게 잘게 나눠 건물 벽을 뚫지 않게 한다
   {const tot=rdt*speed,n=Math.min(80,Math.max(1,Math.ceil(tot*14)));if(tot>0)for(let i=0;i<n;i++)playerStep(tot/n);else playerStep(0);}HK("frame",rdt,dt);
   // 객체 위치
-  P.obj.position.set(P.x,hAt(P.x,P.z),P.z);P.obj.rotation.y=P.yaw;P.obj.visible=!P.inside&&!P.riding;
+  P.obj.position.set(P.x,hAt(P.x,P.z)+(window.Roads&&Roads.lift?Roads.lift(P.x,P.z):0),P.z);P.obj.rotation.y=P.yaw;P.obj.visible=!P.inside&&!P.riding;
   const r=activeRumor();
-  for(const n of npcs){if(!n.vis)continue;const nx=n.path.length?n.path[0]:null;n.obj.position.set(n.x,hAt(n.x,n.z),n.z);if(nx)n.obj.rotation.y=Math.atan2(nx[0]-n.x,nx[1]-n.z);
+  for(const n of npcs){if(!n.vis)continue;const nx=n.path.length?n.path[0]:null;n.obj.position.set(n.x,hAt(n.x,n.z)+(window.Roads&&Roads.lift?Roads.lift(n.x,n.z):0),n.z);if(nx)n.obj.rotation.y=Math.atan2(nx[0]-n.x,nx[1]-n.z);
     n.dot.visible=!!(r&&n.rum.has(r.id));n.ring.visible=!!(n.quest&&!n.quest.done);if(n.bubT>0){n.bubT-=rdt;if(n.bubT<=0&&n.bubble){n.obj.remove(n.bubble);n.bubble=null;}}}
   for(const c of CATS){c.obj.position.set(c.x,hAt(c.x,c.z),c.z);c.obj.rotation.y=Math.atan2(c.tx-c.x,c.tz-c.z)-Math.PI/2;}
   for(const b of NAMED){const d=Math.hypot(b.c[0]-P.x,b.c[1]-P.z);b.labelS.visible=d<Math.max(120,camDist*4);}
@@ -1064,7 +1064,7 @@ function welcome(){const g=PHOTOS.find(p=>p.match==="__GATE__");
   TREES.trunk.visible=false;TREES.kenney=true;
 }catch(e){console.warn("나무 모델 교체 실패",e);}})();
 requestAnimationFrame(frame);
-window.__g={astar,renderer,skyDome,RAIN,MATS,HK,say,nearestNode,makeQuest,OUT_GATE,OUT_E,npcLeave,welcome,cardOpen,act,toast,post,badge,renderBuildingCard,skipMinutes,closeCard,newDayClasses,mkSched,sleep,walkTo,makeLabel,person,scene,D,BASE,LECTS,LABS,LIBS,DORMS,CLUBS,LIB,SU,ADMIN,ARCH,LINES,buildTT,isUG,isGrad,roomName,dateOf,hourOf,dayIdx,poiBy,GATE,BUDLE,JAHA,checkQuests,attendCheck,get speed(){return speed},markSide:()=>{sideDirty=true},COURSES,LECT_AT,BYDONG,setMajor,showTT,pickMajor,nowLectures,wday,pick:(x,y)=>{mv.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(mv,camera);const objs=[ground];for(const b of B)if(!b.collapsed)objs.push(b.ch?b.ch.im:b.mesh);const h=ray.intersectObjects(objs,false)[0];if(!h||h.object===ground)return null;return B.find(b=>b.mesh===h.object||(b.ch&&b.ch.im===h.object))||null;},joy,enableTouch,get camDist(){return camDist},camera,freeSpot,buildingAt,P,npcs,B,NAMED,STOPS,buses,get t(){return tmin},set t(v){tmin=v},simStep,enterBuilding,exitBuilding,openTalk,busPts,NODES,interact,nearStop,boardableBus,busEta,SH,nearbyBuilding,SM,setSmash,hitAt,smashRay,restoreAll,smashResult,selectWeapon,FOODS,activeRumor,CATS,setSpeed,get facing(){return facing},hAt,keys};
+window.__g={ADJ,astar,renderer,skyDome,RAIN,MATS,HK,say,nearestNode,makeQuest,OUT_GATE,OUT_E,npcLeave,welcome,cardOpen,act,toast,post,badge,renderBuildingCard,skipMinutes,closeCard,newDayClasses,mkSched,sleep,walkTo,makeLabel,person,scene,D,BASE,LECTS,LABS,LIBS,DORMS,CLUBS,LIB,SU,ADMIN,ARCH,LINES,buildTT,isUG,isGrad,roomName,dateOf,hourOf,dayIdx,poiBy,GATE,BUDLE,JAHA,checkQuests,attendCheck,get speed(){return speed},markSide:()=>{sideDirty=true},COURSES,LECT_AT,BYDONG,setMajor,showTT,pickMajor,nowLectures,wday,pick:(x,y)=>{mv.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(mv,camera);const objs=[ground];for(const b of B)if(!b.collapsed)objs.push(b.ch?b.ch.im:b.mesh);const h=ray.intersectObjects(objs,false)[0];if(!h||h.object===ground)return null;return B.find(b=>b.mesh===h.object||(b.ch&&b.ch.im===h.object))||null;},joy,enableTouch,get camDist(){return camDist},camera,freeSpot,buildingAt,P,npcs,B,NAMED,STOPS,buses,get t(){return tmin},set t(v){tmin=v},simStep,enterBuilding,exitBuilding,openTalk,busPts,NODES,interact,nearStop,boardableBus,busEta,SH,nearbyBuilding,SM,setSmash,hitAt,smashRay,restoreAll,smashResult,selectWeapon,FOODS,activeRumor,CATS,setSpeed,get facing(){return facing},hAt,keys};
 if(HK("init",window.__g)!==true)welcome();
 }
 </script>
@@ -1079,3 +1079,4 @@ if(HK("init",window.__g)!==true)welcome();
 <script src="landmarks.js"></script><!-- 랜드마크·조형물·조경: 총장잔디·아크로·자하연·폭포·기념탑·OSM 계단, window.Landmarks (landmarks.js) -->
 <script src="icons.js"></script><!-- 아이템·UI 아이콘 SVG 약 100종, window.Icons.get(id) (icons.js, icons/) -->
 <script src="shuttle.js"></script><!-- 셔틀 길찾기 API: 걷기·셔틀 비교, 자동 탑승/하차, window.Shuttle (shuttle.js) -->
+<script src="roads.js"></script><!-- 도로·보도: 차선·연석 인도·횡단보도·보행 신호·가로수 자리, NPC는 인도로, window.Roads, ?roads=0 끄기 (roads.js) -->

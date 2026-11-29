@@ -67,6 +67,23 @@ metadata:
 9. **깜짝 보상 상자**: 다른 종류 활동 5가지를 하면 작은 상자(꾸미기 조각, 재료). 반복 대신 다양성에 보상.
 10. **주간 친구 과제**: 친구 둘이 함께 깨는 주간 과제(서로 다른 신분 조합이면 보너스). 함께하기 체류 시간을 늘린다.
 
+## 재미 아이디어 10 구현 (2026-11-30, fun-more.js, fun-together.js)
+사용자가 10가지 모두 승인. 벌주는 장치, 연속 접속 조건, 결제 없음. 보너스는 Balance.log를 1초마다 보고 그 종류로 받은 경험치에 비율만 더한다(Balance.pass, fun-boost.js와 같은 방식).
+- fun-more.js (window.FunMore, 저장 "funmore", 기기 "gwanak.funmore.v1"): 1 추천 한 줄(#fm-pill, bal-chip 위나 아래, ✕는 게임 하루 접기, 누르면 QuestNav.trackPoint),
+  2 새 놀이 카드(UNLOCKS: Lv 3 도감, 5 낚시, 8 학과 놀이, 12 동아리 리그, 15 거점 쟁탈전, 20/28/35/50 연쇄 보스, 30 심연, 75 심연 전설, 100 금빛, 캐릭터와 역할마다 한 번),
+  3 오늘의 변주(실제 날짜 해시, 8종 중 하나 +30%), 7 수집 90% 힌트(빛알, 골프공, 몬스터 도감 CLUE), 8 생활 장비 6종(기어 자전거 Move.VEH.bike ×3.3, 이어폰 공부 +8%,
+  스마트워치 탐험 +8%, 킥보드 정기권 Move.SHARE 무료 해제와 반값, 밥솥 아침 기력 +15, 스탠드 세트 일 +6% 공부 +4%), 9 깜짝 상자(한 접속에 다른 종류 5가지, 실제 하루 3번).
+  다른 모듈 고리: FunMore.addBonus(kind=>비율), FunMore.onKind((kind,xp)=>...).
+- fun-together.js (window.FunCombo, window.FunTogether, 저장 "funtogether", 기기 "gwanak.funcombo.v1"): 4 상성 표와 연승 콤보, 5 학기 회고(게임 28일, 캔버스 PNG 내려받기나 navigator.share),
+  6 선배 모드(Lv 20+, 10레벨 넘게 낮은 파티원이 60m 안에서 움직이면 2분마다 인맥 +1과 필요 XP 2%, 실제 하루 30분), 10 주간 친구 과제(실제 주 해시로 셋, 파티원 60m 안일 때만, 신분 다르면 50% 더).
+  서버 변경 없음(로스터 위치와 플레이어 lv만 읽음). 검사: tests/funmorenode.js(노드), tests/funmoretest.js(화면).
+
+### wild.js(턴제 개편)에서 FunCombo 쓰는 법
+- 기술 피해: `const a=window.FunCombo?FunCombo.affinity(kind,foe):{mul:1};` kind는 "INT"|"CHA"|"STA", foe는 WILD 항목(tier, fairy, mon, animal) 또는 id나 분류 이름. `dmg*=a.mul`, `a.text`를 한 줄로("약점을 찔렀다!"). 필살기는 상성 없이 1로 두어도 됨.
+- 승리: `FunCombo.win(foe)`를 부르고 그 판 승리 경험치에 `FunCombo.mul()`(1~1.25)을 곱해 Balance.grant("battle", ...)로. 패배: `FunCombo.lose()`.
+  또는 `dispatchEvent(new CustomEvent("gwanak:battle",{detail:{result:"win"|"lose",foe}}))`. 한 번이라도 직접 부르면 자동 감지(gwanak-wild-v1 win 수)와 FunMore 쪽 전투 보너스가 꺼져 이중 지급이 없다.
+- 'gwanak:combo' 이벤트(detail {type,heat,mul})로 화면에 연승 표시 가능.
+
 ## 건강, 정직
 - 휴식 보너스는 쉬는 걸 보상한다(접속을 강요하지 않음). 연속 접속 보상, 놓치면 사라지는 보상, 결제 없음. endgame 90분 휴식 안내는 그대로.
 Related: [[gwanak-balance]] [[gwanak-peak]] [[gwanak-grow]] [[gwanak-wild]] [[gwanak-vitals]]

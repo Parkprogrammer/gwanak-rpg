@@ -16,7 +16,7 @@ const shots=[
   ['n1819_mid',[40,45,560],[156,8,615],[100,600]],
   ['n22_27',[-170,70,520],[-40,5,380],[-60,420]],
   ['n25_1',[-150,20,420],[-140,6,345],[-150,400]],
-  ['nphar',[90,60,330],[170,10,420],[120,380]],
+  ['nphar',[235,40,335],[160,12,405],[200,360]],
   ['nphar2',[190,40,560],[236,8,640],[200,600]]];
 const only=process.env.NATSCI_SHOTS?process.env.NATSCI_SHOTS.split(','):null;
 for(const [nm,c,t,pl] of shots){if(only&&!only.includes(nm))continue;const gy=await H(c[0],c[2]),ty=await H(t[0],t[2]);

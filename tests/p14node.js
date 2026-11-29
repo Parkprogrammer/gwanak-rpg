@@ -1,9 +1,9 @@
-// 전설 14~16집 빠른 검사 (브라우저 없이 node만): JSON, 장소가 실제 캠퍼스 자료에 있는지, 영어 사전, legends.js로 단계 진행과 회상 카드.
+// 전설 14~17집 빠른 검사 (브라우저 없이 node만): JSON, 장소가 실제 캠퍼스 자료에 있는지, 영어 사전, legends.js로 단계 진행과 회상 카드.
 // 실행: node tests/p14node.js   (tests/p14test.js는 브라우저로 같은 것을 본다)
 const fs=require('fs'),path=require('path');const R=path.resolve(__dirname,'..');
 const res=[];const ok=(n,c,i='')=>res.push([c?'PASS':'FAIL',n,i]);
 const idx=JSON.parse(fs.readFileSync(R+'/legends/index.json','utf8'));
-const NEW=['p14-chain-capers.json','p15-last-lecture.json','p16-semester-stories.json'];
+const NEW=['p14-chain-capers.json','p15-last-lecture.json','p16-semester-stories.json','p17-eaves-and-underlines.json'];
 ok('index.json에 새 팩',NEW.every(f=>idx.packs.includes(f)));
 const packs=NEW.map(f=>JSON.parse(fs.readFileSync(R+'/legends/'+f,'utf8')));
 const C=JSON.parse(fs.readFileSync(R+'/campus.json','utf8'));
@@ -19,7 +19,7 @@ ok('장소, 신분, 선행 조건이 모두 실제로 있음',bad.length===0,bad
 ok('p14+p15 전설 30개 이상, p16 14개',packs[0].legends.length+packs[1].legends.length>=30&&packs[2].legends.length===14);
 const txt=JSON.stringify(packs);ok('가운뎃점 없음',txt.indexOf('·')<0);
 global.window={};eval(fs.readFileSync(R+'/i18n-en.js','utf8'));const EN=window.I18N_EN;const miss=[];
-const walk=(o,k)=>{if(typeof o==='string'){if(/[가-힣]/.test(o)&&['name','title','txt','label','teaser','lore','src','about','memo','t','n','d','toast'].includes(k)&&!EN[o])miss.push(o.slice(0,30));}else if(Array.isArray(o))o.forEach(x=>walk(x,k==='lines'?'txt':k==='badge'?'t':k));else if(o&&typeof o==='object')for(const kk in o)if(kk!=='at'&&kk!=='when')walk(o[kk],kk);};
+const walk=(o,k)=>{if(typeof o==='string'){if(/[가-힣]/.test(o)&&['name','title','txt','label','teaser','lore','src','about','memo','t','n','d','toast','b','hint'].includes(k)&&!EN[o])miss.push(o.slice(0,30));}else if(Array.isArray(o))o.forEach(x=>walk(x,k==='lines'?'txt':k==='badge'?'t':k));else if(o&&typeof o==='object')for(const kk in o)if(kk!=='at'&&kk!=='when')walk(o[kk],kk);};
 walk(packs,'');ok('영어 번역 빠짐 없음',miss.length===0,miss.slice(0,5).join(' | '));
 // legends.js를 가짜 게임 위에서 돌려 단계 진행 확인
 const store={};const noop=()=>{};
@@ -31,7 +31,7 @@ eval(fs.readFileSync(R+'/legends.js','utf8'));const Lg=window.Legends;const badg
 const P={x:0,z:0,quests:[],pay:0,rep:0};
 const G={P,hourOf:()=>12,dayIdx:()=>3,wday:()=>2,dateOf:d=>'3월 '+d+'일',badge:(a,b)=>badges.push(a),post:noop,toast:noop,cardOpen:noop,act:noop,closeCard:noop,hAt:()=>0,NAMED:[],B:[],BYDONG:new Map(),D:{a:[]},poiBy:()=>null,markSide:noop};
 window.RPG.init(G);for(const p of packs)Lg.add(p);
-for(const id of ['umbrella_trip','regular_tray','sem_hiker']){const l=Lg.L.legends.find(x=>x.id===id);const seen=[];for(let i=0;i<l.steps.length+1&&!Lg.S.done[id];i++){Lg.fire(id);seen.push(Lg.S.step[id]);}
+for(const id of ['umbrella_trip','regular_tray','sem_hiker','underlined_book']){const l=Lg.L.legends.find(x=>x.id===id);const seen=[];for(let i=0;i<l.steps.length+1&&!Lg.S.done[id];i++){Lg.fire(id);seen.push(Lg.S.step[id]);}
   ok('단계 진행 '+id+' ('+l.steps.length+'단계)',!!Lg.S.done[id]&&seen.slice(0,-1).every((v,i)=>v===i+1),JSON.stringify(seen));}
 ok('회상 카드와 선택 결말',!!(Lg.S.mem.sem_hiker&&Lg.S.mem.sem_hiker.end&&Lg.S.mem.regular_tray));
 ok('배지',badges.includes('lg_umbrella')&&badges.includes('lg_sem_hiker'));

@@ -3,6 +3,7 @@
 const {chromium}=require('playwright');
 const URL=process.argv[2]+'?rpg=1',OUT=process.argv[3]||'.';
 const results=[];const ok=(n,c,i='')=>results.push([c?'PASS':'FAIL',n,typeof i==='string'?i:JSON.stringify(i)]);
+const TAP=+(process.env.TAP_TIMEOUT||120000); // 소프트웨어 렌더링에선 탭 대기가 오래 걸린다
 const ARGS=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'];
 const btn=(p,re)=>p.evaluate(s=>{const r=new RegExp(s);const b=[...document.querySelectorAll('#card button')].find(x=>r.test(x.textContent));if(b){b.click();return true;}return false;},re);
 const card=p=>p.evaluate(()=>document.getElementById('card').hidden?'':document.getElementById('cwho').innerText+' | '+document.getElementById('cbody').innerText.slice(0,160));
@@ -124,10 +125,10 @@ p=await boot(b,{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
 await p.screenshot({path:OUT+'/rpg_m_picker.png'});
 const fit=await p.evaluate(()=>{const c=document.getElementById('card').getBoundingClientRect();return {w:c.width,l:c.left,r:c.right,scroll:document.documentElement.scrollWidth<=innerWidth};});
 ok('휴대폰: 역할 카드가 화면 안',fit.l>=0&&fit.r<=390&&fit.scroll,fit);
-await p.tap('#roleGrid button[data-role=hiker]');await p.waitForTimeout(300);await p.tap('#cacts button.pri');await p.waitForTimeout(300);
+await p.tap('#roleGrid button[data-role=hiker]',{timeout:TAP});await p.waitForTimeout(300);await p.tap('#cacts button.pri',{timeout:TAP});await p.waitForTimeout(300);
 ok('휴대폰: 탭으로 등산객 선택',await p.evaluate(()=>__rpg.role==='hiker'));
-await p.tap('#cacts button');await p.waitForTimeout(400);ok('휴대폰: 시작하기 (소개 카드 닫힘)',await p.evaluate(()=>document.getElementById('card').hidden||!document.getElementById('cbody').innerText.includes('능력:')),await card(p));
-for(let i=0;i<4&&!(await p.evaluate(()=>document.getElementById('card').hidden));i++){await p.tap('#cacts button.pri');await p.waitForTimeout(300);}
+await p.tap('#cacts button',{timeout:TAP});await p.waitForTimeout(400);ok('휴대폰: 시작하기 (소개 카드 닫힘)',await p.evaluate(()=>document.getElementById('card').hidden||!document.getElementById('cbody').innerText.includes('능력:')),await card(p));
+for(let i=0;i<4&&!(await p.evaluate(()=>document.getElementById('card').hidden));i++){await p.tap('#cacts button.pri',{timeout:TAP});await p.waitForTimeout(300);}
 ok('휴대폰: 이야기·운세 카드도 탭으로 닫힘',await p.evaluate(()=>document.getElementById('card').hidden),await card(p));
 ok('휴대폰: 역할 줄 보임',await p.evaluate(()=>{const e=document.getElementById('rpgHud');return !!e&&e.getBoundingClientRect().height>0;}));
 await p.screenshot({path:OUT+'/rpg_m_play.png'});

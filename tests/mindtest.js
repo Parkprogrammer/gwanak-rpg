@@ -7,7 +7,7 @@ const p=await b.newPage({viewport:{width:1100,height:700}});const errs=[];p.on('
 // 서버 없이 돌릴 때: URL 자리에 폴더 경로를 주면 Playwright가 파일을 직접 내준다
 if(!/^https?:/.test(URL)){const fs=require('fs'),path=require('path');const root=path.resolve(URL);const T={'.html':'text/html','.js':'text/javascript','.json':'application/json','.jpg':'image/jpeg','.png':'image/png'};
   await p.route('http://game.local/**',r=>{const f=path.join(root,decodeURIComponent(new globalThis.URL(r.request().url()).pathname));if(!f.startsWith(root)||!fs.existsSync(f))return r.fulfill({status:404,body:''});r.fulfill({status:200,contentType:(T[path.extname(f)]||'application/octet-stream')+'; charset=utf-8',body:fs.readFileSync(f)});});
-  await p.route(u=>!u.href.startsWith('http://game.local/'),r=>r.abort());await p.goto('http://game.local/index.html',{waitUntil:'domcontentloaded'});}else await p.goto(URL);await p.waitForFunction(()=>window.__g&&window.Mind&&Mind.G,null,{timeout:90000});await p.waitForTimeout(600);
+  await p.route(u=>!u.href.startsWith('http://game.local/'),r=>r.abort());await p.goto('http://game.local/index.html',{waitUntil:'domcontentloaded'});}else await p.goto(URL);await p.waitForFunction(()=>window.__g&&window.Mind&&Mind.G,null,{timeout:+(process.env.BOOT_TIMEOUT||240000)});await p.waitForTimeout(600);
 await p.evaluate(()=>{document.getElementById('card').hidden=true;});
 ok('모든 NPC에 마음이 생김',await p.evaluate(()=>__g.npcs.every(n=>Mind.minds.has(n.id))));
 ok('사이드에 캠퍼스 상황 패널',await p.evaluate(()=>!!document.getElementById('mindPanel')&&document.getElementById('mindPanel').innerText.includes('캠퍼스 상황')));

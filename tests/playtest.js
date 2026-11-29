@@ -5,7 +5,7 @@ const results=[];const ok=(name,cond,info='')=>{results.push([cond?'PASS':'FAIL'
 const waitFor=async(p,fn,ms,arg)=>{const t0=Date.now();while(Date.now()-t0<ms){if(await p.evaluate(fn,arg))return true;await p.waitForTimeout(250);}return false;};
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const p=await b.newPage({viewport:{width:1100,height:700}});const errs=[];p.on('pageerror',e=>errs.push('pageerror: '+e.message));p.on('console',m=>{if(m.type()==='error')errs.push('console: '+m.text().slice(0,160))});
-await p.goto(URL,{waitUntil:'commit'});await p.waitForFunction(()=>window.__g,null,{timeout:90000});await p.waitForTimeout(800);
+await p.goto(URL,{waitUntil:'commit'});await p.waitForFunction(()=>window.__g,null,{timeout:+(process.env.BOOT_TIMEOUT||240000)});await p.waitForTimeout(800);
 ok('부팅: 환영 카드',await p.evaluate(()=>!document.getElementById('card').hidden));
 await p.keyboard.press('e');ok('E로 환영 카드 닫기',await p.evaluate(()=>document.getElementById('card').hidden));
 // 역할 고르기(RPG)·명물 발견(투어) 같은 팝업 카드가 E/행동 버튼을 먼저 가져가므로 닫고 진행
@@ -92,7 +92,7 @@ ok('NPC가 자기 시간표대로 강의실에 가 있음',npcClass.ok,JSON.stri
 ok('진행 중 강의 수 집계',npcClass.live>0,JSON.stringify(npcClass.live));
 // 7) 휴대폰: 화면 탭으로 이동
 const m=await b.newPage({viewport:{width:400,height:800},hasTouch:true,isMobile:true});m.on('pageerror',e=>errs.push('mobile pageerror: '+e.message));
-await m.goto(URL,{waitUntil:'commit'});await m.waitForFunction(()=>window.__g,null,{timeout:90000});await m.waitForTimeout(800);
+await m.goto(URL,{waitUntil:'commit'});await m.waitForFunction(()=>window.__g,null,{timeout:+(process.env.BOOT_TIMEOUT||240000)});await m.waitForTimeout(800);
 await m.evaluate(()=>{document.querySelector('#cacts button').click();});
 for(let i=0;i<3;i++){await m.waitForTimeout(300);await m.evaluate(()=>{document.getElementById('card').hidden=true;});}
 // 캔버스(땅)가 보이는 지점을 골라 탭한다

@@ -8,7 +8,7 @@
 1. **재현부터.** 고치기 전에 `tests/`에 실패하는 테스트를 먼저 만든다(예: `tests/cattest.js`). 원래 코드에서 FAIL, 고친 뒤 PASS를 둘 다 확인한다.
 2. **한 버그 = 한 커밋.** 커밋 제목에 번호를 붙인다: `… (BUG-012)`.
 3. **index.html은 통째로 덮어쓰지 않는다.** 고정된 문자열 기준으로 고친다(HANDOFF 5장 규칙).
-4. 테스트 실행: `NODE_PATH=$(npm root -g) node tests/run.js tests/<이름>.js /tmp/out` (URL에 `&server=off`를 붙이면 서버 연결 없이 돈다)
+4. 테스트 실행: `NODE_PATH=$(npm root -g) node tests/run.js tests/<이름>.js /tmp/out` (URL에 `&server=off`를 붙이면 서버 연결 없이 돈다). 클라우드 세션의 소프트웨어 렌더링에선 첫 로딩이 ~100초 걸린다. 브라우저 테스트 두 개를 동시에 돌리면 서로 느려져 타임아웃 나니 하나씩. 테스트는 기본으로 운영 서버에 붙지 않는다(`tests/run.js`)
 5. 고친 버그는 아래 표에서 상태를 `✅ 수정`으로 바꾸고 커밋 해시를 적는다. 표가 길어지면 수정된 줄은 맨 아래 「지난 버그」로 옮긴다.
 
 ## 심각도
@@ -19,13 +19,15 @@
 
 ## 열린 버그
 
+(지금은 없음)
+
 | 번호 | 심각도 | 증상 | 재현 | 의심 위치 | 상태 |
 | --- | --- | --- | --- | --- | --- |
-| BUG-002 | S3 | `tests/rpgtest.js`가 시작 단계에서 90초 타임아웃 (`waitForFunction`) | `node tests/run.js tests/rpgtest.js /tmp/out` — 수정 전 main에서도 똑같이 실패 | rpgtest URL에 `server=off`가 없음, 또는 `waitUntil:'commit'` 뒤 조건. 역할 버튼 수(5개 기대, 지금 10개) 같은 낡은 기대값도 있음 | 열림 |
 
 ## 지난 버그
 
 | 번호 | 심각도 | 증상 | 원인 | 수정 |
 | --- | --- | --- | --- | --- |
+| BUG-002 | S3 | `tests/rpgtest.js`가 시작 단계 90초 타임아웃, 휴대폰 탭 타임아웃 | ① 이 환경(swiftshader)에선 첫 로딩에 메인 스레드가 ~100초 막혀 90초 제한이 짧았다 ② 테스트가 **실제 운영 서버**에 손님으로 붙어 1.2초 뒤 함께하기 로비가 역할 카드를 가렸다 ③ 역할 버튼 5개 기대값이 낡음 | ✅ 시작 대기 `BOOT_TIMEOUT`(기본 240초), 탭 `TAP_TIMEOUT`(120초), `tests/run.js`가 workers.dev 웹소켓을 막음(`NET=1`이면 허용), 역할 버튼은 ROLES 전부 있는지로 확인 |
 | BUG-003 | S3 | 고양이·오리도 할 일에 「근무지에서 퇴근하기」「점심 먹기 (식당 건물에서 E)」가 떴다 | `rpg.js`가 화면을 다 그린 뒤 DOM 문구를 덮어쓰는 방식이라 역할을 몰랐고, 점심 줄은 손대지 않음 | ✅ `index.html` flushSide에 `HK("todo")` 고리 → `rpg.js` `RPG.todo`가 역할별 문구로 바꾼다(직업 모듈은 `RPGX.todo`로 덧붙이기 가능). 회귀 테스트 `tests/todotest.js` |
 | BUG-001 | S2 | 고양이 역할을 골랐는데 사람 모델이 나온다. 고양이 → 다른 역할로 바꾸면 사람이 2배 크기 | `assets.js` 외형 표(LOOKS)에 `cat`이 없어 `fresh`(새내기)로 대체됨. 1초마다 도는 역할 감지(`roleKind`)도 cat을 몰라 사람으로 되돌림. 몸 크기 0.5가 사람 모델 보정값에 섞여 거인 발생. 다른 플레이어의 고양이도 사람으로 그려짐(`net.js`) | ✅ `d3fe04a` — `NONHUMAN` 몸 표 추가, 크기는 `setPlayerLook`이 결정, 원격 아바타도 역할별 몸. 회귀 테스트 `tests/cattest.js` |

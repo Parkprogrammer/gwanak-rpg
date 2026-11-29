@@ -3,7 +3,9 @@
 const path=require('path'),fs=require('fs');const pw=require('playwright');
 const ROOT=path.resolve(__dirname,'..');
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.glb':'model/gltf-binary','.gltf':'model/gltf+json','.svg':'image/svg+xml','.wasm':'application/wasm','.mp3':'audio/mpeg','.ogg':'audio/ogg'};
-async function serve(target){await target.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.fulfill({status:200,contentType:'text/css',body:''}));await target.route('http://game.local/**',route=>{const u=new URL(route.request().url());let f=path.join(ROOT,decodeURIComponent(u.pathname));if(process.env.NO_ASSETS&&u.pathname==='/assets.js')return route.fulfill({status:200,contentType:'text/javascript',body:''});if(process.env.NO_RPG&&u.pathname==='/rpg.js')return route.fulfill({status:200,contentType:'text/javascript',body:''});
+// 테스트가 실제 운영 서버(workers.dev)에 손님으로 붙지 않게 막는다. 붙으면 1.2초 뒤 함께하기 로비가 떠서 화면을 가린다(BUG-002). NET=1이면 허용
+async function blockProdWS(target){if(process.env.NET||!target.routeWebSocket)return;await target.routeWebSocket(/workers\.dev/,ws=>{try{ws.close();}catch(_){}});}
+async function serve(target){await blockProdWS(target);await target.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.fulfill({status:200,contentType:'text/css',body:''}));await target.route('http://game.local/**',route=>{const u=new URL(route.request().url());let f=path.join(ROOT,decodeURIComponent(u.pathname));if(process.env.NO_ASSETS&&u.pathname==='/assets.js')return route.fulfill({status:200,contentType:'text/javascript',body:''});if(process.env.NO_RPG&&u.pathname==='/rpg.js')return route.fulfill({status:200,contentType:'text/javascript',body:''});
   if(!f.startsWith(ROOT)||!fs.existsSync(f)||fs.statSync(f).isDirectory())return route.fulfill({status:404,body:'not found'});
   route.fulfill({status:200,contentType:TYPES[path.extname(f).toLowerCase()]||'application/octet-stream',body:fs.readFileSync(f)});});}
 const launch=pw.chromium.launch.bind(pw.chromium);

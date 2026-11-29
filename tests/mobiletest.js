@@ -6,7 +6,7 @@ const waitFor=async(p,fn,ms,arg)=>{const t0=Date.now();while(Date.now()-t0<ms){i
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const ctx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});const p=await ctx.newPage();
 const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text().slice(0,150))});
-await p.goto(URL,{waitUntil:'commit'});await p.waitForFunction(()=>window.__g,null,{timeout:90000});await p.waitForTimeout(800);
+await p.goto(URL,{waitUntil:'commit'});await p.waitForFunction(()=>window.__g,null,{timeout:+(process.env.BOOT_TIMEOUT||240000)});await p.waitForTimeout(800);
 await p.screenshot({path:OUT+'/m_welcome.png'});
 await p.tap('#cacts button');ok('출발하기 탭',await p.evaluate(()=>document.getElementById('card').hidden));
 // 역할 고르기(RPG)·명물 발견(투어) 같은 팝업 카드가 E/행동 버튼을 먼저 가져가므로 닫고 진행

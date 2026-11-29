@@ -41,6 +41,7 @@ function xp(n,why){try{RP().xp(n,why||"야생");}catch(e){}}
 function title(t){try{const s=X._story;if(s&&s.S){if(!s.S.titles.includes(t))s.S.titles.push(t);s.S.title=t;}}catch(e){}G.toast("칭호 획득: "+t);snd("badge");}
 // 받침에 따라 조사 고르기: josa("까치","이/가") → "까치가"
 function josa(w,pair){const [a,b]=pair.split("/");const n=typeof w==="string"?w:w.n;let jong;
+  if(window.I18N&&I18N.lang==="en")return I18N.t(n); // 영어판: 조사 없이 이름만(문장 틀이 {s}로 받는다)
   if(typeof w!=="string"&&w.jong!=null)jong=w.jong;else{const c=n.charCodeAt(n.length-1);jong=c>=0xAC00&&c<=0xD7A3?(c-0xAC00)%28!==0:false;}
   return n+(jong?a:b);}
 

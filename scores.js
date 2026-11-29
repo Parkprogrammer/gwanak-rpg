@@ -33,12 +33,16 @@ const K={
  wkch:{g:"grow",e:"🏅",n:L("주간 도전 달성","Weekly challenges cleared"),u:L("개","")},
  gig:{g:"grow",e:"💼",n:L("알바 수입","Part-time earnings"),u:L("원"," won")},
  quiz:{g:"grow",e:"❓",n:L("관악 상식 정답","Gwanak trivia answers"),u:L("문제","")},
- dex:{g:"dex",e:"📖",n:L("몬스터 도감","Monster dex"),u:L("종"," species")},
+ dex:{g:"dex",e:"📖",n:L("몬스터 도감","Monster dex"),u:L("종"," species"),tot:()=>T(()=>__wild.WILD.length,0)},
  legend:{g:"dex",e:"📜",n:L("전설 퀘스트 완료","Legend quests done"),u:L("개","")},
  clife:{g:"dex",e:"🧑‍🤝‍🧑",n:L("인물 도감","People met"),u:L("명","")},
- good:{g:"dex",e:"💛",n:L("함께한 미담","Kind deeds"),u:L("개","")},
+ good:{g:"dex",e:"💛",n:L("함께한 미담","Kind deeds"),u:L("개",""),tot:()=>10},
  items:{g:"dex",e:"🎒",n:L("모은 아이템 종류","Item kinds collected"),u:L("종"," kinds")},
- orbs:{g:"dex",e:"✨",n:L("빛알과 골프공","Light orbs and golf balls"),u:L("개","")},
+ orbs:{g:"dex",e:"✨",n:L("빛알과 골프공","Light orbs and golf balls"),u:L("개",""),tot:()=>268},
+ shiny:{g:"dex",e:"🌟",n:L("빛나는 변종","Shiny variants"),u:L("종"," species")},
+ mats:{g:"dex",e:"🧱",n:L("재료 도감","Material dex"),u:L("종"," kinds"),tot:()=>T(()=>ItemsData.MATS.length,0)},
+ badges:{g:"dex",e:"🎖️",n:L("업적 배지","Achievement badges"),u:L("개","")},
+ titles:{g:"dex",e:"🎗️",n:L("모은 칭호","Titles collected"),u:L("개","")},
  cells:{g:"dex",e:"🗺️",n:L("탐험한 칸","Explored cells"),u:L("칸","")},
  codex:{g:"dex",e:"📚",n:L("관악 백과 완성도","Gwanak codex completion"),u:"%"},
  abyss:{g:"rec",e:"🌀",n:L("관악 심연 최고 층","Gwanak abyss best floor"),u:L("층"," F")},
@@ -55,7 +59,7 @@ const K={
  "mg.gig_busk":{g:"mg",e:"🎸",n:L("버스킹 박자","Busking rhythm"),u:L("점"," pts")},
  "mg.gig_deliv":{g:"mg",e:"📦",n:L("퀵 배달 남은 시간","Delivery time to spare"),u:"%"},
  "mg.fish_biggest":{g:"mg",e:"🎣",n:L("가장 큰 물고기","Biggest fish"),u:"cm"},
- "mg.fish_dex":{g:"dex",e:"🐟",n:L("물고기 도감","Fish dex"),u:L("종"," species")},
+ "mg.fish_dex":{g:"dex",e:"🐟",n:L("물고기 도감","Fish dex"),u:L("종"," species"),tot:()=>T(()=>Fishing.CATCH.length,0)},
  "mg.fish_week_rank":{g:"mg",b:"low",e:"🏆",n:L("주간 월척 대회 순위","Weekly big catch contest rank"),u:L("위","th")},
  "mg.farm_harvest":{g:"mg",e:"🥬",n:L("텃밭 한 번 수확","Garden harvest"),u:L("개"," pcs")},
  "mg.farm_orders":{g:"mg",e:"🧺",n:L("학식 납품","Cafeteria deliveries"),u:L("건"," orders")},
@@ -66,7 +70,7 @@ const K={
  "mg.radio_rating":{g:"mg",e:"📻",n:L("객원 DJ 청취율","Guest DJ rating"),u:"%"},
 };
 // 서버의 맨 위 종류(server/rank.js KINDS). 여기 있는 이름은 report해도 "mg."를 붙이지 않는다
-const TOP=new Set(["lv","fame","dex","legend","clife","good","items","orbs","cells","wkch","gig","quiz","codex","abyss","hq","wboss"]);
+const TOP=new Set(["lv","fame","dex","legend","clife","good","items","orbs","cells","wkch","gig","quiz","codex","abyss","hq","wboss","shiny","mats","badges","titles"]);
 const GROUPS=[["grow",L("성장","Growth")],["dex",L("수집","Collection")],["rec",L("기록","Records")],["mg",L("미니게임","Minigames")]];
 const LOW_FAM=/^(race|exp|raid|dboss)\./;
 function meta(k){
@@ -109,6 +113,11 @@ function harvest(){
   {const W=window.__rpgw;if(W)put("items",Math.max(W.dex&&W.dex.size||0,new Set(W.bag||[]).size));}
   {const c=J("gwanak-collect-v1");put("orbs",(c.got||[]).length+(c.golf||[]).length);}
   put("cells",(J("gwanak-explore-v1").cells||[]).length);
+  put("shiny",nk(J("gwanak-wild-v1").shiny));
+  put("mats",T(()=>nk(Items.S.seen),0));
+  put("badges",T(()=>G().P.badges.size,0));
+  put("titles",T(()=>RPGX._story.S.titles.length,0));
+  put("mg.fish_dex",nk(J("gwanak-fishing-v1").dex));
   for(const r of T(()=>Vehicles.records(),[]))if(r&&r.best)put("race."+r.id,r.best);
   const D1=window.__minigames||{};for(const [k,id] of Object.entries(MG1))put("mg."+id,T(()=>D1[k].best,0));
   put("mg.pack",T(()=>window.__pack.best,0));
@@ -193,9 +202,16 @@ function css(){if($("sc-css"))return;const st=document.createElement("style");st
 #sc-root .season{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:#d9cfb8;background:#ffffff0c;border-radius:9px;padding:5px 8px;margin:4px 0}
 #sc-root .mine{border:1px solid #f0b33a;background:#f0b33a1c;border-radius:10px;padding:6px 9px;margin:6px 0}#sc-root .mine b{font-size:17px}
 #sc-root .up{color:#6fdc8c}#sc-root .dn{color:#ff8a7a}#sc-root .note{font-size:12px;opacity:.8}
-#sc-root ol{list-style:none;margin:4px 0;padding:0;max-height:46vh;overflow:auto}#sc-root li{display:grid;grid-template-columns:2.4em 1fr auto;gap:6px;align-items:center;padding:4px 6px;border-bottom:1px solid #ffffff12}
-#sc-root li.me{background:#f0b33a26;border-radius:8px;font-weight:700}#sc-root li .r{text-align:right;color:#f0b33a;font-weight:700}#sc-root li small{opacity:.7;font-size:11px}#sc-root li .v{font-variant-numeric:tabular-nums;white-space:nowrap}
-#sc-root .rw{font-size:12px;margin:4px 0;padding-left:16px}.sc-line{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;margin-top:6px;color:#e9dfc6}.sc-line button{min-height:34px;flex:0 0 auto;padding:0 10px;border-radius:9px;border:1px solid #f0b33a;background:#f0b33a22;color:inherit;cursor:pointer;font:inherit}
+#sc-root ol{list-style:none;margin:4px 0;padding:0;max-height:46vh;overflow:auto}#sc-root ol li{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;gap:6px;align-items:center;padding:4px 6px;border-bottom:1px solid #ffffff12}
+#sc-root ol li>span{min-width:0;overflow-wrap:anywhere;word-break:keep-all}
+#sc-root ol li.me{background:#f0b33a26;border-radius:8px;font-weight:700}#sc-root ol li .r{text-align:right;color:#f0b33a;font-weight:700}#sc-root ol li small{opacity:.7;font-size:11px}#sc-root ol li .v{font-variant-numeric:tabular-nums;white-space:nowrap}
+#sc-root ul.rw{display:block;font-size:12px;margin:4px 0;padding:0;list-style:none}#sc-root ul.rw li{display:block;width:auto;min-width:0;padding:2px 0;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.45}
+#sc-root .mine.m1{border-color:#ffd36a;box-shadow:0 0 14px #ffd36a88;animation:scGlow 2.4s ease-in-out infinite}#sc-root .mine.m2{border-color:#dfe6ee;box-shadow:0 0 12px #dfe6ee66}#sc-root .mine.m3{border-color:#e0a26a;box-shadow:0 0 12px #e0a26a66}
+#sc-root .mine .medal{float:right;font-size:30px;line-height:1;filter:drop-shadow(0 0 6px #ffd36a)}#sc-root .mine .pct{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;background:#ffffff18;font-size:12px}
+#sc-root .mine .pb{display:inline-block;margin:3px 0 0;padding:1px 8px;border-radius:9px;background:#6fdc8c33;color:#bff5cc;font-size:12px;font-weight:700}
+#sc-root .mine.pop{animation:scPop .7s cubic-bezier(.2,1.6,.4,1)}#sc-root .conf{position:absolute;pointer-events:none;font-size:18px;animation:scConf 1.3s ease-out forwards}
+@keyframes scGlow{50%{box-shadow:0 0 22px #ffd36acc}}@keyframes scPop{0%{transform:scale(.9)}60%{transform:scale(1.05)}100%{transform:scale(1)}}@keyframes scConf{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(var(--dx),-70px) rotate(200deg)}}
+#sc-root .mine{position:relative}.sc-line{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;margin-top:6px;color:#e9dfc6}.sc-line button{min-height:34px;flex:0 0 auto;padding:0 10px;border-radius:9px;border:1px solid #f0b33a;background:#f0b33a22;color:inherit;cursor:pointer;font:inherit}
 body.phone #sc-root{font-size:13px}body.phone #sc-root ol{max-height:40vh}body.phone #sc-root .tabs button{min-height:38px}`;document.head.appendChild(st);}
 function kindsFor(g){const h=harvest();const ks=new Set();
   for(const [k,m] of Object.entries(K))if(m.g===g)ks.add(k);
@@ -208,20 +224,20 @@ function seasonLeft(end){const now=T(()=>N().now(),Date.now());const ms=Math.max
 function nextMon(){const KST=9*3600e3,DAY=864e5,d=Math.floor((Date.now()+KST)/DAY),w=Math.floor((d-4)/7);return (w+1)*7*DAY+4*DAY-KST;}
 const dname=x=>x.dup&&x.tag?x.name+"#"+x.tag:x.name;
 async function render(){
-  const root=$("sc-root");if(!root)return;css();const k=UI.k,M=meta(k),h=harvest(),mine=h[k];
+  const root=$("sc-root");if(!root)return;css();const k=UI.k,M=meta(k),h=harvest(),mine=h[k];markPB(h);
   const multi=isMulti(),net=online()&&lbOK!==false;
   const fr=friendIds();
   const scopes=[["all",L("전체","All")],["week",L("이번 주","This week")],fr?["fr",L("친구","Friends")]:null,["ch",L("같은 채널","My channel")],["dept",L("우리 학과","My dept")]].filter(Boolean);
   if(UI.s==="fr"&&!fr)UI.s="ch";
   let html=`<div class="tabs">${GROUPS.map(([g,n])=>`<button type="button" data-g="${g}" class="${UI.g===g?"on":""}">${E(n)}</button>`).join("")}</div>
-   <select id="sc-kind">${kindsFor(UI.g).map(x=>`<option value="${E(x)}"${x===k?" selected":""}>${E(meta(x).e+" "+meta(x).n)}${h[x]!=null?" ("+E(fmt(x,h[x]))+")":""}</option>`).join("")}</select>`;
+   <select id="sc-kind">${kindsFor(UI.g).map(x=>`<option value="${E(x)}"${x===k?" selected":""}>${E(meta(x).e+" "+meta(x).n)}${h[x]!=null?" ("+E(fmt(x,h[x]))+(tot(x)?" / "+tot(x):"")+")":""}</option>`).join("")}</select>`;
   if(net)html+=`<div class="tabs">${scopes.map(([s,n])=>`<button type="button" data-s="${s}" class="${UI.s===s?"on":""}">${E(n)}</button>`).join("")}</div>`;
   html+=`<div class="season"><span>⏳ ${E(L("주간 시즌 끝까지 {s}","Weekly season ends in {s}",seasonLeft()))}</span><span>${E(L("월요일 0시 새 시즌","New season Monday 0:00 KST"))}</span></div><div id="sc-body"><p class="note">${E(L("불러오는 중…","Loading…"))}</p></div>`;
   root.innerHTML=html;
   const body=$("sc-body");
   if(!net){
     let tip=multi?(cheat()?L("치트를 켠 동안의 기록은 서버 랭킹에 올리지 않아요.","Records made with cheats on stay off the server board."):lbOK===false?L("서버가 아직 랭킹을 몰라요. 지금은 이 기기 랭킹만 보여요.","The server does not know rankings yet. Showing this device only."):L("서버에 연결되면 전체 순위가 보여요.","Connect to the server to see everyone's ranks.")):L("혼자 하기 기록은 이 기기 랭킹으로만 보여요. 함께하기에서 전체 순위에 도전해 보세요.","Solo records stay on this device. Try Play Together to compete with everyone.");
-    body.innerHTML=`<div class="mine">${E(M.e+" "+M.n)}<br><b>${E(fmt(k,mine))}</b> <small>${E(L("이 기기 최고 기록","Best on this device"))}</small></div><p class="note">${E(tip)}</p>${rewards()}`;
+    body.innerHTML=`<div class="mine">${E(M.e+" "+M.n)}<br><b>${E(fmt(k,mine))}</b>${tot(k)&&mine!=null?` <small>/ ${tot(k)} (${Math.round(100*mine/tot(k))}%)</small>`:""} <small>${E(L("이 기기 최고 기록","Best on this device"))}</small></div><p class="note">${E(tip)}</p>${rewards()}`;
     return;}
   let r=await ask(k,UI.s==="fr"?"all":UI.s);if(!$("sc-body")||UI.k!==k)return;
   if(r&&!r.bad&&UI.s==="fr"){const me=meId();const top=r.top.filter(x=>fr.has(x.id)||x.id===me).map((x,i)=>Object.assign({},x,{r:i+1}));const mi=top.findIndex(x=>x.id===me);
@@ -229,14 +245,29 @@ async function render(){
   if(!r||r.bad){body.innerHTML=`<div class="mine"><b>${E(fmt(k,mine))}</b> <small>${E(L("내 기록","My record"))}</small></div><p class="note">${E(r&&r.bad?L("이 기록은 아직 서버 랭킹이 없어요. 이 기기에만 남아요.","This record has no server board yet. It stays on this device."):L("순위를 받지 못했어요. 잠시 뒤에 다시 열어 보세요.","Could not load ranks. Try again shortly."))}</p>`;return;}
   if(r.end)body.dataset.end=r.end;
   const lk=k+"|"+UI.s,prev=S.last[lk];let delta="";
+  let went=0;if(r.me&&prev&&prev>r.me.r)went=prev-r.me.r;
   if(r.me){if(prev&&prev!==r.me.r)delta=prev>r.me.r?`<span class="up">▲${prev-r.me.r}</span>`:`<span class="dn">▼${r.me.r-prev}</span>`;S.last[lk]=r.me.r;save();}
   let gap="";if(r.me&&r.me.up!=null){const d=Math.abs(r.me.up-r.me.v);gap=d===0?L("바로 위와 같은 기록이에요. 조금만 더!","Tied with the one above. Just a bit more!"):L("다음 순위까지 {s}","{s} to the next rank",fmt(k,low(k)?d:Math.max(1,d)).replace(/^Lv /,""));}
   else if(r.me&&r.me.r===1)gap=L("1위! 자리를 지켜요","Rank 1! Hold the spot");
   const wkMode=UI.s==="week";
-  body.innerHTML=`<div class="mine">${r.me?`<b>${E(L("{#}위","Rank {#}",r.me.r))}</b> ${delta} <small>/ ${r.n}</small> ${E(fmt(k,r.me.v))}${wkMode&&!low(k)&&M.g!=="mg"?" "+E(L("(이번 주 늘어난 양)","(gained this week)")):""}<br><small>${E(gap)}</small>`:`${E(L("아직 순위에 없어요. 기록을 내면 1분 안에 올라가요.","Not ranked yet. Set a record and it shows up within a minute."))}${mine!=null?` <small>${E(L("내 기록","My record"))} ${E(fmt(k,mine))}</small>`:""}`}</div>
+  const rr=r.me&&r.me.r,cls=rr&&rr<=3?" m"+rr:"",medal=rr&&rr<=3?`<span class="medal">${["🏆","🥈","🥉"][rr-1]}</span>`:"";
+  const pct=rr&&r.n>=3?`<span class="pct">${E(L("상위 {#}%","Top {#}%",Math.max(1,Math.ceil(100*rr/r.n))))}</span>`:"";
+  const pb=S.at[k]&&Date.now()-S.at[k]<864e5?`<br><span class="pb">🆕 ${E(L("개인 최고 기록 갱신!","New personal best!"))}</span>`:"";
+  {const had=crown();if(UI.s==="all"&&rr===1&&r.n>=3){S.crown={k,at:Date.now()};save();}else if(UI.s==="all"&&rr&&rr>1&&S.crown&&S.crown.k===k){S.crown=null;save();}
+   if(had!==crown()){try{RPGX._story.setTag();}catch(_){}if(crown())notify(L("👑 1위! 이름표에 왕관이 붙었어요","👑 Rank 1! A crown now sits on your name tag"));}}
+  body.innerHTML=`<div class="mine${cls}">${medal}${r.me?`<b>${E(L("{#}위","Rank {#}",r.me.r))}</b> ${delta} <small>/ ${r.n}</small>${pct} ${E(fmt(k,r.me.v))}${pb}${wkMode&&!low(k)&&M.g!=="mg"?" "+E(L("(이번 주 늘어난 양)","(gained this week)")):""}<br><small>${E(gap)}</small>`:`${E(L("아직 순위에 없어요. 기록을 내면 1분 안에 올라가요.","Not ranked yet. Set a record and it shows up within a minute."))}${mine!=null?` <small>${E(L("내 기록","My record"))} ${E(fmt(k,mine))}</small>`:""}`}</div>
    <ol>${r.top.map(x=>`<li class="${x.id===meId()?"me":""}"><span class="r">${x.r<=3?["🥇","🥈","🥉"][x.r-1]:x.r}</span><span>${x.on?"🟢 ":""}${E(dname(x))} <small>Lv ${E(x.lv)}${x.title?" "+E(x.title):""}</small></span><span class="v">${E(fmt(k,x.v))}</span></li>`).join("")||`<li><span></span><span>${E(L("아직 아무도 없어요. 첫 기록의 주인공이 되어 보세요!","Nobody yet. Be the first!"))}</span><span></span></li>`}</ol>${rewards()}`;
+  if(went>0)cheer(body.querySelector(".mine"),went);
   const sn=root.querySelector(".season span");if(sn&&r.end)sn.textContent="⏳ "+L("주간 시즌 끝까지 {s}","Weekly season ends in {s}",seasonLeft(r.end));
 }
+/* 순위가 오르면: 카드가 통통, 색종이, 효과음 */
+function cheer(el,n){if(!el)return;el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop");
+  try{window.__audio&&__audio.play(n>=3?"levelup":"badge");}catch(_){}
+  for(let i=0;i<10;i++){const s=document.createElement("span");s.className="conf";s.textContent=["🎉","✨","⭐","🎊"][i%4];s.style.left=(8+i*9)+"%";s.style.top="40%";s.style.setProperty("--dx",(Math.random()*60-30)+"px");el.appendChild(s);setTimeout(()=>s.remove(),1400);}
+  notify(L("📈 순위 {#}계단 상승!","📈 Up {#} places!",n));}
+const tot=k=>{const M=meta(k);return M.tot?T(()=>M.tot(),0):0;};
+/* 왕관: 전체 탭 1위(3명 이상)를 본 뒤 하루 동안. 이름표 칭호 앞에 👑(net.js가 공개 정보에 싣는다, 서버 변경 없음) */
+function crown(){return !!(S.crown&&Date.now()-S.crown.at<864e5);}
 function rewards(){return `<p class="note" style="margin:6px 0 2px">${E(L("주간 보상 미리보기 (이번 주 탭 기준, 월요일에 지급)","Weekly rewards preview (This week tab, given on Monday)"))}</p><ul class="rw"><li>🥇 ${E(L("1위: 칭호 '이번 주 관악 1등'과 뱃지","Rank 1: title 'Gwanak No. 1 of the week' and a badge"))}</li><li>🥈🥉 ${E(L("2~3위: 칭호 '이번 주 시상대'와 뱃지","Rank 2 to 3: title 'Weekly podium' and a badge"))}</li></ul>`;}
 function open(k,s){const g=G();if(!g||!g.cardOpen)return;
   if(k){k=/\./.test(k)||K[k]||TOP.has(k)?k:"mg."+k;UI.k=k;UI.g=meta(k).g;}
@@ -282,7 +313,9 @@ function mgDone(id,box){if(!id)return;const k="mg."+id,v=harvest()[k];if(v!=null
 (function hook(n){if(window.__net&&__net.on){try{__net.on("msg",onMsg);}catch(_){}return;}if(n<200)setTimeout(()=>hook(n+1),500);})(0);
 // 시간 기록(레이싱, 탐험, 보스 턴)이 좋아지면 축하. 함께하기면 바뀐 것을 묶어 보낸다(40초 넘게 간격)
 let seen=null;
+/* 모아 읽은 값이 전보다 좋아지면 개인 최고 기록 시각을 남긴다(배지 표시용) */
+function markPB(h){let ch=false;S.pv=S.pv||{};for(const [k,v] of Object.entries(h)){const p=S.pv[k];if(p==null||better(k,v,p)){if(p!=null)S.at[k]=Date.now();S.pv[k]=v;ch=true;}}if(ch)save();}
 setInterval(()=>{if(document.hidden)return;const mp=online();if(!mp&&!$("sc-root"))return;
-  const h=harvest();if(seen)for(const [k,v] of Object.entries(h))if(LOW_FAM.test(k)&&seen[k]!=null&&v<seen[k])celebrate(k,v,seen[k]);seen=h;if(mp)flush();},45000);
-window.Scores={report,open,harvest,lineHTML,attach,mgDone,meta,fmt,K,ask,flush,get lbOK(){return lbOK;},_:{S,onMsg,low}};
+  const h=harvest();markPB(h);if(seen)for(const [k,v] of Object.entries(h))if(LOW_FAM.test(k)&&seen[k]!=null&&v<seen[k])celebrate(k,v,seen[k]);seen=h;if(mp)flush();},45000);
+window.Scores={report,open,harvest,crown,lineHTML,attach,mgDone,meta,fmt,K,ask,flush,get lbOK(){return lbOK;},_:{S,onMsg,low}};
 })();

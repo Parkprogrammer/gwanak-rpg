@@ -29,5 +29,10 @@ ok("gwanak:rank 이벤트",W.events.some(e=>e&&e.k==="dex"&&e.top[0].n==="테스
 ok("지난주 1위 보상 알림",W.toasts.some(t=>/1/.test(t)));
 S.open("dex");ok("랭킹 카드",/sc-root/.test(W.els.cbody.innerHTML));
 ok("결과 한 줄",/data-sc-open="mg.hoop"/.test(S.lineHTML("hoop")));
+W.store["gwanak-wild-v1"]=JSON.stringify({v:1,reg:{a:1},shiny:{a:1,b:1}});
+ok("수집별 종류(빛나는 변종)",S.harvest().shiny===2);
+S._.onMsg({t:"rank",k:"dex",s:"all",top:[{r:1,id:"c1",name:"테스트",v:3,lv:7},{r:2,id:"c2",name:"둘",v:2,lv:1},{r:3,id:"c3",name:"셋",v:1,lv:1}],me:{r:1,v:3,up:null},n:3,wk:100,end:Date.now()+3600e3,aw:[]});
+S.open("dex");
+{const src=require("fs").readFileSync(__dirname+"/../scores.js","utf8");ok("보상 미리보기 목록은 격자 밖(세로 깨짐 방지)",!/#sc-root li\{/.test(src)&&/#sc-root ol li\{display:grid/.test(src)&&/ul\.rw li\{display:block/.test(src));}
 ok("가운뎃점 없음",!require("fs").readFileSync(__dirname+"/../scores.js","utf8").includes("·"));
 console.log(bad?"FAILED "+bad:"ALL OK");

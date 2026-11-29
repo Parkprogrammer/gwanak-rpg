@@ -350,10 +350,12 @@ const gpsOn = () => { try { return !!(window.FieldLink && window.FieldLink.gps &
 const gpsHidden = () => gpsOn() && !ST.shareGps;
 let gpsTold = false, gpsWas = false;
 const shownPos = () => { const P = G.P; if (!gpsHidden()) return { x: P.x, z: P.z }; const q = lastP || (me && me.pos) || null; return q ? { x: q.x, z: q.z } : null; };
+// 랭킹 1위(scores.js Scores.crown())면 공개 칭호 앞에 👑. 서버는 칭호 글자만 받으므로 바꿀 것이 없다
+function crownT(t) { let c = false; try { c = !!(window.Scores && Scores.crown && Scores.crown()); } catch (e) {} t = String(t || "").replace(/^👑 ?/, ""); return c ? ("👑 " + t).trim() : t; }
 function myPub() {
   let pr = {}; try { pr = (RS() && RS().presence()) || {}; } catch (e) {}
   const P = G.P;
-  return { role: pr.role, roleName: pr.roleName, rank: pr.rank, level: pr.level, title: pr.title, sched: pr.sched, xp: (window.__rpg || {}).xp,
+  return { role: pr.role, roleName: pr.roleName, rank: pr.rank, level: pr.level, title: crownT(pr.title), sched: pr.sched, xp: (window.__rpg || {}).xp,
     pos: shownPos() || undefined, look: myLook() };
 }
 /* 서버에 저장. force = 사용자가 직접 누른 저장(바뀐 게 없어도, 서버 것이 더 새로워도 덮어쓴다).

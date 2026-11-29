@@ -1,4 +1,4 @@
-# changelog.md 에서 옮긴 개발·운영 메모 (공개 위키에서 뺌)
+# changelog.md 에서 옮긴 개발, 운영 메모 (공개 위키에서 뺌)
 
 > 마지막 갱신: 2026-11-29, 관련 파일: `git log`(저장소 main), `HANDOFF.md`, `BUGS.md`, `project/memory/*.md`
 - **학번 로그인**(입학연도-5자리, 비밀번호, 5회 실패 10분 잠금), 인수인계 자료(`HANDOFF.md`)와 프로젝트 메모리(`project/memory/`) 포함.

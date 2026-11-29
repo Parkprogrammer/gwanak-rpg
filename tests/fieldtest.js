@@ -96,6 +96,21 @@ const lk=await q.evaluate(async src=>{const given=[];window.RPGX={_story:{S:{tit
   (0,eval)(src);const a=document.querySelector('#gm-title nav [data-field]');const n1=FieldLink.sync(),n2=FieldLink.sync();
   return {href:a&&a.getAttribute('href'),txt:a&&a.textContent,beforeSettings:a&&a.nextElementSibling&&a.nextElementSibling.dataset.a,given,n1,n2,keep:RPGX._story.S.title};},require('fs').readFileSync(require('path').join(__dirname,'..','field-link.js'),'utf8'));
 ok('본체 연결: 시작 화면에 「현장 모드」(설정 위), 현장 칭호를 한 번만 반영하고 달고 있던 칭호는 그대로',lk.href==='field.html'&&/현장 도장 \d+개/.test(lk.txt)&&lk.beforeSettings==='settings'&&lk.given.includes('현장 답사 첫걸음')&&lk.n1===lk.given.length&&lk.n2===0&&lk.keep==='원래 칭호',lk);
+// 3D로 넘어가기와 실제 위치 연동
+const u3=await p.evaluate(()=>{const F=Field;F.hush();const s=F.M.spots.find(s=>s.id==='lib'),ll=F.toLL(s.c[0],s.c[1]);F.feed({lat:ll[0],lon:ll[1],acc:8,speed:1,t:Date.now()});F.hush();return {url:F.url3d(),href:document.getElementById('to3d').getAttribute('href'),c:s.c};});
+ok('현장 → 3D: 위 「3D」 버튼이 지금 자리(at=x,z)로 이어진다',/^index\.html\?at=-?\d+,-?\d+&gps=1$/.test(u3.url)&&u3.href===u3.url&&Math.abs(+u3.url.match(/at=(-?\d+)/)[1]-u3.c[0])<2,u3);
+const gp=await q.evaluate(async src=>{const P={x:0,z:0,yaw:0,inside:{n:1},riding:null};let exited=0,card=null,acts=[];
+  window.__g={P,D:{origin:[126.951,37.462],bounds:[-1148,-1105,972,1824]},toast(){},exitBuilding(){exited++;P.inside=null;},buildingAt:(x,z)=>(Math.abs(x-500)<20&&Math.abs(z-500)<20)?{c:[500,500]}:null,freeSpot:(x,z)=>[x+40,z],cardOpen:(t,s,h)=>{card=t+h;acts=[];},act:(l)=>acts.push(l),closeCard(){}};
+  const L=FieldLink,G=L.gps,ll=(x,z)=>({lat:37.462-z/110574,lon:126.951+x/(111320*Math.cos(37.462*Math.PI/180))});
+  document.body.insertAdjacentHTML('beforeend','<div id="hud"><div class="btns"></div></div>');const hud=L.addHud()&&!!document.getElementById('fieldBtn');L.menu();const menu={card,acts:acts.slice()};
+  const started=G.start(true);const weak=G.feed({...ll(-238,-398),acc:90});const p0=[P.x,P.z];
+  const good=G.feed({...ll(-238,-398),acc:8});const p1=[Math.round(P.x),Math.round(P.z)];
+  G.feed({...ll(-228,-398),acc:8});await new Promise(r=>setTimeout(r,700));const p2=[Math.round(P.x),Math.round(P.z)];
+  const out=G.feed({lat:37.5663,lon:126.9779,acc:8});const barOut=G.state().bar;
+  G.feed({...ll(500,500),acc:8});await new Promise(r=>setTimeout(r,300));const p3=[Math.round(P.x),Math.round(P.z)];
+  const bar=!!document.getElementById('field-gps');G.stop();return {hud,menu,started,weak,p0,good,p1,p2,out,barOut,p3,exited,bar,barAfter:!!document.getElementById('field-gps'),on:G.on};},'');
+ok('3D 실제 위치 연동: HUD 「현장」 버튼과 메뉴, 약한 신호는 버림, 첫 값은 바로 이동, 이후엔 따라 걷기, 지도 밖은 무시, 건물 안으로는 안 들어감, 끄면 띠가 사라짐',
+  gp.hud&&/실제 위치 연동/.test(gp.menu.card)&&gp.menu.acts.length===2&&gp.started&&!gp.weak&&gp.p0[0]===0&&gp.good&&gp.p1[0]===-238&&gp.p1[1]===-398&&gp.p2[0]===-228&&!gp.out&&/지도 밖/.test(gp.barOut)&&gp.p3[0]===540&&gp.exited===1&&gp.bar&&!gp.barAfter&&!gp.on,gp);
 const idx=require('fs').readFileSync(require('path').join(__dirname,'..','index.html'),'utf8');
 ok('index.html: ?mode=field 넘김 한 줄과 field-link.js가 붙어 있다',/mode=field/.test(idx)&&/<script src="field-link\.js">/.test(idx));
 ok('오류 없음',errs.length===0,errs);

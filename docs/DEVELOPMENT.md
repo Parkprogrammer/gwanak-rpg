@@ -1,4 +1,4 @@
-# 개발·운영 안내 (README에서 옮김)
+# 개발, 운영 안내 (README에서 옮김)
 
 공개 README에는 플레이 안내만 둔다. 서버 구조, 배포, 운영, 테스트는 여기와 `HANDOFF.md`, `docs/dev-guide.md`, `docs/ops-admin.md`, `docs/wiki-dev/`에 둔다. 이 폴더는 GitHub Pages에 배포되지 않는다(pages.yml에서 제외). 단, 저장소가 공개라 GitHub에서는 보이므로 비밀번호, 키, 관리자 주소의 실제 값은 어디에도 적지 않는다.
 

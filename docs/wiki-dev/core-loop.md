@@ -1,4 +1,4 @@
-# core-loop.md 에서 옮긴 개발·운영 메모 (공개 위키에서 뺌)
+# core-loop.md 에서 옮긴 개발, 운영 메모 (공개 위키에서 뺌)
 
 ## 개발자 메모
 - `CoreLoop.open('today'|'pass'|'story'|'album'|'rec')`, `CoreLoop.addPts(n, why)`, `CoreLoop.counters()`, `CoreLoop.reset()`

@@ -169,6 +169,8 @@ function watch(){const P=G.P;
 let lastF=now(),wT=0;
 function frame(){requestAnimationFrame(frame);const t0=now(),dt=Math.min(.1,(t0-lastF)/1000);lastF=t0;if(!G||!G.P)return;
   try{draw();}catch(e){if(!frame.w1){frame.w1=1;console.warn("[Orbs] draw",e);}}
+  if(!root&&G.scene){root=new THREE.Group();root.name="orbs";G.scene.add(root);}
+  if(root&&!SPR.length&&t0-(frame.sb||0)>3000){frame.sb=t0;try{buildSprings();}catch(e){}}
   if(!root)return;try{world(dt);}catch(e){if(!frame.w2){frame.w2=1;console.warn("[Orbs] world",e);}}}
 function world(dt){const P=G.P,py=T(()=>P.obj.position.y,0),paused=(G.speed||0)<=0,blocked=P.inside||P.riding||T(()=>Vitals.fainting(),false);
   wT-=dt;if(wT<=0){wT=.5;watch();}

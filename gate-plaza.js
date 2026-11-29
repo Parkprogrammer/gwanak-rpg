@@ -10,6 +10,7 @@
    - 진입로(OSM 390, 4차로): 광장 쪽 두 차로에 파랑, 분홍 유도선과 노면 글자 '신림역 관악구청'(나가는 차 기준으로 바로 읽힘),
      건너편 인도에 초록 캐릭터 볼라드와 주황 콘, 정류장 쉼터 둘.
    - 지형: campus.json 고도를 광장 자리만 한 단으로 고른다(sports-pad.js 와 같은 방식, 본문 start() 전에. 늦으면 지형은 그대로).
+     도로 고르기가 켜져 있으면 roads.js 평평한 바닥(RoadSmoothPads)이 광장 다각형 안을 둘레 도로 높이로 한 평면으로 만들고 덱이 그 위에 놓인다.
    - 정리: assets.js 정문 모델 숨김, landmarks.js 정문 광장 묶음(깔개, 화단 상자, 벤치, 가로등, 나무, 안내판) 떼어 냄,
      flowerbeds.js 에 넘긴 광장 화단 상자 꽃 빼기, 광장 안 다른 모듈의 작은 고정 소품(real-details 차선규제봉, 바리케이드, 안내도 등) 숨김,
      roads.js 인도 면 중 광장 안쪽 조각 숨김. 정문(1A) 셔틀 정류장 둘레는 남김. 다른 파일은 고치지 않는다.
@@ -29,6 +30,8 @@ const NX=Math.sin(DIR),NZ=Math.cos(DIR);// 조형물 +Z(남쪽, 캠퍼스)
 const toW=(lx,lz)=>[GATE[0]+lx*EX+lz*NX,GATE[1]+lx*EZ+lz*NZ];
 const STOP1A=[-217.3,-430.2],KEEP_R=7;// 정문(1A) 셔틀 정류장: 놀이에 쓰이므로 둘레 소품은 남김
 const LIFT=0.1;
+// 도로 고르기(roads.js 2b)에 광장 바닥을 한 평면으로 맡긴다: 광장 다각형 안 땅을 둘레 도로 높이 평균 +5cm 로, 바깥 6m 는 섞음. 덱은 그 땅 위 LIFT
+(window.RoadSmoothPads=window.RoadSmoothPads||[]).push({name:"gate-plaza",poly:GP,edge:6,raise:0.05});
 let BB=[1e9,1e9,-1e9,-1e9];for(const p of GP){BB[0]=Math.min(BB[0],p[0]);BB[1]=Math.min(BB[1],p[1]);BB[2]=Math.max(BB[2],p[0]);BB[3]=Math.max(BB[3],p[1]);}
 function pip(x,z,P){let o=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])o=!o;}return o;}
 function edgeDist(x,z,P){let m=1e9;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[j],b=P[i],dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz||1;const t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/l));m=Math.min(m,Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t));}return m;}
@@ -37,7 +40,7 @@ const inDeck=(x,z,inset=0.2)=>x>=BB[0]&&x<=BB[2]&&z>=BB[1]&&z<=BB[3]&&pip(x,z,GP
 /* ───────── 1) 지형: 광장 자리를 한 단으로 (본문 start() 전에만) ───────── */
 function flatten(DD){if(!DD||!DD.hm||!DD.bounds||DD.__gpFlat)return false;DD.__gpFlat=1;
   const [X0,Z0,X1,Z1]=DD.bounds,GN=DD.hm.n,HV=DD.hm.v,CW=(X1-X0)/(GN-1),CH=(Z1-Z0)/(GN-1);
-  const c0=Math.ceil((-256-X0)/CW),c1=Math.floor((-204-X0)/CW),r0=Math.ceil((-522-Z0)/CH),r1=Math.floor((-466-Z0)/CH);
+  const c0=Math.ceil((-256-X0)/CW),c1=Math.floor((-204-X0)/CW),r0=Math.ceil((-530-Z0)/CH),r1=Math.floor((-406-Z0)/CH);// 광장 전체(도로 고르기가 꺼졌을 때의 대비, 켜져 있으면 roads.js 평평한 바닥이 덮어씀)
   if(c0<1||r0<1||c1>GN-2||r1>GN-2||c1<c0||r1<r0)return false;
   let s=0,n=0;for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){s+=HV[r*GN+c];n++;}const level=Math.round(s/n*10)/10;let maxCh=0;
   for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const i=r*GN+c;maxCh=Math.max(maxCh,Math.abs(HV[i]-level));HV[i]=level;}

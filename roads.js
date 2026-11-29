@@ -242,9 +242,24 @@ if(SMS.on){const t1=performance.now();const GNX=GP.widthSegments,GNZ=GP.heightSe
     DL[v]=dd;if(!dd)continue;nz++;dmax=Math.max(dmax,Math.abs(dd));
     const ca=i%N===0?i/N-1:Math.floor(i/N),cb=Math.floor(i/N),za=j%N===0?j/N-1:Math.floor(j/N),zb=Math.floor(j/N);
     for(let cz=za;cz<=zb;cz++)for(let cx=ca;cx<=cb;cx++)if(cx>=0&&cz>=0&&cx<GNX&&cz<GNZ)PCELL[cz*GNX+cx]=1;}
+  // 평평한 바닥(window.RoadSmoothPads=[{poly:[[x,z],...],edge:6}]): 다각형 안 땅을 한 높이로, 바깥 edge m 동안 섞는다. 높이는 둘레 도로(차도 폭 안) 높이 평균(없으면 안쪽 땅 평균).
+  // 정문 광장(gate-plaza.js)이 쓴다: 광장 덱이 이 땅 위에 놓이므로 덱도 한 평면이 된다
+  const PADS=Array.isArray(window.RoadSmoothPads)?window.RoadSmoothPads:[];const padSt=[];
+  const pipP=(x,z,P)=>{let o=false;for(let a=0,b=P.length-1;a<P.length;b=a++){const A=P[a],Bp=P[b];if((A[1]>z)!==(Bp[1]>z)&&x<(Bp[0]-A[0])*(z-A[1])/(Bp[1]-A[1])+A[0])o=!o;}return o;};
+  const edP=(x,z,P)=>{let m=1e9;for(let a=0,b=P.length-1;a<P.length;b=a++){const A=P[b],Bp=P[a],dx=Bp[0]-A[0],dz=Bp[1]-A[1],l=dx*dx+dz*dz||1;const t=Math.max(0,Math.min(1,((x-A[0])*dx+(z-A[1])*dz)/l));m=Math.min(m,Math.hypot(x-A[0]-dx*t,z-A[1]-dz*t));}return m;};
+  const markV=(i,j)=>{const ca=i%N===0?i/N-1:Math.floor(i/N),cb=Math.floor(i/N),za=j%N===0?j/N-1:Math.floor(j/N),zb=Math.floor(j/N);for(let cz=za;cz<=zb;cz++)for(let cx=ca;cx<=cb;cx++)if(cx>=0&&cz>=0&&cx<GNX&&cz<GNZ)PCELL[cz*GNX+cx]=1;};
+  for(const pd of PADS){const P=pd&&pd.poly;if(!P||P.length<3)continue;const E=pd.edge||6;let b0=1e9,b1=1e9,b2=-1e9,b3=-1e9;for(const q of P){b0=Math.min(b0,q[0]);b2=Math.max(b2,q[0]);b1=Math.min(b1,q[1]);b3=Math.max(b3,q[1]);}
+    const i0=Math.max(0,Math.floor((b0-E-12-X0)/cwx)),i1=Math.min(PNX-1,Math.ceil((b2+E+12-X0)/cwx)),j0=Math.max(0,Math.floor((b1-E-12-Z0)/cwz)),j1=Math.min(PNZ-1,Math.ceil((b3+E+12-Z0)/cwz));
+    let L=pd.level,sr=0,nr=0,sg=0,ng=0;if(L==null){for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const v=j*PNX+i,x=X0+i*cwx,z=Z0+j*cwz;const dd=edP(x,z,P);if(dd>12)continue;
+      if(SW[v]>0&&(ras(x,z)&1)&&!pipP(x,z,P)){sr+=gH0(x,z)+DL[v];nr++;}else if(pipP(x,z,P)){sg+=gH0(x,z);ng++;}}L=nr?sr/nr:ng?sg/ng:null;}
+    if(L==null)continue;L+=(pd.raise||0);let nv=0;
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const v=j*PNX+i,x=X0+i*cwx,z=Z0+j*cwz;if((ras(x,z)&1)&&!pipP(x,z,P))continue;const ins=pipP(x,z,P);let f=1;if(!ins){const d=edP(x,z,P)-2;if(d>=E)continue;if(d>0){const u=d/E;f=1-u*u*(3-2*u);}}// 다각형 밖 2m 까지는 같은 높이(가장자리 칸 보간이 새지 않게)
+      const g0=gH0(x,z),cur=g0+DL[v],dd=(L-g0)*f+(cur-g0)*(1-f);DL[v]=Math.abs(dd)<0.015?0:dd;if(DL[v]){markV(i,j);nv++;}}
+    pd._level=L;padSt.push({level:+L.toFixed(2),roadSamples:nr,verts:nv});}
+  SMS.pads=PADS;SMS.pipP=pipP;
   let ncell=0;PH=SW;// SW 를 높이 배열로 다시 쓴다(바뀐 칸 꼭짓점만 채움)
   for(let cz=0;cz<GNZ;cz++)for(let cx=0;cx<GNX;cx++){if(!PCELL[cz*GNX+cx])continue;ncell++;for(let j=cz*N;j<=cz*N+N;j++)for(let i=cx*N;i<=cx*N+N;i++){const v=j*PNX+i;PH[v]=gH0(X0+i*cwx,Z0+j*cwz)+DL[v];}}
-  SMS.stats={N,gradeIt:gIt,steep:steepInfo,cells:ncell,verts:nz,maxDelta:+dmax.toFixed(2),ms:Math.round(performance.now()-t1)};SMS.cwx=cwx;SMS.cwz=cwz;SMS.PNZ=PNZ;
+  SMS.stats={N,gradeIt:gIt,steep:steepInfo,pads:padSt,cells:ncell,verts:nz,maxDelta:+dmax.toFixed(2),ms:Math.round(performance.now()-t1)};SMS.cwx=cwx;SMS.cwz=cwz;SMS.PNZ=PNZ;
   if(!ncell){PCELL=null;PH=null;}}
 
 /* ── 기하 빌더 ── */
@@ -461,7 +476,7 @@ const addF=(A,bs)=>{for(const b of bs){const P=b.p;for(let k=0;k<P.length;k+=3)P
 // 도로, 인도, 횡단보도(래스터 1|4|8)와 3m 안의 땅 꼭짓점은 15cm 내린다. 그런 칸이 아직 원래 땅이면 덮개 칸으로 바꾼다(같은 높이라 모양은 그대로)
 if(PCELL){const t3=performance.now();const GNX=GP.widthSegments,GNZ=GP.heightSegments,N=PN,cwx=SMS.cwx,cwz=SMS.cwz,NZ=SMS.PNZ;DROP=new Uint8Array(PNX*NZ);let nd=0,nc=0;
   const DR=[[0,0],[1.5,0],[-1.5,0],[0,1.5],[0,-1.5],[3,0],[-3,0],[0,3],[0,-3],[2.1,2.1],[-2.1,2.1],[2.1,-2.1],[-2.1,-2.1]];const onR=(x,z)=>{for(const d of DR)if(ras(x+d[0],z+d[1])&13)return true;return false;};
-  for(let j=0;j<NZ;j++){const z=Z0+j*cwz;for(let i=0;i<PNX;i++){const x=X0+i*cwx;if(!onR(x,z))continue;if(!(ras(x,z)&13)&&SMS.bDist(x,z)<3)continue;DROP[j*PNX+i]=15;nd++;
+  for(let j=0;j<NZ;j++){const z=Z0+j*cwz;for(let i=0;i<PNX;i++){const x=X0+i*cwx;if(!onR(x,z))continue;if(!(ras(x,z)&13)&&(SMS.bDist(x,z)<3||SMS.pads.some(pd=>pd&&pd.poly&&SMS.pipP(x,z,pd.poly))))continue;DROP[j*PNX+i]=15;nd++;
     const ca=i%N===0?i/N-1:Math.floor(i/N),cb=Math.floor(i/N),za=j%N===0?j/N-1:Math.floor(j/N),zb=Math.floor(j/N);
     for(let cz=za;cz<=zb;cz++)for(let cx=ca;cx<=cb;cx++){if(cx<0||cz<0||cx>=GNX||cz>=GNZ||PCELL[cz*GNX+cx])continue;PCELL[cz*GNX+cx]=1;nc++;
       // 새 칸 꼭짓점 높이 = 원래 땅(이 칸 꼭짓점은 모두 Δ=0 이라 옆 덮개 칸과 같은 값)

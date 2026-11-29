@@ -2,8 +2,9 @@
    일반 상자로만 있던 건물들을 나무위키 '서울대학교/관악캠퍼스/시설 목록' 사진(참고만, 픽셀은 쓰지 않음)에 맞춰 절차 모델로 다시 짓는다.
    맡은 동: 수의대 80, 80-1(신축 동물병원), 81, 85 / 행정대학원 57, 57-1 / 환경대학원 82와 옥상 하늘마당 / 호암교수회관 125, 125-1, 125-2, 126, 127 /
      관악사 900, 901, 918~926(919 A, C, D 포함) / 연구공원 940~946, 950 / 130~139동(138 은 b138.js 몫이라 뺌) / 152, 152-1 / 97, 98, 101, 102, 104, 104-1, 105, 150, 153,
-     61, 66(학생군사교육단 포함), 83, 69 / 백학, 느티나무 어린이집(941, 941-1) / 후문 수위실(144, 기와 지붕 초소, landmarks2.js 의 상자 초소 대신) /
-     남쪽 나머지: 동원생활관 113, 총장 공관 121, 교수아파트 122 A~I(둥근 금속 지붕), 교직원아파트.
+     61, 학생군사교육단(이름만 있는 외곽선), 83 /
+     (66, 69, 139, 139-1 은 zone-natsci.js, 113 은 zone-humsoc.js, 138 은 b138.js 몫이라 뺌) 백학, 느티나무 어린이집(941, 941-1) / 후문 수위실(144, 기와 지붕 초소, landmarks2.js 의 상자 초소 대신) /
+     남쪽 나머지: 총장 공관 121, 교수아파트 122 A~I(둥근 금속 지붕), 교직원아파트.
    방식
    - 재질은 모듈 전체에서 셋: 외벽 아틀라스(MeshStandard, 8 x 4 칸, 한 칸 = 한 베이 x 한 층), 흰 마감과 옥상 아틀라스(Lambert 4 x 4),
      기숙사용 외벽(같은 텍스처, 밤 불빛 곡선만 기숙사). 건물마다 b.mesh 를 재사용(geometry, material 만 교체)해서 그리기 호출은 건물당 2,
@@ -57,7 +58,6 @@ const SPEC={
   "153":S_({fl:7,fh:3.6,wall:TL.WTE,blank:TL.STNb,base:TL.STO,src:"114"}),
   // 기초교육원, 학군단, 멀티미디어강의동, 언어교육원 단지, CJ 국제센터(116~123)
   "61":S_({fl:4,wall:TL.GTE,blank:TL.MTLb,alt:{when:"odd",tile:TL.MTL,blank:TL.MTLb},base:TL.STO,eave:{d:2.6,h:0.5,r:TR.LG},canopy:1,src:"116"}),
-  "66":S_({fl:2,wall:TL.RED,blank:TL.REDb,canopy:1,ends:1,src:"117"}),
   "66b":S_({fl:2,wall:TL.RED,blank:TL.REDb,ends:1,src:"117"}),
   "83":S_({fl:4,wall:TL.MTLb,blank:TL.MTLb,alt:{when:"odd",tile:TL.GCL,blank:TL.GCL},base:"pil",cap:TR.LG,src:"118"}),
   "137":S_({fl:5,wall:TL.BRN,blank:TL.BRNb,ends:1,src:"119"}),
@@ -69,7 +69,6 @@ const SPEC={
   "941":S_({fl:2,wall:TL.BEI,blank:TL.BEIb,cyl:{corner:1,r:4.2,tile:TL.BRNb,up:1.2},yCanopy:1,cap:TR.LG,src:"124"}),
   "941-1":S_({fl:3,wall:TL.YEL,blank:TL.YEL,base:"pil",pilT:TR.YE,cap:TR.YE,src:"125"}),
   // 69, 101, 104, 105(136~141)
-  "69":S_({fl:5,wall:TL.RED,blank:TL.REDb,bands:TR.BE,strip:{tile:TL.GTE,at:[0.5]},src:"136"}),
   "101":S_({fl:5,wall:TL.BRN,blank:TL.BRNb,base:TL.STO,stair:TL.GCL,src:"137"}),
   "104":S_({fl:3,wall:TL.RED,blank:TL.REDb,canopy:1,ends:1,src:"138"}),
   "104-1":S_({fl:5,wall:TL.CRM,blank:TL.CRM,alt:{when:"short",tile:TL.GCL,blank:TL.GCL},base:TL.STO,src:"139"}),
@@ -80,8 +79,6 @@ const SPEC={
   "132":S_({fl:6,wall:TL.BGP,blank:TL.BGPb,pilaster:TR.RB,src:"144"}),
   "133":S_({fl:5,wall:TL.MTL,blank:TL.MTLb,bands:TR.W,tiers:[[0,2,0],[2,4,1.6],[4,5,3.2]],src:"145"}),
   "135":S_({fl:5,wall:TL.RED,blank:TL.REDb,canopy:1,ends:1,src:"146"}),
-  "139":S_({fl:4,wall:TL.STN,blank:TL.STNb,stair:TL.GCL,cap:TR.LG,src:"148"}),
-  "139-1":S_({fl:3,wall:TL.STN,blank:TL.STNb,sparse:3,cap:TR.LG,src:"149"}),
   // 연구공원(156~161, 197)
   "940":S_({fl:6,wall:TL.GBL,blank:TL.GBL,tiers:[[0,1,0,TL.STO],[1,6,13]],podRoof:"glass",src:"156"}),
   "942":S_({fl:6,wall:TL.STN,blank:TL.STNb,alt:{when:"odd",tile:TL.GTE,blank:TL.GTE},base:TL.STO,cap:TR.LG,src:"157"}),
@@ -106,7 +103,6 @@ const SPEC={
   "921":S_({fl:5,fh:3.1,wall:TL.DRK,blank:TL.DRKb,roof:"hip",roofT:TR.DG,cap:TR.DG,dorm:1,canopy:1,src:"185"})
 };
 // 남쪽 나머지(110~129번대): 동원생활관, 총장 공관, 교수아파트(사진 032, 170, 171)
-SPEC["113"]=S_({fl:6,wall:TL.CRM,blank:TL.CRM,alt:{when:"short",tile:TL.GTE,blank:TL.GTE},base:TL.STO,bands:TR.CR,src:"032"});
 SPEC["121"]=S_({fl:2,fh:3.6,wall:TL.BEI,blank:TL.BEIb,alt:{when:"odd",tile:TL.APW,blank:TL.APW},cap:TR.W,kit:false,src:"170"});
 SPEC["122"]=S_({fl:12,fh:3.0,wall:TL.APW,blank:TL.APW,low:{n:3,tile:TL.BEI},roof:"barrel",roofT:TR.DG,dorm:1,kit:false,src:"171"});
 SPEC["936"]=S_({fl:12,fh:3.0,wall:TL.APW,blank:TL.APW,low:{n:2,tile:TL.BEI},dorm:1,src:"171(추정)"});
@@ -121,7 +117,8 @@ function keyOf(b){if(!b)return null;
   if(b.dong){if(b.dong==="950"||b.dong==="945"||b.dong==="944")return null;return SPEC[b.dong]?b.dong:null;}
   for(const [n,c,k] of NAMED)if(b.name===n&&Math.hypot(b.c[0]-c[0],b.c[1]-c[1])<3)return k;return null;}
 API.keyOf=keyOf;
-API.owns=b=>{const k=keyOf(b);return !!k&&(!ONLY||ONLY.has(k));};
+const OTHER=b=>{try{const d=b.dong;return !!((window.ZoneNatsci&&ZoneNatsci.owns&&ZoneNatsci.owns(d))||(window.ZoneHumSoc&&!ZoneHumSoc.off&&ZoneHumSoc.owns(b))||(window.ZoneArts&&ZoneArts.owns&&ZoneArts.owns(b))||(window.ZoneEng&&!ZoneEng.off&&ZoneEng.owns&&ZoneEng.owns(b))||(d==="138"&&QS.get("b138")!=="0"));}catch(e){return false;}};
+API.owns=b=>{const k=keyOf(b);return !!k&&(!ONLY||ONLY.has(k))&&!OTHER(b);};
 API.spec=SPEC;
 
 /* ───────── 기하 도우미 ───────── */

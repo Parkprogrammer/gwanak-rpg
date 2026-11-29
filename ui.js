@@ -228,9 +228,10 @@ function setup(g){
     const A=window.__audio;const sl=(k,l)=>`<label class="ui-sl"><span>${l}</span><input type="range" min="0" max="100" step="1" data-k="${k}" value="${Math.round((A?A.S[k]:0.5)*100)}"><output>${Math.round((A?A.S[k]:0.5)*100)}</output></label>`;
     setEl.innerHTML=`<div class="ui-sheet"><div class="ui-head"><h2>설정</h2><span class="sp"></span><button type="button" class="ui-x" id="ui-setX" aria-label="설정 닫기">✕</button></div><div class="ui-body">
       <section><h3>소리</h3>${sl("master","전체")}${sl("music","음악")}${sl("sfx","효과음")}${sl("amb","환경음")}
+        <div class="ui-row"><span>지금 음악</span><b id="ui-musNow">-</b><span style="flex:1"></span><button type="button" id="ui-musNext">다음 곡</button></div>
         <label class="ui-chk"><input type="checkbox" id="ui-chatSnd"> 채팅, 함께하기 알림음 (공동 보스 음악 포함)</label>
         <div class="btns" style="margin-top:6px"><button type="button" id="ui-muteAll"></button><button type="button" id="ui-test">소리 들어 보기</button></div>
-        <p class="note">음악과 소리는 모두 브라우저에서 즉석으로 합성합니다. 시간대(아침, 낮, 저녁, 밤)와 부수기 모드에 따라 음악이 바뀌고, 공동 보스 근처에서는 전투 음악으로 넘어갑니다. 건물에 들어가면 바깥 소리가 먹먹해집니다.</p></section>
+        <p class="note">음악과 소리는 모두 브라우저에서 즉석으로 작곡하고 합성합니다(외부 음원 없음). 시간대와 장소(도서관, 버들골, 자하연, 공대, 예술관), 비, 축제, 레이싱, 부수기에 따라 곡이 천천히 바뀌고, 공동 보스 근처에서는 전투 음악으로 넘어갑니다. 건물에 들어가면 바깥 소리가 먹먹해집니다.</p></section>
       <section><h3>접근성</h3><div class="ui-row"><span>글자 크기</span><span class="ui-seg" id="ui-fs-seg" role="group" aria-label="글자 크기"><button type="button" data-v="0">기본</button><button type="button" data-v="1">크게</button><button type="button" data-v="2">아주 크게</button></span></div>
         <label class="ui-chk"><input type="checkbox" id="ui-calm"> 흔들림, 움직임 줄이기 (화면 흔들림, 깜빡이는 효과, 창 애니메이션)</label>
         <p class="note">상태판, 수첩, 채팅, 알림, 창의 글자와 버튼이 함께 커집니다. <kbd>H</kbd>로 화면 UI를 한 번에 숨길 수 있어요.</p></section>

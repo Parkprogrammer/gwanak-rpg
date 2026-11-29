@@ -44,3 +44,11 @@ metadata:
 - quest-nav.js는 layout()에서 0.18초마다 #qn-tracker 인라인 top/right를 넣는다 → ui-polish는 !important로 덮고, quest-nav layout()은 .pn-moved(사용자가 옮김)면 건너뛰게 한 줄 고침.
 - 테스트: tests/tuttest.js(?tut=1, 첫 2단계, 알림 묶기, 센터, F1, 더보기, 휴대폰 배치), tests/uishots.js(ONLY=desk,phone,land, PREFIX). swiftshader에서는 걷기 15m에 10초쯤 눌러야 한다.
 - Panels 추가(같은 날 마무리): 끄는 동안 body.pn-drag-any, 배치 편집 중 body.pn-edit이면 키 입력을 게임에 안 넘김(F2, Esc 빼고, keyup은 통과), 끌기 시작할 때 __g.keys를 풀고 pointermove는 stopPropagation. `defMin:true` 또는 `{desk,phone}`으로 기본 접힘(사용자가 접거나 편 적이 없을 때만). 휴대폰 기본 접힘: 지금 줄(now), 추적기(tracker), 수첩(side). 수첩은 기기와 상관없이 처음엔 닫혀 있음.
+
+## 배경 음악 v2 (2026-11-29)
+- 외부 음원 없이 audio.js가 곡을 즉석으로 짓는다(라이선스 문제 원천 차단). 유명 곡, 교가 선율은 넣지 않는다. 음원 파일을 넣게 되면 CC0만, 파일당 1MB 이하, audio/SOURCES.md에 출처 기록.
+- 악기: 피아노(배음 합성), 일렉피아노(FM), 기타(Karplus-Strong), 종, 드럼을 처음 쓸 때 버퍼로 만들어 재생. 패드, 베이스, 신스는 오실레이터.
+- 분위기 MOODS2 11개 + 예전 생성기(smash, boss). 판정 pickMood(우선순위는 코드 주석), 전환은 decide(같은 답 4초, 최소 유지 25초, 부수기, 보스, 레이싱은 바로).
+- 동시 보이스 상한 MAXV(휴대폰 22), 예약 LA 0.2~0.3초, 탭 숨기면 ctx.suspend.
+- 크기 맞추기: 분위기별 gain으로 RMS 약 -19dB(tests/bgmtest.js가 OfflineAudioContext로 확인, WAV=1이면 wav 저장). 악기 세기를 바꾸면 gain을 다시 맞춘다.
+- 음악 버스는 muffle(건물 안 먹먹함)을 거치지 않는다. 환경음만 먹먹해진다.

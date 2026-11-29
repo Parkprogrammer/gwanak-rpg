@@ -27,7 +27,7 @@ const LV=[0,10,25,40,60];
 const day=()=>G.dayIdx(),H=()=>G.hourOf();
 
 /* ───────── 상태 ───────── */
-const fresh=()=>({v:1,rank:{},trial:{},r:{},told:{},meta:{jaun:0,atJaun:0},cd:{}});
+const fresh=()=>({v:1,rank:{},trial:{},r:{},told:{},meta:{jaun:0,atJaun:0},cd:{},st:{}});
 let Z=fresh();
 const my=role=>Z.r[role||R.role]||(Z.r[role||R.role]={});
 const today=(o,k)=>o[k]===day();
@@ -104,24 +104,38 @@ const ROLES={
    stats:{STA:4,INT:3,CHA:6,LUK:3},main:"CHA",
    sched:[{h:10,m:0,b:"정문",what:L("촬영","Filming")},{h:13,m:0,b:"자하연",what:L("촬영","Filming")},{h:16,m:0,b:"학생회관",what:L("편집","Editing")},{h:20,m:0,b:"버들골",what:L("야경 촬영","Night shots")}]}};
 const CATS=[
- {id:"monk",hand:L("염주","Prayer beads"),hi:"📿",from:L("관악산 자운암 아래 산길","the mountain trail below Jaunam"),weak:L("산 아래까지 멀다, 겨루기를 하지 않는다, 밤 산길은 어둡다","far from campus, doesn't fight, dark trails at night"),grp:"외부"},
- {id:"pastor",hand:L("낡은 성경책","A worn Bible"),hi:"📖",from:L("학생회관 동아리방 근처","near the Student Center club rooms"),weak:L("일이 사람 따라 늘어난다, 혼자 쉴 틈이 적다","work grows with the people, little time alone"),grp:"외부"},
+ {id:"monk",hand:L("염주","Prayer beads"),hi:"📿",from:L("관악산 자운암 아래 산길","the mountain trail below Jaunam"),weak:L("산 아래까지 멀다, 겨루기를 하지 않는다, 밤 산길은 어둡다","far from campus, doesn't fight, dark trails at night"),grp:"외부",
+  lock:L("불교, 명상 수업 한 번 듣기(불교철학의 이해, 명상과 수행 등, 청강도 됨) 또는 새벽 자운암에서 예불 소리 함께 듣기","Attend one Buddhism or meditation class (Understanding Buddhist Philosophy, Meditation and Practice, auditing counts) or join the dawn service at Jaunam"),
+  test:()=>(Z.meta.bud||0)>=1||(Z.meta.yebul||0)>=1,prog:()=>`${L("수업","Class")} ${Math.min(1,Z.meta.bud||0)}/1, ${L("예불","Service")} ${Math.min(1,Z.meta.yebul||0)}/1`},
+ {id:"pastor",hand:L("낡은 성경책","A worn Bible"),hi:"📖",from:L("학생회관 동아리방 근처","near the Student Center club rooms"),weak:L("일이 사람 따라 늘어난다, 혼자 쉴 틈이 적다","work grows with the people, little time alone"),grp:"외부",
+  lock:L("종교학, 상담 수업 한 번 듣기(성서와 기독교 사상의 이해, 생활지도 및 상담 등, 청강도 됨) 또는 학생회관 종교 동아리 열린 모임 들르기","Attend one religious studies or counseling class (Understanding the Bible and Christian Thought, Guidance and Counseling, auditing counts) or drop by the faith club's open meeting at the Student Center"),
+  test:()=>(Z.meta.faithC||0)>=1||(Z.meta.faith||0)>=1,prog:()=>`${L("수업","Class")} ${Math.min(1,Z.meta.faithC||0)}/1, ${L("모임","Meeting")} ${Math.min(1,Z.meta.faith||0)}/1`},
+ {id:"rotc",hand:L("학군단 입단 원서","ROTC application form"),hi:"🎖️",from:L("66동 학군단","ROTC (Bldg 66)"),weak:L("새벽 기상, 전공 공부와 훈련을 함께 챙겨야 한다","early mornings, keeping up both studies and training"),grp:"학내",
+  lock:L("66동 학군단에서 입단 설명회 듣고 체력 검정 통과하기, 또는 군사학 수업 한 번 듣기","At ROTC (Bldg 66), attend the info session and pass the fitness test, or attend one military science class"),
+  test:()=>(Z.meta.mil||0)>=1||((Z.meta.rotcInfo||0)>=1&&(Z.meta.rotcFit||0)>=1),prog:()=>`${L("설명회","Info session")} ${Z.meta.rotcInfo?1:0}/1, ${L("체력 검정","Fitness test")} ${Z.meta.rotcFit?1:0}/1`},
  {id:"butler",hand:L("사료 봉투","A bag of cat food"),hi:"🥫",from:L("자하연","Jahayeon Pond"),weak:L("고양이는 부른다고 오지 않는다, 비 오는 날","cats don't come when called, rainy days"),grp:"학내",
-  lock:L("캠퍼스 고양이 2마리 만나기","Meet 2 campus cats"),test:()=>G.P.dexC.size>=2,prog:()=>`${Math.min(2,G.P.dexC.size)}/2`},
+  lock:L("캠퍼스 고양이 한 마리 만나기","Meet one campus cat"),test:()=>G.P.dexC.size>=1,prog:()=>`${Math.min(1,G.P.dexC.size)}/1`},
  {id:"librarian",hand:L("도서관 직원증","Library staff card"),hi:"🔖",from:L("중앙도서관","the Central Library"),weak:L("반납함은 비지 않는다, 시험 기간의 자리 전쟁","the return bin never empties, exam season seat wars"),grp:"학내",
-  lock:L("도서관에서 누적 300분 공부하기","Study 300 minutes in total at the library"),test:()=>T(()=>X._ids.J.meta.study,0)>=300,prog:()=>`${Math.min(300,Math.floor(T(()=>X._ids.J.meta.study,0)))}/300`},
+  lock:L("도서관에서 누적 90분 공부하기","Study 90 minutes in total at the library"),test:()=>T(()=>X._ids.J.meta.study,0)>=90,prog:()=>`${Math.min(90,Math.floor(T(()=>X._ids.J.meta.study,0)))}/90`},
  {id:"squirrel",hand:L("(도토리 한 알. 다람쥐니까)","(One acorn. You're a squirrel)"),hi:"🌰",from:L("자운암 능선길 들머리","the start of the Jaunam ridge trail"),weak:L("건물 출입 불가, 사람 음식, 고양이","no buildings, human food, cats"),grp:"히든",
-  lock:L("자운암에 세 번 가 보기","Visit Jaunam three times"),test:()=>Z.meta.jaun>=3,prog:()=>`${Math.min(3,Z.meta.jaun)}/3`},
+  lock:L("자운암에 한 번 가 보기","Visit Jaunam once"),test:()=>Z.meta.jaun>=1,prog:()=>`${Math.min(1,Z.meta.jaun)}/1`},
  {id:"creator",hand:L("짐벌 달린 휴대폰","A phone on a gimbal"),hi:"🎥",from:L("정문","the Main Gate"),weak:L("조회수는 마음대로 안 된다, 초상권","views do what they want, people's right to their image"),grp:"외부",
-  lock:L("관광객과 2번 이야기하고 어느 신분으로든 Lv 3","Talk with tourists twice and reach Lv 3 with any identity"),test:()=>T(()=>X._ids.J.meta.tourTalk,0)>=2&&T(()=>X._ids.J.meta.maxLv,1)>=3,
-  prog:()=>`${Math.min(2,T(()=>X._ids.J.meta.tourTalk,0))}/2, Lv ${Math.min(3,T(()=>X._ids.J.meta.maxLv,1))}/3`}];
-const OPEN_NOW=["monk","pastor"];
+  lock:L("관광객과 한 번 이야기하기","Talk with a tourist once"),test:()=>T(()=>X._ids.J.meta.tourTalk,0)>=1,prog:()=>`${Math.min(1,T(()=>X._ids.J.meta.tourTalk,0))}/1`}];
+ROLES.rotc={name:L("학군 사관후보생","ROTC Cadet"),icon:"🎖️",color:"#5f6f3a",tag:L("후보생","Cadet"),look:"rotc",
+  pitch:L("66동 학군단에서 하루를 시작합니다. 아침 체력 단련과 군사학 수업, 리더십 훈련을 하면서 전공 공부도 놓지 않아야 합니다. 졸업과 함께 장교로 임관하는 날까지 동기들과 발을 맞추세요.",
+    "Your day starts at ROTC (Bldg 66). Morning PT, military science classes, and leadership training, all without dropping your major. Keep pace with your fellow cadets until the day you are commissioned at graduation."),
+  ability:L("아침 체력 단련(하루 1km), 군사학 수업, 리더십 훈련(인맥), 구령 맞추기","Morning PT (1km a day), military science class, leadership training (connections), calling cadence"),
+  goals:[["pt",L("아침 체력 단련","Morning PT"),3],["mil",L("군사학 수업","Military science classes"),2],["lead",L("리더십 훈련","Leadership training"),2],["study",L("도서관 공부(분)","Library study (min)"),120]],
+  stats:{STA:6,INT:4,CHA:4,LUK:1},main:"STA",
+  sched:[{h:6,m:30,b:"학군단",what:L("아침 체력 단련","Morning PT")},{h:9,m:0,b:"학군단",what:L("군사학 수업","Military science class")},{h:13,m:0,b:"중앙도서관",what:L("전공 공부","Studying for the major")},{h:17,m:0,b:"버들골",what:L("리더십 훈련","Leadership training")}]};
+const OPEN_NOW=[];
 /* 겉모습(assets.js LOOKS에 더함) */
 const LOOKS={monk:{label:L("스님","Monk"),top:["#8a8577","#7f7a6c","#948d7c"],bot:["#8a8577","#7f7a6c"],shoe:["#3a3a3a","#e8e4d8"],extra:["bald"]},
  pastor:{label:L("목사","Pastor"),top:["#2b2f3a","#3a3f4a","#f0eee8"],bot:["#2a2d36","#3a3630"],shoe:["#1a1a1a"],extra:["glasses","book"]},
  librarian:{label:L("사서","Librarian"),top:["#7a8f6a","#c9b79c","#8e7d9c"],bot:["#3a3a40","#46423c"],shoe:["#2a2a2a"],extra:["glasses","lanyard","book"]},
  creator:{label:L("크리에이터","Creator"),top:["#ff6b9a","#ffd166","#06d6a0","#118ab2"],bot:["#2f3542","#3b5b8a"],shoe:["#fff"],extra:["cap","camera"]}};
 
+LOOKS.rotc={label:L("학군 후보생","ROTC cadet"),top:["#5f6f3a","#6b7a45","#4f5d30"],bot:["#3f4a2a","#2f3a22"],shoe:["#1a1a1a"],extra:["cap"]};
 /* ───────── 전투 기술(rpg-deep SIG), 몬스터 겨루기 기술(wild.js SK) ───────── */
 const stat=k=>T(()=>X._.stat(k),3);
 const SKX=(id,n,d,tier,req,kind,cost,extra)=>({id,n,d,branch:"sig",tier,req,max:1,kind,cost:cost||0,...(extra||{})});
@@ -132,6 +146,7 @@ const SIG={
  librarian:[SKX("lb_shh",L("쉿","Shh"),L("전투: 상대 2턴 기절","Battle: stun the enemy for 2 turns"),1,[],"active",18,{fx:{stun:2}}),SKX("lb_cite",L("출처 대기","Citation Needed"),L("전투: 지능×6 피해","Battle: INT×6 damage"),2,["lb_shh"],"active",22,{dmg:()=>stat("INT")*6}),SKX("lb_index",L("색인의 힘","Power of the Index"),L("주는 피해 10% 증가","Damage dealt +10%"),3,["lb_cite"],"passive")],
  squirrel:[SKX("sq_cheek",L("볼 주머니 펑","Cheek Pouch Pop"),L("전투: 운×5 피해","Battle: LUK×5 damage"),1,[],"active",12,{dmg:()=>stat("LUK")*5}),SKX("sq_acorn",L("도토리 간식","Acorn Snack"),L("전투: 체력 30 회복","Battle: recover 30 stamina"),2,["sq_cheek"],"active",14,{heal:30}),SKX("sq_tail",L("꼬리 균형","Tail Balance"),L("받는 피해 15% 감소","Damage taken −15%"),3,["sq_acorn"],"passive")],
  creator:[SKX("cr_flash",L("조명 켜기","Lights On"),L("전투: 상대 1턴 기절","Battle: stun the enemy for 1 turn"),1,[],"active",12,{fx:{stun:1}}),SKX("cr_thumb",L("썸네일 장인","Thumbnail Master"),L("전투: 매력×6 피해","Battle: CHA×6 damage"),2,["cr_flash"],"active",20,{dmg:()=>stat("CHA")*6}),SKX("cr_algo",L("알고리즘의 선택","Chosen by the Algorithm"),L("주는 피해 10% 증가","Damage dealt +10%"),3,["cr_thumb"],"passive")]};
+SIG.rotc=[SKX("rt_cadence",L("구령 맞추기","Call Cadence"),L("전투: 다음 3번 공격 1.5배","Battle: next 3 attacks ×1.5"),1,[],"active",15,{fx:{power:3}}),SKX("rt_march",L("행군의 끈기","Marching Grit"),L("전투: 체력 35 회복","Battle: recover 35 stamina"),2,["rt_cadence"],"active",15,{heal:35}),SKX("rt_lead",L("앞장서기","Lead from the Front"),L("받는 피해 15% 감소","Damage taken −15%"),3,["rt_march"],"passive")];
 const mk=(n,e,fx,l)=>({n,e,fx,l});
 const WSK={
  monk:[mk(L("합장","Palms together"),"🙏","aura",L("두 손을 모았다. 상대의 기세가 한풀 꺾였다.","You put your palms together. The other side's fervor fades a little.")),
@@ -159,6 +174,10 @@ const WSK={
   mk(L("편집점 잡기","Find the cut"),"✂️","aura",L("지금 이 장면은 잘라 낸다. 맞은 적 없다.","This scene gets cut. That hit never happened.")),
   {n:L("떡상 썸네일","Viral thumbnail"),e:"🖼️",fx:"stamp",sig:"burst",t:L("큰 한 방. 다음 턴은 쉰다","A big hit. Rest next turn"),l:L("빨간 화살표와 놀란 얼굴. 조회수가 폭발했다!","Red arrow, shocked face. Views exploded!")}]};
 
+WSK.rotc=[mk(L("구령","Cadence"),"📣","rain",L("\"하나, 둘!\" 박자가 맞자 상대도 발을 맞췄다.","\"One, two!\" Once the beat landed, it fell into step.")),
+  mk(L("경례","Salute"),"🫡","throw",L("반듯하게 경례했다. 상대가 얼떨결에 자세를 고쳤다.","A crisp salute. It straightened up without thinking.")),
+  mk(L("자세 유지","Hold the stance"),"🧍","aura",L("발끝을 모으고 섰다. 흔들리지 않는다.","Heels together, you stand firm.")),
+  {n:L("작전 브리핑","Mission briefing"),e:"🗺️",fx:"stamp",sig:"scan",t:L("약점을 찾아 찌른다","Finds and hits a weakness"),l:L("지형을 읽고 약한 곳을 짚었다.","You read the terrain and found the weak spot.")}];
 /* ───────── 스님, 목사의 1/2/3차 전직 갈래 (rpg-peak SPECS, JOBX에 넣는다) ───────── */
 function peakSpecs(){const P=window.Peak,X2=PE();if(!P||!X2)return;
   const go=(at,d)=>({k:"go",at,d}),cnt=(c,goal,d)=>({k:"cnt",c,goal,d}),dd=(at,d,fx)=>({k:"do",at,d,fx});
@@ -357,6 +376,13 @@ const LAD={
   [L("캠퍼스 인기 채널","Popular Campus Channel"),[C.my("subs",2000,L("구독자","Subscribers")),C.my("consent",5,L("허락 받고 찍기","Filmed with consent"))],[go("jaha",L("자하연 브이로그","Vlog at Jahayeon")),go("jaun",L("자운암 가는 길 풍경","Scenery on the way to Jaunam"))]],
   [L("관악 대표 크리에이터","Gwanak's Top Creator"),[C.my("videos",25,L("올린 영상","Videos posted")),C.titles(8)],[go("budle",L("버들골 야경","Night view at Beodeulgol"),NIGHT),cnt("videos",2,L("영상 2편 올리기","Post 2 videos"))]],
   [L("전설의 관악 브이로거","Legendary Gwanak Vlogger"),[C.my("subs",30000,L("구독자","Subscribers")),C.bond(2),C.legend(4)],[go("top",L("능선 해돋이 촬영","Film the sunrise on the ridge"),DAWN),go("lib",L("중앙도서관 구독자 모임","Subscriber meetup at the Central Library")),cnt("videos",1,L("기념 영상 올리기","Post a commemorative video"))]]]}};
+LAD.rotc={b:L("1년차 후보생","First-Year Cadet"),k:"sta",s:[
+  [L("2년차 후보생","Second-Year Cadet"),[C.my("pt",8,L("아침 체력 단련","Morning PT")),C.my("mil",4,L("군사학 수업","Military science classes"))],[go("rotc",L("66동 학군단 아침 점호","Morning roll call at ROTC (Bldg 66)")),cnt("walk",2000,L("구보 2km","Run 2km"))]],
+  [L("하계 훈련 수료 후보생","Summer Training Graduate"),[C.sk("body",3),C.my("lead",8,L("리더십 훈련","Leadership training"))],[go("top",L("능선 행군","Ridge march")),go("camp",L("제4야영장 야영 훈련","Camp training at Campsite 4")),go("rotc",L("66동에 수료 보고","Report completion at Bldg 66"))]],
+  [L("임관 장교(소위)","Commissioned Officer (2nd Lt.)"),[C.study(600),C.titles(8),C.board(3)],[dd("rotc",L("66동 임관식 예행연습","Commissioning rehearsal at Bldg 66"),60,L("동기들과 줄을 맞춰 섰다. 4년이 한 줄로 정리되는 느낌이다.","You line up with your classmates. Four years fall into a single line.")),go("gate",L("임관식 날 정문에서 가족 맞이","Meet your family at the Main Gate on commissioning day"))],
+   L("가족이 계급장을 달아 준다. 함께 버틴 동기들과 마지막으로 구령을 맞춘다.","Your family pins on your rank insignia. One last cadence with the classmates who saw it through with you.")],
+  [L("관악 출신 명예 리더","Honored Leader from Gwanak"),[C.bond(3),C.legend(4),C.boss(2)],[go("rotc",L("66동 후배 후보생 격려","Encourage junior cadets at Bldg 66")),go("budle",L("버들골 리더십 강연","Leadership talk at Beodeulgol")),go("gate",L("정문에서 후배들 배웅","See juniors off at the Main Gate"))],
+   L("후배 후보생들이 경례로 맞는다. '명예 리더'는 이 게임이 붙인 가상의 칭호다.","Junior cadets greet you with a salute. 'Honored Leader' is a fictional title made up for this game.")]]};
 const CER=[null,L("선배가 어깨를 툭 친다. \"이제 제법인데?\"","A senior taps your shoulder. \"Not bad at all now.\""),L("아는 얼굴들이 하나둘 모여 박수를 친다.","Familiar faces gather one by one and clap."),
  L("관악당에 이름이 올랐다. 처음 보는 사람도 먼저 인사를 한다.","Your name is on the Gwanak board. Even strangers greet you first."),L("정문부터 산자락까지 소문이 퍼졌다. 오늘은 관악이 당신을 기억하는 날이다.","Word spread from the Main Gate to the foothills. Today Gwanak remembers you.")];
 
@@ -424,7 +450,9 @@ function card(){if(!G||!R||!R.started)return;const role=R.role,l=ladOf(role),ro=
   h+=`</ol>`;
   if(t){const q=steps(role,t.st),s=q[t.i];const tg=s.k!=="cnt"?tgOf(s):null;
     h+=`<p>📜 ${E(name(role,t.st))} ${t.i+1}/${q.length}: <b>${E(s.d)}</b>${s.k==="cnt"?` <small>${Math.floor(Math.min(s.goal,tProg())).toLocaleString()}/${s.goal.toLocaleString()}</small>`:tg?` <small>${E(tg.label||tg.name||"")}</small>`:""}${s.w?` <small>${E(s.w[1])}</small>`:""}${s.k==="do"?` <small>${E(L("그 건물 카드에 과제 버튼","Task button on that building's card"))}</small>`:""}</p>`;}
+  if(role===PRS.role){const t2=sz().prs;h+=`<h4 style="margin:6px 0 2px">🎖️ ${E(PRS.n)}</h4><p class="note">${t2&&t2.done?E(L("완료","Done")):t2?`${t2.i+1}/${PRS.steps.length}: ${E(PRS.steps[t2.i].d)}`:R.lv>=PRS.lv?E(L("시작할 수 있어요","Ready to start")):`Lv ${PRS.lv}`}</p>`;}
   G.cardOpen(L("🪜 직업 단계","🪜 Job stages"),`${ro.icon} ${ro.name}: ${name(role,cur)}`,h);
+  if(role===PRS.role&&!sz().prs&&R.lv>=PRS.lv)G.act(`🎖️ ${PRS.n}`,()=>{stStart();card();});
   if(!t&&cur<4&&can(cur+1))G.act(`📜 ${name(role,cur+1)}`,()=>{trialStart(cur+1);card();},true);
   if(t){const s=tStep();if(s&&s.k==="fight"&&atTg(tgOf(s))&&wOk(s))G.act(`⚔️ ${s.foe.n}`,()=>tFight(s),true);
     G.act(L("단계 시험 그만두기","Quit the stage trial"),()=>{Z.trial[role]=null;card();});}
@@ -555,6 +583,92 @@ JOB.creator={start(){moveTo([G.GATE[0]+8,G.GATE[1]+8]);setJobQuest(L("🎬 정�
  bcard(b){if(inLib(b)||b===G.SU)G.act(L("💻 영상 편집하고 올리기 (1시간)","💻 Edit and upload a video (1 hr)"),()=>upload(b),(my().foot||0)>=2);},
  day(){const s=my();return [[L("🎬 명소 촬영 (여섯 곳, 하루 한 번씩)","🎬 Film landmarks (six, once each a day)"),Object.values(s.sd||{}).filter(v=>v===day()).length>=6],[L("💻 편집하고 올리기 (장면 2개 이상)","💻 Edit and upload (2+ shots)"),null]];}};
 
+/* ── 학군 사관후보생 ── */
+const rotcB=()=>T(()=>G.BYDONG.get("66")||G.BYDONG.get(66),null);
+function rotcLead(){const s=my();if(hasD(s,"ldD"))return G.toast(L("리더십 훈련은 하루 한 번","Leadership training once a day"));s.ldD=day();s.lead=(s.lead||0)+1;G.skipMinutes(40);A.st(-8);gr("social","jobsext:rotc:lead",{xp:18,rep:2,why:L("리더십 훈련","Leadership training")});
+  G.toast(pk([L("🧭 조를 나눠 지도 읽기 훈련을 했다. 길을 잃은 조를 먼저 찾아 데려왔다. 인맥 +2","🧭 Map-reading drill in teams. You found the lost team first and brought them back. +2 connections"),L("🧭 후배 후보생에게 구령을 넘겨 주고 뒤에서 박자를 맞춰 줬다. 인맥 +2","🧭 You handed the cadence to a junior cadet and kept the beat from behind. +2 connections")]));}
+function rotcCall(){const s=my();if(s.cdT!=null&&G.t-s.cdT<60&&G.t>=s.cdT)return G.toast(L("구령 맞추기는 게임 시간 1시간에 한 번","Call cadence once per game hour"));if(window.Vitals&&!Vitals.spendMP(10,L("구령","Cadence")))return;s.cdT=G.t;A.st(20);xp(6);G.toast(L("📣 \"하나, 둘, 셋, 넷!\" 발걸음이 가벼워졌다. 체력 +20","📣 \"One, two, three, four!\" Your steps feel lighter. +20 stamina"));}
+JOB.rotc={start(){const b=rotcB();const c=door(b)||[275.9,591.1];moveTo([c[0]+4,c[1]+4]);setJobQuest(L("🎖️ 66동 학군단 아침 점호","🎖️ Morning roll call at ROTC (Bldg 66)"),c,L("학군단","ROTC"));},
+ tip(){const h=H();if(h>=6&&h<8&&!hasD(my(),"ptD"))return L("아침 체력 단련 시간. 바깥을 1km 걷거나 뛰면 끝나요.","Morning PT time. Walk or run 1km outside to finish.");return L("66동 학군단 건물 카드에서 군사학 수업, 버들골이나 66동에서 리더십 훈련. 전공 공부(도서관)도 함께 챙기세요.","From the ROTC (Bldg 66) card: military science class. Leadership training at Beodeulgol or Bldg 66. Keep up your library study too.");},
+ rows(){const s=my();return [[L("아침 체력 단련","Morning PT"),s.pt||0],[L("군사학 수업","Military science"),s.mil||0],[L("리더십 훈련","Leadership"),s.lead||0],[L("도서관 공부","Library study"),Math.floor(R.cnt.study||0)+L("분","min")]];},
+ goal(k){const s=my();return {pt:s.pt||0,mil:s.mil||0,lead:s.lead||0,study:Math.floor(R.cnt.study||0)}[k];},
+ intro(){return `<p>${E(L("새벽 여섯 시, 66동 앞 마당. 동기들이 하나둘 모여 줄을 맞춘다. 오늘도 구령으로 시작해서 전공 수업으로 이어지는 하루다.","6 AM in the yard by Bldg 66. Classmates gather and fall in line. Another day that starts with cadence and runs into your major classes."))}</p><p class="note">${E(L("학군단(ROTC)은 대학 생활과 군사 교육을 함께 하고 졸업과 함께 장교로 임관하는 과정입니다. 이 게임의 훈련 장면과 단계 이름은 가볍게 만든 가상의 표현이에요.","ROTC combines university life with military training, leading to a commission as an officer at graduation. Training scenes and stage names in this game are light, fictional depictions."))}</p>`;},
+ tick(){const P=G.P,s=my(),h=H();const d=Math.hypot(P.x-(s._px??P.x),P.z-(s._pz??P.z));s._px=P.x;s._pz=P.z;
+   if(h>=6&&h<8&&!P.inside&&!P.riding&&d>0.1&&d<20&&!hasD(s,"ptD")){if(s.ptDay!==day()){s.ptDay=day();s.ptM=0;}s.ptM+=d;if(s.ptM>=1000){s.ptD=day();s.pt=(s.pt||0)+1;gr("explore","jobsext:rotc:pt",{xp:15,why:L("체력 단련","PT")});G.toast(L("🏃 아침 체력 단련 끝! 땀이 식는 바람이 시원하다","🏃 Morning PT done! The breeze cools the sweat"));}}},
+ act(){if(near(budleC(),70)&&!hasD(my(),"ldD"))return [L("🧭 리더십 훈련 (40분)","🧭 Leadership training (40 min)"),rotcLead];return null;},
+ bcard(b){if(b!==rotcB())return;const s=my();if(!hasD(s,"milD"))G.act(L("📘 군사학 수업 (75분)","📘 Military science class (75 min)"),()=>{s.milD=day();s.mil=(s.mil||0)+1;G.skipMinutes(75);gr("study","jobsext:rotc:mil",{xp:20,why:L("군사학","Military science")});G.toast(L("지도 기호와 리더십 사례를 배웠다. 노트 두 쪽이 찼다","You learned map symbols and leadership cases. Two pages of notes"));G.renderBuildingCard(b);},true);
+   if(!hasD(s,"ldD"))G.act(L("🧭 리더십 훈련 (40분)","🧭 Leadership training (40 min)"),()=>{G.closeCard();rotcLead();});},
+ day(){const s=my();return [[L("🏃 아침 체력 단련 (6시에서 8시, 바깥 1km)","🏃 Morning PT (6 to 8 AM, 1km outside)"),hasD(s,"ptD")],[L("📘 군사학 수업 (66동, 하루 한 번)","📘 Military science (Bldg 66, once a day)"),hasD(s,"milD")],[L("🧭 리더십 훈련 (버들골이나 66동)","🧭 Leadership training (Beodeulgol or Bldg 66)"),hasD(s,"ldD")],[L("📚 전공 공부 (도서관)","📚 Major study (library)"),null]];},
+ abil:[L("📣 구령 맞추기 (MP 10)","📣 Call cadence (MP 10)"),rotcCall]};
+
+/* ═════════ 해금 경로: 그 신분다운 경험 하나 ═════════
+   수업(실제 2026-1 강좌명): 불교, 명상 → 스님 / 기독교, 성서, 종교학, 상담 → 목사 / 군사학, 안보 → 학군단. 시간표에 있으면 출석, 없으면 그 시간 그 건물에서 청강. */
+const CRS={bud:/불교|명상과 수행/,faithC:/기독교|성서|종교학의 이해|세계종교|인간과 종교|상담과 생활지도|생활지도 및 상담/,mil:/군사학|안보론/};/*i18n-skip*/
+const CRSN={bud:L("스님","Monk"),faithC:L("목사","Pastor"),mil:L("학군 사관후보생","ROTC Cadet")};
+function courseTick(){for(const c of (G.P.classes||[])){if(c._jx||!(c.st==="done"||c.st==="late"))continue;c._jx=1;for(const k in CRS)if(CRS[k].test(c.name||"")){Z.meta[k]=(Z.meta[k]||0)+1;}}}
+function auditBtns(b){const w=T(()=>G.wday(),-1),h=H();const ad=Z.meta.ad||(Z.meta.ad={});
+  for(const c of (G.COURSES||[])){let k=null;for(const kk in CRS)if(CRS[kk].test(c.name)){k=kk;break;}if(!k)continue;
+    for(const x of (c.slots||[])){if(x.d!==w||x.b!==b||h<x.s/60-0.5||h>x.e/60)continue;const key=c.code+":"+day();if(ad[key])continue;
+      G.act(`📖 ${c.name} ${L("청강 (75분)","(audit, 75 min)")}`,()=>{for(const q in ad)if(!q.endsWith(":"+day()))delete ad[q];ad[key]=1;Z.meta[k]=(Z.meta[k]||0)+1;G.skipMinutes(75);xp(15,L("청강","Audit"));
+        G.cardOpen(L("📖 청강","📖 Auditing"),c.name,`<p>${E(L("맨 뒷자리에 앉아 끝까지 들었다. 칠판 한쪽에 적힌 낯선 낱말 몇 개를 노트에 옮겼다.","You sat in the back row and listened to the end, copying a few unfamiliar words from the board."))}</p><p class="note">${E(L("이 수업과 이어진 신분이 있어요","This class is linked to an identity"))}: ${E(CRSN[k])}</p>`);G.act(L("확인","OK"),()=>G.renderBuildingCard(b),true);});return;}}}
+function yebul(){const s=Z.meta;if(s.ybD===day())return;s.ybD=day();s.yebul=(s.yebul||0)+1;G.skipMinutes(30);T(()=>Vitals.restoreMP(mpMax()*0.2,null));xp(12);
+  G.cardOpen(L("🔔 새벽 예불 소리","🔔 The dawn service"),L("자운암, 동트기 전","Jaunam, before dawn"),`<p>${E(L("마당 끝에 조용히 서서 범종 소리와 목탁 소리를 들었다. 아무도 말을 걸지 않았고, 그게 좋았다. 내려가는 길이 조금 가볍다.","You stood quietly at the edge of the courtyard and listened to the bell and the moktak. No one spoke to you, and that was good. The way down feels lighter."))}</p>`);G.act(L("합장하고 내려가기","Bow and head down"),G.closeCard,true);}
+function faithMeet(b){const s=Z.meta;s.fmD=day();s.faith=(s.faith||0)+1;G.skipMinutes(30);xp(10);G.P.rep+=1;
+  G.cardOpen(L("🕯️ 종교 동아리 열린 모임","🕯️ Faith club open meeting"),L("학생회관 동아리방","Student Center club room"),`<p>${E(L("믿는 사람도, 아닌 사람도 둘러앉아 한 주 동안 있었던 일을 이야기했다. 아무도 무엇을 권하지 않았다. 귤 한 봉지가 돌았다.","Believers and non-believers sat in a circle and talked about their week. No one pushed anything. A bag of tangerines went around."))}</p><p class="note">${E(L("인맥 +1","+1 connection"))}</p>`);G.act(L("확인","OK"),()=>G.renderBuildingCard(b),true);}
+function rotcInfo(b){Z.meta.rotcInfo=1;G.skipMinutes(40);xp(10);
+  G.cardOpen(L("📋 학군단 입단 설명회","📋 ROTC info session"),L("66동 학군단","ROTC (Bldg 66)"),`<p>${E(L("선배 후보생이 화면을 넘기며 설명한다. 대학 생활과 군사 교육을 함께 하고, 방학에는 훈련을 받고, 졸업과 함께 장교로 임관하는 과정이라고. 질문 시간에 손이 여럿 올라갔다.","A senior cadet clicks through slides: university life together with military training, training during breaks, and a commission as an officer at graduation. Many hands went up at Q&A."))}</p><p class="note">${E(L("다음 단계: 체력 검정 (66동)","Next: fitness test (Bldg 66)"))}</p>`);G.act(L("확인","OK"),()=>G.renderBuildingCard(b),true);}
+function rotcFit(b){const P=G.P;if(Z.meta.fitD===day())return G.toast(L("체력 검정은 하루 한 번. 내일 다시","One fitness test a day. Try again tomorrow"));if(P.st<40)return G.toast(L("체력이 40은 있어야 해요. 쉬고 오세요","You need at least 40 stamina. Rest first"));Z.meta.fitD=day();
+  A.st(-25);G.skipMinutes(30);const sc=stat("STA")*7+P.st*0.4+rr()*35;const ok=sc>=55;if(ok)Z.meta.rotcFit=1;xp(ok?20:8);
+  G.cardOpen(L("🏃 체력 검정","🏃 Fitness test"),ok?L("합격","Passed"):L("아쉽게 불합격","Just missed"),`<p>${E(ok?L("마지막 바퀴에서 숨이 턱까지 찼지만 기록 안에 들어왔다. 선배가 엄지를 들어 줬다.","Breath ragged on the last lap, but you made the time. A senior gave you a thumbs-up."):L("팔굽혀펴기 마지막 몇 개가 모자랐다. \"내일 다시 와요. 다들 그렇게 해요.\"","A few push-ups short at the end. \"Come back tomorrow. Everyone does."))}</p>`);G.act(L("확인","OK"),()=>G.renderBuildingCard(b),true);}
+function pathBcard(b){if(!R.started)return;auditBtns(b);const h=H();
+  if(b===G.SU&&R.role!=="pastor"&&Z.meta.fmD!==day()&&((h>=12&&h<14)||(h>=18&&h<21)))G.act(L("🕯️ 종교 동아리 열린 모임 들르기 (30분)","🕯️ Drop by the faith club's open meeting (30 min)"),()=>faithMeet(b));
+  if(b===rotcB()&&R.role!=="rotc"){if(!Z.meta.rotcInfo)G.act(L("📋 학군단 입단 설명회 듣기 (40분)","📋 Attend the ROTC info session (40 min)"),()=>rotcInfo(b));else if(!Z.meta.rotcFit)G.act(L("🏃 체력 검정 도전 (30분)","🏃 Take the fitness test (30 min)"),()=>rotcFit(b));}}
+const yebulAct=()=>{if(R.role==="monk"||G.P.inside)return null;const h=H();if(near(jaunC(),35)&&h>=4&&h<7.5&&Z.meta.ybD!==day())return [L("🔔 새벽 예불 소리 함께 듣기 (30분)","🔔 Join the dawn service quietly (30 min)"),yebul];return null;};
+/* 옛 신분의 해금 조건도 쉽게(경험 하나): rpg-ids CAT 항목을 고쳐 쓴다 */
+function relax(){const C0=T(()=>X._ids.CAT,null);if(!C0)return;const J=X._ids.J,M=()=>window.__rpgm||{};const metN=()=>G.npcs.reduce((a,n)=>a+(n.met?1:0),0);
+  const hike=()=>R.role==="hiker"?R.stamps.size:((J.wallet.hiker||{}).stamps||[]).length;
+  const RL={driver:[L("셔틀 2번 타기","Ride the shuttle twice"),()=>J.meta.rides>=2,()=>`${Math.min(2,J.meta.rides)}/2`],
+   cook:[L("학식 3번 먹기 (또는 천원의 아침 한 번)","Eat at the cafeteria 3 times (or one 1,000-won breakfast)"),()=>J.meta.meals>=3||(M().brk||0)>=1,()=>`${Math.min(3,J.meta.meals)}/3`],
+   exchange:[L("아는 사람 6명 만들기","Get to know 6 people"),()=>metN()>=6,()=>`${Math.min(6,metN())}/6`],
+   gosi:[L("도서관에서 누적 60분 공부하기","Study 60 minutes in total at the library"),()=>J.meta.study>=60,()=>`${Math.min(60,Math.floor(J.meta.study))}/60`],
+   alum:[L("어느 신분으로든 Lv 3 달성하기","Reach Lv 3 with any identity"),()=>J.meta.maxLv>=3,()=>`Lv ${Math.min(3,J.meta.maxLv)}/3`],
+   visitor:[L("관광객과 한 번 이야기하기","Talk with a tourist once"),()=>J.meta.tourTalk>=1,()=>`${Math.min(1,J.meta.tourTalk)}/1`],
+   resident:[L("관악산 스탬프 하나 찍기(등산객) 또는 버들골 산책","Get one Gwanaksan stamp (as a hiker) or walk at Beodeulgol"),()=>hike()>=1||(Z.meta.budle||0)>=1,()=>`${Math.min(1,hike())}/1`],
+   cat:[L("캠퍼스 고양이 한 마리 만나기","Meet one campus cat"),()=>G.P.dexC.size>=1,()=>`${Math.min(1,G.P.dexC.size)}/1`],
+   duck:[L("자하연에 두 번 들르기","Visit Jahayeon twice"),()=>(J.meta.jaha||0)>=2,()=>`${Math.min(2,J.meta.jaha||0)}/2`],
+   pungsu:[L("봉인의 고리 3개 (신분 3개를 Lv 3까지)","3 seal rings (3 identities to Lv 3)"),()=>T(()=>X._ids.ringCount(),0)>=3,()=>`${Math.min(3,T(()=>X._ids.ringCount(),0))}/3`]};
+  for(const c of C0){const r=RL[c.id];if(r&&!c._jx){c._jx=1;c.lock=r[0];c.test=r[1];c.prog=r[2];}}}
+
+/* ═════════ 전문연구요원 이야기 (대학원생) ═════════
+   제도 개요(확인한 범위): 병역법에 따른 제도로, 석사 이상 학위를 받고 자연계 박사과정에 있는 사람 가운데 선발되면 의무종사기간 3년 동안 연구 분야에서 일한다.
+   선발에는 영어 성적, 한국사능력검정, 석사 성적이 쓰이고, 의무종사기간 중 4주 군사교육(교육소집)을 받는다. 지방병무청 승인이 필요하다.
+   출처: 아주대 대학원 전문연구요원 안내(ajou.ac.kr/gs/bachelor/rnd.do), 서울대 데이터사이언스대학원 2026 전기 편입대상자 선발 공고. 자세한 기준은 해마다 공고를 따른다.
+   톤: 군 복무를 존중한다. 다른 길(현역 입대)을 낮추지 않고, 병역을 피하는 방법으로 그리지 않는다. */
+const PRS={id:"prs",role:"grad",lv:3,n:L("전문연구요원의 길","The Path of a Technical Research Personnel"),steps:[
+  {k:"do",at:"lab",d:L("연구실에서 지도교수님과 진로 면담","Career talk with your advisor in the lab"),m:40,txt:L("\"박사과정에 가면 전문연구요원으로 편입하는 길이 있어요. 병역법에 따른 제도라서 학교 공고에 맞춰 선발돼야 하고, 영어 성적이랑 한국사 시험, 석사 성적을 봐요. 연구로 의무를 다하는 자리니까 가볍게 생각하면 안 돼요.\"",
+    "\"In the PhD program there's a path to be placed as technical research personnel. It's a system under the Military Service Act, so you have to be selected through the school's notice: English score, Korean history exam, and master's grades. It's a way of fulfilling your duty through research, so don't take it lightly.\"")},
+  {k:"do",at:"admin",d:L("행정관에서 선발 공고와 서류 확인","Check the selection notice and documents at the Administration Building"),m:30,txt:L("공고문을 출력했다. 영어 성적, 한국사능력검정, 석사 성적표, 지도교수 확인서. 체크리스트에 칸이 열 개다.","You printed the notice. English score, Korean History certificate, master's transcript, advisor's confirmation. Ten boxes on the checklist.")},
+  {k:"cnt",c:"study",goal:120,d:L("영어와 한국사 시험 준비 (도서관 공부 120분)","Prepare for the English and Korean history exams (120 min library study)")},
+  {k:"go",at:"gate",d:L("정문에서 입대하는 연구실 동기 배웅","See off a labmate enlisting at the Main Gate"),txt:L("동기가 머리를 짧게 자르고 왔다. \"너는 연구 열심히 해. 나는 몸 건강히 다녀올게.\" 서로 다른 자리지만 둘 다 같은 의무를 하러 가는 거라고, 둘 다 알고 있다. 버스가 모퉁이를 돌 때까지 손을 흔들었다.",
+    "Your labmate came with a fresh buzz cut. \"You work hard on your research. I'll come back healthy.\" Different posts, same duty, and both of you know it. You waved until the bus turned the corner.")},
+  {k:"cnt",c:"paper",goal:10,d:L("연구실 생활과 복무의 균형 (논문 진척 10%)","Balancing lab life and service (paper progress 10%)")},
+  {k:"do",at:"lab",d:L("연구실에서 편입 승인 소식 듣기","Hear the approval news in the lab"),m:20,txt:L("승인 통보가 왔다. 의무종사기간 3년, 그 사이 4주 군사교육도 받는다. 출퇴근 기록을 꼼꼼히 남기기로 했다. 이제 연구실이 곧 복무하는 자리다. 입대한 동기에게 먼저 소식을 전했다.",
+    "The approval arrived. Three years of mandatory service, including four weeks of military training. You resolve to keep careful attendance records. The lab is now your post. You told your enlisted labmate first.")}],
+  done:L("연구실 문에 이름표가 하나 더 붙었다. 칭호 「전문연구요원」. 단, 게임 속 설명은 제도 개요일 뿐, 실제 기준은 해마다 학교 공고와 병무청 안내를 따른다.","One more name tag on the lab door. Title: 'Technical Research Personnel'. The game only sketches the system; actual rules follow each year's school notice and Military Manpower Administration guidance.")};
+const sz=()=>Z.st||(Z.st={});
+function stStart(){const S=sz();if(S.prs||R.role!==PRS.role||R.lv<PRS.lv)return false;S.prs={i:0,base:null,done:0};stBase();note(`🎖️ ${PRS.n}`,PRS.steps[0].d,"quest");return true;}
+function stCur(){const t=sz().prs;return t&&!t.done&&R.role===PRS.role?PRS.steps[t.i]:null;}
+function stBase(){const t=sz().prs,s=stCur();if(t)t.base=s&&s.k==="cnt"?val(s.c):null;}
+function stNext(){const t=sz().prs;t.i++;if(t.i>=PRS.steps.length){t.done=1;T(()=>PE().title(L("전문연구요원","Technical Research Personnel"),true));gr("quest","jobsext:prs",{xp:300,money:30000,why:L("이야기 완료","Story complete")});
+    if(!QUIET)R.queue.push(()=>{G.cardOpen(`🎖️ ${PRS.n}`,L("이야기 완료","Story complete"),`<p>${E(PRS.done)}</p>`);G.act(L("확인","OK"),G.closeCard,true);});return;}
+  stBase();note(`🎖️ ${PRS.n} ${t.i}/${PRS.steps.length}`,PRS.steps[t.i].d,"quest");}
+function stTick(){if(!R.started)return;const S=sz();if(R.role===PRS.role&&R.lv>=PRS.lv&&!S.prs&&!Z.told.prs){Z.told.prs=1;note(`🎖️ ${PRS.n}`,L("직업 단계 카드에서 이야기를 시작할 수 있어요","You can start this story from the job stage card"));}
+  const s=stCur();if(!s)return;const t=S.prs;
+  if(s.k==="cnt"&&val(s.c)-(t.base||0)>=s.goal)stNext();
+  else if(s.k==="go"&&atTg(tgOf(s))){if(s.txt&&!QUIET){G.cardOpen(`🎖️ ${PRS.n}`,s.d,`<p>${E(s.txt)}</p>`);G.act(L("확인","OK"),G.closeCard,true);}stNext();}}
+function stBcard(b){const s=stCur();if(!s||s.k!=="do")return;const tg=tgOf(s);if(tg&&(tg.pred?tg.pred(b):tg===b))G.act(`🎖️ ${s.d}`,()=>{G.skipMinutes(s.m||30);G.cardOpen(`🎖️ ${PRS.n}`,s.d,`<p>${E(s.txt)}</p>`);G.act(L("확인","OK"),()=>{G.closeCard();stNext();},true);},true);}
+const prsBon=k=>k==="paper"&&R&&R.started&&R.role==="grad"&&T(()=>sz().prs.done,0)?0.03:0;
+
 /* 사건 카드 */
 const EVENTS=[
  {id:"jx_monk_lost",t:L("길을 묻는 등산객","A hiker asks the way"),b:L("갈림길에서 등산객이 지도를 거꾸로 들고 서 있다. \"연주대가 이쪽 맞아요?\"","At a fork, a hiker stands holding the map upside down. \"Is Yeonjudae this way?\""),roles:["monk"],when:()=>true,
@@ -590,7 +704,7 @@ function addLooks(){const AS=window.ASSETS;if(!AS||!AS.looks)return false;for(co
   if(AS.NONHUMAN&&AS.NONHUMAN.cat&&!AS.NONHUMAN.squirrel&&AS.buildCat)AS.NONHUMAN.squirrel={...AS.NONHUMAN.cat,objScale:0.36,build:()=>AS.buildCat("#9a6233",L("다람쥐","Squirrel"))};return true;}
 function unlockOpen(){const J=T(()=>X._ids.J,null);if(J)for(const id of OPEN_NOW)J.unlocked.add(id);}
 function collect(){const o=JSON.parse(JSON.stringify(Z));for(const k in o.r)for(const kk of Object.keys(o.r[k]))if(kk[0]==="_")delete o.r[k][kk];return o;}
-function applyS(o){Z=fresh();if(o&&typeof o==="object"&&o.v===1){for(const k of ["rank","trial","r","told","cd"])if(o[k]&&typeof o[k]==="object")Z[k]=o[k];if(o.meta)Object.assign(Z.meta,o.meta);
+function applyS(o){Z=fresh();if(o&&typeof o==="object"&&o.v===1){for(const k of ["rank","trial","r","told","cd","st"])if(o[k]&&typeof o[k]==="object")Z[k]=o[k];if(o.meta)Object.assign(Z.meta,o.meta);
   for(const k in Z.rank)Z.rank[k]=cl(+Z.rank[k]||0,0,4);for(const k in Z.trial){const t=Z.trial[k];if(!t||!LAD[k]||!(t.st>=1&&t.st<=4)||!steps(k,t.st)[t.i])Z.trial[k]=null;}}}
 function boot(){X=window.RPGX;if(!X||!X._ids||!X._deep||!window.RPG||!window.RPG._||!window.__g||!window.__rpg||!window.Peak||!window.Peak._ext||!window.RPGSave){setTimeout(boot,120);return;}
   G=window.__g;A=window.RPG._;R=window.__rpg;PX=window.Peak._ext;
@@ -600,18 +714,19 @@ function boot(){X=window.RPGX;if(!X||!X._ids||!X._deep||!window.RPG||!window.RPG
   const ids=X._ids;for(const c of CATS)if(!ids.CAT.find(x=>x.id===c.id))ids.CAT.push(c);Object.assign(ids.JOB,JOB);
   Object.assign(X._deep.SIG,SIG);T(()=>{for(const k in WSK)if(!Wild.SK[k])Wild.SK[k]=WSK[k];});
   for(const e of EVENTS)if(!A.EVENTS.find(x=>x.id===e.id))A.EVENTS.push(e);
-  unlockOpen();peakSpecs();
+  unlockOpen();peakSpecs();relax();setTimeout(relax,3000);
   // rpg-peak 시험 값과 자리에 새 신분 것을 더한다
-  for(const k of ["dawn","sweep","tea","calm","listen","counsel","club","kind","feed","check","shelve","seat","help","arch","stash","refuse","videos","subs","consent"])if(!PX.cV[k])PX.cV[k]=()=>{const v=my()[k];return Array.isArray(v)?v.length:+v||0;};
+  for(const k of ["pt","mil","lead","dawn","sweep","tea","calm","listen","counsel","club","kind","feed","check","shelve","seat","help","arch","stash","refuse","videos","subs","consent"])if(!PX.cV[k])PX.cV[k]=()=>{const v=my()[k];return Array.isArray(v)?v.length:+v||0;};
   if(!PX.cV.board)PX.cV.board=()=>T(()=>RPGLife.L().board.doneN,0);
   if(!PX.tgP.jaun)PX.tgP.jaun=()=>({c:jaunC(),label:L("자운암","Jaunam Hermitage"),r:32,point:true});
+  if(!PX.tgP.rotc)PX.tgP.rotc=()=>rotcB()||G.ADMIN;
   if(!PX.tgP.jaha)PX.tgP.jaha=()=>({c:jahaC(),label:L("자하연","Jahayeon Pond"),r:45,point:true});
-  T(()=>Peak.addBon(k=>R&&R.started?bonusOf(R.role,k):0));
+  T(()=>Peak.addBon(k=>R&&R.started?bonusOf(R.role,k):0));T(()=>Peak.addBon(prsBon));
   const base={...X};const chain=(k,fn,first)=>{X[k]=(...a)=>{if(first){const r0=fn(...a);if(r0!==undefined)return r0;return base[k]?base[k](...a):undefined;}let r;if(base[k])r=base[k](...a);const r2=fn(...a);return r!==undefined?r:r2;};};
   chain("rankName",()=>{if(!R.started||!stageOf(R.role)||!LAD[R.role])return;return `${A.roleOf().name}, ${name(R.role,stageOf(R.role))}`;},true);
-  chain("interact",()=>{if(!R.started||G.P.inside)return;const d=JOB[R.role];const a=d&&d.act&&d.act();if(a){a[1]();return true;}},true);
-  chain("hint",()=>{if(!R.started||G.P.inside||G.P.riding)return;const d=JOB[R.role];const a=d&&d.act&&T(()=>d.act(),null);if(a)return `<kbd>E</kbd> ${E(a[0])}`;},true);
-  chain("bcard",b=>{if(!R.started)return;const s=tStep();if(s&&s.k==="do"){const tg=tgOf(s);if(tg&&(tg.pred?tg.pred(b):tg===b))G.act(`📜 ${s.d}`,()=>tDo(s),true);}});
+  chain("interact",()=>{if(!R.started||G.P.inside)return;const d=JOB[R.role];const a=(d&&d.act&&d.act())||yebulAct();if(a){a[1]();return true;}},true);
+  chain("hint",()=>{if(!R.started||G.P.inside||G.P.riding)return;const d=JOB[R.role];const a=(d&&d.act&&T(()=>d.act(),null))||T(yebulAct,null);if(a)return `<kbd>E</kbd> ${E(a[0])}`;},true);
+  chain("bcard",b=>{if(!R.started)return;try{pathBcard(b);stBcard(b);}catch(e){console.warn("jobsext path",e);}const s=tStep();if(s&&s.k==="do"){const tg=tgOf(s);if(tg&&(tg.pred?tg.pred(b):tg===b))G.act(`📜 ${s.d}`,()=>tDo(s),true);}});
   const bsh=X.sideHTML;X.sideHTML=()=>{const prev=bsh?bsh()||"":"";if(!R.started||!LAD[R.role])return prev;const t=Z.trial[R.role],n=stageOf(R.role);if(!n&&!t&&R.lv<LV[1]-2)return prev;
     return prev+`<div class="note jx-line" style="cursor:pointer">🪜 ${E(name(R.role,n))}${t?` 📜 ${t.i+1}/${steps(R.role,t.st).length}`:can(n+1)?" ✨":""}</div>`;};
   const bst=X.statusHTML;X.statusHTML=()=>(bst?bst()||"":"")+(R.started&&LAD[R.role]?`<p><button type="button" class="jx-open">🪜 ${E(L("직업 단계","Job stages"))}: ${E(name(R.role,stageOf(R.role)))}</button>${JOB[R.role]?` <button type="button" class="jx-day">${E(L("📿 오늘의 일과","📿 Today's routine"))}</button>`:""}</p>`:"");
@@ -621,17 +736,19 @@ function boot(){X=window.RPGX;if(!X||!X._ids||!X._deep||!window.RPG||!window.RPG
     try{const P=G.P;const nj=near(jaunC(),45);if(nj&&!Z.meta.atJaun)Z.meta.jaun=(Z.meta.jaun||0)+1;Z.meta.atJaun=nj?1:0;
       if(R.role==="monk"&&window.Vitals&&!P.inside&&!P.riding){const mv=Math.hypot(P.x-(boot.px??P.x),P.z-(boot.pz??P.z));boot.still=mv<0.05?(boot.still||0)+0.5:0;if(boot.still>=3&&!T(()=>Wild.target,null))T(()=>Vitals.restoreMP(mpMax()*0.004,null));}
       boot.px=P.x;boot.pz=P.z;
-      tTick();wildCalm();if(now-(boot.e||0)>3000){boot.e=now;eligCheck();}}catch(e){console.warn("jobsext tick",e);}});
+      courseTick();stTick();if(near(budleC(),70))Z.meta.budle=1;tTick();wildCalm();if(now-(boot.e||0)>3000){boot.e=now;eligCheck();}}catch(e){console.warn("jobsext tick",e);}});
   // 세이브를 불러오면 rpg-ids가 열린 신분을 다시 만든다: 처음부터 열린 새 신분을 다시 넣는다
   const SV=window.RPGSave;if(!SV._jx){SV._jx=1;const a0=SV.apply;SV.apply=(o,opt)=>{const ok=a0(o,opt);try{unlockOpen();}catch(_){}return ok;};}
   try{SV.register("jobsext",{collect,apply:applyS});}catch(_){}
   try{window.QuestNav&&QuestNav.register(()=>{if(!R.started)return [];const t=Z.trial[R.role],s=tStep();if(!t||!s)return [];const q=steps(R.role,t.st);
     const o={id:"jx:"+R.role+":"+t.st+":"+t.i,title:`🪜 ${name(R.role,t.st)} ${t.i+1}/${q.length}`,sub:s.d,kind:"main",reward:[0,150,300,500,800][t.st]};const tg=s.k!=="cnt"?tgOf(s):null;
     if(tg&&!tg.pred){if(tg.point){o.x=tg.c[0];o.z=tg.c[1];o.r=tg.r||22;}else{o.b=tg;o.inside=s.k==="do";}}return [o];},L("직업 단계 시험","Job stage trial"));}catch(_){}
+  try{window.QuestNav&&QuestNav.register(()=>{if(!R.started)return [];const s=stCur(),t=sz().prs;if(!s)return [];const o={id:"jx:prs:"+t.i,title:`🎖️ ${PRS.n} ${t.i+1}/${PRS.steps.length}`,sub:s.d,kind:"side",reward:300};
+    const tg=s.k!=="cnt"?tgOf(s):null;if(tg&&!tg.pred){if(tg.point){o.x=tg.c[0];o.z=tg.c[1];o.r=tg.r||22;}else{o.b=tg;o.inside=s.k==="do";}}return [o];},PRS.n);}catch(_){}
   // 첫 화면(정문)이 이미 떠 있으면 새 신분이 보이게 다시 그린다
   try{if(!R.started&&!$("card").hidden&&$("roleGrid")&&!document.querySelector('#roleGrid [data-role="monk"]'))ids.gate();}catch(_){}
   X._jobsext=window.JobsExt;console.log("[JobsExt] ready");}
-window.JobsExt={get Z(){return Z;},LAD,ROLES,CATS,JOB,LV,card,day:()=>dayCard(),start:st=>trialStart(st),stageOf,can,conds,steps,name,val,tStep,tAdvance,tick:()=>tTick(),bonusOf,collect,apply:applyS,
+window.JobsExt={get Z(){return Z;},PRS,CRS,relax,stStart,stCur,stNext,LAD,ROLES,CATS,JOB,LV,card,day:()=>dayCard(),start:st=>trialStart(st),stageOf,can,conds,steps,name,val,tStep,tAdvance,tick:()=>tTick(),bonusOf,collect,apply:applyS,
   _test:{rise:st=>riseApply(st)}};
 boot();
 })();

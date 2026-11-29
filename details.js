@@ -53,8 +53,18 @@ const LIBS=(G.LIBS||[]),FOODS=(G.FOODS||[]),DORMS=(G.DORMS||[]),LECTS=(G.LECTS||
 {const KEY=[G.LIB,G.SU,G.ADMIN,...FOODS.slice(0,2)].filter(Boolean);const pole=merge([cyl("#7f8c8d",0,1.5,0,0.06,3)]);let n=0;
   for(const frac of [0.08,0.22,0.38,0.52,0.66,0.8]){const p=route.at(route.len*frac),off=7.5,x=p.x-p.dz*off,z=p.z+p.dx*off;if(!free(x,z))continue;
     const g2=new T.Group();g2.add(new T.Mesh(pole,MAT));const near=KEY.map(b=>({b,d:Math.hypot(b.c[0]-x,b.c[1]-z)})).sort((a,b)=>a.d-b.d).slice(0,3);
-    near.forEach((o,i)=>{const lab=(o.b.label||o.b.name||"").replace(/^\d+동\s*/,"").slice(0,9);const ang=Math.atan2(o.b.c[0]-x,o.b.c[1]-z);const tx=txtTex([`${lab} ${Math.round(o.d/10)*10}m`],256,48,"#1f4e8c","#fff",22);
-      const pl=new T.Mesh(new T.BoxGeometry(1.3,0.24,0.04),[MAT,MAT,MAT,MAT,new T.MeshLambertMaterial({map:tx}),new T.MeshLambertMaterial({map:tx})]);pl.position.set(Math.sin(ang)*0.6,2.7-i*0.32,Math.cos(ang)*0.6);pl.rotation.y=ang-Math.PI/2;g2.add(pl);});
+    // 그리기 호출을 줄이려고(표지 하나에 19 → 2) 판 몸통은 기둥과 한 메시, 글자 면은 판 세 장을 한 캔버스(가로 띠 3줄)에 모아 한 메시로
+    const rows=near.length||1,cv=document.createElement("canvas");cv.width=256;cv.height=48*rows;const cg=cv.getContext("2d");const bodies=[],fp=[],fn=[],fu=[],fi=[];
+    near.forEach((o,i)=>{const lab=(o.b.label||o.b.name||"").replace(/^\d+동\s*/,"").slice(0,9);const ang=Math.atan2(o.b.c[0]-x,o.b.c[1]-z);
+      cg.fillStyle="#1f4e8c";cg.fillRect(0,i*48,256,48);cg.fillStyle="#fff";cg.textAlign="center";cg.textBaseline="middle";cg.font="bold 22px 'IBM Plex Sans KR','Do Hyeon',sans-serif";cg.fillText(`${lab} ${Math.round(o.d/10)*10}m`,128,i*48+24);
+      const px=Math.sin(ang)*0.6,py=2.7-i*0.32,pz=Math.cos(ang)*0.6,ry=ang-Math.PI/2;bodies.push(box("#1f4e8c",px,py,pz,1.3,0.24,0.04,0,ry,0));
+      const v0=1-(i+1)/rows,v1=1-i/rows,cs=Math.cos(ry),sn=Math.sin(ry);
+      for(const sd of [1,-1]){const b0=fp.length/3,nx=sn*sd,nz=cs*sd;// 앞면(+z), 뒷면(-z, 뒤에서 읽히게 좌우 뒤집음)
+        for(const [lx,ly,u,v] of [[-0.65,-0.12,0,v0],[0.65,-0.12,1,v0],[0.65,0.12,1,v1],[-0.65,0.12,0,v1]]){const qx=lx*sd,qz=0.0205*sd;fp.push(px+qx*cs+qz*sn,py+ly,pz-qx*sn+qz*cs);fn.push(nx,0,nz);fu.push(u,v);}
+        fi.push(b0,b0+1,b0+2,b0,b0+2,b0+3);}});
+    g2.children[0].geometry=merge([cyl("#7f8c8d",0,1.5,0,0.06,3),...bodies]);
+    if(fp.length){const fg=new T.BufferGeometry();fg.setAttribute("position",new T.Float32BufferAttribute(fp,3));fg.setAttribute("normal",new T.Float32BufferAttribute(fn,3));fg.setAttribute("uv",new T.Float32BufferAttribute(fu,2));fg.setIndex(fi);fg.computeBoundingSphere();
+      const ft=new T.CanvasTexture(cv);ft.anisotropy=2;g2.add(new T.Mesh(fg,new T.MeshLambertMaterial({map:ft})));}
     g2.position.set(x,G.hAt(x,z),z);scene.add(g2);n++;(SP.dirsign=SP.dirsign||[]).push([x,z]);}
   stats.dirsign=n;}
 

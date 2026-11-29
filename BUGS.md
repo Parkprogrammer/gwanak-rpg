@@ -47,8 +47,6 @@
 | BUG-016 | S3 | `tests/playtest.js` '휴대폰 탭 이동' 실패(28개 통과, 261초) | `--only playtest` | 느린 환경의 시간 초과일 수 있음. 두 번 실패하면 탭 이동 확인 | 재확인 필요 |
 | BUG-017 | S3 | `tests/rpgtest.js` '휴대폰: 역할 줄 보임' 실패(37개 통과, 580초) | `--only rpgtest` | 휴대폰 상태판 접이식 변경 뒤 기대값이 낡았을 가능성 | 재확인 필요 |
 | BUG-018 | S3 | `tests/tourtest.js` '첫 판엔 첫 코스 자동 안내' 실패(36개 통과) | `--only tourtest` | 첫 화면 순서 변경(정문 검문, 첫걸음) 뒤 자동 안내가 뜨는 때가 달라졌을 가능성 | 재확인 필요 |
-| BUG-019 | S3 | `tests/glbtest.js`가 `GLB` 환경 변수 없이는 바로 죽는다(readFileSync undefined) | `node tests/run.js tests/glbtest.js /tmp/o` | 테스트가 시험용 GLB 경로를 꼭 받아야 함. 정기 점검은 건너뛰게 해 둠. 저장소의 `models/` 파일을 기본값으로 쓰면 해결 | 열림 |
-| BUG-018 | S3 | `tests/tourtest.js` '첫 판엔 첫 코스 자동 안내' 실패(36개 통과) | `--only tourtest` | 첫 화면 순서 변경(정문 검문·첫걸음) 뒤 자동 안내가 뜨는 때가 달라졌을 가능성 | 재확인 필요 |
 
 ## 지난 버그
 

@@ -1,0 +1,104 @@
+// 서버 로직 테스트 (ws 없이 가짜 연결). 실행: node tests/servertest.mjs
+import { World, _test } from "../server/world.js";
+let pass = 0, fail = 0;
+const ok = (c, msg) => { if (c) pass++; else { fail++; console.log("✗", msg); } };
+const db = {};
+const store = { async get(k) { return db[k]; }, async put(k, v) { db[k] = v; }, async list(p) { return Object.entries(db).filter(([k, v]) => k.startsWith(p) && v != null); }, async del(k) { delete db[k]; } };
+const w = new World(store, { adminKey: "secret-key", presidentKey: "test-pres-key" });
+function conn() { const c = { inbox: [], send: s => c.inbox.push(JSON.parse(s)), close: () => { c.closed = true; w.close(c); } }; w.open(c); return c; }
+const last = (c, t) => [...c.inbox].reverse().find(m => m.t === t);
+const msg = (c, o) => w.message(c, JSON.stringify(o));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+// 학번 검증
+ok(_test.validOwnSid("2023-12345")[0] === "2023-12345", "own sid ok");
+ok(_test.validOwnSid("202312345")[0] === "2023-12345", "own sid no dash");
+ok(!_test.validOwnSid("1900-12345")[0], "year range");
+ok(!_test.validOwnSid("2023-11111")[0], "repeated digits");
+ok(_test.maskSid("2023-12345") === "2023-1****", "mask");
+
+// 입학: 서버 학번 / 내 학번
+const a = conn(); await msg(a, { t: "hello" }); ok(last(a, "welcome").you === null, "guest welcome");
+await msg(a, { t: "create", name: "자하연오리", pin: "2580", role: "student" });
+const ac = last(a, "created"); ok(ac && /^\d{4}-1\d{4}$/.test(ac.you.sid), "server sid " + (ac && ac.you.sid));
+const b = conn(); await msg(b, { t: "hello" });
+await msg(b, { t: "sidCheck", sid: "2023-12345" }); ok(last(b, "sidCheck").ok, "sidCheck free");
+await msg(b, { t: "create", name: "버들골곰", pin: "7391", role: "student", sid: "2023-12345" });
+const bc = last(b, "created"); ok(bc && bc.you.sid === "2023-12345" && bc.you.sidOwn, "own sid create");
+const bPubSeenByA = last(a, "join"); ok(bPubSeenByA && bPubSeenByA.char.sid === "2023-1****", "masked to others " + (bPubSeenByA && bPubSeenByA.char.sid));
+const c3 = conn(); await msg(c3, { t: "hello" }); await wait(3100);
+await msg(c3, { t: "create", name: "중복학번", pin: "7391", sid: "2023-12345" }); ok(last(c3, "err").code === "sid_taken", "own sid taken");
+// 같은 이름도 입학 가능(학번·꼬리표로 구분)
+const dd = conn(); await msg(dd, { t: "hello" }); await msg(dd, { t: "names", name: "자하연오리" }); ok(last(dd, "names").ok && last(dd, "names").dup === 1, "names dup ok");
+await msg(dd, { t: "create", name: "자하연오리", pin: "8642" }); const ddc = last(dd, "created");
+ok(ddc && ddc.you.sid !== ac.you.sid && w.byName.get("자하연오리").size === 2 && ddc.you.dup && ddc.you.tag, "duplicate name allowed");
+ok(_test.tagOf(w.chars.get(ddc.you.id)) !== _test.tagOf(w.chars.get(ac.you.id)), "tags differ");
+dd.close();
+// 학번으로 로그인
+const d = conn(); await msg(d, { t: "login", sid: "2023-12345", pin: "7391" }); ok(last(d, "login") && last(d, "login").tok, "login own sid");
+
+// 채널: 두 사람 같은 채널, 채팅
+ok(a.st.ch === b.st.ch, "same channel auto");
+await msg(a, { t: "chat", m: "안녕하세요" }); ok(last(b, "chat") && last(b, "chat").m === "안녕하세요", "chat delivered");
+// 차단
+await msg(b, { t: "block", id: a.st.id }); ok(last(b, "blocks").blocks.includes(a.st.id), "block saved");
+b.inbox.length = 0; await wait(1300); await msg(a, { t: "chat", m: "또 안녕" }); ok(!last(b, "chat"), "blocked chat hidden");
+await msg(b, { t: "block", id: a.st.id, on: false }); ok(!last(b, "blocks").blocks.includes(a.st.id), "unblock");
+// 다른 채널로 가면 채팅이 안 감
+const e = conn(); await msg(e, { t: "hello", tok: ac.tok, ch: 5 }); ok(e.st.ch === a.st.ch, "same char other tab follows channel");
+const f = conn(); await msg(f, { t: "hello" }); await msg(f, { t: "create", name: "다른채널", pin: "8462" });
+const g = conn(); await msg(g, { t: "hello", tok: last(f, "created").tok, ch: 3 }); ok(g.st.ch === f.st.ch, "follow other tab");
+f.close(); g.close(); await wait(10);
+const h = conn(); await msg(h, { t: "hello", tok: last(f, "created").tok, ch: 3 }); ok(h.st.ch === 3, "chosen channel 3");
+b.inbox.length = 0; await wait(1300); await msg(h, { t: "chat", m: "3채널 사람" }); ok(!last(b, "chat"), "chat stays in channel");
+await msg(h, { t: "chans" }); ok(last(h, "chans").list.length >= 2, "two channels listed");
+
+// 신고 3명 → 자동 채팅 금지
+const reporters = [b, h];
+for (const r of reporters) await msg(r, { t: "report", id: a.st.id, why: "spam" });
+const i = conn(); await msg(i, { t: "hello" }); await msg(i, { t: "create", name: "세번째신고", pin: "1593" }); await msg(i, { t: "report", id: a.st.id, why: "abuse" });
+ok(w.chars.get(a.st.id).mutedUntil > Date.now(), "auto mute after 3 reports");
+await wait(1300); await msg(a, { t: "chat", m: "말해도 될까" }); ok(last(a, "err").code === "muted", "muted chat refused");
+
+// 이름 바꾸기
+await msg(b, { t: "rename", name: "버들골호랑이", pin: "0000" }); ok(last(b, "err").code === "bad_pin", "rename bad pin");
+await wait(3100); await msg(b, { t: "rename", name: "버들골호랑이", pin: "7391" }); ok(last(b, "renamed") && w.byName.has("버들골호랑이") && !w.byName.has("버들골곰"), "rename ok");
+await wait(3100); await msg(b, { t: "rename", name: "또바꿈", pin: "7391" }); ok(last(b, "err").code === "rename_wait", "rename cooldown");
+// 학번 바꾸기(서버 학번 → 내 학번)
+await msg(a, { t: "setSid", sid: "2021-54321", pin: "2580" }); ok(last(a, "sidSet") && w.bySid.get("2021-54321") === a.st.id, "setSid own");
+
+// 관리자
+let r = await w.admin("wrong", { op: "stats" }); ok(r.status === 401, "admin bad key");
+r = await w.admin("secret-key", { op: "stats" }); ok(r.status === 200 && r.body.total >= 4, "admin stats");
+r = await w.admin("secret-key", { op: "notice", m: "서버 점검 안내", mins: 30 }); ok(r.body.notice && last(b, "notice"), "notice broadcast");
+const j = conn(); await msg(j, { t: "hello" }); ok(last(j, "welcome").notice && last(j, "welcome").notice.m === "서버 점검 안내", "notice in welcome");
+r = await w.admin("secret-key", { op: "reports" }); ok(r.body.reports.length === 3, "reports listed");
+r = await w.admin("secret-key", { op: "ban", id: "2021-54321", why: "테스트" }); ok(r.body.char.banned && a.closed, "ban kicks");
+const k = conn(); await msg(k, { t: "hello", tok: ac.tok }); ok(last(k, "err").code === "banned" && !k.st.id, "banned hello refused");
+r = await w.admin("secret-key", { op: "ban", id: "2021-54321", on: false }); ok(!r.body.char.banned, "unban");
+r = await w.admin("secret-key", { op: "find", q: "버들골" }); ok(r.body.chars.length === 1, "find");
+
+// 본인 삭제
+await msg(i, { t: "delete", pin: "9999" }); ok(last(i, "err").code === "bad_pin", "delete bad pin");
+await wait(3100); const iid = i.st.id; await msg(i, { t: "delete", pin: "1593" }); ok(last(i, "deleted") && !w.chars.has(iid) && !db["c:" + iid] && last(b, "gone"), "self delete");
+
+// 총장: 비밀번호 없이는 못 만듦
+const pz = conn(); await msg(pz, { t: "hello" }); await msg(pz, { t: "create", name: "총괄", pin: "9517", role: "president" }); ok(last(pz, "err").code === "need_pres", "president needs key");
+await msg(pz, { t: "presKey", key: "wrong" }); ok(last(pz, "presKey").ok === false, "pres wrong key");
+await wait(1600); await msg(pz, { t: "presKey", key: "test-pres-key" }); ok(last(pz, "presKey").ok === true, "pres key ok (secret)");
+ok((await _test.pbkdf2("not-it", _test.PRES_HASH.salt, _test.PRES_HASH.it)) !== _test.PRES_HASH.h, "default hash rejects wrong key");
+await wait(3100); await msg(pz, { t: "create", name: "총괄", pin: "9517", role: "president" }); const pzc = last(pz, "created"); ok(pzc && pzc.you.role === "president" && /^\d{4}-0\d{4}$/.test(pzc.you.sid), "president created " + (pzc && pzc.you.sid));
+ok(!w.board().some(x => x.id === pzc.you.id), "president not on board");
+// 보통 캐릭터가 세이브로 총장 되기 → 거절
+w.chars.get(b.st.id).role = "student"; b.st.last = {}; await msg(b, { t: "save", pub: { role: "president" } }); ok(w.chars.get(b.st.id).role !== "president", "save cannot escalate to president");
+
+// 공동 보스는 채널별
+w.bosses.clear();
+const realNow = Date.now; const base = realNow(); const kstNow = new Date(base + 9 * 3600e3); const mm = kstNow.getUTCMinutes();
+Date.now = () => base + ((20 - mm + 60) % 60 + 1) * 60e3;   // 다음 :21
+w.tick(); ok(w.bosses.size >= 2, "boss per channel " + w.bosses.size);
+const bb = w.bossPub(b.st.ch); await msg(b, { t: "hit", id: bb.id, d: 10 }); ok(w.bosses.get(b.st.ch).hp === bb.max - 10 && w.bosses.get(h.st.ch).hp === w.bosses.get(h.st.ch).max, "boss hp separate");
+Date.now = realNow;
+
+console.log(`server: ${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

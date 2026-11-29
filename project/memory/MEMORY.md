@@ -6,7 +6,19 @@
 - Meshy direct: free plan can't generate. Higgsfield (paid, 2026-11-29) now provides Meshy 7 + image models via MCP; see gwanak-higgsfield.
 - Content rule: don't scrape login-gated boards (Everytime); paraphrase public posts, no personal info, no professor names.
 - Shuttle must be ~4x faster / finer speed control (user feedback).
-- [npc-mind-module](npc-mind-module.md) — living NPC system files, hooks, Claude key, community-post content rule- [gwanak-multiplayer](gwanak-multiplayer.md) — 공개 배포(GitHub Pages+Cloudflare), 상주 월드 서버·net.js
+- [npc-mind-module](npc-mind-module.md) — living NPC system files, hooks, Claude key, community-post content rule
+- [gwanak-multiplayer](gwanak-multiplayer.md) — 공개 배포(GitHub Pages+Cloudflare), 상주 월드 서버·net.js
 - [gwanak-higgsfield](gwanak-higgsfield.md) — Higgsfield 텍스처·3D 모델(정문·버스·고양이), 크레딧, 허용 호스트
-
-- [gwanak-jobs](gwanak-jobs.md) — 직업(신분) 시스템 rpg-jobs.js: 정문 검문, 신분증 지갑, 신분 16종, 해금, 테스트
+- [gwanak-rpg](gwanak-rpg.md) — RPG 모듈(rpg*.js) 구조·훅·저장(RPGSave)·테스트
+- [gwanak-legends-module](gwanak-legends-module.md) — 전설 엔진 legends.js, JSON 팩 p01~p06 소재 목록(중복 방지)
+- [gwanak-custom](gwanak-custom.md) — 캐릭터 꾸미기 custom.js(옷장 V 키), 항목 추가 방법, 멀티 look, 해금
+- [gwanak-tour-module](gwanak-tour-module.md) — 여행 모듈 tour.js(스탬프·코스·사진·등급)
+- [gwanak-ui-sound](gwanak-ui-sound.md) — audio.js, ui.js, menus.js, Figma UI 키트, 화면 정리 규칙
+- [gwanak-3d-assets](gwanak-3d-assets.md) — assets.js, details.js, fun.js, Kenney·GLB 경로
+- [gwanak-prototype-loop](gwanak-prototype-loop.md) — 본체 index.html, 데이터 파이프라인, 테스트 실행법, 셔틀·시간 배율
+- [gwanak-real-data-sources](gwanak-real-data-sources.md) — 실제 동 번호·시간표 갱신 방법
+- [gwanak-openworld-plan](gwanak-openworld-plan.md), [snu-openworld-game](snu-openworld-game.md) — 기획서와 큰 원칙
+- 2026-11-29 새 프로젝트(claude.ai 'gwanak-rpg')로 옮김. 원본은 이 저장소(yj-yu/gwanak-rpg), /mnt/project-files 경로는 더 쓰지 않는다. 전체 요약은 프로젝트 문서 `claude/프로젝트-컨텍스트-이어하기.md`, 기획 문서 4종(직업 시스템, 학생·동아리 소스북, 도시전설 소스북, 로딩 문구)도 프로젝트에 있다.
+- Credits (2026-11-29): Higgsfield는 '아끼는 방향'. 기본은 코드로 직접·CC0 무료 에셋·웹 자료, 꼭 필요한 것만 Higgsfield(저퀄리티 OK: 싼 모델·낮은 폴리곤, 생성 전 get_cost). 아예 안 쓰는 건 아님. 건물 사실화 작업에는 사용자가 사용을 허용.
+- Google/Naver/Kakao 거리뷰·3D 화면은 텍스처로 쓰거나 본떠 모델링 금지(약관). 공식 API로 화면에 띄우는 것(구글 3D 타일, 네이버 파노라마)은 키가 있으면 가능.
+- [gwanak-jobs](gwanak-jobs.md) — 신분 시스템 rpg-ids.js: 정문 검문, 신분증 지갑, 신분 19종, 해금, 테스트 (rpg-jobs.js의 라이더·지킴이·오리 위에 얹음)

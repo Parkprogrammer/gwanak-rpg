@@ -85,9 +85,9 @@ function setup(g){
   let mapOpen=false,view=null,sel=null,mapEl=null,mc=null,redraw=0;
   function buildMap(){mapEl=document.createElement("div");mapEl.id="ui-map";mapEl.className="ui-ov";mapEl.hidden=true;mapEl.setAttribute("role","dialog");mapEl.setAttribute("aria-label","캠퍼스 지도");
     mapEl.innerHTML=`<div class="ui-sheet"><div class="ui-head"><h2>캠퍼스 안내도</h2><input id="ui-search" type="search" placeholder="동 번호나 이름 (예: 301, 중앙도서관, 학생회관)" autocomplete="off" aria-label="건물 찾기"><span class="sp"></span><button type="button" class="ui-x" id="ui-mapX" aria-label="지도 닫기">✕</button></div>
-    <div class="ui-mapwrap"><canvas id="ui-mapc"></canvas><div id="ui-results" hidden></div>
+    <div class="ui-mapwrap"><canvas id="ui-mapc"></canvas><div id="ui-mapev" aria-label="지금 열린 공동 이벤트"></div><div id="ui-results" hidden></div>
     <div class="ui-zoom"><button type="button" id="ui-zi" aria-label="확대">＋</button><button type="button" id="ui-zo" aria-label="축소">－</button><button type="button" id="ui-me" aria-label="내 위치" style="font-size:13px">나</button></div>
-    <div class="ui-legend">${["lecture","lab","library","food","dorm","art","club"].map(k=>`<span><i style="background:${KCOL[k]}"></i>${KNAME[k]}</span>`).join("")}<span><i style="background:#f0b33a;border-radius:50%"></i>셔틀 정류장</span><span><i style="background:#e9776b;border-radius:50%"></i>나 · 여행 명소(★ 도장 전, ✓ 받음)</span></div>
+    <div class="ui-legend">${["lecture","lab","library","food","dorm","art","club"].map(k=>`<span><i style="background:${KCOL[k]}"></i>${KNAME[k]}</span>`).join("")}<span><i style="background:#f0b33a;border-radius:50%"></i>셔틀 정류장</span><span><i style="background:#e9776b;border-radius:50%"></i>나 · 여행 명소(★ 도장 전, ✓ 받음)</span><span><i style="background:#6fd69a;border-radius:50%"></i>다른 학생</span><span>⚔️ 공동 보스 · ⚡ 번개 모임</span></div>
     <div id="ui-pick" hidden></div></div></div>`;
     document.body.appendChild(mapEl);mc=$("ui-mapc");
     mapEl.addEventListener("click",e=>{if(e.target===mapEl)closeMap();});
@@ -99,7 +99,7 @@ function setup(g){
     mc.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
       if(pin&&pts.size>=2){const [a,b]=[...pts.values()];view.s=clamp(pin.s*Math.hypot(a[0]-b[0],a[1]-b[1])/pin.d,0.12,6);draw();return;}
       if(pan){const dx=e.clientX-pan.x,dy=e.clientY-pan.y;pan.m+=Math.abs(dx)+Math.abs(dy);pan.x=e.clientX;pan.y=e.clientY;view.cx-=dx/view.s;view.cz-=dy/view.s;draw();}});
-    const up=e=>{if(pan&&pan.m<8&&pts.size===1){const r=mc.getBoundingClientRect();const x=(e.clientX-r.left-r.width/2)/view.s+view.cx,z=(e.clientY-r.top-r.height/2)/view.s+view.cz;const b=g.buildingAt?g.buildingAt(x,z,2):null;if(b)selectB(b,false);else{sel=null;$("ui-pick").hidden=true;draw();}}
+    const up=e=>{if(pan&&pan.m<8&&pts.size===1){const r=mc.getBoundingClientRect();const x=(e.clientX-r.left-r.width/2)/view.s+view.cx,z=(e.clientY-r.top-r.height/2)/view.s+view.cz;const ev=evHit(e.clientX-r.left,e.clientY-r.top);if(ev){selectEv(ev,false);}else{const b=g.buildingAt?g.buildingAt(x,z,2):null;if(b)selectB(b,false);else{sel=null;selEv=null;$("ui-pick").hidden=true;draw();}}}
       pts.delete(e.pointerId);if(pts.size<2)pin=null;if(!pts.size)pan=null;};
     mc.addEventListener("pointerup",up);mc.addEventListener("pointercancel",e=>{pts.delete(e.pointerId);pan=null;pin=null;});
     mc.addEventListener("wheel",e=>{e.preventDefault();const r=mc.getBoundingClientRect();zoomAt(e.deltaY<0?1.2:1/1.2,e.clientX-r.left,e.clientY-r.top);},{passive:false});
@@ -110,7 +110,7 @@ function setup(g){
     const hits=g.B.filter(b=>b.label&&(b.dong===q||(b.al||[]).includes(q)||b.label.toLowerCase().includes(ql)||(b.en||"").toLowerCase().includes(ql))).sort((a,b)=>(a.dong===q?-1:0)-(b.dong===q?-1:0)||a.label.length-b.label.length).slice(0,12);
     R.hidden=false;R.innerHTML=hits.length?hits.map((b,i)=>`<button type="button" data-i="${g.B.indexOf(b)}">${b.dong?`<span class="ui-no">${esc(b.dong)}</span>`:""}<span>${esc(b.label.replace(/^\S+동 /,""))}<br><span class="note">${KNAME[b.k]||""}</span></span></button>`).join(""):`<div class="note" style="padding:8px">‘${esc(q)}’에 맞는 건물이 없어요. 동 번호(예: 83)나 이름 일부로 찾아 보세요.</div>`;
     R.querySelectorAll("button").forEach(bt=>bt.onclick=()=>{R.hidden=true;selectB(g.B[+bt.dataset.i],true);});}
-  function selectB(b,center){sel=b;if(center){view.cx=b.c[0];view.cz=b.c[1];view.s=Math.max(view.s,1.1);}
+  function selectB(b,center){sel=b;selEv=null;if(center){view.cx=b.c[0];view.cz=b.c[1];view.s=Math.max(view.s,1.1);}
     const P=g.P,d=Math.hypot(b.c[0]-P.x,b.c[1]-P.z),min=Math.max(1,Math.round(d/6.5/60*1.25));// 걷는 속도 6.5m/s(게임 1분=실제 1초)를 분으로
     const lect=(g.LECT_AT&&g.LECT_AT.get&&g.LECT_AT.get(b))||null;const cls=(P.classes||[]).filter(c=>c.b===b&&c.st==="todo");
     const pk=$("ui-pick");pk.hidden=false;
@@ -122,7 +122,7 @@ function setup(g){
     if(g.walkTo&&b.door!=null&&g.NODES[b.door]){g.walkTo(g.NODES[b.door][0],g.NODES[b.door][1],b);}else if(g.walkTo){g.walkTo(b.c[0],b.c[1],b);}
     closeMap();}
   function openMap(){if(!mapEl)buildMap();if(setOpen)closeSettings();mapOpen=true;mapEl.hidden=false;const P=g.P;view=view||{s:innerWidth<760?0.55:0.8};view.cx=P.x;view.cz=P.z;
-    const sq=$("ui-search");sq.value="";$("ui-results").hidden=true;if(sel)selectB(sel,false);draw();clearInterval(redraw);redraw=setInterval(draw,400);if(innerWidth>760)setTimeout(()=>$("ui-search").focus(),30);window.__audio&&__audio.play("open");}
+    const sq=$("ui-search");sq.value="";$("ui-results").hidden=true;if(selEv&&evList().some(e=>e.k===selEv))selectEv(selEv,false);else if(sel)selectB(sel,false);evStrip();draw();clearInterval(redraw);redraw=setInterval(()=>{evStrip();draw();},400);if(innerWidth>760)setTimeout(()=>$("ui-search").focus(),30);window.__audio&&__audio.play("open");}
   function closeMap(){if(!mapEl)return;mapOpen=false;mapEl.hidden=true;clearInterval(redraw);$("ui-results").hidden=true;window.__audio&&__audio.play("close");}
   function draw(){if(!mapOpen||!mc)return;const r=mc.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);const W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);if(!W||!H)return;if(mc.width!==W||mc.height!==H){mc.width=W;mc.height=H;}
     const c=mc.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);const w=r.width,h=r.height,s=view.s;const X=x=>(x-view.cx)*s+w/2,Z=z=>(z-view.cz)*s+h/2;
@@ -159,6 +159,17 @@ function setup(g){
     // 함께하기: 다른 플레이어
     if(window.__net&&__net.players){let L=[];try{L=__net.players()||[];}catch(_){}for(const o of L){if(o.online===false||o.x==null)continue;const x=X(o.x),y=Z(o.z);if(x<-20||x>w+20||y<-20||y>h+20)continue;
       c.fillStyle="#6fd69a";c.strokeStyle="#1b2733";c.lineWidth=2;c.beginPath();c.arc(x,y,5.5,0,7);c.fill();c.stroke();if(s>0.6&&o.name){c.font="600 11px 'IBM Plex Sans KR',sans-serif";c.textAlign="left";c.lineWidth=3;c.strokeStyle="#fff";c.strokeText(o.name,x+8,y);c.fillStyle="#1d6b44";c.fillText(o.name,x+8,y);c.textAlign="center";}}}
+    // 공동 이벤트: 공동 보스(⚔️)와 번개 모임(⚡). 화면 밖이면 가장자리에 방향 표시
+    const calm=document.body.classList.contains("ui-calm");evPix=[];
+    for(const ev of evList()){let x=X(ev.x),y=Z(ev.z);const off=x<14||x>w-14||y<14||y>h-14;
+      if(off){const ang=Math.atan2(y-h/2,x-w/2);const k=Math.min((w/2-22)/Math.abs(Math.cos(ang)||1e-6),(h/2-22)/Math.abs(Math.sin(ang)||1e-6));x=w/2+Math.cos(ang)*k;y=h/2+Math.sin(ang)*k;
+        c.save();c.translate(x,y);c.rotate(ang);c.fillStyle=ev.col;c.beginPath();c.moveTo(20,0);c.lineTo(10,-7);c.lineTo(10,7);c.closePath();c.fill();c.restore();}
+      else{const t=calm?0.35:(performance.now()/900+(ev.k==="boss"?0:0.5))%1;c.strokeStyle=ev.col;c.globalAlpha=1-t;c.lineWidth=3;c.beginPath();c.arc(x,y,16+t*26,0,7);c.stroke();c.globalAlpha=1;c.fillStyle=ev.col+"33";c.beginPath();c.arc(x,y,40*Math.min(1.6,Math.max(0.5,s)),0,7);c.fill();}
+      c.fillStyle="#1b2733";c.strokeStyle=ev.col;c.lineWidth=3;c.beginPath();c.arc(x,y,13,0,7);c.fill();c.stroke();
+      c.font="15px sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(ev.icon,x,y+1);
+      const lab=(ev.k==="boss"?ev.name:"번개 모임")+" · "+leftTxt(ev.until);c.font="600 12px 'IBM Plex Sans KR',sans-serif";c.textAlign=off&&x>w/2?"right":"left";const lx=off&&x>w/2?x-18:x+18;
+      c.lineWidth=3.5;c.strokeStyle="#fff";c.strokeText(lab,lx,y-1);c.fillStyle=ev.k==="boss"?"#9e2a24":"#7a5400";c.fillText(lab,lx,y-1);c.textAlign="center";evPix.push([x,y,ev.k]);
+      if(ev.k===selEv){c.strokeStyle="#f0b33a";c.lineWidth=2.5;c.setLineDash([3,3]);c.beginPath();c.arc(x,y,19,0,7);c.stroke();c.setLineDash([]);}}
     // 셔틀 정류장과 버스
     for(const st of g.STOPS||[]){const x=X(st.c[0]),y=Z(st.c[1]);c.fillStyle="#f0b33a";c.strokeStyle="#1b2733";c.lineWidth=2;c.beginPath();c.arc(x,y,6,0,7);c.fill();c.stroke();if(s>0.4){c.font="600 11px 'IBM Plex Sans KR',sans-serif";c.textAlign="left";c.lineWidth=3;c.strokeStyle="#fff";c.strokeText(st.name,x+9,y);c.fillStyle="#7a5400";c.fillText(st.name,x+9,y);c.textAlign="center";}}
     for(const bu of g.buses||[]){const x=X(bu.x),y=Z(bu.z);c.fillStyle="#2e8b57";c.strokeStyle="#fff";c.lineWidth=1.5;c.beginPath();c.roundRect?c.roundRect(x-6,y-6,12,12,3):c.rect(x-6,y-6,12,12);c.fill();c.stroke();}
@@ -173,15 +184,52 @@ function setup(g){
     const m100=100*s;c.fillStyle="#1b2733";c.fillRect(w-20-m100,h-16,m100,3);c.font="11px 'IBM Plex Sans KR',sans-serif";c.textAlign="right";c.fillText("100m",w-20,h-24);c.textAlign="center";
   }
 
+  /* ── 공동 이벤트(__net.boss / __net.meetup) ── */
+  let selEv=null,evPix=[],evKey="";
+  const leftTxt=u=>{if(!u)return "";const s2=Math.max(0,Math.round((u-Date.now())/1000));return s2>=60?Math.floor(s2/60)+"분 "+String(s2%60).padStart(2,"0")+"초":s2+"초";};
+  function evList(){const N=window.__net,out=[];if(!N||!N.place)return out;let B=null,M=null;try{B=N.boss;M=N.meetup;}catch(_){}
+    try{if(B&&B.hp>0&&B.spot){const p=N.place(B.spot);if(p)out.push({k:"boss",icon:"⚔️",col:"#e5534b",name:B.name||"공동 보스",spot:B.spot,x:p[0],z:p[1],until:B.until,hp:B.hp,max:B.max||B.hp});}}catch(_){}
+    try{if(M&&!M.done&&M.spot){const p=N.place(M.spot);if(p)out.push({k:"meet",icon:"⚡",col:"#f0b33a",name:"번개 모임",spot:M.spot,x:p[0],z:p[1],until:M.until});}}catch(_){}
+    return out;}
+  function evHit(px,py){let best=null,bd=22;for(const q of evPix){const d=Math.hypot(q[0]-px,q[1]-py);if(d<bd){bd=d;best=q[2];}}return best;}
+  const distTxt=d=>d<1000?Math.round(d/10)*10+"m":(d/1000).toFixed(1)+"km";
+  function evStrip(){const el=$("ui-mapev");if(!el)return;const L=evList();const key=L.map(e=>e.k+e.spot+e.name).join("|");
+    if(key!==evKey){evKey=key;el.innerHTML=L.map(e=>`<button type="button" class="${e.k}" data-k="${e.k}"><span class="ic">${e.icon}</span><span><b>${esc(e.k==="boss"?e.name:"번개 모임")}</b><br><span class="note">${esc(e.spot)} · <span class="d"></span></span></span><span class="left"></span></button>`).join("");
+      el.querySelectorAll("button").forEach(b=>b.onclick=()=>selectEv(b.dataset.k,true));
+      if(selEv&&!L.some(e=>e.k===selEv)){selEv=null;$("ui-pick").hidden=true;}}
+    const P=g.P;for(const e of L){const b=el.querySelector(`[data-k="${e.k}"]`);if(!b)continue;b.querySelector(".left").textContent=leftTxt(e.until);b.querySelector(".d").textContent=distTxt(Math.hypot(e.x-P.x,e.z-P.z));}
+    if(selEv){const e=L.find(q=>q.k===selEv);const pk=$("ui-pick");const lt=pk&&pk.querySelector(".ui-left");if(e&&lt){lt.textContent=leftTxt(e.until);const hp=pk.querySelector(".hp i");if(hp&&e.max)hp.style.width=Math.round(100*e.hp/e.max)+"%";const hv=pk.querySelector(".ui-hpv");if(hv)hv.textContent=`${e.hp}/${e.max}`;}}}
+  function selectEv(k,center){const e=evList().find(q=>q.k===k);if(!e)return;selEv=k;sel=null;if(center){view.cx=e.x;view.cz=e.z;view.s=Math.max(view.s,0.9);}
+    const P=g.P,d=Math.hypot(e.x-P.x,e.z-P.z),near=d<(k==="boss"?45:40);
+    const pk=$("ui-pick");pk.hidden=false;
+    pk.innerHTML=`<h3><span style="font-size:20px">${e.icon}</span>${esc(e.k==="boss"?e.name:"번개 모임")}</h3>
+      <div class="note">${esc(e.spot)} · 여기서 ${distTxt(d)}${near?" · <b style=\"color:var(--teal)\">도착!</b>":`, 걸어서 약 ${Math.max(1,Math.round(d/80))}분`} · 남은 시간 <b class="ui-left" style="color:var(--amber)">${leftTxt(e.until)}</b></div>
+      ${e.k==="boss"?`<div class="hp"><i style="width:${Math.round(100*e.hp/(e.max||1))}%"></i></div><div class="note">체력 <span class="ui-hpv">${e.hp}/${e.max}</span> · 가까이(45m) 가서 <kbd>F</kbd> 또는 공격 버튼으로 다 같이 때려요</div>`:`<div class="note" style="margin-top:3px">끝날 때 40m 안에 있으면 모인 인원만큼 경험치를 받아요</div>`}
+      <div class="acts">${near?"":`<button type="button" class="pri" id="ui-go">여기로 걷기</button>`}<button type="button" id="ui-close2">지도 닫기</button></div>`;
+    const go=$("ui-go");if(go)go.onclick=()=>goToPt(e);$("ui-close2").onclick=closeMap;evStrip();draw();}
+  function goToPt(e){const P=g.P;if(P.riding){window.toastUI&&toastUI("셔틀에서 내린 뒤에 걸어요");}if(P.inside&&g.exitBuilding)g.exitBuilding();
+    const b=g.buildingAt?g.buildingAt(e.x,e.z,6):null;if(g.walkTo)g.walkTo(e.x,e.z,b||undefined);try{g.toast&&g.toast(`${e.icon} ${e.spot}(으)로 걸어가요`);}catch(_){}closeMap();}
+  function focusAt(x,z,s2){openMap();view.cx=x;view.cz=z;if(s2)view.s=s2;draw();}
+  function showEvent(k){openMap();const L=evList();const e=L.find(q=>q.k===k)||L[0];if(e)selectEv(e.k,true);}
+  // 화면 위 공동 이벤트 줄(#net-event)을 누르면 지도에서 그 장소를 보여 준다(공격 버튼은 그대로)
+  document.addEventListener("click",e=>{const ev=e.target.closest&&e.target.closest("#net-event");if(!ev||e.target.closest("button"))return;
+    const txt=ev.textContent||"";let k=/⚔️/.test(txt)?"boss":"meet";// 둘 다 있으면 누른 자리가 구분선(|) 뒤인지 본다
+    try{if(k==="boss"&&/⚡/.test(txt)&&document.caretRangeFromPoint){const r=document.caretRangeFromPoint(e.clientX,e.clientY);if(r&&ev.contains(r.startContainer)){const pre=document.createRange();pre.setStart(ev,0);pre.setEnd(r.startContainer,r.startOffset);if(pre.toString().includes("|"))k="meet";}}}catch(_){}
+    showEvent(k);});
+
   /* ── 설정 ── */
   let setOpen=false,setEl=null;
   function buildSettings(){setEl=document.createElement("div");setEl.id="ui-set";setEl.className="ui-ov";setEl.hidden=true;setEl.setAttribute("role","dialog");setEl.setAttribute("aria-label","설정");
     const A=window.__audio;const sl=(k,l)=>`<label class="ui-sl"><span>${l}</span><input type="range" min="0" max="100" step="1" data-k="${k}" value="${Math.round((A?A.S[k]:0.5)*100)}"><output>${Math.round((A?A.S[k]:0.5)*100)}</output></label>`;
     setEl.innerHTML=`<div class="ui-sheet"><div class="ui-head"><h2>설정</h2><span class="sp"></span><button type="button" class="ui-x" id="ui-setX" aria-label="설정 닫기">✕</button></div><div class="ui-body">
       <section><h3>소리</h3>${sl("master","전체")}${sl("music","음악")}${sl("sfx","효과음")}${sl("amb","환경음")}
+        <label class="ui-chk"><input type="checkbox" id="ui-chatSnd"> 채팅·함께하기 알림음 (공동 보스 음악 포함)</label>
         <div class="btns" style="margin-top:6px"><button type="button" id="ui-muteAll"></button><button type="button" id="ui-test">소리 들어 보기</button></div>
-        <p class="note">음악과 소리는 모두 브라우저에서 즉석으로 합성합니다. 시간대(아침·낮·저녁·밤)와 부수기 모드에 따라 음악이 바뀌고, 건물에 들어가면 바깥 소리가 먹먹해집니다.</p></section>
-      <section><h3>조작</h3><dl class="ui-keys"><dt><kbd>WASD</kbd> <kbd>←↑↓→</kbd></dt><dd>걷기 (<kbd>Shift</kbd> 달리기)</dd><dt><kbd>E</kbd> <kbd>Space</kbd></dt><dd>말 걸기, 들어가기, 셔틀 타고 내리기</dd><dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>게임 속도 느리게·빠르게 (휴대폰은 상태판의 ◀ ▶)</dd><dt><kbd>0</kbd></dt><dd>정지·재생 (휴대폰은 상태판의 정지 버튼)</dd><dt><kbd>P</kbd></dt><dd>사진 모드 (Enter·C로 찍기)</dd><dt><kbd>J</kbd></dt><dd>여행 수첩</dd><dt><kbd>H</kbd></dt><dd>화면 UI 전부 숨기기·다시 보이기 (상태판 오른쪽 위 눈 버튼)</dd><dt><kbd>Tab</kbd> <kbd>I</kbd> <kbd>K</kbd> <kbd>Q</kbd></dt><dd>게임 메뉴, 가방, 스킬, 퀘스트</dd><dt><kbd>Esc</kbd></dt><dd>열린 창 닫기 · 일시정지</dd><dt><kbd>M</kbd></dt><dd>캠퍼스 지도 · 건물 찾아 걷기</dd><dt><kbd>T</kbd></dt><dd>내 시간표</dd><dt><kbd>Esc</kbd></dt><dd>창 닫기</dd><dt>드래그 · 휠</dt><dd>시점 돌리기 · 확대</dd><dt>휴대폰</dt><dd>왼쪽 아래 조이스틱으로 걷고, 건물이나 사람을 눌러 이동·대화. 두 손가락으로 확대</dd></dl></section>
+        <p class="note">음악과 소리는 모두 브라우저에서 즉석으로 합성합니다. 시간대(아침·낮·저녁·밤)와 부수기 모드에 따라 음악이 바뀌고, 공동 보스 근처에서는 전투 음악으로 넘어갑니다. 건물에 들어가면 바깥 소리가 먹먹해집니다.</p></section>
+      <section><h3>접근성</h3><div class="ui-row"><span>글자 크기</span><span class="ui-seg" id="ui-fs-seg" role="group" aria-label="글자 크기"><button type="button" data-v="0">기본</button><button type="button" data-v="1">크게</button><button type="button" data-v="2">아주 크게</button></span></div>
+        <label class="ui-chk"><input type="checkbox" id="ui-calm"> 흔들림·움직임 줄이기 (화면 흔들림, 깜빡이는 효과, 창 애니메이션)</label>
+        <p class="note">상태판·수첩·채팅·알림·창의 글자와 버튼이 함께 커집니다. <kbd>H</kbd>로 화면 UI를 한 번에 숨길 수 있어요.</p></section>
+      <section><h3>조작</h3><dl class="ui-keys"><dt><kbd>WASD</kbd> <kbd>←↑↓→</kbd></dt><dd>걷기 (<kbd>Shift</kbd> 달리기)</dd><dt><kbd>E</kbd> <kbd>Space</kbd></dt><dd>말 걸기, 들어가기, 셔틀 타고 내리기</dd><dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>게임 속도 느리게·빠르게 (휴대폰은 상태판의 ◀ ▶)</dd><dt><kbd>0</kbd></dt><dd>정지·재생 (휴대폰은 상태판의 정지 버튼)</dd><dt><kbd>P</kbd></dt><dd>사진 모드 (Enter·C로 찍기)</dd><dt><kbd>J</kbd></dt><dd>여행 수첩</dd><dt><kbd>H</kbd></dt><dd>화면 UI 전부 숨기기·다시 보이기 (상태판 오른쪽 위 눈 버튼)</dd><dt><kbd>Tab</kbd> <kbd>I</kbd> <kbd>K</kbd> <kbd>Q</kbd></dt><dd>게임 메뉴, 가방, 스킬, 퀘스트</dd><dt><kbd>Esc</kbd></dt><dd>열린 창 닫기 · 일시정지</dd><dt><kbd>M</kbd></dt><dd>캠퍼스 지도 · 건물 찾아 걷기 · 공동 보스와 번개 모임 장소</dd><dt><kbd>Enter</kbd></dt><dd>함께하기 채팅 (💬 버튼으로 채팅창 접기)</dd><dt><kbd>F</kbd></dt><dd>공동 보스 가까이에서 공격</dd><dt><kbd>T</kbd></dt><dd>내 시간표</dd><dt>드래그 · 휠</dt><dd>시점 돌리기 · 확대</dd><dt>휴대폰</dt><dd>왼쪽 아래 조이스틱으로 걷고, 건물이나 사람을 눌러 이동·대화. 두 손가락으로 확대</dd></dl></section>
       <section><h3>화면</h3><div class="btns"><button type="button" id="ui-fs">전체 화면</button></div></section>
       <section><h3>출처</h3><div id="ui-cred" class="note"></div></section></div></div>`;
     document.body.appendChild(setEl);setEl.addEventListener("click",e=>{if(e.target===setEl)closeSettings();});$("ui-setX").onclick=closeSettings;
@@ -189,6 +237,9 @@ function setup(g){
     const mb=$("ui-muteAll");const sync=()=>{const A=window.__audio;mb.textContent=A&&A.S.mute?"소리 켜기":"모두 끄기";mb.classList.toggle("on",!!(A&&A.S.mute));syncMute();};sync();
     mb.onclick=()=>{const A=window.__audio;if(!A)return;A.unlock();A.set("mute",!A.S.mute);sync();};
     $("ui-test").onclick=()=>{const A=window.__audio;if(!A)return;A.unlock();setTimeout(()=>A.play("badge"),60);};
+    const cs=$("ui-chatSnd");cs.checked=!(window.__audio&&__audio.S.chatSnd===false);cs.onchange=()=>{const A=window.__audio;if(A){A.unlock();A.set("chatSnd",cs.checked);if(cs.checked)A.play("chat");}};
+    const LY=window.__uiLayout,seg=$("ui-fs-seg"),syncA=()=>{const st=(LY&&LY.state)||{};seg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",+b.dataset.v===(st.fs||0)));$("ui-calm").checked=!!st.calm;};syncA();
+    seg.querySelectorAll("button").forEach(b=>b.onclick=()=>{LY&&LY.setA11y({fs:+b.dataset.v});syncA();});$("ui-calm").onchange=e=>{LY&&LY.setA11y({calm:e.target.checked});syncA();};
     $("ui-fs").onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}catch(e){}};
     const cr=$("credits");if(cr){$("ui-cred").innerHTML=cr.innerHTML;}}
   function openSettings(){if(!setEl)buildSettings();if(mapOpen)closeMap();const cr=$("credits");if(cr&&cr.innerHTML)$("ui-cred").innerHTML=cr.innerHTML;setOpen=true;setEl.hidden=false;window.__audio&&__audio.play("open");}
@@ -196,7 +247,7 @@ function setup(g){
   // 수첩 맨 아래의 긴 출처는 설정으로 옮기고 링크만 남긴다
   const cr=$("credits");if(cr){const mv=()=>{if(!cr.dataset.ui&&cr.innerHTML){cr.dataset.ui=1;cr.hidden=true;const a=document.createElement("button");a.type="button";a.textContent="지도·사진·강좌 자료 출처";a.style.cssText="align-self:flex-start;font-size:11px;color:var(--muted)";a.onclick=openSettings;cr.after(a);}};mv();setTimeout(mv,500);}
 
-  window.__ui={openMap,closeMap,openSettings,closeSettings,selectB,get mapOpen(){return mapOpen}};
+  window.__ui={openMap,closeMap,openSettings,closeSettings,selectB,showEvent,focusAt,events:evList,get mapOpen(){return mapOpen}};
 }
 })();
 
@@ -238,5 +289,77 @@ function init(){const h=$("hud"),side=$("side");if(!h)return setTimeout(init,300
     if((e.key==="h"||e.key==="H")&&!e.ctrlKey&&!e.metaKey&&!e.altKey){setClean(!document.body.classList.contains("ui-clean"));}
     else if(e.key==="Escape"){const s=$("tour-stamp");if(s&&!s.hidden)s.hidden=true;}});}
 if(document.readyState==="loading")addEventListener("DOMContentLoaded",init);else init();
-window.__uiLayout={setClean,setFold,get state(){return st}};
+/* 접근성: 글자 크기(st.fs 0~2), 흔들림·움직임 줄이기(st.calm). 다른 모듈은 window.__uiPrefs.calm 을 읽어 연출을 줄일 수 있다 */
+function setA11y(o){if(o&&"fs" in o)st.fs=Math.max(0,Math.min(2,o.fs|0));if(o&&"calm" in o)st.calm=!!o.calm;save();
+  const B=document.body;if(!B)return;B.classList.toggle("ui-fs1",st.fs===1);B.classList.toggle("ui-fs2",st.fs===2);B.classList.toggle("ui-calm",!!st.calm);calmCam();}
+// 흔들림 줄이기: 부수기 모드의 화면 흔들림을 렌더 직전에 부드럽게 걸러 낸다(본체 코드는 그대로)
+function calmCam(){const g=window.__g;if(!g||!g.renderer||!g.camera){if(st.calm)setTimeout(calmCam,1000);return;}if(g.renderer.__uiCalm)return;g.renderer.__uiCalm=1;
+  const r=g.renderer,orig=r.render.bind(r);let prev=null;
+  r.render=(sc,cam)=>{try{if(st.calm&&cam===g.camera&&g.SM&&g.SM.on){const p=cam.position;if(prev&&Math.abs(p.x-prev.x)+Math.abs(p.y-prev.y)+Math.abs(p.z-prev.z)<12){p.x=prev.x+(p.x-prev.x)*0.2;p.y=prev.y+(p.y-prev.y)*0.2;p.z=prev.z+(p.z-prev.z)*0.2;}prev={x:p.x,y:p.y,z:p.z};}else prev=null;}catch(_){}return orig(sc,cam);};}
+if(document.body)setA11y({});else addEventListener("DOMContentLoaded",()=>setA11y({}));
+window.__uiPrefs={get calm(){return !!st.calm},get fs(){return st.fs||0}};
+window.__uiLayout={setClean,setFold,setA11y,save,get state(){return st}};
+})();
+
+/* 함께하기 채팅창 배치 (net.js가 만든 #net-box·#net-event를 고치지 않고 감싼다)
+   - 💬 머리줄 버튼으로 채팅 접기/펼치기(body.ui-chat-min). 휴대폰은 기본 접힘, 컴퓨터는 기본 펼침. 상태는 gwanak.uilayout.v1 의 chat
+   - 접혀 있을 때 새 말은 읽지 않은 수 배지 + 한 줄 미리보기(5초)
+   - 휴대폰 키보드: visualViewport로 가려지는 높이를 --ui-kb 로, 입력 중엔 body.ui-typing
+   - 상태판 아래 끝을 --ui-hud-b 로(휴대폰 공동 이벤트 줄 위치)
+   - 미니맵 위에 공동 보스·번개 모임·접속자 표시(#ui-miniov) */
+(()=>{const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const mq=matchMedia("(max-width:760px)");const B=()=>document.body;
+const L=()=>window.__uiLayout;const stc=()=>{const l=L();if(!l)return {};const s=l.state;s.chat=s.chat||{};return s.chat;};
+let tog,peek,unread=0,peekT=0,tempOpen=false;
+const isMin=()=>B().classList.contains("ui-chat-min");
+function label(){if(!tog)return;const m=isMin();tog.innerHTML=m?`💬 채팅 <span class="n">${unread||""}</span>`:"💬 접기 ▾";tog.setAttribute("aria-expanded",String(!m));tog.title=m?"채팅 펼치기":"채팅 접기";}
+function setMin(on,keep){B().classList.toggle("ui-chat-min",!!on);if(!on){unread=0;if(peek)peek.hidden=true;const c=$("net-chat");if(c)c.scrollTop=c.scrollHeight;}
+  if(!keep){const c=stc();c[mq.matches?"m":"d"]=!!on;L()&&L().save&&L().save();}label();}
+function applyStored(){const c=stc(),k=mq.matches?"m":"d";setMin(k in c?c[k]:mq.matches,true);}
+function showPeek(m){if(!peek)return;peek.className=m.sys?"sys":"";peek.innerHTML=m.sys?esc(m.m):`<b>${esc(m.name)}</b> ${esc(m.m)}`;peek.hidden=false;clearTimeout(peekT);peekT=setTimeout(()=>{peek.hidden=true;},5000);}
+function init(){const box=$("net-box");if(!box||!window.__net)return setTimeout(init,500);if($("ui-chatTog"))return;
+  const head=document.createElement("div");head.className="ui-chathead";
+  tog=document.createElement("button");tog.type="button";tog.id="ui-chatTog";tog.onclick=()=>{tempOpen=false;setMin(!isMin());};head.appendChild(tog);
+  peek=document.createElement("div");peek.id="ui-chatPeek";peek.hidden=true;peek.setAttribute("role","button");peek.title="채팅 펼치기";peek.onclick=()=>setMin(false);
+  box.prepend(head);box.prepend(peek);applyStored();
+  mq.addEventListener?mq.addEventListener("change",applyStored):mq.addListener(applyStored);
+  try{__net.on("chat",m=>{if(!m||m.quiet||(m.at&&Date.now()-m.at>20000))return;if(isMin()||B().classList.contains("ui-clean")){unread=Math.min(99,unread+1);label();if(isMin())showPeek(m);}});}catch(_){}
+  // 접속했을 때만 머리줄을 보인다(혼자 하기에는 채팅이 없다)
+  const onl=()=>{const i=$("net-input");box.classList.toggle("ui-net-on",!!i&&!i.hidden);};onl();setInterval(onl,1000);try{__net.on("status",()=>setTimeout(onl,0));}catch(_){}
+  // 입력: 접혀 있으면 잠깐 펼치고, 다 쓰면 다시 접는다. 휴대폰 키보드 위로 입력줄을 올린다
+  const msg=$("net-msg");if(msg){msg.addEventListener("focus",()=>{if(isMin()){tempOpen=true;setMin(false,true);}B().classList.add("ui-typing");kb();});
+    msg.addEventListener("blur",()=>{setTimeout(()=>{if(document.activeElement===msg)return;B().classList.remove("ui-typing");if(tempOpen){tempOpen=false;setMin(true,true);}},250);});}
+  const send=$("net-send");if(send)send.addEventListener("pointerdown",e=>e.preventDefault());// 보내기를 눌러도 키보드가 내려가지 않게
+}
+function kb(){const v=window.visualViewport;let h=0;if(v)h=Math.max(0,Math.round(innerHeight-v.height-v.offsetTop));document.documentElement.style.setProperty("--ui-kb",h+"px");}
+if(window.visualViewport){visualViewport.addEventListener("resize",kb);visualViewport.addEventListener("scroll",kb);}
+// 상태판 아래 끝
+function hudB(){const h=$("hud");if(!h)return;const r=h.getBoundingClientRect();const hb=Math.round(r.height?r.bottom:0);const R=document.documentElement.style;R.setProperty("--ui-hud-b",hb+"px");
+  // 상태판과 공동 이벤트 줄 중 더 아래 끝(휴대폰 알림 위치)
+  const ev=$("net-event");let eb=hb;if(ev&&!ev.hidden){const q=ev.getBoundingClientRect();if(q.height)eb=Math.max(eb,Math.round(q.bottom));}R.setProperty("--ui-top-b",eb+"px");
+  // 운영 공지 띠(#net-notice)까지 포함한 아래 끝: 알림은 그 밑으로
+  const nt=$("net-notice");let nb=eb;if(nt&&!nt.hidden&&getComputedStyle(nt).display!=="none"){const q=nt.getBoundingClientRect();if(q.height)nb=Math.max(nb,Math.round(q.bottom));}R.setProperty("--ui-top-c",nb+"px");}
+// 공동 이벤트 줄: net.js가 넣는 구분선 텍스트(|)를 요소로 바꿔 휴대폰에서 줄을 나눈다(버튼 등 다른 노드는 건드리지 않음)
+function evSep(){const ev=$("net-event");if(!ev)return setTimeout(evSep,500);const fix=()=>{for(const n of [...ev.childNodes])if(n.nodeType===3&&n.nodeValue.includes("|")){const i=n.nodeValue.indexOf("|");const sp=document.createElement("span");sp.className="ui-evsep";sp.textContent="|";
+    const pre=n.nodeValue.slice(0,i).replace(/[\s\u00a0]+$/,""),post=n.nodeValue.slice(i+1).replace(/^[\s\u00a0]+/,"");const parts=[];if(pre)parts.push(document.createTextNode(pre));parts.push(sp);if(post)parts.push(document.createTextNode(post));n.replaceWith(...parts);}hudB();};
+  fix();new MutationObserver(fix).observe(ev,{childList:true,attributes:true,attributeFilter:["hidden"]});}
+function watchHud(){const h=$("hud");if(!h)return setTimeout(watchHud,400);hudB();if(window.ResizeObserver)new ResizeObserver(hudB).observe(h);addEventListener("resize",hudB);new MutationObserver(hudB).observe(document.body,{attributes:true,attributeFilter:["class"]});}
+/* 미니맵 위 표시: 미니맵은 북쪽이 위, 캔버스 1px ≈ 2.2m (index.html drawMini) */
+let ov=null;
+function miniOv(){const mini=$("mini"),g=window.__g,N=window.__net;if(!mini||!g||!g.P)return;
+  const cs=getComputedStyle(mini);if(cs.display==="none"||B().classList.contains("ui-clean")){if(ov)ov.style.display="none";return;}
+  if(!ov){ov=document.createElement("canvas");ov.id="ui-miniov";ov.setAttribute("aria-hidden","true");document.body.appendChild(ov);}
+  const r=mini.getBoundingClientRect();const dpr=Math.min(2,devicePixelRatio||1);ov.style.display="block";Object.assign(ov.style,{left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px"});
+  const W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);if(ov.width!==W||ov.height!==H){ov.width=W;ov.height=H;}
+  const c=ov.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,r.width,r.height);if(!N)return;
+  const k=r.width/(mini.width*2.2),P=g.P,w=r.width,h=r.height;const to=(x,z)=>[(x-P.x)*k+w/2,(z-P.z)*k+h/2];
+  let L=[];try{L=N.players()||[];}catch(_){}
+  for(const o of L){if(!o.online||o.x==null)continue;const [x,y]=to(o.x,o.z);if(x<0||x>w||y<0||y>h)continue;c.fillStyle="#6fd69a";c.strokeStyle="#1b2733";c.lineWidth=1.2;c.beginPath();c.arc(x,y,3.2,0,7);c.fill();c.stroke();}
+  const evs=(window.__ui&&__ui.events)?__ui.events():[];
+  for(const e of evs){let [x,y]=to(e.x,e.z);const off=x<10||x>w-10||y<10||y>h-10;if(off){x=Math.max(10,Math.min(w-10,x));y=Math.max(10,Math.min(h-10,y));}
+    c.fillStyle="#1b2733";c.strokeStyle=e.col;c.lineWidth=2;c.beginPath();c.arc(x,y,8,0,7);c.fill();c.stroke();c.font="10px sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(e.icon,x,y+0.5);
+    if(off){const d=Math.hypot(e.x-P.x,e.z-P.z);c.font="600 9px 'IBM Plex Sans KR',sans-serif";const t=d<1000?Math.round(d/10)*10+"m":(d/1000).toFixed(1)+"km";const tx=Math.max(14,Math.min(w-14,x)),ty=y>h/2?y-14:y+14;c.lineWidth=3;c.strokeStyle="#1b2733";c.strokeText(t,tx,ty);c.fillStyle="#fff";c.fillText(t,tx,ty);}}}
+function start(){init();watchHud();evSep();setInterval(miniOv,500);setInterval(hudB,1000);}
+if(document.readyState==="loading")addEventListener("DOMContentLoaded",start);else start();
 })();

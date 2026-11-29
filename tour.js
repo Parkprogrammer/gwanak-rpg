@@ -5,7 +5,8 @@
    사진 찍기 게임의 촬영 미션, 스트라바식 구간 기록과 레이싱 게임의 고스트, 계절 이벤트.
    새로 만든 것: 스탬프 카드 그림을 '내가 도착한 순간의 화면'으로 남기기, 캠퍼스 OX 퀴즈, 학식 순례 코스, 엽서 만들기.
    진행은 브라우저(localStorage)에 남아 다음 판에도 이어진다.
-   외부 API: window.Tour = {open, close, photo, geo, S, LM, ROUTES, SEGS, stampNow, setSeason, renderView} */
+   외부 API: window.Tour = {open, close, photo, geo, S, LM, ROUTES, SEGS, stampNow, setSeason, renderView, LTD, ltdNow, on, note}
+   3차(2026-11-29): 명소 42곳·코스 10개·구간 6개·사진 미션 23개·쪽지 잡학 61장(하루 30장씩)·계절/시간 한정 명소 이벤트 16종·업적 25개. */
 (function(){
 "use strict";
 /* ── 렌더러 붙잡기: 본체가 renderer를 내보내지 않아 생성자를 감싼다 ── */
@@ -113,7 +114,36 @@ const LM=[
   q:["자하연에는 2000년대 초까지 '오작교'라는 작은 다리가 있었다.",true,"중앙도서관에 1998년에 찍은 오작교 사진이 남아 있다."]},
  {id:"move",name:"인문관 1동",cat:"역사·문화",rare:2,at:{dong:"1"},
   d:"인문대 1동. 관악캠퍼스가 문을 열 때 함께 들어선 오래된 강의동들이 자하연 둘레에 모여 있다.",
-  q:["대학 본부와 여러 단과대가 관악캠퍼스로 옮겨 온 것은 1975년이다.",true,"그전에는 동숭동 등 서울 여러 곳에 흩어져 있었다."]}
+  q:["대학 본부와 여러 단과대가 관악캠퍼스로 옮겨 온 것은 1975년이다.",true,"그전에는 동숭동 등 서울 여러 곳에 흩어져 있었다."]},
+ /* ── 3차 추가 (2026-11-29): 출처는 각 설명 끝 또는 메모(project/memory/gwanak-tour-module.md) ── */
+ {id:"chongjang",name:"총장잔디",cat:"역사·문화",rare:2,at:{c:[-45,160]},r:24,
+  d:"행정관 앞 가로 89m, 세로 61m 잔디밭. 1975년 캠퍼스와 함께 만들어졌고 학생들은 '총장잔디'라 부른다. 이름의 기원은 아무도 모르지만 잔디를 가로지르는 학생에게 총장이 호루라기를 불었다는 설이 가장 유명하다(대학신문 2012).",
+  q:["총장잔디 한가운데 납작한 맨홀은 원래 분수대가 들어설 자리였던 것으로 추정된다.",true,"배관 굵기가 분수에 맞아 그렇게 본다고 2012년 대학신문이 전했다."]},
+ {id:"kjgarden",name:"관정관 옥상정원",cat:"공부",rare:2,at:{dong:"62-1"},r:18,
+  d:"2015년 문을 연 관정관(62-1동) 5층의 옥상정원. 평일에만 열고 5~9월은 21시, 10~4월은 19시에 닫는다. 7·8층 열람실과 2·3층 스터디가든은 매일 7시~23시(중앙도서관 이용 안내).",
+  q:["관정관 옥상정원은 주말에도 연다.",false,"평일에만 연다. 주말엔 하늘도 쉰다."]},
+ {id:"walkroad",name:"걷고 싶은 길",cat:"생활",rare:1,at:{near:[80,-100]},r:22,
+  d:"학생회관에서 경영대로 가는 길 가운데 84동·83동·113동을 지나는 큰길의 별명. 은행·편의점·카페가 있고 밤에도 밝다. 빠른 샛길은 사회대(16동) 뒤 등나무 벤치를 지나 박물관으로 내려간다(대학신문 2011).",
+  q:["'걷고 싶은 길'은 84동·83동·113동을 지나는 큰길의 별명이다.",true,"밤에도 밝고 가게가 많아 붙은 이름이다."]},
+ {id:"cals",name:"농생대 200동",cat:"역사·문화",rare:2,at:{dong:"200"},
+  d:"1904년 농상공학교에서 뿌리를 찾는 농생대. 1907년부터 수원에 있다가 2003년 9월 23일 관악으로 왔다. 2026년엔 농학 120년 정원 음악회가 열렸다.",
+  q:["농생대는 1975년 관악 이전 때 함께 옮겨 왔다.",false,"농생대는 수원캠퍼스에 있다가 2003년 9월에 관악으로 왔다."]},
+ {id:"shortcut",name:"43-1동 뒤 지름길",cat:"숨은 명소",rare:1,at:{dong:"43-1"},
+  d:"윗공대(301·302동)로 걸어 오르는 15분짜리 '알짜 운동 코스'의 입구. 셔틀이면 농생대 앞에서 5분(대학신문 2011).",
+  q:["공대는 관악캠퍼스로 가장 먼저 옮겨 온 단과대다.",false,"공대는 1980년 1월에야 이사를 마쳐 관악 종합화의 마지막을 장식했다."]},
+ {id:"music",name:"음대 감상실",cat:"역사·문화",rare:2,at:{dong:"55"},
+  d:"음대(55동) 도서관 음악 감상실. 2010년 대학신문은 음반 약 1만 5천 장을 단과대 상관없이 빌려 들을 수 있다고 소개했다. 저녁이면 연습실 창마다 다른 악기 소리."},
+ {id:"hoam",name:"호암교수회관",cat:"숨은 명소",rare:3,at:{dong:"125"},
+  d:"캠퍼스 동남쪽 끝 숲속의 교수회관. 302동에서 출발해 캠퍼스를 거꾸로 도는 '호암경유' 셔틀이 이곳을 지난다(학내교통 안내)."},
+ {id:"pungsan",name:"버들골 풍산마당",cat:"생활",rare:2,at:{name:/^버들골 풍산마당$/},r:16,
+  d:"버들골의 야외 무대. 2026년 9월 10일 공대·자연대·농생대 연합축제 BLUEPRINT 폐막 공연이 밤 10시 반까지 이어졌다."},
+ {id:"space599",name:"스페이스599",cat:"숨은 명소",rare:2,at:{dong:"900"},
+  d:"대학원생활관(900동) 지하의 관악사 전시관. 2010년 개관전 「ART IN DIALOGUE」로 문을 열었고 같은 건물엔 273석 공연장도 있다(대학신문 2010)."},
+ {id:"valley",name:"관악산 계곡 입구",cat:"자연",rare:2,at:{poi:/^관악산입구 \/ 관악산역$/},r:22,
+  d:"관악산공원 입구. 여름이면 신림계곡 물놀이장 옆에 어린이 물놀이장이 열린다(2024년엔 7월 20일~8월 25일, 무료). 어른은 계곡물에 발 담그기.",
+  q:["관악산공원 어린이 물놀이장은 유료다.",false,"2024년엔 무료로 운영됐다."]},
+ {id:"dulle",name:"둘레길 호암산 스탬프함",cat:"숨은 명소",rare:2,at:{poi:/둘레길 호암산 코스1 스탬프/},r:16,
+  d:"서울둘레길 호암산 코스의 진짜 스탬프함. 게임 스탬프와 둘레길 스탬프를 한 번에 찍는 곳."}
 ];
 const CATC={"역사·문화":"#e9776b","공부":"#7f9cff","자연":"#5ec2b0","학식":"#f0b33a","생활":"#c9b6a0","숨은 명소":"#b48cff"};
 const RARE=["","★","★★","★★★"];
@@ -124,7 +154,11 @@ const ROUTES=[
  {id:"hill",name:"공대 언덕 정복",sub:"오르막 끝에 기다리는 것",stops:["enghill","b301","f301","f302","fall"],badge:"공대 언덕 정복자"},
  {id:"food",name:"학식 순례",sub:"캠퍼스의 식당을 한 바퀴",stops:["su","jahaf","duref","f301","f302","dormf"],badge:"학식 순례자"},
  {id:"green",name:"산책과 쉼",sub:"연못, 잔디, 산자락",stops:["jaha","budle","nocheon","garden","stadium"],badge:"관악 산책가"},
- {id:"secret",name:"숨은 명소",sub:"아는 사람만 아는 곳",stops:["obs","jaun","fall","nakseong","ojak"],badge:"관악 탐험가"}
+ {id:"secret",name:"숨은 명소",sub:"아는 사람만 아는 곳",stops:["obs","jaun","fall","nakseong","ojak"],badge:"관악 탐험가"},
+ {id:"eighty",name:"개교 80주년 산책",sub:"1946년부터 2026년까지, 관악의 이정표",stops:["gate","chongjang","admin","lib","kjgarden","kyu","moa","cals"],badge:"80주년 관악 산책가"},
+ {id:"colleges",name:"단과대 한 바퀴",sub:"인문대에서 윗공대 지름길까지",stops:["move","walkroad","music","museum","cals","shortcut","b301"],badge:"단과대 순례자"},
+ {id:"mountain",name:"관악산 자락 산책",sub:"역에서 계곡, 둘레길, 식물원, 암자까지",stops:["station","valley","dulle","garden","jaun"],badge:"관악산 산책가"},
+ {id:"dormlife",name:"기숙사 마을과 숨은 무대",sub:"관악사, 지하 전시관, 버들골 무대, 숲속 회관",stops:["dorm","dormf","space599","pungsan","budle","hoam"],badge:"관악사 주민"}
 ];
 
 /* 구간 기록 (스트라바 구간처럼): 출발 원에서 나가면 시작, 도착 원에 들어오면 끝 */
@@ -132,7 +166,9 @@ const SEGS=[
  {id:"gate2lib",name:"정문 → 중앙도서관",from:"gate",to:"lib"},
  {id:"hillclimb",name:"공대 언덕 힐클라임",from:"enghill",to:"b301"},
  {id:"dorm2su",name:"관악사 → 학생회관 등교길",from:"dorm",to:"su"},
- {id:"jaha2budle",name:"자하연 → 버들골 산책",from:"jaha",to:"budle"}
+ {id:"jaha2budle",name:"자하연 → 버들골 산책",from:"jaha",to:"budle"},
+ {id:"cals2shortcut",name:"농생대 → 윗공대 지름길",from:"cals",to:"shortcut"},
+ {id:"gate2chong",name:"정문 → 총장잔디 등굣길",from:"gate",to:"chongjang"}
 ];
 
 /* 사진 미션 (사진 찍기 게임처럼): 셔터를 누를 때 조건을 본다 */
@@ -149,7 +185,17 @@ const SNAPS=[
  {id:"crowd",name:"붐비는 캠퍼스",hint:"사람 4명 이상을 40m 안에서 한 화면에",crowd:4},
  {id:"dawn",name:"아무도 없는 새벽",hint:"5~7시 아무 곳에서나",when:h=>h>=5&&h<7},
  {id:"snow",name:"눈 내린 관악",hint:"설정에서 계절을 겨울로",season:"winter"},
- {id:"sakura",name:"중간고사 벚꽃",hint:"봄에 자하연·버들골·중앙도서관 근처에서 (벚꽃은 늘 중간고사 때 핀다)",season:"spring",nearAny:["jaha","budle","lib","nocheon","dorm"]}
+ {id:"sakura",name:"중간고사 벚꽃",hint:"봄에 자하연·버들골·중앙도서관 근처에서 (벚꽃은 늘 중간고사 때 핀다)",season:"spring",nearAny:["jaha","budle","lib","nocheon","dorm"]},
+ {id:"chongjang",name:"총장잔디 한가운데",hint:"총장잔디에서 60m 안, 잔디를 화면에",lm:"chongjang",dist:60},
+ {id:"kjgarden",name:"옥상정원 열린 시간",hint:"평일 8~19시, 관정관을 화면에",lm:"kjgarden",dist:120,when:h=>h>=8&&h<19,weekday:true},
+ {id:"rain",name:"비 오는 관악",hint:"비 오는 날 아무 곳에서나",rain:true},
+ {id:"gatenight",name:"정문 야경",hint:"21시 이후 정문을 화면에",lm:"gate",dist:150,when:h=>h>=21||h<5},
+ {id:"hillnight",name:"윗공대에서 본 밤",hint:"밤(20~4시) 해발 180m 넘는 곳에서",alt:180,when:h=>h>=20||h<4},
+ {id:"foliage",name:"단풍 든 관악",hint:"가을, 버들골·식물원·노천강당·자하연 근처에서",realSeason:"autumn",nearAny:["budle","garden","nocheon","jaha"]},
+ {id:"valley",name:"여름 계곡",hint:"여름, 관악산 계곡 입구에서 80m 안",lm:"valley",dist:80,realSeason:"summer"},
+ {id:"lastbus",name:"막차 셔틀",hint:"21~23시 20분, 셔틀을 60m 안에서",bus:true,when:h=>h>=21&&h<23.34},
+ {id:"walkroad",name:"가로등 켜진 걷고 싶은 길",hint:"18~21시, 걷고 싶은 길에서 60m 안",lm:"walkroad",dist:60,when:h=>h>=18&&h<21},
+ {id:"nightcat",name:"밤 산책 나온 고양이",hint:"밤(20~5시) 고양이를 25m 안에서",cat:true,when:h=>h>=20||h<5}
 ];
 
 /* ───────── 기본 헬퍼 ───────── */
@@ -163,6 +209,7 @@ function resolve(L){const a=L.at;let b=null,c=null,r=L.r||0,poly=null;
   else if(a.poi){const p=G.poiBy(a.poi);if(p)c=p.c.slice();}
   else if(a.area){const A=G.D.a.find(x=>x.n===a.area);if(A){poly=A.p;let sx=0,sz=0;for(const p of A.p){sx+=p[0];sz+=p[1];}c=[sx/A.p.length,sz/A.p.length];let m=0;for(const p of A.p)m=Math.max(m,Math.hypot(p[0]-c[0],p[1]-c[1]));r=r||Math.min(70,Math.max(22,m*0.6));}}
   else if(a.c)c=a.c.slice();
+  else if(a.near){let bd=1e9;for(const n of G.NODES){const d=Math.hypot(n[0]-a.near[0],n[1]-a.near[1]);if(d<bd&&!G.buildingAt(n[0],n[1],1)){bd=d;c=[n[0],n[1]];}}}
   if(b){c=b.c.slice();r=r||Math.min(60,Math.max(22,Math.hypot(b.bb[2]-b.bb[0],b.bb[3]-b.bb[1])/2+10));}
   if(!c)return null;r=r||22;if(L.noPoly)poly=null;
   return {c,r,poly,b,top:b?b.top:G.hAt(c[0],c[1])+2};}
@@ -261,7 +308,8 @@ const DPOOL=[
  {k:"seg",n:1,t:"구간 기록 하나 완주"},
  {k:"photo",n:2,t:"사진 2장 찍기"},
  {k:"treasure",n:1,t:"오늘의 보물 찾기"},
- {k:"note",n:5,t:"길에 떨어진 쪽지 5장 줍기"}
+ {k:"note",n:5,t:"길에 떨어진 쪽지 5장 줍기"},
+ {k:"ltd",n:1,t:"지금만 열리는 한정 명소 하나 만나기"}
 ];
 function dailyDef(){const d=today(),r=rng(hashS("daily"+d));const pool=DPOOL.slice();const out=[];
   out.push(pool.splice(pool.findIndex(x=>x.k==="todaylm"),1)[0]);
@@ -334,6 +382,9 @@ function segHud(){let el=$("tour-seg");if(!SEG.run){if(el)el.hidden=true;return;
 /* ───────── 계절 ───────── */
 const SEASONS={auto:"게임 날짜대로",spring:"봄 · 벚꽃",summer:"여름 · 반딧불",autumn:"가을 · 단풍",winter:"겨울 · 눈"};
 const seasonNow=()=>S.season==="auto"?(()=>{const m=new Date(2026,2,2+G.dayIdx()).getMonth()+1;return m>=3&&m<=5?"spring":m<=8?"summer":m<=11?"autumn":"winter";})():S.season;
+/* 계절 한정 이벤트·사진 미션용 '실제 계절': 수첩에서 계절을 골랐으면 그 계절, 아니면 실제 날짜(legends.js와 같은 기준) */
+const realSeason=()=>{if(S.season&&S.season!=="auto")return S.season;const m=new Date().getMonth()+1;return m>=3&&m<=5?"spring":m>=6&&m<=8?"summer":m>=9&&m<=11?"autumn":"winter";};
+const rainNow=()=>{try{return !!(window.Mind&&Mind.W&&Mind.W.rain);}catch(e){return false;}};
 let PTS=null,ptsKind=null,groundM=null,roofMs=null;const saveCol=new Map();
 function findMats(){if(groundM)return;let best=null,ba=0;G.scene.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.type==="PlaneGeometry"&&o.material&&o.material.map){const pa=o.geometry.parameters;const a=(pa.width||0)*(pa.height||0);if(a>ba){ba=a;best=o;}}});groundM=best?best.material:null;
   roofMs=new Set();for(const b of G.B){const m=b.mesh&&b.mesh.material;if(Array.isArray(m)&&m[0])roofMs.add(m[0]);}}
@@ -391,6 +442,9 @@ function snapCheck(){const h=hour(),p=P(),got=[];const alt=G.hAt(p.x,p.z)+G.BASE
     if(ok&&m.bus)ok=G.buses.some(b=>Math.hypot(b.x-p.x,b.z-p.z)<60&&inFrame(b.x,G.hAt(b.x,b.z)+1.5,b.z));
     if(ok&&m.crowd)ok=G.npcs.filter(n=>n.vis&&Math.hypot(n.x-p.x,n.z-p.z)<40&&inFrame(n.x,G.hAt(n.x,n.z)+1,n.z)).length>=m.crowd;
     if(ok&&m.season)ok=seasonNow()===m.season;
+    if(ok&&m.realSeason)ok=realSeason()===m.realSeason;
+    if(ok&&m.weekday)ok=G.wday()<5;
+    if(ok&&m.rain)ok=rainNow();
     if(ok&&m.nearAny)ok=m.nearAny.some(id=>distTo(id)<120);
     if(ok){S.snap[m.id]=today();got.push(m);}}
   return got;}
@@ -514,12 +568,52 @@ const TRIVIA=[
  "미술관 MoA는 한쪽이 공중에 떠 있는 듯한 모습이다. 설계는 OMA.",
  "낙성대는 '별이 떨어진 터'. 강감찬 장군 이야기에서 나온 이름이다.",
  "공대 언덕을 걸어서 오르면 다리가 먼저 공학을 배운다.",
- "관악산 자락이라 캠퍼스 안 고도차가 100m를 훌쩍 넘는다. 상태판의 해발을 보자."
+ "관악산 자락이라 캠퍼스 안 고도차가 100m를 훌쩍 넘는다. 상태판의 해발을 보자.",
+ /* 3차 추가 (2026-11-29) — 대학신문, 서울대 연혁·도서관 안내, 서울시 미디어허브 등 공개 자료 */
+ "행정관 앞 '총장잔디'는 가로 89m, 세로 61m. 1975년 캠퍼스와 함께 만들어졌다.",
+ "'총장잔디'라는 이름의 기원은 아무도 모른다. 호루라기 부는 총장 설이 가장 유명하다.",
+ "1994년 봄엔 학생들이 총장잔디에서 밤을 새우는 '총야영'을 했다.",
+ "정문은 1977년 12월 공사를 시작해 석 달 만에 섰다. 원래 색은 황토색이었다.",
+ "1977년 학생 투표에 오른 정문 디자인 세 안은 모두 탈락하고, 교표를 본뜬 지금 모양이 뽑혔다.",
+ "정문은 2006년 개교 60주년에 은회색으로 다시 칠했다.",
+ "관악캠퍼스 첫 입학식은 1975년 3월 5일에 열렸다.",
+ "공대는 1980년 1월에야 관악으로 이사를 마쳤다. 관악 종합화의 마지막 조각.",
+ "농생대는 1907년부터 수원에 있다가 2003년 9월 23일 관악으로 왔다.",
+ "관정관은 2015년 2월에 문을 열었다. 5층엔 평일만 여는 옥상정원이 있다.",
+ "중앙도서관 장서는 약 530만 권. 본관 3A열람실은 24시간 연다.",
+ "옛 고시생들의 조언: '서울대 중도 3열로 가라.' (대학신문 2006)",
+ "2018년 자하연에 처음 온 오리 두 마리의 별명은 '자연이'와 '하연이'.",
+ "자하연 오리 '쀽이'와 '뺙이'의 이름은 울음소리에서 따왔다.",
+ "자하연 오리는 원래 잉어 수를 줄이려고 데려왔다. 농장 오리라 잉어는 못 잡았다.",
+ "물까치 산란기는 5~7월. 인문대 뒤 오솔길에선 모자와 우산이 필수.",
+ "2006년 무렵 관악 까치 약 180마리 중 30마리가 이름표를 달고 있었다. 연구는 1998년 시작.",
+ "까치 연구팀은 까치를 '새의 영장류'라고 불렀다.",
+ "'킥라니': 고라니처럼 튀어나오는 전동킥보드. 관악 내리막에선 천천히.",
+ "학내 셔틀은 하루 평균 1만 5천 명 넘게 탄다. 두고 내린 물건은 행정관 정류장에 진열된다.",
+ "학생회관 지하 '출출박스'는 2022년 9월 문을 연 대학 최초의 무인 밀키트 식당.",
+ "관악산 정상석은 629m. 진짜 꼭대기 횃불바위는 632m지만 레이더 시설 때문에 못 간다.",
+ "연주대 옆 하얀 축구공은 기상 레이더 돔. 전파가 통과하는 재질로 만들었다.",
+ "관악수목원은 1967년 문을 연 한국 최초의 수목원. 2025년 11월 5일, 58년 만에 시민에게 열렸다.",
+ "낙성대지구 철쭉동산엔 2025~2026년 철쭉 6만9700주가 심겼다. 원래 폐기물이 쌓이던 땅.",
+ "2010년 대학신문 기준, 음대 감상실 음반은 약 1만 5천 장.",
+ "84동·83동·113동을 잇는 큰길의 별명은 '걷고 싶은 길'.",
+ "윗공대(301·302동) 자리는 한때 과천에 속했을 만큼 멀었다는 이야기가 있다. (대학신문 2011)",
+ "버들골은 캠퍼스에서 가장 넓은 잔디밭이다.",
+ "관악사 명랑운동회 종목: 신발 양궁, 사방피구, 에어봉 릴레이. (2018)",
+ "밴드 릴레이 공연 '따이빙 굴비'는 1999년에 시작됐다.",
+ "2003년부터 축제 때 외국인 학생들의 세계음식축제가 열렸다.",
+ "2013년 봄 축제엔 '만보기 흔들기 대회'가 있었다. 주제는 '지겹지 아니한가, 청춘노릇'.",
+ "2026년은 개교 80주년. 가을축제 이름은 'LUMINES: Prologue'(9월 15~17일).",
+ "관악산공원 어린이 물놀이장은 관악산역 1번 출구에서 걸어서 10분쯤. 2024년엔 무료.",
+ "연주대 응진전에는 시험철이면 기도하러 오는 사람이 많다."
 ];
+const NOTE_MAX=30;// 하루에 길에 떨어지는 쪽지 수(아직 못 읽은 쪽지가 먼저 떨어진다)
 const NOTES=[];let noteG=null;
 function buildNotes(){const r=rng(hashS("notes"+today()));noteG=new THREE.PlaneGeometry(0.9,0.65);
   const mat=new THREE.MeshBasicMaterial({color:"#fffaf0",side:THREE.DoubleSide});const ids=LM.filter(l=>POS[l.id]).map(l=>l.id);
-  const nodes=G.NODES;for(let i=0;i<TRIVIA.length;i++){let n=null;for(let k=0;k<20&&!n;k++){const q=POS[ids[Math.floor(r()*ids.length)]];const c=nodes[Math.floor(r()*nodes.length)];
+  const nodes=G.NODES;const know=new Set(S.lore||[]);const order=TRIVIA.map((_,i)=>i).sort((a,b)=>(know.has(a)-know.has(b))||(r()-0.5));
+  const todayGot=(S.notes&&S.notes[today()])||[];const pickIdx=new Set(order.slice(0,NOTE_MAX).concat(todayGot));
+  for(let i=0;i<TRIVIA.length;i++){if(!pickIdx.has(i))continue;let n=null;for(let k=0;k<20&&!n;k++){const q=POS[ids[Math.floor(r()*ids.length)]];const c=nodes[Math.floor(r()*nodes.length)];
       const cand=nodes.filter((x,j)=>j%7===k%7&&Math.abs(x[0]-q.c[0])<120&&Math.abs(x[1]-q.c[1])<120);const pick=cand[Math.floor(r()*cand.length)]||c;if(pick&&!G.buildingAt(pick[0],pick[1],1))n=pick;}
     if(!n)continue;const m=new THREE.Mesh(noteG,mat);m.userData.tourHide=true;m.position.set(n[0],G.hAt(n[0],n[1])+1.1,n[1]);G.scene.add(m);NOTES.push({i,m,x:n[0],z:n[1]});}
   const got=(S.notes&&S.notes[today()])||[];for(const nt of NOTES)if(got.includes(nt.i))nt.m.visible=false;}
@@ -562,6 +656,49 @@ function flashHud(left){let el=$("tour-flash");if(!FL.cur){if(el)el.hidden=true;
   if(!el){el=document.createElement("div");el.id="tour-flash";el.className="panel";document.body.appendChild(el);}
   el.hidden=false;const pct=Math.max(0,Math.min(100,100*left/FL.cur.secs));
   el.innerHTML=`<b>⚡ ${E(FL.cur.name)}까지</b><span>${Math.ceil(left)}초 · ${Math.round(distTo(FL.cur.id))}m</span><div class="bar"><i style="width:${pct}%;background:${pct<30?"var(--rose)":"var(--amber)"}"></i></div>`;}
+
+/* ───────── 계절·시간 한정 명소 이벤트 (2026-11-29) ─────────
+   명소에 조건(계절·시간·요일·실제 날짜)이 맞을 때 가면 작은 알림이 뜨고 여행 포인트를 준다. per: "season"(계절마다 한 번) | "day"(하루 한 번) | "year".
+   카드(#card)는 쓰지 않고 쪽지 알림 상자만 써서, rpg-world 명물 도감·스탬프 알림과 겹치지 않게 한다(스탬프 알림이 떠 있으면 기다린다). */
+const LTD=[
+ {id:"sakura",lm:"jaha",season:"spring",per:"season",ico:"🌸",t:"봄 한정 · 자하연 꽃비",d:"자하연 둘레 벚꽃이 바람에 흩날린다. 벚꽃은 늘 중간고사 한가운데 핀다는 게 관악의 법칙.",tp:20},
+ {id:"azalea",lm:"nakseong",season:"spring",per:"season",ico:"🌺",t:"봄 한정 · 낙성대 철쭉동산",d:"낙성대지구 산자락에 2025~2026년 심은 철쭉 6만9700주가 핀다. 쓰레기 더미였던 땅이 꽃동산이 됐다.",tp:20},
+ {id:"valley",lm:"valley",season:"summer",h:[10,17],per:"season",ico:"💦",t:"여름 한정 · 계곡 물놀이장",d:"관악산공원 계곡 옆에 어린이 물놀이장이 열리는 계절(2024년엔 7/20~8/25 무료). 어른은 계곡물에 발을 담근다.",tp:20},
+ {id:"falls",lm:"fall",season:"summer",per:"season",ico:"🌊",t:"여름 한정 · 장마 뒤 공대폭포",d:"비가 많이 온 뒤면 공대 근처 물줄기 소리가 커진다. 아는 사람만 아는 피서지.",tp:15},
+ {id:"foliage",lm:"garden",season:"autumn",per:"season",ico:"🍁",t:"가을 한정 · 단풍 든 식물원",d:"관악산 야외식물원이 붉고 노랗게 물든다. 관악산 남쪽 관악수목원도 2025년 가을, 58년 만에 시민에게 열렸다.",tp:20},
+ {id:"lumines",lm:"pungsan",season:"autumn",h:[18,23],per:"season",ico:"✨",t:"가을밤 한정 · 버들골 무대",d:"2026년 가을, 개교 80주년 축제 'LUMINES: Prologue'와 연합축제 BLUEPRINT 폐막 공연이 이 잔디를 밝혔다.",tp:20},
+ {id:"snowgate",lm:"gate",season:"winter",per:"season",ico:"❄️",t:"겨울 한정 · 눈 덮인 정문",d:"은회색 정문 위에 눈이 쌓인다. 1978년 처음 섰을 땐 황토색이었다.",tp:20},
+ {id:"snowhill",lm:"enghill",season:"winter",per:"season",ico:"⛄",t:"겨울 한정 · 공대 언덕 눈길",d:"눈 오는 날의 공대 언덕은 걸어서 오르는 것만으로 모험이다. 셔틀이 멈추면 다들 펭귄 걸음.",tp:15},
+ {id:"kjopen",lm:"kjgarden",h:[8,19],weekday:true,per:"day",ico:"🌿",t:"지금만 · 옥상정원 문 열림",d:"평일 낮, 관정관 5층 옥상정원이 열려 있다. 열람실에서 한 층 내려가 하늘 보기.",tp:8},
+ {id:"lib3a",lm:"lib",h:[0,5],per:"day",ico:"📚",t:"새벽 한정 · 3A열람실의 불빛",d:"새벽에도 꺼지지 않는 본관 3A열람실. 옛 고시생들은 '중도 3열로 가라'고 했다.",tp:10},
+ {id:"stars",lm:"obs",h:[21,4],per:"day",ico:"🔭",t:"밤 한정 · 천문대의 별",d:"산자락 천문대 위로 별이 뜬다. 캠퍼스 불빛이 적은 쪽이라 별이 잘 보인다.",tp:10},
+ {id:"sunrise",lm:"jaun",h:[5,7.5],per:"day",ico:"🌅",t:"새벽 한정 · 자운암 해돋이",d:"자운암에서 내려다보는 캠퍼스 위로 해가 뜬다. 부지런한 여행자에게만.",tp:12},
+ {id:"lastbus",lm:"admin",h:[22.8,23.3],per:"day",ico:"🚌",t:"밤 한정 · 23시 10분 막차",d:"행정관 앞, 학기 중 야간 도서관 셔틀 막차가 떠나는 시각. 다들 뛰어온다.",tp:10},
+ {id:"nocheon",lm:"nocheon",h:[18,21],weekend:true,per:"day",ico:"🎭",t:"주말 저녁 · 노천강당",d:"산자락을 깎은 계단식 야외 강당에 노을이 내려앉는다. 주말 저녁엔 누군가 꼭 노래를 부른다.",tp:10},
+ {id:"anniv",lm:"gate",real:{m:10,d:15},per:"year",ico:"🎂",t:"10월 15일 한정 · 개교기념일",d:"1946년 10월 15일 서울대가 문을 열었다. 2026년은 80번째 생일.",tp:30},
+ {id:"chongnight",lm:"chongjang",h:[0,4],per:"day",ico:"🌙",t:"새벽 한정 · 총장잔디의 맨홀",d:"새벽 총장잔디 한가운데 납작한 맨홀. 분수대가 될 뻔했던 자리에 이슬이 맺힌다.",tp:10}
+];
+const inHr=(h,[a,b])=>a<=b?(h>=a&&h<b):(h>=a||h<b);
+function ltdOK(e){const h=hour();if(e.season&&realSeason()!==e.season)return false;if(e.h&&!inHr(h,e.h))return false;
+  if(e.weekday&&G.wday()>=5)return false;if(e.weekend&&G.wday()<5)return false;
+  if(e.real){const d=new Date();if(e.real.m&&d.getMonth()+1!==e.real.m)return false;if(e.real.d&&d.getDate()!==e.real.d)return false;}return true;}
+function ltdKey(e){const d=new Date();return e.per==="day"?today()+"@"+G.dayIdx():e.per==="year"?String(d.getFullYear()):d.getFullYear()+"-"+realSeason();}
+const ltdGot=e=>!!(S.ltd&&S.ltd[e.id]&&S.ltd[e.id].includes(ltdKey(e)));
+let ltdWait=null,ltdT=0;
+function ltdStep(now){if(now-ltdT<700)return;ltdT=now;const p=P();if(p.riding||G.SM.on)return;
+  if(ltdWait){const st=$("tour-stamp");if((st&&!st.hidden)||!$("card").hidden||PH.on||GEO.on)return;showLtd(ltdWait);ltdWait=null;return;}
+  for(const e of LTD){if(!POS[e.lm]||ltdGot(e)||!near(e.lm,6)||!ltdOK(e))continue;
+    S.ltd=S.ltd||{};const k=ltdKey(e);(S.ltd[e.id]=S.ltd[e.id]||[]).push(k);S.ltd[e.id]=S.ltd[e.id].slice(-8);
+    S.ltdLog=S.ltdLog||{};S.ltdLog[e.id]=(S.ltdLog[e.id]||0)+1;if(e.season){S.ltdSea=S.ltdSea||{};S.ltdSea[e.season]=1;}save();
+    tp(e.tp,"한정 명소");snd("bell");dprog("ltd",1);
+    const n=Object.keys(S.ltdLog).length;if(n===5)G.badge("tour_ltd5","계절 여행자");if(n===LTD.length)G.badge("tour_ltdall","관악 한정판 수집가");
+    if(Object.keys(S.ltdSea||{}).length===4)G.badge("tour_4season","사계절 관악");
+    ltdWait=e;break;}}
+let ltdHideT=null;
+function showLtd(e){let el=$("tour-note");if(!el){el=document.createElement("div");el.id="tour-note";el.className="panel";el.setAttribute("aria-live","polite");document.body.appendChild(el);}
+  el.innerHTML=`<small>⏳ 한정 명소 · ${E(lmById(e.lm).name)} · +${e.tp}P · 모은 한정 ${Object.keys(S.ltdLog||{}).length}/${LTD.length}</small><span><b>${e.ico} ${E(e.t)}</b><br>${E(e.d)}</span>`;
+  el.hidden=false;clearTimeout(noteT);clearTimeout(ltdHideT);ltdHideT=setTimeout(()=>{el.hidden=true;},8000);if(ppOpen)render();}
+function ltdNow(){return LTD.filter(e=>POS[e.lm]&&ltdOK(e)&&!ltdGot(e));}
 
 /* ───────── 오늘의 보물 (뜨거워요·차가워요 탐지기) ───────── */
 const LOOT=["잃어버린 학생증","'샤' 열쇠고리","누군가의 USB (기말 과제)","고양이 간식 한 봉지","옛날 축제 팔찌","학식 식권 한 장","손때 묻은 전공 책","관악산 도토리"];
@@ -611,6 +748,7 @@ function tabToday(){const st=dstate();const L=lmById(DAILY.lm);const q=POS[DAILY
   ${L?`<section class="pp-today"><h3>오늘의 명소</h3><button type="button" class="pp-card big" data-lm="${L.id}" style="--c:${CATC[L.cat]}">${thumb(L)}<span><small>${E(L.cat)} · ${RARE[L.rare]}</small><b>${E(L.name)}</b><span>${E(L.d)}</span></span></button><div class="acts"><button type="button" data-walk="${L.id}" class="pri">여기로 걷기 · ${Math.round(distTo(L.id))}m</button></div></section>`:""}
   ${TR?`<section><h3>오늘의 보물</h3><p>${TR.found?`찾았어요! <b>${E(TR.loot)}</b>`:`캠퍼스 길가 어딘가에 <b>${E(TR.loot)}</b>이(가) 떨어져 있어요. 힌트: ${E(TR.b.dong.split("-")[0].length>=3?TR.b.dong[0]+"00번대":"두 자리 번호")} 동 근처. 탐지기를 켜고 걸으면 뜨거워요·차가워요로 알려 줘요.`}</p>${TR.found?"":`<div class="acts"><button type="button" id="pp-tr" class="pri">${TRD.on?"탐지 중":"탐지기 켜기"}</button></div>`}</section>`:""}
   <section><h3>오늘의 게서</h3><p>${gb?`오늘 기록 ${gb.s.toLocaleString()}점 ${gb.e}`:"매일 같은 다섯 문제. 캠퍼스 풍경을 보고 지도에서 위치를 맞혀요."}</p><div class="acts"><button type="button" id="pp-geo-d" class="pri">${gb?"다시 도전":"오늘의 문제 풀기"}</button><button type="button" id="pp-photo">📷 사진 모드 (P)</button></div></section>
+  ${(()=>{const L2=ltdNow().map(e=>({e,d:distTo(e.lm)})).sort((a,b)=>a.d-b.d).slice(0,4);return L2.length?`<section><h3>지금만 열린 한정 명소 <small>계절·시간 한정 · ${Object.keys(S.ltdLog||{}).length}/${LTD.length}</small></h3><ul class="pp-ms">${L2.map(x=>`<li><span>${x.e.ico} ${E(x.e.t)}</span><small><button type="button" data-walk="${x.e.lm}">${E(lmById(x.e.lm).name)} · ${Math.round(x.d)}m</button></small></li>`).join("")}</ul></section>`:"";})()}
   ${nx?`<section><h3>진행 중인 코스</h3><p>${E(activeRoute.name)} · 다음 <b>${E(nx.name)}</b> (${Math.round(distTo(nx.id))}m). 노란 화살표와 빛기둥을 따라가세요.</p></section>`:""}
   ${S.first?`<p class="note">명소 근처에 가면 빛기둥이 보이고, 가까이 가면 스탬프가 자동으로 찍혀요. 진행은 이 브라우저에 저장돼 다음 판에도 이어집니다. 단축키: J 수첩, P 사진.</p>`:""}`;}
 function thumb(L){const st=S.stamps[L.id],ph=photoFor(L);if(st&&st.img)return `<img src="${st.img}" alt="">`;if(st&&ph)return `<img src="${E(ph.file)}" alt="">`;return `<i class="pp-q">${st?"📮":"?"}</i>`;}
@@ -647,7 +785,14 @@ function achList(){const st=Object.keys(S.stamps).length,q=Object.values(S.quiz)
    ["관악 상식왕","OX 퀴즈 8개 정답",q,8],["코스 완주","코스 하나 완주",rt,1],["스탬프 랠리 마스터","코스 전부 완주",rt,ROUTES.length],
    ["관악 게서 고수","게서 20,000점",S.geo.top||0,20000],["찍사","사진 미션 6개",sn,6],["관악 사진작가","사진 미션 전부",sn,SNAPS.length],
    ["관악 잡학 박사","쪽지 잡학 전부",lo,TRIVIA.length],["번개 여행자","깜짝 미션 5번",S.flash||0,5],["보물 사냥꾼","보물 3번",Object.keys(S.tr||{}).length,3],
-   ["금메달리스트","구간 금메달 2개",gold,2],["7일 연속 여행","연속 기록 7일",S.streak.n||0,7]];}
+   ["금메달리스트","구간 금메달 2개",gold,2],["7일 연속 여행","연속 기록 7일",S.streak.n||0,7],
+   ["계절 여행자","한정 명소 이벤트 5종",Object.keys(S.ltdLog||{}).length,5],["사계절 관악","봄·여름·가을·겨울 한정 이벤트",Object.keys(S.ltdSea||{}).length,4],
+   ["관악 한정판 수집가","한정 명소 이벤트 전부",Object.keys(S.ltdLog||{}).length,LTD.length],
+   ["올빼미 여행자","밤(21~5시)에 스탬프 5개",Object.values(S.stamps).filter(x=>x.t!=null&&(x.t>=1260||x.t<300)).length,5],
+   ["새벽 산책가","새벽(5~7시)에 스탬프 3개",Object.values(S.stamps).filter(x=>x.t!=null&&x.t>=300&&x.t<420).length,3],
+   ["사계절 스탬프","네 계절에 각각 스탬프 찍기",new Set(Object.values(S.stamps).map(x=>x.season).filter(Boolean)).size,4],
+   ["관악 잡학 사전","쪽지 잡학 40장",lo,40],["필름 열 통","사진 미션 15개",sn,15],
+   ["구간 기록 그랜드슬램","구간 전부 완주",SEGS.filter(s=>S.seg[s.id]).length,SEGS.length],["관악산 사람","관악산 자락 명소 5곳(역·계곡·둘레길·식물원·자운암)",["station","valley","dulle","garden","jaun"].filter(i=>S.stamps[i]).length,5]];}
 function tabAch(){const v=lvBar();const L=achList();const done=L.filter(a=>a[2]>=a[3]).length;
   return `<section><h3>여행자 등급 <small>Lv ${v.lv}</small></h3><p><b>${E(v.name)}</b> · 여행 포인트 ${(S.tp||0).toLocaleString()}P${v.next?` · 다음 등급까지 ${v.next}P`:" · 최고 등급!"}</p><div class="bar"><i style="width:${v.pct}%"></i></div>
    <p class="note">${TITLES.map((t,i)=>`${i<v.lv?"✅":"⬜"} ${E(t[1])} (${t[0]}P)`).join(" · ")}</p></section>
@@ -753,7 +898,7 @@ const MINE={
     if(!p.riding&&!G.SM.on)for(const L of LM){if(S.stamps[L.id]||!POS[L.id])continue;if(near(L.id)){stampNow(L.id);if(S.first){S.first=false;save();}break;}}
     if(DAILY&&isTodayLM(DAILY.lm)&&S.stamps[DAILY.lm]){const st=dstate();if(!(st.p.todaylm>0)&&near(DAILY.lm))dprog("todaylm",1);}
     if(DAILY&&DAILY.date!==today()){DAILY=dailyDef();}
-    segStep(rdt);trStep(rdt);flashStep();noteStep(now);beaconStep(now);particleStep(rdt,now);
+    segStep(rdt);trStep(rdt);flashStep();noteStep(now);ltdStep(now);beaconStep(now);particleStep(rdt,now);
     if(PH.on&&now-lastPhotoTxt>500){lastPhotoTxt=now;tpWhere();}},
   hint(h){if(!G||h)return undefined;const p=P();if(p.inside||p.riding)return undefined;
     if(SEG.run)return undefined;
@@ -770,5 +915,5 @@ function compose(k){const b=getBase()[k];const mine=MINE[k];if(!mine)return b;
 const px=new Proxy({},{get(t,k){return k in MINE?compose(k):getBase()[k];},set(t,k,v){getBase()[k]=v;return true;},has(t,k){return k in MINE||k in getBase();}});
 try{Object.defineProperty(window,"RPG",{configurable:true,get(){return px;},set(v){if(prev&&prev.set)prev.set(v);else baseVal=v||{};}});}catch(e){window.RPG=px;}
 
-window.Tour={NOTES,TRIVIA,achList,get TR(){return TR;},get FL(){return FL;},tp,lvBar,treasureOn,on,note,open,close,photo,geo,get S(){return S;},LM,ROUTES,SEGS,SNAPS,POS,stampNow,setSeason,renderView,startRoute,snapCheck,shoot,get GEO(){return GEO;},get SEG(){return SEG;},reset(){S=S0();save();}};
+window.Tour={NOTES,TRIVIA,achList,LTD,ltdNow,ltdOK,realSeason,get TR(){return TR;},get FL(){return FL;},tp,lvBar,treasureOn,on,note,open,close,photo,geo,get S(){return S;},LM,ROUTES,SEGS,SNAPS,POS,stampNow,setSeason,renderView,startRoute,snapCheck,shoot,get GEO(){return GEO;},get SEG(){return SEG;},reset(){S=S0();save();}};
 })();

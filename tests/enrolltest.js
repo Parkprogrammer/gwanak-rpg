@@ -12,7 +12,7 @@ await p.evaluate(()=>{try{window.GameMenu&&GameMenu.hideTitle();}catch(_){}});
 await p.waitForFunction(()=>/guest|online/.test(__net.status()),null,{timeout:60000});
 await p.evaluate(()=>__net.openLobby());await p.waitForSelector('#net-lobby .jobs button',{timeout:20000});
 const chips=await p.evaluate(()=>({n:document.querySelectorAll('#net-lobby .jobs button').length,open:document.querySelectorAll('#net-lobby .jobs button:not([disabled])').length,started:RPGJobs.started()}));
-ok('입학 화면에 신분 칩 16개, 열린 신분 6개',chips.n===16&&chips.open===6&&chips.started===false,chips);
+ok('입학 화면에 신분 칩 17개, 열린 신분 6개',chips.n===17&&chips.open===6&&chips.started===false,chips);
 await p.evaluate(()=>{document.querySelector('#net-lobby .jobs button[data-r=hiker]').click();const n=document.getElementById('net-name');n.value='등산'+Math.floor(Math.random()*9000+1000);document.getElementById('net-pin').value='4826';document.getElementById('net-make').click();});
 try{await p.waitForFunction(()=>__net.me&&__net.me(),null,{timeout:20000});}catch(e){console.log('DEBUG',JSON.stringify(await p.evaluate(()=>({hint:(document.getElementById('net-namehint')||{}).textContent,lob:(document.getElementById('net-lobby')||{}).innerText.slice(0,300),st:__net.status(),role:__rpg.role,started:__rpg.started,toasts:document.getElementById('toasts').innerText}))));throw e;}
 const me=await p.evaluate(()=>({role:__rpg.role,started:__rpg.started,srv:__net.me().role,sid:__net.me().sid,label:__net.me().sidLabel}));

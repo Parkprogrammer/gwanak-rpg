@@ -134,9 +134,10 @@ function renderUI(){const ro=roleOf(),P=G.P,s=R.s;
   $("rpgWeek").textContent=`${day()<7?day()+1:7}일째 / 7일`;
   $("rpgGoals").innerHTML=ro.goals.map(([k,l,n])=>{const v=goalVal(k);const bin=n===1;return `<li class="${v>=n?"done":""}">${E(l)}${bin?"":` <span class="note">${Math.min(v,n).toLocaleString()}/${n.toLocaleString()}</span>`}</li>`;}).join("");
   $("rpgTip").textContent=tip();
-  // 역할에 맞지 않는 기본 할 일 문구 고치기
-  if(R.role!=="student"&&R.role!=="grad")for(const li of document.querySelectorAll("#todo li"))if(li.textContent.includes("관악사"))li.textContent=R.role==="hiker"?"해 지기 전에 관악산 입구로 내려와 귀가하기":"근무지에서 퇴근하기";
 }
+/* 역할에 맞지 않는 기본 할 일 문구 고치기 (index.html flushSide → HK("todo")) — BUG-003 */
+const TODO_TXT={lunch:{cat:"점심: 식당 뒷문에서 밥 기다리기 (사람에게 E로 애교)",duck:"점심: 자하연에서 물풀 뜯기 (빵은 사양)",rider:"점심 피크 11:30~13:30 · 주문이 몰려요",guard:"출근 전 든든히 먹고 자 두기"},
+ night:{hiker:"해 지기 전에 관악산 입구로 내려와 귀가하기",cat:"볕 남은 곳 찾아 동그랗게 자기 (빈 곳에서 E)",duck:"자하연 갈대숲으로 돌아가 자기",guard:"야간 순찰 근무 중 (06:00 교대)",rider:"야식 배달 피크 · 지치면 정문에서 마감"}};
 function tip(){const H=h();{const xt=X("tip");if(xt)return xt;}
   if(R.role==="staff")return H<9?"9시에 행정관(60동) 민원 창구가 열립니다.":H<18?"행정관에 들어가 '민원 창구 열기'. 노란 화살표는 시설 고장 신고 위치예요.":"18시 30분 전에 행정관에서 퇴근하면 칼퇴로 인정돼요.";
   if(R.role==="hiker"){const nx=HIKE.find(c=>!R.stamps.has(c.id));return nx?`다음 스탬프: ${nx.name} (해발 약 ${nx.alt}m). 노란 화살표를 따라가세요.`:"스탬프를 다 모았어요! 관악산 입구로 내려가 귀가하세요.";}
@@ -472,5 +473,8 @@ function weekEnd(){const ro=roleOf();const g=goalsDone();const grade=g>=1?"A+":g
 
 // 테스트·디버그용
 RPG._={R,intro,rolePicker,goalsDone,goalVal,need,st,pay,stat,mental,has,renderUI,roleOf,ROLES,PERKS,EVENTS,good,startRole,runEvent,EVENTS,deskSession,mkApplicant,rulesToday,addTicket,lecture,levelUp,get HIKE(){return HIKE},weekEnd,xp};
+RPG.todo=(todo,h)=>{if(!R.started)return;{const xt=X("todo",todo,h);if(Array.isArray(xt))return xt;}if(R.role==="student"||R.role==="grad")return;
+  return todo.map(li=>{if(li.includes("점심 먹기 (11:30")&&TODO_TXT.lunch[R.role]){const done=/class="done"/.test(li);return `<li class="${done?"done":""}">${E(TODO_TXT.lunch[R.role])}</li>`;}
+    if(li.includes("관악사(9xx동)"))return `<li>${E(TODO_TXT.night[R.role]||"근무지에서 퇴근하기")}</li>`;return li;});};
 window.RPG=RPG;
 })();

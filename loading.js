@@ -1,0 +1,203 @@
+/* 관악 로딩 화면 (loading.js): 지도를 불러오는 동안 심즈 로딩창처럼 개그 문구·꿀팁·진행바를 보여 준다.
+   본체 #loading 상자 안에 관악산 밤하늘, 도는 정문 '샤', 진행바, 꿀팁 띠를 덧붙인다. 원래 h1과 #loadmsg는 그대로 둔다(#loadmsg는 오류가 날 때만 보인다).
+   문구 원본은 프로젝트 문서 '로딩-화면-문구.md'. {n} {d} {k}는 그때그때 무작위 숫자로 채운다.
+   규칙: 실제 사망·희생 사건, 실존 인물 이름은 넣지 않는다.
+   연출: 수강신청 문구가 떠 있는 동안 진행바가 가끔 뒤로 간다. 끝날 때 99%에서 잠깐 멈춘다("관악의 전통"). 아무 키나 누르면 바로 넘어간다.
+   외부 API: window.LoadingLines = {GAGS, TIPS, gag(), tip(), progress(값0~100, 단계이름), finish(끝나면부를함수)}
+     본체 boot가 단계마다 progress()를 부르고, 마지막에 finish(()=>$("loading").hidden=true)로 화면을 닫는다.
+     loading.js가 없거나 실패해도 본체는 hidden=true로 바로 닫는다. */
+(function(){
+"use strict";
+const GAGS=[
+"정문 'ㄱㅅㄷ'를 '샤'라고 읽는 새내기 교정 중...",
+"ㄱㅅㄷ 새 해석 공모 중... (고스톱·소주·담배는 이미 있음)",
+"302동 직통 셔틀 중간 정차 요청 정중히 거절 중...",
+"공대 오르막 경사도 다시 계산 중... 여전히 가파름",
+"셔틀 놓친 공대생 스태미나 충전 중...",
+"중앙도서관 자리에 가방만 앉혀 두는 중...",
+"학관 천원 아침 줄 서는 중... 앞에 {n}명",
+"관악산 화기 봉인 상태 점검 중... 시험기간 아님, 이상 없음",
+"지하 시설이 태권V 격납고가 아님을 재확인 중...",
+"\"여기엔 아무것도 없습니다\" 대사 녹음 중... (10번째 테이크)",
+"들개에게 등 보이지 않는 중...",
+"포획틀 속 간식 실종 사건 수사 중... 용의자: 포획틀 위의 왕",
+"고양이에게 떡볶이 주려는 학생 말리는 중...",
+"르네상스 타워 3층 월세 협상 중... 냥냥펀치로 거절당함",
+"수강신청 서버 접속 대기 중... 대기번호 {n}번",
+"수강신청 장바구니 담는 중... 그리고 전부 놓치는 중",
+"4.3 만점이라 0.2만큼 억울해지는 중...",
+"VERITAS LUX MEA 번역 중... 진리는 나의 빛, 학자금은 나의 빚",
+"강의실 찾다가 관악산 중턱에서 GPS 재연결 중...",
+"건물을 이름 대신 숫자로 부르는 법 익히는 중... \"301동에서 봬요\"",
+"동 번호에 규칙이 있다고 믿어 보는 중...",
+"301동 엘리베이터 기다리는 중... 계단이 더 빠릅니다",
+"관악사 언덕 등반 중... 오늘의 유산소 완료",
+"5511번 버스에 몸 구겨 넣는 중...",
+"관악02 마을버스 줄 끝 찾는 중...",
+"심야셔틀 막차 02:00 알람 맞추는 중...",
+"\"어느 학교 다녀요?\"에 \"아 그냥 관악구 쪽이요\" 대답 연습 중...",
+"과잠 입고 지하철 탈 용기 충전 중...",
+"레포트_최종_진짜최종_수정3.hwp 저장 중...",
+"조별과제 단톡방 읽씹 횟수 집계 중...",
+"교수님 메일 회신 기다리는 중... D+{d}",
+"\"오늘 휴강하실까\" 기도문 렌더링 중...",
+"공대생 하루 평균 일조량 계산 중... 11분",
+"연구실 불 꺼지는 시각 예측 중... 실패 (안 꺼짐)",
+"대학원생 NPC 수면 장면 렌더링 생략 중...",
+"대학원 vs 취업 고민 중... 무한 루프 감지",
+"선배 밥약 일정 잡는 중... 이번 주만 일곱 번째",
+"샤로수길 웨이팅 명단에 이름 적는 중...",
+"연주대 표지석 앞 인증샷 줄 서는 중... 진짜 정상은 3m 위",
+"버들골에 돗자리 펴는 중... 잔디는 축제 후유증 회복 중",
+"총장잔디 '밟지 마시오' 표지판 은퇴식 준비 중...",
+"자하연 벚꽃 개화와 중간고사 일정 동기화 중...",
+"등산객 아저씨와 길 비켜 주기 협상 중...",
+"해태에게 물 채워 주는 중...",
+"관악산 불기운을 공부 에너지로 상쇄 중... 현재 공부 중인 학생 {n}명",
+"시험 당일 학식에서 미역국 빼는 중...",
+"전공책 첫 장만 형광펜 칠하는 중...",
+"'이번 학기는 진짜 열심히' 다짐 리셋 중... ({k}번째)",
+"개강 주 출석률 98%에서 종강 주 41%로 보간 중...",
+"졸업 학점 계산기 두드리다 조용히 닫는 중...",
+"축제 라인업 루머 퍼뜨리는 중...",
+"낙성대 별 떨어지는 각도 계산 중...",
+"정문 앞 지하 4만 톤 물탱크 채우는 중...",
+"녹슨 골프공 숲속에 숨기는 중... (여기 원래 골프장이었음)",
+"과외 시급 협상 중... 학부모님이 학번부터 물어봄",
+/* 6집(동아리·캠퍼스 밈)과 함께 더한 줄 */
+"야구부 승률 다시 계산 중... 이번엔 진짜",
+"19동 중력가속도 부호 확인 중... 또 음수",
+"36동 2층에서 3층 가는 길 탐색 중... 밖으로 나가세요",
+"302동 외벽 이미지 불러오는 중... 엑박",
+"자하연 잉어 펌웨어 올리는 중... 못 본 걸로 해 주세요",
+"자하연 오리에게 학번 밝히는 중... 오리가 선배였음",
+"로켓 동아리 택배를 연극 동아리에서 찾아오는 중...",
+"동아리 세 개 가입 후 저녁 일정 삭제 중...",
+"오케스트라 동아리 방학 일정 불러오는 중... 방학이 개강임",
+"정문엔 비, 301동엔 눈 내리게 하는 중...",
+"주말 버스 좌석을 등산객에게 배정하는 중...",
+"오늘의 공사 펜스 위치 무작위로 정하는 중... 1975년부터 조성 중"
+];
+const TIPS=[
+"들개를 만나면 뒤돌아 뛰지 마세요. 들고 있던 음식을 내려놓고 천천히 옆길로 가면 됩니다.",
+"고양이에게 사람 음식을 주면 안 돼요. 짠 음식은 고양이에게 위험합니다.",
+"'직통 302동' 셔틀 줄이 유난히 짧은 데는 이유가 있습니다.",
+"아침 8~9시에 학관에 가면 천 원으로 하루치 체력을 살 수 있어요.",
+"밤 22시가 넘으면 버들골 분위기가 달라집니다.",
+"연주대 표지석이 진짜 정상은 아닙니다.",
+"노을 질 무렵 자하연 근처에서 누군가 시를 읊는다는 소문이 있어요.",
+"정문 앞에서 gsd를 쳐 보세요.",
+"셔틀 기사님에게 계속 말을 걸어 보세요. 대답은… 같습니다.",
+"시험기간엔 학생이 줄고, 관악산이 뜨거워집니다.",
+"경비가 \"아무것도 없다\"고 하면 정말 아무것도 없는 겁니다. 아마도.",
+"숲에서 녹슨 골프공을 주웠다면, 그건 이 캠퍼스가 한때 골프장이었다는 증거예요.",
+"L 키를 누르면 지금까지 모은 전설 도감이 열립니다.",
+"H 키로 화면의 창을 한 번에 숨길 수 있어요.",
+"한밤 자하연 물속을 잘 보세요. 뭔가 깜박입니다.",
+"해 질 녘 대운동장에는 아주 오래된 선배가 나옵니다.",
+"야구부, 농대 밴드, 로켓 오배송을 다 풀면 학생회관에서 새 이야기가 열립니다."
+];
+const NINETY_NINE="99%에서 멈추는 건 관악의 전통입니다...";
+const DONE_LINE="로딩 완료! 오늘도 등산 화이팅";
+const ri=n=>Math.floor(Math.random()*n);
+const fill=s=>s.replace("{n}",String(40+ri(2960))).replace("{d}",String(3+ri(60))).replace("{k}",String(4+ri(20)));
+let gi=ri(GAGS.length),ti=ri(TIPS.length);
+const gag=()=>fill(GAGS[gi=(gi+1+ri(GAGS.length-1))%GAGS.length]);
+const tip=()=>TIPS[ti=(ti+1+ri(TIPS.length-1))%TIPS.length];
+const API={GAGS,TIPS,gag,tip,progress:()=>{},finish:cb=>{cb&&cb();}};
+window.LoadingLines=API;
+
+const box=document.getElementById("loading");if(!box)return;
+const inner=box.firstElementChild||box;
+const reduce=matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ───── 모양 ───── */
+const css=document.createElement("style");css.textContent=`
+#loading.ll{background:radial-gradient(120% 80% at 50% 115%,#2b4752 0%,#1f3340 38%,#1b2733 72%);overflow:hidden}
+#loading.ll>div:not(.ll-bg){position:relative;z-index:1;display:grid;justify-items:center;gap:0;width:min(560px,100%)}
+.ll-bg{position:absolute;inset:0;pointer-events:none}
+.ll-stars{position:absolute;inset:0 0 42% 0}
+.ll-stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;animation:llTw 3s infinite ease-in-out}
+@keyframes llTw{50%{opacity:.15}}
+.ll-mtn{position:absolute;left:0;right:0;bottom:0;width:100%;height:34%}
+.ll-key{width:120px;height:120px;perspective:500px;margin-bottom:6px}
+.ll-key b{display:grid;place-items:center;width:100%;height:100%;font:400 104px/1 var(--display);color:var(--amber);text-shadow:0 0 22px #f0b33a88,0 6px 0 #8f6414;animation:llSpin 3.2s infinite linear}
+@keyframes llSpin{to{transform:rotateY(360deg)}}
+#loading.ll h1{font-size:30px;color:var(--ink)}
+#loading.ll #loadmsg{display:none}
+#loading.ll-err #loadmsg{display:block;color:var(--rose)}
+#loading #loadgag{font:400 clamp(20px,3.4vw,27px)/1.3 var(--display);color:var(--ink);margin:18px 0 0;min-height:2.6em;max-width:24em;text-wrap:balance;word-break:keep-all;transition:opacity .25s,transform .25s}
+#loading #loadgag.out{opacity:0;transform:translateY(6px)}
+.ll-bar{width:min(480px,86vw);margin-top:16px}
+.ll-track{height:12px;border-radius:99px;background:#ffffff1f;overflow:hidden;box-shadow:inset 0 2px 4px #0006}
+#loadfill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--rose),var(--amber));transition:width .3s ease-out}
+.ll-err #loadfill{background:var(--rose)}
+.ll-row{display:flex;justify-content:space-between;gap:12px;margin-top:6px;font-size:13px;color:var(--muted)}
+#loadpct{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:700}
+#loading #loadtip{position:absolute;z-index:1;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(620px,92vw);margin:0;padding:12px 16px;border-radius:12px;background:#0d161eb8;color:#c9d3da;font-size:14px;line-height:1.5;text-align:left;word-break:keep-all;transition:opacity .25s}
+#loading #loadtip b{color:var(--amber);font:400 16px var(--display);margin-right:8px}
+#loading.ll-out{opacity:0;transition:opacity .45s}
+@media (max-width:600px){.ll-key{width:90px;height:90px}.ll-key b{font-size:78px}#loading.ll h1{font-size:24px}}
+@media (max-height:520px){.ll-key{display:none}#loadtip{display:none}}
+@media (prefers-reduced-motion:reduce){.ll-key b,.ll-stars i{animation:none}#loadgag,#loadfill{transition:none}}`;
+document.head.appendChild(css);
+box.classList.add("ll");
+
+const bg=document.createElement("div");bg.className="ll-bg";bg.setAttribute("aria-hidden","true");
+bg.innerHTML=`<div class="ll-stars">${Array.from({length:60},()=>`<i style="left:${(Math.random()*100).toFixed(1)}%;top:${(Math.random()*100).toFixed(1)}%;animation-delay:${(Math.random()*3).toFixed(2)}s;opacity:${(.35+Math.random()*.65).toFixed(2)}"></i>`).join("")}</div>
+<svg class="ll-mtn" viewBox="0 0 1200 400" preserveAspectRatio="none"><path d="M0 260L120 210 230 240 360 150 470 200 560 120 640 175 760 90 800 70 840 95 960 170 1060 140 1200 210V400H0Z" fill="#20444b"/><path d="M0 300L150 255 300 290 430 230 600 280 720 220 880 275 1010 235 1200 280V400H0Z" fill="#183640"/><path d="M0 345L200 315 380 340 560 305 760 345 940 318 1200 340V400H0Z" fill="#122a33"/><circle cx="800" cy="62" r="7" fill="#e9eef0"/></svg>`;
+box.insertBefore(bg,box.firstChild);
+
+const key=document.createElement("div");key.className="ll-key";key.setAttribute("aria-hidden","true");key.innerHTML="<b>샤</b>";
+inner.insertBefore(key,inner.firstChild);
+const g=document.createElement("p");g.id="loadgag";g.setAttribute("aria-live","polite");
+const bar=document.createElement("div");bar.className="ll-bar";
+bar.innerHTML=`<div class="ll-track" role="progressbar" aria-label="불러오는 중" aria-valuemin="0" aria-valuemax="100"><div id="loadfill"></div></div><div class="ll-row"><span id="loadstage">캠퍼스 지도 받는 중</span><span id="loadpct">0%</span></div>`;
+inner.appendChild(g);inner.appendChild(bar);
+const t=document.createElement("p");t.id="loadtip";box.appendChild(t);
+const fillEl=bar.querySelector("#loadfill"),pctEl=bar.querySelector("#loadpct"),stageEl=bar.querySelector("#loadstage"),track=bar.querySelector(".ll-track");
+
+/* ───── 움직임 ───── */
+let shown=0,real=0,cur="",ending=false,over=false;
+const render=()=>{const v=Math.floor(shown);fillEl.style.width=v+"%";pctEl.textContent=v+"%";track.setAttribute("aria-valuenow",v);};
+const swapGag=s=>{if(reduce){g.textContent=s;return;}g.classList.add("out");setTimeout(()=>{g.textContent=s;g.classList.remove("out");},250);};
+const nextGag=()=>{if(ending)return;cur=gag();swapGag(cur);};
+const setTip=()=>{t.innerHTML="<b>꿀팁</b>";t.appendChild(document.createTextNode(tip()));};
+cur=gag();g.textContent=cur;setTip();render();
+
+const tick=()=>{
+  if(ending||over)return;
+  /* 수강신청은 원래 뒤로 갑니다 */
+  if(cur.startsWith("수강신청")&&shown>12&&Math.random()<.3){shown=Math.max(0,shown-(3+ri(6)));render();return;}
+  if(Math.random()<.2)return; /* 가끔 멈칫 */
+  const ceil=Math.min(96,real+16);
+  if(shown<real)shown=Math.min(real,shown+3);
+  else if(shown<ceil)shown+=Math.max(.15,(ceil-shown)*.04);
+  render();
+};
+const A=setInterval(nextGag,2600),B=setInterval(()=>{if(!ending){t.style.opacity="0";setTimeout(()=>{setTip();t.style.opacity="1";},250);}},7000),C=setInterval(tick,220);
+const stop=()=>{over=true;clearInterval(A);clearInterval(B);clearInterval(C);clearInterval(W);};
+/* 본체가 직접 hidden을 켜거나 상자를 없애면 스스로 멈춘다 */
+const W=setInterval(()=>{if(box.hidden||!document.body.contains(box))stop();},500);
+/* 지도 읽기에 실패하면(#loadmsg에 오류) 문구를 멈추고 오류를 보인다 */
+const msg=document.getElementById("loadmsg");
+if(msg&&window.MutationObserver)new MutationObserver(()=>{if(/못했|오류|실패/.test(msg.textContent)){box.classList.add("ll-err");stop();g.textContent="관악산이 길을 막았어요.";stageEl.textContent="불러오기 실패";}}).observe(msg,{childList:true,characterData:true,subtree:true});
+
+API.progress=(v,label)=>{if(over||ending)return;real=Math.max(real,Math.min(99,+v||0));if(label)stageEl.textContent=label;
+  /* 본체가 무거운 작업(건물 짓기)에 들어가면 화면이 잠깐 멈추므로, 보고받은 값 근처까지 바로 당겨 둔다 */
+  shown=Math.max(shown,real-6);render();};
+API.finish=cb=>{
+  if(over||ending){cb&&cb();return;}
+  ending=true;real=99;stageEl.textContent="거의 다 됐어요";
+  let closed=false;
+  const close=()=>{if(closed)return;closed=true;removeEventListener("keydown",skip,true);box.removeEventListener("pointerdown",skip);
+    shown=100;render();g.classList.remove("out");g.textContent=DONE_LINE;stageEl.textContent="입장!";
+    setTimeout(()=>{box.classList.add("ll-out");setTimeout(()=>{stop();cb&&cb();box.classList.remove("ll-out");},reduce?0:450);},reduce?150:500);};
+  const skip=()=>close();
+  addEventListener("keydown",skip,true);box.addEventListener("pointerdown",skip);
+  /* 99%까지 빠르게 채우고, 전통에 따라 잠깐 멈춘다 */
+  const run=()=>{if(closed)return;if(shown<99){shown=Math.min(99,shown+6);render();setTimeout(run,40);return;}
+    swapGag(NINETY_NINE);setTimeout(close,1500);};
+  run();
+};
+})();

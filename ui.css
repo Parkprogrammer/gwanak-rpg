@@ -129,3 +129,84 @@ body.ui-clean #hud,body.ui-clean #side,body.ui-clean #mini,body.ui-clean #ui-min
 #ui-eye{position:fixed;z-index:8;top:calc(10px + env(safe-area-inset-top,0px));left:max(10px,env(safe-area-inset-left,0px));display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:#17222ce6;border:1px solid var(--line);color:var(--ink);font-size:13px;box-shadow:0 4px 14px #0006}
 #ui-eye kbd{font-size:11px}
 @media (max-width:760px){#ui-eye kbd{display:none}}
+
+/* ── 함께하기 창(net.js의 #net-*) 배치: net.js 기본 스타일 위에 덮어쓴다 (2026-11-29) ──
+   - 지도·메뉴 같은 큰 창(z 20~25)이 채팅 위에 오도록 z를 낮춘다(로비 #net-lobby는 그대로)
+   - 💬 머리줄로 채팅을 접고 펼친다(body.ui-chat-min). 접어도 근처 사람 패널과 새 말 미리보기는 남는다
+   - 휴대폰: 오른쪽 아래, 조이스틱·달리기·행동 버튼 위. 키보드가 올라오면 --ui-kb 만큼 올린다 */
+html body #net-box{z-index:9}
+html body #net-event{z-index:9;cursor:pointer;box-shadow:0 4px 16px #0006;border:1px solid #ffffff1c}
+html body #net-event:hover{border-color:#f0b33a88}
+#net-event .ui-evgo{font-size:11px;color:#f0b33a;white-space:nowrap}
+.ui-chathead{display:flex;justify-content:flex-end;margin-bottom:4px;pointer-events:none}
+#ui-chatTog{pointer-events:auto;display:inline-flex;align-items:center;gap:5px;border-radius:999px;border:1px solid #ffffff2a;background:rgba(27,39,51,.88);color:#f3ecd9;padding:4px 11px;font:600 12.5px 'IBM Plex Sans KR',system-ui,sans-serif;cursor:pointer;min-height:30px;box-shadow:0 3px 12px #0005}
+#ui-chatTog:hover{border-color:#f0b33a}
+#ui-chatTog .n{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#e9776b;color:#fff;font-size:11px}
+#ui-chatTog .n:empty{display:none}
+#ui-chatPeek{pointer-events:auto;max-width:100%;margin:0 0 4px auto;width:max-content;background:rgba(27,39,51,.82);border-radius:10px;padding:4px 9px;font-size:12.5px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+#ui-chatPeek b{color:#9fd3ff;font-weight:600}#ui-chatPeek.sys{color:#f0b33a}
+#ui-chatPeek[hidden]{display:none}
+@media (prefers-reduced-motion:no-preference){#ui-chatPeek:not([hidden]){animation:uiIn .2s ease-out}}
+body.ui-chat-min #net-chat,body.ui-chat-min #net-input,body.ui-chat-min #net-box .net-emote{display:none!important}
+body:not(.ui-chat-min) #ui-chatPeek{display:none}
+body.ui-chat-min #net-box{width:auto!important;max-width:min(320px,calc(100vw - 24px))}
+#net-box:not(.ui-net-on) .ui-chathead{display:none}
+/* 휴대폰 */
+@media (max-width:760px){
+  html body #net-box{left:auto;right:max(8px,env(safe-area-inset-right,0px));bottom:calc(150px + env(safe-area-inset-bottom,0px));width:min(300px,calc(100vw - 16px));font-size:12.5px}
+  html body #net-chat{max-height:104px}
+  #net-box .net-emote{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  #net-box .net-emote::-webkit-scrollbar{display:none}
+  #net-box .net-emote button{flex:none;font-size:15px;padding:3px 6px}
+  #net-input select{max-width:62px}
+  #net-near{font-size:12px}
+  html body #net-event{top:calc(var(--ui-hud-b,140px) + 6px);left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));transform:none;max-width:none;flex-wrap:wrap;justify-content:center;gap:4px 8px;padding:5px 10px;font-size:12px;line-height:1.35}
+  #net-event .bar{width:70px}
+  /* 키보드가 올라오면 입력줄이 보이게: 화면 맨 아래(키보드 위)로 내리고 넓힌다 */
+  body.ui-typing #net-box{bottom:calc(var(--ui-kb,0px) + 8px);left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));width:auto;z-index:40}
+  body.ui-typing #joy,body.ui-typing #runBtn,body.ui-typing #hint,body.ui-typing #net-near{visibility:hidden}
+  /* 수첩(#side)을 펼치면 채팅은 접힌 머리줄만 */
+  body:has(#side:not([hidden])) #net-chat,body:has(#side:not([hidden])) #net-input,body:has(#side:not([hidden])) #net-box .net-emote,body:has(#side:not([hidden])) #ui-chatPeek{display:none!important}
+  body:has(#side:not([hidden])) #net-box{bottom:calc(64px + 45vh + env(safe-area-inset-bottom,0px))}
+}
+/* H(화면 정리)에는 채팅·공동 이벤트 줄도 숨긴다 */
+body.ui-clean #net-box,body.ui-clean #net-event,body.ui-clean #net-notice,body.ui-clean #ui-miniov{display:none!important}
+
+/* 큰 지도: 공동 보스·번개 모임 */
+#ui-mapev{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:5px;max-width:min(340px,calc(100% - 70px));z-index:1}
+#ui-mapev:empty{display:none}
+#ui-mapev button{display:flex;gap:8px;align-items:center;text-align:left;background:#17222cf0;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12.5px;line-height:1.35;color:var(--ink);box-shadow:0 3px 12px #0005}
+#ui-mapev button.boss{border-color:#e5534b99}#ui-mapev button.meet{border-color:#f0b33a99}
+#ui-mapev button:hover,#ui-mapev button:focus-visible{border-color:var(--amber)}
+#ui-mapev .ic{font-size:18px}
+#ui-mapev .left{margin-left:auto;font-family:var(--display);font-size:15px;color:var(--amber);white-space:nowrap;font-variant-numeric:tabular-nums}
+#ui-results{z-index:2}
+#ui-pick .hp{height:8px;border-radius:5px;background:#ffffff1c;overflow:hidden;margin:5px 0 2px}#ui-pick .hp i{display:block;height:100%;background:#e5534b}
+/* 미니맵 위 표시(보스·모임·접속자) */
+#ui-miniov{position:fixed;pointer-events:none;z-index:2}
+@media (max-width:760px){#ui-miniov{display:none}}
+
+/* 접근성: 글자 크기, 흔들림 줄이기 */
+body.ui-fs1 :is(#hud,#side,#net-box,#net-event,#toasts,#hint,#tour-stamp,.ui-sheet,#gm-menu .book,#gm-pause .box,#card){zoom:1.12}
+body.ui-fs2 :is(#hud,#side,#net-box,#net-event,#toasts,#hint,#tour-stamp,.ui-sheet,#gm-menu .book,#gm-pause .box,#card){zoom:1.25}
+body.ui-calm *,body.ui-calm *::before,body.ui-calm *::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
+.ui-seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.ui-seg button{border:0;border-radius:0;background:none;padding:5px 12px;font-size:13px}
+.ui-seg button.on{background:var(--amber);color:#1b2733}
+.ui-row{display:flex;align-items:center;gap:10px;margin:6px 0;flex-wrap:wrap}
+.ui-row>span:first-child{min-width:72px}
+.ui-chk{display:flex;gap:8px;align-items:center;margin:6px 0;cursor:pointer}
+.ui-chk input{accent-color:var(--amber);width:18px;height:18px}
+#net-event .ui-evsep{opacity:.45;padding:0 2px}
+@media (max-width:760px){
+  #net-event .ui-evsep{flex-basis:100%;height:0;overflow:hidden;padding:0}
+  /* 알림은 상태판·이벤트 줄 아래로(상태판 글자를 덮지 않게) */
+  #toasts{top:calc(var(--ui-top-c,var(--ui-top-b,120px)) + 6px)}
+  /* 운영 공지 띠: 상태판·이벤트 줄 아래 */
+  html body #net-notice{top:calc(var(--ui-top-b,var(--ui-hud-b,120px)) + 6px);z-index:9;max-width:calc(100vw - 16px);font-size:12.5px}
+  body.ui-clean #toasts{top:calc(10px + env(safe-area-inset-top,0px))}
+  /* 글자 크게(zoom)일 때 위치 값도 같이 커지므로 되돌린다 */
+  body.ui-fs1 #net-event{top:calc((var(--ui-hud-b,140px) + 6px)/1.12)}body.ui-fs2 #net-event{top:calc((var(--ui-hud-b,140px) + 6px)/1.25)}
+  body.ui-fs1.ui-typing #net-box{bottom:calc((var(--ui-kb,0px) + 8px)/1.12)}body.ui-fs2.ui-typing #net-box{bottom:calc((var(--ui-kb,0px) + 8px)/1.25)}
+  body.ui-fs1 #toasts{top:calc((var(--ui-top-c,120px) + 6px)/1.12)}body.ui-fs2 #toasts{top:calc((var(--ui-top-c,120px) + 6px)/1.25)}
+}

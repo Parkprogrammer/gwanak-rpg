@@ -96,6 +96,7 @@ body.touch #hint kbd,body.touch .keys{display:none}
 
 <canvas id="c" aria-label="관악캠퍼스 3D 지도"></canvas>
 <div id="loading"><div><h1>관악 오픈월드</h1><p id="loadmsg">실제 캠퍼스 지도를 불러오는 중…</p></div></div>
+<script src="loading.js"></script><!-- 로딩 화면 개그 문구·꿀팁 (loading.js) -->
 
 <div id="hud" class="panel">
   <div><h1>관악 오픈월드 3D</h1><div class="sub">OpenStreetMap 실제 건물·길 + 실제 고도</div></div>
@@ -137,11 +138,13 @@ body.touch #hint kbd,body.touch .keys{display:none}
 <script src="rpg-story.js"></script>
 <script src="rpg-more.js"></script>
 <script src="rpg-deep.js"></script>
-<script src="rpg-jobs.js"></script><!-- 직업(신분) 시스템: 정문 검문, 신분증 지갑, 새 신분 9종, 해금, 봉인의 고리 (rpg-jobs.js) -->
+<script src="rpg-jobs.js"></script><!-- 새 직업: 배달 라이더·캠퍼스 지킴이·자하연 오리 (rpg-jobs.js) -->
+<script src="rpg-ids.js"></script><!-- 신분 시스템: 정문 검문, 신분증 지갑, 새 신분 7종, 해금, 봉인의 고리 (rpg-ids.js) -->
 <script src="npc-board.js"></script>
 <script src="npc-mind.js"></script>
 <script src="tour.js"></script><!-- 관악 여행: 스탬프·코스·게서·사진·구간 기록·계절 (tour.js) -->
 <script src="legends.js"></script><!-- 관악 전설: 도시전설·밤의 미스터리·계절/랜덤 사건·이스터에그, 콘텐츠는 legends/*.json 팩 (legends.js) -->
+<script src="snupi.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -155,11 +158,13 @@ const HK=(n,...a)=>{const f=window.RPG&&window.RPG[n];if(!f)return;try{return f(
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 let D,CRS,PHOTOS=[];
+const LP=(v,s)=>{try{window.LoadingLines&&LoadingLines.progress&&LoadingLines.progress(v,s);}catch(e){}};/* 로딩 진행바(loading.js) */
 (async function boot(){
   try{
-    D=await (await fetch("campus.json")).json();
-    try{PHOTOS=await (await fetch("photos/photos.json")).json();}catch(e){PHOTOS=[];}
+    D=await (await fetch("campus.json")).json();LP(40,"사진첩 펴는 중");
+    try{PHOTOS=await (await fetch("photos/photos.json")).json();}catch(e){PHOTOS=[];}LP(55,"시간표 짜는 중");
     try{CRS=await (await fetch("courses.json")).json();}catch(e){CRS=null;}
+    LP(72,"건물 세우는 중");await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
     start();
   }catch(e){$("loadmsg").textContent="지도 데이터를 불러오지 못했어요: "+e.message;}
 })();
@@ -730,7 +735,7 @@ function playerStep(rdt){ // rdt: 배속이 곱해진 시간(초). 정지 중이
     spd*=1/(1+Math.max(0,slope)*4*(P.slopeMul==null?1:P.slopeMul));const sx=P.x+vx*spd*rdt,sz=P.z+vz*spd*rdt;
     const hitB=buildingAt(sx,sz);
     if(hitB){facing=hitB;if(P.mt){if(P.route&&P.route.length)P.mt=P.route.shift();else P.mt=null;}}
-    else{if(!inBounds([sx,sz]))return;const dh=hAt(sx,sz)-e0;P.x=sx;P.z=sz;P.st=Math.max(0,P.st-(Math.max(0,dh)*0.35+spd*rdt*0.006*(run?3:1)));}
+    else{if(!inBounds([sx,sz]))return;const dh=hAt(sx,sz)-e0;P.x=sx;P.z=sz;P.st=Math.max(0,P.st-(Math.max(0,dh)*0.35+spd/(P.spdMul||1)*rdt*0.006*(run?3:1)));}
     P.yaw=Math.atan2(vx,vz);}
   else{const ahead=buildingAt(P.x+Math.sin(P.yaw)*1.6,P.z+Math.cos(P.yaw)*1.6);if(ahead)facing=ahead;}
   if(BUDLE&&pip(P.x,P.z,BUDLE.p)&&!L)P.st=Math.min(100,P.st+rdt*0.5);
@@ -747,7 +752,7 @@ function flushSide(){if(!sideDirty)return;sideDirty=false;const h=hourOf();const
   if(COURSES.length){const n=nowLectures();$("liveLect").textContent=n?`지금 캠퍼스에서 실제 시간표상 ${n}개 강의가 진행 중`:"지금은 진행 중인 강의가 없어요";}
   todo.push(`<li class="${P.ateMeal["점심"]?"done":""}">점심 먹기 (11:30~14:00, 식당 건물에서 E)</li>`);
   for(const q of P.quests)todo.push(`<li class="${q.done?"done":"q"}">${esc(q.title)} <span class="note">(${esc(q.from.name)})</span></li>`);
-  if(h>=21)todo.push(`<li>관악사(9xx동)에 들어가 자기</li>`);$("todo").innerHTML=todo.join("");
+  if(h>=21)todo.push(`<li>관악사(9xx동)에 들어가 자기</li>`);{const t2=HK("todo",todo,h);$("todo").innerHTML=(Array.isArray(t2)?t2:todo).join("");}
   const r=activeRumor();if(r){const c=npcs.filter(n=>n.rum.has(r.id)).length,pct=Math.round(100*c/npcs.length);
     $("rumors").innerHTML=`<div>“${esc(r.text)}”</div><div class="bar" style="margin:5px 0 3px"><i style="width:${pct}%;background:var(--rose)"></i></div><div class="note">캠퍼스의 ${pct}%(${c}명)가 알고 있음. 머리 위 빨간 점이 소문을 아는 사람이고, 점심때 그 식당으로 갑니다.${P.rum.has(r.id)?" 당신도 들었으니 다른 사람에게 전할 수 있어요.":""}</div>`;}
   else $("rumors").innerHTML=`<div class="note">아침 8시에 오늘의 소문이 생깁니다.</div>`;
@@ -951,7 +956,7 @@ $("credits").innerHTML=`지도: © <a href="https://www.openstreetmap.org/copyri
   (PHOTOS.length?` 사진: `+PHOTOS.map(p=>`<a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.title)}</a> (${esc(p.artist)}, ${esc(p.lic)})`).join(", ")+" · 위키미디어 공용.":"");
 seedRumor();for(const n of npcs){const t=slotTarget(n);if(t!=="WANDER"){n.loc=t;t.occ++;}else{const d=NODES[pick(NAMED).door];n.x=d[0];n.z=d[1];n.vis=true;n.obj.visible=true;n.loc=null;n.dest="WANDER";}}
 post("관악당봇",`개강 첫날. 오늘 수업: ${P.classes.map(c=>c.name+"("+(c.room||c.b.label)+")").join(", ")}`);
-$("loading").hidden=true;
+{const hideLoading=()=>{$("loading").hidden=true;};try{window.LoadingLines&&LoadingLines.finish?LoadingLines.finish(hideLoading):hideLoading();}catch(e){hideLoading();}}
 function welcome(){const g=PHOTOS.find(p=>p.match==="__GATE__");
  cardOpen("정문 도착",dateOf(0)+" "+fmt(tmin),(g?`<figure><img src="${esc(g.file)}" alt="정문"><figcaption>${esc(g.title)} · ${esc(g.artist)} · ${esc(g.lic)} · 위키미디어 공용</figcaption></figure>`:"")+
   `<p>OpenStreetMap의 실제 건물 ${B.length}동과 길, 실제 고도로 만든 관악캠퍼스예요. ${COURSES.length?`서울대 캠퍼스맵의 동 번호와 층 정보, ${esc(CRS.sem)} 실제 강좌 ${COURSES.length.toLocaleString()}개가 들어 있어요. 학생들은 각자 실제 시간표대로 강의실을 오갑니다. `:""}${P.classes[0]?`첫 수업은 ${fmt(P.classes[0].h*60)} <b>${esc(P.classes[0].name)}</b> · ${esc(P.classes[0].room||P.classes[0].b.label)}입니다.`:""} 노란 화살표를 따라가거나, 정문 정류장에서 셔틀을 타 보세요.</p><p class="note">이동 WASD(달리기 Shift), 말 걸기·입장·셔틀 E, 드래그로 시점 회전. 휴대폰은 화면을 눌러 이동.</p>`);
@@ -989,6 +994,7 @@ if(HK("init",window.__g)!==true)welcome();
 }
 </script>
 <script src="assets.js"></script>
+<script src="custom.js"></script><!-- 캐릭터 꾸미기: 옷장(V), 프리셋·해금, 멀티 아바타 (custom.js) -->
 <script src="textures.js"></script><!-- Higgsfield 실사 텍스처: 외벽·옥상·바닥 (textures.js, tex/) -->
 <script src="ui.js"></script>
 <script src="config.js"></script><!-- 공개 배포 때 서버 주소 (config.js) -->

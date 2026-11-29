@@ -117,7 +117,7 @@ const ACT_LINES={sport:["{n} 훈련. 몸은 무겁지만 마지막 구호는 제
   art:["{n} 작업 시간. 동방 바닥에 종이가 쌓인다.","합평회. 선배의 한마디가 오늘 작업을 바꿨다."],
   life:["{n} 정기 모임. 안건은 하나, 수다는 열 개.","동방에서 이야기가 길어졌다. 창밖이 어둑하다."]};
 function rest(id,b){G.skipMinutes(30);dayReset();C.day.hrs+=0.5;A.st(15+decoSum(id,"st"));G.toast("동방 소파에서 30분. 체력이 돌아왔다");clubCard(id,b);}
-function buyDeco(id,did,b){const D=DATA.DECO.find(x=>x.id===did);const rm=roomOf(id);if(!D||rm.deco.includes(did))return;if(G.P.pay<D.p){G.toast("관악페이가 모자라요");return;}
+function buyDeco(id,did,b){const D=DATA.DECO.find(x=>x.id===did);const rm=roomOf(id);if(!D||rm.deco.includes(did))return;if(G.P.pay<Cheat.need(D.p)){G.toast("관악페이가 모자라요");return;}
   G.P.pay-=D.p;rm.deco.push(did);G.toast(`${D.e} ${D.n} 들여놓음! ${roomLv(id)}`);addRoman(1);decoCard(id,b);}
 function decoCard(id,b){const c=BY[id],rm=roomOf(id);card(`🛠️ ${nm(c)} 동방 꾸미기`,`${roomLv(id)}, 관악페이 ${won(G.P.pay)}`,
   `<div class="majors">${DATA.DECO.map(D=>`<span style="display:inline-block;margin:2px 6px 2px 0">${D.e} ${E(D.n)} ${rm.deco.includes(D.id)?"✔":won(D.p)}</span>`).join("")}</div><p class="note">가구는 매일 낭만, 체력, 활동 경험치에 보탬. 가구 수와 직급으로 동방 등급(${DATA.ROOMLV.join(" → ")})이 오른다.</p>`);

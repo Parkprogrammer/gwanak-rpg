@@ -15487,5 +15487,15 @@ window.I18N_EN={"새내기":"Freshman",
 "📍 실제 위치 보이기: 켬":"📍 Show my real location: on",
 "📍 실제 위치 연동 중에는 내 위치를 다른 사람에게 보내지 않아요. 바꾸려면 🌐 로비에서":"📍 While real-location link is on, your position isn't sent to others. Change it in the 🌐 lobby",
 "📍 실제 위치 연동이 꺼져서, 함께하기에서는 연동 전 자리로 돌아왔어요":"📍 Real-location link turned off, so you're back where you were before linking",
-"실제 위치 연동 중에 내 진짜 위치가 근처의 다른 사람들에게 보이게 됩니다. 켤까요?":"Your real location will be visible to nearby players while the link is on. Turn it on?"};
+"실제 위치 연동 중에 내 진짜 위치가 근처의 다른 사람들에게 보이게 됩니다. 켤까요?":"Your real location will be visible to nearby players while the link is on. Turn it on?",
+"치트 (싱글 플레이 전용)":"Cheats (single player only)",
+"뭐든지 공짜로 사기":"Buy anything for free",
+"치트 ON":"Cheat ON",
+"치트 OFF":"Cheat OFF",
+"🎟️ 치트 ON: 뭐든지 공짜로 살 수 있어요":"🎟️ Cheat ON: everything is free",
+"치트는 혼자 하기에서만 켤 수 있어요":"Cheats only work in single player",
+"함께하기 중이라 치트를 껐어요":"Cheats turned off because you're playing online",
+"치트 (싱글 플레이 전용) 켜짐: 뭐든지 공짜":"Cheats (single player only) on: everything is free",
+"켜면 탈것, 상점, 식당, 기숙사 가구, 유지비, 벌금까지 돈이 줄지 않아요. 혼자 하기 진행에만 적용돼요.":"While on, vehicles, shops, food, dorm furniture, upkeep and fines cost nothing. Only affects your single player save.",
+"함께하기, 서버 접속 중에는 켤 수 없어요.":"Can't be turned on while playing online or connected to the server."};
 window.I18N&&I18N._install&&I18N._install();

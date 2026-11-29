@@ -392,7 +392,7 @@ function prepCard(b){const C=L.cook;if(C.prep>=3){G.toast("손질해 둔 재료�
 function devCard(b){const sel=new Set();const draw=()=>{card("🧪 신메뉴 개발","재료 두 가지를 고르세요 (재료비 3,000원, 1시간)",`<div class="roles" id="ingGrid"></div><p class="note">개발한 메뉴는 다음 배식의 '오늘의 특식'이 되고 학식 도감에 올라가요. 개발 ${L.cook.menus.length}/${Object.keys(COMBO).length}</p>`);
     for(const g of ING){const bt=document.createElement("button");bt.type="button";bt.textContent=(sel.has(g)?"✅ ":"")+g;bt.onclick=()=>{if(sel.has(g))sel.delete(g);else if(sel.size<2)sel.add(g);draw();};$("ingGrid").appendChild(bt);}
     const go=G.act("조리해 보기",()=>develop([...sel],b),true);go.disabled=sel.size!==2;G.act("닫기",()=>G.renderBuildingCard(b));};draw();}
-function develop(two,b){const P=G.P;if(two.length!==2)return null;if(P.pay<3000){G.toast("관악페이가 모자라요");return null;}P.pay-=3000;G.skipMinutes(60);A.st(-6);
+function develop(two,b){const P=G.P;if(two.length!==2)return null;if(P.pay<Cheat.need(3000)){G.toast("관악페이가 모자라요");return null;}P.pay-=3000;G.skipMinutes(60);A.st(-6);
   const k=two.slice().sort().join("+");const c=COMBO[k];let html;
   if(c){const isNew=!L.cook.menus.includes(c[0]);if(isNew){L.cook.menus.push(c[0]);xp(40,"신메뉴");}addDish(c[0],"개발");L.cook.special=c[0];html=`<p>🍽️ <b>${E(c[0])}</b>${isNew?" (새 메뉴!)":""}</p><p>${E(c[1])}</p><p class="note">다음 배식의 오늘의 특식으로 올라가요. 손님 +2명, 특식을 시키는 손님이 많아져요.</p>`;
     if(L.cook.menus.length===Object.keys(COMBO).length)G.badge("allmenu","학식 메뉴 전부 개발");}

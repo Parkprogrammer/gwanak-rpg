@@ -25,7 +25,7 @@ const toast=t=>{try{G.toast(t);}catch(_){}};
 const isPres=()=>{try{return !!(window.President&&President.on);}catch(_){return false;}};
 const hour=()=>G.hourOf();
 const night=()=>{const h=hour();return h>=22||h<4;};
-function fareOf(d){if(isPres())return 0;let f=4800+Math.ceil(Math.max(0,d-1600)/131)*100;if(night())f=Math.round(f*1.2/100)*100;return f;}
+function fareOf(d){if(isPres()||Cheat.free)return 0;let f=4800+Math.ceil(Math.max(0,d-1600)/131)*100;if(night())f=Math.round(f*1.2/100)*100;return f;}
 const won=n=>n.toLocaleString()+"원";
 
 /* ───────── 차도 ───────── */
@@ -111,7 +111,7 @@ function cancel(){if(T.st==="riding"){exitHere();return;}if(T.st==="coming"||T.s
 /* ───────── 탑승, 운행, 하차 ───────── */
 function board(){const P=G.P;if(!T.dest){toast("목적지를 먼저 골라 주세요");pickDest();return;}
   const pl=plan(T.x,T.z,T.dest.x,T.dest.z);if(!pl.ok){toast("거기까지 가는 차도를 못 찾았어요");return;}
-  if(pl.fare>P.pay){toast(`관악페이가 모자라요 (예상 ${won(pl.fare)}, 가진 돈 ${won(P.pay)})`);G.cardOpen("🚕 요금이 모자라요","관악페이 "+won(P.pay),`<p>예상 요금은 ${won(pl.fare)}이에요. 가까운 곳으로 바꾸거나 셔틀을 타 보세요.</p>`);G.act("목적지 바꾸기",pickDest,true);G.act("택시 보내기",()=>{G.closeCard();cancel();});return;}
+  if(Cheat.need(pl.fare)>P.pay){toast(`관악페이가 모자라요 (예상 ${won(pl.fare)}, 가진 돈 ${won(P.pay)})`);G.cardOpen("🚕 요금이 모자라요","관악페이 "+won(P.pay),`<p>예상 요금은 ${won(pl.fare)}이에요. 가까운 곳으로 바꾸거나 셔틀을 타 보세요.</p>`);G.act("목적지 바꾸기",pickDest,true);G.act("택시 보내기",()=>{G.closeCard();cancel();});return;}
   if(P.mt){P.mt=null;P.route=[];}
   T.rideDist=0;T.fareNow=0;P.mtB=null;
   T.st="riding";rideTo(T.dest);say("hello");hud();}

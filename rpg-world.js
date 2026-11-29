@@ -84,7 +84,7 @@ function visitSpot(s){W.dex.add(s.id);A.R.log.push("명물: "+s.name);
 const SHOP=[["americano",2500],["kimbap",1500],["choco",800],["energy",2200],["seat",1000],["hoodie",39000],["sneakers",49000],["boots",79000],["glasses",25000]];
 function shopCard(where,back){const P=G.P;G.cardOpen(where,"관악페이 "+P.pay.toLocaleString()+"원",`<div class="perks" id="shopGrid"></div>`);
   for(const [id,p0] of SHOP){const price=Math.round(p0*(window.__rpgm&&window.__rpgm.coop?0.9:1));const it=ITEMS[id];const b=document.createElement("button");b.type="button";b.innerHTML=`<b>${E(it.n)}</b>, ${price.toLocaleString()}원<br><small>${E(it.d)}</small>`;
-    b.onclick=()=>{if(P.pay<price){G.toast("관악페이가 모자라요");return;}P.pay-=price;give(id);shopCard(where,back);};$("shopGrid").appendChild(b);}
+    b.onclick=()=>{if(P.pay<Cheat.need(price)){G.toast("관악페이가 모자라요");return;}P.pay-=price;give(id);shopCard(where,back);};$("shopGrid").appendChild(b);}
   G.act("가방",bagCard);G.act("돌아가기",back||G.closeCard,true);}
 
 /* ───────── 가방, 능력치 카드 ───────── */

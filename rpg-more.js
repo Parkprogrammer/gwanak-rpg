@@ -163,7 +163,7 @@ function boot(){X=window.RPGX;if(!X||!X._story||!window.RPG||!window.RPG._){setT
   chain("bcard",b=>{const P=G.P,H=G.hourOf();
     if(R.role==="cat"){G.closeCard();G.exitBuilding&&P.inside&&G.exitBuilding();G.toast("고양이는 들어갈 수 없다. 문 앞에서 야옹.");return;}
     if(b===G.SU){if(R.role==="student"&&H>=7.5&&H<9.5&&!P.ateMeal["아침"])G.act("🍚 천원의 아침 (1,000원)",()=>{P.ateMeal["아침"]=true;P.pay-=1000;A.st(45);M.brk++;A.xp(10,"천원의 아침");G.toast(pk(BRK_LINES));G.renderBuildingCard(b);},true);
-      if(!M.coop)G.act("생협 조합원 가입 (출자금 10,000원)",()=>{if(P.pay<10000)return G.toast("관악페이가 모자라요");P.pay-=10000;M.coop=true;X._.give("choco",true);G.toast("조합원 가입! 생협 물건 10% 할인, 학생 수첩 증정");G.renderBuildingCard(b);});}});
+      if(!M.coop)G.act("생협 조합원 가입 (출자금 10,000원)",()=>{if(P.pay<Cheat.need(10000))return G.toast("관악페이가 모자라요");P.pay-=10000;M.coop=true;X._.give("choco",true);G.toast("조합원 가입! 생협 물건 10% 할인, 학생 수첩 증정");G.renderBuildingCard(b);});}});
   chain("frame",()=>{if(!G||!A)return;const H=G.hourOf();if(R.role==="driver")driverFrame();
     if((H>=3&&H<5)&&!G.P.inside)M.nightOwl=true;
     const now=performance.now();if(now-M.lastTitleChk>1500){M.lastTitleChk=now;if(R.started)checkTitles();}

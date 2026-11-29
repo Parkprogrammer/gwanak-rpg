@@ -409,8 +409,8 @@ RPG.talk=t=>{const P=G.P,dd=day();const once=k=>{t._r=t._r||{};if(t._r[k]===dd)r
 };
 RPG.interact=()=>{const P=G.P;if(X("interact")===true)return true;if(R.role!=="hiker")return false;
   const cu=CU();if(Math.hypot(P.x-cu[0],P.z-cu[1])<14){G.cardOpen("CU 관악산점","등산 전 보급",`<p>관악산역 앞 편의점. 관악페이 ${won(P.pay)}</p>`);
-    G.act("생수 (1,200원, 체력 +20)",()=>{if(P.pay<1200)return G.toast("돈이 모자라요");pay(-1200);st(20);G.toast("꿀꺽. 체력 +20");},true);
-    G.act("참치김밥 (3,800원, 체력 +45)",()=>{if(P.pay<3800)return G.toast("돈이 모자라요");pay(-3800);st(45);G.toast("든든하다. 체력 +45");});G.act("닫기",G.closeCard);return true;}
+    G.act("생수 (1,200원, 체력 +20)",()=>{if(P.pay<Cheat.need(1200))return G.toast("돈이 모자라요");pay(-1200);st(20);G.toast("꿀꺽. 체력 +20");},true);
+    G.act("참치김밥 (3,800원, 체력 +45)",()=>{if(P.pay<Cheat.need(3800))return G.toast("돈이 모자라요");pay(-3800);st(45);G.toast("든든하다. 체력 +45");});G.act("닫기",G.closeCard);return true;}
   const en=HIKE[0];if(en&&Math.hypot(P.x-en.c[0],P.z-en.c[1])<20&&h()>=14){G.cardOpen("하산 완료","관악산 입구",`<p>오늘 스탬프 ${R.stamps.size}/${HIKE.length}, 누적 오르막 ${Math.floor(R.climb)}m. 집에 가서 쉴까요?</p>`);
     G.act("귀가 (다음 날 08:00)",()=>{G.closeCard();xp(10);G.sleep();const s=G.poiBy(/^관악산$/);const c=s?s.c:[-501,-745];G.P.x=c[0]+6;G.P.z=c[1]+6;},true);G.act("조금 더 걷기",G.closeCard);return true;}
   return false;};

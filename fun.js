@@ -27,7 +27,7 @@ const ACTS=[
    G.act("샤 포즈 따라하기",()=>{if(once("gate2")){xp(5);}done(Math.random()<0.5?"지나가던 관광객이 같이 찍자고 한다":"팔이 ㅅ자로 안 굽혀진다");});G.act("닫기",()=>G.closeCard());}};},
  // 자판기
  ()=>{const n=near(SP.vend,2.8);if(!n)return null;return {hint:"자판기에서 음료 뽑기 (1,200원)",run:()=>{
-   if(P().pay<1200){G.toast("잔액이 부족해요. 관악페이 충전이 필요해요");return;}pay(-1200);cnt("vend");const r=Math.random();
+   if(P().pay<Cheat.need(1200)){G.toast("잔액이 부족해요. 관악페이 충전이 필요해요");return;}pay(-1200);cnt("vend");const r=Math.random();
    if(r<0.06){st(24);done("🎰 음료가 두 개 나왔다! 체력 +24");G.post("익명","자판기에서 두 개 나옴 오늘 운 다 썼다");}
    else if(r<0.12){card("🥫 동전이 걸렸다","1,200원이 사라졌다",`<p>자판기가 조용하다. 반환 버튼도 반응이 없다.</p>`);G.act("옆을 탁 친다",()=>{if(Math.random()<0.5){st(12);done("덜컹! 음료가 나왔다. 체력 +12");}else{done("손만 아프다. 옆 사람이 쳐다본다");}},true);G.act("포기한다",()=>done("관악당에 '○○관 자판기 먹튀 주의' 글을 올렸다"));}
    else{st(12);done(["캔커피 획득. 체력 +12","이온음료 획득. 체력 +12","옥수수수염차 획득. 체력 +12","식혜 획득. 체력 +12"][Math.floor(Math.random()*4)]);}
@@ -40,7 +40,7 @@ const ACTS=[
  ()=>{const n=near(SP.kick,2.4);if(!n)return null;return {hint:"공유 킥보드 타기 (1,500원)",run:()=>{
    const c=(P().classes||[]).find(c=>c.st==="todo");const q=(P().quests||[]).find(q=>!q.done&&q.target&&q.target.c);const tgt=c?c.b:(q?q.target:null);
    card("🛴 공유 킥보드","1분 150원, 헬멧 필수(라고 쓰여 있다)",`<p>${tgt?`<b>${E(tgt.label||tgt.name)}</b> 앞까지 달릴까요?`:"딱히 갈 곳이 없어요. 한 바퀴만 돌아볼까요?"}</p><p class="note">관악의 언덕은 킥보드에게도 가혹하다.</p>`);
-   G.act(tgt?"출발 (약 4분)":"한 바퀴 (5분)",()=>{if(P().pay<1500){done("잔액 부족");return;}pay(-1500);cnt("kick");
+   G.act(tgt?"출발 (약 4분)":"한 바퀴 (5분)",()=>{if(P().pay<Cheat.need(1500)){done("잔액 부족");return;}pay(-1500);cnt("kick");
      if(Math.random()<0.12){st(-10);G.skipMinutes(3);done("과속방지턱에서 휘청! 체력 −10. 걸어가는 게 나을 뻔");return;}
      if(tgt){const d=G.NODES[tgt.door]||tgt.c;const f=G.freeSpot?G.freeSpot(d[0],d[1],tgt.c[0],tgt.c[1]):d;P().x=f[0];P().z=f[1];G.skipMinutes(4);done("슝! "+(tgt.label||tgt.name)+" 도착");}else{G.skipMinutes(5);st(5);done("바람이 시원하다. 체력 +5");}
      xp(3);milestone("kick",5,"관악 킥라니","킥보드 마스터");},true);G.act("안 탄다",()=>G.closeCard());}};},

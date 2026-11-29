@@ -152,7 +152,7 @@ function balanceGate(o){try{const B=window.Balance;if(B&&typeof B.gate==="functi
 function shareStart(){const P=G.P;if(isPres()){st.share={t0:G.t,bill:G.t,fare:0,free:true};return true;}
   if(st.coolUntil&&G.t<st.coolUntil){toast(`🔋 공유 킥보드 충전 중, ${Math.ceil(st.coolUntil-G.t)}분 뒤에 탈 수 있어요`);return false;}
   const per=Math.round(SHARE.perMin*(nightNow()?SHARE.night:1));const need=SHARE.unlock+per;
-  if(P.pay<need){toast(`관악페이가 모자라요, 잠금 해제 ${SHARE.unlock}원 + 1분 ${per}원`);return false;}
+  if(P.pay<Cheat.need(need)){toast(`관악페이가 모자라요, 잠금 해제 ${SHARE.unlock}원 + 1분 ${per}원`);return false;}
   const g=balanceGate({unlock:SHARE.unlock,perMin:per,battery:SHARE.battery,pay:P.pay});if(!g.ok){toast(g.msg);return false;}
   payMoney(SHARE.unlock);st.share={t0:G.t,bill:G.t,fare:SHARE.unlock,per};
   if(!S.helmet){S.helmet=true;save();try{G.cardOpen("🪖 헬멧 착용!","공유 킥보드 첫 탑승",`<p>안전 운행하세요. 헬멧을 꼭 쓰고, 사람 많은 길에서는 천천히. 사람과 부딪히면 속도가 줄어요.</p><p class="note">요금: 잠금 해제 ${SHARE.unlock}원 + 게임 1분당 ${SHARE.perMin}원 (밤 22~04시 할증 20%), 배터리 게임 ${SHARE.battery}분, 다 쓰면 ${SHARE.cool}분 충전, 건물 안, 계단, 잔디 위는 못 타요, <kbd>B</kbd>로 반납</p>`);G.act("헬멧 썼어요!",G.closeCard,true);}catch(_){}}
@@ -162,7 +162,7 @@ function shareEnd(why){const sh=st.share;st.share=null;if(!sh)return;const mins=
 function shareTick(blocked){const sh=st.share;if(!sh)return;
   if(blocked){st.ride=false;shareEnd(G.P.inside?"건물에 들어가서":"탈것을 바꿔서");syncBtns();return;}
   if(sh.free)return;
-  while(G.t-sh.bill>=1){sh.bill+=1;const per=Math.round(SHARE.perMin*(nightNow()?SHARE.night:1));if(G.P.pay<per){st.ride=false;shareEnd("잔액 부족");syncBtns();return;}payMoney(per);sh.fare+=per;}
+  while(G.t-sh.bill>=1){sh.bill+=1;const per=Math.round(SHARE.perMin*(nightNow()?SHARE.night:1));if(G.P.pay<Cheat.need(per)){st.ride=false;shareEnd("잔액 부족");syncBtns();return;}payMoney(per);sh.fare+=per;}
   if(G.t-sh.t0>=SHARE.battery){st.ride=false;st.coolUntil=G.t+SHARE.cool;shareEnd("배터리 바닥");toast(`🔋 배터리가 다 됐어요. ${SHARE.cool}분 충전 뒤에 다시 탈 수 있어요`);syncBtns();}}
 function scooterState(){const sh=st.share,t=G?G.t:0;const pres=isPres();return {on:!!(st.ride&&VEH[S.vehicle].share),riding:riding()&&VEH[S.vehicle].share,president:pres,
   battery:sh?(sh.free?1:Math.max(0,1-(t-sh.t0)/SHARE.battery)):1,minsLeft:sh?(sh.free?Infinity:Math.max(0,SHARE.battery-(t-sh.t0))):SHARE.battery,fare:sh?sh.fare:0,

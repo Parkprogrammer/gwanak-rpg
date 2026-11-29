@@ -73,7 +73,7 @@ let G=null;
 const D={on:false,id:null,spec:null,x:0,z:0,yaw:0,v:0,steer:0,mesh:null,pitch:0,roll:0,stallT:0,nextStall:40,fuelAcc:0,kmAcc:0,smokeT:0,msg:{}};
 let PARK=null;   // {id,x,z,yaw,t0,ticket}
 const toast=t=>{try{G.toast(t);}catch(_){}};
-const isPres=()=>{try{return !!(window.President&&President.on)||(window.__rpg&&__rpg.role)==="president";}catch(_){return false;}};
+const isPres=()=>{try{return !!(window.President&&President.on)||(window.__rpg&&__rpg.role)==="president"||!!(window.Cheat&&Cheat.free);}catch(_){return false;}};   // 총장, 치트(혼자 하기): 돈 안 냄
 const started=()=>{try{return !!(window.__rpg&&__rpg.started);}catch(_){return false;}};
 const day=()=>{try{return G.dayIdx();}catch(_){return 0;}};
 const owned=()=>Object.keys(S.own).filter(k=>CAT[k]);
@@ -192,7 +192,7 @@ function upkeepTick(){if(!started())return;const d=day();if(S.upDay<0){S.upDay=d
   const sum=o.reduce((a,k)=>a+CAT[k].upkeep,0);const got=payUpTo(sum);
   toast(got<sum?`🧾 탈것 보험, 주차 정기권 ${won(sum)} 중 ${won(got)}만 냈어요. 돈을 모으거나 탈것을 팔아 보세요`:`🧾 탈것 유지비 −${won(sum)} (보험, 주차 정기권 ${o.length}대)`);}
 function fuelTick(m){D.kmAcc+=m;if(S.own[D.id])S.own[D.id].km=(S.own[D.id].km||0)+m/1000;D.fuelAcc+=m;if(D.fuelAcc>=1000){D.fuelAcc-=1000;if(!isPres()){const f=D.spec.fuel;if(!payN(f)){say1("fuel","⛽ 주유비가 없어요! 돈을 벌 때까지 느리게만 갈 수 있어요",15000);D.noFuel=true;}else D.noFuel=false;}}}
-function resale(id){const s=CAT[id],o=S.own[id];if(!o)return 0;if(id==="sadalla")return 1000;const days=Math.max(0,day()-(o.at||0)),km=o.km||0;
+function resale(id){const s=CAT[id],o=S.own[id];if(!o)return 0;if(id==="sadalla")return 1000;if(o.cheat)return 0;const days=Math.max(0,day()-(o.at||0)),km=o.km||0;
   return Math.round(s.price*Math.max(0.3,0.7-0.01*days-0.004*km)/1000)*1000;}
 
 /* ───────── 구매, 판매 (클라이언트 잔액 검증, 중복 구매 막기) ───────── */
@@ -203,7 +203,7 @@ function buy(id,opt){opt=opt||{};const s=CAT[id];if(!s||busy)return false;if(s.h
   busy=true;try{const P=G.P,price=isPres()?0:s.price,before=P.pay;
     if(!(typeof before==="number"&&isFinite(before))||before<price){toast(`관악페이가 모자라요 (${won(price)} 필요, 가진 돈 ${won(Math.max(0,before))})`);return false;}
     if(price>0){P.pay=before-price;if(Math.abs(P.pay-(before-price))>0.5){P.pay=before;toast("결제에 실패했어요");return false;}}
-    S.own[id]={at:day(),km:0,paid:price};if(id==="sadalla")S.sadalla=true;S.sel=id;
+    S.own[id]={at:day(),km:0,paid:price};if(window.Cheat&&Cheat.free)S.own[id].cheat=1;if(id==="sadalla")S.sadalla=true;S.sel=id;
     try{G.markSide&&G.markSide();}catch(_){}try{G.badge&&G.badge("veh-"+id,`${s.icon} ${s.name} 오너`);}catch(_){}
     saveSoon();return true;}finally{busy=false;}}
 function sell(id){const s=CAT[id];if(!s||!S.own[id]||busy)return false;busy=true;try{if(D.on&&D.id===id)dismount(true);if(PARK&&PARK.id===id)dropPark();

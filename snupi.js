@@ -103,7 +103,7 @@ function office(b,force){const s=force||officeState();
   const btns=[];
   if(s==="in"||s==="lit")btns.push(["✊ 똑똑, 노크한다",()=>meet(b),true]);
   if(s==="meeting")btns.push(["회의가 끝날 때까지 기다린다 (20분)",()=>{G.skipMinutes(20);if(rr()<0.55){G.toast("문이 열리고 사람들이 우르르 나온다");office(b,"in");}else{G.toast("회의가 길어진다. 안에서 '하나만 더'라는 말이 세 번째 들린다");office(b);}},true]);
-  if(s==="lit"||s==="dark")btns.push(["노크하지 않고 문 앞에 캔커피를 두고 간다 (1,200원)",()=>{if(G.P.pay<1200){G.toast("관악페이가 모자라요");return;}if(once("canCoffee")){G.P.pay-=1200;G.P.rep+=1;xp(5,"응원");}G.toast("조용히 캔커피를 두고 왔다. 인맥 +1");floor5(b);},true]);
+  if(s==="lit"||s==="dark")btns.push(["노크하지 않고 문 앞에 캔커피를 두고 간다 (1,200원)",()=>{if(G.P.pay<Cheat.need(1200)){G.toast("관악페이가 모자라요");return;}if(once("canCoffee")){G.P.pay-=1200;G.P.rep+=1;xp(5,"응원");}G.toast("조용히 캔커피를 두고 왔다. 인맥 +1");floor5(b);},true]);
   btns.push(["🔎 문패를 자세히 본다",()=>{found("office");card("509호","문패",plate(slide)+`<p>문패 아래 손바닥만 한 스티커: <b>From Agentic to Physical Intelligence</b>. 그 옆에 누군가 볼펜으로 작게 <b>π</b>를 그려 놓았다.</p><p class="note">화면 속에서 일하는 AI 에이전트에서, 현실에서 몸을 움직이는 AI까지. 이 층 사람들의 좌우명인 듯하다.</p>`,[["뒤로",()=>office(b),true]]);xp(3);}]);
   btns.push(["복도로",()=>floor5(b)]);
   card("509호","교수연구실",plate(slide)+`<p>${txt}</p>`,btns);}

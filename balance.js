@@ -93,7 +93,7 @@ function rollover(){const d=dayNow();if(S.day===null){S.day=d;return;}if(d===S.d
 /* ── 생활비(돈 소모처) ── */
 const LIVING={student:6000,grad:5000,prof:0,staff:3000,hiker:2000,driver:3000,cat:0,cook:3000,rider:4000,guard:3000,duck:0,exchange:6000,gosi:7000,alum:0,visitor:0,resident:0,pungsu:2000,president:0};
 const LIVING_WHY={student:"기숙사비, 통신비, 생필품",grad:"연구실 야식, 통신비",staff:"출퇴근 교통비",hiker:"등산로 입구 김밥",driver:"작업복 세탁",cook:"위생복 세탁",rider:"오토바이 기름값, 보험",guard:"야간 간식",exchange:"통신비, 생필품",gosi:"독서실, 컵밥",pungsu:"부적 종이"};
-function living(d){if(isPres()||!R||!R.started)return;if(d<1||S.living>=d)return;S.living=d;const role=R.role;const c=LIVING[role]==null?3000:LIVING[role];if(!c)return;
+function living(d){if(isPres()||(window.Cheat&&Cheat.free)||!R||!R.started)return;if(d<1||S.living>=d)return;S.living=d;const role=R.role;const c=LIVING[role]==null?3000:LIVING[role];if(!c)return;
   const P=G.P;bypass++;try{if(P.pay>=c){P.pay-=c;spend("living",c);note("living",`🧾 생활비 −${c.toLocaleString()}원 (${LIVING_WHY[role]||"생활비"})`,0);}
     else{const had=Math.max(0,P.pay);P.pay=0;spend("living",had);P.st=Math.max(0,P.st-10);note("living",`🧾 생활비가 모자라 끼니를 줄였다 (−${had.toLocaleString()}원, 체력 −10). 의뢰, 알바로 벌어 두세요`,0);}}finally{bypass--;}}
 function spend(k,n){S.spent[k]=(S.spent[k]||0)+n;}
@@ -167,6 +167,7 @@ function inRestore(){if(bypass>0)return true;try{return RESTORE_RE.test(new Erro
 function hook(obj,prop,cur,filter){if(!obj)return false;const d=Object.getOwnPropertyDescriptor(obj,prop);if(d&&d.get&&d.get.__bal)return true;
   let v=obj[prop];const get=()=>v;get.__bal=1;
   Object.defineProperty(obj,prop,{configurable:true,enumerable:true,get,set(nv){
+    if(cur==="money"&&typeof nv==="number"&&typeof v==="number"&&nv<v&&window.Cheat&&Cheat.free&&!inRestore())return;   // 치트(혼자 하기 전용): 돈이 줄지 않는다
     if(typeof nv!=="number"||typeof v!=="number"||!(nv>v)||!isFinite(nv)){if(typeof nv==="number"&&typeof v==="number"&&nv<v&&cur==="money"&&!inRestoreCheap())spend(tok?norm(tok.title||tok.label):"etc",v-nv);v=nv;return;}
     if(bypass>0||isPres()){v=nv;return;}
     const delta=nv-v;const c=ctxFor(cur);if(filter&&!filter(c)){v=nv;return;}

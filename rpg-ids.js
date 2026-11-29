@@ -218,9 +218,9 @@ JOB.alum={
       ["지나가는 후배를 붙잡고 들려준다",()=>{s.latte=cl(s.latte+18,0,100);A.xp(14,"추억");G.P.rep+=1;return `"아… 네, 선배님." 라떼 게이지 ${Math.round(s.latte)}. 인맥 +1`;}]]);
      if(s.memo.length===MEMO.length)try{X._story.giveTitle("관악의 산증인");}catch(_){}return;}
    if(s.latte>=70&&rr()<0.02){s.latte-=25;G.P.rep=Math.max(0,G.P.rep-1);G.toast("후배들이 슬슬 자리를 피한다. 라떼가 너무 진했다 (인맥 −1)");}},
- talk(t){const s=js();if(/fresh|senior|grad|club/.test(t.arch)&&t._td!==G.dayIdx())G.act("🍚 밥 사주기 (−8,000원)",()=>{if(G.P.pay<8000)return G.toast("관악페이가 모자라요");t._td=G.dayIdx();G.P.pay-=8000;s.treat++;t.rel=(t.rel||0)+3;s.latte=cl(s.latte-6,0,100);A.xp(18,"밥약");
+ talk(t){const s=js();if(/fresh|senior|grad|club/.test(t.arch)&&t._td!==G.dayIdx())G.act("🍚 밥 사주기 (−8,000원)",()=>{if(G.P.pay<Cheat.need(8000))return G.toast("관악페이가 모자라요");t._td=G.dayIdx();G.P.pay-=8000;s.treat++;t.rel=(t.rel||0)+3;s.latte=cl(s.latte-6,0,100);A.xp(18,"밥약");
      $("cbody").innerHTML=`<p>"선배님 잘 먹겠습니다!" 밥을 먹는 동안은 묻는 말에만 대답했다. 그게 제일 좋은 선배라고 들었다.</p><p class="note">친밀도 +3, 라떼 게이지 ${Math.round(s.latte)}</p>`;$("cacts").innerHTML="";G.act("닫기",G.closeCard,true);A.renderUI();});},
- bcard(b){const s=js();if(b===G.SU)G.act("💝 천원의 식사에 기부 (10,000원)",()=>{if(G.P.pay<10000)return G.toast("관악페이가 모자라요");G.P.pay-=10000;s.donate+=10000;G.P.rep+=2;A.xp(15,"기부");G.toast("후배 열 명의 아침이 됐다. 인맥 +2");if(s.donate>=30000)G.badge("donor","천원의 식사 기부자");G.renderBuildingCard(b);});},
+ bcard(b){const s=js();if(b===G.SU)G.act("💝 천원의 식사에 기부 (10,000원)",()=>{if(G.P.pay<Cheat.need(10000))return G.toast("관악페이가 모자라요");G.P.pay-=10000;s.donate+=10000;G.P.rep+=2;A.xp(15,"기부");G.toast("후배 열 명의 아침이 됐다. 인맥 +2");if(s.donate>=30000)G.badge("donor","천원의 식사 기부자");G.renderBuildingCard(b);});},
  tip(){const s=js();const nx=MEMO.find(m=>!hasId(s.memo,m[0]));return (nx?`다음 추억의 장소: ${nx[1]}. `:"추억의 장소를 다 돌았어요. ")+`라떼 게이지 ${Math.round(s.latte||0)} (50 넘으면 주의).`;},
  rows(){const s=js();return [["추억",(s.memo||[]).length+"/"+MEMO.length],["밥 사주기",(s.treat||0)+"번"],["기부",won(s.donate||0)],["라떼",Math.round(s.latte||0)]];},
  goal(k){const s=js();return {memo:(s.memo||[]).length,treat:s.treat||0,donate:s.donate||0,latteLow:(s.memo||[]).length>=3&&(s.latte||0)<=50?1:0}[k];},

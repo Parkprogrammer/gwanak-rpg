@@ -378,10 +378,10 @@ function checkStage(n,m){const s=stage(m);if(s>(m.stageSeen|0)&&m.fear<4){m.stag
     try{if(s>=2&&G.badge)G.badge("friend"+s,s===2?"NPC 친구 사귀기":"NPC 단짝 만들기");}catch(e){}return up;}
   if(s<(m.stageSeen|0))m.stageSeen=s;return "";}
 function giftMenu(n,m){const d=G.dayIdx();G.cardOpen(n.name,"선물하기, "+header(n,m),`<p class="mind-line">${esc(T(n,m,"어? 저 주시려고요?","어? 나 주려고?"))}</p><p class="note">용돈 ${(G.P.pay|0).toLocaleString()}원${stage(m)>=2?`, 좋아하는 것: ${GIFTS.find(g=>g.id===m.love).label}`:""}${isBday(m)?", 오늘 생일!":""}</p>`);
-  for(const g of GIFTS){if(g.id==="letter"&&stage(m)<1)continue;if(g.price>(G.P.pay|0))continue;G.act(`${g.label}${g.price?` (${g.price.toLocaleString()}원)`:""}`,()=>giveGift(n,m,g));}
+  for(const g of GIFTS){if(g.id==="letter"&&stage(m)<1)continue;if(Cheat.need(g.price)>(G.P.pay|0))continue;G.act(`${g.label}${g.price?` (${g.price.toLocaleString()}원)`:""}`,()=>giveGift(n,m,g));}
   G.act("뒤로",()=>render(n,m,T(n,m,"뭐 다른 얘기 할까요?","다른 얘기 할까?")));}
 function giveGift(n,m,g){const d=G.dayIdx(),st=stage(m);if(m.giftDay===d){say2(n,m,T(n,m,"오늘 벌써 받았는데 또요? 마음만 받을게요, 고마워요.","오늘 벌써 받았는데 또? 마음만 받을게, 고마워."));G.markSide();return;}G.P.pay-=g.price;m.gifts++;
-  if(n.arch==="prof"&&g.id!=="letter"&&g.id!=="plant"){m.giftDay=d;m.aff+=1;remember(m,"gift",`${g.label} 선물을 사양한 것`,1);G.P.pay+=g.price;say2(n,m,"마음만 받을게요. 선물 대신 수업 시간에 질문 하나 해 주면 그게 제일 좋아요.");return;}
+  if(n.arch==="prof"&&g.id!=="letter"&&g.id!=="plant"){m.giftDay=d;m.aff+=1;remember(m,"gift",`${g.label} 선물을 사양한 것`,1);G.P.pay+=Cheat.cost(g.price);say2(n,m,"마음만 받을게요. 선물 대신 수업 시간에 질문 하나 해 주면 그게 제일 좋아요.");return;}
   if(m.giftDay===d){m.aff+=1;say2(n,m,T(n,m,"오늘 벌써 받았는데 또요? 마음만 받을게요, 고마워요.","오늘 벌써 받았는데 또? 마음만 받을게, 고마워."));G.markSide();return;}
   m.giftDay=d;const pref=g.id===m.love?"love":g.id===m.hate?"hate":(g.id==="letter"||g.id==="coffee"&&n.arch==="grad"||g.id==="choco")?"like":(hashId(n.id+g.id)%2?"like":"meh");
   let gain={love:7,like:4,meh:2,hate:0}[pref];const bd=isBday(m);if(bd)gain*=2;m.aff+=gain;m.mood=clamp(m.mood+gain*2-(pref==="hate"?4:0),0,100);m.stress=clamp(m.stress-gain,0,100);

@@ -191,7 +191,7 @@ function addHikeQuest(){const P=G.P;P.quests=P.quests.filter(q=>!(q.rpg&&q.kind=
   if(nx)P.quests.unshift({rpg:true,kind:"hike",type:"rpg",target:nx,title:`스탬프: ${nx.name}`,from:{name:"등산 수첩",rel:0},done:false});G.markSide();}
 
 /* ───────── 첫 화면: 역할 고르기 ───────── */
-function rolePicker(){G.cardOpen("관악 RPG","누구로 살아볼까요?, 2026년 3월 2일 개강",
+function rolePicker(){G.cardOpen("SNU Online","누구로 살아볼까요?, 2026년 3월 2일 개강",
   `<p>실제 관악캠퍼스 지도와 고도, 2026학년도 1학기 실제 강좌 위에서 한 주(7일)를 살아 봅니다. 역할마다 목표, 일정, 능력이 다르고, 레벨이 오르면 특성을 하나씩 고릅니다. 한 주가 끝나면 결산을 받고 다른 역할로 다시 도전할 수 있어요.</p><div class="roles" id="roleGrid"></div><p class="note">닫거나 E를 누르면 새내기로 시작합니다.</p>`);
   const grid=$("roleGrid");for(const k in ROLES){const ro=ROLES[k];if(!roleVisible(k))continue;const b=document.createElement("button");b.type="button";b.dataset.role=k;
     b.innerHTML=`<b>${ro.icon} ${E(ro.name)}</b><br><small>${E(ro.pitch)}</small>`;b.onclick=()=>chooseRole(k);grid.appendChild(b);}
@@ -472,7 +472,7 @@ function weekEnd(){const ro=roleOf();const g=goalsDone();const grade=g>=1?"A+":g
   if(R.role==="student")story=`학점 ${G.P.gpa.toFixed(2)}, 출석 ${R.cnt.attend}회, ${R.club||"동아리 없음"}.`;
   if(!story&&ro.weekStory){try{story=ro.weekStory()||"";}catch(_){}}
   if(!story)story=X("weekStory")||"";
-  const text=`관악 RPG 1주차 결산\n${ro.name}, Lv ${R.lv}, 등급 ${grade}\n${story}`;
+  const text=`SNU Online 1주차 결산\n${ro.name}, Lv ${R.lv}, 등급 ${grade}\n${story}`;
   G.cardOpen("1주차 결산, 등급 "+grade,ro.icon+" "+ro.name,`<p>${E(story)}</p><ul>${ro.goals.map(([k,l,n])=>`<li>${goalVal(k)>=n?"✅":"⬜"} ${E(l)} ${Math.min(goalVal(k),n).toLocaleString()}/${n.toLocaleString()}</li>`).join("")}</ul><p class="note">다른 역할로 다시 살아 보면 같은 캠퍼스가 전혀 다르게 보여요.</p>`);
   G.act("다른 신분으로 살아 보기",()=>{G.closeCard();(RPG._.rolePicker||rolePicker)();},true);G.act("결과 복사",()=>{try{navigator.clipboard.writeText(text).then(()=>G.toast("복사했어요"),()=>G.toast("복사가 막혀 있어요"));}catch(_){G.toast("복사가 막혀 있어요");}});G.act("계속 둘러보기",G.closeCard);}
 

@@ -1,9 +1,9 @@
-// 관악 생활(campus-life.js) + 전설 20집 빠른 검사 (node만): JSON, 장소가 실제 캠퍼스 자료에 있는지, 이스터에그 연결, 영어 사전 빠짐, 가운뎃점.
+// 관악 생활(campus-life.js) + 전설 특별판 빠른 검사 (node만): JSON, 장소가 실제 캠퍼스 자료에 있는지, 이스터에그 연결, 영어 사전 빠짐, 가운뎃점.
 // 실행: node tests/campuslifenode.js   (브라우저 검사는 tests/campuslifetest.js)
 const fs=require('fs'),path=require('path');const R=path.resolve(__dirname,'..');
 const res=[];const ok=(n,c,i='')=>res.push([c?'PASS':'FAIL',n,i]);
-const D=JSON.parse(fs.readFileSync(R+'/campus-life.json','utf8'));const P=JSON.parse(fs.readFileSync(R+'/legends/p20-campus-ghosts.json','utf8'));
-const idx=JSON.parse(fs.readFileSync(R+'/legends/index.json','utf8'));ok('index.json에 p20',idx.packs.includes('p20-campus-ghosts.json'));
+const D=JSON.parse(fs.readFileSync(R+'/campus-life.json','utf8'));const P=JSON.parse(fs.readFileSync(R+'/legends/clife-campus-ghosts.json','utf8'));
+const idx=JSON.parse(fs.readFileSync(R+'/legends/index.json','utf8'));ok('index.json에 괴담 팩',idx.packs.includes('clife-campus-ghosts.json'));
 ok('index.html에 campus-life.js',fs.readFileSync(R+'/index.html','utf8').includes('<script src="campus-life.js">'));
 const C=JSON.parse(fs.readFileSync(R+'/campus.json','utf8'));const dongs=new Set(C.b.map(b=>b.d).filter(Boolean)),areas=new Set(C.a.map(a=>a.n));
 const HIKE=['entry','dulle','yaksu','jaun','pagoda','camp','top'],KEYS=['LIB','SU','ADMIN','GATE','BUDLE','JAHA'];
@@ -20,7 +20,7 @@ for(const m of D.emotes){if(!good(m.at))bad.push('emo '+m.egg);if(!eggIds.has(m.
 ok('장소, 연결이 모두 실제로 있음',bad.length===0,bad.join(','));
 const ids=[...D.incidents.map(d=>d.id),...D.npcs.map(n=>n.id),...P.apparitions.map(a=>a.id),...P.legends.map(l=>l.id),...P.eggs.map(g=>g.id)];ok('id 겹침 없음',new Set(ids).size===ids.length);
 // 다른 팩과 id 겹침
-const other=new Set();for(const f of idx.packs.filter(f=>f!=='p20-campus-ghosts.json')){const p=JSON.parse(fs.readFileSync(R+'/legends/'+f,'utf8'));for(const k of ['legends','apparitions','eggs'])for(const x of p[k]||[])other.add(x.id);}
+const other=new Set();for(const f of idx.packs.filter(f=>f!=='clife-campus-ghosts.json')){const p=JSON.parse(fs.readFileSync(R+'/legends/'+f,'utf8'));for(const k of ['legends','apparitions','eggs'])for(const x of p[k]||[])other.add(x.id);}
 ok('다른 팩과 id 겹침 없음',ids.every(i=>!other.has(i)));
 ok('개수: 괴담 15+, 사건 20+, NPC 10+, 이스터에그 10+, 희귀 3+',P.apparitions.length>=15&&D.incidents.filter(d=>d.cat==='사건').length>=20&&D.npcs.length>=10&&P.eggs.length>=10&&D.incidents.filter(d=>d.cat==='희귀').length>=3);
 ok('희귀는 하루 1%',D.incidents.filter(d=>d.cat==='희귀').every(d=>d.when.chance===0.01));

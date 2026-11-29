@@ -1,6 +1,6 @@
 /* 관악 생활 (campus-life.js, window.CampusLife) — 캠퍼스 곳곳의 작은 사건, 특별한 사람들, 숨은 재미.
    데이터는 campus-life.json(사건 incidents, 특별 NPC npcs, 숨은 방 rooms, 몸짓 이스터에그 emotes).
-   괴담(밤, 비, 새벽에만 보이는 현상), 괴담 퀘스트, 이스터에그 글은 전설 팩 legends/p20-campus-ghosts.json에 있고 legends.js가 띄운다.
+   괴담(밤, 비, 새벽에만 보이는 현상), 괴담 퀘스트, 이스터에그 글은 전설 팩 legends/clife-campus-ghosts.json에 있고 legends.js가 띄운다.
    장소와 조건은 legends.js 형식을 그대로 쓴다(Legends.place, Legends.cond, chance는 그날 하루 한 번 굴림).
    ── 하는 일 ──
    1) 사건: 조건이 맞고 플레이어 220m 안인 사건 중 가까운 것 최대 3개(휴대폰, 품질 낮음 2개)만 지도에 연출(작은 새 떼, 종이 날림, 사람 무리, 소품, 불빛, 무지개).
@@ -9,7 +9,7 @@
       모습은 ASSETS.makePerson(종류, 꾸미기) 재사용. 140m 안 가까운 5명만 그린다. 일정이 건물 안이면 숨고 건물 카드에 '찾아가기' 버튼.
       부탁 단계 목표는 P.quests(kind "clife")에 넣어 QuestNav가 길을 안내한다.
    3) 숨은 방 3곳(건물 카드 버튼), 몸짓 이스터에그 5개(Emote.play 감싸기) → Legends.egg(id).
-   4) 도감: 놀거리(🎐)의 '🏮 관악 생활 도감'. 인물, 괴담(p20 목격담과 괴담 퀘스트), 사건, 숨은 재미.
+   4) 도감: 놀거리(🎐)의 '🏮 관악 생활 도감'. 인물, 괴담(clife 목격담과 괴담 퀘스트), 사건, 숨은 재미.
    성능: 사건 판정 0.5초마다, 연출은 InstancedMesh 위주(사건 하나에 그리기 1~8번), 멀어지면 바로 dispose. NPC는 거리 안에서만 보인다.
    자동 테스트(navigator.webdriver)에서는 알림, 자동 카드 없이 조용히 진행(?clife=1이면 켬). ?clife=0 이면 아무것도 안 한다.
    규칙: 실존 인물 이름, 얼굴, 발언 금지(모두 가상 인물). 저장 localStorage "gwanak-clife-v1".
@@ -235,15 +235,15 @@ function bodyHTML(){const L=window.Legends;let h="";
       return `<div class="it ${met?"done":""}"><b>${E(def.emoji)} ${met?E(def.name):E(tr("??? 아직 못 만난 사람"))}</b><small>${met?E(def.bio):E(def.title)}</small>
        ${met?`<small>${E(tr("몇 시에 어디 있나"))}</small><small>${def.sched.map(e=>`${hh(e[0])}~${hh(e[1])} ${E(tr(placeLabel(e[2])))}${e[3]?" "+E(tr("(안)")):""}`).join("<br>")}</small>`:`<small>${E(fmt(tr("어디서 볼 수 있나: {s}"),tr(placeLabel(def.sched[0][2]))))}</small>`}
        ${qd?`<small>✅ ${E(tr("부탁 완료"))}: ${E(def.quest.name)}</small>`:qa?`<small>⏳ ${E(tr("부탁 진행 중"))}: ${E(def.quest.steps[S.q[def.id]].title)}</small>`:""}</div>`;}).join("")}</div>`;}
-  else if(tab==="ghost"){const aps=L?L.L.apparitions.filter(a=>a._pack==="p20"):[];const seen=a=>L&&Object.keys(L.S.seen).some(k=>k===a.id||k.indexOf(a.id+"@")===0);
-    const lgs=L?L.L.legends.filter(l=>l._pack==="p20"):[];
+  else if(tab==="ghost"){const aps=L?L.L.apparitions.filter(a=>a._pack==="clife"):[];const seen=a=>L&&Object.keys(L.S.seen).some(k=>k===a.id||k.indexOf(a.id+"@")===0);
+    const lgs=L?L.L.legends.filter(l=>l._pack==="clife"):[];
     h=`<div class="grid">${aps.map(a=>`<div class="it ${seen(a)?"done":""}"><b>👻 ${seen(a)?E(a.title):E(tr("??? 아직 못 본 괴담"))}</b><small>${seen(a)?E(a.txt):E(fmt(tr("귀띔: {s}"),tr(a.hint)))}</small><small>${E(tr(placeLabel(a.at)))}${L&&a.when&&L.whenText(a.when)?", "+E(L.whenText(a.when)):""}</small></div>`).join("")}</div>
      <h3>${E(tr("전설 도감의 괴담 퀘스트"))}</h3><div class="grid">${lgs.map(l=>`<div class="it ${L.S.done[l.id]?"done":""}"><b>${E(l.emoji)} ${E(l.name)}</b><small>${L.S.done[l.id]?E(tr("풀림")):E(tr("안 풀림"))}: ${E(l.teaser)}</small></div>`).join("")}</div>`;}
   else if(tab==="inc"){const row=d=>`<div class="it ${S.inc[d.id]?"done":""}"><b>${E(d.emoji)} ${S.inc[d.id]||d.cat!=="희귀"?E(d.name):E(tr("??? 아직 못 겪은 사건"))}</b><small>${E(tr(placeLabel(d.at)))}${L&&L.whenText(d.when)?", "+E(L.whenText(d.when)):""}</small>${S.inc[d.id]?`<small>${E(fmt2("겪은 횟수 {#}",S.inc[d.id]))}</small>`:""}</div>`;
     h=`<div class="grid">${D.incidents.filter(d=>d.cat!=="희귀").map(row).join("")}</div><h3>${E(tr("희귀 사건"))}</h3><p class="note">${E(tr("하루 1% 확률. 운이 좋으면 마주친다."))}</p><div class="grid">${D.incidents.filter(d=>d.cat==="희귀").map(row).join("")}</div>`;}
-  else{const gs=L?L.L.eggs.filter(g=>g._pack==="p20"):[];h=`<h3>${E(tr("숨은 방과 몸짓"))}</h3><div class="grid">${gs.map(g=>{const f=L.S.eggs[g.id];return `<div class="it ${f?"done":""}"><b>🥚 ${f?E(g.name):"???"}</b><small>${f?E(g.txt):E(fmt(tr("귀띔: {s}"),tr(g.hint)))}</small></div>`;}).join("")}</div>`;}
+  else{const gs=L?L.L.eggs.filter(g=>g._pack==="clife"):[];h=`<h3>${E(tr("숨은 방과 몸짓"))}</h3><div class="grid">${gs.map(g=>{const f=L.S.eggs[g.id];return `<div class="it ${f?"done":""}"><b>🥚 ${f?E(g.name):"???"}</b><small>${f?E(g.txt):E(fmt(tr("귀띔: {s}"),tr(g.hint)))}</small></div>`;}).join("")}</div>`;}
   return h;}
-function counts(){const L=window.Legends;const aps=L?L.L.apparitions.filter(a=>a._pack==="p20"):[],gs=L?L.L.eggs.filter(g=>g._pack==="p20"):[];
+function counts(){const L=window.Legends;const aps=L?L.L.apparitions.filter(a=>a._pack==="clife"):[],gs=L?L.L.eggs.filter(g=>g._pack==="clife"):[];
   return [Object.keys(S.met).length,D.npcs.length,aps.filter(a=>Object.keys(L.S.seen).some(k=>k===a.id||k.indexOf(a.id+"@")===0)).length,aps.length,Object.keys(S.inc).length,D.incidents.length,gs.filter(g=>L.S.eggs[g.id]).length,gs.length];}
 function render(){const el=$("cl-pp");if(!el)return;const c=counts();let s="만난 인물 {#}/{#}, 본 괴담 {#}/{#}, 겪은 사건 {#}/{#}, 숨은 재미 {#}/{#}";for(const v of c)s=s.replace("{#}",String(v));
   el.innerHTML=`<div class="box"><button type="button" class="x">${E(tr("닫기"))}</button><h2>${E(tr("🏮 관악 생활 도감"))}</h2><small style="color:var(--muted)">${E(tr("캠퍼스를 걷다 보면 특별한 사람을 만나고, 밤과 비와 새벽엔 괴담이 보이고, 곳곳에서 작은 사건이 일어나요."))}</small>

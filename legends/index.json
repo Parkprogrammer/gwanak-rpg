@@ -20,10 +20,7 @@
   "p17-eaves-and-underlines.json",
   "p18-solbat-and-lost-eateries.json",
   "p19-letters-and-dorazi.json",
-<<<<<<< HEAD
-  "p20-dejawa-and-famous-items.json"
-=======
-  "p20-campus-ghosts.json"
->>>>>>> 98f5261 (관악 생활: 캠퍼스 괴담 18개, 지도 위 작은 사건 32개, 가상 특별 NPC 12명, 숨은 재미 12개)
+  "p20-dejawa-and-famous-items.json",
+  "clife-campus-ghosts.json"
  ]
 }

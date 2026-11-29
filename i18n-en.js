@@ -17764,7 +17764,7 @@ Object.assign(window.I18N_EN,{
 "생활관 건조기가 새벽 3시에 혼자 돈다는 얘기 들었어?":"Heard the dorm dryer runs by itself at 3 a.m.?",
 "비 오는데 사회대 앞 웅덩이 하나만 하늘이 맑대":"It's raining, but one puddle outside Social Sciences shows a clear sky.",
 "비 오는 밤엔 버들골에 안 젖는 동그라미가 생긴대":"On rainy nights a dry circle shows up at Beodeulgol.",
-"관악 전설 20집: 캠퍼스 괴담 산책":"Gwanak Legends 20: A Walk Through Campus Ghost Stories",
+"관악 전설 특별판: 캠퍼스 괴담 산책":"Gwanak Legends Special: A Walk Through Campus Ghost Stories",
 "밤, 비, 새벽에만 보이는 가벼운 괴담 18개(공대폭포의 거꾸로 물소리, 7.5층 버튼, 하루 늦은 자하연 등), 괴담을 따라가는 전설 4개, 숨은 행동과 숨은 방 이스터에그 12개. 모두 지어낸 이야기.":"18 light ghost stories you only see at night, in rain, or at dawn (the backwards waterfall, the 7.5 button, Jahayeon one day late and more), 4 legends that follow them, and 12 easter eggs from hidden actions and hidden rooms. All made up.",
 "희귀":"Rare",
 "비둘기 떼 습격":"Pigeon Raid",

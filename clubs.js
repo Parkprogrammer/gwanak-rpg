@@ -48,6 +48,7 @@ const bld=re=>G.NAMED.find(b=>re.test(b.name))||null;
 function place(k){switch(k){
   case "SU":return G.SU;case "gym":return bld(/^체육관/)||G.SU;case "eng":return bld(/\(301\)/)||bld(/301/)||G.SU;
   case "field":return areaPt("대운동장",110)||G.SU;case "budle":return areaPt("버들골",80)||G.SU;case "jaha":return areaPt("자하연",40)||G.SU;
+  case "pungsan":return (window.Pungsan&&Pungsan.ready&&Pungsan.venue())||areaPt("버들골",80)||G.SU;// 공연 단계는 풍산마당 무대(pungsan.js)
   case "gate":return {c:[G.GATE[0],G.GATE[1]],top:G.hAt(G.GATE[0],G.GATE[1])-6,label:"정문",point:true,r:35};}return G.SU;}
 const isBld=t=>!!t&&!t.point;
 const placeName=k=>{const t=place(k);return isBld(t)?bn(t):t.label;};

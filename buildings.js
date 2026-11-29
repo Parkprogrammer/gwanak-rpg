@@ -378,6 +378,7 @@ function run(G){
   const FMATS={};let nFac=0;
   const NODES=G.NODES||[];let nEnt=0,nRoof=0,nFix=0,nLm=0,nFail=0;const fixed=[];
   for(const b of B){
+    if(b.name==="버들골 풍산마당"&&!(window.Pungsan&&Pungsan.off))continue;// pungsan.js 가 원형극장·금속 셸로 따로 짓는다
     try{
       const pO=clean(b.p);if(pO.length<3)continue;let p=pO;
       const lm=b.dong&&LANDMARK[b.dong];

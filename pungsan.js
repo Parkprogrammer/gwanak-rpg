@@ -1,0 +1,241 @@
+/* 버들골 풍산마당 (pungsan.js) — 풍산마당 에셋 스레드, 2026-11-29
+   campus.json 의 건물 "버들골 풍산마당"(OSM 외곽선, 원래는 높이 15.8m 상자)을 실제 모양에 가까운 야외 원형극장으로 다시 짓는다.
+   - 모양 근거: 사용자가 보낸 사진(참고만, 텍스처로 쓰지 않음)과 OSM 외곽선, 주변 도로. 모두 코드로 만든 절차 지오메트리(외부 모델, Higgsfield 0).
+     ,  반원 계단 객석 13단(밝은 화강석) + 맨 위 산책 단 + 뒤 잔디 둔덕, 통로 자리마다 작은 블록 디딤, 무대 앞 붉은 벽돌 띠.
+     ,  무대 쪽 금속 셸: 객석 서쪽 뒤를 따라 낮은 벽으로 뻗다가 무대 위에서 크게 솟아 휘어진 날개 캐노피가 되고, 동쪽에서 다리처럼 내려앉는다.
+       그 아래 아치 입구와 무대 뒤 유리벽 공간. 은회색 알루미늄 패널 격자는 256px 절차 텍스처, MeshStandard 금속(Render.envMap/scene.environment 반사).
+     ,  무대 원형 단, 회색 블록 포장 원형 광장, 가로등.
+   - 방향: 무대 셸은 북쪽(도로, 주차 쪽, 회전 교차로 (366,354) 방향), 객석은 남쪽 버들골 잔디 쪽으로 오른다.
+   - 지형: 지형 격자를 건드리지 않는다(이 파일은 본문 뒤에 붙어 campus.json 을 다듬을 수 없음). 광장 높이 Y0 = 광장 안 지면 최고점 +6cm,
+     광장, 단 둘레엔 지면 아래까지 내려가는 치마벽, 객석은 Y0 위에 쌓은 덩어리 + 바깥 잔디 둔덕이 지면까지 내려가 언덕에 묻힌 모양.
+     걷는 높이: Roads.lift 를 감싸 광장, 무대, 객석 단, 둔덕 위에서 사람이 그 면을 딛게 한다(밖은 원래 값 그대로).
+   - 충돌, 길찾기: 건물 객체(b)는 그대로 두고(이름표, 문, 건물 카드, 부수기 유지) b.p 를 셸 바닥 띠(낮은 벽 + 무대 뒤 공간)로 바꾼다.
+     객석, 광장은 걸어 들어갈 수 있다. b.mesh 는 셸 메시로 바꿔 쓴다(그리기 호출 1개 재사용).
+   - 그리기 호출: 셸(b.mesh) 1 + 석재, 잔디, 가로등 기둥 1 + 등 머리 1 + 무대 조명 빛줄기 1(켜질 때만) = 3~4. 450m(휴대폰 300m) 밖이면 셸만 남김.
+   - 재미: 객석에서 E → 앉아 쉬기(체력), 조명이 켜져 있으면 공연 보기. 축제(npc-mind 봄 축제) 17시 이후나 매일 저녁 18:30~22:30 무대 조명.
+     clubs.js 의 공연 단계(at:"pungsan")가 이 무대를 쓴다(Pungsan.venue()).
+   - 다른 스레드와의 경계: 버들골 공원 디테일(real-details.js)은 풍산마당 반경 36m(Pungsan.zone) 안에 물건을 두지 않는다.
+   - ?pungsan=0 이면 아무것도 안 한다(원래 상자 건물 그대로, 단 buildings.js 도 이름으로 건너뛰므로 원래 index.html 상자).
+   API: window.Pungsan = { ready, O, Y0, zone:{x,z,r}, surf(x,z), venue(), lit(), show(on), stats } */
+(function(){
+"use strict";
+const T=window.THREE;if(!T)return;
+const QS=new URLSearchParams(location.search);
+const NAME="버들골 풍산마당";
+const API=window.Pungsan={ready:false,off:QS.get("pungsan")==="0",stats:{},zone:{x:395.5,z:393,r:36}};
+if(API.off)return;
+const MOBILE=innerWidth<760||/Mobi|Android/i.test(navigator.userAgent||"");
+const D2R=Math.PI/180,PI=Math.PI,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+
+/* ───────── 배치 (campus.json 미터 좌표: x 동쪽, z 남쪽) ─────────
+   O = 무대 광장 중심. 각 θ 는 +z(남쪽, 객석 가운데)에서 +x(동쪽) 쪽으로 잰다. θ=180° 는 북쪽(무대 뒤, 도로 쪽). */
+const O=[395.5,393],ROT=0;
+const dir=t=>[Math.sin(t+ROT),Math.cos(t+ROT)];
+const at=(t,r)=>{const d=dir(t);return [O[0]+d[0]*r,O[1]+d[1]*r];};
+const wrapA=a=>{while(a>PI)a-=2*PI;while(a<=-PI)a+=2*PI;return a;};
+const polar=(x,z)=>{const dx=x-O[0],dz=z-O[1];return [Math.hypot(dx,dz),wrapA(Math.atan2(dx,dz)-ROT)];};
+const R0=12.6,ROWS=13,RD=0.95,RISE=0.42,RW=R0+ROWS*RD,RT=RW+2.25,RB=RT+7,TH=105*D2R;
+const plazaR=t=>{const a=Math.abs(t);return a<=TH?R0:a>=125*D2R?17:lerp(R0,17,(a-TH)/(20*D2R));};
+const SC=at(PI,1.5),SR=6.5,SH=0.5;// 무대 원형 단
+// 셸 등뼈: [θ°, 바닥 반지름, 높이, 안쪽으로 내민 길이]. 서쪽 낮은 벽 → 무대 위 날개 → 동쪽 다리
+const SPINE=[[-58,RT+1.3,1.2,0],[-92,RT+1.2,1.5,0.15],[-122,RT-1.2,2.1,0.5],[-148,21,3.8,1.8],[-166,17.2,6.8,4.8],[180,15.6,9.6,8.2],[160,15,8.9,7.2],[142,13.6,5.2,3.2],[129,12.8,1.7,0.8],[121,12.5,0.35,0.1]];
+
+/* ───────── 작은 절차 텍스처 (256px 캔버스 2장) ───────── */
+function cv(n){const c=document.createElement("canvas");c.width=c.height=n;return [c,c.getContext("2d")];}
+let sd=7;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+function stoneTex(){const [c,g]=cv(256);g.fillStyle="#ffffff";g.fillRect(0,0,256,256);
+  for(let i=0;i<5200;i++){const v=rnd();g.fillStyle=v<0.5?`rgba(40,40,40,${0.05+rnd()*0.08})`:`rgba(255,255,255,${0.2*rnd()})`;g.fillRect(rnd()*256,rnd()*256,1+rnd()*2,1+rnd()*2);}
+  for(let by=0;by<4;by++)for(let bx=0;bx<4;bx++){g.fillStyle=`rgba(0,0,0,${rnd()*0.06})`;g.fillRect(bx*64,by*64,64,64);}
+  g.fillStyle="rgba(60,60,60,0.55)";for(let k=0;k<4;k++){g.fillRect(k*64,0,2,256);g.fillRect(0,k*64,256,2);}
+  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
+function panelTex(){const [c,g]=cv(256);// 4×4 패널, 이음줄 + 패널마다 미세한 색 차
+  for(let py=0;py<4;py++)for(let px=0;px<4;px++){const k=214+Math.floor(rnd()*22);g.fillStyle=`rgb(${k},${k+2},${k+5})`;g.fillRect(px*64,py*64,64,64);
+    const gr=g.createLinearGradient(px*64,py*64,px*64+64,py*64+64);gr.addColorStop(0,"rgba(255,255,255,0.10)");gr.addColorStop(1,"rgba(0,0,0,0.07)");g.fillStyle=gr;g.fillRect(px*64,py*64,64,64);}
+  g.fillStyle="rgba(70,76,84,0.85)";for(let k=0;k<4;k++){g.fillRect(k*64,0,2,256);g.fillRect(0,k*64,256,2);}
+  g.fillStyle="rgba(255,255,255,0.35)";for(let k=0;k<4;k++){g.fillRect(k*64+2,0,1,256);g.fillRect(0,k*64+2,256,1);}
+  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
+
+/* ───────── 지오메트리 누적기 ───────── */
+function Acc(){return {p:[],u:[],c:[],i:null};}
+const col=h=>{const c=new T.Color(h);return [c.r,c.g,c.b];};
+function tri(A,a,b,c,ua,ub,uc,k){A.p.push(...a,...b,...c);A.u.push(...ua,...ub,...uc);for(let n=0;n<3;n++)A.c.push(...(Array.isArray(k[0])?k[n]:k));}
+// 사각형 a-b-c-d(둘레 순서). 뒤집힌 면도 DoubleSide 라 보인다
+function quad(A,a,b,c,d,ua,ub,uc,ud,k){tri(A,a,b,c,ua,ub,uc,k);tri(A,a,c,d,ua,uc,ud,k);}
+function toGeo(A,flat){const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(A.p,3));g.setAttribute("uv",new T.Float32BufferAttribute(A.u,2));g.setAttribute("color",new T.Float32BufferAttribute(A.c,3));
+  if(A.i)g.setIndex(A.i);g.computeVertexNormals();g.computeBoundingSphere();return g;}
+// 상자(바닥 없음): 중심 x,z, 아래 y0, 크기 w(가로), d(깊이), h, 회전 ry
+function box(A,x,y0,z,w,d,h,ry,k,us){const c=Math.cos(ry),s=Math.sin(ry);const P=(lx,lz,y)=>[x+lx*c+lz*s,y,z-lx*s+lz*c];us=us||1.6;
+  const hw=w/2,hd=d/2,y1=y0+h;const cs=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]];
+  for(let i=0;i<4;i++){const a=cs[i],b=cs[(i+1)%4];const L=Math.hypot(b[0]-a[0],b[1]-a[1]);quad(A,P(a[0],a[1],y0),P(b[0],b[1],y0),P(b[0],b[1],y1),P(a[0],a[1],y1),[0,y0/us],[L/us,y0/us],[L/us,y1/us],[0,y1/us],k);}
+  quad(A,P(-hw,-hd,y1),P(hw,-hd,y1),P(hw,hd,y1),P(-hw,hd,y1),[0,0],[w/us,0],[w/us,d/us],[0,d/us],k);}
+
+/* ───────── 짓기 ───────── */
+let G=null,b=null,gh=null,Y0=0,YT=0;
+const rowY=i=>Y0+RISE*(i+1);// i번째 단 윗면
+// 사람이 딛는 면(광장, 무대, 객석, 둔덕). 해당 없으면 null
+function surf(x,z){if(!gh)return null;const dx=x-O[0],dz=z-O[1];if(dx*dx+dz*dz>RB*RB)return null;const [r,t]=polar(x,z);const a=Math.abs(t);
+  if(Math.hypot(x-SC[0],z-SC[1])<SR)return Y0+SH;
+  if(r<plazaR(t))return Y0;
+  if(a<=TH){if(r<RW)return rowY(Math.floor((r-R0)/RD));if(r<RT)return YT;
+    const k=(r-RT)/(RB-RT);return lerp(YT,gh(x,z)-0.15,k*k*(3-2*k));}
+  return null;}
+API.surf=surf;
+
+function build(){
+  b=G.B.find(o=>o.name===NAME);if(!b){console.warn("[PUNGSAN] 건물 없음");return;}
+  gh=(window.Roads&&Roads.groundHeight)?Roads.groundHeight:G.hAt;
+  // 광장 높이: 광장 안 지면 최고점 + 6cm (지면이 광장을 뚫고 나오지 않게)
+  let mx=-1e9,mn=1e9;for(let r=0;r<=17;r+=1.5)for(let k=0;k<48;k++){const t=k/48*2*PI-PI;if(r>plazaR(t))continue;const p=at(t,r),h=gh(p[0],p[1]);mx=Math.max(mx,h);mn=Math.min(mn,h);}
+  Y0=mx+0.06;YT=rowY(ROWS);API.Y0=Y0;API.O=O;
+  sd=11;const ST=Acc(),LH=Acc(),SHL=Acc(),BM=Acc();
+  const K={pave:col("#b3b5b4"),paveD:col("#9fa1a0"),brick:col("#9b4a3b"),seat:col("#dedcd5"),seat2:col("#d3d1ca"),riser:col("#c2c0b9"),walk:col("#cfcec8"),stage:col("#c6c7c4"),stageS:col("#8f918f"),
+    grass:col("#86ad62"),grass2:col("#7a9f58"),soil:col("#7c6a52"),pole:col("#3d434a"),metal:[1,1,1],glass:col("#26323d"),glassF:col("#5a6068")};
+  const UVG=[0.12,0.12];// 이음줄 없는 텍스처 자리(잔디, 흙)
+  /* 광장(원형 블록 포장) + 치마벽 */
+  {const NA=120;for(let j=0;j<NA;j++){const t0=-PI+j/NA*2*PI,t1=-PI+(j+1)/NA*2*PI;const R0a=plazaR(t0),R1a=plazaR(t1);
+      const rings=[0,4.5,9,null];for(let q=0;q<3;q++){const ra0=rings[q],rb0=rings[q+1]===null?R0a:Math.min(rings[q+1],R0a),rb1=rings[q+1]===null?R1a:Math.min(rings[q+1],R1a);
+        const a0=at(t0,ra0),a1=at(t1,ra0),c0=at(t0,rb0),c1=at(t1,rb1);const y=Y0;const kk=q===1?K.paveD:K.pave;
+        quad(ST,[a0[0],y,a0[1]],[c0[0],y,c0[1]],[c1[0],y,c1[1]],[a1[0],y,a1[1]],[a0[0]/1.6,a0[1]/1.6],[c0[0]/1.6,c0[1]/1.6],[c1[0]/1.6,c1[1]/1.6],[a1[0]/1.6,a1[1]/1.6],kk);}
+      const p0=at(t0,R0a),p1=at(t1,R1a);if(Math.abs(t0)>TH-0.02||Math.abs(t1)>TH-0.02){const g0=gh(p0[0],p0[1])-0.5,g1=gh(p1[0],p1[1])-0.5;const L=Math.hypot(p1[0]-p0[0],p1[1]-p0[1]);
+        quad(ST,[p0[0],g0,p0[1]],[p1[0],g1,p1[1]],[p1[0],Y0,p1[1]],[p0[0],Y0,p0[1]],[0,g0/1.6],[L/1.6,g1/1.6],[L/1.6,Y0/1.6],[0,Y0/1.6],K.paveD);}}}
+  /* 무대 앞 붉은 벽돌 띠 */
+  {const NA=72;for(let j=0;j<NA;j++){const t0=-TH+j/NA*2*TH,t1=-TH+(j+1)/NA*2*TH;const y=Y0+0.03;const a0=at(t0,R0-1.1),a1=at(t1,R0-1.1),c0=at(t0,R0),c1=at(t1,R0);const u0=t0*R0/0.8,u1=t1*R0/0.8;
+      quad(ST,[a0[0],y,a0[1]],[c0[0],y,c0[1]],[c1[0],y,c1[1]],[a1[0],y,a1[1]],[u0,0],[u0,1.1/0.4],[u1,1.1/0.4],[u1,0],K.brick);}}
+  /* 무대 원형 단 */
+  {const NA=64;const y1=Y0+SH;for(let j=0;j<NA;j++){const t0=j/NA*2*PI,t1=(j+1)/NA*2*PI;const a=[SC[0]+Math.sin(t0)*SR,SC[1]+Math.cos(t0)*SR],c=[SC[0]+Math.sin(t1)*SR,SC[1]+Math.cos(t1)*SR];
+      tri(ST,[SC[0],y1,SC[1]],[a[0],y1,a[1]],[c[0],y1,c[1]],[SC[0]/1.6,SC[1]/1.6],[a[0]/1.6,a[1]/1.6],[c[0]/1.6,c[1]/1.6],K.stage);
+      const u0=t0*SR/1.6,u1=t1*SR/1.6;quad(ST,[a[0],Y0-0.2,a[1]],[c[0],Y0-0.2,c[1]],[c[0],y1,c[1]],[a[0],y1,a[1]],[u0,0],[u1,0],[u1,0.4],[u0,0.4],K.stageS);
+      const a2=[SC[0]+Math.sin(t0)*(SR+0.25),SC[1]+Math.cos(t0)*(SR+0.25)],c2=[SC[0]+Math.sin(t1)*(SR+0.25),SC[1]+Math.cos(t1)*(SR+0.25)];// 단 둘레 밝은 테
+      quad(ST,[a[0],Y0+0.02,a[1]],[a2[0],Y0+0.02,a2[1]],[c2[0],Y0+0.02,c2[1]],[c[0],Y0+0.02,c[1]],UVG,UVG,UVG,UVG,K.walk);}}
+  /* 계단식 객석 13단 + 맨 위 산책 단 + 잔디 둔덕 */
+  const NA=84;
+  const gmin=(t,r0,r1)=>{const p=at(t,r0),q=at(t,r1);return Math.min(gh(p[0],p[1]),gh(q[0],q[1]))-0.6;};
+  for(let i=0;i<=ROWS;i++){const top=i<ROWS;const r0=top?R0+i*RD:RW,r1=top?r0+RD:RT,y=top?rowY(i):YT,yb=i===0?Y0:rowY(i-1);const ks=top?(i%2?K.seat2:K.seat):K.walk;
+    for(let j=0;j<NA;j++){const t0=-TH+j/NA*2*TH,t1=-TH+(j+1)/NA*2*TH;const a0=at(t0,r0),a1=at(t1,r0),c0=at(t0,r1),c1=at(t1,r1);
+      const ua=t0*r0/4.8,ub=t1*r0/4.8;// 긴 화강석 판(1.2m)
+      quad(ST,[a0[0],y,a0[1]],[c0[0],y,c0[1]],[c1[0],y,c1[1]],[a1[0],y,a1[1]],[ua,0],[ua,(r1-r0)/1.6],[ub,(r1-r0)/1.6],[ub,0],ks);
+      quad(ST,[a0[0],yb,a0[1]],[a1[0],yb,a1[1]],[a1[0],y,a1[1]],[a0[0],y,a0[1]],[ua,yb/1.6],[ub,yb/1.6],[ub,y/1.6],[ua,y/1.6],K.riser);}
+    for(const s of [-1,1]){const t=s*TH;const a=at(t,r0),c=at(t,r1),g0=gmin(t,r0,r1);// 끝 막음 벽(옹벽)
+      quad(ST,[a[0],g0,a[1]],[c[0],g0,c[1]],[c[0],y,c[1]],[a[0],y,a[1]],[r0/1.6,g0/1.6],[r1/1.6,g0/1.6],[r1/1.6,y/1.6],[r0/1.6,y/1.6],K.riser);}}
+  // 통로 디딤 블록(사진의 '객석 사이 작은 블록')
+  for(const ad of [-72,-38,0,38,72])for(let i=1;i<ROWS;i++){const t=ad*D2R,r=R0+i*RD+0.28,p=at(t,r);box(ST,p[0],rowY(i-1),p[1],0.75,0.5,RISE/2,t+ROT,K.seat,1.6);}
+  // 잔디 둔덕: 산책 단 바깥에서 지면까지
+  {const NR=5;for(let j=0;j<NA;j++){const t0=-TH+j/NA*2*TH,t1=-TH+(j+1)/NA*2*TH;
+      for(let q=0;q<NR;q++){const ra=RT+(RB-RT)*q/NR,rb=RT+(RB-RT)*(q+1)/NR;const P=(t,r)=>{const p=at(t,r);const y=surf(p[0],p[1]);return [p[0],y==null?gh(p[0],p[1]):y,p[1]];};
+        const kk=(j+q)%3?K.grass:K.grass2;quad(BM,P(t0,ra),P(t0,rb),P(t1,rb),P(t1,ra),UVG,UVG,UVG,UVG,kk);}}
+    for(const s of [-1,1]){const t=s*TH;for(let q=0;q<NR;q++){const ra=RT+(RB-RT)*q/NR,rb=RT+(RB-RT)*(q+1)/NR;const a=at(t,ra),c=at(t,rb);const ya=surf(a[0],a[1]),yc=surf(c[0],c[1]);
+        quad(BM,[a[0],gh(a[0],a[1])-0.6,a[1]],[c[0],gh(c[0],c[1])-0.6,c[1]],[c[0],yc,c[1]],[a[0],ya,a[1]],UVG,UVG,UVG,UVG,K.soil);}}}
+  for(let n=0;n<BM.p.length;n++)ST.p.push(BM.p[n]);for(let n=0;n<BM.u.length;n++)ST.u.push(BM.u[n]);for(let n=0;n<BM.c.length;n++)ST.c.push(BM.c[n]);
+  /* 가로등: 산책 단과 무대 뒤 포장 */
+  const LAMPS=[[-80,RT-0.45],[-40,RT-0.45],[0,RT-0.45],[40,RT-0.45],[80,RT-0.45],[134,16.2],[-136,16.2]];
+  for(const [ad,r] of LAMPS){const t=ad*D2R,p=at(t,r);const y=surf(p[0],p[1]);const y0=y==null?gh(p[0],p[1]):y;const inw=t+ROT+PI;// 머리는 안쪽(무대)으로
+    box(ST,p[0],y0,p[1],0.16,0.16,5.2,inw,K.pole);const hx=p[0]+Math.sin(inw)*0.45,hz=p[1]+Math.cos(inw)*0.45;box(ST,hx,y0+5.05,hz,0.12,0.9,0.1,inw,K.pole);
+    box(LH,hx+Math.sin(inw)*0.35,y0+4.92,hz+Math.cos(inw)*0.35,0.32,0.55,0.13,inw,[1,1,1]);}
+  /* ── 금속 셸(파라메트릭 곡면) ── */
+  const NS=84,NV=18;const CP=SPINE.map(([ad,r,H,ov])=>{const p=at(ad*D2R,r);return [p[0],p[1],H,ov];});
+  const cr=(a,b2,c,d,t)=>{const t2=t*t,t3=t2*t;return 0.5*(2*b2+(-a+c)*t+(2*a-5*b2+4*c-d)*t2+(-a+3*b2-3*c+d)*t3);};
+  const spine=s=>{const n=CP.length-1,f=clamp(s,0,1)*n,i=Math.min(n-1,Math.floor(f)),t=f-i;const q=k=>CP[clamp(k,0,n)];const o=[];for(let m=0;m<4;m++)o.push(cr(q(i-1)[m],q(i)[m],q(i+1)[m],q(i+2)[m],t));o[2]=Math.max(0.2,o[2]);o[3]=Math.max(0,o[3]);return o;};
+  const S=[];let len=0;
+  for(let a=0;a<=NS;a++){const s=a/NS,c=spine(s),e=1e-3,c1=spine(Math.min(1,s+e)),c0=spine(Math.max(0,s-e));let tx=c1[0]-c0[0],tz=c1[1]-c0[1];const tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;
+    let nx=-tz,nz=tx;if(nx*(O[0]-c[0])+nz*(O[1]-c[1])<0){nx=-nx;nz=-nz;}// 안쪽(무대 쪽)
+    const sy=surf(c[0],c[1]);const g=gh(c[0],c[1]);const yr=Math.max(sy==null?g:sy,g);const yb=Math.min(sy==null?g:sy,g)-0.4;
+    if(a)len+=Math.hypot(c[0]-S[a-1].x,c[1]-S[a-1].z);
+    const thick=0.22+0.38*clamp(c[2]/9.6,0,1);S.push({x:c[0],z:c[1],H:c[2],ov:c[3],nx,nz,yr,yb,len,thick});}
+  const secPt=(q,v,back)=>{const Ht=q.yr+q.H-q.yb;const ix=q.ov*v*v,iy=q.yb+Ht*(1-(1-v)*(1-v));let dx=2*q.ov*v,dy=2*Ht*(1-v);const L=Math.hypot(dx,dy)||1;
+    let ox=0,oy=0;if(back){ox=-dy/L*q.thick;oy=dx/L*q.thick;}// 바깥(뒤, 위)쪽으로 두께
+    const inn=ix+ox;return [q.x+q.nx*inn,iy+oy,q.z+q.nz*inn];};
+  const secLen=q=>{let l=0,p=secPt(q,0,false);for(let k=1;k<=8;k++){const n=secPt(q,k/8,false);l+=Math.hypot(n[0]-p[0],n[1]-p[1],n[2]-p[2]);p=n;}return l;};
+  SHL.i=[];const grid=(rows,cols,fn)=>{const v0=SHL.p.length/3;for(let a=0;a<=rows;a++)for(let c=0;c<=cols;c++){const [p,u,k]=fn(a,c);SHL.p.push(...p);SHL.u.push(...u);SHL.c.push(...k);}
+    for(let a=0;a<rows;a++)for(let c=0;c<cols;c++){const i0=v0+a*(cols+1)+c,i1=i0+1,i2=i0+cols+1,i3=i2+1;SHL.i.push(i0,i2,i1,i1,i2,i3);}};
+  const SL=S.map(secLen);
+  for(const back of [false,true])grid(NS,NV,(a,c)=>{const q=S[a],v=c/NV;return [secPt(q,v,back),[q.len/6,v*SL[a]/4],K.metal];});
+  grid(NS,1,(a,c)=>{const q=S[a];return [secPt(q,1,c===1),[q.len/6,c*0.1],K.metal];});// 날개 끝 테두리
+  for(const a of [0,NS])grid(NV,1,(v,c)=>{const q=S[a];return [secPt(q,v/NV,c===1),[c*0.1,v/NV*SL[a]/4],K.metal];});
+  /* 아치 입구: 반타원 굴(가로 12m, 높이 7.4m)이 무대 뒤로 6m 들어가 셸 안으로 묻힌다 */
+  {const A=6,Bh=7.4,TK=0.45,NP=24,r0=8.4,r1=14.6;const dc=dir(PI),lat=[Math.cos(PI+ROT),-Math.sin(PI+ROT)];
+    const P=(phi,r,o)=>{const l=(A+o)*Math.cos(phi),y=Y0-0.3+(Bh+o)*Math.sin(phi);return [O[0]+dc[0]*r+lat[0]*l,y,O[1]+dc[1]*r+lat[1]*l];};
+    for(const o of [0,TK])grid(NP,2,(a,c)=>{const phi=a/NP*PI,r=lerp(r0,r1,c/2);return [P(phi,r,o),[phi*(A+o)/6,(r-r0)/4],K.metal];});
+    grid(NP,1,(a,c)=>{const phi=a/NP*PI;return [P(phi,r0,c*TK),[phi*A/6,c*0.12],K.metal];});}
+  /* 무대 뒤 유리벽(아치 안쪽 공간) */
+  {const NG=24,rg=11.6,t0=140*D2R,t1=220*D2R,h=4.6;grid(NG,1,(a,c)=>{const t=lerp(t0,t1,a/NG),p=at(t,rg);return [[p[0],c?Y0+h:Y0-0.3,p[1]],[t*rg/1.5,c?h/1.0:0],c?K.glassF:K.glass];});}
+  const shellGeo=toGeo(SHL);
+  /* 무대 조명: 캐노피 밑 등기구(등 머리 메시) + 빛줄기, 바닥 빛 웅덩이(가산 혼합 메시 하나) */
+  const BM2=Acc();const FIX=[[-24,7.4,"#ffe2a8"],[-8,7.0,"#ff7ad1"],[8,7.0,"#7ad8ff"],[24,7.4,"#ffe2a8"]];
+  for(const [ad,r,hc] of FIX){const t=PI+ad*D2R,p=at(t,r);const q=S.reduce((m,s)=>{const d=Math.hypot(s.x-p[0],s.z-p[1]);return d<m.d?{d,s}:m;},{d:1e9,s:S[0]}).s;
+    const yTop=q.yr+q.H-1.2;box(LH,p[0],yTop,p[1],0.45,0.45,0.4,t+ROT,[1,1,1]);
+    const tg=[SC[0]+(p[0]-SC[0])*0.15,SC[1]+(p[1]-SC[1])*0.15];const c=col(hc),N=14,R=2.3,yS=Y0+SH+0.02;
+    for(let k=0;k<N;k++){const a0=k/N*2*PI,a1=(k+1)/N*2*PI;const b0=[tg[0]+Math.cos(a0)*R,yS,tg[1]+Math.sin(a0)*R],b1=[tg[0]+Math.cos(a1)*R,yS,tg[1]+Math.sin(a1)*R];
+      tri(BM2,[p[0],yTop,p[1]],b0,b1,UVG,UVG,UVG,[c,c.map(v=>v*0.12),c.map(v=>v*0.12)]);
+      tri(BM2,[tg[0],yS,tg[1]],b0,b1,UVG,UVG,UVG,[c.map(v=>v*0.55),[0,0,0],[0,0,0]]);}}
+  /* 재질, 메시 */
+  const env=()=>(window.Render&&Render.envMap)||G.scene.environment||null;
+  const SHM=new T.MeshStandardMaterial({color:"#e9edf2",map:panelTex(),vertexColors:true,metalness:env()?0.5:0.25,roughness:0.4,envMapIntensity:1.2,emissive:"#3a3e44",side:T.DoubleSide});
+  if(window.Render&&Render.envMap)SHM.envMap=Render.envMap;
+  addEventListener("gwanak:env",e=>{const m=e&&e.detail&&e.detail.envMap;if(m){SHM.envMap=m;SHM.metalness=0.5;SHM.needsUpdate=true;}});
+  const STM=new T.MeshLambertMaterial({color:"#ffffff",map:stoneTex(),vertexColors:true,side:T.DoubleSide});
+  const LHM=new T.MeshBasicMaterial({color:"#d6d6cf",vertexColors:true});
+  const BMM=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.5,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false});
+  // 셸 = 원래 건물 메시(b.mesh)를 다시 쓴다: 클릭, 건물 카드, 부수기, 여행 계절이 그대로 동작
+  const m=b.mesh;if(m.geometry)m.geometry.dispose();m.geometry=shellGeo;m.material=SHM;m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);m.castShadow=true;m.receiveShadow=true;m.userData.pungsan=1;
+  const grp=new T.Group();grp.name="pungsan";G.scene.add(grp);
+  const stone=new T.Mesh(toGeo(ST),STM);stone.receiveShadow=true;stone.castShadow=!MOBILE;stone.name="pungsan-stone";
+  const heads=new T.Mesh(toGeo(LH),LHM);heads.name="pungsan-lamps";
+  const beams=new T.Mesh(toGeo(BM2),BMM);beams.name="pungsan-beams";beams.visible=false;beams.renderOrder=3;
+  beams.onBeforeRender=()=>{const t=performance.now()/1000;BMM.opacity=0.42+0.12*Math.sin(t*2.1)+0.06*Math.sin(t*5.3);};
+  grp.add(stone,heads,beams);
+  // 이름표, 높이 정보
+  b.h=11;b.H=11;b.ground=Y0;b.top=Y0+11;if(b.labelS)b.labelS.position.y=b.top+4;
+  API.meshes={shell:m,stone,heads,beams,group:grp};
+  API.stats={Y0:+Y0.toFixed(2),terrainMin:+mn.toFixed(2),terrainMax:+mx.toFixed(2),tris:{shell:shellGeo.index.count/3,stone:ST.p.length/9,heads:LH.p.length/9,beams:BM2.p.length/9},draws:3};
+  /* 걷는 높이: Roads.lift 감싸기 */
+  if(window.Roads&&Roads.lift&&!Roads.lift._pungsan){const orig=Roads.lift;const f=(x,z)=>{const s=surf(x,z);if(s==null)return orig(x,z);return s-G.hAt(x,z);};f._pungsan=1;Roads.lift=f;}
+  /* 매 0.3초: 거리 숨김, 조명 */
+  const FAR=MOBILE?300:450;let lastLit=null;
+  setInterval(()=>{try{const c=G.camera.position,d=Math.hypot(c.x-O[0],c.z-O[1]);grp.visible=d<FAR;
+    const L=lit(),h=G.hourOf(),night=h>=18||h<6;const key=L+"|"+night;if(key!==lastLit){lastLit=key;beams.visible=L;LHM.color.set(L||night?"#fff3c8":"#bdbdb6");}
+    API.stats.draws=1+(grp.visible?2+(beams.visible?1:0):0);}catch(e){}},300);
+  API.ready=true;console.log("[PUNGSAN]",JSON.stringify(API.stats));
+}
+let forced=null;
+function isFest(){try{const e=window.Mind&&Mind.eventToday&&Mind.eventToday();return !!(e&&e.id==="fest");}catch(e){return false;}}
+function lit(){if(forced!=null)return forced;if(!G)return false;const h=G.hourOf();if(isFest()&&(h>=17||h<1))return true;return h>=18.5&&h<22.5;}
+API.lit=lit;API.show=on=>{forced=on==null?null:!!on;};
+API.venue=()=>G?{c:[SC[0],SC[1]],top:G.hAt(SC[0],SC[1])-6,label:NAME,point:true,r:32}:null;
+
+/* ───────── 충돌 외곽(b.p): 셸 바닥 띠 + 무대 뒤 공간. 랜드마크(버들골 나무, 벤치 배치)가 끝난 뒤 바꾼다 ───────── */
+function footprint(){const n=SPINE.length-1,pts=[],inner=[];
+  const cr=(a,b2,c,d,t)=>{const t2=t*t,t3=t2*t;return 0.5*(2*b2+(-a+c)*t+(2*a-5*b2+4*c-d)*t2+(-a+3*b2-3*c+d)*t3);};
+  const CPp=SPINE.map(([ad,r])=>[ad*D2R,r]);
+  for(let k=0;k<=40;k++){const f=k/40*n,i=Math.min(n-1,Math.floor(f)),t=f-i;const q=j=>{const c=CPp[clamp(j,0,n)];const p=at(c[0],c[1]);return p;};
+    const x=cr(q(i-1)[0],q(i)[0],q(i+1)[0],q(i+2)[0],t),z=cr(q(i-1)[1],q(i)[1],q(i+1)[1],q(i+2)[1],t);
+    const [r,th]=polar(x,z);const back=Math.abs(th)>=138*D2R;const d=back?Math.max(0.7,r-11.4):0.7;
+    pts.push([+x.toFixed(2),+z.toFixed(2)]);const ux=(O[0]-x)/r,uz=(O[1]-z)/r;inner.push([+(x+ux*d).toFixed(2),+(z+uz*d).toFixed(2)]);}
+  return pts.concat(inner.reverse());}
+function setFootprint(){const bb=G.B.find(o=>o.name===NAME);if(!bb||bb._pungsanP)return;const p=footprint();bb._pungsanP=bb.p;bb.p=p;
+  let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const q of p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);}bb.bb=[x0,z0,x1,z1];API.footprint=p;}
+
+/* ───────── 객석에 앉기(E) ───────── */
+function inSeats(x,z){const [r,t]=polar(x,z);return Math.abs(t)<=TH&&r>=R0&&r<RT;}
+function wireE(){const WX=window.RPGX;if(!WX||!G){setTimeout(wireE,300);return;}
+  const xp=(n,w)=>{try{window.RPG._.xp(n,w);}catch(e){}};const P=()=>G.P;let day=-1,did={};
+  const busy=()=>{try{const p=P();for(const n of G.npcs)if(n.vis&&Math.hypot(n.x-p.x,n.z-p.z)<2.6)return true;}catch(e){}return false;};
+  const clubHere=()=>{try{return !!(window.Clubs&&Clubs.hereTasks&&Clubs.hereTasks(null).length);}catch(e){return false;}};// 동아리 공연 단계가 먼저
+  const can=()=>{const p=P();return p&&!p.inside&&!p.riding&&inSeats(p.x,p.z)&&!busy()&&!clubHere();};
+  const once=k=>{const d=G.dayIdx();if(d!==day){day=d;did={};}if(did[k])return false;did[k]=1;return true;};
+  const st=n=>{const p=P();p.st=Math.max(0,Math.min(100,p.st+n));};
+  const run=()=>{const p=P();p.yaw=Math.atan2(SC[0]-p.x,SC[1]-p.z);const L=lit();
+    G.cardOpen("🎭 버들골 풍산마당","원형극장 객석",`<p>${L?"무대에 조명이 들어왔다. 금속 지붕이 빛을 받아 물결처럼 반짝인다.":"햇볕에 데워진 화강석 계단에 앉았다. 은빛 지붕 너머로 관악산 숲이 보인다."}</p><p class="note">축제 때는 이 무대에 공연이 오른다. 저녁 6시 반부터 조명이 켜진다.</p>`);
+    G.act("15분 앉아 쉬기",()=>{G.skipMinutes(15);st(15);if(once("rest"))xp(3,"풍산마당에서 쉬기");G.closeCard();G.toast("객석에서 한숨 돌렸다. 체력 +15");G.markSide();},true);
+    if(L)G.act("공연 보기 (30분)",()=>{G.skipMinutes(30);st(10);if(once("show"))xp(8,"풍산마당 공연");G.closeCard();G.toast(isFest()?"축제 무대! 다 같이 떼창. 체력 +10":"동아리 공연을 끝까지 봤다. 박수! 체력 +10");G.markSide();});
+    G.act("닫기",()=>G.closeCard());};
+  const bi=WX.interact,bh=WX.hint;
+  WX.interact=(...a)=>{if(can()){run();return true;}return bi?bi(...a):undefined;};
+  WX.hint=(h,...a)=>{if(can())return `<kbd>E</kbd> 객석에 앉아 쉬기${lit()?", 공연 보기":""}`;return bh?bh(h,...a):undefined;};}
+
+/* ───────── 시작 ───────── */
+(function wait(n){const g=window.__g;if(g&&g.B&&g.scene&&g.hAt&&g.camera){G=g;
+    const go=()=>{try{build();}catch(e){console.warn("[PUNGSAN]",e);API.error=String(e);}
+      (function lm(k){if((window.Landmarks&&Landmarks.ready)||k>60){try{setFootprint();}catch(e){console.warn("[PUNGSAN] footprint",e);}}else setTimeout(()=>lm(k+1),250);})(0);wireE();};
+    if(window.Roads&&Roads.whenReady){let done=false;Roads.whenReady(()=>{if(!done){done=true;go();}});setTimeout(()=>{if(!done){done=true;go();}},12000);}else go();}
+  else if(n<1200)setTimeout(()=>wait(n+1),100);})(0);
+})();

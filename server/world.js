@@ -29,6 +29,7 @@
    서버에 setInterval/setTimeout을 두지 않는다(휴면을 막는다). 시계는 tick()을 메시지와 알람이 부른다.
 */
 import { Ranks } from "./rank.js";
+import { Cup, CUP_GAP } from "./cup.js";
 const VERSION = 4;                    // 3: 휴면 대응, 일기 확인(diaryAck), 중복 접속 정리(kicked), 세이브 충돌(conflict), "ping"/"pong"
                                       // 랭킹(rank.js): welcome에 lb:1, "score"(점수 보고)와 "rank"(순위 요청). 버전 번호는 그대로(옛 클라이언트는 모른 채 지나간다)
                                       // 4: 위치 묶음 "ps"(hello v>=4인 클라이언트에게만, 옛 클라이언트는 "p" 하나씩), 속도(vx, vz) 전달
@@ -191,6 +192,7 @@ export class World {
     this.defer = opts.defer || ((f, ms) => setTimeout(f, ms));
     this.pstat = { in: 0, out: 0, fl: 0, ms: 0, since: now() };   // 깨어난 뒤 위치 메시지 통계(/health)
     this.ranks = new Ranks(this);  // 랭킹: 순위, 점수 메시지가 처음 올 때만 "r:"를 읽는다
+    this.cup = new Cup(this);      // 단과대 대항전, 동아리 리그, 월드 이벤트 기여(cup.js). 점수 메시지가 처음 올 때만 읽는다
   }
   isDebug(c) { return DEBUG_ROLES.has(c.role); }
   tagOf(c) { return tagOf(c); }
@@ -460,6 +462,11 @@ export class World {
         if (!this.rate(conn, "rank", 1200)) return send({ t: "err", code: "slow", msg: "순위는 잠시 뒤에 다시 볼 수 있어요." });
         const r = await this.ranks.rank(me, clampStr(m.k, 20), m.s, ch); return send(r || { t: "rank", k: clampStr(m.k, 20), s: m.s, top: [], me: null, n: 0, bad: 1 });
       }
+      case "cup": { // 단과대 대항전 점수 보고(cup.js). 연결마다 20초에 한 번, 캐릭터마다 하루 상한
+        if (!this.rate(conn, "cup", CUP_GAP)) return send({ t: "cup", slow: 1 });
+        return send(await this.cup.add(me, m));
+      }
+      case "cupq": return this.rate(conn, "cupq", 3000) && send(await this.cup.query(me));
       case "mark": case "markLike": case "markDel": return this.mark(conn, me, m, send);
       case "diaryAck": { // 부재중 일기를 받았다: 그때까지의 인사, 쪽지를 지운다
         const to = num(m.to, 0, now() + 60000, 0); if (!to) return;
@@ -901,6 +908,7 @@ export class World {
     this.chars.delete(c.id); this.nameDel(c); if (c.sid) this.bySid.delete(c.sid);
     this.cache.board = null; this.cache.recent = null; this.dropMarksOf(c.id);
     try { await this.ranks.drop(c.id); } catch (e) { this.log("rank drop " + e); }
+    try { await this.cup.drop(c.id); } catch (e) {}
     await this.unstore("c:" + c.id); await this.unstore("s:" + c.id);
     for (const k of [...this.conns]) if (k.st.id === c.id) { try { k.send(JSON.stringify({ t: "deleted", msg: why || "캐릭터를 지웠어요." })); } catch (e) {} this.attach(k, null); }
     this.bcast({ t: "gone", id: c.id });

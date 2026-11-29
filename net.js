@@ -5,7 +5,8 @@
    - 부재중 캐릭터에게 인사, 쪽지, 하트를 남기면, 주인이 돌아왔을 때 "부재중 일기"로 받는다.
    - 공동 이벤트: 매시 :20/:50 공동 보스(모두 같이 때린다), :00/:30 번개 모임.
    - 서버 주소가 없거나 연결이 안 되면 조용히 혼자 하기로 돌아간다.
-   - 서버 요금은 "들어오는 메시지 수"와 "저장 횟수"로 정해진다. 그래서 움직일 때만 위치를 보내고(초당 3번),
+   - 서버 요금은 "들어오는 메시지 수"와 "저장 횟수"로 정해진다. 그래서 움직일 때만 위치를 보내고(속도를 같이 실어
+     받는 쪽이 이어 그린다: 곧게 걸으면 0.6초에 한 번, 방향이나 속도가 바뀌면 바로, 근처에 아무도 없으면 2.5초에 한 번),
      멈춰 있거나 탭이 가려져 있으면 아무것도 보내지 않으며, 진행이 바뀌었을 때만 저장한다.
    서버 주소: ?server=wss://... 또는 config.js의 window.GWANAK_SERVER
    - 채널: 실시간(위치, 채팅, 보스)은 채널별. channels()/channel()/switchChannel(n).
@@ -229,7 +230,7 @@ function connect() {
   setStatus("connecting");
   let sock; try { sock = new WebSocket(url); } catch (e) { setStatus("off"); return; }
   ws = sock;
-  sock.onopen = () => { if (ws !== sock) return; lastRecv = performance.now(); pingAt = 0; send({ t: "hello", v: 3, tok: ST.tok || null, ch: ST.ch || 0 }); };
+  sock.onopen = () => { if (ws !== sock) return; lastRecv = performance.now(); pingAt = 0; send({ t: "hello", v: 4, tok: ST.tok || null, ch: ST.ch || 0 }); };
   sock.onmessage = ev => { if (ws !== sock) return; lastRecv = performance.now(); if (ev.data === "pong") return; let m; try { m = JSON.parse(ev.data); } catch (e) { return; } try { handle(m); } catch (e) { console.warn("net", m && m.t, e); } fire("msg", m); };   // "msg": 덧붙인 모듈(net-fun.js)이 서버 메시지를 같이 받는다
   sock.onclose = () => lost(sock);
   sock.onerror = () => {};
@@ -286,11 +287,8 @@ function handle(m) {
     case "join": { fire("event", { t: "join", name: m.char.name, fresh: !!m.fresh, sameCh: (m.char.ch || 1) === myCh, at: Date.now() }); const a = upsert(m.char); if (a) { a.c.online = true; a.ring.material = RING_ON; } if (m.char.id !== (me && me.id) && (m.char.ch || 1) === myCh && !isBlocked(m.char.id)) sys(`${m.char.name}님이 ${m.fresh ? "처음 " : ""}접속했어요`); bumpChan(m); fire("players", players()); break; }
     case "leave": { const a = upsert(m.char); if (a) { a.c.online = false; a.c.ch = 0; a.ring.material = RING_OFF; } bumpChan(m); fire("players", players()); break; }
     case "char": upsert(m.char); fire("players", players()); break;
-    case "p": { let a = AV.get(m.id);
-      if (!a) { // 목록에 없던 사람: 누구인지 한 번 물어본다
-        if (me && m.id !== me.id && performance.now() - (asked.get(m.id) || -1e9) > 10000) { if (asked.size > 200) asked.clear(); asked.set(m.id, performance.now()); send({ t: "who", id: m.id }); }
-        return; }
-      if (!a.c.online) { a.c.online = true; a.ring.material = RING_ON; fire("players", players()); } a.tx = m.x; a.tz = m.z; a.mv = !!m.mv; a.r = m.r | 0; if (m.y != null) a.ty = m.y; a.c.inside = m.in; a.seen = performance.now(); a.c.pos = { x: m.x, z: m.z }; break; }
+    case "p": onPos(m.id, m.x, m.z, m.y, m.mv, m.r, m.in, m.vx, m.vz); break;
+    case "ps": for (const q of m.a || []) if (Array.isArray(q)) onPos(q[0], q[1], q[2], q[3], q[4], q[5], q[6] || null, q[7], q[8]); break;   // 서버 v4: 150ms마다 모은 위치 묶음
     case "chat": if (isBlocked(m.id)) return; pushChat(m); bubble(AV.get(m.id), m.m); break;
     case "emote": onEmote(m); break;
     case "visit": if (m.k === "note") G.toast(`✉️ ${m.by}님의 쪽지: ${m.m}`); else if (m.k === "like") G.toast(`♥ ${m.by}님이 하트를 보냈어요`); else if (m.k === "hi") G.toast(`👋 ${m.by}님이 인사했어요`); break;
@@ -313,6 +311,23 @@ function handle(m) {
     case "gone": removeAv(m.id); fire("players", players()); break;
     case "chans": chans = m.list || chans; fire("channels", { ch: myCh, list: chans }); if (!lob.hidden && me) lobbyMe(); break;
   }
+}
+
+/* 다른 사람 위치 받기. 속도(vx, vz)가 오면 그대로, 없으면(옛 서버) 지난 위치와의 차이로 어림해서
+   다음 위치가 올 때까지 이어 그린다(데드 레코닝, loop의 a.tx + a.vx * 지난 시간, 최대 1초). */
+function onPos(id, x, z, y, mv, r, inside, vx, vz) {
+  const a = AV.get(id), t = performance.now();
+  if (!a) { // 목록에 없던 사람: 누구인지 한 번 물어본다
+    if (me && id !== me.id && t - (asked.get(id) || -1e9) > 10000) { if (asked.size > 200) asked.clear(); asked.set(id, t); send({ t: "who", id }); }
+    return; }
+  if (typeof x !== "number" || typeof z !== "number") return;
+  if (!a.c.online) { a.c.online = true; a.ring.material = RING_ON; fire("players", players()); }
+  mv = !!mv;
+  if (mv && typeof vx === "number") { a.vx = vx; a.vz = vz || 0; }
+  else if (mv && a.mv && a.pAt) { const dt = (t - a.pAt) / 1000; if (dt > 0.08 && dt < 3) { a.vx = clamp((x - a.tx) / dt, -40, 40); a.vz = clamp((z - a.tz) / dt, -40, 40); } }
+  else { a.vx = 0; a.vz = 0; }
+  if (!mv) { a.vx = 0; a.vz = 0; }
+  a.tx = x; a.tz = z; a.pAt = t; a.mv = mv; a.r = r | 0; if (y != null) a.ty = y; a.c.inside = inside || null; a.seen = t; a.c.pos = { x, z };
 }
 
 /* ───────── 로그인 뒤: 세이브 동기화, 부재중 일기 ───────── */
@@ -919,7 +934,41 @@ function nearPanel() {
 
 /* ───────── 매 프레임 ───────── */
 let last = performance.now(), slow = 0, bossT = 0;
-const SEND_MS = 300;
+/* 내 위치 보내기 정책(들어오는 메시지 = 서버 요금). 서버의 시뮬레이션 tests/loadsim.mjs에 같은 규칙이 있다(바꾸면 같이).
+   - 걷는 중: 속도를 같이 보내고, 받는 쪽이 그 속도로 이어 그린 자리와 실제 자리가 1.2m 넘게 벌어질 때(방향, 속도 바뀜)만 바로(0.2초 간격 이상),
+     곧게 걸으면 0.6초에 한 번. 걷기 시작, 멈춤, 건물 드나듦, 탈것 바뀜은 바로.
+   - 근처(350m)에 같은 채널 접속자가 없으면 2.5초에 한 번만(서버가 내 자리를 대충 알면 된다. 누가 다가오면 서버가 서로 알려 준다).
+   - 멈춰 있으면 보내지 않는다(제자리에서 돌기만 하면 1초에 한 번). 탭이 가려지면 loop가 돌지 않으니 보내지 않는다. */
+const SEND = { beat: 600, fix: 200, err: 1.2, alone: 2500, turn: 1000, near: 350, stopMs: 120 };
+let sv = { vx: 0, vz: 0, px: 0, pz: 0, still: 0, init: false }, aloneAt = 0, alone = false;
+function sendPos(now, dt, P) {
+  const inside = P.inside ? P.inside.label || P.inside.name || "안" : null, riding = P.riding ? 1 : (window.Vehicles && Vehicles.netCode ? Vehicles.netCode() : 0), gap = now - lastSendP;   // r: 0 걷기, 1 셔틀, 2~9 내 탈것(vehicles.js)
+  // 내 속도(프레임 차이, 부드럽게). 순간이동(택시, 빠른 이동)은 큰 오차로 잡혀 바로 보낸다
+  if (!sv.init) { sv.px = P.x; sv.pz = P.z; sv.init = true; }
+  if (dt > 0) { const ix = clamp((P.x - sv.px) / dt, -60, 60), iz = clamp((P.z - sv.pz) / dt, -60, 60), k = Math.min(1, dt * 8); sv.vx += (ix - sv.vx) * k; sv.vz += (iz - sv.vz) * k;
+    sv.still = Math.hypot(P.x - sv.px, P.z - sv.pz) < 0.3 * dt ? sv.still + dt * 1000 : 0; }
+  sv.px = P.x; sv.pz = P.z;
+  const moving = sv.still < SEND.stopMs && Math.hypot(sv.vx, sv.vz) > 0.3;
+  // 근처에 같은 채널 접속자가 있는지(1초에 한 번 다시 본다)
+  if (now - aloneAt > 1000) { aloneAt = now; alone = true; for (const a of AV.values()) if (a.c.online && (a.c.ch || myCh) === myCh && Math.hypot(a.x - P.x, a.z - P.z) < SEND.near) { alone = false; break; } }
+  let go = false;
+  if (!lastP || SV < 3 && gap > 3000) go = true;                                     // 처음 / 옛 서버(v1, v2)는 3초마다
+  else if (lastP.in !== inside || lastP.r !== riding) go = gap > 100;
+  else if (moving) {
+    const age = (now - lastP.t) / 1000, ex = lastP.x + lastP.vx * Math.min(age, 1), ez = lastP.z + lastP.vz * Math.min(age, 1), err = Math.hypot(ex - P.x, ez - P.z);
+    if (!lastP.mv) go = gap > 100;                                                   // 걷기 시작
+    else if (alone) go = gap > SEND.alone || err > 40;
+    else go = (err > SEND.err && gap > SEND.fix) || gap > SEND.beat;
+  } else if (lastP.mv) go = true;                                                    // 멈춤: 마지막 자리를 정확히 한 번
+  else go = gap > (alone ? SEND.alone : SEND.turn) && (Math.hypot(lastP.x - P.x, lastP.z - P.z) > 0.3 || Math.abs(lastP.yaw - P.yaw) > 0.5);
+  if (!go) return;
+  const vx = moving ? Math.round(sv.vx * 10) / 10 : 0, vz = moving ? Math.round(sv.vz * 10) / 10 : 0;
+  lastSendP = now; lastP = { x: P.x, z: P.z, yaw: P.yaw, in: inside, r: riding, mv: moving ? 1 : 0, vx, vz, t: now };
+  sentMv = moving ? 2 : 0;
+  const o = { t: "p", x: Math.round(P.x * 10) / 10, z: Math.round(P.z * 10) / 10, y: Math.round(P.yaw * 100) / 100, mv: moving ? 1 : 0, in: inside, r: riding };
+  if (moving) { o.vx = vx; o.vz = vz; }
+  send(o);
+}
 function loop(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now; slow -= dt;
   const P = G.P;
@@ -949,22 +998,16 @@ function loop(now) {
     gpsWas = hid;
   }
   if (me && welcomed && gpsHidden()) { if (!gpsTold) { gpsTold = true; G.toast("📍 실제 위치 연동 중에는 내 위치를 다른 사람에게 보내지 않아요. 바꾸려면 🌐 로비에서"); } 
-    if (sentMv > 0 && lastP) { sentMv = 0; lastSendP = now; send({ t: "p", x: Math.round(lastP.x * 10) / 10, z: Math.round(lastP.z * 10) / 10, y: Math.round(lastP.yaw * 100) / 100, mv: 0, in: lastP.in, r: 0 }); } }   // 걷던 모습으로 남지 않게 "멈췄다"만 한 번
-  else if (me && welcomed) {
-    const inside = P.inside ? P.inside.label || P.inside.name || "안" : null, riding = P.riding ? 1 : (window.Vehicles && Vehicles.netCode ? Vehicles.netCode() : 0), gap = now - lastSendP;   // r: 0 걷기, 1 셔틀, 2~9 내 탈것(vehicles.js)
-    const walked = !lastP || Math.abs(lastP.x - P.x) + Math.abs(lastP.z - P.z) > 0.15;
-    const turned = !!lastP && (Math.abs(lastP.yaw - P.yaw) > 0.2 || lastP.in !== inside || lastP.r !== riding);
-    const settle = !walked && sentMv > 0 && gap > (sentMv === 2 ? SEND_MS : 1500);
-    if (((walked || turned) && gap > SEND_MS) || settle || (SV < 3 && gap > 3000)) {
-      lastSendP = now; lastP = { x: P.x, z: P.z, yaw: P.yaw, in: inside, r: riding };
-      sentMv = walked ? 2 : Math.max(0, sentMv - 1);
-      send({ t: "p", x: Math.round(P.x * 10) / 10, z: Math.round(P.z * 10) / 10, y: Math.round(P.yaw * 100) / 100, mv: walked ? 1 : 0, in: inside, r: riding });
-    }
-  }
+    if (sentMv > 0 && lastP) { sentMv = 0; lastSendP = now; lastP = { ...lastP, mv: 0, vx: 0, vz: 0, t: now }; send({ t: "p", x: Math.round(lastP.x * 10) / 10, z: Math.round(lastP.z * 10) / 10, y: Math.round(lastP.yaw * 100) / 100, mv: 0, in: lastP.in, r: 0 }); } }   // 걷던 모습으로 남지 않게 "멈췄다"만 한 번
+  else if (me && welcomed) sendPos(now, dt, P);
   for (const a of AV.values()) {
     if (!a.root.visible) continue;
     const k = Math.min(1, dt * (a.c.online ? 8 : 3)), ox = a.x, oz = a.z;
-    a.x += (a.tx - a.x) * k; a.z += (a.tz - a.z) * k;
+    // 접속자가 걷는 중이면 받은 속도로 앞을 내다본 자리를 따라간다(최대 1초, 1초 넘게 소식이 없으면 받은 자리에 선다)
+    let gx = a.tx, gz = a.tz;
+    if (a.c.online && a.mv && (a.vx || a.vz) && a.pAt) { const age = Math.min(1, (now - a.pAt) / 1000); gx += a.vx * age; gz += a.vz * age; }
+    if (Math.abs(gx - a.x) + Math.abs(gz - a.z) > 80) { a.x = gx; a.z = gz; }
+    a.x += (gx - a.x) * k; a.z += (gz - a.z) * k;
     const sp = Math.hypot(a.x - ox, a.z - oz);
     if (sp > 0.004) a.yaw = Math.atan2(a.x - ox, a.z - oz); else if (a.c.online) a.yaw = a.ty || a.yaw;
     const bob = (a.r >= 2) ? 0 : (a.mv || sp > 0.01) ? Math.abs(Math.sin(now / 130 + a.id.length)) * 0.12 : 0;

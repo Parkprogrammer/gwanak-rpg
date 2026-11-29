@@ -9,6 +9,7 @@
 - Shuttle must be ~4x faster / finer speed control (user feedback).
 - [npc-mind-module](npc-mind-module.md) — living NPC system files, hooks, Claude key, community-post content rule
 - [gwanak-multiplayer](gwanak-multiplayer.md) — 공개 배포(GitHub Pages+Cloudflare), 상주 월드 서버·net.js
+- [gwanak-do-split-plan](gwanak-do-split-plan.md) — 채널별 Durable Object 분할 설계안(구현 안 함), 이전 순서, 비용 함정
 - [gwanak-buildings](gwanak-buildings.md) — 건물 그래픽(buildings.js), 규장각 전용 모델(kyujanggak.js), 중앙도서관, 관정관(central-library.js: 본관 아래 통로, 포털 계단, 도라지, 중도 계단 걷는 높이)·자료원 합법성/비용·랜드마크 근거 표·네이버 거리뷰 창(streetview.js)
 - [gwanak-buildings](gwanak-buildings.md) — 건물 그래픽(buildings.js), 규장각 전용 모델(kyujanggak.js), 새 문화관 73동 완공 조감도 모델(munhwa.js)·자료원 합법성/비용·랜드마크 근거 표·네이버 거리뷰 창(streetview.js)
 - [gwanak-buildings](gwanak-buildings.md) — 건물 그래픽(buildings.js), 규장각 전용 모델(kyujanggak.js), 농생대 200동, 203동 b200.js(?b200=0, 9층, 그리기 호출 5, 8절)·자료원 합법성/비용·랜드마크 근거 표·네이버 거리뷰 창(streetview.js)

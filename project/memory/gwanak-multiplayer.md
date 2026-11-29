@@ -24,3 +24,6 @@ Related: [[gwanak-rpg]] [[gwanak-ui-sound]]
 - v2 작업(채널·운영)과 같은 시간에 따로 진행돼 나중에 합쳤다. 같은 파일을 두 세션이 동시에 고치면 이렇게 된다: 멀티 작업은 시작 전에 `git fetch`로 server/·net.js 변경부터 확인할 것.
 - 이 세션에서는 workers.dev·github.io에 닿았다(배포 뒤 /health의 v 값으로 확인 가능).
 
+- 2026-11-29 서버 v4 (사용자: "유료 5달러로 했는데 요청 수 줄어드는 방법으로 또 최적화"): 위치를 채널별 150ms 묶음으로(world.js queueP/flushP, hello v>=4면 `{t:"ps", a:[[id,x,z,y,mv,r,in,vx,vz],...]}` 한 통, 옛 클라이언트는 "p" 여러 통). 보낼 때가 아니면 150ms 이하 일회성 타이머 하나(opts.defer, 휴면 안 막음). 130m 넘게 먼 사람의 걷는 위치는 받는 사람마다 1초에 한 번. 클라이언트(net.js sendPos): 속도 vx, vz를 실어 보내고 받는 쪽이 최대 1초 이어 그림, 곧게 걸으면 0.6초, 어긋남 1.2m 넘으면 0.2초, 근처 350m에 아무도 없으면 2.5초. 측정 `node tests/loadsim.mjs <옛 world.js>`. /health에 v:4, build, pstat.
+- 같은 날 찾은 버그: World에 `rate(conn, kind, ms)`(속도 제한)와 `async rate(who, a)`(놀이 좋아요)가 같은 이름이라 뒤의 것이 덮어써서 **모든 속도 제한이 꺼져 있었다**(Promise가 참이라 통과). 놀이 쪽을 `vote`로 바꿈(worker.js, node.js도). 클래스에 같은 이름 메서드를 두지 말 것.
+- 채널별 DO 분할은 설계만: [[gwanak-do-split-plan]] (나누면 실행 시간 비용이 오히려 는다는 점 주의).

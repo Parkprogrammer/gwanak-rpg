@@ -123,7 +123,11 @@ function flyOffset(rdt){const P=G.P;let target=0;
   st.curAlt+=(target-st.curAlt)*Math.min(1,rdt*4);if(Math.abs(st.curAlt)<0.02)st.curAlt=0;return st.curAlt;}
 function hookRender(){const r=G.renderer;if(!r||r.__mvHook)return;r.__mvHook=1;const orig=r.render.bind(r);let lt=performance.now();
   r.render=function(sc,cam){const now=performance.now(),dt=Math.min(0.1,(now-lt)/1000);lt=now;const off=flyOffset(dt);
+    if(cam===G.camera)scooterPose();
     if(off&&cam===G.camera){G.P.obj.position.y+=off;cam.position.y+=off;}return orig(sc,cam);};}
+// 킥보드·자전거를 탈 때 언덕 자세: 앞뒤 바퀴 높이로 앞뒤 기울기, 노면(인도는 연석 위) 높이에 붙임. 내리면 바로 세운다(vehicle-pose.js)
+function scooterPose(){const P=G.P,VP=window.VehPose;if(!VP||!P||!P.obj)return;const on=!!(st.vMesh&&st.vMesh.visible&&riding()&&!P.inside&&!P.riding&&!free.fly);
+  if(on){VP.pose(P.obj,P.x,P.z,P.yaw,VP.SCOOTER);st.posed=true;}else if(st.posed){VP.reset(P.obj);st.posed=false;}}
 function setFree(o){Object.assign(free,o||{});free.on=!!(free.noclip||free.fly||free.forceOwn);
   if(free.on){for(const k of MOVEK)G.keys[k]=false;if(G.joy.on){st.myJoy.on=true;G.joy.on=false;}}
   else{for(const k of MOVEK)G.keys[k]=!!st.phys[k];if(st.myJoy.on){G.joy.on=true;}st.myJoy.on=false;

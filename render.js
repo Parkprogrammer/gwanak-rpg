@@ -252,12 +252,14 @@ function grassInit(){if(GR.mesh||!G.D)return;try{GR.mask=grassMask();}catch(e){c
   GR.mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(GR.cap*3),3);G.scene.add(GR.mesh);}
 const SEA_GRASS={spring:["#e6f2cf",0.12],summer:["#d6ecc0",0.1],autumn:["#efe0b0",0.16],winter:["#d8cfae",0.12]};
 function grassTick(force){if(!P.grass){if(GR.mesh)GR.mesh.visible=false;return;}grassInit();if(!GR.mesh)return;GR.mesh.visible=true;
-  const p=G.P,cs=6,cx=Math.floor(p.x/cs),cz=Math.floor(p.z/cs),sea=season();const key=cx+","+cz+","+sea;if(key===GR.cell&&!force)return;GR.cell=key;
+  // 도로 마스크(roads.js): 차도·인도·횡단보도·주차장과 둘레 0.5m 에는 풀을 두지 않는다. 높이는 실제 땅 메시(groundHeight)
+  const RD=window.Roads,rdy=!!(RD&&RD.ready&&!RD.error&&RD.blocked),blk=rdy?RD.blocked:null,gy=rdy&&RD.groundHeight?RD.groundHeight:null;
+  const p=G.P,cs=6,cx=Math.floor(p.x/cs),cz=Math.floor(p.z/cs),sea=season();const key=cx+","+cz+","+sea+","+rdy;if(key===GR.cell&&!force)return;GR.cell=key;
   const RAD=MOBILE?26:42,rc=Math.ceil(RAD/cs),PER=MOBILE?10:16;const o3=new T.Object3D(),col=new T.Color(),tint=new T.Color(SEA_GRASS[sea]?SEA_GRASS[sea][0]:"#ffffff");let n=0;
   for(let gx=cx-rc;gx<=cx+rc&&n<GR.cap;gx++)for(let gz=cz-rc;gz<=cz+rc&&n<GR.cap;gz++){let s=((gx*73856093)^(gz*19349663))>>>0;const r=()=>{s=(s*1103515245+12345)>>>0;return (s>>>8)/16777216;};
-    for(let i=0;i<PER&&n<GR.cap;i++){const x=(gx+r())*cs,z=(gz+r())*cs,a=r(),hs=r(),cr=r();const d=Math.hypot(x-p.x,z-p.z);if(d>RAD)continue;const m=GR.mask(x,z);if(m<0.3||a>m)continue;
+    for(let i=0;i<PER&&n<GR.cap;i++){const x=(gx+r())*cs,z=(gz+r())*cs,a=r(),hs=r(),cr=r();const d=Math.hypot(x-p.x,z-p.z);if(d>RAD)continue;const m=GR.mask(x,z);if(m<0.3||a>m)continue;if(blk&&blk(x,z,0.5))continue;
       const fade=sstep(RAD,RAD*0.6,d);const sc=(0.7+hs*0.6)*fade;if(sc<0.08)continue;
-      o3.position.set(x,G.hAt(x,z)-0.03,z);o3.rotation.set(0,a*6.28,0);o3.scale.set(sc,sc*(m<0.9?1.4:1),sc);o3.updateMatrix();GR.mesh.setMatrixAt(n,o3.matrix);
+      o3.position.set(x,(gy?gy(x,z):G.hAt(x,z))-0.03,z);o3.rotation.set(0,a*6.28,0);o3.scale.set(sc,sc*(m<0.9?1.4:1),sc);o3.updateMatrix();GR.mesh.setMatrixAt(n,o3.matrix);
       col.setHSL(0.24+cr*0.05,0.55,0.75+cr*0.25).multiply(tint);GR.mesh.setColorAt(n,col);n++;}}
   GR.mesh.count=n;GR.n=n;GR.mesh.instanceMatrix.needsUpdate=true;if(GR.mesh.instanceColor)GR.mesh.instanceColor.needsUpdate=true;}
 

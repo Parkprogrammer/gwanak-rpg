@@ -135,11 +135,15 @@ function advance(s){while(s>1e-6&&T.path&&T.seg<T.path.length-1){const a=T.path[
     if(s<left){T.u+=s;if(T.st==="riding")T.rideDist+=s;s=0;}else{s-=left;if(T.st==="riding")T.rideDist+=left;T.seg++;T.u=0;}}
   if(!T.path)return true;if(T.seg>=T.path.length-1){const e=T.path[T.path.length-1];T.x=e[0];T.z=e[1];return true;}
   const a=T.path[T.seg],b=T.path[T.seg+1];const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1;T.x=a[0]+(b[0]-a[0])*T.u/L;T.z=a[1]+(b[1]-a[1])*T.u/L;const ty=Math.atan2(b[0]-a[0],b[1]-a[1]);let d=ty-T.yaw;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;T.yaw+=d*0.25;return false;}
-function place(){if(!T.obj)return;T.obj.position.set(T.x,G.hAt(T.x,T.z),T.z);T.obj.rotation.y=T.yaw;// 경사 따라 앞뒤 기울기
+function place(){if(!T.obj)return;
+  // 언덕 자세: 앞뒤·좌우 바퀴 높이로 차 전체를 기울이고 도로 메시와 같은 높이에 붙인다(vehicle-pose.js). 없으면 예전처럼 앞뒤만
+  if(window.VehPose){VehPose.pose(T.obj,T.x,T.z,T.yaw,VehPose.TAXI);if(T.obj.userData.body)T.obj.userData.body.rotation.x=0;return;}
+  T.obj.position.set(T.x,G.hAt(T.x,T.z),T.z);T.obj.rotation.y=T.yaw;
   const f=2,h1=G.hAt(T.x+Math.sin(T.yaw)*f,T.z+Math.cos(T.yaw)*f),h0=G.hAt(T.x-Math.sin(T.yaw)*f,T.z-Math.cos(T.yaw)*f);if(T.obj.userData.body)T.obj.userData.body.rotation.x=-Math.atan2(h1-h0,2*f);}
 function frame(rdt){if(!G||T.st==="idle")return;const P=G.P,spd=G.speed||0;
   if(T.st==="coming"||T.st==="riding"||T.st==="leaving"){// 출발·정차 때 천천히
     let v=V*spd;if(T.st==="riding"&&T.path){const e=T.path[T.path.length-1];const dl=Math.hypot(e[0]-T.x,e[1]-T.z);if(dl<25)v*=Math.max(0.35,dl/25);}
+    if(window.VehPose&&T.obj)v*=VehPose.mul(T.obj);// 오르막은 조금 느리게, 내리막은 조금 빠르게
     const done=advance(v*rdt);if(done)arrive();
     if(T.st==="leaving"){T.leaveT-=rdt;if(T.leaveT<=0){dropObj();T.st="idle";hud();}}}
   if(T.st==="waiting"){T.waitT+=rdt;const d=Math.hypot(T.x-P.x,T.z-P.z);if(d<7&&!P.inside&&!P.riding){if(T.dest)board();else if(!T.asked){T.asked=true;pickDest();}}

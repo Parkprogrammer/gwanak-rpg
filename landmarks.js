@@ -77,6 +77,7 @@ const t0=performance.now();
 function boot(){const G=window.__g,A=window.ASSETS;
   if(!G||!G.scene||!G.D||!G.camera)return setTimeout(boot,300);
   if(!(A&&A.ready)&&performance.now()-t0<15000)return setTimeout(boot,300); // 에셋 스레드 소품이 먼저 자리 잡게 기다린다
+  const R=window.Roads;if(R&&!R.off&&!R.ready&&performance.now()-t0<20000)return setTimeout(boot,300); // 도로 마스크가 있어야 나무가 차도·인도에 안 선다
   try{build(G,A);}catch(e){console.warn("LANDMARKS",e);}}
 setTimeout(boot,200);
 
@@ -297,7 +298,8 @@ function bench(st,x,z,ry){if(bAt(x,z,0.3))return;put(st,PROTO.bench,x,z,ry,1,0,t
 function board(st,k,x,z,ry){put(st,PROTO.board,x,z,ry,1,0,true);const f=face(k,1.96,0.49);M4.compose(VV.set(x,Y(x,z)+1.42,z),QQ.setFromAxisAngle(UP,ry),SV.set(1,1,1));
   const tr=new T.Matrix4().makeTranslation(0,0,0.02);f.applyMatrix4(tr.premultiply(M4));st.sign.push(f);}
 function plate(st,k,x,y,z,ry,w,h,vertical=false,tilt=0){const f=face(k,w,h,vertical);M4.compose(VV.set(x,y,z),QQ.setFromEuler(EU.set(tilt,ry,0,"YXZ")),SV.set(1,1,1));f.applyMatrix4(M4);st.sign.push(f);}
-function tree(st,sp,x,z,s=1,force=false){if(!force&&bAt(x,z,1.2))return false;st.trees.push({sp,x,z,s:s*(0.85+rnd()*0.3),ry:rnd()*6.28,j:rnd()});return true;}
+function tree(st,sp,x,z,s=1,force=false){if(!force&&bAt(x,z,1.2))return false;const R=window.Roads;if(R&&R.ready&&R.blocked&&R.blocked(x,z,1.2))return false; // 차도·인도·횡단보도·주차장 위엔 나무 없음
+st.trees.push({sp,x,z,s:s*(0.85+rnd()*0.3),ry:rnd()*6.28,j:rnd()});return true;}
 function rock(st,x,z,s,dy=0,detail=false){const g=PROTO.rocks[Math.floor(rnd()*3)];(detail?st.detParts:st.parts).push(xf(g,x,Y(x,z)+dy-0.15*s,z,rnd()*6.28,s,s*(0.6+rnd()*0.5)));}
 function curb(st,P,h=0.16,w=0.24,col=C.curb,closed=true){const n=P.length;for(let i=0;i<(closed?n:n-1);i++){const a=P[i],b=P[(i+1)%n];const L=Math.hypot(b[0]-a[0],b[1]-a[1]),k=Math.max(1,Math.ceil(L/2.5)),ang=Math.atan2(b[0]-a[0],b[1]-a[1]);
   for(let j=0;j<k;j++){const x=a[0]+(b[0]-a[0])*(j+0.5)/k,z=a[1]+(b[1]-a[1])*(j+0.5)/k;st.parts.push(box(col,x,Y(x,z)+h/2-0.04,z,w,h,L/k-0.04,ang));}}}

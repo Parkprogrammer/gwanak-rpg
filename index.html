@@ -534,6 +534,7 @@ function busPlace(b,s){const L=b.line,tau=((s%L.T)+L.T)%L.T,r=b.holding?{d:L.sd[
   const ex=!isRealTrip(L,s-tau+b.off+L.D);if(ex!==b.extra||!b.label){b.extra=ex;const txt=L.name+(ex?" · 증편":"");if(txt!==b.labelTxt){if(b.label){scene.remove(b.label);b.label.material.map.dispose();b.label.material.dispose();}
     b.label=makeLabel(txt);b.label.scale.multiplyScalar(0.5);scene.add(b.label);b.labelTxt=txt;}}
   const q=linePt(L,r.d+4),o=linePt(L,r.d-4),y=hAt(b.x,b.z);b.mesh.position.set(b.x,y+1.5,b.z);if(Math.hypot(q[0]-o[0],q[1]-o[1])>0.5)b.mesh.rotation.y=Math.atan2(q[0]-o[0],q[1]-o[1]);
+  if(window.VehPose)VehPose.pose(b.mesh,b.x,b.z,b.mesh.rotation.y,VehPose.BUS);// 언덕 자세(앞뒤·좌우 기울기, 도로 메시와 같은 높이). 경로상 위치·시간표는 그대로
   b.label.position.set(b.x,y+5.2,b.z);b.label.visible=P.riding!==b&&Math.hypot(b.x-P.x,b.z-P.z)<160;}
 // 이 버스가 정류장 st에 다음으로 서는 때. after분 뒤 도착하는 사람 기준 {wait(그때부터 기다릴 분), arrIn, depIn, i, depAbs}
 function busNextAt(b,st,after,onlyI){after=after||0;const L=b.line,s=busS(b);let best=null;
@@ -1090,6 +1091,7 @@ if(HK("init",window.__g)!==true)welcome();
 <script src="icons.js"></script><!-- 아이템·UI 아이콘 SVG 약 100종, window.Icons.get(id) (icons.js, icons/) -->
 <script src="shuttle.js"></script><!-- 셔틀 길찾기 API: 걷기·셔틀 비교, 자동 탑승/하차, window.Shuttle (shuttle.js) -->
 <script src="roads.js"></script><!-- 도로·보도: 차선·연석 인도·횡단보도·보행 신호·가로수 자리, NPC는 인도로, window.Roads, ?roads=0 끄기 (roads.js) -->
+<script src="vehicle-pose.js"></script><!-- 차량 자세: 언덕에서 셔틀·택시·배경 차량·킥보드 앞뒤·좌우 기울기와 노면 높이(Roads.vehH), window.VehPose (vehicle-pose.js) -->
 <script src="memes.js"></script><!-- 관악 밈 대잔치: 2024~2026 유행어·고전 밈·아재개그, 아재 교수 퀴즈, 밈 사건·이스터에그 (memes.js) -->
 <script src="movement.js"></script><!-- 이동 편의: 달리기 고정·자동 달리기·공유 킥보드(B)·경사 보정·조이스틱 설정·Move.walkTo, window.Move (movement.js) -->
 <script src="taxi.js"></script><!-- 관악 택시: X·🚕로 부르기, 차도 따라 운전, 요금·심야 할증·총장 무료, window.Taxi (taxi.js) -->

@@ -20,6 +20,9 @@
 const T=window.THREE;if(!T)return;
 const qs=new URLSearchParams(location.search),MODE=qs.get("roads");
 const API=window.Roads={ready:false,off:false,stats:{}};
+// 도로가 준비되면 부를 일(식생 정리 등). 준비 전에 불러도 줄 세워 뒀다가 부른다. ?roads=0 이면 부르지 않는다
+const RQ=[];API.whenReady=fn=>{if(API.ready&&!API.error){try{fn(API);}catch(e){console.warn("[ROADS] whenReady",e);}}else RQ.push(fn);};
+API.blocked=()=>false;API.clearInstances=()=>0;
 if(MODE==="0"){API.off=true;return;}
 const MOBILE=Math.min(innerWidth,innerHeight)<760||/Android|iPhone|iPad/i.test(navigator.userAgent);
 const LOW=qs.get("gfx")==="low"||MOBILE; // 품질 낮음: 먼 칸 더 일찍 숨김, 가로수 그림자 끔
@@ -35,10 +38,10 @@ const D=G.D,[X0,Z0,X1,Z1]=D.bounds;
 const tags=new Map();for(const e of TAGS.split(";")){if(!e)continue;const a=e.split(",");tags.set(+a[0],{lanes:a[1]?+a[1]:0,ow:a[2]===""?null:+a[2],f:a[3]||""});}
 /* ── 땅 메시 높이(삼각형 보간이 실제 그려진 땅과 같다) ── */
 let gm=null;G.scene.traverse(o=>{if(gm||!o.isMesh||!o.geometry||o.geometry.type!=="PlaneGeometry")return;const p=o.geometry.parameters;if(p.width>800&&p.height>800)gm=o;});
-const GP=gm?gm.geometry.parameters:null,GPOS=gm?gm.geometry.attributes.position:null;
+const GP=gm?gm.geometry.parameters:null,GPOS=gm?gm.geometry.attributes.position:null,GA=GPOS?GPOS.array:null;
 function gH(x,z){if(!GP)return G.hAt(x,z);const nx=GP.widthSegments,nz=GP.heightSegments,c1=nx+1;
   let u=(x-X0)/(X1-X0)*nx,v=(z-Z0)/(Z1-Z0)*nz;u=Math.max(0,Math.min(nx-1e-4,u));v=Math.max(0,Math.min(nz-1e-4,v));
-  const ix=Math.floor(u),iz=Math.floor(v),fu=u-ix,fv=v-iz;const Y=i=>GPOS.getY(i);
+  const ix=Math.floor(u),iz=Math.floor(v),fu=u-ix,fv=v-iz;const Y=i=>GA[i*3+1];
   const a=Y(ix+c1*iz),b=Y(ix+c1*(iz+1)),c=Y(ix+1+c1*(iz+1)),d=Y(ix+1+c1*iz);
   return fu+fv<=1?a+(d-a)*fu+(b-a)*fv:c+(b-c)*(1-fu)+(d-c)*(1-fv);}
 /* ── 래스터(1m): 1 차도 2 주요 차도 4 인도 8 횡단보도 16 OSM 보도선 ── */
@@ -340,6 +343,39 @@ const MAXT=LOW?350:900;if(TREES_.length>MAXT){const k=TREES_.length/MAXT;const k
 for(const t of TREES_){const tx=-t.uz,tz=t.ux;const pt=(a,b)=>[t.x+t.ux*a+tx*b,t.z+t.uz*a+tz*b];const cs=[[-0.6,-0.6],[0.6,-0.6],[0.6,0.6],[-0.6,0.6]].map(([a,b])=>{const p=pt(a,b);return CRB.v(p[0],t.y+0.006,p[1],0,1,0,0,0,0.3,0.27,0.24);});CRB.quad(cs[0],cs[1],cs[2],cs[3],UP);
   const ci=[[-0.45,-0.45],[0.45,-0.45],[0.45,0.45],[-0.45,0.45]].map(([a,b])=>{const p=pt(a,b);return CRB.v(p[0],t.y+0.01,p[1],0,1,0,0,0,0.2,0.17,0.13);});CRB.quad(ci[0],ci[1],ci[2],ci[3],UP);}
 
+/* ── 땅 뚫림 막기: 도로 삼각형(4m 표본)이 땅 메시(약 12×16m 삼각형)의 볼록하게 접힌 선을 건너면 가운데가 땅 아래로 들어가
+   잔디가 도로를 뚫고 올라온다. 삼각형마다 변 가운데·무게중심에서 땅보다 얼마나 낮은지 재서 2m 칸 들어올림 장(FLD)에 쌓고,
+   모든 도로 메시와 사람·차 높이(lift·vehH)에 같은 값을 더한다(들어올리기만 하므로 새로 뚫리는 곳은 생기지 않는다) ── */
+const FC=2,FW=Math.ceil(RW_/FC)+1,FH=Math.ceil(RH_/FC)+1,FLD=new Float32Array(FW*FH);
+function fBil(A,x,z){let u=(x-X0)/FC-0.5,v=(z-Z0)/FC-0.5;u=Math.max(0,Math.min(FW-1.001,u));v=Math.max(0,Math.min(FH-1.001,v));const i=Math.floor(u),j=Math.floor(v),fu=u-i,fv=v-j,k=j*FW+i;
+  return A[k]*(1-fu)*(1-fv)+A[k+1]*fu*(1-fv)+A[k+FW]*(1-fu)*fv+A[k+FW+1]*fu*fv;}
+const fAt=(x,z)=>fBil(FLD,x,z);
+const PEN_M=0.025,PW=[[0.5,0.5,0],[0,0.5,0.5],[0.5,0,0.5],[1/3,1/3,1/3]];
+function penPass(bs){const add=new Float32Array(FW*FH);let n=0;
+  for(const b of bs){const P=b.p,I=b.i;for(let t=0;t<I.length;t+=3){const a=I[t]*3,bb=I[t+1]*3,c=I[t+2]*3;let d=0;
+    for(const w of PW){const x=P[a]*w[0]+P[bb]*w[1]+P[c]*w[2],z=P[a+2]*w[0]+P[bb+2]*w[1]+P[c+2]*w[2],y=P[a+1]*w[0]+P[bb+1]*w[1]+P[c+1]*w[2];const e=gH(x,z)+PEN_M-y;if(e>d)d=e;}
+    if(d<=0.003)continue;n++;d=Math.min(d,0.6);
+    // 꼭짓점이 든 칸과 둘레 한 칸까지(쌍선형 보간 값이 꼭짓점에서 d 아래로 떨어지지 않게)
+    for(const q of [a,bb,c]){const i=Math.floor((P[q]-X0)/FC),j=Math.floor((P[q+2]-Z0)/FC);
+      for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=FW||jj>=FH)continue;const k=jj*FW+ii;if(add[k]<d)add[k]=d;}}}}
+  return {add,n};}
+const addF=(A,bs)=>{for(const b of bs){const P=b.p;for(let k=0;k<P.length;k+=3)P[k+1]+=fBil(A,P[k],P[k+2]);}};
+const penT0=performance.now(),penN=[];
+for(let it=0;it<2;it++){const r=penPass([ASP,SWK]);penN.push(r.n);if(!r.n)break;addF(r.add,[ASP,SWK]);for(let k=0;k<FLD.length;k++)FLD[k]+=r.add[k];}
+addF(FLD,[CRB,MRK,DEC,POLE,LR,LG]);for(const t of TREES_)t.y+=fAt(t.x,t.z);
+const penMs=Math.round(performance.now()-penT0);
+
+/* ── 바닥 텍스처에 도로 자리 칠하기: 3D 도로가 땅과 맞닿는 가장자리·틈에서 잔디색 대신 아스팔트·보도 무늬가 보이게.
+   1m 래스터에서 한 칸 깎아(네 이웃이 모두 길일 때만) 칠하므로 3D 도로 밖으로 회색이 삐져나오지 않는다. textures.js 바닥 셰이더가
+   이 두 색(#d8d3c6 차도, #eee5cc 보도)을 알아보고 아스팔트·보도블록 무늬로 바꾼다. ?roadpaint=0 끔 ── */
+let painted=0;
+try{const map=gm&&gm.material&&gm.material.map,cv=map&&map.image;if(cv&&cv.getContext&&qs.get("roadpaint")!=="0"){const ctx=cv.getContext("2d"),kx=cv.width/(X1-X0),kz=cv.height/(Z1-Z0);
+  const W13=i=>RAS[i]&13;
+  const cls=(i,j)=>{if(i<1||j<1||i>=RW_-1||j>=RH_-1)return 0;const k=j*RW_+i,r=RAS[k];if(!(r&13))return 0;if(!W13(k-1)||!W13(k+1)||!W13(k-RW_)||!W13(k+RW_))return 0;return (r&4)&&!(r&9)?2:1;};
+  const COL=["","#d8d3c6","#eee5cc"];
+  for(let j=1;j<RH_-1;j++){let i=1;while(i<RW_-1){const c=cls(i,j);if(!c){i++;continue;}let e=i+1;while(e<RW_-1&&cls(e,j)===c)e++;ctx.fillStyle=COL[c];ctx.fillRect(i*kx,j*kz,(e-i)*kx+0.6,kz+0.6);painted+=e-i;i=e;}}
+  map.needsUpdate=true;}}catch(e){console.warn("[ROADS] paint",e);}
+
 /* ── 장면에 붙이기 ── */
 const root=new T.Group();root.name="roads";
 const ldTex=(src,rep)=>{const t=new T.TextureLoader().load(src);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t;};
@@ -388,9 +424,18 @@ if(TREES_.length&&qs.get("roadtrees")!=="0"){const tg=new T.CylinderGeometry(0.1
   TREES_.forEach((t,i)=>{const sc=0.85+rr()*0.35;o3.position.set(t.x,t.y-0.05,t.z);o3.rotation.set(0,rr()*6.28,0);o3.scale.set(sc,sc*(0.9+rr()*0.25),sc);o3.updateMatrix();tr.setMatrixAt(i,o3.matrix);cn.setMatrixAt(i,o3.matrix);col.setHSL(0.24+rr()*0.06,0.38+rr()*0.15,0.3+rr()*0.08);cn.setColorAt(i,col);});
   for(const m of [tr,cn]){m.castShadow=!LOW;m.receiveShadow=true;m.name="roads-tree";root.add(m);}API.streetTrees=cn;}
 G.scene.add(root);API.root=root;
-// 차도·인도 위에 선 숲 나무 숨기기(큰 InstancedMesh 중 그림자를 드리우는 것)
+/* ── 식생 마스크: 차도·인도·횡단보도·주차장(래스터 1|4|8, 주차장은 1로 찍힘)과 그 둘레 pad m. 풀·덤불·꽃·나무를 뿌리는 모든 코드가 이것 하나를 쓴다 ── */
+API.blocked=(x,z,pad)=>{if(ras(x,z)&13)return true;pad=pad||0;if(pad<=0)return false;const r=Math.ceil(pad),r2=(pad+0.5)*(pad+0.5);
+  for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){if((i||j)&&i*i+j*j<=r2&&(ras(x+i,z+j)&13))return true;}return false;};
+// InstancedMesh 에서 마스크에 걸린 인스턴스를 0 크기로(그리기 호출은 그대로). 이미 0 크기인 것은 건너뜀
+API.vegCleared=0;
+API.clearInstances=(im,pad)=>{if(!im||!im.isInstancedMesh)return 0;const m4=new T.Matrix4(),Z=new T.Matrix4().makeScale(0,0,0);let n=0;
+  for(let i=0;i<im.count;i++){im.getMatrixAt(i,m4);const e=m4.elements;if(e[0]===0&&e[5]===0&&e[10]===0)continue;if(API.blocked(e[12],e[14],pad)){im.setMatrixAt(i,Z);n++;}}
+  if(n)im.instanceMatrix.needsUpdate=true;API.vegCleared+=n;return n;};
+// 차도·인도 위(와 1m 안)에 선 숲 나무 숨기기(큰 InstancedMesh 중 그림자를 드리우는 것: 본체 숲 줄기·침엽·활엽)
 let hidden=0;{const m4=new T.Matrix4(),pv=new T.Vector3(),Z=new T.Matrix4().makeScale(0,0,0);
-  G.scene.traverse(o=>{if(!o.isInstancedMesh||o.parent===root||o.count<300||!o.castShadow)return;let ch=false;for(let i=0;i<o.count;i++){o.getMatrixAt(i,m4);pv.setFromMatrixPosition(m4);if(pv.x===0&&pv.z===0)continue;if(ras(pv.x,pv.z)&(1|4|8)){o.setMatrixAt(i,Z);ch=true;if(o.name!=="roads-tree")hidden++;}}if(ch)o.instanceMatrix.needsUpdate=true;});}
+  G.scene.traverse(o=>{if(!o.isInstancedMesh||o.parent===root||o.count<300||!o.castShadow)return;const tree=/Cylinder|Cone|Sphere/.test(o.geometry.type)||!!o.instanceColor;const pad=tree?1.0:0;
+    let ch=false;for(let i=0;i<o.count;i++){o.getMatrixAt(i,m4);pv.setFromMatrixPosition(m4);if(pv.x===0&&pv.z===0)continue;if(API.blocked(pv.x,pv.z,pad)){o.setMatrixAt(i,Z);ch=true;if(o.name!=="roads-tree")hidden++;}}if(ch)o.instanceMatrix.needsUpdate=true;});}
 
 /* ── 9. 보행 그래프: 인도 노드 추가, 주요 차도 간선은 보행 비용 ↑ ── */
 let gStat={};
@@ -440,13 +485,19 @@ API.laneOffset=(edge,lane)=>{let ax,az,bx,bz;if(Array.isArray(edge)){const A=G.N
   if(a.one){const lw=2*edgeW/a.lanes;return edgeW-lw*(Math.min(lane,a.lanes-1)+0.5);}const nd=Math.max(1,Math.floor(a.lanes/2)),lw=(edgeW-0.2)/nd;return edgeW-lw*(Math.min(lane,nd-1)+0.5);};
 API.offsetPath=(pts,lane)=>{if(!pts||pts.length<2)return pts;const out=[];for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];let dx=b[0]-a[0],dz=b[1]-a[1];const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
   const o=API.laneOffset({ax:a[0],az:a[1],bx:b[0],bz:b[1]},lane);out.push([pts[i][0]-dz*o,pts[i][1]+dx*o].concat(pts[i].slice(2)));}return out;};
-API.lift=(x,z)=>{const r=ras(x,z);if(!(r&(1|4)))return 0;return gH(x,z)-G.hAt(x,z)+LIFT+((r&4)&&!(r&8)?CURB:0);};
+API.lift=(x,z)=>{const r=ras(x,z);if(!(r&(1|4)))return 0;return gH(x,z)-G.hAt(x,z)+LIFT+fAt(x,z)+((r&4)&&!(r&8)?CURB:0);};
+// 차가 밟는 높이: 도로 메시와 같은 식(땅 메시 삼각형 + LIFT + 들어올림 장). 연석은 넣지 않고(차도 위), 도로 밖도 끊김 없이 이어진다
+API.vehH=(x,z)=>gH(x,z)+LIFT+fAt(x,z);
+// 사람·킥보드가 밟는 높이: 도로·인도면 그 윗면(인도는 연석 높이), 아니면 땅 메시
+API.surfaceH=(x,z)=>{const r=ras(x,z);if(!(r&(1|4)))return gH(x,z);return gH(x,z)+LIFT+fAt(x,z)+((r&4)&&!(r&8)?CURB:0);};
+API.raise=fAt;
 API.treeSpots=()=>TREES_.map(t=>[t.x,t.z]);
 API.groundHeight=gH;API._dbg={RAS,RW_,RH_,X0,Z0,root};
 API.stats={chains:CH.length,junctions:JUN.size,corners:corners.filter(c=>!c.straight).length,crossings:CW.length,osmCrossings:CW.filter(o=>o.src==="osm").length,signals:SIG.length,sidewalkRuns:RUNS.length,
   sidewalkKm:+(RUNS.reduce((s,R)=>s+R.pts[R.pts.length-1].s-R.pts[0].s,0)/1000).toFixed(1),decals:nDec,bumps:nBump,patches:nPatch,parkingLots:nPark,busStops:nBus,trees:TREES_.length,hiddenForestTrees:hidden,
-  verts:{asphalt:ASP.p.length/3,sidewalk:SWK.p.length/3,plain:MRK.p.length/3},chunks:chunks.size,graph:gStat,ms:Math.round(performance.now()-t0)};
+  verts:{asphalt:ASP.p.length/3,sidewalk:SWK.p.length/3,plain:MRK.p.length/3},chunks:chunks.size,graph:gStat,pen:{passes:penN,ms:penMs},paintedCells:painted,ms:Math.round(performance.now()-t0)};
 API.ready=true;
+while(RQ.length){const fn=RQ.shift();try{fn(API);}catch(e){console.warn("[ROADS] whenReady",e);}}
 }
 (function wait(n){const G=window.__g;if(G&&G.scene&&G.D&&G.NODES&&G.hAt){try{start(G);}catch(e){console.warn("[ROADS]",e);API.ready=true;API.error=String(e);}}else if(n<600)setTimeout(()=>wait(n+1),100);})(0);
 })();

@@ -425,8 +425,12 @@ function attach(G){
   const binPl=placeNear(G.NAMED.slice(0,80),null,[4,4.6]);API.spots.bin=binPl;const bins=inst(binGeo(),binPl);
   API.stats={...API.stats,cats:G.CATS?G.CATS.length:0,traffic:traffic.length,hikers:hikers.length,vend,racks,bins};
   API.ambient=function(dt){const sp=G.speed;const h=G.hourOf();const run=sp>0?Math.min(dt,0.1)*sp:0; // 게임 배속 반영 (NPC·셔틀과 같은 기준)
-    for(const t of traffic){t.s+=t.dir*t.v*run;if(t.s>route.len){t.s=route.len;t.dir=-1;}if(t.s<0){t.s=0;t.dir=1;}
-      const p=route.at(t.s);const fx=p.dx*t.dir,fz=p.dz*t.dir;const x=p.x-fz*t.lane,z=p.z+fx*t.lane;t.o.position.set(x,G.hAt(x,z),z);t.o.rotation.y=Math.atan2(fx,fz);t.o.visible=!(h>=1&&h<5);}
+    const VP=window.VehPose;
+    for(const t of traffic){t.s+=t.dir*t.v*run*(VP?VP.mul(t.o):1);if(t.s>route.len){t.s=route.len;t.dir=-1;}if(t.s<0){t.s=0;t.dir=1;}
+      const p=route.at(t.s);const fx=p.dx*t.dir,fz=p.dz*t.dir;const x=p.x-fz*t.lane,z=p.z+fx*t.lane;
+      // 언덕 자세: 앞뒤·좌우 바퀴 높이로 기울기, 경사 따라 속도 조금(VehPose, 도로 메시와 같은 높이 함수)
+      if(VP){let yaw=Math.atan2(fx,fz);if(t.yaw!=null){let d=yaw-t.yaw;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;yaw=t.yaw+d*Math.min(1,dt*6);}t.yaw=yaw;VP.pose(t.o,x,z,yaw,t.lane>3?VP.MOTO:VP.CAR);}
+      else{t.o.position.set(x,G.hAt(x,z),z);t.o.rotation.y=Math.atan2(fx,fz);}t.o.visible=!(h>=1&&h<5);}
     const day=h>=6.5&&h<18;
     for(const k of hikers){k.o.visible=day;if(!day)continue;k.s+=k.dir*k.v*run;if(k.s>route.len-5){k.dir=-1;}if(k.s<5){k.dir=1;}
       const p=route.at(k.s);const fx=p.dx*k.dir,fz=p.dz*k.dir;const x=p.x-fz*k.side,z=p.z+fx*k.side;k.o.position.set(x,G.hAt(x,z),z);k.o.rotation.y=Math.atan2(fx,fz);}
@@ -436,13 +440,16 @@ function attach(G){
   const NAT=GLB.nature&&GLB.nature.byName,CITY=GLB.city&&GLB.city.byName;const rng=()=>rnd();seed=4242;const st3={};
   const free=(x,z,pad=1.2)=>!G.buildingAt(x,z,pad);
   if(NAT){const L=route.len,s0=L*0.72;const bag={rock:[],rockS:[],bush:[],bushL:[],grass:[],fr:[],fy:[],fp:[],stump:[],log:[]};
-    for(let s=s0;s<L;s+=3.2){const p=route.at(s);for(const side of [-1,1]){const off=side*(8+rng()*12),x=p.x-p.dz*off,z=p.z+p.dx*off;if(!free(x,z))continue;const y=G.hAt(x,z),r=rng()*6.28,k=rng();
+    // 식생은 도로 마스크(roads.js Roads.blocked)를 피한다. 도로가 아직 준비 전이면 만든 뒤 Roads.whenReady 로 걸러 낸다
+    const RD=window.Roads,VPAD=1.2,offRoad=(x,z)=>!(RD&&RD.ready&&RD.blocked(x,z,VPAD));
+    for(let s=s0;s<L;s+=3.2){const p=route.at(s);for(const side of [-1,1]){const off=side*(8+rng()*12),x=p.x-p.dz*off,z=p.z+p.dx*off;if(!free(x,z)||!offRoad(x,z))continue;const y=G.hAt(x,z),r=rng()*6.28,k=rng();
       const pt=[x,y,z,r,0.8+rng()*0.6];
       if(k<0.12)bag.rock.push([x,y-0.2,z,r,1.5+rng()*1.5]);else if(k<0.25)bag.rockS.push([x,y,z,r,1.5+rng()]);else if(k<0.42)bag.bush.push([x,y,z,r,1.4+rng()]);else if(k<0.5)bag.bushL.push([x,y,z,r,1.3+rng()*0.6]);
       else if(k<0.68)bag.grass.push([x,y,z,r,1.6]);else if(k<0.76)bag.fr.push(pt);else if(k<0.84)bag.fy.push(pt);else if(k<0.92)bag.fp.push(pt);else if(k<0.96)bag.stump.push([x,y,z,r,1.4]);else bag.log.push([x,y,z,r,1.4]);}}
     // 벤치 옆 화단
-    for(const b of G.NAMED.slice(0,60)){const d=b.door!=null&&G.NODES[b.door];if(!d)continue;const dx=d[0]-b.c[0],dz=d[1]-b.c[1],l=Math.hypot(dx,dz)||1;for(let i=0;i<4;i++){const x=d[0]+dx/l*4.6+dz/l*(5+i*0.7),z=d[1]+dz/l*4.6-dx/l*(5+i*0.7);if(!free(x,z,0.5))continue;[bag.fr,bag.fy,bag.fp][i%3].push([x,G.hAt(x,z),z,rng()*6,1.2]);}}
-    const put=(n,a)=>{st3[n]=(st3[n]||0)+glbInstanced(scene,NAT[n],a,false);};
+    for(const b of G.NAMED.slice(0,60)){const d=b.door!=null&&G.NODES[b.door];if(!d)continue;const dx=d[0]-b.c[0],dz=d[1]-b.c[1],l=Math.hypot(dx,dz)||1;for(let i=0;i<4;i++){const x=d[0]+dx/l*4.6+dz/l*(5+i*0.7),z=d[1]+dz/l*4.6-dx/l*(5+i*0.7);if(!free(x,z,0.5)||!offRoad(x,z))continue;[bag.fr,bag.fy,bag.fp][i%3].push([x,G.hAt(x,z),z,rng()*6,1.2]);}}
+    const put=(n,a)=>{const c0=scene.children.length;st3[n]=(st3[n]||0)+glbInstanced(scene,NAT[n],a,false);
+      for(const im of scene.children.slice(c0))if(im.isInstancedMesh){im.name=im.name||"veg-"+n;im.userData.veg=VPAD;if(RD&&RD.whenReady)RD.whenReady(R=>R.clearInstances(im,VPAD));}};
     put("rock_largeA",bag.rock);put("rock_smallA",bag.rockS);put("plant_bushDetailed",bag.bush);put("plant_bushLarge",bag.bushL);put("grass_large",bag.grass);
     put("flower_redA",bag.fr);put("flower_yellowA",bag.fy);put("flower_purpleA",bag.fp);put("stump_round",bag.stump);put("log",bag.log);
     // 등산로 입구 표지

@@ -50,6 +50,7 @@
 - [gwanak-core-loop](gwanak-core-loop.md) — 핵심 재미 고리 core-loop.js: 첫걸음·출석·오늘의 관악·오늘의 목표·학기 여정 30단계·해태의 부탁 10장·졸업 앨범·손맛, 설계 project/docs/core-loop.md
 - [gwanak-pack](gwanak-pack.md) — 팩차기 미니게임 pack.js: 05학번 선배 NPC, 작은 화면 구조, 느린 기기 대응, 미니게임 추가할 때 본보기
 - [gwanak-placement](gwanak-placement.md) — 겹침 제거·실제 배치 placement-fix.js(?pfix=0): 차도·건물 위 소품 인도로·높이 맞춤, 정류장 쉼터·셔틀 연석 정렬·대기줄, 정문 OSM portal 위치, 감사 tests/overlapaudit.js
+- [gwanak-gate-plaza](gwanak-gate-plaza.md) — 정문 광장 gate-plaza.js(?gplaza=0): 사진 기준 절차 정문, 교표 인레이(교수 사용 허락 2026-11-29), 천창, 석벽, 진입로 표시, 지형 고르기, 숨김 규칙
 - [gwanak-minigames](gwanak-minigames.md) — 미니게임 모음 minigames.js: 공통 작은 화면 틀, 자리 사수·언덕 등교·삼행시, 새 미니게임 붙이는 법
 - [gwanak-zone-assets](gwanak-zone-assets.md) — 구역별 장소 소품 zone-assets.js: 공대 로봇·드론, 인문대 꽃·화단, 온실·텃밭, 조각·이젤, 카페, 공통 소품, 배치 격자·성능·계절, 로봇 조형물 GLB
 - [gwanak-minigames2](gwanak-minigames2.md) — 미니게임 2집과 좋아요·싫어요(서버 /rate·/rates), 미니게임 모음 카드

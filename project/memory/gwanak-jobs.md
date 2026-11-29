@@ -19,3 +19,11 @@ Youngjae 2026-11-29: "입학하면 새내기만 된다. 직업 설정을 재미�
 - 테스트: NO_ASSETS=1 node tests/run.js tests/jobstest.js /tmp/out (19/19), tests/jobtest.js(rpg-jobs.js 쪽, ?jobs=all과 2단계 고르기로 맞춤, 에셋 필요), tests/enrolltest.js(로컬 서버 STATIC은 절대 경로). 클라우드 소프트웨어 GL은 부팅만 1~2분이라 waitForFunction 제한을 300초로 늘렸다.
 - 다음 후보: 플레이어 간 신분 상호작용(과제·배달·공문), 새 신분 전용 전설 팩, 풍수사 메인 퀘스트, 탈것·강아지 3D 모델.
 Related: [[gwanak-rpg]] [[gwanak-multiplayer]]
+
+## 직업 이야기와 직업 수첩 (jobquests.js, 2026-11-30)
+사용자 "각 직업들이 퀘스트가 재밌게 잘 구성해보자", 이어서 "레벨업 하는 방식이 조금씩 다르게, 깨알같은 롤플레이도".
+- 자료 jobquests.json(37신분, 게임이 뜬 뒤 쉬는 틈에 fetch). 신분마다 steps 4~5걸음(st=필요 단계, go/cnt, 선택지 c와 깃발 f, 교차 장면 x), daily 2~3(wk=주간), title, cos(옷장 id), end/ev, grow(how, src), rp(hi, act, npc, re, morn). 영어는 각 항목 en.
+- 전직 연결: hookLadder가 JobsExt.LAD[role].s[N-1][1]에 "📒 이야기 k걸음"과 "🌱 직업 숙련 Lv JLV[N]"(2,4,7,10) 조건을 더한다.
+- 직업 숙련: grow.src의 값이 늘어난 만큼(역할 바꾼 직후, 한 번에 400 넘게 뛴 값은 무시). still=밖에서 가만히 머문 분. 일반 경험치는 Balance.grant 그대로.
+- 기념품: KEEP(jq_<role>, 장신구)을 RPGX._.ITEMS에 등록. 저장 RPGSave "jobquests".
+- 검사: node tests/jobquestscheck.js(자료), tests/jobqueststest.js(브라우저). 새 신분을 넣으면 jobquests.json에 이야기와 KEEP 한 줄을 같이 넣어야 검사가 통과한다.

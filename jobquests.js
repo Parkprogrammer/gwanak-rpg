@@ -39,7 +39,10 @@ const EX={
  dulle:()=>poiP(/둘레길 호암산 코스1 스탬프/,L("서울둘레길 스탬프함","Seoul Trail stamp box"),[-362,-614],26),
  nocheon:()=>poiP(/^노천강당$/,L("노천강당","Open-air Amphitheater"),null,34)||{c:[G.GATE[0],G.GATE[1]],label:L("정문","Main Gate"),r:30,point:true},
  back:()=>poiP(/^서울대후문\.연구공원$/,L("후문 연구공원","Back Gate Research Park"),null,32)||{c:[G.GATE[0],G.GATE[1]],label:L("정문","Main Gate"),r:30,point:true},
- kkal:()=>{const a=T(()=>PX.tgP.jaun().c,[278,1452]),b=T(()=>PX.topPt().c,[278,1600]);return {c:[a[0]*0.5+b[0]*0.5,a[1]*0.5+b[1]*0.5],label:L("깔딱고개","Kkaldak Pass"),r:30,point:true};},
+ // 깔딱고개: 자운암과 능선 최고 지점 사이 가운데에서 가장 가까운 '자운암능선' 산길 점(예전 가운데 점은 길 없는 숲 비탈이었다)
+ kkal:()=>{if(EX.kkal.c)return {c:EX.kkal.c.slice(),label:L("깔딱고개","Kkaldak Pass"),r:30,point:true};const a=T(()=>PX.tgP.jaun().c,[278,1452]),b=T(()=>PX.topPt().c,[278,1600]);const m=[a[0]*0.5+b[0]*0.5,a[1]*0.5+b[1]*0.5];
+   let best=null;for(const w of T(()=>G.D.r,[])||[]){if(w.n!=="자운암능선")continue;for(const q of w.p){const d=Math.hypot(q[0]-m[0],q[1]-m[1]);if(!best||d<best[0])best=[d,q];}}
+   const c=best&&best[0]<160?[best[1][0],best[1][1]]:m;if(best)EX.kkal.c=c;return {c:c.slice(),label:L("깔딱고개","Kkaldak Pass"),r:30,point:true};},
  ridge:()=>{const t=T(()=>PX.topPt(),null);return t?{c:t.c,label:L("연주대 방향 능선","Ridge toward Yeonjudae"),r:28,point:true}:null;}};
 const KEYS=["lib","su","admin","lab","office","lect","food","eng","kyu","dorm","gate","budle","yaksu","pagoda","camp","top","jaun","rotc","jaha",...Object.keys(EX)];
 function place(at){if(!at||!G)return null;
@@ -251,7 +254,7 @@ function boot(){X=window.RPGX;if(!X||!X._||!X._.ITEMS||!window.RPG||!window.RPG.
   const bst=X.statusHTML;X.statusHTML=()=>(bst?bst()||"":"")+(role()?`<p><button type="button" class="jq-open">${E(L("📒 직업 수첩","📒 Job notebook"))}</button></p>`:"");
   document.addEventListener("click",e=>{if(e.target&&e.target.closest&&e.target.closest(".jq-line,.jq-open")){e.preventDefault();open();}});
   try{window.QuestNav&&QuestNav.register(()=>{const r=role();if(!r||!D)return [];const st=cur(r);if(!st||!avail(r,st)||st.k==="cnt")return [];const j=job(r);
-    const o={id:"jq:"+r+":"+my(r).i,title:`📒 ${tr(j.n)} ${my(r).i+1}/${j.steps.length}`,sub:tr(st.d),kind:"side",reward:40+30*(st.st||0)};const tg=place(st.at);
+    const o={id:"jq:"+r+":"+my(r).i,title:`📒 ${tr(j.n)} ${my(r).i+1}/${j.steps.length}`,sub:tr(st.d)+(st.w&&WIN[st.w]?" ⏰ "+WIN[st.w][2]:""),kind:"side",reward:40+30*(st.st||0)};const tg=place(st.at);
     if(tg&&!tg.pred){if(tg.point){o.x=tg.c[0];o.z=tg.c[1];o.r=tg.r||22;}else{o.b=tg;}}return [o];},L("직업 이야기","Job story"));}catch(_){}
   console.log("[JobQuests] ready");}
 window.JobQuests={get D(){return D;},get Z(){return Z;},KEYS,WIN,KEEP,open,cur,place,val,steps,load,collect,apply,hookLadder,

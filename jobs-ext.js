@@ -480,14 +480,25 @@ function calmSelf(){const s=my();if(s.calmT!=null&&G.t-s.calmT<60&&G.t>=s.calmT)
   if(window.Vitals&&!Vitals.spendMP(15,L("마음 다스리기","Calm the Mind")))return;s.calmT=G.t;s.calm=(s.calm||0)+1;
   const c=T(()=>Grow.cond(),2);if(c<2)T(()=>Grow.setCond(c+1,L("마음을 다스렸다","You calmed your mind")));T(()=>{const o=Vitals.collect();o.caf=[];Vitals.apply(o);});T(()=>Vitals.heal(15,L("마음 다스리기","Calm the Mind")));
   gr("explore","jobsext:calm",{xp:8,why:L("마음 다스리기","Calm the Mind")});G.toast(L("📿 숨을 고르자 몸이 가벼워졌다. 피로와 카페인 떨림이 가라앉는다","📿 As you steady your breath your body lightens. Fatigue and caffeine jitters settle"));}
-JOB.monk={start(){const c=jaunC();moveTo([c[0]+5,c[1]+7]);setJobQuest(L("🔔 자운암에서 새벽 예불","🔔 Dawn service at Jaunam"),c,L("자운암","Jaunam Hermitage"));},
+/* 새벽까지 머물기: 잠은 늘 08:00 에 깨서(G.sleep) 새벽 4~7시 반 예불과 직업 이야기 첫걸음이 사실상 막혀 있었다. 자운암에서 쉬면 새벽 4시에 깬다 */
+const jaunSpawn=()=>T(()=>window.Jaunam&&Jaunam.spawn(),null)||(()=>{const c=jaunC();return [c[0]-3,c[1]];})();
+const isDawn=()=>{const h=H();return h>=4&&h<7.5;};
+function dawnStay(){const P=G.P;if(isDawn()){G.toast(L("벌써 새벽이에요. 마당에서 E로 예불을 올리세요","It's already dawn. Press E in the courtyard for the service"));return false;}
+  T(()=>G.closeCard());const sp=jaunSpawn();
+  G.sleep(4,L("🌙 요사채 툇마루에서 눈을 붙였다. 새벽 네 시, 범종 소리에 깼다","🌙 You dozed on the porch of the monks' quarters. At 4 AM the temple bell woke you"));
+  P.x=sp[0];P.z=sp[1];P.mt=null;P.route=[];Z.meta.stay=(Z.meta.stay||0)+1;return true;}
+const stayOk=()=>R&&R.started&&!isDawn()&&(R.role==="monk"||H()>=18||H()<4);
+JOB.monk={start(){const c=jaunC();moveTo(jaunSpawn());setJobQuest(L("🔔 자운암에서 새벽 예불","🔔 Dawn service at Jaunam"),c,L("자운암","Jaunam Hermitage"));
+   if(!isDawn())T(()=>note(L("🌙 새벽 예불은 새벽 4시부터","🌙 Dawn service starts at 4 AM"),L("자운암 법당이나 마애불 앞에서 E, '새벽까지 머물기'를 고르면 새벽 4시에 깨요","Press E at Jaunam's hall or the rock-carved Buddha and choose 'Stay until dawn' to wake at 4 AM")));},
  tip(){const h=H();if(h>=4&&h<7.5&&!hasD(my(),"dawnD"))return L("새벽이에요. 자운암 마당에서 E로 새벽 예불을 올리세요.","It's dawn. Press E in Jaunam's courtyard for the dawn service.");
+   if(!hasD(my(),"dawnD")&&(h>=17||h<4))return L("새벽 예불은 새벽 4시부터. 자운암 법당 앞에서 E로 '새벽까지 머물기'를 고르면 새벽 4시에 깨요.","Dawn service starts at 4 AM. Press E in front of Jaunam's hall and choose 'Stay until dawn' to wake at 4 AM.");
    return L("산길을 걸으면 길이 쓸려요. 쉼터(약수정, 파고다쉼터, 제4야영장, 자운암 아래)에서 E로 차 공양, 가만히 서 있으면 명상으로 MP가 빨리 찹니다.","Walking the trail sweeps it. Press E at shelters (Yaksujeong, Pagoda Shelter, Campsite 4, below Jaunam) to share tea, and stand still to meditate for faster MP.");},
  rows(){const s=my();return [[L("새벽 예불","Dawn service"),(s.dawn||0)],[L("산길 쓸기","Trail swept"),Math.floor(s.sweep||0)+"m"],[L("차 공양","Tea shared"),(s.tea||0)],[L("마음 다스리기","Calm the Mind"),(s.calm||0)]];},
  goal(k){const s=my();return {dawn:s.dawn||0,sweep:Math.floor(s.sweep||0),tea:s.tea||0,calm:s.calm||0}[k];},
  intro(){return `<p>${E(L("동트기 전 관악산. 멀리서 범종 소리가 세 번 울리고, 자운암 돌계단 위로 차가운 공기가 내려앉는다. 산 아래 캠퍼스는 아직 잠들어 있다. 빗자루를 들고 산길로 나선다.","Gwanaksan before dawn. The temple bell sounds three times in the distance, and cold air settles over Jaunam's stone steps. The campus below is still asleep. You take up a broom and step onto the trail."))}</p><p class="note">${E(L("자운암은 지금도 기도하러 오는 실제 암자입니다. 이 게임의 스님은 그 길을 오가는 가상의 수행자예요.","Jaunam is a real hermitage where people still come to pray. The monk in this game is a fictional practitioner who walks that path."))}</p>`;},
  tick(){const P=G.P,s=my();const d=Math.hypot(P.x-(s._px??P.x),P.z-(s._pz??P.z));s._px=P.x;s._pz=P.z;if(onMountain()&&d>0.2&&d<20)s.sweep=(s.sweep||0)+d*0.5;},
  act(){const h=H();if(near(jaunC(),30)&&h>=4&&h<7.5&&!hasD(my(),"dawnD"))return [L("🔔 새벽 예불","🔔 Dawn service"),monkDawn];
+   if(near(jaunC(),30)&&(h>=19||h<4))return [L("🌙 자운암에서 새벽까지 머물기","🌙 Stay at Jaunam until dawn"),dawnStay];
    for(const [id,lb,f] of SHELTERS){if(near(f(),26)&&(my().teaD||{})[id]!==day())return [`🍵 ${lb}: ${L("차 공양","Share tea")}`,()=>monkTea(id,lb)];}
    if(onMountain()&&!hasD(my(),"swD"))return [L("🧹 산길 쓸기 (30분)","🧹 Sweep the trail (30 min)"),monkSweep];return null;},
  day(){const s=my();return [[L("🔔 새벽 예불 (4시에서 7시 반, 자운암)","🔔 Dawn service (4 to 7:30 AM, Jaunam)"),hasD(s,"dawnD")],[L("🧹 산길 쓸기 (산길을 걸으면 저절로, 하루 한 번 30분 집중)","🧹 Sweep the trail (automatic as you walk, plus one focused 30 min a day)"),hasD(s,"swD")],
@@ -920,6 +931,8 @@ function boot(){X=window.RPGX;if(!X||!X._ids||!X._deep||!window.RPG||!window.RPG
   for(const k of ["pt","mil","lead","dawn","sweep","tea","calm","listen","counsel","club","kind","feed","check","shelve","seat","help","arch","stash","refuse","videos","subs","consent"])if(!PX.cV[k])PX.cV[k]=()=>{const v=my()[k];return Array.isArray(v)?v.length:+v||0;};
   if(!PX.cV.board)PX.cV.board=()=>T(()=>RPGLife.L().board.doneN,0);
   if(!PX.tgP.jaun)PX.tgP.jaun=()=>({c:jaunC(),label:L("자운암","Jaunam Hermitage"),r:32,point:true});
+  // 자운암 카드(jaunam.js, 법당이나 마애불 앞 E): 스님은 언제든, 다른 신분은 저녁 6시부터 새벽 4시까지 '새벽까지 머물기'
+  T(()=>{const J=window.Jaunam;if(!J)return;J.extraActs=J.extraActs||[];if(!J.extraActs._jx){J.extraActs._jx=1;J.extraActs.push(()=>{if(stayOk())G.act(L("🌙 새벽까지 머물기 (새벽 4시에 깸)","🌙 Stay until dawn (wake at 4 AM)"),()=>dawnStay());});}});
   if(!PX.tgP.rotc)PX.tgP.rotc=()=>rotcB()||G.ADMIN;
   if(!PX.tgP.jaha)PX.tgP.jaha=()=>({c:jahaC(),label:L("자하연","Jahayeon Pond"),r:45,point:true});
   T(()=>Peak.addBon(k=>R&&R.started?bonusOf(R.role,k):0));T(()=>Peak.addBon(prsBon));
@@ -950,6 +963,7 @@ function boot(){X=window.RPGX;if(!X||!X._ids||!X._deep||!window.RPG||!window.RPG
   try{if(!R.started&&!$("card").hidden&&$("roleGrid")&&!document.querySelector('#roleGrid [data-role="monk"]'))ids.gate();}catch(_){}
   X._jobsext=window.JobsExt;console.log("[JobsExt] ready");}
 window.JobsExt={get Z(){return Z;},FUN,FUNKEYS,PROPS,buildSquirrel,PRS,CRS,relax,stStart,stCur,stNext,LAD,ROLES,CATS,JOB,LV,card,day:()=>dayCard(),start:st=>trialStart(st),stageOf,can,conds,steps,name,val,tStep,tAdvance,tick:()=>tTick(),bonusOf,collect,apply:applyS,
-  _test:{rise:st=>riseApply(st)}};
+  dawnStay,stayOk,jaunSpawn,
+  _test:{rise:st=>riseApply(st),setStage:(role,st)=>{Z.rank[role]=cl(st|0,0,4);}}};
 boot();
 })();

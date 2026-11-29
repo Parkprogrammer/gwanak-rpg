@@ -795,15 +795,16 @@ function exitBuilding(){const b=P.inside;P.inside=null;$("card").hidden=true;P.o
 function eat(b,meal){P.ateMeal[meal]=true;const r=activeRumor();const special=r&&r.food===b&&meal==="점심";const cost=special?6000:5000;P.pay-=cost;P.st=Math.min(STMAX(),P.st+(special?70:50));
   P.dexF.add(b.label+(special?" 특식":""));toast(`${b.label}에서 ${meal}${special?" (특식이 진짜였다!)":""} −${cost.toLocaleString()}원`);badge("meal","첫 학식");if(meal==="점심")checkQuests("food",b);if(special)post("익명","특식 진짜 나옴. 소문 믿길 잘했다");renderBuildingCard(b);sideDirty=true;}
 function skipMinutes(m){if(window.__mclock){P.st=Math.max(0,P.st-Math.min(8,m/20));return;}/* 함께하기: 공동 시계라 시간을 건너뛰지 않는다. 대신 걸린 시간만큼 체력이 조금 든다(1시간에 3) */const end=tmin+m;while(tmin<end){simStep(Math.min(2,end-tmin),true);}}
-function sleep(){if(window.__mclock)window.__mclock.st0=P.st;const h=hourOf();const next=(dayIdx()+(h>=21?1:0))*1440+8*60;P.st=STMAX();
+function sleep(wake,msg){if(window.__mclock)window.__mclock.st0=P.st;const h=hourOf();const W=(typeof wake==="number"&&wake>=0&&wake<24)?wake:null;/* wake: 깰 시각(예: 자운암 새벽 4시), 없으면 늘 하던 대로 08:00 */
+  const next=W==null?(dayIdx()+(h>=21?1:0))*1440+8*60:(()=>{let n=dayIdx()*1440+Math.round(W*60);while(n<=tmin+10)n+=1440;return n;})();const out=()=>{if(P.inside)exitBuilding();else $("card").hidden=true;};P.st=STMAX();
   if(window.__mclock){const night=Math.floor((tmin+180)/1440);/* 함께하기: 시간은 건너뛰지 않고 체력만 채운다. 하룻밤에 한 번 */
     let was=-1;try{was=+localStorage.getItem("gwanak.net.slept");}catch(_){}
-    if(was===night){P.st=Math.min(STMAX(),(window.__mclock.st0||0)+15);toast("오늘 밤은 이미 한 번 잤다. 잠깐 눈만 붙였다");exitBuilding();return;}
-    try{localStorage.setItem("gwanak.net.slept",night);}catch(_){}toast("푹 잤다. 체력이 가득 찼어요 (함께하기에서는 시간이 건너뛰지 않아요)");exitBuilding();return;}
+    if(was===night){P.st=Math.min(STMAX(),(window.__mclock.st0||0)+15);toast("오늘 밤은 이미 한 번 잤다. 잠깐 눈만 붙였다");out();return;}
+    try{localStorage.setItem("gwanak.net.slept",night);}catch(_){}toast("푹 잤다. 체력이 가득 찼어요 (함께하기에서는 시간이 건너뛰지 않아요)");out();return;}
   for(const n of npcs){if(n.loc&&!n.loc.hidden)n.loc.occ=Math.max(0,n.loc.occ-1);n.loc=null;n.path=[];n.dest=null;}
   tmin=next-1;lastMin=Math.floor(tmin);simStep(1.01,true);
   for(const n of npcs){const t=slotTarget(n);if(t!=="WANDER"){n.loc=t;t.occ++;n.vis=false;n.obj.visible=false;n.path=[];n.dest=null;}}
-  toast("푹 잤다. 다음 날 08:00");exitBuilding();}
+  toast(msg||"푹 잤다. 다음 날 08:00");out();}
 
 /* ───────── 시뮬레이션 ───────── */
 let lastMin=Math.floor(tmin),chatCD=0;

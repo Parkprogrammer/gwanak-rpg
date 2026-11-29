@@ -24,3 +24,4 @@
 - [gwanak-jobs](gwanak-jobs.md) — 신분 시스템 rpg-ids.js: 정문 검문, 신분증 지갑, 신분 19종, 해금, 테스트 (rpg-jobs.js의 라이더·지킴이·오리 위에 얹음)
 - [gwanak-goals](gwanak-goals.md) — 목표 수첩 rpg-goals.js: 도전 과제 ★, 숙련도, 오늘의 의뢰, 겸직 콤보, 값 함수가 읽는 집계 위치
 - [gwanak-landmarks](gwanak-landmarks.md) — 랜드마크·조형물·조경(landmarks.js): 총장잔디·아크로·자하연 물·폭포·4·19 기념탑·OSM 계단, window.Landmarks, 출처
+- 성능 예산(2026-11-29 사용자): 그래픽은 실제처럼, 단 무거워지지 않게·많은 사람이 끊김 없이. 휴대폰 30fps/데스크톱 60fps, 텍스처 ≤1024 JPEG·지연 로드, 그리기 호출 늘리지 않기(병합·인스턴싱·LOD), 후처리는 높음에서만. 자세한 규칙은 CLAUDE.md.

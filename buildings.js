@@ -403,6 +403,7 @@ function run(G){
     if((b.dong==="200"||b.dong==="203")&&QS.get("b200")!=="0"){b.custom=true;continue;}// b200.js 가 농생대 200동(ㄱ자 판상 동 두 개, 저층 유리 매스), 203동을 따로 짓는다(충돌, 길찾기 외곽 b.p 그대로)// b303.js 가 두 날개동, 유리 아트리움, 광장으로 따로 짓는다
     if(ENG_OWN.has(b.dong)){b.custom=true;const g=b.mesh.geometry;if(g&&!g.attributes.color){const n=g.attributes.position.count;g.setAttribute("color",new T.BufferAttribute(new Float32Array(n*3).fill(1),3));g.setAttribute("blit",new T.BufferAttribute(new Float32Array(n).fill(1),1));}continue;}// eng-towers.js 가 301, 302동을 따로 짓는다(충돌, 길찾기 외곽선 b.p 는 그대로)
     if(b.dong==="129"&&window.Sangsan&&!Sangsan.off){b.custom=true;continue;}
+    if(window.ZoneHumSoc&&!ZoneHumSoc.off&&ZoneHumSoc.owns(b)){b.custom=true;continue;}// zone-humsoc.js 가 인문대 1~8, 14동, 사회대 16, 16-1, 경영대 59(59-1), 113, 법대 15, 17, 84동을 따로 짓는다(b.p 그대로)
     if(window.ZoneArts&&ZoneArts.owns&&ZoneArts.owns(b)){b.custom=true;continue;}// zone-arts.js 가 미대, 음대, 사범대, 생활과학대, 박물관, 체육관, 학생회관, 교수회관 동을 구역 묶음 메시로 따로 짓는다(b.p, b.door 그대로)
     if(b.dong==="151"&&window.MoA&&!MoA.off){b.custom=true;continue;}// moa.js 가 미술관 MoA(경사에 뜬 U글라스 상자, 코어, 유리 로비)로 따로 짓는다. 충돌, 길찾기 외곽(b.p)은 그대로
     if(b.dong==="60"&&window.AdminHall&&!AdminHall.off){b.custom=true;continue;}// admin-hall.js 가 행정관(루버 격자, 두꺼운 처마, 화강석 열주, 국기 게양대)으로 따로 짓는다// sangsan.js 가 상산수리과학관(원통 타워+곡면 저층부)으로 따로 짓는다. 충돌, 길찾기 외곽(b.p)은 그대로

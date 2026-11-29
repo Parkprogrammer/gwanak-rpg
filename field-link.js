@@ -77,7 +77,7 @@ function gpsStop(tell){if(!GPS.on)return;GPS.on=false;clearInterval(GPS.timer);i
   if(GPS.wl){try{GPS.wl.release();}catch(_){}GPS.wl=null;}if(GPS.bar){GPS.bar.remove();GPS.bar=null;}if(tell)say("실제 위치 연동을 껐어요. 다시 조작으로 움직여요.");}
 /* HUD 「📍 현장」: 실제 위치 연동 켜고 끄기, 2D 현장 모드로 가기 */
 function menu(){const g=G();if(!g)return;const f=read(),n=f?Object.keys(f.stamps||{}).length:0;
-  g.cardOpen("📍 현장","실제 캠퍼스와 잇기",`<p><b>실제 위치 연동</b>을 켜면 3D 안의 내가 진짜 내 위치를 따라가요. 걸어서 가면 스탬프, 빛알, 탐험, 조우 같은 기존 게임이 그대로 일어납니다.</p><p><b>현장 모드</b>는 배터리를 덜 쓰는 2D 지도예요. 폰을 주머니에 넣고 걸을 때 좋아요${n?" (현장 도장 "+n+"개)":""}.</p><p class="note">위치 좌표는 서버로 보내지 않아요. 다만 함께하기를 켜 두었다면 게임 속 내 아바타 위치는 평소처럼 다른 사람에게 보여요.</p>`);
+  g.cardOpen("📍 현장","실제 캠퍼스와 잇기",`<p><b>실제 위치 연동</b>을 켜면 3D 안의 내가 진짜 내 위치를 따라가요. 걸어서 가면 스탬프, 빛알, 탐험, 조우 같은 기존 게임이 그대로 일어납니다.</p><p><b>현장 모드</b>는 배터리를 덜 쓰는 2D 지도예요. 폰을 주머니에 넣고 걸을 때 좋아요${n?" (현장 도장 "+n+"개)":""}.</p><p class="note">위치 좌표는 서버로 보내지 않아요. 함께하기에서도 연동 중에는 내 아바타 위치를 다른 사람에게 보내지 않아요(연동을 켜기 전 자리에 서 있는 것으로 보여요). 보이게 하려면 🌐 로비의 「실제 위치 보이기」를 켜세요.</p>`);
   g.act(GPS.on?"실제 위치 연동 끄기":"📍 실제 위치 연동 켜기",()=>{g.closeCard();GPS.on?gpsStop(true):gpsStart();},true);
   g.act("현장 모드(2D 지도)로",()=>{location.href="field.html";});}
 function addHud(){const btns=document.querySelector("#hud .btns");if(!btns)return false;if(document.getElementById("fieldBtn"))return true;const b=document.createElement("button");b.type="button";b.id="fieldBtn";b.textContent="📍 현장";b.title="실제 위치 연동, 현장 모드";b.onclick=menu;btns.appendChild(b);return true;}

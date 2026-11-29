@@ -328,11 +328,18 @@ function lsBundle() {
   return { o, full };
 }
 function myLook() { let cl = null; try { cl = window.Custom && Custom.pub(); } catch (e) {} return cl ? Object.assign({}, ST.look || {}, cl) : (ST.look || null); }
+/* 실제 위치 연동(field-link.js, GPS로 아바타가 움직임) 중에는 게임 속 위치가 곧 진짜 위치다.
+   그래서 연동 중에는 위치를 서버로 보내지 않는다(다른 사람에게는 연동을 켜기 전 자리에 서 있는 것으로 보인다).
+   본인이 로비에서 「실제 위치 보이기」를 켰을 때만 보낸다(ST.shareGps). */
+const gpsOn = () => { try { return !!(window.FieldLink && window.FieldLink.gps && window.FieldLink.gps.on); } catch (e) { return false; } };
+const gpsHidden = () => gpsOn() && !ST.shareGps;
+let gpsTold = false, gpsWas = false;
+const shownPos = () => { const P = G.P; if (!gpsHidden()) return { x: P.x, z: P.z }; const q = lastP || (me && me.pos) || null; return q ? { x: q.x, z: q.z } : null; };
 function myPub() {
   let pr = {}; try { pr = (RS() && RS().presence()) || {}; } catch (e) {}
   const P = G.P;
   return { role: pr.role, roleName: pr.roleName, rank: pr.rank, level: pr.level, title: pr.title, sched: pr.sched, xp: (window.__rpg || {}).xp,
-    pos: { x: P.x, z: P.z }, look: myLook() };
+    pos: shownPos() || undefined, look: myLook() };
 }
 /* 서버에 저장. force = 사용자가 직접 누른 저장(바뀐 게 없어도, 서버 것이 더 새로워도 덮어쓴다).
    자동 저장은 (1) 탭이 보이고 (2) 최근에 조작이 있었고 (3) 진행이 실제로 바뀌었을 때만 보낸다. */
@@ -344,6 +351,8 @@ function saveNow(force) {
   const started = !window.__rpg || window.__rpg.started !== false;
   if (!started && !force) return false;
   let rpg = null; try { rpg = RS() ? RS().collect() : null; } catch (e) {}
+  // 실제 위치를 숨기는 중이면 세이브 안의 위치도 마지막으로 보낸 자리로 바꿔 넣는다(진짜 좌표를 서버에 남기지 않는다)
+  if (rpg && rpg.character && gpsHidden()) { const q = shownPos(); if (q) rpg = { ...rpg, character: { ...rpg.character, pos: { x: +q.x.toFixed(1), z: +q.z.toFixed(1) } } }; else return false; }
   const ls = lsBundle();
   const blob = { kind: "bundle", v: 1, at: Date.now(), dev: ST.dev, rpg, ls: ls.o, lsFull: ls.full };
   // 바뀐 게 있는지: 저장 시각, 게임 시계처럼 저절로 변하는 값은 빼고 비교한다
@@ -833,6 +842,11 @@ ${blocks.size ? `<p style="margin-top:8px">차단한 사람 ${blocks.size}명</p
     send({ t: "delete", pin: mepin(), confirm: mepin() }); };
   lob.querySelectorAll("button[data-unb]").forEach(b => b.onclick = () => { block(b.dataset.unb, false); setTimeout(lobbyMe, 300); });
   $("net-save").onclick = () => saveNow(true);
+  { const a = lob.querySelector(".acts"), b = document.createElement("button"); b.type = "button"; b.id = "net-sharegps";
+    const lab = () => { b.textContent = ST.shareGps ? "📍 실제 위치 보이기: 켬" : "📍 실제 위치 보이기: 끔"; }; lab();
+    b.title = "실제 위치 연동(📍 현장)을 켰을 때, 내 아바타 위치(진짜 내 위치)를 다른 사람에게 보일지 정해요. 끄면 연동을 켜기 전 자리에 서 있는 것으로 보여요";
+    b.onclick = () => { if (!ST.shareGps && !confirm("실제 위치 연동 중에 내 진짜 위치가 근처의 다른 사람들에게 보이게 됩니다. 켤까요?")) return; ST.shareGps = ST.shareGps ? 0 : 1; saveST(); lab(); gpsTold = false; };
+    if (a) a.appendChild(b); }
   $("net-code").onclick = () => recoveryCard(false);
   $("net-out").onclick = () => { saveNow(); setTimeout(() => { delete ST.tok; ST.dismissed = 0; lobTab = "login"; saveST(); location.reload(); }, 400); };
   $("net-pinset").onclick = () => { const a = lob.querySelector(".acts"); a.insertAdjacentHTML("beforebegin", `<label>새 비밀번호 (숫자 4~6자리)<input id="net-pin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>`);
@@ -925,7 +939,18 @@ function loop(now) {
   }
   // 내 위치 보내기: 움직이는 동안만 초당 3번. 멈추면 "멈췄다"를 두 번(바로, 1.5초 뒤) 보내고 조용히 있는다.
   // 가만히 있는 사람의 위치는 서버가 기억했다가 지나가는 사람에게 알려 준다. (옛 서버(v1, v2)에는 3초마다 계속 보낸다)
+  // 숨기던 연동이 꺼지면(직접 끄거나 권한 오류), 아바타가 진짜 위치에 서 있는 채로 다시 보내지게 된다 → 연동 전 자리로 돌려놓는다
+  // (새로 고침으로 연동이 끊긴 경우도 같다: 숨기기 시작할 때 돌아갈 자리를 ST.gpsBack에 적어 둔다)
   if (me && welcomed) {
+    const hid = gpsHidden();
+    if (hid && !gpsWas) { const q = shownPos(); if (q) { ST.gpsBack = { x: q.x, z: q.z }; saveST(); } }
+    if (!hid && !gpsOn() && (gpsWas || ST.gpsBack)) { const q = ST.gpsBack || lastP; if (q) { P.x = q.x; P.z = q.z; G.toast("📍 실제 위치 연동이 꺼져서, 함께하기에서는 연동 전 자리로 돌아왔어요"); } }
+    if (!hid && ST.gpsBack) { delete ST.gpsBack; saveST(); }
+    gpsWas = hid;
+  }
+  if (me && welcomed && gpsHidden()) { if (!gpsTold) { gpsTold = true; G.toast("📍 실제 위치 연동 중에는 내 위치를 다른 사람에게 보내지 않아요. 바꾸려면 🌐 로비에서"); } 
+    if (sentMv > 0 && lastP) { sentMv = 0; lastSendP = now; send({ t: "p", x: Math.round(lastP.x * 10) / 10, z: Math.round(lastP.z * 10) / 10, y: Math.round(lastP.yaw * 100) / 100, mv: 0, in: lastP.in, r: 0 }); } }   // 걷던 모습으로 남지 않게 "멈췄다"만 한 번
+  else if (me && welcomed) {
     const inside = P.inside ? P.inside.label || P.inside.name || "안" : null, riding = P.riding ? 1 : (window.Vehicles && Vehicles.netCode ? Vehicles.netCode() : 0), gap = now - lastSendP;   // r: 0 걷기, 1 셔틀, 2~9 내 탈것(vehicles.js)
     const walked = !lastP || Math.abs(lastP.x - P.x) + Math.abs(lastP.z - P.z) > 0.15;
     const turned = !!lastP && (Math.abs(lastP.yaw - P.yaw) > 0.2 || lastP.in !== inside || lastP.r !== riding);

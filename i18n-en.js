@@ -15481,5 +15481,10 @@ window.I18N_EN={"새내기":"Freshman",
 "🌐 쉬는 중":"🌐 Paused",
 "여기서 다시 접속":"Reconnect here",
 "오늘 밤은 이미 한 번 잤다. 잠깐 눈만 붙였다":"You already slept tonight. Just a quick nap.",
-"푹 잤다. 체력이 가득 찼어요 (함께하기에서는 시간이 건너뛰지 않아요)":"Slept well. Stamina is full (time doesn't skip in Play together)"};
+"푹 잤다. 체력이 가득 찼어요 (함께하기에서는 시간이 건너뛰지 않아요)":"Slept well. Stamina is full (time doesn't skip in Play together)",
+"📍 실제 위치 보이기: 끔":"📍 Show my real location: off",
+"📍 실제 위치 보이기: 켬":"📍 Show my real location: on",
+"📍 실제 위치 연동 중에는 내 위치를 다른 사람에게 보내지 않아요. 바꾸려면 🌐 로비에서":"📍 While real-location link is on, your position isn't sent to others. Change it in the 🌐 lobby",
+"📍 실제 위치 연동이 꺼져서, 함께하기에서는 연동 전 자리로 돌아왔어요":"📍 Real-location link turned off, so you're back where you were before linking",
+"실제 위치 연동 중에 내 진짜 위치가 근처의 다른 사람들에게 보이게 됩니다. 켤까요?":"Your real location will be visible to nearby players while the link is on. Turn it on?"};
 window.I18N&&I18N._install&&I18N._install();

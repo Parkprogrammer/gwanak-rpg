@@ -1,6 +1,5 @@
 # 변경 기록
 
-> 마지막 갱신: 2026-11-29, 관련 파일: `git log`(저장소 main), `HANDOFF.md`, `BUGS.md`, `project/memory/*.md`
 
 `git log`를 날짜, 시각(한국 시간)별로 묶어 요약했습니다. 세부는 GitHub의 커밋 목록(https://github.com/yj-yu/gwanak-rpg/commits/main)을 보세요. 이 페이지는 손으로 갱신합니다. 새 기능을 push한 세션은 맨 위에 한 줄 더해 주세요.
 
@@ -47,15 +46,4 @@
 
 ### 오전 11시대 (11:00~)
 - **공개판**: 게임 + 상주 월드 멀티플레이 서버를 저장소에 올림. GitHub Pages(https://yj-yu.github.io/gwanak-rpg/)와 Cloudflare 서버 연결.
-- **학번 로그인**(입학연도-5자리, 비밀번호, 5회 실패 10분 잠금), 인수인계 자료(`HANDOFF.md`)와 프로젝트 메모리(`project/memory/`) 포함.
 
-## 저장소 이전 (2026-11-28 ~ 11-29 새벽, 원래 프로젝트)
-
-저장소가 생기기 전 원래 claude.ai 프로젝트에서 한 일입니다(`project/memory/` 기록 기준, 커밋 없음).
-
-- 기획서 「관악 오픈월드: 서울대 캠퍼스 게임 기획서」 초안(현재 `project/docs/plan.md`).
-- 2D 프로토타입 → 실제 OSM, 고도, 위키미디어 사진을 쓴 3D 전환(three.js).
-- RPG 1~4차: 역할 5종, 레벨, 사건 카드 → 명물 도감, 장비, 보스 → 셔틀 기사, 고양이, 칭호, 저장 → 스킬 트리, 전투 2.0, 동료, 제작, 던전, 저장 v2.
-- 살아 있는 NPC와 관악당, 여행 수첩(1~3차), 도시전설 1~4집, UI, 사운드, 3D 에셋(Kenney CC0, Higgsfield 정문, 버스, 고양이, 공동 보스), 텍스처.
-- 셔틀 속도 상향과 잘게 조절하는 게임 속도, 게임 시간을 실제 걷기와 맞춤(게임 1분 = 실제 10초).
-- 멀티플레이 설계: GitHub Pages + Cloudflare Workers/Durable Object, 부재중 캐릭터와 부재중 일기.

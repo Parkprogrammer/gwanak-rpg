@@ -1,6 +1,5 @@
 # 자주 묻는 질문
 
-> 마지막 갱신: 2026-11-29, 관련 파일: `README.md`, `HANDOFF.md`, `BUGS.md`, `net.js`, `rpg-deep.js`(저장)
 
 ## 시작, 환경
 

@@ -41,3 +41,8 @@
 - 시간이 걸리는 Playwright 테스트·스크린샷 비교는 나중에 여유 있을 때 사용자가 따로 돌린다. 그때를 위해 새 기능의 테스트 파일(tests/*.js)은 만들어 둔다.
 - 브라우저 테스트를 돌릴 땐 CPU가 적은 환경이라 `flock /tmp/pw.lock node tests/run.js ...`로 하나씩. 주소에 `?server=off`.
 - GLB 텍스처 줄이기: `python3 tools/shrink_glb.py in.glb out.glb 1024 80`.
+
+## 공개 문서와 개발 문서 나누기 (2026-11-29 사용자 지시)
+- `README.md`와 `wiki/pages/`는 플레이어가 읽는 공개 문서다. 플레이 안내만 쓴다.
+- 서버 구조, 배포, 운영(관리자 페이지, 키 이름, 신고 기준 수치), 인증 방식, 부정행위 방지 규칙, 테스트 우회 옵션, 내부 파일·API 이름은 공개 문서에 쓰지 않는다. `docs/`(Pages 배포 제외), `HANDOFF.md`, `project/memory/`에 쓴다. 위키 페이지별 개발 메모는 `docs/wiki-dev/<페이지>.md`.
+- 저장소가 공개이므로 비밀번호, 키, 토큰의 실제 값은 어디에도 쓰지 않는다.

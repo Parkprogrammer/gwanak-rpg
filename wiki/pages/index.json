@@ -162,18 +162,8 @@
    ]
   },
   {
-   "name": "운영, 개발",
+   "name": "기록",
    "pages": [
-    {
-     "id": "admin",
-     "title": "운영자 매뉴얼",
-     "icon": "🛡️"
-    },
-    {
-     "id": "dev",
-     "title": "개발자 가이드",
-     "icon": "🛠️"
-    },
     {
      "id": "changelog",
      "title": "변경 기록",

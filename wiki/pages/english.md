@@ -31,13 +31,6 @@
 
 정확한 남은 목록은 `?lang=en&i18ndebug=1`로 플레이한 뒤 브라우저 콘솔의 `I18N.misses`로 확인합니다.
 
-## 번역 추가하는 법 (기여자용)
-
-1. 한국어 문구 뽑기: `node tools/i18n/extract.js <저장소> <out.json>` (acorn 필요). 묶음은 `tierN.json`.
-2. 번역 쓰기: 같은 번호의 `en-tierN.tsv`에 `번호<TAB>English` 한 줄씩. 키를 바꿔 넣을 땐 `번호<TAB>@한국어<TAB>English`, 목록에 없는 문구는 `+<TAB>한국어<TAB>English`.
-3. 사전 만들기: `node tools/i18n/build.js i18n-en.js` (`i18n-en.js`는 생성물이니 직접 고치지 말 것).
-4. 고유명사는 공식 영문 이름을 우선합니다(예: Seoul National University, Kyujanggak, Gwanak).
-
 ## 기획 의도
 
 - 교환학생, 외국인 방문객도 캠퍼스를 둘러볼 수 있게. 코드에 번역 호출을 심지 않고 화면을 바꿔 끼우는 방식이라, 여러 세션이 한국어 코드를 계속 고쳐도 번역 작업과 충돌이 적습니다.

@@ -296,7 +296,7 @@ function close(){if(!ov)return;ov.remove();ov=null;snd("close");if(dirty)save();
 function draw(){if(!ov)return;if(!TABS.find(t=>t.id===cur))cur=TABS[0].id;
   $("br-pt").textContent=F(L("{#}점, 업적 {#}/{#}","{#} pts, {#}/{#} achievements"),points(),keysN(S.got),ACH.length);
   $("br-nav").innerHTML=TABS.map(t=>`<button type="button" data-t="${t.id}" aria-selected="${t.id===cur}">${E(t.label)}</button>`).join("");
-  const bd=$("br-bd");bd.innerHTML="";try{TABS.find(t=>t.id===cur).render(bd);}catch(e){console.warn("Brag tab",e);bd.innerHTML=`<p class="note">${E(L("이 화면을 그리지 못했어요.","Could not draw this page."))}</p>`;}}
+  const bd=$("br-bd");bd.onclick=null;bd.innerHTML="";try{TABS.find(t=>t.id===cur).render(bd);}catch(e){console.warn("Brag tab",e);bd.innerHTML=`<p class="note">${E(L("이 화면을 그리지 못했어요.","Could not draw this page."))}</p>`;}}
 const redraw=()=>{if(ov)draw();};
 function achHTML(a){const t=TIERS[a.t],g=got(a.id),st=stage(a),v=pv(a),gl=gv(a);const hid=a.hide&&!g;
   const nm=hid&&st<2?"???":a.n,ds=hid?(st===0?"???":a.hide===true?"???":a.hide[st-1]||a.hide[0]):a.d;

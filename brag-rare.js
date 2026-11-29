@@ -28,7 +28,7 @@ const VAR={
 let force=null;
 function roll(m){if(m.brRolled)return;m.brRolled=1;if(!m.w||m.w.peace)return;let id=null;
   if(force&&VAR[force]){id=force;force=null;}else for(const [k,v] of Object.entries(VAR)){let ok=false;try{ok=v[4](m);}catch(_){}if(ok&&Math.random()<v[3]){id=k;break;}}
-  if(!id)return;m.brVar=id;const v=VAR[id];B.S.varSeen=B.S.varSeen||{};B.S.varSeen[id]=(B.S.varSeen[id]||0)+1;B.touch();B.save();
+  if(!id)return;m.brVar=id;m.shiny=true;/* wild.js는 반짝이가 아닌 몬스터의 빛을 매 프레임 끈다. 변종은 반짝이로 다뤄 빛을 지킨다 */const v=VAR[id];B.S.varSeen=B.S.varSeen||{};B.S.varSeen[id]=(B.S.varSeen[id]||0)+1;B.touch();B.save();
   try{const T=window.THREE;const col=v[2]==="rainbow"?new T.Color("#ff66cc"):new T.Color(v[2]);for(const mt of m.mats||[]){mt.emissive&&mt.emissive.copy(col);mt.emissiveIntensity=0.75;mt.userData.e0=0.75;}
     const c=document.createElement("canvas");c.width=256;c.height=64;const g=c.getContext("2d");g.font=`bold 34px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;g.textAlign="center";g.textBaseline="middle";
     g.fillStyle="rgba(20,20,30,.75)";g.fillRect(8,6,240,52);g.fillStyle="#fff";g.font=`bold 26px sans-serif`;g.fillText(v[1]+" "+(window.I18N&&I18N.lang==="en"?I18N.t(v[0]):v[0]),128,33);

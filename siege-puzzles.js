@@ -115,22 +115,22 @@
 
   /* ── quiz: 8문제 연쇄. 연속으로 맞히면 문제당 점수가 커진다(50, 100, 150 ...) ── */
   const QB = [
-    ["관악캠퍼스로 옮겨 온 해는?", ["1975년", "1968년", "1982년", "1990년"], "Year SNU moved to Gwanak?", ["1975", "1968", "1982", "1990"]],
-    ["서울대학교가 개교한 해는?", ["1946년", "1950년", "1924년", "1960년"], "Year SNU was founded?", ["1946", "1950", "1924", "1960"]],
-    ["중앙도서관 신관의 이름은?", ["관정관", "규장각", "두레문예관", "신양관"], "Name of the Central Library's new wing?", ["Gwanjeong", "Kyujanggak", "Dure Hall", "Sinyang"]],
-    ["규장각의 동 번호는?", ["103동", "63동", "301동", "151동"], "Kyujanggak's building number?", ["103", "63", "301", "151"]],
-    ["학생회관의 동 번호는?", ["63동", "60동", "75동", "500동"], "Student Center's building number?", ["63", "60", "75", "500"]],
-    ["행정관의 동 번호는?", ["60동", "63동", "1동", "220동"], "Administration Building's number?", ["60", "63", "1", "220"]],
-    ["미술관 MoA의 동 번호는?", ["151동", "103동", "73동", "302동"], "MoA building number?", ["151", "103", "73", "302"]],
-    ["인문대 앞 연못의 이름은?", ["자하연", "버들골", "풍산마당", "아크로"], "Pond in front of Humanities?", ["Jahayeon", "Beodeulgol", "Pungsan", "Acro"]],
-    ["버들골에 있는 원형극장은?", ["풍산마당", "아크로폴리스", "자하연", "총장잔디"], "Amphitheater in Beodeulgol?", ["Pungsan Madang", "Acropolis", "Jahayeon", "President's Lawn"]],
-    ["서울대의 상징 나무는?", ["느티나무", "소나무", "은행나무", "벚나무"], "SNU's symbol tree?", ["Zelkova", "Pine", "Ginkgo", "Cherry"]],
-    ["관악산의 높이에 가장 가까운 것은?", ["632m", "836m", "412m", "1,050m"], "Closest to Gwanaksan's height?", ["632 m", "836 m", "412 m", "1,050 m"]],
-    ["천원의 아침밥, 아침 학식 값은?", ["1,000원", "3,000원", "500원", "5,000원"], "Price of the 1,000-won breakfast?", ["1,000 won", "3,000 won", "500 won", "5,000 won"]],
-    ["공대를 상징하는 두 고층 건물은?", ["301동, 302동", "500동, 501동", "63동, 64동", "200동, 203동"], "Two tall Engineering buildings?", ["301, 302", "500, 501", "63, 64", "200, 203"]],
-    ["두레문예관의 동 번호는?", ["67동", "64동", "73동", "58동"], "Dure Hall's building number?", ["67", "64", "73", "58"]],
-    ["IBK커뮤니케이션센터의 동 번호는?", ["64동", "67동", "61동", "83동"], "IBK Communication Center number?", ["64", "67", "61", "83"]],
-    ["SK경영관의 동 번호는?", ["58동", "59동", "16동", "83동"], "SK Business Hall's number?", ["58", "59", "16", "83"]]];
+    ["관악캠퍼스로 옮겨 온 해는?", ["1975년", "1968년", "1982년", "1990년"], "Year SNU moved to Gwanak?", ["1975", "1968", "1982", "1990"]],/*i18n-skip*/
+    ["서울대학교가 개교한 해는?", ["1946년", "1950년", "1924년", "1960년"], "Year SNU was founded?", ["1946", "1950", "1924", "1960"]],/*i18n-skip*/
+    ["중앙도서관 신관의 이름은?", ["관정관", "규장각", "두레문예관", "신양관"], "Name of the Central Library's new wing?", ["Gwanjeong", "Kyujanggak", "Dure Hall", "Sinyang"]],/*i18n-skip*/
+    ["규장각의 동 번호는?", ["103동", "63동", "301동", "151동"], "Kyujanggak's building number?", ["103", "63", "301", "151"]],/*i18n-skip*/
+    ["학생회관의 동 번호는?", ["63동", "60동", "75동", "500동"], "Student Center's building number?", ["63", "60", "75", "500"]],/*i18n-skip*/
+    ["행정관의 동 번호는?", ["60동", "63동", "1동", "220동"], "Administration Building's number?", ["60", "63", "1", "220"]],/*i18n-skip*/
+    ["미술관 MoA의 동 번호는?", ["151동", "103동", "73동", "302동"], "MoA building number?", ["151", "103", "73", "302"]],/*i18n-skip*/
+    ["인문대 앞 연못의 이름은?", ["자하연", "버들골", "풍산마당", "아크로"], "Pond in front of Humanities?", ["Jahayeon", "Beodeulgol", "Pungsan", "Acro"]],/*i18n-skip*/
+    ["버들골에 있는 원형극장은?", ["풍산마당", "아크로폴리스", "자하연", "총장잔디"], "Amphitheater in Beodeulgol?", ["Pungsan Madang", "Acropolis", "Jahayeon", "President's Lawn"]],/*i18n-skip*/
+    ["서울대의 상징 나무는?", ["느티나무", "소나무", "은행나무", "벚나무"], "SNU's symbol tree?", ["Zelkova", "Pine", "Ginkgo", "Cherry"]],/*i18n-skip*/
+    ["관악산의 높이에 가장 가까운 것은?", ["632m", "836m", "412m", "1,050m"], "Closest to Gwanaksan's height?", ["632 m", "836 m", "412 m", "1,050 m"]],/*i18n-skip*/
+    ["천원의 아침밥, 아침 학식 값은?", ["1,000원", "3,000원", "500원", "5,000원"], "Price of the 1,000-won breakfast?", ["1,000 won", "3,000 won", "500 won", "5,000 won"]],/*i18n-skip*/
+    ["공대를 상징하는 두 고층 건물은?", ["301동, 302동", "500동, 501동", "63동, 64동", "200동, 203동"], "Two tall Engineering buildings?", ["301, 302", "500, 501", "63, 64", "200, 203"]],/*i18n-skip*/
+    ["두레문예관의 동 번호는?", ["67동", "64동", "73동", "58동"], "Dure Hall's building number?", ["67", "64", "73", "58"]],/*i18n-skip*/
+    ["IBK커뮤니케이션센터의 동 번호는?", ["64동", "67동", "61동", "83동"], "IBK Communication Center number?", ["64", "67", "61", "83"]],/*i18n-skip*/
+    ["SK경영관의 동 번호는?", ["58동", "59동", "16동", "83동"], "SK Business Hall's number?", ["58", "59", "16", "83"]]];/*i18n-skip*/
   function quizMake(seed) {
     const r = rngOf(seed); const idx = shuffle([...QB.keys()], r).slice(0, 8);
     return { qs: idx.map(i => { const ord = shuffle([0, 1, 2, 3], r); return { i, ord, a: ord.indexOf(0) }; }) };

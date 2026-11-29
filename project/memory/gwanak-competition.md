@@ -44,3 +44,14 @@ node tests/compnode.js(37, vm 가짜 전역), node tests/cuptest.mjs, 브라우�
 
 ## 남은 일
 펫, 장소 단골(Local Legend), 실제 시간표 레이드, 서버 도전장 게시판(코드 대신), 같은 단과대 사람 비교(서버가 단과대별 개인 순위를 주면).
+
+## 거점 쟁탈전 (2026-11-29 2차, 사용자: "과별 공성전, 매점이나 공공 기관 소유권, 참여율이 적으니 맞는 시스템, 아주 어려운 퍼즐로 최고 점수 학과가 차지")
+- siege-puzzles.js(globalThis.SiegePuzzles, import/export 없음): **루트와 server/siege-puzzles.js 두 벌, 똑같아야 함**(siegetest가 비교). Pages 배포가 server/를 빼서 둘을 둔다. 고칠 땐 루트를 고치고 `cp siege-puzzles.js server/`.
+  종류 seat(7x7 독립 집합, 비트마스크 DP 최적), route(9곳 TSP, Held-Karp), stock(배낭 DP), sudoku(6x6, 12칸 주어짐, 18 제약 비율), lock(4자리 서로 다름, 단서로 유일해까지), quiz(QB 16문항 8개 연쇄 50×연속). 점수 0~1000, 최소 시간 TYPES[].min, 기준선 base(완전 점수 종류는 baseMs), 방어 +25점 또는 시간 ×0.8.
+  SITES 16: gate lock, su stock, lib seat, admin sudoku, jaha quiz, budle seat, field route, stop route, dorm stock, jahasik sudoku, eng route, kyu quiz, moa seat, dure lock, gym sudoku, third stock. 혜택 perk money/meal/study/stamina/shuttle.
+  라운드 = floor(한국 날짜/3), 시드 = hash("siege:"+rd+":"+id).
+- server/siege.js: sg:st {rd, sites:{id:{own,held,by}}, best:{id:{s,ms,n,c}}, hist}, sgc:<id> {d, n:{site:횟수}, st:{site:{at,rd,col}}}. sgs(하루 3번, 단과대는 cup 고정값 우선), sgsub(서버 시각으로 ms, 너무 빠르면 fast, 15분 넘으면 nostart, 점수 재계산), 새 최고면 bcast sgnews. 정산은 다음 메시지 때: 기준선(방어 포함) 넘고 다른 단과대면 소유 이전, held, 소유 거점마다 cup 주간 문서에 120점.
+- server/firsts.js: {t:"first"} 인자 없음, 1분 간격. FIRSTS 문턱을 rank recs.a(또는 c.lv)로 판단, sus≥3과 총장 제외, 키 fst, bcast firstnews.
+- siege.js(window.Siege): 함께하기면 서버 현황(sg 받은 지 10분 안), 혼자면 로컬 연습 리그(가상 라이벌 rival(rd,id): 기준선보다 조금 낮은 점수, 25% 확률로 빼앗기도 함, 첫 라운드 55% 거점에 무작위 주인). 공략 하루 3번, 연습은 무작위 시드(기록 없음). 퍼즐 UI 6종 카드 안. 보급: 20m 안 E, 게임 하루 한 번, 연속 보유 +20%씩 최대 2배, Balance "siege". 점수/50을 Cup.add, Scores.report("siege.<id>"). 깃발 InstancedMesh 둘(siegePoles, siegeFlags, instanceColor). 지도 SVG, 라운드 결과 카드(공유 그림), 새 라운드 5초 뒤 자동(웹드라이버 제외).
+- campus-news.js(window.CampusNews): 10분마다 first, firstnews 알림, 실제 날마다 '어제 캠퍼스 소식' 카드(첫날은 건너뜀, 끌 수 있음, CompHub 🗞️에서 다시 켬). 출처 Siege.S.news(라운드 변화, sgnews), 최초 달성 로그, Cup 순위, SemPass 남은 과제, WorldEv 다음 이벤트.
+- 테스트: node tests/siegetest.mjs(42, 서버+퍼즐+최초), node tests/siegenode.js(17), 브라우저 tests/siegetest.js.

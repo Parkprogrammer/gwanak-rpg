@@ -25,7 +25,8 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const fmt=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(Math.floor(m%60)).padStart(2,"0");};
 const $=id=>document.getElementById(id);
-const josa=(w,a,b)=>{const c=String(w).charCodeAt(String(w).length-1);if(c<0xAC00||c>0xD7A3)return w+a;return w+(((c-0xAC00)%28)?a:b);}; // 받침 있으면 a
+const josa=(w,a,b)=>{if(window.I18N&&I18N.lang==="en")return String(w); // 영어판: 조사 없이
+  const c=String(w).charCodeAt(String(w).length-1);if(c<0xAC00||c>0xD7A3)return w+a;return w+(((c-0xAC00)%28)?a:b);}; // 받침 있으면 a
 const EUN=w=>josa(w,"은","는"),IGA=w=>josa(w,"이","가"),EUL=w=>josa(w,"을","를"),WA=w=>josa(w,"과","와");
 
 /* ── 성격, 말투, 관심사 ── */
@@ -255,7 +256,8 @@ function flavor(n,m,extra){const pool=[];for(const k of flavorTags()){const L=FL
   if(n&&ARCH_TALK[n.arch])pool.push(...ARCH_TALK[n.arch]);if(extra)pool.push(...extra);const e=pool.length?pk(pool):null;return e?LT(n,m,e):"";}
 
 /* ── 인연(룸메이트, 연구실, 동아리): 결정적으로 정해서 저장하지 않아도 매번 같다 ── */
-function oJosa(s,o){return s.replace(/\{o는\}/g,EUN(o)).replace(/\{o가\}/g,IGA(o)).replace(/\{o랑\}/g,josa(o,"이랑","랑")).replace(/\{o\}/g,o);}
+function oJosa(s,o){if(window.I18N&&I18N.lang==="en")return s.replace(/\{o(는|가|랑)?\}/g,o); // 영어판: 조사 없이 이름만(사전 틀이 {s}로 받는다)
+  return s.replace(/\{o는\}/g,EUN(o)).replace(/\{o가\}/g,IGA(o)).replace(/\{o랑\}/g,josa(o,"이랑","랑")).replace(/\{o\}/g,o);}
 function buildTies(){const N=G.npcs,add=(a,b,k,kb)=>{const ma=mindOf(a),mb=mindOf(b);if(!ma.ties.some(t=>t.id===b.id))ma.ties.push({id:b.id,k});if(!mb.ties.some(t=>t.id===a.id))mb.ties.push({id:a.id,k:kb||k});};
   const dorm=new Set(G.DORMS||[]);const byHome=new Map();
   for(const n of N)if(/fresh|senior|club/.test(n.arch)&&dorm.has(n.home)){const k=n.home;if(!byHome.has(k))byHome.set(k,[]);byHome.get(k).push(n);}
@@ -287,7 +289,7 @@ function others(){const net=NETAPI();if(!net)return [];let L=[],me=null;try{L=ne
   return L.filter(p=>p&&p.name&&!(me&&p.id===me.id)).map(p=>({...p,name:cleanName(p.name),lv:p.lv|0||1,likes:p.likes|0,title:p.title?cleanName(p.title).slice(0,14):"",roleName:p.roleName?cleanName(p.roleName):""})).filter(p=>p.name);}
 function parseWhat(w){w=String(w||"");let m;if(/자는 중/.test(w))return {place:"",act:"자는 중",sleep:true};
   if((m=w.match(/^(.+?)로 가는 중/)))return {place:m[1],act:"이동",move:true};if((m=w.match(/^(.+?)에서 (.+)$/)))return {place:m[1],act:m[2]};return {place:"",act:w||"산책"};}
-const PN=p=>p.role==="cat"?p.name:p.name+"님";        // 고양이 캐릭터엔 '님'을 붙이지 않는다
+const PN=p=>p.role==="cat"||(window.I18N&&I18N.lang==="en")?p.name:p.name+"님";        // 고양이 캐릭터엔 '님'을 붙이지 않는다
 function playerDeed(p,yest){const w=parseWhat(p.what),pl=w.place||"캠퍼스",a=w.act,N=PN(p),y=yest?"어제 ":"";
   if(p.role==="driver")return `${N} 셔틀 운전이 엄청 부드럽대. 졸다가도 편하게 도착한대`;
   if(p.role==="cook")return `${josa(N,"이","가")} 퍼 주는 밥은 양이 넉넉하대`;

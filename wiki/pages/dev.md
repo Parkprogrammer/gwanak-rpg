@@ -72,6 +72,7 @@ node tests/servertest.mjs
 - 테스트는 기본으로 **운영 서버에 붙지 않습니다**(`tests/run.js`가 workers.dev 웹소켓을 막음, `NET=1`이면 허용). URL에 `&server=off`를 붙여도 됩니다.
 - 소프트웨어 렌더링(swiftshader)에서는 첫 로딩에 1~2분 걸립니다. 브라우저 테스트 두 개를 동시에 돌리면 서로 느려져 타임아웃 납니다.
 - 주요 테스트: `boot.js`(스모크), `playtest.js`·`mobiletest.js`, `rpgtest.js`, `deeptest.js`, `jobstest.js`, `goalstest.js`, `customtest.js`, `tourtest.js`, `legendtest.js`, `p05~p07test.js`, `mindtest.js`, `snupitest.js`, `nettest.js`(페이지 안 가짜 WebSocket이 진짜 `world.js`를 돌림), `enrolltest.js`, `landmarkshots.js`·`bossshots.js`(스크린샷).
+- **정기 점검**: `node tests/sweep.js /tmp/sweep`이 정적 검사(문법·JSON·연결 누락·저장 키 중복·충돌 표시)와 브라우저 테스트 전부를 하나씩 돌리고 `sweep-report.md`를 씁니다. `--quick`(핵심 6개), `--static`(정적만), `--only wild,explore`. 절차는 `BUGS.md` 「주기적 디버깅」.
 - 사용자 방침: 지금은 **최소(스모크)**, 마지막 단계에 꼼꼼히. 문서 작업(이 위키 등)은 브라우저 테스트 없이 올려도 됩니다.
 - 버그는 `BUGS.md`: 재현 테스트 먼저(원래 코드에서 FAIL, 고친 뒤 PASS), 한 버그 한 커밋, 커밋 제목에 `(BUG-번호)`.
 

@@ -10,6 +10,10 @@
 - `HANDOFF.md`: 구조, 배포, 콘텐츠·데이터 규칙, 남은 일
 - `project/memory/MEMORY.md`: 모듈별 결정과 주의점
 
+## 주기적 디버깅
+- 날마다 예약 작업이 `node tests/sweep.js /tmp/sweep`으로 전체를 점검하고, 실패를 `BUGS.md`에 적고 고친다. 절차는 `BUGS.md` 「주기적 디버깅」.
+- 새 모듈을 넣으면 `tests/<이름>test.js`를 같이 넣는다. 그래야 정기 점검이 그 모듈을 본다. 무작위로 화면을 가리는 기능은 자동 테스트(`navigator.webdriver`)에서 꺼 둔다.
+
 ## 작업 방식
 - 승인 묻지 말고 진행한다. 아이디어를 먼저 내고 바로 구현한다.
 - `index.html`은 통째로 덮어쓰지 말고 고정된 문자열 기준으로 고친다. 새 기능은 별도 파일 + `window.RPG`/`window.RPGX` 고리, `window.__g`로 붙인다.

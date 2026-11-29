@@ -9,7 +9,9 @@ async function serve(target){await blockProdWS(target);await target.route(/fonts
   if(!f.startsWith(ROOT)||!fs.existsSync(f)||fs.statSync(f).isDirectory())return route.fulfill({status:404,body:'not found'});
   route.fulfill({status:200,contentType:TYPES[path.extname(f).toLowerCase()]||'application/octet-stream',body:fs.readFileSync(f)});});}
 const launch=pw.chromium.launch.bind(pw.chromium);
-pw.chromium.launch=async o=>{const b=await launch(o);const nc=b.newContext.bind(b),np=b.newPage.bind(b);
+// Playwright 브라우저가 설치되지 않은 환경(클라우드 세션)에서는 시스템 Chrome을 쓴다. CHROME=<경로>로 직접 지정할 수도 있다
+const sysChrome=()=>{if(process.env.CHROME)return process.env.CHROME;try{if(fs.existsSync(pw.chromium.executablePath()))return null;}catch(_){}return ['/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'].find(f=>fs.existsSync(f))||null;};
+pw.chromium.launch=async o=>{const exe=sysChrome();if(exe)o=Object.assign({},o,{executablePath:exe});const b=await launch(o);const nc=b.newContext.bind(b),np=b.newPage.bind(b);
   b.newContext=async(...a)=>{const c=await nc(...a);await serve(c);return c;};
   b.newPage=async(...a)=>{const p=await np(...a);await serve(p);return p;};return b;};
 const test=path.resolve(process.argv[2]);const out=process.argv[3]||'.';

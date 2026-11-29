@@ -15,6 +15,12 @@ for(const p of packs)for(const l of p.legends){if(ids.has(l.id))bad.push('dup '+
   for(const [i,s] of l.steps.entries()){const a=s.at;const good=a.dong?dongs.has(a.dong):a.area?areas.has(a.area):a.hike?HIKE.includes(a.hike):a.key?KEYS.includes(a.key):a.poi?pois.some(n=>new RegExp(a.poi).test(n)):!!a.rpg;if(!good)bad.push(l.id+'#'+i);}
   for(const r of ((l.when||{}).role||[]))if(!ROLES.includes(r))bad.push('role '+r);}
 for(const l of all){const a=(l.when||{}).after;if(a&&!ids.has(a))bad.push('after '+a);}
+const CORE=['seat','americano','kimbap','choco','energy'];const itemIds=new Set(CORE);for(const p of packs)for(const k in (p.items||{}))itemIds.add(k);
+for(const p of packs){for(const sh of (p.shops||[])){if(!(sh.at.dong&&dongs.has(sh.at.dong)))bad.push('shop '+sh.id);for(const [id,pr] of sh.sell)if(!itemIds.has(id)||!(pr>0))bad.push('sell '+id);}
+  for(const g of (p.eggs||[]))if(g.fx&&g.fx.item&&!itemIds.has(g.fx.item))bad.push('egg item '+g.fx.item);
+  for(const l of p.legends)for(const s of l.steps)for(const c of (s.choices||[]))if(c.fx&&c.fx.item&&!itemIds.has(c.fx.item)&&!['clubkey','oldlens'].includes(c.fx.item))bad.push('item '+c.fx.item);}
+const shopN=[].concat(...packs.map(p=>p.shops||[])).length,itemN=packs.reduce((n,p)=>n+Object.keys(p.items||{}).length,0);
+ok('명물 아이템 15개 이상, 가게 '+shopN+'곳',itemN>=15&&shopN>=4,itemN+'');
 ok('장소, 신분, 선행 조건이 모두 실제로 있음',bad.length===0,bad.join(','));
 ok('p14+p15 전설 30개 이상, p16 14개',packs[0].legends.length+packs[1].legends.length>=30&&packs[2].legends.length===14);
 const txt=JSON.stringify(packs);ok('가운뎃점 없음',txt.indexOf('·')<0);
@@ -31,7 +37,7 @@ eval(fs.readFileSync(R+'/legends.js','utf8'));const Lg=window.Legends;const badg
 const P={x:0,z:0,quests:[],pay:0,rep:0};
 const G={P,hourOf:()=>12,dayIdx:()=>3,wday:()=>2,dateOf:d=>'3월 '+d+'일',badge:(a,b)=>badges.push(a),post:noop,toast:noop,cardOpen:noop,act:noop,closeCard:noop,hAt:()=>0,NAMED:[],B:[],BYDONG:new Map(),D:{a:[]},poiBy:()=>null,markSide:noop};
 window.RPG.init(G);for(const p of packs)Lg.add(p);
-for(const id of [...ids].filter(i=>['umbrella_trip','regular_tray','sem_hiker','underlined_book'].includes(i)||!/^(half_board|regular_return)/.test(i)&&Lg.L.legends.find(x=>x.id===i)._pack>='p18')){const l=Lg.L.legends.find(x=>x.id===id);const seen=[];for(let i=0;i<l.steps.length+1&&!Lg.S.done[id];i++){Lg.fire(id);seen.push(Lg.S.step[id]);}
+window.RPG._.R.role='student';ok('legends.js가 가게를 읽음',Lg.L.shops.length>=5,String(Lg.L.shops.length));for(const id of [...ids].filter(i=>['umbrella_trip','regular_tray','sem_hiker','underlined_book'].includes(i)||!/^(half_board|regular_return)/.test(i)&&Lg.L.legends.find(x=>x.id===i)._pack>='p18')){const l=Lg.L.legends.find(x=>x.id===id);const seen=[];for(let i=0;i<l.steps.length+1&&!Lg.S.done[id];i++){Lg.fire(id);seen.push(Lg.S.step[id]);}
   ok('단계 진행 '+id+' ('+l.steps.length+'단계)',!!Lg.S.done[id]&&seen.slice(0,-1).every((v,i)=>v===i+1),JSON.stringify(seen));}
 ok('회상 카드와 선택 결말',!!(Lg.S.mem.sem_hiker&&Lg.S.mem.sem_hiker.end&&Lg.S.mem.regular_tray));
 ok('배지',badges.includes('lg_umbrella')&&badges.includes('lg_sem_hiker'));

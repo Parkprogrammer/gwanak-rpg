@@ -16,6 +16,8 @@
      {"tour":"jaha"} 여행 수첩 스탬프를 찍은 명소 {"lcount":5} 푼 전설 수 이상 {"realh":[0,5]} 실제 시계 시각 {"riding":false} 셔틀 탑승 여부
    효과 FX: {"xp":30,"pay":3000,"st":10,"rep":1,"item":"아이템id","toast":"..","post":["관악당봇",".."],"badge":["id","이름"],"title":"칭호","sound":"good"}
    아이템 정의: 팩의 "items":{"id":{"n":"이름","slot":"acc|use","fx":{"LUK":2},"st":20,"d":"설명"}}  → 가방(rpg-world)에 등록
+     (2026-11-29) 쓰는 아이템에 "cond":1(컨디션 한 단계, rpg-grow), "skill":{"study":8}(솜씨), "rep":1, "mental":5 도 된다.
+   가게 shop: {"id","name","emoji","at":PLACE,"when":COND,"sell":[["아이템id",값],..]} → 그 건물 카드에 버튼, 관악페이로 산다
    전설 legend: {"id","name","cat":"전설|밤의 미스터리|전통|실화|계절","emoji","teaser":"도감에 보이는 소문","lore":"다 풀면 보이는 진짜 이야기",
      "src":"출처/근거 한 줄","when":COND(시작 조건),"steps":[{"at":PLACE,"when":COND,"title","txt","stay":초,"choices":[{"label","txt","fx"}]}],"reward":FX}
 , 첫 단계 장소에 조건이 맞을 때 가면 저절로 시작된다(발견). 건물 장소는 건물 안 카드의 버튼으로 진행.
@@ -44,10 +46,10 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 load();
 
 /* ── 팩 모으기 ── */
-const L={legends:[],events:[],apparitions:[],eggs:[],chatter:[],items:{}};
+const L={legends:[],events:[],apparitions:[],eggs:[],chatter:[],shops:[],items:{}};
 const packs=[];
 function add(p){if(!p||packs.some(x=>x.id===p.id))return;packs.push(p);
-  for(const k of ["legends","events","apparitions","eggs","chatter"])for(const it of (p[k]||[])){if(it.id&&L[k].some(x=>x.id===it.id))continue;it._pack=p.id;L[k].push(it);}
+  for(const k of ["legends","events","apparitions","eggs","chatter","shops"])for(const it of (p[k]||[])){if(it.id&&L[k].some(x=>x.id===it.id))continue;it._pack=p.id;L[k].push(it);}
   Object.assign(L.items,p.items||{});if(G)afterAdd();}
 let loaded=false;
 async function loadPacks(){
@@ -166,6 +168,12 @@ function runStep(l,sp,back){if(pending.has(l.id))return;pending.set(l.id,perform
     if(q){if(sp.choices&&sp.choices.length){const c0=sp.choices[0];if(c0.memo)S.memo[l.id]=c0.memo;fx(c0.fx);}fin();return;}
     if(sp.choices&&sp.choices.length){card(head,sub,`<p>${E(sp.txt)}</p>`,sp.choices.map((c,i)=>[c.label,()=>{if(c.memo)S.memo[l.id]=c.memo;const got=fx(c.fx);const h=`<p>${E(c.txt||"")}</p>`+fxLine(got);const html=fin(h);G.cardOpen(head,sub,`<div class="lg-card">${html}</div>`);G.act("계속",back||G.closeCard,true);},i===0]));}
     else{const html=fin(`<p>${E(sp.txt)}</p>`);card(head,sub,html,[["계속",back||G.closeCard,true]]);}});}
+/* ── 가게, 자판기: 팩의 "shops":[{"id","name","emoji","at":PLACE,"when":COND,"sell":[["아이템id",값],..]}] → 그 건물 카드에 버튼 ── */
+function shopCard(sh,back){const p=P();const html=`<div class="lg-shop">${sh.sell.map(([id,price],i)=>{const it=itemDef(id)||{n:id,d:""};return `<button type="button" data-buy="${i}" class="lg-buy"><b>${E(it.n)}</b>, ${Number(price).toLocaleString()}원<br><small>${E(it.d||"")}</small></button>`;}).join("")}</div>`;
+  G.cardOpen(`${sh.emoji||"🛒"} ${sh.name}`,"관악페이 "+p.pay.toLocaleString()+"원",html);
+  document.querySelectorAll("#card .lg-buy").forEach(btn=>btn.onclick=()=>{const [id,price]=sh.sell[+btn.dataset.buy];const need=window.Cheat&&Cheat.need?Cheat.need(price):price;
+    if(p.pay<need){G.toast("관악페이가 모자라요");return;}p.pay-=price;if(giveItem(id))G.toast("아이템 획득: "+(itemDef(id)||{n:id}).n);snd("good");shopCard(sh,back);});
+  G.act("가방",()=>{try{RPGX._.bagCard();}catch(e){}});G.act("돌아가기",back||G.closeCard,true);}
 /* ── 회상 카드: 다 푼 이야기 한 장을 도감과 사진첩에 남긴다 ── */
 function memory(l){const m=l.reward&&l.reward.memory;if(!m)return "";if(!S.mem)S.mem={};if(!S.memo)S.memo={};
   const rec={id:l.id,t:m.t||l.name,txt:m.txt||"",end:S.memo[l.id]||"",emoji:l.emoji||"📷",gt:G.dateOf?G.dateOf(G.dayIdx()):"",role:role()};
@@ -345,7 +353,8 @@ const MINE={
     if(pending.size&&cardHidden()){const R=window.RPG._&&window.RPG._.R;if(!R||!R.queue||!R.queue.length)for(const [id,t] of pending)if(now-t>2500){pending.delete(id);cool.set(id,now+20000);}}
     apStep(now);eggStep(rdt);
     if(now-lastSync>4000){lastSync=now;syncQuest();}},
-  bcard(b){if(!G)return;for(const l of L.legends){let sp=curStep(l);const fresh=S.step[l.id]==null;if(fresh){if(!startable(l))continue;sp=l.steps[0];}
+  bcard(b){if(!G)return;for(const sh of L.shops){const pl=place(sh.at);if(pl&&pl.b===b&&cond(sh.when,sh.id))G.act(`${sh.emoji||"🛒"} ${sh.name}`,()=>shopCard(sh,()=>G.renderBuildingCard(b)),false);}
+    for(const l of L.legends){let sp=curStep(l);const fresh=S.step[l.id]==null;if(fresh){if(!startable(l))continue;sp=l.steps[0];}
       if(!sp)continue;const pl=place(sp.at);if(!pl||pl.b!==b)continue;if(!cond(sp.when,l.id+":"+(S.step[l.id]||0))){G.act(`🌙 ${fresh?"???":sp.title} (${whenText(sp.when)||"아직 아니다"})`,()=>G.toast("지금은 아무 일도 없다... "+(whenText(sp.when)?whenText(sp.when)+" 다시 와 보자.":"")),false,"lg:"+l.id);continue;}
       G.act(fresh?`🌙 이상한 기척을 살핀다: ${sp.title}`:`🌙 ${sp.title}`,()=>{if(fresh)begin(l);runStep(l,curStep(l),()=>G.renderBuildingCard(b));},true,"lg:"+l.id);}
     return undefined;},

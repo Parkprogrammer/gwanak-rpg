@@ -47,7 +47,7 @@ function stat(k){let v=W.stats[k]||0;for(const s in W.eq){const it=ITEMS[W.eq[s]
 function equip(id){const it=ITEMS[id];const prev=W.eq[it.slot];W.eq[it.slot]=id;const i=W.bag.indexOf(id);if(i>=0)W.bag.splice(i,1);if(prev)W.bag.push(prev);}
 function useItem(id){const it=ITEMS[id];const i=W.bag.indexOf(id);if(i<0)return false;
   if(it.study){if(!(G.P.inside&&G.P.inside.k==="library")){G.toast("도서관 안에서 쓸 수 있어요");return false;}A.R.cnt.study+=it.study;}
-  W.bag.splice(i,1);if(it.st)A.st(it.st);if(id==="energy")A.mental(-5);if(id==="americano")A.mental(4);G.toast(it.n+" 사용");return true;}
+  W.bag.splice(i,1);if(it.st)A.st(it.st);/* 명물 아이템(legends 팩): 컨디션, 솜씨, 인맥, 멘탈 */try{const Gr=window.Grow;if(it.cond&&Gr)Gr.setCond(Gr.cond()+it.cond,it.n);if(it.skill&&Gr)for(const k in it.skill)Gr.add(k,it.skill[k]);if(it.rep)G.P.rep+=it.rep;if(it.mental)A.mental(it.mental);}catch(_){}if(id==="energy")A.mental(-5);if(id==="americano")A.mental(4);G.toast(it.n+" 사용");return true;}
 
 /* ───────── 명물 도감 ───────── */
 let SPOTS=[];

@@ -20,6 +20,11 @@
      "icon": "📅"
     },
     {
+     "id": "compete",
+     "title": "경쟁, 대항전, 패스",
+     "icon": "🏆"
+    },
+    {
      "id": "proven-fun",
      "title": "몸짓, 벤치, 내 방, 축제",
      "icon": "🎐"

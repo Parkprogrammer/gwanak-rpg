@@ -32,6 +32,11 @@ export const KINDS = {
   abyss: { t: "n", max: 100000, day: 40 },        // 관악 심연 최고 층(rpg-endgame)
   hq: { t: "n", max: 100000, day: 10 },           // 고레벨 의뢰 완료 누계(rpg-endgame)
   wboss: { t: "n", max: 10000, day: 2 },          // 주간 보스 처치 누계(rpg-endgame)
+  cup: { t: "n", max: 1e6, day: 400 },            // 단과대 대항전 개인 기여 누계(cup.js, 서버 cup 하루 상한과 같다)
+  pass: { t: "n", max: 10000, day: 10 },          // 학기 패스 단계 누계(semester-pass.js)
+  clubp: { t: "n", max: 1e6, day: 400 },          // 동아리 리그 기여 누계(club-league.js)
+  duel: { t: "n", max: 10000, day: 30 },          // 도전장 승리 수(duel.js)
+  wev: { t: "n", max: 1e6, day: 600 },            // 월드 이벤트 기여 누계(world-events.js)
 };
 // 미니게임 한 판 최고 기록(h: 높을수록, t: 낮을수록). 여기 없는 id는 서버가 받지 않는다(클라이언트의 이 기기 랭킹에만 남는다)
 const H = max => ({ t: "h", max }), TT = (min, max) => ({ t: "t", min, max });

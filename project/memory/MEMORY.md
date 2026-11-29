@@ -86,3 +86,4 @@
 - [gwanak-vitals](gwanak-vitals.md) — HP, MP, 쓰러짐과 랜덤 리스폰, 상태판 세 줄 바, 보건진료소, 캐릭터 정보 창 vitals.js(window.Vitals) 수치와 고리
 - [gwanak-items](gwanak-items.md) — 아이템 드랍, 채집, 제작, 상점(items-data.js, items.js window.Items, shops.js window.Shops): 재료 87종, 레시피 60개, 학과 재료와 m_ 퀘스트 재료, 드랍은 상태 값 지켜보기, Balance loot/trade 상한
 - 산속 정자 pavilion.js(window.Pavilion, ?pavilion=0): 관악산 숲속 이름 없는 작은 건물(지금 campus.json 3, 4번, 신림동 쪽 서쪽 비탈 building=public)을 정자로. 고르기 규칙과 뺀 것은 파일 머리 주석, `node tests/pavilionnode.js`. 모델은 nature-kit.js K.pavilion(자하정과 공용, 다각정과 사각정). b.p 는 기둥 네모만(짝홀 통로 다각형), 걷는 높이는 Roads.lift 감싸기, 현판 이름은 지어낸 것
+- [gwanak-competition](gwanak-competition.md) — 경쟁과 참여 고리: 단과대 대항전 cup.js(+server/cup.js, 🏆 경쟁 입구 CompHub, 우승 깃발, 결산 공유 카드, 휴식 안내), 월드 이벤트 :10 :40, 학기 패스 50단계 무료, 동아리 리그, 도전장 코드. 조사 [online-game-ideas](online-game-ideas.md)

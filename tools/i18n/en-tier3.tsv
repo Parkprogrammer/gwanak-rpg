@@ -1,0 +1,772 @@
+0	Midterms
+1	Name ________  ID ________
+2	Assignment #{#}
+3	Shuttle {#}
+4	Connected!
+5	Deadline extended!
+6	Defeated!
+7	Gather here!
+8	Deadline Reaper
+9	Cafeteria Line Dragon
+10	Shuttle Queue Hydra
+11	Assignment Storm
+12	Wi-Fi Dropout Ghost
+13	Short hair
+14	Messy hair
+15	Bob
+16	Long hair
+17	Ponytail
+18	Bun
+19	Bald
+20	T-shirt
+21	Hoodie
+22	Department jacket
+23	Plaid shirt
+24	Long padded coat
+25	Tracksuit
+26	Jacket and tie
+27	Lab coat
+28	Vest
+29	Apron
+30	Hiking vest
+31	Raincoat
+32	Baseball uniform
+33	Modern hanbok
+34	Long pants
+35	Shorts
+36	Striped pants
+37	Skirt
+38	Long skirt
+39	Sneakers
+40	Boots
+41	Three-stripe slippers
+42	Baseball cap
+43	Beanie
+44	Bucket hat
+45	Beret
+46	Wide-brim hat
+47	Straw hat
+48	Hiking cap
+49	Headphones
+50	Ribbon
+51	A single flower
+52	Leaf on head
+53	Helmet
+54	Hard hat
+55	Chef's hat
+56	Bunny ears
+57	Cat ears
+58	Santa hat
+59	Graduation cap
+60	Crown
+61	Glasses
+62	Round glasses
+63	Sunglasses
+64	Mask
+65	Blush
+66	Smile
+67	Beard
+68	Eye patch
+69	Scarf
+70	Necktie
+71	Bow tie
+72	Access badge
+73	Camera
+74	Whistle
+75	Medal
+76	School backpack
+77	Crossbody bag
+78	Tote bag
+79	Hiking backpack
+80	Drawing tube
+81	Grocery bag with leeks
+82	Cello case
+83	Cape
+84	Model rocket
+85	Wings
+86	Empty hands
+87	Coffee
+88	Tumbler
+89	Textbook
+90	Folder
+91	Laptop
+92	Shopping bag
+93	Umbrella
+94	Balloon
+95	Ice cream
+96	Fish-shaped bun
+97	Cup noodles
+98	Lab potted plant
+99	Camcorder
+100	Light stick
+101	Flag
+102	Baseball bat
+103	Megaphone
+104	Bouquet
+105	Pigeon
+106	Squirrel
+107	Delivery robot
+108	Carp Mk.II
+109	Little haetae
+110	Music notes
+111	Heart
+112	Star
+113	Zzz
+114	Question mark
+115	Book tower
+116	Fire aura
+117	Halo
+118	Unlocks at level {#}
+119	Unlocks at level {#}
+120	Unlocks after solving {#} legends
+121	Unlocks after solving the legend 'Mountain of Fire, Gwanak'
+122	Unlocks after solving the legend 'Jahayeon Carp Mk.II'
+123	Unlocks when you meet the senior duck at Jahayeon or reach level {#}
+124	Unlocks when the cat compendium has {#} cats
+125	Unlocks when you find something hidden in Bldg {#}
+126	Unlocks after solving the legend 'The Inherited Instruments'
+127	Unlocks after solving the legend 'The Second Win'
+128	Unlocks after solving the legend 'The Rocket Misdelivery'
+129	Unlocks after solving the legend 'The Lost Club Yearbook'
+130	Unlocks after collecting {#} travel stamps
+131	Unlocks for grad students and professors, or at level {#}
+132	Unlocks for grad students, or after solving the legend 'The Lab Plant, {#}th Generation'
+133	Unlocks for hikers, or at level {#}
+134	Unlocks for staff, or at level {#}
+135	Unlocks for shuttle drivers, or at level {#}
+136	Unlocks for staff and shuttle drivers, or at level {#}
+137	Unlocks after one cafeteria meal or at level {#}
+138	Unlocks after trying {#} cafeteria dishes
+139	Only available in month {#}
+140	Only available from month {#} to month {#}
+141	Freshman in a dept. jacket
+142	First week of school
+143	Exam season
+144	Hoodie, mask, tumbler
+145	Lab ghost
+146	Lab coat and coffee
+147	Tenured
+148	Jacket, tie, textbook
+149	Weekend hiker
+150	The brighter, the more seasoned
+151	Beodeulgol busking
+152	Beanie and guitar
+153	Commencement
+154	Grad cap and bouquet
+155	Engineering hill
+156	Plaid shirt and slippers
+157	Gwanak winter
+158	Padded coat, scarf, fish bun
+159	Art school all-nighter
+160	Beret and drawing tube
+161	Festival cheer squad
+162	Light stick and music notes
+163	Rainy season
+164	Raincoat, boots, umbrella
+165	The Second Win
+166	Uniform and bat
+167	Jahayeon cat butler
+168	Cat ears and tote bag
+169	Wardrobe
+170	Saved to slot {#}.
+171	Slot {#} is empty.
+172	Put on the outfit in slot {#}.
+173	Body & hair
+174	Clothes
+175	Hat & face
+176	Bag & hands
+177	Pets & effects
+178	Presets & wardrobe
+179	Customize character
+180	👕 Customize character
+181	Close ✕
+182	Drag to rotate
+183	🎲 Random
+184	Role default outfit
+185	Done
+186	Skin
+187	Hairstyle
+188	Hair color
+189	Height
+190	" style="width:{#}%" aria-label="Height">
+191	Build
+192	" style="width:{#}%" aria-label="Build">
+193	Top
+194	Top color
+195	Bottoms
+196	Bottoms color
+197	Shoes
+198	Shoe color
+199	On head
+200	Hat color
+201	On face
+202	Around neck
+203	Accent color (scarf, ribbon, headphones, raincoat)
+204	On back
+205	Bag color
+206	In hand
+207	Accent color (umbrella, balloon, flag, tumbler, cape)
+208	Shoulder buddy
+209	Effect over head
+210	More buddies and effects unlock as you level up and progress compendiums and legends. Click 🔒 to see the condition.
+211	Preset outfits
+212	My wardrobe (up to three)
+213	items
+214	of
+215	unlocked.
+216	· some 🔒
+217	@{#}번 칸 입기	Wear slot {#}
+218	@{#}번 칸에 넣기	Save to slot {#}
+219	Save current outfit
+220	Outfit saved
+221	Welcome to Gwanak. First, pick an outfit. You can change it any time later with the V key.
+222	If this is your first time, try a preset outfit under "Presets & wardrobe."
+223	Changed into a new outfit.
+224	Back to the role's default outfit.
+225	Today's outfit
+226	👕 Customize character first
+229	Opening the photo album
+230	Building the timetable
+231	Putting up buildings
+232	XP +
+233	Network +
+234	Item:
+235	@전설 「{s}」 풀림!	Legend "{s}" solved!
+237	Source:
+238	@누군가 전설 '{s}'의 비밀을 풀었다고 합니다	Someone solved the secret of the legend '{s}'
+240	Legend beginner
+241	Urban legend collector
+242	Gwanak storyteller
+243	Gwanak legend encyclopedia
+244	Gwanak Oral Literature Society
+245	Next:
+246	:00-
+247	:00
+248	At night
+249	In daytime
+250	When it rains
+251	MTWTFSS
+252	Spring
+253	Summer
+254	Autumn
+255	Winter
+256	During the academic calendar
+257	Exam period
+258	Weekend
+259	Weekday
+260	m or higher
+261	Real time
+262	Real
+263	Travel stamps needed
+264	solved, then
+265	Heard the rumors only
+266	Ghost story beginner
+267	Gwanak mystery club member
+268	A walking Gwanak legend
+269	Gwanak itself
+270	Gwanak legend editor
+271	Gwanaksan mountain spirit(?)
+272	@누군가 전설 등급 '{s}'에 올랐습니다	Someone reached the legend rank '{s}'
+274	Mystery
+275	Night mystery
+276	Easter egg
+277	Hidden picture hunt
+278	Gwanak easter egg master
+279	Gwanak hidden picture doctor
+280	Easter egg hunter
+281	Gwanak's hidden picture doctor
+282	Hidden picture doctor
+283	All of Gwanak's secrets
+284	Hidden story found
+285	Event
+286	Home
+287	<input id="lg-q" type="search" placeholder="Search: place, rumor, name (e.g. shuttle, Jahayeon, duck)" value="
+288	" aria-label="Search legends">
+289	All categories
+290	All packs
+291	of
+292	solved
+293	In progress
+294	Rumor:
+295	No matching legends.
+296	??? Sighting
+297	Somewhere
+298	something is said to appear...
+299	No matching sightings.
+300	Hint:
+301	No matching easter eggs.
+302	· sighting
+303	· easter egg
+304	· event
+305	" data-go="{#}">See this pack's legends
+306	Gwanak now:
+307	:00 ·
+308	· rain
+309	No legends can start right now. Come back at night, on a rainy day, or in another season.
+310	Events that can happen today
+311	happen as you walk around campus.
+312	🌙 Gwanak legend compendium
+313	Walk to places from the rumors and legends begin. Different things happen depending on night, rain, season and the academic calendar. (L key)
+314	Rank:
+315	pts
+316	Collected
+317	% · legends
+318	· packs
+319	(to next "
+320	"
+321	pts)
+322	Night sightings
+323	Progress by pack
+324	<input id="lg-q" type="search" placeholder="Search packs" value="
+325	" aria-label="Search packs">
+326	🌙 Legends
+327	Not yet
+328	Nothing is happening right now...
+329	Come back later.
+330	Look into the strange presence
+331	👻 A chill from somewhere... (
+332	: wait quietly...
+333	sec
+334	🥚 Something is about to happen...
+335	Stalling at {#}% is a Gwanak tradition...
+336	Loading done! Good luck with today's climb
+337	Sha
+338	Downloading the campus map
+339	Tip
+340	Gwanaksan blocked the road.
+341	Loading failed
+342	Almost there
+343	Enter!
+344	👕 Customize (V)
+345	Playing solo
+346	Connecting
+347	Looking around (not enrolled)
+348	Connecting…
+349	Reconnecting…
+350	No server · playing solo
+351	No server
+352	Playing solo
+353	📢 Admin notice
+354	You see students on the same campus in real time, and characters who are away still walk around campus on their own schedules. Use a nickname for your name tag, not your real name.
+355	Student ID · save · password
+356	Password
+357	Enroll · load by student ID
+358	Load by student ID
+359	Shared events
+360	Raid boss
+361	· HP
+362	min left
+363	⚡ Flash meetup
+364	· rewards scale with turnout
+365	See on map
+366	Every hour, Korea time, at
+367	a raid boss appears (everyone attacks with
+368	),
+369	and at {#} a flash meetup opens (gather at the spot within {#} min for rewards scaled by turnout). When they open, they show on the big map (
+370	) as ⚔️ and ⚡.
+371	Channel
+372	When there are lots of people, campus splits into channels. You see and chat with people in the same channel.
+373	Getting channel info.
+374	· full
+375	Current channel
+376	@{#}번 채널로 옮기기	Move to channel {#}
+377	@{#}번 채널로 옮겨요	Moving to channel {#}
+378	Couldn't change channel
+379	Online
+380	· away
+381	· blocked
+382	Unblock
+383	Block
+384	@{s}님 차단을 풀었어요	Unblocked {s}
+385	@{s}님을 차단했어요. 채팅·이모트·쪽지가 보이지 않아요	Blocked {s}. You won't see their chat, emotes or notes
+386	Couldn't block
+387	Report
+388	@{#}명 더 있어요.	{#} more.
+389	Playing together safely
+390	Don't write your real student ID, phone number or password in chat. Game student IDs are fake.
+391	someone and you won't see their chat, emotes or notes. You can undo it any time.
+392	reports go to the admins. Let them know about abuse, spam, real names or personal info, and harassment.
+393	Abuse / harassment
+394	Spam / ads
+395	Inappropriate name
+396	Real name / personal info
+397	Cheating
+398	@{s}님을 신고하는 이유	Reason for reporting {s}
+399	Reported. An admin will check
+400	Couldn't report
+401	Watching
+402	Waiting for a friend
+403	Taking photos
+404	Finding the way
+405	Having a snack
+406	President
+407	Student ID available
+408	Student ID not available
+409	@같은 이름이 {#}명 있어요. 학번으로 구분되니 써도 돼요	{#} others have the same name. Student IDs tell you apart, so it's fine
+411	Name not available
+412	@이름을 '{s}'(으)로 바꿨어요	Name changed to '{s}'
+414	@{s}을 {s}(으)로 바꿨어요	Changed {s} to {s}
+416	Character deleted
+417	📢 Notice
+418	Moving channels…
+419	Not connected to the server.
+420	No response.
+421	No president password is set in solo play (config.js GWANAK_PRESIDENT).
+422	President access confirmed.
+423	Wrong president password.
+424	Can't verify in this browser (https required).
+425	Spam
+426	Offensive name
+427	Cheating
+428	Personal info exposed
+429	🚩 Report
+430	Appointment no.
+431	President's appointment
+432	> Enter my own student ID
+433	Your student ID becomes your login ID. Others see it with the last digits hidden, like
+434	. Leave it blank and the server issues a game student ID that won't overlap.
+435	Don't put your real name or contact info in your name. Chat is visible to everyone in the same channel.
+436	Enter the student ID in the form {#}-{#}
+437	📡 Channel
+438	Channel · each channel has its own positions, chat and raid boss
+439	Each channel has its own positions, chat and raid boss
+440	⚙️ Manage my character
+441	Change name (once every {#} days)<input id="net-newname" maxlength="{#}" placeholder="
+442	Change
+443	Password to confirm
+444	Change name
+445	Change student ID
+446	Delete character
+447	If someone bothers you, go up to them and use ⋯ → block or report. When enough people report someone, their chat gets muted for a while.
+448	(your own student ID, once every {#} days)
+449	(currently a game student ID)
+450	Blocked people
+451	Unblock
+452	Really delete (can't be undone)
+453	Enter the character name in the confirmation box and click once more.
+454	Enter your password and click once more to delete the character and server save.
+455	Channel ·
+456	Channel (new)
+457	🚫 Block
+458	⚡ Flash meetup ·
+459	Gather within {2} m in {1} min
+460	Gather within {#} m
+461	The Missing Cheese
+462	Cat detective
+463	A post went up on Gwanakdang: "Haven't seen Cheese at Jahayeon for two days... has anyone?" As a campus cat guardian, you can't ignore it.
+464	Look for clues at Jahayeon
+465	Small paw prints under a bench lead toward the Student Center. There's a faint smell of fish.
+466	Ask the Student Center cafeteria staff
+467	Ask the cafeteria staff
+468	"A yellow cat? It was hanging around while I prepped fish this morning, then headed toward the library."
+469	Check the Central Library windows
+470	Check the reading room windows
+471	A few yellow hairs and a folded note on the window frame. "At sunset in Beodeulgol. -C" A cat can't have written a note...
+472	Show the note to a senior student
+473	"Oh, this? It's the cat-feeding club's code. 'C' means whoever's in charge of Cheese. Go to Beodeulgol."
+474	Wait in Beodeulgol
+475	At the edge of the grassy hill, Cheese, Kkamang and the calico sit in a circle. A feeding club student was setting up a new winter house. Cheese was just moving!
+476	The Ghost Data at {#} a.m.
+477	Bug hunter
+478	Every day at {#} a.m., a strange spike shows up in the experiment data. The seniors call it "the Engineering ghost."
+479	Check the logs in the lab
+480	Open the experiment logs
+481	The spike starts at exactly {#}:{#} every day and lasts {#} minutes. Equipment problem?
+482	Inspect equipment at the research facilities center
+483	Ask the equipment manager
+484	"Our equipment is fine. But I've heard the whole building's voltage wobbles a bit at that time."
+485	Ask a grad student from another lab
+486	"Ours spikes at {#} too! Does the heating come on then? The weather station should have temperature records."
+487	Check the weather station temperature records
+488	Compare the observation records
+489	Around {#} a.m., when it's coldest outside, the building's heating circulation pump runs. Same shape as the spike!
+490	Add correction code in the lab
+491	Commit the correction code
+492	With temperature correction, the spike disappeared. This alone turned one "limitations" section of your paper into a "contribution." Paper +{#}%
+493	Hidden Talent
+494	True mentor
+495	One answer stands out in the pile of assignments. The name field is blank, and there's a footnote citing Kyujanggak archives.
+496	Ask a freshman whose answer it is
+497	"Oh, that's probably a quiet student in our department. They're always in the Kyujanggak reading room."
+498	Go to the Kyujanggak reading room
+499	Look around the reading room
+500	The seat is empty, with just a note: "Museum exhibition guide volunteering, {#} p.m."
+501	Meet at the museum
+502	Listen to the exhibition guide
+503	The student's tour was better than a lecture. When you bring up grad school, they trail off: "Family circumstances..."
+504	Write a scholarship recommendation in the lab
+505	Write recommendation ({#} hr)
+506	A recommendation written late into the night. The next week, a short email from the student: "I got in."
+507	The Missing Anniversary Seal
+508	Legendary clerk
+509	The commemorative seal for the founding anniversary ceremony documents has vanished from the storage box. The ceremony is this week. The section chief has gone pale.
+510	Search the Administration Building storage
+511	Check the storage log
+512	Last line of the log: "Student Center event support, to be returned." No return signature.
+513	Find the Student Center event manager
+514	Open the event storeroom
+515	Only banners in the storeroom. A note on the wall: "Souvenir boxes → transferred to museum storage."
+516	Check the museum storage
+517	Compare the transfer list
+518	The transfer list says "commemorative seals: {#}." But the sticker on the box says "loaned to Kyujanggak exhibition."
+519	Check the Kyujanggak exhibition hall
+520	Check the loaned items
+521	Found it! It was on display in the school history exhibit as an "old administrative stamp." You explained and borrowed it for the day of the ceremony.
+522	Return the seal to the Administration Building
+523	Report to the section chief
+524	For the first time, the section chief smiled. "This ceremony is thanks to you."
+525	Old Map of Gwanaksan
+526	Gwanaksan treasure hunter
+527	A yellowed hand-drawn map is pinned to the board next to the register at CU Gwanaksan. "If you've made it to the X, get in touch."
+528	Look at the map on the store board
+529	The map's first mark is "the pavilion where you drink water." Probably Yaksujeong.
+530	Find the next mark at Yaksujeong
+531	A small arrow is carved into a pavilion pillar. It points east, toward the temple.
+532	Look around near Jaunam hermitage
+533	On a rock below the hermitage: "the place closest to the sky." The top of the ridge.
+534	Find the X at the highest point on the ridge
+535	A rusty can in a crack in the rock. Inside are notes left decades ago by mountaineering club members. "To the next person: please protect this view." You added a line of your own.
+536	Tuft of Cheese's fur
+537	Proof of a cat detective. Luck +{#}, Charm +{#}
+538	Portable oscilloscope
+539	The tool that caught the ghost. Intelligence +{#}
+540	Golden chalk
+541	A true mentor's chalk. Charm +{#}
+542	Seal storage key
+543	Legendary clerk. Charm and Luck +{#}
+544	Mountaineering club's old map
+545	Gwanaksan treasure hunter. Stamina +{#}, Luck +{#}
+546	Golden tray
+547	The legendary tray from a sparkling treasure. Stamina, Charm and Luck +{#}
+548	Free cafeteria meal coupon
+549	📖 Story:
+550	Role story ·
+551	Make it to the end for the title "
+552	" and special gear. The yellow arrow shows the next place.
+553	Let's follow it
+554	Story complete!
+555	Title "
+556	", gear
+557	Story complete
+558	@'{s}' 이야기를 끝낸 사람이 나왔습니다	Someone finished the story '{s}'
+559	Everything goes smoothly. {#}× XP today
+560	Good
+561	Gwanak's energy is with you. {#}× XP
+562	Cafeteria luck
+563	The cafeteria food is especially tasty today. Stamina +{#}
+564	Money luck
+565	Found forgotten money in your coat pocket. GwanakPay +₩{#}
+566	Treasure luck
+567	Today's sparkling treasure appears close by
+568	People luck
+569	You'll hit it off with the people you meet today. Network +{#}
+570	Average
+571	An ordinary day. Ordinary is best. Stamina +{#}
+572	Slightly good
+573	A feeling the shuttle will come right on time. {#}× XP
+574	Bad
+575	Watch the hills. On the bright side, critical hits land easily in today's boss fight
+576	🔮 Today's Gwanak fortune
+577	Once a day, a sparkling treasure appears somewhere on campus. Look for the gold dot on the minimap.
+578	Nice!
+579	Treasure
+580	XP {#}
+581	✨Legendary✨
+582	Sparkling treasure:
+583	Someone found the legendary golden tray
+584	Story progress:
+585	Story · titles
+586	In progress:
+587	No story in progress
+588	· Title:
+589	Today's fortune:
+590	· treasures found
+591	"Sha" keychain
+592	A keychain shaped like the main gate sculpture. Luck +{#}
+593	Jahayeon duck feather
+594	A lucky feather. Charm +{#}
+595	Engineering dept. jacket
+596	Proof you climbed the Bldg {#} hill. Stamina +{#}
+597	Gwanak hoodie
+598	Co-op bestseller. Stamina and Charm +{#}
+599	Hiking boots
+600	Good on Gwanaksan's rocky trails. Stamina +{#}
+601	Running shoes
+602	Missed the shuttle? Just run. Stamina and Luck +{#}
+603	Bucket hat
+604	Blocks the sun. Luck +{#}
+605	Blue-light glasses
+606	A survival item for life in front of a monitor. Intelligence +{#}
+607	Kyujanggak facsimile notebook
+608	A notebook modeled on old book covers. Intelligence +{#}
+609	Star map
+610	Souvenir from an observatory open night. Luck +{#}
+611	Museum of Art postcard set
+612	Recharge your feelings. Charm +{#}
+613	Pottery miniature
+614	Museum souvenir. Intelligence and Luck +{#}
+615	Long umbrella
+616	An umbrella from beside the weather station. Stamina +{#}
+617	Red pen
+618	The pen that beat Reviewer {#}. Intelligence +{#}
+619	Whistle that scared off a boar
+620	A Gwanaksan legend. Stamina and Luck +{#}
+621	Midterm A+ report card
+622	Worth putting on the fridge. Intelligence and Charm +{#}
+623	Clean audit badge
+624	The pride of the Administration Building. Charm +{#}
+625	Excellent teaching plaque
+626	Hangs in the department hallway. Charm +{#}
+627	Stack of "be right back" notes
+628	Spoils of the library seat war. Luck +{#}, Intelligence +{#}
+629	Iced Americano
+630	Triangle gimbap
+631	Choco Pie
+632	Stamina +{#}; in a boss fight, momentum +
+633	Energy drink
+634	Stamina +{#}, Mental −{#} (grad student)
+635	Reading room seat ticket
+636	Use inside the library for {#} min of study credit
+637	Item acquired:
+638	Can be used inside the library
+639	Main gate "Sha" sculpture
+640	The main gate sculpture made from the initials of Seoul National University. The longest photo line on entrance day.
+641	The pond in front of Humanities. Benches, ducks and napping cats: the best spot on campus.
+642	A grassy hill on the east side of campus. Spring festivals, picnics, and a place where resting restores stamina.
+643	The plaza between the Central Library and the Student Center. Once the heart of student culture, with rallies, festivals and club performances.
+644	Gwanjeong Library (Central Library)
+645	The huge glass-walled new library building. During exams, there's a morning open run.
+646	A Korean studies institute that preserves and researches Joseon royal library materials. Old books and maps are on display in its exhibition hall.
+647	SNU Museum of Art
+648	A contemporary art museum near the main gate. Its sloped shape fits the hillside.
+649	SNU Museum
+650	A university museum with everything from prehistoric artifacts to modern materials.
+651	The center of student life, with cafeterias, club rooms and the co-op. The lunch line is always long.
+652	Bldg {#} engineering hill
+653	The College of Engineering at the highest point of campus. Walk up without the shuttle and you become a legend.
+654	Neutinamu Café
+655	Known as a campus café that students helped design from how it's run on up. A sacred place for homework and chatting.
+656	An observation facility for atmospheric science practicals. The first building to know whether it'll rain today.
+657	An astronomical observatory at the top of campus. On clear nights you can find stars even in the Seoul sky.
+658	Gwanak Residence Halls (dorms)
+659	The student dorm complex on the slopes of Gwanaksan. The hill in front of Bldg {#} is a hike every morning.
+660	Toward Hoam Faculty House
+661	The faculty house on the east side of campus toward Nakseongdae, used for academic events and guest rooms.
+662	Landmark:
+663	Landmark
+664	Landmark compendium
+665	{#} landmarks
+666	Gwanak landmark master
+667	Landmark found ·
+668	Souvenir:
+669	. Equip it from your bag.
+670	Open bag
+671	(base
+672	Stats · gear · items
+673	Your bag is empty. Visit landmarks or buy something at the co-op or Kyobo Bookstore.
+674	Midterm Archfiend
+675	The classroom door closes and exam papers are handed out. The very first page has problems you've never seen.
+676	threw a killer question
+677	yelled "{#} minutes left!"
+678	shifted your OMR card by one row
+679	asked an "isn't this outside the scope?" question
+680	Drop the cram-sheet formula
+681	Reviewer {#}
+682	"Decision: major revision" lands in your inbox. Reviewer {#} reveals itself.
+683	"Seems unaware of the basic literature" attack
+684	demanded {#} more experiments
+685	pointed out the axis labels on Figure {#}
+686	forced you to cite its own papers
+687	Perfect rebuttal
+688	Department Review Committee
+689	Administration Building meeting room. Documents full of evaluation metrics are piled on the table.
+690	spread out the publication record
+691	put up the course rating chart
+692	"Your grant spending rate is low" attack
+693	extended the meeting by {#} minutes
+694	Present research results
+695	General Audit Team
+696	The audit team walks in carrying last month's approval documents.
+697	found a missing seal
+698	asked about a receipt date
+699	"Which article and clause is that?" attack
+700	set today as the deadline for supplementary documents
+701	Quote the rulebook exactly
+702	Gwanaksan Wild Boar
+703	The bushes shake and a wild boar blocks the trail. Don't turn your back and run.
+704	snorted and charged
+705	rammed a tree
+706	pawed the ground threateningly
+707	Blow the whistle hard
+708	The boar went back into the forest. (If you meet a boar on a real mountain, don't turn your back; back away slowly and get behind a tree or rock.)
+709	Library Seat War: The Seat Hogger Legion
+710	Every empty reading room seat has a bag and a "be right back" note on it. The notes all glare at you at once.
+711	stuck on a "{#} minutes only" note
+712	plugged in a charger and vanished
+713	claimed two chairs with one coat
+714	Explain the seat return rules
+715	Boss fight ·
+716	Me (HP)
+717	Attack (
+718	Skill:
+719	Steadied yourself. Next damage halved
+720	The warmth of a Choco Pie: momentum +{#}
+721	Retreat
+722	You backed off for now. You can try again
+723	damage
+724	@'{s}'을(를) 물리쳤습니다	Defeated '{s}'
+725	You did it. Your war story went up on Gwanakdang.
+726	Open bag to equip
+727	Defeat…
+728	You lost today. Recover your stamina and try again tomorrow.
+729	Stats up:
+730	more
+731	Landmark stamps are under the "Travel" button. Stamp one and a souvenir item goes in your bag.
+732	🛒 Co-op store
+733	Student Center co-op
+734	⚔️ Boss fight:
+735	Kyobo Bookstore (SNU)
+736	Buy items at Kyobo Bookstore
+737	⚔️ Boss:
+738	Boss appears:
+739	(equip from bag)
+740	Lunch: wait by the cafeteria back door (E on people to be cute)
+741	Lunch: nibble pond weeds at Jahayeon (no bread, thanks)
+742	Lunch rush {#}:{#}-{#}:{#} · orders pile up
+743	Lunch rush {#}:{#}-{#}:{#}
+744	Orders pile up
+745	Eat well and sleep before your shift
+746	Find a sunny spot and curl up to sleep (E on an empty spot)
+747	Go back to the Jahayeon reeds to sleep
+748	On night patrol (shift change {#}:{#})
+749	Late-night delivery rush · finish at the main gate when tired
+750	Late-night delivery rush
+751	Finish at the main gate when tired
+752	Eat lunch ({#}:{#}
+753	Dorms (Bldg {#}xx)
+754	Other student
+755	⚔️ Raid boss · ⚡ Flash meetup
+756	⚔️ Raid boss
+757	· time left
+758	Arrived!
+759	· go close ({#} m) and
+760	or the attack button to hit it together
+761	Be within {#} m when it ends to get XP scaled by turnout
+762	Walk after getting off the shuttle
+763	Chat and play-together alert sounds (including raid boss music)
+764	All music and sound are synthesized live in the browser. The music changes with the time of day (morning, day, evening, night) and in wrecking mode, switches to battle music near a raid boss, and outside sounds get muffled when you go into a building.
+765	Accessibility
+766	Text size
+767	Large
+768	Extra large
+769	Reduce shaking and motion (screen shake, flashing effects, window animations)
+770	Text and buttons in the status panel, notebook, chat, alerts and windows get bigger together.
+771	hides all UI at once.
+772	Campus map · find a building and walk there · raid boss and flash meetup spots
+773	Raid boss and flash meetup spots
+774	Play-together chat (💬 button collapses the chat)
+775	Attack the raid boss up close
+776	💬 Chat
+777	💬 Collapse ▾
+778	Expand chat
+779	Collapse chat

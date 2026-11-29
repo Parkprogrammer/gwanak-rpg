@@ -14,7 +14,7 @@
 "use strict";
 const T=window.THREE;if(!T)return;
 const QS=new URLSearchParams(location.search);const QG=(QS.get("gfx")||"").toLowerCase();
-const MOBILE=innerWidth<760||/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent||"");
+const MOBILE=innerWidth<760||/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent||"")||(()=>{try{return matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<760;}catch(e){return false;}})();
 const LS="gwanak.gfx.v1";
 const API=window.GFX={off:QG==="0"||QG==="off",ready:false,mode:"auto",tier:null,stats:()=>({off:true})};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
@@ -430,7 +430,7 @@ function patchWear(m){m.userData.gwWear=1;const asph=/asph/.test(m.map&&m.map.im
 
 /* ───────── 10) 품질 적용 ───────── */
 function eachMat(fn){G.scene.traverse(o=>{const m=o.material;if(!m)return;if(Array.isArray(m))m.forEach(fn);else fn(m);});}
-function setTier(t,why){if(!TIERS[t]||t===tier)return;const old=tier?TIERS[tier]:null;tier=t;P=TIERS[t];API.tier=t;ST.why=why||"";
+function setTier(t,why){if(!TIERS[t]||t===tier)return;const old=tier?TIERS[tier]:null;tier=t;P=TIERS[t];API.tier=t;ST.why=why||"";SUBI=0;API.sub=0;
   R.setPixelRatio(P.pr);const sun=SUN;
   const type=P.soft?T.PCFSoftShadowMap:T.PCFShadowMap;if(R.shadowMap.type!==type){R.shadowMap.type=type;eachMat(m=>{m.needsUpdate=true;});}
   if(sun.shadow.mapSize.x!==P.shadow){sun.shadow.mapSize.set(P.shadow,P.shadow);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
@@ -438,9 +438,38 @@ function setTier(t,why){if(!TIERS[t]||t===tier)return;const old=tier?TIERS[tier]
   SU.uOct.value=P.oct;snowInit(P.snow);for(const m of TREES.meshes)m.receiveShadow=P.treeRecv;
   if(!P.post&&PP.rt){for(const k of ["rt","b1","b2","b3","b4"])if(PP[k]){PP[k].dispose();PP[k]=null;}PP.w=0;}
   grassTick(true);try{impTick(true);aoTick();}catch(e){}
-  try{dispatchEvent(new CustomEvent("gwanak:gfx",{detail:{tier:t,mode:API.mode}}));}catch(e){}}
+  dvScale();try{dispatchEvent(new CustomEvent("gwanak:gfx",{detail:{tier:t,mode:API.mode}}));}catch(e){}}
+/* ───────── 휴대폰: 낮음 아래 '더 가볍게' 두 칸 + 적응형 FPS 조절(2026-11-30 사용자: "모바일 최적화 해줄래?") ─────────
+   tier 이름은 low 그대로 두고(다른 모듈의 tier==="low" 검사가 그대로 맞게) 해상도 배율, 그림자 크기와 갱신 간격, 가까운 나무 반경, 먼 물체 숨김 거리만 줄인다.
+   셰이더를 다시 컴파일하는 값(그림자 켜고 끄기, 그림자 종류)은 건드리지 않아 단계를 바꿔도 끊기지 않는다.
+   조절: 1초마다 FPS를 재서 5초 내리 28 미만이면 한 칸 내리고, 8초 내리 50 넘으면 한 칸 올린다. 올리고 20초 안에 다시 내려가면
+   그 칸으로는 60초(다음엔 두 배, 최대 10분) 올라가지 않는다(오르내림 반복 방지). 휴대폰, 자동 품질일 때만. ?gov=0 끄기 */
+const SUB=[null,{pr:Math.min(DPR,0.85),shadow:512,shadowR:64,shadowEvery:3,near:120},{pr:Math.min(DPR,0.7),shadow:512,shadowR:52,shadowEvery:6,near:90}];
+const DVK=[MOBILE?0.9:1,0.8,0.7];
+let SUBI=0;
+function dvScale(){try{if(window.DistVis&&"scale" in DistVis)DistVis.scale=MOBILE&&tier==="low"?DVK[SUBI]:1;}catch(e){}}
+function applySub(k){if(tier!=="low")k=0;if(k===SUBI)return;SUBI=k;API.sub=k;const base=TIERS[tier];P=k?Object.assign({},base,SUB[k]):base;
+  R.setPixelRatio(P.pr);if(SUN.shadow.mapSize.x!==P.shadow){SUN.shadow.mapSize.set(P.shadow,P.shadow);if(SUN.shadow.map){SUN.shadow.map.dispose();SUN.shadow.map=null;}}
+  R.shadowMap.autoUpdate=P.shadowEvery===1;R.shadowMap.needsUpdate=true;try{impTick(true);}catch(e){}dvScale();
+  try{dispatchEvent(new CustomEvent("gwanak:gfx",{detail:{tier,mode:API.mode,sub:k}}));}catch(e){}}
+const LEVELS=[["low",2],["low",1],["low",0],["mid",0]];
+const GOV={on:MOBILE&&QS.get("gov")!=="0"&&(!navigator.webdriver||QS.get("gov")==="1"),i:2,samples:[],acc:0,n:0,last:0,upAt:-1e9,block:0,blockDur:60000,log:[]};
+function setLevel(i,why){i=clamp(i,0,LEVELS.length-1);const [t,k]=LEVELS[i];GOV.i=i;GOV.samples.length=0;GOV.last=performance.now();GOV.log.push([Math.round(GOV.last/1000),i,why]);if(GOV.log.length>12)GOV.log.shift();
+  if(t!==tier)setTier(t,why);applySub(k);}
+function govStep(rdt,now){if(API.mode!=="auto"||document.hidden){GOV.samples.length=0;GOV.acc=0;GOV.n=0;return;}
+  GOV.acc+=rdt;GOV.n++;if(GOV.acc<1)return;const fps=GOV.n/GOV.acc;GOV.acc=0;GOV.n=0;ST.fps=Math.round(fps*10)/10;GOV.samples.push(fps);if(GOV.samples.length>10)GOV.samples.shift();
+  if(now-GOV.last<3000)return;const tail=k=>GOV.samples.length>=k&&GOV.samples.slice(-k);
+  const lo=tail(5),hi=tail(8);
+  if(lo&&lo.every(f=>f<28)&&GOV.i>0){if(now-GOV.upAt<20000){GOV.block=now+GOV.blockDur;GOV.blockDur=Math.min(600000,GOV.blockDur*2);}setLevel(GOV.i-1,"gov-down "+fps.toFixed(0));}
+  else if(hi&&hi.every(f=>f>50)&&GOV.i<LEVELS.length-1&&now>GOV.block){GOV.upAt=now;setLevel(GOV.i+1,"gov-up "+fps.toFixed(0));}}
+API.gov={get on(){return GOV.on;},get level(){return GOV.i;},levels:LEVELS,stats:()=>({on:GOV.on,i:GOV.i,level:LEVELS[GOV.i],sub:SUBI,fps:ST.fps,samples:GOV.samples.map(f=>Math.round(f)),blockedFor:Math.max(0,Math.round((GOV.block-performance.now())/1000)),log:GOV.log.slice()}),
+  // 테스트용: 측정값을 넣어 조절이 어떻게 움직이는지 본다
+  feed(list){for(const f of list){GOV.samples.push(f);if(GOV.samples.length>10)GOV.samples.shift();GOV.last=-1e9;const now=performance.now();const lo=GOV.samples.length>=5&&GOV.samples.slice(-5),hi=GOV.samples.length>=8&&GOV.samples.slice(-8);
+    if(lo&&lo.every(x=>x<28)&&GOV.i>0){if(now-GOV.upAt<20000){GOV.block=now+GOV.blockDur;GOV.blockDur=Math.min(600000,GOV.blockDur*2);}setLevel(GOV.i-1,"feed-down");}
+    else if(hi&&hi.every(x=>x>50)&&GOV.i<LEVELS.length-1&&now>GOV.block){GOV.upAt=now;setLevel(GOV.i+1,"feed-up");}}return API.gov.stats();},
+  set:setLevel};
 API.set=function(mode){if(mode!=="auto"&&!TIERS[mode])return;API.mode=mode;try{localStorage.setItem(LS,JSON.stringify({mode}));}catch(e){}
-  if(!R)return;if(mode==="auto"){AUTO.t0=performance.now();AUTO.lock=false;AUTO.samples=[];setTier(MOBILE?"low":"mid","auto");}else setTier(mode,"user");};
+  if(!R)return;if(mode==="auto"){AUTO.t0=performance.now();AUTO.lock=false;AUTO.samples=[];if(GOV.on){GOV.block=0;GOV.blockDur=60000;setLevel(2,"auto");}else setTier(MOBILE?"low":"mid","auto");}else{applySub(0);setTier(mode,"user");}};
 // 자동: 처음 4초씩 재서 느리면 내리고 넉넉하면 올린다. 30초 뒤에는 아주 느릴 때만 내린다
 const AUTO={t0:0,win:0,n:0,lock:false,samples:[],slowT:0,lastUp:null};
 function autoStep(rdt,now){if(API.mode!=="auto"||document.hidden)return;AUTO.win+=rdt;AUTO.n++;if(AUTO.win<4)return;const fps=AUTO.n/AUTO.win;AUTO.win=0;AUTO.n=0;ST.fps=Math.round(fps*10)/10;
@@ -529,13 +558,13 @@ function install(g){G=g;R=g.renderer;
   R.render=function(scene,cam){
     if(scene!==G.scene||cam!==G.camera||R.getRenderTarget()!==null||R.xr&&R.xr.isPresenting)return inner.call(R,scene,cam);
     let t0=0;try{update(cam);}catch(e){if(ST.errors++<3)console.warn("[render] update",e);}
-    autoStep(Math.min(0.25,(performance.now()-(R.__gwLast||performance.now()))/1000),performance.now());R.__gwLast=performance.now();
+    {const rdt=Math.min(0.25,(performance.now()-(R.__gwLast||performance.now()))/1000);if(GOV.on)govStep(rdt,performance.now());else autoStep(rdt,performance.now());}R.__gwLast=performance.now();
     if(P.post&&postSupported()){try{t0=performance.now();renderPost(scene,cam);ST.postMs=lerp(ST.postMs,performance.now()-t0,0.05);return;}catch(e){if(ST.errors++<3)console.warn("[render] post",e);PP.ok=false;R.setRenderTarget(null);}}
     return inner.call(R,scene,cam);};
   AUTO.t0=performance.now();
   const start=forced?QG:(API.mode==="auto"?(MOBILE?"low":"mid"):API.mode);setTier(start,forced?"url":API.mode==="auto"?"auto":"user");
   setInterval(()=>{try{treeTick();grassTick(false);pointsTick();impInit();impTick(false);aoTick();if(frameN%4===0||!REF.n)refTick();}catch(e){if(ST.errors++<5)console.warn("[render] tick",e);}},500);treeTick();
-  API.stats=()=>({mode:API.mode,tier,pr:R.getPixelRatio(),fps:ST.fps,shadow:P.shadow,post:!!(P.post&&PP.ok),postMs:Math.round(ST.postMs*10)/10,grass:GR.n,trees:TREES.meshes.length,lampPools:POOL.mesh?POOL.mesh.count:0,env:ENV.n,refl:REF.n,wet:+REF.wet.toFixed(2),ao:!!(AO.mesh&&AO.mesh.visible),nearTrees:IMP.list.map(L=>L.near.count),impostor:IMP.on,auto:AUTO.samples.slice(-5),why:ST.why,errors:ST.errors,sky:API._sky&&{deg:+API._sky.deg.toFixed(1),moon:+API._sky.mdeg.toFixed(1),rain:+API._sky.k.toFixed(2)}});
+  API.stats=()=>({mode:API.mode,tier,sub:SUBI,gov:GOV.on?GOV.i:null,dv:window.DistVis&&DistVis.scale,pr:R.getPixelRatio(),fps:ST.fps,shadow:P.shadow,post:!!(P.post&&PP.ok),postMs:Math.round(ST.postMs*10)/10,grass:GR.n,trees:TREES.meshes.length,lampPools:POOL.mesh?POOL.mesh.count:0,env:ENV.n,refl:REF.n,wet:+REF.wet.toFixed(2),ao:!!(AO.mesh&&AO.mesh.visible),nearTrees:IMP.list.map(L=>L.near.count),impostor:IMP.on,auto:AUTO.samples.slice(-5),why:ST.why,errors:ST.errors,sky:API._sky&&{deg:+API._sky.deg.toFixed(1),moon:+API._sky.mdeg.toFixed(1),rain:+API._sky.k.toFixed(2)}});
   API.sky=()=>({top:SKYU.top.value.clone(),horizon:SKYU.hor.value.clone(),sunHaze:SU.uSunHaze.value.clone(),sunDir:SKYU.sunDir.value.clone(),fog:FA});
   API.TIERS=TIERS;API.ready=true;}
 (function wait(n){const g=window.__g;if(g&&g.renderer&&g.scene&&g.camera&&g.skyDome&&g.P&&g.hourOf){try{install(g);}catch(e){console.warn("[render] install",e);API.ready=true;API.error=String(e);}}else if(n<1200)setTimeout(()=>wait(n+1),50);})(0);

@@ -86,11 +86,12 @@ const TC=window.TexCache={get(key,make){let t=tex.get(key);if(t){hits++;return t
   has(k){return tex.has(k);},stats(){return {n:tex.size,hits};}};
 
 /* ───────── DistVis ───────── */
-const DV=[];let dvT=0;
+// scale: 휴대폰 낮은 품질에서 render.js가 0.7~0.9로 줄인다(먼 물체를 더 일찍 숨김). 500m 안은 줄이지 않는다(CLAUDE.md 휴대폰 시야 450m)
+const DV=[];let dvT=0,DVS=1;
 function dvTick(){const g=window.__g,cam=g&&g.camera;if(!cam)return;const cx=cam.position.x,cz=cam.position.z;
   for(let i=DV.length-1;i>=0;i--){const e=DV[i];const o=e.obj;if(!o||e.dead){DV.splice(i,1);continue;}const d=Math.hypot(e.x-cx,e.z-cz);
-    const vis=d<=e.far;if(vis!==e.vis){e.vis=vis;o.visible=vis&&e.base;}if(e.onNear){const n=d<=e.near;if(n!==e.isNear){e.isNear=n;try{e.onNear(n);}catch(err){}}}}}
+    const far=DVS<1&&e.far>500?Math.max(500,e.far*DVS):e.far;const vis=d<=far;if(vis!==e.vis){e.vis=vis;o.visible=vis&&e.base;}if(e.onNear){const n=d<=e.near;if(n!==e.isNear){e.isNear=n;try{e.onNear(n);}catch(err){}}}}}
 window.DistVis={add(obj,o){const e={obj,x:o.x,z:o.z,far:o.far||1500,near:o.near||340,onNear:o.onNear,vis:null,isNear:null,base:obj.visible!==false};DV.push(e);
     if(!dvT)dvT=setInterval(dvTick,300);return {remove(){e.dead=true;if(e.obj)e.obj.visible=e.base;},setBase(v){e.base=v;if(e.vis!=null)obj.visible=e.vis&&v;}};},
-  get count(){return DV.length;}};
+  get count(){return DV.length;},get scale(){return DVS;},set scale(v){v=+v;DVS=v>0&&v<=1?v:1;}};
 })();

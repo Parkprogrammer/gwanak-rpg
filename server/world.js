@@ -28,7 +28,11 @@
      - 세이브 묶음은 캐릭터 기록과 따로 두어 깨어날 때 전부 읽지 않는다.
    서버에 setInterval/setTimeout을 두지 않는다(휴면을 막는다). 시계는 tick()을 메시지와 알람이 부른다.
 */
-const VERSION = 3;                    // 3: 휴면 대응, 일기 확인(diaryAck), 중복 접속 정리(kicked), 세이브 충돌(conflict), "ping"/"pong"
+const VERSION = 4;                    // 3: 휴면 대응, 일기 확인(diaryAck), 중복 접속 정리(kicked), 세이브 충돌(conflict), "ping"/"pong"
+                                      // 4: 위치 묶음 "ps"(hello v>=4인 클라이언트에게만, 옛 클라이언트는 "p" 하나씩), 속도(vx, vz) 전달
+const PS_V = 4;                       // 이 버전 이상 클라이언트만 묶음 "ps"를 안다
+const P_FLUSH = 150;                  // 위치는 채널마다 모아서 이 간격(ms)으로 한 번에 보낸다
+const P_FAR = 130, P_FAR_MS = 1000;   // 이보다 먼 사람의 걷는 위치는 받는 사람마다 1초에 한 번만(멈춤, 상태 바뀜은 바로)
 const CLOCK_MS = 2500;                // 함께하기의 공동 시계: 게임 1분 = 실제 2.5초(×4 고정). 게임 하루 = 실제 1시간, 모두에게 같은 시각
 const MAX_CHARS = 5000;               // 캐릭터가 이보다 많아지면 오래 안 온 캐릭터부터 정리한다
 const PRUNE_AFTER = 60 * 864e5;       // 정리 대상: 60일 넘게 접속하지 않은 캐릭터(정지된 캐릭터는 남긴다)
@@ -178,6 +182,12 @@ export class World {
     this.sugDay = { d: -1, n: 0, by: new Map() };   // 오늘 받은 수, 보낸 곳별 횟수(메모리에만 둔다)
     this.rateDay = { d: -1, by: new Map(), n: 0 };   // 놀이 좋아요, 싫어요: 오늘 보낸 곳별 표(메모리에만)
     this.sugLast = [];           // 최근 건의 글 50개(같은 글 도배 막기)
+    // 위치 묶음: 채널 -> {last: 마지막으로 보낸 시각, q: Map(conn -> true), wait: 미뤄 둔 보내기가 있는지}
+    // 보낼 때가 안 됐으면 짧은 일회성 타이머(P_FLUSH 이하) 하나만 건다. 위치 메시지가 올 때만 생기고 곧 끝나므로 휴면을 막지 않는다
+    // (Durable Object는 마지막 일이 끝나고 10초쯤 조용해야 잠든다). 반복 타이머(setInterval)는 여전히 쓰지 않는다.
+    this.pq = new Map();
+    this.defer = opts.defer || ((f, ms) => setTimeout(f, ms));
+    this.pstat = { in: 0, out: 0, fl: 0, ms: 0, since: now() };   // 깨어난 뒤 위치 메시지 통계(/health)
   }
   /* 공동 이벤트, 채팅만 읽는다(가볍다). 알람으로 깨어났을 때는 이것만으로 충분하다. */
   initEv() {
@@ -464,25 +474,71 @@ export class World {
   /* 위치. 움직일 때만 온다(멈춘 사람은 보내지 않는다). 그래서 지나가는 사람에게는
      근처에 가만히 서 있는 사람의 위치를 서버가 대신 알려 준다(5초에 한 번). 같은 채널끼리만. */
   move(conn, me, m) {
-    const st = conn.st, n = this.conns.size;
-    if (!this.rate(conn, "p", n > 200 ? 600 : n > 100 ? 250 : 110)) return;
-    const ox = st.x, oz = st.z, had = st.had, pt = st.pt || 0, tn = now(); st.had = true; st.pt = tn;
+    const st = conn.st;
+    // 들어온 위치는 늘 받아 둔다(묶어서 보내므로 자주 와도 보내는 양은 늘지 않는다. 도배는 message()의 초당 30개 제한이 막는다).
+    const ox = st.x, oz = st.z, had = st.had, pt = st.pt || 0, tn = now(), oin = st.inside, omv = st.mv; st.had = true; st.pt = tn;
     st.x = num(m.x, -3000, 3000); st.z = num(m.z, -3000, 3000); st.y = Math.round(num(m.y, -10, 10) * 100) / 100;
     st.inside = m.in ? clampStr(m.in, 30) : null; st.mv = m.mv ? 1 : 0; st.r = m.r ? Math.max(1, Math.min(9, m.r | 0)) : 0;   // r: 1 셔틀, 2~9 탈것 종류(vehicles.js)
+    // 속도(m/s, 새 클라이언트만 보낸다): 받는 쪽이 다음 위치가 올 때까지 이어 그리는 데 쓴다
+    st.vx = st.mv ? Math.round(num(m.vx, -60, 60) * 10) / 10 : 0; st.vz = st.mv ? Math.round(num(m.vz, -60, 60) * 10) / 10 : 0;
     // 공동 목표 '걷기': 탈것은 세지 않고, 지난 메시지 뒤로 흐른 시간에 걸을 수 있는 만큼(초당 20m, 한 번에 3초분)까지만 센다(순간이동 방지)
     if (had && !st.r) { const d = Math.hypot(st.x - ox, st.z - oz); if (d > 0.5) this.goalAdd("walk", me.id, Math.min(d, Math.min(3000, tn - pt) * 0.02)); }
-    this.keep(conn);
-    const s = JSON.stringify(this.pmsg(conn)), X = st.x, Z = st.z, t = now();
-    for (const k of this.conns) {
-      if (k === conn || !k.st.id || k.st.id === st.id || k.st.ch !== st.ch) continue;
-      if (Math.abs(k.st.x - X) >= AOI || Math.abs(k.st.z - Z) >= AOI) continue;
-      try { k.send(s); } catch (e) {}
-      k.st.got.set(st.id, t);
-      if (t - (st.got.get(k.st.id) || 0) > 5000) { st.got.set(k.st.id, t); try { conn.send(JSON.stringify(this.pmsg(k, true))); } catch (e) {} }
-    }
-    if (st.got.size > 600) st.got.clear();
+    // 잠들 때 남길 상태: 멈췄을 때, 건물을 드나들 때, 아니면 2초에 한 번(휴면은 10초 넘게 조용해야 오므로 마지막 자리는 남는다)
+    if (!st.mv || omv !== st.mv || oin !== st.inside || tn - (st.kAt || 0) > 2000) { st.kAt = tn; this.keep(conn); }
+    st.pv = (st.pv || 0) + 1;
+    this.pstat.in++;
+    this.queueP(conn);
   }
-  pmsg(k, still) { const s = k.st; return { t: "p", id: s.id, x: Math.round(s.x * 10) / 10, z: Math.round(s.z * 10) / 10, y: s.y, in: s.inside, mv: still ? 0 : s.mv, r: s.r }; }
+  queueP(conn) {
+    const ch = conn.st.ch, t = now();
+    let q = this.pq.get(ch); if (!q) { q = { last: 0, q: new Map(), wait: false }; this.pq.set(ch, q); }
+    q.q.set(conn, true);
+    if (t - q.last >= P_FLUSH) return this.flushP(ch);
+    if (!q.wait) { q.wait = true; this.defer(() => { q.wait = false; try { this.flushP(ch); } catch (e) { this.log("flushP " + (e && e.stack || e)); } }, Math.max(1, q.last + P_FLUSH - t)); }
+  }
+  /* 한 채널에 모인 위치를 보낸다. 받는 사람마다 관심 반경(AOI) 안의 것만 골라 한 메시지("ps")로.
+     옛 클라이언트(v<4)에게는 예전처럼 "p"를 하나씩 보낸다(그래도 사람마다 최신 하나만이라 전보다 적다).
+     처음 마주친 사이면 가만히 서 있는 쪽의 위치도 걷는 쪽에게 알려 준다(5초에 한 번). */
+  flushP(ch) {
+    const q = this.pq.get(ch); if (!q) return;
+    const t = now(), c0 = Date.now(); q.last = t;
+    const movers = [...q.q.keys()].filter(k => this.conns.has(k) && k.st.id && k.st.ch === ch); q.q.clear();
+    if (!movers.length) { if (!q.wait) this.pq.delete(ch); return; }
+    const moving = new Set(movers), extra = new Map(), out = new Map();
+    for (const k of this.conns) {
+      const ks = k.st; if (!ks.id || ks.ch !== ch) continue;
+      let list = null;
+      for (const m of movers) {
+        const ms = m.st; if (m === k || ms.id === ks.id) continue;
+        const dx = Math.abs(ms.x - ks.x), dz = Math.abs(ms.z - ks.z);
+        if (dx >= AOI || dz >= AOI) continue;
+        // 먼 사람은 덜 자주: 걷는 중이고 상태가 그대로면 받는 사람마다 P_FAR_MS에 한 번
+        if (ms.mv && (dx > P_FAR || dz > P_FAR)) {
+          const pf = ks.pf || (ks.pf = new Map()), prev = pf.get(ms.id);
+          if (prev && t - prev.t < P_FAR_MS && prev.r === ms.r && prev.in === ms.inside) continue;
+          pf.set(ms.id, { t, r: ms.r, in: ms.inside }); if (pf.size > 400) pf.clear();
+        } else if (ks.pf) ks.pf.delete(ms.id);
+        (list || (list = [])).push(m);
+        ks.got.set(ms.id, t);
+        if (!moving.has(k) && t - (ms.got.get(ks.id) || 0) > 5000) { ms.got.set(ks.id, t); (extra.get(m) || extra.set(m, []).get(m)).push(k); }
+      }
+      if (list) out.set(k, list);
+      if (ks.got.size > 600) ks.got.clear();
+    }
+    for (const [m, ks] of extra) out.set(m, (out.get(m) || []).concat(ks.map(k => ({ still: k }))));
+    // 사람마다 한 번만 JSON으로 만들어 두고 이어 붙인다(받는 사람마다 다시 만들지 않게)
+    const fid = ++this.pstat.fl, str = (x, old) => { const still = !!x.still, s = (x.still || x).st, key = (old ? "p" : "a") + (still ? "s" : "m");
+      if (s.fid !== fid) { s.fid = fid; s.fs = {}; } return s.fs[key] || (s.fs[key] = JSON.stringify(old ? this.pmsg(x.still || x, still) : this.parr(x.still || x, still))); };
+    for (const [k, list] of out) {
+      if (k.st.v >= PS_V) { try { k.send('{"t":"ps","a":[' + list.map(x => str(x, false)).join(",") + "]}"); } catch (e) {} this.pstat.out++; }
+      else for (const x of list) { try { k.send(str(x, true)); } catch (e) {} this.pstat.out++; }
+    }
+    this.pstat.ms += Date.now() - c0;
+  }
+  pmsg(k, still) { const s = k.st, o = { t: "p", id: s.id, x: Math.round(s.x * 10) / 10, z: Math.round(s.z * 10) / 10, y: s.y, in: s.inside, mv: still ? 0 : s.mv, r: s.r }; if (!still && s.mv && (s.vx || s.vz)) { o.vx = s.vx; o.vz = s.vz; } return o; }
+  /* 묶음 한 칸: [id, x, z, y, mv, r, in, vx, vz] (뒤쪽 빈 칸은 뺀다) */
+  parr(k, still) { const s = k.st, mv = still ? 0 : s.mv, a = [s.id, Math.round(s.x * 10) / 10, Math.round(s.z * 10) / 10, s.y, mv, s.r || 0, s.inside || 0];
+    if (mv && (s.vx || s.vz)) a.push(s.vx, s.vz); else while (a.length > 4 && !a[a.length - 1]) a.pop(); return a; }
 
   /* 접속 때 내려주는 목록: 접속 중인 사람 전부 + 최근에 다녀간 사람 */
   listFor(c) {
@@ -766,9 +822,10 @@ export class World {
     if (seq > SUG_KEEP) await this.store.del(sugKey(seq - SUG_KEEP));   // 오래된 것은 하나씩 밀어낸다
     return { status: 200, body: { ok: true, seq, msg: "건의를 접수했어요. 고마워요!" } };
   }
-  /* ── 놀이 좋아요, 싫어요 ── 놀이마다 {up, down} 합계만 저장한다. 같은 곳(who)에서 같은 놀이는 하루 한 표, 마음을 바꾸면 덮어쓴다.
+  /* ── 놀이 좋아요, 싫어요 (POST /rate) ── 예전에는 이름이 rate라서 연결별 속도 제한 rate(conn, kind, ms)를 덮어써
+     모든 속도 제한(채팅, 인사, 저장 등)이 꺼져 있었다. 그래서 vote로 이름을 바꿨다. 놀이마다 {up, down} 합계만 저장한다. 같은 곳(who)에서 같은 놀이는 하루 한 표, 마음을 바꾸면 덮어쓴다.
      who는 하루치 메모리에서 중복을 막는 데만 쓰고 저장하지 않는다. */
-  async rate(who, a) {
+  async vote(who, a) {
     a = a && typeof a === "object" ? a : {};
     const id = String(a.id || "").slice(0, 24), v = a.v === 1 ? 1 : a.v === -1 ? -1 : 0;
     if (!/^[a-z0-9_-]{2,24}$/.test(id) || !v) return { status: 400, body: { ok: false, msg: "id, v(1|-1)" } };

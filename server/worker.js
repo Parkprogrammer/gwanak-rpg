@@ -10,12 +10,15 @@
      그동안은 사용 시간 요금이 붙지 않는다. 연결은 Cloudflare가 붙들고 있다가 메시지가 오면 다시 깨운다.
    - 깨어나면 constructor가 다시 돌기 때문에, 연결마다 꼭 필요한 상태(누구인지, 어디 서 있는지)는
      ws.serializeAttachment()에 남겨 두었다가 되살린다. 그 밖의 상태는 world.js가 저장소에 둔다.
-   - setInterval/setTimeout은 휴면을 막으므로 쓰지 않는다. 공동 이벤트 시계는 10분 경계마다 알람으로 돈다.
+   - setInterval은 휴면을 막으므로 쓰지 않는다. 공동 이벤트 시계는 10분 경계마다 알람으로 돈다.
+     예외: 위치 묶음(world.js flushP)은 위치 메시지가 온 뒤 150ms 이하의 일회성 setTimeout 하나만 건다. 곧 끝나므로 휴면을 막지 않는다.
+   - 위치는 채널마다 150ms 묶음으로 보낸다(v4 클라이언트는 "ps" 한 통, 옛 클라이언트는 "p" 여러 통).
    - 살아 있는지 확인하는 "ping"은 Cloudflare가 대신 "pong"으로 답한다(객체를 깨우지 않는다). */
 import { DurableObject } from "cloudflare:workers";
 import { World } from "./world.js";
 import { ADMIN_HTML } from "./admin.js";
 
+const BUILD = "2026-11-29-ps";   // /health 에 나온다: 배포가 됐는지 확인용(서버를 바꿀 때 고친다)
 const STALE = 4 * 60e3;          // 새 클라이언트(v3)는 30초마다 ping. 이만큼 소식이 없으면 끊긴 것으로 본다
 const GUEST_MAX = 30 * 60e3;     // 캐릭터 없이 붙어만 있는 옛 클라이언트 연결을 정리하는 시간
 
@@ -49,7 +52,7 @@ export class Campus extends DurableObject {
     // /health 는 캐릭터를 읽지 않는다(누가 자꾸 불러도 저장소 읽기 요금이 들지 않게). ?full 을 붙이면 전체 수까지.
     if (u.pathname === "/health") {
       if (u.searchParams.has("full")) await this.world.init(); else await this.world.initEv();
-      return json({ ok: true, v: 3, usage: this.world.usagePub(), online: this.world.onlineCount(), conns: this.ctx.getWebSockets().length, channels: this.world.channels().length, total: this.world.chars.size || null });
+      return json({ ok: true, v: 4, build: BUILD, pstat: this.world.pstat, usage: this.world.usagePub(), online: this.world.onlineCount(), conns: this.ctx.getWebSockets().length, channels: this.world.channels().length, total: this.world.chars.size || null });
     }
     if (u.pathname === "/channels") return json({ ok: true, channels: this.world.channels() });
     if (u.pathname === "/suggest") {
@@ -63,7 +66,7 @@ export class Campus extends DurableObject {
       if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type", "access-control-max-age": "86400" } });
       if (req.method !== "POST") return json({ ok: false, msg: "POST" }, 405);
       let body = {}; try { const t = await req.text(); if (t.length < 500) body = JSON.parse(t); } catch (e) {}
-      const r = await this.world.rate(req.headers.get("cf-connecting-ip") || "?", body);
+      const r = await this.world.vote(req.headers.get("cf-connecting-ip") || "?", body);
       return json(r.body, r.status);
     }
     if (u.pathname === "/rates") return json(await this.world.rates());

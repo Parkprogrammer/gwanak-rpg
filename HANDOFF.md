@@ -114,6 +114,7 @@ Cloudflare 요금은 **들어오는 메시지 수**(20개 = 요청 1건), **객�
 
 테스트:
 - `node tests/servertest.mjs`(기능 51개), `node tests/sleeptest.mjs`(잠들었다 깨기·경합·비용) — 네트워크 없이 1초
+- `node tests/loadsim.mjs /tmp/world_old.mjs` — 가짜 클라이언트 10, 40명이 1분 걷는 위치 메시지 부하(받은/보낸 메시지, 처리 시간, 화면 오차). 옛 world.js는 `git show <커밋>:server/world.js > /tmp/world_old.mjs`
 - `cd server && npx wrangler dev --port 8788` 뒤 `node wstest.mjs ws://127.0.0.1:8788/ws` — 진짜 Cloudflare 실행기에서 휴면까지 (캐릭터 둘을 만든다. 실서버에 쓰면 시험 캐릭터가 남으니 `/admin`에서 지울 것)
 - `node tests/run.js tests/nettest.js /tmp/net` — 페이지 안 가짜 소켓으로 화면 기능
 - `STATIC=.. node node.js` 뒤 `NODE_PATH=$(npm root -g) node tests/multitest.js` — 브라우저 세 개와 진짜 서버로 입학·위치·채팅·다른 기기에서 불러오기·부재중 일기 (15분쯤 걸린다)

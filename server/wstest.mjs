@@ -16,13 +16,13 @@ function cli(origin) {
 }
 const tag = Date.now() % 1e6;
 const a = await cli("http://localhost:8787"), b = await cli();
-a.say({ t: "hello", v: 3 }); b.say({ t: "hello", v: 3 });
-assert.equal((await a.wait("welcome")).v, 3);
+a.say({ t: "hello", v: 3 }); b.say({ t: "hello", v: 4 });          // a는 옛 클라이언트(위치를 "p"로), b는 새 클라이언트(묶음 "ps")
+assert.ok((await a.wait("welcome")).v >= 3);
 a.say({ t: "create", name: "가" + tag, pin: "2468", x: 10, z: 10 }); b.say({ t: "create", name: "나" + tag, pin: "2468", x: 20, z: 20 });
 const tokA = (await a.wait("created")).tok, ya = a.last("created").you, yb = (await b.wait("created")).you;
 console.log("ok   입학", ya.sid, yb.sid);
 a.ws.send("ping"); await sleep(500); assert.deepEqual(a.raw, ["pong"]); console.log("ok   ping → pong");
-a.say({ t: "p", x: 12, z: 12, y: 1, mv: 1 }); assert.equal((await b.wait("p")).id, ya.id); console.log("ok   위치 전달");
+a.say({ t: "p", x: 12, z: 12, y: 1, mv: 1 }); const w4 = (await b.wait("welcome")).v >= 4; { const m = await b.wait(w4 ? "ps" : "p"); assert.equal(w4 ? m.a[0][0] : m.id, ya.id); console.log("ok   위치 전달" + (w4 ? " (묶음 ps)" : "")); }
 await sleep(8100); a.say({ t: "save", blob: JSON.stringify({ hello: 1 }), base: 0, pub: { level: 2 } }); const at = (await a.wait("saved")).at; assert.ok(at);
 console.log("ok   저장");
 // 다른 사이트에서는 붙지 못한다(Cloudflare 워커에서만 검사)
@@ -33,7 +33,7 @@ console.log(`…  ${IDLE}초 동안 아무것도 보내지 않음`); b.out.lengt
 assert.equal(a.closed, undefined); assert.equal(b.closed, undefined);
 b.say({ t: "p", x: 15, z: 15, y: 2, mv: 1 });
 const p = await a.wait("p"); assert.equal(p.id, yb.id);
-const back = await b.wait("p"); assert.ok(back.id === ya.id && back.x === 12, "가만히 있던 a의 위치를 서버가 기억");
+const back = w4 ? (await b.wait("ps")).a.map(q => ({ id: q[0], x: q[1] })).find(q => q.id === ya.id) : await b.wait("p"); assert.ok(back && back.id === ya.id && back.x === 12, "가만히 있던 a의 위치를 서버가 기억");
 b.say({ t: "chat", m: "깼니?" }); assert.equal((await a.wait("chat")).name, "나" + tag);
 console.log("ok   조용한 뒤에도 연결, 신원, 위치가 이어진다");
 // 같은 캐릭터로 다시 접속 → 앞 연결은 나간다, 세이브가 온다

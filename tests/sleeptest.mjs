@@ -28,11 +28,36 @@ const test = (n, f) => tests.push([n, f]);
 test("입학: 학번 발급, 손님으로 있다 입학하면 목록을 다시 받는다", async () => {
   const w = new World(mkStore());
   const g = mkConn(w); await g.say({ t: "hello", v: 3 });
-  assert.equal(g.last("welcome").you, null); assert.equal(g.last("welcome").v, 3);
+  assert.equal(g.last("welcome").you, null); assert.equal(g.last("welcome").v, 4);
   const a = await mkChar(w, "자하연오리");
   assert.match(a.sid, /^2026-1\d{4}$/);
   adv(3100); await g.say({ t: "create", name: "버들골", pin: "2468" });
   const cr = g.last("created"); assert.ok(cr.chars.some(c => c.id === a.id && c.online), "손님으로 기다리는 동안 들어온 사람이 목록에 있어야");
+});
+
+test("위치 묶음: 150ms 안에 온 위치는 한 번에, 새 클라이언트는 ps 한 통, 옛 클라이언트는 p 여러 통, 먼 사람은 덜 자주", async () => {
+  const timers = []; const w = new World(mkStore(), { defer: (f, ms) => timers.push([T + ms, f]) });
+  const run = () => { timers.sort((p, q) => p[0] - q[0]); while (timers.length && timers[0][0] <= T) timers.shift()[1](); };
+  const a = await mkChar(w, "새클라", { x: 0, z: 0 }), b = await mkChar(w, "옛클라", { x: 5, z: 0 }), c = await mkChar(w, "걷기1", { x: 10, z: 0 }), d = await mkChar(w, "걷기2", { x: 20, z: 0 });
+  w.conns.forEach(k => { if (k.st.id === a.id) k.st.v = 4; });       // a만 새 클라이언트(hello v:4)인 셈
+  adv(1000); [a, b, c, d].forEach(k => k.clear());
+  await c.say({ t: "p", x: 11, z: 0, mv: 1, vx: 3, vz: 0 });       // 오래 조용했으니 바로 나간다
+  assert.equal(a.of("ps").length, 1); assert.deepEqual(a.last("ps").a[0], [c.id, 11, 0, 0, 1, 0, 0, 3, 0]);
+  assert.equal(b.of("p").length, 1); assert.equal(b.last("p").vx, 3);
+  [a, b, c, d].forEach(k => k.clear());
+  adv(40); await c.say({ t: "p", x: 12, z: 0, mv: 1 }); adv(40); await d.say({ t: "p", x: 21, z: 0, mv: 1 }); adv(30); await c.say({ t: "p", x: 13, z: 0, mv: 0 });
+  assert.equal(a.of("ps").length + b.of("p").length, 0, "150ms가 안 됐으면 모은다");
+  assert.equal(timers.length, 1, "미뤄 둔 보내기는 하나");
+  adv(60); run();
+  assert.equal(a.of("ps").length, 1); const ids = a.last("ps").a.map(x => x[0]).sort(); assert.deepEqual(ids, [c.id, d.id].sort());
+  assert.deepEqual(a.last("ps").a.find(x => x[0] === c.id), [c.id, 13, 0, 0], "사람마다 마지막 것만, 멈춤(mv 0)");
+  assert.equal(b.of("p").length, 2, "옛 클라이언트는 p 하나씩");
+  // 먼 사람(130m 넘게): 걷는 위치는 1초에 한 번, 멈추면 바로
+  [a, b, c, d].forEach(k => k.clear());
+  adv(1000); await d.say({ t: "p", x: 200, z: 0, mv: 1 }); assert.equal(a.of("ps").length, 1);
+  adv(200); await d.say({ t: "p", x: 201, z: 0, mv: 1 }); assert.equal(a.of("ps").length, 1, "먼 사람은 덜 자주");
+  adv(200); await d.say({ t: "p", x: 202, z: 0, mv: 0 }); assert.equal(a.of("ps").length, 2, "멈춤은 바로");
+  assert.equal(timers.length, 0);
 });
 
 test("같은 학번(직접 입력)을 동시에 넣으면 하나만 된다", async () => {

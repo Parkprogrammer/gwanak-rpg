@@ -29,7 +29,7 @@ setInterval(() => { try { world.tick(); } catch (e) { console.warn(e); } }, 5000
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".md": "text/plain; charset=utf-8" };
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, "http://x");
-  if (u.pathname === "/health") { res.writeHead(200, { "content-type": "application/json", "access-control-allow-origin": "*" }); return res.end(JSON.stringify({ ok: true, v: 3, usage: world.usagePub(), online: world.onlineCount(), total: world.chars.size, channels: world.channels().length })); }
+  if (u.pathname === "/health") { res.writeHead(200, { "content-type": "application/json", "access-control-allow-origin": "*" }); return res.end(JSON.stringify({ ok: true, v: 4, pstat: world.pstat, usage: world.usagePub(), online: world.onlineCount(), total: world.chars.size, channels: world.channels().length })); }
   if (u.pathname === "/channels") { res.writeHead(200, { "content-type": "application/json", "access-control-allow-origin": "*" }); return res.end(JSON.stringify({ ok: true, channels: world.channels() })); }
   const J = (status, o) => { res.writeHead(status, { "content-type": "application/json", "access-control-allow-origin": "*" }); res.end(JSON.stringify(o)); };
   if (u.pathname === "/suggest") {
@@ -43,7 +43,7 @@ const server = http.createServer((req, res) => {
     if (req.method === "OPTIONS") { res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type" }); return res.end(); }
     if (req.method !== "POST") return J(405, { ok: false, msg: "POST" });
     let b = ""; req.on("data", d => { b += d; if (b.length > 500) req.destroy(); });
-    req.on("end", async () => { let body = {}; try { body = JSON.parse(b); } catch (e) {} const r = await world.rate(req.socket.remoteAddress || "?", body); J(r.status, r.body); });
+    req.on("end", async () => { let body = {}; try { body = JSON.parse(b); } catch (e) {} const r = await world.vote(req.socket.remoteAddress || "?", body); J(r.status, r.body); });
     return;
   }
   if (u.pathname === "/rates") { world.rates().then(r => J(200, r)); return; }

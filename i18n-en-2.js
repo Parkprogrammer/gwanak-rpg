@@ -8265,4 +8265,8 @@ I18N.add({
 "겨울 아침 일찍 눈길 걷기":"Walk the snowy paths early on a winter morning",
 "겨울 아침 눈길을 100m 걸었다. 오늘 이 길의 첫 발자국은 당신 것이다. 아마도.":"You walked 100 m of snowy path on a winter morning. Today's first footprints here are yours. Probably.",
 "미끄러워요, 조심히 가세요":"It's slippery out. Careful.",
+"노을 맛집":"Sunset Spot",
+"해 질 녘 높은 데서 가만히 있기":"Stay still somewhere high around sunset",
+"해 질 녘 높은 곳에서 30초 동안 노을만 봤다. 사진은 안 찍었다. 눈에 담았다.":"You watched the sunset from up high for 30 seconds. No photo. You kept it in your eyes instead.",
+"여기가 노을 맛집이에요":"Best sunset spot on campus, right here.",
 });

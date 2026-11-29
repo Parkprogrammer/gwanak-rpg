@@ -26,6 +26,8 @@ const r=await p.evaluate(()=>{const G=__g,P=G.P,Q=Quirks;const x0=P.x,z0=P.z;con
   P.riding={x:P.x,z:P.z};Q.step(1);Q.step(2);P.riding=null;Q.step(1);out.hopoff=Q.has('hopoff');
   P.riding={x:P.x,z:P.z};Q.step(1);for(let i=0;i<20;i++){P.riding.x+=30;Q.step(1);}P.riding=null;Q.step(1);out.loop=Q.has('loop');
   P.inside=G.LIB;Q.step(1);Q.step(3);P.inside=null;Q.step(1);out.peek=Q.has('peek');
+  // 노을 맛집: 정문보다 50m 높은 곳(hAt을 잠깐 바꿔 흉내), 18시, 가만히 31초
+  {const hA=G.hAt,hO=G.hourOf,g=G.GATE;G.hAt=(x,z)=>Math.hypot(x-g[0],z-g[1])<5?0:80;G.hourOf=()=>18;P.x=x0;P.z=z0;Q._reset();Q.step(1);for(let i=0;i<32;i++)Q.step(1);out.dusk=Q.has('dusk');G.hAt=hA;G.hourOf=hO;}
   P.x=x0;P.z=z0;Q.step(1);
   out.sprintGone=Q.has('sprint');out.count=Q.count();return out;});
 ok('달리기 300m → 1교시의 다리',r.sprint,r);
@@ -34,6 +36,7 @@ ok('왔다 갔다 → 제자리 등교',r.circle,r);
 ok('셔틀 타자마자 내리기 → 하지만 빨랐죠',r.hopoff,r);
 ok('셔틀 한 바퀴 → 순환선 관광객',r.loop,r);
 ok('중도 4초 → 뒷공부 12초 컷',r.peek,r);
+ok('해 질 녘 높은 곳에서 가만히 → 노을 맛집',r.dusk,r);
 await calm();
 const card=await p.evaluate(async()=>{for(let i=0;i<5;i++){Quirks.open();__g.closeCard();}Quirks.open();await new Promise(r=>setTimeout(r,200));const c=document.getElementById('card');
   return {shown:!c.hidden,items:c.querySelectorAll('.qk-it').length,hidden:c.querySelectorAll('.qk-it.no').length,meta:Quirks.has('meta'),txt:c.textContent.slice(0,60)};});

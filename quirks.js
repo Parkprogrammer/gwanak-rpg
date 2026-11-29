@@ -58,6 +58,8 @@ const LIST=[
   t:["가로수 옆에 15초 서 있었다. 이 나무는 날마다 이 길에 나온다. 결석은 한 번도 없다.","You stood by a street tree for 15 seconds. It shows up on this road every single day. Perfect attendance."],say:["나무랑 무슨 얘기 하세요?","What are you two talking about?"]},
  {id:"snow",ic:"👣",n:["첫 발자국","First Footprints"],h:["겨울 아침 일찍 눈길 걷기","Walk the snowy paths early on a winter morning"],
   t:["겨울 아침 눈길을 100m 걸었다. 오늘 이 길의 첫 발자국은 당신 것이다. 아마도.","You walked 100 m of snowy path on a winter morning. Today's first footprints here are yours. Probably."],say:["미끄러워요, 조심히 가세요","It's slippery out. Careful."]},
+ {id:"dusk",ic:"🌇",n:["노을 맛집","Sunset Spot"],h:["해 질 녘 높은 데서 가만히 있기","Stay still somewhere high around sunset"],
+  t:["해 질 녘 높은 곳에서 30초 동안 노을만 봤다. 사진은 안 찍었다. 눈에 담았다.","You watched the sunset from up high for 30 seconds. No photo. You kept it in your eyes instead."],say:["여기가 노을 맛집이에요","Best sunset spot on campus, right here."]},
  {id:"meta",ic:"📖",n:["도감 보는 것도 딴짓","Checking This Counts Too"],h:["이 도감을 자꾸 열어 보기","Keep opening this very list"],
   t:["딴짓 도감을 다섯 번 열었다. 이것도 딴짓이다.","You opened this list five times. That is also slacking."]}
 ];
@@ -81,7 +83,7 @@ function unlock(id){const q=BY[id];if(!q||S.got[id])return false;G=window.__g||G
   return true;}
 
 /* ───────── 판정: 1초에 한 번 ───────── */
-const W0=()=>({tree:0,snow:0,init:false,now:0,lx:0,lz:0,active:0,still:0,trail:[],owl:0,rideT:-1,rideX:0,rideZ:0,rideFar:0,riding:false,inT:-1,inB:null,run:0,rain:0,fast:0,mealDay:-1,mealBase:0,qn:null,qok:null,em:null,climbBase:null,gateIn:null,gateT:[]});
+const W0=()=>({tree:0,snow:0,dusk:0,init:false,now:0,lx:0,lz:0,active:0,still:0,trail:[],owl:0,rideT:-1,rideX:0,rideZ:0,rideFar:0,riding:false,inT:-1,inB:null,run:0,rain:0,fast:0,mealDay:-1,mealBase:0,qn:null,qok:null,em:null,climbBase:null,gateIn:null,gateT:[]});
 let W=W0();
 const veh=P=>!!P.riding||T(()=>Taxi.riding(),false)||T(()=>Vehicles.driving(),false)||T(()=>!!Move.scooterState().riding,false);
 const busy=()=>{const c=$("card");return !!(c&&!c.hidden)||document.hidden||T(()=>G.speed===0,false)||!!document.querySelector("#fh-ov,#em-wheel,#core-ov,.cl-ov,#sg-ov");};
@@ -123,6 +125,8 @@ function step(dt){G=window.__g;if(!G||!G.P)return;if(!T(()=>window.__rpg.started
     /* 가로수 옆에 가만히, 겨울 아침 눈길 */
     if(calm&&nearTree(P.x,P.z)){W.tree+=dt;if(W.tree>=15)unlock("tree");}else W.tree=0;
     if(h>=6&&h<9&&T(()=>document.body.dataset.season==="winter",false)){W.snow+=d;if(W.snow>=100)unlock("snow");}
+    /* 해 질 녘 높은 데서 가만히(정문보다 50m 넘게 높은 곳) */
+    if(calm&&h>=17.5&&h<19.3&&high(P)){W.dusk+=dt;if(W.dusk>=30)unlock("dusk");}else W.dusk=0;
     /* 오르막 */
     const alt=T(()=>G.hAt(P.x,P.z),null);if(alt!=null&&isFinite(alt)){if(W.climbBase==null||alt<W.climbBase)W.climbBase=alt;if(alt-W.climbBase>=45)unlock("climb");}
     /* 정문 들락날락 */
@@ -139,6 +143,7 @@ function step(dt){G=window.__g;if(!G||!G.P)return;if(!T(()=>window.__rpg.started
 }
 let TREES=null;// 가로수 자리(roads.js), 처음 한 번만 받아 둔다
 function nearTree(x,z){if(!TREES){const t=T(()=>Roads.treeSpots(),null);if(!t)return false;TREES=t;}for(const a of TREES){const dx=a[0]-x,dz=a[1]-z;if(dx*dx+dz*dz<4.8)return true;}return false;}
+function high(P){const g=T(()=>G.GATE,null);if(!g)return false;const a=T(()=>G.hAt(P.x,P.z),null),b=T(()=>G.hAt(g[0],g[1]),null);return a!=null&&b!=null&&a-b>=50;}
 function at(k){try{const Lg=window.Legends;const pl=Lg.place(k==="jaha"?{area:"자하연",r:42}:k);return !!pl&&Lg.atPlace(pl);}catch(_){return false;}}
 
 /* 자리 비움: 탭을 3분 넘게 가렸다가 돌아오면 */

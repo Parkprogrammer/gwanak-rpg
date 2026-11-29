@@ -7,7 +7,7 @@ metadata:
 ---
 Youngjae 2026-11-29: "재미 요소를 많이 넣어. 탐험 요소랑." → explore.js (index.html에서 rpg-goals.js 다음 한 줄, __g를 기다렸다 붙음).
 
-- 경계: 명소 스탬프·코스·사진·쪽지는 tour.js, 전설·이스터에그는 legends.js, 반짝이 보물은 rpg-story, 조우·도감은 wild.js(다른 스레드, 아직 main 밖). explore.js는 "어디를 밟았나"와 "숨긴 것 찾기"만 맡는다.
+- 경계: 명소 스탬프·코스·사진·쪽지는 tour.js, 전설·이스터에그는 legends.js, 반짝이 보물은 rpg-story, 조우·도감은 wild.js. explore.js는 "어디를 밟았나"와 "숨긴 것 찾기"만 맡는다.
 - window.Explore {S, book, chronicle, tower, clover, newHunt, huntCard, VISTA, FRAG, HAE, ZONES, reveal, totalPct, points, rank, find, frame, ...}. 저장 localStorage gwanak-explore-v1(판을 넘어 이어짐, 서버 저장에 실림).
 - 안개 지도: 길 노드(G.NODES)가 있는 60m 칸만 센다. 구역은 기준점 8곳 중 가장 가까운 곳(520m 넘으면 '캠퍼스 바깥 길'). 전체 탐험률은 바깥 길을 빼고 계산.
 - 전망 포인트: 자하연에서 1.7km 안의 길 노드 중 높은 순으로 380m 이상 떨어뜨려 6개. 이름은 가까운 건물에서 딴다. 데이터가 바뀌면 자리가 바뀔 수 있다.

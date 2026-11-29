@@ -110,6 +110,11 @@
      "icon": "✨"
     },
     {
+     "id": "wild",
+     "title": "야생의 관악",
+     "icon": "🌿"
+    },
+    {
      "id": "legends",
      "title": "도시전설",
      "icon": "🌙"

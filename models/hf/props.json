@@ -1,0 +1,4 @@
+{
+  "_source": "Higgsfield: GPT Image 2.6 low-quality concept -> Meshy 7 image-to-3D (textured, ~8k tris), texture shrunk to 512 JPEG (tools/shrink_glb.py). 2026-11-29. zone-assets.js loads it lazily near the engineering zone.",
+  "engRobot": { "file": "hf/eng-robot.glb", "height": 3.4, "rotY": 0, "zone": "eng" }
+}

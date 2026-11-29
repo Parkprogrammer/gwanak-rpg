@@ -290,7 +290,7 @@ function handle(m) {
       if (!a) { // 목록에 없던 사람: 누구인지 한 번 물어본다
         if (me && m.id !== me.id && performance.now() - (asked.get(m.id) || -1e9) > 10000) { if (asked.size > 200) asked.clear(); asked.set(m.id, performance.now()); send({ t: "who", id: m.id }); }
         return; }
-      if (!a.c.online) { a.c.online = true; a.ring.material = RING_ON; fire("players", players()); } a.tx = m.x; a.tz = m.z; a.mv = !!m.mv; if (m.y != null) a.ty = m.y; a.c.inside = m.in; a.seen = performance.now(); a.c.pos = { x: m.x, z: m.z }; break; }
+      if (!a.c.online) { a.c.online = true; a.ring.material = RING_ON; fire("players", players()); } a.tx = m.x; a.tz = m.z; a.mv = !!m.mv; a.r = m.r | 0; if (m.y != null) a.ty = m.y; a.c.inside = m.in; a.seen = performance.now(); a.c.pos = { x: m.x, z: m.z }; break; }
     case "chat": if (isBlocked(m.id)) return; pushChat(m); bubble(AV.get(m.id), m.m); break;
     case "emote": onEmote(m); break;
     case "visit": if (m.k === "note") G.toast(`✉️ ${m.by}님의 쪽지: ${m.m}`); else if (m.k === "like") G.toast(`♥ ${m.by}님이 하트를 보냈어요`); else if (m.k === "hi") G.toast(`👋 ${m.by}님이 인사했어요`); break;
@@ -925,7 +925,7 @@ function loop(now) {
   // 내 위치 보내기: 움직이는 동안만 초당 3번. 멈추면 "멈췄다"를 두 번(바로, 1.5초 뒤) 보내고 조용히 있는다.
   // 가만히 있는 사람의 위치는 서버가 기억했다가 지나가는 사람에게 알려 준다. (옛 서버(v1, v2)에는 3초마다 계속 보낸다)
   if (me && welcomed) {
-    const inside = P.inside ? P.inside.label || P.inside.name || "안" : null, riding = P.riding ? 1 : 0, gap = now - lastSendP;
+    const inside = P.inside ? P.inside.label || P.inside.name || "안" : null, riding = P.riding ? 1 : (window.Vehicles && Vehicles.netCode ? Vehicles.netCode() : 0), gap = now - lastSendP;   // r: 0 걷기, 1 셔틀, 2~9 내 탈것(vehicles.js)
     const walked = !lastP || Math.abs(lastP.x - P.x) + Math.abs(lastP.z - P.z) > 0.15;
     const turned = !!lastP && (Math.abs(lastP.yaw - P.yaw) > 0.2 || lastP.in !== inside || lastP.r !== riding);
     const settle = !walked && sentMv > 0 && gap > (sentMv === 2 ? SEND_MS : 1500);
@@ -941,9 +941,10 @@ function loop(now) {
     a.x += (a.tx - a.x) * k; a.z += (a.tz - a.z) * k;
     const sp = Math.hypot(a.x - ox, a.z - oz);
     if (sp > 0.004) a.yaw = Math.atan2(a.x - ox, a.z - oz); else if (a.c.online) a.yaw = a.ty || a.yaw;
-    const bob = (a.mv || sp > 0.01) ? Math.abs(Math.sin(now / 130 + a.id.length)) * 0.12 : 0;
+    const bob = (a.r >= 2) ? 0 : (a.mv || sp > 0.01) ? Math.abs(Math.sin(now / 130 + a.id.length)) * 0.12 : 0;
     a.root.position.set(a.x, G.hAt(a.x, a.z) + bob, a.z); a.body.rotation.y = a.yaw;
     if (a.st && a.st.sleep) a.body.rotation.z = 0;
+    if (window.Vehicles && Vehicles.avatar && (a.r || a.c.online)) { try { Vehicles.avatar(a, dt); } catch (e) {} }   // 다른 사람의 탈것 모습
     if (a.bub) { a.bubT -= dt; if (a.bubT <= 0) { a.root.remove(a.bub); a.bub = null; } }
   }
   if (myBub) { myBubT -= dt; if (myBubT <= 0) { G.P.obj.remove(myBub); myBub = null; } }

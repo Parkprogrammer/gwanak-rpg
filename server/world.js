@@ -468,7 +468,7 @@ export class World {
     if (!this.rate(conn, "p", n > 200 ? 600 : n > 100 ? 250 : 110)) return;
     const ox = st.x, oz = st.z, had = st.had, pt = st.pt || 0, tn = now(); st.had = true; st.pt = tn;
     st.x = num(m.x, -3000, 3000); st.z = num(m.z, -3000, 3000); st.y = Math.round(num(m.y, -10, 10) * 100) / 100;
-    st.inside = m.in ? clampStr(m.in, 30) : null; st.mv = m.mv ? 1 : 0; st.r = m.r ? 1 : 0;
+    st.inside = m.in ? clampStr(m.in, 30) : null; st.mv = m.mv ? 1 : 0; st.r = m.r ? Math.max(1, Math.min(9, m.r | 0)) : 0;   // r: 1 셔틀, 2~9 탈것 종류(vehicles.js)
     // 공동 목표 '걷기': 탈것은 세지 않고, 지난 메시지 뒤로 흐른 시간에 걸을 수 있는 만큼(초당 20m, 한 번에 3초분)까지만 센다(순간이동 방지)
     if (had && !st.r) { const d = Math.hypot(st.x - ox, st.z - oz); if (d > 0.5) this.goalAdd("walk", me.id, Math.min(d, Math.min(3000, tn - pt) * 0.02)); }
     this.keep(conn);

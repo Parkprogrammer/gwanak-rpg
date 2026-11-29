@@ -230,7 +230,7 @@ const toggle=()=>{if(el&&!el.hidden)close();else open();};
 addEventListener("keydown",e=>{const t=e.target;if(t&&/INPUT|TEXTAREA|SELECT/.test(t.tagName)&&t.id!=="cz-h")return;
   if(e.key==="Escape"&&el&&!el.hidden){e.stopImmediatePropagation();e.preventDefault();close();return;}
   if(e.ctrlKey||e.metaKey||e.altKey)return;
-  if(e.key.toLowerCase()==="v"&&window.__g&&$("loading")&&$("loading").hidden){const typing=document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName);if(!typing)toggle();}},true);
+  if(e.key.toLowerCase()==="v"&&!(window.Vehicles&&Vehicles.wantsV&&Vehicles.wantsV(e))&&window.__g&&$("loading")&&$("loading").hidden){const typing=document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName);if(!typing)toggle();}},true);
 
 const Custom=window.Custom={get S(){return S;},open,close,toggle,apply,set,preset,random,reset,keep,wear,count,pub,avatar,unlocked,OPTS,PRESETS,UNLOCK,unlockAll:false,get isOpen(){return !!el&&!el.hidden;}};
 

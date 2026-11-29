@@ -54,3 +54,4 @@
 - [gwanak-deptgames](gwanak-deptgames.md) — 학과 미니게임 12가지, 건물 동 번호로 붙임
 - [gwanak-field-module](gwanak-field-module.md) — 현장 모드(GPS, 별도 시작 모드) field.html·field.js·field-link.js: 현장 도장 41곳·꽃길·큰 꽃·오늘의 씨앗·하루 돌아보기, 판정 규칙(반경 50m·정확도 50m·시속 15km·산자락 밤 쉼), 칭호만 보상, 좌표는 서버로 안 보냄, field-map.json 다시 만들기
 - [gwanak-proven-fun](gwanak-proven-fun.md) — 호평 재미 장치: 몸짓 휠(Z), 시 한 줄 벤치, 기숙사 방 꾸미기(U), 실제 날짜 축제 달력, 입구 fun-hub.js(🎐, Panels, Notify 연동), 조사 project/docs/proven-fun.md
+- [gwanak-vehicles](gwanak-vehicles.md) — 내 탈것과 레이싱 vehicles.js: 가격 근거, 사딸라 흥정, 운전과 충돌, 보행자 정지, VehPose 자세, 유지비와 단속, 코스와 고스트, net r 필드

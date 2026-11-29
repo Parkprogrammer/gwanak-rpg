@@ -188,8 +188,8 @@ const AP_FN=(dist,k)=>`
 #else
   vec3 gwHz = fogColor;
 #endif
-  gl_FragColor.rgb = mix( gl_FragColor.rgb, gwPreFog, fogFactor * 0.4 * gwClr * smoothstep( 250.0, 1100.0, gwAd ) );
-  float gwAp = smoothstep( 400.0, 3500.0, gwAd ) * ( 0.18 - 0.06 * gwClr );
+  gl_FragColor.rgb = mix( gl_FragColor.rgb, gwPreFog, fogFactor * 0.22 * gwClr * smoothstep( 250.0, 1100.0, gwAd ) );
+  float gwAp = smoothstep( 400.0, 3500.0, gwAd ) * ( 0.34 - 0.08 * gwClr );
   float gwLu = dot( gl_FragColor.rgb, vec3( 0.3, 0.59, 0.11 ) );
   vec3 gwBl = mix( vec3( gwLu ), gwHz * vec3( 0.80, 0.92, 1.10 ), 0.55 );
   gl_FragColor.rgb = mix( gl_FragColor.rgb, gwBl, gwAp ); }
@@ -348,7 +348,7 @@ function buildRidge(G){if(RIDGE.mesh)return;const D=G.D,[X0,Z0,X1,Z1]=D.bounds,c
   // 4줄: 바닥(밖으로 숨김), 산자락, 중턱, 능선
   const pos=[],col=[],idx=[],uvr=[];const cBase=new T.Color("#33452c"),cMid=new T.Color("#3d5233"),cTop=new T.Color("#566b4c"),cRock=new T.Color("#8a8679"),cc=new T.Color();
   const cRock2=new T.Color();
-  for(let k=0;k<=K;k++){const kk=k%K,th=kk/K*Math.PI*2,sx=Math.sin(th),sz=-Math.cos(th),te=tanEl[kk];const top=EYE-BASE+te*RR,rk=rock[kk]*(0.45+0.55*hk(kk+31));
+  for(let k=0;k<=K;k++){const kk=k%K,th=kk/K*Math.PI*2,sx=Math.sin(th),sz=-Math.cos(th),te=tanEl[kk];const top=EYE-BASE+te*RR*0.86,rk=rock[kk]*(0.45+0.55*hk(kk+31));
     cRock2.copy(cTop).lerp(cRock,rk);// 봉우리 꼭대기 회백색 바위, 그 아래 숲
     const rows=[[RR-250,-30,cBase,0],[RR-120,Math.max(0,top*0.35-20),cMid,0],[RR,top*(0.8+0.06*rk),cMid.clone().lerp(cRock,rk*0.35),rk*0.35],[RR+120,top,cRock2,rk]];
     // gwUv: 사진 타일 좌표(띠를 따라 m×0.22, 높이 m×0.6: 먼 비탈은 세로로 눌려 보이므로) + 바위 무게

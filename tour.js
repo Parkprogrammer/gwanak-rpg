@@ -403,7 +403,7 @@ let PTS=null,ptsKind=null,groundM=null,roofMs=null;const saveCol=new Map();
 function findMats(){if(groundM)return;let best=null,ba=0;G.scene.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.type==="PlaneGeometry"&&o.material&&o.material.map){const pa=o.geometry.parameters;const a=(pa.width||0)*(pa.height||0);if(a>ba){ba=a;best=o;}}});groundM=best?best.material:null;
   roofMs=new Set();for(const b of G.B){const m=b.mesh&&b.mesh.material;if(Array.isArray(m)&&m[0])roofMs.add(m[0]);}}
 function applySeason(){findMats();const s=seasonNow();
-  const tint={spring:["#ffe2ea","#140208"],summer:["#e2f7d6",null],autumn:["#ffd9a8","#3a1e00"],winter:["#ffffff","#a3adb6"]}[s]||["#ffffff",null];
+  const tint={spring:["#eaf0e6",null],summer:["#e2f7d6",null],autumn:["#ffd9a8","#3a1e00"],winter:["#ffffff","#a3adb6"]}[s]||["#ffffff",null];
   const set=(m,col,em)=>{if(!m)return;if(!saveCol.has(m))saveCol.set(m,[m.color.clone(),m.emissive?m.emissive.clone():null]);const o=saveCol.get(m);m.color.copy(o[0]).multiply(new THREE.Color(col));if(m.emissive&&o[1]){m.emissive.copy(o[1]);if(em)m.emissive.add(new THREE.Color(em));}};
   set(groundM,tint[0],tint[1]);
   if(roofMs)for(const m of roofMs){if(s==="winter")set(m,"#ffffff","#7d858c");else if(saveCol.has(m)){const o=saveCol.get(m);m.color.copy(o[0]);if(o[1])m.emissive.copy(o[1]);}}

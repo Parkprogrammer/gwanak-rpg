@@ -133,7 +133,7 @@ const SEA={cur:null,trees:null,stats:{}};A.season=SEA;
   const col=new T.Color(),c2=new T.Color();let hseed=1;const hr=()=>{hseed=(hseed*16807)%2147483647;return hseed/2147483647;};
   function tint(m,fn){const o=snap(m);if(!o)return;const a=m.instanceColor.array;hseed=4321;for(let i=0;i<m.count;i++){col.setRGB(o[i*3],o[i*3+1],o[i*3+2]);fn(col,i,hr());a[i*3]=col.r;a[i*3+1]=col.g;a[i*3+2]=col.b;}m.instanceColor.needsUpdate=true;}
   function apply(s){const tr=findTrees();SEA.trees=!!tr;
-    if(tr){tint(tr.broad,(c,i,r)=>{if(s==="spring"&&r<0.32)c.lerp(c2.set(PAL.spring[i%4]),0.85);else if(s==="spring")c.lerp(c2.set("#9fd36a"),0.25);
+    if(tr){tint(tr.broad,(c,i,r)=>{if(s==="spring"&&r<0.11)c.lerp(c2.set(PAL.spring[i%4]),0.8);else if(s==="spring")c.lerp(c2.set("#9fd36a"),0.25);
         else if(s==="autumn"&&r<0.82)c.lerp(c2.set(PAL.autumn[i%5]),0.78);else if(s==="winter")c.lerp(c2.set(r<0.6?"#eef3f7":"#8a7a68"),r<0.6?0.7:0.55);});
       tint(tr.pine,(c,i,r)=>{if(s==="winter")c.lerp(c2.set("#f2f6fa"),r<0.7?0.55:0.25);else if(s==="autumn")c.lerp(c2.set("#6b6a2a"),0.12);});}
     const pal=PAL[s];mim.visible=!!pal;if(pal){ML.forEach((l,i)=>mim.setColorAt(i,col.set(pal[i%pal.length])));if(mim.instanceColor)mim.instanceColor.needsUpdate=true;}

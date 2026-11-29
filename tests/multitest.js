@@ -18,7 +18,7 @@ let fails = 0; const ok = (c, m, x) => { console.log((c ? 'ok   ' : 'FAIL ') + m
     p.name = name; await open(p); return p;
   }
   async function open(p) { await p.goto(URL, { waitUntil: 'commit' }); await ready(p); }
-  async function ready(p) { await p.waitForFunction(() => window.__g && window.__net && window.RPGSave, null, { timeout: 180000 }); await p.waitForFunction(() => ['guest', 'online'].includes(__net.status()), null, { timeout: 150000 });   // CPU가 모자라면 접속까지 오래 걸린다 }
+  async function ready(p) { await p.waitForFunction(() => window.__g && window.__net && window.RPGSave, null, { timeout: 180000 }); await p.waitForFunction(() => ['guest', 'online'].includes(__net.status()), null, { timeout: 150000 }); }   // CPU가 모자라면 접속까지 오래 걸린다
   const start = p => p.evaluate(() => { const bt = [...document.querySelectorAll('#card button')].find(x => /새내기로 바로 시작/.test(x.textContent)); if (bt) bt.click(); document.getElementById('card').hidden = true; return __rpg.started; });
   async function enroll(p, name) {
     await p.evaluate(() => __net.openLobby()); await p.waitForSelector('#net-name');

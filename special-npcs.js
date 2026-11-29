@@ -101,7 +101,7 @@ function talk(n){if(typeof n==="string")n=byId(n);if(!n)return;const s=st(n.id),
   if(q)html+=`<p class="note">${E(L("부탁 진행 중: ","Errand: ")+tx(n.quest.steps[q.i].label))}</p>`;
   open(n,html);acts(n);}
 function acts(n){const s=st(n.id),Q=n.quest,lv=lvOf(n.id);
-  if(Q&&!(S.q&&S.q.id===n.id)){const can=lv>=(Q.minLv||0);if(can){const again=s.done>0;
+  if(Q&&Q.kind!=="story"&&!(S.q&&S.q.id===n.id)){const can=lv>=(Q.minLv||0);if(can){const again=s.done>0;
       if(!again||s.qday!==day())G.act((Q.emoji||"❗")+" "+tx(again?(Q.again||Q.offer):Q.offer),()=>startQuest(n),true);}
     else G.act("🔒 "+F(L("친해지면 ({0}단계)","When closer (level {0})"),(Q.minLv||0)+1),()=>{$("cbody").innerHTML=para((Q.locked?tx(Q.locked):L("아직은 좀…","Not yet...")));});}
   if(S.q&&S.q.id===n.id)G.act(L("부탁 그만두기","Drop the errand"),()=>{S.q=null;save();talk(n);});
@@ -207,7 +207,7 @@ function shuttleLine(n,ex){const P=G.P;const stops=T(()=>G.SH.STOPS,[]);let best
   return para(F(L("\"{0} 정류장, {1}. {2}분 뒤야. 기사 양반 오늘 컨디션 보니 {2}분 하고 십 초.\"","\"{0} stop, {1}. {2} minutes. And judging by the driver's mood today, {2} minutes and ten seconds.\""),nm,ln||lnK,m))+para(tx(pk(ex.after)));}
 function storyLine(n,ex){const s=st(n.id);const F=T(()=>SNUFacts.MORE,[])||[];if(!F.length)return para(L("…기억이 안 나네. 학번도 기억이 안 나.","...Can't remember. Can't remember my student number either."));
   s.story=(s.story||0)+1;const f=F[(s.story*7+day())%F.length];save();
-  let html=para(tx(pk(ex.open)))+`<p class="snq">${E(f.x||f.a||"")}</p>`+para(tx(pk(ex.close)));
+  let html=para(tx(pk(ex.open)))+`<p class="snq">${E((x=>EN()?T(()=>I18N.t(x),x):x)(f.x||f.a||""))}</p>`+para(tx(pk(ex.close)));
   const need=ex.need||5;if(s.story===need&&n.quest&&n.quest.kind==="story"&&!s.done){s.done=1;s.qday=day();fpAdd(n,2);const out=give(n,n.quest.reward,true);html+=para(tx(n.quest.end))+`<p class="note">${E(out.join(", "))}</p>`;}
   else if(n.quest&&n.quest.kind==="story"&&!s.done)html+=`<p class="note">${E(F(L("들은 이야기 {0}/{1}","Stories heard {0}/{1}"),s.story,need))}</p>`;
   return html;}

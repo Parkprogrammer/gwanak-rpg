@@ -302,6 +302,10 @@
     "seat": {
      "n": "중도 자리 아저씨 알아? 내가 '내일 3층 창가 빈다' 예언했더니 '그건 오후 3시 햇빛 때문'이라고 과학으로 반박했어. 예언가의 적은 과학이다.",
      "en": "Know the library seat guy? I prophesied the window seat would be free tomorrow. He debunked me: 'Afternoon glare.' Science, the oracle's natural enemy."
+    },
+    "fossil": {
+     "n": "화석 선배라고 알아? 그 사람 학번은 내가 예언 못 해. 우주의 비밀이야.",
+     "en": "Know Fossil? I cannot prophesy his class year. That's a cosmic secret."
     }
    }
   },
@@ -594,6 +598,10 @@
     "seat": {
      "n": "도서관 그 양반? 착해. 근데 자리 양보하다 막차 놓친 게 몇 번인지 몰라. 그래서 내가 시간을 알려 주지.",
      "en": "The library fellow? Sweet man. But he's missed the last bus who knows how many times giving up his seat. So I keep him on schedule."
+    },
+    "fossil": {
+     "n": "그 복학생? 입학할 때도 뛰었고 지금도 뛰어. 사람은 안 변해.",
+     "en": "That returning boy? Ran for the bus as a freshman, still runs now. People don't change."
     }
    }
   },
@@ -1022,6 +1030,272 @@
     "shuttle": {
      "n": "정류장 할머니와는 오래 알았지요. 그분은 셔틀을, 저는 자리를 압니다. 둘 다 아무도 안 시켰습니다.",
      "en": "Shuttle Granny and I go way back. She knows buses, I know seats. Nobody asked either of us to."
+    },
+    "fossil": {
+     "n": "그 복학생 학생 말이죠. 제가 맡아 둔 자리가 있는데 오지를 않습니다. 이십 년째입니다. 의자가 기다립니다.",
+     "en": "Ah, that returning student. I've been saving him a seat. He hasn't come. Twenty years now. The chair waits."
+    }
+   }
+  },
+  {
+   "id": "fossil",
+   "name": {
+    "n": "만년 복학생 화석 선배",
+    "en": "Fossil, the Eternal Returnee"
+   },
+   "tag": {
+    "n": "학번 비공개",
+    "en": "Class year: classified"
+   },
+   "hintE": {
+    "n": "옛날 이야기 듣기",
+    "en": "Hear the old stories"
+   },
+   "emoji": "🦴",
+   "anim": "bob",
+   "look": {
+    "kind": "senior",
+    "top": "#6d1f2a",
+    "bot": "#3b4250",
+    "extra": [
+     "varsity",
+     "backpack",
+     "glasses",
+     "cap"
+    ],
+    "hatc": "#c9b79c",
+    "packc": "#5c5246"
+   },
+   "haunts": [
+    {
+     "at": "b:1",
+     "h": [
+      10,
+      13
+     ],
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "at": "a:버들골",
+     "h": [
+      15,
+      19
+     ],
+     "wx": "dry"
+    },
+    {
+     "at": "b:63",
+     "h": [
+      15,
+      19
+     ],
+     "wx": "rain"
+    }
+   ],
+   "hint": {
+    "n": "인문관 앞에 과잠이 너무 낡아 단과대 색을 알 수 없는 선배가 있다던데. 오후엔 버들골, 비 오면 학생회관.",
+    "en": "Outside the Humanities buildings, there's a senior whose varsity jacket is so faded nobody can tell the college. Afternoons at Beodeulgol, the Student Center if it rains."
+   },
+   "intro": {
+    "n": "오, 새내기? 나? 복학생이야. 이번이 몇 번째 복학이냐고? …손가락이 모자라서 발가락 빌려야 돼.",
+    "en": "Oh, a freshman? Me? I'm a returning student. How many times have I returned? ...I'd need to borrow your toes to count."
+   },
+   "calls": [
+    {
+     "n": "내가 학교 다닐 땐 말이야…",
+     "en": "Back in my day..."
+    },
+    {
+     "n": "이 잔디? 내가 신입생 때 심은 거야. 거짓말이야",
+     "en": "This lawn? I planted it as a freshman. That's a lie"
+    },
+    {
+     "n": "학번 묻지 마. 숫자가 무서워",
+     "en": "Don't ask my class year. Numbers scare me"
+    },
+    {
+     "n": "옛날 얘기 들을 사람~",
+     "en": "Anyone want an old story~"
+    }
+   ],
+   "greet": [
+    [
+     {
+      "n": "내 학번? 15학번. 아니 10학번. 사실 05… 그건 팩차기 하는 걔고. 아무튼 옛날이야.",
+      "en": "My class year? 2015. No, 2010. Actually 2005... no, that's the milk-carton kick guy. Anyway. A while ago."
+     },
+     {
+      "n": "복학하면 좋은 점? 같은 수업을 세 번 들으면 교수님 농담 타이밍을 맞힐 수 있어.",
+      "en": "Perks of returning? Take a class three times and you can time the professor's jokes perfectly."
+     }
+    ],
+    [
+     {
+      "n": "또 왔네. 오늘 내 학번은 99학번으로 하자. 기분이 그래.",
+      "en": "You again. Let's say I'm class of '99 today. That's the mood."
+     },
+     {
+      "n": "동기들은 다 졸업해서 부장님이 됐어. 나는 아직 과제 제출 버튼을 찾고 있지.",
+      "en": "My classmates all graduated and became managers. I'm still looking for the assignment upload button."
+     }
+    ],
+    [
+     {
+      "n": "너한테만 말하는데, 오늘 내 학번은 89학번이야. 내일은 더 내려갈 수도 있어.",
+      "en": "Just between us: today I'm class of '89. Might go lower tomorrow."
+     },
+     {
+      "n": "학생증 사진이 너무 옛날 거라 출입구가 날 못 알아봐. 매번 '누구세요?' 해.",
+      "en": "My student ID photo is so old the gate scanner doesn't recognize me. Every time: 'Who are you?'"
+     }
+    ],
+    [
+     {
+      "n": "친구야, 진짜 학번 알려 줄게. …학번이 한자로 적혀 있었어. 못 읽겠어. 그래서 비밀인 거야.",
+      "en": "Friend, here's my real class year. ...It was written in Chinese characters. I can't read it. That's why it's classified."
+     },
+     {
+      "n": "너랑 있으면 나도 새내기 같아. 그건 사실 내가 매 학기 새내기 수업을 다시 들어서야.",
+      "en": "Hanging out with you makes me feel like a freshman. Mostly because I retake freshman classes every semester."
+     }
+    ]
+   ],
+   "react": {
+    "rain": [
+     {
+      "n": "비 오는 날엔 옛날 생각이 나. 정확히는 옛날에 놓고 간 우산 생각이. 아직 분실물 센터에 있을 거야.",
+      "en": "Rainy days make me nostalgic. Specifically, for the umbrella I lost back then. It's probably still at lost and found."
+     }
+    ],
+    "exam": [
+     {
+      "n": "시험 기간이라고? 나는 이 시험을 네 번 봤어. 문제가 똑같진 않은데 내 답은 똑같아.",
+      "en": "Exams? I've taken this one four times. The questions change. My answers don't."
+     }
+    ],
+    "night": [
+     {
+      "n": "밤엔 집에 가. 나처럼 학교에 오래 있으면 학교가 너를 안 놔줘.",
+      "en": "Go home at night. Stay here as long as I have and the campus won't let you leave."
+     }
+    ],
+    "role:prof": [
+     {
+      "n": "교수님! …혹시 저 기억하세요? 교수님 학부 때 같은 수업 들었는데. 아, 아니에요. 잘못 봤어요.",
+      "en": "Professor! ...Do you remember me? We took the same class when you were an undergrad. Ah, never mind. Wrong person."
+     }
+    ],
+    "role:student": [
+     {
+      "n": "새내기구나. 조언 하나: 휴학은 신중하게. 복학은 더 신중하게. 나는 둘 다 안 했어. 그래서 이렇게 됐어.",
+      "en": "A freshman. Advice: think hard before taking leave. Think harder before coming back. I didn't think at all. And look at me."
+     }
+    ]
+   },
+   "gift": {
+    "label": {
+     "n": "자판기 율무차 뽑아 드리기",
+     "en": "Get him a vending machine job's-tears tea"
+    },
+    "cost": 800,
+    "thanks": [
+     {
+      "n": "율무차! 이 맛이야. 이 자판기 버튼 위치는 이십 년째 안 바뀌었어. 나처럼.",
+      "en": "Job's-tears tea! That's the taste. That button hasn't moved in twenty years. Like me."
+     },
+     {
+      "n": "고마워. 답례로 내 노트 줄게. 2003년 판이야. 시험 범위는 아마 비슷할 거야.",
+      "en": "Thanks. Have my notes in return. 2003 edition. The exam scope is probably similar."
+     }
+    ]
+   },
+   "quest": {
+    "kind": "story",
+    "emoji": "📜",
+    "offer": {
+     "n": "옛날 이야기 듣기",
+     "en": "Listen to an old story"
+    },
+    "end": {
+     "n": "다섯 개나 들었네. 이건 너한테만 하는 얘긴데… 나 이번 학기에 진짜 졸업해. …그리고 대학원 붙었어. 다음 학기에 또 신입생이야. 축하해 줘. 이거 받아, 내 보물 삐삐. 아무도 연락 안 와서 배터리가 30년째 꽉 차 있어.",
+     "en": "Five stories already. This is just for you... I'm actually graduating this semester. ...And I got into grad school. Next semester I'm a freshman again. Congratulate me. Take this, my treasured pager. Nobody ever paged me, so the battery's been full for thirty years."
+    },
+    "reward": {
+     "xp": 100,
+     "pay": 1990,
+     "title": {
+      "n": "화석 발굴단",
+      "en": "Fossil Excavation Team"
+     },
+     "keep": {
+      "n": {
+       "n": "배터리 꽉 찬 삐삐",
+       "en": "Fully Charged Pager"
+      },
+      "d": {
+       "n": "화석 선배의 보물. 한 번도 울린 적이 없다. 그래서 고장도 안 났다.",
+       "en": "Fossil's treasure. It has never once beeped. So it has never once broken."
+      }
+     }
+    }
+   },
+   "extras": [
+    {
+     "kind": "story",
+     "emoji": "📜",
+     "label": {
+      "n": "옛날 이야기 해 주세요",
+      "en": "Tell me an old story"
+     },
+     "need": 5,
+     "open": [
+      {
+       "n": "그때 내가 직접 봤는데 말이야.",
+       "en": "I saw this with my own eyes, you know."
+      },
+      {
+       "n": "이건 내가 첫 번째 복학했을 때 얘긴데.",
+       "en": "This was during my first return. Or second."
+      },
+      {
+       "n": "들어 봐. 이건 진짜야. 다른 얘기는 반쯤 진짜고.",
+       "en": "Listen. This one's real. The others are half real."
+      }
+     ],
+     "close": [
+      {
+       "n": "그 자리에 나도 있었어. 아마. 뒷줄에서 졸았지만.",
+       "en": "I was there. Probably. Asleep in the back row, but there."
+      },
+      {
+       "n": "믿기지? 나도 안 믿겨. 근데 진짜래. 위키에도 있어.",
+       "en": "Believe it? I don't either. But it's true. It's online and everything."
+      },
+      {
+       "n": "그때 나는 그걸 보고 휴학을 결심했지. 상관은 없었는데 그냥.",
+       "en": "Seeing that made me decide to take a leave of absence. Unrelated. I just did."
+      }
+     ]
+    }
+   ],
+   "about": {
+    "menu": {
+     "n": "메뉴 예언가? 걔는 신입생 때부터 예언했어. 그때 적중률은 30%였지. 많이 컸다.",
+     "en": "The menu oracle? He's been prophesying since freshman year. He was 30% accurate back then. He's grown so much."
+    },
+    "shuttle": {
+     "n": "셔틀 할머니는 내가 처음 입학할 때도 정류장에 계셨어. 그때도 할머니셨어. 아직도 할머니셔. 신비로워.",
+     "en": "Shuttle Granny was at the stop when I first enrolled. She was a granny then. She's a granny now. Mysterious."
+    },
+    "seat": {
+     "n": "도서관 자리 아저씨? 내가 신입생 때 내 자리를 맡아 주셨어. 그 자리 아직 맡아 두셨대. 미안해서 못 가.",
+     "en": "The library seat man? He saved me a seat when I was a freshman. He says he's still saving it. I'm too embarrassed to go."
     }
    }
   }

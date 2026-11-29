@@ -34,6 +34,13 @@ metadata:
 - tools/fetch_bldreg.py: 건축물대장 키가 생기면 관악캠퍼스(신림동 산56-1) 동별 층수·높이를 받아 FLOORS 표에 옮김.
 - tests/bldshots.js: 같은 카메라로 on/off 비교 샷(BLD_MODE=on|off|both, BLD_SHOTS=admin,gwanjeong,...).
 
+## 2-1. 2차 (2026-11-29)
+- 옥상: 동 해시로 green(채도 낮춤) 26% · grey 28% · gravel 16% · tile 18% · dark 12%(유리·어두운 건물은 dark/grey/gravel, 기숙사는 tile/grey/green), 관정관 garden(랜드마크 '관정관 옥상정원'), 규장각은 기와. 겨울엔 emissive 로 눈.
+- 유리: style glass 와 recess glass 는 MeshStandard(roughness/metalness 맵 = 창 위치), 환경맵 = window.Render.envMap(gwanak:env 로 바뀌면 tick 이 따라감), 없으면 하늘 그림.
+- 창 안쪽 방 흉내: patchWall 셰이더, blit 부호로 가까이(+)/멀리(-) 지오메트리 구분 → 가까운 건물만. 창 사각형은 textures.js WIN 또는 facades.json windows 에서.
+- facades.json(외벽 텍스처 스레드 형식) 지원: file/normal 경로 그대로, windows 목록 → 한 칸 win·baysPerTile 자동, roof "hip" → 기와 모임지붕(처마 1m, 2.2m마다 1.2m 오르는 고리), floors 는 status 확인일 때.
+- 관정관: 포스코 뉴스룸(newsroom.posco.com '스틸로 만들어낸 반짝이는 도서관': 길이 165m·폭 30m·지상 8층·기존 도서관 우측면과 상부를 ㄱ자로 덮음, 연면적 약 27,246㎡)에 따라 위층 상자만 폭 30m(중앙도서관 쪽)로. 길이는 OSM 127m 유지(165m는 ㄱ자 전체로 보임, 미확인). 충돌용 b.p 는 그대로.
+
 ## 3. 랜드마크 건물 근거 표 (점점 업데이트할 것)
 상태: 확인 = 재사용 가능한 사진으로 확인, 추정 = 근거 약함, 미확인 = 손대지 않음.
 | 동 | 이름 | 바꾼 것 | 상태 | 근거 |

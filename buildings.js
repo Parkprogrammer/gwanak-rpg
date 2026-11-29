@@ -11,6 +11,9 @@
    - LOD: 건물마다 가까이용(파라펫·화강석 띠·회랑, 그룹 4~6)과 멀리용(벽+지붕, 그룹 2 = 예전과 같은 그리기 호출) 지오메트리를
      두고 카메라 거리 300m(휴대폰 170m)로 바꾼다. 출입구·옥상 설비·기둥·루버는 종류마다 InstancedMesh 하나(호출 약 10)이고
      가까운 건물 것만 행렬을 채운다. 그림자는 큰 소품만. 휴대폰은 실외기 수도 줄임.
+   - 2차(2026-11-29): 옥상 마감을 동마다 다르게(채도 낮춘 초록 우레탄 일부·회색 시트·자갈·콘크리트 타일·어두운 시트, 관정관 옥상 정원, 겨울 눈),
+     유리 커튼월은 MeshStandard(창만 매끈·금속, window.Render.envMap 반사), 창 안쪽 방 흉내(가까운 건물만, 셰이더),
+     facades.json 의 windows 목록·normal(노멀 맵)·roof:"hip"(규장각 기와 모임지붕)·floors(status 확인) 지원, 관정관 상자 폭 30m 보정.
    - ?bld=0 이면 아무것도 바꾸지 않는다(전후 비교용). window.BUILDINGS.stats 로 확인.
    실사 외벽 텍스처(건물 외벽 텍스처 스레드와의 약속): tex/facades/facades.json 이 있으면 읽는다(없으면 조용히 건너뜀).
      { "<동번호>": { "file":"60.jpg",          // tex/facades/ 기준 경로. 정면으로 펴서(원근 보정) 좌우·상하 이음매 없이 반복되게
@@ -63,7 +66,9 @@ const LANDMARK={
  "62":{recess:{fl:1,d:3.6,col:6.5,mat:"stone",colMat:"light",colW:0.9},canopyNo:true,ok:"확인(1층 회랑)"},
  // 관정관: 샴페인색 패널 + 엇갈린 세로 창의 큰 상자가 아래 유리층·회색 석재 위에 떠 있음, 8층(내부 사진 '관정도서관 8층 내부.JPG')
  //  근거: 공용 'SNU library with Snow.jpg'·'가을의 관정도서관.jpeg'·'관정도서관 후문.jpeg' (Tchaikovsky3719, CC BY-SA 4.0)
- "62-1":{wall:"gwj",recess:{fl:2,d:3,col:12,mat:"glass",colMat:"stoneDark",colW:1.4},trim:"warm",noRoofKit:true,canopyNo:true,ok:"확인"},
+ //  외곽선: OSM 은 약 127×13m 띠뿐. 포스코 뉴스룸 '스틸로 만들어낸 반짝이는 도서관'(길이 165m·폭 30m, 기존 도서관 우측면과 상부를 ㄱ자로 덮음)에 따라
+ //  위층 상자만 폭 30m 로(기존 중앙도서관 쪽으로) 넓힌다. 충돌·길찾기용 외곽선(b.p)은 그대로. 아래 2층은 OSM 띠를 1m 들인 유리층.
+ "62-1":{wall:"gwj",recess:{fl:2,d:1,col:12,mat:"glass",colMat:"stoneDark",colW:1.4,fromOrig:true},outline:{width:30,toward:"62"},garden:true,trim:"warm",noRoofKit:true,canopyNo:true,ok:"확인"},
  // 음악대학(54동): 진갈색 벽돌, 작은 세로 창, 맨 위층 적갈색 세로 루버. 근거: 공용 'College of Music, Seoul National University.jpeg' (Maru4u, CC BY-SA 4.0)
  "54":{wall:"music",louver:"#a4513a",trim:"brown",ok:"확인(한 면), 루버 위치 추정"},
  // 박물관(70동): 베이지 석재 패널, 창 거의 없음, 어두운 갈색 두겁. 근거: 공용 'Seoul National University Museum. Main entrance.jpg' (Ismoon, CC BY-SA 4.0)
@@ -83,6 +88,17 @@ function edgeDist(x,z,p){let m=1e9;for(let i=0;i<p.length;i++){const d=segDist(x
 // 연속 중복점·일직선 점 제거
 function clean(p){const o=[];for(const q of p){const l=o[o.length-1];if(!l||Math.hypot(q[0]-l[0],q[1]-l[1])>0.05)o.push(q);}
   if(o.length>2&&Math.hypot(o[0][0]-o[o.length-1][0],o[0][1]-o[o.length-1][1])<0.05)o.pop();return o;}
+// d 만큼 안(+)/밖(-)으로 옮긴 외곽선(마이터, 검사 없음)
+function offsetRaw(p,d){const s=Math.sign(area(p))||1,n=p.length,o=[];
+  for(let i=0;i<n;i++){const a=p[(i-1+n)%n],b=p[i],c=p[(i+1)%n];const e1=[b[0]-a[0],b[1]-a[1]],e2=[c[0]-b[0],c[1]-b[1]];const l1=Math.hypot(...e1)||1,l2=Math.hypot(...e2)||1;
+    const n1=[-e1[1]/l1*s,e1[0]/l1*s],n2=[-e2[1]/l2*s,e2[0]/l2*s];let m=[n1[0]+n2[0],n1[1]+n2[1]];const ml=Math.hypot(...m);if(ml<1e-3)m=n1;else m=[m[0]/ml,m[1]/ml];
+    const k=Math.sign(d)*Math.min(Math.abs(d)/Math.max(0.3,m[0]*n1[0]+m[1]*n1[1]),Math.abs(d)*2.5);o.push([b[0]+m[0]*k,b[1]+m[1]*k]);}return o;}
+// 띠 모양 외곽선을 주축 방향 직사각형으로 바꾸고 폭을 width 로(toward 점 쪽으로) 넓힌다
+function widenStrip(p,width,toward){let bi=0,bl=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];const L=Math.hypot(q[0]-p[i][0],q[1]-p[i][1]);if(L>bl){bl=L;bi=i;}}
+  const a=p[bi],q=p[(bi+1)%p.length];const ax=[(q[0]-a[0])/bl,(q[1]-a[1])/bl],nn=[-ax[1],ax[0]];
+  let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(const r of p){const u=(r[0]-a[0])*ax[0]+(r[1]-a[1])*ax[1],v=(r[0]-a[0])*nn[0]+(r[1]-a[1])*nn[1];u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v);}
+  const tv=(toward[0]-a[0])*nn[0]+(toward[1]-a[1])*nn[1];const extra=Math.max(0,width-(v1-v0));if(tv>v1)v1+=extra;else v0-=extra;
+  const P=(u,v)=>[a[0]+ax[0]*u+nn[0]*v,a[1]+ax[1]*u+nn[1]*v];let r=[P(u0,v0),P(u1,v0),P(u1,v1),P(u0,v1)];if(Math.sign(area(r))!==Math.sign(area(p)))r.reverse();return r;}
 // 안쪽으로 d 만큼 줄인 외곽선(마이터). 실패하면 null
 function inset(p,d){const s=Math.sign(area(p))||1,n=p.length,o=[];
   for(let i=0;i<n;i++){const a=p[(i-1+n)%n],b=p[i],c=p[(i+1)%n];
@@ -109,6 +125,22 @@ function concreteTex(base,joint){const N=128,[c,g]=cv(N);g.fillStyle=base;g.fill
   g.fillStyle=joint;for(let x=0;x<N;x+=64)g.fillRect(x,0,1,N);g.fillRect(0,0,N,2);
   const gr=g.createLinearGradient(0,0,0,N);gr.addColorStop(0,"rgba(0,0,0,0)");gr.addColorStop(1,"rgba(30,25,20,.18)");g.fillStyle=gr;g.fillRect(0,0,N,N);
   return tex(c,1/4,1/1.2);}
+/* 옥상 마감(동마다 다르게): 채도 낮춘 초록 우레탄은 일부만, 회색 방수 시트·자갈·콘크리트 타일·어두운 시트, 관정관은 옥상 정원.
+   한 장 = 8m × 8m(옥상 UV 는 m 단위). 정점색 AO 는 쓰지 않는다. */
+function roofTexOf(kind){const N=256,[c,g]=cv(N);sd=hashS(kind)+11;const F=(col,x,y,w,h)=>{g.fillStyle=col;g.fillRect(x,y,w,h);};
+  if(kind==="green"){F("#71826b",0,0,N,N);for(let i=0;i<40;i++){g.fillStyle=`rgba(${rnd()<0.5?40:200},${rnd()<0.5?60:210},${rnd()<0.5?40:190},${0.03+rnd()*0.05})`;g.fillRect(0,rnd()*N,N,4+rnd()*12);}
+    for(let i=0;i<30;i++){const x=rnd()*N,y=rnd()*N,r=6+rnd()*26;const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,"rgba(60,55,45,.18)");gr.addColorStop(1,"rgba(60,55,45,0)");g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);}
+    F("rgba(30,35,30,.25)",0,0,N,2);F("rgba(30,35,30,.25)",0,0,2,N);}
+  else if(kind==="grey"){F("#8f918d",0,0,N,N);for(let y=0;y<N;y+=32){F("rgba(0,0,0,.14)",0,y,N,2);F("rgba(255,255,255,.08)",0,y+2,N,2);}
+    for(let i=0;i<14;i++)F(`rgba(${rnd()<0.5?60:150},${rnd()<0.5?60:150},${rnd()<0.5?60:150},.12)`,rnd()*N,rnd()*N,10+rnd()*40,8+rnd()*20);}
+  else if(kind==="gravel"){F("#a49f94",0,0,N,N);for(let i=0;i<9000;i++){const v=110+rnd()*110|0;g.fillStyle=`rgb(${v},${v-4},${v-12})`;g.fillRect(rnd()*N,rnd()*N,1+rnd()*2,1+rnd()*2);}}
+  else if(kind==="tile"){F("#b4aea2",0,0,N,N);for(let y=0;y<N;y+=19)for(let x=0;x<N;x+=19){const v=rnd()*20-10;g.fillStyle=`rgb(${180+v},${174+v},${162+v})`;g.fillRect(x+1,y+1,17,17);}}
+  else if(kind==="dark"){F("#5e6163",0,0,N,N);for(let y=0;y<N;y+=40)F("rgba(0,0,0,.25)",0,y,N,2);for(let i=0;i<1500;i++){g.fillStyle=`rgba(255,255,255,${rnd()*0.05})`;g.fillRect(rnd()*N,rnd()*N,2,2);}}
+  else if(kind==="garden"){F("#5d7a45",0,0,N,N);for(let i=0;i<5000;i++){g.fillStyle=`hsl(${85+rnd()*30},${30+rnd()*20}%,${25+rnd()*20}%)`;g.fillRect(rnd()*N,rnd()*N,2,2+rnd()*3);}
+    F("#9a7b58",0,110,N,34);for(let x=0;x<N;x+=8)F("rgba(0,0,0,.25)",x,110,1,34);F("#c9c2b2",120,0,22,N);for(let i=0;i<10;i++){const x=rnd()*N,y=rnd()*N;g.fillStyle="#3f5a32";g.beginPath();g.arc(x,y,6+rnd()*8,0,7);g.fill();}}
+  else if(kind==="giwa"){F("#4b5056",0,0,N,N);for(let y=0;y<N;y+=8){F("rgba(0,0,0,.35)",0,y,N,2);F("rgba(255,255,255,.07)",0,y+3,N,2);}for(let x=0;x<N;x+=10)F("rgba(0,0,0,.18)",x,0,2,N);}
+  for(let i=0;i<1200;i++){g.fillStyle=`rgba(0,0,0,${rnd()*0.05})`;g.fillRect(rnd()*N,rnd()*N,2,2);}
+  const r=kind==="garden"?1/22:1/8;const t=tex(c,r,r);t.anisotropy=8;return t;}
 // 화강석 띠
 function graniteTex(){const N=128,[c,g]=cv(N);g.fillStyle="#6f6a64";g.fillRect(0,0,N,N);sd=4321;
   for(let i=0;i<3000;i++){const v=rnd();g.fillStyle=v<0.4?"rgba(30,28,26,.5)":v<0.75?"rgba(160,152,142,.45)":"rgba(220,214,204,.35)";g.fillRect(rnd()*N,rnd()*N,1+rnd()*1.5,1+rnd()*1.5);}
@@ -183,25 +215,47 @@ function envTex(){const W=256,H=128,[c,g]=cv(W,H);const gr=g.createLinearGradien
   g.fillStyle="#f4f6f4";for(let i=0;i<9;i++){const x=Math.random()*W,y=18+Math.random()*30;g.globalAlpha=0.35;g.beginPath();g.ellipse(x,y,14+Math.random()*20,4+Math.random()*4,0,0,7);g.fill();}g.globalAlpha=1;
   g.fillStyle="#56634f";for(let x=0;x<W;x+=3){const h=4+Math.random()*7+(Math.sin(x/17)+1)*3;g.fillRect(x,H/2-h,3,h);}
   g.fillStyle="#8d8b84";for(let x=0;x<W;x+=11+Math.random()*14){const h=6+Math.random()*12;g.fillRect(x,H/2-h,7+Math.random()*8,h);}
-  const g2=g.createLinearGradient(0,H/2,0,H);g2.addColorStop(0,"#6f6a5f");g2.addColorStop(1,"#4c4a44");g.fillStyle=g2;g.fillRect(0,H/2,W,H/2);
+  const g2=g.createLinearGradient(0,H/2,0,H);g2.addColorStop(0,"#8a877c");g2.addColorStop(1,"#6b6960");g.fillStyle=g2;g.fillRect(0,H/2,W,H/2);
   const t=new T.CanvasTexture(c);t.mapping=T.EquirectangularReflectionMapping;t.colorSpace=T.SRGBColorSpace;return t;}
 // 창 위치 마스크(specularMap): 한 칸 = 창 하나·한 층, flipY=false (textures.js 의 사진·밤 창문과 같은 방향)
 function specTex(st){const N=64,[c,g]=cv(N);const w=WIN[st]||WIN.brick;g.fillStyle="#101010";g.fillRect(0,0,N,N);g.fillStyle="#ffffff";g.fillRect(w[0]*N,w[1]*N,(w[2]-w[0])*N,(w[3]-w[1])*N);
   const t=tex(c,1/BAY,1/FLOOR,false);t.flipY=false;return t;}
 
-/* ───────── 벽 셰이더 보강: 얼룩 텍스처 + 용도별 밤 창문 밝기 ───────── */
-let GRIME_T=null;
+/* ───────── 벽 셰이더 보강 ─────────
+   - 얼룩 텍스처(1장 공유), 용도별 밤 창문 밝기(blit 속성 = 밝기, 부호 = 가까이(+)/멀리(-) 지오메트리)
+   - 창 안쪽 방 흉내(interior mapping): 가까운 건물에서만, 창 사각형(bWin, 한 칸 안 비율·위→아래) 안의 픽셀에
+     시선 방향으로 상자 방(뒷벽·옆벽·바닥·천장)을 그려 깊이감을 준다. 텍스처 없이 계산만, 방마다 색·블라인드가 다르다. */
+let GRIME_T=null;const U_DAY={value:1};
 function patchWall(m,amt){if(m.userData.bldPatched)return;m.userData.bldPatched=true;m.vertexColors=true;
-  const U={bGrime:{value:GRIME_T},bGrimeAmt:{value:amt}};m.userData.bldU=U;
+  const U={bGrime:{value:GRIME_T},bGrimeAmt:{value:amt},bWin:{value:new T.Vector4(0,0,0,0)},bCell:{value:new T.Vector2(BAY,FLOOR)},bInt:{value:0},bDay:U_DAY};m.userData.bldU=U;
   const prev=m.onBeforeCompile;
   m.onBeforeCompile=(sh,r)=>{if(prev&&prev!==T.Material.prototype.onBeforeCompile)prev(sh,r);Object.assign(sh.uniforms,U);
-    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute float blit;varying float vBLit;varying vec2 vBUv;")
-      .replace("#include <begin_vertex>","#include <begin_vertex>\nvBLit=blit;vBUv=uv;");
-    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform sampler2D bGrime;uniform float bGrimeAmt;varying float vBLit;varying vec2 vBUv;")
-      .replace("#include <map_fragment>","#include <map_fragment>\n{float gr=texture2D(bGrime,vec2(vBUv.x/23.0,vBUv.y/11.4)).r;float lo=smoothstep(-2.0,0.0,vBUv.y*0.0-1.0);diffuseColor.rgb*=mix(1.0,gr,bGrimeAmt);}")
+    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute float blit;varying float vBLit;varying float vNear;varying vec2 vBUv;varying vec3 vBWp;varying vec3 vBWn;")
+      .replace("#include <begin_vertex>","#include <begin_vertex>\nvBLit=abs(blit);vNear=step(0.0,blit);vBUv=uv;vBWp=(modelMatrix*vec4(transformed,1.0)).xyz;vBWn=normalize(mat3(modelMatrix)*objectNormal);");
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform sampler2D bGrime;uniform float bGrimeAmt;uniform vec4 bWin;uniform vec2 bCell;uniform float bInt;uniform float bDay;varying float vBLit;varying float vNear;varying vec2 vBUv;varying vec3 vBWp;varying vec3 vBWn;")
+      .replace("#include <map_fragment>",`#include <map_fragment>
+{float gr=texture2D(bGrime,vec2(vBUv.x/23.0,vBUv.y/11.4)).r;diffuseColor.rgb*=mix(1.0,gr,bGrimeAmt);}
+if(bInt>0.0&&vNear>0.5){vec2 cc=vec2(vBUv.x/bCell.x,vBUv.y/bCell.y);vec2 id=floor(cc);vec2 f=fract(cc);
+  if(f.x>bWin.x&&f.x<bWin.z&&f.y>bWin.y&&f.y<bWin.w){
+    vec3 q=vec3((f.x-bWin.x)/(bWin.z-bWin.x),1.0-(f.y-bWin.y)/(bWin.w-bWin.y),0.0);
+    vec3 N=normalize(vBWn);vec3 Tg=normalize(vec3(-N.z,0.0,N.x)+1e-5);vec3 V=normalize(vBWp-cameraPosition);
+    vec3 d=vec3(dot(V,Tg),V.y,-dot(V,N));d.x=abs(d.x)<1e-4?1e-4:d.x;d.y=abs(d.y)<1e-4?1e-4:d.y;
+    float DP=1.4;vec3 tt=vec3(((d.x>0.0?1.0:0.0)-q.x)/d.x,((d.y>0.0?1.0:0.0)-q.y)/d.y,DP/max(d.z,0.05));
+    float t=min(min(tt.x,tt.y),tt.z);vec3 h=q+d*t;
+    float rn=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5453),rn2=fract(rn*17.31);
+    vec3 wallc=mix(vec3(0.80,0.77,0.70),vec3(0.70,0.75,0.78),rn);vec3 c;
+    if(t==tt.z){c=wallc*(0.78+0.12*step(0.55,fract(h.x*2.0+rn)));}
+    else if(t==tt.x){c=wallc*0.66;}
+    else if(d.y<0.0){c=mix(vec3(0.33,0.28,0.24),vec3(0.42,0.40,0.38),rn2);}
+    else{c=vec3(0.86,0.86,0.82);}
+    c*=mix(1.0,0.5,clamp(h.z/DP,0.0,1.0));
+    if(rn2>0.68&&q.y>1.0-0.55*rn)c=vec3(0.82,0.79,0.70);
+    float k=bInt*mix(0.25,1.0,bDay);diffuseColor.rgb=mix(diffuseColor.rgb,c*mix(0.35,1.0,bDay),k);}}`)
       .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\ntotalEmissiveRadiance*=vBLit;");};
   const key=(m.customProgramCacheKey&&m.customProgramCacheKey!==T.Material.prototype.customProgramCacheKey)?m.customProgramCacheKey.bind(m):null;
-  m.customProgramCacheKey=()=>"bld-wall|"+(key?key():"");m.needsUpdate=true;}
+  m.customProgramCacheKey=()=>"bld-wall2|"+(key?key():"");m.needsUpdate=true;}
+// 창 안쪽 방 흉내 켜기: rect = 한 칸 안 창 비율 [x0,y0,x1,y1](위→아래), bayU = 한 칸 가로(텍스처 m), strength 0~1
+function setInterior(m,rect,bayU,strength){const U=m.userData.bldU;if(!U||!rect)return;U.bWin.value.set(rect[0],rect[1],rect[2],rect[3]);U.bCell.value.set(bayU,FLOOR);U.bInt.value=strength;}
 
 /* ───────── 지오메트리 빌더 ───────── */
 function Acc(){return {pos:[],nor:[],uv:[],col:[],lit:[]};}
@@ -222,12 +276,12 @@ function cap(A,contour,holes,y0,up,lit,k){const yF=typeof y0==="function"?y0:()=
     // 위에서 볼 때(+y) 반시계여야 위를 봄: x-z 평면에서 (b-a)×(c-a) 의 y = (bz-az)(cx-ax)-(bx-ax)(cz-az)
     const cr=(b.y-a.y)*(c.x-a.x)-(b.x-a.x)*(c.y-a.y);const P=v=>[v.x,yF(v.x,v.y),v.y],U=v=>[v.x,-v.y];
     if((cr>0)===up)tri(A,P(a),P(b),P(c),N,U(a),U(b),U(c),k,k,k,lit);else tri(A,P(a),P(c),P(b),N,U(a),U(c),U(b),k,k,k,lit);}}
-function toGeo(list){// list: [Acc, materialIndex][] → BufferGeometry with groups
+function toGeo(list,far){// list: [Acc, materialIndex][] → BufferGeometry with groups. far 면 blit 부호를 -(셰이더가 멀리로 앎)
   let n=0;for(const [A] of list)n+=A.pos.length/3;const pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2),col=new Float32Array(n*3),lit=new Float32Array(n);
   const g=new T.BufferGeometry();let o=0;
   for(const [A,mi] of list){const k=A.pos.length/3;if(!k)continue;pos.set(A.pos,o*3);nor.set(A.nor,o*3);uv.set(A.uv,o*2);col.set(A.col,o*3);lit.set(A.lit,o);g.addGroup(o,k,mi);o+=k;}
   g.setAttribute("position",new T.BufferAttribute(pos,3));g.setAttribute("normal",new T.BufferAttribute(nor,3));g.setAttribute("uv",new T.BufferAttribute(uv,2));
-  g.setAttribute("color",new T.BufferAttribute(col,3));g.setAttribute("blit",new T.BufferAttribute(lit,1));g.computeBoundingBox();g.computeBoundingSphere();return g;}
+  g.setAttribute("color",new T.BufferAttribute(col,3));if(far)for(let i=0;i<lit.length;i++)lit[i]=-Math.abs(lit[i]);g.setAttribute("blit",new T.BufferAttribute(lit,1));g.computeBoundingBox();g.computeBoundingSphere();return g;}
 
 /* ───────── 인스턴스 소품 ─────────
    종류마다 InstancedMesh 하나(그리기 호출 = 종류 수, 약 10). 가까운 건물의 소품만 행렬을 채우고 먼 건물은 0 크기로 둔다. */
@@ -239,6 +293,13 @@ function addItem(type,x,y,z,sx,sy,sz,ry,b){o3.position.set(x,y,z);o3.rotation.se
 const FAC_DIR="tex/facades/";let FAC={};
 function loadFacList(){return new Promise(res=>{let done=false;const fin=v=>{if(!done){done=true;res(v||{});}};setTimeout(()=>fin({}),4000);
   try{fetch(FAC_DIR+"facades.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).then(j=>fin(j&&typeof j==="object"?j:{})).catch(()=>fin({}));}catch(e){fin({});}});}
+// facades.json 한 항목 정리: 경로(tex/… 그대로 또는 tex/facades/ 기준), windows 목록 → 한 칸 창 비율 win·칸 수 baysPerTile
+const facPath=f=>/^(tex\/|\/|https?:)/.test(f)?f:FAC_DIR+f;
+function facNorm(fe){if(!fe||!fe.file)return null;const o=Object.assign({},fe);const fpt=Math.max(1,Math.round(o.floorsPerTile||1));
+  if(!o.win&&Array.isArray(o.windows)&&o.windows.length){const w0=o.windows.reduce((a,w)=>w[1]<a[1]-1e-3||(Math.abs(w[1]-a[1])<1e-3&&w[0]<a[0])?w:a,o.windows[0]);
+    const row=o.windows.filter(w=>Math.abs(w[1]-w0[1])<0.02);const bays=o.baysPerTile||row.length||1;o.baysPerTile=bays;
+    const cx=Math.floor(w0[0]*bays),cy=Math.floor(w0[1]*fpt);o.win=[w0[0]*bays-cx,w0[1]*fpt-cy,w0[2]*bays-cx,w0[3]*fpt-cy];}
+  o.glassK=o.glass===true?0.35:+o.glass||0;o.ok=o.status==="확인"||o.status==="확인됨";return o;}
 // 한 동의 실사 외벽 재질: 이미지가 오면 map 을 채우고, 창 마스크로 밤 불빛·반사 맵을 만든다
 function facMat(dong,fe,fallback){const m=new T.MeshLambertMaterial({color:"#ffffff",map:null,emissive:0xffcf73,emissiveIntensity:0});
   if(fe.wallColor)m.color.set(fe.wallColor);m.userData.fac=dong;
@@ -258,10 +319,15 @@ function facMat(dong,fe,fallback){const m=new T.MeshLambertMaterial({color:"#fff
           lg.putImageData(ld,i*cw|0,j*ch|0);sg.putImageData(sdd,i*cw|0,j*ch|0);}}
       const e=new T.CanvasTexture(lc);e.wrapS=e.wrapT=T.RepeatWrapping;e.flipY=false;e.colorSpace=T.SRGBColorSpace;e.repeat.copy(t.repeat);
       const sp=new T.CanvasTexture(sc);sp.wrapS=sp.wrapT=T.RepeatWrapping;sp.flipY=false;sp.repeat.copy(t.repeat);
-      m.map=t;m.emissiveMap=e;m.color.set("#ffffff");const gl=fe.glass===true?0.35:+fe.glass||0;
+      m.map=t;m.emissiveMap=e;m.color.set("#ffffff");const gl=fe.glassK||0;
+      if(fe.win)setInterior(m,fe.win,tw/bays,0.55);
       if(gl>0&&API._env){m.envMap=API._env;m.combine=T.MixOperation;m.specularMap=sp;m.userData.refl=Math.min(0.6,gl);m.reflectivity=m.userData.refl;}
       m.needsUpdate=true;API.stats.facLoaded=(API.stats.facLoaded||0)+1;}catch(err){console.warn("[buildings] facade",dong,err);}};
-  im.onerror=()=>{API.stats.facFail=(API.stats.facFail||0)+1;};im.src=/^tex\//.test(fe.file)?fe.file:FAC_DIR+fe.file;return m;}
+  im.onerror=()=>{API.stats.facFail=(API.stats.facFail||0)+1;};im.src=facPath(fe.file);
+  // 노멀 맵(OpenGL +Y): 알베도와 같은 반복
+  if(fe.normal){const nm=new Image();nm.onload=()=>{const fpt=Math.max(1,Math.round(fe.floorsPerTile||1)),tw=+fe.tileWidthM||BAY*2;const t=new T.Texture(nm);t.wrapS=t.wrapT=T.RepeatWrapping;t.flipY=false;
+      t.repeat.set(1/tw,1/(fpt*FLOOR));t.needsUpdate=true;m.normalMap=t;m.normalScale.set(0.8,-0.8);m.needsUpdate=true;};nm.src=facPath(fe.normal);}
+  return m;}
 
 function run(G){
   const t0=performance.now();const B=G.B,MATS=G.MATS,scene=G.scene,hAt=G.hAt;
@@ -290,16 +356,33 @@ function run(G){
    ITEM_MATS.louver=new T.MeshLambertMaterial({color:"#a4513a"});
    for(const k of ["colgranite","colstoneDark","collight","louver"])ITEM_GEO[k]=ITEM_GEO.col;}
 
+  // 옥상 마감 재질(공유): 동 번호 해시로 고른다
+  const ROOFM={};for(const k of ["green","grey","gravel","tile","dark","garden","giwa"])ROOFM[k]=new T.MeshLambertMaterial({color:"#ffffff",map:roofTexOf(k)});
+  const roofKind=(b,st,lm)=>{if(lm&&lm.garden)return "garden";const h=hashS("roof"+(b.dong||b.name||b.i))%100;
+    if(st==="glass"||st==="dark")return h<45?"dark":h<80?"grey":"gravel";if(b.k==="dorm")return h<45?"tile":h<75?"grey":"green";
+    return h<26?"green":h<54?"grey":h<70?"gravel":h<88?"tile":"dark";};
+  const roofUse={};
+  // 유리 커튼월: PBR(MeshStandard) — 창은 매끈한 반사, 틀은 거칠게. 환경맵은 렌더 스레드의 window.Render.envMap(없으면 하늘 그림)
+  const GL0=MATS.glass&&MATS.glass[1];let GLASS_STD=null;
+  if(GL0){const [c,g]=cv(64);const w=WIN.glass;g.fillStyle="rgb(0,150,50)";g.fillRect(0,0,64,64);g.fillStyle="rgb(0,40,105)";g.fillRect(w[0]*64,w[1]*64,(w[2]-w[0])*64,(w[3]-w[1])*64);
+    const rm=tex(c,1/BAY,1/FLOOR,false);rm.flipY=false;
+    GLASS_STD=new T.MeshStandardMaterial({color:"#ffffff",map:GL0.map,emissive:0xffcf73,emissiveMap:GL0.emissiveMap,emissiveIntensity:0,roughness:1,metalness:1,roughnessMap:rm,metalnessMap:rm,envMap:(window.Render&&Render.envMap)||API._env,envMapIntensity:1});
+    patchWall(GLASS_STD,GRIME.glass);setInterior(GLASS_STD,WIN.glass,BAY,0.35);}
+  // 사진 외벽(textures.js)에도 창 안쪽 방 흉내(가까운 건물만)
+  for(const st in MATS)if(WIN[st])setInterior(MATS[st][1],WIN[st],BAY,st==="glass"?0.35:0.5);
   const FMATS={};let nFac=0;
   const NODES=G.NODES||[];let nEnt=0,nRoof=0,nFix=0,nLm=0,nFail=0;const fixed=[];
   for(const b of B){
     try{
-      let p=clean(b.p);if(p.length<3)continue;
+      const pO=clean(b.p);if(pO.length<3)continue;let p=pO;
       const lm=b.dong&&LANDMARK[b.dong];
+      // 그리기용 외곽선 보정(충돌·길찾기는 b.p 그대로)
+      if(lm&&lm.outline){const tb=G.BYDONG&&G.BYDONG.get(lm.outline.toward);p=widenStrip(pO,lm.outline.width,tb?tb.c:b.c);}
       // 높이 보정
       const slope=b.H-b.h;
-      const fe=b.dong&&FAC[b.dong]&&FAC[b.dong].file?FAC[b.dong]:null;
-      const fFl=b.dong&&FLOORS[b.dong]?FLOORS[b.dong][0]:(fe&&fe.status==="확인됨"&&fe.floors>0?Math.round(fe.floors):0);
+      const fe=b.dong&&!/^_/.test(b.dong)?facNorm(FAC[b.dong]):null;
+      const hip=!!(fe&&fe.roof==="hip");
+      const fFl=b.dong&&FLOORS[b.dong]?FLOORS[b.dong][0]:(fe&&fe.ok&&fe.floors>0?Math.round(fe.floors):0);
       if(fFl&&fFl!==b.fl){const nf=fFl;const nh=nf*FLOOR+1.2;fixed.push(b.dong+":"+b.fl+"→"+nf);
         b.fl=nf;b.h=nh;b.H=nh+slope;b.top=b.ground+b.H;if(b.labelS)b.labelS.position.y=b.top+5;nFix++;}
       const H=b.H,base=b.mesh.position.y;const fl=b.fl>0?b.fl:Math.max(1,Math.round((b.h-1)/3.7));
@@ -315,7 +398,7 @@ function run(G){
       const bayW=fe?(+fe.tileWidthM||12)/Math.max(1,Math.round(fe.baysPerTile||(+fe.tileWidthM||12)/3)):BAY;
       const rec=lm&&lm.recess?lm.recess:null;let inner=null,recTop=0;
       const recH=rec?rec.fl*floorH:0;const recAt=g=>Math.min(Math.max(g,0.3)+recH,wallTop-2);
-      if(rec){inner=inset(p,rec.d);recTop=anchor+recH;if(!inner||anchor+recH>wallTop-2)inner=null;}
+      if(rec){inner=inset(rec.fromOrig?pO:p,rec.d);recTop=anchor+recH;if(!inner||anchor+recH>wallTop-2)inner=null;}
       const walls=(poly,y0f,y1f,acc,isRec)=>{const n=poly.length;const top=typeof y1f==="function"?y1f:()=>y1f;
         for(let i=0;i<n;i++){const a=poly[i],c=poly[(i+1)%n];const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<0.05)continue;
           // 바깥 법선: 면적 부호 +이면 오른쪽(dz,-dx)
@@ -348,33 +431,47 @@ function run(G){
       }else walls(p,g=>Math.max(0.1,g+0.55),wallTop,W,false);
       // 파라펫(바깥·안쪽) + 옥상
       const corn=lm&&lm.cornice?lm.cornice:0;
+      if(hip){// 전통 기와 모임지붕(우진각): 처마 1m 내밀고, 2.2m 들일 때마다 1.2m 오르는 고리를 쌓고 위는 평평한 용마루 면
+        const rings=[offsetRaw(p,-1.0)],ys=[wallTop-0.25];
+        for(let k=1;k<=6;k++){const q=inset(p,k*2.2);if(!q)break;rings.push(q);ys.push(wallTop+k*1.2);}
+        if(rings.length<2){rings.push(p);ys.push(wallTop+0.6);}
+        for(let k=0;k+1<rings.length;k++){const r0=rings[k],r1=rings[k+1],y0=ys[k],y1=ys[k+1];let u=0;
+          for(let i=0;i<r0.length;i++){const j=(i+1)%r0.length;const A3=[r0[i][0],y0,r0[i][1]],B3=[r0[j][0],y0,r0[j][1]],C3=[r1[j][0],y1,r1[j][1]],D3=[r1[i][0],y1,r1[i][1]];
+            const L=Math.hypot(B3[0]-A3[0],B3[2]-A3[2]);const sl=Math.hypot(D3[0]-A3[0],y1-y0,D3[2]-A3[2]);const e1=[B3[0]-A3[0],B3[1]-A3[1],B3[2]-A3[2]],e2=[D3[0]-A3[0],D3[1]-A3[1],D3[2]-A3[2]];
+            let n=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];const nl=Math.hypot(...n)||1;n=n.map(v=>v/nl);const up=n[1]>0;if(!up)n=n.map(v=>-v);
+            const v0=k*sl,v1=(k+1)*sl;
+            if(up){tri(RF,A3,B3,C3,n,[u,v0],[u+L,v0],[u+L,v1],1,1,1,1);tri(RF,A3,C3,D3,n,[u,v0],[u+L,v1],[u,v1],1,1,1,1);}
+            else{tri(RF,A3,C3,B3,n,[u,v0],[u+L,v1],[u+L,v0],1,1,1,1);tri(RF,A3,D3,C3,n,[u,v0],[u,v1],[u+L,v1],1,1,1,1);}u+=L;}}
+        cap(RF,rings[rings.length-1],null,ys[ys.length-1],true,1,1);
+        cap(TR,rings[0],[p],wallTop-0.25,false,1,0.7);// 처마 밑
+      }else{
       for(let i=0;i<p.length;i++){const a=p[i],c=p[(i+1)%p.length];const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<0.05)continue;const nx=dz/L*s,nz=-dx/L*s;
         quad(TR,a,c,wallTop-corn,wallTop-corn,H,H,[nx,nz],0,L,0,0,-(PARA+corn),-(PARA+corn),0.92,0.92,1,1,1);
         const ia=[a[0]-nx*0.02,a[1]-nz*0.02],ic=[c[0]-nx*0.02,c[1]-nz*0.02];// 안쪽 면(살짝 안으로)
         quad(TR,ia,ic,roofY,roofY,H,H,[-nx,-nz],0,L,0,0,-(H-roofY),-(H-roofY),0.7,0.7,0.9,0.9,1);}
-      cap(RF,p,null,roofY,true,1,1);
+      cap(RF,p,null,roofY,true,1,1);}
       // 실사 외벽(facades.json)이 있으면 우선, 다음 랜드마크 절차 외벽, 없으면 기존 재질
-      let wallM=lm&&lm.wall&&LMATS[lm.wall]?LMATS[lm.wall]:MATS[st][1];
+      let wallM=lm&&lm.wall&&LMATS[lm.wall]?LMATS[lm.wall]:(st==="glass"&&GLASS_STD)?GLASS_STD:MATS[st][1];
       if(fe){if(!FMATS[b.dong]){FMATS[b.dong]=facMat(b.dong,fe,wallM);patchWall(FMATS[b.dong],GRIME[st]||0.4);}wallM=FMATS[b.dong];nFac++;}
-      const recM=rec?(MATS[rec.mat]?MATS[rec.mat][1]:MATS.glass[1]):null;
-      const list=[[RF,0],[W,1],[TR,2],[PL,3]];let roofM=MATS[st][0];if(fe&&fe.roof){roofM=roofM.clone();roofM.color.set(fe.roof);}const mats=[roofM,wallM,lm&&lm.trim?TRIM[lm.trim]:trimOf(st),PLINTH];
+      const recM=rec?(rec.mat==="glass"&&GLASS_STD?GLASS_STD:MATS[rec.mat]?MATS[rec.mat][1]:MATS.glass[1]):null;
+      const list=[[RF,0],[W,1],[TR,2],[PL,3]];const rk=hip?"giwa":roofKind(b,st,lm);roofUse[rk]=(roofUse[rk]||0)+1;let roofM=ROOFM[rk];if(fe&&/^#/.test(fe.roof||"")){roofM=roofM.clone();roofM.color.set(fe.roof);}const mats=[roofM,wallM,lm&&lm.trim?TRIM[lm.trim]:trimOf(st),PLINTH];
       if(inner){list.push([RC,4],[SO,5]);mats.push(recM,SOFFIT);}
       // 먼 거리용: 벽 한 덩어리(0~H) + 지붕, 그룹 2개(그리기 호출 2) — 같은 재질·같은 UV
       const FW=Acc(),FR=Acc();
       for(let i=0;i<p.length;i++){const a=p[i],c=p[(i+1)%p.length];const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<0.05)continue;const nx=dz/L*s,nz=-dx/L*s;
         const nb=Math.max(1,Math.round(L/bayW)),us=L<2.5?1:nb*bayW/L,u0=((b.i*31+i*7)%4)*bayW,f=0.94+((b.i*13+i*29)%10)/110;const V=y=>-(y-anchor)*vs+vOff;
-        quad(FW,a,c,0,0,H,H,[nx,nz],u0,u0+L*us,V(0),V(0),V(H),V(H),0.85*f,0.85*f,f,f,lit);}
-      cap(FR,p,null,H,true,1,1);
-      const old=b.mesh.geometry;const gNear=toGeo(list),gFar=toGeo([[FR,0],[FW,1]]);b.mesh.geometry=gFar;b.mesh.material=mats;old.dispose();
+        const top=hip?wallTop:H;quad(FW,a,c,0,0,top,top,[nx,nz],u0,u0+L*us,V(0),V(0),V(top),V(top),0.85*f,0.85*f,f,f,lit);}
+      if(!hip)cap(FR,p,null,H,true,1,1);
+      const old=b.mesh.geometry;const gNear=toGeo(list),gFar=toGeo([[hip?RF:FR,0],[FW,1]],true);b.mesh.geometry=gFar;b.mesh.material=mats;old.dispose();
       b.bldGeo={near:gNear,far:gFar,cur:"far",r:Math.hypot(b.bb[2]-b.bb[0],b.bb[3]-b.bb[1])/2};
       b.bld={roofY:base+roofY,wallTop:base+wallTop,floorH,anchor:base+anchor};
 
       // 출입구: 이름 있는 캠퍼스 건물, 문(길 노드)에서 가장 가까운 6m 이상 벽
       const A=Math.abs(area(p));
-      if(b.inCampus&&b.name&&b.door!=null&&NODES[b.door]&&H>4){const dn=NODES[b.door];let best=null;
-        for(let i=0;i<p.length;i++){const a=p[i],c=p[(i+1)%p.length];const L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L<6)continue;const [d,t]=segDist(dn[0],dn[1],a,c);if(!best||d<best.d)best={d,t,a,c,L};}
+      if(b.inCampus&&b.name&&b.door!=null&&NODES[b.door]&&H>4){const dn=NODES[b.door];let best=null;const dp=inner||p;
+        for(let i=0;i<dp.length;i++){const a=dp[i],c=dp[(i+1)%dp.length];const L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L<6)continue;const [d,t]=segDist(dn[0],dn[1],a,c);if(!best||d<best.d)best={d,t,a,c,L};}
         if(best&&best.d<45){const {a,c,L}=best;const dx=c[0]-a[0],dz=c[1]-a[1];const nx=dz/L*s,nz=-dx/L*s;const t=clamp(best.t,3.2/L,1-3.2/L);
-          const off=inner?rec.d:0;const ex=a[0]+dx*t-nx*off,ez=a[1]+dz*t-nz*off;const g=hAt(ex+nx*1.5,ez+nz*1.5);const ry=Math.atan2(dx,dz);
+          const off=0;const ex=a[0]+dx*t-nx*off,ez=a[1]+dz*t-nz*off;const g=hAt(ex+nx*1.5,ez+nz*1.5);const ry=Math.atan2(dx,dz);
           const cw=lm&&lm.canopyW?lm.canopyW:clamp(L*0.25,4.5,7);
           addItem("door",ex+nx*0.06,g-0.1,ez+nz*0.06,3.6,2.85,0.16,ry,b);
           if(!inner&&!(lm&&lm.canopyNo)){addItem("canopy",ex+nx*1.35,g+3.05,ez+nz*1.35,cw,0.32,2.7,ry,b);
@@ -385,7 +482,7 @@ function run(G){
       if(lm&&lm.louver){let bi=0,bl=0;for(let i=0;i<p.length;i++){const L=Math.hypot(p[(i+1)%p.length][0]-p[i][0],p[(i+1)%p.length][1]-p[i][1]);if(L>bl){bl=L;bi=i;}}
         const a=p[bi],c=p[(bi+1)%p.length];const dx=c[0]-a[0],dz=c[1]-a[1];const nx=dz/bl*s,nz=-dx/bl*s;const ry=Math.atan2(dx,dz);
         for(let x=2;x<bl-2;x+=1.5){const t=x/bl;addItem("louver",a[0]+dx*t+nx*0.3,base+wallTop-floorH*0.95,a[1]+dz*t+nz*0.3,0.32,floorH*0.9,0.5,ry,b);}}
-      if(b.inCampus&&A>120&&H>5&&!(lm&&lm.noRoofKit)){const ry0=Math.atan2(p[1][0]-p[0][0],p[1][1]-p[0][1]);const placed=[];
+      if(b.inCampus&&A>120&&H>5&&!hip&&!(lm&&lm.noRoofKit)){const ry0=Math.atan2(p[1][0]-p[0][0],p[1][1]-p[0][1]);const placed=[];
         const [x0,z0,x1,z1]=b.bb;const RY=base+roofY;
         const tryPut=(r,margin)=>{for(let k=0;k<30;k++){const x=x0+rnd()*(x1-x0),z=z0+rnd()*(z1-z0);if(!pip(x,z,p)||edgeDist(x,z,p)<margin+r)continue;if(placed.some(q=>Math.hypot(q[0]-x,q[1]-z)<q[2]+r+0.6))continue;placed.push([x,z,r]);return [x,z];}return null;};
         if(fl>=3){const q=tryPut(3,1.2);if(q)addItem("stair",q[0],RY-0.1,q[1],4.4,3.1,3.6,ry0,b);}
@@ -431,9 +528,13 @@ function run(G){
     const e=MATS.brick?MATS.brick[1].emissiveIntensity:0;for(const k in LMATS)LMATS[k].emissiveIntensity=e;for(const k in FMATS){const m=FMATS[k];m.emissiveIntensity=e;if(m.envMap&&m.userData.refl!=null)m.reflectivity=m.userData.refl*(0.15+0.85*clamp(1-e/0.8,0,1));}doorM.emissiveIntensity=e*1.4;const dayK=clamp(1-e/0.8,0,1);
     for(const st in MATS){const m=MATS[st][1];if(m.envMap&&m.userData.refl!=null)m.reflectivity=m.userData.refl*(0.15+0.85*dayK);}
     for(const k in LMATS){const m=LMATS[k];if(m.envMap)m.reflectivity=m.userData.refl*(0.15+0.85*dayK);}
+    U_DAY.value=dayK;
+    if(GLASS_STD){GLASS_STD.emissiveIntensity=e;GLASS_STD.envMapIntensity=0.25+0.85*dayK;const re=window.Render&&Render.envMap;if(re&&GLASS_STD.envMap!==re){GLASS_STD.envMap=re;GLASS_STD.needsUpdate=true;}}
+    // 겨울(여행 수첩 계절)엔 옥상에 눈
+    const winter=document.body&&document.body.dataset.season==="winter";if(winter!==API._winter){API._winter=winter;for(const k in ROOFM){ROOFM[k].emissive.set(winter?"#7d858c":"#000000");}}
   }catch(err){console.warn("[buildings] tick",err);}}
   setInterval(tick,300);tick();
-  API.stats={ms:Math.round(performance.now()-t0),buildings:B.length,entrances:nEnt,roofs:nRoof,landmarks:nLm,fixed,instances:nInst,itemTypes:Object.keys(IMS).length,fail:nFail,mobile:MOBILE,facades:nFac};
+  API.stats={ms:Math.round(performance.now()-t0),buildings:B.length,entrances:nEnt,roofs:nRoof,landmarks:nLm,fixed,instances:nInst,itemTypes:Object.keys(IMS).length,fail:nFail,mobile:MOBILE,facades:nFac,roofKinds:roofUse,glassPBR:!!GLASS_STD};
   API.ready=true;API.FLOORS=FLOORS;API.LANDMARK=LANDMARK;
 }
 const facP=loadFacList();

@@ -12,6 +12,7 @@ const SHOTS=[
  ['gwanjeong','62-1',200,1.25,0.35,13.5],
  ['eng','302',230,1.2,0.35,14],
  ['humanities','2',160,1.6,0.4,13.5],
+ ['kyujanggak','103',200,1.0,0.3,14],
  ['music','54','door',0.5,0.3,14],
  ['museum','70','door',0.6,0.25,14],
  ['dorm','901',200,1.3,0.35,13.5],
@@ -19,7 +20,7 @@ const SHOTS=[
  ['night','62',150,1.6,0.45,21],
 ];
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-for(const mode of MODES){const p=await b.newPage({viewport:{width:1100,height:700}});p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>{if(/buildings|bld/.test(m.text()))console.log('console',m.text())});
+for(const mode of MODES){const p=await b.newPage({viewport:{width:1100,height:700}});p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>{if(/buildings|bld|Shader|WebGL|THREE/.test(m.text()))console.log('console',m.text())});
 await p.goto(URL+(mode==='off'?'?bld=0':''),{waitUntil:'commit'});
 await p.waitForFunction(()=>window.__g&&window.TEXTURES&&TEXTURES.ready&&window.BUILDINGS&&(BUILDINGS.ready||BUILDINGS.off),null,{timeout:240000});
 await p.waitForTimeout(1500);

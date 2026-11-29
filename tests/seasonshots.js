@@ -16,6 +16,7 @@ const VIEWS={edge:[[-196,2.4,318],[-330,10,370]],budle:[[455,5,655],[400,2,330]]
     const r=g.renderer,o=r.render.bind(r);r.render=(s,c)=>{const k=window.__cam;if(k&&c===g.camera){c.position.set(k[0],k[1],k[2]);c.lookAt(k[3],k[4],k[5]);c.updateMatrixWorld();}o(s,c);};
     for(const x of g.NAMED||[])if(x.labelS)x.labelS.material.opacity=0;});
   for(const s of SEAS){await p.evaluate(s=>{if(window.Tour&&Tour.setSeason)Tour.setSeason(s);else document.body.dataset.season=s;},s);
+    await p.waitForTimeout(+(process.env.SEA_WAIT||4000)); // details 2초, landmarks 3초 주기가 새 계절 색을 칠할 때까지(14회차: 4.5초 안 사진에 이전 계절 색)
     for(const v of VIEWN){await p.evaluate(([v])=>{const g=__g;const [c,l]=v;const gh=(x,z)=>(window.Roads&&Roads.groundHeight)?Roads.groundHeight(x,z):g.hAt(x,z);
         g.P.x=c[0]+(l[0]-c[0])*0.3;g.P.z=c[2]+(l[2]-c[2])*0.3;window.__cam=[c[0],gh(c[0],c[2])+c[1],c[2],l[0],gh(l[0],l[2])+l[1],l[2]];g.t=g.dayIdx()*1440+13*60;},[VIEWS[v]]);
       await p.waitForTimeout(4500);const f=`${OUT}/sea_${s}_${v}.png`;await p.screenshot({path:f});

@@ -15,7 +15,7 @@
 "use strict";
 const T=window.THREE;if(!T)return;
 const QS=new URLSearchParams(location.search);
-const DONGS=["18","19","22","23","24","25","25-1","26","27","28","56","20","21","29","141","142","143"];
+const DONGS=["18","19","22","23","24","25","25-1","26","27","28","56","20","21","29","141","142","143","46","65","66","69","139","139-1"];
 const q=QS.get("natsci");
 const ONLY=q&&q!=="0"&&q!=="1"?new Set(q.split(",")):null;
 const API=window.ZoneNatsci={ready:false,off:q==="0",stats:{},list:DONGS.filter(d=>!ONLY||ONLY.has(d))};
@@ -27,19 +27,20 @@ let sd=18;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
 const hash=(a,b,c)=>{let h=(a*73856093)^(b*19349663)^(c*83492791);h=(h^(h>>>13))*1274126177;return ((h^(h>>>16))>>>0)/4294967296;};
 
 /* ───────── 아틀라스 칸 ───────── */
-const NC=6,NT=36,BAYM=3.6,FHM=3.6;
+const NC=7,NT=49,BAYM=3.6,FHM=3.6;
 const TL={RB:0,RBW:1,RBX:2,DG:3,BR:4,BRX:5,GR:6,GRX:7,WBAND:8,RB2:9,RB2X:10,CU:11,CUX:12,DM:13,FINB:14,SLIT:15,GLASS:16,TILE:17,TILEX:18,
-  OB:19,OBX:20,WHITE:21,ROOF:22,STONE:23,GLC:24,FINW:25,STONEW:26,DARK:27,SOLAR:28,SIGN0:29,RED:34,BEIGE:35};
+  OB:19,OBX:20,WHITE:21,ROOF:22,STONE:23,GLC:24,FINW:25,STONEW:26,DARK:27,SOLAR:28,SIGN0:29,RED:34,BEIGE:35,DOME:36,SIGN5:37,CPW:38,CPX:39,TERRA:40,TERRAX:41,BRG:42};
+const SIGNT=[29,30,31,32,33,37];
 // 칸 안 창 위치(m, 왼쪽 아래 기준 [x0,y0,x1,y1]). 낮 그림과 밤 발광 마스크가 같은 값을 쓴다
 const FULL=[[0.05,0.05,3.55,3.55]];
 const WINR={
   [TL.RB]:[[0.95,1.0,2.65,2.6]],[TL.RBW]:[[0.45,1.0,3.15,2.55]],[TL.DG]:FULL,[TL.BR]:[[0.5,1.1,3.1,2.9]],[TL.GR]:[[0.5,1.1,3.1,2.9]],
   [TL.WBAND]:[[0.0,1.0,3.6,2.7]],[TL.RB2]:[[0.3,1.05,3.3,2.55]],[TL.CU]:[[0.35,1.0,1.7,2.7],[1.9,1.0,3.25,2.7]],[TL.DM]:[[0,1.15,3.6,2.85]],
   [TL.FINB]:[[0,0.45,3.6,3.5]],[TL.SLIT]:[[0.55,0.5,1.05,3.3],[2.15,0.5,2.65,3.3]],[TL.GLASS]:FULL,[TL.TILE]:[[0.6,1.0,3.0,2.65]],
-  [TL.OB]:[[0.5,0.95,3.1,2.65]],[TL.GLC]:FULL,[TL.FINW]:[[0,0.4,3.6,3.5]],[TL.STONEW]:[[0.35,0.7,3.25,3.05]]};
-const SIGNS=["18","19","20","21","22","23","24","25","25-1","26","27","28","29","56","141","142","143"];
+  [TL.OB]:[[0.5,0.95,3.1,2.65]],[TL.GLC]:FULL,[TL.FINW]:[[0,0.4,3.6,3.5]],[TL.STONEW]:[[0.35,0.7,3.25,3.05]],[TL.CPW]:[[1.0,1.2,2.6,2.5]],[TL.TERRA]:[[0,1.1,3.6,2.4]],[TL.BRG]:[[0,1.0,3.6,2.8]]};
+const SIGNS=["18","19","20","21","22","23","24","25","25-1","26","27","28","29","56","141","142","143","46","65","66","69","139","139-1"];
 function tileUV(t,fu,fv){const col=t%NC,row=(t/NC)|0;return [(col+0.008+clamp(fu,0,1)*0.984)/NC,1-(row+1)/NC+(0.008+clamp(fv,0,1)*0.984)/NC];}
-function signUV(name,fu,fv){const i=Math.max(0,SIGNS.indexOf(name)),t=TL.SIGN0+(i>>2),sc=i&3;return tileUV(t,((sc&1)+fu)/2,((sc>>1)+fv)/2);}
+function signUV(name,fu,fv){const i=Math.max(0,SIGNS.indexOf(name)),t=SIGNT[i>>2],sc=i&3;return tileUV(t,((sc&1)+fu)/2,((sc>>1)+fv)/2);}
 
 /* ───────── 텍스처 ───────── */
 function cv(w,h){const c=document.createElement("canvas");c.width=w;c.height=h||w;return [c,c.getContext("2d")];}
@@ -143,9 +144,26 @@ function atlas(S){
   at(TL.SOLAR,()=>{rect(0,0,BAYM,BAYM,"#c6c8ca");for(let r=0;r<6;r++)for(let k=0;k<3;k++){const gd=g.createLinearGradient(PX(k*1.2),PY(r*0.6+0.6),PX(k*1.2+1.2),PY(r*0.6));gd.addColorStop(0,"#3a5278");gd.addColorStop(1,"#1d2b44");
       g.fillStyle=gd;g.fillRect(PX(k*1.2+0.04),PY(r*0.6+0.57),1.12*mx,0.53*mx);}rm(0,0,BAYM,BAYM,30,170);});
   // 동 번호 사인: 칸마다 2 x 2(흰 판 짙은 글자)
-  for(let t=0;t<5;t++)at(TL.SIGN0+t,()=>{for(let s=0;s<4;s++){const i=t*4+s;if(i>=SIGNS.length)continue;const cx=(s&1)*1.8,cy=(s>>1)*1.8;rect(cx,cy,cx+1.8,cy+1.8,"#f3f2ee");
+  for(let t=0;t<SIGNT.length;t++)at(SIGNT[t],()=>{for(let s=0;s<4;s++){const i=t*4+s;if(i>=SIGNS.length)continue;const cx=(s&1)*1.8,cy=(s>>1)*1.8;rect(cx,cy,cx+1.8,cy+1.8,"#f3f2ee");
       g.fillStyle="#30343a";g.textAlign="center";g.textBaseline="middle";const nm=SIGNS[i];g.font=`700 ${(nm.length>2?0.62:0.95)*mx|0}px 'Noto Sans KR',Arial,sans-serif`;g.fillText(nm,PX(cx+0.9),PY(cy+0.88));}rm(0,0,BAYM,BAYM,160,0);});
-  at(TL.RED,()=>{plain("#a5503b",400,0.05);});at(TL.BEIGE,()=>{plain("#d8c6aa",400,0.05);});
+  at(TL.RED,()=>{plain("#a5503b",400,0.05);});
+  // 36 관측 돔: 은색 금속, 가로 이음 띠, 가운데 여닫이 슬릿 두 줄(fu 0.5 근처)
+  at(TL.DOME,()=>{const gd=g.createLinearGradient(PX(0),0,PX(BAYM),0);gd.addColorStop(0,"#c9ced3");gd.addColorStop(0.5,"#eef1f3");gd.addColorStop(1,"#c3c8cd");g.fillStyle=gd;g.fillRect(X0,Y0,TW,TW);
+    g.fillStyle="rgba(90,96,104,0.35)";for(let k=1;k<24;k++)g.fillRect(PX(k*BAYM/24),Y0,1,TW);for(let r=1;r<6;r++)g.fillRect(X0,PY(r*BAYM/6),TW,1.2);
+    rect(BAYM*0.46,0,BAYM*0.475,BAYM,"#7d848c");rect(BAYM*0.525,0,BAYM*0.54,BAYM,"#7d848c");rect(BAYM*0.475,0,BAYM*0.525,BAYM,"#dfe3e6");rm(0,0,BAYM,BAYM,110,70);});
+  // 38, 39 밝은 회색 큰 금속 패널(139, 139-1): 1.2 x 0.9m 판, 드문 창
+  const cpanel=()=>{for(let r=0;r<4;r++)for(let k=0;k<3;k++){const v=0.93+rnd()*0.08;rect(k*1.2,r*0.9,k*1.2+1.2,r*0.9+0.9,`rgb(${206*v|0},${208*v|0},${210*v|0})`);}
+    g.fillStyle="rgba(70,74,80,0.45)";for(let r=0;r<=4;r++)g.fillRect(PX(0),PY(r*0.9),TW,1.2);for(let k=0;k<=3;k++)g.fillRect(PX(k*1.2),PY(BAYM),1.2,TW);grain(300,0.04);rm(0,0,BAYM,BAYM,170,25);};
+  at(TL.CPW,()=>{cpanel();win(1.0,1.2,2.6,2.5,{frame:"#8b9196",mull:1,depth:0.12,g0:"#a7c3cf",g1:"#5f8594",g2:"#36515c"});});
+  at(TL.CPX,cpanel);
+  // 40, 41 테라코타 판 + 흰 가로 띠(69)
+  const terra=()=>{for(let r=0;r<3;r++){const v=0.92+rnd()*0.1;rect(0,r*1.2,BAYM,r*1.2+1.2,`rgb(${196*v|0},${120*v|0},${84*v|0})`);}
+    rect(0,0,BAYM,0.3,"#ece6dc");rect(0,2.4,BAYM,2.6,"#ece6dc");g.fillStyle="rgba(80,40,20,0.35)";for(let k=0;k<=6;k++)g.fillRect(PX(k*0.6),PY(BAYM),1,TW);grain(300,0.05);rm(0,0,BAYM,BAYM,170,0);};
+  at(TL.TERRA,()=>{terra();win(0,1.1,3.6,2.4,{frame:"#e6e3dc",mull:3,depth:0.06});});
+  at(TL.TERRAX,terra);
+  // 42 갈색 벽돌 허리벽 + 짙은 유리 띠(65 교수회관 위층)
+  at(TL.BRG,()=>{bricks(0,BAYM,"#9a8676",[[138,84,62],[124,74,56],[150,94,70]]);rect(0,2.8,BAYM,3.0,"#cfc8be");
+    win(0,1.0,3.6,2.8,{frame:"#3e4246",mull:3,depth:0.05,g0:"#5d6d74",g1:"#2f3c42",g2:"#1c2428",blind:false});rect(0,1.5,BAYM,1.56,"#9aa0a4");});at(TL.BEIGE,()=>{plain("#d8c6aa",400,0.05);});
   return {map:texOf(c,true),rm:texOf(cr,false)};}
 // 밤 발광 마스크: NT 칸 가로 한 줄, 칸 = 한 칸 한 층(uv1 로 반복)
 function nightMask(){const CW=24,[c,g]=cv(CW*NT,CW);g.fillStyle="#000";g.fillRect(0,0,CW*NT,CW);const k=CW/BAYM;
@@ -241,6 +259,14 @@ function rail(A,P,d,y,h,step,t,tint){const Q=offsetPoly(P,d);for(let i=0;i<Q.len
     for(let k=0;k<n;k++){const u=k/n;box(A,[a[0]+(c[0]-a[0])*u,a[1]+(c[1]-a[1])*u],y,0.1,h,0.1,Math.atan2(c[1]-a[1],c[0]-a[0]),t,tint);}}}
 // 돌출 덩어리(계단탑, 끝 날개): 긴 축 좌표 s 중심, 폭 w, 외벽에서 out 만큼 나옴(side = +1/-1 면), 깊이 inD 만큼 안으로 겹침
 function blockPoly(M,s,w,side,out,inD){const t0=side*(M.wid/2-inD),t1=side*(M.wid/2+out);return [M.at(s-w/2,t0),M.at(s+w/2,t0),M.at(s+w/2,t1),M.at(s-w/2,t1)];}
+
+// 반구 돔: 중심 c, 밑 y, 반지름 R. 경도 fu, 위도 fv 로 돔 칸을 감는다
+function dome(A,c,y,R,t,n,m){n=n||28;m=m||8;const V=(i,j)=>{const a=i/n*Math.PI*2,b=j/m*Math.PI/2;const nx=Math.cos(a)*Math.cos(b),ny=Math.sin(b),nz=Math.sin(a)*Math.cos(b);
+    const uv=tileUV(t,i/n,j/m*0.98);return [c[0]+nx*R,y+ny*R,c[1]+nz*R,nx,ny,nz,uv[0],uv[1],(1799*NT+t+0.5)/NT,0.5,1,1,1];};
+  for(let i=0;i<n;i++)for(let j=0;j<m;j++){if(j===m-1)tri(A,V(i,j),V(i+1,j),V(i,m));else quad(A,V(i,j),V(i+1,j),V(i+1,j+1),V(i,j+1));}}
+// 원통 벽(돔 받침): 바깥 면만, 위 테두리 판
+function drum(A,c,y0,y1,R,t,n){n=n||28;const V=(i,y)=>{const a=i/n*Math.PI*2,nx=Math.cos(a),nz=Math.sin(a);const uv=tileUV(t,(i%7)/7,(y-y0)/(y1-y0));const k=0.85+0.15*Math.abs(nx);
+    return [c[0]+nx*R,y,c[1]+nz*R,nx,0,nz,uv[0],uv[1],(1799*NT+t+0.5)/NT,0.5,k,k,k];};for(let i=0;i<n;i++)quad(A,V(i,y0),V(i+1,y0),V(i+1,y1),V(i,y1));}
 
 /* ───────── 동별 설계 ───────── */
 const W1=[1,1,1];
@@ -408,6 +434,54 @@ SPEC["143"]=(A,b,P)=>{const M=frame(P);const ls=lowSide(M);const FH=3.9,nf=5;
   ring(A,P,1.6,r.Y+FH,r.Y+FH+0.6,r.Y+FH+0.6,TL.WHITE,W1,0.05);
   sign(A,"143",M.at(M.len/2-3,ls*(M.wid/2+0.02)),[M.ay[0]*ls,M.ay[1]*ls],YT-2,1.3);
   return {top:YT+0.7,fl:nf,r};};
+
+/* 46동 천문대(자연대 천문관측소): 숲 속 2층 흰 콘크리트 평지붕 건물, 옥상 큰 은색 관측 돔(받침 원통 위)과 작은 돔, 옥상 난간 */
+SPEC["46"]=(A,b,P)=>{const M=frame(P);const ls=lowSide(M);const FH=3.6,nf=2;
+  const r=slab(A,P,{nf,FH,seed:46,M,tile:c=>c.f<=0?TL.STONEW:TL.WBAND});const YT=r.Y+nf*FH;
+  capEave(A,P,YT,0.35,0.55);rail(A,P,0.15,YT+0.55,1.0,1.6,TL.DARK,[1.4,1.4,1.4]);
+  const Rb=Math.min(4.6,M.wid*0.42),Rs=Math.min(2.6,M.wid*0.26);
+  const cb=M.at(M.len/2-Rb-0.8,0),cs=M.at(-M.len/2+Rs+1.2,ls*0.5);
+  drum(A,cb,YT+0.2,YT+2.0,Rb+0.25,TL.WHITE);ring(A,[...Array(20)].map((_,i)=>[cb[0]+Math.cos(i/20*6.283)*(Rb+0.25),cb[1]+Math.sin(i/20*6.283)*(Rb+0.25)]),0.25,YT+2.0,YT+2.25,YT+2.25,TL.WHITE,W1,0.05);
+  dome(A,cb,YT+2.25,Rb,TL.DOME);
+  drum(A,cs,YT+0.2,YT+1.2,Rs+0.15,TL.WHITE,20);dome(A,cs,YT+1.2,Rs,TL.DOME,20,6);
+  box(A,M.at(-M.len*0.05,-ls*1.5),YT+0.25,4,2.6,3,M.ry,TL.WHITE);
+  sign(A,"46",M.at(-M.len/2+1.5,ls*(M.wid/2+0.02)),[M.ay[0]*ls,M.ay[1]*ls],YT-1.4,1.0);
+  return {top:YT+2.25+Rb,fl:nf,r};};
+/* 65동 교수회관: 아래층 거친 회색 석재 + 위 2개 층 갈색 벽돌 허리벽과 짙은 유리 띠, 위층 내민 처마 */
+SPEC["65"]=(A,b,P)=>{const M=frame(P);const ls=lowSide(M);const FH=3.6,nf=3;
+  const r=slab(A,P,{nf,FH,seed:65,M,tile:c=>c.f<=0?TL.STONEW:TL.BRG});const YT=r.Y+nf*FH;
+  ring(A,P,0.6,r.Y+FH-0.1,r.Y+FH+0.25,r.Y+FH+0.25,TL.DARK,[1.2,1.2,1.2],0.05);capEave(A,P,YT,0.8,0.7);
+  sign(A,"65",M.at(M.len/2-2,ls*(M.wid/2+0.02)),[M.ay[0]*ls,M.ay[1]*ls],r.Y+1.2,1.0);
+  return {top:YT+0.7,fl:nf,r};};
+/* 66동 학군단: 짙은 붉은 벽돌 3층 상자, 가운데 흰 판 캐노피 두 장(2층 발코니 난간)과 흰 기둥 두 개, 유리문 */
+SPEC["66"]=(A,b,P)=>{const M=frame(P);const ls=lowSide(M);const FH=3.7,nf=3;const tn=[0.86,0.82,0.8];
+  const r=slab(A,P,{nf,FH,seed:66,M,tint:tn,tile:c=>{if(c.side===ls&&c.e.L>12&&Math.abs(c.s)<3.2)return c.f===0?TL.GLASS:TL.RBW;if(c.e.L>12&&c.k%3===1&&c.f>=0)return TL.RB;return TL.RBX;}});
+  const YT=r.Y+nf*FH;capParapet(A,P,YT,0.8,TL.RBX,tn,TL.WHITE);
+  const o=ls*(M.wid/2+1.4);box(A,M.at(0,o),r.Y+FH-0.2,7.2,0.35,2.8,M.ry,TL.WHITE);box(A,M.at(0,o),r.Y+2*FH+0.2,7.6,0.45,2.8,M.ry,TL.WHITE);
+  for(const ds of [-3.1,3.1]){const q=M.at(ds,ls*(M.wid/2+2.5));box(A,q,gh(q[0],q[1])-0.2,0.35,r.Y+FH-gh(q[0],q[1])+0.2,0.35,M.ry,TL.WHITE);}
+  bar(A,M.at(-3.5,ls*(M.wid/2+2.7)),M.at(3.5,ls*(M.wid/2+2.7)),r.Y+FH+0.15,0.05,0.9,TL.DARK,[1.4,1.4,1.4]);
+  steps(A,M,0,ls,5,r.Y,3);sign(A,"66",M.at(M.len/2-1.6,ls*(M.wid/2+0.02)),[M.ay[0]*ls,M.ay[1]*ls],YT-1.4,1.0);
+  return {top:YT+0.95,fl:nf,r};};
+/* 69동 실험동물자원관리원: 테라코타 판과 흰 가로 띠 6층, 긴 면 가운데 녹색 유리 계단실, 위 흰 처마 */
+SPEC["69"]=(A,b,P)=>{const M=frame(P);const ls=lowSide(M);const FH=3.7,nf=6;
+  const r=slab(A,P,{nf,FH,seed:69,M,tile:c=>{if(c.e.L>14&&Math.abs(c.s-M.len*0.15)<2.4&&c.side===ls)return TL.GLC;if(c.e.L<10)return TL.TERRAX;return c.k%4===3?TL.TERRAX:TL.TERRA;}});
+  const YT=r.Y+nf*FH;capEave(A,P,YT,0.7,0.7);
+  sign(A,"69",M.at(M.len/2-1.8,ls*(M.wid/2+0.02)),[M.ay[0]*ls,M.ay[1]*ls],YT-1.5,1.1);penthouse(A,M,-M.len*0.2,0,YT+0.25,6,3,5,TL.TERRAX);
+  return {top:YT+0.7,fl:nf,r};};
+/* 139동 공동기기원: 밝은 회색 금속 패널 4층, 드문 창, 모서리 유리 계단탑(지붕 위로 솟음), 안테나 */
+SPEC["139"]=(A,b,P)=>{const M=frame(P);const ls=lowSide(M);const FH=3.8,nf=4;
+  const r=slab(A,P,{nf,FH,seed:139,M,tile:c=>c.f<0?TL.CPX:(c.k%2?TL.CPW:TL.CPX)});const YT=r.Y+nf*FH;capParapet(A,P,YT,0.6,TL.CPX,W1,TL.CPX);
+  const TP=blockPoly(M,-M.len/2+4,5,ls,1.2,1.5);walls(A,TP,{Y0:r.Y,FH,fmin:r.fmin,f1:nf+1,tile:()=>TL.GLC,seed:1391},null);ring(A,TP,0.1,YT+FH,YT+FH+0.6,YT+FH,TL.CPX,W1,0.2);roof(A,TP,YT+FH,TL.ROOF);
+  box(A,M.at(-M.len/2+4,ls*(M.wid/2+0.6)),YT+FH+0.6,0.12,5,0.12,M.ry,TL.DARK,[1.3,1.3,1.3]);
+  sign(A,"139",M.at(-M.len/2+8,ls*(M.wid/2+0.02)),[M.ay[0]*ls,M.ay[1]*ls],YT-1.5,1.1);
+  return {top:YT+FH+0.6,fl:nf,r};};
+/* 139-1동 기초과학공동기기원: 밝은 회색 금속 패널 3층 상자, 한쪽 끝 유리 로비와 짙은 처마, 옥상 안테나 */
+SPEC["139-1"]=(A,b,P)=>{const M=frame(P);const ls=lowSide(M);const FH=3.9,nf=3;
+  const r=slab(A,P,{nf,FH,seed:1391,M,tile:c=>{if(c.f===0&&c.s>M.len*0.25)return TL.GLASS;return c.f<0?TL.CPX:(c.k%3===1?TL.CPW:TL.CPX);}});const YT=r.Y+nf*FH;capParapet(A,P,YT,0.5,TL.CPX,W1,TL.CPX);
+  const q=M.at(M.len*0.37,ls*(M.wid/2+1.3));box(A,q,r.Y+3.6,M.len*0.27,0.4,2.8,M.ry,TL.DARK,[1.2,1.2,1.2]);
+  box(A,M.at(-M.len/2+2,0),YT+0.5,0.1,4,0.1,M.ry,TL.DARK);
+  sign(A,"139-1",M.at(M.len/2-2.5,ls*(M.wid/2+0.02)),[M.ay[0]*ls,M.ay[1]*ls],YT-1.6,1.2);
+  return {top:YT+0.65,fl:nf,r};};
 
 /* ───────── b.mesh 바꿔 끼우기 ───────── */
 function useMesh(b,geo,mat){if(b.bldGeo){try{b.bldGeo.near&&b.bldGeo.near.dispose();b.bldGeo.far&&b.bldGeo.far.dispose();}catch(e){}b.bldGeo=null;}

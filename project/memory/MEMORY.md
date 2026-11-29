@@ -33,7 +33,7 @@
 - 성능 예산(2026-11-29 사용자): 그래픽은 실제처럼, 단 무거워지지 않게·많은 사람이 끊김 없이. 휴대폰 30fps/데스크톱 60fps, 텍스처 ≤1024 JPEG·지연 로드, 그리기 호출 늘리지 않기(병합·인스턴싱·LOD), 후처리는 높음에서만. 자세한 규칙은 CLAUDE.md.
 - [gwanak-explore](gwanak-explore.md) — 탐험 모듈 explore.js: 안개 지도·전망·시간의 조각·해태 물길·보물 쪽지·놀이, 다른 모듈과 안 겹치게 나눈 기준
 - 위키(2026-11-29): `wiki/`(뷰어 index.html + pages/*.md + pages/index.json 목차) → https://yj-yu.github.io/gwanak-rpg/wiki/ . 콘텐츠마다 '플레이 방법/시스템 규칙/기획 의도/남은 일', 운영자 매뉴얼 admin.md(키 원문 금지), 개발자 가이드 dev.md, changelog.md. 기능을 바꾸면 해당 페이지도 갱신.
-- [gwanak-wild](gwanak-wild.md) — 야생의 관악 wild.js: 조우 굴림·기싸움·도감 21종, 귀찮지 않게 하는 규칙, 상대 추가법, 테스트용 고리
+- [gwanak-wild](gwanak-wild.md): 야생의 관악 wild.js. 3D 조우와 기싸움, 도감 48종(요정 14종, 수수께끼, 전설 연동), 레벨 난이도, 역할별 기술, 테스트용 고리
 - [gwanak-debug-sweep](gwanak-debug-sweep.md) — 주기적 디버깅: tests/sweep.js 정기 점검, BUGS.md 절차, 날마다 도는 예약 작업
 - [gwanak-quest-nav](gwanak-quest-nav.md) — 퀘스트 길찾기 quest-nav.js: 추적기·바닥 경로·자동 이동(G)·걷기/셔틀/택시 비교·지도 웨이포인트, window.QuestNav.register로 목표 넣기
 - [gwanak-roads](gwanak-roads.md) — 도로·보도 roads.js: OSM 차선 수 폭 아스팔트·차선, 연석 인도·둥근 모서리·경사로, 횡단보도·보행 신호, NPC 인도 보행 그래프, window.Roads(laneOffset·offsetPath), ?roads=0

@@ -54,7 +54,9 @@ const fire = (k, v) => { for (const f of (L[k] || [])) try { f(v); } catch (e) {
 const placeCache = new Map();
 function centroid(p) { let x = 0, z = 0; for (const q of p) { x += q[0]; z += q[1]; } return [x / p.length, z / p.length]; }
 function place(name) {
-  if (!name) return null; if (placeCache.has(name)) return placeCache.get(name);
+  if (!name) return null;
+  if (name === "관악산") { const t = window.ASSETS && ASSETS.spots && ASSETS.spots.trail; return t && t[0] ? [t[0][0], t[0][1]] : null; }   // 등산로 입구(assets.js가 놓은 표지 자리, 준비 전이면 아직 없음)
+  if (placeCache.has(name)) return placeCache.get(name);
   let r = null; const s = String(name);
   const door = b => { const n = b.door != null && G.NODES[b.door]; return n ? [n[0], n[1]] : [b.c[0], b.c[1]]; };
   const fixed = { "중앙도서관": G.LIB, "학생회관": G.SU, "행정관": G.ADMIN };
@@ -105,7 +107,7 @@ function defaultSched(c) {
     case "prof": return [{ h: 9, m: 0, b: LAB, what: "연구" }, { h: 11, m: 0, b: L1, what: "강의" }, { h: 12, m: 10, b: FOOD, what: "점심" }, { h: 14, m: 0, b: LAB, what: "면담" }, { h: 17, m: 0, b: "행정관", what: "회의" }, { h: 19, m: 0, b: "정문", what: "퇴근" }];
     case "grad": return [{ h: 10, m: 0, b: LAB, what: "실험" }, { h: 12, m: 30, b: FOOD, what: "점심" }, { h: 13, m: 30, b: LAB, what: "논문" }, { h: 18, m: 30, b: "학생회관", what: "저녁" }, { h: 19, m: 30, b: LAB, what: "야간 실험" }, { h: 23, m: 30, b: DORM, what: "귀가" }];
     case "staff": return [{ h: 8, m: 40, b: "행정관", what: "근무" }, { h: 12, m: 0, b: FOOD, what: "점심" }, { h: 13, m: 0, b: "행정관", what: "민원 처리" }, { h: 18, m: 0, b: "정문", what: "퇴근" }];
-    case "hiker": return [{ h: 7, m: 0, b: "정문", what: "출발" }, { h: 8, m: 0, b: "버들골", what: "쉬는 중" }, { h: 10, m: 30, b: "공대폭포", what: "등산" }, { h: 13, m: 0, b: "학생회관", what: "학식" }, { h: 15, m: 0, b: "정문", what: "하산" }];
+    case "hiker": return [{ h: 7, m: 0, b: "정문", what: "출발" }, { h: 8, m: 0, b: "버들골", what: "쉬는 중" }, { h: 10, m: 0, b: "공대폭포", what: "등산" }, { h: 11, m: 0, b: "관악산", what: "등산" }, { h: 13, m: 0, b: "학생회관", what: "학식" }, { h: 15, m: 0, b: "정문", what: "하산" }];
     case "cat": return [{ h: 7, m: 0, b: "자하연", what: "산책" }, { h: 11, m: 0, b: FOOD, what: "밥 기다림" }, { h: 14, m: 0, b: "버들골", what: "낮잠" }, { h: 19, m: 0, b: "중앙도서관", what: "순찰" }];
     case "cook": return [{ h: 7, m: 30, b: FOOD, what: "아침 준비" }, { h: 11, m: 0, b: FOOD, what: "배식" }, { h: 15, m: 0, b: "자하연", what: "휴식" }, { h: 16, m: 30, b: FOOD, what: "저녁 배식" }, { h: 20, m: 0, b: "정문", what: "퇴근" }];
     case "rider": return [{ h: 11, m: 30, b: "정문", what: "점심 배달" }, { h: 14, m: 0, b: "학생회관", what: "콜 대기" }, { h: 18, m: 0, b: "정문", what: "저녁 배달" }, { h: 22, m: 0, b: LAB, what: "야식 배달" }];
@@ -265,9 +267,10 @@ function handle(m) {
       total = m.total; board = m.top || []; boss = m.boss; meetup = m.meetup; myCh = m.ch || 1; chans = m.chans || []; setNotice(m.notice); lastP = null; sentMv = 0;
       if (m.you) { if (m.you.presOk) presOk = true; blocks = new Set(m.you.blocks || []); for (const id of ST.muted) if (!blocks.has(id)) { blocks.add(id); send({ t: "block", id }); } ST.muted = []; saveST(); }
       for (const c of m.chars || []) upsert(c);
+      ghostSync(m.chars || []);
       for (const x of m.chat || []) if (!chatLog.some(y => !y.sys && y.id === x.id && y.at === x.at)) pushChat(x, true);
       prune();
-      if (m.you) { me = m.you; removeAv(me.id); remember(me); setStatus("online"); afterLogin(m); }
+      if (m.you) { me = m.you; removeAv(me.id); remember(me); setStatus("online"); afterLogin(m); ghostFlush(); }
       else { me = null; setStatus("guest"); if (!ST.dismissed) lobbyWhenReady(); }
       fire("players", players()); fire("board", board); fire("channels", { ch: myCh, list: chans }); renderEvent(); break;
     }
@@ -308,7 +311,7 @@ function handle(m) {
     case "renamed": me = { ...me, ...m.you }; ST.name = me.name; remember(me); G.toast(`이름을 '${me.name}'(으)로 바꿨어요`); if (!lob.hidden) lobbyMe(); break;
     case "sidSet": me = { ...me, ...m.you }; remember(me); G.toast(`${sidLabel(me)}을 ${me.sid}(으)로 바꿨어요`); if (!lob.hidden) lobbyMe(); break;
     case "deleted": { const id = me && me.id; delete ST.tok; ST.chars = (ST.chars || []).filter(x => x.id !== id); ST.dismissed = 0; saveST(); G.toast(m.msg || "캐릭터를 지웠어요"); setTimeout(() => location.reload(), 1200); break; }
-    case "gone": removeAv(m.id); fire("players", players()); break;
+    case "gone": removeAv(m.id); ghostForget(m.id); fire("players", players()); break;
     case "chans": chans = m.list || chans; fire("channels", { ch: myCh, list: chans }); if (!lob.hidden && me) lobbyMe(); break;
   }
 }
@@ -498,9 +501,9 @@ async function presidentAuth(key) {
     const h = [...new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: te.encode(P.salt), iterations: P.it }, k, 256))].map(b => b.toString(16).padStart(2, "0")).join("");
     presOk = h === P.h; return { ok: presOk, msg: presOk ? "총장 권한이 확인됐어요." : "총장 비밀번호가 맞지 않아요." }; } catch (e) { return { ok: false, msg: "이 브라우저에서는 확인할 수 없어요(https 필요)." }; }
 }
-function block(id, on) { if (!me) return; if (on === false) blocks.delete(id); else blocks.add(id); send({ t: "block", id, on: on !== false }); nearKey = ""; }
+function block(id, on) { if (!me) { if (on === false) blocks.delete(id); else blocks.add(id); ST.muted = [...blocks]; saveST(); nearKey = ""; return; } if (on === false) blocks.delete(id); else blocks.add(id); send({ t: "block", id, on: on !== false }); nearKey = ""; }
 const REASONS = [["abuse", "욕설, 괴롭힘"], ["spam", "도배"], ["name", "불쾌한 이름"], ["cheat", "부정행위"], ["privacy", "개인정보 노출"], ["etc", "기타"]];
-function report(id, why, m) { if (!me) return; send({ t: "report", id, why: why || "etc", m: m || "" }); }
+function report(id, why, m) { if (!me) { sendQ({ t: "report", id, why: why || "etc", m: m || "" }); return; } send({ t: "report", id, why: why || "etc", m: m || "" }); }
 function reportForm(host, id, name) {
   host.innerHTML = `<select id="net-repwhy" aria-label="신고 이유">${REASONS.map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select><input id="net-repmsg" maxlength="120" placeholder="자세히 (선택)" style="flex:1;min-width:0;border-radius:9px;border:1px solid #ffffff33;background:#101921;color:#f3ecd9;padding:5px 8px;font:inherit"><button type="button" data-k="repgo">🚩 신고</button>`;
   host.querySelector("[data-k=repgo]").onclick = ev => { ev.stopPropagation(); report(id, $("net-repwhy").value, $("net-repmsg").value); nearKey = ""; };
@@ -621,7 +624,7 @@ css.textContent = `
 #net-input select,#net-input button,.net-emote button,#net-near button,#net-event button{border-radius:9px;border:1px solid #ffffff2a;background:rgba(27,39,51,.85);color:#f3ecd9;padding:5px 8px;font:inherit;cursor:pointer}
 .net-emote{display:flex;gap:3px;margin-top:4px;flex-wrap:wrap}.net-emote button{padding:3px 6px;font-size:16px}
 #net-near{margin-top:6px;background:rgba(27,39,51,.82);border-radius:12px;padding:7px 9px}#net-near[hidden]{display:none}
-#net-near .who{font-weight:600}#net-near .row{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
+#net-near .who{font-weight:600}#net-near .say{margin-top:3px;font-style:italic;color:#ffe6a8}#net-near .say::before{content:"“"}#net-near .say::after{content:"”"}#net-near .priv{opacity:.7;margin-top:2px}#net-near .row{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
 #net-event{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:31;background:rgba(27,39,51,.85);color:#f3ecd9;border-radius:12px;padding:6px 12px;font:13px 'IBM Plex Sans KR',system-ui,sans-serif;display:flex;gap:8px;align-items:center;max-width:calc(100vw - 24px)}
 #net-event[hidden]{display:none}#net-event .bar{width:110px;height:8px;border-radius:5px;background:#ffffff22;overflow:hidden}#net-event .bar i{display:block;height:100%;background:#e5534b}
 #net-lobby{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(10,16,22,.55)}#net-lobby[hidden]{display:none}
@@ -906,7 +909,7 @@ function recoveryCard(first) {
 let nearOnline = null, nearOff = null, nearKey = "";
 const metToday = new Map();
 function nearPanel() {
-  const el = $("net-near"); if (!me) { el.hidden = true; return; }
+  const el = $("net-near"); if (!me && !ghostSolo) { el.hidden = true; return; }
   let best = null, bd = 6;
   for (const a of AV.values()) { if (!a.root.visible) continue; const d = Math.hypot(a.x - G.P.x, a.z - G.P.z); if (d < bd) { bd = d; best = a; } }
   const key = best ? best.id + (best.c.online ? "1" : "0") : "";
@@ -914,8 +917,9 @@ function nearPanel() {
   if (!best) { el.hidden = true; return; }
   const c = best.c, where = (G.nearbyBuilding && (G.nearbyBuilding(40) || {}).label) || "캠퍼스";
   if (!c.online) {
-    const k = c.id; if (!metToday.has(k) || Date.now() - metToday.get(k) > 20 * 60e3) { metToday.set(k, Date.now()); send({ t: "meet", id: c.id, where }); }
-    el.innerHTML = `<div class="who">💤 ${E(dname(c))} <small>${E(c.roleName || ROLE_NAME[c.role] || "")} Lv ${E(c.lv || 1)}</small></div><div>${E(best.st ? best.st.what : "부재중")}, 주인은 지금 접속해 있지 않아요</div>
+    const k = c.id; if (me && (!metToday.has(k) || Date.now() - metToday.get(k) > 20 * 60e3)) { metToday.set(k, Date.now()); send({ t: "meet", id: c.id, where }); }
+    const line = CR() && CR().ghostLine ? CR().ghostLine(c) : "";
+    el.innerHTML = `<div class="who">💤 ${E(dname(c))} <small>${E(c.roleName || ROLE_NAME[c.role] || "")} Lv ${E(c.lv || 1)}${c.title ? ", " + E(c.title) : ""}</small></div><div>${E(best.st ? best.st.what : "부재중")}, 주인은 지금 접속해 있지 않아요</div>${line ? `<div class="say">${E(line)}</div>` : ""}<div class="priv"><small>${E(GH_PRIV)}</small></div>
 <div class="row"><button type="button" data-k="hi">👋 인사</button><button type="button" data-k="note">✉️ 쪽지</button><button type="button" data-k="like">♥ 하트</button><button type="button" data-k="more" aria-label="더 보기">⋯</button></div>`;
   } else {
     el.innerHTML = `<div class="who">● ${E(dname(c))} <small>${E(c.roleName || ROLE_NAME[c.role] || "")} Lv ${E(c.lv || 1)}${c.title ? ", " + E(c.title) : ""}</small></div>
@@ -923,10 +927,10 @@ function nearPanel() {
   }
   el.hidden = false;
   el.onclick = e => { const b = e.target.closest("button[data-k]"); if (!b) return; const k = b.dataset.k;
-    if (k === "hi") { send({ t: "like", hi: 1, id: c.id, where }); bubble(best, "👋", 2); showMyBubble("👋 안녕!"); }
-    else if (k === "like") send({ t: "like", id: c.id, where });
+    if (k === "hi") { sendQ({ t: "like", hi: 1, id: c.id, where }); bubble(best, "👋", 2); showMyBubble("👋 안녕!"); }
+    else if (k === "like") sendQ({ t: "like", id: c.id, where });
     else if (k === "note") { const row = b.parentNode; row.innerHTML = `<input id="net-note" maxlength="80" placeholder="쪽지 (80자)" style="flex:1;min-width:0;border-radius:9px;border:1px solid #ffffff33;background:#101921;color:#f3ecd9;padding:5px 8px;font:inherit"><button type="button" data-k="notego">남기기</button>`; const i = $("net-note"); i.focus(); i.onkeydown = ev => { if (ev.key === "Enter") row.querySelector("[data-k=notego]").click(); }; }
-    else if (k === "notego") { const i = $("net-note"); if (i && i.value.trim()) send({ t: "note", id: c.id, m: i.value.trim(), where }); nearKey = ""; }
+    else if (k === "notego") { const i = $("net-note"); if (i && i.value.trim()) sendQ({ t: "note", id: c.id, m: i.value.trim(), where }); nearKey = ""; }
     else if (k === "hf") emote("🙌", c.id);
     else if (k === "wave") emote("👋", c.id);
     else if (k === "more") { b.parentNode.innerHTML = `<button type="button" data-k="block">🚫 차단</button><button type="button" data-k="report">🚩 신고</button><button type="button" data-k="back">↩</button>`; }
@@ -934,6 +938,45 @@ function nearPanel() {
     else if (k === "report") reportForm(b.parentNode, c.id, c.name);
     else if (k === "back") nearKey = "";
   };
+}
+
+/* ───────── 분신: 마지막으로 받은 캐릭터 목록을 이 기기에 두고, 혼자 하기에서도 걷게 한다 ─────────
+   - 함께하기로 접속할 때 서버가 주는 최근 캐릭터 목록(서버가 이미 정지 캐릭터를 뺀다)을 gwanak.net.ghosts에 줄여 담는다(학번은 담지 않는다).
+     키에 net이 들어 있어 서버 세이브 묶음(lsBundle)에는 실리지 않는다.
+   - 혼자 하기(또는 아직 연결 전)에는 이 목록을 부재중 캐릭터로 올린다. 위치는 일정과 시각으로 정해지는 가상 위치라 실제 위치가 아니다.
+   - 내 캐릭터, 차단한 사람은 빼고, 서버가 '사라짐(gone)'을 알려 준 캐릭터는 지운다. 연결되면 서버 목록에 없는 옛 캐시는 내린다.
+   - 혼자 하기에서 남긴 인사, 하트, 쪽지, 신고는 기다렸다가 다음에 함께하기로 들어오면 보낸다(최대 20개). */
+const GH_KEY = "gwanak.net.ghosts", GQ_KEY = "gwanak.net.ghostq", CR = () => window.Crowd || null, LODS = [];
+const IL = { L: (k, e) => window.I18N && I18N.L ? I18N.L(k, e) : k };
+const GH_PRIV = IL.L("가상 일정을 따라 걷는 분신이에요. 실제 위치가 아니에요.", "A stand-in walking a made-up schedule, not where they really are.");
+let ghostSolo = false;
+function ghostSync(list) {
+  const mine = new Set((ST.chars || []).map(x => x.id)); if (ST.cur) mine.add(ST.cur);
+  const keep = list.filter(c => c && c.id && !mine.has(c.id)).slice(0, 120).map(c => ({ id: c.id, name: c.name, tag: c.tag, dup: c.dup, role: c.role, roleName: c.roleName, lv: c.lv, title: c.title, look: c.look, sched: c.sched, lastSeen: c.lastSeen }));
+  try { localStorage.setItem(GH_KEY, JSON.stringify({ at: Date.now(), list: keep })); } catch (e) {}
+  const ids = new Set(list.map(c => c && c.id));
+  for (const a of [...AV.values()]) if (a.c._cached && !ids.has(a.id)) removeAv(a.id);
+  for (const a of AV.values()) if (ids.has(a.id)) a.c._cached = false;
+  ghostSolo = false;
+}
+function ghostLoad() {
+  if (QS.get("ghosts") === "0") return;
+  let o = null; try { o = JSON.parse(localStorage.getItem(GH_KEY) || "null"); } catch (e) {}
+  if (!o || !Array.isArray(o.list) || !o.list.length) return;
+  const mine = new Set((ST.chars || []).map(x => x.id)); if (ST.cur) mine.add(ST.cur);
+  for (const c of o.list) { if (!c || !c.id || mine.has(c.id) || isBlocked(c.id) || AV.has(c.id)) continue; const a = upsert({ ...c, online: false, _cached: true }); if (a) a.c._cached = true; }
+  ghostSolo = !me; fire("players", players());
+}
+function ghostForget(id) { try { const o = JSON.parse(localStorage.getItem(GH_KEY) || "null"); if (o && o.list) { o.list = o.list.filter(c => c.id !== id); localStorage.setItem(GH_KEY, JSON.stringify(o)); } } catch (e) {} }
+function sendQ(o) {
+  if (me && send(o)) return true;
+  let q = []; try { q = JSON.parse(localStorage.getItem(GQ_KEY) || "[]") || []; } catch (e) {}
+  q.push(o); q = q.slice(-20); try { localStorage.setItem(GQ_KEY, JSON.stringify(q)); } catch (e) {}
+  G.toast(IL.L("함께하기로 접속하면 전해져요", "It will be delivered when you join Together mode")); return false;
+}
+function ghostFlush() {
+  let q = []; try { q = JSON.parse(localStorage.getItem(GQ_KEY) || "[]") || []; localStorage.removeItem(GQ_KEY); } catch (e) {}
+  q.filter(o => o && /^(like|note|report)$/.test(o.t)).slice(0, 20).forEach((o, i) => setTimeout(() => send(o), 1500 + i * 700));
 }
 
 /* ───────── 매 프레임 ───────── */
@@ -979,14 +1022,17 @@ function loop(now) {
   // 보이는 아바타 고르기: 접속자 전부 + 부재중 가까운 40명
   if (slow <= 0) {
     slow = 0.4;
-    const offs = [], ons = [], wm = worldMin();
+    const offs = [], ons = [], wm = ghostSolo && !clockOn ? G.t : worldMin();   // 혼자 하기의 분신은 내 게임 시계를 따른다(화면 시각과 일정이 맞게)
     for (const a of AV.values()) {
       if (!a.c.online) { a.st = offlineState(a.c, wm); a.tx = a.st.x; a.tz = a.st.z; a.mv = a.st.mv; const d = Math.hypot(a.tx - P.x, a.tz - P.z); a.dist = d; offs.push(a); if (Math.abs(a.x - a.tx) + Math.abs(a.z - a.tz) > 60) { a.x = a.tx; a.z = a.tz; } }
-      else { a.st = null; a.dist = Math.hypot(a.x - P.x, a.z - P.z); a.root.visible = false; if (!a.c.inside && a.dist < 320 && (a.c.ch || myCh) === myCh && !isBlocked(a.id)) ons.push(a); }
+      else { a.st = null; a.lod = false; a.dist = Math.hypot(a.x - P.x, a.z - P.z); a.root.visible = false; if (!a.c.inside && a.dist < 320 && (a.c.ch || myCh) === myCh && !isBlocked(a.id)) ons.push(a); }
     }
     // 그리는 수를 묶는다: 접속자는 가까운 60명, 부재중은 가까운 40명. 이름표는 보이는 사람 것만 만든다(안 보이는 수백 명 것까지 만들지 않는다)
     ons.sort((p, q) => p.dist - q.dist); ons.forEach((a, i) => { a.root.visible = i < 60; if (a.root.visible) setLabel(a); });
-    offs.sort((p, q) => p.dist - q.dist); offs.forEach((a, i) => { a.root.visible = i < 40 && a.dist < 300 && !isBlocked(a.id); if (a.root.visible) setLabel(a); });
+    // 부재중(분신): 가까운 몇 명만 꾸미기 전체 모습과 이름표, 그 밖은 crowd.js가 인스턴스 메시로 옷 색만 싸게 그린다(Crowd.ghostCaps)
+    const GC = CR() ? CR().ghostCaps() : { full: 40, fullR: 300, lod: 0, r: 300 }, NH = window.ASSETS && window.ASSETS.NONHUMAN;
+    offs.sort((p, q) => p.dist - q.dist); offs.forEach((a, i) => { const ok = i < GC.full + GC.lod && a.dist < GC.r && !isBlocked(a.id), full = ok && i < GC.full && a.dist < GC.fullR;
+      a.root.visible = full; a.lod = ok && !full && !(NH && NH[a.c.role]); if (full) setLabel(a); });
     nearPanel(); renderEvent();
     if (clockOn && now - clockT > 2000) { clockT = now; clockSync(); }
   }
@@ -1004,8 +1050,9 @@ function loop(now) {
   if (me && welcomed && gpsHidden()) { if (!gpsTold) { gpsTold = true; G.toast("📍 실제 위치 연동 중에는 내 위치를 다른 사람에게 보내지 않아요. 바꾸려면 🌐 로비에서"); } 
     if (sentMv > 0 && lastP) { sentMv = 0; lastSendP = now; lastP = { ...lastP, mv: 0, vx: 0, vz: 0, t: now }; send({ t: "p", x: Math.round(lastP.x * 10) / 10, z: Math.round(lastP.z * 10) / 10, y: Math.round(lastP.yaw * 100) / 100, mv: 0, in: lastP.in, r: 0 }); } }   // 걷던 모습으로 남지 않게 "멈췄다"만 한 번
   else if (me && welcomed) sendPos(now, dt, P);
+  LODS.length = 0;
   for (const a of AV.values()) {
-    if (!a.root.visible) continue;
+    if (!a.root.visible && !a.lod) continue;
     const k = Math.min(1, dt * (a.c.online ? 8 : 3)), ox = a.x, oz = a.z;
     // 접속자가 걷는 중이면 받은 속도로 앞을 내다본 자리를 따라간다(최대 1초, 1초 넘게 소식이 없으면 받은 자리에 선다)
     let gx = a.tx, gz = a.tz;
@@ -1014,12 +1061,14 @@ function loop(now) {
     a.x += (gx - a.x) * k; a.z += (gz - a.z) * k;
     const sp = Math.hypot(a.x - ox, a.z - oz);
     if (sp > 0.004) a.yaw = Math.atan2(a.x - ox, a.z - oz); else if (a.c.online) a.yaw = a.ty || a.yaw;
+    if (!a.root.visible) { LODS.push(a); continue; }   // 먼 분신: 자리만 계산해서 crowd.js에 넘긴다
     const bob = (a.r >= 2) ? 0 : (a.mv || sp > 0.01) ? Math.abs(Math.sin(now / 130 + a.id.length)) * 0.12 : 0;
     a.root.position.set(a.x, G.hAt(a.x, a.z) + bob, a.z); a.body.rotation.y = a.yaw;
     if (a.st && a.st.sleep) a.body.rotation.z = 0;
     if (window.Vehicles && Vehicles.avatar && (a.r || a.c.online)) { try { Vehicles.avatar(a, dt); } catch (e) {} }   // 다른 사람의 탈것 모습
     if (a.bub) { a.bubT -= dt; if (a.bubT <= 0) { a.root.remove(a.bub); a.bub = null; } }
   }
+  if (CR()) CR().setGhosts(LODS);
   if (myBub) { myBubT -= dt; if (myBubT <= 0) { G.P.obj.remove(myBub); myBub = null; } }
   // 공동 보스 모형
   if (boss && boss.hp > 0) {
@@ -1075,6 +1124,6 @@ applyPending();
 renderChip();
 requestAnimationFrame(loop);
 // 모드를 고른 뒤에 시작한다: 함께하기면 공동 시계를 켜고 서버에 붙는다. 혼자 하기면 아무것도 하지 않는다.
-const startNet = () => { if (!window.GwanakMode || window.GwanakMode.isMulti()) { if (window.GwanakMode) clockStart(); setTimeout(connect, 600); } else setStatus("off"); };
+const startNet = () => { ghostLoad(); if (!window.GwanakMode || window.GwanakMode.isMulti()) { if (window.GwanakMode) clockStart(); setTimeout(connect, 600); } else setStatus("off"); };
 if (window.GwanakMode) window.GwanakMode.ready.then(startNet); else startNet();
 })(0);

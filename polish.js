@@ -3,7 +3,8 @@
       화면 높이 비율 상한으로 묶는다. 렌더 직전(onBeforeRender)에만 계산 → 보이는 것만, 그리기 호출 증가 없음.
       - 건물 이름: 다른 건물 뒤에 있으면 가려지게(depthTest) — 행정관 앞에서 도서관·관정관 이름이 벽 위에 겹치던 것.
       - 내 이름표: 화면 높이 3.2% 이하, 카메라가 아주 가까우면 흐리게.
-   2) 휴대폰(≤760px): 접힌 목표 추적기는 목표 한 줄만(이동 수단 비교·셔틀 안내는 펼치면), 스탬프 카드는 설명 없이 작게.
+   2) 휴대폰(≤760px): 접힌 목표 추적기는 목표 한 줄만(이동 수단 비교·셔틀 안내는 펼치면), 스탬프 카드는 설명 없이 작게·신호 칩 위로,
+      접힌 상태판의 빠른 버튼은 두 줄 대신 옆으로 넘기는 한 줄.
    끄기: ?polish=0 */
 (function(){"use strict";
 if(/[?&]polish=0/.test(location.search))return;
@@ -30,6 +31,10 @@ function css(){const st=document.createElement("style");st.id="polish-css";st.te
  #tour-stamp .ts-seal b{font-size:11px}#tour-stamp .ts-seal em{display:none}
  #tour-stamp .ts-txt>span{display:none}
  #tour-stamp .ts-txt b{font-size:15px}
+ #tour-stamp{bottom:calc(200px + env(safe-area-inset-bottom,0px))}
+ body:not(.ui-menu) #hud.ui-folded .ui-quick{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+ body:not(.ui-menu) #hud.ui-folded .ui-quick::-webkit-scrollbar{display:none}
+ body:not(.ui-menu) #hud.ui-folded .ui-quick button{flex:0 0 auto;white-space:nowrap}
 }`;document.head.appendChild(st);}
 function boot(){G=window.__g;T=window.THREE;if(!G||!T||!G.NAMED||!G.P||!G.P.obj)return setTimeout(boot,300);
   V=new T.Vector3();WS=new T.Vector3();

@@ -9,3 +9,12 @@
 - models/hf/gate.json: 정문 사진(CC0, H. Y. Shin 000) → GPT Image 2.6 정리 렌더 → Meshy 7 image-to-3D (1만 삼각형)
 - models/hf/bus.json, cat.json: GPT Image 2.6 → Meshy 7 image-to-3D
 변환: gltf-transform (텍스처 1024/512 JPEG, quantize) → glTF JSON(base64 내장).
+
+# buildings.js 랜드마크 외벽 (2026-11-29, 건물 그래픽 스레드)
+파일 없이 코드(캔버스)로 그리는 절차 텍스처. 색·창 배치·재질은 아래 위키미디어 공용 사진을 보고 맞췄다(사진 자체는 잘라 쓰지 않음).
+- 행정관(60): "The 61st Seoul National University student council "Neil" ... (1).jpg" — 고려, CC BY 4.0
+- 관정관(62-1): "SNU library with Snow.jpg", "가을의 관정도서관.jpeg", "관정도서관 후문.jpeg" — Tchaikovsky3719, CC BY-SA 4.0
+- 중앙도서관 본관(62) 1층 회랑: "SNU library night.jpg" — JeongAhn, Public domain
+- 음악대학(54): "College of Music, Seoul National University.jpeg" — Maru4u, CC BY-SA 4.0
+- 박물관(70): "Seoul National University Museum. Main entrance.jpg" — Ismoon, CC BY-SA 4.0
+- 관악사(901): "관악사 전경.jpg" — Snudormcomp, CC BY-SA 3.0

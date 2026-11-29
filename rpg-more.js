@@ -127,7 +127,7 @@ function snapshot(){const P=G.P;try{localStorage.setItem(SAVE,JSON.stringify({v:
   W:{stats:W.stats,bag:W.bag,eq:W.eq,boss:[...W.boss]},S:{done:[...S.done],titles:S.titles,title:S.title,found:S.found,story:S.story,step:S.step},
   M:{coop:M.coop,brk:M.brk,quizOk:M.quizOk,histOk:M.histOk,ojak:M.ojak,titles:[...M.titles],pax:M.pax,stopsServed:M.stopsServed,missed:M.missed,laps:M.laps,snack:M.snack,nap:M.nap,turf:[...M.turf],photo:M.photo}}));M.lastSave=Date.now();}catch(_){}}
 function loadSave(){try{const j=JSON.parse(localStorage.getItem(SAVE)||"null");return j&&j.v===1?j:null;}catch(_){return null;}}
-function restore(j){const P=G.P;A.startRole(j.role,{dept:j.dept});G.closeCard();
+function restore(j){if(!G)G=window.__g;const P=G.P;A.startRole(j.role,{dept:j.dept});G.closeCard();
   Object.assign(R,{lv:j.lv,xp:j.xp,club:j.club,climb:j.climb||0});R.perks=new Set(j.perks);R.s=j.s||{};Object.assign(R.cnt,j.cnt||{});R.stamps=new Set(j.stamps||[]);R.evDone=new Set(j.evDone||[]);
   if(j.lab!=null)R.lab=G.B[j.lab];if(j.office!=null)R.office=G.B[j.office];
   Object.assign(P,{x:j.P.x,z:j.P.z,st:j.P.st,gpa:j.P.gpa,rep:j.P.rep,pay:j.P.pay,major:j.P.major});

@@ -186,7 +186,7 @@ function collect(){const P=G.P;const ro=A.ROLES[R.role]||{};
      badges:[...P.badges],dex:{buildings:[...P.dexB],foods:[...P.dexF],cats:[...P.dexC]},quests:P.quests.map(serQuest),dungeonDay:D.dungeonDay,battles:D.battles,wins:D.wins},
    party:D.party.map(p=>({...p})),ext:Object.fromEntries(Object.entries(EXT).map(([k,h])=>{try{return [k,h.collect()];}catch(e){console.warn("RPGSave ext "+k,e);return [k,null];}}))};}
 function validate(o){if(!o||o.format!==FORMAT)return "관악 RPG 저장 파일이 아니에요";if(o.version!==VERSION)return `지원하지 않는 버전(${o.version})`;if(!o.character||!A.ROLES[o.character.role])return "역할 정보가 없어요";return null;}
-function apply(o,opt){opt=opt||{};const err=validate(o);if(err){G.toast(err);return false;}const c=o.character,p=o.progress||{},inv=o.inventory||{},P=G.P;
+function apply(o,opt){opt=opt||{};if(!G)G=window.__g;/* 시작 화면(역할 고르기 전)에서도 불러올 수 있게: G는 원래 start 고리에서만 잡혔다 (BUG-004) */const err=validate(o);if(err){G.toast(err);return false;}const c=o.character,p=o.progress||{},inv=o.inventory||{},P=G.P;
   if(inv.customItems)Object.assign(X._.ITEMS,inv.customItems);
   const v1={t:o.game.t,role:c.role,dept:c.dept,lv:c.level,xp:c.xp,perks:c.perks,s:p.roleStats,cnt:p.counters,stamps:p.stamps,climb:p.climb,club:c.club,evDone:p.events,lab:c.lab,office:c.office,
     P:{x:c.pos.x,z:c.pos.z,st:c.st,gpa:c.gpa,rep:c.rep,pay:c.money,major:c.major,tt:c.timetable},W:{stats:c.stats,bag:inv.bag,eq:inv.equipped,boss:p.bosses},

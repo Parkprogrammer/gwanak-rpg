@@ -8240,5 +8240,6 @@ I18N.add({
 "📿 서로 고개를 숙이고 각자의 길로 갔다.":"📿 You both bowed and went your own ways.",
 "가던 길 간다":"Back on my way",
 "🌿 도감 보기":"🌿 Open dex",
-"걷다 보면 아주 가끔 길가에 나타난다. 다가가거나 누르면 차례대로 겨룬다. 상대의 공격을 받으면 HP가 조금 준다.":"Every so often one shows up by the path as you walk. Walk up to it or tap it to take turns in a bout. Its attacks cost a little HP."
+"걷다 보면 아주 가끔 길가에 나타난다. 다가가거나 누르면 차례대로 겨룬다. 상대의 공격을 받으면 HP가 조금 준다.":"Every so often one shows up by the path as you walk. Walk up to it or tap it to take turns in a bout. Its attacks cost a little HP.",
+"아 그리고, {s}!":"Oh, and {s}!",
 });

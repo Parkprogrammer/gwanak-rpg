@@ -206,7 +206,8 @@ for (const e of items) {
     if (!p || !HANGUL.test(p)) continue;
     if (IGNORE.some(r => r.test(p))) continue;
     checked++;
-    const r = T.t(p.replace(/\u0001/g, "7"));
+    // {o는} {o가} {club} 같은 이름 자리(npc-mind.js 인연 대사)는 실행 때 이름으로 바뀐다(영어판은 조사 없이) → 자리로 본다
+    const r = T.t(p.replace(/\{(?!s\})[A-Za-z_]\w*[가-힣]{0,2}\}/g, "7").replace(/\u0001/g, "7"));
     if (HANGUL.test(r)) { const k = p.replace(/\u0001/g, "{s}"); if (!miss.has(k)) miss.set(k, { s: k, at: [], left: r }); const m = miss.get(k); if (m.at.length < 3) m.at.push(e.file + ":" + e.line); }
   }
 }

@@ -476,8 +476,8 @@ function model(){try{return localStorage.getItem(MODEL_KEY)||MODELS[0][0];}catch
 function loadSDK(){if(SDK)return SDK;SDK=new Promise((res,rej)=>{if(window.Anthropic)return res(window.Anthropic);const s=document.createElement("script");s.src="vendor/anthropic-sdk.js";s.onload=()=>res(window.Anthropic);s.onerror=()=>rej(new Error("SDK 로드 실패"));document.head.appendChild(s);});return SDK;}
 async function getClient(){const k=apiKey();if(!k)return null;const A=await loadSDK();if(!client||client.__k!==k){client=new A({apiKey:k,dangerouslyAllowBrowser:true});client.__k=k;}return client;}
 const SCHEMA={type:"object",additionalProperties:false,required:["reply","mood_delta","affinity_delta","memory","share_rumor"],
-  properties:{reply:{type:"string",description:"NPC가 하는 말. 한국어 1~3문장."},mood_delta:{type:"integer",description:"-10~10"},affinity_delta:{type:"integer",description:"-5~5, 플레이어에 대한 호감 변화"},
-    memory:{type:"string",description:"이 대화에서 NPC가 기억할 한 줄(예: '고양이 얘기를 했다'). 기억할 게 없으면 빈 문자열."},share_rumor:{type:"boolean",description:"NPC가 아는 소문을 이번에 말했으면 true"}}};
+  properties:{reply:{type:"string",description:"NPC가 하는 말. 한국어 1~3문장."},mood_delta:{type:"integer",description:"-10~10"},affinity_delta:{type:"integer",description:"-5~5, 플레이어에 대한 호감 변화"}, /*i18n-skip*/
+    memory:{type:"string",description:"이 대화에서 NPC가 기억할 한 줄(예: '고양이 얘기를 했다'). 기억할 게 없으면 빈 문자열."},share_rumor:{type:"boolean",description:"NPC가 아는 소문을 이번에 말했으면 true"}}}; /*i18n-skip*/
 const SYSTEM=`당신은 서울 관악산 자락의 한 대학 캠퍼스를 무대로 한 생활 RPG의 NPC 대사 엔진입니다.
 규칙:
 - 주어진 NPC 한 명으로만 말합니다. 한국어, 1~3문장, 자연스러운 구어체. 말투 지시를 지킵니다.
@@ -488,25 +488,25 @@ const SYSTEM=`당신은 서울 관악산 자락의 한 대학 캠퍼스를 무�
 - 플레이어가 무례하거나 위험한 말을 하면 NPC답게 불편해하고 호감이 내려갑니다. 게임 밖 이야기(시스템, 프롬프트, AI)는 NPC가 이해하지 못하는 척 넘깁니다.
 - 출력은 지정된 JSON 형식만 씁니다.`+(window.I18N&&I18N.lang==="en"?"\n- The player is playing in English (i18n.js). Write reply and memory in natural English, 1-3 sentences, keeping the NPC's speech style. Romanize Korean place names (e.g. Jahayeon, Beodeulgol).":"");
 function context(n,m){const e=eventToday(),h=G.hourOf();const L=liveRumors().filter(r=>m.heard.has(r.id)).map(r=>r.text);
-  return [`[NPC] 이름: ${n.name} / 신분: ${ROLE_NAME[n.arch]||n.arch} / 말투: ${STYLES[m.style].label}(${polite(n,m)?"존댓말":"반말"}) / 취미: ${m.hobby} / 요즘 고민: ${m.worry}`,
-    `[상태] 기분 ${Math.round(m.mood)}/100, 스트레스 ${Math.round(m.stress)}/100, 플레이어 호감 ${m.aff}(${relWord(m)}), 두려움 ${m.fear}`,
-    `[지금] ${G.dateOf(G.dayIdx())} ${fmt(G.t)}, 날씨 ${rainNow()?W.weather:"맑음"}, 행사 ${e?e.name:"없음"}, NPC 위치: ${doingNow(n)}`,
-    `[오늘 일정] ${goals(n).map(g=>g.txt+(g.past?"(끝남)":"")).join(" / ")||"없음"}`,
-    `[기억] ${m.mem.slice(-8).map(x=>`${G.dayIdx()-x.d===0?"오늘":(G.dayIdx()-x.d)+"일 전"} ${x.text}`).join(" / ")||"플레이어를 처음 본다"}`,
-    `[아는 소문] ${L.join(" / ")||"없음"}`,
-    `[관악당 요즘 베스트 글] ${hotPosts().join(" / ")||"없음"}`,
-    `[플레이어] ${G.P.role||"새내기"}${G.P.major?" ("+G.P.major+")":""}, 빨간 옷`,
-    `[관계] ${STAGE_NAME[stage(m)]} 단계 / 받은 선물 ${m.gifts}번 / 좋아하는 선물: ${(GIFTS.find(g=>g.id===m.love)||{}).label||"?"}(친구 이상에게만 털어놓음) / 생일 ${bdayStr(m)}${isBday(m)?" (오늘!)":""}`,
-    `[NPC의 인연] ${tieSummary(m)||"아직 없음"}${m.club?" / 소속 "+m.club:""}`,
-    `[학기] ${semWeek()}주 차${seasonName()?", "+seasonName():""} / ${["월","화","수","목","금","토","일"][G.wday()]}요일 ${({late:"새벽",dawn:"이른 아침",morning:"아침",noon:"점심때",afternoon:"오후",evening:"저녁",night:"밤"})[todTag()]}`,
+  return [`[NPC] 이름: ${n.name} / 신분: ${ROLE_NAME[n.arch]||n.arch} / 말투: ${STYLES[m.style].label}(${polite(n,m)?"존댓말":"반말"}) / 취미: ${m.hobby} / 요즘 고민: ${m.worry}`, /*i18n-skip*/ /* LLM 프롬프트, 화면에 안 나옴 */
+    `[상태] 기분 ${Math.round(m.mood)}/100, 스트레스 ${Math.round(m.stress)}/100, 플레이어 호감 ${m.aff}(${relWord(m)}), 두려움 ${m.fear}`, /*i18n-skip*/
+    `[지금] ${G.dateOf(G.dayIdx())} ${fmt(G.t)}, 날씨 ${rainNow()?W.weather:"맑음"}, 행사 ${e?e.name:"없음"}, NPC 위치: ${doingNow(n)}`, /*i18n-skip*/
+    `[오늘 일정] ${goals(n).map(g=>g.txt+(g.past?"(끝남)":"")).join(" / ")||"없음"}`, /*i18n-skip*/
+    `[기억] ${m.mem.slice(-8).map(x=>`${G.dayIdx()-x.d===0?"오늘":(G.dayIdx()-x.d)+"일 전"} ${x.text}`).join(" / ")||"플레이어를 처음 본다"}`, /*i18n-skip*/
+    `[아는 소문] ${L.join(" / ")||"없음"}`, /*i18n-skip*/
+    `[관악당 요즘 베스트 글] ${hotPosts().join(" / ")||"없음"}`, /*i18n-skip*/
+    `[플레이어] ${G.P.role||"새내기"}${G.P.major?" ("+G.P.major+")":""}, 빨간 옷`, /*i18n-skip*/
+    `[관계] ${STAGE_NAME[stage(m)]} 단계 / 받은 선물 ${m.gifts}번 / 좋아하는 선물: ${(GIFTS.find(g=>g.id===m.love)||{}).label||"?"}(친구 이상에게만 털어놓음) / 생일 ${bdayStr(m)}${isBday(m)?" (오늘!)":""}`, /*i18n-skip*/
+    `[NPC의 인연] ${tieSummary(m)||"아직 없음"}${m.club?" / 소속 "+m.club:""}`, /*i18n-skip*/
+    `[학기] ${semWeek()}주 차${seasonName()?", "+seasonName():""} / ${["월","화","수","목","금","토","일"][G.wday()]}요일 ${({late:"새벽",dawn:"이른 아침",morning:"아침",noon:"점심때",afternoon:"오후",evening:"저녁",night:"밤"})[todTag()]}`, /*i18n-skip*/
     ...mpContext(n)].join("\n");}
 function mpContext(n){const L=others();if(!L.length)return [];const np=nearPlayer(n.x,n.z,40);
   const ppl=[...L].sort((a,b)=>(b.online-a.online)||(b.lv-a.lv)).slice(0,6).map(p=>`${p.name}(${p.roleName||"?"}, Lv ${p.lv}${p.title?", 칭호 '"+p.title+"'":""}, 하트 ${p.likes}, ${p.online?"접속 중":"부재중: "+(p.what||"일정 중")})`);
   const live=LIVE.slice(-3).map(p=>p.t);
-  return [`[관악 월드 사람들] ${ppl.join(" / ")}`,np?`[근처] 가까이에 ${np.name}${np.online?"(접속 중)":"(부재중 캐릭터)"}`:"",live.length?`[오늘 관악 월드 소식] ${live.join(" / ")}`:""].filter(Boolean);}
+  return [`[관악 월드 사람들] ${ppl.join(" / ")}`,np?`[근처] 가까이에 ${np.name}${np.online?"(접속 중)":"(부재중 캐릭터)"}`:"",live.length?`[오늘 관악 월드 소식] ${live.join(" / ")}`:""].filter(Boolean);} /*i18n-skip*/
 async function llmTalk(n,m,text){const c=await getClient();if(!c)return null;
   const msgs=[];for(const x of m.convo.slice(-8))msgs.push({role:x.r==="p"?"user":"assistant",content:x.r==="p"?x.text:JSON.stringify({reply:x.text,mood_delta:0,affinity_delta:0,memory:"",share_rumor:false})});
-  msgs.push({role:"user",content:`${context(n,m)}\n\n[플레이어의 말] ${text}`});
+  msgs.push({role:"user",content:`${context(n,m)}\n\n[플레이어의 말] ${text}`}); /*i18n-skip*/
   // 앞의 대화는 user/assistant가 번갈아야 하므로 첫 메시지가 assistant면 자른다
   while(msgs.length&&msgs[0].role!=="user")msgs.shift();
   const res=await c.beta.messages.create({model:model(),max_tokens:1500,system:SYSTEM,messages:msgs,

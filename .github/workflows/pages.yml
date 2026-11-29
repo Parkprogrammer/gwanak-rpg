@@ -31,7 +31,7 @@ jobs:
               except FileNotFoundError: continue
               loc=r'(?!https?:|//|data:)([^"?#]+\.(?:js|css))'
               s=re.sub(r'(<script\b[^>]*\bsrc=")'+loc+'"',lambda m:m.group(1)+m.group(2)+'?v='+v+'"',s)
-              s=re.sub(r'(<link\b[^>]*\bhref=")'+loc+'"',lambda m:m.group(1)+m.group(2)+'?v='+v+'"',s)
+              s=re.sub(r'(<link\b[^>]*\bhref=")'+loc.replace('js|css','js|css|json')+'"',lambda m:m.group(1)+m.group(2)+'?v='+v+'"',s)
               s=re.sub(r'\b(fetch|jf)\("((?:photos/)?[a-z-]+\.json)"\)',lambda m:m.group(1)+'("'+m.group(2)+'?v='+v+'")',s)
               open(f,'w',encoding='utf-8').write(s)
           PY

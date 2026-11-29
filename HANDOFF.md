@@ -17,8 +17,9 @@
 | `rpg.js`, `rpg-world.js`, `rpg-story.js`, `rpg-more.js`, `rpg-deep.js` | RPG: 역할 8종, 레벨·칭호·능력치·장비·보스·스킬 트리·동료·제작·던전. 저장은 `window.RPGSave` (형식 `SAVE_FORMAT.md`) |
 | `npc-mind.js`, `npc-board.js` | 살아 있는 NPC(기억·소문·일정·날씨), 선택적 Claude 대화(사용자가 자기 API 키 입력, `vendor/anthropic-sdk.js`), 커뮤니티 베스트 글 |
 | `tour.js` | 여행: 스탬프·코스·관악 게서·사진 모드·구간 기록·계절 |
-| `legends.js`, `legends/*.json` | 도시전설·밤 목격담·계절/랜덤 사건·이스터에그 (JSON 팩 p01~p04를 fetch) |
+| `legends.js`, `legends/*.json` | 도시전설·밤 목격담·계절/랜덤 사건·이스터에그 (JSON 팩 p01~p06을 fetch, 6집은 동아리·캠퍼스 밈) |
 | `snupi.js` | 숨은 이스터에그: 138동 '없는 5층'(509·512호·게시판), 301동 로봇 실험실, 배달 로봇 '파이', 밤의 꼭대기 창문, 전설 팩 `p05-5f`(JS로 Legends.add). 스포일러는 파일 맨 위 주석, 테스트 `tests/snupitest.js` |
+| `loading.js` | 로딩 화면 개그 문구·꿀팁 (`window.LoadingLines`) |
 | `ui.js`, `ui.css`, `menus.js`, `menus.css`, `audio.js` | 큰 지도(M), 설정, 게임 메뉴(Tab), 휴대폰 접이식 상태판, Web Audio 합성 음악·효과음 |
 | `assets.js`, `gltf-loader.js`, `models/`, `textures.js`, `tex/`, `details.js`, `fun.js` | 3D 모델(Kenney CC0, Higgsfield/Meshy 생성 `models/hf`), 외벽·바닥 텍스처, 소품 디테일 |
 | `net.js`, `config.js` | 멀티플레이 클라이언트(`window.__net`)와 서버 주소 |
@@ -82,6 +83,11 @@ Pages 배포 때는 `server project tests tools docs HANDOFF.md`를 빼고 올�
 - Meshy 무료 플랜은 생성 불가, 대신 CC0(Kenney) 또는 Higgsfield.
 - 한국어로 소통.
 
+## 7-1. 새 프로젝트(claude.ai 'gwanak-rpg')의 문서
+
+- `claude/프로젝트-컨텍스트-이어하기.md`: 이 문서와 `project/memory/`를 한 장으로 합친 요약. 새 세션은 이것부터.
+- `claude/직업-시스템-설계.md`(직업 16종·신분증 지갑), `claude/학생플레이-동아리-확장-소스북.md`(학기 루프·동아리 길드), `claude/서울대-도시전설-퀘스트-소스북.md`, `claude/로딩-화면-문구.md`: 기획·소재 문서. 전설 5집·6집과 loading.js가 여기서 나왔다.
+
 ## 8. 남은 일 (TODO)
 
 - 공개 사이트에서 실서버 멀티플레이 확인(두 기기 접속, 학번 로그인, 부재중 일기).
@@ -91,3 +97,4 @@ Pages 배포 때는 `server project tests tools docs HANDOFF.md`를 빼고 올�
 - 공동 보스 전용 모델과 연출, 번개 모임 장소 표시를 지도에.
 - 휴대폰에서 채팅창 배치 다듬기(UI 스레드가 `#net-*` 스타일 정리 예정이었음).
 - 마지막 단계 전체 테스트(사용자 요청: 최종에 꼼꼼히).
+- 기획 문서 가운데 아직 코드에 없는 것: 오프닝 "뭐 하러 왔나" 선택과 신분증 지갑(직업 설계 1장), 해금 직업 8종·히든 2종, 같은 퀘스트의 직업별 풀이, 낭만 게이지와 동아리 가입·동방 꾸미기, 미니게임(광클의 9시, 쉬는 시간, 동아리 주점 타이쿤 등).

@@ -44,6 +44,7 @@ const IT=[
  ["earmuff","hat","🎧",L("털 귀마개","Fluffy earmuffs"),1,{shop:["dorm_store",12000]}],
  ["sheephead","hat","🐑",L("양머리 수건","Sheep-head towel"),2,{title:"budlenap"}],
  ["propeller","hat","🚁",L("프로펠러 모자","Propeller cap"),3,{rank:20}],
+ ["pdheadset","hat","🎧",L("속보 리포터 헤드셋","Breaking-news reporter headset"),2,{quest:"pd_news"}],
  // 얼굴
  ["topglass","face","🤓",L("과탑 안경","Top-of-class glasses"),3,{title:"gpa42"}],
  ["goggles","face","🥽",L("실험 고글","Lab goggles"),1,{craft:["eng",{reagent:1,wire:1,tape:1}]}],
@@ -96,6 +97,8 @@ const IT=[
  ["pinwheel","hand","🎐",L("바람개비","Pinwheel"),0,{free:1}],
  ["clipboard","hand","📋",L("설문지 클립보드","Survey clipboard"),0,{shop:["stationery",6000]}],
  ["flashlight","hand","🔦",L("탐사대 손전등","Expedition flashlight"),2,{quest:"bunker_deep"}],
+ ["pdumbrella","hand","☂️",L("분실물 아님 우산","Not-lost-property umbrella"),2,{quest:"pd_umbrella"}],
+ ["pdcoupon","hand","🎟️",L("전설 등급 학식 쿠폰","Legendary-tier cafeteria coupon"),1,{quest:"pd_lootbox"}],
  // 친구
  ["petmagpie","pet","🐦",L("까치","Magpie"),2,{title:"dawn"}],
  ["petchip","pet","🐿️",L("다람쥐","Chipmunk"),2,{title:"squirrel"}],
@@ -110,6 +113,7 @@ const IT=[
  ["fxbulb","fx","💡",L("번뜩이는 전구","Bright idea bulb"),2,{title:"quiz10"}],
  ["fxsakura","fx","🌸",L("벚꽃잎","Cherry petals"),2,{season:[3,4]}],
  ["fxcoffee","fx","☕",L("커피 김","Coffee steam"),1,{title:"coffee"}],
+ ["fxquest","fx","❗",L("머리 위 느낌표","Quest exclamation mark"),2,{quest:"pd_fetch"}],
  // 발자국
  ["trduck","trail","🦆",L("오리 발자국","Duck prints"),2,{title:"jahaduck"}],
  ["trcat","trail","🐾",L("고양이 발자국","Cat paw prints"),2,{title:"cat8"}],
@@ -239,7 +243,9 @@ const BODY={
  fxsnow:(P,H)=>{for(const [x,y] of (H.lite?[[0,2.06]]:[[-0.14,2.0],[0.12,2.08],[0.0,2.15]]))for(let k=0;k<3;k++)P.push(H.box("#eef6ff",x,y,0,0.1,0.012,0.012,0,0,k*1.047));},
  fxbulb:(P,H)=>{P.push(H.part(H.ICO,"#fff3a0",0,2.09,0,0,0,0,0.14,0.16,0.14),H.cyl("#9aa3ad",0,1.99,0,0.035,0.05));if(!H.lite)for(let i=0;i<5;i++){const a=-1.1+i*0.55;P.push(H.box("#ffe27a",Math.sin(a)*0.16,2.09+Math.cos(a)*0.16,0,0.012,0.06,0.012,0,0,-a));}},
  fxsakura:(P,H)=>{for(let i=0;i<(H.lite?3:6);i++){const a=i/6*6.283;P.push(H.part(LO,i%2?"#ffd1e0":"#ffb3cc",Math.sin(a)*(0.15+i%2*0.06),1.95+(i%3)*0.07,Math.cos(a)*(0.15+i%2*0.06),a,0,i,0.05,0.012,0.04));}},
- fxcoffee:(P,H)=>{for(let i=0;i<(H.lite?2:3);i++){const x=(i-1)*0.07;for(let k=0;k<3;k++)P.push(H.box("#e8ecf2",x+(k%2?0.02:-0.02),1.95+k*0.06,0,0.015,0.06,0.015,0,0,k%2?0.5:-0.5));}}
+ fxcoffee:(P,H)=>{for(let i=0;i<(H.lite?2:3);i++){const x=(i-1)*0.07;for(let k=0;k<3;k++)P.push(H.box("#e8ecf2",x+(k%2?0.02:-0.02),1.95+k*0.06,0,0.015,0.06,0.015,0,0,k%2?0.5:-0.5));}},
+ fxquest:(P,H)=>{P.push(H.box("#ffd23f",0,2.16,0,0.07,0.2,0.05),H.box("#ffd23f",0,1.99,0,0.07,0.06,0.05));if(!H.lite)P.push(H.box("#b8860b",0,2.16,-0.03,0.075,0.205,0.01));},
+ pdheadset:(P,H)=>{P.push(H.box("#222",0,1.8,0,0.3,0.025,0.04),H.part(H.ICO,"#333",-0.15,1.64,0,0,0,0,0.08,0.11,0.11),H.part(H.ICO,"#333",0.15,1.64,0,0,0,0,0.08,0.11,0.11));if(!H.lite)P.push(H.box("#222",0.13,1.57,0.08,0.015,0.015,0.13,0,-0.5,0),H.part(H.ICO,"#e33b3b",0.1,1.56,0.15,0,0,0,0.035,0.035,0.035));},
 };
 /* 손 소품(오른손, 어깨 기준). 손 위치 y -0.55~-0.6, 앞 z 0.08~0.1 */
 const ARM={
@@ -255,6 +261,8 @@ const ARM={
  mic:(P,H)=>{P.push(H.cyl("#222",0,-0.6,0.1,0.018,0.13),H.part(H.ICO,"#9aa3ad",0,-0.52,0.1,0,0,0,0.065,0.065,0.065));},
  pinwheel:(P,H)=>{P.push(H.cyl("#d9c7a0",0,-0.38,0.1,0.006,0.46));const C=[H.hd,"#f2c94c","#2a6fdb","#5a8f4e"];for(let i=0;i<4;i++){const a=i*Math.PI/2;P.push(H.box(C[i],Math.cos(a)*0.05,-0.16+Math.sin(a)*0.05,0.11,0.1,0.035,0.005,0,0,a+0.4));}},
  flashlight:(P,H)=>{P.push(H.cyl("#f2c230",0,-0.6,0.12,0.025,0.16,0.6,0,0),H.cyl("#2b2b33",0,-0.526,0.171,0.036,0.05,0.6,0,0),H.cyl("#fff7c2",0,-0.504,0.186,0.031,0.008,0.6,0,0));},
+ pdumbrella:(P,H)=>{P.push(H.cyl("#444",0,-0.28,0.1,0.01,0.66),H.part(new THREE.ConeGeometry(0.42,0.2,8),"#2a6fdb",0,0.12,0.1,0,0,0,1,1,1),H.box("#5c4a3a",0,-0.62,0.13,0.018,0.05,0.07));},
+ pdcoupon:(P,H)=>{P.push(H.box("#fff3a0",0.02,-0.56,0.12,0.006,0.09,0.15),H.box("#f2a93b",0.024,-0.56,0.12,0.004,0.07,0.13));},
  clipboard:(P,H)=>{P.push(H.box("#a0703a",0.02,-0.58,0.1,0.03,0.26,0.2),H.box("#ffffff",0.037,-0.58,0.1,0.003,0.22,0.17),H.box("#9aa3ad",0.04,-0.46,0.1,0.012,0.03,0.06));}
 };
 /* 다리(엉덩이 기준, sx는 왼쪽 -1 오른쪽 1). 신발은 참을 돌려 기본 신발을 대신한다 */

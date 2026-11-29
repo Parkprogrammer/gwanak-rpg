@@ -51,7 +51,7 @@ function tick(){if(!G||!LAMP)return;const now=performance.now(),dt=Math.max(0.01
   const NL=window.NightLights,br=NL&&!NL.off&&NL.bright?NL.bright/0.55:1;
   // 셔틀 실내등
   if(G.buses)for(const b of G.buses){const m=b.mesh;if(!m)continue;for(const c of m.children){const mt=c.material;if(!mt||!mt.emissive||Array.isArray(mt))continue;if(mt.userData.clBus==null){_c.copy(mt.color);mt.userData.clBus=_c.g>0.8&&_c.r>0.6?1:0;}if(mt.userData.clBus)mt.emissive.setRGB(1,0.82,0.55).multiplyScalar(0.32*lit*br);}}
-  if(lit<0.02){LAMP.count=0;POOL.count=0;if(SPOT)SPOT.intensity=0;ST.cars=0;return;}
+  if(lit<0.02){LAMP.count=0;POOL.count=0;if(SPOT)SPOT.intensity=0;ST.cars=ST.lamps=ST.pools=0;ST.spot=false;return;}
   const cam=G.camera.position;let nl=0,np=0,nc=0,mine=null;
   for(const V of vehicles()){if(nc>=MAXV)break;const o=V.o;if(!shown(o))continue;o.updateMatrixWorld();const W=o.matrixWorld;_v.setFromMatrixPosition(W);if(_v.distanceTo(cam)>320)continue;nc++;
     const b=boxOf(o);const w=b.max.x-b.min.x,h=b.max.y-b.min.y,len=b.max.z-b.min.z;
@@ -74,6 +74,6 @@ function tick(){if(!G||!LAMP)return;const now=performance.now(),dt=Math.max(0.01
   LAMP.count=nl;POOL.count=np;LAMP.instanceMatrix.needsUpdate=true;LAMP.instanceColor.needsUpdate=true;POOL.instanceMatrix.needsUpdate=true;if(POOL.instanceColor)POOL.instanceColor.needsUpdate=true;
   if(SPOT){const on=mine&&(!window.GFX||GFX.tier!=="low");SPOT.intensity=on?18*lit*br:0;if(on){SPOT.position.set(mine.x,mine.y+0.2,mine.z);SPOT.target.position.set(mine.x+mine.fwd.x*14,mine.y-1.2,mine.z+mine.fwd.z*14);SPOT.target.updateMatrixWorld();}ST.spot=!!on;}
   ST.cars=nc;ST.lamps=nl;ST.pools=np;}
-API.stats=()=>Object.assign({mobile:MOBILE,drawCalls:ST.lamps?2+(ST.spot?0:0):0},ST);
+API.stats=()=>Object.assign({mobile:MOBILE,drawCalls:ST.lamps?2:0},ST);
 (function wait(n){const g=window.__g;if(g&&g.scene&&g.camera&&g.hAt){G=g;try{init();}catch(e){console.warn("[car-lights]",e);}}else if(n<2400)setTimeout(()=>wait(n+1),100);})(0);
 })();

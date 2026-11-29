@@ -2,7 +2,8 @@
    - 클라이언트가 자기 기록을 묶어서 보낸다: {t:"score", s:{종류: 값, ...}} (바뀐 것만, 30초 넘게 간격을 두고).
    - 서버는 캐릭터마다 종류별 최고값만 저장한다: 키 "r:<캐릭터 id>" = {v:1, a:{종류:최고값}, wk:주 번호, b:{종류:주 시작 값}, wt:{종류:이번 주 최고 시간}, bk:{종류:남은 증가 한도}, bt:한도 계산 시각, at, sus}
      기존 키("c:", "s:", "ev:", "meta:", "sg:", "rate:")는 건드리지 않는다. 새 키 "r:"(캐릭터별), "lb:prev"(지난주 상위 3명)만 덧붙인다.
-   - 순위 요청: {t:"rank", k:종류, s:"all"|"week"|"ch"} → {t:"rank", k, s, top:[...50], me:{r,v}, n, wk, aw}
+   - 순위 요청: {t:"rank", k:종류, s:"all"|"week"|"ch"|"dept"|"dweek"} → {t:"rank", k, s, top:[...50], me:{r,v,up}, n, wk, end(이번 주 끝 시각), aw}
+     dept, dweek = 같은 학과(캐릭터 dept가 같은 사람)의 전체, 이번 주.
      all = 전체 최고 기록, week = 이번 주(한국 시간 월요일 0시 시작) 늘어난 양 또는 이번 주 최고 시간, ch = 지금 같은 채널에 접속한 사람들.
    - 부정 방지: 종류마다 값 범위, 하루에 늘 수 있는 양(은행처럼 채워진다), 시간 기록의 상식적 최소 시간. 넘치는 값은 한도까지만 받는다.
      레벨은 클라이언트 값이 아니라 서버가 이미 검사한 캐릭터 레벨(c.lv)을 쓴다.
@@ -166,11 +167,14 @@ export class Ranks {
   async rank(viewer, k, s, ch) {
     await this.init(); await this.rollWeek();
     const K = kindOf(k); if (!K) return null;
-    s = s === "week" || s === "ch" ? s : "all";
+    s = ["week", "ch", "dept", "dweek"].includes(s) ? s : "all";
     let arr;
     if (s === "ch") {
       const on = new Set(); for (const [id, conn] of this.w.byId) if (conn.st.ch === ch) on.add(id);
       arr = this.list(k, "all").filter(x => on.has(x[0]));
+    } else if (s === "dept" || s === "dweek") {   // 같은 단과대(학과 이름이 같은 사람), 전체 또는 이번 주
+      const d = viewer && viewer.dept; const W = this.w.chars;
+      arr = d ? this.list(k, s === "dept" ? "all" : "week").filter(x => { const c = W.get(x[0]); return c && c.dept === d; }) : [];
     } else arr = this.list(k, s);
     const blocks = new Set((viewer && viewer.blocks) || []);
     const top = [];
@@ -180,8 +184,8 @@ export class Ranks {
       top.push({ r: i + 1, id, name: c.name, tag: this.w.tagOf(c), dup: this.w.nameCount(c.name) > 1, v, lv: c.lv || 1, title: c.title || "", roleName: c.roleName || "", on: this.w.online(id) ? 1 : 0 });
     }
     let me = null;
-    if (viewer) { const i = arr.findIndex(x => x[0] === viewer.id); if (i >= 0) me = { r: i + 1, v: arr[i][1] }; }
-    return { t: "rank", k, s, top, me, n: arr.length, wk: weekNo(), aw: this.awards(viewer && viewer.id) };
+    if (viewer) { const i = arr.findIndex(x => x[0] === viewer.id); if (i >= 0) me = { r: i + 1, v: arr[i][1], up: i > 0 ? arr[i - 1][1] : null }; }   // up = 바로 위 사람 값(다음 순위까지)
+    return { t: "rank", k, s, top, me, n: arr.length, wk: weekNo(), end: (weekNo() + 1) * 7 * DAY + 4 * DAY - KST, aw: this.awards(viewer && viewer.id) };
   }
   /* 지난주 상위 3위에 든 종류 */
   awards(id) {

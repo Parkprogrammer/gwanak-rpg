@@ -267,6 +267,10 @@ test("랭킹: 점수 보고, 범위와 증가 속도 검사, 순위, 주간, 차
   adv(1300); await c.say({ t: "rank", k: "dex", s: "week" }); rk = c.last("rank"); assert.ok(rk.top.length === 1 && rk.top[0].id === a.id, "주간은 이번 주 늘어난 양");
   adv(1300); await c.say({ t: "rank", k: "dex", s: "ch" }); assert.ok(c.last("rank").top.length >= 1);
   adv(1300); await c.say({ t: "rank", k: "what.ever" }); assert.equal(c.last("rank").bad, 1);
+  w.chars.get(a.id).dept = "물리천문학부"; w.chars.get(c.id).dept = "물리천문학부";
+  adv(1300); await c.say({ t: "rank", k: "race.loop", s: "dept" }); rk = c.last("rank");
+  assert.deepEqual(rk.top.map(x => x.id), [c.id, a.id], "같은 학과만"); assert.equal(rk.me.r, 1); assert.equal(rk.me.up, null); assert.ok(rk.end > Date.now());
+  adv(1300); await a.say({ t: "rank", k: "race.loop", s: "dept" }); assert.equal(a.last("rank").me.up, 125, "다음 순위 값");
   // 잠들었다 깨도 남는다, 다음 주에는 지난주 상위가 보상 안내로 온다
   adv(8 * 864e5);
   w = new World(s); const a2 = mkConn(w, a.kept); await a2.say({ t: "rank", k: "mg.seat", s: "week" });

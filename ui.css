@@ -1,0 +1,131 @@
+/* 관악 오픈월드 UI 보강 (ui.css) — index.html의 기본 스타일 위에 덧씌운다.
+   방향: 게임 패널은 차분한 남색 그대로 두고, 눈에 띄는 한 곳은 "캠퍼스 안내판" 큰 지도(동 번호 배지).
+   색: --panel 남색, --amber 셔틀·정류장 노랑, --teal 체력, --rose 경고, 지도 바탕 --map-ground */
+:root{--map-ground:#e3e7da;--map-wood:#bccca6;--map-road:#ffffff;--map-case:#c9c3b5;--map-bld:#c9bfae;--map-ink:#1b2733;--chip:#ffffff14;--r-lg:14px;--r-sm:7px}
+
+/* 상태판: 시계를 기준선으로 숫자를 정렬하고, 버튼 줄은 아이콘+글자로 */
+#hud{gap:7px;border-radius:var(--r-lg);box-shadow:0 6px 24px #0006}
+#hud h1{letter-spacing:-.01em}
+#hud .row>span:first-child{color:var(--muted)}
+#hud .bar{height:8px}
+#hud .bar>i{transition:width .4s ease,background .4s}
+#hud .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#hud .stats .row{flex-direction:column;gap:0;background:var(--chip);border-radius:var(--r-sm);padding:4px 7px}
+#hud .stats .row>span:first-child{font-size:10.5px}
+#hud .stats .row>span:last-child{font-family:var(--display);font-size:16px;line-height:1.15}
+#ui-next{display:flex;gap:8px;align-items:flex-start;background:#f0b33a1a;border:1px solid #f0b33a55;border-radius:var(--r-sm);padding:5px 8px;cursor:pointer;font-size:12px;line-height:1.35;color:var(--ink);text-align:left;width:100%}
+#ui-next b{color:var(--amber);font-weight:600}
+#ui-next .eta{margin-left:auto;font-family:var(--display);font-size:15px;color:var(--amber);white-space:nowrap}
+#ui-next.late{background:#e9776b22;border-color:#e9776b88}#ui-next.late b,#ui-next.late .eta{color:var(--rose)}
+#ui-role-unused{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;background:#5ec2b022;color:var(--teal);margin-left:6px;vertical-align:3px;font-family:var(--body)}
+.btns .ui-ico{display:inline-flex;align-items:center;gap:4px}
+.ui-ico svg{width:14px;height:14px;flex:none}
+
+/* 알림: 종류별 색 */
+.toast{box-shadow:0 4px 16px #0005}
+.toast.t-badge{background:linear-gradient(90deg,#f0b33a,#ffd98a);padding:8px 16px;font-size:14px}
+.toast.t-bad{background:var(--rose);color:#fff}
+.toast.t-good{background:var(--teal);color:#10221f}
+.toast.t-info{background:#f3ecd9}
+
+/* 미니맵: 누르면 큰 지도 */
+#mini{cursor:zoom-in;box-shadow:0 6px 20px #0006;border-radius:12px}
+#ui-minicap{position:fixed;left:max(10px,env(safe-area-inset-left,0px));bottom:calc(204px + env(safe-area-inset-bottom,0px));font-size:11px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:2px 9px;pointer-events:none}
+@media (max-width:760px){#ui-minicap{display:none}}
+
+/* 시간표: 과목마다 색 블록 */
+.tt td.ui-c{border-left:3px solid hsl(var(--h) 60% 62%);background:hsl(var(--h) 45% 40% / .28)}
+.tt td.ui-c.ui-now{outline:2px solid var(--amber);outline-offset:-2px}
+.tt th.ui-today{color:var(--amber)}
+
+/* 오버레이 공통 */
+.ui-ov{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#0d151dcc;padding:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+@media (prefers-reduced-motion:no-preference){.ui-ov>.ui-sheet{animation:uiIn .18s ease-out}}
+@keyframes uiIn{from{transform:translateY(10px);opacity:.4}}
+.ui-sheet{background:#17222c;border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:0 20px 60px #000a;color:var(--ink);display:flex;flex-direction:column;overflow:hidden;max-height:100%}
+.ui-head{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.ui-head h2{font-family:var(--display);font-weight:400;font-size:21px;margin:0;color:var(--amber);flex:none}
+.ui-head .sp{flex:1}
+.ui-x{font-size:15px;min-width:36px;min-height:32px}
+
+/* 큰 지도: 캠퍼스 안내판 */
+#ui-map .ui-sheet{width:min(1100px,100%);height:min(820px,100%)}
+#ui-map .ui-head{background:var(--map-ink)}
+#ui-search{flex:1;min-width:0;max-width:340px;font:inherit;font-size:14px;color:var(--ink);background:#ffffff12;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+#ui-search:focus{outline:2px solid var(--amber);outline-offset:0}
+.ui-mapwrap{position:relative;flex:1;min-height:0;background:var(--map-ground)}
+#ui-mapc{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#ui-mapc:active{cursor:grabbing}
+#ui-results{position:absolute;left:10px;top:10px;width:min(320px,calc(100% - 20px));max-height:60%;overflow:auto;background:#17222cf2;border:1px solid var(--line);border-radius:10px;padding:4px;display:flex;flex-direction:column}
+#ui-results button{display:flex;gap:8px;align-items:center;text-align:left;border:0;background:none;border-radius:7px;padding:7px 8px;font-size:13px}
+#ui-results button:hover,#ui-results button:focus-visible{background:#ffffff14}
+.ui-no{display:inline-grid;place-items:center;min-width:30px;height:22px;padding:0 5px;border-radius:999px;background:var(--map-ink);color:#fff;font-family:var(--display);font-size:13px;border:1.5px solid #fff}
+#ui-pick{position:absolute;right:10px;bottom:10px;width:min(330px,calc(100% - 20px));background:#17222cf5;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5}
+#ui-pick h3{margin:0 0 2px;font-family:var(--display);font-weight:400;font-size:19px;display:flex;gap:8px;align-items:center}
+#ui-pick .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+#ui-pick .acts button{font-size:13px;padding:6px 12px}
+.ui-legend{position:absolute;left:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:4px 10px;max-width:calc(100% - 360px);font-size:11px;color:var(--map-ink);background:#ffffffd0;border-radius:8px;padding:5px 8px}
+.ui-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.ui-zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:4px}
+.ui-zoom button{background:#17222ce6;min-width:36px;min-height:36px;font-size:18px}
+@media (max-width:760px){.ui-legend{display:none}#ui-map .ui-sheet{height:100%}#ui-pick{left:10px;right:10px;width:auto}}
+
+/* 설정 */
+#ui-set .ui-sheet{width:min(460px,100%)}
+.ui-body{padding:12px 14px;overflow:auto;display:flex;flex-direction:column;gap:14px;font-size:13.5px}
+.ui-body h3{margin:0 0 6px;font-family:var(--display);font-weight:400;font-size:16px;color:var(--amber)}
+.ui-sl{display:grid;grid-template-columns:72px 1fr 38px;align-items:center;gap:10px;margin:4px 0}
+.ui-sl output{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.ui-sl input{accent-color:var(--amber);width:100%;height:28px}
+.ui-keys{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin:0}
+.ui-keys dt{white-space:nowrap}.ui-keys dd{margin:0;color:var(--muted)}
+.ui-body .note{font-size:11px}
+
+/* 휴대폰 */
+@media (max-width:760px){
+  #hud .stats .row{padding:2px 6px}
+  #hud .stats .row>span:last-child{font-size:14px}
+  #ui-next{font-size:11.5px;padding:4px 7px}
+  #hud .btns button{min-height:34px}
+}
+body.touch #hint{border-radius:999px;border-color:var(--amber);box-shadow:0 6px 20px #0007}
+body.touch #hint::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--amber);margin-right:8px;vertical-align:0}
+#joy{box-shadow:inset 0 0 0 6px #ffffff10}
+
+#hud #pay{white-space:nowrap;font-size:15px}
+.ui-quick{display:none;gap:5px}
+@media (max-width:760px){
+  body:not(.ui-menu) #hud>:not(.ui-keep){display:none!important}
+  .ui-quick{display:flex}
+  .ui-quick{flex-wrap:wrap}
+  .ui-quick button{flex:1 1 auto;justify-content:center;padding:4px 6px}
+  .ui-quick #zin,.ui-quick #zout{flex:0 0 38px}
+  #hud .stats .row>span:last-child{font-size:13.5px}
+  #ui-map .ui-head{flex-wrap:wrap}
+  #ui-search{order:3;flex-basis:100%;max-width:none}
+}
+
+.ui-speed{display:none}
+@media (max-width:760px){.ui-speed{display:flex;gap:5px}.ui-speed button{flex:1 1 0;justify-content:center;padding:4px 6px;min-height:34px}}
+
+/* 화면 정리: 상태판 접기, 전체 숨김(H), 수첩 칸 접기 */
+#hud{position:fixed}
+.ui-fold{position:absolute;top:8px;right:8px;display:flex;gap:4px;z-index:1}
+.ui-fold button{min-width:28px;min-height:26px;padding:0 6px;font-size:13px;line-height:1;display:inline-grid;place-items:center;background:#ffffff10;border-color:#ffffff22}
+.ui-fold svg,#ui-eye svg{width:15px;height:15px}
+#hud>.ui-fold+div,#hud>.row:has(#clock){padding-right:66px}
+body:not(.ui-menu) #hud.ui-folded>:not(.ui-fold):not(.row:has(#clock)):not(:has(#stb)):not(.stats):not(#ui-next):not(#rpgHud):not(.btns):not(.ui-quick):not(.ui-speed){display:none!important}
+body:not(.ui-menu) #hud.ui-folded #rpgHud>:nth-child(n+3){display:none}
+@media (max-width:760px){
+  body:not(.ui-menu) #hud.ui-folded>:is(.stats,#ui-next,#rpgHud){display:none!important}
+}
+#side>section>h2[role=button]{cursor:pointer;user-select:none}
+#side>section>h2[role=button]::before{content:"▾";display:inline-block;width:14px;font-size:11px;color:var(--muted);transition:transform .15s}
+#side>section.ui-sfold>h2::before{transform:rotate(-90deg)}
+#side>section.ui-sfold>:not(h2){display:none!important}
+#side>section.ui-sfold>h2{margin-bottom:0}
+@media (min-width:761px){#sideToggle{display:inline-block}}
+body.ui-clean #hud,body.ui-clean #side,body.ui-clean #mini,body.ui-clean #ui-minicap,body.ui-clean #tour-stamp,body.ui-clean #net-chat,body.ui-clean #net-players,body.ui-clean .net-hud,body.ui-clean #rpgSec{display:none!important}
+#ui-eye{position:fixed;z-index:8;top:calc(10px + env(safe-area-inset-top,0px));left:max(10px,env(safe-area-inset-left,0px));display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:#17222ce6;border:1px solid var(--line);color:var(--ink);font-size:13px;box-shadow:0 4px 14px #0006}
+#ui-eye kbd{font-size:11px}
+@media (max-width:760px){#ui-eye kbd{display:none}}

@@ -1,0 +1,65 @@
+[
+ {
+  "match": "^중앙도서관",
+  "file": "photos/library-night.jpg",
+  "alt": "중앙도서관 야경",
+  "title": "SNU library night.jpg",
+  "artist": "JeongAhn",
+  "lic": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:SNU_library_night.jpg"
+ },
+ {
+  "match": "관정도서관",
+  "file": "photos/gwanjeong-snow.jpg",
+  "alt": "눈 내린 관정도서관",
+  "title": "SNU library with Snow.jpg",
+  "artist": "Tchaikovsky3719",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:SNU_library_with_Snow.jpg"
+ },
+ {
+  "match": "법학도서관",
+  "file": "photos/law-library.jpg",
+  "alt": "법학도서관 옛 건물 파사드",
+  "title": "Library in Seoul National University School of Law.jpg",
+  "artist": "EllalineSeoul",
+  "lic": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Library_in_Seoul_National_University_School_of_Law.jpg"
+ },
+ {
+  "match": "규장각",
+  "file": "photos/kyujanggak.jpg",
+  "alt": "규장각한국학연구원 입구",
+  "title": "Kyujanggak Institute for Korean Studies 2019.jpg",
+  "artist": "Ismoon",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Kyujanggak_Institute_for_Korean_Studies_2019.jpg"
+ },
+ {
+  "match": "박물관",
+  "file": "photos/museum.jpg",
+  "alt": "박물관 건물과 표석",
+  "title": "Seoul National University Museum building and stele.jpg",
+  "artist": "EllalineSeoul",
+  "lic": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Seoul_National_University_Museum_building_and_stele.jpg"
+ },
+ {
+  "match": "__GATE__",
+  "file": "photos/main-gate.jpg",
+  "alt": "정문",
+  "title": "Seoul National University 20171026 164458.jpg",
+  "artist": "H. Y. Shin 000",
+  "lic": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Seoul_National_University_20171026_164458.jpg"
+ },
+ {
+  "match": "국제백신연구소",
+  "file": "photos/ivi.jpg",
+  "alt": "국제백신연구소 정면",
+  "title": "IVI Building (1).jpg",
+  "artist": "Mccannc",
+  "lic": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:IVI_Building_(1).jpg"
+ }
+]

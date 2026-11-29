@@ -1,0 +1,68 @@
+/* textures.js — Higgsfield로 만든 실사 텍스처를 기존 재질에 입힌다 (2026-11-29)
+   - 외벽 6종: tex/facade-<style>.jpg (창 2칸 × 2층, 이음매 없이 반복). MATS[style][1].map 의 image를 바꾼다
+     (chunkMat 이 나중에 clone 해도 같은 사진을 쓰도록 텍스처 객체는 그대로 둔다).
+   - 밤 창문 불빛: 사진의 창 위치(WIN)에 맞춘 emissiveMap 을 새로 그려 image 만 바꾼다.
+   - 옥상: 초록 우레탄(벽돌·콘크리트·기숙사·석재) / 회색 방수(유리·어두운 건물).
+   - 바닥: 땅 캔버스 색으로 도로·보도·잔디·숲을 구분해 사진 디테일을 겹친다(셰이더 주입).
+   실패하면 아무것도 바꾸지 않아 기존 절차 텍스처가 그대로 남는다. window.TEXTURES.stats 로 확인. */
+(function(){
+"use strict";
+const T=window.THREE;if(!T)return;
+const API=window.TEXTURES={ready:false,stats:{facade:[],roof:0,ground:false}};
+const qs=new URLSearchParams(location.search);if(qs.get("tex")==="0")return; // ?tex=0 으로 끄기
+// 창 위치: 한 칸(창 1개·한 층) 안에서의 비율 [x0,y0,x1,y1] (위에서 아래로)
+const WIN={brick:[0.25,0.18,0.76,0.78],concrete:[0.04,0.39,0.96,0.73],glass:[0.03,0.15,0.97,0.97],dorm:[0.17,0.18,0.83,0.78],stone:[0.16,0.16,0.85,0.93],dark:[0.02,0.35,0.98,0.75]};
+const BAY=6,FLOOR=3.8; // 기존 facade() 와 같은 한 칸 크기(m)
+const load=src=>new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src;});
+let seed=4242;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+function litCanvas(st){ // 8칸 × 8층, 약 35% 켜짐
+  const N=8,P=64,c=document.createElement("canvas");c.width=c.height=N*P;const g=c.getContext("2d");g.fillStyle="#000";g.fillRect(0,0,N*P,N*P);
+  const w=WIN[st]||WIN.brick;
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){if(rnd()>0.35)continue;const a=0.55+rnd()*0.45;g.fillStyle=`rgba(255,${rnd()<0.3?233:209},${rnd()<0.3?184:122},${a})`;
+    g.fillRect(i*P+w[0]*P,j*P+w[1]*P,(w[2]-w[0])*P,(w[3]-w[1])*P);}
+  return c;}
+async function facades(G){
+  const MATS=G.MATS;if(!MATS)return;
+  await Promise.all(Object.keys(MATS).map(async st=>{
+    const im=await load("tex/facade-"+st+".jpg");if(!im)return;const m=MATS[st][1];if(!m||!m.map)return;
+    m.map.image=im;m.map.flipY=false;m.map.repeat.set(1/(2*BAY),1/(2*FLOOR));m.map.anisotropy=Math.max(m.map.anisotropy||1,8);m.map.needsUpdate=true;
+    if(m.emissiveMap){m.emissiveMap.image=litCanvas(st);m.emissiveMap.repeat.set(1/(8*BAY),1/(8*FLOOR));m.emissiveMap.needsUpdate=true;}
+    m.color&&m.color.set("#ffffff");m.needsUpdate=true;API.stats.facade.push(st);}));
+}
+async function roofs(G){
+  const MATS=G.MATS;if(!MATS)return;
+  const [gr,gy]=await Promise.all([load("tex/roof-green.jpg"),load("tex/roof-grey.jpg")]);
+  const mk=im=>{if(!im)return null;const t=new T.Texture(im);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(1/12,1/12);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;return t;};
+  const tg=mk(gr),ty=mk(gy)||tg;
+  for(const st in MATS){const m=MATS[st][0];if(!m)continue;const t=/glass|dark/.test(st)?ty:tg;if(!t)continue;m.map=t;m.color.set("#e6e6e6");m.needsUpdate=true;API.stats.roof++;}
+}
+async function ground(G){
+  let gm=null;G.scene.traverse(o=>{if(gm||!o.isMesh||!o.geometry||!o.geometry.parameters)return;const p=o.geometry.parameters;if(o.geometry.type==="PlaneGeometry"&&p.width>800&&p.height>800&&o.material&&o.material.map)gm=o;});
+  if(!gm)return;
+  const ims=await Promise.all(["asphalt","paver","grass","forest"].map(n=>load("tex/"+n+".jpg")));if(ims.some(x=>!x))return;
+  const tx=ims.map(im=>{const t=new T.Texture(im);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;return t;});
+  const mat=gm.material;const U={dAsph:{value:tx[0]},dPave:{value:tx[1]},dGrass:{value:tx[2]},dForest:{value:tx[3]},dAmt:{value:1}};API.groundUniforms=U;
+  mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
+    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec2 vWXZ;").replace("#include <begin_vertex>","#include <begin_vertex>\nvWXZ=(modelMatrix*vec4(transformed,1.0)).xz;");
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec2 vWXZ;uniform sampler2D dAsph,dPave,dGrass,dForest;uniform float dAmt;")
+     .replace("#include <map_fragment>",`#include <map_fragment>
+{vec3 lin=sampledDiffuseColor.rgb;vec3 s=pow(max(lin,vec3(0.0)),vec3(1.0/2.2));
+ float mx=max(s.r,max(s.g,s.b)),mn=min(s.r,min(s.g,s.b)),sat=mx-mn,lum=dot(s,vec3(0.299,0.587,0.114));
+ vec3 A=texture2D(dAsph,vWXZ/9.0).rgb,P=texture2D(dPave,vWXZ/2.6).rgb,Gr=texture2D(dGrass,vWXZ/5.0).rgb,F=texture2D(dForest,vWXZ/7.0).rgb;
+ float road=(1.0-smoothstep(0.05,0.11,distance(s,vec3(0.847,0.827,0.776))));
+ float walk=(1.0-smoothstep(0.05,0.11,distance(s,vec3(0.933,0.898,0.8))));
+ float green=smoothstep(0.02,0.08,s.g-max(s.r,s.b)*0.92);
+ float dark=1.0-smoothstep(0.38,0.55,lum);
+ vec3 c=lin;
+ vec3 gd=mix(Gr,F,dark);float gl=dot(gd,vec3(0.333))+1e-3;
+ vec3 gm=mix(vec3(1.0),gd/gl,0.55);c=mix(c,c*gm*0.92,green*mix(0.9,0.7,dark)*dAmt);
+ c=mix(c,A*1.05,road*0.92*dAmt);
+ float pl=dot(P,vec3(0.333))+1e-3;c=mix(c,mix(c,P*(dot(c,vec3(0.333))/pl),0.45)*(P/pl*0.5+0.5),walk*0.9*dAmt);
+ float plain=(1.0-green)*(1.0-road)*(1.0-walk);
+ c=mix(c,c*mix(vec3(1.0),Gr/(dot(Gr,vec3(0.333))+1e-3),0.35),plain*0.6*dAmt);
+ diffuseColor.rgb=c*diffuse;}`);};
+  mat.customProgramCacheKey=()=>"snu-ground-detail";mat.needsUpdate=true;API.stats.ground=true;
+}
+async function run(G){try{await Promise.all([facades(G),roofs(G),ground(G)]);}catch(e){console.warn("[textures]",e);}API.ready=true;}
+(function wait(n){const G=window.__g;if(G&&G.MATS&&G.scene)run(G);else if(n<400)setTimeout(()=>wait(n+1),100);})(0);
+})();

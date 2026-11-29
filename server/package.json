@@ -1,0 +1,8 @@
+{
+  "name": "gwanak-world",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node node.js", "deploy": "wrangler deploy" },
+  "dependencies": { "ws": "^8.18.0" },
+  "devDependencies": { "wrangler": "^4.0.0" }
+}

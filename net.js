@@ -1,0 +1,516 @@
+/* 관악 상주 월드 — 멀티플레이 클라이언트 (window.__net)
+   - 서버(server/world.js)에 이름 있는 캐릭터를 만들고, 진행을 서버에 저장한다(RPGSave.collect + 다른 모듈의 localStorage).
+   - 다른 접속자는 실시간으로 걸어 다니고, 접속하지 않은 캐릭터도 자기 일정(sched)대로 캠퍼스를 오간다.
+     부재중 캐릭터의 위치는 일정과 게임 시각만으로 정해지는 결정적 계산이라 모두의 화면에서 같다.
+   - 부재중 캐릭터에게 인사·쪽지·하트를 남기면, 주인이 돌아왔을 때 "부재중 일기"로 받는다.
+   - 공동 이벤트: 매시 :20/:50 공동 보스(모두 같이 때린다), :00/:30 번개 모임.
+   - 서버 주소가 없거나 연결이 안 되면 조용히 혼자 하기로 돌아간다.
+   서버 주소: ?server=wss://... 또는 config.js의 window.GWANAK_SERVER
+   외부 API: __net.on(ev,fn) ev=players|chat|status|board, players(), say(t,scope), emote(e), openLobby(), status(), board(), saveNow() */
+(function boot(tries) {
+"use strict";
+// 게임(index.html)은 campus.json을 받은 뒤에 window.__g를 만든다: 준비될 때까지 기다린다
+if (!window.__g || !window.THREE || !window.__g.P || !window.__g.P.obj) { if ((tries || 0) < 600) setTimeout(() => boot((tries || 0) + 1), 250); return; }
+const G = window.__g;
+const $ = id => document.getElementById(id);
+const E = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const LS = "gwanak.net.v1", PENDING = "gwanak.net.pending";
+const QS = new URLSearchParams(location.search);
+const hash = s => { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+let ST = {}; try { ST = JSON.parse(localStorage.getItem(LS) || "{}") || {}; } catch (e) {}
+const saveST = () => { try { localStorage.setItem(LS, JSON.stringify(ST)); } catch (e) {} };
+ST.muted = ST.muted || []; ST.hf = ST.hf || 0;
+
+function serverURL() {
+  let u = QS.get("server") || ST.server || window.GWANAK_SERVER || "";
+  if (QS.get("server") === "off") return "";
+  if (u && !/^wss?:\/\//.test(u)) u = (location.protocol === "https:" ? "wss://" : "ws://") + u.replace(/^https?:\/\//, "");
+  if (u && !/\/ws$/.test(u)) u = u.replace(/\/$/, "") + "/ws";
+  return u;
+}
+
+/* ───────── 이벤트 버스 ───────── */
+const L = { players: [() => renderChip()] }; const on = (k, f) => { (L[k] = L[k] || []).push(f); return () => { L[k] = L[k].filter(x => x !== f); }; };
+const fire = (k, v) => { for (const f of (L[k] || [])) try { f(v); } catch (e) { console.warn("net " + k, e); } };
+
+/* ───────── 장소 찾기 ───────── */
+const placeCache = new Map();
+function centroid(p) { let x = 0, z = 0; for (const q of p) { x += q[0]; z += q[1]; } return [x / p.length, z / p.length]; }
+function place(name) {
+  if (!name) return null; if (placeCache.has(name)) return placeCache.get(name);
+  let r = null; const s = String(name);
+  const door = b => { const n = b.door != null && G.NODES[b.door]; return n ? [n[0], n[1]] : [b.c[0], b.c[1]]; };
+  const fixed = { "중앙도서관": G.LIB, "학생회관": G.SU, "행정관": G.ADMIN };
+  if (fixed[s]) r = door(fixed[s]);
+  else if (s === "정문") r = [G.GATE[0], G.GATE[1]];
+  else if (s === "자하연" && G.JAHA) r = centroid(G.JAHA.p);
+  else if (s === "버들골" && G.BUDLE) r = centroid(G.BUDLE.p);
+  if (!r) { const b = G.B.find(b => b.name === s || b.label === s) || G.B.find(b => b.inCampus && ((b.label || "").includes(s) || (b.name || "").includes(s))); if (b) r = door(b); }
+  if (!r) { const a = (G.D.a || []).find(a => a.n && a.n.replace(/\s/g, "").includes(s.replace(/\s/g, ""))); if (a) r = centroid(a.p); }
+  if (!r) { try { const p = G.poiBy(new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))); if (p) r = [p.c[0], p.c[1]]; } catch (e) {} }
+  if (!r && s === "관악사" && G.DORMS[0]) r = door(G.DORMS[0]);
+  if (!r && /잔디/.test(s)) r = G.JAHA ? centroid(G.JAHA.p).map((v, i) => v + (i ? 40 : -30)) : null;
+  placeCache.set(name, r); return r;
+}
+
+/* ───────── 부재중 캐릭터의 하루 (모두의 화면에서 같은 결정적 일정) ───────── */
+function defaultSched(c) {
+  const h = hash(c.id), pick = (arr, k) => arr && arr.length ? (arr[(h >>> k) % arr.length].label || arr[(h >>> k) % arr.length].name) : "학생회관";
+  const L1 = pick(G.LECTS, 1), L2 = pick(G.LECTS, 5), LAB = pick(G.LABS, 3), DORM = pick(G.DORMS, 2), CLUB = pick(G.CLUBS, 4), FOOD = pick(G.FOODS, 6);
+  switch (c.role) {
+    case "prof": return [{ h: 9, m: 0, b: LAB, what: "연구" }, { h: 11, m: 0, b: L1, what: "강의" }, { h: 12, m: 10, b: FOOD, what: "점심" }, { h: 14, m: 0, b: LAB, what: "면담" }, { h: 17, m: 0, b: "행정관", what: "회의" }, { h: 19, m: 0, b: "정문", what: "퇴근" }];
+    case "grad": return [{ h: 10, m: 0, b: LAB, what: "실험" }, { h: 12, m: 30, b: FOOD, what: "점심" }, { h: 13, m: 30, b: LAB, what: "논문" }, { h: 18, m: 30, b: "학생회관", what: "저녁" }, { h: 19, m: 30, b: LAB, what: "야간 실험" }, { h: 23, m: 30, b: DORM, what: "귀가" }];
+    case "staff": return [{ h: 8, m: 40, b: "행정관", what: "근무" }, { h: 12, m: 0, b: FOOD, what: "점심" }, { h: 13, m: 0, b: "행정관", what: "민원 처리" }, { h: 18, m: 0, b: "정문", what: "퇴근" }];
+    case "hiker": return [{ h: 7, m: 0, b: "정문", what: "출발" }, { h: 8, m: 0, b: "버들골", what: "쉬는 중" }, { h: 10, m: 30, b: "공대폭포", what: "등산" }, { h: 13, m: 0, b: "학생회관", what: "학식" }, { h: 15, m: 0, b: "정문", what: "하산" }];
+    case "cat": return [{ h: 7, m: 0, b: "자하연", what: "산책" }, { h: 11, m: 0, b: FOOD, what: "밥 기다림" }, { h: 14, m: 0, b: "버들골", what: "낮잠" }, { h: 19, m: 0, b: "중앙도서관", what: "순찰" }];
+    case "cook": return [{ h: 7, m: 30, b: FOOD, what: "아침 준비" }, { h: 11, m: 0, b: FOOD, what: "배식" }, { h: 15, m: 0, b: "자하연", what: "휴식" }, { h: 16, m: 30, b: FOOD, what: "저녁 배식" }, { h: 20, m: 0, b: "정문", what: "퇴근" }];
+    case "driver": return [{ h: 8, m: 0, b: "정문", what: "셔틀 운행" }, { h: 12, m: 0, b: "학생회관", what: "점심" }, { h: 13, m: 0, b: "정문", what: "셔틀 운행" }, { h: 19, m: 0, b: "정문", what: "퇴근" }];
+    default: return [{ h: 9, m: 0, b: L1, what: "수업" }, { h: 10, m: 30, b: L2, what: "수업" }, { h: 12, m: 0, b: "학생회관", what: "학식" }, { h: 13, m: 0, b: L2, what: "수업" }, { h: 15, m: 0, b: "중앙도서관", what: "공부" }, { h: 18, m: 0, b: FOOD, what: "저녁" }, { h: 19, m: 30, b: CLUB, what: "동아리" }, { h: 22, m: 30, b: DORM, what: "귀가" }];
+  }
+}
+const pathCache = new Map();
+function pathBetween(a, b) {
+  const k = a.join() + ">" + b.join(); if (pathCache.has(k)) return pathCache.get(k);
+  let pts = [a, b];
+  try { if (G.astar && G.nearestNode) { const p = G.astar(G.nearestNode(a[0], a[1]), G.nearestNode(b[0], b[1])); if (p && p.length > 1) pts = [a, ...p.map(i => [G.NODES[i][0], G.NODES[i][1]]), b]; } } catch (e) {}
+  let len = 0; const cum = [0]; for (let i = 1; i < pts.length; i++) { len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); cum.push(len); }
+  const r = { pts, cum, len }; if (pathCache.size > 300) pathCache.clear(); pathCache.set(k, r); return r;
+}
+function along(p, f) { const d = p.len * clamp(f, 0, 1); let i = 1; while (i < p.cum.length - 1 && p.cum[i] < d) i++; const s = p.cum[i] - p.cum[i - 1] || 1, t = (d - p.cum[i - 1]) / s;
+  return [p.pts[i - 1][0] + (p.pts[i][0] - p.pts[i - 1][0]) * t, p.pts[i - 1][1] + (p.pts[i][1] - p.pts[i - 1][1]) * t, Math.atan2(p.pts[i][0] - p.pts[i - 1][0], p.pts[i][1] - p.pts[i - 1][1])]; }
+function offlineState(c, tmin) {
+  const sched = (c.sched && c.sched.length ? c.sched : (c._ds || (c._ds = defaultSched(c)))).map(s => ({ ...s, t: s.h * 60 + s.m, at: place(s.b) })).filter(s => s.at);
+  if (!sched.length) return { x: c.pos ? c.pos.x : G.GATE[0], z: c.pos ? c.pos.z : G.GATE[1], yaw: 0, mv: false, what: "산책" };
+  const now = ((tmin % 1440) + 1440) % 1440, hh = hash(c.id);
+  let i = -1; for (let k = 0; k < sched.length; k++) if (sched[k].t <= now) i = k;
+  if (i < 0) i = sched.length - 1;
+  const cur = sched[i], prev = sched[(i - 1 + sched.length) % sched.length];
+  const el = ((now - cur.t) + 1440) % 1440;
+  const p = pathBetween(prev.at, cur.at), travel = clamp(p.len / 75, 2, 25);   // 분당 75m
+  if (el < travel && p.len > 8) { const [x, z, yaw] = along(p, el / travel); return { x, z, yaw, mv: true, what: cur.b + "로 가는 중" }; }
+  const ang = (hh % 628) / 100 + now * 0.07, r = 3 + (hh % 4);
+  const sleep = i === sched.length - 1 && (now >= 24 * 60 - 30 || now < sched[0].t) && /귀가|퇴근/.test(cur.what || "");
+  return { x: cur.at[0] + Math.cos(ang) * r, z: cur.at[1] + Math.sin(ang) * r, yaw: ang + Math.PI / 2, mv: !sleep && (hh + Math.floor(now)) % 5 === 0, what: sleep ? "💤 자는 중" : `${cur.b}에서 ${cur.what || "시간 보내는 중"}`, sleep };
+}
+
+/* ───────── 아바타 ───────── */
+const AV = new Map();   // id -> avatar
+let me = null;          // 내 공개 정보
+const RING = new THREE.RingGeometry(0.55, 0.8, 24); RING.rotateX(-Math.PI / 2);
+const RING_ON = new THREE.MeshBasicMaterial({ color: "#5ed37a", transparent: true, opacity: 0.85, depthWrite: false });
+const RING_OFF = new THREE.MeshBasicMaterial({ color: "#9aa6b2", transparent: true, opacity: 0.45, depthWrite: false });
+const ROLE_NAME = { student: "학부생", grad: "대학원생", prof: "교수", staff: "교직원", hiker: "등산객", driver: "셔틀 기사", cat: "고양이", cook: "식당 조리사" };
+function subOf(c, st) { const r = c.roleName || ROLE_NAME[c.role] || ""; return c.online ? `Lv ${c.lv || 1} ${r}${c.title ? " · " + c.title : ""}` : `💤 ${st && st.what ? st.what : "부재중"}`; }
+function mkAvatar(c) {
+  const root = new THREE.Group();
+  const body = G.person((c.look && c.look.body) || "#3f6fb5"); root.add(body);
+  const ring = new THREE.Mesh(RING, c.online ? RING_ON : RING_OFF); ring.position.y = 0.05; root.add(ring);
+  root.visible = false; G.scene.add(root);
+  const a = { id: c.id, c, root, body, ring, label: null, labelKey: "", bub: null, bubT: 0, x: c.pos ? c.pos.x : 0, z: c.pos ? c.pos.z : 0, tx: 0, tz: 0, yaw: 0, ty: 0, mv: false, seen: 0, st: null };
+  a.tx = a.x; a.tz = a.z; AV.set(c.id, a); return a;
+}
+function setLabel(a) {
+  const key = a.c.name + "|" + subOf(a.c, a.st); if (key === a.labelKey) return; a.labelKey = key;
+  if (a.label) { a.root.remove(a.label); a.label.material.map.dispose(); a.label.material.dispose(); }
+  const s = G.makeLabel(a.c.name, subOf(a.c, a.st)); s.scale.multiplyScalar(0.42); s.position.y = 3.0; a.root.add(s); a.label = s;
+}
+function bubble(a, text, sec = 5) {
+  if (!a) return; if (a.bub) { a.root.remove(a.bub); a.bub.material.map.dispose(); a.bub.material.dispose(); }
+  const s = G.makeLabel(String(text).slice(0, 40)); s.scale.multiplyScalar(0.5); s.position.y = 4.4; a.root.add(s); a.bub = s; a.bubT = sec;
+}
+function upsert(c) {
+  if (!c || !c.id || (me && c.id === me.id)) return null;
+  let a = AV.get(c.id); if (!a) a = mkAvatar(c); else a.c = { ...a.c, ...c };
+  a.ring.material = a.c.online ? RING_ON : RING_OFF;
+  if (c.pos && a.c.online) { a.tx = c.pos.x; a.tz = c.pos.z; }
+  return a;
+}
+function removeAv(id) { const a = AV.get(id); if (!a) return; G.scene.remove(a.root); AV.delete(id); }
+
+/* ───────── 연결 ───────── */
+let ws = null, status = "off", backoff = 1500, welcomed = false, lastSendP = 0, lastP = null, boss = null, meetup = null, board = [], total = 0;
+const chatLog = [];
+function setStatus(s) { status = s; fire("status", s); renderChip(); }
+function send(o) { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(o)); return true; } return false; }
+function connect() {
+  const url = serverURL(); if (!url) { setStatus("off"); return; }
+  setStatus("connecting");
+  try { ws = new WebSocket(url); } catch (e) { setStatus("off"); return; }
+  ws.onopen = () => { backoff = 1500; send({ t: "hello", tok: ST.tok || null }); };
+  ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } handle(m); };
+  ws.onclose = () => { ws = null; welcomed = false; if (status !== "off") setStatus("retry"); for (const a of AV.values()) if (a.c.online) { a.c.online = false; a.ring.material = RING_OFF; }
+    setTimeout(connect, backoff); backoff = Math.min(60000, backoff * 1.8); };
+  ws.onerror = () => {};
+}
+
+function handle(m) {
+  switch (m.t) {
+    case "welcome": {
+      welcomed = true; total = m.total; board = m.top || []; boss = m.boss; meetup = m.meetup;
+      for (const c of m.chars || []) upsert(c);
+      for (const x of m.chat || []) pushChat(x, true);
+      if (m.you) { me = m.you; setStatus("online"); afterLogin(m); }
+      else { setStatus("guest"); if (!ST.dismissed) setTimeout(openLobby, 1200); }
+      fire("players", players()); fire("board", board); renderEvent(); break;
+    }
+    case "created": ST.tok = m.tok; ST.name = m.you.name; saveST(); me = m.you; setStatus("online"); closeLobby(); G.toast(`${me.name}(으)로 관악 월드에 들어왔어요`); saveNow(true); recoveryCard(true); fire("players", players()); break;
+    case "names": { const el = $("net-namehint"); if (el && m.name === ($("net-name") || {}).value) { el.textContent = m.ok ? "쓸 수 있는 이름이에요" : (m.err || "이미 있는 이름이에요"); el.className = m.ok ? "ok" : "bad"; } break; }
+    case "err":
+      if (m.code === "bad_token") { delete ST.tok; saveST(); }
+      { const el = $("net-namehint"); if (el && $("net-lobby") && !$("net-lobby").hidden) { el.textContent = m.msg; el.className = "bad"; } else if (m.code !== "slow") G.toast(m.msg); }
+      break;
+    case "join": { const a = upsert(m.char); if (a) { a.c.online = true; a.ring.material = RING_ON; } if (m.char.id !== (me && me.id)) sys(`${m.char.name}님이 ${m.fresh ? "처음 " : ""}접속했어요`); fire("players", players()); break; }
+    case "leave": { const a = upsert(m.char); if (a) { a.c.online = false; a.ring.material = RING_OFF; } fire("players", players()); break; }
+    case "char": upsert(m.char); fire("players", players()); break;
+    case "p": { let a = AV.get(m.id); if (!a) return; a.c.online = true; a.tx = m.x; a.tz = m.z; a.mv = !!m.mv; if (m.y != null) a.ty = m.y; a.c.inside = m.in; a.seen = performance.now(); a.c.pos = { x: m.x, z: m.z }; break; }
+    case "chat": if (ST.muted.includes(m.id)) return; pushChat(m); bubble(AV.get(m.id), m.m); break;
+    case "emote": onEmote(m); break;
+    case "visit": if (m.k === "note") G.toast(`✉️ ${m.by}님의 쪽지: ${m.m}`); else if (m.k === "like") G.toast(`♥ ${m.by}님이 하트를 보냈어요`); break;
+    case "ok": G.toast(m.msg); break;
+    case "saved": ST.lastUp = m.at || Date.now(); saveST(); break;
+    case "board": board = m.top; fire("board", board); break;
+    case "boss": boss = m.boss; renderEvent(); sys(`⚔️ 공동 보스 '${boss.name}' 출현! ${boss.spot}로 모여라`); break;
+    case "bossHp": if (boss && boss.id === m.id) { boss.hp = m.hp; boss.max = m.max; renderEvent(); } break;
+    case "bossDown": onBossDown(m); break;
+    case "bossEnd": if (boss && boss.id === m.id) { sys(`'${boss.name}'이(가) 사라졌다…`); boss = null; renderEvent(); } break;
+    case "meetup": meetup = m.meetup; renderEvent(); sys(`⚡ 번개 모임: ${meetup.spot}에서 10분 동안!`); break;
+    case "meetupEnd": onMeetupEnd(m); break;
+  }
+}
+
+/* ───────── 로그인 뒤: 세이브 동기화·부재중 일기 ───────── */
+const RS = () => window.RPGSave || null;
+function lsBundle() {
+  const o = {};
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!/^gwanak/.test(k) || /claude|net|audio|key/i.test(k)) continue; o[k] = localStorage.getItem(k); } } catch (e) {}
+  // 너무 크면 큰 것부터 뺀다
+  let s = JSON.stringify(o); while (s.length > 80000) { const big = Object.keys(o).sort((a, b) => o[b].length - o[a].length)[0]; if (!big) break; delete o[big]; s = JSON.stringify(o); }
+  return o;
+}
+function myPub() {
+  let pr = {}; try { pr = (RS() && RS().presence()) || {}; } catch (e) {}
+  const P = G.P;
+  return { role: pr.role, roleName: pr.roleName, rank: pr.rank, level: pr.level, title: pr.title, sched: pr.sched, xp: (window.__rpg || {}).xp,
+    pos: { x: P.x, z: P.z }, look: ST.look || null };
+}
+function saveNow(force) {
+  if (!me || !welcomed) return false;
+  let rpg = null; try { rpg = RS() ? RS().collect() : null; } catch (e) {}
+  const blob = { kind: "bundle", v: 1, at: Date.now(), rpg, ls: lsBundle() };
+  let s = JSON.stringify(blob); if (s.length > 92000) { blob.ls = {}; s = JSON.stringify(blob); }
+  const ok = send({ t: "save", blob: s, pub: myPub() }); if (ok && force) G.toast("☁️ 서버에 저장했어요");
+  return ok;
+}
+function applyBlob(str) {
+  let b; try { b = JSON.parse(str); } catch (e) { return G.toast("세이브를 읽지 못했어요"); }
+  try { for (const [k, v] of Object.entries(b.ls || {})) if (/^gwanak/.test(k)) localStorage.setItem(k, v); if (b.rpg) localStorage.setItem(PENDING, JSON.stringify(b.rpg)); } catch (e) {}
+  ST.lastUp = Date.now(); saveST(); location.reload();
+}
+function applyPending() {
+  let p = null; try { p = JSON.parse(localStorage.getItem(PENDING) || "null"); } catch (e) {}
+  if (!p) return; const tryIt = (n) => { if (RS() && RS().apply) { try { RS().apply(p, { keepTime: true }); G.toast("☁️ 서버 세이브를 불러왔어요"); } catch (e) { console.warn(e); } try { localStorage.removeItem(PENDING); } catch (e) {} } else if (n < 40) setTimeout(() => tryIt(n + 1), 500); };
+  tryIt(0);
+}
+function afterLogin(m) {
+  const you = m.you;
+  // 다른 기기에서 저장한 게 더 새로우면 불러올지 묻는다
+  if (you.save && you.saveAt > (ST.lastUp || 0) + 5000 && !localStorage.getItem(PENDING)) {
+    let lv = "?"; try { const b = JSON.parse(you.save); lv = b.rpg && b.rpg.character ? b.rpg.character.level : (you.lv || "?"); } catch (e) {}
+    const d = new Date(you.saveAt);
+    G.cardOpen("☁️ 서버 세이브", you.name, `<p>${E(d.toLocaleString("ko-KR"))}에 저장된 진행(Lv ${E(lv)})이 서버에 있어요. 이 기기의 진행보다 새로워요.</p>`);
+    G.act("서버 세이브 불러오기", () => { G.closeCard(); applyBlob(you.save); }, true);
+    G.act("이 기기 진행 유지", () => { G.closeCard(); ST.lastUp = Date.now(); saveST(); saveNow(); });
+  } else setTimeout(() => saveNow(), 4000);
+  if (m.diary) setTimeout(() => showDiary(m.diary), 2500);
+  G.toast(`🌐 ${you.name}님 접속 · 지금 ${m.online}명`);
+}
+function showDiary(d) {
+  const lines = d.lines.map(l => "· " + l.m), rw = d.reward || {};
+  const note = `${d.hours || rw.hours}시간 동안 비운 사이, 내 캐릭터는 캠퍼스에서 이렇게 지냈어요.\n` + lines.join("\n") + `\n걸음 ${rw.steps || 0}보`;
+  if (RS() && RS().grant) { try { RS().grant({ xp: rw.xp || 0, money: rw.money || 0, note, title: "부재중 일기" }); return; } catch (e) { console.warn(e); } }
+  G.cardOpen("📔 부재중 일기", me && me.name, `<p>${E(rw.hours)}시간 동안 비운 사이 내 캐릭터의 하루</p><ul style="margin:6px 0 0 16px;padding:0">${d.lines.map(l => `<li>${E(l.m)}</li>`).join("")}</ul><p>보상: 경험치 +${rw.xp || 0}, 용돈 +${(rw.money || 0).toLocaleString()}원</p>`);
+  G.act("받기", () => { try { const A = window.RPG && window.RPG._; if (A) { A.xp(rw.xp || 0, "부재중"); A.pay(rw.money || 0); } else G.P.pay += rw.money || 0; } catch (e) {} G.closeCard(); G.markSide(); }, true);
+}
+
+/* ───────── 채팅·이모트 ───────── */
+function pushChat(m, quiet) { chatLog.push(m); if (chatLog.length > 60) chatLog.shift(); renderChat(); fire("chat", m); if (!quiet && m.id !== (me && me.id) && window.__audio) try { __audio.play("chat"); } catch (e) {} }
+function sys(t) { pushChat({ sys: true, m: t, at: Date.now() }); }
+function say(text, scope) { text = String(text || "").trim(); if (!text) return; if (!me) { openLobby(); return; } if (!send({ t: "chat", m: text, scope: scope || "all" })) G.toast("서버에 연결돼 있지 않아요"); }
+const EMOTES = ["👋", "🙇", "🎉", "😂", "❤️", "🔥", "🙌", "📚"];
+let myHF = null;
+function emote(e, to) {
+  if (!me) return openLobby();
+  send({ t: "emote", e, to: to || null });
+  if (e === "🙌") { myHF = { to, at: Date.now() }; }
+  showMyBubble(e);
+}
+let myBub = null, myBubT = 0;
+function showMyBubble(t) { if (myBub) { G.P.obj.remove(myBub); } myBub = G.makeLabel(String(t).slice(0, 40)); myBub.scale.multiplyScalar(0.5 / 1.25); myBub.position.y = 3.6; G.P.obj.add(myBub); myBubT = 4; }
+function onEmote(m) {
+  if (me && m.id === me.id) return;
+  const a = AV.get(m.id); bubble(a, m.e, 3);
+  // 하이파이브: 서로 5초 안에 🙌, 4m 안
+  if (m.e === "🙌" && a && me && Math.hypot(a.x - G.P.x, a.z - G.P.z) < 5) {
+    if (myHF && Date.now() - myHF.at < 5000 && (!myHF.to || myHF.to === m.id)) { highFive(a); myHF = null; }
+    else if (m.to === me.id) G.toast(`${a.c.name}님이 하이파이브를 기다려요! 🙌`);
+  }
+}
+function highFive(a) {
+  ST.hf++; saveST(); G.toast(`🙌 ${a.c.name}님과 하이파이브! (+8 XP)`); try { window.RPG._.xp(8, "하이파이브"); } catch (e) {}
+  if (ST.hf === 10 && RS() && RS().grant) try { RS().grant({ title: "하이파이브 장인", note: "하이파이브 10번!", silent: true }); } catch (e) {}
+}
+
+/* ───────── 공동 이벤트 ───────── */
+let bossAv = null, lastHit = 0;
+function bossSpot() { return boss && place(boss.spot); }
+function nearBoss() { const p = bossSpot(); return p && Math.hypot(p[0] - G.P.x, p[1] - G.P.z) < 45; }
+function hitBoss() {
+  if (!boss || !me || boss.hp <= 0) return; if (!nearBoss()) return G.toast(`${boss.spot}(으)로 가야 때릴 수 있어요`);
+  const t = Date.now(); if (t - lastHit < 300) return; lastHit = t;
+  let lv = 1; try { lv = (window.__rpg || {}).lv || 1; } catch (e) {}
+  const d = clamp(4 + Math.floor(lv / 3) + Math.floor(Math.random() * 5), 1, 40);
+  boss.myDmg = (boss.myDmg || 0) + d; send({ t: "hit", id: boss.id, d });
+  if (bossAv) { bossAv.position.x += (Math.random() - .5) * .6; }
+  try { __audio.play("hit"); } catch (e) {}
+}
+function onBossDown(m) {
+  const mine = boss && boss.id === m.id ? boss.myDmg || 0 : 0;
+  const top = m.rank.slice(0, 5).map((r, i) => `${i + 1}. ${r.name} (${r.dmg})`).join("<br>");
+  if (mine > 0) {
+    const myRank = m.rank.findIndex(r => me && r.id === me.id);
+    const xp = 30 + (myRank === 0 ? 30 : myRank > 0 && myRank < 3 ? 15 : 0), money = 3000 + (myRank === 0 ? 5000 : 0);
+    G.cardOpen(`🏆 '${m.name}' 격파!`, `${m.n}명이 함께 싸웠다`, `<p>${top}</p><p>내 피해 ${mine}${myRank === 0 ? " · MVP!" : ""}</p><p>보상: 경험치 +${xp}, 용돈 +${money.toLocaleString()}원</p>`);
+    G.act("받기", () => { try { if (RS() && RS().grant) RS().grant({ xp, money, silent: true, note: `${m.name} 격파`, title: myRank === 0 ? "보스 MVP" : undefined }); else { window.RPG._.xp(xp, "보스"); window.RPG._.pay(money); } } catch (e) {} G.closeCard(); }, true);
+  } else sys(`🏆 '${m.name}' 격파! (${m.n}명 참가) MVP ${m.rank[0] ? m.rank[0].name : ""}`);
+  boss = null; renderEvent();
+}
+function onMeetupEnd(m) {
+  const p = place(m.spot); meetup = null; renderEvent(); if (!p || !me) return;
+  if (Math.hypot(p[0] - G.P.x, p[1] - G.P.z) > 40) return;
+  let n = 1; for (const a of AV.values()) if (a.c.online && Math.hypot(a.x - p[0], a.z - p[1]) < 40) n++;
+  const xp = 8 + 6 * Math.min(10, n);
+  G.toast(`⚡ 번개 모임 성공! ${n}명 모임 · +${xp} XP`); try { if (RS() && RS().grant) RS().grant({ xp, silent: true, note: "번개 모임" }); else window.RPG._.xp(xp, "번개"); } catch (e) {}
+}
+
+/* ───────── 화면 ───────── */
+const css = document.createElement("style");
+css.textContent = `
+#net-chip{font-weight:600}
+#net-box{position:fixed;left:196px;bottom:58px;width:min(320px,calc(100vw - 24px));z-index:30;font:13px/1.45 'IBM Plex Sans KR',system-ui,sans-serif;color:#f3ecd9;pointer-events:none}
+#net-box>*{pointer-events:auto}
+#net-chat{background:rgba(27,39,51,.72);border-radius:12px;padding:6px 8px;max-height:150px;overflow:auto;display:flex;flex-direction:column;gap:1px;backdrop-filter:blur(4px)}
+#net-chat:empty{display:none}
+#net-chat .sys{color:#f0b33a}#net-chat b{color:#9fd3ff;font-weight:600}#net-chat .near b{color:#a7e8b4}
+#net-chat.dim{opacity:.55}
+#net-input{display:flex;gap:4px;margin-top:4px}
+#net-input input{flex:1;min-width:0;border-radius:9px;border:1px solid #ffffff33;background:rgba(27,39,51,.85);color:#f3ecd9;padding:6px 8px;font:inherit}
+#net-input select,#net-input button,.net-emote button,#net-near button,#net-event button{border-radius:9px;border:1px solid #ffffff2a;background:rgba(27,39,51,.85);color:#f3ecd9;padding:5px 8px;font:inherit;cursor:pointer}
+.net-emote{display:flex;gap:3px;margin-top:4px;flex-wrap:wrap}.net-emote button{padding:3px 6px;font-size:16px}
+#net-near{margin-top:6px;background:rgba(27,39,51,.82);border-radius:12px;padding:7px 9px}#net-near[hidden]{display:none}
+#net-near .who{font-weight:600}#net-near .row{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
+#net-event{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:31;background:rgba(27,39,51,.85);color:#f3ecd9;border-radius:12px;padding:6px 12px;font:13px 'IBM Plex Sans KR',system-ui,sans-serif;display:flex;gap:8px;align-items:center;max-width:calc(100vw - 24px)}
+#net-event[hidden]{display:none}#net-event .bar{width:110px;height:8px;border-radius:5px;background:#ffffff22;overflow:hidden}#net-event .bar i{display:block;height:100%;background:#e5534b}
+#net-lobby{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(10,16,22,.55)}#net-lobby[hidden]{display:none}
+#net-lobby .pane{width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;background:#1b2733;color:#f3ecd9;border-radius:16px;padding:18px;font:14px/1.5 'IBM Plex Sans KR',system-ui,sans-serif;box-shadow:0 12px 40px #0008}
+#net-lobby h2{margin:0 0 4px;font-size:19px}#net-lobby p{margin:6px 0;color:#d5cdb8}
+#net-lobby input,#net-lobby select{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid #ffffff33;background:#101921;color:#f3ecd9;padding:8px 10px;font:inherit;margin-top:4px}
+#net-lobby .cols{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}#net-lobby .cols button{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer}
+#net-lobby .cols button.on{border-color:#f3ecd9}
+#net-lobby .acts{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}#net-lobby .acts button{border-radius:10px;border:1px solid #ffffff33;background:#26394b;color:#f3ecd9;padding:8px 12px;font:inherit;cursor:pointer}
+#net-lobby .acts .pri{background:#f0b33a;color:#1b2733;border-color:#f0b33a;font-weight:700}
+#net-namehint.ok{color:#8fe0a0}#net-namehint.bad{color:#ff9a8f}#net-namehint{font-size:12px;min-height:16px}
+#net-players{margin-top:8px}#net-players li{display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-bottom:1px solid #ffffff12}
+#net-players .on{color:#8fe0a0}
+@media (max-width:720px){#net-box{left:auto;bottom:150px;right:8px;width:min(260px,calc(100vw - 120px))}#net-chat{max-height:90px}}
+`;
+document.head.appendChild(css);
+
+const box = document.createElement("div"); box.id = "net-box";
+box.innerHTML = `<div id="net-chat" aria-live="polite"></div>
+<div id="net-input" hidden><select id="net-scope" aria-label="채팅 범위"><option value="all">전체</option><option value="near">근처</option></select><input id="net-msg" maxlength="90" placeholder="말하기 (Enter)" autocomplete="off"><button type="button" id="net-send">보내기</button></div>
+<div class="net-emote" hidden>${EMOTES.map(e => `<button type="button" data-e="${e}" aria-label="이모트 ${e}">${e}</button>`).join("")}</div>
+<div id="net-near" hidden></div>`;
+document.body.appendChild(box);
+const ev = document.createElement("div"); ev.id = "net-event"; ev.hidden = true; document.body.appendChild(ev);
+const stop = e => { e.stopPropagation(); };
+for (const t of ["keydown", "keyup", "keypress"]) box.addEventListener(t, e => { if (e.target.tagName === "INPUT") stop(e); });
+const msg = $("net-msg");
+msg.addEventListener("keydown", e => { if (e.key === "Enter") { say(msg.value, $("net-scope").value); msg.value = ""; msg.blur(); } else if (e.key === "Escape") msg.blur(); });
+$("net-send").onclick = () => { say(msg.value, $("net-scope").value); msg.value = ""; };
+box.querySelector(".net-emote").onclick = e => { const b = e.target.closest("button[data-e]"); if (b) emote(b.dataset.e, nearOnline && nearOnline.id); };
+addEventListener("keydown", e => {
+  if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.key === "Enter" && !e.defaultPrevented && me && $("card").hidden) { e.preventDefault(); msg.focus(); }
+  if ((e.key === "f" || e.key === "F") && boss && nearBoss()) hitBoss();
+});
+
+function renderChat() {
+  const el = $("net-chat"); if (!el) return;
+  el.innerHTML = chatLog.slice(-8).map(m => m.sys ? `<div class="sys">${E(m.m)}</div>` : `<div class="${m.scope === "near" ? "near" : ""}"><b>${E(m.name)}</b> ${E(m.m)}</div>`).join("");
+  el.scrollTop = el.scrollHeight;
+}
+function renderChip() {
+  let b = $("net-chip");
+  if (!b) {
+    b = document.createElement("button"); b.type = "button"; b.id = "net-chip"; b.className = "ui-ico"; b.title = "함께하기"; b.onclick = openLobby;
+    const host = document.querySelector("#hud .ui-quick") && matchMedia("(max-width:720px)").matches ? document.querySelector("#hud .ui-quick") : document.querySelector("#hud .btns");
+    if (host) host.appendChild(b); else return;
+  }
+  const n = players().filter(p => p.online).length + (me ? 1 : 0);
+  b.textContent = status === "online" ? `🌐 ${n}` : status === "guest" ? "🌐 입장" : status === "off" ? "🌐" : "🌐 …";
+  b.style.opacity = status === "off" ? .5 : 1;
+  const on = status === "online"; $("net-input").hidden = !on; box.querySelector(".net-emote").hidden = !on;
+}
+function renderEvent() {
+  const parts = [];
+  if (boss && boss.hp > 0) { const near = nearBoss(); parts.push(`⚔️ <b>${E(boss.name)}</b> @ ${E(boss.spot)} <span class="bar"><i style="width:${Math.round(100 * boss.hp / boss.max)}%"></i></span>${near ? `<button type="button" id="net-hit">공격 (F)</button>` : ""}`); }
+  if (meetup && !meetup.done) { const left = Math.max(0, Math.ceil((meetup.until - Date.now()) / 60000)); parts.push(`⚡ 번개 모임 @ ${E(meetup.spot)} · ${left}분`); }
+  ev.hidden = !parts.length || status !== "online"; ev.innerHTML = parts.join(" &nbsp;|&nbsp; ");
+  const h = $("net-hit"); if (h) h.onclick = hitBoss;
+}
+
+/* 로비: 캐릭터 만들기 / 복구 / 접속자 */
+const COLORS = ["#3f6fb5", "#c0504d", "#4f9a5a", "#8064a2", "#e0a030", "#2a9d9b", "#d46a9f", "#333d47"];
+const lob = document.createElement("div"); lob.id = "net-lobby"; lob.hidden = true; document.body.appendChild(lob);
+for (const t of ["keydown", "keyup", "keypress"]) lob.addEventListener(t, stop);
+lob.addEventListener("click", e => { if (e.target === lob) closeLobby(); });
+let nameT = 0;
+function openLobby() {
+  const url = serverURL(); let h;
+  if (!url) h = `<h2>🌐 함께하기</h2><p>아직 연결할 서버가 없어서 혼자 하기로 진행 중이에요. 공개 주소에서 열면 다른 학생들과 같은 캠퍼스에서 만납니다.</p>`;
+  else if (status !== "online" && status !== "guest") h = `<h2>🌐 함께하기</h2><p>서버에 연결하는 중이에요… 연결되지 않아도 혼자 하기는 그대로 됩니다.</p>`;
+  else if (!me) {
+    let role = "student", rn = ""; try { const p = RS() && RS().presence(); if (p && p.role) { role = p.role; rn = p.roleName || ""; } } catch (e) {}
+    const col = ST.look && ST.look.body || COLORS[hash(Date.now()) % COLORS.length];
+    h = `<h2>관악 월드에 내 캐릭터 만들기</h2>
+<p>이름을 지으면 캐릭터와 진행이 서버에 저장돼요. 내가 접속하지 않은 동안에도 캐릭터는 자기 일정대로 캠퍼스를 다니고, 다른 학생이 인사나 쪽지를 남기면 돌아왔을 때 일기로 받아요.</p>
+<label>이름 (2~12자)<input id="net-name" maxlength="12" value="${E(ST.name || "")}" placeholder="예: 자하연오리" autocomplete="off"></label><div id="net-namehint"></div>
+<p style="margin-top:8px">옷 색깔</p><div class="cols">${COLORS.map(c => `<button type="button" data-c="${c}" style="background:${c}" class="${c === col ? "on" : ""}" aria-label="색 ${c}"></button>`).join("")}</div>
+<p>역할: <b>${E(rn || ROLE_NAME[role] || role)}</b> <small>(게임 안에서 고른 역할을 따라가요)</small></p>
+<p style="font-size:12px">실명·학번·연락처는 이름에 넣지 마세요. 채팅은 모두에게 보입니다.</p>
+<div class="acts"><button type="button" class="pri" id="net-make">만들기</button><button type="button" id="net-restore">다른 기기에서 쓰던 캐릭터</button><button type="button" id="net-later">나중에</button></div>`;
+    lob.innerHTML = `<div class="pane" role="dialog" aria-label="함께하기">${h}</div>`; lob.hidden = false;
+    let pickCol = col; ST.look = { body: pickCol };
+    lob.querySelector(".cols").onclick = e => { const b = e.target.closest("button[data-c]"); if (!b) return; pickCol = b.dataset.c; lob.querySelectorAll(".cols button").forEach(x => x.classList.toggle("on", x === b)); };
+    const nm = $("net-name"); nm.focus();
+    nm.oninput = () => { clearTimeout(nameT); nameT = setTimeout(() => send({ t: "names", name: nm.value }), 350); };
+    nm.onkeydown = e => { if (e.key === "Enter") $("net-make").click(); };
+    $("net-make").onclick = () => { ST.look = { body: pickCol }; saveST(); let pr = {}; try { pr = (RS() && RS().presence()) || {}; } catch (e) {}
+      send({ t: "create", name: nm.value, role: pr.role || role, roleName: pr.roleName, rank: pr.rank, look: ST.look, sched: pr.sched, x: G.P.x, z: G.P.z }); };
+    $("net-restore").onclick = restoreForm; $("net-later").onclick = () => { ST.dismissed = 1; saveST(); closeLobby(); };
+    return;
+  } else {
+    const list = players().sort((a, b) => (b.online - a.online) || (b.lastSeen || 0) - (a.lastSeen || 0)).slice(0, 40);
+    h = `<h2>🌐 관악 월드 · ${E(me.name)}</h2><p>지금 접속 ${list.filter(p => p.online).length + 1}명 · 등록된 캐릭터 ${total}명</p>
+<h3 style="margin:10px 0 2px;font-size:15px">🏅 순위</h3><ol style="margin:0 0 0 18px;padding:0">${board.map(b => `<li>${E(b.name)} · Lv ${E(b.lv)} ${E(b.roleName || "")}${b.title ? " · " + E(b.title) : ""}${b.likes ? " ♥" + E(b.likes) : ""}</li>`).join("")}</ol>
+<h3 style="margin:10px 0 2px;font-size:15px">사람들</h3><ul id="net-players" style="list-style:none;margin:0;padding:0">${list.map(p => `<li><span class="${p.online ? "on" : ""}">${p.online ? "●" : "○"} ${E(p.name)}</span><span>${E(p.online ? "접속 중" : p.what || "부재중")}</span></li>`).join("") || "<li>아직 아무도 없어요</li>"}</ul>
+<div class="acts"><button type="button" class="pri" id="net-save">지금 서버에 저장</button><button type="button" id="net-code">복구 코드 보기</button><button type="button" id="net-close">닫기</button></div>`;
+  }
+  lob.innerHTML = `<div class="pane" role="dialog" aria-label="함께하기">${h}${!me ? `<div class="acts"><button type="button" id="net-close">닫기</button></div>` : ""}</div>`; lob.hidden = false;
+  const c = $("net-close"); if (c) c.onclick = closeLobby;
+  const s = $("net-save"); if (s) s.onclick = () => { saveNow(true); };
+  const k = $("net-code"); if (k) k.onclick = () => recoveryCard(false);
+  if (me) send({ t: "board" });
+}
+function closeLobby() { lob.hidden = true; }
+function restoreForm() {
+  lob.querySelector(".pane").innerHTML = `<h2>다른 기기에서 쓰던 캐릭터</h2><p>그 기기의 함께하기 → 복구 코드 보기에서 나온 코드를 넣어 주세요.</p><input id="net-tok" placeholder="c1234….abcd…" autocomplete="off"><div class="acts"><button type="button" class="pri" id="net-tokgo">불러오기</button><button type="button" id="net-close">취소</button></div>`;
+  $("net-close").onclick = closeLobby;
+  $("net-tokgo").onclick = () => { const v = $("net-tok").value.trim(); if (!/^c[0-9a-f]{12}\.[0-9a-f]{32}$/.test(v)) return G.toast("코드 모양이 달라요"); ST.tok = v; ST.lastUp = 0; saveST(); location.reload(); };
+}
+function recoveryCard(first) {
+  if (!ST.tok) return;
+  closeLobby();
+  G.cardOpen("🔑 복구 코드", me && me.name, `<p>${first ? "캐릭터를 만들었어요! " : ""}다른 기기나 브라우저에서 이 캐릭터로 들어가려면 아래 코드를 넣으면 돼요. 비밀번호처럼 남에게 보여 주지 마세요.</p><p style="user-select:all;word-break:break-all;font-family:monospace;background:#0003;padding:6px;border-radius:8px">${E(ST.tok)}</p>`);
+  G.act("복사", () => { try { navigator.clipboard.writeText(ST.tok); G.toast("복사했어요"); } catch (e) {} }, true); G.act("닫기", G.closeCard);
+}
+
+/* 가까이 있는 사람과 하기 */
+let nearOnline = null, nearOff = null, nearKey = "";
+const metToday = new Map();
+function nearPanel() {
+  const el = $("net-near"); if (!me) { el.hidden = true; return; }
+  let best = null, bd = 6;
+  for (const a of AV.values()) { if (!a.root.visible) continue; const d = Math.hypot(a.x - G.P.x, a.z - G.P.z); if (d < bd) { bd = d; best = a; } }
+  const key = best ? best.id + (best.c.online ? "1" : "0") : "";
+  if (key === nearKey) return; nearKey = key; nearOnline = best && best.c.online ? best : null; nearOff = best && !best.c.online ? best : null;
+  if (!best) { el.hidden = true; return; }
+  const c = best.c, where = (G.nearbyBuilding && (G.nearbyBuilding(40) || {}).label) || "캠퍼스";
+  if (!c.online) {
+    const k = c.id; if (!metToday.has(k) || Date.now() - metToday.get(k) > 20 * 60e3) { metToday.set(k, Date.now()); send({ t: "meet", id: c.id, where }); }
+    el.innerHTML = `<div class="who">💤 ${E(c.name)} <small>${E(c.roleName || ROLE_NAME[c.role] || "")} Lv ${E(c.lv || 1)}</small></div><div>${E(best.st ? best.st.what : "부재중")} · 주인은 지금 접속해 있지 않아요</div>
+<div class="row"><button type="button" data-k="hi">👋 인사</button><button type="button" data-k="note">✉️ 쪽지</button><button type="button" data-k="like">♥ 하트</button></div>`;
+  } else {
+    el.innerHTML = `<div class="who">● ${E(c.name)} <small>${E(c.roleName || ROLE_NAME[c.role] || "")} Lv ${E(c.lv || 1)}${c.title ? " · " + E(c.title) : ""}</small></div>
+<div class="row"><button type="button" data-k="hf">🙌 하이파이브</button><button type="button" data-k="wave">👋 손 흔들기</button><button type="button" data-k="like">♥</button><button type="button" data-k="mute">${ST.muted.includes(c.id) ? "채팅 보기" : "채팅 숨기기"}</button></div>`;
+  }
+  el.hidden = false;
+  el.onclick = e => { const b = e.target.closest("button[data-k]"); if (!b) return; const k = b.dataset.k;
+    if (k === "hi") { send({ t: "like", id: c.id, where }); bubble(best, "👋", 2); showMyBubble("👋 안녕!"); }
+    else if (k === "like") send({ t: "like", id: c.id, where });
+    else if (k === "note") { const row = b.parentNode; row.innerHTML = `<input id="net-note" maxlength="80" placeholder="쪽지 (80자)" style="flex:1;min-width:0;border-radius:9px;border:1px solid #ffffff33;background:#101921;color:#f3ecd9;padding:5px 8px;font:inherit"><button type="button" data-k="notego">남기기</button>`; const i = $("net-note"); i.focus(); i.onkeydown = ev => { if (ev.key === "Enter") row.querySelector("[data-k=notego]").click(); }; }
+    else if (k === "notego") { const i = $("net-note"); if (i && i.value.trim()) send({ t: "note", id: c.id, m: i.value.trim(), where }); nearKey = ""; }
+    else if (k === "hf") emote("🙌", c.id);
+    else if (k === "wave") emote("👋", c.id);
+    else if (k === "mute") { const i = ST.muted.indexOf(c.id); if (i >= 0) ST.muted.splice(i, 1); else ST.muted.push(c.id); saveST(); nearKey = ""; }
+  };
+}
+
+/* ───────── 매 프레임 ───────── */
+let last = performance.now(), slow = 0, bossT = 0;
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now; slow -= dt;
+  const P = G.P, t = G.t;
+  // 보이는 아바타 고르기: 접속자 전부 + 부재중 가까운 40명
+  if (slow <= 0) {
+    slow = 0.4;
+    const offs = [];
+    for (const a of AV.values()) {
+      if (!a.c.online) { a.st = offlineState(a.c, t); a.tx = a.st.x; a.tz = a.st.z; a.mv = a.st.mv; const d = Math.hypot(a.tx - P.x, a.tz - P.z); a.dist = d; offs.push(a); if (Math.abs(a.x - a.tx) + Math.abs(a.z - a.tz) > 60) { a.x = a.tx; a.z = a.tz; } }
+      else { a.st = null; a.dist = Math.hypot(a.x - P.x, a.z - P.z); a.root.visible = !a.c.inside && a.dist < 320; }
+      setLabel(a);
+    }
+    offs.sort((p, q) => p.dist - q.dist); offs.forEach((a, i) => { a.root.visible = i < 40 && a.dist < 300; });
+    nearPanel(); renderEvent();
+    // 내 위치 보내기 (움직일 때 초당 5번, 멈춰 있으면 3초마다)
+  }
+  if (me && welcomed) {
+    const moved = !lastP || Math.abs(lastP.x - P.x) + Math.abs(lastP.z - P.z) > 0.15 || Math.abs(lastP.yaw - P.yaw) > 0.2;
+    if ((moved && now - lastSendP > 200) || now - lastSendP > 3000) { lastSendP = now; lastP = { x: P.x, z: P.z, yaw: P.yaw }; send({ t: "p", x: P.x, z: P.z, y: P.yaw, mv: moved ? 1 : 0, in: P.inside ? P.inside.label || P.inside.name : null, r: P.riding ? 1 : 0 }); }
+  }
+  for (const a of AV.values()) {
+    if (!a.root.visible) continue;
+    const k = Math.min(1, dt * (a.c.online ? 8 : 3)), ox = a.x, oz = a.z;
+    a.x += (a.tx - a.x) * k; a.z += (a.tz - a.z) * k;
+    const sp = Math.hypot(a.x - ox, a.z - oz);
+    if (sp > 0.004) a.yaw = Math.atan2(a.x - ox, a.z - oz); else if (a.c.online) a.yaw = a.ty || a.yaw;
+    const bob = (a.mv || sp > 0.01) ? Math.abs(Math.sin(now / 130 + a.id.length)) * 0.12 : 0;
+    a.root.position.set(a.x, G.hAt(a.x, a.z) + bob, a.z); a.body.rotation.y = a.yaw;
+    if (a.st && a.st.sleep) a.body.rotation.z = 0;
+    if (a.bub) { a.bubT -= dt; if (a.bubT <= 0) { a.root.remove(a.bub); a.bub = null; } }
+  }
+  if (myBub) { myBubT -= dt; if (myBubT <= 0) { G.P.obj.remove(myBub); myBub = null; } }
+  // 공동 보스 모형
+  if (boss && boss.hp > 0) {
+    const p = bossSpot();
+    if (p) { if (!bossAv) { bossAv = new THREE.Group(); const b = G.person("#a8322d"); b.scale.setScalar(3.2); bossAv.add(b); const lab = G.makeLabel("⚔️ " + boss.name, "다 같이 때리자! (F)"); lab.position.y = 9; bossAv.add(lab); G.scene.add(bossAv); bossAv.userData.id = boss.id; }
+      bossT += dt; bossAv.position.set(p[0] + 6, G.hAt(p[0] + 6, p[1]) + Math.abs(Math.sin(bossT * 2)) * 0.6, p[1]); bossAv.rotation.y = bossT * 0.6; bossAv.visible = Math.hypot(p[0] - P.x, p[1] - P.z) < 400; }
+  } else if (bossAv) { G.scene.remove(bossAv); bossAv = null; }
+  requestAnimationFrame(loop);
+}
+
+/* ───────── 공개 API ───────── */
+function players() { return [...AV.values()].map(a => ({ id: a.id, name: a.c.name, role: a.c.role, roleName: a.c.roleName, lv: a.c.lv, title: a.c.title, online: !!a.c.online, x: a.x, z: a.z, what: a.st && a.st.what, lastSeen: a.c.lastSeen, likes: a.c.likes })); }
+window.__net = { on, players, say, emote, openLobby, closeLobby, saveNow, status: () => status, me: () => me, board: () => board, chat: () => chatLog.slice(), offlineState, place, defaultSched, get boss() { return boss; }, get meetup() { return meetup; }, _handle: handle };
+
+// 자동 저장: 1분마다, 탭을 떠날 때
+setInterval(() => saveNow(), 60000);
+addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveNow(); });
+addEventListener("pagehide", () => saveNow());
+
+applyPending();
+renderChip();
+requestAnimationFrame(loop);
+setTimeout(connect, 600);
+})(0);

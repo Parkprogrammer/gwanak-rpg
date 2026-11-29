@@ -1,0 +1,8 @@
+{
+ "note": "관악 전설 팩 목록. 새 팩 JSON을 이 폴더에 넣고 파일 이름을 아래에 추가하면 된다. 형식은 legends.js 맨 위 주석 참고.",
+ "packs": [
+  "p01-gwanak-legends.json",
+  "p02-freshman-year.json",
+  "p03-roles-and-mountain.json"
+ ]
+}

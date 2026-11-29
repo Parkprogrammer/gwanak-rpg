@@ -1,0 +1,86 @@
+{
+ "traffic": {
+  "dir": "kenney/cars/",
+  "files": [
+   "sedan.json",
+   "suv.json",
+   "taxi.json",
+   "van.json",
+   "delivery.json",
+   "garbage-truck.json",
+   "hatchback-sports.json"
+  ],
+  "length": 4.4,
+  "source": "Kenney Car Kit 3.1, CC0 (kenney.nl, via opengameart.org/content/car-kit)"
+ },
+ "nature": {
+  "dir": "kenney/nature/",
+  "files": [
+   "rock_largeA.json",
+   "rock_smallA.json",
+   "plant_bushDetailed.json",
+   "plant_bushLarge.json",
+   "grass_large.json",
+   "flower_redA.json",
+   "flower_yellowA.json",
+   "flower_purpleA.json",
+   "stump_round.json",
+   "log.json",
+   "sign.json"
+  ],
+  "scale": 1,
+  "source": "Kenney Nature Kit 2.1, CC0",
+  "heights": {
+   "rock_largeA": 0.9,
+   "rock_smallA": 0.35,
+   "plant_bushDetailed": 0.9,
+   "plant_bushLarge": 1.2,
+   "grass_large": 0.35,
+   "flower_redA": 0.35,
+   "flower_yellowA": 0.35,
+   "flower_purpleA": 0.35,
+   "stump_round": 0.45,
+   "log": 0.4,
+   "sign": 1.1
+  },
+  "tintTeal": true
+ },
+ "city": {
+  "dir": "kenney/city/",
+  "files": [
+   "traffic-light.json",
+   "construction-cone.json",
+   "construction-barrier.json",
+   "construction-fence.json",
+   "construction-light.json"
+  ],
+  "scale": 1,
+  "source": "Kenney City Kit Roads 2.2, CC0",
+  "heights": {
+   "traffic-light": 5.0,
+   "construction-cone": 0.7,
+   "construction-barrier": 1.0,
+   "construction-fence": 1.9,
+   "construction-light": 2.2
+  }
+ },
+ "gate": {
+  "file": "hf/gate.json",
+  "height": 21,
+  "rotY": 0,
+  "source": "Higgsfield (Meshy 7 image-to-3D) from CC0 Commons photo of the SNU main gate"
+ },
+ "bus": {
+  "file": "hf/bus.json",
+  "height": 3.1,
+  "rotY": 1.5708,
+  "y": -1.4,
+  "source": "Higgsfield (GPT Image 2.6 + Meshy 7)"
+ },
+ "cat": {
+  "file": "hf/cat.json",
+  "height": 0.4,
+  "rotY": 0,
+  "source": "Higgsfield (GPT Image 2.6 + Meshy 7)"
+ }
+}

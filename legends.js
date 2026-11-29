@@ -1,0 +1,315 @@
+/* 관악 전설 (legends.js): 캠퍼스 도시전설·밤의 미스터리·계절/랜덤 사건·이스터에그를 '데이터 팩'으로 끝없이 더하는 엔진.
+   콘텐츠는 legends/*.json 팩에 있고, legends/index.json 목록에 파일 이름만 추가하면 다음 판부터 나온다(코드 수정 불필요).
+   JS로 넣고 싶으면 window.LEGEND_PACKS=[...] 에 팩 객체를 push 하거나 Legends.add(pack)을 부른다.
+   본체·다른 모듈은 바꾸지 않고 window.RPG 프록시 고리(init/frame/hint/minute/chatter/bcard)만 한 겹 더 감싼다(tour.js와 같은 방식).
+   진행은 localStorage "gwanak-legends-v1"에 남아 판을 넘어 이어진다(전설 도감).
+   외부 API: window.Legends = {S, L, add, open, close, cond, place, start, reset, packs, fire(id)}
+
+   ── 팩 형식 (JSON) ───────────────────────────────────────────────
+   {"id":"p01","name":"..","legends":[..],"events":[..],"apparitions":[..],"eggs":[..],"chatter":[..]}
+   장소 PLACE: {"rpg":"lab|office"}(역할별 내 연구실·사무실) {"dong":"62"} {"name":"^규장각"} {"area":"자하연"} {"poi":"^노천강당$"} {"hike":"yaksu"} {"key":"LIB|SU|ADMIN|GATE|BUDLE|JAHA"} {"c":[x,z]}  + "r":반경(m)
+   조건 COND (모두 만족해야 함): {"h":[22,4]} 게임 시각(자정 넘김 가능) {"night":true} {"wd":[5,6]} 요일(0=월) {"rain":true}
+     {"real":{"m":[11,12],"d":[1,31]}} 실제 날짜 {"season":"winter"} {"gday":[0,6]} 게임 날짜 {"cal":"exam"} npc-mind 학사력 id
+     {"role":["student","grad","prof","staff","hiker"]} {"after":"전설id"} {"chance":0.3} (그날 하루 한 번 굴림) {"not":{...}} {"any":[{..},{..}]}
+   효과 FX: {"xp":30,"pay":3000,"st":10,"rep":1,"item":"아이템id","toast":"..","post":["관악당봇",".."],"badge":["id","이름"],"title":"칭호","sound":"good"}
+   아이템 정의: 팩의 "items":{"id":{"n":"이름","slot":"acc|use","fx":{"LUK":2},"st":20,"d":"설명"}}  → 가방(rpg-world)에 등록
+   전설 legend: {"id","name","cat":"전설|밤의 미스터리|전통|실화|계절","emoji","teaser":"도감에 보이는 소문","lore":"다 풀면 보이는 진짜 이야기",
+     "src":"출처/근거 한 줄","when":COND(시작 조건),"steps":[{"at":PLACE,"when":COND,"title","txt","stay":초,"choices":[{"label","txt","fx"}]}],"reward":FX}
+     · 첫 단계 장소에 조건이 맞을 때 가면 저절로 시작된다(발견). 건물 장소는 건물 안 카드의 버튼으로 진행.
+   사건 event (rpg.js 사건 풀에 합류): {"id","t":"제목","b":"본문","when":COND,"roles":[..],"ch":[{"label","out":[{"p":0.5,"txt","fx"}]}]}
+   출몰 apparition: {"id","at":PLACE,"when":COND,"look":"ghost|light|cat|dog|figure|orb","label","title","txt","fx","once":"day|ever"}
+   이스터에그 egg: {"id","name","hint","at":PLACE,"when":COND,"stay":초,"code":"타자 암호","txt","fx"}
+   잡담 chatter: {"when":COND,"lines":["..",".."]}  → 근처 NPC가 가끔 말한다 */
+(function(){
+"use strict";
+let G=null;
+const $=id=>document.getElementById(id);
+const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const rr=()=>Math.random(),pk=a=>a[Math.floor(rr()*a.length)];
+const snd=n=>{try{window.__audio&&__audio.play(n);}catch(e){}};
+const QUIET=!!navigator.webdriver&&!/[?&](rpg|legend)=1/.test(location.search);
+const hashS=s=>{let h=2166136261;for(const ch of String(s)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;};
+
+/* ── 저장 ── */
+const KEY="gwanak-legends-v1";
+const S0=()=>({v:1,done:{},step:{},eggs:{},seen:{},events:{},first:true});
+let S=S0();
+function load(){try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o&&o.v===1)S=Object.assign(S0(),o);}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+load();
+
+/* ── 팩 모으기 ── */
+const L={legends:[],events:[],apparitions:[],eggs:[],chatter:[],items:{}};
+const packs=[];
+function add(p){if(!p||packs.some(x=>x.id===p.id))return;packs.push(p);
+  for(const k of ["legends","events","apparitions","eggs","chatter"])for(const it of (p[k]||[])){if(it.id&&L[k].some(x=>x.id===it.id))continue;it._pack=p.id;L[k].push(it);}
+  Object.assign(L.items,p.items||{});if(G)afterAdd();}
+let loaded=false;
+async function loadPacks(){
+  for(const p of (window.LEGEND_PACKS||[]))add(p);
+  try{const r=await fetch("legends/index.json",{cache:"no-cache"});if(r.ok){const list=await r.json();
+    await Promise.all((list.packs||list).map(async f=>{try{const q=await fetch("legends/"+f,{cache:"no-cache"});if(q.ok)add(await q.json());}catch(e){console.warn("Legends pack",f,e);}}));}}
+  catch(e){console.warn("Legends index",e);}
+  // 같은 순서를 보장(파일 순)하려고 id 순 정렬은 하지 않는다
+  loaded=true;if(G)afterAdd();}
+window.LEGEND_PACKS=window.LEGEND_PACKS||[];
+const _push=window.LEGEND_PACKS.push.bind(window.LEGEND_PACKS);window.LEGEND_PACKS.push=(...a)=>{a.forEach(add);return _push(...a);};
+
+/* ── 시간·날씨·계절 ── */
+const hour=()=>G?G.hourOf():12;
+const inH=(h,[a,b])=>a<=b?(h>=a&&h<b):(h>=a||h<b);
+const realNow=()=>new Date();
+function season(){try{const s=window.Tour&&Tour.S&&Tour.S.season;if(s&&s!=="auto")return s;}catch(e){}
+  const m=realNow().getMonth()+1;return m>=3&&m<=5?"spring":m>=6&&m<=8?"summer":m>=9&&m<=11?"autumn":"winter";}
+const raining=()=>{try{return !!(window.Mind&&Mind.W&&Mind.W.rain);}catch(e){return false;}};
+const role=()=>{try{return window.RPG._.R.role;}catch(e){return null;}};
+const dayRoll=(id,p)=>{const d=G?G.dayIdx():0;return (hashS(id+":"+d+":"+(S.seed||0))%1000)/1000<p;};
+function cond(c,id){if(!c)return true;if(!G)return false;
+  if(c.any)return c.any.some(x=>cond(x,id));
+  if(c.not&&cond(c.not,id))return false;
+  if(c.h&&!inH(hour(),c.h))return false;
+  if(c.night!==undefined){const n=inH(hour(),[20.5,5]);if(n!==!!c.night)return false;}
+  if(c.wd&&!c.wd.includes(G.wday()))return false;
+  if(c.rain!==undefined&&raining()!==!!c.rain)return false;
+  if(c.season&&![].concat(c.season).includes(season()))return false;
+  if(c.real){const d=realNow();if(c.real.m&&!inRange(d.getMonth()+1,c.real.m))return false;if(c.real.d&&!inRange(d.getDate(),c.real.d))return false;}
+  if(c.gday&&!inRange(G.dayIdx(),c.gday))return false;
+  if(c.cal){let e=null;try{e=window.Mind&&Mind.eventToday();}catch(_){}const ids=[].concat(c.cal);if(!e||!ids.some(i=>e.id===i||e.id.indexOf(i)===0))return false;}
+  if(c.role&&!c.role.includes(role()))return false;
+  if(c.after&&![].concat(c.after).every(a=>S.done[a]))return false;
+  if(c.inside!==undefined&&(!!G.P.inside)!==!!c.inside)return false;
+  if(c.chance!==undefined&&!dayRoll(id||"x",c.chance))return false;
+  return true;}
+function inRange(v,r){if(r.length===2&&r[0]>r[1])return v>=r[0]||v<=r[1];return r.length===2?(v>=r[0]&&v<=r[1]):r.includes(v);}
+
+/* ── 장소 해석 ── */
+const PC=new Map();
+function centroid(p){return [p.reduce((s,q)=>s+q[0],0)/p.length,p.reduce((s,q)=>s+q[1],0)/p.length];}
+function place(a){if(!a||!G)return null;const k=JSON.stringify(a);if(PC.has(k))return PC.get(k);let out=null;
+  try{let b=null;
+    if(a.rpg){const v=window.__rpg&&window.__rpg[a.rpg];if(!v)return null;b=v.c?v:null;if(b){const d=G.NODES&&b.door!=null?G.NODES[b.door]:null;return {b,c:b.c,door:d,r:a.r||30,label:a.label||b.label||b.name};}return null;}
+    if(a.dong)b=G.BYDONG&&G.BYDONG.get(a.dong);
+    else if(a.name){const re=new RegExp(a.name);const t=x=>re.test(x.name||"")||re.test(x.label||"");b=G.NAMED.find(t)||(G.B||[]).find(t)||null;}
+    else if(a.key){b=G[a.key];if(b&&Array.isArray(b))out={c:b,r:a.r||25,label:a.label||a.key};}
+    if(b&&!out){const d=G.NODES&&b.door!=null?G.NODES[b.door]:null;out={b,c:b.c,door:d,r:a.r||30,label:b.label||b.name};}
+    else if(a.area){const ar=G.D.a.find(x=>x.n===a.area);if(ar)out={c:centroid(ar.p),r:a.r||40,label:a.area};}
+    else if(a.poi){const p=G.poiBy(new RegExp(a.poi));if(p)out={c:p.c,r:a.r||20,label:a.label||p.n||a.poi};}
+    else if(a.hike){const h=(window.RPG._.HIKE||[]).find(x=>x.id===a.hike);if(h)out={c:h.c,r:a.r||22,label:h.name};}
+    else if(a.c)out={c:a.c,r:a.r||20,label:a.label||""};
+  }catch(e){}
+  if(out&&a.label)out.label=a.label;
+  if(out)PC.set(k,out);return out;}
+const P=()=>G.P;
+function atPlace(pl,outdoorOnly){if(!pl)return false;const p=P();
+  if(pl.b){if(p.inside===pl.b)return !outdoorOnly;if(p.inside)return false;return Math.hypot(p.x-pl.c[0],p.z-pl.c[1])<pl.r||(pl.door&&Math.hypot(p.x-pl.door[0],p.z-pl.door[1])<10);}
+  if(p.inside)return false;return Math.hypot(p.x-pl.c[0],p.z-pl.c[1])<pl.r;}
+const distTo=pl=>pl?Math.hypot(P().x-pl.c[0],P().z-pl.c[1]):1e9;
+
+/* ── 효과 ── */
+function fx(f,why){if(!f)return [];const out=[];const R=window.RPG&&window.RPG._;
+  try{if(f.xp&&R&&R.xp){R.xp(f.xp,why||"전설");out.push("경험치 +"+f.xp);}
+  if(f.st&&R&&R.st){R.st(f.st);out.push("체력 "+(f.st>0?"+":"")+f.st);}
+  if(f.pay){P().pay+=f.pay;out.push("관악페이 "+(f.pay>0?"+":"")+f.pay.toLocaleString()+"원");}
+  if(f.rep){P().rep+=f.rep;out.push("인맥 +"+f.rep);}
+  if(f.item)giveItem(f.item)&&out.push("아이템: "+(itemDef(f.item)||{n:f.item}).n);
+  if(f.badge)G.badge(f.badge[0],f.badge[1]);
+  if(f.post)G.post(f.post[0],f.post[1]);
+  if(f.title)giveTitle(f.title);
+  if(f.toast)G.toast(f.toast);
+  snd(f.sound||"good");if(G.markSide)G.markSide();}catch(e){console.warn("Legends fx",e);}
+  return out;}
+function itemDef(id){try{return (window.RPGX&&RPGX._&&RPGX._.ITEMS[id])||L.items[id];}catch(e){return L.items[id];}}
+function giveItem(id){try{const X=window.RPGX&&RPGX._;if(!X)return false;if(L.items[id]&&!X.ITEMS[id])X.ITEMS[id]=L.items[id];X.give(id,true);return true;}catch(e){return false;}}
+function giveTitle(t){try{const st=window.RPGX&&RPGX._story;if(st&&st.S){if(!st.S.titles.includes(t))st.S.titles.push(t);st.S.title=t;G.toast("칭호 획득: "+t);return;}}catch(e){}G.toast("칭호 획득: "+t);}
+const fxLine=a=>a.length?`<p class="note">${a.map(E).join(" · ")}</p>`:"";
+
+/* ── 카드 띄우기 (다른 카드가 떠 있으면 줄 세우기) ── */
+const cardHidden=()=>{const c=$("card");return !c||c.hidden;};
+function show(fn){if(QUIET){try{fn(true);}catch(e){}return;}const R=window.RPG&&window.RPG._&&window.RPG._.R;
+  if(cardHidden())fn();else if(R&&R.queue)R.queue.push(()=>fn());else setTimeout(()=>show(fn),1500);}
+function card(title,sub,html,btns){G.cardOpen(title,sub,`<div class="lg-card">${html}</div>`);
+  for(const [lbl,f,pri] of (btns||[["계속",G.closeCard,true]]))G.act(lbl,f,pri);snd("rumor");}
+
+/* ───────── 전설 진행 ───────── */
+const LG=id=>L.legends.find(l=>l.id===id);
+const active=()=>L.legends.filter(l=>S.step[l.id]!=null&&!S.done[l.id]);
+function curStep(l){const i=S.step[l.id];return i==null?null:l.steps[i];}
+function startable(l){return !S.done[l.id]&&S.step[l.id]==null&&cond(l.when,l.id);}
+let lastBegin=-1e9,initT=0;
+function begin(l){lastBegin=performance.now();S.step[l.id]=0;save();syncQuest();}
+function stepHere(l,sp,fromCard){const pl=place(sp.at);const isB=pl&&pl.b;
+  if(!atPlace(pl))return false;if(isB&&!fromCard&&P().inside)return false; // 건물 안에서는 버튼으로
+  return cond(sp.when,l.id+":"+S.step[l.id]);}
+let stayT=0,stayKey=null;
+const pending=new Map(),cool=new Map();
+function runStep(l,sp,back){if(pending.has(l.id))return;pending.set(l.id,performance.now());
+  const fin=extra=>{pending.delete(l.id);S.step[l.id]++;let html=extra||"";const last=S.step[l.id]>=l.steps.length;
+    if(last){S.done[l.id]={t:Date.now(),day:G.dayIdx()};delete S.step[l.id];const got=fx(l.reward,"전설");
+      html+=`<p><b>${E(l.emoji||"🌙")} 전설 「${E(l.name)}」 풀림!</b></p>${l.lore?`<div class="lg-lore">${E(l.lore)}</div>`:""}${l.src?`<p class="lg-src">근거: ${E(l.src)}</p>`:""}`+fxLine(got);
+      G.post("관악당봇",`누군가 전설 '${l.name}'의 비밀을 풀었다고 합니다`);
+      const n=Object.keys(S.done).length;if(n===1)G.badge("legend1","전설 입문");if(n===5)G.badge("legend5","도시전설 수집가");if(n===12)G.badge("legend12","관악의 이야기꾼");}
+    else{fx({xp:15},"전설");html+=`<p class="note">다음: ${E(l.steps[S.step[l.id]].title)}</p>`;}
+    save();syncQuest();rankCheck();return html;};
+  show(q=>{const head=`${l.emoji||"🌙"} ${l.name}`,sub=`${l.cat||"전설"} · ${S.step[l.id]+1}/${l.steps.length}`;
+    if(q){if(sp.choices&&sp.choices.length){fx(sp.choices[0].fx);}fin();return;}
+    if(sp.choices&&sp.choices.length){card(head,sub,`<p>${E(sp.txt)}</p>`,sp.choices.map((c,i)=>[c.label,()=>{const got=fx(c.fx);const h=`<p>${E(c.txt||"")}</p>`+fxLine(got);const html=fin(h);G.cardOpen(head,sub,`<div class="lg-card">${html}</div>`);G.act("계속",back||G.closeCard,true);},i===0]));}
+    else{const html=fin(`<p>${E(sp.txt)}</p>`);card(head,sub,html,[["계속",back||G.closeCard,true]]);}});}
+function syncQuest(){if(!G)return;const p=P();p.quests=p.quests.filter(q=>!(q.rpg&&q.kind==="legend"));
+  for(const l of active().slice(0,2)){const sp=curStep(l);if(!sp)continue;const pl=place(sp.at);if(!pl)continue;
+    p.quests.unshift({rpg:true,kind:"legend",type:"rpg",target:pl.b||{c:pl.c,top:G.hAt(pl.c[0],pl.c[1])-6,label:pl.label,point:true,r:pl.r},title:`${l.emoji||"🌙"} ${l.name} ${S.step[l.id]+1}/${l.steps.length}: ${sp.title}`+(sp.when&&!cond(sp.when,l.id+":"+S.step[l.id])?" ("+whenText(sp.when)+")":""),from:{name:"전설",rel:0},done:false});}
+  G.markSide&&G.markSide();}
+function whenText(c){if(!c)return "";const t=[];if(c.h)t.push(`${c.h[0]}시~${c.h[1]}시`);if(c.night)t.push("밤에");if(c.night===false)t.push("낮에");if(c.rain)t.push("비 올 때");if(c.wd)t.push(c.wd.map(d=>"월화수목금토일"[d]).join("")+"요일");if(c.season)t.push({spring:"봄",summer:"여름",autumn:"가을",winter:"겨울"}[c.season]||c.season);if(c.cal)t.push("학사 일정 중");return t.join(", ");}
+
+/* ── 전설 등급: 전설 3점, 목격 1점, 이스터에그 1점 → 등급 칭호 ── */
+const RANKS=[[0,"소문만 들은 사람"],[3,"괴담 입문생"],[8,"관악 미스터리 동아리원"],[15,"도시전설 수집가"],[25,"관악의 이야기꾼"],[40,"걸어 다니는 관악 전설"],[60,"관악 그 자체"]];
+function points(){return Object.keys(S.done).length*3+new Set(Object.keys(S.seen).map(k=>k.split("@")[0])).size+Object.keys(S.eggs).length;}
+function rank(){const p=points();let r=RANKS[0],nx=null;for(const x of RANKS){if(p>=x[0])r=x;else{nx=x;break;}}return {p,name:r[1],at:r[0],next:nx};}
+function rankCheck(){const r=rank();if((S.rank||0)<r.at){S.rank=r.at;save();if(r.at>0){giveTitle(r.name);G.post("관악당봇",`누군가 전설 등급 '${r.name}'에 올랐습니다`);snd("badge");}}}
+
+/* ───────── 출몰 (밤의 미스터리) ───────── */
+const AP=new Map();// id -> {mesh, def, pl}
+function mkLook(look){const g=new THREE.Group();const T=THREE;
+  const mat=(c,o)=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:o==null?0.6:o,depthWrite:false});
+  if(look==="ghost"||look==="figure"){const body=new T.Mesh(new T.ConeGeometry(0.7,2.0,10,1,true),mat(look==="ghost"?"#e8f4ff":"#c9c3ff",0.5));body.position.y=1.2;g.add(body);
+    const head=new T.Mesh(new T.SphereGeometry(0.45,12,10),mat("#f4fbff",0.6));head.position.y=2.35;g.add(head);
+    for(const s of [-1,1]){const eye=new T.Mesh(new T.SphereGeometry(0.07,6,6),new T.MeshBasicMaterial({color:"#1b2733"}));eye.position.set(s*0.16,2.4,0.4);g.add(eye);}}
+  else if(look==="cat"||look==="dog"){const c=look==="cat"?"#f2c26b":"#d8cfc2";const b=new T.Mesh(new T.BoxGeometry(0.5,0.4,look==="cat"?0.9:1.2),mat(c,0.95));b.position.y=0.45;g.add(b);
+    const h=new T.Mesh(new T.BoxGeometry(0.42,0.38,0.38),mat(c,0.95));h.position.set(0,0.75,look==="cat"?0.55:0.75);g.add(h);
+    const glow=new T.Mesh(new T.SphereGeometry(0.06,6,6),new T.MeshBasicMaterial({color:"#9dff7a"}));for(const s of [-1,1]){const e=glow.clone();e.position.set(s*0.1,0.8,(look==="cat"?0.75:0.95));g.add(e);}}
+  else{const c=look==="orb"?"#9ad7ff":"#fff1a8";const o=new T.Mesh(new T.SphereGeometry(0.35,12,10),mat(c,0.9));o.position.y=1.6;g.add(o);
+    const halo=new T.Mesh(new T.SphereGeometry(0.9,12,10),mat(c,0.18));halo.position.y=1.6;g.add(halo);}
+  return g;}
+function apStep(now){for(const a of L.apparitions){const seenK=a.once==="ever"?a.id:a.id+"@"+G.dayIdx();
+    const want=!S.seen[seenK]&&cond(a.when,a.id);let o=AP.get(a.id);
+    if(want&&!o){const pl=place(a.at);if(!pl)continue;let [x,z]=pl.b&&pl.door?pl.door:pl.c;const off=(hashS(a.id)%628)/100;x+=Math.cos(off)*(pl.b?4:3);z+=Math.sin(off)*(pl.b?4:3);
+      if(G.buildingAt&&G.buildingAt(x,z,1)){const f=G.freeSpot(x,z,x+1,z);x=f[0];z=f[1];}
+      const m=mkLook(a.look);m.position.set(x,G.hAt(x,z),z);m.userData.y0=m.position.y;
+      if(a.label&&G.makeLabel){const t=G.makeLabel(a.label);t.scale.multiplyScalar(0.35);t.position.y=a.look==="cat"||a.look==="dog"?1.6:3.2;m.add(t);}
+      G.scene.add(m);o={m,a,x,z};AP.set(a.id,o);}
+    else if(!want&&o){G.scene.remove(o.m);AP.delete(a.id);continue;}
+    if(!o)continue;const m=o.m;m.position.y=m.userData.y0+(a.look==="cat"||a.look==="dog"?0:0.25+Math.sin(now/500+o.x)*0.25);
+    m.rotation.y+=a.look==="ghost"?0.01:0.02;
+    for(const ch of m.children)if(ch.material&&ch.material.transparent&&!ch.isSprite)ch.material.opacity=Math.max(0.12,(ch.userData.o0=ch.userData.o0||ch.material.opacity)*(0.75+Math.sin(now/300+o.z)*0.25));
+    const p=P();if(!p.inside&&!p.riding&&Math.hypot(p.x-o.x,p.z-o.z)<4.5){S.seen[seenK]=Date.now();save();rankCheck();G.scene.remove(m);AP.delete(a.id);
+      show(q=>{const got=fx(a.fx,"미스터리");if(q)return;card(`${a.title||a.label||"???"}`,"밤의 미스터리",`<p>${E(a.txt)}</p>`+fxLine(got));});}}}
+
+/* ───────── 이스터에그 ───────── */
+let typed="";
+addEventListener("keydown",e=>{if(!G||(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)))return;const k=e.key.toLowerCase();
+  if(k==="l"&&!(G.SM&&G.SM.on)){ppOpen?close():open();return;}
+  if(k.length===1){typed=(typed+k).slice(-24);for(const g of L.eggs)if(g.code&&!S.eggs[g.id]&&typed.endsWith(g.code.toLowerCase())&&(!g.at||atPlace(place(g.at)))&&cond(g.when,g.id))egg(g);}});
+function egg(g){S.eggs[g.id]={t:Date.now()};save();rankCheck();const got=fx(g.fx||{xp:20},"이스터에그");
+  const n=Object.keys(S.eggs).length;if(n===3)G.badge("egg3","숨은 그림 찾기");if(n===10)G.badge("egg10","관악 이스터에그 장인");
+  show(q=>{if(q)return;card("🥚 "+(g.name||"이스터에그"),"숨은 이야기 발견",`<p>${E(g.txt)}</p>`+fxLine(got));});}
+let eggStay={id:null,t:0};
+function eggStep(rdt){const p=P();for(const g of L.eggs){if(S.eggs[g.id]||g.code)continue;const pl=g.at?place(g.at):null;if(g.at&&!pl)continue;
+    if((!pl||atPlace(pl))&&cond(g.when,g.id)){if(!g.stay){if(pl)egg(g);continue;}
+      const moving=!!(G.keys&&(G.keys.w||G.keys.a||G.keys.s||G.keys.d||G.keys.arrowup||G.keys.arrowdown||G.keys.arrowleft||G.keys.arrowright))||(G.joy&&G.joy.on);
+      if(eggStay.id!==g.id){eggStay={id:g.id,t:0};}if(!moving)eggStay.t+=rdt;else eggStay.t=0;if(eggStay.t>=g.stay){eggStay={id:null,t:0};egg(g);}return;}}
+  eggStay={id:null,t:0};}
+
+/* ───────── 사건 (rpg.js 사건 풀에 합류) ───────── */
+let evInstalled=new Set();
+function installEvents(){const R=window.RPG&&window.RPG._;if(!R||!R.EVENTS)return;
+  for(const ev of L.events){const id="lg_"+ev.id;if(evInstalled.has(id))continue;evInstalled.add(id);
+    R.EVENTS.push({id,t:ev.t,b:ev.b,roles:ev.roles,when:()=>cond(ev.when,id)&&(!ev.at||atPlace(place(ev.at),true)),
+      ch:ev.ch.map(c=>[c.label,()=>{S.events[ev.id]=(S.events[ev.id]||0)+1;save();const outs=c.out||[{txt:c.txt||"",fx:c.fx}];
+        let r=rr(),o=outs[outs.length-1];for(const x of outs){if(x.p==null){o=x;break;}if((r-=x.p)<0){o=x;break;}}
+        const got=fx(o.fx,"사건");return (o.txt||"")+(got.length?" ("+got.join(", ")+")":"");}])});}}
+
+/* ───────── 도감 (L) ───────── */
+let ppOpen=false,tab="legend";
+function css(){if($("lg-css"))return;const s=document.createElement("style");s.id="lg-css";s.textContent=`
+#lg-btn{border-color:#b9a4ff99}
+#lg-pp{position:fixed;inset:0;z-index:8;background:#0b131bb8;display:grid;place-items:center;padding:12px}
+#lg-pp .box{width:min(720px,100%);max-height:min(86vh,820px);overflow:auto;background:var(--panel,#1b2733f0);border:1px solid var(--line,#3a4b5c);border-radius:14px;padding:14px 16px;color:var(--ink,#f3ecd9);font-family:var(--body,system-ui)}
+#lg-pp h2{font-family:var(--display,system-ui);font-weight:400;margin:0 0 4px;font-size:24px;color:#d9ccff}
+#lg-pp .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+#lg-pp .tabs button{padding:5px 10px;border-radius:999px;border:1px solid var(--line,#3a4b5c);background:transparent;color:inherit;cursor:pointer}
+#lg-pp .tabs button.on{background:#b9a4ff33;border-color:#b9a4ff}
+#lg-pp .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+#lg-pp .it{border:1px solid var(--line,#3a4b5c);border-radius:10px;padding:9px 10px;background:#0f1a24aa}
+#lg-pp .it.done{border-color:#b9a4ffaa;background:#231f3daa}
+#lg-pp .it b{display:block;margin-bottom:3px}
+#lg-pp .it small{color:var(--muted,#a7b3bd);display:block;line-height:1.45;overflow-wrap:anywhere}
+#lg-pp .box{box-sizing:border-box}
+#lg-pp .bar{height:6px;border-radius:9px;background:#ffffff18;overflow:hidden;margin:6px 0 2px}#lg-pp .bar i{display:block;height:100%;background:#b9a4ff}
+#lg-pp .x{float:right}
+.lg-card .lg-lore{border-left:3px solid #b9a4ff;padding:6px 10px;margin:8px 0;background:#b9a4ff14;border-radius:6px;line-height:1.55}
+.lg-card .lg-src{font-size:12px;color:var(--muted,#a7b3bd)}
+@media (max-width:520px){#lg-pp .grid{grid-template-columns:1fr}}`;document.head.appendChild(s);}
+function open(){if(!G)return;css();let el=$("lg-pp");if(!el){el=document.createElement("div");el.id="lg-pp";document.body.appendChild(el);
+    el.addEventListener("click",e=>{if(e.target===el)close();const t=e.target.closest("[data-tab]");if(t){tab=t.dataset.tab;render();}if(e.target.closest(".x"))close();});}
+  el.hidden=false;ppOpen=true;render();snd("open");}
+function close(){const el=$("lg-pp");if(el)el.hidden=true;ppOpen=false;snd("close");}
+function render(){const el=$("lg-pp");if(!el)return;const nL=L.legends.length,dL=L.legends.filter(l=>S.done[l.id]).length,nE=L.eggs.length,dE=Object.keys(S.eggs).filter(k=>L.eggs.some(g=>g.id===k)).length;
+  const nA=L.apparitions.length,dA=L.apparitions.filter(a=>Object.keys(S.seen).some(k=>k===a.id||k.indexOf(a.id+"@")===0)).length;
+  let body="";
+  if(tab==="legend")body=`<div class="grid">${L.legends.map(l=>{const done=S.done[l.id],act=S.step[l.id]!=null;
+      return `<div class="it ${done?"done":""}"><b>${E(l.emoji||"🌙")} ${done||act?E(l.name):"??? "+E(l.cat||"전설")}</b><small>${done?E(l.lore||l.teaser):act?`진행 중 ${S.step[l.id]+1}/${l.steps.length}: ${E(l.steps[S.step[l.id]].title)}${l.steps[S.step[l.id]].when?` (${E(whenText(l.steps[S.step[l.id]].when))})`:""}`:"소문: "+E(l.teaser||"")}</small>${done&&l.src?`<small style="margin-top:4px;opacity:.75">근거: ${E(l.src)}</small>`:""}</div>`;}).join("")}</div>`;
+  else if(tab==="night")body=`<div class="grid">${L.apparitions.map(a=>{const seen=Object.keys(S.seen).some(k=>k===a.id||k.indexOf(a.id+"@")===0);return `<div class="it ${seen?"done":""}"><b>${seen?E(a.title||a.label):"??? 목격담"}</b><small>${seen?E(a.txt):E(a.hint||"어딘가에서 "+whenText(a.when)+" 무언가가 보인다는데...")}</small></div>`;}).join("")}</div>`;
+  else if(tab==="egg")body=`<div class="grid">${L.eggs.map(g=>{const f=S.eggs[g.id];return `<div class="it ${f?"done":""}"><b>${f?"🥚 "+E(g.name):"🥚 ???"}</b><small>${f?E(g.txt):"힌트: "+E(g.hint||"???")}</small></div>`;}).join("")}</div>`;
+  else if(tab==="today"){const ev=L.events.filter(e=>cond(e.when,"lg_"+e.id));const cand=L.legends.filter(l=>startable(l)||S.step[l.id]!=null);
+    body=`<p>지금 관악: ${E(G.dateOf(G.dayIdx()))} ${E(String(Math.floor(hour())).padStart(2,"0"))}시 · ${E({spring:"봄",summer:"여름",autumn:"가을",winter:"겨울"}[season()])}${raining()?" · 비":""}</p>
+      <div class="grid">${cand.slice(0,8).map(l=>{const sp=curStep(l)||l.steps[0];const pl=place(sp.at);return `<div class="it"><b>${E(l.emoji||"🌙")} ${S.step[l.id]!=null?E(l.name):"??? "+E(l.cat||"전설")}</b><small>${E(sp.title)} · ${pl?E(pl.label)+" "+Math.round(distTo(pl))+"m":""}${sp.when?" · "+E(whenText(sp.when)):""}</small></div>`;}).join("")||"<p class='note'>지금 시작할 수 있는 전설이 없어요. 밤이나 비 오는 날, 다른 계절에 다시 와 보세요.</p>"}</div>
+      ${ev.length?`<p class="note">오늘 일어날 수 있는 사건 ${ev.length}개가 캠퍼스를 돌아다니다 보면 터져요.</p>`:""}`;}
+  el.innerHTML=`<div class="box"><button type="button" class="x">닫기</button><h2>🌙 관악 전설 도감</h2>
+    <small style="color:var(--muted)">걸어 다니다 소문 속 장소에 가면 전설이 시작돼요. 밤, 비, 계절, 학사 일정에 따라 다른 일이 일어나요. (L 키)</small>
+    <div class="bar"><i style="width:${Math.round(100*(dL+dE+dA)/Math.max(1,nL+nE+nA))}%"></i></div>
+    <p style="margin:6px 0 2px">등급: <b style="color:#d9ccff">${E(rank().name)}</b> · ${rank().p}점${rank().next?` (다음 「${E(rank().next[1])}」까지 ${rank().next[0]-rank().p}점)`:""}</p>
+    <small>전설 ${dL}/${nL} · 목격 ${dA}/${nA} · 이스터에그 ${dE}/${nE} · 팩 ${packs.length}개</small>
+    <div class="tabs">${[["today","지금"],["legend","전설"],["night","밤의 목격담"],["egg","이스터에그"]].map(([k,n])=>`<button type="button" data-tab="${k}" class="${tab===k?"on":""}">${n}</button>`).join("")}</div>${body}</div>`;}
+function addBtn(){const btns=document.querySelector("#hud .btns");if(!btns||$("lg-btn"))return !!$("lg-btn");css();const b=document.createElement("button");b.type="button";b.id="lg-btn";b.innerHTML="🌙 전설";b.title="관악 전설 도감 (L)";b.onclick=()=>open();btns.appendChild(b);return true;}
+
+/* ───────── 고리 ───────── */
+function afterAdd(){installEvents();syncQuest();if(ppOpen)render();}
+let lastSync=0,lastHint=null;
+const MINE={
+  init(g){G=g;PC.clear();initT=performance.now();if(!S.seed){S.seed=Math.floor(rr()*1e6);save();}const t=setInterval(()=>{if(addBtn())clearInterval(t);},400);if(loaded)afterAdd();return undefined;},
+  frame(rdt){if(!G||!loaded)return;const now=performance.now(),p=P();if(G.SM&&G.SM.on)return;
+    // 발견: 첫 단계 장소에서 조건이 맞으면 시작
+    const canBegin=now-initT>45000&&now-lastBegin>60000;
+    if(!p.riding)for(const l of L.legends){if(S.step[l.id]==null){if(!canBegin||!startable(l))continue;const sp=l.steps[0];if(sp&&stepHere(l,sp,false)){begin(l);runStep(l,sp);break;}continue;}
+      const sp=curStep(l);if(!sp||S.done[l.id])continue;
+      if(cool.get(l.id)>now||!stepHere(l,sp,false))continue;
+      if(sp.stay){const k=l.id+":"+S.step[l.id];if(stayKey!==k){stayKey=k;stayT=0;}stayT+=rdt;if(stayT<sp.stay)continue;stayKey=null;}
+      runStep(l,sp);break;}
+    // 선택지 카드를 고르지 않고 닫은 경우 다시 걸 수 있게 풀어 준다
+    if(pending.size&&cardHidden()){const R=window.RPG._&&window.RPG._.R;if(!R||!R.queue||!R.queue.length)for(const [id,t] of pending)if(now-t>2500){pending.delete(id);cool.set(id,now+20000);}}
+    apStep(now);eggStep(rdt);
+    if(now-lastSync>4000){lastSync=now;syncQuest();}},
+  bcard(b){if(!G)return;for(const l of L.legends){let sp=curStep(l);const fresh=S.step[l.id]==null;if(fresh){if(!startable(l))continue;sp=l.steps[0];}
+      if(!sp)continue;const pl=place(sp.at);if(!pl||pl.b!==b)continue;if(!cond(sp.when,l.id+":"+(S.step[l.id]||0))){G.act(`🌙 ${fresh?"???":sp.title} (${whenText(sp.when)||"아직 아니다"})`,()=>G.toast("지금은 아무 일도 없다... "+(whenText(sp.when)?whenText(sp.when)+" 다시 와 보자.":"")),false);continue;}
+      G.act(`🌙 ${fresh?"이상한 기척을 살핀다":sp.title}`,()=>{if(fresh)begin(l);runStep(l,curStep(l),()=>G.renderBuildingCard(b));},true);}
+    return undefined;},
+  hint(h){if(!G||h)return undefined;const p=P();if(p.inside||p.riding)return undefined;
+    for(const o of AP.values()){const d=Math.hypot(p.x-o.x,p.z-o.z);if(d<45)return `👻 어딘가에서 서늘한 기운이... (${Math.round(d)}m)`;}
+    for(const l of active()){const sp=curStep(l);const pl=place(sp.at);if(!pl)continue;const d=distTo(pl);
+      if(sp.stay&&atPlace(pl)&&cond(sp.when,l.id))return `🌙 ${E(sp.title)}: 가만히 기다려 보자... ${Math.max(0,Math.ceil(sp.stay-(stayKey?stayT:0)))}초`;
+      if(d<160)return `🌙 ${E(l.name)}: ${E(sp.title)} ${Math.round(d)}m${sp.when&&!cond(sp.when,l.id)?" · "+E(whenText(sp.when)):""}`;}
+    for(const g of L.eggs){if(S.eggs[g.id]||!g.stay||eggStay.id!==g.id)continue;return `🥚 무언가 일어날 것 같다... ${Math.max(0,Math.ceil(g.stay-eggStay.t))}초`;}
+    return undefined;},
+  minute(m){if(!G||!loaded)return;if(m%60===0)syncQuest();},
+  chatter(near){if(!G||!loaded||rr()>0.22)return undefined;const pool=[];for(const c of L.chatter)if(cond(c.when,"chat"))pool.push(...c.lines);
+    // 아직 못 푼 전설의 소문도 흘린다
+    for(const l of L.legends)if(!S.done[l.id]&&l.teaser&&cond(l.when,l.id))pool.push(l.teaser);
+    if(!pool.length)return undefined;G.say(pk(near),pk(pool));return true;}
+};
+const prev=Object.getOwnPropertyDescriptor(window,"RPG");let baseVal=window.RPG||{};
+const getBase=()=>prev&&prev.get?prev.get():baseVal;
+function compose(k){const b=getBase()[k];const mine=MINE[k];if(!mine)return b;
+  return function(...a){let r;if(b){try{r=b(...a);}catch(e){console.warn("RPG "+k,e);}}
+    if(k==="hint"){const h=r!==undefined?r:a[0];let r2;try{r2=mine(h);}catch(e){console.warn("Legends "+k,e);}return r2!==undefined?r2:r;}
+    if(k==="chatter"&&r===true)return true;
+    let r2;try{r2=mine(...a);}catch(e){console.warn("Legends "+k,e);}return r!==undefined?r:r2;};}
+const px=new Proxy({},{get(t,k){return k in MINE?compose(k):getBase()[k];},set(t,k,v){getBase()[k]=v;return true;},has(t,k){return k in MINE||k in getBase();}});
+try{Object.defineProperty(window,"RPG",{configurable:true,get(){return px;},set(v){if(prev&&prev.set)prev.set(v);else baseVal=v||{};}});}catch(e){window.RPG=px;}
+
+loadPacks();
+window.Legends={get S(){return S;},rank,L,packs,add,open,close,render,cond,place,atPlace,season,
+  start(id){const l=LG(id);if(l&&S.step[l.id]==null&&!S.done[l.id])begin(l);return !!l;},
+  fire(id){const l=LG(id);if(!l)return false;if(S.step[id]==null)begin(l);runStep(l,curStep(l));return true;},
+  egg(id){const g=L.eggs.find(x=>x.id===id);if(g&&!S.eggs[id])egg(g);},
+  __fast(){initT=-1e9;lastBegin=-1e9;},get loaded(){return loaded;},get AP(){return AP;},syncQuest,
+  reset(){S=S0();save();for(const o of AP.values())G&&G.scene.remove(o.m);AP.clear();syncQuest();}};
+})();

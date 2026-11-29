@@ -1,0 +1,30 @@
+# 관악 RPG · 관악 상주 월드
+
+서울대학교 관악캠퍼스를 실제 지도 데이터로 옮긴 3D 캠퍼스 RPG입니다. 학부생·대학원생·교수·교직원·등산객 등으로 캠퍼스에서 하루를 보냅니다.
+
+## 함께하기 (멀티플레이)
+- 이름을 지어 캐릭터를 만들면 진행이 서버에 저장됩니다. 다른 기기에서는 **복구 코드**로 이어서 합니다.
+- 접속하지 않은 동안에도 내 캐릭터는 자기 역할 일정대로 캠퍼스를 다닙니다. 다른 학생이 인사·쪽지·하트를 남기면, 돌아왔을 때 **부재중 일기**와 보상으로 받습니다.
+- 채팅(전체/근처), 이모트, 하이파이브, 접속자 목록과 순위.
+- 공동 이벤트(한국 시간): 매시 :20/:50 **공동 보스**를 다 같이 때리고, :00/:30 **번개 모임** 장소에 모이면 인원수만큼 보상.
+- 서버에 연결되지 않으면 혼자 하기로 그대로 진행됩니다.
+
+## 구조
+- 게임(정적 사이트): 저장소 루트. GitHub Pages로 배포(`.github/workflows/pages.yml`).
+- 서버: `server/` — `world.js`(핵심), `worker.js`(Cloudflare Worker + Durable Object), `node.js`(로컬/VPS 실행).
+- 서버 주소는 `config.js`의 `window.GWANAK_SERVER` 또는 주소창 `?server=wss://…`.
+
+### 로컬에서 실행
+```
+cd server && npm i && STATIC=.. node node.js
+# http://localhost:8787/index.html?server=ws://localhost:8787
+```
+
+### Cloudflare 배포
+Cloudflare 대시보드 → Workers & Pages → Create → Import a repository → 이 저장소, Root directory `server`. 이후 `main`에 push하면 자동 배포됩니다.
+
+## 출처
+- 지도: © OpenStreetMap contributors (ODbL), 고도: AWS Terrain Tiles
+- 사진: Wikimedia Commons (각 사진의 저작자·라이선스는 `photos/photos.json`)
+- 3D 모델: Kenney (CC0), 3D 엔진: three.js (MIT)
+- 비공식 팬 프로젝트이며 서울대학교와 관계가 없습니다.

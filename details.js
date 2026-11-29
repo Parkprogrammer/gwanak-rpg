@@ -1,0 +1,118 @@
+/* 관악 3D 깨알 디테일 (details.js) — assets.js 가 준비되면 불러온다.
+   공유 킥보드, 소화전, 볼라드, 맨홀, 파라솔 테이블, 게시판 포스터, 방향 안내판, 현수막,
+   비둘기 무리(가까이 가면 날아감), 자하연 오리, 정문 셔틀 줄, 기숙사 택배 상자, 화분, 캠퍼스 지도 안내판.
+   모두 장식이며 게임 로직·충돌에는 영향이 없다. 정적인 것은 InstancedMesh, 움직이는 것은 매 프레임 행렬만 갱신. */
+(function(){
+"use strict";
+function go(){const A=window.ASSETS,G=window.__g;if(!A||!A.ready||!A._lib||!G)return setTimeout(go,300);try{run(A,G);}catch(e){console.warn("DETAILS",e);}}
+go();
+function run(A,G){
+const T=THREE,L=A._lib,{part,merge,box,cyl,ICO,CONE,MAT}=L;L.setSeed(8080);const rnd=L.rnd,pick=L.pick;const scene=G.scene,route=A._route;
+const M=new T.Matrix4(),Q=new T.Quaternion(),Y=new T.Vector3(0,1,0),V=new T.Vector3(),ONE=new T.Vector3(1,1,1);
+const free=(x,z,p=0.8)=>!G.buildingAt(x,z,p);
+const inst=(geo,pl,shadow=true)=>{if(!pl.length)return 0;const im=new T.InstancedMesh(geo,MAT,pl.length);pl.forEach((l,i)=>{Q.setFromAxisAngle(Y,l[2]||0);M.compose(V.set(l[0],G.hAt(l[0],l[1])+(l[3]||0),l[1]),Q,ONE);im.setMatrixAt(i,M);});im.castShadow=shadow;im.receiveShadow=true;scene.add(im);return pl.length;};
+const doorsOf=list=>list.filter(b=>b&&b.door!=null&&G.NODES[b.door]).map(b=>{const d=G.NODES[b.door],dx=d[0]-b.c[0],dz=d[1]-b.c[1],l=Math.hypot(dx,dz)||1;return {b,x:d[0],z:d[1],nx:dx/l,nz:dz/l};});
+const at=(d,f,s)=>[d.x+d.nx*f+d.nz*s,d.z+d.nz*f-d.nx*s];
+const stats={};const SP=A.spots=A.spots||{};
+function txtTex(lines,w,h,bg,fg,size){const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.textAlign="center";g.textBaseline="middle";
+  lines.forEach((t,i)=>{g.font=`bold ${size}px 'IBM Plex Sans KR','Do Hyeon',sans-serif`;g.fillText(t,w/2,h*(i+1)/(lines.length+1));});const tx=new T.CanvasTexture(c);tx.anisotropy=2;return tx;}
+const LIBS=(G.LIBS||[]),FOODS=(G.FOODS||[]),DORMS=(G.DORMS||[]),LECTS=(G.LECTS||[]);
+
+/* 1) 공유 킥보드: 길가에 아무렇게나 (일부는 넘어져 있음) */
+{const geo=merge([box("#1f1f1f",0,0.1,0,0.16,0.05,0.95),cyl("#111",0,0.1,0.42,0.1,0.06,0,0,Math.PI/2),cyl("#111",0,0.1,-0.42,0.1,0.06,0,0,Math.PI/2),box("#1f1f1f",0,0.62,0.44,0.05,1.05,0.05,-0.1),box("#2bd46a",0,1.12,0.48,0.5,0.04,0.04),box("#2bd46a",0,0.14,0,0.17,0.02,0.6)]);
+  const up=[],down=[];for(let s=10;s<route.len;s+=22+rnd()*30){const p=route.at(s),sd=rnd()<0.5?-1:1,off=sd*(7.2+rnd()*1.5);const x=p.x-p.dz*off,z=p.z+p.dx*off;if(!free(x,z))continue;(rnd()<0.25?down:up).push([x,z,rnd()*6.28]);}SP.kick=up;
+  for(const d of doorsOf(LECTS.slice(0,50)))if(rnd()<0.35){const [x,z]=at(d,5.5,-6+rnd()*2);if(free(x,z))up.push([x,z,rnd()*6.28]);}
+  stats.kick=inst(geo,up);const im=new T.InstancedMesh(geo,MAT,Math.max(1,down.length));down.forEach((l,i)=>{Q.setFromEuler(new T.Euler(0,l[2],Math.PI/2));M.compose(V.set(l[0],G.hAt(l[0],l[1])+0.12,l[1]),Q,ONE);im.setMatrixAt(i,M);});im.count=down.length;scene.add(im);stats.kickDown=down.length;SP.kickDown={list:down,im};}
+
+/* 2) 소화전·볼라드·맨홀: 차도 따라 */
+{const hyd=merge([cyl("#c0392b",0,0.4,0,0.13,0.8),cyl("#c0392b",0,0.82,0,0.15,0.06),part(ICO,"#c0392b",0,0.88,0,0,0,0,0.24,0.16,0.24),cyl("#d8d8d8",0.16,0.55,0,0.05,0.1,0,0,Math.PI/2),cyl("#d8d8d8",-0.16,0.55,0,0.05,0.1,0,0,Math.PI/2)]);
+  const bol=merge([cyl("#e9edf0",0,0.4,0,0.09,0.8),cyl("#f1c40f",0,0.62,0,0.095,0.08)]);const man=merge([cyl("#3b3f44",0,0.03,0,0.42,0.04),box("#2c3034",0,0.055,0,0.6,0.01,0.05),box("#2c3034",0,0.055,0,0.05,0.01,0.6)]);
+  const H=[],B=[],MH=[];let k=0;for(let s=0;s<route.len;s+=15){const p=route.at(s);k++;
+    if(k%5===0){const off=6.2,x=p.x-p.dz*off,z=p.z+p.dx*off;if(free(x,z))H.push([x,z,0]);}
+    if(k%4===2){MH.push([p.x+p.dz*1.2,p.z-p.dx*1.2,0,0.01]);}}
+  // 정문과 정류장 앞 볼라드 줄
+  for(const st of G.STOPS){const [x0,z0]=st.c;for(let i=-3;i<=3;i++){const x=x0+i*1.4,z=z0+4.5;if(free(x,z,0.3))B.push([x,z,0]);}}
+  stats.hydrant=inst(hyd,H);stats.bollard=inst(bol,B);stats.manhole=inst(man,MH,false);}
+
+/* 3) 파라솔 테이블: 식당·학생회관·도서관 앞 */
+{const pc=["#e74c3c","#2e86de","#27ae60","#f39c12"];const geos=pc.map(c=>{const p=[cyl("#ddd",0,0.72,0,0.5,0.04),cyl("#888",0,0.36,0,0.04,0.72),cyl("#ccc",0,1.4,0,0.025,1.4),part(CONE,c,0,2.25,0,0,0,0,2.4,0.55,2.4),cyl(c,0,2.0,0,1.2,0.04)];
+    for(let i=0;i<4;i++){const a=i*Math.PI/2+0.4,x=Math.cos(a)*0.85,z=Math.sin(a)*0.85;p.push(box("#f5f5f5",x,0.45,z,0.4,0.05,0.4),box("#f5f5f5",x+Math.cos(a)*0.18,0.7,z+Math.sin(a)*0.18,0.06,0.45,0.4,0,-a,0),box("#aaa",x,0.22,z,0.04,0.45,0.04));}return merge(p);});
+  const pls=pc.map(()=>[]);let n=0;for(const d of doorsOf([...FOODS,G.SU,...LIBS].filter(Boolean)))for(let i=0;i<3;i++){const [x,z]=at(d,7+((i%2)*3),-4+i*3.4);if(free(x,z,1.5)){pls[(n++)%pc.length].push([x,z,rnd()*6]);}}
+  stats.parasol=pls.reduce((a,pl,i)=>a+inst(geos[i],pl),0);SP.parasol=pls.flat();}
+
+/* 4) 게시판 포스터 (동아리 모집, 학생회, 스터디, 분실물) */
+{const POST=[["#ff6b6b","밴드 동아리","신입 부원 모집"],["#4ecdc4","스터디 구함","토익 900 목표"],["#ffd93d","학생회 선거","3월 둘째 주"],["#6c5ce7","분실물","에어팟 찾아요"],["#ff9f43","창업 경진대회","상금 500만"],["#1dd1a1","등산 동아리","관악산 정기산행"],["#ee5253","방 양도","녹두 원룸"],["#54a0ff","특강","AI와 미래"]];
+  const c=document.createElement("canvas");c.width=512;c.height=256;const g=c.getContext("2d");g.fillStyle="#7b5a3c";g.fillRect(0,0,512,256);g.fillStyle="#c9a77c";g.fillRect(10,10,492,236);
+  for(let i=0;i<8;i++){const [bg,t1,t2]=POST[i],x=18+(i%4)*123,y=18+Math.floor(i/4)*116,r=(i%3-1)*0.04;g.save();g.translate(x+55,y+52);g.rotate(r);g.fillStyle=bg;g.fillRect(-54,-50,108,100);g.fillStyle="#fff";g.textAlign="center";g.font="bold 17px sans-serif";g.fillText(t1,0,-12);g.font="13px sans-serif";g.fillText(t2,0,14);g.fillStyle="#e74c3c";g.beginPath();g.arc(0,-44,4,0,7);g.fill();g.restore();}
+  const tex=new T.CanvasTexture(c);const face=new T.Mesh(new T.PlaneGeometry(2.4,1.2),new T.MeshLambertMaterial({map:tex}));
+  const frame=merge([box("#5d4330",0,1.3,-0.04,2.6,1.4,0.06),box("#5d4330",-1.2,0.6,-0.04,0.08,1.2,0.08),box("#5d4330",1.2,0.6,-0.04,0.08,1.2,0.08),box("#3e3e3e",0,2.08,0,2.8,0.08,0.3)]);
+  let n=0;for(const d of doorsOf([...LECTS.slice(0,30),G.SU].filter(Boolean))){if(n>=14)break;const [x,z]=at(d,4,6);if(!free(x,z,0.6))continue;(SP.board=SP.board||[]).push([x,z]);const g2=new T.Group();const fr=new T.Mesh(frame,MAT);fr.castShadow=true;const fc=face.clone();fc.position.set(0,1.3,0.0);g2.add(fr,fc);g2.position.set(x,G.hAt(x,z),z);g2.rotation.y=Math.atan2(d.nx,d.nz);scene.add(g2);n++;}
+  stats.board=n;}
+
+/* 5) 방향 안내판: 주요 갈림길에 파란 표지 */
+{const KEY=[G.LIB,G.SU,G.ADMIN,...FOODS.slice(0,2)].filter(Boolean);const pole=merge([cyl("#7f8c8d",0,1.5,0,0.06,3)]);let n=0;
+  for(const frac of [0.08,0.22,0.38,0.52,0.66,0.8]){const p=route.at(route.len*frac),off=7.5,x=p.x-p.dz*off,z=p.z+p.dx*off;if(!free(x,z))continue;
+    const g2=new T.Group();g2.add(new T.Mesh(pole,MAT));const near=KEY.map(b=>({b,d:Math.hypot(b.c[0]-x,b.c[1]-z)})).sort((a,b)=>a.d-b.d).slice(0,3);
+    near.forEach((o,i)=>{const lab=(o.b.label||o.b.name||"").replace(/^\d+동\s*/,"").slice(0,9);const ang=Math.atan2(o.b.c[0]-x,o.b.c[1]-z);const tx=txtTex([`${lab} ${Math.round(o.d/10)*10}m`],256,48,"#1f4e8c","#fff",22);
+      const pl=new T.Mesh(new T.BoxGeometry(1.3,0.24,0.04),[MAT,MAT,MAT,MAT,new T.MeshLambertMaterial({map:tx}),new T.MeshLambertMaterial({map:tx})]);pl.position.set(Math.sin(ang)*0.6,2.7-i*0.32,Math.cos(ang)*0.6);pl.rotation.y=ang-Math.PI/2;g2.add(pl);});
+    g2.position.set(x,G.hAt(x,z),z);scene.add(g2);n++;(SP.dirsign=SP.dirsign||[]).push([x,z]);}
+  stats.dirsign=n;}
+
+/* 6) 현수막: 가로등 사이 (축제, 입학 환영, 선거) */
+{const BAN=["새내기 여러분 환영합니다","봄 축제 5월 셋째 주","총학생회 선거 투표하세요","도서관 시험기간 24시간 개방","셔틀 줄은 정문 오른쪽으로"];let n=0;
+  for(const frac of [0.04,0.18,0.3,0.47,0.62]){const p=route.at(route.len*frac),off=8.5,x=p.x-p.dz*off,z=p.z+p.dx*off;if(!free(x,z,2))continue;const t=BAN[n%BAN.length];const tx=txtTex([t],512,64,["#ffffff","#fff3c4","#e8f6ff"][n%3],"#c0392b",34);
+    const g2=new T.Group();const poles=merge([cyl("#888",-2.4,1.6,0,0.05,3.2),cyl("#888",2.4,1.6,0,0.05,3.2)]);g2.add(new T.Mesh(poles,MAT));const cl=new T.Mesh(new T.PlaneGeometry(4.6,0.6),new T.MeshLambertMaterial({map:tx,side:T.DoubleSide}));cl.position.y=2.7;g2.add(cl);
+    g2.position.set(x,G.hAt(x,z),z);g2.rotation.y=Math.atan2(p.dx,p.dz)+Math.PI/2;scene.add(g2);(SP.banner=SP.banner||[]).push([x,z,t]);n++;}
+  stats.banner=n;}
+
+/* 7) 화분·택배 상자·커피컵 */
+{const pot=merge([cyl("#8d6e63",0,0.3,0,0.45,0.6,0,0,0,L.CYL6),part(ICO,"#4f8a3a",0,0.85,0,0,0,0,0.9,0.7,0.9),part(ICO,"#e84393",0.2,1.05,0.15,0,0,0,0.18,0.15,0.18),part(ICO,"#fdcb6e",-0.2,1.0,-0.1,0,0,0,0.16,0.13,0.16)]);
+  const boxes=merge([box("#c9a36b",0,0.2,0,0.6,0.4,0.45),box("#b88e55",0.1,0.55,0.05,0.45,0.3,0.4),box("#d8b77f",-0.45,0.15,0.1,0.35,0.3,0.3),box("#fff",0,0.21,0.226,0.2,0.12,0.005),box("#3a7bd5",0,0.401,0,0.6,0.003,0.08)]);
+  const cup=merge([cyl("#f3efe6",0,0.06,0,0.04,0.12),cyl("#5a3a28",0,0.125,0,0.042,0.012),cyl("#2e7d32",0,0.06,0,0.0415,0.04)]);
+  const P1=[],P2=[],P3=[];for(const d of doorsOf([...LECTS.slice(0,40),...LIBS,G.ADMIN].filter(Boolean))){for(const s of [-2.2,2.2]){const [x,z]=at(d,1.6,s);if(free(x,z,0.3))P1.push([x,z,0]);}}
+  for(const d of doorsOf(DORMS)){const [x,z]=at(d,2,1.8);if(free(x,z,0.3))P2.push([x,z,rnd()*6]);}
+  for(const d of doorsOf(G.NAMED.slice(0,80)))if(rnd()<0.3){const [x,z]=at(d,4,3);P3.push([x,z,rnd()*6,0.5]);}
+  stats.pot=inst(pot,P1);stats.parcel=inst(boxes,P2);SP.parcel=P2;{const cim=new T.InstancedMesh(cup,MAT,Math.max(1,P3.length));P3.forEach((l,i)=>{Q.setFromAxisAngle(Y,l[2]);M.compose(V.set(l[0],G.hAt(l[0],l[1])+0.5,l[1]),Q,ONE);cim.setMatrixAt(i,M);});cim.count=P3.length;scene.add(cim);SP.cup={list:P3,im:cim};stats.cup=P3.length;}}
+
+/* 8) 캠퍼스 지도 안내판: 정문 */
+{const c=document.createElement("canvas");c.width=512;c.height=320;const g=c.getContext("2d");g.fillStyle="#0e3b6b";g.fillRect(0,0,512,320);g.fillStyle="#fff";g.font="bold 28px sans-serif";g.fillText("캠퍼스 안내도",20,40);
+  g.fillStyle="#cfe3c4";g.fillRect(20,56,472,244);const xs=G.NAMED.map(b=>b.c[0]),zs=G.NAMED.map(b=>b.c[1]);const x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs);
+  for(const b of G.NAMED){const px=24+(b.c[0]-x0)/(x1-x0||1)*464,py=60+(b.c[1]-z0)/(z1-z0||1)*236;g.fillStyle=b===G.LIB?"#e74c3c":"#8a6d5a";g.fillRect(px-3,py-3,6,6);}
+  const gx=24+(G.GATE[0]-x0)/(x1-x0||1)*464,gy=60+(G.GATE[1]-z0)/(z1-z0||1)*236;g.fillStyle="#e67e22";g.beginPath();g.arc(gx,gy,8,0,7);g.fill();g.fillStyle="#000";g.font="bold 16px sans-serif";g.fillText("현위치",gx+10,gy+5);
+  const tex=new T.CanvasTexture(c);const g2=new T.Group();g2.add(new T.Mesh(merge([box("#2c3e50",0,1.45,-0.06,3.3,2.2,0.1),box("#2c3e50",-1.5,0.5,-0.06,0.12,1,0.12),box("#2c3e50",1.5,0.5,-0.06,0.12,1,0.12)]),MAT));
+  const f=new T.Mesh(new T.PlaneGeometry(3.1,1.95),new T.MeshLambertMaterial({map:tex}));f.position.set(0,1.45,0);g2.add(f);const [gx0,gz0]=G.GATE;const x=gx0+10,z=gz0+8;g2.position.set(x,G.hAt(x,z),z);g2.rotation.y=Math.atan2(gx0-x,gz0-z);scene.add(g2);stats.mapboard=1;SP.mapboard=[[x,z]];}
+
+/* ── 움직이는 것들 ── */
+/* 9) 비둘기 무리: 식당·학생회관 앞에서 콕콕, 가까이 가면 날아오름 */
+const birdGeo=merge([part(ICO,"#8e9aa6",0,0.14,0,0,0,0,0.3,0.18,0.18),part(ICO,"#6b7785",0.13,0.25,0,0,0,0,0.13,0.13,0.13),box("#5f6b78",-0.17,0.17,0,0.1,0.04,0.12),part(CONE,"#d68910",0.21,0.24,0,0,0,-Math.PI/2,0.03,0.06,0.03),box("#8fd19e",0.1,0.2,0,0.06,0.06,0.15),box("#c0392b",0.02,0.03,0.03,0.02,0.06,0.02),box("#c0392b",0.02,0.03,-0.03,0.02,0.06,0.02)]);
+const birds=[];for(const d of doorsOf([...FOODS,G.SU,G.LIB].filter(Boolean)).slice(0,8)){const [cx,cz]=at(d,6,-2);if(!free(cx,cz,1))continue;for(let i=0;i<6;i++){const a=rnd()*6.28,r=0.5+rnd()*2;birds.push({hx:cx,hz:cz,x:cx+Math.cos(a)*r,z:cz+Math.sin(a)*r,y:0,yaw:rnd()*6.28,ph:rnd()*6,fly:0,vx:0,vz:0});}}
+const bim=new T.InstancedMesh(birdGeo,MAT,Math.max(1,birds.length));bim.count=birds.length;bim.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(bim);stats.pigeon=birds.length;
+/* 10) 자하연 오리 */
+const duckGeo=merge([part(ICO,"#f5f5f0",0,0.12,0,0,0,0,0.42,0.22,0.26),part(ICO,"#2e7d32",0.18,0.3,0,0,0,0,0.16,0.16,0.15),box("#f39c12",0.29,0.29,0,0.1,0.03,0.06),box("#ffffff",0.2,0.2,0,0.06,0.12,0.08),part(CONE,"#f5f5f0",-0.24,0.18,0,0,0,Math.PI/2.6,0.12,0.14,0.12)]);
+const ducks=[];let jc=null;SP.birds=null;if(G.JAHA&&G.JAHA.p){const pts=G.JAHA.p;let sx=0,sz=0;for(const p of pts){sx+=p[0];sz+=p[1];}jc=[sx/pts.length,sz/pts.length];let rmin=1e9;for(const p of pts)rmin=Math.min(rmin,Math.hypot(p[0]-jc[0],p[1]-jc[1]));const R=Math.max(2,rmin*0.55);
+  for(let i=0;i<5;i++)ducks.push({a:i*1.25,r:R*(0.5+rnd()*0.5),w:0.08+rnd()*0.05,y:G.hAt(jc[0],jc[1])+0.05});}
+const dim=new T.InstancedMesh(duckGeo,MAT,Math.max(1,ducks.length));dim.count=ducks.length;dim.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(dim);stats.duck=ducks.length;
+/* 11) 정문 셔틀 줄: 평일 아침 8~10시, 저녁 5~7시 */
+const queue=[];{const st=G.STOPS[0];if(st){const kinds=["fresh","fresh","senior","grad","fresh","senior","fresh","grad","fresh","tour"];const [x0,z0]=st.c;let bp=null,bd=1e9;for(const p of G.busPts.slice(0,20)){const d=Math.hypot(p[0]-x0,p[1]-z0);if(d<bd){bd=d;bp=p;}}
+  const ax=bp?x0-bp[0]:1,az=bp?z0-bp[1]:0,al=Math.hypot(ax,az)||1,ux=-az/al,uz=ax/al;
+  kinds.forEach((k,i)=>{L.setSeed(7000+i*31);const m=L.buildPerson(k);const x=x0+ax/al*2.5+ux*(2+i*0.9),z=z0+az/al*2.5+uz*(2+i*0.9);m.position.set(x,G.hAt(x,z),z);m.rotation.y=Math.atan2(-ux,-uz)+(rnd()-0.5)*0.5;m.visible=false;scene.add(m);queue.push(m);});}}
+stats.queue=queue.length;
+
+let last=performance.now();
+function tick(now){const rdt=Math.min(0.1,(now-last)/1000);last=now;try{const sp=G.speed,dt=rdt*(sp>0?Math.min(sp,4):0),P=G.P;
+  // 비둘기
+  birds.forEach((b,i)=>{const dp=Math.hypot(P.x-b.x,P.z-b.z);
+    if(b.fly<=0&&dp<4.5&&!P.inside){b.fly=3+rnd()*1.5;const a=Math.atan2(b.x-P.x,b.z-P.z)+(rnd()-0.5);b.vx=Math.sin(a)*6;b.vz=Math.cos(a)*6;b.yaw=Math.atan2(b.vz,b.vx)*-1;if(A.onPigeon)try{A.onPigeon(b);}catch(_){}}
+    if(b.fly>0){b.fly-=rdt;b.x+=b.vx*rdt;b.z+=b.vz*rdt;b.y=Math.min(9,b.y+rdt*5);if(b.fly<=0){const a=rnd()*6.28,r=0.5+rnd()*2;b.x=b.hx+Math.cos(a)*r;b.z=b.hz+Math.sin(a)*r;b.y=0;}}
+    else{b.ph+=dt*(2+rnd());if(rnd()<0.01*(sp>0?1:0))b.yaw+=(rnd()-0.5)*2;}
+    const peck=b.fly>0?0:Math.max(0,Math.sin(b.ph*3))*0.5;Q.setFromEuler(new T.Euler(0,b.yaw,-peck));const flap=b.fly>0?1+Math.sin(now/40)*0.15:1;M.compose(V.set(b.x,G.hAt(b.x,b.z)+b.y,b.z),Q,new T.Vector3(1,flap,1));bim.setMatrixAt(i,M);});
+  if(birds.length)bim.instanceMatrix.needsUpdate=true;
+  // 오리
+  ducks.forEach((d,i)=>{d.a+=d.w*dt;const x=jc[0]+Math.cos(d.a)*d.r,z=jc[1]+Math.sin(d.a)*d.r;Q.setFromAxisAngle(Y,-d.a);M.compose(V.set(x,d.y+Math.sin(now/600+i)*0.03,z),Q,ONE);dim.setMatrixAt(i,M);});if(ducks.length)dim.instanceMatrix.needsUpdate=true;
+  // 셔틀 줄
+  const h=G.hourOf(),wk=(G.wday?G.wday():0)<5;const busy=wk&&((h>=8&&h<10)||(h>=17&&h<19));const nq=busy?queue.length:(h>=7&&h<22?2:0);queue.forEach((m,i)=>m.visible=i<nq);
+}catch(e){}requestAnimationFrame(tick);}
+requestAnimationFrame(tick);
+SP.birds=birds;SP.jaha=jc;A.details=stats;try{const fs=document.createElement('script');fs.src='fun.js';fs.onerror=()=>{};document.body.appendChild(fs);}catch(e){}console.log("[DETAILS] ready",JSON.stringify(stats));
+}
+})();

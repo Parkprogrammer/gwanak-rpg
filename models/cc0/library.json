@@ -1,0 +1,785 @@
+{
+ "version": 1,
+ "note": "CC0 에셋 라이브러리. asset-lib.js(window.AssetLib)가 읽는다. 텍스처 없이 정점색, 바닥 y=0, 앞 +Z, 단위 m. tools/asset_lib_build.py로 다시 만든다.",
+ "dir": "models/cc0/",
+ "items": {
+  "cat": {
+   "file": "lib/cat.glb",
+   "name": "고양이",
+   "cat": "animal",
+   "size": [
+    0.156,
+    0.49,
+    0.62
+   ],
+   "tris": 807,
+   "verts": 1605,
+   "bytes": 50896,
+   "source": "Quaternius Animal Pack Vol.2",
+   "license": "CC0-1.0",
+   "author": "Quaternius",
+   "url": "https://opengameart.org/content/animated-animales-low-poly",
+   "orig": "Cat.obj"
+  },
+  "dog": {
+   "file": "lib/dog.glb",
+   "name": "강아지",
+   "cat": "animal",
+   "size": [
+    0.232,
+    0.427,
+    0.7
+   ],
+   "tris": 602,
+   "verts": 1206,
+   "bytes": 38492,
+   "source": "Quaternius Animal Pack Vol.2",
+   "license": "CC0-1.0",
+   "author": "Quaternius",
+   "url": "https://opengameart.org/content/animated-animales-low-poly",
+   "orig": "Dog.obj",
+   "note": "단색 모델이라 instanceColor로 털색을 바꿔 쓰기 좋다"
+  },
+  "magpie": {
+   "file": "lib/magpie.glb",
+   "name": "까치",
+   "cat": "animal",
+   "size": [
+    0.338,
+    0.181,
+    0.42
+   ],
+   "tris": 158,
+   "verts": 362,
+   "bytes": 12196,
+   "source": "Quaternius Animals Pack",
+   "license": "CC0-1.0",
+   "author": "Quaternius",
+   "url": "https://opengameart.org/content/5-low-poly-animals",
+   "orig": "bird.obj"
+  },
+  "pigeon": {
+   "file": "lib/pigeon.glb",
+   "name": "비둘기",
+   "cat": "animal",
+   "size": [
+    0.257,
+    0.138,
+    0.32
+   ],
+   "tris": 158,
+   "verts": 362,
+   "bytes": 12188,
+   "source": "Quaternius Animals Pack",
+   "license": "CC0-1.0",
+   "author": "Quaternius",
+   "url": "https://opengameart.org/content/5-low-poly-animals",
+   "orig": "bird.obj"
+  },
+  "bicycle": {
+   "file": "lib/bicycle.glb",
+   "name": "자전거",
+   "cat": "vehicle",
+   "size": [
+    0.441,
+    0.929,
+    1.72
+   ],
+   "tris": 2976,
+   "verts": 5555,
+   "bytes": 174520,
+   "source": "Quaternius LowPoly Public Transport",
+   "license": "CC0-1.0",
+   "author": "Quaternius",
+   "url": "https://opengameart.org/content/lowpoly-public-transport",
+   "orig": "Bicycle.obj"
+  },
+  "bicycle_b": {
+   "file": "lib/bicycle_b.glb",
+   "name": "자전거(각진 틀)",
+   "cat": "vehicle",
+   "size": [
+    0.444,
+    0.93,
+    1.72
+   ],
+   "tris": 1308,
+   "verts": 2479,
+   "bytes": 78384,
+   "source": "Quaternius LowPoly Public Transport",
+   "license": "CC0-1.0",
+   "author": "Quaternius",
+   "url": "https://opengameart.org/content/lowpoly-public-transport",
+   "orig": "SquareFrameBicycle.obj"
+  },
+  "motorcycle": {
+   "file": "lib/motorcycle.glb",
+   "name": "오토바이",
+   "cat": "vehicle",
+   "size": [
+    0.485,
+    0.699,
+    2.0
+   ],
+   "tris": 10110,
+   "verts": 10929,
+   "bytes": 367776,
+   "source": "fancy motorcycle (Teh_Bucket)",
+   "license": "CC0-1.0",
+   "author": "Teh_Bucket",
+   "url": "https://opengameart.org/content/fancy-motorcycle",
+   "orig": "moto.obj"
+  },
+  "car_hatchback": {
+   "file": "lib/car_hatchback.glb",
+   "name": "소형차(해치백)",
+   "cat": "vehicle",
+   "size": [
+    2.027,
+    1.784,
+    3.9
+   ],
+   "tris": 1194,
+   "verts": 3024,
+   "bytes": 92968,
+   "source": "KayKit City Builder Bits 1.0",
+   "license": "CC0-1.0",
+   "author": "Kay Lousberg (KayKit)",
+   "url": "https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0",
+   "orig": "car_hatchback.gltf"
+  },
+  "car_sedan": {
+   "file": "lib/car_sedan.glb",
+   "name": "승용차",
+   "cat": "vehicle",
+   "size": [
+    2.054,
+    1.808,
+    4.6
+   ],
+   "tris": 1222,
+   "verts": 3096,
+   "bytes": 95140,
+   "source": "KayKit City Builder Bits 1.0",
+   "license": "CC0-1.0",
+   "author": "Kay Lousberg (KayKit)",
+   "url": "https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0",
+   "orig": "car_sedan.gltf"
+  },
+  "car_wagon": {
+   "file": "lib/car_wagon.glb",
+   "name": "승합 겸 왜건",
+   "cat": "vehicle",
+   "size": [
+    2.099,
+    1.848,
+    4.7
+   ],
+   "tris": 1234,
+   "verts": 3074,
+   "bytes": 94600,
+   "source": "KayKit City Builder Bits 1.0",
+   "license": "CC0-1.0",
+   "author": "Kay Lousberg (KayKit)",
+   "url": "https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0",
+   "orig": "car_stationwagon.gltf"
+  },
+  "truck": {
+   "file": "lib/truck.glb",
+   "name": "트럭(탑차)",
+   "cat": "vehicle",
+   "size": [
+    3.153,
+    2.732,
+    6.2
+   ],
+   "tris": 2082,
+   "verts": 4442,
+   "bytes": 137984,
+   "source": "Kenney Car Kit 3.1",
+   "license": "CC0-1.0",
+   "author": "Kenney (kenney.nl)",
+   "url": "https://opengameart.org/content/car-kit",
+   "orig": "truck.glb"
+  },
+  "truck_flat": {
+   "file": "lib/truck_flat.glb",
+   "name": "트럭(짐칸)",
+   "cat": "vehicle",
+   "size": [
+    3.279,
+    2.841,
+    6.0
+   ],
+   "tris": 2488,
+   "verts": 5410,
+   "bytes": 167504,
+   "source": "Kenney Car Kit 3.1",
+   "license": "CC0-1.0",
+   "author": "Kenney (kenney.nl)",
+   "url": "https://opengameart.org/content/car-kit",
+   "orig": "truck-flat.glb"
+  },
+  "bed_single": {
+   "file": "lib/bed_single.glb",
+   "name": "1인 침대",
+   "cat": "furniture",
+   "size": [
+    1.093,
+    0.683,
+    2.05
+   ],
+   "tris": 474,
+   "verts": 1026,
+   "bytes": 32688,
+   "source": "KayKit Furniture Bits 1.0",
+   "license": "CC0-1.0",
+   "author": "Kay Lousberg (KayKit)",
+   "url": "https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0",
+   "orig": "bed_single_A.gltf"
+  },
+  "bed_bunk": {
+   "file": "lib/bed_bunk.glb",
+   "name": "2층 침대",
+   "cat": "furniture",
+   "size": [
+    1.176,
+    1.75,
+    2.254
+   ],
+   "tris": 580,
+   "verts": 864,
+   "bytes": 28776,
+   "source": "Kenney Furniture Kit 1.0",
+   "license": "CC0-1.0",
+   "author": "Kenney (kenney.nl)",
+   "url": "https://opengameart.org/content/furniture-kit",
+   "orig": "bedBunk.obj"
+  },
+  "desk": {
+   "file": "lib/desk.glb",
+   "name": "책상",
+   "cat": "furniture",
+   "size": [
+    1.433,
+    0.75,
+    0.765
+   ],
+   "tris": 198,
+   "verts": 304,
+   "bytes": 10788,
+   "source": "Kenney Furniture Kit 1.0",
+   "license": "CC0-1.0",
+   "author": "Kenney (kenney.nl)",
+   "url": "https://opengameart.org/content/furniture-kit",
+   "orig": "desk.obj"
+  },
+  "chair_desk": {
+   "file": "lib/chair_desk.glb",
+   "name": "책상 의자",
+   "cat": "furniture",
+   "size": [
+    0.524,
+    0.95,
+    0.491
+   ],
+   "tris": 588,
+   "verts": 732,
+   "bytes": 25140,
+   "source": "Kenney Furniture Kit 1.0",
+   "license": "CC0-1.0",
+   "author": "Kenney (kenney.nl)",
+   "url": "https://opengameart.org/content/furniture-kit",
+   "orig": "chairDesk.obj"
+  },
+  "chair_wood": {
+   "file": "lib/chair_wood.glb",
+   "name": "나무 의자",
+   "cat": "furniture",
+   "size": [
+    0.536,
+    0.9,
+    0.604
+   ],
+   "tris": 308,
+   "verts": 594,
+   "bytes": 19600,
+   "source": "KayKit Furniture Bits 1.0",
+   "license": "CC0-1.0",
+   "author": "Kay Lousberg (KayKit)",
+   "url": "https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0",
+   "orig": "chair_A_wood.gltf"
+  },
+  "bookcase": {
+   "file": "lib/bookcase.glb",
+   "name": "책장",
+   "cat": "furniture",
+   "size": [
+    0.818,
+    1.8,
+    0.511
+   ],
+   "tris": 320,
+   "verts": 400,
+   "bytes": 14232,
+   "source": "Kenney Furniture Kit 1.0",
+   "license": "CC0-1.0",
+   "author": "Kenney (kenney.nl)",
+   "url": "https://opengameart.org/content/furniture-kit",
+   "orig": "bookcaseOpen.obj"
+  },
+  "lamp_desk": {
+   "file": "lib/lamp_desk.glb",
+   "name": "탁상 조명",
+   "cat": "furniture",
+   "size": [
+    0.44,
+    0.45,
+    0.44
+   ],
+   "tris": 392,
+   "verts": 627,
+   "bytes": 21028,
+   "source": "KayKit Furniture Bits 1.0",
+   "license": "CC0-1.0",
+   "author": "Kay Lousberg (KayKit)",
+   "url": "https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0",
+   "orig": "lamp_table.gltf"
+  },
+  "lamp_floor": {
+   "file": "lib/lamp_floor.glb",
+   "name": "스탠드 조명",
+   "cat": "furniture",
+   "size": [
+    0.635,
+    1.6,
+    0.635
+   ],
+   "tris": 320,
+   "verts": 540,
+   "bytes": 18152,
+   "source": "KayKit Furniture Bits 1.0",
+   "license": "CC0-1.0",
+   "author": "Kay Lousberg (KayKit)",
+   "url": "https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0",
+   "orig": "lamp_standing.gltf"
+  },
+  "rug": {
+   "file": "lib/rug.glb",
+   "name": "줄무늬 러그",
+   "cat": "furniture",
+   "size": [
+    1.8,
+    0.06,
+    1.2
+   ],
+   "tris": 68,
+   "verts": 112,
+   "bytes": 4640,
+   "source": "KayKit Furniture Bits 1.0",
+   "license": "CC0-1.0",
+   "author": "Kay Lousberg (KayKit)",
+   "url": "https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0",
+   "orig": "rug_rectangle_stripes_A.gltf"
+  },
+  "coffee_cup": {
+   "file": "lib/coffee_cup.glb",
+   "name": "커피컵",
+   "cat": "prop",
+   "size": [
+    0.216,
+    0.14,
+    0.287
+   ],
+   "tris": 108,
+   "verts": 231,
+   "bytes": 8232,
+   "source": "Kenney Food Kit",
+   "license": "CC0-1.0",
+   "author": "Kenney (kenney.nl)",
+   "url": "https://opengameart.org/content/food-kit",
+   "orig": "cup-coffee.glb"
+  },
+  "iced_drink": {
+   "file": "lib/iced_drink.glb",
+   "name": "아이스 음료",
+   "cat": "prop",
+   "size": [
+    0.092,
+    0.18,
+    0.092
+   ],
+   "tris": 320,
+   "verts": 566,
+   "bytes": 18888,
+   "source": "Kenney Food Kit",
+   "license": "CC0-1.0",
+   "author": "Kenney (kenney.nl)",
+   "url": "https://opengameart.org/content/food-kit",
+   "orig": "frappe.glb"
+  },
+  "lunchbox": {
+   "file": "lib/lunchbox.glb",
+   "name": "도시락",
+   "cat": "prop",
+   "size": [
+    0.24,
+    0.157,
+    0.145
+   ],
+   "tris": 240,
+   "verts": 482,
+   "bytes": 16052,
+   "source": "Kenney Food Kit",
+   "license": "CC0-1.0",
+   "author": "Kenney (kenney.nl)",
+   "url": "https://opengameart.org/content/food-kit",
+   "orig": "styrofoam-dinner.glb"
+  },
+  "rice_ball": {
+   "file": "lib/rice_ball.glb",
+   "name": "삼각김밥",
+   "cat": "prop",
+   "size": [
+    0.056,
+    0.09,
+    0.079
+   ],
+   "tris": 104,
+   "verts": 248,
+   "bytes": 8684,
+   "source": "Kenney Food Kit",
+   "license": "CC0-1.0",
+   "author": "Kenney (kenney.nl)",
+   "url": "https://opengameart.org/content/food-kit",
+   "orig": "rice-ball.glb"
+  },
+  "books": {
+   "file": "lib/books.glb",
+   "name": "책 묶음",
+   "cat": "prop",
+   "size": [
+    0.32,
+    0.205,
+    0.15
+   ],
+   "tris": 196,
+   "verts": 453,
+   "bytes": 14968,
+   "source": "KayKit Furniture Bits 1.0",
+   "license": "CC0-1.0",
+   "author": "Kay Lousberg (KayKit)",
+   "url": "https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0",
+   "orig": "book_set.gltf"
+  },
+  "laptop": {
+   "file": "lib/laptop.glb",
+   "name": "노트북",
+   "cat": "prop",
+   "size": [
+    0.34,
+    0.208,
+    0.309
+   ],
+   "tris": 68,
+   "verts": 92,
+   "bytes": 4088,
+   "source": "Kenney Furniture Kit 1.0",
+   "license": "CC0-1.0",
+   "author": "Kenney (kenney.nl)",
+   "url": "https://opengameart.org/content/furniture-kit",
+   "orig": "laptop.obj"
+  },
+  "stall": {
+   "file": "lib/stall.glb",
+   "name": "나무 노점 부스",
+   "cat": "outdoor",
+   "size": [
+    2.6,
+    3.216,
+    2.6
+   ],
+   "tris": 540,
+   "verts": 996,
+   "bytes": 32240,
+   "source": "Kenney Fantasy Town Kit 2.0",
+   "license": "CC0-1.0",
+   "author": "Kenney (kenney.nl)",
+   "url": "https://opengameart.org/content/fantasy-town-kit",
+   "orig": "stall-red.glb"
+  },
+  "canopy": {
+   "file": "lib/canopy.glb",
+   "name": "축제 천막",
+   "cat": "outdoor",
+   "size": [
+    3.16,
+    2.85,
+    3.16
+   ],
+   "tris": 168,
+   "verts": 344,
+   "bytes": 11748,
+   "source": "관악 RPG 직접 제작(코드 도형)",
+   "license": "CC0-1.0",
+   "author": "이 저장소",
+   "url": "",
+   "orig": "gen:canopy",
+   "note": "3x3m 접이식 천막. 앞 가림막에 글씨는 쓰는 쪽에서 붙인다"
+  },
+  "parasol": {
+   "file": "lib/parasol.glb",
+   "name": "파라솔",
+   "cat": "outdoor",
+   "size": [
+    2.5,
+    2.47,
+    2.5
+   ],
+   "tris": 148,
+   "verts": 312,
+   "bytes": 10676,
+   "source": "관악 RPG 직접 제작(코드 도형)",
+   "license": "CC0-1.0",
+   "author": "이 저장소",
+   "url": "",
+   "orig": "gen:parasol"
+  },
+  "banner_frame": {
+   "file": "lib/banner_frame.glb",
+   "name": "현수막 틀",
+   "cat": "outdoor",
+   "size": [
+    4.36,
+    2.37,
+    0.36
+   ],
+   "tris": 84,
+   "verts": 168,
+   "bytes": 6324,
+   "source": "관악 RPG 직접 제작(코드 도형)",
+   "license": "CC0-1.0",
+   "author": "이 저장소",
+   "url": "",
+   "orig": "gen:banner",
+   "note": "4x1m 빈 천. 글씨는 쓰는 쪽에서 CanvasTexture 판을 앞에 붙인다(앞면 z=+0.03)"
+  },
+  "bike_rack": {
+   "file": "lib/bike_rack.glb",
+   "name": "자전거 거치대",
+   "cat": "outdoor",
+   "size": [
+    3.7,
+    0.803,
+    0.688
+   ],
+   "tris": 492,
+   "verts": 984,
+   "bytes": 31620,
+   "source": "관악 RPG 직접 제작(코드 도형)",
+   "license": "CC0-1.0",
+   "author": "이 저장소",
+   "url": "",
+   "orig": "gen:bikerack",
+   "note": "U자 5칸, 칸 간격 0.8m, x축 방향"
+  },
+  "tent": {
+   "file": "lib/tent.glb",
+   "name": "캠핑 텐트",
+   "cat": "outdoor",
+   "size": [
+    1.788,
+    1.4,
+    1.914
+   ],
+   "tris": 1544,
+   "verts": 2177,
+   "bytes": 71332,
+   "source": "Low Poly Camping Assets (Saraskau)",
+   "license": "CC0-1.0",
+   "author": "Saraskau",
+   "url": "https://opengameart.org/content/low-poly-camping-assets",
+   "orig": "tent.obj"
+  },
+  "trash_bin": {
+   "file": "lib/trash_bin.glb",
+   "name": "쓰레기통",
+   "cat": "outdoor",
+   "size": [
+    0.437,
+    0.9,
+    0.492
+   ],
+   "tris": 68,
+   "verts": 126,
+   "bytes": 5048,
+   "source": "Kenney Furniture Kit 1.0",
+   "license": "CC0-1.0",
+   "author": "Kenney (kenney.nl)",
+   "url": "https://opengameart.org/content/furniture-kit",
+   "orig": "trashcan.obj"
+  },
+  "bench_park": {
+   "file": "lib/bench_park.glb",
+   "name": "공원 벤치",
+   "cat": "outdoor",
+   "size": [
+    1.8,
+    0.45,
+    0.675
+   ],
+   "tris": 44,
+   "verts": 112,
+   "bytes": 4512,
+   "source": "KayKit City Builder Bits 1.0",
+   "license": "CC0-1.0",
+   "author": "Kay Lousberg (KayKit)",
+   "url": "https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0",
+   "orig": "bench.gltf"
+  },
+  "bench_wood": {
+   "file": "lib/bench_wood.glb",
+   "name": "나무 벤치",
+   "cat": "outdoor",
+   "size": [
+    1.6,
+    1.043,
+    0.902
+   ],
+   "tris": 160,
+   "verts": 369,
+   "bytes": 12404,
+   "source": "Kenney Holiday Kit",
+   "license": "CC0-1.0",
+   "author": "Kenney (kenney.nl)",
+   "url": "https://opengameart.org/content/holiday-kit",
+   "orig": "bench.glb"
+  },
+  "cafe_table": {
+   "file": "lib/cafe_table.glb",
+   "name": "둥근 탁자",
+   "cat": "outdoor",
+   "size": [
+    0.75,
+    0.75,
+    0.75
+   ],
+   "tris": 168,
+   "verts": 348,
+   "bytes": 11800,
+   "source": "KayKit Furniture Bits 1.0",
+   "license": "CC0-1.0",
+   "author": "Kay Lousberg (KayKit)",
+   "url": "https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0",
+   "orig": "table_small.gltf"
+  },
+  "plant_pot": {
+   "file": "lib/plant_pot.glb",
+   "name": "화분",
+   "cat": "plant",
+   "size": [
+    0.292,
+    0.9,
+    0.332
+   ],
+   "tris": 60,
+   "verts": 120,
+   "bytes": 4832,
+   "source": "Kenney Furniture Kit 1.0",
+   "license": "CC0-1.0",
+   "author": "Kenney (kenney.nl)",
+   "url": "https://opengameart.org/content/furniture-kit",
+   "orig": "pottedPlant.obj"
+  },
+  "plant_small": {
+   "file": "lib/plant_small.glb",
+   "name": "작은 화분",
+   "cat": "plant",
+   "size": [
+    0.216,
+    0.32,
+    0.216
+   ],
+   "tris": 102,
+   "verts": 160,
+   "bytes": 6208,
+   "source": "Kenney Furniture Kit 1.0",
+   "license": "CC0-1.0",
+   "author": "Kenney (kenney.nl)",
+   "url": "https://opengameart.org/content/furniture-kit",
+   "orig": "plantSmall1.obj"
+  },
+  "cactus": {
+   "file": "lib/cactus.glb",
+   "name": "선인장 화분",
+   "cat": "plant",
+   "size": [
+    0.272,
+    0.3,
+    0.272
+   ],
+   "tris": 252,
+   "verts": 506,
+   "bytes": 16788,
+   "source": "KayKit Furniture Bits 1.0",
+   "license": "CC0-1.0",
+   "author": "Kay Lousberg (KayKit)",
+   "url": "https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0",
+   "orig": "cactus_small_A.gltf"
+  },
+  "bush": {
+   "file": "lib/bush.glb",
+   "name": "덤불",
+   "cat": "plant",
+   "size": [
+    0.448,
+    0.9,
+    0.471
+   ],
+   "tris": 72,
+   "verts": 158,
+   "bytes": 5960,
+   "source": "KayKit City Builder Bits 1.0",
+   "license": "CC0-1.0",
+   "author": "Kay Lousberg (KayKit)",
+   "url": "https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0",
+   "orig": "bush.gltf"
+  },
+  "planter": {
+   "file": "lib/planter.glb",
+   "name": "꽃 화단 상자",
+   "cat": "plant",
+   "size": [
+    1.4,
+    0.62,
+    1.05
+   ],
+   "tris": 204,
+   "verts": 336,
+   "bytes": 11740,
+   "source": "Kenney City Kit Suburban 2.0",
+   "license": "CC0-1.0",
+   "author": "Kenney (kenney.nl)",
+   "url": "https://opengameart.org/content/city-kit-suburban",
+   "orig": "planter.glb"
+  },
+  "flower_stand": {
+   "file": "lib/flower_stand.glb",
+   "name": "꽃 진열대",
+   "cat": "plant",
+   "size": [
+    1.392,
+    1.1,
+    1.393
+   ],
+   "tris": 1712,
+   "verts": 3692,
+   "bytes": 114776,
+   "source": "Kenney Mini Shop 2.1",
+   "license": "CC0-1.0",
+   "author": "Kenney (kenney.nl)",
+   "url": "https://opengameart.org/content/mini-shop",
+   "orig": "display-flowers.glb"
+  }
+ }
+}

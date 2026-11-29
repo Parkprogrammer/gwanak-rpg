@@ -42,11 +42,30 @@ html body.phone #hx-main{bottom:calc(var(--ph-cb) + var(--ph-sb))}
 /* 상태판, 미니맵 등은 ui-polish.js가 zoom(--ui-scale)을 걸므로 화면에서 44px이 되게 나눠 준다 */
 /* 미니맵 머리의 게임 속도 단추는 휴대폰에선 빼고(더보기의 게임 속도로), 시계와 🔔만: 미니맵이 낮아져 부채꼴과 안 겹친다 */
 html body.phone #pn-mini .msp{display:none!important}
-html body.phone #pn-mini .nt-bell,html body.phone #hx-immx{min-width:calc(44px / var(--ui-scale,1));min-height:calc(44px / var(--ui-scale,1))}
-html body.phone #hx-now .seg{min-height:calc(44px / var(--zt,1))}
-html body.phone #hx-sug .hx-bub button{min-width:calc(40px / var(--ui-scale,1));min-height:calc(40px / var(--ui-scale,1))}
-html body.phone #hx-cardx{min-width:44px;min-height:44px;font-size:18px;top:4px;right:4px}
-html body.phone .pn-ctl button{min-width:calc(44px / var(--zt,1));min-height:calc(44px / var(--zt,1))}
+html body.phone #pn-mini .nt-bell,html body.phone #hx-immx{min-width:calc(36px / var(--ui-scale,1));min-height:calc(36px / var(--ui-scale,1))}
+html body.phone #hx-now .seg{min-height:calc(34px / var(--zt,1))}
+html body.phone #hx-sug .hx-bub button{min-width:calc(32px / var(--ui-scale,1));min-height:calc(32px / var(--ui-scale,1))}
+html body.phone #hx-cardx{min-width:calc(38px / var(--zt,1));min-height:calc(38px / var(--zt,1));font-size:16px;top:4px;right:4px}
+html body.phone .pn-ctl button{min-width:calc(36px / var(--zt,1));min-height:calc(36px / var(--zt,1))}
+/* ── 작게(2026-11-30 사용자: "모바일은 UI 작게, 글씨 작게"): 화면에서 잰 크기로 맞추는 값은 Npx / 배율(zoom이 걸려 있어서) ── */
+html body.phone #hx-bar{padding:2px 2px calc(2px + env(safe-area-inset-bottom,0px))}
+html body.phone #hx-bar>button{min-height:calc(40px / var(--ui-scale,1))!important;font-size:calc(10.5px / var(--ui-scale,1));padding:1px 2px;gap:0}
+html body.phone #hx-bar .i{font-size:calc(17px / var(--ui-scale,1))}
+html body.phone #hx-line{font-size:calc(12px / var(--ui-scale,1));min-height:calc(32px / var(--ui-scale,1));gap:calc(7px / var(--ui-scale,1))}
+html body.phone #hx-main{font-size:calc(11.5px / var(--ui-scale,1))}
+html body.phone #hx-sug .hx-bub{font-size:calc(11.5px / var(--ui-scale,1));padding:3px 3px 3px 9px}
+html body.phone #hx-ctx{font-size:calc(11.5px / var(--ui-scale,1));padding:4px 10px}
+/* 접힌 패널(목표, 지금, 미니맵 등): 이름 칩 한 줄만. □ ✕ 단추는 배치 편집 때만 */
+body.phone:not(.pn-edit) .pn.pn-min .pn-ctl button{display:none!important}
+body.phone .pn.pn-min{padding:0 3px!important}
+body.phone .pn.pn-min .pn-chipl{display:inline-flex;align-items:center;min-height:calc(32px / var(--zt,1));padding:0 9px;font-size:calc(12px / var(--zt,1));white-space:nowrap;cursor:pointer}
+/* 탈것 묶음: 🛴 🚕 🚗 은 🚘 하나로 접고, 누르면 왼쪽으로 펼친다 */
+body.phone:not(.ph-ride-open) #hx-move :is(#hx-scoot,#hx-taxi,#hx-vh){display:none!important}
+#ph-ride{display:none}
+body.phone #hx-move #ph-ride{display:grid}
+body.phone #ph-ride .rb{position:absolute;right:-3px;top:-3px;width:10px;height:10px;border-radius:50%;background:var(--amber,#f0b33a);display:none}
+body.phone #ph-ride.on .rb{display:block}
+body.phone.ph-ride-open #ph-ride{background:#2a2410ee;border-color:var(--amber,#f0b33a)}
 /* 오른쪽: 탈것 버튼은 건의함 옆(부채꼴과 안 겹침) */
 html body.phone.touch #vh-btn.has{right:calc(var(--hud-suggest-right) + 60px);bottom:var(--hud-suggest-bottom);width:52px;height:52px;z-index:7}
 /* 퀘스트 추적기, 튜토리얼: 상태판(공동 이벤트, 공지 줄 포함) 바로 아래 */
@@ -57,8 +76,10 @@ html body.phone #nt-banner{top:calc(var(--ui-top-c,var(--ui-hud-b,110px)) + 6px)
 html body.phone #nt-banner b{font-size:17px}
 /* 알림 토스트: 맨 위 한 줄(상태판 위에 잠깐 덮임), 가장 새 것 하나만 */
 html body.phone #nt-stack{top:calc(6px + var(--ph-st));left:var(--ph-sl);right:calc((var(--hud-right-w,104px) + 62px + env(safe-area-inset-right,0px)) * var(--ui-scale,1) / var(--zt,1));width:auto;z-index:70;gap:0}
-body.phone #nt-stack .nt-t:not(:last-child){display:none}
-body.phone #nt-stack .nt-t{min-height:40px;box-shadow:0 4px 14px #000a}
+body.phone #nt-stack{gap:3px!important}
+body.phone #nt-stack .nt-t:not(:nth-last-child(-n+2)){display:none}
+body.phone #nt-stack .nt-t{min-height:calc(30px / var(--zt,1));padding:3px 8px;font-size:calc(12px / var(--zt,1));box-shadow:0 3px 10px #0009}
+body.phone #nt-stack .nt-t .ic{font-size:calc(14px / var(--zt,1))}
 body.phone.ph-sheet-full #nt-stack .nt-t:not(.p2){display:none}
 /* 세로: 상태판을 미니맵 왼쪽 한 줄로 */
 html body.phone:not(.ph-land) #hud{padding:6px 8px}
@@ -71,8 +92,10 @@ html body.phone.ph-land #nt-stack{left:50%;right:auto;transform:translateX(-50%)
 html body.phone.ph-land #qn-tracker{left:var(--ph-sl)!important;right:auto!important;width:min(280px,36vw)!important;max-height:calc((100vh - var(--ui-top-c,80px) - 12px - var(--ph-leftb,210px)) / var(--zt,1))!important}
 html body.phone.ph-land #tut-panel{max-width:min(300px,38vw);max-height:calc((100vh - var(--ui-top-c,80px) - 12px - var(--ph-leftb,210px)) / var(--zt,1));overflow:auto}
 html body.phone.ph-land #hx-bar{transform:none!important;width:auto!important;bottom:calc(6px + var(--ph-sb));border-radius:16px;padding:3px}
-html body.phone.ph-land #hx-bar>button{flex:1 1 0;min-width:0}
-html body.phone.ph-land #hx-bar>button{min-height:46px}
+html body.phone.ph-land #hx-bar>button{flex:0 0 auto;min-width:calc(54px / var(--ui-scale,1))}
+/* 접힌 추적기는 칩 폭만(가로 화면의 고정 폭 규칙보다 앞서게) */
+html body.phone #qn-tracker.pn-min{width:auto!important;max-width:calc(60vw / var(--zt,1))!important}
+html body.phone.ph-land #hx-bar>button{min-height:calc(40px / var(--ui-scale,1))}
 html body.phone.ph-land #hx-sug{top:calc(var(--ph-st) + 8px);bottom:auto;right:calc(var(--hud-right-w) + 64px + env(safe-area-inset-right,0px))}
 html body.phone.ph-land #hx-sug .hx-r{width:46px;height:46px;font-size:21px}
 html body.phone.ph-land #hx-sug .hx-bub{top:auto;bottom:-46px;right:0;transform:none;animation:none}
@@ -90,7 +113,14 @@ body.phone .ph-over{visibility:hidden!important;pointer-events:none!important}
 html body.phone #card{left:0!important;right:0!important;transform:none!important;width:auto!important;bottom:calc(var(--ui-kb,0px) / var(--zt,1))!important;top:auto;max-height:calc((100vh - var(--ui-kb,0px) - var(--ph-st) - 20px) / var(--zt,1))!important;border-radius:18px 18px 0 0;padding:10px 14px calc(12px + var(--ph-sb));z-index:60!important;box-shadow:0 -10px 40px #000a}
 html body.phone #card::before{content:"";display:block;width:42px;height:5px;border-radius:3px;background:#ffffff40;margin:0 auto 6px}
 html body.phone #card:has(textarea,input:not([type=checkbox]):not([type=radio]):not([type=range])){top:calc((var(--ph-st) + 10px) / var(--zt,1));overflow:auto}
-html body.phone #card .acts button{min-height:46px;padding:0 14px}
+html body.phone #card .acts button{min-height:calc(42px / var(--zt,1));padding:0 12px}
+/* 시트는 화면 아래 45%까지만(입력칸, 미니게임 캔버스가 있으면 예외): 본문만 스크롤하고 단추 줄은 늘 보이게 */
+html body.phone #card:not([hidden]){display:flex;flex-direction:column}
+html body.phone #card>#cbody{flex:1 1 auto;min-height:2.6em;overflow:auto;overscroll-behavior:contain}
+html body.phone #card>#cacts{flex:0 1 auto;min-height:0;overflow:auto;max-height:46%}
+html body.phone:not(.ph-land) #card:not(:has(textarea,input,select,canvas,iframe,.mg-wide)){max-height:calc(45vh / var(--zt,1))!important}
+html body.phone.ph-land #card{left:auto!important;right:0!important;width:min(400px,48vw)!important;border-radius:18px 0 0 0;max-height:calc((100vh - var(--ui-kb,0px) - var(--ph-st) - 8px) / var(--zt,1))!important}
+html body.phone.ph-land #card:not(:has(textarea,input,select,canvas,iframe,.mg-wide)){max-height:calc(78vh / var(--zt,1))!important}
 html body.phone #card textarea,html body.phone #card input{font-size:16px}
 body.phone #net-lobby{place-items:end center}
 body.phone #net-lobby .pane{width:100vw;max-width:100vw;border-radius:18px 18px 0 0;margin-bottom:var(--ui-kb,0px);max-height:calc(100% - var(--ui-kb,0px) - var(--ph-st) - 16px);padding-bottom:calc(18px + var(--ph-sb));box-sizing:border-box}
@@ -103,7 +133,7 @@ body.phone.ph-sheet #qn-auto,body.phone.ph-sheet #tx-hud,body.phone.ph-sheet #ba
 body.phone.ph-sheet.ph-sheet-full #hx-bar,body.phone.ph-sheet.ph-sheet-full #wl-bar,body.phone.ph-sheet.ph-sheet-full #pn-mini,body.phone.ph-sheet.ph-sheet-full #hud{visibility:hidden!important}
 /* ── 채팅: 💬 버튼, 미리보기, 하단 시트 ── */
 #ph-chatbtn,#ph-chatpv,#ph-chat{display:none}
-body.phone #ph-chatbtn{display:grid;position:fixed;z-index:8;left:calc(var(--ph-sl) + 10px);bottom:calc(var(--ph-cb) + var(--ph-sb) + 136px);width:48px;height:48px;border-radius:50%;padding:0;place-items:center;font-size:21px;background:#17222ce0;border:1px solid #ffffff38;color:var(--ink,#f3ecd9);box-shadow:0 4px 14px #0006}
+body.phone #ph-chatbtn{display:grid;position:fixed;z-index:8;left:calc(var(--ph-sl) + 10px);bottom:calc(var(--ph-cb) + var(--ph-sb) + 136px);width:40px;height:40px;border-radius:50%;padding:0;place-items:center;font-size:18px;background:#17222ce0;border:1px solid #ffffff38;color:var(--ink,#f3ecd9);box-shadow:0 4px 14px #0006}
 body.phone #ph-chatbtn .nb{position:absolute;top:-4px;right:-4px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#e5534b;color:#fff;font:700 11px/19px var(--body,system-ui);text-align:center}
 body.phone #ph-chatbtn .nb:empty{display:none}
 body.phone #ph-chatbtn.off{opacity:.7}
@@ -149,11 +179,25 @@ function mode(){const b=B();if(!b)return;const on=mq.matches&&touchish();const l
     setTimeout(fan,60);setTimeout(tick,80);}}
 
 /* ───────── 부채꼴(ui-polish.js layoutFan과 같은 모양, 바닥을 --ph-cb로: 가로에선 행동 줄 위가 아니라 화면 아래) ───────── */
-const FAN=["hx-scoot","hx-taxi","hx-vh","hx-auto","hx-wheelb"];
+const FAN=["ph-ride","hx-auto","hx-wheelb"];// 탈것 셋(RIDES)은 🚘 하나로 접었다(2026-11-30, 오른쪽 아래가 너무 붐빈다)
+const RIDES=["hx-scoot","hx-taxi","hx-vh"];
 // 반지름 116, 84도부터 26도 간격: 버튼(50px)끼리 겹치지 않게(예전 96, 24도는 이웃 버튼과 10~40px 겹쳐 잘못 눌림)
-function fan(){if(!isOn())return;const R=116,cx=56,size=50;
-  FAN.forEach((id,i)=>{const b=$(id);if(!b)return;const a=(84+i*26)*Math.PI/180;const right=cx-R*Math.cos(a)-size/2,bottom=40+R*Math.sin(a)-size/2;
-    b.style.right=`calc(${Math.round(right)}px + env(safe-area-inset-right,0px))`;b.style.bottom=`calc(var(--ph-cb) + ${Math.round(bottom)}px + env(safe-area-inset-bottom,0px))`;});}
+function fan(){if(!isOn())return;rideBtn();const R=116,cx=56,size=50;let r0=0,b0=0;
+  FAN.forEach((id,i)=>{const b=$(id);if(!b)return;const a=(84+i*26)*Math.PI/180;const right=cx-R*Math.cos(a)-size/2,bottom=40+R*Math.sin(a)-size/2;if(i===0){r0=right;b0=bottom;}
+    b.style.right=`calc(${Math.round(right)}px + env(safe-area-inset-right,0px))`;b.style.bottom=`calc(var(--ph-cb) + ${Math.round(bottom)}px + env(safe-area-inset-bottom,0px))`;});
+  // 펼친 탈것: 🚘 왼쪽으로 한 줄
+  RIDES.forEach((id,k)=>{const b=$(id);if(!b)return;b.style.right=`calc(${Math.round(r0+58*(k+1))}px + env(safe-area-inset-right,0px))`;b.style.bottom=`calc(var(--ph-cb) + ${Math.round(b0)}px + env(safe-area-inset-bottom,0px))`;});}
+let rideT=0;
+function rideOpen(v){const b=B();if(!b)return;const on=v===undefined?!b.classList.contains("ph-ride-open"):!!v;b.classList.toggle("ph-ride-open",on);const r=$("ph-ride");if(r)r.setAttribute("aria-expanded",String(on));
+  clearTimeout(rideT);if(on)rideT=setTimeout(()=>rideOpen(false),6000);}
+function rideBtn(){const mv=$("hx-move");if(!mv||!$("hx-scoot"))return;let r=$("ph-ride");
+  if(!r){r=document.createElement("button");r.type="button";r.id="ph-ride";r.className="hx-r";r.setAttribute("aria-label",L("탈것: 킥보드, 택시, 탈것 상회","Rides: scooter, taxi, vehicle shop"));r.setAttribute("aria-expanded","false");
+    r.innerHTML=`<span class="ri">🚘</span><span class="rb"></span>`;r.onclick=()=>{snd("click");rideOpen();};mv.appendChild(r);
+    // 하나 고르면 접는다
+    for(const id of RIDES){const b=$(id);if(b)b.addEventListener("click",()=>setTimeout(()=>rideOpen(false),0));}
+    document.addEventListener("pointerdown",e=>{if(!B().classList.contains("ph-ride-open"))return;const t=e.target;if(t&&t.closest&&t.closest("#ph-ride,#hx-scoot,#hx-taxi,#hx-vh"))return;rideOpen(false);},true);}
+  // 타는 중이면 그 아이콘과 표시
+  const act=RIDES.map($).find(b=>b&&b.classList.contains("on"));const ic=act?(act.firstChild&&act.firstChild.textContent||"🚘"):"🚘";const ri=r.querySelector(".ri");if(ri&&ri.textContent!==ic)ri.textContent=ic;r.classList.toggle("on",!!act);}
 
 /* ───────── 창이 열려 있나(시트) ───────── */
 const SHEETS=["#card",".ui-ov","#gm-menu",".gm-ov",".cl-ov","#net-lobby","#wl-dex","#em-wheel","#hx-wheel","#side","#who"];
@@ -176,7 +220,7 @@ const zoomOf=el=>parseFloat(getComputedStyle(el).zoom)||1;
 function setS(el,o){const key=JSON.stringify(o);if(stackCache.get(el)===key)return;stackCache.set(el,key);const z=zoomOf(el);
   for(const p of PROPS){if(p in o){const v=o[p];el.style.setProperty(p,typeof v==="number"?(v/z).toFixed(1)+"px":v,"important");}else el.style.removeProperty(p);}}
 function rectOf(id){const el=typeof id==="string"?$(id):id;return shown(el)?el.getBoundingClientRect():null;}
-function tick(){mode();if(!isOn())return;const b=B(),W=innerWidth,H=innerHeight,land=b.classList.contains("ph-land");
+function tick(){mode();if(!isOn()||document.hidden)return;const b=B(),W=innerWidth,H=innerHeight,land=b.classList.contains("ph-land");try{rideBtn();}catch(_){}
   const sh=sheetState();b.classList.toggle("ph-sheet",sh.open);b.classList.toggle("ph-sheet-full",sh.full);
   const joy=rectOf("joy");if(joy)b.style.setProperty("--ph-joyw",Math.round(joy.width)+"px");
   // 몬스터 겨루기 줄
@@ -191,10 +235,11 @@ function tick(){mode();if(!isOn())return;const b=B(),W=innerWidth,H=innerHeight,
   b.style.setProperty("--ph-leftb",(cbr?Math.round(H-cbr.top+10):210)+"px");
   // 기둥의 가로 범위와 바닥
   let Lx=8,Rx=W-8,base;
-  const rightEls=["hx-main","vh-btn",...FAN].map(rectOf).filter(Boolean);
+  const rightEls=["hx-main","vh-btn",...FAN,...(b.classList.contains("ph-ride-open")?RIDES:[])].map(rectOf).filter(Boolean);
   if(land){const leftEls=[joy,rectOf("ph-chatbtn")].filter(Boolean);Lx=Math.max(8,...leftEls.map(r=>r.right+10));Rx=Math.min(W-8,...rightEls.map(r=>r.left-10));
     if(battle){setS(wl,{left:Lx,right:W-Rx});}
-    const hb=$("hx-bar");if(hb)setS(hb,{left:Lx,right:W-Rx});
+    // 행동 줄은 단추 폭만큼만, 조이스틱과 부채꼴 사이 가운데(예전엔 그 사이를 꽉 채워 화면 아래를 넓게 가렸다)
+    const hb=$("hx-bar");if(hb)setS(hb,{left:Math.round((Lx+Rx)/2),right:"auto",transform:"translateX(-50%)","max-width":Math.round(Rx-Lx)});
     const bar=rectOf(battle?"wl-bar":"hx-bar");base=bar?H-bar.top+6:16;}
   else{if(wl)setS(wl,{});const hb=$("hx-bar");if(hb)setS(hb,{});if(battle){const h=Math.round(wl.getBoundingClientRect().height)||120;const want=Math.max(62,h);if(b.style.getPropertyValue("--hud-bar-h")!==want+"px")b.style.setProperty("--hud-bar-h",want+"px");}
     else b.style.removeProperty("--hud-bar-h");
@@ -262,7 +307,7 @@ if(window.visualViewport){visualViewport.addEventListener("resize",kb);visualVie
 document.addEventListener("focusin",e=>{if(!isOn())return;const t=e.target;if(!t||!/INPUT|TEXTAREA|SELECT/.test(t.tagName))return;kb();setTimeout(()=>{kb();try{t.scrollIntoView({block:"nearest"});}catch(_){}},350);});
 
 /* ───────── 길게 누르기: 버튼 이름 말풍선 ───────── */
-const LP_SEL="#hx-move .hx-r,#hx-main,#hx-sug .hx-r,#vh-btn,#hx-bar>button,#ph-chatbtn,#pn-mini button,#wl-bar .wr-btns button,#hx-now .seg";
+const LP_SEL="#hx-move .hx-r,#ph-ride,#hx-main,#hx-sug .hx-r,#vh-btn,#hx-bar>button,#ph-chatbtn,#pn-mini button,#wl-bar .wr-btns button,#hx-now .seg";
 let lp=null,tipEl=null,eatClick=false;
 function tipOf(b){let t=b.getAttribute("aria-label")||b.title||"";const s=b.querySelector(".tip");if(s&&s.textContent.trim())t=s.textContent.trim();return t||(b.textContent||"").trim();}
 function showTip(b){const t=tipOf(b);if(!t)return;if(!tipEl){tipEl=document.createElement("div");tipEl.id="ph-tip";tipEl.setAttribute("role","tooltip");document.body.appendChild(tipEl);}
@@ -286,7 +331,7 @@ function start(){css();buildChat();mode();
   addEventListener("touchstart",()=>setTimeout(mode,0),{passive:true,once:true});
   // ui-polish.js가 부채꼴을 만든 뒤 한 번 더
   let n=0;const w=setInterval(()=>{if($("hx-scoot")||++n>40){clearInterval(w);fan();}},500);
-  setInterval(tick,300);setInterval(()=>{if(isOn())badge();},3000);}
+  setInterval(tick,450);setInterval(()=>{if(isOn()&&!document.hidden)badge();},3000);}
 if(document.readyState==="loading")addEventListener("DOMContentLoaded",start);else start();
-window.PhoneUI={on:isOn,land:()=>isOn()&&isLand(),chat,relayout:()=>{stackCache.clear();fan();tick();}};
+window.PhoneUI={on:isOn,land:()=>isOn()&&isLand(),chat,rides:rideOpen,relayout:()=>{stackCache.clear();fan();tick();}};
 })();

@@ -453,16 +453,34 @@ window.HUD={more,help,wheel,register,unregister,registered:()=>[...REG.keys()],r
 const $=id=>document.getElementById(id);
 const mq=matchMedia("(max-width:760px),(max-height:500px) and (pointer:coarse)");const dev=()=>mq.matches?"phone":"desk";
 const SK="gwanak.uiscale.v1";let SC={};try{SC=JSON.parse(localStorage.getItem(SK)||"{}")||{};}catch(_){}
-function defScale(){if(dev()==="desk")return {ui:1,font:1};const m=Math.min(innerWidth,innerHeight);return {ui:m<=360?0.82:m<=400?0.88:0.95,font:1};}
+// 휴대폰은 '화면 글자와 버튼 크기' 세 단계(작게, 보통, 크게). 기본 작게(2026-11-30 사용자: "모바일에서 너무 작다는거 같아서, 모바일은 UI 작게, 글씨 작게").
+// 값은 세로, 가로가 따로(가로는 화면 높이가 낮아 더 작게). 예전 슬라이더로 직접 맞춘 값(size 없음)은 '직접'으로 그대로 둔다
+const L=(ko,en)=>{try{return window.I18N&&I18N.L?I18N.L(ko,en):ko;}catch(_){return ko;}};
+const PRESET_PH={s:{p:0.82,l:0.75,font:0.96},m:{p:0.92,l:0.85,font:1},l:{p:1.04,l:0.96,font:1.06}};
+const PRESET_DK={s:{p:0.9,l:0.9,font:0.95},m:{p:1,l:1,font:1},l:{p:1.12,l:1.12,font:1.08}};
+const presets=()=>dev()==="desk"?PRESET_DK:PRESET_PH;
+const land=()=>innerWidth>innerHeight;
+function defScale(){return {size:dev()==="desk"?"m":"s"};}
 const cur=()=>SC[dev()]||(SC[dev()]=defScale());
-function applyScale(){const c=cur();const R=document.documentElement.style;R.setProperty("--ui-scale",String(c.ui));R.setProperty("--font-scale",String(c.font));}
-function setScale(k,v){const c=cur();c[k]=Math.max(0.7,Math.min(1.3,+v||1));try{localStorage.setItem(SK,JSON.stringify(SC));}catch(_){}applyScale();}
-function scaleControls(){const d=document.createElement("div");const c=cur();
-  d.innerHTML=`<div class="ui-sl"><span>UI 크기</span><input type="range" min="70" max="130" step="5" data-k="ui" value="${Math.round(c.ui*100)}" aria-label="UI 크기"><output>${Math.round(c.ui*100)}%</output></div>
-  <div class="ui-sl"><span>글자 크기</span><input type="range" min="70" max="130" step="5" data-k="font" value="${Math.round(c.font*100)}" aria-label="글자 크기"><output>${Math.round(c.font*100)}%</output></div>
+// 실제로 쓸 값: 단계를 골랐으면 단계 표에서(세로, 가로), 아니면 저장된 숫자
+function eff(){const c=cur();const pr=presets()[c.size];if(pr){let ui=land()?pr.l:pr.p;const m=Math.min(innerWidth,innerHeight);if(dev()==="phone"&&m<=350&&!land())ui-=0.03;
+    // 글 패널(카드, 추적기, 알림)은 UI x 글자 배율이 0.8 밑으로 안 내려가게(본문 14px → 11px 이상)
+    const font=dev()==="phone"?Math.max(pr.font,0.8/ui):pr.font;return {ui:+ui.toFixed(2),font:+font.toFixed(3),size:c.size};}
+  return {ui:+c.ui||1,font:+c.font||1,size:"c"};}
+function applyScale(){const c=eff();const R=document.documentElement.style;R.setProperty("--ui-scale",String(c.ui));R.setProperty("--font-scale",String(c.font));R.setProperty("--ui-s",String(c.ui));
+  try{document.body&&(document.body.dataset.uisize=c.size);}catch(_){}}
+function saveSC(){try{localStorage.setItem(SK,JSON.stringify(SC));}catch(_){}}
+function setScale(k,v){const e=eff();const c=SC[dev()]={ui:e.ui,font:e.font};c[k]=Math.max(0.7,Math.min(1.3,+v||1));saveSC();applyScale();}
+function setSize(sz){if(!presets()[sz])return;SC[dev()]={size:sz};saveSC();applyScale();try{window.PhoneUI&&PhoneUI.relayout();}catch(_){}}
+function scaleControls(){const d=document.createElement("div");const c=eff();
+  const seg=`<div class="ui-sl hx-size"><span>${L("화면 글자와 버튼 크기","Text and button size")}</span><span class="hx-seg" role="group">${[["s",L("작게","Small")],["m",L("보통","Medium")],["l",L("크게","Large")]].map(([k,t])=>`<button type="button" data-sz="${k}" class="${c.size===k?"on":""}" aria-pressed="${c.size===k}">${t}</button>`).join("")}</span></div>`;
+  d.innerHTML=`${seg}<details class="hx-fine"${c.size==="c"?" open":""}><summary>${L("세부 조절","Fine tune")}</summary>
+  <div class="ui-sl"><span>UI 크기</span><input type="range" min="70" max="130" step="5" data-k="ui" value="${Math.round(c.ui*100)}" aria-label="UI 크기"><output>${Math.round(c.ui*100)}%</output></div>
+  <div class="ui-sl"><span>글자 크기</span><input type="range" min="70" max="130" step="5" data-k="font" value="${Math.round(c.font*100)}" aria-label="글자 크기"><output>${Math.round(c.font*100)}%</output></div></details>
   <p class="note">${dev()==="phone"?"휴대폰":"컴퓨터"}에 따로 저장돼요. <button type="button" data-a="def">기본값</button></p>`;
-  d.querySelectorAll("input").forEach(i=>{i.addEventListener("input",()=>{i.nextElementSibling.textContent=i.value+"%";setScale(i.dataset.k,i.value/100);});i.addEventListener("keydown",e=>e.stopPropagation());});
-  d.querySelector('[data-a="def"]').onclick=()=>{SC[dev()]=defScale();try{localStorage.setItem(SK,JSON.stringify(SC));}catch(_){}applyScale();const n=scaleControls();d.replaceWith(n);};return d;}
+  d.querySelectorAll("input").forEach(i=>{i.addEventListener("input",()=>{i.nextElementSibling.textContent=i.value+"%";setScale(i.dataset.k,i.value/100);d.querySelectorAll("[data-sz]").forEach(b=>{b.classList.remove("on");b.setAttribute("aria-pressed","false");});});i.addEventListener("keydown",e=>e.stopPropagation());});
+  d.querySelectorAll("[data-sz]").forEach(b=>b.onclick=()=>{setSize(b.dataset.sz);const n=scaleControls();d.replaceWith(n);});
+  d.querySelector('[data-a="def"]').onclick=()=>{SC[dev()]=defScale();saveSC();applyScale();const n=scaleControls();d.replaceWith(n);};return d;}
 const CSS2=`
 html body:not(.hx-noscale) :is(#hud,#pn-mini,#hx-bar,#hx-move,#hx-main,#hx-sug,#joy,#hx-ctx,#hx-immx){zoom:var(--ui-scale,1)}
 html body:not(.hx-noscale) :is(#qn-tracker,#hx-now,#tut-panel,#nt-stack,#side,#net-box,#card,#tour-stamp,#core-pill){zoom:calc(var(--ui-scale,1) * var(--font-scale,1))}
@@ -519,10 +537,13 @@ body.hx-imm #hx-immx{display:grid;visibility:visible!important;right:calc(14px +
 body.hx-imm #hx-main{bottom:calc(18px + env(safe-area-inset-bottom,0px))}body.hx-imm #joy{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
 body:not(.touch).hx-imm #hx-immx{display:grid}
 .hx-swiping{transition:none!important}
+.hx-size{flex-wrap:wrap}.hx-seg{display:inline-flex;gap:4px;flex-wrap:wrap}.hx-seg button{min-height:36px;min-width:58px;padding:0 10px;border-radius:10px}
+.hx-seg button.on{background:var(--amber,#f0b33a);color:#1b2733;border-color:var(--amber,#f0b33a);font-weight:700}
+.hx-fine summary{cursor:pointer;color:var(--muted,#a7b3bd);font-size:12.5px;padding:4px 0}
 `;
 function line(){const hud=$("hud");if(!hud||$("hx-line"))return;const b=document.createElement("button");b.type="button";b.id="hx-line";b.className="ui-keep";b.setAttribute("aria-label","상태판 펼치기, 접기");b.setAttribute("aria-expanded","false");
   b.onclick=()=>{const o=hud.classList.toggle("hx-open");b.setAttribute("aria-expanded",String(o));};hud.prepend(b);
-  let key="";setInterval(()=>{const g=window.__g;if(!g||!g.P)return;const P=g.P;const lv=(()=>{try{return __rpg.lv;}catch(_){return null;}})();
+  let key="";setInterval(()=>{const g=window.__g;if(!g||!g.P||document.hidden)return;const P=g.P;const lv=(()=>{try{return __rpg.lv;}catch(_){return null;}})();
     const VT=window.Vitals&&Vitals.lineHTML;const k=Math.round(P.st)+"|"+P.pay+"|"+lv+"|"+(VT?Vitals.lineKey():"");if(k===key)return;key=k;
     b.innerHTML=`${VT?Vitals.lineHTML():`<span class="v${P.st<25?" lo":""}">❤️ ${Math.round(P.st)}</span>`}<span class="v">💰 ${Number(P.pay||0).toLocaleString()}원</span>${lv?`<span class="v">🎓 Lv ${lv}</span>`:""}<span class="ar">▾</span>`;try{window.Orbs&&Orbs.reattach&&Orbs.reattach();}catch(_){}},1000);}
 function imm(on){if(on===undefined)on=!document.body.classList.contains("hx-imm");document.body.classList.toggle("hx-imm",on);try{__audio.play(on?"close":"open");}catch(_){}}
@@ -550,9 +571,11 @@ function more(){// 더보기에 '화면' 칸: UI 크기, 글자 크기, 몰입 �
     const b2=document.createElement("button");b2.type="button";b2.textContent="📒 학기 수첩";b2.onclick=()=>{m.hidden=true;const t=$("sideToggle");t&&t.click();};r.append(b1,b2);s.appendChild(r);
     body.insertBefore(s,body.children[1]||null);}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
   new MutationObserver(()=>{const s=$("ui-set");if(!s||s.__hxs)return;const body=s.querySelector(".ui-body");if(!body)return;s.__hxs=1;const sec=document.createElement("section");sec.innerHTML="<h3>UI 크기, 글자 크기</h3>";sec.appendChild(scaleControls());body.insertBefore(sec,body.children[1]||null);}).observe(document.body,{childList:true});}
+let rzT=0;
 function boot(){const st=document.createElement("style");st.id="hx-css2";st.textContent=CSS2;document.head.appendChild(st);applyScale();
+  addEventListener("resize",()=>{clearTimeout(rzT);rzT=setTimeout(applyScale,120);});
   mq.addEventListener?mq.addEventListener("change",applyScale):mq.addListener(applyScale);
   const w=setInterval(()=>{if(!(window.__g&&__g.P&&$("hud")))return;clearInterval(w);line();immBtn();twoTap();swipe();more();},400);}
 if(document.readyState==="loading")addEventListener("DOMContentLoaded",boot);else boot();
-window.HUD&&Object.assign(window.HUD,{immersive:imm,scale:setScale,get scaleState(){return Object.assign({},cur());}});
+window.HUD&&Object.assign(window.HUD,{immersive:imm,scale:setScale,size:setSize,get sizeState(){return eff();},get scaleState(){return Object.assign({},cur());}});
 })();

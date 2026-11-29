@@ -1062,7 +1062,7 @@ body.wl-fight #pn-mini>*:not(.mh),body.wl-fight #pn-mini .mh>*:not(.clk):not(.ms
 #wl-turn .wt-info.foe,#wl-turn.flip .wt-info.foe{left:50%;right:auto;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px))}
 #wl-turn .wt-info small.wt-combo{background:#d9532b}
 #wl-turn.ph .wt-box{left:0;transform:none;width:100vw;bottom:0;grid-template-columns:1fr;grid-template-areas:"me" "txt" "menu";gap:6px;border-radius:14px 14px 0 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
-#wl-turn.ph .wt-txt{min-height:52px;font-size:15px;padding:8px 12px}#wl-turn.ph .wt-menu button{min-height:56px;font-size:16px}
+#wl-turn.ph .wt-txt{min-height:40px;font-size:13.5px;padding:6px 10px}#wl-turn.ph .wt-menu button{min-height:44px;font-size:14px}
 #wl-turn.ph .wt-info.foe{left:10px;transform:none;top:calc(10px + env(safe-area-inset-top,0px));min-width:0;max-width:calc(100vw - 150px);padding:6px 9px 8px}#wl-turn.ph .wt-info b{font-size:14px}
 #wl-flash{position:fixed;inset:0;z-index:41;pointer-events:none;background:#fff;opacity:0;animation:wlfl .35s ease-out}
 @keyframes wlfl{0%{opacity:.75}100%{opacity:0}}

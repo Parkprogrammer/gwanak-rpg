@@ -128,14 +128,15 @@ body.phone #who:not(.pn-moved){left:0!important;right:0!important;top:auto!impor
 body.phone #who::before{content:"";display:block;width:42px;height:5px;border-radius:3px;background:#ffffff40;margin:0 auto 4px;flex:none}
 body.phone #who .pr{padding:9px 10px}body.phone #who .acts button,body.phone #who .tabs button{min-height:42px}
 body.phone #who input,body.phone #who select{font-size:16px}
-html body.phone #who-btn{min-width:calc(44px / var(--ui-scale,1));min-height:calc(44px / var(--ui-scale,1))}`;
+html body.phone #who-btn{min-width:calc(36px / var(--ui-scale,1));min-height:calc(36px / var(--ui-scale,1))}`;
 document.head.appendChild(css);
 
 /* ───────── 👥 버튼 ───────── */
 let btn = null;
 function placeBtn() {
-  if (btn && btn.isConnected) return;
   const host = document.querySelector("#pn-mini .mh");
+  // 미니맵 머리가 늦게 생기면 임시로 띄워 둔 버튼(오른쪽 210px)을 그 안으로 옮긴다(휴대폰에서 상태판을 가리던 문제)
+  if (btn && btn.isConnected && (!host || host.contains(btn))) return;
   if (!host) { if (!btn) { btn = document.createElement("button"); btn.type = "button"; btn.id = "who-btn"; btn.style.cssText = "position:fixed;right:210px;top:10px;z-index:9"; btn.onclick = e => { e.stopPropagation(); toggle(); }; document.body.appendChild(btn); } return; }
   if (!btn) { btn = document.createElement("button"); btn.type = "button"; btn.id = "who-btn"; btn.onclick = e => { e.stopPropagation(); toggle(); }; }
   btn.style.cssText = ""; const bell = host.querySelector(".nt-bell"); host.insertBefore(btn, bell || null);

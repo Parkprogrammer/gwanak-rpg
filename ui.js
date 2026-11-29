@@ -350,7 +350,9 @@ function init(){const box=$("net-box");if(!box||!window.__net)return setTimeout(
 function kb(){const v=window.visualViewport;let h=0;if(v)h=Math.max(0,Math.round(innerHeight-v.height-v.offsetTop));document.documentElement.style.setProperty("--ui-kb",h+"px");}
 if(window.visualViewport){visualViewport.addEventListener("resize",kb);visualViewport.addEventListener("scroll",kb);}
 // 상태판 아래 끝
-function hudB(){const h=$("hud");if(!h)return;const r=h.getBoundingClientRect();const hb=Math.round(r.height?r.bottom:0);const R=document.documentElement.style;R.setProperty("--ui-hud-b",hb+"px");
+function hudB(){const h=$("hud");if(!h)return;const r=h.getBoundingClientRect();let hb=Math.round(r.height?r.bottom:0);
+  // 시험관 체력 표시(#ob-panel, orbs.js)는 상태판 바로 아래에 붙으므로 그 아래 끝까지(추적기, 알림이 겹치지 않게)
+  const ob=$("ob-panel");if(ob&&ob.isConnected&&document.body.classList.contains("vt-orbs")){const q=ob.getBoundingClientRect();if(q.height&&q.top<hb+40)hb=Math.max(hb,Math.round(q.bottom));}const R=document.documentElement.style;R.setProperty("--ui-hud-b",hb+"px");
   // 상태판과 공동 이벤트 줄 중 더 아래 끝(휴대폰 알림 위치)
   const ev=$("net-event");let eb=hb;if(ev&&!ev.hidden){const q=ev.getBoundingClientRect();if(q.height)eb=Math.max(eb,Math.round(q.bottom));}R.setProperty("--ui-top-b",eb+"px");
   // 운영 공지 띠(#net-notice)까지 포함한 아래 끝: 알림은 그 밑으로

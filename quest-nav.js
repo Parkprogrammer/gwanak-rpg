@@ -389,7 +389,9 @@ body.ui-calm #qn-auto .dot{animation:none}
  #qn-auto{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 }`;
 let T=null,pin=null,autoEl=null,miniOv=null,rowsKey="",setOpen=false;
-const mobile=()=>innerWidth<760;
+// 가로로 든 휴대폰(높이 500 이하 터치)도 휴대폰으로: 추적기를 접은 채 시작(2026-11-30)
+const mobile=()=>innerWidth<760||(innerHeight<=500&&matchMedia("(pointer:coarse)").matches);
+addEventListener("resize",()=>{try{if(T&&S.fold==null)applyFold();}catch(_){}});
 function buildDOM(){const st=document.createElement("style");st.id="qn-css";st.textContent=CSS;document.head.appendChild(st);
   T=document.createElement("div");T.id="qn-tracker";T.className="panel";T.setAttribute("aria-label","퀘스트 추적기");
   T.innerHTML=`<div class="qh"><b>🧭 목표</b><button type="button" class="qa" title="자동 이동 (G)">▶ 자동 <span class="qk">G</span></button><button type="button" class="qs" title="길안내 설정">⚙</button><button type="button" class="qf" title="접기/펴기">▴</button></div><div class="qbody"></div><div class="qx"></div><div class="qset" hidden></div>`;

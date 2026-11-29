@@ -102,7 +102,8 @@ const LEGACY={
  friends:{n:"넓은 인맥",d:"사건 운 +2%",b:{luck:0.02}},thrift:{n:"알뜰한 손",d:"알바 수입 +5%",b:{gig:0.05}},
  veteran:{n:"관록의 학번",d:"경험치 +3%",b:{xp:0.03}}};
 /* 상시 효과 합: 전직 + 명성 + 학기 유산 */
-function bon(k){let v=0;const s=specOf();if(s&&s.p[k])v+=s.p[k];if(s&&Z.adv[R.role]&&JOBX[s.id]&&JOBX[s.id].p2[k])v+=JOBX[s.id].p2[k];if(s&&Z.adv3[R.role]&&JOBX[s.id]&&JOBX[s.id].p3&&JOBX[s.id].p3[k])v+=JOBX[s.id].p3[k];
+const EXB=[];
+function bon(k){let v=0;for(const f of EXB){try{v+=+f(k)||0;}catch(_){}}const s=specOf();if(s&&s.p[k])v+=s.p[k];if(s&&Z.adv[R.role]&&JOBX[s.id]&&JOBX[s.id].p2[k])v+=JOBX[s.id].p2[k];if(s&&Z.adv3[R.role]&&JOBX[s.id]&&JOBX[s.id].p3&&JOBX[s.id].p3[k])v+=JOBX[s.id].p3[k];
   if(RN[k])v+=(Z.rn.a[k]||0)*RN[k].per;
   for(const id of Z.sem.legacy){const l=LEGACY[id];if(l&&l.b[k])v+=l.b[k];}return v;}
 function capStat(k){const s=specOf();return s&&Z.adv[R.role]&&s.cap[k]?s.cap[k]+(Z.adv3[R.role]?2:0):0;}
@@ -580,6 +581,6 @@ function boot(){X=window.RPGX;if(!X||!X._deep||!window.RPG||!window.RPG._||!wind
     if(tg&&!tg.pred){if(tg.point){o.x=tg.c[0];o.z=tg.c[1];o.r=tg.r||22;}else{o.b=tg;o.inside=true;}}return [o];},"전직 시험");}catch(_){}
   X._peak=window.Peak;console.log("[Peak] ready");}
 window.Peak={get Z(){return Z;},SPECS,RN,CH,EXPS,SKINS,LEGACY,TIERS,LVCAP,card,pickSpec,useAct,gain,alloc,week:()=>{rollWeek();return Z.wk;},chProg,claimCheck,raid,raidFoes,expStart,expTick,expPts,
-  nextSem,semReady,semCard,bon,collect,apply:applyS,tick:()=>tick(),specOf,JOBX,CAREER,jqStart,jqStep,jqProg,jqAdvance,ceremony,career,careerOk,jobName,RG,deep,BANDS,bandCheck,tierOpen};
+  nextSem,semReady,semCard,bon,collect,apply:applyS,tick:()=>tick(),specOf,JOBX,CAREER,jqStart,jqStep,jqProg,jqAdvance,ceremony,career,careerOk,jobName,RG,deep,BANDS,bandCheck,tierOpen,addBon:f=>{if(typeof f==="function")EXB.push(f);},hiLv:()=>hiLv()};
 boot();
 })();

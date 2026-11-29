@@ -35,4 +35,13 @@ metadata:
 - 새 학기: day ≥ 28×학기 그리고 Lv 10 이상이면 카드(R.queue). 레벨, 전문화, 명성 유지, LEGACY 5종 중 하나(작은 영구 보너스), SEMEV 8장(id pk_*, when 학기≥2)을 RPG._.EVENTS에 넣음.
 - 저장 RPGSave.register("peak"). apply는 값 범위를 잘라 넣는다(rank, free, alloc ≤10).
 - 테스트: node tests/peaknode.js(vm에 가짜 __g, 22항목: 1차, 2차 전직 시험과 전직식, 효과, 진로 전직, 명성, 상한, 주간 도전, 새 학기, 저장). 브라우저판 tests/peaktest.js는 만들어만 둠(부하 큰 환경에서 부팅이 15분 넘게 걸려 못 돌림).
+## 통합 스킬트리 rpg-tree.js(window.Tree, index.html에서 rpg-peak.js 다음)
+- 공통 5갈래 BR(study, body, hand, talk, nav) × 16노드 = 80. 틀 TPL: 1→2→3→3→3→2→1→1(마지막), 선행은 '이어진 것 중 하나', 줄마다 Lv 1, 4, 8, 12, 18, 24, 30, 40, 비용 줄 0~2 1점, 3~5 2점, 6~7 3점.
+- 직업 트리 jobNodes(): 지금 신분증 전직 갈래에 1, 2, 3차마다 4노드(기본기 상시, 비기 전투, 요령 상시나 회복, 숙련 능력치) = 12, 전직해야 열림. id j_<갈래>_<차>_<a~d>, S.j[role].
+- 효과: p → Peak.addBon(Peak.bon에 더함), st → RPGX._.stat, act → rpg-deep SKILLS에 t_<id> 기술 push, D.skills[t_id]에 getter(이번 전투에 썼으면 0: 한 전투에 한 번), ev → 사건 카드 ch getter에 선택지(EVX 5개).
+- 점수 = (신분증 최고 Lv − 1) + Grow 솜씨 단계 합 + 명성 등급. 초기화 50,000 + 쓴 점수 × 3,000원. 저장 RPGSave "tree"(apply가 spent를 다시 계산).
+- 화면: 카드 안 SVG(W 300, 줄 50), 노드 눌러 선택(document click 위임, 터치 됨), 탭 다섯 갈래/직업/특성(PERKS, 솜씨, 기존 rpg-deep 트리 버튼). HUD.register("tree"), 역할 카드 버튼.
+- wild.js 겨루기에는 능력치 노드만 이어짐(그 파일은 안 고침).
+- 테스트 node tests/treenode.js(20항목).
+
 Related: [[gwanak-grow]] [[gwanak-balance]] [[gwanak-rpg]] [[gwanak-jobs]]

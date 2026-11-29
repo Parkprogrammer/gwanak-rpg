@@ -17,8 +17,11 @@ for(const l of P.legends)for(const s of l.steps)if(!good(s.at))bad.push('lg '+l.
 for(const g of P.eggs)if(g.at&&!good(g.at))bad.push('egg '+g.id);
 const eggIds=new Set(P.eggs.map(g=>g.id));for(const r of D.rooms){if(!dongs.has(r.dong))bad.push('room '+r.dong);if(!eggIds.has(r.egg))bad.push('roomegg '+r.egg);}
 for(const m of D.emotes){if(!good(m.at))bad.push('emo '+m.egg);if(!eggIds.has(m.egg))bad.push('emoegg '+m.egg);}
+for(const d of D.kindness||[]){if(!good(d.at))bad.push('kind '+d.id);if(!D.npcs.some(n=>n.id===d.npc))bad.push('kindnpc '+d.id);}
+for(const b of D.bosses||[]){if(!D.npcs.some(n=>n.id===b.npc))bad.push('bossnpc '+b.id);if(!(b.mv.length===3&&b.hp>0&&b.atk.length===2&&['INT','CHA','STA'].includes(b.weak)&&b.item&&b.item.id))bad.push('boss '+b.id);}
+ok('보스 3~4명, 미담 8개 이상',(D.bosses||[]).length>=3&&(D.kindness||[]).length>=8);
 ok('장소, 연결이 모두 실제로 있음',bad.length===0,bad.join(','));
-const ids=[...D.incidents.map(d=>d.id),...D.npcs.map(n=>n.id),...P.apparitions.map(a=>a.id),...P.legends.map(l=>l.id),...P.eggs.map(g=>g.id)];ok('id 겹침 없음',new Set(ids).size===ids.length);
+const ids=[...D.incidents.map(d=>d.id),...(D.kindness||[]).map(d=>d.id),...(D.bosses||[]).map(b=>b.id),...D.npcs.map(n=>n.id),...P.apparitions.map(a=>a.id),...P.legends.map(l=>l.id),...P.eggs.map(g=>g.id)];ok('id 겹침 없음',new Set(ids).size===ids.length);
 // 다른 팩과 id 겹침
 const other=new Set();for(const f of idx.packs.filter(f=>f!=='clife-campus-ghosts.json')){const p=JSON.parse(fs.readFileSync(R+'/legends/'+f,'utf8'));for(const k of ['legends','apparitions','eggs'])for(const x of p[k]||[])other.add(x.id);}
 ok('다른 팩과 id 겹침 없음',ids.every(i=>!other.has(i)));
@@ -26,7 +29,7 @@ ok('개수: 괴담 15+, 사건 20+, NPC 10+, 이스터에그 10+, 희귀 3+',P.a
 ok('희귀는 하루 1%',D.incidents.filter(d=>d.cat==='희귀').every(d=>d.when.chance===0.01));
 const txt=JSON.stringify(D)+JSON.stringify(P)+fs.readFileSync(R+'/campus-life.js','utf8');ok('가운뎃점 없음',txt.indexOf('·')<0);
 global.window={};eval(fs.readFileSync(R+'/i18n-en.js','utf8'));const EN=window.I18N_EN;const miss=[];
-const SKIP=new Set(['at','when','sched','look','placeNames','note','id','kind','extra','top','emoji','cat_','egg','dong']);
+const SKIP=new Set(['at','when','sched','look','placeNames','note','id','kind','extra','top','emoji','cat_','egg','dong','npc']);
 const walk=(o,k)=>{if(typeof o==='string'){if(/[가-힣]/.test(o)&&!SKIP.has(k)&&!EN[o])miss.push(k+':'+o.slice(0,30));}else if(Array.isArray(o))o.forEach(x=>walk(x,k));else if(o&&typeof o==='object')for(const kk in o)if(!SKIP.has(kk))walk(o[kk],kk);};
 walk(D,'');walk(P,'');ok('영어 번역 빠짐 없음',miss.length===0,miss.slice(0,6).join(' | '));
 for(const f of ['campus-life.js','i18n-en.js']){let e='';try{new Function(fs.readFileSync(R+'/'+f,'utf8'));}catch(x){e=x.message;}ok('문법 '+f,!e,e);}

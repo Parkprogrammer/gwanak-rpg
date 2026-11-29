@@ -18,7 +18,7 @@
 "use strict";
 const T=window.THREE;if(!T)return;
 const QS=new URLSearchParams(location.search);
-const API=window.StudentHall={ready:false,off:QS.get("shall")==="0",stats:{}};
+const API=window.StudentHall={ready:false,off:QS.get("shall")==="0"||QS.get("zarts")!=="0",stats:{}};// 2026-11-29: 사진(흰 패널 띠창)에 맞춘 zone-arts.js 가 63동을 대신 짓는다. ?zarts=0 이면 이 파일이 다시 짓는다
 if(API.off)return;
 const DONG="63";
 const MOBILE=innerWidth<760||/Mobi|Android/i.test(navigator.userAgent||"");

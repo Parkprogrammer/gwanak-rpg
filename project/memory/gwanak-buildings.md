@@ -62,6 +62,7 @@ metadata:
 | 70 | 박물관 | 베이지 석재 패널, 창 없음, 갈색 두겁 | 확인 | 공용 'Seoul National University Museum. Main entrance.jpg' (Ismoon, CC BY-SA 4.0) |
 | 901 | 관악사 | 황갈색 벽돌+흰 창틀 작은 창 | 외벽 확인, 층수 미확인(사진상 8~9층으로 보이나 campus.json 6층 유지) | 공용 '관악사 전경.jpg' (Snudormcomp, CC BY-SA 3.0) |
 | 301, 302 | 제1, 제2공학관 | eng-towers.js 로 따로 지음(아래 2-2) | 추정(사진 1장 + 지형 방위) | 사용자 항공 사진(참고만), campus.json 지형, OSM 외곽선 |
+| 67 | NH농협두레문예관 | dure.js 로 따로 지음(gwanak-dure.md) | 추정(사진 2장 + OSM 곡선 + 지형) | 사용자 사진(참고만), 서울대뉴스 2020-12-18, 2008-08-12 |
 | 63, 58 등 | 학생회관·SK경영관 등 | 손대지 않음 | 미확인 | 재사용 가능한 공용 사진 못 찾음 |
 공용에서 찾은 다른 사진(아직 안 씀): 'SNU 75.jpg'(대학신문 건물, PD), 'Newgwanaskacomplete.JPG'(관악사, PD), 'SNUGwanaksa070101.jpg'(옛 관악사, PD), 'SNU Ssanghak.JPG'(조형물, landmarks 담당).
 

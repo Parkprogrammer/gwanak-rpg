@@ -392,6 +392,7 @@ function run(G){
     if(b.dong==="64"&&window.IBKCenter&&!IBKCenter.off)continue;// ibk-center.js 가 루버, 계단, 기운 측벽으로 따로 짓는다(충돌, 길찾기 외곽 b.p 는 그대로)
     if(b.dong==="63"&&window.StudentHall&&!StudentHall.off)continue;// student-hall.js 가 학생회관(필로티, 벽돌 띠창, 현수막)으로 따로 짓는다(b.p 그대로)
     if(b.dong==="303"&&QS.get("b303")!=="0")continue;// b303.js 가 두 날개동, 유리 아트리움, 광장으로 따로 짓는다
+    if(b.dong==="67"&&window.Dure&&!Dure.off)continue;// dure.js 가 곡면 유리 커튼월, 계단식 석재 매스, 계단 광장으로 따로 짓는다(b.p, b.door 그대로)
     if(ENG_OWN.has(b.dong)){const g=b.mesh.geometry;if(g&&!g.attributes.color){const n=g.attributes.position.count;g.setAttribute("color",new T.BufferAttribute(new Float32Array(n*3).fill(1),3));g.setAttribute("blit",new T.BufferAttribute(new Float32Array(n).fill(1),1));}continue;}// eng-towers.js 가 301, 302동을 따로 짓는다(충돌, 길찾기 외곽선 b.p 는 그대로)
     if(b.dong==="129"&&window.Sangsan&&!Sangsan.off)continue;
     if(b.dong==="151"&&window.MoA&&!MoA.off)continue;// moa.js 가 미술관 MoA(경사에 뜬 U글라스 상자, 코어, 유리 로비)로 따로 짓는다. 충돌, 길찾기 외곽(b.p)은 그대로

@@ -61,6 +61,7 @@
 - [gwanak-asset-lib](gwanak-asset-lib.md) — CC0 에셋 라이브러리 asset-lib.js(window.AssetLib): models/cc0/library.json 43종(동물, 탈것, 기숙사 가구, 음식 소품, 야외, 식물), get/make/instance/near 지연 로딩, 캠퍼스 꾸미기(거치대, 새 무리, 축제 천막, 강아지 산책), 출처 project/docs/asset-sources.md
 - [gwanak-sangsan](gwanak-sangsan.md) — 상산수리과학관(129동) sangsan.js(?sangsan=0): 원통 석재 타워(외곽선 내접원으로 위치), 곡면 저층부, 캐노피, 현판, 소나무, 그리기 호출 최대 4, 이름표 '상산수리과학관 (129동)'
 - [gwanak-ibk-center](gwanak-ibk-center.md) — IBK커뮤니케이션센터 64동 ibk-center.js(?ibk=0): 나무 루버 인스턴스, 지그재그 계단 띠, 기운 흰 측벽, 그리기 호출 6, buildings.js 건너뛰기
+- [gwanak-dure](gwanak-dure.md) — 두레문예관 67동 dure.js(?dure=0): 곡면 녹청 유리 커튼월, 석재 셰이더 창, 계단식 매스, 계단 광장과 구형 가로등, 그리기 호출 5, 브라우저 확인 남음
 - [building-assets](building-assets.md) — 건물 전용 에셋 목록(파일, 끄는 주소, 근거 출처, 다음 후보). 학생회관 63동 student-hall.js(?shall=0): 필로티 유리 1층, 벽돌 띠창, 현수막, 그리기 호출 3
 - [gwanak-quirks](gwanak-quirks.md) — 딴짓 도감 quirks.js(엉뚱한 행동을 눈치채는 숨은 기록 17칸, 1초 판정, NPC 한마디)와 아재 교수 유행어 과외(memes.js TUTOR 12개), 칸과 낱말 추가법
 - [building-assets](building-assets.md) — 전용 절차 모델 건물 목록(규장각, 중앙도서관과 관정관, IBK, 상산, 303, 301과 302, 풍산마당, 정문 광장, 미술관 MoA moa.js, 행정관 admin-hall.js), 공통 방식, 근거 출처. 새 건물 맡기 전에 중복 확인

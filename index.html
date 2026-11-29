@@ -751,7 +751,7 @@ function flushSide(){if(!sideDirty)return;sideDirty=false;const h=hourOf();const
   if(COURSES.length){const n=nowLectures();$("liveLect").textContent=n?`지금 캠퍼스에서 실제 시간표상 ${n}개 강의가 진행 중`:"지금은 진행 중인 강의가 없어요";}
   todo.push(`<li class="${P.ateMeal["점심"]?"done":""}">점심 먹기 (11:30~14:00, 식당 건물에서 E)</li>`);
   for(const q of P.quests)todo.push(`<li class="${q.done?"done":"q"}">${esc(q.title)} <span class="note">(${esc(q.from.name)})</span></li>`);
-  if(h>=21)todo.push(`<li>관악사(9xx동)에 들어가 자기</li>`);$("todo").innerHTML=todo.join("");
+  if(h>=21)todo.push(`<li>관악사(9xx동)에 들어가 자기</li>`);{const t2=HK("todo",todo,h);$("todo").innerHTML=(Array.isArray(t2)?t2:todo).join("");}
   const r=activeRumor();if(r){const c=npcs.filter(n=>n.rum.has(r.id)).length,pct=Math.round(100*c/npcs.length);
     $("rumors").innerHTML=`<div>“${esc(r.text)}”</div><div class="bar" style="margin:5px 0 3px"><i style="width:${pct}%;background:var(--rose)"></i></div><div class="note">캠퍼스의 ${pct}%(${c}명)가 알고 있음. 머리 위 빨간 점이 소문을 아는 사람이고, 점심때 그 식당으로 갑니다.${P.rum.has(r.id)?" 당신도 들었으니 다른 사람에게 전할 수 있어요.":""}</div>`;}
   else $("rumors").innerHTML=`<div class="note">아침 8시에 오늘의 소문이 생깁니다.</div>`;

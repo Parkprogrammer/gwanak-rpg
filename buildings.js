@@ -389,6 +389,7 @@ function run(G){
   for(const b of B){
     // 전용 모듈이 따로 짓는 건물: 아래 건너뛰기 줄마다 b.custom=true 로 표시한다(real-details.js 벽 동 번호 등 일반 상자 기준 장식이 이 표시를 보고 건너뜀)
     if(b.name==="버들골 풍산마당"&&!(window.Pungsan&&Pungsan.off)){b.custom=true;continue;}// pungsan.js 가 원형극장·금속 셸로 따로 짓는다
+    if(window.Pavilion&&!Pavilion.off&&Pavilion.owns&&Pavilion.owns(b)){b.custom=true;continue;}// pavilion.js 가 관악산 숲속 이름 없는 작은 건물을 정자로 따로 짓는다(b.p 는 기둥만 막게 바꿈)
     if(b.dong==="129"&&window.Sangsan&&!Sangsan.off){b.custom=true;continue;}// sangsan.js 가 상산수리과학관(원통 타워+곡면 저층부)으로 따로 짓는다. 충돌, 길찾기 외곽(b.p)은 그대로
     if((b.dong==="62"||b.dong==="62-1")&&QS.get("clib")!=="0"){b.custom=true;continue;}// central-library.js 가 중앙도서관 본관, 관정관을 따로 짓는다
     if(b.dong==="64"&&window.IBKCenter&&!IBKCenter.off){b.custom=true;continue;}// ibk-center.js 가 루버, 계단, 기운 측벽으로 따로 짓는다(충돌, 길찾기 외곽 b.p 는 그대로)

@@ -35,7 +35,7 @@ K.WHITE_UV=[2/1024,1-2/1024];// 아틀라스(1024) 왼쪽 위 흰 칸
 K.Buf=function(){return {p:[],n:[],c:[],u:[],l:[]};};
 // geo 를 버퍼에: m 행렬, col 색(문자열/Color/함수(x,y,z)→[r,g,b]), uv: null(흰 칸) | [u0,v0,u1,v1] 면 평면 투영(geo 로컬 xy 를 0..1 로), leaf 값
 K.add=function(b,geo,m,col,uv,leaf){const g=geo.index?geo.toNonIndexed():geo;if(!g.attributes.normal)g.computeVertexNormals();
-  const P=g.attributes.position,Nn=g.attributes.normal,UV=g.attributes.uv;N3.getNormalMatrix(m);const fn=typeof col==="function"?col:null;if(!fn)CC.set(col||"#ffffff");
+  const P=g.attributes.position,Nn=g.attributes.normal,UV=g.attributes.uv;N3.getNormalMatrix(m);const fn=typeof col==="function"?col:null;if(!fn){if(Array.isArray(col))CC.setRGB(col[0],col[1],col[2]);else CC.set(col||"#ffffff");}// 배열 [r,g,b]도 받는다(Color.set 은 배열을 무시해 앞 색이 남던 것)
   const lf=leaf==null?0:leaf;
   for(let i=0;i<P.count;i++){V.fromBufferAttribute(P,i);const lx=V.x,ly=V.y,lz=V.z;V.applyMatrix4(m);VN.fromBufferAttribute(Nn,i).applyMatrix3(N3).normalize();b.p.push(V.x,V.y,V.z);b.n.push(VN.x,VN.y,VN.z);
     if(fn){const c=fn(lx,ly,lz,V.x,V.y,V.z);b.c.push(c[0],c[1],c[2]);}else b.c.push(CC.r,CC.g,CC.b);
@@ -172,5 +172,94 @@ K.segHash=function(lines,cell){cell=cell||10;const H=new Map();const key=(i,j)=>
   lines.forEach((P,li)=>{for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];const i0=Math.floor(Math.min(a[0],b[0])/cell),i1=Math.floor(Math.max(a[0],b[0])/cell),j0=Math.floor(Math.min(a[1],b[1])/cell),j1=Math.floor(Math.max(a[1],b[1])/cell);
     for(let jj=j0;jj<=j1;jj++)for(let ii=i0;ii<=i1;ii++){const k=key(ii,jj);let l=H.get(k);if(!l){l=[];H.set(k,l);}l.push([a,b,li]);}}});
   return {dist(x,z,skip){const ci=Math.floor(x/cell),cj=Math.floor(z/cell);let m=1e9;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const l=H.get(key(ci+i,cj+j));if(!l)continue;for(const s of l){if(skip!=null&&s[2]===skip)continue;const d=K.segDist(x,z,s[0],s[1]);if(d<m)m=d;}}return m;}};};
+/* ───────── 정자 ─────────
+   호수공원 육각정 자하정(garden.js)을 뽑아 낸 공통 모델. 버퍼 b 에 기둥, 마루, 난간, 창방(초록, 붉은 띠), 기와 지붕, 추녀, 현판, 계단을 넣는다.
+   다각정(n 6, 8): 자하정과 같은 두 겹 기와 원뿔 지붕, 절병통. 사각정(rect): 기왓골 띠가 있는 우진각 지붕(정사각이면 모임지붕 + 절병통),
+   처마 끝이 살짝 들리고 가운데가 오목하다.
+   o: { x, z, y: 마루 높이, ry: 앞 방향(라디안, 앞 = (cos ry, sin ry)),
+        n, R: 다각정 변 수, 마루 반지름 | rect: [hu, hv] 사각정 기둥 줄 반폭(앞뒤, 좌우), bu, bv: 칸 수(없으면 3.2m 간격),
+        colH: 기둥 높이(2.55), rs: 지붕 크기 배율(1), pk: 기둥 굵기 배율(1), floor: 마루판 넣기,
+        open(u, v): 난간을 비울 변(가운데 점의 로컬 좌표, 기본 앞쪽 가운데 칸), dancheong: 기둥머리, 창방에 단청 점,
+        plaque: 아틀라스 uv(앞 처마 밑 현판), plaqueK: 현판 크기 배율, stepTo: 앞 계단 아래 높이(없으면 계단 없음), stepW }
+   돌려줌: { pillars: [[x,z]](둘레 순서), pr: 기둥 반지름, CT: 기둥 머리 높이, top: 지붕 꼭대기, floorTop, local(x,z) → [u,v],
+            inFloor(x,z, pad), steps: {u0, n, run, rise, w} | null } */
+K.pavilion=function(b,o){const box=K.box,rod=K.rod;const x=o.x,z=o.z,FY=o.y,ry0=o.ry||0,rs=o.rs||1,pk=o.pk||1,colH=o.colH||2.55,CT=FY+colH;
+  const PIL=o.pil||"#9b2f22",BAL=o.bal||"#7f2a1e",GRN="#2f6f5f",RED="#c24a32",CEIL="#3d7a66",EAVE="#3a3d40",RIDGE="#2c2f31";
+  const fx=Math.cos(ry0),fz=Math.sin(ry0),px=-fz,pz=fx;const W=(u,v)=>[x+fx*u+px*v,z+fz*u+pz*v];
+  const local=(X,Z)=>{const dx=X-x,dz=Z-z;return [dx*fx+dz*fz,dx*px+dz*pz];};
+  const DAN=["#d9a441","#2b6fa8","#efe8d6","#c24a32","#3f8a5a"];
+  const out={pillars:[],pr:0.13*pk,CT,local,floorTop:FY+0.05,steps:null};
+  // 한 변(창방 띠) 위 단청: 양끝 머리초(색 점 셋), 가운데 금단 점 하나
+  const danSide=(a,c,ox,oz)=>{const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz)||1,ry=Math.atan2(-dz,dx);
+    const at=(t,k,col,s)=>box(b,a[0]+dx*t+ox*(0.13*pk+0.02),CT-0.1+k,a[1]+dz*t+oz*(0.13*pk+0.02),s*0.32,0.12,0.03,ry,col);
+    const t0=Math.min(0.2,0.25/L);for(const [ts,sg] of [[t0,1],[1-t0,-1]])[DAN[0],DAN[1],DAN[2]].forEach((col,i)=>at(ts+sg*i*0.32/L,0,col,1));
+    if(L>2.4)at(0.5,0,DAN[3],1.2);};
+  const pillarHead=(X,Z)=>{box(b,X,CT+0.04,Z,0.34*pk,0.16,0.34*pk,-ry0,"#b8923e");};
+  const rails=(a,c)=>{rod(b,[a[0],FY+0.72,a[1]],[c[0],FY+0.72,c[1]],0.05,PIL,true);rod(b,[a[0],FY+0.2,a[1]],[c[0],FY+0.2,c[1]],0.04,PIL,true);
+    const nb=Math.max(3,Math.round(Math.hypot(c[0]-a[0],c[1]-a[1])/0.42));for(let t=1;t<nb;t++){const u=t/nb;rod(b,[a[0]+(c[0]-a[0])*u,FY+0.2,a[1]+(c[1]-a[1])*u],[a[0]+(c[0]-a[0])*u,FY+0.72,a[1]+(c[1]-a[1])*u],0.025,BAL,true);}};
+  const bands=(a,c)=>{rod(b,[a[0],CT-0.1,a[1]],[c[0],CT-0.1,c[1]],0.12,GRN,true);rod(b,[a[0],CT+0.1,a[1]],[c[0],CT+0.1,c[1]],0.1,RED,true);};
+  // 계단: 앞 가장자리 u0 에서 바깥으로, stepTo 높이까지
+  const steps=u0=>{if(o.stepTo==null)return;const H=FY-o.stepTo;if(H<0.08)return;const n=Math.max(1,Math.round(H/0.17)),rise=H/n,run=0.3,w=o.stepW||1.8;
+    for(let k=0;k<n;k++){const top=FY-(k+1)*rise,h=top-o.stepTo+0.06;const c=W(u0+(k+0.5)*run,0);box(b,c[0],top-h/2,c[1],run+0.02,h,w,-ry0,k%2?"#9d9a92":"#a7a39a");}
+    out.steps={u0,n,run,rise,w};};
+  if(!o.rect){const n=o.n||6,R=o.R||2.9,st=2*Math.PI/n;const ang=k=>ry0+st/2+k*st;const rot=Math.PI/2-ry0-st/2;const M=new T.Matrix4();
+    if(o.floor){{const g=new T.CylinderGeometry(R+0.25,R+0.25,0.28,n);g.rotateY(rot);M.makeTranslation(x,FY-0.14,z);K.add(b,g,M,"#8a5a3a");g.dispose();}
+      {const g=new T.CylinderGeometry(R+0.1,R+0.1,0.06,n);g.rotateY(rot);M.makeTranslation(x,FY+0.02,z);K.add(b,g,M,"#b08a5e");g.dispose();}}
+    const P=k=>{const a=ang(k);return [x+Math.cos(a)*R*0.86,z+Math.sin(a)*R*0.86];};
+    for(let k=0;k<n;k++){const p=P(k);rod(b,[p[0],FY,p[1]],[p[0],CT,p[1]],0.13*pk,PIL);out.pillars.push(p);if(o.dancheong)pillarHead(p[0],p[1]);}
+    for(let k=0;k<n;k++){const a=ang(k),c=ang(k+1),A=P(k),C=P(k+1),mid=(a+c)/2;const lm=[Math.cos(mid-ry0)*R*0.86*Math.cos(st/2),Math.sin(mid-ry0)*R*0.86*Math.cos(st/2)];
+      const open=o.open?o.open(lm[0],lm[1]):Math.abs(Math.atan2(Math.sin(mid-ry0),Math.cos(mid-ry0)))<0.3;
+      if(!open)rails(A,C);bands(A,C);if(o.dancheong)danSide(A,C,Math.cos(mid),Math.sin(mid));}
+    {const g=new T.ConeGeometry(R+1.25*rs,1.0*rs,n,1,true);g.rotateY(rot);M.makeTranslation(x,CT+0.55*rs,z);K.add(b,g,M,(lx,ly,lz)=>{const k=0.75+0.12*Math.sin(Math.atan2(lz,lx)*40);return [0.3*k,0.32*k,0.34*k];});g.dispose();}
+    {const g=new T.ConeGeometry(R*0.78,1.5*rs,n,1,true);g.rotateY(rot);M.makeTranslation(x,CT+1.55*rs,z);K.add(b,g,M,(lx,ly,lz)=>{const k=0.78+0.12*Math.sin(Math.atan2(lz,lx)*30);return [0.31*k,0.33*k,0.35*k];});g.dispose();}
+    {const g=new T.CircleGeometry(R+1.2*rs,n);g.rotateX(Math.PI/2);g.rotateY(rot);M.makeTranslation(x,CT+0.06,z);K.add(b,g,M,CEIL);g.dispose();}
+    for(let k=0;k<n;k++){const a=ang(k),ex=x+Math.cos(a)*(R+1.3*rs),ez=z+Math.sin(a)*(R+1.3*rs);rod(b,[x+Math.cos(a)*(R+0.4*rs),CT+0.45*rs,z+Math.sin(a)*(R+0.4*rs)],[ex,CT+0.42*rs,ez],0.09*rs,EAVE,true);rod(b,[ex,CT+0.42*rs,ez],[ex+Math.cos(a)*0.35*rs,CT+0.68*rs,ez+Math.sin(a)*0.35*rs],0.07*rs,EAVE,true);
+      rod(b,[x,CT+2.25*rs,z],[x+Math.cos(a)*(R+1.2*rs),CT+0.07*rs,z+Math.sin(a)*(R+1.2*rs)],0.06*rs,RIDGE,true);}
+    rod(b,[x,CT+2.2*rs,z],[x,CT+2.75*rs,z],0.14*rs,"#5d6063");{const g=new T.SphereGeometry(0.2*rs,8,6);M.makeTranslation(x,CT+2.8*rs,z);K.add(b,g,M,"#5d6063");g.dispose();}
+    out.top=CT+3*rs;
+    if(o.plaque){const pq=o.plaqueK||1;M.makeRotationY(-ry0+Math.PI/2);M.setPosition(x+fx*(R*0.86+0.14),CT+0.35*rs,z+fz*(R*0.86+0.14));M.scale(new T.Vector3(1.1*pq,0.42*pq,0.06));K.add(b,BOX,M,"#ffffff",o.plaque);}
+    const ap=(R+0.25)*Math.cos(st/2);out.inFloor=(X,Z,pad)=>{const [u,v]=local(X,Z);for(let k=0;k<n;k++){const m=ang(k)+st/2-ry0;if(u*Math.cos(m)+v*Math.sin(m)>ap+(pad||0))return false;}return true;};
+    steps(ap);return out;}
+  /* 사각정 */
+  const hu=o.rect[0],hv=o.rect[1],bu=o.bu||Math.max(1,Math.round(2*hu/3.2)),bv=o.bv||Math.max(1,Math.round(2*hv/3.2));
+  if(o.floor){const cc=W(0,0);box(b,cc[0],FY-0.14,cc[1],2*hu+0.5,0.28,2*hv+0.5,-ry0,"#8a5a3a");
+    let i=0;for(let v=-hv-0.1;v<hv+0.1;v+=0.3,i++){const c=W(0,v+0.14);box(b,c[0],FY+0.015,c[1],2*hu+0.4,0.03,0.27,-ry0,i%2?"#b08a5e":"#a7804f");}}
+  // 둘레 기둥(둘레 순서): 앞(+u) 변 → 왼(+v) 변 → 뒤 → 오른
+  const ring=[];for(let j=0;j<bv;j++)ring.push([hu,-hv+2*hv*j/bv]);for(let i=0;i<bu;i++)ring.push([hu-2*hu*i/bu,hv]);for(let j=0;j<bv;j++)ring.push([-hu,hv-2*hv*j/bv]);for(let i=0;i<bu;i++)ring.push([-hu+2*hu*i/bu,-hv]);
+  const bayV=2*hv/bv,dOpen=o.open||((u,v)=>u>hu-0.01&&Math.abs(v)<bayV*0.75);
+  for(const [u,v] of ring){const p=W(u,v);rod(b,[p[0],FY,p[1]],[p[0],CT,p[1]],0.13*pk,PIL);out.pillars.push(p);if(o.dancheong)pillarHead(p[0],p[1]);}
+  for(let k=0;k<ring.length;k++){const a=ring[k],c=ring[(k+1)%ring.length],A=W(a[0],a[1]),C=W(c[0],c[1]);const mu=(a[0]+c[0])/2,mv=(a[1]+c[1])/2;
+    if(!dOpen(mu,mv))rails(A,C);bands(A,C);if(o.dancheong){const on=Math.abs(mu)>=hu-0.01?[Math.sign(mu),0]:[0,Math.sign(mv)];danSide(A,C,fx*on[0]+px*on[1],fz*on[0]+pz*on[1]);}}
+  // 지붕: 처마 사각(ov 내밈)에서 용마루까지, 기왓골 띠(밝고 어두운 줄), 처마 끝 들림, 가운데 오목
+  const ov=1.25*rs,uE=hu+ov,vE=hv+ov,ye=CT+0.12,slope=0.62,upK=0.32*rs;const mn=Math.min(uE,vE),yr=ye+mn*slope;
+  const Lv=vE-mn,Lu=uE-mn;// 용마루 반길이(긴 축 방향)
+  const R0=[Lu,Lv],R1=[-Lu,-Lv];// 용마루 양끝(로컬 u,v)
+  const RF=[0.3,0.32,0.34];const C1=RF,C2=RF.map(v=>v*0.8);
+  const V3=(u,v,y)=>{const p=W(u,v);return [p[0],y,p[1]];};
+  const triUp=(A,B2,C)=>{const e1=[B2[0]-A[0],B2[1]-A[1],B2[2]-A[2]],e2=[C[0]-A[0],C[1]-A[1],C[2]-A[2]];let nx=e1[1]*e2[2]-e1[2]*e2[1],ny=e1[2]*e2[0]-e1[0]*e2[2],nz=e1[0]*e2[1]-e1[1]*e2[0];
+    let P3=[A,B2,C];if(ny<0){nx=-nx;ny=-ny;nz=-nz;P3=[A,C,B2];}const l=Math.hypot(nx,ny,nz)||1;return [P3,[nx/l,ny/l,nz/l]];};
+  const push=(A,B2,C,col)=>{const [P3,nn]=triUp(A,B2,C);for(const q of P3){b.p.push(q[0],q[1],q[2]);b.n.push(nn[0],nn[1],nn[2]);b.c.push(col[0],col[1],col[2]);b.u.push(K.WHITE_UV[0],K.WHITE_UV[1]);b.l.push(0);}};
+  const lift=t=>upK*Math.pow(Math.abs(2*t-1),4);
+  // e0,e1: 처마 모서리(로컬 u,v), t0,t1: 위 끝(용마루 끝, 삼각면이면 같은 점)
+  const face=(e0,e1,t0,t1)=>{const L=Math.hypot(e1[0]-e0[0],e1[1]-e0[1]);const N=Math.max(4,Math.round(L/0.42));
+    const pt=(t,s)=>{const bu_=e0[0]+(e1[0]-e0[0])*t,bv_=e0[1]+(e1[1]-e0[1])*t,by=ye+lift(t);const tu=t0[0]+(t1[0]-t0[0])*t,tv=t0[1]+(t1[1]-t0[1])*t;
+      const u=bu_+(tu-bu_)*s,v=bv_+(tv-bv_)*s;let y=by+(yr-by)*s;y-=0.16*rs*Math.sin(Math.PI*s)*(1-0.6*Math.abs(2*t-1));return V3(u,v,y);};
+    for(let i=0;i<N;i++){const ta=i/N,tb=(i+1)/N,col=i%2?C2:C1;for(const [s0,s1] of [[0,0.45],[0.45,1]]){const A=pt(ta,s0),B2=pt(tb,s0),C=pt(tb,s1),D=pt(ta,s1);push(A,B2,C,col);push(A,C,D,col);}
+      // 처마 끝 서까래 띠(초록)
+      const A=pt(ta,0),B2=pt(tb,0);K.quad(b,[A[0],A[1]-0.2*rs,A[2]],[B2[0],B2[1]-0.2*rs,B2[2]],B2,A,i%3===1&&o.dancheong?"#d9a441":GRN);}
+    // 내림마루: 처마 모서리 → 용마루 끝
+    const c0=pt(0,0),c1=pt(0,1);rod(b,[c0[0],c0[1]+0.08,c0[2]],[c1[0],c1[1]+0.08,c1[2]],0.08*rs,RIDGE,true);};
+  const E=[[uE,-vE],[uE,vE],[-uE,vE],[-uE,-vE]];
+  const top=(e)=>Lv>0?(e[1]>0?R0:R1):(e[0]>0?R0:R1);
+  face(E[0],E[1],top(E[0]),top(E[1]));face(E[1],E[2],top(E[1]),top(E[2]));face(E[2],E[3],top(E[2]),top(E[3]));face(E[3],E[0],top(E[3]),top(E[0]));
+  // 천장(반자), 추녀 끝, 용마루, 절병통
+  {const cc=W(0,0);box(b,cc[0],CT+0.08,cc[1],2*uE-0.3,0.04,2*vE-0.3,-ry0,CEIL);}
+  for(const [su,sv] of [[1,1],[1,-1],[-1,1],[-1,-1]]){const a=V3(su*uE,sv*vE,ye+upK),d=V3(su*(uE+0.3*rs),sv*(vE+0.3*rs),ye+upK+0.26*rs);rod(b,a,d,0.08*rs,EAVE,true);}
+  if(Lu>0.05||Lv>0.05){const a=V3(R0[0],R0[1],yr+0.1*rs),c=V3(R1[0],R1[1],yr+0.1*rs);rod(b,a,c,0.16*rs,RIDGE,true);for(const q of [a,c])box(b,q[0],q[1]+0.22*rs,q[2],0.3*rs,0.5*rs,0.3*rs,-ry0,"#45494c");out.top=yr+0.5*rs;}
+  else{const a=V3(0,0,yr);rod(b,[a[0],yr-0.05,a[2]],[a[0],yr+0.5*rs,a[2]],0.14*rs,"#5d6063");const g=new T.SphereGeometry(0.2*rs,8,6);const M=new T.Matrix4().makeTranslation(a[0],yr+0.55*rs,a[2]);K.add(b,g,M,"#5d6063");g.dispose();out.top=yr+0.75*rs;}
+  if(o.plaque){const pq=o.plaqueK||1;const c=W(hu+0.16,0);const M=new T.Matrix4().makeRotationY(-ry0+Math.PI/2);M.setPosition(c[0],CT+0.35*rs,c[1]);M.scale(new T.Vector3(1.1*pq,0.42*pq,0.06));K.add(b,BOX,M,"#ffffff",o.plaque);}
+  out.inFloor=(X,Z,pad)=>{const [u,v]=local(X,Z),p=pad||0;return Math.abs(u)<=hu+0.25+p&&Math.abs(v)<=hv+0.25+p;};
+  steps(hu+0.25);return out;};
+
 K.ready=true;
 })();

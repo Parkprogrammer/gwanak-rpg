@@ -84,3 +84,4 @@
 - [gwanak-peak](gwanak-peak.md) — 고레벨 rpg-peak.js(window.Peak): 곡선 진단과 조정(상한 Lv 40), 전문화 Lv 15, 명성 Lv 20, 주간 도전, 연쇄 보스, 숨은 탐험 기록, 탈것 도장, 명예의 벽, 새 학기
 - [gwanak-vitals](gwanak-vitals.md) — HP, MP, 쓰러짐과 랜덤 리스폰, 상태판 세 줄 바, 보건진료소, 캐릭터 정보 창 vitals.js(window.Vitals) 수치와 고리
 - [gwanak-items](gwanak-items.md) — 아이템 드랍, 채집, 제작, 상점(items-data.js, items.js window.Items, shops.js window.Shops): 재료 87종, 레시피 60개, 학과 재료와 m_ 퀘스트 재료, 드랍은 상태 값 지켜보기, Balance loot/trade 상한
+- 산속 정자 pavilion.js(window.Pavilion, ?pavilion=0): 관악산 숲속 이름 없는 작은 건물(지금 campus.json 3, 4번, 신림동 쪽 서쪽 비탈 building=public)을 정자로. 고르기 규칙과 뺀 것은 파일 머리 주석, `node tests/pavilionnode.js`. 모델은 nature-kit.js K.pavilion(자하정과 공용, 다각정과 사각정). b.p 는 기둥 네모만(짝홀 통로 다각형), 걷는 높이는 Roads.lift 감싸기, 현판 이름은 지어낸 것

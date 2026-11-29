@@ -257,26 +257,9 @@ const LK={};{
     // 돌 기초(물속 기둥)
     for(let k=0;k<6;k++){const a=ang(k),px=x+Math.cos(a)*R6*0.92,pz=z+Math.sin(a)*R6*0.92;rod(P,[px,WY-0.8,pz],[px,FY-0.12,pz],0.26,"#9d9a92");}
     rod(P,[x,WY-0.8,z],[x,FY-0.12,z],0.3,"#9d9a92");
-    {const g=new T.CylinderGeometry(R6+0.25,R6+0.25,0.28,6);g.rotateY(-ry0-Math.PI/6+Math.PI/2);M4.makeTranslation(x,FY-0.14,z);add(P,g,M4,"#8a5a3a");}
-    {const g=new T.CylinderGeometry(R6+0.1,R6+0.1,0.06,6);g.rotateY(-ry0-Math.PI/6+Math.PI/2);M4.makeTranslation(x,FY+0.02,z);add(P,g,M4,"#b08a5e");}
-    const CT=FY+2.55;
-    for(let k=0;k<6;k++){const a=ang(k),px=x+Math.cos(a)*R6*0.86,pz=z+Math.sin(a)*R6*0.86;rod(P,[px,FY,pz],[px,CT,pz],0.13,"#9b2f22");}
-    // 난간(데크 쪽 변은 비움), 창방(초록 단청), 띠
-    for(let k=0;k<6;k++){const a=ang(k),b=ang(k+1),ax=x+Math.cos(a)*R6*0.86,az=z+Math.sin(a)*R6*0.86,bx=x+Math.cos(b)*R6*0.86,bz=z+Math.sin(b)*R6*0.86;const mid=(a+b)/2;
-      const open=Math.abs(Math.atan2(Math.sin(mid-ry0),Math.cos(mid-ry0)))<0.3;
-      if(!open){rod(P,[ax,FY+0.72,az],[bx,FY+0.72,bz],0.05,"#9b2f22",true);rod(P,[ax,FY+0.2,az],[bx,FY+0.2,bz],0.04,"#9b2f22",true);for(let t=1;t<6;t++){const u=t/6;rod(P,[ax+(bx-ax)*u,FY+0.2,az+(bz-az)*u],[ax+(bx-ax)*u,FY+0.72,az+(bz-az)*u],0.025,"#7f2a1e",true);}}
-      rod(P,[ax,CT-0.1,az],[bx,CT-0.1,bz],0.12,"#2f6f5f",true);rod(P,[ax,CT+0.1,az],[bx,CT+0.1,bz],0.1,"#c24a32",true);}
-    // 지붕: 육모 기와 지붕(두 겹 원뿔), 천장, 추녀, 절병통
-    const rot=-ry0-Math.PI/6+Math.PI/2;// ConeGeometry 꼭짓점이 ang(k) 와 맞게
-    {const g=new T.ConeGeometry(R6+1.25,1.0,6,1,true);g.rotateY(rot);M4.makeTranslation(x,CT+0.55,z);add(P,g,M4,(lx,ly,lz)=>{const k=0.75+0.12*Math.sin(Math.atan2(lz,lx)*40);return [0.3*k,0.32*k,0.34*k];});}
-    {const g=new T.ConeGeometry(R6*0.78,1.5,6,1,true);g.rotateY(rot);M4.makeTranslation(x,CT+1.55,z);add(P,g,M4,(lx,ly,lz)=>{const k=0.78+0.12*Math.sin(Math.atan2(lz,lx)*30);return [0.31*k,0.33*k,0.35*k];});}
-    {const g=new T.CircleGeometry(R6+1.2,6);g.rotateX(Math.PI/2);g.rotateY(rot);M4.makeTranslation(x,CT+0.06,z);add(P,g,M4,"#3d7a66");}
-    for(let k=0;k<6;k++){const a=ang(k),ex=x+Math.cos(a)*(R6+1.3),ez=z+Math.sin(a)*(R6+1.3);rod(P,[x+Math.cos(a)*(R6+0.4),CT+0.45,z+Math.sin(a)*(R6+0.4)],[ex,CT+0.42,ez],0.09,"#3a3d40",true);rod(P,[ex,CT+0.42,ez],[ex+Math.cos(a)*0.35,CT+0.68,ez+Math.sin(a)*0.35],0.07,"#3a3d40",true);
-      rod(P,[x,CT+2.25,z],[x+Math.cos(a)*(R6+1.2),CT+0.07,z+Math.sin(a)*(R6+1.2)],0.06,"#2c2f31",true);}
-    rod(P,[x,CT+2.2,z],[x,CT+2.75,z],0.14,"#5d6063");{const g=new T.SphereGeometry(0.2,8,6);M4.makeTranslation(x,CT+2.8,z);add(P,g,M4,"#5d6063");}
-    // 현판
     const uv=atlas.draw(240,90,(g,X,Y,w,h)=>{g.fillStyle="#2b2018";g.fillRect(X,Y,w,h);g.strokeStyle="#c9a24a";g.lineWidth=5;g.strokeRect(X+4,Y+4,w-8,h-8);K.text(g,[{t:tr("자하정"),c:"#f0d58a",k:0.7}],X,Y,w,h);});
-    {const fx=Math.cos(ry0),fz=Math.sin(ry0);M4.makeRotationY(-ry0+Math.PI/2);M4.setPosition(x+fx*(R6*0.86+0.14),CT+0.35,z+fz*(R6*0.86+0.14));M4.scale(new T.Vector3(1.1,0.42,0.06));add(P,new T.BoxGeometry(1,1,1),M4,"#ffffff",uv);}
+    // 정자 본체(마루, 기둥, 난간, 창방, 기와 지붕, 추녀, 절병통, 현판): nature-kit.js 의 공통 모델(pavilion.js 산속 정자와 같은 코드)
+    K.pavilion(P,{x,z,y:FY,ry:ry0,n:6,R:R6,floor:true,plaque:uv});
     // 물 위 데크: 정자에서 석축까지 + 땅으로 1m
     {const fx=Math.cos(ry0),fz=Math.sin(ry0),px=-fz,pz=fx;const L0=R6*0.8,L1=4.6+1.4;const len=L1-L0;const cx=x+fx*(L0+len/2),cz=z+fz*(L0+len/2);
       box(P,cx,FY-0.1,cz,len,0.16,1.9,Math.atan2(-fz,fx),"#a8805a");

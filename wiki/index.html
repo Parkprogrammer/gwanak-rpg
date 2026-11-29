@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>관악 RPG 위키</title>
+<meta name="description" content="관악 RPG(서울대 관악캠퍼스 3D 오픈월드) 플레이 매뉴얼과 기획 요약">
+<style>
+:root{--bg:#fbf8f1;--fg:#22262c;--mute:#6b7178;--line:#e3ddd0;--side:#f3eee3;--acc:#b5651d;--acc2:#2e6f9e;--code:#efe9dc;--mark:#ffe49a;--card:#fff}
+html[data-theme=dark]{--bg:#121820;--fg:#e9e4d8;--mute:#9aa3ad;--line:#2a3542;--side:#18212c;--acc:#f0b33a;--acc2:#7fb8e6;--code:#1f2a36;--mark:#6b5414;--card:#1a2430}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+a{color:var(--acc2)}
+#top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;height:52px;padding:0 14px;background:var(--side);border-bottom:1px solid var(--line)}
+#top h1{font-size:17px;margin:0;white-space:nowrap}
+#top h1 a{color:var(--fg);text-decoration:none}
+#top .sp{flex:1}
+#top button,#top a.btn{font:inherit;font-size:14px;background:transparent;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer;text-decoration:none}
+#menuBtn{display:none}
+#wrap{display:flex;min-height:calc(100vh - 52px)}
+#side{width:270px;flex:none;background:var(--side);border-right:1px solid var(--line);padding:12px 12px 40px;position:sticky;top:52px;height:calc(100vh - 52px);overflow:auto}
+#q{width:100%;font:inherit;font-size:15px;padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+#side h3{font-size:12px;letter-spacing:.04em;color:var(--mute);margin:16px 6px 4px;text-transform:uppercase}
+#side a.pg{display:block;padding:4px 8px;border-radius:7px;color:var(--fg);text-decoration:none;font-size:15px}
+#side a.pg:hover{background:var(--line)}
+#side a.pg.on{background:var(--acc);color:#fff;font-weight:600}
+html[data-theme=dark] #side a.pg.on{color:#1b2733}
+#results a{display:block;padding:6px 8px;border-radius:7px;text-decoration:none;color:var(--fg);font-size:14px;border-bottom:1px dashed var(--line)}
+#results a b{display:block;color:var(--acc)}
+#results small{color:var(--mute)}
+#results mark,#doc mark{background:var(--mark);color:inherit}
+main{flex:1;min-width:0;padding:22px 34px 80px}
+#doc{max-width:860px;margin:0 auto}
+#doc h1{font-size:30px;line-height:1.3;margin:6px 0 14px}
+#doc h2{font-size:23px;margin:34px 0 10px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+#doc h3{font-size:19px;margin:24px 0 8px}
+#doc h4{font-size:16px;margin:18px 0 6px}
+#doc code{background:var(--code);padding:1px 5px;border-radius:5px;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#doc pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow:auto}
+#doc pre code{background:none;padding:0}
+#doc blockquote{margin:12px 0;padding:6px 14px;border-left:4px solid var(--acc);background:var(--card);border-radius:0 8px 8px 0;color:var(--mute)}
+#doc table{border-collapse:collapse;width:100%;display:block;overflow:auto;margin:12px 0;font-size:15px}
+#doc th,#doc td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+#doc th{background:var(--side)}
+#doc img{max-width:100%;border-radius:10px}
+#doc details{border:1px solid var(--line);border-radius:10px;padding:6px 12px;margin:10px 0;background:var(--card)}
+#doc summary{cursor:pointer;font-weight:600;color:var(--acc)}
+#doc kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:13px ui-monospace,monospace;background:var(--card)}
+#doc hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+#doc .ptoc{font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:8px 0 18px}
+#doc .ptoc b{color:var(--mute);font-weight:600;margin-right:6px}
+#doc .ptoc a{margin-right:10px;white-space:nowrap}
+#foot{max-width:860px;margin:40px auto 0;font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px}
+@media (max-width:800px){
+ #menuBtn{display:inline-block}
+ #side{position:fixed;left:0;top:52px;z-index:4;transform:translateX(-100%);transition:transform .2s;box-shadow:0 8px 30px #0005;width:84vw;max-width:320px}
+ body.open #side{transform:none}
+ main{padding:16px 16px 70px}
+ #doc h1{font-size:25px}
+ #top h1 small{display:none}
+}
+@media print{#top,#side{display:none}main{padding:0}}
+</style>
+</head>
+<body>
+<header id="top">
+ <button id="menuBtn" type="button" aria-label="목차 열기">☰</button>
+ <h1><a href="#/home">📖 관악 RPG 위키 <small style="font-weight:400;color:var(--mute)">매뉴얼 · 기획서</small></a></h1>
+ <span class="sp"></span>
+ <a class="btn" href="../" title="게임으로">🎮 게임</a>
+ <button id="themeBtn" type="button" title="밝게/어둡게">🌓</button>
+</header>
+<div id="wrap">
+ <nav id="side" aria-label="위키 목차">
+  <input id="q" type="search" placeholder="위키 검색 (예: 셔틀, 학번, 고양이)" aria-label="위키 검색">
+  <div id="results"></div>
+  <div id="nav"></div>
+ </nav>
+ <main><article id="doc">불러오는 중…</article><div id="foot"></div></main>
+</div>
+<script>
+(function(){
+"use strict";
+var REPO="https://github.com/yj-yu/gwanak-rpg/blob/main/wiki/pages/";
+var $=function(id){return document.getElementById(id);};
+var PAGES=[],TITLE={},CACHE={};
+
+/* ── 테마 ── */
+var TK="gwanak-wiki-theme";
+function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem(TK,t);}catch(e){}}
+(function(){var t=null;try{t=localStorage.getItem(TK);}catch(e){}
+ if(!t)t=matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;})();
+$("themeBtn").onclick=function(){setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");};
+$("menuBtn").onclick=function(){document.body.classList.toggle("open");};
+
+/* ── 아주 작은 마크다운 변환기 ── */
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function slug(s){return String(s).replace(/<[^>]+>/g,"").replace(/&[a-z]+;/g,"").trim().toLowerCase().replace(/[^\w가-힣\s-]/g,"").replace(/\s+/g,"-")||"sec";}
+function inline(s){
+ var keep=[];var K=function(h){keep.push(h);return "\u0000"+(keep.length-1)+"\u0000";};
+ s=s.replace(/`([^`]+)`/g,function(_,c){return K("<code>"+esc(c)+"</code>");});
+ s=esc(s);
+ s=s.replace(/&lt;(\/?)(kbd|br|small|mark|sub|sup|b|i|u)\s*\/?&gt;/g,"<$1$2>");
+ s=s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g,function(_,a,u){return K('<img src="'+u+'" alt="'+a+'" loading="lazy">');});
+ s=s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,function(_,t,u){var ext=/^https?:/.test(u);return K('<a href="'+u+'"'+(ext?' target="_blank" rel="noopener"':'')+'>'+t+'</a>');});
+ s=s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g,function(_,p,u){return p+K('<a href="'+u+'" target="_blank" rel="noopener">'+u+'</a>');});
+ s=s.replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>");
+ s=s.replace(/(^|[^*\w])\*([^*\s][^*]*)\*(?!\w)/g,"$1<em>$2</em>");
+ s=s.replace(/~~([^~]+)~~/g,"<del>$1</del>");
+ return s.replace(/\u0000(\d+)\u0000/g,function(_,i){return keep[+i];});
+}
+function md(src){
+ var L=src.replace(/\r/g,"").split("\n"),out=[],i=0,heads=[];
+ var isRaw=function(l){return /^\s*<\/?(details|summary|div|section|figure|figcaption|p|span|center)\b[^>]*>.*$/i.test(l)&&/>\s*$/.test(l);};
+ var tableRow=function(l){l=l.trim().replace(/^\|/,"").replace(/\|$/,"");return l.replace(/\\\|/g,"\u0001").split("|").map(function(c){return c.trim().replace(/\u0001/g,"|");});};
+ function list(start){ // 들여쓰기로 겹치는 목록
+  var html="",stack=[];
+  while(i<L.length){var m=L[i].match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
+   if(!m){if(/^\s{2,}\S/.test(L[i])&&stack.length){html+=" "+inline(L[i].trim());i++;continue;}break;}
+   var ind=m[1].replace(/\t/g,"  ").length,ord=/\d/.test(m[2]),tag=ord?"ol":"ul";
+   while(stack.length&&ind<stack[stack.length-1].ind){html+="</li></"+stack.pop().tag+">";}
+   if(!stack.length||ind>stack[stack.length-1].ind){stack.push({ind:ind,tag:tag});html+="<"+tag+">";}
+   else html+="</li>";
+   var t=m[3],cb=t.match(/^\[([ xX])\]\s+(.*)$/);
+   html+="<li>"+(cb?(cb[1]===" "?"☐ ":"☑ ")+inline(cb[2]):inline(t));i++;}
+  while(stack.length)html+="</li></"+stack.pop().tag+">";
+  return html;}
+ while(i<L.length){var l=L[i];
+  if(!l.trim()){i++;continue;}
+  var f=l.match(/^\s*```(\w*)/);
+  if(f){var buf=[];i++;while(i<L.length&&!/^\s*```/.test(L[i]))buf.push(L[i++]);i++;out.push("<pre><code>"+esc(buf.join("\n"))+"</code></pre>");continue;}
+  var h=l.match(/^(#{1,6})\s+(.*?)\s*#*$/);
+  if(h){var n=h[1].length,txt=inline(h[2]),id=slug(h[2]),k=2;while(heads.some(function(x){return x.id===id;}))id=slug(h[2])+"-"+(k++);heads.push({n:n,id:id,t:txt});out.push("<h"+n+' id="'+id+'">'+txt+"</h"+n+">");i++;continue;}
+  if(/^\s*(-{3,}|\*{3,})\s*$/.test(l)){out.push("<hr>");i++;continue;}
+  if(isRaw(l)){out.push(l);i++;continue;}
+  if(/^\s*>/.test(l)){var q=[];while(i<L.length&&/^\s*>/.test(L[i]))q.push(L[i++].replace(/^\s*>\s?/,""));out.push("<blockquote>"+md(q.join("\n")).html+"</blockquote>");continue;}
+  if(/^\s*\|.*\|\s*$/.test(l)&&i+1<L.length&&/^\s*\|?\s*:?-{2,}/.test(L[i+1])){
+   var hd=tableRow(l);i+=2;var rows=[];while(i<L.length&&/^\s*\|.*\|\s*$/.test(L[i]))rows.push(tableRow(L[i++]));
+   out.push("<table><thead><tr>"+hd.map(function(c){return "<th>"+inline(c)+"</th>";}).join("")+"</tr></thead><tbody>"+rows.map(function(r){return "<tr>"+r.map(function(c){return "<td>"+inline(c)+"</td>";}).join("")+"</tr>";}).join("")+"</tbody></table>");continue;}
+  if(/^\s*([-*+]|\d+[.)])\s+/.test(l)){out.push(list());continue;}
+  var p=[];while(i<L.length&&L[i].trim()&&!/^\s*(#{1,6}\s|```|>|\|.*\||([-*+]|\d+[.)])\s+|-{3,}\s*$)/.test(L[i])&&!isRaw(L[i]))p.push(L[i++].trim());
+  if(p.length)out.push("<p>"+inline(p.join(" "))+"</p>");else{out.push("<p>"+inline(l)+"</p>");i++;}
+ }
+ return {html:out.join("\n"),heads:heads};
+}
+
+/* ── 페이지 불러오기 ── */
+function get(id){if(CACHE[id])return Promise.resolve(CACHE[id]);
+ return fetch("pages/"+id+".md",{cache:"no-cache"}).then(function(r){if(!r.ok)throw new Error(r.status);return r.text();}).then(function(t){CACHE[id]=t;return t;});}
+function route(){var h=decodeURIComponent(location.hash.replace(/^#\/?/,""));var parts=h.split("/");var id=parts[0]||"home",sec=parts[1]||"";return {id:id,sec:sec};}
+function show(){var r=route(),id=r.id;document.body.classList.remove("open");
+ [].forEach.call(document.querySelectorAll("#nav a.pg"),function(a){a.classList.toggle("on",a.dataset.id===id);});
+ if(!TITLE[id]&&PAGES.length){$("doc").innerHTML="<h1>없는 페이지</h1><p>「"+esc(id)+"」 페이지가 없어요. <a href='#/home'>대문으로</a></p>";return;}
+ get(id).then(function(t){var m=md(t);var toc=m.heads.filter(function(x){return x.n===2;});
+  var html=m.html;
+  if(toc.length>2){var tc='<div class="ptoc"><b>이 페이지</b>'+toc.map(function(x){return '<a href="#/'+id+'/'+x.id+'">'+x.t.replace(/<[^>]+>/g,"")+"</a>";}).join("")+"</div>";
+   html=html.replace(/(<\/h1>)/,"$1"+tc);if(html.indexOf(tc)<0)html=tc+html;}
+  $("doc").innerHTML=html;document.title=(TITLE[id]||id)+" · 관악 RPG 위키";
+  $("foot").innerHTML='이 페이지 원본: <a href="'+REPO+id+'.md" target="_blank" rel="noopener">wiki/pages/'+esc(id)+'.md</a> · 고치려면 저장소에서 이 파일을 수정하세요. · 비공식 팬 프로젝트이며 서울대학교와 관계가 없습니다.';
+  var q=$("q").value.trim();if(q)highlight($("doc"),q);
+  if(r.sec){var el=document.getElementById(r.sec);if(el){el.scrollIntoView();return;}}
+  window.scrollTo(0,0);
+ }).catch(function(e){$("doc").innerHTML="<h1>불러오지 못했어요</h1><p>pages/"+esc(id)+".md ("+esc(e.message)+"). 파일을 직접 열었다면(file://) 로컬 서버로 열어 주세요: <code>python3 -m http.server</code></p>";});}
+
+/* ── 검색 ── */
+function strip(t){return t.replace(/```[\s\S]*?```/g," ").replace(/<[^>]+>/g," ").replace(/[#>*`|_\[\]()-]+/g," ").replace(/\s+/g," ");}
+function highlight(root,q){var re=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi");
+ var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),nodes=[],n;while((n=w.nextNode()))if(re.test(n.nodeValue)&&!/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName))nodes.push(n);
+ nodes.forEach(function(t){var s=document.createElement("span");s.innerHTML=esc(t.nodeValue).replace(re,function(x){return "<mark>"+x+"</mark>";});t.parentNode.replaceChild(s,t);});}
+var st=null;
+$("q").addEventListener("input",function(){clearTimeout(st);st=setTimeout(search,160);});
+function search(){var q=$("q").value.trim(),box=$("results");if(!q){box.innerHTML="";$("nav").hidden=false;return;}
+ $("nav").hidden=true;box.innerHTML="<small>찾는 중…</small>";
+ Promise.all(PAGES.map(function(p){return get(p.id).then(function(t){return {p:p,t:t};},function(){return {p:p,t:""};});})).then(function(all){
+  var lq=q.toLowerCase(),hits=[];
+  all.forEach(function(x){var s=strip(x.t),ls=s.toLowerCase(),at=ls.indexOf(lq),cnt=0,k=at;while(k>=0){cnt++;k=ls.indexOf(lq,k+1);}
+   if(at<0&&x.p.title.toLowerCase().indexOf(lq)<0)return;
+   var a=Math.max(0,at-40),snip=at<0?"":(a?"…":"")+s.slice(a,at+lq.length+60)+"…";hits.push({p:x.p,cnt:cnt+(x.p.title.toLowerCase().indexOf(lq)>=0?50:0),snip:snip});});
+  hits.sort(function(a,b){return b.cnt-a.cnt;});
+  var re=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi");
+  box.innerHTML=hits.length?hits.map(function(h){return '<a href="#/'+h.p.id+'"><b>'+esc(h.p.title)+'</b><small>'+esc(h.snip).replace(re,function(x){return "<mark>"+x+"</mark>";})+"</small></a>";}).join("")+'<p><small>'+hits.length+'개 페이지 · 검색어를 지우면 목차로</small></p>':"<small>찾는 내용이 없어요.</small>";});}
+
+/* ── 목차 ── */
+fetch("pages/index.json",{cache:"no-cache"}).then(function(r){return r.json();}).then(function(j){
+ $("nav").innerHTML=j.groups.map(function(g){return "<h3>"+esc(g.name)+"</h3>"+g.pages.map(function(p){PAGES.push(p);TITLE[p.id]=p.title;return '<a class="pg" data-id="'+esc(p.id)+'" href="#/'+esc(p.id)+'">'+esc((p.icon?p.icon+" ":"")+p.title)+"</a>";}).join("");}).join("");
+ show();}).catch(function(){show();});
+addEventListener("hashchange",show);
+})();
+</script>
+</body>
+</html>

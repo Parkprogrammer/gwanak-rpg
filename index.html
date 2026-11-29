@@ -241,7 +241,7 @@ if(new URLSearchParams(location.search).get("roads")==="0"){drawRoads(CAR,"#8b8d
 drawRoads(t=>/footway|path|pedestrian|cycleway|track/.test(t),"#eee5cc",0);
 drawRoads(t=>t==="steps","#e2a56a",0);
 // 캠퍼스 경계
-if(D.campus){tc.strokeStyle="#f0b33a88";tc.lineWidth=3;tc.setLineDash([12,8]);for(const ring of D.campus){poly(ring);tc.stroke();}tc.setLineDash([]);}
+/* 캠퍼스 경계 점선은 땅 텍스처에 칠하지 않는다: 3D 에선 잔디 위 주황 얼룩 줄로 보였다(2026-11-30). 미니맵(drawMini)에만 그린다 */
 
 // 건물 발치의 접지 그림자(앰비언트 오클루전 흉내): 건물 윤곽을 흐리게 어둡게 깐다
 /* 흐림(blur)은 큰 캔버스에서 비싸므로(4096px에 건물 수백 개) 1/2~1/4 크기 캔버스에 같은 반경으로 흐린 뒤 늘려 덮는다. 부드러운 그림자라 결과는 거의 같다. ?groundao=full 이면 예전 방식 */
@@ -911,6 +911,7 @@ function drawMini(){if(getComputedStyle(mini).display==="none")return;const W=mi
   mc.fillStyle="#22313d";mc.fillRect(0,0,W,H);const cx=TX(P.x),cz=TZ(P.z),span=W*s*sx/2;
   mc.drawImage(tex,cx-span,cz-span*H/W,span*2,span*2*H/W,0,0,W,H);
   const toM=(x,z)=>[(TX(x)-cx)/(span*2)*W+W/2,(TZ(z)-cz)/(span*2*H/W)*H+H/2];
+  if(D.campus){mc.strokeStyle="#f0b33a99";mc.lineWidth=1.5;mc.setLineDash([6,4]);for(const ring of D.campus){mc.beginPath();ring.forEach((p,i)=>{const q=toM(p[0],p[1]);i?mc.lineTo(q[0],q[1]):mc.moveTo(q[0],q[1]);});mc.closePath();mc.stroke();}mc.setLineDash([]);}
   mc.fillStyle="#6b5a40";for(const b of B){const [mx,mz]=toM(b.c[0],b.c[1]);if(mx<-20||mx>W+20||mz<-20||mz>H+20)continue;mc.beginPath();b.p.forEach((p,i)=>{const q=toM(p[0],p[1]);i?mc.lineTo(q[0],q[1]):mc.moveTo(q[0],q[1]);});mc.fill();}
   mc.fillStyle="#1b2733";for(const n of npcs)if(n.vis){const [mx,mz]=toM(n.x,n.z);mc.fillRect(mx-1.5,mz-1.5,3,3);}
   for(const q of P.quests)if(!q.done){const t=q.type==="cat"?CATS.find(c=>c.name===q.target):null;const [mx,mz]=t?toM(t.x,t.z):toM(q.target.c[0],q.target.c[1]);mc.fillStyle="#f0b33a";mc.beginPath();mc.arc(clamp(mx,6,W-6),clamp(mz,6,H-6),5,0,7);mc.fill();}

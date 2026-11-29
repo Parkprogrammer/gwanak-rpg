@@ -453,6 +453,8 @@ function update(cam){const now=performance.now(),rdt=Math.min(0.1,(now-lastT)/10
   if(deg<-3.5&&moonUp){L=V1.set(Mo.x,Math.max(Mo.y,0.08),Mo.z).normalize();sun.color.set("#a9bdf5");sun.intensity=0.32*moonK*sstep(-3.5,-9,deg)*(1-k*0.8);}
   else{sun.color.copy(sunC);sun.intensity=sunI;}
   hemi.color.copy(hSky);hemi.groundColor.copy(hGnd);hemi.intensity=hemiI*(1+0.15*night*moonK);
+  // 땅 되튐빛: 햇빛 받은 바닥(반사율 ~0.2)이 그늘진 외벽·처마 밑을 밝힌다 — 해 반대쪽 흰 콘크리트가 검게 뜨던 것(매시간 2회차)
+  if(sunI>0.05&&S.y>0){cB.copy(sunC).multiplyScalar(sunI*S.y*0.14/Math.max(0.3,hemiI));cB.r*=0.95;cB.b*=0.85;hemi.groundColor.add(cB);}
   // 그림자: 카메라가 보는 쪽 앞으로, 확대 정도에 맞춰 범위
   const p=G.P,cd=G.camDist||60;V2.set(p.x-camP.x,0,p.z-camP.z);if(V2.lengthSq()<1e-4)V2.set(0,0,1);V2.normalize();
   const Rr=clamp(Math.max(P.shadowR,cd*1.9),40,P.shadowR*1.8);const ctr=V3.set(p.x+V2.x*Rr*0.35,G.hAt(p.x,p.z),p.z+V2.z*Rr*0.35);

@@ -688,7 +688,7 @@ const GOOD=["제대로 꽂혔다!","제대로 먹혔다!","정곡을 찔렸다!"
 function strike(m,r,what){if(m.weakMe){m.weakMe=0;r.d=Math.max(1,Math.ceil(r.d/2));what+=" (의욕이 없다)";}if(m.shell){m.shell=0;r.d=Math.max(1,Math.ceil(r.d/2));what+=" (막혔다)";}
   m.hp=Math.max(0,m.hp-r.d);m.hits++;m.punch=1;m.shake=1;const h=foeHead(m);popAt(h,"-"+r.d,r.eff>1?"#ffd23f":r.crit?"#ff8a5c":"#fff");burstAt(h,r.eff>1?"💥":"💢",r.eff>1?6:3);
   if(r.eff>1)m.known=true;snd(r.eff>1?"good":"click");say(`${what}${r.crit?" 급소!":""}${r.eff>1?" "+pk(GOOD):r.eff<1?" "+pk(MEH):""}`);labelDraw(m);if(m.hp<=0)knock(m);}
-const CDS=[1.5,1.5,2.4];const CD={0:0,1:0,2:0,5:0,6:0};const ready=i=>nocd||now()>=(CD[i]||0);
+const CDS=[1.5,1.5,2.4];const CD={0:0,1:0,2:0,3:0,5:0,6:0};const ready=i=>nocd||now()>=(CD[i]||0);
 function setCd(i,s){CD[i]=now()+s*1000;for(const j of [0,1,2])if(j!==i)CD[j]=Math.max(CD[j],now()+500);}
 function engage(m){if(m.st!=="idle")return;m.st="fight";m.nextAtk=now()+2400;if(!mons.some(o=>o!==m&&o.st==="fight"))ME.php=Math.max(ME.php,Math.round(ME.pmax*.6));
   const w=m.w;say(w.peace?`${josa(w,"은/는")} 이쪽을 보고 있다.`:`${josa(w,"과/와")} 기세 겨루기!`);
@@ -696,7 +696,10 @@ function engage(m){if(m.st!=="idle")return;m.st="fight";m.nextAtk=now()+2400;if(
   if(w.fairy)say(m.friend?`전설 「${m.friend}」을(를) 아는 사람이다. 요정이 반가워한다.`:"요정이다! 🔮 수수께끼를 맞히면 금방 친해진다.");barDirty=true;}
 function attack(m,i){const L=skills(),sk=L[i],k=KS[i];if(!ready(i))return false;setCd(i,CDS[i]);if(k==="STA")m.guard=Math.max(m.guard,1);m.lunge=0;
   castFx(sk,meHead(),sk.fx==="aura"?meHead():foeHead(m));strike(m,dmgOf(m,k,k==="STA"?.75:1),`「${sk.n}」 ${sk.l}`);return true;}
-function signature(m){if(m.sigUsed)return false;m.sigUsed=true;const sk=skills()[3],w=m.w,s=sk.sig;const self=s==="reflect"||s==="calm"||s==="wall"||s==="heal";castFx(sk,meHead(),self?meHead():foeHead(m));snd("badge");
+// 필살기: 판당 한 번 대신 MP 15와 쿨다운 12초(vitals.js가 없으면 예전처럼 판당 한 번)
+const SIG_MP=15,SIG_CD=12,TREE_CD=6;
+const VT=()=>window.Vitals;
+function signature(m){const V=VT();if(V){if(!ready(3))return false;if(!V.spendMP(SIG_MP,"필살기"))return false;CD[3]=now()+SIG_CD*1000;}else{if(m.sigUsed)return false;m.sigUsed=true;}const sk=skills()[3],w=m.w,s=sk.sig;const self=s==="reflect"||s==="calm"||s==="wall"||s==="heal";castFx(sk,meHead(),self?meHead():foeHead(m));snd("badge");
   popAt(meHead(),"「"+sk.n+"」","#ffe36a");const late=sec=>{m.nextAtk=Math.max(m.nextAtk,now()+sec*1000);if(m.tele&&sec>1.5){m.tele=null;m.teleG.visible=false;}};
   if(s==="burst"){strike(m,dmgOf(m,"INT",2.2),sk.l);m.nextAtk=Math.min(m.nextAtk,now()+500);say("몰아서 한 여파로 숨을 고른다.");}
   else if(s==="scan"){m.known=true;const k=w.weak||"INT";strike(m,dmgOf(m,k,1.3),`${sk.l} 약점은 ${KN[k]||"없음"}!`);}
@@ -710,6 +713,16 @@ function signature(m){if(m.sigUsed)return false;m.sigUsed=true;const sk=skills()
   else if(s==="wild")strike(m,dmgOf(m,"CHA",.5+rr()*2),sk.l);
   else{ME.php=Math.min(ME.pmax,ME.php+24);popAt(meHead(),"+24","#7dffa0");say(sk.l+" 기세가 돌아왔다.");}
   barDirty=true;return true;}
+// 스킬트리 전투 기술(rpg-tree.js)을 겨루기에서도: MP는 노드 비용, 쿨다운 6초. 피해는 상대 레벨 차이로 보정, 회복은 기세와 HP
+function treeActs(){try{return window.Tree&&Tree.acts?Tree.acts().slice(0,3):[];}catch(e){return [];}}
+function treeUse(m,j){const n=treeActs()[j];if(!n)return false;const f=n.fx,key="t"+n.id,V=VT();if(!ready(key))return false;
+  if(V&&!V.spendMP(f.cost,n.n))return false;CD[key]=now()+TREE_CD*1000;snd("badge");popAt(meHead(),"「"+n.n+"」","#9dffb0");
+  let mul=clamp(1-gap(m)*.07,.4,1.5)*(f.fx&&(f.fx.vuln||f.fx.power)?1.3:1);
+  if(f.dmg){const hits=f.hits||1;for(let i=0;i<hits&&m.hp>0;i++){let d=0;try{d=+f.dmg()||0;}catch(e){}d=Math.max(1,Math.round(d*.8*mul*(.9+rr()*.2)));strike(m,{d,eff:1,crit:false},`🌳 ${n.n}${hits>1?` (${i+1})`:""}`);}}
+  if(f.heal){ME.php=Math.min(ME.pmax,ME.php+f.heal);popAt(meHead(),"+"+f.heal,"#7dffa0");try{V&&V.heal(Math.round(f.heal/2));}catch(e){}if(!f.dmg)say(`🌳 ${n.n}: 기세가 ${f.heal} 돌아왔다.`);}
+  const x=f.fx||{};if(x.stun){m.skip=1;m.nextAtk=Math.max(m.nextAtk,now()+1500*x.stun);if(m.tele&&x.stun>=1){m.tele=null;m.teleG.visible=false;}say(`${josa(m.w,"은/는")} 잠깐 얼어붙었다.`);}
+  if(x.weak){m.guard=Math.max(m.guard,x.weak);say("상대의 공격이 한동안 덜 매섭다.");}if(x.vuln)m.bonus+=.1;
+  if(!f.dmg&&!f.heal&&!x.stun&&!x.weak)say(`🌳 ${n.n}!`);barDirty=true;return true;}
 function knock(m){if(m.st==="down"||m.st==="leave")return;m.st="down";m.tele=null;m.teleG.visible=false;m.downAt=now();S.win++;save();snd("good");burstAt(foeHead(m),"⭐",8);m.wig=1;
   xp(10+m.w.tier*7+m.flv*2,"관악 몬스터");say(`${josa(m.w,"은/는")} 기세가 다 꺾였다. 이겼다! 지금 📸`);labelDraw(m);barDirty=true;}
 // 몬스터 차례: 내 발밑에 원이 차오르고(1.1초) 판정. 원 밖으로 걸어 나가면 피한다
@@ -775,7 +788,8 @@ function buttons(m){if(!m||m.st==="leave")return [];const w=m.w;
   if(w.peace)return [[0,"눈 천천히 깜빡이기","인사","1"],[6,"📸 촬영",Math.round(chance(m)*100)+"%","5","cam"],[5,"살펴보기","","","sm"],[7,"물러나기","Esc","","sm"]];
   if(m.st==="down")return [[6,"📸 도감 등록",Math.round(chance(m)*100)+"%","5","cam"],[8,"보내 주기","","","sm"]];
   const L=skills(),tag=k=>KN[k]+(m.known?(k===w.weak?", 약점!":k===w.res?", 잘 안 통함":""):"");
-  const out=[[0,L[0].n,tag("INT"),"1"],[1,L[1].n,tag("CHA"),"2"],[2,L[2].n,tag("STA"),"3"],[3,"✦ "+L[3].n,m.sigUsed?"이미 썼다":L[3].t.split(".")[0],"4"],[6,"📸",Math.round(chance(m)*100)+"%","5","cam"]];
+  const out=[[0,L[0].n,tag("INT"),"1"],[1,L[1].n,tag("CHA"),"2"],[2,L[2].n,tag("STA"),"3"],[3,"✦ "+L[3].n,VT()?"MP "+SIG_MP:m.sigUsed?"이미 썼다":L[3].t.split(".")[0],"4"],[6,"📸",Math.round(chance(m)*100)+"%","5","cam"]];
+  treeActs().forEach((n,j)=>out.push(["t"+j,"🌳 "+n.n,"MP "+n.fx.cost,String(6+j),"tree"]));
   out.push(w.quiz&&!m.quizzed?[9,"🔮 수수께끼","","","sm"]:[5,"살펴보기","","","sm"]);out.push([7,"물러나기","Esc","","sm"]);return out;}
 function bar(){let b=$("wl-bar");if(!b){b=document.createElement("div");b.id="wl-bar";b.hidden=true;b.setAttribute("aria-label","관악 몬스터");
     b.innerHTML=`<div class="wr-top"><b id="wl-bn"></b><small id="wl-bt"></small><span class="wr-my">내 기세 <span class="wr-hp"><i id="wl-bmy"></i></span><span id="wl-bmyn"></span></span></div><div class="wr-log" id="wl-blog" aria-live="polite"></div><div class="wr-btns" id="wl-bbtn"></div>`;
@@ -789,8 +803,10 @@ function barStep(){const m=tgt&&mons.includes(tgt)?tgt:null;const show=!!m&&m.st
   if(logDirty){logDirty=false;$("wl-blog").innerHTML=LOG.map((l,i)=>`<p${i<LOG.length-1?' class="old"':""}>${E(l)}</p>`).join("");}
   if(--barT>0)return;barT=4;const r=ME.php/ME.pmax,my=$("wl-bmy");my.style.width=(clamp(r,0,1)*100)+"%";my.style.background=r>.5?"#5fb8ff":r>.22?"#e2b23a":"#dd5a4a";$("wl-bmyn").textContent=Math.max(0,Math.ceil(ME.php))+"/"+ME.pmax;
   for(const bt of $("wl-bbtn").children){const i=bt.dataset.i;const tot={0:1.5,1:1.5,2:2.4,6:1.5}[i];const left=tot&&!nocd?Math.max(0,(CD[i]||0)-now())/1000:0;bt.querySelector("i").style.height=tot?Math.min(100,left/tot*100)+"%":"0";
-    if(i==="3")bt.disabled=!!(m&&m.sigUsed);}}
-function act(i,m){m=m||tgt;if(!m||m.st==="leave")return false;if(typeof i==="string"&&i[0]==="q")return answer(+i.slice(1));if(i==="back"){QZ=null;barDirty=true;return true;}
+    if(i==="3"){const V=VT();if(V){const l=Math.max(0,(CD[3]||0)-now())/1000;bt.querySelector("i").style.height=Math.min(100,l/SIG_CD*100)+"%";bt.disabled=V.mp<SIG_MP;}else bt.disabled=!!(m&&m.sigUsed);}
+    if(i&&i[0]==="t"){const n=treeActs()[+i.slice(1)];if(n){const l=Math.max(0,(CD["t"+n.id]||0)-now())/1000;bt.querySelector("i").style.height=Math.min(100,l/TREE_CD*100)+"%";const V=VT();bt.disabled=!!V&&V.mp<n.fx.cost;}}}}
+function act(i,m){m=m||tgt;if(!m||m.st==="leave")return false;if(typeof i==="string"&&i[0]==="q")return answer(+i.slice(1));
+  if(typeof i==="string"&&i[0]==="t"){if(dist(m)>RANGE){say("조금 더 가까이 가야 한다");return false;}if(m.st==="idle")engage(m);if(m.w.peace||m.st==="down")return false;const r=treeUse(m,+i.slice(1));barDirty=true;return r;}if(i==="back"){QZ=null;barDirty=true;return true;}
   i=+i;if(i===7)return flee(m);if(i===8)return letgo(m);if(dist(m)>RANGE){say("조금 더 가까이 가야 한다");return false;}if(m.st==="idle")engage(m);
   if(i===5)return look(m);if(i===6)return snap(m);if(i===9)return quiz(m);
   if(m.w.peace)return i===0?blink(m):false;if(m.st==="down")return false;
@@ -905,7 +921,7 @@ addEventListener("keydown",e=>{
   if(dexOpen()){if(e.key==="Escape"||e.key.toLowerCase()==="y"||e.key==="ㅛ"){closeDex();e.stopImmediatePropagation();e.preventDefault();}return;}
   const k=e.key.toLowerCase();
   if(tgt&&mons.includes(tgt)&&tgt.st!=="leave"&&!uiOpen()&&dist(tgt)<=FLEE){let used=true;
-    if(/^[1-5]$/.test(e.key)){const b=curBtns.find(b=>b[3]===e.key);if(b){if(!e.repeat)act(b[0]);}else used=false;}
+    if(/^[1-8]$/.test(e.key)){const b=curBtns.find(b=>b[3]===e.key);if(b){if(!e.repeat)act(b[0]);}else used=false;}
     else if(k==="e"||k==="ㄷ"){if(dist(tgt)<=RANGE){if(!e.repeat)auto();}else used=false;}
     else if(e.key==="Escape"){if(QZ){QZ=null;barDirty=true;}else flee(tgt);}else used=false;
     if(used){e.stopImmediatePropagation();e.preventDefault();return;}}

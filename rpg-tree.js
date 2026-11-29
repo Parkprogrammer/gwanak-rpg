@@ -4,13 +4,13 @@
      선행 노드(여럿 중 하나면 되는 곳도 있다)와 레벨 조건(줄마다 Lv 1, 4, 8, 12, 18, 24, 30, 40).
    - 직업 트리: 지금 신분증의 전직 갈래에 1차, 2차, 3차 전직마다 4노드(기본기, 비기, 요령, 숙련). 전직해야 열린다.
    - 노드 종류: 상시(공부 인정, 체력 아끼기, 알바 수입, 사건 운, 경험치, 논문, 오르막: rpg-peak의 bon에 더함), 능력치(RPGX._.stat에 더함),
-     전투 기술(보스전, 던전, 고난도 지역의 rpg-deep 전투에서 집중력을 쓰고 한 전투에 한 번: 쓰고 나면 그 전투에서는 버튼이 사라진다),
+     전투 기술(보스전, 던전, 고난도 지역의 rpg-deep 전투와 몬스터 겨루기(wild.js)에서 MP(vitals.js)를 쓴다. 한 전투에 한 번 제한은 vitals.js가 없을 때만),
      생활 기술(사건 카드에 새 선택지).
    - 포인트: (가진 신분증 최고 Lv − 1) + 솜씨 단계 합 + 명성 등급. 초기화는 50,000원 + 쓴 점수당 3,000원.
    - 화면: 기존 카드 안에 SVG 노드 그래프. 노드를 누르면(터치 포함) 아래에 설명과 '배우기'. 탭: 다섯 갈래, 직업, 특성과 기존 전투 기술.
    - 버튼: HUD.register("tree"), 역할 카드의 '🌳 스킬트리'. 저장 RPGSave.register("tree"). 돈은 Cheat.need/cost.
-   몬스터 겨루기(wild.js)는 고치지 않으므로 거기에는 능력치 노드만 이어진다.
-   API: window.Tree = {T, NODES, open(tab), learn(id), can(id), points(), reset(), rank(id), jobNodes()} */
+   몬스터 겨루기(wild.js)에는 배운 전투 기술 중 비싼 셋이 버튼(키 6~8)으로 나온다.
+   API: window.Tree = {T, NODES, open(tab), learn(id), can(id), points(), reset(), rank(id), jobNodes(), acts() → 배운 전투 기술 노드(비싼 순)} */
 (function(){
 "use strict";
 if(window.Tree)return;
@@ -107,7 +107,7 @@ function actSkill(n){const id="t_"+n.id;if(ACTS[id])return ACTS[id];const f=n.fx
 function installActs(){const D=T_(()=>X._deep.D,null),L=T_(()=>X._deep.SKILLS,null);if(!D||!L)return;const want=new Set();
   for(const [n] of learnedAll())if(n.fx.t==="act"){const sk=actSkill(n);want.add(sk.id);if(!L.includes(sk))L.push(sk);}
   for(const id of Object.keys(ACTS)){const d=Object.getOwnPropertyDescriptor(D.skills,id);
-    if(want.has(id)){if(!d||!d.get||!d.get.__tree){const g=()=>used[id]===T_(()=>X._deep.D.battles,-1)?0:1;g.__tree=1;Object.defineProperty(D.skills,id,{configurable:true,enumerable:true,get:g,set(){}});}}
+    if(want.has(id)){if(!d||!d.get||!d.get.__tree){const g=()=>window.Vitals?1:used[id]===T_(()=>X._deep.D.battles,-1)?0:1;g.__tree=1;Object.defineProperty(D.skills,id,{configurable:true,enumerable:true,get:g,set(){}});}}
     else if(d)delete D.skills[id];}
   installActs.obj=D.skills;}
 /* 생활 기술: 사건 카드 선택지 */
@@ -127,7 +127,7 @@ function svgFor(list,cols){const rows=Math.max(...list.map(n=>n.row))+1;const cw
       <text x="${x}" y="${y+4}" text-anchor="middle" font-size="12" fill="${on?"#1d2430":ok?"#bfeee8":"#8a929e"}">${ic}</text>${n.max>1?`<text x="${x+15}" y="${y-11}" font-size="9" fill="#e8edf2">${r}/${n.max}</text>`:""}</g>`;}
   return h+"</svg>";}
 function fxTxt(n){const f=n.fx;if(f.t==="p")return `${PKN[f.k]||f.k} +${f.k==="luck"||f.k==="xp"?(f.v*100).toFixed(1):Math.round(f.v*100)}% (단계마다)`;if(f.t==="st")return `${STN[f.k]} +${f.v} (단계마다)`;
-  if(f.t==="act")return `전투 기술: ${f.d}, 집중력 ${f.cost}, 한 전투에 한 번`;if(f.t==="ev")return `생활 기술: 사건 '${(A.EVENTS.find(e=>e.id===f.id)||{}).t||f.id}'에 새 선택지`;return "";}
+  if(f.t==="act")return window.Vitals?`전투 기술: ${f.d}, MP ${f.cost}. 몬스터 겨루기에서도 쓴다(쿨다운 6초)`:`전투 기술: ${f.d}, 집중력 ${f.cost}, 한 전투에 한 번`;if(f.t==="ev")return `생활 기술: 사건 '${(A.EVENTS.find(e=>e.id===f.id)||{}).t||f.id}'에 새 선택지`;return "";}
 function open(t){if(!G||!R||!R.started)return;if(t)tab=t;const pt=points();
   const tabs=[...BKEYS.map(b=>[b,BR[b].e+" "+BR[b].n]),["job","🎖️ 직업"],["etc","특성"]];
   let h=`<div class="tree-tabs" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px">${tabs.map(([k,l])=>`<button type="button" data-tab="${k}" style="padding:3px 7px;${tab===k?"outline:2px solid var(--amber)":""}">${E(l)}</button>`).join("")}</div>
@@ -165,6 +165,6 @@ function boot(){X=window.RPGX;PK=window.Peak;if(!X||!X._deep||!X._peak||!PK||!wi
   try{RPGSave.register("tree",{collect,apply:applyS});}catch(_){}
   const reg=(n)=>{if(window.HUD&&HUD.register){HUD.register("tree",{icon:"🌳",name:"스킬트리",fn:()=>open(),title:"공통, 직업 스킬트리"});return;}if(n<40)setTimeout(()=>reg(n+1),500);};reg(0);
   X._tree=window.Tree;console.log("[Tree] ready");}
-window.Tree={get T(){return S;},hookEvents:()=>hookEvents(),NODES,BR,open,learn,can,why,points,reset,rank,jobNodes,bon,statB,collect,apply:applyS,installActs};
+window.Tree={get T(){return S;},acts:()=>learnedAll().filter(([n])=>n.fx.t==="act").map(([n])=>n).sort((a,b)=>b.fx.cost-a.fx.cost),hookEvents:()=>hookEvents(),NODES,BR,open,learn,can,why,points,reset,rank,jobNodes,bon,statB,collect,apply:applyS,installActs};
 boot();
 })();

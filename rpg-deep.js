@@ -110,11 +110,11 @@ function battle(foes,opt){opt=opt||{};const P=G.P;const role=R.role;D.battles++;
       <ul class="note" style="margin:6px 0 0;padding-left:18px">${B.log.slice(-5).map(x=>`<li>${E(x)}</li>`).join("")}</ul>`);
     const main={student:"INT",grad:"INT",prof:"CHA",staff:"CHA",hiker:"STA",driver:"STA",cat:"LUK",rider:"STA",guard:"CHA",duck:"LUK",cook:"STA"}[role]||(A.ROLES[role]||{}).main||"INT";
     G.act(`공격`,()=>{hurt(f,8+stat(main)*2+rr()*8,"공격");after();},true);
-    for(const s of skillsFor().filter(s=>s.kind==="active"&&rank(s.id))){const b=G.act(`${s.n} (${s.cost})`,()=>useSkill(s));if(B.me.focus<s.cost)b.disabled=true;}
+    for(const s of skillsFor().filter(s=>s.kind==="active"&&rank(s.id))){const mp=s.branch==="tree"&&window.Vitals;const b=G.act(mp?`${s.n} (MP ${s.cost})`:`${s.n} (${s.cost})`,()=>useSkill(s));if(mp?Vitals.mp<s.cost:B.me.focus<s.cost)b.disabled=true;}
     G.act("방어",()=>{B.me.st.guard=1;B.me.focus=Math.min(B.me.maxF,B.me.focus+10);B.log.push("방어 자세. 집중력 +10");after();});
     const items=[...new Set(W.bag.filter(id=>X._.ITEMS[id]&&X._.ITEMS[id].slot==="use"&&X._.ITEMS[id].st))].slice(0,2);for(const id of items)G.act(X._.ITEMS[id].n,()=>{X._.useItem(id);B.log.push(X._.ITEMS[id].n+" 사용");after();});
     if(!opt.noFlee)G.act("도망",()=>{if(rr()<0.6){B.log.push("도망쳤다");end(false,true);}else{B.log.push("도망 실패!");after();}});};
-  const useSkill=s=>{B.me.focus-=s.cost;const f=tgt();if(s.dmg){for(let i=0;i<(s.hits||1);i++)if(f.hp>0)hurt(f,s.dmg(),s.n);}
+  const useSkill=s=>{if(s.branch==="tree"&&window.Vitals){if(!Vitals.spendMP(s.cost,s.n))return draw();}else B.me.focus-=s.cost;const f=tgt();if(s.dmg){for(let i=0;i<(s.hits||1);i++)if(f.hp>0)hurt(f,s.dmg(),s.n);}
     if(s.heal){A.st(s.heal);B.log.push(`${s.n}: 체력 +${s.heal}`);}
     if(s.fx){if(s.fx.stun)f.st.stun=(f.st.stun||0)+s.fx.stun;if(s.fx.weak)f.st.weak=s.fx.weak;if(s.fx.vuln)f.st.vuln=s.fx.vuln;if(s.fx.power)B.me.st.power=s.fx.power;if(!s.dmg)B.log.push(s.n+"!");}
     after();};

@@ -16,11 +16,11 @@ const r=await p.evaluate(async()=>{const g=__g,V=Vitals,o={};g.closeCard();if(wi
   o.safeAfter=V.hurt(5,{src:'wild'}).dmg;V.grace=0;
   g.P.pay=10000;V.hp=10;V.clinic();o.clinic=[V.hp===V.max,10000-g.P.pay];g.closeCard();
   const sv=RPGSave.collect();o.saved=!!(sv.ext&&sv.ext.vitals&&sv.ext.vitals.hp>0);
-  o.line=V.lineHTML().length>20;V.sheet();o.sheet=document.getElementById('cwho').innerText;g.closeCard();
+  o.acts=!!(window.Tree&&Array.isArray(Tree.acts()));o.line=V.lineHTML().length>20;V.sheet();o.sheet=document.getElementById('cwho').innerText;g.closeCard();
   return o;});
 ok('최대 HP, MP와 세 줄 바',r.max>=100&&r.mpMax>=40&&r.bars===3,r);ok('피해와 회복',r.hit===10&&r.heal===5,r);ok('MP 쓰기, 모자라면 거절',r.spend&&!r.noMp,r);
 ok('건물 안은 피해 없음',r.safe===0,r);ok('리스폰 후보',r.spots>=10,r.spots);ok('쓰러짐 → 다른 곳에서 깨어남',r.fainting&&r.moved>=40&&r.afterHp>0&&/눈을 떴다/.test(r.card),r);
-ok('페널티 3% 상한',r.lost===1500,r.lost);ok('깨어난 직후 보호',r.safeAfter===0,r);ok('보건진료소',r.clinic[0]&&r.clinic[1]===2000,r);ok('저장, 상태 줄, 정보 창',r.saved&&r.line&&/캐릭터 정보/.test(r.sheet),r);
+ok('페널티 3% 상한',r.lost===1500,r.lost);ok('깨어난 직후 보호',r.safeAfter===0,r);ok('보건진료소',r.clinic[0]&&r.clinic[1]===2000,r);ok('저장, 상태 줄, 정보 창, 스킬트리 기술 목록',r.saved&&r.acts&&r.line&&/캐릭터 정보/.test(r.sheet),r);
 await p.screenshot({path:OUT+'/vitals.png'});
 ok('페이지 오류 없음',!errs.length,errs);}catch(e){ok('실행',false,e.message);}
 for(const x of results)console.log(x.join(' | '));console.log(results.filter(x=>x[0]==='PASS').length+'/'+results.length);await b.close();})();

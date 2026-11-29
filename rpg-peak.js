@@ -27,7 +27,7 @@ const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=M
 const won=n=>Math.round(n).toLocaleString()+"원";
 let G=null,A=null,R=null,X=null;
 const day=()=>G.dayIdx(),H=()=>G.hourOf();
-const LVCAP=Infinity,SPEC_LV=10,ACT_LV=10,CAP_LV=25,PEAK_LV=20,RN_NEED=800,RN_RATE=0.3,RESPEC=200000;
+const ACT_MP=20,LVCAP=Infinity,SPEC_LV=10,ACT_LV=10,CAP_LV=25,PEAK_LV=20,RN_NEED=800,RN_RATE=0.3,RESPEC=200000;
 
 /* ───────── 상태 ───────── */
 const fresh=()=>({v:1,spec:{},actDay:{},rn:{pts:0,rank:0,free:0,a:{sta:0,luck:0,gig:0,study:0,xp:0,morn:0}},
@@ -39,7 +39,7 @@ const roleSpec=()=>R&&R.started?Z.spec[R.role]||null:null;
 
 /* ───────── 전직 갈래(1차) ─────────
    p: 상시 효과 {study, paper, prop, climb, gig, sta, luck, met, guide, lect, desk, fix}
-   act: 하루 한 번. at(b)이면 그 건물 카드에, 아니면 수첩 카드에서. cap: Lv 25 능력치 */
+   act: 하루 한 번, MP 20(vitals.js). at(b)이면 그 건물 카드에, 아니면 수첩 카드에서. cap: Lv 25 능력치 */
 const inLib=b=>b&&(b===G.LIB||(G.LIBS||[]).includes(b));
 const mountain=()=>!G.P.inside&&G.hAt(G.P.x,G.P.z)+G.BASE>150;
 const outside=()=>!G.P.inside&&!G.P.riding;
@@ -460,7 +460,7 @@ function nextSem(k){if(!semReady())return false;Z.sem.n++;if(k&&LEGACY[k]&&!Z.se
 /* ───────── 전문 기술 ───────── */
 function actOk(s,b){const a=s.act;if(!a)return false;if(a.at)return !!a.at(b!==undefined?b:G.P.inside);return a.ok?!!a.ok():false;}
 function useAct(b){const s=specOf();if(!s||R.lv<ACT_LV)return null;const k=R.role;if(Z.actDay[k]===day()){G.toast("전문 기술은 게임 하루에 한 번");return null;}
-  if(!actOk(s,b)){G.toast(`${s.act.w}에서 쓸 수 있어요`);return null;}Z.actDay[k]=day();const out=s.act.fx();
+  if(!actOk(s,b)){G.toast(`${s.act.w}에서 쓸 수 있어요`);return null;}if(window.Vitals&&!Vitals.spendMP(ACT_MP,"전문 기술"))return null;Z.actDay[k]=day();const out=s.act.fx();
   G.cardOpen(s.act.n,`${s.n}, 전문 기술`,`<p>${E(out)}</p>`);G.act("확인",()=>{if(G.P.inside&&b)G.renderBuildingCard(b);else G.closeCard();},true);return out;}
 function pickSpec(id){if(!R.started||R.lv<SPEC_LV)return false;const s=specsFor(R.role).find(x=>x.id===id);if(!s)return false;const cur=Z.spec[R.role];
   if(cur===id)return true;if(!cur){if(Z.jq[R.role])return false;return jqStart(1,id);}

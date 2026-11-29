@@ -290,11 +290,12 @@ function snowStep(dt,k,camPos){if(!SNOW)return;const vis=k>0.03;SNOW.pts.visible
     if(arr[i]>40)arr[i]-=80;else if(arr[i]<-40)arr[i]+=80;if(arr[i+2]>40)arr[i+2]-=80;else if(arr[i+2]<-40)arr[i+2]+=80;}
   a.needsUpdate=true;SNOW.pts.position.set(camPos.x,G.hAt(camPos.x,camPos.z),camPos.z);}
 const POOL={mesh:null,tried:0};
-function poolInit(){if(POOL.mesh||POOL.tried>40)return;POOL.tried++;const A=window.ASSETS;if(!A||!A.lampGlow)return;let glow=null;G.scene.traverse(o=>{if(o.isInstancedMesh&&o.material===A.lampGlow)glow=o;});if(!glow)return;
+function poolInit(){if(POOL.mesh)return;const A=window.ASSETS;let glow=A&&A.lampGlowMesh||null;// streetscape.js 가로등 불빛(늦게 생김)
+  if(!glow){if(POOL.tried>40)return;POOL.tried++;if(!A||!A.lampGlow)return;G.scene.traverse(o=>{if(o.isInstancedMesh&&o.material===A.lampGlow&&o.count>0)glow=o;});if(!glow)return;}
   const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,"rgba(255,255,255,1)");r.addColorStop(0.35,"rgba(255,255,255,0.55)");r.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=r;g.fillRect(0,0,64,64);
   const geo=new T.PlaneGeometry(1,1);geo.rotateX(-Math.PI/2);const mat=new T.MeshBasicMaterial({map:new T.CanvasTexture(c),color:0xffc27a,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
   const n=glow.count,im=new T.InstancedMesh(geo,mat,n),M=new T.Matrix4(),v=new T.Vector3(),o3=new T.Object3D();
-  for(let i=0;i<n;i++){glow.getMatrixAt(i,M);v.setFromMatrixPosition(M);const y=G.hAt(v.x,v.z);const sx=G.hAt(v.x+1,v.z)-G.hAt(v.x-1,v.z),sz=G.hAt(v.x,v.z+1)-G.hAt(v.x,v.z-1);
+  const RS=window.Roads&&Roads.surfaceH;for(let i=0;i<n;i++){glow.getMatrixAt(i,M);v.setFromMatrixPosition(M);const y=RS?Roads.surfaceH(v.x,v.z):G.hAt(v.x,v.z);const sx=G.hAt(v.x+1,v.z)-G.hAt(v.x-1,v.z),sz=G.hAt(v.x,v.z+1)-G.hAt(v.x,v.z-1);
     o3.position.set(v.x,y+0.12,v.z);o3.rotation.set(Math.atan2(sz,2),0,-Math.atan2(sx,2));o3.scale.set(13,1,13);o3.updateMatrix();im.setMatrixAt(i,o3.matrix);}
   im.renderOrder=2;im.frustumCulled=false;im.visible=false;G.scene.add(im);POOL.mesh=im;}
 

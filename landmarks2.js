@@ -19,6 +19,7 @@ const API=window.Landmarks2={ready:false,list:()=>[],stats:{}};
 const t0=performance.now();
 function boot(){const G=window.__g,A=window.ASSETS;if(!G||!G.scene||!G.D||!G.camera||!G.B)return setTimeout(boot,300);
   if(!(A&&A.ready)&&performance.now()-t0<15000)return setTimeout(boot,300);
+  if(window.Roads&&!Roads.ready&&!Roads.off&&performance.now()-t0<25000)return setTimeout(boot,300);// 도로가 먼저 서야 차도 피하기, 인도 높이가 맞는다
   if(!window.Landmarks||(!Landmarks.ready&&!Landmarks.off&&performance.now()-t0<20000))return setTimeout(boot,300);// 랜드마크가 먼저 자리 잡게
   try{build(G,A);}catch(e){console.warn("LANDMARKS2",e);}}
 setTimeout(boot,600);
@@ -89,7 +90,7 @@ const NTEX=srgb(new T.CanvasTexture(NC));const NMAT=new T.MeshLambertMaterial({m
 NMAT.onBeforeCompile=sh=>{sh.uniforms.uSlot={value:new T.Vector2(NSW/1024,NSH/1024)};sh.vertexShader="attribute vec2 aSlot;\nuniform vec2 uSlot;\n"+sh.vertexShader.replace("#include <uv_vertex>","#include <uv_vertex>\n#ifdef USE_MAP\n vMapUv = vMapUv*uSlot + aSlot;\n#endif");};
 NMAT.customProgramCacheKey=()=>"lm2-num";
 const numIM=new T.InstancedMesh(NGEO,NMAT,Math.max(1,stones.length));numIM.count=stones.length;
-{const aS=new Float32Array(Math.max(1,stones.length)*2);stones.forEach((s,i)=>{M4.compose(VV.set(s.x,gH(s.x,s.z)-0.04,s.z),QQ.setFromAxisAngle(UP,s.ry),SV.set(1,1,1));stoneIM.setMatrixAt(i,M4);numIM.setMatrixAt(i,M4);
+{const aS=new Float32Array(Math.max(1,stones.length)*2);stones.forEach((s,i)=>{M4.compose(VV.set(s.x,(R&&R.surfaceH?R.surfaceH(s.x,s.z):gH(s.x,s.z))-0.04,s.z),QQ.setFromAxisAngle(UP,s.ry),SV.set(1,1,1));stoneIM.setMatrixAt(i,M4);numIM.setMatrixAt(i,M4);
     aS[i*2]=(s.k%10)*NSW/1024;aS[i*2+1]=1-(Math.floor(s.k/10)+1)*NSH/1024;});
   NGEO.setAttribute("aSlot",new T.InstancedBufferAttribute(aS,2));}
 stoneIM.userData.lm2=numIM.userData.lm2=1;root.add(stoneIM,numIM);try{stoneIM.computeBoundingSphere();numIM.computeBoundingSphere();}catch(e){}

@@ -54,7 +54,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function gH(x,z){const u=clamp((x-X0)/(X1-X0),0,1)*(GN-1),v=clamp((z-Z0)/(Z1-Z0),0,1)*(GN-1);const c=Math.min(GN-2,Math.floor(u)),r=Math.min(GN-2,Math.floor(v)),fu=u-c,fv=v-r;
   const a=HV[r*GN+c],d=HV[r*GN+c+1],b=HV[(r+1)*GN+c],cc=HV[(r+1)*GN+c+1];return (fu+fv<=1?a+(d-a)*fu+(b-a)*fv:cc+(b-cc)*(1-fu)+(d-cc)*(1-fv))-BASE;}
 // 실제로 보이는 바닥: 인도, 차도면 roads.js 면(연석 포함), 아니면 땅 삼각형
-const groundY=(x,z)=>{if(R){try{const l=R.lift(x,z);if(l>0)return G.hAt(x,z)+l;}catch(e){}}return gH(x,z);};
+const groundY=(x,z)=>{if(R){try{if(R.surfaceH)return R.surfaceH(x,z);const l=R.lift(x,z);if(l>0)return G.hAt(x,z)+l;}catch(e){}}return gH(x,z);};
 const hour=()=>{try{return G.hourOf();}catch(e){return 12;}};
 const seasonNow=()=>{const s=document.body.dataset.season;if(s)return s;try{const m=new Date(2026,2,2+G.dayIdx()).getMonth()+1;return m>=3&&m<=5?"spring":m<=8?"summer":m<=11?"autumn":"winter";}catch(e){return "spring";}};
 

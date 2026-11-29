@@ -10,7 +10,7 @@ function run(A,G){
 const T=THREE,L=A._lib,{part,merge,box,cyl,ICO,CONE,MAT}=L;L.setSeed(8080);const rnd=L.rnd,pick=L.pick;const scene=G.scene,route=A._route;
 const M=new T.Matrix4(),Q=new T.Quaternion(),Y=new T.Vector3(0,1,0),V=new T.Vector3(),ONE=new T.Vector3(1,1,1);
 const free=(x,z,p=0.8)=>!G.buildingAt(x,z,p);
-const inst=(geo,pl,shadow=true)=>{if(!pl.length)return 0;const im=new T.InstancedMesh(geo,MAT,pl.length);pl.forEach((l,i)=>{Q.setFromAxisAngle(Y,l[2]||0);M.compose(V.set(l[0],G.hAt(l[0],l[1])+(l[3]||0),l[1]),Q,ONE);im.setMatrixAt(i,M);});im.castShadow=shadow;im.receiveShadow=true;scene.add(im);return pl.length;};
+const inst=(geo,pl,shadow=true)=>{if(!pl.length)return 0;const im=new T.InstancedMesh(geo,MAT,pl.length);pl.forEach((l,i)=>{Q.setFromAxisAngle(Y,l[2]||0);M.compose(V.set(l[0],(window.Roads&&Roads.ready&&Roads.surfaceH?Roads.surfaceH(l[0],l[1]):G.hAt(l[0],l[1]))+(l[3]||0),l[1]),Q,ONE);im.setMatrixAt(i,M);});im.castShadow=shadow;im.receiveShadow=true;scene.add(im);return pl.length;};
 const doorsOf=list=>list.filter(b=>b&&b.door!=null&&G.NODES[b.door]).map(b=>{const d=G.NODES[b.door],dx=d[0]-b.c[0],dz=d[1]-b.c[1],l=Math.hypot(dx,dz)||1;return {b,x:d[0],z:d[1],nx:dx/l,nz:dz/l};});
 const at=(d,f,s)=>[d.x+d.nx*f+d.nz*s,d.z+d.nz*f-d.nx*s];
 const stats={};const SP=A.spots=A.spots||{};

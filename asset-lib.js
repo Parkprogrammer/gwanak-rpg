@@ -43,7 +43,7 @@ AL.get=id=>{if(cache.has(id))return cache.get(id);
 AL.make=(id,o)=>AL.get(id).then(a=>a.make(o));
 AL.preload=ids=>Promise.all(ids.map(id=>AL.get(id).catch(()=>null)));
 const M4=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(),V=new T.Vector3(),S=new T.Vector3();
-function matOf(t){if(t&&t.isMatrix4)return t;const g=G();const y=t.y!=null?t.y:(g&&g.hAt?g.hAt(t.x,t.z):0);
+function matOf(t){if(t&&t.isMatrix4)return t;const g=G();const RS=window.Roads&&Roads.ready&&Roads.surfaceH;const y=t.y!=null?t.y:RS?Roads.surfaceH(t.x,t.z):(g&&g.hAt?g.hAt(t.x,t.z):0);// 보이는 면(인도 연석, 고른 노면)
   E.set(t.rx||0,t.ry||0,t.rz||0);Q.setFromEuler(E);const s=t.s||1;S.set(t.sx||s,t.sy||s,t.sz||s);V.set(t.x||0,y,t.z||0);return M4.compose(V,Q,S);}
 AL.setAt=(im,i,t)=>{im.setMatrixAt(i,matOf(t));im.instanceMatrix.needsUpdate=true;if(t&&t.color!=null&&im.instanceColor){im.setColorAt(i,new T.Color(t.color));im.instanceColor.needsUpdate=true;}};
 const FAR=[];

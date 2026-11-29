@@ -417,13 +417,15 @@ function attach(G){
     const sh=buildShelter();const [x,z]=s.c;sh.position.set(x+2.5,G.hAt(x,z),z);
     let best=null,bd=1e9;for(const p of G.busPts){const d=Math.hypot(p[0]-x,p[1]-z);if(d<bd){bd=d;best=p;}}if(best)sh.rotation.y=Math.atan2(x-best[0],z-best[1]);scene.add(sh);API.shelters.push(sh);}
   // 가로등: 셔틀 노선(차도)을 따라 32m 간격, 양쪽 번갈아
-  const lamps=[];let acc=0;const pts=G.busPts;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];const L=Math.hypot(b[0]-a[0],b[1]-a[1]);acc+=L;if(acc<32)continue;acc=0;
+  // streetscape.js(?street=0 이 아니면)가 도로 전체에 연석 기준으로 놓으므로 여기서는 건너뛴다. 불빛 재질(API.lampGlow)은 그쪽이 같이 쓴다
+  const STREET=new URLSearchParams(location.search).get("street")!=="0";
+  const lamps=[];let acc=0;const pts=STREET?[]:G.busPts;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];const L=Math.hypot(b[0]-a[0],b[1]-a[1]);acc+=L;if(acc<32)continue;acc=0;
     const nx=-(b[1]-a[1])/(L||1),nz=(b[0]-a[0])/(L||1),s=(lamps.length%2?1:-1)*6.5;const x=b[0]+nx*s,z=b[1]+nz*s;if(G.buildingAt&&G.buildingAt(x,z,1))continue;lamps.push([x,z,Math.atan2(-nx*s,-nz*s)-Math.PI/2]);}
   const lg=lampGeo(),lim=new T.InstancedMesh(lg,MAT,lamps.length),M=new T.Matrix4(),q=new T.Quaternion(),one=new T.Vector3(1,1,1);
-  lamps.forEach((l,i)=>{q.setFromAxisAngle(new T.Vector3(0,1,0),l[2]);M.compose(new T.Vector3(l[0],G.hAt(l[0],l[1]),l[1]),q,one);lim.setMatrixAt(i,M);});lim.castShadow=true;scene.add(lim);
+  lamps.forEach((l,i)=>{q.setFromAxisAngle(new T.Vector3(0,1,0),l[2]);M.compose(new T.Vector3(l[0],G.hAt(l[0],l[1]),l[1]),q,one);lim.setMatrixAt(i,M);});lim.castShadow=true;if(lamps.length)scene.add(lim);
   // 밤에 켜지는 등: 작은 발광 점
   const glowG=new T.SphereGeometry(0.22,6,4),glowM=new T.MeshBasicMaterial({color:0xfff1b8,transparent:true,opacity:0});const glow=new T.InstancedMesh(glowG,glowM,lamps.length);
-  lamps.forEach((l,i)=>{const c=Math.cos(l[2]),s=-Math.sin(l[2]);M.makeTranslation(l[0]+0.65*c,G.hAt(l[0],l[1])+4.55,l[1]+0.65*s);glow.setMatrixAt(i,M);});scene.add(glow);API.lampGlow=glowM;
+  lamps.forEach((l,i)=>{const c=Math.cos(l[2]),s=-Math.sin(l[2]);M.makeTranslation(l[0]+0.65*c,G.hAt(l[0],l[1])+4.55,l[1]+0.65*s);glow.setMatrixAt(i,M);});if(lamps.length)scene.add(glow);API.lampGlow=glowM;
   // 벤치: 이름 있는 건물 앞 길 쪽 + 정류장 옆
   const benches=[];for(const b of G.NAMED.slice(0,80)){const d=b.door!=null&&G.NODES[b.door];if(!d)continue;const dx=d[0]-b.c[0],dz=d[1]-b.c[1],L=Math.hypot(dx,dz)||1;const x=d[0]+dx/L*4+dz/L*3,z=d[1]+dz/L*4-dx/L*3;if(G.buildingAt(x,z,0.8))continue;benches.push([x,z,Math.atan2(dx,dz)]);}
   const bim=new T.InstancedMesh(benchGeo(),MAT,Math.max(1,benches.length));benches.forEach((l,i)=>{q.setFromAxisAngle(new T.Vector3(0,1,0),l[2]);M.compose(new T.Vector3(l[0],G.hAt(l[0],l[1]),l[1]),q,one);bim.setMatrixAt(i,M);});bim.count=benches.length;bim.castShadow=true;scene.add(bim);

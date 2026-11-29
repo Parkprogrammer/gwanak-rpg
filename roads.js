@@ -373,7 +373,7 @@ for(const J of JUN.values()){if(J.nMajor<2)continue;for(const am of J.arms){if(!
 /* ── 7b. 실사 디테일: 맨홀, 빗물받이, 균열, 보수 자국, 과속방지턱, 노면 화살표, 버스 정차 표시, 주차장 ── */
 let sd2=9157;const rr=()=>{sd2=(sd2*16807)%2147483647;return sd2/2147483647;};
 const nCW=(c,s,p)=>!!cwNear(c,s,p);
-let nBump=0,nPatch=0,nPark=0,nBus=0;
+let nBump=0,nPatch=0,nPark=0,nBus=0;const BUMPS=[];
 for(const c of CH){const a0=c.S[0].a;if(c.len<12)continue;
   // 맨홀: 차로 가운데쯤 40~70m 간격
   for(let s=c.markS+15+rr()*30;s<c.len-c.markE-8;s+=40+rr()*30){if(nCW(c,s,2))continue;const a=at(c,s).a;const off=(rr()<0.5?-1:1)*(a.major?(a.h-0.3)*0.5:a.h*0.3);decals.push({c,s,off,d:1,cell:4,w:0.9,l:0.9,rot:rr()*6.28});}
@@ -388,7 +388,7 @@ for(const c of CH){const a0=c.S[0].a;if(c.len<12)continue;
   if(a0.major&&a0.camp)for(let s=c.markS+60;s<c.len-c.markE-40;s+=160){if(nCW(c,s,22))continue;const a=at(c,s).a,hw=a.h-0.35;const NS=6,NA=Math.max(4,Math.ceil(hw*2/0.6));const rows=[];
     for(let i=0;i<=NS;i++){const fs=i/NS,ss=s-1.8+3.6*fs,y=0.08*Math.sin(Math.PI*fs),p=at(c,ss);const row=[];for(let j=0;j<=NA;j++){const o=-hw+2*hw*j/NA,x=p.x+p.nx*o,z=p.z+p.nz*o;row.push([x,gH(x,z)+LIFT+0.01+y,z]);}rows.push(row);}
     for(let i=0;i<NS;i++)for(let j=0;j<NA;j++){const col=((i+j)%2)?YE:WH;const q=[rows[i][j],rows[i][j+1],rows[i+1][j+1],rows[i+1][j]].map(v=>MRK.v(v[0],v[1],v[2],0,1,0,0,0,...col));MRK.quad(q[0],q[1],q[2],q[3],UP);}
-    nBump++;}}
+    {const p=at(c,s);BUMPS.push({x:p.x,z:p.z,tx:p.tx,tz:p.tz,h:a.h});}nBump++;}}
 // 노면 화살표: 주요 교차로로 들어가는 차로마다(정지선 18m 앞)
 for(const J of JUN.values()){if(J.nMajor<2)continue;for(const am of J.arms){if(!am.major)continue;const c=am.c,a=am.e===0?c.S[0].a:c.S[c.S.length-1].a;const d=am.e===0?-1:1;if(a.one&&((a.ow>=0?1:-1)!==d))continue;
   const s=am.e===0?c.markS+18:c.len-c.markE-18;if(s<4||s>c.len-4||nCW(c,s,5))continue;const edge=a.h-0.3,nl=a.one?a.lanes:Math.max(1,Math.floor(a.lanes/2)),lw=(a.one?2*edge:edge-0.2)/nl;
@@ -635,6 +635,8 @@ API.vehH=(x,z)=>gH(x,z)+LIFT+fAt(x,z);
 API.surfaceH=(x,z)=>{const r=ras(x,z);if(!(r&(1|4)))return gV(x,z);return gH(x,z)+LIFT+fAt(x,z)+((r&4)&&!(r&8)?CURB:0);};
 API.raise=fAt;
 API.treeSpots=()=>TREES_.map(t=>[t.x,t.z]);
+// 길거리 소품(streetscape.js)용 읽기 전용 자료: 사슬(표본 x,z,s,tx,tz,nx,nz,a), 인도 줄(RUNS), 교차로, 과속방지턱 자리
+API.chains=()=>CH;API.runs=()=>RUNS;API.junctions=()=>[...JUN.values()];API.bumps=()=>BUMPS;
 API.groundHeight=gV;API._dbg={RAS,RW_,RH_,X0,Z0,root};
 API.stats={chains:CH.length,junctions:JUN.size,corners:corners.filter(c=>!c.straight).length,crossings:CW.length,osmCrossings:CW.filter(o=>o.src==="osm").length,signals:SIG.length,sidewalkRuns:RUNS.length,
   sidewalkKm:+(RUNS.reduce((s,R)=>s+R.pts[R.pts.length-1].s-R.pts[0].s,0)/1000).toFixed(1),decals:nDec,bumps:nBump,patches:nPatch,parkingLots:nPark,busStops:nBus,trees:TREES_.length,hiddenForestTrees:hidden,

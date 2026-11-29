@@ -223,6 +223,7 @@ body.ui-clean #bal-chip,body.pr-open #bal-chip,body.smash #bal-chip{display:none
   const pct=Math.round(d.pct*100);const sp=now()<spamUntil;
   const near=Object.values(d.kinds).filter(k=>k.pct>=CFG.WARN).map(k=>k.label);
   let h=`<span title="오늘 받을 수 있는 보상이 얼마나 남았는지 (게임 하루마다 회복)">🎯 오늘 보상 ${pct}%${sp?", 🐢 천천히":""}${near.length&&!L.hud?", ⚠ "+E(near[0]):""}</span>`;
+  const fb=window.FunBoost&&FunBoost.chip?FunBoost.chip():"";if(fb)h+=`<div class="note" style="margin-top:2px;opacity:.9">${E(fb)}</div>`;
   if(L.hud){h+=Object.entries(d.kinds).filter(([k,v])=>v.xp>0||["quest","study","explore","talk"].includes(k)).map(([k,v])=>`<div class="row"><span>${E(v.label)}</span><span>${v.left}/${v.cap}</span></div><div class="bar"><i class="${v.pct>=1?"over":v.pct>=CFG.WARN?"hi":""}" style="width:${Math.round(v.pct*100)}%"></i></div>`).join("");
     h+=`<div class="note">${d.grace?`첫 ${CFG.GRACE_MIN}분은 너그럽게(한도 ×${CFG.GRACE_CAP}), `:""}경험치 배율 ×${d.curve}, 같은 대상 반복은 점점 줄고, 한도를 넘으면 20%만${d.refill<1?`, 오늘 회복 ${Math.round(d.refill*100)}%`:""}</div>`;}
   hudEl.innerHTML=h;}

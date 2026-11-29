@@ -277,6 +277,8 @@ test("랭킹: 점수 보고, 범위와 증가 속도 검사, 순위, 주간, 차
   rk = a2.last("rank"); assert.equal(rk.n, 0, "새 주에는 주간이 비어 있다"); assert.ok(s.db.get("lb:prev"));
   adv(1300); await a2.say({ t: "rank", k: "mg.seat", s: "all" }); rk = a2.last("rank"); assert.equal(rk.top.length, 3);
   assert.ok(Array.isArray(rk.aw));
+  adv(30e3); await a2.say({ t: "score", s: { shiny: 2, mats: 30, badges: 12, titles: 5 } }); r = s.db.get("r:" + a.id);
+  assert.ok(r.a.shiny === 2 && r.a.mats === 30 && r.a.badges === 12 && r.a.titles === 5, "수집 종류 " + JSON.stringify(r.a));
   for (const k of s.db.keys()) assert.ok(/^(c:|s:|ev:|meta:|r:|lb:prev$)/.test(k), "모르는 키 " + k);
   // 캐릭터를 지우면 기록도 지운다
   await w.removeChar(w.chars.get(b.id)); assert.ok(!s.db.has("r:" + b.id) || s.db.get("r:" + b.id) == null);

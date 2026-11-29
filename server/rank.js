@@ -28,6 +28,10 @@ export const KINDS = {
   wkch: { t: "n", max: 100000, day: 30 },         // 주간 도전 달성 누계
   gig: { t: "n", max: 1e11, day: 5e6 },           // 알바 누적 수입(원). 주간 탭은 이번 주 번 돈
   quiz: { t: "n", max: 100000, day: 120 },        // 관악 상식 퀴즈 맞힌 수
+  shiny: { t: "n", max: 1000, day: 20 },          // 빛나는 변종 몬스터 수
+  mats: { t: "n", max: 1000, day: 40 },           // 본 적 있는 재료 종류 수(items.js)
+  badges: { t: "n", max: 2000, day: 60 },         // 업적 배지 수
+  titles: { t: "n", max: 2000, day: 40 },         // 모은 칭호 수
   codex: { t: "n", max: 100, day: 10 },           // 관악 백과 완성도(%, rpg-endgame)
   abyss: { t: "n", max: 100000, day: 40 },        // 관악 심연 최고 층(rpg-endgame)
   hq: { t: "n", max: 100000, day: 10 },           // 고레벨 의뢰 완료 누계(rpg-endgame)

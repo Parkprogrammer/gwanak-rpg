@@ -1,6 +1,6 @@
 ---
 name: gwanak-wild
-description: 야생의 관악 wild.js(3D 조우, 기싸움, 도감 63종) 구조, 규칙, 난이도, 기술, 테스트
+description: 관악 몬스터 wild.js(월드 3D 몬스터, 실시간 기세 겨루기, 도감 63종) 구조, 규칙, 난이도, 기술, 테스트
 metadata:
   type: project
   modified: 2026-11-29
@@ -77,3 +77,16 @@ Youngjae 2026-11-29: "꼭 사람일 필요 없음, 귀찮지 않게, 레어한 �
 - 아이디어: 등록한 상대를 동료로, 전설 출현 서버 공지, 축제 한정 상대, 보스 반격을 서버 판정으로.
 
 Related: [[gwanak-explore]] [[gwanak-custom]]
+
+## 2026-11-29 개편: 턴제 대결 화면 제거 → 월드 몬스터 실시간 겨루기 (사용자: "그 포켓몬 2D 대결 화면은 없애. 몬스터들로 대체해")
+- 위 '3D' 절의 stage3d, 카메라 컷(shotOf, onBeforeRender), #wild 글 상자와 메뉴, encounter 가림막, setSpeed(0), body.wl-on은 모두 없앴다. 명단, MODEL, SK, SP, QUIP, GIFT, 레벨, 도감(#wl-dex), 저장 형식은 그대로.
+- spawn(w,{at,near,lv,shiny}): 플레이어에서 13~24m 보행 그래프 점(건물 3m 밖, 높이차 4m 이하, 카메라 앞쪽 우선, 다른 몬스터 6m 밖). 동시 최대 3마리, 흔함은 20%로 둘. 등장 때 S.seen, S.n 증가.
+- bake(g): buildFoe 결과에서 움직이는 부분(userData pupils, hover, spin, turn, sway, rise, fw, wings, rings, bits, halo, shadow)과 글자판(map), 투명 재질을 뺀 단색 메시를 정점색 메시 하나로 합친다. 몬스터당 그리기 호출 약 6~16.
+- 상태 idle(집 둘레 4m 배회, 80초 또는 70m 밖이면 떠남) → fight(10m 안. 4~7m 거리 유지, 3~3.9초마다 내 발밑 r2.6 빨간 원 1.1초 예고, 세 번째는 회심의 일격 r3.4 1.4초) → down(기세 0, S.win, 승리 XP, 15초 동안 📸 최소 75%/전설 50%) → leave. 22m 밖이면 finish("flee").
+- 특수기: heal, sleep(기술 쿨다운 +2초), weak, shell. 필살기 sig는 실시간용으로 skip/hitrun=다음 공격 늦춤, wall=세 번 절반, reflect=다음 공격 되돌림.
+- 내 기세 ME.php(최대 40+STA×4+레벨×3), 겨루기 밖에서 초당 4 회복. 기술 쿨다운 1.5/1.5/2.4초(서로 0.5초 공유), 📸 1.5초.
+- 입력: 목표가 있을 때만 capture 단계에서 1~5, E, Esc를 먹는다(아니면 E는 본체 interact). 캔버스 click이 몬스터 화면 위치 근처면 auto().
+- 화면: 아래 가운데 #wl-bar(데스크톱 bottom 72px, 휴대폰 158px), 📸 흰 번쩍 #wl-flash. '튀어나왔다', '색이 다른', '효과가 굉장했다' 같은 표현은 버렸다.
+- 테스트 훅: __wild.spawn, mons, target, act(i|'q0'), auto(), nocd=true, clear(), me, why, m.forceReg.
+- Higgsfield: tripo_3d(5크레딧) 6건(알람시계, 자판기, 오리, 콘, 우산, 폭죽)을 제출했다가 방침 변경("최소로, 통일해서")으로 쓰지 않음. 결과 GLB는 저장소에 없다.
+

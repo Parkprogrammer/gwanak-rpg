@@ -24,8 +24,13 @@ for(const p of packs){for(const l of p.legends){l.steps.forEach((s,i)=>{if(!good
 ok('장소와 아이템이 모두 실제로 있음',bad.length===0,bad.join(','));
 const txt=JSON.stringify(packs)+fs.readFileSync(R+'/snu-facts.js','utf8');ok('가운뎃점 없음',txt.indexOf('·')<0);
 ok('출처(src)가 모든 전설에',packs.every(p=>p.legends.every(l=>l.src&&l.src.length>10)));
-global.window={};eval(fs.readFileSync(R+'/i18n-en.js','utf8'));const EN=window.I18N_EN;const miss=[];
-const walk=(o,k)=>{if(typeof o==='string'){if(/[가-힣]/.test(o)&&['name','title','txt','label','teaser','lore','src','about','memo','t','n','d','toast','b','hint'].includes(k)&&!EN[o])miss.push(o.slice(0,30));}else if(Array.isArray(o))o.forEach(x=>walk(x,k==='lines'?'txt':k==='badge'?'t':k));else if(o&&typeof o==='object')for(const kk in o)if(kk!=='at'&&kk!=='when')walk(o[kk],kk);};
+global.window={};eval(fs.readFileSync(R+'/i18n-en.js','utf8'));const EN=Object.assign({},window.I18N_EN);const miss=[];
+// 손으로 쓴 사전(i18n-en-2.js)과 팩의 en 필드도 영어로 센다(i18n.js의 pairsOf와 같은 규칙)
+{const ctx={window:{}};ctx.I18N={add:o=>Object.assign(EN,o)};new Function('I18N','window',fs.readFileSync(R+'/i18n-en-2.js','utf8'))(ctx.I18N,ctx.window);}
+{const pairs=(ko,en)=>{if(typeof ko==='string'&&typeof en==='string'){EN[ko]=en;return;}if(Array.isArray(ko)&&Array.isArray(en)){for(let i=0;i<ko.length&&i<en.length;i++)pairs(ko[i],en[i]);return;}if(ko&&en&&typeof ko==='object'&&typeof en==='object')for(const k in en)pairs(ko[k],en[k]);};
+ const col=o=>{if(!o||typeof o!=='object')return;if(Array.isArray(o)){o.forEach(col);return;}const en=o.en;if(typeof en==='string'){const m=typeof o.n==='string'?o.n:typeof o.name==='string'?o.name:null;if(m)EN[m]=en;}else if(en&&typeof en==='object'&&!Array.isArray(en))pairs(o,en);for(const k in o)if(k!=='en')col(o[k]);};col(packs);}
+const walkSkip=new Set(['en']);
+const walk=(o,k)=>{if(typeof o==='string'){if(/[가-힣]/.test(o)&&['name','title','txt','label','teaser','lore','src','about','memo','t','n','d','toast','b','hint'].includes(k)&&!EN[o])miss.push(o.slice(0,30));}else if(Array.isArray(o))o.forEach(x=>walk(x,k==='lines'?'txt':k==='badge'?'t':k));else if(o&&typeof o==='object')for(const kk in o)if(kk!=='at'&&kk!=='when'&&!walkSkip.has(kk))walk(o[kk],kk);};
 walk(packs,'');
 // 관악 상식 문제
 const fake={FACTS:[{id:'f_motto',q:'교훈 \'VERITAS LUX MEA\'의 뜻은?',a:'진리는 나의 빛',w:['a','b'],x:'x'}]};
@@ -46,6 +51,6 @@ const G={P,hourOf:()=>12,dayIdx:()=>day,wday:()=>2,dateOf:d=>'3월 '+d+'일',bad
 window.RPG.init(G);for(const p of packs)Lg.add(p);
 for(const p of packs)for(const l of p.legends){for(let i=0;i<l.steps.length+3&&!Lg.S.done[l.id];i++){Lg.fire(l.id);day++;}
   ok('단계 진행 '+l.id+' ('+l.steps.length+'단계)',!!Lg.S.done[l.id]&&!!Lg.S.mem[l.id],JSON.stringify(Lg.S.step[l.id]));}
-ok('배지',badges.includes('lg_sf_gown')&&badges.includes('lg_sf_kyu'));
+ok('배지',badges.includes('lg_sf_gown')&&badges.includes('lg_sf_kyu')&&badges.includes('lg_sf2_ban')&&badges.includes('lg_sf2_gwanaksa'));
 let f=0;for(const r of res){console.log(r[0],r[1],r[2]?'  '+r[2]:'');if(r[0]==='FAIL')f++;}
 console.log(f?f+' FAIL':'ALL PASS');process.exit(f?1:0);

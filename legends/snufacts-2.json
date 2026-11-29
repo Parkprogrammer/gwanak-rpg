@@ -1,0 +1,899 @@
+{
+ "id": "snufacts2",
+ "name": "관악 백과 산책",
+ "about": "학교 문서와 학생 문화를 읽고 확인한 이야기: 반 이름, 학내 신문, 연건과 평창 견학, 두 개의 관악사, 천문대 공개 관측",
+ "en": {
+  "name": "Gwanak Encyclopedia Walk",
+  "about": "Stories checked against school records and student culture: class-group names, the campus paper, trips to Yeongeon and Pyeongchang, the two Gwanaksas, observatory open nights"
+ },
+ "items": {
+  "sf2_ticket": {
+   "n": "견학 버스표",
+   "slot": "use",
+   "st": 10,
+   "d": "평창 견학 때 받은 버스표. 뒷면에 출발 시각이 적혀 있다. 쓰면 기운 +10",
+   "en": {
+    "n": "Field trip bus ticket",
+    "d": "A bus ticket from the Pyeongchang trip. The departure time is on the back. Use for +10 stamina"
+   }
+  },
+  "sf2_paper": {
+   "n": "대학신문 한 부",
+   "slot": "use",
+   "st": 8,
+   "d": "학관 앞 가판대에서 집은 이번 주 신문. 다 읽으면 기운 +8",
+   "en": {
+    "n": "A copy of the campus paper",
+    "d": "This week's issue from the stand outside the Student Center. Read it all for +8 stamina"
+   }
+  },
+  "sf2_chestnut": {
+   "n": "매끈한 열매",
+   "slot": "acc",
+   "fx": {
+    "LUK": 1
+   },
+   "d": "마로니에공원에서 주운 열매. 가시가 없으니 칠엽수 쪽이다. 운 +1",
+   "en": {
+    "n": "Smooth nut",
+    "d": "Picked up in Marronnier Park. No spikes, so it's a Japanese horse chestnut. Luck +1"
+   }
+  }
+ },
+ "legends": [
+  {
+   "id": "sf2_bannames",
+   "name": "반 이름 수집가",
+   "cat": "전통",
+   "emoji": "🏷️",
+   "teaser": "서울대에는 과 말고 '반'도 있대. 반 이름 짓는 솜씨가 다들 보통이 아니라던데.",
+   "lore": "많은 단과대에서 신입생은 과와 함께 '반'에 속한다. 반 이름에는 전공을 비튼 말장난이 많다. 경영대는 패기, 길벗, 한빛, 백두 네 반을 줄여 '패길한백'이라 부르고 과방도 네 반이 같이 쓴다. 공대에는 산과 염기(Acid반, Base반), 탄성과 소성(Ela반, Pla반) 같은 반이 있고, 간호대 반 이름은 근무 교대를 딴 DAY, EVENING, NIGHT, OFF다. 국문과 학생회는 2025년 투표로 '별헤는반'이라는 새 이름을 골랐다. 반 이름은 학생회가 정하는 것이라 해마다 바뀔 수 있다.",
+   "src": "나무위키 「서울대학교/학부」, 「서울대학교/학부/공과대학」(2026.11 열람)에서 주제만 참고해 새로 씀. 학생회가 정하는 이름이라 바뀔 수 있어 실화 표시는 하지 않음. 등장인물은 지어낸 것.",
+   "steps": [
+    {
+     "at": {
+      "dong": "58"
+     },
+     "title": "경영대 과방",
+     "txt": "SK경영관 과방 앞 신발이 네 무더기로 나뉘어 있다. 벽에 붙은 종이: '패기, 길벗, 한빛, 백두. 줄여서 패길한백. 과방은 사이좋게.' 새내기가 묻는다. \"제 반은 누가 정해요?\" 선배가 답한다. \"행정실이. 전화는 과책이 줄 거야.\"",
+     "choices": [
+      {
+       "label": "반 대항 퀴즈에 끼어 본다",
+       "txt": "패기반 편에서 한 문제를 맞혔다. 이긴 반은 컵라면 한 상자를 받았다.",
+       "fx": {
+        "st": 8
+       },
+       "memo": "경영대 반 대항 퀴즈에서 한 문제 맞혔다."
+      },
+      {
+       "label": "네 반 이름을 외워 본다",
+       "txt": "패, 길, 한, 백. 입에 붙는다. 무슨 주문 같다.",
+       "fx": {
+        "xp": 15
+       },
+       "memo": "패길한백을 외웠다."
+      }
+     ]
+    },
+    {
+     "at": {
+      "dong": "301"
+     },
+     "title": "공대 라운지 게시판",
+     "txt": "게시판에 반별 새터 공지가 붙어 있다. 'Acid반 집합', 'Base반 집합'. 그 아래 누가 연필로 적었다. '둘이 만나면 중화됩니다.' 옆 공지는 Ela반과 Pla반. 늘어났다 돌아오는 반과, 한 번 늘어나면 안 돌아오는 반이다.",
+     "choices": [
+      {
+       "label": "'중화' 낙서에 웃는다",
+       "txt": "지나가던 학생도 같이 웃었다. 화학 농담은 공대에서 늘 통한다.",
+       "fx": {
+        "st": 5
+       },
+       "memo": "Acid반과 Base반 공지 밑 '중화' 낙서를 봤다."
+      },
+      {
+       "label": "Pla반 농담을 하나 보탠다",
+       "txt": "'Pla반은 한번 정들면 못 떠남.' 다음 날 누가 그 밑에 '인정'이라고 적었다.",
+       "fx": {
+        "rep": 1
+       },
+       "memo": "Pla반 공지에 '한번 정들면 못 떠남'이라고 보탰다."
+      }
+     ]
+    },
+    {
+     "at": {
+      "dong": "1"
+     },
+     "title": "인문관 복도 공지",
+     "txt": "인문관 복도에 반 이름 투표 결과가 붙어 있다. 옛 이름 '국문과반' 대신 새로 뽑힌 이름은 '별헤는반'. 누군가 그 옆에 별 스티커를 잔뜩 붙여 놓았다.",
+     "choices": [
+      {
+       "label": "별 스티커를 하나 더 붙인다",
+       "txt": "작은 별이 하나 늘었다. 이 반은 별을 세는 게 일이다.",
+       "fx": {
+        "rep": 1
+       },
+       "memo": "별헤는반 공지에 별 스티커를 하나 붙였다."
+      },
+      {
+       "label": "간호대 반 이름을 떠올린다",
+       "txt": "간호대는 DAY, EVENING, NIGHT, OFF반이라던데. 교대 근무 이름이라 OFF반이 제일 부럽다.",
+       "fx": {
+        "xp": 15
+       },
+       "memo": "간호대 OFF반이 제일 부럽다고 생각했다."
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "xp": 110,
+    "title": "반 이름 수집가",
+    "badge": [
+     "lg_sf2_ban",
+     "반 이름 수집가"
+    ],
+    "memory": {
+     "t": "반 이름 수집가",
+     "txt": "패길한백, Acid와 Base, 별헤는반. 과보다 반 이름이 먼저 입에 붙었다."
+    }
+   },
+   "en": {
+    "name": "Class-Group Name Collector",
+    "teaser": "At SNU you belong to a 'ban' (class group) as well as a department. They say the group names are clever.",
+    "lore": "In many colleges, freshmen join a 'ban', a class group, along with their department. The names are full of major puns. The business school has four groups, Paegi, Gilbeot, Hanbit and Baekdu, shortened to 'Pae-Gil-Han-Baek', and all four share one lounge. Engineering has groups like Acid and Base, or Ela and Pla (elastic and plastic), and nursing's groups are named after shifts: DAY, EVENING, NIGHT and OFF. The Korean literature student council voted in 2025 for a new name, 'Counting Stars'. Student councils choose these names, so they can change any year.",
+    "src": "Topics taken from the Namuwiki pages on SNU undergraduate colleges and the College of Engineering (read Nov 2026) and rewritten. Names are set by student councils and may change, so this is not marked as a true story. Characters are made up.",
+    "steps": [
+     {
+      "title": "Business school lounge",
+      "txt": "Shoes outside the business school lounge are split into four piles. A sign on the wall: 'Paegi, Gilbeot, Hanbit, Baekdu. Pae-Gil-Han-Baek for short. Share the lounge nicely.' A freshman asks, \"Who picks my group?\" A senior answers, \"The admin office. Your group rep will call you.\"",
+      "choices": [
+       {
+        "label": "Join the inter-group quiz",
+        "txt": "You got one question right for Paegi. The winning group gets a box of cup noodles.",
+        "memo": "You got one question right in the business school group quiz."
+       },
+       {
+        "label": "Memorize the four names",
+        "txt": "Pae, Gil, Han, Baek. It sticks. Sounds like a spell.",
+        "memo": "You memorized Pae-Gil-Han-Baek."
+       }
+      ]
+     },
+     {
+      "title": "Engineering lounge board",
+      "txt": "Orientation notices by group: 'Acid group, gather here', 'Base group, gather here'. Someone penciled underneath: 'When they meet, they neutralize.' Next to it, Ela and Pla. One group stretches and bounces back, the other stretches and stays that way.",
+      "choices": [
+       {
+        "label": "Laugh at the 'neutralize' doodle",
+        "txt": "A passing student laughs too. Chemistry jokes always land in engineering.",
+        "memo": "You saw the 'neutralize' doodle under the Acid and Base notices."
+       },
+       {
+        "label": "Add a Pla joke",
+        "txt": "'Pla: once you're attached, you never leave.' The next day someone wrote 'facts' under it.",
+        "memo": "You added 'once you're attached, you never leave' to the Pla notice."
+       }
+      ]
+     },
+     {
+      "title": "Humanities hallway notice",
+      "txt": "The results of a group-name vote are posted in the Humanities hallway. Instead of the old 'Korean Lit group', the winner is 'Counting Stars'. Someone has covered the notice with star stickers.",
+      "choices": [
+       {
+        "label": "Add one more star sticker",
+        "txt": "One more little star. Counting stars is this group's job.",
+        "memo": "You added a star sticker to the Counting Stars notice."
+       },
+       {
+        "label": "Think of the nursing group names",
+        "txt": "Nursing has DAY, EVENING, NIGHT and OFF. They're shift names, so OFF sounds the best.",
+        "memo": "You decided the nursing OFF group sounds the best."
+       }
+      ]
+     }
+    ],
+    "reward": {
+     "title": "Class-Group Name Collector",
+     "badge": [
+      "lg_sf2_ban",
+      "Class-Group Name Collector"
+     ],
+     "memory": {
+      "t": "Class-Group Name Collector",
+      "txt": "Pae-Gil-Han-Baek, Acid and Base, Counting Stars. The group names stuck before the department names did."
+     }
+    }
+   }
+  },
+  {
+   "id": "sf2_newspaper",
+   "name": "가판대의 신문",
+   "cat": "실화",
+   "emoji": "🗞️",
+   "teaser": "학관 앞 가판대에 쌓인 학내 신문, 처음 나온 게 전쟁 중이었대.",
+   "lore": "서울대의 학내 신문 『대학신문』은 한국전쟁 중이던 1952년, 학교가 피란지에 있던 시절에 처음 나왔다. 지금은 학기 중에 주마다 나오고, 편집국은 75동에 있다. 캠퍼스 곳곳 가판대에 쌓인 신문 한 부에는 한 주 동안의 관악이 들어 있다. 옛 지면은 세로쓰기에 한자가 많았지만 세월이 지나며 가로쓰기와 한글로 바뀌었다.",
+   "src": "주간경향 「'편집권'은 나의 것」(1952년 학보로 출발), 나무위키 「대학신문」(2026.11 열람, 주제만 참고), 캠퍼스 지도 자료의 75동 표기. 기자와 기사 내용은 지어낸 것.",
+   "steps": [
+    {
+     "at": {
+      "key": "SU"
+     },
+     "title": "학관 앞 가판대",
+     "txt": "학관 앞 가판대에 이번 주 신문이 쌓여 있다. 1면은 셔틀 시간표 바뀐 이야기, 뒷면은 학식 메뉴 평가. 한 부를 집었다.",
+     "fx": {
+      "item": "sf2_paper"
+     }
+    },
+    {
+     "at": {
+      "dong": "75"
+     },
+     "title": "75동 편집국",
+     "txt": "75동 계단에 '마감 중, 노크는 살살'이라고 붙어 있다. 문틈으로 학생 기자들이 화면을 들여다보는 게 보인다. 벽 액자에 1952라는 숫자가 보인다.",
+     "choices": [
+      {
+       "label": "제보 쪽지를 넣는다",
+       "txt": "'버들골 벤치 하나가 기울었어요.' 다음 주 단신에 한 줄로 실릴지도 모른다.",
+       "fx": {
+        "rep": 1
+       },
+       "memo": "편집국 제보함에 버들골 벤치 제보를 넣었다."
+      },
+      {
+       "label": "마감을 방해하지 않고 돌아선다",
+       "txt": "마감 중인 방 앞에서는 조용히. 계단의 고양이가 고개를 끄덕였다.",
+       "fx": {
+        "st": 5
+       },
+       "memo": "마감 중인 편집국 앞에서 조용히 돌아섰다."
+      }
+     ]
+    },
+    {
+     "at": {
+      "dong": "62"
+     },
+     "title": "중앙도서관에서 옛 지면 찾기",
+     "txt": "도서관 검색으로 옛 신문을 찾아본다. 1950년대 지면은 세로쓰기에 한자가 빽빽하다. 몇십 년을 내려오면 가로쓰기가 되고, 한글만 남는다. 같은 이름의 신문이 이렇게 변했다."
+    }
+   ],
+   "reward": {
+    "xp": 120,
+    "title": "가판대 단골",
+    "badge": [
+     "lg_sf2_paper",
+     "가판대 단골"
+    ],
+    "memory": {
+     "t": "가판대의 신문",
+     "txt": "전쟁 중에 처음 나온 학내 신문을, 학관 앞 가판대에서 한 부 집었다."
+    }
+   },
+   "en": {
+    "name": "The Paper on the Stand",
+    "teaser": "The campus paper stacked outside the Student Center first came out during the war.",
+    "lore": "SNU's campus paper, the Dae-hak Shinmun, first came out in 1952, during the Korean War, when the university had taken refuge away from Seoul. Today it comes out weekly during the semester, and the newsroom is in Bldg 75. One copy from a stand on campus holds a week of Gwanak. Old issues were printed vertically with lots of Chinese characters, but over the years it moved to horizontal text and Hangul only.",
+    "src": "Weekly Kyunghyang, 'Editorial rights are mine' (started as the school paper in 1952), Namuwiki 'Dae-hak Shinmun' (read Nov 2026, topic only), Bldg 75 label in campus map data. Reporters and stories are made up.",
+    "steps": [
+     {
+      "title": "The stand outside the Student Center",
+      "txt": "This week's paper is stacked outside the Student Center. The front page is about shuttle timetable changes, the back page rates cafeteria menus. You take a copy."
+     },
+     {
+      "title": "Bldg 75 newsroom",
+      "txt": "A sign on the Bldg 75 stairs: 'On deadline, knock softly.' Through the gap in the door you see student reporters staring at screens. A frame on the wall shows the number 1952.",
+      "choices": [
+       {
+        "label": "Drop in a tip",
+        "txt": "'A bench in Beodeulgol is tilting.' It might make one line in next week's briefs.",
+        "memo": "You dropped a tip about a Beodeulgol bench into the newsroom box."
+       },
+       {
+        "label": "Leave without disturbing the deadline",
+        "txt": "Quiet outside a room on deadline. The cat on the stairs nods.",
+        "memo": "You quietly turned away from the newsroom on deadline."
+       }
+      ]
+     },
+     {
+      "title": "Old issues at the Central Library",
+      "txt": "You search the library for old issues. Pages from the 1950s are vertical and packed with Chinese characters. A few decades later they turn horizontal, and only Hangul is left. Same paper, very different look."
+     }
+    ],
+    "reward": {
+     "title": "Newsstand Regular",
+     "badge": [
+      "lg_sf2_paper",
+      "Newsstand Regular"
+     ],
+     "memory": {
+      "t": "The Paper on the Stand",
+      "txt": "You picked up a copy of the campus paper, first printed during the war, at the stand outside the Student Center."
+     }
+    }
+   }
+  },
+  {
+   "id": "sf2_hyehwa",
+   "name": "혜화 견학",
+   "cat": "실화",
+   "emoji": "🏥",
+   "teaser": "관악에서 의대 본과생 보기 힘든 이유, 종로에 캠퍼스가 하나 더 있어서래. 정문에서 견학 버스가 다닌다던데.",
+   "lore": "서울대 연건캠퍼스는 종로구 대학로 쪽에 있다. 의과대학, 간호대학, 치의학대학원이 있고 서울대학교병원과 붙어 있다. 병원 안 옛 대한의원 본관은 사적으로 지정된 건물로 지금은 의학박물관이다. 꼭대기 시계탑에는 1908년에 설치된 기계식 탑시계가 복원되어 있다. 길 건너 마로니에공원은 관악 이전 전 문리대와 법대가 있던 자리다. 공원 나무가 이름처럼 마로니에인지 비슷한 칠엽수인지는 글마다 갈리는데, 열매에 가시가 있으면 마로니에, 매끈하면 칠엽수다. 간호대학은 2025년 가을 관악 이전 공사를 시작했고, 목표는 2030년 9월이다.",
+   "src": "내 손안에 서울 「왕진가방부터 시계탑까지! 의학박물관에서 만난 100년의 역사」(사적 제248호, 1908년 탑시계), 서울신문 2023.5.31 「마로니에 광장에는 칠엽수가 있다」(옛 문리대, 법대 자리, 열매 구별법), 대학저널 「간호대학 이전 및 공과대학 증개축 공사 기공식」(2025.10.14, 2030년 9월 목표), 나무위키 「서울대학교 연건캠퍼스」(주제만 참고). 견학 일행은 지어낸 것.",
+   "steps": [
+    {
+     "at": {
+      "key": "GATE"
+     },
+     "title": "정문으로 돌아온 견학 버스",
+     "txt": "아침에 정문에서 떠난 견학 버스가 저녁에 돌아왔다. 혜화역 근처에서 내린 일행은 서울대병원 안 시계탑 건물부터 봤다. 옛 대한의원 본관, 지금은 의학박물관이다. 꼭대기에는 1908년의 탑시계가 있다. 길 건너 마로니에공원은 옛 문리대와 법대 자리라고 조교가 말했다.",
+     "choices": [
+      {
+       "label": "시계탑 이야기를 적어 둔다",
+       "txt": "1908년에 걸린 기계 시계. 관악캠퍼스보다 일흔 살쯤 많다.",
+       "fx": {
+        "xp": 20
+       },
+       "memo": "대한의원 시계탑의 1908년 탑시계를 적어 뒀다."
+      },
+      {
+       "label": "공원에서 주운 열매를 꺼낸다",
+       "txt": "매끈하고 가시가 없다. 조교 말로는 가시가 있으면 마로니에, 없으면 칠엽수란다. 이건 칠엽수 쪽이다.",
+       "fx": {
+        "item": "sf2_chestnut"
+       },
+       "memo": "마로니에공원에서 가시 없는 열매를 주웠다."
+      }
+     ]
+    },
+    {
+     "at": {
+      "dong": "32"
+     },
+     "title": "32동 공사장 가림막",
+     "txt": "공대 32동 공사장 가림막에 안내문이 붙어 있다. 공대 증개축과 함께 간호대학 이전 공사가 시작됐다는 소식. 2025년 가을에 첫 삽을 떴고 목표는 2030년 9월. 연건에서 만난 간호대생 말이 떠오른다. \"그때 되면 우리도 관악 셔틀 줄에 서겠네요.\""
+    }
+   ],
+   "reward": {
+    "xp": 120,
+    "title": "혜화 견학생",
+    "badge": [
+     "lg_sf2_hyehwa",
+     "혜화 견학생"
+    ],
+    "memory": {
+     "t": "혜화 견학",
+     "txt": "1908년의 탑시계, 옛 문리대 자리의 공원, 그리고 관악으로 올 간호대학."
+    }
+   },
+   "en": {
+    "name": "Field Trip to Hyehwa",
+    "teaser": "The reason you rarely see clinical-year med students in Gwanak: there's another campus in Jongno. A field trip bus leaves from the Main Gate.",
+    "lore": "SNU's Yeongeon Campus is near Daehak-ro in Jongno. It houses the College of Medicine, the College of Nursing and the School of Dentistry, right next to Seoul National University Hospital. Inside the hospital grounds, the old Daehan Hospital main building is a designated historic site and now the Medical Museum. Its clock tower holds a restored mechanical clock installed in 1908. Across the street, Marronnier Park sits where the old liberal arts and law colleges stood before the move to Gwanak. Sources disagree on whether the park's trees are true marronniers or the similar Japanese horse chestnut. Spiky nuts mean marronnier, smooth ones mean Japanese horse chestnut. The College of Nursing broke ground on its move to Gwanak in fall 2025, aiming for September 2030.",
+    "src": "Seoul Mediahub, '100 years of history at the Medical Museum' (Historic Site No. 248, 1908 tower clock), Seoul Shinmun 2023.5.31 'Marronnier Square has Japanese horse chestnuts' (former liberal arts and law campus, telling the nuts apart), Daehak Journal on the nursing relocation groundbreaking (2025.10.14, target Sept 2030), Namuwiki 'Yeongeon Campus' (topic only). The tour group is made up.",
+    "steps": [
+     {
+      "title": "The field trip bus is back at the Main Gate",
+      "txt": "The bus that left the Main Gate this morning is back in the evening. Off near Hyehwa Station, the group first saw the clock tower building in the hospital grounds: the old Daehan Hospital main building, now the Medical Museum. At the top is the tower clock from 1908. The TA said Marronnier Park across the street used to be the liberal arts and law campus.",
+      "choices": [
+       {
+        "label": "Write down the clock tower story",
+        "txt": "A mechanical clock hung in 1908. About seventy years older than the Gwanak campus.",
+        "memo": "You noted the 1908 clock in the Daehan Hospital tower."
+       },
+       {
+        "label": "Take out the nut from the park",
+        "txt": "Smooth, no spikes. The TA said spikes mean marronnier, none means Japanese horse chestnut. This one is the latter.",
+        "memo": "You picked up a smooth nut in Marronnier Park."
+       }
+      ]
+     },
+     {
+      "title": "Hoarding at the Bldg 32 site",
+      "txt": "A notice hangs on the construction hoarding at engineering Bldg 32. Along with the engineering expansion, work has begun on moving the College of Nursing here. Ground broke in fall 2025, target September 2030. You remember a nursing student in Yeongeon saying, \"Then we'll be standing in the Gwanak shuttle line too.\""
+     }
+    ],
+    "reward": {
+     "title": "Hyehwa Field Tripper",
+     "badge": [
+      "lg_sf2_hyehwa",
+      "Hyehwa Field Tripper"
+     ],
+     "memory": {
+      "t": "Field Trip to Hyehwa",
+      "txt": "A tower clock from 1908, a park on the old campus site, and a nursing college on its way to Gwanak."
+     }
+    }
+   }
+  },
+  {
+   "id": "sf2_pyeongchang",
+   "name": "평창까지 견학",
+   "cat": "실화",
+   "emoji": "🐄",
+   "teaser": "강원도 평창에도 서울대 캠퍼스가 있대. 목장도 있다던데, 진짜야?",
+   "lore": "평창캠퍼스는 강원도 평창군 대화면에 있다. 2009년 공사를 시작해 2014년 6월에 완공됐고, 그해 9월 국제농업기술대학원이 문을 열었다. 넓이는 약 277만㎡로 관악캠퍼스의 절반을 훌쩍 넘는다. 그린바이오 연구소들과 농생대 실험목장, 온실이 있다. 기차역에서 걸어가기엔 멀어서 차가 편하다.",
+   "src": "서울대 연혁(2014.6.12 평창캠퍼스 완공), 대학저널 2014.6 「서울대, 그린바이오 허브 평창캠퍼스 시대 개막」(대화면, 약 277만㎡, 실험목장, 9월 대학원 개원), 나무위키 「서울대학교 평창캠퍼스」(주제만 참고). 견학 일행은 지어낸 것.",
+   "steps": [
+    {
+     "at": {
+      "dong": "200"
+     },
+     "title": "농생대 견학 신청",
+     "txt": "농생대 게시판에 '평창캠퍼스 견학' 신청서가 붙어 있다. 준비물: 편한 신발, 바람막이, 소를 무서워하지 않는 마음.",
+     "choices": [
+      {
+       "label": "이름을 적는다",
+       "txt": "명단 맨 끝에 이름을 적었다. 조교가 견학 버스표를 건넸다.",
+       "fx": {
+        "item": "sf2_ticket"
+       },
+       "memo": "평창 견학 명단에 이름을 적었다."
+      }
+     ]
+    },
+    {
+     "at": {
+      "key": "GATE"
+     },
+     "wait": 1,
+     "title": "평창에서 돌아온 버스",
+     "txt": "다음 날 저녁 버스가 정문에 섰다. 평창캠퍼스는 생각보다 훨씬 넓고 훨씬 조용했다. 실험목장 울타리 너머 소가 이쪽을 오래 쳐다봤다. 연구동 복도에서는 온실 흙냄새가 났다.",
+     "choices": [
+      {
+       "label": "소 사진을 자랑한다",
+       "txt": "친구가 묻는다. \"서울대에 소가 있다고?\" 있다. 강원도에.",
+       "fx": {
+        "rep": 1
+       },
+       "memo": "평창 실험목장 소 사진을 친구에게 보여 줬다."
+      },
+      {
+       "label": "조용함을 떠올린다",
+       "txt": "관악 셔틀 줄이 갑자기 북적여 보인다. 가끔은 그 조용함이 그리울 것 같다.",
+       "fx": {
+        "st": 10
+       },
+       "memo": "평창의 조용함을 떠올렸다."
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "xp": 110,
+    "badge": [
+     "lg_sf2_pc",
+     "평창 견학생"
+    ],
+    "memory": {
+     "t": "평창까지 견학",
+     "txt": "관악 절반이 넘는 넓이, 실험목장의 소, 아주 조용한 복도."
+    }
+   },
+   "en": {
+    "name": "Field Trip to Pyeongchang",
+    "teaser": "SNU has a campus in Pyeongchang, Gangwon too. With a ranch, supposedly. Really?",
+    "lore": "The Pyeongchang Campus is in Daehwa-myeon, Pyeongchang County, Gangwon. Construction began in 2009 and finished in June 2014, and the Graduate School of International Agricultural Technology opened that September. At about 2.77 million square meters it is well over half the size of Gwanak. It has green bio research institutes, the agriculture college's experimental ranch and greenhouses. It's a long walk from the train station, so a car is easier.",
+    "src": "SNU timeline (Pyeongchang Campus completed 2014.6.12), Daehak Journal 2014.6 'SNU opens the era of its green bio hub in Pyeongchang' (Daehwa-myeon, about 2.77 million m2, experimental ranch, graduate school opening in September), Namuwiki 'Pyeongchang Campus' (topic only). The tour group is made up.",
+    "steps": [
+     {
+      "title": "Signing up at the agriculture college",
+      "txt": "A 'Pyeongchang Campus field trip' sign-up sheet is on the agriculture college board. Bring: comfy shoes, a windbreaker, and no fear of cows.",
+      "choices": [
+       {
+        "label": "Sign your name",
+        "txt": "You write your name at the bottom of the list. The TA hands you a bus ticket.",
+        "memo": "You signed up for the Pyeongchang trip."
+       }
+      ]
+     },
+     {
+      "title": "The bus back from Pyeongchang",
+      "txt": "The next evening the bus pulls up at the Main Gate. The Pyeongchang Campus was much bigger and much quieter than you expected. A cow behind the ranch fence stared at you for a long time. The research building hallway smelled of greenhouse soil.",
+      "choices": [
+       {
+        "label": "Show off the cow photo",
+        "txt": "Your friend asks, \"SNU has cows?\" It does. In Gangwon.",
+        "memo": "You showed a friend your photo of the ranch cow."
+       },
+       {
+        "label": "Remember the quiet",
+        "txt": "The Gwanak shuttle line suddenly looks crowded. You might miss that quiet sometimes.",
+        "memo": "You thought about how quiet Pyeongchang was."
+       }
+      ]
+     }
+    ],
+    "reward": {
+     "badge": [
+      "lg_sf2_pc",
+      "Pyeongchang Field Tripper"
+     ],
+     "memory": {
+      "t": "Field Trip to Pyeongchang",
+      "txt": "More than half the size of Gwanak, a ranch cow, and very quiet hallways."
+     }
+    }
+   }
+  },
+  {
+   "id": "sf2_twogwanaksa",
+   "name": "두 개의 관악사",
+   "cat": "실화",
+   "emoji": "⛰️",
+   "teaser": "기숙사를 다들 '관악사'라고 부르잖아. 그런데 관악산 꼭대기 근처에 진짜 관악사가 있었대.",
+   "lore": "학생들은 관악학생생활관을 줄여 '관악사'라고 부른다. 그런데 같은 이름의 절이 관악산에 있었다. 과천 쪽, 연주봉에서 남동쪽으로 200m쯤 떨어진 계곡에 관악사 터가 있다. 발굴해 보니 15세기 초에 세워져 18세기 중반까지 이어지다 산사태 같은 자연재해로 문을 닫은 것으로 보인다. 2003년 경기도 기념물로 지정됐고, 2016년부터 2018년 사이 건물 몇 채가 복원됐다. 한쪽은 학생들이 자는 곳, 다른 한쪽은 수백 년 전 사람들이 머물던 곳. 이름만 같고 사연은 다르다.",
+   "src": "한국학중앙연구원 문화유산 위키 「과천 관악사지」(위치, 연대, 경기도 기념물 제190호, 2016~2018 복원), 나무위키 「관악사」(주제만 참고). 기숙사 선배는 지어낸 인물.",
+   "steps": [
+    {
+     "at": {
+      "dong": "919"
+     },
+     "title": "기숙사 휴게실",
+     "txt": "기숙사 휴게실에서 선배가 말한다. \"우리 관악사 말이야, 산 위에 똑같은 이름의 절터가 있대. 연주대 바로 아래.\" 정말일까."
+    },
+    {
+     "at": {
+      "hike": "top",
+      "r": 40
+     },
+     "title": "연주봉 아래 계곡",
+     "txt": "정상에서 남동쪽 아래 계곡을 내려다보면 돌로 쌓은 축대 위에 옛 절터가 있다. 가파른 비탈에 석축을 쌓아 평평한 터를 만든, 산속 절의 전형적인 모습이라고 한다.",
+     "choices": [
+      {
+       "label": "조용히 내려다본다",
+       "txt": "15세기 초에 지어 18세기 중반까지. 기숙사 관악사가 생긴 건 그보다 한참 뒤다.",
+       "fx": {
+        "xp": 20
+       },
+       "memo": "연주봉 아래 관악사 터를 조용히 내려다봤다."
+      },
+      {
+       "label": "기숙사 단톡에 사진을 올린다",
+       "txt": "'원조 관악사 찾음.' 답장이 쏟아진다. '거기도 언덕이야?' 그렇다. 훨씬 더.",
+       "fx": {
+        "st": 8
+       },
+       "memo": "기숙사 단톡에 '원조 관악사' 사진을 올렸다."
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "xp": 120,
+    "title": "원조 관악사 탐방객",
+    "badge": [
+     "lg_sf2_gwanaksa",
+     "두 관악사를 아는 사람"
+    ],
+    "memory": {
+     "t": "두 개의 관악사",
+     "txt": "기숙사 관악사와, 연주봉 아래 수백 년 된 관악사 터."
+    }
+   },
+   "en": {
+    "name": "The Two Gwanaksas",
+    "teaser": "Everyone calls the dorms 'Gwanaksa'. But there used to be a real Gwanaksa temple near the top of Gwanaksan.",
+    "lore": "Students shorten the Gwanak Residence Halls to 'Gwanaksa'. But a temple with the same name once stood on Gwanaksan. On the Gwacheon side, in a valley about 200 m southeast of Yeonjubong peak, lies the site of Gwanaksa temple. Excavations suggest it was built in the early 15th century, lasted until the mid 18th century and was abandoned after natural disasters such as landslides. It was designated a Gyeonggi Province monument in 2003, and a few buildings were restored between 2016 and 2018. One is where students sleep, the other is where people stayed centuries ago. Same name, different story.",
+    "src": "Academy of Korean Studies heritage wiki 'Gwacheon Gwanaksa Temple Site' (location, dates, Gyeonggi Monument No. 190, 2016 to 2018 restoration), Namuwiki 'Gwanaksa' (topic only). The dorm senior is made up.",
+    "steps": [
+     {
+      "title": "Dorm lounge",
+      "txt": "In the dorm lounge a senior says, \"You know our Gwanaksa? There's a temple site with the exact same name up the mountain. Right below Yeonjudae.\" Could that be true?"
+     },
+     {
+      "title": "The valley below Yeonjubong",
+      "txt": "From the peak, look down into the valley to the southeast and you'll see an old temple site on stone terraces. Stone walls built on a steep slope to make flat ground, a classic mountain temple layout.",
+      "choices": [
+       {
+        "label": "Look down quietly",
+        "txt": "Built in the early 15th century, lasting until the mid 18th. The dorm Gwanaksa came much, much later.",
+        "memo": "You quietly looked down at the Gwanaksa temple site below Yeonjubong."
+       },
+       {
+        "label": "Post a photo to the dorm group chat",
+        "txt": "'Found the original Gwanaksa.' Replies pour in. 'Is that one on a hill too?' Yes. Much more so.",
+        "memo": "You posted an 'original Gwanaksa' photo to the dorm chat."
+       }
+      ]
+     }
+    ],
+    "reward": {
+     "title": "Original Gwanaksa Explorer",
+     "badge": [
+      "lg_sf2_gwanaksa",
+      "Knows Both Gwanaksas"
+     ],
+     "memory": {
+      "t": "The Two Gwanaksas",
+      "txt": "The dorm Gwanaksa, and the centuries-old Gwanaksa temple site below Yeonjubong."
+     }
+    }
+   }
+  }
+ ],
+ "eggs": [
+  {
+   "id": "egg_sf2_gaehak",
+   "name": "개학과 개교",
+   "at": {
+    "key": "ADMIN",
+    "r": 40
+   },
+   "code": "gaehak",
+   "hint": "행정관 앞에서, 학교가 처음 '배우기 시작한' 날을 뜻하는 낱말을 로마자로.",
+   "txt": "서울대 연혁은 1895년에서 시작한다. 그해 법관양성소와 한성사범학교가 세워졌다. 국립서울대학교로 문을 연 것은 1946년 10월 15일. 그래서 1895년은 '개학', 1946년은 '개교'라고 나눠 부른다.",
+   "fx": {
+    "xp": 25,
+    "title": "연혁 읽는 사람"
+   },
+   "en": {
+    "name": "Opening of Classes, Opening of the School",
+    "hint": "In front of the Administration Building, type in romanized Korean the word for the day the school first 'began teaching'.",
+    "txt": "SNU's timeline starts in 1895, when the Legal Training School and Hansung Normal School were founded. Seoul National University itself opened on October 15, 1946. So 1895 is called the 'opening of classes' (gaehak) and 1946 the 'opening of the school' (gaegyo).",
+    "fx": {
+     "title": "Timeline Reader"
+    }
+   }
+  },
+  {
+   "id": "egg_sf2_hwasaengji",
+   "name": "화생지 건물",
+   "at": {
+    "dong": "500",
+    "r": 30
+   },
+   "stay": 20,
+   "hint": "화학, 생명, 지구가 한 지붕 밑에 사는 자연대 건물 앞에서 잠깐 쉬어 보자.",
+   "txt": "자연대 학생들은 500동 일대를 '화생지 건물'이라고도 부른다. 화학부, 생명과학부, 지구환경과학부가 같이 쓰기 때문이다. 물리천문학부는 줄여서 '물천'. 줄임말만 들어도 어느 건물로 가야 할지 안다.",
+   "fx": {
+    "xp": 20
+   },
+   "en": {
+    "name": "The Hwa-Saeng-Ji Building",
+    "hint": "Rest a moment outside the Natural Sciences building where chemistry, life science and earth science share a roof.",
+    "txt": "Natural Sciences students also call the Bldg 500 area the 'Hwa-Saeng-Ji building', since Chemistry, Biological Sciences and Earth and Environmental Sciences share it. Physics and Astronomy gets shortened to 'Mulcheon'. Hear the nickname and you know which building to head for."
+   }
+  }
+ ],
+ "events": [
+  {
+   "id": "ev_sf2_starnight",
+   "t": "천문대 공개 관측의 밤",
+   "b": "46동 천문대 앞에 줄이 섰다. 오늘은 공개 관측회. 1983년에는 한 해 한 번, 1998년부터는 달마다 열리다가 요즘은 한 해 여섯 번 열린다.",
+   "when": {
+    "night": true,
+    "chance": 0.2
+   },
+   "ch": [
+    {
+     "label": "줄을 선다",
+     "out": [
+      {
+       "p": 0.6,
+       "txt": "구름 사이로 달 표면의 구덩이가 또렷하게 보였다. 줄 선 사람들이 동시에 '와' 했다.",
+       "fx": {
+        "xp": 20,
+        "st": 5
+       }
+      },
+      {
+       "p": 0.4,
+       "txt": "구름이 짙어 오늘은 별 대신 망원경 설명만 들었다. 다음 관측회 날짜를 적어 뒀다.",
+       "fx": {
+        "xp": 10
+       }
+      }
+     ]
+    },
+    {
+     "label": "멀리서 하늘만 본다",
+     "out": [
+      {
+       "p": 1,
+       "txt": "캠퍼스 위쪽은 불빛이 적어 별이 몇 개 더 보인다.",
+       "fx": {
+        "st": 5
+       }
+      }
+     ]
+    }
+   ],
+   "en": {
+    "t": "Observatory Open Night",
+    "b": "A line has formed outside the Bldg 46 observatory. Tonight is a public viewing. In 1983 it was held once a year, from 1998 every month, and these days six times a year.",
+    "ch": [
+     {
+      "label": "Get in line",
+      "out": [
+       {
+        "txt": "Through a gap in the clouds the craters on the Moon look sharp. Everyone in line says 'whoa' at once."
+       },
+       {
+        "txt": "Too cloudy tonight, so you only got the telescope talk. You wrote down the next date."
+       }
+      ]
+     },
+     {
+      "label": "Just look up from afar",
+      "out": [
+       {
+        "txt": "The upper campus has fewer lights, so you can see a few more stars."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "ev_sf2_fieldbio",
+   "t": "생명과학 야외실습 출발",
+   "b": "생명과학부 야외실습 버스가 출발 준비 중이다. 채집통, 표본 상자, 두꺼운 분류 도감. 예전엔 학부생, 대학원생, 교수가 다 같이 가는 채집 여행이었다는데 요즘은 수강생만 간다.",
+   "when": {
+    "real": {
+     "m": [
+      5,
+      6
+     ]
+    }
+   },
+   "ch": [
+    {
+     "label": "표본 상자를 실어 준다",
+     "out": [
+      {
+       "p": 1,
+       "txt": "상자 다섯 개를 실었다. 조교가 고맙다며 관악산에서 본 새 이름 세 개를 알려 줬다.",
+       "fx": {
+        "rep": 1,
+        "xp": 10
+       }
+      }
+     ]
+    },
+    {
+     "label": "무엇을 채집하는지 묻는다",
+     "out": [
+      {
+       "p": 1,
+       "txt": "\"곤충, 식물, 그리고 보고서 쓸 체력이요.\" 마지막이 제일 어렵다고 한다.",
+       "fx": {
+        "xp": 15
+       }
+      }
+     ]
+    }
+   ],
+   "en": {
+    "t": "Biology Field Trip Departs",
+    "b": "The Biological Sciences field course bus is getting ready to leave. Collection jars, specimen boxes, a thick field guide. It used to be a collecting trip for undergrads, grad students and professors together, but now only students taking the course go.",
+    "ch": [
+     {
+      "label": "Help load the specimen boxes",
+      "out": [
+       {
+        "txt": "You load five boxes. The TA thanks you and tells you the names of three birds seen on Gwanaksan."
+       }
+      ]
+     },
+     {
+      "label": "Ask what they're collecting",
+      "out": [
+       {
+        "txt": "\"Insects, plants, and the stamina to write the report.\" The last one is the hardest, apparently."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "ev_sf2_dragon",
+   "t": "청룡열차",
+   "b": "셔틀이 고갯길을 휙 내려갈 때마다 뒷자리 선배가 '청룡열차 출발!' 하고 외친다. 옛날 셔틀이 언덕을 오르내리던 모습에서 나온 별명이라고 한다.",
+   "ch": [
+    {
+     "label": "손잡이를 꽉 잡는다",
+     "out": [
+      {
+       "p": 1,
+       "txt": "내리막에서 몸이 살짝 뜬다. 이래서 청룡열차구나.",
+       "fx": {
+        "st": 5
+       }
+      }
+     ]
+    },
+    {
+     "label": "같이 외친다",
+     "out": [
+      {
+       "p": 0.5,
+       "txt": "버스 안 절반이 따라 외쳤다. 기사님이 웃으며 속도를 줄였다.",
+       "fx": {
+        "rep": 1
+       }
+      },
+      {
+       "p": 0.5,
+       "txt": "혼자만 외쳤다. 앞자리 새내기가 돌아봤다. 그래도 전통은 지켰다.",
+       "fx": {
+        "xp": 10
+       }
+      }
+     ]
+    }
+   ],
+   "en": {
+    "t": "The Blue Dragon Coaster",
+    "b": "Every time the shuttle swoops down the hill, a senior in the back yells 'Blue Dragon Coaster, departing!' The nickname comes from the old shuttles climbing and diving over the campus hills, after the famous roller coaster.",
+    "ch": [
+     {
+      "label": "Grab the handle tight",
+      "out": [
+       {
+        "txt": "On the downhill you float a little. So that's why."
+       }
+      ]
+     },
+     {
+      "label": "Yell along",
+      "out": [
+       {
+        "txt": "Half the bus yells along. The driver laughs and slows down."
+       },
+       {
+        "txt": "Only you yelled. A freshman up front turns around. Still, tradition kept."
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "chatter": [
+  {
+   "when": {},
+   "lines": [
+    "자연대 사람들은 물리천문학부를 '물천'이라고 줄여 불러.",
+    "평창에도 서울대 캠퍼스가 있대. 소가 사는 데.",
+    "학부대학이 2025년에 생겼대.",
+    "간호대가 관악으로 온대. 목표가 2030년 9월이래.",
+    "기숙사 이름이 산 위 옛 절 이름이랑 같다는 거 알아?",
+    "학관 앞 가판대에 이번 주 신문 나왔더라.",
+    "경영대는 반이 넷이래. 패길한백."
+   ],
+   "en": {
+    "lines": [
+     "Natural Sciences people shorten Physics and Astronomy to 'Mulcheon'.",
+     "SNU has a campus in Pyeongchang too. Where the cows live.",
+     "The Faculty of Liberal Education was founded in 2025.",
+     "Nursing is moving to Gwanak. September 2030 is the target.",
+     "Did you know the dorm shares its name with an old temple up the mountain?",
+     "This week's paper is out at the stand by the Student Center.",
+     "The business school has four groups. Pae-Gil-Han-Baek."
+    ]
+   }
+  },
+  {
+   "when": {
+    "real": {
+     "m": [
+      5,
+      6
+     ]
+    }
+   },
+   "lines": [
+    "생명과학부 야외실습 철이다. 채집통 든 사람이 보이면 그쪽이야."
+   ],
+   "en": {
+    "lines": [
+     "It's biology field course season. If you see someone with a collection jar, that's them."
+    ]
+   }
+  }
+ ]
+}

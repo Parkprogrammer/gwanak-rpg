@@ -8109,3 +8109,20 @@ I18N.add({
 "남은 834원을 동전으로 뽑아 줬다.":"It paid out your last 834 won in coins.",
 "막차":"Last bus"
 });
+
+/* 관악 상식 더하기 snufacts-2 (snu-facts.js sf2_ 문제) */
+I18N.add({
+"서울대 학내 신문 『대학신문』이 처음 나온 해는?": "In what year did SNU's campus paper, the Dae-hak Shinmun, first come out?",
+"1952년": "1952",
+"1908년": "1908",
+"1946년": "1946",
+"1975년": "1975",
+"한국전쟁 중이던 1952년. 학교가 피란지에 있던 시절이다.": "In 1952, during the Korean War, when the university had taken refuge away from Seoul.",
+"연건캠퍼스 옛 대한의원 시계탑의 기계식 탑시계가 설치된 해는?": "In what year was the mechanical clock installed in the old Daehan Hospital tower on the Yeongeon Campus?",
+"1908년. 건물은 사적이고 지금은 서울대병원 의학박물관이다.": "1908. The building is a historic site and now the SNU Hospital Medical Museum.",
+"간호대학이 관악캠퍼스로 옮겨 오는 목표 시기는?": "When is the College of Nursing aiming to move to the Gwanak campus?",
+"2030년 9월": "September 2030",
+"2026년 3월": "March 2026",
+"2040년 3월": "March 2040",
+"2025년 10월에 첫 삽을 떴고, 목표는 2030년 9월이다.": "Ground broke in October 2025, and the target is September 2030."
+});

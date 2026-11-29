@@ -62,10 +62,10 @@ function scanJS(src, file, out, pairsOut) {
       if (c === "\n") line++; s += c; i++; }
     return s; }
   function emit(s, l) {
-    if (!HANGUL.test(s)) return;
-    // I18N.L("ko","en") 짝: 토큰 L ( "ko" , 지금
+    // I18N.L("ko","en") 짝: 토큰 L ( "ko" , 지금 (영어 쪽에는 한글이 없으므로 한글 검사보다 먼저 본다)
     const tk = toks.slice(-4);
     if (tk.length === 4 && tk[0].v === "L" && tk[1].v === "(" && tk[2].t === "str" && tk[3].v === ",") { pairsOut[tk[2].s] = s; return; }
+    if (!HANGUL.test(s)) return;
     const t2 = toks.slice(-2).map(t => t.v).join(" ");
     const isConsole = t2 === "Error (" || toks.some((t, j) => t.v === "console" || (t.v === "warn" || t.v === "error") && toks[j - 1] && toks[j - 1].v === ".");
     out.push({ s, line: l, file, console: isConsole });

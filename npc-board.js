@@ -1,10 +1,10 @@
 // npc-board.js — 가상 커뮤니티 '관악당' 베스트 글과 댓글
 // 대학 커뮤니티(스누라이프, 에브리타임 등)에서 공개적으로 자주 회자되는 '주제'만 참고해 새로 쓴 글이다.
-// 실제 게시물의 문장을 옮기지 않았고, 실존 인물·개인 정보·특정 가능한 사람은 넣지 않았다.
+// 실제 게시물의 문장을 옮기지 않았고, 실존 인물, 개인 정보, 특정 가능한 사람은 넣지 않았다.
 // tags: 어떤 상황에서 뜨는지(exam, fest, fair, open, rain, food, lunch, night, morning, shuttle, hill, lib, cat, dorm, grad, prof, fresh, senior, club, love, reg, smash,
 //        cold, cherry, mid, green, hot, weekend, holiday, end, bday)
 // MIND_BOARD_LIVE: 멀티 접속 중 게임 속 활동(공동 보스, 번개 모임, 입학, 순위)을 소재로 npc-mind.js가 즉석에서 만드는 글의 틀.
-//   {name}은 플레이어가 지은 게임 닉네임. 칭찬·환영·응원만 쓰고 놀리지 않는다.
+//   {name}은 플레이어가 지은 게임 닉네임. 칭찬, 환영, 응원만 쓰고 놀리지 않는다.
 window.MIND_BOARD=[
  {t:"서울대입구역에서 내리면 서울대 입구라고 생각한 새내기 손. 저는 거기서 30분 걸었습니다",tags:["open","fresh","shuttle"],c:["역 이름이 제일 큰 사기임","낙성대역도 낙성대 안 나옴","그 30분이 관악의 첫 수업"]},
  {t:"공대 가는 오르막 이름 지어주실 분. 후보: 통곡의 언덕, 종아리 수확장, 학점보다 높은 경사",tags:["hill","fresh","morning"],c:["종아리 수확장 ㅋㅋㅋ 채택","올라가면 공대생, 내려오면 사람","셔틀은 귀족만 타는 거임"]},

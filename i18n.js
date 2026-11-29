@@ -1,9 +1,9 @@
 /* 언어 전환 (i18n.js): 화면 오른쪽 아래 버튼으로 한국어/English를 바꾼다.
    본체와 모듈 코드는 그대로 두고, 화면에 나오는 글자를 사전(i18n-en.js)으로 바꿔 끼운다.
-   - DOM 글자와 title·aria-label·placeholder: MutationObserver로 생길 때마다 번역
+   - DOM 글자와 title, aria-label, placeholder: MutationObserver로 생길 때마다 번역
    - 캔버스 글자(이름표, 지도 라벨): CanvasRenderingContext2D.fillText/strokeText/measureText 감싸기
    - alert/confirm/prompt, 문서 제목
-   사전 찾는 순서: 통째로 → 숫자를 {#}로 바꾼 틀 → " · ", " | ", " / ", 줄바꿈으로 나눈 조각별. 사전에 없으면 한국어 그대로 둔다.
+   사전 찾는 순서: 통째로 → 숫자를 {#}로 바꾼 틀 → ", ", " | ", " / ", 줄바꿈으로 나눈 조각별. 사전에 없으면 한국어 그대로 둔다.
    언어는 ?lang=en|ko 또는 localStorage 'gwanak-lang'. 바꾸면 새로고침한다(모듈들이 처음에 글자를 만들어 두기 때문).
    외부 API: window.I18N = {lang, set(l), t(s)} */
 (function(){
@@ -76,10 +76,10 @@ function core(c){
   var pm=c.match(/^([^가-힣A-Za-z0-9"'“‘(\[「]+)([\s\S]+)$/);
   if(pm&&H.test(pm[2])){var x=core(pm[2]);if(x!==pm[2])return pm[1]+x;}
   var best=c,bh=hangulCount(c);
-  var parts=c.split(/(\n|\s+·\s+|\s*\|\s*|\s+\/\s+)/);
+  var parts=c.split(/(\n|\s+, \s+|\s*\|\s*|\s+\/\s+)/);
   if(parts.length>1){var pr=parts.map(function(p,i){if(i%2)return p;var t=p.trim();if(!t||!H.test(t))return p;return p.replace(t,core(t));}).join("");var ph=hangulCount(pr);if(ph<bh){best=pr;bh=ph;}}
   if(bh>0){var q=pat(c);if(q!=null){var qh=hangulCount(q);if(qh<bh){best=q;bh=qh;}}}
-  // 조립된 문장 보조: 쉼표 목록, 앞쪽 시간·숫자, 뒤쪽 괄호를 떼어 따로 번역 (강좌명 목록 등)
+  // 조립된 문장 보조: 쉼표 목록, 앞쪽 시간, 숫자, 뒤쪽 괄호를 떼어 따로 번역 (강좌명 목록 등)
   if(bh>0&&c.length<600){
     var alt=[];
     var cs=c.split(/(,\s+)/);if(cs.length>1)alt.push(cs.map(function(p,i){return i%2?p:core(p);}).join(""));

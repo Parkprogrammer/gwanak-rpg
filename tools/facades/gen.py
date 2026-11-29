@@ -2,9 +2,9 @@
 """관악 RPG 건물 외벽 텍스처 생성기 (외벽 텍스처 스레드, 2026-11-29)
 
 한 장 = 가로 12m(창 칸 2개, 칸 6m) x 세로 2개 층(층고 3.8m = 7.6m), 위가 위층.
-모든 요소는 주기 경계(가로·세로 모두 이음매 없음)로 그린다: 노이즈는 FFT 주기 노이즈, 블러도 FFT(wrap).
-출력: <key>.jpg(알베도: AO·빗물 자국·얼룩을 구움), <key>_n.jpg(노멀맵, OpenGL 방식 +Y 위), 창 사각형 목록.
-사진 기반(70·84)은 CC0 사진에서 정면 패치를 잘라 조명을 평탄화하고 줄눈 단위로 반복시킨다.
+모든 요소는 주기 경계(가로, 세로 모두 이음매 없음)로 그린다: 노이즈는 FFT 주기 노이즈, 블러도 FFT(wrap).
+출력: <key>.jpg(알베도: AO, 빗물 자국, 얼룩을 구움), <key>_n.jpg(노멀맵, OpenGL 방식 +Y 위), 창 사각형 목록.
+사진 기반(70, 84)은 CC0 사진에서 정면 패치를 잘라 조명을 평탄화하고 줄눈 단위로 반복시킨다.
 사용: python3 gen.py OUTDIR [PHOTODIR]
 """
 import sys, json, math
@@ -64,7 +64,7 @@ class Tile:
         return np.stack([np.real(np.fft.ifft2(np.fft.fft2(a[..., c]) * g)) for c in range(a.shape[2])], -1)
 
     def rect(self, x0, y0, x1, y1):
-        """m 단위 사각형 → 주기 마스크(가로·세로 wrap)."""
+        """m 단위 사각형 → 주기 마스크(가로, 세로 wrap)."""
         X0, X1, Y0, Y1 = self.px(x0), self.px(x1), self.px(y0), self.px(y1)
         m = np.zeros((self.H, self.W), bool)
         xs = np.arange(X0, X1) % self.W
@@ -109,11 +109,11 @@ class Tile:
     def finish(self, key, ao=0.55, streak=0.18, grime=0.08, normal_size=None, q=78, grime_col=(0.25, 0.23, 0.2), extra_lin=None):
         H, W = self.H, self.W
         h = self.hgt
-        # AO: 주변보다 낮은 곳(창 안·줄눈·핀 사이)을 어둡게
+        # AO: 주변보다 낮은 곳(창 안, 줄눈, 핀 사이)을 어둡게
         hb = self.blur(h, self.s * 0.35)
         cav = np.clip(hb - h, 0, None)
         aoF = 1 - np.clip(cav * ao * 4.0, 0, 0.55)
-        # 위가 튀어나온 곳 바로 아래 그늘(처마·슬래브 아래)
+        # 위가 튀어나온 곳 바로 아래 그늘(처마, 슬래브 아래)
         dh = np.roll(h, 2, 0) - h
         shade = self.blur(np.clip(dh, 0, None), self.s * 0.12)
         aoF *= 1 - np.clip(shade * 2.2, 0, 0.35)
@@ -231,7 +231,7 @@ def reg(key, **meta):
 @reg("60", W=1024, wall="#bfc1c1", roof="flat", glass=False, floors=5, status="확인",
      note="흰 노출콘크리트 격자 차양: 층마다 두꺼운 슬래브 띠 + 1.5m 간격 세로 핀, 칸 안은 그늘진 짙은 유리. 1층은 들인 유리벽+검은 화강석 기둥(건물 스레드 recess). 측면 끝벽은 적갈색 벽돌.",
      src=["https://commons.wikimedia.org/wiki/File:The_61st_Seoul_National_University_student_council_%22Neil%22_is_conducting_a_press_conference_against_the_appointment_of_Cho_Kuk,_the_nominee_for_justice_minister_(1).jpg",
-          "참고만: 서울대 홍보팀 'SNU History in Photos 2018' 2015 항공사진(재사용 불가, 형태·색 판독에만 사용)"],
+          "참고만: 서울대 홍보팀 'SNU History in Photos 2018' 2015 항공사진(재사용 불가, 형태, 색 판독에만 사용)"],
      license="절차 생성(사진 픽셀 미사용). 참고 사진: 고려, CC BY 4.0")
 def f60(t):
     concrete(t, "#c4c6c5", var=0.05, panel=(1.5, 0.95), ties=False)
@@ -252,7 +252,7 @@ def f60(t):
 @reg("62", W=1024, wall="#b7b2a7", roof="flat", glass=False, floors=None, status="확인",
      note="회베이지 노출콘크리트, 층마다 굵은 수평 띠(스팬드럴)와 1.5m 간격 기둥 사이의 네모 창. 1층은 깊은 열주 회랑(건물 스레드 recess). 층수는 사진상 지상 5~6층으로 보이나 OSM 8층 유지(미확정).",
      src=["https://commons.wikimedia.org/wiki/File:SNU_library_night.jpg",
-          "참고만: 서울대 홍보팀 'SNU History in Photos 2018' 2015 항공사진(재사용 불가, 형태·색 판독에만 사용)"],
+          "참고만: 서울대 홍보팀 'SNU History in Photos 2018' 2015 항공사진(재사용 불가, 형태, 색 판독에만 사용)"],
      license="절차 생성(사진 픽셀 미사용). 참고 사진: JeongAhn, Public domain")
 def f62(t):
     concrete(t, "#b9b4a8", var=0.07, panel=(1.5, 0.95))
@@ -267,7 +267,7 @@ def f62(t):
 
 
 @reg("62-1", W=1024, wall="#b5a684", roof="flat", glass=False, floors=8, status="확인",
-     note="샴페인색 아노다이징 패널(16도 기울인 사다리꼴 모듈) + 스틸 커튼월, 좁고 긴 세로 창이 칸마다 엇갈림. 지상 8층, 아래 2층은 들인 유리층·어두운 석재.",
+     note="샴페인색 아노다이징 패널(16도 기울인 사다리꼴 모듈) + 스틸 커튼월, 좁고 긴 세로 창이 칸마다 엇갈림. 지상 8층, 아래 2층은 들인 유리층, 어두운 석재.",
      src=["https://commons.wikimedia.org/wiki/File:%EA%B0%80%EC%9D%84%EC%9D%98_%EA%B4%80%EC%A0%95%EB%8F%84%EC%84%9C%EA%B4%80.jpeg",
           "https://commons.wikimedia.org/wiki/File:SNU_library_with_Snow.jpg",
           "https://newsroom.posco.com/kr/ (포스코 뉴스룸 '스틸로 만들어낸 반짝이는 도서관, 서울대학교 관정도서관': 이노빌트 스틸커튼월+아노다이징 패널, 16도, 사다리꼴 모듈, 지상 8층)"],
@@ -328,7 +328,7 @@ def f54(t):
 
 
 @reg("gwanaksa", W=512, wall="#bf9f82", roof="flat", glass=False, floors=None, status="확인",
-     note="관악사(2010년 리모델링 단지) 황갈색 벽돌 + 흰 창틀 작은 창(1.2x1.3m, 2단 미닫이+아래 환기창), 일부 칸 사이 갈색 패널. 사진으로 900·901·905동 확인. 층수: 사진상 901은 9층 안팎(미확정이라 floors 생략).",
+     note="관악사(2010년 리모델링 단지) 황갈색 벽돌 + 흰 창틀 작은 창(1.2x1.3m, 2단 미닫이+아래 환기창), 일부 칸 사이 갈색 패널. 사진으로 900, 901, 905동 확인. 층수: 사진상 901은 9층 안팎(미확정이라 floors 생략).",
      src=["https://commons.wikimedia.org/wiki/File:%EA%B4%80%EC%95%85%EC%82%AC_%EC%A0%84%EA%B2%BD.jpg",
           "https://commons.wikimedia.org/wiki/File:Newgwanaskacomplete.JPG"],
      license="절차 생성(사진 픽셀 미사용). 참고 사진: Snudormcomp, CC BY-SA 3.0 / Public domain")
@@ -387,7 +387,7 @@ def photo_tile(t, path, box, ncols, nrows, flat_sigma=60):
 
 
 def grain(t, path, box, patch_w_m, amt):
-    """사진 패치의 고운 결(고역 통과)만 뽑아 절차 판 위에 곱한다(줄눈·얼룩 위치는 절차 기준)."""
+    """사진 패치의 고운 결(고역 통과)만 뽑아 절차 판 위에 곱한다(줄눈, 얼룩 위치는 절차 기준)."""
     im = Image.open(path).convert("L").crop(box)
     w_px = int(round(patch_w_m * t.s)); h_px = int(round(w_px * im.size[1] / im.size[0]))
     a = np.asarray(im.resize((w_px, h_px), Image.LANCZOS)).astype(float) / 255
@@ -410,7 +410,7 @@ def place_photo(t, patch, pw_m, ph_m, ncols, nrows):
 @reg("84", W=512, grime=0.03, wall="#c1bbb1", roof="flat", glass=False, floors=None, status="확인",
      note="근대법학교육 100주년 기념관(1995): 베이지 화강석 판(약 0.7x0.5m) 격자, 위층 창 거의 없음, 곡면 벽, 1층 일부 유리.",
      src=["https://commons.wikimedia.org/wiki/File:Memorial_Hall_for_Centennial_of_Modern_Legal_Education_in_Korea.jpg"],
-     license="사진 기반(CC0, EllalineSeoul): 정면 패치 잘라 조명 평탄화·반복. CC0라 표시 의무 없음(출처는 기록)")
+     license="사진 기반(CC0, EllalineSeoul): 정면 패치 잘라 조명 평탄화, 반복. CC0라 표시 의무 없음(출처는 기록)")
 def f84(t):
     stone_panels(t, "#c4beb4", 0.6, 0.365, var=0.035, joint=0.014)
     grain(t, f"{PHOTO}/memorial84.jpg", (160, 300, 310, 530), 3.0, 0.3)

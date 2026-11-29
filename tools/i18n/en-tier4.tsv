@@ -40,7 +40,7 @@
 40	Scooter tidying
 41	Ride a shared scooter (₩{#})
 42	🛴 Shared scooter
-43	₩{2} per {1} min · Helmet required (it says)
+43	₩{2} per {1} min, Helmet required (it says)
 44	₩{2} per {1} min
 45	Helmet required (it says)
 46	Gwanak's hills are brutal even for scooters.
@@ -126,7 +126,7 @@
 128	⛰ Gwanaksan trail
 129	To Yeonjudae ({#} m)
 130	The hill behind campus is Gwanaksan itself. At the summit, Yeonjudae, a hermitage sits on a cliff.
-131	About {#} hr round trip · Stamina −{#}
+131	About {#} hr round trip, Stamina −{#}
 132	About {#} hr round trip
 133	Stamina −{#}
 134	Go to the summit
@@ -266,7 +266,7 @@
 268	Skill learned:
 269	(focus
 270	🌳 Skill tree
-271	· {#} points per level up
+271, {#} points per level up
 272	Active skills cost focus in battle.
 273	Assignment paper
 274	Coffee beans
@@ -312,18 +312,18 @@
 314	@{s}님이 누군가의 파티에 합류	{s} joined someone's party
 315	👥 Companions
 316	Max
-317	@명 · 친해진 사람(친밀도 {#} 이상)에게 말을 걸어 데려갈 수 있어요	· talk to someone you're close with (closeness {#}+) to bring them along
+317	@명, 친해진 사람(친밀도 {#} 이상)에게 말을 걸어 데려갈 수 있어요, talk to someone you're close with (closeness {#}+) to bring them along
 318	Talk to someone you're close with (closeness {#}+) to bring them along
 319	No companions yet.
-320	) · bond
+320	), bond
 321	Bond
 322	Battle skill:
-323	· click to send away
+323, click to send away
 324	to
 325	(critical)
 326	Battle
 327	Turn
-328	Me · HP
+328	Me, HP
 329	Focus
 330	Stunned
 331	Weakened
@@ -381,14 +381,14 @@
 383	🛋️ Break room
 384	❓ Suspicious room
 385	🕳️ Bldg {#} basement
-386	· pick a door
+386, pick a door
 387	Machine noises from the end of the hallway.
 388	One fluorescent light flickers.
 389	Cables snake across the floor.
 390	A note someone left: "No entry to the server room after {#} p.m."
 391	@{#}번 문:	Door {#}:
 392	Escape (keep what you've found so far)
-393	· GwanakPay
+393, GwanakPay
 394	To the next floor
 395	A couch and instant coffee someone left behind. Stamina +{#}
 396	Abandoned vending machine
@@ -419,7 +419,7 @@
 421	Escape
 422	Reached
 423	Materials gained:
-424	· XP
+424, XP
 425	Spoils:
 426	Outside
 427	This isn't a Gwanak RPG save file
@@ -460,7 +460,7 @@
 462	Export to file
 463	Import from file
 464	Export current state
-465	XP · skill points
+465	XP, skill points
 466	Skill points
 467	Record
 468	wins
@@ -476,8 +476,8 @@
 478	🕳️ Explore the underground lab (dungeon)
 479	▶ Continue:
 480	💾 Save slots
-481	Skills · companions · materials
-482	· Companions
+481	Skills, companions, materials
+482, Companions
 483	No skills learned
 484	Drive the shuttle, pick up passengers at stops, wait for runners (popularity +)
 485	Passengers carried
@@ -581,7 +581,7 @@
 583	Joined the Lawn Plaza festival
 584	Fully geared
 585	All {#} gear slots
-586	earned · choose a title for your name tag
+586	earned, choose a title for your name tag
 587	earned
 588	Choose a title for your name tag
 589	Remove title
@@ -628,7 +628,7 @@
 632	Round trips
 633	Doors are already open. Waiting to depart
 634	Passengers
-635	boarded · total
+635	boarded, total
 636	boarded
 637	Total
 638	Student running for it
@@ -671,19 +671,19 @@
 675	Territory candidates
 676	🚌 Driver's seat
 677	Campus shuttle no. {#}
-678	· stops
+678, stops
 679	Stops
-680	· missed
+680, missed
 681	stops
 682	Missed
-683	· round trips
+683, round trips
 684	Keep driving
 685	End service and clock out (next day {#}:{#})
 686	Territory
 687	Territory marked:
-688	· passengers boarding
+688, passengers boarding
 689	Open doors
-690	Driving the shuttle · E for driver's seat menu
+690	Driving the shuttle, E for driver's seat menu
 691	Driving the shuttle
 692	E for driver's seat menu
 693	@{s}에 영역 표시	Mark territory at {s}
@@ -696,6 +696,6 @@
 700	Joined the co-op! {#}% off co-op goods, plus a free student planner
 701	Promotion:
 702	@'{s}'(으)로 올라섰습니다	Promoted to '{s}'
-703	Rank · titles
+703	Rank, titles
 704	Rank
-705	· Achievement titles
+705, Achievement titles

@@ -1,25 +1,25 @@
 /* 핵심 재미 고리 (core-loop.js) — window.CoreLoop
-   "왜 이 게임을 하는가"를 한곳에 모은다. 새 콘텐츠를 많이 만들기보다, 이미 있는 시스템(빛알·탐험·여행·전설·동아리·생활·목표·멀티)을
-   하루·한 주·한 학기 고리로 엮고, 보상은 돈·경험치 대신 수집·꾸미기·칭호·이야기로 준다. 설계 문서: project/docs/core-loop.md
+   "왜 이 게임을 하는가"를 한곳에 모은다. 새 콘텐츠를 많이 만들기보다, 이미 있는 시스템(빛알, 탐험, 여행, 전설, 동아리, 생활, 목표, 멀티)을
+   하루, 한 주, 한 학기 고리로 엮고, 보상은 돈, 경험치 대신 수집, 꾸미기, 칭호, 이야기로 준다. 설계 문서: project/docs/core-loop.md
 
    ── 하는 일 ──
-   · 첫걸음(온보딩): 처음 온 사람에게 '관악에 온 이유'(성장·탐험·사람·이야기)를 묻고, 첫 목표 4개를 QuestNav 추적기에 올린다.
-     1) 정문 해태 석상까지(자동 이동 G·▶ 안내, 첫 보상 1분 안) 2) E로 말 걸기 3) 고른 이유에 맞는 곳(셔틀·학식·학관·자하연, 킥보드 B 안내)
-     4) 📅 오늘 카드 열기. 화면 위쪽 가운데 작은 띠로만 안내하고, 이미 하던 사람·자동 테스트(webdriver)는 건너뛴다(?core=1이면 켬).
-   · 매일: 출석(실제 한국 날짜, 끊겨도 '휴강 쿠폰'으로 메우고, 모자라면 연속 기록을 절반만 깎는다), '오늘의 관악' 카드
-     (날씨·학식·오늘의 사건·공동 보스/번개 모임 시각·친구 소식), 오늘의 목표 3개(여러 시스템에서 날짜 시드로 뽑음),
+, 첫걸음(온보딩): 처음 온 사람에게 '관악에 온 이유'(성장, 탐험, 사람, 이야기)를 묻고, 첫 목표 4개를 QuestNav 추적기에 올린다.
+     1) 정문 해태 석상까지(자동 이동 G, ▶ 안내, 첫 보상 1분 안) 2) E로 말 걸기 3) 고른 이유에 맞는 곳(셔틀, 학식, 학관, 자하연, 킥보드 B 안내)
+     4) 📅 오늘 카드 열기. 화면 위쪽 가운데 작은 띠로만 안내하고, 이미 하던 사람, 자동 테스트(webdriver)는 건너뛴다(?core=1이면 켬).
+, 매일: 출석(실제 한국 날짜, 끊겨도 '휴강 쿠폰'으로 메우고, 모자라면 연속 기록을 절반만 깎는다), '오늘의 관악' 카드
+     (날씨, 학식, 오늘의 사건, 공동 보스/번개 모임 시각, 친구 소식), 오늘의 목표 3개(여러 시스템에서 날짜 시드로 뽑음),
      럭키 장소 🍀(추적기에 올림)와 숨은 물건 🎁(위치는 힌트만, 가까이 가면 줍는다).
-   · 학기 여정: 무료 시즌 패스. 여정 도장 ★ 6개마다 한 단계, 30단계. 단계 보상은 칭호·꾸미기 해금(Custom.UNLOCK에 '또는' 조건을 더함)·
-     킥보드 색·스티커·이야기 장. 학기는 실제 날짜(3~8월 봄, 9~2월 가을)로 바뀌고, 꾸미기 해금은 영구.
+, 학기 여정: 무료 시즌 패스. 여정 도장 ★ 6개마다 한 단계, 30단계. 단계 보상은 칭호, 꾸미기 해금(Custom.UNLOCK에 '또는' 조건을 더함), 
+     킥보드 색, 스티커, 이야기 장. 학기는 실제 날짜(3~8월 봄, 9~2월 가을)로 바뀌고, 꾸미기 해금은 영구.
      게임 속 학기 주간(RPGLife.semNow)마다 '주간 도전'(오늘의 목표 5개)이 하나씩.
-   · 이야기 '해태의 부탁' 10장: 관악산 불기운을 누르는 봉인(풍수사·해태 물길·시간의 조각·봉인의 고리·전설 '불의 산')을 잇는 메인 줄기.
+, 이야기 '해태의 부탁' 10장: 관악산 불기운을 누르는 봉인(풍수사, 해태 물길, 시간의 조각, 봉인의 고리, 전설 '불의 산')을 잇는 메인 줄기.
      장은 여정 단계로 열리고, 과제는 기존 시스템의 진행으로 끝난다. 다음 장 제목은 미리 보인다.
-   · 졸업 앨범: 도감·스탬프·전설·이스터에그·빛알·탐험·동아리·NPC 우정·칭호·목표 ★·밈·스티커 진행률을 한 화면에, 10/25/50/75/100% 보상.
-   · 기록: 연속 출석·최고 콤보·학기별 여정, 같은 채널 접속자(레벨순)와 최근 본 사람.
-   · 손맛: 경험치·돈이 늘 때 떠오르는 숫자, 레벨업·새 칭호·여정 단계 배너, 작은 폭죽, 콤보 표시. __uiPrefs.calm이면 움직임 없이 글자만.
+, 졸업 앨범: 도감, 스탬프, 전설, 이스터에그, 빛알, 탐험, 동아리, NPC 우정, 칭호, 목표 ★, 밈, 스티커 진행률을 한 화면에, 10/25/50/75/100% 보상.
+, 기록: 연속 출석, 최고 콤보, 학기별 여정, 같은 채널 접속자(레벨순)와 최근 본 사람.
+, 손맛: 경험치, 돈이 늘 때 떠오르는 숫자, 레벨업, 새 칭호, 여정 단계 배너, 작은 폭죽, 콤보 표시. __uiPrefs.calm이면 움직임 없이 글자만.
      값은 바꾸지 않고 보여 주기만 한다(balance.js 상한 그대로). 이 파일이 주는 경험치는 출석 때 Balance.grant("daily") 한 번뿐.
-   · 화면: 상태판 📅 버튼(휴대폰 빠른 줄에도), 게임 메뉴 '여정' 탭(menus.js TABS에 한 줄), body.ui-clean이면 띠·숫자 숨김.
-   · 저장: localStorage "gwanak-core-v1"(gwanak* 라서 멀티 서버 저장에도 실림) + RPGSave.register("core").
+, 화면: 상태판 📅 버튼(휴대폰 빠른 줄에도), 게임 메뉴 '여정' 탭(menus.js TABS에 한 줄), body.ui-clean이면 띠, 숫자 숨김.
+, 저장: localStorage "gwanak-core-v1"(gwanak* 라서 멀티 서버 저장에도 실림) + RPGSave.register("core").
    외부 API: window.CoreLoop = {S, open(tab), today(), journey(tab), album(), addPts(n,why), skip(), reset(), render(body,tab), counters()} */
 (function(){
 "use strict";
@@ -77,7 +77,7 @@ const SU=()=>T(()=>bc(G.SU),null),JAHA=()=>T(()=>xz(cen(G.JAHA.p)),null),LIB=()=
 const dist=p=>p&&G?Math.hypot(G.P.x-p.x,G.P.z-p.z):1e9;
 const sumT=k=>T(()=>Object.values(__rpgz.t).reduce((a,t)=>a+(+t[k]||0),0),undefined);
 
-/* 하루 목표·첫걸음이 세는 값. 신분을 바꾸면 값이 튀므로 늘어난 만큼만 조금씩 더한다(아래 track) */
+/* 하루 목표, 첫걸음이 세는 값. 신분을 바꾸면 값이 튀므로 늘어난 만큼만 조금씩 더한다(아래 track) */
 function counters(){const o={};const put=(k,f)=>{const v=T(f,undefined);if(typeof v==="number"&&isFinite(v))o[k]=v;};
   put("beads",()=>Collect.got.size);put("cells",()=>Explore.cells.size);put("frag",fragN);put("hae",haeN);put("stamps",stampN);
   put("legStep",()=>Object.keys(Legends.S.done).length+Object.keys(Legends.S.step).length);
@@ -119,34 +119,34 @@ const TIERS={1:{stk:"sakura"},2:{title:"관악 입문생"},3:{story:2},4:{skin:"
  18:{skin:"night"},19:{story:7},20:{custom:"wings"},21:{title:"오늘도 출석"},22:{story:8},23:{skin:"cherry"},24:{custom:"crown"},25:{story:9},26:{title:"학기의 주인공"},
  27:{custom:"halo"},28:{stk:"cap"},29:{story:10},30:{title:"관악 개근왕",skin:"rainbow"}};
 const CUSTN={medal:"메달",cape:"망토",gradcap:"학사모",pethaetae:"어깨 위 해태",wings:"날개",crown:"왕관",halo:"천사 고리"};
-function rewardText(r){const a=[];if(r.title)a.push("칭호 「"+r.title+"」");if(r.custom)a.push("꾸미기 "+(CUSTN[r.custom]||r.custom));if(r.skin)a.push("킥보드 색 "+SKINS[r.skin][0]);if(r.stk){const s=STK.find(x=>x[0]===r.stk);a.push("스티커 "+(s?s[1]+s[2]:""));}if(r.story)a.push("이야기 "+r.story+"장");return a.join(" · ");}
+function rewardText(r){const a=[];if(r.title)a.push("칭호 「"+r.title+"」");if(r.custom)a.push("꾸미기 "+(CUSTN[r.custom]||r.custom));if(r.skin)a.push("킥보드 색 "+SKINS[r.skin][0]);if(r.stk){const s=STK.find(x=>x[0]===r.stk);a.push("스티커 "+(s?s[1]+s[2]:""));}if(r.story)a.push("이야기 "+r.story+"장");return a.join(", ");}
 function giveTitle(t){try{window.RPGX._story.giveTitle(t);}catch(_){toast("칭호: "+t);}}
 function seasonCheck(){const s=season();if(S.jp.season===s.id)return;if(S.jp.season&&S.jp.pts>0)S.jp.hist.unshift({id:S.jp.season,tier:S.jp.tier,pts:S.jp.pts});S.jp.hist=S.jp.hist.slice(0,8);S.jp.season=s.id;S.jp.pts=0;S.jp.tier=0;saveSoon();}
-function addPts(n,why){if(!(n>0))return;seasonCheck();S.jp.pts+=n;float("+"+n+" ★ 여정"+(why?" · "+why:""),"#f0b33a");
+function addPts(n,why){if(!(n>0))return;seasonCheck();S.jp.pts+=n;float("+"+n+" ★ 여정"+(why?", "+why:""),"#f0b33a");
   const nt=Math.min(MAXT,Math.floor(S.jp.pts/PER));while(S.jp.tier<nt){S.jp.tier++;const t=S.jp.tier;const first=t>S.jp.maxTier;if(first)S.jp.maxTier=t;const r=TIERS[t]||{};
     if(first){if(r.title)giveTitle(r.title);if(r.stk)giveStk(r.stk);if(r.skin&&!S.jp.skin)S.jp.skin=r.skin;}
     banner("🎓","학기 여정 "+t+"단계!",rewardText(r)||"다음 단계까지 ★ "+PER+"개");confetti();snd("badge");}
   saveSoon();badgeDot();}
 const tierOK=t=>S.jp.maxTier>=t;
 function wrapUnlocks(){const C=window.Custom;if(!C||!C.UNLOCK)return false;
-  const add=(id,cond,label)=>{const o=C.UNLOCK[id];if(!o||o._core)return;const f=o[1];o[1]=()=>{try{if(f())return true;}catch(_){}return !!cond();};o[0]=o[0]+" · 또는 "+label;o._core=1;};
+  const add=(id,cond,label)=>{const o=C.UNLOCK[id];if(!o||o._core)return;const f=o[1];o[1]=()=>{try{if(f())return true;}catch(_){}return !!cond();};o[0]=o[0]+", 또는 "+label;o._core=1;};
   for(const [t,r] of Object.entries(TIERS))if(r.custom)add(r.custom,()=>tierOK(+t),"학기 여정 "+t+"단계");
   add("megaphone",()=>S.album.claimed.includes(25),"졸업 앨범 25%");add("fxfire",()=>S.album.claimed.includes(75),"졸업 앨범 75%");
   return true;}
 
 /* ───────── 이야기: 해태의 부탁 ───────── */
 const CH=[
- {id:1,tier:0,t:"1장 · 정문의 해태",open:"정문 옆 작은 해태 석상의 눈이 반짝인다. \"관악산은 불의 산이야. 옛사람들은 해태를 세워 불기운을 눌렀지. 그런데 요즘 봉인이 흐려졌어. 공부하고, 웃고, 함께 밥 먹는 사람들의 온기가 봉인을 채운단다. 네가 그 온기를 모아 줄래?\"",
+ {id:1,tier:0,t:"1장, 정문의 해태",open:"정문 옆 작은 해태 석상의 눈이 반짝인다. \"관악산은 불의 산이야. 옛사람들은 해태를 세워 불기운을 눌렀지. 그런데 요즘 봉인이 흐려졌어. 공부하고, 웃고, 함께 밥 먹는 사람들의 온기가 봉인을 채운단다. 네가 그 온기를 모아 줄래?\"",
   task:"정문 해태 석상 앞에 서기",cond:()=>S.intro.near0||haeHas(0),at:hae(0),end:"\"좋아, 약속했다. 매일 관악을 걸으며 온기를 모아 와. 학기 여정이 차오를수록 다음 이야기가 열릴 거야.\""},
- {id:2,tier:3,t:"2장 · 물길을 잇다",open:"\"내 형제들이 캠퍼스 곳곳에 잠들어 있어. 해태끼리 물길이 이어지면 봉인이 튼튼해져.\"",task:"해태 석상 2곳 찾기",cond:()=>haeN()>=2,prog:()=>haeN()+"/2",at:nextHae,end:"물길이 열렸다. 찾은 해태끼리는 이제 눈 깜짝할 새 오갈 수 있다."},
- {id:3,tier:6,t:"3장 · 불의 산",open:"\"내가 왜 여기 있는지 알려면 옛이야기부터 들어야 해. 관악당에 떠도는 '불의 산' 전설을 따라가 봐.\"",task:"전설 '불의 산, 관악' 풀기",cond:()=>legDone("fire"),onOpen:()=>{try{Legends.start("fire");}catch(_){}},end:"숭례문 현판, 해태, 연못. 불을 누르려던 옛사람들의 마음이 한 줄로 이어져 있었다."},
- {id:4,tier:9,t:"4장 · 시간의 조각",open:"\"봉인은 기억으로도 채워져. 이 캠퍼스의 시간들이 조각나 땅에 묻혀 있어. 탐지기 소리에 귀를 기울여.\"",task:"시간의 조각 3개 찾기",cond:()=>fragN()>=3,prog:()=>fragN()+"/3",end:"조각을 맞추자 1975년, 이곳으로 처음 옮겨 오던 날의 소란이 들리는 것 같다."},
- {id:5,tier:13,t:"5장 · 온기를 나누는 사람들",open:"\"혼자 모은 온기는 금방 식어. 함께 웃을 사람들이 필요해.\"",task:"동아리 가입 (또는 인맥 15)",cond:()=>clubN()>=1||rep()>=15,at:SU,end:"동방의 낡은 소파에서 나는 웃음소리. 해태가 \"이 온기야!\" 하고 꼬리를 흔든다."},
- {id:6,tier:16,t:"6장 · 봉인의 고리",open:"\"관악에는 여러 얼굴이 있어. 학생, 교수, 조리원, 라이더… 한 얼굴을 깊이 살아 보면 고리가 하나 채워져.\"",task:"어느 신분이든 Lv 3 (봉인의 고리)",cond:()=>ringN()>=1||lv()>=3,end:"고리 하나가 딸깍 맞물렸다. 신분증 지갑 속 카드들이 살짝 따뜻하다."},
- {id:7,tier:19,t:"7장 · 네 번째 물길",open:"\"물길이 반쯤 이어졌어. 산 쪽이 아직 뜨거워.\"",task:"해태 석상 4곳 찾기",cond:()=>haeN()>=4,prog:()=>haeN()+"/4",at:nextHae,end:"네 번째 물길이 열리자 버들골 쪽으로 서늘한 바람이 내려온다."},
- {id:8,tier:22,t:"8장 · 관악을 걷는 사람",open:"\"봉인은 발걸음으로도 다져져. 이 캠퍼스를 구석구석 밟아 줘.\"",task:"여행 스탬프 12개",cond:()=>stampN()>=12,prog:()=>stampN()+"/12",end:"스탬프 수첩이 묵직하다. 지도에 없던 지름길이 몸에 익었다."},
- {id:9,tier:25,t:"9장 · 꺼지지 않는 불",open:"\"밤에도 꺼지지 않는 불이 있어. 연구실과 도서관의 불빛. 사실 그게 진짜 관악의 불이야.\"",task:"시간의 조각 6개 찾기",cond:()=>fragN()>=6,prog:()=>fragN()+"/6",at:LIB,end:"불은 누르는 게 아니라 옮겨 붙이는 것이었다. 해태가 처음으로 웃었다."},
- {id:10,tier:29,t:"10장 · 봉인의 밤",open:"\"마지막이야. 여섯 해태를 모두 이어 줘.\"",task:"해태 석상 6곳 모두 찾기",cond:()=>haeN()>=6,prog:()=>haeN()+"/6",at:nextHae,title:"관악의 수호자",
+ {id:2,tier:3,t:"2장, 물길을 잇다",open:"\"내 형제들이 캠퍼스 곳곳에 잠들어 있어. 해태끼리 물길이 이어지면 봉인이 튼튼해져.\"",task:"해태 석상 2곳 찾기",cond:()=>haeN()>=2,prog:()=>haeN()+"/2",at:nextHae,end:"물길이 열렸다. 찾은 해태끼리는 이제 눈 깜짝할 새 오갈 수 있다."},
+ {id:3,tier:6,t:"3장, 불의 산",open:"\"내가 왜 여기 있는지 알려면 옛이야기부터 들어야 해. 관악당에 떠도는 '불의 산' 전설을 따라가 봐.\"",task:"전설 '불의 산, 관악' 풀기",cond:()=>legDone("fire"),onOpen:()=>{try{Legends.start("fire");}catch(_){}},end:"숭례문 현판, 해태, 연못. 불을 누르려던 옛사람들의 마음이 한 줄로 이어져 있었다."},
+ {id:4,tier:9,t:"4장, 시간의 조각",open:"\"봉인은 기억으로도 채워져. 이 캠퍼스의 시간들이 조각나 땅에 묻혀 있어. 탐지기 소리에 귀를 기울여.\"",task:"시간의 조각 3개 찾기",cond:()=>fragN()>=3,prog:()=>fragN()+"/3",end:"조각을 맞추자 1975년, 이곳으로 처음 옮겨 오던 날의 소란이 들리는 것 같다."},
+ {id:5,tier:13,t:"5장, 온기를 나누는 사람들",open:"\"혼자 모은 온기는 금방 식어. 함께 웃을 사람들이 필요해.\"",task:"동아리 가입 (또는 인맥 15)",cond:()=>clubN()>=1||rep()>=15,at:SU,end:"동방의 낡은 소파에서 나는 웃음소리. 해태가 \"이 온기야!\" 하고 꼬리를 흔든다."},
+ {id:6,tier:16,t:"6장, 봉인의 고리",open:"\"관악에는 여러 얼굴이 있어. 학생, 교수, 조리원, 라이더… 한 얼굴을 깊이 살아 보면 고리가 하나 채워져.\"",task:"어느 신분이든 Lv 3 (봉인의 고리)",cond:()=>ringN()>=1||lv()>=3,end:"고리 하나가 딸깍 맞물렸다. 신분증 지갑 속 카드들이 살짝 따뜻하다."},
+ {id:7,tier:19,t:"7장, 네 번째 물길",open:"\"물길이 반쯤 이어졌어. 산 쪽이 아직 뜨거워.\"",task:"해태 석상 4곳 찾기",cond:()=>haeN()>=4,prog:()=>haeN()+"/4",at:nextHae,end:"네 번째 물길이 열리자 버들골 쪽으로 서늘한 바람이 내려온다."},
+ {id:8,tier:22,t:"8장, 관악을 걷는 사람",open:"\"봉인은 발걸음으로도 다져져. 이 캠퍼스를 구석구석 밟아 줘.\"",task:"여행 스탬프 12개",cond:()=>stampN()>=12,prog:()=>stampN()+"/12",end:"스탬프 수첩이 묵직하다. 지도에 없던 지름길이 몸에 익었다."},
+ {id:9,tier:25,t:"9장, 꺼지지 않는 불",open:"\"밤에도 꺼지지 않는 불이 있어. 연구실과 도서관의 불빛. 사실 그게 진짜 관악의 불이야.\"",task:"시간의 조각 6개 찾기",cond:()=>fragN()>=6,prog:()=>fragN()+"/6",at:LIB,end:"불은 누르는 게 아니라 옮겨 붙이는 것이었다. 해태가 처음으로 웃었다."},
+ {id:10,tier:29,t:"10장, 봉인의 밤",open:"\"마지막이야. 여섯 해태를 모두 이어 줘.\"",task:"해태 석상 6곳 모두 찾기",cond:()=>haeN()>=6,prog:()=>haeN()+"/6",at:nextHae,title:"관악의 수호자",
   end:"여섯 물길이 하나로 이어지자 관악산 위로 시원한 바람이 분다. \"고마워. 불은 꺼진 게 아니라 네 안으로 옮겨 갔어. 다음 학기에 또 만나.\""}];
 const chCur=()=>CH.find(c=>!S.story.done.includes(c.id))||null;
 const chOpen=c=>!!c&&(c.id===1?(S.intro.done||S.intro.step>=1):tierOK(c.tier));
@@ -193,16 +193,16 @@ function rollDay(){const k=dayKey();if(S.day.key===k)return false;const st=S.int
   clearGift();saveSoon();badgeDot();return true;}
 function attend(){const k=dayKey(),a=S.att;if(a.last===k)return;let note="";
   if(!a.last)a.streak=1;else{const gap=dayNum(k)-dayNum(a.last);if(gap===1)a.streak++;else if(gap>1){const miss=gap-1;if(a.shield>=miss){a.shield-=miss;a.streak++;note=`휴강 쿠폰 ${miss}장으로 연속 기록을 지켰어요`;}else{a.streak=Math.max(1,Math.floor(a.streak/2));note="연속 기록이 절반으로 줄었어요 (전부 사라지진 않아요)";}}}
-  a.last=k;a.total++;a.best=Math.max(a.best,a.streak);if(a.streak%7===0&&a.shield<2){a.shield++;note=(note?note+" · ":"")+"휴강 쿠폰 +1";}a.log=[k].concat(a.log).slice(0,30);
+  a.last=k;a.total++;a.best=Math.max(a.best,a.streak);if(a.streak%7===0&&a.shield<2){a.shield++;note=(note?note+", ":"")+"휴강 쿠폰 +1";}a.log=[k].concat(a.log).slice(0,30);
   const cyc=(a.streak-1)%7;giveStk(STK[(a.total-1)%12][0]);addPts(cyc===6?3:1,"출석");
   try{if(window.Balance&&Balance.grant)Balance.grant("daily","core:attend",{xp:20+Math.min(a.streak,10)*3,why:"출석"});else window.RPG._.xp(20,"출석");}catch(_){}
   if([7,14,30,50,100].includes(a.streak))giveTitle(a.streak+"일 개근");
-  banner("📅",`출석 ${a.total}일째 · 🔥 연속 ${a.streak}일`,note||(cyc===6?"7일째 보너스! 여정 ★3":"내일도 오면 연속 "+(a.streak+1)+"일"));snd("bell");saveSoon();}
+  banner("📅",`출석 ${a.total}일째, 🔥 연속 ${a.streak}일`,note||(cyc===6?"7일째 보너스! 여정 ★3":"내일도 오면 연속 "+(a.streak+1)+"일"));snd("bell");saveSoon();}
 function goalTick(inc){let ch=false;for(const g of S.day.goals){if(g.done)continue;const d=DG.find(x=>x.id===g.id);if(!d)continue;const v=inc[d.k];if(!v)continue;g.p=Math.min(d.n,g.p+v);ch=true;
     if(g.p>=d.n){g.done=true;S.rec.goalsDone++;addPts(1,"오늘의 목표");float(d.ic+" "+d.t+" 완료!","#7ed957");snd("good");weekAdd();}}
-  if(!S.day.bonus&&S.day.goals.length&&S.day.goals.every(g=>g.done)){S.day.bonus=true;addPts(2,"오늘 목표 모두");banner("🌟","오늘의 목표 완료!","보너스 ★2 · 내일 새 목표 3개");confetti();}
+  if(!S.day.bonus&&S.day.goals.length&&S.day.goals.every(g=>g.done)){S.day.bonus=true;addPts(2,"오늘 목표 모두");banner("🌟","오늘의 목표 완료!","보너스 ★2, 내일 새 목표 3개");confetti();}
   if(ch)saveSoon();}
-function weekAdd(){const id=T(()=>Math.floor(G.dayIdx()/7),0);if(S.week.id!==id)S.week={id,n:0,got:false};S.week.n++;if(!S.week.got&&S.week.n>=5){S.week.got=true;const s=T(()=>RPGLife.semNow(),null);addPts(3,"주간 도전");banner(s?s.icon:"📆",(s?s.name:"이번 주간")+" 도전 완료","오늘의 목표 5개 · ★3");}}
+function weekAdd(){const id=T(()=>Math.floor(G.dayIdx()/7),0);if(S.week.id!==id)S.week={id,n:0,got:false};S.week.n++;if(!S.week.got&&S.week.n>=5){S.week.got=true;const s=T(()=>RPGLife.semNow(),null);addPts(3,"주간 도전");banner(s?s.icon:"📆",(s?s.name:"이번 주간")+" 도전 완료","오늘의 목표 5개, ★3");}}
 const semName=()=>T(()=>{const s=RPGLife.semNow();return s.icon+" "+s.name;},"");
 
 /* 숨은 물건 3D (스프라이트 하나, 가까울 때만 보임) */
@@ -212,11 +212,11 @@ function giftTick(){const g=S.day.gift;if(!g||S.day.giftGot||!G||!window.THREE){
   if(!giftObj&&d<70){const cv=document.createElement("canvas");cv.width=cv.height=64;const x=cv.getContext("2d");const gr=x.createRadialGradient(32,32,4,32,32,31);gr.addColorStop(0,"rgba(255,230,140,.95)");gr.addColorStop(1,"rgba(255,230,140,0)");x.fillStyle=gr;x.fillRect(0,0,64,64);x.font="34px serif";x.textAlign="center";x.textBaseline="middle";x.fillText("🎁",32,34);
     const tx=new THREE.CanvasTexture(cv);giftObj=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthWrite:false}));giftObj.scale.set(1.5,1.5,1);giftObj.position.set(g.x,T(()=>G.hAt(g.x,g.z),0)+1.1,g.z);giftObj.name="coreGift";G.scene.add(giftObj);}
   if(giftObj){giftObj.visible=d<70;giftObj.position.y=T(()=>G.hAt(g.x,g.z),0)+1.1+Math.sin(performance.now()/400)*0.15;}
-  if(d<3.5){S.day.giftGot=true;S.trk[g.item]=(S.trk[g.item]||0)+1;const t=TRK.find(x=>x[0]===g.item)||TRK[0];clearGift();addPts(1,"숨은 물건");banner(t[1],"숨은 물건 발견: "+t[2],"졸업 앨범에 붙였어요 · 내일 또 숨어요");confetti();snd("coin");saveSoon();badgeDot();}}
+  if(d<3.5){S.day.giftGot=true;S.trk[g.item]=(S.trk[g.item]||0)+1;const t=TRK.find(x=>x[0]===g.item)||TRK[0];clearGift();addPts(1,"숨은 물건");banner(t[1],"숨은 물건 발견: "+t[2],"졸업 앨범에 붙였어요, 내일 또 숨어요");confetti();snd("coin");saveSoon();badgeDot();}}
 function luckyTick(){const l=S.day.lucky;if(!l||S.day.luckyGot)return;if(dist(l)<24){S.day.luckyGot=true;giveStk("lucky");addPts(1,"럭키 장소");banner("🍀","오늘의 럭키 장소: "+l.name,"행운 스티커와 ★1");snd("good");saveSoon();badgeDot();}}
 
 /* ───────── 첫걸음 ───────── */
-const STYLES=[["achieve","🏆","성장하고 싶어서","레벨·칭호·목표 ★"],["explore","🧭","구석구석 보고 싶어서","탐험·빛알·여행 스탬프"],["social","🤝","사람 만나러","대화·동아리·함께하기"],["story","📖","이야기가 궁금해서","전설·해태의 부탁"]];
+const STYLES=[["achieve","🏆","성장하고 싶어서","레벨, 칭호, 목표 ★"],["explore","🧭","구석구석 보고 싶어서","탐험, 빛알, 여행 스탬프"],["social","🤝","사람 만나러","대화, 동아리, 함께하기"],["story","📖","이야기가 궁금해서","전설, 해태의 부탁"]];
 const STEP3={explore:{t:"셔틀 한 번 타 보기",tip:"정류장에서 E로 탑승해요. 추적기 ▶(G)는 멀면 셔틀까지 알아서 골라 줘요.",k:"rides"},
  achieve:{t:"학생회관에서 학식 먹기",tip:"멀면 B로 공유 킥보드를 타요. 학관에 들어가(E) 식당에서 먹어요.",k:"meals",at:SU},
  social:{t:"학생회관 가 보기",tip:"동아리 방과 식당이 모인 곳. B 킥보드, 🌐로 다른 사람과 함께하기.",at:SU,near:true},
@@ -225,7 +225,7 @@ function introSteps(){const s3=STEP3[S.intro.style||"explore"]||STEP3.explore;re
  {t:"정문 해태 석상 찾아가기",tip:"오른쪽 추적기의 ▶ 또는 G 키를 누르면 알아서 걸어가요. 휴대폰은 추적기를 톡.",at:hae(0),near:true,r:8},
  {t:"사람에게 말 걸기",tip:"가까운 사람 앞에서 E (휴대폰은 화면의 말풍선 버튼).",k:"talks",alt:"met"},
  Object.assign({r:30},s3),
- {t:"📅 오늘 카드 열어 보기",tip:"상태판의 📅 버튼. 매일 출석·오늘의 목표·럭키 장소가 여기 있어요.",open:true}];}
+ {t:"📅 오늘 카드 열어 보기",tip:"상태판의 📅 버튼. 매일 출석, 오늘의 목표, 럭키 장소가 여기 있어요.",open:true}];}
 function isNewcomer(){if(!fresh)return false;const r=R();if(!r)return false;return (r.lv||1)<=1&&(r.xp||0)<60&&stampN()<2&&T(()=>Collect.got.size,0)<3&&!T(()=>__rpgs.titles.length,0);}
 function introTick(inc){const I=S.intro;if(I.done)return;
   if(!I.style){if(!I.asked&&!TEST&&!busy()){I.asked=true;askStyle();}return;}
@@ -272,7 +272,7 @@ let W={lv:null,xp:null,pay:null,role:null,titles:null,t0:0},combo={n:0,t:0},xpAc
 function watch(){const r=R();if(!r||!G||!started())return;const now=performance.now();const tl=T(()=>__rpgs.titles.length,0);
   if(W.role!==r.role||W.lv===null){W={lv:r.lv,xp:r.xp,pay:G.P.pay,role:r.role,titles:tl,t0:now};return;}
   if(now-W.t0>4000){
-    if(r.lv===W.lv+1){banner("⬆️","레벨 업! Lv "+r.lv,T(()=>window.RPG._.ROLES[r.role].name,"")+" · 능력이 한 단계 올랐어요");confetti();bump();}
+    if(r.lv===W.lv+1){banner("⬆️","레벨 업! Lv "+r.lv,T(()=>window.RPG._.ROLES[r.role].name,"")+", 능력이 한 단계 올랐어요");confetti();bump();}
     else if(r.lv===W.lv&&r.xp>W.xp&&r.xp-W.xp<5000){xpAcc+=r.xp-W.xp;bump();}
     const dp=G.P.pay-W.pay;if(dp>=100&&dp<200000){payAcc+=dp;bump();}
     if(tl>W.titles){const t=T(()=>__rpgs.titles[tl-1],"");banner("🏷️","새 칭호 「"+t+"」","캐릭터 머리 위 이름표에 붙었어요");}}
@@ -299,34 +299,34 @@ addEventListener("keydown",e=>{if(e.key==="Escape"&&$("core-ov")){e.stopPropagat
 const bar=(p,c)=>`<span class="cl-bar"><i style="width:${cl(p,0,100)}%;${c?"background:"+c:""}"></i></span>`;
 function nextAt(list){const m=kstMin();let best=1e9;for(const h of [0,1])for(const x of list){const t=Math.floor(m/60)*60+h*60+x;if(t>m-1&&t-m<best)best=t-m;}return {at:hm(m+best),in:Math.max(0,Math.round(best))};}
 function todayHTML(){rollDay();const a=S.att,d=new Date(Date.now()+9*3600e3);const dots=[...Array(7)].map((_,i)=>`<i class="${i<((a.streak-1)%7+1)?"on":""}${i===6?" big":""}"></i>`).join("");
-  const wx=T(()=>Mind.W.weather,null);const menu=T(()=>RPGLife.todayMenu("점심").join(" · "),null);const ev=T(()=>{const e=Mind.eventToday();return e&&(e.name||e.n||e.title);},null);
+  const wx=T(()=>Mind.W.weather,null);const menu=T(()=>RPGLife.todayMenu("점심").join(", "),null);const ev=T(()=>{const e=Mind.eventToday();return e&&(e.name||e.n||e.title);},null);
   const boss=nextAt([20,50]),meet=nextAt([0,30]);const on=T(()=>__net.status()==="online",false);const ps=on?T(()=>__net.players().filter(p=>p.online&&p.sameCh),[]):[];
-  const news=on?(ps.length?`지금 같은 채널 ${ps.length}명 · ${ps.slice(0,2).map(p=>E(p.label||p.name)+" Lv"+(p.lv||1)).join(", ")}`:"지금 같은 채널엔 나뿐이에요"):"🌐 함께하기에 접속하면 친구 소식이 보여요";
+  const news=on?(ps.length?`지금 같은 채널 ${ps.length}명, ${ps.slice(0,2).map(p=>E(p.label||p.name)+" Lv"+(p.lv||1)).join(", ")}`:"지금 같은 채널엔 나뿐이에요"):"🌐 함께하기에 접속하면 친구 소식이 보여요";
   const goals=S.day.goals.map(g=>{const dd=DG.find(x=>x.id===g.id);if(!dd)return "";return `<li class="${g.done?"done":""}"><span>${dd.ic} ${E(dd.t)}</span>${bar(100*g.p/dd.n,g.done?"#7ed957":"")}<b>${g.done?"✔":(dd.k==="walk"?Math.floor(g.p)+"m":g.p+"/"+dd.n)}</b></li>`;}).join("");
   const c=chCur();const tier=S.jp.tier,inT=S.jp.pts-tier*PER;const nr=TIERS[tier+1];const gf=S.day.gift;
-  return `<div class="cl-att"><div><b>🔥 연속 ${a.streak}일</b> <small>최고 ${a.best} · 총 ${a.total}일 · 휴강 쿠폰 ${a.shield}장</small></div><div class="cl-dots">${dots}</div></div>
+  return `<div class="cl-att"><div><b>🔥 연속 ${a.streak}일</b> <small>최고 ${a.best}, 총 ${a.total}일, 휴강 쿠폰 ${a.shield}장</small></div><div class="cl-dots">${dots}</div></div>
   <div class="cl-grid">${wx?`<div><small>날씨</small>${E(wx)}</div>`:""}${menu?`<div><small>오늘 점심 학식</small>${E(menu)}</div>`:""}<div><small>오늘의 관악</small>${E(ev||semName()||"평범한 하루")}</div>
    <div><small>⚔️ 다음 공동 보스</small>${boss.at} <em>(${boss.in}분 뒤)</em></div><div><small>⚡ 번개 모임</small>${meet.at} <em>(${meet.in}분 뒤)</em></div><div class="wide"><small>친구 소식</small>${news}</div></div>
   <h4>오늘의 목표 <small>하나에 ★1, 모두 하면 ★2 더</small></h4><ul class="cl-goals">${goals||"<li>불러오는 중…</li>"}</ul>
   <h4>오늘의 깜짝</h4><div class="cl-sur"><div>${S.day.luckyGot?"✔":"🍀"} 럭키 장소: <b>${E(S.day.lucky?S.day.lucky.name:"?")}</b> ${S.day.luckyGot?"":`<button type="button" data-a="lucky">길 안내</button>`}</div>
    <div>${S.day.giftGot?"✔ 찾았어요":"🎁 숨은 물건: <b>"+E(gf?gf.near:"?")+"</b> 근처 어딘가 (가까이 가면 반짝여요)"}</div></div>
-  ${c?`<h4>🦁 해태의 부탁</h4><p class="cl-st">${chOpen(c)?`<b>${E(c.t)}</b> — ${E(c.task)}${c.prog?" <b>"+E(T(c.prog,""))+"</b>":""}`:`🔒 <b>${E(c.t)}</b> · 학기 여정 ${c.tier}단계에서 열려요`}</p>`:""}
-  <h4>🎓 학기 여정 ${tier}/${MAXT}단계 <small>${E(season().name)}</small></h4>${bar(100*inT/PER,"#f0b33a")}<p class="cl-st"><small>${tier>=MAXT?"이번 학기 여정 완주!":`다음 단계까지 ★${PER-inT} · 보상: ${E(rewardText(nr||{})||"스티커")}`}</small></p>`;}
-function today(){S.day.opened=true;S.day.shown=true;saveSoon();badgeDot();const ov=overlay("📅 오늘의 관악 · "+(new Date(Date.now()+9*3600e3).getUTCMonth()+1)+"월 "+new Date(Date.now()+9*3600e3).getUTCDate()+"일 ("+WD[new Date(Date.now()+9*3600e3).getUTCDay()]+")",todayHTML(),[["학기 여정·앨범",()=>journey("pass")],["닫기",closeOv,true]]);
+  ${c?`<h4>🦁 해태의 부탁</h4><p class="cl-st">${chOpen(c)?`<b>${E(c.t)}</b> — ${E(c.task)}${c.prog?" <b>"+E(T(c.prog,""))+"</b>":""}`:`🔒 <b>${E(c.t)}</b>, 학기 여정 ${c.tier}단계에서 열려요`}</p>`:""}
+  <h4>🎓 학기 여정 ${tier}/${MAXT}단계 <small>${E(season().name)}</small></h4>${bar(100*inT/PER,"#f0b33a")}<p class="cl-st"><small>${tier>=MAXT?"이번 학기 여정 완주!":`다음 단계까지 ★${PER-inT}, 보상: ${E(rewardText(nr||{})||"스티커")}`}</small></p>`;}
+function today(){S.day.opened=true;S.day.shown=true;saveSoon();badgeDot();const ov=overlay("📅 오늘의 관악, "+(new Date(Date.now()+9*3600e3).getUTCMonth()+1)+"월 "+new Date(Date.now()+9*3600e3).getUTCDate()+"일 ("+WD[new Date(Date.now()+9*3600e3).getUTCDay()]+")",todayHTML(),[["학기 여정, 앨범",()=>journey("pass")],["닫기",closeOv,true]]);
   const lb=ov.querySelector('[data-a="lucky"]');if(lb)lb.onclick=()=>{closeOv();try{QuestNav.track("core:lucky");}catch(_){}};}
 
-/* 여정 화면 (겹창·게임 메뉴 탭 공용) */
+/* 여정 화면 (겹창, 게임 메뉴 탭 공용) */
 const TABS=[["pass","🎓 학기 여정"],["story","🦁 이야기"],["album","📔 졸업 앨범"],["rec","🏆 기록"]];
 function render(body,tab){tab=tab||"pass";let h=`<div class="cl-tabs">${TABS.map(t=>`<button type="button" data-t="${t[0]}" class="${t[0]===tab?"on":""}">${t[1]}</button>`).join("")}</div>`;
-  if(tab==="pass"){const tier=S.jp.tier;h+=`<p class="cl-lead">${E(season().name)} · ★ ${S.jp.pts} · ${tier}/${MAXT}단계 ${semName()?" · 게임 속 학기: "+E(semName()):""}</p>${bar(100*tier/MAXT,"#f0b33a")}
-   <p class="cl-st"><small>★ 모으는 법: 출석 1(7일째 3) · 오늘의 목표 1씩·모두 2 · 럭키 장소 1 · 숨은 물건 1 · 이야기 장 2 · 주간 도전 3 (오늘의 목표 5개) · 앨범 단계 3. 꾸미기 해금은 학기가 바뀌어도 남아요.</small></p>
+  if(tab==="pass"){const tier=S.jp.tier;h+=`<p class="cl-lead">${E(season().name)}, ★ ${S.jp.pts}, ${tier}/${MAXT}단계 ${semName()?", 게임 속 학기: "+E(semName()):""}</p>${bar(100*tier/MAXT,"#f0b33a")}
+   <p class="cl-st"><small>★ 모으는 법: 출석 1(7일째 3), 오늘의 목표 1씩, 모두 2, 럭키 장소 1, 숨은 물건 1, 이야기 장 2, 주간 도전 3 (오늘의 목표 5개), 앨범 단계 3. 꾸미기 해금은 학기가 바뀌어도 남아요.</small></p>
    <ol class="cl-tiers">${Object.keys(TIERS).map(Number).map(t=>`<li class="${t<=tier?"got":t===tier+1?"next":""}"><b>${t}</b><span>${E(rewardText(TIERS[t]))}</span>${t<=S.jp.maxTier&&t>tier?"<em>지난 학기에 받음</em>":""}</li>`).join("")}</ol>
    <h4>킥보드 색</h4><div class="cl-skins"><button type="button" data-skin="" class="${!S.jp.skin?"on":""}">기본</button>${Object.entries(SKINS).map(([k,v])=>{const own=Object.entries(TIERS).some(([t,r])=>r.skin===k&&tierOK(+t))||(k==="rainbow"&&S.album.claimed.includes(100));return `<button type="button" data-skin="${k}" ${own?"":"disabled"} class="${S.jp.skin===k?"on":""}"><i style="background:${v[1]}"></i>${E(v[0])}${own?"":" 🔒"}</button>`;}).join("")}</div>
    <h4>나는 왜 관악에 왔나</h4><div class="cl-skins">${STYLES.map(s=>`<button type="button" data-style="${s[0]}" class="${S.intro.style===s[0]?"on":""}">${s[1]} ${E(s[2])}</button>`).join("")}</div><p class="cl-st"><small>내일부터 오늘의 목표가 이 이유에 맞게 더 자주 나와요.</small></p>`;}
   if(tab==="story"){h+=`<p class="cl-lead">관악산의 불기운을 누르는 봉인이 흐려졌다. 정문 해태의 부탁을 따라 봉인을 다시 채우자. 장은 학기 여정 단계로 열리고, 과제는 캠퍼스에서 한 일로 끝난다.</p><ol class="cl-ch">${CH.map(c=>{const d=S.story.done.includes(c.id),o=chOpen(c);
-    return `<li class="${d?"got":o?"next":""}"><b>${E(c.t)}</b><span>${d?E(c.end):o?E(c.task)+(c.prog?" · "+E(T(c.prog,"")):""):"🔒 학기 여정 "+c.tier+"단계에서 열림"}</span>${o&&!d?`<button type="button" data-ch="${c.id}">이야기 보기</button>`:""}</li>`;}).join("")}</ol>`;}
+    return `<li class="${d?"got":o?"next":""}"><b>${E(c.t)}</b><span>${d?E(c.end):o?E(c.task)+(c.prog?", "+E(T(c.prog,"")):""):"🔒 학기 여정 "+c.tier+"단계에서 열림"}</span>${o&&!d?`<button type="button" data-ch="${c.id}">이야기 보기</button>`:""}</li>`;}).join("")}</ol>`;}
   if(tab==="album"){const d=albumData(),p=albumPct(d);const grp={};for(const x of d)(grp[x.grp]=grp[x.grp]||[]).push(x);
-    h+=`<p class="cl-lead">관악 졸업 앨범 <b>${p}%</b> · 모든 수집을 한 장에. 10·25·50·75·100%마다 보상.</p>${bar(p,"#ff8fc4")}<p class="cl-st"><small>${[10,25,50,75,100].map(m=>(S.album.claimed.includes(m)?"✔ ":"")+m+"% "+(ALBR[m].title?"「"+ALBR[m].title+"」":ALBR[m].txt)).join(" · ")}</small></p>
+    h+=`<p class="cl-lead">관악 졸업 앨범 <b>${p}%</b>, 모든 수집을 한 장에. 10, 25, 50, 75, 100%마다 보상.</p>${bar(p,"#ff8fc4")}<p class="cl-st"><small>${[10,25,50,75,100].map(m=>(S.album.claimed.includes(m)?"✔ ":"")+m+"% "+(ALBR[m].title?"「"+ALBR[m].title+"」":ALBR[m].txt)).join(", ")}</small></p>
     ${Object.entries(grp).map(([g,xs])=>`<h4>${E(g)}</h4><ul class="cl-alb">${xs.map(x=>`<li><span>${x.ic} ${E(x.n)}</span>${bar(100*x.got/x.tot,x.got>=x.tot?"#7ed957":"")}<b>${x.got}/${x.tot}</b></li>`).join("")}</ul>`).join("")}
     <h4>스티커</h4><div class="cl-stk">${STK.map(s=>`<span class="${S.stk[s[0]]?"on":""}" title="${E(s[2])}">${S.stk[s[0]]?s[1]:"❔"}${S.stk[s[0]]>1?`<sub>${S.stk[s[0]]}</sub>`:""}</span>`).join("")}</div>
     <h4>숨은 물건</h4><div class="cl-stk">${TRK.map(s=>`<span class="${S.trk[s[0]]?"on":""}" title="${E(S.trk[s[0]]?s[2]:"???")}">${S.trk[s[0]]?s[1]:"❔"}</span>`).join("")}</div>`;}
@@ -334,8 +334,8 @@ function render(body,tab){tab=tab||"pass";let h=`<div class="cl-tabs">${TABS.map
     const ch=ps.filter(p=>p.online&&p.sameCh).concat(me&&on?[{label:(me.name||"나")+" (나)",lv:lv(),roleName:T(()=>window.RPG._.ROLES[R().role].name,""),title:T(()=>__rpgs.title,""),me:1}]:[]).sort((x,y)=>(y.lv||0)-(x.lv||0)).slice(0,10);
     const rec=ps.filter(p=>!p.online&&p.lastSeen).sort((x,y)=>(y.lastSeen||0)-(x.lastSeen||0)).slice(0,6);
     h+=`<div class="cl-grid"><div><small>연속 출석</small>🔥 ${a.streak}일 (최고 ${a.best})</div><div><small>출석한 날</small>${a.total}일</div><div><small>최고 콤보</small>×${S.rec.bestCombo}</div><div><small>끝낸 오늘의 목표</small>${S.rec.goalsDone}개</div><div><small>해태의 부탁</small>${S.story.done.length}/${CH.length}장</div><div><small>졸업 앨범</small>${albumPct()}%</div></div>
-    ${S.jp.hist.length?`<h4>지난 학기</h4><ul class="cl-alb">${S.jp.hist.map(x=>`<li><span>${E(x.id.replace("-spring"," 봄").replace("-fall"," 가을"))}</span><b>${x.tier}단계 · ★${x.pts}</b></li>`).join("")}</ul>`:""}
-    <h4>지금 이 채널 (레벨순)</h4>${on?`<ol class="cl-rank">${ch.map(p=>`<li class="${p.me?"me":""}"><b>${E(p.label||p.name)}</b> Lv ${p.lv||1} <small>${E(p.roleName||"")}${p.title?" · 「"+E(p.title)+"」":""}</small></li>`).join("")}</ol>`:`<p class="cl-st">🌐 함께하기에 접속하면 같은 채널 사람들과 기록을 견줄 수 있어요.</p>`}
+    ${S.jp.hist.length?`<h4>지난 학기</h4><ul class="cl-alb">${S.jp.hist.map(x=>`<li><span>${E(x.id.replace("-spring"," 봄").replace("-fall"," 가을"))}</span><b>${x.tier}단계, ★${x.pts}</b></li>`).join("")}</ul>`:""}
+    <h4>지금 이 채널 (레벨순)</h4>${on?`<ol class="cl-rank">${ch.map(p=>`<li class="${p.me?"me":""}"><b>${E(p.label||p.name)}</b> Lv ${p.lv||1} <small>${E(p.roleName||"")}${p.title?", 「"+E(p.title)+"」":""}</small></li>`).join("")}</ol>`:`<p class="cl-st">🌐 함께하기에 접속하면 같은 채널 사람들과 기록을 견줄 수 있어요.</p>`}
     ${rec.length?`<h4>최근 다녀간 사람들</h4><ul class="cl-alb">${rec.map(p=>`<li><span>${E(p.label||p.name)}</span><b>Lv ${p.lv||1}</b></li>`).join("")}</ul>`:""}`;}
   body.innerHTML=h;
   body.querySelectorAll(".cl-tabs [data-t]").forEach(b=>b.onclick=()=>{snd("click");render(body,b.dataset.t);});
@@ -346,7 +346,7 @@ function journey(tab){const ov=overlay("🎓 관악 여정","",[["닫기",closeO
 
 /* HUD 버튼 */
 function badgeDot(){const n=!S.day.opened?1:0;for(const id of ["cl-btn","cl-qbtn"]){const b=$(id);if(b)b.classList.toggle("dot",n>0);}}
-function addUI(){const btns=document.querySelector("#hud .btns");if(btns&&!$("cl-btn")){const b=document.createElement("button");b.type="button";b.id="cl-btn";b.className="ui-keep";b.textContent="📅 오늘";b.title="오늘의 관악 · 출석 · 학기 여정";b.onclick=today;const m=$("gm-btn");m&&m.nextSibling?btns.insertBefore(b,m.nextSibling):btns.prepend(b);}
+function addUI(){const btns=document.querySelector("#hud .btns");if(btns&&!$("cl-btn")){const b=document.createElement("button");b.type="button";b.id="cl-btn";b.className="ui-keep";b.textContent="📅 오늘";b.title="오늘의 관악, 출석, 학기 여정";b.onclick=today;const m=$("gm-btn");m&&m.nextSibling?btns.insertBefore(b,m.nextSibling):btns.prepend(b);}
   const q=document.querySelector("#hud .ui-quick");if(q&&!$("cl-qbtn")){const b=document.createElement("button");b.type="button";b.id="cl-qbtn";b.className="ui-ico";b.textContent="📅";b.setAttribute("aria-label","오늘의 관악");b.onclick=today;q.insertBefore(b,q.children[2]||null);}
   const GM=window.GameMenu;if(GM&&GM.render&&!GM.render.journey)GM.render.journey=body=>render(body,"pass");badgeDot();return !!$("cl-btn");}
 

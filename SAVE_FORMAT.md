@@ -48,7 +48,7 @@ progress.jobs = { v:1,
   sub:{staff|hiker:key}, subDone:{role:1}, s:{ <role>:{...신분별 진행} }, gigDay }
 ```
 
-`character.role`에 올 수 있는 값이 늘었습니다: `cook, exchange, gosi, alum, visitor, resident, pungsu` (기존 `student, grad, prof, staff, hiker, driver, cat, rider, guard, duck`). 라이더·지킴이·오리의 집계는 rpg-jobs.js가 `gwanak.jobs.v1`에 따로 둔다. 관악페이·가방·장비·칭호·도감·배지·부탁은 신분을 바꿔도 함께 씁니다.
+`character.role`에 올 수 있는 값이 늘었습니다: `cook, exchange, gosi, alum, visitor, resident, pungsu` (기존 `student, grad, prof, staff, hiker, driver, cat, rider, guard, duck`). 라이더, 지킴이, 오리의 집계는 rpg-jobs.js가 `gwanak.jobs.v1`에 따로 둔다. 관악페이, 가방, 장비, 칭호, 도감, 배지, 부탁은 신분을 바꿔도 함께 씁니다.
 
 ## 목표 수첩 (rpg-goals.js)
 

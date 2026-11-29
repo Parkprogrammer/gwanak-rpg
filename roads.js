@@ -1,16 +1,16 @@
-/* roads.js — 실제 차도·인도·횡단보도 (2026-11-29, 도로·보도 스레드)
-   자료: campus.json 의 OSM 길(D.r) + 아래 TAGS(OSM lanes·oneway·footway=sidewalk/crossing·service, tools/build_roads.py 로 생성)
+/* roads.js — 실제 차도, 인도, 횡단보도 (2026-11-29, 도로, 보도 스레드)
+   자료: campus.json 의 OSM 길(D.r) + 아래 TAGS(OSM lanes, oneway, footway=sidewalk/crossing, service, tools/build_roads.py 로 생성)
          + campus.json 의 횡단보도 노드(D.poi t=crossing). © OpenStreetMap contributors (ODbL)
    하는 일
-   - 차도: 차선 수·종류별 폭으로 아스팔트 띠, 중앙선(노란 실선/겹실선), 차선(흰 점선), 가장자리선, 정지선, 횡단보도 예고 ◇, 노면 글자(천천히·30)
+   - 차도: 차선 수, 종류별 폭으로 아스팔트 띠, 중앙선(노란 실선/겹실선), 차선(흰 점선), 가장자리선, 정지선, 횡단보도 예고 ◇, 노면 글자(천천히, 30)
    - 인도: 주요 도로 양옆에 연석(높이 15cm)+보도블록, 교차로 모서리는 둥근 연석, 횡단보도 자리는 경사로(턱 낮춤),
            OSM에 따로 그린 보도(footway=sidewalk)가 있으면 그 선이 덮이도록 폭을 넓히고 차도 위에 놓인 보도 노드는 인도로 옮김
    - 횡단보도: OSM crossing 노드 + 큰 교차로의 각 갈래, 흰 줄무늬(한국식 평행 막대), 4차선 이상은 보행 신호등
-   - 가로수 자리(보도 틀) + 단순 가로수, 차도·인도 위에 잘못 선 숲 나무는 숨김
+   - 가로수 자리(보도 틀) + 단순 가로수, 차도, 인도 위에 잘못 선 숲 나무는 숨김
    - NPC 보행: 길 그래프(window.__g.ADJ)에 인도 노드를 더하고 주요 차도 간선은 보행 비용(4번째 값)을 높임.
-              그래서 NPC·부재중 캐릭터·길찾기 경로가 인도와 횡단보도로 다닌다(차량용 astar(…,true)는 그대로)
-   - 실사 디테일(2차): 아스팔트 얼룩·보수 자국, 맨홀·빗물받이·균열·노면 화살표·버스 정차 지그재그('버스'), 학교 안 과속방지턱(노랑/흰 빗금),
-     주차장(OSM amenity=parking: 아스팔트+주차 칸). 노면 글자·그림은 아틀라스 한 장(1024×512, 4×2 칸)
+              그래서 NPC, 부재중 캐릭터, 길찾기 경로가 인도와 횡단보도로 다닌다(차량용 astar(…,true)는 그대로)
+   - 실사 디테일(2차): 아스팔트 얼룩, 보수 자국, 맨홀, 빗물받이, 균열, 노면 화살표, 버스 정차 지그재그('버스'), 학교 안 과속방지턱(노랑/흰 빗금),
+     주차장(OSM amenity=parking: 아스팔트+주차 칸). 노면 글자, 그림은 아틀라스 한 장(1024×512, 4×2 칸)
    - 젖은 노면: 비(__g.RAIN)가 오면 저절로 젖고 천천히 마름. Roads.setWet(0~1) 직접, setWet(null) 자동. 품질 '낮음'은 어둡게만, 그 밖엔 거칠기↓+Render.envMap 반사
    - 메시: 320m 칸별로 재질마다 병합(칸당 3개), 먼 칸 숨김. ?roads=0 끄기, ?roads=nograph 는 그림만(보행 그래프 그대로)
    API: window.Roads = { ready, stats, isRoad(x,z,majorOnly), isSidewalk(x,z), isCrosswalk(x,z), crossings(), roadAt(x,z),
@@ -51,7 +51,7 @@ function stamp(ax,az,bx,bz,r,bit){const x0=Math.max(0,Math.floor(Math.min(ax,bx)
   for(let j=z0;j<=z1;j++){const pz=Z0+j+0.5;for(let i=x0;i<=x1;i++){const px=X0+i+0.5;let t=((px-ax)*dx+(pz-az)*dz)/L;t=t<0?0:t>1?1:t;const ex=px-ax-dx*t,ez=pz-az-dz*t;if(ex*ex+ez*ez<=r2)RAS[j*RW_+i]|=bit;}}}
 const ras=(x,z)=>{const i=Math.floor(x-X0),j=Math.floor(z-Z0);return i<0||j<0||i>=RW_||j>=RH_?0:RAS[j*RW_+i];};
 
-/* ── 1. 도로 분류·폭 ── */
+/* ── 1. 도로 분류, 폭 ── */
 const inCampus=(x,z)=>{if(!D.campus)return true;for(const ring of D.campus){let ins=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const xi=ring[i][0],zi=ring[i][1],xj=ring[j][0],zj=ring[j][1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))ins=!ins;}if(ins)return true;}return false;};
 function attrOf(r,i){const t=r.t,g=tags.get(i)||{lanes:0,ow:null,f:""};const park=/[pd]/.test(g.f)||t==="living_street";const ow=g.ow===1||g.ow===-1?g.ow:(g.ow===0?0:(/trunk|_link/.test(t)&&g.ow!==0?0:0));
   const one=ow!==0;let lanes=g.lanes;const tagged=lanes>0;
@@ -83,7 +83,7 @@ for(let si=0;si<segs.length;si++){if(used[si])continue;used[si]=1;let pts=segs[s
   for(const dirEnd of [1,0]){for(let guard=0;guard<500;guard++){const q=dirEnd?pts[pts.length-1]:pts[0];const k=key(q[0],q[1]);if(deg.get(k)!==2)break;const l=endAt.get(k)||[];const nx=l.find(([sj])=>!used[sj]);if(!nx)break;used[nx[0]]=1;
       let s=segs[nx[0]];if(dirEnd){if(nx[1]===1)s=revSeg(s);pts=pts.concat(s.slice(1));}else{if(nx[1]===0)s=revSeg(s);pts=s.slice(0,-1).concat(pts);}}}
   chains.push(pts);}
-// 표본화: STEP 간격, 접선·오른쪽 법선(진행방향 기준 오른쪽 = (-dz,dx)), 누적거리
+// 표본화: STEP 간격, 접선, 오른쪽 법선(진행방향 기준 오른쪽 = (-dz,dx)), 누적거리
 const CH=[];
 for(const pts of chains){const S=[];for(let k=0;k<pts.length;k++){const p=pts[k];if(k){const q=pts[k-1],L=Math.hypot(p[0]-q[0],p[1]-q[1]);if(L<0.05)continue;const n=Math.ceil(L/STEP);for(let j=1;j<n;j++){const f=j/n;S.push({x:q[0]+(p[0]-q[0])*f,z:q[1]+(p[1]-q[1])*f,a:q[2],v:false});}}S.push({x:p[0],z:p[1],a:k<pts.length-1?p[2]:(pts[k-1]?pts[k-1][2]:p[2]),v:true});}
   if(S.length<2)continue;let s=0;
@@ -104,12 +104,12 @@ function nearestSample(x,z,maxD,filt){let best=null,bd=maxD*maxD;const gx=Math.f
   const [c,k]=best,S=c.S;let bk=k,bt=0,bdd=1e18;for(const kk of [k-1,k]){if(kk<0||kk>=S.length-1)continue;const A=S[kk],B=S[kk+1],dx=B.x-A.x,dz=B.z-A.z,L=dx*dx+dz*dz||1e-9;let t=((x-A.x)*dx+(z-A.z)*dz)/L;t=Math.max(0,Math.min(1,t));const d=(A.x+dx*t-x)**2+(A.z+dz*t-z)**2;if(d<bdd){bdd=d;bk=kk;bt=t;}}
   const A=S[bk],B=S[Math.min(S.length-1,bk+1)];const s=A.s+(B.s-A.s)*bt;const px=A.x+(B.x-A.x)*bt,pz=A.z+(B.z-A.z)*bt;
   const side=Math.sign((x-px)*A.nx+(z-pz)*A.nz)||1;return {c,k:bk,s,d:Math.sqrt(bdd),side,a:A.a};}
-// 사슬 위 거리 s에서의 점·법선·속성
+// 사슬 위 거리 s에서의 점, 법선, 속성
 function at(c,s){const S=c.S;s=Math.max(0,Math.min(c.len,s));let lo=0,hi=S.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(S[m].s<=s)lo=m;else hi=m;}
   const A=S[lo],B=S[hi],f=B.s>A.s?(s-A.s)/(B.s-A.s):0;let nx=A.nx+(B.nx-A.nx)*f,nz=A.nz+(B.nz-A.nz)*f;
   return {x:A.x+(B.x-A.x)*f,z:A.z+(B.z-A.z)*f,nx,nz,tx:A.tx+(B.tx-A.tx)*f,tz:A.tz+(B.tz-A.tz)*f,a:A.a,k:lo};}
 
-/* ── 3. 교차로: 갈래 정렬, 모서리 둥근 연석, 인도·차선 자르기 ── */
+/* ── 3. 교차로: 갈래 정렬, 모서리 둥근 연석, 인도, 차선 자르기 ── */
 const JUN=new Map();
 for(const c of CH){for(const e of [0,1]){const k=e?c.kb:c.ka;if(!(deg.get(k)>=3))continue;if(!JUN.has(k))JUN.set(k,{k,arms:[]});const S=c.S,q0=e?S[S.length-1]:S[0];
   const p=at(c,e?c.len-Math.min(8,c.len*0.5):Math.min(8,c.len*0.5));let dx=p.x-q0.x,dz=p.z-q0.z;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
@@ -146,7 +146,7 @@ for(const p of D.poi){if(p.t!=="crossing")continue;const n=nearestSample(p.c[0],
 for(const J of JUN.values()){if(J.nMajor<2||J.arms.length<3)continue;for(const a of J.arms){if(!a.major)continue;const c=a.c,m=(a.e===0?c.markS:c.markE);const s=a.e===0?m+3:c.len-m-3;if(c.len<20)continue;addCW(c,s,"junction");const o=c.cw[c.cw.length-1];if(o&&o.src==="junction"&&!o.J)o.J=J;}}
 for(const o of CW){stamp(o.x-o.tx*0,o.z,o.x,o.z,0,0);const nl=Math.hypot(o.tx,o.tz)||1,nx=-o.tz/nl,nz=o.tx/nl;stamp(o.x-nx*(o.h+0.3),o.z-nz*(o.h+0.3),o.x+nx*(o.h+0.3),o.z+nz*(o.h+0.3),o.w/2,8);}
 for(const c of CH)c.cw.sort((p,q)=>p.s-q.s);
-// 보행 신호등: 학교 밖 간선(primary·secondary·tertiary), 학교 안은 4차로 이상이고 주요 도로가 셋 이상 만나는 교차로 갈래
+// 보행 신호등: 학교 밖 간선(primary, secondary, tertiary), 학교 안은 4차로 이상이고 주요 도로가 셋 이상 만나는 교차로 갈래
 for(const o of CW){const a=o.a;if(!a.major)continue;if(!a.camp&&/primary|secondary|tertiary/.test(a.t))o.sig=true;else if(a.camp&&a.lanes>=4&&o.J&&o.J.nMajor>=3)o.sig=true;}
 
 /* ── 기하 빌더 ── */
@@ -163,7 +163,7 @@ const ASP=new Bld(),SWK=new Bld(),CRB=new Bld(),MRK=new Bld(),DEC=new Bld(),POLE
 
 /* ── 5. 아스팔트 ── */
 const AU=1/9;
-// 아스팔트 얼룩(낮은 주파수 사인 합, 0.86~1.06): 새로 깐 곳·바랜 곳이 섞여 보이게
+// 아스팔트 얼룩(낮은 주파수 사인 합, 0.86~1.06): 새로 깐 곳, 바랜 곳이 섞여 보이게
 const anoise=(x,z)=>0.96+0.05*Math.sin(x*0.031+z*0.017)*Math.sin(z*0.027-x*0.011+1.3)+0.04*Math.sin(x*0.13+z*0.09)*Math.cos(z*0.11-x*0.05);
 for(const c of CH){const S=c.S;const cols=[[-1.03,1.07],[-0.55,0.96],[0,1.0],[0.55,0.96],[1.03,1.07]];let prev=null;
   for(let k=0;k<S.length;k++){const q=S[k],h=q.a.h+0.25;const row=cols.map(([f,sh])=>{const x=q.x+q.nx*h*f,z=q.z+q.nz*h*f;const t=anoise(x,z)*(Math.abs(Math.abs(f)-0.55)<0.01?0.95:1);return ASP.v(x,gH(x,z)+LIFT,z,0,1,0,x*AU,z*AU,sh*t,sh*t,sh*t);});
@@ -200,7 +200,7 @@ for(const c of CH){if(!c.S.some(q=>q.a.sw))continue;
 // 폭 다듬기(이웃 평균) + 경사로(횡단보도 자리)
 for(const R of RUNS){const P=R.pts;const w0=P.map(q=>q.ws);for(let k=0;k<P.length;k++){let s=0,n=0;for(let j=-2;j<=2;j++){const q=w0[k+j];if(q!==undefined){s+=q;n++;}}P[k].ws=s/n;}
   for(const q of P){const o=cwNear(R.c,q.s,1.2);q.top=CURB;if(o){const d=Math.abs(o.s-q.s)-o.w/2;q.top=d<=0?0.03:0.03+(CURB-0.03)*Math.min(1,d/1.2);}}}
-function sidewalkStrip(pts,getIn,getOut){// pts: [{inX,inZ,outX,outZ,top,ux,uz}] — 연석 앞면·연석 윗면·보도 윗면·바깥 면
+function sidewalkStrip(pts,getIn,getOut){// pts: [{inX,inZ,outX,outZ,top,ux,uz}] — 연석 앞면, 연석 윗면, 보도 윗면, 바깥 면
   let prev=null;const PU=1/2.6;
   for(const q of pts){const yi=gH(q.inX,q.inZ)+LIFT,yo=gH(q.outX,q.outZ)+LIFT;const cx=q.inX+q.ux*0.18,cz=q.inZ+q.uz*0.18,yc=gH(cx,cz)+LIFT;
     const r={a:CRB.v(q.inX,yi-0.02,q.inZ,-q.ux,0,-q.uz,0,0,0.82,0.82,0.8),b:CRB.v(q.inX,yi+q.top,q.inZ,-q.ux,0,-q.uz,0,0,0.92,0.92,0.9),
@@ -242,7 +242,7 @@ for(const c of CH){const S=c.S;// 같은 속성 구간별로
       line(c,s0,s1,0.125,0.15,YE);line(c,s0,s1,-0.125,0.15,YE);
       for(let j=1;j<nd;j++){line(c,s0,s1,0.2+lw*j,0.13,WH,3,5);line(c,s0,s1,-(0.2+lw*j),0.13,WH,3,5);}}
     else{const lw=(2*edge)/a.lanes;for(let j=1;j<a.lanes;j++)line(c,s0,s1,-edge+lw*j,0.13,WH,3,5);}}}
-// 정지선·횡단보도 줄무늬·예고 ◇·글자
+// 정지선, 횡단보도 줄무늬, 예고 ◇, 글자
 for(const c of CH){for(const o of c.cw){const a=o.a,h=o.h,edge=h-0.3;
     for(let off=-h+0.5;off+0.5<=h-0.4;off+=1.0)strip(c,o.s-o.w/2,o.s+o.w/2,off,off+0.5,WH);// 한국식: 차 진행 방향과 나란한 막대
     if(!a.major)continue;const dirs=a.one?[a.ow>=0?1:-1]:[1,-1];
@@ -257,7 +257,7 @@ for(const c of CH){for(const o of c.cw){const a=o.a,h=o.h,edge=h-0.3;
 for(const J of JUN.values()){if(J.nMajor<2)continue;for(const am of J.arms){if(!am.major)continue;const c=am.c,a=am.e===0?c.S[0].a:c.S[c.S.length-1].a;const edge=a.h-0.3;
   const s=am.e===0?c.markS+0.3:c.len-c.markE-0.3;if(cwNear(c,s,8))continue;const d=am.e===0?-1:1;// 교차로로 들어가는 진행 방향
   if(a.one&&((a.ow>=0?1:-1)!==d))continue;const lo=a.one?-edge:(d>0?0.25:-edge),hi=a.one?edge:(d>0?edge:-0.25);strip(c,s-0.22,s+0.22,lo,hi,WH);}}
-/* ── 7b. 실사 디테일: 맨홀·빗물받이·균열·보수 자국·과속방지턱·노면 화살표·버스 정차 표시·주차장 ── */
+/* ── 7b. 실사 디테일: 맨홀, 빗물받이, 균열, 보수 자국, 과속방지턱, 노면 화살표, 버스 정차 표시, 주차장 ── */
 let sd2=9157;const rr=()=>{sd2=(sd2*16807)%2147483647;return sd2/2147483647;};
 const nCW=(c,s,p)=>!!cwNear(c,s,p);
 let nBump=0,nPatch=0,nPark=0,nBus=0;
@@ -271,7 +271,7 @@ for(const c of CH){const a0=c.S[0].a;if(c.len<12)continue;
   // 보수 자국(아스팔트 띠, 색만 조금 다름): ASP 에 1cm 위로
   for(let s=10+rr()*50;s<c.len-8;s+=50+rr()*90){if(nCW(c,s,3))continue;const a=at(c,s).a;const L=1.5+rr()*4,o0=(rr()*2-1)*(a.h-1.5),W=0.8+rr()*1.6;const sh=rr()<0.5?0.8:1.12;let pv=null;
     for(const ss of [s,s+L]){const p=at(c,ss);const row=[o0-W/2,o0+W/2].map(o=>{const x=p.x+p.nx*o,z=p.z+p.nz*o;return ASP.v(x,gH(x,z)+LIFT+0.012,z,0,1,0,x*AU+0.37,z*AU+0.61,sh,sh,sh*1.01);});if(pv)ASP.quad(pv[0],pv[1],row[1],row[0],UP);pv=row;}nPatch++;}
-  // 과속방지턱: 학교 안 주요 도로, 160m 간격, 횡단보도·끝에서 떨어진 곳
+  // 과속방지턱: 학교 안 주요 도로, 160m 간격, 횡단보도, 끝에서 떨어진 곳
   if(a0.major&&a0.camp)for(let s=c.markS+60;s<c.len-c.markE-40;s+=160){if(nCW(c,s,22))continue;const a=at(c,s).a,hw=a.h-0.35;const NS=6,NA=Math.max(4,Math.ceil(hw*2/0.6));const rows=[];
     for(let i=0;i<=NS;i++){const fs=i/NS,ss=s-1.8+3.6*fs,y=0.08*Math.sin(Math.PI*fs),p=at(c,ss);const row=[];for(let j=0;j<=NA;j++){const o=-hw+2*hw*j/NA,x=p.x+p.nx*o,z=p.z+p.nz*o;row.push([x,gH(x,z)+LIFT+0.01+y,z]);}rows.push(row);}
     for(let i=0;i<NS;i++)for(let j=0;j<NA;j++){const col=((i+j)%2)?YE:WH;const q=[rows[i][j],rows[i][j+1],rows[i+1][j+1],rows[i+1][j]].map(v=>MRK.v(v[0],v[1],v[2],0,1,0,0,0,...col));MRK.quad(q[0],q[1],q[2],q[3],UP);}
@@ -320,12 +320,12 @@ const AT=document.createElement("canvas");AT.width=1024;AT.height=512;{const g=A
   cell(7,()=>{g.fillStyle="#f0c23a";g.font="bold 104px 'IBM Plex Sans KR','Noto Sans KR',sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText("버",0,-58);g.fillText("스",0,62);});}
 const cellUV=i=>{const c=i%4,r=Math.floor(i/4);return [c/4,(c+1)/4,1-(r+1)/2,1-r/2];};
 for(const dc of decals){const p=at(dc.c,dc.s);let tx=p.tx*dc.d,tz=p.tz*dc.d;if(dc.rot){const cs=Math.cos(dc.rot),sn=Math.sin(dc.rot);[tx,tz]=[tx*cs-tz*sn,tx*sn+tz*cs];}const cx=p.x+p.nx*dc.off,cz=p.z+p.nz*dc.off;
-  if(dc.cell>=4&&(ras(cx,cz)&(4|8)))continue;// 인도·횡단보도 위엔 안 그림
+  if(dc.cell>=4&&(ras(cx,cz)&(4|8)))continue;// 인도, 횡단보도 위엔 안 그림
   // 운전자 쪽에서 읽히게: 위(v=1)가 진행 방향. 오른쪽 = 진행방향 오른쪽
   const rx=-tz,rz=tx,[u0,u1,v0,v1]=cellUV(dc.cell);const pt=(fr,fu)=>{const x=cx+rx*fr*dc.w/2+tx*fu*dc.l/2,z=cz+rz*fr*dc.w/2+tz*fu*dc.l/2;return [x,gH(x,z)+MLIFT+0.004,z];};
   const v=[[-1,-1,u0,v0],[1,-1,u1,v0],[1,1,u1,v1],[-1,1,u0,v1]].map(([a,b,uu,vv])=>{const q=pt(a,b);return DEC.v(q[0],q[1],q[2],0,1,0,uu,vv,1,1,1);});DEC.quad(v[0],v[1],v[2],v[3],UP);nDec++;}
 
-/* ── 8. 보행 신호등 · 가로수 ── */
+/* ── 8. 보행 신호등, 가로수 ── */
 const SIG=[];
 for(const o of CW){if(!o.sig)continue;const nl=Math.hypot(o.tx,o.tz)||1,nx=-o.tz/nl,nz=o.tx/nl;for(const sd of [1,-1]){const d=o.h+0.55;const x=o.x+nx*d*sd+o.tx/nl*(o.w/2+0.4)*sd,z=o.z+nz*d*sd+o.tz/nl*(o.w/2+0.4)*sd;if(B(x,z))continue;SIG.push({x,z,fx:-nx*sd,fz:-nz*sd});}}
 function box(Bd,x,y,z,sx,sy,sz,ry,col){const c=Math.cos(ry),s=Math.sin(ry);const P=(a,b,cc)=>[x+a*c+cc*s,y+b,z-a*s+cc*c];
@@ -344,8 +344,8 @@ for(const t of TREES_){const tx=-t.uz,tz=t.ux;const pt=(a,b)=>[t.x+t.ux*a+tx*b,t
   const ci=[[-0.45,-0.45],[0.45,-0.45],[0.45,0.45],[-0.45,0.45]].map(([a,b])=>{const p=pt(a,b);return CRB.v(p[0],t.y+0.01,p[1],0,1,0,0,0,0.2,0.17,0.13);});CRB.quad(ci[0],ci[1],ci[2],ci[3],UP);}
 
 /* ── 땅 뚫림 막기: 도로 삼각형(4m 표본)이 땅 메시(약 12×16m 삼각형)의 볼록하게 접힌 선을 건너면 가운데가 땅 아래로 들어가
-   잔디가 도로를 뚫고 올라온다. 삼각형마다 변 가운데·무게중심에서 땅보다 얼마나 낮은지 재서 2m 칸 들어올림 장(FLD)에 쌓고,
-   모든 도로 메시와 사람·차 높이(lift·vehH)에 같은 값을 더한다(들어올리기만 하므로 새로 뚫리는 곳은 생기지 않는다) ── */
+   잔디가 도로를 뚫고 올라온다. 삼각형마다 변 가운데, 무게중심에서 땅보다 얼마나 낮은지 재서 2m 칸 들어올림 장(FLD)에 쌓고,
+   모든 도로 메시와 사람, 차 높이(lift, vehH)에 같은 값을 더한다(들어올리기만 하므로 새로 뚫리는 곳은 생기지 않는다) ── */
 const FC=2,FW=Math.ceil(RW_/FC)+1,FH=Math.ceil(RH_/FC)+1,FLD=new Float32Array(FW*FH);
 function fBil(A,x,z){let u=(x-X0)/FC-0.5,v=(z-Z0)/FC-0.5;u=Math.max(0,Math.min(FW-1.001,u));v=Math.max(0,Math.min(FH-1.001,v));const i=Math.floor(u),j=Math.floor(v),fu=u-i,fv=v-j,k=j*FW+i;
   return A[k]*(1-fu)*(1-fv)+A[k+1]*fu*(1-fv)+A[k+FW]*(1-fu)*fv+A[k+FW+1]*fu*fv;}
@@ -365,9 +365,9 @@ for(let it=0;it<2;it++){const r=penPass([ASP,SWK]);penN.push(r.n);if(!r.n)break;
 addF(FLD,[CRB,MRK,DEC,POLE,LR,LG]);for(const t of TREES_)t.y+=fAt(t.x,t.z);
 const penMs=Math.round(performance.now()-penT0);
 
-/* ── 바닥 텍스처에 도로 자리 칠하기: 3D 도로가 땅과 맞닿는 가장자리·틈에서 잔디색 대신 아스팔트·보도 무늬가 보이게.
+/* ── 바닥 텍스처에 도로 자리 칠하기: 3D 도로가 땅과 맞닿는 가장자리, 틈에서 잔디색 대신 아스팔트, 보도 무늬가 보이게.
    1m 래스터에서 한 칸 깎아(네 이웃이 모두 길일 때만) 칠하므로 3D 도로 밖으로 회색이 삐져나오지 않는다. textures.js 바닥 셰이더가
-   이 두 색(#d8d3c6 차도, #eee5cc 보도)을 알아보고 아스팔트·보도블록 무늬로 바꾼다. ?roadpaint=0 끔 ── */
+   이 두 색(#d8d3c6 차도, #eee5cc 보도)을 알아보고 아스팔트, 보도블록 무늬로 바꾼다. ?roadpaint=0 끔 ── */
 let painted=0;
 try{const map=gm&&gm.material&&gm.material.map,cv=map&&map.image;if(cv&&cv.getContext&&qs.get("roadpaint")!=="0"){const ctx=cv.getContext("2d"),kx=cv.width/(X1-X0),kz=cv.height/(Z1-Z0);
   const W13=i=>RAS[i]&13;
@@ -380,7 +380,7 @@ try{const map=gm&&gm.material&&gm.material.map,cv=map&&map.image;if(cv&&cv.getCo
 const root=new T.Group();root.name="roads";
 const ldTex=(src,rep)=>{const t=new T.TextureLoader().load(src);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t;};
 const off=(m,f,u)=>{m.polygonOffset=true;m.polygonOffsetFactor=f;m.polygonOffsetUnits=u;return m;};
-// 품질 '낮음'은 Lambert(젖으면 어둡게만), 그 밖엔 Standard(젖으면 거칠기↓·하늘 반사 window.Render.envMap)
+// 품질 '낮음'은 Lambert(젖으면 어둡게만), 그 밖엔 Standard(젖으면 거칠기↓, 하늘 반사 window.Render.envMap)
 const PBR=!LOW;
 const mkSurf=(col,tex)=>off(PBR?new T.MeshStandardMaterial({color:col,vertexColors:true,map:ldTex(tex),roughness:0.93,metalness:0,envMapIntensity:0.15}):new T.MeshLambertMaterial({color:col,vertexColors:true,map:ldTex(tex)}),-1,-2);
 const mAsp=mkSurf(PBR?"#d9d9d9":"#c9c9c9","tex/asphalt.jpg");
@@ -424,7 +424,7 @@ if(TREES_.length&&qs.get("roadtrees")!=="0"){const tg=new T.CylinderGeometry(0.1
   TREES_.forEach((t,i)=>{const sc=0.85+rr()*0.35;o3.position.set(t.x,t.y-0.05,t.z);o3.rotation.set(0,rr()*6.28,0);o3.scale.set(sc,sc*(0.9+rr()*0.25),sc);o3.updateMatrix();tr.setMatrixAt(i,o3.matrix);cn.setMatrixAt(i,o3.matrix);col.setHSL(0.24+rr()*0.06,0.38+rr()*0.15,0.3+rr()*0.08);cn.setColorAt(i,col);});
   for(const m of [tr,cn]){m.castShadow=!LOW;m.receiveShadow=true;m.name="roads-tree";root.add(m);}API.streetTrees=cn;}
 G.scene.add(root);API.root=root;
-/* ── 식생 마스크: 차도·인도·횡단보도·주차장(래스터 1|4|8, 주차장은 1로 찍힘)과 그 둘레 pad m. 풀·덤불·꽃·나무를 뿌리는 모든 코드가 이것 하나를 쓴다 ── */
+/* ── 식생 마스크: 차도, 인도, 횡단보도, 주차장(래스터 1|4|8, 주차장은 1로 찍힘)과 그 둘레 pad m. 풀, 덤불, 꽃, 나무를 뿌리는 모든 코드가 이것 하나를 쓴다 ── */
 API.blocked=(x,z,pad)=>{if(ras(x,z)&13)return true;pad=pad||0;if(pad<=0)return false;const r=Math.ceil(pad),r2=(pad+0.5)*(pad+0.5);
   for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){if((i||j)&&i*i+j*j<=r2&&(ras(x+i,z+j)&13))return true;}return false;};
 // InstancedMesh 에서 마스크에 걸린 인스턴스를 0 크기로(그리기 호출은 그대로). 이미 0 크기인 것은 건너뜀
@@ -432,7 +432,7 @@ API.vegCleared=0;
 API.clearInstances=(im,pad)=>{if(!im||!im.isInstancedMesh)return 0;const m4=new T.Matrix4(),Z=new T.Matrix4().makeScale(0,0,0);let n=0;
   for(let i=0;i<im.count;i++){im.getMatrixAt(i,m4);const e=m4.elements;if(e[0]===0&&e[5]===0&&e[10]===0)continue;if(API.blocked(e[12],e[14],pad)){im.setMatrixAt(i,Z);n++;}}
   if(n)im.instanceMatrix.needsUpdate=true;API.vegCleared+=n;return n;};
-// 차도·인도 위(와 1m 안)에 선 숲 나무 숨기기(큰 InstancedMesh 중 그림자를 드리우는 것: 본체 숲 줄기·침엽·활엽)
+// 차도, 인도 위(와 1m 안)에 선 숲 나무 숨기기(큰 InstancedMesh 중 그림자를 드리우는 것: 본체 숲 줄기, 침엽, 활엽)
 let hidden=0;{const m4=new T.Matrix4(),pv=new T.Vector3(),Z=new T.Matrix4().makeScale(0,0,0);
   G.scene.traverse(o=>{if(!o.isInstancedMesh||o.parent===root||o.count<300||!o.castShadow)return;const tree=/Cylinder|Cone|Sphere/.test(o.geometry.type)||!!o.instanceColor;const pad=tree?1.0:0;
     let ch=false;for(let i=0;i<o.count;i++){o.getMatrixAt(i,m4);pv.setFromMatrixPosition(m4);if(pv.x===0&&pv.z===0)continue;if(API.blocked(pv.x,pv.z,pad)){o.setMatrixAt(i,Z);ch=true;if(o.name!=="roads-tree")hidden++;}}if(ch)o.instanceMatrix.needsUpdate=true;});}
@@ -468,7 +468,7 @@ if(MODE!=="nograph"&&G.ADJ&&G.NODES){const N=G.NODES,ADJ=G.ADJ,hAt=G.hAt;const K
     link(ends[0],ends[1]);const ko=KI.get(key(o.x,o.z));if(o.src==="osm"&&ko!==undefined){link(ends[0],ko);link(ends[1],ko);}
     // 횡단보도 가운데를 지나는 OSM 길 노드(보도선이 차도에 닿는 곳)도
     nx++;}
-  // 차도에 닿는 보행로(footway·path): 그 보행로 쪽 인도에 잇는다
+  // 차도에 닿는 보행로(footway, path): 그 보행로 쪽 인도에 잇는다
   let nf=0;for(const c of CH){for(const q of c.S){if(!q.v||!q.a.sw)continue;const ri=KI.get(key(q.x,q.z));if(ri===undefined)continue;for(const e of ADJ[ri]){if(e[2])continue;const F=N[e[0]];if(e[0]>=N.length-0)continue;
       const side=Math.sign((F[0]-q.x)*q.nx+(F[1]-q.z)*q.nz)||1;const r=nearRun(q.x,q.z,q.a.h+6,side,c);if(r!==null&&r!==e[0]){link(e[0],r);nf++;}}}}
   gStat={nodes:nn,corners:nc,crossLinks:nx,footLinks:nf,penalized:pen,movedSidewalkNodes:moved};}
@@ -488,7 +488,7 @@ API.offsetPath=(pts,lane)=>{if(!pts||pts.length<2)return pts;const out=[];for(le
 API.lift=(x,z)=>{const r=ras(x,z);if(!(r&(1|4)))return 0;return gH(x,z)-G.hAt(x,z)+LIFT+fAt(x,z)+((r&4)&&!(r&8)?CURB:0);};
 // 차가 밟는 높이: 도로 메시와 같은 식(땅 메시 삼각형 + LIFT + 들어올림 장). 연석은 넣지 않고(차도 위), 도로 밖도 끊김 없이 이어진다
 API.vehH=(x,z)=>gH(x,z)+LIFT+fAt(x,z);
-// 사람·킥보드가 밟는 높이: 도로·인도면 그 윗면(인도는 연석 높이), 아니면 땅 메시
+// 사람, 킥보드가 밟는 높이: 도로, 인도면 그 윗면(인도는 연석 높이), 아니면 땅 메시
 API.surfaceH=(x,z)=>{const r=ras(x,z);if(!(r&(1|4)))return gH(x,z);return gH(x,z)+LIFT+fAt(x,z)+((r&4)&&!(r&8)?CURB:0);};
 API.raise=fAt;
 API.treeSpots=()=>TREES_.map(t=>[t.x,t.z]);

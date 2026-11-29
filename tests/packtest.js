@@ -1,4 +1,4 @@
-// 팩차기 스모크 테스트: 05학번 선배, 작은 화면, 혼자 차기·주고받기, 기록 저장
+// 팩차기 스모크 테스트: 05학번 선배, 작은 화면, 혼자 차기, 주고받기, 기록 저장
 // 사용: NO_ASSETS=1 flock /tmp/pw.lock node tests/run.js tests/packtest.js [출력폴더]
 const {chromium}=require('playwright');
 const URL=process.argv[2]+'?rpg=1&server=off&role=student',OUT=process.argv[3]||'.';

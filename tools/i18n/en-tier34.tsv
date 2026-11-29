@@ -46,12 +46,12 @@
 45	Gwanakdang live ♥{s}
 46	They say {s} enrolled for the first time today. Let's give them a warm welcome
 47	They say everyone took down "{s}" together at {s}{s}
-48	· #{#} level {s} (Lv {s})
-49	{s} online · {s} away{s}
+48, #{#} level {s} (Lv {s})
+49	{s} online, {s} away{s}
 50	{s} online
 51	{s} away{s}
 52	{s}{s} became {s}{s}
-53	· Likes: {s}
+53, Likes: {s}
 54	Allowance ₩{s}{s}{s}
 55	{s} declining a gift
 56	Gift given to {s}
@@ -95,7 +95,7 @@
 94	{s}. Not you, right?
 95	{s}. It's not you, is it?
 115	Did {s} {s}go well?
-116	· {s} memories
+116, {s} memories
 117	Talking about {s}
 118	I'm into {s} these days.
 119	I'm into {s} lately.
@@ -133,14 +133,14 @@
 151	{s} (stops around {s}:00)
 152	Clear, rain forecast around {s}:00
 153	{s}% know{s}
-154	{s} · Week {s} · Weather {s}
+154	{s}, Week {s}, Weather {s}
 155	Stepped out
 156	{s} at night. Light leaks under the door. Must be deadline season.
 157	The chair is still spinning; they must have just left. Footsteps fade down the stairs at the end of the hall. Maybe you'll run into them outside?
 158	Somewhere
 159	A memo on the door: "I'm at {s}. Back soon."
 160	"Yes, come in. {s}What are you working on these days?"
-161	XP +{s} · Connections +{#}
+161	XP +{s}, Connections +{#}
 162	Talk more with the professor
 163	It's {s} at dawn and {s} people are still here. One is watching the GPU queue, another the robot.
 164	{s} in the evening. {s} people are talking about graphs over delivery food.
@@ -149,7 +149,7 @@
 167	🔥 Start training on the GPU
 168	🏷 Humanoid name tag
 169	Demos I've recorded so far: {s}
-170	Demo saved · {s} total · XP +{#}
+170	Demo saved, {s} total, XP +{#}
 171	{s} total
 172	Robot: "감사합니다. Thank you. Times given the right of way: {s}."
 173	, {s} m uphill. Feels like about {s} m
@@ -219,13 +219,13 @@
 237	🕹 Um... did you make this game?
 238	Hmm... who knows. But doesn't this campus have a weirdly accurate number of buildings? {s} buildings. Oh, and floor {#} isn't on the map. On purpose.
 239	Say goodbye
-240	Dept. of Computer Science and Engineering · Bldg {#} Rm {#}
+240	Dept. of Computer Science and Engineering, Bldg {#} Rm {#}
 241	Talk more
 242	A laptop tucked under their arm. A small π sticker on the back.
 243	Missing reference: (presumably the reviewer's own paper)
 244	The inbox is quiet today. Check again tomorrow
 245	📧 Review results arrived
-246	Room {#} · Someone's monitor
+246	Room {#}, Someone's monitor
 247	Someone's monitor
 248	The researcher next to you waves you over. "Can you look with me? I'm too scared to open it alone."
 249	The rebuttal deadline is tonight. What to do?
@@ -244,7 +244,7 @@
 262	🔥 GPU queue
 263	Room {#} terminal
 264	My job's position:
-265	· Estimated wait {s} min
+265, Estimated wait {s} min
 266	Currently using the GPU: the person next to you (day {#})
 267	Wait patiently ({#} hr)
 268	Secretly borrow one of your neighbor's GPUs
@@ -267,7 +267,7 @@
 285	Naming
 286	They say the humanoid on CRI floor {#} is named "{s}"
 287	Seminar
-288	🧪 A lab seminar is just underway. You sat in the back and listened to the whole "world model" talk. You even asked a question. Quest complete · XP +{#} · Connections +{#}
+288	🧪 A lab seminar is just underway. You sat in the back and listened to the whole "world model" talk. You even asked a question. Quest complete, XP +{#}, Connections +{#}
 289	🧪 A lab seminar is just underway. You sat in the back and listened to the whole "world model" talk. You even asked a question. Quest complete
 290	The robot demo froze
 291	In front of Bldg {#}, a robot demoing in front of onlookers suddenly froze. The researchers' faces go pale.

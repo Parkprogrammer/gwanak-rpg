@@ -1,6 +1,6 @@
 // 구역 소품 스크린샷: NODE_PATH=/opt/node22/lib/node_modules flock /tmp/pw.lock node tests/run.js tests/zoneshots.js 출력폴더
 // za_<구역>.png (구역의 대표 소품 쪽), ONLY=eng,hum 처럼 일부만. SEASON=spring 이면 계절 고정(기본 spring). LOW=1 이면 ?gfx=low.
-// 콘솔에 ZoneAssets.stats(구역별 그리기 호출·개수·정점 수)와 오류를 찍는다.
+// 콘솔에 ZoneAssets.stats(구역별 그리기 호출, 개수, 정점 수)와 오류를 찍는다.
 const {chromium}=require('playwright');const URL=process.argv[2],OUT=process.argv[3]||'.';
 const ONLY=(process.env.ONLY||'').split(',').filter(Boolean);
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});

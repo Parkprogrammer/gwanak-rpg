@@ -1,13 +1,13 @@
-/* 공동 보스 스킬·패널티 (boss-skills.js) — 2026-11-29, 공동 보스 전투 스레드
-   - 공동 보스(net.js, server/world.js)가 종류별로 스킬 2~3개를 쓴다. 바닥에 빨간 예고(원·부채꼴·직선)가 1.2~1.8초 뜬 뒤 판정.
+/* 공동 보스 스킬, 패널티 (boss-skills.js) — 2026-11-29, 공동 보스 전투 스레드
+   - 공동 보스(net.js, server/world.js)가 종류별로 스킬 2~3개를 쓴다. 바닥에 빨간 예고(원, 부채꼴, 직선)가 1.2~1.8초 뜬 뒤 판정.
    - 서버 없이 결정적: 시각 슬롯 = floor(서버시각 / 주기), 주기는 남은 체력 비율로 8s → 6.5s → 5s.
      스킬 = hash(boss.id:slot) % 개수, 목표 = 보스 60m 안 접속자(나 포함) id 정렬 뒤 hash(boss.id:t:slot) % 인원,
-     여러 원·각도 등은 hash(boss.id:slot) 시드 난수. 모든 화면에서 같은 타이밍·같은 스킬·같은 목표.
-   - 판정·패널티는 내 화면에서 나에게만: 체력(P.st) 감소, 기절(위치 고정), 둔화(spdMul×0.5), 혼란(조작 반전 + 화면 지지직),
-     끌어당김·밀쳐내기. 체력 0 → 쓰러짐 5초(공격 불가), 일어나면 체력 20, 이번 보스 보상 −15%씩(최대 −40%).
-   - 보스 60m 밖, 건물 안, 셔틀·택시 안이면 영향 없음. 총장은 무적 토글. __uiPrefs.calm이면 흔들림·번쩍임 약하게.
+     여러 원, 각도 등은 hash(boss.id:slot) 시드 난수. 모든 화면에서 같은 타이밍, 같은 스킬, 같은 목표.
+   - 판정, 패널티는 내 화면에서 나에게만: 체력(P.st) 감소, 기절(위치 고정), 둔화(spdMul×0.5), 혼란(조작 반전 + 화면 지지직),
+     끌어당김, 밀쳐내기. 체력 0 → 쓰러짐 5초(공격 불가), 일어나면 체력 20, 이번 보스 보상 −15%씩(최대 −40%).
+   - 보스 60m 밖, 건물 안, 셔틀, 택시 안이면 영향 없음. 총장은 무적 토글. __uiPrefs.calm이면 흔들림, 번쩍임 약하게.
    - 예고를 보고 피하면 '회피 콤보'(3연속마다 +5 XP, 하루 6번까지, Balance 거침).
-   - net.js가 이 파일을 붙이고, __net.bossXZ()로 보스 자리(건물·랜드마크를 피한 자리)를 받는다.
+   - net.js가 이 파일을 붙이고, __net.bossXZ()로 보스 자리(건물, 랜드마크를 피한 자리)를 받는다.
    API: window.BossSkills = { active() → 지금 예고 중인 스킬 {id,n,k,at,warn,shape} | null, lastHit() → {n,at,fx} | null,
         immune(on?) → 무적 여부(총장만 켤 수 있음), state() → {stun,slow,confuse,down,combo}, blocked() → 공격 불가 여부,
         rewardMul(bossId) → 보상 배율(쓰러진 횟수만큼 감소), SKILLS } */
@@ -23,7 +23,7 @@ const calm = () => { try { return !!(window.__uiPrefs && __uiPrefs.calm) || docu
 const srvNow = () => { try { const w = N.worldMin && N.worldMin(); if (w) return w * 60000 - 9 * 3600e3; } catch (e) {} return Date.now(); };
 const RANGE = 60;
 
-/* ───────── 스킬 표 ───────── shape: circle(at target|boss) · multi(원 여러 개) · cone(보스→목표 부채꼴) · line(보스→목표 직선) · fan(직선 여러 개) */
+/* ───────── 스킬 표 ───────── shape: circle(at target|boss), multi(원 여러 개), cone(보스→목표 부채꼴), line(보스→목표 직선), fan(직선 여러 개) */
 const SKILLS = {
   midterm: [
     { id: "quiz", n: "기습 쪽지시험", say: "책 덮어! 쪽지시험이다!", shape: "circle", at: "target", r: 7, warn: 1.5, fx: { stun: 1.5, dmg: 5 } },
@@ -54,7 +54,7 @@ const KINDS = Object.keys(SKILLS);
 const kindOf = b => KINDS.includes(b.k) ? b.k : KINDS[hash(b.name || b.id) % KINDS.length];
 const period = f => f > 0.66 ? 8000 : f > 0.33 ? 6500 : 5000;
 
-/* ───────── 저장(하루 콤보 보상 횟수·무적 토글) ───────── */
+/* ───────── 저장(하루 콤보 보상 횟수, 무적 토글) ───────── */
 const LS = "gwanak.bossskill.v1";
 let S = {}; try { S = JSON.parse(localStorage.getItem(LS) || "{}") || {}; } catch (e) {}
 const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} };
@@ -95,7 +95,7 @@ function tele(i) {
   fill.material.opacity = 0.32; edge.material.opacity = 0.85; base.renderOrder = fill.renderOrder = edge.renderOrder = 3;
   g.add(base, fill, edge); g.visible = false; root.add(g); return pool[i] = { g, base, fill, edge };
 }
-// 투사체(식판)·번개 기둥: 하나씩만
+// 투사체(식판), 번개 기둥: 하나씩만
 const proj = new T.Mesh(new T.BoxGeometry(1.6, 0.18, 1.1), new T.MeshLambertMaterial({ color: 0xe8ecef, emissive: 0x333333 })); proj.visible = false; root.add(proj);
 const boltM = new T.Mesh(new T.CylinderGeometry(0.35, 0.12, 40, 6, 1, true), new T.MeshBasicMaterial({ color: 0xfff6a8, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false })); boltM.visible = false; root.add(boltM);
 const groundY = (x, z, r) => { let y = G.hAt(x, z); if (r > 1) for (let i = 0; i < 4; i++) { const q = i * Math.PI / 2; y = Math.max(y, G.hAt(x + Math.cos(q) * r, z + Math.sin(q) * r)); } return y + 0.12; };
@@ -185,7 +185,7 @@ function knockdown(p) {
   const now = performance.now(); st.down = now + 5000; st.stun = Math.max(st.stun, st.down); KO[p.bossId] = (KO[p.bossId] || 0) + 1;
   downEl.hidden = false; snd("bossGone"); G.P.mt = null;
   setTimeout(() => { downEl.hidden = true; const P = G.P; P.st = Math.max(P.st || 0, 20); st.grace = performance.now() + 2500;
-    G.toast(`정신을 차렸다! 체력 20 · 이번 보스 보상 −${Math.round((1 - rewardMul(p.bossId)) * 100)}%`); }, 5000);
+    G.toast(`정신을 차렸다! 체력 20, 이번 보스 보상 −${Math.round((1 - rewardMul(p.bossId)) * 100)}%`); }, 5000);
 }
 function apply(p) {
   const fx = p.sk.fx, P = G.P, now = performance.now(), c = calm();
@@ -197,7 +197,7 @@ function apply(p) {
   if (fx.stun) { st.stun = Math.max(st.stun, now + fx.stun * 1000); msg.push(`기절 ${fx.stun}초`); }
   if (fx.slow) { st.slow = Math.max(st.slow, now + fx.slow * 1000); msg.push("둔화"); }
   if (fx.confuse) { st.confuse = Math.max(st.confuse, now + fx.confuse * 1000); msg.push("조작 반전"); }
-  G.toast(`💥 ${p.sk.n}! ${msg.join(" · ")}`);
+  G.toast(`💥 ${p.sk.n}! ${msg.join(", ")}`);
   snd(fx.dmg >= 14 ? "stamp" : "bad");
   edgeEl.style.transition = "none"; edgeEl.style.opacity = c ? 0.35 : 0.9; edgeT = 0.15;
   if (!c) shakeT = fx.dmg >= 12 || fx.stun ? 0.35 : 0.2;
@@ -234,7 +234,7 @@ addEventListener("blur", () => { for (const k in phys) phys[k] = false; });
 const flipJoy = () => { const j = G.joy; if (j && j.on && confused()) { j.x = -j.x; j.y = -j.y; } };
 document.addEventListener("pointermove", flipJoy); document.addEventListener("pointerdown", flipJoy);
 
-/* 속도 배율: 다른 모듈(직업·신분)이 P.spdMul을 바꿔도 안전하게 곱해서 걸고, 끝나면 되돌린다 */
+/* 속도 배율: 다른 모듈(직업, 신분)이 P.spdMul을 바꿔도 안전하게 곱해서 걸고, 끝나면 되돌린다 */
 let mulBase = null, mulSet = null;
 function applyMul(f) {
   const P = G.P;
@@ -279,7 +279,7 @@ function loop(now) {
 function frame(now, dt) {
   const P = G.P, bi = bossInfo();
   if (immuneOn && !isPres()) immuneOn = false;
-  // 슬롯·예고
+  // 슬롯, 예고
   if (bi) {
     const t = srvNow(), per = period(bi.f), slot = Math.floor(t / per), t0 = slot * per, dist = Math.hypot(P.x - bi.x, P.z - bi.z);
     const sid = bi.b.id + ":" + per + ":" + slot;
@@ -295,7 +295,7 @@ function frame(now, dt) {
   if (cur) {
     if (!cur.done) { stepPlan(cur, now); if (now >= cur.tEnd) { cur.done = true; warnEl.hidden = true; resolve(cur); } }
   }
-  // 투사체·번개
+  // 투사체, 번개
   if (proj.visible) { const u = proj.userData, p = u.p; u.t += dt / 0.45; if (u.t >= 1) proj.visible = false; else { const d = u.t * p.sk.len, x = p.bx + Math.sin(p.dir) * d, z = p.bz + Math.cos(p.dir) * d; proj.position.set(x, G.hAt(x, z) + 1.4, z); proj.rotation.y += dt * 18; } }
   if (boltM.visible) { boltM.userData.t -= dt; if (boltM.userData.t <= 0) boltM.visible = false; }
   if (label) { labelT -= dt; if (labelT <= 0) { root.remove(label); try { label.material.map.dispose(); label.material.dispose(); } catch (e) {} label = null; } }

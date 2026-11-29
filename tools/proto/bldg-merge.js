@@ -1,12 +1,12 @@
 /* 시제품(로드 안 함, 2026-11-29 매시간 개선 1회차): buildings.js 이전 구조(MATS[style] 공유 재질) 기준 건물 병합+외관 셰이더.
-   ?gfx=low 그리기 호출 정문 771→557 등 25~30% 감소를 확인했으나, 같은 시각 buildings.js(건물별 재질·거리 LOD·파라펫)가 들어와 그대로는 못 씀.
-   다음에 쓸 때: buildings.js 의 '멀리용' 지오메트리·같은 재질 배열끼리만 칸별로 합치고, 가까운 건물은 개별 메시 유지. 자세한 건 project/memory/hourly-log.md */
+   ?gfx=low 그리기 호출 정문 771→557 등 25~30% 감소를 확인했으나, 같은 시각 buildings.js(건물별 재질, 거리 LOD, 파라펫)가 들어와 그대로는 못 씀.
+   다음에 쓸 때: buildings.js 의 '멀리용' 지오메트리, 같은 재질 배열끼리만 칸별로 합치고, 가까운 건물은 개별 메시 유지. 자세한 건 project/memory/hourly-log.md */
 /* bldg-look.js — 건물 외관 사실감 + 그리기 호출 줄이기 (2026-11-29 매시간 개선)
-   1) 병합: 건물 404채(채마다 지붕·벽 2호출 = 808호출)를 240m 칸 × 외벽 종류별 메시로 합친다.
-      원래 b.mesh 는 그대로 두되 visible=false (레이캐스트·tour.js 의 재질 참조는 그대로 동작, three 레이캐스트는 visible 을 안 본다).
-      부수기(b.ch 생김)·복구(restoreAll 이 visible=true)는 매 프레임 b.ch/b.collapsed 를 보고 그 칸만 다시 합친다.
-   2) 외관(셰이더, 텍스처 추가 0): 건물마다 색·밝기 조금씩 다르게, 바닥 접지 AO·위로 갈수록 밝은 하늘 차폐(구운 AO 흉내),
-      옥상 난간(파라펫 0.7m, 바깥·안쪽 면) + 콘크리트/알루미늄 갓돌 띠와 그 아래 그림자 줄, 옥상 색 다양화(초록 우레탄·회색 방수),
+   1) 병합: 건물 404채(채마다 지붕, 벽 2호출 = 808호출)를 240m 칸 × 외벽 종류별 메시로 합친다.
+      원래 b.mesh 는 그대로 두되 visible=false (레이캐스트, tour.js 의 재질 참조는 그대로 동작, three 레이캐스트는 visible 을 안 본다).
+      부수기(b.ch 생김), 복구(restoreAll 이 visible=true)는 매 프레임 b.ch/b.collapsed 를 보고 그 칸만 다시 합친다.
+   2) 외관(셰이더, 텍스처 추가 0): 건물마다 색, 밝기 조금씩 다르게, 바닥 접지 AO, 위로 갈수록 밝은 하늘 차폐(구운 AO 흉내),
+      옥상 난간(파라펫 0.7m, 바깥, 안쪽 면) + 콘크리트/알루미늄 갓돌 띠와 그 아래 그림자 줄, 옥상 색 다양화(초록 우레탄, 회색 방수),
       밤 창문 불빛 무늬를 건물마다 다른 칸에서 시작(모든 건물이 같은 창만 켜지던 것).
    ?bl=0 이면 끔(전후 비교). window.BldgLook.stats */
 (function(){
@@ -20,7 +20,7 @@ const hash=s=>{let h=2166136261;for(const ch of String(s))h=Math.imul(h^ch.charC
 
 const VDECL="#include <common>\nattribute vec3 blk;varying vec3 vBlk;";
 const VBODY="#include <begin_vertex>\nvBlk=blk;";
-const FILL={value:new T.Color(0.12,0.12,0.12)}; // 땅·하늘에서 되튄 빛(구운 GI 흉내): 그늘진 외벽이 너무 까맣던 것
+const FILL={value:new T.Color(0.12,0.12,0.12)}; // 땅, 하늘에서 되튄 빛(구운 GI 흉내): 그늘진 외벽이 너무 까맣던 것
 function patchWall(m,st){if(m.userData.blPatched)return;m.userData.blPatched=true;const cap=CAPCOL[st]||CAPCOL.concrete;
   const U={blCap:{value:new T.Vector3(cap[0],cap[1],cap[2])},blFill:FILL};
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
@@ -83,7 +83,7 @@ function build(G){
     c.mesh.visible=R.tris+W.tris>0;return R.tris+W.tris;};
   const sigOf=c=>{let s="";for(const b of c.list)s+=(b.ch||b.collapsed)?"1":"0";return s;};
   for(const c of cells.values()){c.sig=sigOf(c);S.tris+=make(c);for(const b of c.list)b.mesh.visible=false;}
-  // 매 프레임: 부수기·복구 감지(404번 비교, 가벼움)
+  // 매 프레임: 부수기, 복구 감지(404번 비교, 가벼움)
   let SUN=null,HEMI=null,fr=0;G.scene.traverse(o=>{if(o.isDirectionalLight&&!SUN)SUN=o;if(o.isHemisphereLight&&!HEMI)HEMI=o;});
   const fill=()=>{if(!SUN||!HEMI)return;const c=FILL.value;c.copy(SUN.color).multiplyScalar(SUN.intensity*0.075);c.r+=HEMI.color.r*HEMI.intensity*0.05;c.g+=HEMI.color.g*HEMI.intensity*0.05;c.b+=HEMI.color.b*HEMI.intensity*0.05;};fill();
   const tick=()=>{if((fr++&31)===0)fill();for(const c of cells.values()){let dirty=false;const L=c.list;

@@ -1,4 +1,4 @@
-// 빛알 수집 스모크 테스트: 배치, 줍기, 밤·잠든 빛알, 골프공, 단계 보상, 성능, 저장
+// 빛알 수집 스모크 테스트: 배치, 줍기, 밤, 잠든 빛알, 골프공, 단계 보상, 성능, 저장
 // 사용: NO_ASSETS=1 node tests/run.js tests/collecttest.js [출력폴더]
 const {chromium}=require('playwright');
 const URL=process.argv[2]+'?rpg=1&server=off&role=student',OUT=process.argv[3]||'.';

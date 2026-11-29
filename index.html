@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
 <style>
-/* 레이아웃: 화면 전체 3D 캠퍼스 + 왼쪽 위 상태판, 오른쪽 접이식 학기 수첩, 아래 대화·건물 카드. 게임 화면 하나의 세계로 고정한 단일 테마. */
+/* 레이아웃: 화면 전체 3D 캠퍼스 + 왼쪽 위 상태판, 오른쪽 접이식 학기 수첩, 아래 대화, 건물 카드. 게임 화면 하나의 세계로 고정한 단일 테마. */
 :root{
   --ink:#f3ecd9; --panel:#1b2733eb; --line:#3a4b5c; --amber:#f0b33a; --teal:#5ec2b0; --rose:#e9776b; --muted:#a7b3bd;
   --display:"Do Hyeon","IBM Plex Sans KR",system-ui,sans-serif;
@@ -99,11 +99,11 @@ body.touch #hint kbd,body.touch .keys{display:none}
 
 <canvas id="c" aria-label="관악캠퍼스 3D 지도"></canvas>
 <div id="loading"><div><h1>관악 오픈월드</h1><p id="loadmsg">실제 캠퍼스 지도를 불러오는 중…</p></div></div>
-<script src="loading.js"></script><!-- 로딩 화면 개그 문구·꿀팁 (loading.js) -->
+<script src="loading.js"></script><!-- 로딩 화면 개그 문구, 꿀팁 (loading.js) -->
 <script src="field-link.js"></script><!-- 현장 모드 연결: 시작 화면 「현장 모드」 메뉴, 휴대폰 로딩 화면 지름길, 현장 칭호 반영. 현장 모드 본체는 field.html + field.js + field-map.json (field-link.js) -->
 
 <div id="hud" class="panel">
-  <div><h1>관악 오픈월드 3D</h1><div class="sub">OpenStreetMap 실제 건물·길 + 실제 고도</div></div>
+  <div><h1>관악 오픈월드 3D</h1><div class="sub">OpenStreetMap 실제 건물, 길 + 실제 고도</div></div>
   <div class="row"><span id="clock">08:40</span><span id="day" style="align-self:end;color:var(--muted)">3월 2일 (월)</span></div>
   <div><div class="row"><span>체력</span><span id="stv">100</span></div><div class="bar"><i id="stb" style="width:100%"></i></div></div>
   <div class="stats"><div class="row"><span>학점</span><span id="gpa">3.00</span></div>
@@ -116,7 +116,7 @@ body.touch #hint kbd,body.touch .keys{display:none}
     <button id="sideToggle" type="button">수첩</button>
     <button id="smBtn" type="button">부수기 모드</button>
   </div>
-  <div class="note keys"><kbd>WASD</kbd> 이동 · <kbd>Shift</kbd> 달리기 · <kbd>E</kbd> 대화/입장/셔틀 · 드래그로 시점 회전, 휠로 거리. <kbd>[</kbd><kbd>]</kbd> 게임 속도, <kbd>0</kbd> 정지. <span id="spNote">게임 1분 = 실제 10초.</span></div>
+  <div class="note keys"><kbd>WASD</kbd> 이동, <kbd>Shift</kbd> 달리기, <kbd>E</kbd> 대화/입장/셔틀, 드래그로 시점 회전, 휠로 거리. <kbd>[</kbd><kbd>]</kbd> 게임 속도, <kbd>0</kbd> 정지. <span id="spNote">게임 1분 = 실제 10초.</span></div>
 </div>
 
 <div id="side" class="panel">
@@ -136,34 +136,34 @@ body.touch #hint kbd,body.touch .keys{display:none}
 <div id="card" class="panel" hidden role="dialog" aria-live="polite"><div class="who" id="cwho"></div><div id="cbody"></div><div class="acts" id="cacts"></div></div>
 
 <script src="three.min.js"></script>
-<script src="render.js"></script><!-- 렌더 품질: 하늘·구름·별·달, 높이 안개·대기 원근, 시간대 조명·노출, 그림자 범위, 후처리(높음), 나무 바람·풀, 눈·번개, 그래픽 품질 자동/낮음/보통/높음. 안개 셰이더 조각 때문에 재질 컴파일 전(여기)에 붙는다, ?gfx=0 끄기 (render.js) -->
+<script src="render.js"></script><!-- 렌더 품질: 하늘, 구름, 별, 달, 높이 안개, 대기 원근, 시간대 조명, 노출, 그림자 범위, 후처리(높음), 나무 바람, 풀, 눈, 번개, 그래픽 품질 자동/낮음/보통/높음. 안개 셰이더 조각 때문에 재질 컴파일 전(여기)에 붙는다, ?gfx=0 끄기 (render.js) -->
 <script src="audio.js"></script>
-<script src="sports-pad.js"></script><!-- 체육시설 바닥 다듬기: campus.json 고도에서 운동장·코트 자리만 평평하게(본문 스크립트보다 먼저), ?sports=0 끄기 (sports-pad.js) -->
+<script src="sports-pad.js"></script><!-- 체육시설 바닥 다듬기: campus.json 고도에서 운동장, 코트 자리만 평평하게(본문 스크립트보다 먼저), ?sports=0 끄기 (sports-pad.js) -->
 <script src="rpg.js"></script>
 <script src="rpg-world.js"></script>
 <script src="rpg-story.js"></script>
 <script src="rpg-more.js"></script>
 <script src="rpg-deep.js"></script>
-<script src="rpg-life.js"></script><!-- 관악 생활: 조리사 일과·인연 사건·학기 이벤트 주간·의뢰 게시판·선물·도감 (rpg-life.js) -->
-<script src="rpg-jobs.js"></script><!-- 새 직업: 배달 라이더·캠퍼스 지킴이·자하연 오리 (rpg-jobs.js) -->
+<script src="rpg-life.js"></script><!-- 관악 생활: 조리사 일과, 인연 사건, 학기 이벤트 주간, 의뢰 게시판, 선물, 도감 (rpg-life.js) -->
+<script src="rpg-jobs.js"></script><!-- 새 직업: 배달 라이더, 캠퍼스 지킴이, 자하연 오리 (rpg-jobs.js) -->
 <script src="rpg-ids.js"></script>
 <script src="rpg-goals.js"></script><!-- 목표 수첩: 신분별 도전 과제 ★, 숙련도, 오늘의 의뢰, 겸직 콤보 (rpg-goals.js) --><!-- 신분 시스템: 정문 검문, 신분증 지갑, 새 신분 7종, 해금, 봉인의 고리 (rpg-ids.js) -->
-<script src="explore.js"></script><!-- 관악 탐험: 안개 지도, 전망 포인트, 시간의 조각(탐지기), 해태 물길(빠른 이동), 보물 쪽지, 돌탑·네잎클로버 (explore.js) -->
+<script src="explore.js"></script><!-- 관악 탐험: 안개 지도, 전망 포인트, 시간의 조각(탐지기), 해태 물길(빠른 이동), 보물 쪽지, 돌탑, 네잎클로버 (explore.js) -->
 <script src="collect.js"></script><!-- 빛알 수집: 캠퍼스 곳곳에 숨은 빛알 250개와 녹슨 골프공 18개, 구역별 집계, 단계 보상 (collect.js) -->
-<script src="lexicon.js"></script><!-- 관악어 사전 42낱말, 정장 조각·교목 느티나무·교조 백학, 광클의 9시 (lexicon.js) -->
-<script src="pack.js"></script><!-- 팩차기: 05학번 선배 NPC와 하는 작은 화면 미니게임(혼자 차기·주고받기) (pack.js) -->
+<script src="lexicon.js"></script><!-- 관악어 사전 42낱말, 정장 조각, 교목 느티나무, 교조 백학, 광클의 9시 (lexicon.js) -->
+<script src="pack.js"></script><!-- 팩차기: 05학번 선배 NPC와 하는 작은 화면 미니게임(혼자 차기, 주고받기) (pack.js) -->
 <script src="minigames.js"></script><!-- 미니게임: 중도 자리 사수, 공대 언덕 등교, ㄱㅅㄷ 삼행시 (minigames.js) -->
 <script src="minigames2.js"></script><!-- 미니게임 2집: 학식 식판 받기, 조별과제 단톡방, 대학원생 칼퇴 작전, 상스 지키기 (minigames2.js) -->
 <script src="deptgames.js"></script><!-- 학과 미니게임 12가지: 학과 건물 카드의 🎓 버튼 (deptgames.js) -->
-<script src="president.js"></script><!-- 총장(디버그 역할, 비밀번호 필요): 순간이동·비행·시간·날씨·보스 미리보기, window.President (president.js) -->
-<script src="clubs-data.js"></script><script src="clubs.js"></script><!-- 동아리 시스템: 소개제 가입·겸업 3·동방·스킬·낭만·연감·크로스오버, window.Clubs (clubs.js, clubs-data.js) -->
-<script src="wild.js"></script><!-- 야생의 관악: 걷다 보면 아주 가끔 나오는 조우·기싸움·도감(Y), 끌 수 있음 (wild.js) -->
+<script src="president.js"></script><!-- 총장(디버그 역할, 비밀번호 필요): 순간이동, 비행, 시간, 날씨, 보스 미리보기, window.President (president.js) -->
+<script src="clubs-data.js"></script><script src="clubs.js"></script><!-- 동아리 시스템: 소개제 가입, 겸업 3, 동방, 스킬, 낭만, 연감, 크로스오버, window.Clubs (clubs.js, clubs-data.js) -->
+<script src="wild.js"></script><!-- 야생의 관악: 걷다 보면 아주 가끔 나오는 조우, 기싸움, 도감(Y), 끌 수 있음 (wild.js) -->
 <script src="npc-board.js"></script>
 <script src="npc-mind.js"></script>
-<script src="tour.js"></script><!-- 관악 여행: 스탬프·코스·게서·사진·구간 기록·계절 (tour.js) -->
-<script src="legends.js"></script><!-- 관악 전설: 도시전설·밤의 미스터리·계절/랜덤 사건·이스터에그, 콘텐츠는 legends/*.json 팩 (legends.js) -->
+<script src="tour.js"></script><!-- 관악 여행: 스탬프, 코스, 게서, 사진, 구간 기록, 계절 (tour.js) -->
+<script src="legends.js"></script><!-- 관악 전설: 도시전설, 밤의 미스터리, 계절/랜덤 사건, 이스터에그, 콘텐츠는 legends/*.json 팩 (legends.js) -->
 <script src="snupi.js"></script>
-<script src="persona.js"></script><!-- 페르소나: 학과 무작위 배정(실제 재학생 비율), CK3식 성격 특성 이모지·스트레스·NPC 궁합 (persona.js) — npc-mind.js 뒤여야 대화 고리가 돈다 -->
+<script src="persona.js"></script><!-- 페르소나: 학과 무작위 배정(실제 재학생 비율), CK3식 성격 특성 이모지, 스트레스, NPC 궁합 (persona.js) — npc-mind.js 뒤여야 대화 고리가 돈다 -->
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -318,7 +318,7 @@ function buildTT(filter,credits,maxN){const pool=COURSES.filter(filter);const tt
     if(names.has(c.name)||c.slots.some(s=>s.d>4)||clash(tt,c))continue;tt.push(c);names.add(c.name);cr+=c.credit||2;}
   return tt;}
 const isUG=c=>c.level==="학사",isGrad=c=>c.level!=="학사";
-const MAJORS=[{k:"인문대학",label:"인문대학",sub:"국문·사학·철학 등"},{k:"사회과학대학",label:"사회과학대학",sub:"경제·정치·심리 등"},{k:"자연과학대학",label:"자연과학대학",sub:"수리·물리·화학·생명"},{k:"공과대학",label:"공과대학",sub:"301·302동 언덕"},{k:"경영대학",label:"경영대학",sub:"58·59동"},{k:"미술대학",label:"미술대학",sub:"49~52동"},{k:"농업생명과학대학",label:"농업생명과학대학",sub:"200동"},{k:"사범대학",label:"사범대학",sub:"9~13동"}];
+const MAJORS=[{k:"인문대학",label:"인문대학",sub:"국문, 사학, 철학 등"},{k:"사회과학대학",label:"사회과학대학",sub:"경제, 정치, 심리 등"},{k:"자연과학대학",label:"자연과학대학",sub:"수리, 물리, 화학, 생명"},{k:"공과대학",label:"공과대학",sub:"301, 302동 언덕"},{k:"경영대학",label:"경영대학",sub:"58, 59동"},{k:"미술대학",label:"미술대학",sub:"49~52동"},{k:"농업생명과학대학",label:"농업생명과학대학",sub:"200동"},{k:"사범대학",label:"사범대학",sub:"9~13동"}];
 function freshmanTT(college){const own=c=>c.college===college&&isUG(c)&&c.year<=2&&(c.cat==="전선"||c.cat==="전필"||c.cat==="교양");
   const ge=c=>c.college==="학부대학"||(c.cat==="교양"&&isUG(c));
   const tt=buildTT(own,9,4);const more=buildTT(c=>ge(c)&&!clash(tt,c)&&!tt.some(o=>o.name===c.name),18-tt.reduce((a,c)=>a+(c.credit||2),0),7-tt.length);
@@ -329,7 +329,7 @@ for(const b of B){for(let gx=Math.floor(b.bb[0]/GRID);gx<=Math.floor(b.bb[2]/GRI
 function buildingAt(x,z,pad=0){const l=bgrid.get(gkey(x,z));if(!l)return null;for(const b of l){if(b.collapsed)continue;if(x<b.bb[0]-pad||x>b.bb[2]+pad||z<b.bb[1]-pad||z>b.bb[3]+pad)continue;if(pip(x,z,b.p))return b;}return null;}
 
 let TREES=null;
-/* 나무: OSM 숲·공원 면 + 관악산 사면, 건물과 길은 피함 */
+/* 나무: OSM 숲, 공원 면 + 관악산 사면, 건물과 길은 피함 */
 {const RM=1024,rmz=Math.round(RM*(Z1-Z0)/(X1-X0)),rc=document.createElement("canvas");rc.width=RM;rc.height=rmz;const g=rc.getContext("2d"),k=RM/(X1-X0);
   g.lineCap="round";g.strokeStyle="#fff";for(const r of D.r){if(r.tu)continue;g.lineWidth=((RW[r.t]||3)+3)*k;g.beginPath();r.p.forEach((p,i)=>i?g.lineTo((p[0]-X0)*k,(p[1]-Z0)*k):g.moveTo((p[0]-X0)*k,(p[1]-Z0)*k));g.stroke();}
   const road=g.getImageData(0,0,RM,rmz).data;const onRoad=(x,z)=>road[(Math.floor((z-Z0)*k)*RM+Math.floor((x-X0)*k))*4]>0;
@@ -450,18 +450,18 @@ const CATS=[{name:"치즈",color:"#f3a64a",home:JAHA?centroid(JAHA.p):[76,144]},
   g.add(body,head,e1,e2);g.children.forEach(o=>o.castShadow=true);scene.add(g);
   return {...c,x:c.home[0]+5,z:c.home[1]+5,tx:c.home[0],tz:c.home[1],nap:0,aff:0,obj:g,isCat:true};});
 
-/* ───────── 셔틀 (실제 노선·시간표, 차도만) ─────────
-   출처: snu.ac.kr 관악캠퍼스 > 셔틀 정류장 안내(노선별 정류장 순서), 교내셔틀 안내(교내순환 1·2 운행 간격), 건축학과 공지 셔틀 시간표(2025 2학기).
+/* ───────── 셔틀 (실제 노선, 시간표, 차도만) ─────────
+   출처: snu.ac.kr 관악캠퍼스 > 셔틀 정류장 안내(노선별 정류장 순서), 교내셔틀 안내(교내순환 1, 2 운행 간격), 건축학과 공지 셔틀 시간표(2025 2학기).
    교내순환(순환도로, 반시계): 정문→법과대→자연대→농생대→38동→신소재→제2파워플랜트→302동→301동→유전공학연구소→교수회관→기숙사삼거리→국제대학원→수의대→경영대→정문
-     학기 중 평일 08:00~19:00 5~6분 간격(3~4대), 19:00~21:00 20분 간격(1대, 막차 정문 20:50·302동 21:00)
+     학기 중 평일 08:00~19:00 5~6분 간격(3~4대), 19:00~21:00 20분 간격(1대, 막차 정문 20:50, 302동 21:00)
    호암경유 역방향(시계, 25인승): 302동→301동→에너지자원연→38동→농생대→자연대→문화관→법과대→정문→경영대→수의대→국제대학원→기숙사→BK국제관→가족생활동
      →호암교수회관→교수아파트→가족생활동→외국인기숙사→연구공원→기숙사→기숙사삼거리→기초과학공동기기원→유전공학연구소→에너지자원연→신소재→302동
-     302동 출발 09:50~17:10 20분 간격(3대). 주말·공휴일은 실제로는 운행하지 않음
+     302동 출발 09:50~17:10 20분 간격(3대). 주말, 공휴일은 실제로는 운행하지 않음
    추정: 교내순환 한 바퀴 20분(4대×5분 간격, 정문→302동 약 9분으로 막차 10분과 비슷), 역방향 한 바퀴 30분(같은 평균 속도).
      정류장 사이 소요 시간은 길 거리에 비례(달리는 동안 평균 약 330m/게임분 = 시속 20km, 걷기 80m/분의 4배), 정류장마다 정차 0.3분.
-   게임용 증편: 실제 시간표가 없거나 간격이 15분 이상인 시간(저녁·밤·주말, 역방향의 20분 간격 사이)에는 증편 버스가 끼어
+   게임용 증편: 실제 시간표가 없거나 간격이 15분 이상인 시간(저녁, 밤, 주말, 역방향의 20분 간격 사이)에는 증편 버스가 끼어
      교내순환 5분, 역방향 10분 간격으로 늘 다닌다. 버스 머리 위 표지와 HUD에 '증편'으로 표시.
-   위치는 게임 시각(tmin)만으로 정해지므로 배속과 상관없이 시간표대로 움직이고, 정류장 도착·출발은 시각 구간으로 검사해 건너뛰지 않는다.
+   위치는 게임 시각(tmin)만으로 정해지므로 배속과 상관없이 시간표대로 움직이고, 정류장 도착, 출발은 시각 구간으로 검사해 건너뛰지 않는다.
    정류장 옆에 사람이 있거나 막 탄 사람이 내릴 곳을 고르는 중이면 잠깐 기다렸다가(지연), 다음 구간에서 30% 빨리 달려 시간표를 따라잡는다. */
 const BUS_D=0.3; // 정류장 정차(게임 분)
 const STOP_DEF=[ // [id, 이름, campus.json 정류장 이름, 못 찾으면 쓸 좌표]
@@ -495,7 +495,7 @@ for(const L of BUS_LINES){L.stops=L.seq.map(stopById).filter(Boolean);L.h=L.T/L.
   for(let i=0;i<N;i++){L.arr.push(t);L.dep.push(t+L.D);t+=L.D+Math.max(0.05,(L.sd[i+1]-L.sd[i])/v);}
   const k=L.T/t;for(let i=0;i<N;i++){L.arr[i]*=k;L.dep[i]=L.arr[i]+L.D;} // 반올림 오차 보정
   for(const s of L.stops)if(!s.lines.includes(L))s.lines.push(L);}
-// 정류장 목록 순서: 정문 먼저, 302동 마지막(다른 모듈이 STOPS[0]·마지막을 종점으로 씀)
+// 정류장 목록 순서: 정문 먼저, 302동 마지막(다른 모듈이 STOPS[0], 마지막을 종점으로 씀)
 STOPS.sort((a,b)=>(a.id==="gate"?-1:a.id==="d302"?1:0)-(b.id==="gate"?-1:b.id==="d302"?1:0));
 const LOOP=BUS_LINES[0],busPts=LOOP.pts;
 function linePt(L,d){d=((d%L.len)+L.len)%L.len;const c=L.cum;let lo=0,hi=c.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(c[m]<=d)lo=m;else hi=m;}
@@ -538,10 +538,10 @@ function busStep(b,dt){const L=b.line;
   b.sPrev=b.holding?s-1e-6:s;busPlace(b,s);b._w=b.wait;}
 function busPlace(b,s){const L=b.line,tau=((s%L.T)+L.T)%L.T,r=b.holding?{d:L.sd[b.holdIdx],at:b.holdIdx,next:b.holdIdx}:lineAt(L,tau);const p=linePt(L,r.d);b.x=p[0];b.z=p[1];if(window.PlacementFix&&PlacementFix.busOff){try{const o=PlacementFix.busOff(b,L,r.d,b.x,b.z);if(o){b.x=o[0];b.z=o[1];}}catch(e){}}
   b.stop=r.at>=0?L.stops[r.at]:null;b.atIdx=r.at;b.next=r.next;b.wait=b.holding?0.05:r.at>=0?Math.max(L.dep[r.at]-tau,0):0;if(b.wait<=1e-6){b.wait=0;b.stop=null;b.atIdx=-1;}
-  const ex=!isRealTrip(L,s-tau+b.off+L.D);if(ex!==b.extra||!b.label){b.extra=ex;const txt=L.name+(ex?" · 증편":"");if(txt!==b.labelTxt){if(b.label){scene.remove(b.label);b.label.material.map.dispose();b.label.material.dispose();}
+  const ex=!isRealTrip(L,s-tau+b.off+L.D);if(ex!==b.extra||!b.label){b.extra=ex;const txt=L.name+(ex?", 증편":"");if(txt!==b.labelTxt){if(b.label){scene.remove(b.label);b.label.material.map.dispose();b.label.material.dispose();}
     b.label=makeLabel(txt);b.label.scale.multiplyScalar(0.5);scene.add(b.label);b.labelTxt=txt;}}
   const q=linePt(L,r.d+4),o=linePt(L,r.d-4),y=hAt(b.x,b.z);b.mesh.position.set(b.x,y+1.5,b.z);if(Math.hypot(q[0]-o[0],q[1]-o[1])>0.5)b.mesh.rotation.y=Math.atan2(q[0]-o[0],q[1]-o[1]);
-  if(window.VehPose)VehPose.pose(b.mesh,b.x,b.z,b.mesh.rotation.y,VehPose.BUS);// 언덕 자세(앞뒤·좌우 기울기, 도로 메시와 같은 높이). 경로상 위치·시간표는 그대로
+  if(window.VehPose)VehPose.pose(b.mesh,b.x,b.z,b.mesh.rotation.y,VehPose.BUS);// 언덕 자세(앞뒤, 좌우 기울기, 도로 메시와 같은 높이). 경로상 위치, 시간표는 그대로
   b.label.position.set(b.x,y+5.2,b.z);b.label.visible=P.riding!==b&&Math.hypot(b.x-P.x,b.z-P.z)<160;}
 // 이 버스가 정류장 st에 다음으로 서는 때. after분 뒤 도착하는 사람 기준 {wait(그때부터 기다릴 분), arrIn, depIn, i, depAbs}
 function busNextAt(b,st,after,onlyI){after=after||0;const L=b.line,s=busS(b);let best=null;
@@ -553,7 +553,7 @@ function busNextAt(b,st,after,onlyI){after=after||0;const L=b.line,s=busS(b);let
 function nextBusAt(st,lineId,after){let best=null;for(const b of buses){if(lineId&&b.line.id!==lineId)continue;const r=busNextAt(b,st,after);if(r&&(!best||r.arrIn<best.arrIn))best=r;}return best;}
 // 노선 L에서 i번째 정류장 출발부터 정류장 st 도착까지 시간표상 분
 function rideMin(L,i,st){let best=1e9;for(let j=0;j<L.stops.length;j++){if(L.stops[j]!==st||j===i)continue;let d=L.arr[j]-L.dep[i];if(d<=0)d+=L.T;best=Math.min(best,d);}return best;}
-// 타고 있는 버스: 다음 정류장·내릴 곳까지 남은 분
+// 타고 있는 버스: 다음 정류장, 내릴 곳까지 남은 분
 function busInfo(b){const L=b.line,s=busS(b),tau=((s%L.T)+L.T)%L.T;const ni=b.atIdx>=0?(b.atIdx+1)%L.stops.length:b.next;
   let dn=L.arr[ni]-tau;if(dn<=0)dn+=L.T;const out={line:L,extra:b.extra,stop:b.stop,next:L.stops[ni],nextMin:busDt(b,dn),dest:null,destMin:null};
   const dst=P.riding===b&&P.busDest&&P.busDest!=="next"?P.busDest:null;
@@ -586,17 +586,17 @@ function newDayClasses(){if(!COURSES.length||!P.tt){newDayClassesRandom();return
   const h=hourOf();for(const c of P.classes)if(dayIdx()===0&&h>c.h+0.5)c.st="skip";}
 function ttHTML(){if(!P.tt||!P.tt.length)return `<p class="note">강좌 정보를 불러오지 못해 임의 시간표를 씁니다.</p>`;
   if(innerWidth<640){const cr0=P.tt.reduce((a,c)=>a+(c.credit||0),0);let h="";for(let d=0;d<5;d++){const L=P.tt.flatMap(c=>c.slots.filter(x=>x.d===d).map(x=>({c,x}))).sort((a,b)=>a.x.s-b.x.s);
-      h+=`<div class="lect${d===wday()?" now":""}"><b>${DAYN[d]}요일</b>${L.length?L.map(o=>`<div>${fmt(o.x.s)}~${fmt(o.x.e)} ${esc(o.c.name)} · ${esc(roomName(o.x))}</div>`).join(""):`<div class="note">수업 없음</div>`}</div>`;}
-    return h+`<p class="note">${esc(P.major||"")} 1학년 · ${P.tt.length}과목 ${cr0}학점 · ${esc(CRS?CRS.sem:"")} 실제 수강편람 기준</p>`;}
+      h+=`<div class="lect${d===wday()?" now":""}"><b>${DAYN[d]}요일</b>${L.length?L.map(o=>`<div>${fmt(o.x.s)}~${fmt(o.x.e)} ${esc(o.c.name)}, ${esc(roomName(o.x))}</div>`).join(""):`<div class="note">수업 없음</div>`}</div>`;}
+    return h+`<p class="note">${esc(P.major||"")} 1학년, ${P.tt.length}과목 ${cr0}학점, ${esc(CRS?CRS.sem:"")} 실제 수강편람 기준</p>`;}
   const rows=[];const times=[...new Set(P.tt.flatMap(c=>c.slots.map(x=>x.s)))].sort((a,b)=>a-b);
   rows.push(`<tr><th style="width:52px"></th>${DAYN.slice(0,5).map(d=>`<th>${d}</th>`).join("")}</tr>`);
   for(const t of times){rows.push(`<tr><th>${fmt(t)}</th>`+[0,1,2,3,4].map(d=>{const c=P.tt.find(c=>c.slots.some(x=>x.d===d&&x.s===t));if(!c)return "<td></td>";const x=c.slots.find(x=>x.d===d&&x.s===t);return `<td${d===wday()?' style="background:#f0b33a14"':''}><b>${esc(c.name)}</b><span>${fmt(x.s)}~${fmt(x.e)}<br>${esc(roomName(x))}</span></td>`;}).join("")+"</tr>");}
   const cr=P.tt.reduce((a,c)=>a+(c.credit||0),0);
-  return `<table class="tt">${rows.join("")}</table><p class="note">${esc(P.major||"")} 1학년 · ${P.tt.length}과목 ${cr}학점. 과목, 강좌번호, 요일·시간, 강의실은 ${esc(CRS?CRS.sem:"")} 실제 수강편람에서 가져왔어요.</p>`+
-    `<ul class="note" style="margin:4px 0 0;padding-left:18px">${P.tt.map(c=>`<li>${esc(c.name)} · ${esc(c.code)} · ${esc(c.dept)} · ${c.credit}학점 · 정원 ${c.cap}명</li>`).join("")}</ul>`;}
+  return `<table class="tt">${rows.join("")}</table><p class="note">${esc(P.major||"")} 1학년, ${P.tt.length}과목 ${cr}학점. 과목, 강좌번호, 요일, 시간, 강의실은 ${esc(CRS?CRS.sem:"")} 실제 수강편람에서 가져왔어요.</p>`+
+    `<ul class="note" style="margin:4px 0 0;padding-left:18px">${P.tt.map(c=>`<li>${esc(c.name)}, ${esc(c.code)}, ${esc(c.dept)}, ${c.credit}학점, 정원 ${c.cap}명</li>`).join("")}</ul>`;}
 function showTT(){cardOpen("내 시간표",dateOf(dayIdx()),ttHTML());
   act("전공 바꿔서 다시 짜기",()=>pickMajor(false));act("닫기",()=>{$("card").hidden=true;},true);}
-function pickMajor(first){cardOpen(first?"수강신청":"전공 다시 고르기","2026학년도 1학기",`<p>어느 단과대 새내기로 시작할까요? 고른 단과대의 1·2학년 전공과목과 학부대학 교양으로 실제 시간표를 짜 드려요. 수업마다 진짜 강의동과 강의실로 가야 출석이 됩니다.</p><div class="majors" id="majors"></div>`);
+function pickMajor(first){cardOpen(first?"수강신청":"전공 다시 고르기","2026학년도 1학기",`<p>어느 단과대 새내기로 시작할까요? 고른 단과대의 1, 2학년 전공과목과 학부대학 교양으로 실제 시간표를 짜 드려요. 수업마다 진짜 강의동과 강의실로 가야 출석이 됩니다.</p><div class="majors" id="majors"></div>`);
   for(const m of MAJORS){const b=document.createElement("button");b.type="button";b.innerHTML=`<b>${esc(m.label)}</b><br><small>${esc(m.sub)}</small>`;b.onclick=()=>{setMajor(m.k);showTT();if(first){$("cacts").innerHTML="";act("출발하기",()=>{$("card").hidden=true;},true);act("시간표 다시 짜기",()=>{setMajor(m.k);showTT();$("cacts").innerHTML="";act("출발하기",()=>{$("card").hidden=true;},true);});}};$("majors").appendChild(b);}}
 newDayClasses();if(COURSES.length)setMajor(pick(MAJORS).k);
 function badge(id,label){if(P.badges.has(id))return;P.badges.add(id);toast("업적 배지: "+label);post("관악당봇",`누군가 '${label}' 배지를 땄습니다`);}
@@ -619,7 +619,7 @@ addEventListener("keydown",e=>{const k=e.key.toLowerCase();keys[k]=true;if(SM.on
 addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false;if(e.key==="Shift")keys.shift=false;});
 let camYaw=Math.PI*0.85,camPitch=0.7,camDist=innerWidth<760?80:65;
 let drag=null;const ptrs=new Map();let pinch=null;
-// 한 손가락: 끌면 시점 회전, 탭하면 이동·대화·타격. 두 손가락: 벌리고 오므려 확대·축소, 같이 끌면 회전
+// 한 손가락: 끌면 시점 회전, 탭하면 이동, 대화, 타격. 두 손가락: 벌리고 오므려 확대, 축소, 같이 끌면 회전
 canvas.addEventListener("pointerdown",e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY]);try{canvas.setPointerCapture(e.pointerId);}catch(_){}
   if(ptrs.size===1)drag={x:e.clientX,y:e.clientY,moved:0,id:e.pointerId};
   else if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),cx:(a[0]+b[0])/2,cd:camDist};if(drag)drag.moved=99;}});
@@ -646,7 +646,7 @@ $("zin").onclick=()=>camDist=clamp(camDist/1.25,8,220);$("zout").onclick=()=>cam
 // 게임 속도: ¼배부터 16배까지 단계 조절, 정지는 따로
 const SPEEDS=[0.25,0.5,1,2,4,8,16,32,60];let lastSpeed=1;
 const spLabel=s=>s===0.25?"×¼":s===0.5?"×½":"×"+s;
-function setSpeed(s){if(window.__mclock&&s!==window.__mclock.speed)return;/* 함께하기: 공동 시계라 배속·정지 없음. 메뉴·미니게임이 잠깐 멈추려는 것도 조용히 넘긴다 */if(s>0)lastSpeed=s;speed=s;$("spv").textContent=spLabel(lastSpeed);$("sp0").textContent=s===0?"재생":"정지";$("sp0").classList.toggle("on",s===0);$("spv").classList.toggle("on",s>0);
+function setSpeed(s){if(window.__mclock&&s!==window.__mclock.speed)return;/* 함께하기: 공동 시계라 배속, 정지 없음. 메뉴, 미니게임이 잠깐 멈추려는 것도 조용히 넘긴다 */if(s>0)lastSpeed=s;speed=s;$("spv").textContent=spLabel(lastSpeed);$("sp0").textContent=s===0?"재생":"정지";$("sp0").classList.toggle("on",s===0);$("spv").classList.toggle("on",s>0);
   const sec=TSCALE/lastSpeed;$("spNote").textContent=s===0?"일시정지 중.":`게임 1분 = 실제 ${sec>=1?sec:sec.toFixed(sec<0.1?3:2).replace(/0+$/,"")}초.`;}
 function stepSpeed(d){const i=SPEEDS.indexOf(lastSpeed);setSpeed(SPEEDS[clamp((i<0?2:i)+d,0,SPEEDS.length-1)]);toast("게임 속도 "+spLabel(speed));}
 $("sp0").onclick=()=>setSpeed(speed===0?lastSpeed:0);$("spv").onclick=()=>setSpeed(1);$("spDn").onclick=()=>stepSpeed(-1);$("spUp").onclick=()=>stepSpeed(1);
@@ -672,7 +672,7 @@ function nearbyBuilding(r){let best=null,bd=r;const gx=Math.floor(P.x/GRID),gz=M
     if(P.x<b.bb[0]-r||P.x>b.bb[2]+r||P.z<b.bb[1]-r||P.z>b.bb[3]+r)continue;let d=1e9;for(let k=0,m=b.p.length-1;k<b.p.length;m=k++)d=Math.min(d,segDist(P.x,P.z,b.p[m],b.p[k]));if(d<bd){bd=d;best=b;}}}
   return best;}
 let facing=null; // 가까운 건물
-function chooseDest(b){const L=b.line,here=b.stop;cardOpen("셔틀 탑승",L.name+(b.extra?" · 증편":"")+" · 어디서 내릴까요?",`<p class="note">${esc(L.name)} 노선 순서대로예요. 정류장에 도착하면 자동으로 내려요. 창을 닫으면 E로 다음 정류장에서 내릴 수 있어요.</p>`);
+function chooseDest(b){const L=b.line,here=b.stop;cardOpen("셔틀 탑승",L.name+(b.extra?", 증편":"")+", 어디서 내릴까요?",`<p class="note">${esc(L.name)} 노선 순서대로예요. 정류장에 도착하면 자동으로 내려요. 창을 닫으면 E로 다음 정류장에서 내릴 수 있어요.</p>`);
   const s=busS(b),tau=((s%L.T)+L.T)%L.T,N=L.stops.length,i0=b.atIdx>=0?b.atIdx+1:b.next,seen=new Set([here]);
   for(let k=0;k<N;k++){const j=(i0+k)%N,st=L.stops[j];if(seen.has(st))continue;seen.add(st);let d=L.arr[j]-tau;if(d<=1e-6)d+=L.T;const m=busDt(b,d);
     act(st.name+" (약 "+Math.max(1,Math.round(m))+"분)",()=>{P.busDest=st;$("card").hidden=true;toast(st.name+"에서 내려요");},st===STOPS[STOPS.length-1]||st===STOPS[0]);}}
@@ -694,7 +694,7 @@ function closeCard(){if(P.inside){exitBuilding();return;}$("card").hidden=true;}
 function cardOpen(title,sub,html){$("cwho").innerHTML=esc(title)+(sub?` <small>${esc(sub)}</small>`:"");$("cbody").innerHTML=html;$("cacts").innerHTML="";$("card").hidden=false;}
 function act(label,fn,pri){const b=document.createElement("button");b.type="button";b.textContent=label;if(pri)b.className="pri";b.onclick=fn;$("cacts").appendChild(b);return b;}
 function openTalk(t){
-  if(t.isCat){cardOpen(t.name,"교내 고양이 · 호감도 "+t.aff,`<p>${t.nap>0?"(햇볕 아래에서 자고 있다. 꼬리만 살짝 움직인다.)":"냐아. (당신의 가방 냄새를 맡는다.)"}</p>`);
+  if(t.isCat){cardOpen(t.name,"교내 고양이, 호감도 "+t.aff,`<p>${t.nap>0?"(햇볕 아래에서 자고 있다. 꼬리만 살짝 움직인다.)":"냐아. (당신의 가방 냄새를 맡는다.)"}</p>`);
     if(!P.dexC.has(t.name)){P.dexC.add(t.name);toast("고양이 도감: "+t.name);if(P.dexC.size===3)badge("cats","고양이 3마리 만남");}
     act("쓰다듬기",()=>{if(t.petDay!==dayIdx()){t.petDay=dayIdx();t.aff++;}$("cbody").innerHTML="<p>골골골... 호감도가 올랐다.</p>";checkQuests("cat",t.name);});act("닫기",closeCard);sideDirty=true;return;}
   if(HK("talkOpen",t)===true)return;
@@ -704,7 +704,7 @@ function openTalk(t){
   else if(t.talked===dayIdx())line=pick(["또 만났네!","아까 얘기한 거 기억하지?","오늘 자주 보네"]);
   else line=fill(pick(LINES[t.arch]));
   const r=activeRumor();if(r&&t.rum.has(r.id)&&!P.rum.has(r.id)){line+=" 아 그리고, "+r.text+"!";P.rum.add(r.id);toast("소문을 들었다");badge("rumor","첫 소문 듣기");}
-  cardOpen(t.name,A.label+(t.rel?` · 친밀도 ${t.rel}`:""),`<p>${esc(line)}</p>`);
+  cardOpen(t.name,A.label+(t.rel?`, 친밀도 ${t.rel}`:""),`<p>${esc(line)}</p>`);
   if(!t.met){t.met=true;P.rep++;}if(t.talked!==dayIdx()){t.talked=dayIdx();t.rel++;}
   if(r&&P.rum.has(r.id)&&!t.rum.has(r.id)&&t.arch!=="tour")act("소문 전하기",()=>{t.rum.add(r.id);P.rep++;$("cbody").innerHTML="<p>진짜? 점심에 거기 가봐야겠다. 고마워!</p>";$("cacts").innerHTML="";act("닫기",closeCard);sideDirty=true;});
   if(!t.quest&&t.arch!=="tour"&&t.arch!=="staff"&&rnd()<0.6&&P.quests.filter(q=>!q.done).length<3){const q=makeQuest(t);
@@ -735,14 +735,14 @@ function renderBuildingCard(b){
   const ph=photoFor(b);const h=hourOf();
   const inside=npcs.filter(n=>n.loc===b);
   let html="";
-  if(ph)html+=`<figure><img src="${esc(ph.file)}" alt="${esc(ph.alt||b.label)}"><figcaption>${esc(ph.title)} · ${esc(ph.artist)} · ${esc(ph.lic)} · 위키미디어 공용</figcaption></figure>`;
-  const HS={height:"OSM 높이",levels:"OSM 층수",snumap:"캠퍼스맵 층 정보","snumap+default":"캠퍼스맵 + 추정","news+추정":"보도자료 층수·높이, 윤곽 추정",default:"추정"};
-  html+=`<dl class="bfacts">${b.dong?`<dt>동 번호</dt><dd>${esc(b.dong)}동${b.al.length?` (${b.al.map(esc).join(", ")}동 포함)`:""}</dd>`:""}${b.en?`<dt>영문</dt><dd>${esc(b.en)}</dd>`:""}<dt>용도</dt><dd>${esc(KIND[b.k]?KIND[b.k][1]:"건물")}</dd><dt>규모</dt><dd>지상 ${b.fl||"?"}층 · 높이 약 ${Math.round(b.h)}m <span class="note">(${HS[b.hs]||"추정"})</span></dd><dt>해발</dt><dd>${Math.round(b.ground+BASE)}m</dd><dt>지금 안에</dt><dd>${inside.length}명</dd></dl>`;
+  if(ph)html+=`<figure><img src="${esc(ph.file)}" alt="${esc(ph.alt||b.label)}"><figcaption>${esc(ph.title)}, ${esc(ph.artist)}, ${esc(ph.lic)}, 위키미디어 공용</figcaption></figure>`;
+  const HS={height:"OSM 높이",levels:"OSM 층수",snumap:"캠퍼스맵 층 정보","snumap+default":"캠퍼스맵 + 추정","news+추정":"보도자료 층수, 높이, 윤곽 추정",default:"추정"};
+  html+=`<dl class="bfacts">${b.dong?`<dt>동 번호</dt><dd>${esc(b.dong)}동${b.al.length?` (${b.al.map(esc).join(", ")}동 포함)`:""}</dd>`:""}${b.en?`<dt>영문</dt><dd>${esc(b.en)}</dd>`:""}<dt>용도</dt><dd>${esc(KIND[b.k]?KIND[b.k][1]:"건물")}</dd><dt>규모</dt><dd>지상 ${b.fl||"?"}층, 높이 약 ${Math.round(b.h)}m <span class="note">(${HS[b.hs]||"추정"})</span></dd><dt>해발</dt><dd>${Math.round(b.ground+BASE)}m</dd><dt>지금 안에</dt><dd>${inside.length}명</dd></dl>`;
   const L=LECT_AT.get(b);if(L){const w=wday(),m=tmin%1440;const today=L.filter(x=>x.d===w);const now=today.filter(x=>m>=x.s-10&&m<x.e),next=today.filter(x=>x.s>m).slice(0,4);
-    html+=`<p class="note">이 건물의 이번 학기 강의 ${new Set(L.map(x=>x.c)).size}개 · 오늘 ${today.length}회</p>`;
-    for(const x of now.slice(0,5))html+=`<div class="lect now"><b>지금</b> ${esc(x.c.name)} · ${esc(x.room)}호 · ${fmt(x.s)}~${fmt(x.e)} · 수강 ${x.c.en}/${x.c.cap}명</div>`;
+    html+=`<p class="note">이 건물의 이번 학기 강의 ${new Set(L.map(x=>x.c)).size}개, 오늘 ${today.length}회</p>`;
+    for(const x of now.slice(0,5))html+=`<div class="lect now"><b>지금</b> ${esc(x.c.name)}, ${esc(x.room)}호, ${fmt(x.s)}~${fmt(x.e)}, 수강 ${x.c.en}/${x.c.cap}명</div>`;
     if(now.length>5)html+=`<p class="note">외 ${now.length-5}개 강의 진행 중</p>`;
-    for(const x of next)html+=`<div class="lect">${fmt(x.s)} ${esc(x.c.name)} · ${esc(x.room)}호 · ${esc(x.c.dept)}</div>`;}
+    for(const x of next)html+=`<div class="lect">${fmt(x.s)} ${esc(x.c.name)}, ${esc(x.room)}호, ${esc(x.c.dept)}</div>`;}
   if(inside.length)html+=`<p class="note">안에 있는 사람: ${inside.slice(0,6).map(n=>esc(n.name)+"("+ARCH[n.arch].label+")").join(", ")}${inside.length>6?" 외":""}</p>`;
   cardOpen(b.label,"실내",html);
   const cls=P.classes.find(c=>c.b===b&&c.st==="todo");if(cls){const h0=hourOf();if(h0>=cls.h-0.25)act(`${cls.name} ${HK("classVerb")||"수업 듣기"} (${cls.room||""})`,()=>{attendCheck();renderBuildingCard(b);},true);else act(`${fmt(cls.h*60)} ${cls.name}까지 기다리기`,()=>{skipMinutes(Math.max(0,Math.round((cls.h-0.2-hourOf())*60)));renderBuildingCard(b);},true);}
@@ -798,7 +798,7 @@ function simStep(dt,fast){ // dt: 게임 분
 }
 function say(n,text){if(n.bubble){n.obj.remove(n.bubble);n.bubble.material.map.dispose();n.bubble.material.dispose();}const s=makeLabel(text);s.scale.multiplyScalar(0.5);s.position.y=3.2;n.obj.add(s);n.bubble=s;n.bubT=4;}
 function attendCheck(){const h=hourOf();for(const c of P.classes){if(c.st!=="todo")continue;
-  if(P.inside===c.b&&h>=c.h-0.25&&h<c.h+0.5){const late=h>c.h+0.1;c.st=late?"late":"done";P.gpa=Math.min(4.3,P.gpa+(late?0.01:0.03));toast(`${c.name} ${late?"지각":"출석"}${c.room?" · "+c.room:""}`);if(c.prof)c.prof.rel++;sideDirty=true;}
+  if(P.inside===c.b&&h>=c.h-0.25&&h<c.h+0.5){const late=h>c.h+0.1;c.st=late?"late":"done";P.gpa=Math.min(4.3,P.gpa+(late?0.01:0.03));toast(`${c.name} ${late?"지각":"출석"}${c.room?", "+c.room:""}`);if(c.prof)c.prof.rel++;sideDirty=true;}
   else if(h>=c.h+0.5){c.st="miss";P.gpa=Math.max(0,P.gpa-0.02);toast(c.name+" 결석. 교수님이 기억합니다");sideDirty=true;}}}
 function onMinute(m){const h=(m%1440)/60;
   for(const n of npcs)npcMinute(n);
@@ -841,7 +841,7 @@ function playerStep(rdt){ // rdt: 배속이 곱해진 시간(초). 정지 중이
 let sideDirty=true;
 function flushSide(){if(!sideDirty)return;sideDirty=false;const h=hourOf();const todo=[];
   if(!P.classes.length)todo.push(`<li>오늘은 ${wday()>4?"주말이라 ":""}수업이 없어요</li>`);
-  for(const c of P.classes)todo.push(`<li class="${c.st==="done"||c.st==="late"?"done":c.st==="miss"?"miss":""}">${fmt(c.h*60)}~${fmt((c.end||c.h+1.25)*60)} ${esc(c.name)} · ${esc(c.room||c.b.label)}${c.st==="miss"?" (결석)":c.st==="late"?" (지각)":c.st==="skip"?" (지난 수업)":""}</li>`);
+  for(const c of P.classes)todo.push(`<li class="${c.st==="done"||c.st==="late"?"done":c.st==="miss"?"miss":""}">${fmt(c.h*60)}~${fmt((c.end||c.h+1.25)*60)} ${esc(c.name)}, ${esc(c.room||c.b.label)}${c.st==="miss"?" (결석)":c.st==="late"?" (지각)":c.st==="skip"?" (지난 수업)":""}</li>`);
   if(COURSES.length){const n=nowLectures();$("liveLect").textContent=n?`지금 캠퍼스에서 실제 시간표상 ${n}개 강의가 진행 중`:"지금은 진행 중인 강의가 없어요";}
   todo.push(`<li class="${P.ateMeal["점심"]?"done":""}">점심 먹기 (11:30~14:00, 식당 건물에서 E)</li>`);
   for(const q of P.quests)todo.push(`<li class="${q.done?"done":"q"}">${esc(q.title)} <span class="note">(${esc(q.from.name)})</span></li>`);
@@ -856,20 +856,20 @@ function flushHud(){
   $("clock").textContent=fmt(tmin);const d=dayIdx();$("day").textContent=dateOf(d);
   $("stv").textContent=Math.round(P.st);$("stb").style.width=P.st+"%";$("stb").style.background=P.st<25?"var(--rose)":"var(--teal)";
   $("gpa").textContent=P.gpa.toFixed(2);$("rep").textContent=P.rep;$("pay").textContent=P.pay.toLocaleString()+"원";
-  let where=P.riding?"셔틀 안 · "+P.riding.line.name:P.inside?P.inside.label:null;
-  if(!where){if(BUDLE&&pip(P.x,P.z,BUDLE.p))where="버들골 (쉬면 체력 회복)";else{let nb=null,nd=60;for(const b of NAMED){const dd=Math.hypot(b.c[0]-P.x,b.c[1]-P.z);if(dd<nd){nd=dd;nb=b;}}where=(nb?nb.label+" 근처 · ":"")+"해발 "+Math.round(hAt(P.x,P.z)+BASE)+"m";}}
+  let where=P.riding?"셔틀 안, "+P.riding.line.name:P.inside?P.inside.label:null;
+  if(!where){if(BUDLE&&pip(P.x,P.z,BUDLE.p))where="버들골 (쉬면 체력 회복)";else{let nb=null,nd=60;for(const b of NAMED){const dd=Math.hypot(b.c[0]-P.x,b.c[1]-P.z);if(dd<nd){nd=dd;nb=b;}}where=(nb?nb.label+" 근처, ":"")+"해발 "+Math.round(hAt(P.x,P.z)+BASE)+"m";}}
   $("where").textContent=where;
   let hint=null;const s=nearStop();
   if(SM.on)hint=null;
   else if(P.inside)hint=`<kbd>E</kbd> ${esc(P.inside.label)}에서 나가기`;
-  else if(P.riding){const b=P.riding,I=busInfo(b),ln=esc(b.line.name)+(b.extra?" (증편)":"");// 셔틀 HUD: 다음 정류장·내릴 곳 도착 예정
-    hint=b.wait>0&&b.stop?`<kbd>E</kbd> ${esc(b.stop.name)}에서 내리기 · ${ln} 곧 출발`+(I.dest?` · ${esc(I.dest.name)} ${fmtBusMin(I.destMin)}`:"")
-      :`🚌 ${ln} · 다음 ${esc(I.next.name)} ${fmtBusMin(I.nextMin)}`+(I.dest?` · ${esc(I.dest.name)}에서 자동 하차 (${fmtBusMin(I.destMin)})`:P.busDest==="next"?" · 다음 정류장에서 하차":" · <kbd>E</kbd> 다음 정류장에서 내리기");}
+  else if(P.riding){const b=P.riding,I=busInfo(b),ln=esc(b.line.name)+(b.extra?" (증편)":"");// 셔틀 HUD: 다음 정류장, 내릴 곳 도착 예정
+    hint=b.wait>0&&b.stop?`<kbd>E</kbd> ${esc(b.stop.name)}에서 내리기, ${ln} 곧 출발`+(I.dest?`, ${esc(I.dest.name)} ${fmtBusMin(I.destMin)}`:"")
+      :`🚌 ${ln}, 다음 ${esc(I.next.name)} ${fmtBusMin(I.nextMin)}`+(I.dest?`, ${esc(I.dest.name)}에서 자동 하차 (${fmtBusMin(I.destMin)})`:P.busDest==="next"?", 다음 정류장에서 하차":", <kbd>E</kbd> 다음 정류장에서 내리기");}
   else{const t=nearestTalkable(6),bb=boardableBus();
     if(t)hint=`<kbd>E</kbd> ${esc(t.name)}${t.arch?" ("+ARCH[t.arch].label+")":""}에게 말 걸기`;
-    else if(bb)hint=`<kbd>E</kbd> 셔틀 타기 · ${esc(bb.line.name)}${bb.extra?" · 증편":""}${bb.stop?" · "+esc(bb.stop.name):""}`;
+    else if(bb)hint=`<kbd>E</kbd> 셔틀 타기, ${esc(bb.line.name)}${bb.extra?", 증편":""}${bb.stop?", "+esc(bb.stop.name):""}`;
     else if(facing)hint=`<kbd>E</kbd> ${esc(facing.label||"이름 없는 건물")} 들어가기`;
-    else if(s)hint=`${esc(s.name)} 정류장 · `+s.lines.map(L=>{const r=nextBusAt(s,L.id);return r?`${esc(L.name)} ${r.wait<0.5?"곧 도착":"약 "+Math.round(r.wait)+"분"}${r.extra?"(증편)":""}`:"";}).filter(Boolean).join(" · ")+` · <kbd>E</kbd> 기다리기`;}
+    else if(s)hint=`${esc(s.name)} 정류장, `+s.lines.map(L=>{const r=nextBusAt(s,L.id);return r?`${esc(L.name)} ${r.wait<0.5?"곧 도착":"약 "+Math.round(r.wait)+"분"}${r.extra?"(증편)":""}`:"";}).filter(Boolean).join(", ")+`, <kbd>E</kbd> 기다리기`;}
   {const h2=HK("hint",hint);if(h2!==undefined)hint=h2;}
   const he=$("hint");if(hint&&($("card").hidden||P.inside)&&!(P.inside&&!$("card").hidden)){he.innerHTML=hint;he.hidden=false;}else he.hidden=true;
 }
@@ -973,12 +973,12 @@ function smashRay(cx,cy){mv.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.set
 function smashClick(e){const pt=smashRay(e.clientX,e.clientY);if(!pt)return;if(SM.w===2)fireTray(pt);else hitAt(pt,SM.w);}
 function selectWeapon(i){SM.w=i;document.querySelectorAll("#weapons button").forEach((b,k)=>{if(k<4)b.classList.toggle("on",k===i);});}
 function updateSmHud(){if(!SM.on)return;const g=gradeOf(SM.gauge);$("smScore").textContent=SM.score.toLocaleString();$("smGrade").textContent=g[0];$("smGauge").style.width=Math.min(100,SM.gauge/9)+"%";
-  $("smInfo").textContent=`무너진 건물 ${SM.collapsed.size} · 놀란 사람 ${SM.witness.size}${SM.combo?" · 콤보 ×"+SM.combo:""}`;}
+  $("smInfo").textContent=`무너진 건물 ${SM.collapsed.size}, 놀란 사람 ${SM.witness.size}${SM.combo?", 콤보 ×"+SM.combo:""}`;}
 function setSmash(on){SM.on=on;document.body.classList.toggle("smash",on);$("smhud").hidden=!on;$("weapons").hidden=!on;$("smBtn").classList.toggle("on",on);$("smBtn").textContent=on?"캠퍼스 생활로":"부수기 모드";
   if(on){if(P.inside)exitBuilding();P.mt=null;camDist=Math.max(camDist,95);camPitch=Math.max(camPitch,0.85);$("card").hidden=true;toast("부수기 모드. 건물을 눌러 보세요 (1~4 무기, R 복구)");updateSmHud();}
   else{camDist=Math.min(camDist,65);}}
 function smashResult(){const g=gradeOf(SM.gauge);
-  const text=`관악 오픈월드 부수기 결과\n점수 ${SM.score.toLocaleString()} · 등급 ${g[0]}\n무너진 건물 ${SM.collapsed.size}동${SM.collapsed.size?" ("+[...SM.collapsed].slice(0,4).map(b=>b.label||"이름 없는 건물").join(", ")+(SM.collapsed.size>4?" 외":"")+")":""}\n놀란 사람 ${SM.witness.size}명 · 타격 ${SM.hits}번`;
+  const text=`관악 오픈월드 부수기 결과\n점수 ${SM.score.toLocaleString()}, 등급 ${g[0]}\n무너진 건물 ${SM.collapsed.size}동${SM.collapsed.size?" ("+[...SM.collapsed].slice(0,4).map(b=>b.label||"이름 없는 건물").join(", ")+(SM.collapsed.size>4?" 외":"")+")":""}\n놀란 사람 ${SM.witness.size}명, 타격 ${SM.hits}번`;
   cardOpen("부수기 결과","등급 "+g[0],`<pre style="white-space:pre-wrap;font-family:var(--body);margin:0">${esc(text)}</pre><p class="note">결과를 복사해 친구에게 보내 보세요.</p>`);
   act("결과 복사",()=>{try{navigator.clipboard.writeText(text).then(()=>toast("복사했어요"),()=>toast("복사가 막혀 있어요. 글을 길게 눌러 복사해 주세요"));}catch(e){toast("복사가 막혀 있어요");}},true);act("닫기",()=>{$("card").hidden=true;});}
 $("smBtn").onclick=()=>setSmash(!SM.on);
@@ -1047,16 +1047,16 @@ function frame(now){
 }
 // 출처 표시
 $("ttBtn").onclick=showTT;
-$("credits").innerHTML=`지도: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 기여자(ODbL). 고도: Mapzen Terrain Tiles(SRTM 등). 동 번호·건물 이름·층 정보: <a href="https://map.snu.ac.kr/" target="_blank" rel="noopener">서울대학교 캠퍼스맵</a>. 강좌·시간·강의실: ${esc(CRS?CRS.sem:"")} 서울대학교 수강편람(sugang.snu.ac.kr), 교수 이름은 넣지 않았습니다. 층수가 확인되지 않은 건물은 추정 높이입니다. 학교 이름과 상징은 협의 전이라 쓰지 않았고 등장인물은 모두 가상 인물입니다.`+
-  (PHOTOS.length?` 사진: `+PHOTOS.map(p=>`<a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.title)}</a> (${esc(p.artist)}, ${esc(p.lic)})`).join(", ")+" · 위키미디어 공용.":"");
+$("credits").innerHTML=`지도: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 기여자(ODbL). 고도: Mapzen Terrain Tiles(SRTM 등). 동 번호, 건물 이름, 층 정보: <a href="https://map.snu.ac.kr/" target="_blank" rel="noopener">서울대학교 캠퍼스맵</a>. 강좌, 시간, 강의실: ${esc(CRS?CRS.sem:"")} 서울대학교 수강편람(sugang.snu.ac.kr), 교수 이름은 넣지 않았습니다. 층수가 확인되지 않은 건물은 추정 높이입니다. 학교 이름과 상징은 협의 전이라 쓰지 않았고 등장인물은 모두 가상 인물입니다.`+
+  (PHOTOS.length?` 사진: `+PHOTOS.map(p=>`<a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.title)}</a> (${esc(p.artist)}, ${esc(p.lic)})`).join(", ")+", 위키미디어 공용.":"");
 seedRumor();for(const n of npcs){const t=slotTarget(n);if(t!=="WANDER"){n.loc=t;t.occ++;}else{const d=NODES[pick(NAMED).door];n.x=d[0];n.z=d[1];n.vis=true;n.obj.visible=true;n.loc=null;n.dest="WANDER";}}
 post("관악당봇",`개강 첫날. 오늘 수업: ${P.classes.map(c=>c.name+"("+(c.room||c.b.label)+")").join(", ")}`);
 {const hideLoading=()=>{$("loading").hidden=true;};try{window.LoadingLines&&LoadingLines.finish?LoadingLines.finish(hideLoading):hideLoading();}catch(e){hideLoading();}}
 function welcome(){const g=PHOTOS.find(p=>p.match==="__GATE__");
- cardOpen("정문 도착",dateOf(0)+" "+fmt(tmin),(g?`<figure><img src="${esc(g.file)}" alt="정문"><figcaption>${esc(g.title)} · ${esc(g.artist)} · ${esc(g.lic)} · 위키미디어 공용</figcaption></figure>`:"")+
-  `<p>OpenStreetMap의 실제 건물 ${B.length}동과 길, 실제 고도로 만든 관악캠퍼스예요. ${COURSES.length?`서울대 캠퍼스맵의 동 번호와 층 정보, ${esc(CRS.sem)} 실제 강좌 ${COURSES.length.toLocaleString()}개가 들어 있어요. 학생들은 각자 실제 시간표대로 강의실을 오갑니다. `:""}${P.classes[0]?`첫 수업은 ${fmt(P.classes[0].h*60)} <b>${esc(P.classes[0].name)}</b> · ${esc(P.classes[0].room||P.classes[0].b.label)}입니다.`:""} 노란 화살표를 따라가거나, 정문 정류장에서 셔틀을 타 보세요.</p><p class="note">이동 WASD(달리기 Shift), 말 걸기·입장·셔틀 E, 드래그로 시점 회전. 휴대폰은 화면을 눌러 이동.</p>`);
+ cardOpen("정문 도착",dateOf(0)+" "+fmt(tmin),(g?`<figure><img src="${esc(g.file)}" alt="정문"><figcaption>${esc(g.title)}, ${esc(g.artist)}, ${esc(g.lic)}, 위키미디어 공용</figcaption></figure>`:"")+
+  `<p>OpenStreetMap의 실제 건물 ${B.length}동과 길, 실제 고도로 만든 관악캠퍼스예요. ${COURSES.length?`서울대 캠퍼스맵의 동 번호와 층 정보, ${esc(CRS.sem)} 실제 강좌 ${COURSES.length.toLocaleString()}개가 들어 있어요. 학생들은 각자 실제 시간표대로 강의실을 오갑니다. `:""}${P.classes[0]?`첫 수업은 ${fmt(P.classes[0].h*60)} <b>${esc(P.classes[0].name)}</b>, ${esc(P.classes[0].room||P.classes[0].b.label)}입니다.`:""} 노란 화살표를 따라가거나, 정문 정류장에서 셔틀을 타 보세요.</p><p class="note">이동 WASD(달리기 Shift), 말 걸기, 입장, 셔틀 E, 드래그로 시점 회전. 휴대폰은 화면을 눌러 이동.</p>`);
  act("출발하기",()=>{$("card").hidden=true;},true);if(COURSES.length){act("단과대 고르고 시간표 짜기",()=>pickMajor(true));act("내 시간표 보기",showTT);}}
-/* 나무 모델 교체: Kenney Nature Kit(CC0) glTF를 읽어 정점색 한 덩어리로 굽고 기존 인스턴스 나무의 모양만 바꾼다. 실패하면 원래 원뿔·공 나무 유지 */
+/* 나무 모델 교체: Kenney Nature Kit(CC0) glTF를 읽어 정점색 한 덩어리로 굽고 기존 인스턴스 나무의 모양만 바꾼다. 실패하면 원래 원뿔, 공 나무 유지 */
 (async function upgradeTrees(){try{
   if(!TREES)return;
   if(!THREE.GLTFLoader){await new Promise(res=>{const s=document.createElement("script");s.src="gltf-loader.js";s.onload=res;s.onerror=res;document.head.appendChild(s);});}
@@ -1089,31 +1089,31 @@ if(HK("init",window.__g)!==true)welcome();
 }
 </script>
 <script src="assets.js"></script>
-<script src="custom.js"></script><!-- 캐릭터 꾸미기: 옷장(V), 프리셋·해금, 멀티 아바타 (custom.js) -->
-<script src="textures.js"></script><!-- Higgsfield 실사 텍스처: 외벽·옥상·바닥 (textures.js, tex/) -->
-<script src="buildings.js"></script><!-- 건물 그래픽: 층 맞춘 외벽 UV·파라펫·출입구·옥상 설비·랜드마크 외관·창 반사, ?bld=0 끄기 (buildings.js) -->
+<script src="custom.js"></script><!-- 캐릭터 꾸미기: 옷장(V), 프리셋, 해금, 멀티 아바타 (custom.js) -->
+<script src="textures.js"></script><!-- Higgsfield 실사 텍스처: 외벽, 옥상, 바닥 (textures.js, tex/) -->
+<script src="buildings.js"></script><!-- 건물 그래픽: 층 맞춘 외벽 UV, 파라펫, 출입구, 옥상 설비, 랜드마크 외관, 창 반사, ?bld=0 끄기 (buildings.js) -->
 <script src="ui.js"></script>
 <script src="config.js"></script><!-- 공개 배포 때 서버 주소 (config.js) -->
-<script src="net.js"></script><!-- 관악 상주 월드: 멀티플레이·서버 저장·부재중 캐릭터 (net.js, server/) -->
+<script src="net.js"></script><!-- 관악 상주 월드: 멀티플레이, 서버 저장, 부재중 캐릭터 (net.js, server/) -->
 <script src="net-fun.js"></script><!-- 함께하기 재미: 오늘의 공동 목표, 캠퍼스 포스트잇 (net-fun.js) -->
 <script src="menus.js"></script>
-<script src="quest-nav.js"></script><!-- 퀘스트 길찾기: 추적기·경로 표시·자동 이동·웨이포인트 (quest-nav.js) -->
-<script src="balance.js"></script><!-- 부정 보상 막기·난이도: 같은 대상 반복 감소·하루 상한·연타·배속 악용·시드 고정·성장 곡선·생활비, window.Balance (balance.js) -->
-<script src="landmarks.js"></script><!-- 랜드마크·조형물·조경: 총장잔디·아크로·자하연·폭포·기념탑·OSM 계단, window.Landmarks (landmarks.js) -->
-<script src="icons.js"></script><!-- 아이템·UI 아이콘 SVG 약 100종, window.Icons.get(id) (icons.js, icons/) -->
-<script src="shuttle.js"></script><!-- 셔틀 길찾기 API: 걷기·셔틀 비교, 자동 탑승/하차, window.Shuttle (shuttle.js) -->
-<script src="roads.js"></script><!-- 도로·보도: 차선·연석 인도·횡단보도·보행 신호·가로수 자리, NPC는 인도로, window.Roads, ?roads=0 끄기 (roads.js) -->
-<script src="vehicle-pose.js"></script><!-- 차량 자세: 언덕에서 셔틀·택시·배경 차량·킥보드 앞뒤·좌우 기울기와 노면 높이(Roads.vehH), window.VehPose (vehicle-pose.js) -->
-<script src="memes.js"></script><!-- 관악 밈 대잔치: 2024~2026 유행어·고전 밈·아재개그, 아재 교수 퀴즈, 밈 사건·이스터에그 (memes.js) -->
-<script src="movement.js"></script><!-- 이동 편의: 달리기 고정·자동 달리기·공유 킥보드(B)·경사 보정·조이스틱 설정·Move.walkTo, window.Move (movement.js) -->
-<script src="taxi.js"></script><!-- 관악 택시: X·🚕로 부르기, 차도 따라 운전, 요금·심야 할증·총장 무료, window.Taxi (taxi.js) -->
+<script src="quest-nav.js"></script><!-- 퀘스트 길찾기: 추적기, 경로 표시, 자동 이동, 웨이포인트 (quest-nav.js) -->
+<script src="balance.js"></script><!-- 부정 보상 막기, 난이도: 같은 대상 반복 감소, 하루 상한, 연타, 배속 악용, 시드 고정, 성장 곡선, 생활비, window.Balance (balance.js) -->
+<script src="landmarks.js"></script><!-- 랜드마크, 조형물, 조경: 총장잔디, 아크로, 자하연, 폭포, 기념탑, OSM 계단, window.Landmarks (landmarks.js) -->
+<script src="icons.js"></script><!-- 아이템, UI 아이콘 SVG 약 100종, window.Icons.get(id) (icons.js, icons/) -->
+<script src="shuttle.js"></script><!-- 셔틀 길찾기 API: 걷기, 셔틀 비교, 자동 탑승/하차, window.Shuttle (shuttle.js) -->
+<script src="roads.js"></script><!-- 도로, 보도: 차선, 연석 인도, 횡단보도, 보행 신호, 가로수 자리, NPC는 인도로, window.Roads, ?roads=0 끄기 (roads.js) -->
+<script src="vehicle-pose.js"></script><!-- 차량 자세: 언덕에서 셔틀, 택시, 배경 차량, 킥보드 앞뒤, 좌우 기울기와 노면 높이(Roads.vehH), window.VehPose (vehicle-pose.js) -->
+<script src="memes.js"></script><!-- 관악 밈 대잔치: 2024~2026 유행어, 고전 밈, 아재개그, 아재 교수 퀴즈, 밈 사건, 이스터에그 (memes.js) -->
+<script src="movement.js"></script><!-- 이동 편의: 달리기 고정, 자동 달리기, 공유 킥보드(B), 경사 보정, 조이스틱 설정, Move.walkTo, window.Move (movement.js) -->
+<script src="taxi.js"></script><!-- 관악 택시: X, 🚕로 부르기, 차도 따라 운전, 요금, 심야 할증, 총장 무료, window.Taxi (taxi.js) -->
 <script src="streetview.js"></script><!-- 실제 거리뷰 보기: 네이버 지도 파노라마 창, config.js 의 NAVER_MAP_CLIENT_ID 가 있을 때만 (streetview.js) -->
-<script src="npc-looks.js"></script><!-- NPC 차림 다양화: 과잠·가방·이어폰·자전거·계절 옷·비 오면 우산, window.NPCLooks (npc-looks.js) -->
-<script src="critters.js"></script><!-- 캠퍼스 생물(까치·물까치·청설모·자하연 잉어·고라니)과 소품 window.Props(부스·현수막·식판·배식대·입간판) (critters.js) -->
-<script src="polish.js"></script><!-- 매시간 다듬기: 머리 위 이름표 크기 상한·건물 이름 가림, 휴대폰 목표·스탬프 카드 작게, ?polish=0 끄기, window.Polish (polish.js) -->
-<script src="core-loop.js"></script><!-- 핵심 재미 고리: 첫걸음·출석·오늘의 관악·오늘의 목표·학기 여정·해태의 부탁·졸업 앨범·손맛 (core-loop.js, window.CoreLoop) -->
-<script src="suggest.js"></script><!-- 건의함: 더 웃긴 개그·밈·캠퍼스 제보를 서버로 보내고 채택된 건의를 보여 준다, window.Suggest (suggest.js, suggestions/) -->
-<script src="sports.js"></script><!-- 체육시설: 대운동장 트랙·축구장, 농구장(E 슛 연습), 테니스장, 야구장, 관악사 풋살장, 야외 운동기구, 공 차는 사람, window.Sports (sports.js) -->
+<script src="npc-looks.js"></script><!-- NPC 차림 다양화: 과잠, 가방, 이어폰, 자전거, 계절 옷, 비 오면 우산, window.NPCLooks (npc-looks.js) -->
+<script src="critters.js"></script><!-- 캠퍼스 생물(까치, 물까치, 청설모, 자하연 잉어, 고라니)과 소품 window.Props(부스, 현수막, 식판, 배식대, 입간판) (critters.js) -->
+<script src="polish.js"></script><!-- 매시간 다듬기: 머리 위 이름표 크기 상한, 건물 이름 가림, 휴대폰 목표, 스탬프 카드 작게, ?polish=0 끄기, window.Polish (polish.js) -->
+<script src="core-loop.js"></script><!-- 핵심 재미 고리: 첫걸음, 출석, 오늘의 관악, 오늘의 목표, 학기 여정, 해태의 부탁, 졸업 앨범, 손맛 (core-loop.js, window.CoreLoop) -->
+<script src="suggest.js"></script><!-- 건의함: 더 웃긴 개그, 밈, 캠퍼스 제보를 서버로 보내고 채택된 건의를 보여 준다, window.Suggest (suggest.js, suggestions/) -->
+<script src="sports.js"></script><!-- 체육시설: 대운동장 트랙, 축구장, 농구장(E 슛 연습), 테니스장, 야구장, 관악사 풋살장, 야외 운동기구, 공 차는 사람, window.Sports (sports.js) -->
 <script src="landmarks2.js"></script><!-- 표지물: 동 번호 표지석, 캠퍼스 안내도(OSM), 서울둘레길 이정표, 시내버스 정류장 표지, 낙성대 방면 후문, window.Landmarks2 (landmarks2.js) -->
-<script src="placement-fix.js"></script><!-- 겹침 제거·실제 배치 정합: 차도·횡단보도·건물 안 소품을 인도로, 정류장 쉼터·셔틀 정차를 연석 쪽으로, window.PlacementFix, ?pfix=0 끄기 (placement-fix.js) -->
-<script src="zone-assets.js"></script><!-- 구역별 장소 소품: 공대 로봇·드론·태양광, 인문대 꽃·화단·벚나무, 온실·텃밭·기상 장비, 조각·이젤, 카페 테라스, 자판기·분리수거·자전거·가로등, window.ZoneAssets, ?zassets=0 끄기 (zone-assets.js) -->
+<script src="placement-fix.js"></script><!-- 겹침 제거, 실제 배치 정합: 차도, 횡단보도, 건물 안 소품을 인도로, 정류장 쉼터, 셔틀 정차를 연석 쪽으로, window.PlacementFix, ?pfix=0 끄기 (placement-fix.js) -->
+<script src="zone-assets.js"></script><!-- 구역별 장소 소품: 공대 로봇, 드론, 태양광, 인문대 꽃, 화단, 벚나무, 온실, 텃밭, 기상 장비, 조각, 이젤, 카페 테라스, 자판기, 분리수거, 자전거, 가로등, window.ZoneAssets, ?zassets=0 끄기 (zone-assets.js) -->

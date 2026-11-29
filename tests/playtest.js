@@ -8,7 +8,7 @@ const p=await b.newPage({viewport:{width:1100,height:700}});const errs=[];p.on('
 await p.goto(URL,{waitUntil:'commit'});await p.waitForFunction(()=>window.__g,null,{timeout:+(process.env.BOOT_TIMEOUT||240000)});await p.waitForTimeout(800);
 ok('부팅: 환영 카드',await p.evaluate(()=>!document.getElementById('card').hidden));
 await p.keyboard.press('e');ok('E로 환영 카드 닫기',await p.evaluate(()=>document.getElementById('card').hidden));
-// 역할 고르기(RPG)·명물 발견(투어) 같은 팝업 카드가 E/행동 버튼을 먼저 가져가므로 닫고 진행
+// 역할 고르기(RPG), 명물 발견(투어) 같은 팝업 카드가 E/행동 버튼을 먼저 가져가므로 닫고 진행
 for(let i=0;i<3;i++){await p.waitForTimeout(300);await p.evaluate(()=>{document.getElementById('card').hidden=true;});}
 // 1) 셔틀
 await p.evaluate(()=>{const g=__g;const s=g.STOPS[0];g.P.x=s.c[0]+6;g.P.z=s.c[1]+4;g.setSpeed(4);});
@@ -78,7 +78,7 @@ const att=await p.evaluate(()=>{const g=__g;// 다음 평일 아침으로 이동
   g.t=d*1440+Math.round(c.h*60)-8;g.simStep(1,true);g.enterBuilding(c.b);const card=document.getElementById('cbody').innerText;
   const btn=[...document.querySelectorAll('#cacts button')].find(x=>x.textContent.includes('수업 듣기'));btn&&btn.click();
   return {st:c.st,room:c.room,b:c.b.label,card:card.includes('동 번호')&&card.includes('지상'),lect:card.includes('강의'),btn:!!btn};});
-ok('강의동 카드에 동 번호·층수·강의 목록',att.card&&att.lect,JSON.stringify(att));
+ok('강의동 카드에 동 번호, 층수, 강의 목록',att.card&&att.lect,JSON.stringify(att));
 ok('강의실 건물에 들어가 출석',att.st==="done",JSON.stringify(att));
 await p.evaluate(()=>__g.exitBuilding());
 const npcClass=await p.evaluate(()=>{const g=__g;const w=g.wday();let checked=0,inRoom=0;

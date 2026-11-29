@@ -1,4 +1,4 @@
-// 에셋 2차 미리보기(아이콘·NPC 차림·생물·소품): node tests/run.js tests/assetshots2.js 출력폴더
+// 에셋 2차 미리보기(아이콘, NPC 차림, 생물, 소품): node tests/run.js tests/assetshots2.js 출력폴더
 // a2_icons.png, a2_shop.png, a2_npc_<계절>.png, a2_rain.png, a2_magpie.png, a2_squirrel.png, a2_carp.png, a2_carp_charge.png, a2_gorani.png, a2_booth.png, a2_counter.png, a2_menu.png
 // ONLY=icons,npc 처럼 일부만
 const {chromium}=require('playwright');const URL=process.argv[2],OUT=process.argv[3]||'.';
@@ -20,7 +20,7 @@ await p.evaluate(()=>{const d=document.getElementById('icprev');if(d)d.remove();
 // 2) 상점 카드 자동 장식
 await shot('shop',()=>{try{RPGX._.shopCard('생협');}catch(e){return {err:String(e)};}const c=document.getElementById('card');if(c)c.style.display='';return {icons:document.querySelectorAll('#cbody .gw-ic').length};},null,800);
 await p.evaluate(()=>{try{__g.closeCard();}catch(e){}});
-// 3) NPC 차림: 실제 NPC 18명의 차림을 줄 세워 보기 (계절·비)
+// 3) NPC 차림: 실제 NPC 18명의 차림을 줄 세워 보기 (계절, 비)
 const lineup=async(n,season,rain)=>shot(n,([season,rain])=>{const g=__g,A=ASSETS;window.__lu&&window.__lu.forEach(m=>{g.scene.remove(m);A.forget(m);});window.__lu=[];
   NPCLooks.season=season;NPCLooks.rain=rain;const x0=-226,z0=-470;const npcs=g.npcs.filter(n=>n.obj&&n.obj.userData.kind&&/fresh|senior|club|grad|prof|tour/.test(n.obj.userData.kind));const cnt={};
   for(let i=0;i<18&&i<npcs.length;i++){const n=npcs[(i*7)%npcs.length];const o=NPCLooks.lookOf(n);if(!o)continue;A._lib.setSeed(1000+n.id*7919);const m=A.makePerson(n.obj.userData.kind,o);A.forget(m);

@@ -16,7 +16,7 @@ const calm=()=>p.evaluate(()=>{RPG._.R.queue.length=0;Wild.close();__g.P.inside&
 const def=await p.evaluate(()=>{const W=Wild.WILD;const K=['logic','charm','grit'];return {n:W.length,ids:new Set(W.map(w=>w.id)).size,tiers:[0,1,2].map(t=>W.filter(w=>w.tier===t).length),
   shape:W.every(w=>w.n&&w.e&&w.hint&&w.d&&typeof w.when==='function'&&(w.cat||(K.includes(w.weak)&&K.includes(w.res)&&w.weak!==w.res&&w.mv.length>=2&&w.hp>20))),
   noDog:!W.some(w=>/들개|개$/.test(w.n)),sp:Object.keys(RPG._.ROLES).filter(r=>!Wild.SP[r])};});
-ok('명단 21종(흔함 11·드묾 7·전설 3), 약점·내성, 들개 없음',def.n===21&&def.ids===21&&def.tiers.join()==='11,7,3'&&def.shape&&def.noDog,def);
+ok('명단 21종(흔함 11, 드묾 7, 전설 3), 약점, 내성, 들개 없음',def.n===21&&def.ids===21&&def.tiers.join()==='11,7,3'&&def.shape&&def.noDog,def);
 ok('모든 역할에 필살기가 있다',def.sp.length===0,def.sp);
 
 // 2. 자동 테스트에서는 무작위 조우가 꺼져 있다
@@ -32,7 +32,7 @@ const rl=await p.evaluate(()=>{const g=__g;Wild.force=true;Wild.rnd=()=>0.01;Wil
   Wild.cool=0;Wild.walked=0;g.P.x+=500;Wild.frame();const tele=!!Wild.battle; // 순간 이동은 걸은 거리로 치지 않는다
   g.P.x=x0;Wild.force=false;Wild.rnd=null;return {first,steps,sp,sp2,box,msg,again,offB,tele,met:Wild.S.met,runs:Wild.S.runs};});
 ok('100m쯤 걸으면 튀어나오고 게임 시간이 멈춘다',rl.first&&rl.steps>=19&&rl.steps<=22&&rl.sp===0&&rl.box&&/야생의/.test(rl.msg),rl);
-ok('끝나면 속도가 돌아오고, 쿨다운·끔·순간 이동에는 안 나온다',rl.sp2>0&&!rl.again&&!rl.offB&&!rl.tele&&rl.met&&rl.runs===1,rl);
+ok('끝나면 속도가 돌아오고, 쿨다운, 끔, 순간 이동에는 안 나온다',rl.sp2>0&&!rl.again&&!rl.offB&&!rl.tele&&rl.met&&rl.runs===1,rl);
 
 // 4. 때와 장소
 const cx=await p.evaluate(()=>{const ids=c=>Wild.candidates(Object.assign({h:12,wd:2,mon:()=>false,rain:false,role:'student',at:()=>false},c)).map(q=>q[0].id);
@@ -46,7 +46,7 @@ await calm();
 const fight=await p.evaluate(()=>{Wild.rnd=()=>0.5;Wild.start('kick',{shiny:false});const B=()=>Wild.battle;const h0=B().hp;Wild.choose(0);const moves=document.querySelectorAll('#wbMenu button').length;
   Wild.choose(0);const weak=h0-B().hp;const my1=B().myMax-B().my;const h1=B().hp;Wild.choose(0);Wild.choose(2);const res=h1-B().hp;const my2=B().myMax-B().my-my1;
   const r={moves,weak,res,my1,my2,ratio:weak/res,turn:B().turn,known:B().known};Wild.flee();Wild.close();Wild.rnd=null;return r;});
-ok('겨룬다 → 기술 4개, 약점은 크게·내성은 작게, 버티면 피해 절반',fight.moves===5&&fight.weak>20&&fight.res<10&&fight.my2<fight.my1&&fight.my2===Math.ceil(fight.my1/2)&&fight.turn===2&&fight.known,fight);
+ok('겨룬다 → 기술 4개, 약점은 크게, 내성은 작게, 버티면 피해 절반',fight.moves===5&&fight.weak>20&&fight.res<10&&fight.my2<fight.my1&&fight.my2===Math.ceil(fight.my1/2)&&fight.turn===2&&fight.known,fight);
 
 // 6. 승리 → 도감 등록, 경험치, 첫 등록
 await calm();
@@ -54,7 +54,7 @@ const win=await p.evaluate(()=>{Wild.rnd=()=>0.5;const xp0=__rpg.xp+__rpg.lv*1e6
   const mode=Wild.battle.mode,ch=Wild.chance();Wild.rnd=()=>0.01;Wild.choose(0);const res=Wild.battle.result,end=Wild.battle.mode,msg=document.getElementById('wbMsg').innerText;Wild.choose(0);
   const d=Wild.S.dex.kick;Wild.rnd=null;return {n,mode,ch,res,end,msg,closed:!Wild.battle&&document.getElementById('wildBox').hidden,d,wins:Wild.S.wins,shiny:Wild.S.shiny,xp:(__rpg.xp+__rpg.lv*1e6)>xp0,sp:__g.speed};});
 ok('3~5턴에 기세를 꺾고 📸로 등록한다',win.n>=2&&win.n<=5&&win.mode==='down'&&win.ch>0.85&&win.res==='caught'&&win.end==='end'&&/도감에 실렸다/.test(win.msg)&&win.closed&&win.sp>0,win);
-ok('도감·승리·색 다른 개체·경험치가 기록된다',win.d.caught===1&&win.d.shiny===1&&win.wins===1&&win.shiny===1&&win.xp,win);
+ok('도감, 승리, 색 다른 개체, 경험치가 기록된다',win.d.caught===1&&win.d.shiny===1&&win.wins===1&&win.shiny===1&&win.xp,win);
 
 // 7. 등록 확률: 기세를 깎을수록, 전설은 낮게
 await calm();

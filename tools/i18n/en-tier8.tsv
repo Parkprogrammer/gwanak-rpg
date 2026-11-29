@@ -618,18 +618,18 @@
 634	appeared at '
 635	' and everyone took it down together, they say
 636	. The MVP was
-637	· away
-638	· level rank #{#}
+637, away
+638, level rank #{#}
 639	became
 640	became
 641	Make an NPC friend
 642	Make an NPC best friend
-643	Give a gift ·
+643	Give a gift, 
 644	Allowance
 645	Huh? For me?
 646	Huh? For me?
-647	· Likes:
-648	· Birthday today!
+647, Likes:
+648, Birthday today!
 649	won)
 650	Want to talk about something else?
 651	Talk about something else?
@@ -831,8 +831,8 @@
 898	Oh right, I have a spare Student Center coupon. Take it!
 899	Oh right, I've got a spare Student Center coupon. It's yours!
 900	Allowance +₩{#} (gift from your best friend)
-901	· Memory
-902	· AI chat
+901, Memory
+902, AI chat
 903	How are you these days?
 904	talked about
 905	I'm doing okay.
@@ -955,15 +955,15 @@
 1024	stops around)
 1025	Clear,
 1026	rain expected around
-1027	week · weather
+1027	week, weather
 1028	Weather
 1029	An ordinary day
 1030	Rumors I've heard
 1031	% know it
-1032	· distorted
+1032, distorted
 1033	People nearby
-1034	· affection
-1035	· 🎂 birthday today
+1034, affection
+1035, 🎂 birthday today
 1036	Let NPCs talk with Claude
 1037	Enter a key and NPCs will answer with Claude in "Say something," based on their memories, schedule, mood and rumors. The key stays only in this browser's storage and is sent only to the Anthropic API. Without a key, everything still works with rule-based lines.
 1038	<input id="mindKey" type="password" placeholder="Anthropic API key (sk-ant-...)" value="

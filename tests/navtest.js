@@ -58,7 +58,7 @@ const box=await p.evaluate(()=>{const r=document.getElementById('ui-mapc').getBo
 await p.mouse.click(box[0],box[1]);await p.waitForTimeout(1200);
 const wp=await p.evaluate(()=>({n:QuestNav.waypoints().length,cur:QuestNav.current()&&QuestNav.current().id,pick:!!document.querySelector('#ui-pick:not([hidden]) .qn-pick'),modes:[...document.querySelectorAll('#ui-pick .qn-pick [data-mode]')].map(b=>b.dataset.mode+':'+b.innerText.replace(/\n/g,' ')),taxi:!!window.Taxi}));
 ok('지도 클릭 → 웨이포인트 핀 + 이동 수단 창',wp.n===1&&/^wp:/.test(wp.cur)&&wp.pick&&wp.modes.some(m=>/^walk/.test(m)),JSON.stringify(wp));
-if(wp.taxi)ok('택시가 있으면 택시 버튼(시간·요금)',wp.modes.some(m=>/^taxi.*원/.test(m))||!wp.modes.length,JSON.stringify(wp.modes));
+if(wp.taxi)ok('택시가 있으면 택시 버튼(시간, 요금)',wp.modes.some(m=>/^taxi.*원/.test(m))||!wp.modes.length,JSON.stringify(wp.modes));
 await p.keyboard.down('Shift');await p.mouse.click(box[0]-120,box[1]+90);await p.keyboard.up('Shift');await p.waitForTimeout(800);
 const wp2=await p.evaluate(()=>QuestNav.waypoints().length);ok('Shift+클릭 → 경유지 추가',wp2===2,'wps '+wp2);
 await p.screenshot({path:OUT+'/nav_waypoint.png'});

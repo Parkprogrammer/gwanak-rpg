@@ -1,14 +1,14 @@
-/* 관악 RPG 5차: 신분 시스템 (window.RPGJobs, 파일 rpg-ids.js). rpg-jobs.js(라이더·지킴이·오리) 다음에 로드한다.
+/* 관악 RPG 5차: 신분 시스템 (window.RPGJobs, 파일 rpg-ids.js). rpg-jobs.js(라이더, 지킴이, 오리) 다음에 로드한다.
    - 첫 화면을 "자네는 뭐 하러 관악에 왔나?"로 바꾼다. 손에 든 물건이 곧 신분이다.
-   - 신분증 지갑: 한 캐릭터가 신분증 여러 장을 갖고 정문에서 갈아 끼운다. 레벨·특성·스킬·역할 수치는 신분증마다 따로,
-     관악페이·가방·칭호·도감·부탁은 함께 쓴다.
+   - 신분증 지갑: 한 캐릭터가 신분증 여러 장을 갖고 정문에서 갈아 끼운다. 레벨, 특성, 스킬, 역할 수치는 신분증마다 따로,
+     관악페이, 가방, 칭호, 도감, 부탁은 함께 쓴다.
    - 새 신분 7종: 학관 조리원, 교환학생, 고시생, 동문, 견학생, 동네 주민, 풍수사(히든).
-     배달 라이더·캠퍼스 지킴이·자하연 오리의 놀이는 rpg-jobs.js 것을 그대로 쓰고, 여기서는 정문 검문·지갑·해금에만 올린다.
-     셔틀 기사·지킴이·고양이·오리는 해금 신분. 처음부터 열린 신분은 새내기·대학원생·교수·교직원·등산객·배달 라이더.
+     배달 라이더, 캠퍼스 지킴이, 자하연 오리의 놀이는 rpg-jobs.js 것을 그대로 쓰고, 여기서는 정문 검문, 지갑, 해금에만 올린다.
+     셔틀 기사, 지킴이, 고양이, 오리는 해금 신분. 처음부터 열린 신분은 새내기, 대학원생, 교수, 교직원, 등산객, 배달 라이더.
    - 해금은 메뉴가 아니라 캠퍼스에서 한 일로 열린다. 봉인의 고리: 신분 하나가 Lv 3이 되면 고리 하나(경험치 +3%).
-   - 같은 사건, 다른 풀이: 잔디광장·벙커 초소·직통 셔틀 사건은 신분마다 선택지가 다르다.
+   - 같은 사건, 다른 풀이: 잔디광장, 벙커 초소, 직통 셔틀 사건은 신분마다 선택지가 다르다.
    설계 문서: 프로젝트 문서 「직업-시스템-설계」. 사실 관계는 소스북 두 권과 rpg-more.js의 역사 퀴즈를 따랐고 문장은 직접 썼다.
-   규칙: 실존 인물 이름 없음, 들개·고양이를 해치는 선택지 없음, 견학생(미성년)은 술 관련 선택지 없음. */
+   규칙: 실존 인물 이름 없음, 들개, 고양이를 해치는 선택지 없음, 견학생(미성년)은 술 관련 선택지 없음. */
 (function(){
 "use strict";
 const rr=()=>Math.random(),pk=a=>a[Math.floor(rr()*a.length)];
@@ -34,7 +34,7 @@ const NEWROLES={
    goals:[["served","배식",40],["regular","단골 만들기",6],["perfect","완벽한 배식",2],["brk","천원의 아침 근무",2]]},
  exchange:{name:"교환학생",icon:"🌍",color:"#5aa9e6",tag:"교환학생",
    pitch:"한국어가 서툴러서 사람들 말이 군데군데 ▒▒ 처럼 들립니다. 말을 걸고, 언어교환을 하고, 수업을 들을수록 또렷해져요. 관악 버킷리스트도 채워 보세요.",
-   ability:"언어교환(한국어 실력 +), 학생증으로 학식·도서관 이용, 버킷리스트",
+   ability:"언어교환(한국어 실력 +), 학생증으로 학식, 도서관 이용, 버킷리스트",
    goals:[["kor","한국어 실력",60],["bucket","관악 버킷리스트",6],["friends","아는 사람",8],["xch","언어교환",4]]},
  gosi:{name:"고시생",icon:"📚",color:"#7a6f5d",tag:"고시생",
    pitch:"도서관에서 순공 시간을 쌓습니다. 하루도 안 거르면 집념이 붙어 진도가 빨라져요. 금요일엔 모의고사, 끼니는 컵밥.",
@@ -91,7 +91,7 @@ const CAT=[
  {id:"prof",hand:"임용장",hi:"📄",from:"맡은 강의동 연구실",weak:"쌓이는 메일, 강의평가, 금요일 제안서 마감",grp:"학내"},
  {id:"staff",hand:"공무원증",hi:"🪪",from:"행정관(60동)",weak:"민원, 날마다 느는 규정, 18시 이후엔 권한 없음",grp:"학내",
   subs:[["support","학생지원과","학생과 처음 인사하면 인맥 +1 추가"],["facility","시설과","업무용 카트: 이동 속도 +15%"],["hq","본부","직책 수당: 날마다 2,000원"]]},
- {id:"hiker",hand:"등산 스틱",hi:"🥾",from:"관악산 입구",weak:"해가 지면 위험, 도서관·연구동은 로비까지만",grp:"외부",
+ {id:"hiker",hand:"등산 스틱",hi:"🥾",from:"관악산 입구",weak:"해가 지면 위험, 도서관, 연구동은 로비까지만",grp:"외부",
   subs:[["red","빨간 조끼 산악회","체력 소모 추가 15% 감소"],["neon","형광 조끼 산악회","운 +2"],["blue","파란 조끼 산악회","매력 +2"]]},
  {id:"rider",hand:"배달 헬멧",hi:"⛑️",from:"정문 라이더 대기소",weak:"시간 제한, 엘리베이터, 건물은 로비까지만",grp:"외부"},
  {id:"guard",hand:"손전등",hi:"🔦",from:"정문 초소",weak:"낮에는 할 일이 적다",grp:"학내",
@@ -153,10 +153,10 @@ const ORDERS=[["밥 많이 주세요! 오늘 체육 수업이라서요.","밥 �
 function mealNow(){const h=G.hourOf();return h>=7&&h<9.5?"아침":h>=11&&h<14?"점심":h>=17&&h<19.5?"저녁":null;}
 function serve(b,i,ok,st){const s=js();const N=6;if(i>=N){const forgiven=ok<N&&s.prep>0&&ok===N-1;if(forgiven){s.prep--;ok=N;}const perfect=ok===N;
     s.served=(s.served||0)+ok;if(perfect)s.perfect=(s.perfect||0)+1;if(st.meal==="아침")s.brk=(s.brk||0)+1;s.regular=(s.regular||0)+st.reg;A.pay(30000);A.xp(20+ok*4,"배식");s.shift=G.dayIdx()+":"+st.meal;
-    G.cardOpen("🍚 배식 끝",`${st.meal} · ${ok}/${N}명 만족`,`<p>${perfect?"한 명도 빠짐없이 원하는 대로 담아 줬다. 식판이 깨끗하게 돌아온다.":"몇 명은 고개를 갸웃하며 지나갔다. 그래도 줄은 끊기지 않았다."}${forgiven?" (미리 손질해 둔 재료 덕에 실수 하나를 만회했다.)":""}</p><p class="note">일당 30,000원 · 단골 +${st.reg}</p>`);
+    G.cardOpen("🍚 배식 끝",`${st.meal}, ${ok}/${N}명 만족`,`<p>${perfect?"한 명도 빠짐없이 원하는 대로 담아 줬다. 식판이 깨끗하게 돌아온다.":"몇 명은 고개를 갸웃하며 지나갔다. 그래도 줄은 끊기지 않았다."}${forgiven?" (미리 손질해 둔 재료 덕에 실수 하나를 만회했다.)":""}</p><p class="note">일당 30,000원, 단골 +${st.reg}</p>`);
     if(perfect&&rr()<0.6)G.post("익명",pk(["오늘 학관 배식 선생님 천사심","'한 국자 더' 진짜 해 주심. 눈물","학관 국이 유난히 진했다"]));G.act("앞치마 풀기",()=>G.renderBuildingCard(b),true);A.renderUI();return;}
   const o=pk(ORDERS);const opts=[o[1],...o[2]].sort(()=>rr()-.5);
-  G.cardOpen("🍚 배식 중",`${st.meal} · 손님 ${i+1}/${N}`,`<p>"${E(o[0])}"</p>`);
+  G.cardOpen("🍚 배식 중",`${st.meal}, 손님 ${i+1}/${N}`,`<p>"${E(o[0])}"</p>`);
   for(const t of opts)G.act(t,()=>{const good=t===o[1];if(good&&/한 국자 더|한 조각 더/.test(t))st.reg++;serve(b,i+1,ok+(good?1:0),st);});}
 JOB.cook={
  start(){const s=js();s.served=s.served||0;s.prep=s.prep||0;G.P.tt=[];G.P.profOf=new Map();G.P.major=null;moveTo(PT.su());setJobQuest("🍚 식사 시간에 식당에서 배식 열기",PT.su(),"학생회관");},
@@ -182,7 +182,7 @@ JOB.exchange={
  talk(t){const s=js();const p=$("cbody").querySelector("p");if(p&&!p.dataset.g){p.dataset.g=1;p.textContent=garble(p.textContent,s.kor);}
    if(t._kd!==G.dayIdx()){t._kd=G.dayIdx();s.kor=cl(s.kor+2,0,100);}
    if(/fresh|senior|grad|club/.test(t.arch)&&t._xd!==G.dayIdx())G.act("🗣️ 언어교환 (20분)",()=>{t._xd=G.dayIdx();G.skipMinutes(20);s.kor=cl(s.kor+6,0,100);s.xch++;t.rel=(t.rel||0)+1;A.xp(12,"언어교환");
-     $("cbody").innerHTML=`<p>${E(pk(["\"'밥약'은 밥 약속이에요. 선배가 사는 거예요.\"","\"건물은 이름 말고 번호로 불러요. 301동, 이렇게.\"","\"'샤'는 사실 ㄱ, ㅅ, ㄷ이에요.\"","\"학식은 '학생 식당'의 줄임말이에요. 다 줄여요, 우리는.\""]))}</p><p class="note">한국어 실력 ${Math.round(s.kor)} · 대신 내 나라 말로 인사하는 법을 알려 줬다.</p>`;$("cacts").innerHTML="";G.act("닫기",G.closeCard,true);A.renderUI();});},
+     $("cbody").innerHTML=`<p>${E(pk(["\"'밥약'은 밥 약속이에요. 선배가 사는 거예요.\"","\"건물은 이름 말고 번호로 불러요. 301동, 이렇게.\"","\"'샤'는 사실 ㄱ, ㅅ, ㄷ이에요.\"","\"학식은 '학생 식당'의 줄임말이에요. 다 줄여요, 우리는.\""]))}</p><p class="note">한국어 실력 ${Math.round(s.kor)}, 대신 내 나라 말로 인사하는 법을 알려 줬다.</p>`;$("cacts").innerHTML="";G.act("닫기",G.closeCard,true);A.renderUI();});},
  tip(){const s=js();const nx=BUCKET.find(b=>!hasId(s.bucket,b[0]));return `한국어 ${Math.round(s.kor)}/100. 사람들과 이야기하고 언어교환을 하면 말이 또렷해져요.${nx?" 다음 버킷리스트: "+nx[1]+".":""}`;},
  rows(){const s=js();return [["한국어",Math.round(s.kor||0)],["버킷리스트",(s.bucket||[]).length+"/"+BUCKET.length],["언어교환",(s.xch||0)+"회"],["출석",R.cnt.attend+"회"]];},
  goal(k){const s=js();return {kor:Math.round(s.kor||0),bucket:(s.bucket||[]).length,xch:s.xch||0}[k];},
@@ -193,7 +193,7 @@ JOB.gosi={
  start(){const s=js();s.prog=s.prog||0;s.streak=s.streak||0;s.lastDay=s.lastDay==null?-9:s.lastDay;G.P.tt=[];G.P.profOf=new Map();G.P.major=null;moveTo(PT.lib());setJobQuest("📚 중앙도서관에서 순공",PT.lib(),"중앙도서관");},
  bcard(b){const s=js();
    if(b.k==="library"){const mul=1+0.25*Math.min(6,s.streak);G.act(`📚 순공 2시간 (집념 ×${mul.toFixed(2)})`,()=>{const d=G.dayIdx();if(s.lastDay!==d){s.streak=s.lastDay===d-1?s.streak+1:1;s.lastDay=d;}
-       G.skipMinutes(120);A.st(-12);const g=6*(1+0.25*Math.min(6,s.streak));s.prog=cl(s.prog+g,0,100);A.xp(18,"순공");G.toast(`진도 +${g.toFixed(1)}% · 연속 ${s.streak}일째`);if(s.prog>=100&&!s.done){s.done=true;try{X._story.giveTitle("순공 장인");}catch(_){}}G.renderBuildingCard(b);},true);
+       G.skipMinutes(120);A.st(-12);const g=6*(1+0.25*Math.min(6,s.streak));s.prog=cl(s.prog+g,0,100);A.xp(18,"순공");G.toast(`진도 +${g.toFixed(1)}%, 연속 ${s.streak}일째`);if(s.prog>=100&&!s.done){s.done=true;try{X._story.giveTitle("순공 장인");}catch(_){}}G.renderBuildingCard(b);},true);
      if(G.wday()===4&&s.mockDay!==G.dayIdx())G.act("📝 금요 모의고사 (3시간)",()=>{s.mockDay=G.dayIdx();G.skipMinutes(180);A.st(-20);s.mock=(s.mock||0)+1;const sc=Math.round(cl(35+s.prog*0.55+rr()*14+stat("LUK"),0,100));A.xp(30+Math.round(sc/4),"모의고사");
        G.cardOpen("📝 모의고사 결과",sc+"점",`<p>${sc>=80?"합격선을 넘었다. 답안지를 접어 가방 깊숙이 넣었다.":sc>=60?"아슬아슬하다. 틀린 문제는 전부 지난주에 본 것이다.":"아직 멀었다. 오답 노트가 한 권 더 생겼다."}</p>`);G.act("다시 자리로",()=>G.renderBuildingCard(b),true);});}
    if(b.k==="food"||b===G.SU)G.act("🍱 컵밥으로 때우기 (3,000원, 10분)",()=>{G.P.pay-=3000;G.skipMinutes(10);A.st(35);s.cup=(s.cup||0)+1;G.toast("컵밥 "+s.cup+"그릇째. 체력 +35");G.renderBuildingCard(b);});},
@@ -204,7 +204,7 @@ JOB.gosi={
  intro(){return `<p>집념: 연속으로 공부한 날마다 진도 속도 +25% (최대 6일). 금요일에는 도서관에서 모의고사를 볼 수 있어요.</p>`;}};
 
 /* ───────── 동문 ───────── */
-const MEMO=[["gate","정문","정문 조형물은 '샤'가 아니라 ㄱ·ㅅ·ㄷ이다. 개교 60주년이던 2006년에 색을 입히고 불을 달았다. 나 때는 밤이면 그냥 시커먼 철 구조물이었다."],
+const MEMO=[["gate","정문","정문 조형물은 '샤'가 아니라 ㄱ, ㅅ, ㄷ이다. 개교 60주년이던 2006년에 색을 입히고 불을 달았다. 나 때는 밤이면 그냥 시커먼 철 구조물이었다."],
  ["jaha","자하연","이 연못에는 2000년대 초반까지 오작교라는 다리가 있었다. 요즘 후배들은 거의 모른다. 얼마 전엔 학생들이 실뭉치로 다리를 다시 이어 봤다고 한다."],
  ["lib","중앙도서관 앞","새 도서관 건물이 옛 중도를 감싸듯 들어서기 전에는 열람실 자리가 훨씬 모자랐다. 가방으로 자리 맡는 풍경만은 그대로다."],
  ["su","학생회관","천 원짜리 아침은 2015년에 생겼다. 나 때는 없었다. 있었으면 1교시에 덜 졸았을 텐데."],
@@ -219,7 +219,7 @@ JOB.alum={
      if(s.memo.length===MEMO.length)try{X._story.giveTitle("관악의 산증인");}catch(_){}return;}
    if(s.latte>=70&&rr()<0.02){s.latte-=25;G.P.rep=Math.max(0,G.P.rep-1);G.toast("후배들이 슬슬 자리를 피한다. 라떼가 너무 진했다 (인맥 −1)");}},
  talk(t){const s=js();if(/fresh|senior|grad|club/.test(t.arch)&&t._td!==G.dayIdx())G.act("🍚 밥 사주기 (−8,000원)",()=>{if(G.P.pay<8000)return G.toast("관악페이가 모자라요");t._td=G.dayIdx();G.P.pay-=8000;s.treat++;t.rel=(t.rel||0)+3;s.latte=cl(s.latte-6,0,100);A.xp(18,"밥약");
-     $("cbody").innerHTML=`<p>"선배님 잘 먹겠습니다!" 밥을 먹는 동안은 묻는 말에만 대답했다. 그게 제일 좋은 선배라고 들었다.</p><p class="note">친밀도 +3 · 라떼 게이지 ${Math.round(s.latte)}</p>`;$("cacts").innerHTML="";G.act("닫기",G.closeCard,true);A.renderUI();});},
+     $("cbody").innerHTML=`<p>"선배님 잘 먹겠습니다!" 밥을 먹는 동안은 묻는 말에만 대답했다. 그게 제일 좋은 선배라고 들었다.</p><p class="note">친밀도 +3, 라떼 게이지 ${Math.round(s.latte)}</p>`;$("cacts").innerHTML="";G.act("닫기",G.closeCard,true);A.renderUI();});},
  bcard(b){const s=js();if(b===G.SU)G.act("💝 천원의 식사에 기부 (10,000원)",()=>{if(G.P.pay<10000)return G.toast("관악페이가 모자라요");G.P.pay-=10000;s.donate+=10000;G.P.rep+=2;A.xp(15,"기부");G.toast("후배 열 명의 아침이 됐다. 인맥 +2");if(s.donate>=30000)G.badge("donor","천원의 식사 기부자");G.renderBuildingCard(b);});},
  tip(){const s=js();const nx=MEMO.find(m=>!hasId(s.memo,m[0]));return (nx?`다음 추억의 장소: ${nx[1]}. `:"추억의 장소를 다 돌았어요. ")+`라떼 게이지 ${Math.round(s.latte||0)} (50 넘으면 주의).`;},
  rows(){const s=js();return [["추억",(s.memo||[]).length+"/"+MEMO.length],["밥 사주기",(s.treat||0)+"번"],["기부",won(s.donate||0)],["라떼",Math.round(s.latte||0)]];},
@@ -265,7 +265,7 @@ JOB.resident={
  tick(){const s=js();const d=G.dayIdx();if(s.walkDay!==d&&!s.on&&G.hourOf()>=5){s.on=true;s.idx=0;resSync();}
    if(!s.on||!idle())return;const id=WALK[s.idx];if(!near(PT[id](),34))return;s.idx++;
    if(s.idx>=WALK.length){s.on=false;s.walkDay=d;s.walks++;const h=Math.floor(G.hourOf());s.streak=(s.lastDay===d-1&&Math.abs(h-(s.lastH||0))<=1)?s.streak+1:1;s.lastDay=d;s.lastH=h;A.xp(40+5*s.streak,"산책 완주");A.st(10);
-     G.toast(`산책 완주! ${s.dog}가 만족했다 · 루틴 ${s.streak}일째`);if(s.streak===3)G.post("익명",`아침마다 오는 강아지 이름 ${s.dog}래. 드디어 알아냄`);resSync();return;}
+     G.toast(`산책 완주! ${s.dog}가 만족했다, 루틴 ${s.streak}일째`);if(s.streak===3)G.post("익명",`아침마다 오는 강아지 이름 ${s.dog}래. 드디어 알아냄`);resSync();return;}
    resSync();dogSpot(id);},
  talk(t){const s=js();if(t._gd!==G.dayIdx()){t._gd=G.dayIdx();s.greet++;}},
  bcard(b){$("cbody").insertAdjacentHTML("beforeend",`<p class="note">🐕 ${E(js().dog)}는 문 앞에서 기다립니다. 금방 나오세요.</p>`);stripActs(/공부하기|자기$/);},
@@ -294,7 +294,7 @@ JOB.pungsu={
  intro(){return `<p>풍수 속설에 관악산은 불기운이 센 산입니다. 이 게임에서는 캠퍼스가 그 불을 누르는 봉인이고, 사람들의 공부가 봉인을 채웁니다. (속설을 빌린 게임 설정입니다.)</p><p>지금 봉인: <b>${sealNow()}%</b></p>`;}};
 function punSync(){const s=js();const nx=VEIN.find(v=>!hasId(s.veins,v[0]));if(nx)setJobQuest("🧭 지맥 읽기: "+nx[1],PT[nx[0]](),nx[1]);else setJobQuest("",null);}
 
-/* 기존 역할에 붙는 약점·부업 */
+/* 기존 역할에 붙는 약점, 부업 */
 function stripActs(re){for(const b of [...$("cacts").querySelectorAll("button")])if(re.test(b.textContent))b.remove();}
 function commonBcard(b){
   if(R.role==="hiker"&&(b.k==="library"||b.k==="lab")){$("cbody").insertAdjacentHTML("beforeend",`<p class="note">🥾 방문증으로는 로비까지만. 화장실은 쓸 수 있다. 등산객에게 가장 중요한 정보다.</p>`);stripActs(/공부하기/);}
@@ -392,7 +392,7 @@ function begin(role,opt){opt=opt||{};if(!A.ROLES[role])return false;const P=G.P;
   else if(role==="student"&&!had)A.R.queue.push(()=>G.pickMajor(true));
   try{window.RPGSave&&window.RPGSave.save("auto",true);}catch(_){}
   return true;}
-/* 불러오기 뒤: 퀘스트 화살표·강아지·속도 다시 맞추기 */
+/* 불러오기 뒤: 퀘스트 화살표, 강아지, 속도 다시 맞추기 */
 function resume(){if(!R.started)return;applySub(R.role);dogOn(R.role==="resident");const P=G.P;const d=JOB[R.role];if(!d)return;P.quests=P.quests.filter(q=>!(q.rpg&&q.kind==="job"));js();
   if(R.role==="alum")alumSync();else if(R.role==="visitor")visSync();else if(R.role==="resident")resSync();else if(R.role==="pungsu")punSync();}
 
@@ -415,34 +415,34 @@ function grid(el,onPick){const groups=[["학내","캠퍼스 사람들"],["외부
   for(const [g,gn] of groups){const list=CAT.filter(c=>c.grp===g).sort((a,b)=>(isOpen(b.id)?1:0)-(isOpen(a.id)?1:0));const h=document.createElement("h4");h.textContent=gn;el.appendChild(h);
     for(const c of list){const ro=A.ROLES[c.id];if(!ro)continue;const open=isOpen(c.id);const b=document.createElement("button");b.type="button";
       const lv=lvOf(c.id);
-      if(open){b.dataset.role=c.id;b.innerHTML=`<span class="hd">${c.hi} ${E(c.hand)}</span><b>${ro.icon} ${E(ro.name)}</b>${lv?` <small>Lv ${lv}${lv>=3?" ◉":""}${window.RPGGoals?" · "+window.RPGGoals.rank(c.id):""}</small>`:""}<br><small>${E(c.from)}에서 시작</small>`;b.onclick=()=>onPick(c.id);}
-      else{b.disabled=true;b.dataset.lock=c.id;b.innerHTML=`<span class="hd">🔒 ${g==="히든"?"???":E(c.hand)}</span><b>${g==="히든"?"❔ 숨은 신분":ro.icon+" "+E(ro.name)}</b><br><small>${E(c.lock)} · ${E(c.prog())}</small>`;}
+      if(open){b.dataset.role=c.id;b.innerHTML=`<span class="hd">${c.hi} ${E(c.hand)}</span><b>${ro.icon} ${E(ro.name)}</b>${lv?` <small>Lv ${lv}${lv>=3?" ◉":""}${window.RPGGoals?", "+window.RPGGoals.rank(c.id):""}</small>`:""}<br><small>${E(c.from)}에서 시작</small>`;b.onclick=()=>onPick(c.id);}
+      else{b.disabled=true;b.dataset.lock=c.id;b.innerHTML=`<span class="hd">🔒 ${g==="히든"?"???":E(c.hand)}</span><b>${g==="히든"?"❔ 숨은 신분":ro.icon+" "+E(ro.name)}</b><br><small>${E(c.lock)}, ${E(c.prog())}</small>`;}
       el.appendChild(b);}}}
 function gate(){if(R.started)return wallet();
-  G.cardOpen("관악 정문 앞","2026년 3월 2일 개강 · 풍수 할아버지",
+  G.cardOpen("관악 정문 앞","2026년 3월 2일 개강, 풍수 할아버지",
    `<p>'샤' 모양 정문 아래, 지팡이를 짚은 할아버지가 길을 막고 묻는다.</p><p class="jq">"자네는 뭐 하러 관악에 왔나?"</p>
     <p class="note">손에 든 물건을 내미세요. 그 물건이 신분이 됩니다. 신분마다 시작하는 곳, 할 수 있는 일, 약점이 다르고, 나중에 정문에서 다른 신분증으로 갈아 끼울 수 있어요.</p>
     <div class="roles jgate" id="roleGrid"></div><p class="note">닫거나 E를 누르면 합격통지서를 내밀고 새내기로 시작합니다. 잠긴 신분은 캠퍼스에서 지내다 보면 열려요.</p>`);
   grid($("roleGrid"),issue);
-  // rpg-jobs.js(라이더·지킴이·오리)는 조금 늦게 붙는다. 아직이면 잠깐 뒤 다시 그린다
+  // rpg-jobs.js(라이더, 지킴이, 오리)는 조금 늦게 붙는다. 아직이면 잠깐 뒤 다시 그린다
   if(!A.ROLES.rider){clearTimeout(gateT);gateT=setTimeout(()=>{if(!R.started&&!$("card").hidden&&$("roleGrid")&&/정문/.test($("cwho").textContent))gate();},200);}
   G.act("합격통지서를 내민다 (새내기로 바로 시작)",()=>{G.closeCard();A.startRole("student");},true);
   G.act("게임 소개",()=>{G.welcome();G.act("정문으로 돌아가기",gate);});
-  // 저장된 진행이 있으면 맨 앞에 이어하기를 둔다. (정문 카드가 rpg-deep이 붙여 둔 이어하기·저장 슬롯 버튼을 지우고 새로 그리기 때문 — BUG-013)
+  // 저장된 진행이 있으면 맨 앞에 이어하기를 둔다. (정문 카드가 rpg-deep이 붙여 둔 이어하기, 저장 슬롯 버튼을 지우고 새로 그리기 때문 — BUG-013)
   try{const SV=window.RPGSave,L=SV?SV.list().filter(x=>!x.empty):[];if(L.length){const best=L.sort((a,b)=>String(b.savedAt).localeCompare(String(a.savedAt)))[0];
     const b=G.act(`▶ 이어하기: ${best.roleName||best.role} Lv ${best.level}`,()=>SV.load(best.slot),true);$("cacts").insertBefore(b,$("cacts").firstChild);
     G.act("💾 저장 슬롯",()=>SV.saveCard(()=>gate()));}}catch(_){}}
 function issue(id){const c=catOf(id),ro=A.ROLES[id],had=J.wallet[id];
   if(id==="prof"&&!had&&!(R.started&&R.role==="prof"))return profPick();
   const subs=c.subs&&!had?`<p style="margin-top:8px"><b>소속 고르기</b></p><div class="jsub" id="jsub"></div>`:c.subs?`<p class="note">소속: ${E(subName(id))}</p>`:"";
-  G.cardOpen(`${c.hi} ${c.hand}`,`${ro.icon} ${ro.name} 신분증 ${had?"· Lv "+had.lv:"발급"}`,
+  G.cardOpen(`${c.hi} ${c.hand}`,`${ro.icon} ${ro.name} 신분증 ${had?", Lv "+had.lv:"발급"}`,
    `<p class="jq">${E((Array.isArray(GREET[id])?pk(GREET[id]):GREET[id])||"\"그래, 들어가 보게.\"")}</p><p>${E(ro.pitch)}</p>
     <dl class="sum"><dt>시작하는 곳</dt><dd>${E(c.from)}</dd><dt>능력</dt><dd>${E(ro.ability)}</dd><dt>약점</dt><dd>${E(c.weak)}</dd></dl>${subs}
     <ul>${ro.goals.map(g=>`<li>${E(g[1])}${g[2]>1?" "+g[2].toLocaleString():""}</li>`).join("")}</ul>`);
   if(c.subs&&!had){if(!J.sub[id])J.sub[id]=c.subs[0][0];const el=$("jsub");const draw=()=>{el.innerHTML="";for(const [k,n,d] of c.subs){const b=document.createElement("button");b.type="button";b.className=J.sub[id]===k?"on":"";b.innerHTML=`<b>${E(n)}</b><br><small>${E(d)}</small>`;b.onclick=()=>{J.sub[id]=k;draw();};el.appendChild(b);}};draw();}
   G.act(R.started?"이 신분증으로 갈아 끼운다":"이 신분으로 들어간다",()=>go(id),true);G.act("다른 물건을 본다",()=>R.started?wallet():gate());}
 function profPick(){const cols=[...new Set(G.COURSES.filter(c=>G.isUG(c)&&c.cap>=10).map(c=>c.college))];const cnt=new Map();for(const c of G.COURSES)if(G.isUG(c)&&c.cap>=10)cnt.set(c.dept,(cnt.get(c.dept)||0)+1);
-  G.cardOpen("📄 임용장","어느 학과 교수인가요?",`<p class="jq">"허, 교수님이셨구먼. 어느 학과 소속이신가?"</p><p>고른 단과대에서 이번 학기 강좌가 많은 학과 하나를 맡아요. 강의 과목, 요일·시간, 강의실은 실제 수강편람 그대로예요.</p><div class="majors" id="colGrid"></div>`);
+  G.cardOpen("📄 임용장","어느 학과 교수인가요?",`<p class="jq">"허, 교수님이셨구먼. 어느 학과 소속이신가?"</p><p>고른 단과대에서 이번 학기 강좌가 많은 학과 하나를 맡아요. 강의 과목, 요일, 시간, 강의실은 실제 수강편람 그대로예요.</p><div class="majors" id="colGrid"></div>`);
   for(const col of cols){const deps=[...cnt.keys()].filter(d=>G.COURSES.some(c=>c.dept===d&&c.college===col)&&cnt.get(d)>=4);if(!deps.length)continue;
     const b=document.createElement("button");b.type="button";b.innerHTML=`<b>${E(col)}</b><br><small>${deps.length}개 학과</small>`;b.onclick=()=>go("prof",{dept:pk(deps)});$("colGrid").appendChild(b);}
   G.act("뒤로",()=>R.started?wallet():gate());}
@@ -462,9 +462,9 @@ const GREET={student:["\"합격통지서라… 축하하네. 저 문의 'ㄱㅅ�
  pungsu:"\"패철을 들었구먼. 드디어 보이는가? 이 학교가 뭘 누르고 있는지.\""};
 function wallet(){const n=ringCount();const tot=CAT.length;const cur=R.started?A.roleOf():null;
   G.cardOpen("🪪 신분증 지갑",cur?`지금: ${cur.icon} ${cur.name} Lv ${R.lv}`:"아직 신분 없음",
-   `<p>신분증마다 레벨·특성·스킬·목표는 따로, 관악페이·가방·칭호·도감은 함께 씁니다. 정문에서는 바로, 다른 곳에서는 정문까지 다녀오느라 30분이 걸려요.</p>
-    <p><span class="jrings">${"◉".repeat(n)}${"○".repeat(Math.max(0,tot-n))}</span><br><small class="note">봉인의 고리 ${n}/${tot} · 신분 하나를 Lv 3까지 키우면 고리 하나. 고리마다 모든 신분의 경험치 +3%${n>=5?"":" · 5개면 숨은 신분이 열립니다"}</small></p>
-    <p class="note">지금 관악의 봉인 ${sealNow()}% · 공부하는 사람이 많을수록 차오릅니다. 풍수사가 되면 직접 읽고 보강할 수 있어요.</p>
+   `<p>신분증마다 레벨, 특성, 스킬, 목표는 따로, 관악페이, 가방, 칭호, 도감은 함께 씁니다. 정문에서는 바로, 다른 곳에서는 정문까지 다녀오느라 30분이 걸려요.</p>
+    <p><span class="jrings">${"◉".repeat(n)}${"○".repeat(Math.max(0,tot-n))}</span><br><small class="note">봉인의 고리 ${n}/${tot}, 신분 하나를 Lv 3까지 키우면 고리 하나. 고리마다 모든 신분의 경험치 +3%${n>=5?"":", 5개면 숨은 신분이 열립니다"}</small></p>
+    <p class="note">지금 관악의 봉인 ${sealNow()}%, 공부하는 사람이 많을수록 차오릅니다. 풍수사가 되면 직접 읽고 보강할 수 있어요.</p>
     <div class="roles jgate" id="roleGrid"></div>`);
   grid($("roleGrid"),id=>{if(R.started&&R.role===id)return G.toast("지금 쓰고 있는 신분증이에요");issue(id);});
   G.act("닫기",G.closeCard,true);if(window.RPGGoals)G.act("📒 목표 수첩",()=>window.RPGGoals.overview());}
@@ -472,14 +472,14 @@ function wallet(){const n=ringCount();const tot=CAT.length;const cur=R.started?A
 /* ───────── 해금 ───────── */
 function checkUnlocks(){if(!R.started)return;J.meta.maxLv=Math.max(J.meta.maxLv,R.lv);crossroads();
   const rings=CAT.filter(c=>lvOf(c.id)>=3).map(c=>c.id);for(const id of rings)if(!hasId(J.rings,id)){J.rings.push(id);const k=J.rings.length;
-    G.toast(`◉ 봉인의 고리 ${k}개째: ${A.ROLES[id].name} Lv 3 · 모든 신분 경험치 +${k*3}%`);try{window.__audio&&__audio.play("badge");}catch(_){}G.post("관악당봇",`정문 열쇠에 고리가 하나 더 걸렸습니다 (${k}개째)`);
+    G.toast(`◉ 봉인의 고리 ${k}개째: ${A.ROLES[id].name} Lv 3, 모든 신분 경험치 +${k*3}%`);try{window.__audio&&__audio.play("badge");}catch(_){}G.post("관악당봇",`정문 열쇠에 고리가 하나 더 걸렸습니다 (${k}개째)`);
     if(k===3)try{X._story.giveTitle("세 개의 고리");}catch(_){}if(k===8)try{X._story.giveTitle("관악의 모든 얼굴");}catch(_){}}
   for(const c of CAT){if(!c.test||J.unlocked.has(c.id))continue;let ok=false;try{ok=c.test();}catch(_){}if(!ok)continue;J.unlocked.add(c.id);const ro=A.ROLES[c.id];
     G.toast(`🪪 새 신분증 발급 가능: ${ro.icon} ${ro.name}`);try{window.__audio&&__audio.play("badge");}catch(_){}
     if(!QUIET)A.R.queue.push(()=>{G.cardOpen("🪪 새 신분이 열렸다",`${ro.icon} ${ro.name}`,`<p class="jq">${E(UNLOCKTXT[c.id]||"정문 앞 할아버지가 무언가를 내민다.")}</p><p>${E(ro.pitch)}</p><p class="note">HUD의 '신분증' 버튼 → 지갑에서 갈아 끼울 수 있어요.</p>`);G.act("지갑 열기",wallet,true);G.act("나중에",G.closeCard);});}}
 /* 정석 루트: 새내기 Lv 5 = 졸업 갈림길, 대학원생 Lv 5 = 학위 수여. 바로 고를 수도 있지만 올라온 사람에겐 칭호가 붙는다 */
 function crossroads(){if(QUIET)return;
-  if(R.role==="student"&&R.lv>=5&&!J.meta.grad1){J.meta.grad1=1;A.R.queue.push(()=>{G.cardOpen("🎓 졸업 갈림길","새내기 Lv 5 · 졸업 학점 계산기를 조용히 닫았다",`<p>어느새 졸업이 보인다. 단톡방에는 '대학원 vs 취업' 투표가 또 올라왔다. 무한 루프다.</p><p class="note">고른 길의 신분증이 지갑에 생깁니다. 새내기 신분증은 그대로 남아요.</p>`);
+  if(R.role==="student"&&R.lv>=5&&!J.meta.grad1){J.meta.grad1=1;A.R.queue.push(()=>{G.cardOpen("🎓 졸업 갈림길","새내기 Lv 5, 졸업 학점 계산기를 조용히 닫았다",`<p>어느새 졸업이 보인다. 단톡방에는 '대학원 vs 취업' 투표가 또 올라왔다. 무한 루프다.</p><p class="note">고른 길의 신분증이 지갑에 생깁니다. 새내기 신분증은 그대로 남아요.</p>`);
     const pick=(id,title,txt)=>()=>{J.unlocked.add(id);J.meta.path=id;try{X._story.giveTitle(title);}catch(_){}$("cbody").innerHTML=`<p>${E(txt)}</p>`;$("cacts").innerHTML="";G.act("지갑 열기",wallet,true);G.act("나중에",G.closeCard);};
     G.act("취업한다 → 동문",pick("alum","사회 초년생","첫 월급으로 후배 밥을 사러 올 날을 생각했다. 졸업장이 지갑에 들어왔다."),true);
     G.act("대학원에 간다 → 대학원생",pick("grad","정석 루트","\"대학원은 선택이 아니라 운명\"이라던 선배의 말이 떠올랐다. 실험 노트를 받았다."));
@@ -528,7 +528,7 @@ function boot(){X=window.RPGX;if(!X||!X._story||!X._more||!X._deep||!window.RPG|
     if(window.ASSETS&&window.ASSETS.setPlayerLook&&LOOK[role]){try{if(window.ASSETS.ROLE_LOOK)Object.assign(window.ASSETS.ROLE_LOOK,LOOK);window.ASSETS.setPlayerLook(role);}catch(_){}}
     J.unlocked.add(role);lastMeals=R.cnt.meals;lastStudy=R.cnt.study;});
   chain("picker",()=>{G=window.__g;gate();});
-  chain("rankName",()=>{const l=RANKS[R.role];if(!l)return;const ro=A.roleOf();const rk=l[Math.min(l.length-1,Math.floor((R.lv-1)/3))];return `${ro.name} · ${rk}`;},true);
+  chain("rankName",()=>{const l=RANKS[R.role];if(!l)return;const ro=A.roleOf();const rk=l[Math.min(l.length-1,Math.floor((R.lv-1)/3))];return `${ro.name}, ${rk}`;},true);
   chain("goalVal",k=>{const d=jd();if(d&&d.goal){const v=d.goal(k);if(v!==undefined)return v;}},true);
   chain("tip",()=>{const d=jd();if(d&&d.tip)return d.tip();},true);
   chain("intro",()=>{const d=jd();const sn=subName(R.role);return (d&&d.intro?d.intro():"")+(sn&&!JOB[R.role]?`<p class="note">소속: ${E(sn)}</p>`:"");});
@@ -539,7 +539,7 @@ function boot(){X=window.RPGX;if(!X||!X._story||!X._more||!X._deep||!window.RPG|
   X.xpMul=()=>((base.xpMul?base.xpMul():1)||1)*(1+0.03*J.rings.length);
   X.staRefund=()=>((base.staRefund?base.staRefund():0)||0)+(R.role==="hiker"&&(J.sub.hiker||"red")==="red"?0.15:0);
   X.heads=()=>HEADS[R.role];
-  const bs=X.statusHTML;X.statusHTML=()=>(bs?bs():"")+`<h4 style="margin:6px 0 2px">신분증 지갑</h4><p>신분증 ${CAT.filter(c=>owned(c.id)).length}장 · 봉인의 고리 <span class="jrings">${"◉".repeat(ringCount())||"없음"}</span>${subName(R.role)?" · 소속 "+E(subName(R.role)):""}</p>`;
+  const bs=X.statusHTML;X.statusHTML=()=>(bs?bs():"")+`<h4 style="margin:6px 0 2px">신분증 지갑</h4><p>신분증 ${CAT.filter(c=>owned(c.id)).length}장, 봉인의 고리 <span class="jrings">${"◉".repeat(ringCount())||"없음"}</span>${subName(R.role)?", 소속 "+E(subName(R.role)):""}</p>`;
   chain("frame",()=>{if(!G||!R.started)return;
     {const cm=Math.floor(G.t);if(lastMin<0||cm<lastMin||cm-lastMin>240)lastMin=cm;while(lastMin<cm){lastMin++;try{onMinute(lastMin);}catch(e){console.warn("RPGJobs minute",e);}}}
     const now=performance.now();if(now-tickT<500)return;tickT=now;
@@ -560,7 +560,7 @@ function boot(){X=window.RPGX;if(!X||!X._story||!X._more||!X._deep||!window.RPG|
   // 게임 메뉴(Tab) 캐릭터 쪽에도 지갑 버튼: 휴대폰 HUD에는 '신분증' 버튼이 접혀 안 보인다
   const hookMenu=()=>{const GM=window.GameMenu;if(!GM||!GM.render||!GM.render.char){setTimeout(hookMenu,400);return;}if(GM._jobs)return;GM._jobs=true;const c0=GM.render.char;
     GM.render.char=body=>{c0(body);try{const d=document.createElement("div");d.className="gm-sec";const n=ringCount();
-      d.innerHTML=`<h3>신분증 지갑</h3><p>신분증 ${CAT.filter(c=>owned(c.id)).length}장 · 봉인의 고리 <span class="jrings">${"◉".repeat(n)||"아직 없음"}</span>${n?` (경험치 +${n*3}%)`:""}</p>`;
+      d.innerHTML=`<h3>신분증 지갑</h3><p>신분증 ${CAT.filter(c=>owned(c.id)).length}장, 봉인의 고리 <span class="jrings">${"◉".repeat(n)||"아직 없음"}</span>${n?` (경험치 +${n*3}%)`:""}</p>`;
       const b=document.createElement("button");b.type="button";b.className="gm-big";b.id="gm-wallet";b.innerHTML="🪪 지갑 열기 <small>다른 신분증으로 갈아 끼우기</small>";b.onclick=()=>{try{GM.close();}catch(_){}G=window.__g;R.started?wallet():gate();};d.appendChild(b);body.appendChild(d);}catch(e){console.warn("RPGJobs menu",e);}};};hookMenu();
   X._ids={J,CAT,JOB,gate,wallet,issue,begin,resume,checkUnlocks,sealNow,ringCount,ser,de};
   window.RPGJobs={list:()=>CAT.filter(c=>A.ROLES[c.id]).map(c=>({id:c.id,name:A.ROLES[c.id].name,icon:A.ROLES[c.id].icon,hand:c.hand,open:isOpen(c.id),lock:c.lock||"",lv:lvOf(c.id)})),

@@ -1,4 +1,4 @@
-// Higgsfield 텍스처·모델 확인 스크린샷: node tests/run.js tests/hfshots.js 출력폴더  (?tex=0 비교용 off 샷 포함)
+// Higgsfield 텍스처, 모델 확인 스크린샷: node tests/run.js tests/hfshots.js 출력폴더  (?tex=0 비교용 off 샷 포함)
 const {chromium}=require('playwright');const URL=process.argv[2],OUT=process.argv[3]||'.';
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 for(const mode of ['on','off']){const p=await b.newPage({viewport:{width:1100,height:700}});p.on('console',m=>{if(/^gate/.test(m.text()))console.log(m.text())});p.on('pageerror',e=>console.log('ERR',e.message));

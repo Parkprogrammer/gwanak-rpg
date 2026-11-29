@@ -1,15 +1,15 @@
-/* 차량 자세 (vehicle-pose.js) · 언덕에서 셔틀·택시·배경 차량·킥보드가 땅에 박히거나 뜨거나 수평으로 미끄러지지 않게 한다.
+/* 차량 자세 (vehicle-pose.js), 언덕에서 셔틀, 택시, 배경 차량, 킥보드가 땅에 박히거나 뜨거나 수평으로 미끄러지지 않게 한다.
    window.VehPose = {
-     pose(obj, x, z, yaw, spec) → {pitch, roll, slope}  앞·뒤 바퀴(축거 wb)와 좌·우 바퀴(윤거 tr) 지점의 노면 높이로
-        pitch(앞뒤)·roll(좌우)을 구하고 부드럽게 보간해 obj 에 넣는다(rotation.order "YXZ": 방향 → 앞뒤 → 좌우).
+     pose(obj, x, z, yaw, spec) → {pitch, roll, slope}  앞, 뒤 바퀴(축거 wb)와 좌, 우 바퀴(윤거 tr) 지점의 노면 높이로
+        pitch(앞뒤), roll(좌우)을 구하고 부드럽게 보간해 obj 에 넣는다(rotation.order "YXZ": 방향 → 앞뒤 → 좌우).
         높이는 네 바퀴 평균(가운데가 더 높으면 거기에 맞춤) + spec.y0. 높이 함수가 끊기는 곳(인도 연석, 도로 가장자리)은
         튀지 않게 흡수했다가 0.1초 남짓에 걸쳐 따라간다. 순간이동(25m↑)은 바로 붙인다. 시간은 obj 마다 스스로 잰다.
      h(x,z)    차가 밟는 높이 = Roads.vehH(도로 메시와 같은 식: 땅 메시 삼각형 + LIFT + 땅 뚫림 들어올림). 도로가 없으면 땅 높이
-     hs(x,z)   사람·킥보드가 밟는 높이 = Roads.surfaceH(인도는 연석 위)
+     hs(x,z)   사람, 킥보드가 밟는 높이 = Roads.surfaceH(인도는 연석 위)
      mul(obj)  마지막 pose 기준 경사 속도 배율(오르막 느리게 0.72까지, 내리막 조금 빠르게 1.12까지). 셔틀은 시간표 때문에 쓰지 않는다
      BUS, CAR, TAXI, SCOOTER, MOTO  기본 치수(spec)
    }
-   그리기 호출·물체 수는 늘지 않는다(행렬만 바꿈). 차 한 대에 높이 표본 5번. */
+   그리기 호출, 물체 수는 늘지 않는다(행렬만 바꿈). 차 한 대에 높이 표본 5번. */
 (function(){
 "use strict";
 const G=()=>window.__g;
@@ -26,7 +26,7 @@ function pose(o,x,z,yaw,S){if(!o)return null;S=S||CAR;const now=performance.now(
   const pitch=-Math.atan2(hf-hb,S.wb),roll=Math.atan2(hr-hl,S.tr),slope=(hf-hb)/S.wb;
   const mv=Math.hypot(x-u.x,z-u.z);
   if(u.ty==null||mv>25){u.off=0;u.p=pitch;u.r=roll;u.s=slope;}
-  else{const dy=ty-u.ty;// 높이 함수가 한 번에 껑충 뛰면(연석·도로 끝) 그만큼 흡수했다가 서서히 따라간다. 이어진 경사는 그대로 따라가 늦지 않는다
+  else{const dy=ty-u.ty;// 높이 함수가 한 번에 껑충 뛰면(연석, 도로 끝) 그만큼 흡수했다가 서서히 따라간다. 이어진 경사는 그대로 따라가 늦지 않는다
     if(Math.abs(dy)>0.05+0.4*mv)u.off-=dy;u.off*=Math.exp(-dt*(S.yRate||9));if(Math.abs(u.off)<1e-4)u.off=0;u.off=clamp(u.off,-0.6,0.6);
     const k=1-Math.exp(-dt*(S.rate||7));u.p+=(pitch-u.p)*k;u.r+=(roll-u.r)*k;u.s+=(slope-u.s)*(1-Math.exp(-dt*3));}
   u.ty=ty;u.x=x;u.z=z;

@@ -1,25 +1,25 @@
 /* 퀘스트 길찾기 (quest-nav.js) — 관악 RPG
-   원신·WoW의 추적 목표/웨이포인트, 검은사막·로스트아크·메이플의 '자동 이동'을 참고한 길안내 모듈.
-   index.html 본체(window.__g)와 다른 모듈의 전역을 읽기만 하고, 화면·3D 표시는 이 파일이 따로 그린다.
+   원신, WoW의 추적 목표/웨이포인트, 검은사막, 로스트아크, 메이플의 '자동 이동'을 참고한 길안내 모듈.
+   index.html 본체(window.__g)와 다른 모듈의 전역을 읽기만 하고, 화면, 3D 표시는 이 파일이 따로 그린다.
 
    ── 하는 일 ──
-   · 목표 수집: 오늘 수업, P.quests(부탁·RPG 이야기·의뢰·보스·여행 코스·도시전설…), 공동 보스·번개 모임(__net),
-     점심·잠자기, 가까운 여행 명소를 모아 하나의 목록으로 만든다.
-   · 추적기(화면 오른쪽): 추적 중인 목표 + 다음 후보 2개, 거리(m)·예상 도보 시간(게임 분). 누르면 추적 전환.
-   · 길 표시: 실제 보행 그래프(astar) 경로를 따라 바닥에 흐르는 화살표(앞 110m만), 목표 위 빛기둥·마커,
-     화면 밖이면 가장자리 방향 화살표+거리, 미니맵·큰 지도(M)에 경로선.
-   · 자동 이동: G 키 또는 추적기의 ▶. 방향키·WASD·조이스틱·화면 탭 이동을 하면 바로 취소.
-     멀면 셔틀 제안(가까운 정류장·다음 셔틀까지 분), 고르면 정류장까지 걸어가 타고 내려서 마저 걷는다.
-     건물 안 목표는 입구까지 가서 'E로 들어가기' 안내. 도착하면 효과음·알림, 목표가 끝나면 다음 목표 자동 추적.
-   · 목표 제시: 추적할 게 없으면 추천(가까움·보상·시간 제한)을 고른다. 수업 10분 전이면 강의실을 최우선으로.
-   · 설정(추적기 ⚙): 경로·마커·가장자리 화살표·미니맵 경로, 자동 이동 뛰기/걷기, 다음 목표 자동 추적,
+, 목표 수집: 오늘 수업, P.quests(부탁, RPG 이야기, 의뢰, 보스, 여행 코스, 도시전설…), 공동 보스, 번개 모임(__net),
+     점심, 잠자기, 가까운 여행 명소를 모아 하나의 목록으로 만든다.
+, 추적기(화면 오른쪽): 추적 중인 목표 + 다음 후보 2개, 거리(m), 예상 도보 시간(게임 분). 누르면 추적 전환.
+, 길 표시: 실제 보행 그래프(astar) 경로를 따라 바닥에 흐르는 화살표(앞 110m만), 목표 위 빛기둥, 마커,
+     화면 밖이면 가장자리 방향 화살표+거리, 미니맵, 큰 지도(M)에 경로선.
+, 자동 이동: G 키 또는 추적기의 ▶. 방향키, WASD, 조이스틱, 화면 탭 이동을 하면 바로 취소.
+     멀면 셔틀 제안(가까운 정류장, 다음 셔틀까지 분), 고르면 정류장까지 걸어가 타고 내려서 마저 걷는다.
+     건물 안 목표는 입구까지 가서 'E로 들어가기' 안내. 도착하면 효과음, 알림, 목표가 끝나면 다음 목표 자동 추적.
+, 목표 제시: 추적할 게 없으면 추천(가까움, 보상, 시간 제한)을 고른다. 수업 10분 전이면 강의실을 최우선으로.
+, 설정(추적기 ⚙): 경로, 마커, 가장자리 화살표, 미니맵 경로, 자동 이동 뛰기/걷기, 다음 목표 자동 추적,
      셔틀 자동 이용, 도착 시 자동 입장. 저장 localStorage "gwanak.nav.v1".
-   · 이동 수단 비교: 추적기와 지도 창에 🚶 걷기 / 🚌 셔틀(window.Shuttle.plan) / 🚕 택시(window.Taxi.plan·go, 요금) /
-     👑 순간이동(총장일 때 window.President) 버튼과 예상 시간. 버튼 하나로 출발. 기본 자동 이동(G·▶)은 돈 안 드는 가장 빠른 쪽.
-   · 웨이포인트: 큰 지도(M)를 누르면 핀(📍)이 찍히고 추적, 지도 아래 창에서 이동 수단 고르기. Shift+클릭이나 '＋ 경유지 추가'로
-     여러 개 → 순서대로 이동(도착하면 다음 핀으로 같은 수단 계속). 오른쪽 클릭·길게 누르기로 핀 지우기.
+, 이동 수단 비교: 추적기와 지도 창에 🚶 걷기 / 🚌 셔틀(window.Shuttle.plan) / 🚕 택시(window.Taxi.plan, go, 요금) /
+     👑 순간이동(총장일 때 window.President) 버튼과 예상 시간. 버튼 하나로 출발. 기본 자동 이동(G, ▶)은 돈 안 드는 가장 빠른 쪽.
+, 웨이포인트: 큰 지도(M)를 누르면 핀(📍)이 찍히고 추적, 지도 아래 창에서 이동 수단 고르기. Shift+클릭이나 '＋ 경유지 추가'로
+     여러 개 → 순서대로 이동(도착하면 다음 핀으로 같은 수단 계속). 오른쪽 클릭, 길게 누르기로 핀 지우기.
      좌표는 movement.js 의 Move.on('mappick')을 쓰고, 없으면 지도 축척 막대로 알아낸 변환을 쓴다.
-   · 키: G 자동 이동/멈춤, N 다음 목표로 추적 전환 (V는 옷장 custom.js라 안 씀, 경로 끄기는 ⚙).
+, 키: G 자동 이동/멈춤, N 다음 목표로 추적 전환 (V는 옷장 custom.js라 안 씀, 경로 끄기는 ⚙).
 
    ── 다른 모듈이 목표를 넣는 법 (API) ──
    window.QuestNav = {
@@ -97,12 +97,12 @@ function coreProvider(){const out=[],P=G.P,nowM=G.t%1440,h=G.hourOf();
   // 다음 수업
   const nc=(P.classes||[]).find(c=>c.st==="todo"&&h<c.h+0.5&&c.b);
   if(nc){const si=Math.round(nc.h*60-nowM);
-    out.push({id:"class:"+nc.name+":"+nc.h,title:nc.name,sub:(si>0?`${si}분 뒤 시작`:"수업 중 · 지금 들어가면 출석")+" · "+(nc.room||nc.b.label),kind:"class",b:nc.b,inside:true,
+    out.push({id:"class:"+nc.name+":"+nc.h,title:nc.name,sub:(si>0?`${si}분 뒤 시작`:"수업 중, 지금 들어가면 출석")+", "+(nc.room||nc.b.label),kind:"class",b:nc.b,inside:true,
       priority:si<=10?1000+(10-si):120-Math.min(60,si/6),startsIn:si,reward:35,match:[fmt(nc.h*60)+" "+nc.name]});}
-  // P.quests: 기본 부탁 + RPG·여행·도시전설·의뢰 등 모든 모듈이 넣는 퀘스트
+  // P.quests: 기본 부탁 + RPG, 여행, 도시전설, 의뢰 등 모든 모듈이 넣는 퀘스트
   for(const q of P.quests||[]){if(!q||q.done)continue;const k=q.kind||q.type;const kind=QK[k]||(q.rpg?"main":"side");let o=null;const tg=q.target;
     const base={title:q.title,sub:q.from&&q.from.name?q.from.name:"",kind,match:[q.title]};
-    if(q.type==="cat"){const c=(G.CATS||[]).find(c=>c.name===q.target);if(!c)continue;o={...base,x:c.x,z:c.z,moving:true,r:8,sub:base.sub+" · 고양이는 돌아다녀요"};}
+    if(q.type==="cat"){const c=(G.CATS||[]).find(c=>c.name===q.target);if(!c)continue;o={...base,x:c.x,z:c.z,moving:true,r:8,sub:base.sub+", 고양이는 돌아다녀요"};}
     else if(isB(tg))o={...base,b:tg,inside:q.type==="deliver"||q.type==="food"||kind==="class"||!!q.rpg};
     else if(tg&&tg.c){if(tg.top===-999&&!tg.label)continue;o={...base,x:tg.c[0],z:tg.c[1],r:tg.r?Math.max(8,Math.min(40,tg.r)):10};}
     else continue;
@@ -110,14 +110,14 @@ function coreProvider(){const out=[],P=G.P,nowM=G.t%1440,h=G.hourOf();
     o.id="pq:"+(q.uid||k+":"+(q.lm||q.boss||tl)+":"+String(q.title||"").replace(/[\d/()\s]+/g,""));
     if(Array.isArray(q.reward))o.reward=Math.min(100,q.reward[0]*10+q.reward[1]/400);else if(kind==="main")o.reward=40;else if(k==="boss")o.reward=60;
     out.push(o);}
-  // 공동 보스·번개 모임
+  // 공동 보스, 번개 모임
   const N=window.__net;if(N&&N.place){let B=null,M=null;try{B=N.boss;M=N.meetup;}catch(_){}
-    try{if(B&&B.hp>0&&B.spot){const p=N.place(B.spot);if(p)out.push({id:"net:boss:"+(B.id||B.spot),title:"⚔️ 공동 보스 "+(B.name||""),sub:B.spot+" · 다 같이 F로 공격",kind:"event",x:p[0],z:p[1],r:35,until:B.until,priority:260,reward:70});}}catch(_){}
-    try{if(M&&!M.done&&M.spot){const p=N.place(M.spot);if(p)out.push({id:"net:meet:"+M.spot+":"+(M.until||""),title:"⚡ 번개 모임",sub:M.spot+" · 40m 안에 모이기",kind:"event",x:p[0],z:p[1],r:30,until:M.until,priority:240,reward:50});}}catch(_){}}
+    try{if(B&&B.hp>0&&B.spot){const p=N.place(B.spot);if(p)out.push({id:"net:boss:"+(B.id||B.spot),title:"⚔️ 공동 보스 "+(B.name||""),sub:B.spot+", 다 같이 F로 공격",kind:"event",x:p[0],z:p[1],r:35,until:B.until,priority:260,reward:70});}}catch(_){}
+    try{if(M&&!M.done&&M.spot){const p=N.place(M.spot);if(p)out.push({id:"net:meet:"+M.spot+":"+(M.until||""),title:"⚡ 번개 모임",sub:M.spot+", 40m 안에 모이기",kind:"event",x:p[0],z:p[1],r:30,until:M.until,priority:240,reward:50});}}catch(_){}}
   // 점심 / 잠
   const near=(L)=>{let best=null,bd=1e9;for(const b of L||[]){if(b.collapsed)continue;const d=Math.hypot(b.c[0]-P.x,b.c[1]-P.z);if(d<bd){bd=d;best=b;}}return best;};
-  if(h>=11.5&&h<14&&!(P.ateMeal&&P.ateMeal["점심"])){const f=near(G.FOODS);if(f)out.push({id:"daily:lunch",title:"점심 먹기",sub:`${f.label} · 14:00까지 · 체력 회복`,kind:"daily",b:f,inside:true,priority:55+(h>13.3?40:0),reward:20});}
-  if(h>=21||h<2){const d=near(G.DORMS);if(d)out.push({id:"daily:sleep",title:"관악사에서 자기",sub:`${d.label} · 체력 회복, 다음 날로`,kind:"daily",b:d,inside:true,priority:45+(h>=23||h<2?40:0),reward:15});}
+  if(h>=11.5&&h<14&&!(P.ateMeal&&P.ateMeal["점심"])){const f=near(G.FOODS);if(f)out.push({id:"daily:lunch",title:"점심 먹기",sub:`${f.label}, 14:00까지, 체력 회복`,kind:"daily",b:f,inside:true,priority:55+(h>13.3?40:0),reward:20});}
+  if(h>=21||h<2){const d=near(G.DORMS);if(d)out.push({id:"daily:sleep",title:"관악사에서 자기",sub:`${d.label}, 체력 회복, 다음 날로`,kind:"daily",b:d,inside:true,priority:45+(h>=23||h<2?40:0),reward:15});}
   // 가까운 여행 명소(진행 중인 코스가 없을 때만, 추천용)
   const T=window.Tour;if(T&&T.LM&&T.POS&&!(P.quests||[]).some(q=>!q.done&&q.kind==="tour")){let best=null,bd=1e9;const st=(T.S&&T.S.stamps)||{};
     for(const L of T.LM){const q=T.POS[L.id];if(!q||!q.c||st[L.id])continue;const d=Math.hypot(q.c[0]-P.x,q.c[1]-P.z);if(d<bd){bd=d;best=L;}}
@@ -125,7 +125,7 @@ function coreProvider(){const out=[],P=G.P,nowM=G.t%1440,h=G.hourOf();
   for(const c of customs.values())out.push(c);
   return out;}
 
-/* ───────── 정규화·점수 ───────── */
+/* ───────── 정규화, 점수 ───────── */
 function norm(raw,src){if(!raw||raw.done||!raw.id)return null;let b=isB(raw.b)?raw.b:isB(raw.inside)?raw.inside:null,x=raw.x,z=raw.z;
   if(b){x=b.c[0];z=b.c[1];}
   else if(typeof x!=="number"||typeof z!=="number"){const r=resolvePlace(raw.place);if(!r)return null;x=r.x;z=r.z;if(r.b){b=r.b;}}
@@ -241,8 +241,8 @@ function autoTo(id,opt){opt=opt||{};if(!G)return false;refresh(true);if(id)track
   if(auto)stop(true);
   auto={id:it.id,leg:"walk",tries:0,start:performance.now()};
   let plan=opt.bus===false?null:opt.bus?planBus(it,true):S.bus?planBus(it):null;if(plan&&!opt.bus&&!plan.fast)plan=null;if(opt.bus&&!plan)toast("탈 수 있는 셔틀이 없어서 걸어가요");
-  if(plan){auto.leg="toStop";auto.plan=plan;walk(plan.A.c[0],plan.A.c[1],null);toast(`🚌 ${plan.A.name} 정류장으로 가요 · 다음 셔틀 약 ${plan.eta}분`);}
-  else{walk(it.gx,it.gz,it.b);toast(`▶ 자동 이동: ${it.title} (${distTxt(pathLeft(it))}) · 방향키를 누르면 멈춰요`);}
+  if(plan){auto.leg="toStop";auto.plan=plan;walk(plan.A.c[0],plan.A.c[1],null);toast(`🚌 ${plan.A.name} 정류장으로 가요, 다음 셔틀 약 ${plan.eta}분`);}
+  else{walk(it.gx,it.gz,it.b);toast(`▶ 자동 이동: ${it.title} (${distTxt(pathLeft(it))}), 방향키를 누르면 멈춰요`);}
   sfx("open");emit("auto",it);renderTracker(true);return true;}
 function stop(quiet,why){if(!auto)return;setRun(false);const a=auto;auto=null;const P=G.P;
   if(quiet!=="keep"&&P.route===a.route){P.mt=null;P.route=[];}
@@ -250,7 +250,7 @@ function stop(quiet,why){if(!auto)return;setRun(false);const a=auto;auto=null;co
 function arrivedAt(it){const P=G.P;if(it.b){if(P.inside===it.b)return true;if(G.facing===it.b)return true;if(Math.hypot(P.x-it.gx,P.z-it.gz)<it.r)return true;return false;}
   return Math.hypot(P.x-it.x,P.z-it.z)<it.r;}
 function onArrive(it,byAuto){if(arrived.has(it.id))return;arrived.add(it.id);sfx("good");
-  const msg=it.b&&it.inside&&G.P.inside!==it.b?`📍 도착: ${it.title} · E로 ${it.b.label||"건물"} 들어가기`:`📍 도착: ${it.title}`;toast(msg);emit("arrive",it);
+  const msg=it.b&&it.inside&&G.P.inside!==it.b?`📍 도착: ${it.title}, E로 ${it.b.label||"건물"} 들어가기`:`📍 도착: ${it.title}`;toast(msg);emit("arrive",it);
   if(it.b&&it.inside&&S.autoEnter&&byAuto&&!G.P.inside){setTimeout(()=>{try{if(!G.P.inside&&!G.P.riding)G.enterBuilding(it.b);}catch(_){}},400);}
   if(it.id.startsWith("pt:")){customs.delete(it.id);}
   if(it.id.startsWith("wp:")){const i=wps.findIndex(w=>w.id===it.id);if(i>=0)wps.splice(i,1);refresh(true);
@@ -265,16 +265,16 @@ function autoStep(){if(!auto)return;const P=G.P;const it=byId.get(auto.id);
     let bb=null;try{bb=G.boardableBus();}catch(_){}const SH=window.Shuttle,pl=auto.plan;
     if(pl.ext&&SH&&typeof SH.board==="function"){const now=performance.now();if(now-(auto.boardT||0)<600)return;auto.boardT=now;
       let ready=!!bb;try{if(!ready&&SH.nextBus){const n=SH.nextBus(pl.A.id);const m=typeof n==="number"?n:n&&(n.min!=null?n.min:n.eta!=null?n.eta:n.waitMin);ready=m!=null&&m<=0.15;}}catch(_){}
-      if(ready){let ok=false;try{ok=SH.board(pl.B.id);}catch(_){}if(ok||P.riding){try{SH.alightAt&&SH.alightAt(pl.B.id);}catch(_){}auto.leg="bus";auto.busT=performance.now();toast(`🚌 셔틀 탑승 · ${pl.B.name}에서 내려 마저 걸어가요`);sfx("click");renderTracker(true);}}
+      if(ready){let ok=false;try{ok=SH.board(pl.B.id);}catch(_){}if(ok||P.riding){try{SH.alightAt&&SH.alightAt(pl.B.id);}catch(_){}auto.leg="bus";auto.busT=performance.now();toast(`🚌 셔틀 탑승, ${pl.B.name}에서 내려 마저 걸어가요`);sfx("click");renderTracker(true);}}
       return;}
-    if(bb){P.riding=bb;bb.hold=0;const dest=(G.STOPS||[]).find(st=>st===pl.B||st.name===pl.B.name)||pl.B;P.busDest=dest;P.walkFlag=false;P.mt=null;auto.leg="bus";auto.busT=performance.now();toast(`🚌 셔틀 탑승 · ${pl.B.name}에서 내려 마저 걸어가요`);sfx("click");renderTracker(true);}
+    if(bb){P.riding=bb;bb.hold=0;const dest=(G.STOPS||[]).find(st=>st===pl.B||st.name===pl.B.name)||pl.B;P.busDest=dest;P.walkFlag=false;P.mt=null;auto.leg="bus";auto.busT=performance.now();toast(`🚌 셔틀 탑승, ${pl.B.name}에서 내려 마저 걸어가요`);sfx("click");renderTracker(true);}
     return;}
   if(P.inside){if(it.b&&P.inside===it.b){onArrive(it,true);stop(true);}return;}
   if(P.riding)return;
   // 다른 곳을 눌러 걷기 시작했으면(새 경로) 자동 이동은 양보
   if(P.route!==auto.route){stop(true);return;}
   if(it.moving&&performance.now()-auto.lastWalk>3000){walk(it.gx,it.gz,it.b);return;}
-  if(auto.leg==="toStop"){const A=auto.plan.A;if(Math.hypot(P.x-A.c[0],P.z-A.c[1])<16){auto.leg="wait";P.mt=null;toast(`${A.name} 정류장 도착 · 셔틀 약 ${busWait(auto.plan)}분 · E를 누르면 빨리 감기`);renderTracker(true);return;}
+  if(auto.leg==="toStop"){const A=auto.plan.A;if(Math.hypot(P.x-A.c[0],P.z-A.c[1])<16){auto.leg="wait";P.mt=null;toast(`${A.name} 정류장 도착, 셔틀 약 ${busWait(auto.plan)}분, E를 누르면 빨리 감기`);renderTracker(true);return;}
     if(!P.mt){if(++auto.tries>3){stop(false,"정류장까지 길을 찾지 못했어요");return;}walk(A.c[0],A.c[1],null);}return;}
   if(arrivedAt(it)){const keepB=P.mtB;onArrive(it,true);stop("keep");P.mtB=keepB;return;}
   // 막힘 감지: 2.5초(실제) 동안 2m도 못 줄었으면 지금 자리에서 길을 다시 찾는다
@@ -403,39 +403,39 @@ function buildDOM(){const st=document.createElement("style");st.id="qn-css";st.t
   autoEl=document.createElement("div");autoEl.id="qn-auto";autoEl.className="panel";autoEl.hidden=true;autoEl.innerHTML=`<span class="dot"></span><span class="at">자동 이동 중</span><button type="button">멈춤</button>`;autoEl.querySelector("button").onclick=()=>stop();document.body.appendChild(autoEl);
   applyFold();renderSettings();}
 function applyFold(){const f=S.fold==null?mobile():!!S.fold;T.classList.toggle("fold",f);const b=T.querySelector(".qf");b.textContent=f?"▾":"▴";b.title=f?"목표 목록 펴기":"접기";}
-const SETS=[["trail","바닥 경로 화살표"],["marker","목표 빛기둥·마커"],["edge","화면 가장자리 방향 표시"],["mini","미니맵·큰 지도 경로선"],["run","자동 이동 때 뛰기 (끄면 걷기)"],["autoNext","끝나면 다음 목표 자동 추적"],["bus","가장 빠른 방법 자동 선택(셔틀 포함)"],["autoEnter","도착하면 건물에 자동으로 들어가기"]];
+const SETS=[["trail","바닥 경로 화살표"],["marker","목표 빛기둥, 마커"],["edge","화면 가장자리 방향 표시"],["mini","미니맵, 큰 지도 경로선"],["run","자동 이동 때 뛰기 (끄면 걷기)"],["autoNext","끝나면 다음 목표 자동 추적"],["bus","가장 빠른 방법 자동 선택(셔틀 포함)"],["autoEnter","도착하면 건물에 자동으로 들어가기"]];
 // 총장(디버그 역할, president.js): 자동 이동 대신 순간이동
 function canTp(){const Pr=window.President;return !!(Pr&&Pr.on&&(typeof Pr.teleport==="function"||typeof Pr.tp==="function"));}
 function teleport(id){const it=byId.get(id);const Pr=window.President;if(!it||!canTp())return false;stop(true);track(id,true);
   let ok=false;try{ok=(Pr.teleport||Pr.tp).call(Pr,it.gx,it.gz,it.title,it.b||undefined);}catch(e){console.warn("QuestNav teleport",e);}
   if(ok!==false){path=null;sfx("good");}return ok;}
 function renderSettings(){const el=T.querySelector(".qset");el.hidden=!setOpen;if(!setOpen)return;
-  el.innerHTML=SETS.map(([k,l])=>`<label><input type="checkbox" data-k="${k}" ${S[k]?"checked":""}> ${esc(l)}</label>`).join("")+`<div class="note">G 자동 이동 · N 다음 목표 · 방향키를 누르면 자동 이동이 멈춰요</div>`;
+  el.innerHTML=SETS.map(([k,l])=>`<label><input type="checkbox" data-k="${k}" ${S[k]?"checked":""}> ${esc(l)}</label>`).join("")+`<div class="note">G 자동 이동, N 다음 목표, 방향키를 누르면 자동 이동이 멈춰요</div>`;
   el.querySelectorAll("input").forEach(i=>i.onchange=()=>{set(i.dataset.k,i.checked);});}
 function set(k,v){if(!(k in DEF))return;S[k]=v;save();if(k==="fold")applyFold();renderSettings();renderTracker(true);}
 function rowMeta(it){const left=pathLeft(it);const sp=(S.run?RUN:WALK);const min=Math.max(1,Math.round(left/sp));let extra="";
-  if(it.startsIn!=null){extra=it.startsIn>0?` · <span class="${it.startsIn<=10?"urg":""}">시작까지 ${it.startsIn}분</span>`:` · <span class="urg">진행 중</span>`;if(it.startsIn>0&&min>it.startsIn)extra+=` <span class="urg">늦어요!</span>`;}
-  else if(it.until){const s=Math.max(0,Math.round((it.until-Date.now())/1000));extra=` · <span class="urg">⏳ ${s>=60?Math.floor(s/60)+"분 "+String(s%60).padStart(2,"0")+"초":s+"초"}</span>`;}
-  if(arrivedAt(it))return `도착!${it.b&&it.inside&&G.P.inside!==it.b?" · E로 들어가기":""}`+extra;
-  return `${it===current()&&path&&path.id===it.id?"":"약 "}${distTxt(left)} · ${S.run?"뛰어서":"걸어서"} ${min}분`+extra;}
+  if(it.startsIn!=null){extra=it.startsIn>0?`, <span class="${it.startsIn<=10?"urg":""}">시작까지 ${it.startsIn}분</span>`:`, <span class="urg">진행 중</span>`;if(it.startsIn>0&&min>it.startsIn)extra+=` <span class="urg">늦어요!</span>`;}
+  else if(it.until){const s=Math.max(0,Math.round((it.until-Date.now())/1000));extra=`, <span class="urg">⏳ ${s>=60?Math.floor(s/60)+"분 "+String(s%60).padStart(2,"0")+"초":s+"초"}</span>`;}
+  if(arrivedAt(it))return `도착!${it.b&&it.inside&&G.P.inside!==it.b?", E로 들어가기":""}`+extra;
+  return `${it===current()&&path&&path.id===it.id?"":"약 "}${distTxt(left)}, ${S.run?"뛰어서":"걸어서"} ${min}분`+extra;}
 function renderTracker(force){if(!T||!G)return;const L=refresh();const cur=current();
   const rec=recommend();const others=rec.filter(r=>!cur||r.item.id!==cur.id).slice(0,cur?2:3);
   const key=(cur?cur.id+"|"+cur.title:"-")+"#"+others.map(r=>r.item.id+r.item.title+r.why).join("|")+"#"+(auto?auto.id+auto.leg:"")+"#"+L.length+(canTp()?"T":"");
   if(force||key!==rowsKey){rowsKey=key;const body=T.querySelector(".qbody");
     const row=(it,on,why)=>`<div class="qr${on?" on":""}" data-id="${esc(it.id)}" style="--qc:${it.col}" title="${on?"추적 중":"눌러서 추적"}"><span class="ic">${esc(it.icon)}</span><div class="tx"><div class="t">${why?`<span class="qtag">${esc(why)}</span>`:""}${esc(it.title)}</div>${it.sub?`<div class="s">${esc(it.sub)}</div>`:""}<div class="m"></div></div>${canTp()?`<button type="button" class="tp" title="총장 순간이동">✨</button>`:""}<button type="button" class="go${auto&&auto.id===it.id?" on":""}" title="${auto&&auto.id===it.id?"자동 이동 멈춤":"여기로 자동 이동"}">${auto&&auto.id===it.id?"■":"▶"}</button></div>`;
     let h="";if(cur)h+=row(cur,true,"");else if(!L.length)h+=`<div class="qempty">지금은 목표가 없어요. 사람들에게 말을 걸거나 지도(M)에서 가고 싶은 곳을 골라 보세요.</div>`;
-    if(others.length)h+=`<div class="qsec">${cur?"다음 후보":"추천 목표 · 눌러서 추적"}</div><div class="qrec">${others.map(r=>row(r.item,false,r.why)).join("")}</div>`;
+    if(others.length)h+=`<div class="qsec">${cur?"다음 후보":"추천 목표, 눌러서 추적"}</div><div class="qrec">${others.map(r=>row(r.item,false,r.why)).join("")}</div>`;
     body.innerHTML=h;}
-  // 거리·시간 줄은 매번
+  // 거리, 시간 줄은 매번
   for(const el of T.querySelectorAll(".qr")){const it=byId.get(el.dataset.id);if(!it)continue;const m=el.querySelector(".m");const v=rowMeta(it);if(m.innerHTML!==v)m.innerHTML=v;}
   const qa=T.querySelector(".qa");qa.classList.toggle("on",!!auto);qa.innerHTML=auto?"■ 멈춤":`▶ 자동 <span class="qk">G</span>`;
   // 셔틀 제안 / 입장 안내
   const X=T.querySelector(".qx");let xh="";const P=G.P;
   if(cur&&!auto&&!P.riding&&!P.inside&&!arrivedAt(cur)){const m=modesFor(cur);
     if(m&&(m.bus||m.taxi||m.tp||m.walk>=3)){xh=modeBar(cur,false);
-      if(m.bus){const bp=m.bus;xh+=`<div class="qbus">🚌 <b>셔틀 타면 ${bp.total}분</b> / 걸으면 ${m.walk}분${m.free==="bus"?" · <b style=\"color:#8fe3b0\">셔틀이 빨라요</b>":""}<br>${esc(bp.A.name)} 정류장 ${distTxt(bp.dA)} · 다음 셔틀 약 ${bp.eta}분 → ${esc(bp.B.name)} 하차${m.free==="bus"&&S.bus?`<br><span class="note">자동 이동(▶·G)은 셔틀로 가요</span>`:""}</div>`;}}}
+      if(m.bus){const bp=m.bus;xh+=`<div class="qbus">🚌 <b>셔틀 타면 ${bp.total}분</b> / 걸으면 ${m.walk}분${m.free==="bus"?", <b style=\"color:#8fe3b0\">셔틀이 빨라요</b>":""}<br>${esc(bp.A.name)} 정류장 ${distTxt(bp.dA)}, 다음 셔틀 약 ${bp.eta}분 → ${esc(bp.B.name)} 하차${m.free==="bus"&&S.bus?`<br><span class="note">자동 이동(▶, G)은 셔틀로 가요</span>`:""}</div>`;}}}
   if(auto&&auto.plan&&(auto.leg==="toStop"||auto.leg==="wait"||auto.leg==="bus")){const pl=auto.plan;const eta=busWait(pl);
-    xh=`<div class="qbus">🚌 ${auto.leg==="toStop"?`${esc(pl.A.name)} 정류장으로 가는 중 · 다음 셔틀 약 ${eta}분`:auto.leg==="wait"?`${esc(pl.A.name)}에서 셔틀 기다리는 중 · 약 ${eta}분 · <kbd>E</kbd> 빨리 감기`:`셔틀 타는 중 · ${esc(pl.B.name)}에서 내려 마저 걸어가요`}</div>`;}
+    xh=`<div class="qbus">🚌 ${auto.leg==="toStop"?`${esc(pl.A.name)} 정류장으로 가는 중, 다음 셔틀 약 ${eta}분`:auto.leg==="wait"?`${esc(pl.A.name)}에서 셔틀 기다리는 중, 약 ${eta}분, <kbd>E</kbd> 빨리 감기`:`셔틀 타는 중, ${esc(pl.B.name)}에서 내려 마저 걸어가요`}</div>`;}
   if(cur&&cur.b&&cur.inside&&!P.inside&&!P.riding&&arrivedAt(cur))xh+=`<div class="qin">🚪 <span style="flex:1">${esc(cur.b.label||"건물")} 입구예요</span><button type="button" class="pri" data-enter>들어가기 (E)</button></div>`;
   if(X.innerHTML!==xh)X.innerHTML=xh;}
 function layout(){if(!T)return;if(mobile()){T.style.top="";T.style.right="";T.style.maxHeight="";return;}
@@ -492,7 +492,7 @@ function bigMapDraw(c,s,me,w,h){const P=G.P;const X=x=>(x-P.x)*s+me[0],Z=z=>(z-P
   let x=X(it.x),y=Z(it.z);const off=x<14||x>w-14||y<14||y>h-14;x=clamp(x,16,w-16);y=clamp(y,16,h-16);
   c.fillStyle=it.col;c.strokeStyle="#1b2733";c.lineWidth=2.5;c.beginPath();c.moveTo(x,y);c.arc(x,y-14,9,Math.PI*0.75,Math.PI*0.25);c.closePath();c.fill();c.stroke();
   c.fillStyle="#1b2733";c.font="12px sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(it.icon,x,y-14.5);
-  c.font="600 12px 'IBM Plex Sans KR',sans-serif";c.textAlign=x>w-140?"right":"left";const lx=x>w-140?x-14:x+14;const lab=(off?"→ ":"")+it.title+" · "+distTxt(pathLeft(it));
+  c.font="600 12px 'IBM Plex Sans KR',sans-serif";c.textAlign=x>w-140?"right":"left";const lx=x>w-140?x-14:x+14;const lab=(off?"→ ":"")+it.title+", "+distTxt(pathLeft(it));
   c.lineWidth=3.5;c.strokeStyle="#fff";c.strokeText(lab,lx,y-16);c.fillStyle="#1b2733";c.fillText(lab,lx,y-16);c.restore();}
 // 게임 메뉴(Tab→퀘스트) 줄마다 '추적' 단추를 붙인다(menus.js는 고치지 않음)
 function decorateMenu(){const rows=document.querySelectorAll(".gm-q:not(.done):not([data-qn])");if(!rows.length)return;refresh();
@@ -502,7 +502,7 @@ function decorateMenu(){const rows=document.querySelectorAll(".gm-q:not(.done):n
     const a=document.createElement("button");a.type="button";a.className="go qn-go";a.textContent="▶";a.title="자동 이동";a.style.marginLeft="4px";
     a.onclick=e=>{e.stopPropagation();try{window.GameMenu&&GameMenu.close&&GameMenu.close();}catch(_){}autoTo(it.id);};el.appendChild(a);}}
 
-/* ───────── 이동 수단 비교: 걷기·셔틀·택시·순간이동 ───────── */
+/* ───────── 이동 수단 비교: 걷기, 셔틀, 택시, 순간이동 ───────── */
 let modeC=null;
 const won=n=>(Math.round((n||0)/100)*100).toLocaleString()+"원";
 function modesFor(it){if(!it)return null;const now=performance.now();if(modeC&&modeC.id===it.id&&now-modeC.t<2000)return modeC;const P=G.P;
@@ -511,10 +511,10 @@ function modesFor(it){if(!it)return null;const now=performance.now();if(modeC&&m
   let taxi=null;const TX=window.Taxi;if(TX&&typeof TX.plan==="function"&&typeof TX.go==="function"&&Math.hypot(it.gx-P.x,it.gz-P.z)>120){try{const r=TX.plan(P.x,P.z,it.gx,it.gz);if(r&&r.ok!==false&&r.min!=null)taxi={min:Math.max(1,Math.ceil(r.min)),fare:r.fare||0};}catch(_){}}
   modeC={id:it.id,t:now,walk,bus,taxi,tp:canTp(),free:bus&&bus.total<walk-1?"bus":"walk"};return modeC;}
 function modeBar(it,big){const m=modesFor(it);if(!m)return "";
-  const b=(k,ic,lab,sub,best)=>`<button type="button" class="qm${best?" best":""}" data-mode="${k}" data-id="${esc(it.id)}" title="${esc(lab)}${best?" · 자동 이동(G)이 고르는 방법":""}"><span class="mi">${ic}</span><b>${esc(sub)}</b>${big?`<small>${esc(lab)}</small>`:""}</button>`;
-  let h=b("walk","🚶","걷기 · 자동 이동",m.walk+"분",m.free==="walk");
-  if(m.bus)h+=b("bus","🚌",`셔틀 · ${m.bus.A.name} → ${m.bus.B.name}`,m.bus.total+"분",m.free==="bus"&&S.bus);
-  if(m.taxi)h+=b("taxi","🚕","택시 · "+won(m.taxi.fare),m.taxi.min+"분 "+won(m.taxi.fare),false);
+  const b=(k,ic,lab,sub,best)=>`<button type="button" class="qm${best?" best":""}" data-mode="${k}" data-id="${esc(it.id)}" title="${esc(lab)}${best?", 자동 이동(G)이 고르는 방법":""}"><span class="mi">${ic}</span><b>${esc(sub)}</b>${big?`<small>${esc(lab)}</small>`:""}</button>`;
+  let h=b("walk","🚶","걷기, 자동 이동",m.walk+"분",m.free==="walk");
+  if(m.bus)h+=b("bus","🚌",`셔틀, ${m.bus.A.name} → ${m.bus.B.name}`,m.bus.total+"분",m.free==="bus"&&S.bus);
+  if(m.taxi)h+=b("taxi","🚕","택시, "+won(m.taxi.fare),m.taxi.min+"분 "+won(m.taxi.fare),false);
   if(m.tp)h+=b("tp","👑","총장 순간이동","즉시",false);
   return `<div class="qmodes${big?" big":""}">${h}</div>`;}
 // 한 번에 출발: walk | bus | taxi | tp | auto(돈 안 드는 가장 빠른 쪽)
@@ -525,12 +525,12 @@ function go(id,mode){refresh(true);const it=byId.get(id);if(!it)return false;wpM
   if(mode==="walk")return autoTo(id,{bus:false});
   return autoTo(id);}
 
-/* ───────── 웨이포인트: 큰 지도를 눌러 핀 찍기(Shift+클릭·＋ 경유지 = 순서대로 여러 개), 오른쪽 클릭·길게 누르기로 지우기 ───────── */
+/* ───────── 웨이포인트: 큰 지도를 눌러 핀 찍기(Shift+클릭, ＋ 경유지 = 순서대로 여러 개), 오른쪽 클릭, 길게 누르기로 지우기 ───────── */
 let wps=[],wpSeq=0,wpMode=null,addMode=false,suppressPick=0,mapXf=null,pickShift=false;
 const WPC="#7fe3ff";
 function wpName(x,z,b){if(b)return b.label||"이름 없는 건물";let best=null,bd=70;for(const p of (G.D&&G.D.poi)||[]){if(!p.n)continue;const d=Math.hypot(p.c[0]-x,p.c[1]-z);if(d<bd){bd=d;best=p.n;}}return best?best+" 근처":"지도에 찍은 곳";}
 function wpProvider(){if(!wps.length)return [];const w=wps[0];
-  return [{id:w.id,title:"📍 "+w.name,sub:wps.length>1?`웨이포인트 1/${wps.length} · 다음: ${wps[1].name}`:"지도에서 찍은 곳",kind:"side",icon:"📍",col:WPC,x:w.x,z:w.z,b:w.b||undefined,inside:!!w.b,priority:500,r:w.b?9:8,match:[]}];}
+  return [{id:w.id,title:"📍 "+w.name,sub:wps.length>1?`웨이포인트 1/${wps.length}, 다음: ${wps[1].name}`:"지도에서 찍은 곳",kind:"side",icon:"📍",col:WPC,x:w.x,z:w.z,b:w.b||undefined,inside:!!w.b,priority:500,r:w.b?9:8,match:[]}];}
 function addWp(x,z,append){let b=null;try{b=G.buildingAt(x,z,2);}catch(_){}const w={id:"wp:"+(++wpSeq),x,z,b,name:wpName(x,z,b)};
   if(!append)wps=[w];else wps.push(w);refresh(true);if(!append||wps.length===1)track(wps[0].id,true);else renderTracker(true);sfx("click");return w;}
 function delWp(id){const i=wps.findIndex(w=>w.id===id);if(i<0)return;wps.splice(i,1);if(i===0){if(auto&&auto.id===id)stop(true);refresh(true);if(trackedId===id){trackedId=null;track(wps.length?wps[0].id:null,true);}}renderTracker(true);toast("📍 핀을 지웠어요");}
@@ -542,9 +542,9 @@ function onMapPick(x,z,pk){if(performance.now()<suppressPick||!G)return;if(G.SM&
   const w=addWp(x,z,addMode||pickShift);addMode=false;pickShift=false;showPick(w,pk);}
 function showPick(w,pk){pk=pk||$("ui-pick");if(!pk||!wps.length)return;const first=byId.get(wps[0].id);if(!first)return;if(!path||path.id!==first.id){computePath(first);progress();}modeC=null;
   const idx=wps.indexOf(w);const d=pathLeft(first);
-  const html=`<div class="qn-pick"><div class="note">${wps.length>1?`웨이포인트 ${idx+1}/${wps.length} · 1번(${esc(wps[0].name)})부터 순서대로 가요`:`📍 웨이포인트 · 여기서 ${distTxt(d)}`}</div>${modeBar(first,true)}
+  const html=`<div class="qn-pick"><div class="note">${wps.length>1?`웨이포인트 ${idx+1}/${wps.length}, 1번(${esc(wps[0].name)})부터 순서대로 가요`:`📍 웨이포인트, 여기서 ${distTxt(d)}`}</div>${modeBar(first,true)}
     <div class="qn-pa"><button type="button" data-qa="add" class="${addMode?"on":""}">＋ 경유지 추가</button><button type="button" data-qa="del">🗑 핀 지우기</button>${wps.length>1?`<button type="button" data-qa="clr">모두 지우기</button>`:""}</div>
-    <div class="note">Shift+클릭 = 경유지 추가 · 오른쪽 클릭/길게 누르기 = 핀 지우기</div></div>`;
+    <div class="note">Shift+클릭 = 경유지 추가, 오른쪽 클릭/길게 누르기 = 핀 지우기</div></div>`;
   const old=pk.querySelector(".qn-pick");if(old)old.remove();
   if(w.b&&!pk.hidden){pk.insertAdjacentHTML("beforeend",html);const g0=pk.querySelector("#ui-go");if(g0)g0.style.display="none";}
   else{pk.innerHTML=`<h3>📍 ${esc(w.name)}</h3>`+html;pk.hidden=false;}
@@ -569,7 +569,7 @@ let lastUI=0,lastSlow=0,prevIds=new Set(),started=false;
 function slowTick(){const P=G.P;refresh(true);
   // 수업 10분 전: 강의실 최우선
   const urgent=items.find(i=>i.kind==="class"&&i.priority>=1000);
-  if(urgent&&!alerted.has(urgent.id)){alerted.add(urgent.id);if(trackedId!==urgent.id)track(urgent.id,true);toast(`⏰ ${urgent.title} ${urgent.startsIn>0?urgent.startsIn+"분 전":"시작"}! ${urgent.b&&urgent.b.label||""} · G로 자동 이동`);sfx("toast");}
+  if(urgent&&!alerted.has(urgent.id)){alerted.add(urgent.id);if(trackedId!==urgent.id)track(urgent.id,true);toast(`⏰ ${urgent.title} ${urgent.startsIn>0?urgent.startsIn+"분 전":"시작"}! ${urgent.b&&urgent.b.label||""}, G로 자동 이동`);sfx("toast");}
   // 추적 중 목표가 사라짐(완료) → 다음 목표
   if(trackedId&&!byId.has(trackedId)){const was=trackedId;const wasAuto=auto&&auto.id===was;if(wasAuto)stop("keep");trackedId=null;path=null;emit("done",was);
     if(S.autoNext&&items.length){const r=recommend()[0];if(r){track(r.item.id,true);toast(`✔ 목표 완료 → 다음 목표: ${r.item.title}`);sfx("good");}}
@@ -583,7 +583,7 @@ function loop(now){requestAnimationFrame(loop);if(!G)return;
   try{if(now-lastSlow>1000){lastSlow=now;slowTick();}
     const it=current();ensurePath(it);autoStep();draw3D(now);
     if(now-lastUI>180){lastUI=now;renderTracker(false);layout();drawMini();hookBigMap();hookMapInput();hookMove();decorateMenu();
-      autoEl.hidden=!auto||!$("card").hidden;if(auto){const a=autoEl.querySelector(".at");const c=current();const v=auto.leg==="wait"?"셔틀 기다리는 중":auto.leg==="bus"?"셔틀 타는 중":`${S.run?"자동 이동(뛰기)":"자동 이동"} · ${c?c.title:""} · ${c?distTxt(pathLeft(c)):""}`;if(a.textContent!==v)a.textContent=v;}}
+      autoEl.hidden=!auto||!$("card").hidden;if(auto){const a=autoEl.querySelector(".at");const c=current();const v=auto.leg==="wait"?"셔틀 기다리는 중":auto.leg==="bus"?"셔틀 타는 중":`${S.run?"자동 이동(뛰기)":"자동 이동"}, ${c?c.title:""}, ${c?distTxt(pathLeft(c)):""}`;if(a.textContent!==v)a.textContent=v;}}
     drawPin();}catch(e){if(!loop.__w){loop.__w=1;console.warn("QuestNav loop",e);}}}
 function onKey(e){if(!G)return;const t=e.target;if(t&&/INPUT|TEXTAREA|SELECT/.test(t.tagName))return;if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;const k=e.key.toLowerCase();
   if(G.SM&&G.SM.on)return;if((window.GameMenu&&GameMenu.isOpen)||document.getElementById("gm-pause")||document.getElementById("gm-title"))return;

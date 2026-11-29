@@ -1,5 +1,5 @@
 // 건물 그래픽 성능 전후 비교: node tests/run.js tests/bldperf.js 출력폴더
-// 390x844(휴대폰) + ?gfx=low, 데스크톱 1100x700 에서 buildings.js 켬/끔(?bld=0)의 그리기 호출·삼각형 수를 같은 카메라로 잰다.
+// 390x844(휴대폰) + ?gfx=low, 데스크톱 1100x700 에서 buildings.js 켬/끔(?bld=0)의 그리기 호출, 삼각형 수를 같은 카메라로 잰다.
 const {chromium}=require('playwright');const URL=process.argv[2];
 const CASES=[['phone','gfx=low',390,844],['desk','',1100,700]].filter(c=>!process.env.BLD_CASES||process.env.BLD_CASES.split(',').includes(c[0]));
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});

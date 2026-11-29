@@ -1,5 +1,5 @@
-// 핵심 재미 고리(core-loop.js) 점검: 오늘 카드·오늘의 목표·여정 탭·앨범·이야기·여정 단계 보상이 오류 없이 도는지
-// 실행: node tests/run.js tests/coretest.js /tmp/core   (주소에 ?core=1 을 붙여 자동 테스트에서도 첫걸음·손맛을 켠다)
+// 핵심 재미 고리(core-loop.js) 점검: 오늘 카드, 오늘의 목표, 여정 탭, 앨범, 이야기, 여정 단계 보상이 오류 없이 도는지
+// 실행: node tests/run.js tests/coretest.js /tmp/core   (주소에 ?core=1 을 붙여 자동 테스트에서도 첫걸음, 손맛을 켠다)
 const {chromium}=require('playwright');const URL=process.argv[2].replace(/\?.*$/,'')+'?server=off&core=1';
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const p=await b.newPage({viewport:{width:1100,height:700}});const errs=[];p.on('pageerror',e=>errs.push(e.message));

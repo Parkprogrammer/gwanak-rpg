@@ -1,6 +1,6 @@
-/* 관악 RPG 4차(심화): 스킬 트리, 집중력·상태이상이 있는 턴제 전투 2.0, 동료(파티), 재료 채집과 제작,
-   로그라이트 던전 '301동 지하 실험실', 저장 v2(슬롯·자동 저장·파일 내보내기/가져오기, window.RPGSave).
-   화면(메뉴)은 menus.js가 맡고, 여기서는 시스템·데이터 API와 최소한의 카드 화면을 둔다.
+/* 관악 RPG 4차(심화): 스킬 트리, 집중력, 상태이상이 있는 턴제 전투 2.0, 동료(파티), 재료 채집과 제작,
+   로그라이트 던전 '301동 지하 실험실', 저장 v2(슬롯, 자동 저장, 파일 내보내기/가져오기, window.RPGSave).
+   화면(메뉴)은 menus.js가 맡고, 여기서는 시스템, 데이터 API와 최소한의 카드 화면을 둔다.
    저장 형식 문서: SAVE_FORMAT.md */
 (function(){
 "use strict";
@@ -51,7 +51,7 @@ function learn(id){if(!canLearn(id))return false;D.sp--;D.skills[id]=rank(id)+1;
 function skillCard(back){const list=skillsFor();const by=b=>list.filter(s=>s.branch===b).sort((a,b)=>a.tier-b.tier);
   const col=b=>`<div class="doc"><h4>${E(b==="sig"?SIGNAME[R.role]||(A.ROLES[R.role]||{}).sigName||"역할":BRANCHN[b])}</h4>${by(b).map(s=>{const r=rank(s.id),ok=canLearn(s.id),lock=!s.req.every(q=>rank(q)>0);
     return `<div style="margin:4px 0"><button type="button" data-sk="${s.id}" ${ok?"":"disabled"} style="width:100%;text-align:left">${lock?"🔒 ":r?"✅ ":""}<b>${E(s.n)}</b> ${s.max>1?`${r}/${s.max}`:""} ${s.kind==="active"?`<small>(집중력 ${s.cost})</small>`:""}<br><small>${E(s.d)}</small></button></div>`;}).join("")}</div>`;
-  G.cardOpen("🌳 스킬 트리",`남은 스킬 포인트 ${D.sp} · 레벨업마다 1점`,`<div class="docs">${col("body")}${col("mind")}</div><div class="docs">${col("social")}${col("sig")}</div><p class="note">액티브 스킬은 전투에서 집중력을 써서 사용해요.</p>`);
+  G.cardOpen("🌳 스킬 트리",`남은 스킬 포인트 ${D.sp}, 레벨업마다 1점`,`<div class="docs">${col("body")}${col("mind")}</div><div class="docs">${col("social")}${col("sig")}</div><p class="note">액티브 스킬은 전투에서 집중력을 써서 사용해요.</p>`);
   document.querySelectorAll("#cbody [data-sk]").forEach(b=>b.onclick=()=>{learn(b.dataset.sk);skillCard(back);});G.act("닫기",back||G.closeCard,true);}
 
 /* ───────── 재료와 제작 ───────── */
@@ -64,14 +64,14 @@ const RECIPES=[
  {id:"cookie",n:"에너지 쿠키",need:{bean:1,herb:1},item:{n:"에너지 쿠키",slot:"use",st:40,d:"체력 +40"}},
  {id:"churu",n:"만능 츄르",need:{fur:1,herb:1},item:{n:"만능 츄르",slot:"use",st:60,d:"체력 +60 (고양이에게 최고)"}},
  {id:"helmet",n:"실험실 안전모",need:{chip:2,wire:2},item:{n:"실험실 안전모",slot:"head",fx:{STA:2,INT:1},d:"지하 실험실 필수품. 체력 +2, 지능 +1"}},
- {id:"thermos",n:"보온 텀블러",need:{bean:3,wire:1},item:{n:"보온 텀블러",slot:"acc",fx:{STA:1,CHA:1,LUK:1},d:"하루 종일 따뜻한 커피. 체력·매력·운 +1"}}];
+ {id:"thermos",n:"보온 텀블러",need:{bean:3,wire:1},item:{n:"보온 텀블러",slot:"acc",fx:{STA:1,CHA:1,LUK:1},d:"하루 종일 따뜻한 커피. 체력, 매력, 운 +1"}}];
 function addMat(k,n){D.mat[k]=(D.mat[k]||0)+(n||1);}
 function canCraft(r){return Object.entries(r.need).every(([k,n])=>(D.mat[k]||0)>=n);}
 function craft(rid){const r=RECIPES.find(x=>x.id===rid);if(!r||!canCraft(r))return false;for(const [k,n] of Object.entries(r.need))D.mat[k]-=n;
   const id="cr_"+r.id;X._.ITEMS[id]=r.item;X._.give(id,true);A.xp(15,"제작");G.toast("제작 완료: "+r.n);return true;}
-function craftCard(back){const mats=Object.keys(MATS).map(k=>`${E(MATS[k])} ${D.mat[k]||0}`).join(" · ");
+function craftCard(back){const mats=Object.keys(MATS).map(k=>`${E(MATS[k])} ${D.mat[k]||0}`).join(", ");
   G.cardOpen("🛠️ 제작","재료를 모아 장비와 소모품 만들기",`<p class="note">가진 재료: ${mats}</p><div class="perks" id="craftGrid"></div><p class="note">재료는 캠퍼스를 걷다 보면 장소에 따라 주워요(산: 약초, 공대: 전선, 도서관: 종이, 식당: 커피콩, 자하연: 실뭉치). 지하 실험실에선 칩이 나와요.</p>`);
-  for(const r of RECIPES){const b=document.createElement("button");b.type="button";b.disabled=!canCraft(r);b.innerHTML=`<b>${E(r.n)}</b> · ${Object.entries(r.need).map(([k,n])=>`${E(MATS[k])} ${D.mat[k]||0}/${n}`).join(", ")}<br><small>${E(r.item.d)}</small>`;
+  for(const r of RECIPES){const b=document.createElement("button");b.type="button";b.disabled=!canCraft(r);b.innerHTML=`<b>${E(r.n)}</b>, ${Object.entries(r.need).map(([k,n])=>`${E(MATS[k])} ${D.mat[k]||0}/${n}`).join(", ")}<br><small>${E(r.item.d)}</small>`;
     b.onclick=()=>{craft(r.id);craftCard(back);};$("craftGrid").appendChild(b);}
   G.act("닫기",back||G.closeCard,true);}
 function gatherTick(){const P=G.P;if(P.inside||P.riding)return;if(D.lastPos){const d=Math.hypot(P.x-D.lastPos[0],P.z-D.lastPos[1]);if(d<30)D.walk+=d;}D.lastPos=[P.x,P.z];
@@ -91,8 +91,8 @@ function followTick(rdt){const P=G.P;D.party.forEach((p,i)=>{const n=npcById(p.i
   if(n.loc){if(n.loc.occ)n.loc.occ--;n.loc=null;}n.dest=null;n.path=[];n.vis=true;n.obj.visible=true;
   const a=Math.atan2(P.x-n.x,P.z-n.z);const tx=P.x-Math.sin(P.yaw+(i?0.6:-0.6))*2.6,tz=P.z-Math.cos(P.yaw+(i?0.6:-0.6))*2.6;const d=Math.hypot(tx-n.x,tz-n.z);
   if(d>60){n.x=tx;n.z=tz;}else if(d>0.4){const sp=Math.min(d,Math.max(4,d*2)*rdt);n.x+=(tx-n.x)/d*sp;n.z+=(tz-n.z)/d*sp;n.obj.rotation.y=a;}});}
-function partyCard(back){G.cardOpen("👥 동료",`최대 ${maxParty()}명 · 친해진 사람(친밀도 2 이상)에게 말을 걸어 데려갈 수 있어요`,`<div class="perks" id="partyGrid"></div>${D.party.length?"":'<p class="note">아직 동료가 없어요.</p>'}`);
-  for(const p of D.party){const c=COMP[p.arch]||COMP.fresh;const b=document.createElement("button");b.type="button";b.innerHTML=`<b>${E(p.name)}</b> (${E((G.ARCH[p.arch]||{}).label||p.arch)}) · 유대 ${p.bond}<br><small>전투 기술: ${E(c.m)} · ${E(c.d)} · 눌러서 보내기</small>`;b.onclick=()=>{dismiss(p.id);partyCard(back);};$("partyGrid").appendChild(b);}
+function partyCard(back){G.cardOpen("👥 동료",`최대 ${maxParty()}명, 친해진 사람(친밀도 2 이상)에게 말을 걸어 데려갈 수 있어요`,`<div class="perks" id="partyGrid"></div>${D.party.length?"":'<p class="note">아직 동료가 없어요.</p>'}`);
+  for(const p of D.party){const c=COMP[p.arch]||COMP.fresh;const b=document.createElement("button");b.type="button";b.innerHTML=`<b>${E(p.name)}</b> (${E((G.ARCH[p.arch]||{}).label||p.arch)}), 유대 ${p.bond}<br><small>전투 기술: ${E(c.m)}, ${E(c.d)}, 눌러서 보내기</small>`;b.onclick=()=>{dismiss(p.id);partyCard(back);};$("partyGrid").appendChild(b);}
   G.act("닫기",back||G.closeCard,true);}
 
 /* ───────── 전투 2.0 ───────── */
@@ -102,9 +102,9 @@ function battle(foes,opt){opt=opt||{};const P=G.P;const role=R.role;D.battles++;
   const dmgMul=()=>(B.me.st.power>0?1.5:1)*(rank("eminence")?1.1:1);
   const hurt=(f,d,label)=>{const v=f.st.vuln>0?1.4:1;d=Math.round(d*v*dmgMul());const crit=rr()<0.06+stat("LUK")*0.02+(X.luck?X.luck():0);if(crit)d=Math.round(d*1.6);f.hp-=d;B.log.push(`${label}! ${f.n}에게 ${d}${crit?" (치명타)":""}`);if(B.me.st.power>0)B.me.st.power--;};
   const draw=()=>{const f=tgt();
-    G.cardOpen(opt.title||"전투",`턴 ${B.turn+1}${opt.sub?" · "+opt.sub:""}`,
+    G.cardOpen(opt.title||"전투",`턴 ${B.turn+1}${opt.sub?", "+opt.sub:""}`,
      `${B.foes.map(f=>`<div class="row"><span>${f.hp>0?"":"💀 "}${E(f.n)}${Object.entries(f.st).filter(([k,v])=>v>0).map(([k,v])=>` <small class="note">${{stun:"기절",weak:"약화",vuln:"흔들림"}[k]}${v}</small>`).join("")}</span><span>${Math.max(0,Math.round(f.hp))}/${f.max}</span></div><div class="bar"><i style="width:${100*Math.max(0,f.hp)/f.max}%;background:var(--rose)"></i></div>`).join("")}
-      <div class="row" style="margin-top:6px"><span>나 · 체력</span><span>${Math.round(P.st)}/100</span></div><div class="bar"><i style="width:${P.st}%"></i></div>
+      <div class="row" style="margin-top:6px"><span>나, 체력</span><span>${Math.round(P.st)}/100</span></div><div class="bar"><i style="width:${P.st}%"></i></div>
       <div class="row"><span>집중력</span><span>${Math.round(B.me.focus)}/${B.me.maxF}</span></div><div class="bar"><i style="width:${100*B.me.focus/B.me.maxF}%;background:#7f9cff"></i></div>
       ${D.party.length?`<p class="note">동료: ${D.party.map(p=>E(p.name)+"("+E((COMP[p.arch]||COMP.fresh).m)+")").join(", ")}</p>`:""}
       <ul class="note" style="margin:6px 0 0;padding-left:18px">${B.log.slice(-5).map(x=>`<li>${E(x)}</li>`).join("")}</ul>`);
@@ -144,10 +144,10 @@ function startDungeon(back){if(D.dungeonDay===G.dayIdx()){G.toast("지하 실험
   const room=()=>{if(run.fl>N)return finish(true);if(run.fl===N){G.cardOpen(`🕳️ 지하 ${run.fl}층`,"서버실 문 앞",`<p>차가운 공기. 모니터 수십 대가 동시에 켜지며 합성 음성이 말한다. "출석을 부르겠습니다."</p>`);G.act("⚔️ 보스와 싸운다",()=>fightRoom(true),true);G.act("돌아간다",()=>finish(false));return;}
     const doors=[];const pool=["fight","fight","treasure","rest","event"];for(let i=0;i<3;i++)doors.push(pk(pool));
     const L={fight:"⚔️ 전투",treasure:"💰 보물 상자",rest:"🛋️ 휴게실",event:"❓ 수상한 방"};
-    G.cardOpen(`🕳️ 301동 지하 ${run.fl}층`,`체력 ${Math.round(G.P.st)} · 문을 하나 고르세요`,`<p>${E(pk(["복도 끝에서 기계음이 들린다.","형광등 하나가 깜빡인다.","바닥에 케이블이 뱀처럼 깔려 있다.","누군가 남긴 쪽지: '밤 12시 이후 서버실 출입 금지'"]))}</p>`);
+    G.cardOpen(`🕳️ 301동 지하 ${run.fl}층`,`체력 ${Math.round(G.P.st)}, 문을 하나 고르세요`,`<p>${E(pk(["복도 끝에서 기계음이 들린다.","형광등 하나가 깜빡인다.","바닥에 케이블이 뱀처럼 깔려 있다.","누군가 남긴 쪽지: '밤 12시 이후 서버실 출입 금지'"]))}</p>`);
     doors.forEach((d,i)=>G.act(`${i+1}번 문: ${L[d]}`,()=>enter(d),i===0));G.act("탈출하기 (지금까지 얻은 것 챙김)",()=>finish(false));};
   const enter=d=>{if(d==="fight")return fightRoom(false);
-    if(d==="treasure"){const k=pk(["chip","wire","wire","paper","bean"]);const n=1+Math.floor(rr()*2);run.loot[k]=(run.loot[k]||0)+n;const m=rr()<0.3?3000:0;if(m)G.P.pay+=m;G.cardOpen("💰 보물 상자","",`<p>${E(MATS[k])} ×${n}${m?` · 관악페이 ${m.toLocaleString()}원`:""}</p>`);G.act("다음 층으로",()=>{run.fl++;room();},true);return;}
+    if(d==="treasure"){const k=pk(["chip","wire","wire","paper","bean"]);const n=1+Math.floor(rr()*2);run.loot[k]=(run.loot[k]||0)+n;const m=rr()<0.3?3000:0;if(m)G.P.pay+=m;G.cardOpen("💰 보물 상자","",`<p>${E(MATS[k])} ×${n}${m?`, 관악페이 ${m.toLocaleString()}원`:""}</p>`);G.act("다음 층으로",()=>{run.fl++;room();},true);return;}
     if(d==="rest"){A.st(30);G.cardOpen("🛋️ 휴게실","",`<p>누가 두고 간 소파와 믹스커피. 체력 +30</p>`);G.act("다음 층으로",()=>{run.fl++;room();},true);return;}
     const ev=pk([["버려진 자판기","동전을 넣어 볼까?",()=>{if(rr()<0.5){A.st(25);return "음료가 두 개 나왔다! 체력 +25";}G.P.pay-=1000;return "돈만 먹었다. −1,000원";}],
       ["잠긴 연구실","창문 너머로 칩이 보인다",()=>{if(stat("INT")+rr()*6>8){run.loot.chip=(run.loot.chip||0)+2;return "비밀번호를 추리해 냈다(지능). 칩 ×2";}A.st(-10);return "경보가 울려 도망쳤다. 체력 −10";}],
@@ -159,7 +159,7 @@ function startDungeon(back){if(D.dungeonDay===G.dayIdx()){G.toast("지하 실험
       else finish(false,false,!fled);}});};
   const finish=(cleared,bossWin,down)=>{for(const [k,n] of Object.entries(run.loot))addMat(k,n);if(run.xp)A.xp(run.xp,"던전");if(down)G.P.st=Math.max(G.P.st,15);
     if(bossWin){const id="ai_chip";X._.ITEMS[id]={n:"AI 조교의 핵심 칩",slot:"acc",fx:{INT:3,LUK:2},d:"지하 서버실 보스의 전리품. 지능 +3, 운 +2"};X._.give(id,true);G.badge("dungeon","지하 실험실 정복");G.post("관악당봇","301동 지하 서버실의 AI 조교가 쓰러졌다는 소문");}
-    G.cardOpen(bossWin?"🏆 지하 실험실 정복!":cleared?"탐험 종료":down?"쓰러져서 실려 나왔다":"탈출",`도달 ${Math.min(run.fl,N)}층`,`<p>얻은 재료: ${Object.entries(run.loot).map(([k,n])=>E(MATS[k])+" ×"+n).join(", ")||"없음"} · 경험치 ${run.xp}</p>${bossWin?"<p>전리품: <b>AI 조교의 핵심 칩</b></p>":""}`);
+    G.cardOpen(bossWin?"🏆 지하 실험실 정복!":cleared?"탐험 종료":down?"쓰러져서 실려 나왔다":"탈출",`도달 ${Math.min(run.fl,N)}층`,`<p>얻은 재료: ${Object.entries(run.loot).map(([k,n])=>E(MATS[k])+" ×"+n).join(", ")||"없음"}, 경험치 ${run.xp}</p>${bossWin?"<p>전리품: <b>AI 조교의 핵심 칩</b></p>":""}`);
     G.act("밖으로",back||G.closeCard,true);};
   G.skipMinutes(10);room();}
 
@@ -231,10 +231,10 @@ function schedToday(){const P=G.P,L=[],bn=b=>b?(b.label||b.name||""):"",add=(h,m
   return L.sort((a,b)=>a.h*60+a.m-(b.h*60+b.m)).slice(0,8);}
 function grant(g){g=g||{};const P=G.P;if(g.money)P.pay+=Math.round(g.money);for(const id of g.items||[])if(X._.ITEMS[id])X._.give(id,true);for(const [k,n] of Object.entries(g.materials||{}))if(MATS[k])addMat(k,n);
   if(g.xp)A.xp(Math.round(g.xp),"부재중");const lines=[g.note,g.xp?`경험치 +${Math.round(g.xp)}`:"",g.money?`관악페이 ${Math.round(g.money).toLocaleString()}원`:"",...(g.items||[]).filter(id=>X._.ITEMS[id]).map(id=>X._.ITEMS[id].n),...Object.entries(g.materials||{}).filter(([k])=>MATS[k]).map(([k,n])=>MATS[k]+" ×"+n)].filter(Boolean);
-  if(g.silent){G.toast(lines.join(" · "));}else{G.cardOpen("📔 부재중 일기",g.title||"내가 없는 동안 캐릭터가 지낸 하루",`<ul>${lines.map(x=>`<li>${E(x)}</li>`).join("")}</ul>`);G.act("확인",G.closeCard,true);}A.renderUI();return true;}
+  if(g.silent){G.toast(lines.join(", "));}else{G.cardOpen("📔 부재중 일기",g.title||"내가 없는 동안 캐릭터가 지낸 하루",`<ul>${lines.map(x=>`<li>${E(x)}</li>`).join("")}</ul>`);G.act("확인",G.closeCard,true);}A.renderUI();return true;}
 function presence(){const P=G.P,ro=A.ROLES[R.role]||{};return {sched:schedToday(),role:R.role,roleName:ro.name,rank:X._more?X._more.rankOf():null,level:R.lv,title:S.title||null,look:lookOf(),pos:{x:+P.x.toFixed(1),z:+P.z.toFixed(1)},yaw:+P.yaw.toFixed(2),inside:P.inside?P.inside.label:null,party:D.party.map(p=>p.name)};}
-function saveCard(back){const L=list();G.cardOpen("💾 저장·불러오기","자동 저장은 20초마다. 파일로 내보내면 다른 기기에서도 이어할 수 있어요",`<div class="perks" id="slotGrid"></div><input type="file" id="impFile" accept="application/json,.json" hidden>`);
-  for(const s of L){const d=document.createElement("div");d.className="doc";d.innerHTML=`<h4>${s.slot==="auto"?"자동 저장":"슬롯 "+s.slot}</h4>${s.empty?'<p class="note">비어 있음</p>':`<p>${E(s.roleName||"")} Lv ${s.level}${s.title?" · "+E(s.title):""} · ${s.day}일째<br><small class="note">${E(new Date(s.savedAt).toLocaleString())}</small></p>`}<div class="btns"></div>`;
+function saveCard(back){const L=list();G.cardOpen("💾 저장, 불러오기","자동 저장은 20초마다. 파일로 내보내면 다른 기기에서도 이어할 수 있어요",`<div class="perks" id="slotGrid"></div><input type="file" id="impFile" accept="application/json,.json" hidden>`);
+  for(const s of L){const d=document.createElement("div");d.className="doc";d.innerHTML=`<h4>${s.slot==="auto"?"자동 저장":"슬롯 "+s.slot}</h4>${s.empty?'<p class="note">비어 있음</p>':`<p>${E(s.roleName||"")} Lv ${s.level}${s.title?", "+E(s.title):""}, ${s.day}일째<br><small class="note">${E(new Date(s.savedAt).toLocaleString())}</small></p>`}<div class="btns"></div>`;
     const bb=d.querySelector(".btns");const mk=(t,f,dis)=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.disabled=!!dis;b.onclick=f;bb.appendChild(b);};
     if(s.slot!=="auto")mk("여기에 저장",()=>{save(s.slot);saveCard(back);},!R.started);mk("불러오기",()=>load(s.slot),s.empty);mk("파일로 내보내기",()=>exportFile(s.slot),s.empty);if(s.slot!=="auto")mk("지우기",()=>{del(s.slot);saveCard(back);},s.empty);$("slotGrid").appendChild(d);}
   $("impFile").onchange=e=>{const f=e.target.files[0];if(f)importFile(f).then(ok=>{if(ok)G.closeCard();});};
@@ -243,12 +243,12 @@ window.RPGSave={VERSION,FORMAT,SLOTS,collect,apply,validate,save,load,read,list,
 
 /* ───────── 캐릭터 허브 카드 ───────── */
 function hub(){const P=G.P,ro=A.ROLES[R.role]||{};const back=hub;
-  G.cardOpen(`${ro.icon||""} ${X._more?X._more.rankOf():ro.name} · Lv ${R.lv}`,`${S.title?"「"+S.title+"」 · ":""}${R.xp}/${A.need()} XP · 스킬 포인트 ${D.sp}`,
+  G.cardOpen(`${ro.icon||""} ${X._more?X._more.rankOf():ro.name}, Lv ${R.lv}`,`${S.title?"「"+S.title+"」, ":""}${R.xp}/${A.need()} XP, 스킬 포인트 ${D.sp}`,
    `<div class="docs"><div class="doc"><h4>능력치</h4>${["STA","INT","CHA","LUK"].map(k=>`<div><span>${{STA:"체력",INT:"지능",CHA:"매력",LUK:"운"}[k]}</span><b>${stat(k)}</b></div>`).join("")}</div>
     <div class="doc"><h4>기록</h4><div><span>전투</span><b>${D.wins}/${D.battles} 승</b></div><div><span>동료</span><b>${D.party.length}명</b></div><div><span>재료</span><b>${Object.values(D.mat).reduce((a,b)=>a+b,0)}개</b></div><div><span>칭호</span><b>${S.titles.length}</b></div></div></div>`);
   G.act(`🌳 스킬${D.sp?` (${D.sp})`:""}`,()=>skillCard(back),D.sp>0);G.act("🎒 가방",()=>X._.bagCard());G.act("🛠️ 제작",()=>craftCard(back));G.act("👥 동료",()=>partyCard(back));
   if(X._more)G.act("🏷️ 칭호",()=>X._more.titleCard());
-  if(window.RPGLife){G.act("📌 의뢰",()=>RPGLife.boardCard());G.act("📅 달력",()=>RPGLife.calendarCard());G.act("📚 도감",()=>RPGLife.dexCard());G.act("🧺 꾸러미",()=>RPGLife.bundleCard());}G.act("📜 역할·목표",()=>{const b=$("rpgBtn");b&&b.click();});G.act("💾 저장",()=>saveCard(back));G.act("닫기",G.closeCard);}
+  if(window.RPGLife){G.act("📌 의뢰",()=>RPGLife.boardCard());G.act("📅 달력",()=>RPGLife.calendarCard());G.act("📚 도감",()=>RPGLife.dexCard());G.act("🧺 꾸러미",()=>RPGLife.bundleCard());}G.act("📜 역할, 목표",()=>{const b=$("rpgBtn");b&&b.click();});G.act("💾 저장",()=>saveCard(back));G.act("닫기",G.closeCard);}
 
 /* ───────── 연결 ───────── */
 const open=tab=>{if(window.GameMenu&&window.GameMenu.open){try{return window.GameMenu.open(tab);}catch(e){console.warn(e);}}
@@ -267,7 +267,7 @@ function boot(){X=window.RPGX;if(!X||!X._more||!X._story||!window.RPG||!window.R
   chain("picker",()=>{const L=list().filter(s=>!s.empty);if(!L.length)return;const best=L.sort((a,b)=>String(b.savedAt).localeCompare(String(a.savedAt)))[0];
     const btn=document.createElement("button");btn.type="button";btn.className="pri";btn.textContent=`▶ 이어하기: ${best.roleName} Lv ${best.level}`;btn.onclick=()=>load(best.slot);$("cacts").appendChild(btn);
     const b2=document.createElement("button");b2.type="button";b2.textContent="💾 저장 슬롯";b2.onclick=()=>saveCard(()=>A.rolePicker());$("cacts").appendChild(b2);});
-  const bs=base.statusHTML;X.statusHTML=()=>(bs?bs():"")+`<h4 style="margin:6px 0 2px">스킬 · 동료 · 재료</h4><p>${Object.keys(D.skills).length?Object.entries(D.skills).map(([k,v])=>E((skill(k)||{n:k}).n)+(v>1?" "+v:"")).join(", "):"배운 스킬 없음"} · 동료 ${D.party.map(p=>E(p.name)).join(", ")||"없음"}</p>`;
+  const bs=base.statusHTML;X.statusHTML=()=>(bs?bs():"")+`<h4 style="margin:6px 0 2px">스킬, 동료, 재료</h4><p>${Object.keys(D.skills).length?Object.entries(D.skills).map(([k,v])=>E((skill(k)||{n:k}).n)+(v>1?" "+v:"")).join(", "):"배운 스킬 없음"}, 동료 ${D.party.map(p=>E(p.name)).join(", ")||"없음"}</p>`;
   const add=()=>{const btns=document.querySelector("#hud .btns");if(!btns){setTimeout(add,300);return;}if($("charBtn"))return;const b=document.createElement("button");b.type="button";b.id="charBtn";b.className="ui-keep";b.textContent="캐릭터";b.onclick=()=>open("char");;btns.insertBefore(b,btns.firstChild);};add();
   // 단축키(Tab, I, K, Q, Esc)는 menus.js가 맡는다. 메뉴가 없을 때만 I/K를 대신 연다.
   addEventListener("keydown",e=>{if(window.GameMenu)return;if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(!R.started||G.SM.on)return;

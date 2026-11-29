@@ -1,12 +1,12 @@
 /* 빛알 수집 (collect.js, window.Collect). explore.js 다음에 로드한다(구역은 Explore 것을 쓴다).
-   캠퍼스 곳곳에 숨은 작은 수집품을 줍는 층. 흔한 '숨은 씨앗 모으기' 형식을 관악에 맞게 새로 만들었다(이름·모양·문구 모두 자체 제작).
+   캠퍼스 곳곳에 숨은 작은 수집품을 줍는 층. 흔한 '숨은 씨앗 모으기' 형식을 관악에 맞게 새로 만들었다(이름, 모양, 문구 모두 자체 제작).
    - 빛알 250개: 교훈 "진리는 나의 빛"의 빛이 알갱이로 흩어졌다는 설정. 구역 8곳에 28개씩 + 캠퍼스 바깥 길 26개.
-     · 보통 빛알(노랑): 길에서 5~22m 벗어난 자리. 다섯 중 하나는 22~45m까지 깊이 숨는다.
-     · 밤빛알(파랑): 저녁 7시~새벽 5시 반에만 보인다.
-     · 잠든 빛알(분홍): 그 구역 탐험률이 50%를 넘어야 깨어난다.
+, 보통 빛알(노랑): 길에서 5~22m 벗어난 자리. 다섯 중 하나는 22~45m까지 깊이 숨는다.
+, 밤빛알(파랑): 저녁 7시~새벽 5시 반에만 보인다.
+, 잠든 빛알(분홍): 그 구역 탐험률이 50%를 넘어야 깨어난다.
      38m 안에서만 보이고(빛기둥이 선다) 2.6m 안으로 들어가면 저절로 줍는다.
    - 녹슨 골프공 18개: 골프장 시절의 흔적. 길에서 30m 넘게 떨어진 풀숲에만 있다. 홀마다 스코어카드 한 줄(지어낸 농담).
-   - 단계 보상은 정문 앞에서 받는다: 10·25·50·80·120·160·200·250개. 50개에 '빛알 나침반'(가까우면 반짝), 120개에 방향 화살표.
+   - 단계 보상은 정문 앞에서 받는다: 10, 25, 50, 80, 120, 160, 200, 250개. 50개에 '빛알 나침반'(가까우면 반짝), 120개에 방향 화살표.
    - 구역 하나를 다 모으면 구역 칭호.
    성능: 빛알 250개가 InstancedMesh 하나, 빛기둥 하나, 골프공 하나(그리기 호출 모두 3번). 프레임마다 플레이어 둘레 칸의 빛알만 움직인다.
    진행은 localStorage "gwanak-collect-v1"(판을 넘어 이어지고 서버 저장에 함께 실린다). */
@@ -63,25 +63,25 @@ const LADDER=[[10,"5,000원과 칭호 「빛을 줍는 사람」"],[25,"빛알 �
 const has=n=>S.claimed.includes(n);
 const ZT=["정문 수문장","중도의 반딧불이","잔디광장의 빛","버들골 이슬","공대 언덕의 별","관악사 야광","산자락 불씨","서쪽 능선의 노을","바깥 길 길잡이"];
 function pick(s){got.add(s.id);const zg=zoneGot(s.zi),zt=zoneTot[s.zi];xp(s.kind==="day"?(s.deep?8:5):12,got.size%5===0?"빛알":"");snd("good");
-  G.toast(`${s.kind==="night"?"🌙 밤빛알":s.kind==="sleep"?"🌸 잠든 빛알":"✨ 빛알"} · ${EX.ZONES[s.zi][0]} ${zg}/${zt} · 전체 ${got.size}/${SEEDS.length}`);
+  G.toast(`${s.kind==="night"?"🌙 밤빛알":s.kind==="sleep"?"🌸 잠든 빛알":"✨ 빛알"}, ${EX.ZONES[s.zi][0]} ${zg}/${zt}, 전체 ${got.size}/${SEEDS.length}`);
   if(zg===zt&&!S.zoneDone.includes(s.zi)){S.zoneDone.push(s.zi);pay(8000);xp(80,"구역 완성");title(ZT[s.zi]||"빛알 수집가");snd("badge");G.toast(`🎉 ${EX.ZONES[s.zi][0]}의 빛알을 전부 모았다! +8,000원`);G.post("관악당봇",`누군가 '${EX.ZONES[s.zi][0]}'의 빛알을 전부 모았습니다 ✨`);}
   const nx=LADDER.find(l=>got.size===l[0]);if(nx)G.toast(`🎁 빛알 ${nx[0]}개! 정문 앞 할아버지에게 보여 주자`);
   if(got.size%4===0)save();chip(true);}
 const HOLES=["1번 홀 파4. 티샷이 훗날의 정문 쪽으로 날아갔다.","2번 홀 파3. 그린 자리에 지금은 강의동이 있다.","3번 홀 파5. 오르막이라 캐디가 한숨을 쉬었다고 한다.","4번 홀 파4. 워터 해저드가 지금의 자하연이라는 설(지어낸 말).","5번 홀 파4. 공이 숲으로 들어가 50년 뒤에 발견됐다. 지금.","6번 홀 파3. 홀인원 기록은 남아 있지 않다. 기록지가 없으니까.","7번 홀 파5. 벙커는 메웠지만 다른 벙커 소문이 생겼다.","8번 홀 파4. 페어웨이 한가운데가 지금은 잔디광장… 일지도 모른다.","9번 홀 파4. 전반 끝. 방갈로에서 쉬어 가던 자리.",
  "10번 홀 파4. 후반은 산 쪽이다. 여기부터가 진짜였다.","11번 홀 파3. 다람쥐가 공을 물어 갔다는 민원이 있었다고 치자.","12번 홀 파5. 지금 이 길로 셔틀이 다닌다.","13번 홀 파4. 내리막 장타 코스. 지금은 지각생이 뛰어 내려온다.","14번 홀 파4. 러프가 깊다. 지금도 깊다.","15번 홀 파3. 바람이 센 능선. 공대생은 이 바람을 매일 맞는다.","16번 홀 파5. 가장 긴 홀. 가장 긴 연강과 같은 거리.","17번 홀 파4. 그린 옆 연못은 사라지고 저류조가 땅 밑에 생겼다.","18번 홀 파4. 마지막 퍼트. 그리고 1975년, 학교가 왔다."];
 function pickBall(b,i){golfGot.add(b.id);dummy.position.set(0,-999,0);dummy.scale.setScalar(0.0001);dummy.updateMatrix();GM.setMatrixAt(i,dummy.matrix);GM.instanceMatrix.needsUpdate=true;xp(30,"골프공");pay(3000);save();snd("badge");
-  const n=golfGot.size;const show=()=>{G.cardOpen("⛳ 녹슨 골프공",`${n}/${BALLS.length}개`,`<p>풀숲에서 녹슨 골프공을 주웠다. 이 캠퍼스가 골프장이던 시절의 것이다. 흙을 닦으니 숫자가 보인다.</p><p style="border-left:3px solid var(--amber);padding-left:10px">${E(HOLES[(b.n-1)%HOLES.length])}</p><p class="note">+3,000원 · 스코어카드 문구는 게임이 지어낸 농담이에요. 골프장이었다는 것만 사실.</p>`);G.act("확인",G.closeCard,true);G.act("빛알 수첩",book);};
+  const n=golfGot.size;const show=()=>{G.cardOpen("⛳ 녹슨 골프공",`${n}/${BALLS.length}개`,`<p>풀숲에서 녹슨 골프공을 주웠다. 이 캠퍼스가 골프장이던 시절의 것이다. 흙을 닦으니 숫자가 보인다.</p><p style="border-left:3px solid var(--amber);padding-left:10px">${E(HOLES[(b.n-1)%HOLES.length])}</p><p class="note">+3,000원, 스코어카드 문구는 게임이 지어낸 농담이에요. 골프장이었다는 것만 사실.</p>`);G.act("확인",G.closeCard,true);G.act("빛알 수첩",book);};
   if($("card").hidden)show();else G.toast(`⛳ 녹슨 골프공 ${n}/${BALLS.length}`);if(n===9)title("전반 9홀");if(n===BALLS.length)title("관악 컨트리클럽 마지막 회원");}
 
 /* ───────── 나침반 칩 ───────── */
 const ARROW=["↑","↗","→","↘","↓","↙","←","↖"];let chipT=0;
 function chip(force){const el=$("coChip");if(!el)return;const P=G.P;if(!R.started||P.inside||!$("card").hidden){el.hidden=true;return;}
-  const zi=EX.zoneOfPt(P.x,P.z);let txt=`✨ ${got.size}/${SEEDS.length}`;if(!has(50)){el.hidden=!force&&performance.now()>chipT;if(force)chipT=performance.now()+4000;el.textContent=txt+` · ${EX.ZONES[zi][0]} ${zoneGot(zi)}/${zoneTot[zi]}`;return;}
+  const zi=EX.zoneOfPt(P.x,P.z);let txt=`✨ ${got.size}/${SEEDS.length}`;if(!has(50)){el.hidden=!force&&performance.now()>chipT;if(force)chipT=performance.now()+4000;el.textContent=txt+`, ${EX.ZONES[zi][0]} ${zoneGot(zi)}/${zoneTot[zi]}`;return;}
   let best=null,bd=has(120)?300:60;for(const s of nearSeeds(P,bd))if(!got.has(s.id)&&awake(s)){const d=Math.hypot(s.x-P.x,s.z-P.z);if(d<bd){bd=d;best=s;}}
-  if(!best){el.hidden=!force&&performance.now()>chipT;if(force)chipT=performance.now()+4000;el.textContent=txt+` · ${EX.ZONES[zi][0]} ${zoneGot(zi)}/${zoneTot[zi]}`;return;}
+  if(!best){el.hidden=!force&&performance.now()>chipT;if(force)chipT=performance.now()+4000;el.textContent=txt+`, ${EX.ZONES[zi][0]} ${zoneGot(zi)}/${zoneTot[zi]}`;return;}
   el.hidden=false;if(has(120)){// 화면에 보이는 방향 그대로: 빛알과 내 위치를 화면 좌표로 옮겨 비교한다
-    const a=new T.Vector3(best.x,G.hAt(best.x,best.z),best.z).project(G.camera),m=new T.Vector3(P.x,G.hAt(P.x,P.z),P.z).project(G.camera);let d=Math.atan2((a.x-m.x)*G.camera.aspect,a.y-m.y);if(d<0)d+=Math.PI*2;const k=Math.round(d/(Math.PI/4))%8;el.textContent=`✨ ${ARROW[k]} ${Math.round(bd)}m · ${EX.ZONES[zi][0]} ${zoneGot(zi)}/${zoneTot[zi]}`;}
-  else el.textContent=`✨ 근처에 빛알이 있다${bd<20?" (아주 가깝다)":""} · ${EX.ZONES[zi][0]} ${zoneGot(zi)}/${zoneTot[zi]}`;}
+    const a=new T.Vector3(best.x,G.hAt(best.x,best.z),best.z).project(G.camera),m=new T.Vector3(P.x,G.hAt(P.x,P.z),P.z).project(G.camera);let d=Math.atan2((a.x-m.x)*G.camera.aspect,a.y-m.y);if(d<0)d+=Math.PI*2;const k=Math.round(d/(Math.PI/4))%8;el.textContent=`✨ ${ARROW[k]} ${Math.round(bd)}m, ${EX.ZONES[zi][0]} ${zoneGot(zi)}/${zoneTot[zi]}`;}
+  else el.textContent=`✨ 근처에 빛알이 있다${bd<20?" (아주 가깝다)":""}, ${EX.ZONES[zi][0]} ${zoneGot(zi)}/${zoneTot[zi]}`;}
 
 /* ───────── 프레임 ───────── */
 let tickT=0,lastZone=-1,ready=false;
@@ -105,22 +105,22 @@ function claim(n){if(has(n)||got.size<n)return;S.claimed.push(n);if(n===10){pay(
 const atGate=()=>Math.hypot(G.P.x-G.GATE[0],G.P.z-G.GATE[1])<95;
 function book(){const Z=EX.ZONES;const gate=atGate();
   const rows=Z.map((z,i)=>{if(!zoneTot[i])return "";const g=zoneGot(i),t=zoneTot[i];const mine=SEEDS.filter(s=>s.zi===i&&!got.has(s.id));const nN=mine.filter(s=>s.kind==="night").length,nS=mine.filter(s=>s.kind==="sleep").length,nD=mine.filter(s=>s.deep&&s.kind==="day").length;
-    const left=g===t?"완성!":[nN?`밤에만 ${nN}`:"",nS?`잠든 ${nS}${EX.zonePct(i)<50?" (탐험 50% 필요)":""}`:"",nD?`깊이 숨은 ${nD}`:""].filter(Boolean).join(" · ");
+    const left=g===t?"완성!":[nN?`밤에만 ${nN}`:"",nS?`잠든 ${nS}${EX.zonePct(i)<50?" (탐험 50% 필요)":""}`:"",nD?`깊이 숨은 ${nD}`:""].filter(Boolean).join(", ");
     return `<div>${E(z[0])} <span class="note">${g}/${t}</span><div class="bar"><i style="width:${100*g/t}%"></i></div><small class="note">${E(left||"남은 건 길가 근처")}</small></div>`;}).join("");
-  G.cardOpen("✨ 빛알 수첩",`${got.size}/${SEEDS.length} · ⛳ 골프공 ${golfGot.size}/${BALLS.length}`,
+  G.cardOpen("✨ 빛알 수첩",`${got.size}/${SEEDS.length}, ⛳ 골프공 ${golfGot.size}/${BALLS.length}`,
    `<p>교훈 '진리는 나의 빛'의 빛이 알갱이가 되어 캠퍼스에 흩어졌다. 길에서 조금 벗어난 풀숲, 건물 뒤, 능선에 숨어 있다. 가까이 가면 저절로 줍는다.</p>
-    <p class="note">✨ 노랑은 언제나 · 🌙 파랑은 저녁 7시~새벽 5시 반 · 🌸 분홍은 그 구역을 절반 넘게 밟아야 깨어난다</p>
+    <p class="note">✨ 노랑은 언제나, 🌙 파랑은 저녁 7시~새벽 5시 반, 🌸 분홍은 그 구역을 절반 넘게 밟아야 깨어난다</p>
     <div class="exz">${rows}</div>
     <h4 style="margin:8px 0 2px">🎁 단계 보상 <small class="note">${gate?"할아버지가 손을 내민다":"정문 앞에서 받을 수 있어요"}</small></h4><div id="coLad" style="display:grid;gap:4px"></div>
     <h4 style="margin:10px 0 2px">⛳ 녹슨 골프공</h4><p style="letter-spacing:2px;font-size:16px">${BALLS.map(b=>golfGot.has(b.id)?"⚪":"⚫").join("")}</p><p class="note">길에서 멀리 떨어진 풀숲에만 있다. 나침반에도 안 잡힌다. 가까이 가야 흰 점이 보인다.</p>`);
   for(const [n,txt] of LADDER){const d=document.createElement("button");d.type="button";d.style.textAlign="left";const done=has(n),can=got.size>=n&&!done;d.disabled=!(can&&gate);
-    d.innerHTML=`${done?"✅":can?"🎁":"🔒"} <b>${n}개</b> · ${E(txt)}${can&&!gate?' <small class="note">(정문에서)</small>':""}`;d.onclick=()=>{claim(n);book();};$("coLad").appendChild(d);}
+    d.innerHTML=`${done?"✅":can?"🎁":"🔒"} <b>${n}개</b>, ${E(txt)}${can&&!gate?' <small class="note">(정문에서)</small>':""}`;d.onclick=()=>{claim(n);book();};$("coLad").appendChild(d);}
   G.act("닫기",G.closeCard,true);if(window.Explore)G.act("🧭 탐험 수첩",()=>window.Explore.book());}
 function injectCSS(){const c=document.createElement("style");c.textContent=`#coChip{position:fixed;left:50%;bottom:54px;transform:translateX(-50%);z-index:30;padding:4px 11px;border-radius:99px;background:rgba(10,20,28,.8);color:#ffe9a8;font-size:12.5px;pointer-events:none;white-space:nowrap}
 @media (max-width:760px){#coChip{bottom:118px}}`;document.head.appendChild(c);const d=document.createElement("div");d.id="coChip";d.hidden=true;d.className="ui-keep";document.body.appendChild(d);}
 function addUI(){const btns=document.querySelector("#hud .btns");if(btns&&!$("coBtn")){const b=document.createElement("button");b.type="button";b.id="coBtn";b.textContent="✨ 빛알";b.title="빛알 수첩";b.onclick=()=>{if(ready)book();};btns.appendChild(b);}
   const GMn=window.GameMenu;if(GMn&&GMn.render&&GMn.render.char&&!GMn._collect){GMn._collect=true;const c0=GMn.render.char;GMn.render.char=body=>{c0(body);try{if(!ready)return;const d=document.createElement("div");d.className="gm-sec";
-      d.innerHTML=`<h3>빛알 수집</h3><p>✨ ${got.size}/${SEEDS.length} · ⛳ ${golfGot.size}/${BALLS.length} · 완성한 구역 ${S.zoneDone.length}곳</p>`;const b=document.createElement("button");b.type="button";b.className="gm-big";b.id="gm-collect";b.innerHTML="✨ 빛알 수첩 열기 <small>구역별 집계, 단계 보상, 골프공</small>";b.onclick=()=>{try{GMn.close();}catch(_){}book();};d.appendChild(b);body.appendChild(d);}catch(e){console.warn("Collect menu",e);}};}
+      d.innerHTML=`<h3>빛알 수집</h3><p>✨ ${got.size}/${SEEDS.length}, ⛳ ${golfGot.size}/${BALLS.length}, 완성한 구역 ${S.zoneDone.length}곳</p>`;const b=document.createElement("button");b.type="button";b.className="gm-big";b.id="gm-collect";b.innerHTML="✨ 빛알 수첩 열기 <small>구역별 집계, 단계 보상, 골프공</small>";b.onclick=()=>{try{GMn.close();}catch(_){}book();};d.appendChild(b);body.appendChild(d);}catch(e){console.warn("Collect menu",e);}};}
   if(!$("coBtn")||!(window.GameMenu&&window.GameMenu._collect))setTimeout(addUI,500);}
 function boot(){X=window.RPGX;G=window.__g;T=window.THREE;EX=window.Explore;if(!X||!G||!T||!EX||!EX.zoneOfPt||!window.RPG||!window.RPG._||!X._story){setTimeout(boot,150);return;}
   A=window.RPG._;R=window.__rpg;try{place();build();}catch(e){console.warn("Collect build",e);return;}

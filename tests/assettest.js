@@ -14,7 +14,7 @@ const fps=await p.evaluate(()=>new Promise(r=>{let n=0;const t0=performance.now(
 console.log('fps(swiftshader)',fps.toFixed(1));
 const mv=await p.evaluate(async()=>{const g=__g;g.setSpeed(1);g.t=10*60;const a=ASSETS.traffic.map(t=>t.o.position.clone()),h=ASSETS.hikers.map(k=>k.o.position.clone());await new Promise(r=>setTimeout(r,2500));
  return {car:ASSETS.traffic.filter((t,i)=>t.o.position.distanceTo(a[i])>1).length,hik:ASSETS.hikers.filter((k,i)=>k.o.position.distanceTo(h[i])>0.3).length,hv:ASSETS.hikers[0].o.visible};});
-console.log((mv.car>=5&&mv.hik>=5&&mv.hv)?'PASS':'FAIL','차량·등산객 이동',JSON.stringify(mv));
+console.log((mv.car>=5&&mv.hik>=5&&mv.hv)?'PASS':'FAIL','차량, 등산객 이동',JSON.stringify(mv));
 await shot('hikers',()=>{const k=ASSETS.hikers[2];__g.P.x=k.o.position.x+6;__g.P.z=k.o.position.z+6;});
 await shot('car',()=>{const t=ASSETS.traffic[1];__g.setSpeed(0);__g.P.x=t.o.position.x+5;__g.P.z=t.o.position.z+5;});
 console.log(JSON.stringify(await p.evaluate(()=>({k:ASSETS.stats.kenney,c:ASSETS.construction,cr:/Kenney/.test(document.getElementById('credits')?.textContent||'')}))));
@@ -28,4 +28,4 @@ await shot('queue',()=>{const g=__g;g.setSpeed(1);g.t=8*60+40;const s=g.STOPS[0]
 await shot('plaza',()=>{const g=__g;const f=g.SU||g.FOODS[0];const d=g.NODES[f.door];g.P.x=d[0]+3;g.P.z=d[1]+3;});
 await shot('cat',()=>{const c=__g.CATS[0];__g.P.x=c.x+3;__g.P.z=c.z+3;});
 console.log(errs.join('\n'));await b.close();})();
-// 2차: 차량·등산객이 움직이는지
+// 2차: 차량, 등산객이 움직이는지

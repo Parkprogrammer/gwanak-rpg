@@ -1,6 +1,6 @@
 // 현장 모드(field.html)용 가벼운 지도 만들기: campus.json + tour.js 명소 목록 → field-map.json
 // 사용: node tools/build_field.js      (campus.json이나 tour.js의 LM이 바뀌면 다시 돌린다)
-// 고도(hm)·POI·건물 재질을 빼고 좌표를 정수로 줄여 휴대폰에서 빨리 뜨게 한다.
+// 고도(hm), POI, 건물 재질을 빼고 좌표를 정수로 줄여 휴대폰에서 빨리 뜨게 한다.
 const fs=require('fs'),path=require('path');const ROOT=path.resolve(__dirname,'..');
 const D=JSON.parse(fs.readFileSync(path.join(ROOT,'campus.json'),'utf8'));
 const src=fs.readFileSync(path.join(ROOT,'tour.js'),'utf8');
@@ -35,7 +35,7 @@ const spots=[];const miss=[];
 for(const L of LM){const q=resolve(L);if(!q){miss.push(L.id);continue;}
   const out=!inCampus(q.c);
   spots.push({id:L.id,n:L.name,cat:L.cat,rare:L.rare||1,c:[R(q.c[0]),R(q.c[1])],
-    r:Math.max(50,R(q.r)),           // 넉넉한 상호작용 반경: 게임(22m~)보다 넓게. 포켓몬GO가 40m→80m로 넓혀 굳힌 것과 같은 이유(편의·안전), 캠퍼스는 촘촘해 50m
+    r:Math.max(50,R(q.r)),           // 넉넉한 상호작용 반경: 게임(22m~)보다 넓게. 포켓몬GO가 40m→80m로 넓혀 굳힌 것과 같은 이유(편의, 안전), 캠퍼스는 촘촘해 50m
     poly:q.poly?RP(thin(q.poly)):undefined,dong:q.dong||undefined,d:L.d,
     out:out||undefined,
     wild:(out&&/자연|숨은/.test(L.cat))||undefined});} // 캠퍼스 밖 산자락: 밤에는 쉰다
@@ -62,7 +62,7 @@ const at2=(a)=>{ // 전설 단계의 at → 좌표. 걸어서 갈 수 없는 형
 const ex=fs.readFileSync(path.join(ROOT,'explore.js'),'utf8');
 const HWHERE={'1975':{area:'버들골'},'1977':{c:GATE},'1993':{area:'대운동장'},'1998':{area:'자하연'},'2003':{dong:'200'},'2004':{area:'테니스장 1-3'},'2011':{area:'공대폭포'},'2015':{dong:'63'},'2021':{dong:'302'},'2022':{dong:'60'},'2024':{area:'대운동장',off:[60,-60]},'2025':{dong:'62'},'2026':{area:'서울대 정문 예술 공원'},'기숙사':{area:'관악사 (학부생활관)'}};
 const hist=[];for(const m of ex.matchAll(/^ \["([^"]+)","([^"]+)",\(\)=>.*?,"([^"]+)"\],?\]?;?$/gm)){const w=HWHERE[m[1]];const c=w&&at2(w);if(!c)continue;hist.push({id:'h'+m[1],y:m[1],where:m[2],txt:m[3],c:w.off?[c[0]+w.off[0],c[1]+w.off[1]]:c});}
-// 전설: 걸어서 닿는 첫 장소에서 열린다. 실제 세계로 사람을 보내는 모드라, 지하·폐허·옥상 같은 곳을 떠올리게 하는 전설은 뺀다
+// 전설: 걸어서 닿는 첫 장소에서 열린다. 실제 세계로 사람을 보내는 모드라, 지하, 폐허, 옥상 같은 곳을 떠올리게 하는 전설은 뺀다
 const RISKY=/벙커|저류조|수영장|지하|맨홀|옥상|폐허|출입 ?금지/;
 const leg=[];const skipped=[];
 for(const f of JSON.parse(fs.readFileSync(path.join(ROOT,'legends/index.json'),'utf8')).packs){let P;try{P=JSON.parse(fs.readFileSync(path.join(ROOT,'legends',f),'utf8'));}catch(_){continue;}

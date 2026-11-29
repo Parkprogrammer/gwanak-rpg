@@ -377,7 +377,7 @@
 +	아는 사람 {#}	People you know {#}
 +	부탁 {#}	Favors {#}
 +	기본 {#}, 장비 +{#}	Base {#}, gear +{#}
-+	꿀팁 · {s}	Tip · {s}
++	꿀팁, {s}	Tip, {s}
 +	{s} (전설)	{s} (legend)
 +	(전설)	(legend)
 +	여행: {s}	Travel: {s}
@@ -406,7 +406,7 @@
 +	색 {s}	Color {s}
 +	이모트 {s}	Emote {s}
 +	{#}월 {#}일 ({s}) {#}:{#}	{1}/{2} ({3}) {4}:{5}
-+	Lv {#} · 다음 레벨까지 {#} XP	Lv {#} · {#} XP to next level
++	Lv {#}, 다음 레벨까지 {#} XP	Lv {#}, {#} XP to next level
 +	다음 레벨까지 {#} XP	{#} XP to next level
 +	{#}학번 Lv {#}	Class of '{#} Lv {#}
 +	{s}에서 도서관 공부	Study in the library at {s}
@@ -425,9 +425,9 @@
 +	코스 시작: 다음은 {s}	Course started: next is {s}
 +	첫 스탬프	First stamp
 +	신림선 관악산역	Sillim Line Gwanaksan Station
-+	개강 주간 · 날씨 맑음	First week of term · Clear
++	개강 주간, 날씨 맑음	First week of term, Clear
 +	NPC에게 '들은 소문 있어요?'라고 물어보세요.	Ask NPCs, "Heard any rumors?"
-+	· 위키미디어 공용.	· Wikimedia Commons.
++, 위키미디어 공용., Wikimedia Commons.
 +	위키미디어 공용	Wikimedia Commons
 +	교내 셔틀 운전대를 잡았어요. 정문부터 신소재까지 실제 정류장 순서대로 달리고, 정류장에 서면 E로 문을 열어 승객을 태우세요. 문을 안 열고 지나치면 민원이 들어와요.	You're behind the wheel of the campus shuttle. Drive the real stops in order from the main gate to Materials Science, and when you stop, press E to open the doors and let passengers on. Skip the doors and you'll get complaints.
 +	자하연 출신 노란 고양이로 하루를 살아요. 사람에게 애교를 부려 간식을 얻고, 볕 좋은 곳에서 낮잠을 자고, 고양이 명당을 내 영역으로 만드세요. 건물 안에는 못 들어가요.	Spend a day as the yellow cat from Jahayeon. Charm people for snacks, nap in sunny spots, and claim the best cat spots as your territory. You can't go inside buildings.

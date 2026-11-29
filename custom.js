@@ -1,11 +1,11 @@
-/* 캐릭터 꾸미기 (custom.js) — 옷장을 열어 내 캐릭터의 피부·머리·옷·신발·모자·얼굴·목·가방·손에 든 것·어깨 위 친구·머리 위 효과·키·체형을 고른다. 옷장 칸 세 개에 차림을 넣어 둘 수 있다.
-   · 여는 법: V 키, 또는 게임 메뉴(Tab) 캐릭터 탭의 "👕 꾸미기" 버튼, 또는 Custom.open()
-   · 처음에: 역할 고르기 카드의 "먼저 캐릭터 꾸미기" 버튼, 그리고 새로 시작해 역할을 고른 직후 옷장이 한 번 저절로 열린다
-   · 본체는 건드리지 않는다. assets.js의 makePerson(kind,opt)에 값을 넘겨 플레이어 몸만 바꾼다(ASSETS.playerOpt 고리).
-   · 저장: localStorage "gwanak-custom-v1" (gwanak* 이므로 멀티플레이 서버 저장에 함께 실린다)
-   · 멀티: Custom.pub()이 짧은 look 객체를 돌려주고 net.js가 서버에 올린다. 다른 사람은 Custom.avatar(look)으로 같은 모습을 본다.
-     서버(server/world.js sanitizeLook)는 #rrggbb 색과 짧은 영문 id만 받는다. 항목을 늘릴 때 id는 영문 소문자·숫자 12자 이내로.
-   · 해금: 일부 항목은 레벨·도감·전설 진행으로 열린다(UNLOCK). 시험할 때는 주소에 ?custom=all
+/* 캐릭터 꾸미기 (custom.js) — 옷장을 열어 내 캐릭터의 피부, 머리, 옷, 신발, 모자, 얼굴, 목, 가방, 손에 든 것, 어깨 위 친구, 머리 위 효과, 키, 체형을 고른다. 옷장 칸 세 개에 차림을 넣어 둘 수 있다.
+, 여는 법: V 키, 또는 게임 메뉴(Tab) 캐릭터 탭의 "👕 꾸미기" 버튼, 또는 Custom.open()
+, 처음에: 역할 고르기 카드의 "먼저 캐릭터 꾸미기" 버튼, 그리고 새로 시작해 역할을 고른 직후 옷장이 한 번 저절로 열린다
+, 본체는 건드리지 않는다. assets.js의 makePerson(kind,opt)에 값을 넘겨 플레이어 몸만 바꾼다(ASSETS.playerOpt 고리).
+, 저장: localStorage "gwanak-custom-v1" (gwanak* 이므로 멀티플레이 서버 저장에 함께 실린다)
+, 멀티: Custom.pub()이 짧은 look 객체를 돌려주고 net.js가 서버에 올린다. 다른 사람은 Custom.avatar(look)으로 같은 모습을 본다.
+     서버(server/world.js sanitizeLook)는 #rrggbb 색과 짧은 영문 id만 받는다. 항목을 늘릴 때 id는 영문 소문자, 숫자 12자 이내로.
+, 해금: 일부 항목은 레벨, 도감, 전설 진행으로 열린다(UNLOCK). 시험할 때는 주소에 ?custom=all
    외부 API: window.Custom = {S, open, close, toggle, apply, set(k,v), preset(id), random(), reset(), pub(), avatar(look), unlocked(id), OPTS, PRESETS} */
 (function(){
 "use strict";
@@ -69,12 +69,12 @@ const UNLOCK={
   rocketpack:["전설 '로켓 오배송 사건'을 풀면 열려요",()=>legend("rocketmix")],
   megaphone:["전설 '잃어버린 동아리 연감'을 풀면 열려요",()=>legend("clubyearbook")],
   medal:["여행 스탬프를 10개 모으면 열려요",()=>stamps()>=10],
-  labcoat:["대학원생·교수이거나 레벨 5가 되면 열려요",()=>lv()>=5||/grad|prof/.test(roleNow()||"")],
+  labcoat:["대학원생, 교수이거나 레벨 5가 되면 열려요",()=>lv()>=5||/grad|prof/.test(roleNow()||"")],
   flowerpot:["대학원생이거나 전설 '7대째 내려오는 연구실 화분'을 풀면 열려요",()=>roleNow()==="grad"||legend("labplant")],
   poles:["등산객이거나 레벨 3이 되면 열려요",()=>lv()>=3||roleNow()==="hiker"],
   hardhat:["교직원이거나 레벨 6이 되면 열려요",()=>lv()>=6||roleNow()==="staff"],
   helmet:["셔틀 기사이거나 레벨 4가 되면 열려요",()=>lv()>=4||roleNow()==="driver"],
-  whistle:["교직원·셔틀 기사이거나 레벨 5가 되면 열려요",()=>lv()>=5||/staff|driver/.test(roleNow()||"")],
+  whistle:["교직원, 셔틀 기사이거나 레벨 5가 되면 열려요",()=>lv()>=5||/staff|driver/.test(roleNow()||"")],
   chefcap:["학식을 한 번 먹거나 레벨 4가 되면 열려요",()=>lv()>=4||dexF()>=1],
   ramen:["학식을 3가지 먹어 보면 열려요",()=>dexF()>=3],
   santa:["12월에만 열려요",()=>month()===12],
@@ -168,7 +168,7 @@ const css=`#cz{position:fixed;right:12px;top:12px;bottom:12px;width:min(360px,ca
 .cz-open{margin-left:auto}
 @media (max-width:640px){#cz{left:8px;right:8px;top:auto;bottom:8px;width:auto;height:72vh}#cz-prev{height:150px}}`;
 let el=null,tab="look",note="";
-const TABS=[["look","몸·머리"],["wear","옷"],["acc","모자·얼굴"],["item","가방·손"],["pal","친구·효과"],["pre","추천·옷장"]];
+const TABS=[["look","몸, 머리"],["wear","옷"],["acc","모자, 얼굴"],["item","가방, 손"],["pal","친구, 효과"],["pre","추천, 옷장"]];
 function build(){if(el)return;const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
   el=document.createElement("div");el.id="cz";el.hidden=true;el.setAttribute("role","dialog");el.setAttribute("aria-label","캐릭터 꾸미기");
   el.innerHTML=`<header><b>👕 캐릭터 꾸미기</b><button type="button" data-a="close" aria-label="닫기">닫기 ✕</button></header>
@@ -190,10 +190,10 @@ function render(){if(!el||el.hidden)return;
   let h="";
   if(tab==="look")h=`<h4>피부</h4>${sw("skin",SKIN)}<h4>머리 모양</h4>${ch("hs")}<h4>머리 색</h4>${sw("hair",HAIRC)}<h4>키 <span id="cz-hv">${Math.round(S.h*100)}%</span></h4><input id="cz-h" type="range" min="85" max="115" value="${Math.round(S.h*100)}" style="width:100%" aria-label="키"><h4>체형 <span id="cz-wv">${Math.round(S.w*100)}%</span></h4><input id="cz-w" type="range" min="85" max="120" value="${Math.round(S.w*100)}" style="width:100%" aria-label="체형">`;
   else if(tab==="wear")h=`<h4>윗옷</h4>${ch("fit")}<h4>윗옷 색</h4>${sw("top",CLOTH)}<h4>아래옷</h4>${ch("bt")}<h4>아래옷 색</h4>${sw("bot",BOTC)}<h4>신발</h4>${ch("foot")}<h4>신발 색</h4>${sw("shoe",SHOEC)}`;
-  else if(tab==="acc")h=`<h4>머리에</h4>${ch("hat")}<h4>모자 색</h4>${sw("hatc",ACCC)}<h4>얼굴에</h4>${ch("face")}<h4>목에</h4>${ch("neck")}<h4>포인트 색 (목도리·리본·헤드폰·우비)</h4>${sw("accc",ACCC)}`;
-  else if(tab==="item")h=`<h4>등에</h4>${ch("back")}<h4>가방 색</h4>${sw("packc",ACCC)}<h4>손에</h4>${ch("hand")}<h4>포인트 색 (우산·풍선·깃발·텀블러·망토)</h4>${sw("accc",ACCC)}`;
-  else if(tab==="pal")h=`<h4>어깨 위 친구</h4>${ch("pet")}<h4>머리 위 효과</h4>${ch("fx")}<h4>친구와 효과는 레벨·도감·전설을 진행하면 더 열려요. 🔒를 눌러 보면 조건이 보입니다.</h4>`;
-  else h=`<h4>추천 차림</h4><div class="cz-pre">${PRESETS.map(p=>{const lock=Object.values(p.v).find(v=>UNLOCK[v]&&!unlocked(v));return `<button type="button" data-pre="${p.id}"><b>${E(p.n)}</b><small>${E(p.d)}${lock?" · 일부 🔒":""}</small></button>`;}).join("")}</div>
+  else if(tab==="acc")h=`<h4>머리에</h4>${ch("hat")}<h4>모자 색</h4>${sw("hatc",ACCC)}<h4>얼굴에</h4>${ch("face")}<h4>목에</h4>${ch("neck")}<h4>포인트 색 (목도리, 리본, 헤드폰, 우비)</h4>${sw("accc",ACCC)}`;
+  else if(tab==="item")h=`<h4>등에</h4>${ch("back")}<h4>가방 색</h4>${sw("packc",ACCC)}<h4>손에</h4>${ch("hand")}<h4>포인트 색 (우산, 풍선, 깃발, 텀블러, 망토)</h4>${sw("accc",ACCC)}`;
+  else if(tab==="pal")h=`<h4>어깨 위 친구</h4>${ch("pet")}<h4>머리 위 효과</h4>${ch("fx")}<h4>친구와 효과는 레벨, 도감, 전설을 진행하면 더 열려요. 🔒를 눌러 보면 조건이 보입니다.</h4>`;
+  else h=`<h4>추천 차림</h4><div class="cz-pre">${PRESETS.map(p=>{const lock=Object.values(p.v).find(v=>UNLOCK[v]&&!unlocked(v));return `<button type="button" data-pre="${p.id}"><b>${E(p.n)}</b><small>${E(p.d)}${lock?", 일부 🔒":""}</small></button>`;}).join("")}</div>
 <h4>내 옷장 (세 벌까지)</h4><div class="cz-pre">${[0,1,2].map(i=>`<button type="button" data-wear="${i}"><b>${i+1}번 칸 입기</b><small>${S.slots[i]?"저장된 차림 있음":"비어 있음"}</small></button><button type="button" data-keep="${i}"><b>${i+1}번 칸에 넣기</b><small>지금 차림을 저장</small></button>`).join("")}</div>
 <h4>항목 ${count()}가지 가운데 ${count(true)}가지가 열려 있어요.</h4>`;
   const sc=$("cz-body").scrollTop;$("cz-body").innerHTML=h;$("cz-body").scrollTop=sc;$("cz-note").textContent=note;}
@@ -222,7 +222,7 @@ function loop(){if(!PV||!el||el.hidden){if(PV)PV.raf=0;return;}const box=$("cz-p
 /* ── 열고 닫기 ── */
 let welcome=false;
 function open(){build();if(!el.hidden)return;el.hidden=false;note="";dirty=false;render();drawPreview();if(PV&&!PV.raf)loop();
-  if(S.first||welcome){S.first=false;S.asked=true;save();note=welcome?"관악에 오신 걸 환영해요. 먼저 차림을 골라 보세요. 나중에 V 키로 언제든 바꿀 수 있어요.":"처음이라면 '추천·옷장'의 추천 차림부터 눌러 보세요.";if(welcome)tab="pre";welcome=false;render();}}
+  if(S.first||welcome){S.first=false;S.asked=true;save();note=welcome?"관악에 오신 걸 환영해요. 먼저 차림을 골라 보세요. 나중에 V 키로 언제든 바꿀 수 있어요.":"처음이라면 '추천, 옷장'의 추천 차림부터 눌러 보세요.";if(welcome)tab="pre";welcome=false;render();}}
 function close(){if(!el||el.hidden)return;el.hidden=true;
   if(dirty){dirty=false;const G=window.__g;try{G&&G.toast(S.on?"새 차림으로 갈아입었어요.":"역할 기본 차림으로 돌아왔어요.");if(S.on&&G&&G.badge)G.badge("custom_first","오늘의 착장");}catch(e){}
     try{window.__net&&__net.saveNow&&__net.saveNow();}catch(e){}}}

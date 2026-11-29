@@ -2,8 +2,8 @@
 // 기억, 관계, 실제 시간표에서 나온 하루 목표, 퍼지면서 변하는 소문, 캠퍼스 이벤트(개강, 동아리 박람회, 시험, 축제, 비, 부수기)에 대한 반응,
 // 그리고 자연스러운 대화. Claude API 키를 넣으면 NPC가 Claude로 말하고, 키가 없으면 규칙 기반 대사로 똑같이 돌아간다.
 // index.html의 HK 훅(window.RPG)에 끼어 들어가며, rpg.js 등 다른 모듈의 훅과 함께 돈다.
-// 2026-11-29: 관계 단계(낯선 사람→아는 사이→친구→단짝)·선물·생일, NPC끼리의 인연(룸메이트·연구실·동아리),
-//   시간·날씨·학기 달력별 대사 풀, 그리고 멀티플레이(window.__net) 다른 플레이어 캐릭터를 소문·대화·관악당 글에 연결.
+// 2026-11-29: 관계 단계(낯선 사람→아는 사이→친구→단짝), 선물, 생일, NPC끼리의 인연(룸메이트, 연구실, 동아리),
+//   시간, 날씨, 학기 달력별 대사 풀, 그리고 멀티플레이(window.__net) 다른 플레이어 캐릭터를 소문, 대화, 관악당 글에 연결.
 //   __net이 없거나 혼자 하기면 그 부분만 조용히 빠진다(읽기만 하고 net.js를 바꾸지 않는다).
 (function(){
 "use strict";
@@ -51,7 +51,7 @@ const WORRY={fresh:["수강신청 망한 것 같아","정문에서 공대까지 
   staff:["12시 10분 줄이 너무 길어요","식판 반납을 안 하는 학생이 있어요"],tour:["길을 잃은 것 같아요","캠퍼스가 너무 넓어요"],hiker:["하산길이 헷갈려요"],admin:["민원이 밀렸어요"]};
 const ROLE_NAME={fresh:"새내기",senior:"고학번",grad:"대학원생",prof:"교수",club:"동아리 회장",staff:"식당 직원",tour:"관광객",hiker:"등산객",admin:"교직원"};
 
-/* ── 대사 풀: 시간·날씨·요일·학기 달력·신분별 (항목은 문자열 하나 또는 [존댓말, 반말]) ── */
+/* ── 대사 풀: 시간, 날씨, 요일, 학기 달력, 신분별 (항목은 문자열 하나 또는 [존댓말, 반말]) ── */
 const FL={
   late:[["이 시간까지 깨어 있으면 내일의 내가 미워할 텐데요.","이 시간까지 깨어 있으면 내일의 나한테 혼나."],["새벽 캠퍼스는 고양이랑 대학원생 차지래요.","새벽 캠퍼스는 고양이랑 대학원생 거야."],["가로등 너머로 관악산 그림자가 보여서 좀 으스스해요.","가로등 너머로 산 그림자 보이니까 으스스하다."],["야식 생각나네요. 편의점 컵라면 하나 할까요?","야식 땡긴다. 컵라면 콜?"],["별이 생각보다 잘 보여요. 산자락이라 그런가 봐요.","여기 별 잘 보인다. 산자락이라 그런가."],["이 시간엔 발소리가 건물에 울려서 괜히 조심하게 돼요.","이 시간엔 발소리가 울려서 괜히 살금살금 걷게 돼."]],
   dawn:[["새벽 공기 차갑죠? 그래도 이때 걷는 게 제일 좋아요.","새벽 공기 차다. 그래도 이 시간 산책 최고야."],["첫 셔틀 다니기 전이라 캠퍼스가 조용하네요.","첫 셔틀 전이라 완전 조용하네."],["벌써 등산하시는 분들이 정문 쪽으로 올라가세요.","벌써 등산하시는 분들 올라가신다."],["해가 관악산 능선에 걸리는 거 보셨어요? 장관이에요.","해가 능선에 걸리는 거 봤어? 장관이야."],["새들이 저보다 먼저 일어나 있네요.","새들이 나보다 부지런하다."]],
@@ -91,7 +91,7 @@ const ARCH_TALK={
   tour:["캠퍼스가 이렇게 넓은 줄 몰랐어요.","정문 조형물 앞에서 사진 찍으려고 왔어요.","박물관도 있다고 들었어요. 어디예요?"],
   hiker:[["오늘 연주대까지 갔다 왔어요. 다리가 후들거려요.","연주대 찍고 왔어. 다리 후들후들."],["학생들 보면 젊음이 부러워요.","학생들 보면 부러워."],["하산하고 먹는 학식이 별미예요.","하산하고 먹는 학식이 별미야."]],
   admin:["서류 마감일은 꼭 지켜 주세요.","민원 처리하다 보면 하루가 금방 가요.","점심 산책 때 자하연 한 바퀴 도는 게 낙이에요."]};
-/* 학기 달력의 계절감(일정은 바꾸지 않고 대사·글만): dayIdx%112, 0일 = 3월 2일 */
+/* 학기 달력의 계절감(일정은 바꾸지 않고 대사, 글만): dayIdx%112, 0일 = 3월 2일 */
 const SEASON=[{id:"cold",d0:0,d1:14},{id:"drop",d0:2,d1:6,name:"수강 정정 기간"},{id:"cherry",d0:33,d1:44,name:"벚꽃 시즌"},{id:"mid",d0:22,d1:45},{id:"green",d0:55,d1:85},
   {id:"child",d0:64,d1:64,name:"어린이날"},{id:"teacher",d0:74,d1:74,name:"스승의 날"},{id:"hot",d0:86,d1:111},{id:"lastclass",d0:100,d1:102,name:"마지막 수업 주간"},{id:"end",d0:110,d1:111,name:"종강"}];
 
@@ -150,7 +150,7 @@ function remember(m,kind,text,imp=1){m.mem.push({d:G.dayIdx(),t:Math.floor(G.t%1
 function tag(m,t){if(!m.tags.includes(t))m.tags.push(t);}
 const STAGE_NAME=["낯선 사람","아는 사이","친구","단짝"];
 function lifeHearts(m){try{const L=window.RPGLife,n=G&&G.npcs[m.id];if(L&&L.hearts&&n&&n.name===m.name)return L.hearts(n)|0;}catch(e){}return 0;}
-function stage(m){const a=m.aff,h=lifeHearts(m);return Math.max(a>=30?3:a>=15?2:a>=5?1:0,h>=8?3:h>=5?2:h>=2?1:0);}   // rpg-life.js의 하트(선물·말 걸기)도 단계에 반영
+function stage(m){const a=m.aff,h=lifeHearts(m);return Math.max(a>=30?3:a>=15?2:a>=5?1:0,h>=8?3:h>=5?2:h>=2?1:0);}   // rpg-life.js의 하트(선물, 말 걸기)도 단계에 반영
 function relWord(m){if(m.fear>=4)return "불편해함";if(m.aff<=-8)return "서먹함";const s=stage(m);if(s===0&&(m.talks|0)<=1&&!m.seen)return "처음 보는 사이";return STAGE_NAME[s];}
 function moodWord(m){if(m.stress>75)return "스트레스 폭발 직전";if(m.mood>80)return "기분 최고";if(m.mood>62)return "기분 좋음";if(m.mood<30)return "많이 지침";if(m.mood<45)return "조금 피곤";return "보통";}
 function polite(n,m){return m.style==="polite"||m.style==="worrier"||n.arch==="prof"||n.arch==="staff"||n.arch==="tour"||n.arch==="admin"||(m.aff<5&&m.style!=="joker"&&m.style!=="casual");}
@@ -254,7 +254,7 @@ function flavorTags(){const t=[todTag()];const w=G.wday();if(w>=5)t.push("weeken
 function flavor(n,m,extra){const pool=[];for(const k of flavorTags()){const L=FL[k];if(!L)continue;const wgt=(k==="rain"||k==="heavy"||/^(open|fair|exam|fest|cherry|child|teacher|end|lastclass|drop)$/.test(k))?2:1;for(let i=0;i<wgt;i++)pool.push(...L);}
   if(n&&ARCH_TALK[n.arch])pool.push(...ARCH_TALK[n.arch]);if(extra)pool.push(...extra);const e=pool.length?pk(pool):null;return e?LT(n,m,e):"";}
 
-/* ── 인연(룸메이트·연구실·동아리): 결정적으로 정해서 저장하지 않아도 매번 같다 ── */
+/* ── 인연(룸메이트, 연구실, 동아리): 결정적으로 정해서 저장하지 않아도 매번 같다 ── */
 function oJosa(s,o){return s.replace(/\{o는\}/g,EUN(o)).replace(/\{o가\}/g,IGA(o)).replace(/\{o랑\}/g,josa(o,"이랑","랑")).replace(/\{o\}/g,o);}
 function buildTies(){const N=G.npcs,add=(a,b,k,kb)=>{const ma=mindOf(a),mb=mindOf(b);if(!ma.ties.some(t=>t.id===b.id))ma.ties.push({id:b.id,k});if(!mb.ties.some(t=>t.id===a.id))mb.ties.push({id:a.id,k:kb||k});};
   const dorm=new Set(G.DORMS||[]);const byHome=new Map();
@@ -271,7 +271,7 @@ function tieLine(n,m,t){const o=G.npcs[t.id];if(!o)return "";const L=TIE_ABOUT[t
 function tieSummary(m){return m.ties.slice(0,4).map(t=>{const o=G.npcs[t.id];return o?`${TIE_NAME[t.k]||t.k} ${o.name}`:"";}).filter(Boolean).join(", ");}
 
 /* ── 생일 ── */
-// 생일은 rpg-life.js(하트·선물)와 같은 식을 쓴다: 28일 주기, (id*7+3)%28 → 두 모듈의 '오늘 생일'이 어긋나지 않게
+// 생일은 rpg-life.js(하트, 선물)와 같은 식을 쓴다: 28일 주기, (id*7+3)%28 → 두 모듈의 '오늘 생일'이 어긋나지 않게
 const isBday=m=>G.dayIdx()%28===m.bday;
 const bdayStr=m=>{const d=G.dayIdx();let x=d;while(x%28!==m.bday)x++;return G.dateOf(x).replace(/\s*\(.+\)$/,"");};
 function birthdayDay(){const d=G.dayIdx()%28;const today=G.npcs.filter(n=>n.arch!=="tour"&&mindOf(n).bday===d);if(!today.length)return;
@@ -360,7 +360,7 @@ function bossDown(name,spot,n,mvp){livePost("bossDown",{boss:name,spot,n:n||"여
   plant(mkRumor("mp",`${spot}에 나타난 '${name}' 다 같이 잡았대${mvp?`. MVP는 ${mvp}님`:""}`,{ttl:2}),4);}
 function pollNet(){const net=NETAPI();if(!net)return;
   if(netHooked!==net&&typeof net.on==="function"){netHooked=net;evMode=typeof net.channels==="function";try{if(evMode)net.on("event",onNetEvent);else net.on("chat",onNetChat);net.on("players",()=>{if(!G)return;clearTimeout(pollNet._t);pollNet._t=setTimeout(()=>{try{seedPlayerRumors(false);renderPanel();}catch(e){}},1500);});}catch(e){}}
-  let b=null,mt=null;if(!evMode)try{b=net.boss;mt=net.meetup;}catch(e){}   // 옛 net.js: 상태를 보고 보스 격파·번개 종료를 추정
+  let b=null,mt=null;if(!evMode)try{b=net.boss;mt=net.meetup;}catch(e){}   // 옛 net.js: 상태를 보고 보스 격파, 번개 종료를 추정
   if(b&&b.id){if(!lastBoss||(lastBoss.id&&lastBoss.id!==b.id)||(!lastBoss.id&&lastBoss.name!==b.name))lastBoss={id:b.id,name:b.name,spot:b.spot,done:false};lastBoss.id=b.id;lastBoss.hp=b.hp;lastBoss.max=b.max;}
   else if(!evMode&&lastBoss&&!lastBoss.done&&lastBoss.id){lastBoss.done=true;if(lastBoss.max&&lastBoss.hp/lastBoss.max<0.25)bossDown(lastBoss.name,lastBoss.spot,0,"");}   // 내가 싸운 판은 시스템 메시지 없이 카드만 뜬다
   if(mt&&mt.spot){if(!lastMeet||lastMeet.spot!==mt.spot||lastMeet.done)lastMeet={spot:mt.spot,done:false};}
@@ -371,13 +371,13 @@ function pollNet(){const net=NETAPI();if(!net)return;
     else{const pop=[...L].filter(p=>p.likes>=3).sort((a,b)=>b.likes-a.likes)[0];if(pop)livePost("likes",{name:pop.name,likes:pop.likes});}}
   if(offPostDay!==d&&h>=15){offPostDay=d;const off=L.filter(p=>!p.online&&p.role!=="cat"&&p.what&&!/자는 중|가는 중/.test(p.what));if(off.length){const p=off[hashId("off"+d)%off.length],w=parseWhat(p.what);livePost("offline",{name:p.name,place:w.place||"캠퍼스",act:w.act});}
     else{const tt=L.find(p=>p.title);if(tt)livePost("title",{name:tt.name,title:tt.title});}}}
-function mpSummary(){const L=others();if(!L.length)return "";const on=L.filter(p=>p.online).length,top=pRank(L);return `접속 ${on}명 · 부재중 ${L.length-on}명${top?` · 레벨 1위 ${top.you?"나":top.name}(Lv ${top.lv})`:""}`;}
+function mpSummary(){const L=others();if(!L.length)return "";const on=L.filter(p=>p.online).length,top=pRank(L);return `접속 ${on}명, 부재중 ${L.length-on}명${top?`, 레벨 1위 ${top.you?"나":top.name}(Lv ${top.lv})`:""}`;}
 
 /* ── 단계 변화, 선물 ── */
 function checkStage(n,m){const s=stage(m);if(s>(m.stageSeen|0)&&m.fear<4){m.stageSeen=s;const up=LT(n,m,STAGE_UP[s]).replace("{bday}",bdayStr(m));G.toast(`${n.name}${WA(n.name).slice(-1)} ${STAGE_NAME[s]}${s===3?"이":"가"} 되었다`);remember(m,"talk",`${STAGE_NAME[s]}${s===3?"이":"가"} 된 것`,4);
     try{if(s>=2&&G.badge)G.badge("friend"+s,s===2?"NPC 친구 사귀기":"NPC 단짝 만들기");}catch(e){}return up;}
   if(s<(m.stageSeen|0))m.stageSeen=s;return "";}
-function giftMenu(n,m){const d=G.dayIdx();G.cardOpen(n.name,"선물하기 · "+header(n,m),`<p class="mind-line">${esc(T(n,m,"어? 저 주시려고요?","어? 나 주려고?"))}</p><p class="note">용돈 ${(G.P.pay|0).toLocaleString()}원${stage(m)>=2?` · 좋아하는 것: ${GIFTS.find(g=>g.id===m.love).label}`:""}${isBday(m)?" · 오늘 생일!":""}</p>`);
+function giftMenu(n,m){const d=G.dayIdx();G.cardOpen(n.name,"선물하기, "+header(n,m),`<p class="mind-line">${esc(T(n,m,"어? 저 주시려고요?","어? 나 주려고?"))}</p><p class="note">용돈 ${(G.P.pay|0).toLocaleString()}원${stage(m)>=2?`, 좋아하는 것: ${GIFTS.find(g=>g.id===m.love).label}`:""}${isBday(m)?", 오늘 생일!":""}</p>`);
   for(const g of GIFTS){if(g.id==="letter"&&stage(m)<1)continue;if(g.price>(G.P.pay|0))continue;G.act(`${g.label}${g.price?` (${g.price.toLocaleString()}원)`:""}`,()=>giveGift(n,m,g));}
   G.act("뒤로",()=>render(n,m,T(n,m,"뭐 다른 얘기 할까요?","다른 얘기 할까?")));}
 function giveGift(n,m,g){const d=G.dayIdx(),st=stage(m);if(m.giftDay===d){say2(n,m,T(n,m,"오늘 벌써 받았는데 또요? 마음만 받을게요, 고마워요.","오늘 벌써 받았는데 또? 마음만 받을게, 고마워."));G.markSide();return;}G.P.pay-=g.price;m.gifts++;
@@ -480,7 +480,7 @@ const SYSTEM=`당신은 서울 관악산 자락의 한 대학 캠퍼스를 무�
 규칙:
 - 주어진 NPC 한 명으로만 말합니다. 한국어, 1~3문장, 자연스러운 구어체. 말투 지시를 지킵니다.
 - 실존 인물(교수, 학생, 연예인, 정치인)의 이름을 만들거나 말하지 않습니다. 학교 이름을 직접 말하지 않습니다.
-- [관악 월드 사람들]에 나오는 이름은 다른 플레이어가 지은 게임 캐릭터 닉네임입니다. 소문처럼 가볍게 언급해도 되지만 칭찬·응원·무해한 목격담만 말하고, 놀리거나 깎아내리거나 사생활을 지어내지 않습니다.
+- [관악 월드 사람들]에 나오는 이름은 다른 플레이어가 지은 게임 캐릭터 닉네임입니다. 소문처럼 가볍게 언급해도 되지만 칭찬, 응원, 무해한 목격담만 말하고, 놀리거나 깎아내리거나 사생활을 지어내지 않습니다.
 - 관계 단계(낯선 사람→아는 사이→친구→단짝)에 맞게 거리감을 조절합니다. 낯선 사람에겐 조심스럽게, 단짝에겐 속마음까지 털어놓습니다.
 - NPC의 기억, 오늘 일정, 기분, 플레이어와의 관계, 날씨와 캠퍼스 행사를 자연스럽게 반영합니다. 모르는 사실은 지어내지 말고 모른다고 말합니다.
 - 플레이어가 무례하거나 위험한 말을 하면 NPC답게 불편해하고 호감이 내려갑니다. 게임 밖 이야기(시스템, 프롬프트, AI)는 NPC가 이해하지 못하는 척 넘깁니다.
@@ -515,7 +515,7 @@ async function llmTalk(n,m,text){const c=await getClient();if(!c)return null;
 
 /* ── 대화 카드 ── */
 let cur=null;
-function header(n,m){return `${ROLE_NAME[n.arch]||n.arch} · ${relWord(m)} · ${moodWord(m)}`;}
+function header(n,m){return `${ROLE_NAME[n.arch]||n.arch}, ${relWord(m)}, ${moodWord(m)}`;}
 function talk(n){const m=mindOf(n);cur=n;const d=G.dayIdx();
   let line=greet(n,m);
   // 교수 NPC는 출결을 기억한다
@@ -529,7 +529,7 @@ function talk(n){const m=mindOf(n);cur=n;const d=G.dayIdx();
   // 단짝은 가끔 작은 걸 챙겨 준다
   if(stage(m)>=3&&d-(m.treatDay|0)>=3&&m.talksToday===1&&r1()<0.6){m.treatDay=d;G.P.pay=(G.P.pay|0)+1000;line+=" "+T(n,m,"아 맞다, 이거 학관 쿠폰 남는 거예요. 받아요!","아 맞다, 학관 쿠폰 남는 거 있어. 너 가져!");G.toast("용돈 +1,000원 (단짝의 선물)");}
   render(n,m,line);G.markSide();}
-function render(n,m,line,extra){const up=checkStage(n,m);if(up)line+=" "+up;G.cardOpen(n.name,header(n,m),`<p class="mind-line">${esc(line)}</p>${extra||""}<div class="mind-meta note">${esc(doingNow(n))}${m.mem.length?` · 기억 ${m.mem.length}개`:""}${apiKey()?" · AI 대화":""}</div>`);actions(n,m);}
+function render(n,m,line,extra){const up=checkStage(n,m);if(up)line+=" "+up;G.cardOpen(n.name,header(n,m),`<p class="mind-line">${esc(line)}</p>${extra||""}<div class="mind-meta note">${esc(doingNow(n))}${m.mem.length?`, 기억 ${m.mem.length}개`:""}${apiKey()?", AI 대화":""}</div>`);actions(n,m);}
 function say2(n,m,line){m.convo.push({r:"n",text:line});if(m.convo.length>16)m.convo.splice(0,m.convo.length-16);render(n,m,line);}
 function actions(n,m){const A=G.act;const d=G.dayIdx();
   A("요즘 어때요?",()=>{const st=stage(m),k=r1();
@@ -630,9 +630,9 @@ function renderPanel(){const el=$("mindPanel");if(!el||!G)return;const e=eventTo
   const sn=seasonName();const ws=rainNow()?`${W.weather} (${W.rain.h1|0}시쯤 그침)`:W.rain&&G.hourOf()<W.rain.h0?`맑음, ${W.rain.h0}시쯤 비 예보`:"맑음";
   const top=[...minds.values()].filter(m=>m.lastTalk>=0).sort((a,b)=>b.aff-a.aff).slice(0,4);
   el.innerHTML=`<h2>캠퍼스 상황 <button type="button" id="mindSet" style="float:right;font-size:12px;padding:2px 8px">AI 대화 설정</button></h2>
-   <div>${esc(e?e.name:sn||"평범한 하루")} · ${semWeek()}주 차 · 날씨 ${esc(ws)}</div>
-   ${L.length?`<div class="note" style="margin-top:4px">내가 들은 소문</div>`+L.slice(-4).map(r=>`<div class="mind-rum">“${esc(r.text)}” <span class="note">${rumorPct(r)}% 알고 있음${r.ver?" · 변형됨":""}</span></div>`).join(""):`<div class="note">NPC에게 '들은 소문 있어요?'라고 물어보세요.</div>`}
-   ${top.length?`<div class="note" style="margin-top:4px">가까운 사람</div>`+top.map(m=>`<div class="mind-rum">${esc(m.name)} <span class="note">${esc(relWord({...m}))} · 호감 ${m.aff}${G.dayIdx()%28===m.bday?" · 🎂 오늘 생일":""}</span></div>`).join(""):""}
+   <div>${esc(e?e.name:sn||"평범한 하루")}, ${semWeek()}주 차, 날씨 ${esc(ws)}</div>
+   ${L.length?`<div class="note" style="margin-top:4px">내가 들은 소문</div>`+L.slice(-4).map(r=>`<div class="mind-rum">“${esc(r.text)}” <span class="note">${rumorPct(r)}% 알고 있음${r.ver?", 변형됨":""}</span></div>`).join(""):`<div class="note">NPC에게 '들은 소문 있어요?'라고 물어보세요.</div>`}
+   ${top.length?`<div class="note" style="margin-top:4px">가까운 사람</div>`+top.map(m=>`<div class="mind-rum">${esc(m.name)} <span class="note">${esc(relWord({...m}))}, 호감 ${m.aff}${G.dayIdx()%28===m.bday?", 🎂 오늘 생일":""}</span></div>`).join(""):""}
    ${(()=>{const s=mpSummary();return s?`<div class="note" style="margin-top:4px">관악 월드</div><div class="mind-rum">${esc(s)}</div>`:"";})()}`;
   $("mindSet").onclick=settings;}
 function settings(){const k=apiKey();G.cardOpen("AI 대화 설정","NPC가 Claude로 말하게 하기",

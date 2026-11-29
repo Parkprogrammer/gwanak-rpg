@@ -1,6 +1,6 @@
-/* 관악 RPG 확장: 서울대 명물 도감, 능력치, 장비·아이템·상점, 보스전.
+/* 관악 RPG 확장: 서울대 명물 도감, 능력치, 장비, 아이템, 상점, 보스전.
    rpg.js가 window.RPGX의 함수를 부른다(frame, bcard, interact, hint, newDay, start, levelUp, ui, statRows, statusHTML, luck).
-   명물 설명은 직접 쓴 짧은 소개이며 위치는 OpenStreetMap·서울대 캠퍼스맵 데이터에서 찾는다. */
+   명물 설명은 직접 쓴 짧은 소개이며 위치는 OpenStreetMap, 서울대 캠퍼스맵 데이터에서 찾는다. */
 (function(){
 "use strict";
 let G=null,A=null;// A = window.RPG._ (rpg.js 내부)
@@ -19,19 +19,19 @@ const ITEMS={
  sha_key:{n:"'샤' 키링",slot:"acc",fx:{LUK:1},d:"정문 조형물 모양 키링. 운 +1"},
  ducky:{n:"자하연 오리 깃털",slot:"acc",fx:{CHA:1},d:"행운의 깃털. 매력 +1"},
  jacket:{n:"공대 과잠",slot:"body",fx:{STA:2},d:"301동 언덕을 오른 자의 증표. 체력 +2"},
- hoodie:{n:"관악 후드티",slot:"body",fx:{CHA:1,STA:1},d:"생협 베스트셀러. 체력·매력 +1"},
+ hoodie:{n:"관악 후드티",slot:"body",fx:{CHA:1,STA:1},d:"생협 베스트셀러. 체력, 매력 +1"},
  boots:{n:"등산화",slot:"feet",fx:{STA:3},d:"관악산 바위 길에 강하다. 체력 +3"},
- sneakers:{n:"러닝화",slot:"feet",fx:{STA:1,LUK:1},d:"셔틀 놓쳐도 뛰면 된다. 체력·운 +1"},
+ sneakers:{n:"러닝화",slot:"feet",fx:{STA:1,LUK:1},d:"셔틀 놓쳐도 뛰면 된다. 체력, 운 +1"},
  cap:{n:"버킷햇",slot:"head",fx:{LUK:1},d:"햇볕 차단. 운 +1"},
  glasses:{n:"블루라이트 안경",slot:"head",fx:{INT:2},d:"모니터 앞 생존템. 지능 +2"},
  oldbook:{n:"규장각 영인본 노트",slot:"acc",fx:{INT:2},d:"옛 책 표지를 본뜬 노트. 지능 +2"},
  starmap:{n:"별자리 지도",slot:"acc",fx:{LUK:2},d:"천문대 공개 관측 기념품. 운 +2"},
  postcard:{n:"미술관 엽서 세트",slot:"acc",fx:{CHA:2},d:"감성 충전. 매력 +2"},
- pottery:{n:"토기 미니어처",slot:"acc",fx:{INT:1,LUK:1},d:"박물관 기념품. 지능·운 +1"},
+ pottery:{n:"토기 미니어처",slot:"acc",fx:{INT:1,LUK:1},d:"박물관 기념품. 지능, 운 +1"},
  umbrella:{n:"장우산",slot:"acc",fx:{STA:1},d:"관측소 옆에서 받은 우산. 체력 +1"},
  reviewer_pen:{n:"빨간 펜",slot:"acc",fx:{INT:3},d:"리뷰어 2를 이긴 펜. 지능 +3"},
- boar_tusk:{n:"멧돼지 쫓은 호루라기",slot:"acc",fx:{STA:2,LUK:2},d:"관악산의 전설. 체력·운 +2"},
- exam_crown:{n:"중간고사 A+ 성적표",slot:"acc",fx:{INT:2,CHA:2},d:"냉장고에 붙일 만하다. 지능·매력 +2"},
+ boar_tusk:{n:"멧돼지 쫓은 호루라기",slot:"acc",fx:{STA:2,LUK:2},d:"관악산의 전설. 체력, 운 +2"},
+ exam_crown:{n:"중간고사 A+ 성적표",slot:"acc",fx:{INT:2,CHA:2},d:"냉장고에 붙일 만하다. 지능, 매력 +2"},
  audit_badge:{n:"감사 무사통과 배지",slot:"acc",fx:{CHA:3},d:"행정관의 명예. 매력 +3"},
  eval_plaque:{n:"우수 강의 감사패",slot:"acc",fx:{CHA:3},d:"학과 복도에 걸린다. 매력 +3"},
  seat_army:{n:"자리 비움 메모 묶음",slot:"acc",fx:{LUK:2,INT:1},d:"중도 자리 전쟁 전리품. 운 +2, 지능 +1"},
@@ -59,7 +59,7 @@ function buildSpots(){const f=re=>G.NAMED.find(b=>re.test(b.name));const area=n=
    ["budle","버들골",area("버들골")&&{c:area("버들골"),r:60},"캠퍼스 동쪽의 잔디 언덕. 봄 축제와 피크닉, 쉬면 체력이 회복되는 곳.","cap"],
    ["acro","아크로폴리스 광장",G.LIB&&G.SU?{c:[(G.LIB.c[0]+G.SU.c[0])/2,(G.LIB.c[1]+G.SU.c[1])/2],r:35}:null,"중앙도서관과 학생회관 사이 광장. 집회와 축제, 동아리 공연이 열리던 학생 문화의 한가운데.",null],
    ["gwanjeong","관정관 (중앙도서관)",bc(f(/관정관/)||G.LIB),"유리 외벽의 거대한 도서관 신관. 시험 기간엔 아침 오픈런이 벌어진다.","glasses"],
-   ["kyu","규장각",bc(f(/^규장각/)),"조선 왕실 도서관 자료를 보존·연구하는 한국학 연구 기관. 전시실에서 옛 책과 지도를 볼 수 있다.","oldbook"],
+   ["kyu","규장각",bc(f(/^규장각/)),"조선 왕실 도서관 자료를 보존, 연구하는 한국학 연구 기관. 전시실에서 옛 책과 지도를 볼 수 있다.","oldbook"],
    ["moa","서울대학교미술관",bc(f(/^미술관$/)),"정문 가까이 있는 현대미술관. 경사진 외관이 언덕 지형과 어울린다.","postcard"],
    ["museum","서울대학교박물관",bc(f(/^박물관$/)),"선사 시대 유물부터 근현대 자료까지 소장한 대학 박물관.","pottery"],
    ["su","학생회관",bc(G.SU),"학생식당, 동아리방, 생협이 모인 학생 생활의 중심. 점심 줄은 늘 길다.","hoodie"],
@@ -77,23 +77,23 @@ function visitSpot(s){W.dex.add(s.id);A.R.log.push("명물: "+s.name);
   window.RPG._.xp(25,"명물");
   G.toast(`명물 도감 ${W.dex.size}/${SPOTS.length}: ${s.name}`);
   if(W.dex.size===5)G.badge("spot5","명물 5곳");if(W.dex.size===SPOTS.length)G.badge("spotall","관악 명물 마스터");
-  if(!W.inFight)A.R.queue.push(()=>{G.cardOpen("명물 발견 · "+s.name,`도감 ${W.dex.size}/${SPOTS.length}`,`<p>${E(s.lore)}</p>${s.item?`<p class="note">기념품: <b>${E(ITEMS[s.item].n)}</b> · ${E(ITEMS[s.item].d)}. 가방에서 장착하세요.</p>`:""}`);
+  if(!W.inFight)A.R.queue.push(()=>{G.cardOpen("명물 발견, "+s.name,`도감 ${W.dex.size}/${SPOTS.length}`,`<p>${E(s.lore)}</p>${s.item?`<p class="note">기념품: <b>${E(ITEMS[s.item].n)}</b>, ${E(ITEMS[s.item].d)}. 가방에서 장착하세요.</p>`:""}`);
     G.act("확인",G.closeCard,true);if(s.item)G.act("가방 열기",bagCard);});}
 
 /* ───────── 상점 (학생회관 생협, 교보문고, 편의점) ───────── */
 const SHOP=[["americano",2500],["kimbap",1500],["choco",800],["energy",2200],["seat",1000],["hoodie",39000],["sneakers",49000],["boots",79000],["glasses",25000]];
 function shopCard(where,back){const P=G.P;G.cardOpen(where,"관악페이 "+P.pay.toLocaleString()+"원",`<div class="perks" id="shopGrid"></div>`);
-  for(const [id,p0] of SHOP){const price=Math.round(p0*(window.__rpgm&&window.__rpgm.coop?0.9:1));const it=ITEMS[id];const b=document.createElement("button");b.type="button";b.innerHTML=`<b>${E(it.n)}</b> · ${price.toLocaleString()}원<br><small>${E(it.d)}</small>`;
+  for(const [id,p0] of SHOP){const price=Math.round(p0*(window.__rpgm&&window.__rpgm.coop?0.9:1));const it=ITEMS[id];const b=document.createElement("button");b.type="button";b.innerHTML=`<b>${E(it.n)}</b>, ${price.toLocaleString()}원<br><small>${E(it.d)}</small>`;
     b.onclick=()=>{if(P.pay<price){G.toast("관악페이가 모자라요");return;}P.pay-=price;give(id);shopCard(where,back);};$("shopGrid").appendChild(b);}
   G.act("가방",bagCard);G.act("돌아가기",back||G.closeCard,true);}
 
-/* ───────── 가방·능력치 카드 ───────── */
+/* ───────── 가방, 능력치 카드 ───────── */
 function bagCard(){const back=G.P.inside?()=>G.renderBuildingCard(G.P.inside):G.closeCard;
   const eq=Object.keys(SLOTN).map(s=>`<div class="row"><span>${SLOTN[s]}</span><span>${W.eq[s]?E(ITEMS[W.eq[s]].n):'<span class="note">비어 있음</span>'}</span></div>`).join("");
   const sts=Object.keys(SN).map(k=>`<div class="row"><span>${SN[k]}</span><span>${stat(k)}${stat(k)!==W.stats[k]?` <small class="note">(기본 ${W.stats[k]})</small>`:""}</span></div>`).join("");
-  G.cardOpen("가방","능력치·장비·아이템",`<div class="docs"><div class="doc"><h4>능력치</h4>${sts}</div><div class="doc"><h4>장비</h4>${eq}</div></div><div class="perks" id="bagGrid"></div>${W.bag.length?"":'<p class="note">가방이 비었어요. 명물을 찾아가거나 생협·교보문고에서 사 보세요.</p>'}`);
+  G.cardOpen("가방","능력치, 장비, 아이템",`<div class="docs"><div class="doc"><h4>능력치</h4>${sts}</div><div class="doc"><h4>장비</h4>${eq}</div></div><div class="perks" id="bagGrid"></div>${W.bag.length?"":'<p class="note">가방이 비었어요. 명물을 찾아가거나 생협, 교보문고에서 사 보세요.</p>'}`);
   const cnt={};for(const id of W.bag)cnt[id]=(cnt[id]||0)+1;
-  for(const id in cnt){const it=ITEMS[id];const b=document.createElement("button");b.type="button";b.innerHTML=`<b>${E(it.n)}</b>${cnt[id]>1?" ×"+cnt[id]:""} · ${it.slot==="use"?"사용":SLOTN[it.slot]+" 장착"}<br><small>${E(it.d)}</small>`;
+  for(const id in cnt){const it=ITEMS[id];const b=document.createElement("button");b.type="button";b.innerHTML=`<b>${E(it.n)}</b>${cnt[id]>1?" ×"+cnt[id]:""}, ${it.slot==="use"?"사용":SLOTN[it.slot]+" 장착"}<br><small>${E(it.d)}</small>`;
     b.onclick=()=>{if(it.slot==="use")useItem(id);else{equip(id);G.toast(it.n+" 장착");}bagCard();};$("bagGrid").appendChild(b);}
   G.act("닫기",back,true);}
 
@@ -121,7 +121,7 @@ const BOSSES=[
 function bossFor(target){return BOSSES.filter(b=>!W.boss.has(b.id)&&(!b.role||b.role===A.R.role)&&G.dayIdx()>=b.day);}
 function bossAt(b){return bossFor().find(x=>{const w=x.where();return w&&w===b;});}
 function fight(bs,back){W.inFight=true;const P=G.P;let hp=bs.hp,guard=false,skillUsed=false,turn=0,log=[];const main=MAIN[A.R.role]||"INT";
-  const draw=()=>{G.cardOpen("보스전 · "+bs.n,`턴 ${turn+1}`,
+  const draw=()=>{G.cardOpen("보스전, "+bs.n,`턴 ${turn+1}`,
     `<p class="note">${E(bs.intro)}</p><div class="row"><span>${E(bs.n)}</span><span>${Math.max(0,Math.round(hp))}/${bs.hp}</span></div><div class="bar"><i style="width:${100*Math.max(0,hp)/bs.hp}%;background:var(--rose)"></i></div>
      <div class="row" style="margin-top:6px"><span>나 (체력)</span><span>${Math.round(P.st)}/100</span></div><div class="bar"><i style="width:${P.st}%"></i></div>
      ${log.length?`<ul class="note" style="margin:6px 0 0;padding-left:18px">${log.slice(-4).map(x=>`<li>${E(x)}</li>`).join("")}</ul>`:""}`);
@@ -137,7 +137,7 @@ function fight(bs,back){W.inFight=true;const P=G.P;let hp=bs.hp,guard=false,skil
     if(bs.id==="reviewer2")A.stat("paper",15,0,100);if(bs.id==="committee")A.stat("fund",2000);if(bs.id==="midterm")P.gpa=Math.min(4.3,P.gpa+0.2);
     for(const q of P.quests)if(q.rpg&&q.kind==="boss"&&q.boss===bs.id)q.done=true;G.markSide();
     G.post("관악당봇",`누군가 '${bs.n}'을(를) 물리쳤습니다`);
-    G.cardOpen("승리! "+bs.n,`+${bs.xp} XP`,`<p>${E(bs.flee||"해냈다. 관악당에 무용담이 올라갔다.")}</p><p>전리품: <b>${E(ITEMS[bs.reward].n)}</b> · ${E(ITEMS[bs.reward].d)}</p>`);
+    G.cardOpen("승리! "+bs.n,`+${bs.xp} XP`,`<p>${E(bs.flee||"해냈다. 관악당에 무용담이 올라갔다.")}</p><p>전리품: <b>${E(ITEMS[bs.reward].n)}</b>, ${E(ITEMS[bs.reward].d)}</p>`);
     G.act("장착하러 가방 열기",bagCard,true);G.act("계속",back);};
   const lose=()=>{W.inFight=false;A.st(15);G.cardOpen("패배…",bs.n,`<p>오늘은 졌다. 체력을 회복하고 내일 다시 도전하자.</p>`);G.act("확인",back,true);};
   draw();}
@@ -150,7 +150,7 @@ X.staRefund=()=>Math.min(0.3,Math.max(0,stat("STA")-3)*0.03);
 X.luck=()=>stat("LUK")*0.015;
 X.ui=btns=>{G=window.__g;A=window.RPG._;buildSpots();W.stats={...BASE[A.R.role]};const b=document.createElement("button");b.type="button";b.id="bagBtn";b.textContent="가방";b.onclick=bagCard;btns.appendChild(b);};
 X.statRows=()=>{if(!A)return null;if(tourOn())return [["보스",W.boss.size+"마리"],["장비",Object.keys(W.eq).length+"/4"]];return [["명물",W.dex.size+"/"+SPOTS.length],["보스",W.boss.size+"마리"]];};
-X.statusHTML=()=>tourOn()?`<h4 style="margin:6px 0 2px">능력치</h4><p>${Object.keys(SN).map(k=>`${SN[k]} ${stat(k)}`).join(" · ")}</p><p class="note">명소 스탬프는 '여행' 버튼에서, 스탬프를 찍으면 기념품 장비가 가방에 들어와요.</p>`:`<h4 style="margin:6px 0 2px">능력치</h4><p>${Object.keys(SN).map(k=>`${SN[k]} ${stat(k)}`).join(" · ")}</p><h4 style="margin:6px 0 2px">명물 도감 ${W.dex.size}/${SPOTS.length}</h4><p class="note">${SPOTS.map(s=>W.dex.has(s.id)?"✅ "+E(s.name):"⬜ ???").join(" · ")}</p>`;
+X.statusHTML=()=>tourOn()?`<h4 style="margin:6px 0 2px">능력치</h4><p>${Object.keys(SN).map(k=>`${SN[k]} ${stat(k)}`).join(", ")}</p><p class="note">명소 스탬프는 '여행' 버튼에서, 스탬프를 찍으면 기념품 장비가 가방에 들어와요.</p>`:`<h4 style="margin:6px 0 2px">능력치</h4><p>${Object.keys(SN).map(k=>`${SN[k]} ${stat(k)}`).join(", ")}</p><h4 style="margin:6px 0 2px">명물 도감 ${W.dex.size}/${SPOTS.length}</h4><p class="note">${SPOTS.map(s=>W.dex.has(s.id)?"✅ "+E(s.name):"⬜ ???").join(", ")}</p>`;
 X.bcard=b=>{const P=G.P;
   if(b===G.SU)G.act("🛒 생협 매점",()=>shopCard("학생회관 생협",()=>G.renderBuildingCard(b)));
   const bs=bossAt(b);if(bs)G.act(`⚔️ 보스전: ${bs.n}`,()=>fight(bs,()=>G.renderBuildingCard(b)),true);};

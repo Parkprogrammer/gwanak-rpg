@@ -189,7 +189,7 @@
 188	Every Gwanak landmark
 189	@누군가 숨은 명소 '{s}'을 찾아냈다	Someone found the hidden spot '{s}'
 191	Gwanak travel
-192	· Compendium
+192, Compendium
 193	Stamp collected!
 194	Take the true/false quiz for a bonus ›
 195	See it in the travel notebook ›
@@ -224,23 +224,23 @@
 224	Run stopped after {#} minutes
 225	My best time
 226	Segment start:
-227	· best
+227, best
 228	Segment
-229	· new record! (
+229, new record! (
 230	sec faster)
-231	· first record
+231, first record
 232	Gold medal
 233	segment in
 234	sec, someone ran it
 235	To the finish
 236	Follow the game date
-237	Spring · cherry blossoms
+237	Spring, cherry blossoms
 238	Cherry blossoms
-239	Summer · fireflies
+239	Summer, fireflies
 240	Fireflies
-241	Autumn · leaves
+241	Autumn, leaves
 242	Autumn leaves
-243	Winter · snow
+243	Winter, snow
 244	Snow
 245	Default
 246	Film
@@ -258,9 +258,9 @@
 258	Name tags:
 259	Shown
 260	Hidden
-261	· elevation
+261, elevation
 262	Can't capture this screen
-263	· Gwanak campus
+263, Gwanak campus
 264	Photo mission
 265	" alt="Photo taken:
 266	">Download
@@ -273,10 +273,10 @@
 273	{#} looks around
 274	Where on campus is this view? Click the map to choose. Drag to move the map.
 275	Here!
-276	· today's puzzle
+276, today's puzzle
 277	No more looks
 278	Look around
-279	Off by ·
+279	Off by, 
 280	Next question
 281	Walk there
 282	@{s}(으)로 걸어가요	Walking to {s}
@@ -290,7 +290,7 @@
 290	🧭 Gwanak Guesser results
 291	Title:
 292	One more practice round
-293	· Today's puzzle changes once a day.
+293, Today's puzzle changes once a day.
 294	Copying is blocked. Long-press the text to copy it
 295	{#} circles campus clockwise and {#} counterclockwise. Take it the wrong way and you get a tour of the New Engineering Building at the top.
 296	From Seoul Nat'l Univ. Station on Line {#} to the main gate is about {#} km. Don't be fooled by the station name.
@@ -355,9 +355,9 @@
 355	Many people come to pray at Eungjinjeon by Yeonjudae during exam season.
 356	Notes
 357	Gwanak trivia expert
-358	📜 Notes found · today
+358	📜 Notes found, today
 359	📜 Notes found
-360	· Trivia book
+360, Trivia book
 361	New traveler
 362	Campus stroller
 363	Campus guide
@@ -376,77 +376,77 @@
 376	Fortune: the hills will be a little easier today
 377	Surprise mission
 378	⚡ Success! +
-379	P · Lucky note:
+379	P, Lucky note:
 380	Lucky note:
 381	Lightning traveler
 382	⚡ Surprise missions are on foot only! Next time
 383	⚡ Time's up! Next time
 384	⚡ Surprise mission!
 385	sec to
-386	sec ·
-387	Spring only · Jahayeon petal rain
+386	sec, 
+387	Spring only, Jahayeon petal rain
 388	Spring only
 389	Jahayeon petal rain
 390	The cherry blossoms around Jahayeon scatter in the wind. Gwanak's law: they always bloom in the middle of midterms.
-391	Spring only · Nakseongdae Azalea Hill
+391	Spring only, Nakseongdae Azalea Hill
 392	Nakseongdae Azalea Hill
 393	{3}{4} azaleas planted {1}-{2} bloom on the Nakseongdae hillside. Land that was a trash heap became a flower hill.
-394	Summer only · valley splash pool
+394	Summer only, valley splash pool
 395	Summer only
 396	Valley splash pool
 397	The season when a kids' splash pool opens by the Gwanaksan Park stream (in {#}, {#}/{#}-{#}/{#}, free). Adults dip their feet in the water.
-398	Summer only · Engineering Falls after the rains
+398	Summer only, Engineering Falls after the rains
 399	Engineering Falls after the rains
 400	After heavy rain, the stream near Engineering gets louder. A summer escape only insiders know.
-401	Autumn only · botanical garden in fall colors
+401	Autumn only, botanical garden in fall colors
 402	Autumn only
 403	Botanical garden in fall colors
 404	The Gwanaksan Outdoor Botanical Garden turns red and yellow. Gwanak Arboretum south of the mountain also opened to the public in autumn {1}, for the first time in {2} years.
-405	Autumn nights only · Beodeulgol stage
+405	Autumn nights only, Beodeulgol stage
 406	Autumn nights only
 407	Beodeulgol stage
 408	In autumn {#}, the {#}th anniversary festival "LUMINES: Prologue" and the BLUEPRINT closing concert lit up this lawn.
-409	Winter only · snow-covered main gate
+409	Winter only, snow-covered main gate
 410	Winter only
 411	Snow-covered main gate
 412	Snow piles up on the silver-gray main gate. When it first went up in {#}, it was ochre.
-413	Winter only · snowy engineering hill
+413	Winter only, snowy engineering hill
 414	Snowy engineering hill
 415	On a snowy day, just walking up the engineering hill is an adventure. When the shuttle stops, everyone walks like a penguin.
-416	Right now · rooftop garden open
+416	Right now, rooftop garden open
 417	Right now
 418	Rooftop garden open
 419	On weekday afternoons, the rooftop garden on floor {#} of Gwanjeong Library is open. Go down one floor from the reading room and look at the sky.
-420	Dawn only · the lights of reading room {#}A
+420	Dawn only, the lights of reading room {#}A
 421	Dawn only
 422	The lights of reading room {#}A
 423	Reading room {#}A in the main building stays lit even at dawn. Exam takers of old used to say, "Go to row {#} in the library."
-424	Night only · stars over the observatory
+424	Night only, stars over the observatory
 425	Night only
 426	Stars over the observatory
 427	Stars rise over the hillside observatory. There's less campus light on that side, so stars show up well.
-428	Dawn only · sunrise at Jaunam
+428	Dawn only, sunrise at Jaunam
 429	Sunrise at Jaunam
 430	The sun rises over the campus seen from Jaunam hermitage. Only for early-rising travelers.
-431	Night only · last shuttle at {#}:{#}
+431	Night only, last shuttle at {#}:{#}
 432	Last shuttle at {#}:{#}
 433	In front of the Administration Building, when the last night library shuttle leaves during the semester. Everyone runs for it.
-434	Weekend evening · open-air amphitheater
+434	Weekend evening, open-air amphitheater
 435	Weekend evening
 436	Sunset settles over the terraced amphitheater cut into the hillside. On weekend evenings, someone is always singing.
-437	{#}/{#} only · founding anniversary
+437	{#}/{#} only, founding anniversary
 438	{#}/{#} only
 439	Founding anniversary
 440	SNU opened on {2}/{3}/{1}. {4} is its {5}th birthday.
-441	Dawn only · the manhole on the President's Lawn
+441	Dawn only, the manhole on the President's Lawn
 442	The manhole on the President's Lawn
 443	The flat manhole in the middle of the President's Lawn at dawn. Dew forms on the spot that almost became a fountain.
 444	Limited-time landmarks
 445	Seasonal traveler
 446	Gwanak limited edition collector
 447	Gwanak in four seasons
-448	⏳ Limited-time landmark ·
-449	P · limited collected
+448	⏳ Limited-time landmark, 
+449	P, limited collected
 450	Limited collected
 451	Lost student ID
 452	"Sha" keychain
@@ -465,8 +465,8 @@
 466	Close
 467	A bit far
 468	Far
-469	🧭 Treasure detector ·
-470	· click to turn off
+469	🧭 Treasure detector, 
+470, click to turn off
 471	Try walking
 472	No treasure today
 473	You already found today's treasure
@@ -482,19 +482,19 @@
 483	@출발선({s})으로 가요. 원 밖으로 나가는 순간 시작!	Heading to the start line ({s}). The run starts when you leave the circle!
 485	Photo album
 486	Download
-487	· changes daily
+487, changes daily
 488	Today's Guesser
 489	📷 Photo mode (P)
 490	Done today! Streak
 491	@{#}일째 여행 중이에요.	Day {#} of your travels.
 492	Do all three to add a day to your streak. Skip a day and it resets to {#}.
 493	Today's landmark
-494	" class="pri">Walk here ·
+494	" class="pri">Walk here, 
 495	Today's treasure
 496	Found it!
 497	Somewhere on a campus roadside
 498	@{s}이(가) 떨어져 있어요. 힌트:	{s} is lying around. Hint:
-499	@{s}동 근처. 탐지기를 켜고 걸으면 뜨거워요·차가워요로 알려 줘요.	near Bldg {s}. Turn on the detector and walk; it tells you hot or cold.
+499	@{s}동 근처. 탐지기를 켜고 걸으면 뜨거워요, 차가워요로 알려 줘요.	near Bldg {s}. Turn on the detector and walk; it tells you hot or cold.
 500	{#}s
 501	Two-digit number
 502	Detecting
@@ -504,14 +504,14 @@
 506	Try again
 507	Play today's puzzle
 508	Limited-time landmarks open right now
-509	Seasonal / time-limited ·
+509	Seasonal / time-limited, 
 510	Course in progress
-511	· next
+511, next
 512	m). Follow the yellow arrow and the light beam.
 513	Go near a landmark and you'll see a light beam; get close and the stamp is collected automatically. Progress is saved in this browser and carries over to your next game. Shortcuts: J notebook, P photo.
 514	Landmarks collected
 515	. Each card's picture is your screen at the moment you arrived. Places you haven't been show a question mark.
-516	· Quiz
+516, Quiz
 517	True/false quiz
 518	" data-v="{#}">⭕ True
 519	" data-v="{#}">❌ False
@@ -519,7 +519,7 @@
 521	Collect a stamp to open the true/false quiz.
 522	‹ Compendium
 523	@{s}에 도착한 순간	The moment you arrived at {s}
-524	The moment you arrived ·
+524	The moment you arrived, 
 525	??? (not visited yet)
 526	Get close and it reveals itself. Look for the light beam.
 527	Courses:
@@ -528,7 +528,7 @@
 530	Gwanak trivia king
 531	So close. Read the explanation
 532	Stamp rally courses. Pick a course and a yellow arrow guides you to the next landmark. Any order is fine.
-533	· completion badge '
+533, completion badge '
 534	Stop guidance
 535	Completed
 536	Guide me on this course
@@ -537,7 +537,7 @@
 539	Practice (random)
 540	Past records
 541	Best
-542	pts ·
+542	pts, 
 543	rounds
 544	No records yet.
 545	Hides the info panels so you can shoot like a postcard. Drag for angle, wheel or pinch for distance.
@@ -545,7 +545,7 @@
 547	Last {#}
 548	No photos yet.
 549	The timer starts when you leave the circle at the start landmark and stops when you reach the finish landmark. Your best time runs alongside as a translucent ghost. Taking the shuttle voids the run.
-550	">Walk to the start line ·
+550	">Walk to the start line, 
 551	No record
 552	completions
 553	Go for a first record!
@@ -585,10 +585,10 @@
 587	Gwanaksan person
 588	{#} Gwanaksan slope landmarks (station, valley, Dulle-gil, botanical garden, Jaunam)
 589	Traveler rank
-590	· travel points
+590, travel points
 591	Fills up as you pick up white notes on the street. New notes fall every day.
-592	· to next rank
-593	· top rank!
+592, to next rank
+593, top rank!
 594	Travel the same campus in a different season. The ground color, roofs, and falling petals, leaves or snow change.
 595	Now:
 596	Travel records are saved only in this browser. Stamps
@@ -597,7 +597,7 @@
 599	🧭 Travel
 600	🧭 You've got a Gwanak travel notebook (J)
 601	⏱ Segment start line:
-602	· leave the circle to start the timer
+602, leave the circle to start the timer
 603	(best
 604	sec)
 +	{#}년	{#}

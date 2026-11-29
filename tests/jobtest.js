@@ -1,4 +1,4 @@
-// 새 직업 3종(배달 라이더·캠퍼스 지킴이·자하연 오리) 스모크 테스트
+// 새 직업 3종(배달 라이더, 캠퍼스 지킴이, 자하연 오리) 스모크 테스트
 // 사용: node tests/run.js tests/jobtest.js [출력폴더]
 const {chromium}=require('playwright');
 const URL=process.argv[2]+'?rpg=1&server=off&jobs=all',OUT=process.argv[3]||'.';
@@ -20,8 +20,8 @@ async function pick(p,role){await p.evaluate(()=>{RPG._.rolePicker();});await p.
     const o=J.RD.order;const picked=o&&o.picked;if(o)J.deliver(o.b);
     return {kind:g.P.obj.userData.kind,spd:g.P.spdMul,offers,picked,deliv:J.J.deliv,paid:g.P.pay-p0,dongs:J.J.dongs.length,rank:RPGX.rankName()};});
   ok('라이더: 라이더 외형 + 오토바이 속도',r1.kind==='rider'&&r1.spd===2.2,r1);
-  ok('라이더: 주문 3개 → 픽업 → 배달 완료, 돈·동 번호',r1.offers===3&&r1.picked&&r1.deliv>=1&&r1.paid>0&&r1.dongs>=1,r1);
-  ok('라이더: 신분 칭호',/배달 라이더 · /.test(r1.rank),r1.rank);
+  ok('라이더: 주문 3개 → 픽업 → 배달 완료, 돈, 동 번호',r1.offers===3&&r1.picked&&r1.deliv>=1&&r1.paid>0&&r1.dongs>=1,r1);
+  ok('라이더: 신분 칭호',/배달 라이더, /.test(r1.rank),r1.rank);
   await p.evaluate(()=>__g.closeCard());
 
   // 🔦 지킴이
@@ -38,7 +38,7 @@ async function pick(p,role){await p.evaluate(()=>{RPG._.rolePicker();});await p.
   // 🦆 오리
   await pick(p,'duck');
   const d1=await p.evaluate(()=>{const J=RPGX._jobs;const g=__g;const B=J.DK.babies;return {kind:g.P.obj.userData.kind,scale:g.P.obj.scale.x,babies:B.length,light:!!J.GD.light};});
-  ok('오리: 오리 모델·작은 몸, 아기 오리 5마리, 손전등 꺼짐',d1.kind==='duck'&&d1.scale===0.5&&d1.babies===5&&!d1.light,d1);
+  ok('오리: 오리 모델, 작은 몸, 아기 오리 5마리, 손전등 꺼짐',d1.kind==='duck'&&d1.scale===0.5&&d1.babies===5&&!d1.light,d1);
   const d2=await p.evaluate(()=>{const J=RPGX._jobs;const g=__g;const b=J.DK.babies[0];g.P.x=b.x+2;g.P.z=b.z;g.closeCard();const hit=RPG.interact();
     return {hit,state:b.state};});
   ok('오리: E로 아기 오리 데려가기',d2.hit&&d2.state==='follow',d2);
@@ -52,7 +52,7 @@ async function pick(p,role){await p.evaluate(()=>{RPG._.rolePicker();});await p.
   // 오리 → 학생: 보통 사람 크기로 돌아옴
   await p.evaluate(()=>RPG._.startRole('student'));await p.waitForTimeout(1500);
   const s1=await p.evaluate(()=>({kind:__g.P.obj.userData.kind,scale:__g.P.obj.scale.x,spd:__g.P.spdMul,babies:RPGX._jobs.DK.babies.length}));
-  ok('오리 → 학생 전환: 사람·보통 크기·속도 원래대로·아기 오리 정리',s1.kind==='fresh'&&s1.scale===1&&s1.spd===1&&s1.babies===0,s1);
+  ok('오리 → 학생 전환: 사람, 보통 크기, 속도 원래대로, 아기 오리 정리',s1.kind==='fresh'&&s1.scale===1&&s1.spd===1&&s1.babies===0,s1);
   ok('페이지 오류 없음',errs.length===0,errs.slice(0,4));
 }catch(e){ok('실행',false,String(e).slice(0,300));}finally{await b.close();
   for(const r of results)console.log(r.join(' | '));process.exit(results.some(r=>r[0]==='FAIL')?1:0);}})();

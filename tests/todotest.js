@@ -1,4 +1,4 @@
-// BUG-003 회귀 테스트: 건물에 못 들어가는 역할(고양이·오리)과 야간 직업의 「오늘 할 일」 문구
+// BUG-003 회귀 테스트: 건물에 못 들어가는 역할(고양이, 오리)과 야간 직업의 「오늘 할 일」 문구
 // 사용: node tests/run.js tests/todotest.js [출력폴더]
 const {chromium}=require('playwright');
 const URL=process.argv[2]+'?rpg=1&server=off';

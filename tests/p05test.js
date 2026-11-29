@@ -1,4 +1,4 @@
-// 전설 5집(p05) 스모크 테스트: 팩 읽기, 장소 해석, 전설 끝까지 진행·보상, 이스터에그, 사건 합류
+// 전설 5집(p05) 스모크 테스트: 팩 읽기, 장소 해석, 전설 끝까지 진행, 보상, 이스터에그, 사건 합류
 // 실행: node tests/run.js tests/p05test.js <출력폴더>
 const {chromium}=require('playwright');
 const URL=process.argv[2]||'http://localhost:8765/index.html',OUT=process.argv[3]||'.';
@@ -17,7 +17,7 @@ const miss=await p.evaluate(()=>{const m=[];const L=Legends.L;
 ok('p05 장소 모두 해석',miss.length===0,miss.join(','));
 const items=await p.evaluate(()=>['report1976','oldphoto','notaekwonv','silkthread','catfood','shakey','bellmini'].filter(k=>!Legends.L.items[k]));
 ok('p05 아이템 등록',items.length===0,items.join(','));
-// 각 전설을 단계 수만큼 진행시켜 완료·보상 확인
+// 각 전설을 단계 수만큼 진행시켜 완료, 보상 확인
 const done=await p.evaluate(async()=>{const out={};for(const l of Legends.L.legends.filter(l=>l._pack==='p05')){for(let i=0;i<l.steps.length+1;i++){Legends.fire(l.id);__g.closeCard&&__g.closeCard();await new Promise(r=>setTimeout(r,30));}out[l.id]=!!Legends.S.done[l.id];}return out;});
 ok('p05 전설 모두 완료',Object.values(done).every(Boolean),JSON.stringify(done));
 ok('보상 아이템 지급(샤의 열쇠)',await p.evaluate(()=>RPGX._.W.bag.includes('shakey')||Object.values(RPGX._.W.eq).includes('shakey')));

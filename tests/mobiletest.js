@@ -9,7 +9,7 @@ const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.
 await p.goto(URL,{waitUntil:'commit'});await p.waitForFunction(()=>window.__g,null,{timeout:+(process.env.BOOT_TIMEOUT||240000)});await p.waitForTimeout(800);
 await p.screenshot({path:OUT+'/m_welcome.png'});
 await p.tap('#cacts button');ok('출발하기 탭',await p.evaluate(()=>document.getElementById('card').hidden));
-// 역할 고르기(RPG)·명물 발견(투어) 같은 팝업 카드가 E/행동 버튼을 먼저 가져가므로 닫고 진행
+// 역할 고르기(RPG), 명물 발견(투어) 같은 팝업 카드가 E/행동 버튼을 먼저 가져가므로 닫고 진행
 for(let i=0;i<3;i++){await p.waitForTimeout(300);await p.evaluate(()=>{document.getElementById('card').hidden=true;});}
 ok('터치 모드 켜짐(조이스틱 보임)',await p.evaluate(()=>getComputedStyle(document.getElementById('joy')).display!=='none'));
 // 조이스틱: 위로 밀기

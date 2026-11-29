@@ -1,4 +1,4 @@
-// 도로·보도·횡단보도 스크린샷 (켜기/끄기 비교): node tests/run.js tests/roadshots.js 출력폴더
+// 도로, 보도, 횡단보도 스크린샷 (켜기/끄기 비교): node tests/run.js tests/roadshots.js 출력폴더
 // rd_<이름>.png = roads.js 켬, off_<이름>.png = ?roads=0. ONLY=gate,su 처럼 일부만, NOOFF=1 이면 끈 화면 생략, NOON=1 이면 켠 화면 생략.
 // 켠 화면에서는 NPC가 차도 위에 있는 비율도 잰다(Roads.isRoad, 횡단보도는 제외).
 const {chromium}=require('playwright');const URL=process.argv[2],OUT=process.argv[3]||'.';
@@ -24,7 +24,7 @@ if(!process.env.NOON)await run(URL+(URL.includes('?')?'&':'?')+'server=off','rd'
     for(let k=0;k<12;k++){await new Promise(res=>setTimeout(res,1500));for(const n of g.npcs){if(!n.vis||n.loc||!n.path||!n.path.length)continue;all++;if(R.isCrosswalk(n.x,n.z))cw++;else if(R.isRoad(n.x,n.z,true))on++;if(R.isSidewalk(n.x,n.z))sw++;}}
     return {samples:all,onMajorRoad:on,onCrosswalk:cw,onSidewalk:sw,crossings:R.crossings().length};});
   console.log('npc',JSON.stringify(r));});
-// PERF=1: 휴대폰 크기(390x844)·?gfx=low 에서 그리기 호출 수(renderer.info.render.calls) 켬/끔 비교
+// PERF=1: 휴대폰 크기(390x844), ?gfx=low 에서 그리기 호출 수(renderer.info.render.calls) 켬/끔 비교
 async function perf(q,label){const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});await p.goto(URL+'?server=off&gfx=low'+q,{waitUntil:'commit'});
   await p.waitForFunction(()=>window.__g&&window.ASSETS&&ASSETS.ready&&(!window.Roads||Roads.ready||Roads.off),null,{timeout:240000});await p.keyboard.press('Escape');await p.waitForTimeout(3000);
   const r=await p.evaluate(async()=>{const g=__g,R=g.renderer,o=R.render.bind(R);const xs=[];R.render=(s,c)=>{o(s,c);xs.push(R.info.render.calls);};

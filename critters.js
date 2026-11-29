@@ -1,20 +1,20 @@
-/* 캠퍼스 생물·소품 (critters.js) — 2026-11-29 에셋 스레드
+/* 캠퍼스 생물, 소품 (critters.js) — 2026-11-29 에셋 스레드
    전부 코드 로우폴리(외부 모델 0). assets.js 의 정점색 재질 하나(MAT)를 같이 쓰고, 종마다 InstancedMesh 하나.
    생물
-   - 까치: 잔디밭·건물 앞에서 콩콩 뛰고 쪼다가, 가까이 가면 날아가 다른 곳에 앉는다
+   - 까치: 잔디밭, 건물 앞에서 콩콩 뛰고 쪼다가, 가까이 가면 날아가 다른 곳에 앉는다
    - 물까치: 관악사(기숙사) 쪽 나무 위를 무리 지어 맴돈다. Critters.raid(true) 면 플레이어 머리 위로 급강하(전설 '물까치 공습경보'용)
-   - 청설모: 숲 가장자리·건물 옆에서 짧게 달리고 멈춰 앉아 꼬리를 세운다. 가까이 가면 도망
+   - 청설모: 숲 가장자리, 건물 옆에서 짧게 달리고 멈춰 앉아 꼬리를 세운다. 가까이 가면 도망
    - 자하연 잉어: 수면 바로 아래를 돈다(등만 살짝 보임). 겨울엔 얼음 밑이라 안 보인다.
        밤(22~5시)엔 눈에서 초록 불이 깜박이고, 가까이 가면 꺼진다. 2~4시엔 연못 가장자리에 줄지어 '충전 중'(전설 '자하연 잉어 Mk.II').
        Critters.carpCharge(true|false|null) 로 강제(null=시간대 자동). 충전 중 잉어는 얼음 위에서도 보인다(로봇이니까).
    - 관악산 고라니: 산 쪽 숲 가장자리에서 풀을 뜯는다. 35m 안으로 다가가면 뛰어 달아났다가 한참 뒤 돌아온다(멀리서만 볼 수 있음)
-   소품: window.Props (동아리·식당 스레드가 쓰도록)
+   소품: window.Props (동아리, 식당 스레드가 쓰도록)
    - Props.booth({title,sub,color,items}) → 축제 부스 Group (천막+탁자+간판), Props.banner(text,{color,bg,w}) → 현수막 Group
-   - Props.tray({menu}) → 학식 식판 Group, Props.counter({menus}) → 배식대 Group(밥솥·반찬통·식판 더미·메뉴판), Props.menuBoard(lines) → 입간판
+   - Props.tray({menu}) → 학식 식판 Group, Props.counter({menus}) → 배식대 Group(밥솥, 반찬통, 식판 더미, 메뉴판), Props.menuBoard(lines) → 입간판
    - Props.place(obj,x,z,rotY) → 땅 높이에 맞춰 씬에 붙이고 obj 반환, Props.fair(x,z,list,{dir,gap}) → 부스 한 줄, Props.remove(obj)
    - 식당 앞에는 '오늘의 학식' 입간판을 저절로 세운다(날마다 메뉴가 바뀜).
    API: window.Critters = {stats, carpCharge(v), raid(on), spawnAt(kind,x,z), counts, off}. ?critters=0 이면 끈다.
-   성능: 생물은 카메라 170m 밖이면 갱신을 멈추고 숨긴다. 휴대폰(굵은 포인터)·저사양(코어 4 이하)은 수를 절반으로.
+   성능: 생물은 카메라 170m 밖이면 갱신을 멈추고 숨긴다. 휴대폰(굵은 포인터), 저사양(코어 4 이하)은 수를 절반으로.
 */
 (function(){
 "use strict";
@@ -22,7 +22,7 @@ if(/[?&]critters=0/.test(location.search)){window.Critters={off:true};return;}
 const CR=window.Critters={stats:{},off:false,_force:null,_raid:false};
 let waited=0;
 function go(){const A=window.ASSETS,G=window.__g;if(!A||!A.ready||!A._lib||!G)return setTimeout(go,400);
-  const LMo=window.Landmarks;if(!(LMo&&(LMo.ready||LMo.off))&&waited<8000&&!/[?&]lm=0/.test(location.search)){waited+=400;return setTimeout(go,400);} // 랜드마크 잔디·연못 자리를 쓰려고 잠깐 기다림
+  const LMo=window.Landmarks;if(!(LMo&&(LMo.ready||LMo.off))&&waited<8000&&!/[?&]lm=0/.test(location.search)){waited+=400;return setTimeout(go,400);} // 랜드마크 잔디, 연못 자리를 쓰려고 잠깐 기다림
   try{run(A,G);}catch(e){console.warn("CRITTERS",e);}}
 go();
 function run(A,G){
@@ -40,7 +40,7 @@ const hour=()=>{try{return G.hourOf();}catch(e){return 12;}};
 const season=()=>{const s=document.body.dataset.season;if(s)return s;try{const m=new Date(2026,2,2+G.dayIdx()).getMonth()+1;return m>=3&&m<=5?"spring":m<=8?"summer":m<=11?"autumn":"winter";}catch(e){return "summer";}};
 function imesh(geo,n,mat){const im=new T.InstancedMesh(geo,mat||MAT,Math.max(1,n));im.count=n;im.instanceMatrix.setUsage(T.DynamicDrawUsage);im.frustumCulled=false;im.castShadow=false;for(let i=0;i<n;i++)im.setMatrixAt(i,ZERO);scene.add(im);return im;}
 function setM(im,i,x,y,z,yaw,pitch=0,roll=0,sc=1,sy){E.set(roll,yaw,pitch,"YXZ");Q.setFromEuler(E);M.compose(V.set(x,y,z),Q,S.set(sc,sy==null?sc:sy,sc));im.setMatrixAt(i,M);}
-// 장소 후보: 랜드마크 잔디·광장 + 건물 앞
+// 장소 후보: 랜드마크 잔디, 광장 + 건물 앞
 const LM=n=>{try{const l=window.Landmarks&&Landmarks.get&&Landmarks.get(n);return l?[l.x,l.z]:null;}catch(e){return null;}};
 const cent=a=>a&&a.p?[a.p.reduce((s,p)=>s+p[0],0)/a.p.length,a.p.reduce((s,p)=>s+p[1],0)/a.p.length]:null;
 const SPOT=[LM("chongjang"),LM("budle")||cent(G.BUDLE),LM("acro"),LM("artpark"),LM("park615"),LM("gateplaza"),LM("circle")].filter(Boolean);
@@ -142,7 +142,7 @@ function tick(now){const rdt=Math.min(0.1,(now-last)/1000);last=now;t+=rdt;
       if(charge){const n=carps.length,off=(i-(n-1)/2)*0.7,bx=pond.c[0]+pond.ux*pond.edge,bz=pond.c[1]+pond.uz*pond.edge;x=bx-pond.uz*off-pond.ux*0.45;z=bz+pond.ux*off-pond.uz*0.45;yaw=-Math.atan2(pond.uz,pond.ux);y+=frozen?0.1:0.01+Math.sin(t*3+i)*0.005;}
       else{c.a+=c.w*rdt;c.ph+=rdt;const r=c.r+Math.sin(c.ph*0.3)*0.6;x=pond.c[0]+Math.cos(c.a)*r;z=pond.c[1]+Math.sin(c.a)*r;yaw=-(c.a+(c.w>0?Math.PI/2:-Math.PI/2));y+=Math.sin(c.ph*0.7)*0.025;}
       const wig=charge?0:Math.sin(t*5+c.ph)*0.12;setM(im,c.slot,x,y,z,yaw+wig,0,0,1.35);
-      // 눈: 3초마다 깜박, 플레이어가 6m 안이면 꺼짐(밤)·충전 중이면 계속 켜짐
+      // 눈: 3초마다 깜박, 플레이어가 6m 안이면 꺼짐(밤), 충전 중이면 계속 켜짐
       const on=charge?(Math.sin(t*2+i*0.4)>-0.6):(((t+c.blink)%3)<0.35&&pd>6);
       if(showEyes&&on){const cy=Math.cos(yaw),sy=-Math.sin(yaw);for(const s of [-1,1]){const ex=x+cy*0.35-sy*s*0.095,ez=z+sy*0.35+cy*s*0.095;M.makeTranslation(ex,y+0.05,ez);eyeIM.setMatrixAt(i*2+(s>0?1:0),M);}}
       else{eyeIM.setMatrixAt(i*2,ZERO);eyeIM.setMatrixAt(i*2+1,ZERO);}});
@@ -201,7 +201,7 @@ PR.booth=(o={})=>{const title=o.title||"동아리 부스",sub=o.sub||"",col=o.co
   const r=new T.Mesh(roof,MAT);r.castShadow=true;g.add(r);
   const table=once("boothT"+col,()=>merge([box("#f6f1e4",0,0.74,0.65,2.4,0.04,0.7),box(col,0,0.45,1.0,2.4,0.6,0.01),box(col,-1.2,0.45,0.65,0.01,0.6,0.7),box(col,1.2,0.45,0.65,0.01,0.6,0.7),box("#f6f1e4",0,0.6,1.005,2.38,0.06,0.005)]));
   g.add(new T.Mesh(table,MAT));
-  // 탁자 위 소품: o.items = ["flyer","cup","snack","box","plant"] (없으면 전단·컵·과자)
+  // 탁자 위 소품: o.items = ["flyer","cup","snack","box","plant"] (없으면 전단, 컵, 과자)
   const items=o.items||["flyer","cup","snack"];const IG={flyer:()=>merge([box("#ffffff",0,0.005,0,0.21,0.01,0.3,0,0.2,0),box("#9ad1ff",0.03,0.015,0.02,0.21,0.01,0.3,0,-0.15,0)]),cup:()=>merge([0,1,2].map(i=>cyl("#f3efe6",i*0.09,0.05,0,0.035,0.1))),snack:()=>merge([cyl("#f3efe6",0,0.02,0,0.14,0.04),part(ICO,"#d99a4e",0,0.06,0,0,0,0,0.2,0.07,0.2)]),box:()=>box("#c9a36b",0,0.1,0,0.3,0.2,0.22),plant:()=>merge([cyl("#b5653a",0,0.06,0,0.06,0.12),part(ICO,"#5a8f4e",0,0.18,0,0,0,0,0.16,0.16,0.16)])};
   items.slice(0,5).forEach((k,i)=>{if(!IG[k])return;const m=new T.Mesh(once("bi"+k,IG[k]),MAT);m.position.set(-0.8+i*0.42,0.76,0.62);g.add(m);});
   const tx=textTex("booth|"+title+"|"+sub+col,(c2,w,h)=>{c2.fillStyle="#f6f1e4";c2.fillRect(0,0,w,h);c2.fillStyle=col;c2.fillRect(0,0,w,14);c2.fillRect(0,h-14,w,14);c2.fillStyle="#2b2633";c2.textAlign="center";c2.textBaseline="middle";
@@ -220,7 +220,7 @@ PR.lib=()=>({part,merge,box,cyl,MAT});
 
 /* 식당 앞 '오늘의 학식' 입간판 (날마다 메뉴가 바뀜) */
 const MENU=[["제육볶음","된장찌개","콩나물무침"],["돈까스","크림스프","양배추샐러드"],["카레라이스","미역국","단무지"],["순두부찌개","계란말이","김치"],["비빔밥","북엇국","깍두기"],["치킨마요","유부장국","샐러드"],["짜장면","탕수육","단무지"],["김치볶음밥","어묵국","계란후라이"],["불고기덮밥","시금치된장국","잡채"],["떡볶이","순대","튀김"]];
-const boards=[];{let k=0;for(const d of doorsOf(G.FOODS||[]).slice(0,10)){const x=d.x+d.nx*2.6-d.nz*5.2,z=d.z+d.nz*2.6+d.nx*5.2; /* 벤치(+3)·자판기(-3.2)와 겹치지 않는 쪽 */if(!free(x,z,0.5))continue;boards.push({x,z,rot:Math.atan2(d.nx,d.nz),k:k++,obj:null});}}
+const boards=[];{let k=0;for(const d of doorsOf(G.FOODS||[]).slice(0,10)){const x=d.x+d.nx*2.6-d.nz*5.2,z=d.z+d.nz*2.6+d.nx*5.2; /* 벤치(+3), 자판기(-3.2)와 겹치지 않는 쪽 */if(!free(x,z,0.5))continue;boards.push({x,z,rot:Math.atan2(d.nx,d.nz),k:k++,obj:null});}}
 let menuDay=-1;function menuRefresh(){let day=0;try{day=G.dayIdx();}catch(e){}if(day===menuDay)return;menuDay=day;
   for(const b of boards){if(b.obj)PR.remove(b.obj);const m=MENU[(day*3+b.k*7)%MENU.length];b.obj=PR.place(PR.menuBoard(["A "+m[0],"B "+m[1],"+ "+m[2]]),b.x,b.z,b.rot);b.menu=m;}}
 menuRefresh();setInterval(()=>{try{menuRefresh();

@@ -28,7 +28,7 @@ const bc = last(b, "created"); ok(bc && bc.you.sid === "2023-12345" && bc.you.si
 const bPubSeenByA = last(a, "join"); ok(bPubSeenByA && bPubSeenByA.char.sid === "2023-1****", "masked to others " + (bPubSeenByA && bPubSeenByA.char.sid));
 const c3 = conn(); await msg(c3, { t: "hello" }); await wait(3100);
 await msg(c3, { t: "create", name: "중복학번", pin: "7391", sid: "2023-12345" }); ok(last(c3, "err").code === "sid_taken", "own sid taken");
-// 같은 이름도 입학 가능(학번·꼬리표로 구분)
+// 같은 이름도 입학 가능(학번, 꼬리표로 구분)
 const dd = conn(); await msg(dd, { t: "hello" }); await msg(dd, { t: "names", name: "자하연오리" }); ok(last(dd, "names").ok && last(dd, "names").dup === 1, "names dup ok");
 await msg(dd, { t: "create", name: "자하연오리", pin: "8642" }); const ddc = last(dd, "created");
 ok(ddc && ddc.you.sid !== ac.you.sid && w.byName.get("자하연오리").size === 2 && ddc.you.dup && ddc.you.tag, "duplicate name allowed");
@@ -101,7 +101,7 @@ const bb = w.bossPub(b.st.ch); await msg(b, { t: "hit", id: bb.id, d: 10 }); ok(
 const hp1 = w.bosses.get(b.st.ch).hp; await msg(b, { t: "hit", id: bb.id, d: 40 }); ok(w.bosses.get(b.st.ch).hp === hp1, "hit within 450ms ignored");
 Date.now = realNow;
 
-// 건의함: 접수·개인정보 가리기·도배 제한·내려받기·운영 삭제
+// 건의함: 접수, 개인정보 가리기, 도배 제한, 내려받기, 운영 삭제
 ok(_test.scrub("연락 010-1234-5678 / 2023-12345 / a@b.kr / https://x.y") === "연락 [번호] / [번호] / [메일] / [링크]", "suggest scrub");
 let sg = await w.suggest("ip1", { kind: "joke", text: "공대생이 관악산보다 자주 오르는 산은? 계산", nick: "자하연오리", where: "자하연", role: "student", ref: "x" });
 ok(sg.status === 200 && sg.body.seq === 1 && db["sg:00000001"].kind === "joke" && db["sg:00000001"].nick === "자하연오리" && !("ip" in db["sg:00000001"]), "suggest stored");

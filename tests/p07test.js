@@ -27,7 +27,7 @@ await p.evaluate(()=>{const d=Math.floor(__g.t/1440);__g.t=d*1440+12*60+5;__g.cl
 // 같은 자리의 다른 머무르기 에그(p02 식판 반납)가 먼저 나올 수 있어 기다린다
 for(let i=0;i<30&&!(await p.evaluate(()=>!!Legends.S.eggs.egg_noonline));i++){await p.evaluate(()=>{const d=Math.floor(__g.t/1440);__g.t=d*1440+12*60+5;__g.closeCard&&__g.closeCard();});await p.waitForTimeout(700);}
 ok('머무르기 에그(12시 정각의 줄)',await p.evaluate(()=>!!Legends.S.eggs.egg_noonline));
-ok('배지·칭호 문턱(25개 이상)',await p.evaluate(()=>Object.keys(Legends.S.eggs).length>=25),await p.evaluate(()=>Object.keys(Legends.S.eggs).length+'개'));
+ok('배지, 칭호 문턱(25개 이상)',await p.evaluate(()=>Object.keys(Legends.S.eggs).length>=25),await p.evaluate(()=>Object.keys(Legends.S.eggs).length+'개'));
 await p.screenshot({path:OUT+'/p07.png'});
 ok('에러 없음',errs.length===0,errs.slice(0,5).join(' | '));
 }catch(e){ok('실행',false,e.message);}finally{b&&await b.close();}

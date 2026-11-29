@@ -1,12 +1,12 @@
 /* 관악 여행 (tour.js): 실제 관악캠퍼스를 '여행'하는 재미 요소 모음.
    index.html의 HK 고리(window.RPG 공유 프록시)와 window.__g만 쓴다. 본체 코드는 바꾸지 않는다.
-   참고한 인기 게임 요소(장르·방식만): 위치 기반 수집(포켓스톱처럼 다가가면 찍히는 명소 스탬프), 일본식 스탬프 랠리 코스,
+   참고한 인기 게임 요소(장르, 방식만): 위치 기반 수집(포켓스톱처럼 다가가면 찍히는 명소 스탬프), 일본식 스탬프 랠리 코스,
    도감 수집과 희귀도, 지오게서식 위치 맞히기, 워들식 하루 한 판과 이모지 결과 공유, 듀오링고식 연속 기록,
    사진 찍기 게임의 촬영 미션, 스트라바식 구간 기록과 레이싱 게임의 고스트, 계절 이벤트.
    새로 만든 것: 스탬프 카드 그림을 '내가 도착한 순간의 화면'으로 남기기, 캠퍼스 OX 퀴즈, 학식 순례 코스, 엽서 만들기.
    진행은 브라우저(localStorage)에 남아 다음 판에도 이어진다.
    외부 API: window.Tour = {open, close, photo, geo, S, LM, ROUTES, SEGS, stampNow, setSeason, renderView, LTD, ltdNow, on, note}
-   3차(2026-11-29): 명소 42곳·코스 10개·구간 6개·사진 미션 23개·쪽지 잡학 61장(하루 30장씩)·계절/시간 한정 명소 이벤트 16종·업적 25개. */
+   3차(2026-11-29): 명소 42곳, 코스 10개, 구간 6개, 사진 미션 23개, 쪽지 잡학 61장(하루 30장씩), 계절/시간 한정 명소 이벤트 16종, 업적 25개. */
 (function(){
 "use strict";
 /* ── 렌더러 붙잡기: 본체가 renderer를 내보내지 않아 생성자를 감싼다 ── */
@@ -32,20 +32,20 @@ function load(){try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o&&
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){// 용량이 넘치면 앨범부터 줄인다
   try{S.album=S.album.slice(0,4);localStorage.setItem(KEY,JSON.stringify(S));}catch(_){}}}
 
-/* ───────── 명소 (실제 OSM·캠퍼스맵 위치) ─────────
-   cat: 역사·문화 / 공부 / 자연 / 학식 / 생활 / 숨은 명소. rare 1~3.
+/* ───────── 명소 (실제 OSM, 캠퍼스맵 위치) ─────────
+   cat: 역사, 문화 / 공부 / 자연 / 학식 / 생활 / 숨은 명소. rare 1~3.
    설명과 퀴즈는 널리 알려진 사실만 쓴다. */
 const LM=[
- {id:"gate",name:"정문",cat:"역사·문화",rare:2,at:{gate:1},photo:"__GATE__",
-  d:"관악캠퍼스의 얼굴. 조형물이 '샤'처럼 보여 학생들은 '샤 정문'이라 부른다. 국립서울대학교의 초성 ㄱ·ㅅ·ㄷ을 겹친 모양으로 알려져 있다.",
-  q:["정문 조형물은 ㄱ·ㅅ·ㄷ 세 초성을 겹친 모양으로 알려져 있다.",true,"그래서 위에서 보면 열쇠, 앞에서 보면 '샤'처럼 보인다."]},
+ {id:"gate",name:"정문",cat:"역사, 문화",rare:2,at:{gate:1},photo:"__GATE__",
+  d:"관악캠퍼스의 얼굴. 조형물이 '샤'처럼 보여 학생들은 '샤 정문'이라 부른다. 국립서울대학교의 초성 ㄱ, ㅅ, ㄷ을 겹친 모양으로 알려져 있다.",
+  q:["정문 조형물은 ㄱ, ㅅ, ㄷ 세 초성을 겹친 모양으로 알려져 있다.",true,"그래서 위에서 보면 열쇠, 앞에서 보면 '샤'처럼 보인다."]},
  {id:"station",name:"신림선 관악산역",cat:"생활",rare:1,at:{poi:/^관악산$/},r:22,
   d:"2022년에 개통한 경전철 신림선의 종점. 내리면 정문이 바로 앞이다.",
   q:["2호선 서울대입구역에서 내리면 바로 정문이다.",false,"서울대입구역은 캠퍼스에서 2km 넘게 떨어져 있어 버스를 갈아타야 한다. 정문 바로 앞은 신림선 관악산역."]},
  {id:"admin",name:"행정관",cat:"생활",rare:1,at:{dong:"60"},
   d:"대학 본부가 있는 60동. 학생들은 건물을 이름보다 동 번호로 부른다.",
   q:["관악캠퍼스에서는 '301동', '63동'처럼 건물을 동 번호로 부르는 일이 많다.",true,"캠퍼스 지도와 안내판도 모두 동 번호 기준이다."]},
- {id:"acro",name:"아크로폴리스 광장",cat:"역사·문화",rare:2,at:{c:[57,262]},r:28,
+ {id:"acro",name:"아크로폴리스 광장",cat:"역사, 문화",rare:2,at:{c:[57,262]},r:28,
   d:"행정관, 중앙도서관, 학생회관 사이의 계단 광장. 학생들이 '아크로폴리스'라 부르며 오래도록 모임과 집회, 공연의 무대였다.",
   q:["중앙도서관 앞 계단 광장의 별명은 '아크로폴리스'다.",true,"고대 그리스 도시의 언덕 광장에서 따온 별명이다."]},
  {id:"lib",name:"중앙도서관",cat:"공부",rare:2,at:{dong:"62"},photo:"^중앙도서관",
@@ -60,14 +60,14 @@ const LM=[
  {id:"jahaf",name:"자하연식당",cat:"학식",rare:1,at:{name:/^자하연식당$/},
   d:"자하연 연못 바로 옆 식당. 1층 매점은 이름 없이 지내다 '느티나무 카페' 간판을 달았고, 벨기에식 와플과 커피에 아이스크림을 떨어뜨린 여름 메뉴가 이름났다.",
   q:["자하연식당 매점의 와플은 학생들 사이에서 이름난 간식이었다.",true,"초코 와플 먹을 땐 이를 드러내고 웃지 말라는 농담까지 있었다."]},
- {id:"kyu",name:"규장각",cat:"역사·문화",rare:3,at:{dong:"103"},photo:"규장각",
+ {id:"kyu",name:"규장각",cat:"역사, 문화",rare:3,at:{dong:"103"},photo:"규장각",
   d:"정조가 세운 왕실 도서관 규장각의 책과 기록을 이어받아 지키는 곳. 조선의 국가 기록이 잠들어 있다.",
   q:["규장각에는 승정원일기, 일성록 같은 유네스코 세계기록유산이 보관되어 있다.",true,"조선왕조실록 정족산사고본도 이곳에 있다."]},
  {id:"lawlib",name:"법학도서관",cat:"공부",rare:2,at:{dong:"72"},photo:"법학도서관",
   d:"법대 쪽 도서관. 옛 건물의 정면이 그대로 남아 있어 사진이 잘 나온다."},
- {id:"museum",name:"박물관",cat:"역사·문화",rare:2,at:{dong:"70"},photo:"박물관",
-  d:"70동. 고고·역사·민속 유물을 전시하는 대학 박물관. 정문에서 걸어서 금방이다."},
- {id:"moa",name:"미술관 MoA",cat:"역사·문화",rare:3,at:{dong:"151"},
+ {id:"museum",name:"박물관",cat:"역사, 문화",rare:2,at:{dong:"70"},photo:"박물관",
+  d:"70동. 고고, 역사, 민속 유물을 전시하는 대학 박물관. 정문에서 걸어서 금방이다."},
+ {id:"moa",name:"미술관 MoA",cat:"역사, 문화",rare:3,at:{dong:"151"},
   d:"151동. 건물 한쪽이 공중에 떠 있는 듯한 미술관. 정문 옆이라 지나가다 들르기 좋다.",
   q:["미술관(MoA)은 건축가 렘 콜하스의 설계사무소 OMA가 설계했다.",true,"2006년에 문을 열었다."]},
  {id:"dure",name:"두레문예관",cat:"생활",rare:1,at:{dong:"67"},
@@ -93,13 +93,13 @@ const LM=[
   q:["교내 순환 버스 5511과 5513은 같은 방향으로 캠퍼스를 돈다.",false,"5511은 시계 방향, 5513은 반시계 방향. 잘못 타면 꼭대기 신공학관까지 끌려간다는 전설이 있다."]},
  {id:"f302",name:"302동 식당",cat:"학식",rare:2,at:{poi:/^302동 식당$/},r:18,
   d:"산자락 끝 302동의 식당. 올라오느라 고생한 만큼 맛있다.",
-  q:["서울대입구역과 행정관·제2공학관 사이에는 셔틀이 다닌다.",true,"행정관 앞 잔디밭과 제2공학관으로 가는 셔틀이 있다. 역 이름만 믿고 걸어가면 안 된다."]},
+  q:["서울대입구역과 행정관, 제2공학관 사이에는 셔틀이 다닌다.",true,"행정관 앞 잔디밭과 제2공학관으로 가는 셔틀이 있다. 역 이름만 믿고 걸어가면 안 된다."]},
  {id:"fall",name:"공대폭포",cat:"자연",rare:3,at:{area:"공대폭포"},r:30,
   d:"공대 근처의 작은 물줄기. 아는 사람만 아는 쉼터."},
  {id:"dorm",name:"관악사",cat:"생활",rare:1,at:{dong:"901"},
   d:"캠퍼스 동쪽 산자락의 기숙사 마을. 관악사삼거리에서 셔틀이 선다."},
  {id:"dormf",name:"기숙사식당",cat:"학식",rare:2,at:{poi:/^기숙사식당$/},r:18,
-  d:"관악사 사람들의 아침·저녁을 책임지는 식당."},
+  d:"관악사 사람들의 아침, 저녁을 책임지는 식당."},
  {id:"duref",name:"두레미담",cat:"학식",rare:2,at:{poi:/^두레미담$/},r:18,
   d:"농생대 쪽 75-1동 식당. 메뉴가 조금 특별하다는 소문."},
  {id:"garden",name:"관악산 야외식물원",cat:"자연",rare:2,at:{area:"관악산야외식물원"},
@@ -112,31 +112,31 @@ const LM=[
  {id:"ojak",name:"자하연 오작교 터",cat:"숨은 명소",rare:3,at:{area:"자하연"},r:12,noPoly:true,
   d:"2000년대 초까지 자하연에는 작은 다리 '오작교'가 놓여 있었다. 지금은 사진으로만 남아 중앙도서관이 옛 사진을 보관하고 있다. 2026년 예술주간에는 털실로 오작교를 다시 이어 보는 작품도 열렸다.",
   q:["자하연에는 2000년대 초까지 '오작교'라는 작은 다리가 있었다.",true,"중앙도서관에 1998년에 찍은 오작교 사진이 남아 있다."]},
- {id:"move",name:"인문관 1동",cat:"역사·문화",rare:2,at:{dong:"1"},
+ {id:"move",name:"인문관 1동",cat:"역사, 문화",rare:2,at:{dong:"1"},
   d:"인문대 1동. 관악캠퍼스가 문을 열 때 함께 들어선 오래된 강의동들이 자하연 둘레에 모여 있다.",
   q:["대학 본부와 여러 단과대가 관악캠퍼스로 옮겨 온 것은 1975년이다.",true,"그전에는 동숭동 등 서울 여러 곳에 흩어져 있었다."]},
  /* ── 3차 추가 (2026-11-29): 출처는 각 설명 끝 또는 메모(project/memory/gwanak-tour-module.md) ── */
- {id:"chongjang",name:"총장잔디",cat:"역사·문화",rare:2,at:{c:[-45,160]},r:24,
+ {id:"chongjang",name:"총장잔디",cat:"역사, 문화",rare:2,at:{c:[-45,160]},r:24,
   d:"행정관 앞 가로 89m, 세로 61m 잔디밭. 1975년 캠퍼스와 함께 만들어졌고 학생들은 '총장잔디'라 부른다. 이름의 기원은 아무도 모르지만 잔디를 가로지르는 학생에게 총장이 호루라기를 불었다는 설이 가장 유명하다(대학신문 2012).",
   q:["총장잔디 한가운데 납작한 맨홀은 원래 분수대가 들어설 자리였던 것으로 추정된다.",true,"배관 굵기가 분수에 맞아 그렇게 본다고 2012년 대학신문이 전했다."]},
  {id:"kjgarden",name:"관정관 옥상정원",cat:"공부",rare:2,at:{dong:"62-1"},r:18,
-  d:"2015년 문을 연 관정관(62-1동) 5층의 옥상정원. 평일에만 열고 5~9월은 21시, 10~4월은 19시에 닫는다. 7·8층 열람실과 2·3층 스터디가든은 매일 7시~23시(중앙도서관 이용 안내).",
+  d:"2015년 문을 연 관정관(62-1동) 5층의 옥상정원. 평일에만 열고 5~9월은 21시, 10~4월은 19시에 닫는다. 7, 8층 열람실과 2, 3층 스터디가든은 매일 7시~23시(중앙도서관 이용 안내).",
   q:["관정관 옥상정원은 주말에도 연다.",false,"평일에만 연다. 주말엔 하늘도 쉰다."]},
  {id:"walkroad",name:"걷고 싶은 길",cat:"생활",rare:1,at:{near:[80,-100]},r:22,
-  d:"학생회관에서 경영대로 가는 길 가운데 84동·83동·113동을 지나는 큰길의 별명. 은행·편의점·카페가 있고 밤에도 밝다. 빠른 샛길은 사회대(16동) 뒤 등나무 벤치를 지나 박물관으로 내려간다(대학신문 2011).",
-  q:["'걷고 싶은 길'은 84동·83동·113동을 지나는 큰길의 별명이다.",true,"밤에도 밝고 가게가 많아 붙은 이름이다."]},
- {id:"cals",name:"농생대 200동",cat:"역사·문화",rare:2,at:{dong:"200"},
+  d:"학생회관에서 경영대로 가는 길 가운데 84동, 83동, 113동을 지나는 큰길의 별명. 은행, 편의점, 카페가 있고 밤에도 밝다. 빠른 샛길은 사회대(16동) 뒤 등나무 벤치를 지나 박물관으로 내려간다(대학신문 2011).",
+  q:["'걷고 싶은 길'은 84동, 83동, 113동을 지나는 큰길의 별명이다.",true,"밤에도 밝고 가게가 많아 붙은 이름이다."]},
+ {id:"cals",name:"농생대 200동",cat:"역사, 문화",rare:2,at:{dong:"200"},
   d:"1904년 농상공학교에서 뿌리를 찾는 농생대. 1907년부터 수원에 있다가 2003년 9월 23일 관악으로 왔다. 2026년엔 농학 120년 정원 음악회가 열렸다.",
   q:["농생대는 1975년 관악 이전 때 함께 옮겨 왔다.",false,"농생대는 수원캠퍼스에 있다가 2003년 9월에 관악으로 왔다."]},
  {id:"shortcut",name:"43-1동 뒤 지름길",cat:"숨은 명소",rare:1,at:{dong:"43-1"},
-  d:"윗공대(301·302동)로 걸어 오르는 15분짜리 '알짜 운동 코스'의 입구. 셔틀이면 농생대 앞에서 5분(대학신문 2011).",
+  d:"윗공대(301, 302동)로 걸어 오르는 15분짜리 '알짜 운동 코스'의 입구. 셔틀이면 농생대 앞에서 5분(대학신문 2011).",
   q:["공대는 관악캠퍼스로 가장 먼저 옮겨 온 단과대다.",false,"공대는 1980년 1월에야 이사를 마쳐 관악 종합화의 마지막을 장식했다."]},
- {id:"music",name:"음대 감상실",cat:"역사·문화",rare:2,at:{dong:"55"},
+ {id:"music",name:"음대 감상실",cat:"역사, 문화",rare:2,at:{dong:"55"},
   d:"음대(55동) 도서관 음악 감상실. 2010년 대학신문은 음반 약 1만 5천 장을 단과대 상관없이 빌려 들을 수 있다고 소개했다. 저녁이면 연습실 창마다 다른 악기 소리."},
  {id:"hoam",name:"호암교수회관",cat:"숨은 명소",rare:3,at:{dong:"125"},
   d:"캠퍼스 동남쪽 끝 숲속의 교수회관. 302동에서 출발해 캠퍼스를 거꾸로 도는 '호암경유' 셔틀이 이곳을 지난다(학내교통 안내)."},
  {id:"pungsan",name:"버들골 풍산마당",cat:"생활",rare:2,at:{name:/^버들골 풍산마당$/},r:16,
-  d:"버들골의 야외 무대. 2026년 9월 10일 공대·자연대·농생대 연합축제 BLUEPRINT 폐막 공연이 밤 10시 반까지 이어졌다."},
+  d:"버들골의 야외 무대. 2026년 9월 10일 공대, 자연대, 농생대 연합축제 BLUEPRINT 폐막 공연이 밤 10시 반까지 이어졌다."},
  {id:"space599",name:"스페이스599",cat:"숨은 명소",rare:2,at:{dong:"900"},
   d:"대학원생활관(900동) 지하의 관악사 전시관. 2010년 개관전 「ART IN DIALOGUE」로 문을 열었고 같은 건물엔 273석 공연장도 있다(대학신문 2010)."},
  {id:"valley",name:"관악산 계곡 입구",cat:"자연",rare:2,at:{poi:/^관악산입구 \/ 관악산역$/},r:22,
@@ -145,12 +145,12 @@ const LM=[
  {id:"dulle",name:"둘레길 호암산 스탬프함",cat:"숨은 명소",rare:2,at:{poi:/둘레길 호암산 코스1 스탬프/},r:16,
   d:"서울둘레길 호암산 코스의 진짜 스탬프함. 게임 스탬프와 둘레길 스탬프를 한 번에 찍는 곳."}
 ];
-const CATC={"역사·문화":"#e9776b","공부":"#7f9cff","자연":"#5ec2b0","학식":"#f0b33a","생활":"#c9b6a0","숨은 명소":"#b48cff"};
+const CATC={"역사, 문화":"#e9776b","공부":"#7f9cff","자연":"#5ec2b0","학식":"#f0b33a","생활":"#c9b6a0","숨은 명소":"#b48cff"};
 const RARE=["","★","★★","★★★"];
 
 const ROUTES=[
  {id:"first",name:"처음 온 관악",sub:"정문에서 캠퍼스 한가운데까지",stops:["station","gate","admin","acro","lib","su","jaha"],badge:"첫 관악 산책"},
- {id:"history",name:"역사·문화 코스",sub:"규장각, 박물관, 미술관",stops:["kyu","lawlib","museum","moa","dure","move"],badge:"관악 문화 해설사"},
+ {id:"history",name:"역사, 문화 코스",sub:"규장각, 박물관, 미술관",stops:["kyu","lawlib","museum","moa","dure","move"],badge:"관악 문화 해설사"},
  {id:"hill",name:"공대 언덕 정복",sub:"오르막 끝에 기다리는 것",stops:["enghill","b301","f301","f302","fall"],badge:"공대 언덕 정복자"},
  {id:"food",name:"학식 순례",sub:"캠퍼스의 식당을 한 바퀴",stops:["su","jahaf","duref","f301","f302","dormf"],badge:"학식 순례자"},
  {id:"green",name:"산책과 쉼",sub:"연못, 잔디, 산자락",stops:["jaha","budle","nocheon","garden","stadium"],badge:"관악 산책가"},
@@ -185,13 +185,13 @@ const SNAPS=[
  {id:"crowd",name:"붐비는 캠퍼스",hint:"사람 4명 이상을 40m 안에서 한 화면에",crowd:4},
  {id:"dawn",name:"아무도 없는 새벽",hint:"5~7시 아무 곳에서나",when:h=>h>=5&&h<7},
  {id:"snow",name:"눈 내린 관악",hint:"설정에서 계절을 겨울로",season:"winter"},
- {id:"sakura",name:"중간고사 벚꽃",hint:"봄에 자하연·버들골·중앙도서관 근처에서 (벚꽃은 늘 중간고사 때 핀다)",season:"spring",nearAny:["jaha","budle","lib","nocheon","dorm"]},
+ {id:"sakura",name:"중간고사 벚꽃",hint:"봄에 자하연, 버들골, 중앙도서관 근처에서 (벚꽃은 늘 중간고사 때 핀다)",season:"spring",nearAny:["jaha","budle","lib","nocheon","dorm"]},
  {id:"chongjang",name:"총장잔디 한가운데",hint:"총장잔디에서 60m 안, 잔디를 화면에",lm:"chongjang",dist:60},
  {id:"kjgarden",name:"옥상정원 열린 시간",hint:"평일 8~19시, 관정관을 화면에",lm:"kjgarden",dist:120,when:h=>h>=8&&h<19,weekday:true},
  {id:"rain",name:"비 오는 관악",hint:"비 오는 날 아무 곳에서나",rain:true},
  {id:"gatenight",name:"정문 야경",hint:"21시 이후 정문을 화면에",lm:"gate",dist:150,when:h=>h>=21||h<5},
  {id:"hillnight",name:"윗공대에서 본 밤",hint:"밤(20~4시) 해발 180m 넘는 곳에서",alt:180,when:h=>h>=20||h<4},
- {id:"foliage",name:"단풍 든 관악",hint:"가을, 버들골·식물원·노천강당·자하연 근처에서",realSeason:"autumn",nearAny:["budle","garden","nocheon","jaha"]},
+ {id:"foliage",name:"단풍 든 관악",hint:"가을, 버들골, 식물원, 노천강당, 자하연 근처에서",realSeason:"autumn",nearAny:["budle","garden","nocheon","jaha"]},
  {id:"valley",name:"여름 계곡",hint:"여름, 관악산 계곡 입구에서 80m 안",lm:"valley",dist:80,realSeason:"summer"},
  {id:"lastbus",name:"막차 셔틀",hint:"21~23시 20분, 셔틀을 60m 안에서",bus:true,when:h=>h>=21&&h<23.34},
  {id:"walkroad",name:"가로등 켜진 걷고 싶은 길",hint:"18~21시, 걷고 싶은 길에서 60m 안",lm:"walkroad",dist:60,when:h=>h>=18&&h<21},
@@ -259,14 +259,14 @@ function stampNow(id,silent){const L=lmById(id);if(!L||S.stamps[id])return false
   if(n===1)G.badge("tour1","첫 스탬프");if(n===10)G.badge("tour10","명소 10곳");if(n===LM.length)G.badge("tourall","관악 명소 완전 정복");
   if(L.rare===3)G.post("관악당봇",`누군가 숨은 명소 '${L.name}'을 찾아냈다`);
   checkRoutes();updateQuest();emit("stamp",{id,L,n});return true;}
-/* 다른 모듈용 이벤트: Tour.on("stamp", fn) · Tour.note(html)로 방금 뜬 스탬프 알림에 한 줄 덧붙이기 */
+/* 다른 모듈용 이벤트: Tour.on("stamp", fn), Tour.note(html)로 방금 뜬 스탬프 알림에 한 줄 덧붙이기 */
 const LIS={};function on(ev,fn){(LIS[ev]=LIS[ev]||[]).push(fn);}function emit(ev,x){for(const f of LIS[ev]||[]){try{f(x);}catch(e){console.warn("Tour listener",e);}}}
 function note(html){const el=$("tour-stamp");if(!el||el.hidden)return false;const t=el.querySelector(".ts-txt");if(!t)return false;const s=document.createElement("small");s.className="ts-note";s.innerHTML=html;t.appendChild(s);clearTimeout(stampT);stampT=setTimeout(()=>{el.hidden=true;},8500);return true;}
 let stampT=null;
 function showStamp(L,n){if(!$("card").hidden||GEO.on||ppOpen){setTimeout(()=>showStamp(L,n),700);return;}let el=$("tour-stamp");if(!el){el=document.createElement("button");el.type="button";el.id="tour-stamp";document.body.appendChild(el);}
   const col=CATC[L.cat]||"#e9776b";const st=S.stamps[L.id];
   el.style.setProperty("--ink",col);
-  el.innerHTML=`<span class="ts-seal"><b>${E(L.name)}</b><i>${E(G.dateOf(G.dayIdx()).replace(/ \(.\)/,""))}</i><em>관악 여행</em></span><span class="ts-txt"><small>${E(L.cat)} · ${RARE[L.rare]} · 도감 ${n}/${LM.length}</small><b>스탬프 획득! ${E(L.name)}</b><span>${E(L.d)}</span><u>${L.q?"OX 퀴즈 풀고 보너스 받기 ›":"여행 수첩에서 보기 ›"}</u></span>`;
+  el.innerHTML=`<span class="ts-seal"><b>${E(L.name)}</b><i>${E(G.dateOf(G.dayIdx()).replace(/ \(.\)/,""))}</i><em>관악 여행</em></span><span class="ts-txt"><small>${E(L.cat)}, ${RARE[L.rare]}, 도감 ${n}/${LM.length}</small><b>스탬프 획득! ${E(L.name)}</b><span>${E(L.d)}</span><u>${L.q?"OX 퀴즈 풀고 보너스 받기 ›":"여행 수첩에서 보기 ›"}</u></span>`;
   el.onclick=()=>{el.hidden=true;open("stamps",L.id);};
   el.hidden=false;el.classList.remove("in");void el.offsetWidth;el.classList.add("in");
   clearTimeout(stampT);stampT=setTimeout(()=>{el.hidden=true;},7500);}
@@ -285,7 +285,7 @@ function updateQuest(){const p=P();if(!p||!p.quests)return;const nx=nextStop();
   if(nx&&!tq){const q=POS[nx.id];tq={rpg:true,kind:"tour",type:"tour",lm:nx.id,target:{c:q.c,top:q.top,label:nx.name},title:`여행: ${nx.name}`,from:{name:activeRoute.name},done:false};p.quests.unshift(tq);}
   G.markSide&&G.markSide();}
 function postcard(R){const cv=renderView({w:720,h:450});if(!cv){G.toast(`코스 완주: ${R.name}`);return;}
-  const g=cv.getContext("2d");frameCard(g,720,450,`${R.name} 완주`,R.stops.map(s=>lmById(s).name).join(" · "));
+  const g=cv.getContext("2d");frameCard(g,720,450,`${R.name} 완주`,R.stops.map(s=>lmById(s).name).join(", "));
   const url=jpg(cv,0.82);addAlbum(url,`${R.name} 완주 엽서`);
   G.cardOpen("코스 완주 엽서",R.name,`<figure><img src="${url}" alt="${E(R.name)} 완주 엽서"><figcaption>${E(R.stops.map(s=>lmById(s).name).join(" → "))}</figcaption></figure><p>배지 <b>${E(R.badge)}</b>을 받았어요. 엽서는 여행 수첩 사진첩에 담겼어요.</p>`);
   G.act("사진첩 보기",()=>{G.closeCard();open("photo");},true);G.act("닫기",G.closeCard);}
@@ -358,7 +358,7 @@ function segStep(rdt){const p=P();if(!G.speed&&!SEG.run)return;
     else if(SEG.arm===s&&!p.inside&&!p.riding&&!jump){SEG.arm=null;segStart(s);break;}}}
 function segStart(s){const p=P();SEG.run={s,t:0,acc:0,path:[[+(p.x.toFixed(1)),+(p.z.toFixed(1)),0]],lx:p.x,lz:p.z};
   const best=S.seg[s.id];if(best&&best.path){if(!SEG.gm){SEG.gm=G.person("#9fd3ff");SEG.gm.userData.tourHide=true;SEG.gm.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=0.45;o.material.depthWrite=false;}});const tag=G.makeLabel("내 최고 기록");tag.scale.multiplyScalar(0.35);tag.position.y=2.8;SEG.gm.add(tag);G.scene.add(SEG.gm);}SEG.gm.visible=true;}
-  G.toast(`구간 시작: ${s.name}${best?` · 최고 ${best.t.toFixed(1)}초`:""}`);snd("bell");}
+  G.toast(`구간 시작: ${s.name}${best?`, 최고 ${best.t.toFixed(1)}초`:""}`);snd("bell");}
 function ghostStep(r){const best=S.seg[r.s.id];if(!best||!best.path||!SEG.gm)return;const pth=best.path;let i=0;while(i<pth.length-1&&pth[i+1][2]<r.t)i++;
   const a=pth[i],b=pth[Math.min(pth.length-1,i+1)];const f=b[2]>a[2]?Math.min(1,(r.t-a[2])/(b[2]-a[2])):0;const x=a[0]+(b[0]-a[0])*f,z=a[1]+(b[1]-a[1])*f;
   SEG.gm.position.set(x,G.hAt(x,z),z);SEG.gm.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);}
@@ -368,7 +368,7 @@ function segFinish(){const r=SEG.run;SEG.run=null;if(SEG.gm)SEG.gm.visible=false
   const pb=!prev||t<prev.t;const md=medal(s,t);
   if(pb){S.seg[s.id]={t,path:r.path.filter((_,i)=>i%2===0||i===r.path.length-1).slice(0,500),date:today(),n:(prev&&prev.n||0)+1};}else prev.n=(prev.n||0)+1;
   save();dprog("seg",1);tp(pb?30:10,"구간");snd(pb?"badge":"good");
-  G.toast(`${s.name} ${t.toFixed(1)}초${pb?(prev?` · 신기록! (${(prev.t-t).toFixed(1)}초 단축)`:" · 첫 기록"):` · 최고 ${prev.t.toFixed(1)}초`}${md?" "+md[1]:""}`);
+  G.toast(`${s.name} ${t.toFixed(1)}초${pb?(prev?`, 신기록! (${(prev.t-t).toFixed(1)}초 단축)`:", 첫 기록"):`, 최고 ${prev.t.toFixed(1)}초`}${md?" "+md[1]:""}`);
   if(md&&md[0]==="금")G.badge("seg_gold_"+s.id,s.name+" 금메달");
   G.post("관악당봇",`${s.name} 구간을 ${t.toFixed(1)}초에 달린 사람이 있다`);}
 function segFail(msg){SEG.run=null;if(SEG.gm)SEG.gm.visible=false;segHud();G.toast(msg);}
@@ -380,9 +380,9 @@ function segHud(){let el=$("tour-seg");if(!SEG.run){if(el)el.hidden=true;return;
   el.hidden=false;el.innerHTML=`<small>⏱ ${E(r.s.name)}</small><b>${r.t.toFixed(1)}</b>${delta}<small>도착까지 ${Math.round(distTo(r.s.to))}m</small>`;}
 
 /* ───────── 계절 ───────── */
-const SEASONS={auto:"게임 날짜대로",spring:"봄 · 벚꽃",summer:"여름 · 반딧불",autumn:"가을 · 단풍",winter:"겨울 · 눈"};
+const SEASONS={auto:"게임 날짜대로",spring:"봄, 벚꽃",summer:"여름, 반딧불",autumn:"가을, 단풍",winter:"겨울, 눈"};
 const seasonNow=()=>S.season==="auto"?(()=>{const m=new Date(2026,2,2+G.dayIdx()).getMonth()+1;return m>=3&&m<=5?"spring":m<=8?"summer":m<=11?"autumn":"winter";})():S.season;
-/* 계절 한정 이벤트·사진 미션용 '실제 계절': 수첩에서 계절을 골랐으면 그 계절, 아니면 실제 날짜(legends.js와 같은 기준) */
+/* 계절 한정 이벤트, 사진 미션용 '실제 계절': 수첩에서 계절을 골랐으면 그 계절, 아니면 실제 날짜(legends.js와 같은 기준) */
 const realSeason=()=>{if(S.season&&S.season!=="auto")return S.season;const m=new Date().getMonth()+1;return m>=3&&m<=5?"spring":m>=6&&m<=8?"summer":m>=9&&m<=11?"autumn":"winter";};
 const rainNow=()=>{try{return !!(window.Mind&&Mind.W&&Mind.W.rain);}catch(e){return false;}};
 let PTS=null,ptsKind=null,groundM=null,roofMs=null;const saveCol=new Map();
@@ -430,7 +430,7 @@ addEventListener("keydown",e=>{if(!G||(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.
   else if(e.key==="Escape"){if(PH.on)photo(false);else if(ppOpen)close();if(GEO.on)geoClose();}});
 function placeName(){const p=P();let best=null,bd=1e9;for(const L of LM){const d=distTo(L.id);if(d<bd){bd=d;best=L;}}
   if(best&&bd<160)return best.name+(bd>40?" 근처":"");let nb=null,nd=120;for(const b of G.NAMED){const d=Math.hypot(b.c[0]-p.x,b.c[1]-p.z);if(d<nd){nd=d;nb=b;}}return nb?nb.label+" 근처":"관악캠퍼스";}
-function tpWhere(){const el=$("tp-where");if(!el)return;const p=P();el.textContent=`${placeName()} · ${G.dateOf(G.dayIdx())} ${F(G.t)} · 해발 ${Math.round(G.hAt(p.x,p.z)+G.BASE)}m · ${SEASONS[seasonNow()].split(" · ")[0]}`;}
+function tpWhere(){const el=$("tp-where");if(!el)return;const p=P();el.textContent=`${placeName()}, ${G.dateOf(G.dayIdx())} ${F(G.t)}, 해발 ${Math.round(G.hAt(p.x,p.z)+G.BASE)}m, ${SEASONS[seasonNow()].split(", ")[0]}`;}
 function inFrame(x,y,z,maxD){const cam=G.camera;const v=new THREE.Vector3(x,y,z);const d=v.distanceTo(cam.position);if(maxD&&d>maxD)return false;v.project(cam);return v.z<1&&Math.abs(v.x)<0.7&&Math.abs(v.y)<0.8;}
 function snapCheck(){const h=hour(),p=P(),got=[];const alt=G.hAt(p.x,p.z)+G.BASE;
   for(const m of SNAPS){if(S.snap[m.id])continue;let ok=true;
@@ -450,7 +450,7 @@ function snapCheck(){const h=hour(),p=P(),got=[];const alt=G.hAt(p.x,p.z)+G.BASE
   return got;}
 function shoot(){if(!PH.on)return;const W=960,H=600;const cv=renderView({w:W,h:H,filter:FILTERS[PH.f][1]||undefined});if(!cv){G.toast("이 화면은 찍을 수 없어요");return;}
   const fl=$("tp-flash");if(fl){fl.classList.remove("go");void fl.offsetWidth;fl.classList.add("go");}snd("shutter");
-  const place=placeName();if(PH.frame)frameCard(cv.getContext("2d"),W,H,place,`${G.dateOf(G.dayIdx())} ${F(G.t)} · ${SEASONS[seasonNow()].split(" · ")[0]} · 관악캠퍼스`);
+  const place=placeName();if(PH.frame)frameCard(cv.getContext("2d"),W,H,place,`${G.dateOf(G.dayIdx())} ${F(G.t)}, ${SEASONS[seasonNow()].split(", ")[0]}, 관악캠퍼스`);
   const url=jpg(cv,0.85);const got=snapCheck();dprog("photo",1);if(got.length){dprog("snap",got.length);tp(25*got.length,"사진 미션");snd("badge");}
   addAlbum(url,place);save();
   let el=$("tp-res");if(!el){el=document.createElement("div");el.id="tp-res";el.className="panel";document.body.appendChild(el);}
@@ -487,7 +487,7 @@ function geo(daily){if(GEO.on)return;close();if(PH.on)photo(false);const plan=ge
 function geoClose(){GEO.on=false;const el=$("tour-geo");if(el)el.hidden=true;document.body.classList.remove("tour-geo-on");}
 function geoShot(){const R=GEO.rounds[GEO.i],v=R.vp;const cv=renderView({pos:[v.x,v.y,v.z],yaw:v.yaw+GEO.yawOff,pitch:v.pitch,fov:72,w:880,h:520,clean:true,day:true});return cv?jpg(cv,0.8):"";}
 function geoRound(){const el=$("tour-geo"),R=GEO.rounds[GEO.i];GEO.guess=null;GEO.yawOff=0;GEO.turns=0;
-  el.innerHTML=`<div class="tg-box panel"><div class="tg-head"><b>🧭 관악 게서${GEO.daily?" · 오늘의 문제":""}</b><span>${GEO.i+1} / ${GEO.rounds.length} · ${GEO.score.toLocaleString()}점</span><button type="button" id="tg-x" aria-label="그만하기">✕</button></div>
+  el.innerHTML=`<div class="tg-box panel"><div class="tg-head"><b>🧭 관악 게서${GEO.daily?", 오늘의 문제":""}</b><span>${GEO.i+1} / ${GEO.rounds.length}, ${GEO.score.toLocaleString()}점</span><button type="button" id="tg-x" aria-label="그만하기">✕</button></div>
    <div class="tg-main"><div class="tg-shot"><img id="tg-img" alt="어딘가에서 본 캠퍼스 풍경"><div class="tg-turn"><button type="button" id="tg-l" aria-label="왼쪽으로 둘러보기">◀</button><span id="tg-tn">둘러보기 3번</span><button type="button" id="tg-r" aria-label="오른쪽으로 둘러보기">▶</button></div></div>
    <div class="tg-mapw"><canvas id="tg-map" width="440" height="520" aria-label="관악캠퍼스 지도. 눌러서 위치를 고르세요"></canvas><div class="tg-mz"><button type="button" id="tg-zi" aria-label="지도 확대">＋</button><button type="button" id="tg-zo" aria-label="지도 축소">－</button></div></div></div>
    <div class="tg-foot"><span class="note" id="tg-msg">이 풍경은 캠퍼스 어디일까요? 지도를 눌러 고르세요. 드래그로 지도 이동.</span><button type="button" id="tg-go" class="pri" disabled>여기다!</button></div></div>`;
@@ -524,7 +524,7 @@ const geoEmo=s=>s>=4500?"🎯":s>=3000?"🟩":s>=1500?"🟨":s>=500?"🟧":"🟥
 function geoReveal(){if(!GEO.guess)return;const R=GEO.rounds[GEO.i];const d=Math.hypot(GEO.guess[0]-R.c[0],GEO.guess[1]-R.c[1]);const pts=geoPts(d);GEO.score+=pts;GEO.res.push(pts);GEO.revealed=true;
   GEO.view.cx=(GEO.guess[0]+R.c[0])/2;GEO.view.cz=(GEO.guess[1]+R.c[1])/2;GEO.draw(true);snd(pts>=3000?"good":pts>=1000?"coin":"bad");
   const ph=R.lm?photoFor(R.lm):null;
-  $("tg-msg").innerHTML=`${geoEmo(pts)} <b>${E(R.name)}</b> <small>${E(R.sub)}</small> · ${d<1000?Math.round(d)+"m":(d/1000).toFixed(1)+"km"} 차이 · <b>+${pts.toLocaleString()}점</b>${R.d?`<br><span class="note">${E(R.d)}</span>`:""}`;
+  $("tg-msg").innerHTML=`${geoEmo(pts)} <b>${E(R.name)}</b> <small>${E(R.sub)}</small>, ${d<1000?Math.round(d)+"m":(d/1000).toFixed(1)+"km"} 차이, <b>+${pts.toLocaleString()}점</b>${R.d?`<br><span class="note">${E(R.d)}</span>`:""}`;
   const go=$("tg-go");go.disabled=false;go.textContent=GEO.i<GEO.rounds.length-1?"다음 문제":"결과 보기";go.onclick=()=>{GEO.i++;if(GEO.i<GEO.rounds.length)geoRound();else geoEnd();};
   // 실제 그곳으로 걸어 갈 수 있게
   if(!$("tg-walk")){const w=document.createElement("button");w.type="button";w.id="tg-walk";w.textContent="그곳으로 걸어가기";w.onclick=()=>{const v=R.vp;geoClose();G.walkTo(R.c[0],R.c[1],R.b||null);G.toast(`${R.name}(으)로 걸어가요`);};go.before(w);}}
@@ -535,8 +535,8 @@ function geoEnd(){const el=$("tour-geo");const tot=GEO.score,max=GEO.rounds.leng
   const share=`관악 게서 ${GEO.daily?d:"연습"}\n${GEO.res.map(geoEmo).join("")} ${tot.toLocaleString()}/${max.toLocaleString()}\n#관악오픈월드`;
   const tier=tot>=22000?"관악 내비게이션":tot>=16000?"고학번":tot>=9000?"헌내기":tot>=4000?"새내기":"길 잃은 신입생";
   el.innerHTML=`<div class="tg-box panel tg-end"><div class="tg-head"><b>🧭 관악 게서 결과</b><button type="button" id="tg-x" aria-label="닫기">✕</button></div>
-   <div class="tg-score"><b>${tot.toLocaleString()}</b><span>/ ${max.toLocaleString()}점</span></div><div class="tg-emo">${GEO.res.map(geoEmo).join(" ")}</div><p>칭호: <b>${tier}</b>${GEO.daily?` · 오늘의 문제는 하루 한 번 바뀌어요.`:""}</p>
-   <ol class="tg-list">${GEO.rounds.map((R,i)=>`<li>${geoEmo(GEO.res[i])} ${E(R.name)} <small>${E(R.sub)}</small> · ${GEO.res[i].toLocaleString()}점</li>`).join("")}</ol>
+   <div class="tg-score"><b>${tot.toLocaleString()}</b><span>/ ${max.toLocaleString()}점</span></div><div class="tg-emo">${GEO.res.map(geoEmo).join(" ")}</div><p>칭호: <b>${tier}</b>${GEO.daily?`, 오늘의 문제는 하루 한 번 바뀌어요.`:""}</p>
+   <ol class="tg-list">${GEO.rounds.map((R,i)=>`<li>${geoEmo(GEO.res[i])} ${E(R.name)} <small>${E(R.sub)}</small>, ${GEO.res[i].toLocaleString()}점</li>`).join("")}</ol>
    <pre class="tg-share">${E(share)}</pre><div class="acts"><button type="button" id="tg-cp" class="pri">결과 복사</button><button type="button" id="tg-again">연습 한 판 더</button><button type="button" id="tg-x2">닫기</button></div></div>`;
   $("tg-x").onclick=geoClose;$("tg-x2").onclick=geoClose;$("tg-again").onclick=()=>{geoClose();geo(false);};
   $("tg-cp").onclick=()=>{try{navigator.clipboard.writeText(share).then(()=>G.toast("복사했어요"),()=>G.toast("복사가 막혀 있어요. 글자를 길게 눌러 복사하세요"));}catch(e){G.toast("복사가 막혀 있어요");}};
@@ -554,7 +554,7 @@ const TRIVIA=[
  "자하연엔 2000년대 초까지 '오작교'라는 작은 다리가 있었다.",
  "자하연식당 매점의 벨기에식 와플은 오래된 명물. 초코 와플 먹고 활짝 웃으면 위험.",
  "여름엔 커피에 바닐라 아이스크림을 '퐁당'. 관악식 아포가토.",
- "인문대·사범대 수업이면 낙성대역에서 마을버스 관악02를 타는 게 빠르다는 꿀팁.",
+ "인문대, 사범대 수업이면 낙성대역에서 마을버스 관악02를 타는 게 빠르다는 꿀팁.",
  "신림선 관악산(서울대)역 1번 출구로 나오면 정문이 코앞이다.",
  "교내 순환 정류장에는 번호가 있다. 1번이 정문, 9번 제2공학관, 10번 제1공학관.",
  "행정관 앞 잔디밭(4-1번)에서 서울대입구역 셔틀이 선다.",
@@ -569,7 +569,7 @@ const TRIVIA=[
  "낙성대는 '별이 떨어진 터'. 강감찬 장군 이야기에서 나온 이름이다.",
  "공대 언덕을 걸어서 오르면 다리가 먼저 공학을 배운다.",
  "관악산 자락이라 캠퍼스 안 고도차가 100m를 훌쩍 넘는다. 상태판의 해발을 보자.",
- /* 3차 추가 (2026-11-29) — 대학신문, 서울대 연혁·도서관 안내, 서울시 미디어허브 등 공개 자료 */
+ /* 3차 추가 (2026-11-29) — 대학신문, 서울대 연혁, 도서관 안내, 서울시 미디어허브 등 공개 자료 */
  "행정관 앞 '총장잔디'는 가로 89m, 세로 61m. 1975년 캠퍼스와 함께 만들어졌다.",
  "'총장잔디'라는 이름의 기원은 아무도 모른다. 호루라기 부는 총장 설이 가장 유명하다.",
  "1994년 봄엔 학생들이 총장잔디에서 밤을 새우는 '총야영'을 했다.",
@@ -596,8 +596,8 @@ const TRIVIA=[
  "관악수목원은 1967년 문을 연 한국 최초의 수목원. 2025년 11월 5일, 58년 만에 시민에게 열렸다.",
  "낙성대지구 철쭉동산엔 2025~2026년 철쭉 6만9700주가 심겼다. 원래 폐기물이 쌓이던 땅.",
  "2010년 대학신문 기준, 음대 감상실 음반은 약 1만 5천 장.",
- "84동·83동·113동을 잇는 큰길의 별명은 '걷고 싶은 길'.",
- "윗공대(301·302동) 자리는 한때 과천에 속했을 만큼 멀었다는 이야기가 있다. (대학신문 2011)",
+ "84동, 83동, 113동을 잇는 큰길의 별명은 '걷고 싶은 길'.",
+ "윗공대(301, 302동) 자리는 한때 과천에 속했을 만큼 멀었다는 이야기가 있다. (대학신문 2011)",
  "버들골은 캠퍼스에서 가장 넓은 잔디밭이다.",
  "관악사 명랑운동회 종목: 신발 양궁, 사방피구, 에어봉 릴레이. (2018)",
  "밴드 릴레이 공연 '따이빙 굴비'는 1999년에 시작됐다.",
@@ -624,7 +624,7 @@ function noteStep(now){const p=P();if(p.inside||p.riding)return;const photo=PH.o
       S.lore=S.lore||[];if(!S.lore.includes(nt.i))S.lore.push(nt.i);save();tp(3,"쪽지");snd("coin");
       showNote(nt.i,S.notes[k].length);if(S.lore.length===TRIVIA.length)G.badge("loreall","관악 잡학 박사");dprog("note",1);}}}
 let noteT=null;function showNote(i,n){let el=$("tour-note");if(!el){el=document.createElement("div");el.id="tour-note";el.className="panel";el.setAttribute("aria-live","polite");document.body.appendChild(el);}
-  el.innerHTML=`<small>📜 주운 쪽지 · 오늘 ${n}/${NOTES.length} · 잡학 사전 ${S.lore.length}/${TRIVIA.length}</small><span>${E(TRIVIA[i])}</span>`;el.hidden=false;clearTimeout(noteT);noteT=setTimeout(()=>{el.hidden=true;},6500);}
+  el.innerHTML=`<small>📜 주운 쪽지, 오늘 ${n}/${NOTES.length}, 잡학 사전 ${S.lore.length}/${TRIVIA.length}</small><span>${E(TRIVIA[i])}</span>`;el.hidden=false;clearTimeout(noteT);noteT=setTimeout(()=>{el.hidden=true;},6500);}
 
 /* ───────── 여행자 레벨 (모든 여행 활동이 포인트로 쌓인다) ───────── */
 const TITLES=[[0,"신입 여행자"],[60,"캠퍼스 산책가"],[180,"관악 탐험가"],[360,"캠퍼스 가이드"],[650,"관악 해설사"],[1000,"관악 박사"],[1500,"걸어 다니는 캠퍼스맵"]];
@@ -644,7 +644,7 @@ function flashStep(){const now=performance.now(),p=P();
   if(!FL.next)FL.next=now+(S.first?45000:150000);
   if(FL.cur){const c=FL.cur,left=(c.end-now)/1000;
     if(near(c.id)){FL.cur=null;const bonus=Math.max(10,Math.round(15+left/2));tp(bonus,"깜짝 미션");snd("badge");confetti();
-      const f=FORT[Math.floor(Math.random()*FORT.length)];G.toast(`⚡ 성공! +${bonus}P · 행운 쪽지: ${f}`);S.flash=(S.flash||0)+1;save();if(S.flash>=5)G.badge("flash5","번개 여행자");FL.next=now+180000+Math.random()*120000;flashHud();return;}
+      const f=FORT[Math.floor(Math.random()*FORT.length)];G.toast(`⚡ 성공! +${bonus}P, 행운 쪽지: ${f}`);S.flash=(S.flash||0)+1;save();if(S.flash>=5)G.badge("flash5","번개 여행자");FL.next=now+180000+Math.random()*120000;flashHud();return;}
     if(left<=0||p.riding){FL.cur=null;G.toast(p.riding?"⚡ 깜짝 미션은 걸어서만! 다음 기회에":"⚡ 시간 초과! 다음 기회에");snd("bad");FL.next=now+150000;flashHud();return;}
     flashHud(left);return;}
   if(now<FL.next||flashBusy())return;
@@ -655,28 +655,28 @@ function flashStep(){const now=performance.now(),p=P();
 function flashHud(left){let el=$("tour-flash");if(!FL.cur){if(el)el.hidden=true;return;}
   if(!el){el=document.createElement("div");el.id="tour-flash";el.className="panel";document.body.appendChild(el);}
   el.hidden=false;const pct=Math.max(0,Math.min(100,100*left/FL.cur.secs));
-  el.innerHTML=`<b>⚡ ${E(FL.cur.name)}까지</b><span>${Math.ceil(left)}초 · ${Math.round(distTo(FL.cur.id))}m</span><div class="bar"><i style="width:${pct}%;background:${pct<30?"var(--rose)":"var(--amber)"}"></i></div>`;}
+  el.innerHTML=`<b>⚡ ${E(FL.cur.name)}까지</b><span>${Math.ceil(left)}초, ${Math.round(distTo(FL.cur.id))}m</span><div class="bar"><i style="width:${pct}%;background:${pct<30?"var(--rose)":"var(--amber)"}"></i></div>`;}
 
-/* ───────── 계절·시간 한정 명소 이벤트 (2026-11-29) ─────────
-   명소에 조건(계절·시간·요일·실제 날짜)이 맞을 때 가면 작은 알림이 뜨고 여행 포인트를 준다. per: "season"(계절마다 한 번) | "day"(하루 한 번) | "year".
-   카드(#card)는 쓰지 않고 쪽지 알림 상자만 써서, rpg-world 명물 도감·스탬프 알림과 겹치지 않게 한다(스탬프 알림이 떠 있으면 기다린다). */
+/* ───────── 계절, 시간 한정 명소 이벤트 (2026-11-29) ─────────
+   명소에 조건(계절, 시간, 요일, 실제 날짜)이 맞을 때 가면 작은 알림이 뜨고 여행 포인트를 준다. per: "season"(계절마다 한 번) | "day"(하루 한 번) | "year".
+   카드(#card)는 쓰지 않고 쪽지 알림 상자만 써서, rpg-world 명물 도감, 스탬프 알림과 겹치지 않게 한다(스탬프 알림이 떠 있으면 기다린다). */
 const LTD=[
- {id:"sakura",lm:"jaha",season:"spring",per:"season",ico:"🌸",t:"봄 한정 · 자하연 꽃비",d:"자하연 둘레 벚꽃이 바람에 흩날린다. 벚꽃은 늘 중간고사 한가운데 핀다는 게 관악의 법칙.",tp:20},
- {id:"azalea",lm:"nakseong",season:"spring",per:"season",ico:"🌺",t:"봄 한정 · 낙성대 철쭉동산",d:"낙성대지구 산자락에 2025~2026년 심은 철쭉 6만9700주가 핀다. 쓰레기 더미였던 땅이 꽃동산이 됐다.",tp:20},
- {id:"valley",lm:"valley",season:"summer",h:[10,17],per:"season",ico:"💦",t:"여름 한정 · 계곡 물놀이장",d:"관악산공원 계곡 옆에 어린이 물놀이장이 열리는 계절(2024년엔 7/20~8/25 무료). 어른은 계곡물에 발을 담근다.",tp:20},
- {id:"falls",lm:"fall",season:"summer",per:"season",ico:"🌊",t:"여름 한정 · 장마 뒤 공대폭포",d:"비가 많이 온 뒤면 공대 근처 물줄기 소리가 커진다. 아는 사람만 아는 피서지.",tp:15},
- {id:"foliage",lm:"garden",season:"autumn",per:"season",ico:"🍁",t:"가을 한정 · 단풍 든 식물원",d:"관악산 야외식물원이 붉고 노랗게 물든다. 관악산 남쪽 관악수목원도 2025년 가을, 58년 만에 시민에게 열렸다.",tp:20},
- {id:"lumines",lm:"pungsan",season:"autumn",h:[18,23],per:"season",ico:"✨",t:"가을밤 한정 · 버들골 무대",d:"2026년 가을, 개교 80주년 축제 'LUMINES: Prologue'와 연합축제 BLUEPRINT 폐막 공연이 이 잔디를 밝혔다.",tp:20},
- {id:"snowgate",lm:"gate",season:"winter",per:"season",ico:"❄️",t:"겨울 한정 · 눈 덮인 정문",d:"은회색 정문 위에 눈이 쌓인다. 1978년 처음 섰을 땐 황토색이었다.",tp:20},
- {id:"snowhill",lm:"enghill",season:"winter",per:"season",ico:"⛄",t:"겨울 한정 · 공대 언덕 눈길",d:"눈 오는 날의 공대 언덕은 걸어서 오르는 것만으로 모험이다. 셔틀이 멈추면 다들 펭귄 걸음.",tp:15},
- {id:"kjopen",lm:"kjgarden",h:[8,19],weekday:true,per:"day",ico:"🌿",t:"지금만 · 옥상정원 문 열림",d:"평일 낮, 관정관 5층 옥상정원이 열려 있다. 열람실에서 한 층 내려가 하늘 보기.",tp:8},
- {id:"lib3a",lm:"lib",h:[0,5],per:"day",ico:"📚",t:"새벽 한정 · 3A열람실의 불빛",d:"새벽에도 꺼지지 않는 본관 3A열람실. 옛 고시생들은 '중도 3열로 가라'고 했다.",tp:10},
- {id:"stars",lm:"obs",h:[21,4],per:"day",ico:"🔭",t:"밤 한정 · 천문대의 별",d:"산자락 천문대 위로 별이 뜬다. 캠퍼스 불빛이 적은 쪽이라 별이 잘 보인다.",tp:10},
- {id:"sunrise",lm:"jaun",h:[5,7.5],per:"day",ico:"🌅",t:"새벽 한정 · 자운암 해돋이",d:"자운암에서 내려다보는 캠퍼스 위로 해가 뜬다. 부지런한 여행자에게만.",tp:12},
- {id:"lastbus",lm:"admin",h:[22.8,23.3],per:"day",ico:"🚌",t:"밤 한정 · 23시 10분 막차",d:"행정관 앞, 학기 중 야간 도서관 셔틀 막차가 떠나는 시각. 다들 뛰어온다.",tp:10},
- {id:"nocheon",lm:"nocheon",h:[18,21],weekend:true,per:"day",ico:"🎭",t:"주말 저녁 · 노천강당",d:"산자락을 깎은 계단식 야외 강당에 노을이 내려앉는다. 주말 저녁엔 누군가 꼭 노래를 부른다.",tp:10},
- {id:"anniv",lm:"gate",real:{m:10,d:15},per:"year",ico:"🎂",t:"10월 15일 한정 · 개교기념일",d:"1946년 10월 15일 서울대가 문을 열었다. 2026년은 80번째 생일.",tp:30},
- {id:"chongnight",lm:"chongjang",h:[0,4],per:"day",ico:"🌙",t:"새벽 한정 · 총장잔디의 맨홀",d:"새벽 총장잔디 한가운데 납작한 맨홀. 분수대가 될 뻔했던 자리에 이슬이 맺힌다.",tp:10}
+ {id:"sakura",lm:"jaha",season:"spring",per:"season",ico:"🌸",t:"봄 한정, 자하연 꽃비",d:"자하연 둘레 벚꽃이 바람에 흩날린다. 벚꽃은 늘 중간고사 한가운데 핀다는 게 관악의 법칙.",tp:20},
+ {id:"azalea",lm:"nakseong",season:"spring",per:"season",ico:"🌺",t:"봄 한정, 낙성대 철쭉동산",d:"낙성대지구 산자락에 2025~2026년 심은 철쭉 6만9700주가 핀다. 쓰레기 더미였던 땅이 꽃동산이 됐다.",tp:20},
+ {id:"valley",lm:"valley",season:"summer",h:[10,17],per:"season",ico:"💦",t:"여름 한정, 계곡 물놀이장",d:"관악산공원 계곡 옆에 어린이 물놀이장이 열리는 계절(2024년엔 7/20~8/25 무료). 어른은 계곡물에 발을 담근다.",tp:20},
+ {id:"falls",lm:"fall",season:"summer",per:"season",ico:"🌊",t:"여름 한정, 장마 뒤 공대폭포",d:"비가 많이 온 뒤면 공대 근처 물줄기 소리가 커진다. 아는 사람만 아는 피서지.",tp:15},
+ {id:"foliage",lm:"garden",season:"autumn",per:"season",ico:"🍁",t:"가을 한정, 단풍 든 식물원",d:"관악산 야외식물원이 붉고 노랗게 물든다. 관악산 남쪽 관악수목원도 2025년 가을, 58년 만에 시민에게 열렸다.",tp:20},
+ {id:"lumines",lm:"pungsan",season:"autumn",h:[18,23],per:"season",ico:"✨",t:"가을밤 한정, 버들골 무대",d:"2026년 가을, 개교 80주년 축제 'LUMINES: Prologue'와 연합축제 BLUEPRINT 폐막 공연이 이 잔디를 밝혔다.",tp:20},
+ {id:"snowgate",lm:"gate",season:"winter",per:"season",ico:"❄️",t:"겨울 한정, 눈 덮인 정문",d:"은회색 정문 위에 눈이 쌓인다. 1978년 처음 섰을 땐 황토색이었다.",tp:20},
+ {id:"snowhill",lm:"enghill",season:"winter",per:"season",ico:"⛄",t:"겨울 한정, 공대 언덕 눈길",d:"눈 오는 날의 공대 언덕은 걸어서 오르는 것만으로 모험이다. 셔틀이 멈추면 다들 펭귄 걸음.",tp:15},
+ {id:"kjopen",lm:"kjgarden",h:[8,19],weekday:true,per:"day",ico:"🌿",t:"지금만, 옥상정원 문 열림",d:"평일 낮, 관정관 5층 옥상정원이 열려 있다. 열람실에서 한 층 내려가 하늘 보기.",tp:8},
+ {id:"lib3a",lm:"lib",h:[0,5],per:"day",ico:"📚",t:"새벽 한정, 3A열람실의 불빛",d:"새벽에도 꺼지지 않는 본관 3A열람실. 옛 고시생들은 '중도 3열로 가라'고 했다.",tp:10},
+ {id:"stars",lm:"obs",h:[21,4],per:"day",ico:"🔭",t:"밤 한정, 천문대의 별",d:"산자락 천문대 위로 별이 뜬다. 캠퍼스 불빛이 적은 쪽이라 별이 잘 보인다.",tp:10},
+ {id:"sunrise",lm:"jaun",h:[5,7.5],per:"day",ico:"🌅",t:"새벽 한정, 자운암 해돋이",d:"자운암에서 내려다보는 캠퍼스 위로 해가 뜬다. 부지런한 여행자에게만.",tp:12},
+ {id:"lastbus",lm:"admin",h:[22.8,23.3],per:"day",ico:"🚌",t:"밤 한정, 23시 10분 막차",d:"행정관 앞, 학기 중 야간 도서관 셔틀 막차가 떠나는 시각. 다들 뛰어온다.",tp:10},
+ {id:"nocheon",lm:"nocheon",h:[18,21],weekend:true,per:"day",ico:"🎭",t:"주말 저녁, 노천강당",d:"산자락을 깎은 계단식 야외 강당에 노을이 내려앉는다. 주말 저녁엔 누군가 꼭 노래를 부른다.",tp:10},
+ {id:"anniv",lm:"gate",real:{m:10,d:15},per:"year",ico:"🎂",t:"10월 15일 한정, 개교기념일",d:"1946년 10월 15일 서울대가 문을 열었다. 2026년은 80번째 생일.",tp:30},
+ {id:"chongnight",lm:"chongjang",h:[0,4],per:"day",ico:"🌙",t:"새벽 한정, 총장잔디의 맨홀",d:"새벽 총장잔디 한가운데 납작한 맨홀. 분수대가 될 뻔했던 자리에 이슬이 맺힌다.",tp:10}
 ];
 const inHr=(h,[a,b])=>a<=b?(h>=a&&h<b):(h>=a||h<b);
 function ltdOK(e){const h=hour();if(e.season&&realSeason()!==e.season)return false;if(e.h&&!inHr(h,e.h))return false;
@@ -696,11 +696,11 @@ function ltdStep(now){if(now-ltdT<700)return;ltdT=now;const p=P();if(p.riding||G
     ltdWait=e;break;}}
 let ltdHideT=null;
 function showLtd(e){let el=$("tour-note");if(!el){el=document.createElement("div");el.id="tour-note";el.className="panel";el.setAttribute("aria-live","polite");document.body.appendChild(el);}
-  el.innerHTML=`<small>⏳ 한정 명소 · ${E(lmById(e.lm).name)} · +${e.tp}P · 모은 한정 ${Object.keys(S.ltdLog||{}).length}/${LTD.length}</small><span><b>${e.ico} ${E(e.t)}</b><br>${E(e.d)}</span>`;
+  el.innerHTML=`<small>⏳ 한정 명소, ${E(lmById(e.lm).name)}, +${e.tp}P, 모은 한정 ${Object.keys(S.ltdLog||{}).length}/${LTD.length}</small><span><b>${e.ico} ${E(e.t)}</b><br>${E(e.d)}</span>`;
   el.hidden=false;clearTimeout(noteT);clearTimeout(ltdHideT);ltdHideT=setTimeout(()=>{el.hidden=true;},8000);if(ppOpen)render();}
 function ltdNow(){return LTD.filter(e=>POS[e.lm]&&ltdOK(e)&&!ltdGot(e));}
 
-/* ───────── 오늘의 보물 (뜨거워요·차가워요 탐지기) ───────── */
+/* ───────── 오늘의 보물 (뜨거워요, 차가워요 탐지기) ───────── */
 const LOOT=["잃어버린 학생증","'샤' 열쇠고리","누군가의 USB (기말 과제)","고양이 간식 한 봉지","옛날 축제 팔찌","학식 식권 한 장","손때 묻은 전공 책","관악산 도토리"];
 let TR=null;// {x,z,loot,near:[건물 이름],found}
 function treasurePlan(){const r=rng(hashS("treasure"+today()));const pool=G.NAMED.filter(b=>b.inCampus&&b.dong&&Math.hypot(b.c[0]-0,b.c[1]-300)<900);
@@ -715,7 +715,7 @@ function trStep(rdt){if(!TR||TR.found||!TRD.on)return trHud();const p=P();const 
   trHud(d);}
 function trHud(d){let el=$("tour-tr");if(!TRD.on||!TR||TR.found){if(el)el.hidden=true;return;}if(!el){el=document.createElement("button");el.type="button";el.id="tour-tr";el.className="panel";el.onclick=()=>{TRD.on=false;trHud();};document.body.appendChild(el);}
   const band=d===undefined?"":d<20?"바로 근처!":d<60?"아주 가까움":d<150?"가까움":d<350?"조금 멂":"멂";
-  el.hidden=false;el.innerHTML=`<small>🧭 보물 탐지기 · ${E(TR.loot)}</small><b>${E(TRD.msg||"걸어 보세요")}</b><small>${band} · 눌러서 끄기</small>`;}
+  el.hidden=false;el.innerHTML=`<small>🧭 보물 탐지기, ${E(TR.loot)}</small><b>${E(TRD.msg||"걸어 보세요")}</b><small>${band}, 눌러서 끄기</small>`;}
 function treasureOn(){if(!TR){G.toast("오늘은 보물이 없어요");return;}if(TR.found){G.toast("오늘 보물은 이미 찾았어요");return;}TRD.on=true;TRD.last=null;TRD.msg="";close();G.toast(`탐지기 켬: ${TR.b.label.replace(/^\d+(-\d+)?동 /,"")}에서 멀지 않은 길가`);}
 
 /* ───────── 여행 수첩 (패널) ───────── */
@@ -744,39 +744,39 @@ function render(){const el=$("tour-pp");if(!el)return;const n=Object.keys(S.stam
 function tabToday(){const st=dstate();const L=lmById(DAILY.lm);const q=POS[DAILY.lm];const gb=S.geo.best[today()];
   const ms=DAILY.list.map(m=>{const v=Math.min(st.p[m.k]||0,m.n);return `<li class="${v>=m.n?"ok":""}"><span>${v>=m.n?"✅":"⬜"} ${E(m.t)}</span><small>${v}/${m.n}</small></li>`;}).join("");
   const nx=nextStop();
-  return `<section><h3>오늘의 관악 <small>${E(today())} · 매일 바뀜</small></h3><ul class="pp-ms">${ms}</ul><p class="note">${st.done?`오늘 완료! 연속 ${streakNow()}일째 여행 중이에요.`:"셋 다 하면 연속 기록이 하루 늘어요. 하루 건너뛰면 다시 1일부터."}</p></section>
-  ${L?`<section class="pp-today"><h3>오늘의 명소</h3><button type="button" class="pp-card big" data-lm="${L.id}" style="--c:${CATC[L.cat]}">${thumb(L)}<span><small>${E(L.cat)} · ${RARE[L.rare]}</small><b>${E(L.name)}</b><span>${E(L.d)}</span></span></button><div class="acts"><button type="button" data-walk="${L.id}" class="pri">여기로 걷기 · ${Math.round(distTo(L.id))}m</button></div></section>`:""}
-  ${TR?`<section><h3>오늘의 보물</h3><p>${TR.found?`찾았어요! <b>${E(TR.loot)}</b>`:`캠퍼스 길가 어딘가에 <b>${E(TR.loot)}</b>이(가) 떨어져 있어요. 힌트: ${E(TR.b.dong.split("-")[0].length>=3?TR.b.dong[0]+"00번대":"두 자리 번호")} 동 근처. 탐지기를 켜고 걸으면 뜨거워요·차가워요로 알려 줘요.`}</p>${TR.found?"":`<div class="acts"><button type="button" id="pp-tr" class="pri">${TRD.on?"탐지 중":"탐지기 켜기"}</button></div>`}</section>`:""}
+  return `<section><h3>오늘의 관악 <small>${E(today())}, 매일 바뀜</small></h3><ul class="pp-ms">${ms}</ul><p class="note">${st.done?`오늘 완료! 연속 ${streakNow()}일째 여행 중이에요.`:"셋 다 하면 연속 기록이 하루 늘어요. 하루 건너뛰면 다시 1일부터."}</p></section>
+  ${L?`<section class="pp-today"><h3>오늘의 명소</h3><button type="button" class="pp-card big" data-lm="${L.id}" style="--c:${CATC[L.cat]}">${thumb(L)}<span><small>${E(L.cat)}, ${RARE[L.rare]}</small><b>${E(L.name)}</b><span>${E(L.d)}</span></span></button><div class="acts"><button type="button" data-walk="${L.id}" class="pri">여기로 걷기, ${Math.round(distTo(L.id))}m</button></div></section>`:""}
+  ${TR?`<section><h3>오늘의 보물</h3><p>${TR.found?`찾았어요! <b>${E(TR.loot)}</b>`:`캠퍼스 길가 어딘가에 <b>${E(TR.loot)}</b>이(가) 떨어져 있어요. 힌트: ${E(TR.b.dong.split("-")[0].length>=3?TR.b.dong[0]+"00번대":"두 자리 번호")} 동 근처. 탐지기를 켜고 걸으면 뜨거워요, 차가워요로 알려 줘요.`}</p>${TR.found?"":`<div class="acts"><button type="button" id="pp-tr" class="pri">${TRD.on?"탐지 중":"탐지기 켜기"}</button></div>`}</section>`:""}
   <section><h3>오늘의 게서</h3><p>${gb?`오늘 기록 ${gb.s.toLocaleString()}점 ${gb.e}`:"매일 같은 다섯 문제. 캠퍼스 풍경을 보고 지도에서 위치를 맞혀요."}</p><div class="acts"><button type="button" id="pp-geo-d" class="pri">${gb?"다시 도전":"오늘의 문제 풀기"}</button><button type="button" id="pp-photo">📷 사진 모드 (P)</button></div></section>
-  ${(()=>{const L2=ltdNow().map(e=>({e,d:distTo(e.lm)})).sort((a,b)=>a.d-b.d).slice(0,4);return L2.length?`<section><h3>지금만 열린 한정 명소 <small>계절·시간 한정 · ${Object.keys(S.ltdLog||{}).length}/${LTD.length}</small></h3><ul class="pp-ms">${L2.map(x=>`<li><span>${x.e.ico} ${E(x.e.t)}</span><small><button type="button" data-walk="${x.e.lm}">${E(lmById(x.e.lm).name)} · ${Math.round(x.d)}m</button></small></li>`).join("")}</ul></section>`:"";})()}
-  ${nx?`<section><h3>진행 중인 코스</h3><p>${E(activeRoute.name)} · 다음 <b>${E(nx.name)}</b> (${Math.round(distTo(nx.id))}m). 노란 화살표와 빛기둥을 따라가세요.</p></section>`:""}
+  ${(()=>{const L2=ltdNow().map(e=>({e,d:distTo(e.lm)})).sort((a,b)=>a.d-b.d).slice(0,4);return L2.length?`<section><h3>지금만 열린 한정 명소 <small>계절, 시간 한정, ${Object.keys(S.ltdLog||{}).length}/${LTD.length}</small></h3><ul class="pp-ms">${L2.map(x=>`<li><span>${x.e.ico} ${E(x.e.t)}</span><small><button type="button" data-walk="${x.e.lm}">${E(lmById(x.e.lm).name)}, ${Math.round(x.d)}m</button></small></li>`).join("")}</ul></section>`:"";})()}
+  ${nx?`<section><h3>진행 중인 코스</h3><p>${E(activeRoute.name)}, 다음 <b>${E(nx.name)}</b> (${Math.round(distTo(nx.id))}m). 노란 화살표와 빛기둥을 따라가세요.</p></section>`:""}
   ${S.first?`<p class="note">명소 근처에 가면 빛기둥이 보이고, 가까이 가면 스탬프가 자동으로 찍혀요. 진행은 이 브라우저에 저장돼 다음 판에도 이어집니다. 단축키: J 수첩, P 사진.</p>`:""}`;}
 function thumb(L){const st=S.stamps[L.id],ph=photoFor(L);if(st&&st.img)return `<img src="${st.img}" alt="">`;if(st&&ph)return `<img src="${E(ph.file)}" alt="">`;return `<i class="pp-q">${st?"📮":"?"}</i>`;}
 function tabStamps(){const cats=[...new Set(LM.map(l=>l.cat))];const n=Object.keys(S.stamps).length;
-  return `<p class="note">모은 명소 ${n}/${LM.length}. 카드 그림은 내가 도착한 순간의 화면이에요. 아직 못 간 곳은 물음표.</p>`+cats.map(c=>`<h3 style="color:${CATC[c]}">${E(c)}</h3><div class="pp-grid">${LM.filter(l=>l.cat===c).map(L=>{const st=S.stamps[L.id];return `<button type="button" class="pp-card ${st?"got":""}" data-lm="${L.id}" style="--c:${CATC[L.cat]}">${thumb(L)}<span><b>${st?E(L.name):"???"}</b><small>${RARE[L.rare]}${st?"":" · "+Math.round(distTo(L.id))+"m"}${L.q&&st&&S.quiz[L.id]===undefined?" · 퀴즈":""}</small></span></button>`;}).join("")}</div>`).join("");}
+  return `<p class="note">모은 명소 ${n}/${LM.length}. 카드 그림은 내가 도착한 순간의 화면이에요. 아직 못 간 곳은 물음표.</p>`+cats.map(c=>`<h3 style="color:${CATC[c]}">${E(c)}</h3><div class="pp-grid">${LM.filter(l=>l.cat===c).map(L=>{const st=S.stamps[L.id];return `<button type="button" class="pp-card ${st?"got":""}" data-lm="${L.id}" style="--c:${CATC[L.cat]}">${thumb(L)}<span><b>${st?E(L.name):"???"}</b><small>${RARE[L.rare]}${st?"":", "+Math.round(distTo(L.id))+"m"}${L.q&&st&&S.quiz[L.id]===undefined?", 퀴즈":""}</small></span></button>`;}).join("")}</div>`).join("");}
 function tabDetail(id){const L=lmById(id),st=S.stamps[id],ph=photoFor(L);const qa=S.quiz[id];
   const quiz=L.q?(st?(qa===undefined?`<div class="pp-quiz"><b>OX 퀴즈</b><p>${E(L.q[0])}</p><div class="acts"><button type="button" data-quiz="${id}" data-v="1">⭕ 맞다</button><button type="button" data-quiz="${id}" data-v="0">❌ 아니다</button></div></div>`:`<div class="pp-quiz ${qa?"ok":"no"}"><b>${qa?"정답!":"아쉬워요"}</b> ${E(L.q[0])} → ${L.q[1]?"⭕":"❌"}<p class="note">${E(L.q[2])}</p></div>`):`<p class="note">스탬프를 찍으면 OX 퀴즈가 열려요.</p>`):"";
   return `<button type="button" id="pp-back" class="pp-back">‹ 도감</button><div class="pp-det" style="--c:${CATC[L.cat]}">
-   ${st&&st.img?`<figure><img src="${st.img}" alt="${E(L.name)}에 도착한 순간"><figcaption>내가 도착한 순간 · ${E(st.date)}${st.season?" · "+E(SEASONS[st.season].split(" · ")[0]):""}</figcaption></figure>`:""}
-   ${ph&&st?`<figure><img src="${E(ph.file)}" alt="${E(ph.alt)}"><figcaption>${E(ph.title)} · ${E(ph.artist)} · ${E(ph.lic)} · 위키미디어 공용</figcaption></figure>`:""}
-   <small>${E(L.cat)} · ${RARE[L.rare]}</small><h3>${st?E(L.name):"??? (아직 못 가 본 곳)"}</h3><p>${st?E(L.d):"가까이 가면 정체가 드러나요. 빛기둥을 찾아보세요."}</p>${quiz}
-   <div class="acts"><button type="button" data-walk="${id}" class="pri">여기로 걷기 · ${Math.round(distTo(id))}m</button></div>
-   <p class="note">${ROUTES.filter(r=>r.stops.includes(id)).map(r=>"코스: "+E(r.name)).join(" · ")}</p></div>`;}
+   ${st&&st.img?`<figure><img src="${st.img}" alt="${E(L.name)}에 도착한 순간"><figcaption>내가 도착한 순간, ${E(st.date)}${st.season?", "+E(SEASONS[st.season].split(", ")[0]):""}</figcaption></figure>`:""}
+   ${ph&&st?`<figure><img src="${E(ph.file)}" alt="${E(ph.alt)}"><figcaption>${E(ph.title)}, ${E(ph.artist)}, ${E(ph.lic)}, 위키미디어 공용</figcaption></figure>`:""}
+   <small>${E(L.cat)}, ${RARE[L.rare]}</small><h3>${st?E(L.name):"??? (아직 못 가 본 곳)"}</h3><p>${st?E(L.d):"가까이 가면 정체가 드러나요. 빛기둥을 찾아보세요."}</p>${quiz}
+   <div class="acts"><button type="button" data-walk="${id}" class="pri">여기로 걷기, ${Math.round(distTo(id))}m</button></div>
+   <p class="note">${ROUTES.filter(r=>r.stops.includes(id)).map(r=>"코스: "+E(r.name)).join(", ")}</p></div>`;}
 function answer(id,v){const L=lmById(id);if(!L||!L.q||S.quiz[id]!==undefined)return;const ok=v===L.q[1];S.quiz[id]=ok;save();
   if(ok){dprog("quiz",1);tp(15,"퀴즈");snd("good");const p=P();p.rep=(p.rep||0)+1;G.toast("정답! 인맥 +1");if(Object.values(S.quiz).filter(Boolean).length>=8)G.badge("quiz8","관악 상식왕");}else{snd("bad");G.toast("아쉬워요. 해설을 읽어 보세요");}
   render();}
 function tabRoutes(){return `<p class="note">스탬프 랠리 코스. 코스를 고르면 다음 명소로 노란 화살표가 안내해요. 순서는 자유.</p>`+ROUTES.map(R=>{const k=routeProg(R),done=S.routes[R.id]&&S.routes[R.id].done,act=activeRoute&&activeRoute.id===R.id;
-  return `<div class="pp-route ${done?"done":""}"><div class="row"><b>${done?"🏅 ":""}${E(R.name)}</b><small>${k}/${R.stops.length}</small></div><div class="note">${E(R.sub)} · 완주 배지 '${E(R.badge)}'</div><div class="bar"><i style="width:${100*k/R.stops.length}%"></i></div>
+  return `<div class="pp-route ${done?"done":""}"><div class="row"><b>${done?"🏅 ":""}${E(R.name)}</b><small>${k}/${R.stops.length}</small></div><div class="note">${E(R.sub)}, 완주 배지 '${E(R.badge)}'</div><div class="bar"><i style="width:${100*k/R.stops.length}%"></i></div>
    <div class="pp-stops">${R.stops.map(s=>{const L=lmById(s);return `<button type="button" data-lm="${s}" class="${S.stamps[s]?"got":""}">${S.stamps[s]?"📮":"○"} ${S.stamps[s]?E(L.name):"???"}</button>`;}).join("")}</div>
    <div class="acts">${act?`<button type="button" id="pp-stoproute">안내 멈추기</button>`:`<button type="button" data-route="${R.id}" ${k===R.stops.length?"disabled":""} class="${k<R.stops.length?"pri":""}">${k===R.stops.length?"완주함":"이 코스로 안내"}</button>`}</div></div>`;}).join("");}
 function tabGeo(){const b=Object.entries(S.geo.best).sort().reverse().slice(0,7);
   return `<section><h3>관악 게서</h3><p>캠퍼스 어딘가에서 본 풍경을 보고 지도에서 위치를 찍어요. 가까울수록 높은 점수(문제당 5,000점). 둘러보기 3번까지.</p><div class="acts"><button type="button" id="pp-geo-d" class="pri">오늘의 문제</button><button type="button" id="pp-geo-p">연습 (무작위)</button></div></section>
-  <section><h3>지난 기록</h3>${b.length?`<ul class="pp-ms">${b.map(([d,v])=>`<li><span>${E(d)} ${v.e}</span><small>${v.s.toLocaleString()}점</small></li>`).join("")}</ul>`:`<p class="note">아직 기록이 없어요.</p>`}<p class="note">최고 ${(S.geo.top||0).toLocaleString()}점 · ${S.geo.plays||0}판</p></section>`;}
-function tabPhoto(){const n=Object.keys(S.snap).length;return `<section><h3>사진 모드 <small>P</small></h3><p>화면의 정보창을 숨기고 엽서처럼 찍어요. 드래그로 각도, 휠·핀치로 거리.</p><div class="acts"><button type="button" id="pp-photo" class="pri">📷 사진 모드 켜기</button></div></section>
+  <section><h3>지난 기록</h3>${b.length?`<ul class="pp-ms">${b.map(([d,v])=>`<li><span>${E(d)} ${v.e}</span><small>${v.s.toLocaleString()}점</small></li>`).join("")}</ul>`:`<p class="note">아직 기록이 없어요.</p>`}<p class="note">최고 ${(S.geo.top||0).toLocaleString()}점, ${S.geo.plays||0}판</p></section>`;}
+function tabPhoto(){const n=Object.keys(S.snap).length;return `<section><h3>사진 모드 <small>P</small></h3><p>화면의 정보창을 숨기고 엽서처럼 찍어요. 드래그로 각도, 휠, 핀치로 거리.</p><div class="acts"><button type="button" id="pp-photo" class="pri">📷 사진 모드 켜기</button></div></section>
   <section><h3>사진 미션 ${n}/${SNAPS.length}</h3><ul class="pp-ms">${SNAPS.map(m=>`<li class="${S.snap[m.id]?"ok":""}"><span>${S.snap[m.id]?"📸":"⬜"} ${E(m.name)}</span><small>${E(m.hint)}</small></li>`).join("")}</ul></section>
   <section><h3>사진첩 <small>최근 12장</small></h3>${S.album.length?`<div class="pp-alb">${S.album.map((a,i)=>`<button type="button" data-alb="${i}"><img src="${a.url}" alt="${E(a.cap)}"><small>${E(a.cap)}</small></button>`).join("")}</div>`:`<p class="note">아직 사진이 없어요.</p>`}</section>`;}
 function tabSeg(){return `<p class="note">출발 명소의 원 밖으로 나가면 기록이 시작되고, 도착 명소에 닿으면 끝나요. 최고 기록은 반투명 고스트로 같이 달려요. 셔틀을 타면 무효.</p>`+SEGS.map(s=>{const b=S.seg[s.id],md=b?medal(s,b.t):null;
-  return `<div class="pp-route"><div class="row"><b>${E(s.name)}</b><small>${b?`${md?md[1]+" ":""}${b.t.toFixed(1)}초`:"기록 없음"}</small></div><div class="note">${b?`${E(b.date)} · ${b.n||1}번 완주`:"첫 기록에 도전!"}</div><div class="acts"><button type="button" data-segwalk="${s.id}">출발선으로 걷기 · ${Math.round(distTo(s.from))}m</button></div></div>`;}).join("");}
+  return `<div class="pp-route"><div class="row"><b>${E(s.name)}</b><small>${b?`${md?md[1]+" ":""}${b.t.toFixed(1)}초`:"기록 없음"}</small></div><div class="note">${b?`${E(b.date)}, ${b.n||1}번 완주`:"첫 기록에 도전!"}</div><div class="acts"><button type="button" data-segwalk="${s.id}">출발선으로 걷기, ${Math.round(distTo(s.from))}m</button></div></div>`;}).join("");}
 function achList(){const st=Object.keys(S.stamps).length,q=Object.values(S.quiz).filter(Boolean).length,sn=Object.keys(S.snap).length,lo=(S.lore||[]).length,rt=Object.values(S.routes).filter(r=>r.done).length;
   const gold=SEGS.filter(s=>S.seg[s.id]&&medal(s,S.seg[s.id].t)&&medal(s,S.seg[s.id].t)[0]==="금").length;
   return [
@@ -786,19 +786,19 @@ function achList(){const st=Object.keys(S.stamps).length,q=Object.values(S.quiz)
    ["관악 게서 고수","게서 20,000점",S.geo.top||0,20000],["찍사","사진 미션 6개",sn,6],["관악 사진작가","사진 미션 전부",sn,SNAPS.length],
    ["관악 잡학 박사","쪽지 잡학 전부",lo,TRIVIA.length],["번개 여행자","깜짝 미션 5번",S.flash||0,5],["보물 사냥꾼","보물 3번",Object.keys(S.tr||{}).length,3],
    ["금메달리스트","구간 금메달 2개",gold,2],["7일 연속 여행","연속 기록 7일",S.streak.n||0,7],
-   ["계절 여행자","한정 명소 이벤트 5종",Object.keys(S.ltdLog||{}).length,5],["사계절 관악","봄·여름·가을·겨울 한정 이벤트",Object.keys(S.ltdSea||{}).length,4],
+   ["계절 여행자","한정 명소 이벤트 5종",Object.keys(S.ltdLog||{}).length,5],["사계절 관악","봄, 여름, 가을, 겨울 한정 이벤트",Object.keys(S.ltdSea||{}).length,4],
    ["관악 한정판 수집가","한정 명소 이벤트 전부",Object.keys(S.ltdLog||{}).length,LTD.length],
    ["올빼미 여행자","밤(21~5시)에 스탬프 5개",Object.values(S.stamps).filter(x=>x.t!=null&&(x.t>=1260||x.t<300)).length,5],
    ["새벽 산책가","새벽(5~7시)에 스탬프 3개",Object.values(S.stamps).filter(x=>x.t!=null&&x.t>=300&&x.t<420).length,3],
    ["사계절 스탬프","네 계절에 각각 스탬프 찍기",new Set(Object.values(S.stamps).map(x=>x.season).filter(Boolean)).size,4],
    ["관악 잡학 사전","쪽지 잡학 40장",lo,40],["필름 열 통","사진 미션 15개",sn,15],
-   ["구간 기록 그랜드슬램","구간 전부 완주",SEGS.filter(s=>S.seg[s.id]).length,SEGS.length],["관악산 사람","관악산 자락 명소 5곳(역·계곡·둘레길·식물원·자운암)",["station","valley","dulle","garden","jaun"].filter(i=>S.stamps[i]).length,5]];}
+   ["구간 기록 그랜드슬램","구간 전부 완주",SEGS.filter(s=>S.seg[s.id]).length,SEGS.length],["관악산 사람","관악산 자락 명소 5곳(역, 계곡, 둘레길, 식물원, 자운암)",["station","valley","dulle","garden","jaun"].filter(i=>S.stamps[i]).length,5]];}
 function tabAch(){const v=lvBar();const L=achList();const done=L.filter(a=>a[2]>=a[3]).length;
-  return `<section><h3>여행자 등급 <small>Lv ${v.lv}</small></h3><p><b>${E(v.name)}</b> · 여행 포인트 ${(S.tp||0).toLocaleString()}P${v.next?` · 다음 등급까지 ${v.next}P`:" · 최고 등급!"}</p><div class="bar"><i style="width:${v.pct}%"></i></div>
-   <p class="note">${TITLES.map((t,i)=>`${i<v.lv?"✅":"⬜"} ${E(t[1])} (${t[0]}P)`).join(" · ")}</p></section>
-   <section><h3>업적 ${done}/${L.length}</h3><ul class="pp-ms">${L.map(a=>`<li class="${a[2]>=a[3]?"ok":""}"><span>${a[2]>=a[3]?"🏆":"🔒"} ${E(a[0])}</span><small>${E(a[1])} · ${Math.min(a[2],a[3]).toLocaleString()}/${a[3].toLocaleString()}</small></li>`).join("")}</ul></section>
+  return `<section><h3>여행자 등급 <small>Lv ${v.lv}</small></h3><p><b>${E(v.name)}</b>, 여행 포인트 ${(S.tp||0).toLocaleString()}P${v.next?`, 다음 등급까지 ${v.next}P`:", 최고 등급!"}</p><div class="bar"><i style="width:${v.pct}%"></i></div>
+   <p class="note">${TITLES.map((t,i)=>`${i<v.lv?"✅":"⬜"} ${E(t[1])} (${t[0]}P)`).join(", ")}</p></section>
+   <section><h3>업적 ${done}/${L.length}</h3><ul class="pp-ms">${L.map(a=>`<li class="${a[2]>=a[3]?"ok":""}"><span>${a[2]>=a[3]?"🏆":"🔒"} ${E(a[0])}</span><small>${E(a[1])}, ${Math.min(a[2],a[3]).toLocaleString()}/${a[3].toLocaleString()}</small></li>`).join("")}</ul></section>
    <section><h3>관악 잡학 사전 ${(S.lore||[]).length}/${TRIVIA.length}</h3><p class="note">길에 떨어진 하얀 쪽지를 주우면 채워져요. 쪽지는 매일 새로 떨어져요.</p><ul class="pp-ms">${TRIVIA.map((t,i)=>`<li>${(S.lore||[]).includes(i)?E(t):"📜 ???"}</li>`).join("")}</ul></section>`;}
-function tabSet(){const s=S.season;return `<section><h3>계절</h3><p>같은 캠퍼스를 다른 계절로 여행해요. 땅 색, 지붕, 날리는 꽃잎·낙엽·눈이 바뀝니다.</p><div class="pp-seasons">${Object.entries(SEASONS).map(([k,l])=>`<button type="button" data-season="${k}" class="${s===k?"on":""}">${E(l)}</button>`).join("")}</div><p class="note">지금: ${E(SEASONS[seasonNow()])}</p></section>
+function tabSet(){const s=S.season;return `<section><h3>계절</h3><p>같은 캠퍼스를 다른 계절로 여행해요. 땅 색, 지붕, 날리는 꽃잎, 낙엽, 눈이 바뀝니다.</p><div class="pp-seasons">${Object.entries(SEASONS).map(([k,l])=>`<button type="button" data-season="${k}" class="${s===k?"on":""}">${E(l)}</button>`).join("")}</div><p class="note">지금: ${E(SEASONS[seasonNow()])}</p></section>
   <section><h3>저장</h3><p class="note">여행 기록은 이 브라우저에만 저장돼요. 스탬프 ${Object.keys(S.stamps).length}개, 사진 ${S.album.length}장.</p></section>`;}
 
 /* ───────── 화면 버튼과 스타일 ───────── */
@@ -902,7 +902,7 @@ const MINE={
     if(PH.on&&now-lastPhotoTxt>500){lastPhotoTxt=now;tpWhere();}},
   hint(h){if(!G||h)return undefined;const p=P();if(p.inside||p.riding)return undefined;
     if(SEG.run)return undefined;
-    for(const s of SEGS){if(SEG.arm===s)return `⏱ 구간 출발선: ${E(s.name)} · 원 밖으로 나가면 기록 시작${S.seg[s.id]?` (최고 ${S.seg[s.id].t.toFixed(1)}초)`:""}`;}
+    for(const s of SEGS){if(SEG.arm===s)return `⏱ 구간 출발선: ${E(s.name)}, 원 밖으로 나가면 기록 시작${S.seg[s.id]?` (최고 ${S.seg[s.id].t.toFixed(1)}초)`:""}`;}
     const nx=nextStop();if(nx){const d=distTo(nx.id);if(d<150)return `🧭 ${E(nx.name)}까지 ${Math.round(d)}m`;}
     return undefined;}
 };

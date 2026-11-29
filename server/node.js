@@ -1,4 +1,4 @@
-/* 로컬·VPS용 실행: node node.js  (PORT=8787, DATA=./data.json, STATIC=.., ADMIN_KEY=운영 키)
+/* 로컬, VPS용 실행: node node.js  (PORT=8787, DATA=./data.json, STATIC=.., ADMIN_KEY=운영 키)
    ws 패키지 필요: npm i ws */
 import http from "node:http";
 import fs from "node:fs";

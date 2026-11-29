@@ -1,5 +1,5 @@
 0	Perfect attendance
-1	🗓️ Daily requests, perfect attendance! {s}-day streak · +₩{s}
+1	🗓️ Daily requests, perfect attendance! {s}-day streak, +₩{s}
 2	🗓️ Daily requests, perfect attendance! {s}-day streak
 3	{#}-day streak
 4	Weekly attendance king
@@ -7,20 +7,20 @@
 6	No requests today
 7	📋 Today's requests
 8	{s}-day attendance streak
-9	· {s} also Skilled or above{s}
+9, {s} also Skilled or above{s}
 10	📒 Goal notebook
 11	({s} ★ until {s})
 12	Top rank
-13	· Weekly goal stage {s}
+13, Weekly goal stage {s}
 14	🤝 Combos
-15	Skilled: this identity XP +{#}% · Master: stamina use −{#}%, ₩{#} daily · Grandmaster: title, all identities XP +{#}%{s}
+15	Skilled: this identity XP +{#}%, Master: stamina use −{#}%, ₩{#} daily, Grandmaster: title, all identities XP +{#}%{s}
 16	Skilled: this identity XP +{#}%
 17	Master: stamina use −{#}%, ₩{#} daily
 18	Grandmaster: title, all identities XP +{#}%{s}
 19	⭐ Challenges
 20	Other identities' notebooks
-21	📒 Goal notebook · All
-22	★ {s}/{s} · Combos {s}/{s} · Grandmaster {s}
+21	📒 Goal notebook, All
+22	★ {s}/{s}, Combos {s}/{s}, Grandmaster {s}
 23	Combos {s}/{s}
 24	You can preview challenges for identities you haven't tried. Stars only accumulate while you're living as that identity.
 25	Identities still locked
@@ -29,11 +29,11 @@
 28	Open goal notebook
 29	Goals
 30	Goal notebook
-31	{s} {s} · ★ {s}/{#} · {s}-day attendance streak · {s} combos
+31	{s} {s}, ★ {s}/{#}, {s}-day attendance streak, {s} combos
 32	{s} combos
 33	📒 Open goal notebook
 34	Challenges, daily requests, mastery
-35	{s} · ★ {s}/{#} · {s}-day attendance streak · {s} combos
+35	{s}, ★ {s}/{#}, {s}-day attendance streak, {s} combos
 36	Star collector
 37	{#} challenge ★
 38	Gwanak, raining stars
@@ -42,11 +42,11 @@
 41	Request solver
 42	{#} perfect-attendance days of daily requests
 43	A {#} m by {#} m lawn in front of the Administration Building. It was created with the campus in {#}, and the story goes that the flat manhole in the middle was meant for a fountain.
-44	Shape: OSM leisure=park area · Size and manhole story: SNU Daily {#}
+44	Shape: OSM leisure=park area, Size and manhole story: SNU Daily {#}
 45	Shape: OSM leisure=park area
 46	Size and manhole story: SNU Daily {#}
 47	A stepped plaza between the Administration Building, Central Library and Student Center. For a long time it was the stage for gatherings, performances and big-character posters.
-48	Name: Seoul Shinmun {#}-{#}-{#} · Location: OSM building outlines and highway=steps
+48	Name: Seoul Shinmun {#}-{#}-{#}, Location: OSM building outlines and highway=steps
 49	Name: Seoul Shinmun {#}-{#}-{#}
 50	Location: OSM building outlines and highway=steps
 51	Two wide stone staircases from the Administration Building up to the Central Library. On exam-season mornings you hear footsteps running to grab seats.
@@ -54,27 +54,27 @@
 53	A small circular plaza on the stair path south of the Central Library.
 54	OSM leisure=park name=Circular Plaza
 55	"The pond reflecting a purple sunset." The pond right next to Humanities Bldg {#}, with two fountains. It freezes solid in winter.
-56	Name meaning: SNU guidebook {#} · Area: OSM natural=water · Fountains: OSM amenity=fountain, {#} spots
+56	Name meaning: SNU guidebook {#}, Area: OSM natural=water, Fountains: OSM amenity=fountain, {#} spots
 57	Name meaning: SNU guidebook {#}
 58	Area: OSM natural=water
 59	Fountains: OSM amenity=fountain, {#} spots
 60	Site of Ojakgyo, a small bridge over Jahayeon until the early {#}s. The exact spot isn't known, so the marker is approximate.
-61	tour.js Ojakgyo entry (SNU News {#} Arts Week) · Marker location is estimated
+61	tour.js Ojakgyo entry (SNU News {#} Arts Week), Marker location is estimated
 62	tour.js Ojakgyo entry (SNU News {#} Arts Week)
 63	Marker location is estimated
 64	Main Gate Plaza
 65	The pedestrian plaza under the "Sha" main gate. The gate is a key shape overlapping ㄱ, ㅅ and ㄷ; in {#} it changed from forsythia yellow to silver-gray and is lit all night.
-66	Pedestrian area: OSM highway=pedestrian · Gate description: SNU guidebook {#}
+66	Pedestrian area: OSM highway=pedestrian, Gate description: SNU guidebook {#}
 67	Pedestrian area: OSM highway=pedestrian
 68	Gate description: SNU guidebook {#}
 69	Main Gate Art Park
 70	A lawn park next to the main gate. The three sculptures in the game (stainless rings, stacked stones, bronze waves) are abstract pieces not modeled on real works.
-71	OSM leisure=park name=SNU Main Gate Art Park · Sculptures made for the game
+71	OSM leisure=park name=SNU Main Gate Art Park, Sculptures made for the game
 72	OSM leisure=park name=SNU Main Gate Art Park
 73	Sculptures made for the game
 74	April {2} Student Revolution Memorial Tower
 75	A memorial park with a tower and monument honoring students killed in the April {2} Revolution. The {3} km "Road of Democracy," linking memorials to victims of the democracy movement, starts here.
-76	Near Kyujanggak, starting point of the Road of Democracy: Weekly Kyunghyang {#}-{#}-{#} · Park of about {#} pyeong, tower and monument: Seoul Shinmun {#}-{#}-{#} · {#} km: SNU guidebook {#} · Tower shape is a rough suggestion
+76	Near Kyujanggak, starting point of the Road of Democracy: Weekly Kyunghyang {#}-{#}-{#}, Park of about {#} pyeong, tower and monument: Seoul Shinmun {#}-{#}-{#}, {#} km: SNU guidebook {#}, Tower shape is a rough suggestion
 77	Near Kyujanggak, starting point of the Road of Democracy: Weekly Kyunghyang {#}-{#}-{#}
 78	Park of about {#} pyeong, tower and monument: Seoul Shinmun {#}-{#}-{#}
 79	{#} km: SNU guidebook {#}
@@ -82,7 +82,7 @@
 81	A broad grassy hill on the east side of campus. Picnic mats come out on nice days, and a stage goes up at Pungsan Madang during festivals.
 82	OSM leisure=park name=Beodeulgol
 83	A waterfall and pond at the edge of the woods by Engineering. In the game it's drawn as three tiers of ponds and streams down the slope.
-84	OSM natural=water name=Engineering Waterfall · Tiers drawn to fit the terrain slope
+84	OSM natural=water name=Engineering Waterfall, Tiers drawn to fit the terrain slope
 85	OSM natural=water name=Engineering Waterfall
 86	Tiers drawn to fit the terrain slope
 87	June {2} Inter-Korean Joint Declaration Memorial Park
@@ -93,9 +93,9 @@
 92	Wikimedia Commons "Seoul National University Museum building and stele.jpg" (EllalineSeoul, CC{#})
 93	Gwanaksan Park entrance clock and fountain
 94	The way into Gwanaksan Park. A four-faced analog pillar clock and a decorative fountain greet hikers.
-95	OSM amenity=clock ({#} faces, pillar) · amenity=fountain (decorative)
+95	OSM amenity=clock ({#} faces, pillar), amenity=fountain (decorative)
 96	OSM amenity=clock ({#} faces, pillar)
-97	{#} m wide · {#} m long · Since {#} · Please protect the grass
+97	{#} m wide, {#} m long, Since {#}, Please protect the grass
 98	{#} m wide
 99	{#} m long
 100	Since {#}
@@ -108,19 +108,19 @@
 107	A pond that had a small bridge until the early {#}s (location approximate)
 108	The {#} km Road of Democracy starts here
 109	Seoul National University Museum
-110	A hill for spreading picnic mats · Resting restores stamina
+110	A hill for spreading picnic mats, Resting restores stamina
 111	A hill for spreading picnic mats
 112	Resting restores stamina
 113	A rest spot only insiders know
-114	Sculpture · Untitled
+114	Sculpture, Untitled
 115	Sculpture
 116	Untitled
-117	Stainless steel · Granite · Bronze
+117	Stainless steel, Granite, Bronze
 118	Stainless steel
 119	Granite
 120	Bronze
 121	Gwanaksan Park entrance
-122	Seoul Trail · Gwanaksan Station · Valley water play area
+122	Seoul Trail, Gwanaksan Station, Valley water play area
 123	Protect the grass
 124	Road of Democracy →
 125	{3} km from the April {2} Memorial Tower
@@ -129,30 +129,30 @@
 128	Memorial monument
 129	Landmarks
 130	They say there's a {s} special for lunch today
-131	{s} Year {#} · {s} courses, {s} credits · Based on the actual {s} course catalog
+131	{s} Year {#}, {s} courses, {s} credits, Based on the actual {s} course catalog
 132	{s} courses, {s} credits
 133	Based on the actual {s} course catalog
-134	{s} Year {#} · {s} courses, {s} credits. Courses, section numbers, days and times, and classrooms come from the actual {s} course catalog.
+134	{s} Year {#}, {s} courses, {s} credits. Courses, section numbers, days and times, and classrooms come from the actual {s} course catalog.
 135	{s} courses, {s} credits. Courses, section numbers, days and times, and classrooms come from the actual {s} course catalog.
-136	{s} · {s} · {s} · {s} credits · Capacity {s}
+136	{s}, {s}, {s}, {s} credits, Capacity {s}
 137	Capacity {s}
 138	The shuttle came after a {s}-minute wait. Press E to board
 139	I didn't see you in {s} last time. Make sure to come next time.
 140	Did {s} class go well? Nice to see you attending so diligently.
-141	· Friendship {s}
+141, Friendship {s}
 142	Find the cat {s}
 143	Nobody's seen {s} today. If you see it, give it a pat for me.
 144	Scout the {s} menu
 145	At mealtime, go to {s} and check today's menu for me. If the line's long, I'm not going.
-146	{s} · {s} · {s} · Wikimedia Commons
+146	{s}, {s}, {s}, Wikimedia Commons
 147	(including Bldg {s})
-148	{s} floors above ground · About {s} m tall
+148	{s} floors above ground, About {s} m tall
 149	{s} floors above ground
 150	About {s} m tall
-151	{s} classes in this building this term · {s} today
+151	{s} classes in this building this term, {s} today
 152	{s} classes in this building this term
 153	{s} today
-154	{s} · Rm {s} · {s}-{s} · Enrolled {s}/{s}
+154	{s}, Rm {s}, {s}-{s}, Enrolled {s}/{s}
 155	Enrolled {s}/{s}
 156	and {s} more classes in progress
 157	People inside: {s}{s}
@@ -165,68 +165,68 @@
 164	{s}% of campus ({s} people) knows. Red dots overhead mark people who know the rumor, and they head to that cafeteria at lunch.{s}
 165	Cats {s}/{#}
 166	Acquaintances {s}
-167	Riding the shuttle · Auto-exit at {s}
+167	Riding the shuttle, Auto-exit at {s}
 168	Talk to {s}{s}
 169	Ride the shuttle{s}
 170	Enter {s}
-171	{s} stop · Next shuttle in about {s} min ·
-172	Next shuttle in about {s} min ·
+171	{s} stop, Next shuttle in about {s} min, 
+172	Next shuttle in about {s} min, 
 173	{s} collapsed, {s} remaining classes today canceled
 174	Just saw {s} collapse
 175	{s} class canceled for sure?
 176	Everyone ran away from {s}
-177	Buildings collapsed {s} · People startled {s}{s}
+177	Buildings collapsed {s}, People startled {s}{s}
 178	Buildings collapsed {s}
 179	People startled {s}{s}
-180	Score {s} · Rank {s}
+180	Score {s}, Rank {s}
 181	Buildings collapsed {s}{s}
-182	{s} startled · {s} hits
+182	{s} startled, {s} hits
 183	{s} startled
 184	{s} hits
 185	. Courses, times and classrooms: {s} SNU course catalog (sugang.snu.ac.kr); professor names are not included. Buildings with unconfirmed floor counts use estimated heights. The school's name and symbols aren't used pending agreement, and all characters are fictional.
 186	It includes SNU campus map building numbers and floor info, plus {s} actual {s} courses. Students move between classrooms on their own real timetables.
 187	First class is {s}
-188	· {s}.
+188, {s}.
 189	The Gwanak campus built from {s} real OpenStreetMap buildings and roads at real elevation. {s}{s} Follow the yellow arrow, or take the shuttle from the main gate stop.
 190	Live a week on a campus built from a real map and real timetables. Hold out an item at the main gate and it becomes your identity. Start as a freshman, grad student, professor, staff member, hiker or delivery rider, and hidden identities open up as you go.
 191	What brings you to Gwanak?
-192	Lv {s} · {s} XP to next level
+192	Lv {s}, {s} XP to next level
 193	{s} XP to next level
-194	Buildings {s} · Cats {s} · Cafeterias {s}
+194	Buildings {s}, Cats {s}, Cafeterias {s}
 195	Cats {s}
 196	Bag {s} slots
-197	{s} · Tap to remove
+197	{s}, Tap to remove
 198	Tap to remove
 199	{s} skill points left
 200	Learn ({s}P)
-201	{s} traits · Choose one each time you level up
+201	{s} traits, Choose one each time you level up
 202	{s} traits
-203	Today's classes · {s}{s}
+203	Today's classes, {s}{s}
 204	Today's classes
 205	Story stage {s}
 206	{s} in progress
 207	Friendship {s}
 208	{s} recipes
-209	· Day {s}
-210	Current room: {s} · {s} people
+209, Day {s}
+210	Current room: {s}, {s} people
 211	Current room: {s}
-212	{s} people · Code {s}
+212	{s} people, Code {s}
 213	{s} online now
-214	· {s} min left
-215	{s}{s} · Rewards scale with turnout
+214, {s} min left
+215	{s}{s}, Rewards scale with turnout
 216	Rewards scale with turnout
 217	Move to channel {s}
 218	Moving to channel {s}
-219	Online {s} · Away {s}
+219	Online {s}, Away {s}
 220	Away {s}
 221	{s} more away.
 222	Saved to slot {s}
-223	· {s} floors above ground
+223, {s} floors above ground
 224	Classes here today: {s}
-225	{s}{s} · {s} from here, about {s} min on foot
+225	{s}{s}, {s} from here, about {s} min on foot
 226	{s} from here, about {s} min on foot
 227	, about {s} min on foot
-228	{s} · {s}{s} from here · Time left
+228	{s}, {s}{s} from here, Time left
 229	{s}{s} from here
 230	Walk to {s} {s}
 231	Shuttle ticket

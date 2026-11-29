@@ -1,4 +1,4 @@
-// 전설 6집(p06) 스모크 테스트: 팩 읽기, 장소 해석, 전설 끝까지 진행·보상, 이스터에그, 사건 합류
+// 전설 6집(p06) 스모크 테스트: 팩 읽기, 장소 해석, 전설 끝까지 진행, 보상, 이스터에그, 사건 합류
 // 실행: node tests/run.js tests/p06test.js <출력폴더>
 const {chromium}=require('playwright');
 const URL=process.argv[2]||'http://localhost:8765/index.html',OUT=process.argv[3]||'.';
@@ -17,7 +17,7 @@ const miss=await p.evaluate(()=>{const m=[];const L=Legends.L;
 ok('p06 장소 모두 해석',miss.length===0,miss.join(','));
 const items=await p.evaluate(()=>['scorecard92','gisupick','minusg','stairmap','carpbolt','modelrocket','handdrip','hoguset','yearbook'].filter(k=>!Legends.L.items[k]));
 ok('p06 아이템 등록',items.length===0,items.join(','));
-// 각 전설을 단계 수만큼 진행시켜 완료·보상 확인
+// 각 전설을 단계 수만큼 진행시켜 완료, 보상 확인
 const done=await p.evaluate(async()=>{const out={};for(const l of Legends.L.legends.filter(l=>l._pack==='p06')){for(let i=0;i<l.steps.length+1;i++){Legends.fire(l.id);__g.closeCard&&__g.closeCard();await new Promise(r=>setTimeout(r,30));}out[l.id]=!!Legends.S.done[l.id];}return out;});
 ok('p06 전설 모두 완료',Object.values(done).every(Boolean),JSON.stringify(done));
 ok('보상 아이템 지급(동아리 연감)',await p.evaluate(()=>RPGX._.W.bag.includes('yearbook')||Object.values(RPGX._.W.eq).includes('yearbook')));

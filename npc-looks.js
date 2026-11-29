@@ -1,10 +1,10 @@
 /* NPC 차림 다양화 (npc-looks.js) — 2026-11-29 에셋 스레드
    assets.js 가 NPC 몸을 역할별 기본 차림으로 바꾼 뒤, 사람마다 다른 차림을 입힌다.
-   - 학생: 과잠(단과대 색)·후드·가디건, 백팩/에코백/크로스백, 이어폰·헤드폰, 커피·아이스 아메리카노·휴대폰·책·노트북, 자전거 끌기, 모자·안경, 머리 모양
-   - 대학원생: 부스스한 머리·안경·삼선 슬리퍼·실험 가운·텀블러 / 교수: 블레이저·서류·트렌치 / 교직원: 목걸이 명찰·조끼
-   - 계절: 겨울 롱패딩·패딩·목도리·비니·마스크, 여름 반팔·반바지·버킷햇, 봄·가을 가디건·트렌치
-   - 비("gwanak:weather" 이벤트): 바깥 NPC 대부분이 우산을 펴고, 일부는 우비·후드
-   - 같은 NPC는 날마다 같은 차림(id·계절·비로 정하는 고정 난수). 모든 화면에서 같다.
+   - 학생: 과잠(단과대 색), 후드, 가디건, 백팩/에코백/크로스백, 이어폰, 헤드폰, 커피, 아이스 아메리카노, 휴대폰, 책, 노트북, 자전거 끌기, 모자, 안경, 머리 모양
+   - 대학원생: 부스스한 머리, 안경, 삼선 슬리퍼, 실험 가운, 텀블러 / 교수: 블레이저, 서류, 트렌치 / 교직원: 목걸이 명찰, 조끼
+   - 계절: 겨울 롱패딩, 패딩, 목도리, 비니, 마스크, 여름 반팔, 반바지, 버킷햇, 봄, 가을 가디건, 트렌치
+   - 비("gwanak:weather" 이벤트): 바깥 NPC 대부분이 우산을 펴고, 일부는 우비, 후드
+   - 같은 NPC는 날마다 같은 차림(id, 계절, 비로 정하는 고정 난수). 모든 화면에서 같다.
    API: window.NPCLooks = {apply(), lookOf(n) → makePerson 옵션, season, rain, stats, off}
    ?looks=0 이면 끈다. 몸 바꾸기는 assets.js 의 NPC(userData.kind 가 있는 것)만: snupi.js 교수처럼 따로 입힌 NPC는 건드리지 않는다.
 */
@@ -29,7 +29,7 @@ function seasonNow(){const s=document.body&&document.body.dataset.season;if(s)re
 
 function lookOf(n,season,rain){
   const kind=n.obj&&n.obj.userData.kind;if(!kind)return null;
-  const r=rng(n.id*2654435761+(season||"").length*97+(rain?13:0)); // 날짜가 바뀌어도 차림은 사람마다 고정 (계절·비만 반영)
+  const r=rng(n.id*2654435761+(season||"").length*97+(rain?13:0)); // 날짜가 바뀌어도 차림은 사람마다 고정 (계절, 비만 반영)
   const p=x=>r()<x,pk=a=>a[Math.floor(r()*a.length)];
   const ex=new Set(),o={};const W=season==="winter",S=season==="summer",F=season==="autumn"||season==="spring";
   const hairStyle=()=>{const k=r();if(k<0.18)ex.add("long");else if(k<0.28)ex.add("bob");else if(k<0.36)ex.add("pony");else if(k<0.41)ex.add("bun");};
@@ -56,7 +56,7 @@ function lookOf(n,season,rain){
     ex.add("lanyard");if(p(0.5))ex.add("vest");ex.add(p(0.6)?"folder":"phone");if(p(0.3))ex.add("glasses");hairStyle();
   }else if(kind==="tour"){
     ex.add(p(0.6)?"sunhat":"cap");if(p(0.7))ex.add("camera");if(p(0.4))ex.add("ecobag");if(p(0.2))ex.add("sunglass");if(p(0.12)){ex.add("flag");o.accc=pk(ACC);}hairStyle();
-  }else return null; // 식당 직원·등산객·기사는 기본 차림이 곧 제복
+  }else return null; // 식당 직원, 등산객, 기사는 기본 차림이 곧 제복
   // 계절
   if(W){
     if(kind!=="prof"){const k=r();if(k<0.48){ex.add("longpad");o.top=pk(COAT);ex.delete("varsity");ex.delete("cardigan");ex.delete("hood");ex.delete("labcoat");}else if(k<0.66){ex.add("padding");o.top=pk(COAT);}}
@@ -68,13 +68,13 @@ function lookOf(n,season,rain){
     if(kind!=="prof"&&kind!=="admin"&&!ex.has("labcoat")){ex.add("shortsl");if(ex.has("varsity")&&p(0.8)){ex.delete("varsity");o.top=pk(TEE);}if(p(0.35)&&!ex.has("skirt")&&!ex.has("longskirt"))ex.add("shorts");}
     if(p(0.07)&&!ex.has("cap")&&!ex.has("sunhat")){ex.add("bucket");o.hatc=pk(["#f3efe6","#2b2f3a","#c9b79c"]);}
   }else if(season==="autumn"&&kind!=="tour"&&p(0.1)&&!ex.has("varsity")){ex.add("trench");}
-  // 비: 우산(펼침) 또는 우비·후드. 자전거와 우산은 같이 들지 않는다
+  // 비: 우산(펼침) 또는 우비, 후드. 자전거와 우산은 같이 들지 않는다
   if(rain&&!ex.has("bike")){const k=r();if(k<0.74){ex.add("rainumb");o.accc=pk(UMB);ex.delete("phone");ex.delete("book");ex.delete("megaphone");ex.delete("flag");}else if(k<0.84){ex.add("raincoat");o.accc=pk(["#f2c94c","#9ad1ff","#e9776b","#f3efe6"]);}else ex.add("hood");}
   o.extra=[...ex];return o;}
 
 function redress(n,o){const obj=n.obj,old=obj.userData.model,kind=obj.userData.kind;
   if(old){obj.remove(old);try{A.forget(old);}catch(e){}old.traverse(c=>{if(c.isMesh&&c.geometry)c.geometry.dispose();});}
-  try{A._lib.setSeed(1000+n.id*7919);}catch(e){} // 피부·머리색은 assets.js 기본과 같은 씨앗
+  try{A._lib.setSeed(1000+n.id*7919);}catch(e){} // 피부, 머리색은 assets.js 기본과 같은 씨앗
   const m=A.makePerson(kind,o);m.scale.multiplyScalar(1/(obj.scale.x||1));obj.add(m);obj.userData.model=m;obj.userData.kind=kind;n._look=o;return m;}
 
 API.lookOf=n=>lookOf(n,API.season,API.rain);

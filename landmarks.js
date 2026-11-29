@@ -1,19 +1,19 @@
-/* 관악 랜드마크·조형물·조경 (landmarks.js) — 랜드마크·조형물 스레드, 2026-11-29
-   건물 '밖'만 맡는다: 총장잔디, 아크로폴리스, 중앙도서관 앞 계단, 원형 광장, 자하연(분수·오작교 터), 정문 광장,
-   정문 예술 공원 조형물, 4·19 기념탑, 버들골, 공대폭포, 6·15 기념공원, 박물관 표석, 관악산공원 입구 시계·분수,
+/* 관악 랜드마크, 조형물, 조경 (landmarks.js) — 랜드마크, 조형물 스레드, 2026-11-29
+   건물 '밖'만 맡는다: 총장잔디, 아크로폴리스, 중앙도서관 앞 계단, 원형 광장, 자하연(분수, 오작교 터), 정문 광장,
+   정문 예술 공원 조형물, 4·19 기념탑, 버들골, 공대폭포, 6·15 기념공원, 박물관 표석, 관악산공원 입구 시계, 분수,
    그리고 캠퍼스 전체 OSM 계단(highway=steps)을 실제 계단 모양으로.
-   - 위치·모양: campus.json(OSM→미터 좌표, © OpenStreetMap contributors, ODbL). 지형 높이는 바닥 메시와 같은 삼각형 보간(gH).
+   - 위치, 모양: campus.json(OSM→미터 좌표, © OpenStreetMap contributors, ODbL). 지형 높이는 바닥 메시와 같은 삼각형 보간(gH).
    - 출처(한 줄씩, 각 정의의 src에도 있음):
-     · 총장잔디 크기 89×61m·맨홀 이야기: 대학신문 2012 (tour.js 인용과 같은 기사), 모양: OSM leisure=park 면
-     · 자하연 뜻 '자줏빛 노을이 비치는 연못', 정문 ㄱㅅㄷ·2006 은회색·밤새 조명, 민주화의 길 1.2km·기념비 19기: 서울대 가이드북 2019(snu.ac.kr PDF)
-     · 4·19 기념탑이 규장각 인근·민주화의 길 시작점: 주간경향 2009-11-04 / 약 900평 기념공원·탑·추모비 3기: 서울신문 1999-04-17
-     · 자하연 분수 2곳, 관악산공원 입구 4면 기둥 시계·장식 분수, 정문 광장 보행 면, 원형 광장, 공대폭포, 6·15 기념공원, 정문 예술 공원: OSM 태그
-     · 박물관 표석(자연석 세로 글씨·소나무·검은 가로등): 위키미디어 공용 "Seoul National University Museum building and stele.jpg" (EllalineSeoul, CC0)
-     · 아크로폴리스 광장 이름: 서울신문 1997-04-26 기사 / 위치: 행정관·중앙도서관·학생회관 사이 OSM steps
-   - 예술 작품·기념탑은 정확히 복제하지 않는다. 크기·재질·대략적 형태만 암시. 정문 예술 공원 조형물 셋은 실제 작품과 무관한 추상 조형.
-   - 거리뷰·지도 3D를 본뜨지 않음. 모두 코드로 만든 도형(외부 모델·힉스필드 사용 0).
+, 총장잔디 크기 89×61m, 맨홀 이야기: 대학신문 2012 (tour.js 인용과 같은 기사), 모양: OSM leisure=park 면
+, 자하연 뜻 '자줏빛 노을이 비치는 연못', 정문 ㄱㅅㄷ, 2006 은회색, 밤새 조명, 민주화의 길 1.2km, 기념비 19기: 서울대 가이드북 2019(snu.ac.kr PDF)
+, 4·19 기념탑이 규장각 인근, 민주화의 길 시작점: 주간경향 2009-11-04 / 약 900평 기념공원, 탑, 추모비 3기: 서울신문 1999-04-17
+, 자하연 분수 2곳, 관악산공원 입구 4면 기둥 시계, 장식 분수, 정문 광장 보행 면, 원형 광장, 공대폭포, 6·15 기념공원, 정문 예술 공원: OSM 태그
+, 박물관 표석(자연석 세로 글씨, 소나무, 검은 가로등): 위키미디어 공용 "Seoul National University Museum building and stele.jpg" (EllalineSeoul, CC0)
+, 아크로폴리스 광장 이름: 서울신문 1997-04-26 기사 / 위치: 행정관, 중앙도서관, 학생회관 사이 OSM steps
+   - 예술 작품, 기념탑은 정확히 복제하지 않는다. 크기, 재질, 대략적 형태만 암시. 정문 예술 공원 조형물 셋은 실제 작품과 무관한 추상 조형.
+   - 거리뷰, 지도 3D를 본뜨지 않음. 모두 코드로 만든 도형(외부 모델, 힉스필드 사용 0).
    - 성능: 랜드마크마다 정적 메시 1개(정점색 재질 공유)로 합치고, 나무 수관은 InstancedMesh, 거리별 숨김(멀리 300m+, 소품 110m).
-     물은 공유 셰이더 1개(잔물결·하늘 반사 흉내·얼음·빗방울), 분수·물보라는 점 셰이더(위치 계산은 GPU).
+     물은 공유 셰이더 1개(잔물결, 하늘 반사 흉내, 얼음, 빗방울), 분수, 물보라는 점 셰이더(위치 계산은 GPU).
    - 계절: document.body.dataset.season(tour.js) → 없으면 게임 날짜. 비: "gwanak:weather" 이벤트를 읽기만 한다.
    - ?lm=0 이면 아무것도 만들지 않는다(전후 비교용).
    API(다른 스레드는 읽기만): window.Landmarks = { list() → [{id,name,x,z,desc,src,tour}], get(id), focus(id,{walk}), ready, stats }
@@ -25,11 +25,11 @@ const QS=new URLSearchParams(location.search);const OFF=QS.get("lm")==="0";
 /* ───────── 랜드마크 정의 (좌표는 campus.json 기준 미터: x 동쪽, z 남쪽) ───────── */
 const DEFS=[
  {id:"chongjang",name:"총장잔디",x:-45,z:160,tour:"chongjang",vis:380,
-  desc:"행정관 앞 가로 89m·세로 61m 잔디밭. 1975년 캠퍼스와 함께 생겼고, 한가운데 납작한 맨홀은 분수대가 들어설 자리였다는 이야기가 전한다.",
-  src:"모양 OSM leisure=park 면 · 크기·맨홀 이야기 대학신문 2012"},
+  desc:"행정관 앞 가로 89m, 세로 61m 잔디밭. 1975년 캠퍼스와 함께 생겼고, 한가운데 납작한 맨홀은 분수대가 들어설 자리였다는 이야기가 전한다.",
+  src:"모양 OSM leisure=park 면, 크기, 맨홀 이야기 대학신문 2012"},
  {id:"acro",name:"아크로폴리스 광장",x:45,z:262,tour:"acro",vis:340,
-  desc:"행정관·중앙도서관·학생회관 사이의 계단 광장. 오래도록 모임과 공연, 대자보의 무대였다.",
-  src:"이름 서울신문 1997-04-26 · 위치 OSM 건물 윤곽과 highway=steps"},
+  desc:"행정관, 중앙도서관, 학생회관 사이의 계단 광장. 오래도록 모임과 공연, 대자보의 무대였다.",
+  src:"이름 서울신문 1997-04-26, 위치 OSM 건물 윤곽과 highway=steps"},
  {id:"libsteps",name:"중앙도서관 앞 계단",x:53,z:257,vis:340,
   desc:"행정관에서 중앙도서관으로 오르는 넓은 돌계단 두 줄. 시험 기간 아침이면 자리 잡으러 뛰는 발소리가 난다.",
   src:"OSM highway=steps 두 줄(각 약 40m)"},
@@ -37,34 +37,34 @@ const DEFS=[
   desc:"중앙도서관 남쪽 계단길 위의 작은 원형 광장.",src:"OSM leisure=park name=원형 광장"},
  {id:"jaha",name:"자하연",x:95,z:150,tour:"jaha",vis:340,
   desc:"'자줏빛 노을이 비치는 연못'. 인문대 1동 바로 옆 연못으로 분수 두 개가 솟는다. 겨울엔 꽁꽁 언다.",
-  src:"이름 뜻 서울대 가이드북 2019 · 면 OSM natural=water · 분수 OSM amenity=fountain 2곳"},
+  src:"이름 뜻 서울대 가이드북 2019, 면 OSM natural=water, 분수 OSM amenity=fountain 2곳"},
  {id:"ojak",name:"자하연 오작교 터",x:79,z:142,tour:"ojak",vis:300,
   desc:"2000년대 초까지 자하연에 놓였던 작은 다리 '오작교'의 터. 정확한 자리는 알려져 있지 않아 표지는 대략의 위치다.",
-  src:"tour.js 오작교 항목(SNU 뉴스 2026 예술주간) · 표지 위치는 추정"},
+  src:"tour.js 오작교 항목(SNU 뉴스 2026 예술주간), 표지 위치는 추정"},
  {id:"gateplaza",name:"정문 광장",x:-228,z:-468,tour:"gate",vis:380,
-  desc:"'샤' 정문 아래 보행 광장. 정문은 ㄱ·ㅅ·ㄷ을 겹친 열쇠 모양이고, 2006년 개나리색에서 은회색으로 바뀌며 밤새 조명이 켜진다.",
-  src:"보행 면 OSM highway=pedestrian · 정문 설명 서울대 가이드북 2019"},
+  desc:"'샤' 정문 아래 보행 광장. 정문은 ㄱ, ㅅ, ㄷ을 겹친 열쇠 모양이고, 2006년 개나리색에서 은회색으로 바뀌며 밤새 조명이 켜진다.",
+  src:"보행 면 OSM highway=pedestrian, 정문 설명 서울대 가이드북 2019"},
  {id:"artpark",name:"정문 예술 공원",x:-165,z:-470,vis:360,
   desc:"정문 옆 잔디 공원. 게임 속 조형물 셋(스테인리스 고리, 쌓은 돌, 청동 물결)은 실제 작품을 본뜨지 않은 추상 조형이다.",
-  src:"OSM leisure=park name=서울대 정문 예술 공원 · 조형물은 게임용 창작"},
+  src:"OSM leisure=park name=서울대 정문 예술 공원, 조형물은 게임용 창작"},
  {id:"m419",name:"4·19 학생혁명 기념탑",x:-123,z:-9,vis:360,
   desc:"4·19 혁명 때 희생된 학생들을 기리는 탑과 추모비가 있는 기념공원. 민주화 운동 희생자 기념비를 잇는 1.2km '민주화의 길'이 이곳에서 시작한다.",
-  src:"규장각 인근·민주화의 길 시작점 주간경향 2009-11-04 · 약 900평 공원·탑·추모비 서울신문 1999-04-17 · 1.2km 서울대 가이드북 2019 · 탑 모양은 대략적 암시"},
+  src:"규장각 인근, 민주화의 길 시작점 주간경향 2009-11-04, 약 900평 공원, 탑, 추모비 서울신문 1999-04-17, 1.2km 서울대 가이드북 2019, 탑 모양은 대략적 암시"},
  {id:"budle",name:"버들골",x:440,z:430,tour:"budle",vis:480,
   desc:"캠퍼스 동쪽의 넓은 잔디 언덕. 날 좋은 날엔 돗자리가 깔리고 축제 때는 풍산마당에 무대가 선다.",
   src:"OSM leisure=park name=버들골"},
  {id:"fall",name:"공대폭포",x:172,z:918,tour:"fall",vis:360,
   desc:"공대 쪽 숲 가장자리의 폭포와 연못. 게임에서는 비탈을 따라 세 단의 연못과 물줄기로 그렸다.",
-  src:"OSM natural=water name=공대폭포 · 단 나눔은 지형 경사에 맞춘 표현"},
+  src:"OSM natural=water name=공대폭포, 단 나눔은 지형 경사에 맞춘 표현"},
  {id:"park615",name:"6·15 남북공동선언 기념공원",x:-141,z:713,vis:300,
   desc:"공대 입구 쪽의 작은 기념공원. 표지석은 게임용 안내 표지다.",
   src:"OSM leisure=park name=615 남북공동선언 기념공원"},
  {id:"museumstone",name:"박물관 표석",x:92,z:-240,vis:300,
   desc:"박물관(70동) 앞 자연석 표석. 세로로 '서울大學校博物館'이 새겨져 있고 소나무와 검은 가로등이 곁에 있다.",
   src:"위키미디어 공용 'Seoul National University Museum building and stele.jpg' (EllalineSeoul, CC0)"},
- {id:"mtgate",name:"관악산공원 입구 시계·분수",x:-428,z:-702,tour:"valley",vis:340,
+ {id:"mtgate",name:"관악산공원 입구 시계, 분수",x:-428,z:-702,tour:"valley",vis:340,
   desc:"관악산공원으로 들어가는 길목. 네 면 아날로그 기둥 시계와 장식 분수가 등산객을 맞는다.",
-  src:"OSM amenity=clock(4면, 기둥형) · amenity=fountain(decorative)"}
+  src:"OSM amenity=clock(4면, 기둥형), amenity=fountain(decorative)"}
 ];
 const byId=id=>DEFS.find(d=>d.id===id);
 const API=window.Landmarks={
@@ -141,17 +141,17 @@ function drawVertical(k,text,o={}){const [x,y]=slotRect(k);ag.save();ag.translat
   // 세로 글씨: 칸(가로 512)을 세로 판에 90° 돌려 붙인다 → 글자는 가로로 늘어놓고 각 글자를 -90° 돌려 그림
   const n=[...text].length,step=480/n;ag.fillStyle=o.fg||"#2a2622";ag.font=`700 ${o.size||64}px ${FONT}`;ag.textAlign="center";ag.textBaseline="middle";
   [...text].forEach((ch,i)=>{ag.save();ag.translate(16+step*(i+0.5),64);ag.rotate(-Math.PI/2);ag.fillText(ch,0,0);ag.restore();});ag.restore();}
-drawBoard(0,"총장잔디","가로 89m · 세로 61m · 1975년부터 · 잔디를 아껴 주세요");
-drawBoard(1,"아크로폴리스 광장","행정관 · 중앙도서관 · 학생회관 사이");
+drawBoard(0,"총장잔디","가로 89m, 세로 61m, 1975년부터, 잔디를 아껴 주세요");
+drawBoard(1,"아크로폴리스 광장","행정관, 중앙도서관, 학생회관 사이");
 drawBoard(2,"자하연 紫霞淵","자줏빛 노을이 비치는 연못");
 drawBoard(3,"오작교 터","2000년대 초까지 작은 다리가 있던 연못 (자리는 대략)",{bg:"#6b4f36",bar:"#f0d9a8",sf:"#f0e2c4"});
 drawBoard(4,"4·19 학생혁명 기념탑","민주화의 길 1.2km가 여기서 시작합니다");
 drawVertical(5,"서울大學校博物館",{size:66,fg:"#2b2724"});
-drawBoard(6,"버들골","돗자리 펴기 좋은 언덕 · 쉬면 체력이 찹니다",{bg:"#7a5a3a",bar:"#e8d3a2",fg:"#fff6df",sf:"#f1dfb8",ts:54});
+drawBoard(6,"버들골","돗자리 펴기 좋은 언덕, 쉬면 체력이 찹니다",{bg:"#7a5a3a",bar:"#e8d3a2",fg:"#fff6df",sf:"#f1dfb8",ts:54});
 drawBoard(7,"공대폭포","아는 사람만 아는 쉼터");
 drawBoard(8,"6·15 남북공동선언 기념공원","",{bg:"#8e8a82",fg:"#2c2a27",plain:true,center:true,ts:40});
-drawBoard(9,"조형물 · 무제","스테인리스 · 화강석 · 청동",{bg:"#2b2b2b",bar:"#bbbbbb",ts:40});
-drawBoard(10,"관악산공원 입구","서울둘레길 · 관악산역 · 계곡 물놀이장");
+drawBoard(9,"조형물, 무제","스테인리스, 화강석, 청동",{bg:"#2b2b2b",bar:"#bbbbbb",ts:40});
+drawBoard(10,"관악산공원 입구","서울둘레길, 관악산역, 계곡 물놀이장");
 drawBoard(11,"잔디를 보호합시다","",{bg:"#f6f6ef",fg:"#2f6b34",plain:true,center:true,ts:48});
 drawBoard(12,"민주화의 길 →","4·19 기념탑에서 1.2km",{bg:"#3a4652",bar:"#f2f2f2"});
 drawBoard(13,"원형 광장","중앙도서관 남쪽 계단길");
@@ -185,7 +185,7 @@ function tex(kind,season){const key=kind+"|"+season;if(TEXC[key])return TEXC[key
     if(!B){g.strokeStyle="#9f998e";g.lineWidth=6;g.strokeRect(0,0,512,512);} // 큰 띠
     noiseDots(g,512,512,3000,["rgba(0,0,0,.06)","rgba(255,255,255,.08)"],1,2);
     if(season==="autumn")leaves(g,512,512,140);if(season==="winter")snowOver(g,512,512,0.72);}
-  else if(kind==="circle"){// 원형 광장: 동심원·방사 줄눈 + 가운데 나침반 무늬 (uv 0..1이 지름)
+  else if(kind==="circle"){// 원형 광장: 동심원, 방사 줄눈 + 가운데 나침반 무늬 (uv 0..1이 지름)
     g.fillStyle="#bdb6aa";g.fillRect(0,0,512,512);const cx=256;for(let r=250;r>10;r-=22){g.fillStyle=(r/22|0)%2?"#cbc4b8":"#b3ac9f";g.beginPath();g.arc(cx,cx,r,0,6.3);g.fill();}
     g.strokeStyle="#8f887c";g.lineWidth=2;for(let r=250;r>10;r-=22){g.beginPath();g.arc(cx,cx,r,0,6.3);g.stroke();}for(let a=0;a<48;a++){g.beginPath();g.moveTo(cx+Math.cos(a/48*6.283)*40,cx+Math.sin(a/48*6.283)*40);g.lineTo(cx+Math.cos(a/48*6.283)*250,cx+Math.sin(a/48*6.283)*250);g.stroke();}
     g.fillStyle="#6f7a8a";for(let i=0;i<4;i++){g.save();g.translate(cx,cx);g.rotate(i*Math.PI/2);g.beginPath();g.moveTo(0,-92);g.lineTo(14,0);g.lineTo(-14,0);g.closePath();g.fill();g.restore();}
@@ -227,7 +227,7 @@ const WATER=new T.ShaderMaterial({uniforms:T.UniformsUtils.merge([T.UniformsLib.
     float crack=smoothstep(0.992,1.,abs(sin(p.x*0.9+sin(p.y*0.7)*1.5)))*0.08+h21(floor(p*3.))*0.04;vec3 ice=mix(vec3(0.78,0.86,0.92),vec3(0.95,0.97,0.99),fr)*(0.45+0.55*uSunI)-crack;
     col=mix(col,ice,uFrozen);gl_FragColor=vec4(col,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}`});
 Object.assign(WATER.uniforms,WU);
-/* 분수·물보라 점: 위치는 GPU에서 포물선 계산 */
+/* 분수, 물보라 점: 위치는 GPU에서 포물선 계산 */
 const PU={uT:{value:0},uOn:{value:1},uScale:{value:innerHeight/2}};
 const SPRAY=new T.ShaderMaterial({uniforms:PU,transparent:true,depthWrite:false,
   vertexShader:`attribute vec3 aO;attribute vec4 aP;attribute float aS;uniform float uT,uOn,uScale;varying float vA;
@@ -295,14 +295,14 @@ function L(id,ext=60){const d=byId(id);const g=new T.Group();g.name="lm-"+id;roo
   const st={id,d,g,det,parts:[],detParts:[],glow:[],sign:[],flowers:[],trees:[],ext,vis:d.vis||320,c:[d.x,d.z],extra:[]};LMS.push(st);return st;}
 const Y=(x,z)=>gH(x,z);
 function put(st,geo,x,z,ry=0,s=1,dy=0,detail=false){(detail?st.detParts:st.parts).push(xf(geo,x,Y(x,z)+dy,z,ry,s));}
-// 차도·횡단보도 위(roads.js 래스터)에는 소품·나무를 두지 않는다(placement-fix.js 와 같은 규칙, Roads 없으면 통과)
+// 차도, 횡단보도 위(roads.js 래스터)에는 소품, 나무를 두지 않는다(placement-fix.js 와 같은 규칙, Roads 없으면 통과)
 const onRd=(x,z,r=0.45)=>{const R=window.Roads;if(!R||!R.ready||!R.isRoad)return false;for(const [dx,dz] of [[0,0],[r,0],[-r,0],[0,r],[0,-r]])if(R.isRoad(x+dx,z+dz)||R.isCrosswalk(x+dx,z+dz))return true;return false;};
 function lamp(st,x,z){if(onRd(x,z))return;put(st,PROTO.lamp,x,z);st.glow.push(xf(PROTO.globe,x,Y(x,z),z));}
 function bench(st,x,z,ry){if(bAt(x,z,0.3)||onRd(x,z,0.9))return;put(st,PROTO.bench,x,z,ry,1,0,true);}
 function board(st,k,x,z,ry){if(onRd(x,z,1))return;put(st,PROTO.board,x,z,ry,1,0,true);const f=face(k,1.96,0.49);M4.compose(VV.set(x,Y(x,z)+1.42,z),QQ.setFromAxisAngle(UP,ry),SV.set(1,1,1));
   const tr=new T.Matrix4().makeTranslation(0,0,0.02);f.applyMatrix4(tr.premultiply(M4));st.sign.push(f);}
 function plate(st,k,x,y,z,ry,w,h,vertical=false,tilt=0){const f=face(k,w,h,vertical);M4.compose(VV.set(x,y,z),QQ.setFromEuler(EU.set(tilt,ry,0,"YXZ")),SV.set(1,1,1));f.applyMatrix4(M4);st.sign.push(f);}
-function tree(st,sp,x,z,s=1,force=false){if(!force&&(bAt(x,z,1.2)||onRd(x,z,0.8)))return false;const R=window.Roads;if(R&&R.ready&&R.blocked&&R.blocked(x,z,1.2))return false; // 차도·인도·횡단보도·주차장 위엔 나무 없음
+function tree(st,sp,x,z,s=1,force=false){if(!force&&(bAt(x,z,1.2)||onRd(x,z,0.8)))return false;const R=window.Roads;if(R&&R.ready&&R.blocked&&R.blocked(x,z,1.2))return false; // 차도, 인도, 횡단보도, 주차장 위엔 나무 없음
 st.trees.push({sp,x,z,s:s*(0.85+rnd()*0.3),ry:rnd()*6.28,j:rnd()});return true;}
 function rock(st,x,z,s,dy=0,detail=false){const g=PROTO.rocks[Math.floor(rnd()*3)];(detail?st.detParts:st.parts).push(xf(g,x,Y(x,z)+dy-0.15*s,z,rnd()*6.28,s,s*(0.6+rnd()*0.5)));}
 function curb(st,P,h=0.16,w=0.24,col=C.curb,closed=true){const n=P.length;for(let i=0;i<(closed?n:n-1);i++){const a=P[i],b=P[(i+1)%n];const L=Math.hypot(b[0]-a[0],b[1]-a[1]),k=Math.max(1,Math.ceil(L/2.5)),ang=Math.atan2(b[0]-a[0],b[1]-a[1]);
@@ -332,7 +332,7 @@ const CJ=[[-99.0,160.7],[-29.1,93.2],[21.1,144.4],[-48.9,211.9],[-68.4,192.0]];
   {const [cx,cz]=centroid(CJ);put(st,PROTO.manhole,cx,cz,0.3,1.3,0.07,true);st.manhole=[cx,cz];}
   ring(CJ,40,0.8).forEach((p,i)=>{if(i<4){put(st,PROTO.stake,p.x,p.z,Math.atan2(-p.nx,-p.nz),1,0,true);plate(st,11,p.x-p.nx*0.013,Y(p.x,p.z)+0.55,p.z-p.nz*0.013,Math.atan2(-p.nx,-p.nz),0.46,0.115);}});
   {const p=CJ[2],cc=centroid(CJ);const dx=p[0]-cc[0],dz=p[1]-cc[1],l=Math.hypot(dx,dz);const x=p[0]+dx/l*4.5,z=p[1]+dz/l*4.5;board(st,0,x,z,Math.atan2(-dx,-dz)+Math.PI);}
-  // 소풍 돗자리 (봄·여름·가을 낮, 비 안 올 때)
+  // 소풍 돗자리 (봄, 여름, 가을 낮, 비 안 올 때)
   {const pm=[];for(let i=0;i<7;i++){for(let tries=0;tries<20;tries++){const x=-90+rnd()*110,z=95+rnd()*115;if(pip(x,z,CJ)&&edgeDist(x,z,CJ)>7){pm.push(xf(PROTO.mats[i%5],x,Y(x,z)+0.08,z,rnd()*6.28));break;}}}
     const m=new T.Mesh(merge(pm),MAT);m.receiveShadow=true;m.visible=false;st.det.add(m);st.picnic=m;}
   st.cull=[{P:CJ,inset:3.5}];}
@@ -400,7 +400,7 @@ const JA=[[76.3,144.6],[88.3,158.0],[109.2,165.5],[117.0,153.0],[86.4,131.4]];
   const F=[[103.8,154.5],[91.6,147.5]];const sp=[];for(const [x,z] of F){st.parts.push(cyl("#8d8a84",x,level+0.05,z,0.55,0.25,G_CYL16),cyl("#6f6c66",x,level+0.22,z,0.12,0.2));
     sp.push({x,y:level+0.3,z,n:160,spread:0.4,up:6.2,period:1.3,size:0.3},{x,y:level+0.25,z,n:80,spread:1.5,up:2.4,period:0.9,size:0.22});jet(st,x,level+0.3,z,1.9,0.09);}
   const pts=sprayPoints(sp);st.g.add(pts);st.spray=pts;
-  // 연잎 (봄·여름), 둘레 버드나무·벚나무, 벤치, 안내판
+  // 연잎 (봄, 여름), 둘레 버드나무, 벚나무, 벤치, 안내판
   {const lp=[];for(let i=0;i<16;i++){const x=78+rnd()*12,z=139+rnd()*12;if(pip(x,z,JA)&&gH(x,z)<level-0.1)lp.push(cyl(i%4?"#4f8240":"#5f9a4a",x,level+0.02,z,0.28+rnd()*0.18,0.02,G_CYL),...(i%5===0?[part(G_ICO,"#f6a7c1",x,level+0.12,z,0,0,0,0.18,0.14,0.18)]:[]));}
     if(lp.length){const m=new T.Mesh(merge(lp),MAT);st.det.add(m);st.lily=m;}}
   ring(JA,10,-4).forEach((p,i)=>{tree(st,i%3===1?"cherry":"willow",p.x,p.z,0.95);});
@@ -516,7 +516,7 @@ function clipX(P,x0,x1){let out=P;const clip=(inp,keep,xx)=>{const o=[];for(let 
 /* ═════════ 13) 관악산공원 입구: 4면 기둥 시계 + 장식 분수 (OSM) ═════════ */
 const CLOCKS=[];
 {const st=L("mtgate",60);
-  // 시계: 기둥 + 네 면 문자판 + 시·분침(게임 시각)
+  // 시계: 기둥 + 네 면 문자판 + 시, 분침(게임 시각)
   {const x=-470.8,z=-703.9,y=gH(x,z);st.parts.push(cyl("#2f3b33",x,y+0.3,z,0.35,0.6,G_CYL16),cyl("#2f3b33",x,y+2.4,z,0.12,4),box("#2f3b33",x,y+4.85,z,1.15,1.15,1.15),cyl("#2f3b33",x,y+5.55,z,0.25,0.3),part(G_CONE,"#2f3b33",x,y+5.85,z,0,0,0,0.5,0.4,0.5));
     const [fc,fg]=canvas(128,128);fg.fillStyle="#f7f4ea";fg.beginPath();fg.arc(64,64,62,0,6.3);fg.fill();fg.fillStyle="#2a2a2a";for(let i=0;i<12;i++){fg.save();fg.translate(64,64);fg.rotate(i/12*6.283);fg.fillRect(-2,-58,4,i%3?8:14);fg.restore();}
     const FMAT=new T.MeshLambertMaterial({map:srgb(new T.CanvasTexture(fc)),transparent:true,alphaTest:0.5});const hands=[];
@@ -570,7 +570,7 @@ for(const st of LMS){
   try{if(G.makeLabel&&st.id!=="libsteps"&&st.id!=="ojak"){const s=G.makeLabel(st.d.name,"랜드마크");s.scale.multiplyScalar(0.62);const [x,z]=st.c;s.position.set(x,gH(x,z)+(st.id==="m419"?15:st.id==="fall"?8:6.5),z);s.visible=false;root.add(s);st.label=s;}}catch(e){}
   st.parts=st.detParts=st.glow=st.sign=st.flowers=null;}
 
-/* ───────── 다른 스레드 나무가 잔디·광장·연못 한가운데 서 있으면 숨긴다(행렬 크기 0, 화면만) ───────── */
+/* ───────── 다른 스레드 나무가 잔디, 광장, 연못 한가운데 서 있으면 숨긴다(행렬 크기 0, 화면만) ───────── */
 const CULL=[];for(const st of LMS)if(st.cull)for(const c of st.cull){let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const p of c.P){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1]);}CULL.push({...c,bb:[x0,z0,x1,z1]});}
 let culled=0;const ZERO=new T.Matrix4().makeScale(0,0,0),tmpM=new T.Matrix4(),tmpP=new T.Vector3();
 function cullForeign(){let n=0;scene.traverse(o=>{if(!o.isInstancedMesh||o.userData.lm||o.count<200)return;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();const bb=o.geometry.boundingBox;if(bb.max.y-bb.min.y<2)return;
@@ -579,7 +579,7 @@ function cullForeign(){let n=0;scene.traverse(o=>{if(!o.isInstancedMesh||o.userD
   if(ch)o.instanceMatrix.needsUpdate=true;});culled+=n;return n;}
 cullForeign();setTimeout(cullForeign,8000);setTimeout(cullForeign,30000);
 
-/* ───────── 계절·날씨·밤 ───────── */
+/* ───────── 계절, 날씨, 밤 ───────── */
 let SEA=null,WXk=0,WXrain=false;addEventListener("gwanak:weather",e=>{const d=e.detail||{};WXrain=!!d.rain;});
 const monthSeason=()=>{try{const m=new Date(2026,2,2+G.dayIdx()).getMonth()+1;return m>=3&&m<=5?"spring":m<=8?"summer":m<=11?"autumn":"winter";}catch(e){return "summer";}};
 const pickC=(v,j)=>Array.isArray(v)?v[Math.floor(j*v.length)%v.length]:v;

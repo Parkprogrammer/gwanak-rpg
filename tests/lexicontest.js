@@ -1,4 +1,4 @@
-// 관악어 사전·상징 스모크 테스트: 낱말 조건, 정장 조각, 느티나무, 백학, 광클의 9시, 저장
+// 관악어 사전, 상징 스모크 테스트: 낱말 조건, 정장 조각, 느티나무, 백학, 광클의 9시, 저장
 // 사용: NO_ASSETS=1 flock /tmp/pw.lock node tests/run.js tests/lexicontest.js [출력폴더]
 const {chromium}=require('playwright');
 const URL=process.argv[2]+'?rpg=1&server=off&role=student',OUT=process.argv[3]||'.';
@@ -13,7 +13,7 @@ await calm();
 const def=await p.evaluate(()=>{const L=Lexicon;const bad=[];for(const w of L.W){try{w[4]();}catch(e){bad.push(w[0]+': '+e.message);}}return {n:L.W.length,ids:new Set(L.W.map(w=>w[0])).size,bad,emb:L.EMB.length,tree:!!L.TREE};});
 ok('낱말 43개(팩차기 포함), 조건 함수 오류 없음, 정장 조각 4개, 느티나무',def.n===43&&def.ids===43&&def.bad.length===0&&def.emb===4&&def.tree,def);
 const w=await p.evaluate(async()=>{const L=Lexicon,g=__g;g.P.x=g.GATE[0]+3;g.P.z=g.GATE[1]+3;for(let i=0;i<4;i++){await new Promise(r=>setTimeout(r,1100));document.getElementById('card').hidden=true;RPG._.R.queue.length=0;L.frame();}return L.S.w.slice();});
-ok('정문에 가면 샤·ㄱㅅㄷ이 사전에 실린다',w.includes('sha')&&w.includes('gsd'),w);
+ok('정문에 가면 샤, ㄱㅅㄷ이 사전에 실린다',w.includes('sha')&&w.includes('gsd'),w);
 await calm();
 const em=await p.evaluate(()=>{const L=Lexicon,g=__g;const out=[];for(const e of L.EMB){g.P.x=e.c[0]+2;g.P.z=e.c[1]+2;document.getElementById('card').hidden=true;RPG._.R.queue.length=0;const h=RPGX.hint('');RPGX.interact();out.push(/조각/.test(h)&&/정장 조각/.test(document.getElementById('cwho').innerText));}document.getElementById('card').hidden=true;return {out,n:L.S.emb.length};});
 ok('정장 조각 4개를 E로 모은다',em.out.every(Boolean)&&em.n===4,em);

@@ -1,4 +1,4 @@
-// GLB 교체 경로 테스트: models/manifest.json 을 가짜로 주고 버스·고양이가 GLB로 바뀌는지 본다
+// GLB 교체 경로 테스트: models/manifest.json 을 가짜로 주고 버스, 고양이가 GLB로 바뀌는지 본다
 // 사용: node tests/run.js tests/glbtest.js 출력폴더 (GLB=경로 환경변수로 시험용 GLB 지정)
 const {chromium}=require('playwright');const fs=require('fs');const URL=process.argv[2],OUT=process.argv[3]||'.';
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage();

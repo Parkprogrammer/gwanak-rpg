@@ -194,7 +194,7 @@
 193	"I'll send it when I get home." A few days later, a postcard from across the sea really arrived in the Student Center mailbox.
 194	{s} gave you a friendship badge!
 195	🎁 Give a gift
-196	· 🎂 Birthday today!
+196, 🎂 Birthday today!
 197	(double on birthdays)
 198	Your bag is empty. Gather materials or consumables.
 199	You can give one gift a day. Give something they like and you'll get much closer{s}.
@@ -295,7 +295,7 @@
 294	→ Cat walk instead
 295	(to the door)
 296	{s} event week: {s}
-297	Quest chain · Stage {s}
+297	Quest chain, Stage {s}
 298	Quest chain
 299	Finish it all for the title "{s}" and rewards. Follow the yellow arrow or the quest list. Calendar: Character → 📅.
 300	📅 Term calendar

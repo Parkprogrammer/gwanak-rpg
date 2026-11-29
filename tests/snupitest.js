@@ -1,4 +1,4 @@
-// 5층 이스터에그(snupi.js) 스모크 테스트: 138동 5층 카드, 509·512호, 301동 실험실, 배달 로봇, 밤 창문, 전설 팩 합류
+// 5층 이스터에그(snupi.js) 스모크 테스트: 138동 5층 카드, 509, 512호, 301동 실험실, 배달 로봇, 밤 창문, 전설 팩 합류
 // 실행: node tests/run.js tests/snupitest.js <출력폴더>
 const {chromium}=require('playwright');
 const URL=(process.argv[2]||'http://localhost:8765/index.html')+'?rpg=1',OUT=process.argv[3]||'.';
@@ -8,7 +8,7 @@ const p=await (await b.newContext({viewport:{width:1280,height:800}})).newPage()
 const errs=[];p.on('pageerror',e=>errs.push('pageerror: '+e.message));p.on('console',m=>{if((m.type()==='error'&&!/Failed to load resource/.test(m.text()))||/\[5F\]/.test(m.text()))errs.push('console: '+m.text())});
 await p.goto(URL,{waitUntil:'commit'});await p.waitForFunction(()=>window.__g&&window.__5f&&window.Legends&&Legends.loaded&&document.getElementById('loading').hidden,null,{timeout:120000});await p.waitForTimeout(800);
 await p.waitForFunction(()=>window.RPG&&RPG._&&RPGX._story,null,{timeout:60000});await p.evaluate(()=>{const n=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==='나중에'&&x.offsetParent);n&&n.click();});await p.evaluate(()=>{RPG._.startRole('grad');__g.closeCard();__5f.reset();Legends.reset();});await p.waitForTimeout(300);await p.evaluate(()=>{__g.closeCard();if(RPG._.R.queue)RPG._.R.queue.length=0;});
-ok('138동·301동 찾기',await p.evaluate(()=>!!__5f.B&&!!__g.BYDONG.get('301')));
+ok('138동, 301동 찾기',await p.evaluate(()=>!!__5f.B&&!!__g.BYDONG.get('301')));
 ok('전설 팩 합류',await p.evaluate(()=>Legends.packs.some(x=>x.id==='p05-5f')&&Legends.L.eggs.some(e=>e.id==='sp_mirror')));
 ok('팩 장소 해석',await p.evaluate(()=>{const P=Legends.packs.find(x=>x.id==='p05-5f');return P.legends[0].steps.every(s=>Legends.place(s.at))&&P.apparitions.every(a=>Legends.place(a.at));}));
 // 낮 11시, 138동 들어가기 → 계단 버튼
@@ -23,7 +23,7 @@ ok('509호 문패',await p.evaluate(()=>/509/.test(document.querySelector('.sp-p
 await p.screenshot({path:OUT+'/5f-509.png'});
 await p.evaluate(()=>[...document.querySelectorAll('#cacts button')].find(x=>/노크/.test(x.textContent)).click());await p.waitForTimeout(100);
 await p.evaluate(()=>[...document.querySelectorAll('#cacts button')].find(x=>/게임/.test(x.textContent)).click());await p.waitForTimeout(100);
-ok('면담·이스터에그',await p.evaluate(()=>!!Legends.S.eggs.sp_d2e&&!!__5f.S.found.office));
+ok('면담, 이스터에그',await p.evaluate(()=>!!Legends.S.eggs.sp_d2e&&!!__5f.S.found.office));
 await p.evaluate(()=>__5f.lab(__5f.B));await p.waitForTimeout(100);
 await p.screenshot({path:OUT+'/5f-512.png'});
 for(let i=0;i<3;i++)await p.evaluate(()=>[...document.querySelectorAll('#cacts button')].find(x=>/모니터/.test(x.textContent)||/한 번 더/.test(x.textContent)).click());
@@ -49,7 +49,7 @@ ok('사진 에그',await p.evaluate(()=>!!Legends.S.eggs.sp_selfie));
 await p.evaluate(()=>{__5f.prof.loc=__g.BYDONG.get('301');__5f.prof.vis=false;__5f.office(__5f.B);});
 ok('509호가 교수 위치를 따름',await p.evaluate(()=>/301동/.test(document.getElementById('cbody').textContent)),await p.evaluate(()=>document.getElementById('cbody').textContent.slice(0,120)));
 await p.evaluate(()=>{__5f.review(__5f.B);document.querySelector('#cacts button').click();});
-ok('리뷰 결과·반박',await p.evaluate(()=>/Accept|Reject/.test(document.getElementById('cbody').textContent)));
+ok('리뷰 결과, 반박',await p.evaluate(()=>/Accept|Reject/.test(document.getElementById('cbody').textContent)));
 await p.evaluate(()=>{__5f.gpu(__5f.B);document.querySelector('#cacts button').click();});
 ok('GPU 학습',await p.evaluate(()=>/loss/.test(document.getElementById('cbody').textContent)));
 await p.evaluate(()=>{__5f.nameBot(__5f.B);document.getElementById('sp-name').value='관악이';document.querySelector('#cacts button').click();});

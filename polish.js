@@ -1,9 +1,9 @@
-/* polish.js — 매시간 다듬기 모음 (편의성·화면 가림). window.Polish
-   1) 이름표 크기: 머리 위 글씨판(건물 이름·내 이름표·다른 사람·말풍선)이 가까이 가면 화면을 크게 가리던 것을
+/* polish.js — 매시간 다듬기 모음 (편의성, 화면 가림). window.Polish
+   1) 이름표 크기: 머리 위 글씨판(건물 이름, 내 이름표, 다른 사람, 말풍선)이 가까이 가면 화면을 크게 가리던 것을
       화면 높이 비율 상한으로 묶는다. 렌더 직전(onBeforeRender)에만 계산 → 보이는 것만, 그리기 호출 증가 없음.
-      - 건물 이름: 다른 건물 뒤에 있으면 가려지게(depthTest) — 행정관 앞에서 도서관·관정관 이름이 벽 위에 겹치던 것.
+      - 건물 이름: 다른 건물 뒤에 있으면 가려지게(depthTest) — 행정관 앞에서 도서관, 관정관 이름이 벽 위에 겹치던 것.
       - 내 이름표: 화면 높이 3.2% 이하, 카메라가 아주 가까우면 흐리게.
-   2) 휴대폰(≤760px): 접힌 목표 추적기는 목표 한 줄만(이동 수단 비교·셔틀 안내는 펼치면), 스탬프 카드는 설명 없이 작게·신호 칩 위로,
+   2) 휴대폰(≤760px): 접힌 목표 추적기는 목표 한 줄만(이동 수단 비교, 셔틀 안내는 펼치면), 스탬프 카드는 설명 없이 작게, 신호 칩 위로,
       접힌 상태판의 빠른 버튼은 두 줄 대신 옆으로 넘기는 한 줄.
    끄기: ?polish=0 */
 (function(){"use strict";
@@ -43,7 +43,7 @@ function boot(){G=window.__g;T=window.THREE;if(!G||!T||!G.NAMED||!G.P||!G.P.obj)
   for(const s of G.STOPS||[])if(s.label)attach(s.label,false);
   // 모듈들이 만드는 글씨판(G.makeLabel)
   if(G.makeLabel&&!G.makeLabel.plWrap){const mk=G.makeLabel;const w=function(){return attach(mk.apply(this,arguments),false);};w.plWrap=1;G.makeLabel=w;}
-  // 내 이름표(역할·칭호가 바뀌면 새로 만들어짐) — 가끔 훑기
+  // 내 이름표(역할, 칭호가 바뀌면 새로 만들어짐) — 가끔 훑기
   const scanMe=()=>{try{for(const c of G.P.obj.children)if(c.isSprite)attach(c,true);}catch(e){}};scanMe();setInterval(scanMe,1000);
   css();
   window.Polish={CAP,attach,on:true};}

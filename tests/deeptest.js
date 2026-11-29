@@ -1,4 +1,4 @@
-// 관악 RPG 4차 스모크: 스킬, 제작, 동료, 전투·던전, 저장 v2 왕복, presence/grant
+// 관악 RPG 4차 스모크: 스킬, 제작, 동료, 전투, 던전, 저장 v2 왕복, presence/grant
 // 사용: node tests/run.js tests/deeptest.js [출력폴더]
 const {chromium}=require('playwright');
 const URL=process.argv[2]+'?rpg=1&role=student',OUT=process.argv[3]||'.';
@@ -20,7 +20,7 @@ const r=await p.evaluate(async()=>{const g=__g,X=RPGX,Dp=X._deep,o={};g.closeCar
   const pay=g.P.pay;RPGSave.grant({xp:20,money:3000,note:'테스트'});o.grant=g.P.pay-pay;g.closeCard();
   Dp.hub();o.hub=document.querySelectorAll('#cacts button').length;g.closeCard();
   return o;});
-ok('스킬 포인트·습득',r.sp>=1&&r.learn,r);ok('제작',r.craft&&r.bag);ok('동료 모집',r.recruit);ok('전투 승리',r.win===true);ok('던전 입장',/지하/.test(r.dungeon),r.dungeon);
+ok('스킬 포인트, 습득',r.sp>=1&&r.learn,r);ok('제작',r.craft&&r.bag);ok('동료 모집',r.recruit);ok('전투 승리',r.win===true);ok('던전 입장',/지하/.test(r.dungeon),r.dungeon);
 ok('presence 일정',r.pres.sched&&r.pres.sched.length>0,r.pres);ok('저장→불러오기 복원',r.save&&r.load&&r.after.lv===r.after.lv0&&r.after.skills.logic===1&&r.after.party===1&&r.after.bag,r.after);
 ok('저장 검증 통과',r.valid===null,r.valid);ok('grant',r.grant===3000);ok('허브 카드',r.hub>5);
 await p.waitForTimeout(1500);const fol=await p.evaluate(()=>{const P=__g.P,n=__g.npcs.find(n=>n.follow);return n?Math.hypot(n.x-P.x,n.z-P.z):-1;});ok('동료가 따라옴',fol>=0&&fol<8,fol);

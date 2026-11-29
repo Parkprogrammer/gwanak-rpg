@@ -1,4 +1,4 @@
-// 건의함·유머 손질 스모크 테스트: 건의 창 열기·종류 고르기·글자 입력 중 단축키 막기·보내기(서버 흉내)·서버 없을 때 적어 두기·채택 목록, 새내기 첫인사, 아재 퀴즈 수
+// 건의함, 유머 손질 스모크 테스트: 건의 창 열기, 종류 고르기, 글자 입력 중 단축키 막기, 보내기(서버 흉내), 서버 없을 때 적어 두기, 채택 목록, 새내기 첫인사, 아재 퀴즈 수
 // 사용: NO_ASSETS=1 node tests/run.js tests/suggesttest.js [출력폴더]
 const {chromium}=require('playwright');
 const BASE=process.argv[2],OUT=process.argv[3]||'.';
@@ -18,7 +18,7 @@ const results=[];const ok=(n,c,i='')=>{results.push(c);console.log(c?'PASS':'FAI
  ok('HUD 버튼으로 건의 창이 열림',await p.evaluate(()=>!document.getElementById('card').hidden&&!!document.getElementById('sg-text')&&document.querySelectorAll('.sg-kinds button').length===5));
  await p.waitForFunction(()=>{const h=document.getElementById('sg-hall');return h&&!h.hidden;},null,{timeout:15000}).catch(()=>{});
  ok('채택된 건의 목록이 보임',await p.evaluate(()=>/자하연오리/.test(document.getElementById('sg-hall').textContent)));
- // 글자를 치는 동안 이동 키·상호작용 키가 게임으로 새지 않는다
+ // 글자를 치는 동안 이동 키, 상호작용 키가 게임으로 새지 않는다
  const pos0=await p.evaluate(()=>[__g.P.x,__g.P.z]);
  await p.click('#sg-text',{timeout:15000});await p.keyboard.type('we are 1 e e w w',{delay:20});
  const typed=await p.evaluate(()=>({v:document.getElementById('sg-text').value,open:!document.getElementById('card').hidden&&!!document.getElementById('sg-text'),keys:Object.keys(__g.keys||{}).filter(k=>__g.keys[k])}));
@@ -27,7 +27,7 @@ const results=[];const ok=(n,c,i='')=>{results.push(c);console.log(c?'PASS':'FAI
  await p.screenshot({path:`${OUT}/suggest-open.png`,timeout:120000}).catch(()=>{});
  await p.evaluate(()=>[...document.querySelectorAll('#cacts button')].find(x=>x.textContent==='보내기').click());
  await p.waitForFunction(()=>/접수 완료/.test(document.getElementById('cwho').textContent),null,{timeout:20000}).catch(()=>{});
- ok('보내면 서버가 종류·글·닉네임·신분을 받음',got.length===1&&got[0].kind==='meme'&&/산이 나를 부른다/.test(got[0].text)&&got[0].nick==='버들골곰'&&got[0].role==='student',got);
+ ok('보내면 서버가 종류, 글, 닉네임, 신분을 받음',got.length===1&&got[0].kind==='meme'&&/산이 나를 부른다/.test(got[0].text)&&got[0].nick==='버들골곰'&&got[0].role==='student',got);
  ok('접수 화면과 첫 건의 배지',await p.evaluate(()=>/접수 완료/.test(document.getElementById('cwho').textContent)&&__g.P.badges.has('suggest1')&&Suggest.S.sent===1));
  const cool=await p.evaluate(async()=>(await Suggest.send({kind:'joke',text:'바로 또 보내기 시험'})));
  ok('20초 안에 또 보내면 막음',cool.ok===false&&got.length===1,cool);
@@ -50,7 +50,7 @@ const results=[];const ok=(n,c,i='')=>{results.push(c);console.log(c?'PASS':'FAI
  await p.goto(BASE+'?rpg=1&jobs=all&server=off',{waitUntil:'commit'});
  await p.waitForFunction(()=>window.__g&&window.Suggest&&window.RPGJobs,null,{timeout:300000});await p.waitForTimeout(600);
  const off=await p.evaluate(async()=>{try{GameMenu.hideTitle();}catch(_){}RPGJobs.begin('student',{quiet:true});__g.closeCard();const r=await Suggest.send({kind:'joke',text:'서버 없이 보내는 건의'});return {r,box:Suggest.S.outbox.length,base:Suggest.base(),saved:JSON.parse(localStorage.getItem('gwanak-suggest-v1')).outbox.length};});
- ok('[휴대폰·혼자 하기] 서버 없이는 적어만 둠',off.r.ok&&off.r.kept&&off.box===1&&off.saved===1&&off.base===''&&hit===0,off);
+ ok('[휴대폰, 혼자 하기] 서버 없이는 적어만 둠',off.r.ok&&off.r.kept&&off.box===1&&off.saved===1&&off.base===''&&hit===0,off);
  await p.waitForFunction(()=>document.getElementById('loading').hidden,null,{timeout:120000}).catch(()=>{});await p.evaluate(()=>Suggest.open('place'));await p.waitForTimeout(300);await p.screenshot({path:`${OUT}/suggest-mobile.png`,timeout:120000}).catch(()=>{});
  ok('[휴대폰] 창이 화면 안에 들어옴',await p.evaluate(()=>{const r=document.getElementById('card').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.height<=innerHeight;}));
  ok('[휴대폰] 페이지 오류 없음',errs.length===0,errs.slice(0,3));}

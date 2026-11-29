@@ -35,7 +35,7 @@ b.say({ t: "p", x: 15, z: 15, y: 2, mv: 1 });
 const p = await a.wait("p"); assert.equal(p.id, yb.id);
 const back = await b.wait("p"); assert.ok(back.id === ya.id && back.x === 12, "가만히 있던 a의 위치를 서버가 기억");
 b.say({ t: "chat", m: "깼니?" }); assert.equal((await a.wait("chat")).name, "나" + tag);
-console.log("ok   조용한 뒤에도 연결·신원·위치가 이어진다");
+console.log("ok   조용한 뒤에도 연결, 신원, 위치가 이어진다");
 // 같은 캐릭터로 다시 접속 → 앞 연결은 나간다, 세이브가 온다
 const a2 = await cli(); a2.say({ t: "hello", v: 3, tok: tokA });
 const w = await a2.wait("welcome"); assert.equal(w.you.id, ya.id); assert.equal(JSON.parse(w.you.save).hello, 1); assert.equal(w.you.saveAt, at);

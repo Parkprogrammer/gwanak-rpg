@@ -1,5 +1,5 @@
 /* 관악 RPG 3차: 새 역할(셔틀 기사, 캠퍼스 고양이), 레벨에 따른 신분 칭호, 업적 칭호 수십 개와 고르기,
-   서울대 깨알 디테일(천원의 아침, 생협 조합원, 동 번호 퀴즈, 관악 역사 퀴즈, 자하연 오작교 실뭉치, 잔디광장 축제), 저장·이어하기.
+   서울대 깨알 디테일(천원의 아침, 생협 조합원, 동 번호 퀴즈, 관악 역사 퀴즈, 자하연 오작교 실뭉치, 잔디광장 축제), 저장, 이어하기.
    사실 출처: 머니투데이 2024-09-14 '1000원 학식' 기사, 서울대 역사 사진관(snu.ac.kr/about/history/history_photo),
    서울대 국제협력본부 식당 안내(oga.snu.ac.kr), 서울대 스토리(자하연 오작교 프로젝트), 2026 연합축제 공지(cse.snu.ac.kr). 문장은 직접 썼다. */
 (function(){
@@ -21,10 +21,10 @@ const NEWROLES={
  cat:{name:"캠퍼스 고양이",icon:"🐈",color:"#f3a64a",tag:"고양이",
    pitch:"자하연 출신 노란 고양이로 하루를 살아요. 사람에게 애교를 부려 간식을 얻고, 볕 좋은 곳에서 낮잠을 자고, 고양이 명당을 내 영역으로 만드세요. 건물 안에는 못 들어가요.",
    ability:"애교(간식 획득), 낮잠(체력 회복), 영역 표시",goals:[["snack","간식 얻기",10],["nap","낮잠(분)",240],["turf","영역 표시",5],["photo","사진 찍히기",3]]},
- // 5차: 식당 조리사. 일과·배식 러시·신메뉴·단골은 rpg-life.js
+ // 5차: 식당 조리사. 일과, 배식 러시, 신메뉴, 단골은 rpg-life.js
  cook:{name:"식당 조리사",icon:"🍳",color:"#f4f4f4",tag:"조리사",
-   pitch:"학생회관 식당 주방을 맡았어요. 새벽엔 재료를 손질하고, 아침·점심·저녁 배식 러시에서 줄 선 학생·교수·대학원생의 주문(메뉴·밥 양·추가)을 빠르게 맞추세요. 신메뉴를 개발해 특식으로 내고, 단골을 만드세요.",
-   ability:"배식 러시(주문 맞추기·팁·콤보), 재료 손질, 신메뉴 개발, 단골 수첩, 남은 반찬 나누기",goals:[["cServe","배식 인원",200],["cRush","배식 러시 완료",6],["cMenu","신메뉴 개발",2],["cAcc","배식 정확도 85% 이상",1],["cReg","단골 만들기",5]]}
+   pitch:"학생회관 식당 주방을 맡았어요. 새벽엔 재료를 손질하고, 아침, 점심, 저녁 배식 러시에서 줄 선 학생, 교수, 대학원생의 주문(메뉴, 밥 양, 추가)을 빠르게 맞추세요. 신메뉴를 개발해 특식으로 내고, 단골을 만드세요.",
+   ability:"배식 러시(주문 맞추기, 팁, 콤보), 재료 손질, 신메뉴 개발, 단골 수첩, 남은 반찬 나누기",goals:[["cServe","배식 인원",200],["cRush","배식 러시 완료",6],["cMenu","신메뉴 개발",2],["cAcc","배식 정확도 85% 이상",1],["cReg","단골 만들기",5]]}
 };
 const RANKS={
  student:["새내기","헌내기","고학번","화석","전설의 학번"],grad:["석사 신입생","석사 n학기","박사 과정","박사 수료","포닥"],
@@ -72,7 +72,7 @@ const TITLES=[
  ["equip","풀장비",()=>W.eq&&Object.keys(W.eq).length>=4,"장비 4칸 모두"]];
 function checkTitles(){for(const [id,n,c] of TITLES){if(M.titles.has(id))continue;let ok=false;try{ok=c();}catch(_){}if(ok){M.titles.add(id);S.titles.includes(n)||S.titles.push(n);if(!S.title)setTitle(n);G.toast("칭호 획득: "+n);try{window.__audio&&__audio.play("badge");}catch(_){}A.xp(20,"칭호");}}}
 function setTitle(n){S.title=n;try{X._story.setTag();}catch(_){}}
-function titleCard(){const back=G.closeCard;G.cardOpen("🏷️ 칭호",`${M.titles.size}/${TITLES.length} 획득 · 머리 위 이름표에 붙일 칭호를 고르세요`,`<div class="roles" id="titleGrid"></div>`);
+function titleCard(){const back=G.closeCard;G.cardOpen("🏷️ 칭호",`${M.titles.size}/${TITLES.length} 획득, 머리 위 이름표에 붙일 칭호를 고르세요`,`<div class="roles" id="titleGrid"></div>`);
   const all=[...S.titles.filter(t=>!TITLES.some(x=>x[1]===t)).map(t=>[null,t,null,"특별 칭호"]),...TITLES];
   for(const [id,n,,how] of all){const got=id?M.titles.has(id):true;const b=document.createElement("button");b.type="button";b.disabled=!got;
     b.innerHTML=got?`<b>${S.title===n?"✅ ":""}${E(n)}</b><br><small>${E(how||"")}</small>`:`<b>🔒 ???</b><br><small>${E(how||"")}</small>`;if(got)b.onclick=()=>{setTitle(n);titleCard();};$("titleGrid").appendChild(b);}
@@ -85,7 +85,7 @@ function quizEvent(){const P=G.P;const near=G.NAMED.filter(b=>b.dong&&Math.hypot
   return {id:"quiz"+Date.now(),t:"동 번호 퀴즈",b:`관악캠퍼스 건물엔 모두 번호가 있다. 근처의 '${nm}'은(는) 몇 동일까?`,
    ch:opts.map(o=>[o+"동",()=>{if(o===b.dong){M.quizOk++;A.xp(15,"정답");return "정답! 관악인은 건물을 이름보다 번호로 부른다.";}return `땡. 정답은 ${b.dong}동. 지도에서 한번 찾아가 보자.`;}])};}
 const HIST=[
- {q:"관악캠퍼스 첫 해 사진 기록에 '완공'으로 남은 해는?",a:"1975년",w:["1946년","1988년"],x:"1975년. 동숭동·연건 등으로 흩어져 있던 캠퍼스가 관악으로 모였다."},
+ {q:"관악캠퍼스 첫 해 사진 기록에 '완공'으로 남은 해는?",a:"1975년",w:["1946년","1988년"],x:"1975년. 동숭동, 연건 등으로 흩어져 있던 캠퍼스가 관악으로 모였다."},
  {q:"대운동장에 합격자 방을 붙이던 방식이 전화 통지로 바뀐 해는?",a:"1993년",w:["1975년","2005년"],x:"1993년. 그전엔 대운동장 게시판 앞이 울고 웃는 자리였다."},
  {q:"서울대 '천원의 식사'는 처음 어떤 끼니로 시작했을까?",a:"아침",w:["점심","저녁"],x:"아침. 2015년 아침으로 시작해 저녁(2016), 점심(2018)으로 넓어졌다."},
  {q:"개교 60주년(2006년)에 정문에 생긴 변화는?",a:"채색과 점등",w:["철거 후 재건","높이 두 배"],x:"채색과 점등. 밤에도 정문이 빛나게 됐다."},
@@ -105,7 +105,7 @@ function driverFrame(){const b=myBus();if(!b)return;const P=G.P;P.x=b.x;P.z=b.z;
   if(b.wait>0&&prev<=0){M.served=false;if(b.stop&&(b.stop===G.STOPS[0]||b.stop===G.STOPS[G.STOPS.length-1])){M.endHits=(M.endHits||0)+1;if(M.endHits%2===0){M.laps++;A.xp(40,"왕복");}}}
   M.lastBusWait[k]=b.wait;}
 function driverServe(){const b=myBus();if(!(b&&b.wait>0&&b.stop))return false;if(M.served){G.toast("이미 문을 열었어요. 출발을 기다리는 중");return true;}
-  M.served=true;const n=busPax(b.stop);M.pax+=n;M.stopsServed++;A.xp(Math.min(30,5+n),"승객");G.toast(`${b.stop.name}: ${n}명 탑승 · 누적 ${M.pax}명`);
+  M.served=true;const n=busPax(b.stop);M.pax+=n;M.stopsServed++;A.xp(Math.min(30,5+n),"승객");G.toast(`${b.stop.name}: ${n}명 탑승, 누적 ${M.pax}명`);
   if(rr()<0.35&&!QUIET)A.R.queue.push(()=>A.runEvent({id:"run"+Date.now(),t:"뛰어오는 학생",b:"문을 닫으려는데 저 멀리서 학생 하나가 손을 흔들며 뛰어온다.",
     ch:[["기다려 준다 (1분)",()=>{b.wait+=1;M.pax++;M.waited=(M.waited||0)+1;M.waitDay=G.dayIdx();G.P.rep+=2;A.xp(10);return "'감사합니다 기사님!' 관악당에 미담이 올라갔다.";}],["시간표대로 출발",()=>"다음 셔틀이 곧 온다. 정시 운행도 중요하다."]]}));
   return true;}
@@ -121,7 +121,7 @@ function catTalk(t){const tour=t.arch==="tour";$("cbody").innerHTML=`<p>${E(t.na
 function catNap(){G.cardOpen("😴 낮잠","볕 좋은 곳",`<p>꾹꾹이를 하고 동그랗게 몸을 말았다.</p>`);
   G.act("30분 낮잠",()=>{G.skipMinutes(30);M.nap+=30;A.st(25);A.xp(6);G.closeCard();G.toast("개운하다. 체력 +25");},true);G.act("2시간 낮잠",()=>{G.skipMinutes(120);M.nap+=120;A.st(70);A.xp(20);G.closeCard();G.toast("푹 잤다. 체력 +70");});G.act("일어나기",G.closeCard);}
 
-/* ───────── 저장·이어하기 ───────── */
+/* ───────── 저장, 이어하기 ───────── */
 function snapshot(){const P=G.P;try{localStorage.setItem(SAVE,JSON.stringify({v:1,at:Date.now(),t:G.t,role:R.role,dept:R.dept,lv:R.lv,xp:R.xp,perks:[...R.perks],s:R.s,cnt:R.cnt,stamps:[...R.stamps],climb:R.climb,club:R.club,evDone:[...R.evDone],
   lab:R.lab&&R.lab.i,office:R.office&&R.office.i,P:{x:P.x,z:P.z,st:P.st,gpa:P.gpa,rep:P.rep,pay:P.pay,major:P.major,tt:(P.tt||[]).map(c=>c.code)},
   W:{stats:W.stats,bag:W.bag,eq:W.eq,boss:[...W.boss]},S:{done:[...S.done],titles:S.titles,title:S.title,found:S.found,story:S.story,step:S.step},
@@ -148,17 +148,17 @@ function boot(){X=window.RPGX;if(!X||!X._story||!window.RPG||!window.RPG._){setT
     if(role==="cook"){try{window.ASSETS&&window.ASSETS.setPlayerLook&&window.ASSETS.setPlayerLook("staff");}catch(_){}const k=G.FOODS.find(b=>/학생회관/.test(b.name))||G.SU||G.FOODS[0];if(k){const d=G.NODES[k.door]||[k.c[0],k.c[1]];const f=G.freeSpot(d[0],d[1],k.c[0],k.c[1]);G.P.x=f[0];G.P.z=f[1];}}
     if(role==="cat"){const a=G.D.a.find(a=>a.n==="자하연");if(a){G.P.x=a.p[0][0];G.P.z=a.p[0][1];}} // 몸 크기는 assets.js setPlayerLook이 정한다
     if(role==="driver"){const b=myBus();if(b){G.P.x=b.x;G.P.z=b.z;}}});
-  chain("rankName",()=>{const ro=A.roleOf();const rk=rankOf();return rk===ro.name?ro.name:`${ro.name} · ${rk}`;},true);
+  chain("rankName",()=>{const ro=A.roleOf();const rk=rankOf();return rk===ro.name?ro.name:`${ro.name}, ${rk}`;},true);
   chain("goalVal",k=>{switch(k){case "pax":return M.pax;case "served":return M.stopsServed;case "missedLow":return M.stopsServed>=10&&M.missed<=3?1:0;case "laps":return M.laps;
     case "snack":return M.snack;case "nap":return M.nap;case "turf":return M.turf.size;case "photo":return M.photo;}},true);
   chain("tip",()=>{{const ro=A.ROLES[R.role];if(ro&&ro.tip){try{const t=ro.tip();if(t)return t;}catch(_){}}}if(R.role==="driver"){const b=myBus();return b&&b.wait>0?"정류장에 섰어요! E로 문을 열고 승객을 태우세요.":"셔틀이 다음 정류장으로 달리는 중. 정류장에 서면 E.";}
     if(R.role==="cat"){const nx=TURF.find(t=>!M.turf.has(t[0]));return nx?`다음 영역 후보: ${nx[1]}. 사람에게 다가가 E로 애교, 빈 곳에서 E로 낮잠.`:"모든 명당이 내 영역! 낮잠이나 자자.";}},true);
   chain("intro",()=>{{const ro=A.ROLES[R.role];if(ro&&ro.intro){try{return ro.intro();}catch(_){}}}if(R.role==="driver")return `<p>배차: 교내 셔틀 1호차. 실제 정류장 ${G.STOPS.map(s=>E(s.name)).join(" → ")}.</p>`;if(R.role==="cat")return `<p>영역 후보 ${TURF.length}곳: ${TURF.map(t=>t[1]).join(", ")}.</p>`;});
-  chain("interact",()=>{if(R.role==="driver"){if(driverServe())return true;G.cardOpen("🚌 운전석","교내 셔틀 1호차",`<p>승객 ${M.pax}명 · 정차 ${M.stopsServed}곳 · 놓친 곳 ${M.missed}곳 · 왕복 ${M.laps}번</p>`);G.act("계속 운행",G.closeCard,true);if(G.hourOf()>=18)G.act("운행 종료하고 퇴근 (다음 날 08:00)",()=>{A.xp(15);G.sleep();});return true;}
+  chain("interact",()=>{if(R.role==="driver"){if(driverServe())return true;G.cardOpen("🚌 운전석","교내 셔틀 1호차",`<p>승객 ${M.pax}명, 정차 ${M.stopsServed}곳, 놓친 곳 ${M.missed}곳, 왕복 ${M.laps}번</p>`);G.act("계속 운행",G.closeCard,true);if(G.hourOf()>=18)G.act("운행 종료하고 퇴근 (다음 날 08:00)",()=>{A.xp(15);G.sleep();});return true;}
     if(R.role==="cat"){const P=G.P;const t=G.npcs.find(n=>n.vis&&Math.hypot(n.x-P.x,n.z-P.z)<6);if(t){G.cardOpen(t.name,"사람",`<p></p>`);catTalk(t);return true;}
       for(const [id,n,f] of TURF){const c=f();if(c&&!M.turf.has(id)&&Math.hypot(P.x-c[0],P.z-c[1])<18){M.turf.add(id);A.xp(25,"영역");G.toast(`영역 표시: ${n} (${M.turf.size}/${TURF.length})`);return true;}}
       catNap();return true;}},true);
-  chain("hint",hint=>{if(R.role==="driver"){const b=myBus();return b&&b.wait>0&&b.stop?(M.served?`${E(b.stop.name)} · 승객 탑승 중`:`<kbd>E</kbd> ${E(b.stop.name)} 문 열기`):"셔틀 운행 중 · E 운전석 메뉴";}
+  chain("hint",hint=>{if(R.role==="driver"){const b=myBus();return b&&b.wait>0&&b.stop?(M.served?`${E(b.stop.name)}, 승객 탑승 중`:`<kbd>E</kbd> ${E(b.stop.name)} 문 열기`):"셔틀 운행 중, E 운전석 메뉴";}
     if(R.role==="cat"&&!G.P.inside){const P=G.P;for(const [id,n,f] of TURF){const c=f();if(c&&!M.turf.has(id)&&Math.hypot(P.x-c[0],P.z-c[1])<18)return `<kbd>E</kbd> ${E(n)}에 영역 표시`;}if(!hint||/정류장/.test(hint))return "<kbd>E</kbd> 낮잠 자기";}},true);
   chain("bcard",b=>{const P=G.P,H=G.hourOf();
     if(R.role==="cat"){G.closeCard();G.exitBuilding&&P.inside&&G.exitBuilding();G.toast("고양이는 들어갈 수 없다. 문 앞에서 야옹.");return;}
@@ -172,7 +172,7 @@ function boot(){X=window.RPGX;if(!X||!X._story||!window.RPG||!window.RPG._){setT
     if(!QUIET&&R.started&&G.wday()===5&&H>=18&&H<21&&M.festival!==G.dayIdx()&&!G.P.inside){M.festival=G.dayIdx();A.R.queue.push(festivalCard);}});
   chain("newDay",()=>{if(QUIET||!R.started)return;A.R.queue.push(()=>A.runEvent(rr()<0.5?histEvent():(quizEvent()||histEvent())));});
   chain("levelUp",lv=>{if((lv-1)%3===0&&lv>1){G.toast("신분 상승: "+rankOf());G.post("관악당봇","누군가 '"+rankOf()+"'(으)로 올라섰습니다");}});
-  const bs=base.statusHTML;X.statusHTML=()=>(bs?bs():"")+`<h4 style="margin:6px 0 2px">신분 · 칭호</h4><p>${E(rankOf())} · 업적 칭호 ${M.titles.size}/${TITLES.length}</p>`;
+  const bs=base.statusHTML;X.statusHTML=()=>(bs?bs():"")+`<h4 style="margin:6px 0 2px">신분, 칭호</h4><p>${E(rankOf())}, 업적 칭호 ${M.titles.size}/${TITLES.length}</p>`;
   chain("picker",()=>{if(window.RPGSave)return;const j=loadSave();if(!j||!A.ROLES[j.role])return;const ro=A.ROLES[j.role];
     const btn=document.createElement("button");btn.type="button";btn.className="pri";btn.textContent=`▶ 이어하기: ${ro.icon} ${ro.name} Lv ${j.lv}`;btn.onclick=()=>restore(j);$("cacts").appendChild(btn);});
   // 무작위 사건에 퀴즈 섞기

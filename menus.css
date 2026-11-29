@@ -66,7 +66,7 @@
 .gm-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0}
 .gm-kv dt{color:var(--muted)}.gm-kv dd{margin:0;font-variant-numeric:tabular-nums}
 
-/* 가방·장비 */
+/* 가방, 장비 */
 .gm-doll{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .gm-slot{background:var(--slot);border:1px dashed #ffffff26;border-radius:10px;padding:8px 10px;min-height:58px;display:flex;flex-direction:column;gap:2px;text-align:left;font:inherit;color:inherit;cursor:pointer}
 .gm-slot.full{border-style:solid;border-color:#f0b33a66;background:#f0b33a12}
@@ -92,7 +92,7 @@
 .gm-perk .req{font-size:11px;color:var(--rose);margin-top:3px}
 .gm-tier{grid-column:1/-1;color:var(--muted);font-size:12px;border-bottom:1px dashed var(--line);padding-bottom:3px;margin-top:4px}
 
-/* 퀘스트·업적 */
+/* 퀘스트, 업적 */
 .gm-q{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed #ffffff18}
 .gm-q .ck{width:18px;height:18px;border-radius:5px;border:2px solid var(--muted);flex:none;margin-top:2px;display:grid;place-items:center;font-size:12px}
 .gm-q.done .ck{background:var(--teal);border-color:var(--teal);color:#10221f}
@@ -141,7 +141,7 @@
   .gm-big{font-size:24px}
 }
 
-/* 함께하기 탭: 접속 상태 점, 공동 이벤트, 채널, 사람들(차단·신고), 안전 안내 (2026-11-29) */
+/* 함께하기 탭: 접속 상태 점, 공동 이벤트, 채널, 사람들(차단, 신고), 안전 안내 (2026-11-29) */
 .gm-lobby .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#9aa6b2;margin-right:7px;vertical-align:0;flex:none}
 .gm-lobby .dot.on{background:#6fd69a;box-shadow:0 0 0 3px #6fd69a33}
 .gm-net-st{margin:0 0 6px}
@@ -152,7 +152,7 @@
 .gm-chan b{font-family:var(--display);font-weight:400;font-size:20px;line-height:1}.gm-chan b::after{content:"채널";font-family:var(--body);font-size:11px;color:var(--muted);margin-left:3px}
 .gm-chan span{font-size:11.5px;color:var(--muted)}
 .gm-chan i{position:absolute;left:0;bottom:0;height:3px;background:var(--teal)}
-.gm-chan.on{border-color:var(--teal);background:#5ec2b01a;cursor:default}.gm-chan.on span::after{content:" · 지금 여기"}
+.gm-chan.on{border-color:var(--teal);background:#5ec2b01a;cursor:default}.gm-chan.on span::after{content:", 지금 여기"}
 .gm-chan:disabled:not(.on){opacity:.6;cursor:default}
 .gm-chan:not(:disabled):hover{border-color:var(--amber)}
 .gm-person{align-items:center}.gm-person.off{opacity:.72}

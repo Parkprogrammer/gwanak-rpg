@@ -1,4 +1,4 @@
-// 관악 전설(legends.js) 자동 테스트: 팩 읽기, 장소 해석, 전설 발견·진행, 밤 출몰, 이스터에그, 사건 합류, 도감 화면
+// 관악 전설(legends.js) 자동 테스트: 팩 읽기, 장소 해석, 전설 발견, 진행, 밤 출몰, 이스터에그, 사건 합류, 도감 화면
 // 실행: node tests/run.js tests/legendtest.js <출력폴더>
 const {chromium}=require('playwright');
 const URL=process.argv[2]||'http://localhost:8765/index.html',OUT=process.argv[3]||'.';
@@ -17,14 +17,14 @@ ok('사건 풀에 합류',await p.evaluate(()=>RPG._.EVENTS.filter(e=>/^lg_/.tes
 ok('전설 버튼',await p.evaluate(()=>!!document.getElementById('lg-btn')));
 // 첫 카드 닫기
 await p.evaluate(()=>{__g.closeCard&&__g.closeCard();});
-// 낮 12시로 맞추고 버들골에 가만히 서 있기 → '잃어버린 마지막 홀' 시작·진행
+// 낮 12시로 맞추고 버들골에 가만히 서 있기 → '잃어버린 마지막 홀' 시작, 진행
 await p.evaluate(()=>{const d=Math.floor(__g.t/1440);__g.t=d*1440+12*60+30;Legends.__fast();const q=Legends.place({area:'버들골',r:45});__g.P.inside=null;__g.P.x=q.c[0];__g.P.z=q.c[1];});
 await p.waitForTimeout(6500);
-ok('버들골에서 전설 발견·첫 단계',await p.evaluate(()=>Legends.S.step.golf>=1||!!Legends.S.done.golf),await p.evaluate(()=>JSON.stringify(Legends.S.step)));
+ok('버들골에서 전설 발견, 첫 단계',await p.evaluate(()=>Legends.S.step.golf>=1||!!Legends.S.done.golf),await p.evaluate(()=>JSON.stringify(Legends.S.step)));
 ok('퀘스트 목록에 전설',await p.evaluate(()=>__g.P.quests.some(q=>q.kind==='legend')));
 // 나머지 단계 강제 진행 → 보상
 await p.evaluate(()=>{Legends.fire('golf');Legends.fire('golf');});await p.waitForTimeout(300);
-ok('전설 완료·보상',await p.evaluate(()=>!!Legends.S.done.golf&&(RPGX._.W.bag.includes('golfball')||Object.values(RPGX._.W.eq).includes('golfball'))),await p.evaluate(()=>JSON.stringify(Legends.S.done)));
+ok('전설 완료, 보상',await p.evaluate(()=>!!Legends.S.done.golf&&(RPGX._.W.bag.includes('golfball')||Object.values(RPGX._.W.eq).includes('golfball'))),await p.evaluate(()=>JSON.stringify(Legends.S.done)));
 // 밤 2시, 관정관 앞 → 새벽의 열람자 출몰
 await p.evaluate(()=>{const d=Math.floor(__g.t/1440);__g.t=(d+1)*1440+2*60;});await p.waitForTimeout(500);
 ok('밤 출몰 생성',await p.evaluate(()=>Legends.AP.has('ap_reader')),await p.evaluate(()=>[...Legends.AP.keys()].join(',')));

@@ -1,7 +1,7 @@
-// 겹침 감사: 씬의 정적 물체(Mesh·InstancedMesh 인스턴스)가 차도·횡단보도·건물 안에 있거나 큰 물체끼리 겹치는지 JSON으로.
+// 겹침 감사: 씬의 정적 물체(Mesh, InstancedMesh 인스턴스)가 차도, 횡단보도, 건물 안에 있거나 큰 물체끼리 겹치는지 JSON으로.
 // 사용: NODE_PATH=/opt/node22/lib/node_modules flock /tmp/pw.lock node tests/run.js tests/overlapaudit.js 출력폴더
 //   BEFORE=1 이면 ?pfix=0(placement-fix.js 끔) 결과도 함께(before.json). 결과: after.json, 요약은 콘솔.
-//   SHOTS=1 이면 정문 진입로·정문 광장·교차로 스크린샷(pf_<이름>.png, BEFORE면 pf0_<이름>.png).
+//   SHOTS=1 이면 정문 진입로, 정문 광장, 교차로 스크린샷(pf_<이름>.png, BEFORE면 pf0_<이름>.png).
 // 출처 모듈: Object3D.add 를 가로채 스택에서 처음 나오는 .js 파일 이름을 userData.__src 에 남긴다(부모에서 물려받음).
 const {chromium}=require('playwright');const fs=require('fs');const URL=process.argv[2],OUT=process.argv[3]||'.';
 const VIEWS={gateroad:[-245,-470,-14,8,-40],gateplaza:[-232,-470,30,22,40],junction:[-235,-540,-40,40,30],gatetop:[-230,-470,-10,120,-60]};
@@ -40,8 +40,8 @@ const AUDIT=async(GATE_R)=>{const g=__g,T=THREE,R=window.Roads,A=window.ASSETS||
   const surf=(x,z)=>{const l=R&&R.lift?R.lift(x,z):0;if(l>0)return g.hAt(x,z)+l;return R&&R.groundHeight?R.groundHeight(x,z):g.hAt(x,z);};
   const dynIM=o=>o.isInstancedMesh&&o.instanceMatrix.usage===T.DynamicDrawUsage;
   for(const it of still){if(isGate(it))continue;if(it.h>25||it.src==='quest-nav.js'||dynIM(it.ref))continue;
-    {const up=it.y0-surf(it.x,it.z);if(up<2.2&&it.r<6){let t=null;if(it.h<0.25){if(Math.abs(up)<0.006||(up<0&&up>-0.3))t='flatZ';}else if(up<-0.03&&up>-0.3&&R&&R.lift&&R.lift(it.x,it.z)>0)t='buried';else if(up>0.04&&up<0.25)t='floating';if(t){vert[t]++;if(vert.ex.length<60)vert.ex.push([t,it.src,it.name,it.x,it.z,+up.toFixed(3),it.h,it.kind==='inst'?JSON.stringify(it.ref.userData.__pf||null)+' n'+it.ref.count+' cs'+it.ref.castShadow:'obj',R.lift(it.x,it.z).toFixed(3)]);}}}// 길 안내·스탬프 빛기둥
-    if(it.y0-g.hAt(it.x,it.z)>2.2)continue;// 머리 위(가로등 갓·불빛)
+    {const up=it.y0-surf(it.x,it.z);if(up<2.2&&it.r<6){let t=null;if(it.h<0.25){if(Math.abs(up)<0.006||(up<0&&up>-0.3))t='flatZ';}else if(up<-0.03&&up>-0.3&&R&&R.lift&&R.lift(it.x,it.z)>0)t='buried';else if(up>0.04&&up<0.25)t='floating';if(t){vert[t]++;if(vert.ex.length<60)vert.ex.push([t,it.src,it.name,it.x,it.z,+up.toFixed(3),it.h,it.kind==='inst'?JSON.stringify(it.ref.userData.__pf||null)+' n'+it.ref.count+' cs'+it.ref.castShadow:'obj',R.lift(it.x,it.z).toFixed(3)]);}}}// 길 안내, 스탬프 빛기둥
+    if(it.y0-g.hAt(it.x,it.z)>2.2)continue;// 머리 위(가로등 갓, 불빛)
     const flat=it.h<0.25;it.near=Math.hypot(it.x-OSMGATE[0],it.z-OSMGATE[1])<GATE_R;
     const P=probes(it);let road=0,cw=0;if(R&&R.isRoad&&!flat){for(const [x,z] of P){if(R.isCrosswalk(x,z))cw++;else if(R.isRoad(x,z))road++;}}
     const inB=!flat&&it.src!=='buildings.js'&&g.buildingAt(it.x,it.z,-0.3);

@@ -1,20 +1,20 @@
 /* 관악 RPG 페르소나 (persona.js)
-   1) 학과 무작위 배정: 학부생(새내기)이 학과를 직접 고르지 않으면(또는 '🎲 아무거나') 실제 서울대 학부 재학생 비율로 단과대·학과를 뽑는다.
+   1) 학과 무작위 배정: 학부생(새내기)이 학과를 직접 고르지 않으면(또는 '🎲 아무거나') 실제 서울대 학부 재학생 비율로 단과대, 학과를 뽑는다.
       자료: 「서울대학교 통계연보 2025년판」 Ⅲ.학생 1.2 대학 현황, 재학생(A), 자료기준일 2025-04-01
             (snu.ac.kr 대학소개 > 자료실, https://www.snu.ac.kr/about/downloads?md=v&bbsidx=165605). 합계 17,279명.
       - 연건캠퍼스 학과(간호학과 294, 의학과 501)는 관악캠퍼스 게임이라 뺐다 → 관악 16,484명 기준.
-      - 폐과·세부 전공은 지금 학과에 합쳤다(표의 "M"): 예) 국사·동양사·서양사학과 → 역사학부, 기계항공공학부 → 기계공학부/항공우주공학과.
-      - 학과별 강좌가 courses.json에 따로 없는 곳(광역·계열, 수의대·약대)은 "L": 단과대 강좌로 시간표를 짠다.
-      - 실제 게임에서는 G.COURSES에 그 단과대 1·2학년 강좌가 있는 항목만 뽑는다(시간표가 생겨야 하므로). 빠진 항목은 비율을 다시 나눈다.
-   2) 페르소나: 성격 특성 2~3개(CK3의 성격 특성에서 아이디어만 빌려 대학 생활용으로 새로 만듦) + 배경(출신·동기·꿈·버릇·자칭 MBTI).
-      상반 특성은 같이 못 가짐, 특성마다 능력치 소폭 보정·공부 효율·지출·대화·스트레스 경향, NPC와 궁합(같은 특성 +, 상반 −).
+      - 폐과, 세부 전공은 지금 학과에 합쳤다(표의 "M"): 예) 국사, 동양사, 서양사학과 → 역사학부, 기계항공공학부 → 기계공학부/항공우주공학과.
+      - 학과별 강좌가 courses.json에 따로 없는 곳(광역, 계열, 수의대, 약대)은 "L": 단과대 강좌로 시간표를 짠다.
+      - 실제 게임에서는 G.COURSES에 그 단과대 1, 2학년 강좌가 있는 항목만 뽑는다(시간표가 생겨야 하므로). 빠진 항목은 비율을 다시 나눈다.
+   2) 페르소나: 성격 특성 2~3개(CK3의 성격 특성에서 아이디어만 빌려 대학 생활용으로 새로 만듦) + 배경(출신, 동기, 꿈, 버릇, 자칭 MBTI).
+      상반 특성은 같이 못 가짐, 특성마다 능력치 소폭 보정, 공부 효율, 지출, 대화, 스트레스 경향, NPC와 궁합(같은 특성 +, 상반 −).
       스트레스: 특성에 어긋나는 행동은 쌓이고 맞는 행동은 풀린다. 100이 되면 '멘탈 붕괴' → 대처 특성(🎮🍰🛌🗣️)을 얻는다.
-      사건으로 특성 획득·변화: 밤샘 5번 → 🦉 올빼미, 출석 15번 → 🦥가 🐝로, 서로 다른 사람 20명과 대화 → 🙈가 🤝로 등.
-   3) NPC에게도 같은 특성 체계(npc-mind.js의 말투 style에 맞춰 고름) → 대화 카드 이모지 줄, 첫마디·말풍선·호감·기억에 반영.
-   연결: 기존 파일은 고치지 않는다. window.__g / RPG._ / RPGX / RPGSave / Mind 공개 API와 window.RPG Proxy 고리(talkOpen·chatter) 합성만 쓴다.
+      사건으로 특성 획득, 변화: 밤샘 5번 → 🦉 올빼미, 출석 15번 → 🦥가 🐝로, 서로 다른 사람 20명과 대화 → 🙈가 🤝로 등.
+   3) NPC에게도 같은 특성 체계(npc-mind.js의 말투 style에 맞춰 고름) → 대화 카드 이모지 줄, 첫마디, 말풍선, 호감, 기억에 반영.
+   연결: 기존 파일은 고치지 않는다. window.__g / RPG._ / RPGX / RPGSave / Mind 공개 API와 window.RPG Proxy 고리(talkOpen, chatter) 합성만 쓴다.
    저장: RPGSave.register('persona',{collect,apply}) → 저장 파일 ext.persona. 그리고 localStorage 'gwanak.persona.v1'에 늘 거울 저장.
    API: window.Persona = {me(), of(npc), traits, roll(), set(ids), pub(), stress(), assignMajor(), card(), compat(), fromPub(), stressEvent(), ...}
-   자동 테스트(웹드라이버)에서는 숫자 효과(능력치·경험치·운·공부 보너스·환급·충동구매)와 큰 카드는 끈다. ?persona=1 이면 켠다. */
+   자동 테스트(웹드라이버)에서는 숫자 효과(능력치, 경험치, 운, 공부 보너스, 환급, 충동구매)와 큰 카드는 끈다. ?persona=1 이면 켠다. */
 (function(){
 "use strict";
 const W0=typeof window!=="undefined"?window:globalThis;
@@ -28,16 +28,16 @@ const josa=(w,a,b)=>{const c=String(w).charCodeAt(String(w).length-1);if(c<0xAC0
 
 /* ═════════ 1. 학과 비율 표 ═════════
    [단과대(courses.json의 college), 학과(courses.json의 dept 또는 표시 이름), 재학생 수, 표시]
-   표시: M = 폐과·세부 전공 합산, L = 학과별 강좌가 없어 단과대 강좌로 시간표, Y = 연건캠퍼스(관악 게임에서 제외) */
-const MAJOR_SRC={title:"서울대학교 통계연보 2025년판, Ⅲ.학생 1.2 대학 현황 · 재학생(A)",date:"2025-04-01",url:"https://www.snu.ac.kr/about/downloads?md=v&bbsidx=165605",total:17279,gwanak:16484};
+   표시: M = 폐과, 세부 전공 합산, L = 학과별 강좌가 없어 단과대 강좌로 시간표, Y = 연건캠퍼스(관악 게임에서 제외) */
+const MAJOR_SRC={title:"서울대학교 통계연보 2025년판, Ⅲ.학생 1.2 대학 현황, 재학생(A)",date:"2025-04-01",url:"https://www.snu.ac.kr/about/downloads?md=v&bbsidx=165605",total:17279,gwanak:16484};
 const MAJOR_TABLE=[
  ["간호대학","간호학과",294,"Y"],
  ["경영대학","경영학과",790,""],
  ["공과대학","공과대학 광역",32,"L"],["공과대학","건설환경공학부",266,""],["공과대학","건축학과",258,"M"],["공과대학","기계공학부",525,"M"],["공과대학","항공우주공학과",210,"M"],
- ["공과대학","산업공학과",161,""],["공과대학","에너지자원공학과",117,""],["공과대학","원자핵공학과",151,""],["공과대학","재료공학부",403,""],["공과대학","전기·정보공학부",797,""],
+ ["공과대학","산업공학과",161,""],["공과대학","에너지자원공학과",117,""],["공과대학","원자핵공학과",151,""],["공과대학","재료공학부",403,""],["공과대학","전기, 정보공학부",797,""],
  ["공과대학","조선해양공학과",189,""],["공과대학","컴퓨터공학부",488,""],["공과대학","화학생물공학부",407,""],
- ["농업생명과학대학","농경제사회학부",241,""],["농업생명과학대학","바이오시스템·소재학부",175,""],["농업생명과학대학","산림과학부",205,""],["농업생명과학대학","스마트시스템과학과",25,""],
- ["농업생명과학대학","식물생산과학부",264,""],["농업생명과학대학","식품·동물생명공학부",203,""],["농업생명과학대학","응용생물화학부",180,""],["농업생명과학대학","조경·지역시스템공학부",182,""],
+ ["농업생명과학대학","농경제사회학부",241,""],["농업생명과학대학","바이오시스템, 소재학부",175,""],["농업생명과학대학","산림과학부",205,""],["농업생명과학대학","스마트시스템과학과",25,""],
+ ["농업생명과학대학","식물생산과학부",264,""],["농업생명과학대학","식품, 동물생명공학부",203,""],["농업생명과학대학","응용생물화학부",180,""],["농업생명과학대학","조경, 지역시스템공학부",182,""],
  ["미술대학","공예과",86,""],["미술대학","동양화과",81,""],["미술대학","디자인과",190,""],["미술대학","서양화과",112,""],["미술대학","조소과",104,""],
  ["사범대학","교육학과",66,""],["사범대학","국어교육과",120,""],["사범대학","독어교육과",84,""],["사범대학","물리교육과",116,""],["사범대학","불어교육과",83,""],["사범대학","사회교육과",89,""],
  ["사범대학","생물교육과",82,""],["사범대학","수학교육과",115,""],["사범대학","역사교육과",90,""],["사범대학","영어교육과",127,""],["사범대학","윤리교육과",92,""],["사범대학","지구과학교육과",92,""],
@@ -52,11 +52,11 @@ const MAJOR_TABLE=[
  ["인문대학","고고미술사학과",63,""],["인문대학","국어국문학과",133,""],["인문대학","노어노문학과",61,""],["인문대학","독어독문학과",60,""],["인문대학","미학과",95,""],
  ["인문대학","불어불문학과",51,""],["인문대학","서어서문학과",67,""],["인문대학","아시아언어문명학부",63,""],["인문대학","언어학과",167,""],["인문대학","역사학부",207,"M"],
  ["인문대학","영어영문학과",103,""],["인문대학","인문계열",204,"L"],["인문대학","종교학과",56,""],["인문대학","중어중문학과",82,""],["인문대학","철학과",122,""],
- ["자연과학대학","물리·천문학부",282,"M"],["자연과학대학","생명과학부",284,""],["자연과학대학","수리과학부",198,""],["자연과학대학","지구환경과학부",173,""],["자연과학대학","통계학과",136,""],["자연과학대학","화학부",210,""],
+ ["자연과학대학","물리, 천문학부",282,"M"],["자연과학대학","생명과학부",284,""],["자연과학대학","수리과학부",198,""],["자연과학대학","지구환경과학부",173,""],["자연과학대학","통계학과",136,""],["자연과학대학","화학부",210,""],
  ["학부대학","자유전공학부",701,"M"],["학부대학","학부대학 광역",36,"L"],
  ["첨단융합학부","첨단융합학부",393,""]
 ].map(([c,d,n,f])=>({c,d,n,f}));
-const normD=s=>String(s||"").replace(/[･・]/g,"·").replace(/\s+/g," ").trim();
+const normD=s=>String(s||"").replace(/[･・]/g,", ").replace(/\s+/g," ").trim();
 const COLLEGES=[...new Set(MAJOR_TABLE.map(x=>x.c))];
 /* 순수 함수: rng()∈[0,1), ok(entry)→뽑을 수 있는지. 연건(Y)은 늘 뺀다 */
 function pickMajor(rng,ok){const pool=MAJOR_TABLE.filter(x=>!/Y/.test(x.f)&&(!ok||ok(x)));const tot=pool.reduce((a,x)=>a+x.n,0);if(!tot)return null;
@@ -64,7 +64,7 @@ function pickMajor(rng,ok){const pool=MAJOR_TABLE.filter(x=>!/Y/.test(x.f)&&(!ok
 function collegeShares(ok){const pool=MAJOR_TABLE.filter(x=>!/Y/.test(x.f)&&(!ok||ok(x)));const tot=pool.reduce((a,x)=>a+x.n,0);const m={};for(const x of pool)m[x.c]=(m[x.c]||0)+x.n/tot;return m;}
 
 /* ═════════ 2. 특성 ═════════
-   k: p 성격(상반 짝) · t 취향 · a 획득(사건) · c 대처(멘탈 붕괴 때)
+   k: p 성격(상반 짝), t 취향, a 획득(사건), c 대처(멘탈 붕괴 때)
    fx: 능력치 보정, study: 공부 효율 배수, xp: 경험치 배수, luck: 사건 카드 운, sg: 스트레스 증가 배수, talk: 대화 호감 보너스, first: 첫 만남 호감, cash: 지출 환급률
    up/down: 행동(아래 EV) → 스트레스 증가/해소 */
 const EV={study:"공부 30분",attend:"수업 출석",skip:"결석",talk:"대화",club:"동아리",meal:"학식",spend:"지출 5,000원",broke:"잔고 바닥",noSpend:"무지출 데이",explore:"새 건물",stale:"새 곳 없는 하루",
@@ -115,7 +115,7 @@ const ORDER=Object.keys(TRAITS);
 const OPP=id=>TRAITS[id]&&TRAITS[id].opp;
 const ROLLABLE=ORDER.filter(id=>TRAITS[id].k==="p"||TRAITS[id].k==="t");
 const isP=id=>TRAITS[id]&&TRAITS[id].k==="p",isPT=id=>TRAITS[id]&&(TRAITS[id].k==="p"||TRAITS[id].k==="t");
-const CAP_PT=4;// 성격+취향 최대(처음 2~3개, 레벨·사건으로 4개까지)
+const CAP_PT=4;// 성격+취향 최대(처음 2~3개, 레벨, 사건으로 4개까지)
 function conflicts(ids){for(const a of ids){const o=OPP(a);if(o&&ids.includes(o))return [a,o];}return null;}
 function valid(ids){if(!Array.isArray(ids))return false;const u=new Set(ids);if(u.size!==ids.length)return false;for(const id of ids)if(!TRAITS[id])return false;if(conflicts(ids))return false;
   if(ids.filter(isPT).length>CAP_PT+1)return false;if(ids.filter(id=>TRAITS[id].k==="c").length>2)return false;return true;}
@@ -138,7 +138,7 @@ function rollBg(rng,traits){rng=rng||Math.random;const p=a=>a[Math.floor(rng()*a
     (t.has("blunt")?"T":t.has("kind")?"F":rng()<0.5?"T":"F")+(t.has("planner")?"J":t.has("impulsive")||t.has("carefree")?"P":rng()<0.5?"J":"P");
   return {from:p(BG.from),why:p(BG.why),dream:p(BG.dream),habit:p(BG.habit),spot:p(BG.spot),mbti:mb};}
 
-/* 궁합(CK3의 같은 특성 호감 / 상반 특성 반감을 단순화): 같은 성격·취향 +10, 상반 −10 */
+/* 궁합(CK3의 같은 특성 호감 / 상반 특성 반감을 단순화): 같은 성격, 취향 +10, 상반 −10 */
 function compat(a,b){let s=0;const A=(a||[]).filter(isPT),B=(b||[]).filter(isPT);const same=[],opp=[];
   for(const x of A){if(B.includes(x)){s+=10;same.push(x);}else if(OPP(x)&&B.includes(OPP(x))){s-=10;opp.push(x);}}
   if(A.includes("blunt")||B.includes("blunt"))s*=2;s=cl(s,-40,40);
@@ -149,7 +149,7 @@ const S={v:1,traits:[],bg:null,stress:15,cnt:{allnight:0,early:0,talkIds:[],bigS
 let G=null,A=null,R=null,Wd=null,ready=false;
 const tr=id=>TRAITS[id];
 const emo=ids=>(ids||[]).map(id=>tr(id).e).join("");
-const nameList=ids=>(ids||[]).map(id=>tr(id).e+" "+tr(id).n).join(" · ");
+const nameList=ids=>(ids||[]).map(id=>tr(id).e+" "+tr(id).n).join(", ");
 function sumFx(ids){const o={STA:0,INT:0,CHA:0,LUK:0};for(const id of ids){const f=tr(id).fx||{};for(const k in f)o[k]+=f[k];}for(const k in o)o[k]=cl(o[k],-2,3);return o;}
 const prod=(ids,k)=>ids.reduce((a,id)=>a*(tr(id)[k]||1),1);
 const sumK=(ids,k)=>ids.reduce((a,id)=>a+(tr(id)[k]||0),0);
@@ -173,7 +173,7 @@ const $=id=>HAS_DOM?document.getElementById(id):null;
 const toast=t=>{try{G&&G.toast(t);}catch(e){}};
 const queueCard=fn=>{try{if(R&&R.queue)R.queue.push(fn);else fn();}catch(e){}};
 const role=()=>R&&R.role;
-function eqSync(){// 능력치 보정: W.eq의 프로토타입에 숨은 칸을 둔다. rpg-world의 stat()은 for…in이라 읽고, 저장({...W.eq}·JSON)과 Object.keys(업적 '풀장비')에는 안 잡힌다
+function eqSync(){// 능력치 보정: W.eq의 프로토타입에 숨은 칸을 둔다. rpg-world의 stat()은 for…in이라 읽고, 저장({...W.eq}, JSON)과 Object.keys(업적 '풀장비')에는 안 잡힌다
   try{const X=W0.RPGX&&W0.RPGX._;if(!X||!X.ITEMS||!Wd||!Wd.eq)return;
     X.ITEMS.__persona={n:"성격 특성",slot:"__persona",fx:QUIET?{}:sumFx(S.traits),d:"페르소나 특성에서 오는 능력치 보정"};
     if(Object.getPrototypeOf(Wd.eq)!==EQP){Object.setPrototypeOf(Wd.eq,EQP);}}catch(e){}}
@@ -199,7 +199,7 @@ function assignMajor(opt){opt=opt||{};if(!G)return null;const rng=opt.rng||Math.
   if(!opt.keepTT){try{G.setMajor(e.c);}catch(err){console.warn("persona setMajor",err);}
     try{const tt=deptTT(e);if(tt&&tt.length){G.P.tt=tt;bindProfs();G.newDayClasses();}}catch(err){console.warn("persona deptTT",err);}}
   setDept(e);S.major={college:e.c,dept:e.d,how:opt.how||"무작위(재학생 비율)",n:e.n,f:e.f};persistLocal();
-  if(!opt.quiet)toast(`🎲 학과 배정: ${e.c} ${e.d===e.c?"":e.d} · 실제 재학생 비율로 뽑았어요`);
+  if(!opt.quiet)toast(`🎲 학과 배정: ${e.c} ${e.d===e.c?"":e.d}, 실제 재학생 비율로 뽑았어요`);
   return {college:e.c,dept:e.d,n:e.n};}
 
 /* ═════════ 5. 스트레스 ═════════ */
@@ -221,7 +221,7 @@ function mentalBreak(){breakQueued=false;if(S.stress<100)return;const own=S.trai
   const box=$("psBreak");for(const id of opts){const b=document.createElement("button");b.type="button";b.innerHTML=`<b>${tr(id).e} ${E(tr(id).n)}</b><br><small>${E(tr(id).d)}</small>`;b.onclick=()=>done(id);box.appendChild(b);}
   G.act("그냥 펑펑 운다 (체력 −20)",()=>done(null));}
 
-/* ═════════ 6. 특성 바꾸기·얻기 ═════════ */
+/* ═════════ 6. 특성 바꾸기, 얻기 ═════════ */
 function addTrait(id,why,replace){if(!tr(id)||S.traits.includes(id))return false;const o=OPP(id);let swapped=null;
   if(o&&S.traits.includes(o)){if(!replace&&replace!==undefined)return false;S.traits=S.traits.filter(x=>x!==o);swapped=o;}
   if(isPT(id)&&S.traits.filter(isPT).length>=CAP_PT+1&&!swapped)return false;
@@ -235,7 +235,7 @@ function set(ids){if(!Array.isArray(ids))return false;const keep=S.traits.filter
 function levelOffer(lv){if(S.lvOffer[lv])return;S.lvOffer[lv]=1;if(S.traits.filter(isPT).length>=CAP_PT)return;
   const pool=ROLLABLE.filter(id=>!S.traits.includes(id)&&!S.traits.includes(OPP(id))).sort(()=>Math.random()-0.5).slice(0,3);if(!pool.length)return;
   if(QUIET||!G){return;}
-  queueCard(()=>{G.cardOpen(`🌱 성격이 무르익었다 · Lv ${lv}`,"특성 하나를 더할 수 있어요",`<p>캠퍼스에서 보낸 시간이 당신을 조금 바꿨어요.</p><div class="perks" id="psLv"></div>`);
+  queueCard(()=>{G.cardOpen(`🌱 성격이 무르익었다, Lv ${lv}`,"특성 하나를 더할 수 있어요",`<p>캠퍼스에서 보낸 시간이 당신을 조금 바꿨어요.</p><div class="perks" id="psLv"></div>`);
     for(const id of pool){const b=document.createElement("button");b.type="button";b.innerHTML=`<b>${tr(id).e} ${E(tr(id).n)}</b><br><small>${E(tr(id).d)}</small>`;b.onclick=()=>{addTrait(id,"Lv "+lv);G.closeCard();};$("psLv").appendChild(b);}
     G.act("지금 그대로가 좋다",G.closeCard);});}
 
@@ -300,14 +300,14 @@ function injectCSS(){if(!HAS_DOM||$("psStyle"))return;const st=document.createEl
 .ps-any{border-style:dashed!important}
 @media (max-width:760px){#psChip{font-size:11px;letter-spacing:0}#psChip .s{display:none}.ps-npc{font-size:11.5px;padding:2px 6px;margin-bottom:4px}.ps-npc .em{font-size:13px}.ps-kv{font-size:12px}.ps-pick{grid-template-columns:1fr 1fr}}`;document.head.appendChild(st);}
 function hudChip(){if(!HAS_DOM||!ready)return;const rl=document.querySelector("#rpgHud .rl");if(!rl)return;let c=$("psChip");
-  if(!c){c=document.createElement("span");c.id="psChip";c.setAttribute("role","button");c.tabIndex=0;c.title="페르소나 (성격 특성·스트레스)";c.onclick=e=>{e.stopPropagation();card();};c.onkeydown=e=>{if(e.key==="Enter")card();};
+  if(!c){c=document.createElement("span");c.id="psChip";c.setAttribute("role","button");c.tabIndex=0;c.title="페르소나 (성격 특성, 스트레스)";c.onclick=e=>{e.stopPropagation();card();};c.onkeydown=e=>{if(e.key==="Enter")card();};
     const lv=$("rpgLv");rl.insertBefore(c,lv||null);}
-  const L=SLAB[Math.min(3,stressLv())];const html=`${emo(S.traits.filter(id=>tr(id).k!=="c"))}${S.traits.some(id=>tr(id).k==="c")?"·"+emo(S.traits.filter(id=>tr(id).k==="c")):""}<span class="s">${L[0]}${Math.round(S.stress)}</span>`;
+  const L=SLAB[Math.min(3,stressLv())];const html=`${emo(S.traits.filter(id=>tr(id).k!=="c"))}${S.traits.some(id=>tr(id).k==="c")?", "+emo(S.traits.filter(id=>tr(id).k==="c")):""}<span class="s">${L[0]}${Math.round(S.stress)}</span>`;
   if(c._h!==html){c._h=html;c.innerHTML=html;}}
 function chips(ids){return `<div class="ps-tr">${ids.map(id=>`<span class="${tr(id).k}" title="${E(tr(id).d)}">${tr(id).e} ${E(tr(id).n)}</span>`).join("")}</div>`;}
 function fxText(ids){const f=sumFx(ids);const SN={STA:"체력",INT:"지능",CHA:"매력",LUK:"운"};const a=Object.keys(f).filter(k=>f[k]).map(k=>`${SN[k]} ${f[k]>0?"+":""}${f[k]}`);
   const sm=prod(ids,"study"),xm=prod(ids,"xp");if(sm!==1)a.push(`공부 효율 ${sm>1?"+":""}${Math.round((sm-1)*100)}%`);if(xm!==1)a.push(`경험치 +${Math.round((xm-1)*100)}%`);
-  const sg=prod(ids,"sg");if(sg!==1)a.push(`스트레스 ${sg>1?"+":""}${Math.round((sg-1)*100)}%`);if(sumK(ids,"cash"))a.push("지출 5% 환급");if(sumK(ids,"talk"))a.push("대화 호감 +1");return a.join(" · ")||"보정 없음";}
+  const sg=prod(ids,"sg");if(sg!==1)a.push(`스트레스 ${sg>1?"+":""}${Math.round((sg-1)*100)}%`);if(sumK(ids,"cash"))a.push("지출 5% 환급");if(sumK(ids,"talk"))a.push("대화 호감 +1");return a.join(", ")||"보정 없음";}
 function progressHTML(){if(!G)return "";const P=G.P;const rows=[];const has=id=>S.traits.includes(id);
   if(!has("nightowl"))rows.push(`🦉 올빼미: 밤샘 ${Math.min(5,S.cnt.allnight)}/5`);
   if(!has("earlybird"))rows.push(`🌅 아침형: 이른 아침 활동 ${Math.min(7,S.cnt.early)}/7`);
@@ -321,16 +321,16 @@ function progressHTML(){if(!G)return "";const P=G.P;const rows=[];const has=id=>
 function majorLine(){if(!S.major)return "";const m=S.major;return `${E(m.college)}${m.dept&&m.dept!==m.college?" "+E(m.dept):""} <span class="note">(${E(m.how||"")})</span>`;}
 function sectionHTML(full){const L=SLAB[Math.min(3,stressLv())];const b=S.bg||{};
   return `${chips(S.traits)}<div class="note">${E(fxText(S.traits))}</div>
-   <div style="margin-top:6px">스트레스 ${L[0]} <b>${Math.round(S.stress)}</b>/100 · ${L[1]}</div><div class="ps-bar"><i style="width:${S.stress}%"></i></div>
+   <div style="margin-top:6px">스트레스 ${L[0]} <b>${Math.round(S.stress)}</b>/100, ${L[1]}</div><div class="ps-bar"><i style="width:${S.stress}%"></i></div>
    <dl class="ps-kv">${S.major?`<dt>학과</dt><dd>${majorLine()}</dd>`:""}<dt>출신</dt><dd>${E(b.from)}</dd><dt>관악에 온 이유</dt><dd>${E(b.why)}</dd><dt>꿈</dt><dd>${E(b.dream)}</dd><dt>버릇</dt><dd>${E(b.habit)}</dd><dt>최애 장소</dt><dd>${E(b.spot)}</dd><dt>자칭 MBTI</dt><dd>${E(b.mbti)}</dd></dl>
    ${full?`<details><summary class="note">특성 얻는 법</summary><ul class="note" style="margin:4px 0;padding-left:18px">${progressHTML()}</ul><p class="note">특성에 맞는 행동은 스트레스를 풀고, 어긋나는 행동은 쌓아요. 같은 특성을 가진 사람과는 금방 친해지고(같은 특성 +10), 상반된 특성이면 서먹해요(−10).</p></details>`:""}`;}
-function card(){if(!G)return;G.cardOpen("🪪 페르소나",`${(A&&A.ROLES&&R&&A.ROLES[R.role])?A.ROLES[R.role].name:"나"} · 스트레스 ${Math.round(S.stress)}`,sectionHTML(true));
+function card(){if(!G)return;G.cardOpen("🪪 페르소나",`${(A&&A.ROLES&&R&&A.ROLES[R.role])?A.ROLES[R.role].name:"나"}, 스트레스 ${Math.round(S.stress)}`,sectionHTML(true));
   G.act("🎲 다시 굴리기",()=>{roll();toast("새 페르소나: "+emo(S.traits));card();});
   G.act("✍️ 직접 고르기",pickCard);
   if(role()==="student")G.act("🏫 학과 다시 뽑기",()=>{const r=assignMajor({how:"무작위(재학생 비율)"});S.chosen=false;card();if(r)toast(`학과: ${r.college} ${r.dept}`);});
   G.act("닫기",G.closeCard,true);}
 function pickCard(){let sel=S.traits.filter(isPT);
-  const draw=()=>{G.cardOpen("✍️ 성격 고르기",`${sel.length}/3 · 서로 반대인 특성은 함께 못 가져요`,`<div class="ps-pick" id="psPick"></div><p class="note">얻은 특성(🐿️🍚🌟🎓)과 대처 특성은 그대로 남아요.</p>`);
+  const draw=()=>{G.cardOpen("✍️ 성격 고르기",`${sel.length}/3, 서로 반대인 특성은 함께 못 가져요`,`<div class="ps-pick" id="psPick"></div><p class="note">얻은 특성(🐿️🍚🌟🎓)과 대처 특성은 그대로 남아요.</p>`);
     const box=$("psPick");for(const id of ROLLABLE){const t=tr(id);const on=sel.includes(id);const block=!on&&(sel.includes(t.opp)||sel.length>=3||(t.k==="t"&&sel.some(x=>tr(x).k==="t")));
       const b=document.createElement("button");b.type="button";b.className=on?"on":"";b.disabled=block;b.title=t.d;b.innerHTML=`<b>${t.e} ${E(t.n)}</b><br><small>${t.opp?"↔ "+tr(t.opp).e+" "+E(tr(t.opp).n):"취향"}</small>`;
       b.onclick=()=>{sel=on?sel.filter(x=>x!==id):sel.concat(id);draw();};box.appendChild(b);}
@@ -339,7 +339,7 @@ function pickCard(){let sel=S.traits.filter(isPT);
 /* 캐릭터 메뉴(menus.js)의 'char' 탭에 끼우기: #gm-menu가 생기면 #gm-body를 지켜본다 */
 let gmObs=null;
 function watchMenu(){if(!HAS_DOM)return;const fill=()=>{const menu=$("gm-menu"),body=$("gm-body"),tab=$("gmt-char");if(!menu||!body||!tab||tab.getAttribute("aria-selected")!=="true")return;if(body.querySelector(".ps-sec"))return;
-    const sec=document.createElement("div");sec.className="gm-sec ps-sec";sec.innerHTML=`<h3>🪪 페르소나</h3>${sectionHTML(false)}`;const bt=document.createElement("button");bt.type="button";bt.textContent="페르소나 카드 · 바꾸기";
+    const sec=document.createElement("div");sec.className="gm-sec ps-sec";sec.innerHTML=`<h3>🪪 페르소나</h3>${sectionHTML(false)}`;const bt=document.createElement("button");bt.type="button";bt.textContent="페르소나 카드, 바꾸기";
     bt.onclick=e=>{e.stopPropagation();try{W0.GameMenu.close();}catch(_){}card();};sec.appendChild(bt);const first=body.querySelector(".gm-grid2");if(first&&first.nextSibling)body.insertBefore(sec,first.nextSibling);else body.appendChild(sec);};
   new MutationObserver(()=>{const body=$("gm-body");if(body&&body!==(gmObs&&gmObs.el)){if(gmObs)gmObs.disconnect();gmObs=new MutationObserver(fill);gmObs.observe(body,{childList:true});gmObs.el=body;fill();}}).observe(document.body,{childList:true});}
 /* NPC 대화 카드: talkOpen으로 상대를 기억해 두고 #cbody가 다시 그려질 때마다 이모지 줄을 넣는다 */
@@ -347,7 +347,7 @@ let talkT=null,talkExtra=null;
 function watchCard(){if(!HAS_DOM)return;const body=$("cbody");if(!body)return;
   const fill=()=>{if(!talkT||$("card").hidden)return;const who=$("cwho");if(!who||who.textContent.indexOf(talkT.name)!==0){talkT=null;return;}
     if(!body.querySelector(".ps-npc")){const o=of(talkT);if(!o)return;const d=document.createElement("div");d.className="ps-npc";d.title="눌러서 성격 보기";
-      d.innerHTML=`<span class="em">${o.emojis}</span><span class="cp">${E(o.compat.label)}</span><span class="nm">${E(o.names)}${o.compat.same.length?" · 같은 특성 "+emo(o.compat.same):""}${o.compat.opp.length?" · 상반 "+emo(o.compat.opp):""}</span>`;
+      d.innerHTML=`<span class="em">${o.emojis}</span><span class="cp">${E(o.compat.label)}</span><span class="nm">${E(o.names)}${o.compat.same.length?", 같은 특성 "+emo(o.compat.same):""}${o.compat.opp.length?", 상반 "+emo(o.compat.opp):""}</span>`;
       d.onclick=e=>{e.stopPropagation();d.classList.toggle("open");};body.insertBefore(d,body.firstChild);}
     if(talkExtra){const p=body.querySelector(".mind-line")||body.querySelector("p");if(p&&!p.querySelector(".ps-x")){const s=document.createElement("span");s.className="ps-x";s.textContent=" "+talkExtra;p.appendChild(s);}talkExtra=null;}};
   new MutationObserver(fill).observe(body,{childList:true});new MutationObserver(fill).observe($("cwho"),{childList:true,characterData:true,subtree:true});}
@@ -357,7 +357,7 @@ function watchMajors(){if(!HAS_DOM)return;
   document.addEventListener("click",e=>{const b=e.target&&e.target.closest&&e.target.closest("#majors button");if(!b||b.classList.contains("ps-any"))return;
     S.chosen=true;
     setTimeout(()=>{const col=G&&G.P.major;if(!col||!COLLEGES.includes(col))return;// 단과대만 골랐다 → 학과는 그 단과대 재학생 비율로(영어판 버튼 글자와 무관하게 P.major로 판단)
-      const e2=pickMajor(Math.random,x=>x.c===col&&entryOK(x));if(e2){setDept(e2);S.major={college:col,dept:e2.d,how:"단과대 선택 · 학과는 재학생 비율",n:e2.n,f:e2.f};persistLocal();}},0);},true);
+      const e2=pickMajor(Math.random,x=>x.c===col&&entryOK(x));if(e2){setDept(e2);S.major={college:col,dept:e2.d,how:"단과대 선택, 학과는 재학생 비율",n:e2.n,f:e2.f};persistLocal();}},0);},true);
   // '시간표 다시 짜기'가 P.major를 단과대 이름으로 되돌리면 학과 이름으로 다시 맞춘다
   document.addEventListener("click",e=>{if(!e.target||!e.target.closest||!e.target.closest("#card"))return;setTimeout(()=>{if(G&&S.major&&G.P.major===S.major.college&&S.major.dept&&role()==="student")setDept({c:S.major.college,d:S.major.dept});},0);});
   const add=()=>{const grid=$("majors");if(!grid||grid.querySelector(".ps-any"))return;const b=document.createElement("button");b.type="button";b.className="ps-any";
@@ -373,9 +373,9 @@ function snapshot(){const P=G.P;let cats=0;for(const c of (G.CATS||[]))cats+=c.a
   return {t:G.t,day:G.dayIdx(),h:G.hourOf(),x:P.x,z:P.z,pay:P.pay,study:R?R.cnt.study:0,attend:R?R.cnt.attend|0:0,meals:R?R.cnt.meals|0:0,club:R?R.cnt.club|0:0,lv:R?R.lv:1,
     dexB:P.dexB?P.dexB.size:0,cats,miss:(P.classes||[]).filter(c=>c.st==="miss").length,qdone:(P.quests||[]).filter(q=>q.done).length,hits:G.SM?G.SM.hits|0:0,inside:P.inside,riding:!!P.riding,met:G.npcs.filter(n=>n.met).length};}
 function tick(){if(!ready||!G||!G.P)return;eqSync();const s=snapshot();const p=K.last;K.last=s;if(!p){K.dayStart=s;return;}
-  const dt=s.t-p.t;if(dt<0||dt>2000){K.dayStart=s;return;}// 불러오기·날짜 되돌림
+  const dt=s.t-p.t;if(dt<0||dt>2000){K.dayStart=s;return;}// 불러오기, 날짜 되돌림
   if(s.day!==p.day)newDay(p,s);
-  if(dt>=240){stressEvent("sleep",1);K.sleptAt=s.t;}// 잠·시간 건너뛰기
+  if(dt>=240){stressEvent("sleep",1);K.sleptAt=s.t;}// 잠, 시간 건너뛰기
   // 공부: 30분마다, 특성에 따라 공부 시간 보정
   const ds=s.study-p.study;if(ds>0&&ds<400){if(!QUIET){const mul=studyMul();if(mul!==1&&R){R.cnt.study+=ds*(mul-1);s.study=R.cnt.study;}}K.studyAcc=(K.studyAcc||0)+ds;while(K.studyAcc>=30){K.studyAcc-=30;stressEvent("study");}}
   if(s.attend>p.attend)stressEvent("attend",s.attend-p.attend);
@@ -395,14 +395,14 @@ function tick(){if(!ready||!G||!G.P)return;eqSync();const s=snapshot();const p=K
   if(s.inside&&s.inside!==p.inside){const lb=(s.inside.label||"")+" "+(s.inside.name||"");if(CAFE.test(lb)){K.cafeToday=true;stressEvent("cafe");}}
   // 기숙사에서 쉬기(30분마다)
   if(s.inside&&G.DORMS&&G.DORMS.includes(s.inside)&&dt<60){K.restAcc=(K.restAcc||0)+dt;while(K.restAcc>=30){K.restAcc-=30;stressEvent("rest",1,true);}}
-  // 걷기(500m마다), 순간이동·탈것은 빼고
+  // 걷기(500m마다), 순간이동, 탈것은 빼고
   const mv=Math.hypot(s.x-p.x,s.z-p.z);if(!s.riding&&mv<40){K.walkAcc=(K.walkAcc||0)+mv;while(K.walkAcc>=500){K.walkAcc-=500;stressEvent("walk",1,true);}}
-  // 새벽·아침(게임 1시간마다)
+  // 새벽, 아침(게임 1시간마다)
   if(dt<120){const H=s.h;if(H>=1&&H<5&&!s.inside||H>=1&&H<5&&s.inside&&!(G.DORMS||[]).includes(s.inside)){K.nightAcc=(K.nightAcc||0)+dt;while(K.nightAcc>=60){K.nightAcc-=60;stressEvent("night");}
       if(H>=3&&K.allD!==s.day){K.allD=s.day;S.cnt.allnight++;if(S.cnt.allnight>=5&&!S.traits.includes("nightowl"))addTrait("nightowl","밤샘 5번",true);}}
     if(H>=6&&H<8.5&&mv>0.5){K.earlyAcc=(K.earlyAcc||0)+dt;while(K.earlyAcc>=60){K.earlyAcc-=60;stressEvent("early");}
       if(K.earlyD!==s.day&&K.sleptAt!=null&&s.t-K.sleptAt<300){K.earlyD=s.day;S.cnt.early++;if(S.cnt.early>=7&&!S.traits.includes("earlybird")&&!S.traits.includes("nightowl"))addTrait("earlybird","이른 아침 7번",true);}}}
-  // 사건으로 특성 바뀜·얻음
+  // 사건으로 특성 바뀜, 얻음
   if(R){if(S.traits.includes("lazy")&&(R.cnt.attend|0)>=15)addTrait("diligent","출석 15번, 게으름 극복",true);
     if(S.traits.includes("shy")&&S.cnt.talkIds.length>=20)addTrait("social","20명과 대화, 수줍음 극복",true);
     if(!S.traits.includes("squirrel")&&(R.climb||0)>=500)addTrait("squirrel","오르막 500m");
@@ -428,8 +428,8 @@ function chainRPGX(){const X=W0.RPGX;if(!X||X.__ps)return;X.__ps=true;
   wrap("xpMul",r=>(r==null?1:r)*(QUIET?1:xpMul()));
   wrap("luck",r=>(r||0)+(QUIET?0:luckAdd()));
   wrap("statRows",r=>{const L=SLAB[Math.min(3,stressLv())];return (Array.isArray(r)?r:[]).concat([["성격",emo(S.traits)],["스트레스",L[0]+" "+Math.round(S.stress)]]);});
-  wrap("statusHTML",r=>(r||"")+`<h4 style="margin:6px 0 2px">🪪 페르소나</h4>${chips(S.traits)}<p class="note">${E(fxText(S.traits))} · 스트레스 ${Math.round(S.stress)}</p>`);
-  wrap("intro",r=>(r||"")+(S.traits.length?`<p class="note">🪪 내 성격: ${E(nameList(S.traits))} · 바꾸려면 HUD의 ${emo(S.traits)} 또는 캐릭터 메뉴(Tab)</p>`:""));
+  wrap("statusHTML",r=>(r||"")+`<h4 style="margin:6px 0 2px">🪪 페르소나</h4>${chips(S.traits)}<p class="note">${E(fxText(S.traits))}, 스트레스 ${Math.round(S.stress)}</p>`);
+  wrap("intro",r=>(r||"")+(S.traits.length?`<p class="note">🪪 내 성격: ${E(nameList(S.traits))}, 바꾸려면 HUD의 ${emo(S.traits)} 또는 캐릭터 메뉴(Tab)</p>`:""));
   // 새내기 시작: 학과를 고른 적이 없고 시간표가 없거나 다른 신분(교수 등)에서 넘어왔으면 재학생 비율로 배정.
   // rpg-ids.js 신분증 지갑이 예전 새내기 시간표를 되돌리면(그 뒤에 덮어씀) 그쪽이 이긴다. 불러오기도 마찬가지.
   wrap("start",(r,roleId)=>{const prevRole=lastStart;lastStart=roleId;K.last=null;try{if(roleId==="student"&&!S.chosen&&(!G.P.tt||!G.P.tt.length||!G.P.major||(prevRole&&prevRole!=="student")))assignMajor({quiet:true});else if(roleId==="student"&&S.major&&G.P.major===S.major.college)setDept({c:S.major.college,d:S.major.dept});}catch(e){console.warn("persona start",e);}
@@ -448,7 +448,7 @@ function chainRPG(){const MINE={
     return b;}
   const px=new Proxy({},{get(t,k){return k in MINE?compose(k):getBase()[k];},set(t,k,v){getBase()[k]=v;return true;},has(t,k){return k in MINE||k in getBase();}});
   try{Object.defineProperty(W0,"RPG",{configurable:true,get(){return px;},set(v){if(prev&&prev.set)prev.set(v);else baseVal=v||{};}});}catch(e){W0.RPG=px;}}
-function registerSave(){const RS=W0.RPGSave;if(RS&&RS.register&&!registerSave.done){registerSave.done=true;RS.register("persona",{collect,apply(o){K.last=null;if(o)applyState(o,true);persistLocal();}});/* 불러오기: 카운터·돈 기준점을 다시 잡는다(환급·사건 오작동 방지) */}}
+function registerSave(){const RS=W0.RPGSave;if(RS&&RS.register&&!registerSave.done){registerSave.done=true;RS.register("persona",{collect,apply(o){K.last=null;if(o)applyState(o,true);persistLocal();}});/* 불러오기: 카운터, 돈 기준점을 다시 잡는다(환급, 사건 오작동 방지) */}}
 function refresh(){if(!ready)return;eqSync();hudChip();}
 
 function boot(){G=W0.__g;const RA=W0.RPG&&W0.RPG._;if(!G||!G.P||!G.npcs||!RA||!W0.__rpg||!W0.RPGX||!W0.__rpgw){setTimeout(boot,150);return;}
@@ -460,7 +460,7 @@ function boot(){G=W0.__g;const RA=W0.RPG&&W0.RPG._;if(!G||!G.P||!G.npcs||!RA||!W
   // 학부생인데 학과를 고른 적이 없으면(첫 화면의 균등 무작위 단과대 대신) 재학생 비율로 다시 뽑는다
   try{if((!R.started||R.role==="student")&&!S.chosen&&G.COURSES&&G.COURSES.length)assignMajor({quiet:true});}catch(e){console.warn("persona major",e);}
   persistLocal();hudChip();
-  if(!had)setTimeout(()=>toast(`🪪 페르소나: ${nameList(S.traits)} · HUD의 ${emo(S.traits)}를 누르면 바꿀 수 있어요`),1800);
+  if(!had)setTimeout(()=>toast(`🪪 페르소나: ${nameList(S.traits)}, HUD의 ${emo(S.traits)}를 누르면 바꿀 수 있어요`),1800);
   setInterval(()=>{try{tick();}catch(e){console.warn("persona tick",e);}},1000);
   try{addEventListener("beforeunload",persistLocal);}catch(e){}}
 

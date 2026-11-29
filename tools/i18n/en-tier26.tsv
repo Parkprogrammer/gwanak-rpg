@@ -23,7 +23,7 @@
 22	Persuade them back to the usual route
 23	You settled it with one treat.
 24	🐕 Walk:
-25	Walk complete! {s} is satisfied · Day {s} of routine
+25	Walk complete! {s} is satisfied, Day {s} of routine
 26	Walk complete! {s} is satisfied
 27	Day {s} of routine
 28	The dog that comes every morning is named {s}. Finally found out
@@ -289,7 +289,7 @@
 288	Start at {s}
 289	❔ Hidden identity
 290	In front of the Gwanak main gate
-291	Term starts {2}/{3}/{1} · The feng shui grandpa
+291	Term starts {2}/{3}/{1}, The feng shui grandpa
 292	The feng shui grandpa
 293	Under the "Sha" main gate, an old man with a cane blocks your way and asks.
 294	"What brings you to Gwanak?"

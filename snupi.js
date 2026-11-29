@@ -1,16 +1,16 @@
 /* 5층 (snupi.js) — 컴퓨터연구소(138동) 5층과 301동에 숨긴 연구실 이스터에그.
-   일부러 HUD 버튼·이름표 없이 숨겨 둔다. 찾는 길:
-   · 138동 건물 카드의 "계단을 끝까지 올라가 본다" (지도에는 4층 건물인데 계단은 5층까지 이어진다)
+   일부러 HUD 버튼, 이름표 없이 숨겨 둔다. 찾는 길:
+, 138동 건물 카드의 "계단을 끝까지 올라가 본다" (지도에는 4층 건물인데 계단은 5층까지 이어진다)
      → 5층 복도: 509호(교수연구실), 512호(연구실), 복도 게시판
-   · 301동 건물 카드의 "복도 끝에서 모터 소리가 난다" → 로봇 실험실
-   · 138동 앞을 돌아다니는 작은 배달 로봇 '파이(π)' (E로 말 걸기)
-   · 밤에 138동 꼭대기 층 창문 하나만 불이 켜진다
-   · 전설 도감(L)에 섞여 들어가는 전설 1개·이스터에그 7개·밤 목격담 1개·NPC 잡담 (Legends.add)
+, 301동 건물 카드의 "복도 끝에서 모터 소리가 난다" → 로봇 실험실
+, 138동 앞을 돌아다니는 작은 배달 로봇 '파이(π)' (E로 말 걸기)
+, 밤에 138동 꼭대기 층 창문 하나만 불이 켜진다
+, 전설 도감(L)에 섞여 들어가는 전설 1개, 이스터에그 7개, 밤 목격담 1개, NPC 잡담 (Legends.add)
    512호: 리뷰 결과 메일(rebuttal), GPU 대기열, 휴머노이드 이름 짓기. 밤엔 '리뷰어 2의 유령', 낮엔 로봇 데모 사건.
    다 찾으면 칭호 'SNUPI 명예 연구원'과 '5층 방문증'.
-   연구 내용은 연구실 홈페이지 https://pi.snu.ac.kr/ 공개 소개를 바탕으로 새로 썼다. 대사·사건은 게임용 각색.
-   유영재 교수는 본인 허락(2026-11-29)으로 실명 NPC로 등장한다: 캠퍼스를 걸어 다니고(느티나무→138동→공대 식당→화·목 301동), 509호 상태도 그 위치를 따른다.
-   본체는 건드리지 않고 window.RPGX 고리(frame·bcard·interact·hint)에 합성으로 끼어든다(fun.js와 같은 방식).
+   연구 내용은 연구실 홈페이지 https://pi.snu.ac.kr/ 공개 소개를 바탕으로 새로 썼다. 대사, 사건은 게임용 각색.
+   유영재 교수는 본인 허락(2026-11-29)으로 실명 NPC로 등장한다: 캠퍼스를 걸어 다니고(느티나무→138동→공대 식당→화, 목 301동), 509호 상태도 그 위치를 따른다.
+   본체는 건드리지 않고 window.RPGX 고리(frame, bcard, interact, hint)에 합성으로 끼어든다(fun.js와 같은 방식).
    진행은 localStorage "gwanak-snupi-v1" (gwanak* 이므로 멀티플레이 서버 저장에 함께 실린다). */
 (function(){
 "use strict";
@@ -44,7 +44,7 @@ function egg(id){try{window.Legends&&Legends.egg(id);}catch(e){}}
 const ITEMS={
  snupi_cookie:{n:"연구실 쿠키",slot:"use",st:15,d:"512호 간식 서랍에서 나온 사람 모양 쿠키. 자세히 보면 관절이 있다. 체력 +15"},
  snupi_glove:{n:"텔레오퍼레이션 장갑",slot:"acc",fx:{INT:1,LUK:2},d:"리더 팔 손잡이에 손때가 묻은 장갑. 데모 다섯 개의 증표. 지능 +1, 운 +2"},
- snupi_photo:{n:"새벽 5층 창문 사진",slot:"acc",fx:{INT:1,CHA:1},d:"138동 꼭대기 층 창문 하나만 환한 사진. 지능·매력 +1"},
+ snupi_photo:{n:"새벽 5층 창문 사진",slot:"acc",fx:{INT:1,CHA:1},d:"138동 꼭대기 층 창문 하나만 환한 사진. 지능, 매력 +1"},
  snupi_pass:{n:"5층 방문증",slot:"acc",fx:{INT:2,CHA:1,LUK:1},d:"'From Agentic to Physical Intelligence'라고 적힌 방문증. 지능 +2, 매력 +1, 운 +1"}
 };
 
@@ -117,7 +117,7 @@ function meet(b){found("office");
     ["\"솔직히… 게임하고 있었어요\"",()=>{reply(b,"\"오, 그것도 데이터예요. 사람이 키보드랑 마우스로 하는 행동을 잔뜩 모아서 로봇한테 가르치기도 하거든요. 대신 재밌게 해요. 지루한 데이터는 모델도 지루해해요.\"",{xp:20});egg("sp_d2e");}]]);}
 function reply(b,line,f){G.skipMinutes(15);xp(f.xp,"면담");G.P.rep+=1;
   const tail=role()==="grad"?`<p class="note">나가려는데 등 뒤에서: "아, 그리고 마감 일요일 자정인 거 알죠?"</p>`:"";
-  card("509호","교수연구실",`<p>${E(line)}</p>${tail}<p class="note">경험치 +${f.xp} · 인맥 +1</p>`,[["복도로",()=>floor5(b),true],...(PROF?[["교수님과 더 이야기하기",()=>profTalk(()=>floor5(b))]]:[])]);}
+  card("509호","교수연구실",`<p>${E(line)}</p>${tail}<p class="note">경험치 +${f.xp}, 인맥 +1</p>`,[["복도로",()=>floor5(b),true],...(PROF?[["교수님과 더 이야기하기",()=>profTalk(()=>floor5(b))]]:[])]);}
 
 /* 512호 */
 function lab(b){found("lab");const n=people512(),h=H();
@@ -143,7 +143,7 @@ function teleop(b){card("텔레오퍼레이션","512호 창가",`<p>리더 팔 �
   [...TASKS.map((t,i)=>[t[0],()=>{G.skipMinutes(15);st(-3);found("teleop");const ok=rr()<t[1]+stat("LUK")*0.02;
     let html=`<p>${E(ok?t[2]:t[3])}</p>`;if(!ok&&i===2)st(3);
     if(rr()<0.25)html+=`<p class="note">그런데 팔로워 팔이 내 손보다 아주 살짝 먼저 움직인 것 같다. "다음 동작을 미리 예측하면서 움직이게 해 둔 거예요. 생각 끝날 때까지 멈춰 있으면 로봇이 뚝뚝 끊기거든요."</p>`;
-    if(ok){const d=cnt("demo");const gx=d<=5?12:0;xp(gx,"데모");html+=`<p class="note">데모 저장 · 누적 ${d}개 · 경험치 +${gx}</p>`;if(d===5){give("snupi_glove");html+=`<p><b>"다섯 개나요? 이거 가져가요."</b> 손때 묻은 장갑을 받았다.</p>`;}}
+    if(ok){const d=cnt("demo");const gx=d<=5?12:0;xp(gx,"데모");html+=`<p class="note">데모 저장, 누적 ${d}개, 경험치 +${gx}</p>`;if(d===5){give("snupi_glove");html+=`<p><b>"다섯 개나요? 이거 가져가요."</b> 손때 묻은 장갑을 받았다.</p>`;}}
     else{xp(4);html+=`<p class="note">경험치 +4</p>`;}
     card("텔레오퍼레이션","512호 창가",html,[["한 번 더",()=>teleop(b),true],["연구실 둘러보기",()=>lab(b)]]);},i===0]),["그만둔다",()=>lab(b)]]);}
 const BOARDS=[
@@ -153,7 +153,7 @@ const BOARDS=[
   ch:[["이어서 풀어 본다",`답: 최솟값은 3. 한국어로 시작해서 영어로 계산하고 한국어로 끝냈다. 나도 모르게.`,8]]},
  {h:`'아직 아무도 못 푼 문제' 한 줄. 그 아래 큰 글씨: <b>"정답을 모르는 문제의 답은 어떻게 채점하지?"</b>`,
   ch:[["내 답을 적어 본다",`잠시 뒤 누군가 빨간 펜으로 채점했다: <span class="r">답 0점, 논리 전개 3점.</span> 이 방은 풀이 과정을 본다.`,6]]},
- {h:`마감 달력. 동그라미 친 날짜 옆에 학회 약자가 줄줄이. 맨 아래 누군가 크게: <b>"이번 가을 NeurIPS 3 · CoRL 2 · EMNLP 5 🎉"</b>`,
+ {h:`마감 달력. 동그라미 친 날짜 옆에 학회 약자가 줄줄이. 맨 아래 누군가 크게: <b>"이번 가을 NeurIPS 3, CoRL 2, EMNLP 5 🎉"</b>`,
   ch:[["박수를 친다 👏",`모니터 너머에서 누군가 고개를 들고 같이 박수를 친다. 인맥 +1`,4,1]]}];
 function white(b,i){found("white");const w=BOARDS[i%BOARDS.length];
   card("화이트보드","512호",`<div class="sp-wb">${w.h}</div>`,[...w.ch.map((c,j)=>[c[0],()=>{const k="wb"+(i%BOARDS.length);if(i%BOARDS.length===0)egg("sp_kiki");if(once(k)){xp(c[2],"화이트보드");if(c[3])G.P.rep+=c[3];}
@@ -174,14 +174,14 @@ function snack(b){if(!once("snack")){G.toast("서랍이 비었다. 내일 누군
   if(rr()<0.25||!S.n.snackSeen){html+=`<p>…그 순간 쿠키 하나가 서랍 밖으로 뛰쳐나가 책상 사이로 사라졌다. 눈을 비볐다. 피곤한 게 틀림없다.</p>`;egg("sp_cookie");}
   S.n.snackSeen=1;save();card("간식 서랍","512호",html,[["연구실 둘러보기",()=>lab(b),true]]);}
 function seat(b){const R=window.__rpg;
-  if(role()==="grad"&&R&&R.lab===b){card("내 자리","512호",`<p>내 자리다. 모니터에 붙은 포스트잇이 늘었다: <span class="sp-post">화분 물 주기 · 미팅 슬라이드 · 데모 5개</span></p>`,[["연구실 둘러보기",()=>lab(b),true]]);return;}
+  if(role()==="grad"&&R&&R.lab===b){card("내 자리","512호",`<p>내 자리다. 모니터에 붙은 포스트잇이 늘었다: <span class="sp-post">화분 물 주기, 미팅 슬라이드, 데모 5개</span></p>`,[["연구실 둘러보기",()=>lab(b),true]]);return;}
   if(role()==="grad"){card("빈 자리","512호",`<p>모니터에 포스트잇: <span class="sp-post">새로 온 분 자리 :)</span></p><p>여기 앉으면 이곳이 내 연구실이 된다. 실험도 논문도 미팅도 여기서.</p>`,[
     ["여기를 내 연구실로 한다",()=>{R.lab=b;xp(20,"합류");G.toast("내 연구실: 컴퓨터연구소 512호");G.post("익명","컴연 5층에 새 얼굴 들어왔다는데");lab(b);},true],["그냥 앉아만 본다",()=>lab(b)]]);return;}
   card("빈 자리","512호",`<p>빈 책상 위 쪽지: <span class="sp-post">함께 연구할 사람 찾습니다 — 에이전트, 로봇, 그리고 둘 다</span></p><p class="note">아래에 QR 코드가 붙어 있다.</p>`,[
     ["QR을 찍어 둔다",()=>{if(once("qr"))xp(3);G.toast("찰칵. 나중에 볼 것 같지는… 아니, 볼 수도?");lab(b);},true],["연구실 둘러보기",()=>lab(b)]]);}
 
 /* 복도 게시판 */
-const POSTERS=[["🎉 2026 가을 학회 소식","NeurIPS 3편 · CoRL 2편 · EMNLP 5편 채택. 축하합니다!"],["🧠 주간 랩 세미나","이번 주 주제: 월드 모델. 간식 있음(선착순, 보통 3분 컷)"],
+const POSTERS=[["🎉 2026 가을 학회 소식","NeurIPS 3편, CoRL 2편, EMNLP 5편 채택. 축하합니다!"],["🧠 주간 랩 세미나","이번 주 주제: 월드 모델. 간식 있음(선착순, 보통 3분 컷)"],
  ["🤖 로봇 근처 음료 금지","특히 아메리카노. 지난번 일을 기억합시다."],["📸 AI Festa 2026 시연 후기","피지컬 AI 부스 앞에 줄이 섰다. 로봇이 사진을 제일 많이 찍혔다."],
  ["👋 2026 가을 새 식구","학생 일곱 명, 박사후연구원 두 명. 복도에서 마주치면 인사해 주세요."],["🏝 랩 MT 사진","제주 바다, 녹차밭, 그리고 고기 굽다 탄 소시지."],
  ["🦾 첫 로봇 들어온 날","상자 뜯는 데만 한 시간. 사진 속 모두가 웃고 있다."]];
@@ -194,9 +194,9 @@ function board(b){found("board");const pick=POSTERS.slice().sort((a,c)=>hashS(a[
 function annex(b){found("annex");
   card("복도 끝 실험실",b.label,`<p>문에 종이 한 장: <span class="sp-post">로봇 실험 중 — 문 닫아 주세요</span></p>
     <p>바닥에 테이프로 그린 길, 그 끝에 나무로 만든 경사판. 138동 앞에서 본 작은 배달 로봇과 꼭 닮은 로봇이 경사판 앞에서 바퀴를 앞뒤로 굴리며 고민 중이다. 칠판에는 <b>"301동까지: 원가 비교"</b>.</p>`,[
-    ["📊 칠판 원가표 보기",()=>{if(once("cost"))xp(5);card("301동까지: 원가 비교","칠판",`<div class="sp-wb">🚌 셔틀: 0원 · 대기 평균 8분 · <span class="r">줄 서면 체감 20분</span><br>🚶 도보(정문부터): 25분 · 체력 −15 · 다리 통증 이틀<br>🤖 로봇: 전기료 23원 · <span class="r">언덕에서 세 번 멈춤 · 사람이 들어 준 횟수 2회</span><br><br><b>결론:</b> 사람이 들어 주는 비용까지 넣으면 로봇이 제일 비싸다. <span class="b">→ 다음 논문 주제?</span></div>`,[["돌아가기",()=>annex(b),true]]);},true],
+    ["📊 칠판 원가표 보기",()=>{if(once("cost"))xp(5);card("301동까지: 원가 비교","칠판",`<div class="sp-wb">🚌 셔틀: 0원, 대기 평균 8분, <span class="r">줄 서면 체감 20분</span><br>🚶 도보(정문부터): 25분, 체력 −15, 다리 통증 이틀<br>🤖 로봇: 전기료 23원, <span class="r">언덕에서 세 번 멈춤, 사람이 들어 준 횟수 2회</span><br><br><b>결론:</b> 사람이 들어 주는 비용까지 넣으면 로봇이 제일 비싸다. <span class="b">→ 다음 논문 주제?</span></div>`,[["돌아가기",()=>annex(b),true]]);},true],
     ["🛞 경사판 시험 도와주기 (15분)",()=>{if(!once("ramp")){G.toast("오늘 실험은 끝났다. 로봇이 충전 중이다");return;}G.skipMinutes(15);st(-4);xp(12,"실험");
-      const ok=rr()<0.5;card("경사판 시험",b.label,`<p>${ok?"세 번째 시도에 경사판 꼭대기에 올랐다! 다 같이 박수. 로봇 화면에 ^ ^":"반쯤 오르다 뒤로 스르륵. \"공대 언덕은 아직 벤치마크예요.\""}</p><p class="note">경험치 +12 · 체력 −4</p>`,[["돌아가기",()=>annex(b),true]]);}],
+      const ok=rr()<0.5;card("경사판 시험",b.label,`<p>${ok?"세 번째 시도에 경사판 꼭대기에 올랐다! 다 같이 박수. 로봇 화면에 ^ ^":"반쯤 오르다 뒤로 스르륵. \"공대 언덕은 아직 벤치마크예요.\""}</p><p class="note">경험치 +12, 체력 −4</p>`,[["돌아가기",()=>annex(b),true]]);}],
     ["나간다",toBuilding(b)]]);}
 
 /* ───────── 밤의 창문 (138동 꼭대기 층) ───────── */
@@ -248,13 +248,13 @@ const BOTLINES=["목적지 계산 중… 음, 그러니까 the shortest path는 
  "다음 행동 예측 중. 당신이 왼쪽으로 비켜 줄 확률 62%.","오늘 보도블록 틈을 1,204개 넘었어요. 하나하나 다 기억해요.","제 꿈은 301동까지 혼자 올라가는 거예요. 아직은 꿈이에요.",
  "제 이름은 파이예요. 원주율 말고요… 사실 원주율 맞아요.","저는 사람이 하는 걸 보고 배웠어요. 화면 속 게임도 많이 봤고요. 혹시 당신도…?"];
 function botStats(){const k=hashS("bot"+DAY()),km=(1.4+(k%50)/10).toFixed(1),bump=300+k%1400,won=Math.round(km*11);
-  return `<div class="sp-led">오늘 주행 <b>${km}km</b> · 전기료 <b>${won}원</b> · 보도블록 충격 <b>${bump}회</b><br>배달 1건 손익 <b style="color:#ff9a8a">−${120+k%300}원</b> (사유: 언덕)<br>양보받은 횟수 <b>${S.n.yield||0}</b> · 구조된 횟수 <b>${S.n.rescue||0}</b></div>`;}
+  return `<div class="sp-led">오늘 주행 <b>${km}km</b>, 전기료 <b>${won}원</b>, 보도블록 충격 <b>${bump}회</b><br>배달 1건 손익 <b style="color:#ff9a8a">−${120+k%300}원</b> (사유: 언덕)<br>양보받은 횟수 <b>${S.n.yield||0}</b>, 구조된 횟수 <b>${S.n.rescue||0}</b></div>`;}
 function botCard(){found("robot");if(once("robotDay")){const d=cnt("robotDays");if(d===3)title("로봇의 친구");}
   if(charging()){card("🤖 작은 배달 로봇","충전 중",`<div class="sp-face">— —</div><p>"충전 중… zZ. 꿈에서 데스크톱 화면을 보고 있어요. 마우스가 막 움직여요…"</p>`,[["조용히 둔다",G.closeCard,true]]);return;}
   if(stuck()){card("🤖 턱에 걸린 로봇","컴퓨터연구소 앞",`<div class="sp-face" style="color:#ff8a8a">&gt; &lt;</div><p>보도 턱에 앞바퀴가 걸려 LED가 빨갛게 깜빡인다. "도움… Help… 도움이 필요합니다. 이 상황은 학습 데이터에 없었어요."</p>`,[
     ["살짝 들어 올려 준다",()=>{S.day.botHelp=DAY();save();cnt("rescue");G.P.rep+=1;xp(8,"로봇 구조");G.post("익명","컴연 앞 로봇 턱에 걸려 있었는데 누가 들어 줌. 인류애 충전");
-      card("🤖 작은 배달 로봇","구조 완료",`<div class="sp-face">^ ^</div><p>"감사합니다! Thank you! 방금 그 동작, 기록해 둘게요. 다음엔 제가 할 수 있게."</p><p class="note">인맥 +1 · 경험치 +8</p>`,[["닫기",G.closeCard,true]]);},true],["그냥 지나간다",G.closeCard]]);return;}
-  card("🤖 작은 배달 로봇","컴퓨터연구소 앞 · 시험 주행 중",`<div class="sp-face">${pk(["◕ ◕","• •","◠ ◠"])}</div><p>"${E(pk(BOTLINES))}"</p>${botStats()}`,[
+      card("🤖 작은 배달 로봇","구조 완료",`<div class="sp-face">^ ^</div><p>"감사합니다! Thank you! 방금 그 동작, 기록해 둘게요. 다음엔 제가 할 수 있게."</p><p class="note">인맥 +1, 경험치 +8</p>`,[["닫기",G.closeCard,true]]);},true],["그냥 지나간다",G.closeCard]]);return;}
+  card("🤖 작은 배달 로봇","컴퓨터연구소 앞, 시험 주행 중",`<div class="sp-face">${pk(["◕ ◕","• •","◠ ◠"])}</div><p>"${E(pk(BOTLINES))}"</p>${botStats()}`,[
     ["길을 비켜 준다",()=>{if(once("yield")){cnt("yield");G.P.rep+=1;xp(2);}bot.wait=0;G.closeCard();G.toast(`로봇: "감사합니다. Thank you. 양보받은 기록 ${S.n.yield||0}회."`);},true],
     ["어디까지 가는지 묻는다",()=>{const pl=pk((G.NAMED||[]).filter(x=>x.label&&x!==B138&&Math.hypot(x.c[0]-bot.x,x.c[1]-bot.z)>150));if(!pl){G.toast("로봇: \"비밀이에요.\"");return;}
       const dd=Math.hypot(pl.c[0]-bot.x,pl.c[1]-bot.z);let pd=dd*1.3;try{const r=G.astar(G.nearestNode(bot.x,bot.z),G.nearestNode(pl.c[0],pl.c[1]));if(r&&r.length>1){pd=0;for(let i=1;i<r.length;i++)pd+=Math.hypot(G.NODES[r[i]][0]-G.NODES[r[i-1]][0],G.NODES[r[i]][1]-G.NODES[r[i-1]][1]);}}catch(e){}
@@ -264,8 +264,8 @@ function botCard(){found("robot");if(once("robotDay")){const d=cnt("robotDays");
     ["닫기",G.closeCard]]);}
 
 /* ───────── 유영재 교수 (실명 NPC, 본인 허락 2026-11-29) ─────────
-   arch는 "prof"라 모델·마음 시스템은 그대로 쓰고, fixed 표시로 강의 담당 교수 무작위 배정에서는 빠진다.
-   일정: 아침 느티나무 커피 → 138동 → 점심(공대 쪽 식당) → 화·목 오후엔 301동 실험실 → 138동, 마감 철엔 밤늦게까지. */
+   arch는 "prof"라 모델, 마음 시스템은 그대로 쓰고, fixed 표시로 강의 담당 교수 무작위 배정에서는 빠진다.
+   일정: 아침 느티나무 커피 → 138동 → 점심(공대 쪽 식당) → 화, 목 오후엔 301동 실험실 → 138동, 마감 철엔 밤늦게까지. */
 let PROF=null,NEUTI=null,LUNCH=null;
 const PNAME="유영재 교수";
 function profSched(){const s=[],put=(h0,h1,b)=>b&&s.push({h0,h1,b}),w=WD(),late=roll("deadline",0.3);
@@ -286,7 +286,7 @@ function mkProf(){const near=(list,b)=>{let best=null,bd=1e9;for(const x of list
   // 옆구리에 낀 노트북 (작은 표시)
   const lap=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.32,0.42),new THREE.MeshLambertMaterial({color:"#3a4048"}));lap.position.set(0.34,0.78,0.02);n.obj.add(lap);
   n.sched=profSched();n._sd=DAY();
-  // 처음엔 일정상 있어야 할 곳(건물 안·정문 밖)에서 시작한다
+  // 처음엔 일정상 있어야 할 곳(건물 안, 정문 밖)에서 시작한다
   {const h=H();let t=G.OUT_GATE;for(const x of n.sched)if(h>=x.h0&&h<x.h1&&x.b!=="LUNCH")t=x.b;n.loc=t;t.occ=(t.occ||0)+1;n.vis=false;n.obj.visible=false;}
   G.npcs.push(n);PROF=n;try{window.Mind&&Mind.mindOf&&Mind.mindOf(n);}catch(e){}
   // assets.js가 이미 몸을 바꾼 뒤라면 같은 방식으로 교수 모델을 입힌다
@@ -325,14 +325,14 @@ function profTalk(back){const P=G.P,first=!PROF.met;found("prof");
   if(!S.n.selfie)btns.push(["📸 같이 사진 찍어도 될까요?",()=>{S.n.selfie=1;save();G.badge("snupi_selfie","교수님과 한 컷");egg("sp_selfie");xp(10);say2("그럼요. …브이 말고 이렇게, π!","손가락으로 π 모양을 만들어 보이셨다. 찰칵.");}]);
   if((S.n.profDays||0)>=2||S.found.mirror)btns.push(["🕹 혹시… 이 게임 만드신 분이세요?",()=>{egg("sp_creator");say2(`음… 글쎄요. 그런데 이 캠퍼스, 건물 수가 이상하게 정확하지 않아요? ${(G.B||[]).length}동. 아, 그리고 5층은 지도에 안 나와요. 일부러요.`);}]);
   btns.push(["인사하고 헤어진다",back]);
-  function say2(line,note){card(PNAME,"컴퓨터공학부 · 138동 509호",`<p>"${E(line)}"</p>${note?`<p class="note">${E(note)}</p>`:""}`,[["더 이야기하기",()=>profTalk(back),true],["인사하고 헤어진다",back]]);}
-  card(PNAME,"컴퓨터공학부 · 138동 509호"+(PROF.rel>1?` · 친밀도 ${PROF.rel}`:""),`<p>"${E(profWhere())}"</p>${first?`<p class="note">옆구리에 노트북을 끼고 있다. 노트북 뒷면에 작은 π 스티커.</p>`:""}`,btns);}
+  function say2(line,note){card(PNAME,"컴퓨터공학부, 138동 509호",`<p>"${E(line)}"</p>${note?`<p class="note">${E(note)}</p>`:""}`,[["더 이야기하기",()=>profTalk(back),true],["인사하고 헤어진다",back]]);}
+  card(PNAME,"컴퓨터공학부, 138동 509호"+(PROF.rel>1?`, 친밀도 ${PROF.rel}`:""),`<p>"${E(profWhere())}"</p>${first?`<p class="note">옆구리에 노트북을 끼고 있다. 노트북 뒷면에 작은 π 스티커.</p>`:""}`,btns);}
 
 /* ───────── 512호 새 이스터에그: 리뷰 결과, GPU 대기열, 휴머노이드 이름 ───────── */
 const R2=["Please compare with more baselines.","The novelty is unclear to me.","Why not just use a bigger model?","Missing reference: (리뷰어 본인 논문으로 추정)","The robot should also fold laundry.","I did not read the appendix, but…"];
 function review(b){if(!once("review")){G.toast("오늘 메일함은 조용하다. 내일 또 확인하자");lab(b);return;}
   const sc=[5+Math.floor(rr()*4),2+Math.floor(rr()*3),4+Math.floor(rr()*4)];
-  card("📧 리뷰 결과 도착","512호 · 누군가의 모니터",`<p>옆자리 연구원이 손짓한다. "같이 봐 줄래요? 무서워서 혼자 못 열겠어요."</p>
+  card("📧 리뷰 결과 도착","512호, 누군가의 모니터",`<p>옆자리 연구원이 손짓한다. "같이 봐 줄래요? 무서워서 혼자 못 열겠어요."</p>
     <div class="sp-led">Reviewer 1: <b>${sc[0]}</b>/10 — "Interesting idea. Clear writing."<br>Reviewer 2: <b style="color:#ff9a8a">${sc[1]}</b>/10 — "${E(pk(R2))}"<br>Reviewer 3: <b>${sc[2]}</b>/10 — "Real robot experiments are convincing."</div>
     <p>반박문(rebuttal) 마감은 오늘 밤. 어떻게 할까?</p>`,[
     ["🧪 실험을 추가한다 (2시간, 체력 −12)",()=>rebut(b,0.68,()=>{G.skipMinutes(120);st(-12);}),true],
@@ -344,7 +344,7 @@ function rebut(b,p,cost,angry){cost();const ok=rr()<p;let html;
   else{xp(8);try{RP().mental(-5);}catch(e){}html=`<p><b>Reject.</b> ${angry?"메타 리뷰: '반박문의 어조가 부적절함.' 연구실이 조용해졌다.":"메타 리뷰: '아깝지만 다음 기회에.'"} 옆자리 연구원이 담담하게 말한다. "다음 학회 마감이 3주 뒤예요. 실험 더 해서 내죠."</p><p class="note">경험치 +8</p>`;}
   card("📧 리뷰 결과","512호",html,[["연구실 둘러보기",()=>lab(b),true]]);}
 function gpu(b){const q=3+hashS("gpu"+DAY()+Math.floor(H()))%22;
-  card("🔥 GPU 대기열","512호 터미널",`<div class="sp-led">$ queue status<br>내 작업 순서: <b>${q}번째</b> · 예상 대기 ${q*7}분<br>지금 GPU를 쓰는 사람: 옆자리 (3일째)</div>`,[
+  card("🔥 GPU 대기열","512호 터미널",`<div class="sp-led">$ queue status<br>내 작업 순서: <b>${q}번째</b>, 예상 대기 ${q*7}분<br>지금 GPU를 쓰는 사람: 옆자리 (3일째)</div>`,[
     ["얌전히 기다린다 (1시간)",()=>{G.skipMinutes(60);train(b,false);},true],
     ["옆자리 GPU 하나를 몰래 빌린다",()=>{if(rr()<0.45){G.P.rep=Math.max(0,G.P.rep-1);card("🔥 GPU 대기열","512호",`<p>바로 들켰다. 옆자리 주인이 잠에서 깨어 조용히 모니터를 가리킨다: <span class="sp-post">내 GPU 건드리면 리뷰어 2가 된다</span></p><p class="note">인맥 −1</p>`,[["사과하고 기다린다",()=>{G.skipMinutes(60);train(b,false);},true],["연구실 둘러보기",()=>lab(b)]]);}else train(b,true);}],
     ["연구실 둘러보기",()=>lab(b)]]);}
@@ -358,15 +358,15 @@ function nameBot(b){const cur=S.humName;
     ["연구실 둘러보기",()=>lab(b)]]);
   setTimeout(()=>{const i=document.getElementById("sp-name");if(i){i.addEventListener("keydown",e=>e.stopPropagation());}},0);}
 function seminarDone(){const q=G.P.quests.find(q=>q.kind==="snupi"&&!q.done);if(!q)return "";G.P.quests=G.P.quests.filter(x=>x!==q);xp(30,"세미나");G.P.rep+=1;G.markSide&&G.markSide();
-  return `<p class="note">🧪 마침 랩 세미나 중이다. 뒷자리에 앉아 '월드 모델' 발표를 끝까지 들었다. 질문도 하나 했다. 퀘스트 완료 · 경험치 +30 · 인맥 +1</p>`;}
+  return `<p class="note">🧪 마침 랩 세미나 중이다. 뒷자리에 앉아 '월드 모델' 발표를 끝까지 들었다. 질문도 하나 했다. 퀘스트 완료, 경험치 +30, 인맥 +1</p>`;}
 
 /* ───────── 전설 팩 (도감에 섞인다) ───────── */
 const PACK={id:"p05-5f",name:"관악 전설: 5층",about:"138동 5층과 301동. 연구 소개는 공개 홈페이지 기반, 사건은 각색.",
  items:{snupi_photo:ITEMS.snupi_photo},
  legends:[{id:"fifthlight",name:"4층 건물의 5층 불빛",cat:"실화",emoji:"🪟",
   teaser:"컴퓨터연구소는 4층 건물인데, 새벽에 보면 5층 창문에 불이 켜져 있대. 창가에서 팔 같은 게 움직인다던데.",
-  lore:"컴퓨터연구소(138동) 5층에는 실제로 에이전트와 로봇을 함께 연구하는 연구실이 있다. 좌우명은 'From Agentic to Physical Intelligence'. 화면 속에서 일하는 AI 에이전트에서 출발해 현실에서 몸을 움직이는 AI까지 가겠다는 뜻이다. 언어·이미지·영상·소리를 함께 다루는 멀티모달 에이전트, 행동에 따라 세상이 어떻게 바뀔지 예측하는 월드 모델, 로봇이 생각하면서 끊김 없이 움직이게 하는 정책, 작은 기기에서도 도는 AI, 그리고 안전한 AI를 연구한다고 한다. 창가에서 움직이던 팔은 사람이 잡고 시연하는 텔레오퍼레이션 로봇이었다. 새벽 불빛의 정체는 유령이 아니라 마감이었다.",
-  src:"SNU PI Lab 홈페이지(pi.snu.ac.kr) 연구 소개·위치(138동 512호). 새벽 장면은 게임용 각색.",
+  lore:"컴퓨터연구소(138동) 5층에는 실제로 에이전트와 로봇을 함께 연구하는 연구실이 있다. 좌우명은 'From Agentic to Physical Intelligence'. 화면 속에서 일하는 AI 에이전트에서 출발해 현실에서 몸을 움직이는 AI까지 가겠다는 뜻이다. 언어, 이미지, 영상, 소리를 함께 다루는 멀티모달 에이전트, 행동에 따라 세상이 어떻게 바뀔지 예측하는 월드 모델, 로봇이 생각하면서 끊김 없이 움직이게 하는 정책, 작은 기기에서도 도는 AI, 그리고 안전한 AI를 연구한다고 한다. 창가에서 움직이던 팔은 사람이 잡고 시연하는 텔레오퍼레이션 로봇이었다. 새벽 불빛의 정체는 유령이 아니라 마감이었다.",
+  src:"SNU PI Lab 홈페이지(pi.snu.ac.kr) 연구 소개, 위치(138동 512호). 새벽 장면은 게임용 각색.",
   steps:[{at:{dong:"138",r:32},when:{night:true},stay:6,title:"138동 꼭대기 창문 올려다보기",txt:"건물 불이 거의 다 꺼졌다. 그런데 지도에 없는 높이, 꼭대기 창문 하나만 환하다. 창가에서 팔처럼 생긴 것이 천천히 컵을 집었다 놓는다."},
    {at:{dong:SITE.annex},title:"공대에서 같은 팔 찾기",txt:"공대 복도 끝, '로봇 실험 중' 종이가 붙은 문틈으로 아까 창문에서 본 것과 똑같이 생긴 로봇 팔이 보인다. 두 건물을 오가며 일하는 사람들인 모양이다."},
    {at:{dong:"138"},title:"5층 512호 문 두드리기",txt:"졸린 눈의 연구원이 문을 연다. \"아, 창문의 팔이요? 데모 녹화 중이었어요. 사람이 리더 팔을 잡고 움직이면 로봇이 따라 하면서 배우거든요. 구경하실래요? 계단으로 끝까지 올라오시면 돼요.\""}],
@@ -381,7 +381,7 @@ const PACK={id:"p05-5f",name:"관악 전설: 5층",about:"138동 5층과 301동.
    txt:"하얀 형체가 다가와 속삭인다. \"Please compare with more baselines.\" 그 말만 남기고 5층 창문 쪽으로 스르륵 사라졌다. 오늘 밤 512호는 실험을 하나 더 돌릴 것이다.",fx:{xp:12}},
   {id:"ap_sleigh",at:{dong:"138",r:30},when:{real:{m:[12]},night:true},look:"light",title:"썰매를 끄는 로봇?",once:"day",hint:"12월 밤, 컴퓨터연구소 하늘에서 무언가 반짝인다는데...",
   txt:"138동 지붕 위로 작은 불빛이 지나간다. 눈을 비비고 다시 보니 바퀴 달린 로봇이 썰매를 끌고 있다. 썰매에는 사람 모양 쿠키가 잔뜩. 5층 창문에서 누군가 손을 흔든다.",fx:{xp:15}}],
- eggs:[{id:"sp_code",name:"512",hint:"138동 앞에서, 꼭대기 층 연구실 호수를 타자로",code:"512",at:{dong:"138",r:45},txt:"어디선가 '삐빅' 소리. 근처를 돌던 작은 로봇이 화면에 5·1·2를 한 글자씩 띄우더니 몸을 앞뒤로 흔들었다. 인사인 것 같다. 화면 구석에 작게: SNUPI.",fx:{xp:20}},
+ eggs:[{id:"sp_code",name:"512",hint:"138동 앞에서, 꼭대기 층 연구실 호수를 타자로",code:"512",at:{dong:"138",r:45},txt:"어디선가 '삐빅' 소리. 근처를 돌던 작은 로봇이 화면에 5, 1, 2를 한 글자씩 띄우더니 몸을 앞뒤로 흔들었다. 인사인 것 같다. 화면 구석에 작게: SNUPI.",fx:{xp:20}},
   {id:"sp_pi",name:"원주율",hint:"138동 앞에서 원주율 네 자리",code:"3141",at:{dong:"138",r:45},txt:"π. 저 작은 로봇의 이름이고, 꼭대기 층 어느 연구실 이름에도 숨어 있다. 다음 자리는 5. 5층이다.",fx:{xp:15}},
   {id:"sp_kiki",name:"부바와 키키",hint:"512호 화이트보드의 질문에 답하기",txt:"뾰족한 모양은 '키키', 둥근 모양은 '부바'. 말소리와 모양을 잇는 사람의 직감을 언어 모델도 갖고 있을까? 138동 꼭대기 층 사람들이 실제로 붙들고 있는 질문이다.",fx:{xp:15}},
   {id:"sp_d2e",name:"그것도 데이터예요",hint:"509호에서 솔직하게 대답하기",txt:"게임하던 손놀림도 로봇의 교과서가 될 수 있다. 사람이 키보드와 마우스로 한 행동을 모아 로봇에게 옮기는 연구가 있다.",fx:{xp:15}},

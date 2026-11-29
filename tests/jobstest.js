@@ -1,4 +1,4 @@
-// 직업(신분) 시스템 스모크 테스트: 정문 검문, 신분 발급·갈아 끼우기, 새 신분 9종 핵심 행동, 해금, 저장·불러오기
+// 직업(신분) 시스템 스모크 테스트: 정문 검문, 신분 발급, 갈아 끼우기, 새 신분 9종 핵심 행동, 해금, 저장, 불러오기
 // 사용: node tests/run.js tests/jobstest.js [출력폴더]   (소프트웨어 GL에서는 부팅이 1~2분 걸린다)
 const {chromium}=require('playwright');
 const URL=process.argv[2]+'?rpg=1&server=off',OUT=process.argv[3]||'.';
@@ -51,20 +51,20 @@ const all=await p.evaluate(async()=>{const g=__g,J=RPGX._ids,S=__rpgid;for(const
   RPG._.renderUI();out.goals=document.querySelectorAll('#rpgGoals li').length;return out;});
 ok('조리원: 점심 배식 6명',all.cookBtn&&/배식 끝/.test(all.cookEnd)&&all.served,{b:all.cookBtn,e:all.cookEnd});
 ok('교환학생: 시간표, 말이 ▒로 깨짐, 언어교환',all.exTT>0&&all.exG&&all.exBtn&&all.kor>10,{tt:all.exTT,g:all.exG,b:all.exBtn,k:all.kor});
-ok('고시생: 도서관 순공으로 진도·집념',all.gosiBtn&&all.prog>0&&all.streak===1,{p:all.prog,s:all.streak});
+ok('고시생: 도서관 순공으로 진도, 집념',all.gosiBtn&&all.prog>0&&all.streak===1,{p:all.prog,s:all.streak});
 ok('동문: 정문에서 "나 때는" 카드',/나 때는/.test(all.alumCard)&&all.memo===1,{c:all.alumCard,m:all.memo});
 ok('견학생: 정문 인증샷과 합격 기운',all.photos===1&&all.giun===12,{p:all.photos,g:all.giun});
 ok('동네 주민: 강아지 이름, 산책 진행',all.resOn===true&&!!all.dog&&all.resIdx===1,{on:all.resOn,d:all.dog,i:all.resIdx});
 ok('풍수사: 지맥 읽기, 봉인 게이지',all.vein===1&&all.seal>0,{v:all.vein,s:all.seal});
-ok('셔틀 기사·지킴이·오리·고양이도 지갑으로 전환, 기본 능력치 있음',all.driver==='driver'&&all.guard==='guard'&&all.duck==='duck'&&all.cat==='cat'&&all.catStats===6&&all.goals>0,{d:all.driver,c:all.cat,l:all.catStats});
+ok('셔틀 기사, 지킴이, 오리, 고양이도 지갑으로 전환, 기본 능력치 있음',all.driver==='driver'&&all.guard==='guard'&&all.duck==='duck'&&all.cat==='cat'&&all.catStats===6&&all.goals>0,{d:all.driver,c:all.cat,l:all.catStats});
 // 5) 해금 판정, 봉인의 고리
 const un=await p.evaluate(()=>{const S=__rpgid,J=RPGX._ids;S.unlocked=new Set(['student','grad','prof','staff','hiker','rider']);S.meta.rides=5;S.meta.study=200;J.checkUnlocks();const a=S.unlocked.has('driver')&&S.unlocked.has('gosi')&&!S.unlocked.has('cook');
   RPGJobs.begin('hiker',{quiet:true});const m0=RPGX.xpMul();return {a,rings:J.ringCount(),m0,list:RPGJobs.list().filter(x=>x.open).length};});
 ok('해금: 셔틀 5번 → 기사, 공부 180분 → 고시생. 고리마다 경험치 +3%',un.a&&un.rings>=1&&un.m0>1,un);
-// 6) 저장·불러오기에 지갑이 들어간다
+// 6) 저장, 불러오기에 지갑이 들어간다
 const sv=await p.evaluate(()=>{const g=__g;RPGJobs.begin('gosi',{quiet:true});g.closeCard();const o=RPGSave.collect();const has=!!(o.progress.jobs&&o.progress.jobs.wallet.hiker&&o.progress.jobs.s.gosi);const n=__rpgid.s.gosi.prog;RPGSave.save('1',true);
   __rpgid.wallet={};__rpgid.s={};__rpgid.rings=[];const okk=RPGSave.load('1');g.closeCard();return {has,okk,role:__rpg.role,n:__rpgid.s.gosi&&__rpgid.s.gosi.prog,n0:n,w:Object.keys(__rpgid.wallet).length,pres:RPGSave.presence().sched.length,v:RPGSave.validate(o)};});
-ok('저장: 지갑·신분별 진행이 세이브에 들어가고 불러오면 복원',sv.has&&sv.okk&&sv.role==='gosi'&&sv.n===sv.n0&&sv.n0>0&&sv.w>=8&&sv.pres>0&&sv.v===null,sv);
+ok('저장: 지갑, 신분별 진행이 세이브에 들어가고 불러오면 복원',sv.has&&sv.okk&&sv.role==='gosi'&&sv.n===sv.n0&&sv.n0>0&&sv.w>=8&&sv.pres>0&&sv.v===null,sv);
 // 7) 지갑 화면, 같은 사건 다른 풀이, 하루 정산
 const ui=await p.evaluate(()=>{const g=__g;document.getElementById('jobBtn').click();const w={t:document.getElementById('cwho').innerText,n:document.querySelectorAll('#roleGrid button').length,rings:!!document.querySelector('.jrings')};g.closeCard();
   const ev=RPG._.EVENTS.find(e=>e.id==='x_lawn');const a=ev.ch.length;RPGJobs.begin('hiker',{quiet:true});g.closeCard();const hk=ev.ch[0][0];RPG._.runEvent(ev);const shown=document.getElementById('cacts').innerText;g.closeCard();return {w,a,hk,shown,slope:g.P.slopeMul};});

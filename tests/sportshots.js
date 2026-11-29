@@ -1,7 +1,7 @@
-// 체육시설·표지물 스크린샷 + 그리기 호출 비교: node tests/run.js tests/sportshots.js 출력폴더
-// sp_<이름>.png = sports.js·landmarks2.js 켬. NOOFF=1 이면 끈 화면(?sports=0&lm2=0)의 그리기 호출 측정을 건너뜀. ONLY=bball,futsal 처럼 일부만.
+// 체육시설, 표지물 스크린샷 + 그리기 호출 비교: node tests/run.js tests/sportshots.js 출력폴더
+// sp_<이름>.png = sports.js, landmarks2.js 켬. NOOFF=1 이면 끈 화면(?sports=0&lm2=0)의 그리기 호출 측정을 건너뜀. ONLY=bball,futsal 처럼 일부만.
 const {chromium}=require('playwright');const URL=process.argv[2],OUT=process.argv[3]||'.';
-// [이름, 대상(사이트 id·고정 좌표·함수 이름), 카메라 오프셋 dx,dy,dz, 시각]
+// [이름, 대상(사이트 id, 고정 좌표, 함수 이름), 카메라 오프셋 dx,dy,dz, 시각]
 const VIEWS=[["bball","bbE",-26,14,-22,17.5],["futsal","dorm",-55,26,40,19.6],["stadium","stadium",-120,70,-95,15],["tennis","t1",-50,28,40,11],
   ["baseball","baseball",-70,34,50,10],["backgate","backgate",-14,6,-12,12],["stone","stone",4,2.2,5,12],["mapboard","mapboard",4,2.4,5,12],["shoot","shoot",0,0,0,16]];
 const ONLY=(process.env.ONLY||'').split(',').filter(Boolean);

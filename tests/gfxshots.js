@@ -1,12 +1,12 @@
 // 렌더 품질(render.js) 비교 촬영: flock /tmp/pw.lock node tests/run.js tests/gfxshots.js 출력폴더
-// 같은 장소를 아침·한낮·노을·밤으로 찍는다. GFXS=0,high (기본) 처럼 ?gfx 값 목록, VIEWS=south,lawn, TIMES=morning,noon,dusk,night
-// EXTRA=1 이면 high 에서 비·눈·근접(풀·나무) 장면도 찍는다. 파일: <gfx>_<view>_<time>.png
+// 같은 장소를 아침, 한낮, 노을, 밤으로 찍는다. GFXS=0,high (기본) 처럼 ?gfx 값 목록, VIEWS=south,lawn, TIMES=morning,noon,dusk,night
+// EXTRA=1 이면 high 에서 비, 눈, 근접(풀, 나무) 장면도 찍는다. 파일: <gfx>_<view>_<time>.png
 const {chromium}=require('playwright');const URL=process.argv[2],OUT=process.argv[3]||'.';
 const env=(k,d)=>(process.env[k]||d).split(',').filter(Boolean);
 const GFXS=env('GFXS','0,high'),VIEWN=env('VIEWS','south'),TIMES=env('TIMES','morning,noon,dusk,night');
 const VIEWS={// 카메라 [x,dy,z] → 바라볼 점 [x,dy,z] (dy 는 그 자리 지면 위 높이)
   south:[[-95,26,95],[160,30,620]],   // 행정관 북쪽에서 남동쪽 관악산 방향
-  lawn:[[-70,6,120],[-30,2,175]],     // 총장잔디 낮은 시점(풀·나무 근접)
+  lawn:[[-70,6,120],[-30,2,175]],     // 총장잔디 낮은 시점(풀, 나무 근접)
   gate:[[-250,14,-540],[-215,8,-450]]};
 // 서울 실제 해 고도(index.html sunAt 과 같은 식)로 시각 찾기
 function sunEl(d,h){const doy=61+d,dec=23.44*Math.sin(2*Math.PI*(284+doy)/365)*Math.PI/180,B=2*Math.PI*(doy-81)/364,eot=9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B);

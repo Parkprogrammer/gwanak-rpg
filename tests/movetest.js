@@ -1,4 +1,4 @@
-// 이동 편의(movement.js)·총장(president.js)·택시(taxi.js) 테스트: 비밀번호 창 → 인증(가짜 presidentAuth) → 순간이동·되돌리기, 탈것 속도, 자동 달리기, 비행·벽 통과, 패널 스크린샷
+// 이동 편의(movement.js), 총장(president.js), 택시(taxi.js) 테스트: 비밀번호 창 → 인증(가짜 presidentAuth) → 순간이동, 되돌리기, 탈것 속도, 자동 달리기, 비행, 벽 통과, 패널 스크린샷
 // 실행: NODE_PATH=... flock /tmp/pw.lock node tests/run.js tests/movetest.js /tmp/mv
 // 실제 총장 비밀번호는 쓰지 않는다: 테스트마다 무작위 키를 만들고 window.__net.presidentAuth를 가짜로 바꾼다.
 const {chromium}=require('playwright');const fs=require('fs');
@@ -33,11 +33,11 @@ ok('지도 순간이동용 walkTo 가로채기',ic&&ic[0]===10,JSON.stringify(ic
 const run=async ride=>p.evaluate(async ride=>{const g=__g;Move.ride(ride);g.setSpeed(4);const s=g.GATE;g.P.x=s[0]+14;g.P.z=s[1]-10;const L=g.LIB,d=g.NODES[L.door];g.walkTo(d[0],d[1],null);
   let sum=0,lx=g.P.x,lz=g.P.z;const t0=performance.now();while(performance.now()-t0<5000){await new Promise(r=>setTimeout(r,100));sum+=Math.hypot(g.P.x-lx,g.P.z-lz);lx=g.P.x;lz=g.P.z;}g.P.mt=null;g.P.route=[];Move.ride(false);g.setSpeed(1);return sum;},ride);
 const dw=await run(false),dr=await run(true);
-ok('탈것: 걷기보다 1.6배 이상 빠름',dr>dw*1.6,`걷기 ${dw.toFixed(0)}m · 킥보드 ${dr.toFixed(0)}m (×${(dr/Math.max(1,dw)).toFixed(2)})`);
+ok('탈것: 걷기보다 1.6배 이상 빠름',dr>dw*1.6,`걷기 ${dw.toFixed(0)}m, 킥보드 ${dr.toFixed(0)}m (×${(dr/Math.max(1,dw)).toFixed(2)})`);
 // 킥보드 타고 스크린샷
 await p.evaluate(()=>{const g=__g;Move.ride(true);const s=g.GATE;g.P.x=s[0]+20;g.P.z=s[1]-14;});await p.waitForTimeout(1500);await p.screenshot({path:OUT+'/mv_ride.png'});
 await p.evaluate(()=>Move.ride(false));
-// 공유 킥보드 요금·배터리·쿨타임 (총장 권한을 잠깐 끄고 일반 손님으로)
+// 공유 킥보드 요금, 배터리, 쿨타임 (총장 권한을 잠깐 끄고 일반 손님으로)
 const sc=await p.evaluate(async()=>{const g=__g,W=ms=>new Promise(r=>setTimeout(r,ms));President.PS.on=false;g.P.pay=20000;const s=g.GATE;Move.tp(s[0]+14,s[1]-10,{toast:false});
   const ok1=Move.scooter(true);const pay1=g.P.pay;document.getElementById('card').hidden=true;g.skipMinutes(3);await W(1200);const st1=Move.scooterState();const pay2=g.P.pay;
   g.skipMinutes(13);await W(1200);const st2=Move.scooterState();const ok2=Move.scooter(true);President.PS.on=true;return {ok1,unlock:20000-pay1,perMin3:pay1-pay2,bat1:st1.battery,on2:st2.on,cool:st2.cooldown,ok2};});
@@ -59,18 +59,18 @@ ok('F7 비행: 고도가 올라감',fl.on&&fl.alt>5,JSON.stringify(fl));
 await p.screenshot({path:OUT+'/mv_fly.png'});
 const nc=await p.evaluate(()=>{const g=__g;Move.setFree({fly:false,noclip:true});const L=g.LIB;Move.tp(L.c[0],L.c[1],{toast:false});const inside=!!g.buildingAt(g.P.x,g.P.z);Move.setFree({noclip:false});const out=!g.buildingAt(g.P.x,g.P.z);return {inside,out};});
 ok('벽 통과: 건물 안에 섰다가 끄면 밖으로',nc.inside&&nc.out,JSON.stringify(nc));
-// 시간·날씨·보스 미리보기
+// 시간, 날씨, 보스 미리보기
 const tm=await p.evaluate(async()=>{const t0=__g.t;await President.skipTo(t0+90);return __g.t-t0;});
 ok('시간 넘기기 (+90분)',tm>=89,'Δ'+tm.toFixed(1));
 const wx=await p.evaluate(()=>{President.setWeather('rain');return !!(window.Mind?Mind.W.rain:document.body.classList.contains('mind-rain'));});
 ok('날씨: 비',wx);
 await p.evaluate(()=>{President.setWeather('clear');const g=__g;President.tp('행정관');});
 const bs=await p.evaluate(async()=>{for(let i=0;i<20&&!window.GwanakBoss;i++)await new Promise(r=>setTimeout(r,300));if(!window.GwanakBoss)return 'no boss-fx';President.bossSpawn('midterm');President.bossHit(30,false);return {g:!!President.PS&&true,hp:document.querySelector('#pr-panel')?1:0};});
-ok('보스 미리보기 소환·때리기',bs&&bs!=='no boss-fx',JSON.stringify(bs));
+ok('보스 미리보기 소환, 때리기',bs&&bs!=='no boss-fx',JSON.stringify(bs));
 // 택시: 부르기 → 도착 → 탑승 → 차도로 운행 → 빨리 감기 → 하차
 await p.evaluate(()=>{Move.setFree({fly:false,noclip:false});const g=__g;g.setSpeed(4);const s=g.GATE;Move.tp(s[0]+14,s[1]-10,{toast:false});document.getElementById('card').hidden=true;});
 const tp0=await p.evaluate(()=>{const g=__g,L=g.LIB,d=g.NODES[L.door];const pl=Taxi.plan(g.P.x,g.P.z,d[0],d[1]);Taxi.go(d[0],d[1],'중앙도서관');return {pl,st:Taxi.state().st,pres0:Taxi.fareOf(3000)};});
-ok('택시 plan()·부르기',tp0.pl.ok&&tp0.pl.dist>100&&tp0.st==='coming',JSON.stringify(tp0));
+ok('택시 plan(), 부르기',tp0.pl.ok&&tp0.pl.dist>100&&tp0.st==='coming',JSON.stringify(tp0));
 let ts=null;for(let i=0;i<40;i++){await p.waitForTimeout(1000);ts=await p.evaluate(()=>Taxi.state());if(ts.st==='waiting'||ts.st==='riding')break;}
 ok('택시가 와서 섬',ts&&(ts.st==='waiting'||ts.st==='riding'),JSON.stringify(ts));
 await p.evaluate(()=>{const s=Taxi.state();__g.P.x=s.x;__g.P.z=s.z;});await p.waitForTimeout(1500);

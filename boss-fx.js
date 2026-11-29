@@ -1,21 +1,21 @@
-/* 관악 공동 보스 모델·연출 (boss-fx.js) — 2026-11-29, 3D 에셋 스레드
-   three.js 코드로 만든 로우폴리 보스 6종 + 피격 번쩍임·데미지 숫자·체력 단계 변화·격파 폭죽, 번개 모임 깃발 마커.
-   THREE 만 있으면 동작한다(ASSETS·__g 필요 없음). 모든 모양·글자는 직접 코드로 그림(외부 에셋 없음).
+/* 관악 공동 보스 모델, 연출 (boss-fx.js) — 2026-11-29, 3D 에셋 스레드
+   three.js 코드로 만든 로우폴리 보스 6종 + 피격 번쩍임, 데미지 숫자, 체력 단계 변화, 격파 폭죽, 번개 모임 깃발 마커.
+   THREE 만 있으면 동작한다(ASSETS, __g 필요 없음). 모든 모양, 글자는 직접 코드로 그림(외부 에셋 없음).
 
    API  window.GwanakBoss
      make(kind, name)            → THREE.Group  (kind: midterm|deadline|queue|shuttle|storm|wifi, 모르면 이름으로 추정)
                                     바닥 y=0, 정면 +z. group.userData.height(높이 m), group.userData.labelY(이름표 높이)
-     update(group, dt, hpFrac)   매 프레임. dt 초, hpFrac 0~1. 대기 애니메이션·체력 단계 연출
-     hit(group, dmg, opts?)      피격: 번쩍임·움찔·데미지 숫자 스프라이트·불꽃. opts.crit / opts.color / opts.text
-     down(group)                 → Promise (약 2.6초 뒤 resolve). 쓰러짐 + 파편 + 폭죽. 파편·폭죽은 씬에 따로 붙어 있어
+     update(group, dt, hpFrac)   매 프레임. dt 초, hpFrac 0~1. 대기 애니메이션, 체력 단계 연출
+     hit(group, dmg, opts?)      피격: 번쩍임, 움찔, 데미지 숫자 스프라이트, 불꽃. opts.crit / opts.color / opts.text
+     down(group)                 → Promise (약 2.6초 뒤 resolve). 쓰러짐 + 파편 + 폭죽. 파편, 폭죽은 씬에 따로 붙어 있어
                                     group 을 바로 치워도 끝까지 재생되고 스스로 정리된다
-     dispose(group)              씬에서 떼고 이 보스만의 재질·텍스처 해제(공유 지오메트리는 유지)
+     dispose(group)              씬에서 떼고 이 보스만의 재질, 텍스처 해제(공유 지오메트리는 유지)
      meetMarker(label?, sub?, {radius=40}?) → THREE.Group  번개 모임 바닥 링 + 깃발 + 빛기둥 + 반경 경계 등불(스스로 애니메이션: onBeforeRender)
                                     marker.userData.setLabel(text, sub) 로 깃발 글자 변경
      updateMarker(marker, dt)    (선택) 마커 애니메이션을 직접 돌릴 때. 안 불러도 onBeforeRender 로 움직인다
      preload(kind)               (선택) GLB 미리 받기
    Higgsfield/GLB 교체: models/hf/bosses.json 에 kind 가 있으면 make() 직후 코드 모델을 바로 돌려주고, GLB 를 lazy 로 받아
-     같은 그룹 안에서 몸체를 바꿔 끼운다(연출·데미지 숫자·격파는 그대로). ?bossglb=0 이면 코드 모델만.
+     같은 그룹 안에서 몸체를 바꿔 끼운다(연출, 데미지 숫자, 격파는 그대로). ?bossglb=0 이면 코드 모델만.
    성능: 종류별 지오메트리는 한 번만 만들어 공유, 보스 하나에 그리기 호출 20~35개, 파티클은 보스당 최대 220개. */
 (function(){
 "use strict";
@@ -37,7 +37,7 @@ function M(parts){parts=parts.filter(Boolean);let n=0;for(const p of parts)n+=p.
   const pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3);let o=0;
   for(const p of parts){pos.set(p.attributes.position.array,o*3);if(p.attributes.normal)nor.set(p.attributes.normal.array,o*3);col.set(p.attributes.color.array,o*3);o+=p.attributes.position.count;p.dispose();}
   const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(pos,3));g.setAttribute("normal",new T.BufferAttribute(nor,3));g.setAttribute("color",new T.BufferAttribute(col,3));g.computeBoundingSphere();return g;}
-// 두 점을 잇는 막대(번개·목 등)
+// 두 점을 잇는 막대(번개, 목 등)
 function seg(col,a,b,r){const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],L=Math.hypot(dx,dy,dz)||1e-3;const g=P(BOX,col,0,0,0,0,0,0,r,L,r);
   _q.setFromUnitVectors(_v.set(0,1,0),_w.set(dx/L,dy/L,dz/L));_m.compose(_v.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2),_q,_s.set(1,1,1));g.applyMatrix4(_m);return g;}
 // 사진 텍스처를 쓰는 평면 여러 장을 하나로 (x,y,z,rx,ry,rz,w,h)
@@ -88,7 +88,7 @@ class Emitter{constructor(cap,size,add){this.cap=cap;this.n=0;const g=new T.Buff
     this.points.geometry.attributes.position.needsUpdate=true;this.points.geometry.attributes.color.needsUpdate=true;return alive;}
   dispose(){this.points.geometry.dispose();this.mat.dispose();if(this.points.parent)this.points.parent.remove(this.points);}}
 
-/* ───────── 전역 틱 (데미지 숫자·불꽃·격파 연출은 update 호출과 상관없이 재생) ───────── */
+/* ───────── 전역 틱 (데미지 숫자, 불꽃, 격파 연출은 update 호출과 상관없이 재생) ───────── */
 const live=new Set();let raf=0,lastT=0;
 function tickAll(now){const dt=Math.min(0.05,Math.max(0,(now-lastT)/1000));lastT=now;for(const f of live){let r;try{r=f(dt);}catch(e){r=false;console.warn("[boss-fx]",e);}if(r===false)live.delete(f);}raf=live.size?requestAnimationFrame(tickAll):0;}
 function addFx(f){live.add(f);if(!raf){lastT=performance.now();raf=requestAnimationFrame(tickAll);}}
@@ -170,7 +170,7 @@ B.deadline=function(b){const K="#2b2f6e",K2="#23265a",BONE="#f1ede4",GOLD="#d4a7
       const s=Math.min(9,Math.floor((1-hp)*10));const blink=hp<0.35&&Math.floor(t*3)%2===0;drawLed(blink?"23:5"+s+" ":"23:5"+s,hp<0.35);led.material.opacity=blink?0.55:1;
       eyes.visible=!(b.rage&&Math.floor(t*5)%3===0);}};};
 
-/* 3) 학식 줄 드래곤: 몸통 마디마다 식판 비늘(밥·김치·국·나물), 줄 서 있는 학생 다리, 숟가락·젓가락 뿔, 김 나는 콧구멍 */
+/* 3) 학식 줄 드래곤: 몸통 마디마다 식판 비늘(밥, 김치, 국, 나물), 줄 서 있는 학생 다리, 숟가락, 젓가락 뿔, 김 나는 콧구멍 */
 B.queue=function(b){const GR="#ea7a2c",GR2="#c95a1a",BEL="#f6dcae";const N=11;
   const gSeg=geo("q.seg",()=>M([P(ICO,GR,0,0,0,0,0,0,2.0,1.65,2.1),P(ICO,BEL,0,-0.32,0.05,0,0,0,1.6,1.0,1.8),P(CONE4,"#f2c14e",0,0.82,-0.75,-0.5,0,0,0.3,0.6,0.3)]));
   const gTray=geo("q.tray",()=>M([P(BOX,"#d5dce2",0,0,0,0,0,0,1.5,0.09,1.1),P(BOX,"#aab3bb",0,0.05,0,0,0,0,1.38,0.03,0.98),P(BOX,"#f6f3ea",-0.36,0.08,0.22,0,0,0,0.6,0.05,0.42),P(BOX,"#d9452e",0.36,0.08,0.22,0,0,0,0.6,0.05,0.42),
@@ -202,7 +202,7 @@ B.queue=function(b){const GR="#ea7a2c",GR2="#c95a1a",BEL="#f6dcae";const N=11;
       sp(0.96,tt,A);head.position.copy(A).add(_v.set(0,0.6,0.7));head.rotation.set(0.15+Math.sin(tt*1.3)*0.08,Math.sin(tt*0.7)*0.35,Math.sin(tt*1.1)*0.05);jaw.rotation.x=0.15+Math.max(0,Math.sin(tt*1.8))*0.45;
       steam.forEach((s,i)=>{const k=(t*0.7+i/4)%1;s.position.set((i%2?0.32:-0.32)+Math.sin(t*3+i)*0.1*k,0.3+k*1.6,2.1+k*0.6);s.scale.setScalar(0.25+k*0.7);});steamM.opacity=0.55*(1-((t*0.7)%1)*0.5);}};};
 
-/* 4) 셔틀 대기열 히드라: 아스팔트 몸통, 바퀴 발, 정류장 표지, 목 다섯 개 끝에 셔틀버스 머리(전조등 눈·범퍼 턱). 체력이 줄면 머리가 하나씩 떨어진다 */
+/* 4) 셔틀 대기열 히드라: 아스팔트 몸통, 바퀴 발, 정류장 표지, 목 다섯 개 끝에 셔틀버스 머리(전조등 눈, 범퍼 턱). 체력이 줄면 머리가 하나씩 떨어진다 */
 B.shuttle=function(b){const BL="#5cb82e",WH="#f2f4f7",GRN="#3f9a2c",DG="#2a5e22";const NH=5;
   const gBody=geo("sh.body",()=>M([
     ...[[-1.75,1.0],[1.75,1.0],[-1.75,-0.9],[1.75,-0.9]].flatMap(([x,z])=>[P(CYL,DG,x,0.75,z,0,0,0,0.85,1.5,0.85),P(BOX,DG,x,0.18,z+0.2,0,0,0,1.0,0.36,1.2),P(CONE4,"#f1ede4",x-0.3,0.2,z+0.85,Math.PI/2,0,0,0.2,0.35,0.2),P(CONE4,"#f1ede4",x+0.3,0.2,z+0.85,Math.PI/2,0,0,0.2,0.35,0.2)]),
@@ -255,7 +255,7 @@ B.storm=function(b){const NR=7,NP=12;
       const keep=Math.max(3,Math.ceil(hp*NP));papers.count=keep;pp.forEach((p,i)=>{if(i>=keep)return;p.a+=dt*p.w*sp;const y=p.h+Math.sin(t*0.9+p.s)*0.6;_v.set(Math.cos(p.a)*p.r*(0.5+y/9),y,Math.sin(p.a)*p.r*(0.5+y/9));
         _q.setFromEuler(_e.set(t*1.3+p.s,-p.a,t*0.9+p.s));Mx.compose(_v,_q,S1);papers.setMatrixAt(i,Mx);});papers.instanceMatrix.needsUpdate=true;}};};
 
-/* 6) 와이파이 끊김 유령: 반투명 하늘색 유령, 머리 위 와이파이 부채꼴(깜빡임·X 표시), 배에 로딩 스피너, 404/! 글자 맴돌기, 가끔 화면이 끊기듯 순간이동 */
+/* 6) 와이파이 끊김 유령: 반투명 하늘색 유령, 머리 위 와이파이 부채꼴(깜빡임, X 표시), 배에 로딩 스피너, 404/! 글자 맴돌기, 가끔 화면이 끊기듯 순간이동 */
 B.wifi=function(b){const GH="#a8ecf2";
   const gBody=geo("wf.body",()=>{const pts=[[0.01,6.25],[0.95,6.1],[1.55,5.6],[1.85,4.8],[1.9,3.6],[1.8,2.4],[1.62,1.6]].map(p=>new T.Vector2(p[0],p[1]));const L=new T.LatheGeometry(pts,14);
     const ps=[P(L,GH),...Array.from({length:8},(_,i)=>{const a=i/8*Math.PI*2;return P(CONE,GH,Math.sin(a)*1.32,1.05,Math.cos(a)*1.32,Math.PI,0,0,0.75,1.2,0.75);}),P(ICO,GH,-1.95,3.7,0.4,0,0,0.9,0.8,1.5,0.8),P(ICO,GH,1.95,3.7,0.4,0,0,-0.9,0.8,1.5,0.8)];L.dispose();return M(ps);});

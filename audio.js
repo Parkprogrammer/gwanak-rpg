@@ -3,10 +3,10 @@
    게임 본체(index.html)는 건드리지 않고 window.__g 상태를 매 프레임 읽어서 반응합니다.
    - 버스: master → (music, sfx, amb) 각각 볼륨
    - 음악: 시간대(아침/낮/저녁/밤)와 부수기 모드에 따라 바뀌는 생성 음악(직접 작곡한 진행 + 무작위 선율)
-   - 환경음: 바람(고도), 새(낮), 풀벌레(밤), 사람 웅성거림(주변 NPC 수), 셔틀 엔진·문 소리
+   - 환경음: 바람(고도), 새(낮), 풀벌레(밤), 사람 웅성거림(주변 NPC 수), 셔틀 엔진, 문 소리
    - 효과음: 발소리, 버튼, 카드 열고 닫기, 알림 종류별 소리, 부수기 타격
    - 함께하기(__net): 공동 보스 근처면 전투 음악(boss, 체력 35% 아래면 더 빠르고 높게)으로 크로스페이드,
-     보스 출현 뿔나팔·격파 팡파레·사라짐, 번개 모임 알림음, 채팅 알림음(S.chatSnd로 끔)
+     보스 출현 뿔나팔, 격파 팡파레, 사라짐, 번개 모임 알림음, 채팅 알림음(S.chatSnd로 끔)
    - 음악은 분위기마다 따로 재생기(player)를 두고, 바뀔 때 옛 재생기를 줄이며 새 것을 키운다(크로스페이드)
    외부에서 쓰는 API: window.__audio = {S, set(key,value), play(name), smash(w), unlock(), mood, net} */
 (()=>{
@@ -240,7 +240,7 @@ function tick(now){requestAnimationFrame(tick);const g=window.__g;if(!ctx||!g||!
       if(stepAcc>=stride){stepAcc=0;const vol=clamp(1.2-cd/150,0.25,1);step(run,(P.st<=0)?"grass":surface(g,P),vol);}}}
   lastPos=[P.x,P.z];
 }
-// 바닥 재질: 경사가 크면 계단처럼, 버들골·잔디는 풀
+// 바닥 재질: 경사가 크면 계단처럼, 버들골, 잔디는 풀
 function surface(g,P){if(!g.hAt)return "road";const s=Math.abs(g.hAt(P.x+1,P.z)-g.hAt(P.x-1,P.z))+Math.abs(g.hAt(P.x,P.z+1)-g.hAt(P.x,P.z-1));if(s>0.9)return "stairs";
   const w=document.getElementById("where");if(w&&/버들골|잔디|숲/.test(w.textContent))return "grass";return "road";}
 

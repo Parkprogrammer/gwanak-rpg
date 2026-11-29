@@ -1,10 +1,10 @@
 /* streetview.js — '실제 거리뷰 보기' (건물 그래픽 스레드, 2026-11-29)
    네이버 지도 API v3 공식 파노라마(naver.maps.Panorama)를 게임 위에 창으로 띄운다. 거리뷰 이미지를 게임 텍스처로 쓰거나
-   저장·본떠 모델링하지 않는다(약관). 네이버 화면 그대로, 네이버 로고·저작권 표시를 가리지 않는다.
+   저장, 본떠 모델링하지 않는다(약관). 네이버 화면 그대로, 네이버 로고, 저작권 표시를 가리지 않는다.
    켜는 법: config.js 에 window.NAVER_MAP_CLIENT_ID = "<네이버 클라우드 Maps Application 의 Client ID>";
      (콘솔에서 Web Dynamic Map 선택 + Web 서비스 URL 에 https://yj-yu.github.io 등록. 로컬 테스트는 http://localhost 도 등록)
    키가 없으면 아무것도 안 보인다. ?sv=0 으로 끔.
-   좌표: campus.json 원점 126.951E 37.462N, x 동쪽·z 남쪽(m). 플레이어 위치 → 위경도, 카메라 방향 → pov.pan(북=0, 시계 방향). */
+   좌표: campus.json 원점 126.951E 37.462N, x 동쪽, z 남쪽(m). 플레이어 위치 → 위경도, 카메라 방향 → pov.pan(북=0, 시계 방향). */
 (function(){
 "use strict";
 const API=window.StreetView={enabled:false,open,close,toLatLng};
@@ -27,7 +27,7 @@ function css(){if(document.getElementById("sv-css"))return;const st=document.cre
 #sv-pano{flex:1;background:#000}#sv-msg{color:#f3ecd9;padding:16px;font:14px 'IBM Plex Sans KR',sans-serif}
 @media (max-width:760px){#sv-box{inset:0;border-radius:0}#sv-btn{bottom:170px}}`;document.head.appendChild(st);}
 function open(){if(!API.enabled)return false;const G=window.__g;const x=G?G.P.x:0,z=G?G.P.z:0;const ll=toLatLng(x,z);css();
-  if(!box){box=document.createElement("div");box.id="sv-box";box.innerHTML=`<header>🛣 실제 거리뷰 <small>네이버 지도 파노라마 · 내 위치 근처의 실제 모습 (게임 화면과 별개)</small><button type="button">닫기</button></header><div id="sv-pano"></div>`;
+  if(!box){box=document.createElement("div");box.id="sv-box";box.innerHTML=`<header>🛣 실제 거리뷰 <small>네이버 지도 파노라마, 내 위치 근처의 실제 모습 (게임 화면과 별개)</small><button type="button">닫기</button></header><div id="sv-pano"></div>`;
     document.body.appendChild(box);box.querySelector("button").onclick=close;
     // 창이 열려 있는 동안 게임 키 입력이 새지 않게
     for(const ev of ["keydown","keyup"])box.addEventListener(ev,e=>{if(e.key==="Escape")close();e.stopPropagation();});}

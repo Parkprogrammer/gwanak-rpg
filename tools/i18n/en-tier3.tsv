@@ -214,7 +214,7 @@
 213	items
 214	of
 215	unlocked.
-216	· some 🔒
+216, some 🔒
 217	@{#}번 칸 입기	Wear slot {#}
 218	@{#}번 칸에 넣기	Save to slot {#}
 219	Save current outfit
@@ -295,13 +295,13 @@
 299	No matching sightings.
 300	Hint:
 301	No matching easter eggs.
-302	· sighting
-303	· easter egg
-304	· event
+302, sighting
+303, easter egg
+304, event
 305	" data-go="{#}">See this pack's legends
 306	Gwanak now:
-307	:00 ·
-308	· rain
+307	:00, 
+308, rain
 309	No legends can start right now. Come back at night, on a rainy day, or in another season.
 310	Events that can happen today
 311	happen as you walk around campus.
@@ -310,8 +310,8 @@
 314	Rank:
 315	pts
 316	Collected
-317	% · legends
-318	· packs
+317	%, legends
+318, packs
 319	(to next "
 320	"
 321	pts)
@@ -343,21 +343,21 @@
 347	Looking around (not enrolled)
 348	Connecting…
 349	Reconnecting…
-350	No server · playing solo
+350	No server, playing solo
 351	No server
 352	Playing solo
 353	📢 Admin notice
 354	You see students on the same campus in real time, and characters who are away still walk around campus on their own schedules. Use a nickname for your name tag, not your real name.
-355	Student ID · save · password
+355	Student ID, save, password
 356	Password
-357	Enroll · load by student ID
+357	Enroll, load by student ID
 358	Load by student ID
 359	Shared events
 360	Raid boss
-361	· HP
+361, HP
 362	min left
 363	⚡ Flash meetup
-364	· rewards scale with turnout
+364, rewards scale with turnout
 365	See on map
 366	Every hour, Korea time, at
 367	a raid boss appears (everyone attacks with
@@ -367,18 +367,18 @@
 371	Channel
 372	When there are lots of people, campus splits into channels. You see and chat with people in the same channel.
 373	Getting channel info.
-374	· full
+374, full
 375	Current channel
 376	@{#}번 채널로 옮기기	Move to channel {#}
 377	@{#}번 채널로 옮겨요	Moving to channel {#}
 378	Couldn't change channel
 379	Online
-380	· away
-381	· blocked
+380, away
+381, blocked
 382	Unblock
 383	Block
 384	@{s}님 차단을 풀었어요	Unblocked {s}
-385	@{s}님을 차단했어요. 채팅·이모트·쪽지가 보이지 않아요	Blocked {s}. You won't see their chat, emotes or notes
+385	@{s}님을 차단했어요. 채팅, 이모트, 쪽지가 보이지 않아요	Blocked {s}. You won't see their chat, emotes or notes
 386	Couldn't block
 387	Report
 388	@{#}명 더 있어요.	{#} more.
@@ -428,7 +428,7 @@
 435	Don't put your real name or contact info in your name. Chat is visible to everyone in the same channel.
 436	Enter the student ID in the form {#}-{#}
 437	📡 Channel
-438	Channel · each channel has its own positions, chat and raid boss
+438	Channel, each channel has its own positions, chat and raid boss
 439	Each channel has its own positions, chat and raid boss
 440	⚙️ Manage my character
 441	Change name (once every {#} days)<input id="net-newname" maxlength="{#}" placeholder="
@@ -445,10 +445,10 @@
 452	Really delete (can't be undone)
 453	Enter the character name in the confirmation box and click once more.
 454	Enter your password and click once more to delete the character and server save.
-455	Channel ·
+455	Channel, 
 456	Channel (new)
 457	🚫 Block
-458	⚡ Flash meetup ·
+458	⚡ Flash meetup, 
 459	Gather within {2} m in {1} min
 460	Gather within {#} m
 461	The Missing Cheese
@@ -540,7 +540,7 @@
 547	The legendary tray from a sparkling treasure. Stamina, Charm and Luck +{#}
 548	Free cafeteria meal coupon
 549	📖 Story:
-550	Role story ·
+550	Role story, 
 551	Make it to the end for the title "
 552	" and special gear. The yellow arrow shows the next place.
 553	Let's follow it
@@ -575,12 +575,12 @@
 582	Sparkling treasure:
 583	Someone found the legendary golden tray
 584	Story progress:
-585	Story · titles
+585	Story, titles
 586	In progress:
 587	No story in progress
-588	· Title:
+588, Title:
 589	Today's fortune:
-590	· treasures found
+590, treasures found
 591	"Sha" keychain
 592	A keychain shaped like the main gate sculpture. Luck +{#}
 593	Jahayeon duck feather
@@ -657,12 +657,12 @@
 664	Landmark compendium
 665	{#} landmarks
 666	Gwanak landmark master
-667	Landmark found ·
+667	Landmark found, 
 668	Souvenir:
 669	. Equip it from your bag.
 670	Open bag
 671	(base
-672	Stats · gear · items
+672	Stats, gear, items
 673	Your bag is empty. Visit landmarks or buy something at the co-op or Kyobo Bookstore.
 674	Midterm Archfiend
 675	The classroom door closes and exam papers are handed out. The very first page has problems you've never seen.
@@ -705,7 +705,7 @@
 712	plugged in a charger and vanished
 713	claimed two chairs with one coat
 714	Explain the seat return rules
-715	Boss fight ·
+715	Boss fight, 
 716	Me (HP)
 717	Attack (
 718	Skill:
@@ -732,24 +732,24 @@
 739	(equip from bag)
 740	Lunch: wait by the cafeteria back door (E on people to be cute)
 741	Lunch: nibble pond weeds at Jahayeon (no bread, thanks)
-742	Lunch rush {#}:{#}-{#}:{#} · orders pile up
+742	Lunch rush {#}:{#}-{#}:{#}, orders pile up
 743	Lunch rush {#}:{#}-{#}:{#}
 744	Orders pile up
 745	Eat well and sleep before your shift
 746	Find a sunny spot and curl up to sleep (E on an empty spot)
 747	Go back to the Jahayeon reeds to sleep
 748	On night patrol (shift change {#}:{#})
-749	Late-night delivery rush · finish at the main gate when tired
+749	Late-night delivery rush, finish at the main gate when tired
 750	Late-night delivery rush
 751	Finish at the main gate when tired
 752	Eat lunch ({#}:{#}
 753	Dorms (Bldg {#}xx)
 754	Other student
-755	⚔️ Raid boss · ⚡ Flash meetup
+755	⚔️ Raid boss, ⚡ Flash meetup
 756	⚔️ Raid boss
-757	· time left
+757, time left
 758	Arrived!
-759	· go close ({#} m) and
+759, go close ({#} m) and
 760	or the attack button to hit it together
 761	Be within {#} m when it ends to get XP scaled by turnout
 762	Walk after getting off the shuttle
@@ -762,7 +762,7 @@
 769	Reduce shaking and motion (screen shake, flashing effects, window animations)
 770	Text and buttons in the status panel, notebook, chat, alerts and windows get bigger together.
 771	hides all UI at once.
-772	Campus map · find a building and walk there · raid boss and flash meetup spots
+772	Campus map, find a building and walk there, raid boss and flash meetup spots
 773	Raid boss and flash meetup spots
 774	Play-together chat (💬 button collapses the chat)
 775	Attack the raid boss up close

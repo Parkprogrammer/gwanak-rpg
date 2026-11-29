@@ -1,5 +1,5 @@
 /* 함께하기 재미 요소 (window.__netfun) — net.js 위에 얹는다. 서버에 추가로 묻는 메시지 없이, 오가는 메시지에 실려 온 것만 쓴다.
-   1) 오늘의 공동 목표: 모두의 걸음·인사·보스 격파를 서버가 합친다. 채우면 기여한 사람 모두 보상(하루 한 번).
+   1) 오늘의 공동 목표: 모두의 걸음, 인사, 보스 격파를 서버가 합친다. 채우면 기여한 사람 모두 보상(하루 한 번).
    2) 캠퍼스 포스트잇: 서 있는 자리에 50자 글을 붙인다. 지나가는 사람이 읽고 ♥를 준다. 7일 뒤 사라진다.
    성능: 포스트잇은 가까운 것 12장만 그리고, 0.6초에 한 번만 고른다. */
 (function boot(n) {
@@ -35,7 +35,7 @@ function renderGoal() {
   if (!goal || N.status() !== "online") { goalEl.hidden = true; return; }
   goalEl.hidden = false; goalEl.classList.toggle("done", !!goal.done);
   goalEl.title = `오늘의 공동 목표: ${goal.name}. 내 기여 ${fmt(goal.mine, goal.unit)}, 함께한 사람 ${goal.n}명. 채우면 기여한 사람 모두 보상을 받아요.`;
-  goalEl.innerHTML = `<span>🎯 ${E(goal.name)}</span><span class="bar"><i style="width:${Math.min(100, Math.round(100 * goal.val / goal.target))}%"></i></span><span>${goal.done ? "달성!" : E(fmt(goal.val, goal.unit)) + (goal.mine ? ` · 나 ${E(fmt(goal.mine, goal.unit))}` : "")}</span>`;
+  goalEl.innerHTML = `<span>🎯 ${E(goal.name)}</span><span class="bar"><i style="width:${Math.min(100, Math.round(100 * goal.val / goal.target))}%"></i></span><span>${goal.done ? "달성!" : E(fmt(goal.val, goal.unit)) + (goal.mine ? `, 나 ${E(fmt(goal.mine, goal.unit))}` : "")}</span>`;
 }
 function setGoal(g) {
   if (!g) return; goal = g; renderGoal();
@@ -43,7 +43,7 @@ function setGoal(g) {
   const key = me.id + ":" + g.day; if (ST.goalGot === key) return;        // 하루 한 번, 기여한 사람만
   ST.goalGot = key; saveST();
   const share = Math.min(1, g.mine / g.target), xp = 40 + Math.round(60 * share), money = 2000 + Math.round(3000 * share / 100) * 100;
-  G.toast(`🎯 공동 목표 달성! "${g.name}" · ${g.n}명이 함께했어요`);
+  G.toast(`🎯 공동 목표 달성! "${g.name}", ${g.n}명이 함께했어요`);
   grant({ xp, money, silent: true, note: "공동 목표 달성" });
 }
 
@@ -67,7 +67,7 @@ function pick() {
   if (key === nearKey) return; nearKey = key; near = n;
   if (!n) { markEl.hidden = true; return; }
   const me = N.me(), mine = me && n.m.byId === me.id, days = Math.max(0, Math.floor((Date.now() - n.m.at) / 864e5));
-  markEl.innerHTML = `<div>${E(n.m.m)}</div><div class="by">— ${E(n.m.by)} · ${days ? days + "일 전" : "오늘"}${n.m.likes ? " · ♥ " + E(n.m.likes) : ""}</div><div class="row">${mine ? `<button type="button" data-k="del">떼기</button>` : `<button type="button" data-k="like">♥ 좋아요</button>`}</div>`;
+  markEl.innerHTML = `<div>${E(n.m.m)}</div><div class="by">— ${E(n.m.by)}, ${days ? days + "일 전" : "오늘"}${n.m.likes ? ", ♥ " + E(n.m.likes) : ""}</div><div class="row">${mine ? `<button type="button" data-k="del">떼기</button>` : `<button type="button" data-k="like">♥ 좋아요</button>`}</div>`;
   markEl.hidden = false;
 }
 markEl.onclick = e => { const b = e.target.closest("button[data-k]"); if (!b || !near) return; send({ t: b.dataset.k === "del" ? "markDel" : "markLike", id: near.m.id }); };

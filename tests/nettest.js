@@ -1,4 +1,4 @@
-// 멀티플레이 클라이언트(net.js) 끝까지 점검: 페이지 안의 가짜 WebSocket이 진짜 server/world.js를 돌린다(서버·ws 패키지 없이).
+// 멀티플레이 클라이언트(net.js) 끝까지 점검: 페이지 안의 가짜 WebSocket이 진짜 server/world.js를 돌린다(서버, ws 패키지 없이).
 // 사용: node tests/run.js tests/nettest.js /tmp/net
 const { chromium } = require('playwright'); const URL0 = process.argv[2]; const OUT = process.argv[3] || '.';
 const INIT = `(() => {

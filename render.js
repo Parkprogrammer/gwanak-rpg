@@ -1,15 +1,15 @@
 /* render.js — 화면 전체의 빛과 공기 (렌더 품질 스레드, 2026-11-29)
    index.html 본체는 그대로 두고, 매 프레임 index 의 lighting() 다음(= renderer.render 직전)에 값을 덮어쓴다.
-   - 하늘: 해 고도별 색 표(아침·한낮·노을·푸른 시간·밤), 해 둘레 빛무리, 절차 구름(비 오면 흐림), 별, 실제 달 위치·위상(달빛이 그림자를 만든다)
+   - 하늘: 해 고도별 색 표(아침, 한낮, 노을, 푸른 시간, 밤), 해 둘레 빛무리, 절차 구름(비 오면 흐림), 별, 실제 달 위치, 위상(달빛이 그림자를 만든다)
    - 대기: 안개 셰이더 조각(ShaderChunk fog_*)을 바꿔 높이 안개 + 대기 원근(멀수록 푸르게, 해 쪽은 따뜻하게). 하늘 지평선과 같은 색이라 관악산이 하늘로 녹아든다
-   - 빛: 해·하늘광 색과 세기, 노출(밤에 눈이 적응하듯), 밤에는 달빛, 가로등 아래 빛 웅덩이
+   - 빛: 해, 하늘광 색과 세기, 노출(밤에 눈이 적응하듯), 밤에는 달빛, 가로등 아래 빛 웅덩이
    - 그림자: 카메라가 보는 쪽으로 범위를 옮기고 확대 정도에 맞춰 크기 조절, 텍셀 단위로 붙여 흔들림 방지, 품질별 해상도
-   - 후처리(높음만): HDR 렌더타깃(MSAA) → 블룸 2단 → ACES → 시간대 색보정(스플릿 토닝·채도·대비) → 비네팅·디더
-   - 나무: 바람 흔들림 + 나무마다 기울기·수관 폭 다양화(정점 셰이더, 그림자도 같이), 근거리 풀(높음)
-   - 날씨: "gwanak:weather" 비 → 하늘 흐림·안개 짙게, 겨울이면 비 대신 눈, 폭우에 번개(흔들림 줄이기 설정이면 끔)
+   - 후처리(높음만): HDR 렌더타깃(MSAA) → 블룸 2단 → ACES → 시간대 색보정(스플릿 토닝, 채도, 대비) → 비네팅, 디더
+   - 나무: 바람 흔들림 + 나무마다 기울기, 수관 폭 다양화(정점 셰이더, 그림자도 같이), 근거리 풀(높음)
+   - 날씨: "gwanak:weather" 비 → 하늘 흐림, 안개 짙게, 겨울이면 비 대신 눈, 폭우에 번개(흔들림 줄이기 설정이면 끔)
    - 품질: 자동/낮음/보통/높음(localStorage gwanak.gfx.v1), 자동은 첫 몇 초 FPS로 단계 조절. ?gfx=low|mid|high 강제, ?gfx=0 이 모듈 끔
    API: window.GFX {mode, tier, set(mode), stats(), sunAt, moonAt, fogUniforms, wind}
-   다른 스레드 주의: 물(자하연) 반사는 랜드마크 스레드 몫. GFX.sky() 로 현재 하늘·안개 색을 줄 수 있다. */
+   다른 스레드 주의: 물(자하연) 반사는 랜드마크 스레드 몫. GFX.sky() 로 현재 하늘, 안개 색을 줄 수 있다. */
 (function(){
 "use strict";
 const T=window.THREE;if(!T)return;
@@ -19,13 +19,13 @@ const LS="gwanak.gfx.v1";
 const API=window.GFX={off:QG==="0"||QG==="off",ready:false,mode:"auto",tier:null,stats:()=>({off:true})};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 
-/* ───────── 해·달 위치 (서울 37.46N 126.95E, 게임 날짜 0 = 2026-03-02, 한국 표준시) ───────── */
+/* ───────── 해, 달 위치 (서울 37.46N 126.95E, 게임 날짜 0 = 2026-03-02, 한국 표준시) ───────── */
 function sunAt(d,h){const doy=61+d,dec=23.44*Math.sin(2*Math.PI*(284+doy)/365)*Math.PI/180,B=2*Math.PI*(doy-81)/364,eot=9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B);
   const st=h+(4*(126.95-135)+eot)/60,H=(st-12)*15*Math.PI/180,lat=37.46*Math.PI/180;
   const el=Math.asin(Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(H));
   const az=Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(lat)-Math.tan(dec)*Math.cos(lat))+Math.PI;
   return {el,az,x:Math.sin(az)*Math.cos(el),y:Math.sin(el),z:-Math.cos(az)*Math.cos(el)};}
-// 달: 저정밀 천체력(황경 주항 하나). 위상은 셰이더가 해·달 방향으로 직접 계산하므로 따로 필요 없다
+// 달: 저정밀 천체력(황경 주항 하나). 위상은 셰이더가 해, 달 방향으로 직접 계산하므로 따로 필요 없다
 function moonAt(d,h){const R=Math.PI/180,n=2461101.5+d+(h-9)/24-2451545.0;
   const L=218.316+13.176396*n,M=134.963+13.064993*n,F=93.272+13.22935*n;
   const lam=(L+6.289*Math.sin(M*R))*R,bet=5.128*Math.sin(F*R)*R,eps=23.439*R;
@@ -192,7 +192,7 @@ function renderPost(scene,cam){ensureRT();const ac=R.autoClear;
   M_COPY.uniforms.tSrc.value=PP.b1.texture;M_COPY.uniforms.uTx.value.set(1/PP.b1.width,1/PP.b1.height);pass(M_COPY,PP.b3);blur(PP.b3,PP.b4);
   const C=M_COMP.uniforms;C.tScene.value=PP.rt.texture;C.tB1.value=PP.b1.texture;C.tB2.value=PP.b3.texture;pass(M_COMP,null);R.autoClear=ac;}
 
-/* ───────── 7) 나무 바람·모양 다양화 (onBeforeCompile 로 덧씌움, assets/details/index 의 나무 코드는 그대로) ───────── */
+/* ───────── 7) 나무 바람, 모양 다양화 (onBeforeCompile 로 덧씌움, assets/details/index 의 나무 코드는 그대로) ───────── */
 const WIND={gwTime:{value:0},gwWind:{value:new T.Vector4(0.8,0.6,0.35,0)}};API.wind=WIND;
 const TREE_INJ=`#include <begin_vertex>
 #ifdef USE_INSTANCING
@@ -221,7 +221,7 @@ function findTrees(){const c=[];G.scene.traverse(o=>{if(o.isInstancedMesh&&o.ins
 function treeTick(){const t=findTrees();const key=t.map(m=>m.geometry.uuid+m.material.uuid).join();if(key===TREES.geo)return;TREES.geo=key;TREES.meshes=t;
   for(const m of t){patchTreeMat(m.material);m.customDepthMaterial=treeDepth();m.receiveShadow=P.treeRecv;}}
 
-/* ───────── 8) 근거리 풀 (높음): 잔디·공원 면 위, 카메라 주변 칸마다 결정적으로 배치 ───────── */
+/* ───────── 8) 근거리 풀 (높음): 잔디, 공원 면 위, 카메라 주변 칸마다 결정적으로 배치 ───────── */
 const GR={mesh:null,mask:null,cell:"",n:0,cap:0,last:0,season:""};
 function grassMask(){const D=G.D,bd=D.bounds||[-1150,-1110,975,1830];const RM=1024,k=RM/(bd[2]-bd[0]),H=Math.round((bd[3]-bd[1])*k);
   const c=document.createElement("canvas");c.width=RM;c.height=H;const g=c.getContext("2d");const X=x=>(x-bd[0])*k,Z=z=>(z-bd[1])*k;
@@ -252,7 +252,7 @@ function grassInit(){if(GR.mesh||!G.D)return;try{GR.mask=grassMask();}catch(e){c
   GR.mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(GR.cap*3),3);G.scene.add(GR.mesh);}
 const SEA_GRASS={spring:["#e6f2cf",0.12],summer:["#d6ecc0",0.1],autumn:["#efe0b0",0.16],winter:["#d8cfae",0.12]};
 function grassTick(force){if(!P.grass){if(GR.mesh)GR.mesh.visible=false;return;}grassInit();if(!GR.mesh)return;GR.mesh.visible=true;
-  // 도로 마스크(roads.js): 차도·인도·횡단보도·주차장과 둘레 0.5m 에는 풀을 두지 않는다. 높이는 실제 땅 메시(groundHeight)
+  // 도로 마스크(roads.js): 차도, 인도, 횡단보도, 주차장과 둘레 0.5m 에는 풀을 두지 않는다. 높이는 실제 땅 메시(groundHeight)
   const RD=window.Roads,rdy=!!(RD&&RD.ready&&!RD.error&&RD.blocked),blk=rdy?RD.blocked:null,gy=rdy&&RD.groundHeight?RD.groundHeight:null;
   const p=G.P,cs=6,cx=Math.floor(p.x/cs),cz=Math.floor(p.z/cs),sea=season();const key=cx+","+cz+","+sea+","+rdy;if(key===GR.cell&&!force)return;GR.cell=key;
   const RAD=MOBILE?26:42,rc=Math.ceil(RAD/cs),PER=MOBILE?10:16;const o3=new T.Object3D(),col=new T.Color(),tint=new T.Color(SEA_GRASS[sea]?SEA_GRASS[sea][0]:"#ffffff");let n=0;
@@ -263,7 +263,7 @@ function grassTick(force){if(!P.grass){if(GR.mesh)GR.mesh.visible=false;return;}
       col.setHSL(0.24+cr*0.05,0.55,0.75+cr*0.25).multiply(tint);GR.mesh.setColorAt(n,col);n++;}}
   GR.mesh.count=n;GR.n=n;GR.mesh.instanceMatrix.needsUpdate=true;if(GR.mesh.instanceColor)GR.mesh.instanceColor.needsUpdate=true;}
 
-/* ───────── 9) 눈(겨울 비) · 가로등 빛 웅덩이 ───────── */
+/* ───────── 9) 눈(겨울 비), 가로등 빛 웅덩이 ───────── */
 let SNOW=null;
 function dotTex(){const c=document.createElement("canvas");c.width=c.height=32;const g=c.getContext("2d");const r=g.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,"rgba(255,255,255,1)");r.addColorStop(0.5,"rgba(255,255,255,0.7)");r.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=r;g.fillRect(0,0,32,32);const t=new T.CanvasTexture(c);return t;}
 function snowInit(n){if(SNOW&&SNOW.n===n)return;if(SNOW){G.scene.remove(SNOW.pts);SNOW.pts.geometry.dispose();}
@@ -285,19 +285,19 @@ function poolInit(){if(POOL.mesh||POOL.tried>40)return;POOL.tried++;const A=wind
     o3.position.set(v.x,y+0.12,v.z);o3.rotation.set(Math.atan2(sz,2),0,-Math.atan2(sx,2));o3.scale.set(13,1,13);o3.updateMatrix();im.setMatrixAt(i,o3.matrix);}
   im.renderOrder=2;im.frustumCulled=false;im.visible=false;G.scene.add(im);POOL.mesh=im;}
 
-/* 입자(tour.js 계절 꽃잎·눈, 이 모듈의 눈): 카메라 바로 앞 점은 줄이고 화면 크기 상한 → 하늘에 큰 동그라미가 뜨지 않게 */
+/* 입자(tour.js 계절 꽃잎, 눈, 이 모듈의 눈): 카메라 바로 앞 점은 줄이고 화면 크기 상한 → 하늘에 큰 동그라미가 뜨지 않게 */
 const PT_INJ="#include <logdepthbuf_vertex>\n\tgl_PointSize *= smoothstep( 3.0, 14.0, - mvPosition.z ); gl_PointSize = min( gl_PointSize, 7.0 );";
 function patchPoints(m){if(!m||m.userData.gwPts)return;m.userData.gwPts=1;const prev=m.onBeforeCompile;
   m.onBeforeCompile=function(sh,r){if(prev&&prev!==T.Material.prototype.onBeforeCompile)prev.call(this,sh,r);sh.vertexShader=sh.vertexShader.replace("#include <logdepthbuf_vertex>",PT_INJ);};
   const pk=m.customProgramCacheKey;m.customProgramCacheKey=function(){return (pk?pk.call(this):"")+"|gwPts";};m.needsUpdate=true;}
 function pointsTick(){for(const o of G.scene.children)if(o.isPoints&&!o.frustumCulled&&o.material&&o.material.isPointsMaterial&&o.material.sizeAttenuation&&o.material.blending===T.NormalBlending)patchPoints(o.material);}
 
-/* 하늘 환경맵: 하늘 돔만 있는 작은 장면을 PMREM 으로 구워 scene.environment 에 둔다(해 고도 2°·날씨가 바뀔 때만, 최소 4초 간격).
-   MeshStandard/Physical 재질(건물 유리·물·차 등)이 하늘을 반사한다. 지금 본체 재질은 Lambert 라 영향 없음. 공개 API: window.Render.envMap */
+/* 하늘 환경맵: 하늘 돔만 있는 작은 장면을 PMREM 으로 구워 scene.environment 에 둔다(해 고도 2°, 날씨가 바뀔 때만, 최소 4초 간격).
+   MeshStandard/Physical 재질(건물 유리, 물, 차 등)이 하늘을 반사한다. 지금 본체 재질은 Lambert 라 영향 없음. 공개 API: window.Render.envMap */
 const ENV={pm:null,rt:null,scene:null,cube:null,cam:null,size:0,key:"",t:0,n:0};
 function envTick(now,deg,k){if(!R||!SKY)return;const key=Math.round(deg/2)+"|"+Math.round(k*5)+"|"+(tier||"");if(key===ENV.key||now-ENV.t<4000)return;ENV.key=key;ENV.t=now;
   try{if(!ENV.pm){ENV.pm=new T.PMREMGenerator(R);ENV.scene=new T.Scene();const m=new T.Mesh(new T.SphereGeometry(100,32,16),SKY);ENV.scene.add(m);
-      // 지평선 아래는 땅·건물 색: 벽(수직면)의 반사는 대부분 아래를 향하므로 하늘색이면 벽이 파랗게 뜬다
+      // 지평선 아래는 땅, 건물 색: 벽(수직면)의 반사는 대부분 아래를 향하므로 하늘색이면 벽이 파랗게 뜬다
       ENV.gnd=new T.Mesh(new T.CircleGeometry(95,24),new T.MeshBasicMaterial({color:0x555348,side:T.DoubleSide,fog:false,toneMapped:false}));ENV.gnd.rotation.x=-Math.PI/2;ENV.gnd.position.y=-3;ENV.scene.add(ENV.gnd);}
     {const dk=API._sky?API._sky.day:1;ENV.gnd.material.color.set("#6a675a").multiplyScalar(0.06+0.5*dk*(1-0.4*k));}
     if(!ENV.cube||ENV.size!==P.env){if(ENV.cube)ENV.cube.dispose();ENV.size=P.env;
@@ -309,20 +309,20 @@ function envTick(now,deg,k){if(!R||!SKY)return;const key=Math.round(deg/2)+"|"+M
     try{dispatchEvent(new CustomEvent("gwanak:env",{detail:{envMap:ENV.rt.texture}}));}catch(e){}}catch(e){if(ST.errors++<3)console.warn("[render] env",e);ENV.t=now+60000;}}
 const RENDER=window.Render={envMap:null,envCube:null,get tier(){return API.tier},sky:()=>API.sky&&API.sky()};
 
-/* ───────── 2차(2026-11-29): 반사 연결·젖은 길·접지 AO·먼 나무 임포스터 ───────── */
+/* ───────── 2차(2026-11-29): 반사 연결, 젖은 길, 접지 AO, 먼 나무 임포스터 ───────── */
 // 반사: 다른 모듈 재질은 직접 고치지 않고 표식으로 찾아 환경맵만 연결한다(Lambert 는 큐브 텍스처만 받으므로 envCube)
 const REF={mats:new Set(),road:[],carClone:new Map(),water:new Set(),wet:0,n:0};
 function refTick(){const cube=RENDER.envCube;if(!cube)return;for(const m of REF.mats)if(m.envMap!==cube){m.envMap=cube;m.needsUpdate=true;}
   const link=(m,refl)=>{if(m.envMap!==cube){const first=!m.envMap||!m.envMap.isCubeTexture&&!m.envMap.isRenderTargetTexture;m.envMap=cube;m.combine=T.MixOperation;if(refl!=null)m.reflectivity=refl;if(first||true)m.needsUpdate=true;}REF.mats.add(m);};
   G.scene.traverse(o=>{const ms=o.material;if(!ms)return;for(const m of Array.isArray(ms)?ms:[ms]){if(!m)continue;
-    // 건물 유리·창(buildings.js 의 고정 하늘 그림 → 실제 시간대 하늘)
+    // 건물 유리, 창(buildings.js 의 고정 하늘 그림 → 실제 시간대 하늘)
     if(m.envMap&&m.envMap.isCanvasTexture&&m.envMap.mapping===T.EquirectangularReflectionMapping){link(m,null);continue;}
-    // 자하연·공대폭포 연못(landmarks.js 물 셰이더): 반사 방향의 하늘 그라데이션
+    // 자하연, 공대폭포 연못(landmarks.js 물 셰이더): 반사 방향의 하늘 그라데이션
     if(m.isShaderMaterial&&m.uniforms&&m.uniforms.uDeep&&m.uniforms.uSky&&!m.userData.gwWater)patchWater(m);
-    // 젖은 길(roads.js 아스팔트·보도블록)
+    // 젖은 길(roads.js 아스팔트, 보도블록)
     if(m.isMeshLambertMaterial&&!m.userData.gwRoad&&m.map&&m.map.image&&/asphalt|paver/.test(m.map.image.src||m.map.image.currentSrc||"")){m.userData.gwRoad=/asphalt/.test(m.map.image.src)?0.38:0.2;m.userData.gwBase=m.color.clone();REF.road.push(m);}}});
   for(const m of REF.road)link(m,0);
-  // 차량(assets.js traffic): 공유 재질은 복제본에만 반사를 준다(벤치·가로등은 그대로)
+  // 차량(assets.js traffic): 공유 재질은 복제본에만 반사를 준다(벤치, 가로등은 그대로)
   const A=window.ASSETS;if(A&&A.traffic)for(const t of A.traffic){const o=t&&t.o;if(!o||!o.traverse)continue;o.traverse(c=>{if(!c.isMesh||!c.material||Array.isArray(c.material))return;const m=c.material;
     if(m.isMeshStandardMaterial||m.userData.gwCar)return;if(!m.isMeshLambertMaterial&&!m.isMeshPhongMaterial)return;let cl=REF.carClone.get(m);if(!cl){cl=m.clone();cl.userData.gwCar=1;REF.carClone.set(m,cl);}link(cl,0.2);c.material=cl;});}
   REF.n=REF.mats.size;}
@@ -334,7 +334,7 @@ function patchWater(m){m.userData.gwWater=1;REF.water.add(m);const prev=m.onBefo
 function wetStep(rdt,k){if(window.Roads&&Roads.setWet)return;/* 도로 2차(roads.js)가 젖은 노면을 맡음 */REF.wet+=(k>0.05?Math.min(1,k*1.3)-REF.wet:-REF.wet)*Math.min(1,rdt*(k>0.05?0.25:0.012));const w=REF.wet;
   for(const m of REF.road){m.reflectivity=m.userData.gwRoad*w;m.color.copy(m.userData.gwBase).multiplyScalar(1-0.32*w);}}
 
-// 접지 AO(보통·높음): 건물 외곽선 바깥 3.2m 띠를 지면에 깔아 벽 밑을 어둡게. 메시 하나, 멀면 사라짐
+// 접지 AO(보통, 높음): 건물 외곽선 바깥 3.2m 띠를 지면에 깔아 벽 밑을 어둡게. 메시 하나, 멀면 사라짐
 const AO={mesh:null,key:""};
 function aoBuild(){const B=G.B||[];const pos=[],col=[],idx=[];let v=0;const W=3.2,A0=0.5;
   for(const b of B){if(b.collapsed||!b.p||b.p.length<3)continue;let p=b.p;if(p.length>3&&p[0][0]===p[p.length-1][0]&&p[0][1]===p[p.length-1][1])p=p.slice(0,-1);const n=p.length;if(n<3||n>200)continue;
@@ -351,10 +351,10 @@ function aoTick(){const on=P.ao&&G.B;if(!on){if(AO.mesh)AO.mesh.visible=false;re
   else if(key!==AO.key){AO.key=key;AO.mesh.geometry.dispose();AO.mesh.geometry=aoBuild();}
   AO.mesh.visible=!(G.P&&G.P.inside);}
 
-// 먼 나무 임포스터: 원래 나무 InstancedMesh 둘은 숨기고(계절 색·도로가 숨긴 나무는 원본에서 계속 읽음),
+// 먼 나무 임포스터: 원래 나무 InstancedMesh 둘은 숨기고(계절 색, 도로가 숨긴 나무는 원본에서 계속 읽음),
 // 가까운 나무만 원래 모양으로(복사본), 먼 나무는 한 번 구운 그림을 붙인 십자 판 두 장(정점 8개)으로 그린다
 const IMP={on:false,list:[],cx:1e9,cz:1e9,R:0,uNear:{value:new T.Vector4(0,0,0,0)},tried:0};
-// 두 나무 모양을 아틀라스 한 장(왼쪽 반·오른쪽 반)에 굽는다 → 먼 나무 전부를 그리기 호출 하나로
+// 두 나무 모양을 아틀라스 한 장(왼쪽 반, 오른쪽 반)에 굽는다 → 먼 나무 전부를 그리기 호출 하나로
 function bakeAtlas(geos){const S=128,H=256,rt=new T.WebGLRenderTarget(S*geos.length,H,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});rt.texture.colorSpace=T.SRGBColorSpace;
   const cc=R.getClearColor(new T.Color()),ca=R.getClearAlpha();R.setRenderTarget(rt);R.setClearColor(0x2c3a24,0);R.clear();const out=[];
   geos.forEach((geo,i)=>{geo.computeBoundingBox();const bb=geo.boundingBox;const w=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z),h=bb.max.y-bb.min.y;
@@ -376,7 +376,7 @@ function impInit(){if(IMP.on||IMP.tried>60)return;IMP.tried++;const t=findTrees(
     near.castShadow=true;near.receiveShadow=P.treeRecv;near.customDepthMaterial=treeDepth();near.frustumCulled=false;near.userData.gwImp=1;
     o.visible=false;G.scene.add(near);const c=at.cells[i];IMP.list.push({o,far,near,off,cell:c,size:new T.Matrix4().makeScale(c.w,c.h,c.w),mv:-1,cv:-1});off+=o.count;});
   IMP.on=true;IMP.R=0;}
-// 먼 판 복사: 원본 행렬 × (나무 폭·높이) 크기, 색 + 아틀라스 칸
+// 먼 판 복사: 원본 행렬 × (나무 폭, 높이) 크기, 색 + 아틀라스 칸
 const _m4=new T.Matrix4();
 function impCopyFar(L){const src=L.o.instanceMatrix.array,dst=L.far.instanceMatrix.array,cs=L.o.instanceColor?L.o.instanceColor.array:null,ga=L.far.geometry.attributes.gwC,gc=ga.array;
   for(let i=0;i<L.o.count;i++){const k=L.off+i;_m4.fromArray(src,i*16).multiply(L.size);_m4.toArray(dst,k*16);gc[k*4]=cs?cs[i*3]:1;gc[k*4+1]=cs?cs[i*3+1]:1;gc[k*4+2]=cs?cs[i*3+2]:1;gc[k*4+3]=L.cell.u;}
@@ -443,19 +443,19 @@ function update(cam){const now=performance.now(),rdt=Math.min(0.1,(now-lastT)/10
   const cov=lerp(dayCover,0.97,k);SU.uCloud.value.set(cov,cloudOff[0],cloudOff[1],0.45+0.5*k);
   cB.copy(sunC).multiplyScalar(0.55*day+0.04).add(cA.copy(hSky).multiplyScalar(0.55));if(night>0)cB.lerp(cA.set("#2b3346"),night);SU.uCloudLit.value.copy(cB).lerp(cA.copy(C_RAIN).multiplyScalar(0.4+0.6*day),k*0.7);
   SU.uCloudDark.value.copy(SU.uCloudLit.value).multiplyScalar(0.55).lerp(zen,0.2);
-  // 안개·대기 원근
+  // 안개, 대기 원근
   const fog=G.scene.fog;fog.color.copy(hzA);G.scene.background&&G.scene.background.copy&&G.scene.background.copy(hzA);
   fog.near=lerp(2600,90,k);fog.far=lerp(4200,650,k);
   FA.x=1;FA.y=0.00036+k*0.0011;FA.z=1/lerp(170,260,k);FA.w=0;FB.x=S.x;FB.y=S.y;FB.z=S.z;FB.w=scat;
   FH.x=hzA.r;FH.y=hzA.g;FH.z=hzA.b;FS.x=hzS.r;FS.y=hzS.g;FS.z=hzS.b;
-  // 해·달빛
+  // 해, 달빛
   const sun=SUN,hemi=HEMI;const camP=cam.position;
   let L=V1.set(S.x,Math.max(S.y,0.05),S.z).normalize();
   const moonUp=mdeg>-1,moonK=moonUp?sstep(-1,8,mdeg):0;
   if(deg<-3.5&&moonUp){L=V1.set(Mo.x,Math.max(Mo.y,0.08),Mo.z).normalize();sun.color.set("#a9bdf5");sun.intensity=0.32*moonK*sstep(-3.5,-9,deg)*(1-k*0.8);}
   else{sun.color.copy(sunC);sun.intensity=sunI;}
   hemi.color.copy(hSky);hemi.groundColor.copy(hGnd);hemi.intensity=hemiI*(1+0.15*night*moonK);
-  // 땅 되튐빛: 햇빛 받은 바닥(반사율 ~0.2)이 그늘진 외벽·처마 밑을 밝힌다 — 해 반대쪽 흰 콘크리트가 검게 뜨던 것(매시간 2회차)
+  // 땅 되튐빛: 햇빛 받은 바닥(반사율 ~0.2)이 그늘진 외벽, 처마 밑을 밝힌다 — 해 반대쪽 흰 콘크리트가 검게 뜨던 것(매시간 2회차)
   if(sunI>0.05&&S.y>0){cB.copy(sunC).multiplyScalar(sunI*S.y*0.14/Math.max(0.3,hemiI));cB.r*=0.95;cB.b*=0.85;hemi.groundColor.add(cB);}
   // 그림자: 카메라가 보는 쪽 앞으로, 확대 정도에 맞춰 범위
   const p=G.P,cd=G.camDist||60;V2.set(p.x-camP.x,0,p.z-camP.z);if(V2.lengthSq()<1e-4)V2.set(0,0,1);V2.normalize();
@@ -474,7 +474,7 @@ function update(cam){const now=performance.now(),rdt=Math.min(0.1,(now-lastT)/10
   if(WX.snowK>0.03&&G.RAIN){G.RAIN.visible=false;}snowStep(rdt,WX.snowK,camP);
   // 가로등 빛 웅덩이
   poolInit();if(POOL.mesh){const lit=clamp(1-day*1.4,0,1);POOL.mesh.visible=lit>0.02;POOL.mesh.material.opacity=0.42*lit;}
-  // 노출·색보정
+  // 노출, 색보정
   const ex=expo*(1+0.25*k*day);R.toneMappingExposure=ex;
   const C=M_COMP.uniforms;C.uExp.value=ex;sample(GC,deg,1,C.uShTint.value);sample(GC,deg,2,C.uHiTint.value);C.uSat.value=sample(GC,deg,3)*(1-0.22*k);C.uCon.value=sample(GC,deg,4);
   C.uBloom.value=sample(GC,deg,5)+0.15*k*night;C.uFlash.value=fl*0.8;C.uVig.value=0.3;
@@ -489,7 +489,7 @@ function install(g){G=g;R=g.renderer;
   // 하늘 재질 교체 (기존 uniform 객체 유지)
   SKYU=g.skyDome.material.uniforms;Object.assign(SKYU,SU);const old=g.skyDome.material;
   SKY=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:SKYU,vertexShader:SKY_VS,fragmentShader:SKY_FS});g.skyDome.material=SKY;old.dispose();
-  // 안개를 지수로 바꾸지 않고 선형 Fog 를 '비·먼 끝' 용으로 남긴다
+  // 안개를 지수로 바꾸지 않고 선형 Fog 를 '비, 먼 끝' 용으로 남긴다
   if(!g.scene.fog)g.scene.fog=new T.Fog(0xcccccc,2600,4200);
   R.shadowMap.enabled=true;
   PREV=R.render.bind(R);const inner=R.render;

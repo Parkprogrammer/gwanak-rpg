@@ -1,4 +1,4 @@
-/* 관악 RPG: 역할 고르기, 역할별 목표·능력·일정, 레벨과 특성, 무작위 사건 카드, 하루·한 주 정산.
+/* 관악 RPG: 역할 고르기, 역할별 목표, 능력, 일정, 레벨과 특성, 무작위 사건 카드, 하루, 한 주 정산.
    index.html의 HK(...) 고리로만 연결한다. 핵심 게임 코드는 건드리지 않고 window.__g로 상태를 읽고 쓴다.
    참고한 게임 시스템(장르 이름만): 생활 시뮬레이션의 하루 정산, 로그라이트의 한 주 단위 도전과 특성 고르기,
    양자택일 사건 카드, 서류 심사 게임의 민원 창구, 소셜 시뮬레이션의 관계 단계. */
@@ -38,8 +38,8 @@ const ROLES={
    ability:"민원 창구 운영, 시설 점검 출입, 업무 차량(셔틀) 무료",
    goals:[["desk","민원 처리",15],["acc","심사 정확도 80% 이상",1],["fix","시설 고장 처리",4],["offwork","18시 칼퇴",3]]},
  hiker:{name:"등산객",icon:"⛰️",color:"#e76f51",tag:"등산객",
-   pitch:"관악산역에서 출발해 실제 OpenStreetMap에 있는 쉼터·암자·야영장을 돌며 스탬프를 모으세요. 해 지기 전에 내려와야 합니다.",
-   ability:"등산 체질(오르막 체력 소모 35% 감소), CU 관악산점에서 물·김밥 사기",
+   pitch:"관악산역에서 출발해 실제 OpenStreetMap에 있는 쉼터, 암자, 야영장을 돌며 스탬프를 모으세요. 해 지기 전에 내려와야 합니다.",
+   ability:"등산 체질(오르막 체력 소모 35% 감소), CU 관악산점에서 물, 김밥 사기",
    goals:[["stamps","스탬프",7],["climb","누적 오르막(m)",800],["guide","길 안내",3],["summit","최고 지점 도달",1]]}
 };
 const roleOf=()=>ROLES[R.role];
@@ -108,7 +108,7 @@ function injectUI(){
   d.innerHTML=`<div class="rl"><span class="rn" id="rpgRole"></span><span class="lv" id="rpgLv"></span></div><div class="bar"><i id="rpgXp" style="width:0%"></i></div><div class="rs" id="rpgStats"></div>`;
   const btns=hud.querySelector(".btns");hud.insertBefore(d,btns);
   const rb=document.createElement("button");rb.type="button";rb.id="rpgBtn";rb.textContent="역할";rb.onclick=showStatus;btns.appendChild(rb);X("ui",btns);
-  const t=hud.querySelector("h1");if(t)t.textContent="관악 RPG";const sub=hud.querySelector(".sub");if(sub)sub.textContent="실제 지도·고도·시간표 위에서 여러 사람으로 살아 보기";
+  const t=hud.querySelector("h1");if(t)t.textContent="관악 RPG";const sub=hud.querySelector(".sub");if(sub)sub.textContent="실제 지도, 고도, 시간표 위에서 여러 사람으로 살아 보기";
   document.title="관악 RPG";
   const side=$("side");const sec=document.createElement("section");sec.id="rpgSec";
   sec.innerHTML=`<h2>이번 주 목표 <span class="note" id="rpgWeek" style="float:right"></span></h2><ul id="rpgGoals"></ul><div class="note" id="rpgTip"></div><div id="rpgExtra" style="display:flex;flex-direction:column;gap:2px;margin-top:4px"></div>`;
@@ -121,8 +121,8 @@ function goalVal(k){const c=R.cnt,s=R.s,P=G.P;{const gv=roleOf()&&roleOf().goalV
   case "stamps":return R.stamps.size;case "climb":return Math.floor(R.climb);case "guide":return c.guide;case "summit":return c.summit;}return X("goalVal",k)||0;}
 function goalsDone(){const g=roleOf().goals;return g.filter(([k,,n])=>goalVal(k)>=n).length/g.length;}
 function renderUI(){const ro=roleOf(),P=G.P,s=R.s;
-  $("rpgRole").textContent=ro.icon+" "+(X("rankName")||ro.name)+(R.role==="prof"&&R.dept?" · "+R.dept:R.role==="student"&&P.major?" · "+P.major:"");
-  $("rpgLv").textContent=`Lv ${R.lv} · ${R.xp}/${need()} XP`;$("rpgXp").style.width=Math.min(100,100*R.xp/need())+"%";
+  $("rpgRole").textContent=ro.icon+" "+(X("rankName")||ro.name)+(R.role==="prof"&&R.dept?", "+R.dept:R.role==="student"&&P.major?", "+P.major:"");
+  $("rpgLv").textContent=`Lv ${R.lv}, ${R.xp}/${need()} XP`;$("rpgXp").style.width=Math.min(100,100*R.xp/need())+"%";
   const rows=[];
   if(R.role==="grad")rows.push(["멘탈",Math.round(s.mental)],["논문",Math.floor(s.paper)+"%"],["학회 마감","일 23:59"],["실험",R.cnt.exp+"회"]);
   if(R.role==="prof")rows.push(["강의평가",s.evalN?s.eval.toFixed(2):"-"],["제안서",Math.floor(s.prop)+"%"],["연구비",(s.fund||0).toLocaleString()+"만"],["논문",Math.floor(s.paper)+"%"]);
@@ -137,8 +137,8 @@ function renderUI(){const ro=roleOf(),P=G.P,s=R.s;
   $("rpgTip").textContent=tip();{const ex=$("rpgExtra");if(ex){const hx=X("sideHTML")||"";if(ex._h!==hx){ex._h=hx;ex.innerHTML=hx;}}}
 }
 /* 역할에 맞지 않는 기본 할 일 문구 고치기 (index.html flushSide → HK("todo")) — BUG-003 */
-const TODO_TXT={lunch:{cat:"점심: 식당 뒷문에서 밥 기다리기 (사람에게 E로 애교)",duck:"점심: 자하연에서 물풀 뜯기 (빵은 사양)",rider:"점심 피크 11:30~13:30 · 주문이 몰려요",guard:"출근 전 든든히 먹고 자 두기"},
- night:{hiker:"해 지기 전에 관악산 입구로 내려와 귀가하기",cat:"볕 남은 곳 찾아 동그랗게 자기 (빈 곳에서 E)",duck:"자하연 갈대숲으로 돌아가 자기",guard:"야간 순찰 근무 중 (06:00 교대)",rider:"야식 배달 피크 · 지치면 정문에서 마감"}};
+const TODO_TXT={lunch:{cat:"점심: 식당 뒷문에서 밥 기다리기 (사람에게 E로 애교)",duck:"점심: 자하연에서 물풀 뜯기 (빵은 사양)",rider:"점심 피크 11:30~13:30, 주문이 몰려요",guard:"출근 전 든든히 먹고 자 두기"},
+ night:{hiker:"해 지기 전에 관악산 입구로 내려와 귀가하기",cat:"볕 남은 곳 찾아 동그랗게 자기 (빈 곳에서 E)",duck:"자하연 갈대숲으로 돌아가 자기",guard:"야간 순찰 근무 중 (06:00 교대)",rider:"야식 배달 피크, 지치면 정문에서 마감"}};
 function tip(){const H=h();{const xt=X("tip");if(xt)return xt;}
   if(R.role==="staff")return H<9?"9시에 행정관(60동) 민원 창구가 열립니다.":H<18?"행정관에 들어가 '민원 창구 열기'. 노란 화살표는 시설 고장 신고 위치예요.":"18시 30분 전에 행정관에서 퇴근하면 칼퇴로 인정돼요.";
   if(R.role==="hiker"){const nx=HIKE.find(c=>!R.stamps.has(c.id));return nx?`다음 스탬프: ${nx.name} (해발 약 ${nx.alt}m). 노란 화살표를 따라가세요.`:"스탬프를 다 모았어요! 관악산 입구로 내려가 귀가하세요.";}
@@ -163,7 +163,7 @@ function startRole(role,opt){R.role=role;R.started=true;const P=G.P,ro=ROLES[rol
   if(window.ASSETS&&window.ASSETS.setPlayerLook){try{window.ASSETS.setPlayerLook(ro.look||(role==="staff"?"admin":role==="student"?"fresh":role));}catch(_){}}
   else if(P.obj.children[0]&&P.obj.children[0].material)P.obj.children[0].material.color.set(ro.color);
   for(const ch of [...P.obj.children])if(ch.isSprite){P.obj.remove(ch);}
-  const tag=G.makeLabel("나 · "+ro.tag);tag.scale.multiplyScalar(0.4);tag.position.y=3.0;P.obj.add(tag);
+  const tag=G.makeLabel("나, "+ro.tag);tag.scale.multiplyScalar(0.4);tag.position.y=3.0;P.obj.add(tag);
   R.s={};P.quests=P.quests.filter(q=>!q.rpg);
   const at=b=>{const d=G.NODES[b.door]||[b.c[0],b.c[1]];const f=G.freeSpot(d[0],d[1],b.c[0],b.c[1]);P.x=f[0];P.z=f[1];};
   if(role==="student"){/* 기본 흐름 그대로 */}
@@ -191,7 +191,7 @@ function addHikeQuest(){const P=G.P;P.quests=P.quests.filter(q=>!(q.rpg&&q.kind=
   if(nx)P.quests.unshift({rpg:true,kind:"hike",type:"rpg",target:nx,title:`스탬프: ${nx.name}`,from:{name:"등산 수첩",rel:0},done:false});G.markSide();}
 
 /* ───────── 첫 화면: 역할 고르기 ───────── */
-function rolePicker(){G.cardOpen("관악 RPG","누구로 살아볼까요? · 2026년 3월 2일 개강",
+function rolePicker(){G.cardOpen("관악 RPG","누구로 살아볼까요?, 2026년 3월 2일 개강",
   `<p>실제 관악캠퍼스 지도와 고도, 2026학년도 1학기 실제 강좌 위에서 한 주(7일)를 살아 봅니다. 역할마다 목표, 일정, 능력이 다르고, 레벨이 오르면 특성을 하나씩 고릅니다. 한 주가 끝나면 결산을 받고 다른 역할로 다시 도전할 수 있어요.</p><div class="roles" id="roleGrid"></div><p class="note">닫거나 E를 누르면 새내기로 시작합니다.</p>`);
   const grid=$("roleGrid");for(const k in ROLES){const ro=ROLES[k];if(!roleVisible(k))continue;const b=document.createElement("button");b.type="button";b.dataset.role=k;
     b.innerHTML=`<b>${ro.icon} ${E(ro.name)}</b><br><small>${E(ro.pitch)}</small>`;b.onclick=()=>chooseRole(k);grid.appendChild(b);}
@@ -201,14 +201,14 @@ function rolePicker(){G.cardOpen("관악 RPG","누구로 살아볼까요? · 202
 function chooseRole(k){if(k==="student"){startRole("student");G.pickMajor(true);return;}
   if(k==="prof"){const cols=[...new Set(G.COURSES.filter(c=>G.isUG(c)&&c.cap>=10).map(c=>c.college))];
     const cnt=new Map();for(const c of G.COURSES)if(G.isUG(c)&&c.cap>=10)cnt.set(c.dept,(cnt.get(c.dept)||0)+1);
-    G.cardOpen("교수로 시작","어느 학과 교수인가요?",`<p>고른 단과대에서 이번 학기 강좌가 많은 학과 하나를 맡아요. 강의 과목, 요일·시간, 강의실은 실제 수강편람 그대로예요.</p><div class="majors" id="colGrid"></div>`);
+    G.cardOpen("교수로 시작","어느 학과 교수인가요?",`<p>고른 단과대에서 이번 학기 강좌가 많은 학과 하나를 맡아요. 강의 과목, 요일, 시간, 강의실은 실제 수강편람 그대로예요.</p><div class="majors" id="colGrid"></div>`);
     for(const col of cols){const deps=[...cnt.keys()].filter(d=>G.COURSES.some(c=>c.dept===d&&c.college===col)&&cnt.get(d)>=4);if(!deps.length)continue;
       const b=document.createElement("button");b.type="button";b.innerHTML=`<b>${E(col)}</b><br><small>${deps.length}개 학과</small>`;
       b.onclick=()=>{const dep=pk(deps);startRole("prof",{dept:dep});intro();};$("colGrid").appendChild(b);}
     G.act("뒤로",rolePicker);return;}
   startRole(k);intro();}
 function intro(){const ro=roleOf(),P=G.P;let extra="";
-  if(R.role==="prof")extra=`<p><b>${E(R.dept)}</b> 교수. 맡은 강의: ${P.tt.map(c=>`${E(c.name)}(${c.slots.map(s=>"월화수목금"[s.d]+" "+F(s.s)+" "+s.bd+"동 "+E(s.room)+"호").join(", ")}, 수강 ${c.en}명)`).join(" · ")}</p>`;
+  if(R.role==="prof")extra=`<p><b>${E(R.dept)}</b> 교수. 맡은 강의: ${P.tt.map(c=>`${E(c.name)}(${c.slots.map(s=>"월화수목금"[s.d]+" "+F(s.s)+" "+s.bd+"동 "+E(s.room)+"호").join(", ")}, 수강 ${c.en}명)`).join(", ")}</p>`;
   if(R.role==="grad")extra=`<p>연구실: <b>${E(R.lab.label)}</b>. ${P.tt.length?"듣는 수업: "+P.tt.map(c=>E(c.name)).join(", ")+". ":""}논문 진척 20%에서 시작해요.</p>`;
   if(R.role==="staff")extra=`<p>근무지: <b>행정관(60동)</b>. 오늘 적용 규정 ${rulesToday().length}개. 날마다 규정이 하나씩 늘어나요.</p>`;
   if(R.role==="hiker")extra=`<p>신림선 관악산역 앞에서 출발해요. 스탬프 ${HIKE.length}곳: ${HIKE.map(c=>E(c.name)+" "+c.alt+"m").join(" → ")}.</p><p class="note">연주대(629m)는 지도 범위 밖이라 그 방향 능선의 가장 높은 곳까지 갑니다.</p>`;
@@ -218,8 +218,8 @@ function intro(){const ro=roleOf(),P=G.P;let extra="";
 
 /* ───────── 상태 카드 ───────── */
 function showStatus(){const ro=roleOf();
-  G.cardOpen(ro.icon+" "+ro.name+" · Lv "+R.lv,`${R.xp}/${need()} XP`,`<p>${E(ro.ability)}</p><h4 style="margin:6px 0 2px">특성</h4>${R.perks.size?`<ul>${[...R.perks].map(p=>`<li><b>${E(PERKS[p].n)}</b> · ${E(PERKS[p].d)}</li>`).join("")}</ul>`:`<p class="note">레벨이 오르면 특성을 고를 수 있어요.</p>`}
-  <h4 style="margin:6px 0 2px">이번 주 목표 (${Math.round(goalsDone()*100)}%)</h4><ul>${ro.goals.map(([k,l,n])=>`<li>${E(l)} · ${Math.min(goalVal(k),n).toLocaleString()}/${n.toLocaleString()}</li>`).join("")}</ul>
+  G.cardOpen(ro.icon+" "+ro.name+", Lv "+R.lv,`${R.xp}/${need()} XP`,`<p>${E(ro.ability)}</p><h4 style="margin:6px 0 2px">특성</h4>${R.perks.size?`<ul>${[...R.perks].map(p=>`<li><b>${E(PERKS[p].n)}</b>, ${E(PERKS[p].d)}</li>`).join("")}</ul>`:`<p class="note">레벨이 오르면 특성을 고를 수 있어요.</p>`}
+  <h4 style="margin:6px 0 2px">이번 주 목표 (${Math.round(goalsDone()*100)}%)</h4><ul>${ro.goals.map(([k,l,n])=>`<li>${E(l)}, ${Math.min(goalVal(k),n).toLocaleString()}/${n.toLocaleString()}</li>`).join("")}</ul>
   ${X("statusHTML")||""}${R.log.length?`<h4 style="margin:6px 0 2px">최근 사건</h4><ul class="note">${R.log.slice(-5).reverse().map(x=>`<li>${E(x)}</li>`).join("")}</ul>`:""}`);
   G.act("닫기",G.closeCard,true);G.act("역할 바꿔 새로 시작",()=>{if(confirmSafe())location.reload();});}
 const confirmSafe=()=>true;
@@ -269,7 +269,7 @@ const EVENTS=[
  {id:"festival_booth",t:"축제 부스 신청 마감 연장 요청",b:"동아리 회장이 '딱 하루만 연장해 주세요'라며 서류를 내민다.",roles:["staff"],when:()=>h()>=9&&h()<18,
   ch:[["규정대로 반려",()=>{R.cnt.desk++;R.cnt.deskOk++;xp(8);return "회장은 아쉬워했지만 규정을 이해했다.";}],["과장님께 보고하고 예외 처리",()=>good(0.5)?(G.P.rep+=2,xp(10),"예외 승인. 동아리에서 고맙다고 음료를 보냈다."):(G.P.rep-=1,"'선례 남기면 안 돼요.' 꾸중을 들었다.")]]},
  {id:"squirrel",t:"다람쥐가 김밥을 노린다",b:"바위 위의 다람쥐가 당신 배낭을 뚫어져라 본다.",roles:["hiker"],when:()=>G.hAt(G.P.x,G.P.z)+G.BASE>150,
-  ch:[["모른 척 지나간다",()=>{xp(5);return "야생동물에게 먹이를 주지 않는 것이 국립공원·도립공원 규칙이다. 잘했다.";}],["잠깐 사진만 찍는다",()=>{G.skipMinutes(5);G.P.rep+=1;G.post("익명","관악산 다람쥐 사진 올림. 볼살 실화냐");return "관악당에 다람쥐 사진이 올라갔다.";}]]},
+  ch:[["모른 척 지나간다",()=>{xp(5);return "야생동물에게 먹이를 주지 않는 것이 국립공원, 도립공원 규칙이다. 잘했다.";}],["잠깐 사진만 찍는다",()=>{G.skipMinutes(5);G.P.rep+=1;G.post("익명","관악산 다람쥐 사진 올림. 볼살 실화냐");return "관악당에 다람쥐 사진이 올라갔다.";}]]},
  {id:"lost_fresh",t:"길 잃은 새내기",b:"슬리퍼를 신은 학생이 '여기가 공대 가는 지름길 맞나요?'라고 묻는다.",roles:["hiker"],when:()=>G.hAt(G.P.x,G.P.z)+G.BASE>120,
   ch:[["공대 쪽 길로 데려다준다 (15분)",()=>{G.skipMinutes(15);R.cnt.guide++;G.P.rep+=2;xp(20,"길 안내");return "학생이 '등산객 선생님 감사합니다!'라며 꾸벅 인사했다.";}],["방향만 알려준다",()=>{R.cnt.guide++;xp(8);return "손가락으로 능선을 가리켰다.";}]]},
  {id:"fork",t:"갈림길",b:"능선 길과 계곡 길이 갈린다. 능선은 전망이, 계곡은 그늘이 좋다.",roles:["hiker"],when:()=>G.hAt(G.P.x,G.P.z)+G.BASE>180,
@@ -284,7 +284,7 @@ const EVENTS=[
 function evalBump(v){if(R.role!=="prof")return;R.s.evalBonus=(R.s.evalBonus||0)+v;}
 function eventEligible(e){if(R.evDone.has(e.id))return false;if(e.roles&&!e.roles.includes(R.role))return false;try{return e.when();}catch(_){return false;}}
 function runEvent(e){R.evDone.add(e.id);
-  G.cardOpen(e.t,"사건 · "+F(G.t),`<div class="evc">${MSG(E(e.b))}</div>`);
+  G.cardOpen(e.t,"사건, "+F(G.t),`<div class="evc">${MSG(E(e.b))}</div>`);
   for(const [lbl,fn] of e.ch)G.act(lbl,()=>{const out=fn();R.log.push(e.t+": "+out);$("cbody").innerHTML=`<div class="evc">${MSG(E(e.b))}</div><p><b>${E(lbl)}</b> → ${E(out)}</p>`;$("cacts").innerHTML="";G.act("계속",G.closeCard,true);renderUI();},lbl===e.ch[0][0]);}
 function maybeEvent(){if(G.t<R.nextEvt)return;const H=h();R.nextEvt=G.t+110+rr()*120;if(H<7||H>=22)return;
   const pool=EVENTS.filter(eventEligible);if(!pool.length)return;R.queue.push(()=>runEvent(pk(pool)));}
@@ -321,7 +321,7 @@ function mkApplicant(){const rules=rulesToday(),ids=new Set(rules.map(r=>r.id));
   a.ok=!a.flaw;return a;}
 function romanGiven(s){const M={"하":"HA","늘":"NEUL","도":"DO","윤":"YUN","서":"SEO","연":"YEON","지":"JI","호":"HO","민":"MIN","준":"JUN","예":"YE","린":"RIN","유":"YU","나":"NA","시":"SI","우":"WOO","다":"DA","은":"EUN","현":"HYUN","소":"SO","율":"YUL","태":"TAE","오":"O","가":"GA","온":"ON","래":"RAE","라":"RA","보":"BO","미":"MI","건":"GUN","채":"CHAE","아":"A","안":"AN","로":"RO","운":"UN","세":"SE","빈":"BIN"};return [...s].map(c=>M[c]||"I").join("").replace(/^(.)(.*)$/,(m,a,b)=>a+b.toLowerCase());}
 const D8=d=>`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,"0")}.${String(d.getDate()).padStart(2,"0")}`;
-function deskSession(b){let k=0,ok=0;const N=5;const next=()=>{if(k>=N){R.cnt.desk;G.toast(`민원 ${N}건 처리 · 정답 ${ok}건`);xp(ok*4,"민원");G.renderBuildingCard(b);return;}
+function deskSession(b){let k=0,ok=0;const N=5;const next=()=>{if(k>=N){R.cnt.desk;G.toast(`민원 ${N}건 처리, 정답 ${ok}건`);xp(ok*4,"민원");G.renderBuildingCard(b);return;}
     const a=mkApplicant();const sus=f=>has("eye")&&a.flaw===f?' class="sus"':"";
     const rules=rulesToday();
     let form=`<div><span>신청</span><b>${E(a.type.n)}</b></div><div${sus("idmatch")}><span>학번</span><span>${E(a.form.sid)}</span></div>`;
@@ -330,31 +330,31 @@ function deskSession(b){let k=0,ok=0;const N=5;const next=()=>{if(k>=N){R.cnt.de
     if(a.form.use)form+=`<div${sus("rent")}><span>사용일</span><span>${D8(a.form.use)}</span></div>`;
     if(a.form.en)form+=`<div${sus("eng")}><span>영문 이름</span><span>${E(a.form.en)}</span></div>`;
     const idc=`<div><span>이름</span><span>${E(a.name)}</span></div><div${sus("idmatch")}><span>학번</span><span>${E(a.id.sid)}</span></div><div${sus("expiry")}><span>유효기간</span><span>${D8(a.id.exp)}</span></div>${a.pass?`<div${sus("eng")}><span>여권 영문</span><span>${E(a.pass)}</span></div>`:""}`;
-    G.cardOpen(`민원 창구 ${k+1}/${N}`,`오늘 ${D8(new Date(2026,2,2+day()))} · ${F(G.t)}`,
+    G.cardOpen(`민원 창구 ${k+1}/${N}`,`오늘 ${D8(new Date(2026,2,2+day()))}, ${F(G.t)}`,
       `<p>${E(a.name)}: "${E(pk(["안녕하세요, 이거 처리해 주세요.","급해서요, 빨리 부탁드려요!","저번에 왔다가 서류가 모자라서 다시 왔어요.","이거 오늘 꼭 돼야 해요..."]))}"</p>
-       <div class="docs"><div class="doc"><h4>학생증${a.pass?" · 여권":""}</h4>${idc}</div><div class="doc"><h4>신청서</h4>${form}</div></div>
+       <div class="docs"><div class="doc"><h4>학생증${a.pass?", 여권":""}</h4>${idc}</div><div class="doc"><h4>신청서</h4>${form}</div></div>
        <details${day()===0&&k===0?" open":""}><summary class="note">오늘 적용 규정 ${rules.length}개</summary><ol class="rules">${rules.map(r=>`<li>${E(r.t)}</li>`).join("")}</ol></details>`);
     const decide=appr=>{const right=appr===a.ok;k++;R.cnt.desk++;if(right){ok++;R.cnt.deskOk++;}G.skipMinutes(6);
       const why=a.flaw?RULES.find(r=>r.id===a.flaw).t:"서류에 문제가 없었다";
-      $("cbody").innerHTML=`<p>${right?"✅ 올바른 처리":"❌ 잘못된 처리"} · ${E(why)}</p>`+(right?"":`<p class="note">감사팀 메모가 남았습니다.</p>`);
+      $("cbody").innerHTML=`<p>${right?"✅ 올바른 처리":"❌ 잘못된 처리"}, ${E(why)}</p>`+(right?"":`<p class="note">감사팀 메모가 남았습니다.</p>`);
       if(!right&&a.ok)a.npc.rel=Math.max(0,a.npc.rel-1);if(right&&a.ok){a.npc.rel++;a.npc.met=true;}
       $("cacts").innerHTML="";G.act(k<N?"다음 민원인":"창구 닫기",next,true);};
     G.act("승인",()=>decide(true),true);G.act("반려",()=>decide(false));};
   next();}
 const ISSUES=["엘리베이터가 멈췄어요","강의실 빔프로젝터가 안 켜져요","화장실 천장에서 물이 새요","열람실 콘센트가 안 돼요","난방이 안 들어와요","출입문 카드 리더기가 고장났어요","복도 형광등이 깜빡여요"];
 function addTicket(){const pool=G.NAMED.filter(b=>b.inCampus!==false&&b.k!=="other"&&b!==G.ADMIN);const b=pk(pool);const is=pk(ISSUES);
-  G.P.quests.push({rpg:true,kind:"fix",type:"rpg",target:b,issue:is,title:`시설: ${b.label} · ${is}`,from:{name:"시설 신고",rel:0},done:false});G.toast("시설 고장 신고: "+b.label);G.markSide();}
+  G.P.quests.push({rpg:true,kind:"fix",type:"rpg",target:b,issue:is,title:`시설: ${b.label}, ${is}`,from:{name:"시설 신고",rel:0},done:false});G.toast("시설 고장 신고: "+b.label);G.markSide();}
 
 /* ───────── 교수: 강의 진행 ───────── */
-const STYLES=[{n:"판서 강의",d:"차분하고 확실하다",ev:[0.15,0.35],st:-8},{n:"토론 수업",d:"잘 되면 대박, 아니면 정적",ev:[-0.2,0.6],st:-10},{n:"깜짝 퀴즈",d:"출석은 오르지만 원성",ev:[-0.3,0.3],st:-6},{n:"실습·데모",d:"준비가 많이 들지만 반응이 좋다",ev:[0.1,0.5],st:-15}];
+const STYLES=[{n:"판서 강의",d:"차분하고 확실하다",ev:[0.15,0.35],st:-8},{n:"토론 수업",d:"잘 되면 대박, 아니면 정적",ev:[-0.2,0.6],st:-10},{n:"깜짝 퀴즈",d:"출석은 오르지만 원성",ev:[-0.3,0.3],st:-6},{n:"실습, 데모",d:"준비가 많이 들지만 반응이 좋다",ev:[0.1,0.5],st:-15}];
 function lecture(b,cls){const here=G.npcs.filter(n=>n.loc===b).length;
-  G.cardOpen(cls.name+" 강의",`${cls.room||""} · 수강 ${cls.c?cls.c.en:"?"}명 · 지금 건물 안 ${here}명`,`<p>오늘은 어떻게 가르칠까요?</p><div class="perks" id="styleGrid"></div>`);
+  G.cardOpen(cls.name+" 강의",`${cls.room||""}, 수강 ${cls.c?cls.c.en:"?"}명, 지금 건물 안 ${here}명`,`<p>오늘은 어떻게 가르칠까요?</p><div class="perks" id="styleGrid"></div>`);
   for(const s of STYLES){const bt=document.createElement("button");bt.type="button";bt.innerHTML=`<b>${E(s.n)}</b><br><small>${E(s.d)}</small>`;
     bt.onclick=()=>{cls.taught=true;let v=s.ev[0]+rr()*(s.ev[1]-s.ev[0])+(R.s.evalBonus||0);R.s.evalBonus=0;if(has("lecturer")&&v>0)v*=1.5;
       const score=cl(3.6+v*2,1,5);R.s.eval=R.s.evalN?(R.s.eval*R.s.evalN+score)/(R.s.evalN+1):score;R.s.evalN++;R.cnt.lect++;st(s.st);xp(30,"강의");
       const end=Math.round((cls.end||cls.h+1.25)*60);const left=end-mins();if(left>0)G.skipMinutes(left);
       const react=score>=4.3?pk(["학생들이 박수를 쳤다.","질문이 쏟아졌다.","강의 끝나고 학생 셋이 연구실 위치를 물어봤다."]):score>=3.5?pk(["무난했다. 몇 명은 고개를 끄덕였다.","필기 소리가 꾸준했다."]):pk(["뒷줄에서 조는 학생이 보였다.","'이거 시험에 나와요?' 질문만 세 번.","정적이 길었다."]);
-      $("cbody").innerHTML=`<p><b>${E(s.n)}</b> · 이번 강의 반응 ${score.toFixed(1)}/5. ${E(react)}</p><p class="note">누적 강의평가 ${R.s.eval.toFixed(2)} (${R.s.evalN}회)</p>`;
+      $("cbody").innerHTML=`<p><b>${E(s.n)}</b>, 이번 강의 반응 ${score.toFixed(1)}/5. ${E(react)}</p><p class="note">누적 강의평가 ${R.s.eval.toFixed(2)} (${R.s.evalN}회)</p>`;
       $("cacts").innerHTML="";G.act("강의실 둘러보기",()=>G.renderBuildingCard(b),true);renderUI();};
     $("styleGrid").appendChild(bt);}}
 
@@ -415,7 +415,7 @@ RPG.interact=()=>{const P=G.P;if(X("interact")===true)return true;if(R.role!=="h
     G.act("귀가 (다음 날 08:00)",()=>{G.closeCard();xp(10);G.sleep();const s=G.poiBy(/^관악산$/);const c=s?s.c:[-501,-745];G.P.x=c[0]+6;G.P.z=c[1]+6;},true);G.act("조금 더 걷기",G.closeCard);return true;}
   return false;};
 RPG.hint=hint=>{const P=G.P;{const xh=X("hint",hint);if(xh!==undefined)return xh;}if(R.role!=="hiker"||P.inside||P.riding)return undefined;if(hint&&!/정류장/.test(hint))return undefined;
-  const cu=CU();if(Math.hypot(P.x-cu[0],P.z-cu[1])<14)return "<kbd>E</kbd> CU 관악산점에서 물·김밥 사기";
+  const cu=CU();if(Math.hypot(P.x-cu[0],P.z-cu[1])<14)return "<kbd>E</kbd> CU 관악산점에서 물, 김밥 사기";
   const en=HIKE[0];if(en&&h()>=14&&Math.hypot(P.x-en.c[0],P.z-en.c[1])<20)return "<kbd>E</kbd> 하산하고 귀가하기";
   const nx=HIKE.find(c=>!R.stamps.has(c.id));if(nx){const d=Math.hypot(P.x-nx.c[0],P.z-nx.c[1]);if(d<120)return `${E(nx.name)}까지 ${Math.round(d)}m`;}
   return undefined;};
@@ -442,7 +442,7 @@ RPG.frame=(rdt,dt)=>{if(!G)return;const P=G.P;
   if(R.role==="hiker"&&!P.inside)for(const c of HIKE)if(!R.stamps.has(c.id)&&Math.hypot(P.x-c.c[0],P.z-c.c[1])<16){R.stamps.add(c.id);xp(has("spirit")?60:30,"스탬프");G.toast(`스탬프 ${R.stamps.size}/${HIKE.length}: ${c.name} (해발 ${c.alt}m)`);
     if(c.id==="top"){R.cnt.summit=1;G.badge("summit","관악 능선 최고점");G.post("익명","관악산 능선에서 본 캠퍼스, 레고 같다");}
     for(const q of P.quests)if(q.rpg&&q.kind==="hike"&&q.target===c)q.done=true;addHikeQuest();renderUI();}
-  // 식사·도감·만남·부탁에서 경험치
+  // 식사, 도감, 만남, 부탁에서 경험치
   for(const k of Object.keys(P.ateMeal)){const key=day()+":"+k;if(!R.seen[key]){R.seen[key]=1;R.cnt.meals++;xp(8);if(has("foodie"))st(20);mental(10);}}
   if(P.dexB.size>R.dexB){xp(3*(P.dexB.size-R.dexB));R.dexB=P.dexB.size;}
   const met=G.npcs.reduce((a,n)=>a+(n.met?1:0),0);if(met>R.met){xp(4*(met-R.met));if(has("social"))P.rep+=met-R.met;R.met=met;}
@@ -463,7 +463,7 @@ function newDay(prev){const P=G.P;X("newDay",prev);
   const heads={student:["새내기, 공대 언덕 도보 정복 소문","중도 열람실 8시 오픈런 성공담 화제"],grad:["공대 불 켜진 연구실 오늘도 11곳","'간단한 수정' 피해 사례 모음 글 인기"],prof:["어느 교수님 강의 박수 소문","연구비 마감 앞두고 교수 연구동 야근"],staff:["행정관 민원 창구 대기 0명 신화","시설 고장 신고 처리 속도 화제"],hiker:["관악산 다람쥐 볼살 사진 화제","캠퍼스 뒷산 등산객 증가"],driver:["셔틀 기사님 정시 운행 칭찬 글","뛰어오는 학생 기다려 준 셔틀 미담"],cat:["자하연 고양이 낮잠 사진 화제","고양이 급식소 새 겨울집 설치"],cook:["학생회관 식당 신메뉴에 줄이 두 바퀴","배식 속도 '광속' 조리사 화제"],rider:["점심 피크 배달 오토바이 행렬 화제","배달 기사님 안전 운행 칭찬 글"],guard:["밤사이 캠퍼스 순찰 무사고 소식","지킴이 선생님 길 안내 미담"],duck:["자하연 오리 산책 영상 화제","오리 가족 연못 순찰 목격담"]};
   const xpd=R.xpDay;R.xpDay=0;
   if(day()>=7&&!R.weekDone){R.weekDone=true;R.queue.push(weekEnd);return;}
-  R.queue.push(()=>{G.cardOpen("하루 정산",G.dateOf(prev),`<dl class="sum"><dt>역할</dt><dd>${ro.icon} ${E(ro.name)} · Lv ${R.lv}</dd><dt>오늘 경험치</dt><dd>+${xpd} XP</dd><dt>주간 목표</dt><dd>${g}% 달성</dd>${R.role==="grad"?`<dt>논문 · 멘탈</dt><dd>${Math.floor(R.s.paper)}% · ${Math.round(R.s.mental)}</dd>`:""}${R.role==="prof"?`<dt>강의평가</dt><dd>${R.s.evalN?R.s.eval.toFixed(2):"-"} · 제안서 ${Math.floor(R.s.prop)}%</dd>`:""}${R.role==="staff"?`<dt>민원 · 정확도</dt><dd>${R.cnt.desk}건 · ${R.cnt.desk?Math.round(100*R.cnt.deskOk/R.cnt.desk):0}%</dd>`:""}${R.role==="hiker"?`<dt>스탬프</dt><dd>${R.stamps.size}/${HIKE.length} · 오르막 ${Math.floor(R.climb)}m</dd>`:""}<dt>관악당 1면</dt><dd>${E(pk(heads[R.role]||X("heads")||["관악의 하루가 또 지나갔다"]))}</dd></dl><p class="note">한 주(7일)가 끝나면 결산과 등급을 받아요. ${7-day()}일 남았어요.</p>`);G.act("새 하루 시작",G.closeCard,true);});}
+  R.queue.push(()=>{G.cardOpen("하루 정산",G.dateOf(prev),`<dl class="sum"><dt>역할</dt><dd>${ro.icon} ${E(ro.name)}, Lv ${R.lv}</dd><dt>오늘 경험치</dt><dd>+${xpd} XP</dd><dt>주간 목표</dt><dd>${g}% 달성</dd>${R.role==="grad"?`<dt>논문, 멘탈</dt><dd>${Math.floor(R.s.paper)}%, ${Math.round(R.s.mental)}</dd>`:""}${R.role==="prof"?`<dt>강의평가</dt><dd>${R.s.evalN?R.s.eval.toFixed(2):"-"}, 제안서 ${Math.floor(R.s.prop)}%</dd>`:""}${R.role==="staff"?`<dt>민원, 정확도</dt><dd>${R.cnt.desk}건, ${R.cnt.desk?Math.round(100*R.cnt.deskOk/R.cnt.desk):0}%</dd>`:""}${R.role==="hiker"?`<dt>스탬프</dt><dd>${R.stamps.size}/${HIKE.length}, 오르막 ${Math.floor(R.climb)}m</dd>`:""}<dt>관악당 1면</dt><dd>${E(pk(heads[R.role]||X("heads")||["관악의 하루가 또 지나갔다"]))}</dd></dl><p class="note">한 주(7일)가 끝나면 결산과 등급을 받아요. ${7-day()}일 남았어요.</p>`);G.act("새 하루 시작",G.closeCard,true);});}
 function weekEnd(){const ro=roleOf();const g=goalsDone();const grade=g>=1?"A+":g>=0.8?"A":g>=0.6?"B":g>=0.4?"C":"D";
   let story="";if(R.role==="grad")story=(R.s.paper||0)>=100?"일요일 23시 58분, 논문 제출 버튼을 눌렀다. 학회 마감 성공!":"마감을 놓쳤다. 다음 학회 마감은 석 달 뒤다.";
   if(R.role==="prof")story=`강의평가 ${R.s.evalN?R.s.eval.toFixed(2):"없음"}, 연구비 ${(R.s.fund||0).toLocaleString()}만 원.`;
@@ -472,8 +472,8 @@ function weekEnd(){const ro=roleOf();const g=goalsDone();const grade=g>=1?"A+":g
   if(R.role==="student")story=`학점 ${G.P.gpa.toFixed(2)}, 출석 ${R.cnt.attend}회, ${R.club||"동아리 없음"}.`;
   if(!story&&ro.weekStory){try{story=ro.weekStory()||"";}catch(_){}}
   if(!story)story=X("weekStory")||"";
-  const text=`관악 RPG 1주차 결산\n${ro.name} · Lv ${R.lv} · 등급 ${grade}\n${story}`;
-  G.cardOpen("1주차 결산 · 등급 "+grade,ro.icon+" "+ro.name,`<p>${E(story)}</p><ul>${ro.goals.map(([k,l,n])=>`<li>${goalVal(k)>=n?"✅":"⬜"} ${E(l)} ${Math.min(goalVal(k),n).toLocaleString()}/${n.toLocaleString()}</li>`).join("")}</ul><p class="note">다른 역할로 다시 살아 보면 같은 캠퍼스가 전혀 다르게 보여요.</p>`);
+  const text=`관악 RPG 1주차 결산\n${ro.name}, Lv ${R.lv}, 등급 ${grade}\n${story}`;
+  G.cardOpen("1주차 결산, 등급 "+grade,ro.icon+" "+ro.name,`<p>${E(story)}</p><ul>${ro.goals.map(([k,l,n])=>`<li>${goalVal(k)>=n?"✅":"⬜"} ${E(l)} ${Math.min(goalVal(k),n).toLocaleString()}/${n.toLocaleString()}</li>`).join("")}</ul><p class="note">다른 역할로 다시 살아 보면 같은 캠퍼스가 전혀 다르게 보여요.</p>`);
   G.act("다른 신분으로 살아 보기",()=>{G.closeCard();(RPG._.rolePicker||rolePicker)();},true);G.act("결과 복사",()=>{try{navigator.clipboard.writeText(text).then(()=>G.toast("복사했어요"),()=>G.toast("복사가 막혀 있어요"));}catch(_){G.toast("복사가 막혀 있어요");}});G.act("계속 둘러보기",G.closeCard);}
 
 /* ───────── 바깥에서 역할 등록 (예: president.js의 디버그 역할) ─────────
@@ -488,7 +488,7 @@ function addRole(id,def){if(!/^[a-z]+$/.test(id)||!def||!def.name)throw new Erro
   if(G&&R.pendingRole===id){R.pendingRole=null;G.closeCard();startRole(id);renderUI();}
   return ROLES[id];}
 window.RPGRoles={register:addRole,get:id=>ROLES[id]||null,list:()=>Object.keys(ROLES),visible:roleVisible};
-// 테스트·디버그용
+// 테스트, 디버그용
 RPG._={addRole,roleVisible,R,intro,rolePicker,goalsDone,goalVal,need,st,pay,stat,mental,has,renderUI,roleOf,ROLES,PERKS,EVENTS,good,startRole,runEvent,EVENTS,deskSession,mkApplicant,rulesToday,addTicket,lecture,levelUp,get HIKE(){return HIKE},weekEnd,xp};
 RPG.todo=(todo,h)=>{if(!R.started)return;{const xt=X("todo",todo,h);if(Array.isArray(xt))return xt;}if(R.role==="student"||R.role==="grad")return;
   return todo.map(li=>{if(li.includes("점심 먹기 (11:30")&&TODO_TXT.lunch[R.role]){const done=/class="done"/.test(li);return `<li class="${done?"done":""}">${E(TODO_TXT.lunch[R.role])}</li>`;}

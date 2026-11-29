@@ -1,5 +1,5 @@
 /* 관악 RPG 4차: 새 직업 3종 — 배달 라이더, 캠퍼스 지킴이(야간 경비), 자하연 오리.
-   기획 근거: claude.ai 프로젝트 문서 「직업-시스템-설계.md」(라이더·지킴이), 「서울대-도시전설-퀘스트-소스북.md」(Q2 "여기엔 아무것도 없습니다", Q11 들개 대처 요령).
+   기획 근거: claude.ai 프로젝트 문서 「직업-시스템-설계.md」(라이더, 지킴이), 「서울대-도시전설-퀘스트-소스북.md」(Q2 "여기엔 아무것도 없습니다", Q11 들개 대처 요령).
    원칙: 비전투, 실존 인물 이름 금지, 웃음의 대상은 제도와 상황(동 번호, 엘리베이터, 벙커 소문). 지킴이는 해 보면 존경심이 생기는 직업으로.
    오리는 고양이와 같은 규칙: 사람 음식(빵)을 받지 않는 것이 게임 규칙이다.
    붙이는 방식은 rpg-more.js와 같다: RPGX 훅을 체인으로 감싸고, 자기 역할이 아니면 아무것도 하지 않는다. */
@@ -59,12 +59,12 @@ function mkOffer(){const P=G.P;const pool=G.NAMED.filter(b=>b.dong&&b.door!=null
   return {b,shop:pk(SHOPS),menu,req,limit:Math.round(8+dist/120),fee:Math.round((3000+dist*2)/100)*100,picked:false,due:0};}
 function riderApp(){const P=G.P;
   if(RD.order){const o=RD.order;const left=Math.round(o.due-G.t);
-    G.cardOpen("🛵 배달 앱","진행 중인 배달",`<p><b>${E(o.shop)}</b> · ${E(o.menu)}</p><p>배달지: <b>${E(o.b.dong)}동</b> ${o.picked?"":"(먼저 정문에서 음식 받기)"}</p><p class="note">요청사항: ${E(o.req)}<br>${o.picked?(left>=0?`남은 시간 ${left}분`:`${-left}분 지각 중…`):"정문 라이더 대기소에서 E"}</p>`);
+    G.cardOpen("🛵 배달 앱","진행 중인 배달",`<p><b>${E(o.shop)}</b>, ${E(o.menu)}</p><p>배달지: <b>${E(o.b.dong)}동</b> ${o.picked?"":"(먼저 정문에서 음식 받기)"}</p><p class="note">요청사항: ${E(o.req)}<br>${o.picked?(left>=0?`남은 시간 ${left}분`:`${-left}분 지각 중…`):"정문 라이더 대기소에서 E"}</p>`);
     G.act("계속 달리기",G.closeCard,true);G.act("배달 취소 (평점 하락)",()=>{RD.order=null;setQuest(null);P.rep=Math.max(0,P.rep-1);G.closeCard();G.toast("배달을 취소했다. 사장님 한숨 소리가 들린다");});return;}
   RD.offers=[mkOffer(),mkOffer(),mkOffer()].filter(Boolean);
-  G.cardOpen("🛵 배달 앱","새 주문 · 주소는 동 번호뿐",`<p>정문 라이더 대기소에서 음식을 받아 배달지까지. 건물 문 앞에서 E로 전달해요.</p><p class="note">외운 동 번호 ${J.dongs.length}개 · 오늘 날씨 ${G.RAIN&&G.RAIN.on?"비 (배달비 +50%)":"맑음"}</p>`);
+  G.cardOpen("🛵 배달 앱","새 주문, 주소는 동 번호뿐",`<p>정문 라이더 대기소에서 음식을 받아 배달지까지. 건물 문 앞에서 E로 전달해요.</p><p class="note">외운 동 번호 ${J.dongs.length}개, 오늘 날씨 ${G.RAIN&&G.RAIN.on?"비 (배달비 +50%)":"맑음"}</p>`);
   for(const o of RD.offers){const rain=G.RAIN&&G.RAIN.on;if(rain)o.fee=Math.round(o.fee*1.5/100)*100;const known=J.dongs.includes(o.b.dong);
-    G.act(`${o.b.dong}동${known?" ✓":""} · ${o.menu} · ${won(o.fee)} · ${o.limit}분`,()=>{RD.order=o;G.closeCard();
+    G.act(`${o.b.dong}동${known?" ✓":""}, ${o.menu}, ${won(o.fee)}, ${o.limit}분`,()=>{RD.order=o;G.closeCard();
       if(near(G.GATE,25)){pickUp();}else{setQuest("음식 받기: 정문 라이더 대기소",G.GATE,"라이더 대기소");G.toast("수락! 정문에서 음식부터 받자");}},o===RD.offers[0]);}
   G.act("나중에",G.closeCard);}
 function pickUp(){const o=RD.order;o.picked=true;o.due=G.t+o.limit;setQuest(`배달: ${o.b.dong}동 (${o.menu})`,door(o.b),o.b.dong+"동");
@@ -75,7 +75,7 @@ function deliver(b){const o=RD.order,P=G.P;
   const first=!J.dongs.includes(b.dong);if(first)J.dongs.push(b.dong);save();
   A.xp(late?10:20+(first?10:0),"배달");RD.order=null;setQuest(null);
   const rv=late?pk(REVIEW_LATE):pk(REVIEW_OK);G.post("배달 리뷰",rv);
-  G.cardOpen("✅ 배달 완료",`${b.dong}동 · ${E(b.label||"")}`,`<p>${E(o.menu)} 전달 완료. 배달비 ${won(o.fee)}${tip?` + 팁 ${won(tip)}`:""}</p>${first?`<p>새 동 번호를 외웠다: <b>${E(b.dong)}동</b> = ${E((b.label||"").replace(/^\S+동\s*/,""))}</p>`:""}<p class="note">리뷰: ${E(rv)}</p>`);
+  G.cardOpen("✅ 배달 완료",`${b.dong}동, ${E(b.label||"")}`,`<p>${E(o.menu)} 전달 완료. 배달비 ${won(o.fee)}${tip?` + 팁 ${won(tip)}`:""}</p>${first?`<p>새 동 번호를 외웠다: <b>${E(b.dong)}동</b> = ${E((b.label||"").replace(/^\S+동\s*/,""))}</p>`:""}<p class="note">리뷰: ${E(rv)}</p>`);
   G.act("다음 주문 받기",riderApp,true);G.act("닫기",G.closeCard);}
 
 /* ═════════ 🔦 캠퍼스 지킴이 ═════════ */
@@ -119,7 +119,7 @@ function buildDuck(baby){const g=new T.Group();const L=c=>new T.MeshLambertMater
   const S=(r,c,x,y,z,sx,sy,sz)=>{const m=new T.Mesh(new T.SphereGeometry(r,10,8),L(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;g.add(m);return m;};
   if(baby){S(0.14,"#f2d16b",0,0.13,0,1,0.85,1.25);S(0.09,"#e8c25a",0,0.27,0.11,1,1,1);const b=S(0.035,"#f08a24",0,0.26,0.2,1,0.6,1.4);
     for(const x of [-0.04,0.04]){S(0.015,"#1a1a1a",x,0.29,0.18,1,1,1);}return g;}
-  S(0.3,"#8a7a63",0,0.32,0,0.95,0.7,1.35);S(0.22,"#6d6052",0,0.38,-0.32,0.8,0.6,0.7);           // 몸통·꼬리 쪽
+  S(0.3,"#8a7a63",0,0.32,0,0.95,0.7,1.35);S(0.22,"#6d6052",0,0.38,-0.32,0.8,0.6,0.7);           // 몸통, 꼬리 쪽
   S(0.18,"#cfc6b8",0,0.25,0.12,0.85,0.55,1.1);                                                  // 가슴
   S(0.07,"#f5f5f5",0,0.5,0.3,1.25,0.4,1.25);                                                    // 흰 목테
   S(0.17,"#1f6b3a",0,0.66,0.34,0.95,1,1);                                                       // 초록 머리
@@ -186,7 +186,7 @@ function boot(){X=window.RPGX;if(!X||!X._more||!window.RPG||!window.RPG._||!wind
     if(role==="rider"){const p=spot(G.GATE);P.x=p[0];P.z=p[1];setQuest("배달 앱을 열어 첫 주문 받기 (E)",null);}
     if(role==="guard"){const p=spot(G.GATE);P.x=p[0];P.z=p[1];const d=G.dayIdx();if(G.hourOf()<21&&G.hourOf()>=6){G.t=d*1440+21*60;G.simStep(0.01,true);}GD.seen.clear();nextCheck();}
     if(role==="duck"){const c=cen(G.JAHA)||[76,144];P.x=c[0];P.z=c[1];duckSetup();}});
-  chain("rankName",()=>{if(!mine())return;const l=RANKS[R.role];const rk=l[Math.min(l.length-1,Math.floor((R.lv-1)/3))];return `${JOBS[R.role].name} · ${rk}`;},true);
+  chain("rankName",()=>{if(!mine())return;const l=RANKS[R.role];const rk=l[Math.min(l.length-1,Math.floor((R.lv-1)/3))];return `${JOBS[R.role].name}, ${rk}`;},true);
   chain("goalVal",k=>{if(!mine())return;const v={deliv:J.deliv,tips:J.tips,dongs:J.dongs.length,ontime:J.ontime,patrol:J.patrol,guide:J.guide,nothing:J.nothing,calm:J.calm,ducklings:J.ducklings,refuse:J.refuse,cross:J.cross,swim:Math.floor(J.swim)}[k];return v;},true);
   chain("tip",()=>{if(R.role==="rider")return RD.order?(RD.order.picked?`${RD.order.b.dong}동으로! 건물 문 앞에서 E. 남은 시간 ${Math.round(RD.order.due-G.t)}분`:"정문 라이더 대기소에서 E로 음식 받기"):"E로 배달 앱을 열어 주문을 받으세요. Shift로 더 빠르게.";
     if(R.role==="guard")return onDuty()?"순찰 지점에서 E. 밤 11시가 넘으면 남은 학생에게 E로 귀가 안내.":"근무 시간이 아니에요 (21:00~06:00). E로 퇴근하고 쉬기.";
@@ -207,7 +207,7 @@ function boot(){X=window.RPGX;if(!X||!X._more||!window.RPG||!window.RPG._||!wind
   chain("hint",hint=>{if(!mine()||G.P.inside)return;const P=G.P;
     if(R.role==="rider"){if(RD.order&&!RD.order.picked&&near(G.GATE,25))return "<kbd>E</kbd> 음식 받기";if(RD.order&&RD.order.picked&&G.facing===RD.order.b)return `<kbd>E</kbd> ${E(RD.order.b.dong)}동 배달하기`;if(!G.facing)return RD.order?"<kbd>E</kbd> 배달 앱":"<kbd>E</kbd> 배달 앱 열기";return;}
     if(R.role==="guard"){if(onDuty()){for(const [id,name,f] of CHECK){const c=f();if(c&&!GD.seen.has(id)&&near(c,16))return `<kbd>E</kbd> ${E(name)} 순찰 확인`;}const H=G.hourOf();if((H>=23||H<5)&&nearNpc(6))return "<kbd>E</kbd> 귀가 안내";}else return "<kbd>E</kbd> 퇴근하기";return;}
-    if(R.role==="duck"){if(DK.babies.some(b=>b.state==="lost"&&Math.hypot(b.x-P.x,b.z-P.z)<7))return "<kbd>E</kbd> 아기 오리 데려가기";if(nearNpc(6))return "<kbd>E</kbd> 꽥";if(G.JAHA&&pip(P.x,P.z,G.JAHA.p))return "둥실둥실 · 체력 회복 중";return;}},true);
+    if(R.role==="duck"){if(DK.babies.some(b=>b.state==="lost"&&Math.hypot(b.x-P.x,b.z-P.z)<7))return "<kbd>E</kbd> 아기 오리 데려가기";if(nearNpc(6))return "<kbd>E</kbd> 꽥";if(G.JAHA&&pip(P.x,P.z,G.JAHA.p))return "둥실둥실, 체력 회복 중";return;}},true);
   chain("bcard",b=>{if(!mine())return;
     if(R.role==="rider"){if(RD.order&&RD.order.picked&&b===RD.order.b){G.closeCard();G.P.inside&&G.exitBuilding&&G.exitBuilding();deliver(b);return;}bounce("라이더는 로비까지만. 배달지가 아니에요");return;}
     if(R.role==="duck"){bounce("오리는 건물에 못 들어가요. 문 앞에서 꽥.");return;}

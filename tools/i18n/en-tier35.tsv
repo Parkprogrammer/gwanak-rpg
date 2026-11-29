@@ -4,7 +4,7 @@
 3	Agriculture and west ridge
 4	Roads outside campus
 5	Exploration
-6	🗺️ {s} explored {s}% · +₩{s}
+6	🗺️ {s} explored {s}%, +₩{s}
 7	Someone walked every path of "{s}"
 8	🧭 All of Gwanak {s}% explored! +₩{s}
 9	A walking map
@@ -62,7 +62,7 @@
 61	Time fragment
 62	🕰️ Time fragment
 63	Brushing off the dirt reveals a small metal plate with writing engraved on it.
-64	+₩{#} · Added to the "Gwanak Chronicle" in your exploration notebook.
+64	+₩{#}, Added to the "Gwanak Chronicle" in your exploration notebook.
 65	+₩{#}
 66	Added to the "Gwanak Chronicle" in your exploration notebook.
 67	Gwanak Chronicle
@@ -87,14 +87,14 @@
 86	Gwanak's buildings go by numbers. Find the number on the big map (M). There's no arrow.{s}
 87	Go find it
 88	Hint: show answer (half reward)
-89	The answer is Bldg {s} · {s}
+89	The answer is Bldg {s}, {s}
 90	The answer is Bldg {s}
 91	Answer:
 92	Throw away the note
 93	Treasure note
 94	Right, Bldg {s}! The next line comes to mind
 95	🎁 Treasure found
-96	Bldg {s} flower bed · Treasure #{s}
+96	Bldg {s} flower bed, Treasure #{s}
 97	Bldg {s} flower bed
 98	Treasure #{s}
 99	There's a small tin between the flower bed stones. Inside: a folded bill and a note. "Whoever memorizes the numbers shall never get lost."
@@ -103,7 +103,7 @@
 102	Best record {s} levels
 103	Place it when the swaying stone is centered. Your hands speed up with each level.
 104	Stone tower
-105	· New record!
+105, New record!
 106	Crash...
 107	Go down
 108	Stone tower master
@@ -112,7 +112,7 @@
 111	levels
 112	Stop stacking
 113	🍀 Look for a four-leaf clover
-114	Beodeulgol · Found {s} times
+114	Beodeulgol, Found {s} times
 115	Found {s} times
 116	You crouched on the grass. Among the three-leaf clovers there's exactly one four-leaf.
 117	Four-leaf clover
@@ -124,10 +124,10 @@
 123	Stop looking
 124	🧭 Exploration notebook
 125	(next rank {s})
-126	{s} · Exploration score {s}{s}
+126	{s}, Exploration score {s}{s}
 127	Exploration score {s}{s}
 128	Total exploration
-129	· 🚩 Views {s}/{s} · 🕰️ Time fragments {s}/{s} · 💧 Haetae {s}/{s} · 🎁 Treasures {s} · 🪨 Stone tower {s} levels
+129, 🚩 Views {s}/{s}, 🕰️ Time fragments {s}/{s}, 💧 Haetae {s}/{s}, 🎁 Treasures {s}, 🪨 Stone tower {s} levels
 130	🕰️ Time fragments {s}/{s}
 131	🪨 Stone tower {s} levels
 132	Paths you've walked light up in the area's color. White dots are viewpoints, blue dots haetae, gold dots fragments found, and the red dot is you.
@@ -144,11 +144,11 @@
 143	Very close
 144	Right under your feet!
 145	Dig in the dirt (time fragment)
-146	· Ride the waterway
+146, Ride the waterway
 147	Examine the statue
 148	Look for a four-leaf clover
 149	🧭 Explore
-150	{s} · Total {s}% · Views {s}/{s} · Fragments {s}/{s} · Haetae {s}/{s}
+150	{s}, Total {s}%, Views {s}/{s}, Fragments {s}/{s}, Haetae {s}/{s}
 151	🧭 Open exploration notebook
 152	Fog map, treasure notes, Gwanak Chronicle
 153	Walked half of Gwanak

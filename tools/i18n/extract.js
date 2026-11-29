@@ -19,7 +19,7 @@ function pieces(s) {
     if (!part || !HANGUL.test(part)) continue;
     res.push(part);
     // also register sub-pieces split by joiners, so composed text still matches
-    const subs = part.split(/\s+·\s+|\s*\|\s*|\s+\/\s+/);
+    const subs = part.split(/\s+, \s+|\s*\|\s*|\s+\/\s+/);
     if (subs.length > 1) for (const p of subs) { const t = p.trim(); if (t && HANGUL.test(t)) res.push(t); }
   }
   return res;

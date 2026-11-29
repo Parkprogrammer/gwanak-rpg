@@ -1,4 +1,4 @@
-// 게임 메뉴 자동 테스트: 시작 화면(?title=1), 일시정지(Esc), 게임 메뉴 탭 전부, 가방 장착, 저장·불러오기, 휴대폰
+// 게임 메뉴 자동 테스트: 시작 화면(?title=1), 일시정지(Esc), 게임 메뉴 탭 전부, 가방 장착, 저장, 불러오기, 휴대폰
 // 실행: node tests/menutest.js <URL> <출력폴더>
 const {chromium}=require('playwright');
 const URL=process.argv[2]||'http://localhost:8765/index.html',OUT=process.argv[3]||'.';
@@ -32,7 +32,7 @@ ok('가방에서 장착',eq==='glasses',eq);
 // 저장 → 값 바꾸기 → 불러오기
 const sv=await p.evaluate(async()=>{GameMenu.open('save');const btns=[...document.querySelectorAll('#gm-body .gm-save')];const s1=btns[1];const b=[...s1.querySelectorAll('button')].find(x=>/저장|덮어쓰기/.test(x.textContent));b.click();await new Promise(r=>setTimeout(r,300));
   const pay=__g.P.pay;__g.P.pay=1;GameMenu.open('save');const s1b=document.querySelectorAll('#gm-body .gm-save')[1];const l=[...s1b.querySelectorAll('button')].find(x=>/불러오기/.test(x.textContent));if(!l)return {err:'no load btn',txt:s1b.innerText};l.click();await new Promise(r=>setTimeout(r,1500));return {pay,now:__g.P.pay,txt:s1b.innerText};});
-ok('1번 슬롯 저장·불러오기',sv.now===sv.pay,JSON.stringify(sv));
+ok('1번 슬롯 저장, 불러오기',sv.now===sv.pay,JSON.stringify(sv));
 await p.keyboard.press('Escape');
 // I/K/Q 키
 for(const [k,t] of [['i','bag'],['k','skills'],['q','quests']]){await p.evaluate(()=>{GameMenu.close();try{RPG._.R.queue.length=0;}catch(_){}document.getElementById('card').hidden=true;});await p.waitForTimeout(300);await p.evaluate(()=>{document.getElementById('card').hidden=true;});await p.keyboard.press(k);await p.waitForTimeout(200);{const r=await p.evaluate(t=>({ok:GameMenu.isOpen&&GameMenu.tab===t,why:[...document.body.children].filter(el=>{if(el.hidden||el.tagName==='SCRIPT'||el.tagName==='CANVAS')return false;const cs=getComputedStyle(el);if(cs.position!=='fixed'||cs.display==='none')return false;const q=el.getBoundingClientRect();return q.width*q.height>innerWidth*innerHeight*0.3;}).map(e=>e.id||e.className).join(','),card:!document.getElementById('card').hidden,act:document.activeElement&&document.activeElement.tagName}),t);ok(k.toUpperCase()+' 키 → '+t,r.ok,r.ok?'':JSON.stringify(r));}}

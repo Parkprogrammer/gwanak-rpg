@@ -1,4 +1,4 @@
-// UI·사운드 자동 테스트: 지도(M), 검색, 걷기 안내, 설정 볼륨, 오디오 켜짐, 발소리, 음악 분위기, 휴대폰 접힌 상태판
+// UI, 사운드 자동 테스트: 지도(M), 검색, 걷기 안내, 설정 볼륨, 오디오 켜짐, 발소리, 음악 분위기, 휴대폰 접힌 상태판
 // 실행: node tests/uitest.js <URL> <출력폴더>
 const {chromium}=require('playwright');
 const URL=process.argv[2]||'http://localhost:8765/index.html',OUT=process.argv[3]||'.';
@@ -10,7 +10,7 @@ const errs=[];p.on('pageerror',e=>errs.push('pageerror: '+e.message));p.on('requ
 await p.goto(URL,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.__g&&window.__ui,null,{timeout:240000});await p.waitForTimeout(800);
 await p.click('#cacts button');await p.waitForTimeout(300);
 ok('첫 클릭 뒤 오디오 켜짐',await p.evaluate(()=>!!(__audio.ctx&&__audio.ctx.state==='running')),await p.evaluate(()=>__audio.ctx&&__audio.ctx.state));
-ok('버튼 클릭음·카드 닫힘음',await p.evaluate(()=>(__audio.cnt.click||0)>0&&(__audio.cnt.close||0)>0),JSON.stringify(await p.evaluate(()=>__audio.cnt)));
+ok('버튼 클릭음, 카드 닫힘음',await p.evaluate(()=>(__audio.cnt.click||0)>0&&(__audio.cnt.close||0)>0),JSON.stringify(await p.evaluate(()=>__audio.cnt)));
 // 걷기 → 발소리
 await p.evaluate(()=>{__g.P.x=-60;__g.P.z=-300;});await p.keyboard.down('w');await p.waitForTimeout(8000);await p.keyboard.up('w');
 ok('걸으면 발소리',await p.evaluate(()=>(__audio.cnt.step||0)>=2),'걸음 '+await p.evaluate(()=>__audio.cnt.step));

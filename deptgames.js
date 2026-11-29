@@ -1,8 +1,8 @@
-/* 학과 미니게임 (deptgames.js, window.DeptGames). minigames2.js 다음에 로드한다(작은 화면 틀·좋아요 버튼은 MiniGames 것).
+/* 학과 미니게임 (deptgames.js, window.DeptGames). minigames2.js 다음에 로드한다(작은 화면 틀, 좋아요 버튼은 MiniGames 것).
    학과마다 그 학과다운 짧은 놀이 하나. 그 학과 건물에 들어가면 건물 카드에 '🎓' 버튼으로 나온다.
-   인문대(1~8·14동) 맞춤법 지키미 · 수리과학부(27·129동) 칠판 암산 · 물리(56·19동) 포물선 던지기 · 자연과학관(22~28·500동) 적정, 현미경 초점 ·
-   컴퓨터(301·302·138동) 버그 잡기 · 경영(58·59동) 학식 지수 단타 · 음대(53~55동) 메트로놈 · 미대(49~52동) 한 획 원 그리기 ·
-   농생대(200·201·203동) 줄 맞춰 모내기 · 수의대(85·80동) 청진기 · 약대(20·21·29·141·142동) 알약 분류.
+   인문대(1~8, 14동) 맞춤법 지키미, 수리과학부(27, 129동) 칠판 암산, 물리(56, 19동) 포물선 던지기, 자연과학관(22~28, 500동) 적정, 현미경 초점, 
+   컴퓨터(301, 302, 138동) 버그 잡기, 경영(58, 59동) 학식 지수 단타, 음대(53~55동) 메트로놈, 미대(49~52동) 한 획 원 그리기, 
+   농생대(200, 201, 203동) 줄 맞춰 모내기, 수의대(85, 80동) 청진기, 약대(20, 21, 29, 141, 142동) 알약 분류.
    학과 배정은 건물 이름(campus.json)에 기댄다. 자연과학관은 여러 학과가 섞여 있어 '자연대 실험'으로만 부른다.
    맞춤법 문제는 표준 맞춤법의 널리 알려진 예만 골랐다. 단타 놀이의 돈은 게임 속 연습 돈이다. 진행은 localStorage "gwanak-deptgames-v1". */
 (function(){
@@ -17,7 +17,7 @@ window.__deptgames=D;
 const rec=id=>D[id]||(D[id]={best:0,plays:0,day:-9});
 function done(st,id,score,result,o){st.over=true;st.result=result;const d=rec(id);const f=d.day!==G.dayIdx();d.day=G.dayIdx();d.plays++;const nb=score>d.best;if(nb)d.best=score;
   if(f)MG.xp(Math.max(5,Math.min(o.xp||40,Math.round(score/(o.div||1)))),o.name);for(const [c,t] of o.titles||[])if(c)MG.title(t);save();
-  MG.tip(`${result}${nb?" · 새 기록!":""}`);MG.sub(`최고 ${d.best}${o.unit||"점"}`);MG.snd(o.good?"badge":"click");}
+  MG.tip(`${result}${nb?", 새 기록!":""}`);MG.sub(`최고 ${d.best}${o.unit||"점"}`);MG.snd(o.good?"badge":"click");}
 const head=(c,W,l,r,bg)=>{c.fillStyle=bg||"#12222c";c.fillRect(0,0,W,40);c.fillStyle="#fff";c.font="700 14px sans-serif";c.textAlign="left";c.fillText(l,12,26);c.textAlign="right";c.fillText(r,W-12,26);};
 const bubble=(c,txt,W,y)=>{c.font="13px sans-serif";const w=Math.min(W-16,c.measureText(txt).width+18);c.fillStyle="rgba(18,34,44,.9)";c.fillRect((W-w)/2,y,w,26);c.fillStyle="#fff";c.textAlign="center";c.fillText(txt,W/2,y+18);};
 const box=(c,x,y,w,h,fill,txt,fs,col)=>{c.fillStyle=fill;c.fillRect(x,y,w,h);c.fillStyle=col||"#12222c";c.font=`700 ${fs||15}px sans-serif`;c.textAlign="center";c.fillText(txt,x+w/2,y+h/2+(fs||15)/3);};
@@ -34,7 +34,7 @@ function spellGame(){const W=360,H=380,DUR=25;let st;
    start(){st={clock:0,n:0,fz:0,over:false,flash:null,say:"",sayT:0,pool:shuf(SPELL)};next();MG.tip("빈칸에 맞는 말을 고른다. 틀리면 2초가 줄어든다.");MG.sub(`최고 ${rec("spell").best}문제`);},
    key(k,d){if(!d)return false;if(k==="ArrowLeft"){pickSide(0);return true;}if(k==="ArrowRight"){pickSide(1);return true;}return false;},tap(x){pickSide(x<W/2?0:1);},
    step(dt){st.clock+=dt;st.fz-=dt;st.sayT-=dt;if(st.flash)st.flash.t-=dt;if(st.over)return;if(st.clock>=DUR){const n=st.n;done(st,"spell",n,n>=15?"국립국어원에서 연락이 올 것 같다":n>=10?"맞춤법 지키미. 단톡방의 빛":n>=5?"단톡방에서 지적받지 않을 정도":"…오늘부터 사전을 들고 다니자",{name:"맞춤법",xp:40,div:.4,unit:"문제",good:n>=10,titles:[[n>=12,"맞춤법 지키미"],[n>=18,"걸어 다니는 국어사전"]]});}},
-   draw(c){c.fillStyle="#f6efe1";c.fillRect(0,0,W,H);head(c,W,"인문관 · 국어 시간",`${Math.max(0,Math.ceil(DUR-st.clock))}초 · ${st.n}문제`,"#6b3d2e");
+   draw(c){c.fillStyle="#f6efe1";c.fillRect(0,0,W,H);head(c,W,"인문관, 국어 시간",`${Math.max(0,Math.ceil(DUR-st.clock))}초, ${st.n}문제`,"#6b3d2e");
      c.fillStyle="#12222c";c.font="700 22px serif";c.textAlign="center";c.fillText(st.q.s,W/2,130);
      box(c,24,200,140,80,"#fff",st.q.a,26);box(c,196,200,140,80,"#fff",st.q.b,26);
      if(st.flash&&st.flash.t>0){c.fillStyle=st.flash.ok?"#2b8a3e":"#c92a2a";c.font="700 18px sans-serif";c.textAlign="center";c.fillText(st.flash.ok?"⭕":"❌ "+st.flash.w,W/2,320);}
@@ -48,10 +48,10 @@ function mathGame(){const W=360,H=400,DUR=25;let st;
     const s=t===0?`${a} × ${b} + ${cc}`:t===1?`${a} × ${b} − ${cc}`:`(${a} + ${cc}) × 2`;const w=new Set([ans]);while(w.size<3)w.add(ans+(rr()<.5?-1:1)*(1+Math.floor(rr()*(rr()<.5?9:20))));st.q={t:s+" = ?",opts:shuf([...w].map(String)),ans:String(ans)};};
   const choose=i=>{if(!st||st.over||st.fz>0)return;const o=st.q.opts[i];if(o===undefined)return;if(o===st.q.ans){st.n++;MG.snd("good");if(st.q.note)say(st,st.q.note,1.8);}else{st.fz=.8;say(st,`정답은 ${st.q.ans}`,1);MG.snd("click");}mk();};
   const g={id:"math",title:"🧮 칠판 암산 (수리과학부)",w:W,h:H,buttons:[["다시",()=>g.start(),true]],
-   start(){st={clock:0,n:0,k:0,fz:0,over:false,say:"",sayT:0};mk();MG.tip("칠판 문제의 답을 고른다(1·2·3 키나 누르기). 다섯 번째마다 증명 문제가 나온다.");MG.sub(`최고 ${rec("math").best}문제`);},
+   start(){st={clock:0,n:0,k:0,fz:0,over:false,say:"",sayT:0};mk();MG.tip("칠판 문제의 답을 고른다(1, 2, 3 키나 누르기). 다섯 번째마다 증명 문제가 나온다.");MG.sub(`최고 ${rec("math").best}문제`);},
    key(k,d){if(!d)return false;if(/^[123]$/.test(k)){choose(+k-1);return true;}return false;},tap(x,y){if(y>180)choose(Math.min(2,Math.floor((y-180)/66)));},
    step(dt){st.clock+=dt;st.fz-=dt;st.sayT-=dt;if(st.over)return;if(st.clock>=DUR){const n=st.n;done(st,"math",n,n>=14?"교수님: 자네 대학원 생각 없나?":n>=8?"칠판 앞에서도 손이 안 떨린다":"계산기 어디 갔지…",{name:"칠판 암산",xp:40,div:.35,unit:"문제",good:n>=8,titles:[[n>=12,"자명하다의 달인"]]});}},
-   draw(c){c.fillStyle="#2f4f3e";c.fillRect(0,0,W,H);c.strokeStyle="#7a5a3a";c.lineWidth=10;c.strokeRect(5,45,W-10,120);head(c,W,"27동 · 칠판",`${Math.max(0,Math.ceil(DUR-st.clock))}초 · ${st.n}문제`,"#1d3328");
+   draw(c){c.fillStyle="#2f4f3e";c.fillRect(0,0,W,H);c.strokeStyle="#7a5a3a";c.lineWidth=10;c.strokeRect(5,45,W-10,120);head(c,W,"27동, 칠판",`${Math.max(0,Math.ceil(DUR-st.clock))}초, ${st.n}문제`,"#1d3328");
      c.fillStyle="#f2f2e8";c.font=st.q.t.length>16?"15px serif":"700 26px serif";c.textAlign="center";const t=st.q.t;if(t.length>22){c.fillText(t.slice(0,20),W/2,100);c.fillText(t.slice(20),W/2,124);}else c.fillText(t,W/2,114);
      st.q.opts.forEach((o,i)=>box(c,30,180+i*66,W-60,54,"#f2f2e8",`${i+1}. ${o}`,18));if(st.sayT>0)bubble(c,st.say,W,H-34);if(st.over)MG.banner(c,W,`${st.n}문제!`,st.result);},get state(){return st;}};return g;}
 
@@ -68,7 +68,7 @@ function physicsGame(){const W=360,H=380,GY=H-50,X0=34,SHOTS=5;let st;
        if(b.y>=GY||b.x>W+10){const d=Math.abs(b.x-st.tx);const p=d<12?100:d<30?60:d<60?30:0;st.score+=p;st.shot++;say(st,p===100?"골인! 뉴턴이 웃는다":p>=60?"아깝다!":p?"근처까지는 왔다":"우주로 갔다…",1.2);MG.snd(p>=60?"good":"click");
          st.ph="res";st.t=0;st.last=b;}}
      if(st.ph==="res"&&st.t>1.1){if(st.shot>=SHOTS){const s=st.score;done(st,"physics",s,s>=400?"노벨상 위원회가 메일을 보냈다":s>=200?"실험 보고서 A":"오차 분석만 세 쪽 썼다",{name:"포물선",xp:40,div:10,good:s>=200,titles:[[s>=300,"공기저항을 무시하는 사람"]]});}else{st.ph="aim";st.t=0;newT();}}},
-   draw(c){c.fillStyle="#e8f1f8";c.fillRect(0,0,W,H);head(c,W,"56동 · 일반물리실험",`${st.shot}/${SHOTS}발 · ${st.score}점`,"#23395d");c.fillStyle="#b7c9a0";c.fillRect(0,GY,W,H-GY);
+   draw(c){c.fillStyle="#e8f1f8";c.fillRect(0,0,W,H);head(c,W,"56동, 일반물리실험",`${st.shot}/${SHOTS}발, ${st.score}점`,"#23395d");c.fillStyle="#b7c9a0";c.fillRect(0,GY,W,H-GY);
      c.fillStyle="#c0392b";c.fillRect(st.tx-12,GY-14,24,14);c.fillStyle="#fff";c.font="10px sans-serif";c.textAlign="center";c.fillText("컵",st.tx,GY-4);
      c.save();c.translate(X0,GY-10);c.rotate(-st.ang*Math.PI/180);c.fillStyle="#555";c.fillRect(0,-4,36,8);c.restore();c.fillStyle="#333";c.fillRect(X0-12,GY-12,24,12);
      if(st.ph==="power"||st.ph==="aim"){c.fillStyle="rgba(0,0,0,.15)";c.fillRect(12,52,130,10);c.fillStyle="#e9776b";c.fillRect(12,52,130*(st.ph==="power"?st.pow:0),10);c.fillStyle="#12222c";c.font="12px sans-serif";c.textAlign="left";c.fillText(st.ph==="aim"?`각도 ${Math.round(st.ang)}° (눌러서 고정)`:`세기 (눌러서 발사)`,148,61);}
@@ -85,7 +85,7 @@ function titrationGame(){const W=360,H=400,ROUNDS=3;let st;
    key(k,d){if(k===" "){st.hold=d;return true;}if(d&&k==="Enter"){confirm();return true;}return false;},
    step(dt){st.clock+=dt;if(st.over)return;if(st.msgT>0){st.msgT-=dt;if(st.msgT<=0){if(st.round>=ROUNDS){const s=st.score;done(st,"titration",s,s>=260?"실험 노트에 별표 세 개":s>=150?"재실험은 피했다":"내일 재실험이다",{name:"적정",xp:40,div:7,good:s>=150,titles:[[s>=280,"한 방울의 장인"]]});}else{st.E=18+Math.floor(rr()*14);st.drops=0;st.swirl=0;}}return;}
      st.swirl=Math.max(0,st.swirl-dt/st.sw);if(st.hold){st.acc+=dt*5;while(st.acc>=1){st.acc--;drop();}}},
-   draw(c){c.fillStyle="#eef3f1";c.fillRect(0,0,W,H);head(c,W,"자연과학관 · 화학 실험",`${Math.min(st.round+1,ROUNDS)}/${ROUNDS}회 · ${st.score}점`,"#2c5d63");
+   draw(c){c.fillStyle="#eef3f1";c.fillRect(0,0,W,H);head(c,W,"자연과학관, 화학 실험",`${Math.min(st.round+1,ROUNDS)}/${ROUNDS}회, ${st.score}점`,"#2c5d63");
      c.fillStyle="#cfd8dc";c.fillRect(W/2-6,50,12,120);c.fillStyle="#9ec5e8";c.fillRect(W/2-4,54,8,110);c.fillStyle="#12222c";c.font="12px sans-serif";c.textAlign="left";c.fillText(`넣은 양 ${st.drops}방울`,W/2+16,110);
      if(st.hold&&st.msgT<=0){c.fillStyle="#9ec5e8";c.beginPath();c.arc(W/2,180+(st.clock*300)%40,4,0,7);c.fill();}
      const pink=st.drops>=st.E?Math.min(.9,.22+(st.drops-st.E)*.15):st.swirl;c.fillStyle="#fafcff";c.beginPath();c.moveTo(W/2-22,230);c.lineTo(W/2-80,350);c.lineTo(W/2+80,350);c.lineTo(W/2+22,230);c.closePath();c.fill();c.strokeStyle="#90a4ae";c.lineWidth=3;c.stroke();
@@ -102,7 +102,7 @@ function microGame(){const W=360,H=400,DUR=35;let st;
    step(dt){st.clock+=dt;st.sayT-=dt;st.snap-=dt;if(st.over)return;if(st.clock>=DUR){const s=st.shots*20+Math.max(0,Math.round(DUR-st.clock));done(st,"micro",st.shots*20,st.shots>=5?"관찰 일지 완성. 그림까지 그렸다":st.shots>=3?"관찰 일지 절반":"초점 맞추다 수업이 끝났다",{name:"현미경",xp:40,div:2.5,good:st.shots>=3,titles:[[st.shots>=5,"초점의 달인"]]});return;}
      if(st.up)st.f=Math.min(1,st.f+.3*dt);if(st.dn)st.f=Math.max(0,st.f-.3*dt);const tt=st.t+Math.sin(st.clock*.9+st.i)*.04;const blur=Math.abs(st.f-tt);
      if(blur<.035){st.hold+=dt;if(st.hold>.6){st.shots++;st.snap=.4;say(st,`찰칵! ${SPEC[st.i%SPEC.length][0]}`,1.2);MG.snd("good");st.i++;st.t=.1+rr()*.8;st.hold=0;}}else st.hold=0;st.blur=blur;},
-   draw(c){c.fillStyle="#1b1b1b";c.fillRect(0,0,W,H);head(c,W,"자연과학관 · 생물 실험",`${Math.max(0,Math.ceil(DUR-st.clock))}초 · ${st.shots}장`,"#3b2f4a");
+   draw(c){c.fillStyle="#1b1b1b";c.fillRect(0,0,W,H);head(c,W,"자연과학관, 생물 실험",`${Math.max(0,Math.ceil(DUR-st.clock))}초, ${st.shots}장`,"#3b2f4a");
      const cx=W/2-20,cy=H/2+10,R=130;c.save();c.beginPath();c.arc(cx,cy,R,0,7);c.clip();c.fillStyle="#f3f0d8";c.fillRect(0,0,W,H);
      const bl=Math.min(18,(st.blur||0)*120),sp=SPEC[st.i%SPEC.length][1];const n=bl<1?1:7;
      for(let k=0;k<n;k++){const ox=n>1?Math.cos(k/n*6.28)*bl:0,oy=n>1?Math.sin(k/n*6.28)*bl:0;c.globalAlpha=n>1?.22:1;c.strokeStyle="#6a4c93";c.fillStyle="rgba(106,76,147,.35)";c.lineWidth=2;
@@ -129,7 +129,7 @@ function bugGame(){const W=360,H=380,DUR=30,LY=78,LH=30;let st;
    tap(x,y){if(!st||st.over||st.fz>0)return;const i=Math.floor((y-LY)/LH);if(i<0||i>=st.cur[0].length)return;
      if(i===st.cur[1]){st.n++;say(st,"잡았다: "+st.cur[2],1.6);MG.snd("good");st.fl=i;st.flT=.4;st.cur=st.pool.pop()||(st.pool=shuf(BUGS),st.pool.pop());}else{st.clock+=2;st.fz=.5;say(st,"그 줄은 멀쩡하다 (−2초)",1);MG.snd("click");}},
    step(dt){st.clock+=dt;st.fz-=dt;st.sayT-=dt;st.flT-=dt;if(st.over)return;if(st.clock>=DUR){const n=st.n;done(st,"bug",n,n>=8?"코드 리뷰어가 고개를 숙였다":n>=5?"빌드 성공… 이 아니라 런타임 에러는 없다":"버그가 기능이 됐다",{name:"버그 잡기",xp:40,div:.2,unit:"마리",good:n>=5,titles:[[n>=8,"디버거 인간"]]});}},
-   draw(c){c.fillStyle="#1e1e1e";c.fillRect(0,0,W,H);head(c,W,"301동 · 과제 마감 D-0",`${Math.max(0,Math.ceil(DUR-st.clock))}초 · ${st.n}마리`,"#0e639c");
+   draw(c){c.fillStyle="#1e1e1e";c.fillRect(0,0,W,H);head(c,W,"301동, 과제 마감 D-0",`${Math.max(0,Math.ceil(DUR-st.clock))}초, ${st.n}마리`,"#0e639c");
      st.cur[0].forEach((l,i)=>{c.fillStyle=i%2?"#232323":"#262626";c.fillRect(0,LY+i*LH,W,LH);c.fillStyle="#858585";c.font="12px monospace";c.textAlign="right";c.fillText(String(i+1),24,LY+i*LH+19);
        c.fillStyle="#d4d4d4";c.textAlign="left";c.fillText(l,32,LY+i*LH+19);});
      if(st.sayT>0)bubble(c,st.say,W,H-40);if(st.over)MG.banner(c,W,`${st.n}마리!`,st.result);},get state(){return st;}};return g;}
@@ -145,7 +145,7 @@ function stockGame(){const W=360,H=380,DUR=25;let st;
    step(dt){st.clock+=dt;st.newsT-=dt;if(st.over)return;st.tick+=dt;
      while(st.tick>=.1){st.tick-=.1;if(rr()<.025){const n=pk(NEWS);st.news=n[0];st.newsT=2;st.tr=n[1]*(1.2+rr());}st.tr*=.97;st.p=Math.max(20,st.p*(1+st.tr*.01+(rr()-.5)*.03));st.pts.push(st.p);if(st.pts.length>160)st.pts.shift(),st.mk.forEach(m=>m[0]--);}
      if(st.clock>=DUR){if(st.sh>0)sell();const r=Math.round((val()/1000000-1)*100);done(st,"stock",Math.max(0,r),r>=30?`수익 ${r}%! 학식 지수 큰손`:r>0?`수익 ${r}%. 오늘 저녁은 샤로수길`:`수익 ${r}%. 오늘 저녁은 천원의 아침… 은 아침이구나`,{name:"단타",xp:35,div:1,unit:"%",good:r>0,titles:[[r>=30,"학식 지수 큰손"]]});}},
-   draw(c){c.fillStyle="#0f1a24";c.fillRect(0,0,W,H);head(c,W,"58동 · 모의 투자 동아리",`${Math.max(0,Math.ceil(DUR-st.clock))}초`,"#1b3a57");
+   draw(c){c.fillStyle="#0f1a24";c.fillRect(0,0,W,H);head(c,W,"58동, 모의 투자 동아리",`${Math.max(0,Math.ceil(DUR-st.clock))}초`,"#1b3a57");
      const pts=st.pts,mn=Math.min(...pts)*.98,mx=Math.max(...pts)*1.02,X=i=>12+i*(W-24)/159,Y=v=>320-(v-mn)/(mx-mn)*230;
      c.strokeStyle="#2c4256";c.lineWidth=1;for(let i=0;i<5;i++){c.beginPath();c.moveTo(12,90+i*57);c.lineTo(W-12,90+i*57);c.stroke();}
      c.strokeStyle=pts[pts.length-1]>=pts[0]?"#ff6b6b":"#4dabf7";c.lineWidth=2;c.beginPath();pts.forEach((v,i)=>i?c.lineTo(X(i),Y(v)):c.moveTo(X(i),Y(v)));c.stroke();
@@ -159,12 +159,12 @@ function beatGame(){const W=360,H=360;let st;
   const hit=()=>{if(!st||st.over)return;let bi=-1,bd=1;BEATS.forEach((b,i)=>{const d=Math.abs(st.clock-b);if(d<bd&&!st.done[i]){bd=d;bi=i;}});
     if(bi<0||bd>.25){st.judge="헛박";st.jT=.5;return;}st.done[bi]=1;const p=bd<.06?3:bd<.12?2:1;st.score+=p;st.judge=p===3?"Perfect!":p===2?"Good":"아슬";st.jT=.5;MG.snd(p===3?"good":"click");};
   const g={id:"beat",title:"🎼 메트로놈 (음대)",w:W,h:H,buttons:[["탁!",hit,true,true],["다시",()=>g.start()]],
-   start(){st={clock:0,score:0,done:{},judge:"",jT:0,over:false,said:false,last:-1};MG.tip("추가 가운데를 지날 때 '탁!'(스페이스·화면 누르기). 중간에 빨라진다.");MG.sub(`최고 ${rec("beat").best}점`);},
+   start(){st={clock:0,score:0,done:{},judge:"",jT:0,over:false,said:false,last:-1};MG.tip("추가 가운데를 지날 때 '탁!'(스페이스, 화면 누르기). 중간에 빨라진다.");MG.sub(`최고 ${rec("beat").best}점`);},
    key(k,d,rep){if(d&&!rep&&(k===" "||k==="Enter")){hit();return true;}return false;},tap(){hit();},
    step(dt){st.clock+=dt;st.jT-=dt;if(st.over)return;const i=BEATS.findIndex(b=>b>st.clock-dt&&b<=st.clock);if(i>=0&&i!==st.last){st.last=i;}
      if(!st.said&&st.clock>BEATS[7]+.2){st.said=true;st.judge="아첼레란도!";st.jT=1;}
      if(st.clock>BEATS[15]+.6){const s=st.score;done(st,"beat",s,s>=42?"지휘자님: 오늘 리허설 끝":s>=30?"반 박자 빨랐지만 음악은 즐거웠다":"메트로놈과 싸웠다. 메트로놈이 이겼다",{name:"메트로놈",xp:40,div:1.1,good:s>=30,titles:[[s>=44,"절대 박자"]]});}},
-   draw(c){c.fillStyle="#2b2238";c.fillRect(0,0,W,H);head(c,W,"53동 · 연습실",`${st.score}점`,"#4a3266");
+   draw(c){c.fillStyle="#2b2238";c.fillRect(0,0,W,H);head(c,W,"53동, 연습실",`${st.score}점`,"#4a3266");
      const nb=BEATS.findIndex(b=>b>st.clock);const prev=nb<=0?0:BEATS[nb-1],nx=nb<0?prev+.5:BEATS[nb];const ph=nb<=0&&st.clock<BEATS[0]?(st.clock/BEATS[0]):(st.clock-prev)/(nx-prev);const side=(nb<0?16:nb)%2?1:-1;
      const ang=side*Math.cos(Math.max(0,Math.min(1,ph))*Math.PI)*.55;c.fillStyle="#c9a26b";c.beginPath();c.moveTo(W/2-60,H-40);c.lineTo(W/2+60,H-40);c.lineTo(W/2+30,90);c.lineTo(W/2-30,90);c.closePath();c.fill();
      c.save();c.translate(W/2,H-60);c.rotate(ang);c.strokeStyle="#222";c.lineWidth=4;c.beginPath();c.moveTo(0,0);c.lineTo(0,-200);c.stroke();c.fillStyle="#f0b33a";c.fillRect(-10,-150,20,16);c.restore();
@@ -186,7 +186,7 @@ function circleGame(){const W=360,H=400,TRIES=3;let st;
    release(){if(!st.drawing)return;st.drawing=false;const j=judge(st.pts);st.last=j;st.tries++;st.best=Math.max(st.best,j.s);MG.snd(j.s>=85?"good":"click");
      if(st.tries>=TRIES){const s=st.best;done(st,"circle",s,s>=95?"졸업 전시에 걸렸다":s>=85?"과제 A":"내일 다시 그려 오세요",{name:"원 그리기",xp:40,div:2.5,good:s>=85,titles:[[s>=90,"컴퍼스가 필요 없는 손"]]});}},
    step(dt){st.clock+=dt;},
-   draw(c){c.fillStyle="#f4f1ea";c.fillRect(0,0,W,H);head(c,W,"51동 · 기초 소묘",`${st.tries}/${TRIES}번 · 최고 ${st.best}점`,"#6d5a4a");
+   draw(c){c.fillStyle="#f4f1ea";c.fillRect(0,0,W,H);head(c,W,"51동, 기초 소묘",`${st.tries}/${TRIES}번, 최고 ${st.best}점`,"#6d5a4a");
      c.strokeStyle="#2b2b2b";c.lineWidth=4;c.lineCap="round";c.lineJoin="round";c.beginPath();st.pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke();
      if(st.last&&!st.drawing){c.fillStyle="#12222c";c.font="700 26px sans-serif";c.textAlign="center";c.fillText(`${st.last.s}점`,W/2,H-60);c.font="13px sans-serif";c.fillText(st.last.m,W/2,H-36);}
      if(!st.pts.length){c.fillStyle="#9a8f80";c.font="14px sans-serif";c.textAlign="center";c.fillText("여기에 한 번에 원을 그려 보세요",W/2,H/2);}
@@ -201,7 +201,7 @@ function riceGame(){const W=360,H=400,ROWS=3,PER=6;let st;
    start(){st={clock:0,y:0,k:0,score:0,pl:[],over:false,say:"",sayT:0};MG.tip("모가 위아래로 흔들린다. 못줄(흰 줄)에 왔을 때 심는다. 18포기.");MG.sub(`최고 ${rec("rice").best}점`);},
    key(k,d,rep){if(d&&!rep&&(k===" "||k==="Enter")){plant();return true;}return false;},tap(){plant();},
    step(dt){st.clock+=dt;st.sayT-=dt;if(st.over)return;const row=Math.min(ROWS-1,st.k/PER|0);const ly=120+row*90;const sp=2.4+st.k*.12;st.y=ly+Math.sin(st.clock*sp)*34;},
-   draw(c){c.fillStyle="#8fb7c9";c.fillRect(0,0,W,H);c.fillStyle="#6f9aa8";for(let i=0;i<12;i++)c.fillRect(0,50+i*30,W,2);head(c,W,"200동 실습 논",`${st.k}/${ROWS*PER}포기 · ${st.score}점`,"#4b6b2a");
+   draw(c){c.fillStyle="#8fb7c9";c.fillRect(0,0,W,H);c.fillStyle="#6f9aa8";for(let i=0;i<12;i++)c.fillRect(0,50+i*30,W,2);head(c,W,"200동 실습 논",`${st.k}/${ROWS*PER}포기, ${st.score}점`,"#4b6b2a");
      for(let r=0;r<ROWS;r++){const ly=120+r*90;c.strokeStyle="rgba(255,255,255,.9)";c.lineWidth=1.5;c.beginPath();c.moveTo(10,ly);c.lineTo(W-10,ly);c.stroke();}
      for(const [x,y] of st.pl){c.strokeStyle="#3f7d20";c.lineWidth=3;c.beginPath();c.moveTo(x,y+8);c.lineTo(x-5,y-10);c.moveTo(x,y+8);c.lineTo(x,y-14);c.moveTo(x,y+8);c.lineTo(x+5,y-10);c.stroke();}
      if(!st.over&&st.k<ROWS*PER){const x=40+(st.k%PER)*55;c.strokeStyle="#7fbf3f";c.lineWidth=3;c.beginPath();c.moveTo(x,st.y+8);c.lineTo(x-5,st.y-10);c.moveTo(x,st.y+8);c.lineTo(x,st.y-14);c.moveTo(x,st.y+8);c.lineTo(x+5,st.y-10);c.stroke();c.fillStyle="#f1d2b3";c.beginPath();c.arc(x+6,st.y-16,6,0,7);c.fill();}
@@ -218,7 +218,7 @@ function stethoGame(){const W=360,H=400,DUR=40;let st;
    key(k,d,rep){if(d&&!rep&&(k===" "||k==="Enter")){found();return true;}const m=12;if(d){if(k==="ArrowLeft")st.sx-=m;else if(k==="ArrowRight")st.sx+=m;else if(k==="ArrowUp")st.sy-=m;else if(k==="ArrowDown")st.sy+=m;else return false;return true;}return false;},
    tap(x,y){st.sx=x;st.sy=y;},drag(x,y){st.sx=x;st.sy=y;},
    step(dt){st.clock+=dt;st.sayT-=dt;if(st.over)return;if(st.clock>=DUR){done(st,"stetho",st.score,"진료 시간이 끝났다",{name:"청진기",xp:40,div:9,titles:[]});}},
-   draw(c){c.fillStyle="#eaf6f2";c.fillRect(0,0,W,H);head(c,W,"85동 · 동물병원 실습",`${st.i+1>PAT.length?PAT.length:st.i+1}/${PAT.length} · ${st.score}점`,"#2a7d6b");
+   draw(c){c.fillStyle="#eaf6f2";c.fillRect(0,0,W,H);head(c,W,"85동, 동물병원 실습",`${st.i+1>PAT.length?PAT.length:st.i+1}/${PAT.length}, ${st.score}점`,"#2a7d6b");
      c.fillStyle="#d9ece5";c.beginPath();c.ellipse(W/2,230,140,100,0,0,7);c.fill();emoji(c,st.p[0],W/2,230,150);
      const d=Math.hypot(st.sx-st.hx,st.sy-st.hy),I=Math.max(0,1-d/130)*st.p[2];const beat=(st.clock*1.6)%1;
      c.strokeStyle=`rgba(217,72,15,${I*(1-beat)})`;c.lineWidth=3;c.beginPath();c.arc(st.sx,st.sy,10+beat*40,0,7);c.stroke();
@@ -232,11 +232,11 @@ function pillGame(){const W=360,H=380,DUR=25;let st;
   const nextPill=()=>{st.pill=Math.floor(rr()*3);};
   const sort=b=>{if(!st||st.over||st.fz>0)return;if(st.map[st.pill]===b){st.n++;MG.snd("good");}else{st.fz=.5;st.miss++;st.say="처방전을 다시 보자";st.sayT=.8;MG.snd("click");}nextPill();};
   const g={id:"pill",title:"💊 알약 분류 (약대)",w:W,h:H,buttons:[["아침",()=>sort(0),true,true],["점심",()=>sort(1),true,true],["저녁",()=>sort(2),true,true],["다시",()=>g.start()]],
-   start(){st={clock:0,n:0,miss:0,fz:0,map:shuf([0,1,2]),changed:false,over:false,say:"",sayT:0,pill:0};nextPill();MG.tip("처방전을 보고 알약을 아침·점심·저녁 칸에(1·2·3 키). 중간에 처방이 바뀐다!");MG.sub(`최고 ${rec("pill").best}개`);},
+   start(){st={clock:0,n:0,miss:0,fz:0,map:shuf([0,1,2]),changed:false,over:false,say:"",sayT:0,pill:0};nextPill();MG.tip("처방전을 보고 알약을 아침, 점심, 저녁 칸에(1, 2, 3 키). 중간에 처방이 바뀐다!");MG.sub(`최고 ${rec("pill").best}개`);},
    key(k,d){if(d&&/^[123]$/.test(k)){sort(+k-1);return true;}return false;},
    step(dt){st.clock+=dt;st.fz-=dt;st.sayT-=dt;if(st.over)return;if(!st.changed&&st.clock>=12){st.changed=true;let m;do m=shuf([0,1,2]);while(m.join()===st.map.join());st.map=m;st.say="📋 처방 변경!";st.sayT=1.6;}
      if(st.clock>=DUR){const n=st.n-st.miss;done(st,"pill",Math.max(0,n),n>=30?"약사님: 내일부터 나와도 되겠어":n>=18?"복약 지도 완벽":"약통이 뒤죽박죽",{name:"알약 분류",xp:40,div:.6,unit:"개",good:n>=18,titles:[[n>=30,"복약 지도의 달인"]]});}},
-   draw(c){c.fillStyle="#f1f6fb";c.fillRect(0,0,W,H);head(c,W,"약학관 · 조제 실습",`${Math.max(0,Math.ceil(DUR-st.clock))}초 · ${st.n}개`,"#3b5bdb");
+   draw(c){c.fillStyle="#f1f6fb";c.fillRect(0,0,W,H);head(c,W,"약학관, 조제 실습",`${Math.max(0,Math.ceil(DUR-st.clock))}초, ${st.n}개`,"#3b5bdb");
      c.fillStyle="#fff";c.fillRect(12,50,W-24,80);c.strokeStyle="#adb5bd";c.strokeRect(12,50,W-24,80);c.fillStyle="#12222c";c.font="700 13px sans-serif";c.textAlign="left";c.fillText("처방전",22,70);
      PILLS.forEach((p,i)=>{c.fillStyle="#12222c";c.font="13px sans-serif";c.fillText(`${p[0]} → ${TIMES[st.map[i]]}`,22,92+i*15);});
      const p=PILLS[st.pill];c.fillStyle=p[1];c.strokeStyle="#868e96";c.lineWidth=2;if(p[2]==="cap"){c.beginPath();c.ellipse(W/2,210,44,22,0,0,7);c.fill();c.stroke();c.beginPath();c.moveTo(W/2,188);c.lineTo(W/2,232);c.stroke();}else{c.beginPath();c.arc(W/2,210,30,0,7);c.fill();c.stroke();c.beginPath();c.moveTo(W/2-18,210);c.lineTo(W/2+18,210);c.stroke();}
@@ -251,7 +251,7 @@ const LIST=[["spell","📝","맞춤법 지키미","인문대",["1","2","3","4","
 function boot(){X=window.RPGX;G=window.__g;MG=window.MiniGames;if(!X||!G||!MG||!MG.register||!MG.banner||!window.RPG||!window.RPG._){setTimeout(boot,240);return;}R=window.__rpg;
   const bb=X.bcard;X.bcard=(b,...a)=>{const r=bb?bb(b,...a):undefined;try{if(R.started){const ds=[b.dong,...(b.al||[])].filter(Boolean).map(String);
       for(const [id,ic,nm,dept,dongs,f] of LIST)if(dongs.some(d=>ds.includes(d)))G.act(`🎓 ${ic} ${nm} (${dept})`,()=>{G.exitBuilding&&G.exitBuilding();MG.open(f());});}}catch(e){console.warn("DeptGames bcard",e);}return r;};
-  for(const [id,ic,nm,dept,dongs] of LIST)MG.register({id,icon:ic,name:`${nm} · ${dept}`,where:`${dongs.slice(0,4).join("·")}${dongs.length>4?"…":""}동 건물 안`,best:()=>D[id]&&D[id].best?`최고 ${D[id].best}`:""});
+  for(const [id,ic,nm,dept,dongs] of LIST)MG.register({id,icon:ic,name:`${nm}, ${dept}`,where:`${dongs.slice(0,4).join(", ")}${dongs.length>4?"…":""}동 건물 안`,best:()=>D[id]&&D[id].best?`최고 ${D[id].best}`:""});
   try{X._more.TITLES.push(["dept5","학과 투어",()=>LIST.filter(l=>D[l[0]]&&D[l[0]].plays).length>=5,"학과 놀이 5가지"],["dept12","전과의 달인",()=>LIST.every(l=>D[l[0]]&&D[l[0]].plays),"학과 놀이 12가지 전부"]);}catch(_){}
   window.DeptGames={D,LIST,spellGame,mathGame,physicsGame,titrationGame,microGame,bugGame,stockGame,beatGame,circleGame,riceGame,stethoGame,pillGame};}
 boot();

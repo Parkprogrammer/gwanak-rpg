@@ -1,4 +1,4 @@
-"""roads.js 에 넣을 OSM 도로 태그 표를 만든다 (lanes·oneway·footway=sidewalk/crossing·service).
+"""roads.js 에 넣을 OSM 도로 태그 표를 만든다 (lanes, oneway, footway=sidewalk/crossing, service).
 campus.json 의 D.r 순서(index)에 맞춰 첫 점 좌표로 짝을 짓고, roads.js 의 /*TAGS*/"..."/*END*/ 사이를 바꾼다.
 사용: python3 tools/build_roads.py   (원본: project/data/osm/highways.geojson, © OpenStreetMap contributors ODbL)"""
 import json,math,re,os

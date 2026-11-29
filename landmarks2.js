@@ -1,14 +1,14 @@
-/* 관악 표지물·작은 랜드마크 2 (landmarks2.js) — 체육시설·랜드마크 스레드, 2026-11-29
-   landmarks.js(총장잔디·아크로·자하연…)에 없는 것만 더한다. 모두 코드 도형(외부 모델·힉스필드 0).
+/* 관악 표지물, 작은 랜드마크 2 (landmarks2.js) — 체육시설, 랜드마크 스레드, 2026-11-29
+   landmarks.js(총장잔디, 아크로, 자하연…)에 없는 것만 더한다. 모두 코드 도형(외부 모델, 힉스필드 0).
    1) 동 번호 표지석: 캠퍼스 안 번호 있는 건물마다 출입구 옆에 작은 화강석(번호는 campus.json 의 동 번호 = 서울대 캠퍼스맵 PDF).
       실제 표지석 모양을 본뜬 것은 아니고 '동 번호로 길 찾는 캠퍼스'를 보여 주는 게임 표현.
    2) 캠퍼스 안내도 3곳: OSM tourism=information(캠퍼스 안, 이름 없는 안내판) 자리. 지도 그림은 campus.json 으로 그리고 '현재 위치' 빨간 점을 판마다 따로 찍는다. E 로 보기.
-   3) 서울둘레길 이정표: OSM tourism=information name='서울둘레길'·'ST 11-xx / 사당역갈림길 …km / 관악산공원입구 …km'(이정표 번호와 거리 그대로).
+   3) 서울둘레길 이정표: OSM tourism=information name='서울둘레길', 'ST 11-xx / 사당역갈림길 …km / 관악산공원입구 …km'(이정표 번호와 거리 그대로).
       나무 기둥 + 주황 리본. 화살표 방향은 관악산공원 입구 쪽/반대쪽으로 잡은 대략값.
-   4) 시내버스 정류장 표지: OSM highway=bus_stop 의 route_ref(5511·5512·5513·5516·5518·관악02 등, 공개 노선 번호). 셔틀 쉼터(assets.js)가 8m 안에 있으면 세우지 않는다.
-   5) 낙성대 방면 후문: OSM 낙성대로가 캠퍼스 경계(relation 11917142)를 지나는 곳에 이름 돌·경비 초소·올려진 차단봉. 버스 정류장 이름 '서울대후문.연구공원'(OSM).
-   - 배치: 건물(G.buildingAt)·차도(Roads.isRoad)·기존 랜드마크(Landmarks.list 반경)·details.js 소품(ASSETS.spots)과 겹치지 않는 자리만.
-   - 성능: 표지석·번호는 InstancedMesh 2개(번호는 아틀라스 칸을 인스턴스 속성으로 고르는 셰이더 한 줄). 나머지는 400m 덩어리별 정적 메시 1 + 글씨 1, 250m 밖 숨김.
+   4) 시내버스 정류장 표지: OSM highway=bus_stop 의 route_ref(5511, 5512, 5513, 5516, 5518, 관악02 등, 공개 노선 번호). 셔틀 쉼터(assets.js)가 8m 안에 있으면 세우지 않는다.
+   5) 낙성대 방면 후문: OSM 낙성대로가 캠퍼스 경계(relation 11917142)를 지나는 곳에 이름 돌, 경비 초소, 올려진 차단봉. 버스 정류장 이름 '서울대후문.연구공원'(OSM).
+   - 배치: 건물(G.buildingAt), 차도(Roads.isRoad), 기존 랜드마크(Landmarks.list 반경), details.js 소품(ASSETS.spots)과 겹치지 않는 자리만.
+   - 성능: 표지석, 번호는 InstancedMesh 2개(번호는 아틀라스 칸을 인스턴스 속성으로 고르는 셰이더 한 줄). 나머지는 400m 덩어리별 정적 메시 1 + 글씨 1, 250m 밖 숨김.
      글씨 아틀라스 1024² 두 장(판 글씨 42칸), 안내도 512×320 한 장(가까이 갈 때 그림). ?lm2=0 이면 끔.
    API: window.Landmarks2 = { list(), stats, ready } */
 (function(){
@@ -135,16 +135,16 @@ const MT=[-428,-702];const ARROW=new T.ConeGeometry(0.13,0.2,3);ARROW.rotateX(Ma
       const arms=[[st[2],toMt],[st[1],toMt+Math.PI]];arms.forEach(([txt,ang],i)=>{const k=sign("arm:"+txt,txt,{bg:"#7a5a3a",fg:"#fff6df",ts:30});const yy=y+2.25-i*0.3,ax=x+Math.sin(ang)*0.55,az=z+Math.cos(ang)*0.55;
         const side=ang-Math.PI/2;parts.push(box("#7a5a3a",ax,yy,az,0.04,0.22,1.1,ang),part(ARROW,"#7a5a3a",x+Math.sin(ang)*1.2,yy,z+Math.cos(ang)*1.2,0,ang,0));
         addFace(c,k,1.05,0.13,ax,yy,az,side,0.025);addFace(c,k,1.05,0.13,ax,yy,az,side+Math.PI,0.025);});}
-    else{const k=sign("dl:"+p.n,p.n.replace(/ \/ /g," · "),{bg:"#f28c28",fg:"#3b2412",ts:30});parts.push(box("#f28c28",x,y+1.6,z,0.7,0.2,0.05,toMt));addFace(c,k,0.68,0.085,x,y+1.6,z,toMt,0.03);addFace(c,k,0.68,0.085,x,y+1.6,z,toMt+Math.PI,0.03);}
+    else{const k=sign("dl:"+p.n,p.n.replace(/ \/ /g,", "),{bg:"#f28c28",fg:"#3b2412",ts:30});parts.push(box("#f28c28",x,y+1.6,z,0.7,0.2,0.05,toMt));addFace(c,k,0.68,0.085,x,y+1.6,z,toMt,0.03);addFace(c,k,0.68,0.085,x,y+1.6,z,toMt+Math.PI,0.03);}
     c.parts.push(...parts);ITEMS.push({id:"dulle",name:"서울둘레길 이정표",x,z,src:"OSM tourism=information "+p.n});}}
 
 /* ═════════ 4) 시내버스 정류장 표지 (OSM route_ref) ═════════ */
-const BUS=[["유전공학연구소.반도체공동연구소",253.6,884.6,"5511·5513·5516"],["에너지자원신기술연구소",104.5,932.7,"5512·5516"],["유전공학연구소.반도체공동연구소",223.7,913.3,"5512·5516"],["신소재",-71.9,935.4,"5511·5512·5513·5516"],
- ["농생대",-142.1,543.8,"5512·5516"],["공대입구",-100.1,733.4,"5512·5516"],["공동기기원",312.4,754.3,"5512·5516"],["공대입구",-106.2,775.1,"5511·5513·5516"],["농생대",-164.4,525.5,"5511·5513·5516"],
- ["문화관입구",-136.9,68.8,"5512"],["자연대.행정관입구",-176.7,204.5,"5512·5516"],["서울대정문",-237.8,-398.1,"5511·5513·5516·5518"],["법대.사회대입구",-166.6,-135.6,"5512·5516·5518"],
- ["법대.사회대입구",-174.0,-81.3,"5511·5513·5516·5518"],["자연대.행정관입구",-186.7,187.4,"5516"],["서울대정문",-199.6,-370.2,"5512·5516·5518"],["경영대.행정대학원",8.6,-429.3,"5513·5516"],
- ["경영대.행정대학원",104.5,-450.5,"5513·5516"],["수의대입구.보건대학원앞",322.6,-456.5,"5513·5516"],["교수회관입구",379.9,668.7,"5511·5513·5516"],["국제대학원",374.6,-225.2,"5511·5513"],
- ["관악사삼거리",504.4,131.5,"관악02"],["국제대학원",334.9,-180.2,"5512"],["관악사삼거리",500.9,159.3,"5511·관악02"],["수의대입구.보건대학원앞",326.7,-434.3,"5513·5516"]];
+const BUS=[["유전공학연구소.반도체공동연구소",253.6,884.6,"5511, 5513, 5516"],["에너지자원신기술연구소",104.5,932.7,"5512, 5516"],["유전공학연구소.반도체공동연구소",223.7,913.3,"5512, 5516"],["신소재",-71.9,935.4,"5511, 5512, 5513, 5516"],
+ ["농생대",-142.1,543.8,"5512, 5516"],["공대입구",-100.1,733.4,"5512, 5516"],["공동기기원",312.4,754.3,"5512, 5516"],["공대입구",-106.2,775.1,"5511, 5513, 5516"],["농생대",-164.4,525.5,"5511, 5513, 5516"],
+ ["문화관입구",-136.9,68.8,"5512"],["자연대.행정관입구",-176.7,204.5,"5512, 5516"],["서울대정문",-237.8,-398.1,"5511, 5513, 5516, 5518"],["법대.사회대입구",-166.6,-135.6,"5512, 5516, 5518"],
+ ["법대.사회대입구",-174.0,-81.3,"5511, 5513, 5516, 5518"],["자연대.행정관입구",-186.7,187.4,"5516"],["서울대정문",-199.6,-370.2,"5512, 5516, 5518"],["경영대.행정대학원",8.6,-429.3,"5513, 5516"],
+ ["경영대.행정대학원",104.5,-450.5,"5513, 5516"],["수의대입구.보건대학원앞",322.6,-456.5,"5513, 5516"],["교수회관입구",379.9,668.7,"5511, 5513, 5516"],["국제대학원",374.6,-225.2,"5511, 5513"],
+ ["관악사삼거리",504.4,131.5,"관악02"],["국제대학원",334.9,-180.2,"5512"],["관악사삼거리",500.9,159.3,"5511, 관악02"],["수의대입구.보건대학원앞",326.7,-434.3,"5513, 5516"]];
 let busN=0;
 for(const [nm,bx,bz,routes] of BUS){if((G.STOPS||[]).some(s=>Math.hypot(s.c[0]-bx,s.c[1]-bz)<8))continue;
   let spot=null;for(const r of [0,1.5,3,4.5])for(let a=0;a<6.28&&!spot;a+=0.785){const x=bx+Math.cos(a)*r,z=bz+Math.sin(a)*r;if(clear(x,z,0.8,{lm:3,pad:0.3}))spot=[x,z];if(r===0)break;}
@@ -165,7 +165,7 @@ let backGate=null;
   const items=[];
   // 양쪽 이름 돌(가로 화강석) — 길을 바라보게
   for(const sd of [1,-1]){for(let off=half+2.2;off<half+7;off+=1.2){const x=hit.x+nx*sd*off,z=hit.z+nz*sd*off;if(!clear(x,z,1.6,{pad:0.5,lm:5}))continue;const y=gH(x,z),c=chunk(x,z),ry=Math.atan2(-nx*sd,-nz*sd);
-      const k=sign("backgate","서울대학교 후문",{bg:"#56524c",fg:"#f4efe4",ts:40,sub:"낙성대 방면 · 연구공원",ss:20});
+      const k=sign("backgate","서울대학교 후문",{bg:"#56524c",fg:"#f4efe4",ts:40,sub:"낙성대 방면, 연구공원",ss:20});
       c.parts.push(box("#8f897f",x,y+0.15,z,3.4,0.3,1.0,ry),box("#a39d92",x,y+0.75,z,3.0,1.0,0.7,ry),box("#8f897f",x,y+1.28,z,3.1,0.06,0.78,ry));
       addFace(c,k,2.6,0.32,x,y+0.8,z,ry,0.36);addFace(c,k,2.6,0.32,x,y+0.8,z,ry+Math.PI,0.36);use(x,z,1.8);items.push([x,z]);break;}}
   // 경비 초소 + 올린 차단봉 (한쪽)
@@ -173,21 +173,21 @@ let backGate=null;
       c.parts.push(box("#e7e3da",x,y+1.2,z,2.0,2.4,2.0,roadRy),box("#3d4c5a",x,y+1.55,z,2.04,0.8,1.6,roadRy),box("#b9b4aa",x,y+2.5,z,2.4,0.15,2.4,roadRy),box("#8f897f",x,y+0.05,z,2.3,0.1,2.3,roadRy));
       const px=hit.x+nx*sd*(half+0.6)+tx*7,pz=hit.z+nz*sd*(half+0.6)+tz*7,py=gH(px,pz);c.parts.push(box("#d0d4d8",px,py+0.5,pz,0.3,1.0,0.3,roadRy),box("#c0392b",px,py+2.4,pz,0.1,3.4,0.1,roadRy,0,0.12),box("#f4f4ef",px,py+1.9,pz,0.11,0.4,0.11,roadRy,0,0.12),box("#f4f4ef",px,py+2.9,pz,0.11,0.4,0.11,roadRy,0,0.12));
       use(x,z,1.5);done=true;}if(done)break;}
-  if(items.length){backGate={x:hit.x,z:hit.z};ITEMS.push({id:"backgate",name:"서울대학교 후문 (낙성대 방면)",x:Math.round(hit.x),z:Math.round(hit.z),src:"OSM 낙성대로 × 캠퍼스 경계 relation/11917142 · 정류장 이름 '서울대후문.연구공원'"});}}
+  if(items.length){backGate={x:hit.x,z:hit.z};ITEMS.push({id:"backgate",name:"서울대학교 후문 (낙성대 방면)",x:Math.round(hit.x),z:Math.round(hit.z),src:"OSM 낙성대로 × 캠퍼스 경계 relation/11917142, 정류장 이름 '서울대후문.연구공원'"});}}
 
 /* ───────── 덩어리 메시 ───────── */
 STEX.needsUpdate=true;
 for(const c of CH.values()){if(c.parts.length){const m=new T.Mesh(merge(c.parts),MAT);m.castShadow=true;m.receiveShadow=true;root.add(m);c.m=m;}
   if(c.faces.length){const g=merge(c.faces.map(f=>{f.computeVertexNormals();return f;}),true);const m=new T.Mesh(g,SMAT);root.add(m);c.f=m;}c.parts=c.faces=null;}
 
-/* ───────── 안내도 E: 가까운 건물·체육시설 ───────── */
+/* ───────── 안내도 E: 가까운 건물, 체육시설 ───────── */
 const dirName=(dx,dz)=>["북","북동","동","남동","남","남서","서","북서"][((Math.round(Math.atan2(dx,-dz)/(Math.PI/4))%8)+8)%8];
 function nearMap(){const p=G.P;if(!p||p.inside||p.riding)return null;for(const m of MAPS)if(Math.hypot(m.x-p.x,m.z-p.z)<3.2)return m;return null;}
 function openMap(m){const p=G.P;const nb=(G.NAMED||[]).map(b=>({b,d:Math.hypot(b.c[0]-p.x,b.c[1]-p.z)})).sort((a,b)=>a.d-b.d).slice(0,6);
   const sp=(window.Sports&&Sports.list)?Sports.list().map(s=>({s,d:Math.hypot(s.x-p.x,s.z-p.z)})).sort((a,b)=>a.d-b.d).slice(0,3):[];
   const E=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const html=`<p>빨간 점이 지금 서 있는 곳이에요. 서울대는 건물을 <b>동 번호</b>로 부르니, 출입구 옆 번호 돌을 보면 길 찾기가 쉬워요.</p><ul>${nb.map(o=>`<li>${E(o.b.label||o.b.name)} — ${dirName(o.b.c[0]-p.x,o.b.c[1]-p.z)}쪽 ${Math.round(o.d/10)*10}m</li>`).join("")}</ul>`+
-    (sp.length?`<p class="note">가까운 체육시설: ${sp.map(o=>`${E(o.s.name)} ${Math.round(o.d/10)*10}m`).join(" · ")}</p>`:"")+`<p class="note">안내판 자리: OpenStreetMap tourism=information</p>`;
+    (sp.length?`<p class="note">가까운 체육시설: ${sp.map(o=>`${E(o.s.name)} ${Math.round(o.d/10)*10}m`).join(", ")}</p>`:"")+`<p class="note">안내판 자리: OpenStreetMap tourism=information</p>`;
   try{G.cardOpen("🗺 캠퍼스 안내도","관악캠퍼스",html);G.act("닫기",()=>G.closeCard());}catch(e){G.toast("캠퍼스 안내도");}
   try{if(window.Balance&&Balance.grant)Balance.grant("prop","mapboard"+m.i,{xp:2,why:"안내도"});}catch(e){}}
 (function wire(){const WX=window.RPGX;if(!WX){setTimeout(wire,300);return;}const bi=WX.interact,bh=WX.hint;

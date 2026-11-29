@@ -1,13 +1,13 @@
-/* 관악 아이템·UI 아이콘 (icons.js) — 2026-11-29 에셋 스레드
-   - 손으로 그린 SVG 아이콘 약 90종. 모두 64×64, 진한 외곽선(#2b2633, 3px)·평면 색·아래 그림자로 통일.
-   - 외부 파일을 불러오지 않는다(이 파일 안에 그림이 다 있다). icons/*.svg 는 `node tools/icons/export.js`로 뽑은 사본(Figma·문서용).
+/* 관악 아이템, UI 아이콘 (icons.js) — 2026-11-29 에셋 스레드
+   - 손으로 그린 SVG 아이콘 약 90종. 모두 64×64, 진한 외곽선(#2b2633, 3px), 평면 색, 아래 그림자로 통일.
+   - 외부 파일을 불러오지 않는다(이 파일 안에 그림이 다 있다). icons/*.svg 는 `node tools/icons/export.js`로 뽑은 사본(Figma, 문서용).
    - API: window.Icons = {
        get(id,{size,title,cls}) → HTML 문자열 (<svg>…). 모르는 id면 이모지 <span> (없으면 ❔)
-       el(id,opt) → DOM 노드, url(id) → data:image/svg+xml (img·캔버스용), svg(id) → 순수 SVG 문자열(없으면 null)
+       el(id,opt) → DOM 노드, url(id) → data:image/svg+xml (img, 캔버스용), svg(id) → 순수 SVG 문자열(없으면 null)
        has(id), list() → id 배열, emoji(id), name(id), forName("아이스 아메리카노") → id (게임 아이템 이름으로 찾기)
-       decorate(root) → root 안 버튼의 <b>아이템 이름</b> 앞에 아이콘을 붙인다 (가방·상점·도감 카드에서 자동)
+       decorate(root) → root 안 버튼의 <b>아이템 이름</b> 앞에 아이콘을 붙인다 (가방, 상점, 도감 카드에서 자동)
      }
-   - 자동 장식: #cbody(가방·상점 카드)가 바뀌면 아이템 이름 앞에 아이콘을 붙인다. ?icons=0 이면 자동 장식만 끈다(API는 그대로).
+   - 자동 장식: #cbody(가방, 상점 카드)가 바뀌면 아이템 이름 앞에 아이콘을 붙인다. ?icons=0 이면 자동 장식만 끈다(API는 그대로).
    - 아이템 id 는 rpg-world.js ITEMS, rpg-life.js LIFE_ITEMS, rpg-story.js ITEMS_ADD, npc-mind.js GIFTS, rpg-deep.js MATS 와 같다.
      이름이 겹치는 것: ITEMS.choco(초코파이) / GIFTS choco(초코우유) → 선물 쪽은 'chocomilk'. 새 아이콘은 D 에 한 줄 + META 에 [이름, 이모지].
 */
@@ -22,9 +22,9 @@ const tray=(base,dark)=>`<rect x="5" y="15" width="54" height="38" rx="7" fill="
 const star5=(cx,cy,r,f,sw=2)=>{let p="";for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*0.45:r;p+=(i?"L":"M")+(cx+Math.cos(a)*rr).toFixed(1)+" "+(cy+Math.sin(a)*rr).toFixed(1);}return `<path d="${p}z" fill="${f}" stroke-width="${sw}"/>`;};
 const sleeves=(c)=>`<path d="M20 15L10 19 5 50h9l6-23z" fill="${c}"/><path d="M44 15l10 4 5 31h-9l-6-23z" fill="${c}"/>`;
 
-/* 그림 정의: id → 안쪽 SVG (외곽선·선끝은 바깥 <g>가 정한다) */
+/* 그림 정의: id → 안쪽 SVG (외곽선, 선끝은 바깥 <g>가 정한다) */
 const D={
-/* ── 먹을 것·마실 것 ── */
+/* ── 먹을 것, 마실 것 ── */
 americano:`<rect x="15" y="12" width="34" height="7" rx="3" fill="#f3efe6"/><path d="M18 19h28l-4 36H22z" fill="#e8f3f7"/><path d="M20.4 27h23.2l-2.4 25.5H22.8z" fill="#6b3f26" stroke="none"/><rect x="24" y="30" width="7" height="7" rx="1.5" fill="#fff" opacity=".55" stroke="none" transform="rotate(-12 27 33)"/><rect x="33" y="37" width="6" height="6" rx="1.5" fill="#fff" opacity=".45" stroke="none"/><path d="M18 19h28l-4 36H22z" fill="none"/><path d="M36 12l5-9" stroke="#5ec2b0" stroke-width="4"/>`,
 coffee:`<path d="M20 20h24l-3 35H23z" fill="#f3efe6"/><path d="M21.4 31h21.2l-1.2 12H22.6z" fill="#a8763e" stroke-width="2.5"/><rect x="17" y="14" width="30" height="7" rx="3" fill="#fff"/><path d="M27 3c-2 3 2 4 0 7M35 3c-2 3 2 4 0 7" stroke-width="2.5" fill="none" stroke="#9aa3ad"/>`,
 kimbap:`<path d="M32 8l23 41a5 5 0 0 1-4.4 7.4H13.4A5 5 0 0 1 9 49z" fill="#fbfaf5"/><path d="M23 56.4l3-19h12l3 19z" fill="#2b3a2e"/><circle cx="32" cy="28" r="5" fill="#e9776b" stroke-width="2.5"/><path d="M22 30l5-10" fill="none" opacity=".5" stroke="#fff" stroke-width="2.5"/>`,
@@ -46,7 +46,7 @@ ramen:`<path d="M20 18c3-4 5 4 8 0s5 4 8 0 5 4 8 0" fill="none" stroke="#ffd54a"
 fishbread:`<path d="M7 32c8-12 28-14 40-6l9-8v28l-9-8C35 46 15 44 7 32z" fill="#d99a4e"/><circle cx="16" cy="30" r="2.3" fill="${K}" stroke="none"/><path d="M25 27c2 2 2 7 0 9M32 26c2.2 2.5 2.2 8 0 11M39 27c2 2 2 7 0 9" fill="none" stroke-width="2"/><path d="M12 28c3-3 6-4 10-4" fill="none" stroke="#fff" opacity=".5"/>`,
 icecream:`<path d="M21 32h22L32 58z" fill="#d9a86a"/><path d="M25 37l9 10M30 34l9 9M39 37l-9 10M34 34l-9 9" stroke-width="1.6" fill="none"/><circle cx="32" cy="25" r="11" fill="#ffd6e0"/><circle cx="32" cy="13" r="7.5" fill="#b5e48c"/><path d="M26 22a6 6 0 0 1 4-4" fill="none" stroke="#fff" opacity=".8"/>`,
 churu:`<path d="M14 10h24l12 44H26z" fill="#ffd6a5" transform="rotate(-10 32 32)"/><path d="M14 10h24l2 7H16z" fill="#e9776b" stroke-width="2.5" transform="rotate(-10 32 32)"/><path d="M27 34c0-3 4-3 4 0 0-3 4-3 4 0 0 3-4 6-4 6s-4-3-4-6z" fill="#e9776b" stroke-width="1.8" transform="rotate(-10 32 32)"/><circle cx="25" cy="30" r="2" fill="#e9776b" stroke="none" transform="rotate(-10 32 32)"/><circle cx="30" cy="27.5" r="2" fill="#e9776b" stroke="none" transform="rotate(-10 32 32)"/><circle cx="36" cy="28" r="2" fill="#e9776b" stroke="none" transform="rotate(-10 32 32)"/>`,
-/* ── 공부·학교 ── */
+/* ── 공부, 학교 ── */
 textbook:`<rect x="13" y="9" width="38" height="46" rx="3" fill="#3b5b8a"/><path d="M13 46h38v9H16a3 3 0 0 1-3-3z" fill="#f3efe6"/><path d="M19 9v37" fill="none" stroke-width="2.5"/><rect x="24" y="16" width="21" height="11" rx="2" fill="#f3efe6" stroke-width="2.5"/><path d="M17 50h30" fill="none" stroke-width="1.5"/>`,
 oldbook:`<rect x="14" y="8" width="36" height="48" rx="2" fill="#c8a35a"/><rect x="35" y="13" width="9" height="27" fill="#f3efe6" stroke-width="2"/><path d="M14 16h6M14 27h6M14 38h6M14 48h6M20 8v48" fill="none" stroke-width="2"/><path d="M37.5 18h4M37.5 23h4M37.5 28h4" stroke-width="1.5"/>`,
 dex:`<rect x="9" y="9" width="36" height="46" rx="4" fill="#e9776b"/><path d="M15 9v46" stroke-width="2.5"/><rect x="20" y="16" width="20" height="13" rx="2" fill="#fff" stroke-width="2.5"/><circle cx="43" cy="40" r="9.5" fill="#cfe9f2"/><path d="M50 47l7 7" stroke-width="6"/><path d="M38 37a5 5 0 0 1 4-3" fill="none" stroke="#fff" stroke-width="2.5"/>`,
@@ -60,7 +60,7 @@ paper:`<path d="M15 6h24l10 10v42H15z" fill="#fff"/><path d="M39 6v10h10" fill="
 calendar:`<rect x="8" y="12" width="48" height="44" rx="5" fill="#fff"/><path d="M8 24v-7a5 5 0 0 1 5-5h38a5 5 0 0 1 5 5v7z" fill="#e9776b"/><path d="M20 7v9M44 7v9" stroke-width="3.5"/><path d="M16 32h6M29 32h6M42 32h6M16 41h6M29 41h6M16 50h6" stroke-width="3"/><circle cx="45" cy="44" r="5" fill="#5ec2b0" stroke-width="2"/>`,
 laptop:`<rect x="12" y="12" width="40" height="28" rx="3" fill="#5d6b75"/><rect x="16" y="16" width="32" height="20" rx="1" fill="#9ad1ff" stroke-width="2"/><path d="M5 46h54l-4 7H9z" fill="#b8bcc4"/><path d="M27 49h10" stroke-width="2"/>`,
 phone:`<rect x="18" y="5" width="28" height="54" rx="6" fill="#2b2633"/><rect x="21.5" y="11" width="21" height="40" rx="2" fill="#5ec2b0" stroke="none"/><path d="M28 55h8" stroke="#fff" stroke-width="2"/><path d="M25 18h14M25 24h10" stroke="#fff" stroke-width="2.5" opacity=".8"/>`,
-/* ── 입을 것·장비 ── */
+/* ── 입을 것, 장비 ── */
 jacket:`${sleeves("#f3efe6")}<path d="M20 15h24v41H20z" fill="#7a1f2a"/><path d="M26 13q6 7 12 0" fill="none"/><path d="M32 19v37" fill="none" stroke-width="2"/><path d="M20.5 51h23" stroke="#f3efe6" stroke-width="3"/><path d="M6.5 45h8M49.5 45h8" stroke="#7a1f2a" stroke-width="3"/><text x="26" y="30" font-family="Georgia,serif" font-weight="700" font-size="11" text-anchor="middle" fill="#f3efe6" stroke="none">S</text>`,
 varsity:`${sleeves("#f3efe6")}<path d="M20 15h24v41H20z" fill="#1f3a6b"/><path d="M26 13q6 7 12 0" fill="none"/><path d="M32 19v37" fill="none" stroke-width="2"/><path d="M20.5 51h23" stroke="#f3efe6" stroke-width="3"/><path d="M6.5 45h8M49.5 45h8" stroke="#1f3a6b" stroke-width="3"/><text x="26" y="30" font-family="Georgia,serif" font-weight="700" font-size="11" text-anchor="middle" fill="#f3efe6" stroke="none">S</text>`,
 hoodie:`${sleeves("#8fb3d9")}<path d="M19 17h26v39H19z" fill="#8fb3d9"/><path d="M22 18c0-11 20-11 20 0" fill="#7aa0c8"/><path d="M25 42h14l-2 8H27z" fill="none" stroke-width="2.5"/><path d="M29 20v9M35 20v9" stroke-width="2"/>`,
@@ -72,7 +72,7 @@ cap:`<path d="M18 34c0-14 6-20 14-20s14 6 14 20z" fill="#f0e2b6"/><path d="M7 40
 glasses:`<circle cx="19" cy="34" r="11" fill="#cfe9f2"/><circle cx="45" cy="34" r="11" fill="#cfe9f2"/><path d="M30 33c1.5-2.5 2.5-2.5 4 0M8 32l-4-7M56 32l4-7" fill="none"/><path d="M14 30l5-4M40 30l5-4" stroke="#fff" stroke-width="2.5" fill="none"/><path d="M12 39h14M38 39h14" stroke="#9ad1ff" stroke-width="2" opacity=".8"/>`,
 umbrella:`<path d="M32 8V4"/><path d="M6 32C6 18 18 8 32 8s26 10 26 24c-4-3-9-3-13 0-4-3-9-3-13 0-4-3-9-3-13 0-4-3-9-3-13 0z" fill="#e9776b"/><path d="M32 8c-6 6-8 15-6.5 24M32 8c6 6 8 15 6.5 24" fill="none" stroke-width="2"/><path d="M32 32v18a5 5 0 0 1-10 0" fill="none" stroke-width="3.5"/><path d="M14 22a20 20 0 0 1 8-8" fill="none" stroke="#fff" opacity=".6"/>`,
 tumbler:`<rect x="20" y="15" width="24" height="41" rx="5" fill="#5ec2b0"/><rect x="18" y="8" width="28" height="9" rx="3" fill="${K}"/><path d="M21 34h22" stroke="#fff" stroke-width="3"/><path d="M25 20v26" fill="none" opacity=".5" stroke="#fff" stroke-width="2.5"/>`,
-/* ── 장신구·기념품 ── */
+/* ── 장신구, 기념품 ── */
 sha_key:`<circle cx="18" cy="13" r="7" fill="none" stroke-width="3.5"/><path d="M22 18l4 6" fill="none"/><path d="M12 55l17-28 17 28h-7l-10-17-10 17z" fill="#b9bec4"/><rect x="47" y="27" width="6" height="28" fill="#b9bec4"/><path d="M44 31h12" stroke-width="2.5"/>`,
 ducky:`<path d="M45 7C25 13 16 31 18 50l4 2C34 40 47 26 45 7z" fill="#f3efe6"/><path d="M45 7c-5 2-9 4-12 7 5 1 9 0 12-2z" fill="#2e7d32" stroke-width="2"/><path d="M13 58l8-10C28 36 36 24 42 13" fill="none" stroke-width="2.5"/>`,
 starmap:`<rect x="10" y="14" width="44" height="36" fill="#1d2a4a"/><rect x="5" y="10" width="9" height="44" rx="4.5" fill="#c8a35a"/><rect x="50" y="10" width="9" height="44" rx="4.5" fill="#c8a35a"/><path d="M20 24l8 6 8-5 7 11" stroke="#ffd54a" stroke-width="1.5" fill="none"/>${star5(20,24,3,"#ffd54a",1)}${star5(28,30,2.5,"#ffd54a",1)}${star5(36,25,3,"#ffd54a",1)}${star5(43,36,3.5,"#ffd54a",1)}<circle cx="24" cy="42" r="1.2" fill="#fff" stroke="none"/><circle cx="46" cy="20" r="1.2" fill="#fff" stroke="none"/>`,
@@ -91,7 +91,7 @@ fur:`<path d="M18 46c-8 0-10-10-4-13-2-8 6-13 12-9 3-7 15-7 17 1 7-2 12 6 8 11 5
 oscillo:`<rect x="7" y="14" width="50" height="36" rx="4" fill="#5d6b75"/><rect x="12" y="19" width="29" height="23" rx="2" fill="#173b2a" stroke-width="2.5"/><path d="M14 31c3-8 5 8 8 0s5 8 8 0 5 8 9 0" stroke="#7dff9a" stroke-width="2" fill="none"/><circle cx="49" cy="25" r="3.6" fill="#f0b33a" stroke-width="2"/><circle cx="49" cy="37" r="3.6" fill="#e9776b" stroke-width="2"/><path d="M14 54h8M42 54h8" stroke-width="3"/>`,
 sealbox:`<path d="M29 30l22 18M43 42l-4 5M49 46l-4 5" stroke-width="8" fill="none"/><path d="M29 30l22 18M43 42l-4 5M49 46l-4 5" stroke="#f0b33a" stroke-width="3.5" fill="none"/><circle cx="20" cy="24" r="11" fill="#f0b33a"/><circle cx="20" cy="24" r="4" fill="#fff" stroke-width="2.5"/>`,
 oldmap:`<path d="M8 14l14-4 20 4 14-4v40l-14 4-20-4-14 4z" fill="#ecd9a4"/><path d="M22 10v40M42 14v40" stroke-width="2" fill="none"/><path d="M12 44c6-8 14-2 20-10s10-10 13-13" stroke="#d62839" stroke-width="2.5" stroke-dasharray="3 4" fill="none"/><path d="M43 14l7 7M50 14l-7 7" stroke="#d62839" stroke-width="3"/><path d="M26 26l4-7 4 7z" fill="#5a8f4e" stroke-width="1.5"/>`,
-/* ── 선물·재료 ── */
+/* ── 선물, 재료 ── */
 plant:`<path d="M20 38h24l-3 18H23z" fill="#b5653a"/><path d="M18 36h28v5H18z" fill="#c97a4a"/><path d="M32 36V20" stroke-width="3"/><path d="M32 26c-10 0-14-6-14-12 8 0 14 4 14 12zM32 22c0-8 6-14 15-14 0 8-6 14-15 14z" fill="#5a8f4e" stroke-width="2.5"/>`,
 letter:`<rect x="7" y="16" width="50" height="34" rx="3" fill="#fff6e8"/><path d="M7 19l25 18 25-18" fill="none"/><path d="M32 33c-3-4-8-1-6 3l6 5 6-5c2-4-3-7-6-3z" fill="#e9776b" stroke-width="2"/>`,
 gift:`<rect x="9" y="26" width="46" height="30" rx="3" fill="#5ec2b0"/><rect x="6" y="18" width="52" height="10" rx="3" fill="#7ad6c6"/><path d="M28 18v38h8V18z" fill="#e9776b" stroke-width="2.5"/><path d="M32 18c-6-10-16-8-13-2 2 3 8 2 13 2zm0 0c6-10 16-8 13-2-2 3-8 2-13 2z" fill="#e9776b" stroke-width="2.5"/>`,
@@ -142,7 +142,7 @@ const META={americano:["아이스 아메리카노","🧋"],coffee:["커피","☕
  plant:["작은 화분","🪴"],letter:["손편지","💌"],gift:["선물","🎁"],bean:["커피콩","🫘"],wire:["전선 조각","🔌"],yarn:["실뭉치","🧶"],herb:["관악산 약초","🌿"],chip:["고장 난 칩","💾"],
  coin:["코인","🪙"],money:["관악페이","💵"],bag:["가방","🎒"],shop:["상점","🏪"],quest:["의뢰","❗"],board:["의뢰 게시판","📌"],bundle:["꾸러미","🧺"],star:["별","⭐"],heart:["하트","❤️"],xp:["경험치","✨"],trophy:["트로피","🏆"],medal:["메달","🏅"],map:["지도","🗺️"],stamp:["스탬프","💮"],camera:["카메라","📷"],quiz:["관악 상식","🧠"],bus:["셔틀버스","🚌"],bike:["자전거","🚲"],
  cat:["고양이","🐈"],pigeon:["비둘기","🐦"],magpie:["까치","🐦‍⬛"],bluemagpie:["물까치","🐦"],squirrel:["청설모","🐿️"],carp:["자하연 잉어","🐟"],robocarp:["잉어 Mk.II","🤖"],gorani:["관악산 고라니","🦌"],duck:["자하연 오리","🦆"],booth:["축제 부스","🎪"],banner:["현수막","🎌"]};
-// 게임 안 다른 이름 → id (선물 목록·재료처럼 이름이 다른 것)
+// 게임 안 다른 이름 → id (선물 목록, 재료처럼 이름이 다른 것)
 const ALIAS={"커피":"coffee","초코우유":"chocomilk","떡볶이":"tteok","고양이 간식":"churu","형광펜 세트":"pen","작은 화분":"plant","에너지바":"bar","손편지":"letter","과제 종이":"paper","커피콩":"bean","전선 조각":"wire","실뭉치":"yarn","관악산 약초":"herb","고양이 털":"fur","고장 난 칩":"chip"};
 
 const wrap=(inner,attrs)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"${attrs||""}>${SH}<g stroke="${K}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${inner}</g></svg>`;
@@ -168,7 +168,7 @@ const I=window.Icons={
 };
 // 스타일: 글자 줄에 맞춰 살짝 내림
 try{const st=document.createElement("style");st.textContent=".gw-ic{display:inline-block;vertical-align:-5px;margin-right:4px;flex:none}button>.gw-ic{vertical-align:-6px}";document.head.appendChild(st);}catch(e){}
-// 가방·상점 카드 자동 장식
+// 가방, 상점 카드 자동 장식
 const AUTO=!/[?&]icons=0/.test(location.search);
 function hook(){const cb=document.getElementById("cbody");if(!cb){setTimeout(hook,500);return;}
   let q=false;const run=()=>{q=false;try{I.decorate(cb);}catch(e){}};

@@ -1,4 +1,5 @@
 # 서울대 시뮬레이션 (관악 RPG)
+- **글 규칙(사용자 결정 2026-11-29)**: 사람이 읽는 모든 글에 가운뎃점 `·` 금지(쉼표나 띄어쓰기로). AI 티 나는 글버릇 피하기. 예외는 4·19 같은 역사 사건 표기와 실제 자료 파일. 정리 스크립트 `tools/nodot.py`. 자세한 건 CLAUDE.md
 - Game: prototype3d/ (three.js). Goal: realistic SNU campus + fun RPG (play as student/professor/staff/hiker), feels like touring SNU.
 - User wants: proceed without asking approvals; many parallel agents; use MCP tools (Meshy, Figma etc.); proactively add ideas and popular web/Steam game mechanics; keep improving continuously; endless fun content, level-up/titles, SNU fun facts from the web.
 - Testing: minimal for now (smoke check), thorough only at the final stage (user, 11/29).

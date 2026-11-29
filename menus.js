@@ -1,7 +1,7 @@
 /* 관악 오픈월드 게임 메뉴 (menus.js)
-   시작 화면 · 일시정지 · 게임 메뉴(캐릭터, 가방·장비, 스킬, 퀘스트, 업적, 동료, 제작, 저장) · 멀티 로비.
+   시작 화면, 일시정지, 게임 메뉴(캐릭터, 가방, 장비, 스킬, 퀘스트, 업적, 동료, 제작, 저장), 멀티 로비.
    화면만 담당한다. 데이터와 규칙은 RPG 스레드 파일이 가진 것을 읽고 부른다:
-     RPGSave(저장 슬롯), RPGX._deep(스킬·동료·제작), RPG._(역할·레벨·특성), RPGX._(능력치·아이템·장착), RPGX._more(칭호), __rpgs(이야기), Tour(여행 업적), Multi(멀티).
+     RPGSave(저장 슬롯), RPGX._deep(스킬, 동료, 제작), RPG._(역할, 레벨, 특성), RPGX._(능력치, 아이템, 장착), RPGX._more(칭호), __rpgs(이야기), Tour(여행 업적), Multi(멀티).
    없는 API는 있는 것으로 대신 그리고, 그것도 없으면 빈 화면 안내를 보인다.
    단축키: Tab 게임 메뉴, I 가방, K 스킬, Q 퀘스트, Esc(열린 창 없을 때) 일시정지.
    외부 API: window.GameMenu = {open(tab), close(), pause(), resume(), title(), tabs} */
@@ -18,14 +18,14 @@ const toast=t=>{try{G.toast(t);}catch(_){}};
 
 const TABS=[
  {id:"char",n:"캐릭터",k:"C",c:"#f0b33a"},
- {id:"bag",n:"가방·장비",k:"I",c:"#e7ae73"},
+ {id:"bag",n:"가방, 장비",k:"I",c:"#e7ae73"},
  {id:"skills",n:"스킬",k:"K",c:"#5ec2b0"},
  {id:"quests",n:"퀘스트",k:"Q",c:"#7f9cff"},
- {id:"journey",n:"여정",k:"",c:"#e9776b"},// 학기 여정·이야기·졸업 앨범·기록 (core-loop.js가 render.journey를 채운다)
- {id:"ach",n:"업적·칭호",k:"",c:"#ffd36b"},
+ {id:"journey",n:"여정",k:"",c:"#e9776b"},// 학기 여정, 이야기, 졸업 앨범, 기록 (core-loop.js가 render.journey를 채운다)
+ {id:"ach",n:"업적, 칭호",k:"",c:"#ffd36b"},
  {id:"party",n:"동료",k:"",c:"#ff8fc4"},
  {id:"craft",n:"제작",k:"",c:"#c9a06b"},
- {id:"save",n:"저장·불러오기",k:"",c:"#a7b3bd"},
+ {id:"save",n:"저장, 불러오기",k:"",c:"#a7b3bd"},
  {id:"lobby",n:"함께하기",k:"",c:"#6fd69a"},
 ];
 
@@ -56,7 +56,7 @@ function showTitle(){if(titleEl)return;speedBefore=(G.speed!=null?G.speed:1)||1;
       <button type="button" class="gm-big" data-a="lobby">함께하기 <small>친구와 같은 캠퍼스</small></button>
       <button type="button" class="gm-big" data-a="settings">설정</button>
     </nav>
-    <p class="foot">지도 © OpenStreetMap 기여자 · 강좌 2026-1 수강편람 · 등장인물은 모두 가상 인물입니다</p>`;
+    <p class="foot">지도 © OpenStreetMap 기여자, 강좌 2026-1 수강편람, 등장인물은 모두 가상 인물입니다</p>`;
   document.body.appendChild(titleEl);
   titleEl.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{try{window.__audio&&__audio.unlock();}catch(_){}snd("click");titleAct(b.dataset.a);});
   setTimeout(()=>{const f=titleEl&&titleEl.querySelector(".gm-big");f&&f.focus();},50);}
@@ -80,7 +80,7 @@ function pause(){if(pauseEl||titleEl)return;pauseSpeed=G.speed||1;try{G.setSpeed
   pauseEl.innerHTML=`<div class="box"><h2>일시정지</h2><div class="when">${E(G.dateOf?G.dateOf(G.dayIdx()):"")} ${fmt(G.t)}</div><nav>
     <button type="button" class="gm-big" data-a="resume">계속하기</button>
     <button type="button" class="gm-big" data-a="char">게임 메뉴 <small>Tab</small></button>
-    <button type="button" class="gm-big" data-a="save">저장·불러오기</button>
+    <button type="button" class="gm-big" data-a="save">저장, 불러오기</button>
     <button type="button" class="gm-big" data-a="map">캠퍼스 지도 <small>M</small></button>
     <button type="button" class="gm-big" data-a="settings">설정</button>
     <button type="button" class="gm-big" data-a="title">시작 화면으로</button></nav></div>`;
@@ -128,17 +128,17 @@ const R={
      stats+=`<div class="gm-stat"><span class="lab">${SN[k]}</span><span class="track" title="기본 ${base}, 장비 +${eq}"><i style="width:${100*base/mx}%"></i><i class="eq" style="width:${100*eq/mx}%"></i></span><span class="v">${tot}</span></div>`;}}
    const perks=a&&r?[...r.perks].map(id=>a.PERKS[id]).filter(Boolean):[];
    body.innerHTML=`<div class="gm-id" style="--rc:${ro?ro.color:"#e9776b"}"><div class="gm-avatar" aria-hidden="true">${ro?ro.icon:"🙂"}</div><div><div class="nm">${E(ro?ro.name:"아직 역할 없음")}${title?` <span style="font-size:14px;color:var(--amber)">「${E(title)}」</span>`:""}</div>
-       <div class="meta">${r?`Lv ${r.lv} · 다음 레벨까지 ${Math.max(0,need-r.xp)} XP`:"새로 시작에서 역할을 고르세요"}${P.major?` · ${E(P.major)}`:""}</div>${r?`<div class="gm-xp" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>`:""}</div></div>
+       <div class="meta">${r?`Lv ${r.lv}, 다음 레벨까지 ${Math.max(0,need-r.xp)} XP`:"새로 시작에서 역할을 고르세요"}${P.major?`, ${E(P.major)}`:""}</div>${r?`<div class="gm-xp" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>`:""}</div></div>
      <div class="gm-grid2"><div class="gm-sec"><h3>능력치</h3>${stats||`<p class="gm-empty">능력치는 역할을 고르면 생겨요.</p>`}<p class="note">초록은 기본, 노랑은 장비로 오른 값입니다.</p></div>
        <div class="gm-sec"><h3>생활</h3><dl class="gm-kv"><dt>체력</dt><dd>${Math.round(P.st)}/100</dd><dt>학점</dt><dd>${P.gpa.toFixed(2)}</dd><dt>인맥</dt><dd>${P.rep}</dd><dt>관악페이</dt><dd>${P.pay.toLocaleString()}원</dd>
-         <dt>도감</dt><dd>건물 ${P.dexB.size} · 고양이 ${P.dexC.size} · 학식 ${P.dexF.size}</dd><dt>배지</dt><dd>${P.badges.size}개</dd><dt>날짜</dt><dd>${E(G.dateOf?G.dateOf(G.dayIdx()):"")} ${fmt(G.t)}</dd></dl></div></div>
+         <dt>도감</dt><dd>건물 ${P.dexB.size}, 고양이 ${P.dexC.size}, 학식 ${P.dexF.size}</dd><dt>배지</dt><dd>${P.badges.size}개</dd><dt>날짜</dt><dd>${E(G.dateOf?G.dateOf(G.dayIdx()):"")} ${fmt(G.t)}</dd></dl></div></div>
      <div class="gm-sec"><h3>특성</h3>${perks.length?`<div class="gm-tree">${perks.map(p=>`<div class="gm-perk own"><div class="n">${E(p.n)}</div><div class="d">${E(p.d)}</div></div>`).join("")}</div>`:`<p class="gm-empty">레벨이 오르면 특성을 고를 수 있어요.</p>`}</div>`;
    if(window.Custom){const b=document.createElement("button");b.type="button";b.className="cz-open";b.textContent="👕 꾸미기 (V)";b.style.marginLeft="auto";b.onclick=()=>{try{window.GameMenu.close();}catch(e){}Custom.open();};const id=body.querySelector(".gm-id");if(id)id.appendChild(b);}},
  bag(body){const x=X();if(!x||!x.W){body.innerHTML=`<p class="gm-empty">가방은 역할을 고른 뒤에 생겨요.</p>`;return;}
    const W=x.W,I=x.ITEMS;sub(`가방 ${W.bag.length}칸`);
    const doll=document.createElement("div");doll.className="gm-doll";
    for(const s of ["head","body","feet","acc"]){const id=W.eq[s],it=id&&I[id];const b=document.createElement("button");b.type="button";b.className="gm-slot"+(it?" full":"");
-     b.innerHTML=`<span class="k">${SLOTN[s]}</span><span class="n">${it?E(it.n):"비어 있음"}</span>${it?`<span class="d">${E(it.d||"")} · 눌러서 빼기</span>`:""}`;
+     b.innerHTML=`<span class="k">${SLOTN[s]}</span><span class="n">${it?E(it.n):"비어 있음"}</span>${it?`<span class="d">${E(it.d||"")}, 눌러서 빼기</span>`:""}`;
      b.onclick=()=>{if(!it)return;delete W.eq[s];W.bag.push(id);snd("click");toast(it.n+" 뺌");rerender();};doll.appendChild(b);}
    const sec1=document.createElement("div");sec1.className="gm-sec";sec1.innerHTML="<h3>장비</h3>";sec1.appendChild(doll);
    const sec2=document.createElement("div");sec2.className="gm-sec";sec2.innerHTML="<h3>가방</h3>";
@@ -160,13 +160,13 @@ const R={
        for(const s of list){if(s.tier!==lastTier){lastTier=s.tier;const t=document.createElement("div");t.className="gm-tier";t.textContent=`${s.tier||1}단계`;tree.appendChild(t);}
          const rank=own[s.id]||0,max=s.max||1,can=d.canLearn?d.canLearn(s.id):false;const el=document.createElement("div");el.className="gm-perk"+(rank?" own":"")+(!rank&&!can?" lock":"");
          const reqs=(s.req||[]).filter(r=>!own[r]).map(r=>((d.SKILLS||SK).find(z=>z.id===r)||{}).n||r);
-         el.innerHTML=`<div class="n">${E(s.n)} <span class="note">${rank}/${max}${s.kind==="active"?" · 사용 기술":""}</span></div><div class="d">${E(s.d||"")}</div>${reqs.length?`<div class="req">먼저: ${E(reqs.join(", "))}</div>`:""}`;
+         el.innerHTML=`<div class="n">${E(s.n)} <span class="note">${rank}/${max}${s.kind==="active"?", 사용 기술":""}</span></div><div class="d">${E(s.d||"")}</div>${reqs.length?`<div class="req">먼저: ${E(reqs.join(", "))}</div>`:""}`;
          if(can&&rank<max){const b=btn(`배우기 (${s.cost||1}P)`,()=>{try{d.learn(s.id);snd("good");toast(s.n+" 배움");}catch(e){console.warn(e);}rerender();},true);b.style.marginTop="6px";el.appendChild(b);}
          tree.appendChild(el);}
        sec.appendChild(tree);body.appendChild(sec);}return;}
    // 대신: 지금의 특성 목록
    if(!a||!a.PERKS){body.innerHTML=`<p class="gm-empty">스킬은 역할을 고른 뒤에 열려요.</p>`;return;}
-   const own=a.R.perks;sub(`특성 ${own.size}개 · 레벨이 오를 때마다 하나씩 고릅니다`);
+   const own=a.R.perks;sub(`특성 ${own.size}개, 레벨이 오를 때마다 하나씩 고릅니다`);
    const tree=document.createElement("div");tree.className="gm-tree";
    const ids=Object.keys(a.PERKS).sort((p,q)=>((a.PERKS[p].tier||1)-(a.PERKS[q].tier||1)));let lastT=null;
    for(const id of ids){const p=a.PERKS[id],t=p.tier||1;if(t!==lastT){lastT=t;const h=document.createElement("div");h.className="gm-tier";h.textContent=`${t}단계`;tree.appendChild(h);}
@@ -175,8 +175,8 @@ const R={
    body.appendChild(tree);},
  quests(body){const P=G.P,a=A();const rows=[];
    const q=(done,t,src,pg,go)=>rows.push({done,t,src,pg,go});
-   for(const c of P.classes||[])q(c.st==="done"||c.st==="late",`${fmt(c.h*60)} ${c.name}`,`오늘 수업 · ${c.room||(c.b&&c.b.label)||""}${c.st==="miss"?" · 결석":c.st==="late"?" · 지각":""}`,null,c.b);
-   for(const x of P.quests||[]){const tg=x.target&&x.target.c?x.target:null;q(!!x.done,x.title,x.from&&x.from.name?`부탁 · ${x.from.name}`:"퀘스트",null,tg);}
+   for(const c of P.classes||[])q(c.st==="done"||c.st==="late",`${fmt(c.h*60)} ${c.name}`,`오늘 수업, ${c.room||(c.b&&c.b.label)||""}${c.st==="miss"?", 결석":c.st==="late"?", 지각":""}`,null,c.b);
+   for(const x of P.quests||[]){const tg=x.target&&x.target.c?x.target:null;q(!!x.done,x.title,x.from&&x.from.name?`부탁, ${x.from.name}`:"퀘스트",null,tg);}
    if(a&&a.R&&a.ROLES[a.R.role]){const r=a.R;for(const [k,l,n] of a.ROLES[r.role].goals){const v=a.goalVal?a.goalVal(k):(r.cnt&&r.cnt[k])!=null?r.cnt[k]:k==="friends"?G.npcs.filter(m=>m.met).length:0;q(v>=n,l,"이번 주 목표",[Math.min(v,n),n]);}}
    const st=window.__rpgs;if(st&&st.story)q(false,`이야기 ${st.step+1}단계`,"역할 이야기");
    sub(`${rows.filter(r=>!r.done).length}개 진행 중`);
@@ -190,7 +190,7 @@ const R={
    if(m&&m.TITLES){const have=m.M&&m.M.titles;for(const t of m.TITLES)out.push({got:!!(have&&have.has(t[0])),n:t[1],d:t[3]||""});}
    if(st&&st.titles)for(const t of st.titles)if(!out.some(o=>o.n===t))out.push({got:true,n:t,d:"특별 칭호"});
    for(const b of P.badges||[])out.push({got:true,n:b,d:"업적 배지"});
-   const T=window.Tour;if(T&&T.achList){try{for(const a of T.achList())out.push({got:a[2]>=a[3],n:a[0],d:`${a[1]} · ${Math.min(a[2],a[3]).toLocaleString()}/${a[3].toLocaleString()}`});}catch(_){}}
+   const T=window.Tour;if(T&&T.achList){try{for(const a of T.achList())out.push({got:a[2]>=a[3],n:a[0],d:`${a[1]}, ${Math.min(a[2],a[3]).toLocaleString()}/${a[3].toLocaleString()}`});}catch(_){}}
    const got=out.filter(o=>o.got).length;sub(`${got}/${out.length} 달성`);
    if(!out.length){body.innerHTML=`<p class="gm-empty">아직 업적이 없어요.</p>`;return;}
    out.sort((p,q)=>q.got-p.got);
@@ -207,7 +207,7 @@ const R={
    const g=document.createElement("div");g.className="gm-bag";
    for(const r of list){const needs=Object.entries(r.need||r.in||{});const ok=needs.every(([k,n])=>(mats[k]||0)>=n);const out=r.out||r.id;const nm=r.n||(I[out]&&I[out].n)||out;
      const el=document.createElement("div");el.className="gm-item";el.style.cursor="default";
-     el.innerHTML=`<span class="n">${E(nm)}</span><span class="d">${needs.map(([k,n])=>`${E((MN[k]&&MN[k].n)||k)} ${mats[k]||0}/${n}`).join(" · ")}</span>`;
+     el.innerHTML=`<span class="n">${E(nm)}</span><span class="d">${needs.map(([k,n])=>`${E((MN[k]&&MN[k].n)||k)} ${mats[k]||0}/${n}`).join(", ")}</span>`;
      const b=btn(ok?"만들기":"재료 부족",()=>{try{d.craft(r.id);snd("good");toast(nm+" 만듦");}catch(e){console.warn(e);}rerender();},ok);b.disabled=!ok;b.style.marginTop="6px";el.appendChild(b);g.appendChild(el);}
    body.appendChild(g);},
  save(body){const S=SAVE();const list=document.createElement("div");list.className="gm-slots";
@@ -216,7 +216,7 @@ const R={
    const names={auto:"자동"};
    for(const sl of (S&&S.slots)||["auto","1","2","3"]){const info=slots.find(x=>x&&String(x.slot)===String(sl))||null;
      const el=document.createElement("div");el.className="gm-save"+(sl==="auto"?" auto":"");
-     el.innerHTML=`<div class="no">${names[sl]||sl}</div><div><div class="t">${info&&info.role?E(roleName(info.role))+" · Lv "+(info.lv||1)+(info.title?" 「"+E(info.title)+"」":""):"비어 있음"}</div><div class="m">${info&&info.savedAt?E(new Date(info.savedAt).toLocaleString("ko-KR",{month:"long",day:"numeric",hour:"2-digit",minute:"2-digit"}))+(info.day!=null?` · 게임 ${info.day+1}일째`:""):sl==="auto"?"20초마다, 그리고 창을 닫을 때 저장돼요":"여기에 저장할 수 있어요"}</div></div><div class="acts"></div>`;
+     el.innerHTML=`<div class="no">${names[sl]||sl}</div><div><div class="t">${info&&info.role?E(roleName(info.role))+", Lv "+(info.lv||1)+(info.title?" 「"+E(info.title)+"」":""):"비어 있음"}</div><div class="m">${info&&info.savedAt?E(new Date(info.savedAt).toLocaleString("ko-KR",{month:"long",day:"numeric",hour:"2-digit",minute:"2-digit"}))+(info.day!=null?`, 게임 ${info.day+1}일째`:""):sl==="auto"?"20초마다, 그리고 창을 닫을 때 저장돼요":"여기에 저장할 수 있어요"}</div></div><div class="acts"></div>`;
      const acts=el.querySelector(".acts");
      if(sl!=="auto")acts.appendChild(btn(info&&info.role?"덮어쓰기":"저장",()=>{doSave(sl);rerender();},!info||!info.role));
      if(info&&info.role)acts.appendChild(btn("불러오기",()=>{doLoad(sl);},sl==="auto"));
@@ -233,7 +233,7 @@ const R={
    const nm=(()=>{try{return localStorage.getItem("gwanak.nick")||"";}catch(_){return "";}})();
    body.innerHTML=`<div class="gm-lobby"><div class="gm-sec"><h3>내 이름표</h3>
        <div class="gm-field"><label for="gm-nick">다른 사람에게 보일 이름 (실명 대신 별명)</label><input id="gm-nick" maxlength="12" value="${E(nm)}" placeholder="예: 301동 지박령"></div>
-       <h3>방 만들기·들어가기</h3><div class="gm-field"><label for="gm-code">방 코드</label><input id="gm-code" maxlength="8" placeholder="친구에게 받은 코드" autocomplete="off"></div>
+       <h3>방 만들기, 들어가기</h3><div class="gm-field"><label for="gm-code">방 코드</label><input id="gm-code" maxlength="8" placeholder="친구에게 받은 코드" autocomplete="off"></div>
        <div class="btns" id="gm-lb"></div><p class="note" id="gm-lnote"></p></div>
      <div class="gm-sec"><h3>열린 방</h3><div id="gm-rooms"></div></div></div>`;
    body.querySelectorAll("input").forEach(i=>{i.addEventListener("keydown",e=>e.stopPropagation());i.addEventListener("keyup",e=>e.stopPropagation());});
@@ -244,13 +244,13 @@ const R={
    lb.append(btn("방 만들기",async()=>{try{const c=await M.create($("gm-nick").value.trim());toast("방 코드 "+c);rerender();}catch(e){toast("방을 만들지 못했어요");}},true),
      btn("들어가기",async()=>{const c=$("gm-code").value.trim();if(!c){toast("방 코드를 넣어 주세요");return;}try{await M.join(c,$("gm-nick").value.trim());toast("들어갔어요");rerender();}catch(e){toast("그 방을 찾지 못했어요");}}));
    if(M.room)lb.append(btn("나가기",()=>{M.leave();rerender();}));
-   note.textContent=M.room?`지금 방: ${M.room} · ${(M.players?M.players():[]).length}명`:"";
+   note.textContent=M.room?`지금 방: ${M.room}, ${(M.players?M.players():[]).length}명`:"";
    Promise.resolve(M.rooms?M.rooms():[]).then(L=>{rooms.innerHTML=L&&L.length?"":`<p class="gm-empty">열린 방이 없어요. 방을 만들어 친구에게 코드를 보내 보세요.</p>`;
-     for(const r of L||[]){const el=document.createElement("div");el.className="gm-room";el.innerHTML=`<div><div class="n">${E(r.name||r.code)}</div><div class="m">${r.n||0}명 · 코드 ${E(r.code)}</div></div>`;el.appendChild(btn("들어가기",async()=>{try{await M.join(r.code,$("gm-nick").value.trim());rerender();}catch(_){toast("들어가지 못했어요");}}));rooms.appendChild(el);}}).catch(()=>{});},
+     for(const r of L||[]){const el=document.createElement("div");el.className="gm-room";el.innerHTML=`<div><div class="n">${E(r.name||r.code)}</div><div class="m">${r.n||0}명, 코드 ${E(r.code)}</div></div>`;el.appendChild(btn("들어가기",async()=>{try{await M.join(r.code,$("gm-nick").value.trim());rerender();}catch(_){toast("들어가지 못했어요");}}));rooms.appendChild(el);}}).catch(()=>{});},
 };
-/* 함께하기(관악 월드 __net): 공지, 접속 상태, 공동 이벤트, 채널, 사람들(차단·신고). API는 있을 때만 쓴다:
+/* 함께하기(관악 월드 __net): 공지, 접속 상태, 공동 이벤트, 채널, 사람들(차단, 신고). API는 있을 때만 쓴다:
    __net.channels()→[{ch,n,cap}], channel()→번호, switchChannel(n), block(id,on), blocked(id)→bool, report(id,why,m) why=abuse|spam|name|cheat|privacy|etc, notice()→{m,until,at}|null
-   players() 항목의 ch·sameCh. (net.js 로비·근처 패널에도 같은 기능이 있고, 여기서는 한눈에 보여 주는 역할) */
+   players() 항목의 ch, sameCh. (net.js 로비, 근처 패널에도 같은 기능이 있고, 여기서는 한눈에 보여 주는 역할) */
 const RN={student:"학부생",grad:"대학원생",prof:"교수",staff:"교직원",hiker:"등산객",driver:"셔틀 기사",cat:"고양이",cook:"식당 조리사"};
 const blockedLocal=new Set();
 const fn=(N,k)=>N&&typeof N[k]==="function";
@@ -258,51 +258,51 @@ function isBlocked(N,id){try{if(fn(N,"blocked")){const b=N.blocked(id);if(typeof
 const leftMin=u=>u?Math.max(0,Math.ceil((u-Date.now())/60000)):0;
 function lobbyNet(body,N){let L=[];try{L=N.players()||[];}catch(_){}const st=(()=>{try{return N.status();}catch(_){return "off";}})();let me=null;try{me=N.me&&N.me();}catch(_){}
   const on=L.filter(p=>p.online),off=L.filter(p=>!p.online);sub(st==="online"?`지금 ${on.length+(me?1:0)}명 접속`:st==="off"?"혼자 하기 중":"연결 중");
-  const SN={online:"접속 중",guest:"둘러보는 중(입학 전)",connecting:"연결 중…",retry:"다시 연결하는 중…",off:"서버 없음 · 혼자 하기"};
+  const SN={online:"접속 중",guest:"둘러보는 중(입학 전)",connecting:"연결 중…",retry:"다시 연결하는 중…",off:"서버 없음, 혼자 하기"};
   let nt=null;try{nt=fn(N,"notice")?N.notice():null;}catch(_){}if(nt&&nt.m&&(!nt.until||nt.until>Date.now()))body.insertAdjacentHTML("beforeend",`<div class="gm-notice" role="status"><b>📢 운영 공지</b> ${E(nt.m)}</div>`);
   const wrap=document.createElement("div");wrap.className="gm-lobby";body.appendChild(wrap);
   const colA=document.createElement("div"),colB=document.createElement("div");wrap.append(colA,colB);
   /* 내 상태 */
-  const s1=document.createElement("div");s1.className="gm-sec";s1.innerHTML=`<h3>관악 월드</h3><p class="gm-net-st"><span class="dot ${st==="online"?"on":""}"></span>${E(SN[st]||st)}${me?` · <b>${E(me.name)}</b> ${E(me.sid||"")}`:""}</p>
+  const s1=document.createElement("div");s1.className="gm-sec";s1.innerHTML=`<h3>관악 월드</h3><p class="gm-net-st"><span class="dot ${st==="online"?"on":""}"></span>${E(SN[st]||st)}${me?`, <b>${E(me.name)}</b> ${E(me.sid||"")}`:""}</p>
     <p class="note">같은 캠퍼스에 들어온 학생들이 실시간으로 보이고, 나가 있는 캐릭터도 자기 일정대로 캠퍼스를 오갑니다. 이름표는 실명 대신 별명으로 정해 주세요.</p><div class="btns" id="gm-lb"></div>`;colA.appendChild(s1);
-  s1.querySelector("#gm-lb").append(btn(me?"학생증 · 저장 · 비밀번호":"입학하기 · 학번으로 불러오기",()=>{close();try{N.openLobby();}catch(_){}},true));
+  s1.querySelector("#gm-lb").append(btn(me?"학생증, 저장, 비밀번호":"입학하기, 학번으로 불러오기",()=>{close();try{N.openLobby();}catch(_){}},true));
   /* 공동 이벤트 */
   let B=null,M=null;try{B=N.boss;M=N.meetup;}catch(_){}
   const s2=document.createElement("div");s2.className="gm-sec";s2.innerHTML=`<h3>공동 이벤트</h3>`;colA.appendChild(s2);
-  const evs=[];if(B&&B.hp>0)evs.push({k:"boss",t:`⚔️ ${B.name||"공동 보스"}`,m:`${B.spot} · 체력 ${B.hp}/${B.max}${B.until?` · ${leftMin(B.until)}분 남음`:""}`,pct:B.max?100*B.hp/B.max:0});
-  if(M&&!M.done)evs.push({k:"meet",t:"⚡ 번개 모임",m:`${M.spot}${M.until?` · ${leftMin(M.until)}분 남음`:""} · 모인 인원만큼 보상`});
+  const evs=[];if(B&&B.hp>0)evs.push({k:"boss",t:`⚔️ ${B.name||"공동 보스"}`,m:`${B.spot}, 체력 ${B.hp}/${B.max}${B.until?`, ${leftMin(B.until)}분 남음`:""}`,pct:B.max?100*B.hp/B.max:0});
+  if(M&&!M.done)evs.push({k:"meet",t:"⚡ 번개 모임",m:`${M.spot}${M.until?`, ${leftMin(M.until)}분 남음`:""}, 모인 인원만큼 보상`});
   if(evs.length)for(const e of evs){const el=document.createElement("div");el.className="gm-room gm-ev "+e.k;el.innerHTML=`<div><div class="n">${E(e.t)}</div><div class="m">${E(e.m)}</div>${e.pct!=null?`<div class="gm-evbar"><i style="width:${e.pct}%"></i></div>`:""}</div>`;
     if(window.__ui&&__ui.showEvent)el.appendChild(btn("지도에서 보기",()=>{close();__ui.showEvent(e.k);}));s2.appendChild(el);}
-  else s2.insertAdjacentHTML("beforeend",`<p class="note">한국 시간 매시 <b>:20·:50</b>에 공동 보스가 나타나고(다 같이 <kbd>F</kbd>로 공격), <b>:00·:30</b>에는 번개 모임이 열려요(10분 안에 장소에 모이면 인원수만큼 보상). 열리면 큰 지도(<kbd>M</kbd>)에 ⚔️·⚡로 표시됩니다.</p>`);
+  else s2.insertAdjacentHTML("beforeend",`<p class="note">한국 시간 매시 <b>:20, :50</b>에 공동 보스가 나타나고(다 같이 <kbd>F</kbd>로 공격), <b>:00, :30</b>에는 번개 모임이 열려요(10분 안에 장소에 모이면 인원수만큼 보상). 열리면 큰 지도(<kbd>M</kbd>)에 ⚔️, ⚡로 표시됩니다.</p>`);
   /* 채널: 새 API가 있을 때만 */
   if(fn(N,"channels")){const s3=document.createElement("div");s3.className="gm-sec";s3.innerHTML=`<h3>채널</h3><p class="note">사람이 많으면 캠퍼스를 여러 채널로 나눠요. 같은 채널 사람끼리 보이고 채팅합니다.</p><div class="gm-chans"></div>`;colA.appendChild(s3);
     const box=s3.querySelector(".gm-chans");let cur=null;try{cur=fn(N,"channel")?N.channel():null;}catch(_){}
     Promise.resolve((()=>{try{return N.channels();}catch(_){return [];}})()).then(CH=>{CH=Array.isArray(CH)?CH:[];if(!CH.length){box.innerHTML=`<p class="gm-empty" style="padding:6px 0">채널 정보를 받는 중이에요.</p>`;return;}
       for(const c of [...CH].sort((a,b)=>a.ch-b.ch)){const mine=String(c.ch)===String(cur);const b=document.createElement("button");b.type="button";b.className="gm-chan"+(mine?" on":"");const cap=c.cap||c.max||40,full=(c.n||0)>=cap;
-        b.innerHTML=`<b>${E(c.ch)}</b><span>${E(c.n||0)}/${E(cap)}명${full&&!mine?" · 가득":""}</span><i style="width:${Math.min(100,(c.n||0)/cap*100)}%"></i>`;b.disabled=mine||(full&&!mine)||!fn(N,"switchChannel");b.title=mine?"지금 채널":`${c.ch}번 채널로 옮기기`;
+        b.innerHTML=`<b>${E(c.ch)}</b><span>${E(c.n||0)}/${E(cap)}명${full&&!mine?", 가득":""}</span><i style="width:${Math.min(100,(c.n||0)/cap*100)}%"></i>`;b.disabled=mine||(full&&!mine)||!fn(N,"switchChannel");b.title=mine?"지금 채널":`${c.ch}번 채널로 옮기기`;
         b.onclick=()=>{try{N.switchChannel(c.ch);snd("click");toast(`${c.ch}번 채널로 옮겨요`);setTimeout(rerender,1200);}catch(e){toast("채널을 옮기지 못했어요");}};box.appendChild(b);}}).catch(()=>{});}
   /* 사람들 */
   const s4=document.createElement("div");s4.className="gm-sec";colB.appendChild(s4);
   const canB=fn(N,"block"),canR=fn(N,"report");
-  s4.innerHTML=`<h3>사람들 <span class="note">접속 ${on.length} · 부재중 ${off.length}</span></h3><div id="gm-rooms"></div>`;
+  s4.innerHTML=`<h3>사람들 <span class="note">접속 ${on.length}, 부재중 ${off.length}</span></h3><div id="gm-rooms"></div>`;
   const rooms=s4.querySelector("#gm-rooms");
   const list=[...on.filter(p=>p.sameCh!==false),...on.filter(p=>p.sameCh===false),...off.slice(0,30)];
   if(!list.length)rooms.innerHTML=`<p class="gm-empty">아직 아무도 없어요. 친구에게 링크를 보내 보세요.</p>`;
   for(const p of list){const el=document.createElement("div");el.className="gm-room gm-person"+(p.online?"":" off");const bl=isBlocked(N,p.id);
-    el.innerHTML=`<span class="dot ${p.online?"on":""}" aria-hidden="true"></span><div style="min-width:0"><div class="n">${E(p.name||"이름 없음")}${bl?` <span class="note">· 차단함</span>`:""}${p.online&&p.sameCh===false&&p.ch!=null?` <span class="gm-chtag">${E(p.ch)}채널</span>`:""}</div><div class="m">${E([p.roleName||RN[p.role]||"",p.lv?"Lv "+p.lv:"",p.title||""].filter(Boolean).join(" · "))}${p.online?"":` · ${E(p.what||"부재중")}`}</div></div>`;
+    el.innerHTML=`<span class="dot ${p.online?"on":""}" aria-hidden="true"></span><div style="min-width:0"><div class="n">${E(p.name||"이름 없음")}${bl?` <span class="note">, 차단함</span>`:""}${p.online&&p.sameCh===false&&p.ch!=null?` <span class="gm-chtag">${E(p.ch)}채널</span>`:""}</div><div class="m">${E([p.roleName||RN[p.role]||"",p.lv?"Lv "+p.lv:"",p.title||""].filter(Boolean).join(", "))}${p.online?"":`, ${E(p.what||"부재중")}`}</div></div>`;
     const acts=document.createElement("div");acts.className="acts";
     if(p.x!=null&&window.__ui)acts.appendChild(btn("지도",()=>{close();if(__ui.focusAt)__ui.focusAt(p.x,p.z,1.2);else __ui.openMap();}));
-    if(canB)acts.appendChild(btn(bl?"차단 풀기":"차단",()=>{try{N.block(p.id,!bl);bl?blockedLocal.delete(p.id):blockedLocal.add(p.id);toast(bl?`${p.name}님 차단을 풀었어요`:`${p.name}님을 차단했어요. 채팅·이모트·쪽지가 보이지 않아요`);}catch(_){toast("차단하지 못했어요");}rerender();}));
+    if(canB)acts.appendChild(btn(bl?"차단 풀기":"차단",()=>{try{N.block(p.id,!bl);bl?blockedLocal.delete(p.id):blockedLocal.add(p.id);toast(bl?`${p.name}님 차단을 풀었어요`:`${p.name}님을 차단했어요. 채팅, 이모트, 쪽지가 보이지 않아요`);}catch(_){toast("차단하지 못했어요");}rerender();}));
     if(canR)acts.appendChild(btn("신고",()=>reportForm(el,N,p)));
     el.appendChild(acts);rooms.appendChild(el);}
   if(off.length>30)rooms.insertAdjacentHTML("beforeend",`<p class="note">부재중 ${off.length-30}명 더 있어요.</p>`);
-  /* 안전: 차단·신고 안내(새 API가 있을 때만) */
+  /* 안전: 차단, 신고 안내(새 API가 있을 때만) */
   if(canB||canR){const s5=document.createElement("div");s5.className="gm-sec gm-safe";s5.innerHTML=`<h3>안전하게 함께하기</h3><ul>
-    ${canB?"<li><b>차단</b>하면 그 사람의 채팅·이모트·쪽지가 나에게 보이지 않아요. 언제든 풀 수 있어요.</li>":""}
-    ${canR?"<li><b>신고</b>는 운영자에게 전달돼요. 욕설, 도배, 실명·개인정보 노출, 괴롭힘을 알려 주세요.</li>":""}
-    <li>진짜 학번·전화번호·비밀번호는 채팅에 쓰지 마세요. 게임 학번은 가짜예요.</li></ul>`;colB.appendChild(s5);}}
+    ${canB?"<li><b>차단</b>하면 그 사람의 채팅, 이모트, 쪽지가 나에게 보이지 않아요. 언제든 풀 수 있어요.</li>":""}
+    ${canR?"<li><b>신고</b>는 운영자에게 전달돼요. 욕설, 도배, 실명, 개인정보 노출, 괴롭힘을 알려 주세요.</li>":""}
+    <li>진짜 학번, 전화번호, 비밀번호는 채팅에 쓰지 마세요. 게임 학번은 가짜예요.</li></ul>`;colB.appendChild(s5);}}
 function reportForm(el,N,p){if(el.querySelector(".gm-report"))return;const f=document.createElement("div");f.className="gm-report";
-  const WHY=[["abuse","욕설·괴롭힘"],["spam","도배·광고"],["name","부적절한 이름"],["privacy","실명·개인정보"],["cheat","부정 행위"],["etc","기타"]];
+  const WHY=[["abuse","욕설, 괴롭힘"],["spam","도배, 광고"],["name","부적절한 이름"],["privacy","실명, 개인정보"],["cheat","부정 행위"],["etc","기타"]];
   f.innerHTML=`<div class="note">${E(p.name)}님을 신고하는 이유</div><div class="gm-whys">${WHY.map(([k,w])=>`<button type="button" data-w="${k}">${E(w)}</button>`).join("")}</div><input class="gm-rpm" maxlength="80" placeholder="덧붙일 말 (선택, 80자)">`;
   const rpm=f.querySelector(".gm-rpm");rpm.addEventListener("keydown",e=>e.stopPropagation());rpm.addEventListener("keyup",e=>e.stopPropagation());
   f.querySelectorAll("[data-w]").forEach(b=>b.onclick=e=>{e.stopPropagation();try{N.report(p.id,b.dataset.w,rpm.value.trim());toast("신고했어요. 운영자가 확인할게요");}catch(_){toast("신고하지 못했어요");}f.remove();});

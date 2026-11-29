@@ -1,14 +1,14 @@
 /* 관악 탐험 (explore.js, window.Explore). rpg-goals.js 다음에 로드한다.
-   걸어 다닐 이유를 만드는 층. tour.js(명소 스탬프·코스·사진), legends.js(전설·이스터에그), rpg-story(반짝이 보물)와 겹치지 않는 것만 넣었다.
-   - 안개 지도: 캠퍼스를 60m 칸으로 나눠 밟은 칸이 밝아진다. 구역 8곳마다 탐험률, 구역·전체 보상.
+   걸어 다닐 이유를 만드는 층. tour.js(명소 스탬프, 코스, 사진), legends.js(전설, 이스터에그), rpg-story(반짝이 보물)와 겹치지 않는 것만 넣었다.
+   - 안개 지도: 캠퍼스를 60m 칸으로 나눠 밟은 칸이 밝아진다. 구역 8곳마다 탐험률, 구역, 전체 보상.
    - 전망 포인트 6곳: 길 위에서 가장 높은 자리들. 오르면 둘레 260m의 안개가 한꺼번에 걷히고, 돌탑 쌓기를 할 수 있다.
    - 시간의 조각 14개: 캠퍼스 역사 한 줄이 적힌 조각이 관련 장소 근처에 묻혀 있다. 가까이 가면 탐지기 신호가 세진다(방향은 안 알려 준다).
    - 해태 물길: 작은 해태 석상 6개. 찾은 석상끼리는 물길을 타고 바로 오간다(이 게임의 빠른 이동). 실제 시설이 아니라 설화 속 해태를 빌린 장치다.
    - 보물 쪽지: 하루 한 장. 동 번호 셈 문제를 풀어 건물 세 곳을 찾아가면 보물이 나온다. 화살표는 없다(힌트를 쓰면 보상 절반).
    - 놀이: 전망 포인트의 돌탑 쌓기(박자 맞추기), 버들골 네잎클로버 찾기.
    - 탐험 등급 7단계와 칭호.
-   역사 문장은 프로젝트 소스북과 전설 팩에서 출처를 확인한 사실만 다시 썼다(1975 종합화, 1977 정문·2006 채색, 1993 합격자 발표, 1998 오작교 사진,
-   2003 농생대 이전, 2004·2024 야구부, 2011 저류조, 2015 천원의 아침, 2021 수영장 철거, 2022 잔디광장, 2025 종합화 50주년, 2026 개교 80주년).
+   역사 문장은 프로젝트 소스북과 전설 팩에서 출처를 확인한 사실만 다시 썼다(1975 종합화, 1977 정문, 2006 채색, 1993 합격자 발표, 1998 오작교 사진,
+   2003 농생대 이전, 2004, 2024 야구부, 2011 저류조, 2015 천원의 아침, 2021 수영장 철거, 2022 잔디광장, 2025 종합화 50주년, 2026 개교 80주년).
    진행은 localStorage "gwanak-explore-v1"에 남아 판을 넘어 이어진다(서버 저장에도 함께 실린다). */
 (function(){
 "use strict";
@@ -43,8 +43,8 @@ const cellOf=(x,z)=>[Math.floor((x-X0)/CELL),Math.floor((z-Z0)/CELL)];
 function buildGrid(){let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const n of G.NODES){if(n[0]<x0)x0=n[0];if(n[0]>x1)x1=n[0];if(n[1]<z0)z0=n[1];if(n[1]>z1)z1=n[1];}
   X0=Math.floor(x0/CELL)*CELL;Z0=Math.floor(z0/CELL)*CELL;NX=Math.ceil((x1-X0)/CELL)+1;NZ=Math.ceil((z1-Z0)/CELL)+1;
   const mt=G.poiBy(/^관악산$/);
-  ZONES=[["정문·샤로수길 쪽",[G.GATE[0],G.GATE[1]]],["중앙도서관·자하연",door(G.LIB)],["행정관·잔디광장",door(G.ADMIN)],["버들골",G.BUDLE?cen(G.BUDLE.p):null],
-    ["공대 언덕",dong("301")||door(G.LABS[0])],["관악사",door(G.DORMS[0])],["관악산 입구",mt?[mt.c[0],mt.c[1]]:null],["농생대·서쪽 능선",dong("200")]].filter(z=>z[1]);
+  ZONES=[["정문, 샤로수길 쪽",[G.GATE[0],G.GATE[1]]],["중앙도서관, 자하연",door(G.LIB)],["행정관, 잔디광장",door(G.ADMIN)],["버들골",G.BUDLE?cen(G.BUDLE.p):null],
+    ["공대 언덕",dong("301")||door(G.LABS[0])],["관악사",door(G.DORMS[0])],["관악산 입구",mt?[mt.c[0],mt.c[1]]:null],["농생대, 서쪽 능선",dong("200")]].filter(z=>z[1]);
   ZONES.push(["캠퍼스 바깥 길",null]);zoneTot=ZONES.map(()=>0);reach=new Map();
   for(const n of G.NODES){const [ix,iz]=cellOf(n[0],n[1]);const k=ck(ix,iz);if(reach.has(k))continue;const cx=X0+(ix+.5)*CELL,cz=Z0+(iz+.5)*CELL;let best=ZONES.length-1,bd=520;
     for(let i=0;i<ZONES.length-1;i++){const d=Math.hypot(cx-ZONES[i][1][0],cz-ZONES[i][1][1]);if(d<bd){bd=d;best=i;}}reach.set(k,best);zoneTot[best]++;}
@@ -57,7 +57,7 @@ const totalPct=()=>{const g=zoneGot();let a=0,b=0;for(let i=0;i<ZONES.length-1;i
 function reveal(x,z,rad){let add=0;const r=Math.ceil(rad/CELL);const [ix,iz]=cellOf(x,z);for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){const k=ck(ix+a,iz+b);if(!reach.has(k)||cellSet.has(k))continue;
     if(Math.hypot(a,b)*CELL<=rad+1){cellSet.add(k);add++;}}return add;}
 function fogRewards(){const got=zoneGot();ZONES.forEach((z,i)=>{if(!zoneTot[i])return;const p=100*got[i]/zoneTot[i];for(const th of [50,100]){const id=i+":"+th;if(p>=th&&!S.zoneDone.includes(id)){S.zoneDone.push(id);const m=th===100?8000:3000;pay(m);xp(th===100?60:25,"탐험");
-      G.toast(`🗺️ ${z[0]} 탐험 ${th}% · +${m.toLocaleString()}원`);if(th===100)G.post("관악당봇",`누군가 '${z[0]}'의 길을 전부 밟았습니다`);}}});
+      G.toast(`🗺️ ${z[0]} 탐험 ${th}%, +${m.toLocaleString()}원`);if(th===100)G.post("관악당봇",`누군가 '${z[0]}'의 길을 전부 밟았습니다`);}}});
   const tp=totalPct();for(const th of [25,50,75,100])if(tp>=th&&!S.totalDone.includes(th)){S.totalDone.push(th);pay(th*200);xp(th,"탐험");G.toast(`🧭 관악 전체 탐험 ${th}% 달성! +${(th*200).toLocaleString()}원`);if(th===100)title("걸어 다니는 지도");}}
 
 /* ───────── 전망 포인트 ───────── */
@@ -70,7 +70,7 @@ function buildVista(){const c=G.JAHA?cen(G.JAHA.p):[0,0];const ns=G.NODES.map(n=
 /* ───────── 시간의 조각 ───────── */
 const FRAG=[
  ["1975","버들골 숲 가장자리",()=>G.BUDLE?cen(G.BUDLE.p):null,"1975년, 흩어져 있던 단과대들이 관악으로 모였다. 그 전에 이 땅은 골프장이었다. 숲에서 녹슨 골프공이 나오는 이유다."],
- ["1977","정문 근처",()=>[G.GATE[0],G.GATE[1]],"1977년에 세운 정문은 '샤'가 아니라 ㄱ·ㅅ·ㄷ이다. 처음엔 황토색이었고, 개교 60주년이던 2006년에 은회색으로 칠하고 불을 달았다."],
+ ["1977","정문 근처",()=>[G.GATE[0],G.GATE[1]],"1977년에 세운 정문은 '샤'가 아니라 ㄱ, ㅅ, ㄷ이다. 처음엔 황토색이었고, 개교 60주년이던 2006년에 은회색으로 칠하고 불을 달았다."],
  ["1993","대운동장 둘레",()=>area("대운동장"),"1993년에 전화 통지로 바뀌기 전까지, 합격자 명단은 대운동장 게시판에 붙었다. 그 앞이 웃고 우는 자리였다."],
  ["1998","자하연 물가",()=>G.JAHA?cen(G.JAHA.p):null,"1998년 사진에는 자하연을 건너는 오작교가 찍혀 있다. 지금은 없다. 2026년 예술주간에 학생들이 실뭉치로 그 자리에 다리를 다시 이었다."],
  ["2003","농생대 근처",()=>dong("200"),"2003년 가을, 수원에 있던 농업생명과학대학이 관악으로 옮겨 왔다. 캠퍼스 서쪽 능선의 큰 건물이 그때 생겼다."],
@@ -110,10 +110,10 @@ function checkRank(){const r=rankIdx();if(r>S.rank){S.rank=r;G.toast(`🧭 탐�
 
 /* ───────── 발견 ───────── */
 function onVista(v){S.vista.push(v.id);const n=reveal(v.c[0],v.c[1],260);xp(40,"전망");save();const left=FR.filter(f=>!S.frag.includes(f.id)&&dist(f.c,v.c)<320).length,hl=HA.filter(h=>!S.hae.includes(h.id)&&dist(h.c,v.c)<320).length;
-  G.cardOpen("🚩 전망 포인트",`${v.name} · 해발 ${v.alt}m · ${S.vista.length}/${VISTA.length}`,`<p>숨을 고르고 둘러본다. 발아래 길들이 한눈에 들어온다.</p><p class="note">안개 ${n}칸이 걷혔다.${left?` 이 근처에 시간의 조각 ${left}개.`:""}${hl?` 해태 석상 ${hl}개.`:""}</p>`);
+  G.cardOpen("🚩 전망 포인트",`${v.name}, 해발 ${v.alt}m, ${S.vista.length}/${VISTA.length}`,`<p>숨을 고르고 둘러본다. 발아래 길들이 한눈에 들어온다.</p><p class="note">안개 ${n}칸이 걷혔다.${left?` 이 근처에 시간의 조각 ${left}개.`:""}${hl?` 해태 석상 ${hl}개.`:""}</p>`);
   G.act("돌탑 쌓기",()=>tower(),true);G.act("탐험 수첩",book);G.act("닫기",G.closeCard);if(S.vista.length===VISTA.length)title("능선의 눈");checkRank();}
 function onFrag(f){S.frag.push(f.id);xp(35,"시간의 조각");pay(2000);save();
-  G.cardOpen("🕰️ 시간의 조각",`${f.y} · ${S.frag.length}/${FR.length}`,`<p>흙을 털어 내니 작은 금속판이 나온다. 글씨가 새겨져 있다.</p><p style="border-left:3px solid var(--amber);padding-left:10px">${E(f.txt)}</p><p class="note">+2,000원 · 탐험 수첩의 '관악 연대기'에 실렸다.</p>`);
+  G.cardOpen("🕰️ 시간의 조각",`${f.y}, ${S.frag.length}/${FR.length}`,`<p>흙을 털어 내니 작은 금속판이 나온다. 글씨가 새겨져 있다.</p><p style="border-left:3px solid var(--amber);padding-left:10px">${E(f.txt)}</p><p class="note">+2,000원, 탐험 수첩의 '관악 연대기'에 실렸다.</p>`);
   G.act("확인",G.closeCard,true);G.act("관악 연대기",chronicle);if(S.frag.length===FR.length){title("관악 연대기 작가");G.post("관악당봇","누군가 관악 연대기를 완성했습니다");}checkRank();}
 function onHae(h){const first=!S.hae.includes(h.id);if(first){S.hae.push(h.id);xp(30,"해태");save();checkRank();}
   const known=HA.filter(x=>S.hae.includes(x.id)&&x.id!==h.id);
@@ -130,13 +130,13 @@ function newHunt(){const pool=G.NAMED.filter(b=>b.dong&&/^\d+$/.test(b.dong)&&b.
   S.hunt={day:G.dayIdx(),steps,i:0,hint:false,clues:steps.map(i=>clue(G.B[i]))};S.huntDay=G.dayIdx();save();return S.hunt;}
 function huntCard(){const h=S.hunt;if(!h)return;const b=G.B[h.steps[h.i]];
   G.cardOpen("📜 보물 쪽지",`${h.i+1}/3번째 줄`,`<p>풍수 할아버지의 글씨다.</p><p style="border-left:3px solid var(--amber);padding-left:10px">"${E(h.clues[h.i])}"</p><p class="note">관악의 건물은 번호로 불린다. 큰 지도(M)에서 번호를 찾아보자. 화살표는 없다.${h.hint?" (힌트를 써서 보상은 절반)":""}</p>`);
-  G.act("찾으러 간다",G.closeCard,true);if(!h.hint)G.act("힌트: 답 보기 (보상 절반)",()=>{h.hint=true;save();G.toast(`답은 ${b.dong}동 · ${b.label}`);huntCard();});else $("cbody").insertAdjacentHTML("beforeend",`<p>답: <b>${E(b.dong)}동 · ${E(b.label)}</b></p>`);
+  G.act("찾으러 간다",G.closeCard,true);if(!h.hint)G.act("힌트: 답 보기 (보상 절반)",()=>{h.hint=true;save();G.toast(`답은 ${b.dong}동, ${b.label}`);huntCard();});else $("cbody").insertAdjacentHTML("beforeend",`<p>답: <b>${E(b.dong)}동, ${E(b.label)}</b></p>`);
   G.act("쪽지를 버린다",()=>{S.hunt=null;save();G.closeCard();});}
 function huntTick(){const h=S.hunt;if(!h||G.P.inside)return;const b=G.B[h.steps[h.i]];if(!b||!near(door(b),30))return;h.i++;
   if(h.i<h.steps.length){xp(20,"보물 쪽지");save();G.toast(`맞다, ${b.dong}동! 다음 줄이 떠오른다`);if($("card").hidden)huntCard();return;}
   const base=8000+Math.floor(rr()*8)*1000;const m=h.hint?base/2:base;S.hunt=null;S.hunts++;pay(m);xp(h.hint?40:80,"보물");save();let item="";
-  try{if(!h.hint&&rr()<0.5&&X._&&X._.give){const id=pk(["choco","americano","postcard","cap"]);if(X._.ITEMS[id]){X._.give(id,true);item=" · "+X._.ITEMS[id].n;}}}catch(_){}
-  const show=()=>{G.cardOpen("🎁 보물 발견",`${b.dong}동 화단 · ${S.hunts}번째 보물`,`<p>화단 돌 틈에 작은 깡통이 있다. 안에는 접힌 지폐와 쪽지 한 장. "번호를 외운 자, 길을 잃지 않으리."</p><p class="note">+${m.toLocaleString()}원${E(item)}</p>`);G.act("확인",G.closeCard,true);};
+  try{if(!h.hint&&rr()<0.5&&X._&&X._.give){const id=pk(["choco","americano","postcard","cap"]);if(X._.ITEMS[id]){X._.give(id,true);item=", "+X._.ITEMS[id].n;}}}catch(_){}
+  const show=()=>{G.cardOpen("🎁 보물 발견",`${b.dong}동 화단, ${S.hunts}번째 보물`,`<p>화단 돌 틈에 작은 깡통이 있다. 안에는 접힌 지폐와 쪽지 한 장. "번호를 외운 자, 길을 잃지 않으리."</p><p class="note">+${m.toLocaleString()}원${E(item)}</p>`);G.act("확인",G.closeCard,true);};
   if($("card").hidden)show();else G.toast(`🎁 보물 발견! +${m.toLocaleString()}원`);if(S.hunts===3)title("보물 사냥꾼");if(S.hunts===10)title("동 번호 박사");checkRank();}
 
 /* ───────── 놀이: 돌탑 쌓기, 네잎클로버 ───────── */
@@ -145,11 +145,11 @@ function stopGame(){if(gameT){clearInterval(gameT);gameT=0;}}
 function tower(){stopGame();let h=0,pos=0,dir=1,spd=2.2,over=false;
   G.cardOpen("🪨 돌탑 쌓기",`최고 기록 ${S.tower}단`,`<p>흔들리는 돌이 가운데에 왔을 때 올린다. 한 단 올릴 때마다 손이 빨라진다.</p><div id="twBar" style="position:relative;height:18px;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin:8px 0"><i id="twZone" style="position:absolute;top:0;bottom:0;background:#f0b33a55"></i><i id="twDot" style="position:absolute;top:2px;width:12px;height:12px;border-radius:50%;background:var(--amber)"></i></div><p id="twTxt" style="font-size:22px;text-align:center;min-height:1.4em">⛰️</p>`);
   const tol=()=>Math.max(5,16-h*1.1);const draw=()=>{const z=$("twZone"),d=$("twDot");if(!z||!d)return stopGame();z.style.left=(50-tol())+"%";z.style.width=(tol()*2)+"%";d.style.left=`calc(${pos}% - 6px)`;};
-  const end=()=>{over=true;stopGame();const rec=h>S.tower;if(rec){S.tower=h;save();}xp(5+h*4,"돌탑");$("twTxt").textContent=h?`${"🪨".repeat(Math.min(h,12))} ${h}단${rec?" · 새 기록!":""}`:"와르르…";$("cacts").innerHTML="";G.act("한 번 더",()=>tower(),true);G.act("내려간다",G.closeCard);if(h>=7)title("돌탑 장인");if(h>=10)title("소원 성취");checkRank();};
+  const end=()=>{over=true;stopGame();const rec=h>S.tower;if(rec){S.tower=h;save();}xp(5+h*4,"돌탑");$("twTxt").textContent=h?`${"🪨".repeat(Math.min(h,12))} ${h}단${rec?", 새 기록!":""}`:"와르르…";$("cacts").innerHTML="";G.act("한 번 더",()=>tower(),true);G.act("내려간다",G.closeCard);if(h>=7)title("돌탑 장인");if(h>=10)title("소원 성취");checkRank();};
   G.act("돌 올리기",()=>{if(over)return;if(Math.abs(pos-50)<=tol()){h++;spd+=0.45;$("twTxt").textContent="🪨".repeat(Math.min(h,12))+" "+h+"단";if(h>=15)end();}else end();},true);G.act("그만 쌓기",()=>{if(!over)end();});
   draw();gameT=setInterval(()=>{if($("card").hidden||!$("twDot"))return stopGame();pos+=dir*spd;if(pos>=100){pos=100;dir=-1;}if(pos<=0){pos=0;dir=1;}draw();},30);}
 function clover(){stopGame();const N=36,win=Math.floor(rr()*N);let left=12,over=false;
-  G.cardOpen("🍀 네잎클로버 찾기",`버들골 · 찾은 횟수 ${S.clover}`,`<p>잔디밭에 쪼그려 앉았다. 세잎 사이에 네잎이 딱 하나 있다. <b id="clT">12</b>초.</p><div id="clG" style="display:grid;grid-template-columns:repeat(9,1fr);gap:3px;margin-top:6px"></div>`);
+  G.cardOpen("🍀 네잎클로버 찾기",`버들골, 찾은 횟수 ${S.clover}`,`<p>잔디밭에 쪼그려 앉았다. 세잎 사이에 네잎이 딱 하나 있다. <b id="clT">12</b>초.</p><div id="clG" style="display:grid;grid-template-columns:repeat(9,1fr);gap:3px;margin-top:6px"></div>`);
   const fin=ok=>{if(over)return;over=true;stopGame();S.cloverDay=G.dayIdx();if(ok){S.clover++;xp(30,"네잎클로버");pay(3000);try{G.P.rep+=1;}catch(_){}}save();
     $("cbody").innerHTML=ok?`<p>🍀 찾았다! 수첩 사이에 끼워 뒀다. 오늘은 뭔가 될 것 같다.</p><p class="note">+3,000원, 인맥 +1</p>`:`<p>다리가 저려서 일어났다. 네잎은 내일 다시 찾아보자.</p>`;$("cacts").innerHTML="";G.act("일어난다",G.closeCard,true);if(S.clover===5)title("행운을 줍는 사람");};
   for(let i=0;i<N;i++){const b=document.createElement("button");b.type="button";b.textContent=i===win?"🍀":"☘️";b.style.cssText="padding:4px 0;font-size:17px;"+(i===win?"":"filter:saturate(.9)");b.onclick=()=>fin(i===win);$("clG").appendChild(b);}
@@ -165,7 +165,7 @@ function injectCSS(){const c=document.createElement("style");c.textContent=`
 @media (max-width:760px){.exz{grid-template-columns:1fr}#exDet{bottom:150px}}`;document.head.appendChild(c);
   const d=document.createElement("div");d.id="exDet";d.hidden=true;d.className="ui-keep";document.body.appendChild(d);}
 function drawMap(cv){const s=Math.max(4,Math.min(9,Math.floor(330/NX)));cv.width=NX*s;cv.height=NZ*s;const c=cv.getContext("2d");c.fillStyle="#0b1a24";c.fillRect(0,0,cv.width,cv.height);
-  const flip=iz=>iz; // 본 게임 미니맵·큰 지도와 같은 방향(z가 클수록 아래)
+  const flip=iz=>iz; // 본 게임 미니맵, 큰 지도와 같은 방향(z가 클수록 아래)
   for(const [k,z] of reach){const ix=Math.floor(k/1000),iz=k%1000;c.fillStyle=cellSet.has(k)?["#e9776b","#f0b33a","#5fd0b8","#7fd36b","#b48cff","#6fb7ff","#c9a36b","#9fd08a","#9aa7ad"][z]:"#1d3540";c.fillRect(ix*s,flip(iz)*s,s-1,s-1);}
   const dot=(p,col,r)=>{const [ix,iz]=cellOf(p[0],p[1]);c.fillStyle=col;c.beginPath();c.arc((ix+.5)*s,(flip(iz)+.5)*s,r,0,7);c.fill();};
   for(const v of VISTA)if(S.vista.includes(v.id)||cellSet.has(ck(...cellOf(v.c[0],v.c[1]))))dot(v.c,"#fff",s*0.45);
@@ -173,8 +173,8 @@ function drawMap(cv){const s=Math.max(4,Math.min(9,Math.floor(330/NX)));cv.width
   for(const f of FR)if(S.frag.includes(f.id))dot(f.c,"#f5c451",s*0.35);
   dot([G.P.x,G.P.z],"#ff3b3b",s*0.55);}
 function book(){const got=zoneGot();const r=rankIdx();const nx=RANKS[r+1];const canHunt=!S.hunt&&S.huntDay!==G.dayIdx();
-  G.cardOpen("🧭 탐험 수첩",`${RANKS[r][0]} · 탐험 점수 ${points()}${nx?` (다음 등급 ${nx[1]})`:""}`,
-   `<p>전체 탐험 <b>${totalPct().toFixed(1)}%</b> · 🚩 전망 ${S.vista.length}/${VISTA.length} · 🕰️ 시간의 조각 ${S.frag.length}/${FR.length} · 💧 해태 ${S.hae.length}/${HA.length} · 🎁 보물 ${S.hunts} · 🪨 돌탑 ${S.tower}단</p>
+  G.cardOpen("🧭 탐험 수첩",`${RANKS[r][0]}, 탐험 점수 ${points()}${nx?` (다음 등급 ${nx[1]})`:""}`,
+   `<p>전체 탐험 <b>${totalPct().toFixed(1)}%</b>, 🚩 전망 ${S.vista.length}/${VISTA.length}, 🕰️ 시간의 조각 ${S.frag.length}/${FR.length}, 💧 해태 ${S.hae.length}/${HA.length}, 🎁 보물 ${S.hunts}, 🪨 돌탑 ${S.tower}단</p>
     <canvas id="exMap"></canvas><p class="note">밟은 길이 구역 색으로 밝아진다. 흰 점은 전망 포인트, 파란 점은 해태, 금색 점은 찾은 조각, 빨간 점이 나.</p>
     <div class="exz">${ZONES.map((z,i)=>zoneTot[i]?`<div>${E(z[0])} <span class="note">${Math.round(100*got[i]/zoneTot[i])}%</span><div class="bar"><i style="width:${100*got[i]/zoneTot[i]}%"></i></div></div>`:"").join("")}</div>`);
   drawMap($("exMap"));
@@ -187,7 +187,7 @@ function detector(){const el=$("exDet");if(!el)return;if(G.P.inside||G.P.riding|
 /* ───────── 상호작용 ───────── */
 function find(){if(!G||!R||!R.started||G.P.inside||G.P.riding)return null;
   for(const f of FR)if(!S.frag.includes(f.id)&&near(f.c,9))return {hint:"흙 파 보기 (시간의 조각)",run:()=>onFrag(f)};
-  for(const h of HA)if(near(h.c,7))return {hint:S.hae.includes(h.id)?h.n+" · 물길 타기":"석상 살펴보기",run:()=>onHae(h)};
+  for(const h of HA)if(near(h.c,7))return {hint:S.hae.includes(h.id)?h.n+", 물길 타기":"석상 살펴보기",run:()=>onHae(h)};
   for(const v of VISTA)if(S.vista.includes(v.id)&&near(v.c,8))return {hint:"돌탑 쌓기",run:()=>tower()};
   if(G.BUDLE&&S.cloverDay!==G.dayIdx()&&G.hourOf()>=7&&G.hourOf()<19&&near(cen(G.BUDLE.p),28))return {hint:"네잎클로버 찾기",run:()=>clover()};
   return null;}
@@ -200,7 +200,7 @@ function frame(){if(!ready||!R.started)return;const P=G.P;const now=performance.
   huntTick();fogRewards();checkRank();if(now-saveT>15000){saveT=now;save();}}
 function addUI(){const btns=document.querySelector("#hud .btns");if(btns&&!$("exBtn")){const b=document.createElement("button");b.type="button";b.id="exBtn";b.textContent="🧭 탐험";b.title="탐험 수첩";b.onclick=()=>{if(ready)book();};btns.appendChild(b);}
   const GM=window.GameMenu;if(GM&&GM.render&&GM.render.char&&!GM._explore){GM._explore=true;const c0=GM.render.char;GM.render.char=body=>{c0(body);try{if(!ready)return;const d=document.createElement("div");d.className="gm-sec";
-      d.innerHTML=`<h3>탐험</h3><p>${E(RANKS[rankIdx()][0])} · 전체 ${totalPct().toFixed(1)}% · 전망 ${S.vista.length}/${VISTA.length} · 조각 ${S.frag.length}/${FR.length} · 해태 ${S.hae.length}/${HA.length}</p>`;
+      d.innerHTML=`<h3>탐험</h3><p>${E(RANKS[rankIdx()][0])}, 전체 ${totalPct().toFixed(1)}%, 전망 ${S.vista.length}/${VISTA.length}, 조각 ${S.frag.length}/${FR.length}, 해태 ${S.hae.length}/${HA.length}</p>`;
       const b=document.createElement("button");b.type="button";b.className="gm-big";b.id="gm-explore";b.innerHTML="🧭 탐험 수첩 열기 <small>안개 지도, 보물 쪽지, 관악 연대기</small>";b.onclick=()=>{try{GM.close();}catch(_){}book();};d.appendChild(b);body.appendChild(d);}catch(e){console.warn("Explore menu",e);}};}
   if(!$("exBtn")||!(window.GameMenu&&window.GameMenu._explore))setTimeout(addUI,500);}
 function boot(){X=window.RPGX;G=window.__g;T=window.THREE;if(!X||!G||!T||!window.RPG||!window.RPG._||!X._story||!G.NODES||!G.NODES.length){setTimeout(boot,120);return;}

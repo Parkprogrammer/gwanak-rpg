@@ -1,4 +1,4 @@
-// 로딩 화면 스모크 테스트: 진행바·단계 표시, 수강신청 뒷걸음, 99% 멈춤, 닫힌 뒤 타이틀/게임 진행
+// 로딩 화면 스모크 테스트: 진행바, 단계 표시, 수강신청 뒷걸음, 99% 멈춤, 닫힌 뒤 타이틀/게임 진행
 // 실행: node tests/run.js tests/loadingtest.js <출력폴더>
 const {chromium}=require('playwright');
 const URL=process.argv[2]||'http://localhost:8765/index.html',OUT=process.argv[3]||'.';
@@ -9,7 +9,7 @@ for(const [w,h,tag] of [[1280,800,'desk'],[390,780,'mob']]){
   const errs=[];p.on('pageerror',e=>errs.push(e.message));
   await p.goto(URL,{waitUntil:'commit'});
   await p.waitForSelector('#loadfill',{state:'attached',timeout:60000});
-  ok(`[${tag}] 진행바·샤·꿀팁 생김`,await p.evaluate(()=>!!(document.querySelector('.ll-key')&&document.getElementById('loadtip').textContent.includes('꿀팁')&&document.getElementById('loadgag').textContent.length>3)));
+  ok(`[${tag}] 진행바, 샤, 꿀팁 생김`,await p.evaluate(()=>!!(document.querySelector('.ll-key')&&document.getElementById('loadtip').textContent.includes('꿀팁')&&document.getElementById('loadgag').textContent.length>3)));
   await p.waitForTimeout(1500);await p.screenshot({path:`${OUT}/loading-${tag}.png`,timeout:120000});
   // 99% 멈춤을 잡는다: 문구가 전통 문구로 바뀌는 순간
   const seen=await p.waitForFunction(()=>{const g=document.getElementById('loadgag');return g&&g.textContent.includes('99%')&&document.getElementById('loadpct').textContent==='99%';},null,{timeout:120000,polling:50}).then(()=>true,()=>false);

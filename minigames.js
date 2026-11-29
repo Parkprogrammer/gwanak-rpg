@@ -2,11 +2,11 @@
    서울대를 몰라도 웃을 수 있는 작은 놀이 셋. 각각 캠퍼스의 사람이나 장소가 권한다.
    1) 🪑 중도 자리 사수 (중앙도서관 건물 카드): 30초 동안 빈자리가 잠깐씩 난다. 눌러서 앉는다.
       가방만 놓인 자리는 남의 자리라 누르면 주인이 노려본다. 15초부터 '시험기간'이라 빨라진다.
-   2) ⛰️ 공대 언덕 등교 (언덕 아래 '공대 등산부원'): 왼발·오른발을 번갈아 눌러 08:51부터 09:00 종 전에 301동에 닿는다.
+   2) ⛰️ 공대 언덕 등교 (언덕 아래 '공대 등산부원'): 왼발, 오른발을 번갈아 눌러 08:51부터 09:00 종 전에 301동에 닿는다.
       같은 발을 두 번 누르면 비틀, 너무 빨리 누르면 숨이 차서 쉰다. 아래는 비, 위는 눈(정문에 비가 오면 301동엔 눈이 온다는 학생 농담).
       '직통 302동' 셔틀이 옆을 지나가며 "중간엔 안 서요~".
-   3) ✍️ ㄱㅅㄷ 삼행시 (정문 옆 '풍수 할아버지'): 정문이 ㄱ·ㅅ·ㄷ이라는 데서 나온 오랜 말놀이. 낱말을 골라 짓거나 직접 쓴다.
-      직접 쓰면 첫소리가 ㄱ·ㅅ·ㄷ인지 한글을 풀어서 확인한다. 할아버지가 점수를 매기고 명예의 전당에 올린다.
+   3) ✍️ ㄱㅅㄷ 삼행시 (정문 옆 '풍수 할아버지'): 정문이 ㄱ, ㅅ, ㄷ이라는 데서 나온 오랜 말놀이. 낱말을 골라 짓거나 직접 쓴다.
+      직접 쓰면 첫소리가 ㄱ, ㅅ, ㄷ인지 한글을 풀어서 확인한다. 할아버지가 점수를 매기고 명예의 전당에 올린다.
    공통 틀: 작은 화면(캔버스) + 캠퍼스 시간 정지 + 키 입력을 본 게임으로 새지 않게 막기 + 실제 시간 기준 고정 간격 계산(느린 기기에서도 같은 속도).
    pack.js(팩차기)와 같은 방식이다. 등장인물은 모두 이름 없는 지어낸 사람이다. 진행은 localStorage "gwanak-minigames-v1". */
 (function(){
@@ -59,7 +59,7 @@ function loop(){if(!M)return;const now=performance.now();const dt=(now-M.t)/1000
   checkOver();M.raf=requestAnimationFrame(loop);}
 function banner(c,w,big,small){c.fillStyle="rgba(10,20,28,.72)";c.fillRect(0,150,w,78);c.fillStyle="#fff";c.textAlign="center";c.font="700 22px sans-serif";c.fillText(big,w/2,184);c.font="13px sans-serif";c.fillText(small,w/2,210);}
 
-/* ═════════ 좋아요·싫어요와 미니게임 모음 ═════════
+/* ═════════ 좋아요, 싫어요와 미니게임 모음 ═════════
    판이 끝나면 "이 놀이 어땠어요?" 👍/👎. 내 표는 이 기기에 남고, 서버가 있으면 POST /rate로 보낸다(놀이마다 합계만, 하루 한 표).
    '💬 한마디'는 건의함(suggest.js)으로 이어진다. 모아 둔 표는 GET /rates와 이 기기의 D.fb에서 읽어 다음 개선에 쓴다. */
 const REG=[];let RATES=null,ratesAt=0;
@@ -70,13 +70,13 @@ async function vote(id,v){D.fb[id]={v,at:Date.now(),day:G?G.dayIdx():0};save();c
   try{const r=await fetch(b+"/rate",{method:"POST",headers:{"content-type":"text/plain;charset=UTF-8"},body:JSON.stringify({id,v})});const j=await r.json();if(j&&j.ok){RATES=RATES||{};RATES[id]={up:j.up,down:j.down};return j;}}catch(_){}return null;}
 function rateRow(id,name,box){if(!box)return null;const old=box.querySelector(".mgRate");if(old)old.remove();const my=(D.fb[id]||{}).v||0;
   const d=document.createElement("div");d.className="mgRate";d.innerHTML=`<span>이 놀이 어땠어요? 다음 개선에 반영할게요.</span><button type="button" data-v="1" aria-pressed="${my===1}">👍 재밌어요</button><button type="button" data-v="-1" aria-pressed="${my===-1}">👎 별로예요</button><button type="button" data-v="0">💬 한마디</button><div class="cnt"></div>`;box.appendChild(d);
-  const cnt=d.querySelector(".cnt");const show=r=>{if(r&&r.up!=null)cnt.textContent=`지금까지 👍 ${r.up} · 👎 ${r.down}`;};if(RATES&&RATES[id])show(RATES[id]);
+  const cnt=d.querySelector(".cnt");const show=r=>{if(r&&r.up!=null)cnt.textContent=`지금까지 👍 ${r.up}, 👎 ${r.down}`;};if(RATES&&RATES[id])show(RATES[id]);
   d.querySelectorAll("button").forEach(bt=>bt.onclick=async()=>{const v=+bt.dataset.v;if(!v){mgClose();try{window.Suggest&&window.Suggest.open("etc",`미니게임 '${String(name).replace(/^\S+\s/,"")}' 의견: `);}catch(_){}return;}
     d.querySelectorAll("button[data-v]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v==String(v)?"true":"false"));cnt.textContent=v>0?"고마워요! 이런 놀이를 더 만들게요.":"고마워요. 어디가 별로였는지 💬로 알려 주면 더 좋아요.";
-    const r=await vote(id,v);if(r)cnt.textContent+=` (👍 ${r.up} · 👎 ${r.down})`;});return d;}
+    const r=await vote(id,v);if(r)cnt.textContent+=` (👍 ${r.up}, 👎 ${r.down})`;});return d;}
 async function hub(){const rows=()=>REG.map(o=>{const my=(D.fb[o.id]||{}).v;const r=RATES&&RATES[o.id];let best="";try{best=o.best()||"";}catch(_){}
-    return `<div class="it"><span class="v">${my===1?"내 표 👍":my===-1?"내 표 👎":""}${r?` · 👍${r.up} 👎${r.down}`:""}</span><b>${E(o.icon+" "+o.name)}</b><small>📍 ${E(o.where)}${best?" · "+E(best):""}</small></div>`;}).join("");
-  G.cardOpen("🎮 미니게임 모음",`${REG.length}가지 · 판이 끝나면 👍/👎로 알려 주세요`,`<div class="mgHub" id="mgHub">${rows()}</div><p class="note">표는 놀이별 합계로만 모여 다음 개선에 쓰여요. 하고 싶은 놀이가 있으면 💬로 제안해 주세요.</p>`);
+    return `<div class="it"><span class="v">${my===1?"내 표 👍":my===-1?"내 표 👎":""}${r?`, 👍${r.up} 👎${r.down}`:""}</span><b>${E(o.icon+" "+o.name)}</b><small>📍 ${E(o.where)}${best?", "+E(best):""}</small></div>`;}).join("");
+  G.cardOpen("🎮 미니게임 모음",`${REG.length}가지, 판이 끝나면 👍/👎로 알려 주세요`,`<div class="mgHub" id="mgHub">${rows()}</div><p class="note">표는 놀이별 합계로만 모여 다음 개선에 쓰여요. 하고 싶은 놀이가 있으면 💬로 제안해 주세요.</p>`);
   G.act("💬 놀이 제안하기",()=>{try{window.Suggest&&window.Suggest.open("etc","이런 미니게임이 있으면 좋겠어요: ");}catch(_){}},true);G.act("닫기",G.closeCard);
   const r=await fetchRates();if(r&&$("mgHub"))$("mgHub").innerHTML=rows();}
 
@@ -88,7 +88,7 @@ function seatGame(){const W=360,H=400,C=6,RW=5,DUR=30;let st=null;
   function end(){st.over=true;const n=st.score;const f=firstToday("seat");const rec=n>D.seat.best;if(rec)D.seat.best=n;
     st.result=n>=15?"열람실의 지배자. 창가에 콘센트까지!":n>=9?"창가 자리! 오늘은 될 것 같다":n>=4?"구석 자리 확보. 콘센트는 없다":"결국 계단에 앉아 공부했다";
     if(f)xp(Math.min(50,8+n*2),"자리 사수");if(n>=12)title("자리 사냥꾼");if(n>=20)title("중도 자리의 신");if(st.bad===0&&n>=8)title("남의 가방은 건드리지 않는다");save();
-    tip(`${n}자리${rec?" · 새 기록!":""} · ${st.result}${st.bad?` (남의 자리 ${st.bad}번)`:""}`);sub(`최고 ${D.seat.best}자리`);snd(n>=9?"badge":"click");}
+    tip(`${n}자리${rec?", 새 기록!":""}, ${st.result}${st.bad?` (남의 자리 ${st.bad}번)`:""}`);sub(`최고 ${D.seat.best}자리`);snd(n>=9?"badge":"click");}
   const g={id:"seat",title:"🪑 중도 자리 사수",w:W,h:H,buttons:[["다시",()=>g.start(),true]],
    start(){st={clock:0,score:0,miss:0,bad:0,freeze:0,next:0.5,seats:Array.from({length:C*RW},()=>({s:"p",t:0,c:pk(["#5b7aa6","#a65b5b","#5ba67a","#8a6aa6","#a68a5b","#4d8f99"])})),over:false,msg:"",msgT:0,hard:false};
      tip("초록으로 빛나는 빈자리를 눌러 앉는다. 가방만 놓인 자리는 남의 자리!");sub(`최고 ${D.seat.best}자리`);say("제1열람실, 빈자리를 노려라",2);},
@@ -102,7 +102,7 @@ function seatGame(){const W=360,H=400,C=6,RW=5,DUR=30;let st=null;
        if(s.s==="e"){s.s="me";s.t=0.7;st.score++;snd("good");if(st.score===5)say("좋아, 감 잡았다");if(st.score===10)say("옆자리 사람이 놀란 눈으로 본다");if(st.score===15)say("자리 맡기의 정석");}
        else if(s.s==="b"){st.bad++;st.freeze=0.8;say(pk(BAG),1.6);snd("click");}return;}},
    draw(c){c.fillStyle="#efe6d4";c.fillRect(0,0,W,H);c.fillStyle="#d9cdb4";for(let r=0;r<RW;r++)c.fillRect(8,84+r*60+40,W-16,10);
-     c.fillStyle="#12222c";c.font="700 15px sans-serif";c.textAlign="left";c.fillText(`제1열람실 · ${Math.max(0,Math.ceil(DUR-st.clock))}초`,12,26);c.textAlign="right";c.fillText(`앉은 자리 ${st.score}`,W-12,26);
+     c.fillStyle="#12222c";c.font="700 15px sans-serif";c.textAlign="left";c.fillText(`제1열람실, ${Math.max(0,Math.ceil(DUR-st.clock))}초`,12,26);c.textAlign="right";c.fillText(`앉은 자리 ${st.score}`,W-12,26);
      c.fillStyle=st.hard?"#c0392b":"#5a6b73";c.font="12px sans-serif";c.textAlign="left";c.fillText(st.hard?"시험기간: 빈자리 금방 참":"평소: 빈자리가 가끔 난다",12,46);
      const tt=st.clock;st.seats.forEach((s,i)=>{const p=pos(i);c.fillStyle="#b9a27f";c.fillRect(p.x+8,p.y+22,34,26);c.fillRect(p.x+12,p.y+8,26,16);
        if(s.s==="p"){c.fillStyle=s.c;c.fillRect(p.x+12,p.y+20,26,22);c.fillStyle="#f1d2b3";c.beginPath();c.arc(p.x+25,p.y+14,9,0,7);c.fill();c.fillStyle="#2b2b2b";c.beginPath();c.arc(p.x+25,p.y+10,9,Math.PI,0);c.fill();}
@@ -133,7 +133,7 @@ function hillGame(){const W=360,H=420,P0=[34,382],P1=[300,112],ON=30,LIMIT=45;le
    buttons:[["👟 왼발",()=>foot("L"),true,true],["오른발 👟",()=>foot("R"),true,true],["다시",()=>g.start()]],
    start(){st={clock:0,dist:0,sta:100,last:null,stum:0,rest:0,legT:0,over:false,steps:0,bus:-1,say:"",sayT:0,result:"",
        parts:Array.from({length:50},()=>({x:rr()*W,y:rr()*H,v:110+rr()*130}))};
-     tip("←→(또는 A·D, 화면 왼쪽·오른쪽)으로 왼발·오른발을 번갈아! 같은 발은 비틀, 너무 빨리 누르면 숨이 찬다.");sub(D.hill.best?`최고 ${clockStr(D.hill.best)} 도착`:"9시 수업, 301동");say("정문엔 비가 오는데… 위에는 눈이 온다?",2.6);},
+     tip("←→(또는 A, D, 화면 왼쪽, 오른쪽)으로 왼발, 오른발을 번갈아! 같은 발은 비틀, 너무 빨리 누르면 숨이 찬다.");sub(D.hill.best?`최고 ${clockStr(D.hill.best)} 도착`:"9시 수업, 301동");say("정문엔 비가 오는데… 위에는 눈이 온다?",2.6);},
    key(k,down,rep){if(!down||rep)return false;if(k==="ArrowLeft"||k==="a"||k==="A"){foot("L");return true;}if(k==="ArrowRight"||k==="d"||k==="D"){foot("R");return true;}return false;},
    tap(x){foot(x<W/2?"L":"R");},
    step(dt){st.clock+=dt;st.sayT-=dt;st.legT-=dt;for(const p of st.parts){p.y+=p.v*dt*(p.y<230?0.35:1);p.x+=(p.y<230?Math.sin(st.clock*2+p.v)*12:-40)*dt;if(p.y>H){p.y=-5;p.x=rr()*W;}if(p.x<0)p.x+=W;}
@@ -150,7 +150,7 @@ function hillGame(){const W=360,H=420,P0=[34,382],P1=[300,112],ON=30,LIMIT=45;le
      if(st.bus>=0&&st.bus<1.2){const b=lerp(Math.min(1.1,st.bus));c.save();c.translate(b[0]+10,b[1]-6);c.rotate(Math.atan2(P1[1]-P0[1],P1[0]-P0[0]));c.fillStyle="#2e8b57";c.fillRect(-34,-22,68,22);c.fillStyle="#cfe";for(let i=0;i<4;i++)c.fillRect(-29+i*15,-18,10,8);c.fillStyle="#fff";c.font="700 9px sans-serif";c.textAlign="center";c.fillText("직통 302",0,-3);c.restore();}
      const p=lerp(st.dist);c.save();c.translate(p[0],p[1]);const lean=-0.25;c.rotate(lean);const swing=st.legT>0?(st.last==="L"?1:-1):0;c.strokeStyle="#2b3a44";c.lineWidth=4;c.lineCap="round";
      c.beginPath();c.moveTo(0,-22);c.lineTo(-6+swing*7,0);c.stroke();c.beginPath();c.moveTo(0,-22);c.lineTo(6-swing*7,0);c.stroke();c.fillStyle="#e9776b";c.fillRect(-8,-46,16,26);c.fillStyle="#3d4f9a";c.fillRect(-12,-44,6,18);c.fillStyle="#f1d2b3";c.beginPath();c.arc(0,-55,8,0,7);c.fill();c.restore();
-     c.textAlign="left";c.fillStyle=st.clock>ON?"#c0392b":"#12222c";c.font="700 26px sans-serif";c.fillText(clockStr(st.clock),12,34);c.font="12px sans-serif";c.fillStyle="#12222c";c.fillText(`남은 언덕 ${Math.round((1-st.dist)*100)}% · 9시 수업`,12,52);
+     c.textAlign="left";c.fillStyle=st.clock>ON?"#c0392b":"#12222c";c.font="700 26px sans-serif";c.fillText(clockStr(st.clock),12,34);c.font="12px sans-serif";c.fillStyle="#12222c";c.fillText(`남은 언덕 ${Math.round((1-st.dist)*100)}%, 9시 수업`,12,52);
      c.fillStyle="rgba(0,0,0,.25)";c.fillRect(12,H-22,150,10);c.fillStyle=st.sta<25?"#e9776b":"#5fd0b8";c.fillRect(12,H-22,150*st.sta/100,10);c.fillStyle="#12222c";c.font="11px sans-serif";c.fillText(st.rest>0?"숨 고르는 중…":"숨",168,H-13);
      if(st.sayT>0&&st.say){c.font="13px sans-serif";const w=Math.min(W-16,c.measureText(st.say).width+18);c.fillStyle="rgba(18,34,44,.88)";c.fillRect((W-w)/2,64,w,26);c.fillStyle="#fff";c.textAlign="center";c.fillText(st.say,W/2,82);}
      if(st.over)banner(c,W,st.result.startsWith("09:05")?"결석…":st.clock<=ON?"출석!":"지각…",st.result.length>34?st.result.slice(0,34)+"…":st.result);},
@@ -163,15 +163,15 @@ const POOL={ㄱ:[["공부","s"],["국밥","f"],["기숙사","l"],["기말고사"
  ㅅ:[["수면","r"],["셔틀","l"],["순대","f"],["시험","s"],["수강신청","s"],["선배","l"],["산책","m"],["새내기","l"],["샤로수길","f"],["설렘","v"],["삼겹살","f"],["숙제","s"],["스터디","s"],["쌀국수","f"],["새벽","r"],["소풍","v"]],
  ㄷ:[["도서관","s"],["동아리","l"],["대학원","s"],["등산","m"],["돈까스","f"],["단톡방","l"],["대기번호","s"],["동방","l"],["닭강정","f"],["독서","s"],["떡볶이","f"],["뒹굴뒹굴","r"],["데이트","v"],["등록금","x"],["단풍","m"],["동기","l"]]};
 const THEME={s:"공부의 길",f:"배고픈 시인",r:"쉬고 싶은 마음",l:"캠퍼스 라이프",m:"관악산의 부름",v:"봄바람",c:"고양이의 마음"};
-const SPECIAL={"기말고사·시험·도서관":"이건 삼행시가 아니라 내 일상이네","공강·산책·등산":"건강한 공강의 정석일세","국밥·순대·떡볶이":"점심 메뉴를 시로 쓴 사람은 처음이구먼",
- "고양이·산책·뒹굴뒹굴":"고양이가 쓴 삼행시 같구먼","공부·수면·독서":"모범생 삼행시. 수면이 가운데라 좋구먼","갓생·새벽·독서":"갓생의 교과서일세","개강·설렘·동기":"3월 2일의 공기가 느껴지네",
- "관악산·산책·단풍":"가을 관악을 걸어 본 사람의 시일세","과잠·셔틀·동아리":"새내기 1학기를 석 줄로 요약했구먼","귀가·새벽·대기번호":"…수강신청 날 밤이었구먼"};
-const HALL=[["국립·서울·대학교","정답. 정문은 이 세 첫소리를 겹친 열쇠다"],["고스톱·소주·담배","학생들 사이에 오래 전해 오는 전설의 해석"],["공부·수면·독서","할아버지가 좋아하는 모범 답안"]];
+const SPECIAL={"기말고사, 시험, 도서관":"이건 삼행시가 아니라 내 일상이네","공강, 산책, 등산":"건강한 공강의 정석일세","국밥, 순대, 떡볶이":"점심 메뉴를 시로 쓴 사람은 처음이구먼",
+ "고양이, 산책, 뒹굴뒹굴":"고양이가 쓴 삼행시 같구먼","공부, 수면, 독서":"모범생 삼행시. 수면이 가운데라 좋구먼","갓생, 새벽, 독서":"갓생의 교과서일세","개강, 설렘, 동기":"3월 2일의 공기가 느껴지네",
+ "관악산, 산책, 단풍":"가을 관악을 걸어 본 사람의 시일세","과잠, 셔틀, 동아리":"새내기 1학기를 석 줄로 요약했구먼","귀가, 새벽, 대기번호":"…수강신청 날 밤이었구먼"};
+const HALL=[["국립, 서울, 대학교","정답. 정문은 이 세 첫소리를 겹친 열쇠다"],["고스톱, 소주, 담배","학생들 사이에 오래 전해 오는 전설의 해석"],["공부, 수면, 독서","할아버지가 좋아하는 모범 답안"]];
 const CHO=["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
 const ini=s=>{const ch=String(s||"").trim().charCodeAt(0);if(!(ch>=0xAC00&&ch<=0xD7A3))return null;return CHO[Math.floor((ch-0xAC00)/588)];};
 const OKINI={ㄱ:["ㄱ","ㄲ"],ㅅ:["ㅅ","ㅆ"],ㄷ:["ㄷ","ㄸ"]};
 const hsh=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;};
-function judge(words){const key=words.join("·");if(SPECIAL[key])return {score:99,line:SPECIAL[key],theme:"특별상"};
+function judge(words){const key=words.join(", ");if(SPECIAL[key])return {score:99,line:SPECIAL[key],theme:"특별상"};
   const tags=words.map((w,i)=>{const p=POOL["ㄱㅅㄷ"[i]].find(x=>x[0]===w);return p?p[1]:null;});
   let score=60+hsh(key)%24;const cnt={};for(const t of tags)if(t)cnt[t]=(cnt[t]||0)+1;const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];let theme="";
   if(top&&top[1]===3){score+=12;theme=THEME[top[0]]||"";}else if(top&&top[1]===2)score+=5;
@@ -180,20 +180,20 @@ function judge(words){const key=words.join("·");if(SPECIAL[key])return {score:9
 function poemResult(words,how){const j=judge(words);const f=firstToday("poem");const rec=j.score>D.poem.best;if(rec)D.poem.best=j.score;
   D.poem.list.push({w:words,s:j.score});D.poem.list.sort((a,b)=>b.s-a.s);D.poem.list=D.poem.list.slice(0,5);if(f)xp(Math.round(j.score/4),"삼행시");if(j.score>=90){title("ㄱㅅㄷ 시인");try{G.post("ㄱㅅㄷ 삼행시",`${words.join(" / ")} (할아버지 점수 ${j.score})`);}catch(_){}}if(j.score>=99)title("정문에 새길 시");save();snd(j.score>=85?"badge":"good");
   G.cardOpen("✍️ ㄱㅅㄷ 삼행시","풍수 할아버지의 평",`<div class="mgPoem"><div class="poem">${words.map((w,i)=>`<span class="ini">${"ㄱㅅㄷ"[i]}</span>${E(w)}`).join("<br>")}</div>
-    <p>"${E(j.line)}"</p><p class="note">점수 <b>${j.score}</b>${j.theme?` · ${E(j.theme)}`:""}${rec?" · 내 최고 기록!":""}${how==="free"?" · 직접 지은 시":""}</p></div>`);
+    <p>"${E(j.line)}"</p><p class="note">점수 <b>${j.score}</b>${j.theme?`, ${E(j.theme)}`:""}${rec?", 내 최고 기록!":""}${how==="free"?", 직접 지은 시":""}</p></div>`);
   try{rateRow("poem","✍️ ㄱㅅㄷ 삼행시",$("cbody"));}catch(_){}
   G.act("한 편 더",poemStart,true);G.act("명예의 전당",poemHall);G.act("닫기",G.closeCard);}
 function poemPick(i,words){const k="ㄱㅅㄷ"[i];const opts=POOL[k].slice().sort(()=>rr()-.5).slice(0,4);
-  G.cardOpen("✍️ ㄱㅅㄷ 삼행시",`${i+1}/3 · '${k}'`,`<div class="mgPoem"><div class="poem">${[0,1,2].map(j=>`<span class="ini">${"ㄱㅅㄷ"[j]}</span>${j<i?E(words[j]):j===i?"<b>?</b>":""}`).join("<br>")}</div><p>"${k}! 뭐로 하겠나?"</p></div>`);
+  G.cardOpen("✍️ ㄱㅅㄷ 삼행시",`${i+1}/3, '${k}'`,`<div class="mgPoem"><div class="poem">${[0,1,2].map(j=>`<span class="ini">${"ㄱㅅㄷ"[j]}</span>${j<i?E(words[j]):j===i?"<b>?</b>":""}`).join("<br>")}</div><p>"${k}! 뭐로 하겠나?"</p></div>`);
   for(const [w] of opts)G.act(w,()=>{const nw=words.concat([w]);if(i<2)poemPick(i+1,nw);else poemResult(nw,"pick");});G.act("다른 낱말",()=>poemPick(i,words));}
-function poemFree(){G.cardOpen("✍️ 직접 짓기","첫소리가 ㄱ·ㅅ·ㄷ인 낱말 셋",`<div class="mgPoem">${["ㄱ","ㅅ","ㄷ"].map((k,i)=>`<label><span class="ini">${k}</span><input id="mgP${i}" maxlength="12" autocomplete="off" placeholder="${E(pk(POOL[k])[0])}"></label>`).join("")}<p class="note" id="mgPErr"></p></div>`);
+function poemFree(){G.cardOpen("✍️ 직접 짓기","첫소리가 ㄱ, ㅅ, ㄷ인 낱말 셋",`<div class="mgPoem">${["ㄱ","ㅅ","ㄷ"].map((k,i)=>`<label><span class="ini">${k}</span><input id="mgP${i}" maxlength="12" autocomplete="off" placeholder="${E(pk(POOL[k])[0])}"></label>`).join("")}<p class="note" id="mgPErr"></p></div>`);
   for(let i=0;i<3;i++){const el=$("mgP"+i);for(const t of ["keydown","keyup","keypress"])el.addEventListener(t,e=>e.stopPropagation());}setTimeout(()=>{const el=$("mgP0");el&&el.focus();},30);
   G.act("할아버지께 보여 드리기",()=>{const ws=[0,1,2].map(i=>($("mgP"+i).value||"").trim().replace(/\s+/g," "));const bad=ws.map((w,i)=>!w?`${"ㄱㅅㄷ"[i]} 줄이 비었어요`:!OKINI["ㄱㅅㄷ"[i]].includes(ini(w))?`'${w}'는 ${"ㄱㅅㄷ"[i]}로 시작하지 않아요`:"").filter(Boolean);
     if(bad.length){$("mgPErr").textContent=bad[0];return;}poemResult(ws,"free");},true);G.act("뒤로",poemStart);}
 function poemHall(){const mine=D.poem.list;G.cardOpen("🏛️ ㄱㅅㄷ 명예의 전당","정문 아래 게시판",`<div class="mgPoem"><h4 style="margin:4px 0">역대 해석</h4><ul style="padding-left:18px">${HALL.map(([w,d])=>`<li><b>${E(w)}</b> <small class="note">${E(d)}</small></li>`).join("")}</ul>
-    <h4 style="margin:8px 0 4px">내 작품</h4>${mine.length?`<ol style="padding-left:20px">${mine.map(p=>`<li>${E(p.w.join(" · "))} <small class="note">${p.s}점</small></li>`).join("")}</ol>`:`<p class="note">아직 없어요.</p>`}</div>`);G.act("한 편 짓기",poemStart,true);G.act("닫기",G.closeCard);}
-function poemStart(){G.cardOpen("풍수 할아버지","정문 옆",`<div class="mgPoem"><p>"저 정문이 무슨 글자로 보이나? '샤'? 허허. '국립서울대'의 첫소리 <b>ㄱ·ㅅ·ㄷ</b>일세. 진리를 찾는 열쇠지."</p><p>"학생들은 수십 년째 저 세 글자로 말놀이를 하지. 자네도 삼행시 한번 지어 보게."</p>
-    <p class="note">내 최고 점수 ${D.poem.best||"-"}${D.poem.plays?` · 지은 시 ${D.poem.plays}편`:""}</p></div>`);
+    <h4 style="margin:8px 0 4px">내 작품</h4>${mine.length?`<ol style="padding-left:20px">${mine.map(p=>`<li>${E(p.w.join(", "))} <small class="note">${p.s}점</small></li>`).join("")}</ol>`:`<p class="note">아직 없어요.</p>`}</div>`);G.act("한 편 짓기",poemStart,true);G.act("닫기",G.closeCard);}
+function poemStart(){G.cardOpen("풍수 할아버지","정문 옆",`<div class="mgPoem"><p>"저 정문이 무슨 글자로 보이나? '샤'? 허허. '국립서울대'의 첫소리 <b>ㄱ, ㅅ, ㄷ</b>일세. 진리를 찾는 열쇠지."</p><p>"학생들은 수십 년째 저 세 글자로 말놀이를 하지. 자네도 삼행시 한번 지어 보게."</p>
+    <p class="note">내 최고 점수 ${D.poem.best||"-"}${D.poem.plays?`, 지은 시 ${D.poem.plays}편`:""}</p></div>`);
   G.act("낱말 골라서 짓기",()=>poemPick(0,[]),true);G.act("직접 짓기",poemFree);G.act("명예의 전당",poemHall);G.act("다음에",G.closeCard);}
 
 /* ═════════ 사람들: 풍수 할아버지, 공대 등산부원 ═════════ */
@@ -207,7 +207,7 @@ function buildNpcs(){const door=b=>b?(G.NODES[b.door]?[G.NODES[b.door][0],G.NODE
   mkNpc({id:"grandpa",label:"풍수 할아버지 (E)",look:"prof",col:"#8d8d86",c:nodeNear([G.GATE[0],G.GATE[1]],18,34,"gp"),h:[6,22],calls:["삼행시 한 수 어떤가?","저 정문이 '샤'로 보이나?","ㄱ, ㅅ, ㄷ… 허허"],run:poemStart,hint:"풍수 할아버지: ㄱㅅㄷ 삼행시"});
   const a=door(G.LIB),b=G.BYDONG.get("301");const t=b?door(b):[a[0],a[1]+600];const mid=[a[0]+(t[0]-a[0])*0.42,a[1]+(t[1]-a[1])*0.42];
   mkNpc({id:"hiker",label:"공대 등산부원 (E)",look:"hiker",col:"#e76f51",c:nodeNear(mid,0,60,"hk"),h:[7,20],calls:["9시 수업이면 지금 뛰어야 해!","셔틀 놓쳤어? 걸어 올라가자!","공대 언덕은 등산이야"],
-   run:()=>{G.cardOpen("공대 등산부원","공대 언덕 아래 · 자칭 등산부",`<p>"9시 수업 있지? 셔틀 놓쳤으면 걸어 올라가는 수밖에. 왼발, 오른발, 왼발, 오른발. 리듬이 생명이야. 너무 서두르면 중간에 숨이 차서 멈춘다?"</p><p class="note">${D.hill.best?`최고 기록: 제시간 도착 ${D.hill.ontime}번`:"아직 제시간 도착 기록 없음"}</p>`);
+   run:()=>{G.cardOpen("공대 등산부원","공대 언덕 아래, 자칭 등산부",`<p>"9시 수업 있지? 셔틀 놓쳤으면 걸어 올라가는 수밖에. 왼발, 오른발, 왼발, 오른발. 리듬이 생명이야. 너무 서두르면 중간에 숨이 차서 멈춘다?"</p><p class="note">${D.hill.best?`최고 기록: 제시간 도착 ${D.hill.ontime}번`:"아직 제시간 도착 기록 없음"}</p>`);
      G.act("같이 올라가요!",()=>{G.closeCard();mgOpen(hillGame());},true);G.act("다음에요",G.closeCard);},hint:"공대 등산부원: 언덕 등교"});}
 const nearNpc=r=>NPCS.find(n=>n.obj.visible&&Math.hypot(G.P.x-n.c[0],G.P.z-n.c[1])<r);
 let tickT=0,ready=false;
@@ -223,14 +223,14 @@ function boot(){X=window.RPGX;G=window.__g;T=window.THREE;if(!X||!G||!T||!window
   X.frame=(...a)=>{const r=bf?bf(...a):undefined;try{frame();}catch(e){console.warn("MiniGames frame",e);}return r;};
   X.bcard=(b,...a)=>{const r=bb?bb(b,...a):undefined;try{if(R.started&&b===G.LIB)G.act("🪑 중도 자리 사수 (30초)",()=>{G.exitBuilding&&G.exitBuilding();mgOpen(seatGame());});}catch(_){}return r;};
   try{X._more.TITLES.push(["mg_seat","자리 사냥꾼",()=>D.seat.best>=12,"중도 자리 사수 12자리"],["mg_hill","9시 출석 성공",()=>D.hill.ontime>=1,"공대 언덕 제시간 도착"],["mg_poem","ㄱㅅㄷ 시인",()=>D.poem.best>=90,"삼행시 90점"]);}catch(_){}
-  try{const L=window.Lexicon;if(L){if(!L.W.some(w=>w[0]==="samhaeng"))L.W.push(["samhaeng","ㄱㅅㄷ 삼행시","정문의 세 첫소리로 짓는 말놀이. 학생들이 수십 년째 하는 놀이다.","정답은 '국립·서울·대학교'. 하지만 아무도 정답으로 짓지 않는다.",()=>D.poem.plays>=1]);
+  try{const L=window.Lexicon;if(L){if(!L.W.some(w=>w[0]==="samhaeng"))L.W.push(["samhaeng","ㄱㅅㄷ 삼행시","정문의 세 첫소리로 짓는 말놀이. 학생들이 수십 년째 하는 놀이다.","정답은 '국립, 서울, 대학교'. 하지만 아무도 정답으로 짓지 않는다.",()=>D.poem.plays>=1]);
     if(!L.W.some(w=>w[0]==="snowrain"))L.W.push(["snowrain","정문엔 비, 301동엔 눈","캠퍼스 아래와 꼭대기의 높이 차가 커서 날씨가 다르다는 학생 농담.","공대 언덕을 걸어 올라가 보면 농담이 아닌 것 같다.",()=>D.hill.plays>=1]);}}catch(_){}
   register({id:"pack",icon:"🥛",name:"팩차기",where:"학생회관 앞 05학번 선배 (10~19시)",best:()=>{const p=window.__pack;return p&&p.best?`최고 ${p.best}개`:"";}});
   register({id:"seat",icon:"🪑",name:"중도 자리 사수",where:"중앙도서관 건물 안",best:()=>D.seat.best?`최고 ${D.seat.best}자리`:""});
   register({id:"hill",icon:"⛰️",name:"공대 언덕 등교",where:"언덕 아래 공대 등산부원 (7~20시)",best:()=>D.hill.ontime?`제시간 ${D.hill.ontime}번`:""});
   register({id:"poem",icon:"✍️",name:"ㄱㅅㄷ 삼행시",where:"정문 옆 풍수 할아버지 (6~22시)",best:()=>D.poem.best?`최고 ${D.poem.best}점`:""});
   const addMenu=()=>{const GM=window.GameMenu;if(!GM||!GM.render||!GM.render.char){setTimeout(addMenu,500);return;}if(GM._mg)return;GM._mg=true;const c0=GM.render.char;
-    GM.render.char=body=>{c0(body);try{const d=document.createElement("div");d.className="gm-sec";d.innerHTML=`<h3>미니게임</h3><p>${REG.length}가지 놀이 · 판이 끝나면 👍/👎</p>`;const b=document.createElement("button");b.type="button";b.className="gm-big";b.id="gm-minigames";b.innerHTML="🎮 미니게임 모음 <small>어디서 하는지, 내 기록, 다른 사람들의 평가</small>";b.onclick=()=>{try{GM.close();}catch(_){}hub();};d.appendChild(b);body.appendChild(d);}catch(e){console.warn("MiniGames menu",e);}};};addMenu();
+    GM.render.char=body=>{c0(body);try{const d=document.createElement("div");d.className="gm-sec";d.innerHTML=`<h3>미니게임</h3><p>${REG.length}가지 놀이, 판이 끝나면 👍/👎</p>`;const b=document.createElement("button");b.type="button";b.className="gm-big";b.id="gm-minigames";b.innerHTML="🎮 미니게임 모음 <small>어디서 하는지, 내 기록, 다른 사람들의 평가</small>";b.onclick=()=>{try{GM.close();}catch(_){}hub();};d.appendChild(b);body.appendChild(d);}catch(e){console.warn("MiniGames menu",e);}};};addMenu();
   ready=true;window.MiniGames={D,open:mgOpen,close:mgClose,sim,seatGame,hillGame,poemStart,poemResult,judge,ini,register,rateRow,vote,hub,fetchRates,get REG(){return REG;},get cur(){return M;},get npcs(){return NPCS;},frame,mkNpc:o=>mkNpc(o),nodeNear:(p,lo,hi,id)=>nodeNear(p,lo,hi,id),firstToday,title,xp,pay,snd,tip,sub,banner};}
 boot();
 })();

@@ -1,4 +1,4 @@
-// 관악 RPG 자동 테스트: 역할 고르기, 역할별 핵심 행동, 명물·아이템·보스, 레벨업, 하루 정산, 휴대폰 화면
+// 관악 RPG 자동 테스트: 역할 고르기, 역할별 핵심 행동, 명물, 아이템, 보스, 레벨업, 하루 정산, 휴대폰 화면
 // 사용: node tests/run.js tests/rpgtest.js [출력폴더]
 const {chromium}=require('playwright');
 const URL=process.argv[2]+'?rpg=1',OUT=process.argv[3]||'.';
@@ -97,14 +97,14 @@ const shop=await p.evaluate(()=>{const g=__g;g.closeCard();g.P.pay=50000;g.enter
   const it=[...document.querySelectorAll('#shopGrid button')].find(x=>x.textContent.includes('아메리카노'));it.click();return {pay:g.P.pay,bag:RPGX._.W.bag.slice()};});
 ok('생협에서 아이템 사기',shop.pay===47500&&shop.bag.includes('americano'),shop);
 await p.evaluate(()=>{(__g.P.inside&&__g.exitBuilding());RPGX._.bagCard();});
-ok('가방 카드: 능력치·장비',await p.evaluate(()=>document.getElementById('cbody').innerText.includes('능력치')&&document.querySelectorAll('#bagGrid button').length>=2));
+ok('가방 카드: 능력치, 장비',await p.evaluate(()=>document.getElementById('cbody').innerText.includes('능력치')&&document.querySelectorAll('#bagGrid button').length>=2));
 await p.screenshot({path:OUT+'/rpg_bag.png'});
 const sw=await p.evaluate(()=>{const g=__g;g.closeCard();g.t=1440+10*60;g.simStep(1,true);RPGX._.refreshBossQuests();g.enterBuilding(g.LIB);const f=[...document.querySelectorAll('#cacts button')].find(x=>x.textContent.includes('자리 전쟁'));return !!f;});
 ok('중도 자리 전쟁 보스 버튼',sw);
 await p.evaluate(()=>(__g.P.inside&&__g.exitBuilding()));
-ok('학생·대학원생: 오류 없음',p.errs.length===0,p.errs.slice(0,3).join(' | '));await p.context().close();
+ok('학생, 대학원생: 오류 없음',p.errs.length===0,p.errs.slice(0,3).join(' | '));await p.context().close();
 
-// 4.5) 이야기·운세·보물 (새내기 '사라진 치즈' 끝까지)
+// 4.5) 이야기, 운세, 보물 (새내기 '사라진 치즈' 끝까지)
 p=await boot(b);
 await p.evaluate(()=>{RPG._.startRole('student');__g.closeCard();});
 ok('운세가 정해짐',await p.evaluate(()=>!!__rpgs.fortune),await p.evaluate(()=>__rpgs.fortune&&__rpgs.fortune.g));
@@ -115,10 +115,10 @@ const story=await p.evaluate(async()=>{const g=__g,X=RPGX._story,S=X.S,log=[];co
       else{g.enterBuilding(t);await sleep(100);const bt=[...document.querySelectorAll('#cacts button')].find(x=>x.textContent.startsWith('📖'));log.push('b:'+!!bt);if(bt)bt.click();else await sleep(300);}}
     await sleep(200);}
   g.closeCard();if(g.P.inside)g.exitBuilding();return {done:[...S.done],step:S.step,title:S.title,log,item:RPGX._.W.bag.includes('cheesefur')};});
-ok('이야기: 사라진 치즈 완료 → 칭호·장비',story.done.includes('cheese')&&story.title==='고양이 탐정'&&story.item,story);
+ok('이야기: 사라진 치즈 완료 → 칭호, 장비',story.done.includes('cheese')&&story.title==='고양이 탐정'&&story.item,story);
 const shiny=await p.evaluate(async()=>{const X=RPGX._story,S=X.S;X.spawnShiny(true);const s=S.shiny.slice();__g.P.x=s[0]+1;__g.P.z=s[1]+1;await new Promise(r=>setTimeout(r,500));return {found:S.found,left:!!S.shiny};});
 ok('반짝이 보물 줍기',shiny.found===1&&!shiny.left,shiny);
-ok('이야기·보물: 오류 없음',p.errs.length===0,p.errs.slice(0,3).join(' | '));await p.screenshot({path:OUT+'/rpg_story.png'});await p.context().close();
+ok('이야기, 보물: 오류 없음',p.errs.length===0,p.errs.slice(0,3).join(' | '));await p.screenshot({path:OUT+'/rpg_story.png'});await p.context().close();
 
 // 5) 휴대폰
 p=await boot(b,{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
@@ -129,7 +129,7 @@ await p.tap('#roleGrid button[data-role=hiker]',{timeout:TAP});await p.waitForTi
 ok('휴대폰: 탭으로 등산객 선택',await p.evaluate(()=>__rpg.role==='hiker'));
 await p.tap('#cacts button',{timeout:TAP});await p.waitForTimeout(400);ok('휴대폰: 시작하기 (소개 카드 닫힘)',await p.evaluate(()=>document.getElementById('card').hidden||!document.getElementById('cbody').innerText.includes('능력:')),await card(p));
 for(let i=0;i<4&&!(await p.evaluate(()=>document.getElementById('card').hidden));i++){await p.tap('#cacts button.pri',{timeout:TAP});await p.waitForTimeout(300);}
-ok('휴대폰: 이야기·운세 카드도 탭으로 닫힘',await p.evaluate(()=>document.getElementById('card').hidden),await card(p));
+ok('휴대폰: 이야기, 운세 카드도 탭으로 닫힘',await p.evaluate(()=>document.getElementById('card').hidden),await card(p));
 ok('휴대폰: 역할 줄 보임',await p.evaluate(()=>{const e=document.getElementById('rpgHud');return !!e&&e.getBoundingClientRect().height>0;}));
 await p.screenshot({path:OUT+'/rpg_m_play.png'});
 ok('휴대폰: 오류 없음',p.errs.length===0,p.errs.slice(0,3).join(' | '));

@@ -1,5 +1,5 @@
 // 정기 점검(주기적 디버깅) 실행기. BUGS.md 「주기적 디버깅」 절의 1단계.
-// 정적 검사(문법·JSON·연결 누락) 뒤에 브라우저 스모크 테스트를 하나씩 차례로 돌리고, 결과를 표로 남긴다.
+// 정적 검사(문법, JSON, 연결 누락) 뒤에 브라우저 스모크 테스트를 하나씩 차례로 돌리고, 결과를 표로 남긴다.
 //
 //   node tests/sweep.js [출력폴더] [옵션]
 //     --quick          정적 검사 + 핵심 테스트 6개만 (약 10분)
@@ -21,7 +21,7 @@ const stat=[];const sOk=(name,ok,info)=>{stat.push({name,ok:!!ok,info:info||''})
 const rel=f=>path.relative(ROOT,f);
 function walk(dir,ext,out=[]){for(const e of fs.readdirSync(dir,{withFileTypes:true})){if(e.name==='node_modules'||e.name==='.git')continue;const f=path.join(dir,e.name);if(e.isDirectory())walk(f,ext,out);else if(ext.includes(path.extname(e.name)))out.push(f);}return out;}
 function staticChecks(){
-  // 1) 문법: 루트·server·tests·tools의 .js/.mjs (압축 번들 제외)
+  // 1) 문법: 루트, server, tests, tools의 .js/.mjs (압축 번들 제외)
   const skip=new Set(['three.min.js','gltf-loader.js']);const bad=[];let n=0;const tmp=fs.mkdtempSync(path.join(require('os').tmpdir(),'sweep-'));
   const js=[...fs.readdirSync(ROOT).filter(f=>f.endsWith('.js')&&!skip.has(f)).map(f=>path.join(ROOT,f)),...['server','tests','tools'].flatMap(d=>fs.existsSync(path.join(ROOT,d))?walk(path.join(ROOT,d),['.js','.mjs']):[])];
   for(const f of js){n++;let target=f;const src=fs.readFileSync(f,'utf8');
@@ -39,10 +39,10 @@ function staticChecks(){
   // 4) 루트의 게임 모듈이 index.html에 연결돼 있는가 (만들어 놓고 안 붙인 파일 찾기)
   const loose=fs.readdirSync(ROOT).filter(f=>f.endsWith('.js')&&!scripts.includes(f)&&!html.includes(f)&&!['landmarkshots.js'].includes(f)&&!fs.readdirSync(ROOT).some(o=>o!==f&&o.endsWith('.js')&&fs.readFileSync(path.join(ROOT,o),'utf8').includes(f)));
   sOk('연결 안 된 모듈 없음',!loose.length,loose.join(', '));
-  // 5) 전설 팩·위키 목차가 가리키는 파일
+  // 5) 전설 팩, 위키 목차가 가리키는 파일
   const lmiss=[];try{const idx=JSON.parse(fs.readFileSync(path.join(ROOT,'legends/index.json'),'utf8'));const list=Array.isArray(idx)?idx:(idx.packs||idx.files||[]);for(const p of list){const name=typeof p==='string'?p:(p.file||p.id);if(!name)continue;const f=name.endsWith('.json')?name:name+'.json';if(!fs.existsSync(path.join(ROOT,'legends',f)))lmiss.push('legends/'+f);}}catch(e){lmiss.push('legends/index.json: '+e.message);}
   try{const w=JSON.parse(fs.readFileSync(path.join(ROOT,'wiki/pages/index.json'),'utf8'));for(const g of w.groups||[])for(const p of g.pages||[])if(!fs.existsSync(path.join(ROOT,'wiki/pages',p.id+'.md')))lmiss.push('wiki/pages/'+p.id+'.md');}catch(e){lmiss.push('wiki/pages/index.json: '+e.message);}
-  sOk('전설 팩·위키 목차가 가리키는 파일',!lmiss.length,lmiss.join(', '));
+  sOk('전설 팩, 위키 목차가 가리키는 파일',!lmiss.length,lmiss.join(', '));
   // 6) 저장 키가 서로 겹치지 않는가 (모듈마다 localStorage 키 하나)
   const keys={};for(const f of fs.readdirSync(ROOT).filter(f=>f.endsWith('.js')&&!skip.has(f)&&f!=='i18n-en.js')){const m=fs.readFileSync(path.join(ROOT,f),'utf8').match(/const KEY="(gwanak[-.\w]+)"/);if(m)(keys[m[1]]=keys[m[1]]||[]).push(f);}
   const clash=Object.entries(keys).filter(([,v])=>v.length>1).map(([k,v])=>k+' ← '+v.join(', '));
@@ -53,13 +53,13 @@ function staticChecks(){
 }
 
 /* ───────── 2. 브라우저 테스트 ───────── */
-// 로컬 서버가 따로 필요하거나(enrolltest·multitest) 그림만 찍는(*shots) 것은 뺀다
+// 로컬 서버가 따로 필요하거나(enrolltest, multitest) 그림만 찍는(*shots) 것은 뺀다
 const SKIP=/shots\.js$|^run\.js$|^sweep\.js$|^_|^enrolltest\.js$|^multitest\.js$/;
 const QUICK=['boot.js','rpgtest.js','playtest.js','jobstest.js','exploretest.js','wildtest.js'];
 // 환경 변수가 있어야 도는 테스트: 없으면 건너뛴다(실패로 치지 않는다)
 const NEEDS={'glbtest.js':'GLB'};
 const ENV={'exploretest.js':{NO_ASSETS:'1'},'wildtest.js':{NO_ASSETS:'1'},'goalstest.js':{NO_ASSETS:'1'}};
-function listTests(){let t=fs.readdirSync(__dirname).filter(f=>(/test\.(js|mjs)$/.test(f)||f==='boot.js')&&!SKIP.test(f)).sort(); // 이름이 …test.js·…test.mjs인 것만(측정·그림 도구 제외)
+function listTests(){let t=fs.readdirSync(__dirname).filter(f=>(/test\.(js|mjs)$/.test(f)||f==='boot.js')&&!SKIP.test(f)).sort(); // 이름이 …test.js, …test.mjs인 것만(측정, 그림 도구 제외)
   t=['boot.js',...t.filter(f=>f!=='boot.js')];if(flag('quick'))t=t.filter(f=>QUICK.includes(f));
   const only=opt('only');if(only){const k=only.split(',').filter(Boolean);t=t.filter(f=>k.some(x=>f.includes(x)));}
   const part=opt('part');if(part){const [a,b]=part.split('/').map(Number);if(a>=1&&b>=a)t=t.filter((_,i)=>i%b===a-1);}return t;}

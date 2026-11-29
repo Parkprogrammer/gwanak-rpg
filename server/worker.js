@@ -2,7 +2,7 @@
    채널은 이 DO 안에서 나눈다(캐릭터 저장소를 함께 쓰기 위해).
    wss://<worker>/ws 로 접속, /health 상태, /channels 채널 목록, /admin 운영(ADMIN_KEY 시크릿 필요).
    POST /suggest 건의 넣기(로그인 없이, 본문은 JSON 글자), GET /suggestions?since=번호 건의 내려받기(공개 저장소 suggestions/ 폴더로 옮기는 용도).
-   POST /rate {id, v:1|-1} 미니게임 좋아요·싫어요(하루 한 표), GET /rates 놀이별 합계.
+   POST /rate {id, v:1|-1} 미니게임 좋아요, 싫어요(하루 한 표), GET /rates 놀이별 합계.
    건의 경로는 캐릭터를 읽지 않고(world.sugInit) 연결도 만들지 않으므로 휴면을 방해하지 않는다.
 
    비용을 줄이는 구조(Cloudflare WebSocket Hibernation):

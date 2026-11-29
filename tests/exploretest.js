@@ -1,4 +1,4 @@
-// 관악 탐험 스모크 테스트: 안개 지도, 전망 포인트, 시간의 조각, 해태 물길, 보물 쪽지, 돌탑·클로버, 저장
+// 관악 탐험 스모크 테스트: 안개 지도, 전망 포인트, 시간의 조각, 해태 물길, 보물 쪽지, 돌탑, 클로버, 저장
 // 사용: NO_ASSETS=1 node tests/run.js tests/exploretest.js [출력폴더]
 const {chromium}=require('playwright');
 const URL=process.argv[2]+'?rpg=1&server=off&role=student',OUT=process.argv[3]||'.';
@@ -47,7 +47,7 @@ ok('네잎클로버: 버들골에서 36칸 중 하나',cl.n===36&&cl.got===1,cl)
 await calm();
 const ui=await p.evaluate(()=>{document.getElementById('exBtn').click();const cv=document.getElementById('exMap');const a={t:document.getElementById('cwho').innerText,cv:cv&&cv.width>100,zones:document.querySelectorAll('.exz>div').length,rank:Explore.rank(),pts:Explore.points()};
   [...document.querySelectorAll('#cacts button')].find(b=>/연대기/.test(b.textContent)).click();const ch=document.querySelectorAll('.exc li').length;__g.closeCard();window.dispatchEvent(new Event('beforeunload'));const sv=JSON.parse(localStorage.getItem('gwanak-explore-v1'));return {a,ch,sv:{cells:sv.cells.length,vista:sv.vista.length,frag:sv.frag.length,hae:sv.hae.length,hunts:sv.hunts}};});
-ok('탐험 수첩: 지도·구역·연대기 14줄, 저장',/탐험 수첩/.test(ui.a.t)&&ui.a.cv&&ui.a.zones>=7&&ui.ch===14&&ui.sv.cells>10&&ui.sv.vista===1&&ui.sv.frag===1&&ui.sv.hae===2&&ui.sv.hunts===1,ui);
+ok('탐험 수첩: 지도, 구역, 연대기 14줄, 저장',/탐험 수첩/.test(ui.a.t)&&ui.a.cv&&ui.a.zones>=7&&ui.ch===14&&ui.sv.cells>10&&ui.sv.vista===1&&ui.sv.frag===1&&ui.sv.hae===2&&ui.sv.hunts===1,ui);
 await p.evaluate(()=>{Explore.reveal(__g.P.x,__g.P.z,900);Explore.book();});await p.waitForTimeout(8000);await p.screenshot({path:OUT+'/탐험-수첩.png'});
 ok('오류 없음',errs.length===0,errs.slice(0,5).join(' | '));
 }catch(e){ok('예외',false,String(e&&e.stack||e).slice(0,600));}finally{await b.close();console.log(results.filter(Boolean).length+'/'+results.length+' 통과');}})();

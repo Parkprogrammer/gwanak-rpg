@@ -61,9 +61,9 @@ const STORIES={
 const ITEMS_ADD={cheesefur:{n:"치즈 털 뭉치",slot:"acc",fx:{LUK:3,CHA:1},d:"고양이 탐정의 증표. 운 +3, 매력 +1"},
  oscillo:{n:"휴대용 오실로스코프",slot:"acc",fx:{INT:4},d:"유령을 잡은 장비. 지능 +4"},
  chalk:{n:"황금 분필",slot:"acc",fx:{CHA:4},d:"참스승의 분필. 매력 +4"},
- sealbox:{n:"직인 보관함 열쇠",slot:"acc",fx:{CHA:2,LUK:2},d:"전설의 주무관. 매력·운 +2"},
+ sealbox:{n:"직인 보관함 열쇠",slot:"acc",fx:{CHA:2,LUK:2},d:"전설의 주무관. 매력, 운 +2"},
  oldmap:{n:"산악부 옛 지도",slot:"acc",fx:{STA:3,LUK:2},d:"관악산 보물꾼. 체력 +3, 운 +2"},
- goldtray:{n:"황금 식판",slot:"acc",fx:{STA:2,CHA:2,LUK:2},d:"반짝이 보물에서 나온 전설의 식판. 체력·매력·운 +2"},
+ goldtray:{n:"황금 식판",slot:"acc",fx:{STA:2,CHA:2,LUK:2},d:"반짝이 보물에서 나온 전설의 식판. 체력, 매력, 운 +2"},
  coupon:{n:"학식 무료 쿠폰",slot:"use",st:50,d:"체력 +50"}};
 
 /* ───────── 이야기 진행 ───────── */
@@ -75,7 +75,7 @@ function syncQuest(){const P=G.P;P.quests=P.quests.filter(q=>!(q.rpg&&q.kind==="
   if(sp.talk)q.target={get c(){const n=G.npcs.find(n=>n.vis&&n.arch===sp.talk);return n?[n.x,n.z]:[P.x,P.z];},get top(){const n=G.npcs.find(n=>n.vis&&n.arch===sp.talk);return n?G.hAt(n.x,n.z)-8:-999;},label:sp.talk};
   P.quests.unshift(q);G.markSide();}
 function startStory(role){const st=STORIES[role];if(!st||S.done.has(st.id))return;S.story={role};S.step=0;syncQuest();
-  const show=()=>{G.cardOpen("📖 이야기: "+st.name,"역할 이야기 · "+st.steps.length+"단계",`<p>${E(st.intro)}</p><p class="note">끝까지 가면 칭호 「${E(st.title)}」와 특별한 장비를 받아요. 노란 화살표가 다음 장소예요.</p>`);G.act("따라가 보자",G.closeCard,true);};
+  const show=()=>{G.cardOpen("📖 이야기: "+st.name,"역할 이야기, "+st.steps.length+"단계",`<p>${E(st.intro)}</p><p class="note">끝까지 가면 칭호 「${E(st.title)}」와 특별한 장비를 받아요. 노란 화살표가 다음 장소예요.</p>`);G.act("따라가 보자",G.closeCard,true);};
   if(QUIET)return;A.R.queue.push(show);}
 function advance(){const st=story(),sp=curStep();if(!st||!sp)return;S.step++;A.R.log.push(`이야기 ${st.name}: ${sp.title}`);
   window.RPG._.xp(25,"이야기");
@@ -87,7 +87,7 @@ function advance(){const st=story(),sp=curStep();if(!st||!sp)return;S.step++;A.R
 function showStep(html,back){G.cardOpen("📖 "+(story()?story().name:"이야기"),"",html);G.act("계속",back||G.closeCard,true);}
 function giveTitle(t){if(!S.titles.includes(t))S.titles.push(t);S.title=t;setTag();G.toast("칭호 획득: "+t);}
 function setTag(){const P=G.P;for(const ch of [...P.obj.children])if(ch.isSprite)P.obj.remove(ch);const ro=A.roleOf();
-  const tag=G.makeLabel("나 · "+ro.tag+(S.title?" · "+S.title:""));tag.scale.multiplyScalar(0.4);tag.position.y=3.0;P.obj.add(tag);}
+  const tag=G.makeLabel("나, "+ro.tag+(S.title?", "+S.title:""));tag.scale.multiplyScalar(0.4);tag.position.y=3.0;P.obj.add(tag);}
 
 /* ───────── 관악 운세 (하루 한 번, 오늘의 버프) ───────── */
 const FORTUNES=[
@@ -132,8 +132,8 @@ function wait(){WX=window.RPGX;if(!WX){setTimeout(wait,50);return;}
     if(sp&&!sp.talk&&!sp.btn){const t=target(sp);if(t){const hit=t.point?Math.hypot(P.x-t.c[0],P.z-t.c[1])<(t.r||20)&&!P.inside:P.inside===t;if(hit){const html=advance();if(QUIET)G.toast("이야기 진행: "+sp.title);else A.R.queue.push(()=>showStep(html));}}}
     if(S.shiny&&!P.inside&&!P.riding&&Math.hypot(P.x-S.shiny[0],P.z-S.shiny[1])<4)openShiny();
     if(shinyMesh){shinyMesh.rotation.y+=0.03;shinyMesh.children[0].position.y=1.4+Math.sin(performance.now()/300)*0.2;}});
-  chain("statusHTML",()=>`<h4 style="margin:6px 0 2px">이야기·칭호</h4><p>${story()?`진행 중: ${E(story().name)} ${S.step}/${story().steps.length}`:"진행 중인 이야기 없음"}${S.titles.length?` · 칭호: ${S.titles.map(E).join(", ")}`:""}</p>${S.fortune?`<p class="note">오늘의 운세: ${E(S.fortune.g)} · ${E(S.fortune.t)}</p>`:""}`);
-  const bs=base.statusHTML;WX.statusHTML=()=>(bs?bs():"")+`<h4 style="margin:6px 0 2px">이야기·칭호</h4><p>${story()?`진행 중: ${E(story().name)} ${S.step}/${story().steps.length}`:"진행 중인 이야기 없음"}${S.titles.length?` · 칭호: ${S.titles.map(E).join(", ")}`:""}</p>${S.fortune?`<p class="note">오늘의 운세: ${E(S.fortune.g)} · ${E(S.fortune.t)} · 찾은 보물 ${S.found}개</p>`:""}`;
+  chain("statusHTML",()=>`<h4 style="margin:6px 0 2px">이야기, 칭호</h4><p>${story()?`진행 중: ${E(story().name)} ${S.step}/${story().steps.length}`:"진행 중인 이야기 없음"}${S.titles.length?`, 칭호: ${S.titles.map(E).join(", ")}`:""}</p>${S.fortune?`<p class="note">오늘의 운세: ${E(S.fortune.g)}, ${E(S.fortune.t)}</p>`:""}`);
+  const bs=base.statusHTML;WX.statusHTML=()=>(bs?bs():"")+`<h4 style="margin:6px 0 2px">이야기, 칭호</h4><p>${story()?`진행 중: ${E(story().name)} ${S.step}/${story().steps.length}`:"진행 중인 이야기 없음"}${S.titles.length?`, 칭호: ${S.titles.map(E).join(", ")}`:""}</p>${S.fortune?`<p class="note">오늘의 운세: ${E(S.fortune.g)}, ${E(S.fortune.t)}, 찾은 보물 ${S.found}개</p>`:""}`;
   WX.storyTalk=t=>{const sp=curStep();if(!sp||!sp.talk||t.arch!==sp.talk)return;G.act("📖 "+sp.title,()=>{const html=advance();showStep(html);},true);};
   WX._story={S,STORIES,syncQuest,setTag,giveTitle,advance,startStory,spawnShiny,openShiny,rollFortune,curStep,target,FORTUNES};}
 wait();

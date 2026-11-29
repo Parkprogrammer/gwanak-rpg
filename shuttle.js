@@ -1,7 +1,7 @@
-/* 셔틀 길찾기 API (shuttle.js) · 본체 index.html의 셔틀 시간표(__g.SH)를 써서 걷기와 셔틀을 게임 분으로 비교한다.
+/* 셔틀 길찾기 API (shuttle.js), 본체 index.html의 셔틀 시간표(__g.SH)를 써서 걷기와 셔틀을 게임 분으로 비교한다.
    window.Shuttle = {
      plan(ax,az,bx,bz,opt?) → {best:'walk'|'bus', walkMin, busMin, board:{stop,name,x,z,line}, alight:{stop,name,x,z}, waitMin, rideMin, line, lineName, extra, legs:[...]}
-        걷기(실제 길, 오르막 반영, 기본 80m/게임분 · opt.walkV로 바꿈)와 셔틀(정류장까지 걷기+대기+탑승+내려서 걷기)을 비교. 셔틀이 1분 넘게 빠를 때만 best:'bus'
+        걷기(실제 길, 오르막 반영, 기본 80m/게임분, opt.walkV로 바꿈)와 셔틀(정류장까지 걷기+대기+탑승+내려서 걷기)을 비교. 셔틀이 1분 넘게 빠를 때만 best:'bus'
      stops() → [{id,name,x,z,lines:[노선 id]}]
      lines() → [{id,name,T,headway,stops:[id...]}]
      nextBus(stopId, lineId?) → {min, line, lineName, extra, at(게임 시각)} 정류장에 다음 셔틀이 서기까지 게임 분(지금 서 있으면 0)
@@ -63,7 +63,7 @@ function board(destId,opt){if(!G)return false;opt=opt||{};const P=G.P,S=SH();if(
     // 다른 노선 버스를 기다리는 게 더 빠르면 이 버스는 보낸다
     if(!opt.any&&here){for(const L of here.lines){if(L===b.line||!L.stops.includes(dest))continue;const r=S.nextBusAt(here,L.id);if(!r)continue;const t=r.wait+S.D+S.rideMin(L,r.i,dest);if(t<bestT-1)return false;}}}
   else b=(line&&C.find(c=>c.line.id===line))||C[0];
-  S.boardBus(b,dest,false);if(dest)G.toast(`🚌 ${b.line.name}${b.extra?"(증편)":""} 탑승 · ${dest.name}에서 내려요`);return true;}
+  S.boardBus(b,dest,false);if(dest)G.toast(`🚌 ${b.line.name}${b.extra?"(증편)":""} 탑승, ${dest.name}에서 내려요`);return true;}
 function alightAt(stopId){if(!G)return false;const P=G.P,S=SH();const b=P.riding;if(!b)return false;
   const st=stopId!=null?stopOf(stopId):null;
   if(!st||(b.stop===st&&b.wait>0)){if(b.wait>0&&b.stop){S.alight(b,b.stop.name+" 하차",b.stop);return {ok:true,now:true};}P.busDest="next";return {ok:true,next:true};}

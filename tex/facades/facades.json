@@ -1,9 +1,9 @@
 {
  "_format": {
-  "desc": "외벽 텍스처 한 장 = 가로 tileWidthM(m) x 세로 floorsPerTile개 층(층고 floorM). 위가 위층(이미지 맨 위 = 위층 꼭대기). 가로·세로 이음매 없이 반복. AO·빗물 자국·얼룩이 구워져 있음.",
-  "windows": "창 사각형 [x0,y0,x1,y1] = 타일 안 비율(왼쪽 위 0,0). 밤 창문 불빛·유리 반사 마스크용. 1층(출입층)은 건물 스레드의 recess/출입구가 맡는다.",
+  "desc": "외벽 텍스처 한 장 = 가로 tileWidthM(m) x 세로 floorsPerTile개 층(층고 floorM). 위가 위층(이미지 맨 위 = 위층 꼭대기). 가로, 세로 이음매 없이 반복. AO, 빗물 자국, 얼룩이 구워져 있음.",
+  "windows": "창 사각형 [x0,y0,x1,y1] = 타일 안 비율(왼쪽 위 0,0). 밤 창문 불빛, 유리 반사 마스크용. 1층(출입층)은 건물 스레드의 recess/출입구가 맡는다.",
   "normal": "OpenGL 방식(+Y 위) 노멀맵, 알베도의 절반 해상도",
-  "status": "확인 = 재사용 가능한 사진 또는 문헌으로 재료·패턴 확인. 추정 항목은 넣지 않음",
+  "status": "확인 = 재사용 가능한 사진 또는 문헌으로 재료, 패턴 확인. 추정 항목은 넣지 않음",
   "roof": "flat | hip(전통 모임지붕) — 형태는 건물 스레드 판단",
   "generator": "tools/facades/gen.py (python3 gen.py OUT PHOTODIR)"
  },
@@ -124,7 +124,7 @@
   "note": "흰 노출콘크리트 격자 차양: 층마다 두꺼운 슬래브 띠 + 1.5m 간격 세로 핀, 칸 안은 그늘진 짙은 유리. 1층은 들인 유리벽+검은 화강석 기둥(건물 스레드 recess). 측면 끝벽은 적갈색 벽돌.",
   "src": [
    "https://commons.wikimedia.org/wiki/File:The_61st_Seoul_National_University_student_council_%22Neil%22_is_conducting_a_press_conference_against_the_appointment_of_Cho_Kuk,_the_nominee_for_justice_minister_(1).jpg",
-   "참고만: 서울대 홍보팀 'SNU History in Photos 2018' 2015 항공사진(재사용 불가, 형태·색 판독에만 사용)"
+   "참고만: 서울대 홍보팀 'SNU History in Photos 2018' 2015 항공사진(재사용 불가, 형태, 색 판독에만 사용)"
   ],
   "license": "절차 생성(사진 픽셀 미사용). 참고 사진: 고려, CC BY 4.0"
  },
@@ -244,7 +244,7 @@
   "note": "회베이지 노출콘크리트, 층마다 굵은 수평 띠(스팬드럴)와 1.5m 간격 기둥 사이의 네모 창. 1층은 깊은 열주 회랑(건물 스레드 recess). 층수는 사진상 지상 5~6층으로 보이나 OSM 8층 유지(미확정).",
   "src": [
    "https://commons.wikimedia.org/wiki/File:SNU_library_night.jpg",
-   "참고만: 서울대 홍보팀 'SNU History in Photos 2018' 2015 항공사진(재사용 불가, 형태·색 판독에만 사용)"
+   "참고만: 서울대 홍보팀 'SNU History in Photos 2018' 2015 항공사진(재사용 불가, 형태, 색 판독에만 사용)"
   ],
   "license": "절차 생성(사진 픽셀 미사용). 참고 사진: JeongAhn, Public domain"
  },
@@ -362,7 +362,7 @@
    ]
   ],
   "status": "확인",
-  "note": "샴페인색 아노다이징 패널(16도 기울인 사다리꼴 모듈) + 스틸 커튼월, 좁고 긴 세로 창이 칸마다 엇갈림. 지상 8층, 아래 2층은 들인 유리층·어두운 석재.",
+  "note": "샴페인색 아노다이징 패널(16도 기울인 사다리꼴 모듈) + 스틸 커튼월, 좁고 긴 세로 창이 칸마다 엇갈림. 지상 8층, 아래 2층은 들인 유리층, 어두운 석재.",
   "src": [
    "https://commons.wikimedia.org/wiki/File:%EA%B0%80%EC%9D%84%EC%9D%98_%EA%B4%80%EC%A0%95%EB%8F%84%EC%84%9C%EA%B4%80.jpeg",
    "https://commons.wikimedia.org/wiki/File:SNU_library_with_Snow.jpg",
@@ -519,7 +519,7 @@
   "src": [
    "https://commons.wikimedia.org/wiki/File:Memorial_Hall_for_Centennial_of_Modern_Legal_Education_in_Korea.jpg"
   ],
-  "license": "사진 기반(CC0, EllalineSeoul): 정면 패치 잘라 조명 평탄화·반복. CC0라 표시 의무 없음(출처는 기록)"
+  "license": "사진 기반(CC0, EllalineSeoul): 정면 패치 잘라 조명 평탄화, 반복. CC0라 표시 의무 없음(출처는 기록)"
  },
  "151": {
   "name": "서울대학교미술관(MoA)",
@@ -610,13 +610,13 @@
    ]
   ],
   "status": "확인",
-  "note": "관악사(2010년 리모델링 단지) 황갈색 벽돌 + 흰 창틀 작은 창(1.2x1.3m, 2단 미닫이+아래 환기창), 일부 칸 사이 갈색 패널. 사진으로 900·901·905동 확인. 층수: 사진상 901은 9층 안팎(미확정이라 floors 생략).",
+  "note": "관악사(2010년 리모델링 단지) 황갈색 벽돌 + 흰 창틀 작은 창(1.2x1.3m, 2단 미닫이+아래 환기창), 일부 칸 사이 갈색 패널. 사진으로 900, 901, 905동 확인. 층수: 사진상 901은 9층 안팎(미확정이라 floors 생략).",
   "src": [
    "https://commons.wikimedia.org/wiki/File:%EA%B4%80%EC%95%85%EC%82%AC_%EC%A0%84%EA%B2%BD.jpg",
    "https://commons.wikimedia.org/wiki/File:Newgwanaskacomplete.JPG"
   ],
   "license": "절차 생성(사진 픽셀 미사용). 참고 사진: Snudormcomp, CC BY-SA 3.0 / Public domain",
-  "shared": "관악사 단지 공용(사진으로 확인된 900·901·905동만 등록)"
+  "shared": "관악사 단지 공용(사진으로 확인된 900, 901, 905동만 등록)"
  },
  "901": {
   "name": "관악사 901동",
@@ -683,13 +683,13 @@
    ]
   ],
   "status": "확인",
-  "note": "관악사(2010년 리모델링 단지) 황갈색 벽돌 + 흰 창틀 작은 창(1.2x1.3m, 2단 미닫이+아래 환기창), 일부 칸 사이 갈색 패널. 사진으로 900·901·905동 확인. 층수: 사진상 901은 9층 안팎(미확정이라 floors 생략).",
+  "note": "관악사(2010년 리모델링 단지) 황갈색 벽돌 + 흰 창틀 작은 창(1.2x1.3m, 2단 미닫이+아래 환기창), 일부 칸 사이 갈색 패널. 사진으로 900, 901, 905동 확인. 층수: 사진상 901은 9층 안팎(미확정이라 floors 생략).",
   "src": [
    "https://commons.wikimedia.org/wiki/File:%EA%B4%80%EC%95%85%EC%82%AC_%EC%A0%84%EA%B2%BD.jpg",
    "https://commons.wikimedia.org/wiki/File:Newgwanaskacomplete.JPG"
   ],
   "license": "절차 생성(사진 픽셀 미사용). 참고 사진: Snudormcomp, CC BY-SA 3.0 / Public domain",
-  "shared": "관악사 단지 공용(사진으로 확인된 900·901·905동만 등록)"
+  "shared": "관악사 단지 공용(사진으로 확인된 900, 901, 905동만 등록)"
  },
  "905": {
   "name": "관악사 905동",
@@ -756,13 +756,13 @@
    ]
   ],
   "status": "확인",
-  "note": "관악사(2010년 리모델링 단지) 황갈색 벽돌 + 흰 창틀 작은 창(1.2x1.3m, 2단 미닫이+아래 환기창), 일부 칸 사이 갈색 패널. 사진으로 900·901·905동 확인. 층수: 사진상 901은 9층 안팎(미확정이라 floors 생략).",
+  "note": "관악사(2010년 리모델링 단지) 황갈색 벽돌 + 흰 창틀 작은 창(1.2x1.3m, 2단 미닫이+아래 환기창), 일부 칸 사이 갈색 패널. 사진으로 900, 901, 905동 확인. 층수: 사진상 901은 9층 안팎(미확정이라 floors 생략).",
   "src": [
    "https://commons.wikimedia.org/wiki/File:%EA%B4%80%EC%95%85%EC%82%AC_%EC%A0%84%EA%B2%BD.jpg",
    "https://commons.wikimedia.org/wiki/File:Newgwanaskacomplete.JPG"
   ],
   "license": "절차 생성(사진 픽셀 미사용). 참고 사진: Snudormcomp, CC BY-SA 3.0 / Public domain",
-  "shared": "관악사 단지 공용(사진으로 확인된 900·901·905동만 등록)"
+  "shared": "관악사 단지 공용(사진으로 확인된 900, 901, 905동만 등록)"
  },
  "303": {
   "name": "해동첨단공학관",
@@ -885,7 +885,7 @@
    ]
   ],
   "status": "추정(외관), 층수 확인",
-  "note": "2024년 준공 AI·첨단공학 연구동(지상 7층, 높이 30m, RC+낙엽송 글루램 목구조 중정). 외벽은 공장 제작 유닛 모듈(OSC: 창·마감·단열 일체)이라는 보도에 맞춰 층마다 은회색 금속 스팬드럴 띠 + 1.5m 간격 알루미늄 세로 핀 + 바닥까지 유리, 일부 칸 불투명 패널, 셋 중 하나의 핀은 목재색으로 그렸다. 실제 외벽 사진은 확인 못 함(재료·색은 추정).",
+  "note": "2024년 준공 AI, 첨단공학 연구동(지상 7층, 높이 30m, RC+낙엽송 글루램 목구조 중정). 외벽은 공장 제작 유닛 모듈(OSC: 창, 마감, 단열 일체)이라는 보도에 맞춰 층마다 은회색 금속 스팬드럴 띠 + 1.5m 간격 알루미늄 세로 핀 + 바닥까지 유리, 일부 칸 불투명 패널, 셋 중 하나의 핀은 목재색으로 그렸다. 실제 외벽 사진은 확인 못 함(재료, 색은 추정).",
   "src": [
    "https://view.asiae.co.kr/en/article/2024042509470967393",
    "https://canadawood.org/?p=4778",

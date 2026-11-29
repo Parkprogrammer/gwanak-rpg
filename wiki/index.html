@@ -65,7 +65,7 @@ main{flex:1;min-width:0;padding:22px 34px 80px}
 <body>
 <header id="top">
  <button id="menuBtn" type="button" aria-label="목차 열기">☰</button>
- <h1><a href="#/home">📖 관악 RPG 위키 <small style="font-weight:400;color:var(--mute)">매뉴얼 · 기획서</small></a></h1>
+ <h1><a href="#/home">📖 관악 RPG 위키 <small style="font-weight:400;color:var(--mute)">매뉴얼, 기획서</small></a></h1>
  <span class="sp"></span>
  <a class="btn" href="../" title="게임으로">🎮 게임</a>
  <button id="themeBtn" type="button" title="밝게/어둡게">🌓</button>
@@ -155,8 +155,8 @@ function show(){var r=route(),id=r.id;document.body.classList.remove("open");
   var html=m.html;
   if(toc.length>2){var tc='<div class="ptoc"><b>이 페이지</b>'+toc.map(function(x){return '<a href="#/'+id+'/'+x.id+'">'+x.t.replace(/<[^>]+>/g,"")+"</a>";}).join("")+"</div>";
    html=html.replace(/(<\/h1>)/,"$1"+tc);if(html.indexOf(tc)<0)html=tc+html;}
-  $("doc").innerHTML=html;document.title=(TITLE[id]||id)+" · 관악 RPG 위키";
-  $("foot").innerHTML='이 페이지 원본: <a href="'+REPO+id+'.md" target="_blank" rel="noopener">wiki/pages/'+esc(id)+'.md</a> · 고치려면 저장소에서 이 파일을 수정하세요. · 비공식 팬 프로젝트이며 서울대학교와 관계가 없습니다.';
+  $("doc").innerHTML=html;document.title=(TITLE[id]||id)+", 관악 RPG 위키";
+  $("foot").innerHTML='이 페이지 원본: <a href="'+REPO+id+'.md" target="_blank" rel="noopener">wiki/pages/'+esc(id)+'.md</a>, 고치려면 저장소에서 이 파일을 수정하세요., 비공식 팬 프로젝트이며 서울대학교와 관계가 없습니다.';
   var q=$("q").value.trim();if(q)highlight($("doc"),q);
   if(r.sec){var el=document.getElementById(r.sec);if(el){el.scrollIntoView();return;}}
   window.scrollTo(0,0);
@@ -178,7 +178,7 @@ function search(){var q=$("q").value.trim(),box=$("results");if(!q){box.innerHTM
    var a=Math.max(0,at-40),snip=at<0?"":(a?"…":"")+s.slice(a,at+lq.length+60)+"…";hits.push({p:x.p,cnt:cnt+(x.p.title.toLowerCase().indexOf(lq)>=0?50:0),snip:snip});});
   hits.sort(function(a,b){return b.cnt-a.cnt;});
   var re=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi");
-  box.innerHTML=hits.length?hits.map(function(h){return '<a href="#/'+h.p.id+'"><b>'+esc(h.p.title)+'</b><small>'+esc(h.snip).replace(re,function(x){return "<mark>"+x+"</mark>";})+"</small></a>";}).join("")+'<p><small>'+hits.length+'개 페이지 · 검색어를 지우면 목차로</small></p>':"<small>찾는 내용이 없어요.</small>";});}
+  box.innerHTML=hits.length?hits.map(function(h){return '<a href="#/'+h.p.id+'"><b>'+esc(h.p.title)+'</b><small>'+esc(h.snip).replace(re,function(x){return "<mark>"+x+"</mark>";})+"</small></a>";}).join("")+'<p><small>'+hits.length+'개 페이지, 검색어를 지우면 목차로</small></p>':"<small>찾는 내용이 없어요.</small>";});}
 
 /* ── 목차 ── */
 fetch("pages/index.json",{cache:"no-cache"}).then(function(r){return r.json();}).then(function(j){

@@ -1,11 +1,11 @@
-// 밸런스·부정 보상 막기 확인 (balance.js)
+// 밸런스, 부정 보상 막기 확인 (balance.js)
 // 사용: NODE_PATH=/opt/node22/lib/node_modules flock /tmp/pw.lock node tests/run.js tests/balancetest.js /tmp/bal
 // 1) balance.js 없이 구멍 재현(소품 E 연타, 저장 되돌려 다시 굴리기, E 누르고 있기)
 // 2) balance.js 주입(page.addScriptTag) 뒤 같은 연타 → 보상이 상한 안에 머무는지
-// 3) 정상 플레이 1게임일(수업·학식·대화·사건·소품·스탬프·도서관) → 보상이 크게 줄지 않는지(반복 감소·상한만, 곡선 제외)
+// 3) 정상 플레이 1게임일(수업, 학식, 대화, 사건, 소품, 스탬프, 도서관) → 보상이 크게 줄지 않는지(반복 감소, 상한만, 곡선 제외)
 // 4) 배속 ×60 + 잠자기 반복 → 하루 보상 한도가 실제 시간만큼만 회복
 // 5) 같은 NPC 반복(고양이 역할 애교) → 반복 감소
-// 6) 서버(server/world.js) 공동 보스: 지금 코드 vs 제안 패치(임시 사본)로 피해 조작·탭 여러 개 연타 비교
+// 6) 서버(server/world.js) 공동 보스: 지금 코드 vs 제안 패치(임시 사본)로 피해 조작, 탭 여러 개 연타 비교
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
 const URL=process.argv[2],OUT=process.argv[3]||'/tmp/bal';fs.mkdirSync(OUT,{recursive:true});
 const res={},checks=[];const ok=(c,m)=>{checks.push([!!c,m]);console.log((c?'✓ ':'✗ ')+m);};
@@ -98,7 +98,7 @@ const day1=await snap();const st3=await p.evaluate(()=>Balance.stats());
 const sum=(o,c)=>Object.values(o).reduce((a,x)=>a+((x||{})[c]||0),0);
 res.normal={steps,day0,day1,req:st3.req,got:st3.got,spent:st3.spent,xpReq:sum(st3.req,'xp'),xpGot:sum(st3.got,'xp'),payReq:sum(st3.req,'money'),payGot:sum(st3.got,'money')};
 console.log('NORMAL',JSON.stringify(res.normal));
-ok(res.normal.xpReq>0&&res.normal.xpGot>=0.85*res.normal.xpReq,`정상 1게임일: 경험치 ${res.normal.xpGot}/${res.normal.xpReq} (${Math.round(100*res.normal.xpGot/Math.max(1,res.normal.xpReq))}%, 반복 감소·상한만)`);
+ok(res.normal.xpReq>0&&res.normal.xpGot>=0.85*res.normal.xpReq,`정상 1게임일: 경험치 ${res.normal.xpGot}/${res.normal.xpReq} (${Math.round(100*res.normal.xpGot/Math.max(1,res.normal.xpReq))}%, 반복 감소, 상한만)`);
 ok(res.normal.payGot>=0.85*res.normal.payReq,`정상 1게임일: 수입 ${res.normal.payGot}/${res.normal.payReq}원`);
 await p.evaluate(()=>{Balance.cfg.CURVE_FROM=4;});
 
@@ -123,7 +123,7 @@ res.cat={npc:cat,clicks:catClicks,xp:c1.xp-c0.xp,req:sum(cst.req,'xp')};console.
 ok(catClicks>=10&&res.cat.xp<=0.45*res.cat.req,`같은 NPC 애교 ${catClicks}번(1초 간격) → +${res.cat.xp} XP (원래 ${res.cat.req})`);
 await p.evaluate(()=>T.close());
 
-/* ── HUD·총장 ── */
+/* ── HUD, 총장 ── */
 res.hud=await p.evaluate(()=>{const e=document.getElementById('bal-chip');return e&&!e.hidden?e.textContent:'';});
 await p.evaluate(()=>{document.getElementById('bal-chip').click();});await settle(500);
 await p.screenshot({path:path.join(OUT,'bal_hud.png')});

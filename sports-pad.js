@@ -1,10 +1,10 @@
 /* 체육시설 바닥 다듬기 (sports-pad.js) — 체육시설 스레드, 2026-11-29
-   index.html 본문 스크립트보다 먼저 붙는다. campus.json 을 받을 때 고도 격자(hm.v)에서 운동장·코트 자리만 평평하게 다듬는다.
-   - 왜: 고도 자료(약 30m 해상도 SRTM급)가 비탈을 매끈하게 펴 놓아서, 실제로는 평평한 대운동장·테니스장이 게임에선 최대 15m 기울어 있었다.
-     코트를 비탈에 그대로 깔면 뜨거나 묻히므로, 지형 자체를 고르게 해서 바닥 메시·플레이어 높이(hAt)·건물·도로·랜드마크가 모두 같은 지형을 쓰게 한다.
+   index.html 본문 스크립트보다 먼저 붙는다. campus.json 을 받을 때 고도 격자(hm.v)에서 운동장, 코트 자리만 평평하게 다듬는다.
+   - 왜: 고도 자료(약 30m 해상도 SRTM급)가 비탈을 매끈하게 펴 놓아서, 실제로는 평평한 대운동장, 테니스장이 게임에선 최대 15m 기울어 있었다.
+     코트를 비탈에 그대로 깔면 뜨거나 묻히므로, 지형 자체를 고르게 해서 바닥 메시, 플레이어 높이(hAt), 건물, 도로, 랜드마크가 모두 같은 지형을 쓰게 한다.
    - 방법: 코트 다각형(여유 2.5m)에 닿는 격자 칸의 꼭짓점을 그 자리 평균 높이로 맞추고(서로 꼭짓점을 나누는 코트는 한 단으로 묶음),
      바로 바깥 한 줄은 45%만 당겨 둑(비탈)이 두 칸에 걸쳐 완만해지게 한다. 격자 한 칸이 약 12×16m라 평평한 면은 코트보다 조금 넓다.
-   - 위치: OSM leisure=pitch/track(sport=soccer·basketball·tennis·baseball·athletics), © OpenStreetMap contributors (ODbL).
+   - 위치: OSM leisure=pitch/track(sport=soccer, basketball, tennis, baseball, athletics), © OpenStreetMap contributors (ODbL).
    - ?sports=0 이면 아무것도 안 한다(지형 원래대로). ?sportpad=0 이면 지형은 그대로 두고 sports.js 만 돈다(코트는 비탈을 따라 깔림).
    API: window.SportsPads = { defs, pads:[{id,kind,name,P,level(BASE 빼기 전 해발 m),cluster}], applied, stats } */
 (function(){
@@ -25,7 +25,7 @@ const DEFS=[
  {id:"etA",t:"pitch",c:[-137,697],kind:"tennis",name:"공과대학 테니스장 A",courts:1},
  {id:"etBC",t:"pitch",c:[-95,688],kind:"tennis",name:"공과대학 테니스장 B&C",courts:2},
  {id:"bbE",t:"pitch",c:[432,110],kind:"basketball",name:"제4식당 옆 농구장"},
- {id:"dorm",t:"pitch",c:[703,1],kind:"futsal",name:"관악사 운동장 (풋살·축구)"},
+ {id:"dorm",t:"pitch",c:[703,1],kind:"futsal",name:"관악사 운동장 (풋살, 축구)"},
  {id:"bbS",t:"pitch",c:[-14,1320],kind:"basketball",name:"301동 옆 농구장"},
  {id:"tS",t:"pitch",c:[-10,1350],kind:"tennis",name:"301동 옆 테니스장",courts:1}
 ];

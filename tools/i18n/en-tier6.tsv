@@ -57,7 +57,7 @@
 56	"Honestly… I was playing a game"
 57	"Oh, that's data too. We sometimes collect lots of what people do with a keyboard and mouse and teach it to robots. Just make sure you have fun. If the data is boring, the model gets bored too."
 58	As you leave, from behind you: "Oh, and you know the deadline is midnight Sunday, right?"
-59	· Network +{#}
+59, Network +{#}
 60	, but
 61	people are still here. One is watching the GPU queue, one is watching a robot.
 62	people are talking about graphs over takeout.
@@ -88,9 +88,9 @@
 87	Demos I've recorded so far:
 88	But the follower arm seems to move just a hair before your hand. "We set it up to move while predicting the next motion. If it stops until it's done thinking, the robot gets choppy."
 89	Demo
-90	Demo saved · total
+90	Demo saved, total
 91	Demo saved
-92	· XP +{#}
+92, XP +{#}
 93	XP +{#}
 94	"Five already? Take this."
 95	You got a well-worn glove.
@@ -118,7 +118,7 @@
 117	Answer {#} pts, reasoning {#} pts.
 118	This room grades the work, not just the answer.
 119	A deadline calendar. Conference acronyms line up next to circled dates. At the bottom, someone wrote big:
-120	"This fall: NeurIPS {#} · CoRL {#} · EMNLP {#} 🎉"
+120	"This fall: NeurIPS {#}, CoRL {#}, EMNLP {#} 🎉"
 121	"This fall: NeurIPS {#}
 122	Clap 👏
 123	Someone looks up from behind a monitor and claps along. Network +{#}
@@ -143,7 +143,7 @@
 142	Snack drawer
 143	My desk
 144	It's your desk. More sticky notes on the monitor:
-145	Water the plant · meeting slides · {#} demos
+145	Water the plant, meeting slides, {#} demos
 146	Water the plant
 147	Meeting slides
 148	{#} demos
@@ -191,15 +191,15 @@
 190	📊 Look at the cost table on the blackboard
 191	To Bldg {#}: cost comparison
 192	Blackboard
-193	🚌 Shuttle: ₩{#} · average wait {#} min ·
+193	🚌 Shuttle: ₩{#}, average wait {#} min, 
 194	🚌 Shuttle: ₩{#}
-195	average wait {#} min ·
+195	average wait {#} min, 
 196	feels like {#} min in line
-197	🚶 Walking (from the main gate): {#} min · stamina −{#} · sore legs for two days
+197	🚶 Walking (from the main gate): {#} min, stamina −{#}, sore legs for two days
 198	🚶 Walking (from the main gate): {#} min
 199	sore legs for two days
-200	🤖 Robot: electricity ₩{#} ·
-201	stopped three times on the hill · carried by a person {#} times
+200	🤖 Robot: electricity ₩{#}, 
+201	stopped three times on the hill, carried by a person {#} times
 202	stopped three times on the hill
 203	carried by a person {#} times
 204	Conclusion:
@@ -208,7 +208,7 @@
 207	🛞 Help with the ramp test ({#} min)
 208	Today's experiments are done. The robot is charging
 209	Ramp test
-210	XP +{#} · Stamina −{#}
+210	XP +{#}, Stamina −{#}
 211	On the third try it made it to the top of the ramp! Everyone claps. On the robot's screen: ^ ^
 212	Halfway up, it slides back down. "The engineering hill is still a benchmark."
 213	Leave
@@ -220,12 +220,12 @@
 219	My name is Pi. Not the number… actually, yes, the number.
 220	I learned by watching people. I watched a lot of games on screen too. Are you, by any chance…?
 221	Today's trip
-222	· electricity
-223	· sidewalk bumps
+222, electricity
+223, sidewalk bumps
 224	{#} deliveries P&L
 225	(reason: hills)
 226	Times given way
-227	· times rescued
+227, times rescued
 228	Friend of robots
 229	🤖 Little delivery robot
 230	Charging
@@ -239,10 +239,10 @@
 238	A robot was stuck on the curb in front of the Computer Research Institute and someone lifted it. Faith in humanity restored
 239	Rescued
 240	"Thank you! 감사합니다! I'll record that motion so I can do it myself next time."
-241	Network +{#} · XP +{#}
+241	Network +{#}, XP +{#}
 242	Network +{#}
 243	Just walk past
-244	In front of the Computer Research Institute · test drive
+244	In front of the Computer Research Institute, test drive
 245	Test drive
 246	Step aside
 247	Robot: "Thank you. 감사합니다. Times given way:

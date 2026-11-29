@@ -1,13 +1,13 @@
-0	· {#} opens the hidden identity
+0, {#} opens the hidden identity
 1	Each ID has its own level, traits, skills and goals; GwanakPay, bag, titles and collection are shared. Switching is instant at the main gate; elsewhere it takes {#} minutes to walk there and back.
-2	Seal rings {s}/{s} · Raise one identity to Lv {#} for one ring. Each ring gives +{#}% XP to all identities{s}
+2	Seal rings {s}/{s}, Raise one identity to Lv {#} for one ring. Each ring gives +{#}% XP to all identities{s}
 3	Seal rings {s}/{s}
 4	Raise one identity to Lv {#} for one ring. Each ring gives +{#}% XP to all identities{s}
-5	Gwanak's seal is now {s}% · It fills up the more people study. As a geomancer you can read and reinforce it yourself.
+5	Gwanak's seal is now {s}%, It fills up the more people study. As a geomancer you can read and reinforce it yourself.
 6	Gwanak's seal is now {s}%
 7	It fills up the more people study. As a geomancer you can read and reinforce it yourself.
 8	This is the ID you're using now
-9	◉ Seal ring #{s}: {s} Lv {#} · All identities XP +{s}%
+9	◉ Seal ring #{s}: {s} Lv {#}, All identities XP +{s}%
 10	◉ Seal ring #{s}: {s} Lv {#}
 11	All identities XP +{s}%
 12	Another ring hangs on the main gate key (#{s})
@@ -19,7 +19,7 @@
 18	Use the "ID" button on the HUD to switch in your wallet.
 19	Open wallet
 20	🎓 Graduation crossroads
-21	Freshman Lv {#} · Quietly closed the graduation credit calculator
+21	Freshman Lv {#}, Quietly closed the graduation credit calculator
 22	Freshman Lv {#}
 23	Quietly closed the graduation credit calculator
 24	Before you know it, graduation is in sight. The group chat has yet another "grad school vs job" poll. An infinite loop.
@@ -73,9 +73,9 @@
 72	Admission luck {#}
 73	{#} days of same-time walks
 74	Seal reinforced {#} times
-75	· Affiliation
+75, Affiliation
 76	ID wallet
-77	{s} IDs · Seal rings
+77	{s} IDs, Seal rings
 78	{s} IDs
 79	ID
 80	(XP +{s}%)
@@ -312,19 +312,19 @@
 311	Eyes of the neighborhood
 312	The same route: walks in the morning, patrols at night
 313	Challenge
-314	{s} challenge complete: {s} ({s}) · +₩{s}
+314	{s} challenge complete: {s} ({s}), +₩{s}
 315	{s} challenge complete: {s} ({s})
 316	You got {s} more ★ besides. Check your goal notebook
 317	This identity's XP +{#}%
 318	Stamina use −{#}%, daily allowance ₩{#}
 319	Title "{s} Grandmaster," all identities XP +{#}%
 320	{s} {s} appeared {s}
-321	Mastery up · ★ {s}/{s}
+321	Mastery up, ★ {s}/{s}
 322	Mastery up
 323	As challenge stars piled up,
 324	you became
 325	View goal notebook
-326	🤝 Combo: {s} ({s} + {s}) · XP +{#}%
+326	🤝 Combo: {s} ({s} + {s}), XP +{#}%
 327	🤝 Combo: {s} ({s} + {s})
 328	XP +{#}%
 329	📋 Today's request done: {s} +₩{#}

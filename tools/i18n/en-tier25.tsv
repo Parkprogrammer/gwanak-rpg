@@ -202,12 +202,12 @@
 201	Say birthdays need proof
 202	Leave out the rolled omelet
 203	🍚 Serving over
-204	{s} · {s}/{s} satisfied
+204	{s}, {s}/{s} satisfied
 205	{s}/{s} satisfied
 206	Every single person got their tray exactly how they wanted. The trays come back clean.
 207	A few people walked off tilting their heads. Still, the line never broke.
 208	(Thanks to the ingredients you prepped earlier, you made up for one mistake.)
-209	Daily pay ₩{#} · Regulars +{s}
+209	Daily pay ₩{#}, Regulars +{s}
 210	Daily pay ₩{#}
 211	The Student Center serving lady today is an angel
 212	She really did "one more ladle." Tears
@@ -242,7 +242,7 @@
 241	"We call buildings by number, not name. Like 'Bldg {#}.'"
 242	"'Sha' is actually ㄱ, ㅅ and ㄷ."
 243	"'Haksik' is short for 'student cafeteria.' We shorten everything."
-244	Korean skill {s} · In return, you taught them how to say hello in your language.
+244	Korean skill {s}, In return, you taught them how to say hello in your language.
 245	Korean skill {s}
 246	In return, you taught them how to say hello in your language.
 247	Next on the bucket list:
@@ -251,7 +251,7 @@
 250	At first, conversations show ▒ in places. It's not a bug.
 251	📚 Pure study at the Central Library
 252	📚 Study {#} hours (grit ×{s})
-253	Progress +{s}% · Day {s} streak
+253	Progress +{s}%, Day {s} streak
 254	Day {s} streak
 255	📝 Friday mock exam ({#} hr)
 256	Mock exam
@@ -285,7 +285,7 @@
 284	🍚 Buy a meal (−₩{#})
 285	Meal date
 286	"Thank you for the meal!" While eating, you only answered what they asked. You heard that's what makes the best senior.
-287	Friendship +{#} · Latte gauge {s}
+287	Friendship +{#}, Latte gauge {s}
 288	Friendship +{#}
 289	Latte gauge {s}
 290	💝 Donate to the ₩1,000 meal program (₩{#})

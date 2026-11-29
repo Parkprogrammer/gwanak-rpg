@@ -1,6 +1,6 @@
 /* 관악 오픈월드 UI 보강 (ui.css) — index.html의 기본 스타일 위에 덧씌운다.
    방향: 게임 패널은 차분한 남색 그대로 두고, 눈에 띄는 한 곳은 "캠퍼스 안내판" 큰 지도(동 번호 배지).
-   색: --panel 남색, --amber 셔틀·정류장 노랑, --teal 체력, --rose 경고, 지도 바탕 --map-ground */
+   색: --panel 남색, --amber 셔틀, 정류장 노랑, --teal 체력, --rose 경고, 지도 바탕 --map-ground */
 :root{--map-ground:#e3e7da;--map-wood:#bccca6;--map-road:#ffffff;--map-case:#c9c3b5;--map-bld:#c9bfae;--map-ink:#1b2733;--chip:#ffffff14;--r-lg:14px;--r-sm:7px}
 
 /* 상태판: 시계를 기준선으로 숫자를 정렬하고, 버튼 줄은 아이콘+글자로 */
@@ -131,9 +131,9 @@ body.ui-clean #hud,body.ui-clean #side,body.ui-clean #mini,body.ui-clean #ui-min
 @media (max-width:760px){#ui-eye kbd{display:none}}
 
 /* ── 함께하기 창(net.js의 #net-*) 배치: net.js 기본 스타일 위에 덮어쓴다 (2026-11-29) ──
-   - 지도·메뉴 같은 큰 창(z 20~25)이 채팅 위에 오도록 z를 낮춘다(로비 #net-lobby는 그대로)
+   - 지도, 메뉴 같은 큰 창(z 20~25)이 채팅 위에 오도록 z를 낮춘다(로비 #net-lobby는 그대로)
    - 💬 머리줄로 채팅을 접고 펼친다(body.ui-chat-min). 접어도 근처 사람 패널과 새 말 미리보기는 남는다
-   - 휴대폰: 오른쪽 아래, 조이스틱·달리기·행동 버튼 위. 키보드가 올라오면 --ui-kb 만큼 올린다 */
+   - 휴대폰: 오른쪽 아래, 조이스틱, 달리기, 행동 버튼 위. 키보드가 올라오면 --ui-kb 만큼 올린다 */
 html body #net-box{z-index:9}
 html body #net-event{z-index:9;cursor:pointer;box-shadow:0 4px 16px #0006;border:1px solid #ffffff1c}
 html body #net-event:hover{border-color:#f0b33a88}
@@ -169,10 +169,10 @@ body.ui-chat-min #net-box{width:auto!important;max-width:min(320px,calc(100vw - 
   body:has(#side:not([hidden])) #net-chat,body:has(#side:not([hidden])) #net-input,body:has(#side:not([hidden])) #net-box .net-emote,body:has(#side:not([hidden])) #ui-chatPeek{display:none!important}
   body:has(#side:not([hidden])) #net-box{bottom:calc(64px + 45vh + env(safe-area-inset-bottom,0px))}
 }
-/* H(화면 정리)에는 채팅·공동 이벤트 줄도 숨긴다 */
+/* H(화면 정리)에는 채팅, 공동 이벤트 줄도 숨긴다 */
 body.ui-clean #net-box,body.ui-clean #net-event,body.ui-clean #net-notice,body.ui-clean #ui-miniov{display:none!important}
 
-/* 큰 지도: 공동 보스·번개 모임 */
+/* 큰 지도: 공동 보스, 번개 모임 */
 #ui-mapev{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:5px;max-width:min(340px,calc(100% - 70px));z-index:1}
 #ui-mapev:empty{display:none}
 #ui-mapev button{display:flex;gap:8px;align-items:center;text-align:left;background:#17222cf0;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12.5px;line-height:1.35;color:var(--ink);box-shadow:0 3px 12px #0005}
@@ -182,7 +182,7 @@ body.ui-clean #net-box,body.ui-clean #net-event,body.ui-clean #net-notice,body.u
 #ui-mapev .left{margin-left:auto;font-family:var(--display);font-size:15px;color:var(--amber);white-space:nowrap;font-variant-numeric:tabular-nums}
 #ui-results{z-index:2}
 #ui-pick .hp{height:8px;border-radius:5px;background:#ffffff1c;overflow:hidden;margin:5px 0 2px}#ui-pick .hp i{display:block;height:100%;background:#e5534b}
-/* 미니맵 위 표시(보스·모임·접속자) */
+/* 미니맵 위 표시(보스, 모임, 접속자) */
 #ui-miniov{position:fixed;pointer-events:none;z-index:2}
 @media (max-width:760px){#ui-miniov{display:none}}
 
@@ -200,9 +200,9 @@ body.ui-calm *,body.ui-calm *::before,body.ui-calm *::after{animation-duration:.
 #net-event .ui-evsep{opacity:.45;padding:0 2px}
 @media (max-width:760px){
   #net-event .ui-evsep{flex-basis:100%;height:0;overflow:hidden;padding:0}
-  /* 알림은 상태판·이벤트 줄 아래로(상태판 글자를 덮지 않게) */
+  /* 알림은 상태판, 이벤트 줄 아래로(상태판 글자를 덮지 않게) */
   #toasts{top:calc(var(--ui-top-c,var(--ui-top-b,120px)) + 6px)}
-  /* 운영 공지 띠: 상태판·이벤트 줄 아래 */
+  /* 운영 공지 띠: 상태판, 이벤트 줄 아래 */
   html body #net-notice{top:calc(var(--ui-top-b,var(--ui-hud-b,120px)) + 6px);z-index:9;max-width:calc(100vw - 16px);font-size:12.5px}
   body.ui-clean #toasts{top:calc(10px + env(safe-area-inset-top,0px))}
   /* 글자 크게(zoom)일 때 위치 값도 같이 커지므로 되돌린다 */

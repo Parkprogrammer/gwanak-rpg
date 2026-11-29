@@ -1,10 +1,10 @@
-"""신축 건물 외벽 절차 텍스처 (신축·누락 건물 스레드, 2026-11-29).
+"""신축 건물 외벽 절차 텍스처 (신축, 누락 건물 스레드, 2026-11-29).
 사진 픽셀을 쓰지 않고 코드로만 그린다. 형식은 tex/facades/facades.json(_format) 그대로:
-가로 12 m x 세로 2개 층(층고 3.8 m), 위가 위층, 좌우·상하 이음매 없이 반복, AO·얼룩 구움, 노멀맵은 절반 해상도.
+가로 12 m x 세로 2개 층(층고 3.8 m), 위가 위층, 좌우, 상하 이음매 없이 반복, AO, 얼룩 구움, 노멀맵은 절반 해상도.
 python3 tools/gen_newbldg_facade.py tex/facades
-- 303 해동첨단공학관(2024): 공장 제작 유닛 외벽(OSC: 창·마감·단열 일체 모듈) → 층마다 은회색 금속 스팬드럴 띠 +
+- 303 해동첨단공학관(2024): 공장 제작 유닛 외벽(OSC: 창, 마감, 단열 일체 모듈) → 층마다 은회색 금속 스팬드럴 띠 +
   1.5 m 간격 알루미늄 세로 핀 + 바닥까지 내려오는 유리, 칸 일부는 불투명 패널, 목구조(낙엽송 글루램) 건물이라 일부 핀은 나무색.
-  재료·색은 보도자료(외벽 OSC 모듈, 목구조)에서 온 '추정'이다(외벽 사진 미확인)."""
+  재료, 색은 보도자료(외벽 OSC 모듈, 목구조)에서 온 '추정'이다(외벽 사진 미확인)."""
 import sys,os,random,math
 from PIL import Image,ImageDraw,ImageFilter
 import numpy as np
@@ -21,7 +21,7 @@ def gen303():
       x0=int(i*BW);x1=int((i+1)*BW)
       solid=rnd.random()<0.22
       gy0=y0+spand;gy1=y0+FH
-      if solid:  # 불투명 금속 패널(샴페인·짙은 회색)
+      if solid:  # 불투명 금속 패널(샴페인, 짙은 회색)
         c=rnd.choice([(196,190,176),(120,126,130),(204,200,190)])
         d.rectangle([x0,gy0,x1,gy1],fill=c)
         for k in range(3):d.line([x0,gy0+(gy1-gy0)*k//3,x1,gy0+(gy1-gy0)*k//3],fill=tuple(max(0,v-30) for v in c),width=2)
@@ -60,7 +60,7 @@ def gen303():
     sh=Image.new('L',(W,40),0);sd=ImageDraw.Draw(sh)
     for k in range(40):sd.line([0,k,W,k],fill=int(120*(1-k/40)**2))
     img.paste((30,36,40),(0,y0+spand,W,y0+spand+40),sh)
-  # 빗물 자국·미세 노이즈
+  # 빗물 자국, 미세 노이즈
   a=np.asarray(img).astype(np.float32)
   rs=np.random.RandomState(303)
   a*=1+(rs.rand(H,W,1)-0.5)*0.05

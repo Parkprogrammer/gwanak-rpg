@@ -4,7 +4,7 @@
 3	Lunch serving
 4	XP +{s}
 5	GwanakPay ₩{s}
-6	{s}{s}/{s} XP · Skill points {s}
+6	{s}{s}/{s} XP, Skill points {s}
 7	Skill points {s}
 8	📌 Requests
 9	📅 Calendar
@@ -22,31 +22,31 @@
 21	Kitchen helper
 22	Head chef
 23	Legend of Gwanak cafeterias
-24	{s}/{s} earned · Choose a title for your name tag
+24	{s}/{s} earned, Choose a title for your name tag
 25	Nope. The answer is Bldg {s}. Try finding it on the map.
-26	{s}: {s} boarded · {s} total
+26	{s}: {s} boarded, {s} total
 27	{s}: {s} boarded
 28	{s} total
 29	Continue: {s} Lv {s}
 30	Next territory candidate: {s}. Approach people and press E to be cute; press E in an empty spot to nap.
 31	Assignment: campus shuttle No. {#}. Real stops: {s}.
 32	{s} territory candidates: {s}.
-33	{s} passengers · {s} stops · {s} missed · {s} round trips
+33	{s} passengers, {s} stops, {s} missed, {s} round trips
 34	{s} passengers
 35	{s} stops
 36	{s} missed
 37	{s} round trips
 38	Territory marked: {s} ({s}/{s})
-39	{s} · Passengers boarding
+39	{s}, Passengers boarding
 40	Passengers boarding
 41	Open doors at {s}
-42	{s} · Achievement titles {s}/{s}
+42	{s}, Achievement titles {s}/{s}
 43	Achievement titles {s}/{s}
 44	▶ Continue: {s} {s} Lv {s}
 45	{s} min left
 46	{s} min late...
 47	Request: {s}
-48	{s} building numbers memorized · Today's weather {s}
+48	{s} building numbers memorized, Today's weather {s}
 49	{s} building numbers memorized
 50	Today's weather {s}
 51	Delivery: Bldg {s} ({s})
@@ -73,20 +73,20 @@
 72	After solving {s} legends
 73	In progress {s}/{s}: {s}{s}
 74	{s} of {s} solved
-75	Legends {s}/{s} · Sightings {s}/{s} · Easter eggs {s}/{s} · Events {s}
+75	Legends {s}/{s}, Sightings {s}/{s}, Easter eggs {s}/{s}, Events {s}
 76	Easter eggs {s}/{s}
 77	Events {s}
 78	View this pack's legends
 79	{s} events that can happen today will trigger as you roam the campus.
-80	Gwanak now: {s} {s}:00 · {s}{s}
+80	Gwanak now: {s} {s}:00, {s}{s}
 81	Gwanak now: {s} {s}:00
 82	({s} points to next "{s}")
-83	Collected {s}% · Legends {s}/{s} · Sightings {s}/{s} · Easter eggs {s}/{s} · Packs {s}
+83	Collected {s}%, Legends {s}/{s}, Sightings {s}/{s}, Easter eggs {s}/{s}, Packs {s}
 84	👻 A chill from somewhere... ({s} m)
 85	🌙 {s}: Wait quietly... {s} sec
 86	🥚 Something's about to happen... {s} sec
 87	Local wonders collection {s}/{s}: {s}
-88	· {s}. Equip it from your bag.
+88, {s}. Equip it from your bag.
 89	Someone defeated "{s}"
 90	Stats up: {s} +{#}, {s} +{#}
 91	Local wonders collection {s}/{s}
@@ -96,9 +96,9 @@
 95	Story {s}: {s}
 96	Title "{s}," gear
 97	In progress: {s} {s}/{s}
-98	Today's fortune: {s} · {s}
+98	Today's fortune: {s}, {s}
 99	Today's fortune: {s}
-100	Today's fortune: {s} · {s} · {s} treasures found
+100	Today's fortune: {s}, {s}, {s} treasures found
 101	{s} treasures found
 102	You picked up a coffee cup ({s} in hand). Throw it in a recycling bin
 103	Throw {s} cups in a recycling bin

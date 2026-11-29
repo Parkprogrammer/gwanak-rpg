@@ -1,7 +1,7 @@
 /* 관악 3D 에셋 모듈 (assets.js)
    - index.html 본문을 거의 건드리지 않고, window.__g 가 준비되면 메시를 교체한다.
    - 사람: 역할별 로우폴리 캐릭터(정점색 1개 재질 공유), 걷기 애니메이션, 거리별 LOD.
-   - 셔틀버스, 정문 조형물(ㅅ자 아치 + 탑), 정류장 쉼터, 가로등·벤치(인스턴싱).
+   - 셔틀버스, 정문 조형물(ㅅ자 아치 + 탑), 정류장 쉼터, 가로등, 벤치(인스턴싱).
    - models/manifest.json 이 있으면 GLB/glTF(예: Meshy 생성 모델)로 교체한다. 공개 호스트가 .glb를 안 주므로 glTF JSON(base64 내장)을 .json 확장자로 둔다. 없으면 코드 모델 사용.
    manifest 형식: {"bus":{"file":"bus.glb","height":3.0,"rotY":0},"gate":{"file":"gate.glb","height":21},"cat":{"file":"cat.glb","height":0.45}}
    공개 API: window.ASSETS = {makePerson, setPlayerLook, looks, ready}
@@ -51,7 +51,7 @@ const LOOKS={
 LOOKS.student=LOOKS.fresh;LOOKS.professor=LOOKS.prof;LOOKS.employee=LOOKS.admin;LOOKS.visitor=LOOKS.tour;
 
 function buildPerson(kind,opt={}){
-  const L=LOOKS[kind]||LOOKS.fresh;const ex=new Set(opt.extra||L.extra); // opt.extra·shoe·h·hatc·packc·accc: 꾸미기(custom.js)가 넘기는 값
+  const L=LOOKS[kind]||LOOKS.fresh;const ex=new Set(opt.extra||L.extra); // opt.extra, shoe, h, hatc, packc, accc: 꾸미기(custom.js)가 넘기는 값
   const skin=opt.skin||pick(SKIN),hair=opt.hair||(ex.has("gray")?pick(GRAY):pick(HAIR)),top=opt.top||pick(L.top),bot=opt.bot||pick(L.bot),shoe=opt.shoe||pick(L.shoe);
   const sh=opt.h||(0.95+rnd()*0.1); // 키 편차
   const body=[],far=[];
@@ -102,7 +102,7 @@ function buildPerson(kind,opt={}){
   if(ex.has("guitar"))body.push(part(CYL,"#b5651d",0.02,1.05,-0.21,Math.PI/2,0,0,0.34,0.08,0.4),box("#3a2a1e",-0.1,1.42,-0.2,0.06,0.5,0.04,0,0,0.35),box("#222",0,1.2,0.125,0.04,0.56,0.01,0,0,-0.7));
   if(ex.has("ecobag"))body.push(box("#e8dcc0",0.25,0.95,0.02,0.05,0.3,0.28),box("#e8dcc0",0.23,1.25,0.02,0.02,0.34,0.03));
   if(ex.has("wings"))body.push(box("#ffffff",-0.2,1.25,-0.16,0.3,0.36,0.02,0,0.5,0.3),box("#ffffff",0.2,1.25,-0.16,0.3,0.36,0.02,0,-0.5,-0.3));
-  // NPC 다양성·계절 옷 (npc-looks.js, 2026-11-29): 롱패딩·가디건·트렌치·이어폰·자전거 끌기·펼친 우산
+  // NPC 다양성, 계절 옷 (npc-looks.js, 2026-11-29): 롱패딩, 가디건, 트렌치, 이어폰, 자전거 끌기, 펼친 우산
   if(ex.has("longpad")){const pc=top;body.push(box(pc,0,0.93,0,0.52,1.02,0.32),box(pc,0,1.46,-0.04,0.4,0.16,0.3),part(ICO,pc,0,1.52,-0.12,0,0,0,0.36,0.22,0.16),box("#1a1a1f",0,0.93,0.162,0.02,1.0,0.005));for(const y of [0.62,0.86,1.1,1.32])body.push(box(new T.Color(pc).multiplyScalar(0.78).getStyle(),0,y,0,0.525,0.018,0.325));}
   if(ex.has("cardigan"))body.push(box(ac,-0.15,1.13,0.006,0.14,0.54,0.25),box(ac,0.15,1.13,0.006,0.14,0.54,0.25),box(ac,0,1.13,-0.01,0.44,0.54,0.23),box(ac,0,1.39,0,0.47,0.08,0.26));
   if(ex.has("trench")){const tc="#c8ad7f";body.push(box(tc,-0.135,1.02,0.008,0.18,0.82,0.27),box(tc,0.135,1.02,0.008,0.18,0.82,0.27),box(tc,0,1.02,-0.015,0.46,0.82,0.24),box("#a88c5c",0,1.0,0,0.47,0.05,0.28),box(tc,0,1.4,0,0.5,0.1,0.28));}
@@ -276,7 +276,7 @@ function buildShelter(){const p=[],F="#5d6b75",R="#2f7d4f";
   p.push(box("#ffffff",2.1,1.6,0.4,0.06,1.2,0.6),box("#1e88e5",2.1,1.9,0.4,0.07,0.3,0.6));
   const m=new T.Mesh(merge(p),MAT);m.castShadow=true;return m;}
 
-/* ───────── 가로등·벤치 (인스턴싱) ───────── */
+/* ───────── 가로등, 벤치 (인스턴싱) ───────── */
 function lampGeo(){return merge([cyl("#4b555c",0,2.4,0,0.07,4.8,0,0,0,CYL6),box("#4b555c",0.35,4.75,0,0.8,0.08,0.1),box("#fff6d5",0.65,4.66,0,0.3,0.1,0.22),cyl("#3a4247",0,0.15,0,0.16,0.3,0,0,0,CYL6)]);}
 function benchGeo(){return merge([box("#9c6b43",0,0.45,0,1.6,0.06,0.42),box("#9c6b43",0,0.75,-0.2,1.6,0.3,0.05,-0.15),box("#40484e",-0.65,0.22,0,0.06,0.45,0.4),box("#40484e",0.65,0.22,0,0.06,0.45,0.4)]);}
 
@@ -298,7 +298,7 @@ function buildCat(color,name){const base=color,dark=new T.Color(color).multiplyS
   sleep.push(cyl(dark,-0.05,0.08,0.2,0.035,0.42,0,Math.PI/2.4,Math.PI/2));
   const g=new T.Group();const a=new T.Mesh(merge(body),MAT),b=new T.Mesh(merge(sleep),MAT);a.castShadow=b.castShadow=true;b.visible=false;g.add(a,b);g.scale.setScalar(1.4);g.userData.awake=a;g.userData.sleep=b;return g;}
 
-/* ───────── 승용차·배달 오토바이 (앞이 +z) ───────── */
+/* ───────── 승용차, 배달 오토바이 (앞이 +z) ───────── */
 function buildCar(c){const p=[],K="#1d2731";
   p.push(box(c,0,0.55,0,1.8,0.6,4.3),box(c,0,1.05,-0.2,1.62,0.5,2.3),box(K,0,1.05,-0.2,1.66,0.36,2.0),box(K,0,1.02,0.97,1.5,0.4,0.05),box(K,0,1.02,-1.37,1.5,0.36,0.05));
   p.push(box("#fff7d0",0.6,0.62,2.16,0.3,0.12,0.02),box("#fff7d0",-0.6,0.62,2.16,0.3,0.12,0.02),box("#c0392b",0.65,0.65,-2.16,0.28,0.12,0.02),box("#c0392b",-0.65,0.65,-2.16,0.28,0.12,0.02),box("#30363b",0,0.35,0,1.84,0.12,4.36));
@@ -313,7 +313,7 @@ function buildScooter(){const p=[],sk=pick(SKIN);
   p.push(part(ICO,pick(["#f5f5f5","#e74c3c","#111"]),0,1.67,0.05,0,0,0,0.3,0.3,0.32),box("#222",0,1.66,0.2,0.24,0.1,0.04));
   const m=new T.Mesh(merge(p),MAT);m.castShadow=true;return m;}
 
-/* ───────── 소품: 자판기·자전거 거치대·쓰레기통 ───────── */
+/* ───────── 소품: 자판기, 자전거 거치대, 쓰레기통 ───────── */
 function vendGeo(){return merge([box("#c0392b",0,0.95,0,0.9,1.9,0.75),box("#dfe9f1",0,1.25,0.38,0.7,0.9,0.02),box("#1d2731",0.28,0.55,0.38,0.12,0.3,0.02),box("#222",0,0.25,0.38,0.6,0.2,0.02),box("#f1c40f",0,1.8,0.38,0.8,0.12,0.02)]);}
 function rackGeo(){const p=[];for(let i=0;i<5;i++){const x=(i-2)*0.7;p.push(part(new T.TorusGeometry(0.35,0.03,4,10,Math.PI),"#9aa3ad",x,0.35,0,0,Math.PI/2,0));
     if(i%2===0){const c=pick(["#2e86de","#222","#e74c3c","#27ae60"]);p.push(cyl("#222",x+0.08,0.33,0.5,0.32,0.05,0,0,Math.PI/2),cyl("#222",x+0.08,0.33,-0.5,0.32,0.05,0,0,Math.PI/2),box(c,x+0.08,0.55,0,0.04,0.05,0.9),box(c,x+0.08,0.45,0.2,0.04,0.35,0.05,0.4),box("#111",x+0.08,0.82,-0.3,0.12,0.05,0.25),box("#555",x+0.08,0.85,0.45,0.5,0.03,0.03));}}
@@ -347,8 +347,8 @@ async function loadGLBs(){
 
 /* ───────── 게임에 붙이기 ───────── */
 const API=window.ASSETS={looks:LOOKS,makePerson:buildPerson,buildBus,buildGate,buildCat,buildCar,buildScooter,buildShelter,props:{vendGeo,rackGeo,binGeo,benchGeo,lampGeo},ready:false,stats:{}};
-API.forget=g=>{RIGS.delete(g);}; // 게임 밖(미리 보기)에서 쓰는 모델은 걷기·LOD 대상에서 뺀다
-function swapBody(obj,kind,opt){ // n.obj 그룹 안의 기본 몸통·머리 메시를 바꾼다 (말풍선·점·링은 유지)
+API.forget=g=>{RIGS.delete(g);}; // 게임 밖(미리 보기)에서 쓰는 모델은 걷기, LOD 대상에서 뺀다
+function swapBody(obj,kind,opt){ // n.obj 그룹 안의 기본 몸통, 머리 메시를 바꾼다 (말풍선, 점, 링은 유지)
   const old=obj.children.filter(c=>c.isMesh&&(c.geometry.type==="CylinderGeometry"||c.geometry.type==="SphereGeometry")&&c.position.y>0.3&&c.position.y<1.6);
   for(const o of old)obj.remove(o);
   if(obj.userData.model){obj.remove(obj.userData.model);RIGS.delete(obj.userData.model);}
@@ -384,7 +384,7 @@ function attach(G){
   // NPC
   const map={fresh:"fresh",senior:"senior",grad:"grad",prof:"prof",club:"club",staff:"staff",tour:"tour",admin:"admin",hiker:"hiker"};
   for(const n of G.npcs){seed=1000+n.id*7919;swapBody(n.obj,map[n.arch]||"fresh");}
-  // 등산객 NPC: 관악산 입구(남쪽 끝)와 버들골·정문 사이를 오가는 사람들 (게임 로직과 별개인 장식 군중)
+  // 등산객 NPC: 관악산 입구(남쪽 끝)와 버들골, 정문 사이를 오가는 사람들 (게임 로직과 별개인 장식 군중)
   API.setPlayerLook(playerKind(G));
   // 버스
   for(const b of G.buses){const m=b.mesh;m.material=m.material.clone();m.material.visible=false;for(const c of m.children)c.visible=false;const bus=GLB.bus?GLB.bus.obj.clone():buildBus();m.add(bus);m.userData.model=bus;}
@@ -398,7 +398,7 @@ function attach(G){
   // 고양이 GLB (있을 때만): 기존 구 모양 몸을 숨기고 모델을 붙인다
   if(GLB.cat&&G.CATS)for(const c of G.CATS){for(const ch of c.obj.children)ch.visible=false;const m=GLB.cat.obj.clone();m.rotation.y+=Math.PI/2;c.obj.add(m);}
   // 정류장 쉼터
-  // placement-fix.js 가 있으면 표지·쉼터를 실제 정류장 쪽 인도(연석에서 0.5m)로 맞춘 자리(s.shel)에, 없으면 예전처럼 표지 옆
+  // placement-fix.js 가 있으면 표지, 쉼터를 실제 정류장 쪽 인도(연석에서 0.5m)로 맞춘 자리(s.shel)에, 없으면 예전처럼 표지 옆
   try{if(window.PlacementFix&&PlacementFix.alignStops)PlacementFix.alignStops(G);}catch(e){console.warn("ASSETS stops",e);}
   API.shelters=[];
   for(const s of G.STOPS){if(s.shel&&s.shel.length){for(const p of s.shel){const sh=buildShelter();sh.position.set(p.x,G.hAt(p.x,p.z)+(window.Roads&&Roads.lift?Roads.lift(p.x,p.z):0),p.z);sh.rotation.y=p.ry;scene.add(sh);API.shelters.push(sh);}continue;}
@@ -431,11 +431,11 @@ function attach(G){
   const racks=inst(rackGeo(),placeNear([...(G.LECTS||[]).slice(0,40),...(G.DORMS||[])],null,[5,-4]));
   const binPl=placeNear(G.NAMED.slice(0,80),null,[4,4.6]);API.spots.bin=binPl;const bins=inst(binGeo(),binPl);
   API.stats={...API.stats,cats:G.CATS?G.CATS.length:0,traffic:traffic.length,hikers:hikers.length,vend,racks,bins};
-  API.ambient=function(dt){const sp=G.speed;const h=G.hourOf();const run=sp>0?Math.min(dt,0.1)*sp:0; // 게임 배속 반영 (NPC·셔틀과 같은 기준)
+  API.ambient=function(dt){const sp=G.speed;const h=G.hourOf();const run=sp>0?Math.min(dt,0.1)*sp:0; // 게임 배속 반영 (NPC, 셔틀과 같은 기준)
     const VP=window.VehPose;
     for(const t of traffic){t.s+=t.dir*t.v*run*(VP?VP.mul(t.o):1);if(t.s>route.len){t.s=route.len;t.dir=-1;}if(t.s<0){t.s=0;t.dir=1;}
       const p=route.at(t.s);const fx=p.dx*t.dir,fz=p.dz*t.dir;const x=p.x-fz*t.lane,z=p.z+fx*t.lane;
-      // 언덕 자세: 앞뒤·좌우 바퀴 높이로 기울기, 경사 따라 속도 조금(VehPose, 도로 메시와 같은 높이 함수)
+      // 언덕 자세: 앞뒤, 좌우 바퀴 높이로 기울기, 경사 따라 속도 조금(VehPose, 도로 메시와 같은 높이 함수)
       if(VP){let yaw=Math.atan2(fx,fz);if(t.yaw!=null){let d=yaw-t.yaw;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;yaw=t.yaw+d*Math.min(1,dt*6);}t.yaw=yaw;VP.pose(t.o,x,z,yaw,t.lane>3?VP.MOTO:VP.CAR);}
       else{t.o.position.set(x,G.hAt(x,z),z);t.o.rotation.y=Math.atan2(fx,fz);}t.o.visible=!(h>=1&&h<5);}
     const day=h>=6.5&&h<18;
@@ -492,7 +492,7 @@ function attach(G){
     requestAnimationFrame(tick);})(last);
   console.log("[ASSETS] ready",API.stats);
 }
-// 공동 보스 모델·연출과 번개 모임 마커(boss-fx.js, window.GwanakBoss). index.html 에 태그가 없어도 여기서 붙인다
+// 공동 보스 모델, 연출과 번개 모임 마커(boss-fx.js, window.GwanakBoss). index.html 에 태그가 없어도 여기서 붙인다
 try{if(!window.GwanakBoss&&!document.querySelector('script[src*="boss-fx"]')){const bs=document.createElement("script");bs.src="boss-fx.js";bs.onerror=()=>{};document.head.appendChild(bs);}}catch(e){}
 (async function wait(){await loadGLBs().catch(()=>{});
   const t0w=performance.now();const go=()=>{if(window.__g&&window.__g.npcs&&window.__g.npcs.length&&(!window.Roads||Roads.ready||Roads.off||performance.now()-t0w>20000)){try{attach(window.__g);}catch(e){console.warn("ASSETS attach",e);}return;}setTimeout(go,200);};go();})();

@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8"><title>관악 에셋 미리보기</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>html,body{margin:0;height:100%;background:#cfe3f0;font-family:sans-serif}canvas{display:block}#t{position:fixed;left:12px;top:10px;background:#fffd;padding:6px 10px;border-radius:8px;font-size:13px}</style>
-<div id="t">관악 RPG 로우폴리 에셋 · 드래그로 회전 · <a href="index.html">게임으로</a></div>
+<div id="t">관악 RPG 로우폴리 에셋, 드래그로 회전, <a href="index.html">게임으로</a></div>
 <script src="three.min.js"></script><script src="gltf-loader.js"></script><script src="assets.js"></script>
 <script>
 const A=window.ASSETS,r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(2,devicePixelRatio));r.shadowMap.enabled=true;document.body.appendChild(r.domElement);
@@ -27,7 +27,7 @@ let yaw=Math.atan2(preset[0]-preset[3],preset[2]-preset[5]),dist=Math.hypot(pres
 let drag=null;addEventListener("pointerdown",e=>drag=e.clientX);addEventListener("pointerup",()=>drag=null);addEventListener("pointermove",e=>{if(drag!==null){yaw-=(e.clientX-drag)*0.01;drag=e.clientX;}});
 function size(){r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();}addEventListener("resize",size);size();
 let t0=performance.now();(function f(now){const dt=(now-t0)/1000;t0=now;cam.position.set(tgt.x+Math.sin(yaw)*dist,h,tgt.z+Math.cos(yaw)*dist);cam.lookAt(tgt);
- // 걷는 흉내: 제자리에서 다리·팔 흔들기
+ // 걷는 흉내: 제자리에서 다리, 팔 흔들기
  for(const w of walkers){const R=w.userData.rig;R.ph+=dt*6;const a=Math.sin(R.ph)*0.6;R.lL.rotation.x=a;R.lR.rotation.x=-a;R.aL.rotation.x=-a*0.8;R.aR.rotation.x=a*0.8;}
  r.render(s,cam);requestAnimationFrame(f);})(t0);
 </script>

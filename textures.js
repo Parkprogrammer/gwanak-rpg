@@ -2,15 +2,15 @@
    - 외벽 6종: tex/facade-<style>.jpg (창 2칸 × 2층, 이음매 없이 반복). MATS[style][1].map 의 image를 바꾼다
      (chunkMat 이 나중에 clone 해도 같은 사진을 쓰도록 텍스처 객체는 그대로 둔다).
    - 밤 창문 불빛: 사진의 창 위치(WIN)에 맞춘 emissiveMap 을 새로 그려 image 만 바꾼다.
-   - 옥상: 초록 우레탄(벽돌·콘크리트·기숙사·석재) / 회색 방수(유리·어두운 건물).
-   - 바닥: 땅 캔버스 색으로 도로·보도·잔디·숲을 구분해 사진 디테일을 겹친다(셰이더 주입).
+   - 옥상: 초록 우레탄(벽돌, 콘크리트, 기숙사, 석재) / 회색 방수(유리, 어두운 건물).
+   - 바닥: 땅 캔버스 색으로 도로, 보도, 잔디, 숲을 구분해 사진 디테일을 겹친다(셰이더 주입).
    실패하면 아무것도 바꾸지 않아 기존 절차 텍스처가 그대로 남는다. window.TEXTURES.stats 로 확인. */
 (function(){
 "use strict";
 const T=window.THREE;if(!T)return;
 const API=window.TEXTURES={ready:false,stats:{facade:[],roof:0,ground:false}};
 const qs=new URLSearchParams(location.search);if(qs.get("tex")==="0")return; // ?tex=0 으로 끄기
-// 창 위치: 한 칸(창 1개·한 층) 안에서의 비율 [x0,y0,x1,y1] (위에서 아래로)
+// 창 위치: 한 칸(창 1개, 한 층) 안에서의 비율 [x0,y0,x1,y1] (위에서 아래로)
 const WIN={brick:[0.25,0.18,0.76,0.78],concrete:[0.04,0.39,0.96,0.73],glass:[0.03,0.15,0.97,0.97],dorm:[0.17,0.18,0.83,0.78],stone:[0.16,0.16,0.85,0.93],dark:[0.02,0.35,0.98,0.75]};
 const BAY=6,FLOOR=3.8; // 기존 facade() 와 같은 한 칸 크기(m)
 const load=src=>new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src;});

@@ -1,4 +1,4 @@
-/* 서버 테스트 2: 휴면(잠들었다 깨기)·비용·경합 관련. 실행: node tests/sleeptest.mjs  (네트워크 없이 World만 돌린다)
+/* 서버 테스트 2: 휴면(잠들었다 깨기), 비용, 경합 관련. 실행: node tests/sleeptest.mjs  (네트워크 없이 World만 돌린다)
    "서버가 잠들었다 깨는" 상황은 같은 저장소로 World를 새로 만들어 흉내 낸다. */
 import assert from "node:assert/strict";
 import { World } from "../server/world.js";
@@ -67,7 +67,7 @@ test("세이브: 기록과 따로 저장, 공개 정보가 안 바뀌면 알리�
   assert.equal(s.db.get("s:" + a.id).s, "{\"x\":1}"); assert.ok(!("save" in s.db.get("c:" + a.id)));
   assert.equal(b.of("char").length, 1);
   adv(9000); b.clear(); const puts = s.st.puts; await a.say({ t: "save", blob: "{\"x\":2}", base: at1, pub: { level: 3, title: "새내기", pos: { x: 5, z: 5 } } });
-  assert.equal(b.of("char").length, 0, "레벨·칭호가 같으면 모두에게 알리지 않는다");
+  assert.equal(b.of("char").length, 0, "레벨, 칭호가 같으면 모두에게 알리지 않는다");
   assert.equal(s.st.puts - puts, 1, "쓰기 한 번");
   adv(9000); await a.say({ t: "save", blob: "{\"x\":3}", base: at1, pub: {} });
   assert.ok(a.last("conflict"), "옛 기준으로 저장하면 충돌"); assert.equal(s.db.get("s:" + a.id).s, "{\"x\":2}");
@@ -191,7 +191,7 @@ test("요청 수 집계와 오래 안 온 캐릭터 정리", async () => {
   adv(864e5 + 1000); await a.say({ t: "ping" }); assert.equal(w.usagePub().prev.req, 2); assert.equal(w.usagePub().msgs, 1);
 });
 
-test("공동 목표: 걸음을 서버가 합치고, 채우면 모두에게 알린다. 포스트잇: 붙이기·하트·지우기·잠든 뒤에도 남기", async () => {
+test("공동 목표: 걸음을 서버가 합치고, 채우면 모두에게 알린다. 포스트잇: 붙이기, 하트, 지우기, 잠든 뒤에도 남기", async () => {
   const s = mkStore(); let w = new World(s);
   const a = await mkChar(w, "걷는이", { x: 0, z: 0 }), b = await mkChar(w, "읽는이", { x: 5, z: 5 });
   const g = w.ensureGoal(); g.k = "walk"; g.target = 50; g.val = 0; g.by = {}; g.done = false;

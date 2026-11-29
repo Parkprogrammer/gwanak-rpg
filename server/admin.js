@@ -18,7 +18,7 @@ fieldset{border:1px solid #ffffff22;border-radius:12px;margin:12px 0;padding:10p
 <fieldset><legend>건의함</legend><div class="row"><button onclick="go({op:'suggests',n:100})">최근 건의</button><input id="sseq" type="number" placeholder="건의 번호(seq)" style="width:150px"><button onclick="if(confirm('이 건의를 지울까요?'))go({op:'delSuggest',seq:+v('sseq')})">지우기</button></div>
 <p style="margin:4px 0;color:#f3ecd9aa">건의는 하루 한 번 공개 저장소의 suggestions/inbox 로 옮겨집니다. 옮겨지기 전에 지우면 저장소에 올라가지 않아요.</p></fieldset>
 <fieldset><legend>캐릭터</legend>
-<div class="row"><input id="q" placeholder="이름·학번·id"><button onclick="go({op:'find',q:v('q')})">찾기</button></div>
+<div class="row"><input id="q" placeholder="이름, 학번, id"><button onclick="go({op:'find',q:v('q')})">찾기</button></div>
 <div class="row"><input id="id" placeholder="대상 id 또는 학번">
 <input id="mins" type="number" placeholder="채팅 금지 분" style="width:120px"><button onclick="go({op:'mute',id:v('id'),mins:+v('mins')||60})">채팅 금지</button><button onclick="go({op:'mute',id:v('id'),mins:0})">해제</button></div>
 <div class="row"><input id="why" placeholder="정지 사유"><button onclick="go({op:'ban',id:v('id'),why:v('why')})">정지</button><button onclick="go({op:'ban',id:v('id'),on:false})">정지 해제</button><button onclick="go({op:'kick',id:v('id')})">내보내기</button></div>

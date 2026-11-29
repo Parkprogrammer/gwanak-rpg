@@ -103,13 +103,13 @@
 105	Couldn't load course data, so a random timetable is used.
 106	Day
 107	No class
-108	Year {#} ·
+108	Year {#}, 
 109	courses
-110	credits ·
+110	credits, 
 111	Based on the real course catalog
 112	credits. Course, course number, day/time and classroom
 113	come from the real course catalog.
-114	credits · capacity
+114	credits, capacity
 115	GPA
 116	Capacity
 117	people
@@ -177,7 +177,7 @@
 181	First shuttle ride
 182	@{#}분 기다려 셔틀이 왔어요. E로 타기	The shuttle came after {#} min. Press E to board
 183	You waited {#} min but no shuttle came
-184	Campus cat · Affection
+184	Campus cat, Affection
 185	Campus cat
 186	Affection
 187	(Sleeping in the sun. Only the tail twitches.)
@@ -195,7 +195,7 @@
 199	Oh, and also,
 200	Heard a rumor
 201	First rumor heard
-202	· Closeness
+202, Closeness
 203	Pass on the rumor
 204	Really? I'll check it out at lunch. Thanks!
 205	Do a favor
@@ -217,7 +217,7 @@
 221	Visited {#} buildings
 222	Walked up the engineering hill
 223	Made it into the library
-224	· Wikimedia Commons
+224, Wikimedia Commons
 225	OSM height
 226	OSM floors
 227	Campus map floor data
@@ -226,7 +226,7 @@
 230	Use
 231	Size
 232	Above ground
-233	floors · height about
+233	floors, height about
 234	floors
 235	Height about
 236	Elevation
@@ -236,13 +236,13 @@
 240	English name
 241	Building
 242	Lectures in this building this semester
-243	· today
+243, today
 244	courses
 245	Today
 246	times
 247	Now
-248	Rm ·
-249	· enrolled
+248	Rm, 
+249, enrolled
 250	more
 251	lectures in progress
 252	People inside:
@@ -307,23 +307,23 @@
 311	">Favors
 312	On the shuttle
 313	Beodeulgol (rest to recover stamina)
-314	near ·
+314	near, 
 315	@{s}에서 나가기	Leave {s}
 316	@{s}에서 내리기	Get off at {s}
-317	On the shuttle ·
+317	On the shuttle, 
 318	@{s}에서 자동 하차	auto stop at {s}
-319	On the shuttle · getting off at the next stop
+319	On the shuttle, getting off at the next stop
 320	On the shuttle
 321	Getting off at the next stop
-322	On the shuttle · press E to get off at the next stop
+322	On the shuttle, press E to get off at the next stop
 323	Press E to get off at the next stop
 324	Board shuttle
 325	Enter
 326	Unnamed building
-327	Stop · next shuttle in about
+327	Stop, next shuttle in about
 328	Stop
 329	Next shuttle in about
-330	min ·
+330	min, 
 331	Wait
 332	Squeaky hammer
 333	Festival fireworks
@@ -345,16 +345,16 @@
 349	Run!
 350	Campus restored. Thanks to the Facilities staff
 351	Buildings destroyed
-352	· People startled
-353	· Combo ×
+352, People startled
+353, Combo ×
 354	Back to campus life
 355	Wrecking mode
 356	Wrecking mode. Click a building ({#}-{#} weapons, R to restore)
 357	Gwanak Open World wrecking results
 358	Score
-359	· Grade
+359, Grade
 360	People startled
-361	· Hits
+361, Hits
 362	Hits
 363	times
 364	Wrecking results
@@ -372,7 +372,7 @@
 376	. Courses, times, rooms:
 377	SNU course catalog (sugang.snu.ac.kr), professor names omitted. Buildings without confirmed floor counts use estimated heights. All characters are fictional.
 378	Photos:
-379	· Wikimedia Commons.
+379, Wikimedia Commons.
 380	First day of term. Today's classes:
 381	Arrived at the main gate
 382	" alt="Main gate">
@@ -407,9 +407,9 @@
 411	Location
 412	Main Gate
 413	Notebook
-414	Move ·
-415	Run ·
-416	Talk/Enter/Shuttle · drag to turn the camera, wheel to zoom.
+414	Move, 
+415	Run, 
+416	Talk/Enter/Shuttle, drag to turn the camera, wheel to zoom.
 417	Talk/Enter/Shuttle
 418	Drag to turn the camera, wheel to zoom.
 419	Game speed,
@@ -451,14 +451,14 @@
 455	Map M
 456	min left
 457	Shuttle stop
-458	Me · Travel spots (★ no stamp yet, ✓ stamped)
+458	Me, Travel spots (★ no stamp yet, ✓ stamped)
 459	Travel spots (★ no stamp yet, ✓ stamped)
 460	@‘{s}’에 맞는 건물이 없어요. 동 번호(예: {#})나 이름 일부로 찾아 보세요.	No building matches ‘{s}’. Try a building number (e.g. {#}) or part of a name.
-461	· From here
+461, From here
 462	, about a walk of
 463	Walk here
 464	Close map
-465	· Above ground
+465, Above ground
 466	Classes here today:
 467	You can't walk directly from a shuttle or a building
 468	Listen
@@ -472,15 +472,15 @@
 476	Photo mode (Enter or C to take a shot)
 477	Hide / show all UI (eye button at the top right of the status panel)
 478	Game menu, bag, skills, quests
-479	Close window · pause
+479	Close window, pause
 480	Close the open window
-481	Campus map · find a building and walk there
+481	Campus map, find a building and walk there
 482	Find a building and walk there
 483	Close window
-484	Drag · wheel
+484	Drag, wheel
 485	Drag
 486	Wheel
-487	Turn camera · zoom
+487	Turn camera, zoom
 488	Turn camera
 489	Zoom
 490	Phone
@@ -515,7 +515,7 @@
 519	Load
 520	Save slots
 521	Same campus as your friends
-522	Map © OpenStreetMap contributors · Courses {#}-{#} course catalog · All characters are fictional
+522	Map © OpenStreetMap contributors, Courses {#}-{#} course catalog, All characters are fictional
 523	Map © OpenStreetMap contributors
 524	Courses {#}-{#} course catalog
 525	All characters are fictional
@@ -539,13 +539,13 @@
 543	Stats
 544	Green is base, yellow is the bonus from gear.
 545	Life
-546	· Cats
-547	· Cafeteria
+546, Cats
+547, Cafeteria
 548	Badges
 549	Date
 550	Traits
 551	No role yet
-552	· to next level
+552, to next level
 553	Pick a role from New game
 554	Stats appear once you pick a role.
 555	You can pick a trait when you level up.
@@ -553,7 +553,7 @@
 557	Bag
 558	slots
 559	Empty
-560	· click to remove
+560, click to remove
 561	Removed
 562	Gear
 563	Click to use
@@ -564,17 +564,17 @@
 568	Skill points left
 569	Common
 570	Tier
-571	· active skill
+571, active skill
 572	First:
 573	Learn (
 574	Learned
 575	Skills open once you pick a role.
-576	· pick one each time you level up
+576, pick one each time you level up
 577	Pick one each time you level up
-578	Today's classes ·
-579	· absent
-580	· late
-581	Favors ·
+578	Today's classes, 
+579, absent
+580, late
+581	Favors, 
 582	This week's goals
 583	Story
 584	Role story
@@ -597,7 +597,7 @@
 601	Saves stay in this browser
 602	Saved in this browser (temporary)
 603	Auto
-604	· Game
+604, Game
 605	day
 606	Saves every {#} seconds and when you close the window
 607	You can save here
@@ -615,7 +615,7 @@
 619	No name
 620	On campus
 621	Nobody here yet. Send a friend the link.
-622	Open lobby · set name
+622	Open lobby, set name
 623	Open lobby
 624	Set name
 625	People in the same room see the same campus
@@ -636,7 +636,7 @@
 640	Couldn't find that room
 641	Current room:
 642	No open rooms. Create one and send the code to a friend.
-643	people · code
+643	people, code
 644	Code
 645	Couldn't join
 646	Can't save yet. Pick a role first
@@ -733,7 +733,7 @@
 737	Look closely into Jahayeon late at night. Something blinks.
 738	At dusk, a very old senior shows up on the main sports field.
 739	Solve the baseball team, the agriculture band and the rocket misdelivery, and a new story opens at the Student Center.
-740	Tip ·
+740	Tip, 
 741	Staff
 742	Hiker
 743	Shuttle driver
@@ -809,7 +809,7 @@
 814	@{s}에 저장된 진행(Lv {#})이 서버에 있어요. 이 기기의 진행보다 새로워요.	The server has progress saved {s} (Lv {#}). It's newer than the progress on this device.
 816	Load server save
 817	Keep this device's progress
-818	@{s}님 접속 · 지금	{s} online · now
+818	@{s}님 접속, 지금	{s} online, now
 819	@{s}님 접속	{s} online
 820	@{#}시간 동안 비운 사이, 내 캐릭터는 캠퍼스에서 이렇게 지냈어요.	While you were away for {#} hours, here's how your character spent time on campus.
 821	steps
@@ -835,7 +835,7 @@
 841	Boss
 842	@'{s}' 격파! ({#}명 참가) MVP	'{s}' defeated! ({#} participants) MVP
 844	⚡ Flash meetup success!
-845	@{#}명 모임 · +	{#} people gathered · +
+845	@{#}명 모임, +	{#} people gathered, +
 846	@{#}명 모임	{#} people gathered
 847	Flash meetup
 848	Flash
@@ -856,7 +856,7 @@
 863	Student ID
 864	Gwanak World
 865	Issued
-866	· Unofficial game ID
+866, Unofficial game ID
 867	Affiliation TBD
 868	🌐 Play together
 869	There's no server to connect to yet, so you're playing solo. Open the public address to meet other students on the same campus.
@@ -881,7 +881,7 @@
 888	The password is {#}-{#} digits
 889	🌐 Gwanak World
 890	Online now
-891	· registered characters
+891, registered characters
 892	Registered characters
 893	🏅 Ranking
 894	People
@@ -908,7 +908,7 @@
 915	Student ID copied
 916	Copy recovery code
 917	Campus
-918	· The owner isn't online right now
+918, The owner isn't online right now
 919	👋 Greet
 920	✉️ Note
 921	♥ Heart
@@ -939,7 +939,7 @@
 946	Join a club
 947	Correct
 948	CU Gwanaksan branch
-949	Me ·
+949	Me, 
 950	Back
 951	Student
 952	Go to classes on a timetable built from the real {#}-{#} course catalog, plus cafeteria meals, clubs and the fight for library seats. Grow your GPA and your network.
@@ -1044,7 +1044,7 @@
 1052	@{s} 한 명이 캠퍼스에 나타났습니다.	A {s} has appeared on campus.
 1053	Stamps:
 1054	Hiking notebook
-1055	Who will you be? · Term starts {2}/{3}/{1}
+1055	Who will you be?, Term starts {2}/{3}/{1}
 1056	Who will you be?
 1057	Term starts {2}/{3}/{1}
 1058	Live one week ({3} days) on the real Gwanak campus map and elevation, with real courses from the {1} academic year, semester {2}. Each role has different goals, schedules and abilities, and you pick a trait each time you level up. At the end of the week you get a summary and can try again as another role.
@@ -1228,7 +1228,7 @@
 1236	Caffeine boost. Stamina +{#}
 1237	Drink water
 1238	Feeling healthier.
-1239	Event ·
+1239	Event, 
 1240	Hiking club
 1241	Coding club
 1242	Theater club
@@ -1246,7 +1246,7 @@
 1254	Campus scholarship application
 1255	Classroom booking request
 1256	English certificate of enrollment
-1257	processed · correct
+1257	processed, correct
 1258	processed
 1259	Application
 1260	Advisor approval
@@ -1266,7 +1266,7 @@
 1274	It's urgent, please hurry!
 1275	I came before but was missing documents, so I'm back.
 1276	This really has to go through today...
-1277	· Passport
+1277, Passport
 1278	There was nothing wrong with the documents
 1279	✅ Correct
 1280	❌ Incorrect
@@ -1293,7 +1293,7 @@
 1301	Attendance goes up, but so do complaints
 1302	Hands-on / demo
 1303	Lots of prep, but students love it
-1304	· in the building now
+1304, in the building now
 1305	In the building now
 1306	How will you teach today?
 1307	The students applauded.
@@ -1304,7 +1304,7 @@
 1312	You could see someone dozing in the back row.
 1313	"Is this on the exam?" Three times. That was all.
 1314	A long silence.
-1315	· Reaction to this lecture
+1315, Reaction to this lecture
 1316	Overall course rating
 1317	times)
 1318	Look around the classroom
@@ -1410,11 +1410,11 @@
 1418	Gwanakdang page {#}
 1419	At the end of the week ({#} days) you get a summary and a grade.
 1420	days left.
-1421	Paper · Mental
-1422	· Proposal
-1423	Complaints · Accuracy
-1424	cases ·
-1425	· Climb
+1421	Paper, Mental
+1422, Proposal
+1423	Complaints, Accuracy
+1424	cases, 
+1425, Climb
 1426	Start a new day
 1427	Sunday {#}:{#}, you hit the submit button. Conference deadline made!
 1428	You missed the deadline. The next conference deadline is three months away.
@@ -1426,7 +1426,7 @@
 1435	times,
 1436	No club
 1437	Gwanak RPG week {#} summary
-1438	Week {#} summary · Grade
+1438	Week {#} summary, Grade
 1439	Week {#} summary
 1440	Live again as a different role and the same campus looks completely different.
 1441	Start a new week as another role
@@ -1511,11 +1511,11 @@
 1520	Keep riding
 1521	Cancel delivery (rating drops)
 1522	You cancelled the delivery. You can hear the owner sigh
-1523	New order · the address is just a building number
+1523	New order, the address is just a building number
 1524	New order
 1525	The address is just a building number
 1526	Pick up the food at the main gate rider stand and take it to the address. Press E at the building door to hand it over.
-1527	· today's weather
+1527, today's weather
 1528	Today's weather
 1529	Rain (delivery fee +{#}%)
 1530	Pick up: main gate rider stand
@@ -1529,7 +1529,7 @@
 1539	Delivery
 1540	Delivery review
 1541	✅ Delivered
-1542	@{#}동 ·	Bldg {#} ·
+1542	@{#}동, Bldg {#}, 
 1543	Delivered. Fee
 1544	Review:
 1545	+ tip
@@ -1629,7 +1629,7 @@
 1639	@{#}마리가 캠퍼스에서 길을 잃었어요. 다가가 E로 데려오기.	{#} ducklings are lost on campus. Go up to them and press E to bring them along.
 1640	All together! Swim and rest in Jahayeon.
 1641	You start at the main gate rider stand. Orders only show a building number. Deliver to a new building and you memorize its number.
-1642	Shift: {#}:{#}-{#}:{#} · patrol points
+1642	Shift: {#}:{#}-{#}:{#}, patrol points
 1643	Watch out for stray dogs in Beodeulgol. Don't turn and run; take a side path slowly.
 1644	Where the ducklings are:
 1645	. If you lead them across the shuttle road, the shuttle waits.
@@ -1655,7 +1655,7 @@
 1666	Clock out
 1667	Bring the duckling
 1668	Quack
-1669	Floating · recovering stamina
+1669	Floating, recovering stamina
 1670	Floating
 1671	Recovering stamina
 1672	Riders only go as far as the lobby. This isn't the delivery address
@@ -1699,7 +1699,7 @@
 +	{#}회	{#} times
 +	{#}원	₩{#}
 +	{#}월 {#}일 ({s})	{1}/{2} ({3})
-+	{s} · {s}	{s} · {s}
++	{s}, {s}	{s}, {s}
 +	{s} ({s})	{s} ({s})
 +	{s}: {s}	{s}: {s}
 +	{s} 새내기	{s} Freshman
@@ -1709,12 +1709,12 @@
 +	{s} 근처	Near {s}
 +	다음 수업 {s}	Next class {s}
 +	{s} 후	in {s}
-+	Lv {#} · {#}/{#} XP	Lv {#} · {#}/{#} XP
++	Lv {#}, {#}/{#} XP	Lv {#}, {#}/{#} XP
 +	{#}일째 / {#}일	Day {#} / {#}
 +	{#}일 남았어요.	{#} days left.
 +	{#}시	{#}:00
-+	{#}:{#}~{#}:{#} {s} · {s}	{#}:{#}-{#}:{#} {s} · {s}
++	{#}:{#}~{#}:{#} {s}, {s}	{#}:{#}-{#}:{#} {s}, {s}
 +	{#}:{#}~{#}:{#} {s}	{#}:{#}-{#}:{#} {s}
-+	교내 고양이 · 호감도 {#}	Campus cat · Affection {#}
-+	{s} · 친밀도 {#}	{s} · Closeness {#}
++	교내 고양이, 호감도 {#}	Campus cat, Affection {#}
++	{s}, 친밀도 {#}	{s}, Closeness {#}
 +	{s}(으)로 가는 중	Heading to {s}

@@ -10,7 +10,7 @@ const cam=new THREE.PerspectiveCamera(40,1,0.1,800);function size(){r.setSize(in
 let items=[],hp=1,last=performance.now();
 function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;for(const it of items)GwanakBoss.update(it,dt,hp);r.render(s,cam);requestAnimationFrame(loop);}requestAnimationFrame(loop);
 window.clear=()=>{for(const it of items)GwanakBoss.dispose(it);items=[];};
-window.show=(kinds,h,camv)=>{clear();hp=h;kinds.forEach((k,i)=>{const g=k==="marker"?GwanakBoss.meetMarker("번개 모임","자하연 앞 · 3명"):GwanakBoss.make(k,GwanakBoss.names[k]);const n=kinds.length,cols=Math.min(3,n);g.position.set(((i%cols)-(cols-1)/2)*13,0,-Math.floor(i/cols)*16);g.rotation.y=n>1?0:-0.35;s.add(g);items.push(g);});
+window.show=(kinds,h,camv)=>{clear();hp=h;kinds.forEach((k,i)=>{const g=k==="marker"?GwanakBoss.meetMarker("번개 모임","자하연 앞, 3명"):GwanakBoss.make(k,GwanakBoss.names[k]);const n=kinds.length,cols=Math.min(3,n);g.position.set(((i%cols)-(cols-1)/2)*13,0,-Math.floor(i/cols)*16);g.rotation.y=n>1?0:-0.35;s.add(g);items.push(g);});
   const c=camv||[0,6,22,0,4.2,0];cam.position.set(c[0],c[1],c[2]);cam.lookAt(c[3],c[4],c[5]);return items.map(g=>g.userData.height);};
 window.hitAll=d=>items.forEach(g=>GwanakBoss.hit(g,d));window.downAll=()=>Promise.all(items.map(g=>GwanakBoss.down(g)));
 window.info=()=>{let calls=0,tris=0;s.traverse(o=>{if(o.isMesh&&o.visible){calls++;const gg=o.geometry;tris+=(gg.index?gg.index.count:gg.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);}});return {calls,tris:Math.round(tris),hf:items.map(g=>!!g.userData.hf)};};

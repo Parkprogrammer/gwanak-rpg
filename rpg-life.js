@@ -1,9 +1,9 @@
-/* 관악 RPG 5차(생활): 식당 조리사 역할의 일과(배식 러시·재료 손질·신메뉴 개발·단골 수첩), 역할 사이의 인연 사건,
-   학기 달력 이벤트 주간 퀘스트 체인, 일일·주간 의뢰 게시판(템플릿 36종), 관계·선물·생일·하트 이야기(생활 시뮬레이션식),
-   학식 도감·관악 사실 카드·인연 카드·공동체 꾸러미(수집 도감), 관악 상식 퀴즈 확장.
+/* 관악 RPG 5차(생활): 식당 조리사 역할의 일과(배식 러시, 재료 손질, 신메뉴 개발, 단골 수첩), 역할 사이의 인연 사건,
+   학기 달력 이벤트 주간 퀘스트 체인, 일일, 주간 의뢰 게시판(템플릿 36종), 관계, 선물, 생일, 하트 이야기(생활 시뮬레이션식),
+   학식 도감, 관악 사실 카드, 인연 카드, 공동체 꾸러미(수집 도감), 관악 상식 퀴즈 확장.
    rpg-deep.js 다음에 붙는다(index.html에 태그가 없으면 rpg-deep.js가 문서 로드 후 이 파일을 불러온다).
    상태는 window.RPGSave.register("life", ...)로 저장 파일의 ext.life에 들어간다(SAVE_FORMAT.md).
-   인물·이야기는 모두 지어낸 것이고 실존 인물 이름은 쓰지 않는다. 사실 퀴즈는 아래 FACTS 주석의 공개 출처. */
+   인물, 이야기는 모두 지어낸 것이고 실존 인물 이름은 쓰지 않는다. 사실 퀴즈는 아래 FACTS 주석의 공개 출처. */
 (function(){
 "use strict";
 if(window.__rpgLife)return;window.__rpgLife=true;
@@ -48,21 +48,21 @@ const LIFE_ITEMS={
  ladle:{n:"황금 국자",slot:"acc",fx:{STA:2,CHA:3},d:"배식의 달인 증표. 체력 +2, 매력 +3"},
  apron:{n:"관악 앞치마",slot:"body",fx:{STA:2,LUK:1},d:"학생회관 주방 지급품. 체력 +2, 운 +1"},
  catbell:{n:"고양이 방울",slot:"acc",fx:{LUK:2,CHA:1},d:"고양이 꾸러미 보상. 운 +2, 매력 +1"},
- armband:{n:"해결사 완장",slot:"acc",fx:{CHA:2,INT:1,LUK:1},d:"의뢰 게시판 단골의 완장. 매력 +2, 지능·운 +1"},
+ armband:{n:"해결사 완장",slot:"acc",fx:{CHA:2,INT:1,LUK:1},d:"의뢰 게시판 단골의 완장. 매력 +2, 지능, 운 +1"},
  friendpin:{n:"우정 배지",slot:"acc",fx:{CHA:3},d:"절친에게 받은 배지. 매력 +3"},
- tumbler:{n:"생협 텀블러",slot:"acc",fx:{STA:1,INT:1},d:"아침 꾸러미 보상. 체력·지능 +1"},
+ tumbler:{n:"생협 텀블러",slot:"acc",fx:{STA:1,INT:1},d:"아침 꾸러미 보상. 체력, 지능 +1"},
  semcrown:{n:"학기 개근 메달",slot:"acc",fx:{STA:1,INT:1,CHA:1,LUK:1},d:"이벤트 주간 체인 3개 완주. 모든 능력치 +1"}};
 
 /* ───────── 관악 상식 (사실 카드) ─────────
-   출처: 서울대학교 학교 상징(UI) https://www.snu.ac.kr/about/symbol/ui (교훈·정장·교문 심볼·교색·이니셜 로고) */
+   출처: 서울대학교 학교 상징(UI) https://www.snu.ac.kr/about/symbol/ui (교훈, 정장, 교문 심볼, 교색, 이니셜 로고) */
 const FACTS=[
  {id:"f_motto",q:"교훈 'VERITAS LUX MEA'의 뜻은?",a:"진리는 나의 빛",w:["빛은 나의 길","나는 진리를 찾는다"],x:"라틴어로 '진리는 나의 빛'. 정장(문장)의 펼쳐진 책에 적혀 있다."},
- {id:"f_gate",q:"정문 조형물이 본뜬 글자는?",a:"국립서울대 머리글자 ㄱ·ㅅ·ㄷ",w:["SNU 영문 머리글자","관악산 봉우리 세 개"],x:"교문 심볼은 '국립서울대'의 머리글자 ㄱㅅㄷ을 상징한다. 흔히 '샤'라고 부른다."},
+ {id:"f_gate",q:"정문 조형물이 본뜬 글자는?",a:"국립서울대 머리글자 ㄱ, ㅅ, ㄷ",w:["SNU 영문 머리글자","관악산 봉우리 세 개"],x:"교문 심볼은 '국립서울대'의 머리글자 ㄱㅅㄷ을 상징한다. 흔히 '샤'라고 부른다."},
  {id:"f_book",q:"학교 정장의 펼쳐진 책 위 글귀는 어느 언어일까?",a:"라틴어",w:["한문","영어"],x:"라틴어 VERITAS LUX MEA."},
  {id:"f_laurel",q:"정장의 월계관이 뜻하는 것은?",a:"으뜸가는 학문적 영예",w:["관악산의 숲","운동부의 우승"],x:"월계관은 승리와 학문적 업적, 곧 학문적 영예의 전당을 뜻한다."},
  {id:"f_torch",q:"정장에서 '지식 탐구로 겨레의 길을 밝힌다'는 뜻을 담은 것은?",a:"펜과 횃불",w:["열쇠와 등불","붓과 별"],x:"펜과 횃불이 그 의지를 나타낸다."},
  {id:"f_colors",q:"서울대 교색은 몇 가지일까?",a:"5가지",w:["2가지","3가지"],x:"SNU Blue, Beige, Gray, Gold, Silver 다섯 가지."},
- {id:"f_logo",q:"S·N·U를 응용한 이니셜 로고가 만들어진 해는?",a:"2006년",w:["1996년","2016년"],x:"2006년. 하트로 감싼 '사랑해요, 서울대' 등 세 가지 버전이 있다."},
+ {id:"f_logo",q:"S, N, U를 응용한 이니셜 로고가 만들어진 해는?",a:"2006년",w:["1996년","2016년"],x:"2006년. 하트로 감싼 '사랑해요, 서울대' 등 세 가지 버전이 있다."},
  /* 출처: 서울대학교 연혁 https://www.snu.ac.kr/about/history/timeline */
  {id:"f_found",q:"국립서울대학교 개교일은?",a:"1946년 10월 15일",w:["1946년 3월 2일","1950년 10월 15일"],x:"1946년 10월 15일, 9개 대학과 대학원으로 출범했다."},
  {id:"f_site",q:"관악캠퍼스 부지(관악산 서북 지역)가 선정된 해는?",a:"1970년",w:["1965년","1975년"],x:"1970년 캠퍼스 통합 이전 부지로 선정, 1971년 기공식."},
@@ -75,12 +75,12 @@ const FACTS=[
  {id:"f_su",q:"제1대 총학생회가 출범한 해는?",a:"1960년",w:["1946년","1975년"],x:"1960년 5월."},
  {id:"f_80",q:"2026년은 개교 몇 주년일까?",a:"80주년",w:["70주년","100주년"],x:"1946년 개교 기준 80주년. 2025년은 종합화 50주년이었다."},
  /* 출처: 서울대 국제협력본부 식당 안내 https://oga.snu.ac.kr/isss/campus-life/foods-cafeterias/ */
- {id:"f_caf",q:"관악캠퍼스의 식당·카페는 대략 몇 곳일까?",a:"30곳 넘게",w:["10곳 정도","5곳 정도"],x:"30곳이 넘는다. 생협이 많은 식당을 운영한다."},
+ {id:"f_caf",q:"관악캠퍼스의 식당, 카페는 대략 몇 곳일까?",a:"30곳 넘게",w:["10곳 정도","5곳 정도"],x:"30곳이 넘는다. 생협이 많은 식당을 운영한다."},
  {id:"f_price",q:"교내 식당 한 끼 가격대로 안내된 범위는?",a:"약 2,200~15,000원",w:["약 500~1,000원","약 20,000원 이상"],x:"주로 한식, 밥이나 면에 국과 반찬 서너 가지."},
- {id:"f_63",q:"학생회관은 몇 동일까?",a:"63동",w:["60동","83동"],x:"63동. 식당·서점·동아리방이 모여 있다. (행정관은 60동)"},
+ {id:"f_63",q:"학생회관은 몇 동일까?",a:"63동",w:["60동","83동"],x:"63동. 식당, 서점, 동아리방이 모여 있다. (행정관은 60동)"},
  {id:"f_621",q:"관정도서관의 동 번호는?",a:"62-1동",w:["62동","64동"],x:"62-1동. 중앙도서관이 62동이라 가지 번호가 붙었다."},
  {id:"f_113",q:"동원관(기숙사 쪽 식당 건물)은 몇 동일까?",a:"113동",w:["901동","63동"],x:"113동."},
- {id:"f_choice",q:"교내 식당 점심·저녁은 보통 메뉴를 몇 가지 고를 수 있을까?",a:"2~3가지",w:["1가지","10가지 이상"],x:"식당마다 점심·저녁에 두세 가지 메뉴를 낸다."}];
+ {id:"f_choice",q:"교내 식당 점심, 저녁은 보통 메뉴를 몇 가지 고를 수 있을까?",a:"2~3가지",w:["1가지","10가지 이상"],x:"식당마다 점심, 저녁에 두세 가지 메뉴를 낸다."}];
 
 /* ───────── 학식 메뉴 ───────── */
 const MENU={아침:["북엇국 백반","황태해장국","계란밥 정식","콩나물국밥","토스트 세트"],
@@ -97,7 +97,7 @@ const COMBO={"계란+쌀":["관악 오므라이스","노란 계란옷이 공대 
 function menuFor(b,meal,d){const L0=MENU[meal]||MENU.점심;return L0[(hs(bn(b))+d*7)%L0.length];}
 function addDish(name,how){if(!name||L.dish.includes(name))return false;L.dish.push(name);G.toast(`학식 도감 +1: ${name}${how?" ("+how+")":""}`);return true;}
 
-/* ───────── 진행 측정(의뢰·체인 공용) ───────── */
+/* ───────── 진행 측정(의뢰, 체인 공용) ───────── */
 function roleActs(){const c=R.cnt;return (c.attend||0)+(c.lect||0)+(c.desk||0)+(c.fix||0)+(c.exp||0)+(c.guide||0)+(c.meet||0)+(M.stopsServed||0)+(M.snack||0)+(M.turf?M.turf.size:0)+L.cook.rush*2+Math.floor(L.cook.serve/4);}
 function snap(){const c=L.cnt;const o={talk:c.talk,meals:R.cnt.meals,study:Math.floor(R.cnt.study),walk:Math.floor(c.walk),climb:Math.floor(R.climb),catpet:c.catpet,mats:c.mats,rides:c.rides,
   roleAct:roleActs(),wins:D.wins,quiz:L.quizOk,visits:c.visits,gifts:L.gifts,dish:L.dish.length,serve:L.cook.serve};for(const k in c.talkA)o["talk_"+k]=c.talkA[k];return o;}
@@ -109,7 +109,7 @@ const LINKS={
  absent:{n:"결석 사유서",d:"출석에 빠진 학생이 다음 날 교수에게 사정을 털어놓는다"},
  oh_prof:{n:"면담 시간",d:"교수 연구실에 학생이 면담하러 찾아온다"},
  oh_stu:{n:"연구실 노크",d:"학생이 교수 연구실에 면담을 신청하고 찾아간다"},
- vip:{n:"특별 민원",d:"교직원 창구에 교수·대학원생·조리사·기사·등산객이 서류를 들고 온다"},
+ vip:{n:"특별 민원",d:"교직원 창구에 교수, 대학원생, 조리사, 기사, 등산객이 서류를 들고 온다"},
  doc:{n:"서류 한 장",d:"다른 역할이 행정관 창구에서 서류를 뗀다"},
  errand:{n:"교수님 심부름",d:"대학원생이 지도교수의 연구비 서류를 행정관에 낸다"},
  line:{n:"배식 줄",d:"교수도 대학원생도 새내기도 같은 줄에 서서 조리사에게 식판을 받는다"},
@@ -121,7 +121,7 @@ const LINKS={
  thanks:{n:"캔커피 한 개",d:"기사가 기다려 준 학생이 다음 날 캔커피를 들고 온다"}};
 function link(id,quiet){L.links[id]=(L.links[id]||0)+1;if(L.links[id]===1){xp(25,"인연");if(!quiet)G.toast(`인연 카드: ${LINKS[id].n} (${Object.keys(L.links).length}/${Object.keys(LINKS).length})`);}}
 
-/* ───────── 관계·선물 (생활 시뮬레이션식 하트) ───────── */
+/* ───────── 관계, 선물 (생활 시뮬레이션식 하트) ───────── */
 const PREF={fresh:{love:["choco","kimbap","postcard","riceball"],like:["americano","cap","yarn","dosirak"],hate:["chip","wire"]},
  senior:{love:["americano","seat","energy"],like:["paper","kimbap","dosirak"],hate:["fur"]},
  grad:{love:["energy","americano","chip","dosirak"],like:["bean","glasses","wire"],hate:["yarn"]},
@@ -145,7 +145,7 @@ function addFr(n,pts){const f=frOf(n);const h0=hearts(n);f.p=cl(f.p+pts,0,1000);
 function heartStr(n){const h=hearts(n);return "♥".repeat(h)+"♡".repeat(Math.max(0,10-h));}
 function giftable(){const ids=[...new Set(W.bag.filter(id=>X._.ITEMS[id]))];const mats=Object.entries(D.mat).filter(([k,v])=>v>0).map(([k])=>"m:"+k);return [...ids,...mats];}
 function giftName(g){return g.startsWith("m:")?(X._deep.MATS[g.slice(2)]||g):(X._.ITEMS[g]||{n:g}).n;}
-function giftCard(n){const list=giftable();card("🎁 선물하기",`${n.name} (${archL(n.arch)}) · ${heartStr(n)}${isBday(n)?" · 🎂 오늘 생일!":""}`,`<p class="note">하루에 한 번 선물할 수 있어요. 좋아하는 걸 주면 크게 친해져요${isBday(n)?" (생일엔 두 배)":""}.</p><div class="perks" id="giftGrid"></div>${list.length?"":'<p>가방이 비었어요. 재료나 소모품을 모아 오세요.</p>'}`);
+function giftCard(n){const list=giftable();card("🎁 선물하기",`${n.name} (${archL(n.arch)}), ${heartStr(n)}${isBday(n)?", 🎂 오늘 생일!":""}`,`<p class="note">하루에 한 번 선물할 수 있어요. 좋아하는 걸 주면 크게 친해져요${isBday(n)?" (생일엔 두 배)":""}.</p><div class="perks" id="giftGrid"></div>${list.length?"":'<p>가방이 비었어요. 재료나 소모품을 모아 오세요.</p>'}`);
   for(const g of list.slice(0,14)){const b=document.createElement("button");b.type="button";b.textContent=giftName(g);b.onclick=()=>gift(n,g);$("giftGrid").appendChild(b);}
   G.act("닫기",G.closeCard,true);}
 function gift(n,g){const f=frOf(n);if(f.g===day()){G.toast("오늘은 이미 선물했어요");return false;}
@@ -154,7 +154,7 @@ function gift(n,g){const f=frOf(n);if(f.g===day()){G.toast("오늘은 이미 선
   if(id==="goldtray"||id==="ladle"){pts=90;re="이, 이걸 저한테요?!";face="😍";}else if(p.love.includes(id)){pts=80;re=pk(["완전 제 취향이에요!","어떻게 알았어요? 최고!","이거 진짜 갖고 싶었어요!"]);face="😍";}
   else if(p.like.includes(id)){pts=45;re=pk(["오, 좋네요. 잘 쓸게요.","센스 있다!"]);face="😊";}else if(p.hate.includes(id)){pts=-20;re=pk(["음... 이건 좀...","아, 네... 감사해요(?)"]);face="😕";}
   if(isBday(n))pts*=2;f.g=day();L.gifts++;addFr(n,pts);n.met=true;
-  card("🎁 "+n.name,face+" "+heartStr(n),`<p>${E(n.name)}: "${E(re)}"</p><p class="note">${E(giftName(g))} · 우정 ${pts>0?"+":""}${pts}${isBday(n)?" (생일 두 배)":""}</p>`);G.act("닫기",G.closeCard,true);xp(5);return true;}
+  card("🎁 "+n.name,face+" "+heartStr(n),`<p>${E(n.name)}: "${E(re)}"</p><p class="note">${E(giftName(g))}, 우정 ${pts>0?"+":""}${pts}${isBday(n)?" (생일 두 배)":""}</p>`);G.act("닫기",G.closeCard,true);xp(5);return true;}
 function heartEvent(n){const evs=HEART_EV[n.arch]||[];const f=frOf(n);return evs.find(e=>hearts(n)>=e[0]&&!f.ev.includes(e[0]))||null;}
 
 /* ───────── 학기 달력과 이벤트 주간 체인 ─────────
@@ -164,7 +164,7 @@ function semNow(){let id=null;try{const e=window.Mind&&window.Mind.eventToday&&w
   if(!SEM.some(s=>s.id===id))id=SEM[Math.floor(day()/7)%SEM.length].id;return SEM.find(s=>s.id===id);}
 const CHAINS={
  open:{name:"새 학기 첫 주",title:"개강 요정",reward:{xp:120,money:5000,items:["sha_key"]},steps:[
-  {at:gate,title:"정문 '샤' 앞에서 개강 인증샷",txt:"정문 조형물은 '국립서울대' 머리글자 ㄱ·ㅅ·ㄷ을 본떴다. 찰칵, 새 학기가 시작됐다."},
+  {at:gate,title:"정문 '샤' 앞에서 개강 인증샷",txt:"정문 조형물은 '국립서울대' 머리글자 ㄱ, ㅅ, ㄷ을 본떴다. 찰칵, 새 학기가 시작됐다."},
   {at:()=>G.SU,btn:"생협에서 새 학기 준비물 사기",title:"학생회관에서 준비물 챙기기",txt:"공책, 형광펜, 이름표. 계산대 줄이 정문 셔틀 줄만큼 길다."},
   {talk:"fresh",title:"길 잃은 새내기 돕기",txt:"\"혹시 500동이 어디예요?\" 지도 앱보다 동 번호를 아는 사람이 더 빠르다."},
   {do:"roleAct",n:2,title:"첫 일과 해내기 (본업 2번)",txt:"수업이든 민원이든 배식이든, 첫 주를 몸으로 익혔다."}]},
@@ -209,7 +209,7 @@ const semStep=()=>{const c=semChain();return c?adapt(c.steps[L.sem.step]):null;}
 const stepTarget=sp=>{if(!sp||!sp.at)return null;try{return sp.at();}catch(_){return null;}};
 function semBegin(){const sp=semStep();L.sem.base=sp&&sp.do?sv(sp.do):null;syncQuests();}
 function semCheck(){const w=semNow();const occ=w.id+":"+Math.floor(day()/7);if(L.sem.occ===occ)return;L.sem.occ=occ;L.sem.cur=w.id;L.sem.step=0;semBegin();
-  const c=CHAINS[w.id];if(!QUIET)A.R.queue.push(()=>{card(`${w.icon} 이벤트 주간: ${w.name}`,`퀘스트 체인 · ${c.steps.length}단계`,`<p><b>${E(c.name)}</b></p><p class="note">끝까지 하면 칭호 「${E(c.title)}」와 보상. 노란 화살표나 퀘스트 목록을 따라가세요. 달력은 캐릭터 → 📅.</p>`);G.act("좋아!",G.closeCard,true);G.act("📅 학기 달력",calendarCard);});}
+  const c=CHAINS[w.id];if(!QUIET)A.R.queue.push(()=>{card(`${w.icon} 이벤트 주간: ${w.name}`,`퀘스트 체인, ${c.steps.length}단계`,`<p><b>${E(c.name)}</b></p><p class="note">끝까지 하면 칭호 「${E(c.title)}」와 보상. 노란 화살표나 퀘스트 목록을 따라가세요. 달력은 캐릭터 → 📅.</p>`);G.act("좋아!",G.closeCard,true);G.act("📅 학기 달력",calendarCard);});}
 function semAdvance(){const c=semChain(),sp=semStep();if(!c||!sp)return;L.sem.step++;xp(30,"이벤트 주간");A.R.log.push(`${c.name}: ${sp.title}`);
   const last=L.sem.step>=c.steps.length;let html=`<p>${E(sp.txt||"")}</p>`;
   if(last){const id=L.sem.cur,rw=c.reward;L.sem.done[id]=(L.sem.done[id]||0)+1;L.sem.cur=null;
@@ -217,7 +217,7 @@ function semAdvance(){const c=semChain(),sp=semStep();if(!c||!sp)return;L.sem.st
     if(L.sem.done[id]===1){try{X._story.giveTitle(c.title);}catch(_){}G.badge("sem_"+id,c.name+" 완주");}
     if(Object.keys(L.sem.done).length===3&&!W.bag.includes("semcrown"))give("semcrown");
     G.post("관악당봇",`'${c.name}' 체인을 끝낸 사람이 나왔습니다`);
-    html+=`<p><b>체인 완주!</b> ${L.sem.done[id]===1?`칭호 「${E(c.title)}」 · `:""}경험치 ${rw.xp}${rw.money?` · 관악페이 ${rw.money.toLocaleString()}원`:""}${(rw.items||[]).length?" · "+rw.items.map(i=>E((X._.ITEMS[i]||{n:i}).n)).join(", "):""}</p>`;}
+    html+=`<p><b>체인 완주!</b> ${L.sem.done[id]===1?`칭호 「${E(c.title)}」, `:""}경험치 ${rw.xp}${rw.money?`, 관악페이 ${rw.money.toLocaleString()}원`:""}${(rw.items||[]).length?", "+rw.items.map(i=>E((X._.ITEMS[i]||{n:i}).n)).join(", "):""}</p>`;}
   else html+=`<p class="note">다음: ${E(semStep().title)}</p>`;
   semBegin();return html;}
 function semShow(html){card("📅 "+(CHAINS[(semNow()||{}).id]||{name:"이벤트 주간"}).name,"",html);G.act("계속",G.closeCard,true);}
@@ -295,18 +295,18 @@ function accept(r){const B=L.board;if(B.active.filter(x=>!x.done).length>=4){G.t
   B.offers=B.offers.filter(x=>x!==r);B.weekly=B.weekly.filter(x=>x!==r);if(r.kind==="cnt")r.base=sv(r.key);B.active.push(r);syncQuests();G.toast("의뢰 수락: "+r.title);return true;}
 function reqDone(r){if(r.done)return;r.done=true;const B=L.board,rw=r.rw,P=G.P;if(rw.money)P.pay+=rw.money;if(rw.rep)P.rep+=rw.rep;for(const [k,n] of Object.entries(rw.mats||{}))X._deep.addMat(k,n);for(const it of rw.items||[])give(it);
   B.coin+=rw.coin;B.doneN++;xp(rw.xp,"의뢰");if(B.lastDay!==day()){B.streak=B.lastDay===day()-1?B.streak+1:1;B.lastDay=day();if(B.streak>1&&B.streak%3===0){B.coin+=2;G.toast(`의뢰 연속 ${B.streak}일! 관악 코인 +2`);}}
-  G.toast(`의뢰 완료: ${r.title} · 경험치 ${rw.xp}${rw.money?" · "+rw.money.toLocaleString()+"원":""} · 코인 +${rw.coin}`);try{window.__audio&&__audio.play("badge");}catch(_){}
+  G.toast(`의뢰 완료: ${r.title}, 경험치 ${rw.xp}${rw.money?", "+rw.money.toLocaleString()+"원":""}, 코인 +${rw.coin}`);try{window.__audio&&__audio.play("badge");}catch(_){}
   B.active=B.active.filter(x=>!x.done);syncQuests();}
 const SHOP=[["americano",1],["kimbap",1],["seat",2],["riceball",1],["dosirak",2],["hoodie",6],["sneakers",6],["catbell",8],["armband",12]];
 function boardCard(){boardRefresh();const B=L.board;const back=boardCard;
-  const row=(r,act)=>`<div class="doc" style="margin:4px 0"><h4>${E(r.title)}</h4><div style="display:block"><small>${E(r.client)}: "${E(r.ask)}"</small></div><div><small class="note">보상: 경험치 ${r.rw.xp}${r.rw.money?` · ${r.rw.money.toLocaleString()}원`:""}${r.rw.mats?" · 재료":""}${r.rw.items?" · 아이템":""} · 코인 ${r.rw.coin}</small>${act?`<button type="button" data-acc="${r.uid}">수락</button>`:`<small><b>${Math.round(reqProg(r)*100)}%</b></small>`}</div></div>`;
-  card("📌 의뢰 게시판",`관악 코인 ${B.coin} · 완료 ${B.doneN}건 · 연속 ${B.streak}일 · 오늘 ${G.dateOf(day())}`,
+  const row=(r,act)=>`<div class="doc" style="margin:4px 0"><h4>${E(r.title)}</h4><div style="display:block"><small>${E(r.client)}: "${E(r.ask)}"</small></div><div><small class="note">보상: 경험치 ${r.rw.xp}${r.rw.money?`, ${r.rw.money.toLocaleString()}원`:""}${r.rw.mats?", 재료":""}${r.rw.items?", 아이템":""}, 코인 ${r.rw.coin}</small>${act?`<button type="button" data-acc="${r.uid}">수락</button>`:`<small><b>${Math.round(reqProg(r)*100)}%</b></small>`}</div></div>`;
+  card("📌 의뢰 게시판",`관악 코인 ${B.coin}, 완료 ${B.doneN}건, 연속 ${B.streak}일, 오늘 ${G.dateOf(day())}`,
    `${B.active.length?`<h4 style="margin:4px 0">진행 중</h4>${B.active.map(r=>row(r,false)).join("")}`:""}<h4 style="margin:6px 0 2px">오늘의 의뢰</h4>${B.offers.map(r=>row(r,true)).join("")||'<p class="note">오늘 의뢰는 다 받았어요. 내일 새로 올라와요.</p>'}
     <h4 style="margin:6px 0 2px">이번 주 특별 의뢰</h4>${B.weekly.map(r=>row(r,true)).join("")||'<p class="note">다음 주에 새로 올라와요.</p>'}<p class="note">완료하면 자동으로 보상을 받아요. 사흘 연속 완료마다 코인 보너스.</p>`);
   document.querySelectorAll("#cbody [data-acc]").forEach(b=>b.onclick=()=>{const r=[...B.offers,...B.weekly].find(x=>x.uid===+b.dataset.acc);if(r)accept(r);back();});
   G.act("🪙 코인 상점",coinShop);G.act("닫기",G.closeCard,true);}
 function coinShop(){const B=L.board;card("🪙 관악 코인 상점",`코인 ${B.coin}`,`<div class="perks" id="coinGrid"></div>`);
-  for(const [id,c] of SHOP){const it=X._.ITEMS[id];if(!it)continue;const b=document.createElement("button");b.type="button";b.disabled=B.coin<c;b.innerHTML=`<b>${E(it.n)}</b> · 🪙${c}<br><small>${E(it.d)}</small>`;b.onclick=()=>{if(B.coin<c)return;B.coin-=c;give(id);G.toast("교환: "+it.n);coinShop();};$("coinGrid").appendChild(b);}
+  for(const [id,c] of SHOP){const it=X._.ITEMS[id];if(!it)continue;const b=document.createElement("button");b.type="button";b.disabled=B.coin<c;b.innerHTML=`<b>${E(it.n)}</b>, 🪙${c}<br><small>${E(it.d)}</small>`;b.onclick=()=>{if(B.coin<c)return;B.coin-=c;give(id);G.toast("교환: "+it.n);coinShop();};$("coinGrid").appendChild(b);}
   G.act("게시판으로",boardCard,true);}
 
 /* ───────── 공동체 꾸러미 (수집 납품) ───────── */
@@ -318,10 +318,10 @@ const BUNDLES=[
  {id:"library",n:"도서관 꾸러미",need:{paper:5},cnt:{study:60},rw:{items:["seat","seat","oldbook"]},d:"열람실 공용 필기구함"},
  {id:"kitchen",n:"학식 꾸러미",need:{bean:2},cnt:{dish:5},rw:{items:["apron","dosirak"]},d:"학생회관 주방 응원"}];
 const bundleOk=b=>Object.entries(b.need).every(([k,n])=>(D.mat[k]||0)>=n)&&Object.entries(b.cnt||{}).every(([k,n])=>sv(k)>=n);
-function bundleCard(){const MATS=X._deep.MATS;card("🧺 공동체 꾸러미",`${L.bundles.length}/${BUNDLES.length} 완성 · 학생회관 게시판`,`<p class="note">재료를 모아 납품하면 캠퍼스가 조금 좋아지고 보상을 받아요. 모두 채우면 칭호 「관악 공동체의 영웅」.</p><div class="perks" id="bunGrid"></div>`);
+function bundleCard(){const MATS=X._deep.MATS;card("🧺 공동체 꾸러미",`${L.bundles.length}/${BUNDLES.length} 완성, 학생회관 게시판`,`<p class="note">재료를 모아 납품하면 캠퍼스가 조금 좋아지고 보상을 받아요. 모두 채우면 칭호 「관악 공동체의 영웅」.</p><div class="perks" id="bunGrid"></div>`);
   for(const b of BUNDLES){const done=L.bundles.includes(b.id);const bt=document.createElement("button");bt.type="button";bt.disabled=done||!bundleOk(b);
     const need=[...Object.entries(b.need).map(([k,n])=>`${MATS[k]} ${Math.min(D.mat[k]||0,n)}/${n}`),...Object.entries(b.cnt||{}).map(([k,n])=>`${{meals:"학식",catpet:"고양이 쓰다듬기",study:"공부(분)",dish:"학식 도감"}[k]} ${Math.min(sv(k),n)}/${n}`)].join(", ");
-    bt.innerHTML=`<b>${done?"✅ ":""}${E(b.n)}</b> · ${E(need)}<br><small>${E(b.d)} · 보상 ${E((b.rw.items||[]).map(i=>(X._.ITEMS[i]||{n:i}).n).join(", "))}${b.rw.money?" · "+b.rw.money.toLocaleString()+"원":""}</small>`;
+    bt.innerHTML=`<b>${done?"✅ ":""}${E(b.n)}</b>, ${E(need)}<br><small>${E(b.d)}, 보상 ${E((b.rw.items||[]).map(i=>(X._.ITEMS[i]||{n:i}).n).join(", "))}${b.rw.money?", "+b.rw.money.toLocaleString()+"원":""}</small>`;
     bt.onclick=()=>{if(!bundleOk(b))return;for(const [k,n] of Object.entries(b.need))D.mat[k]-=n;L.bundles.push(b.id);for(const it of b.rw.items||[])give(it);if(b.rw.money)G.P.pay+=b.rw.money;xp(60,"꾸러미");G.toast("꾸러미 완성: "+b.n);
       if(L.bundles.length===BUNDLES.length){try{X._story.giveTitle("관악 공동체의 영웅");}catch(_){}G.post("관악당봇","누군가 공동체 꾸러미를 모두 채웠습니다. 캠퍼스가 반짝인다");}bundleCard();};$("bunGrid").appendChild(bt);}
   G.act("닫기",G.closeCard,true);}
@@ -330,20 +330,20 @@ function bundleCard(){const MATS=X._deep.MATS;card("🧺 공동체 꾸러미",`$
 function dexCard(tab){tab=tab||"dish";const pool=quizPool();const tabs={dish:"🍱 학식",facts:"📖 사실",links:"🤝 인연",friends:"💗 관계",weeks:"📅 주간"};
   let body="";
   if(tab==="dish"){const all=[...ALL_MENU,...Object.values(COMBO).map(c=>c[0])];body=`<p class="note">학식을 먹거나(모든 역할), 배식하거나, 신메뉴를 개발하면 채워져요. ${L.dish.length}/${all.length}</p><div class="roles">${all.map(n=>`<div class="doc">${L.dish.includes(n)?"🍱 "+E(n):"❔ ???"}</div>`).join("")}</div>`;}
-  if(tab==="facts")body=`<p class="note">관악 퀴즈를 맞히면 카드가 열려요. ${L.facts.length}/${pool.length}</p><ul>${pool.map(f=>L.facts.includes(f.id)?`<li><b>${E(f.a)}</b> · <small>${E(f.x)}</small></li>`:`<li class="note">🔒 ${E(f.q)}</li>`).join("")}</ul>`;
-  if(tab==="links")body=`<p class="note">다른 역할과 얽히는 사건. 역할을 바꿔 가며 모아 보세요. ${Object.keys(L.links).length}/${Object.keys(LINKS).length}</p><ul>${Object.entries(LINKS).map(([k,v])=>L.links[k]?`<li><b>${E(v.n)}</b> ×${L.links[k]} · <small>${E(v.d)}</small></li>`:`<li class="note">🔒 ??? · ${E(v.d)}</li>`).join("")}</ul>`;
-  if(tab==="friends"){const L2=G.npcs.filter(n=>L.fr[npcKey(n)]).sort((a,b)=>frOf(b).p-frOf(a).p).slice(0,14);body=`<p class="note">말을 걸면 하루 한 번 우정 +10, 선물로 크게 오릅니다. 하트 3·6에서 이야기, 8에서 선물.</p>${L2.length?`<ul>${L2.map(n=>`<li>${E(n.name)} (${E(archL(n.arch))}) ${heartStr(n)}${isBday(n)?" 🎂":""}</li>`).join("")}</ul>`:'<p>아직 친해진 사람이 없어요.</p>'}`;}
-  if(tab==="weeks")body=`<ul>${SEM.map(s=>`<li>${s.icon} <b>${E(s.name)}</b> · ${E(CHAINS[s.id].name)} ${L.sem.done[s.id]?`✅ ×${L.sem.done[s.id]} 「${E(CHAINS[s.id].title)}」`:"⬜"}</li>`).join("")}</ul>`;
+  if(tab==="facts")body=`<p class="note">관악 퀴즈를 맞히면 카드가 열려요. ${L.facts.length}/${pool.length}</p><ul>${pool.map(f=>L.facts.includes(f.id)?`<li><b>${E(f.a)}</b>, <small>${E(f.x)}</small></li>`:`<li class="note">🔒 ${E(f.q)}</li>`).join("")}</ul>`;
+  if(tab==="links")body=`<p class="note">다른 역할과 얽히는 사건. 역할을 바꿔 가며 모아 보세요. ${Object.keys(L.links).length}/${Object.keys(LINKS).length}</p><ul>${Object.entries(LINKS).map(([k,v])=>L.links[k]?`<li><b>${E(v.n)}</b> ×${L.links[k]}, <small>${E(v.d)}</small></li>`:`<li class="note">🔒 ???, ${E(v.d)}</li>`).join("")}</ul>`;
+  if(tab==="friends"){const L2=G.npcs.filter(n=>L.fr[npcKey(n)]).sort((a,b)=>frOf(b).p-frOf(a).p).slice(0,14);body=`<p class="note">말을 걸면 하루 한 번 우정 +10, 선물로 크게 오릅니다. 하트 3, 6에서 이야기, 8에서 선물.</p>${L2.length?`<ul>${L2.map(n=>`<li>${E(n.name)} (${E(archL(n.arch))}) ${heartStr(n)}${isBday(n)?" 🎂":""}</li>`).join("")}</ul>`:'<p>아직 친해진 사람이 없어요.</p>'}`;}
+  if(tab==="weeks")body=`<ul>${SEM.map(s=>`<li>${s.icon} <b>${E(s.name)}</b>, ${E(CHAINS[s.id].name)} ${L.sem.done[s.id]?`✅ ×${L.sem.done[s.id]} 「${E(CHAINS[s.id].title)}」`:"⬜"}</li>`).join("")}</ul>`;
   card("📚 관악 도감",tabs[tab],body);for(const k in tabs)if(k!==tab)G.act(tabs[k],()=>dexCard(k));G.act("닫기",G.closeCard,true);}
 function calendarCard(){const now=semNow(),wk=Math.floor(day()/7);let me=null;try{me=window.Mind&&window.Mind.eventToday&&window.Mind.eventToday();}catch(_){}
   const c=semChain(),sp=semStep();const bd=G.npcs.filter(n=>isBday(n)&&n.met).slice(0,4);
-  card("📅 학기 달력",`${G.dateOf(day())} · ${wk+1}주차 · 지금: ${now.icon} ${now.name}`,
-   `<p class="note">이벤트 주간마다 퀘스트 체인이 열려요.${me?` 캠퍼스 소식: <b>${E(me.name)}</b> · ${E(me.desc||"")}`:" (게임 7일마다 다음 주간으로 넘어가요)"}</p>
-    <ol>${SEM.map((s,i)=>`<li${s.id===now.id?' style="color:var(--amber)"':""}>${s.icon} ${E(s.name)} · ${E(CHAINS[s.id].name)} ${L.sem.done[s.id]?"✅":""}</li>`).join("")}</ol>
-    ${c&&sp?`<p>진행 중: <b>${E(c.name)}</b> ${L.sem.step+1}/${c.steps.length} · ${E(sp.title)}${sp.do?` (${Math.max(0,sv(sp.do)-(L.sem.base||0))}/${sp.n})`:""}</p>`:`<p class="note">이번 주 체인은 ${L.sem.done[now.id]?"완주했어요!":"아직 시작 전이에요."}</p>`}
+  card("📅 학기 달력",`${G.dateOf(day())}, ${wk+1}주차, 지금: ${now.icon} ${now.name}`,
+   `<p class="note">이벤트 주간마다 퀘스트 체인이 열려요.${me?` 캠퍼스 소식: <b>${E(me.name)}</b>, ${E(me.desc||"")}`:" (게임 7일마다 다음 주간으로 넘어가요)"}</p>
+    <ol>${SEM.map((s,i)=>`<li${s.id===now.id?' style="color:var(--amber)"':""}>${s.icon} ${E(s.name)}, ${E(CHAINS[s.id].name)} ${L.sem.done[s.id]?"✅":""}</li>`).join("")}</ol>
+    ${c&&sp?`<p>진행 중: <b>${E(c.name)}</b> ${L.sem.step+1}/${c.steps.length}, ${E(sp.title)}${sp.do?` (${Math.max(0,sv(sp.do)-(L.sem.base||0))}/${sp.n})`:""}</p>`:`<p class="note">이번 주 체인은 ${L.sem.done[now.id]?"완주했어요!":"아직 시작 전이에요."}</p>`}
     ${bd.length?`<p>🎂 오늘 생일: ${bd.map(n=>E(n.name)).join(", ")} (선물 두 배)</p>`:""}`);
   G.act("📌 의뢰",boardCard);G.act("📚 도감",()=>dexCard("weeks"));G.act("닫기",G.closeCard,true);}
-function lifeHub(){card("🌿 관악 생활","의뢰 · 달력 · 도감 · 꾸러미",`<p>코인 ${L.board.coin} · 의뢰 ${L.board.doneN}건 · 학식 도감 ${L.dish.length} · 사실 카드 ${L.facts.length} · 인연 ${Object.keys(L.links).length}/${Object.keys(LINKS).length} · 꾸러미 ${L.bundles.length}/${BUNDLES.length}</p>`);
+function lifeHub(){card("🌿 관악 생활","의뢰, 달력, 도감, 꾸러미",`<p>코인 ${L.board.coin}, 의뢰 ${L.board.doneN}건, 학식 도감 ${L.dish.length}, 사실 카드 ${L.facts.length}, 인연 ${Object.keys(L.links).length}/${Object.keys(LINKS).length}, 꾸러미 ${L.bundles.length}/${BUNDLES.length}</p>`);
   G.act("📌 의뢰 게시판",boardCard,true);G.act("📅 학기 달력",calendarCard);G.act("📚 도감",()=>dexCard());G.act("🧺 꾸러미",bundleCard);if(R.role==="cook")G.act("📒 단골 수첩",regCard);G.act("닫기",G.closeCard);}
 
 /* ───────── 식당 조리사 ───────── */
@@ -364,23 +364,23 @@ function rush(b,opt){opt=opt||{};const meal=opt.meal||mealNow()||"점심";const 
     if(sp&&acc>=0.65){C.special=null;}
     if(st.line.some(n=>n.arch==="prof"&&!n.fake))link("rushprof");
     G.post("익명",pk([`오늘 ${bn(b)} ${meal} 배식 엄청 빨랐다`,`${bn(b)} ${meal} 줄이 금방 줄었음. 조리사님 무슨 일`,`${bn(b)} ${meal}에 ${sp||menu[0]} 맛있었다`]));
-    card(`🍱 ${meal} 배식 끝 · 등급 ${grade}`,bn(b),`<p>배식 ${N}명 · 정확 ${st.ok}명 · 최고 콤보 ${st.maxC} · 팁 ${st.tips.toLocaleString()}원 · 경험치 ${gx}</p><p>남은 반찬은 어떻게 할까요?</p>`);
+    card(`🍱 ${meal} 배식 끝, 등급 ${grade}`,bn(b),`<p>배식 ${N}명, 정확 ${st.ok}명, 최고 콤보 ${st.maxC}, 팁 ${st.tips.toLocaleString()}원, 경험치 ${gx}</p><p>남은 반찬은 어떻게 할까요?</p>`);
     G.act("푸드뱅크에 기부 (인맥 +2)",()=>{G.P.rep+=2;xp(10);G.toast("지역 푸드뱅크로 보냈다");G.renderBuildingCard(b);},true);
     G.act("고양이 급식소 채우기",()=>{for(const c of G.CATS)c.aff++;link("leftcat");X._deep.addMat("fur");G.toast("고양이들이 줄을 섰다. 고양이 털 주움");G.renderBuildingCard(b);});
     G.act("직원 식사 (체력 +30)",()=>{A.st(30);if(rr()<0.5)give("riceball");G.toast("배식 끝의 밥이 제일 맛있다");G.renderBuildingCard(b);});
     A.renderUI();return st;};
   const serve=(sel,timeout)=>{stop();const n=st.line[st.i];const o=st.ord;const right=!timeout&&sel[0]===o.main&&sel[1]===o.size&&sel[2]===o.extra;C.tot++;C.serve++;
     let msg;if(right){st.ok++;C.ok++;st.combo++;st.maxC=Math.max(st.maxC,st.combo);const left=st.lim?Math.max(0,1-(performance.now()-st.t0)/1000/st.lim):0.5;const tip=Math.round(left*8)*100+(st.combo>=3?200:0);st.tips+=tip;
-      msg=`⭕ ${pk(["감사합니다!","잘 먹겠습니다!","딱 원하던 거예요!","역시 학관!"])}${tip?` 팁 ${tip}원`:""}${st.combo>=3?` · 콤보 ${st.combo}`:""}`;
-      if(!n.fake){n.rel=(n.rel||0)+1;n.met=true;addFr(n,8);const k=npcKey(n);C.seen[k]=(C.seen[k]||0)+1;if(C.seen[k]>=2&&!C.regs[k]){C.regs[k]={name:n.name,arch:n.arch};msg+=` · 📒 단골 등록: ${n.name}`;}}}
+      msg=`⭕ ${pk(["감사합니다!","잘 먹겠습니다!","딱 원하던 거예요!","역시 학관!"])}${tip?` 팁 ${tip}원`:""}${st.combo>=3?`, 콤보 ${st.combo}`:""}`;
+      if(!n.fake){n.rel=(n.rel||0)+1;n.met=true;addFr(n,8);const k=npcKey(n);C.seen[k]=(C.seen[k]||0)+1;if(C.seen[k]>=2&&!C.regs[k]){C.regs[k]={name:n.name,arch:n.arch};msg+=`, 📒 단골 등록: ${n.name}`;}}}
     else{st.miss++;st.combo=0;msg=timeout?"⌛ 너무 오래 걸려서 손님이 다른 줄로 갔다.":`❌ "${pk(["어... 이거 제가 시킨 거 아닌데요.","저 계란 안 먹어요...","밥 많이 달라고 했는데!"])}"`;}
     st.i++;$("cbody").innerHTML=`<p>${E(msg)}</p>`;$("cacts").innerHTML="";if(st.i>=N)G.act("배식 마치기",finish,true);else G.act("다음 손님",next,true);if(opt.auto)(st.i>=N?finish:next)();};
   const next=()=>{const n=st.line[st.i];const o=order(n);st.ord=o;st.sel=[null,null,null];
     const say=o.reg?"늘 먹던 걸로요!":`${o.main}, 밥 ${SIZES[o.size]}${o.extra?`, ${EXTRAS[o.extra]}`:""} 주세요.`;
     const prof=n.arch==="prof"?" <small class=\"note\">(교수님도 식판을 들고 줄을 서셨다)</small>":"";
-    const regTip=o.reg?`<details><summary class="note">📒 단골 수첩 보기</summary><p class="note">${E(n.name)}: 밥 ${SIZES[o.size]} · ${EXTRAS[o.extra]}</p></details>`:"";
+    const regTip=o.reg?`<details><summary class="note">📒 단골 수첩 보기</summary><p class="note">${E(n.name)}: 밥 ${SIZES[o.size]}, ${EXTRAS[o.extra]}</p></details>`:"";
     const grp=(lab,arr,k)=>`<div style="margin:4px 0"><small class="note">${lab}</small><div class="btns" style="display:flex;flex-wrap:wrap;gap:4px">${arr.map((v,i)=>`<button type="button" data-g="${k}" data-v="${E(k===0?v:i)}">${E(v)}</button>`).join("")}</div></div>`;
-    card(`🍱 ${meal} 배식 러시 ${st.i+1}/${N}`,`${bn(b)} · 정확 ${st.ok} · 콤보 ${st.combo}${sp?" · 특식 "+sp:""}`,
+    card(`🍱 ${meal} 배식 러시 ${st.i+1}/${N}`,`${bn(b)}, 정확 ${st.ok}, 콤보 ${st.combo}${sp?", 특식 "+sp:""}`,
       `<p><b>${E(n.name)}</b> (${E(archL(n.arch))}): "${E(say)}"${prof}</p>${regTip}<div class="bar"><i id="rushBar" style="width:100%;background:var(--amber)"></i></div>${grp("메뉴",menu,0)}${grp("밥 양",SIZES,1)}${grp("추가",EXTRAS,2)}`);
     document.querySelectorAll("#cbody [data-g]").forEach(bt=>bt.onclick=()=>{const g=+bt.dataset.g;st.sel[g]=g===0?bt.dataset.v:+bt.dataset.v;document.querySelectorAll(`#cbody [data-g="${g}"]`).forEach(x=>x.className=x===bt?"pri":"");});
     G.act("내보내기 ▶",()=>serve(st.sel),true);G.act("러시 중단",()=>{stop();st.i=N;finish();});
@@ -388,8 +388,8 @@ function rush(b,opt){opt=opt||{};const meal=opt.meal||mealNow()||"점심";const 
     if(st.lim)L._tm=setInterval(()=>{const bar=$("rushBar");if(!bar){stop();return;}const f=1-(performance.now()-st.t0)/1000/st.lim;bar.style.width=Math.max(0,f*100)+"%";if(f<=0)serve(st.sel,true);},100);
     if(opt.auto){const right=opt.auto==="perfect"||rr()<0.7;serve(right?[o.main,o.size,o.extra]:[o.main,(o.size+1)%3,o.extra]);}};
   st.api={serve,next,st,finish};L._rush=st;next();return st;}
-function prepCard(b){const C=L.cook;if(C.prep>=3){G.toast("손질해 둔 재료가 충분해요");return;}G.skipMinutes(30);C.prep++;A.st(-4);xp(8,"손질");X._deep.addMat(pk(["bean","herb"]));G.toast(`재료 손질 ${C.prep}/3 · 다음 배식 제한 시간 +2초`);G.renderBuildingCard(b);}
-function devCard(b){const sel=new Set();const draw=()=>{card("🧪 신메뉴 개발","재료 두 가지를 고르세요 (재료비 3,000원 · 1시간)",`<div class="roles" id="ingGrid"></div><p class="note">개발한 메뉴는 다음 배식의 '오늘의 특식'이 되고 학식 도감에 올라가요. 개발 ${L.cook.menus.length}/${Object.keys(COMBO).length}</p>`);
+function prepCard(b){const C=L.cook;if(C.prep>=3){G.toast("손질해 둔 재료가 충분해요");return;}G.skipMinutes(30);C.prep++;A.st(-4);xp(8,"손질");X._deep.addMat(pk(["bean","herb"]));G.toast(`재료 손질 ${C.prep}/3, 다음 배식 제한 시간 +2초`);G.renderBuildingCard(b);}
+function devCard(b){const sel=new Set();const draw=()=>{card("🧪 신메뉴 개발","재료 두 가지를 고르세요 (재료비 3,000원, 1시간)",`<div class="roles" id="ingGrid"></div><p class="note">개발한 메뉴는 다음 배식의 '오늘의 특식'이 되고 학식 도감에 올라가요. 개발 ${L.cook.menus.length}/${Object.keys(COMBO).length}</p>`);
     for(const g of ING){const bt=document.createElement("button");bt.type="button";bt.textContent=(sel.has(g)?"✅ ":"")+g;bt.onclick=()=>{if(sel.has(g))sel.delete(g);else if(sel.size<2)sel.add(g);draw();};$("ingGrid").appendChild(bt);}
     const go=G.act("조리해 보기",()=>develop([...sel],b),true);go.disabled=sel.size!==2;G.act("닫기",()=>G.renderBuildingCard(b));};draw();}
 function develop(two,b){const P=G.P;if(two.length!==2)return null;if(P.pay<3000){G.toast("관악페이가 모자라요");return null;}P.pay-=3000;G.skipMinutes(60);A.st(-6);
@@ -398,7 +398,7 @@ function develop(two,b){const P=G.P;if(two.length!==2)return null;if(P.pay<3000)
     if(L.cook.menus.length===Object.keys(COMBO).length)G.badge("allmenu","학식 메뉴 전부 개발");}
   else{xp(5);html=`<p>${E(two.join("과 "))}... 실험작이 나왔다. 동료 조리사가 "음, 독창적이네요"라고 했다.</p><p class="note">다른 조합을 시도해 보세요.</p>`;}
   card("🧪 신메뉴 개발","",html);G.act("주방으로",()=>G.renderBuildingCard(b),true);return c?c[0]:null;}
-function regCard(){const regs=Object.entries(L.cook.regs);card("📒 단골 수첩",`단골 ${regs.length}명`,regs.length?`<ul>${regs.map(([k,r])=>{const id=+k.split(":")[0];const n=G.npcs.find(x=>x.id===id);const p=n?prefOf(n):{size:1,extra:0};return `<li><b>${E(r.name)}</b> (${E(archL(r.arch))}) · 밥 ${SIZES[p.size]} · ${EXTRAS[p.extra]}</li>`;}).join("")}</ul><p class="note">"늘 먹던 걸로"라고 하면 여기 적힌 대로!</p>`:'<p>같은 손님에게 두 번 정확히 배식하면 단골이 돼요.</p>');G.act("닫기",G.closeCard,true);}
+function regCard(){const regs=Object.entries(L.cook.regs);card("📒 단골 수첩",`단골 ${regs.length}명`,regs.length?`<ul>${regs.map(([k,r])=>{const id=+k.split(":")[0];const n=G.npcs.find(x=>x.id===id);const p=n?prefOf(n):{size:1,extra:0};return `<li><b>${E(r.name)}</b> (${E(archL(r.arch))}), 밥 ${SIZES[p.size]}, ${EXTRAS[p.extra]}</li>`;}).join("")}</ul><p class="note">"늘 먹던 걸로"라고 하면 여기 적힌 대로!</p>`:'<p>같은 손님에게 두 번 정확히 배식하면 단골이 돼요.</p>');G.act("닫기",G.closeCard,true);}
 const COOK_EVENTS=[
  {id:"c_gas",t:"가스 불이 꺼졌다",b:"점심 30분 전, 대형 솥의 불이 꺼졌다. 국이 미지근하다.",roles:["cook"],when:()=>H()>=10&&H()<12,
   ch:[["시설팀에 바로 연락",()=>{G.skipMinutes(20);link("doc",true);return "교직원이 10분 만에 왔다. 행정관과 주방은 한 팀이다.";}],["보조 화구로 버틴다",()=>{A.st(-12);xp(15);return "팔이 떨어질 것 같지만 국은 끓었다. 체력 −12";}]]},
@@ -421,7 +421,7 @@ const COOK_EVENTS=[
 function rollCall(b,cls){cls._roll=true;const enrolled=G.npcs.filter(n=>n.tt&&cls.c&&n.tt.includes(cls.c));let here=enrolled.filter(n=>n.loc===b||(n.vis&&Math.hypot(n.x-b.c[0],n.z-b.c[1])<60));
   if(!here.length&&enrolled.length)here=enrolled.filter(()=>rr()<0.65);const absent=enrolled.filter(n=>!here.includes(n));
   for(const n of here){n.rel=(n.rel||0)+1;n.met=true;}L.absent=absent.map(n=>n.id).slice(0,4);R.s.evalBonus=(R.s.evalBonus||0)+0.04*here.length;xp(10+3*here.length,"출석");link("roll");
-  card("📋 출석 부르기",`${cls.name} · 수강 NPC ${enrolled.length}명`,`<p>${here.length?here.map(n=>`✅ ${E(n.name)}`).join(" · "):"(아직 아무도 오지 않았다)"}</p>${absent.length?`<p class="note">결석: ${absent.map(n=>E(n.name)).join(", ")} · 내일 마주치면 사정을 들어 보세요.</p>`:""}<p class="note">출석한 학생과 친밀도 +1, 다음 강의평가에 보너스.</p>`);
+  card("📋 출석 부르기",`${cls.name}, 수강 NPC ${enrolled.length}명`,`<p>${here.length?here.map(n=>`✅ ${E(n.name)}`).join(", "):"(아직 아무도 오지 않았다)"}</p>${absent.length?`<p class="note">결석: ${absent.map(n=>E(n.name)).join(", ")}, 내일 마주치면 사정을 들어 보세요.</p>`:""}<p class="note">출석한 학생과 친밀도 +1, 다음 강의평가에 보너스.</p>`);
   G.act("강의하러 가기",()=>G.renderBuildingCard(b),true);}
 const VIP=[
  {who:"prof",t:"연구비 영수증 정산",mk:ok=>({rows:[["신청 금액","1,250,000원"],["영수증 합계",ok?"1,250,000원":"1,520,000원"],["사용 기간","연구 기간 안"]],why:"영수증 합계가 신청 금액과 같아야 한다"})},
@@ -430,9 +430,9 @@ const VIP=[
  {who:"driver",t:"셔틀 운행일지 제출",label:"셔틀 기사",mk:ok=>({rows:[["운행 시작","07:50"],["운행 종료",ok?"16:40":"21:30"],["휴게 시간","1시간"]],why:"하루 운행은 휴게를 빼고 9시간을 넘지 않아야 한다"})},
  {who:"tour",t:"분실물 수령",label:"등산객",mk:ok=>({rows:[["분실물","등산 스틱"],["신분증 이름",ok?"신청서와 같음":"신청서와 다름"],["분실 장소","관악산 입구"]],why:"신분증 이름이 신청서와 같아야 한다"})}];
 function vipDesk(b){L.day.vip=day();const v=pk(VIP);const ok=rr()<0.55;const doc=v.mk(ok);const n=G.npcs.find(x=>x.arch===v.who)||{name:"방문객"};const who=v.label||archL(v.who);
-  card("⭐ 특별 민원",`${who} ${n.name} · ${v.t}`,`<p>${E(n.name)}(${E(who)}): "${E(pk(["오늘 꼭 처리돼야 해서요.","창구가 여기 맞죠?","서류 다 챙겨 왔어요!"]))}"</p><div class="doc">${doc.rows.map(([a,c])=>`<div><span>${E(a)}</span><b>${E(c)}</b></div>`).join("")}</div><p class="note">규정: ${E(doc.why)}</p>`);
+  card("⭐ 특별 민원",`${who} ${n.name}, ${v.t}`,`<p>${E(n.name)}(${E(who)}): "${E(pk(["오늘 꼭 처리돼야 해서요.","창구가 여기 맞죠?","서류 다 챙겨 왔어요!"]))}"</p><div class="doc">${doc.rows.map(([a,c])=>`<div><span>${E(a)}</span><b>${E(c)}</b></div>`).join("")}</div><p class="note">규정: ${E(doc.why)}</p>`);
   const decide=appr=>{const right=appr===ok;R.cnt.desk++;if(right){R.cnt.deskOk++;xp(25,"특별 민원");if(n.id!=null){n.rel=(n.rel||0)+1;n.met=true;}}link("vip");
-    $("cbody").innerHTML=`<p>${right?"✅ 올바른 처리":"❌ 잘못된 처리"} · ${E(doc.why)}</p>`;$("cacts").innerHTML="";G.act("창구로",()=>G.renderBuildingCard(b),true);};
+    $("cbody").innerHTML=`<p>${right?"✅ 올바른 처리":"❌ 잘못된 처리"}, ${E(doc.why)}</p>`;$("cacts").innerHTML="";G.act("창구로",()=>G.renderBuildingCard(b),true);};
   G.act("승인",()=>decide(true),true);G.act("반려",()=>decide(false));}
 const DOCNEED={student:["장학금용 재학증명서","장학 서류 접수! 관악페이 +10,000원 (생활비 장학금 선지급)",()=>{G.P.pay+=10000;}],
  grad:["연구실 출입증 갱신","출입증 갱신 완료. 새벽 실험도 문제없다. 멘탈 +8",()=>A.mental(8)],
@@ -441,9 +441,9 @@ const DOCNEED={student:["장학금용 재학증명서","장학 서류 접수! �
  driver:["운행일지 제출","운행일지 제출 완료. 정시 운행 표창 후보에 올랐다. 인맥 +1",()=>{G.P.rep++;}],
  hiker:["캠퍼스 방문증","방문증 발급. 캠퍼스 건물에 들러도 눈치 보지 않는다. 체력 +10",()=>A.st(10)]};
 function docDesk(b){L.day.doc=day();const d=DOCNEED[R.role]||DOCNEED.student;const n=pk(G.npcs.filter(x=>x.arch==="senior"||x.arch==="grad"))||{name:"주무관"};
-  card("📄 민원 창구",`행정관 · ${d[0]}`,`<p>번호표 기계 앞. 대기 7명. 창구의 교직원이 "다음 분~" 하고 부른다.</p>`);
+  card("📄 민원 창구",`행정관, ${d[0]}`,`<p>번호표 기계 앞. 대기 7명. 창구의 교직원이 "다음 분~" 하고 부른다.</p>`);
   const done=extra=>{d[2]();xp(20,"서류");link("doc");if(R.role==="grad"&&L.errand){L.errand=false;A.mental(10);xp(20,"심부름");link("errand");syncQuests();extra=(extra||"")+" 지도교수님 연구비 서류도 같이 냈다. 멘탈 +10";}
-    $("cbody").innerHTML=`<p>${E(d[1])}${extra?" · "+E(extra):""}</p>`;$("cacts").innerHTML="";G.act("확인",()=>G.renderBuildingCard(b),true);};
+    $("cbody").innerHTML=`<p>${E(d[1])}${extra?", "+E(extra):""}</p>`;$("cacts").innerHTML="";G.act("확인",()=>G.renderBuildingCard(b),true);};
   G.act("번호표 뽑고 기다리기 (20분)",()=>{G.skipMinutes(20);done("");},true);
   G.act("무인 발급기 시도 (운)",()=>{if(rr()<0.5+(X.luck?X.luck():0)){G.skipMinutes(3);done("무인 발급기로 3분 만에!");}else{G.skipMinutes(25);done("발급기가 '본인 인증 실패'를 띄워서 결국 창구로 갔다.");}});
   if(R.role==="hiker"&&L.lostId)G.act("🪪 주운 학생증 맡기기",()=>{L.lostId=false;G.P.rep+=3;xp(30,"분실물");link("lost");syncQuests();G.post("익명","관악산에서 잃어버린 학생증 행정관에서 찾았어요. 주워 주신 등산객분 감사합니다");$("cbody").innerHTML="<p>분실물 센터에 맡겼다. 한 시간 뒤 관악당에 감사 글이 올라왔다. 인맥 +3</p>";$("cacts").innerHTML="";G.act("확인",()=>G.renderBuildingCard(b),true);});}
@@ -451,20 +451,20 @@ function lineUp(b,meal){const pool=shuf(G.npcs.filter(n=>n.arch!=="staff"&&n.arc
   const cook=G.npcs.filter(n=>n.arch==="staff").sort((a,b2)=>(frOf(b2).p+(b2.rel||0)*30)-(frOf(a).p+(a.rel||0)*30))[0];const dish=menuFor(b,meal,day());
   const chat=pk([["교수","오늘은 줄이 짧네요. 지난주엔 15분 섰어요."],["대학원생","(노트북을 끼고) 이거 먹고 바로 실험 들어가야 해..."],["새내기","저 이 메뉴 처음 먹어 봐요!"],["교수","학생 때도 이 식당 국이 제일 맛있었죠."]]);
   const bonus=cook&&((cook.rel||0)>=2||hearts(cook)>=1);
-  card("🍽️ 배식 줄",`${bn(b)} · ${meal} · 오늘 메뉴 ${dish}`,`<p>앞에 ${q.map(n=>`${E(n.name)}(${E(archL(n.arch))})`).join(", ")}. ${E(chat[0])}: "${E(chat[1])}"</p>${cook?`<p>조리사 ${E(cook.name)}: "${E(bonus?"오, 또 왔네요! 반찬 하나 더 줄게요.":"맛있게 드세요~")}"</p>`:""}`);
+  card("🍽️ 배식 줄",`${bn(b)}, ${meal}, 오늘 메뉴 ${dish}`,`<p>앞에 ${q.map(n=>`${E(n.name)}(${E(archL(n.arch))})`).join(", ")}. ${E(chat[0])}: "${E(chat[1])}"</p>${cook?`<p>조리사 ${E(cook.name)}: "${E(bonus?"오, 또 왔네요! 반찬 하나 더 줄게요.":"맛있게 드세요~")}"</p>`:""}`);
   G.act("식판 받기",()=>{link("line");if(cook){cook.met=true;addFr(cook,10);}if(bonus){A.st(15);G.toast("덤: 반찬 하나 더! 체력 +15");}G.renderBuildingCard(b);const btn=[...document.querySelectorAll("#cacts button")].find(x=>/ 먹기$/.test(x.textContent));if(btn)btn.click();},true);
   if(q[0])G.act(`${q[0].name}에게 말 걸기`,()=>{q[0].rel=(q[0].rel||0)+1;q[0].met=true;L.cnt.talk++;G.toast(`${q[0].name}와 줄 서며 수다. 친밀도 +1`);link("line");G.renderBuildingCard(b);});}
 function ohProf(b){L.day.oh=day();const studs=G.npcs.filter(n=>(n.arch==="fresh"||n.arch==="senior")&&G.P.tt.some(c=>n.tt&&n.tt.includes(c)));const n=pk(studs.length?studs:G.npcs.filter(n=>n.arch==="fresh"||n.arch==="senior"));if(!n)return;
   const topic=pk([["진로 상담","\"대학원과 취업 사이에서 고민돼요.\""],["성적 문의","\"중간고사 3번 문제 채점이 궁금해서요.\""],["추천서 부탁","\"교환학생 지원에 추천서가 필요해요.\""]]);
-  card("🚪 면담 시간",`${n.name} (${archL(n.arch)}) · ${topic[0]}`,`<p>노크 소리. ${E(n.name)}: ${E(topic[1])}</p>`);
+  card("🚪 면담 시간",`${n.name} (${archL(n.arch)}), ${topic[0]}`,`<p>노크 소리. ${E(n.name)}: ${E(topic[1])}</p>`);
   const end=t=>{link("oh_prof");n.rel=(n.rel||0)+2;n.met=true;addFr(n,15);$("cbody").innerHTML=`<p>${E(t)}</p>`;$("cacts").innerHTML="";G.act("연구실로",()=>G.renderBuildingCard(b),true);};
   G.act("차 한 잔 내주며 길게 듣기 (40분)",()=>{G.skipMinutes(40);R.s.evalBonus=(R.s.evalBonus||0)+0.2;xp(30,"면담");end("학생이 한결 밝아진 얼굴로 나갔다. 강의평가에 좋은 영향.");},true);
   G.act("핵심만 짧게 (15분)",()=>{G.skipMinutes(15);A.stat("paper",2,0,100);xp(15);end("요점만 정리해 줬다. 남은 시간에 논문을 조금 썼다. 논문 +2%");});}
 function ohStu(b){const pr=G.npcs.find(n=>n.id===L.ohReq.id)||{name:"교수님"};L.ohReq=null;syncQuests();
-  card("🚪 연구실 면담",`${pr.name} · ${bn(b)}`,`<p>문을 두드리자 "들어와요" 하는 목소리. 책이 천장까지 쌓여 있다.</p>`);
+  card("🚪 연구실 면담",`${pr.name}, ${bn(b)}`,`<p>문을 두드리자 "들어와요" 하는 목소리. 책이 천장까지 쌓여 있다.</p>`);
   const end=t=>{link("oh_stu");if(pr.id!=null){pr.rel=(pr.rel||0)+2;addFr(pr,20);}$("cbody").innerHTML=`<p>${E(t)}</p>`;$("cacts").innerHTML="";G.act("나가기",()=>G.renderBuildingCard(b),true);};
   G.act("진로 상담",()=>{G.skipMinutes(30);xp(25,"면담");G.P.rep+=1;end("\"하고 싶은 게 생기면 그때 다시 와요. 문은 늘 열려 있어요.\" 인맥 +1");},true);
-  G.act("성적·공부법 질문",()=>{G.skipMinutes(30);G.P.gpa=Math.min(4.3,G.P.gpa+0.04);xp(20);end("교재의 어디를 다시 볼지 짚어 줬다. 학점 +0.04");});
+  G.act("성적, 공부법 질문",()=>{G.skipMinutes(30);G.P.gpa=Math.min(4.3,G.P.gpa+0.04);xp(20);end("교재의 어디를 다시 볼지 짚어 줬다. 학점 +0.04");});
   G.act("대학원 이야기 듣기",()=>{G.skipMinutes(40);xp(30);if(rr()<0.5)give("oldbook");end("연구실 견학을 시켜 줬다. 대학원생 선배들이 손을 흔든다.");});}
 
 /* ───────── 퀘스트 목록 동기화 ───────── */
@@ -488,7 +488,7 @@ function tick(){const P=G.P;
   if(P.inside!==T0.inside){T0.inside=P.inside;if(P.inside)L.cnt.visits++;}
   // 셔틀
   const rd=!!P.riding;if(rd&&!T0.riding){L.cnt.rides++;if(["student","grad","prof","staff","cook","hiker"].includes(R.role)&&L.day.greet!==day()){L.day.greet=day();G.P.rep++;G.toast("🚌 \"기사님 안녕하세요!\" 기사님이 손을 들어 답했다");link("greet");}}T0.riding=rd;
-  // 고양이·재료
+  // 고양이, 재료
   const aff=G.CATS.reduce((a,c)=>a+c.aff,0);if(T0.aff!==null&&aff>T0.aff)L.cnt.catpet+=aff-T0.aff;T0.aff=aff;
   const mt=Object.values(D.mat).reduce((a,b)=>a+b,0);if(T0.mats!==null&&mt>T0.mats)L.cnt.mats+=mt-T0.mats;T0.mats=mt;
   // 학식 도감 (모든 역할)
@@ -538,17 +538,17 @@ function boot(){X=window.RPGX;if(!X||!X._deep||!X._more||!X._story||!window.RPG|
   chain("start",role=>{G=window.__g;if(role==="cook"){startCook();lookFix();}boardRefresh();setTimeout(syncQuests,0);});
   chain("goalVal",k=>{const C=L.cook;switch(k){case "cServe":return C.serve;case "cRush":return C.rush;case "cMenu":return C.menus.length;case "cAcc":return C.tot>=20&&C.ok/C.tot>=0.85?1:0;case "cReg":return Object.keys(C.regs).length;}},true);
   chain("tip",()=>{if(R.role!=="cook")return;const m=mealNow(),h=H();const k=kitchen();if(m)return L.cook.rushDone.includes(rushKey(m))?`${m} 배식 끝! 남은 시간엔 신메뉴 개발이나 단골 챙기기.`:`지금 ${m} 배식 시간! 식당 건물(${bn(k)} 등)에 들어가 '배식 러시'.`;
-    if(h<7.5)return `06:00~07:30 주방에서 재료 손질 (손질 ${L.cook.prep}/3, 배식 제한 시간 +2초씩).`;if(h>=19.5)return "오늘 배식 끝. 퇴근하거나 내일 특식을 개발하세요.";return `배식 사이 시간: 신메뉴 개발(특식 ${L.cook.special||"없음"}) · 학생에게 말 걸어 단골 만들기.`;},true);
-  chain("intro",()=>{if(R.role==="cook")return `<p>근무지: <b>${E(bn(kitchen()))}</b> 주방. 아침 7:30, 점심 11:30, 저녁 17:30에 배식 러시가 열려요. 주문(메뉴·밥 양·추가)을 맞추면 팁과 콤보, 같은 손님을 두 번 맞추면 단골이 됩니다.</p>`;});
+    if(h<7.5)return `06:00~07:30 주방에서 재료 손질 (손질 ${L.cook.prep}/3, 배식 제한 시간 +2초씩).`;if(h>=19.5)return "오늘 배식 끝. 퇴근하거나 내일 특식을 개발하세요.";return `배식 사이 시간: 신메뉴 개발(특식 ${L.cook.special||"없음"}), 학생에게 말 걸어 단골 만들기.`;},true);
+  chain("intro",()=>{if(R.role==="cook")return `<p>근무지: <b>${E(bn(kitchen()))}</b> 주방. 아침 7:30, 점심 11:30, 저녁 17:30에 배식 러시가 열려요. 주문(메뉴, 밥 양, 추가)을 맞추면 팁과 콤보, 같은 손님을 두 번 맞추면 단골이 됩니다.</p>`;});
   chain("weekStory",()=>{if(R.role==="cook"){const C=L.cook;return `배식 ${C.serve}명, 정확도 ${C.tot?Math.round(100*C.ok/C.tot):0}%, 단골 ${Object.keys(C.regs).length}명, 신메뉴 ${C.menus.length}개.`;}});
   const bsr=base.statRows;X.statRows=()=>{const a=(bsr?bsr():null)||[];if(R.role!=="cook")return a;const C=L.cook;return [["배식",C.serve+"명"],["정확도",C.tot?Math.round(100*C.ok/C.tot)+"%":"-"],["단골",Object.keys(C.regs).length+"명"],["특식",C.special||"없음"],...a];};
   const bsh=base.sideHTML;X.sideHTML=()=>{const prev=bsh?bsh()||"":"";const act=L.board.active.filter(r=>!r.done);const c=semChain(),sp=semStep();
-    return prev+(c&&sp?`<div class="note">📅 ${E(c.name)} ${L.sem.step+1}/${c.steps.length}: ${E(sp.title)}${sp.do?` ${Math.max(0,sv(sp.do)-(L.sem.base||0))}/${sp.n}`:""}</div>`:"")+(act.length?`<div class="note">📌 ${act.map(r=>`${E(r.title)} ${Math.round(reqProg(r)*100)}%`).join(" · ")}</div>`:"");};
+    return prev+(c&&sp?`<div class="note">📅 ${E(c.name)} ${L.sem.step+1}/${c.steps.length}: ${E(sp.title)}${sp.do?` ${Math.max(0,sv(sp.do)-(L.sem.base||0))}/${sp.n}`:""}</div>`:"")+(act.length?`<div class="note">📌 ${act.map(r=>`${E(r.title)} ${Math.round(reqProg(r)*100)}%`).join(", ")}</div>`:"");};
   chain("bcard",b=>{const P=G.P,h=H(),w=wd(),role=R.role;if(role==="cat")return;
     // 이벤트 주간 버튼 단계
     const sp=semStep();if(sp&&sp.btn&&stepTarget(sp)===b)G.act("📅 "+sp.btn,()=>{if(sp.quiz){quizCard(sp.quiz,"📝 "+sp.title,(ok,n)=>{if(ok>=Math.ceil(n*2/3)){const html=semAdvance();semShow(`<p>${ok}/${n} 정답!</p>`+html);}else{G.skipMinutes(30);card("📝 아쉽게 탈락",`${ok}/${n}`,"<p>30분 복습하고 다시 도전하세요.</p>");G.act("다시",()=>G.renderBuildingCard(b),true);}});return;}
       const html=semAdvance();semShow(html);},true);
-    // 의뢰 게시판·꾸러미
+    // 의뢰 게시판, 꾸러미
     if(b===G.SU){G.act("📌 의뢰 게시판",boardCard);G.act("🧺 공동체 꾸러미",bundleCard);}
     // 조리사
     if(role==="cook"&&isFood(b)){const m=mealNow();if(m&&!L.cook.rushDone.includes(rushKey(m)))G.act(`🍱 ${m} 배식 러시 시작`,()=>rush(b),true);
@@ -556,7 +556,7 @@ function boot(){X=window.RPGX;if(!X||!X._deep||!X._more||!X._story||!window.RPG|
       if(!m&&h>=9&&h<20)G.act("🧪 신메뉴 개발 (1시간)",()=>devCard(b));G.act("📒 단골 수첩",regCard);if(h>=19.5)G.act("퇴근 (다음 날 08:00)",()=>{xp(5);G.sleep();});}
     // 줄 서기 (조리사 말고 모두)
     if(role!=="cook"&&role!=="cat"&&isFood(b)){const m=mealNow();if(m&&!P.ateMeal[m]&&b.k==="food")G.act("🍽️ 배식 줄 서기",()=>lineUp(b,m));}
-    // 교수: 출석 부르기·면담 시간
+    // 교수: 출석 부르기, 면담 시간
     if(role==="prof"){const cls=P.classes.find(c=>c.b===b&&(c.st==="done"||c.st==="late")&&!c._roll);if(cls)G.act("📋 출석 부르기",()=>rollCall(b,cls));
       if(b===R.office&&h>=15&&h<18&&w<5&&L.day.oh!==day())G.act("🚪 면담 시간 열기",()=>ohProf(b));}
     // 학생: 면담 신청한 연구실
@@ -567,9 +567,9 @@ function boot(){X=window.RPGX;if(!X||!X._deep||!X._more||!X._story||!window.RPG|
   chain("storyTalk",t=>{const P=G.P,role=R.role;
     if(t._lifeTalk!==day()){t._lifeTalk=day();L.cnt.talk++;L.cnt.talkA[t.arch]=(L.cnt.talkA[t.arch]||0)+1;const f=frOf(t);if(f.t!==day()){f.t=day();addFr(t,10);}}
     // 관계 줄
-    const body=$("cbody");if(body)body.insertAdjacentHTML("beforeend",`<p class="note">${heartStr(t)}${isBday(t)?" · 🎂 오늘 생일!":""}</p>`);
+    const body=$("cbody");if(body)body.insertAdjacentHTML("beforeend",`<p class="note">${heartStr(t)}${isBday(t)?", 🎂 오늘 생일!":""}</p>`);
     if(frOf(t).g!==day())G.act("🎁 선물",()=>giftCard(t));
-    const ev=heartEvent(t);if(ev)G.act(`💗 이야기 (♥${ev[0]})`,()=>{frOf(t).ev.push(ev[0]);xp(30,"우정");if(ev[0]>=6)give(pk(["postcard","choco","americano"]));card("💗 "+ev[1],`${t.name} · ${heartStr(t)}`,`<p>${E(ev[2])}</p>`);G.act("닫기",G.closeCard,true);},true);
+    const ev=heartEvent(t);if(ev)G.act(`💗 이야기 (♥${ev[0]})`,()=>{frOf(t).ev.push(ev[0]);xp(30,"우정");if(ev[0]>=6)give(pk(["postcard","choco","americano"]));card("💗 "+ev[1],`${t.name}, ${heartStr(t)}`,`<p>${E(ev[2])}</p>`);G.act("닫기",G.closeCard,true);},true);
     // 의뢰: 전달 받기
     for(const r of L.board.active)if(!r.done&&r.kind==="deliver"&&r.phase===0&&t.arch===r.arch){G.act("📌 의뢰 물건 받기",()=>{r.phase=1;syncQuests();G.toast(`받았다! ${r.bl}로 가져가세요`);G.closeCard();},true);break;}
     // 이벤트 주간: 대화 단계
@@ -584,12 +584,12 @@ function boot(){X=window.RPGX;if(!X||!X._deep||!X._more||!X._story||!window.RPG|
     const cook=G.npcs.find(n=>n.arch==="staff");card("🐟 뒷문의 생선",bn(f),`<p>뒷문이 열리고 조리사${cook?" "+E(cook.name):""}가 쪼그려 앉는다. "간 안 한 거야. 조금만." 생선 자투리를 얻었다! 체력 +25</p>`);G.act("냐아",G.closeCard,true);return true;},true);
   chain("hint",hint=>{if(R.role!=="cat"||G.P.inside)return;const P=G.P,h=H();if(h<13||h>=17||L.day.cookcat===day())return;const f=G.FOODS.find(b=>{const d=G.NODES[b.door]||b.c;return Math.hypot(P.x-d[0],P.z-d[1])<16;});if(f)return "<kbd>E</kbd> 식당 뒷문에서 야옹 (생선 자투리?)";},true);
   chain("frame",()=>{if(!G||!R.started)return;const now=performance.now();if(now-(T0.lt||0)<500)return;T0.lt=now;try{tick();minuteTick();}catch(e){console.warn("life tick",e);}});
-  const bs=base.statusHTML;X.statusHTML=()=>(bs?bs():"")+`<h4 style="margin:6px 0 2px">관악 생활</h4><p>의뢰 ${L.board.doneN}건 · 코인 ${L.board.coin} · 학식 도감 ${L.dish.length} · 사실 카드 ${L.facts.length} · 인연 ${Object.keys(L.links).length}/${Object.keys(LINKS).length}${R.role==="cook"?` · 배식 ${L.cook.serve}명 · 단골 ${Object.keys(L.cook.regs).length}명`:""}</p>`;
+  const bs=base.statusHTML;X.statusHTML=()=>(bs?bs():"")+`<h4 style="margin:6px 0 2px">관악 생활</h4><p>의뢰 ${L.board.doneN}건, 코인 ${L.board.coin}, 학식 도감 ${L.dish.length}, 사실 카드 ${L.facts.length}, 인연 ${Object.keys(L.links).length}/${Object.keys(LINKS).length}${R.role==="cook"?`, 배식 ${L.cook.serve}명, 단골 ${Object.keys(L.cook.regs).length}명`:""}</p>`;
   // 사실 퀴즈 사건 (가끔)
-  chain("newDay",()=>{if(!R.started)return;boardRefresh();if(QUIET||rr()>0.35)return;A.R.queue.push(()=>quizCard(1,"🧠 관악 상식 한 문제",(ok)=>{card("🧠 관악 상식",ok?"정답":"오답",`<p class="note">사실 카드 ${L.facts.length}/${quizPool().length} · 캐릭터 → 📚 도감에서 모아 보기</p>`);G.act("닫기",G.closeCard,true);}));});
+  chain("newDay",()=>{if(!R.started)return;boardRefresh();if(QUIET||rr()>0.35)return;A.R.queue.push(()=>quizCard(1,"🧠 관악 상식 한 문제",(ok)=>{card("🧠 관악 상식",ok?"정답":"오답",`<p class="note">사실 카드 ${L.facts.length}/${quizPool().length}, 캐릭터 → 📚 도감에서 모아 보기</p>`);G.act("닫기",G.closeCard,true);}));});
   if(window.RPGSave&&window.RPGSave.register)window.RPGSave.register("life",{collect:collectLife,apply:applyLife});
   // HUD 버튼 하나
-  const add=()=>{const btns=document.querySelector("#hud .btns");if(!btns){setTimeout(add,300);return;}if($("lifeBtn"))return;const b=document.createElement("button");b.type="button";b.id="lifeBtn";b.textContent="생활";b.title="의뢰 게시판 · 학기 달력 · 도감 · 꾸러미";b.onclick=lifeHub;btns.appendChild(b);};add();
+  const add=()=>{const btns=document.querySelector("#hud .btns");if(!btns){setTimeout(add,300);return;}if($("lifeBtn"))return;const b=document.createElement("button");b.type="button";b.id="lifeBtn";b.textContent="생활";b.title="의뢰 게시판, 학기 달력, 도감, 꾸러미";b.onclick=lifeHub;btns.appendChild(b);};add();
   // 늦게 붙었을 때: 이미 열린 역할 고르기 카드에 조리사 버튼, 이미 시작한 조리사 위치
   const grid=$("roleGrid");if(grid&&!grid.querySelector('[data-role="cook"]')&&A.ROLES.cook){const ro=A.ROLES.cook;const bt=document.createElement("button");bt.type="button";bt.dataset.role="cook";bt.innerHTML=`<b>${ro.icon} ${E(ro.name)}</b><br><small>${E(ro.pitch)}</small>`;bt.onclick=()=>{A.startRole("cook");A.intro();};grid.appendChild(bt);}
   if(R.started){boardRefresh(true);syncQuests();lookFix();}

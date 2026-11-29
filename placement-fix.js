@@ -1,11 +1,11 @@
-/* placement-fix.js — 겹침 제거·실제 배치 정합 (2026-11-29, 배치 정합 스레드). index.html 맨 마지막에 로드.
-   roads.js 가 차도를 실제 폭으로 넓히면서 예전 소품(가로등·벤치·볼라드·킥보드·소화전·자판기·정류장 쉼터·안내판…)이
-   차도·횡단보도·건물 안에 서게 된 것을 한 곳에서 바로잡는다.
-   - 정류장: alignStops(G) — assets.js 가 쉼터를 만들기 전에 부른다. 정류장 표지(STOPS[i].c)·쉼터를 '실제 정류장 쪽' 인도로
+/* placement-fix.js — 겹침 제거, 실제 배치 정합 (2026-11-29, 배치 정합 스레드). index.html 맨 마지막에 로드.
+   roads.js 가 차도를 실제 폭으로 넓히면서 예전 소품(가로등, 벤치, 볼라드, 킥보드, 소화전, 자판기, 정류장 쉼터, 안내판…)이
+   차도, 횡단보도, 건물 안에 서게 된 것을 한 곳에서 바로잡는다.
+   - 정류장: alignStops(G) — assets.js 가 쉼터를 만들기 전에 부른다. 정류장 표지(STOPS[i].c), 쉼터를 '실제 정류장 쪽' 인도로
      (연석에서 0.6m), 셔틀이 진행 방향 오른쪽에 서는 정류장이 반대편이면 맞은편에도 쉼터 하나 더. 셔틀은 busOff()로 오른쪽 차로,
      정류장 25m 안에서는 연석 쪽 가장자리로 붙는다(index.html busPlace 고리).
-   - 정적 물체 일괄 검사(sweep): 씬의 Mesh·Group·InstancedMesh 인스턴스 중 움직이지 않는 작은 물체(반경 6m 이하)의 바닥이
-     차도·횡단보도(Roads.isRoad/isCrosswalk)나 건물(__g.buildingAt) 안이면 가장 가까운 인도/잔디로 옮긴다.
+   - 정적 물체 일괄 검사(sweep): 씬의 Mesh, Group, InstancedMesh 인스턴스 중 움직이지 않는 작은 물체(반경 6m 이하)의 바닥이
+     차도, 횡단보도(Roads.isRoad/isCrosswalk)나 건물(__g.buildingAt) 안이면 가장 가까운 인도/잔디로 옮긴다.
      차도 위면 그 도로의 바깥(연석에서 0.5m+반경)으로, 횡단보도면 도로 방향으로 비켜서, 건물이면 나선 탐색. 옮길 곳이 없으면 숨김.
      함께 움직여야 하는 InstancedMesh 짝(가로등+불빛, 줄기+수관)은 같은 만큼 옮긴다.
    - spot(x,z,r): 다른 모듈이 매 프레임 놓는 물체(아재 교수 등)를 위한 '빈 자리' 도우미.
@@ -34,7 +34,7 @@ function spot(x,z,r){if(okAt(x,z,r))return [x,z];return curbSpot(x,z,r)||spiral(
 API.spot=(x,z,r)=>spot(x,z,r)||[x,z];
 API.okAt=okAt;
 
-/* ───────── 정류장: 표지·쉼터를 인도로, 셔틀은 오른쪽 차로·정류장에선 연석 쪽 ───────── */
+/* ───────── 정류장: 표지, 쉼터를 인도로, 셔틀은 오른쪽 차로, 정류장에선 연석 쪽 ───────── */
 function lineDirAt(L,x,z){// 노선 위 가장 가까운 점의 진행 방향
   let bi=0,bd=1e18;const P=L.pts;for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz||1e-9;let t=((x-a[0])*dx+(z-a[1])*dz)/l;t=Math.max(0,Math.min(1,t));const d=(a[0]+dx*t-x)**2+(a[1]+dz*t-z)**2;if(d<bd){bd=d;bi=i;}}
   const a=P[bi],b=P[bi+1]||a,l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return [(b[0]-a[0])/l,(b[1]-a[1])/l];}
@@ -87,20 +87,20 @@ function collect(G,skip,seen){const T=THREE,items=[],bb=box(),m4=new T.Matrix4()
       if(o.isMesh&&!o.children.length)return;}// 합쳐진 큰 메시(랜드마크 등)는 못 옮긴다
     for(const c of o.children)visit(c);};
   G.scene.updateMatrixWorld(true);for(const c of G.scene.children)visit(c);return items;}
-function needFix(x,z,w,d,h,up){if(h<0.25||up>2.2)return null;// 납작한 노면 표시·머리 위(가로등 갓·불빛)는 그대로
+function needFix(x,z,w,d,h,up){if(h<0.25||up>2.2)return null;// 납작한 노면 표시, 머리 위(가로등 갓, 불빛)는 그대로
   const r=Math.hypot(w,d)/2;if(r>10)return null;const k=Math.min(w,d)<0.6?0:0.35;
   const P=[[x,z],[x-w*k,z],[x+w*k,z],[x,z-d*k],[x,z+d*k]];let road=0;for(const [px,pz] of P)if(onRoad(px,pz))road++;
   if(road>=2||(road&&r<1.2))return "road";if(h<30&&inBld(x,z,-0.3))return "bld";return null;}
-function target(kind,x,z,w,d){if(Math.hypot(w,d)/2>6)return null;// 큰 덤불·바위 무더기는 옮기지 않고 숨긴다
+function target(kind,x,z,w,d){if(Math.hypot(w,d)/2>6)return null;// 큰 덤불, 바위 무더기는 옮기지 않고 숨긴다
   const r=Math.min(1.6,Math.hypot(w,d)/2);return kind==="road"?(curbSpot(x,z,r)||spiral(x,z,r,14)):spiral(x,z,r,14,0.4);}
 function lift(x,z){const r=window.Roads;try{return r&&r.lift?r.lift(x,z):0;}catch(e){return 0;}}
-// 실제로 보이는 바닥 높이: 차도·인도면 roads.js 면(연석 15cm 포함), 아니면 그려진 땅 삼각형(Roads.groundHeight)
+// 실제로 보이는 바닥 높이: 차도, 인도면 roads.js 면(연석 15cm 포함), 아니면 그려진 땅 삼각형(Roads.groundHeight)
 function surf(x,z){const G=G_(),r=window.Roads,l=lift(x,z);if(l>0)return G.hAt(x,z)+l;try{if(r&&r.groundHeight)return r.groundHeight(x,z);}catch(e){}return G.hAt(x,z);}
-// 떠 있거나 묻힌 것: 인도·차도 위에서 연석 높이만큼 묻힌 것은 올리고, 4~25cm 뜬 것은 내린다. 납작한 것(h<25cm)은 면 1.2cm 위로(z-fighting 방지)
+// 떠 있거나 묻힌 것: 인도, 차도 위에서 연석 높이만큼 묻힌 것은 올리고, 4~25cm 뜬 것은 내린다. 납작한 것(h<25cm)은 면 1.2cm 위로(z-fighting 방지)
 function yFix(bottom,x,z,h){const sf=surf(x,z),up=bottom-sf,l=lift(x,z);
   if(h<0.25){if(up<0.008&&up>-0.35)return 0.012-up;return 0;}
   if(l>0&&up<-0.03&&up>-(l+0.08))return -up;if(up>0.04&&up<0.25)return -up;return 0;}
-// 차도 위 납작한 소품(옛 맨홀 등): roads.js 2차가 맨홀·균열을 직접 그리므로 숨긴다
+// 차도 위 납작한 소품(옛 맨홀 등): roads.js 2차가 맨홀, 균열을 직접 그리므로 숨긴다
 function flatOnRoad(x,z,w,d,h){return h<0.25&&Math.hypot(w,d)/2<0.75&&R()&&R().isRoad(x,z)&&!R().isCrosswalk(x,z);}
 async function sweep(){const G=G_(),T=THREE;if(!G||!R())return;API.stats.passes++;const ts=performance.now();const skip=skipSet(G);const seen=API._seen||(API._seen=new Map());
   const items=collect(G,skip,seen);await new Promise(r=>setTimeout(r,900));
@@ -109,7 +109,7 @@ async function sweep(){const G=G_(),T=THREE;if(!G||!R())return;API.stats.passes+
     return it.o.getWorldPosition(new T.Vector3()).distanceTo(it.p0)<0.02;});
   for(const it of items)if(it.im&&!still.includes(it))it.im.userData.__pf={moving:1};
   const V=new T.Vector3(),M=new T.Matrix4(),IM=new T.Matrix4();let moved=0,hid=0,chk=0;
-  // InstancedMesh 짝: 개수·부모가 같고 인스턴스 위치가 1.5m 안이면 같은 만큼 옮긴다
+  // InstancedMesh 짝: 개수, 부모가 같고 인스턴스 위치가 1.5m 안이면 같은 만큼 옮긴다
   const ims=still.filter(it=>it.im);const leader=new Map();
   for(let i=0;i<ims.length;i++)for(let j=0;j<ims.length;j++){if(i===j)continue;const a=ims[i],b=ims[j];if(a.im.count!==b.im.count||a.im.parent!==b.im.parent||a.im.count===0)continue;
     let ok=true;for(let k=0;k<a.list.length;k+=Math.max(1,a.list.length>>4)){const p=a.list[k],q=b.list[k];if(!p||!q){if(p!==q){ok=false;break;}continue;}if(Math.hypot(p.x-q.x,p.z-q.z)>1.5){ok=false;break;}}

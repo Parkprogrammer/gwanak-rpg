@@ -1,11 +1,11 @@
 /* 관악 RPG 6차: 목표 수첩 (window.RPGGoals, 파일 rpg-goals.js). rpg-ids.js 다음에 로드한다.
-   - 도전 과제: 신분 17종마다 8개, 과제마다 ★ 세 단계(동·은·금). 신분 하나에 ★ 24개, 모두 408개.
+   - 도전 과제: 신분 17종마다 8개, 과제마다 ★ 세 단계(동, 은, 금). 신분 하나에 ★ 24개, 모두 408개.
    - 숙련도: 그 신분의 ★ 수로 견습 → 숙련(6) → 달인(12) → 명인(18). 숙련: 그 신분 경험치 +5%, 달인: 체력 소모 −10%와 날마다 수당 3,000원,
      명인: 칭호와 모든 신분 경험치 +2%.
    - 오늘의 의뢰: 날마다 지금 신분에 맞는 작은 목표 3개. 다 하면 개근 도장, 연속 개근일수만큼 보상이 커진다.
    - 겸직 콤보: 두 신분을 모두 숙련 이상으로 올리면 열리는 조합 12개(콤보마다 경험치 +2%, 칭호).
    - 주간 목표 다음 단계: 첫 주 결산 뒤에는 주간 목표를 다 채울 때마다 목표치가 1.6배로 오른다.
-   수치는 각 모듈이 이미 세고 있는 값(rpg.js R.cnt, rpg-more M, rpg-jobs __rpgj, rpg-ids 신분별 상태)과 여기서 새로 세는 걸음·대화·밤·수입·출근일·셔틀을 쓴다. */
+   수치는 각 모듈이 이미 세고 있는 값(rpg.js R.cnt, rpg-more M, rpg-jobs __rpgj, rpg-ids 신분별 상태)과 여기서 새로 세는 걸음, 대화, 밤, 수입, 출근일, 셔틀을 쓴다. */
 (function(){
 "use strict";
 const rr=()=>Math.random();
@@ -18,7 +18,7 @@ const Z={v:1,stars:{},t:{},daily:null,streak:0,streakDay:-9,dailyDone:0,tier:{},
 window.__rpgz=Z;
 let lastXZ=null,lastPay=null,tickT=0,payHold=0,baseGoals={};
 const tr=(role)=>Z.t[role||R.role]||(Z.t[role||R.role]={walk:0,talks:0,night:0,earn:0,days:0,ride:0,lastDay:-9});
-const JJ=()=>window.__rpgj||{};            // rpg-jobs.js: 라이더·지킴이·오리 집계
+const JJ=()=>window.__rpgj||{};            // rpg-jobs.js: 라이더, 지킴이, 오리 집계
 const IS=k=>((window.__rpgid||{}).s||{})[k]||{}; // rpg-ids.js: 신분별 진행
 const cnt=k=>R.cnt[k]||0;
 const peak=(k,v)=>{const id=R.role+":"+k;if(v>(Z.peak[id]||0))Z.peak[id]=v;return Z.peak[id]||0;};
@@ -47,7 +47,7 @@ const GOALS={
   COMMON.night("새벽 감성","밤 10시~새벽 5시에 밖에 있던 시간",[60,240,720])],
  grad:[C("exp","돌았다… 드디어 돌았다","실험 돌리기",()=>cnt("exp"),[3,12,30],"회",1),
   C("paper","간단한 수정","논문 진척. 그림 3은 실험 2주치다",()=>peak("paper",Math.floor(R.s.paper||0)),[50,80,100],"%"),
-  C("meet","랩미팅 생존자","지도교수 미팅·면담 버티기",()=>cnt("meet"),[1,3,8],"회"),
+  C("meet","랩미팅 생존자","지도교수 미팅, 면담 버티기",()=>cnt("meet"),[1,3,8],"회"),
   C("mental","멘탈 갑옷","멘탈 지키기 (가장 높았던 값)",()=>peak("mental",Math.round(R.s.mental||0)),[75,88,98],"점"),
   COMMON.night("연구실 불은 안 꺼진다","밤 10시~새벽 5시에 깨어 있던 시간",[120,480,1500]),
   COMMON.meals("학식이 유일한 낙","학식 먹기",[5,15,40]),
@@ -191,21 +191,21 @@ const comboOn=c=>rankOf(c[0])>=1&&rankOf(c[1])>=1;
 const myCombos=()=>COMBOS.filter(comboOn);
 const mastersN=()=>Object.keys(GOALS).filter(r=>rankOf(r)>=3).length;
 
-/* ───────── 별·숙련 판정 ───────── */
+/* ───────── 별, 숙련 판정 ───────── */
 function title(t){try{X._story.giveTitle(t);}catch(_){}}
 function checkStars(){if(!R.started)return;const role=R.role,list=GOALS[role];if(!list)return;const st=Z.stars[role]||(Z.stars[role]={});const before=rankOf(role);
   let shown=0,more=0;
   for(const g of list){let v=0;try{v=g.f()||0;}catch(_){}let n=0;for(const t of g.th)if(v>=t)n++;const had=st[g.id]||0;if(n<=had)continue;
-    for(let k=had+1;k<=n;k++){A.xp(25*k,"도전");A.pay(2000*k);if(shown<3){shown++;G.toast(`${"★".repeat(k)} 도전 달성: ${g.n} (${STARN[k]}) · +${(2000*k).toLocaleString()}원`);}else more++;}
+    for(let k=had+1;k<=n;k++){A.xp(25*k,"도전");A.pay(2000*k);if(shown<3){shown++;G.toast(`${"★".repeat(k)} 도전 달성: ${g.n} (${STARN[k]}), +${(2000*k).toLocaleString()}원`);}else more++;}
     st[g.id]=n;try{window.__audio&&__audio.play("badge");}catch(_){}}
   if(more)G.toast(`그 밖에 ★ ${more}개를 더 받았다. 목표 수첩에서 확인하세요`);
   const after=rankOf(role);if(after>before){Z.ranks[role]=after;const ro=A.ROLES[role];
     const perk=["","이 신분의 경험치 +5%","체력 소모 −10%, 날마다 수당 3,000원",`칭호 「${ro.name} 명인」, 모든 신분의 경험치 +2%`][after];
     if(after===3)title(ro.name+" 명인");else if(after===2)title(ro.name+" 달인");
     G.post("관악당봇",`${ro.name} ${RANKN[after]}이(가) 나왔습니다 ${ro.icon}`);
-    const show=()=>{G.cardOpen(`${ro.icon} ${ro.name} ${RANKN[after]}`,`숙련도 상승 · ★ ${starsOf(role)}/${list.length*3}`,`<p>도전 과제의 별이 쌓여 <b>${E(RANKN[after])}</b>이(가) 됐다.</p><p class="note">특전: ${E(perk)}</p>`);G.act("목표 수첩 보기",()=>book(),true);G.act("닫기",G.closeCard);};
+    const show=()=>{G.cardOpen(`${ro.icon} ${ro.name} ${RANKN[after]}`,`숙련도 상승, ★ ${starsOf(role)}/${list.length*3}`,`<p>도전 과제의 별이 쌓여 <b>${E(RANKN[after])}</b>이(가) 됐다.</p><p class="note">특전: ${E(perk)}</p>`);G.act("목표 수첩 보기",()=>book(),true);G.act("닫기",G.closeCard);};
     if(QUIET)G.toast(`${ro.name} ${RANKN[after]}!`);else A.R.queue.push(show);}
-  for(const c of COMBOS){const id=c[0]+"+"+c[1];if(Z.combos.includes(id)||!comboOn(c))continue;Z.combos.push(id);title(c[2]);G.toast(`🤝 겸직 콤보: ${c[2]} (${roleN(c[0])} + ${roleN(c[1])}) · 경험치 +2%`);}}
+  for(const c of COMBOS){const id=c[0]+"+"+c[1];if(Z.combos.includes(id)||!comboOn(c))continue;Z.combos.push(id);title(c[2]);G.toast(`🤝 겸직 콤보: ${c[2]} (${roleN(c[0])} + ${roleN(c[1])}), 경험치 +2%`);}}
 
 /* ───────── 오늘의 의뢰 ───────── */
 function rollDaily(){if(!R.started)return;const role=R.role,d=G.dayIdx();if(Z.daily&&Z.daily.day===d&&Z.daily.role===role)return;
@@ -215,7 +215,7 @@ function dailyProg(it){const g=(GOALS[Z.daily.role]||[]).find(x=>x.id===it.g);if
 function checkDaily(){const D=Z.daily;if(!D||D.role!==R.role||D.day!==G.dayIdx())return rollDaily();
   for(const it of D.items){if(it.done)continue;const [v,n,g]=dailyProg(it);if(g&&v>=n){it.done=true;A.xp(25,"의뢰");A.pay(2000);G.toast(`📋 오늘의 의뢰 완료: ${g.n} +2,000원`);}}
   if(!D.all&&D.items.length&&D.items.every(i=>i.done)){D.all=true;Z.streak=(Z.streakDay===D.day-1||Z.streakDay===D.day)?Z.streak+(Z.streakDay===D.day?0:1):1;Z.streakDay=D.day;Z.dailyDone++;
-    const bonus=3000+1000*Math.min(7,Z.streak);A.pay(bonus);A.xp(40+10*Math.min(7,Z.streak),"개근");G.toast(`🗓️ 오늘의 의뢰 개근! 연속 ${Z.streak}일 · +${bonus.toLocaleString()}원`);
+    const bonus=3000+1000*Math.min(7,Z.streak);A.pay(bonus);A.xp(40+10*Math.min(7,Z.streak),"개근");G.toast(`🗓️ 오늘의 의뢰 개근! 연속 ${Z.streak}일, +${bonus.toLocaleString()}원`);
     if(Z.streak===3)title("3일 개근");if(Z.streak===7)title("주간 개근왕");}}
 
 /* ───────── 주간 목표 다음 단계 (첫 주 결산 뒤부터) ───────── */
@@ -235,19 +235,19 @@ function injectCSS(){const c=document.createElement("style");c.textContent=`
 #goalSec ul{margin:2px 0 0;padding-left:18px}#goalSec li.done{opacity:.6;text-decoration:line-through}#goalSec .zs{float:right;font-size:12px;color:var(--amber)}
 @media (max-width:760px){.zg .it b{font-size:13px}}`;document.head.appendChild(c);}
 function goalRow(g,role,live){const st=(Z.stars[role]||{})[g.id]||0;let v=0;if(live){try{v=g.f()||0;}catch(_){}}const nx=g.th[Math.min(2,st)];const pct=st>=3?100:live?Math.min(100,100*v/nx):0;
-  return `<div class="it${st>=3?" full":""}"><span class="st">${"★".repeat(st)}${"☆".repeat(3-st)}</span><b>${E(g.n)}</b><small>${E(g.d)}${live?` · ${E(fmtV(v,g.u))}${st<3?" / "+E(fmtV(nx,g.u))+" ("+STARN[st+1]+")":""}`:` · 목표 ${g.th.map(t=>fmtV(t,g.u)).join(" → ")}`}</small>${live&&st<3?`<div class="bar"><i style="width:${pct}%"></i></div>`:""}</div>`;}
+  return `<div class="it${st>=3?" full":""}"><span class="st">${"★".repeat(st)}${"☆".repeat(3-st)}</span><b>${E(g.n)}</b><small>${E(g.d)}${live?`, ${E(fmtV(v,g.u))}${st<3?" / "+E(fmtV(nx,g.u))+" ("+STARN[st+1]+")":""}`:`, 목표 ${g.th.map(t=>fmtV(t,g.u)).join(" → ")}`}</small>${live&&st<3?`<div class="bar"><i style="width:${pct}%"></i></div>`:""}</div>`;}
 function book(role){role=role||R.role;const ro=A.ROLES[role]||A.roleOf();const list=GOALS[role]||[];const live=R.started&&role===R.role;const rk=rankOf(role),s=starsOf(role);const nextAt=RANKAT[rk+1];
   let daily="";if(live){rollDaily();const D=Z.daily;daily=`<h4 style="margin:8px 0 2px">📋 오늘의 의뢰 <small class="note">연속 개근 ${Z.streak}일</small></h4><ul class="zd">${D.items.map(it=>{const [v,n,g]=dailyProg(it);return `<li class="${it.done?"done":""}">${E(g?g.n:"")} <span class="note">${v.toLocaleString()}/${n.toLocaleString()}${g?g.u:""}</span></li>`;}).join("")||"<li>오늘은 의뢰가 없어요</li>"}</ul>`;}
-  const combos=COMBOS.filter(c=>c[0]===role||c[1]===role).map(c=>{const on=comboOn(c);const other=c[0]===role?c[1]:c[0];return `<li class="${on?"":"note"}">${on?"🤝":"🔒"} <b>${E(c[2])}</b> · ${E(roleN(other))}도 숙련 이상${on?" · "+E(c[3]):""}</li>`;}).join("");
-  G.cardOpen(`📒 목표 수첩`,`${ro.icon} ${ro.name}`,`<p><span class="zrank">${E(RANKN[rk])}</span> · ★ ${s}/${list.length*3}${nextAt?` <small class="note">(${RANKN[rk+1]}까지 ★ ${nextAt-s}개)</small>`:" <small class=\"note\">최고 등급</small>"}</p>
-   <p class="note">숙련: 이 신분 경험치 +5% · 달인: 체력 소모 −10%, 날마다 3,000원 · 명인: 칭호, 모든 신분 경험치 +2%${(Z.tier[role]||0)?` · 주간 목표 ${Z.tier[role]+1}단계`:""}</p>${daily}
+  const combos=COMBOS.filter(c=>c[0]===role||c[1]===role).map(c=>{const on=comboOn(c);const other=c[0]===role?c[1]:c[0];return `<li class="${on?"":"note"}">${on?"🤝":"🔒"} <b>${E(c[2])}</b>, ${E(roleN(other))}도 숙련 이상${on?", "+E(c[3]):""}</li>`;}).join("");
+  G.cardOpen(`📒 목표 수첩`,`${ro.icon} ${ro.name}`,`<p><span class="zrank">${E(RANKN[rk])}</span>, ★ ${s}/${list.length*3}${nextAt?` <small class="note">(${RANKN[rk+1]}까지 ★ ${nextAt-s}개)</small>`:" <small class=\"note\">최고 등급</small>"}</p>
+   <p class="note">숙련: 이 신분 경험치 +5%, 달인: 체력 소모 −10%, 날마다 3,000원, 명인: 칭호, 모든 신분 경험치 +2%${(Z.tier[role]||0)?`, 주간 목표 ${Z.tier[role]+1}단계`:""}</p>${daily}
    <h4 style="margin:8px 0 2px">⭐ 도전 과제</h4><div class="zg">${list.map(g=>goalRow(g,role,live)).join("")}</div>
    ${combos?`<h4 style="margin:8px 0 2px">🤝 겸직 콤보</h4><ul class="zd" style="list-style:none;padding-left:2px">${combos}</ul>`:""}`);
   G.act("닫기",G.closeCard,true);G.act("다른 신분의 수첩",overview);}
 function overview(){const roles=Object.keys(GOALS).filter(r=>A.ROLES[r]);const tot=roles.reduce((a,r)=>a+starsOf(r),0);
-  G.cardOpen("📒 목표 수첩 · 전체",`★ ${tot}/${roles.length*24} · 겸직 콤보 ${myCombos().length}/${COMBOS.length} · 명인 ${mastersN()}`,`<div class="roles jgate" id="zov"></div><p class="note">해 본 적 없는 신분의 과제도 미리 볼 수 있어요. 별은 그 신분으로 지내는 동안에만 쌓입니다.</p>`);
+  G.cardOpen("📒 목표 수첩, 전체",`★ ${tot}/${roles.length*24}, 겸직 콤보 ${myCombos().length}/${COMBOS.length}, 명인 ${mastersN()}`,`<div class="roles jgate" id="zov"></div><p class="note">해 본 적 없는 신분의 과제도 미리 볼 수 있어요. 별은 그 신분으로 지내는 동안에만 쌓입니다.</p>`);
   for(const r of roles){const ro=A.ROLES[r];let open=true;try{open=window.RPGJobs.list().find(x=>x.id===r).open;}catch(_){}const b=document.createElement("button");b.type="button";
-    b.innerHTML=open?`<b>${ro.icon} ${E(ro.name)}</b><br><small>${E(RANKN[rankOf(r)])} · ★ ${starsOf(r)}/24</small>`:`<b>🔒 ???</b><br><small>아직 잠긴 신분</small>`;b.disabled=!open;if(open)b.onclick=()=>book(r);$("zov").appendChild(b);}
+    b.innerHTML=open?`<b>${ro.icon} ${E(ro.name)}</b><br><small>${E(RANKN[rankOf(r)])}, ★ ${starsOf(r)}/24</small>`:`<b>🔒 ???</b><br><small>아직 잠긴 신분</small>`;b.disabled=!open;if(open)b.onclick=()=>book(r);$("zov").appendChild(b);}
   G.act("닫기",G.closeCard,true);if(R.started)G.act("지금 신분으로",()=>book());}
 function sidePanel(){const sec=$("goalSec");if(!sec||!R.started)return;const D=Z.daily;const role=R.role;if(!D||D.role!==role){sec.hidden=!GOALS[role];return;}sec.hidden=false;
   $("goalDaily").innerHTML=D.items.map(it=>{const [v,n,g]=dailyProg(it);return `<li class="${it.done?"done":""}">${E(g?g.n:"")} <span class="note">${v.toLocaleString()}/${n.toLocaleString()}</span></li>`;}).join("");
@@ -257,7 +257,7 @@ function addUI(){const side=$("side"),rs=$("rpgSec");if(side&&rs&&!$("goalSec"))
     $("goalOpen").onclick=e=>{e.preventDefault();G=window.__g;book();};}
   const btns=document.querySelector("#hud .btns");if(btns&&!$("goalBtn")){const b=document.createElement("button");b.type="button";b.id="goalBtn";b.textContent="목표";b.title="목표 수첩";b.onclick=()=>{G=window.__g;R.started?book():overview();};btns.appendChild(b);}
   const GM=window.GameMenu;if(GM&&GM.render&&GM.render.char&&!GM._goals){GM._goals=true;const c0=GM.render.char;GM.render.char=body=>{c0(body);try{if(!R.started)return;const d=document.createElement("div");d.className="gm-sec";const role=R.role;
-      d.innerHTML=`<h3>목표 수첩</h3><p>${E(roleN(role))} ${E(RANKN[rankOf(role)])} · ★ ${starsOf(role)}/24 · 연속 개근 ${Z.streak}일 · 겸직 콤보 ${myCombos().length}개</p>`;
+      d.innerHTML=`<h3>목표 수첩</h3><p>${E(roleN(role))} ${E(RANKN[rankOf(role)])}, ★ ${starsOf(role)}/24, 연속 개근 ${Z.streak}일, 겸직 콤보 ${myCombos().length}개</p>`;
       const b=document.createElement("button");b.type="button";b.className="gm-big";b.id="gm-goals";b.innerHTML="📒 목표 수첩 열기 <small>도전 과제, 오늘의 의뢰, 숙련도</small>";b.onclick=()=>{try{GM.close();}catch(_){}G=window.__g;book();};d.appendChild(b);body.appendChild(d);}catch(e){console.warn("RPGGoals menu",e);}};}
   if(!$("goalSec")||!$("goalBtn")||!(window.GameMenu&&window.GameMenu._goals))setTimeout(addUI,500);}
 
@@ -275,9 +275,9 @@ function boot(){X=window.RPGX;if(!X||!X._story||!X._more||!X._deep||!X._ids||!wi
   chain("newDay",()=>{if(!R.started)return;if(rankOf(R.role)>=2)A.pay(3000);if(Z.streakDay<G.dayIdx()-1&&Z.streak>0){Z.streak=0;}rollDaily();});
   X.xpMul=()=>((base.xpMul?base.xpMul():1)||1)*(R.started&&rankOf(R.role)>=1?1.05:1)*(1+0.02*mastersN())*(1+0.02*Z.combos.length);
   X.staRefund=()=>((base.staRefund?base.staRefund():0)||0)+(R.started&&rankOf(R.role)>=2?0.1:0);
-  const bs=X.statusHTML;X.statusHTML=()=>(bs?bs():"")+(R.started?`<h4 style="margin:6px 0 2px">목표 수첩</h4><p>${E(RANKN[rankOf(R.role)])} · ★ ${starsOf(R.role)}/24 · 연속 개근 ${Z.streak}일 · 겸직 콤보 ${Z.combos.length}개</p>`:"");
+  const bs=X.statusHTML;X.statusHTML=()=>(bs?bs():"")+(R.started?`<h4 style="margin:6px 0 2px">목표 수첩</h4><p>${E(RANKN[rankOf(R.role)])}, ★ ${starsOf(R.role)}/24, 연속 개근 ${Z.streak}일, 겸직 콤보 ${Z.combos.length}개</p>`:"");
   chain("frame",(rdt,dt)=>{if(!G||!R.started)return;const P=G.P,t=tr();
-    // 걸음: 순간이동(건물 출입·불러오기·셔틀 하차)은 빼려고 한 번에 30m 넘는 이동은 세지 않는다
+    // 걸음: 순간이동(건물 출입, 불러오기, 셔틀 하차)은 빼려고 한 번에 30m 넘는 이동은 세지 않는다
     if(!P.inside){if(lastXZ){const d=Math.hypot(P.x-lastXZ[0],P.z-lastXZ[1]);if(d>0.2){if(d<30&&(!P.riding||R.role==="driver"))t.walk+=d;lastXZ=[P.x,P.z];}}else lastXZ=[P.x,P.z];}else lastXZ=null;
     const now=performance.now();if(now-tickT<1000)return;const el=tickT?Math.min(5,(now-tickT)/1000):0;tickT=now;
     const H=G.hourOf();if((H>=22||H<5)&&G.speed>0)t.night+=el*G.speed/10; // 게임 1분 = ×1에서 실제 10초

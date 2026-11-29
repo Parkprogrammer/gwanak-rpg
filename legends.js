@@ -1,24 +1,24 @@
-/* 관악 전설 (legends.js): 캠퍼스 도시전설·밤의 미스터리·계절/랜덤 사건·이스터에그를 '데이터 팩'으로 끝없이 더하는 엔진.
+/* 관악 전설 (legends.js): 캠퍼스 도시전설, 밤의 미스터리, 계절/랜덤 사건, 이스터에그를 '데이터 팩'으로 끝없이 더하는 엔진.
    콘텐츠는 legends/*.json 팩에 있고, legends/index.json 목록에 파일 이름만 추가하면 다음 판부터 나온다(코드 수정 불필요).
    JS로 넣고 싶으면 window.LEGEND_PACKS=[...] 에 팩 객체를 push 하거나 Legends.add(pack)을 부른다.
-   본체·다른 모듈은 바꾸지 않고 window.RPG 프록시 고리(init/frame/hint/minute/chatter/bcard)만 한 겹 더 감싼다(tour.js와 같은 방식).
+   본체, 다른 모듈은 바꾸지 않고 window.RPG 프록시 고리(init/frame/hint/minute/chatter/bcard)만 한 겹 더 감싼다(tour.js와 같은 방식).
    진행은 localStorage "gwanak-legends-v1"에 남아 판을 넘어 이어진다(전설 도감).
    외부 API: window.Legends = {S, L, add, open, close, cond, place, start, reset, packs, fire(id), packStat(id), filter({q,cat,pack,tab})}
-   도감(L): 검색창, 분류·팩 거르기, '팩별 진행' 탭. 팩 객체에 "about"(한 줄 소개)을 넣으면 팩 탭에 보인다.
+   도감(L): 검색창, 분류, 팩 거르기, '팩별 진행' 탭. 팩 객체에 "about"(한 줄 소개)을 넣으면 팩 탭에 보인다.
 
    ── 팩 형식 (JSON) ───────────────────────────────────────────────
    {"id":"p01","name":"..","legends":[..],"events":[..],"apparitions":[..],"eggs":[..],"chatter":[..]}
-   장소 PLACE: {"rpg":"lab|office"}(역할별 내 연구실·사무실) {"dong":"62"} {"name":"^규장각"} {"area":"자하연"} {"poi":"^노천강당$"} {"hike":"yaksu"} {"key":"LIB|SU|ADMIN|GATE|BUDLE|JAHA"} {"c":[x,z]}  + "r":반경(m)
+   장소 PLACE: {"rpg":"lab|office"}(역할별 내 연구실, 사무실) {"dong":"62"} {"name":"^규장각"} {"area":"자하연"} {"poi":"^노천강당$"} {"hike":"yaksu"} {"key":"LIB|SU|ADMIN|GATE|BUDLE|JAHA"} {"c":[x,z]}  + "r":반경(m)
    조건 COND (모두 만족해야 함): {"h":[22,4]} 게임 시각(자정 넘김 가능) {"night":true} {"wd":[5,6]} 요일(0=월) {"rain":true}
      {"real":{"m":[11,12],"d":[1,31]}} 실제 날짜 {"season":"winter"} {"gday":[0,6]} 게임 날짜 {"cal":"exam"} npc-mind 학사력 id
      {"role":["student","grad","prof","staff","hiker"]} {"after":"전설id"} {"chance":0.3} (그날 하루 한 번 굴림) {"not":{...}} {"any":[{..},{..}]}
-     (2026-11-29 추가) {"alt":[150,700]} 지금 서 있는 곳 해발(m) {"weekend":true} 토·일 {"exam":true} 시험 기간(학사력 exam·exam2)
+     (2026-11-29 추가) {"alt":[150,700]} 지금 서 있는 곳 해발(m) {"weekend":true} 토, 일 {"exam":true} 시험 기간(학사력 exam, exam2)
      {"tour":"jaha"} 여행 수첩 스탬프를 찍은 명소 {"lcount":5} 푼 전설 수 이상 {"realh":[0,5]} 실제 시계 시각 {"riding":false} 셔틀 탑승 여부
    효과 FX: {"xp":30,"pay":3000,"st":10,"rep":1,"item":"아이템id","toast":"..","post":["관악당봇",".."],"badge":["id","이름"],"title":"칭호","sound":"good"}
    아이템 정의: 팩의 "items":{"id":{"n":"이름","slot":"acc|use","fx":{"LUK":2},"st":20,"d":"설명"}}  → 가방(rpg-world)에 등록
    전설 legend: {"id","name","cat":"전설|밤의 미스터리|전통|실화|계절","emoji","teaser":"도감에 보이는 소문","lore":"다 풀면 보이는 진짜 이야기",
      "src":"출처/근거 한 줄","when":COND(시작 조건),"steps":[{"at":PLACE,"when":COND,"title","txt","stay":초,"choices":[{"label","txt","fx"}]}],"reward":FX}
-     · 첫 단계 장소에 조건이 맞을 때 가면 저절로 시작된다(발견). 건물 장소는 건물 안 카드의 버튼으로 진행.
+, 첫 단계 장소에 조건이 맞을 때 가면 저절로 시작된다(발견). 건물 장소는 건물 안 카드의 버튼으로 진행.
    사건 event (rpg.js 사건 풀에 합류): {"id","t":"제목","b":"본문","when":COND,"roles":[..],"ch":[{"label","out":[{"p":0.5,"txt","fx"}]}]}
    출몰 apparition: {"id","at":PLACE,"when":COND,"look":"ghost|light|cat|dog|figure|orb","label","title","txt","fx","once":"day|ever"}
    이스터에그 egg: {"id","name","hint","at":PLACE,"when":COND,"stay":초,"code":"타자 암호","txt","fx"}
@@ -58,7 +58,7 @@ async function loadPacks(){
 window.LEGEND_PACKS=window.LEGEND_PACKS||[];
 const _push=window.LEGEND_PACKS.push.bind(window.LEGEND_PACKS);window.LEGEND_PACKS.push=(...a)=>{a.forEach(add);return _push(...a);};
 
-/* ── 시간·날씨·계절 ── */
+/* ── 시간, 날씨, 계절 ── */
 const hour=()=>G?G.hourOf():12;
 const inH=(h,[a,b])=>a<=b?(h>=a&&h<b):(h>=a||h<b);
 const realNow=()=>new Date();
@@ -131,7 +131,7 @@ function fx(f,why){if(!f)return [];const out=[];const R=window.RPG&&window.RPG._
 function itemDef(id){try{return (window.RPGX&&RPGX._&&RPGX._.ITEMS[id])||L.items[id];}catch(e){return L.items[id];}}
 function giveItem(id){try{const X=window.RPGX&&RPGX._;if(!X)return false;if(L.items[id]&&!X.ITEMS[id])X.ITEMS[id]=L.items[id];X.give(id,true);return true;}catch(e){return false;}}
 function giveTitle(t){try{const st=window.RPGX&&RPGX._story;if(st&&st.S){if(!st.S.titles.includes(t))st.S.titles.push(t);st.S.title=t;G.toast("칭호 획득: "+t);return;}}catch(e){}G.toast("칭호 획득: "+t);}
-const fxLine=a=>a.length?`<p class="note">${a.map(E).join(" · ")}</p>`:"";
+const fxLine=a=>a.length?`<p class="note">${a.map(E).join(", ")}</p>`:"";
 
 /* ── 카드 띄우기 (다른 카드가 떠 있으면 줄 세우기) ── */
 const cardHidden=()=>{const c=$("card");return !c||c.hidden;};
@@ -160,7 +160,7 @@ function runStep(l,sp,back){if(pending.has(l.id))return;pending.set(l.id,perform
       const n=Object.keys(S.done).length;if(n===1)G.badge("legend1","전설 입문");if(n===5)G.badge("legend5","도시전설 수집가");if(n===12)G.badge("legend12","관악의 이야기꾼");if(n===25)G.badge("legend25","관악 전설 사전");if(n===40)G.badge("legend40","관악 구전 문학 연구회");}
     else{fx({xp:15},"전설");html+=`<p class="note">다음: ${E(l.steps[S.step[l.id]].title)}</p>`;}
     save();syncQuest();rankCheck();return html;};
-  show(q=>{const head=`${l.emoji||"🌙"} ${l.name}`,sub=`${l.cat||"전설"} · ${S.step[l.id]+1}/${l.steps.length}`;
+  show(q=>{const head=`${l.emoji||"🌙"} ${l.name}`,sub=`${l.cat||"전설"}, ${S.step[l.id]+1}/${l.steps.length}`;
     if(q){if(sp.choices&&sp.choices.length){fx(sp.choices[0].fx);}fin();return;}
     if(sp.choices&&sp.choices.length){card(head,sub,`<p>${E(sp.txt)}</p>`,sp.choices.map((c,i)=>[c.label,()=>{const got=fx(c.fx);const h=`<p>${E(c.txt||"")}</p>`+fxLine(got);const html=fin(h);G.cardOpen(head,sub,`<div class="lg-card">${html}</div>`);G.act("계속",back||G.closeCard,true);},i===0]));}
     else{const html=fin(`<p>${E(sp.txt)}</p>`);card(head,sub,html,[["계속",back||G.closeCard,true]]);}});}
@@ -168,7 +168,7 @@ function syncQuest(){if(!G)return;const p=P();p.quests=p.quests.filter(q=>!(q.rp
   for(const l of active().slice(0,2)){const sp=curStep(l);if(!sp)continue;const pl=place(sp.at);if(!pl)continue;
     p.quests.unshift({rpg:true,kind:"legend",type:"rpg",target:pl.b||{c:pl.c,top:G.hAt(pl.c[0],pl.c[1])-6,label:pl.label,point:true,r:pl.r},title:`${l.emoji||"🌙"} ${l.name} ${S.step[l.id]+1}/${l.steps.length}: ${sp.title}`+(sp.when&&!cond(sp.when,l.id+":"+S.step[l.id])?" ("+whenText(sp.when)+")":""),from:{name:"전설",rel:0},done:false});}
   G.markSide&&G.markSide();}
-function whenText(c){if(!c)return "";const t=[];if(c.h)t.push(`${c.h[0]}시~${c.h[1]}시`);if(c.night)t.push("밤에");if(c.night===false)t.push("낮에");if(c.rain)t.push("비 올 때");if(c.wd)t.push(c.wd.map(d=>"월화수목금토일"[d]).join("")+"요일");if(c.season)t.push({spring:"봄",summer:"여름",autumn:"가을",winter:"겨울"}[c.season]||c.season);if(c.cal)t.push("학사 일정 중");if(c.exam)t.push("시험 기간");if(c.weekend)t.push("주말");if(c.weekend===false)t.push("평일");if(c.alt)t.push(`해발 ${c.alt[0]}m 이상`);if(c.realh)t.push(`실제 시각 ${c.realh[0]}~${c.realh[1]}시`);if(c.real&&c.real.m)t.push(c.real.m.length===2?`실제 ${c.real.m[0]}~${c.real.m[1]}월`:`실제 ${c.real.m.join("·")}월`);if(c.tour)t.push("여행 스탬프 필요");if(c.lcount)t.push(`전설 ${c.lcount}개 푼 뒤`);return t.join(", ");}
+function whenText(c){if(!c)return "";const t=[];if(c.h)t.push(`${c.h[0]}시~${c.h[1]}시`);if(c.night)t.push("밤에");if(c.night===false)t.push("낮에");if(c.rain)t.push("비 올 때");if(c.wd)t.push(c.wd.map(d=>"월화수목금토일"[d]).join("")+"요일");if(c.season)t.push({spring:"봄",summer:"여름",autumn:"가을",winter:"겨울"}[c.season]||c.season);if(c.cal)t.push("학사 일정 중");if(c.exam)t.push("시험 기간");if(c.weekend)t.push("주말");if(c.weekend===false)t.push("평일");if(c.alt)t.push(`해발 ${c.alt[0]}m 이상`);if(c.realh)t.push(`실제 시각 ${c.realh[0]}~${c.realh[1]}시`);if(c.real&&c.real.m)t.push(c.real.m.length===2?`실제 ${c.real.m[0]}~${c.real.m[1]}월`:`실제 ${c.real.m.join(", ")}월`);if(c.tour)t.push("여행 스탬프 필요");if(c.lcount)t.push(`전설 ${c.lcount}개 푼 뒤`);return t.join(", ");}
 
 /* ── 전설 등급: 전설 3점, 목격 1점, 이스터에그 1점 → 등급 칭호 ── */
 const RANKS=[[0,"소문만 들은 사람"],[3,"괴담 입문생"],[8,"관악 미스터리 동아리원"],[15,"도시전설 수집가"],[25,"관악의 이야기꾼"],[40,"걸어 다니는 관악 전설"],[60,"관악 그 자체"],[90,"관악 전설 편찬위원"],[130,"관악산 산신령(?)"]];
@@ -229,7 +229,7 @@ function installEvents(){const R=window.RPG&&window.RPG._;if(!R||!R.EVENTS)retur
         const got=fx(o.fx,"사건");return (o.txt||"")+(got.length?" ("+got.join(", ")+")":"");}])});}}
 
 /* ───────── 도감 (L) ─────────
-   팩이 늘어도 찾기 쉽게: 검색창, 분류(cat)·팩 거르기, 팩별 진행률 탭. 검색어를 칠 땐 본문만 다시 그려 입력 포커스를 지킨다. */
+   팩이 늘어도 찾기 쉽게: 검색창, 분류(cat), 팩 거르기, 팩별 진행률 탭. 검색어를 칠 땐 본문만 다시 그려 입력 포커스를 지킨다. */
 let ppOpen=false,tab="legend",fq="",fcat="all",fpack="all";
 function css(){if($("lg-css"))return;const s=document.createElement("style");s.id="lg-css";s.textContent=`
 #lg-btn{border-color:#b9a4ff99}
@@ -273,7 +273,7 @@ const shortPack=id=>{const n=packName(id);const m=/(\d+)집/.exec(n);return m?m[
 function packStat(id){const ls=L.legends.filter(l=>l._pack===id),as=L.apparitions.filter(a=>a._pack===id),gs=L.eggs.filter(g=>g._pack===id);
   return {nl:ls.length,dl:ls.filter(l=>S.done[l.id]).length,na:as.length,da:as.filter(seenAp).length,ne:gs.length,de:gs.filter(g=>S.eggs[g.id]).length,nev:L.events.filter(e=>e._pack===id).length};}
 function filters(withCat){const cats=[...new Set(L.legends.map(l=>l.cat||"전설"))];
-  return `<div class="find"><input id="lg-q" type="search" placeholder="검색: 장소·소문·이름 (예: 셔틀, 자하연, 오리)" value="${E(fq)}" aria-label="전설 검색"></div>
+  return `<div class="find"><input id="lg-q" type="search" placeholder="검색: 장소, 소문, 이름 (예: 셔틀, 자하연, 오리)" value="${E(fq)}" aria-label="전설 검색"></div>
    ${withCat?`<div class="chips" aria-label="분류">${[["all","분류 전체"]].concat(cats.map(c=>[c,c])).map(([k,n])=>`<button type="button" data-cat="${E(k)}" class="${fcat===k?"on":""}">${E(n)}</button>`).join("")}</div>`:""}
    <div class="chips" aria-label="팩">${[["all","팩 전체"]].concat(packs.map(p=>[p.id,shortPack(p.id)])).map(([k,n])=>`<button type="button" data-pack="${E(k)}" class="${fpack===k?"on":""}">${E(n)}</button>`).join("")}</div>`;}
 function bodyHTML(){let body="";const pk=it=>`<small class="pk">${E(packName(it._pack))}</small>`;
@@ -286,11 +286,11 @@ function bodyHTML(){let body="";const pk=it=>`<small class="pk">${E(packName(it.
   else if(tab==="egg"){const list=L.eggs.filter(g=>okPack(g)&&hit(S.eggs[g.id]?g.name:"",S.eggs[g.id]?g.txt:"",g.hint,packName(g._pack)));
     body=`<div class="grid">${list.map(g=>{const f=S.eggs[g.id];return `<div class="it ${f?"done":""}"><b>${f?"🥚 "+E(g.name):"🥚 ???"}</b><small>${f?E(g.txt):"힌트: "+E(g.hint||"???")}</small>${pk(g)}</div>`;}).join("")||"<p class='note'>찾는 이스터에그가 없어요.</p>"}</div>`;}
   else if(tab==="packs"){body=packs.filter(p=>hit(p.name,p.about,p.id)).map(p=>{const s=packStat(p.id),tot=s.nl+s.na+s.ne,got=s.dl+s.da+s.de;
-      return `<div class="packrow"><b>${E(p.name||p.id)}</b><small>${E(p.about||"")}</small><div class="bar"><i style="width:${Math.round(100*got/Math.max(1,tot))}%"></i></div><small>전설 ${s.dl}/${s.nl} · 목격 ${s.da}/${s.na} · 이스터에그 ${s.de}/${s.ne} · 사건 ${s.nev}개</small><button type="button" data-pack="${E(p.id)}" data-go="1">이 팩 전설 보기</button></div>`;}).join("");}
+      return `<div class="packrow"><b>${E(p.name||p.id)}</b><small>${E(p.about||"")}</small><div class="bar"><i style="width:${Math.round(100*got/Math.max(1,tot))}%"></i></div><small>전설 ${s.dl}/${s.nl}, 목격 ${s.da}/${s.na}, 이스터에그 ${s.de}/${s.ne}, 사건 ${s.nev}개</small><button type="button" data-pack="${E(p.id)}" data-go="1">이 팩 전설 보기</button></div>`;}).join("");}
   else if(tab==="today"){const ev=L.events.filter(e=>cond(e.when,"lg_"+e.id));const cand=L.legends.filter(l=>startable(l)||S.step[l.id]!=null);
     cand.sort((a,b)=>(S.step[b.id]!=null)-(S.step[a.id]!=null)||distTo(place((curStep(a)||a.steps[0]).at))-distTo(place((curStep(b)||b.steps[0]).at)));
-    body=`<p>지금 관악: ${E(G.dateOf(G.dayIdx()))} ${E(String(Math.floor(hour())).padStart(2,"0"))}시 · ${E({spring:"봄",summer:"여름",autumn:"가을",winter:"겨울"}[season()])}${raining()?" · 비":""}</p>
-      <div class="grid">${cand.slice(0,10).map(l=>{const sp=curStep(l)||l.steps[0];const pl=place(sp.at);return `<div class="it"><b>${E(l.emoji||"🌙")} ${S.step[l.id]!=null?E(l.name):"??? "+E(l.cat||"전설")}</b><small>${E(sp.title)} · ${pl?E(pl.label)+" "+Math.round(distTo(pl))+"m":""}${sp.when?" · "+E(whenText(sp.when)):""}</small></div>`;}).join("")||"<p class='note'>지금 시작할 수 있는 전설이 없어요. 밤이나 비 오는 날, 다른 계절에 다시 와 보세요.</p>"}</div>
+    body=`<p>지금 관악: ${E(G.dateOf(G.dayIdx()))} ${E(String(Math.floor(hour())).padStart(2,"0"))}시, ${E({spring:"봄",summer:"여름",autumn:"가을",winter:"겨울"}[season()])}${raining()?", 비":""}</p>
+      <div class="grid">${cand.slice(0,10).map(l=>{const sp=curStep(l)||l.steps[0];const pl=place(sp.at);return `<div class="it"><b>${E(l.emoji||"🌙")} ${S.step[l.id]!=null?E(l.name):"??? "+E(l.cat||"전설")}</b><small>${E(sp.title)}, ${pl?E(pl.label)+" "+Math.round(distTo(pl))+"m":""}${sp.when?", "+E(whenText(sp.when)):""}</small></div>`;}).join("")||"<p class='note'>지금 시작할 수 있는 전설이 없어요. 밤이나 비 오는 날, 다른 계절에 다시 와 보세요.</p>"}</div>
       ${ev.length?`<p class="note">오늘 일어날 수 있는 사건 ${ev.length}개가 캠퍼스를 돌아다니다 보면 터져요.</p>`:""}`;}
   return body;}
 function renderBody(){const b=$("lg-body");if(!b){render();return;}b.innerHTML=bodyHTML();const f=$("lg-filt");
@@ -301,8 +301,8 @@ function render(){const el=$("lg-pp");if(!el)return;const nL=L.legends.length,dL
   el.innerHTML=`<div class="box"><button type="button" class="x">닫기</button><h2>🌙 관악 전설 도감</h2>
     <small style="color:var(--muted)">걸어 다니다 소문 속 장소에 가면 전설이 시작돼요. 밤, 비, 계절, 학사 일정에 따라 다른 일이 일어나요. (L 키)</small>
     <div class="bar"><i style="width:${Math.round(100*(dL+dE+dA)/Math.max(1,nL+nE+nA))}%"></i></div>
-    <p style="margin:6px 0 2px">등급: <b style="color:#d9ccff">${E(rk.name)}</b> · ${rk.p}점${rk.next?` (다음 「${E(rk.next[1])}」까지 ${rk.next[0]-rk.p}점)`:""}</p>
-    <small>수집 ${Math.round(100*(dL+dE+dA)/Math.max(1,nL+nE+nA))}% · 전설 ${dL}/${nL} · 목격 ${dA}/${nA} · 이스터에그 ${dE}/${nE} · 팩 ${packs.length}개</small>
+    <p style="margin:6px 0 2px">등급: <b style="color:#d9ccff">${E(rk.name)}</b>, ${rk.p}점${rk.next?` (다음 「${E(rk.next[1])}」까지 ${rk.next[0]-rk.p}점)`:""}</p>
+    <small>수집 ${Math.round(100*(dL+dE+dA)/Math.max(1,nL+nE+nA))}%, 전설 ${dL}/${nL}, 목격 ${dA}/${nA}, 이스터에그 ${dE}/${nE}, 팩 ${packs.length}개</small>
     <div class="tabs">${[["today","지금"],["legend","전설"],["night","밤의 목격담"],["egg","이스터에그"],["packs","팩별 진행"]].map(([k,n])=>`<button type="button" data-tab="${k}" class="${tab===k?"on":""}">${n}</button>`).join("")}</div>
     ${showF?`<div id="lg-filt">${tab==="packs"?`<div class="find"><input id="lg-q" type="search" placeholder="팩 검색" value="${E(fq)}" aria-label="팩 검색"></div>`:filters(tab==="legend")}</div>`:""}<div id="lg-body">${bodyHTML()}</div></div>`;
 }
@@ -333,7 +333,7 @@ const MINE={
     for(const o of AP.values()){const d=Math.hypot(p.x-o.x,p.z-o.z);if(d<45)return `👻 어딘가에서 서늘한 기운이... (${Math.round(d)}m)`;}
     for(const l of active()){const sp=curStep(l);const pl=place(sp.at);if(!pl)continue;const d=distTo(pl);
       if(sp.stay&&atPlace(pl)&&cond(sp.when,l.id))return `🌙 ${E(sp.title)}: 가만히 기다려 보자... ${Math.max(0,Math.ceil(sp.stay-(stayKey?stayT:0)))}초`;
-      if(d<160)return `🌙 ${E(l.name)}: ${E(sp.title)} ${Math.round(d)}m${sp.when&&!cond(sp.when,l.id)?" · "+E(whenText(sp.when)):""}`;}
+      if(d<160)return `🌙 ${E(l.name)}: ${E(sp.title)} ${Math.round(d)}m${sp.when&&!cond(sp.when,l.id)?", "+E(whenText(sp.when)):""}`;}
     for(const g of L.eggs){if(S.eggs[g.id]||!g.stay||eggStay.id!==g.id)continue;return `🥚 무언가 일어날 것 같다... ${Math.max(0,Math.ceil(g.stay-eggStay.t))}초`;}
     return undefined;},
   minute(m){if(!G||!loaded)return;if(m%60===0)syncQuest();},

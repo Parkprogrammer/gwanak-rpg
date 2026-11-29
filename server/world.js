@@ -6,19 +6,19 @@
    - 접속하지 않은 캐릭터도 월드에 남아, 자기 역할 일정(sched)대로 캠퍼스를 오간다.
      위치 계산은 일정과 시각만으로 정해지는 결정적 계산이라 서버는 일정만 저장하고,
      각 브라우저가 같은 규칙으로 걸어 다니게 그린다(net.js offlinePos).
-   - 다른 플레이어가 부재중 캐릭터를 만나면(인사·쪽지) 그 캐릭터의 일기에 쌓이고,
+   - 다른 플레이어가 부재중 캐릭터를 만나면(인사, 쪽지) 그 캐릭터의 일기에 쌓이고,
      주인이 돌아오면 "부재중 일기"와 보상으로 받는다.
    - 공동 이벤트는 한국 시간 기준 일정으로 모두에게 같다: 매시 :20/:50 공동 보스, :00/:30 번개 모임.
-   - 채널: 캐릭터 저장소는 하나, 실시간(위치·채팅·이모트·공동 보스)은 채널별로 나눈다.
+   - 채널: 캐릭터 저장소는 하나, 실시간(위치, 채팅, 이모트, 공동 보스)은 채널별로 나눈다.
      한 채널 최대 CH_CAP명, 자동 배정은 자리가 남은 가장 붐비는 채널(같이 노는 맛).
-   - 운영: 신고(3명 이상이 24시간 안에 신고하면 1시간 채팅 금지)·개인 차단(서버에 저장, 기기 무관),
-     관리자 공지·채팅 금지·정지·이름 바꾸기·삭제(ADMIN_KEY가 있을 때 /admin), 본인 이름 바꾸기(7일에 한 번)·캐릭터 삭제.
+   - 운영: 신고(3명 이상이 24시간 안에 신고하면 1시간 채팅 금지), 개인 차단(서버에 저장, 기기 무관),
+     관리자 공지, 채팅 금지, 정지, 이름 바꾸기, 삭제(ADMIN_KEY가 있을 때 /admin), 본인 이름 바꾸기(7일에 한 번), 캐릭터 삭제.
    - 학번: 서버가 겹치지 않게 발급하거나, 학생이 자기 학번을 직접 넣을 수 있다(sidOwn).
      직접 넣은 학번은 다른 사람에게 "2023-1****"처럼 가려서 보여 주고, 본인에게만 전체를 준다.
 
    store 인터페이스: async get(k), async put(k,v), async list(prefix) -> [[k,v],...], async del(k)(없으면 put(k,null))
      키: "c:<id>" 캐릭터 기록(작게 유지, 전부 메모리에 올린다), "s:<id>" 세이브 묶음 {at, s}(접속할 때만 읽는다),
-         "ev:bosses" "ev:meetup" "ev:chat" 공동 이벤트·최근 채팅(서버가 잠들었다 깨도 이어지게), "meta:*" 공지·신고.
+         "ev:bosses" "ev:meetup" "ev:chat" 공동 이벤트, 최근 채팅(서버가 잠들었다 깨도 이어지게), "meta:*" 공지, 신고.
    conn 인터페이스: send(str), close(code), 선택 keep(obj) — 서버가 잠들어도 남겨 둘 연결 상태(Cloudflare 휴면용).
      서버가 붙이는 conn.st 가 연결 상태. 깨어날 때는 open(conn, keep으로 남긴 값)으로 되살린다.
 
@@ -36,7 +36,7 @@ const FREE_REQ = 100000;              // Cloudflare 무료 요금제의 하루 �
 // 오늘의 공동 목표: 모두의 행동을 합쳐서 채운다(날마다 하나, 한국 시간 자정에 바뀜). 따로 메시지를 받지 않고 서버가 이미 아는 것만 센다.
 const GOALS = [
   { k: "walk", name: "다 같이 관악 30km 걷기", target: 30000, unit: "m" },
-  { k: "greet", name: "인사·하트·쪽지 25번 나누기", target: 25, unit: "번" },
+  { k: "greet", name: "인사, 하트, 쪽지 25번 나누기", target: 25, unit: "번" },
   { k: "boss", name: "공동 보스 3마리 잡기", target: 3, unit: "마리" },
 ];
 // 캠퍼스 포스트잇: 서 있는 자리에 짧은 글을 남기면 지나가는 사람이 읽고 하트를 준다(모든 채널 공통, 7일 뒤 사라짐)
@@ -63,12 +63,12 @@ async function pbkdf2(key, salt, it) {
 
 const BAD = ["시발", "씨발", "씨바", "병신", "좆", "존나", "개새", "미친놈", "니미", "엠창", "느금", "fuck", "shit", "bitch", "썅", "지랄"];
 const RESERVED = ["관리자", "운영자", "admin", "gm", "운영", "system", "시스템", "총장"];
-/* 건의함: 로그인 없이 남기는 짧은 건의. 공개 저장소(suggestions/)로 옮겨지므로 연락처·학번·링크처럼 보이는 것은 받는 자리에서 가린다 */
+/* 건의함: 로그인 없이 남기는 짧은 건의. 공개 저장소(suggestions/)로 옮겨지므로 연락처, 학번, 링크처럼 보이는 것은 받는 자리에서 가린다 */
 const SUG_KINDS = ["joke", "meme", "place", "bug", "etc"];
 const SUG_KEEP = 2000, SUG_DAY_CAP = 400, SUG_GAP = 20000, SUG_PER_DAY = 12;
 const scrub = s => clean(String(s)).replace(/https?:\/\/\S+|www\.\S+/gi, "[링크]").replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "[메일]").replace(/\d[\d\s-]{6,}\d/g, "[번호]");
 const sugKey = seq => "sg:" + String(seq).padStart(8, "0");
-const REASONS = { abuse: "욕설·괴롭힘", spam: "도배", name: "불쾌한 이름", cheat: "부정행위", privacy: "개인정보 노출", etc: "기타" };
+const REASONS = { abuse: "욕설, 괴롭힘", spam: "도배", name: "불쾌한 이름", cheat: "부정행위", privacy: "개인정보 노출", etc: "기타" };
 const BOSSES = [
   { k: "midterm", name: "중간고사 괴물", hp: 400 },
   { k: "deadline", name: "마감 리퍼", hp: 380 },
@@ -98,14 +98,14 @@ async function sha(s) { return hex(await crypto.subtle.digest("SHA-256", new Tex
 function validName(n) {
   n = clampStr(n, 12).replace(/\s+/g, " ");
   if (n.length < 2) return [null, "이름은 2~12자로 지어 주세요."];
-  if (!/^[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9_ .-]+$/.test(n)) return [null, "이름에는 한글·영문·숫자·_ . - 만 쓸 수 있어요."];
+  if (!/^[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9_ .-]+$/.test(n)) return [null, "이름에는 한글, 영문, 숫자, _ . - 만 쓸 수 있어요."];
   const low = n.toLowerCase().replace(/\s/g, "");
   if (BAD.some(w => low.includes(w)) || RESERVED.some(w => low.includes(w))) return [null, "그 이름은 쓸 수 없어요."];
   return [n, null];
 }
 
 /* 학번(신분 번호): 서울대 학번처럼 "입학연도-5자리". 서버가 발급할 때는 첫 자리로 신분을 나눈다(게임 안의 약속).
-   1 학부생, 2 대학원생, 3 교환학생, 4 동문, 5 교수, 6 교직원·지킴이, 7 셔틀 기사·조리원·라이더, 8 등산객·고시생·견학생·주민(방문증), 9 고양이·오리·풍수사
+   1 학부생, 2 대학원생, 3 교환학생, 4 동문, 5 교수, 6 교직원, 지킴이, 7 셔틀 기사, 조리원, 라이더, 8 등산객, 고시생, 견학생, 주민(방문증), 9 고양이, 오리, 풍수사
    학생이 직접 넣는 학번(sidOwn)은 이 약속을 따르지 않아도 된다. */
 const SID_HEAD = { student: 1, grad: 2, prof: 5, staff: 6, driver: 7, cook: 7, hiker: 8, cat: 9, rider: 7, guard: 6, duck: 9, president: 0, exchange: 3, alum: 4, gosi: 8, visitor: 8, resident: 8, pungsu: 9 };
 const SID_LABEL = { student: "학번", grad: "학번", prof: "교번", staff: "사번", driver: "사번", cook: "사번", hiker: "방문증", cat: "명찰", rider: "사번", guard: "사번", duck: "명찰", president: "임명번호", exchange: "학번", alum: "동문 번호", gosi: "방문증", visitor: "방문증", resident: "방문증", pungsu: "부적 번호" };
@@ -153,17 +153,17 @@ export class World {
     this.made = [];              // 최근 1분 동안 만들어진 캐릭터 시각
     this.evReady = null;
     this.cache = { board: null, boardAt: 0, recent: null, recentAt: 0 };
-    this.usage = { day: "", msgs: 0, conns: 0, prev: null }; this.uAt = 0; this.uN = 0;   // 오늘 들어온 메시지·연결 수(요금 어림)
+    this.usage = { day: "", msgs: 0, conns: 0, prev: null }; this.uAt = 0; this.uN = 0;   // 오늘 들어온 메시지, 연결 수(요금 어림)
     this.pruneAt = 0;
     this.goal = null; this.goalAt = 0;   // 오늘의 공동 목표 {day,k,name,target,unit,val,by:{id:기여},done}
     this.marks = []; this.marksAt = 0;   // 캠퍼스 포스트잇
     this.chars = new Map();      // id -> record (메모리 캐시)
-    this.byName = new Map();     // 소문자 이름 -> Set(id). 이름은 겹쳐도 된다(학번·꼬리표로 구분)
+    this.byName = new Map();     // 소문자 이름 -> Set(id). 이름은 겹쳐도 된다(학번, 꼬리표로 구분)
     this.bySid = new Map();      // 학번 -> id
     this.fails = new Map();      // 없는 학번에 대한 비밀번호 시도(있는 학번은 기록 c.fail에 저장)
     this.ready = null;
     this.bosses = new Map();     // 채널 -> 현재 공동 보스
-    this.meetup = null;          // 현재 번개 모임(모든 채널 공통 장소·시간)
+    this.meetup = null;          // 현재 번개 모임(모든 채널 공통 장소, 시간)
     this.log = opts.log || (() => {});
     this.adminKey = opts.adminKey || "";
     this.presKey = opts.presidentKey || "";   // 총장 비밀번호(PRESIDENT_KEY 시크릿). 없으면 PRES_HASH와 비교
@@ -176,10 +176,10 @@ export class World {
     this.sugSeq = 0;             // 건의 일련번호(저장 키 sg:00000001 …  "s:"는 세이브 묶음이 쓴다)
     this.sugReady = null;
     this.sugDay = { d: -1, n: 0, by: new Map() };   // 오늘 받은 수, 보낸 곳별 횟수(메모리에만 둔다)
-    this.rateDay = { d: -1, by: new Map(), n: 0 };   // 놀이 좋아요·싫어요: 오늘 보낸 곳별 표(메모리에만)
+    this.rateDay = { d: -1, by: new Map(), n: 0 };   // 놀이 좋아요, 싫어요: 오늘 보낸 곳별 표(메모리에만)
     this.sugLast = [];           // 최근 건의 글 50개(같은 글 도배 막기)
   }
-  /* 공동 이벤트·채팅만 읽는다(가볍다). 알람으로 깨어났을 때는 이것만으로 충분하다. */
+  /* 공동 이벤트, 채팅만 읽는다(가볍다). 알람으로 깨어났을 때는 이것만으로 충분하다. */
   initEv() {
     if (!this.evReady) this.evReady = (async () => {
       const b = await this.store.get("ev:bosses"); if (b && typeof b === "object") for (const [ch, v] of Object.entries(b)) if (v && v.id) this.bosses.set(+ch, v);
@@ -276,7 +276,7 @@ export class World {
     }
     if (me.mutedUntil > now()) return send({ t: "err", code: "muted", msg: "지금은 글을 남길 수 없어요." });
     if (conn.st.inside) return send({ t: "err", code: "mark", msg: "포스트잇은 건물 밖에서 붙일 수 있어요." });
-    const txt = scrub(clampStr(m.m, 50)); if (!txt) return;     // 링크·연락처는 가린다(오래 남는 글이라)
+    const txt = scrub(clampStr(m.m, 50)); if (!txt) return;     // 링크, 연락처는 가린다(오래 남는 글이라)
     if (now() - (me.markAt || 0) < MARK_EVERY) return send({ t: "err", code: "mark", msg: `포스트잇은 5분에 한 장 붙일 수 있어요. (${Math.ceil((MARK_EVERY - (now() - me.markAt)) / 60000)}분 뒤)` });
     me.markAt = now();
     const x = { id: "m" + randHex(5), x: Math.round(conn.st.x), z: Math.round(conn.st.z), m: txt, by: me.name, byId: me.id, at: now(), likes: 0 };
@@ -438,7 +438,7 @@ export class World {
       case "hit": return this.hit(conn, me, m, send);
       case "board": return this.rate(conn, "board", 2000) && send({ t: "board", top: this.board() });
       case "mark": case "markLike": case "markDel": return this.mark(conn, me, m, send);
-      case "diaryAck": { // 부재중 일기를 받았다: 그때까지의 인사·쪽지를 지운다
+      case "diaryAck": { // 부재중 일기를 받았다: 그때까지의 인사, 쪽지를 지운다
         const to = num(m.to, 0, now() + 60000, 0); if (!to) return;
         const n0 = (me.meets || []).length + (me.notes || []).length;
         me.meets = (me.meets || []).filter(x => x.at > to); me.notes = (me.notes || []).filter(x => x.at > to);
@@ -447,7 +447,7 @@ export class World {
       }
       case "pin": { // 비밀번호 바꾸기(이미 있으면 지금 비밀번호 확인)
         if (me.pinH && m.old != null && !(await this.pinOk(me, m.old))) return send({ t: "err", code: "bad_pin", msg: "지금 비밀번호가 맞지 않아요." });
-        if (!validPin(m.pin)) return send({ t: "err", code: "bad_pin", msg: "비밀번호는 숫자 4~6자리(같은 숫자 반복·1234 제외)로 정해 주세요." });
+        if (!validPin(m.pin)) return send({ t: "err", code: "bad_pin", msg: "비밀번호는 숫자 4~6자리(같은 숫자 반복, 1234 제외)로 정해 주세요." });
         if (!this.rate(conn, "pin", 2000)) return send({ t: "err", code: "slow", msg: "잠시 후 다시 시도해 주세요." });
         const salt = randHex(8), h = await sha(salt + ":" + m.pin);
         me.pinSalt = salt; me.pinH = h; delete me.fail; await this.persist(me); return send({ t: "ok", msg: "비밀번호를 바꿨어요." });
@@ -512,7 +512,7 @@ export class World {
       // ── 여기부터 기록을 고치는 일은 중간에 끊기지 않게(await 없이) 한 번에 ──
       let diary = null, was = false;
       if (c) {
-        // 같은 캐릭터가 다른 탭·기기에 붙어 있으면 그쪽을 내보낸다(서로 세이브를 덮어쓰지 않게). 옛 클라이언트끼리는 그대로 둔다.
+        // 같은 캐릭터가 다른 탭, 기기에 붙어 있으면 그쪽을 내보낸다(서로 세이브를 덮어쓰지 않게). 옛 클라이언트끼리는 그대로 둔다.
         for (const k of [...this.conns]) if (k !== conn && k.st.id === c.id && k.st.v >= 3 && st.v >= 3) {
           if (!m.ch) m.ch = k.st.ch;                                         // 있던 채널을 이어받는다
           try { k.send(JSON.stringify({ t: "kicked", msg: "다른 탭이나 기기에서 같은 캐릭터로 접속했어요." })); } catch (e) {}
@@ -566,7 +566,7 @@ export class World {
     if (st.busy) return;
     if (!this.rate(conn, "create", 3000)) return send({ t: "err", code: "slow", msg: "잠시 후 다시 시도해 주세요." });
     const [name, err] = validName(m.name); if (!name) return send({ t: "err", code: "bad_name", msg: err });
-    if (!validPin(m.pin)) return send({ t: "err", code: "bad_pin", msg: "비밀번호는 숫자 4~6자리(같은 숫자 반복·1234 제외)로 정해 주세요." });
+    if (!validPin(m.pin)) return send({ t: "err", code: "bad_pin", msg: "비밀번호는 숫자 4~6자리(같은 숫자 반복, 1234 제외)로 정해 주세요." });
     let role = ROLES.includes(m.role) ? m.role : "student";
     if (DEBUG_ROLES.has(role) && !st.pres) return send({ t: "err", code: "need_pres", msg: "총장은 총장 비밀번호를 먼저 넣어야 만들 수 있어요." });
     const t = now(); this.made = this.made.filter(x => t - x < 60000);
@@ -671,7 +671,7 @@ export class World {
     const evs = hrs * 3600e3 >= CLOCK_MS * 60 ? sched.slice() : [];
     const pickN = Math.min(4, evs.length), seen = new Set();
     for (let i = 0; i < pickN; i++) { const e = evs[rnd(i) % evs.length]; if (seen.has(e)) continue; seen.add(e);
-      lines.push({ at: t0 + e.h * 60 + e.m, k: "do", m: `${pad(e.h)}:${pad(e.m)} · ${e.b}에서 ${e.what || "시간을 보냈다"}` }); }
+      lines.push({ at: t0 + e.h * 60 + e.m, k: "do", m: `${pad(e.h)}:${pad(e.m)}, ${e.b}에서 ${e.what || "시간을 보냈다"}` }); }
     lines.sort((a, b) => a.at - b.at);
     const SMALL = ["자하연 오리에게 눈인사를 했다", "셔틀을 한 대 놓쳤다", "학식 메뉴를 보고 한숨을 쉬었다", "도서관 자리 맡기에 성공했다", "버들골에서 낮잠을 잤다", "고양이 한 마리가 따라왔다", "비가 와서 우산을 빌렸다", "중도 앞 계단에서 친구를 만났다",
       "공대 폭포 앞에서 사진을 찍었다", "자판기에서 음료가 두 개 나왔다", "관악산 쪽에서 바람이 불어왔다", "길 잃은 신입생에게 길을 알려 줬다"];
@@ -712,13 +712,13 @@ export class World {
     send({ t: "presKey", ok: true, msg: "총장 권한이 확인됐어요." });
   }
 
-  /* ── 운영: 차단·신고·이름·학번·삭제 ── */
+  /* ── 운영: 차단, 신고, 이름, 학번, 삭제 ── */
   async block(conn, me, m, send) {
     const id = clampStr(m.id, 40), c = this.chars.get(id); if (!c || id === me.id) return;
     const set = new Set(me.blocks || []);
     if (m.on === false) set.delete(id); else set.add(id);
     me.blocks = [...set].slice(-200); await this.persist(me);
-    send({ t: "blocks", blocks: me.blocks, msg: m.on === false ? `${c.name}님 차단을 풀었어요.` : `${c.name}님을 차단했어요. 채팅·이모트·쪽지가 보이지 않아요.` });
+    send({ t: "blocks", blocks: me.blocks, msg: m.on === false ? `${c.name}님 차단을 풀었어요.` : `${c.name}님을 차단했어요. 채팅, 이모트, 쪽지가 보이지 않아요.` });
   }
   async report(conn, me, m, send) {
     if (!this.rate(conn, "report", 10000)) return send({ t: "err", code: "slow", msg: "신고는 잠시 후 다시 할 수 있어요." });
@@ -766,7 +766,7 @@ export class World {
     if (seq > SUG_KEEP) await this.store.del(sugKey(seq - SUG_KEEP));   // 오래된 것은 하나씩 밀어낸다
     return { status: 200, body: { ok: true, seq, msg: "건의를 접수했어요. 고마워요!" } };
   }
-  /* ── 놀이 좋아요·싫어요 ── 놀이마다 {up, down} 합계만 저장한다. 같은 곳(who)에서 같은 놀이는 하루 한 표, 마음을 바꾸면 덮어쓴다.
+  /* ── 놀이 좋아요, 싫어요 ── 놀이마다 {up, down} 합계만 저장한다. 같은 곳(who)에서 같은 놀이는 하루 한 표, 마음을 바꾸면 덮어쓴다.
      who는 하루치 메모리에서 중복을 막는 데만 쓰고 저장하지 않는다. */
   async rate(who, a) {
     a = a && typeof a === "object" ? a : {};
@@ -914,7 +914,7 @@ export class World {
       for (const [ch, b] of this.bosses) if (b.hp > 0) this.bcastCh(ch, { t: "bossEnd", id: b.id, win: false });
       this.bosses.clear(); this.saveEv("bosses");
     }
-    // 번개 모임: 매시 정각·30분에 열리고 10분 뒤 마감
+    // 번개 모임: 매시 정각, 30분에 열리고 10분 뒤 마감
     const mid = "m" + slot, open = k.m % 30 < 10;
     if (open && (!this.meetup || this.meetup.id !== mid)) {
       this.meetup = { id: mid, spot: SPOTS[hash(mid) % SPOTS.length], until: t + (10 - (k.m % 30)) * 60e3, at: t };
@@ -927,7 +927,7 @@ export class World {
     }
     if (this.notice && this.notice.until && this.notice.until < t) { this.notice = null; this.store.put("meta:notice", null); }
   }
-  /* 다음에 tick이 꼭 불려야 하는 때: 다음 10분 경계 직후(보스·모임이 열리고 닫히는 때) */
+  /* 다음에 tick이 꼭 불려야 하는 때: 다음 10분 경계 직후(보스, 모임이 열리고 닫히는 때) */
   nextTick(t = now()) { return (Math.floor(t / 600e3) + 1) * 600e3 + 1500; }
   bossPub(ch) { const b = this.bosses.get(ch); return b && { id: b.id, k: b.k, name: b.name, spot: b.spot, hp: b.hp, max: b.max, until: b.until, ch }; }
   hit(conn, me, m, send) {

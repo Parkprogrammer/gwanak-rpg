@@ -1,6 +1,6 @@
 # 팩차기
 
-> 마지막 갱신: 2026-11-29 · 관련 파일: `pack.js`(window.PackGame), `tests/packtest.js` · 저장: localStorage `gwanak-pack-v1`
+> 마지막 갱신: 2026-11-29, 관련 파일: `pack.js`(window.PackGame), `tests/packtest.js`, 저장: localStorage `gwanak-pack-v1`
 
 ## 팩차기가 뭔가요
 
@@ -14,7 +14,7 @@
 
 | 조작 | 키보드 | 휴대폰 |
 |---|---|---|
-| 움직이기 | ←→ 또는 A·D | 화면에서 가고 싶은 자리 누르기 |
+| 움직이기 | ←→ 또는 A, D | 화면에서 가고 싶은 자리 누르기 |
 | 차기 | 스페이스 | 화면 누르기 또는 `찬다!` 버튼 |
 | 그만 | Esc | `그만` 버튼 |
 

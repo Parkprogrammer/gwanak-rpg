@@ -1,34 +1,34 @@
 /* buildings.js — 건물 그래픽 개선 (건물 그래픽 스레드, 2026-11-29)
-   index.html 이 만든 건물(window.__g.B)의 모양만 다시 짓는다. 게임 데이터(B의 위치·이름·문)는 그대로 쓰고
-   b.mesh 객체도 그대로 둔다(부수기·클릭·여행 계절이 b.mesh 를 쓴다). 바뀌는 것은 b.mesh.geometry 와 b.mesh.material 배열.
-   - 높이: FLOORS 표(출처 기록)로 층수 보정 → b.fl·b.h·b.H·b.top·이름표 높이도 함께 고친다.
+   index.html 이 만든 건물(window.__g.B)의 모양만 다시 짓는다. 게임 데이터(B의 위치, 이름, 문)는 그대로 쓰고
+   b.mesh 객체도 그대로 둔다(부수기, 클릭, 여행 계절이 b.mesh 를 쓴다). 바뀌는 것은 b.mesh.geometry 와 b.mesh.material 배열.
+   - 높이: FLOORS 표(출처 기록)로 층수 보정 → b.fl, b.h, b.H, b.top, 이름표 높이도 함께 고친다.
    - 외벽 UV: 벽마다 둘레 거리 기준(대각선 벽도 창 폭 일정), 창 칸 수를 정수로 맞추고(모서리에서 창이 잘리지 않게),
      세로는 '실제 층 높이'에 맞춰 늘려 텍스처의 층 수 = 건물 층수. 층은 높은 쪽 지면부터 센다(경사지 낮은 쪽은 지하층이 드러남).
-   - 형태: 파라펫(옥상 난간, 안쪽 면 포함)·옥상 바닥, 1층 화강석 띠, 출입구(캐노피·유리문·기둥), 옥상 설비(계단실·실외기·물탱크·안테나),
-     랜드마크: 중앙도서관 본관 1층 열주 회랑, 관정관 크림색 상자+세로 창+아래 유리층, 행정관 두꺼운 처마, 공대 301·302 안테나.
-   - 재질: 벽 아래쪽 얼룩·빗물 자국(셰이더, 텍스처 1장 공유), 정점색 AO(지면 근처 어둡게), 벽면마다 미세한 밝기 차,
-     창 유리에 하늘 반사(저비용 envMap, 창 위치만 specularMap 으로), 밤 창문은 건물 용도별 밝기(도서관·기숙사·연구동은 늦게까지 켜짐).
-   - LOD: 건물마다 가까이용(파라펫·화강석 띠·회랑, 그룹 4~6)과 멀리용(벽+지붕, 그룹 2 = 예전과 같은 그리기 호출) 지오메트리를
-     두고 카메라 거리 300m(휴대폰 170m)로 바꾼다. 출입구·옥상 설비·기둥·루버는 종류마다 InstancedMesh 하나(호출 약 10)이고
+   - 형태: 파라펫(옥상 난간, 안쪽 면 포함), 옥상 바닥, 1층 화강석 띠, 출입구(캐노피, 유리문, 기둥), 옥상 설비(계단실, 실외기, 물탱크, 안테나),
+     랜드마크: 중앙도서관 본관 1층 열주 회랑, 관정관 크림색 상자+세로 창+아래 유리층, 행정관 두꺼운 처마, 공대 301, 302 안테나.
+   - 재질: 벽 아래쪽 얼룩, 빗물 자국(셰이더, 텍스처 1장 공유), 정점색 AO(지면 근처 어둡게), 벽면마다 미세한 밝기 차,
+     창 유리에 하늘 반사(저비용 envMap, 창 위치만 specularMap 으로), 밤 창문은 건물 용도별 밝기(도서관, 기숙사, 연구동은 늦게까지 켜짐).
+   - LOD: 건물마다 가까이용(파라펫, 화강석 띠, 회랑, 그룹 4~6)과 멀리용(벽+지붕, 그룹 2 = 예전과 같은 그리기 호출) 지오메트리를
+     두고 카메라 거리 300m(휴대폰 170m)로 바꾼다. 출입구, 옥상 설비, 기둥, 루버는 종류마다 InstancedMesh 하나(호출 약 10)이고
      가까운 건물 것만 행렬을 채운다. 그림자는 큰 소품만. 휴대폰은 실외기 수도 줄임.
-   - 2차(2026-11-29): 옥상 마감을 동마다 다르게(채도 낮춘 초록 우레탄 일부·회색 시트·자갈·콘크리트 타일·어두운 시트, 관정관 옥상 정원, 겨울 눈),
-     유리 커튼월은 MeshStandard(창만 매끈·금속, window.Render.envMap 반사), 창 안쪽 방 흉내(가까운 건물만, 셰이더),
-     facades.json 의 windows 목록·normal(노멀 맵)·roof:"hip"(규장각 기와 모임지붕)·floors(status 확인) 지원, 관정관 상자 폭 30m 보정.
+   - 2차(2026-11-29): 옥상 마감을 동마다 다르게(채도 낮춘 초록 우레탄 일부, 회색 시트, 자갈, 콘크리트 타일, 어두운 시트, 관정관 옥상 정원, 겨울 눈),
+     유리 커튼월은 MeshStandard(창만 매끈, 금속, window.Render.envMap 반사), 창 안쪽 방 흉내(가까운 건물만, 셰이더),
+     facades.json 의 windows 목록, normal(노멀 맵), roof:"hip"(규장각 기와 모임지붕), floors(status 확인) 지원, 관정관 상자 폭 30m 보정.
    - ?bld=0 이면 아무것도 바꾸지 않는다(전후 비교용). window.BUILDINGS.stats 로 확인.
    실사 외벽 텍스처(건물 외벽 텍스처 스레드와의 약속): tex/facades/facades.json 이 있으면 읽는다(없으면 조용히 건너뜀).
-     { "<동번호>": { "file":"60.jpg",          // tex/facades/ 기준 경로. 정면으로 펴서(원근 보정) 좌우·상하 이음매 없이 반복되게
+     { "<동번호>": { "file":"60.jpg",          // tex/facades/ 기준 경로. 정면으로 펴서(원근 보정) 좌우, 상하 이음매 없이 반복되게
                     "floorsPerTile":2,        // 이미지 세로가 몇 층인지(정수). 게임은 한 층 = 실제 층고로 늘려 붙인다
                     "tileWidthM":12,          // 이미지 가로가 실제 몇 m인지
                     "baysPerTile":4,          // (선택) 가로 창 칸 수. 벽마다 칸 수를 정수로 맞추는 데 씀. 없으면 tileWidthM/3
-                    "win":[0.1,0.2,0.9,0.8],  // (선택) 한 칸(창 1개·한 층) 안 창 위치 비율 [x0,y0,x1,y1], 위→아래. 밤 불빛·유리 반사용.
+                    "win":[0.1,0.2,0.9,0.8],  // (선택) 한 칸(창 1개, 한 층) 안 창 위치 비율 [x0,y0,x1,y1], 위→아래. 밤 불빛, 유리 반사용.
                                               //   없으면 이미지에서 어둡고 푸른 부분을 창으로 추정
                     "wallColor":"#d8d2c4",    // (선택) 이미지 못 읽을 때 벽 색
                     "roof":"#6f7a5a",         // (선택) 옥상 색
                     "glass":0.3,              // (선택) 창 유리 반사 세기 0~0.6 (true = 0.35)
                     "floors":5,               // (선택) 지상 층수. status 가 "확인됨"일 때만 높이에 반영(FLOORS 표가 우선)
                     "status":"확인됨", "src":["..."], "license":"CC BY-SA 4.0" } }
-     이미지 권장: 가로 512~1024px JPEG(품질 80), 맨 위·맨 아래가 층 경계(슬래브 줄)에서 잘리게. 1층 출입구·간판은 빼고 기준층만.
-   자료 규칙: 네이버·카카오·구글 거리뷰/항공/3D 화면을 보고 본뜨지 않는다. 모양 근거는 OSM 외곽선·태그, 서울대 캠퍼스맵 층수,
+     이미지 권장: 가로 512~1024px JPEG(품질 80), 맨 위, 맨 아래가 층 경계(슬래브 줄)에서 잘리게. 1층 출입구, 간판은 빼고 기준층만.
+   자료 규칙: 네이버, 카카오, 구글 거리뷰/항공/3D 화면을 보고 본뜨지 않는다. 모양 근거는 OSM 외곽선, 태그, 서울대 캠퍼스맵 층수,
    위키미디어 공용 사진(photos/photos.json 의 라이선스)뿐. 자세한 조사 결과: project/memory/gwanak-buildings.md */
 (function(){
 "use strict";
@@ -47,27 +47,27 @@ const FLOORS={
  "62-1":[8,"사진(위키미디어 공용) 판독"],
 };
 const PARA=1.1;          // 옥상 난간 높이(m): campus.json 높이 = 층수×층고 + 약 1.2m
-const BAY=6,FLOOR=3.8;   // 외벽 텍스처 한 칸(창 1개·한 층) 크기(m). index.html facade()·textures.js 와 같다
+const BAY=6,FLOOR=3.8;   // 외벽 텍스처 한 칸(창 1개, 한 층) 크기(m). index.html facade(), textures.js 와 같다
 // 창 위치(한 칸 안 비율, 위→아래): textures.js 의 사진 외벽과 같은 값. 창 유리에만 하늘 반사를 넣는 데 쓴다
 const WIN={brick:[0.25,0.18,0.76,0.78],concrete:[0.04,0.39,0.96,0.73],glass:[0.03,0.15,0.97,0.97],dorm:[0.17,0.18,0.83,0.78],stone:[0.16,0.16,0.85,0.93],dark:[0.02,0.35,0.98,0.75]};
-// 밤 창문 밝기(용도별): 도서관·기숙사·연구동은 늦게까지 켜지고 행정동은 일찍 꺼진다
+// 밤 창문 밝기(용도별): 도서관, 기숙사, 연구동은 늦게까지 켜지고 행정동은 일찍 꺼진다
 const LITK={library:1.45,dorm:1.35,lab:1.15,lecture:0.7,admin:0.45,food:0.6,art:0.85,club:0.9,other:0.6};
 // 벽 얼룩 정도(재질별)
 const GRIME={brick:0.45,concrete:0.75,stone:0.55,glass:0.22,dorm:0.65,dark:0.35,admin:0.35,gwj:0.3,music:0.35,museum:0.4,tan:0.35};
-/* 랜드마크 건물 외관(건물 밖 조경·조형물은 landmarks.js 담당). 사진으로 '확인된' 것만 넣는다(추측 금지).
-   wall: 사진 기반 절차 외벽(아래 FACADE), recess: 아래층을 안으로 들이고 기둥(필로티·열주), cornice: 두꺼운 처마,
+/* 랜드마크 건물 외관(건물 밖 조경, 조형물은 landmarks.js 담당). 사진으로 '확인된' 것만 넣는다(추측 금지).
+   wall: 사진 기반 절차 외벽(아래 FACADE), recess: 아래층을 안으로 들이고 기둥(필로티, 열주), cornice: 두꺼운 처마,
    louver: 맨 위층 세로 루버(가장 긴 벽 한 면), noCanopy: 출입구 캐노피 없음, trim: 난간 재질(light/dark/warm/brown).
-   사진 출처는 photos/photos.json·tex/SOURCES.md 와 project/memory/gwanak-buildings.md 표 참고. */
+   사진 출처는 photos/photos.json, tex/SOURCES.md 와 project/memory/gwanak-buildings.md 표 참고. */
 const LANDMARK={
  // 행정관: 흰 콘크리트 격자 차양(세로 핀 + 층 슬래브), 1층은 들여 놓은 유리벽과 검은 화강석 사각 기둥, 앞 계단.
  //  근거: 공용 'The 61st Seoul National University student council ... (1).jpg' (고려, CC BY 4.0)
  "60":{wall:"admin",recess:{fl:1,d:3.2,col:7.5,mat:"glass",colMat:"granite",colW:1.0},trim:"light",canopyNo:true,ok:"확인"},
  // 중앙도서관 본관: 1층 깊은 열주 회랑(밝은 사각 기둥, 밝은 천장). 근거: 공용 'SNU library night.jpg' (JeongAhn, PD)
  "62":{recess:{fl:1,d:3.6,col:6.5,mat:"stone",colMat:"light",colW:0.9},canopyNo:true,ok:"확인(1층 회랑)"},
- // 관정관: 샴페인색 패널 + 엇갈린 세로 창의 큰 상자가 아래 유리층·회색 석재 위에 떠 있음, 8층(내부 사진 '관정도서관 8층 내부.JPG')
- //  근거: 공용 'SNU library with Snow.jpg'·'가을의 관정도서관.jpeg'·'관정도서관 후문.jpeg' (Tchaikovsky3719, CC BY-SA 4.0)
- //  외곽선: OSM 은 약 127×13m 띠뿐. 포스코 뉴스룸 '스틸로 만들어낸 반짝이는 도서관'(길이 165m·폭 30m, 기존 도서관 우측면과 상부를 ㄱ자로 덮음)에 따라
- //  위층 상자만 폭 30m 로(기존 중앙도서관 쪽으로) 넓힌다. 충돌·길찾기용 외곽선(b.p)은 그대로. 아래 2층은 OSM 띠를 1m 들인 유리층.
+ // 관정관: 샴페인색 패널 + 엇갈린 세로 창의 큰 상자가 아래 유리층, 회색 석재 위에 떠 있음, 8층(내부 사진 '관정도서관 8층 내부.JPG')
+ //  근거: 공용 'SNU library with Snow.jpg', '가을의 관정도서관.jpeg', '관정도서관 후문.jpeg' (Tchaikovsky3719, CC BY-SA 4.0)
+ //  외곽선: OSM 은 약 127×13m 띠뿐. 포스코 뉴스룸 '스틸로 만들어낸 반짝이는 도서관'(길이 165m, 폭 30m, 기존 도서관 우측면과 상부를 ㄱ자로 덮음)에 따라
+ //  위층 상자만 폭 30m 로(기존 중앙도서관 쪽으로) 넓힌다. 충돌, 길찾기용 외곽선(b.p)은 그대로. 아래 2층은 OSM 띠를 1m 들인 유리층.
  "62-1":{wall:"gwj",recess:{fl:2,d:1,col:12,mat:"glass",colMat:"stoneDark",colW:1.4,fromOrig:true},outline:{width:30,toward:"62"},garden:true,trim:"warm",noRoofKit:true,canopyNo:true,ok:"확인"},
  // 음악대학(54동): 진갈색 벽돌, 작은 세로 창, 맨 위층 적갈색 세로 루버. 근거: 공용 'College of Music, Seoul National University.jpeg' (Maru4u, CC BY-SA 4.0)
  "54":{wall:"music",louver:"#a4513a",trim:"brown",ok:"확인(한 면), 루버 위치 추정"},
@@ -76,7 +76,7 @@ const LANDMARK={
  // 관악사 901동: 황갈색 벽돌, 흰 창틀 작은 창. 근거: 공용 '관악사 전경.jpg' (Snudormcomp, CC BY-SA 3.0)
  "901":{wall:"tan",trim:"warm",ok:"확인(외벽), 층수 미확인"},
  "301":{mast:2,ok:"추정(안테나)"},"302":{mast:3,ok:"추정(안테나)"},
- // 해동첨단공학관(303, 2024 신축, 신축·누락 건물 스레드): 1층 필로티(캠퍼스맵 '303동 주차장 지상1층') + 들인 유리 로비, 외벽은 tex/facades 303(추정)
+ // 해동첨단공학관(303, 2024 신축, 신축, 누락 건물 스레드): 1층 필로티(캠퍼스맵 '303동 주차장 지상1층') + 들인 유리 로비, 외벽은 tex/facades 303(추정)
  "303":{recess:{fl:1,d:3.5,col:7.5,mat:"glass",colMat:"light",colW:0.8},trim:"light",canopyNo:true,ok:"추정(1층 필로티=캠퍼스맵 주차장 층)"},
 };
 
@@ -87,7 +87,7 @@ function pip(x,z,pts){let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i+
 const area=p=>{let a=0;for(let i=0,j=p.length-1;i<p.length;j=i++)a+=p[j][0]*p[i][1]-p[i][0]*p[j][1];return a/2;};
 function segDist(px,pz,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],L2=dx*dx+dz*dz||1;const t=clamp(((px-a[0])*dx+(pz-a[1])*dz)/L2,0,1);return [Math.hypot(a[0]+dx*t-px,a[1]+dz*t-pz),t];}
 function edgeDist(x,z,p){let m=1e9;for(let i=0;i<p.length;i++){const d=segDist(x,z,p[i],p[(i+1)%p.length])[0];if(d<m)m=d;}return m;}
-// 연속 중복점·일직선 점 제거
+// 연속 중복점, 일직선 점 제거
 function clean(p){const o=[];for(const q of p){const l=o[o.length-1];if(!l||Math.hypot(q[0]-l[0],q[1]-l[1])>0.05)o.push(q);}
   if(o.length>2&&Math.hypot(o[0][0]-o[o.length-1][0],o[0][1]-o[o.length-1][1])<0.05)o.pop();return o;}
 // d 만큼 안(+)/밖(-)으로 옮긴 외곽선(마이터, 검사 없음)
@@ -121,13 +121,13 @@ function grimeTex(){const N=256,[c,g]=cv(N);g.fillStyle="#fff";g.fillRect(0,0,N,
   for(let i=0;i<26;i++){const x=rnd()*N,y=rnd()*N,r=10+rnd()*36;const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(60,55,45,${0.06+rnd()*0.08})`);gr.addColorStop(1,"rgba(60,55,45,0)");g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);}
   for(let i=0;i<2500;i++){g.fillStyle=`rgba(0,0,0,${rnd()*0.06})`;g.fillRect(rnd()*N,rnd()*N,1+rnd()*2,1+rnd()*2);}
   return tex(c,1,1,false);}
-// 콘크리트 마감(난간 두겁·캐노피·기둥): 거푸집 이음줄과 얼룩
+// 콘크리트 마감(난간 두겁, 캐노피, 기둥): 거푸집 이음줄과 얼룩
 function concreteTex(base,joint){const N=128,[c,g]=cv(N);g.fillStyle=base;g.fillRect(0,0,N,N);sd=hashS(base);
   for(let i=0;i<1600;i++){const v=rnd()<0.5?0:255;g.fillStyle=`rgba(${v},${v},${v},${rnd()*0.07})`;g.fillRect(rnd()*N,rnd()*N,2,2);}
   g.fillStyle=joint;for(let x=0;x<N;x+=64)g.fillRect(x,0,1,N);g.fillRect(0,0,N,2);
   const gr=g.createLinearGradient(0,0,0,N);gr.addColorStop(0,"rgba(0,0,0,0)");gr.addColorStop(1,"rgba(30,25,20,.18)");g.fillStyle=gr;g.fillRect(0,0,N,N);
   return tex(c,1/4,1/1.2);}
-/* 옥상 마감(동마다 다르게): 채도 낮춘 초록 우레탄은 일부만, 회색 방수 시트·자갈·콘크리트 타일·어두운 시트, 관정관은 옥상 정원.
+/* 옥상 마감(동마다 다르게): 채도 낮춘 초록 우레탄은 일부만, 회색 방수 시트, 자갈, 콘크리트 타일, 어두운 시트, 관정관은 옥상 정원.
    한 장 = 8m × 8m(옥상 UV 는 m 단위). 정점색 AO 는 쓰지 않는다. */
 function roofTexOf(kind){const N=256,[c,g]=cv(N);sd=hashS(kind)+11;const F=(col,x,y,w,h)=>{g.fillStyle=col;g.fillRect(x,y,w,h);};
   if(kind==="green"){F("#71826b",0,0,N,N);for(let i=0;i<40;i++){g.fillStyle=`rgba(${rnd()<0.5?40:200},${rnd()<0.5?60:210},${rnd()<0.5?40:190},${0.03+rnd()*0.05})`;g.fillRect(0,rnd()*N,N,4+rnd()*12);}
@@ -212,21 +212,21 @@ const FACADE={
 };
 function facadeMat(key){const mk=mode=>{const [c,g]=cv(TW,TH);sd=hashS(key)+1;FACADE[key](g,mode);const t=tex(c,1/12,1/7.6,mode!==2);t.flipY=false;return t;};
   const m=new T.MeshLambertMaterial({color:"#ffffff",map:mk(0),emissive:0xffcf73,emissiveMap:mk(1),emissiveIntensity:0});m.userData.spec=mk(2);m.userData.key=key;return m;}
-// 하늘 반사용 환경 맵(등장방형): 하늘 그라디언트 + 지평선의 나무·건물 실루엣 + 땅
+// 하늘 반사용 환경 맵(등장방형): 하늘 그라디언트 + 지평선의 나무, 건물 실루엣 + 땅
 function envTex(){const W=256,H=128,[c,g]=cv(W,H);const gr=g.createLinearGradient(0,0,0,H/2);gr.addColorStop(0,"#5f8fc4");gr.addColorStop(0.75,"#a9c6dc");gr.addColorStop(1,"#dbe6ea");g.fillStyle=gr;g.fillRect(0,0,W,H/2);
   g.fillStyle="#f4f6f4";for(let i=0;i<9;i++){const x=Math.random()*W,y=18+Math.random()*30;g.globalAlpha=0.35;g.beginPath();g.ellipse(x,y,14+Math.random()*20,4+Math.random()*4,0,0,7);g.fill();}g.globalAlpha=1;
   g.fillStyle="#56634f";for(let x=0;x<W;x+=3){const h=4+Math.random()*7+(Math.sin(x/17)+1)*3;g.fillRect(x,H/2-h,3,h);}
   g.fillStyle="#8d8b84";for(let x=0;x<W;x+=11+Math.random()*14){const h=6+Math.random()*12;g.fillRect(x,H/2-h,7+Math.random()*8,h);}
   const g2=g.createLinearGradient(0,H/2,0,H);g2.addColorStop(0,"#8a877c");g2.addColorStop(1,"#6b6960");g.fillStyle=g2;g.fillRect(0,H/2,W,H/2);
   const t=new T.CanvasTexture(c);t.mapping=T.EquirectangularReflectionMapping;t.colorSpace=T.SRGBColorSpace;return t;}
-// 창 위치 마스크(specularMap): 한 칸 = 창 하나·한 층, flipY=false (textures.js 의 사진·밤 창문과 같은 방향)
+// 창 위치 마스크(specularMap): 한 칸 = 창 하나, 한 층, flipY=false (textures.js 의 사진, 밤 창문과 같은 방향)
 function specTex(st){const N=64,[c,g]=cv(N);const w=WIN[st]||WIN.brick;g.fillStyle="#101010";g.fillRect(0,0,N,N);g.fillStyle="#ffffff";g.fillRect(w[0]*N,w[1]*N,(w[2]-w[0])*N,(w[3]-w[1])*N);
   const t=tex(c,1/BAY,1/FLOOR,false);t.flipY=false;return t;}
 
 /* ───────── 벽 셰이더 보강 ─────────
    - 얼룩 텍스처(1장 공유), 용도별 밤 창문 밝기(blit 속성 = 밝기, 부호 = 가까이(+)/멀리(-) 지오메트리)
-   - 창 안쪽 방 흉내(interior mapping): 가까운 건물에서만, 창 사각형(bWin, 한 칸 안 비율·위→아래) 안의 픽셀에
-     시선 방향으로 상자 방(뒷벽·옆벽·바닥·천장)을 그려 깊이감을 준다. 텍스처 없이 계산만, 방마다 색·블라인드가 다르다. */
+   - 창 안쪽 방 흉내(interior mapping): 가까운 건물에서만, 창 사각형(bWin, 한 칸 안 비율, 위→아래) 안의 픽셀에
+     시선 방향으로 상자 방(뒷벽, 옆벽, 바닥, 천장)을 그려 깊이감을 준다. 텍스처 없이 계산만, 방마다 색, 블라인드가 다르다. */
 let GRIME_T=null;const U_DAY={value:1};
 function patchWall(m,amt){if(m.userData.bldPatched)return;m.userData.bldPatched=true;m.vertexColors=true;
   const U={bGrime:{value:GRIME_T},bGrimeAmt:{value:amt},bWin:{value:new T.Vector4(0,0,0,0)},bCell:{value:new T.Vector2(BAY,FLOOR)},bInt:{value:0},bDay:U_DAY};m.userData.bldU=U;
@@ -270,7 +270,7 @@ function quad(A,a,b,ya0,yb0,ya1,yb1,n,ua,ub,va0,vb0,va1,vb1,ca0,cb0,ca1,cb1,lit)
   const flip=(cx*n[0]+cz*n[1])<0;
   if(!flip){tri(A,P0,P1,P2,N,[ua,va0],[ub,vb0],[ub,vb1],ca0,cb0,cb1,lit);tri(A,P0,P2,P3,N,[ua,va0],[ub,vb1],[ua,va1],ca0,cb1,ca1,lit);}
   else{tri(A,P0,P2,P1,N,[ua,va0],[ub,vb1],[ub,vb0],ca0,cb1,cb0,lit);tri(A,P0,P3,P2,N,[ua,va0],[ua,va1],[ub,vb1],ca0,ca1,cb1,lit);}}
-// 수평 면(옥상·처마 밑): contour [x,z][], holes, 높이 y, up=true 면 위를 봄
+// 수평 면(옥상, 처마 밑): contour [x,z][], holes, 높이 y, up=true 면 위를 봄
 function cap(A,contour,holes,y0,up,lit,k){const yF=typeof y0==="function"?y0:()=>y0;const toV=p=>new T.Vector2(p[0],p[1]);let C=contour.map(toV);if(T.ShapeUtils.isClockWise(C))C.reverse();
   const Hs=(holes||[]).map(h=>{let v=h.map(toV);if(!T.ShapeUtils.isClockWise(v))v.reverse();return v;});
   const faces=T.ShapeUtils.triangulateShape(C,Hs);const all=C.concat(...Hs);const N=[0,up?1:-1,0];
@@ -295,14 +295,14 @@ function addItem(type,x,y,z,sx,sy,sz,ry,b){o3.position.set(x,y,z);o3.rotation.se
 const FAC_DIR="tex/facades/";let FAC={};
 function loadFacList(){return new Promise(res=>{let done=false;const fin=v=>{if(!done){done=true;res(v||{});}};setTimeout(()=>fin({}),4000);
   try{fetch(FAC_DIR+"facades.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).then(j=>fin(j&&typeof j==="object"?j:{})).catch(()=>fin({}));}catch(e){fin({});}});}
-// facades.json 한 항목 정리: 경로(tex/… 그대로 또는 tex/facades/ 기준), windows 목록 → 한 칸 창 비율 win·칸 수 baysPerTile
+// facades.json 한 항목 정리: 경로(tex/… 그대로 또는 tex/facades/ 기준), windows 목록 → 한 칸 창 비율 win, 칸 수 baysPerTile
 const facPath=f=>/^(tex\/|\/|https?:)/.test(f)?f:FAC_DIR+f;
 function facNorm(fe){if(!fe||!fe.file)return null;const o=Object.assign({},fe);const fpt=Math.max(1,Math.round(o.floorsPerTile||1));
   if(!o.win&&Array.isArray(o.windows)&&o.windows.length){const w0=o.windows.reduce((a,w)=>w[1]<a[1]-1e-3||(Math.abs(w[1]-a[1])<1e-3&&w[0]<a[0])?w:a,o.windows[0]);
     const row=o.windows.filter(w=>Math.abs(w[1]-w0[1])<0.02);const bays=o.baysPerTile||row.length||1;o.baysPerTile=bays;
     const cx=Math.floor(w0[0]*bays),cy=Math.floor(w0[1]*fpt);o.win=[w0[0]*bays-cx,w0[1]*fpt-cy,w0[2]*bays-cx,w0[3]*fpt-cy];}
   o.glassK=o.glass===true?0.35:+o.glass||0;o.ok=o.status==="확인"||o.status==="확인됨";return o;}
-// 한 동의 실사 외벽 재질: 이미지가 오면 map 을 채우고, 창 마스크로 밤 불빛·반사 맵을 만든다
+// 한 동의 실사 외벽 재질: 이미지가 오면 map 을 채우고, 창 마스크로 밤 불빛, 반사 맵을 만든다
 function facMat(dong,fe,fallback){const m=new T.MeshLambertMaterial({color:"#ffffff",map:null,emissive:0xffcf73,emissiveIntensity:0});
   if(fe.wallColor)m.color.set(fe.wallColor);m.userData.fac=dong;
   const im=new Image();im.onload=()=>{try{
@@ -378,7 +378,7 @@ function run(G){
     try{
       const pO=clean(b.p);if(pO.length<3)continue;let p=pO;
       const lm=b.dong&&LANDMARK[b.dong];
-      // 그리기용 외곽선 보정(충돌·길찾기는 b.p 그대로)
+      // 그리기용 외곽선 보정(충돌, 길찾기는 b.p 그대로)
       if(lm&&lm.outline){const tb=G.BYDONG&&G.BYDONG.get(lm.outline.toward);p=widenStrip(pO,lm.outline.width,tb?tb.c:b.c);}
       // 높이 보정
       const slope=b.H-b.h;
@@ -396,7 +396,7 @@ function run(G){
       const s=Math.sign(area(p))||1;
       const W=Acc(),TR=Acc(),PL=Acc(),RF=Acc(),RC=Acc(),SO=Acc();
       const gl=q=>hAt(q[0],q[1])-base;// 꼭짓점 지면(로컬)
-      const vOff=Math.floor(rnd()*8)*FLOOR;// 밤 창문·사진 반복이 건물마다 다르게(층 단위 이동)
+      const vOff=Math.floor(rnd()*8)*FLOOR;// 밤 창문, 사진 반복이 건물마다 다르게(층 단위 이동)
       const bayW=fe?(+fe.tileWidthM||12)/Math.max(1,Math.round(fe.baysPerTile||(+fe.tileWidthM||12)/3)):BAY;
       const rec=lm&&lm.recess?lm.recess:null;let inner=null,recTop=0;
       const recH=rec?rec.fl*floorH:0;const recAt=g=>Math.min(Math.max(g,0.3)+recH,wallTop-2);
@@ -406,7 +406,7 @@ function run(G){
           // 바깥 법선: 면적 부호 +이면 오른쪽(dz,-dx)
           const nx=dz/L*s,nz=-dx/L*s;
           const nb=Math.max(1,Math.round(L/bayW));const us=L<2.5?1:nb*bayW/L;const u0=((b.i*31+i*7)%4)*bayW;
-          const ua=u0,ub=u0+L*us;const f=0.94+((b.i*13+i*29)%10)/110;// 벽면별 밝기 차(가까이·멀리 지오메트리가 같게 결정적)
+          const ua=u0,ub=u0+L*us;const f=0.94+((b.i*13+i*29)%10)/110;// 벽면별 밝기 차(가까이, 멀리 지오메트리가 같게 결정적)
           const ga=gl(a),gc=gl(c);
           const yA0=y0f(ga),yC0=y0f(gc),yA1=top(ga),yC1=top(gc);
           // AO 가 들어갈 중간 줄: 지면+3.2m
@@ -431,7 +431,7 @@ function run(G){
             const cw=rec.colW||0.75;addItem("col"+(rec.colMat||"light"),x,g-0.3,z,cw,recAt(g-base)+base-g+0.3,cw,Math.atan2(dx,dz),b);}}
         nLm++;
       }else walls(p,g=>Math.max(0.1,g+0.55),wallTop,W,false);
-      // 파라펫(바깥·안쪽) + 옥상
+      // 파라펫(바깥, 안쪽) + 옥상
       const corn=lm&&lm.cornice?lm.cornice:0;
       if(hip){// 전통 기와 모임지붕(우진각): 처마 1m 내밀고, 2.2m 들일 때마다 1.2m 오르는 고리를 쌓고 위는 평평한 용마루 면
         const rings=[offsetRaw(p,-1.0)],ys=[wallTop-0.25];
@@ -458,7 +458,7 @@ function run(G){
       const recM=rec?(rec.mat==="glass"&&GLASS_STD?GLASS_STD:MATS[rec.mat]?MATS[rec.mat][1]:MATS.glass[1]):null;
       const list=[[RF,0],[W,1],[TR,2],[PL,3]];const rk=hip?"giwa":roofKind(b,st,lm);roofUse[rk]=(roofUse[rk]||0)+1;let roofM=ROOFM[rk];if(fe&&/^#/.test(fe.roof||"")){roofM=roofM.clone();roofM.color.set(fe.roof);}const mats=[roofM,wallM,lm&&lm.trim?TRIM[lm.trim]:trimOf(st),PLINTH];
       if(inner){list.push([RC,4],[SO,5]);mats.push(recM,SOFFIT);}
-      // 먼 거리용: 벽 한 덩어리(0~H) + 지붕, 그룹 2개(그리기 호출 2) — 같은 재질·같은 UV
+      // 먼 거리용: 벽 한 덩어리(0~H) + 지붕, 그룹 2개(그리기 호출 2) — 같은 재질, 같은 UV
       const FW=Acc(),FR=Acc();
       for(let i=0;i<p.length;i++){const a=p[i],c=p[(i+1)%p.length];const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<0.05)continue;const nx=dz/L*s,nz=-dx/L*s;
         const nb=Math.max(1,Math.round(L/bayW)),us=L<2.5?1:nb*bayW/L,u0=((b.i*31+i*7)%4)*bayW,f=0.94+((b.i*13+i*29)%10)/110;const V=y=>-(y-anchor)*vs+vOff;
@@ -496,7 +496,7 @@ function run(G){
         if(lm&&lm.mast){for(let j=0;j<lm.mast;j++){const q=tryPut(0.8,2);if(q)addItem("mast",q[0],RY,q[1],0.18,6+rnd()*5,0.18,0,b);}}
         nRoof++;}
     }catch(e){nFail++;if(nFail<4)console.warn("[buildings]",b.name||b.i,e);
-      // 실패한 건물: 원래 돌출 지오메트리에 정점색·밝기 속성만 채워 검게 나오지 않게
+      // 실패한 건물: 원래 돌출 지오메트리에 정점색, 밝기 속성만 채워 검게 나오지 않게
       const g=b.mesh.geometry;if(g&&!g.attributes.color){const n=g.attributes.position.count;g.setAttribute("color",new T.BufferAttribute(new Float32Array(n*3).fill(1),3));g.setAttribute("blit",new T.BufferAttribute(new Float32Array(n).fill(1),1));}}
   }
   // 종류별 InstancedMesh 하나씩(처음엔 모두 0 크기, tick 이 가까운 건물 것만 채움)
@@ -516,8 +516,8 @@ function run(G){
     for(const k in LMATS){const m=LMATS[k];if(k==="museum")continue;m.envMap=ENV;m.combine=T.MixOperation;m.specularMap=m.userData.spec;m.userData.refl=0.32;m.reflectivity=0.32;m.needsUpdate=true;}API.stats.env=[...Object.keys(MATS).filter(st=>MATS[st][1].envMap)];};
   (function waitTex(n){const tx=window.TEXTURES;if(QS.get("tex")==="0"||!tx||tx.ready||n>150)envOn();else setTimeout(()=>waitTex(n+1),100);})(0);
 
-  // LOD·밤 불빛 갱신 (0.3초마다)
-  // 가까운 건물만 자세히: 파라펫·화강석 띠·회랑 지오메트리 + 소품. 먼 건물은 벽+지붕 2그룹
+  // LOD, 밤 불빛 갱신 (0.3초마다)
+  // 가까운 건물만 자세히: 파라펫, 화강석 띠, 회랑 지오메트리 + 소품. 먼 건물은 벽+지붕 2그룹
   const NEAR=MOBILE?170:300;const cam=G.camera;
   function tick(){try{
     const cp=cam.position;const dirty=new Set();let nNear=0;

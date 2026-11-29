@@ -1,4 +1,4 @@
-// 관악 여행(tour.js) 자동 테스트: 스탬프, 수첩, 퀴즈, 코스 안내, 관악 게서, 사진 모드·미션, 구간 기록·고스트, 계절, 휴대폰 화면
+// 관악 여행(tour.js) 자동 테스트: 스탬프, 수첩, 퀴즈, 코스 안내, 관악 게서, 사진 모드, 미션, 구간 기록, 고스트, 계절, 휴대폰 화면
 // 실행: node tests/run.js tests/tourtest.js <출력폴더>
 const {chromium}=require('playwright');
 const URL=process.argv[2]||'http://localhost:8765/index.html',OUT=process.argv[3]||'.';
@@ -32,7 +32,7 @@ ok('첫 판엔 첫 코스 자동 안내',await p.evaluate(()=>__g.P.quests.some(
 await p.evaluate(()=>Tour.startRoute(null));
 await p.click('#tour-pp [data-tab=routes]');await p.waitForTimeout(150);
 await p.click('#tour-pp [data-route=first]');await p.waitForTimeout(150);
-ok('코스 안내 → 할 일·화살표',await p.evaluate(()=>__g.P.quests.some(q=>q.kind==='tour'&&!q.done)),await p.evaluate(()=>JSON.stringify(__g.P.quests.filter(q=>q.kind==='tour').map(q=>q.title))));
+ok('코스 안내 → 할 일, 화살표',await p.evaluate(()=>__g.P.quests.some(q=>q.kind==='tour'&&!q.done)),await p.evaluate(()=>JSON.stringify(__g.P.quests.filter(q=>q.kind==='tour').map(q=>q.title))));
 await p.screenshot({path:OUT+'/tour-pp-routes.png'});
 await p.keyboard.press('Escape');await p.waitForTimeout(150);
 // 코스 명소 하나 찍으면 다음으로
@@ -43,7 +43,7 @@ ok('빛기둥 보임',await p.evaluate(()=>{let n=0;__g.scene.traverse(o=>{if(o.
 // 관악 게서
 await p.evaluate(()=>Tour.geo(true));await p.waitForTimeout(600);
 const g1=await p.evaluate(()=>{const im=document.getElementById('tg-img');return im&&im.src.length;});
-ok('게서 시작·풍경 이미지',g1>5000,g1);
+ok('게서 시작, 풍경 이미지',g1>5000,g1);
 const blank=await p.evaluate(async()=>{const im=document.getElementById('tg-img');await im.decode().catch(()=>{});const c=document.createElement('canvas');c.width=64;c.height=40;const g=c.getContext('2d');g.drawImage(im,0,0,64,40);const d=g.getImageData(0,0,64,40).data;let mn=255,mx=0;for(let i=0;i<d.length;i+=4){const v=(d[i]+d[i+1]+d[i+2])/3;mn=Math.min(mn,v);mx=Math.max(mx,v);}return mx-mn;});
 ok('풍경이 빈 화면이 아님',blank>30,'밝기 폭 '+blank);
 await p.screenshot({path:OUT+'/tour-geo.png'});
@@ -54,7 +54,7 @@ for(let i=0;i<5;i++){
   await p.waitForTimeout(100);await p.click('#tg-go');await p.waitForTimeout(150);
   if(i===0){ok('정답 근처면 5,000점',await p.evaluate(()=>Tour.GEO.res[0]===5000),await p.evaluate(()=>Tour.GEO.res[0]));await p.screenshot({path:OUT+'/tour-geo-reveal.png'});}
   await p.click('#tg-go');await p.waitForTimeout(500);}
-ok('게서 결과·공유 문구',await p.evaluate(()=>{const s=document.querySelector('.tg-share');return s&&/관악 게서/.test(s.textContent)&&/[🎯🟩🟨🟧🟥]/u.test(s.textContent);}),await p.evaluate(()=>{const s=document.querySelector('.tg-share');return s&&s.textContent;}));
+ok('게서 결과, 공유 문구',await p.evaluate(()=>{const s=document.querySelector('.tg-share');return s&&/관악 게서/.test(s.textContent)&&/[🎯🟩🟨🟧🟥]/u.test(s.textContent);}),await p.evaluate(()=>{const s=document.querySelector('.tg-share');return s&&s.textContent;}));
 await p.screenshot({path:OUT+'/tour-geo-end.png'});
 await p.click('#tg-x2');await p.waitForTimeout(150);
 ok('게서 기록 저장',await p.evaluate(()=>Object.keys(Tour.S.geo.best).length===1));

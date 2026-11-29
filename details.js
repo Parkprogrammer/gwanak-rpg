@@ -1,7 +1,7 @@
 /* 관악 3D 깨알 디테일 (details.js) — assets.js 가 준비되면 불러온다.
    공유 킥보드, 소화전, 볼라드, 맨홀, 파라솔 테이블, 게시판 포스터, 방향 안내판, 현수막,
    비둘기 무리(가까이 가면 날아감), 자하연 오리, 정문 셔틀 줄, 기숙사 택배 상자, 화분, 캠퍼스 지도 안내판.
-   모두 장식이며 게임 로직·충돌에는 영향이 없다. 정적인 것은 InstancedMesh, 움직이는 것은 매 프레임 행렬만 갱신. */
+   모두 장식이며 게임 로직, 충돌에는 영향이 없다. 정적인 것은 InstancedMesh, 움직이는 것은 매 프레임 행렬만 갱신. */
 (function(){
 "use strict";
 function go(){const A=window.ASSETS,G=window.__g;if(!A||!A.ready||!A._lib||!G)return setTimeout(go,300);try{run(A,G);}catch(e){console.warn("DETAILS",e);}}
@@ -24,7 +24,7 @@ const LIBS=(G.LIBS||[]),FOODS=(G.FOODS||[]),DORMS=(G.DORMS||[]),LECTS=(G.LECTS||
   for(const d of doorsOf(LECTS.slice(0,50)))if(rnd()<0.35){const [x,z]=at(d,5.5,-6+rnd()*2);if(free(x,z))up.push([x,z,rnd()*6.28]);}
   stats.kick=inst(geo,up);const im=new T.InstancedMesh(geo,MAT,Math.max(1,down.length));down.forEach((l,i)=>{Q.setFromEuler(new T.Euler(0,l[2],Math.PI/2));M.compose(V.set(l[0],G.hAt(l[0],l[1])+0.12,l[1]),Q,ONE);im.setMatrixAt(i,M);});im.count=down.length;scene.add(im);stats.kickDown=down.length;SP.kickDown={list:down,im};}
 
-/* 2) 소화전·볼라드·맨홀: 차도 따라 */
+/* 2) 소화전, 볼라드, 맨홀: 차도 따라 */
 {const hyd=merge([cyl("#c0392b",0,0.4,0,0.13,0.8),cyl("#c0392b",0,0.82,0,0.15,0.06),part(ICO,"#c0392b",0,0.88,0,0,0,0,0.24,0.16,0.24),cyl("#d8d8d8",0.16,0.55,0,0.05,0.1,0,0,Math.PI/2),cyl("#d8d8d8",-0.16,0.55,0,0.05,0.1,0,0,Math.PI/2)]);
   const bol=merge([cyl("#e9edf0",0,0.4,0,0.09,0.8),cyl("#f1c40f",0,0.62,0,0.095,0.08)]);const man=merge([cyl("#3b3f44",0,0.03,0,0.42,0.04),box("#2c3034",0,0.055,0,0.6,0.01,0.05),box("#2c3034",0,0.055,0,0.05,0.01,0.6)]);
   const H=[],B=[],MH=[];let k=0;for(let s=0;s<route.len;s+=15){const p=route.at(s);k++;
@@ -34,7 +34,7 @@ const LIBS=(G.LIBS||[]),FOODS=(G.FOODS||[]),DORMS=(G.DORMS||[]),LECTS=(G.LECTS||
   for(const st of G.STOPS){const [x0,z0]=st.c;for(let i=-3;i<=3;i++){const x=x0+i*1.4,z=z0+4.5;if(free(x,z,0.3))B.push([x,z,0]);}}
   stats.hydrant=inst(hyd,H);stats.bollard=inst(bol,B);stats.manhole=inst(man,MH,false);}
 
-/* 3) 파라솔 테이블: 식당·학생회관·도서관 앞 */
+/* 3) 파라솔 테이블: 식당, 학생회관, 도서관 앞 */
 {const pc=["#e74c3c","#2e86de","#27ae60","#f39c12"];const geos=pc.map(c=>{const p=[cyl("#ddd",0,0.72,0,0.5,0.04),cyl("#888",0,0.36,0,0.04,0.72),cyl("#ccc",0,1.4,0,0.025,1.4),part(CONE,c,0,2.25,0,0,0,0,2.4,0.55,2.4),cyl(c,0,2.0,0,1.2,0.04)];
     for(let i=0;i<4;i++){const a=i*Math.PI/2+0.4,x=Math.cos(a)*0.85,z=Math.sin(a)*0.85;p.push(box("#f5f5f5",x,0.45,z,0.4,0.05,0.4),box("#f5f5f5",x+Math.cos(a)*0.18,0.7,z+Math.sin(a)*0.18,0.06,0.45,0.4,0,-a,0),box("#aaa",x,0.22,z,0.04,0.45,0.04));}return merge(p);});
   const pls=pc.map(()=>[]);let n=0;for(const d of doorsOf([...FOODS,G.SU,...LIBS].filter(Boolean)))for(let i=0;i<3;i++){const [x,z]=at(d,7+((i%2)*3),-4+i*3.4);if(free(x,z,1.5)){pls[(n++)%pc.length].push([x,z,rnd()*6]);}}
@@ -65,7 +65,7 @@ const LIBS=(G.LIBS||[]),FOODS=(G.FOODS||[]),DORMS=(G.DORMS||[]),LECTS=(G.LECTS||
     g2.position.set(x,G.hAt(x,z),z);g2.rotation.y=Math.atan2(p.dx,p.dz)+Math.PI/2;scene.add(g2);(SP.banner=SP.banner||[]).push([x,z,t]);n++;}
   stats.banner=n;}
 
-/* 7) 화분·택배 상자·커피컵 */
+/* 7) 화분, 택배 상자, 커피컵 */
 {const pot=merge([cyl("#8d6e63",0,0.3,0,0.45,0.6,0,0,0,L.CYL6),part(ICO,"#4f8a3a",0,0.85,0,0,0,0,0.9,0.7,0.9),part(ICO,"#e84393",0.2,1.05,0.15,0,0,0,0.18,0.15,0.18),part(ICO,"#fdcb6e",-0.2,1.0,-0.1,0,0,0,0.16,0.13,0.16)]);
   const boxes=merge([box("#c9a36b",0,0.2,0,0.6,0.4,0.45),box("#b88e55",0.1,0.55,0.05,0.45,0.3,0.4),box("#d8b77f",-0.45,0.15,0.1,0.35,0.3,0.3),box("#fff",0,0.21,0.226,0.2,0.12,0.005),box("#3a7bd5",0,0.401,0,0.6,0.003,0.08)]);
   const cup=merge([cyl("#f3efe6",0,0.06,0,0.04,0.12),cyl("#5a3a28",0,0.125,0,0.042,0.012),cyl("#2e7d32",0,0.06,0,0.0415,0.04)]);
@@ -83,7 +83,7 @@ const LIBS=(G.LIBS||[]),FOODS=(G.FOODS||[]),DORMS=(G.DORMS||[]),LECTS=(G.LECTS||
   const f=new T.Mesh(new T.PlaneGeometry(3.1,1.95),new T.MeshLambertMaterial({map:tex}));f.position.set(0,1.45,0);g2.add(f);const [gx0,gz0]=A.gate?[A.gate.position.x,A.gate.position.z]:G.GATE;const x=gx0+6,z=gz0+12;/* 정문 아치 바로 안쪽 보행 광장(OSM highway=pedestrian) */g2.position.set(x,G.hAt(x,z),z);g2.rotation.y=Math.atan2(gx0-x,gz0-z);scene.add(g2);stats.mapboard=1;SP.mapboard=[[x,z]];}
 
 /* ── 움직이는 것들 ── */
-/* 9) 비둘기 무리: 식당·학생회관 앞에서 콕콕, 가까이 가면 날아오름 */
+/* 9) 비둘기 무리: 식당, 학생회관 앞에서 콕콕, 가까이 가면 날아오름 */
 const birdGeo=merge([part(ICO,"#8e9aa6",0,0.14,0,0,0,0,0.3,0.18,0.18),part(ICO,"#6b7785",0.13,0.25,0,0,0,0,0.13,0.13,0.13),box("#5f6b78",-0.17,0.17,0,0.1,0.04,0.12),part(CONE,"#d68910",0.21,0.24,0,0,0,-Math.PI/2,0.03,0.06,0.03),box("#8fd19e",0.1,0.2,0,0.06,0.06,0.15),box("#c0392b",0.02,0.03,0.03,0.02,0.06,0.02),box("#c0392b",0.02,0.03,-0.03,0.02,0.06,0.02)]);
 const birds=[];for(const d of doorsOf([...FOODS,G.SU,G.LIB].filter(Boolean)).slice(0,8)){const [cx,cz]=at(d,6,-2);if(!free(cx,cz,1))continue;for(let i=0;i<6;i++){const a=rnd()*6.28,r=0.5+rnd()*2;birds.push({hx:cx,hz:cz,x:cx+Math.cos(a)*r,z:cz+Math.sin(a)*r,y:0,yaw:rnd()*6.28,ph:rnd()*6,fly:0,vx:0,vz:0});}}
 const bim=new T.InstancedMesh(birdGeo,MAT,Math.max(1,birds.length));bim.count=birds.length;bim.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(bim);stats.pigeon=birds.length;
@@ -94,7 +94,7 @@ const ducks=[];let jc=null;SP.birds=null;if(G.JAHA&&G.JAHA.p){const pts=G.JAHA.p
 const dim=new T.InstancedMesh(duckGeo,MAT,Math.max(1,ducks.length));dim.count=ducks.length;dim.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(dim);stats.duck=ducks.length;
 /* 11) 정문 셔틀 줄: 평일 아침 8~10시, 저녁 5~7시 */
 /* 정류장마다 셔틀 대기줄(2026-11-29 배치 정합): placement-fix.js 가 맞춘 쉼터(s.shel) 옆 인도에서 연석과 나란히, 도로 쪽을 보고 선다.
-   정문 10명, 큰 정류장(302동·301동·법과대·기숙사삼거리) 6명, 나머지 3명. 쉼터 정보가 없으면 정문 하나만 예전 방식. 150m 밖은 숨김. */
+   정문 10명, 큰 정류장(302동, 301동, 법과대, 기숙사삼거리) 6명, 나머지 3명. 쉼터 정보가 없으면 정문 하나만 예전 방식. 150m 밖은 숨김. */
 const queue=[];{const KIND=["fresh","fresh","senior","grad","fresh","senior","fresh","grad","fresh","tour"];const PF=window.PlacementFix;const ok=(x,z)=>!PF||!PF.okAt||PF.okAt(x,z,0.3);
   const BIG={gate:10,d302:6,d301:6,law:6,dorm3:6};
   G.STOPS.forEach((st,si)=>{const sh=st.shel&&st.shel[0];const n=BIG[st.id]||3;
@@ -108,8 +108,8 @@ const queue=[];{const KIND=["fresh","fresh","senior","grad","fresh","senior","fr
 stats.queue=queue.length;
 
 /* 12) 계절 디테일 (2026-11-29): tour.js 가 정한 계절(document.body.dataset.season, 없으면 게임 날짜)에 맞춰
-   활엽수 수관 색(봄 벚꽃 분홍·가을 단풍·겨울 눈 덮임, 침엽수는 겨울에 눈), 길가 더미(벚꽃잎·낙엽·눈), 겨울 눈사람.
-   꽃잎·낙엽·눈 파티클과 지붕·땅 색은 tour.js 몫이라 여기서는 건드리지 않는다. */
+   활엽수 수관 색(봄 벚꽃 분홍, 가을 단풍, 겨울 눈 덮임, 침엽수는 겨울에 눈), 길가 더미(벚꽃잎, 낙엽, 눈), 겨울 눈사람.
+   꽃잎, 낙엽, 눈 파티클과 지붕, 땅 색은 tour.js 몫이라 여기서는 건드리지 않는다. */
 const SEA={cur:null,trees:null,stats:{}};A.season=SEA;
 {const mound=merge([part(ICO,"#ffffff",0,0.05,0,0,0,0,1.8,0.32,1.5),part(ICO,"#ffffff",0.6,0.04,0.35,0,0,0,0.9,0.22,0.8),part(ICO,"#ffffff",-0.55,0.03,-0.3,0,0,0,0.8,0.18,0.7)]);
   const ML=[];for(let s=6;s<route.len;s+=9+rnd()*14){const p=route.at(s),sd=rnd()<0.5?-1:1,off=sd*(6.6+rnd()*2.2);const x=p.x-p.dz*off,z=p.z+p.dx*off;if(free(x,z,0.6))ML.push([x,z,rnd()*6.28,0.8+rnd()*0.7]);}
@@ -117,7 +117,7 @@ const SEA={cur:null,trees:null,stats:{}};A.season=SEA;
   if(SP.jaha){for(let i=0;i<10;i++){const a=rnd()*6.28,r=10+rnd()*8,x=SP.jaha[0]+Math.cos(a)*r,z=SP.jaha[1]+Math.sin(a)*r;if(free(x,z,0.5))ML.push([x,z,rnd()*6.28,0.7+rnd()*0.6]);}}
   const mm=new T.MeshLambertMaterial({color:"#ffffff"});const mim=new T.InstancedMesh(mound,mm,Math.max(1,ML.length));mim.count=ML.length;mim.receiveShadow=true;mim.visible=false;
   ML.forEach((l,i)=>{Q.setFromAxisAngle(Y,l[2]);M.compose(V.set(l[0],G.hAt(l[0],l[1])+0.02,l[1]),Q,new T.Vector3(l[3],l[3]*(0.7+rnd()*0.6),l[3]));mim.setMatrixAt(i,M);mim.setColorAt(i,new T.Color("#ffffff"));});scene.add(mim);SP.mound=ML;
-  // 눈사람: 기숙사·학생회관·도서관 앞
+  // 눈사람: 기숙사, 학생회관, 도서관 앞
   const snowGeo=merge([part(ICO,"#f7fbff",0,0.55,0,0,0,0,1.1,1.05,1.1),part(ICO,"#f7fbff",0,1.35,0,0,0,0,0.8,0.78,0.8),part(ICO,"#f7fbff",0,1.95,0,0,0,0,0.56,0.55,0.56),
     part(CONE,"#ff8a1f",0,1.95,0.36,Math.PI/2,0,0,0.09,0.32,0.09),box("#222",-0.1,2.05,0.25,0.06,0.06,0.04),box("#222",0.1,2.05,0.25,0.06,0.06,0.04),...[0,1,2].map(i=>box("#222",0,1.2+i*0.17,0.39,0.06,0.06,0.04)),
     cyl("#c0392b",0,1.66,0,0.33,0.12),box("#c0392b",0.18,1.5,0.24,0.12,0.32,0.05,0.2),cyl("#2f6db3",0,2.28,0,0.22,0.24),cyl("#2f6db3",0,2.17,0,0.32,0.04),

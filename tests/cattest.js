@@ -21,7 +21,7 @@ const look=p=>p.evaluate(()=>{const o=__g.P.obj;const m=o.userData.model;let h=0
   // 고양이 → 학생으로 바꿔도 거인이 되지 않는다
   await p.evaluate(()=>RPG._.startRole('student'));await p.waitForTimeout(1500);
   const st=await look(p);
-  ok('고양이 → 학생 전환: 사람 모델·보통 크기',st.kind==='fresh'&&st.scale===1&&st.h>1.2&&st.h<2.6,st);
+  ok('고양이 → 학생 전환: 사람 모델, 보통 크기',st.kind==='fresh'&&st.scale===1&&st.h>1.2&&st.h<2.6,st);
   ok('페이지 오류 없음',errs.length===0,errs.slice(0,3));
 }catch(e){ok('실행',false,String(e).slice(0,300));}finally{await b.close();
   for(const r of results)console.log(r.join(' | '));process.exit(results.some(r=>r[0]==='FAIL')?1:0);}})();

@@ -1,4 +1,4 @@
-// 미니게임 2집 + 좋아요·싫어요 스모크 테스트
+// 미니게임 2집 + 좋아요, 싫어요 스모크 테스트
 // 사용: NO_ASSETS=1 flock /tmp/pw.lock node tests/run.js tests/minigames2test.js [출력폴더]
 const {chromium}=require('playwright');
 const URL=process.argv[2]+'?rpg=1&server=off&role=student',OUT=process.argv[3]||'.';

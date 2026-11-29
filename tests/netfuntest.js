@@ -1,4 +1,4 @@
-// net-fun.js(공동 목표·포스트잇) 점검: 서버 없이 가짜 메시지를 넣어 화면이 그려지는지. 사용: node tests/run.js tests/netfuntest.js
+// net-fun.js(공동 목표, 포스트잇) 점검: 서버 없이 가짜 메시지를 넣어 화면이 그려지는지. 사용: node tests/run.js tests/netfuntest.js
 const {chromium}=require('playwright');const URL=process.argv[2]+'?server=off';
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const p=await b.newPage({viewport:{width:1000,height:650}});const errs=[];p.on('pageerror',e=>errs.push(e.message));

@@ -14,10 +14,10 @@ const loop=R.L.find(l=>l.id==='loop'),rev=R.L.find(l=>l.id==='rev');
 ok('교내순환 노선에 302동 포함',loop&&loop.stops.includes('d302'),loop&&loop.stops.join('>'));
 ok('역방향(호암경유) 노선',rev&&rev.stops[0]==='d302'&&rev.stops.includes('hoam'),rev&&rev.stops.join('>'));
 ok('노선이 닫힌 순환(끝=시작)',R.closed.every(d=>d<1),R.closed.join(','));
-ok('노선 길이·평균 속도',R.L.every(l=>l.len>3000),'경로 점 간격 최대 '+R.maxJump.join(',')+'m · 길이 '+R.L.map(l=>l.len+'m').join(',')+' · 평균속도 '+R.v.join(',')+'m/분');
+ok('노선 길이, 평균 속도',R.L.every(l=>l.len>3000),'경로 점 간격 최대 '+R.maxJump.join(',')+'m, 길이 '+R.L.map(l=>l.len+'m').join(',')+', 평균속도 '+R.v.join(',')+'m/분');
 ok('정문→302동 약 9~11분(실제 막차 10분)',R.g302>=8&&R.g302<=11.5,R.g302+'분');
 ok('버스 수 = 4+3',R.buses===7,R.buses+'대, 정류장 '+R.stops+'곳');
-// 2) 순환·302동 도착·정시성(아무도 없을 때): 0.02분 간격으로 60분
+// 2) 순환, 302동 도착, 정시성(아무도 없을 때): 0.02분 간격으로 60분
 const T=await p.evaluate(()=>{const g=__g,S=g.SH;const seq=g.buses.map(()=>[]),last=g.buses.map(()=>null),deps=[];const t0=g.t;let jump=0;const px=g.buses.map(b=>[b.x,b.z]);
   for(let k=0;k<3000;k++){g.simStep(0.02,true);g.buses.forEach((b,i)=>{jump=Math.max(jump,Math.hypot(b.x-px[i][0],b.z-px[i][1]));px[i]=[b.x,b.z];});g.buses.forEach((b,i)=>{const id=b.stop&&b.wait>0?b.atIdx:null;if(id!==null&&id!==last[i])seq[i].push(id);if(id===null&&last[i]===0&&b.line.id==='loop')deps.push(g.t);last[i]=id;});}
   const bad=[];g.buses.forEach((b,i)=>{const N=b.line.stops.length,s=seq[i];for(let k=1;k<s.length;k++){if(s[k]!==(s[k-1]+1)%N)bad.push(i+':'+s[k-1]+'->'+s[k]);}});
@@ -26,7 +26,7 @@ const T=await p.evaluate(()=>{const g=__g,S=g.SH;const seq=g.buses.map(()=>[]),l
   return {jump:+jump.toFixed(1),n302:seq.reduce((a,s,i)=>a+s.filter(x=>x===ids302[i]).length,0),laps:seq.map(s=>s.length),bad,dev:Math.max(...off),deps:deps.length,delay:g.buses.map(b=>b.delay)};});
 ok('버스가 튀지 않고 연속 이동(0.02분에 15m 이하)',T.jump<15,'최대 '+T.jump+'m');
 ok('302동 정류장에 버스가 옴',T.n302>=8,T.n302+'회/60분');
-ok('정류장 순서대로 순환(건너뜀 없음, 0.02분 단위)',T.bad.length===0,T.bad.slice(0,5).join(' ')+' · 버스별 정차 '+T.laps.join(','));
+ok('정류장 순서대로 순환(건너뜀 없음, 0.02분 단위)',T.bad.length===0,T.bad.slice(0,5).join(' ')+', 버스별 정차 '+T.laps.join(','));
 ok('교내순환 정문 출발이 5분 정각(시간표대로)',T.deps>=10&&T.dev<0.06,'출발 '+T.deps+'회, 최대 오차 '+T.dev.toFixed(3)+'분');
 // 3) 정류장 평균 대기 시간(게임 분)
 const W=await p.evaluate(()=>{const g=__g,out={};const ids=Shuttle.stops().map(s=>s.id);for(const id of ids)out[id]=[];
@@ -35,7 +35,7 @@ const W=await p.evaluate(()=>{const g=__g,out={};const ids=Shuttle.stops().map(s
 const loopIds=loop.stops;const avgs=Object.entries(W);
 ok('교내순환 정류장 평균 대기 ≤3분, 최대 ≤5.5분',loopIds.every(id=>W[id][0]<=3&&W[id][1]<=5.5),loopIds.map(id=>id+' '+W[id][0]+'/'+W[id][1]).join(', '));
 ok('모든 정류장 평균 대기 ≤6분',avgs.every(([id,v])=>v[0]<=6),avgs.filter(([id])=>!loopIds.includes(id)).map(([id,v])=>id+' '+v[0]+'/'+v[1]).join(', '));
-// 4) 배속 1×·10×·60× (초당 60프레임, 그리고 60×는 프레임이 느린 경우도): 버스별 정차 순서·탑승 하차
+// 4) 배속 1×, 10×, 60× (초당 60프레임, 그리고 60×는 프레임이 느린 경우도): 버스별 정차 순서, 탑승 하차
 for(const [spd,rdt,mins] of [[1,1/60,8],[10,1/60,25],[60,1/60,60],[60,0.1,60]]){
   const r=await p.evaluate(([spd,rdt,mins])=>{const g=__g;const dt=rdt*spd/10;const seq=g.buses.map(()=>[]),last=g.buses.map(()=>null);const n=Math.round(mins/dt);
     for(let k=0;k<n;k++){g.simStep(dt,true);g.buses.forEach((b,i)=>{const id=b.stop&&b.wait>0?b.atIdx:null;if(id!==null&&id!==last[i])seq[i].push(id);last[i]=id;});}
@@ -75,8 +75,8 @@ const AB=await p.evaluate(()=>{const g=__g,S=g.SH,P=g.P;const a=S.stopById('gate
     let j=0;while(P.riding&&j<20000){g.simStep(0.05,true);j++;}const s=S.stopById(pl.alight.stop);
     res({boarded:ok1,line,plannedLine:pl.line,al,st,hint,arrive:Math.round(Math.hypot(P.x-s.c[0],P.z-s.c[1])),took:+(g.t-t0).toFixed(1),planned:pl.busMin-pl.legs[0].min-pl.legs[pl.legs.length-1].min});},700));});
 ok('Shuttle.board(): 계획한 노선 탑승',AB.boarded&&AB.line===AB.plannedLine,`${AB.line} / 계획 ${AB.plannedLine}`);
-ok('Shuttle.alightAt()·status()',AB.al&&AB.al.ok&&AB.st&&AB.st.dest===('d302'),JSON.stringify(AB.st));
-ok('탑승 중 HUD: 다음 정류장·도착 예정',/다음|곧 출발/.test(AB.hint)&&/302동/.test(AB.hint),AB.hint);
+ok('Shuttle.alightAt(), status()',AB.al&&AB.al.ok&&AB.st&&AB.st.dest===('d302'),JSON.stringify(AB.st));
+ok('탑승 중 HUD: 다음 정류장, 도착 예정',/다음|곧 출발/.test(AB.hint)&&/302동/.test(AB.hint),AB.hint);
 ok('목적지 도착 후 하차, 걸린 시간 ≈ 계획',AB.arrive<12&&Math.abs(AB.took-AB.planned)<2.5,`${AB.arrive}m, 대기+탑승 ${AB.took}분 (계획 ${AB.planned.toFixed(1)}분)`);
 // 9) 정류장 HUD
 const SH=await p.evaluate(()=>new Promise(res=>{const g=__g,s=g.SH.stopById('pp2');g.P.x=s.c[0]+3;g.P.z=s.c[1]+3;g.setSpeed(1);document.getElementById('card').hidden=true;
@@ -84,5 +84,5 @@ const SH=await p.evaluate(()=>new Promise(res=>{const g=__g,s=g.SH.stopById('pp2
 ok('정류장 HUD: 노선별 다음 셔틀',/교내순환/.test(SH)&&/정류장|셔틀 타기/.test(SH),SH);
 await p.screenshot({path:OUT+'/shuttle.png'});
 ok('페이지 오류 없음',errs.length===0,errs.slice(0,4).join(' | '));
-for(const r of results)console.log(r[0],r[1],r[2]?'· '+r[2]:'');
+for(const r of results)console.log(r[0],r[1],r[2]?', '+r[2]:'');
 console.log(results.filter(r=>r[0]==='FAIL').length?'SOME FAILED':'ALL PASS');await b.close();})();

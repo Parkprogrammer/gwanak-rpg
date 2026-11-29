@@ -1,4 +1,4 @@
-// 공동 보스 스킬: 보스를 강제로 띄우고 보스 자리(건물·랜드마크 피함)와 예고 원·판정·패널티를 확인, 스크린샷 1장
+// 공동 보스 스킬: 보스를 강제로 띄우고 보스 자리(건물, 랜드마크 피함)와 예고 원, 판정, 패널티를 확인, 스크린샷 1장
 const {chromium}=require('playwright');const URL=process.argv[2]+'?server=off';const OUT=process.argv[3]||'.';
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const p=await b.newPage({viewport:{width:1100,height:700}});const errs=[];p.on('pageerror',e=>errs.push(e.message));

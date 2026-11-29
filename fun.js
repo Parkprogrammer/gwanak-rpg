@@ -1,7 +1,7 @@
 /* 관악 깨알 재미 (fun.js) — details.js 가 불러온다.
    소품에 E(휴대폰은 행동 버튼) 상호작용을 붙인다. rpg.js 의 window.RPGX 고리(interact, hint)에 합성으로 끼어들고,
    경험치는 RPG._.xp, 칭호는 rpg-story 의 칭호 목록, 배지는 게임의 badge 를 쓴다. 없으면 토스트만 띄운다.
-   배경 사실: 정문 조형물은 '국립서울대학교'의 초성 ㄱ·ㅅ·ㄷ을 겹친 모양으로 알려져 있고, 학생식당 '천원의 아침밥'이 있다. */
+   배경 사실: 정문 조형물은 '국립서울대학교'의 초성 ㄱ, ㅅ, ㄷ을 겹친 모양으로 알려져 있고, 학생식당 '천원의 아침밥'이 있다. */
 (function(){
 "use strict";
 let G,A,SP;const F={n:{},day:{},cups:0,picked:new Set(),righted:new Set(),parcel:new Set()};window.FUN=F;
@@ -22,7 +22,7 @@ const st=n=>{P().st=Math.max(0,Math.min(100,P().st+n));};
 const ACTS=[
  // 정문 인증샷
  ()=>{const p=P();const gp=A.gate?A.gate.position:{x:G.GATE[0],z:G.GATE[1]};if(Math.hypot(p.x-gp.x,p.z-gp.z)>12)return null;return {hint:"정문 '샤' 앞에서 인증샷",run:()=>{
-   card("📸 정문 인증샷","관악캠퍼스의 상징",`<p>정문 조형물은 <b>국립서울대학교</b>의 초성 <b>ㄱ·ㅅ·ㄷ</b>을 겹쳐 만든 모양으로 알려져 있어요. 학생들은 그냥 '샤'라고 불러요.</p><p class="note">입학식 날, 졸업식 날, 그리고 합격 발표 날 사진 명소.</p>`);
+   card("📸 정문 인증샷","관악캠퍼스의 상징",`<p>정문 조형물은 <b>국립서울대학교</b>의 초성 <b>ㄱ, ㅅ, ㄷ</b>을 겹쳐 만든 모양으로 알려져 있어요. 학생들은 그냥 '샤'라고 불러요.</p><p class="note">입학식 날, 졸업식 날, 그리고 합격 발표 날 사진 명소.</p>`);
    G.act("브이 하고 찍기",()=>{if(once("gate")){xp(10,"인증샷");cnt("gate");G.badge("fun_gate","샤 인증");G.post("익명","정문 샤 앞에서 사진 찍는 새내기 귀엽다");}done("찰칵! 오늘의 인증샷 저장");},true);
    G.act("샤 포즈 따라하기",()=>{if(once("gate2")){xp(5);}done(Math.random()<0.5?"지나가던 관광객이 같이 찍자고 한다":"팔이 ㅅ자로 안 굽혀진다");});G.act("닫기",()=>G.closeCard());}};},
  // 자판기
@@ -39,7 +39,7 @@ const ACTS=[
  // 공유 킥보드 타기: 다음 수업 건물 앞까지
  ()=>{const n=near(SP.kick,2.4);if(!n)return null;return {hint:"공유 킥보드 타기 (1,500원)",run:()=>{
    const c=(P().classes||[]).find(c=>c.st==="todo");const q=(P().quests||[]).find(q=>!q.done&&q.target&&q.target.c);const tgt=c?c.b:(q?q.target:null);
-   card("🛴 공유 킥보드","1분 150원 · 헬멧 필수(라고 쓰여 있다)",`<p>${tgt?`<b>${E(tgt.label||tgt.name)}</b> 앞까지 달릴까요?`:"딱히 갈 곳이 없어요. 한 바퀴만 돌아볼까요?"}</p><p class="note">관악의 언덕은 킥보드에게도 가혹하다.</p>`);
+   card("🛴 공유 킥보드","1분 150원, 헬멧 필수(라고 쓰여 있다)",`<p>${tgt?`<b>${E(tgt.label||tgt.name)}</b> 앞까지 달릴까요?`:"딱히 갈 곳이 없어요. 한 바퀴만 돌아볼까요?"}</p><p class="note">관악의 언덕은 킥보드에게도 가혹하다.</p>`);
    G.act(tgt?"출발 (약 4분)":"한 바퀴 (5분)",()=>{if(P().pay<1500){done("잔액 부족");return;}pay(-1500);cnt("kick");
      if(Math.random()<0.12){st(-10);G.skipMinutes(3);done("과속방지턱에서 휘청! 체력 −10. 걸어가는 게 나을 뻔");return;}
      if(tgt){const d=G.NODES[tgt.door]||tgt.c;const f=G.freeSpot?G.freeSpot(d[0],d[1],tgt.c[0],tgt.c[1]):d;P().x=f[0];P().z=f[1];G.skipMinutes(4);done("슝! "+(tgt.label||tgt.name)+" 도착");}else{G.skipMinutes(5);st(5);done("바람이 시원하다. 체력 +5");}
@@ -71,7 +71,7 @@ const ACTS=[
    else G.toast(["남의 택배다. 손대지 않는다","'○○호 ○○○님' … 나 아니다","박스에 고양이가 들어가 있다"][Math.floor(Math.random()*3)]);}};},
  // 등산로 표지판
  ()=>{const n=near(SP.trail,6);if(!n)return null;return {hint:"관악산 연주대 오르기",run:()=>{
-   card("⛰ 관악산 등산로","연주대(629m)까지",`<p>캠퍼스 뒷산이 바로 관악산. 정상 연주대에는 절벽 위 암자가 있어요.</p><p class="note">왕복 약 2시간 · 체력 −45</p>`);
+   card("⛰ 관악산 등산로","연주대(629m)까지",`<p>캠퍼스 뒷산이 바로 관악산. 정상 연주대에는 절벽 위 암자가 있어요.</p><p class="note">왕복 약 2시간, 체력 −45</p>`);
    G.act("정상까지 간다",()=>{if(P().st<45){done("체력이 부족해요. 학식 먹고 오세요");return;}G.skipMinutes(120);st(-45);xp(once("summit")?40:8,"연주대");cnt("summit");G.post("익명","오늘 수업 째고 연주대 감. 후회 없음");done("정상에서 본 캠퍼스는 손톱만 했다. XP +40");milestone("summit",1,"연주대 정복자","관악산 정상");},true);G.act("입구에서 사진만",()=>{if(once("trailpic")){xp(3);st(5);done("등산객 아저씨가 귤을 줬다. 체력 +5");}else done("오늘은 귤이 떨어졌대요. 사진만 찰칵");});}};},
  // 자하연 오리
  ()=>{if(!SP.jaha)return null;const p=P();if(Math.hypot(p.x-SP.jaha[0],p.z-SP.jaha[1])>26)return null;return {hint:"자하연 오리 구경",run:()=>{

@@ -1,14 +1,14 @@
-// 건물 그래픽·성능 점검 촬영: flock /tmp/pw.lock node tests/run.js tests/bldgshots.js 출력폴더
+// 건물 그래픽, 성능 점검 촬영: flock /tmp/pw.lock node tests/run.js tests/bldgshots.js 출력폴더
 // GFX=low|mid|high (기본 low), Q=추가 쿼리(예: bld=0 으로 buildings.js 끄기), VIEWS=gate,lib,... , MOBILE=1 이면 390x844
 // 출력: <tag>_<view>.png, 장면마다 renderer.info.render.calls / triangles 를 찍는다.
 const {chromium}=require('playwright');const URL=process.argv[2],OUT=process.argv[3]||'.';
 const GFX=process.env.GFX||'low',Q=process.env.Q||'',TAG=process.env.TAG||GFX;
 const VIEWS={// [카메라 x,dy,z] → [바라볼 x,dy,z] (dy 는 지면 위 높이)
   gate:[[-265,6,-575],[-215,10,-470]],          // 정문
-  lib:[[30,8,250],[100,14,320]],                 // 아크로에서 중앙도서관·관정관
+  lib:[[30,8,250],[100,14,320]],                 // 아크로에서 중앙도서관, 관정관
   admin:[[-35,5,170],[21,10,220]],               // 행정관
   su:[[-5,5,260],[-40,9,302]],                   // 학생회관
-  eng:[[60,14,1290],[125,40,1420]],              // 301·302동
+  eng:[[60,14,1290],[125,40,1420]],              // 301, 302동
   jaha:[[-160,6,160],[-110,8,210]],              // 자하연 일대
   lawn:[[-70,8,110],[-10,10,200]],               // 총장잔디
   hum:[[150,6,230],[200,9,160]],                 // 인문대 벽돌 건물

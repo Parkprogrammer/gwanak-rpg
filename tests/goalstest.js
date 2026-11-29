@@ -12,8 +12,8 @@ const def=await p.evaluate(()=>{const Z=RPGX._goals;const roles=Object.keys(Z.GO
 ok('과제 정의: 신분 17종 × 8개, 문턱 3단계, 의뢰용 3개 이상, 콤보 대상 유효',def.n===17&&def.each&&def.ids&&def.known&&def.daily&&def.combos,def);
 // 모든 신분의 값 함수가 오류 없이 돈다
 const run=await p.evaluate(()=>{const Z=RPGX._goals;const bad=[];for(const r of Object.keys(Z.GOALS)){RPGJobs.begin(r,{quiet:true});__g.P.inside&&__g.exitBuilding();document.getElementById('card').hidden=true;RPG._.R.queue.length=0;for(const g of Z.GOALS[r]){try{const v=g.f();if(typeof v!=='number'||isNaN(v))bad.push(r+':'+g.id+'='+v);}catch(e){bad.push(r+':'+g.id+' '+e.message);}}Z.checkStars();Z.rollDaily();if(!Z.Z.daily||Z.Z.daily.role!==r||Z.Z.daily.items.length!==3)bad.push(r+': daily');}return bad;});
-ok('17개 신분 모두: 값 함수·별 판정·오늘의 의뢰가 오류 없이 동작',run.length===0,run.slice(0,6));
-// 등산객: 스탬프·오르막으로 별
+ok('17개 신분 모두: 값 함수, 별 판정, 오늘의 의뢰가 오류 없이 동작',run.length===0,run.slice(0,6));
+// 등산객: 스탬프, 오르막으로 별
 const st=await p.evaluate(()=>{const Z=RPGX._goals,g=__g;RPGJobs.begin('hiker',{quiet:true});g.closeCard();RPG._.R.queue.length=0;Z.Z.stars.hiker={};const pay0=g.P.pay;for(const c of RPG._.HIKE.slice(0,5))__rpg.stamps.add(c.id);__rpg.climb=1300;Z.checkStars();
   return {stamps:Z.Z.stars.hiker.stamps,climb:Z.Z.stars.hiker.climb,total:Z.starsOf('hiker'),paid:g.P.pay-pay0,rank:RPGGoals.rank('hiker')};});
 ok('등산객: 스탬프 5개 → ★★, 오르막 1300m → ★★, 보상 지급',st.stamps===2&&st.climb===2&&st.total>=4&&st.paid>=12000,st);
@@ -31,13 +31,13 @@ ok('주간 목표 완수 뒤 2단계: 목표치 1.6배, 한 번짜리 목표는 
 const ui=await p.evaluate(()=>{document.getElementById('goalBtn').click();const a={t:document.getElementById('cwho').innerText,rows:document.querySelectorAll('.zg .it').length,daily:document.querySelectorAll('.zd li').length,body:document.getElementById('cbody').innerText.slice(0,60)};
   [...document.querySelectorAll('#cacts button')].find(x=>/다른 신분/.test(x.textContent)).click();const ov=document.querySelectorAll('#zov button').length;__g.closeCard();return {a,ov,side:!!document.getElementById('goalSec')};});
 ok('목표 수첩 카드: 과제 8줄, 오늘의 의뢰, 전체 보기 17칸, 옆 패널',/목표 수첩/.test(ui.a.t)&&ui.a.rows===8&&ui.a.daily>=3&&ui.ov===17&&ui.side,ui);
-// 저장·불러오기
+// 저장, 불러오기
 const sv=await p.evaluate(()=>{const Z=RPGX._goals,g=__g;const s0=Z.starsOf('hiker'),c0=Z.Z.combos.length;RPGSave.save('2',true);Z.Z.stars={};Z.Z.combos=[];Z.Z.tier={};const okk=RPGSave.load('2');g.closeCard();return {okk,s0,s1:Z.starsOf('hiker'),c0,c1:Z.Z.combos.length,tier:Z.Z.tier.hiker,goal:RPG._.ROLES.hiker.goals[1][2]};});
-ok('저장: 별·콤보·단계가 세이브에 들어가고 복원',sv.okk&&sv.s1===sv.s0&&sv.s0>0&&sv.c1===sv.c0&&sv.tier===1&&sv.goal>800,sv);
-// 실제 프레임에서 걸음·대화 집계
+ok('저장: 별, 콤보, 단계가 세이브에 들어가고 복원',sv.okk&&sv.s1===sv.s0&&sv.s0>0&&sv.c1===sv.c0&&sv.tier===1&&sv.goal>800,sv);
+// 실제 프레임에서 걸음, 대화 집계
 await p.evaluate(()=>{const g=__g;RPG._.R.queue.length=0;document.getElementById('card').hidden=true;const t=RPGX._goals.tr();window.__w0=t.walk;window.__t0=t.talks;g.P.x+=5;});await p.waitForTimeout(1500);
 const live=await p.evaluate(()=>{const g=__g;const n=g.npcs.find(n=>n.arch==='fresh');n.vis=true;n.x=g.P.x+2;n.z=g.P.z+2;g.openTalk(n);const t=RPGX._goals.tr();g.closeCard();return {walk:t.walk-window.__w0,talks:t.talks-window.__t0};});
-ok('걸음·대화가 실제로 세어진다',live.walk>=4&&live.walk<30&&live.talks===1,live);
+ok('걸음, 대화가 실제로 세어진다',live.walk>=4&&live.walk<30&&live.talks===1,live);
 await p.screenshot({path:OUT+'/goals.png'});
 ok('오류 없음',errs.length===0,errs.slice(0,5).join(' | '));
 }catch(e){ok('예외',false,String(e&&e.stack||e).slice(0,600));}finally{await b.close();console.log(results.filter(Boolean).length+'/'+results.length+' 통과');}})();

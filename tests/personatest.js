@@ -1,6 +1,6 @@
 // 페르소나(persona.js) 테스트
-// node만: node tests/personatest.js --node   (학과 배정 분포·특성 상반 규칙·궁합·pub 파싱)
-// 브라우저: node tests/run.js tests/personatest.js /tmp/ps   (위 검사 + 게임 안에서 배정·상반 규칙·저장 왕복·대화 카드·캐릭터 메뉴)
+// node만: node tests/personatest.js --node   (학과 배정 분포, 특성 상반 규칙, 궁합, pub 파싱)
+// 브라우저: node tests/run.js tests/personatest.js /tmp/ps   (위 검사 + 게임 안에서 배정, 상반 규칙, 저장 왕복, 대화 카드, 캐릭터 메뉴)
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const results=[];const ok=(n,c,i='')=>results.push([c?'PASS':'FAIL',n,typeof i==='string'?i:JSON.stringify(i).slice(0,300)]);
 function nodePart(){const win={};const ctx={window:win,console,setTimeout,Math,JSON,Date};vm.createContext(ctx);
@@ -13,11 +13,11 @@ function nodePart(){const win={};const ctx={window:win,console,setTimeout,Math,J
   const c1=draw(1000),c2=draw(50000);let d1=0,d2=0,worst='';for(const k in exp){const a=Math.abs((c1[k]||0)/1000-exp[k]),b=Math.abs((c2[k]||0)/50000-exp[k]);if(a>d1){d1=a;worst=k;}d2=Math.max(d2,b);}
   ok('node: 1000번 뽑기 단과대 비율 오차 3.5%p 이내',d1<0.035,{maxDiff:+(d1*100).toFixed(2),worst,eng:[(c1['공과대학']||0)/10,(exp['공과대학']*100).toFixed(1)]});
   ok('node: 50000번 뽑기 오차 0.6%p 이내',d2<0.006,+(d2*100).toFixed(3));
-  ok('node: 연건(간호·의학과)은 안 뽑힘',!c2.__Y);
+  ok('node: 연건(간호, 의학과)은 안 뽑힘',!c2.__Y);
   const onlyEng=Pz._.pickMajor(rng,x=>x.c==='공과대학');ok('node: 단과대 안에서 뽑기',onlyEng&&onlyEng.c==='공과대학');
   const TR=Pz.traits;let bad=0,cnt=new Set();for(let i=0;i<5000;i++){const r=Pz._.rollTraits(rng);cnt.add(r.length);if(!Pz._.valid(r)||Pz._.conflicts(r))bad++;}
-  ok('node: 무작위 특성 5000번 모두 상반 없음·2~3개',bad===0&&[...cnt].every(n=>n===2||n===3),{bad,cnt:[...cnt]});
-  const pt=Object.keys(TR).filter(k=>TR[k].k==='p'||TR[k].k==='t');ok('node: 성격·취향 특성 20~30개',pt.length>=20&&pt.length<=30,pt.length);
+  ok('node: 무작위 특성 5000번 모두 상반 없음, 2~3개',bad===0&&[...cnt].every(n=>n===2||n===3),{bad,cnt:[...cnt]});
+  const pt=Object.keys(TR).filter(k=>TR[k].k==='p'||TR[k].k==='t');ok('node: 성격, 취향 특성 20~30개',pt.length>=20&&pt.length<=30,pt.length);
   const pairs=Object.keys(TR).filter(k=>TR[k].opp);ok('node: 상반 관계가 양방향',pairs.every(k=>TR[TR[k].opp]&&TR[TR[k].opp].opp===k));
   ok('node: 상반 짝은 거부',!Pz._.valid(['shy','social'])&&!Pz._.valid(['lazy','diligent','caffeine'])&&Pz._.valid(['shy','studious','caffeine']));
   const cs=Pz.compat(['shy','caffeine'],['shy','caffeine']),co=Pz.compat(['shy'],['social']);ok('node: 궁합 같은 특성 + / 상반 −',cs.score===20&&co.score===-10,{cs:cs.score,co:co.score});
@@ -61,12 +61,12 @@ try{await p.goto(URL,{waitUntil:'commit'});await p.waitForFunction(()=>window.__
     // 수강신청 카드에 '아무거나'
     g.pickMajor(true);await new Promise(r=>setTimeout(r,100));const any=document.querySelector('#majors .ps-any');o.any=!!any;if(any)any.click();o.anyMajor=g.P.major;g.closeCard();
     return o;});
-  ok('내 페르소나 2~3개·상반 없음',r.meOk,r.me);ok('학과 미선택 → 비율 배정·시간표',r.inTable&&r.tt>0&&r.dept===r.major,{m:r.major,tt:r.tt});
+  ok('내 페르소나 2~3개, 상반 없음',r.meOk,r.me);ok('학과 미선택 → 비율 배정, 시간표',r.inTable&&r.tt>0&&r.dept===r.major,{m:r.major,tt:r.tt});
   ok('게임 강좌 기준 1000번 뽑기 오차 3.5%p 이내',r.maxDiff<0.035,{d:+(r.maxDiff*100).toFixed(2),cols:r.cols});ok('배정 10번 모두 시간표',r.assign.every(Boolean),r.assign);
   ok('상반 특성 set 거부',r.setBad===false&&r.setGood===true&&r.afterGood==='shy,studious,caffeine',r);ok('사건으로 상반 특성 교체',r.addOpp&&r.swapped);
   ok('스트레스: 🙈 대화↑ ☕ 카페↓',r.talkUp>0&&r.cafeDown<0,{up:r.talkUp,down:r.cafeDown});ok('능력치 보정(숨은 칸, 저장 키엔 없음)',r.int===3&&!r.keys,{int:r.int,keys:r.keys});
   ok('저장 왕복(ext.persona)',r.save&&r.extIn&&r.load&&r.loaded===r.saved&&r.changed!==r.saved,{saved:r.saved,loaded:r.loaded});ok('불러오기 뒤 학과 유지',r.majorBack);
   ok('localStorage 거울',r.ls);ok('pub()는 이모지만',r.pubOnlyEmoji&&r.pub.length>0,r.pub);ok('NPC 특성',r.npcOk,r.npc);ok('대화 카드 이모지 줄',r.row.length>0,r.row);
-  ok('캐릭터 메뉴 섹션',r.menu===true,r.menu);ok('HUD 칩·페르소나 카드',r.chip&&/페르소나/.test(r.card));ok("수강신청 '아무거나'",r.any&&!!r.anyMajor,r.anyMajor);
+  ok('캐릭터 메뉴 섹션',r.menu===true,r.menu);ok('HUD 칩, 페르소나 카드',r.chip&&/페르소나/.test(r.card));ok("수강신청 '아무거나'",r.any&&!!r.anyMajor,r.anyMajor);
   await p.screenshot({path:OUT+'/persona.png'});ok('페이지 오류 없음',!errs.length,errs);}catch(e){ok('실행',false,e.message);}
 for(const x of results)console.log(x.join(' | '));console.log(results.filter(x=>x[0]==='PASS').length+'/'+results.length);await b.close();})();

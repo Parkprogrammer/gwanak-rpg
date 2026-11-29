@@ -1,4 +1,4 @@
-// NPC 마음(npc-mind.js) 자동 테스트: 대화 카드, 기억, 소문 전파·변형, 이벤트 일정 반응, 비, 부수기 목격, 저장, 규칙 대사
+// NPC 마음(npc-mind.js) 자동 테스트: 대화 카드, 기억, 소문 전파, 변형, 이벤트 일정 반응, 비, 부수기 목격, 저장, 규칙 대사
 const {chromium}=require('playwright');
 const URL=process.argv[2]||'http://localhost:8765/index.html',OUT=process.argv[3]||'.';
 const results=[];const ok=(name,cond,info='')=>{results.push([cond?'PASS':'FAIL',name,info]);};
@@ -72,7 +72,7 @@ await p.evaluate(()=>document.getElementById('mindSet').click());
 ok('AI 대화 설정 카드',await p.evaluate(()=>!!document.getElementById('mindKey')&&!!document.getElementById('mindModel')));
 await p.evaluate(()=>{document.getElementById('card').hidden=true;});
 const ctx=await p.evaluate(()=>Mind.context(__n,Mind.mindOf(__n)));
-ok('Claude용 맥락에 기억·일정·소문 포함',/\[기억\]/.test(ctx)&&/\[오늘 일정\]/.test(ctx)&&/\[아는 소문\]/.test(ctx),ctx.slice(0,160));
+ok('Claude용 맥락에 기억, 일정, 소문 포함',/\[기억\]/.test(ctx)&&/\[오늘 일정\]/.test(ctx)&&/\[아는 소문\]/.test(ctx),ctx.slice(0,160));
 const sdk=await p.evaluate(async()=>{await new Promise((res,rej)=>{const s=document.createElement('script');s.src='vendor/anthropic-sdk.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});return typeof window.Anthropic;});
 ok('Anthropic SDK 번들 로드',sdk==='function',sdk);
 ok('페이지 오류 없음',errs.length===0,errs.slice(0,3).join(' | '));

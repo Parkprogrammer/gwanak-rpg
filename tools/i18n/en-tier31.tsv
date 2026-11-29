@@ -64,15 +64,15 @@
 63	Up to {#} requests in progress
 64	Request accepted:
 65	{s}-day request streak! Gwanak coins +{#}
-66	Request complete: {s} · XP {s}{s} · Coins +{s}
+66	Request complete: {s}, XP {s}{s}, Coins +{s}
 67	Request complete: {s}
 68	XP {s}{s}
-69	· Materials
-70	· Items
-71	Reward: XP {s}{s}{s}{s} · Coins {s}
+69, Materials
+70, Items
+71	Reward: XP {s}{s}{s}{s}, Coins {s}
 72	Reward: XP {s}{s}{s}{s}
 73	📌 Request board
-74	Gwanak coins {s} · {s} done · {s}-day streak · Today {s}
+74	Gwanak coins {s}, {s} done, {s}-day streak, Today {s}
 75	Gwanak coins {s}
 76	{s} done
 77	{s}-day streak
@@ -97,7 +97,7 @@
 96	Cafeteria bundle
 97	Cheering on the Student Center kitchen
 98	🧺 Community bundles
-99	{s}/{s} complete · Student Center board
+99	{s}/{s} complete, Student Center board
 100	Gather and deliver materials to make campus a little better and earn rewards. Fill them all for the title "Hero of the Gwanak Community."
 101	Pet cats
 102	Study (min)
@@ -116,7 +116,7 @@
 115	You haven't gotten close to anyone yet.
 116	Talking once a day gives friendship +{#}; gifts raise it a lot. Stories at hearts {#} and {#}, a gift at {#}.
 117	📚 Gwanak collection
-118	{s} · Week {s} · Now: {s} {s}
+118	{s}, Week {s}, Now: {s} {s}
 119	Campus news:
 120	(Moves to the next week every {#} game days)
 121	Completed!
@@ -125,9 +125,9 @@
 124	🎂 Birthday today: {s} (double gifts)
 125	A quest chain opens each event week.{s}
 126	🌿 Gwanak life
-127	Requests · Calendar · Collection · Bundles
+127	Requests, Calendar, Collection, Bundles
 128	Calendar
-129	Coins {s} · Requests {s} · Cafeteria collection {s} · Fact cards {s} · Connections {s}/{s} · Bundles {s}/{s}
+129	Coins {s}, Requests {s}, Cafeteria collection {s}, Fact cards {s}, Connections {s}/{s}, Bundles {s}/{s}
 130	Requests {s}
 131	Cafeteria collection {s}
 132	Fact cards {s}
@@ -144,9 +144,9 @@
 143	The {s} {s} serving was super fast today
 144	The {s} {s} line went down so fast. What happened with the cook?
 145	The {s} at {s} {s} was delicious
-146	🍱 {s} serving over · Rank {s}
+146	🍱 {s} serving over, Rank {s}
 147	🍱 {s} serving over
-148	Served {s} · Accurate {s} · Best combo {s} · Tips ₩{s} · XP {s}
+148	Served {s}, Accurate {s}, Best combo {s}, Tips ₩{s}, XP {s}
 149	Served {s}
 150	Accurate {s}
 151	Best combo {s}
@@ -161,7 +161,7 @@
 160	Thanks for the food!
 161	Exactly what I wanted!
 162	The Student Center never fails!
-163	· 📒 Regular registered: {s}
+163, 📒 Regular registered: {s}
 164	⌛ It took too long and the customer went to another line.
 165	Uh... this isn't what I ordered.
 166	I don't eat eggs...
@@ -173,18 +173,18 @@
 172	(The professor also lined up holding a tray)
 173	📒 View regulars notebook
 174	🍱 {s} serving rush {s}/{s}
-175	· Special
-176	{s} · Accurate {s} · Combo {s}{s}
+175, Special
+176	{s}, Accurate {s}, Combo {s}{s}
 177	Rice amount
 178	Extras
 179	Send out ▶
 180	Stop rush
 181	Plenty of ingredients prepped
-182	Ingredient prep {s}/{#} · Next serving time limit +{#} sec
+182	Ingredient prep {s}/{#}, Next serving time limit +{#} sec
 183	Ingredient prep {s}/{#}
 184	Next serving time limit +{#} sec
 185	🧪 New menu development
-186	Choose two ingredients (cost ₩{#} · {#} hr)
+186	Choose two ingredients (cost ₩{#}, {#} hr)
 187	Choose two ingredients (cost ₩{#}
 188	{#} hr)
 189	A developed menu becomes "today's special" at the next serving and goes into the cafeteria collection. Developed {s}/{s}
@@ -253,10 +253,10 @@
 252	Shoo it away, saying the kitchen is dangerous
 253	Cheese walked off toward Jahayeon, looking hurt.
 254	📋 Take attendance
-255	{s} · {s} enrolled NPCs
+255	{s}, {s} enrolled NPCs
 256	{s} enrolled NPCs
 257	(Nobody has come yet)
-258	Absent: {s} · If you see them tomorrow, hear them out.
+258	Absent: {s}, If you see them tomorrow, hear them out.
 259	If you see them tomorrow, hear them out.
 260	Friendship +{#} with students who attended. Bonus on the next course evaluation.
 261	Go teach
@@ -308,7 +308,7 @@
 307	Campus visitor pass
 308	Visitor pass issued. You can stop by campus buildings without feeling awkward. Stamina +{#}
 309	📄 Service counter
-310	Administration Building · {s}
+310	Administration Building, {s}
 311	In front of the queue ticket machine. {#} waiting. The staff member at the counter calls, "Next, please."
 312	Documents
 313	Errand
@@ -325,6 +325,6 @@
 324	It's my first time trying this menu!
 325	Even when I was a student, this cafeteria's soup was the best.
 326	🍽️ Serving line
-327	{s} · {s} · Today's menu {s}
+327	{s}, {s}, Today's menu {s}
 328	Today's menu {s}
 329	Oh, you're back! I'll give you an extra side dish.

@@ -1,6 +1,6 @@
-// 도로 위 잔디·식생 정리 + 언덕 차량 자세 확인: node tests/run.js tests/roadhill.js 출력폴더
-// 찍는 것: hill.png(가장 가파른 셔틀 노선 지점 옆에서, 셔틀·배경 차량이 그 자리에 오게 맞춤), gate.png(정문 앞 도로)
-// 재는 것: 도로 메시 아래로 땅이 뚫고 올라오는 표본 수(pen), 도로·인도 위 식생 인스턴스 수(veg), 차량 기울기(pose)
+// 도로 위 잔디, 식생 정리 + 언덕 차량 자세 확인: node tests/run.js tests/roadhill.js 출력폴더
+// 찍는 것: hill.png(가장 가파른 셔틀 노선 지점 옆에서, 셔틀, 배경 차량이 그 자리에 오게 맞춤), gate.png(정문 앞 도로)
+// 재는 것: 도로 메시 아래로 땅이 뚫고 올라오는 표본 수(pen), 도로, 인도 위 식생 인스턴스 수(veg), 차량 기울기(pose)
 // GFX=high|mid|low (기본 high: 풀이 보이는 단계), PREFIX=파일 앞머리
 const {chromium}=require('playwright');const URL=process.argv[2],OUT=process.argv[3]||'.';const PRE=process.env.PREFIX||'';
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
@@ -18,7 +18,7 @@ const st=await p.evaluate(()=>{const g=__g,R=window.Roads,out={};const gH=R&&R.g
       for(let t=0;t<I.count;t+=3){const a=I.getX(t),bb=I.getX(t+1),c=I.getX(t+2);for(const w of W){const x=P.getX(a)*w[0]+P.getX(bb)*w[1]+P.getX(c)*w[2],y=P.getY(a)*w[0]+P.getY(bb)*w[1]+P.getY(c)*w[2],z=P.getZ(a)*w[0]+P.getZ(bb)*w[1]+P.getZ(c)*w[2];
         const d=y-gH(x,z);n++;if(d<0){under++;worst=Math.min(worst,d);}else if(d<0.02)close++;}}});
     out.pen={samples:n,groundAbove:under,within2cm:close,worstM:+worst.toFixed(3)};}
-  // 도로·인도·횡단보도 위 식생(나무·풀·덤불·꽃): 0 크기가 아닌 인스턴스
+  // 도로, 인도, 횡단보도 위 식생(나무, 풀, 덤불, 꽃): 0 크기가 아닌 인스턴스
   if(R&&R.isRoad){const on=(x,z)=>R.isRoad(x,z)||R.isSidewalk(x,z)||R.isCrosswalk(x,z);const M=new THREE.Matrix4(),v=new THREE.Vector3(),s=new THREE.Vector3(),q=new THREE.Quaternion();const veg={};
     g.scene.traverse(o=>{if(!o.isInstancedMesh||(R.root&&o.parent===R.root))return;const nm=o.userData.gwGrass?'grass':o.userData.veg?('veg:'+(o.name||o.geometry.type)):(o.count>300&&o.castShadow&&o.instanceColor)?'forest':null;if(!nm)return;
       let k=0;for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);M.decompose(v,q,s);if(s.x<1e-3)continue;if(on(v.x,v.z))k++;}veg[nm]=(veg[nm]||0)+k;});out.veg=veg;}

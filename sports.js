@@ -1,15 +1,15 @@
 /* 관악 체육시설 (sports.js) — 체육시설 스레드, 2026-11-29
-   대운동장(400m 트랙·축구장·관중석·조명탑), 농구장 5곳(골대·백보드·그물), 테니스장(1~14번·공대 A~C·301동 옆, 네트·펜스),
-   야구장(내야 흙·마운드·베이스·백스톱·더그아웃), 관악사 운동장(풋살·축구, 조명), 체육관 앞 야외 운동기구.
+   대운동장(400m 트랙, 축구장, 관중석, 조명탑), 농구장 5곳(골대, 백보드, 그물), 테니스장(1~14번, 공대 A~C, 301동 옆, 네트, 펜스),
+   야구장(내야 흙, 마운드, 베이스, 백스톱, 더그아웃), 관악사 운동장(풋살, 축구, 조명), 체육관 앞 야외 운동기구.
    - 위치: OSM leisure=pitch/track/stadium + sport 태그(© OpenStreetMap contributors, ODbL). 이름 없는 코트는 주변 건물로 이름을 붙였다.
-     테니스장 번호(1-3·4-6·7-8·9-11·12-14)와 공대 테니스장 A·B&C는 OSM name. 관악사 운동장은 '906동 뒤, 축구 기본, 조명 있음'(snudorm.snu.ac.kr ?p=9225).
-     야구장 '입학본부 근처', 테니스·농구장 '행정대학원 뒤'(snupharm.snu.ac.kr ?p=4818). 야외 운동기구는 게임 속 배치(체육관 71동 앞, 실제 위치 미확인).
-   - 바닥: sports-pad.js 가 campus.json 고도를 코트 자리만 평평하게 다듬어 둔다(그래서 코트·플레이어·건물·도로가 같은 높이). 코트 크기는 규격(농구 28×15, 테니스 23.77×10.97,
-     축구 105×68, 400m 트랙 직선 84.39·안쪽 반지름 36.5·8레인)을 OSM 면의 최소 외접 사각형(OBB)에 맞춰 놓는다.
+     테니스장 번호(1-3, 4-6, 7-8, 9-11, 12-14)와 공대 테니스장 A, B&C는 OSM name. 관악사 운동장은 '906동 뒤, 축구 기본, 조명 있음'(snudorm.snu.ac.kr ?p=9225).
+     야구장 '입학본부 근처', 테니스, 농구장 '행정대학원 뒤'(snupharm.snu.ac.kr ?p=4818). 야외 운동기구는 게임 속 배치(체육관 71동 앞, 실제 위치 미확인).
+   - 바닥: sports-pad.js 가 campus.json 고도를 코트 자리만 평평하게 다듬어 둔다(그래서 코트, 플레이어, 건물, 도로가 같은 높이). 코트 크기는 규격(농구 28×15, 테니스 23.77×10.97,
+     축구 105×68, 400m 트랙 직선 84.39, 안쪽 반지름 36.5, 8레인)을 OSM 면의 최소 외접 사각형(OBB)에 맞춰 놓는다.
    - 에셋: 농구공 = OpenGameArt 'Basketball lowpoly'(NephthysGameDev, CC0) → models/cc0/basketball.json(직접 변환),
-           그물·철망 = OpenGameArt 'Soccer goal'(almaPerdida, CC0)의 net.png → models/cc0/net.png(1024×360). 나머지는 모두 코드 도형.
-   - 성능: 시설 묶음마다 정적 메시 1(정점색 재질 공유)·선 1·그물 1·조명 1 → 묶음당 그리기 4개 안팎, 거리별 숨김(묶음 450m, 선·그물 200m).
-           그물 텍스처·농구공 모델은 가까이 갔을 때만 불러온다. 공 차는 사람은 가장 가까운 한 곳(130m 안)에서만, 휴대폰 3명·그 밖 5명.
+           그물, 철망 = OpenGameArt 'Soccer goal'(almaPerdida, CC0)의 net.png → models/cc0/net.png(1024×360). 나머지는 모두 코드 도형.
+   - 성능: 시설 묶음마다 정적 메시 1(정점색 재질 공유), 선 1, 그물 1, 조명 1 → 묶음당 그리기 4개 안팎, 거리별 숨김(묶음 450m, 선, 그물 200m).
+           그물 텍스처, 농구공 모델은 가까이 갔을 때만 불러온다. 공 차는 사람은 가장 가까운 한 곳(130m 안)에서만, 휴대폰 3명, 그 밖 5명.
    - 농구 슛 미니게임: 농구 골대 8m 안에서 E(휴대폰은 행동 버튼) → 힘 막대가 초록 칸에 올 때 E/스페이스/'슛!'. 보상은 Balance.grant('prop')로 하루 상한을 지킨다.
    - ?sports=0 이면 아무것도 만들지 않는다.
    API: window.Sports = { list() → [{id,name,kind,x,z}], sites, hoops, startShoot(), ready, stats } */
@@ -58,11 +58,11 @@ function seg(L,x1,z1,x2,z2,y,c="#f4f4ef",w=LW){const dx=x2-x1,dz=z2-z1,l=Math.hy
 function arc(L,cx,cz,r,a0,a1,y,c,w=LW,n){n=n||Math.max(6,Math.ceil(Math.abs(a1-a0)*r/1.2));let px=cx+Math.cos(a0)*r,pz=cz+Math.sin(a0)*r;
   for(let i=1;i<=n;i++){const a=a0+(a1-a0)*i/n,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;seg(L,px,pz,x,z,y,c,w);px=x;pz=z;}}
 function rect(L,x0,z0,x1,z1,y,c,w){seg(L,x0,z0,x1,z0,y,c,w);seg(L,x1,z0,x1,z1,y,c,w);seg(L,x1,z1,x0,z1,y,c,w);seg(L,x0,z1,x0,z0,y,c,w);}
-/* 그물·철망 면(uv): a→b 가로, 아래 y0 위 y1. 텍스처 한 장 = 가로 tw m */
+/* 그물, 철망 면(uv): a→b 가로, 아래 y0 위 y1. 텍스처 한 장 = 가로 tw m */
 function netQuad(N,ax,ay,az,bx,by,bz,h,tw=1.0){const l=Math.hypot(bx-ax,bz-az,by-ay),u1=l/tw,v1=h/(tw*0.352);const g=new T.BufferGeometry();
   const p=[ax,ay,az, bx,by,bz, ax,ay+h,az, bx,by+h,bz];g.setAttribute("position",new T.BufferAttribute(new Float32Array(p),3));
   g.setAttribute("uv",new T.BufferAttribute(new Float32Array([0,0,u1,0,0,v1,u1,v1]),2));g.setIndex([0,1,2,2,1,3]);const n=g.toNonIndexed();n.computeVertexNormals();g.dispose();N.push(n);}
-/* 지붕 덮개처럼 네 점으로 된 그물(골대 위·옆) */
+/* 지붕 덮개처럼 네 점으로 된 그물(골대 위, 옆) */
 function netTri4(N,p0,p1,p2,p3,tw=0.6){const g=new T.BufferGeometry();const l=Math.hypot(p1[0]-p0[0],p1[1]-p0[1],p1[2]-p0[2]),h=Math.hypot(p3[0]-p0[0],p3[1]-p0[1],p3[2]-p0[2]);
   g.setAttribute("position",new T.BufferAttribute(new Float32Array([...p0,...p1,...p3,...p2]),3));g.setAttribute("uv",new T.BufferAttribute(new Float32Array([0,0,l/tw,0,0,h/(tw*0.352),l/tw,h/(tw*0.352)]),2));
   g.setIndex([0,1,2,2,1,3]);const n=g.toNonIndexed();n.computeVertexNormals();g.dispose();N.push(n);}
@@ -204,7 +204,7 @@ const DONE=new Set();
   // 연석(안쪽 흰 턱)과 레인 선
   const lane=(r,w=0.05,c=COL.white)=>{seg(Ln,-S/2,-r,S/2,-r,0.1,c,w);seg(Ln,-S/2,r,S/2,r,0.1,c,w);arc(Ln,S/2,0,r,-Math.PI/2,Math.PI/2,0.1,c,w,28);arc(Ln,-S/2,0,r,Math.PI/2,Math.PI*1.5,0.1,c,w,28);};
   lane(R0-0.15,0.2,"#e8e8e8");for(let i=1;i<=LN;i++)lane(R0+i*LWID);
-  seg(Ln,S/2,R0,S/2,R1,0.1,COL.white,0.12);seg(Ln,-S/2,-R0,-S/2,-R1,0.1,COL.white,0.08);// 결승선·출발선
+  seg(Ln,S/2,R0,S/2,R1,0.1,COL.white,0.12);seg(Ln,-S/2,-R0,-S/2,-R1,0.1,COL.white,0.08);// 결승선, 출발선
   for(let i=0;i<LN;i++){const r=R0+(i+0.5)*LWID;Ln.push(box("#f4f4ef",S/2-6,0.1,r,0.5,0.012,0.5));}// 레인 번호 자리 표시
   soccerField(P,Ln,N,105,68);
   // 본부석(149동) 반대쪽에 계단식 관중석, 본부석 쪽엔 벤치
@@ -248,10 +248,10 @@ const DONE=new Set();
   for(const sv of [-1,1]){const x=hx+dir*12,z=sv*(W/2-3.2);P.push(box(COL.concD,x,1.1,z-sv*0.9,9,2.2,0.2),box("#2b5d8a",x,2.25,z,9.4,0.1,2.2),box(COL.concD,x-4.6,1.1,z,0.2,2.2,2),box(COL.concD,x+4.6,1.1,z,0.2,2.2,2),box(COL.wood,x,0.45,z-sv*0.45,8.4,0.08,0.45));}
   emit(F,st.parts,P);emit(F,st.lines,Ln);emit(F,st.nets,N);DONE.add("baseball");}}
 
-/* ═════════ 3) 테니스장들 · 농구장들 · 관악사 운동장 ═════════ */
+/* ═════════ 3) 테니스장들, 농구장들, 관악사 운동장 ═════════ */
 for(const [cid,list] of clusters){if(list.every(p=>DONE.has(p.id)))continue;
   const first=list.find(p=>!DONE.has(p.id));const ids=list.map(p=>p.id);
-  const nm=ids.includes("t1")?"테니스장 1~14":ids.includes("etA")?"공과대학 테니스장":ids.includes("bbS")?"301동 옆 농구장·테니스장":first.name;
+  const nm=ids.includes("t1")?"테니스장 1~14":ids.includes("etA")?"공과대학 테니스장":ids.includes("bbS")?"301동 옆 농구장, 테니스장":first.name;
   const st=site(cid,nm,list);
   for(const p of list){if(DONE.has(p.id))continue;const F=frame(obb(p.P),padY(p));
     if(p.kind==="tennis")tennisPad(st,p,F,{clay:/^t\d/.test(p.id),light:/^t(1|4|9)$/.test(p.id)});
@@ -313,7 +313,7 @@ const pool=new T.Mesh(new T.PlaneGeometry(1,1),POOLMAT);pool.rotation.x=-Math.PI
 function poolOn(st){if(!poolTex){const c=document.createElement("canvas");c.width=c.height=128;const g=c.getContext("2d");const gr=g.createRadialGradient(64,64,4,64,64,62);gr.addColorStop(0,"rgba(255,255,255,0.9)");gr.addColorStop(0.6,"rgba(255,255,255,0.45)");gr.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=gr;g.fillRect(0,0,128,128);poolTex=new T.CanvasTexture(c);POOLMAT.map=poolTex;POOLMAT.needsUpdate=true;}
   pool.position.set(st.c[0],gH(st.c[0],st.c[1])+0.25,st.c[1]);const s=st.ext*2.1;pool.scale.set(s,s,1);pool.visible=true;}
 
-/* ───────── 공 차는 사람·공 (가장 가까운 한 곳, 낮~저녁) ───────── */
+/* ───────── 공 차는 사람, 공 (가장 가까운 한 곳, 낮~저녁) ───────── */
 let BALLGEO=null,BALLMAT=null,ballLoading=false;const SOCGEO=(()=>{const g=new T.IcosahedronGeometry(0.11,1).toNonIndexed();const n=g.attributes.position.count,c=new Float32Array(n*3);for(let f=0;f<n/3;f++){const dark=(f%5===0);for(let k=0;k<3;k++){const i=(f*3+k)*3;c[i]=c[i+1]=c[i+2]=dark?0.12:0.95;}}g.setAttribute("color",new T.BufferAttribute(c,3));g.computeVertexNormals();return g;})();
 function loadBall(){if(BALLGEO||ballLoading||!T.GLTFLoader)return;ballLoading=true;new T.GLTFLoader().load("models/cc0/basketball.json",gl=>{gl.scene.traverse(o=>{if(o.isMesh&&!BALLGEO){BALLGEO=o.geometry;BALLMAT=new T.MeshLambertMaterial({map:o.material.map});if(BALLMAT.map)BALLMAT.map.colorSpace=T.SRGBColorSpace||BALLMAT.map.colorSpace;}});
     for(const b of BALLS)if(b.bb){b.mesh.geometry=BALLGEO;b.mesh.material=BALLMAT;b.mesh.scale.setScalar(0.12/0.137);}},undefined,()=>{});}
@@ -361,13 +361,13 @@ function simTick(dt){const S=SIM,F=S.pl.F,b=S.b;S.t+=dt;
 const MG={on:false,shots:0,made:0,streak:0,life:0};try{const s=JSON.parse(localStorage.getItem("gwanak-sports-v1")||"{}");MG.life=s.life||0;MG.best=s.best||0;}catch(e){MG.best=0;}
 const save=()=>{try{localStorage.setItem("gwanak-sports-v1",JSON.stringify({life:MG.life,best:MG.best}));}catch(e){}};
 let HUD=null;function hud(){if(HUD)return HUD;const d=document.createElement("div");d.id="sports-mg";d.style.cssText="position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:60;background:rgba(18,22,30,.86);color:#fff;border-radius:14px;padding:10px 14px;font:600 14px/1.4 'IBM Plex Sans KR',sans-serif;min-width:260px;text-align:center;display:none;box-shadow:0 6px 20px rgba(0,0,0,.35)";
-  d.innerHTML=`<div id="smg-t">🏀 슛 연습</div><div style="position:relative;height:16px;margin:8px 0;background:#3a4150;border-radius:8px;overflow:hidden"><div id="smg-z" style="position:absolute;top:0;bottom:0;background:#3fbf6a"></div><div id="smg-m" style="position:absolute;top:-2px;bottom:-2px;width:4px;background:#ffd54a;border-radius:2px"></div></div><div id="smg-s" style="font-weight:500;font-size:13px;opacity:.9"></div><div style="margin-top:6px;display:flex;gap:8px;justify-content:center"><button id="smg-b" style="font:700 15px sans-serif;padding:6px 18px;border-radius:10px;border:0;background:#f0b33a;color:#222">슛! (E·스페이스)</button><button id="smg-x" style="font:500 13px sans-serif;padding:6px 10px;border-radius:10px;border:0;background:#596273;color:#fff">그만 (Esc)</button></div>`;
+  d.innerHTML=`<div id="smg-t">🏀 슛 연습</div><div style="position:relative;height:16px;margin:8px 0;background:#3a4150;border-radius:8px;overflow:hidden"><div id="smg-z" style="position:absolute;top:0;bottom:0;background:#3fbf6a"></div><div id="smg-m" style="position:absolute;top:-2px;bottom:-2px;width:4px;background:#ffd54a;border-radius:2px"></div></div><div id="smg-s" style="font-weight:500;font-size:13px;opacity:.9"></div><div style="margin-top:6px;display:flex;gap:8px;justify-content:center"><button id="smg-b" style="font:700 15px sans-serif;padding:6px 18px;border-radius:10px;border:0;background:#f0b33a;color:#222">슛! (E, 스페이스)</button><button id="smg-x" style="font:500 13px sans-serif;padding:6px 10px;border-radius:10px;border:0;background:#596273;color:#fff">그만 (Esc)</button></div>`;
   document.body.appendChild(d);d.querySelector("#smg-b").onclick=e=>{e.stopPropagation();shoot();};d.querySelector("#smg-x").onclick=e=>{e.stopPropagation();endMG();};HUD=d;return d;}
 function nearHoop(r=8){const p=G.P;if(!p||p.inside||p.riding)return null;let best=null,bd=r;for(const h of API.hoops){const d=Math.hypot(h.x-p.x,h.z-p.z);if(d<bd){bd=d;best=h;}}return best?{h:best,d:bd}:null;}
 function startMG(){const n=nearHoop();if(!n)return false;ensureLoader();MG.on=true;MG.h=n.h;MG.x0=G.P.x;MG.z0=G.P.z;MG.ph=0;MG.shots=0;MG.made=0;MG.streak=0;MG.lock=0;
-  const d=hud();d.style.display="block";setZone();d.querySelector("#smg-s").textContent=`거리 ${n.d.toFixed(1)}m · 노란 막대가 초록 칸에 올 때 쏘세요`;return true;}
+  const d=hud();d.style.display="block";setZone();d.querySelector("#smg-s").textContent=`거리 ${n.d.toFixed(1)}m, 노란 막대가 초록 칸에 올 때 쏘세요`;return true;}
 function setZone(){const p=G.P,h=MG.h;const dist=Math.hypot(h.x-p.x,h.z-p.z);MG.dist=dist;MG.zc=0.62;MG.zw=clamp(0.15-dist*0.011,0.05,0.14);const z=HUD.querySelector("#smg-z");z.style.left=((MG.zc-MG.zw)*100)+"%";z.style.width=(MG.zw*200)+"%";MG.spd=0.9+dist*0.08;}
-function endMG(){if(!MG.on)return;MG.on=false;if(HUD)HUD.style.display="none";if(MG.shots)G.toast(`슛 연습 끝: ${MG.made}/${MG.shots} 성공`+(MG.best?` · 최고 연속 ${MG.best}`:""));}
+function endMG(){if(!MG.on)return;MG.on=false;if(HUD)HUD.style.display="none";if(MG.shots)G.toast(`슛 연습 끝: ${MG.made}/${MG.shots} 성공`+(MG.best?`, 최고 연속 ${MG.best}`:""));}
 let shotBall=null;
 function shoot(){if(!MG.on||MG.lock>0)return;const m=(Math.sin(MG.ph)+1)/2;const off=Math.abs(m-MG.zc);setZone();const p=G.P,h=MG.h;
   const made=off<MG.zw||(off<MG.zw*1.6&&Math.random()<0.4);MG.shots++;MG.lock=1.3;

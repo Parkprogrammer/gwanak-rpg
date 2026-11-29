@@ -3,19 +3,19 @@
    (서버에는 평소처럼 위치 좌표만 가고, 공동 보스 실제 피해는 net.js의 보통 상한 그대로).
 
    ── 고르는 법 ──
-   · 역할 고르기 카드에 '👑 총장 (디버그)'가 보이는 경우: 주소에 ?role=president 또는 ?debug=1, 또는 '이동' 설정의 디버그 모드.
-   · 고르면 비밀번호 창 → window.__net.presidentAuth(key) 가 ok일 때만 역할이 적용된다(멀티 접속 중이면 서버가 확인,
+, 역할 고르기 카드에 '👑 총장 (디버그)'가 보이는 경우: 주소에 ?role=president 또는 ?debug=1, 또는 '이동' 설정의 디버그 모드.
+, 고르면 비밀번호 창 → window.__net.presidentAuth(key) 가 ok일 때만 역할이 적용된다(멀티 접속 중이면 서버가 확인,
      혼자 하기면 config.js의 해시와 비교). 비밀번호는 어디에도 저장하지 않는다. ?role=president로 들어와도 비밀번호 창이 먼저.
-   · 역할은 로드 즉시 window.RPGRoles.register("president", def, hidden)로 등록(저장 불러오기용). def.start 고리가 인증을 확인해,
+, 역할은 로드 즉시 window.RPGRoles.register("president", def, hidden)로 등록(저장 불러오기용). def.start 고리가 인증을 확인해,
      확인 전이면 새내기로 되돌리고 비밀번호 창을 연다(?role=president, 역할 카드, 저장 불러오기 모두 같은 길).
 
    ── 총장 패널 (F10 또는 👑) ──
-   이동: 장소 검색·큰 지도에서 고르기·명소/전설/주요 장소 목록으로 순간이동, 되돌리기(F9), 즐겨찾기 1~5(Alt+숫자 가기, Alt+Shift+숫자 저장),
+   이동: 장소 검색, 큰 지도에서 고르기, 명소/전설/주요 장소 목록으로 순간이동, 되돌리기(F9), 즐겨찾기 1~5(Alt+숫자 가기, Alt+Shift+숫자 저장),
          캠퍼스 순시(명소 자동 순회), 비행(F7, PageUp/PageDown 고도), 벽 통과(F6), 이동 배율 1~10×
-   시간: 시각(앞으로만)·요일·다음 날, 게임 속도, 날씨(맑음·비·폭우), 학기 행사, 계절
-   시험: 공동 보스 미리보기(내 화면에만 소환·때리기), 경험치·돈·아이템·체력, 여행 수첩·도시전설 열기
-   사람: 가까운 NPC 정보·소환·찾아가기, 고양이 소환
-   보기: 정보 오버레이(F8: FPS·좌표·해발·건물), 스크린샷용 UI 숨기기(H로 복귀)
+   시간: 시각(앞으로만), 요일, 다음 날, 게임 속도, 날씨(맑음, 비, 폭우), 학기 행사, 계절
+   시험: 공동 보스 미리보기(내 화면에만 소환, 때리기), 경험치, 돈, 아이템, 체력, 여행 수첩, 도시전설 열기
+   사람: 가까운 NPC 정보, 소환, 찾아가기, 고양이 소환
+   보기: 정보 오버레이(F8: FPS, 좌표, 해발, 건물), 스크린샷용 UI 숨기기(H로 복귀)
    덤: 👑 이름표와 총장 전용 칭호, NPC들이 총장을 알아본다.
    API window.President = {on, teleport(x,z,label) (총장일 때만), open(tab), close, tp(name|[x,z]), auth(), patrol(), search(q), S} */
 (function(){
@@ -38,11 +38,11 @@ const MV=()=>window.Move;
 
 /* ───────── 역할 정의 (인증 뒤에만 등록) ───────── */
 const DEF={name:"총장",icon:"👑",color:"#c9a227",tag:"👑 총장",hidden:true,look:"admin",sidLabel:"임명번호",
-  pitch:"(디버그) 관악캠퍼스 총장으로 임명됐어요. 순간이동·비행·벽 통과·시간과 날씨 바꾸기 등 권능이 많은 테스트용 역할이에요. 권능은 내 화면 안에서만 작동합니다.",
-  ability:"총장 패널(F10·👑): 순간이동·비행·벽 통과·이동 배율, 시각·날씨·계절, 보스 미리보기, 보상 주기, NPC 소환, 정보 오버레이",
+  pitch:"(디버그) 관악캠퍼스 총장으로 임명됐어요. 순간이동, 비행, 벽 통과, 시간과 날씨 바꾸기 등 권능이 많은 테스트용 역할이에요. 권능은 내 화면 안에서만 작동합니다.",
+  ability:"총장 패널(F10, 👑): 순간이동, 비행, 벽 통과, 이동 배율, 시각, 날씨, 계절, 보스 미리보기, 보상 주기, NPC 소환, 정보 오버레이",
   goals:[["prTp","순간이동",10],["prPatrol","캠퍼스 순시 완주",1],["prGreet","총장을 알아본 사람",10],["prLm","순간이동으로 명소 들르기",8]],
   stats:{STA:6,INT:6,CHA:8,LUK:6},main:"CHA",ranks:["임명 첫해","순시 다니는","연임","명예","관악의 큰 어른"],
-  sched:[{h:9,m:0,b:"행정관",what:"집무·결재"},{h:12,m:0,b:"학생회관",what:"학식 점검"},{h:14,m:0,b:"",what:"캠퍼스 순시"},{h:17,m:0,b:"행정관",what:"회의"}],
+  sched:[{h:9,m:0,b:"행정관",what:"집무, 결재"},{h:12,m:0,b:"학생회관",what:"학식 점검"},{h:14,m:0,b:"",what:"캠퍼스 순시"},{h:17,m:0,b:"행정관",what:"회의"}],
   start(opt,g){G=g;if(!A)A=window.RPG&&window.RPG._;
     // 비밀번호 확인 전에는 총장이 될 수 없다: 학생으로 되돌리고 비밀번호 창
     if(!authedNow()){setTimeout(()=>{try{A.startRole("student");}catch(_){}auth(true);},0);return;}
@@ -50,9 +50,9 @@ const DEF={name:"총장",icon:"👑",color:"#c9a227",tag:"👑 총장",hidden:tr
     const b=g.ADMIN;if(b){const d=g.NODES[b.door]||[b.c[0],b.c[1]];const f=g.freeSpot(d[0],d[1],b.c[0],b.c[1]);P.x=f[0];P.z=f[1];}
     PS.on=true;setTimeout(()=>{title("관악의 총장");showCrown();toast("👑 총장 패널: F10 또는 👑 버튼");},200);},
   goalVal(k){return k==="prTp"?PS.cnt.tp:k==="prPatrol"?PS.cnt.patrol:k==="prGreet"?PS.cnt.greet:k==="prLm"?PS.cnt.lm:null;},
-  tip(){return "F10 총장 패널 · F9 되돌리기 · F7 비행 · F6 벽 통과 · F8 정보 · 큰 지도(M)에서 '순간이동'";},
+  tip(){return "F10 총장 패널, F9 되돌리기, F7 비행, F6 벽 통과, F8 정보, 큰 지도(M)에서 '순간이동'";},
   statRows(){return [["순간이동",PS.cnt.tp+"회"],["알아본 사람",PS.cnt.greet+"명"]];},
-  intro(){return `<p>총장실은 행정관(60동)에 있어요. F10이나 👑 버튼으로 총장 패널을 열면 순간이동·비행·시간·날씨를 마음대로 바꿀 수 있어요. 모든 권능은 내 화면 안에서만 작동하고, 다른 사람에게는 평소처럼 보여요.</p>`;},
+  intro(){return `<p>총장실은 행정관(60동)에 있어요. F10이나 👑 버튼으로 총장 패널을 열면 순간이동, 비행, 시간, 날씨를 마음대로 바꿀 수 있어요. 모든 권능은 내 화면 안에서만 작동하고, 다른 사람에게는 평소처럼 보여요.</p>`;},
   weekStory(){return `총장은 이번 주 ${PS.cnt.tp}번 순간이동하고 ${PS.cnt.greet}명에게 인사를 받았다. 캠퍼스는 오늘도 무사하다.`;}};
 const authedNow=()=>{if(PS.authed)return true;try{return !!(window.__net&&__net.presidentOk&&__net.presidentOk());}catch(_){return false;}};
 function register(){if(window.RPGRoles&&RPGRoles.get&&RPGRoles.get("president"))return;
@@ -80,16 +80,16 @@ async function auth(fromGate){if(!G||!A){G=window.__g;A=window.RPG&&window.RPG._
   G.act("확인",go,true);G.act("역할 고르기로",()=>{try{A.rolePicker();}catch(_){G.closeCard();}});setTimeout(()=>inp.focus(),50);}
 // 역할 고르기 카드에 총장 버튼 붙이기 (디버그일 때만)
 function pickerWatch(){const cb=$("cbody");if(!cb)return;const fix=()=>{const grid=$("roleGrid");if(!grid)return;const ex=grid.querySelector('[data-role="president"]');
-    if(ex){if(!ex.__pr){ex.__pr=1;ex.onclick=()=>auth();ex.innerHTML=`<b>👑 총장 (디버그)</b><br><small>순간이동·비행·시간과 날씨 바꾸기 등 테스트용 권능. 비밀번호가 필요해요.</small>`;}return;}
+    if(ex){if(!ex.__pr){ex.__pr=1;ex.onclick=()=>auth();ex.innerHTML=`<b>👑 총장 (디버그)</b><br><small>순간이동, 비행, 시간과 날씨 바꾸기 등 테스트용 권능. 비밀번호가 필요해요.</small>`;}return;}
     if(!debugOn())return;
-    const b=document.createElement("button");b.type="button";b.dataset.role="president";b.innerHTML=`<b>👑 총장 (디버그)</b><br><small>순간이동·비행·시간과 날씨 바꾸기 등 테스트용 권능. 비밀번호가 필요해요.</small>`;b.onclick=auth;grid.appendChild(b);};
+    const b=document.createElement("button");b.type="button";b.dataset.role="president";b.innerHTML=`<b>👑 총장 (디버그)</b><br><small>순간이동, 비행, 시간과 날씨 바꾸기 등 테스트용 권능. 비밀번호가 필요해요.</small>`;b.onclick=auth;grid.appendChild(b);};
   new MutationObserver(fix).observe(cb,{childList:true,subtree:true});fix();}
 
-/* ───────── 장소 찾기 · 순간이동 ───────── */
+/* ───────── 장소 찾기, 순간이동 ───────── */
 const cen=p=>{let x=0,z=0;for(const q of p){x+=q[0];z+=q[1];}return [x/p.length,z/p.length];};
 const door=b=>{const n=b.door!=null&&G.NODES[b.door];return n?[n[0],n[1]]:[b.c[0],b.c[1]];};
-function lmList(){const T=window.Tour;if(!T||!T.LM||!T.POS)return [];return T.LM.filter(l=>T.POS[l.id]).map(l=>({label:l.name,sub:"명소 · "+(l.cat||""),x:T.POS[l.id].c[0],z:T.POS[l.id].c[1],id:l.id,done:!!(T.S&&T.S.stamps&&T.S.stamps[l.id])}));}
-function legendList(){const Lg=window.Legends;if(!Lg||!Lg.L||!Lg.place)return [];const out=[];for(const l of Lg.L.legends||[]){const st=(l.steps||[])[0];if(!st||!st.at)continue;let p=null;try{p=Lg.place(st.at);}catch(_){}if(p&&p.c)out.push({label:(l.emoji||"👻")+" "+l.name,sub:"전설 · "+(p.label||""),x:p.c[0],z:p.c[1]});}return out;}
+function lmList(){const T=window.Tour;if(!T||!T.LM||!T.POS)return [];return T.LM.filter(l=>T.POS[l.id]).map(l=>({label:l.name,sub:"명소, "+(l.cat||""),x:T.POS[l.id].c[0],z:T.POS[l.id].c[1],id:l.id,done:!!(T.S&&T.S.stamps&&T.S.stamps[l.id])}));}
+function legendList(){const Lg=window.Legends;if(!Lg||!Lg.L||!Lg.place)return [];const out=[];for(const l of Lg.L.legends||[]){const st=(l.steps||[])[0];if(!st||!st.at)continue;let p=null;try{p=Lg.place(st.at);}catch(_){}if(p&&p.c)out.push({label:(l.emoji||"👻")+" "+l.name,sub:"전설, "+(p.label||""),x:p.c[0],z:p.c[1]});}return out;}
 function keyPlaces(){const out=[];const add=(label,c)=>{if(c)out.push({label,x:c[0],z:c[1]});};
   add("정문",G.GATE);if(G.LIB)add("중앙도서관",door(G.LIB));if(G.SU)add("학생회관",door(G.SU));if(G.ADMIN)add("행정관(총장실)",door(G.ADMIN));
   if(G.JAHA)add("자하연",cen(G.JAHA.p));if(G.BUDLE)add("버들골",cen(G.BUDLE.p));const m=G.poiBy&&G.poiBy(/^관악산$/);if(m)add("관악산",m.c);
@@ -111,10 +111,10 @@ function onTp(x,z){if(!PS.on)return;PS.cnt.tp++;if(PS.cnt.tp===30)title("순간�
 function patrol(){if(PS.patrol){clearInterval(PS.patrol.t);PS.patrol=null;toast("순시를 멈췄어요");render();return;}
   const L=lmList();const stops=L.length?L:keyPlaces();if(!stops.length)return;let i=0;
   const step=()=>{if(!PS.patrol)return;if(i>=stops.length){clearInterval(PS.patrol.t);PS.patrol=null;PS.cnt.patrol++;title("순시의 달인");xp(80,"캠퍼스 순시");toast("🧭 캠퍼스 순시 완료! 명소 "+stops.length+"곳");render();return;}
-    const s=stops[i++];tp(s.x,s.z,`순시 ${i}/${stops.length} · ${s.label}`);PS.patrol.i=i;if(isOpen())render();};
+    const s=stops[i++];tp(s.x,s.z,`순시 ${i}/${stops.length}, ${s.label}`);PS.patrol.i=i;if(isOpen())render();};
   PS.patrol={t:setInterval(step,3500),i:0,n:stops.length};step();render();}
 
-/* ───────── 시간 · 날씨 · 계절 ───────── */
+/* ───────── 시간, 날씨, 계절 ───────── */
 let skipping=false;
 async function skipTo(target){if(skipping)return;const m=target-G.t;if(m<=0.1){toast("시간은 앞으로만 갈 수 있어요");return;}skipping=true;toast("⏩ 시간을 넘기는 중… ("+Math.round(m)+"분)");
   try{while(G.t<target-0.01){G.skipMinutes(Math.min(240,target-G.t));await new Promise(r=>requestAnimationFrame(r));}}catch(e){console.warn(e);}skipping=false;G.markSide&&G.markSide();toast("🕰️ "+G.dateOf(G.dayIdx())+" "+fmt(G.t));render();}
@@ -134,7 +134,7 @@ function setSeason(s){try{if(window.Tour&&Tour.setSeason)Tour.setSeason(s);else 
 const BP={g:null,hp:0,max:400,kind:null};
 function bossSpawn(kind){const GB=window.GwanakBoss;if(!GB){toast("보스 모델(boss-fx.js)이 아직 없어요");return;}bossClear();const P=G.P;const [fx,fz]=(()=>{const v=new THREE.Vector3();G.camera.getWorldDirection(v);const L=Math.hypot(v.x,v.z)||1;return [v.x/L,v.z/L];})();
   const x=P.x+fx*16,z=P.z+fz*16;const g=GB.make(kind,GB.names&&GB.names[kind]);g.position.set(x,G.hAt(x,z),z);g.rotation.y=Math.atan2(P.x-x,P.z-z);
-  const lab=G.makeLabel("👑 미리보기 · "+((GB.names&&GB.names[kind])||kind),"내 화면에만 · 패널에서 때리기");lab.position.y=(g.userData.labelY||9)+0.8;g.add(lab);G.scene.add(g);
+  const lab=G.makeLabel("👑 미리보기, "+((GB.names&&GB.names[kind])||kind),"내 화면에만, 패널에서 때리기");lab.position.y=(g.userData.labelY||9)+0.8;g.add(lab);G.scene.add(g);
   BP.g=g;BP.kind=kind;BP.hp=BP.max;render();}
 function bossHit(d,crit){const GB=window.GwanakBoss;if(!BP.g||!GB||BP.hp<=0)return;BP.hp=Math.max(0,BP.hp-d);try{GB.hit(BP.g,d,{crit});}catch(_){}
   if(BP.hp<=0){const g=BP.g;toast("💥 미리보기 보스 격파");try{GB.down(g).then(()=>{try{GB.dispose(g);}catch(_){}if(BP.g===g)BP.g=null;render();});}catch(_){bossClear();}}render();}
@@ -152,7 +152,7 @@ function summon(n){const P=G.P;if(!n)return;if(n.loc){try{G.npcLeave(n);}catch(_
   try{G.say(n,pk(["총장님, 부르셨어요?","네, 총장님!","제가 무슨 잘못을…?","순시 중이세요?"]));}catch(_){}}
 function npcInfo(n){const AR=(G.ARCH&&G.ARCH[n.arch])||{};let mind=null;try{mind=window.Mind&&Mind.mindOf?Mind.mindOf(n):null;}catch(_){}
   const h=G.hourOf();const now=(n.sched||[]).filter(s=>h>=s.h0&&h<s.h1).map(s=>(s.b&&s.b.label)||s.b).filter(Boolean);
-  const rows=[["역할",AR.label||n.arch],["지금",n.loc?(n.loc.label||"실내"):"밖 · "+Math.round(Math.hypot(n.x-G.P.x,n.z-G.P.z))+"m"],["일정",now.join(", ")||"-"],["친밀도",n.rel||0],["소문",n.rum?n.rum.size:0]];
+  const rows=[["역할",AR.label||n.arch],["지금",n.loc?(n.loc.label||"실내"):"밖, "+Math.round(Math.hypot(n.x-G.P.x,n.z-G.P.z))+"m"],["일정",now.join(", ")||"-"],["친밀도",n.rel||0],["소문",n.rum?n.rum.size:0]];
   if(mind)for(const k of ["mood","stress","style","talksToday"])if(mind[k]!=null)rows.push([{mood:"기분",stress:"스트레스",style:"말투",talksToday:"오늘 대화"}[k],typeof mind[k]==="number"?Math.round(mind[k]):mind[k]]);
   G.cardOpen("👑 인사 기록부",n.name,`<dl class="bfacts">${rows.map(([a,b])=>`<dt>${E(a)}</dt><dd>${E(b)}</dd>`).join("")}</dl>`);
   G.act("내 앞으로 부르기",()=>{summon(n);G.closeCard();},true);G.act("찾아가기",()=>{const c=n.loc&&n.loc.c?door(n.loc):[n.x,n.z];tp(c[0],c[1],n.name);G.closeCard();});G.act("닫기",G.closeCard);}
@@ -182,14 +182,14 @@ function open(tab){if(!PS.on){if(debugOn())auth();else toast("총장만 쓸 수 
     ["keydown","keyup","keypress"].forEach(t=>el.addEventListener(t,e=>{if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT"){if(e.key==="Escape"&&t==="keydown"){e.target.blur();}e.stopPropagation();}}));}
   el.hidden=false;document.body.classList.add("pr-open");render();try{window.__audio&&__audio.play("open");}catch(_){}}
 function close(){const el=$("pr-panel");if(el)el.hidden=true;document.body.classList.remove("pr-open");}
-const TABS=[["tp","이동"],["time","시간·날씨"],["test","시험"],["npc","사람"],["view","보기"]];
+const TABS=[["tp","이동"],["time","시간, 날씨"],["test","시험"],["npc","사람"],["view","보기"]];
 const btn=(id,label,cls)=>`<button type="button" data-a="${id}" class="${cls||""}">${label}</button>`;
 let lastQ="";
 function render(){const el=$("pr-panel");if(!el||el.hidden)return;const M=MV(),F=M?M.free:{},P=G.P;let h=`<div class="tabs">${TABS.map(([k,l])=>`<button type="button" data-tab="${k}" class="${PS.tab===k?"on":""}">${l}</button>`).join("")}<span style="flex:1"></span><button type="button" data-a="close" aria-label="닫기">✕</button></div>`;
   if(PS.tab==="tp"){h+=`<div class="hd"><b>👑 순간이동</b>${btn("map","🗺️ 지도에서")}${btn("back","↩ 되돌리기")}</div>
     <input type="search" id="pr-q" placeholder="장소 검색 (동 번호, 건물, 명소, 장소 이름)" value="${E(lastQ)}" autocomplete="off"><div class="res" id="pr-res"></div>
     <div class="row" style="margin-top:6px">${btn("patrol",PS.patrol?`⏹ 순시 멈추기 (${PS.patrol.i}/${PS.patrol.n})`:"🧭 캠퍼스 순시 (명소 자동 순회)",PS.patrol?"on":"")}</div>
-    <h3>즐겨찾기</h3>${S.fav.map((f,i)=>`<div class="fav"><b>${i+1}</b><span>${f?E(f.label):'<span class="note">비어 있음</span>'}</span>${f?btn("favgo:"+i,"가기"):""}${btn("favset:"+i,"여기 저장")}</div>`).join("")}<p class="note">Alt+숫자 가기 · Alt+Shift+숫자 저장</p>
+    <h3>즐겨찾기</h3>${S.fav.map((f,i)=>`<div class="fav"><b>${i+1}</b><span>${f?E(f.label):'<span class="note">비어 있음</span>'}</span>${f?btn("favgo:"+i,"가기"):""}${btn("favset:"+i,"여기 저장")}</div>`).join("")}<p class="note">Alt+숫자 가기, Alt+Shift+숫자 저장</p>
     <h3>주요 장소</h3><div class="chips">${keyPlaces().map((k,i)=>btn("kp:"+i,E(k.label))).join("")}</div>
     <h3>명소 (여행 수첩)</h3><div class="chips">${lmList().map((k,i)=>btn("lm:"+i,(k.done?"✓ ":"")+E(k.label),k.done?"done":"")).join("")||'<span class="note">여행 모듈이 없어요</span>'}</div>
     <h3>전설의 장소</h3><div class="chips">${legendList().slice(0,40).map((k,i)=>btn("lg:"+i,E(k.label))).join("")||'<span class="note">전설 팩을 불러오는 중이거나 없어요</span>'}</div>
@@ -209,14 +209,14 @@ function render(){const el=$("pr-panel");if(!el||el.hidden)return;const M=MV(),F
       ${BP.g?`<div class="row" style="margin-top:4px"><span>체력 ${BP.hp}/${BP.max}</span>${btn("bhit","👊 때리기 F")}${btn("bcrit","💥 치명타")}${btn("bkill","☠️ 쓰러뜨리기")}${btn("bclear","치우기")}</div>`:""}`:'<p class="note">boss-fx.js가 아직 없어요</p>'}
     <h3>🎁 주기</h3><div class="chips">${btn("g:xp100","경험치 +100")}${btn("g:xp1000","경험치 +1000")}${btn("g:m1","관악페이 +1만")}${btn("g:m10","+10만")}${btn("g:st","체력 가득")}</div>
     ${items().length?`<div class="row" style="margin-top:4px"><select id="pr-item">${items().map(([k,n])=>`<option value="${E(k)}">${E(n)}</option>`).join("")}</select>${btn("g:item","아이템 주기")}</div>`:""}
-    <h3>📚 보기</h3><div class="chips">${window.Tour?btn("tour","🧭 여행 수첩·모든 명소"):""}${window.Legends?btn("legends","👻 도시전설 전체"):""}${window.GameMenu?btn("menu","📋 게임 메뉴"):""}</div>`;}
-  else if(PS.tab==="npc"){h+=`<h3>👥 가까운 사람</h3>${nearNpcs(10).map(({m,d},i)=>`<div class="npc"><span>${E(m.name)} <small class="note">${E(((G.ARCH&&G.ARCH[m.arch])||{}).label||m.arch)} · ${d>8e9?"?":Math.round(d)+"m"}${m.loc?" · 실내":""}</small></span>${btn("ni:"+i,"정보")}${btn("ns:"+i,"부르기")}${btn("ng:"+i,"가기")}</div>`).join("")}
+    <h3>📚 보기</h3><div class="chips">${window.Tour?btn("tour","🧭 여행 수첩, 모든 명소"):""}${window.Legends?btn("legends","👻 도시전설 전체"):""}${window.GameMenu?btn("menu","📋 게임 메뉴"):""}</div>`;}
+  else if(PS.tab==="npc"){h+=`<h3>👥 가까운 사람</h3>${nearNpcs(10).map(({m,d},i)=>`<div class="npc"><span>${E(m.name)} <small class="note">${E(((G.ARCH&&G.ARCH[m.arch])||{}).label||m.arch)}, ${d>8e9?"?":Math.round(d)+"m"}${m.loc?", 실내":""}</small></span>${btn("ni:"+i,"정보")}${btn("ns:"+i,"부르기")}${btn("ng:"+i,"가기")}</div>`).join("")}
     <div class="chips" style="margin-top:6px">${btn("nrand","🎲 아무나 부르기")}${btn("ncat","🐈 고양이 부르기")}${btn("nrefresh","새로 고침")}</div>`;}
   else if(PS.tab==="view"){const N=window.__net;
     h+=`<h3>🔎 보기</h3><div class="chips">${btn("ov",S.ov?"📊 정보 오버레이 켬 (F8)":"📊 정보 오버레이 (F8)",S.ov?"on":"")}${btn("clean","📸 스크린샷 모드 (UI 숨김, H로 복귀)")}</div>
-    <h3>🛡️ 권한</h3><p class="note">서버 총장 권한: ${N&&N.presidentOk&&N.presidentOk()?"확인됨 ✅":"이 화면에서만"} · 권능은 내 화면 안에서만 작동해요. 공동 보스 피해는 보통 사람과 같아요.</p>
-    <h3>⌨️ 단축키</h3><p class="note">F10 패널 · F9 되돌리기 · F8 정보 · F7 비행 · F6 벽 통과 · PageUp/PageDown 고도 · Alt+1~5 즐겨찾기 · B 탈것 · R 자동 달리기 · CapsLock 달리기 고정</p>
-    <h3>📈 이번 주</h3><p class="note">순간이동 ${PS.cnt.tp}회 · 순시 ${PS.cnt.patrol}회 · 알아본 사람 ${PS.cnt.greet}명 · 들른 명소 ${PS.cnt.lm}곳</p>`;}
+    <h3>🛡️ 권한</h3><p class="note">서버 총장 권한: ${N&&N.presidentOk&&N.presidentOk()?"확인됨 ✅":"이 화면에서만"}, 권능은 내 화면 안에서만 작동해요. 공동 보스 피해는 보통 사람과 같아요.</p>
+    <h3>⌨️ 단축키</h3><p class="note">F10 패널, F9 되돌리기, F8 정보, F7 비행, F6 벽 통과, PageUp/PageDown 고도, Alt+1~5 즐겨찾기, B 탈것, R 자동 달리기, CapsLock 달리기 고정</p>
+    <h3>📈 이번 주</h3><p class="note">순간이동 ${PS.cnt.tp}회, 순시 ${PS.cnt.patrol}회, 알아본 사람 ${PS.cnt.greet}명, 들른 명소 ${PS.cnt.lm}곳</p>`;}
   el.innerHTML=h;
   el.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{PS.tab=b.dataset.tab;render();});
   el.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>act(b.dataset.a));
@@ -261,7 +261,7 @@ addEventListener("keydown",e=>{if(!G||!PS.on)return;const t=e.target;if(t&&/INPU
   else if(e.altKey&&/^Digit[1-5]$/.test(e.code)){e.preventDefault();const i=+e.code.slice(5)-1;if(e.shiftKey)favSet(i);else act("favgo:"+i);}
   else if((e.key==="f"||e.key==="F")&&BP.g&&!e.repeat){const p=BP.g.position;if(Math.hypot(p.x-G.P.x,p.z-G.P.z)<40)bossHit(15+Math.round(Math.random()*15),Math.random()<0.15);}});
 
-/* 큰 지도: 건물·빈 곳·이벤트 고른 패널에 '✨ 순간이동' 붙이기 ('여기로 걷기' 버튼을 가로채서 그 자리로) */
+/* 큰 지도: 건물, 빈 곳, 이벤트 고른 패널에 '✨ 순간이동' 붙이기 ('여기로 걷기' 버튼을 가로채서 그 자리로) */
 function mapWatch(){const add=()=>{const pk2=$("ui-pick");if(!pk2||!PS.on)return;const go=pk2.querySelector("#ui-go");const acts=go&&go.parentNode;if(!acts||acts.querySelector("#pr-tp"))return;
     const b=document.createElement("button");b.type="button";b.id="pr-tp";b.textContent="✨ 순간이동";b.style.cssText="border-color:#c9a227";
     b.onclick=()=>{const M=MV();if(!M)return;M.interceptNextWalk((x,z,bb)=>{tp(x,z,bb&&bb.label||"지도에서 고른 곳",bb||null);});go.click();try{__ui.closeMap();}catch(_){}};acts.insertBefore(b,go);};

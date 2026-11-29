@@ -8185,6 +8185,7 @@ I18N.add({
 I18N.add({
 "다가가거나 눌러서 겨뤄 보자. 차례대로 기술을 고르고, 기세를 꺾은 뒤 📸로 도감에 싣자.":"Walk up to it or tap it to start a bout. Pick moves turn by turn, break its momentum, then log it in the dex with 📸.",
 "관악 몬스터 겨루기":"Gwanak monster bout",
+"관악 몬스터 겨루기 승리":"Gwanak monster bout won",
 "기세":"Momentum",
 "✨ 반짝반짝 빛난다!":"✨ It's sparkling!",
 "{s} 길을 막아섰다!":"{s} blocks your path!",

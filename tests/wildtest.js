@@ -41,11 +41,11 @@ await p.waitForTimeout(1500);
 const cat=await p.evaluate(async()=>{const W=__wild;W.fast=true;const idle=async()=>{await new Promise(r=>setTimeout(r,20));for(let i=0;i<300&&W.B&&W.B.busy;i++)await new Promise(r=>setTimeout(r,10));};for(let i=0;i<40;i++)W.frame(0.05);const P=__g.P;const m=W.spawn('cat',{shiny:false,at:[P.x+4,P.z]});W.battle(m);await idle();
   const labels=W.menu.slice();const my0=W.me.php;W.act(0);await idle();const hurt=my0-W.me.php;const f0=W.S.flee;W.act(3);await idle();const r={labels,hurt,fl:W.S.flee-f0,res:m.result,done:W.B?W.B.done:'closed'};W.close();W.fast=false;for(let i=0;i<40;i++)W.frame(0.05);return r;});
 ok('고양이: 겨루기 기술 없음, 공격 안 함, 물러나기',!cat.labels.some(t=>/기술|반박|질문|밥약|휴강|벼락/.test(t))&&cat.hurt===0&&cat.fl===1&&cat.res==='flee'&&/flee|closed/.test(cat.done),cat);
-const keyb=await p.evaluate(()=>{const P=__g.P;__wild.fast=true;const m=__wild.spawn('team',{shiny:false,at:[P.x+9,P.z]});return !!m;});
+await quiet();const keyb=await p.evaluate(()=>{const P=__g.P,W=__wild;W.fast=true;const q=W.force('m_fan',{shiny:false});const qok=!!q&&!!W.S.seen.m_fan&&W.battle(q)&&W.B.m===q;W.close();W.clear();const m=W.spawn('team',{shiny:false,at:[P.x+9,P.z]});return qok&&!!m;});
 await p.keyboard.press('e');await p.waitForFunction(()=>__wild.B&&!__wild.B.busy,null,{timeout:8000}).catch(()=>{});await p.keyboard.press('Escape');await p.waitForTimeout(200);
 const kb=await p.evaluate(()=>({done:__wild.B&&__wild.B.done}));await p.keyboard.press('Space');await p.waitForTimeout(200);
 const kb2=await p.evaluate(()=>{const r={B:!!__wild.B};__wild.fast=false;return r;});
-ok('E로 겨루기, Esc로 도망, Space로 원래 화면',keyb&&kb.done==='flee'&&!kb2.B,{kb,kb2});
+ok('퀘스트 몬스터(m_fan) 불러내기와 만남 기록, E로 겨루기, Esc로 도망, Space로 원래 화면',keyb&&kb.done==='flee'&&!kb2.B,{kb,kb2});
 await p.evaluate(()=>__wild.openDex());await p.waitForTimeout(500);await p.screenshot({path:OUT+'/wild-dex.png'});
 const dx=await p.evaluate(()=>document.getElementById('wl-dex').innerText);ok('도감에 등록 표시',/방치된 킥보드/.test(dx)&&/등록 완료/.test(dx),dx.slice(0,200));
 // 도감 분류, 괴물 12종, 오늘의 몬스터, 크기 기록
@@ -64,7 +64,7 @@ ok('도감: 분류 탭 여섯, 구역 다섯, 오늘의 몬스터, 괴물 탭을
 // 서식지: 모든 상대가 캠퍼스 어딘가, 어느 때인가에는 나올 수 있어야 한다. 소문, 기척, 등록 난이도
 const hab=await p.evaluate(()=>{const W=__wild,P=__g.P,x0=P.x,z0=P.z,o={};const D=__g.D;const pts=[];for(const b of D.b)if(b.c)pts.push([b.c[0]+18,b.c[1]+18]);for(const q of D.poi)if(q.c)pts.push(q.c);for(const a of D.a)if(a.p&&a.p[0])pts.push(a.p[0]);
   for(const k of ['자운암','자하연','버들골','정문'])try{}catch(e){}
-  const left=new Set(W.WILD.map(w=>w.id));const cs=[];for(const h of [2,5.5,7,8.8,12,14,17.5,19,21,23.5])for(const mo of [1,4,5,6,7,10,11,12])for(const rain of [false,true])cs.push({h,wd:h===2?0:2,mo,rain,role:'student'});cs.push({h:6,wd:0,mo:7,rain:false,role:'hiker'});
+  const left=new Set(W.WILD.filter(w=>!w.quest).map(w=>w.id));const cs=[];for(const h of [2,5.5,7,8.8,12,14,17.5,19,21,23.5])for(const mo of [1,4,5,6,7,10,11,12])for(const rain of [false,true])cs.push({h,wd:h===2?0:2,mo,rain,role:'student'});cs.push({h:6,wd:0,mo:7,rain:false,role:'hiker'});
   const cnt=[];for(let i=0;i<pts.length&&left.size;i+=1){P.x=pts[i][0];P.z=pts[i][1];for(const w of W.WILD){if(!left.has(w.id))continue;for(const c of cs){let ok=false;try{ok=!!w.when(c);}catch(e){}if(ok){left.delete(w.id);break;}}}}
   // 자운암처럼 건물 자료 밖에 있는 곳
   for(const xy of [[278,1452]]){P.x=xy[0];P.z=xy[1];for(const w of W.WILD){if(!left.has(w.id))continue;for(const c of cs){let ok=false;try{ok=!!w.when(c);}catch(e){}if(ok){left.delete(w.id);break;}}}}

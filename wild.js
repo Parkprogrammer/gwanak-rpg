@@ -752,7 +752,7 @@ const wait=ms=>new Promise(r=>{if(fast||!ms)return r();const t=setTimeout(()=>{a
 const live=b=>!!b&&BT===b&&!b.done;
 function txt(html){if(BT)BT.log=html;if(el){const t=el.querySelector(".wt-txt");if(t)t.innerHTML=html;}}
 async function say(html,ms){const b=BT;if(!live(b))throw ABORT;txt(html);await wait(ms||1100);if(!live(b))throw ABORT;}
-const run=f=>(...a)=>{Promise.resolve().then(()=>f(...a)).catch(e=>{if(e!==ABORT)console.warn("[wild]",e);});};
+const run=f=>(...a)=>{Promise.resolve().then(()=>{if(BT)return f(...a);}).catch(e=>{if(e!==ABORT)console.warn("[wild]",e);});};
 const cam=name=>{if(BT)BT.cam.shot=name;};
 function menu(items,back,force){const b=BT;if(!b||(b.done&&!force)||!el)return;const box=el.querySelector(".wt-menu");box.classList.remove("wait");box.innerHTML="";b.keys=[];
   items.forEach((it,i)=>{const bt=document.createElement("button");bt.type="button";if(it[4])bt.className=it[4];bt.innerHTML=`<kbd>${i+1}</kbd>${E(it[0])}${it[2]?`<small>${E(it[2])}</small>`:""}`;if(it[3])bt.disabled=true;

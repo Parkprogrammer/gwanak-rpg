@@ -5,7 +5,7 @@
    - alert/confirm/prompt, 문서 제목
    사전 찾는 순서: 통째로 → 숫자를 {#}로 바꾼 틀 → ", ", " | ", " / ", 줄바꿈으로 나눈 조각별. 사전에 없으면 한국어 그대로 둔다.
    언어는 ?lang=en|ko 또는 localStorage 'gwanak-lang'. 바꾸면 새로고침한다(모듈들이 처음에 글자를 만들어 두기 때문).
-   외부 API: window.I18N = {lang, set(l), t(s)} */
+   외부 API: window.I18N = {lang, set(l), t(s), L(ko,en), data(obj), add(dict), pairsOf(obj)} (아래 「콘텐츠를 만들 때」 참고) */
 (function(){
 "use strict";
 var KEY="gwanak-lang";
@@ -32,9 +32,41 @@ function addToggle(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",addToggle);else addToggle();
 
+/* 콘텐츠를 만들 때 영어를 같이 적는 방법 (사전과 따로 동기화할 필요 없음, CLAUDE.md 「영어판」)
+   1) 코드 안 문구: I18N.L("한국어","English")
+      한국어를 그대로 돌려준다(저장, 비교, id로 써도 안전). 영어판이면 이 짝을 사전에 넣어 화면에서 English로 바뀐다.
+   2) 데이터(legends/*.json, campus-life.json, 몬스터, 아이템, 가게, 안내판 객체): 항목에 en 을 같이 둔다.
+        {"n":"데자와 한 캔","d":"밀크티...","en":{"n":"Can of Dejawa","d":"Milk tea..."}}
+        배열 필드는 같은 순서로: {"lines":["가","나"],"en":{"lines":["A","B"]}}
+        항목이 한 문구뿐이면 en 을 글자로: {"n":"제1공학관","en":"Engineering Bldg 1"}
+      불러온 쪽에서 I18N.data(obj)를 한 번 부르면 안쪽 어디에 있든 en 짝을 모두 사전에 넣는다(영어판일 때만, 한국어판은 아무것도 안 함).
+   3) 묶음 사전: I18N.add({"한국어":"English", "{s}에게 말 걸기":"Talk to {s}"}) (i18n-en-2.js 처럼 따로 파일)
+   검사: node tests/i18ncheck.js (영어 없는 새 한글 문구가 있으면 실패하고 목록을 보여 준다) */
+var H0=/[가-힣]/;
+var SLOTW=/\{(?![#s]\})[A-Za-z_][\w]*\}/g; // {name} {place} 같은 이름 자리는 {s}로
+var PEND={};
+I18N.add=function(o){if(!o)return;for(var k in o){var v=o[k];if(typeof k!=="string"||typeof v!=="string"||!v||!H0.test(k))continue;PEND[k.trim().replace(SLOTW,"{s}")]=v.trim().replace(SLOTW,"{s}");}};
+I18N.L=function(ko,en){if(lang==="en"&&typeof ko==="string"&&typeof en==="string"){var o={};o[ko]=en;I18N.add(o);}return ko;};
+function pairs(ko,en,out){
+  if(typeof ko==="string"&&typeof en==="string"){out[ko]=en;return;}
+  if(Array.isArray(ko)&&Array.isArray(en)){for(var i=0;i<ko.length&&i<en.length;i++)pairs(ko[i],en[i],out);return;}
+  if(ko&&en&&typeof ko==="object"&&typeof en==="object")for(var k in en)pairs(ko[k],en[k],out);
+}
+function collect(o,out,depth){
+  if(!o||typeof o!=="object"||depth>12)return;
+  if(Array.isArray(o)){for(var i=0;i<o.length;i++)collect(o[i],out,depth+1);return;}
+  var en=o.en;
+  if(typeof en==="string"){var main=typeof o.n==="string"?o.n:typeof o.name==="string"?o.name:null;if(main)out[main]=en;}
+  else if(en&&typeof en==="object"&&!Array.isArray(en))pairs(o,en,out);
+  for(var k in o)if(k!=="en")collect(o[k],out,depth+1);
+}
+I18N.pairsOf=function(o){var out={};collect(o,out,0);return out;};
+I18N.data=function(o){if(lang==="en")I18N.add(I18N.pairsOf(o));return o;};
+
 if(lang!=="en")return;
-/* 영어 사전은 이 다음에 바로 읽는다. 사전 파일 끝에서 I18N._install()을 부른다 */
-document.write('<script src="i18n-en.js"><\/script>');
+/* 영어 사전은 이 다음에 바로 읽는다. 사전 파일 끝에서 I18N._install()을 부른다.
+   i18n-en.js 는 tools/i18n/build.js 생성물(다른 작업이 계속 늘린다), 손으로 쓴 큰 묶음은 i18n-en-2.js (I18N.add) */
+document.write('<script src="i18n-en.js"><\/script><script src="i18n-en-2.js"><\/script>');
 
 var H=/[가-힣]/;
 var NUM=/\d+(?:[.,]\d+)*/g;
@@ -115,8 +147,12 @@ function walkAll(root){
   while((n=w.nextNode())){if(n.nodeType===3)doText(n);else doAttrs(n);}
 }
 
+var installed=false;
+function flush(){var any=false,pat0=false;for(var k in PEND){D[k]=PEND[k];any=true;if(k.indexOf("{s}")>=0)pat0=true;}PEND={};if(any){cache.clear();if(pat0)compile();}}
 I18N._install=function(){
-  D=window.I18N_EN||{};compile();
+  if(installed){flush();return;}installed=true;
+  D=window.I18N_EN||{};for(var pk in PEND)D[pk]=PEND[pk];PEND={};compile();
+  var add0=I18N.add;I18N.add=function(o){add0(o);flush();};
   /* ?i18ndebug=1: 못 바꾼 글자를 I18N.misses에 모은다 */
   if(qs.get("i18ndebug")){I18N.misses=new Map();var tr0=tr;tr=function(s){var r=tr0(s);if(r===s&&typeof s==="string"&&H.test(s)){var k=s.trim();I18N.misses.set(k,(I18N.misses.get(k)||0)+1);}return r;};I18N.t=tr;}
   /* 캔버스 글자 */

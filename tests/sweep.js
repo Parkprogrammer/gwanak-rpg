@@ -50,6 +50,8 @@ function staticChecks(){
   // 7) 병합 충돌 표시가 남아 있지 않은가
   const conf=[];for(const f of [...walk(ROOT,['.js','.html','.md','.css']).filter(f=>!/three\.min|gltf-loader|[\\/]vendor[\\/]/.test(f))]){if(/^(<{7} |>{7} |={7}$)/m.test(fs.readFileSync(f,'utf8')))conf.push(rel(f));}
   sOk('병합 충돌 표시 없음',!conf.length,conf.slice(0,8).join(', '));
+  // 8) 영어판: 영어 없는 새 문구가 없는가 (tests/i18ncheck.js)
+  {const r=cp.spawnSync(process.execPath,[path.join(__dirname,'i18ncheck.js')],{encoding:'utf8'});const tail=(r.stdout||'').trim().split('\n').filter(l=>/영어 없는|^\S+:\S+\s/.test(l));sOk('영어판 새 문구 누락 없음 (i18ncheck)',r.status===0,tail.slice(0,6).join(' | '));}
 }
 
 /* ───────── 2. 브라우저 테스트 ───────── */

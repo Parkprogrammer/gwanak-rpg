@@ -388,7 +388,7 @@ const Field=window.Field={get S(){return S;},get me(){return me;},get M(){return
   url3d,
   state:()=>({n:nGot(),m:S.m,flowers:S.flowers,lights:S.lights,grow:S.grow.slice(),bloomed:Object.keys(S.bloomed).length,cells:Object.keys(S.cells).length,cellTotal,status:$("statusT").textContent,next:$("nName").textContent,sub:$("nSub").textContent,card:$("veil").hidden?null:$("card").textContent,tracking,sim})};
 load();
-Field.ready=Promise.all([fetch("field-map.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}),fetch("field-lore.json").then(r=>r.ok?r.json():null).catch(()=>null)]).then(async([j,lo])=>{M=j;if(lo&&lo.v===1)LORE=lo;prep();resize();fitAll();ui();
+Field.ready=Promise.all([fetch("field-map.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}),fetch("field-lore.json").then(r=>r.ok?r.json():null).catch(()=>null)]).then(async([j,lo])=>{M=j;if(lo&&lo.v===1)LORE=lo;if(window.I18N&&I18N.data&&lo)I18N.data(lo);prep();resize();fitAll();ui();
   if(Q.get("sim")==="1")return startSim();
   // 전에 허락해 둔 사람은 안내 없이 바로 시작
   let granted=false;try{if(S.started&&navigator.permissions){const p=await navigator.permissions.query({name:"geolocation"});granted=p.state==="granted";}}catch(_){}

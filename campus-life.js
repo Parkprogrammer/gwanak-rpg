@@ -298,7 +298,7 @@ function frame(rdt){if(!D||!LG)return;acc+=rdt;acc2+=rdt;
   try{incFrame(rdt);npcFrame(rdt);}catch(e){}}
 function hint(){const i=nearInc();if(i)return `<kbd>E</kbd> ${E(i.d.emoji)} ${E(i.d.name)}`;const n=nearNpc();if(n)return `<kbd>E</kbd> ${E(n.def.emoji)} ${E(n.def.name)}`;return null;}
 function interact(){const i=nearInc();if(i){join(i.d.id);return true;}const n=nearNpc();if(n){talk(n);return true;}return false;}
-async function loadData(){try{const r=await fetch("campus-life.json",{cache:"no-cache"});if(r.ok)return await r.json();}catch(e){console.warn("[clife] data",e);}return null;}
+async function loadData(){try{const r=await fetch("campus-life.json",{cache:"no-cache"});if(r.ok){const j=await r.json();if(window.I18N&&I18N.data)I18N.data(j);return j;}}catch(e){console.warn("[clife] data",e);}return null;}
 async function wire(){X=window.RPGX;G=window.__g;LG=window.Legends;
   if(!X||!G||!G.scene||!G.P||!LG||!LG.loaded||!window.RPG||!window.RPG._||!LG.place({dong:"62"})){setTimeout(wire,300);return;}
   if(!D)D=await loadData();if(!D){return;}

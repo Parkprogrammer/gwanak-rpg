@@ -52,7 +52,7 @@ load();
 /* ── 팩 모으기 ── */
 const L={legends:[],events:[],apparitions:[],eggs:[],chatter:[],shops:[],items:{}};
 const packs=[];
-function add(p){if(!p||packs.some(x=>x.id===p.id))return;packs.push(p);
+function add(p){if(!p||packs.some(x=>x.id===p.id))return;packs.push(p);if(window.I18N&&I18N.data)I18N.data(p);
   for(const k of ["legends","events","apparitions","eggs","chatter","shops"])for(const it of (p[k]||[])){if(it.id&&L[k].some(x=>x.id===it.id))continue;it._pack=p.id;L[k].push(it);}
   Object.assign(L.items,p.items||{});if(G)afterAdd();}
 let loaded=false;

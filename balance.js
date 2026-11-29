@@ -13,7 +13,7 @@
       ×60, 잠자기 반복으로 하루를 빨리 넘기면 조금씩만 회복.
    5) 다시 굴리기 막기: 버튼 클릭, E 처리 동안 Math.random을 (캐릭터 소금, 게임 날짜, 대상, 오늘 몇 번째) 시드 난수로 바꾼다.
       저장을 불러와 같은 행동을 다시 해도 결과가 같다. 횟수는 세이브(ext.balance)에 같이 저장.
-   6) 성장 곡선: 실제 플레이 첫 60분과 Lv 4까지는 그대로, 그 뒤 경험치 ×1/(1+0.03(Lv−4)). 2026-11-29 고레벨 조정: 0.1이면 Lv 30까지 약 10주라 0.03으로(rpg.js need()도 Lv 10 뒤 완만하게, 하루 700 XP 기준 Lv 20 약 2주, Lv 30 약 4.5주). 레벨 상한을 없애며 곡선 배율은 Lv 30에서 멈춘다(CURVE_TO, 그 뒤 rpg.js need()가 Lv당 6씩만 늘어 Lv 50 약 12주, Lv 100 약 35주).
+   6) 성장 곡선: 실제 플레이 첫 60분과 Lv 4까지는 그대로, 그 뒤 경험치 ×1/(1+0.02(Lv−4)). 2026-11-30 0.03→0.02: Lv 20~40이 한 레벨 100분 넘게 걸리는 골짜기였다(tools/balsim.js, project/memory/balance-audit.md). 2026-11-29 고레벨 조정: 0.1이면 Lv 30까지 약 10주라 0.03으로(rpg.js need()도 Lv 10 뒤 완만하게, 하루 700 XP 기준 Lv 20 약 2주, Lv 30 약 4.5주). 레벨 상한을 없애며 곡선 배율은 Lv 30에서 멈춘다(CURVE_TO, 그 뒤 rpg.js need()가 Lv당 6씩만 늘어 Lv 50 약 12주, Lv 100 약 35주).
    7) 피로: 체력 10 미만이면 공부, 일, 소품, 탐험 보상 ×0.6.
    8) 생활비: 게임 이틀째부터 아침마다 신분별 고정 지출(통신비, 생필품 등, 기숙사생 기준). 돈이 모자라면 0원이 되고 체력 −10.
    처음 60분(실제 플레이)은 너그럽게: 상한 ×1.5, 반복 감소 free +1, 곡선 끔.
@@ -28,7 +28,7 @@
 if(window.Balance&&window.Balance.ready)return;
 const LS="gwanak.balance.v1";
 const CFG={REAL_DAY_SEC:480,GAP_MS:900,SPAM_N:10,SPAM_WIN:8000,SPAM_COOL:4000,HALF:0.5,
-  OVER1:0.2,OVER2:0.05,GRACE_MIN:60,GRACE_CAP:1.5,CURVE_FROM:4,CURVE_K:0.03,CURVE_TO:30,FATIGUE_ST:10,FATIGUE_MUL:0.6,WARN:0.8};
+  OVER1:0.2,OVER2:0.05,GRACE_MIN:60,GRACE_CAP:1.5,CURVE_FROM:4,CURVE_K:0.02,CURVE_TO:30,FATIGUE_ST:10,FATIGUE_MUL:0.6,WARN:0.8};
 /* 종류별 하루 상한(원래 게임이 주려던 양 기준, 곡선 적용 전). free = 같은 대상 100% 횟수. 수치는 정상 플레이 측정(tests/balancetest.js) 기준 */
 const CAPS={
   prop:   {label:"소품, 쉼터", xp:60,  money:5000,  rep:5,  free:2},
@@ -38,13 +38,13 @@ const CAPS={
   study:  {label:"수업, 공부", xp:320, money:10000, rep:6,  free:3},
   work:   {label:"일, 근무",   xp:380, money:60000, rep:10, free:4},
   explore:{label:"탐험, 수집", xp:520, money:20000, rep:10, free:4},
-  battle: {label:"전투, 보스", xp:300, money:20000, rep:5,  free:3},
+  battle: {label:"전투, 보스", xp:450, money:20000, rep:5,  free:3},   // 2026-11-30 300→450: 몬스터 겨루기가 이쪽으로 오며(전에는 기타 260에 섞여 10판쯤이면 20%로 깎임)
   social: {label:"멀티, 함께", xp:200, money:12000, rep:10, free:3},
   daily:  {label:"하루 보상", xp:300, money:25000, rep:10, free:6},
   misc:   {label:"기타",      xp:260, money:20000, rep:10, free:3},
   orb:    {label:"회복 구슬", xp:0,   money:0,     rep:0,  st:400, free:999}};   // orbs.js: 값 단위 = 회복 %(하루 400%까지 100%)
 const KIND_RE=[
-  ["battle",/보스|던전|전투|격파|AI 조교|승리/],
+  ["battle",/보스|던전|전투|격파|AI 조교|승리|관악 몬스터(?! 도감)|몬스터 겨루기|겨루기 승리/],
   ["social",/하이파이브|번개|부재중|함께|공동|MVP/],
   ["daily", /운세|하루 정산|개근|주간 목표|도전 달성|생활비 장학|출석 체크/],
   ["quest", /부탁|의뢰|퀘스트|체인|꾸러미|심부름|단체 주문|오늘의 관악|미션|도전|분실물/],

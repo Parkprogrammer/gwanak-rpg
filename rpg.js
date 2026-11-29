@@ -66,12 +66,17 @@ const PERKS={
 };
 
 /* ───────── 공용 효과 ───────── */
-function xp(n,why){if(h()<9&&has("early"))n=Math.round(n*1.5);n=Math.round(n*(X("xpMul")||1));R.xp+=n;R.xpDay+=n;
+/* 경험치 배율 묶음(2026-11-30 밸런스 점검): 동아리, 반지(신분 39개면 ×2.17), 겸직, 명성, 운세, 컨디션이 곱으로 쌓여 고레벨에서 ×5를 넘었다.
+   ×1.6까지는 그대로, 그 위는 30%만 인정하고 최대 ×2.2(최소 ×0.5). 고레벨일수록 레벨이 빨라지던 역전을 막는다 */
+const mulEff=()=>{const m=+X("xpMul")||1;return Math.max(0.5,Math.min(2.2,m<=1.6?m:1.6+(m-1.6)*0.3));};
+function xp(n,why){if(h()<9&&has("early"))n=Math.round(n*1.5);n=Math.round(n*mulEff());R.xp+=n;R.xpDay+=n;
   if(why&&n>=10)floatXP("+"+n+" XP "+why);
   while(R.lv<LVCAP&&R.xp>=need()){R.xp-=need();R.lv++;const lv=R.lv;R.queue.push(()=>levelUp(lv));}}
-/* 레벨 곡선(2026-11-29 rpg-peak.js와 함께): Lv 10까지 60+40×Lv, Lv 40까지 460+20×(Lv−10), 그 뒤 1060+6×(Lv−40). 상한 없음(명성은 Lv 20부터 병행) */
+/* 레벨 곡선(2026-11-29 rpg-peak.js와 함께, 2026-11-30 고침): Lv 10까지 60+40×Lv, Lv 40까지 460+20×(Lv−10), 그 뒤 1060+12×(Lv−40). 상한 없음(명성은 Lv 20부터 병행) */
 const LVCAP=Infinity;
-const need=()=>R.lv<=10?60+40*R.lv:R.lv<=40?460+20*(R.lv-10):1060+6*(R.lv-40);
+/* 2026-11-30: Lv 40 뒤 +6이면 배율이 쌓이며 Lv 40보다 Lv 100이 더 빨리 올랐다(tools/balsim.js). +12로 완만하게 계속 오르게 */
+const needAt=lv=>lv<=10?60+40*lv:lv<=40?460+20*(lv-10):1060+12*(lv-40);
+const need=()=>needAt(R.lv);
 function floatXP(t){const el=document.createElement("div");el.className="toast";el.style.background="#3a2f12";el.textContent=t;$("toasts").appendChild(el);setTimeout(()=>el.remove(),2200);}
 function st(n){const P=G.P;P.st=cl(P.st+n,0,100);R.lastSt=P.st;}
 function pay(n){G.P.pay+=n;}
@@ -494,7 +499,7 @@ function addRole(id,def){if(!/^[a-z]+$/.test(id)||!def||!def.name)throw new Erro
   return ROLES[id];}
 window.RPGRoles={register:addRole,get:id=>ROLES[id]||null,list:()=>Object.keys(ROLES),visible:roleVisible};
 // 테스트, 디버그용
-RPG._={LVCAP,addRole,roleVisible,R,intro,rolePicker,goalsDone,goalVal,need,st,pay,stat,mental,has,renderUI,roleOf,ROLES,PERKS,EVENTS,good,startRole,runEvent,EVENTS,deskSession,mkApplicant,rulesToday,addTicket,lecture,levelUp,get HIKE(){return HIKE},weekEnd,xp};
+RPG._={LVCAP,addRole,roleVisible,R,intro,rolePicker,goalsDone,goalVal,need,needAt,mulEff,st,pay,stat,mental,has,renderUI,roleOf,ROLES,PERKS,EVENTS,good,startRole,runEvent,EVENTS,deskSession,mkApplicant,rulesToday,addTicket,lecture,levelUp,get HIKE(){return HIKE},weekEnd,xp};
 RPG.todo=(todo,h)=>{if(!R.started)return;{const xt=X("todo",todo,h);if(Array.isArray(xt))return xt;}if(R.role==="student"||R.role==="grad")return;
   return todo.map(li=>{if(li.includes("점심 먹기 (11:30")&&TODO_TXT.lunch[R.role]){const done=/class="done"/.test(li);return `<li class="${done?"done":""}">${E(TODO_TXT.lunch[R.role])}</li>`;}
     if(li.includes("관악사(9xx동)"))return `<li>${E(TODO_TXT.night[R.role]||"근무지에서 퇴근하기")}</li>`;return li;});};

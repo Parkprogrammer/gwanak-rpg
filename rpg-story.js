@@ -125,7 +125,7 @@ function wait(){WX=window.RPGX;if(!WX){setTimeout(wait,50);return;}
   const base={...WX};const chain=(k,fn)=>{WX[k]=(...a)=>{let r;if(base[k])r=base[k](...a);const r2=fn(...a);return r!==undefined?r:r2;};};
   chain("start",role=>{G=window.__g;A=window.RPG._;setTag();startStory(role);if(S.fday!==G.dayIdx())rollFortune();});
   chain("newDay",()=>{if(!A)return;rollFortune();});
-  chain("xpMul",()=>{});WX.xpMul=()=>(S.fortune&&S.fortune.xp&&S.fday===(G&&G.dayIdx()))?S.fortune.xp:1;
+  /* 운세 배율. 앞서 붙은 배율(base.xpMul)이 있으면 곱한다(전에는 덮어써서 먼저 붙은 배율이 사라질 수 있었다) */WX.xpMul=(...a)=>((base.xpMul?base.xpMul(...a):1)||1)*((S.fortune&&S.fortune.xp&&S.fday===(G&&G.dayIdx()))?S.fortune.xp:1);
   const bl=base.luck;WX.luck=()=>(bl?bl():0)+(S.fortune&&S.fortune.luck?S.fortune.luck:0);
   chain("bcard",b=>{const sp=curStep();if(!sp||!sp.btn)return;if(target(sp)!==b)return;G.act("📖 "+sp.btn,()=>{if(/1시간/.test(sp.btn))G.skipMinutes(60);const html=advance();showStep(html,()=>G.renderBuildingCard(b));},true);});
   chain("frame",()=>{if(!A||!G)return;const P=G.P;const sp=curStep();

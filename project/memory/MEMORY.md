@@ -26,3 +26,4 @@
 - [gwanak-landmarks](gwanak-landmarks.md) — 랜드마크·조형물·조경(landmarks.js): 총장잔디·아크로·자하연 물·폭포·4·19 기념탑·OSM 계단, window.Landmarks, 출처
 - 성능 예산(2026-11-29 사용자): 그래픽은 실제처럼, 단 무거워지지 않게·많은 사람이 끊김 없이. 휴대폰 30fps/데스크톱 60fps, 텍스처 ≤1024 JPEG·지연 로드, 그리기 호출 늘리지 않기(병합·인스턴싱·LOD), 후처리는 높음에서만. 자세한 규칙은 CLAUDE.md.
 - [gwanak-explore](gwanak-explore.md) — 탐험 모듈 explore.js: 안개 지도·전망·시간의 조각·해태 물길·보물 쪽지·놀이, 다른 모듈과 안 겹치게 나눈 기준
+- 위키(2026-11-29): `wiki/`(뷰어 index.html + pages/*.md + pages/index.json 목차) → https://yj-yu.github.io/gwanak-rpg/wiki/ . 콘텐츠마다 '플레이 방법/시스템 규칙/기획 의도/남은 일', 운영자 매뉴얼 admin.md(키 원문 금지), 개발자 가이드 dev.md, changelog.md. 기능을 바꾸면 해당 페이지도 갱신.

@@ -37,6 +37,7 @@
 | `tests/` | Playwright 테스트 (`node tests/run.js tests/<name>.js <outdir>`가 폴더를 직접 서빙). 서버 로직 `node tests/servertest.mjs`, 멀티 화면 `tests/nettest.js`(페이지 안 가짜 WebSocket이 진짜 world.js를 돌림). 자동화 브라우저는 `?server=`를 직접 주지 않으면 실서버에 붙지 않는다. CPU 2개 환경에선 `flock /tmp/pw.lock node tests/run.js ...`로 하나씩 |
 | `tools/` | 데이터 빌드 스크립트(build_campus.py, build_courses.py, fetch_osm.py) |
 | `docs/` | 스크린샷 |
+| `wiki/` | 위키(플레이 매뉴얼·기획 요약·운영자 매뉴얼·개발자 가이드·변경 기록). `index.html`은 의존성 없는 마크다운 뷰어, 페이지는 `pages/*.md`, 목차는 `pages/index.json`. 공개 주소 https://yj-yu.github.io/gwanak-rpg/wiki/ (Pages 배포에서 빼지 않음). 기능을 바꾸면 해당 페이지와 `changelog.md`도 갱신 |
 | `project/data/` | OSM GeoJSON·고도·건물 번호 매칭 원본과 파이프라인(`project/data/pipeline/`) |
 | `project/prototype/` | 옛 2D 프로토타입과 회차별 구현 프롬프트 기록 `prompts.md` |
 | `project/docs/plan.md` | 게임 기획서 전문 |

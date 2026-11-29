@@ -61,11 +61,6 @@ const SPEC=[
  {id:"43-1",cl:0,fl:4,fh:3.9,m:TL.WHITER,g:TL.STORE,e:TL.GREY,el:9,eave:0.3,par:0.9,sign:"43-1"},
  {id:"43-2",cl:0,fl:3,fh:4.0,m:TL.GREYR,g:TL.STORE,e:TL.GREY,el:12,eave:0.2,par:0.6,sign:"43-2",slope:1},
  {id:"44-1",cl:0,fl:4,fh:3.9,m:TL.BAND,g:TL.STORE,e:TL.BAND,el:0,eave:1.3,eaveT:TR.TEAL,par:0.9,kind:2,sign:null},
- /* ── 공대 연구소(130, 131, 133, 135) ── */
- {id:"130",cl:0,fl:3,fh:3.9,m:TL.BAND,g:TL.STORE,e:TL.WHITE,el:9,eave:0.5,par:0.9,sign:"130"},
- {id:"131",cl:0,fl:4,fh:3.9,m:TL.WHITER,e:TL.WHITE,el:8,eave:0.3,par:1.0,sign:"131"},
- {id:"133",cl:0,fl:5,fh:3.8,m:TL.GREYR,g:TL.STORE,e:TL.GREY,el:9,slab:0.5,eave:0.3,par:0.9,sign:"133"},
- {id:"135",cl:0,fl:4,fh:3.7,m:TL.BRICKW,e:TL.BRICK,el:8,eave:0.3,par:0.8,sign:null,x:"canopy481"},
  /* ── 실험동 ── */
  {id:"40",cl:1,fl:2,fh:4.6,m:TL.WHITE,g:TL.ROLL,e:TL.BRICK,el:12,eave:0.3,par:0.8,sign:"40",face:(e,f,k)=>f<=0&&k%3!==1?TL.BRICK:-1},
  {id:"41",cl:1,fl:2,fh:3.8,m:TL.GREYR,e:TL.GREY,el:9,eave:0.2,par:0.7,sign:"41",x:"stairbox"},
@@ -473,7 +468,9 @@ function fallSheet(info){const U={uT:{value:0}};
 /* ───────── 소유 ───────── */
 const KEY=b=>{if(b.dong)return String(b.dong);if(b.name==="공과대학")return "30";if(b.name==="공대간이식당")return "30-2";if(b.name==="제2파워플랜트")return "PP2";return null;};
 const BYID=new Map(SPEC.map(s=>[s.id,s]));
-API.owns=b=>{const k=KEY(b);if(!k||!BYID.has(k))return false;const s=BYID.get(k);if(s.name&&b.dong&&String(b.dong)!==s.id)return false;
+API.owns=b=>{const k=KEY(b);if(!k||!BYID.has(k))return false;
+  // 다른 구역 모듈이 먼저 맡은 동은 건너뜀
+  for(const nm of ["ZoneSouth","ZoneArts","ZoneHumSoc","ZoneNatsci"]){const Z=window[nm];try{if(Z&&!Z.off&&Z.owns&&Z.owns(b))return false;}catch(e){}}const s=BYID.get(k);if(s.name&&b.dong&&String(b.dong)!==s.id)return false;
   if(!b.dong&&s.name&&b.name!==s.name)return false;return true;};
 
 /* ───────── 짓기 ───────── */

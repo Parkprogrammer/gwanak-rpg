@@ -16,6 +16,8 @@
 - [gwanak-custom](gwanak-custom.md) — 캐릭터 꾸미기 custom.js(옷장 V 키), 항목 추가 방법, 멀티 look, 해금
 - [gwanak-tour-module](gwanak-tour-module.md) — 여행 모듈 tour.js(스탬프·코스·사진·등급)
 - [gwanak-ui-sound](gwanak-ui-sound.md) — audio.js, ui.js, menus.js, Figma UI 키트, 화면 정리 규칙, HUD 배치(ui-polish.js)·끌어 옮기는 패널 window.Panels·알림 센터 window.Notify·관악 적응 튜토리얼(tutorial.js)
+- [gwanak-ui-sound](gwanak-ui-sound.md) — audio.js, ui.js, menus.js, Figma UI 키트, 화면 정리 규칙
+- [gwanak-real-details](gwanak-real-details.md) — 실제 디테일 real-details.js: OSM 실제 소품을 그 자리에, 대표 장소 사진 기준 디테일, 가로등, 쉼터, 동 번호, 파란 안내판 통일, 근거 표
 - [gwanak-3d-assets](gwanak-3d-assets.md) — assets.js, details.js, fun.js, Kenney·GLB 경로
 - [gwanak-prototype-loop](gwanak-prototype-loop.md) — 본체 index.html, 데이터 파이프라인, 테스트 실행법, 셔틀·시간 배율
 - [gwanak-real-data-sources](gwanak-real-data-sources.md) — 실제 동 번호·시간표 갱신 방법

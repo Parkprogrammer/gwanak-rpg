@@ -219,8 +219,14 @@ const TREE_INJ=`#include <begin_vertex>
 #endif`;
 function patchTreeMat(m){if(!m||m.userData.gwTree)return;m.userData.gwTree=1;const prev=m.onBeforeCompile;
   m.onBeforeCompile=function(sh,r){if(prev&&prev!==T.Material.prototype.onBeforeCompile)prev.call(this,sh,r);sh.uniforms.gwTime=WIND.gwTime;sh.uniforms.gwWind=WIND.gwWind;
-    sh.vertexShader="uniform float gwTime;\nuniform vec4 gwWind;\n"+sh.vertexShader.replace("#include <begin_vertex>",TREE_INJ);};
-  const pk=m.customProgramCacheKey;m.customProgramCacheKey=function(){return (pk?pk.call(this):"")+"|gwTree";};m.needsUpdate=true;}
+    sh.vertexShader="uniform float gwTime;\nuniform vec4 gwWind;\nvarying vec4 vGwTr;\n"+sh.vertexShader.replace("#include <begin_vertex>",TREE_INJ+"\n#ifdef USE_INSTANCING\nvGwTr=vec4(transformed.y,instanceMatrix[3].x+transformed.x,instanceMatrix[3].z+transformed.z,fract(sin(dot(instanceMatrix[3].xz,vec2(7.13,3.71)))*917.3));\n#else\nvGwTr=vec4(transformed.y,transformed.xz,0.5);\n#endif");
+    if(sh.fragmentShader.indexOf("#include <color_fragment>")>=0)sh.fragmentShader="varying vec4 vGwTr;\n"+sh.fragmentShader.replace("#include <color_fragment>","#include <color_fragment>\n"+TREE_FRAG);};
+  const pk=m.customProgramCacheKey;m.customProgramCacheKey=function(){return (pk?pk.call(this):"")+"|gwTree2";};m.needsUpdate=true;}
+/* 나무 수관 사실감(렌더 2차, 플라스틱 같은 단색 줄이기): 수관 아래쪽은 자기 그늘로 어둡게, 잎 덩어리 얼룩(세계 좌표 잡음), 나무마다 명도 차이 */
+const TREE_FRAG=`{ float gwY=vGwTr.x; float gwCr=smoothstep(1.6,3.2,gwY);
+  float gwNz=fract(sin(dot(floor(vGwTr.yz*1.9),vec2(12.9898,78.233)))*43758.5453);
+  float gwAo=mix(0.6,1.06,smoothstep(1.8,7.5,gwY));
+  diffuseColor.rgb*=mix(1.0,gwAo*(0.88+0.2*gwNz)*(0.9+0.2*vGwTr.w),gwCr); }`;
 let DEPTH_TREE=null;
 function treeDepth(){if(DEPTH_TREE)return DEPTH_TREE;DEPTH_TREE=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});patchTreeMat(DEPTH_TREE);return DEPTH_TREE;}
 const TREES={meshes:[],geo:""};
@@ -376,7 +382,7 @@ function impInit(){if(IMP.on||IMP.tried>60)return;IMP.tried++;const t=findTrees(
   const at=bakeAtlas(t.map(o=>o.geometry));IMP.atlas=at;const fm=new T.MeshLambertMaterial({map:at.tex,alphaTest:0.45,side:T.DoubleSide});
   fm.onBeforeCompile=sh=>{sh.uniforms.gwNear=IMP.uNear;sh.uniforms.gwDU={value:at.du};
     sh.vertexShader="uniform vec4 gwNear;\nuniform float gwDU;\nattribute vec4 gwC;\nvarying vec3 vGwC;\n"+sh.vertexShader.replace("#include <uv_vertex>","#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv.x = vMapUv.x * gwDU + gwC.w;\n#endif").replace("#include <begin_vertex>","#include <begin_vertex>\nvGwC = gwC.rgb;\n#ifdef USE_INSTANCING\nif ( distance( instanceMatrix[3].xz, gwNear.xz ) < gwNear.w ) transformed *= 0.0;\n#endif");
-    sh.fragmentShader="varying vec3 vGwC;\n"+sh.fragmentShader.replace("#include <color_fragment>","#include <color_fragment>\ndiffuseColor.rgb *= vGwC;");};fm.customProgramCacheKey=()=>"gwImp";
+    sh.fragmentShader="varying vec3 vGwC;\n"+sh.fragmentShader.replace("#include <color_fragment>","#include <color_fragment>\ndiffuseColor.rgb *= vGwC * mix(0.66, 1.04, smoothstep(0.25, 0.8, vMapUv.y));");};fm.customProgramCacheKey=()=>"gwImp";
   let N=0;for(const o of t)N+=o.count;const far=new T.InstancedMesh(crossGeo(),fm,N);far.geometry.setAttribute("gwC",new T.InstancedBufferAttribute(new Float32Array(N*4).fill(1),4));
   far.frustumCulled=false;far.castShadow=false;far.receiveShadow=false;far.userData.gwImp=1;G.scene.add(far);IMP.far=far;
   let off=0;t.forEach((o,i)=>{const near=new T.InstancedMesh(o.geometry,o.material,Math.min(o.count,window.Forest&&Forest.nearCap?Forest.nearCap(MOBILE):(MOBILE?900:2600)));near.count=0;near.instanceColor=new T.InstancedBufferAttribute(new Float32Array(near.instanceMatrix.count*3),3);

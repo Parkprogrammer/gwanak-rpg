@@ -18,6 +18,7 @@
 | `index.html` | 본체: 지형·건물·NPC·셔틀·부수기·카메라. `window.__g`로 내부를 노출, `HK(name,...)` 훅으로 `window.RPG` 호출 |
 | `minigames2.js` | 미니게임 2집 `window.MiniGames2`: 학식 식판 받기(식당), 조별과제 단톡방(강의동), 대학원생 칼퇴 작전(연구동), 상스 지키기(74동 앞 고양이 돌봄이). 저장 `gwanak-minigames2-v1` |
 | `eggdrop.js` | 에그 드랍 `window.EggDrop`: 공대 38동, 301동, 302동 건물 카드의 🥚 버튼. 달걀을 재료(빨대, 뽁뽁이, 신문지, 낙하산, 풍선, 테이프, 과잠)로 감싸 무게 60g 안에서 설계하고 3층, 옥상, 꼭대기에서 떨어뜨린다. 공기 저항과 바람, 부품 이탈, 비둘기, 닿는 속도로 생존 판정, 조교 심사평 | `MiniGames.open` 틀과 좋아요 줄 사용, `RPGX.bcard` 합성, `gwanak-eggdrop-v1`, `tests/eggdroptest.js`. 야생의 관악에 '탈출한 달걀' 추가 |
+| `parking.js` | 차 빼기 퍼즐 `window.ParkingPuzzle`: 지도 자료의 주차장 구역(parking) 가운데 넓은 곳에 팻말을 세우고, 가까이에서 E로 연다. 6x6 격자에서 이중주차된 차를 밀어 빨간 내 차를 출구로 빼는 밀기 퍼즐 24문제(쉬움, 보통, 어려움 8개씩), 최소 이동 수 기준 별, 되돌리기, 실시간 풀이 힌트 | `MiniGames.open` 틀, `RPGX.frame/interact/hint` 합성, `gwanak-parking-v1`, `tests/parkingtest.js`, 문제 생성 `tools/gen_parking.js` |
 | `deptgames.js` | 학과 미니게임 `window.DeptGames`: 학과 건물 카드의 🎓 버튼. 맞춤법(인문대)·칠판 암산(수리)·포물선(물리)·적정·현미경(자연과학관)·버그 잡기(301·302·138)·학식 지수 단타(경영)·메트로놈(음대)·한 획 원(미대)·모내기(농생대)·청진기(수의대)·알약 분류(약대). 저장 `gwanak-deptgames-v1` |
 | `minigames.js` | 미니게임 모음 `window.MiniGames`: 중도 자리 사수(도서관 건물 카드), 공대 언덕 등교(언덕 아래 공대 등산부원), ㄱㅅㄷ 삼행시(정문 옆 풍수 할아버지). 작은 화면 공통 틀 `MiniGames.open(game)`. 저장 `gwanak-minigames-v1` |
 | `pack.js` | 팩차기 `window.PackGame`: 학생회관 앞 05학번 선배 NPC(10~19시)가 "팩차기 하지 않을래?" 하고 부른다. E로 말을 걸면 작은 화면에서 혼자 차기·주고받기. 저장 `gwanak-pack-v1` |

@@ -17,7 +17,7 @@
      낮은 포디움(아래 앞으로 기운 옅은 청록 유리 아트리움 + 위 짙은 회색 금속 패널 띠, '301 ENGINEERING' 캔버스 글씨), 가운데 포디움 위로 솟은 아치 유리 볼트 입구와 유리문.
      뒤쪽 B, C 동은 비탈 위로 한 단씩(회색 패널 + 유리 띠). 예전 흰 줄무늬 날개와 지붕 작은 볼트는 없앰.
      앞 광장(PY, 1:12.5), 북쪽 짧은 계단 5단, 서쪽 경사로, 긴 OSM 계단 대신 참이 섞인 계단길과 잔디 비탈(따로 메시 1개, 그리기 1), 걷는 높이 Roads.lift 감싸기.
-     땅: 광장 자리 고도 격자 꼭짓점 7개를 PY 로(flat301), 광장은 RoadSmoothSkip 상자, 둘레 계단, 경사로, 벽 밑동은 Roads.groundHeight(도로 고르기 뒤 땅)에 붙임.
+     땅: 301, 302 자리 고도 격자를 윗공대 길 높이 + 3m 쪽으로 낮춤(탑 바닥 약 23m, 302 약 13m, 동쪽, 남쪽은 서서히), 광장 자리 꼭짓점 7개를 PY 로(flat301, tests/e301heights.js), 광장은 RoadSmoothSkip 상자, 둘레 계단, 경사로, 벽 밑동은 Roads.groundHeight(도로 고르기 뒤 땅)에 붙임.
    API: window.EngTowers = { ready, off, stats, topAt(x,z), xbox:{x,y,z}, site, surf301(x,z), flat, cleared } */
 (function(){
 "use strict";
@@ -456,8 +456,14 @@ function site301(G,SOL){const onRoad=window.Roads&&Roads.lift?(x,z)=>Math.abs(Ro
 function flat301(DD){if(!DD||!DD.hm||!DD.bounds||DD.__e301Flat)return false;DD.__e301Flat=1;
   const [X0,Z0,X1,Z1]=DD.bounds,GN=DD.hm.n,HV=DD.hm.v,CW=(X1-X0)/(GN-1),CH=(Z1-Z0)/(GN-1),BASE=40;let mx=0;
   const set=(x,z,y)=>{const c=Math.round((x-X0)/CW),r=Math.round((z-Z0)/CH);if(c<1||r<1||c>GN-2||r>GN-2)return;const i=r*GN+c;mx=Math.max(mx,Math.abs(HV[i]-BASE-y));HV[i]=Math.round((y+BASE)*10)/10;};
+  // 301, 302 자리 낮추기(사용자: "301동 302동 단차가 너무 심해 ... 지형을 좀 내려서 해결해"): 도로 고르기로 깎인 윗공대 길 높이 + 3m 쪽으로만 내린다(올리지 않음).
+  // 가로 x 100~147 은 다, 동쪽 159 는 60%, 171 은 25%. 세로 z 1304~1548 은 다, 1564 는 50%, 1580 은 20%. 길(x 88 줄)은 건드리지 않는다
+  const tgt=z=>161.4+0.119*(z-1350)+3;let lw=0;
+  {const cs=[[100,1],[112,1],[124,1],[136,1],[147,1],[159,0.6],[171,0.25]],rs=[];for(let z=1304;z<=1548;z+=CH)rs.push([z,1]);rs.push([1564,0.5],[1580,0.2]);
+    for(const [x,wc] of cs)for(const [z,wr] of rs){const c=Math.round((x-X0)/CW),r=Math.round((z-Z0)/CH);if(c<1||r<1||c>GN-2||r>GN-2)continue;const i=r*GN+c,zz=Z0+r*CH,o=HV[i]-BASE,d=o-tgt(zz);
+      if(d>0){const nv=o-d*wc*wr;HV[i]=Math.round((nv+BASE)*10)/10;lw=Math.max(lw,o-nv);}}}
   for(const x of [112,124,136]){set(x,1271,PY(x)-0.25);set(x,1287,PY(x)-0.2);}set(147,1271,PY(147)-0.3);
-  API.flat={maxChange:Math.round(mx*10)/10};return true;}
+  API.flat={maxChange:Math.round(mx*10)/10,lowered:Math.round(lw*10)/10};return true;}
 function tryFlat301(){try{if(window.__g)return;const DD=(typeof D!=="undefined")?D:null;if(DD&&flat301(DD))console.log("[eng-towers] 301 flat",JSON.stringify(API.flat));}catch(e){}}
 if(window.fetch){const of=window.fetch;window.fetch=function(u){try{const s=typeof u==="string"?u:(u&&u.url)||"";if(/photos\.json|courses\.json/.test(s))tryFlat301();}catch(e){}return of.apply(this,arguments);};}
 tryFlat301();

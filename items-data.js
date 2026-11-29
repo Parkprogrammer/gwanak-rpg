@@ -167,7 +167,7 @@ const WILD_DROP={nine:["alarm_spring"],monday:["alarm_spring"],cancel:["alarm_sp
  umb:["umb_rib"],snail:["umb_rib","waterweed"],aplus:["aplus_shard"],jong:["confetti"],balloon:["confetti"],snow:["snow_crystal"],bung:["red_bean"],blossom:["petal"],sleepy:["yawn"],
  printer:["paper","waste_paper"],batt:["cell"],pod:["cell"],noti:["cell","signal"],parcel:["tape"],idcard:["tape","namecard"],due:["dsand"],jsun:["sun_ember"],eggrun:["eggshell"],
  m_dokkaebi:["yawn"],m_bat:["reject_seal","oldpage"],m_slime:["caf_gel","bean"],m_mimic:["tape","coin"],m_octo:["cell","wire"],m_dust:["dust"],m_bug:["buglog","chip"],m_ramen:["caf_gel","leftover"],
- m_golem:["golem_chip","rock"],m_return:["waste_paper","paper"],m_mold:["mold_spore"],m_planes:["paper"],f_star:["fairy_dust","meteor"],f_cloud:["fairy_dust","cloud_thread"],f_carp:["fairy_dust","waterweed"]};
+ m_golem:["golem_chip","rock"],m_fan:["bolt","wire"],m_return:["waste_paper","paper"],m_mold:["mold_spore"],m_planes:["paper"],f_star:["fairy_dust","meteor"],f_cloud:["fairy_dust","cloud_thread"],f_carp:["fairy_dust","waterweed"]};
 const WILD_CAT={fairy:["fairy_dust"],mon:["dust","caf_gel"],animal:["feather","acorn"],daily:["paper","bolt"],legend:["confetti"]};
 
 /* 원천별 드랍 표: n=[최소,최대], p=드랍 확률, pool=[재료, 가중치] (가중치에 등급 운이 곱해진다) */

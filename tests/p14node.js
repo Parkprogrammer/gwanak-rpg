@@ -12,9 +12,10 @@ const HIKE=['entry','dulle','yaksu','jaun','pagoda','camp','top'],KEYS=['LIB','S
 const ROLES=['student','grad','prof','staff','hiker','driver','cat','duck','cook','exchange','gosi','alum','visitor','resident','pungsu','rider','guard'];
 const all=[].concat(...packs.map(p=>p.legends));const ids=new Set();const bad=[];
 for(const p of packs)for(const l of p.legends){if(ids.has(l.id))bad.push('dup '+l.id);ids.add(l.id);
-  for(const [i,s] of l.steps.entries()){const a=s.at;const good=a.dong?dongs.has(a.dong):a.area?areas.has(a.area):a.hike?HIKE.includes(a.hike):a.key?KEYS.includes(a.key):a.poi?pois.some(n=>new RegExp(a.poi).test(n)):!!a.rpg;if(!good)bad.push(l.id+'#'+i);}
+  for(const [i,s] of l.steps.entries()){const a=s.at;const good=a.dong?dongs.has(a.dong):a.area?areas.has(a.area):a.hike?HIKE.includes(a.hike):a.key?KEYS.includes(a.key):a.poi?pois.some(n=>new RegExp(a.poi).test(n)):a.name?C.b.some(b=>new RegExp(a.name).test(b.n||'')):!!a.rpg;if(!good)bad.push(l.id+'#'+i);}
   for(const r of ((l.when||{}).role||[]))if(!ROLES.includes(r))bad.push('role '+r);}
-for(const l of all){const a=(l.when||{}).after;if(a&&!ids.has(a))bad.push('after '+a);}
+const allIds=new Set([].concat(...idx.packs.map(f=>(JSON.parse(fs.readFileSync(R+'/legends/'+f,'utf8')).legends||[]).map(l=>l.id))));
+for(const l of all){const a=(l.when||{}).after;if(a&&!ids.has(a)&&!allIds.has(a))bad.push('after '+a);}
 const CORE=['seat','americano','kimbap','choco','energy'];const itemIds=new Set(CORE);for(const p of packs)for(const k in (p.items||{}))itemIds.add(k);
 for(const p of packs){for(const sh of (p.shops||[])){if(!(sh.at.dong&&dongs.has(sh.at.dong)))bad.push('shop '+sh.id);for(const [id,pr] of sh.sell)if(!itemIds.has(id)||!(pr>0))bad.push('sell '+id);}
   for(const g of (p.eggs||[]))if(g.fx&&g.fx.item&&!itemIds.has(g.fx.item))bad.push('egg item '+g.fx.item);
@@ -36,7 +37,10 @@ ok('명물 아이템 15개 이상, 가게 '+shopN+'곳',itemN>=15&&shopN>=4,item
 ok('장소, 신분, 선행 조건이 모두 실제로 있음',bad.length===0,bad.join(','));
 ok('p14+p15 전설 30개 이상, p16 14개',packs[0].legends.length+packs[1].legends.length>=30&&packs[2].legends.length===14);
 const txt=JSON.stringify(packs);ok('가운뎃점 없음',txt.indexOf('·')<0);
-global.window={};eval(fs.readFileSync(R+'/i18n-en.js','utf8'));const EN=window.I18N_EN;const miss=[],missFull=[];
+global.window={};eval(fs.readFileSync(R+'/i18n-en.js','utf8'));const EN=Object.assign({},window.I18N_EN);
+{const pr=(k,e)=>{if(typeof k==='string'&&typeof e==='string')EN[k]=e;else if(Array.isArray(k)&&Array.isArray(e))k.forEach((x,i)=>pr(x,e[i]));else if(k&&e&&typeof k==='object'&&typeof e==='object')for(const q in e)pr(k[q],e[q]);};
+ const co=o=>{if(!o||typeof o!=='object')return;if(Array.isArray(o)){o.forEach(co);return;}if(typeof o.en==='string'&&typeof (o.n||o.name)==='string')EN[o.n||o.name]=o.en;else if(o.en&&typeof o.en==='object')pr(o,o.en);for(const q in o)if(q!=='en')co(o[q]);};co(packs);} /* 데이터 en 필드도 영어로 친다(i18n.js pairsOf와 같은 규칙) */
+const miss=[],missFull=[];
 const walk=(o,k)=>{if(typeof o==='string'){if(/[가-힣]/.test(o)&&['name','title','txt','label','teaser','lore','src','about','memo','t','n','d','toast','b','hint'].includes(k)&&!EN[o]){miss.push(o.slice(0,30));missFull.push(o);}}else if(Array.isArray(o))o.forEach(x=>walk(x,k==='lines'?'txt':k==='badge'?'t':k));else if(o&&typeof o==='object')for(const kk in o)if(kk!=='at'&&kk!=='when')walk(o[kk],kk);};
 walk(packs,'');if(process.env.MISS)fs.writeFileSync(process.env.MISS,JSON.stringify(miss.length?missFull:[],null,1));ok('영어 번역 빠짐 없음',miss.length===0,miss.slice(0,5).join(' | '));
 // legends.js를 가짜 게임 위에서 돌려 단계 진행 확인

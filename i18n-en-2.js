@@ -8167,5 +8167,16 @@ I18N.add({
 "서울대 수의대 동물병원이 처음 문을 연 해는?": "In what year did the SNU veterinary hospital first open?",
 "1954년 2월. 관악에는 1997년에 자리 잡았고 2017년 11월 새 건물이 생겼다.": "February 1954. It settled in Gwanak in 1997 and got a new building in November 2017.",
 "생명공학연구동 수의학도서관 로비에 수의학박물관이 문을 연 해는?": "In what year did the Veterinary Medicine Museum open in the veterinary library lobby of the Biotechnology Research Building?",
-"2020년 10월. 옛 진료 도구와 수원 시절 사진이 있다.": "October 2020. It has old clinical tools and photos from the Suwon years."
+"2020년 10월. 옛 진료 도구와 수원 시절 사진이 있다.": "October 2020. It has old clinical tools and photos from the Suwon years.",
+"30년 된 환풍기 골렘": "30-Year-Old Fan Golem",
+"관악 전설 「지하 지도의 끝」에서만 만난다(지어낸 대피소)": "Met only in the Gwanak legend 'The End of the Underground Map' (made-up shelter)",
+"먼지 바람": "Dust Gust",
+"삐걱거리며 먼지를 뿜었다": "It creaked and blew out dust",
+"'위이잉' 하고 자기 이름을 불렀다": "It said its own name: 'whirrr'",
+"1995년 민방위 훈련 일정을 읊었다": "It recited the 1995 civil defense drill schedule",
+"지어낸 옛 대피소 천장에서 30년을 돌았다. 아무도 끄는 법을 몰랐을 뿐, 사실 쉬고 싶었다.": "It spun for thirty years on the ceiling of a made-up old shelter. Nobody knew how to switch it off. It actually wanted a break.",
+"전설 속 지하 지도의 끝, 지어낸 대피소 천장에서 돈다.": "At the end of the legendary underground map, it spins on the ceiling of a made-up shelter.",
+"위이잉": "Whirrr",
+"삐걱": "Creak",
+"끄지 마… 아니, 꺼 줘": "Don't turn me off... no, please do"
 });

@@ -1,0 +1,738 @@
+{
+ "id": "p26",
+ "name": "관악 전설 26집: 지하 지도의 끝",
+ "about": "「태권V는 출동하는가」 뒷이야기. 음모론 동아리의 다섯 조각 지하 지도를 모으고, 자물쇠 퍼즐을 풀고, 지어낸 옛 대피소에서 습기 정령, 환풍기 골렘, 길 잃은 스피커를 만난다. 실제 보안시설은 다루지 않는다.",
+ "en": {
+  "name": "Gwanak Legends 26: The End of the Underground Map",
+  "about": "A sequel to 'Will Taekwon V Launch?'. Collect the conspiracy club's five-piece underground map, solve a lock puzzle, and meet a humidity spirit, a fan golem and a lost speaker in a made-up old shelter. Real security facilities are not depicted."
+ },
+ "items": {
+  "bk_map1": {
+   "n": "지하 지도 조각 1",
+   "slot": "acc",
+   "fx": {
+    "LUK": 1
+   },
+   "d": "지하연구회가 숨긴 다섯 조각 중 첫째. 뒷면에 '버들골 2'. 운 +1",
+   "en": {
+    "n": "Underground Map Piece 1",
+    "d": "First of five pieces hidden by the Underground Society. On the back: 'Beodeulgol 2'. LUK +1"
+   }
+  },
+  "bk_map2": {
+   "n": "지하 지도 조각 2",
+   "slot": "acc",
+   "fx": {
+    "INT": 1
+   },
+   "d": "지하 서고 회지 사이에 끼어 있던 둘째 조각. 뒷면에 '폭포 5천'. 지능 +1",
+   "en": {
+    "n": "Underground Map Piece 2",
+    "d": "The second piece, tucked in a zine in the basement stacks. On the back: 'Waterfall 5k'. INT +1"
+   }
+  },
+  "bk_map3": {
+   "n": "지하 지도 조각 3",
+   "slot": "acc",
+   "fx": {
+    "INT": 1
+   },
+   "d": "벤치 밑 자물쇠 상자 속 셋째 조각. 지능 +1",
+   "en": {
+    "n": "Underground Map Piece 3",
+    "d": "The third piece, from the lockbox under the bench. INT +1"
+   }
+  },
+  "bk_map4": {
+   "n": "지하 지도 조각 4",
+   "slot": "acc",
+   "fx": {
+    "STA": 1
+   },
+   "d": "버들골 돌 틈의 넷째 조각. 뒷면에 '정문 앞, 해 질 무렵'. 체력 +1",
+   "en": {
+    "n": "Underground Map Piece 4",
+    "d": "The fourth piece, from a crack at Beodeulgol. On the back: 'Main Gate, at sunset'. STA +1"
+   }
+  },
+  "bk_map5": {
+   "n": "지하 지도 조각 5",
+   "slot": "acc",
+   "fx": {
+    "CHA": 1
+   },
+   "d": "정문 앞 안내판 뒤 마지막 조각. 매력 +1",
+   "en": {
+    "n": "Underground Map Piece 5",
+    "d": "The last piece, from behind the sign at the Main Gate. CHA +1"
+   }
+  },
+  "bk_map": {
+   "n": "완성된 지하 지도",
+   "slot": "acc",
+   "fx": {
+    "INT": 2,
+    "LUK": 2
+   },
+   "d": "다섯 조각을 맞춘 지도. 끝은 비밀기지가 아니라 지어낸 옛 대피소의 공부방이다. 지능 +2, 운 +2",
+   "en": {
+    "n": "Completed Underground Map",
+    "d": "The five pieces put together. It ends not at a secret base but at a study room in a made-up old shelter. INT +2, LUK +2"
+   }
+  },
+  "bk_patch": {
+   "n": "벙커 탐사대 완장",
+   "slot": "acc",
+   "fx": {
+    "STA": 2,
+    "LUK": 2,
+    "INT": 1
+   },
+   "d": "지하연구회가 끝까지 간 대원에게 주는 완장. 수놓은 글씨: '없었지만 갔다'. 체력 +2, 운 +2, 지능 +1",
+   "en": {
+    "n": "Bunker Expedition Armband",
+    "d": "Given by the Underground Society to members who went all the way. Embroidered: 'Nothing there, but we went'. STA +2, LUK +2, INT +1"
+   }
+  }
+ },
+ "legends": [
+  {
+   "id": "bunker_deep",
+   "name": "지하 지도의 끝",
+   "cat": "지어낸 괴담",
+   "emoji": "🗺️",
+   "when": {
+    "after": "bunker"
+   },
+   "teaser": "음모론 동아리가 저류조 결과에 승복하지 않았대. 졸업생이 남긴 '지하 지도'가 다섯 조각으로 찢겨 캠퍼스에 숨어 있다나.",
+   "lore": "(지어낸 이야기) 다섯 조각을 맞춘 지하 지도가 가리킨 곳은 비밀기지가 아니라, 관악산 기슭의 지어낸 옛 민방위 대피소였다. 그 안에 있던 건 로봇 격납고가 아니라 형광등 세 개, 접이식 책상 여섯 개, 그리고 벽 가득한 낙서였다. '여기서 밤새 공부했다', '시험 끝나면 짜장면'. 지도를 그린 졸업생들이 몰래 쓰던 밤샘 공부방이었다. 진짜 땅 밑에서 캠퍼스를 지키는 건 장마 때 도림천 물을 받아 내는 빗물저류조다. 2004년 보도로 알려진 정부 지휘소에 대해서는 이 게임도 아는 게 없다. 야간 지킴이의 대답처럼.",
+   "src": "지어낸 이야기. 대피소, 지도, 동아리, 인물은 모두 가상이다. 저류조 용량(버들골 2만 톤, 공대폭포 5천 톤, 정문 앞 4만 톤)은 서울시 도림천 상류 저류조 보도자료를 따랐다. 실제 보안시설의 위치나 구조는 다루지 않는다.",
+   "steps": [
+    {
+     "at": {
+      "key": "SU"
+     },
+     "title": "지하연구회의 재심 청구",
+     "txt": "학생회관 게시판에 손글씨 포스터. '저류조는 연막이다. 지하연구회 신입 대원 모집.' 동아리장이 다가와 누런 종이 한 장을 내민다. \"졸업생 선배들이 남긴 지하 지도야. 다섯 조각으로 찢어서 캠퍼스에 숨겼대. 이게 첫 조각.\" 조각 뒷면에 연필로 '버들골 2'라고 적혀 있다.",
+     "fx": {
+      "item": "bk_map1"
+     },
+     "choices": [
+      {
+       "label": "\"대원으로 가입할게요\"",
+       "txt": "동아리장이 손전등 모양 배지를 달아 준다. \"오늘부터 너는 3기 대원이다.\" 1기와 2기가 누군지는 아무도 모른다.",
+       "fx": {
+        "rep": 1
+       },
+       "flag": "bk_member",
+       "memo": "지하연구회 3기 대원으로 가입했다."
+      },
+      {
+       "label": "\"학보 취재하러 왔는데요\"",
+       "txt": "동아리장이 목소리를 낮춘다. \"실명은 빼 줘. 그리고 사진은 왼쪽 얼굴로.\"",
+       "fx": {
+        "skill": {
+         "talk": 6
+        }
+       },
+       "flag": "bk_press",
+       "memo": "학보 기자인 척 따라다녔다."
+      }
+     ]
+    },
+    {
+     "at": {
+      "dong": "62"
+     },
+     "title": "지하 서고의 1987년 회지",
+     "txt": "중앙도서관 지하 서고 맨 끝 서가. 아무도 빌려 가지 않은 동아리 회지 사이에 두 번째 조각이 끼어 있다. 뒷면에는 '폭포 5천', 그리고 수수께끼 한 줄. '물이 거꾸로 쉬는 곳, 벤치 밑을 보라.'",
+     "fx": {
+      "item": "bk_map2"
+     }
+    },
+    {
+     "at": {
+      "area": "공대폭포",
+      "r": 50
+     },
+     "title": "벤치 밑 자물쇠 상자",
+     "txt": "저류조 철문은 진짜 시설이라 손대지 않는다. 대신 근처 벤치 밑에 지하연구회 스티커가 붙은 작은 상자가 있다. 숫자 자물쇠 세 칸. 상자 뚜껑에 '물이 많은 곳부터'. 지금까지 모은 조각 뒷면은 '버들골 2', '폭포 5천'. 동아리장 말로는 정문 앞은 4만 톤이다.",
+     "choices": [
+      {
+       "label": "4, 2, 5 (정문, 버들골, 폭포 순)",
+       "txt": "딸깍. 4만, 2만, 5천. 물이 많은 순서다. 상자 안에 세 번째 조각과 빛바랜 사탕 하나.",
+       "fx": {
+        "xp": 20,
+        "item": "bk_map3"
+       },
+       "flag": "bk_code"
+      },
+      {
+       "label": "2, 5, 4 (적힌 순서대로)",
+       "txt": "꿈쩍도 않는다. 상자 옆면에 작은 글씨. '순서대로 하면 아무나 연다.'",
+       "fx": {
+        "xp": 5
+       },
+       "flag": "bk_wrong"
+      },
+      {
+       "label": "7, 7, 7 (출동 번호)",
+       "txt": "아무 일도 일어나지 않았다. 오늘도 출동은 없다. 지나가던 공대생이 피식 웃는다.",
+       "fx": {
+        "xp": 5
+       },
+       "flag": "bk_wrong"
+      }
+     ]
+    },
+    {
+     "at": {
+      "area": "공대폭포",
+      "r": 50
+     },
+     "if": {
+      "flag": "bk_wrong"
+     },
+     "title": "동아리장의 힌트 문자",
+     "txt": "동아리장에게 문자가 온다. \"톤 수를 큰 것부터 세어 봐. 4만이 5천보다 커. 놀랍게도.\" 다시 자물쇠를 돌린다.",
+     "choices": [
+      {
+       "label": "4, 2, 5",
+       "txt": "딸깍. 상자 안에 세 번째 조각과 '수고했다'라고 적힌 쪽지.",
+       "fx": {
+        "xp": 10,
+        "item": "bk_map3"
+       },
+       "flag": "bk_code"
+      }
+     ]
+    },
+    {
+     "at": {
+      "area": "버들골",
+      "r": 45
+     },
+     "title": "잔디 아래 2만 톤",
+     "stay": 8,
+     "txt": "버들골 잔디에 가만히 귀를 대 본다. 아무 소리도 안 난다. 비가 안 오면 저류조는 텅 빈 채 잔다. 잔디 가장자리 돌 틈에서 네 번째 조각을 찾았다. 뒷면에 '정문 앞, 해 질 무렵'.",
+     "fx": {
+      "item": "bk_map4"
+     },
+     "choices": [
+      {
+       "label": "잔디에 누워 하늘을 본다",
+       "txt": "발밑에는 2만 톤짜리 빈 방, 머리 위에는 구름. 지하 탐사치고는 꽤 평화롭다.",
+       "fx": {
+        "st": 10
+       }
+      },
+      {
+       "label": "조각을 맞춰 본다",
+       "txt": "네 조각을 이어 붙이니 선이 캠퍼스 밖, 관악산 쪽으로 뻗는다. 동아리장이 소리친다. \"역시 산이야!\"",
+       "fx": {
+        "skill": {
+         "nav": 6
+        }
+       }
+      }
+     ]
+    },
+    {
+     "at": {
+      "name": "^저류조 입구$",
+      "r": 35
+     },
+     "when": {
+      "h": [
+       16,
+       22
+      ]
+     },
+     "title": "정문 앞, 마지막 조각",
+     "txt": "정문 앞 저류조 입구 안내판 뒤, 테이프로 붙은 마지막 조각. 다섯 조각을 맞추자 지도가 완성된다. 선은 캠퍼스 지하가 아니라 관악산 약수정 쪽, 동그라미 하나에서 끝난다. 동그라미 옆 글씨: '옛 대피소. 형광등 세 개.' 이 대피소는 게임이 지어낸 곳이다.",
+     "fx": {
+      "item": "bk_map5"
+     },
+     "choices": [
+      {
+       "label": "지도를 코팅한다",
+       "txt": "학관 문구점에서 코팅했다. 이제 비가 와도 끄떡없는 지하 지도.",
+       "fx": {
+        "item": "bk_map"
+       },
+       "memo": "다섯 조각을 맞춘 지하 지도를 코팅해 들고 다녔다."
+      },
+      {
+       "label": "사진만 찍고 조각은 동아리방에 맡긴다",
+       "txt": "동아리장이 조각을 액자에 넣는다. \"우리 동아리 최초의 성과야.\"",
+       "fx": {
+        "rep": 2,
+        "item": "bk_map"
+       },
+       "memo": "지도 조각은 동아리방 액자에 걸렸다."
+      }
+     ]
+    },
+    {
+     "at": {
+      "hike": "yaksu",
+      "r": 30,
+      "label": "약수정 위 옛 민방위 대피소 (지어낸 장소)"
+     },
+     "title": "지어낸 대피소의 입구",
+     "txt": "(여기부터는 게임이 지어낸 장소다.) 약수정 위 비탈, 덩굴에 덮인 낡은 철문에 '민방위 대피소'라고 흐릿하게 적혀 있다. 문은 반쯤 열려 있고 안에서 축축한 바람이 분다. 계단 아래로 안개가 뭉쳐 말을 건다. \"나는 습기 정령... 여름마다 여기서 자라지...\"",
+     "choices": [
+      {
+       "label": "가방 속 제습제를 건넨다",
+       "txt": "\"이건... 반칙이야...\" 습기 정령이 제습제 통 속으로 쏙 들어가 물이 된다. 길이 뽀송해졌다.",
+       "fx": {
+        "xp": 20
+       },
+       "flag": "bk_dry"
+      },
+      {
+       "label": "문을 활짝 열어 환기한다",
+       "txt": "바깥바람이 들어오자 정령이 투덜거리며 흩어진다. \"다음 장마 때 보자...\"",
+       "fx": {
+        "skill": {
+         "hand": 6
+        }
+       },
+       "flag": "bk_dry"
+      },
+      {
+       "label": "\"너도 고생이 많다\" 하고 말을 건다",
+       "txt": "정령이 잠시 멈칫한다. \"30년 만에 처음 듣는 말이야.\" 안개가 조금 걷혔다.",
+       "fx": {
+        "skill": {
+         "talk": 8
+        }
+       },
+       "flag": "bk_kind"
+      }
+     ]
+    },
+    {
+     "at": {
+      "hike": "yaksu",
+      "r": 30,
+      "label": "약수정 위 옛 민방위 대피소 (지어낸 장소)"
+     },
+     "title": "30년 된 환풍기 골렘",
+     "txt": "계단 끝 복도. 천장의 거대한 환풍기가 삐걱거리며 몸을 일으킨다. 30년 동안 꺼진 적 없는 환풍기 골렘이다. \"위이잉... 침입자... 위이잉...\"",
+     "fx": {
+      "spawn": "m_fan"
+     },
+     "choices": [
+      {
+       "label": "골렘과 겨뤄 본 뒤 달랜다",
+       "txt": "한바탕 먼지 바람이 지나가고 골렘이 털썩 주저앉는다. \"사실 나도 쉬고 싶었어.\"",
+       "fx": {
+        "xp": 40
+       },
+       "need": {
+        "wildseen": "m_fan"
+       },
+       "flag": "bk_golem",
+       "memo": "30년 된 환풍기 골렘을 달래 재웠다."
+      },
+      {
+       "label": "날개에 기름칠을 해 준다",
+       "txt": "삐걱 소리가 사라지자 골렘이 눈을 가늘게 뜬다. \"30년 만에 목이 안 아파.\" 스스로 속도를 늦춘다.",
+       "fx": {
+        "skill": {
+         "hand": 10
+        }
+       },
+       "need": {
+        "skill": {
+         "hand": 2
+        }
+       },
+       "flag": "bk_golem",
+       "memo": "환풍기 골렘의 날개에 기름칠을 해 줬다."
+      },
+      {
+       "label": "벽의 전원 스위치를 찾는다",
+       "txt": "딸깍. 골렘이 천천히 멈춘다. 스위치 옆에 붙은 쪽지. '마지막 사람이 끄고 나갈 것.' 아무도 안 끈 모양이다.",
+       "fx": {
+        "xp": 20
+       },
+       "flag": "bk_switch",
+       "memo": "마지막 사람 대신 환풍기를 껐다."
+      }
+     ]
+    },
+    {
+     "at": {
+      "hike": "yaksu",
+      "r": 30,
+      "label": "약수정 위 옛 민방위 대피소 (지어낸 장소)"
+     },
+     "title": "길 잃은 방송 스피커",
+     "txt": "마지막 문 위에서 녹슨 스피커가 지지직거린다. \"알려 드립니다... 지금은 민방위 훈련 중... 학생 여러분은... 대피소에서 대기하십시오...\" 훈련이 끝났다는 방송을 30년째 못 들은 모양이다.",
+     "choices": [
+      {
+       "label": "\"훈련 끝났어요. 다들 집에 갔어요\"",
+       "txt": "스피커가 한참 조용하다가 말한다. \"...상황 종료. 수고하셨습니다.\" 그리고 처음으로 노래를 튼다. 오래된 교가다.",
+       "fx": {
+        "rep": 2
+       },
+       "memo": "30년 만에 훈련 종료를 알려 줬다."
+      },
+      {
+       "label": "스피커 전선을 살짝 고쳐 준다",
+       "txt": "지지직이 멎자 맑은 목소리. \"...식사 시간입니다.\" 마지막으로 녹음된 방송이었다.",
+       "fx": {
+        "skill": {
+         "hand": 6
+        }
+       }
+      }
+     ]
+    },
+    {
+     "at": {
+      "hike": "yaksu",
+      "r": 30,
+      "label": "약수정 위 옛 민방위 대피소 (지어낸 장소)"
+     },
+     "title": "비밀기지의 정체",
+     "txt": "문이 열린다. 형광등 세 개, 접이식 책상 여섯 개, 벽 가득한 낙서. '여기서 밤새 공부했다.' '시험 끝나면 짜장면.' '도서관 문 닫아도 우리는 안 닫는다.' 지도를 그린 졸업생들의 밤샘 공부방이었다. 책상 서랍에 손전등 하나와 쪽지. '다음 사람에게. 불 끄고 가.'",
+     "choices": [
+      {
+       "label": "벽에 한 줄을 보탠다",
+       "txt": "'태권V는 없었지만 책상은 있었다.' 다음 사람이 웃을 것이다.",
+       "fx": {
+        "xp": 20
+       },
+       "memo": "벽에 '태권V는 없었지만 책상은 있었다'라고 남겼다."
+      },
+      {
+       "label": "손전등을 챙기고 형광등을 끈다",
+       "txt": "딸깍. 30년 만에 대피소가 깜깜해졌다. 손전등 불빛 하나가 계단을 오른다.",
+       "fx": {
+        "st": 10
+       },
+       "memo": "마지막 사람이 되어 불을 끄고 나왔다."
+      }
+     ]
+    },
+    {
+     "at": {
+      "key": "ADMIN"
+     },
+     "when": {
+      "night": true
+     },
+     "title": "야간 지킴이의 대답",
+     "txt": "밤의 행정관 앞. 손전등을 든 야간 지킴이가 순찰을 돌고 있다. 지도를 보여 주며 묻는다. \"서울대 지하에 진짜 비밀기지 있죠?\" 지킴이가 늘 하던 대로 대답한다. \"여기엔 아무것도 없습니다.\" 그러고는 정문 쪽을 가리킨다. \"진짜 땅 밑에서 일하는 건 저 저류조야. 장마 때 동네 안 잠기게 해 주는 거.\"",
+     "choices": [
+      {
+       "label": "\"태권V는요?\"",
+       "txt": "\"쉬는 날이야.\" 지킴이가 웃는다. 오늘도 목격 실패.",
+       "fx": {
+        "title": "태권V 목격 실패"
+       },
+       "memo": "태권V는 오늘도 쉬는 날이었다."
+      },
+      {
+       "label": "동아리장에게 보고서를 보낸다",
+       "txt": "'비밀기지 없음. 공부방 있음. 저류조는 일 잘함.' 답장. \"...다음 학기에 다시 찾는다.\"",
+       "fx": {
+        "xp": 30
+       },
+       "memo": "보고서: 비밀기지 없음, 공부방 있음, 저류조는 일 잘함."
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "xp": 420,
+    "pay": 20000,
+    "item": "bk_patch",
+    "title": "벙커 탐사대",
+    "badge": [
+     "lg_bunker_deep",
+     "지하 지도의 끝"
+    ],
+    "sound": "badge",
+    "memory": {
+     "t": "지하 지도의 끝",
+     "txt": "다섯 조각 지하 지도를 따라 지어낸 옛 대피소에 내려갔다. 비밀기지 대신 선배들의 밤샘 공부방이 있었다."
+    }
+   },
+   "en": {
+    "name": "The End of the Underground Map",
+    "teaser": "They say the conspiracy club refused to accept the reservoir verdict. An 'underground map' left by alumni was torn into five pieces and hidden around campus.",
+    "lore": "(A made-up story) The five-piece underground map did not lead to a secret base but to a made-up old civil defense shelter at the foot of Gwanaksan. Inside there was no robot hangar, only three fluorescent lights, six folding desks, and walls full of graffiti. 'Studied here all night.' 'Jajangmyeon after exams.' It was the secret all-night study room of the alumni who drew the map. What really guards the campus underground are the rainwater reservoirs that catch the Dorimcheon stream in the monsoon. About the government command post reported in 2004, this game knows nothing either. Just like the night guard says.",
+    "src": "A made-up story. The shelter, map, club and people are all fictional. Reservoir capacities (Beodeulgol 20,000 t, Engineering Waterfall 5,000 t, Main Gate 40,000 t) follow the Seoul city press release on the upper Dorimcheon reservoirs. Real security facilities are not depicted.",
+    "steps": [
+     {
+      "title": "The Underground Society Appeals",
+      "txt": "A handwritten poster on the Student Union board: 'The reservoir is a smokescreen. Underground Society recruiting.' The club president hands you a yellowed sheet. \"An underground map left by alumni. They tore it into five pieces and hid them on campus. This is the first.\" On the back, in pencil: 'Beodeulgol 2'.",
+      "choices": [
+       {
+        "label": "\"I'll join as a member\"",
+        "txt": "The president pins a flashlight-shaped badge on you. \"From today you're third-generation.\" Nobody knows who the first two were.",
+        "memo": "Joined the Underground Society as a third-generation member."
+       },
+       {
+        "label": "\"I'm here for the campus paper\"",
+        "txt": "The president lowers his voice. \"Leave my name out. And shoot my left side.\"",
+        "memo": "Tagged along pretending to be a campus reporter."
+       }
+      ]
+     },
+     {
+      "title": "A 1987 Club Zine in the Basement Stacks",
+      "txt": "The last shelf in the Central Library basement stacks. Between club zines nobody ever borrowed, the second piece. On the back: 'Waterfall 5k', and a riddle. 'Where water rests upside down, look under the bench.'"
+     },
+     {
+      "title": "The Lockbox Under the Bench",
+      "txt": "The reservoir's iron door is a real facility, so you leave it alone. Instead, under a nearby bench, a small box with an Underground Society sticker. A three-digit lock. The lid says 'Most water first.' The backs of your pieces say 'Beodeulgol 2' and 'Waterfall 5k'. The president says the Main Gate one holds 40,000 tons.",
+      "choices": [
+       {
+        "label": "4, 2, 5 (Main Gate, Beodeulgol, Waterfall)",
+        "txt": "Click. 40k, 20k, 5k. Most water first. Inside: the third piece and a faded candy."
+       },
+       {
+        "label": "2, 5, 4 (in the order written)",
+        "txt": "It won't budge. Small print on the side: 'If the order were that easy, anyone could open it.'"
+       },
+       {
+        "label": "7, 7, 7 (launch code)",
+        "txt": "Nothing happens. No launch today either. A passing engineering student snorts."
+       }
+      ]
+     },
+     {
+      "title": "A Hint Text from the President",
+      "txt": "A text from the president. \"Count the tons from biggest. 40k is bigger than 5k. Shocking, I know.\" You spin the lock again.",
+      "choices": [
+       {
+        "label": "4, 2, 5",
+        "txt": "Click. Inside: the third piece and a note saying 'Good job.'"
+       }
+      ]
+     },
+     {
+      "title": "20,000 Tons Under the Grass",
+      "txt": "You press your ear to the Beodeulgol lawn. Silence. Without rain, the reservoir sleeps empty. In a crack between stones at the edge, the fourth piece. On the back: 'Main Gate, at sunset'.",
+      "choices": [
+       {
+        "label": "Lie on the grass and look at the sky",
+        "txt": "A 20,000-ton empty room below, clouds above. Pretty peaceful for an underground expedition."
+       },
+       {
+        "label": "Put the pieces together",
+        "txt": "Joined, the four pieces show a line running off campus toward Gwanaksan. The president shouts, \"I knew it, the mountain!\""
+       }
+      ]
+     },
+     {
+      "title": "The Last Piece at the Main Gate",
+      "txt": "Taped behind the sign at the Main Gate reservoir entrance, the final piece. With all five, the map is complete. The line does not run under campus but toward Yaksujeong on Gwanaksan, ending at a circle. Next to it: 'Old shelter. Three fluorescent lights.' This shelter is made up for the game.",
+      "choices": [
+       {
+        "label": "Laminate the map",
+        "txt": "Laminated at the Student Union stationery shop. A rainproof underground map.",
+        "memo": "Carried the laminated five-piece underground map around."
+       },
+       {
+        "label": "Take a photo and leave the pieces at the club room",
+        "txt": "The president frames the pieces. \"Our club's first ever achievement.\"",
+        "memo": "The map pieces now hang framed in the club room."
+       }
+      ]
+     },
+     {
+      "at": {
+       "label": "Old civil defense shelter above Yaksujeong (made-up place)"
+      },
+      "title": "Entrance to the Made-Up Shelter",
+      "txt": "(From here on, this is a place made up for the game.) On the slope above Yaksujeong, a rusty vine-covered iron door faintly reads 'Civil Defense Shelter'. It is half open and a damp wind blows out. Down the stairs, the mist gathers and speaks. \"I am the Humidity Spirit... I grow here every summer...\"",
+      "choices": [
+       {
+        "label": "Hand over the dehumidifier from your bag",
+        "txt": "\"That's... cheating...\" The Humidity Spirit slips into the dehumidifier tub and turns to water. The path is dry now."
+       },
+       {
+        "label": "Open the door wide to air it out",
+        "txt": "Fresh air rushes in and the spirit scatters, grumbling. \"See you next monsoon...\""
+       },
+       {
+        "label": "Say \"You've had it rough too\"",
+        "txt": "The spirit pauses. \"First time anyone's said that in thirty years.\" The mist thins a little."
+       }
+      ]
+     },
+     {
+      "at": {
+       "label": "Old civil defense shelter above Yaksujeong (made-up place)"
+      },
+      "title": "The 30-Year-Old Fan Golem",
+      "txt": "A corridor at the bottom of the stairs. The huge ceiling fan creaks and rises. A fan golem that has never been switched off in thirty years. \"Whirrr... intruder... whirrr...\"",
+      "choices": [
+       {
+        "label": "Face the golem, then calm it",
+        "txt": "After a gust of dust, the golem slumps down. \"Honestly, I wanted a break too.\"",
+        "memo": "Calmed the 30-year-old fan golem to sleep."
+       },
+       {
+        "label": "Oil its blades",
+        "txt": "The creaking stops and the golem squints. \"First time in thirty years my neck doesn't hurt.\" It slows itself down.",
+        "memo": "Oiled the fan golem's blades."
+       },
+       {
+        "label": "Look for the power switch on the wall",
+        "txt": "Click. The golem slowly stops. A note next to the switch: 'Last one out, turn it off.' Apparently nobody did.",
+        "memo": "Turned off the fan in place of the last person out."
+       }
+      ]
+     },
+     {
+      "at": {
+       "label": "Old civil defense shelter above Yaksujeong (made-up place)"
+      },
+      "title": "The Lost Broadcast Speaker",
+      "txt": "Above the last door, a rusty speaker crackles. \"Attention... a civil defense drill is in progress... students... please wait in the shelter...\" It seems it never heard the drill was over, thirty years ago.",
+      "choices": [
+       {
+        "label": "\"The drill's over. Everyone went home\"",
+        "txt": "The speaker is quiet for a long time. \"...All clear. Thank you for your service.\" Then, for the first time, it plays a song. The old school anthem.",
+        "memo": "Told the speaker the drill had ended, thirty years late."
+       },
+       {
+        "label": "Gently fix the speaker wire",
+        "txt": "The crackle stops and a clear voice says, \"...It is now mealtime.\" The last recorded announcement."
+       }
+      ]
+     },
+     {
+      "at": {
+       "label": "Old civil defense shelter above Yaksujeong (made-up place)"
+      },
+      "title": "What the Secret Base Really Was",
+      "txt": "The door opens. Three fluorescent lights, six folding desks, walls covered in graffiti. 'Studied here all night.' 'Jajangmyeon after exams.' 'The library closes, we don't.' It was the all-night study room of the alumni who drew the map. In a desk drawer, a flashlight and a note. 'To the next person. Turn off the lights.'",
+      "choices": [
+       {
+        "label": "Add a line to the wall",
+        "txt": "'No Taekwon V, but there were desks.' The next person will laugh.",
+        "memo": "Wrote 'No Taekwon V, but there were desks' on the wall."
+       },
+       {
+        "label": "Take the flashlight and switch off the lights",
+        "txt": "Click. The shelter goes dark for the first time in thirty years. A single flashlight beam climbs the stairs.",
+        "memo": "Became the last one out and turned off the lights."
+       }
+      ]
+     },
+     {
+      "title": "The Night Guard's Answer",
+      "txt": "In front of the Administration Building at night, the night guard is on patrol with a flashlight. You show the map and ask, \"There's a real secret base under SNU, right?\" The guard answers the way he always does. \"There's nothing here.\" Then he points toward the Main Gate. \"What really works underground is that reservoir. Keeps the neighborhood from flooding in the monsoon.\"",
+      "choices": [
+       {
+        "label": "\"What about Taekwon V?\"",
+        "txt": "\"Day off.\" The guard smiles. Another failed sighting.",
+        "memo": "Taekwon V had the day off again.",
+        "fx": {
+         "title": "Taekwon V Sighting Failed"
+        }
+       },
+       {
+        "label": "Send a report to the club president",
+        "txt": "'No secret base. Study room found. Reservoir does its job.' Reply: \"...We search again next semester.\"",
+        "memo": "Report: no secret base, study room found, reservoir does its job."
+       }
+      ]
+     }
+    ],
+    "reward": {
+     "title": "Bunker Expedition",
+     "badge": [
+      "lg_bunker_deep",
+      "The End of the Underground Map"
+     ],
+     "memory": {
+      "t": "The End of the Underground Map",
+      "txt": "Followed a five-piece underground map down into a made-up old shelter. Instead of a secret base, there was the alumni's all-night study room."
+     }
+    }
+   }
+  }
+ ],
+ "apparitions": [
+  {
+   "id": "ap_bk_flash",
+   "at": {
+    "dong": "62"
+   },
+   "when": {
+    "night": true,
+    "after": "bunker"
+   },
+   "look": "light",
+   "label": "깜빡",
+   "title": "지하 서고의 손전등 불빛",
+   "once": "day",
+   "txt": "밤늦은 도서관 아래층 창문에서 손전등 불빛이 깜빡인다. 지하연구회 신호인가 싶었는데, 정전된 줄 알고 휴대폰 불을 켠 대학원생이었다. 시험 기간엔 이것도 괴담이 된다.",
+   "hint": "밤, 도서관 아래층 창문에서 불빛이 깜빡인다는데...",
+   "fx": {
+    "xp": 12
+   },
+   "en": {
+    "label": "Blink",
+    "title": "A Flashlight in the Basement Stacks",
+    "txt": "Late at night, a flashlight blinks in a lower window of the library. You think it's an Underground Society signal, but it's a grad student who turned on a phone light thinking the power was out. During exams, even this becomes a ghost story.",
+    "hint": "At night, they say a light blinks in a lower library window..."
+   }
+  }
+ ],
+ "eggs": [
+  {
+   "id": "egg_drillover",
+   "name": "상황 종료",
+   "at": {
+    "hike": "yaksu",
+    "r": 30,
+    "label": "약수정 위 옛 민방위 대피소 (지어낸 장소)"
+   },
+   "code": "allclear",
+   "hint": "지어낸 옛 대피소 앞에서, 훈련이 끝났다는 말을 영어로.",
+   "txt": "어디선가 녹슨 스피커가 대답한다. \"...상황 종료. 모두 귀가하십시오.\" 산새들이 먼저 귀가했다.",
+   "fx": {
+    "xp": 15
+   },
+   "en": {
+    "name": "All Clear",
+    "hint": "In front of the made-up old shelter, say in English that the drill is over.",
+    "txt": "Somewhere a rusty speaker answers. \"...All clear. Everyone go home.\" The mountain birds went home first.",
+    "at": {
+     "label": "Old civil defense shelter above Yaksujeong (made-up place)"
+    }
+   }
+  }
+ ],
+ "chatter": [
+  {
+   "when": {
+    "after": "bunker"
+   },
+   "lines": [
+    "지하연구회 포스터 봤어? 지도 조각 찾으면 사탕 준대.",
+    "공대폭포 벤치 밑에 자물쇠 상자 있다던데, 번호가 물 양이래.",
+    "약수정 위에 옛날 대피소가 있다는 거 다 지어낸 얘기야. 근데 왜 다들 손전등을 사지?",
+    "야간 지킴이 아저씨한테 벙커 물어보면 늘 똑같은 대답이래."
+   ],
+   "en": {
+    "lines": [
+     "Seen the Underground Society poster? They give you candy for finding map pieces.",
+     "There's supposedly a lockbox under a bench at the Engineering Waterfall, and the code is about water volume.",
+     "That old shelter above Yaksujeong is totally made up. So why is everyone buying flashlights?",
+     "Ask the night guard about the bunker and you always get the same answer."
+    ]
+   }
+  }
+ ]
+}

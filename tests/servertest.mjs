@@ -125,5 +125,30 @@ r = await w.admin("secret-key", { op: "delSuggest", seq: 2 }); ok((await w.sugge
   rc.st.last = {}; w.ranks.last.clear(); await msg(rc, { t: "score", s: { "mg.rhythm_song1": 900, "mg.sprint_100": 5, "mg.relay_4x100": 44.2, "mg.fish_week_rank": 2 } });
   const ra = db["r:" + rc.st.id].a; ok(ra["mg.rhythm_song1"] === 900 && !ra["mg.sprint_100"] && ra["mg.relay_4x100"] === 44.2 && ra["mg.fish_week_rank"] === 2, "play kinds whitelist"); }
 
+// 같이 놀기(pal): 접속자 위치 요약(roster), 상태, 전달, 차단, GPS 숨김, 저장소에 쓰지 않음
+{ const pa = conn(), pb = conn(), pc = conn();
+  for (const [c, n] of [[pa, "같이놀기가"], [pb, "같이놀기나"], [pc, "같이놀기다"]]) { await msg(c, { t: "hello", ch: 7 }); await msg(c, { t: "create", name: n, pin: "8642" }); }
+  ok(last(pa, "welcome").pal === 1, "welcome pal flag");
+  pa.st.ch = pb.st.ch = pc.st.ch = 7;
+  await msg(pa, { t: "p", x: 101.7, z: -42.2, y: 0, mv: 0, in: "301동" }); await msg(pb, { t: "p", x: 30, z: 30, y: 0, mv: 0 });
+  await msg(pb, { t: "pal", k: "st", a: "battle" });
+  const keys0 = Object.keys(db).length;
+  await msg(pa, { t: "pal", k: "roster" }); let ro = last(pa, "roster");
+  const rb = ro && ro.a.find(r => r[0] === pb.st.id); ok(ro && ro.ch === 7 && rb && rb[1] === 30 && rb[4] === "battle" && !ro.a.some(r => r[0] === pa.st.id), "roster lists others with status");
+  await msg(pb, { t: "pal", k: "roster" }); const ra = last(pb, "roster").a.find(r => r[0] === pa.st.id); ok(ra && ra[1] === 100 && ra[2] === -40 && ra[3] === "301동", "roster coords rounded to 5m");
+  const n0 = pa.inbox.length; await msg(pa, { t: "pal", k: "roster" }); ok(pa.inbox.length === n0, "roster rate limited");
+  await wait(1600); await msg(pa, { t: "pal", k: "st", g: 1 }); pa.st.last.roster = 0; await msg(pb, { t: "pal", k: "st", a: "rest" }); pb.st.last.roster = 0; await msg(pb, { t: "pal", k: "roster" });
+  const rg = last(pb, "roster").a.find(r => r[0] === pa.st.id); ok(rg && rg[1] === null && rg[2] === null && rg[3] === null && rg[5] === 1, "gps user location hidden in roster");
+  await msg(pa, { t: "pal", k: "inv", to: pb.st.id, where: "버들골" }); const iv = last(pb, "pal"); ok(iv && iv.k === "inv" && iv.byId === pa.st.id && iv.where === "버들골", "invite relayed");
+  await msg(pa, { t: "pal", k: "inv", to: pb.st.id }); ok(last(pb, "pal") === iv, "invite rate limited");
+  await msg(pa, { t: "pal", k: "pchat", to: [pb.st.id, pc.st.id], m: "안녕 파티" }); ok(last(pb, "pal").m === "안녕 파티" && last(pc, "pal").k === "pchat", "party chat to many");
+  await msg(pa, { t: "pal", k: "nope", to: pb.st.id }); ok(last(pb, "pal").k === "pchat", "unknown pal kind ignored");
+  await msg(pc, { t: "block", id: pa.st.id }); await wait(1100); await msg(pa, { t: "pal", k: "pchat", to: [pc.st.id], m: "또 안녕" }); ok(last(pc, "pal").m === "안녕 파티", "blocked: not delivered");
+  pc.st.last.roster = 0; await msg(pc, { t: "pal", k: "roster" }); ok(!last(pc, "roster").a.some(r => r[0] === pa.st.id), "blocked hidden from roster");
+  await msg(pa, { t: "pal", k: "wave", to: "c-not-here" }); const ms = last(pa, "pal"); ok(ms && ms.k === "miss" && ms.was === "wave", "miss when target offline");
+  pb.st.ch = 8; await msg(pa, { t: "pal", k: "acc", to: pb.st.id }); ok(last(pa, "pal").k === "miss", "other channel not relayed");
+  ok(Object.keys(db).filter(k => !/^(c:|s:|ev:|meta:|goal|r:)/.test(k)).length <= keys0 && !Object.keys(db).some(k => /pal|roster/.test(k)), "pal writes nothing new to storage");
+  const kept = {}; pa.keep = o => Object.assign(kept, o); w.keep(pa); ok(kept.g === 1, "gps flag kept for hibernation"); }
+
 console.log(`server: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

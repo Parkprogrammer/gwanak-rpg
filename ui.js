@@ -162,7 +162,7 @@ function setup(g){
       c.beginPath();c.arc(x,y,7,0,7);c.fillStyle=got?"#e9776b":"#ffffffcc";c.fill();c.lineWidth=2;c.strokeStyle="#e9776b";c.stroke();c.fillStyle=got?"#fff":"#e9776b";c.font="700 9px 'IBM Plex Sans KR',sans-serif";c.fillText(got?"✓":"★",x,y+0.5);
       if(s>0.9&&L.name){c.font="600 11px 'IBM Plex Sans KR',sans-serif";c.textAlign="left";c.lineWidth=3;c.strokeStyle="#fff";c.strokeText(L.name,x+10,y-8);c.fillStyle="#a8473d";c.fillText(L.name,x+10,y-8);c.textAlign="center";}}}
     // 함께하기: 다른 플레이어
-    if(mf("friend")&&window.__net&&__net.players){let L=[];try{L=__net.players()||[];}catch(_){}for(const o of L){if(o.online===false||o.x==null)continue;const x=X(o.x),y=Z(o.z);if(x<-20||x>w+20||y<-20||y>h+20)continue;
+    if(mf("friend")&&window.__net&&__net.players){let L=[];try{L=__net.players()||[];}catch(_){}for(const o of L){if(o.online===false||o.sameCh===false||o.x==null)continue;const x=X(o.x),y=Z(o.z);if(x<-20||x>w+20||y<-20||y>h+20)continue;
       c.fillStyle="#6fd69a";c.strokeStyle="#1b2733";c.lineWidth=2;c.beginPath();c.arc(x,y,5.5,0,7);c.fill();c.stroke();if(s>0.6&&o.name){c.font="600 11px 'IBM Plex Sans KR',sans-serif";c.textAlign="left";c.lineWidth=3;c.strokeStyle="#fff";c.strokeText(o.name,x+8,y);c.fillStyle="#1d6b44";c.fillText(o.name,x+8,y);c.textAlign="center";}}}
     // 공동 이벤트: 공동 보스(⚔️)와 번개 모임(⚡). 화면 밖이면 가장자리에 방향 표시
     const calm=document.body.classList.contains("ui-calm");evPix=[];

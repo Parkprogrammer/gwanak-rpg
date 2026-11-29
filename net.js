@@ -585,8 +585,10 @@ function onBossDown(m) {
   if (mine > 0) {
     const myRank = m.rank.findIndex(r => me && r.id === me.id);
     const km = BSK() && BSK().rewardMul ? BSK().rewardMul(m.id) : 1;   // 보스 스킬에 쓰러진 만큼 보상 감소
-    const xp = Math.round((30 + (myRank === 0 ? 30 : myRank > 0 && myRank < 3 ? 15 : 0)) * km), money = Math.round((3000 + (myRank === 0 ? 5000 : 0)) * km / 10) * 10;
-    G.cardOpen(`🏆 '${m.name}' 격파!`, `${m.n}명이 함께 싸웠다`, `<p>${top}</p><p>내 피해 ${mine}${myRank === 0 ? ", MVP!" : ""}</p><p>보상: 경험치 +${xp}, 용돈 +${money.toLocaleString()}원${km < 1 ? ` (쓰러져서 −${Math.round((1 - km) * 100)}%)` : ""}</p>`);
+    let pm = 1; try { const NW = window.NetWho, bp = (boss && boss.id === m.id && bossSpot()) || [G.P.x, G.P.z]; if (NW && NW.partyMul) pm = NW.partyMul(bp[0], bp[1]); } catch (e) {}   // 파티원과 같이 잡으면 +10% (net-who.js)
+    const pmTxt = pm > 1 ? " " + (window.I18N && I18N.L ? I18N.L("(파티 보너스 +10%)", "(party bonus +10%)") : "(파티 보너스 +10%)") : "";
+    const xp = Math.round((30 + (myRank === 0 ? 30 : myRank > 0 && myRank < 3 ? 15 : 0)) * km * pm), money = Math.round((3000 + (myRank === 0 ? 5000 : 0)) * km * pm / 10) * 10;
+    G.cardOpen(`🏆 '${m.name}' 격파!`, `${m.n}명이 함께 싸웠다`, `<p>${top}</p><p>내 피해 ${mine}${myRank === 0 ? ", MVP!" : ""}</p><p>보상: 경험치 +${xp}, 용돈 +${money.toLocaleString()}원${km < 1 ? ` (쓰러져서 −${Math.round((1 - km) * 100)}%)` : ""}${pmTxt}</p>`);
     G.act("받기", () => { try { if (RS() && RS().grant) RS().grant({ xp, money, silent: true, note: `${m.name} 격파`, title: myRank === 0 ? "보스 MVP" : undefined }); else { window.RPG._.xp(xp, "보스"); window.RPG._.pay(money); } } catch (e) {} G.closeCard(); }, true);
   } else sys(`🏆 '${m.name}' 격파! (${m.n}명 참가) MVP ${m.rank[0] ? m.rank[0].name : ""}`);
   if (bossAv && bossAv.userData.fx && BFX()) { const g = bossAv; bossAv = null; try { Promise.resolve(BFX().down(g)).then(() => { G.scene.remove(g); try { BFX().dispose(g); } catch (e) {} }); } catch (e) { G.scene.remove(g); } }
@@ -1055,7 +1057,7 @@ function makeMeetAv() {
 }
 
 /* ───────── 공개 API ───────── */
-function players() { return [...AV.values()].filter(a => !isBlocked(a.id)).map(a => ({ id: a.id, name: a.c.name, label: dname(a.c), tag: a.c.tag, dup: !!a.c.dup, role: a.c.role, roleName: a.c.roleName, lv: a.c.lv, title: a.c.title, online: !!a.c.online, ch: a.c.online ? (a.c.ch || myCh) : 0, sameCh: !a.c.online || (a.c.ch || myCh) === myCh, x: a.x, z: a.z, what: a.st && a.st.what, lastSeen: a.c.lastSeen, likes: a.c.likes })); }
+function players() { return [...AV.values()].filter(a => !isBlocked(a.id)).map(a => ({ id: a.id, name: a.c.name, label: dname(a.c), tag: a.c.tag, dup: !!a.c.dup, role: a.c.role, roleName: a.c.roleName, lv: a.c.lv, title: a.c.title, online: !!a.c.online, ch: a.c.online ? (a.c.ch || myCh) : 0, sameCh: !a.c.online || (a.c.ch || myCh) === myCh, x: a.x, z: a.z, inside: a.c.online ? a.c.inside || null : null, age: a.c.online && a.seen ? Math.round(performance.now() - a.seen) : null, what: a.st && a.st.what, lastSeen: a.c.lastSeen, likes: a.c.likes })); }
 window.__net = { on, players, say, emote, openLobby, closeLobby, saveNow, reconnect: reconnectHere, worldMin, now: srvNow, serverVersion: () => SV, status: () => status, me: () => me, board: () => board, chat: () => chatLog.slice(), offlineState, place, defaultSched,
   presidentAuth, presidentOk: () => presOk || !!(me && me.presOk),
   channels: () => chans.slice(), channel: () => myCh, switchChannel, block, blocked: isBlocked, report, notice: () => notice,

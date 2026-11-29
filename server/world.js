@@ -57,6 +57,8 @@ const CH_CAP = 40;                    // 채널 하나 최대 인원
 const MAX_CH = 30;                    // 채널 번호 상한
 const RENAME_EVERY = 7 * 864e5;       // 본인 이름 바꾸기 간격
 const SID_EVERY = 30 * 864e5;         // 본인 학번 바꾸기 간격
+// 같이 놀기 전달 메시지 종류와 연결별 간격(ms): 초대(inv)와 답(acc/no), 손 흔들기, 파티 초대(pinv), 파티 명단(pset), 파티 나가기, 파티 채팅
+const PAL_RELAY = { inv: 3000, acc: 800, no: 800, wave: 1500, pinv: 3000, pset: 600, pleave: 600, pchat: 1000 };
 const REPORT_N = 3, REPORT_WIN = 864e5, AUTO_MUTE = 60 * 60e3;
 const ROLES = ["student", "grad", "prof", "staff", "hiker", "driver", "cat", "cook", "rider", "guard", "duck", "president", "exchange", "gosi", "alum", "visitor", "resident", "pungsu"];
 // 총장(president)은 권능이 많은 디버그 캐릭터: 순위에서 빼고, 공동 보스 피해는 보통 사람 상한으로 둔다(권능은 각자 화면 안에서만)
@@ -341,7 +343,7 @@ export class World {
   /* kept: 서버가 잠들기 전에 conn.keep()으로 남겨 둔 상태. 깨어나면 그대로 되살린다. */
   open(conn, kept) {
     const k = kept && typeof kept === "object" ? kept : {};
-    conn.st = { id: null, ch: num(k.ch, 1, MAX_CH, 1) | 0, x: num(k.x, -3000, 3000), z: num(k.z, -3000, 3000), y: num(k.y, -10, 10), inside: k.in || null, mv: 0, r: 0, v: k.v || 1, pres: !!k.pres,
+    conn.st = { id: null, ch: num(k.ch, 1, MAX_CH, 1) | 0, x: num(k.x, -3000, 3000), z: num(k.z, -3000, 3000), y: num(k.y, -10, 10), inside: k.in || null, mv: 0, r: 0, v: k.v || 1, pres: !!k.pres, g: k.g ? 1 : 0,
       last: {}, n: 0, w0: now(), wn: 0, logins: 0, got: new Map(), busy: false };
     if (!kept) this.count("conns");
     if (!kept && this.conns.size >= MAX_CONNS) { try { conn.send(JSON.stringify({ t: "err", code: "full", msg: "지금 캠퍼스가 꽉 찼어요. 잠시 후 다시 들어와 주세요." })); conn.close(1013); } catch (e) {} return false; }
@@ -349,7 +351,7 @@ export class World {
     if (k.id) { conn.st.id = k.id; this.byId.set(k.id, conn); }
     return true;
   }
-  keep(conn) { const s = conn.st; if (conn.keep) try { conn.keep({ id: s.id, ch: s.ch, x: Math.round(s.x), z: Math.round(s.z), y: s.y, in: s.inside, v: s.v, pres: s.pres ? 1 : 0 }); } catch (e) {} }
+  keep(conn) { const s = conn.st; if (conn.keep) try { conn.keep({ id: s.id, ch: s.ch, x: Math.round(s.x), z: Math.round(s.z), y: s.y, in: s.inside, v: s.v, pres: s.pres ? 1 : 0, g: s.g ? 1 : undefined }); } catch (e) {} }
   /* 연결에 캐릭터를 붙이거나(id) 뗀다(null). byId를 같이 맞춘다. */
   attach(conn, id) {
     const old = conn.st.id;
@@ -482,6 +484,7 @@ export class World {
         const salt = randHex(8), h = await sha(salt + ":" + m.pin);
         me.pinSalt = salt; me.pinH = h; delete me.fail; await this.persist(me); return send({ t: "ok", msg: "비밀번호를 바꿨어요." });
       }
+      case "pal": return this.pal(conn, me, m, send);
       case "who": { if (!this.rate(conn, "who", 150)) return; const c = this.chars.get(clampStr(m.id, 40)); return c && send({ t: "char", char: this.pub(c, this.online(c.id)) }); }
       case "block": return this.block(conn, me, m, send);
       case "report": return this.report(conn, me, m, send);
@@ -608,7 +611,7 @@ export class World {
       } else this.keep(conn);
       const ch = st.ch;
       const base = { t: "welcome", v: VERSION, now: now(), clock: { ms: CLOCK_MS }, goal: this.goalPub(c && c.id), marks: this.marksFor(c), ch, chans: this.channels(), chars: this.listFor(c), online: this.onlineCount(), total: this.chars.size, boss: this.bossPub(ch),
-        meetup: this.meetup && { ...this.meetup, at: undefined }, lb: 1, chat: (this.chatLogs.get(ch) || []).filter(x => !c || !this.blocked(c.id, x.id)).slice(-15), top: this.board(), notice: this.noticePub() };
+        meetup: this.meetup && { ...this.meetup, at: undefined }, lb: 1, pal: 1, chat: (this.chatLogs.get(ch) || []).filter(x => !c || !this.blocked(c.id, x.id)).slice(-15), top: this.board(), notice: this.noticePub() };
       if (!c) return send({ ...base, you: null });
       send({ ...base, you: this.mine(c, sv), diary });
       this.bcast(was ? { t: "char", char: this.pub(c, true) } : { t: "join", char: this.pub(c, true), chans: this.channels() }, conn);
@@ -706,6 +709,32 @@ export class World {
     if (changed || now() - (c.pAt || 0) > 5 * 60e3) await this.persist(c);
     send({ t: "saved", at: c.saveAt, goal: this.goalPub(c.id) });        // 저장 답에 공동 목표 진행을 실어 보낸다(따로 묻지 않게)
     if (changed) { this.cache.board = null; this.bcast({ t: "char", char: this.pub(c, true) }, conn); }
+  }
+
+  /* 같이 놀기(접속자 탭, 파티): 저장소에 쓰지 않고 메모리에서 전달만 한다. welcome의 pal:1로 알린다(옛 클라이언트는 보내지 않으니 그대로).
+     - k:"st"     내 상태(a: 겨루기, 알바 같은 짧은 코드, g: 현장 모드 GPS 켜짐). 보관만 하고 퍼뜨리지 않는다(roster가 읽는다).
+     - k:"roster" 같은 채널 접속자의 대략 위치(5m 단위), 건물, 상태. 차단한 사이, GPS 켠 사람의 위치는 빼고. 연결마다 4초에 한 번.
+     - 그 밖(RELAY): 같은 채널에 접속한 상대(to: id 또는 id 3개까지)에게만 그대로 전한다. 나를 차단한 사람에게는 조용히 안 보낸다. */
+  pal(conn, me, m, send) {
+    const k = clampStr(m.k, 8), st = conn.st, ch = st.ch;
+    if (k === "st") { if (!this.rate(conn, "palst", 1500)) return; st.act = clampStr(m.a, 8); const g = m.g ? 1 : 0; if (g !== (st.g || 0)) { st.g = g; this.keep(conn); } return; }
+    if (k === "roster") {
+      if (!this.rate(conn, "roster", 4000)) return;
+      const r5 = v => Math.round(v / 5) * 5, seen = new Set([me.id]), a = [];
+      for (const q of this.conns) { const qs = q.st; if (!qs.id || qs.ch !== ch || seen.has(qs.id)) continue; seen.add(qs.id);
+        if (this.blocked(qs.id, me.id) || this.blocked(me.id, qs.id)) continue;
+        a.push(qs.g ? [qs.id, null, null, null, qs.act || "", 1] : [qs.id, r5(qs.x), r5(qs.z), qs.inside || null, qs.act || "", 0]); if (a.length >= CH_CAP + 5) break; }
+      return send({ t: "roster", ch, a, at: now() });
+    }
+    if (!PAL_RELAY[k] || !this.rate(conn, "pal:" + k, PAL_RELAY[k])) return;
+    if (k === "pchat" && me.mutedUntil > now()) return send({ t: "err", code: "muted", msg: "지금은 채팅할 수 없어요." });
+    const to = [...new Set((Array.isArray(m.to) ? m.to : [m.to]).slice(0, 3).map(x => clampStr(x, 40)).filter(x => x && x !== me.id))];
+    const o = { t: "pal", k, by: me.name, byId: me.id, tag: tagOf(me), dup: this.nameCount(me.name) > 1, where: clampStr(m.where, 24) || undefined };
+    if (k === "pchat") { o.m = clean(clampStr(m.m, 90)); if (!o.m) return; }
+    if (Array.isArray(m.p)) o.p = m.p.slice(0, 4).map(x => clampStr(x, 40)).filter(Boolean);
+    let n = 0;
+    for (const id of to) { const q = this.byId.get(id); if (!q || q.st.ch !== ch) continue; n++; if (this.blocked(id, me.id)) continue; try { q.send(JSON.stringify(o)); } catch (e) {} }
+    if (!n && to.length === 1) send({ t: "pal", k: "miss", id: to[0], was: k });
   }
 
   /* 부재중 캐릭터 만나기: 인사(meet), 쪽지(note), 좋아요(like). 나를 차단한 사람에게는 조용히 무시 */

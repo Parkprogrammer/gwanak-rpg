@@ -27,3 +27,13 @@ Related: [[gwanak-rpg]] [[gwanak-ui-sound]]
 - 2026-11-29 서버 v4 (사용자: "유료 5달러로 했는데 요청 수 줄어드는 방법으로 또 최적화"): 위치를 채널별 150ms 묶음으로(world.js queueP/flushP, hello v>=4면 `{t:"ps", a:[[id,x,z,y,mv,r,in,vx,vz],...]}` 한 통, 옛 클라이언트는 "p" 여러 통). 보낼 때가 아니면 150ms 이하 일회성 타이머 하나(opts.defer, 휴면 안 막음). 130m 넘게 먼 사람의 걷는 위치는 받는 사람마다 1초에 한 번. 클라이언트(net.js sendPos): 속도 vx, vz를 실어 보내고 받는 쪽이 최대 1초 이어 그림, 곧게 걸으면 0.6초, 어긋남 1.2m 넘으면 0.2초, 근처 350m에 아무도 없으면 2.5초. 측정 `node tests/loadsim.mjs <옛 world.js>`. /health에 v:4, build, pstat.
 - 같은 날 찾은 버그: World에 `rate(conn, kind, ms)`(속도 제한)와 `async rate(who, a)`(놀이 좋아요)가 같은 이름이라 뒤의 것이 덮어써서 **모든 속도 제한이 꺼져 있었다**(Promise가 참이라 통과). 놀이 쪽을 `vote`로 바꿈(worker.js, node.js도). 클래스에 같은 이름 메서드를 두지 말 것.
 - 채널별 DO 분할은 설계만: [[gwanak-do-split-plan]] (나누면 실행 시간 비용이 오히려 는다는 점 주의).
+
+## 👥 접속자 탭, 같이 놀기, 파티 (net-who.js, window.NetWho, 2026-11-29)
+- 버튼: 미니맵 머리(#pn-mini .mh) 🔔 앞 #who-btn, 배지 = 같은 채널 인원(나 포함). 패널 #who: 데스크톱 Panels id "who", 휴대폰은 하단 시트(ui-phone SHEETS에 #who).
+- 서버 "pal"(world.js, 저장소 쓰기 없음, welcome에 pal:1): k:"st"(a 상태 코드, g 현장 GPS, g는 keep()에 남겨 휴면 뒤에도 유지), k:"roster"(같은 채널, 5m 단위, 차단 양방향 제외, g면 위치 null, 4초 간격),
+  전달 PAL_RELAY inv/acc/no/wave/pinv/pset/pleave/pchat(to는 3명까지, 같은 채널 접속자에게만, 나를 차단한 사람에게는 조용히 안 보냄, 1명인데 없으면 {k:"miss"}).
+- 파티는 클라이언트끼리 명단(pset)을 맞춘다(리더 없음, 4명). 파티 채팅은 N._handle로 채팅 창에 [파티]로 넣는다. localStorage "gwanak.net.party"(서버 세이브 제외, 15분).
+- 친구: "gwanak.pals.v1" {f:{내id:{상대id:{n,at}}}, alert, sort} → 서버 세이브 묶음에 들어가 기기 간 이어짐.
+- 보너스: 공동 보스는 net.js onBossDown에서 NetWho.partyMul(보스 자리, 60m 안 파티원) = 1.1, 몬스터 겨루기 승리, 등록은 파티원 40m 안이면 +6 XP(Wild.target.result 감시).
+- 위치: 관심 반경 안에서 4초 안에 받은 아바타 자리, 아니면 roster(12초 안). 화면에는 '○○동 근처'와 10m 단위 거리만. players()에 inside, age 추가.
+- 테스트: node tests/netwhonode.js(가짜 DOM), tests/netwhotest.js(Playwright, 나중에), 서버는 tests/servertest.mjs '같이 놀기'.

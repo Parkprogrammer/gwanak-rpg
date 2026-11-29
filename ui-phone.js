@@ -156,7 +156,7 @@ function fan(){if(!isOn())return;const R=116,cx=56,size=50;
     b.style.right=`calc(${Math.round(right)}px + env(safe-area-inset-right,0px))`;b.style.bottom=`calc(var(--ph-cb) + ${Math.round(bottom)}px + env(safe-area-inset-bottom,0px))`;});}
 
 /* ───────── 창이 열려 있나(시트) ───────── */
-const SHEETS=["#card",".ui-ov","#gm-menu",".gm-ov",".cl-ov","#net-lobby","#wl-dex","#em-wheel","#hx-wheel","#side"];
+const SHEETS=["#card",".ui-ov","#gm-menu",".gm-ov",".cl-ov","#net-lobby","#wl-dex","#em-wheel","#hx-wheel","#side","#who"];
 function shown(el){if(!el||el.hidden)return false;if(!el.getClientRects().length)return false;const s=getComputedStyle(el);return s.visibility!=="hidden"&&s.display!=="none"&&+s.opacity>0.02;}
 function sheetState(){let open=false,full=false;
   for(const sel of SHEETS){for(const el of document.querySelectorAll(sel)){if(!shown(el))continue;open=true;

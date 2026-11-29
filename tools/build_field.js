@@ -43,10 +43,36 @@ for(const L of LM){const q=resolve(L);if(!q){miss.push(L.id);continue;}
 const AREA_T={water:'w',park:'g',garden:'g',pitch:'p',stadium:'p',wood:'f'};
 const out={v:1,origin:D.origin,k:[111320*Math.cos(D.origin[1]*Math.PI/180),110574],bounds:D.bounds.map(R),
   campus:RP(thin(CAMPUS)),
-  b:B.map(b=>({p:RP(b.p),d:b.d||undefined,n:b.inC?(b.n||undefined):undefined,c:[R(b.c[0]),R(b.c[1])]})),
+  b:B.map(b=>({p:RP(b.p),d:b.d||undefined,n:b.inC?(b.n||undefined):undefined,c:[R(b.c[0]),R(b.c[1])],i:b.inC?1:undefined})),
   r:D.r.map(r=>({t:/path|footway|steps|pedestrian|track|cycleway/.test(r.t)?0:1,p:RP(thin(r.p))})).filter(r=>r.p.length>1),
   a:D.a.filter(a=>AREA_T[a.t]).map(a=>({t:AREA_T[a.t],n:a.n||undefined,p:RP(thin(a.p))})),
   spots,gate:[R(GATE[0]),R(GATE[1])],attr:'지도 © OpenStreetMap 기여자 (ODbL)'};
+
+/* ── 수집품 글: field-lore.json (지도와 따로 받아 첫 화면을 늦추지 않는다) ──
+   새 사실을 쓰지 않는다. 전부 이미 게임에 있는 글을 그대로 옮긴다: 시간의 조각(explore.js FRAG), 전설(legends/*.json), 쪽지 잡학(tour.js TRIVIA). */
+const at2=(a)=>{ // 전설 단계의 at → 좌표. 걸어서 갈 수 없는 형식(hike, rpg)은 null
+  if(!a)return null;const KEYS={ADMIN:'60',LIB:'62',SU:'63'};let b=null,c=null;
+  if(a.dong)b=BYDONG.get(a.dong);else if(a.key&&KEYS[a.key])b=BYDONG.get(KEYS[a.key]);
+  else if(a.name){const re=new RegExp(a.name);b=NAMED.find(x=>re.test(x.n||''));}
+  else if(a.poi){const p=poiBy(new RegExp(a.poi));if(p)c=p.c.slice();}
+  else if(a.area){const A=D.a.find(x=>x.n===a.area);if(A){let sx=0,sz=0;for(const q of A.p){sx+=q[0];sz+=q[1];}c=[sx/A.p.length,sz/A.p.length];}}
+  else if(a.c)c=a.c.slice();
+  if(b)c=b.c.slice();return c?[R(c[0]),R(c[1])]:null;};
+// 시간의 조각: 글은 explore.js에서 읽고, 자리는 같은 장소를 가리키는 표로
+const ex=fs.readFileSync(path.join(ROOT,'explore.js'),'utf8');
+const HWHERE={'1975':{area:'버들골'},'1977':{c:GATE},'1993':{area:'대운동장'},'1998':{area:'자하연'},'2003':{dong:'200'},'2004':{area:'테니스장 1-3'},'2011':{area:'공대폭포'},'2015':{dong:'63'},'2021':{dong:'302'},'2022':{dong:'60'},'2024':{area:'대운동장',off:[60,-60]},'2025':{dong:'62'},'2026':{area:'서울대 정문 예술 공원'},'기숙사':{area:'관악사 (학부생활관)'}};
+const hist=[];for(const m of ex.matchAll(/^ \["([^"]+)","([^"]+)",\(\)=>.*?,"([^"]+)"\],?\]?;?$/gm)){const w=HWHERE[m[1]];const c=w&&at2(w);if(!c)continue;hist.push({id:'h'+m[1],y:m[1],where:m[2],txt:m[3],c:w.off?[c[0]+w.off[0],c[1]+w.off[1]]:c});}
+// 전설: 걸어서 닿는 첫 장소에서 열린다. 실제 세계로 사람을 보내는 모드라, 지하·폐허·옥상 같은 곳을 떠올리게 하는 전설은 뺀다
+const RISKY=/벙커|저류조|수영장|지하|맨홀|옥상|폐허|출입 ?금지/;
+const leg=[];const skipped=[];
+for(const f of JSON.parse(fs.readFileSync(path.join(ROOT,'legends/index.json'),'utf8')).packs){let P;try{P=JSON.parse(fs.readFileSync(path.join(ROOT,'legends',f),'utf8'));}catch(_){continue;}
+  for(const L of P.legends||[]){if(leg.some(x=>x.id===L.id))continue;if(RISKY.test([L.name,L.teaser,L.lore].join(' '))){skipped.push(L.name);continue;}
+    let c=null;for(const st of L.steps||[]){c=at2(st.at);if(c)break;}if(!c||!L.lore){skipped.push(L.name);continue;}
+    if(!inCampus(c)&&Math.hypot(c[0]-GATE[0],c[1]-GATE[1])>150){skipped.push(L.name);continue;}// 캠퍼스 안(정문 앞 포함)만
+    leg.push({id:L.id,n:L.name,cat:L.cat,e:L.emoji||'📜',teaser:L.teaser||'',lore:L.lore,src:L.src||'',c});}}
+const t0=src.indexOf('const TRIVIA=[');const t1=src.indexOf('\n];',t0);const notes=t0<0?[]:new Function('return '+src.slice(t0+'const TRIVIA='.length,t1+2))();
+const lore=JSON.stringify({v:1,hist,leg,notes});fs.writeFileSync(path.join(ROOT,'field-lore.json'),lore);
+console.log('field-lore.json',(lore.length/1024).toFixed(0)+'KB','역사',hist.length,'전설',leg.length,'(뺌 '+skipped.length+')','쪽지',notes.length,'동',new Set(B.filter(b=>b.d&&b.inC).map(b=>b.d)).size);
 const js=JSON.stringify(out);fs.writeFileSync(path.join(ROOT,'field-map.json'),js);
 console.log('field-map.json',(js.length/1024).toFixed(0)+'KB','명소',spots.length+'/'+LM.length,miss.length?'못 찾음: '+miss.join(','):'',
   '캠퍼스 밖',spots.filter(s=>s.out).map(s=>s.n+(s.wild?'(밤 쉼)':'')).join(', '));

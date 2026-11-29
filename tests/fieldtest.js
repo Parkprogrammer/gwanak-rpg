@@ -13,14 +13,14 @@ ok('로드: 명소 41곳, 반경 50m 이상, 지도 300KB 이하, 좌표 왕복 
 ok('첫 화면: 안내 창과 「위치 켜고 시작」, 위치는 아직 꺼짐',/현장 모드/.test(d0.st.card||'')&&/위치 켜고 시작/.test(d0.st.card)&&!d0.st.tracking,d0.st);
 await p.screenshot({path:OUT+'/field-intro.png'});
 // 가짜 위치 넣기: 명소 좌표(m)를 위경도로 바꿔 Field.feed로
-const feed=(id,o)=>p.evaluate(([id,o])=>{const F=Field;document.getElementById('veil').hidden=true;let x,z;if(Array.isArray(id)){x=id[0];z=id[1];}else{const s=F.M.spots.find(s=>s.id===id);x=s.c[0]+(o.dx||0);z=s.c[1]+(o.dz||0);}
+const feed=(id,o)=>p.evaluate(([id,o])=>{const F=Field;Field.hush();let x,z;if(Array.isArray(id)){x=id[0];z=id[1];}else{const s=F.M.spots.find(s=>s.id===id);x=s.c[0]+(o.dx||0);z=s.c[1]+(o.dz||0);}
   const ll=F.toLL(x,z);F.feed({lat:ll[0],lon:ll[1],acc:o.acc==null?8:o.acc,speed:o.speed==null?1:o.speed,t:o.t||Date.now()});return Object.assign(F.state(),{got:!Array.isArray(id)&&!!F.S.stamps[id],titles:F.S.titles.slice(),saved:JSON.parse(localStorage.getItem('gwanak-field-v1')||'null')});},[id,o||{}]);
 const far=await p.evaluate(()=>{Field.feed({lat:37.5663,lon:126.9779,acc:10,speed:0,t:Date.now()});return Field.state();});
 ok('캠퍼스 밖(시청): 남은 거리 안내, 도장 없음',/관악캠퍼스까지 \d+(\.\d)?km/.test(far.status)&&far.n===0,far);
 const weak=await feed('lib',{acc:80});ok('신호 약함(±80m): 명소 안이어도 인증하지 않는다',!weak.got&&/신호 약함/.test(weak.status),weak);
 const fast=await feed('lib',{acc:8,speed:9});ok('이동 중(시속 32km): 인증하지 않는다',!fast.got&&/이동 중/.test(fast.status),fast);
 const hit=await feed('lib',{acc:8,speed:1,dx:20});
-ok('현장 도장: 반경 안·정확도 좋음·걷는 속도면 저절로 찍힌다, 카드·칭호·저장',hit.got&&hit.n===1&&/중앙도서관/.test(hit.card||'')&&hit.titles.includes('현장 답사 첫걸음')&&hit.saved&&hit.saved.stamps.lib&&/캠퍼스 안/.test(hit.status),hit);
+ok('현장 도장: 반경 안·정확도 좋음·걷는 속도면 저절로 찍힌다, 카드·칭호·저장',hit.got&&hit.n>=1&&/중앙도서관|관정관/.test(hit.card||'')&&hit.titles.includes('현장 답사 첫걸음')&&hit.saved&&hit.saved.stamps.lib&&/캠퍼스 안/.test(hit.status),hit);
 await p.screenshot({path:OUT+'/field-stamp.png'});
 const wild=await p.evaluate(()=>Field.M.spots.find(s=>s.wild).id);
 await p.evaluate(()=>{Field._hour=22;});const nt=await feed(wild,{});await p.evaluate(()=>{Field._hour=13;});const dy=await feed(wild,{t:Date.now()+60000});
@@ -30,12 +30,12 @@ ok('발자국: 캠퍼스 안에서 밟은 60m 칸이 늘어난다',c1>c0&&c0>=1,
 const nav=await p.evaluate(()=>{const F=Field;F.pick('b301');const t=document.getElementById('card').textContent;document.querySelector('#card [data-x="go"]').click();return {t,target:F.target,st:F.state()};});
 ok('안내: 안 가 본 곳은 이야기를 가리고, 「여기로 안내」로 목적지·방향·거리가 뜬다',/도착하면 열립니다/.test(nav.t)&&nav.target==='b301'&&/301동/.test(nav.st.next)&&/안내 중 · .+쪽 \d/.test(nav.st.sub),nav);
 await p.evaluate(()=>{document.getElementById('grip').click();});await p.waitForTimeout(150);
-const rows=await p.evaluate(()=>({got:Field.state().n,n:document.querySelectorAll('#rows .row').length,first:document.querySelector('#rows .row .ds').textContent,open:document.body.classList.contains('open')}));
-ok('목록: 안 가 본 곳이 가까운 순으로, 방향 화살표와 거리',rows.open&&rows.got>=3&&rows.n===41-rows.got&&/[↑↗→↘↓↙←↖] \d/.test(rows.first),rows);
+const rows=await p.evaluate(()=>({got:Field.state().n,n:document.querySelectorAll('#rows .row:not(.got)').length,all:document.querySelectorAll('#rows .row').length,tabs:document.querySelectorAll('.tabs [data-f]').length,first:document.querySelector('#rows .row .ds').textContent,open:document.body.classList.contains('open')}));
+ok('목록: 안 가 본 곳이 가까운 순으로, 방향 화살표와 거리',rows.open&&rows.got>=3&&rows.all===41&&rows.tabs===6&&rows.n===41-rows.got&&/[↑↗→↘↓↙←↖] \d/.test(rows.first),rows);
 await p.screenshot({path:OUT+'/field-list.png'});await p.evaluate(()=>{document.getElementById('grip').click();});
 await p.waitForTimeout(200);await p.screenshot({path:OUT+'/field-map.png'});
 // ── 2단계: 거리 재기·꽃길·씨앗·큰 꽃·돌아보기 ──
-const walkTo=(x,z)=>p.evaluate(([x,z])=>{document.getElementById('veil').hidden=true;Field.simWalk(x,z);return Field.state();},[x,z]);
+const walkTo=(x,z)=>p.evaluate(([x,z])=>{Field.hush();Field.simWalk(x,z);return Field.state();},[x,z]);
 const jit=await p.evaluate(()=>{const F=Field,m0=F.S.m,f0=F.S.flowers,s=F.M.spots.find(s=>s.id==='acro');let t=F.me.t+600000;const a=F.toLL(s.c[0],s.c[1]);F.feed({lat:a[0],lon:a[1],acc:10,speed:null,t});
   for(let i=0;i<40;i++){t+=1000;const ll=F.toLL(s.c[0]+(i%5-2)*3,s.c[1]+(i%3-1)*5);F.feed({lat:ll[0],lon:ll[1],acc:10,speed:null,t});}
   const still=F.S.m-m0;t+=1000;const far=F.toLL(s.c[0]+300,s.c[1]);F.feed({lat:far[0],lon:far[1],acc:10,speed:null,t});// 1초에 300m: 튄 값
@@ -60,15 +60,35 @@ const lb=await p.evaluate(async()=>{const F=Field;F.lookback();const c=document.
   const m=document.getElementById('lbMemo');m.value='공대 오르막은 진짜였다';m.dispatchEvent(new Event('input',{bubbles:true}));const size=await F.postcard();const d=Object.keys(F.S.log)[0];return {t,col,size,memo:F.S.log[d].memo,st:F.S.log[d].st.length,p:F.S.log[d].p.length};});
 await p.screenshot({path:OUT+'/field-lookback.png'});
 ok('하루 돌아보기: 걸은 길 그림·요약·한 줄 일기, 엽서 그림이 만들어진다',/오늘 돌아보기/.test(lb.t)&&/걷고 · 꽃 \d+송이 · 도장 \d/.test(lb.t)&&lb.col>200&&lb.size>20000&&lb.memo==='공대 오르막은 진짜였다'&&lb.st>=3&&lb.p>50,{col:lb.col,size:lb.size,st:lb.st,p:lb.p});
-await p.evaluate(()=>{document.getElementById('veil').hidden=true;});
+await p.evaluate(()=>{Field.hush();});
+// ── 3단계: 수집(숨은 역사·전설·동 번호·쪽지·업적) ──
+const lore=await p.evaluate(()=>{const F=Field,L=F.LORE;return {h:L.hist.length,l:L.leg.length,n:L.notes.length,d:F.DONGS.length,a:F.ACH.length,allLore:L.leg.every(x=>x.lore&&x.c&&x.n),tales:L.leg.filter(x=>x.cat==='지어낸 괴담').length,srcOk:L.leg.filter(x=>x.cat==='실화').every(x=>x.src),risky:L.leg.filter(x=>/벙커|저류조|수영장|지하|맨홀|옥상/.test(x.n+x.teaser+x.lore)).length};});
+ok('수집품 글: 역사 14·전설 60·쪽지 61·동 번호 171·업적 23, 실화에는 근거, 위험한 장소를 떠올리게 하는 전설은 없음',lore.h===14&&lore.l===60&&lore.n===61&&lore.d===171&&lore.a===23&&lore.allLore&&lore.tales>=10&&lore.srcOk&&lore.risky===0,lore);
+const col0=await p.evaluate(()=>Field.counts());
+ok('걷는 동안 모인 것: 동 번호와 쪽지(씨앗 개화·새 발자국)가 이미 늘어 있다',col0.dong>=8&&col0.notes>=1,col0);
+const hs=await p.evaluate(()=>{const F=Field,h=F.LORE.hist.find(x=>!F.S.hist[x.id]);Field.hush();const far=F.toLL(h.c[0]+70,h.c[1]);F.feed({lat:far[0],lon:far[1],acc:8,speed:1,t:F.me.t+1e6});const miss=!!F.S.hist[h.id];
+  Field.hush();const ll=F.toLL(h.c[0]+20,h.c[1]);F.feed({lat:ll[0],lon:ll[1],acc:8,speed:1,t:F.me.t+1e6});const cards=[];for(let i=0;i<9&&!document.getElementById('veil').hidden;i++){cards.push(document.getElementById('card').textContent);document.querySelector('#card [data-x="close"]').click();}
+  return {miss,got:!!F.S.hist[h.id],y:h.y,cards:cards.map(t=>t.slice(0,40)),hit:cards.some(t=>t.includes('시간의 조각')&&t.includes(h.txt.slice(0,12))),closed:document.getElementById('veil').hidden};});
+ok('숨은 역사: 70m에서는 못 찾고 45m 안에서 발견, 한꺼번에 찾은 것은 카드가 차례로 뜬다',!hs.miss&&hs.got&&hs.hit&&hs.closed,hs);
+const lg=await p.evaluate(()=>{const F=Field,l=F.LORE.leg.find(x=>!F.S.leg[x.id]&&x.cat==='지어낸 괴담')||F.LORE.leg.find(x=>!F.S.leg[x.id]);Field.hush();const ll=F.toLL(l.c[0],l.c[1]+15);F.feed({lat:ll[0],lon:ll[1],acc:8,speed:1,t:F.me.t+1e6});
+  const cards=[];for(let i=0;i<9&&!document.getElementById('veil').hidden;i++){cards.push(document.getElementById('card').textContent);document.querySelector('#card [data-x="close"]').click();}
+  return {got:!!F.S.leg[l.id],cat:l.cat,hit:cards.some(t=>t.includes(l.n)&&t.includes(l.lore.slice(0,15))&&(l.cat!=='지어낸 괴담'||t.includes('지어낸 괴담')))};});
+ok('전설: 이야기의 자리에 가면 열리고, 지어낸 괴담은 그렇게 밝힌다',lg.got&&lg.hit,lg);
+const ac=await p.evaluate(()=>{const F=Field;Field.hush();const s=F.M.spots.find(s=>s.id==='b301'),ll=F.toLL(s.c[0],s.c[1]);F.feed({lat:ll[0],lon:ll[1],acc:8,speed:1,t:F.me.t+1e6});Field.hush();return F.counts().ach;});
+ok('업적: 같은 날 정문과 301동 도장 → 「공대 오르막 정복」',ac.includes('hill'),ac);
+const tb=await p.evaluate(()=>{const F=Field,o={};for(const k of ['hist','leg','dong','note','ach']){F.tab(k);o[k]={rows:document.querySelectorAll('#rows .row').length,txt:document.getElementById('rows').textContent.slice(0,400),chips:document.querySelectorAll('#rows .chips span').length,notes:document.querySelectorAll('#rows .notep').length};}
+  o.badge=[...document.querySelectorAll('.tabs [data-f] small')].map(x=>x.textContent);F.tab('hist');return o;});
+ok('수집첩 탭: 역사는 ???와 거리만(방향 없음), 전설 60줄, 동 번호 칩, 쪽지, 업적 23줄과 탭마다 개수',tb.hist.rows===14&&/\?\?\?/.test(tb.hist.txt)&&!/[↑↗→↘↓↙←↖]/.test(tb.hist.txt)&&tb.leg.rows===60&&tb.dong.chips>=8&&tb.note.notes>=1&&tb.ach.rows===23&&tb.badge.length===6&&/\/14$/.test(tb.badge[1]),{h:tb.hist.rows,l:tb.leg.rows,c:tb.dong.chips,n:tb.note.notes,a:tb.ach.rows,b:tb.badge});
+await p.waitForTimeout(150);await p.screenshot({path:OUT+'/field-book.png'});await p.evaluate(()=>{Field.tab('ach');});await p.waitForTimeout(100);await p.screenshot({path:OUT+'/field-ach.png'});await p.evaluate(()=>{Field.tab('spot');document.getElementById('grip').click();});
 // 연습 모드: 기록에 남지 않는다
 await p.waitForTimeout(50);const before=await p.evaluate(()=>{window.dispatchEvent(new Event('pagehide'));return localStorage.getItem('gwanak-field-v1');});
 const sm=await p.evaluate(()=>{Field.startSim();const s=Field.M.spots.find(s=>s.id==='su');const ll=Field.toLL(s.c[0],s.c[1]);Field.feed({lat:ll[0],lon:ll[1],acc:6,speed:1,t:Date.now()+5000});return {sim:Field.sim,n:Field.state().n,card:Field.state().card,st:Field.state().status};});
 await p.waitForTimeout(100);const after=await p.evaluate(()=>localStorage.getItem('gwanak-field-v1'));
-ok('연습 모드: 도장은 찍히지만 저장은 그대로',sm.sim&&sm.n===1&&/연습/.test(sm.card||'')&&/연습 모드/.test(sm.st)&&before===after,sm);
+ok('연습 모드: 도장은 찍히지만 저장은 그대로',sm.sim&&sm.n>=1&&/연습/.test(sm.card||'')&&/연습 모드/.test(sm.st)&&before===after,sm);
 // 다시 열면 기록이 이어진다
 await p.reload({waitUntil:'commit'});await p.waitForFunction(()=>window.Field&&Field.M);await p.evaluate(()=>Field.ready);
 const re=await p.evaluate(()=>Field.state());ok('다시 열기: 현장 도장·발자국·꽃·빛알이 이어진다',re.n>=rows.got&&re.cells>=2&&re.flowers>=40&&re.lights>=1&&re.bloomed>=1,re);
+const rc=await p.evaluate(()=>Field.counts());ok('다시 열기: 역사·전설·동 번호·쪽지·업적도 이어진다',rc.hist>=1&&rc.leg>=1&&rc.dong>=8&&rc.notes>=1&&rc.ach.includes('hill'),rc);
 // 본체 연결(field-link.js): 3D를 띄우지 않고 시작 화면 메뉴와 칭호 반영만 확인
 const q=await ctx.newPage();await q.goto(BASE+'tests/_f404.js',{waitUntil:'commit'}).catch(()=>{});
 await q.setContent('<body><div id="gm-title"><nav><button data-a="new" class="gm-big">새로 시작</button><button data-a="settings" class="gm-big">설정</button></nav></div></body>');

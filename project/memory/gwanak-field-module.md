@@ -34,9 +34,25 @@
 - 저장에 추가: `flowers, lights, grow[], picked{date,ids}, big{}, bloomed{}, log{날짜:{m,p[],st[],sd,bl,memo}}, set.snd`.
 - 일부러 안 넣은 것: 다른 사람의 꽃·위치 보이기(서버에 좌표를 남기게 됨), 원정(자리 비운 동안 진행), 뽑기·유료 재화.
 
+## 3단계 (같은 날): 수집 모드
+사용자 결정: "업적이나 관악의 숨은 역사, 여러 misc들을 수집할 수 있는 모드로". 본체 연결(빛알 수첩·도감 합산)은 "나중에".
+- 글은 전부 이미 게임에 있는 것을 옮긴다(`field-lore.json`, 25KB, `tools/build_field.js`가 지도와 함께 만든다). **새 사실을 쓰지 않는다.**
+| 수집품 | 수 | 출처 | 얻는 법 |
+|---|---|---|---|
+| 숨은 역사(시간의 조각) | 14 | explore.js `FRAG`(글), 자리는 build 스크립트의 `HWHERE` 표 | 45m 안. 목록은 거리만(방향 없음) |
+| 전설 | 60 | legends/*.json의 `legends`(lore·src·cat) | 걸어서 닿는 첫 단계 자리 50m 안. **1분에 한 편**(중도 앞에 5편이 겹쳐 있어 카드가 쏟아졌다) |
+| 동 번호 | 171 | 지도의 캠퍼스 안 건물 `d` | 건물 테두리 22m 안. 알림은 1·10단위만 |
+| 쪽지 | 61 | tour.js `TRIVIA` | 씨앗이 필 때, 새 발자국 5칸마다 |
+| 업적 | 23 | field.js `ACH` | 위 기록으로 계산 |
+- 전설 78편 중 18편을 뺐다: 걸어서 갈 자리가 없는 것(hike·rpg 단계), 캠퍼스 밖, 그리고 `RISKY`(벙커·저류조·수영장·지하·맨홀·옥상…)에 걸리는 것. 실제 세계로 사람을 보내는 모드라 폐허·출입 제한 구역을 떠올리게 하지 않는다.
+- '지어낸 괴담'은 카드와 목록에 그렇게 밝히고, 실화는 `src`를 "근거:"로 보여 준다(콘텐츠 규칙 8).
+- 한꺼번에 여러 개를 찾으면 `pushCard`가 줄을 세워 "다음 (n)"으로 넘긴다. 테스트에서 창을 닫을 땐 `Field.hush()`.
+- 아래 서랍 탭: 명소·역사·전설·동 번호·쪽지·업적(탭마다 n/m). 진행 막대는 전체 수집 n/370.
+- 저장에 추가: `hist{}, leg{}, dong{}, notes[], ach{}`, `log[날짜].f={h,l,d,n}`.
+
 ## 고칠 때
-- `campus.json`이나 tour.js의 LM을 바꾸면 `node tools/build_field.js`로 `field-map.json`(약 200KB, gzip 73KB)을 다시 만든다.
-- 테스트 `tests/fieldtest.js`(22항목, 3D를 안 띄워 몇 초). 가짜 위치는 `Field.feed({lat,lon,acc,speed,t})`, 밤낮은 `Field._hour`.
+- `campus.json`이나 tour.js의 LM을 바꾸면 `node tools/build_field.js`로 `field-map.json`(약 200KB, gzip 73KB)과 `field-lore.json`을 다시 만든다. explore.js의 FRAG, legends 팩, tour.js의 TRIVIA를 바꿨을 때도 같다.
+- 테스트 `tests/fieldtest.js`(29항목, 3D를 안 띄워 몇 초). 가짜 위치는 `Field.feed({lat,lon,acc,speed,t})`, 밤낮은 `Field._hour`.
 - 실제 GPS(오차·배터리·iOS 권한 창)는 자동 테스트로 못 본다. 사람이 캠퍼스에서 확인해야 한다.
 
 ## 아직 안 한 것 (2·3단계)

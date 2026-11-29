@@ -12,6 +12,13 @@
    - 꽃길: 걸은 자리(12m마다)에 꽃이 심긴다. 꽃은 120m 안의 가장 가까운 명소 하나를 키우고, 30송이가 모이면 그 명소의 '큰 꽃'이 핀다.
    - 오늘의 씨앗: 날짜로 정해지는 자리 12곳(칸마다 하나, 누구에게나 같은 자리). 주우면 300m를 걷는 동안 자라 '현장 빛알'로 핀다. 한 번에 3개까지 기른다.
    - 하루 돌아보기: 그날 걸은 길·꽃·도장을 한 장으로. 한 줄 일기, 엽서 그림으로 저장·공유.
+   3단계(2026-11-29): 수집 모드. 사용자 결정 "업적이나 관악의 숨은 역사, 여러 misc들을 수집할 수 있는 모드로".
+   글은 전부 이미 게임에 있는 것(field-lore.json, tools/build_field.js가 만든다). 새 사실을 쓰지 않는다.
+   - 숨은 역사 14: 시간의 조각. 탐지기처럼 거리만 알려 준다(방향 없음). 45m 안에서 발견.
+   - 전설 60: 실화·전통·지어낸 괴담. 그 이야기의 장소에 가면 열린다(1분에 한 편씩). 출처(src)와 '지어낸 괴담' 표시를 그대로 보여 준다.
+   - 동 번호 171: 건물 곁을 지나면 그 동 번호가 수첩에 적힌다.
+   - 쪽지 61: 씨앗이 필 때, 새 발자국 5칸마다 한 장.
+   - 업적 23: 위 기록들로 계산한다.
    외부 API(테스트용): window.Field = {ready, S, me, M, feed(fix), toXZ, toLL, start, startSim, pick, state} */
 (function(){
 "use strict";
@@ -25,23 +32,24 @@ const CATI={"역사·문화":"🏛","공부":"📚","자연":"🌿","학식":"�
 const TITLES=[[1,"현장 답사 첫걸음"],[5,"발로 뛰는 관악인"],[15,"관악 실답사가"],[30,"걸어서 관악 한 바퀴"],[0,"진짜로 다 가 본 사람"]];// 0 = 전부
 const TITLES2=[["lights",5,"씨앗 지기"],["lights",30,"관악의 정원사"],["bloom",5,"큰 꽃 지킴이"],["bloom",20,"관악에 꽃을 피운 사람"],["flowers",1000,"꽃길만 걷는 사람"]];
 const FCOL=["#ff9db5","#ffe08a","#fff6e6","#b8a4ff"];
+const HIST_R=45,LEG_R=50,DONG_PAD=22,NOTE_CELLS=5;
 const hashS=str=>{let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;};
 const ARROWS=["↑","↗","→","↘","↓","↙","←","↖"],DIRS=["북","북동","동","남동","남","남서","서","북서"];
 
 /* ── 저장 ── */
 const S0=()=>({v:1,stamps:{},cells:{},m:0,days:[],titles:[],set:{wake:true,vib:true,snd:true},started:false,
-  flowers:0,lights:0,grow:[]/* 자라는 씨앗: 남은 m */,picked:{date:"",ids:[]},big:{}/* 명소별 심은 꽃 */,bloomed:{},log:{}/* 날짜별 {m,p:[x,z,…],st:[id],sd,bl,memo} */});
+  flowers:0,lights:0,grow:[]/* 자라는 씨앗: 남은 m */,picked:{date:"",ids:[]},big:{}/* 명소별 심은 꽃 */,bloomed:{},hist:{},leg:{},dong:{},notes:[]/* 쪽지 번호 */,ach:{},log:{}/* 날짜별 {m,p:[x,z,…],st:[id],sd,bl,memo} */});
 let S=S0(),sim=false;
 function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||"null");if(j&&j.v===1)S=Object.assign(S0(),j,{set:Object.assign(S0().set,j.set||{})});}catch(_){}}
 let saveT=0;
 function save(now){if(sim)return;const go=()=>{saveT=0;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(_){}};if(now){clearTimeout(saveT);go();}else if(!saveT)saveT=setTimeout(go,10000);}
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
-function dayLog(){const d=today();if(!S.log[d]){S.log[d]={m:0,p:[],st:[],sd:0,bl:0,memo:""};const ks=Object.keys(S.log).sort();while(ks.length>LOG_KEEP)delete S.log[ks.shift()];}return S.log[d];}
+function dayLog(){const d=today();if(!S.log[d]){S.log[d]={m:0,p:[],st:[],sd:0,bl:0,memo:"",f:{h:0,l:0,d:0,n:0}};const ks=Object.keys(S.log).sort();while(ks.length>LOG_KEEP)delete S.log[ks.shift()];}return S.log[d];}
 const nowHour=()=>(Field._hour!=null?Field._hour:new Date().getHours());
 const isNight=()=>{const h=nowHour();return h>=19||h<6;};
 
 /* ── 지도 데이터 ── */
-let M=null,SPOTS=[],cellTotal=0;const roadPts={};
+let M=null,SPOTS=[],cellTotal=0;const roadPts={};let LORE={hist:[],leg:[],notes:[]},DONGS=[];
 const pip=(x,z,p)=>{let s=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const xi=p[i][0],zi=p[i][1],xj=p[j][0],zj=p[j][1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))s=!s;}return s;};
 const bbOf=p=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const q of p){if(q[0]<a)a=q[0];if(q[1]<b)b=q[1];if(q[0]>c)c=q[0];if(q[1]>d)d=q[1];}return [a,b,c,d];};
 const toXZ=(lat,lon)=>[(lon-M.origin[0])*M.k[0],-(lat-M.origin[1])*M.k[1]];
@@ -51,6 +59,7 @@ function distCampus(x,z){if(inCampus(x,z))return 0;let m=1e12;const p=M.campus;f
 const cellKey=(x,z)=>Math.floor(x/CELL)+","+Math.floor(z/CELL);
 function prep(){for(const k of ["b","r","a"])for(const o of M[k])o.bb=bbOf(o.p);
   SPOTS=M.spots;const cb=bbOf(M.campus);M.cbb=cb;
+  {const seen={};for(const b of M.b)if(b.d&&b.i&&!seen[b.d]){seen[b.d]=1;DONGS.push(b);}}
   for(const r of M.r)for(const q of r.p){if(!inCampus(q[0],q[1])||M.b.some(b=>q[0]>b.bb[0]&&q[0]<b.bb[2]&&q[1]>b.bb[1]&&q[1]<b.bb[3]&&pip(q[0],q[1],b.p)))continue;const k=cellKey(q[0],q[1]);(roadPts[k]||(roadPts[k]=[])).push(q);}
   for(let x=Math.floor(cb[0]/CELL);x<=Math.floor(cb[2]/CELL);x++)for(let z=Math.floor(cb[1]/CELL);z<=Math.floor(cb[3]/CELL);z++)if(inCampus((x+.5)*CELL,(z+.5)*CELL))cellTotal++;}
 
@@ -62,7 +71,7 @@ function seedsToday(){const d=today();if(seedCache.d===d)return seedCache.L;
 const seedLeft=()=>{if(S.picked.date!==today())S.picked={date:today(),ids:[]};return seedsToday().filter(q=>!S.picked.ids.includes(q.id));};
 
 /* ── 상태 ── */
-let me=null,tracking=false,watchId=null,follow=true,target=null,filter="todo",firstFix=true;
+let me=null,tracking=false,watchId=null,follow=true,target=null,filter="spot",firstFix=true;
 const V={cx:0,cz:300,s:0.3};// 화면 가운데가 보는 곳(m), 1m가 몇 CSS px인지
 const said={near:{},night:{},full:0};
 const nGot=()=>Object.keys(S.stamps).length;
@@ -104,6 +113,7 @@ function draw(){if(!M)return;const s=V.s*DPR;g.setTransform(1,0,0,1,0,0);g.fillS
   if(me){g.beginPath();g.arc(me.x,me.z,Math.max(me.acc,px(10)),0,7);g.fillStyle=me.acc>ACC_OK?"#f0b33a22":"#5ec2b022";g.fill();}
   // 여기부터 화면 좌표: 글자와 표식 크기가 확대와 무관하다
   g.setTransform(DPR,0,0,DPR,0,0);g.textAlign="center";g.textBaseline="middle";
+  if(V.s>=0.9)for(const l of LORE.leg){const X=sx(l.c[0])+11,Y=sy(l.c[1])-11;if(X<-20||X>W+20||Y<-20||Y>H+20)continue;const got=S.leg[l.id];g.beginPath();g.arc(X,Y,8,0,7);g.fillStyle=got?"#f3ecd9":"#1b2733";g.fill();g.lineWidth=1.5;g.strokeStyle=l.cat==="지어낸 괴담"?"#e9776b":"#5ec2b0";g.stroke();g.font="10px system-ui,sans-serif";g.fillStyle=got?"#16212b":"#f3ecd9";g.fillText(got?"📜":"?",X,Y+1);}
   if(tracking)for(const q of seedLeft()){const X=sx(q.x),Y=sy(q.z);if(X<-20||X>W+20||Y<-20||Y>H+20)continue;g.beginPath();g.arc(X,Y,V.s<0.5?4:9,0,7);g.fillStyle="#fff3b0";g.fill();g.lineWidth=2;g.strokeStyle="#f0b33a";g.stroke();if(V.s>=0.5){g.font="12px system-ui,sans-serif";g.fillText("🌱",X,Y+1);}}
   if(V.s>=1.1){g.font="600 11px system-ui,sans-serif";g.fillStyle="#d7e0e8";for(const b of M.b){if(!b.d||!vis(b))continue;g.fillText(b.d,sx(b.c[0]),sy(b.c[1]));}}
   for(const q of SPOTS){const X=sx(q.c[0]),Y=sy(q.c[1]);if(X<-30||X>W+30||Y<-30||Y>H+30)continue;const got=!!S.stamps[q.id],isT=q.id===target,small=V.s<0.5&&!isT,R=isT?16:small?6:13;
@@ -146,7 +156,7 @@ function onFix(f){if(!M)return;const p=toXZ(f.lat,f.lon),t=f.t||Date.now(),acc=f
   me={x:p[0],z:p[1],acc,speed:sp,head,t,in:inCampus(p[0],p[1]),good};tracking=true;
   if(!S.started){S.started=true;save(true);}
   const day=today();if(me.in&&!S.days.includes(day)){S.days.push(day);save();}
-  if(good&&me.in){const k=cellKey(me.x,me.z);if(!S.cells[k]){S.cells[k]=1;save();}}
+  if(good&&me.in){const k=cellKey(me.x,me.z);if(!S.cells[k]){S.cells[k]=1;if(Object.keys(S.cells).length%NOTE_CELLS===0)giveNote("새 발자국");save();}}
   walk(acc<=ACC_OK,t);
   if(firstFix){firstFix=false;if(me.in||distCampus(me.x,me.z)<600){V.s=Math.max(V.s,1.6);V.cx=me.x;V.cz=me.z;}else setFollow(false);}
   else if(follow){V.cx=me.x;V.cz=me.z;}
@@ -165,14 +175,45 @@ function walk(accOK,t){if(!accOK)return;if(!anchor){anchor={x:me.x,z:me.z,t};ret
   lastPlant={x:me.x,z:me.z,ok:me.in};
   // 자라는 씨앗
   if(S.grow.length){let done=0;S.grow=S.grow.map(v=>v-d).filter(v=>{if(v<=0){done++;return false;}return true;});
-    if(done){S.lights+=done;L.bl+=done;vib([60,50,60]);beep(880,2);toast("✨ 씨앗이 현장 빛알로 피었어요 · 모두 "+S.lights+"개");}}
-  moreTitles();save();}
+    if(done){S.lights+=done;L.bl+=done;vib([60,50,60]);beep(880,2);toast("✨ 씨앗이 현장 빛알로 피었어요 · 모두 "+S.lights+"개");for(let i=0;i<done;i++)giveNote("씨앗");}}
+  moreTitles();achCheck();save();}
 let lastPlant={x:0,z:0,ok:false};
 /* 꽃 한 송이는 가장 가까운(아직 안 핀) 명소 하나의 큰 꽃만 키운다 */
 function plantNear(fx,fz){let q=null,bd=BIG_R;for(const c of SPOTS){if(S.bloomed[c.id])continue;const d=Math.hypot(fx-c.c[0],fz-c.c[1]);if(d<=bd){bd=d;q=c;}}
   if(q){const n=S.big[q.id]=(S.big[q.id]||0)+1;
   if(n>=BIG_NEED){S.bloomed[q.id]=today();delete S.big[q.id];vib([60,50,120]);beep(660,2);toast("🌼 "+q.n+"의 큰 꽃이 피었어요 · "+Object.keys(S.bloomed).length+"/"+SPOTS.length);}}}
 function moreTitles(){const v={lights:S.lights,bloom:Object.keys(S.bloomed).length,flowers:S.flowers};for(const [k,need,t] of TITLES2)if(v[k]>=need&&!S.titles.includes(t)){S.titles.push(t);toast("🎖 칭호 「"+t+"」 — 3D 게임에 들어가면 받아요");}}
+/* ── 수집: 숨은 역사·전설·동 번호·쪽지·업적 ── */
+let lastLeg=-1e12;const LEG_GAP=60000;
+const dl=()=>{const L=dayLog();return L.f||(L.f={h:0,l:0,d:0,n:0});};
+const catTag=c=>c==="지어낸 괴담"?"지어낸 괴담":c||"이야기";
+function giveNote(why){const n=LORE.notes.length;if(!n||S.notes.length>=n)return;const order=[...Array(n).keys()].sort((a,b)=>hashS("n"+a)-hashS("n"+b));const i=order.find(k=>!S.notes.includes(k));if(i==null)return;
+  S.notes.push(i);dl().n++;toast("📝 쪽지("+why+") "+S.notes.length+"/"+n+": "+LORE.notes[i]);}
+function collect(){if(!me||!me.good)return;let ch=false;
+  for(const h of LORE.hist){if(S.hist[h.id]||Math.hypot(me.x-h.c[0],me.z-h.c[1])>HIST_R)continue;S.hist[h.id]=today();dl().h++;ch=true;vib([70,60,70]);beep(700,2);
+    pushCard(`<h2>🕰 시간의 조각 · ${E(h.y)}</h2><p class="note">${E(h.where)} · 관악 연대기 ${Object.keys(S.hist).length}/${LORE.hist.length}${sim?" · 연습":""}</p><p style="border-left:3px solid var(--amber);padding-left:12px">${E(h.txt)}</p>`);}
+  // 전설은 한 번에 한 편: 같은 자리에 여러 편이 겹쳐 있어도 1분에 하나씩 열린다(카드가 쏟아지지 않게, 머물거나 다시 올 이유가 되게)
+  if(me.t-lastLeg>=LEG_GAP)for(const l of LORE.leg){if(S.leg[l.id]||Math.hypot(me.x-l.c[0],me.z-l.c[1])>LEG_R)continue;lastLeg=me.t;S.leg[l.id]=today();dl().l++;ch=true;vib([70,60,70]);beep(620,2);pushCard(legCard(l,true));break;}
+  if(me.in)for(const b of DONGS){if(S.dong[b.d]||me.x<b.bb[0]-DONG_PAD||me.x>b.bb[2]+DONG_PAD||me.z<b.bb[1]-DONG_PAD||me.z>b.bb[3]+DONG_PAD)continue;S.dong[b.d]=1;dl().d++;ch=true;
+    const n=Object.keys(S.dong).length;if(n===1||n%10===0||n===DONGS.length)toast("🏢 "+b.d+"동"+(b.n?" "+b.n:"")+" · 동 번호 "+n+"/"+DONGS.length);}
+  if(ch){achCheck();save(true);}}
+function legCard(l,fresh){return `<h2>${E(l.e)} ${E(l.n)}</h2><p class="note"><b style="color:${l.cat==="지어낸 괴담"?"var(--rose)":"var(--teal)"}">${E(catTag(l.cat))}</b> · 전설 ${Object.keys(S.leg).length}/${LORE.leg.length}${fresh&&sim?" · 연습":""}</p><p>${E(l.lore)}</p>${l.src?`<p class="note">근거: ${E(l.src)}</p>`:l.cat==="지어낸 괴담"?`<p class="note">이 이야기는 지어낸 괴담이에요.</p>`:""}`;}
+/* 업적: [id, 이름, 조건, ()=>[지금, 목표]] */
+const cnt=o=>Object.keys(o).length,catAll=c=>[SPOTS.filter(q=>q.cat===c&&S.stamps[q.id]).length,SPOTS.filter(q=>q.cat===c).length];
+const hmIn=(a,b)=>Object.values(S.stamps).filter(x=>{const h=+String(x.hm||"12").slice(0,2);return a<b?(h>=a&&h<b):(h>=a||h<b);}).length;
+const legCat=c=>[LORE.leg.filter(l=>l.cat===c&&S.leg[l.id]).length,LORE.leg.filter(l=>l.cat===c).length];
+const ACH=[
+ ["hill","공대 오르막 정복","같은 날 정문과 301동 도장",()=>[Object.values(S.log).some(L=>L.st.includes("gate")&&L.st.includes("b301"))?1:0,1]],
+ ["meal","학식 순례","학식 명소 전부",()=>catAll("학식")],["nature","관악의 자연인","자연 명소 전부",()=>catAll("자연")],["hidden","숨은 명소 사냥꾼","숨은 명소 전부",()=>catAll("숨은 명소")],
+ ["owl","올빼미 답사","밤 9시~새벽 5시에 도장 3개",()=>[hmIn(21,5),3]],["dawn","새벽 산책가","새벽 5~8시에 도장 3개",()=>[hmIn(5,8),3]],
+ ["km3","하루 3km","하루에 3km 걷기",()=>[Math.round(Math.max(0,...Object.values(S.log).map(L=>L.m))),3000]],["km10","누적 10km","모두 10km 걷기",()=>[Math.round(S.m),10000]],
+ ["day3","세 번째 방문","캠퍼스에 3일 오기",()=>[S.days.length,3]],["day7","일주일의 관악","캠퍼스에 7일 오기",()=>[S.days.length,7]],
+ ["hist7","연대기 절반","시간의 조각 7개",()=>[cnt(S.hist),7]],["hist14","관악 연대기 완성","시간의 조각 전부",()=>[cnt(S.hist),LORE.hist.length]],
+ ["true10","팩트 체커","실화 10편",()=>[legCat("실화")[0],10]],["tale5","괴담 수집가","지어낸 괴담 5편",()=>[legCat("지어낸 괴담")[0],5]],["legall","걸어 다니는 전설 도감","전설 전부",()=>[cnt(S.leg),LORE.leg.length]],
+ ["dong50","동 번호 50","동 번호 50개",()=>[cnt(S.dong),50]],["dong100","동 번호 100","동 번호 100개",()=>[cnt(S.dong),100]],["dongall","번호로 부르는 사람","동 번호 전부",()=>[cnt(S.dong),DONGS.length]],
+ ["note20","쪽지 20장","쪽지 20장",()=>[S.notes.length,20]],["noteall","관악 잡학 박사","쪽지 전부",()=>[S.notes.length,LORE.notes.length]],
+ ["big10","꽃 피우는 사람","큰 꽃 10곳",()=>[cnt(S.bloomed),10]],["cells","발로 그린 지도","발자국 절반",()=>[cnt(S.cells),Math.ceil(cellTotal/2)]],["memo3","세 줄 일기","한 줄 일기 3일",()=>[Object.values(S.log).filter(L=>L.memo).length,3]]];
+function achCheck(){if(!LORE.leg.length)return;for(const [id,nm,,f] of ACH){if(S.ach[id])continue;const [a,b]=f();if(b>0&&a>=b){S.ach[id]=today();vib([50,40,50,40,120]);beep(880,3);toast("🏅 업적 「"+nm+"」 · "+cnt(S.ach)+"/"+ACH.length);}}}
 function check(){if(!me)return;
   if(me.good&&me.in)for(const q of seedLeft()){if(Math.hypot(me.x-q.x,me.z-q.z)>SEED_R)continue;
     if(S.grow.length>=SEED_SLOTS){if(!said.full){said.full=1;toast("🌱 씨앗 자리가 가득해요("+SEED_SLOTS+"개). 걸어서 피운 뒤 다시 와요.");}continue;}
@@ -180,17 +221,17 @@ function check(){if(!me)return;
   for(const q of SPOTS){if(S.stamps[q.id])continue;const d=dist(q);
     if(inSpot(q)){if(!me.good)continue;
       if(q.wild&&isNight()){if(!said.night[q.id]){said.night[q.id]=1;toast("🌙 "+q.n+"은(는) 산자락이라 밤에는 쉬어요. 낮에 다시 와요.");}continue;}
-      stamp(q);return;}
-    if(me.good&&d<=q.r+NEAR&&!said.near[q.id]){said.near[q.id]=1;vib(40);beep(600,1);toast("📍 "+q.n+" 근처예요 · "+fmtD(Math.max(0,d-q.r)));}}}
-let fresh=[];
+      stamp(q);continue;}
+    if(me.good&&d<=q.r+NEAR&&!said.near[q.id]){said.near[q.id]=1;vib(40);beep(600,1);toast("📍 "+q.n+" 근처예요 · "+fmtD(Math.max(0,d-q.r)));}}
+  collect();}
 function stamp(q){const d=new Date();S.stamps[q.id]={date:today(),hm:String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"),acc:Math.round(me.acc)};
   const n=nGot();const won=[];for(const [need,t] of TITLES)if(n>=(need||SPOTS.length)&&!S.titles.includes(t)){S.titles.push(t);won.push(t);}
   if(target===q.id)target=null;dayLog().st.push(q.id);save(true);vib([90,70,180]);beep(740,3);
-  if($("veil").hidden||!$("card").querySelector(".seal"))fresh=[];const also=fresh.slice();fresh.push(q.n);
-  card(`<div class="seal"><span>현장<small>${E(S.stamps[q.id].date.slice(5).replace("-","."))}</small>인증</span></div>
+  achCheck();
+  pushCard(`<div class="seal"><span>현장<small>${E(S.stamps[q.id].date.slice(5).replace("-","."))}</small>인증</span></div>
     <h2>${E(q.n)}</h2><p class="note">${E(q.cat)}${q.dong?" · "+E(q.dong)+"동":""} · 현장 도장 ${n}/${SPOTS.length}${sim?" · 연습(기록에 남지 않아요)":""}</p>
-    <p>${E(q.d)}</p>${also.length?`<p class="note">방금 함께 찍힌 곳: ${also.map(E).join(", ")} (이야기는 목록의 '찍은 도장'에서)</p>`:""}${won.map(t=>`<p>🎖 칭호 <b>「${E(t)}」</b> — 3D 게임에 들어가면 받아요.</p>`).join("")}
-    <div class="acts"><button type="button" class="pri" data-x="close">${n<SPOTS.length?"다음 명소로":"닫기"}</button></div>`);}
+    <p>${E(q.d)}</p>${won.map(t=>`<p>🎖 칭호 <b>「${E(t)}」</b> — 3D 게임에 들어가면 받아요.</p>`).join("")}
+`);}
 
 function startGPS(){unlockAudio();if(sim){sim=false;load();me=null;anchor=null;lastPlant={x:0,z:0,ok:false};firstFix=true;}
   if(!("geolocation" in navigator)||!window.isSecureContext)return card(`<h2>이 브라우저에서는 위치를 쓸 수 없어요</h2><p>휴대폰의 Chrome이나 Safari에서 <b>https</b> 주소로 열어 주세요. 지도는 연습으로 둘러볼 수 있어요.</p><div class="acts"><button type="button" class="pri" data-x="sim">연습으로 둘러보기</button></div>`);
@@ -202,7 +243,7 @@ function startGPS(){unlockAudio();if(sim){sim=false;load();me=null;anchor=null;l
     {enableHighAccuracy:true,maximumAge:5000,timeout:30000});
   wake();ui();
   {const ds=Object.keys(S.log).sort(),last=ds[ds.length-1];if(last&&last!==today()&&S.seenLog!==last)setTimeout(()=>toast("📖 지난 걸음이 정리돼 있어요. 오른쪽 📖을 눌러 보세요."),1500);}}
-function startSim(){if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null;}sim=true;tracking=true;S=S0();me=null;anchor=null;lastPlant={x:0,z:0,ok:false};firstFix=true;closeCard();
+function startSim(){if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null;}cardQ=[];sim=true;tracking=true;S=S0();me=null;anchor=null;lastPlant={x:0,z:0,ok:false};firstFix=true;closeCard();
   const ll=toLL(M.gate[0],M.gate[1]+120);/* 정문에서 조금 떨어진 곳에서 출발 */onFix({lat:ll[0],lon:ll[1],acc:6,speed:0,t:Date.now()});toast("연습 모드: 지도를 누르면 그 자리로 걸어가요. 기록에 남지 않아요.");}
 
 /* 화면 켜 두기: 걷는 동안 화면이 꺼지면 위치도 멈춘다 */
@@ -228,16 +269,33 @@ function ui(){const n=nGot(),tot=SPOTS.length;
   else if(!me){$("nArrow").textContent="📍";$("nName").textContent=tracking?"위치 찾는 중…":"현장 모드";$("nSub").textContent="위치를 켜면 가장 가까운 명소를 알려 드려요";}
   else{const d=dist(q),b=bearing(q);$("nArrow").textContent=d<=q.r?"●":ARROWS[b];$("nName").textContent=q.n;
     $("nSub").textContent=d<=q.r?"도착! 신호가 잡히면 곧 도장이 찍혀요":(q.id===target?"안내 중 · ":"가까운 곳 · ")+DIRS[b]+"쪽 "+fmtD(Math.max(10,d-q.r))+(d<3000?" · 걸어서 "+walkMin(d-q.r)+"분":"");}
-  $("pTxt").textContent="현장 도장 "+n+"/"+tot;$("pBar").style.width=(tot?100*n/tot:0)+"%";
+  const have=n+cnt(S.hist)+cnt(S.leg)+cnt(S.dong)+S.notes.length+cnt(S.ach),all=tot+LORE.hist.length+LORE.leg.length+DONGS.length+LORE.notes.length+ACH.length;
+  $("pTxt").textContent="📒 수집 "+have+"/"+all;$("pBar").style.width=(all?100*have/all:0)+"%";
   $("pCell").textContent="🌸"+S.flowers+" · ✨"+S.lights+(S.grow.length?" · 🌱"+S.grow.map(v=>Math.ceil(v/10)*10+"m").join(" "):"");
   if(document.body.classList.contains("open"))rows();}
-function rows(){const night=isNight();let L=SPOTS.filter(q=>filter==="all"||(filter==="got")===!!S.stamps[q.id]);
-  L=L.map(q=>({q,d:dist(q)})).sort((a,b)=>a.d-b.d||a.q.n.localeCompare(b.q.n,"ko"));
-  $("rows").innerHTML=L.length?L.map(({q,d})=>{const st=S.stamps[q.id];
-    return `<button type="button" class="row${st?" got":""}${q.id===target?" tg":""}" data-id="${E(q.id)}" style="--c:${CATC[q.cat]||"#888"}"><span class="dot">${st?"✓":(CATI[q.cat]||"•")}</span>
-      <span class="nm"><b>${E(q.n)}</b><small>${E(q.cat)}${"★".repeat(q.rare)}${st?" · "+E(st.date):q.wild&&night?" · 밤에는 쉬어요":q.out?" · 캠퍼스 밖":""}</small></span>
-      <span class="ds">${me?ARROWS[bearing(q)]+" "+fmtD(d):""}</span></button>`;}).join(""):`<p class="note" style="padding:14px 10px;color:var(--muted)">${filter==="got"?"아직 찍은 도장이 없어요. 가까운 명소부터 걸어가 보세요.":"전부 다녀왔어요!"}</p>`;
-  $("rows").querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>openSpot(b.dataset.id));}
+function tabCount(){return {spot:nGot()+"/"+SPOTS.length,hist:cnt(S.hist)+"/"+LORE.hist.length,leg:cnt(S.leg)+"/"+LORE.leg.length,dong:cnt(S.dong)+"/"+DONGS.length,note:S.notes.length+"/"+LORE.notes.length,ach:cnt(S.ach)+"/"+ACH.length};}
+const dAt=c=>me?Math.hypot(me.x-c[0],me.z-c[1]):Infinity;
+const row=(cls,col,dot,title,sub,right,attr)=>`<button type="button" class="row ${cls}" ${attr||""} style="--c:${col}"><span class="dot">${dot}</span><span class="nm"><b>${title}</b><small>${sub}</small></span><span class="ds">${right||""}</span></button>`;
+function rows(){const night=isNight(),tc=tabCount();document.querySelectorAll(".tabs [data-f]").forEach(b=>{b.classList.toggle("on",b.dataset.f===filter);b.querySelector("small").textContent=tc[b.dataset.f];});
+  let h="";
+  if(filter==="spot"){const L=SPOTS.map(q=>({q,d:dist(q)})).sort((a,b)=>(!!S.stamps[a.q.id])-(!!S.stamps[b.q.id])||a.d-b.d||a.q.n.localeCompare(b.q.n,"ko"));
+    h=L.map(({q,d})=>{const st=S.stamps[q.id];return row((st?"got":"")+(q.id===target?" tg":""),CATC[q.cat]||"#888",st?"✓":(CATI[q.cat]||"•"),E(q.n)+(S.bloomed[q.id]?" 🌼":""),
+      E(q.cat)+"★".repeat(q.rare)+(st?" · "+E(st.date):q.wild&&night?" · 밤에는 쉬어요":q.out?" · 캠퍼스 밖":""),me?ARROWS[bearing(q)]+" "+fmtD(d):"",`data-id="${E(q.id)}"`);}).join("");}
+  else if(filter==="hist"){h=`<p class="hint">캠퍼스 곳곳에 묻힌 역사 한 줄. 탐지기는 거리만 알려 줘요. ${HIST_R}m 안에 들어가면 발견합니다.</p>`+LORE.hist.map(x=>{const got=S.hist[x.id];
+      return row(got?"got":"","#f0b33a",got?"🕰":"?",E(x.y)+" · "+(got?E(x.where):"???"),got?E(x.txt):"단서: "+E(x.where),got?"":fmtD(dAt(x.c)),`data-hist="${E(x.id)}"`);}).join("");}
+  else if(filter==="leg"){const L=LORE.leg.map(l=>({l,d:dAt(l.c)})).sort((a,b)=>(!!S.leg[a.l.id])-(!!S.leg[b.l.id])||a.d-b.d);
+    h=`<p class="hint">이야기가 태어난 자리에 가면 열려요. 실화는 근거를, 지어낸 괴담은 지어냈다고 밝혀 둡니다.</p>`+L.map(({l,d})=>{const got=S.leg[l.id];
+      return row(got?"got":"",l.cat==="지어낸 괴담"?"#e9776b":"#5ec2b0",got?E(l.e):"?",got?E(l.n):"???",got?E(catTag(l.cat))+" · "+E(got):E(l.teaser),got?"":(me?ARROWS[bearing({c:l.c})]+" "+fmtD(d):""),`data-leg="${E(l.id)}"`);}).join("");}
+  else if(filter==="dong"){const got=DONGS.filter(b=>S.dong[b.d]).sort((a,b)=>parseFloat(a.d)-parseFloat(b.d)||a.d.localeCompare(b.d)),near=DONGS.filter(b=>!S.dong[b.d]).map(b=>({b,d:dAt(b.c)})).sort((a,b)=>a.d-b.d).slice(0,5);
+    h=`<p class="hint">관악에서는 건물을 번호로 불러요. 건물 곁을 지나면 번호가 적힙니다.</p>`+(me&&near.length?`<p class="hint">가까운 빈칸: ${near.map(x=>ARROWS[bearing({c:x.b.c})]+" "+fmtD(x.d)).join(" · ")}</p>`:"")+
+      `<div class="chips">${got.map(b=>`<span title="${E(b.n||"")}">${E(b.d)}</span>`).join("")||`<i>아직 없어요</i>`}</div>`;}
+  else if(filter==="note"){h=`<p class="hint">씨앗이 필 때, 새 발자국 ${NOTE_CELLS}칸마다 한 장씩 주워요.</p>`+(S.notes.length?S.notes.slice().reverse().map(i=>`<p class="notep">📝 ${E(LORE.notes[i]||"")}</p>`).join(""):`<p class="hint">아직 주운 쪽지가 없어요.</p>`);}
+  else if(filter==="ach"){h=ACH.map(([id,nm,ds,f])=>{const [a,b]=f(),got=S.ach[id];return row(got?"got":"","#f0b33a",got?"🏅":"·",E(nm),E(ds)+(got?" · "+E(got):""),got?"":Math.min(a,b).toLocaleString()+"/"+b.toLocaleString());}).join("");}
+  $("rows").innerHTML=h;
+  $("rows").querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>openSpot(b.dataset.id));
+  $("rows").querySelectorAll("[data-leg]").forEach(b=>b.onclick=()=>{const l=LORE.leg.find(x=>x.id===b.dataset.leg);if(!l)return;
+    if(S.leg[l.id])card(legCard(l)+`<div class="acts"><button type="button" data-x="showc" data-c="${l.c.join(",")}">지도에서 보기</button><button type="button" data-x="close">닫기</button></div>`);
+    else card(`<h2>❓ 아직 못 들은 이야기</h2><p>${E(l.teaser)}</p><p class="note">${LEG_R}m 안에 들어가면 이야기가 열려요.${me?" 지금 "+DIRS[bearing({c:l.c})]+"쪽 "+fmtD(dAt(l.c)):""}</p><div class="acts"><button type="button" class="pri" data-x="showc" data-c="${l.c.join(",")}">지도에서 보기</button><button type="button" data-x="close">닫기</button></div>`);});}
 function openSpot(id){const q=SPOTS.find(s=>s.id===id);if(!q)return;const st=S.stamps[id],d=dist(q);
   card(`<h2>${st?"✓ ":""}${E(q.n)}</h2><p class="note">${E(q.cat)} ${"★".repeat(q.rare)}${q.dong?" · "+E(q.dong)+"동":""}${me?" · "+fmtD(d):""}${st?" · "+E(st.date)+" "+E(st.hm)+" 현장 인증":""}</p>
     ${st?`<p>${E(q.d)}</p>`:`<p>반경 ${q.r}m 안에 들어가면 저절로 도장이 찍혀요. 건물 안까지 들어갈 필요는 없어요. 이야기는 도착하면 열립니다.</p>${q.wild?`<p class="note">산자락이라 밤(19~06시)에는 인증을 쉬어요. 등산로에서는 화면보다 발밑을 봐 주세요.</p>`:""}`}
@@ -247,18 +305,22 @@ function fitAll(){setFollow(false);const b=M.cbb;V.s=Math.max(0.12,Math.min(W/(b
 
 /* ── 창 ── */
 function card(html){$("card").innerHTML=html;$("veil").hidden=false;setOpen(false);const f=$("card").querySelector(".pri")||$("card").querySelector("button");f&&f.focus({preventScroll:true});}
-function closeCard(){$("veil").hidden=true;}
+let cardQ=[];
+function pushCard(html){const full=()=>html+`<div class="acts"><button type="button" class="pri" data-x="close">${cardQ.length?"다음 ("+cardQ.length+")":"확인"}</button></div>`;
+  if($("veil").hidden)card(full());else{if(cardQ.length<8)cardQ.push(html);const b=$("card").querySelector('.acts [data-x="close"].pri');if(b&&/확인|다음/.test(b.textContent))b.textContent="다음 ("+cardQ.length+")";}}
+function closeCard(){if(cardQ.length){const h=cardQ.shift();$("veil").hidden=true;return pushCard(h);}$("veil").hidden=true;}
 let wipeArm=0;
 $("veil").addEventListener("click",e=>{if(e.target===$("veil")&&tracking)return closeCard();const b=e.target.closest("[data-x]");if(!b)return;const x=b.dataset.x,q=SPOTS.find(s=>s.id===b.dataset.id);
   if(x==="close")closeCard();else if(x==="gps")startGPS();else if(x==="sim")startSim();
   else if(x==="go"){target=q.id;closeCard();showOn(q,true);ui();toast("안내 시작: "+q.n+" · 도착하면 진동");}
   else if(x==="show"){closeCard();showOn(q,false);}
+  else if(x==="showc"){const c=b.dataset.c.split(",").map(Number);closeCard();showOn({c},false);}
   else if(x==="day"){if(b.dataset.d)lookback(b.dataset.d);}
   else if(x==="post")postcard(lbDay);
   else if(x==="wipe"){if(Date.now()-wipeArm<4000){S=S0();target=null;save(true);closeCard();ui();redraw();toast("현장 기록을 지웠어요.");}else{wipeArm=Date.now();b.textContent="한 번 더 누르면 지워져요";}}});
 $("veil").addEventListener("input",e=>{if(e.target.id!=="lbMemo")return;const L=S.log[lbDay]||(lbDay===today()?dayLog():null);if(L){L.memo=e.target.value.slice(0,40);save();}});
 $("veil").addEventListener("change",e=>{const k=e.target.dataset.set;if(!k)return;S.set[k]=e.target.checked;save(true);if(k==="wake"){if(S.set.wake)wake();else if(wl){try{wl.release();}catch(_){}wl=null;}}});
-function intro(){card(`<h1>현장 모드</h1><p>진짜 관악캠퍼스를 걸으며 하는 모드예요. 명소 ${SPOTS.length}곳 근처에 가면 <b>저절로 현장 도장</b>이 찍히고, 걸은 자리는 지도에 발자국으로 남아요.</p>
+function intro(){card(`<h1>현장 모드</h1><p>진짜 관악캠퍼스를 걸으며 모으는 모드예요. 명소 ${SPOTS.length}곳의 <b>현장 도장</b>, 숨은 역사 ${LORE.hist.length}조각, 전설 ${LORE.leg.length}편, 동 번호 ${DONGS.length}개, 쪽지와 업적까지. 근처에 가면 저절로 모입니다.</p>
     <ul><li>폰은 주머니에 넣고 걸으세요. 도착하면 진동과 소리로 알려요.</li><li>걸은 자리에 꽃이 심기고, 길에서 주운 🌱 씨앗은 300m 걸으면 빛알로 피어요.</li><li>건물 안까지 들어갈 필요 없이 근처면 됩니다.</li><li>차도·계단에서는 화면 대신 앞을 봐 주세요.</li></ul>
     <p class="note">위치는 이 휴대폰 안에서만 쓰고 서버로 보내지 않아요. 보상은 칭호와 기록뿐이라, 캠퍼스에 못 와도 3D 게임에서 불리하지 않아요.</p>
     <div class="acts"><button type="button" class="pri" data-x="gps">📍 위치 켜고 시작</button><button type="button" data-x="sim">연습으로 둘러보기</button><a href="index.html">3D 게임으로</a></div>`);}
@@ -266,7 +328,7 @@ function settings(){card(`<h2>설정</h2>
     <label class="sw">화면 켜 두기<input type="checkbox" data-set="wake"${S.set.wake?" checked":""}></label>
     <label class="sw">진동 알림<input type="checkbox" data-set="vib"${S.set.vib?" checked":""}></label>
     <label class="sw">소리 알림<input type="checkbox" data-set="snd"${S.set.snd?" checked":""}></label>
-    <p class="note">현장 도장 ${nGot()}/${SPOTS.length} · 큰 꽃 ${Object.keys(S.bloomed).length}/${SPOTS.length} · 현장 빛알 ${S.lights} · 꽃 ${S.flowers}송이 · 발자국 ${Object.keys(S.cells).length}/${cellTotal}칸 · 걸은 거리 ${fmtD(S.m)||"0m"} · ${S.days.length}일${S.titles.length?" · 칭호 "+S.titles.map(t=>"「"+E(t)+"」").join(" "):""}</p>
+    <p class="note">현장 도장 ${nGot()}/${SPOTS.length} · 역사 ${cnt(S.hist)}/${LORE.hist.length} · 전설 ${cnt(S.leg)}/${LORE.leg.length} · 동 번호 ${cnt(S.dong)}/${DONGS.length} · 쪽지 ${S.notes.length}/${LORE.notes.length} · 업적 ${cnt(S.ach)}/${ACH.length} · 큰 꽃 ${Object.keys(S.bloomed).length}/${SPOTS.length} · 현장 빛알 ${S.lights} · 꽃 ${S.flowers}송이 · 발자국 ${Object.keys(S.cells).length}/${cellTotal}칸 · 걸은 거리 ${fmtD(S.m)||"0m"} · ${S.days.length}일${S.titles.length?" · 칭호 "+S.titles.map(t=>"「"+E(t)+"」").join(" "):""}</p>
     <p class="note">브라우저 메뉴의 '홈 화면에 추가'를 누르면 앱처럼 바로 열 수 있어요. 화면을 끄면 위치가 멈추니, 걷는 동안은 켜 두기를 권해요.</p>
     <div class="acts">${tracking&&!sim?"":`<button type="button" class="pri" data-x="gps">📍 위치 켜고 시작</button>`}${sim?"":`<button type="button" data-x="sim">연습으로 둘러보기</button>`}<button type="button" data-x="wipe">현장 기록 지우기</button><button type="button" data-x="close">닫기</button></div>`);}
 /* ── 하루 돌아보기: 그날 걸은 길과 꽃, 도장을 한 장으로. 한 줄 일기와 엽서 ── */
@@ -283,12 +345,13 @@ function miniMap(c,d){const L=S.log[d]||{p:[],st:[]},q=c.getContext("2d"),w=c.wi
   for(const id of L.st){const sp=SPOTS.find(x=>x.id===id);if(!sp)continue;q.beginPath();q.arc(sp.c[0],sp.c[1],9/k,0,7);q.fillStyle="#f0b33a";q.fill();q.lineWidth=2.5/k;q.strokeStyle="#fff3d1";q.stroke();}
   q.setTransform(1,0,0,1,0,0);}
 const logLine=L=>`${fmtD(L.m)||"0m"} 걷고 · 꽃 ${L.p.length/2}송이 · 도장 ${L.st.length} · 씨앗 ${L.sd} · 빛알 ${L.bl}`;
+const findLine=L=>{const f=L.f||{};return (f.h||f.l||f.d||f.n)?`역사 ${f.h||0} · 전설 ${f.l||0} · 동 번호 ${f.d||0} · 쪽지 ${f.n||0}`:"";};
 function lookback(d){const days=Object.keys(S.log).sort();d=d&&S.log[d]?d:(S.log[today()]?today():days[days.length-1]||today());lbDay=d;S.seenLog=days[days.length-1]||"";
   const L=S.log[d]||{m:0,p:[],st:[],sd:0,bl:0,memo:""},i=days.indexOf(d),names=L.st.map(id=>(SPOTS.find(x=>x.id===id)||{}).n).filter(Boolean);
   card(`<h2>${d===today()?"오늘 돌아보기":"돌아보기"}</h2><p class="note">${E(dayName(d))}${sim?" · 연습":""}</p>
     <canvas id="lbMap" width="720" height="480" style="width:100%;border-radius:12px;display:block" aria-label="그날 걸은 길"></canvas>
     <p>${L.m>0||L.st.length?E(logLine(L)):"아직 걸은 기록이 없어요. 캠퍼스를 걸으면 꽃길이 여기에 그려져요."}</p>
-    ${names.length?`<p class="note">찍은 도장: ${names.map(E).join(", ")}</p>`:""}
+    ${findLine(L)?`<p class="note">찾은 것: ${E(findLine(L))}</p>`:""}${names.length?`<p class="note">찍은 도장: ${names.map(E).join(", ")}</p>`:""}
     <input type="text" id="lbMemo" maxlength="40" placeholder="오늘 한 줄 (이 휴대폰에만 남아요)" value="${E(L.memo||"")}" aria-label="한 줄 일기">
     <div class="acts"><button type="button" class="pri" data-x="post">엽서로 저장·공유</button>
       <div style="display:flex;gap:8px"><button type="button" data-x="day" data-d="${i>0?days[i-1]:""}" style="flex:1"${i>0?"":" disabled"}>‹ 전날</button><button type="button" data-x="day" data-d="${i>=0&&i<days.length-1?days[i+1]:""}" style="flex:1"${i>=0&&i<days.length-1?"":" disabled"}>다음 날 ›</button></div>
@@ -302,6 +365,7 @@ function postcard(d){d=d||lbDay||today();const L=S.log[d]||{m:0,p:[],st:[],sd:0,
   const m=document.createElement("canvas");m.width=960;m.height=800;miniMap(m,d);q.drawImage(m,60,226);q.strokeStyle="#3a4b5c";q.lineWidth=3;q.strokeRect(60,226,960,800);
   q.fillStyle="#f3ecd9";q.font='600 40px "IBM Plex Sans KR",system-ui,sans-serif';q.fillText(logLine(L),60,1102,960);
   const names=L.st.map(id=>(SPOTS.find(x=>x.id===id)||{}).n).filter(Boolean);if(names.length){q.fillStyle="#f0b33a";q.font='32px "IBM Plex Sans KR",system-ui,sans-serif';q.fillText("📍 "+names.join(" · "),60,1160,960);}
+  if(findLine(L)&&!names.length){q.fillStyle="#f0b33a";q.font='32px "IBM Plex Sans KR",system-ui,sans-serif';q.fillText("📒 "+findLine(L),60,1160,960);}
   if(L.memo){q.fillStyle="#f3ecd9";q.font='44px "Do Hyeon",system-ui,sans-serif';q.fillText("“"+L.memo+"”",60,1236,960);}
   q.fillStyle="#a7b3bd";q.font='24px system-ui,sans-serif';q.fillText("관악 RPG 현장 모드 · 지도 © OpenStreetMap 기여자",60,1306);
   return new Promise(res=>c.toBlob(async bl=>{if(!bl)return res(0);const name="gwanak-"+d+".png";
@@ -310,17 +374,19 @@ function postcard(d){d=d||lbDay||today();const L=S.log[d]||{m:0,p:[],st:[],sd:0,
 let toastT=0;function toast(t){const el=$("toast");el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true;},4200);}
 function setOpen(v){document.body.classList.toggle("open",v);$("grip").setAttribute("aria-expanded",v?"true":"false");if(v)rows();}
 $("grip").onclick=()=>setOpen(!document.body.classList.contains("open"));
-document.querySelectorAll(".tabs [data-f]").forEach(b=>b.onclick=()=>{filter=b.dataset.f;document.querySelectorAll(".tabs [data-f]").forEach(x=>x.classList.toggle("on",x===b));rows();});
+document.querySelectorAll(".tabs [data-f]").forEach(b=>b.onclick=()=>{filter=b.dataset.f;rows();$("list").scrollTop=0;});
 $("meBtn").onclick=()=>{if(!tracking)return intro();if(!me)return toast("아직 위치를 찾는 중이에요.");setFollow(true);};
 $("northBtn").onclick=fitAll;$("setBtn").onclick=settings;$("logBtn").onclick=()=>lookback();
 window.addEventListener("resize",resize);
 
 /* ── 시작 ── */
 const Field=window.Field={get S(){return S;},get me(){return me;},get M(){return M;},get sim(){return sim;},get target(){return target;},feed:onFix,toXZ,toLL,start:startGPS,startSim,pick:openSpot,_hour:null,
-  seedsToday,lookback,postcard,simWalk,
+  seedsToday,lookback,postcard,simWalk,get LORE(){return LORE;},get DONGS(){return DONGS;},ACH,tab:f=>{filter=f;setOpen(true);},
+  hush:()=>{cardQ=[];$("veil").hidden=true;},
+  counts:()=>({hist:cnt(S.hist),leg:cnt(S.leg),dong:cnt(S.dong),notes:S.notes.length,ach:Object.keys(S.ach)}),
   state:()=>({n:nGot(),m:S.m,flowers:S.flowers,lights:S.lights,grow:S.grow.slice(),bloomed:Object.keys(S.bloomed).length,cells:Object.keys(S.cells).length,cellTotal,status:$("statusT").textContent,next:$("nName").textContent,sub:$("nSub").textContent,card:$("veil").hidden?null:$("card").textContent,tracking,sim})};
 load();
-Field.ready=fetch("field-map.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(async j=>{M=j;prep();resize();fitAll();ui();
+Field.ready=Promise.all([fetch("field-map.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}),fetch("field-lore.json").then(r=>r.ok?r.json():null).catch(()=>null)]).then(async([j,lo])=>{M=j;if(lo&&lo.v===1)LORE=lo;prep();resize();fitAll();ui();
   if(Q.get("sim")==="1")return startSim();
   // 전에 허락해 둔 사람은 안내 없이 바로 시작
   let granted=false;try{if(S.started&&navigator.permissions){const p=await navigator.permissions.query({name:"geolocation"});granted=p.state==="granted";}}catch(_){}

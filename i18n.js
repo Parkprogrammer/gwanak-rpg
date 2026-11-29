@@ -106,8 +106,8 @@ function hangulCount(x){var n=0;for(var i=0;i<x.length;i++){var c=x.charCodeAt(i
 function core(c){
   var r=one0(c);if(r!=null)return r;
   var pm=c.match(/^([^가-힣A-Za-z0-9"'“‘(\[「]+)([\s\S]+)$/);
-  if(pm&&H.test(pm[2])){var x=core(pm[2]);if(x!==pm[2])return pm[1]+x;}
   var best=c,bh=hangulCount(c);
+  if(pm&&H.test(pm[2])){var x=core(pm[2]);if(x!==pm[2]){if(!H.test(x))return pm[1]+x;best=pm[1]+x;bh=hangulCount(best);}}
   var parts=c.split(/(\n|\s+, \s+|\s*\|\s*|\s+\/\s+)/);
   if(parts.length>1){var pr=parts.map(function(p,i){if(i%2)return p;var t=p.trim();if(!t||!H.test(t))return p;return p.replace(t,core(t));}).join("");var ph=hangulCount(pr);if(ph<bh){best=pr;bh=ph;}}
   if(bh>0){var q=pat(c);if(q!=null){var qh=hangulCount(q);if(qh<bh){best=q;bh=qh;}}}

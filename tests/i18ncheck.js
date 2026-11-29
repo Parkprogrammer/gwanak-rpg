@@ -210,7 +210,10 @@ for (const e of items) {
     if (HANGUL.test(r)) { const k = p.replace(/\u0001/g, "{s}"); if (!miss.has(k)) miss.set(k, { s: k, at: [], left: r }); const m = miss.get(k); if (m.at.length < 3) m.at.push(e.file + ":" + e.line); }
   }
 }
-const list = [...miss.values()];
+// "{s}쪽", "{s}의 길" 처럼 한글이 두 글자 이하인 조각 틀은 사전에 넣으면 다른 문장을 망가뜨리기 쉬워서 실패로 치지 않는다(경고만)
+const weakFrag = k => k.includes("{s}") && (k.replace(/\{s\}/g, "").match(/[가-힣]/g) || []).length <= 2;
+const weak = [...miss.values()].filter(m => weakFrag(m.s));
+const list = [...miss.values()].filter(m => !weakFrag(m.s));
 let base = {}; try { base = JSON.parse(fs.readFileSync(BASE, "utf8")); } catch (_) {}
 const baseSet = new Set(base.keys || []);
 const fresh = list.filter(m => !baseSet.has(m.s));
@@ -219,6 +222,6 @@ if (opt("json")) fs.writeFileSync(opt("json"), JSON.stringify(list, null, 1));
 const byFile = {}; for (const m of list) { const f = m.at[0].split(":")[0]; byFile[f] = (byFile[f] || 0) + 1; }
 const show = flag("list") || flag("all") ? list : fresh;
 for (const m of show.slice(0, flag("all") ? 1e9 : 300)) console.log(m.at[0].padEnd(28), JSON.stringify(m.s.length > 140 ? m.s.slice(0, 140) + "…" : m.s));
-console.log(`\n검사한 조각 ${checked}, 영어 없는 문구 ${list.length} (기준선 ${baseSet.size}, 새로 생긴 것 ${fresh.length})`);
+console.log(`\n검사한 조각 ${checked}, 영어 없는 문구 ${list.length} (기준선 ${baseSet.size}, 새로 생긴 것 ${fresh.length}), 짧은 조각 틀(경고만) ${weak.length}`);
 console.log("파일별:", Object.entries(byFile).sort((a, b) => b[1] - a[1]).slice(0, 25).map(x => x.join(" ")).join(", "));
 if (fresh.length && !flag("update-baseline")) { console.log("\n실패: 영어가 없는 새 문구가 있습니다. I18N.L(\"한국어\",\"English\"), 데이터는 en:{...}, 묶음은 i18n-en-2.js 에 넣으세요."); process.exit(1); }

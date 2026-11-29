@@ -1,5 +1,5 @@
 // 학생회관(student-hall.js) 스크린샷 + 상태: node tests/run.js tests/shallshot.js 출력폴더
-// shall_plaza.png: 아크로폴리스 쪽에서 동쪽 면(현수막, 필로티), shall_sw.png: 남서쪽 높은 데서
+// shall_plaza.png: 아크로폴리스 쪽에서 동쪽 면(현수막, 필로티), shall_sw.png: 남쪽 가까이(비탈 아래 드러난 아래층, 1층 데크와 기둥)
 const {chromium}=require('playwright');const URL=process.argv[2],OUT=process.argv[3]||'.';
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const p=await b.newPage({viewport:{width:1000,height:640}});const errs=[];p.on('pageerror',e=>errs.push(String(e)));p.on('console',m=>{if(/SHALL/.test(m.text()))console.log(m.text());});
@@ -13,6 +13,6 @@ const info=await p.evaluate(()=>{for(const s of ['#side','#hud','.panel','#toast
 console.log(info);await p.waitForTimeout(5000);
 console.log(await p.evaluate(()=>JSON.stringify({draws:StudentHall.stats.draws,calls:__g.renderer.info.render.calls})));
 await p.screenshot({path:OUT+'/shall_plaza.png'});
-await p.evaluate(()=>{const g=__g,Y=StudentHall.stats.YT0;window.__cam=[-110,Y+30,230,-40,Y+6,300];});await p.waitForTimeout(2500);
+await p.evaluate(()=>{const g=__g,Y=StudentHall.stats.YT0;const c=[[-40,236],[-30,230],[-55,232]].find(q=>!g.buildingAt(q[0],q[1]))||[-40,236];window.__cam=[c[0],g.hAt(c[0],c[1])+2,c[1],-58,Y+2,266];});await p.waitForTimeout(2500);
 await p.screenshot({path:OUT+'/shall_sw.png'});
 console.log(errs.length?'ERRORS '+errs.slice(0,5).join(' | '):'no errors');await b.close();})();

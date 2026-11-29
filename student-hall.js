@@ -10,7 +10,7 @@
      그 위 1층 들인 부분은 콘크리트 데크. 벽은 꼭짓점마다 지면 아래 0.6m까지 내려가 뜨지 않는다.
    - 충돌, 길찾기, 건물 카드, 내부 진입: b.p, b.door 그대로. b.mesh 를 다시 써서(지오메트리, 재질만 바꿈) 클릭, 부수기 유지.
      buildings.js 는 이 동을 건너뛴다(window.StudentHall 이 있고 꺼지지 않았을 때).
-   - 그리기 호출: 본체(외벽 아틀라스 + 콘크리트 그룹) 2 + 현수막 1 = 3. 현수막은 260m(휴대폰 160m) 밖에서 숨김.
+   - 그리기 호출: 본체(외벽 아틀라스 + 콘크리트 그룹) 2 + 현수막 1 = 3. 현수막은 시야 거리 700m(휴대폰 450m) 밖에서만 숨김(CLAUDE.md 전용 에셋 품질). 휴대폰도 부품 수 같음, 텍스처만 256².
    - 텍스처: 외벽 아틀라스 512²(휴대폰 256²) + 밤 불빛 128² + 콘크리트 128² + 현수막 256×512. 합계 1MB 남짓(GPU).
    - ?shall=0 이면 아무것도 안 한다(buildings.js 의 일반 생성으로 돌아감).
    API: window.StudentHall = { ready, off, stats } */
@@ -187,7 +187,7 @@ function build(){
     let s1=tryPut(3.4);if(s1)box(CC,s1,RY,5.2,3.3,4.2,ry0,0.93);
     s1=tryPut(3.4);if(s1)box(CC,s1,RY,4.6,3.3,3.8,ry0,0.93);
     s1=tryPut(2.2);if(s1){box(CC,s1,RY,3.4,0.5,2.6,ry0,0.8);box(CC,s1,RY+0.5,3.0,2.0,2.2,ry0,1.05);}
-    for(let k=0;k<(MOBILE?3:6);k++){const v=tryPut(1.8);if(!v)break;for(let j=-1;j<=1;j++)box(CC,[v[0]+Math.cos(ry0)*j*1.2,v[1]+Math.sin(ry0)*j*1.2],RY,1.0,0.95,0.75,ry0,0.86);}}
+    for(let k=0;k<6;k++){const v=tryPut(1.8);if(!v)break;for(let j=-1;j<=1;j++)box(CC,[v[0]+Math.cos(ry0)*j*1.2,v[1]+Math.sin(ry0)*j*1.2],RY,1.0,0.95,0.75,ry0,0.86);}}
 
   /* 재질, 메시 */
   const S=MOBILE?256:512;
@@ -202,7 +202,7 @@ function build(){
   const BA=Acc();let nBan=0;sd=4321;
   {const pd=[plaza[0]-b.c[0],plaza[1]-b.c[1]],pl=Math.hypot(...pd);const cand=[];
     for(let i=0;i<n;i++){const a=p[i],c=p[(i+1)%n];const [nx,nz,L]=nOut(a,c);const dot=(nx*pd[0]+nz*pd[1])/pl;if(L>12&&dot>0.3)cand.push({a,c,nx,nz,L,dot});}
-    cand.sort((x,y)=>y.dot*y.L-x.dot*x.L);const MAXB=MOBILE?3:5;
+    cand.sort((x,y)=>y.dot*y.L-x.dot*x.L);const MAXB=5;
     for(const e of cand){const nb=Math.max(1,Math.round(e.L/BAY));const slots=[];for(let k=1;k<nb;k++)slots.push(k/nb);if(!slots.length)slots.push(0.5);
       for(const t of slots.sort(()=>rnd()-0.5).slice(0,2)){if(nBan>=MAXB)break;
         const ux=(e.c[0]-e.a[0])/e.L,uz=(e.c[1]-e.a[1])/e.L,rx=e.nz,rz=-e.nx;const off=1.6;// r = 밖에서 볼 때 오른쪽// 기둥 옆(칸 경계에서 1.6m)
@@ -221,7 +221,7 @@ function build(){
   b.studentHall={YT0,YR};
 
   /* 매 0.3초: 현수막 거리 숨김, 밤 창문, 채움빛 */
-  const NEAR=MOBILE?160:260,CX=b.c[0],CZ=b.c[1];let hemi=null;
+  const NEAR=MOBILE?450:700,CX=b.c[0],CZ=b.c[1];let hemi=null;
   const tick=()=>{try{const c=G.camera.position,d=Math.hypot(c.x-CX,c.z-CZ);ban.visible=nBan>0&&d<NEAR&&m.visible&&!b.collapsed;
     const e=G.MATS&&G.MATS.brick?G.MATS.brick[1].emissiveIntensity:0;MW.emissiveIntensity=e*1.1;
     if(!hemi)G.scene.traverse(o=>{if(o.isHemisphereLight&&!hemi)hemi=o;});

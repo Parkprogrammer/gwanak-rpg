@@ -1,6 +1,6 @@
 ---
 name: gwanak-quirks
-description: 딴짓 도감 quirks.js(행동을 눈치채는 숨은 기록 17칸)와 아재 교수 유행어 과외(memes.js TUTOR) — 판정 방식, 칸 추가법, 테스트
+description: 딴짓 도감 quirks.js(행동을 눈치채는 숨은 기록 19칸)와 아재 교수 유행어 과외(memes.js TUTOR) — 판정 방식, 칸 추가법, 테스트
 metadata:
   type: project
   modified: 2026-11-29
@@ -10,7 +10,7 @@ Youngjae 2026-11-29: "재미있는 부분 더 추가해줘. 좋은 아이디어 
 ## 딴짓 도감 (quirks.js, window.Quirks)
 - 생각: 목표를 주는 시스템은 이미 많다(목표 수첩, 오늘의 목표, 학기 여정). 빠져 있던 건 '들킨 재미'. 게임이 플레이어의 엉뚱한 행동을 보고 있다가 한마디 한다.
 - index.html에서 festival-days.js 바로 다음. FunHub.add("quirks")로 놀거리에 들어간다.
-- LIST 17칸: {id, ic, n, h(귀띔), t(걸렸을 때 글), say(가까운 NPC 한마디)}. 글은 [한국어, 영어] 쌍이라 영어판도 그대로 나온다.
+- LIST 19칸(13회차에 tree 가로수 친구: Roads.treeSpots() 2.2m 안 가만히 15초, snow 첫 발자국: 겨울 6~9시 100m 추가, 새 칸 문구는 i18ncheck 를 위해 i18n-en-2.js 에도): {id, ic, n, h(귀띔), t(걸렸을 때 글), say(가까운 NPC 한마디)}. 글은 [한국어, 영어] 쌍이라 영어판도 그대로 나온다.
   npc(45초 가만히), circle(60초에 160m 걷고 18m 안), owl(2~5시 60m), hopoff(셔틀 10초 안에 하차), loop(셔틀 350m 넘게 갔다가 탄 곳 90m 안에 하차), peek(중도 12초 안에 나옴), sprint(달리기 300m), duck(자하연 60초 가만히), rain(빗속 200m), afk(탭 3분 가림), fast(16배속 20초), meals3(게임 하루 학식 3번), quizfail(아재 퀴즈 3연속 오답), solo(25m 안에 아무도 없이 몸짓), climb(걸어서 45m 오름), gate(2분에 정문 6번 넘나듦), meta(도감 5번 열기).
 - 판정: step(dt)를 1초에 한 번. 읽는 값은 G.P(x, z, riding, inside), G.hourOf, G.speed, G.hAt, G.LIB, G.GATE, Mind.W.rain, __rpg.cnt.meals, Memes.S.qn/qok, Emote.S.uses, Taxi.riding, Vehicles.driving, Move.scooterState. 한 번에 20m 넘게 움직이면(순간 이동, 탈것) 걷기 계열 누적을 지운다.
 - 가만히 계열은 카드나 겹창이 떠 있거나 탭이 가려져 있으면 세지 않는다. 걸어서 30m 넘게 움직인 뒤에만 npc가 걸린다(첫 화면에서 바로 걸리지 않게).

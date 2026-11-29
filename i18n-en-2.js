@@ -8257,4 +8257,12 @@ I18N.add({
 "거의 다 왔어":"Almost there",
 "울타리":"Fence",
 "안내판 자리: OpenStreetMap tourism=information":"Sign location: OpenStreetMap tourism=information",
+"가로수 친구":"Street-Tree Friend",
+"길가 나무 바로 옆에 가만히 서 있기":"Stand very still right next to a roadside tree",
+"가로수 옆에 15초 서 있었다. 이 나무는 날마다 이 길에 나온다. 결석은 한 번도 없다.":"You stood by a street tree for 15 seconds. It shows up on this road every single day. Perfect attendance.",
+"나무랑 무슨 얘기 하세요?":"What are you two talking about?",
+"첫 발자국":"First Footprints",
+"겨울 아침 일찍 눈길 걷기":"Walk the snowy paths early on a winter morning",
+"겨울 아침 눈길을 100m 걸었다. 오늘 이 길의 첫 발자국은 당신 것이다. 아마도.":"You walked 100 m of snowy path on a winter morning. Today's first footprints here are yours. Probably.",
+"미끄러워요, 조심히 가세요":"It's slippery out. Careful.",
 });

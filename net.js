@@ -102,9 +102,15 @@ const RING_ON = new THREE.MeshBasicMaterial({ color: "#5ed37a", transparent: tru
 const RING_OFF = new THREE.MeshBasicMaterial({ color: "#9aa6b2", transparent: true, opacity: 0.45, depthWrite: false });
 const ROLE_NAME = { student: "학부생", grad: "대학원생", prof: "교수", staff: "교직원", hiker: "등산객", driver: "셔틀 기사", cat: "고양이", cook: "식당 조리사" };
 function subOf(c, st) { const r = c.roleName || ROLE_NAME[c.role] || ""; const yr = c.sid && /student|grad/.test(c.role) ? c.sid.slice(2, 4) + "학번 " : ""; return c.online ? `${yr}Lv ${c.lv || 1} ${r}${c.title ? " · " + c.title : ""}` : `💤 ${st && st.what ? st.what : "부재중"}`; }
+// 역할에 맞는 몸: 고양이는 고양이 모델(앞 +x → +z로 돌려 감쌈), 나머지는 사람
+function mkBody(c) {
+  const A = window.ASSETS, nh = A && A.NONHUMAN && A.NONHUMAN[c.role];
+  if (nh) { const g = new THREE.Group(); const m = nh.build(); m.rotation.y = nh.rotY || 0; m.scale.setScalar(nh.size); g.add(m); g.userData.role = c.role; return g; }
+  const g = G.person((c.look && c.look.body) || "#3f6fb5"); g.userData.role = c.role; return g;
+}
 function mkAvatar(c) {
   const root = new THREE.Group();
-  const body = G.person((c.look && c.look.body) || "#3f6fb5"); root.add(body);
+  const body = mkBody(c); root.add(body);
   const ring = new THREE.Mesh(RING, c.online ? RING_ON : RING_OFF); ring.position.y = 0.05; root.add(ring);
   root.visible = false; G.scene.add(root);
   const a = { id: c.id, c, root, body, ring, label: null, labelKey: "", bub: null, bubT: 0, x: c.pos ? c.pos.x : 0, z: c.pos ? c.pos.z : 0, tx: 0, tz: 0, yaw: 0, ty: 0, mv: false, seen: 0, st: null };
@@ -122,6 +128,7 @@ function bubble(a, text, sec = 5) {
 function upsert(c) {
   if (!c || !c.id || (me && c.id === me.id)) return null;
   let a = AV.get(c.id); if (!a) a = mkAvatar(c); else a.c = { ...a.c, ...c };
+  if (a.body.userData.role !== a.c.role) { const y = a.body.rotation.y; a.root.remove(a.body); a.body = mkBody(a.c); a.body.rotation.y = y; a.root.add(a.body); } // 역할이 바뀌면 몸도 바꾼다
   a.ring.material = a.c.online ? RING_ON : RING_OFF;
   if (c.pos && a.c.online) { a.tx = c.pos.x; a.tz = c.pos.z; }
   return a;

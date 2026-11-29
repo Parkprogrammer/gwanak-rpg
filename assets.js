@@ -46,6 +46,7 @@ const LOOKS={
   admin:{label:"교직원",top:["#e8ecf2","#dfe6dd","#f0e8de"],bot:["#2e3440","#3b3b44"],shoe:["#1a1a1a"],extra:["lanyard","vest","folder"]},
   tour:{label:"관광객",top:["#ff8fc4","#ffffff","#a0e7e5","#ffd6a5"],bot:["#c8b6a6","#5c7aea"],shoe:["#fff"],extra:["sunhat","camera"]},
   hiker:{label:"등산객",top:["#ff4d6d","#ff9f1c","#2ec4b6","#e71d36","#7b2cbf","#06d6a0"],bot:["#3d3a33","#4a4e3c","#2f3b4a"],shoe:["#5b4636","#3a2b20"],extra:["hikerhat","bigpack","poles","vest2"]},
+  driver:{label:"셔틀 기사",top:["#cfe3f5","#e3eef7"],bot:["#2b3a55","#26324a"],shoe:["#1a1a1a"],extra:["cap","lanyard"]},
 };
 LOOKS.student=LOOKS.fresh;LOOKS.professor=LOOKS.prof;LOOKS.employee=LOOKS.admin;LOOKS.visitor=LOOKS.tour;
 
@@ -248,10 +249,26 @@ function swapBody(obj,kind){ // n.obj 그룹 안의 기본 몸통·머리 메시
   if(obj.userData.model){obj.remove(obj.userData.model);RIGS.delete(obj.userData.model);}
   const m=buildPerson(kind);m.scale.multiplyScalar(1/obj.scale.x);obj.add(m);obj.userData.model=m;obj.userData.kind=kind;return m;}
 function roleKind(v){v=String(v||"").toLowerCase();if(!v)return null;
+  if(NONHUMAN[v])return v;if(/cat|고양이/.test(v))return "cat";if(/driver|기사/.test(v))return "driver";if(/cook|조리/.test(v))return "staff";
+  if(ROLE_LOOK[v])return ROLE_LOOK[v];
   if(/hik|등산/.test(v))return "hiker";if(/prof|교수/.test(v))return "prof";if(/staff|admin|employee|교직원|직원/.test(v))return "admin";
   if(/grad|대학원/.test(v))return "grad";if(/tour|visit|관광/.test(v))return "tour";if(/stud|fresh|학생|새내기/.test(v))return "fresh";return null;}
 function playerKind(G){const P=G.P;const R=window.RPG||{};return roleKind(P.role&&(P.role.id||P.role.key||P.role.name||P.role))||roleKind(P.roleId)||roleKind(R.role&&(R.role.id||R.role))||roleKind(R.current)||"fresh";}
-API.setPlayerLook=function(kind){const G=window.__g;if(!G)return;seed=777;const m=swapBody(G.P.obj,LOOKS[kind]?kind:"fresh");
+/* 사람이 아닌 몸(고양이 등): 사람 모델 대신 동물 모델을 붙인다. 앞이 +x인 모델을 +z(플레이어 정면)로 돌린다 */
+function swapNonHuman(obj,kind){const old=obj.children.filter(c=>c.isMesh&&(c.geometry.type==="CylinderGeometry"||c.geometry.type==="SphereGeometry")&&c.position.y>0.3&&c.position.y<1.6);
+  for(const o of old)obj.remove(o);
+  if(obj.userData.model){obj.remove(obj.userData.model);RIGS.delete(obj.userData.model);}
+  const nh=NONHUMAN[kind];const m=nh.build();m.rotation.y=nh.rotY||0;m.scale.setScalar(nh.size/(obj.scale.x||1));
+  obj.add(m);obj.userData.model=m;obj.userData.kind=kind;return m;}
+const NONHUMAN={cat:{size:1.5,objScale:0.5,rotY:-Math.PI/2,build:()=>{seed=31;const g=buildCat("#f3a64a","치즈");g.scale.setScalar(1);return g;}}};
+API.NONHUMAN=NONHUMAN;
+/* 역할 id → 사람 외형 (새 역할을 붙일 때 여기에 한 줄) */
+const ROLE_LOOK={student:"fresh",staff:"admin",cook:"staff"};
+API.ROLE_LOOK=ROLE_LOOK;
+API.setPlayerLook=function(kind){const G=window.__g;if(!G)return;seed=777;
+  if(ROLE_LOOK[kind])kind=ROLE_LOOK[kind];
+  const nh=NONHUMAN[kind];G.P.obj.scale.setScalar(nh?nh.objScale:1); // 몸 크기는 여기서 한 번에 정한다 (고양이 → 사람 전환 때 거인 방지)
+  const m=nh?swapNonHuman(G.P.obj,kind):swapBody(G.P.obj,LOOKS[kind]?kind:"fresh");
   // 플레이어 강조: 발밑 링
   if(!G.P.obj.userData.halo){const h=new T.Mesh(new T.RingGeometry(0.5,0.62,24),new T.MeshBasicMaterial({color:0xe9776b,transparent:true,opacity:0.8,side:T.DoubleSide}));h.rotation.x=-Math.PI/2;h.position.y=0.06;G.P.obj.add(h);G.P.obj.userData.halo=h;}
   API.stats.player=kind;return m;};

@@ -25,6 +25,11 @@
      "icon": "🎐"
     },
     {
+     "id": "quirks",
+     "title": "딴짓 도감, 유행어 과외",
+     "icon": "🙃"
+    },
+    {
      "id": "lexicon",
      "title": "관악어 사전, 서울대 상징",
      "icon": "📖"

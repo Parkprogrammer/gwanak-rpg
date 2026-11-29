@@ -439,6 +439,22 @@ const PROF_HI=["어이, 학생! 오늘도 개그 한 사발 하고 가게.","자
  "난 전설 따윈 믿지 않아. 하지만 내 개그가 전설이라는 건 믿지.","럭키비키? 내 개그를 듣는 자네가 럭키비키지!","자네도 학교 와졌나? 나는 30년째 와지고 있네.",
  "어쩔티비! …이거 요즘 유행 아닌가? 2021년 거라고? 허허, 라떼는 말이야, 이게 최신이었네.",
  "내 개그가 썰렁하다고? 그럼 자네가 더 웃긴 걸 건의함에 넣어 보게. 채택되면 내가 강의에서 내 것처럼 쓰겠네. …농담일세, 자네 이름 달아 주지."];
+/* 유행어 과외: 아재 교수가 요즘 말을 틀리게 쓰면 플레이어가 바로잡아 준다. 배운 말은 교수 인사와 말풍선에 섞여 나온다.
+   [밈id, 교수의 틀린 사용, 정답, 오답1, 오답2, 배운 뒤 교수가 쓰는 말] */
+const TUTOR=[
+ ["yar","자네 성적이 F라니… 참 야르한 일이구먼.","신나고 기쁠 때 외치는 말","슬프고 안타까울 때 쓰는 말","야단칠 때 쓰는 말","성적 입력을 다 끝냈네. 개야르! …이번엔 맞게 썼지?"],
+ ["bamti","자네 발표 자료, 아주 밤티더군! 칭찬일세.","엉성하고 촌스럽다는 말","밤새 공들였다는 말","티 없이 완벽하다는 말","내 강의 자료가 밤티라고? 뜻을 알고 들으니 더 아프구먼."],
+ ["ajas","시험 잘 보라고 기합 한번 넣지. 아자스!","가볍게 건네는 '고마워'","힘내자는 기합","스트레스 받는다는 말","내 개그에 웃어 줘서 아자스."],
+ ["wajyeo","자네, 과제는 다 와졌나?","내 뜻과 상관없이 어느새 도착해 있다는 말","과제를 다 끝냈다는 말","택배가 왔다는 말","오늘도 강의실에 와졌네. 30년째 와지고 있지."],
+ ["dwit","뒷공부라… 맨 뒷자리에 앉아서 하는 공부 아닌가?","논다고 해 놓고 몰래 하는 공부","수업이 끝난 뒤에 하는 복습","뒤돌아 앉아서 하는 공부","자네들 뒷공부하는 거 다 아네. 나도 뒷연구 중이거든."],
+ ["chaek","책없쾌? 책이 없어서 유쾌하다는 뜻이겠지.","책임 없는 쾌락","책 없이 치르는 시험","책상 없는 쾌적함","남의 수업 구경은 책없쾌지. 내 수업은 책임이 있어서 문제고."],
+ ["jweje","우리 학생들 힘내라고 외치겠네. 줴줴이야!","다 끝났다고 체념하는 말","힘내라는 응원","졸업을 축하하는 말","채점할 답안지가 삼백 장이라네. 줴줴이야."],
+ ["ttalkkak","딸깍? 그건 내 볼펜 소리 아닌가.","남은 고생하는데 버튼 한 번에 끝내는 것","볼펜을 누르는 소리","문을 잠그는 소리","자네 과제, 딸깍 한 거 다 보이네. 나도 딸깍 채점할까?"],
+ ["goat","고트라니, 염소가 어째서 칭찬인가?","역대 최고라는 말","염소처럼 고집이 세다는 말","고지식하다는 말","내 개그는 고트일세. 염소 말고, 역대 최고."],
+ ["eokten","억텐이라… 억만장자의 텐트인가?","억지로 끌어올린 텐션","억 소리 나게 비싼 것","열 번 억울한 것","1교시의 내 인사는 억텐이었네. 나도 졸렸거든."],
+ ["raeula","라을라? 요즘 유행하는 노래 제목인가?","하품할 때 튀어나오는 소리","인기 가요의 후렴","라면을 주문하는 말","내 강의에서 라을라가 들리면 쉬는 시간으로 알겠네."],
+ ["six7","식스세븐은 67점이라는 뜻이지? 재시험감이군.","뜻이 거의 없는, 그저 그렇다는 말","67점이라 재시험이라는 말","6교시와 7교시 연강","내 개그 점수가 식스세븐이라더군. 뜻은 없다니 다행이야."]
+];
 const PROF_BUB=["오늘의 개그 받아 가게!","썰렁해도 박수!","퀴즈 맞히면 학관 쿠폰!","내 개그는 이븐하게 익었다네","나야, 아재개그","중꺾마: 중요한 건 꺾이지 않는 개그"];
 const OK_LINE=["정답! 자네 아재력이 폼 미쳤구먼.","허허, 맞혔군! 이 정도면 레게노.","정답일세! 학관 쿠폰은 이븐하게 반으로… 아니, 다 가지게.","맞았어! 난리자베스!","정답! 개야르! …요즘은 이렇게 기뻐한다며?"];
 const NO_LINE=["땡! …(귀뚜라미 소리)","틀렸네. 그래도 괜찮아 딩딩딩.","아이고, 강의실이 썰렁해졌구먼.","오답! 하지만 중꺾마, 내일 또 오게.","틀렸네. 줴줴이야… 아, 이건 자네가 할 말인가?","틀렸네. 문제가 썰렁해서 그렇다고? 그럼 건의함에 더 좋은 문제를 내 보게."];
@@ -975,7 +991,7 @@ function profFrame(rdt){if(!PROF){try{mkProf();}catch(e){console.warn("[memes] p
   const t=performance.now();o.position.set(PROF.x,G.hAt(PROF.x,PROF.z)+Math.abs(Math.sin(t/420))*0.05,PROF.z);o.rotation.y=Math.atan2(P.x-PROF.x,P.z-PROF.z);
   PROF.bulb.material.color.set((t%2400)<1200?"#ffe27a":"#fff6c9");
   if(PROF.bub){PROF.bubT-=rdt||0.016;if(PROF.bubT<=0){o.remove(PROF.bub);try{PROF.bub.material.map.dispose();PROF.bub.material.dispose();}catch(e){}PROF.bub=null;}}
-  if(!EN&&d<22&&t>PROF.nextBub){PROF.nextBub=t+28000+rr()*12000;const day=DAY();const k=hashS("j"+day+":"+Math.floor(t/30000))%JOKES.length;profBubble(rr()<0.5?pk(PROF_BUB):JOKES[k][0]);}}
+  if(!EN&&d<22&&t>PROF.nextBub){PROF.nextBub=t+28000+rr()*12000;const day=DAY();const k=hashS("j"+day+":"+Math.floor(t/30000))%JOKES.length;profBubble(rr()<0.5?pk(PROF_BUB.concat(tutLines())):JOKES[k][0]);}}
 const nearProf=()=>!!(PROF&&PROF.obj.visible&&!G.P.inside&&!G.P.riding&&Math.hypot(G.P.x-PROF.x,G.P.z-PROF.z)<5);
 
 function jokeOfDay(){const d=DAY();const used=S.seenJ[d]||[];const order=[];for(let i=0;i<JOKES.length;i++)order.push(i);
@@ -986,12 +1002,31 @@ function profCard(){css();dayCheck();const d=DAY();const q=S.quiz[d];
   const told=(S.seenJ[d]||[]).length;let jHtml="";
   if(told<3){const i=jokeOfDay();if(i!=null&&i!==quizIdx()){markJoke(i);const j=JOKES[i];jHtml=`<p class="mm-q">"자, 오늘의 개그. <b>${E(j[0])}</b>"</p><details><summary>정답 보기</summary><p><b>${E(j[1])}</b>! …허허.</p></details>`;}}
   else jHtml=`<p class="mm-q">"오늘 개그 재고는 다 떨어졌네. 내일 신선한 걸로 들여오지. 개그도 제철이 있거든."</p>`;
-  const sub=`썰렁학과(가상), ${SLOT_NAME[PROF&&PROF.slot]||"캠퍼스"}, 퀴즈 ${S.qok}/${S.qn} 정답`;
-  G.cardOpen("🎓 "+PROF_NAME,sub,`<div class="mm-card"><p>"${E(pk(PROF_HI))}"</p>${jHtml}<p class="note">${q?(q.ok?"오늘 퀴즈: 정답! 내일 또 오게.":"오늘 퀴즈: 썰렁… 내일 설욕하게."):"하루 한 번 아재개그 퀴즈. 맞히면 소소한 상품!"}${S.streak>1?`, 연속 정답 ${S.streak}일`:""}</p></div>`);
+  const sub=`썰렁학과(가상), ${SLOT_NAME[PROF&&PROF.slot]||"캠퍼스"}, 퀴즈 ${S.qok}/${S.qn} 정답${tutN()?`, 과외 ${tutN()}/${TUTOR.length}`:""}`;
+  G.cardOpen("🎓 "+PROF_NAME,sub,`<div class="mm-card"><p>"${E(profHi())}"</p>${jHtml}<p class="note">${q?(q.ok?"오늘 퀴즈: 정답! 내일 또 오게.":"오늘 퀴즈: 썰렁… 내일 설욕하게."):"하루 한 번 아재개그 퀴즈. 맞히면 소소한 상품!"}${S.streak>1?`, 연속 정답 ${S.streak}일`:""}</p></div>`);
   if(!q)G.act("🎯 오늘의 퀴즈",quizCard,true);
   if(told<3)G.act("😆 하나 더",profCard,!!q);
+  if(S.tutDay!==d&&tutNext())G.act("📚 유행어 과외",tutorCard,!!q);
   sugAct("joke");G.act("📖 밈 사전",dictCard);G.act("닫기",G.closeCard);
   try{window.__audio&&__audio.play("open");}catch(e){}}
+const tutN=()=>Object.keys(S.tut||{}).length;
+const tutLines=()=>TUTOR.filter(t=>S.tut&&S.tut[t[0]]).map(t=>t[5]);
+function profHi(){const a=tutLines();return a.length&&rr()<0.45?pk(a):pk(PROF_HI);}
+function tutNext(){const d=DAY();const rest=TUTOR.filter(t=>!(S.tut&&S.tut[t[0]])&&M[t[0]]);return rest.length?rest[hashS("tut:"+d)%rest.length]:null;}
+function tutorCard(){css();const d=DAY();const t=tutNext();if(S.tutDay===d||!t){profCard();return;}
+  const opts=[[t[2],true],[t[3],false],[t[4],false]].sort((a,b)=>hashS(d+a[0])-hashS(d+b[0]));
+  G.cardOpen("📚 유행어 과외","교수님이 요즘 말을 쓰셨다. 어딘가 이상하다",`<div class="mm-card"><p class="mm-q">"${E(t[1])}"</p><p class="note"><b>${E(M[t[0]].n)}</b>, 원래 어떤 말일까? 바로잡아 드리자. 하루에 한 낱말.</p></div>`);
+  for(const [lbl,ok] of opts)G.act(lbl,()=>tutAnswer(ok,t));}
+function tutAnswer(ok,t){const d=DAY();S.tutDay=d;S.tut=S.tut||{};let extra="";
+  if(ok){S.tut[t[0]]=d;heard(t[0]);rimshot();try{const R=window.RPG&&window.RPG._;R&&R.xp&&R.xp(20,"유행어 과외");}catch(e){}
+    const n=tutN();if(n===3)title("교수님의 과외 선생");if(n===TUTOR.length){title("젠지어 명예 조교");extra="<p>교수님이 수첩을 덮으신다. \"이제 나도 요즘 사람일세.\" 학생들의 표정은 식스세븐이다.</p>";}
+    profBubble(t[5]);}
+  else{chillSnd();profBubble("…그런가?");}
+  save();
+  G.cardOpen(ok?"📚 과외 성공":"🤔 과외 실패","유행어 과외",ok
+    ?`<div class="mm-card"><p>"오호, 그런 뜻이었나!" 교수님이 수첩에 받아 적으신다. 그리고 바로 써 보신다.</p><p class="mm-q">"${E(t[5])}"</p>${exHTML(t[0])}${extra}<p class="note">경험치 +20, 교수님이 배운 말 ${tutN()}/${TUTOR.length}. 배운 말은 교수님 인사에 섞여 나온다.</p></div>`
+    :`<div class="mm-card"><p>"그런가? 자네도 잘 모르는 눈치구먼. 그럼 우리 둘 다 언크일세."</p><p class="note">내일 다시 가르쳐 드리자.</p></div>`);
+  G.act("계속",profCard,true);G.act("닫기",G.closeCard);}
 function quizCard(){css();const d=DAY();if(S.quiz[d]){profCard();return;}const j=JOKES[quizIdx()];
   const opts=[[j[1],true],[j[2],false],[j[3],false]].sort((a,b)=>hashS(d+a[0])-hashS(d+b[0]));
   G.cardOpen("🎯 아재 교수의 퀴즈","하루 한 번, 맞히면 경험치, 관악페이",`<div class="mm-card"><p class="mm-q"><b>Q.</b> ${E(j[0])}</p><p class="note">썰렁해도 웃어 주는 게 예의일세.</p></div>`);
@@ -1022,7 +1057,7 @@ function wire(){X=window.RPGX;G=window.__g;
   setInterval(()=>{dayCheck();syncHeard();},5000);}
 wire();
 
-window.Memes={get S(){return S;},M,LINES,JOKES,BOARD,GAGS,PACK,get prof(){return PROF;},placeNow,pickLine,dict:dictCard,quiz:quizCard,profCard,memeTalk,
+window.Memes={get S(){return S;},M,LINES,JOKES,BOARD,GAGS,PACK,get prof(){return PROF;},placeNow,pickLine,dict:dictCard,quiz:quizCard,profCard,memeTalk,TUTOR,tutor:tutorCard,tutAnswer,tutNext,
   say(n){const l=pickLine(false);if(l&&G&&n)G.say(n,l[1]);return l;},count:()=>({memes:Object.keys(M).length,lines:nLines,jokes:JOKES.length,events:PACK.events.length,eggs:PACK.eggs.length,board:BOARD.length,gags:GAGS.length}),
   reset(){S=S0();save();}};
 })();

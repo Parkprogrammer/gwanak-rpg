@@ -32,6 +32,7 @@
 | `tour.js` | 여행: 스탬프·코스·관악 게서·사진 모드·구간 기록·계절 |
 | `legends.js`, `legends/*.json` | 도시전설·밤 목격담·계절/랜덤 사건·이스터에그 (JSON 팩 p01~p06을 fetch, 6집은 동아리·캠퍼스 밈) |
 | `snupi.js` | 숨은 이스터에그와 유영재 교수 NPC(arch prof, `fixed`라 강의 담당 무작위 배정에서 제외): 138동 '없는 5층'(509·512호·게시판), 301동 로봇 실험실, 배달 로봇 '파이', 밤의 꼭대기 창문, 전설 팩 `p05-5f`(JS로 Legends.add). 스포일러는 파일 맨 위 주석, 테스트 `tests/snupitest.js` |
+| `quirks.js` | 딴짓 도감 `window.Quirks`: 플레이어의 엉뚱한 행동(가만히 서 있기, 셔틀 탔다 바로 내리기 등)을 1초마다 판정해 적는 숨은 기록 17칸, 놀거리(🎐)에서 연다. 아재 교수 유행어 과외는 `memes.js`의 `TUTOR` |
 | `loading.js` | 로딩 화면 개그 문구·꿀팁 (`window.LoadingLines`) |
 | `suggest.js`, `suggest-hall.json`, `suggestions/` | 건의함 `window.Suggest`: 💡건의 버튼·게임 메뉴·아재 교수 카드에서 개그·밈·제보를 서버 `POST /suggest`로 보낸다. `.github/workflows/suggestions.yml`이 하루 한 번 `tools/pull_suggestions.mjs`로 `suggestions/inbox/`에 옮기고, 주 1회 읽어 게임에 반영한다(절차·금지 사항은 `suggestions/README.md`). 채택된 건의는 `suggest-hall.json`에 실려 건의 창에 보인다 |
 | `custom.js` | 캐릭터 꾸미기 옷장(V 키, 메뉴 캐릭터 탭 버튼): 피부·머리·옷·신발·모자·얼굴·목·가방·손·어깨 위 친구·머리 위 효과·키·체형, 추천 차림 14벌, 옷장 칸 3개, 해금 조건. `window.Custom`, 저장 `gwanak-custom-v1`. 모델은 `assets.js`의 `makePerson(kind,opt)`가 만들고, 멀티는 `Custom.pub()`→서버 `sanitizeLook`→`Custom.avatar(look)`. 테스트 `tests/customtest.js` |

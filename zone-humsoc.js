@@ -36,7 +36,8 @@ const CFG={
  "4":{ty:"mosaic",nf:5,fh:3.8,g:1},"8":{ty:"tan",nf:7,fh:3.6},"14":{ty:"wood",nf:5,fh:4.0,g:1},
  "16":{ty:"punch",nf:7,fh:3.6,drum:1},"16-1":{ty:"ribbon",nf:4,fh:3.9,g:1},
  "59":{ty:"dark",nf:7,fh:4.0,split:{x:118,nf:6,ty:"mgmt"}},
- "72":{ty:"lawlib",nf:5,fh:4.0,g:1},"83":{ty:"media",nf:4,fh:4.4},"57":{ty:"stripe",nf:5,fh:3.8},"57-1":{ty:"orange",nf:8,fh:3.6},"@자하연식당":{ty:"jaha",nf:3,fh:4.2},
+// 57, 57-1, 83 은 zone-south.js 몫(겹치지 않게 뺌)
+ "72":{ty:"lawlib",nf:5,fh:4.0,g:1},"@자하연식당":{ty:"jaha",nf:3,fh:4.2},
  "113":{ty:"beige",nf:4,fh:3.9,g:1},"15":{ty:"grayfin",nf:6,fh:3.8,g:1},"17":{ty:"redframe",nf:5,fh:3.8},"84":{ty:"stone",nf:2,fh:4.2}};
 const HUM=new Set(["1","2","3","4","5","6","7","8"]);
 API.owns=b=>!!(b&&((b.dong&&CFG[b.dong])||CFG["@"+b.name]));

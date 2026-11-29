@@ -46,13 +46,13 @@ const K={BRK_WIN:0,BRK:1,BRK_ARCH:2,BRK_SQ:3,BRK_SLIT:4,CREAM_WIN:5,DBRK:6,DBRK_
   WP_WIN:32,WP:33,FIN:34,METAL:35,SGRID:36,GSIS:37,PASC:38,GGLASS:39,
   T_WHITE:40,T_GREY:41,T_DARK:42,ROOF:43,GARDEN:44,PAVE:45,STEEL:46,SKY:47};
 const SIGN0=48;// 48~63: 칸마다 위, 아래 두 표지 → 표지 번호 0~31
-const SIGNS=[// [글자, 바탕, 글자색, 굵기, 세로?, 가로세로비(기본 2)]
+const SIGNS=[// [글자, 바탕, 글자색, 굵기, 세로?, 가로세로비(기본 2), 영어(?lang=en)]
  ["49","#d9d6cf","#5a5f66"],["50","#93604b","#f4efe6"],["51","#93604b","#f4efe6"],["52","#93604b","#f6f2ea"],["52-1","#6e4a3c","#f6f2ea",700,false,2.6],
  ["53","#5a4237","#f2ede4"],["54","#5a4237","#f2ede4"],["55","#4c382f","#f6f2ea"],["74","#b9b6ae","#3b3f44"],["9","#eeece6","#2e3238"],
  ["10","#eeece6","#2e3238"],["COLLEGE OF EDUCATION 11","#eeece6","#2a4a9a",700,false,12],["12","#eeece6","#2e3238"],["13","#e9e7e1","#2a4a9a"],["222","#c98a5e","#2a4fa8"],
- ["221","#eceae4","#2a4fa8"],["220","#d9dadb","#2a4fa8"],["10-1  사범대학 교육정보관","#eceae5","#33475f",700,false,9],["76","#a8774f","#f4efe6"],["학생회관","#eeeeea","#3a4450",700,false,3.5],
- ["교수회관","#3d3a36","#e8e2d6",700,false,3.5],["서울대학교박물관","#3a3632","#e9e1cf",700,false,14],["체육관","#d8cbb5","#4a4038",700,false,3],["카페","#2e2b28","#f0e6d0",700,false,2.2],
- ["관악의 옛 그릇","#2a5aa8","#ffffff",700,true,5.3],["SNU","#2a5aa8","#ffffff"],["140","#eeede8","#5d6670"],["63","#eeeeea","#3a4450"]];
+ ["221","#eceae4","#2a4fa8"],["220","#d9dadb","#2a4fa8"],["10-1  사범대학 교육정보관","#eceae5","#33475f",700,false,9,"10-1  Education Information Hall"],["76","#a8774f","#f4efe6"],["학생회관","#eeeeea","#3a4450",700,false,3.5,"Student Union"],
+ ["교수회관","#3d3a36","#e8e2d6",700,false,3.5,"Faculty Club"],["서울대학교박물관","#3a3632","#e9e1cf",700,false,14,"SNU Museum"],["체육관","#d8cbb5","#4a4038",700,false,3,"Gymnasium"],["카페","#2e2b28","#f0e6d0",700,false,2.2,"Cafe"],
+ ["관악의 옛 그릇","#2a5aa8","#ffffff",700,true,5.3,"OLD BOWLS"],["SNU","#2a5aa8","#ffffff"],["140","#eeede8","#5d6670"],["63","#eeeeea","#3a4450"]];
 
 const aspect=i=>SIGNS[i][5]||2;
 function cv(w,h){const c=document.createElement("canvas");c.width=w;c.height=h||w;return [c,c.getContext("2d")];}
@@ -151,7 +151,7 @@ function atlas(S){
   tile(K.WP,()=>{panels("#ecebe7",1.2,0.95,"#d0cfca",0.4);grime(0.4);});
   tile(K.FIN,()=>{win(0,0,BW,FH,{mull:3,frame:"#d6d8d8",ft:0.05,sill:false,depth:0,tr:[1.0],glass:["#b2c7d2","#6a8796","#33454e"]});R(0,FH-0.35,BW,0.35,"#f0efea");});
   tile(K.METAL,()=>{const gd=g.createLinearGradient(x0,0,x0+TS,0);gd.addColorStop(0,"#c9ced3");gd.addColorStop(0.5,"#e9ecef");gd.addColorStop(1,"#bfc5cb");g.fillStyle=gd;g.fillRect(x0,y0,TS,TS);
-    for(let xx=0;xx<BW;xx+=0.45){R(xx,0,0.04,FH,"#9aa2aa");R(xx+0.04,0,0.03,FH,"#f6f8fa");}M(0,0,BW,FH,60,235);grime(0.3);});// 은색 금속 지붕 줄눈(사진 108)
+    for(let xx=0;xx<BW;xx+=0.45){R(xx,0,0.04,FH,"#9aa2aa");R(xx+0.04,0,0.03,FH,"#f6f8fa");}M(0,0,BW,FH,120,110);grime(0.3);});// 은색 금속 지붕 줄눈(사진 108)
   tile(K.SGRID,()=>{panels("#c9c5bd",1.2,0.95,"#aaa69e",0.5);for(const xx of [0.35,1.55,2.75])win(xx,0.5,0.55,3.0,{mull:1,frame:"#3a3d40",ft:0.05,sill:false,depth:0.25,glass:["#8fa6b2","#4a5f6a","#26323a"]});grime(0.6);});// 71-1: 석재 격자와 세로 긴 창(사진 107)
   tile(K.GSIS,()=>{panels("#e9e8e3",1.8,1.27,"#cfcdc7",0.4);R(1.7,0,0.14,FH,"#2f5aa8");R(0,2.3,BW,0.12,"#2f5aa8");grime(0.5);});// 140-1: 흰 판에 파란 십자 띠(사진 097)
   tile(K.PASC,()=>{win(0,0,BW,FH,{mull:2,frame:"#9aa0a3",ft:0.05,sill:false,depth:0,glass:["#c3d2da","#87a0ac","#4f6570"]});for(let xx=0.05;xx<BW;xx+=0.32)R(xx,0.3,0.12,3.3,"#9a7650");R(0,FH-0.3,BW,0.3,"#8c9194");});
@@ -167,7 +167,8 @@ function atlas(S){
   tile(K.STEEL,()=>{const gd=g.createLinearGradient(x0,y0,x0+TS,y0+TS);gd.addColorStop(0,"#e8eaec");gd.addColorStop(0.5,"#b4b9be");gd.addColorStop(1,"#dde0e3");g.fillStyle=gd;g.fillRect(x0,y0,TS,TS);M(0,0,BW,FH,70,230);});
   tile(K.SKY,()=>{const gd=g.createLinearGradient(0,y0,0,y0+TS);gd.addColorStop(0,"#d4e6ee");gd.addColorStop(1,"#7ea1b2");g.fillStyle=gd;g.fillRect(x0,y0,TS,TS);g.fillStyle="#e6eaec";for(let xx=0;xx<=BW;xx+=1.2)g.fillRect(px(xx)-1,y0,2,TS);g.fillRect(x0,py(1.9)-1,TS,2);M(0,0,BW,FH,18,170);});
   /* ── 표지 ── */
-  SIGNS.forEach((s,i)=>{const t=SIGN0+(i>>1),top=!(i&1);x0=(t&7)*TS;y0=(t>>3)*TS+(top?0:TS/2);const W=TS,H=TS/2;
+  const EN=!!(window.I18N&&I18N.lang==="en");
+  SIGNS.forEach((s0,i)=>{const s=EN&&s0[6]?[s0[6]].concat(s0.slice(1)):s0;const t=SIGN0+(i>>1),top=!(i&1);x0=(t&7)*TS;y0=(t>>3)*TS+(top?0:TS/2);const W=TS,H=TS/2;
     g.fillStyle=s[1];g.fillRect(x0,y0,W,H);g.fillStyle=s[2];g.textAlign="center";g.textBaseline="middle";
     const A2=s[5]||2,k=2/A2;
     if(s[4]){// 세로 현수막: 글자를 바로 세워 위에서 아래로(vSign 이 칸을 90도 돌려 붙임)

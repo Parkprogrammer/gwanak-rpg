@@ -191,8 +191,8 @@ function clean(p){const o=[];for(const q of p){const l=o[o.length-1];if(!l||Math
   // 거의 일직선인 점 빼기
   for(let k=0;k<3;k++)for(let i=o.length-1;i>=0&&o.length>3;i--){const a=o[(i-1+o.length)%o.length],b=o[i],c=o[(i+1)%o.length];const cr=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);const L=Math.hypot(b[0]-a[0],b[1]-a[1])*Math.hypot(c[0]-b[0],c[1]-b[1])||1;if(Math.abs(cr/L)<0.02)o.splice(i,1);}
   return o;}
-// 바깥 법선: 반시계(area>0)면 (dz,-dx) 가 바깥
-function edgeN(a,c,ccw){const L=Math.hypot(c[0]-a[0],c[1]-a[1])||1;const n=[(c[1]-a[1])/L,-(c[0]-a[0])/L];return ccw?[-n[0],-n[1]]:n;}
+// 바깥 법선: area>0(x-z 평면 반시계)이면 진행 방향 오른쪽 (dz,-dx) 가 바깥
+function edgeN(a,c,ccw){const L=Math.hypot(c[0]-a[0],c[1]-a[1])||1;const n=[(c[1]-a[1])/L,-(c[0]-a[0])/L];return ccw?n:[-n[0],-n[1]];}
 function offsetPoly(P,d){const ccw=area(P)>0,n=P.length,out=[];
   for(let i=0;i<n;i++){const a=P[(i-1+n)%n],b=P[i],c=P[(i+1)%n];const n1=edgeN(a,b,ccw),n2=edgeN(b,c,ccw);let mx=n1[0]+n2[0],mz=n1[1]+n2[1];const ml=Math.hypot(mx,mz)||1;mx/=ml;mz/=ml;
     const k=clamp(1/Math.max(0.3,mx*n1[0]+mz*n1[1]),1,3);out.push([b[0]+mx*d*k,b[1]+mz*d*k]);}return out;}

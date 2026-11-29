@@ -1,6 +1,6 @@
 /* 관악 RPG 동아리 시스템: 소개제 부스 미니게임과 가입(겸업 최대 3개), 동아리 목록(실제 오래된 동아리 34곳, 가명 모드),
    학관 동방(활동·쉬기·꾸미기·동방 등급), 동아리 안 직급(신입→부원→임원→회장), 동아리마다 패시브 1·액티브 1 스킬,
-   낭만 게이지와 '동방 상주' 학점 디버프·학기말 엔딩, 메인 퀘스트 「잃어버린 동아리 연감」 1~2장, 크로스오버 퀘스트(C1·C3·C5·C6·C8).
+   낭만 게이지와 '동방 상주' 학점 디버프·학기말 엔딩, 메인 퀘스트 「잃어버린 동아리 연감」 1~2장, 크로스오버 퀘스트(C1~C6·C8).
    데이터는 clubs-data.js(window.CLUB_DATA). rpg-life.js 다음에 붙고 window.RPGX 고리를 체인한다(rpg-life와 같은 방식).
    저장: RPGSave.register("clubs") → 저장 파일 ext.clubs. 가명 모드는 localStorage gwanak-clubs-alias에도 남긴다.
    공개 API: window.Clubs (open, join, leave, activity, useSkill, fairOn, roman, state, …). 전설 6집(legends/p06)과는 별개의 시스템이다. */

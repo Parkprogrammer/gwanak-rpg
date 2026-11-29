@@ -189,10 +189,14 @@ function mkAvatar(c) {
   const a = { id: c.id, c, root, body, ring, label: null, labelKey: "", bub: null, bubT: 0, x: c.pos ? c.pos.x : 0, z: c.pos ? c.pos.z : 0, tx: 0, tz: 0, yaw: 0, ty: 0, mv: false, seen: 0, st: null };
   a.tx = a.x; a.tz = a.z; AV.set(c.id, a); return a;
 }
+// 칭호는 titles.js가 등급 색 패로 이름표 위나 아래(look.acc의 칭호 자리)에 따로 단다(이름표의 자식이라 함께 숨고 보인다)
 function setLabel(a) {
-  const key = dname(a.c) + "|" + subOf(a.c, a.st); if (key === a.labelKey) return; a.labelKey = key;
+  const TT = window.Titles, tt = TT && TT.attach && a.c.online && a.c.title && !(window.UIOpt && !UIOpt.titleOn()) ? a.c.title : "", tp = tt ? TT.posOf(a.c.look) : "";
+  const key = dname(a.c) + "|" + subOf(a.c, a.st) + "|" + tp + "|" + (tt ? 1 : 0); if (key === a.labelKey) return; a.labelKey = key;
   if (a.label) { a.root.remove(a.label); a.label.material.map.dispose(); a.label.material.dispose(); }
-  const s = G.makeLabel(dname(a.c), subOf(a.c, a.st)); s.scale.multiplyScalar(0.42); s.position.y = 3.0; a.root.add(s); a.label = s; window.Labels && Labels.register("player", s);
+  const s = G.makeLabel(dname(a.c), tt ? subOf({ ...a.c, title: "" }, a.st) : subOf(a.c, a.st)); s.scale.multiplyScalar(0.42); s.position.y = 3.0; a.root.add(s); a.label = s;
+  if (tt) try { TT.attach(s, tt, tp, true); } catch (e) {}
+  window.Labels && Labels.register("player", s);
 }
 function bubble(a, text, sec = 5) {
   if (!a) return; if (a.bub) { a.root.remove(a.bub); a.bub.material.map.dispose(); a.bub.material.dispose(); }
@@ -1108,7 +1112,7 @@ function makeMeetAv() {
 }
 
 /* ───────── 공개 API ───────── */
-function players() { return [...AV.values()].filter(a => !isBlocked(a.id)).map(a => ({ id: a.id, name: a.c.name, label: dname(a.c), tag: a.c.tag, dup: !!a.c.dup, role: a.c.role, roleName: a.c.roleName, lv: a.c.lv, title: a.c.title, online: !!a.c.online, ch: a.c.online ? (a.c.ch || myCh) : 0, sameCh: !a.c.online || (a.c.ch || myCh) === myCh, x: a.x, z: a.z, inside: a.c.online ? a.c.inside || null : null, age: a.c.online && a.seen ? Math.round(performance.now() - a.seen) : null, what: a.st && a.st.what, lastSeen: a.c.lastSeen, likes: a.c.likes })); }
+function players() { return [...AV.values()].filter(a => !isBlocked(a.id)).map(a => ({ id: a.id, name: a.c.name, label: dname(a.c), tag: a.c.tag, dup: !!a.c.dup, role: a.c.role, roleName: a.c.roleName, lv: a.c.lv, title: a.c.title, online: !!a.c.online, ch: a.c.online ? (a.c.ch || myCh) : 0, sameCh: !a.c.online || (a.c.ch || myCh) === myCh, x: a.x, z: a.z, inside: a.c.online ? a.c.inside || null : null, age: a.c.online && a.seen ? Math.round(performance.now() - a.seen) : null, what: a.st && a.st.what, lastSeen: a.c.lastSeen, likes: a.c.likes, look: a.c.look })); }
 window.__net = { on, players, say, emote, openLobby, closeLobby, saveNow, reconnect: reconnectHere, worldMin, now: srvNow, serverVersion: () => SV, status: () => status, me: () => me, board: () => board, chat: () => chatLog.slice(), offlineState, place, defaultSched,
   presidentAuth, presidentOk: () => presOk || !!(me && me.presOk),
   channels: () => chans.slice(), channel: () => myCh, switchChannel, block, blocked: isBlocked, report, notice: () => notice,

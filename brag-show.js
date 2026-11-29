@@ -141,7 +141,8 @@ function card(){const W=1080,H=1350,cv=document.createElement("canvas");cv.width
   c.fillStyle="rgba(255,255,255,.05)";c.fillRect(64,120,400,560);const shot=avatarShot(400,560);if(shot)c.drawImage(shot,64,120);else{c.font=`220px ${EMO}`;c.textAlign="center";c.fillText(I.icon,264,300);c.textAlign="left";}
   // 이름과 칭호
   let x=500,y=132;c.fillStyle="#fff";c.font=`800 64px ${FONT}`;c.fillText(I.name.slice(0,12),x,y);y+=84;
-  if(I.title){c.fillStyle="#ffcc4d";c.font=`700 36px ${FONT}`;c.fillText("「"+t(I.title)+"」",x,y);y+=56;}
+  if(I.title){const tc=B.T(()=>Titles.color(I.title),null)||"#ffcc4d";c.fillStyle=tc;c.font=`700 36px ${FONT}`;c.fillText("「"+t(I.title)+"」",x,y);const gr=B.T(()=>{const g=Titles.gradeOf(I.title);return g==="h"?L("숨은 칭호","Hidden title"):Titles.GR[g].n;},null);if(gr){const w=c.measureText("「"+t(I.title)+"」").width;c.font=`600 22px ${FONT}`;c.fillText(t(gr),x+w+14,y+10);}y+=56;}
+  {const nt=B.T(()=>window.__rpgs.titles.length,0),nc=B.T(()=>Cosmetics.ownedCount(),0);if(nt||nc){c.fillStyle="#c8bfa9";c.font=`500 26px ${FONT}`;c.fillText(B.F(t(L("칭호 {#}개, 꾸미기 {#}가지","{#} titles, {#} outfit items")),nt,nc),x,y);y+=44;}}
   c.fillStyle="#e8e2d6";c.font=`600 34px ${FONT}`;c.fillText(`${I.icon} ${t(I.role)}  Lv ${I.lv}${I.hi>I.lv?` (${t(L("최고","best"))} ${I.hi})`:""}`,x,y);y+=52;
   if(I.job){c.fillStyle="#9fd3ff";c.font=`600 30px ${FONT}`;c.fillText(t(L("전직","Class"))+": "+t(I.job),x,y);y+=48;}
   if(I.fame){c.fillStyle="#c8bfa9";c.font=`500 28px ${FONT}`;c.fillText(B.F(t(L("명성 {#}등급","Fame rank {#}")),I.fame),x,y);y+=44;}

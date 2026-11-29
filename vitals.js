@@ -280,9 +280,10 @@ function sheet(){if(!G||!R)return;norm();const P=G.P,ro=T(()=>A.ROLES[R.role],{}
    ${eq?`<h4>장비</h4><div class="grid2">${eq}</div>`:""}
    ${rows.length?`<h4>기록</h4><div class="grid2">${rows.map(r=>`<div>${E(r[0])}: ${E(r[1])}</div>`).join("")}</div>`:""}
    ${sk?`<h4>솜씨</h4><p class="note" style="margin:0">${E(sk)}</p>`:""}
+   ${T(()=>Titles.sheetHTML(),"")}
    <h4>그 밖에</h4><p class="note" style="margin:0">업적 배지 ${bad}개, 쓰러진 횟수 ${Z.faints}${tp?`, 스킬트리 점수 ${tp.left}/${tp.total}`:""}${Wild0()}</p></div>`;
   G.cardOpen("🧑 캐릭터 정보",E(P.name||""),h);
-  if(window.Tree&&Tree.open)G.act("🌳 스킬트리",()=>Tree.open());if(window.Grow&&Grow.card)G.act("🌱 솜씨 카드",()=>Grow.card());if(window.Peak&&Peak.card&&lv()>=8)G.act("🏔️ 고학년 수첩",()=>Peak.card());
+  if(window.Titles)G.act("🏷️ "+I18N.L("칭호","Titles"),()=>{G.closeCard();Titles.open();});if(window.Custom)G.act("👕 "+I18N.L("꾸미기","Outfit"),()=>{G.closeCard();Custom.open();});if(window.Tree&&Tree.open)G.act("🌳 스킬트리",()=>Tree.open());if(window.Grow&&Grow.card)G.act("🌱 솜씨 카드",()=>Grow.card());if(window.Peak&&Peak.card&&lv()>=8)G.act("🏔️ 고학년 수첩",()=>Peak.card());
   G.act("닫기",G.closeCard,true);}
 const Wild0=()=>T(()=>`, 관악 몬스터 승 ${Wild.S.win} 패 ${Wild.S.lose}`,"");
 

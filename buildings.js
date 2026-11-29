@@ -562,7 +562,10 @@ function run(G){
   const NEAR=MOBILE?170:300;const cam=G.camera;
   function tick(){try{
     const cp=cam.position;const dirty=new Set();let nNear=0;
-    for(const b of B){const bg=b.bldGeo;if(!bg)continue;const d=Math.hypot(b.c[0]-cp.x,b.c[1]-cp.z)-bg.r;const near=d<NEAR&&b.mesh.visible;
+    for(const b of B){const bg=b.bldGeo;if(!bg)continue;
+      // 전용 모듈이 나중에 b.mesh 지오메트리를 바꿨으면(b.custom 또는 지오메트리가 우리 것이 아님) 다시 덮어쓰지 않고 손을 뗀다. 우리 소품도 치운다
+      if(b.custom||(b.mesh.geometry!==bg.near&&b.mesh.geometry!==bg.far)){b.bldGeo=null;const l=byB.get(b);if(l){for(const [im,i] of l){im.setMatrixAt(i,ZERO);dirty.add(im);}byB.delete(b);}shownB.delete(b);continue;}
+      const d=Math.hypot(b.c[0]-cp.x,b.c[1]-cp.z)-bg.r;const near=d<NEAR&&b.mesh.visible;
       const want=near?"near":"far";if(near)nNear++;
       if(bg.cur!==want){bg.cur=want;b.mesh.geometry=near?bg.near:bg.far;}
       const list=byB.get(b);if(!list)continue;if(near===shownB.has(b))continue;if(near)shownB.add(b);else shownB.delete(b);
@@ -583,5 +586,7 @@ function run(G){
   API.ready=true;API.FLOORS=FLOORS;API.LANDMARK=LANDMARK;
 }
 const facP=loadFacList();
-(function wait(n){const G=window.__g;if(G&&G.B&&G.MATS&&G.scene&&G.camera&&G.hAt&&(!window.Roads||Roads.ready||Roads.off||n>150)){facP.then(j=>{FAC=j;try{run(G);}catch(e){console.warn("[buildings]",e);API.ready=true;API.error=String(e);}});}else if(n<400)setTimeout(()=>wait(n+1),100);})(0);
+// 모든 <script>(전용 건물 모듈 window.IBKCenter, Dure, ZoneNatsci, B75 ...)가 실행된 뒤에 짓는다(document.readyState). 그 전에 지으면 아직 없는 모듈의 건물을
+// 일반 상자로 짓고 기단을 내려, 뒤에 전용 모듈이 b.mesh 를 바꿔도 위치가 내려가 있거나 tick 이 지오메트리를 일반 상자로 되돌려 건물이 사라졌다
+(function wait(n){const G=window.__g;const parsed=document.readyState!=="loading";if(parsed&&G&&G.B&&G.MATS&&G.scene&&G.camera&&G.hAt&&(!window.Roads||Roads.ready||Roads.off||n>150)){facP.then(j=>{FAC=j;try{run(G);}catch(e){console.warn("[buildings]",e);API.ready=true;API.error=String(e);}});}else if(n<400||!parsed)setTimeout(()=>wait(n+1),100);})(0);
 })();

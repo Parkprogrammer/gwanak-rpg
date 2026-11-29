@@ -93,3 +93,4 @@
 - [namu-snu-notes](namu-snu-notes.md) — 나무위키 서울대 문서(미러 namu.moe) 사실 메모와 확인 출처, 실화 팩 2 legends/snufacts-2.json(반 이름, 대학신문, 연건과 평창 견학, 두 관악사, 천문대 공개 관측, 청룡열차), 겹쳐서 뺀 것
 - [gwanak-skills](gwanak-skills.md) — 스킬 확장: 8갈래 192노드 스킬트리, 궁극 Lv 50/100/150, 월드 기술 26종과 빠른 칸 1~5(skills-ext.js), 직업 고유 기술(신분마다 셋), 상시 키 소비처, Skills.register 고리
 - [gwanak-streetscape](gwanak-streetscape.md) — 길거리 풍경 streetscape.js(window.Streetscape, ?street=0): 연석 가로등 엇갈림, 횡단보도 볼라드와 표지, 과속방지턱, 30 표지, 산비탈 가드레일, 정류장 표지, 출입구 소품, 주차장 차, Roads.chains/runs/bumps API, 다른 모듈 높이 고침
+- [gwanak-special-npcs](gwanak-special-npcs.md) — 특수 인물 special-npcs.js/json: 정해진 때에만 나오는 별난 사람들, 친밀도 4단계, 상황 한마디, 부탁 종류(visit, pick, bet, react, ride, story), 수첩, 인물 추가법

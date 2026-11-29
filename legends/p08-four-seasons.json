@@ -1075,6 +1075,133 @@
      ]
     }
    ]
+  },
+  {
+   "id": "leaf_pile",
+   "t": "바스락 낙엽 더미",
+   "b": "길가에 낙엽이 무릎 높이로 쌓여 있다. 아침에 누군가 쓸어 모아 둔 더미다.",
+   "when": {
+    "season": "autumn",
+    "h": [
+     8,
+     17
+    ],
+    "chance": 0.4
+   },
+   "ch": [
+    {
+     "label": "살짝 뛰어든다",
+     "out": [
+      {
+       "p": 0.55,
+       "txt": "바스락. 가을 소리가 온몸으로 들린다. 머리에 붙은 단풍잎 하나가 훈장 같다.",
+       "fx": {
+        "xp": 15
+       },
+       "en": {
+        "txt": "Crunch. You hear autumn with your whole body. A maple leaf stuck in your hair looks like a medal."
+       }
+      },
+      {
+       "txt": "더미 속에 숨어 있던 은행 열매가 터졌다. 오늘 하루는 은행 향과 함께.",
+       "fx": {
+        "st": -4
+       },
+       "en": {
+        "txt": "A ginkgo berry hiding in the pile bursts. You and that smell are together for the rest of the day."
+       }
+      }
+     ],
+     "en": {
+      "label": "Hop in, just a little"
+     }
+    },
+    {
+     "label": "모아 둔 걸 흩트리지 않고 비켜 간다",
+     "out": [
+      {
+       "txt": "빗자루를 든 분이 고개를 끄덕여 준다. 오늘의 착한 일 하나.",
+       "fx": {
+        "xp": 8,
+        "rep": 1
+       },
+       "en": {
+        "txt": "The person holding the broom gives you a nod. One good deed for today."
+       }
+      }
+     ],
+     "en": {
+      "label": "Walk around so the pile stays neat"
+     }
+    }
+   ],
+   "en": {
+    "t": "Crunchy Leaf Pile",
+    "b": "Fallen leaves are piled knee-high by the path. Someone swept them up this morning."
+   }
+  },
+  {
+   "id": "stair_ice",
+   "t": "아침 계단 살얼음",
+   "b": "밤새 언 계단 위로 모두 펭귄처럼 걷고 있다.",
+   "when": {
+    "season": "winter",
+    "h": [
+     7,
+     10.5
+    ],
+    "chance": 0.4
+   },
+   "ch": [
+    {
+     "label": "펭귄 걸음으로 간다",
+     "out": [
+      {
+       "txt": "무게중심을 앞에 두고 종종걸음. 뒤에서 누가 '오, 고수다' 한다.",
+       "fx": {
+        "xp": 12
+       },
+       "en": {
+        "txt": "Weight forward, tiny steps. Someone behind you says, \"Whoa, a pro.\""
+       }
+      }
+     ],
+     "en": {
+      "label": "Waddle like a penguin"
+     }
+    },
+    {
+     "label": "평소처럼 성큼성큼",
+     "out": [
+      {
+       "p": 0.5,
+       "txt": "아무 일도 없었다. 오늘 운은 여기서 다 쓴 것 같다.",
+       "fx": {
+        "xp": 5
+       },
+       "en": {
+        "txt": "Nothing happened. You may have used up today's luck right here."
+       }
+      },
+      {
+       "txt": "엉덩방아. 다행히 주머니 속 핫팩이 대신 터졌다.",
+       "fx": {
+        "st": -5
+       },
+       "en": {
+        "txt": "You land on your backside. Luckily, the hand warmer in your pocket took the hit."
+       }
+      }
+     ],
+     "en": {
+      "label": "Stride as usual"
+     }
+    }
+   ],
+   "en": {
+    "t": "Icy Morning Stairs",
+    "b": "The stairs froze overnight, and everyone is walking on them like penguins."
+   }
   }
  ],
  "chatter": [

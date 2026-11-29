@@ -217,14 +217,10 @@ function build(){
   const CONC=new T.MeshLambertMaterial({color:"#ffffff",map:concreteTex(),vertexColors:true});
   const GLM=new T.MeshStandardMaterial({color:"#ffffff",map:glassTex(false),emissive:"#ffd9a0",emissiveMap:glassTex(true),emissiveIntensity:0,
     roughness:0.2,metalness:env()?0.3:0,envMap:env(),envMapIntensity:1});
+  window.NightLights&&NightLights.patch(GLM,{cells:[4,2],base:0.55});// 밤 창 공통 조절(night-lights.js)
   addEventListener("gwanak:env",e=>{const m=e&&e.detail&&e.detail.envMap;if(m){GLM.envMap=m;GLM.metalness=0.3;GLM.needsUpdate=true;}});
   const RLM=new T.MeshLambertMaterial({color:"#d8eaef",transparent:true,opacity:0.24,depthWrite:false,side:T.DoubleSide});
   const SGM=new T.MeshLambertMaterial({map:signTex(),transparent:true,alphaTest:0.4,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-    roughness:0.14,metalness:env()?0.55:0.12,envMap:env(),envMapIntensity:1,side:T.DoubleSide});
-  window.NightLights&&NightLights.patch(GLM,{cells:[4,2],base:0.55});// 밤 창 공통 조절(night-lights.js)
-  addEventListener("gwanak:env",e=>{const m=e&&e.detail&&e.detail.envMap;if(m){GLM.envMap=m;GLM.metalness=0.55;GLM.needsUpdate=true;}});
-  const RLM=new T.MeshLambertMaterial({color:"#cfe4ea",transparent:true,opacity:0.26,depthWrite:false,side:T.DoubleSide});
-  const SGM=new T.MeshLambertMaterial({map:signTex(),transparent:true,alphaTest:0.4,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
   const PVM=new T.MeshLambertMaterial({color:"#ffffff",map:paveTex(),polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
   const WOOD=new T.MeshLambertMaterial({color:"#ffffff",map:woodTex()});
   const SKM=new T.MeshLambertMaterial({color:"#ffffff",map:skinTex(),alphaTest:0.5,side:T.DoubleSide});

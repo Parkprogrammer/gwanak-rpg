@@ -48,3 +48,4 @@
 - [gwanak-pack](gwanak-pack.md) — 팩차기 미니게임 pack.js: 05학번 선배 NPC, 작은 화면 구조, 느린 기기 대응, 미니게임 추가할 때 본보기
 - [gwanak-placement](gwanak-placement.md) — 겹침 제거·실제 배치 placement-fix.js(?pfix=0): 차도·건물 위 소품 인도로·높이 맞춤, 정류장 쉼터·셔틀 연석 정렬·대기줄, 정문 OSM portal 위치, 감사 tests/overlapaudit.js
 - [gwanak-minigames](gwanak-minigames.md) — 미니게임 모음 minigames.js: 공통 작은 화면 틀, 자리 사수·언덕 등교·삼행시, 새 미니게임 붙이는 법
+- [gwanak-minigames2](gwanak-minigames2.md) — 미니게임 2집과 좋아요·싫어요(서버 /rate·/rates), 미니게임 모음 카드

@@ -16,7 +16,7 @@ const E=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"
 const $=id=>document.getElementById(id);
 const KEY="gwanak-minigames-v1";
 let G=null,A=null,R=null,X=null,T=null;
-const D=Object.assign({seat:{best:0,plays:0,day:-9},hill:{best:0,plays:0,day:-9,ontime:0},poem:{best:0,plays:0,day:-9,list:[]}},(()=>{try{return JSON.parse(localStorage.getItem(KEY)||"{}");}catch(_){return {};}})());
+const D=Object.assign({seat:{best:0,plays:0,day:-9},hill:{best:0,plays:0,day:-9,ontime:0},poem:{best:0,plays:0,day:-9,list:[]},fb:{}},(()=>{try{return JSON.parse(localStorage.getItem(KEY)||"{}");}catch(_){return {};}})());
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D));}catch(_){}};
 window.__minigames=D;
 const xp=(n,why)=>{try{A.xp(n,why);}catch(_){}};const pay=n=>{try{A.pay(n);}catch(_){G.P.pay+=n;}};
@@ -32,6 +32,9 @@ function injectCSS(){const c=document.createElement("style");c.textContent=`#mgO
 #mgOv canvas{display:block;width:100%;border-radius:10px;touch-action:none;user-select:none;-webkit-user-select:none}
 #mgOv .row{display:flex;gap:6px;margin-top:8px}#mgOv button{flex:1;min-height:44px;border:0;border-radius:10px;font-size:15px;background:#26404b;color:#f6efe1;cursor:pointer;touch-action:manipulation}
 #mgOv button.pri{background:#f0b33a;color:#1b1305;font-weight:700}#mgOv .tip{font-size:12px;color:#a9b8b4;margin:6px 4px 0;min-height:1.3em}
+.mgRate{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:13px}.mgRate span{flex:1 1 100%;color:#a9b8b4}.mgRate button{flex:1;min-height:38px;border-radius:10px;border:1px solid #34505c;background:#1a2f3a;color:#f6efe1;font-size:14px;cursor:pointer}
+.mgRate button[aria-pressed=true]{background:#f0b33a;color:#1b1305;border-color:#f0b33a;font-weight:700}.mgRate .cnt{flex:1 1 100%;font-size:12px;color:#a9b8b4}
+.mgHub{display:grid;gap:6px}.mgHub .it{border:1px solid var(--line);border-radius:10px;padding:7px 10px}.mgHub .it b{font-size:15px}.mgHub .it small{display:block;color:var(--muted)}.mgHub .it .v{float:right;font-size:12px;color:var(--amber)}
 .mgPoem input{width:100%;box-sizing:border-box;font-size:16px;padding:7px 9px;margin:3px 0 6px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:inherit}
 .mgPoem .ini{display:inline-block;width:1.6em;font-weight:700;color:var(--amber)}.mgPoem .poem{font-size:18px;line-height:1.7;border-left:3px solid var(--amber);padding-left:12px;margin:8px 0}`;document.head.appendChild(c);}
 const tip=t=>{const el=$("mgTip");if(el)el.textContent=t;};const sub=t=>{const el=$("mgSub");if(el)el.textContent=t;};
@@ -40,14 +43,42 @@ function mgOpen(g){mgClose();let sp=1;try{sp=G.speed||1;G.setSpeed(0);}catch(_){
   const ov=document.createElement("div");ov.id="mgOv";ov.innerHTML=`<div class="box" role="dialog" aria-label="${E(g.title)}"><h3><span>${E(g.title)}</span><small id="mgSub"></small></h3><canvas id="mgCv" width="${g.w}" height="${g.h}"></canvas><div class="tip" id="mgTip"></div><div class="row" id="mgRow"></div></div>`;
   document.body.appendChild(ov);M={ov,g,cv:$("mgCv"),cx:null,raf:0,sp,t:performance.now(),manual:false};M.cx=M.cv.getContext("2d");
   for(const t of ["keydown","keyup","keypress"])window.addEventListener(t,mgKey,true);
-  M.cv.addEventListener("pointerdown",e=>{e.preventDefault();if(!g.tap)return;const r=M.cv.getBoundingClientRect();g.tap((e.clientX-r.left)/r.width*g.w,(e.clientY-r.top)/r.height*g.h);});
-  const row=$("mgRow");for(const [lbl,fn,pri,fast] of g.buttons||[]){const b=document.createElement("button");b.type="button";b.textContent=lbl;if(pri)b.className="pri";if(fast)b.onpointerdown=e=>{e.preventDefault();fn();};else b.onclick=fn;row.appendChild(b);}
+  M.cv.addEventListener("pointerdown",e=>{e.preventDefault();try{M.cv.setPointerCapture(e.pointerId);}catch(_){}if(!g.tap)return;const r=M.cv.getBoundingClientRect();g.tap((e.clientX-r.left)/r.width*g.w,(e.clientY-r.top)/r.height*g.h);});
+  M.cv.addEventListener("pointermove",e=>{if(!g.drag||!(e.buttons||e.pointerType==="mouse"))return;const r=M.cv.getBoundingClientRect();g.drag((e.clientX-r.left)/r.width*g.w,(e.clientY-r.top)/r.height*g.h,!!e.buttons);});
+  for(const t of ["pointerup","pointercancel"])M.cv.addEventListener(t,()=>{g.release&&g.release();});
+  const row=$("mgRow");for(const [lbl,fn,pri,fast,hold] of g.buttons||[]){const b=document.createElement("button");b.type="button";b.textContent=lbl;if(pri)b.className="pri";
+    if(hold){b.onpointerdown=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch(_){}fn(true);};b.onpointerup=b.onpointercancel=()=>fn(false);b.oncontextmenu=e=>e.preventDefault();}
+    else if(fast)b.onpointerdown=e=>{e.preventDefault();fn();};else b.onclick=fn;row.appendChild(b);}
   const x=document.createElement("button");x.type="button";x.textContent="그만";x.onclick=mgClose;row.appendChild(x);
+  const s0=g.start;g.start=(...a)=>{if(M){M.rated=false;const old=M.ov.querySelector(".mgRate");if(old)old.remove();}return s0.apply(g,a);};
   g.start();M.t=performance.now();loop();}
 function mgClose(){if(!M)return;cancelAnimationFrame(M.raf);for(const t of ["keydown","keyup","keypress"])window.removeEventListener(t,mgKey,true);M.ov.remove();try{G.setSpeed(M.sp||1);}catch(_){}M=null;}
-function sim(dt){if(!M)return;let left=Math.min(0.25,dt);while(left>1e-6){const h=Math.min(1/120,left);M.g.step(h);left-=h;}}
-function loop(){if(!M)return;const now=performance.now();const dt=(now-M.t)/1000;M.t=now;if(!M.manual)sim(dt);try{M.g.draw(M.cx);}catch(e){console.warn("MiniGames draw",e);}M.raf=requestAnimationFrame(loop);}
+function sim(dt){if(!M)return;let left=Math.min(0.25,dt);while(left>1e-6){const h=Math.min(1/120,left);M.g.step(h);left-=h;}checkOver();}
+function checkOver(){if(M&&M.g.id&&!M.rated&&M.g.state&&M.g.state.over){M.rated=true;rateRow(M.g.id,M.g.title,M.ov.querySelector(".box"));}}
+function loop(){if(!M)return;const now=performance.now();const dt=(now-M.t)/1000;M.t=now;if(!M.manual)sim(dt);try{M.g.draw(M.cx);}catch(e){console.warn("MiniGames draw",e);}
+  checkOver();M.raf=requestAnimationFrame(loop);}
 function banner(c,w,big,small){c.fillStyle="rgba(10,20,28,.72)";c.fillRect(0,150,w,78);c.fillStyle="#fff";c.textAlign="center";c.font="700 22px sans-serif";c.fillText(big,w/2,184);c.font="13px sans-serif";c.fillText(small,w/2,210);}
+
+/* ═════════ 좋아요·싫어요와 미니게임 모음 ═════════
+   판이 끝나면 "이 놀이 어땠어요?" 👍/👎. 내 표는 이 기기에 남고, 서버가 있으면 POST /rate로 보낸다(놀이마다 합계만, 하루 한 표).
+   '💬 한마디'는 건의함(suggest.js)으로 이어진다. 모아 둔 표는 GET /rates와 이 기기의 D.fb에서 읽어 다음 개선에 쓴다. */
+const REG=[];let RATES=null,ratesAt=0;
+function register(o){if(!REG.some(x=>x.id===o.id))REG.push(o);}
+const base=()=>{try{return window.Suggest&&window.Suggest.base?window.Suggest.base():"";}catch(_){return "";}};
+async function fetchRates(){const b=base();if(!b)return null;if(RATES&&Date.now()-ratesAt<60000)return RATES;try{const r=await fetch(b+"/rates");const j=await r.json();if(j&&j.ok){RATES=j.rates||{};ratesAt=Date.now();}}catch(_){}return RATES;}
+async function vote(id,v){D.fb[id]={v,at:Date.now(),day:G?G.dayIdx():0};save();const b=base();if(!b)return null;
+  try{const r=await fetch(b+"/rate",{method:"POST",headers:{"content-type":"text/plain;charset=UTF-8"},body:JSON.stringify({id,v})});const j=await r.json();if(j&&j.ok){RATES=RATES||{};RATES[id]={up:j.up,down:j.down};return j;}}catch(_){}return null;}
+function rateRow(id,name,box){if(!box)return null;const old=box.querySelector(".mgRate");if(old)old.remove();const my=(D.fb[id]||{}).v||0;
+  const d=document.createElement("div");d.className="mgRate";d.innerHTML=`<span>이 놀이 어땠어요? 다음 개선에 반영할게요.</span><button type="button" data-v="1" aria-pressed="${my===1}">👍 재밌어요</button><button type="button" data-v="-1" aria-pressed="${my===-1}">👎 별로예요</button><button type="button" data-v="0">💬 한마디</button><div class="cnt"></div>`;box.appendChild(d);
+  const cnt=d.querySelector(".cnt");const show=r=>{if(r&&r.up!=null)cnt.textContent=`지금까지 👍 ${r.up} · 👎 ${r.down}`;};if(RATES&&RATES[id])show(RATES[id]);
+  d.querySelectorAll("button").forEach(bt=>bt.onclick=async()=>{const v=+bt.dataset.v;if(!v){mgClose();try{window.Suggest&&window.Suggest.open("etc",`미니게임 '${String(name).replace(/^\S+\s/,"")}' 의견: `);}catch(_){}return;}
+    d.querySelectorAll("button[data-v]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v==String(v)?"true":"false"));cnt.textContent=v>0?"고마워요! 이런 놀이를 더 만들게요.":"고마워요. 어디가 별로였는지 💬로 알려 주면 더 좋아요.";
+    const r=await vote(id,v);if(r)cnt.textContent+=` (👍 ${r.up} · 👎 ${r.down})`;});return d;}
+async function hub(){const rows=()=>REG.map(o=>{const my=(D.fb[o.id]||{}).v;const r=RATES&&RATES[o.id];let best="";try{best=o.best()||"";}catch(_){}
+    return `<div class="it"><span class="v">${my===1?"내 표 👍":my===-1?"내 표 👎":""}${r?` · 👍${r.up} 👎${r.down}`:""}</span><b>${E(o.icon+" "+o.name)}</b><small>📍 ${E(o.where)}${best?" · "+E(best):""}</small></div>`;}).join("");
+  G.cardOpen("🎮 미니게임 모음",`${REG.length}가지 · 판이 끝나면 👍/👎로 알려 주세요`,`<div class="mgHub" id="mgHub">${rows()}</div><p class="note">표는 놀이별 합계로만 모여 다음 개선에 쓰여요. 하고 싶은 놀이가 있으면 💬로 제안해 주세요.</p>`);
+  G.act("💬 놀이 제안하기",()=>{try{window.Suggest&&window.Suggest.open("etc","이런 미니게임이 있으면 좋겠어요: ");}catch(_){}},true);G.act("닫기",G.closeCard);
+  const r=await fetchRates();if(r&&$("mgHub"))$("mgHub").innerHTML=rows();}
 
 /* ═════════ 1) 중도 자리 사수 ═════════ */
 function seatGame(){const W=360,H=400,C=6,RW=5,DUR=30;let st=null;
@@ -58,7 +89,7 @@ function seatGame(){const W=360,H=400,C=6,RW=5,DUR=30;let st=null;
     st.result=n>=15?"열람실의 지배자. 창가에 콘센트까지!":n>=9?"창가 자리! 오늘은 될 것 같다":n>=4?"구석 자리 확보. 콘센트는 없다":"결국 계단에 앉아 공부했다";
     if(f)xp(Math.min(50,8+n*2),"자리 사수");if(n>=12)title("자리 사냥꾼");if(n>=20)title("중도 자리의 신");if(st.bad===0&&n>=8)title("남의 가방은 건드리지 않는다");save();
     tip(`${n}자리${rec?" · 새 기록!":""} · ${st.result}${st.bad?` (남의 자리 ${st.bad}번)`:""}`);sub(`최고 ${D.seat.best}자리`);snd(n>=9?"badge":"click");}
-  const g={title:"🪑 중도 자리 사수",w:W,h:H,buttons:[["다시",()=>g.start(),true]],
+  const g={id:"seat",title:"🪑 중도 자리 사수",w:W,h:H,buttons:[["다시",()=>g.start(),true]],
    start(){st={clock:0,score:0,miss:0,bad:0,freeze:0,next:0.5,seats:Array.from({length:C*RW},()=>({s:"p",t:0,c:pk(["#5b7aa6","#a65b5b","#5ba67a","#8a6aa6","#a68a5b","#4d8f99"])})),over:false,msg:"",msgT:0,hard:false};
      tip("초록으로 빛나는 빈자리를 눌러 앉는다. 가방만 놓인 자리는 남의 자리!");sub(`최고 ${D.seat.best}자리`);say("제1열람실, 빈자리를 노려라",2);},
    step(dt){st.clock+=dt;st.msgT-=dt;if(st.over)return;st.freeze-=dt;
@@ -98,7 +129,7 @@ function hillGame(){const W=360,H=420,P0=[34,382],P1=[300,112],ON=30,LIMIT=45;le
     st.dist+=0.0122*(0.55+0.45*st.sta/100);st.sta-=7;st.last=f;st.steps++;st.legT=0.18;
     if(st.sta<=0){st.sta=0;st.rest=1.2;say(pk(["헉헉… 잠깐만","공대생은 이걸 매일 한다고?","다리가 내 말을 안 듣는다"]),1.3);}
     if(st.dist>=1){st.dist=1;finish(st.clock>ON);}}
-  const g={title:"⛰️ 공대 언덕 등교",w:W,h:H,
+  const g={id:"hill",title:"⛰️ 공대 언덕 등교",w:W,h:H,
    buttons:[["👟 왼발",()=>foot("L"),true,true],["오른발 👟",()=>foot("R"),true,true],["다시",()=>g.start()]],
    start(){st={clock:0,dist:0,sta:100,last:null,stum:0,rest:0,legT:0,over:false,steps:0,bus:-1,say:"",sayT:0,result:"",
        parts:Array.from({length:50},()=>({x:rr()*W,y:rr()*H,v:110+rr()*130}))};
@@ -150,6 +181,7 @@ function poemResult(words,how){const j=judge(words);const f=firstToday("poem");c
   D.poem.list.push({w:words,s:j.score});D.poem.list.sort((a,b)=>b.s-a.s);D.poem.list=D.poem.list.slice(0,5);if(f)xp(Math.round(j.score/4),"삼행시");if(j.score>=90){title("ㄱㅅㄷ 시인");try{G.post("ㄱㅅㄷ 삼행시",`${words.join(" / ")} (할아버지 점수 ${j.score})`);}catch(_){}}if(j.score>=99)title("정문에 새길 시");save();snd(j.score>=85?"badge":"good");
   G.cardOpen("✍️ ㄱㅅㄷ 삼행시","풍수 할아버지의 평",`<div class="mgPoem"><div class="poem">${words.map((w,i)=>`<span class="ini">${"ㄱㅅㄷ"[i]}</span>${E(w)}`).join("<br>")}</div>
     <p>"${E(j.line)}"</p><p class="note">점수 <b>${j.score}</b>${j.theme?` · ${E(j.theme)}`:""}${rec?" · 내 최고 기록!":""}${how==="free"?" · 직접 지은 시":""}</p></div>`);
+  try{rateRow("poem","✍️ ㄱㅅㄷ 삼행시",$("cbody"));}catch(_){}
   G.act("한 편 더",poemStart,true);G.act("명예의 전당",poemHall);G.act("닫기",G.closeCard);}
 function poemPick(i,words){const k="ㄱㅅㄷ"[i];const opts=POOL[k].slice().sort(()=>rr()-.5).slice(0,4);
   G.cardOpen("✍️ ㄱㅅㄷ 삼행시",`${i+1}/3 · '${k}'`,`<div class="mgPoem"><div class="poem">${[0,1,2].map(j=>`<span class="ini">${"ㄱㅅㄷ"[j]}</span>${j<i?E(words[j]):j===i?"<b>?</b>":""}`).join("<br>")}</div><p>"${k}! 뭐로 하겠나?"</p></div>`);
@@ -193,6 +225,12 @@ function boot(){X=window.RPGX;G=window.__g;T=window.THREE;if(!X||!G||!T||!window
   try{X._more.TITLES.push(["mg_seat","자리 사냥꾼",()=>D.seat.best>=12,"중도 자리 사수 12자리"],["mg_hill","9시 출석 성공",()=>D.hill.ontime>=1,"공대 언덕 제시간 도착"],["mg_poem","ㄱㅅㄷ 시인",()=>D.poem.best>=90,"삼행시 90점"]);}catch(_){}
   try{const L=window.Lexicon;if(L){if(!L.W.some(w=>w[0]==="samhaeng"))L.W.push(["samhaeng","ㄱㅅㄷ 삼행시","정문의 세 첫소리로 짓는 말놀이. 학생들이 수십 년째 하는 놀이다.","정답은 '국립·서울·대학교'. 하지만 아무도 정답으로 짓지 않는다.",()=>D.poem.plays>=1]);
     if(!L.W.some(w=>w[0]==="snowrain"))L.W.push(["snowrain","정문엔 비, 301동엔 눈","캠퍼스 아래와 꼭대기의 높이 차가 커서 날씨가 다르다는 학생 농담.","공대 언덕을 걸어 올라가 보면 농담이 아닌 것 같다.",()=>D.hill.plays>=1]);}}catch(_){}
-  ready=true;window.MiniGames={D,open:mgOpen,close:mgClose,sim,seatGame,hillGame,poemStart,poemResult,judge,ini,get cur(){return M;},get npcs(){return NPCS;},frame};}
+  register({id:"pack",icon:"🥛",name:"팩차기",where:"학생회관 앞 05학번 선배 (10~19시)",best:()=>{const p=window.__pack;return p&&p.best?`최고 ${p.best}개`:"";}});
+  register({id:"seat",icon:"🪑",name:"중도 자리 사수",where:"중앙도서관 건물 안",best:()=>D.seat.best?`최고 ${D.seat.best}자리`:""});
+  register({id:"hill",icon:"⛰️",name:"공대 언덕 등교",where:"언덕 아래 공대 등산부원 (7~20시)",best:()=>D.hill.ontime?`제시간 ${D.hill.ontime}번`:""});
+  register({id:"poem",icon:"✍️",name:"ㄱㅅㄷ 삼행시",where:"정문 옆 풍수 할아버지 (6~22시)",best:()=>D.poem.best?`최고 ${D.poem.best}점`:""});
+  const addMenu=()=>{const GM=window.GameMenu;if(!GM||!GM.render||!GM.render.char){setTimeout(addMenu,500);return;}if(GM._mg)return;GM._mg=true;const c0=GM.render.char;
+    GM.render.char=body=>{c0(body);try{const d=document.createElement("div");d.className="gm-sec";d.innerHTML=`<h3>미니게임</h3><p>${REG.length}가지 놀이 · 판이 끝나면 👍/👎</p>`;const b=document.createElement("button");b.type="button";b.className="gm-big";b.id="gm-minigames";b.innerHTML="🎮 미니게임 모음 <small>어디서 하는지, 내 기록, 다른 사람들의 평가</small>";b.onclick=()=>{try{GM.close();}catch(_){}hub();};d.appendChild(b);body.appendChild(d);}catch(e){console.warn("MiniGames menu",e);}};};addMenu();
+  ready=true;window.MiniGames={D,open:mgOpen,close:mgClose,sim,seatGame,hillGame,poemStart,poemResult,judge,ini,register,rateRow,vote,hub,fetchRates,get REG(){return REG;},get cur(){return M;},get npcs(){return NPCS;},frame,mkNpc:o=>mkNpc(o),nodeNear:(p,lo,hi,id)=>nodeNear(p,lo,hi,id),firstToday,title,xp,pay,snd,tip,sub,banner};}
 boot();
 })();

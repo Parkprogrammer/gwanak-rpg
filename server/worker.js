@@ -2,6 +2,7 @@
    채널은 이 DO 안에서 나눈다(캐릭터 저장소를 함께 쓰기 위해).
    wss://<worker>/ws 로 접속, /health 상태, /channels 채널 목록, /admin 운영(ADMIN_KEY 시크릿 필요).
    POST /suggest 건의 넣기(로그인 없이, 본문은 JSON 글자), GET /suggestions?since=번호 건의 내려받기(공개 저장소 suggestions/ 폴더로 옮기는 용도).
+   POST /rate {id, v:1|-1} 미니게임 좋아요·싫어요(하루 한 표), GET /rates 놀이별 합계.
    건의 경로는 캐릭터를 읽지 않고(world.sugInit) 연결도 만들지 않으므로 휴면을 방해하지 않는다.
 
    비용을 줄이는 구조(Cloudflare WebSocket Hibernation):
@@ -58,6 +59,14 @@ export class Campus extends DurableObject {
       const r = await this.world.suggest(req.headers.get("cf-connecting-ip") || "?", body);
       return json(r.body, r.status);
     }
+    if (u.pathname === "/rate") {
+      if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type", "access-control-max-age": "86400" } });
+      if (req.method !== "POST") return json({ ok: false, msg: "POST" }, 405);
+      let body = {}; try { const t = await req.text(); if (t.length < 500) body = JSON.parse(t); } catch (e) {}
+      const r = await this.world.rate(req.headers.get("cf-connecting-ip") || "?", body);
+      return json(r.body, r.status);
+    }
+    if (u.pathname === "/rates") return json(await this.world.rates());
     if (u.pathname === "/suggestions") return json(await this.world.suggestions(u.searchParams.get("since"), u.searchParams.get("n") || 200));
     if (u.pathname === "/admin") {
       if (req.method === "GET") return new Response(ADMIN_HTML, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-frame-options": "DENY" } });
@@ -116,8 +125,8 @@ function originOk(origin, env) {
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
-    if ((u.pathname === "/ws" || (u.pathname === "/suggest" && req.method === "POST")) && !originOk(req.headers.get("Origin"), env)) return new Response("이 주소에서는 접속할 수 없어요 (ALLOWED_ORIGINS).", { status: 403, headers: { "content-type": "text/plain; charset=utf-8" } });
-    if (["/ws", "/health", "/channels", "/admin", "/suggest", "/suggestions"].includes(u.pathname)) return env.CAMPUS.get(env.CAMPUS.idFromName("campus")).fetch(req);
+    if ((u.pathname === "/ws" || ((u.pathname === "/suggest" || u.pathname === "/rate") && req.method === "POST")) && !originOk(req.headers.get("Origin"), env)) return new Response("이 주소에서는 접속할 수 없어요 (ALLOWED_ORIGINS).", { status: 403, headers: { "content-type": "text/plain; charset=utf-8" } });
+    if (["/ws", "/health", "/channels", "/admin", "/suggest", "/suggestions", "/rate", "/rates"].includes(u.pathname)) return env.CAMPUS.get(env.CAMPUS.idFromName("campus")).fetch(req);
     return new Response("관악 월드 서버입니다. 게임은 GitHub Pages 주소에서 열어 주세요.", { headers: { "content-type": "text/plain; charset=utf-8" } });
   },
 };

@@ -80,6 +80,11 @@
      "icon": "🎮"
     },
     {
+     "id": "minigames2",
+     "title": "미니게임 2집·좋아요",
+     "icon": "👍"
+    },
+    {
      "id": "npc",
      "title": "살아 있는 NPC·관악당",
      "icon": "🗣️"

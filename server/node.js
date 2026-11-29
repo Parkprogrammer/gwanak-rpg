@@ -39,6 +39,14 @@ const server = http.createServer((req, res) => {
     req.on("end", async () => { let body = {}; try { body = JSON.parse(b); } catch (e) {} const r = await world.suggest(req.socket.remoteAddress || "?", body); J(r.status, r.body); });
     return;
   }
+  if (u.pathname === "/rate") {
+    if (req.method === "OPTIONS") { res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type" }); return res.end(); }
+    if (req.method !== "POST") return J(405, { ok: false, msg: "POST" });
+    let b = ""; req.on("data", d => { b += d; if (b.length > 500) req.destroy(); });
+    req.on("end", async () => { let body = {}; try { body = JSON.parse(b); } catch (e) {} const r = await world.rate(req.socket.remoteAddress || "?", body); J(r.status, r.body); });
+    return;
+  }
+  if (u.pathname === "/rates") { world.rates().then(r => J(200, r)); return; }
   if (u.pathname === "/suggestions") { world.suggestions(u.searchParams.get("since"), u.searchParams.get("n") || 500).then(r => J(200, r)); return; }
   if (u.pathname === "/admin") {
     if (req.method === "GET") { res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }); return res.end(ADMIN_HTML); }

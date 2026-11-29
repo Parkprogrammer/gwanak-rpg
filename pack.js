@@ -56,7 +56,7 @@ function open(mode){if(ov)close();try{speed0=G.speed||1;G.setSpeed(0);}catch(_){
   cv.addEventListener("pointerdown",e=>{e.preventDefault();st.tx=px(e);kick();});cv.addEventListener("pointermove",e=>{if(e.buttons||e.pointerType==="mouse")st.tx=px(e);});
   $("pkGo").onclick=()=>kick();$("pkAgain").onclick=()=>start(mode);$("pkX").onclick=close;start(mode);}
 function close(){if(!ov)return;cancelAnimationFrame(raf);for(const t of ["keydown","keyup","keypress"])window.removeEventListener(t,keyBlock,true);ov.remove();ov=null;try{G.setSpeed(speed0||1);}catch(_){}}
-function start(mode){cancelAnimationFrame(raf);st={mode,clock:0,n:0,over:false,px:W*0.62,tx:null,kl:false,kr:false,leg:0,cool:0,t:performance.now(),say:mode==="rally"?"받아라!":"간다~",sayT:1.6,flash:"",flashT:0,turn:"me",
+function start(mode){cancelAnimationFrame(raf);{const o=ov&&ov.querySelector(".mgRate");if(o)o.remove();}st={mode,clock:0,n:0,over:false,px:W*0.62,tx:null,kl:false,kr:false,leg:0,cool:0,t:performance.now(),say:mode==="rally"?"받아라!":"간다~",sayT:1.6,flash:"",flashT:0,turn:"me",
     pack:{x:mode==="rally"?70:W*0.5,y:150,vx:mode==="rally"?150:20+rr()*40,vy:-380,rot:0,vr:6},sx:64,sleg:0,wind:0};
   $("pkBest").textContent=mode==="rally"?`최고 ${S.rally}번`:`최고 ${S.best}개 · 선배 ${SENIOR_BEST}개`;$("pkTip").textContent="←→ 또는 화면을 눌러 움직이고, 스페이스·화면 누르기로 찬다";loop();}
 function say(t,sec){st.say=t;st.sayT=sec||1.6;}
@@ -76,7 +76,7 @@ function end(reason){st.over=true;const first=S.day!==G.dayIdx();S.plays++;S.day
   else{const n=st.n;const rec=n>S.best;if(rec)S.best=n;msg=`${n}개${rec?" · 새 기록!":""} ${n>SENIOR_BEST?"선배 기록을 넘었다!":n>=20?"\"제법인데?\"":n>=5?"\"처음치곤 괜찮네.\"":"\"…다리가 굳었네. 다시!\""}`;
     if(first)xp(Math.min(80,8+n*2),"팩차기");if(n>=10)title("팩차기 새내기");if(n>=30)title("잔디밭의 발");if(n>=50)title("05학번이 인정한 발");if(n>=100)title("팩차기의 신");
     if(n>SENIOR_BEST&&!S.heir){S.heir=true;pay(10000);title("접은 우유팩의 계승자");try{G.post("05학번 선배","내 팩차기 기록이 깨졌다. 이제 진짜 졸업해야 하나");}catch(_){}msg+=" 선배가 십 년 넘게 쓴 접은 우유팩을 물려줬다. (+10,000원)";}}
-  save();$("pkTip").textContent=msg;$("pkBest").textContent=st.mode==="rally"?`최고 ${S.rally}번`:`최고 ${S.best}개 · 선배 ${SENIOR_BEST}개`;}
+  save();$("pkTip").textContent=msg;try{window.MiniGames&&window.MiniGames.rateRow("pack","🥛 팩차기",ov.querySelector(".box"));}catch(_){}$("pkBest").textContent=st.mode==="rally"?`최고 ${S.rally}번`:`최고 ${S.best}개 · 선배 ${SENIOR_BEST}개`;}
 function step(dt){const p=st.pack;st.clock+=dt;
   if(st.tx!=null){const d=st.tx-st.px;st.px+=Math.sign(d)*Math.min(Math.abs(d),340*dt);if(Math.abs(d)<2)st.tx=null;}
   if(st.kl)st.px-=300*dt;if(st.kr)st.px+=300*dt;st.px=Math.max(st.mode==="rally"?130:24,Math.min(W-24,st.px));

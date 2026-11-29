@@ -166,6 +166,7 @@ export class World {
     this.sugSeq = 0;             // 건의 일련번호(저장 키 sg:00000001 …  "s:"는 세이브 묶음이 쓴다)
     this.sugReady = null;
     this.sugDay = { d: -1, n: 0, by: new Map() };   // 오늘 받은 수, 보낸 곳별 횟수(메모리에만 둔다)
+    this.rateDay = { d: -1, by: new Map(), n: 0 };   // 놀이 좋아요·싫어요: 오늘 보낸 곳별 표(메모리에만)
     this.sugLast = [];           // 최근 건의 글 50개(같은 글 도배 막기)
   }
   /* 공동 이벤트·채팅만 읽는다(가볍다). 알람으로 깨어났을 때는 이것만으로 충분하다. */
@@ -695,6 +696,32 @@ export class World {
     await this.store.put("meta:sugSeq", seq);
     if (seq > SUG_KEEP) await this.store.del(sugKey(seq - SUG_KEEP));   // 오래된 것은 하나씩 밀어낸다
     return { status: 200, body: { ok: true, seq, msg: "건의를 접수했어요. 고마워요!" } };
+  }
+  /* ── 놀이 좋아요·싫어요 ── 놀이마다 {up, down} 합계만 저장한다. 같은 곳(who)에서 같은 놀이는 하루 한 표, 마음을 바꾸면 덮어쓴다.
+     who는 하루치 메모리에서 중복을 막는 데만 쓰고 저장하지 않는다. */
+  async rate(who, a) {
+    a = a && typeof a === "object" ? a : {};
+    const id = String(a.id || "").slice(0, 24), v = a.v === 1 ? 1 : a.v === -1 ? -1 : 0;
+    if (!/^[a-z0-9_-]{2,24}$/.test(id) || !v) return { status: 400, body: { ok: false, msg: "id, v(1|-1)" } };
+    const day = Math.floor((now() + KST) / 864e5);
+    if (this.rateDay.d !== day) this.rateDay = { d: day, by: new Map(), n: 0 };
+    if (this.rateDay.n > 20000) return { status: 429, body: { ok: false, msg: "오늘은 표가 너무 많아요" } };
+    const key = hash("rate:" + who + ":" + id), prev = this.rateDay.by.get(key) || 0;
+    const k = "rate:" + id; const c = (await this.store.get(k)) || { up: 0, down: 0 };
+    if (prev !== v) {
+      if (prev === 1) c.up = Math.max(0, c.up - 1); if (prev === -1) c.down = Math.max(0, c.down - 1);
+      if (v === 1) c.up++; else c.down++;
+      this.rateDay.by.set(key, v); this.rateDay.n++;
+      await this.store.put(k, c);
+      const ids = (await this.store.get("meta:rateIds")) || [];
+      if (!ids.includes(id) && ids.length < 200) { ids.push(id); await this.store.put("meta:rateIds", ids); }
+    }
+    return { status: 200, body: { ok: true, id, up: c.up, down: c.down } };
+  }
+  async rates() {
+    const ids = (await this.store.get("meta:rateIds")) || [], out = {};
+    for (const id of ids) { const c = await this.store.get("rate:" + id); if (c) out[id] = { up: c.up | 0, down: c.down | 0 }; }
+    return { ok: true, rates: out };
   }
   /* since 다음 번호부터 차례로 읽는다(목록 전체를 훑지 않는다). 지워진 번호는 건너뛴다 */
   async suggestions(since, n) {

@@ -544,7 +544,17 @@ if(TREES_.length&&qs.get("roadtrees")!=="0"){const tg=new T.CylinderGeometry(0.1
   const tr=new T.InstancedMesh(tg,new T.MeshLambertMaterial({color:"#5d4634"}),TREES_.length),cn=new T.InstancedMesh(cg,new T.MeshLambertMaterial({color:"#ffffff",flatShading:true}),TREES_.length);
   const o3=new T.Object3D(),col=new T.Color();let sd=77;const rr=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
   TREES_.forEach((t,i)=>{const sc=0.85+rr()*0.35;o3.position.set(t.x,t.y-0.05,t.z);o3.rotation.set(0,rr()*6.28,0);o3.scale.set(sc,sc*(0.9+rr()*0.25),sc);o3.updateMatrix();tr.setMatrixAt(i,o3.matrix);cn.setMatrixAt(i,o3.matrix);col.setHSL(0.24+rr()*0.06,0.38+rr()*0.15,0.3+rr()*0.08);cn.setColorAt(i,col);});
-  for(const m of [tr,cn]){m.castShadow=!LOW;m.receiveShadow=true;m.name="roads-tree";root.add(m);}API.streetTrees=cn;}
+  for(const m of [tr,cn]){m.castShadow=!LOW;m.receiveShadow=true;m.name="roads-tree";root.add(m);}API.streetTrees=cn;
+  // 계절(매시간 13회차): 가로수 351그루가 겨울 눈밭에서도, 가을에도 늘 초록이었다. details.js 숲 나무처럼 계절 색을 입힌다.
+  // 가을은 느티나무 적갈색과 은행 노랑을 섞고, 겨울은 잎 진 회갈색에 눈 얹힌 흰빛, 봄은 새잎 연두. 2초마다 계절만 보고 바뀔 때만 색을 다시 쓴다
+  {const orig=cn.instanceColor.array.slice(),c=new T.Color(),c2=new T.Color();let cur="";
+    const AUT=["#b8662e","#9a4a26","#d4a234","#a9703a","#c98d34"];
+    const sea=()=>{const s=document.body&&document.body.dataset.season;if(s)return s;try{if(window.ASSETS&&ASSETS.season&&ASSETS.season.cur)return ASSETS.season.cur;}catch(e){}return "summer";};
+    const tint=()=>{const s=sea();if(s===cur)return;cur=s;const a=cn.instanceColor.array;let h=911;const r=()=>{h=(h*16807)%2147483647;return h/2147483647;};
+      for(let i=0;i<cn.count;i++){c.setRGB(orig[i*3],orig[i*3+1],orig[i*3+2]);const q=r();
+        if(s==="autumn")c.lerp(c2.set(AUT[i%5]),q<0.85?0.75:0.3);else if(s==="winter")c.lerp(c2.set(q<0.5?"#d3d8dc":"#7c6d5e"),0.86);else if(s==="spring")c.lerp(c2.set("#94c25e"),0.22);
+        a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b;}cn.instanceColor.needsUpdate=true;API.streetTreeSeason=s;};
+    API.streetTreeTint=tint;setInterval(()=>{try{tint();}catch(e){}},2000);setTimeout(()=>{try{tint();}catch(e){}},600);}}
 G.scene.add(root);API.root=root;
 /* ── 식생 마스크: 차도, 인도, 횡단보도, 주차장(래스터 1|4|8, 주차장은 1로 찍힘)과 그 둘레 pad m. 풀, 덤불, 꽃, 나무를 뿌리는 모든 코드가 이것 하나를 쓴다 ── */
 API.blocked=(x,z,pad)=>{if(ras(x,z)&13)return true;pad=pad||0;if(pad<=0)return false;const r=Math.ceil(pad),r2=(pad+0.5)*(pad+0.5);

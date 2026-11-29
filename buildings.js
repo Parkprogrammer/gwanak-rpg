@@ -405,6 +405,7 @@ function run(G){
     if(b.dong==="129"&&window.Sangsan&&!Sangsan.off){b.custom=true;continue;}
     if(window.ZoneHumSoc&&!ZoneHumSoc.off&&ZoneHumSoc.owns(b)){b.custom=true;continue;}// zone-humsoc.js 가 인문대 1~8, 14동, 사회대 16, 16-1, 경영대 59(59-1), 113, 법대 15, 17, 84동을 따로 짓는다(b.p 그대로)
     if(window.ZoneArts&&ZoneArts.owns&&ZoneArts.owns(b)){b.custom=true;continue;}// zone-arts.js 가 미대, 음대, 사범대, 생활과학대, 박물관, 체육관, 학생회관, 교수회관 동을 구역 묶음 메시로 따로 짓는다(b.p, b.door 그대로)
+    if(window.ZoneArts&&ZoneArts.owns&&ZoneArts.owns(b)){b.custom=true;continue;}// zone-arts.js 가 미대, 음대, 사범대, 생활과학대, 박물관, 체육관, 학생회관 동을 구역 묶음 메시로 따로 짓는다(b.p, b.door 그대로)
     if(b.dong==="151"&&window.MoA&&!MoA.off){b.custom=true;continue;}// moa.js 가 미술관 MoA(경사에 뜬 U글라스 상자, 코어, 유리 로비)로 따로 짓는다. 충돌, 길찾기 외곽(b.p)은 그대로
     if(b.dong==="60"&&window.AdminHall&&!AdminHall.off){b.custom=true;continue;}// admin-hall.js 가 행정관(루버 격자, 두꺼운 처마, 화강석 열주, 국기 게양대)으로 따로 짓는다// sangsan.js 가 상산수리과학관(원통 타워+곡면 저층부)으로 따로 짓는다. 충돌, 길찾기 외곽(b.p)은 그대로
     if(b.name==="버들골 풍산마당"&&!(window.Pungsan&&Pungsan.off))continue;// pungsan.js 가 원형극장·금속 셸로 따로 짓는다

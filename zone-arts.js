@@ -15,10 +15,9 @@
    - 박물관 70: 베이지 석재 판, 창 없는 벽, 1층 짙은 유리 입구와 캐노피, 꼭대기 짙은 띠, 세로 기획전 현수막(지어낸 문구).
    - 체육관 71: 큰 베이지 판 벽과 아래 띠, 입구 철골 트러스 캐노피. 인공암벽: 노란 홀드 벽과 회색 지붕(체육관 옆 빈 땅).
    - 학생회관 63(student-hall.js 를 대신함): 흰 패널과 흰 틀 띠창, 튀어나온 창 상자, 나무 판 입구 탑, 1층 상가.
-   - 교수회관 65: 위층 적갈색 벽돌, 1층 회색 거친 돌, 2층 짙은 유리 띠와 난간.
    추정: 층수와 재료 배치는 사진 한 장씩만 보고 정했고, 사진에 안 보이는 면은 보이는 면의 규칙을 이어 붙였다. 외곽선은 campus.json(OSM) 그대로.
    방식: 텍스처는 캔버스 아틀라스 한 장(8 x 8 칸, 칸 = 한 칸 한 층, 표지 글자 포함, 내려받는 파일 0). 재질 하나(MeshStandard, 유리 칸만 반사).
-     구역 묶음마다 메시 하나(미대 음대, 사범대, 생활과학 박물관, 체육관, 학생회관, 교수회관 = 그리기 호출 6). 각 동의 b.mesh 는 보이지 않는 재질로 두어
+     구역 묶음마다 메시 하나(미대 음대, 사범대, 생활과학 박물관, 체육관, 학생회관 = 그리기 호출 5). 각 동의 b.mesh 는 보이지 않는 재질로 두어
      클릭, 카드, 실내 진입, 이름표, 충돌(b.p)은 그대로. 부서지면(b.mesh.visible=false, b.collapsed) 그 동 정점만 접어 숨긴다.
      밤 창은 window.NightLights.patch(cells 8 x 8). 시야 안에서 숨기는 부품 없음.
    ?zarts=0 이면 끔(buildings.js 일반 상자, student-hall.js 로 돌아감).
@@ -27,7 +26,7 @@
 "use strict";
 const T=window.THREE;if(!T)return;
 const QS=new URLSearchParams(location.search);
-const OWN=new Set(["49","50","51","52","52-1","53","54","55","74","9","10","10-1","11","12","13","76","222","220","221","70","71","63","65"]);
+const OWN=new Set(["49","50","51","52","52-1","53","54","55","74","9","10","10-1","11","12","13","76","222","220","221","70","71","63"]);// 65 교수회관은 zone-natsci.js 몫
 const PASC="Caffè Pascucci";
 const API=window.ZoneArts={ready:false,off:QS.get("zarts")==="0",stats:{},owns:b=>!API.off&&!!b&&(OWN.has(b.dong)||b.name===PASC)};
 if(API.off)return;
@@ -381,8 +380,6 @@ const SPEC={
      penthouse(A,c,9,3.4,7);
      const e=edgeAt(P,c.front);// 나무 판 탑 위 '63' 표지
      sign(A,along(e,(e.L-3.6*2)/e.L),e.n,c.YT-2.2,2.4,1.2,27);}},
- "65":{nf:3,fh:3.9,tile:c=>{if(c.f===0)return c.e.front&&c.k%3===1?K.DGLASS:K.STONE65;if(c.f===1&&c.e.L>12)return K.CW65;return K.BRK65;},lower:()=>K.STONE65,slab:{d:0.9,h:0.25,t:K.T_DARK},
-   par:{h:0.8,d:0.4,t:K.T_DARK},cl:"fac",sign:[20,"front",0.25,"door"]},
 };
 // 222: 긴 변 축(왼쪽 벽돌 덩어리와 오른쪽 회색 패널 덩어리 나눔)
 function axisOf(P){const i=longest(P),e=edgeAt(P,i);let x=0,z=0;for(const p of P){x+=p[0];z+=p[1];}return {c:[x/P.length,z/P.length],u:[Math.cos(e.ry),Math.sin(e.ry)],L:e.L};}

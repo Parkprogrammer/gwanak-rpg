@@ -68,6 +68,7 @@ export const FAMS = {
   raid: { t: "t", min: 3, max: 999 },             // 연쇄 보스 최소 턴
   dboss: { t: "t", min: 2, max: 999 },            // 고난도 지역 보스 최소 턴
   deep: { t: "n", max: 40, day: 12 },             // 고난도 지역 최고 층
+  siege: { t: "h", max: 1000 },                   // 거점 쟁탈전 퍼즐 한 판 점수 "siege.<거점 id>"(siege.js)
 };
 export function kindOf(k) {
   if (typeof k !== "string" || k.length > 28) return null;

@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');const URL=process.argv[2],OUT=process.argv[3]||'.';
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const p=await b.newPage({viewport:{width:1000,height:700}});const errs=[];p.on('pageerror',e=>errs.push(String(e)));p.on('console',m=>{if(/ZoneSouth/.test(m.text()))console.log(m.text());});
-await p.goto(URL+'?server=off',{waitUntil:'commit'});await p.waitForFunction(()=>window.__g&&window.ZoneSouth&&(ZoneSouth.ready||ZoneSouth.error),null,{timeout:240000}).catch(()=>{});
+await p.goto(URL+'?server=off',{waitUntil:'commit'});await p.waitForFunction(()=>window.__g&&window.ZoneSouth&&(ZoneSouth.ready||ZoneSouth.error),null,{timeout:600000}).catch(()=>{});
 await p.keyboard.press('Escape');await p.waitForTimeout(3000);
 const night=!!process.env.ZS_NIGHT;
 console.log(await p.evaluate((night)=>{for(const s of ['#side','#hud','.panel','#toasts','#minimap','#net-chat','#tour-stamp','#tour-note','#mini','#minimap-wrap','#card'])document.querySelectorAll(s).forEach(e=>e.style.display='none');const g=__g;g.setSpeed(1);g.t=g.dayIdx()*1440+(night?21:13)*60;

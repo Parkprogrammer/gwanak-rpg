@@ -229,7 +229,10 @@ zone("budle","버들골",[446,420],180,z=>{
       // 볼라드 등: 길 가장자리 0.5m
       {const qx=x+nx*(s[2]+0.45),qz=zz+nz*(s[2]+0.45);if(free(qx,qz,0.15,{occOk:true})){add("boll",qx,Y(qx,qz)-0.02,qz,1,1,1,0);use(qx,qz,0.25);nL++;}}
       const r=rnd();
-      if(r<0.22&&nB<Math.round(16*DENS)){const qx=x+nx*(s[2]+1.5),qz=zz+nz*(s[2]+1.5);if(free(qx,qz,0.8,{occOk:true})){add("bench",qx,Y(qx,qz),qz,1,1,1,Math.atan2(ux,uz)+(sd>0?Math.PI/2:-Math.PI/2)+Math.PI);use(qx,qz,1.1);nB++;}}
+      // 벤치: 다른 나무 갈래와 따로 굴리고, 길 가장자리에서 1.5, 2.1, 2.8m 와 반대쪽까지 차례로 찾는다(예전엔 한 자리만 봐서 거의 못 놓였다)
+      let benched=false;if(rnd()<0.3&&nB<Math.round(16*DENS)){for(const sg of [1,-1]){for(const off of [1.5,2.1,2.8]){const qx=x+nx*sg*(s[2]+off),qz=zz+nz*sg*(s[2]+off);
+        if(free(qx,qz,0.7,{occOk:true})){add("bench",qx,Y(qx,qz),qz,1,1,1,Math.atan2(ux,uz)+(sd*sg>0?Math.PI/2:-Math.PI/2)+Math.PI);use(qx,qz,1.1);nB++;benched=true;break;}}if(benched)break;}}
+      if(benched){}
       else if(r<0.42&&nW<Math.round(10*DENS)){const qx=x+nx*(s[2]+3.2),qz=zz+nz*(s[2]+3.2);if(free(qx,qz,2.2)){tree("willow",qx,qz,8+rnd()*3);nW++;}}
       else if(r<0.62&&nR<Math.round(14*DENS)){const qx=x+nx*(s[2]+2.4),qz=zz+nz*(s[2]+2.4);if(free(qx,qz,1.5)){tree(rnd()<0.6?"maple":"zel",qx,qz,7+rnd()*2.5);nR++;}}}}
   z.trees=nT;z.willow=nW;z.bench=nB;z.boll=nL;z.row=nR;});

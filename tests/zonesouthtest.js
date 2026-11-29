@@ -14,5 +14,5 @@ for(const s of shots){const c=CAM[s];if(!c)continue;
   await p.evaluate((c)=>{const g=__g;let tx,tz,x,z;if(!c[2]){const s=Landmarks2.guardSpot||{x:600,z:-330};tx=s.x;tz=s.z;x=tx-14;z=tz-10;}else{x=c[0];z=c[1];tx=c[2][0];tz=c[2][1];}
     const y=g.hAt(tx,tz);g.P.x=x;g.P.z=z;window.__cam=c[2]?[x,y+40,z,tx,y+8,tz]:[x,y+5,z,tx,y+2,tz];},c);
   await p.waitForTimeout(4500);await p.screenshot({path:OUT+'/zs_'+s+(night?'_night':'')+'.png'});}
-console.log(await p.evaluate(()=>JSON.stringify({calls:__g.renderer.info.render.calls,guard:ZoneSouth.stats.guard})));
+console.log(await p.evaluate(()=>JSON.stringify({calls:__g.renderer.info.render.calls,guard:ZoneSouth.stats.guard,zm:window.ZoneMatch&&ZoneMatch.zones&&ZoneMatch.zones.filter(z=>/ws223|budle/.test(z.id)).map(z=>[z.id,z.info,z.err])})));
 console.log(errs.length?'ERRORS '+errs.slice(0,5).join(' | '):'no errors');await b.close();})();

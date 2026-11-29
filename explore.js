@@ -157,7 +157,7 @@ function clover(){stopGame();const N=36,win=Math.floor(rr()*N);let left=12,over=
 
 /* ───────── 화면: 탐험 수첩, 지도, 연대기, 탐지기 ───────── */
 function injectCSS(){const c=document.createElement("style");c.textContent=`
-#exDet{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:30;padding:5px 12px;border-radius:99px;background:rgba(10,20,28,.82);color:#f6efe1;font-size:13px;pointer-events:none;white-space:nowrap}
+#exDet{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(var(--hud-bar-h,64px) + 12px);transform:none;z-index:30;padding:3px 10px;border-radius:99px;background:rgba(10,20,28,.62);color:#f6efe1;font-size:12px;pointer-events:none;white-space:nowrap;opacity:.9}@media (max-width:760px){#exDet{bottom:calc(var(--hud-bar-h,62px) + 160px)}}
 #exDet b{letter-spacing:2px;color:#f5c451}
 .exz{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin:6px 0;font-size:13px}.exz .bar{height:4px;margin-top:2px}
 #exMap{display:block;margin:8px auto;border-radius:10px;background:#0b1a24;max-width:100%;image-rendering:pixelated}

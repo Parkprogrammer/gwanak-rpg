@@ -43,6 +43,7 @@ const CSS=`
 /* 미니맵, 시계(오른쪽 위) */
 #pn-mini{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));width:184px;z-index:4;padding:4px 4px 4px;display:flex;flex-direction:column;gap:4px;border-radius:12px}
 #pn-mini .mh{display:flex;align-items:center;gap:6px;padding:0 2px 0 4px;min-height:30px}
+#pn-mini .msp{display:inline-flex;gap:2px;margin-left:auto}#pn-mini .msp button{min-width:26px;min-height:26px;padding:0 4px;font-size:12px;border-radius:7px;background:#17222cd9}#pn-mini .msp [data-s="spv"]{min-width:34px;font-variant-numeric:tabular-nums}
 #pn-mini .clk{font-family:var(--display);font-size:22px;line-height:1;font-variant-numeric:tabular-nums}
 #pn-mini .dy{display:none!important;font-size:11px;color:var(--muted);line-height:1.1;flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #pn-mini .nt-bell{min-width:32px;min-height:30px;padding:0 6px;font-size:15px}
@@ -51,7 +52,7 @@ const CSS=`
 #pn-mini .mz{position:absolute;right:4px;bottom:4px;display:flex;flex-direction:column;gap:3px}
 #pn-mini .mz button{width:30px;height:30px;padding:0;font-size:16px;background:#17222cd9;border-radius:8px}
 #pn-mini .mtag{position:absolute;left:5px;bottom:5px;font-size:10.5px;background:#17222cd9;border-radius:999px;padding:1px 7px;pointer-events:none;color:var(--ink)}
-#pn-mini.pn-min .clk,#pn-mini.pn-min .nt-bell{display:inline-block!important}
+#pn-mini.pn-min .clk,#pn-mini.pn-min .nt-bell{display:inline-block!important}#pn-mini.pn-min .msp{display:inline-flex!important}#pn-mini .mh{flex-wrap:wrap}
 /* 퀘스트 추적기: 미니맵 아래 */
 /* quest-nav.js layout()가 0.18초마다 인라인 top/right/max-height를 넣으므로 !important (Panels로 옮기면 인라인 !important가 이긴다) */
 html body #qn-tracker{top:calc(var(--hud-right-b) + 8px)!important;right:max(10px,env(safe-area-inset-right,0px))!important;max-height:calc(100% - var(--hud-right-b) - var(--hud-bar-h) - 30px)!important}
@@ -258,7 +259,7 @@ function buildSug(){if($("hx-sug"))return true;if(!window.Suggest&&!$("sugBtn"))
 
 /* ───────── 미니맵, 시계 패널 ───────── */
 function buildMini(){const mini=$("mini");if(!mini||$("pn-mini"))return;const box=document.createElement("div");box.id="pn-mini";box.className="panel";box.setAttribute("aria-label","미니맵과 시계");
-  box.innerHTML=`<div class="mh"><span class="clk" id="hx-clk">--:--</span><span class="dy" id="hx-day"></span></div><div class="mb"><span class="mtag">지도 M</span><div class="mz"><button type="button" data-z="in" aria-label="가까이" title="카메라 가까이">＋</button><button type="button" data-z="out" aria-label="멀리" title="카메라 멀리">－</button></div></div>`;
+  box.innerHTML=`<div class="mh"><span class="clk" id="hx-clk">--:--</span><span class="dy" id="hx-day"></span><span class="msp" id="hx-msp" aria-label="게임 속도"><button type="button" data-s="spDn" title="느리게 ([)">◀</button><button type="button" data-s="spv" class="on" title="게임 속도, 누르면 ×1">×1</button><button type="button" data-s="spUp" title="빠르게 (])">▶</button></span></div><div class="mb"><span class="mtag">지도 M</span><div class="mz"><button type="button" data-z="in" aria-label="가까이" title="카메라 가까이">＋</button><button type="button" data-z="out" aria-label="멀리" title="카메라 멀리">－</button></div></div>`;
   document.body.appendChild(box);box.querySelector(".mb").prepend(mini);
   box.querySelector('[data-z="in"]').onclick=e=>{e.stopPropagation();click("zin");};box.querySelector('[data-z="out"]').onclick=e=>{e.stopPropagation();click("zout");};
   if(window.Notify){const b=Notify.bellBtn();box.querySelector(".mh").appendChild(b);}
@@ -276,7 +277,8 @@ function buildHudBits(){const hud=$("hud");if(!hud||$("hx-speed"))return;
   const h1=hud.querySelector("h1");if(h1&&h1.parentElement!==hud){h1.parentElement.id="hx-hudhead";h1.parentElement.classList.add("ui-keep");}
   const rh=$("rpgHud");if(rh)rh.classList.add("ui-keep");
   if(window.Panels){const h1=hud.querySelector("h1");const hd=h1&&h1.parentElement;if(hd)Panels.make(hud,{id:"hud",title:"상태판",icon:"📊",handle:hd,min:false,close:false});}}
-function spSync(){const v=$("spv"),m=document.querySelector('#hx-speed [data-s="spv"]');if(v&&m&&m.textContent!==v.textContent){m.textContent=v.textContent;}const p=$("sp0"),mp=document.querySelector('#hx-speed [data-s="sp0"]');if(p&&mp){const paused=/재생|▶/.test(p.textContent)||p.classList.contains("on");mp.classList.toggle("on",paused);}}
+function mspBind(){const w=$("hx-msp");if(!w||w.dataset.b)return;w.dataset.b=1;w.querySelectorAll("[data-s]").forEach(b=>b.onclick=e=>{e.stopPropagation();click(b.dataset.s);setTimeout(spSync,30);});}
+function spSync(){mspBind();{const v=$("spv"),m=document.querySelector('#hx-msp [data-s="spv"]');if(v&&m&&m.textContent!==v.textContent)m.textContent=v.textContent;}const v=$("spv"),m=document.querySelector('#hx-speed [data-s="spv"]');if(v&&m&&m.textContent!==v.textContent){m.textContent=v.textContent;}const p=$("sp0"),mp=document.querySelector('#hx-speed [data-s="sp0"]');if(p&&mp){const paused=/재생|▶/.test(p.textContent)||p.classList.contains("on");mp.classList.toggle("on",paused);}}
 
 /* ───────── 지금 할 만한 것 한 줄 ───────── */
 function buildNow(){if($("hx-now"))return;const el=document.createElement("div");el.id="hx-now";el.className="panel none";el.setAttribute("aria-label","지금 할 만한 것");el.innerHTML=`<div class="nw" aria-live="polite"></div>`;document.body.appendChild(el);

@@ -73,7 +73,7 @@
 - [gwanak-sangsan](gwanak-sangsan.md) — 상산수리과학관(129동) sangsan.js(?sangsan=0): 원통 석재 타워(외곽선 내접원으로 위치), 곡면 저층부, 캐노피, 현판, 소나무, 그리기 호출 최대 4, 이름표 '상산수리과학관 (129동)'
 - [gwanak-ibk-center](gwanak-ibk-center.md) — IBK커뮤니케이션센터 64동 ibk-center.js(?ibk=0): 나무 루버 인스턴스, 지그재그 계단 띠, 기운 흰 측벽, 그리기 호출 6, buildings.js 건너뛰기
 - [gwanak-dure](gwanak-dure.md) — 두레문예관 67동 dure.js(?dure=0): 곡면 녹청 유리 커튼월, 석재 셰이더 창, 계단식 매스, 계단 광장과 구형 가로등, 그리기 호출 5, 브라우저 확인 남음
-- [building-assets](building-assets.md) — 건물 전용 에셋 목록(파일, 끄는 주소, 근거 출처, 다음 후보). 학생회관 63동 student-hall.js(?shall=0): 필로티 유리 1층, 벽돌 띠창, 현수막, 그리기 호출 3. SK경영관 58동 sk-hall.js(?skh=0): 벽돌 두 동, 삼각 돌출창, 반원 매스와 둥근 천창, 호출 5. 박물관 70동 museum.js(?museum=0): 석재 원통, 유리 입구동, 짙은 두겁, 고창, 호출 5(zone-arts.js owns 에서 70 뺌)
+- [building-assets](building-assets.md) — 건물 전용 에셋 목록(파일, 끄는 주소, 근거 출처, 다음 후보). 학생회관 63동 student-hall.js(?shall=0): 필로티 유리 1층, 벽돌 띠창, 현수막, 그리기 호출 3. SK경영관 58동 sk-hall.js(?skh=0): 벽돌 두 동, 삼각 돌출창, 반원 매스와 둥근 천창, 호출 5. 박물관 70동 museum.js(?museum=0): 석재 원통, 유리 입구동, 짙은 두겁, 고창, 호출 5(zone-arts.js owns 에서 70 뺌). 법학도서관 72동 law-library.js(?lawlib=0): 청록 커튼월, 맑은 유리 아트리움 안 옛 정면과 기둥 4개, 박공, 호출 5(zone-humsoc.js 에서 72 뺌)
 - [gwanak-quirks](gwanak-quirks.md) — 딴짓 도감 quirks.js(엉뚱한 행동을 눈치채는 숨은 기록 17칸, 1초 판정, NPC 한마디)와 아재 교수 유행어 과외(memes.js TUTOR 12개), 칸과 낱말 추가법
 - [gwanak-deptshow](gwanak-deptshow.md) — 전공 산책 deptshow.js(학과 소개 37장, 연구 이스터에그 22개, 글 규칙)와 2026-11-29 밤샘 얘기 줄이기에서 고친 곳과 남긴 곳
 - [building-assets](building-assets.md) — 전용 절차 모델 건물 목록(규장각, 중앙도서관과 관정관, IBK, 상산, 303, 301과 302, 풍산마당, 정문 광장, 미술관 MoA moa.js, 행정관 admin-hall.js), 공통 방식, 근거 출처. 새 건물 맡기 전에 중복 확인

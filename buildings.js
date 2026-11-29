@@ -406,6 +406,7 @@ function run(G){
     if(ENG_OWN.has(b.dong)){b.custom=true;const g=b.mesh.geometry;if(g&&!g.attributes.color){const n=g.attributes.position.count;g.setAttribute("color",new T.BufferAttribute(new Float32Array(n*3).fill(1),3));g.setAttribute("blit",new T.BufferAttribute(new Float32Array(n).fill(1),1));}continue;}// eng-towers.js 가 301, 302동을 따로 짓는다(충돌, 길찾기 외곽선 b.p 는 그대로)
     if(b.dong==="129"&&window.Sangsan&&!Sangsan.off){b.custom=true;continue;}
     if(window.ZoneHumSoc&&!ZoneHumSoc.off&&ZoneHumSoc.owns(b)){b.custom=true;continue;}// zone-humsoc.js 가 인문대 1~8, 14동, 사회대 16, 16-1, 경영대 59(59-1), 113, 법대 15, 17, 84동을 따로 짓는다(b.p 그대로)
+    if(b.dong==="72"&&window.LawLib&&!LawLib.off){b.custom=true;continue;}// law-library.js 가 법학도서관(청록 커튼월, 유리 아트리움 안 옛 도서관 정면과 기둥, 박공)을 따로 짓는다(b.p, b.door 그대로)
     if(b.dong==="70"&&window.Museum70&&!Museum70.off){b.custom=true;continue;}// museum.js 가 박물관(석재 원통, 낮은 유리 입구동, 짙은 두겁, 지붕 유리 고창)을 따로 짓는다(b.p, b.door 그대로)
     if(window.ZoneArts&&ZoneArts.owns&&ZoneArts.owns(b)){b.custom=true;continue;}// zone-arts.js 가 미대, 음대, 사범대, 생활과학대, 박물관, 체육관, 학생회관, 교수회관 동을 구역 묶음 메시로 따로 짓는다(b.p, b.door 그대로)
     if(window.ZoneEng&&!ZoneEng.off&&ZoneEng.owns(b)){b.custom=true;continue;}// zone-eng.js 가 공대 구역(30~44동, 실험동 40~48, 310~316동)을 따로 짓는다(b.p 그대로)// b500.js 가 자연대 500동 단지(벽돌 띠창 날개, 유리 계단실, 회랑, 광장, 풋살장)를 따로 짓는다(b.p 그대로)

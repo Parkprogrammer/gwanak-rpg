@@ -16,6 +16,7 @@
 | SK경영관 | 58 | sk-hall.js | ?skh=0 |
 | 우석경제관 | 223 | woosuk.js | ?ws=0 |
 | 박물관 | 70 | museum.js | ?museum=0 |
+| 법학도서관 | 72 | law-library.js | ?lawlib=0 |
 | 두레문예관 | 67 | dure.js | ?dure=0 |
 | 문화관 | 73 | munhwa.js | ?munhwa=0 |
 | 자연대 500동 일대 | 500번대 | b500.js | ?b500=0 |
@@ -201,3 +202,16 @@ metadata:
 - 남은 것: 박물관 표석(landmarks.js)은 b.door(남서쪽 길 노드) 기준이라 사진처럼 입구 왼쪽 앞에 있지 않음. 실제 입구 방향을 사진 더 구해 확인하고 맞출 것.
 - 테스트: tests/museumshot.js (museum_near.png 서쪽 입구 앞, museum_mid.png 남서쪽 위).
 - 출처: https://encykorea.aks.ac.kr/Article/E0069356 , https://commons.wikimedia.org/wiki/File:Seoul_National_University_Museum_building_and_stele.jpg
+## 법학도서관 (72동), law-library.js (?lawlib=0), 2026-11-29 8회차
+- 근거: 위키미디어 공용 'Library in Seoul National University School of Law.jpg'(EllalineSeoul, CC0, 저장소 photos/law-library.jpg, 참고만).
+  사진은 유리 지붕 아트리움 안: 옛 도서관 정면(밝은 회색 화강석 마름돌, 위아래 창, 가운데 유리문과 작은 박공), 2개 층 높이 화강석 기둥 4개, 붉은 한자 현판이 붙은 엔타블러처,
+  돋을새김 박공(저울 든 인물, 월계, 'MDCCCXCV' 등 로마 숫자), 낮은 단, 옆벽 은회색 금속 판과 위층 난간, 흰 판과 유리 띠 천창.
+  바깥 청록 유리 커튼월 5개 층은 zone-humsoc.js 메모(나무위키 시설 목록 사진, 참고만).
+- 해석(추정): 아트리움이 바깥에서 보이도록 입구(b.door) 쪽 긴 변 가운데에 앞면 맑은 유리로 둠(실제 위치는 확인 못함). 현판은 다 읽지 못해 '法學圖書館' 다섯 자만.
+  오른쪽 로마 숫자는 사진에서 'MCM...' 까지만 읽혀 'MCMXCV'(1995)로 추정. 층고 4m, 층마다 금속 띠, 지붕 천창 상자 높이, 아트리움 크기(15 x 10m)도 추정.
+- 그리기 호출 5(본체: 커튼월과 금속, 화강석, 맑은 유리 / 아트리움: 아틀라스, 커튼월), 삼각형 약 980, 텍스처 커튼월 256² 두 장, 화강석 256², 아틀라스 1024x512(휴대폰 512x256). Higgsfield 0 크레딧.
+- 아트리움 안 메시는 그림자를 받지 않음(유리 지붕 아래 밝은 실내), 밤에는 아틀라스 발광으로 은은히 켜짐.
+- 다른 파일: buildings.js 72동 건너뛰는 한 줄, zone-humsoc.js 에서 72동 빼기(LawLib 켜져 있을 때만), index.html 한 줄.
+- 테스트: tests/lawlibshot.js (lawlib_near.png 아트리움 앞, lawlib_mid.png 앞쪽 위). LL_NIGHT=1 이면 밤.
+- 출처: https://commons.wikimedia.org/wiki/File:Library_in_Seoul_National_University_School_of_Law.jpg
+- 조사 메모: 두산인문관(8동)은 대학신문 아닌 dhnews 2010-11-30 협약 기사(연강기념관 재건축, 약 3,530㎡, 두산 50억 원, 2011 착공 예정)만 찾음. https://dhnews.co.kr/news/view/179510710252630

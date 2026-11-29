@@ -40,7 +40,7 @@ const CFG={
  "72":{ty:"lawlib",nf:5,fh:4.0,g:1},"@자하연식당":{ty:"jaha",nf:3,fh:4.2},
  "113":{ty:"beige",nf:4,fh:3.9,g:1},"15":{ty:"grayfin",nf:6,fh:3.8,g:1},"17":{ty:"redframe",nf:5,fh:3.8},"84":{ty:"stone",nf:2,fh:4.2}};
 const HUM=new Set(["1","2","3","4","5","6","7","8"]);
-API.owns=b=>!!(b&&((b.dong&&CFG[b.dong])||CFG["@"+b.name]));
+API.owns=b=>!!(b&&!(b.dong==="72"&&window.LawLib&&!LawLib.off)&&((b.dong&&CFG[b.dong])||CFG["@"+b.name]));// 72동은 law-library.js 가 켜져 있으면 그쪽 몫
 
 /* ───────── 지오메트리 도우미(b200.js 와 같은 방식) ───────── */
 function Acc(){return {p:[],n:[],u:[],c:[]};}
@@ -299,7 +299,7 @@ function build(){
   addEventListener("gwanak:env",e=>{const em=e&&e.detail&&e.detail.envMap;if(em){MF.envMap=em;MF.needsUpdate=true;}});
   if(window.NightLights){try{NightLights.patch(MF,{kind:"general",world:{w:BAY,h:3.8,y0:0},base:1,seed:1600});}catch(e){}}
   const built={};const meshes=[];let tris=0;
-  for(const dong in CFG){const b=dong[0]==="@"?G.B.find(o=>o.name===dong.slice(1)):(G.BYDONG&&G.BYDONG.get(dong));if(!b||(dong[0]!=="@"&&b.dong!==dong)){API.stats["miss_"+dong]=1;continue;}
+  for(const dong in CFG){if(dong==="72"&&window.LawLib&&!LawLib.off)continue;const b=dong[0]==="@"?G.B.find(o=>o.name===dong.slice(1)):(G.BYDONG&&G.BYDONG.get(dong));if(!b||(dong[0]!=="@"&&b.dong!==dong)){API.stats["miss_"+dong]=1;continue;}
     const c=CFG[dong];const P0=clean(b.p);if(P0.length<3)continue;
     const A=Acc();const [gmin,gmax]=gRange(P0);const Y0=gmax+0.1;let parts=[[P0,c]];
     if(c.split){const W=clipX(P0,c.split.x,true),E=clipX(P0,c.split.x,false);if(W.length>=3&&E.length>=3)parts=[[E,c],[W,Object.assign({},c,c.split,{split:null})]];}

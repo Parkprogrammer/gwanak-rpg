@@ -1,0 +1,34 @@
+{
+  "name": "snu-online-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SNU Online native app shell (Capacitor). The game itself lives in the repository root.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "www": "node scripts/build-www.mjs",
+    "sync": "node scripts/build-www.mjs && cap sync",
+    "assets": "capacitor-assets generate --iconBackgroundColor #1b2733 --iconBackgroundColorDark #0c1218 --splashBackgroundColor #1b2733 --splashBackgroundColorDark #0c1218",
+    "add:android": "node scripts/build-www.mjs && cap add android && node scripts/patch-native.mjs android && npm run assets -- --android && cap sync android",
+    "add:ios": "node scripts/build-www.mjs && cap add ios && node scripts/patch-native.mjs ios && npm run assets -- --ios && cap sync ios",
+    "patch": "node scripts/patch-native.mjs",
+    "android": "npm run sync && cap open android",
+    "ios": "npm run sync && cap open ios",
+    "run:android": "npm run sync && cap run android",
+    "run:ios": "npm run sync && cap run ios",
+    "mode:remote": "node scripts/mode.mjs remote",
+    "mode:bundle": "node scripts/mode.mjs bundle"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/app": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/ios": "^8.0.0",
+    "@capacitor/splash-screen": "^8.0.0",
+    "@capacitor/status-bar": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.0.0"
+  }
+}

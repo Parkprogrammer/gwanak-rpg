@@ -1,0 +1,19 @@
+node_modules/
+www/
+# 서명 열쇠와 비밀번호는 절대 저장소에 올리지 않는다
+*.keystore
+*.jks
+keystore.properties
+*.p12
+*.mobileprovision
+# 네이티브 빌드 산출물 (android/, ios/ 폴더 자체는 만든 뒤 커밋해도 된다)
+android/app/build/
+android/.gradle/
+android/build/
+android/local.properties
+ios/App/Pods/
+ios/App/build/
+ios/DerivedData/
+*.aab
+*.apk
+*.ipa

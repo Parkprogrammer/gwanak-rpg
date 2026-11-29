@@ -32,3 +32,8 @@ Worker 설정 → Variables and Secrets에 `ADMIN_KEY`(Secret)를 넣고 `https:
 ### 테스트
 `node tests/servertest.mjs`(서버 로직), `node tests/run.js tests/nettest.js /tmp/net`(멀티 화면, Playwright).
 
+
+### 홈 화면 앱(PWA)과 스토어 앱
+- PWA: `manifest.webmanifest`, `sw.js`(배포 때 pages.yml이 `BUILD`를 커밋 해시로 바꿈, 캐시 이름이 따라 바뀜), `pwa.js`(등록, 휴대폰 설치 안내, 네이티브 앱 연결). 주소창 `?sw=0`이면 서비스 워커를 지운다. 아이콘은 `python3 tools/make_app_icons.py`.
+- 점검: `node tests/pwatest.js`(Node), 오프라인 브라우저 점검은 `(cd app && node scripts/build-www.mjs) && flock /tmp/pw.lock node tests/pwaoffline.js`.
+- 안드로이드, 아이폰 앱: `app/README.md`(Capacitor). 스토어 제출: `docs/app-release.md`. 온라인 출시 체크리스트: `project/memory/online-launch-plan.md`.

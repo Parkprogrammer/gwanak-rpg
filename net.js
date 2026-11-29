@@ -482,10 +482,45 @@ function highFive(a) {
 /* ───────── 공동 이벤트 ───────── */
 let bossAv = null, lastHit = 0, meetAv = null;
 const BFX = () => (window.GwanakBoss && typeof window.GwanakBoss.make === "function") ? window.GwanakBoss : null;
-function bossSpot() { return boss && place(boss.spot); }
+// 보스 자리: 장소 좌표 둘레 8~45m를 boss.id 해시로 정한 순서로 훑어, 건물(패딩 8m+보스 반경)·랜드마크 중심·자하연 물·횡단보도·급경사를 피한
+// 첫 자리. 첫 바퀴는 큰길도 피한다. Math.random 없이 지도 데이터만 써서 모든 화면에서 같은 자리(장소 좌표 = 번개 모임 깃발 자리는 8m 넘게 비켜 남)
+const BOSS_R = { midterm: 4.5, deadline: 4.5, queue: 7, shuttle: 7.5, storm: 6, wifi: 4.5 };
+const LM_R = { chongjang: 0, budle: 0, fall: 20, mtgate: 16, m419: 16, gateplaza: 15 };   // 0 = 넓은 잔디라 서도 됨
+let bossPos = null;
+function pip2(x, z, p) { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[i], b = p[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+function bossSpotCalc(a, id, k) {
+  const R = BOSS_R[k] || 5, pad = Math.max(8, R + 3.5);
+  const bs = (G.B || []).filter(b => b.bb && b.bb[0] - pad < a[0] + 60 && b.bb[2] + pad > a[0] - 60 && b.bb[1] - pad < a[1] + 60 && b.bb[3] + pad > a[1] - 60);
+  let lms = []; try { lms = (window.Landmarks && Landmarks.list ? Landmarks.list() : []).filter(l => LM_R[l.id] !== 0 && Math.hypot(l.x - a[0], l.z - a[1]) < 90); } catch (e) {}
+  const RD = window.Roads && Roads.ready && Roads.isCrosswalk ? Roads : null, W = G.JAHA && G.JAHA.p;
+  const h = hash(id + ":spot"), a0 = (h % 360) * Math.PI / 180, dir = h & 1 ? 1 : -1;
+  const bad = (x, z, strict) => {
+    for (const b of bs) if (x > b.bb[0] - pad && x < b.bb[2] + pad && z > b.bb[1] - pad && z < b.bb[3] + pad) return true;
+    for (const l of lms) if (Math.hypot(l.x - x, l.z - z) < (LM_R[l.id] || 13) + R) return true;
+    let lo = 1e9, hi = -1e9;
+    for (let i = 0; i < 9; i++) { const q = i * Math.PI / 4, r = i < 8 ? R + 1 : 0, sx = x + Math.cos(q) * r, sz = z + Math.sin(q) * r, y = G.hAt(sx, sz);
+      lo = Math.min(lo, y); hi = Math.max(hi, y);
+      if (W && pip2(sx, sz, W)) return true;
+      if (RD && (RD.isCrosswalk(sx, sz) || (strict && RD.isRoad && RD.isRoad(sx, sz, true)))) return true; }
+    return hi - lo > Math.max(1.8, R * 0.32);
+  };
+  for (const strict of [true, false]) for (let r = 8; r <= 45; r += 3.5) for (let i = 0; i < 14; i++) {
+    const q = a0 + dir * (i * Math.PI * 2 / 14 + r * 0.37), x = a[0] + Math.cos(q) * r, z = a[1] + Math.sin(q) * r;
+    if (!bad(x, z, strict)) return [x, z]; }
+  return [a[0] + 6, a[1]];
+}
+function bossSpot() {
+  if (!boss) return null; const a = place(boss.spot); if (!a) return null;
+  const t = performance.now(); if (bossPos && bossPos.id === boss.id && (bossPos.fin || t - bossPos.at < 1500)) return bossPos.p;
+  bossPos = { id: boss.id, p: bossSpotCalc(a, boss.id, boss.k), fin: !window.Roads || !!(Roads.ready || Roads.off), at: t }; return bossPos.p;
+}
+// 보스 스킬·패널티(boss-skills.js, window.BossSkills): index.html 태그 없이 여기서 붙인다
+try { if (!window.BossSkills && !document.querySelector('script[src*="boss-skills"]')) { const s = document.createElement("script"); s.src = "boss-skills.js"; s.onerror = () => {}; document.head.appendChild(s); } } catch (e) {}
+const BSK = () => window.BossSkills || null;
 function nearBoss() { const p = bossSpot(); return p && Math.hypot(p[0] - G.P.x, p[1] - G.P.z) < 45; }
 function hitBoss() {
   if (!boss || !me || boss.hp <= 0) return; if (!nearBoss()) return G.toast(`${boss.spot}(으)로 가야 때릴 수 있어요`);
+  if (BSK() && BSK().blocked && BSK().blocked()) return G.toast("쓰러져서 공격할 수 없어요…");
   const t = Date.now(); if (t - lastHit < 450) return; lastHit = t;
   let lv = 1; try { lv = (window.__rpg || {}).lv || 1; } catch (e) {}
   const d = clamp(4 + Math.floor(lv / 3) + Math.floor(Math.random() * 5), 1, 40);
@@ -500,8 +535,9 @@ function onBossDown(m) {
   const top = m.rank.slice(0, 5).map((r, i) => `${i + 1}. ${r.name} (${r.dmg})`).join("<br>");
   if (mine > 0) {
     const myRank = m.rank.findIndex(r => me && r.id === me.id);
-    const xp = 30 + (myRank === 0 ? 30 : myRank > 0 && myRank < 3 ? 15 : 0), money = 3000 + (myRank === 0 ? 5000 : 0);
-    G.cardOpen(`🏆 '${m.name}' 격파!`, `${m.n}명이 함께 싸웠다`, `<p>${top}</p><p>내 피해 ${mine}${myRank === 0 ? " · MVP!" : ""}</p><p>보상: 경험치 +${xp}, 용돈 +${money.toLocaleString()}원</p>`);
+    const km = BSK() && BSK().rewardMul ? BSK().rewardMul(m.id) : 1;   // 보스 스킬에 쓰러진 만큼 보상 감소
+    const xp = Math.round((30 + (myRank === 0 ? 30 : myRank > 0 && myRank < 3 ? 15 : 0)) * km), money = Math.round((3000 + (myRank === 0 ? 5000 : 0)) * km / 10) * 10;
+    G.cardOpen(`🏆 '${m.name}' 격파!`, `${m.n}명이 함께 싸웠다`, `<p>${top}</p><p>내 피해 ${mine}${myRank === 0 ? " · MVP!" : ""}</p><p>보상: 경험치 +${xp}, 용돈 +${money.toLocaleString()}원${km < 1 ? ` (쓰러져서 −${Math.round((1 - km) * 100)}%)` : ""}</p>`);
     G.act("받기", () => { try { if (RS() && RS().grant) RS().grant({ xp, money, silent: true, note: `${m.name} 격파`, title: myRank === 0 ? "보스 MVP" : undefined }); else { window.RPG._.xp(xp, "보스"); window.RPG._.pay(money); } } catch (e) {} G.closeCard(); }, true);
   } else sys(`🏆 '${m.name}' 격파! (${m.n}명 참가) MVP ${m.rank[0] ? m.rank[0].name : ""}`);
   if (bossAv && bossAv.userData.fx && BFX()) { const g = bossAv; bossAv = null; try { Promise.resolve(BFX().down(g)).then(() => { G.scene.remove(g); try { BFX().dispose(g); } catch (e) {} }); } catch (e) { G.scene.remove(g); } }
@@ -885,7 +921,7 @@ function loop(now) {
     const p = bossSpot();
     if (p) { if (!bossAv || bossAv.userData.id !== boss.id) { if (bossAv) G.scene.remove(bossAv); bossAv = makeBossAv(); }
       bossT += dt; const fx = bossAv.userData.fx;
-      bossAv.position.set(p[0] + 6, G.hAt(p[0] + 6, p[1]) + (fx ? 0 : Math.abs(Math.sin(bossT * 2)) * 0.6), p[1]);
+      bossAv.position.set(p[0], G.hAt(p[0], p[1]) + (fx ? 0 : Math.abs(Math.sin(bossT * 2)) * 0.6), p[1]);
       if (fx) { try { BFX().update(bossAv, dt, boss.hp / boss.max); } catch (e) {} const yaw = Math.atan2(P.x - bossAv.position.x, P.z - bossAv.position.z); bossAv.rotation.y += ((yaw - bossAv.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI) * Math.min(1, dt * 2); }
       else bossAv.rotation.y = bossT * 0.6;
       bossAv.visible = Math.hypot(p[0] - P.x, p[1] - P.z) < 400; }
@@ -922,7 +958,8 @@ function players() { return [...AV.values()].filter(a => !isBlocked(a.id)).map(a
 window.__net = { on, players, say, emote, openLobby, closeLobby, saveNow, reconnect: reconnectHere, worldMin, serverVersion: () => SV, status: () => status, me: () => me, board: () => board, chat: () => chatLog.slice(), offlineState, place, defaultSched,
   presidentAuth, presidentOk: () => presOk || !!(me && me.presOk),
   channels: () => chans.slice(), channel: () => myCh, switchChannel, block, blocked: isBlocked, report, notice: () => notice,
-  get boss() { return boss; }, get meetup() { return meetup; }, _handle: handle, _send: send };
+  get boss() { return boss; }, get meetup() { return meetup; }, _handle: handle, _send: send,
+  bossXZ: () => { const p = bossSpot(); return p ? { x: p[0], z: p[1], h: (bossAv && bossAv.userData.height) || 9, k: boss.k } : null; } };
 
 // 자동 저장: 90초마다(바뀐 게 있고, 탭이 보이고, 최근에 조작했을 때만), 그리고 탭을 떠날 때
 setInterval(autoSave, 90000);

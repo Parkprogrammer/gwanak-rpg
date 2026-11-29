@@ -8178,5 +8178,6 @@ I18N.add({
 "전설 속 지하 지도의 끝, 지어낸 대피소 천장에서 돈다.": "At the end of the legendary underground map, it spins on the ceiling of a made-up shelter.",
 "위이잉": "Whirrr",
 "삐걱": "Creak",
-"끄지 마… 아니, 꺼 줘": "Don't turn me off... no, please do"
+"끄지 마… 아니, 꺼 줘": "Don't turn me off... no, please do",
+"능력치 상승: {s} +1": "Stat up: {s} +1"
 });

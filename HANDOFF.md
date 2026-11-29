@@ -14,6 +14,7 @@
 | 경로 | 내용 |
 | --- | --- |
 | `index.html` | 본체: 지형·건물·NPC·셔틀·부수기·카메라. `window.__g`로 내부를 노출, `HK(name,...)` 훅으로 `window.RPG` 호출 |
+| `rpg-goals.js` | 목표 수첩 `window.RPGGoals`: 신분 17종 × 도전 과제 8개 × ★3(동·은·금), 숙련도(견습→숙련→달인→명인)와 특전, 오늘의 의뢰 3개와 연속 개근, 겸직 콤보 12개, 주간 목표 다음 단계. 과제 추가는 이 파일의 `GOALS`(신분별 배열)에 한 줄 |
 | `rpg-ids.js` | 신분 시스템 `window.RPGJobs`: 첫 화면 정문 검문("뭐 하러 관악에 왔나?"), 신분증 지갑(갈아 끼우기), 신분 17종(열린 6 + 해금 8 + 히든 3), 해금 조건, 소속, 봉인의 고리, 같은 사건 다른 풀이, 새 신분 7종(조리원·교환학생·고시생·동문·견학생·동네 주민·풍수사). 라이더·지킴이·오리의 놀이는 `rpg-jobs.js` 그대로. 새 신분 추가는 이 파일의 `NEWROLES`·`CAT`·`JOB` 세 곳 |
 | `rpg.js`, `rpg-world.js`, `rpg-story.js`, `rpg-more.js`, `rpg-deep.js` | RPG: 역할 8종, 레벨·칭호·능력치·장비·보스·스킬 트리·동료·제작·던전. 저장은 `window.RPGSave` (형식 `SAVE_FORMAT.md`) |
 | `npc-mind.js`, `npc-board.js` | 살아 있는 NPC(기억·소문·일정·날씨), 선택적 Claude 대화(사용자가 자기 API 키 입력, `vendor/anthropic-sdk.js`), 커뮤니티 베스트 글 |

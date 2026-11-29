@@ -32,3 +32,9 @@ progress.jobs = { v:1,
 ```
 
 `character.role`에 올 수 있는 값이 늘었습니다: `cook, exchange, gosi, alum, visitor, resident, pungsu` (기존 `student, grad, prof, staff, hiker, driver, cat, rider, guard, duck`). 라이더·지킴이·오리의 집계는 rpg-jobs.js가 `gwanak.jobs.v1`에 따로 둔다. 관악페이·가방·장비·칭호·도감·배지·부탁은 신분을 바꿔도 함께 씁니다.
+
+## 목표 수첩 (rpg-goals.js)
+
+`progress.goals = { v:1, stars:{role:{goalId:0~3}}, peak:{"role:key":최고값}, t:{role:{walk,talks,night,earn,days,ride,lastDay}}, daily:{day,role,items:[{g,need,base,done}],all}, streak, streakDay, dailyDone, tier:{role:n}, combos:["a+b"], ranks:{role:0~3} }`
+
+없는 저장은 빈 수첩으로 시작합니다. 이미 쌓인 집계가 있으면 불러온 직후 별이 한꺼번에 들어옵니다.

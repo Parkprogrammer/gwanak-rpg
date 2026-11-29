@@ -159,7 +159,7 @@ function serve(b,i,ok,st){const s=js();const N=6;if(i>=N){const forgiven=ok<N&&s
   G.cardOpen("🍚 배식 중",`${st.meal} · 손님 ${i+1}/${N}`,`<p>"${E(o[0])}"</p>`);
   for(const t of opts)G.act(t,()=>{const good=t===o[1];if(good&&/한 국자 더|한 조각 더/.test(t))st.reg++;serve(b,i+1,ok+(good?1:0),st);});}
 JOB.cook={
- start(){const s=js();s.served=s.served||0;s.prep=s.prep||0;moveTo(PT.su());setJobQuest("🍚 식사 시간에 식당에서 배식 열기",PT.su(),"학생회관");},
+ start(){const s=js();s.served=s.served||0;s.prep=s.prep||0;G.P.tt=[];G.P.profOf=new Map();G.P.major=null;moveTo(PT.su());setJobQuest("🍚 식사 시간에 식당에서 배식 열기",PT.su(),"학생회관");},
  bcard(b){if(!(b.k==="food"||b===G.SU))return;const s=js(),m=mealNow();
    if(m&&s.shift!==G.dayIdx()+":"+m)G.act(`🍚 ${m} 배식 시작 (손님 6명)`,()=>serve(b,0,0,{meal:m,reg:0}),true);
    else if(!m)G.act("🥬 재료 손질 (30분, 다음 배식 실수 1번 만회)",()=>{G.skipMinutes(30);s.prep=Math.min(3,(s.prep||0)+1);A.xp(8,"손질");G.renderBuildingCard(b);});
@@ -415,7 +415,7 @@ function grid(el,onPick){const groups=[["학내","캠퍼스 사람들"],["외부
   for(const [g,gn] of groups){const list=CAT.filter(c=>c.grp===g).sort((a,b)=>(isOpen(b.id)?1:0)-(isOpen(a.id)?1:0));const h=document.createElement("h4");h.textContent=gn;el.appendChild(h);
     for(const c of list){const ro=A.ROLES[c.id];if(!ro)continue;const open=isOpen(c.id);const b=document.createElement("button");b.type="button";
       const lv=lvOf(c.id);
-      if(open){b.dataset.role=c.id;b.innerHTML=`<span class="hd">${c.hi} ${E(c.hand)}</span><b>${ro.icon} ${E(ro.name)}</b>${lv?` <small>Lv ${lv}${lv>=3?" ◉":""}</small>`:""}<br><small>${E(c.from)}에서 시작</small>`;b.onclick=()=>onPick(c.id);}
+      if(open){b.dataset.role=c.id;b.innerHTML=`<span class="hd">${c.hi} ${E(c.hand)}</span><b>${ro.icon} ${E(ro.name)}</b>${lv?` <small>Lv ${lv}${lv>=3?" ◉":""}${window.RPGGoals?" · "+window.RPGGoals.rank(c.id):""}</small>`:""}<br><small>${E(c.from)}에서 시작</small>`;b.onclick=()=>onPick(c.id);}
       else{b.disabled=true;b.dataset.lock=c.id;b.innerHTML=`<span class="hd">🔒 ${g==="히든"?"???":E(c.hand)}</span><b>${g==="히든"?"❔ 숨은 신분":ro.icon+" "+E(ro.name)}</b><br><small>${E(c.lock)} · ${E(c.prog())}</small>`;}
       el.appendChild(b);}}}
 function gate(){if(R.started)return wallet();
@@ -458,7 +458,7 @@ function wallet(){const n=ringCount();const tot=CAT.length;const cur=R.started?A
     <p class="note">지금 관악의 봉인 ${sealNow()}% · 공부하는 사람이 많을수록 차오릅니다. 풍수사가 되면 직접 읽고 보강할 수 있어요.</p>
     <div class="roles jgate" id="roleGrid"></div>`);
   grid($("roleGrid"),id=>{if(R.started&&R.role===id)return G.toast("지금 쓰고 있는 신분증이에요");issue(id);});
-  G.act("닫기",G.closeCard,true);}
+  G.act("닫기",G.closeCard,true);if(window.RPGGoals)G.act("📒 목표 수첩",()=>window.RPGGoals.overview());}
 
 /* ───────── 해금 ───────── */
 function checkUnlocks(){if(!R.started)return;J.meta.maxLv=Math.max(J.meta.maxLv,R.lv);crossroads();

@@ -5,8 +5,8 @@
       - 내 이름표: 화면 높이 3.2% 이하, 카메라가 아주 가까우면 흐리게.
    2) 휴대폰(≤760px): 접힌 목표 추적기는 목표 한 줄만(이동 수단 비교, 셔틀 안내는 펼치면), 스탬프 카드는 설명 없이 작게, 신호 칩 위로,
       접힌 상태판의 빠른 버튼은 두 줄 대신 옆으로 넘기는 한 줄.
-   3) 휴대폰 게임 중(매시간 3회차): '🎯 오늘 보상' 칩이 상태판 오른쪽 위(체력 숫자·눈 버튼)를 덮던 것 → 상태판 바로 아래 왼쪽으로,
-      오른쪽 아래 'English' 버튼이 정류장 안내·행동 버튼을 덮던 것 → 그 칩 아래 작은 'EN'/'한' 단추로. 0.5초마다 상태판 높이를 따라감.
+   3) 휴대폰 게임 중(매시간 3회차): '🎯 오늘 보상' 칩이 상태판 오른쪽 위(체력 숫자, 눈 버튼)를 덮던 것 → 상태판 바로 아래 왼쪽으로,
+      오른쪽 아래 'English' 버튼이 정류장 안내, 행동 버튼을 덮던 것 → 그 칩 아래 작은 'EN'/'한' 단추로. 0.5초마다 상태판 높이를 따라감.
    끄기: ?polish=0 */
 (function(){"use strict";
 if(/[?&]polish=0/.test(location.search))return;
@@ -50,7 +50,7 @@ function boot(){G=window.__g;T=window.THREE;if(!G||!T||!G.NAMED||!G.P||!G.P.obj)
   css();
   setInterval(dock,500);
   window.Polish={CAP,attach,on:true};}
-// 3) 휴대폰: 보상 칩·언어 버튼을 상태판 아래 왼쪽에 쌓기
+// 3) 휴대폰: 보상 칩, 언어 버튼을 상태판 아래 왼쪽에 쌓기
 const MQ=matchMedia("(max-width:760px)");let docked=false;
 function dock(){try{const hud=document.getElementById("hud"),chip=document.getElementById("bal-chip"),lt=document.getElementById("langToggle");
   const R=window.__rpg,on=MQ.matches&&R&&R.started&&hud&&hud.getClientRects().length>0;

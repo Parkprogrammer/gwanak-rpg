@@ -228,7 +228,7 @@ function specTex(st){const N=64,[c,g]=cv(N);const w=WIN[st]||WIN.brick;g.fillSty
    - 창 안쪽 방 흉내(interior mapping): 가까운 건물에서만, 창 사각형(bWin, 한 칸 안 비율, 위→아래) 안의 픽셀에
      시선 방향으로 상자 방(뒷벽, 옆벽, 바닥, 천장)을 그려 깊이감을 준다. 텍스처 없이 계산만, 방마다 색, 블라인드가 다르다. */
 let GRIME_T=null;const U_DAY={value:1};
-// 하늘·땅 채움빛(매시간 3회차): 그늘진 외벽이 거의 검게 뜨던 것. 반구광 색×세기에 비례(밤·비엔 자동으로 약해짐), 해를 등진 면에 더 많이.
+// 하늘, 땅 채움빛(매시간 3회차): 그늘진 외벽이 거의 검게 뜨던 것. 반구광 색×세기에 비례(밤, 비엔 자동으로 약해짐), 해를 등진 면에 더 많이.
 const U_FILL={value:new T.Color(0,0,0)};
 function patchWall(m,amt){if(m.userData.bldPatched)return;m.userData.bldPatched=true;m.vertexColors=true;
   const U={bGrime:{value:GRIME_T},bGrimeAmt:{value:amt},bWin:{value:new T.Vector4(0,0,0,0)},bCell:{value:new T.Vector2(BAY,FLOOR)},bInt:{value:0},bDay:U_DAY,bFill:U_FILL};m.userData.bldU=U;

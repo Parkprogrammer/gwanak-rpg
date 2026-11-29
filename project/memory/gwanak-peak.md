@@ -1,0 +1,32 @@
+---
+name: gwanak-peak
+description: 고레벨 성장과 엔드게임 rpg-peak.js(window.Peak) 구조, 레벨 곡선 진단과 조정 수치, 다른 모듈과 잇는 곳, 테스트
+metadata:
+  type: project
+  modified: 2026-11-29
+---
+2026-11-29 사용자 "레벨링 시스템도 좀 더 고레벨을 위한 것도 만들고, 컨텐츠를 보강하자"(퀘스트 팩은 legends 스레드, 돈벌이는 gigs.js).
+
+## 진단 (바꾸기 전)
+- need(lv)=60+40lv, balance 곡선 ×1/(1+0.1(Lv−4)), 레벨 상한 없음. 하루(게임일) 성실 플레이 약 700 XP(곡선 전) 가정 시 Lv 10 5일, Lv 20 24일, Lv 30 70일(10주). 500/일이면 Lv 30 97일.
+- 특성(PERKS)은 공통 7 + 역할 2라 Lv 10 무렵 바닥나서 레벨업 카드가 버튼 없이 빈 채로 떴다(고침: 안내와 '계속').
+- 신분 등급(RANKS)은 Lv 13에서 끝, 꾸미기 해금 Lv 20이 마지막. Lv 20부터 새로 열리는 것 없음.
+- 게임 1분 = 실제 10초(×1)라 게임 하루 깨어 있는 시간은 실제 2시간 남짓. '2주'는 게임 14일로 본다.
+
+## 곡선 (바꾼 뒤)
+- rpg.js need(): Lv≤10 60+40lv, 그 뒤 460+20(lv−10). LVCAP=40(RPG._.LVCAP), xp() 루프가 상한에서 멈추고 HUD 'Lv 40 최고'.
+- balance.js CURVE_K 0.1 → 0.03.
+- 700 XP/일: Lv 10 4일, Lv 20 14일, Lv 30 32일, Lv 40 58일. 500/일: 20 → 20일, 30 → 44일. 1000/일: 20 → 10일, 30 → 22일. (시뮬레이션 /tmp/curve.py 방식: 하루 XP에 곡선 배율을 곱해 누적)
+
+## rpg-peak.js (index.html에서 rpg-grow.js 다음)
+- boot는 RPGX._deep, _grow(없으면 약 8초 뒤 포기) 뒤. X.xpMul, luck, staRefund, _.stat, statRows, sideHTML, statusHTML, bcard, levelUp, newDay, start, frame을 감싼다. 0.5초 tick.
+- 전문화 Lv 15: SPECS[role] 두 갈래(student 수석/마당발, grad 연구/산학, prof 연구중심/교육중심, staff 민원 달인/시설 장인, hiker 지킴이/바위 타기, rider 속도왕/단골왕, cook 손맛/배식 번개, 나머지 _ 현장파/사람파). 상시 효과 p(study, paper, prop, climb, gig, sta, luck, met, guide, lect, desk, fix: 값 증가분 감시로 덧붙임), 전문 기술 act(Lv 18, 하루 한 번, at(b)면 건물 카드, ok()면 수첩 카드), cap(Lv 25 능력치 +3), 칭호(X._story.giveTitle). Z.spec[role] 신분증마다. 다시 고르기 200,000원(Cheat.need/cost).
+- 명성 Lv 20: R.xpDay 증가분(Balance가 깎은 뒤 값)의 30%, Lv 40에서는 100%(그리고 R.xp=0). 학기마다 +10%(최대 30%). 800점마다 등급, 등급마다 점수 1 → RN 6갈래(sta 1%, luck 0.5%, gig 1%, study 1%, xp 0.5%, morn 아침 체력 2) 갈래마다 10점 상한. 등급 1, 10, 25, 50, 100 칭호. 명성은 캐릭터 전체(신분증 공통).
+- 주간 도전: CH 14종, 주(day/7)마다 Balance salt 해시로 3개, 시작 값 base와의 차이. 신분증 갈아 끼우면 chRebase로 차이를 진행에서 뺀다. 하나마다 Balance.grant("quest") 220xp, 20,000원, 명성 150, 메달 1. 셋 다면 명성 300. 레벨 조건은 신분증 최고 Lv(__rpgid.meta.maxLv).
+- 연쇄 보스: 중앙도서관 건물 카드, 게임 하루 1번. X._.BOSSES의 seatwar, 내 역할 보스(없으면 midterm), X._deep.BOSS를 X._deep.battle로 이어 싸움. hp×(1+0.1(lv−1))×[0.75,1.05,1.25]×학기, atk×(1+0.02lv)×[1,1.05,1.1]. 사이 '숨 고르기' 체력 +40. 난이도 열림: 보통 Lv 20, 어려움 Lv 28 또는 명성 5, 악몽 Lv 35 또는 명성 15 + 어려움 완주. 보상 battle 종류, 기말 주간(RPGLife.semNow exam2) 1.5배, 주마다 첫 완주 명성 200×난이도. 기록은 총 턴 수.
+- 숨은 탐험 EXPS 4코스(night 20~2시 출발 산 쉼터 셋+최고점 150분, dawn 4~6.5시 정문→중도→301동→기숙사 80분, loop 정류장 6곳 100분, vista Explore.VISTA 4곳 7~18시 160분). 걸어서만(셔틀, 탈것, 택시 타면 실패), 게임 분으로 기록(배속과 무관). QuestNav에 다음 지점.
+- 위신: Custom.UNLOCK의 crown, cape, medal, wings에 '또는' 조건을 덧붙임(잠그지 않고 더 여는 쪽만). 탈것 도장 SKINS 3종은 Vehicles._D.mesh 재질을 복제해 색과 emissive만 바꾼 재질로 갈아 끼움(도장마다 재질 1개 캐시, 내 화면만). 명예의 벽: Z.hall(치트, 함께하기 표시) + 기기 localStorage gwanak.peak.hall.v1(치트 판은 안 올림, 코스마다 상위 5).
+- 새 학기: day ≥ 28×학기 그리고 Lv 15 이상이면 카드(R.queue). 레벨, 전문화, 명성 유지, LEGACY 5종 중 하나(작은 영구 보너스), SEMEV 8장(id pk_*, when 학기≥2)을 RPG._.EVENTS에 넣음.
+- 저장 RPGSave.register("peak"). apply는 값 범위를 잘라 넣는다(rank, free, alloc ≤10).
+- 테스트 tests/peaktest.js(곡선, 전문화, 효과, 전문 기술, 명성, 상한, 주간 도전 하나, 보스 구성, 새 학기, 카드, 저장).
+Related: [[gwanak-grow]] [[gwanak-balance]] [[gwanak-rpg]] [[gwanak-jobs]]

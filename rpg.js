@@ -68,8 +68,10 @@ const PERKS={
 /* ───────── 공용 효과 ───────── */
 function xp(n,why){if(h()<9&&has("early"))n=Math.round(n*1.5);n=Math.round(n*(X("xpMul")||1));R.xp+=n;R.xpDay+=n;
   if(why&&n>=10)floatXP("+"+n+" XP "+why);
-  while(R.xp>=need()){R.xp-=need();R.lv++;const lv=R.lv;R.queue.push(()=>levelUp(lv));}}
-const need=()=>60+40*R.lv;
+  while(R.lv<LVCAP&&R.xp>=need()){R.xp-=need();R.lv++;const lv=R.lv;R.queue.push(()=>levelUp(lv));}}
+/* 레벨 곡선(2026-11-29 rpg-peak.js와 함께): Lv 10까지 60+40×Lv, 그 뒤 460+20×(Lv−10)로 완만하게, 상한 Lv 40(넘는 경험치는 rpg-peak.js 명성으로) */
+const LVCAP=40;
+const need=()=>R.lv<=10?60+40*R.lv:460+20*(R.lv-10);
 function floatXP(t){const el=document.createElement("div");el.className="toast";el.style.background="#3a2f12";el.textContent=t;$("toasts").appendChild(el);setTimeout(()=>el.remove(),2200);}
 function st(n){const P=G.P;P.st=cl(P.st+n,0,100);R.lastSt=P.st;}
 function pay(n){G.P.pay+=n;}
@@ -122,7 +124,7 @@ function goalVal(k){const c=R.cnt,s=R.s,P=G.P;{const gv=roleOf()&&roleOf().goalV
 function goalsDone(){const g=roleOf().goals;return g.filter(([k,,n])=>goalVal(k)>=n).length/g.length;}
 function renderUI(){const ro=roleOf(),P=G.P,s=R.s;
   $("rpgRole").textContent=ro.icon+" "+(X("rankName")||ro.name)+(R.role==="prof"&&R.dept?", "+R.dept:R.role==="student"&&P.major?", "+P.major:"");
-  $("rpgLv").textContent=`Lv ${R.lv}, ${R.xp}/${need()} XP`;$("rpgXp").style.width=Math.min(100,100*R.xp/need())+"%";
+  $("rpgLv").textContent=R.lv>=LVCAP?`Lv ${R.lv} 최고`:`Lv ${R.lv}, ${R.xp}/${need()} XP`;$("rpgXp").style.width=(R.lv>=LVCAP?100:Math.min(100,100*R.xp/need()))+"%";
   const rows=[];
   if(R.role==="grad")rows.push(["멘탈",Math.round(s.mental)],["논문",Math.floor(s.paper)+"%"],["학회 마감","일 23:59"],["실험",R.cnt.exp+"회"]);
   if(R.role==="prof")rows.push(["강의평가",s.evalN?s.eval.toFixed(2):"-"],["제안서",Math.floor(s.prop)+"%"],["연구비",(s.fund||0).toLocaleString()+"만"],["논문",Math.floor(s.paper)+"%"]);
@@ -227,6 +229,9 @@ const confirmSafe=()=>true;
 /* ───────── 레벨업 ───────── */
 function levelUp(lv){const pool=Object.keys(PERKS).filter(k=>!R.perks.has(k)&&(!PERKS[k].role||PERKS[k].role===R.role));
   const opts=[];while(opts.length<3&&pool.length){const i=Math.floor(rr()*pool.length);opts.push(pool.splice(i,1)[0]);}
+  if(!opts.length){/* 특성을 다 모았을 때 빈 카드가 뜨던 문제: 안내와 닫기 버튼 */
+    G.cardOpen("레벨 업! Lv "+lv,"특성을 모두 모았어요",`<p>고를 특성이 더 없어요. Lv 15부터는 역할 카드의 🏔️ 고학년 수첩에서 전문화를, Lv 20부터는 명성과 고레벨 도전을 이어 가세요.</p>`);
+    G.act("계속",G.closeCard,true);st(20);X("levelUp",lv);G.badge("lv"+lv,"레벨 "+lv);return;}
   G.cardOpen("레벨 업! Lv "+lv,"특성 하나를 고르세요",`<div class="perks" id="perkGrid"></div>`);
   for(const k of opts){const b=document.createElement("button");b.type="button";b.innerHTML=`<b>${E(PERKS[k].n)}</b><br><small>${E(PERKS[k].d)}</small>`;
     b.onclick=()=>{R.perks.add(k);G.toast("특성: "+PERKS[k].n);G.closeCard();renderUI();};$("perkGrid").appendChild(b);}
@@ -489,7 +494,7 @@ function addRole(id,def){if(!/^[a-z]+$/.test(id)||!def||!def.name)throw new Erro
   return ROLES[id];}
 window.RPGRoles={register:addRole,get:id=>ROLES[id]||null,list:()=>Object.keys(ROLES),visible:roleVisible};
 // 테스트, 디버그용
-RPG._={addRole,roleVisible,R,intro,rolePicker,goalsDone,goalVal,need,st,pay,stat,mental,has,renderUI,roleOf,ROLES,PERKS,EVENTS,good,startRole,runEvent,EVENTS,deskSession,mkApplicant,rulesToday,addTicket,lecture,levelUp,get HIKE(){return HIKE},weekEnd,xp};
+RPG._={LVCAP,addRole,roleVisible,R,intro,rolePicker,goalsDone,goalVal,need,st,pay,stat,mental,has,renderUI,roleOf,ROLES,PERKS,EVENTS,good,startRole,runEvent,EVENTS,deskSession,mkApplicant,rulesToday,addTicket,lecture,levelUp,get HIKE(){return HIKE},weekEnd,xp};
 RPG.todo=(todo,h)=>{if(!R.started)return;{const xt=X("todo",todo,h);if(Array.isArray(xt))return xt;}if(R.role==="student"||R.role==="grad")return;
   return todo.map(li=>{if(li.includes("점심 먹기 (11:30")&&TODO_TXT.lunch[R.role]){const done=/class="done"/.test(li);return `<li class="${done?"done":""}">${E(TODO_TXT.lunch[R.role])}</li>`;}
     if(li.includes("관악사(9xx동)"))return `<li>${E(TODO_TXT.night[R.role]||"근무지에서 퇴근하기")}</li>`;return li;});};

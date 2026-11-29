@@ -77,3 +77,4 @@
 - [gwanak-b500](gwanak-b500.md) — 자연대 500동 단지 절차 모델 b500.js: 묶음 판정, 배치 해석(추정), 풋살장, 그리기 호출 6, 남은 확인
 - [gwanak-grow](gwanak-grow.md) — 성장 심화 rpg-grow.js(window.Grow): 행동 솜씨 5가지, 잠과 컨디션, 인연 약속과 ♥5 혜택, 금요일 시험(학점), 7일 회고와 다짐, 사건 카드 솜씨 선택지
 - [gwanak-snupi](gwanak-snupi.md) — 5층 PI 랩(snupi.js): **밤샘과 교수 재촉 농담 금지(사용자 결정 2026-11-29)**, 저녁이면 퇴근하고 밤에는 로봇만 남는 설정, 로봇 NPC 파이, 타우, 휴머노이드, 탁구
+- [gwanak-peak](gwanak-peak.md) — 고레벨 rpg-peak.js(window.Peak): 곡선 진단과 조정(상한 Lv 40), 전문화 Lv 15, 명성 Lv 20, 주간 도전, 연쇄 보스, 숨은 탐험 기록, 탈것 도장, 명예의 벽, 새 학기

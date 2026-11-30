@@ -97,3 +97,4 @@
 - [gwanak-special-npcs](gwanak-special-npcs.md) — 특수 인물 special-npcs.js/json: 정해진 때에만 나오는 별난 사람들, 친밀도 4단계, 상황 한마디, 부탁 종류(visit, pick, bet, react, ride, story), 수첩, 인물 추가법
 - [gwanak-roe](gwanak-roe.md) — 관악산 노루(critters.js), 1981년 면접 실화 전설과 노루 점핑 코스, 타임 어택, 노루 jumping 선배 NPC(roe-jump.js), 노루 요정, 노루 꾸미기
 - [gwanak-loadsize](gwanak-loadsize.md) — 첫 화면 내려받기 크기: tools/loadsize.js 예산 검사, 영어 사전은 English 고른 사람만, legends 팩, 놀이 모듈(idle-mods.js) 쉬는 틈 로드
+- [gwanak-lecture-links](gwanak-lecture-links.md) — 수업 📚 더 알아보기 외부 학습 링크 lecture-links.json(45과목 216개, 카드 229개), 고르는 기준, 막힌 출처, 가끔 `node tools/checklinks.js`로 다시 확인

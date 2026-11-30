@@ -25,10 +25,15 @@ const flow=await p.evaluate(async()=>{const g=__g,bd=g.B.find(b=>b.dong==="25")|
   step();log.push(document.getElementById('cwho').textContent);
   return {log,seen:LectureFun.learned(),html:document.getElementById('cbody').innerText.slice(0,200)};});
 ok('수업 흐름: 시작, 개념, 질문, 집중, 문제, 정리',flow.seen===1&&/수업 정리/.test(flow.log[flow.log.length-1])&&flow.log[2]===true,flow);
+await p.waitForSelector('#lf-mo1 a.lf-a',{timeout:8000}).catch(()=>{});
+const lk=await p.evaluate(()=>{const a=[...document.querySelectorAll('#lf-mo1 a.lf-a')];return {n:a.length,ok:a.every(x=>x.target==='_blank'&&x.rel==='noopener noreferrer'&&/^https:/.test(x.href)),t:a.map(x=>x.innerText.replace(/\s+/g,' ')).join(' / ')};});
+ok('정리 카드 📚 더 알아보기 링크(새 탭, noopener)',lk.n>=1&&lk.ok,lk);
 await p.screenshot({path:OUT+'/수업정리_폰.png'});
 // 노트, 찾기
 const nb=await p.evaluate(()=>{LectureFun.notebook();const n=document.querySelectorAll('#lf-list .lf-it').length;LectureFun.notebook(null,"극한");const m=document.querySelectorAll('#lf-list .lf-it').length;LectureFun.notebook("calc");return {n,m,t:document.getElementById('cbody').innerText.slice(0,120)};});
 ok('배운 것 노트: 45과목, 찾기, 과목 보기',nb.n===45&&nb.m>=1&&/1강/.test(nb.t),nb);
+await p.waitForSelector('#lf-mo2 a.lf-a',{timeout:8000}).catch(()=>{});
+ok('노트 과목 보기 📚 더 알아보기',await p.evaluate(()=>document.querySelectorAll('#lf-mo2 a.lf-a').length>=3));
 await p.screenshot({path:OUT+'/노트_폰.png'});
 // 개념 4개 채우고 쪽지시험 → 시험 점수 칸
 const qz=await p.evaluate(async()=>{const D=LectureFun.D;for(const id of ["linalg1","econ1","psych1","bio1"])LectureFun.S.seen[id]={d:0,ok:0,s:1,r:0};

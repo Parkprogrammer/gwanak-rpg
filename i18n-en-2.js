@@ -8289,3 +8289,11 @@ I18N.add({
 "전해지는 답은 'Kwanak mountain 노루 jumping'. 면접으로 떨어진 사람은 없었다고 한다.":"The answer passed down is 'Kwanak mountain 노루 jumping.' Nobody is said to have failed because of the interview.",
 "그 시절 서울대 입시 면접에서는 '관악산에 노루가 뛰논다'를 영어로 말해 보라는 질문에 'Kwanak mountain 노루 jumping' 같은 답이 나왔다고 전해진다(서울신문 2019년 5월 20일 칼럼, 경향신문 1981년 1월 29일자 인용). 노루 요정은 그 문장에서 태어났다고 우긴다. 틀린 영어라는 말을 들으면 귀를 접고, 뜻은 다 통했다는 말을 들으면 껑충 뛰며 'you need no energy!' 하고 기운을 나눠 준다. 계곡길 입구의 직역 시인과는 오래된 친구다. 흰 노루가 나오는 날엔 유난히 신이 나 있다.":"In SNU entrance interviews of that era, when asked to say 'Roe deer frolic on Gwanaksan' in English, answers like 'Kwanak mountain 노루 jumping' are said to have come up (Seoul Shinmun column, May 20, 2019, citing Kyunghyang Shinmun, Jan 29, 1981). The Roe Deer Fairy insists it was born from that sentence. Call it wrong English and it folds its ears; say the meaning came through and it leaps, shouting 'you need no energy!' and sharing its energy. It's an old friend of the Literal Poet at the valley trailhead. On days when a white roe deer appears, it's especially giddy.",
 });
+// 녹음 배경 음악 (audio.js, ui.js 설정 창)
+I18N.add({
+"음악 종류":"Music type",
+"녹음 음악":"Recorded music",
+"즉석 음악":"Generated music",
+"음악 출처":"Music credits",
+"녹음 음악은 무료로 공개된(CC0) 곡을 틀고, 즉석 음악은 브라우저에서 바로 작곡하고 합성합니다. 시간대와 장소(도서관, 버들골, 자하연, 단과대학), 비, 축제, 레이싱, 부수기에 따라 곡이 천천히 바뀌고, 공동 보스 근처에서는 전투 음악으로 넘어갑니다. 건물에 들어가면 바깥 소리가 먹먹해집니다.":"Recorded music plays free public domain (CC0) tracks; generated music is composed and synthesized live in your browser. The music changes gently with the time of day and place (library, Beodeulgol, Jahayeon, each college), rain, festivals, racing and wrecking mode, and switches to battle music near a co-op boss. Outdoor sounds are muffled when you enter a building.",
+});

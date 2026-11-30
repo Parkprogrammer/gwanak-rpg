@@ -1,5 +1,6 @@
 /* 관악 오픈월드 사운드 (audio.js)
-   모든 소리는 Web Audio로 즉석 합성합니다. 외부 음원 파일이 없어 저작권 문제도 없습니다.
+   효과음과 환경음은 Web Audio로 즉석 합성합니다. 배경 음악은 기본이 '녹음 음악'(audio/bgm 의 CC0 곡, 출처 audio/bgm/SOURCES.md)이고,
+   설정에서 '즉석 음악'(아래 합성 엔진)으로 바꿀 수 있습니다. 곡 파일을 못 받으면 그 분위기는 즉석 음악으로 넘어갑니다.
    게임 본체(index.html)는 건드리지 않고 window.__g 상태를 매 프레임 읽어서 반응합니다.
    - 버스: master → (music, sfx, amb) 각각 볼륨
    - 음악: 장소와 시간대에 맞춰 즉석으로 짓는 '로파이 캠퍼스' 음악(외부 음원, 기존 곡 선율 없음). 분위기 11가지:
@@ -15,7 +16,8 @@
    외부에서 쓰는 API: window.__audio = {S, set(key,value), play(name), smash(w), unlock(), mood, song, next(), moodName(m), renderMood(m,sec), net} */
 (()=>{
 const LS="gwanak.audio.v1";
-const S=Object.assign({master:0.8,music:0.45,sfx:0.8,amb:0.7,mute:false,chatSnd:true,college:true},(()=>{try{return JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){return {}}})());
+// 음악 기본 볼륨은 처음 온 사람에게 너무 크지 않게 0.27(예전 0.45). 저장된 값이 있으면 그대로 쓴다
+const S=Object.assign({master:0.8,music:0.27,engine:"rec",sfx:0.8,amb:0.7,mute:false,chatSnd:true,college:true},(()=>{try{return JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){return {}}})());
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
 let ctx=null,out,bus={},noiseBuf,muffle,lastT=0;
 const R=Math.random,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -30,12 +32,12 @@ function init(){
   for(const k of ["music","sfx","amb"]){bus[k]=ctx.createGain();bus[k].connect(k==="amb"?muffle:out);}// 음악은 배경 음악이라 건물 안에서도 먹먹하게 만들지 않는다(살짝만 어둡게)
   // 2초 분량 흰 소음과 분홍 소음
   const n=ctx.sampleRate*2;noiseBuf=ctx.createBuffer(1,n,ctx.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=R()*2-1;
-  applyVol();startAmbient();startMusic();requestAnimationFrame(tick);
+  applyVol();startAmbient();startMusic();recInit();requestAnimationFrame(tick);
 }
 function applyVol(){if(!ctx)return;const t=ctx.currentTime;out.gain.setTargetAtTime(S.mute?0:S.master,t,0.05);for(const k in bus)bus[k].gain.setTargetAtTime(S[k],t,0.05);}
-function unlock(){init();if(ctx&&ctx.state!=="running")ctx.resume().catch(()=>{});}
+function unlock(){init();if(ctx&&ctx.state!=="running")ctx.resume().catch(()=>{});recUnlock();}
 addEventListener("pointerdown",unlock,{capture:true});addEventListener("keydown",unlock,{capture:true});
-document.addEventListener("visibilitychange",()=>{if(!ctx)return;if(document.hidden)ctx.suspend();else ctx.resume();});
+document.addEventListener("visibilitychange",()=>{if(!ctx)return;if(document.hidden){ctx.suspend();recTick();}else ctx.resume();});// 녹음 음악 덱도 숨으면 멈추고 돌아오면 이어서(recTick)
 
 /* ───── 기본 소리 재료 ───── */
 function env(g,t,a,peak,dec,sus=0.0001){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(peak,0.0002),t+a);g.gain.exponentialRampToValueAtTime(sus,t+a+dec);}
@@ -478,12 +480,80 @@ function run(p,until){const M=MOODS[p.mood];if(!M)return;const boss=p.mood==="bo
     p.stepN++;}}
 // 분위기 바꾸기: 옛 재생기는 줄이고 새 재생기를 키운다. 보스 2.2초, 부수기 0.7초, 레이싱 1.5초, 그 밖에는 3초
 function fadeOut(p,t,f){p.dying=t+f;for(const x of [p.g,p.gd])if(x){x.gain.cancelScheduledValues(t);x.gain.setValueAtTime(Math.max(0.0001,x.gain.value),t);x.gain.linearRampToValueAtTime(0.0001,t+f);}}
+// 첫 곡은 5초 동안 천천히 키운다. 녹음 음악의 분위기 전환은 2~3초 크로스페이드
 function setMood(m,force){if((!force&&m===mood)||!(MOODS2[m]||MOODS[m]))return;const old=mood;mood=m;if(!ctx||!MC)return;
-  const f=old==null?1.5:(FADE[m]||FADE[old]||3),t=ctx.currentTime;
+  const first=!recCur&&!players.some(p=>!p.dying),f=old==null||first?5:(FADE[m]||FADE[old]||3),t=ctx.currentTime;
   for(const p of players)if(!p.dying)fadeOut(p,t,f);
+  const rk=recFor(m);if(rk){recStart(rk,first?5:clamp(f,2,3),force);return;}
+  recStop(Math.min(f,3));
   while(players.length>3){const p=players.shift();try{p.g.disconnect();if(p.gd)p.gd.disconnect();}catch(_){}}
   players.push(mkPlayer(m,f));}// 새 분위기는 박자 처음부터
 function nextSong(){if(!ctx||!mood)return;hold=performance.now()+60000;setMood(mood,true);}
+/* ───── 녹음 음악(기본): audio/bgm 의 CC0 곡 (출처 audio/bgm/SOURCES.md) ─────
+   분위기(mood) → 곡 목록(RLIST, 단과대 분위기는 RMAP으로 비슷한 목록에) → 곡(BGM). 목록 안에서 섞어 차례로 틀고,
+   곡이 끝나기 2.5초 전에 다음 곡으로 크로스페이드한다. 분위기가 바뀌어도 같은 목록이면 지금 곡을 계속 튼다.
+   HTMLAudioElement 두 개(덱)를 번갈아 쓰고 MediaElementSource로 music 버스에 이어 볼륨, 음소거, 건물 안 먹먹함을 따른다.
+   지금 곡만 받는다(preload none, 다음 곡은 넘어갈 때 받음). 탭이 숨거나 음소거, 음악 볼륨 0이면 멈춘다.
+   .ogg(Opus)를 못 틀면 .mp3, 그것도 못 받으면 그 곡을 빼고, 목록이 다 막히거나 네 번 넘게 실패하면 즉석 음악으로 넘어간다.
+   설정 S.engine: "rec"(녹음 음악, 기본) / "gen"(즉석 음악) */
+const BGM_DIR="audio/bgm/";
+const BGM={
+  "chill-lofi":{t:"Chill lofi inspired",a:"omfgdude, loop edit qubodup",u:"https://opengameart.org/content/chill-lofi-inspired-loop-edit"},
+  "happy-lofi-day":{t:"happy lofi day",a:"Tarush Singhal",u:"https://opengameart.org/content/happy-lofi-day"},
+  "etirwer":{t:"Etirwer",a:"Kistol",u:"https://opengameart.org/content/etirwer"},
+  "balance":{t:"Balance",a:"Loyalty Freak Music",u:"https://opengameart.org/content/balance-0"},
+  "vaporware":{t:"Calm Piano 1 (Vaporware)",a:"cynicmusic",u:"https://opengameart.org/content/calm-piano-1-vaporware"},
+  "meadow-thoughts":{t:"Meadow Thoughts",a:"Écrivain",u:"https://opengameart.org/content/meadow-thoughts"},
+  "another-august":{t:"Another August",a:"cynicmusic",u:"https://opengameart.org/content/another-august"},
+  "november-snow":{t:"November Snow",a:"cynicmusic",u:"https://opengameart.org/content/november-snow"},
+  "school-day-rain":{t:"School day (Rain)",a:"KiluaBoy",u:"https://opengameart.org/content/school-day-rain-sun-loop"},
+  "loop-town":{t:"Loop Town",a:"Fupi",u:"https://opengameart.org/content/loop-town"},
+  "tower-defense":{t:"Tower Defense Theme",a:"DST",u:"https://opengameart.org/content/tower-defense-theme"},
+  "sparkling-cosmic-dust":{t:"Sparkling Cosmic Dust",a:"Zane Little Music",u:"https://opengameart.org/content/sparkling-cosmic-dust"},
+  "battle-theme-a":{t:"Battle Theme A",a:"cynicmusic",u:"https://opengameart.org/content/battle-theme-a"},
+  "awake":{t:"Awake! (Megawall-10)",a:"cynicmusic",u:"https://opengameart.org/content/awake-megawall-10"}};
+const RLIST={campus:["chill-lofi","happy-lofi-day"],commute:["etirwer","balance"],study:["vaporware","chill-lofi"],park:["meadow-thoughts","etirwer"],
+  dusk:["another-august","balance"],night:["november-snow","another-august"],rain:["school-day-rain","vaporware"],fest:["loop-town","happy-lofi-day"],
+  eng:["tower-defense","chill-lofi"],arts:["sparkling-cosmic-dust","meadow-thoughts"],boss:["battle-theme-a"],race:["awake"],smash:["awake","battle-theme-a"]};
+const RMAP={c_hum:"study",c_soc:"campus",c_sci:"arts",c_eng:"eng",c_agri:"park",c_fine:"arts",c_music:"park",c_edu:"campus",c_biz:"campus",c_law:"study",c_vet:"commute",c_pharm:"study",c_he:"campus",c_lib:"campus"};
+let EXT=(()=>{try{return document.createElement("audio").canPlayType('audio/ogg; codecs="opus"')?"ogg":"mp3";}catch(_){return "mp3";}})();
+let recOut=null,recLp=null,decks=[],dk=0,recCur=null,recList=null,recFails=0,recHist={},recPrimed=false;
+const recKey=m=>RLIST[m]?m:RMAP[m]||null;
+function recFor(m){if(S.engine==="gen"||!recOut||recFails>4)return null;const k=recKey(m);return k&&RLIST[k].some(id=>!BGM[id].bad)?k:null;}
+function silentUrl(){const n=2205,dv=new DataView(new ArrayBuffer(44+n*2)),ws=(o,x)=>{for(let i=0;i<x.length;i++)dv.setUint8(o+i,x.charCodeAt(i));};
+  ws(0,"RIFF");dv.setUint32(4,36+n*2,true);ws(8,"WAVEfmt ");dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,22050,true);dv.setUint32(28,44100,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);ws(36,"data");dv.setUint32(40,n*2,true);
+  try{return URL.createObjectURL(new Blob([dv.buffer],{type:"audio/wav"}));}catch(_){return null;}}
+function mkDeck(){const a=new Audio();a.preload="none";a.setAttribute("playsinline","");const d={a,g:ctx.createGain(),on:false,end:false,id:null,ext:EXT,fade:1};
+  d.g.gain.value=0;ctx.createMediaElementSource(a).connect(d.g);d.g.connect(recOut);
+  a.addEventListener("error",()=>{if(d.on&&a.getAttribute("src"))recErr(d);});
+  a.addEventListener("ended",()=>{if(d.on&&d===recCur&&!d.end){d.end=true;recNext(0.4);}});return d;}
+function recInit(){if(recOut||!ctx)return;try{recOut=ctx.createGain();recLp=ctx.createBiquadFilter();recLp.type="lowpass";recLp.frequency.value=18000;recOut.connect(recLp);recLp.connect(bus.music);
+  decks=[mkDeck(),mkDeck()];setInterval(recTick,250);}catch(e){console.warn("bgm rec off",e);recOut=null;decks=[];}}
+// iOS Safari는 사용자 손짓 안에서 한 번 play()한 오디오 요소만 나중에 스스로 틀 수 있다: 첫 손짓에 두 덱을 무음으로 한 번 튼다
+function recUnlock(){if(!recOut)return;if(!recPrimed){recPrimed=true;const u=silentUrl();if(u)for(const d of decks)if(!d.on){d.a.src=u;const p=d.a.play();if(p&&p.then)p.then(()=>{if(!d.on)d.a.pause();}).catch(()=>{});}}
+  for(const d of decks)if(d.on&&d.blocked){d.blocked=false;recPlay(d);}}
+function dFade(d,to,f){const t=ctx.currentTime,g=d.g.gain;g.cancelScheduledValues(t);g.setValueAtTime(Math.max(0.0001,g.value),t);g.linearRampToValueAtTime(Math.max(0.0001,to),t+Math.max(0.05,f));}
+const recCan=()=>!!ctx&&ctx.state==="running"&&!document.hidden&&!S.mute&&S.music>0.001;
+function recPick(k,avoid){const L=RLIST[k].filter(id=>!BGM[id].bad);if(!L.length)return null;const h=recHist[k]||(recHist[k]=[]);
+  let c=L.filter(id=>id!==avoid&&!h.includes(id));if(!c.length){h.length=0;c=L.filter(id=>id!==avoid);}if(!c.length)c=L;const id=c[Math.floor(R()*c.length)];h.push(id);return id;}
+function recPlay(d){if(!recCan())return;const p=d.a.play();
+  if(p&&p.then)p.then(()=>{if(d.on){dFade(d,1,d.fade);d.fade=0.4;}}).catch(e=>{if(!d.on)return;if(e&&e.name==="NotAllowedError")d.blocked=true;else if(!e||e.name!=="AbortError")recErr(d);});
+  else if(d.on){dFade(d,1,d.fade);d.fade=0.4;}}
+function recGo(id,f){const old=decks[dk];if(old&&old.on){old.on=false;dFade(old,0,f);clearTimeout(old.tm);old.tm=setTimeout(()=>{if(!old.on)try{old.a.pause();}catch(_){}},f*1000+250);}
+  dk^=1;const d=decks[dk];clearTimeout(d.tm);d.on=true;d.end=false;d.blocked=false;d.id=id;d.ext=EXT;d.fade=f;d.g.gain.cancelScheduledValues(ctx.currentTime);d.g.gain.setValueAtTime(0.0001,ctx.currentTime);
+  d.a.src=BGM_DIR+id+"."+d.ext;recCur=d;recPlay(d);showNow();}
+function recStart(k,f,force){if(!force&&k===recList&&recCur&&recCur.on)return;recList=k;const id=recPick(k,recCur&&recCur.on?recCur.id:null);if(id)recGo(id,f);}
+function recNext(f){if(!recList)return;const k=recFor(mood)||recList;recList=k;const id=recPick(k,recCur&&recCur.id);if(id)recGo(id,f);}
+function recStop(f){for(const d of decks)if(d.on){d.on=false;dFade(d,0,f);clearTimeout(d.tm);d.tm=setTimeout(()=>{if(!d.on)try{d.a.pause();}catch(_){}},f*1000+250);}recCur=null;recList=null;}
+function recErr(d){if(d.ext==="ogg"){EXT=d.ext="mp3";d.a.src=BGM_DIR+d.id+".mp3";recPlay(d);return;}
+  recFails++;BGM[d.id].bad=true;console.warn("bgm load failed",d.id);d.on=false;if(d!==recCur)return;recCur=null;
+  if(recFor(mood))recStart(recFor(mood),1,true);else{recList=null;setMood(mood,true);}}// 다른 곡, 그것도 없으면 즉석 음악
+function recTick(){if(!recOut)return;const can=recCan();
+  for(const d of decks){if(!d.on)continue;const a=d.a;if(!can){if(!a.paused)a.pause();continue;}
+    if(a.paused&&!d.blocked&&!d.end)recPlay(d);
+    if(d===recCur&&!d.end&&isFinite(a.duration)&&a.duration>5&&a.currentTime>a.duration-2.6){d.end=true;recNext(2.5);}}}
+const recNow=()=>recCur&&recCur.on?Object.assign({id:recCur.id},BGM[recCur.id]):null;
+
 // 미리듣기, 점검용: 분위기 하나를 OfflineAudioContext로 sec초 렌더해 {rms, peak, buffer}를 돌려준다
 async function renderMood(m,sec,seed,solo,bar0){SOLO=solo||null;const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!AC)return null;const rate=44100,off=new AC(2,Math.floor(sec*rate),rate);
   const keep={ctx,MC,musicGain,voices,noiseBuf};ctx=off;voices=[];
@@ -541,8 +611,9 @@ function decide(m){const now=performance.now();if(m===mood){want=null;return;}
   if(m!==want){want=m;wantAt=now;return;}
   if(now-wantAt>=4000&&now>=hold){setMood(m);want=null;hold=now+25000;}}
 // 설정 창의 '지금 음악'과 '다음 곡'(ui.js가 #ui-musNow, #ui-musNext를 그린다)
-function showNow(){const el=document.getElementById("ui-musNow");if(el&&mood){const tx=moodName(mood);if(el.textContent!==tx)el.textContent=tx;}
-  const nb=document.getElementById("ui-musNext");if(nb)nb.disabled=!mood||!MOODS2[mood];}
+// 녹음 음악이면 '분위기: 곡 제목 (작곡가)'. 단과대 분위기 이름의 악기 설명(즉석 음악용)은 떼고 단과대 이름만
+function showNow(){const el=document.getElementById("ui-musNow");if(el&&mood){const r=recNow();let tx=moodName(mood);if(r)tx=tx.split(":")[0]+": "+r.t+" ("+r.a+")";if(el.textContent!==tx){el.textContent=tx;el.title=tx;}}
+  const nb=document.getElementById("ui-musNext");if(nb)nb.disabled=!mood||!(MOODS2[mood]||recNow());}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#ui-musNext");if(!b)return;unlock();nextSong();setTimeout(showNow,50);});
 
 /* ───── 게임 상태 읽기 ───── */
@@ -563,7 +634,7 @@ function tick(now){requestAnimationFrame(tick);const g=window.__g;if(!ctx||!g||!
   netT-=dt;if(netT<=0){netT=0.5;watchNet(g);}
   moodT-=dt;if(moodT<=0){moodT=1;decide(pickMood(g,h));showNow();}
   // 건물 안이면 바깥 소리를 먹먹하게
-  const inside=!!P.inside;muffle.frequency.setTargetAtTime(inside?700:18000,t,0.2);lpMusic.frequency.setTargetAtTime(inside?7000:16000,t,0.3);
+  const inside=!!P.inside;muffle.frequency.setTargetAtTime(inside?700:18000,t,0.2);lpMusic.frequency.setTargetAtTime(inside?7000:16000,t,0.3);if(recLp)recLp.frequency.setTargetAtTime(inside?7000:18000,t,0.3);
   if(inside!==prev.inside){if(prev.inside!==undefined)play("door");prev.inside=inside;}
   if(!!(g.SM&&g.SM.on)!==prev.smash){prev.smash=!!(g.SM&&g.SM.on);if(prev.smash)play("smashMode");}
   // 바람: 높을수록, 카메라가 멀수록
@@ -589,6 +660,7 @@ function tick(now){requestAnimationFrame(tick);const g=window.__g;if(!ctx||!g||!
 function surface(g,P){if(!g.hAt)return "road";const s=Math.abs(g.hAt(P.x+1,P.z)-g.hAt(P.x-1,P.z))+Math.abs(g.hAt(P.x,P.z+1)-g.hAt(P.x,P.z-1));if(s>0.9)return "stairs";
   const w=document.getElementById("where");if(w&&/버들골|잔디|숲/.test(w.textContent))return "grass";return "road";}
 
-window.__audio={S,cnt,set(k,v){S[k]=v;save();applyVol();},play,smash,unlock,next:nextSong,renderMood,moods:Object.keys(MOODS2).concat(["smash","boss"]),moodName,_M:MOODS2,collegeOf,_pick:(g,h)=>pickMood(g,h),
+window.__audio={S,cnt,set(k,v){S[k]=v;save();applyVol();if(k==="engine"&&mood)setMood(mood,true);recTick();},
+  tracks:Object.keys(BGM).map(id=>Object.assign({id,file:BGM_DIR+id},BGM[id])),get track(){return recNow();},get engine(){return recCur&&recCur.on?"rec":"gen";},_rec:{RLIST,RMAP,recFor:m=>recFor(m),get ext(){return EXT},get decks(){return decks.map(d=>({id:d.id,on:d.on,src:d.a.currentSrc,paused:d.a.paused,t:d.a.currentTime,g:d.g.gain.value}))}},play,smash,unlock,next:nextSong,renderMood,moods:Object.keys(MOODS2).concat(["smash","boss"]),moodName,_M:MOODS2,collegeOf,_pick:(g,h)=>pickMood(g,h),
   get ctx(){return ctx},get mood(){return mood},get song(){const p=players[players.length-1];return p&&p.song?{mood:p.mood,no:p.song.no,key:p.song.key,bpm:p.song.bpm,section:(p.song.bars[Math.floor(p.step/p.song.spb)]||{}).n}:null},get voices(){return voices.length},get net(){return {bossId,bossNear,bossHot,meetKey,players:players.length}}};
 })();

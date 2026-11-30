@@ -8,6 +8,7 @@
      cache       캐시 먼저: ?v= 가 붙은 파일(그 버전에선 안 바뀜). shell-<BUILD> 캐시
      swr         캐시를 바로 주고 뒤에서 새로 받아 둠: campus.json 같은 큰 JSON, 텍스처, 모델, 사진, 아이콘. rt 캐시(버전과 상관없이 유지)
      font        Google Fonts(css, 글꼴 파일)도 swr, fonts 캐시
+     audio/bgm/ 배경 음악 파일은 pass(미리 받기 없음, 워커 캐시 없음, 브라우저 HTTP 캐시만)
    개발 중(BUILD가 "dev", 로컬 서버)에는 글꼴 말고 모두 net: 고친 파일이 바로 보이게. */
 "use strict";
 const BUILD = "dev";
@@ -26,6 +27,8 @@ function route(url, req) {
   if (url.origin !== SCOPE.origin) return /^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname) ? "font" : "pass";
   if (!url.pathname.startsWith(SCOPE.pathname)) return "pass";
   if (url.pathname.endsWith("/sw.js")) return "pass";
+  // 배경 음악(audio/bgm, 곡당 0.5~1MB): 미리 받지도 캐시에 넣지도 않는다. 오디오 요소는 Range 요청(206)을 쓰므로 브라우저에 그대로 맡긴다
+  if (url.pathname.startsWith(SCOPE.pathname + "audio/bgm/")) return "pass";
   if (req.mode === "navigate" || /\.html?$/.test(url.pathname) || url.pathname === SCOPE.pathname) return "net";
   if (DEV) return "net";
   if (url.searchParams.has("v")) return "cache";

@@ -12,8 +12,9 @@ await step('버들골',()=>{const g=__g,c=g.BUDLE.p.reduce((a,q)=>[a[0]+q[0]/g.B
 await step('공대 301동 근처',()=>{const g=__g,b=g.NAMED.find(b=>b.dong==='301');g.P.x=b.c[0]+30;g.P.z=b.c[1];},'eng');
 await step('비',()=>{dispatchEvent(new CustomEvent('gwanak:weather',{detail:{rain:true}}));const g=__g;g.P.x=g.GATE[0];g.P.z=g.GATE[1];},'rain');
 await step('도서관 안',()=>{dispatchEvent(new CustomEvent('gwanak:weather',{detail:{rain:false}}));const g=__g;g.P.inside=g.LIB;},'study');
-await step('다음 곡',()=>{window.__s0=__audio.song.no;__audio.next();},'study',3000);
-console.log(await p.evaluate(()=>__audio.song.no!==window.__s0?'OK  다음 곡 '+__audio.song.no:'BAD 다음 곡'));
+// 녹음 음악(기본)이면 곡 id, 즉석 음악이면 곡 번호가 바뀌어야 한다
+await step('다음 곡',()=>{window.__cur=()=>__audio.track?__audio.track.id:__audio.song&&__audio.song.no;window.__s0=__cur();__audio.next();},'study',3500);
+console.log(await p.evaluate(()=>__cur()!==window.__s0?'OK  다음 곡 '+__cur():'BAD 다음 곡'));
 await step('부수기',()=>{__g.P.inside=null;__g.SM.on=true;},'smash',3000);
 await p.evaluate(()=>{__g.SM.on=false;});
 console.log(errs.length?'ERRORS '+errs.slice(0,6).join(' | '):'no errors');await b.close();})();

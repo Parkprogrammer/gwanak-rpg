@@ -61,8 +61,9 @@ metadata:
 - 측정: tests/mobcover.js(PREFIX=이름, 세로, 카드, 가로 스크린샷 + 가림 비율 + 32px 미만 단추 + 조절기 시험). 2026-11-30 가림 비율 세로 35.9%(토스트 빼면 34.7) → 27.7%, 가로 42.3% → 28.0%.
 
 ## 녹음 배경 음악 (2026-11-30, 사용자: "음악 별로라는데, 라이센스 없는 좋은걸로", "무료 음원 사이트에서 받아", "첫 음악 볼륨은 조금 작게")
-- 기본 음악은 audio/bgm 의 OpenGameArt CC0 곡 14곡(출처 audio/bgm/SOURCES.md). 받아 쓸 때 규칙: 곡 페이지 License 칸이 CC0인 것만, 보컬 없고 리믹스나 커버 아님.
+- 기본 음악은 audio/bgm 의 OpenGameArt CC0 곡 10곡(처음 14곡에서 거슬릴 수 있는 4곡 뺌)(출처 audio/bgm/SOURCES.md). 받아 쓸 때 규칙: 곡 페이지 License 칸이 CC0인 것만, 보컬 없고 리믹스나 커버 아님.
 - audio.js `BGM`(곡), `RLIST`(분위기별 목록), `RMAP`(단과대 분위기 → 목록). 같은 목록이면 분위기가 바뀌어도 곡을 이어 튼다. 덱 두 개(HTMLAudioElement + MediaElementSource)로 2~3초 크로스페이드, 첫 곡은 5초 페이드 인.
 - .ogg(Opus 48k)를 canPlayType으로 고르고 못 틀면 .mp3(64k). 곡을 못 받으면 그 곡을 빼고, 목록이 막히면 즉석 음악으로.
 - 설정 '음악 종류' S.engine: rec(기본) / gen(즉석 음악). 음악 기본 볼륨 0.27(저장값 있으면 그대로).
 - sw.js는 audio/bgm/ 을 pass(미리 받기, 워커 캐시 없음. 오디오 Range 요청 때문). 점검 tests/bgmrectest.js.
+- 겹침 방지: 녹음 모드에선 즉석 음악 재생기와 레코드 잡음을 끈다. 덱은 둘뿐이라 크로스페이드 중에도 최대 2개, 끝나면 1개. 자기 음악을 트는 모듈은 __audio.duck(id,on,{level,ms})로 배경 음악을 줄인다(busker.js 연주, 다른 사람 연주 듣기, ensemble.js 합주). 저장 볼륨은 안 바꾼다. tests/bgmrectest.js가 재생 요소 수와 덕킹을 본다.

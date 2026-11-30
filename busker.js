@@ -151,7 +151,8 @@ function backing(o){const c=ac();if(!c||!o.dest)return {stop(){}};const spb=60/o
     if(nb>=o.beats&&(!o.mel||mi>=o.mel.notes.length))stop();};
   const iv=setInterval(tick,100);let dead=false;const stop=()=>{if(dead)return;dead=true;clearInterval(iv);};tick();return {stop,get dead(){return dead;}};}
 /* 공연 중 배경 음악 줄이기(끝나면 되돌림, 중간에 꺼져도 다음 실행에 되돌림) */
-function duck(on){T(()=>{const A=__audio,s=S();if(on){if(s.duck==null){s.duck=A.S.music;ST.save();A.set("music",Math.round(A.S.music*0.25*100)/100);}}
+// 배경 음악 줄이기: audio.js의 덕킹(__audio.duck)을 쓰고, 예전 방식(음악 볼륨을 바꿔 저장)으로 남은 값이 있으면 되돌린다
+function duck(on){T(()=>{const A=__audio,s=S();if(A.duck){A.duck("busker",on);if(!on&&s.duck!=null){A.set("music",s.duck);s.duck=null;ST.save();}return;}if(on){if(s.duck==null){s.duck=A.S.music;ST.save();A.set("music",Math.round(A.S.music*0.25*100)/100);}}
   else if(s.duck!=null){A.set("music",s.duck);s.duck=null;ST.save();}});}
 
 /* ───────── 관객 (공연 중에만, 그리기 호출 6개 안팎) ───────── */
@@ -259,15 +260,17 @@ function onNet(m){if(!m||m.t!=="emote"||!m.e)return;const d=dec(m.e);if(!d)retur
     if(d.fx==="h")T(()=>Vitals.heal(Math.round(Vitals.max*0.08),L("{s}님의 발라드","{s}'s ballad",p.name)));
     else if(d.fx==="c"){T(()=>RPG._.st(20));K.toast(L("🙌 {s}님의 떼창에 같이 불렀다. 기력 +20","🙌 You sang along with {s}. +20 stamina",p.name));}
     else K.toast(L("🎤 {s}님의 헤드라이너 무대가 곧 시작돼요!","🎤 {s}'s headline set is about to start!",p.name));return;}
-  const r=REM.get(m.id);if(d.k==="end"){if(r){r.b&&r.b.stop();killBus(r.bus);REM.delete(m.id);}return;}
+  const r=REM.get(m.id);if(d.k==="end"){if(r){r.b&&r.b.stop();killBus(r.bus);REM.delete(m.id);}remDuck();return;}
   if(!S().listen||dist>45||g.P.inside)return;const c=ac();if(!c)return;T(()=>c.resume&&c.resume());
   const amp=vol()*0.7*Math.pow(1-dist/45,1.5);
   if(d.k==="tune"){if(r){r.b&&r.b.stop();killBus(r.bus);}if(REM.size>=2&&!r)return;const tn=gen(d.seed),bb=bus(amp);
-    const b=backing({bpm:tn.bpm,root:tn.root,mode:tn.mode,prog:tn.prog,t0:c.currentTime+0.1,beats:tn.beats,dest:bb,chords:true,mel:tn,inst:d.inst});REM.set(m.id,{b,bus:bb,at:performance.now()});
+    const b=backing({bpm:tn.bpm,root:tn.root,mode:tn.mode,prog:tn.prog,t0:c.currentTime+0.1,beats:tn.beats,dest:bb,chords:true,mel:tn,inst:d.inst});REM.set(m.id,{b,bus:bb,at:performance.now()});remDuck();
     setTimeout(()=>{const x=REM.get(m.id);if(x&&x.b===b){killBus(bb);REM.delete(m.id);}},(tn.beats*60/tn.bpm+3)*1000);}
-  else if(d.k==="jam"){let x=r;if(!x||x.b){if(x){x.b&&x.b.stop();killBus(x.bus);}x={bus:bus(amp),b:null,at:0};REM.set(m.id,x);}x.at=performance.now();x.bus.gain.value=amp;
+  else if(d.k==="jam"){let x=r;if(!x||x.b){if(x){x.b&&x.b.stop();killBus(x.bus);}x={bus:bus(amp),b:null,at:0};REM.set(m.id,x);}x.at=performance.now();x.bus.gain.value=amp;remDuck();
     d.n.forEach((n,i)=>voice(d.inst,60+SC.maj[n],c.currentTime+0.05+i*0.22,0.3,0.18,x.bus));}}
-setInterval(()=>{for(const [id,x] of REM)if(!x.b&&performance.now()-x.at>8000){killBus(x.bus);REM.delete(id);}},4000);
+setInterval(()=>{for(const [id,x] of REM)if(!x.b&&performance.now()-x.at>8000){killBus(x.bus);REM.delete(id);}remDuck();},4000);
+// 근처 다른 사람 연주를 듣는 동안 배경 음악을 줄인다(끝 신호를 놓쳐도 12초 뒤 저절로 풀림)
+function remDuck(){T(()=>__audio.duck&&__audio.duck("busker-remote",REM.size>0,{ms:12000}));}
 /* 말풍선: 부호 대신 '악기 + 음표'로 보이게 */
 function wrapLabel(g){if(!g.makeLabel||g.makeLabel._bk)return;const mk=g.makeLabel;const f=function(text,...a){const d=typeof text==="string"&&text.length<=4?dec(text):null;
   if(d)text=d.k==="fx"?({h:"💗🎶",c:"🙌🎶",f:"🎤✨"}[d.fx]):IE[d.inst]+(d.k==="end"?"👏":d.k==="jam"?"🎵":"🎶");return mk.call(this,text,...a);};f._bk=1;g.makeLabel=f;}

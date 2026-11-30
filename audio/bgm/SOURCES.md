@@ -17,11 +17,9 @@ CC0이라 표기 의무는 없지만, 만든 사람에게 고마움을 전하려
 | meadow-thoughts | Meadow Thoughts | Écrivain | https://opengameart.org/content/meadow-thoughts | CC0 | 2026-11-30 | 앞 140초 |
 | another-august | Another August | cynicmusic | https://opengameart.org/content/another-august | CC0 | 2026-11-30 | 앞 130초 |
 | november-snow | November Snow | cynicmusic | https://opengameart.org/content/november-snow | CC0 | 2026-11-30 | 앞 140초 |
-| school-day-rain | School day / Rain / Sun / Loop (Rain 판) | KiluaBoy | https://opengameart.org/content/school-day-rain-sun-loop | CC0 | 2026-11-30 | 전체 85초(루프) |
-| loop-town | Loop Town | Fupi | https://opengameart.org/content/loop-town | CC0 | 2026-11-30 | 전체 118초 |
-| tower-defense | Tower Defense Theme | DST | https://opengameart.org/content/tower-defense-theme | CC0 | 2026-11-30 | 앞 130초 |
 | sparkling-cosmic-dust | Sparkling Cosmic Dust | Zane Little Music | https://opengameart.org/content/sparkling-cosmic-dust | CC0 | 2026-11-30 | 전체 81초 |
 | battle-theme-a | Battle Theme A | cynicmusic | https://opengameart.org/content/battle-theme-a | CC0 | 2026-11-30 | 전체 95초 |
-| awake | Awake! (Megawall-10) | cynicmusic | https://opengameart.org/content/awake-megawall-10 | CC0 | 2026-11-30 | 전체 57초(루프) |
+
+2026-11-30 같은 날 "듣기 좋은 것들로만" 요청에 따라 처음 넣은 14곡 중 4곡(Tower Defense Theme, Loop Town, School day Rain, Awake! Megawall-10)은 뺐다. 신스가 거슬리거나 루프가 짧거나 음질을 확신할 수 없는 곡이다.
 
 곡과 분위기 연결은 audio.js의 `BGM`, `RLIST`, `RMAP`에 있다. 곡을 더하거나 바꿀 때는 이 표와 audio.js 목록을 함께 고친다.

@@ -63,7 +63,9 @@ function bass(midi,t,dur){tone(midi-24,t,dur,"triangle",0.16);}
 
 /* ── 연주 ── */
 let game=null;
-function stop(){if(game){game.dead=true;if(game.raf)cancelAnimationFrame(game.raf);if(game.off)game.off();}game=null;}
+// 합주 중에는 배경 음악을 줄이고(audio.js 덕킹), 끝나거나 그만두면 되돌린다
+const bgmDuck=on=>{try{window.__audio&&__audio.duck&&__audio.duck("ensemble",on);}catch(_){}};
+function stop(){if(game){game.dead=true;if(game.raf)cancelAnimationFrame(game.raf);if(game.off)game.off();}game=null;bgmDuck(false);}
 function play(id,o){o=o||{};const s=SBY[id],g=K.G();if(!s||!g)return false;if(lv().lv<s.lv){K.toast(L("🎼 합주 레벨 {#}에 열려요","🎼 Unlocks at ensemble level {#}",s.lv));return false;}
   if(!o.anywhere&&!atRoom()){K.toast(L("🎼 음악대학 연습실에서 할 수 있어요","🎼 Play in the College of Music practice rooms"));return false;}
   stop();const notes=chart(id).map(n=>Object.assign({},n,{hit:-1}));const beat=60/s.bpm,end=(s.beats+6)*beat,inst=INST[S().inst]||INST.guitar,sc=SCALE[s.mode];
@@ -73,7 +75,7 @@ function play(id,o){o=o||{};const s=SBY[id],g=K.G();if(!s||!g)return false;if(lv
   const cv=$("cbody").querySelector("#ensC");const x=cv&&cv.getContext&&cv.getContext("2d");
   const c=ac();try{c&&c.resume&&c.resume();}catch(_){}
   const now=()=>c?c.currentTime:performance.now()/1000;const t0=now()+0.6;
-  game={id,notes,stats:{p:0,g:0,m:0,combo:0,max:0,score:0},flash:[0,0,0,0],fb:"",fbT:0,t0,end,inst,o};
+  bgmDuck(true);game={id,notes,stats:{p:0,g:0,m:0,combo:0,max:0,score:0},flash:[0,0,0,0],fb:"",fbT:0,t0,end,inst,o};
   if(c){for(let b=0;b<s.beats+4;b++){const t=t0+b*beat;click(t,b%4===0);if(b>=4&&b%2===0)bass(s.root+[0,0,5,7][Math.floor((b-4)/8)%4],t,beat*1.8);}}
   const hitLane=lane=>{if(!game||game.dead)return;const t=now()-game.t0;game.flash[lane]=6;let best=null,bd=9;
     for(const n of game.notes){if(n.hit>=0||n.lane!==lane)continue;const d=t-n.t;if(Math.abs(d)<bd){bd=Math.abs(d);best=n;}if(n.t-t>0.3)break;}

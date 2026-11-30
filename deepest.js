@@ -356,6 +356,12 @@ function openHub(backBld){
   G.act(L("📉 A100 실시간 학습 관제 (로스를 살려라!)","📉 A100 Live Loss Monitor"),()=>startLossLab(backBld));
   G.act(L("🎮 관악 몬스터 스피드런 AI 챌린지","🎮 Gwanak Monster Speedrun AI Challenge"),()=>startSpeedrun(backBld));
   G.act(L("🚀 Deepest AI Day 운영 이벤트","🚀 Host Deepest AI Day"),()=>startAIDay(backBld));
+  if(isJoined()&&window.ClubSkills&&ClubSkills.cast){
+    G.act(L("⚡ 🧠 A100 풀로드 추론 발동","⚡ 🧠 Cast A100 Full-Load Inference"),()=>{G.closeCard();ClubSkills.cast("deepest");});
+  }
+  if(window.Chuno&&Chuno.openGallery){
+    G.act(L("🖼️ Deepest 명장면 일러스트 보기","🖼️ View Deepest Artworks"),()=>Chuno.openGallery(0,backBld));
+  }
   if(!isJoined()&&window.Clubs&&Clubs.join&&Clubs.C.joined.length<Clubs.MAXJOIN){
     G.act(L("✍️ Deepest 바로 가입하기","✍️ Join Deepest Now"),()=>{if(Clubs.join("deepest"))openHub(backBld);});
   }

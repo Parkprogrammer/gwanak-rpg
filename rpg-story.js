@@ -35,18 +35,18 @@ const STORIES={
  grad:{id:"ghost",name:"새벽 4시의 유령 데이터",title:"버그 사냥꾼",item:"oscillo",xp:180,
   intro:"매일 새벽 4시마다 실험 데이터에 이상한 봉우리가 찍힌다. 선배들은 '공대 유령'이라고 부른다.",
   steps:[
-   {at:()=>window.__rpg.lab,title:"연구실에서 로그 확인",btn:"실험 로그 열어 보기",txt:"봉우리는 정확히 매일 03:58에 시작해 12분 동안 이어진다. 장비 문제일까?"},
+   {at:()=>window.__rpg.lab||(G.LABS&&G.LABS[0])||G.LIB,title:"연구실에서 로그 확인",btn:"실험 로그 열어 보기",txt:"봉우리는 정확히 매일 03:58에 시작해 12분 동안 이어진다. 장비 문제일까?"},
    {at:bld(/^공동기기원/),title:"공동기기원 장비 점검",btn:"장비 담당자에게 묻기",txt:"\"우리 장비는 멀쩡해요. 근데 그 시간에 건물 전체 전압이 살짝 흔들린다는 얘기는 있던데.\""},
    {talk:"grad",title:"다른 연구실 대학원생에게 묻기",txt:"\"우리도 4시에 튀어! 난방이 그 시간에 켜지나? 기상관측소에 기온 기록 있을 거야.\""},
    {at:bld(/^기상관측소$/),title:"기상관측소 기온 기록 보기",btn:"관측 기록 대조",txt:"새벽 4시 무렵 바깥 기온이 가장 낮을 때 건물 난방 순환 펌프가 돈다. 봉우리 모양과 똑같다!"},
-   {at:()=>window.__rpg.lab,title:"연구실에서 보정 코드 넣기",btn:"보정 코드 커밋",txt:"온도 보정을 넣자 봉우리가 사라졌다. 이 발견만으로 논문의 '한계' 절 하나가 '기여'로 바뀌었다. 논문 +20%"}]},
+   {at:()=>window.__rpg.lab||(G.LABS&&G.LABS[0])||G.LIB,title:"연구실에서 보정 코드 넣기",btn:"보정 코드 커밋",txt:"온도 보정을 넣자 봉우리가 사라졌다. 이 발견만으로 논문의 '한계' 절 하나가 '기여'로 바뀌었다. 논문 +20%"}]},
  prof:{id:"talent",name:"숨은 인재",title:"참스승",item:"chalk",xp:170,
   intro:"과제 더미 속에 눈에 띄는 답안이 하나 있다. 이름 칸은 비어 있고, 규장각 자료를 인용한 각주가 달려 있다.",
   steps:[
    {talk:"fresh",title:"새내기에게 답안 주인 수소문",txt:"\"아, 그거 우리 과 조용한 친구일 거예요. 맨날 규장각 열람실에 있어요.\""},
    {at:bld(/^규장각/),title:"규장각 열람실 찾아가기",btn:"열람실 둘러보기",txt:"자리는 비어 있고 메모만 남아 있다. '박물관 전시 해설 봉사, 오후 2시.'"},
    {at:bld(/^박물관$/),title:"박물관에서 만나기",btn:"전시 해설 듣기",txt:"학생의 해설은 강의보다 나았다. 대학원 이야기를 꺼내자 학생은 '집안 사정 때문에...'라며 말끝을 흐린다."},
-   {at:()=>window.__rpg.office,title:"연구실에서 장학금 추천서 쓰기",btn:"추천서 쓰기 (1시간)",txt:"밤늦게까지 쓴 추천서. 다음 주, 학생에게서 '합격했습니다'라는 짧은 메일이 왔다."}]},
+   {at:()=>window.__rpg.office||(G.LECTS&&G.LECTS[0])||G.LIB,title:"연구실에서 장학금 추천서 쓰기",btn:"추천서 쓰기 (1시간)",txt:"밤늦게까지 쓴 추천서. 다음 주, 학생에게서 '합격했습니다'라는 짧은 메일이 왔다."}]},
  staff:{id:"stamp",name:"사라진 개교 기념 직인",title:"전설의 주무관",item:"sealbox",xp:170,
   intro:"개교 기념식 공문에 찍을 기념 직인이 보관함에서 사라졌다. 기념식은 이번 주. 과장님 얼굴이 하얗다.",
   steps:[
@@ -185,7 +185,7 @@ function curStep(){const st=story();return st?st.steps[S.step]:null;}
 function target(step){if(!step||step.talk)return null;try{return step.at();}catch(_){return null;}}
 function syncQuest(){const P=G.P;P.quests=P.quests.filter(q=>!(q.rpg&&q.kind==="story"));const st=story(),sp=curStep();if(!st||!sp)return;
   const t=target(sp);const q={rpg:true,kind:"story",type:"rpg",target:t||{c:[P.x,P.z],top:-999,label:""},title:`📖 ${st.name} ${S.step+1}/${st.steps.length}: ${sp.title}`,from:{name:"이야기",rel:0},done:false};
-  if(sp.talk)q.target={get c(){const n=G.npcs.find(n=>n.vis&&n.arch===sp.talk);return n?[n.x,n.z]:[P.x,P.z];},get top(){const n=G.npcs.find(n=>n.vis&&n.arch===sp.talk);return n?G.hAt(n.x,n.z)-8:-999;},label:sp.talk};
+  if(sp.talk)q.target={get c(){const n=G.npcs.find(n=>n.vis&&n.arch===sp.talk)||G.npcs.find(n=>n.arch===sp.talk&&n.loc&&n.loc.c);return n?(n.vis?[n.x,n.z]:[n.loc.c[0],n.loc.c[1]]):(G.SU?G.SU.c:[P.x,P.z]);},get top(){const n=G.npcs.find(n=>n.vis&&n.arch===sp.talk)||G.npcs.find(n=>n.arch===sp.talk&&n.loc&&n.loc.c);return n?(n.vis?G.hAt(n.x,n.z)-8:n.loc.top):-999;},label:sp.talk,point:true};
   P.quests.unshift(q);G.markSide();}
 function startStory(role){const st=STORIES[role];if(!st||S.done.has(st.id))return;S.story={role};S.step=0;syncQuest();
   const ch=STORY_CHAIN[role],prevSt=ch&&ch.prev&&STORIES[ch.prev];const linked=prevSt&&S.done.has(prevSt.id);
@@ -252,14 +252,14 @@ function wait(){WX=window.RPGX;if(!WX){setTimeout(wait,50);return;}
   chain("newDay",()=>{if(!A)return;rollFortune();});
   /* 운세 배율. 앞서 붙은 배율(base.xpMul)이 있으면 곱한다(전에는 덮어써서 먼저 붙은 배율이 사라질 수 있었다) */WX.xpMul=(...a)=>((base.xpMul?base.xpMul(...a):1)||1)*((S.fortune&&S.fortune.xp&&S.fday===(G&&G.dayIdx()))?S.fortune.xp:1);
   const bl=base.luck;WX.luck=()=>(bl?bl():0)+(S.fortune&&S.fortune.luck?S.fortune.luck:0);
-  chain("bcard",b=>{const sp=curStep();if(!sp||!sp.btn)return;if(target(sp)!==b)return;G.act("📖 "+sp.btn,()=>{if(/1시간/.test(sp.btn))G.skipMinutes(60);const html=advance();showStep(html,()=>G.renderBuildingCard(b));},true);});
+  chain("bcard",b=>{const sp=curStep();if(!sp)return;if(sp.talk){if(b===G.SU||b===G.LIB||(G.npcs||[]).some(n=>n.loc===b&&n.arch===sp.talk))G.act("📖 "+sp.title,()=>{const html=advance();showStep(html,()=>G.renderBuildingCard(b));},true);return;}if(!sp.btn||target(sp)!==b)return;G.act("📖 "+sp.btn,()=>{if(/1시간/.test(sp.btn))G.skipMinutes(60);const html=advance();showStep(html,()=>G.renderBuildingCard(b));},true);});
   chain("frame",()=>{if(!A||!G)return;const P=G.P;const sp=curStep();
-    if(sp&&!sp.talk&&!sp.btn){const t=target(sp);if(t){const hit=t.point?Math.hypot(P.x-t.c[0],P.z-t.c[1])<(t.r||20)&&!P.inside:P.inside===t;if(hit){const html=advance();if(QUIET)G.toast("이야기 진행: "+sp.title);else A.R.queue.push(()=>showStep(html));}}}
+    if(sp&&!sp.talk&&!sp.btn){const t=target(sp);if(t){const hit=t.point?Math.hypot(P.x-t.c[0],P.z-t.c[1])<(t.r||24)&&!P.inside:(P.inside===t||(!P.inside&&t.c&&Math.hypot(P.x-t.c[0],P.z-t.c[1])<28));if(hit){const html=advance();if(QUIET)G.toast("이야기 진행: "+sp.title);else A.R.queue.push(()=>showStep(html));}}}
     if(S.shiny&&!P.inside&&!P.riding&&Math.hypot(P.x-S.shiny[0],P.z-S.shiny[1])<4)openShiny();
     if(shinyMesh){shinyMesh.rotation.y+=0.03;shinyMesh.children[0].position.y=1.4+Math.sin(performance.now()/300)*0.2;}});
   chain("statusHTML",()=>`<h4 style="margin:6px 0 2px">이야기, 칭호</h4><p>${story()?`진행 중: ${E(story().name)} ${S.step}/${story().steps.length}`:"진행 중인 이야기 없음"}${S.titles.length?`, 칭호: ${S.titles.map(E).join(", ")}`:""}</p>${S.fortune?`<p class="note">오늘의 운세: ${E(S.fortune.g)}, ${E(S.fortune.t)}</p>`:""}`);
   const bs=base.statusHTML;WX.statusHTML=()=>(bs?bs():"")+`<h4 style="margin:6px 0 2px">이야기, 칭호</h4><p>${story()?`진행 중: ${E(story().name)} ${S.step}/${story().steps.length}`:"진행 중인 이야기 없음"} (${E(L("완료","Done"))} ${S.done.size}/${Object.keys(STORIES).length})${S.titles.length?`, 칭호: ${S.titles.map(E).join(", ")}`:""}</p>${S.fortune?`<p class="note">오늘의 운세: ${E(S.fortune.g)}, ${E(S.fortune.t)}, 찾은 보물 ${S.found}개</p>`:""}`;
   chain("storyTalk",t=>{const sp=curStep();if(!sp||!sp.talk||t.arch!==sp.talk)return;G.act("📖 "+sp.title,()=>{const html=advance();showStep(html);},true);});
-  WX._story={S,STORIES,STORY_CHAIN,syncQuest,setTag,giveTitle,advance,startStory,spawnShiny,openShiny,rollFortune,curStep,target,FORTUNES};}
+  WX._story={S,STORIES,STORY_CHAIN,ITEMS_ADD,syncQuest,setTag,giveTitle,advance,startStory,spawnShiny,openShiny,rollFortune,curStep,target,FORTUNES};}
 wait();
 })();

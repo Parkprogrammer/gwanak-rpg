@@ -1,0 +1,382 @@
+{
+ "id": "p37",
+ "name": "관악의 38가지 하루: 정문에서 버들골 가을 축제까지",
+ "about": "서로 다른 38가지 신분이 어우러져 굴러가는 관악 캠퍼스의 하루와, 등불이 켜진 버들골 가을 밤 어쿠스틱 앙코르 이야기를 담은 전용 일러스트 창작 팩.",
+ "en": {
+  "name": "Thirty-Eight Days of Gwanak: Plaza Harmony to Autumn Festival",
+  "about": "An illustrated original story pack celebrating the 38 campus identities working in harmony and a warm autumn acoustic encore at Budeulgol amphitheater."
+ },
+ "items": {
+  "career_compass_pin": {
+   "n": "관악 커리어 황동 나침반 핀",
+   "slot": "acc",
+   "fx": {"INT": 2, "CHA": 2},
+   "d": "서른여덟 신분의 발자취가 새겨진 작은 황동 나침반 배지. 지능 +2, 매력 +2",
+   "en": {
+    "n": "Gwanak Career Brass Compass Pin",
+    "d": "A tiny brass compass pin engraved with the footprints of 38 campus roles. INT +2, CHA +2"
+   }
+  },
+  "budeulgol_lantern_charm": {
+   "n": "버들골 가을 등불 키링",
+   "slot": "acc",
+   "fx": {"STA": 2, "LCK": 2},
+   "d": "버들골 단풍 밤의 따스한 노란 등불을 닮은 응원봉 키링. 체력 +2, 행운 +2",
+   "en": {
+    "n": "Budeulgol Autumn Lantern Charm",
+    "d": "A warm amber lantern charm glowing with memories of Budeulgol's autumn encore. STA +2, LCK +2"
+   }
+  }
+ },
+ "legends": [
+  {
+   "id": "gwanak_38_relay",
+   "name": "관악의 38가지 하루, 이어달리기",
+   "cat": "마음에 남는 이야기",
+   "emoji": "💼",
+   "teaser": "행정관 앞 광장에 캠퍼스 여러 신분이 한 줄씩 적어 넘기는 '관악 하루 릴레이 수첩'이 놓여 있대.",
+   "lore": "(지어낸 이야기) 학생의 노트, 대학원생의 랩탑, 사서의 분류표, 셔틀기사의 핸들, 등산객의 스틱, 그리고 돌담 위 삼색 고양이의 낮잠까지. 서로 다른 서른여덟 자리에서 제 몫을 해내는 사람들이 모여 관악의 하루를 완성한다.",
+   "src": "관악 RPG 38개 전 신분의 직업 심화 시스템을 기념해 지어낸 창작 이야기.",
+   "when": {"h": [8, 21]},
+   "en": {
+    "name": "The 38-Role Relay of Gwanak",
+    "cat": "Stories that stay",
+    "teaser": "A shared 'Gwanak Daily Relay Notebook' is waiting by the Admin Plaza for different campus roles to pass along.",
+    "lore": "(Fictional story) A student's notebook, a grad researcher's laptop, a librarian's call-number stamp, a shuttle driver's wheel, a hiker's poles, and a calico cat's sunny nap—thirty-eight walks of life keep Gwanak turning every day.",
+    "src": "An original story celebrating the 38-role campus career system."
+   },
+   "steps": [
+    {
+     "at": {"dong": "60", "r": 55, "label": "행정관(60동) 앞 잔디 광장"},
+     "img": "art/gwanak-career-harmony.jpg",
+     "title": "첫 번째 바통: 광장의 아침 인사",
+     "txt": "행정관 앞 햇살 광장. 방금 셔틀에서 내린 학부생과 교직원, 그리고 관악산 등산객이 웃으며 수첩을 펼쳐 보고 있다. 첫 장에는 셔틀기사님의 단정한 글씨가 적혀 있다. \"오늘도 안전하게 정시 도착 완료! 다음 바통은 중앙도서관 서가로 넘깁니다.\"",
+     "en": {
+      "title": "First Baton: Morning Greetings on the Plaza",
+      "txt": "On the sunlit plaza before the Admin Building, a student, a staff member, and a cheerful hiker admire a clothbound notebook. Page one reads in a shuttle driver's neat hand: \"Arrived safely on time again today! Passing the baton up to the Central Library stacks.\""
+     },
+     "choices": [
+      {
+       "label": "내 신분의 오늘 한 줄 응원을 적고 중앙도서관으로 뛰어간다",
+       "txt": "수첩에 마음을 한 줄 보태니 발걸음이 한결 가벼워졌다. 캠퍼스 곳곳이 하나의 팀처럼 이어진 기분이다.",
+       "memo": "행정관 광장에서 38신분 릴레이 수첩의 첫 바통을 이어받았다.",
+       "fx": {"xp": 20, "rep": 1},
+       "en": {
+        "label": "Write a cheer from your current role and jog to the Central Library",
+        "txt": "Adding one sincere line makes your step lighter—the whole campus feels like one team.",
+        "memo": "Picked up the first baton of the 38-Role Relay Notebook at Admin Plaza."
+       }
+      }
+     ]
+    },
+    {
+     "at": {"dong": "62", "r": 55, "label": "중앙도서관(62동) 로비"},
+     "img": "art/gwanak-career-harmony.jpg",
+     "title": "두 번째 바통: 사서와 연구자의 서가",
+     "txt": "중앙도서관 로비 데스크. 사서 선생님이 수첩을 받아 들더니 반듯한 도서관 날짜 도장을 꾹 찍어 준다. 마침 책을 반납하러 온 대학원생도 웃으며 옆에 적는다. \"실험 그래프가 드디어 수렴했어요! 학생회관 식당에서 다 같이 밥 한 끼 합시다!\"",
+     "en": {
+      "title": "Second Baton: Stacks of Librarians and Researchers",
+      "txt": "At the Central Library desk, the librarian stamps today's crisp date onto the page. A grad student returning a reference book smiles and adds: \"My experiment plot finally converged! Let's celebrate with a meal at the Student Center!\""
+     },
+     "choices": [
+      {
+       "label": "도장이 찍힌 수첩을 소중히 챙겨 학생회관으로 향한다",
+       "txt": "잉크 냄새와 종이 냄새, 그리고 서로를 격려하는 글씨들이 책갈피처럼 마음을 데운다.",
+       "memo": "중앙도서관에서 사서와 대학원생의 바통 기록을 채웠다.",
+       "fx": {"xp": 24, "st": 15},
+       "en": {
+        "label": "Tuck the stamped notebook safely and head for the Student Center",
+        "txt": "Fresh ink, old paper, and warm handwriting brighten the afternoon.",
+        "memo": "Added the librarian and researcher entries at the Central Library."
+       }
+      }
+     ]
+    },
+    {
+     "at": {"dong": "63", "r": 55, "label": "학생회관(63동) 앞 광장"},
+     "img": "art/gwanak-career-harmony.jpg",
+     "title": "마지막 바통: 모두가 웃는 관악의 오후",
+     "txt": "학생회관 앞 벤치. 조리사님, 동아리 연합회장, 고양이 집사까지 모두 모여 수첩의 마지막 칸을 채웠다. 돌담 위 삼색 고양이마저 앞발을 톡 올려 도장을 찍은 듯 포즈를 취한다. \"어떤 신분으로 살아도 다 멋지네!\" 누군가 황동 커리어 나침반 핀을 당신 옷깃에 달아 준다.",
+     "en": {
+      "title": "Final Baton: An Afternoon of Shared Smiles",
+      "txt": "Outside the Student Center, the cafeteria chef, club union president, and campus cat carer fill the final page together—even the calico cat on the stone wall taps a paw in approval. Someone pins a gleaming brass Career Compass onto your collar."
+     },
+     "choices": [
+      {
+       "label": "\"다음엔 또 다른 신분으로도 만나요!\" 환하게 인사한다",
+       "txt": "서른여덟 가지 하루가 하나의 커다란 하모니로 빛난다. 관악의 내일이 더욱 기대된다!",
+       "memo": "관악 38신분 릴레이 수첩을 완성하고 커리어 나침반 핀을 받았다.",
+       "fx": {"xp": 30, "rep": 2},
+       "en": {
+        "label": "\"See you again in another identity soon!\" Wave with a bright grin",
+        "txt": "Thirty-eight walks of life shine in warm harmony across the sunlit plaza!",
+        "memo": "Completed the 38-Role Relay Notebook and received the Brass Compass Pin."
+       }
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "xp": 180,
+    "money": 12000,
+    "rep": 3,
+    "item": "career_compass_pin",
+    "title": "관악 38신분의 하모니",
+    "en": {
+     "title": "Harmony of 38 Roles"
+    }
+   },
+   "recall": {
+    "img": "art/gwanak-career-harmony.jpg",
+    "txt": "행정관 광장에서 중앙도서관과 학생회관까지 이어진 릴레이 수첩. 서로 다른 자리에 서 있어도 관악의 하루를 함께 돌리는 동료들이 있다는 사실이 든든하다.",
+    "en": {
+     "txt": "A relay notebook passed from Admin Plaza to the Library and Student Center—a warm reminder that thirty-eight roles keep campus alive together."
+    }
+   }
+  },
+  {
+   "id": "budeulgol_autumn_encore",
+   "name": "버들골 가을 밤의 앙코르",
+   "cat": "마음에 남는 이야기",
+   "emoji": "🏮",
+   "teaser": "오늘 해 질 녘 버들골 노천극장에 가을 등불이 켜지는데, 어쿠스틱 무대 음향 케이블과 응원봉 상자가 아직 도착 전이래!",
+   "lore": "(지어낸 이야기) 은행잎과 단풍이 붉게 물든 버들골 계단식 잔디. 한 해 동안 애쓴 관악인들이 돗자리에 둘러앉아 작은 어쿠스틱 무대와 등불을 함께 밝히는 가을 저녁의 따뜻한 앙코르 이야기다.",
+   "src": "버들골 노천극장의 가을 축제와 버스킹 감성을 담아 지어낸 창작 이야기.",
+   "when": {"h": [14, 23]},
+   "en": {
+    "name": "Autumn Night Encore at Budeulgol",
+    "cat": "Stories that stay",
+    "teaser": "Autumn lanterns are lighting up Budeulgol amphitheater tonight, and the acoustic stage crew still needs help carrying gear and lightsticks!",
+    "lore": "(Fictional story) Beneath red maples and golden ginkgos on Budeulgol's stone terraces, campus friends gather on picnic mats to light amber lanterns for a heartfelt autumn encore.",
+    "src": "An original slice-of-life festival story set at Budeulgol amphitheater."
+   },
+   "steps": [
+    {
+     "at": {"dong": "63", "r": 55, "label": "학생회관(63동) 동아리방 입구"},
+     "img": "art/gwanak-budeulgol-festival.jpg",
+     "title": "동아리방의 황금 응원봉 상자",
+     "txt": "학생회관 동아리방 앞. 축제 준비 위원들이 따뜻한 노란 응원봉과 종이 등불이 가득한 상자를 챙기고 있다. \"혹시 버들골 쪽 가시면 이 등불 줄 좀 같이 옮겨 주실래요? 자하연 쪽에서 버스커 친구도 기타 챙겨서 합류할 거예요!\"",
+     "en": {
+      "title": "Crates of Amber Lightsticks at the Club Rooms",
+      "txt": "Outside the Student Center club rooms, festival volunteers pack warm amber lightsticks and paper lanterns. \"Heading toward Budeulgol? Could you help carry this lantern string? Our acoustic busker is joining from Jahayeon too!\""
+     },
+     "choices": [
+      {
+       "label": "\"맡겨 주세요!\" 종이 등불 상자를 가볍게 챙겨 든다",
+       "txt": "반짝이는 전구 줄을 어깨에 메자 벌써 가을 축제가 시작된 것처럼 가슴이 두근거린다.",
+       "memo": "학생회관에서 버들골 가을 축제 등불 줄을 챙겼다.",
+       "fx": {"xp": 20, "rep": 1},
+       "en": {
+        "label": "\"Leave it to me!\" Scoop up the box of warm lanterns",
+        "txt": "Carrying the glowing string lights already feels like opening night.",
+        "memo": "Picked up the autumn festival lanterns at the Student Center."
+       }
+      }
+     ]
+    },
+    {
+     "at": {"area": "자하연", "r": 55, "label": "자하연 연못가 벤치"},
+     "img": "art/gwanak-budeulgol-festival.jpg",
+     "title": "자하연에서 만난 어쿠스틱 버스커",
+     "txt": "자하연 벤치에서 마지막 코드 튜닝을 마친 캠퍼스 버스커가 환하게 손을 흔든다. \"우와, 등불까지 챙겨 와 주셨어요?! 마침 관객분들 드릴 따뜻한 유자차 보온병도 준비했어요. 자, 단풍길 따라 버들골 무대로 올라가요!\"",
+     "en": {
+      "title": "Meeting the Acoustic Busker by Jahayeon",
+      "txt": "By Jahayeon Pond, the campus busker finishes tuning an acoustic guitar and waves brightly: \"You brought the lanterns too?! I packed a thermos of hot citron tea for the crowd—let's head up the maple path to Budeulgol!\""
+     },
+     "choices": [
+      {
+       "label": "버스커와 발맞춰 버들골 노천극장으로 오른다",
+       "txt": "단풍잎이 흩날리는 저녁 바람 사이로 기타 케이스 부딪히는 경쾌한 소리가 울린다.",
+       "memo": "자하연에서 버스커와 합류해 버들골 무대로 이동했다.",
+       "fx": {"xp": 24, "st": 15},
+       "en": {
+        "label": "Walk up to Budeulgol amphitheater alongside the busker",
+        "txt": "Autumn leaves drift across the dusk breeze as you climb toward the stage.",
+        "memo": "Met the busker at Jahayeon and walked up to Budeulgol stage."
+       }
+      }
+     ]
+    },
+    {
+     "at": {"area": "버들골", "r": 55, "label": "버들골 노천극장 무대 앞"},
+     "img": "art/gwanak-budeulgol-festival.jpg",
+     "title": "노을빛 아래 터진 앙코르 함성",
+     "txt": "버들골 나무 무대에 노란 전구가 하나둘 켜지고, 계단식 잔디를 가득 채운 돗자리 위로 수백 개의 황금빛 응원봉이 흔들린다. 첫 기타 코드가 울리자 모두 한목소리로 후렴을 따라 부른다. 노래가 끝난 뒤 버스커가 환하게 웃으며 가을 등불 키링을 건넨다.",
+     "en": {
+      "title": "Encore Cheers Beneath Autumn Twilight",
+      "txt": "String lights glow across Budeulgol's wooden stage as hundreds of warm amber lightsticks sway over picnic mats. On the very first chord, everyone sings the chorus together beneath the crescent moon. Afterwards, the busker gifts you a glowing Lantern Charm."
+     },
+     "choices": [
+      {
+       "label": "응원봉을 높이 흔들며 \"앙코르!\"를 외친다",
+       "txt": "가을 밤 관악산 능선 너머까지 따뜻한 박수와 노랫소리가 오래오래 번져 나갔다!",
+       "memo": "버들골 가을 축제 어쿠스틱 앙코르를 함께 빛내고 등불 키링을 받았다.",
+       "fx": {"xp": 32, "st": 25, "rep": 2},
+       "en": {
+        "label": "Raise your lightstick high and cheer \"Encore!\"",
+        "txt": "Warm applause and acoustic melodies drift softly across Gwanaksan's autumn ridge!",
+        "memo": "Lit up the Budeulgol autumn acoustic encore and received the Lantern Charm."
+       }
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "xp": 190,
+    "money": 12000,
+    "rep": 3,
+    "item": "budeulgol_lantern_charm",
+    "title": "버들골 가을 앙코르의 주역",
+    "en": {
+     "title": "Star of the Budeulgol Encore"
+    }
+   },
+   "recall": {
+    "img": "art/gwanak-budeulgol-festival.jpg",
+    "txt": "붉은 단풍과 황금 등불 아래, 버들골 잔디가 하나의 합창단이 되었던 가을 밤. 지칠 때마다 꺼내 보고 싶은 관악의 명장면이다.",
+    "en": {
+     "txt": "Beneath red maples and amber lanterns, all of Budeulgol sang as one—a campus memory to warm any tough week."
+    }
+   }
+  }
+ ],
+ "events": [
+  {
+   "id": "ev_career_shift_cheer",
+   "t": "현장 시프트 뒤 건네받은 따뜻한 캔커피",
+   "b": "정문 셔틀 정류장 옆에서 땀을 식히는데, 방금 일을 마친 교직원 선배가 따뜻한 캔커피 하나를 톡 건넨다. \"오늘 현장 일 진짜 깔끔하게 해내시던데요? 한 모금 하고 가세요!\"",
+   "roles": ["student", "grad", "staff", "driver", "rider", "guard"],
+   "when": {"h": [9, 20], "chance": 0.25},
+   "en": {
+    "t": "Warm Canned Coffee After a Field Shift",
+    "b": "Catching your breath by the shuttle stop, a friendly campus veteran taps a warm coffee can against your wrist: \"Saw you handle that shift like a pro—have a sip!\""
+   },
+   "ch": [
+    {
+     "label": "\"감사합니다! 덕분에 힘이 솟아요!\" 하고 건배한다",
+     "en": {"label": "\"Thank you! Instant recharge!\" Clink cans together"},
+     "out": [
+      {
+       "txt": "달달하고 따뜻한 커피 한 모금에 피로가 사르르 녹았다!",
+       "fx": {"xp": 18, "st": 25, "rep": 1},
+       "en": {"txt": "One sweet warm sip melts the fatigue right away!"}
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ev_budeulgol_acoustic",
+   "t": "버들골 단풍 계단의 깜짝 즉흥 합주",
+   "b": "버들골 산책로를 지나는데 기타와 카혼을 든 동아리 학생들이 손짓한다. \"박수 박자만 같이 맞춰 주실래요? 딱 한 곡만 부르고 끝낼게요!\"",
+   "roles": ["student", "grad", "busker", "cheer", "clubpres", "visitor"],
+   "when": {"h": [15, 21], "chance": 0.28},
+   "en": {
+    "t": "Impromptu Acoustic Jam on Budeulgol Steps",
+    "b": "Passing Budeulgol's autumn steps, music club friends with a guitar and cajon wave: \"Clap the beat with us for just one song?\""
+   },
+   "ch": [
+    {
+     "label": "신나게 박수를 맞추며 후렴까지 따라 부른다",
+     "en": {"label": "Clap along eagerly and sing the chorus"},
+     "out": [
+      {
+       "txt": "단풍잎이 박자에 맞춰 흩날렸다! 주변 산책객들까지 미소 지으며 박수를 보냈다.",
+       "fx": {"xp": 20, "st": 18, "rep": 2},
+       "en": {"txt": "Maple leaves drifted to the beat as smiling passersby joined the applause!"}
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ev_lib_sticky_cheer",
+   "t": "중앙도서관 책상 위 노란 응원 포스트잇",
+   "b": "중앙도서관 열람실 자리에 앉으려니 책상 모서리에 작은 노란 쪽지가 붙어 있다. \"오늘도 각자의 자리에서 멋지게 버티는 관악인 파이팅!\"",
+   "roles": ["student", "grad", "gosi", "librarian", "tutor"],
+   "when": {"h": [8, 22], "chance": 0.26},
+   "en": {
+    "t": "Yellow Encouragement Note on a Library Desk",
+    "b": "Sitting down in the Central Library, you spot a tiny yellow sticky note on the desk corner: \"Cheering for everyone giving their best at Gwanak today!\""
+   },
+   "ch": [
+    {
+     "label": "미소 지으며 밑에 나도 짧은 응원 한 줄을 덧붙인다",
+     "en": {"label": "Smile and add a warm cheer of your own underneath"},
+     "out": [
+      {
+       "txt": "이름 모를 누군가와 마음을 나눈 기분! 집중력이 절로 올라간다.",
+       "fx": {"xp": 18, "st": 15, "rep": 1},
+       "en": {"txt": "A quiet spark of kindness with a stranger—your focus rises effortlessly!"}
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "eggs": [
+  {
+   "id": "career_egg_shift",
+   "name": "서른여덟 신분의 발자취",
+   "at": {"dong": "60", "r": 55},
+   "stay": 5,
+   "hint": "행정관(60동) 앞 광장에서 5초간 멈춰 캠퍼스를 오가는 다양한 사람들을 바라보자.",
+   "txt": "셔틀을 기다리는 학생, 책을 안은 사서, 등산 스틱을 쥔 어르신까지. 서른여덟 가지 하루가 한눈에 어우러지는 풍경이 마음을 벅차게 한다!",
+   "fx": {"xp": 24, "rep": 1},
+   "en": {
+    "name": "Footprints of Thirty-Eight Roles",
+    "hint": "Pause for 5 seconds on the Admin Building (Bldg 60) plaza and watch campus life flow by.",
+    "txt": "Students, librarians, researchers, and hikers crossing in golden sunlight—thirty-eight walks of life weaving one vibrant campus!"
+   }
+  },
+  {
+   "id": "festival_egg_encore",
+   "name": "버들골 앙코르 암구호",
+   "at": {"area": "버들골", "r": 65},
+   "code": "rock",
+   "hint": "버들골 노천극장 한가운데서 록 스피릿을 뜻하는 영어 네 글자(r로 시작)를 쳐 보자.",
+   "txt": "버들골에서 조용히 rock을 치자 가을 바람 사이로 은은한 어쿠스틱 기타 하모닉스가 울려 퍼진 것 같다!",
+   "fx": {"xp": 25, "st": 15},
+   "en": {
+    "name": "Budeulgol Encore Secret Word",
+    "hint": "Stand in Budeulgol amphitheater and type the four-letter music word starting with 'r'.",
+    "txt": "Typing 'rock' in Budeulgol brings a phantom acoustic harmonic floating through the autumn twilight!"
+   }
+  },
+  {
+   "id": "festival_egg_ginkgo",
+   "name": "자하연 황금 은행잎 책갈피",
+   "at": {"area": "자하연", "r": 55},
+   "stay": 6,
+   "hint": "자하연 연못가에서 6초간 가만히 서서 떨어지는 은행잎을 기다려 보자.",
+   "txt": "손바닥 위에 결이 고운 황금 은행잎 한 장이 사뿐히 내려앉았다. 오늘의 행운 부적으로 수첩에 끼워 두었다!",
+   "fx": {"xp": 22, "st": 15},
+   "en": {
+    "name": "Golden Ginkgo Bookmark at Jahayeon",
+    "hint": "Stand quietly by Jahayeon Pond for 6 seconds and wait for a drifting ginkgo leaf.",
+    "txt": "A flawless golden ginkgo leaf lands gently on your palm—pressed neatly into your notebook as today's lucky charm!"
+   }
+  }
+ ],
+ "chatter": [
+  {
+   "when": {"chance": 0.30},
+   "lines": [
+    "직업 심화 허브에서 본업 현장 시프트 해 봤어? 38개 신분마다 돌발 상황이 다 달라서 진짜 재밌더라!",
+    "지갑에 신분증 짝 맞춰 모으면 교차 커리어 시너지 오라가 열려! 학부생이랑 대학원생이랑 교수 조합 대박이야.",
+    "오늘 저녁 버들골에서 가을 어쿠스틱 앙코르 공연한대! 등불 켜지면 진짜 예쁘겠다.",
+    "규장각 고문서 복원 퍼즐 다 맞추면 붉은 어보 도장 딱 찍히는데 쾌감 장난 아니더라.",
+    "채팅창에 /동아리 치면 가입한 동아리 특수 스킬 바로 나가는 거 알아? 6~9번 단축키도 꿀이야!"
+   ],
+   "en": {
+    "lines": [
+     "Tried the Field Shifts in Job Depth yet? All 38 roles have their own campus dilemmas and timing crafts!",
+     "Matching identities in your ID Wallet unlocks Cross-Career Synergy Auras—the Academic Triangle combo is awesome!",
+     "Heard there's an autumn acoustic encore at Budeulgol tonight—the amber lanterns look magical!",
+     "Finishing a Kyujanggak scroll puzzle stamps a royal red archive seal—so satisfying!",
+     "Did you know typing /club in chat casts your club special skill right away? Keys 6-9 work too!"
+    ]
+   }
+  }
+ ]
+}

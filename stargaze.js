@@ -134,14 +134,17 @@ function openHub(backBld){
   const G=K.G();if(!G)return;css();
   const st=S();
   const foundN=Object.keys(st.found||{}).length;
+  const featIdx=Math.abs(K.day())%CONSTS.length;
+  const feat=CONSTS[featIdx];
   const isNight=K.hour()>=18||K.hour()<6;
   const skyNote=isNight?L("지금 관악산 밤하늘이 아주 맑다! 별빛이 손에 잡힐 듯하다.","The night sky over Gwanaksan is crystal clear! Every star shines vividly."):L("낮에는 천문대 플라네타리움 모드로 별자리를 연습할 수 있어요.","In daytime, try the observatory planetarium dome mode to practice constellations.");
   const html=`<figure class="sg-art"><img src="art/gwanak-stargaze.jpg" alt="" loading="lazy"></figure>
     <p>${E(skyNote)}</p>
-    <p class="note">${E(L("발견한 별자리 {#}/8 / 유성우 최고 {#}점 / 총 관측 {#}회","Constellations {#}/8 / Meteor Best {#} pts / Total Sessions {#}",foundN,st.meteorBest,st.totalObs))}</p>`;
+    <p class="note">⭐ ${E(L("오늘의 추천 별자리: {s} (관측 시 추가 보너스!)","Today's Featured Constellation: {s} (extra bonus!)",feat.n))}<br>${E(L("발견한 별자리 {#}/8 / 유성우 최고 {#}점 / 총 관측 {#}회","Constellations {#}/8 / Meteor Best {#} pts / Total Sessions {#}",foundN,st.meteorBest,st.totalObs))}</p>`;
   G.cardOpen("🔭 "+L("관악 천문대 별자리 관측소","Gwanak Observatory Stargazing"),L("46동 천문대 언덕","Bldg 46 Observatory Hill"),html);
   const nextIdx=Math.max(0,CONSTS.findIndex(c=>!st.found[c.id]));
   G.act(L("✨ 별자리 잇기 관측","✨ Trace a Constellation"),()=>startConstellation(nextIdx,backBld),true);
+  G.act(L("⭐ 오늘의 별자리: {s}","⭐ Today's Star: {s}",feat.n),()=>startConstellation(featIdx,backBld));
   G.act(L("☄️ 유성우 소원 캐치 (20초)","☄️ Meteor Shower Wish Catch (20s)"),()=>startMeteor(backBld));
   G.act(L("📖 별자리 관측 도감 ({#}/8)","📖 Star Atlas ({#}/8)",foundN),()=>openCodex(backBld));
   if(!backBld&&API.scope&&!K.near(API.scope.x,API.scope.z,12)){
@@ -159,8 +162,9 @@ function startConstellation(idx,backBld){
   const G=K.G();if(!G)return;css();stopSG();
   const cIdx=((idx|0)%CONSTS.length+CONSTS.length)%CONSTS.length;
   const con=CONSTS[cIdx];
+  const isFeat=(Math.abs(K.day())%CONSTS.length)===cIdx;
   const bgStars=Array.from({length:48},(_,i)=>({x:((i*73+19)%100)/100,y:((i*41+7)%88)/100,r:0.6+((i*17)%12)/10,p:i*0.5}));
-  let step=0,misses=0,t=0,done=false;
+  let step=0,misses=0,t=0,done=false,sparks=[];
 
   const html=`<p class="note">${E(L("반짝이는 황금 테두리 별을 순서대로(1→{#}) 눌러 별자리를 이어 보세요! (클릭/터치 또는 스페이스 키)","Tap the glowing golden target stars in order (1->{#}) to trace the constellation! (Tap or Space key)",con.pts.length))}</p>
     <canvas id="sgCv" class="sg-cv" width="340" height="220"></canvas>
@@ -201,6 +205,11 @@ function startConstellation(idx,backBld){
         ctx.fillText(String(i+1),sx,sy-10);
       }
     });
+    // 별빛 파티클 스파크
+    for(const sp of sparks){
+      ctx.fillStyle=`rgba(255,229,143,${(sp.ttl/10).toFixed(2)})`;
+      ctx.beginPath();ctx.arc(sp.x,sp.y,2.2,0,Math.PI*2);ctx.fill();
+    }
     if(done){
       ctx.fillStyle="#ffe58f";ctx.font="bold 13px sans-serif";ctx.textAlign="center";
       ctx.fillText("✨ "+tr(con.n),W/2,22);
@@ -209,6 +218,11 @@ function startConstellation(idx,backBld){
 
   const linkNext=()=>{
     if(done)return;
+    const cv0=$("sgCv");
+    if(cv0&&con.pts[step]){
+      const sx=con.pts[step][0]*cv0.width,sy=con.pts[step][1]*cv0.height;
+      for(let k=0;k<8;k++){const a=k*Math.PI/4;sparks.push({x:sx,y:sy,vx:Math.cos(a)*2.8,vy:Math.sin(a)*2.8,ttl:10});}
+    }
     step++;K.snd("click");
     const m=$("sgMsg");
     if(step>=con.pts.length){
@@ -216,9 +230,9 @@ function startConstellation(idx,backBld){
       const st=S();const isNew=!st.found[con.id];
       st.found[con.id]=1;st.totalObs++;
       const firstToday=st.constDay!==K.day();let bonus="";
-      if(isNew||firstToday){
+      if(isNew||firstToday||isFeat){
         st.constDay=K.day();
-        const r=K.grant("stargaze","const_"+con.id,{xp:isNew?38:20,rep:isNew?2:1,why:L("별자리 관측","Constellation Stargazing")});
+        const r=K.grant("stargaze","const_"+con.id+(isFeat?"_f":""),{xp:(isNew?38:20)+(isFeat?15:0),rep:isNew?2:1,why:L("별자리 관측","Constellation Stargazing")});
         bonus=K.gotTxt(r);
       }
       ST.save();K.snd("levelup");
@@ -256,7 +270,7 @@ function startConstellation(idx,backBld){
   G.act(L("닫기","Close"),()=>{stopSG();backBld?G.renderBuildingCard(backBld):G.closeCard();});
   sgKeyOff=K.keys(e=>{if(e.key===" "||e.key==="Enter"){linkNext();return true;}});
   draw();
-  sgIv=setInterval(()=>{if(!$("sgCv")||done){stopSG();return;}t++;draw();},90);
+  sgIv=setInterval(()=>{if(document.hidden)return;if(!$("sgCv")||done){stopSG();return;}t++;sparks=sparks.filter(s=>{s.x+=s.vx;s.y+=s.vy;s.ttl--;return s.ttl>0;});draw();},90);
 }
 API.startConstellation=startConstellation;
 
@@ -264,7 +278,7 @@ API.startConstellation=startConstellation;
 function startMeteor(backBld){
   const G=K.G();if(!G)return;css();stopSG();
   const DUR=250; // 250 * 80ms = 20초
-  let tick=0,score=0,wishes=0,combo=0,over=false,meteors=[];
+  let tick=0,score=0,wishes=0,combo=0,over=false,meteors=[],bursts=[];
 
   const html=`<p class="note">${E(L("20초 동안 떨어지는 별똥별을 클릭하거나 '🌠 소원 빌기'(스페이스)를 누르자! 황금 유성 +30, 청색 유성 +15, 인공위성(🛰️)은 패스!","Tap streaking meteors for 20s or press '🌠 Make a Wish' (Space)! Golden +30, Blue +15, skip satellites (🛰️)!"))}</p>
     <canvas id="sgMetCv" class="sg-cv" width="340" height="200"></canvas>
@@ -295,6 +309,12 @@ function startMeteor(backBld){
         ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(m.x,m.y,m.k==="gold"?4.2:3,0,Math.PI*2);ctx.fill();
       }
     }
+    // 캐치 스파크 버스트
+    for(const b of bursts){
+      ctx.fillStyle=b.col;ctx.globalAlpha=Math.max(0,b.ttl/10);
+      ctx.beginPath();ctx.arc(b.x,b.y,2.4,0,Math.PI*2);ctx.fill();
+    }
+    ctx.globalAlpha=1;
   };
 
   const catchAt=(px,py)=>{
@@ -314,6 +334,7 @@ function startMeteor(backBld){
       }else{
         combo++;wishes++;
         const pts=(m.k==="gold"?30:15)+Math.min(15,(combo-1)*3);score+=pts;
+        for(let k=0;k<10;k++){const a=k*Math.PI/5;bursts.push({x:m.x,y:m.y,vx:Math.cos(a)*3.4,vy:Math.sin(a)*3.4,col:m.k==="gold"?"#ffd55a":"#74d6ff",ttl:10});}
         K.snd(m.k==="gold"?"good":"coin");
         if(msg)msg.textContent=m.k==="gold"?L("🌠 황금 별똥별에 소원 성공! (+{#}, {#}연속)","🌠 Golden meteor wish! (+{#}, {#} streak)",pts,combo):L("☄️ 푸른 유성 캐치! (+{#})","☄️ Caught a blue meteor! (+{#})",pts);
       }
@@ -359,8 +380,10 @@ function startMeteor(backBld){
 
   draw();
   sgIv=setInterval(()=>{
+    if(document.hidden)return;
     if(!$("sgMetCv")||over){stopSG();return;}
     tick++;
+    bursts=bursts.filter(b=>{b.x+=b.vx;b.y+=b.vy;b.ttl--;return b.ttl>0;});
     if(tick%13===4&&tick<DUR-10){
       const r=Math.random();
       const k=r<0.28?"gold":r<0.82?"blue":"sat";

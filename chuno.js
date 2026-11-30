@@ -55,7 +55,13 @@ const ART=[
   d:L("오후 햇살이 스미는 고서 서고 책상 위, 200년 전 산수화 한지 지도와 매화 놋쇠 책갈피.","Golden afternoon sunbeams over a quiet wooden archive desk with a 200-year-old ink-wash mountain scroll.")},
  {id:"cat",src:"art/gwanak-cat-campus.jpg",
   t:L("벚꽃 계단의 순찰대장 삼색 고양이","Calico Patrol Captain on Blossom Steps"),
-  d:L("분홍 벚꽃잎이 흩날리는 화강암 계단 위에서 느긋하게 학생들을 반겨 주는 캠퍼스 명예 순찰대장 샤냥이.","Honorary patrol captain Sha-nyang greeting smiling students on sunlit granite steps beneath drifting cherry blossoms.")}
+  d:L("분홍 벚꽃잎이 흩날리는 화강암 계단 위에서 느긋하게 학생들을 반겨 주는 캠퍼스 명예 순찰대장 샤냥이.","Honorary patrol captain Sha-nyang greeting smiling students on sunlit granite steps beneath drifting cherry blossoms.")},
+ {id:"career",src:"art/gwanak-career-harmony.jpg",
+  t:L("관악의 38가지 하루, 광장의 하모니","Thirty-Eight Days of Gwanak Harmony"),
+  d:L("벚꽃과 황금 은행나무가 어우러진 햇살 광장 위로 학부생, 대학원생, 사서, 등산객, 셔틀과 삼색 고양이가 함께 걸어가는 관악의 오후.","A golden campus plaza where students, researchers, librarians, hikers, shuttles, and a calico cat weave thirty-eight walks of life into one warm afternoon.")},
+ {id:"festival",src:"art/gwanak-budeulgol-festival.jpg",
+  t:L("버들골 가을 밤의 등불 앙코르","Autumn Lantern Encore at Budeulgol"),
+  d:L("붉은 단풍과 초승달 아래 노란 등불이 켜진 버들골 노천극장, 어쿠스틱 기타 선율에 맞춰 수백 개의 응원봉이 흔들리는 가을 축제 밤.","Under red maples and a crescent moon, warm amber lanterns and swaying lightsticks fill Budeulgol amphitheater for an acoustic autumn encore.")}
 ];
 API.ART=ART;
 
@@ -180,15 +186,15 @@ function stopRun(){if(runIv){clearInterval(runIv);runIv=null;}if(runKeyOff){runK
 function startRun(backBld){
   const G=K.G();if(!G)return;css();stopRun();
   const DUR=240; // ~24초 (100ms 틱 × 240 -> 80ms 틱 × 240 ≈ 19초)
-  let lane=1,tick=0,score=0,hp=3,notes=0,tea=0,over=false,objs=[],sayTxt=L("교수님: \"대길 군! 보리차 챙겨 가세!\"","Prof: \"Dae-gil! Take your barley tea!\"");
+  let lane=1,tick=0,score=0,hp=3,notes=0,tea=0,over=false,objs=[],pops=[],hitFlash=0,sayTxt=L("교수님: \"대길 군! 보리차 챙겨 가세!\"","Prof: \"Dae-gil! Take your barley tea!\"");
   const PROF_CALLS=[
     L("교수님: \"대길 군! 보리차 챙겨 가세!\"","Prof: \"Dae-gil! Take your barley tea!\""),
     L("교수님: \"잠깐! 5년 전 노트 두고 갔네!\"","Prof: \"Wait! You forgot your 5-year-old notebook!\""),
     L("교수님: \"정문 앞에서 국밥 사 주겠네!\"","Prof: \"Let me buy you hot soup at the Main Gate!\""),
     L("교수님: \"체력이 많이 늘었구먼! 허허!\"","Prof: \"Your stamina really improved! Heh!\"")
   ];
-  const html=`<p class="note">${E(L("301동에서 정문까지 내리막 추노! 🥫 보리차(+15)와 📓 노트(+25)를 모으고 🚌 셔틀과 🪨 바위를 피하자. (W/S, ↑/↓ 또는 레인 단추)","Race down from Bldg 301 to the Main Gate! Grab 🥫 barley tea (+15) & 📓 lab notes (+25), dodge 🚌 shuttles & 🪨 rocks. (W/S, Up/Down, or lane buttons)"))}</p>
-    <canvas id="chRunCv" class="ch-cv" width="340" height="176"></canvas>
+  const html=`<p class="note">${E(L("301동에서 정문까지 내리막 추노! 🥫 보리차(+15)와 📓 노트(+25)를 모으고 🚌 셔틀과 🪨 바위를 피하자. (화면 터치, W/S, ↑/↓)","Race down from Bldg 301 to the Main Gate! Grab 🥫 barley tea (+15) & 📓 lab notes (+25), dodge 🚌 shuttles & 🪨 rocks. (Tap lanes, W/S, Up/Down)"))}</p>
+    <canvas id="chRunCv" class="ch-cv" width="340" height="176" style="cursor:pointer"></canvas>
     <p class="note" id="chRunMsg">${E(sayTxt)}</p>
     <div class="ch-lanes" id="chLanes">
       <button type="button" data-l="0">${E(L("⬆️ 위 길","⬆️ Top Lane"))}</button>
@@ -201,6 +207,13 @@ function startRun(backBld){
 
   const setLane=l=>{if(over)return;lane=Math.max(0,Math.min(2,l));K.snd("click");draw();};
   const lbox=$("chLanes");if(lbox)lbox.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>setLane(+b.dataset.l));
+  const cvClick=$("chRunCv");
+  if(cvClick)cvClick.onclick=ev=>{
+    if(over)return;
+    const rc=cvClick.getBoundingClientRect();
+    const ry=(ev.clientY-rc.top)/Math.max(1,rc.height);
+    setLane(ry<0.39?0:ry<0.67?1:2);
+  };
   runKeyOff=K.keys(e=>{
     if(e.key==="ArrowUp"||e.key==="w"||e.key==="W"){setLane(lane-1);return true;}
     if(e.key==="ArrowDown"||e.key==="s"||e.key==="S"){setLane(lane+1);return true;}
@@ -237,6 +250,15 @@ function startRun(backBld){
       c.font="22px sans-serif";
       c.fillText(o.ic,o.x,laneY(o.l));
     }
+    // 점수 팝업
+    for(const p of pops){
+      c.fillStyle=p.col;c.font="bold 13px sans-serif";
+      c.fillText(p.t,p.x,p.y);
+    }
+    if(hitFlash>0){
+      c.fillStyle=`rgba(235,64,52,${(hitFlash*0.09).toFixed(2)})`;
+      c.fillRect(0,0,W,H);
+    }
   };
 
   const finish=(won)=>{
@@ -264,8 +286,11 @@ function startRun(backBld){
 
   draw();
   runIv=setInterval(()=>{
+    if(document.hidden)return;
     if(!$("chRunCv")||over){stopRun();return;}
     tick++;
+    if(hitFlash>0)hitFlash--;
+    pops=pops.filter(p=>{p.y-=2.4;p.ttl--;return p.ttl>0;});
     if(tick%55===0){const m=$("chRunMsg");if(m)m.textContent=PROF_CALLS[(tick/55|0)%PROF_CALLS.length];}
     if(tick%11===0&&tick<DUR-14){
       const r=Math.random();const l=Math.floor(Math.random()*3);
@@ -278,9 +303,9 @@ function startRun(backBld){
     const next=[];
     for(const o of objs){
       if(Math.abs(o.x-86)<20&&o.l===lane){
-        if(o.k==="tea"){score+=15;tea++;K.snd("coin");}
-        else if(o.k==="note"){score+=25;notes++;K.snd("good");}
-        else{hp--;K.snd("error");if(hp<=0){draw();finish(false);return;}}
+        if(o.k==="tea"){score+=15;tea++;pops.push({t:"+15",x:96,y:laneY(lane)-12,col:"#7ef29d",ttl:10});K.snd("coin");}
+        else if(o.k==="note"){score+=25;notes++;pops.push({t:"+25",x:96,y:laneY(lane)-12,col:"#ffd86b",ttl:12});K.snd("good");}
+        else{hp--;hitFlash=4;pops.push({t:"-1❤️",x:96,y:laneY(lane)-12,col:"#ff6b6b",ttl:10});K.snd("error");if(hp<=0){draw();finish(false);return;}}
         continue;
       }
       if(o.x>-24)next.push(o);
@@ -308,8 +333,8 @@ function startGukbap(backBld){
   const newZone=()=>{const w=Math.max(16,28-step*3);lo=15+Math.random()*(70-w);hi=lo+w;};newZone();
   const html=`<figure class="ch-art"><img src="art/gwanak-gukbap.jpg" alt="" loading="lazy"></figure>
     <p id="chSoupStep"><b>${E(SOUP_STEPS[0])}</b></p>
-    <div class="ch-bar"><div id="chSoupZ" style="position:absolute;top:0;bottom:0;background:#e6a23c88"></div><div id="chSoupN" style="position:absolute;top:0;bottom:0;width:6px;background:#fff;border-radius:3px"></div></div>
-    <p class="note" id="chSoupMsg">${E(L("눈금이 황금 구간에 왔을 때 '🔥 지금!'을 누르자 (스페이스/E 가능)","Hit '🔥 Now!' when the needle enters the golden zone (Space/E works)"))}</p>`;
+    <div class="ch-bar" id="chSoupBar" style="cursor:pointer"><div id="chSoupZ" style="position:absolute;top:0;bottom:0;background:#e6a23c88"></div><div id="chSoupN" style="position:absolute;top:0;bottom:0;width:6px;background:#fff;border-radius:3px"></div></div>
+    <p class="note" id="chSoupMsg">${E(L("눈금이 황금 구간에 왔을 때 게이지를 누르거나 '🔥 지금!'(스페이스/E)을 누르자","Tap the gauge or hit '🔥 Now!' (Space/E) when the needle enters the golden zone"))}</p>`;
   G.cardOpen("🍲 "+L("녹두거리 눈물의 국밥 끓이기","Cook Heartwarming Nokdu Soup"),L("단계 {#}/4","Step {#}/4",1),html);
   const draw=()=>{
     const z=$("chSoupZ"),n=$("chSoupN");if(!z||!n){stopSoup();return;}
@@ -343,11 +368,12 @@ function startGukbap(backBld){
     const sEl=$("chSoupStep");if(sEl)sEl.innerHTML=`<b>${E(SOUP_STEPS[step])}</b>`;
     newZone();draw();
   };
+  const sb=$("chSoupBar");if(sb)sb.onclick=hit;
   G.act(L("🔥 지금!","🔥 Now!"),hit,true);
   G.act(L("닫기","Close"),()=>{stopSoup();backBld?G.renderBuildingCard(backBld):G.closeCard();});
   soupKeyOff=K.keys(e=>{if(e.key===" "||e.key==="e"||e.key==="E"){hit();return true;}});
   draw();
-  soupIv=setInterval(()=>{if(!$("chSoupN")){stopSoup();return;}pos+=dir*(2.2+step*0.45);if(pos>=98){pos=98;dir=-1;}if(pos<=0){pos=0;dir=1;}draw();},20);
+  soupIv=setInterval(()=>{if(document.hidden)return;if(!$("chSoupN")){stopSoup();return;}pos+=dir*(2.2+step*0.45);if(pos>=98){pos=98;dir=-1;}if(pos<=0){pos=0;dir=1;}draw();},20);
 }
 API.startGukbap=startGukbap;
 

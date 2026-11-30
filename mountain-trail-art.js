@@ -12,7 +12,7 @@
   };
   const pos = (x,y,z) => [x,y,z];
   let state;
-  const api=window.MountainTrailArt={mount,update};
+  const api=window.MountainTrailArt={mount,update,start};
 
   function material(g,file,tint,feather=false,smallStructure=false) {
     const map=file && new T.TextureLoader().load(file);
@@ -73,6 +73,12 @@
       const pair=[a,b].map(p=>[p[0]+radial.x,p[1]+radial.y,p[2]+radial.z]);
       if(last)quad(batch,last[0],last[1],pair[0],pair[1],square);last=pair;
     }
+  }
+  function start() {
+    const g=window.__g;
+    if(state||!g?.D.hiking||!window.MountainTerrain?.mesh)return;
+    const build=()=>mount(g,g.D.hiking);
+    if(window.Roads&&!Roads.off)Roads.whenReady(build);else build();
   }
   function mount(g,data) {
     if(state)return api;
@@ -419,4 +425,5 @@
     state.stats.visibleTiles=visible;
     updateTrees(x,z,tier);
   }
+  start();
 })();

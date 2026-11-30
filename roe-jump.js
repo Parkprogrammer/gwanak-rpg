@@ -1,17 +1,19 @@
 /* 관악산 노루 점핑 (roe-jump.js) — window.RoeJump
    사용자: "노루도 추가해. 관악 마운틴 노루 점핑 관련 퀘스트도 넣고."
-   실화: 1981년 서울대 입시 면접에서 '관악산에 노루가 뛰논다'를 영어로 말해 보라는 질문에 한 지원자가 'Kwanak mountain 노루 jumping'이라고 답한 일이
-   신문에 실렸다(서울신문 2019년 5월 20일 칼럼, 경향신문 1981년 1월 29일자 인용). 같은 기록에 'teacher of 법대', 'you need no energy'도 있다.
-   당시 면접으로 떨어진 사람은 없었다. 지원자의 이름은 기록에 없고, 여기 나오는 선배와 면접관은 지어낸 인물이다. 놀리지 않고 귀여운 일화로 다룬다.
-   - 전설 'roe_jump'(legends/p30-roe-jumping.json) 다섯 단계: 법대 앞 이야기 → 15동 면접 재현(답마다 따뜻한 결말) → 공대 계곡길 입구 소문
+   그 시절 면접에서 전해지는 이야기(서울신문 2019년 5월 20일 칼럼, 경향신문 1981년 1월 29일자 인용): 한국어 문장을 영어로 말해 보라는 질문에
+   'Kwanak mountain 노루 jumping', 'teacher of 법대', 'you need no energy' 같은 답이 나왔다고 전해진다. 면접으로 떨어진 사람은 없었다.
+   사용자 결정: 특정 인물을 그리지 않고, 세 표현은 면접 재현 단계에서 플레이어가 고르는 선택지로만 쓴다. 면접관은 지어낸 인물.
+   - 전설 'roe_jump'(legends/p30-roe-jumping.json) 일곱 단계: 법대 앞 면접 재현 포스터 → 15동 면접 질문 셋(정답, 웃긴 직역 답, 엉뚱한 답) → 계곡길 입구 직역 시인과 시 첫 줄
      → 숲 가장자리에서 노루의 마음 얻기(이 파일: 뛰지 말고 다가가 가만히 6초, 깃발 roe_trust) → 노루를 따라 점프 코스 완주(깃발 roe_course) → 전망 바위.
    - 점프 코스: 공대 계곡길 숲길 약 160m(오르막). 빛나는 발자국을 따라 통나무 7개를 뛰어넘고, 개울 세 곳은 징검돌 사이를 뛰어 건넌다. 체크포인트 둘.
      점프는 Space 또는 J, 휴대폰은 오른쪽 아래 🦌 버튼. 한 번에 체력 2(모자라면 낮고 짧은 점프). 통나무에 걸리면 뒤로 밀리고, 물에 빠지거나 등산로를
      7m 넘게 벗어나면 마지막 체크포인트로. 시간은 게임 배속을 반영한 시간(배속으로 기록을 줄일 수 없다).
    - 다 푼 뒤에는 '노루 점핑 타임 어택'(Scores 'deer_jump', 낮을수록 좋음). 게임 하루 한 번 완주 보너스(Balance 'roejump').
    - 노루를 처음 가까이서 보면 전설 도감 이스터에그 '관악산 노루를 만났다', 흰 노루는 '흰 노루'.
-   - 특수 NPC '노루 jumping 선배': 낮에는 법대(15, 17동) 사이, 새벽과 저녁에는 버들골 가장자리. 세 문장을 말버릇처럼 쓰고, 지쳐 보이면
-     "you need no energy!" 하며 체력을 조금 채워 준다(게임 하루 한 번). 퀘스트 안내자.
+   - 'you need no energy!': 노루와 친해졌을 때, 코스 체크포인트에서 체력이 60 아래면 노루가 껑충 뛰며 머리 위에 말풍선을 띄우고 체력 +12(게임 하루 5번).
+   - 직역 시인(지어낸 떠돌이 시인, 일화와 무관): 계곡길 입구에서 첫 줄, 노루와 눈 맞출 때 둘째 줄, 코스 체크포인트 두 곳에서 장면 시구(개울에 안 빠졌는지,
+     통나무에 안 걸렸는지에 따라), 전망 바위에서 마지막 줄을 골라 영한 섞인 시 한 편이 된다. 다 풀면 낭독 카드, 시첩(BenchPoem)과 회상 카드에 저장.
+   - 'teacher of 법대': 법대 앞 게시판의 영어 공부 쪽지(이스터에그 roe_lawnote). 어떤 인물도 그 답을 한 당사자나 아는 사람으로 그리지 않는다.
    - 점프 높이는 scene.onBeforeRender에서 내 아바타 높이에만 더한다(본체 수정 없음). 코스 소품은 그리기 호출 3개(소품, 물, 발자국), 450m 밖 숨김.
    ?roejump=0 끄기. API: window.RoeJump = {PTS, MEET, START, FINISH, LOGS, STREAMS, CPS, LEN, at, proj, water, jumpH, sim, S, start, stop, state} */
 (function(){
@@ -51,10 +53,11 @@ const {L,E,T}=K;
 const EN=()=>T(()=>I18N.lang==="en",false);
 const tr=s=>EN()?T(()=>I18N.t(s),s):s;   // 3D 글자(말풍선, 표지판)에 쓸 때만. 짝은 L(...)로 등록해 둔다
 const $=id=>document.getElementById(id);
-const ST=K.store("roejump",()=>({v:1,best:0,runs:0,day:-1,seen:0,white:0,trust:false,course:false,buff:-1,npcTalk:0}));
+const ST=K.store("roejump",()=>({v:1,best:0,runs:0,day:-1,seen:0,white:0,trust:false,course:false,buff:-1,buffN:0,mid:[0,0],poem:null,poemShown:false}));
 const S=()=>ST.S;API.S=()=>ST.S;
 K.cap("roejump",{label:L("노루 점핑","Roe deer jumping"),xp:120,money:6000,rep:3,free:2});
 const LG=()=>window.Legends;
+const ST_TRUST=5,ST_COURSE=6; // 전설 roe_jump 단계 번호(0 소개, 1~3 면접 질문 셋, 4 계곡길 입구)
 const lstep=()=>T(()=>{const s=LG().S;if(s.done.roe_jump)return 9;const i=s.step.roe_jump;return i==null?-1:i;},-1);
 const setFlag=f=>{try{LG().S.flags[f]=true;}catch(_){}};
 const yAt=(G,x,z)=>T(()=>G.hAt(x,z)+(window.Roads&&Roads.lift?Roads.lift(x,z):0),0);
@@ -128,20 +131,20 @@ function trustTick(rdt,pv){const C=CR();if(!C)return;const P=G.P;const d=Math.hy
   if(pv>9.5&&dg<30){TR.t=0;TR.scared=8;const p=at(42);C.goTo(p.x,p.z,9);if(performance.now()-TR.toast>15000){TR.toast=performance.now();K.toast(L("노루가 놀라 껑충 달아났다. 뛰지 말고 천천히!","The deer bounded away in fright. Don't run, go slowly!"));}return;}
   if(dg<9&&pv<1){TR.t+=rdt;}else if(dg>=9)TR.t=Math.max(0,TR.t-rdt*0.5);
   if(dg<26)setHud(dg<9?L("🦌 가만히... {#}/6초","🦌 Stay still... {#}/6 s",Math.min(6,Math.floor(TR.t))):L("🦌 천천히 다가가 9m 안에서 가만히 있기","🦌 Walk up slowly and stand still within 9 m"),L("숨을 고르고 노루와 눈을 맞춰 보자","Catch your breath and meet the deer's eyes"));else setHud(null);
-  if(TR.t>=6){S().trust=true;ST.save();setFlag("roe_trust");setHud(null);const p=at(4);C.goTo(p.x,p.z,3);K.snd("good");}}
+  if(TR.t>=6){S().trust=true;ST.save();setFlag("roe_trust");setHud(null);const p=at(4);C.goTo(p.x,p.z,3);K.snd("good");cheer();}}
 
 /* ───────── 점프 코스 경주 ───────── */
 const R=API.R={state:"idle",t:0,s:0,cp:0,fails:0,count:0,mode:"quest",prevS:0,msg:0};
 Object.defineProperty(API,"state",{get:()=>R.state});
-const unlocked=()=>{const k=lstep();return k>=4;};
+const unlocked=()=>lstep()>=ST_COURSE;
 function start(){const P=G.P;if(R.state!=="idle"||P.inside||P.riding)return false;if(!unlocked())return false;
-  R.mode=lstep()===4?"quest":"attack";const p=at(0.5);P.x=p.x;P.z=p.z;P.yaw=Math.atan2(p.dx,p.dz);P.mt=null;P.route=[];
-  R.state="count";R.count=3;R.t=0;R.s=0;R.cp=0;R.fails=0;R.prevS=0;J.t=-1;J.h=0;jb.hidden=false;showProps(true,true);
+  R.mode=lstep()===ST_COURSE?"quest":"attack";const p=at(0.5);P.x=p.x;P.z=p.z;P.yaw=Math.atan2(p.dx,p.dz);P.mt=null;P.route=[];
+  R.state="count";R.count=3;R.t=0;R.s=0;R.cp=0;R.fails=0;R.prevS=0;R.wet=0;R.logF=0;J.t=-1;J.h=0;jb.hidden=false;showProps(true,true);
   const C=CR();if(C){const q=at(7);C.guideOn(q.x,q.z,-Math.atan2(q.dz,q.dx));}
   try{T(()=>Move.autorun(false,true));}catch(_){}
   K.toast(L("노루가 뒤를 돌아본다. 준비!","The deer looks back. Ready!"));K.snd("rumor");return true;}
 function stop(msg){if(R.state==="idle")return;R.state="idle";J.t=-1;J.h=0;jb.hidden=true;setHud(null);if(msg)K.toast(msg);}
-function back(to,msg){const P=G.P,p=at(to+0.5);P.x=p.x;P.z=p.z;P.yaw=Math.atan2(p.dx,p.dz);P.mt=null;R.prevS=to+0.5;J.t=-1;J.h=0;R.fails++;K.snd("bad");
+function back(to,msg,kind){if(kind)R[kind]=(R[kind]||0)+1;const P=G.P,p=at(to+0.5);P.x=p.x;P.z=p.z;P.yaw=Math.atan2(p.dx,p.dz);P.mt=null;R.prevS=to+0.5;J.t=-1;J.h=0;R.fails++;K.snd("bad");
   if(performance.now()-R.msg>900){R.msg=performance.now();K.toast(msg);}}
 function finish(){const secs=Math.round(R.t*10)/10;R.state="idle";jb.hidden=true;J.h=0;J.t=-1;S().runs++;
   const first=!S().best||secs<S().best;if(first)S().best=secs;ST.save();
@@ -160,77 +163,93 @@ function raceTick(rdt){const P=G.P,sp=Math.max(0.0001,G.speed||1),gdt=rdt*sp;
   if(J.t>=0){J.t+=gdt;if(J.t>(J.weak?JT_W:JT))J.t=-1;}J.h=J.t>=0?jumpH(J.t,J.weak):0;
   const pr=proj(P.x,P.z);const s=pr.s;
   if(pr.d>OFF){back(cpBefore(R.prevS),L("등산로 밖은 식생 보호 구역이에요. 체크포인트로!","Off the trail is a plant protection zone. Back to the checkpoint!"));return;}
-  if(pr.d<HALF+0.5){for(const g of LOGS)if(R.prevS<g&&s>=g&&J.h<LOG_H){back(g-2.5,L("통나무에 걸려 휘청! 뛰어넘자.","Tripped on a log! Jump over it."));return;}
-    if(J.h<0.05&&water(s)){back(cpBefore(s),L("첨벙! 징검돌 사이는 뛰어 건너요.","Splash! Jump between the stepping stones."));return;}}
-  R.prevS=s;const cp=cpBefore(s);if(cp>R.cp){R.cp=cp;K.snd("coin");}
+  if(pr.d<HALF+0.5){for(const g of LOGS)if(R.prevS<g&&s>=g&&J.h<LOG_H){back(g-2.5,L("통나무에 걸려 휘청! 뛰어넘자.","Tripped on a log! Jump over it."),"logF");return;}
+    if(J.h<0.05&&water(s)){back(cpBefore(s),L("첨벙! 징검돌 사이는 뛰어 건너요.","Splash! Jump between the stepping stones."),"wet");return;}}
+  R.prevS=s;const cp=cpBefore(s);if(cp>R.cp){R.cp=cp;K.snd("coin");pickMid(CPS.indexOf(cp));if((G.P.st||0)<60)cheer();else deerSay(L("jumping!","jumping!"));}
   // 안내 노루: 내 앞 9~13m를 껑충껑충
   const C=CR();if(C){const ahead=Math.min(LEN,s+11),q=at(ahead);C.goTo(q.x,q.z,Math.max(5,Math.min(12,(ahead-proj(C.guide.x,C.guide.z).s)*1.2)));}
   const ci=CPS.indexOf(R.cp);setHud(L("🦌 노루 점핑 {s}초","🦌 Roe deer jumping {s} s",R.t.toFixed(1)),L("체크포인트 {#}/{#}, 남은 거리 {#}m","Checkpoint {#}/{#}, {#} m to go",ci,CPS.length-1,Math.max(0,Math.round(LEN-s))));
   if(s>=LEN-2)finish();}
 
+/* ───────── 직역 시인과 시 (각색: 떠돌이 '직역 시인'은 지어낸 인물, 1981년 일화와 무관) ─────────
+   줄: 첫 줄(계곡길 입구 선택 rp1*), 둘째 줄(노루와 눈 맞추기 선택 rp2*), 코스 장면 두 줄(개울: 안 빠졌는지, 통나무: 안 걸렸는지), 마지막 줄(전망 바위 선택 rp3*).
+   다 풀면 시를 읽어 주는 카드, 내 시첩(BenchPoem)과 회상 카드 끝에 남긴다. */
+const PL={rp1a:L("Roe deer leap upon Mount Gwanak,","Roe deer leap upon Mount Gwanak,"),rp1b:L("On Gwanak's slope the roe deer spring,","On Gwanak's slope the roe deer spring,"),rp1c:L("Kwanak mountain 노루 jumping,","Kwanak mountain 노루 jumping,"),
+  rp2a:L("두 귀가 쫑긋, 나도 숨을 멈춘다","two ears up, and I hold my breath"),rp2b:L("you need no energy, 가만히 있으면 된다","you need no energy, just stand still"),rp2c:L("풀 씹는 소리가 강의보다 또렷하다","its chewing is clearer than any lecture"),
+  rp3a:L("관악산에서, 노루가, 뛰었다.","On Gwanaksan, a deer, jumped."),rp3b:L("teacher of 법대도 이 줄은 채점 못 하리","even the teacher of 법대 couldn't grade this line"),rp3c:L("jumping, jumping, 그리고 숨이 차다","jumping, jumping, and out of breath")};
+const MID=[[L("징검돌 셋, 발자국 셋, 물소리 하나","three stepping stones, three hoofprints, one sound of water"),L("운동화가 먼저 개울을 건넜다, 나는 그다음에","my sneakers crossed the stream first, and I came after")],
+  [L("통나무를 넘을 때마다 하늘이 한 뼘씩 가까워진다","with every log I clear, the sky comes a hand closer"),L("통나무에게 인사를 너무 깊게 했다","I bowed a little too deeply to a log")]];
+function pickMid(i){if(R.mode!=="quest"||i<1||i>2)return;const k=i===1?(R.wet?1:0):(R.logF?1:0);const m=S().mid||(S().mid=[0,0]);m[i-1]=k;ST.save();
+  K.toast(L("✒️ 시구를 주웠다: {s}","✒️ You picked up a line: {s}",tr(MID[i-1][k])));}
+const pick=(pre,d)=>{const f=T(()=>LG().S.flags,{})||{};for(const c of ["a","b","c"])if(f[pre+c])return PL[pre+c];return PL[pre+d];};
+function poem(){const m=S().mid||[0,0],l1=pick("rp1","a");const title=l1===PL.rp1c?L("〈노루 jumping〉","〈노루 jumping〉"):L("〈관악산 노루〉","〈Gwanaksan Roe Deer〉");
+  return {title,lines:[l1,pick("rp2","a"),MID[0][m[0]||0],MID[1][m[1]||0],pick("rp3","a")]};}
+API.poem=poem;
+function poemCard(){const p=poem();const lines=p.lines.map(tr);
+  G.cardOpen("✒️ "+tr(p.title),L("직역 시인과 함께 지은 시","A poem written with the Literal Poet"),`<div style="font-size:1.08em;line-height:1.7;margin:6px 0 10px">${lines.map(E).join("<br>")}</div><p>${E(L("시인이 낭독을 마치고 공책 한 장을 찢어 건넨다. \"영어 반, 한국어 반, 노루 하나. 완벽해. 틀린 번역 같은 건 없어. 마음이 건너가면 그게 번역이야.\"","The poet finishes reading, tears out a page, and hands it to you. \"Half English, half Korean, one deer. Perfect. There's no such thing as a wrong translation. If the heart gets across, that's translation.\""))}</p><p class="note">${E(L("시첩(✒️)과 회상 카드에 남았다.","Saved to your poem book (✒️) and memory card."))}</p>`);
+  G.act(L("고마워요","Thanks"),G.closeCard,true);K.snd("badge");}
+function savePoem(){const p=poem();S().poem=p;ST.save();
+  try{const B=window.BenchPoem;if(B&&B.S&&Array.isArray(B.S.poems)&&!B.S.poems.some(q=>q.id===L("관악산 전망 바위","Gwanaksan overlook rock")&&q.roe)){B.S.poems.unshift({id:L("관악산 전망 바위","Gwanaksan overlook rock"),d:T(()=>G.dateOf(G.dayIdx()),""),l:[p.title].concat(p.lines),roe:1});localStorage.setItem("gwanak-poem-v1",JSON.stringify(B.S));}}catch(_){}
+  try{const M=LG().S.mem&&LG().S.mem.roe_jump;if(M){M.end=p.title+" "+p.lines.join(" / ");localStorage.setItem("gwanak-legends-v1",JSON.stringify(LG().S));}}catch(_){}}
+function poemWatch(){if(S().poemShown)return;if(!T(()=>LG().S.done.roe_jump,false))return;const c=$("card");if(c&&!c.hidden)return;S().poemShown=true;savePoem();poemCard();}
+
+/* ───────── 직역 시인(지어낸 떠돌이 시인): 계곡길 입구, 산을 오르는 단계에선 전망 바위 ───────── */
+const POET={obj:null,x:0,z:0};
+const PSP={};function poetSpot(){const k=lstep();const top=k>=ST_COURSE&&k<9;const key=top?"t":"h";return PSP[key]||(PSP[key]=freeNear(top?[FINISH[0]+3,FINISH[1]-2]:[TRAILHEAD[0]+4,TRAILHEAD[1]+3]));}
+function poetTick(){const P=G.P,sp=poetSpot();if(Math.hypot(P.x-sp[0],P.z-sp[1])>300){if(POET.obj)POET.obj.visible=false;return;}
+  if(!POET.obj){let o=null;try{o=ASSETS.makePerson("club",{top:"#5b4a7a",bot:"#2f3340",extra:["bag"]});}catch(_){}if(!o)o=G.person("#5b4a7a");
+    const lab=T(()=>G.makeLabel(tr(L("직역 시인","Literal Poet")),tr(L("떠돌이 시인","wandering poet"))),null);if(lab){lab.scale.multiplyScalar(0.55);lab.position.y=2.55;o.add(lab);}G.scene.add(o);POET.obj=o;}
+  POET.x=sp[0];POET.z=sp[1];const o=POET.obj;o.visible=!P.inside;o.position.set(sp[0],yAt(G,sp[0],sp[1]),sp[1]);o.rotation.y=Math.atan2(P.x-sp[0],P.z-sp[1]);}
+function poetCard(){const k=lstep();let t;
+  if(k>=9&&S().poem){poemCard();return;}
+  if(k<4)t=L("\"노루를 보고 영어 시를 쓰고 싶은데 영어도 한국어도 내 편이 아니야. 15동 면접 재현 부스에 다녀와 줄래? 거기 답들이 시보다 시 같대.\"","\"I want to write an English poem about the deer, but neither English nor Korean is on my side. Could you visit the interview booth in Bldg 15? They say the answers there are more poetic than poems.\"");
+  else if(k===4)t=L("\"첫 줄을 같이 골라 줘. 바로 여기서.\"","\"Help me choose the first line. Right here.\"");
+  else if(k===ST_TRUST)t=L("\"노루는 숲 가장자리에. 뛰면 시가 도망가. 가만히, 가만히.\"","\"The deer's at the forest edge. Run and the poem runs off. Still, stay still.\"");
+  else t=L("\"발자국을 따라 뛰어 와. 장면마다 시구가 떨어져 있을 거야. 나는 꼭대기에서 기다릴게. 어떻게 먼저 왔냐고? 시인은 원래 그래.\"","\"Follow the hoofprints up. There'll be a line dropped at every scene. I'll wait at the top. How did I get here first? Poets just do.\"");
+  G.cardOpen("✒️ "+L("직역 시인","Literal Poet"),L("떠돌이 시인(지어낸 인물)","wandering poet (fictional)"),`<p>${E(t)}</p>`);G.act(L("알겠어요","Got it"),G.closeCard,true);K.snd("rumor");}
+K.spot(()=>POET.obj&&POET.obj.visible&&Math.hypot(G.P.x-POET.x,G.P.z-POET.z)<4,poetCard,()=>L("✒️ 직역 시인과 이야기하기","✒️ Talk to the Literal Poet"));
+
 /* ───────── 노루 목격(이스터에그, 칭찬) ───────── */
 addEventListener("gwanak:roe",e=>{const d=e.detail||{};if(d.type!=="seen")return;S().seen++;if(d.white)S().white++;ST.save();
   try{const LS=LG().S;if(!LS.eggs.roe_seen)LG().egg("roe_seen");if(d.white&&!LS.eggs.roe_white)LG().egg("roe_white");}catch(_){}
-  if(d.white)NPC.whiteNews=true;});
+  });
 
-/* ───────── 특수 NPC: 노루 jumping 선배 ───────── */
-const NPC={obj:null,x:0,z:0,tx:0,tz:0,bub:null,bubT:0,sayT:8,whiteNews:false,spot:null};
-const NAME=L("노루 jumping 선배","The '노루 jumping' senior");
-const SRC=L("실화: 서울신문 2019.5.20 칼럼, 경향신문 1981.1.29 기사 인용. 선배는 지어낸 인물.","True story: Seoul Shinmun column (May 20, 2019) citing Kyunghyang Shinmun (Jan 29, 1981). The senior is fictional.");
+/* ───────── 노루 머리 위 말풍선: 'you need no energy!' (기력 회복) ───────── */
+const BUB={s:null,t:0};
+function deerSay(txt){const C=CR();if(!C||!C.guide.active)return;if(BUB.s){G.scene.remove(BUB.s);T(()=>{BUB.s.material.map.dispose();BUB.s.material.dispose();});}
+  const sp=T(()=>G.makeLabel(tr(txt)),null);if(!sp)return;sp.scale.multiplyScalar(0.45);G.scene.add(sp);BUB.s=sp;BUB.t=3.2;}
+function bubTick(rdt){if(!BUB.s)return;const C=CR();BUB.t-=rdt;if(BUB.t<=0||!C||!C.guide.active){G.scene.remove(BUB.s);BUB.s=null;return;}const g=C.guide;BUB.s.position.set(g.x,yAt(G,g.x,g.z)+2.1,g.z);}
+// 노루가 껑충 뛰며 기운을 북돋는다: 체력 +12 (체크포인트마다, 노루와 친해졌을 때). 게임 하루에 다섯 번까지
+function cheer(){const P=G.P;if(S().buff!==K.day()){S().buff=K.day();S().buffN=0;}if((S().buffN||0)>=5)return false;S().buffN=(S().buffN||0)+1;ST.save();
+  const mx=T(()=>window.Vitals.stMax,100)||100;P.st=Math.min(mx,(P.st||0)+12);deerSay(L("you need no energy!","you need no energy!"));
+  K.toast(L("노루가 껑충 뛰자 머리 위에 'you need no energy!'가 떴다. 힘이 난다(체력 +12).","The deer bounds, and 'you need no energy!' pops up above it. You feel stronger (Stamina +12)."));return true;}
+
+/* ───────── 법대 앞 게시판: 영어 공부 쪽지(이스터에그) ───────── */
 const LAW=()=>{const b=T(()=>G.BYDONG.get("15"),null),c=T(()=>G.BYDONG.get("17"),null);const a=b&&b.c||[59.5,-33.9],d=c&&c.c||[72.2,-89.5];return [(a[0]+d[0])/2+14,(a[1]+d[1])/2];};
-const BUD=()=>{const B=G.BUDLE;if(!B||!B.p)return [446,380];const c=B.c||[B.p.reduce((s,q)=>s+q[0],0)/B.p.length,B.p.reduce((s,q)=>s+q[1],0)/B.p.length];const q=B.p[0];return [q[0]+(c[0]-q[0])*0.25,q[1]+(c[1]-q[1])*0.25];};
 function freeNear(p){for(let r=0;r<30;r+=2)for(let a=0;a<6.28;a+=0.8){const x=p[0]+Math.cos(a)*r,z=p[1]+Math.sin(a)*r;if(!G.buildingAt(x,z,1.5))return [x,z];}return p;}
-function npcHome(){const h=K.hour();const base=(h>=9&&h<17)?LAW():BUD();return freeNear(base);}
-function npcBuild(){if(NPC.obj)return;let o=null;try{o=ASSETS.makePerson("prof",{top:"#7a5636",bot:"#3b3b44",extra:["cap"]});}catch(_){}if(!o)o=G.person("#7a5636");
-  const lab=T(()=>G.makeLabel(tr(NAME),tr(L("1981년 면접 동문","1981 interview alum"))),null);if(lab){lab.scale.multiplyScalar(0.55);lab.position.y=2.55;o.add(lab);}
-  const h=npcHome();NPC.x=NPC.tx=h[0];NPC.z=NPC.tz=h[1];o.position.set(NPC.x,yAt(G,NPC.x,NPC.z),NPC.z);G.scene.add(o);NPC.obj=o;}
-function bubble(txt){if(!NPC.obj)return;if(NPC.bub){NPC.obj.remove(NPC.bub);T(()=>{NPC.bub.material.map.dispose();NPC.bub.material.dispose();});}const s=T(()=>G.makeLabel(tr(txt)),null);if(!s)return;s.scale.multiplyScalar(0.5);s.position.y=3.3;NPC.obj.add(s);NPC.bub=s;NPC.bubT=4.5;}
-const QUIPS=[L("Kwanak mountain 노루 jumping!","Kwanak mountain 노루 jumping!"),L("teacher of 법대에게 인사했니?","Said hi to the teacher of 법대?"),L("you need no energy! 참으라는 뜻이야","you need no energy! It means hang in there"),L("영어는 마음이야. 뜻만 통하면 돼","English is about heart. As long as it gets across"),L("1981년 1월, 그날도 이렇게 추웠지","January 1981. It was this cold that day too"),L("노루는 오늘도 뛴다. 관악산에서","The deer still jumps today. On Gwanaksan")];
-function npcTick(rdt){const P=G.P;const d=Math.hypot(P.x-NPC.x,P.z-NPC.z);if(!NPC.obj){if(d<400||Math.hypot(P.x-LAW()[0],P.z-LAW()[1])<400)npcBuild();else return;}
-  const o=NPC.obj;o.visible=!P.inside&&Math.hypot(G.camera.position.x-NPC.x,G.camera.position.z-NPC.z)<260;
-  // 집 자리 바꾸기(낮 법대, 새벽과 저녁 버들골): 멀면 순간 이동(아무도 안 볼 때), 가까우면 어슬렁
-  if(!NPC.tick||NPC.tick--<=0){NPC.tick=180;const h=npcHome();if(Math.hypot(h[0]-NPC.x,h[1]-NPC.z)>60&&d>120){NPC.x=NPC.tx=h[0];NPC.z=NPC.tz=h[1];}else if(d>4){const a=Math.random()*6.28,r=2+Math.random()*6;const q=freeNear([h[0]+Math.cos(a)*r,h[1]+Math.sin(a)*r]);NPC.tx=q[0];NPC.tz=q[1];}}
-  const dx=NPC.tx-NPC.x,dz=NPC.tz-NPC.z,dl=Math.hypot(dx,dz);if(dl>0.2&&d>3.5){const s=Math.min(dl,1.3*rdt*Math.max(1,G.speed||1));NPC.x+=dx/dl*s;NPC.z+=dz/dl*s;o.rotation.y=Math.atan2(dx,dz);}else if(d<8)o.rotation.y=Math.atan2(P.x-NPC.x,P.z-NPC.z);
-  o.position.set(NPC.x,yAt(G,NPC.x,NPC.z),NPC.z);
-  if(NPC.bubT>0){NPC.bubT-=rdt;if(NPC.bubT<=0&&NPC.bub){o.remove(NPC.bub);NPC.bub=null;}}
-  NPC.sayT-=rdt;if(d<14&&NPC.sayT<=0&&!P.inside){NPC.sayT=10+Math.random()*8;
-    if(NPC.whiteNews)bubble(L("흰 노루를 봤다고? 1981년에도 못 본 거야!","You saw a white roe deer? Not even 1981 had that!"));
-    else if((P.st||0)<35)bubble(L("you need no energy! 자, 이리 와 봐","you need no energy! Here, come over"));
-    else bubble(QUIPS[Math.floor(Math.random()*QUIPS.length)]);}}
-function npcCard(){const P=G.P,k=lstep();S().npcTalk++;ST.save();const lines=[];
-  const atLaw=Math.hypot(P.x-LAW()[0],P.z-LAW()[1])<90;
-  lines.push(L("\"Kwanak mountain 노루 jumping! 아, 반가워서 그래. 1981년식 인사야.\"","\"Kwanak mountain 노루 jumping! Oh, I'm just happy to see you. It's a 1981-style greeting.\""));
-  if(atLaw)lines.push(L("\"teacher of 법대에게 인사했니? 법대 교수님 말이야. 그 해 면접 기록에 그렇게 남았거든. 지금 생각하면 그 말도 참 다정해.\"","\"Did you say hi to the teacher of 법대? He means a law school professor. That's how it went down in that year's interview record. Thinking back, it's a rather sweet way to put it.\""));
-  else lines.push(L("\"그 해 면접에서는 '관악산에 노루가 뛰논다'를 영어로 해 보라고 했어. 누군가 Kwanak mountain 노루 jumping이라고 했지. 신문에도 났고. 떨어진 사람은 없었어.\"","\"That year's interview asked us to say 'Roe deer frolic on Gwanaksan' in English. Someone said Kwanak mountain 노루 jumping. It made the papers. Nobody failed.\""));
-  let buff="";if((P.st||0)<50&&S().buff!==K.day()){S().buff=K.day();ST.save();const mx=T(()=>window.Vitals.stMax,100)||100;P.st=Math.min(mx,(P.st||0)+20);buff=L("체력 +20","Stamina +20");
-    lines.push(L("\"you need no energy! 너는 참아 다오, 그 말을 그렇게 옮겼다더라. 그래도 참지 말고 이거 마셔. 보리차야.\"","\"you need no energy! That's how 'please bear with it' got translated, they say. But don't bear it, drink this. It's barley tea.\""));}
-  if(NPC.whiteNews){NPC.whiteNews=false;lines.push(L("\"흰 노루를 봤다며? 색만 다른 똑같은 노루야. 그래도 그런 날은 평생 기억나지.\"","\"You saw a white roe deer? Same deer, just a different color. Still, you remember days like that forever.\""));}
-  if(k<0)lines.push(L("\"법대 앞에 가 보게. 그 해 이야기를 해 줄 사람이 있을 거야.\"","\"Head to the front of the law school. Someone there will tell you about that year.\""));
-  else if(k<=1)lines.push(L("\"15동에 면접 재현 부스가 있대. 어떤 답을 해도 괜찮아. 그 해에도 다 괜찮았어.\"","\"There's an interview reenactment booth in Bldg 15. Any answer is fine. It was all fine that year too.\""));
-  else if(k<=3)lines.push(L("\"공대 계곡길로 가. 노루는 뛰는 사람을 싫어해. 천천히 가서 가만히 있어 봐.\"","\"Go up the engineering valley trail. Deer don't like people who run. Walk slowly and just stand still.\""));
-  else if(k===4)lines.push(L("\"이제 자네 차례야. 노루 따라 뛰어. 진짜 Kwanak mountain 노루 jumping!\"","\"Now it's your turn. Follow the deer and jump. A real Kwanak mountain 노루 jumping!\""));
-  else lines.push(S().best?L("\"자네 기록이 {s}초라고? 내가 다 뿌듯하네. 하루 한 번은 노루 보러 가.\"","\"Your record is {s} seconds? I'm so proud. Go see the deer once a day.\"",S().best.toFixed(1)):L("\"그 칭호, 자랑스럽게 달고 다녀. 나도 그 문장이 자랑스러워.\"","\"Wear that title proudly. I'm proud of that sentence too.\""));
-  G.cardOpen("🦌 "+NAME,L("1981년 면접 동문(지어낸 인물)","1981 interview alum (fictional)"),`${lines.map(s=>`<p>${E(s)}</p>`).join("")}${buff?`<p class="note">${E(buff)}</p>`:""}<p class="note" style="opacity:.75">${E(SRC)}</p>`);
-  G.act(L("고마워요","Thanks"),G.closeCard,true);K.snd("rumor");}
-K.spot(()=>NPC.obj&&!G.P.inside&&Math.hypot(G.P.x-NPC.x,G.P.z-NPC.z)<4.5,npcCard,()=>L("{s}와 이야기하기","Talk to {s}",tr(NAME)));
-K.spot(()=>R.state==="idle"&&unlocked()&&!G.P.inside&&Math.hypot(G.P.x-START[0],G.P.z-START[1])<7,start,()=>lstep()===4?L("🦌 노루 따라 점프 코스 시작","🦌 Start the jump course with the deer"):L("🦌 노루 점핑 타임 어택 (최고 {s})","🦌 Roe deer jumping time attack (best {s})",S().best?S().best.toFixed(1)+"s":"-"));
+const NOTE=freeNear(LAW());
+try{K.sign(NOTE[0],NOTE[1],[tr(L("영어 공부 쪽지","English study note")),tr(L("법대 교수 = ?","Law professor = ?"))],{bg:"#f3ecd9",fg:"#2b2633"});}catch(_){}
+K.spot(()=>!G.P.inside&&Math.hypot(G.P.x-NOTE[0],G.P.z-NOTE[1])<3.5,()=>{try{if(!LG().S.eggs.roe_lawnote){LG().egg("roe_lawnote");return;}}catch(_){}
+  G.cardOpen("📝 "+L("영어 공부 쪽지","English study note"),L("법대 앞 게시판","Law school notice board"),`<p>${E(L("법대 교수 = a professor of law. 그 아래 누가 덧붙였다: 'teacher of 법대도 뜻은 통함!'","Law professor = a professor of law. Someone added below: 'teacher of 법대 gets the meaning across too!'"))}</p>`);G.act(L("닫기","Close"),G.closeCard,true);},
+  ()=>L("📝 게시판 쪽지 읽기","📝 Read the note on the board"));
+K.spot(()=>R.state==="idle"&&unlocked()&&!G.P.inside&&Math.hypot(G.P.x-START[0],G.P.z-START[1])<7,start,()=>lstep()===ST_COURSE?L("🦌 노루 따라 점프 코스 시작","🦌 Start the jump course with the deer"):L("🦌 노루 점핑 타임 어택 (최고 {s})","🦌 Roe deer jumping time attack (best {s})",S().best?S().best.toFixed(1)+"s":"-"));
 
 /* ───────── 매 프레임 ───────── */
-let last=performance.now(),pv=0,px0=G.P.x,pz0=G.P.z,slow=0;
+let slow2=0,last=performance.now(),pv=0,px0=G.P.x,pz0=G.P.z,slow=0;
 function frame(now){const rdt=Math.min(0.1,(now-last)/1000);last=now;
   try{const P=G.P,sp=Math.max(0.0001,G.speed||1);const mv=Math.hypot(P.x-px0,P.z-pz0)/Math.max(0.001,rdt)/sp;px0=P.x;pz0=P.z;pv+=(mv-pv)*Math.min(1,rdt*6);
     raceTick(rdt);
     if(R.state==="idle"){const k=lstep();
-      if(k===3&&!P.inside)trustTick(rdt,pv);
-      else if(TR.on&&k!==3){TR.on=false;}
+      if(k===ST_TRUST&&!P.inside)trustTick(rdt,pv);
+      else if(TR.on&&k!==ST_TRUST){TR.on=false;}
       // 출발점의 안내 노루(4단계, 다 푼 뒤 타임 어택)
-      if(k>=4&&!TR.on){const C=CR();const dS=Math.hypot(P.x-START[0],P.z-START[1]);if(C){if(dS<120&&!C.guide.active){const q=at(6);C.guideOn(q.x,q.z,-Math.atan2(q.dz,q.dx));}else if(dS>160&&C.guide.active&&!NPC.finishWait)C.guideOff();}}}
-    if((slow+=rdt)>0.5){slow=0;const dc=Math.hypot(P.x-146,P.z-1630);const k=lstep();showProps(dc<450&&k>=3,k>=4||R.state!=="idle");}
+      if(k>=ST_COURSE&&!TR.on){const C=CR();const dS=Math.hypot(P.x-START[0],P.z-START[1]);if(C){if(dS<120&&!C.guide.active){const q=at(6);C.guideOn(q.x,q.z,-Math.atan2(q.dz,q.dx));}else if(dS>160&&C.guide.active)C.guideOff();}}}
+    if((slow+=rdt)>0.5){slow=0;const dc=Math.hypot(P.x-146,P.z-1630);const k=lstep();showProps(dc<450&&k>=ST_TRUST,k>=ST_COURSE||R.state!=="idle");}
     if(props&&props.hm.visible)props.hm.material.opacity=0.55+Math.sin(now/380)*0.25;
-    npcTick(rdt);}catch(e){if(!API._err){API._err=1;console.warn("[roe-jump]",e);}}
+    bubTick(rdt);if((slow2+=rdt)>0.5){slow2=0;poetTick();poemWatch();}}catch(e){if(!API._err){API._err=1;console.warn("[roe-jump]",e);}}
   requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
-Object.assign(API,{start,stop,jump,NPC,npcCard,build,get J(){return J;},trust:()=>TR,ready:true});
+Object.assign(API,{start,stop,jump,cheer,deerSay,NOTE,POET,poemCard,build,get J(){return J;},trust:()=>TR,ready:true});
 console.log("[ROEJUMP] ready, course",Math.round(LEN)+"m");
 });
 })();

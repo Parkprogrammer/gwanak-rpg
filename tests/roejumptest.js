@@ -39,11 +39,18 @@ const bad=[];for(let v=5;v<=14;v+=0.5)if(!feasible(v))bad.push(v);ok("어느 속
 {const r=RJ.sim((s,h)=>h===0,{v:7,st:0});ok("체력 0이어도(낮은 점프) 끝까지 가 볼 수는 있다(실패 기록)",r.time>0,r);}
 // 전설 팩
 const pk=JSON.parse(rd("legends/p30-roe-jumping.json"));const lg=pk.legends.find(l=>l.id==="roe_jump");
-ok("전설 roe_jump 5단계, 실화, 출처",lg&&lg.steps.length===5&&lg.cat==="실화"&&/서울신문 2019년 5월 20일/.test(lg.src)&&/경향신문 1981년 1월 29일/.test(lg.src));
+ok("전설 roe_jump 7단계, 실화 각색, 출처",lg&&lg.steps.length===7&&lg.cat==="실화"&&/서울신문 2019년 5월 20일/.test(lg.src)&&/경향신문 1981년 1월 29일/.test(lg.src));
 ok("단계 장소: 법대 17, 15동이 지도에 있음",["17","15"].every(d=>D.b.some(b=>String(b.d)===d)));
-ok("깃발 단계(roe_trust, roe_course)와 코스 좌표 일치",lg.steps[3].when.flag==="roe_trust"&&lg.steps[4].when.flag==="roe_course"&&JSON.stringify(lg.steps[3].at.c)===JSON.stringify(RJ.MEET)&&JSON.stringify(lg.steps[4].at.c)===JSON.stringify(RJ.FINISH));
-ok("면접 선택지에 전설의 답, 모두 탈락 없음",lg.steps[1].choices.some(c=>c.label==="Kwanak mountain 노루 jumping")&&lg.steps[1].choices.length>=3);
-ok("칭호 보상",lg.reward.title==="Kwanak mountain 노루 jumping");
+ok("깃발 단계(roe_trust, roe_course)와 코스 좌표 일치",lg.steps[5].when.flag==="roe_trust"&&lg.steps[6].when.flag==="roe_course"&&JSON.stringify(lg.steps[5].at.c)===JSON.stringify(RJ.MEET)&&JSON.stringify(lg.steps[6].at.c)===JSON.stringify(RJ.FINISH)&&/ST_TRUST=5,ST_COURSE=6/.test(rd("roe-jump.js")));
+const Q=[1,2,3].map(i=>lg.steps[i]);
+ok("면접 질문 셋: 세 표현은 선택지로만, 질문마다 셋 이상, 떨어지는 사람 없음",Q.every(q=>q.choices.length>=3)&&["Kwanak mountain 노루 jumping","teacher of 법대","you need no energy"].every((t,i)=>Q[i].choices.some(c=>c.label===t))&&Q.every(q=>q.choices.slice(1).every(c=>/떨어지는 사람은 없/.test(c.txt))));
+ok("칭호는 플레이어가 그 답을 골라서만",Q[0].choices[1].fx.title==="Kwanak mountain 노루 jumping"&&!lg.reward.title);
+const allTxt=JSON.stringify(pk)+rd("roe-jump.js");
+ok("특정 인물(선배, 동문, 한 지원자) 묘사 없음",!/선배|지원자가|동문|senior|alum|one applicant|an applicant/i.test(allTxt));
+const flags=[4,5,6].map(i=>lg.steps[i].choices.map(c=>c.flag));const src=rd("roe-jump.js");
+ok("시 짓기: 시구 선택지 셋씩(rp1, rp2, rp3), 코드에 시구가 다 있음",flags.every((f,i)=>f.length===3&&f.every(x=>new RegExp("^rp"+(i+1)+"[abc]$").test(x)&&new RegExp(x+":L\\(").test(src))));
+ok("시구 후보에 세 표현",["Kwanak mountain 노루 jumping","you need no energy","teacher of 법대"].every(t=>flags.flat().length&&[4,5,6].some(i=>lg.steps[i].choices.some(c=>c.label.includes(t)))));
+ok("영어 시구(en.label) 짝",[5,6].every(i=>lg.steps[i].choices.every(c=>c.en&&c.en.label)));
 ok("영어(en) 필드",!!(lg.en&&lg.en.lore&&lg.steps.every(s=>s.en&&s.en.txt)&&pk.eggs.every(e=>e.en)));
 ok("팩 목록에 등록",JSON.parse(rd("legends/index.json")).packs.includes("p30-roe-jumping.json"));
 // 다른 파일 연결

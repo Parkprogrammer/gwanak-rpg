@@ -1,95 +1,188 @@
 {
  "id": "p30",
  "name": "관악산 노루 점핑",
- "about": "1981년 면접 실화에서 시작해 관악산 계곡길을 노루와 함께 뛰는 이야기, 노루 목격담",
+ "about": "그 시절 면접에서 전해지는 이야기를 면접 재현과 노루 산행으로 각색한 퀘스트, 노루 목격담, 법대 앞 영어 쪽지",
  "en": {
   "name": "Gwanaksan roe deer jumping",
-  "about": "A story that starts from a true 1981 interview and ends bounding up the Gwanaksan valley trail with a roe deer, plus roe deer sightings"
+  "about": "A quest adapting a story passed down from interviews of that era into an interview reenactment and a mountain run with a roe deer, plus roe deer sightings and an English note at the law school"
  },
  "legends": [
   {
    "id": "roe_jump",
-   "name": "Kwanak mountain 노루 jumping",
+   "name": "관악산에 노루가 뛰논다",
    "cat": "실화",
    "emoji": "🦌",
-   "teaser": "1981년 법대 면접장에서 나온 영어 문장 하나가 아직도 관악산을 뛰어다닌대.",
-   "lore": "1981년 서울대 입시 면접에서는 지원자에게 한국어 문장을 영어로 옮겨 말해 보라는 질문이 있었다. 그중 하나가 '관악산에 노루가 뛰논다'였고, 한 지원자의 답이 'Kwanak mountain 노루 jumping'으로 신문에 실렸다. 같은 기록에는 '법대 교수'를 'teacher of 법대'로, '너는 참아 다오'를 'you need no energy'로 옮긴 답도 함께 전한다. 당시 면접은 형식에 가까워서 면접 때문에 떨어진 사례는 없었다고 한다. 긴장한 열여덟 살들의 귀여운 하루로 남은 이야기다. 지원자의 이름은 기록에 없다.",
-   "src": "실화. 서울신문 2019년 5월 20일 칼럼(경향신문 1981년 1월 29일자 기사 인용)을 바탕으로 새로 씀. 선배, 면접관은 지어낸 인물이고 실제 지원자의 이름은 기록에 없다.",
+   "teaser": "법대 앞 게시판에 '1981년 면접 재현' 포스터가 붙었대. 영어 문제가 나온다던데.",
+   "lore": "1981년 서울대 입시 면접에서는 한국어 문장을 영어로 옮겨 말해 보라는 질문이 있었다고 전해진다. '관악산에 노루가 뛰논다', '법대 교수', '너는 참아 다오' 같은 문장에 'Kwanak mountain 노루 jumping', 'teacher of 법대', 'you need no energy' 같은 답이 나왔다고 신문에 실렸다. 당시 면접은 형식에 가까워서 면접 때문에 떨어진 사례는 없었다고 한다. 이 퀘스트는 그 시절 이야기를 면접 재현과, 지어낸 떠돌이 '직역 시인'과 함께 노루를 따라 산을 오르며 영한 섞인 시를 짓는 이야기로 각색했다.",
+   "src": "실화를 바탕으로 각색. 서울신문 2019년 5월 20일 칼럼(경향신문 1981년 1월 29일자 기사 인용)에 그 시절 면접에서 나왔다고 전해지는 답들. 면접관, 재현 부스, 직역 시인은 지어낸 것이다.",
    "steps": [
     {
      "at": {
       "dong": "17",
       "r": 60,
-      "label": "법대 앞"
+      "label": "법대 앞 게시판"
      },
-     "title": "1981년 면접 이야기",
-     "txt": "법대 앞 벤치에서 머리 희끗한 동문 선배가 손을 흔든다. \"Kwanak mountain 노루 jumping! 아, 인사야. 1981년 입시 때 면접에서 한국어 문장을 영어로 말해 보라고 했거든. 그중 하나가 '관악산에 노루가 뛰논다'였어. 누군가 'Kwanak mountain 노루 jumping'이라고 답했고, 그게 신문에까지 났지. 그 해 면접으로 떨어진 사람은 없었어. 다들 그날 얘기를 하면 웃어. 귀여운 날이었거든.\"",
+     "title": "면접 재현 부스 포스터",
+     "txt": "법대 앞 게시판에 포스터가 붙어 있다. 「그 시절 면접에서 전해지는 이야기: 1981년 입시 면접에서는 한국어 문장을 영어로 말해 보라는 질문이 있었고, 별별 답이 다 나왔다고 합니다(서울신문 2019.5.20 칼럼, 경향신문 1981.1.29 인용). 15동에서 그 면접을 재현합니다. 정답도, 웃긴 답도 환영. 면접으로 떨어지는 사람은 없습니다.」",
      "en": {
-      "title": "The 1981 interview story",
-      "txt": "On a bench in front of the law school, a gray-haired alumnus waves. \"Kwanak mountain 노루 jumping! Oh, that's a greeting. In the 1981 entrance exams, the interviewers asked applicants to say Korean sentences in English. One of them was 'Roe deer frolic on Gwanaksan.' Someone answered 'Kwanak mountain 노루 jumping,' and it even made the papers. Nobody failed over the interview that year. Everyone smiles when they tell it. It was a sweet day.\""
+      "title": "Interview reenactment booth poster",
+      "txt": "A poster hangs on the law school notice board: 'A story passed down from interviews of that era: in the 1981 entrance interviews, applicants were asked to say Korean sentences in English, and all sorts of answers came out, they say (Seoul Shinmun column, May 20, 2019, citing Kyunghyang Shinmun, Jan 29, 1981). We are reenacting that interview in Bldg 15. Right answers and funny answers both welcome. Nobody fails the interview.'"
      }
     },
     {
      "at": {
       "dong": "15",
       "r": 60,
-      "label": "법학관 면접실(재현)"
+      "label": "15동 면접 재현 부스"
      },
-     "title": "면접 재현: 노루를 영어로",
-     "txt": "동아리방을 빌린 '1981 면접 재현' 부스. 넥타이를 맨 면접관(역할극 담당 대학원생)이 헛기침을 한다. \"자, 다음 문장을 영어로 말해 보세요. '관악산에 노루가 뛰논다.'\"",
+     "title": "면접 질문 1: 관악산의 노루",
+     "txt": "넥타이를 맨 면접관(역할극 담당 대학원생)이 헛기침을 한다. \"첫 번째 문장입니다. '관악산에 노루가 뛰논다'를 영어로 말해 보세요.\"",
      "en": {
-      "title": "Interview reenactment: say 'roe deer' in English",
-      "txt": "A '1981 interview reenactment' booth set up in a borrowed club room. An interviewer in a tie (a grad student playing the part) clears his throat. \"Now, please say this sentence in English: 'Roe deer frolic on Gwanaksan.'\""
+      "title": "Interview question 1: the deer of Gwanaksan",
+      "txt": "An interviewer in a tie (a grad student playing the part) clears his throat. \"First sentence. Please say 'Roe deer frolic on Gwanaksan' in English.\""
      },
      "choices": [
       {
        "label": "Roe deer are frolicking on Mt. Gwanak.",
-       "txt": "면접관이 고개를 끄덕인다. \"교과서 같네요. 그런데 왜 다들 이 답보다 다른 답을 더 기억할까요?\" 문밖에서 선배가 웃는다. \"그 답이 더 신났거든.\"",
-       "memo": "교과서 정답을 말했다.",
+       "txt": "면접관이 고개를 끄덕인다. \"교과서 같네요. 다음 문장으로 가죠.\"",
+       "memo": "첫 문장은 교과서 답.",
        "fx": {
-        "xp": 20
+        "xp": 15
        },
        "en": {
-        "txt": "The interviewer nods. \"Textbook. But why does everyone remember another answer better than this one?\" The senior laughs outside the door. \"Because that one had more spirit.\"",
-        "memo": "Gave the textbook answer."
+        "txt": "The interviewer nods. \"Textbook. On to the next sentence.\"",
+        "memo": "Textbook answer to the first sentence."
        }
       },
       {
        "label": "Kwanak mountain 노루 jumping",
-       "txt": "면접관이 펜을 떨어뜨리고 웃음을 참는다. 실패했다. 둘 다 웃는다. \"전설의 답이 돌아왔군요! 뜻은 다 전해졌어요. 노루도, 산도, 뛰는 것도.\" 문밖의 선배가 박수를 친다. \"그거야! 그 해 그 방에 있던 기분이야.\"",
-       "flag": "roe_legend",
-       "memo": "전설의 답 'Kwanak mountain 노루 jumping'을 그대로 말했다.",
+       "txt": "면접관이 펜을 떨어뜨린다. 주우려다 어깨가 들썩인다. 결국 둘 다 웃는다. \"노루도, 산도, 뛰는 것도 다 들어 있네요. 뜻은 완벽하게 전해졌습니다.\" 면접관이 웃음을 꾹 참고 말한다. \"그래도 면접으로 떨어지는 사람은 없어요. 그 시절에도 없었대요.\"",
+       "memo": "첫 문장에 'Kwanak mountain 노루 jumping'이라고 답했다.",
        "fx": {
-        "xp": 35,
+        "xp": 30,
+        "title": "Kwanak mountain 노루 jumping",
+        "sound": "badge"
+       },
+       "en": {
+        "txt": "The interviewer drops his pen. His shoulders shake as he picks it up. In the end you both laugh. \"The deer, the mountain, the jumping, it's all there. The meaning came through perfectly.\" The interviewer swallows a laugh. \"Still, nobody fails over the interview. Nobody did back then either.\"",
+        "memo": "Answered the first sentence with 'Kwanak mountain 노루 jumping'."
+       },
+       "flag": "roe_legend"
+      },
+      {
+       "label": "The deer is running away from the final exam.",
+       "txt": "\"노루가 기말고사를 피해 달아난다... 사실상 정답일 수도 있겠네요.\" 면접관이 진지하게 메모한다. 면접관이 웃음을 꾹 참고 말한다. \"그래도 면접으로 떨어지는 사람은 없어요. 그 시절에도 없었대요.\"",
+       "memo": "노루가 기말고사를 피해 달아났다고 답했다.",
+       "fx": {
+        "xp": 15
+       },
+       "en": {
+        "txt": "\"The deer is running from the final exam... that might actually be correct.\" The interviewer takes a serious note. The interviewer swallows a laugh. \"Still, nobody fails over the interview. Nobody did back then either.\"",
+        "memo": "Said the deer was fleeing the final exam."
+       }
+      }
+     ]
+    },
+    {
+     "at": {
+      "dong": "15",
+      "r": 60,
+      "label": "15동 면접 재현 부스"
+     },
+     "title": "면접 질문 2: 법대 교수",
+     "txt": "면접관이 넥타이를 고쳐 맨다. \"두 번째. '법대 교수'를 영어로.\"",
+     "en": {
+      "title": "Interview question 2: law professor",
+      "txt": "The interviewer straightens his tie. \"Second. 'Law school professor' in English.\""
+     },
+     "choices": [
+      {
+       "label": "A professor at the College of Law",
+       "txt": "\"정확합니다. 너무 정확해서 좀 아쉽네요.\"",
+       "memo": "법대 교수를 정확히 옮겼다.",
+       "fx": {
+        "xp": 15
+       },
+       "en": {
+        "txt": "\"Correct. So correct it's almost a shame.\"",
+        "memo": "Translated 'law professor' exactly."
+       }
+      },
+      {
+       "label": "teacher of 법대",
+       "txt": "면접관이 입을 열었다 닫는다. \"티처... 오브... 법대.\" 몇 초 뒤 둘 다 웃음이 터진다. \"법대 교수님들이 들으시면 좋아하실 것 같은데요. 선생님이라는 말이 다정하잖아요.\" 면접관이 웃음을 꾹 참고 말한다. \"그래도 면접으로 떨어지는 사람은 없어요. 그 시절에도 없었대요.\"",
+       "memo": "법대 교수를 'teacher of 법대'라고 옮겼다.",
+       "fx": {
+        "xp": 25,
         "rep": 1
        },
        "en": {
-        "txt": "The interviewer drops his pen and tries not to laugh. He fails. You both laugh. \"The legendary answer returns! The meaning came through just fine. The deer, the mountain, the jumping.\" The senior claps outside the door. \"That's it! Feels like being in that room that year.\"",
-        "memo": "Said the legendary answer 'Kwanak mountain 노루 jumping' word for word."
+        "txt": "The interviewer opens his mouth, then closes it. \"teacher of 법대,\" he repeats very slowly. A few seconds later you both burst out laughing. \"I think the law professors would like that. 'Teacher' sounds warm.\" The interviewer swallows a laugh. \"Still, nobody fails over the interview. Nobody did back then either.\"",
+        "memo": "Translated it as 'teacher of 법대'."
        }
       },
       {
-       "label": "Deer is running away from the final exam.",
-       "txt": "\"노루가 기말고사를 피해 달아난다... 사실상 정답일 수도 있겠네요.\" 면접관이 진지하게 메모한다.",
-       "memo": "노루가 기말고사를 피해 달아났다고 답했다.",
+       "label": "The Law Boss of the Mountain",
+       "txt": "\"산의 법률 보스... 게임 보스 이름 같군요.\" 면접관이 고개를 갸웃한다. 면접관이 웃음을 꾹 참고 말한다. \"그래도 면접으로 떨어지는 사람은 없어요. 그 시절에도 없었대요.\"",
+       "memo": "법대 교수를 산의 보스로 만들었다.",
        "fx": {
-        "xp": 20
+        "xp": 15
        },
        "en": {
-        "txt": "\"The deer is running from the final exam... that might actually be correct.\" The interviewer takes a serious note.",
-        "memo": "Answered that the deer was fleeing the final exam."
+        "txt": "\"The law boss of the mountain... sounds like a game boss.\" The interviewer tilts his head. The interviewer swallows a laugh. \"Still, nobody fails over the interview. Nobody did back then either.\"",
+        "memo": "Turned the law professor into a mountain boss."
+       }
+      }
+     ]
+    },
+    {
+     "at": {
+      "dong": "15",
+      "r": 60,
+      "label": "15동 면접 재현 부스"
+     },
+     "title": "면접 질문 3: 너는 참아 다오",
+     "txt": "\"마지막입니다. '너는 참아 다오'를 영어로 해 보세요.\" 면접관도 조금 지쳐 보인다.",
+     "en": {
+      "title": "Interview question 3: please bear with it",
+      "txt": "\"Last one. Please say 'please bear with it' in English.\" Even the interviewer looks a little tired."
+     },
+     "choices": [
+      {
+       "label": "Please bear with it.",
+       "txt": "\"좋습니다. 수고하셨어요.\" 면접관이 서류를 덮는다. 문밖 게시판에 다음 행선지가 적혀 있다. '관악산 공대 계곡길: 노루 목격 제보 받음'.",
+       "memo": "마지막 문장도 반듯하게.",
+       "fx": {
+        "xp": 15
+       },
+       "en": {
+        "txt": "\"Good. Thank you.\" The interviewer closes the folder. The board outside lists the next stop: 'Gwanaksan engineering valley trail: roe deer sightings reported'.",
+        "memo": "Answered the last one neatly too."
        }
       },
       {
-       "label": "노루 is 노루. Very jumping.",
-       "txt": "\"노루는 노루다. 아주 뛴다.\" 면접관이 한참 생각하더니 말한다. \"철학과 면접이었으면 합격이었겠네요. 물론 여기서도 떨어지는 사람은 없어요.\"",
-       "memo": "'노루 is 노루'라는 철학적인 답을 남겼다.",
+       "label": "you need no energy",
+       "txt": "면접관이 의자에서 미끄러질 뻔한다. \"기운이 필요 없다... 참으라는 말을 그렇게도 할 수 있군요.\" 그러더니 웃으며 사탕 하나를 건넨다. \"그래도 기운은 챙기세요.\" 면접관이 웃음을 꾹 참고 말한다. \"그래도 면접으로 떨어지는 사람은 없어요. 그 시절에도 없었대요.\" 문밖 게시판: '관악산 공대 계곡길: 노루 목격 제보 받음'.",
+       "memo": "'you need no energy'라고 답하고 사탕을 받았다.",
        "fx": {
-        "xp": 20
+        "xp": 25,
+        "st": 15
        },
        "en": {
-        "txt": "\"A deer is a deer. Very jumping.\" The interviewer thinks for a long while. \"That would've passed a philosophy interview. Of course, nobody fails here either.\"",
-        "memo": "Left the philosophical answer '노루 is 노루'."
+        "txt": "The interviewer nearly slides off his chair. \"No energy needed... so that's another way to say 'bear with it.'\" Then he laughs and hands you a candy. \"Keep your energy up anyway.\" The interviewer swallows a laugh. \"Still, nobody fails over the interview. Nobody did back then either.\" The board outside: 'Gwanaksan engineering valley trail: roe deer sightings reported'.",
+        "memo": "Answered 'you need no energy' and got a candy."
+       }
+      },
+      {
+       "label": "Please charge your patience to 100%.",
+       "txt": "\"인내심 충전 100%... 휴대폰 시대에 딱 맞는 번역이네요.\" 면접관이 웃음을 꾹 참고 말한다. \"그래도 면접으로 떨어지는 사람은 없어요. 그 시절에도 없었대요.\" 문밖 게시판: '관악산 공대 계곡길: 노루 목격 제보 받음'.",
+       "memo": "인내심을 100% 충전하라고 답했다.",
+       "fx": {
+        "xp": 15
+       },
+       "en": {
+        "txt": "\"Charge your patience to 100%... perfect for the smartphone age.\" The interviewer swallows a laugh. \"Still, nobody fails over the interview. Nobody did back then either.\" The board outside: 'Gwanaksan engineering valley trail: roe deer sightings reported'.",
+        "memo": "Told them to charge their patience to 100%."
        }
       }
      ]
@@ -103,12 +196,53 @@
       "r": 25,
       "label": "공대 계곡길 입구"
      },
-     "title": "계곡길의 노루 소문",
-     "txt": "등산로 입구에서 등산객 둘이 수다를 떤다. \"요즘 계곡길 숲 가장자리에 노루가 나온대. 사람이 뛰면 도망가고, 가만히 있으면 쳐다본대.\" \"진짜 Kwanak mountain 노루 jumping이네.\" 선배가 말한 문장이 살아 움직이는 중이다.",
+     "title": "직역 시인의 첫 줄",
+     "txt": "등산로 입구 바위에 떠돌이 시인 하나가 공책을 붙들고 앉아 있다. 스스로를 '직역 시인'이라 부른다. \"계곡길에 노루가 나온대서 영어 시를 쓰러 왔는데, 첫 줄이 안 나와. '관악산에 노루가 뛰논다'를 영어 한 줄로 옮기면 뭐가 좋을까? 면접 부스에서 들은 답들도 시로는 다 쓸 만하던데.\"",
      "en": {
-      "title": "Rumors of a roe deer on the valley trail",
-      "txt": "Two hikers chat at the trailhead. \"They say a roe deer shows up at the forest edge on the valley trail lately. Run and it bolts. Stand still and it stares at you.\" \"A real Kwanak mountain 노루 jumping, then.\" The senior's sentence has come to life."
-     }
+      "title": "The Literal Poet's first line",
+      "txt": "A wandering poet sits on a rock at the trailhead, clutching a notebook. Calls themself the 'Literal Poet.' \"I heard a roe deer shows up on the valley trail, so I came to write an English poem, but the first line won't come. How would you put 'Roe deer frolic on Gwanaksan' into one English line? The answers from the interview booth all work for poetry, if you ask me.\""
+     },
+     "choices": [
+      {
+       "label": "Roe deer leap upon Mount Gwanak,",
+       "flag": "rp1a",
+       "txt": "시인이 받아 적는다. \"반듯하다. 등산화 끈 꽉 묶은 문장이야.\" 그러고는 계곡 쪽을 가리킨다. \"노루는 저 숲 가장자리에 있대. 뛰지 마, 시가 도망가.\"",
+       "memo": "첫 줄: Roe deer leap upon Mount Gwanak,",
+       "fx": {
+        "xp": 15
+       },
+       "en": {
+        "txt": "The poet writes it down. \"Neat. A sentence with its hiking boots laced tight.\" Then points toward the valley. \"The deer's at that forest edge, they say. Don't run, or the poem runs off.\"",
+        "memo": "First line: Roe deer leap upon Mount Gwanak,"
+       }
+      },
+      {
+       "label": "On Gwanak's slope the roe deer spring,",
+       "flag": "rp1b",
+       "txt": "\"spring! 뛴다는 뜻도 있고 봄이라는 뜻도 있지. 운율까지 챙겼네.\" 시인이 공책을 흔든다. \"노루는 저 숲 가장자리에 있대. 뛰지 마, 시가 도망가.\"",
+       "memo": "첫 줄: On Gwanak's slope the roe deer spring,",
+       "fx": {
+        "xp": 15
+       },
+       "en": {
+        "txt": "\"Spring! It means to leap and it means the season. You even got the rhyme going.\" The poet waves the notebook. \"The deer's at that forest edge, they say. Don't run, or the poem runs off.\"",
+        "memo": "First line: On Gwanak's slope the roe deer spring,"
+       }
+      },
+      {
+       "label": "Kwanak mountain 노루 jumping,",
+       "flag": "rp1c",
+       "txt": "시인이 무릎을 친다. \"반은 영어, 반은 한국어! 두 말 사이에서 노루가 뛰는 게 보여. 이게 시야.\" 그러고는 계곡 쪽을 가리킨다. \"노루는 저 숲 가장자리에 있대. 뛰지 마, 시가 도망가.\"",
+       "memo": "첫 줄: Kwanak mountain 노루 jumping,",
+       "fx": {
+        "xp": 20
+       },
+       "en": {
+        "txt": "The poet slaps their knee. \"Half English, half Korean! I can see the deer jumping between the two languages. That's poetry.\" Then points toward the valley. \"The deer's at that forest edge, they say. Don't run, or the poem runs off.\"",
+        "memo": "First line: Kwanak mountain 노루 jumping,"
+       }
+      }
+     ]
     },
     {
      "at": {
@@ -123,11 +257,56 @@
       "flag": "roe_trust"
      },
      "title": "노루와 눈 맞추기",
-     "txt": "노루가 풀을 씹다 말고 고개를 든다. 큰 귀가 두 번 쫑긋. 네가 가만히 있자 노루도 가만히 있다. 그러더니 등산로 쪽으로 몇 걸음 가서 뒤를 돌아본다. 따라오라는 것 같다. 길 위에 희미하게 빛나는 발자국이 이어져 있다.",
+     "txt": "노루가 풀을 씹다 말고 고개를 든다. 큰 귀가 두 번 쫑긋. 네가 가만히 있자 노루도 가만히 있다. 뒤에서 시인이 숨죽여 속삭인다. \"지금 이 느낌, 둘째 줄로!\" 노루는 등산로 쪽으로 몇 걸음 가서 뒤를 돌아본다. 길 위에 희미하게 빛나는 발자국이 이어져 있다.",
      "en": {
       "title": "Locking eyes with the roe deer",
-      "txt": "The deer stops chewing and lifts its head. Its big ears twitch twice. You stay still, and so does it. Then it takes a few steps toward the trail and looks back. It seems to want you to follow. Faintly glowing hoofprints run along the path."
-     }
+      "txt": "The deer stops chewing and lifts its head. Its big ears twitch twice. You stay still, and so does it. Behind you the poet whispers, \"This feeling, make it the second line!\" The deer takes a few steps toward the trail and looks back. Faintly glowing hoofprints run along the path."
+     },
+     "choices": [
+      {
+       "label": "두 귀가 쫑긋, 나도 숨을 멈춘다",
+       "flag": "rp2a",
+       "txt": "시인이 고개를 끄덕이며 받아 적는다. \"좋아. 이제 따라가자. 산을 오르면서 장면마다 한 줄씩 주워 와. 정상에서 시를 완성하자.\"",
+       "memo": "둘째 줄: 두 귀가 쫑긋, 나도 숨을 멈춘다",
+       "fx": {
+        "xp": 10
+       },
+       "en": {
+        "label": "Two ears up, and I hold my breath",
+        "txt": "The poet nods and writes. \"Good. Now let's follow. Pick up a line at every scene on the way up, and we'll finish the poem at the top.\"",
+        "memo": "Second line: two ears up, and I hold my breath"
+       }
+      },
+      {
+       "label": "you need no energy, 가만히 있으면 된다",
+       "flag": "rp2b",
+       "txt": "\"you need no energy! 참으라는 말이 이렇게 다정할 줄이야.\" 시인이 웃는다. \"이제 따라가자. 장면마다 한 줄씩 주워 와. 정상에서 시를 완성하자.\"",
+       "memo": "둘째 줄: you need no energy, 가만히 있으면 된다",
+       "fx": {
+        "xp": 10,
+        "st": 10
+       },
+       "en": {
+        "label": "you need no energy, just stand still",
+        "txt": "\"you need no energy! Who knew 'bear with it' could sound so kind.\" The poet laughs. \"Now let's follow. Pick up a line at every scene, and we'll finish the poem at the top.\"",
+        "memo": "Second line: you need no energy, just stand still"
+       }
+      },
+      {
+       "label": "풀 씹는 소리가 강의보다 또렷하다",
+       "flag": "rp2c",
+       "txt": "시인이 키득거린다. \"교수님들께는 비밀로 하자.\" 그러고는 산 위를 가리킨다. \"장면마다 한 줄씩 주워 와. 정상에서 시를 완성하자.\"",
+       "memo": "둘째 줄: 풀 씹는 소리가 강의보다 또렷하다",
+       "fx": {
+        "xp": 10
+       },
+       "en": {
+        "label": "Its chewing is clearer than any lecture",
+        "txt": "The poet giggles. \"Let's keep that from the professors.\" Then points up the mountain. \"Pick up a line at every scene, and we'll finish the poem at the top.\"",
+        "memo": "Second line: its chewing is clearer than any lecture"
+       }
+      }
+     ]
     },
     {
      "at": {
@@ -141,37 +320,53 @@
      "when": {
       "flag": "roe_course"
      },
-     "title": "Kwanak mountain 노루 jumping!",
-     "txt": "전망 바위에 닿자 노루가 마지막으로 크게 한 번 뛰어오른다. 발밑으로 캠퍼스 지붕들과 그 너머 도시가 펼쳐진다. 숨이 차지만 웃음이 난다. 1981년의 그 문장은 틀린 영어가 아니라 그냥 정확한 그림이었다. 관악산에서, 노루가, 뛰었다.",
+     "title": "전망 바위에서 시 완성",
+     "txt": "전망 바위에 닿자 노루가 마지막으로 크게 한 번 뛰어오른다. 발밑으로 캠퍼스 지붕들과 그 너머 도시가 펼쳐진다. 먼저 와 있던 시인이 숨을 헐떡이며 공책을 내민다. \"줄은 다 모였어. 마지막 줄만 남았다. 네가 정해.\"",
      "en": {
-      "title": "Kwanak mountain 노루 jumping!",
-      "txt": "As you reach the overlook rock, the deer makes one last big leap. Below you spread the campus roofs and the city beyond. You're out of breath, but you're grinning. That 1981 sentence wasn't wrong English. It was just an exact picture. On Gwanaksan, a deer, jumping."
+      "title": "Finishing the poem at the overlook",
+      "txt": "As you reach the overlook rock, the deer makes one last big leap. Below you spread the campus roofs and the city beyond. The poet, who somehow got here first, holds out the notebook, panting. \"We've got all the lines. Just the last one left. You decide.\""
      },
      "choices": [
       {
-       "label": "노루에게 손을 흔든다",
-       "txt": "노루는 귀를 한 번 털고 숲으로 사라진다. 왠지 내일 또 만날 것 같다.",
-       "memo": "전망 바위에서 노루에게 손을 흔들었다.",
+       "label": "관악산에서, 노루가, 뛰었다.",
+       "flag": "rp3a",
+       "txt": "시인이 마지막 줄을 적고 공책을 덮는다. 노루가 귀를 한 번 털고 숲으로 사라진다.",
+       "memo": "마지막 줄: 관악산에서, 노루가, 뛰었다.",
        "fx": {
         "st": 15
        },
        "en": {
-        "label": "Wave to the deer",
-        "txt": "The deer flicks its ears once and vanishes into the woods. Somehow you feel you'll meet again tomorrow.",
-        "memo": "Waved to the deer from the overlook rock."
+        "label": "On Gwanaksan, a deer, jumped.",
+        "txt": "The poet writes the last line and closes the notebook. The deer flicks its ears once and vanishes into the woods.",
+        "memo": "Last line: On Gwanaksan, a deer, jumped."
        }
       },
       {
-       "label": "\"Kwanak mountain 노루 jumping!\" 하고 외친다",
-       "txt": "메아리가 돌아온다. 맞은편 능선 어디선가 등산객이 \"jumping!\" 하고 받아 준다.",
-       "memo": "전망 바위에서 그 문장을 크게 외쳤다.",
+       "label": "teacher of 법대도 이 줄은 채점 못 하리",
+       "flag": "rp3b",
+       "txt": "시인이 배를 잡고 웃다가 진지하게 적는다. \"채점 불가. 그게 시의 특권이지.\" 노루가 귀를 한 번 털고 숲으로 사라진다.",
+       "memo": "마지막 줄: teacher of 법대도 이 줄은 채점 못 하리",
        "fx": {
         "rep": 1
        },
        "en": {
-        "label": "Shout \"Kwanak mountain 노루 jumping!\"",
-        "txt": "The echo comes back. Somewhere on the opposite ridge, a hiker answers, \"jumping!\"",
-        "memo": "Shouted the sentence from the overlook rock."
+        "label": "Even the teacher of 법대 couldn't grade this line",
+        "txt": "The poet doubles over laughing, then writes it down seriously. \"Ungradable. That's poetry's privilege.\" The deer flicks its ears once and vanishes into the woods.",
+        "memo": "Last line: even the teacher of 법대 couldn't grade this line"
+       }
+      },
+      {
+       "label": "jumping, jumping, 그리고 숨이 차다",
+       "flag": "rp3c",
+       "txt": "\"정직하다! 산을 오른 사람만 쓸 수 있는 줄이야.\" 시인이 적는다. 노루가 귀를 한 번 털고 숲으로 사라진다.",
+       "memo": "마지막 줄: jumping, jumping, 그리고 숨이 차다",
+       "fx": {
+        "st": 10
+       },
+       "en": {
+        "label": "jumping, jumping, and out of breath",
+        "txt": "\"Honest! Only someone who climbed the mountain could write that line.\" The poet writes. The deer flicks its ears once and vanishes into the woods.",
+        "memo": "Last line: jumping, jumping, and out of breath"
        }
       }
      ]
@@ -179,14 +374,13 @@
    ],
    "reward": {
     "xp": 150,
-    "title": "Kwanak mountain 노루 jumping",
     "badge": [
      "lg_roejump",
      "관악산 노루와 뛰었다"
     ],
     "memory": {
-     "t": "관악산에서 노루가 뛰었다",
-     "txt": "1981년의 영어 문장을 따라 관악산 계곡길을 노루와 함께 뛰어올랐다."
+     "t": "관악산에 노루가 뛰논다",
+     "txt": "직역 시인과 함께 노루를 따라 관악산 계곡길을 오르며 시 한 편을 지었다."
     },
     "en": {
      "badge": [
@@ -194,16 +388,17 @@
       "Jumped with a Gwanaksan roe deer"
      ],
      "memory": {
-      "t": "On Gwanaksan, a deer jumped",
-      "txt": "Following a 1981 English sentence, you bounded up the Gwanaksan valley trail with a roe deer."
+      "t": "Roe deer frolic on Gwanaksan",
+      "txt": "You followed a roe deer up the Gwanaksan valley trail with the Literal Poet and wrote a poem together."
      }
     }
    },
    "en": {
+    "name": "Roe deer frolic on Gwanaksan",
     "cat": "True story",
-    "teaser": "They say one English sentence from a 1981 law school interview is still bounding around Gwanaksan.",
-    "lore": "In Seoul National University's 1981 entrance interviews, applicants were asked to say Korean sentences in English. One of them was 'Roe deer frolic on Gwanaksan,' and one applicant's answer, 'Kwanak mountain 노루 jumping,' ended up in the newspaper. The same report also mentions 'law school professor' rendered as 'teacher of 법대' and 'please bear with it' as 'you need no energy.' The interviews were mostly a formality back then, and nobody is said to have failed because of them. It lives on as a sweet day for nervous eighteen-year-olds. The applicant's name was never recorded.",
-    "src": "True story. Newly written from a Seoul Shinmun column of May 20, 2019 (citing a Kyunghyang Shinmun article of Jan 29, 1981). The senior and the interviewer are made up, and the real applicant's name was never recorded."
+    "teaser": "They say a '1981 interview reenactment' poster went up on the law school board. Something about English questions.",
+    "lore": "In SNU's 1981 entrance interviews, applicants were reportedly asked to say Korean sentences in English. For sentences like 'Roe deer frolic on Gwanaksan,' 'law school professor,' and 'please bear with it,' answers like 'Kwanak mountain 노루 jumping,' 'teacher of 법대,' and 'you need no energy' are said to have come up, as the newspapers reported. The interviews were mostly a formality back then, and nobody is said to have failed because of them. This quest adapts that era's story into an interview reenactment and a climb after a roe deer with a made-up wandering 'Literal Poet,' writing a poem in mixed Korean and English.",
+    "src": "Adapted from a true story: answers said to have come up in interviews of that era, from a Seoul Shinmun column of May 20, 2019 (citing a Kyunghyang Shinmun article of Jan 29, 1981). The interviewer, the reenactment booth, and the Literal Poet are made up."
    }
   }
  ],
@@ -235,6 +430,20 @@
     "hint": "Rumor says that, very rarely, a roe deer with a white coat appears on the mountain.",
     "txt": "You doubt your eyes. A roe deer with a white coat stands at the forest edge. Same deer, just a different color. You took it in with your eyes before any photo."
    }
+  },
+  {
+   "id": "roe_lawnote",
+   "name": "teacher of 법대",
+   "hint": "법대 앞 게시판에 영어 공부 쪽지가 붙어 있다.",
+   "txt": "게시판 구석에 누가 붙여 둔 영어 공부 쪽지. '법대 교수 = a professor of law.' 그 아래 다른 글씨로 덧붙어 있다. 'teacher of 법대도 뜻은 통함! 그 시절 면접에서 나왔다고 전해지는 답.' 맨 아래에는 '관악산에 노루가 뛰논다 = ?' 그리고 화살표가 15동을 가리킨다.",
+   "fx": {
+    "xp": 20
+   },
+   "en": {
+    "name": "teacher of 법대",
+    "hint": "An English study note is pinned to the law school notice board.",
+    "txt": "In a corner of the board, someone has pinned an English study note. 'Law professor = a professor of law.' Below, in different handwriting: 'teacher of 법대 gets the meaning across too! An answer said to have come up in interviews back then.' At the very bottom: 'Roe deer frolic on Gwanaksan = ?' and an arrow pointing to Bldg 15."
+   }
   }
  ],
  "chatter": [
@@ -243,14 +452,16 @@
     "chance": 0.35
    },
    "lines": [
-    "Kwanak mountain 노루 jumping, 들어 봤어? 1981년 면접 얘기래.",
+    "15동에 1981년 면접 재현 부스 생겼대. 영어 문제 세 개 나온대.",
+    "계곡길 입구에 영어로 시 쓰는 떠돌이 시인이 있대. 첫 줄이 안 나온다고 한숨 쉬더라.",
     "공대 계곡길에서 노루 봤다는 사람이 있더라. 뛰면 도망간대.",
     "노루는 엉덩이가 하얘. 도망갈 때 하얀 게 통통 튀어.",
     "새벽에 버들골 가장자리에 노루가 나온다는데, 진짜일까?"
    ],
    "en": {
     "lines": [
-     "Ever heard 'Kwanak mountain 노루 jumping'? It's from a 1981 interview.",
+     "There's a 1981 interview reenactment booth in Bldg 15. Three English questions, they say.",
+     "There's a wandering poet at the valley trailhead writing poems in English. Sighing that the first line won't come.",
      "Someone saw a roe deer on the engineering valley trail. It bolts if you run.",
      "Roe deer have white rumps. When they flee, that white bit bounces.",
      "They say a roe deer shows up at the edge of Beodeulgol at dawn. Could it be true?"

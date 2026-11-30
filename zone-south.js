@@ -851,8 +851,7 @@ function facilityFace(F,a,c,n,lo,hi,tile,bays=1){
   const point=t=>[a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t];
   for(let k=0;k<bays;k++)cellQuad(F,point(k/bays),point((k+1)/bays),[lo,lo],hi,n,tile,CELL++%4000,32,lo,lo,[0,0],1);
 }
-// 906: the north road sees a tall open balcony stack, a lower brick shoulder and
-// a glazed top loggia. The alternating balcony end and number face the west road.
+// 906 graduate residence: north balcony stack, west number, and recessed courtyard.
 function graduateHall906(F,Tm,P,unused,S){
   const north=edgeFacing(P,[0,-1]),courtWing=edgeFacing(P,[-1,0]);
   const westIndex=(north.i+P.length-1)%P.length,wa=P[westIndex],wc=north.a;
@@ -863,8 +862,7 @@ function graduateHall906(F,Tm,P,unused,S){
     return {ry,at:(u,d=0)=>[e.a[0]+ux*u+e.n[0]*d,e.a[1]+uz*u+e.n[1]*d]};
   };
   const nfacing=frame(north),width=north.L,at=nfacing.at;
-  // Keep the three northern facade segments on the surveyed footprint. Each
-  // upper terrace has a visible tread; the inset loggia has a ceiling and cheeks.
+  // North terraces and inset loggia follow the surveyed footprint.
   const terraceEnd=width*.34,stackStart=width*.76,stackEnd=width*.945;
   const split=(range,y,d,tile,n)=>facilityFace(F,at(range[0],d),at(range[1],d),north.n,y,y+fh,tile,n);
   const northSlab=(u0,u1,d0,d1,y,h,material)=>boxT(Tm,at((u0+u1)/2,(d0+d1)/2),y,u1-u0,h,d1-d0,nfacing.ry,material);
@@ -880,8 +878,7 @@ function graduateHall906(F,Tm,P,unused,S){
     railing(e,u-span*.49,u+span*.49,.95,y);
     for(const side of [-1,1])boxT(Tm,at(u+side*(span/2-.07),.44),y,.13,.94,1.04,ry,TR.W);
   };
-  // The long west-facing wing meets the short room wing at the re-entrant
-  // corner. Use the shared footprint vertex as the origin on both elevations.
+  // Each courtyard elevation starts at the shared inside corner.
   const elbow=courtWing.c,leftIndex=(courtWing.i+1)%P.length,leftEnd=P[(leftIndex+1)%P.length];
   const left={a:elbow,c:leftEnd,n:outN(elbow,leftEnd,P),L:Math.hypot(leftEnd[0]-elbow[0],leftEnd[1]-elbow[1])};
   const right={a:elbow,c:courtWing.a,n:courtWing.n,L:courtWing.L};
@@ -934,8 +931,57 @@ function graduateHall906(F,Tm,P,unused,S){
         }
       }
     }
-    for(const u of e===left?[start+.07,e.L-bay]:[start+.07,start+3*bay])
-      boxT(Tm,at(u,.078),yardBase+storey,.09,roof-yardBase-storey,.10,ry,TR.BR);
+    // The five courtyard downspouts land on piers or turn under the entrance beam.
+    const beam=yardBase+storey,stand=.29,radius=.085;
+    const outward=new T.Vector3(e.n[0],0,e.n[1]);
+    function tube(path,r,material){
+      const points=path.map(([u,y,d])=>{const q=at(u,d);return new T.Vector3(q[0],y,q[1]);});
+      const uv=trimUV(material,.5,.5);
+      let previous;
+      points.forEach((p,i)=>{
+        const tangent=new T.Vector3();
+        if(i)tangent.add(p.clone().sub(points[i-1]).normalize());
+        if(i+1<points.length)tangent.add(points[i+1].clone().sub(p).normalize());
+        tangent.normalize();
+        const across=new T.Vector3().crossVectors(outward,tangent).normalize();
+        const face=new T.Vector3().crossVectors(tangent,across);
+        const ring=Array.from({length:8},(_,j)=>{
+          const angle=j*Math.PI/4;
+          const n=across.clone().multiplyScalar(Math.cos(angle)).addScaledVector(face,Math.sin(angle));
+          return [p.x+n.x*r,p.y+n.y*r,p.z+n.z*r,n.x,n.y,n.z,...uv,1];
+        });
+        if(previous)for(let j=0;j<8;j++){
+          const next=(j+1)%8;
+          quad(Tm,previous[j],previous[next],ring[next],ring[j]);
+        }
+        previous=ring;
+      });
+    }
+    function stack(u,footU,footD,hopper=false){
+      const ground=Math.min(yardBase,gh(...at(footU,footD)))-.10;
+      const pipe=[[u,roof+.10,0],[u,roof-.18,stand],[u,beam+.53,stand]];
+      if(footU!==u)pipe.push([footU,beam-.04,stand]);
+      if(footD!==stand)pipe.push([footU,beam-.25,stand],[footU,beam-.60,footD]);
+      pipe.push([footU,ground,footD]);
+      tube(pipe,radius,TR.BK);
+      if(hopper)boxT(Tm,at(u,.16),roof-.25,.30,.31,.35,ry,TR.BK);
+      for(let f=1;f<nf;f+=2){
+        const y=yardBase+(f+.48)*storey;
+        tube([[u,y+.04,stand],[u,y-.04,stand]],radius+.017,TR.DG);
+        boxT(Tm,at(u,stand/2),y-.035,.064,.07,stand,ry,TR.DG);
+      }
+    }
+    if(e===left){
+      stack(4*bay,4*bay,stand);
+      stack(2*bay-.78,2*bay+.10,stand);
+      stack(.36,.13,stand,true);
+    }else{
+      stack(start+.18,start+.18,stand,true);
+      const stairEdge=start+2*bay,trunk=stairEdge-.10*bay,sill=yardBase+(nf-3)*storey;
+      stack(trunk,trunk,-back+.12);
+      boxT(Tm,at(stairEdge+bay/2,.035),sill-.09,bay+.19,.12,.49,ry,TR.LG);
+      tube([[stairEdge+.16*bay,sill-.07,.23],[stairEdge+.16*bay,sill-.22,.23],[trunk,sill-.59,stand]],.074,TR.BK);
+    }
   };
   roomRows(left,0,5);
   roomRows(right,galleryWidth,Math.round((right.L-galleryWidth)/BAYM));

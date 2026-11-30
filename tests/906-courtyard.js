@@ -9,7 +9,7 @@ async function run() {
     const page = await browser.newPage({ viewport: { width: 900, height: 600 } });
     await page.goto(process.argv[2] + '?server=off&gfx=low&zs=906', { waitUntil: 'commit' });
     await page.waitForFunction(() => window.ZoneSouth?.ready && window.Roads?.ready && window.PlacementFix?.sweep, null, { timeout: 120000 });
-    const { floors, frames } = await page.evaluate(async () => {
+    const { floors, frames, stacks, entranceOffsets, branch, recessedFoot } = await page.evaluate(async () => {
       await PlacementFix.sweep();
       const mesh = __g.BYDONG.get('906').mesh;
       // Surveyed inside corner and the two ends of its wings (campus.json, X/Z).
@@ -51,7 +51,22 @@ async function run() {
         const s = (bay + 0.5) * bayWidth, y = courtGround + 1.4;
         return left(s, y) - left(s, y, profiles);
       });
-      return { floors, frames };
+      // Cross-sections through the five photographed stacks, between the room windows.
+      // The probe returns negative depth for a surface in front of the brick.
+      const stacks = [7.1, 15.5].flatMap(h => [
+        ...[.32, 7.09, 15.73].map(s => left(s, courtGround + h)),
+        ...[7.26, 13.82].map(s => right(s, courtGround + h))
+      ]);
+      // Follow the middle left pipe around the entrance beam and the diagonal
+      // connection from the stair window sill into the trunk on its left.
+      const entranceOffsets = [
+        [7.09, 3.47], [7.37, 3.23], [7.76, 2.99], [7.97, 1.4],
+        [.36, 3.47], [.13, 1.4]
+      ].map(([s, h]) => left(s, courtGround + h));
+      const branch = [[14.73, 13.91], [14.48, 13.73], [14.22, 13.64], [13.82, 13.46]]
+        .map(([s, h]) => right(s, courtGround + h));
+      const recessedFoot = right(13.82, courtGround + 1.4);
+      return { floors, frames, stacks, entranceOffsets, branch, recessedFoot };
     });
     // Room glass sits a few decimetres behind brick. A walkable gallery has over a metre of depth.
     const shallowPane = d => d > 0.1 && d < 0.6;
@@ -63,7 +78,12 @@ async function run() {
       assert(shallowPane(floor.nextWindow), name + ' room window beyond gallery: ' + floor.nextWindow);
     }
     assert(frames.every(gap => gap > 0 && gap < 0.2), 'ground-floor frame-to-pane gaps after prop placement: ' + frames);
-    console.log('906 courtyard: five left room windows, recessed right gallery and adjacent room windows verified on floors 3–6');
+    const proudOfBrick = depth => depth < -.22 && depth > -.45;
+    assert(stacks.every(proudOfBrick), 'Five round downspouts across both wings: ' + stacks);
+    assert(entranceOffsets.every(proudOfBrick), 'Both offsets land on the entrance piers: ' + entranceOffsets);
+    assert(branch.every(proudOfBrick), 'Stair window branch meets the vertical pipe: ' + branch);
+    assert(recessedFoot > .85 && recessedFoot < 1.1, 'Pipe follows the recessed ground floor: ' + recessedFoot);
+    console.log('906 courtyard windows, gallery, five downspouts and both pipe offsets verified');
   } finally {
     await browser.close();
   }

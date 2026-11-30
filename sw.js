@@ -17,7 +17,7 @@ const SHELL = "shell-" + BUILD, RT = "rt-v1", FONTS = "fonts-v1";
 const RT_MAX = 400;
 const DEV = BUILD === "dev";
 const SCOPE = new URL("./", self.location.href);
-const CORE = ["./", "index.html", "field.html", "manifest.webmanifest", "privacy.html", "app-icons/icon-192.png", "app-icons/icon-512.png", "app-icons/apple-touch-icon.png"];
+const CORE = ["./", "index.html", "field.html", "manifest.webmanifest", "privacy.html", "app-icons/icon-192.png", "app-icons/icon-512.png", "app-icons/apple-touch-icon.png", "gltf-loader.js"];  // gltf-loader는 여러 모듈이 쓸 때 붙이는데 오프라인에서도 있어야 한다
 const STATIC_RE = /\.(?:png|jpe?g|webp|gif|svg|glb|gltf|bin|ktx2|mp3|ogg|wav|m4a|woff2?|json|webmanifest)$/i;
 
 function route(url, req) {

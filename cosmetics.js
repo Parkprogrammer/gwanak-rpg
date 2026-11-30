@@ -45,6 +45,7 @@ const IT=[
  ["sheephead","hat","🐑",L("양머리 수건","Sheep-head towel"),2,{title:"budlenap"}],
  ["propeller","hat","🚁",L("프로펠러 모자","Propeller cap"),3,{rank:20}],
  ["pdheadset","hat","🎧",L("속보 리포터 헤드셋","Breaking-news reporter headset"),2,{quest:"pd_news"}],
+ ["roeband","hat","🦌",L("노루 귀 머리띠","Roe deer ear headband"),3,{quest:"roe_jump"}],
  // 얼굴
  ["topglass","face","🤓",L("과탑 안경","Top-of-class glasses"),3,{title:"gpa42"}],
  ["goggles","face","🥽",L("실험 고글","Lab goggles"),1,{craft:["eng",{reagent:1,wire:1,tape:1}]}],
@@ -129,7 +130,8 @@ const IT=[
  ["trstar","trail","⭐",L("별 발자국","Star prints"),4,{rank:10}],
  ["trleaf","trail","🍂",L("은행잎 발자국","Ginkgo prints"),2,{title:"walk50"}],
  ["trsnow","trail","❄️",L("눈 발자국","Snow prints"),2,{season:[12,1,2]}],
- ["trrain","trail","💧",L("물방울 발자국","Raindrop prints"),2,{title:"rain2"}]
+ ["trrain","trail","💧",L("물방울 발자국","Raindrop prints"),2,{title:"rain2"}],
+ ["trhoof","trail","🦌",L("노루 발자국","Roe deer hoofprints"),3,{quest:"roe_jump"}]
 ];
 const BY={};for(const r of IT)BY[r[0]]={id:r[0],slot:r[1],icon:r[2],n:r[3],rar:r[4],get:r[5]};
 const SEAS_N=m=>[0,L("1월","Jan"),L("2월","Feb"),L("3월","Mar"),L("4월","Apr"),L("5월","May"),L("6월","Jun"),L("7월","Jul"),L("8월","Aug"),L("9월","Sep"),L("10월","Oct"),L("11월","Nov"),L("12월","Dec")][m];
@@ -258,6 +260,8 @@ const BODY={
  fxsakura:(P,H)=>{for(let i=0;i<(H.lite?3:6);i++){const a=i/6*6.283;P.push(H.part(LO,i%2?"#ffd1e0":"#ffb3cc",Math.sin(a)*(0.15+i%2*0.06),1.95+(i%3)*0.07,Math.cos(a)*(0.15+i%2*0.06),a,0,i,0.05,0.012,0.04));}},
  fxcoffee:(P,H)=>{for(let i=0;i<(H.lite?2:3);i++){const x=(i-1)*0.07;for(let k=0;k<3;k++)P.push(H.box("#e8ecf2",x+(k%2?0.02:-0.02),1.95+k*0.06,0,0.015,0.06,0.015,0,0,k%2?0.5:-0.5));}},
  fxquest:(P,H)=>{P.push(H.box("#ffd23f",0,2.16,0,0.07,0.2,0.05),H.box("#ffd23f",0,1.99,0,0.07,0.06,0.05));if(!H.lite)P.push(H.box("#b8860b",0,2.16,-0.03,0.075,0.205,0.01));},
+ roeband:(P,H)=>{const C="#a8582c";P.push(H.box("#3a2a20",0,1.79,0,0.29,0.022,0.05));for(const s of [-1,1]){P.push(H.part(H.CONE,C,s*0.12,1.9,0,0,0,s*0.55,0.09,0.2,0.05),H.part(H.ICO,"#f4dccf",s*0.118,1.895,0.018,0,0,s*0.55,0.05,0.13,0.02));
+   if(!H.lite)P.push(H.box("#6e5a42",s*0.04,1.88,0,0.022,0.12,0.022,0,0,-s*0.15),H.box("#6e5a42",s*0.06,1.93,0.015,0.018,0.05,0.018,0,0,-s*0.8),H.box("#eee4cf",s*0.035,1.945,0,0.016,0.03,0.016));}},
  pdheadset:(P,H)=>{P.push(H.box("#222",0,1.8,0,0.3,0.025,0.04),H.part(H.ICO,"#333",-0.15,1.64,0,0,0,0,0.08,0.11,0.11),H.part(H.ICO,"#333",0.15,1.64,0,0,0,0,0.08,0.11,0.11));if(!H.lite)P.push(H.box("#222",0.13,1.57,0.08,0.015,0.015,0.13,0,-0.5,0),H.part(H.ICO,"#e33b3b",0.1,1.56,0.15,0,0,0,0.035,0.035,0.035));},
 };
 function monkRobe(P,H,kasa){const c=H.top,d=dk(H.top,0.82);
@@ -351,7 +355,7 @@ function sweep(){
 addEventListener("gwanak:rank",e=>{const d=e.detail||{},r=d.me&&+d.me.r;if(r>0&&(!S.rank||r<S.rank)){S.rank=r;save();sweep();}});
 
 /* ───────── 발자국 ───────── */
-const TRAIL={trduck:["duck","#ffb347"],trcat:["paw","#f3a64a"],trflower:["flower","#ffd1e0"],trstar:["star","#ffe27a"],trleaf:["leaf","#f2c94c"],trsnow:["snow","#f2f8ff"],trrain:["drop","#7cc8ff"]};
+const TRAIL={trduck:["duck","#ffb347"],trcat:["paw","#f3a64a"],trflower:["flower","#ffd1e0"],trstar:["star","#ffe27a"],trleaf:["leaf","#f2c94c"],trsnow:["snow","#f2f8ff"],trrain:["drop","#7cc8ff"],trhoof:["hoof","#f2c46b"]};
 const TGEO={};
 function trailGeo(kind){if(TGEO[kind])return TGEO[kind];const T=THREE;let g;
   const shape=pts=>{const s=new T.Shape();pts.forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));return new T.ShapeGeometry(s);};
@@ -363,6 +367,7 @@ function trailGeo(kind){if(TGEO[kind])return TGEO[kind];const T=THREE;let g;
   else if(kind==="star"){const p=[];for(let i=0;i<10;i++){const r=i%2?0.045:0.11,a=i/10*6.283+Math.PI/2;p.push([Math.cos(a)*r,Math.sin(a)*r]);}g=shape(p);}
   else if(kind==="leaf")g=shape([[0,-0.1],[0.11,0.04],[0.06,0.1],[0.0,0.05],[-0.06,0.1],[-0.11,0.04]]);
   else if(kind==="snow")g=mergeG([0,1,2].map(i=>{const b=new T.PlaneGeometry(0.2,0.025);b.rotateZ(i*1.047);return b;}));
+  else if(kind==="hoof")g=mergeG([shape([[-0.012,-0.08],[-0.06,-0.06],[-0.07,0.02],[-0.045,0.09],[-0.012,0.07]]),shape([[0.012,-0.08],[0.012,0.07],[0.045,0.09],[0.07,0.02],[0.06,-0.06]])]);
   else g=mergeG([circ(0,-0.02,0.06,10),shape([[-0.045,0.02],[0,0.12],[0.045,0.02]])]);
   g.rotateX(-Math.PI/2);TGEO[kind]=g;return g;}
 const TR={pools:{},next:{},born:{},walkers:new Map(),t:0};

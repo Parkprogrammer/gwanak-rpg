@@ -67,6 +67,7 @@ const K={
  "mg.sprint_100":{g:"mg",b:"low",f:SEC,e:"🏃",n:L("체육대회 100m","Sports day 100m")},
  "mg.relay_4x100":{g:"mg",b:"low",f:SEC,e:"🏃‍♀️",n:L("체육대회 400m 계주","Sports day 4x100m relay")},
  "mg.tug_wins":{g:"mg",e:"🪢",n:L("줄다리기 우승","Tug of war wins"),u:L("번","")},
+ "mg.deer_jump":{g:"mg",b:"low",f:SEC,e:"🦌",n:L("노루 점핑 타임 어택","Roe deer jumping time attack")},
  "mg.radio_rating":{g:"mg",e:"📻",n:L("객원 DJ 청취율","Guest DJ rating"),u:"%"},
 };
 // 서버의 맨 위 종류(server/rank.js KINDS). 여기 있는 이름은 report해도 "mg."를 붙이지 않는다

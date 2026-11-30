@@ -8274,4 +8274,18 @@ I18N.add({
 "관악산 노루":"Gwanaksan roe deer",
 "노루":"Roe deer",
 "흰 노루":"White roe deer",
+// 노루 요정 (wild.js)
+"노루 요정":"Roe Deer Fairy",
+"새벽이나 해 질 녘 공대 계곡길, 흰 노루가 나온 날엔 산 어디서나":"Dawn or dusk on the engineering valley trail. On white-deer days, anywhere on the mountain",
+"껑충":"Boing",
+"껑충 뛰어 뒤로 물러났다":"bounded back with a boing",
+"큰 귀를 쫑긋 세웠다":"perked up its big ears",
+"꽃잎을 흩날리며 한 바퀴 돌았다":"spun around in a flurry of petals",
+"작은 노루 모양 요정. 뿔 끝에서 빛이 나고, 뛸 때마다 꽃잎이 떨어진다. 영어 인사를 좋아해서 만나면 먼저 'jumping!' 하고 뛴다.":"A fairy shaped like a little roe deer. Its antler tips glow, and petals fall every time it leaps. It loves English greetings, so it jumps first and says 'jumping!'",
+"1981년 서울대 면접에서 '관악산에 노루가 뛰논다'를 영어로 옮긴 답으로 신문에 실린 것은?":"In SNU's 1981 interviews, which English answer for 'Roe deer frolic on Gwanaksan' made the newspaper?",
+"Kwanak mountain 노루 jumping":"Kwanak mountain 노루 jumping",
+"그 해 기록에 남은 답은 'Kwanak mountain 노루 jumping'. 면접으로 떨어진 사람은 없었다.":"The answer on record that year was 'Kwanak mountain 노루 jumping.' Nobody failed because of the interview.",
+"1981년 서울대 입시 면접에서 '관악산에 노루가 뛰논다'를 영어로 말해 보라는 질문에 한 지원자가 'Kwanak mountain 노루 jumping'이라고 답했다는 기록이 신문에 남았다(서울신문 2019년 5월 20일 칼럼, 경향신문 1981년 1월 29일자 인용). 노루 요정은 그 문장에서 태어났다고 우긴다. 그래서 틀린 영어라는 말을 들으면 귀를 접고, 뜻은 다 통했다는 말을 들으면 껑충 뛴다. 흰 노루가 나오는 날엔 유난히 신이 나 있다.":"In SNU's 1981 entrance interviews, one applicant was asked to say 'Roe deer frolic on Gwanaksan' in English and answered 'Kwanak mountain 노루 jumping,' and the newspapers kept the record (Seoul Shinmun column, May 20, 2019, citing Kyunghyang Shinmun, Jan 29, 1981). The Roe Deer Fairy insists it was born from that sentence. Call it wrong English and it folds its ears; say the meaning came through and it leaps. On days when a white roe deer appears, it's especially giddy.",
+"새벽과 해 질 녘, 공대 계곡길에서 뛰논다. 하얀 친구가 오는 날엔 더 자주.":"Frolics on the engineering valley trail at dawn and dusk. More often on days its white friend comes.",
+"천천히 와":"Come slowly",
 });

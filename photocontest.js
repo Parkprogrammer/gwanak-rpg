@@ -33,7 +33,8 @@ const THEMES=[
  {id:"night_301",n:L("301동의 밤","Bldg 301 at night"),lm:"b301",h:[22,4],night:1,d:L("밤에도 불이 꺼지지 않는 301동.","Bldg 301, lights on all night.")},
  {id:"dorm_morning",n:L("관악사의 아침","Gwanak dorm morning"),lm:"dorm",h:[6.5,9],light:"dawn",d:L("등교 준비하는 관악사.","The dorms getting ready for class.")},
  {id:"two_cats",n:L("고양이 둘","Two cats"),cat:2,d:L("고양이 두 마리를 한 화면에.","Two cats in one shot.")},
- {id:"nocheon",n:L("노천강당 계단","Open-air theater steps"),lm:"nocheon",d:L("노천강당 돌계단을 담아요.","Capture the open-air theater's stone steps.")}];
+ {id:"nocheon",n:L("노천강당 계단","Open-air theater steps"),lm:"nocheon",d:L("노천강당 돌계단을 담아요.","Capture the open-air theater's stone steps.")},
+ {id:"roe_deer",n:L("관악산 노루","Gwanaksan roe deer"),roe:1,d:L("새벽이나 해 질 녘 산길에서 노루를 화면에. 뛰면 달아나요.","A roe deer in frame on a mountain trail at dawn or dusk. Run and it bolts.")}];
 const TBY={};for(const t of THEMES)TBY[t.id]=t;
 const RIVALS=[L("사진 동아리 회장","Photo club president"),L("미대 영상 전공","Fine arts film major"),L("필름 카메라 든 새내기","Freshman with a film camera"),L("천문대 야간 촬영팀","Observatory night crew")];
 const ST=K.store("photocontest",()=>({v:1,xp:0,wk:{w:-1,best:{},img:{},paid:-1},hall:[],shots:0,top:0,day:-1,dn:{},last:null}));
@@ -54,14 +55,15 @@ function score(t,ctx){const notes=[];let cond=true,sub=null;
   if(t.alt&&(ctx.alt||0)<t.alt){cond=false;notes.push(L("더 높이 올라가요","Climb higher"));}
   if(t.lm){sub=ctx.subj&&ctx.subj[t.lm];if(!sub){cond=false;notes.push(L("주제 장소가 화면에 없어요","The subject isn't in frame"));}}
   if(t.cat){const cs=(ctx.cats||[]).filter(c=>!t.near||c.d<t.near+4);if(cs.length<t.cat){cond=false;notes.push(L("고양이가 화면에 모자라요","Not enough cats in frame"));}else sub=cs.sort((a,b)=>a.d-b.d)[0];}
+  if(t.roe){const rs=(ctx.roes||[]).slice().sort((a,b)=>a.d-b.d);sub=rs[0]||null;if(!sub){cond=false;notes.push(L("노루가 화면에 없어요","No roe deer in frame"));}}
   if(t.bus){sub=ctx.bus;if(!sub){cond=false;notes.push(L("셔틀이 화면에 없어요","No shuttle in frame"));}}
   if(t.crowd&&(ctx.npcs||0)<t.crowd){cond=false;notes.push(L("사람이 더 있어야 해요","Needs more people"));}
   if(!cond)return {total:Math.min(15,5+Math.round((ctx.npcs||0))),cond:false,notes,parts:{}};
   const sl=ctx.slack||0;let comp=12;if(sub&&sub.ndc){const pts=[[-1/3,-1/3],[1/3,-1/3],[-1/3,1/3],[1/3,1/3]];const dmin=Math.min(...pts.map(p=>Math.hypot(sub.ndc[0]-p[0],sub.ndc[1]-p[1])));comp=Math.round(25*Math.max(0,1-Math.max(0,dmin-sl)/0.6));
     if(Math.hypot(sub.ndc[0],sub.ndc[1])<0.12)comp=Math.max(comp,14);}
-  let size=8;if(sub&&sub.d!=null){const ideal=t.cat?3:t.bus?25:t.lm?45:30;size=Math.round(15*Math.max(0,1-Math.abs(Math.log((sub.d+1)/(ideal+1)))/1.6));}
+  let size=8;if(sub&&sub.d!=null){const ideal=t.cat?3:t.roe?10:t.bus?25:t.lm?45:30;size=Math.round(15*Math.max(0,1-Math.abs(Math.log((sub.d+1)/(ideal+1)))/1.6));}
   const h=ctx.hour;let light=4;if(t.night)light=(h>=20||h<4)?10:3;else if((h>=17&&h<19.6)||(h>=5.5&&h<7.5))light=10;else if(h>=10&&h<15)light=6;
-  let extra=0;if(t.cat)extra=Math.min(10,((ctx.cats||[]).length-t.cat)*5+4);else if(t.crowd)extra=Math.min(10,(ctx.npcs-t.crowd)*2+3);else extra=Math.min(10,(ctx.npcs||0)>=2?6:3+(ctx.rain&&!t.rain?3:0));
+  let extra=0;if(t.cat)extra=Math.min(10,((ctx.cats||[]).length-t.cat)*5+4);else if(t.crowd)extra=Math.min(10,(ctx.npcs-t.crowd)*2+3);else if(t.roe)extra=Math.min(10,4+((ctx.roes||[]).length-1)*3+((ctx.roes||[]).some(r=>r.white)?6:0));else extra=Math.min(10,(ctx.npcs||0)>=2?6:3+(ctx.rain&&!t.rain?3:0));
   const total=Math.min(100,40+comp+size+light+extra);return {total,cond:true,notes,parts:{cond:40,comp,size,light,extra}};}
 
 /* ── 지금 화면에서 ctx 모으기 ── */
@@ -71,8 +73,9 @@ function gather(){const g=K.G(),TH=window.THREE;if(!g||!TH||!g.camera)return nul
   for(const t of themes())if(t.lm&&POS[t.lm]){const q=POS[t.lm];const y=q.b?(q.b.ground+Math.min(q.b.H*0.5,12)):T(()=>g.hAt(q.c[0],q.c[1]),0)+2;const r=proj(q.c[0],y,q.c[1],260);if(r&&Math.hypot(P.x-q.c[0],P.z-q.c[1])<220)subj[t.lm]=r;}
   const cats=[];for(const c of g.CATS||[]){const r=proj(c.x,T(()=>g.hAt(c.x,c.z),0)+0.4,c.z,30);if(r){r.d=Math.hypot(c.x-P.x,c.z-P.z);cats.push(r);}}
   let npcs=0;for(const n of g.npcs||[])if(n.vis&&Math.hypot(n.x-P.x,n.z-P.z)<45&&proj(n.x,T(()=>g.hAt(n.x,n.z),0)+1,n.z))npcs++;
+  const roes=[];try{for(const d of Critters.roe.visible()){const r=proj(d.x,T(()=>g.hAt(d.x,d.z),0)+0.7,d.z,60);if(r){r.d=Math.hypot(d.x-P.x,d.z-P.z);r.white=!!d.white;roes.push(r);}}}catch(_){}
   let bus=null;for(const b of g.buses||[]){const r=proj(b.x,T(()=>g.hAt(b.x,b.z),0)+1.5,b.z,80);if(r){bus=r;break;}}
-  return {hour:K.hour(),rain:K.rain(),season:T(()=>Tour.realSeason(),K.season())||K.season(),alt:T(()=>g.hAt(P.x,P.z)+g.BASE,0),subj,cats,npcs,bus,slack:lv().lv*0.015};}
+  return {hour:K.hour(),rain:K.rain(),season:T(()=>Tour.realSeason(),K.season())||K.season(),alt:T(()=>g.hAt(P.x,P.z)+g.BASE,0),subj,cats,roes,npcs,bus,slack:lv().lv*0.015};}
 
 /* ── 출품 ── */
 function submit(ctx,img){rollWeek();const s=S();if(!ctx)return null;const out=[];

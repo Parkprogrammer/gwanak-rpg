@@ -55,7 +55,7 @@ const catz=await p.evaluate(()=>{const W=__wild,o={};o.n=W.WILD.length;o.cats=W.
   const f=W.featured();o.ft=!!f&&f.tier!==3&&!f.peace;const or=Math.random;let hit=0;try{const P=__g.P,x0=P.x,z0=P.z;for(let i=0;i<400;i++)if(W.pickWild().id===f.id)hit++;}finally{Math.random=or;}o.hit=hit;
   W.clear&&W.clear();const m=W.spawn('m_dust',{shiny:false,size:1.27,near:true});o.size=!!m&&Math.abs(m.g.scale.x-1.27)<1e-6;if(m){m.hp=0;m.st='down';m.downAt=performance.now();m.forceReg=true;W.target&&(W.target.m=m);}
   return o;});
-ok('명단 87종, 분류 다섯(일상, 동물, 괴물 14, 요정 20, 전설), 괴물마다 모양과 혼잣말',catz.n>=87&&catz.cats.length===5&&catz.cats.every(n=>n>0)&&catz.cats[2]===14&&catz.cats[3]===20&&catz.mon,catz);
+ok('명단 87종, 분류 다섯(일상, 동물, 괴물 14, 요정 21, 전설), 괴물마다 모양과 혼잣말',catz.n>=87&&catz.cats.length===5&&catz.cats.every(n=>n>0)&&catz.cats[2]===14&&catz.cats[3]===21&&catz.mon,catz);
 ok('크기가 개체마다 다르게 적용된다',catz.size,catz);
 await p.evaluate(()=>{__wild.closeDex&&__wild.closeDex();__wild.openDex();});
 const dx2=await p.evaluate(()=>({tabs:document.querySelectorAll('#wl-dex .wl-tabs button').length,cats:document.querySelectorAll('#wl-dex .wl-cat').length,today:/오늘의 몬스터/.test(document.getElementById('wl-dex').innerText)}));

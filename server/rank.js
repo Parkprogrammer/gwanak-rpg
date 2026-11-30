@@ -56,6 +56,7 @@ export const MG = {
   fish_biggest: H(1000), fish_dex: H(200), fish_week_rank: TT(1, 100000), farm_harvest: H(100000), farm_orders: H(100000),
   rhythm_concert: H(1e7), sprint_100: TT(8, 600), relay_4x100: TT(30, 1200), tug_wins: H(100000), radio_rating: H(100),
   photo: H(1e6), treasure: H(1e6), sportsday: H(1e6), hunt: H(1e6),
+  deer_jump: TT(15, 1800),                                                        // roe-jump.js 노루 점핑 타임 어택(초)
 };
 // 접두어로 허용하는 종류(곡마다 따로 오는 리듬 놀이 등): 한 판 점수, 높을수록
 const MG_PRE = ["rhythm_"], MG_PRE_KIND = H(1e7);

@@ -159,6 +159,8 @@ const IGNORE = [
 // 셰이더, CSS 글자 안의 한글 주석은 화면에 안 나온다
 function codeish(s) { return s.length > 120 && (s.match(/[;{}]/g) || []).length > 8; }
 const IGNORE_TEXT = [/NPC 대사 엔진/];
+// 영어판에도 일부러 한글을 그대로 두는 표현(1981년 면접 실화의 원래 답, legends/p30). 번역 결과에서 이 부분은 빼고 본다
+const KEEP_KO = [/Kwanak mountain 노루 jumping/g, /노루 jumping/g, /teacher of 법대/g, /노루 is 노루/g];
 function ignored(e) {
   if (e.console) return true;
   if (codeish(e.s)) { e.s = e.s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, ""); if (!HANGUL.test(e.s)) return true; }
@@ -208,7 +210,7 @@ for (const e of items) {
     checked++;
     // {o는} {o가} {club} 같은 이름 자리(npc-mind.js 인연 대사)는 실행 때 이름으로 바뀐다(영어판은 조사 없이) → 자리로 본다
     const r = T.t(p.replace(/\{(?!s\})[A-Za-z_]\w*[가-힣]{0,2}\}/g, "7").replace(/\u0001/g, "7"));
-    if (HANGUL.test(r)) { const k = p.replace(/\u0001/g, "{s}"); if (!miss.has(k)) miss.set(k, { s: k, at: [], left: r }); const m = miss.get(k); if (m.at.length < 3) m.at.push(e.file + ":" + e.line); }
+    if (HANGUL.test(KEEP_KO.reduce((a, k) => a.replace(k, ""), r))) { const k = p.replace(/\u0001/g, "{s}"); if (!miss.has(k)) miss.set(k, { s: k, at: [], left: r }); const m = miss.get(k); if (m.at.length < 3) m.at.push(e.file + ":" + e.line); }
   }
 }
 // "{s}쪽", "{s}의 길" 처럼 한글이 두 글자 이하인 조각 틀은 사전에 넣으면 다른 문장을 망가뜨리기 쉬워서 실패로 치지 않는다(경고만)

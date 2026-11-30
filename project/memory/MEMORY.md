@@ -94,3 +94,4 @@
 - [gwanak-skills](gwanak-skills.md) — 스킬 확장: 8갈래 192노드 스킬트리, 궁극 Lv 50/100/150, 월드 기술 26종과 빠른 칸 1~5(skills-ext.js), 직업 고유 기술(신분마다 셋), 상시 키 소비처, Skills.register 고리
 - [gwanak-streetscape](gwanak-streetscape.md) — 길거리 풍경 streetscape.js(window.Streetscape, ?street=0): 연석 가로등 엇갈림, 횡단보도 볼라드와 표지, 과속방지턱, 30 표지, 산비탈 가드레일, 정류장 표지, 출입구 소품, 주차장 차, Roads.chains/runs/bumps API, 다른 모듈 높이 고침
 - [gwanak-special-npcs](gwanak-special-npcs.md) — 특수 인물 special-npcs.js/json: 정해진 때에만 나오는 별난 사람들, 친밀도 4단계, 상황 한마디, 부탁 종류(visit, pick, bet, react, ride, story), 수첩, 인물 추가법
+- [gwanak-roe](gwanak-roe.md) — 관악산 노루(critters.js), 1981년 면접 실화 전설과 노루 점핑 코스, 타임 어택, 노루 jumping 선배 NPC(roe-jump.js), 노루 요정, 노루 꾸미기

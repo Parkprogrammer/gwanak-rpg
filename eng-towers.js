@@ -540,17 +540,21 @@ function buildSite301(hAt,groundRoad,roads){const A=Acc(),U=regUV(REG.plain),up=
 
 // The 302 brace spans an opening in the west wall. Insert the two reveals and
 // recessed glazing into its perimeter so every floor band stops at the opening.
-function atrium302(body){
+function atrium302(body,hAt){
   const a=body.p[0],b=body.p[3],length=Math.hypot(b[0]-a[0],b[1]-a[1]);
   const north=lerp2(a,b,.35-4/length),south=lerp2(a,b,.35+4/length);
   const depth=3.5,westStep=lerp2(a,b,.145),eastStep=lerp2(body.p[1],body.p[2],.145);
-  return {north,south,depth,westStep,eastStep,perimeter:[...body.p,south,[south[0]+depth,south[1]],[north[0]+depth,north[1]],north]};
+  // Five ordinary window ribbons sit between the glazed lobby and the roof grid.
+  // The entrance sets their common datum even where the hillside falls away.
+  const entry=lerp2(a,b,.62),lobby=hAt(...entry)+3.5;
+  const pitch=(body.topY-lobby)/6.5,ribbonTop=lobby+5*pitch;
+  return {north,south,depth,westStep,eastStep,entry,lobby,pitch,ribbonTop,perimeter:[...body.p,south,[south[0]+depth,south[1]],[north[0]+depth,north[1]],north]};
 }
 /* ───────── 건물 짓기 ─────────
    SF: 단색(가까이, 멀리 공통 실루엣), S: 단색(가까이 전용 잔 소품), F: 외벽 아틀라스(공통) */
 function buildDong(d,hAt){const F=Acc(),S=Acc(),SF=Acc(),clear=Acc();
-  let mi=0;const info={};
-  for(const m of MASS[d]){mi++;if(d==="301"){info[m.id]=m;continue;}const atrium=m.id==="body"?atrium302(m):null,p=atrium?atrium.perimeter:m.p,c0=cen(m.p);
+  let mi=0;const info={},opening=d==="302"?atrium302(MASS[d][0],hAt):null;
+  for(const m of MASS[d]){mi++;if(d==="301"){info[m.id]=m;continue;}const atrium=m.id==="body"?opening:null,p=atrium?atrium.perimeter:m.p,c0=cen(m.p);
     const edges=p.map((a,i)=>({a,b:p[(i+1)%p.length],i}));
     if(atrium){
       // The roof plan and the north 302 sign both show a lower terrace across
@@ -565,41 +569,66 @@ function buildDong(d,hAt){const F=Acc(),S=Acc(),SF=Acc(),clear=Acc();
       let n=[dz/L,0,-dx/L];const mid=lerp2(a,b,0.5);if(!atrium&&n[0]*(mid[0]-c0[0])+n[2]*(mid[1]-c0[1])<0)n=n.map(v=>-v);
       const reveal=atrium&&i>=4&&i<=6,westRibbon=atrium&&!terrace&&(i===3||i===7);
       let A0=a,B0=b;if(dx*n[2]+dz*(-n[0])<0){A0=b;B0=a;}// 바깥에서 볼 때 왼쪽 → 오른쪽
-      const fo=m.faces&&m.faces[i];const skin=reveal?2:fo?fo[0]:m.skin,tint=reveal?(i===5?[.68,.78,.83]:[.35,.46,.50]):fo?fo[1]:null;
-      const wallBase=m.id==="body"&&i===2?MASS["302"][1].soffit:m.soffit;
-      // 1) 외벽: 칸(8칸 × 1층)마다 사각형 하나, 줄 무늬(불빛)는 칸마다 무작위 줄, 좌우 뒤집기
-      const nc=Math.max(1,Math.round(L/TILE));const fb=0.95+((hashI(mi,i,7)%8)/100);
-      for(let j=0;j<nc;j++){const pa=lerp2(A0,B0,j/nc),pb=lerp2(A0,B0,(j+1)/nc);const ga=hAt(pa[0],pa[1]),gb=hAt(pb[0],pb[1]);const yBot=wallBase??Math.min(lowG(hAt,pa[0],pa[1],n),lowG(hAt,pb[0],pb[1],n))-1.5;
-        for(let r=0;;r++){const y1=wallTop-r*FLOOR;if(y1<=yBot)break;const y0=Math.max(yBot,y1-FLOOR);const h=hashI(mi*31+i,j,r);
-          const [UL,UR]=facU(westRibbon&&r===0?2:skin,(h>>4)&1);const [vt,vb]=facV(h%ROWS,(y1-y0)/FLOOR);
-          const ao=(y,g)=>{const t=clamp((y-g)/4.5,0,1);const v=fb*(0.72+0.28*t);return tint?tint.map(c=>c*v):[v,v,v];};
-          quad4(F,[[pa[0],y0,pa[1]],[pb[0],y0,pb[1]],[pb[0],y1,pb[1]],[pa[0],y1,pa[1]]],n,[[UL,vb],[UR,vb],[UR,vt],[UL,vt]],[ao(y0,ga),ao(y0,gb),ao(y1,gb),ao(y1,ga)]);}
-        // 화강석 걸레받이(지면 + 0.7m, 벽보다 6cm 바깥)
-        const o=0.06,pk=col("#6e6c67");if(wallBase==null)quad4(SF,[[pa[0]+n[0]*o,yBot,pa[1]+n[2]*o],[pb[0]+n[0]*o,yBot,pb[1]+n[2]*o],[pb[0]+n[0]*o,gb+0.7,pb[1]+n[2]*o],[pa[0]+n[0]*o,ga+0.7,pa[1]+n[2]*o]],n,regUV(REG.plain),[pk,pk,pk,pk]);}
-      const ribbon=skin===1,band=col(ribbon?'#bdc2c3':'#91a2ad'),frame=col(ribbon?'#47535a':'#3c4e5d');
-      const low=wallBase??Math.min(lowG(hAt,A0[0],A0[1],n),lowG(hAt,B0[0],B0[1],n))-1.15;
-      mullions(S,A0,B0,n,nc*TBAYS,wallTop,q=>wallBase??lowG(hAt,q[0],q[1],n)-.8,frame);
-      for(let hi=wallTop;hi-FLOOR*.25>low;hi-=FLOOR){
-        const floor=hi-FLOOR,lip=floor+FLOOR*(westRibbon&&hi===wallTop?.04:ribbon?.45:.13),out=ribbon?.21:.115;
-        metalBand(SF,A0,B0,n,Math.max(low,floor),lip,out,band);
-        // West windows have three short panes per floor. The all-glass roof
-        // band has a visibly denser grid and continues over the recessed bay.
-        const baysHigh=westRibbon&&hi===wallTop?5:atrium&&(i===3||i===7||reveal)?3:2;
-        for(let row=1;row<baysHigh;row++){
-          const rail=lip+(hi-lip)*row/baysHigh;
-          metalBand(S,A0,B0,n,Math.max(low,rail-.029),rail+.029,.075,frame);
+      const wallBase=atrium&&i===2?MASS["302"][1].soffit:m.soffit;
+      const top=westRibbon?m.topY:wallTop,nc=Math.max(1,Math.round(L/TILE));
+      const bayEnds=Array.from({length:nc+1},(_,j)=>{
+        const q=lerp2(A0,B0,j/nc);
+        return {q,grade:hAt(...q),base:wallBase??lowG(hAt,...q,n)-1.5};
+      });
+      const low=Math.min(...bayEnds.map(end=>end.base)),levels=[];
+      const level=(bottom,upper,panel,skin,panes)=>{
+        if(upper>low&&bottom<top)levels.push({bottom,hi:Math.min(top,upper),glass:bottom+panel,skin,panes});
+      };
+      if(atrium){
+        const {lobby,pitch,ribbonTop}=atrium;
+        if(reveal){
+          // Fine glazing stays visible behind the X all the way to the canopy.
+          for(let y=m.topY;y>low;y-=pitch)level(y-pitch,y,0,2,4);
+        }else{
+          if(lobby>low)level(low,lobby,0,2,1);
+          for(let row=0;row<5;row++){
+            const y=lobby+row*pitch;
+            level(y,y+pitch,.45*pitch,1,3);
+          }
+          level(ribbonTop,m.topY,.4*pitch,2,5);
         }
-        if(atrium&&ribbon&&hi!==wallTop&&lip>low){
-          const seam=col("#989fa3"),base=Math.max(low,floor);
-          metalBand(S,A0,B0,n,(base+lip)*.5-.018,(base+lip)*.5+.018,out+.01,seam);
-          const divisions=Math.max(1,Math.round(L/3.2)),uv=regUV(REG.plain),colors=[seam,seam,seam,seam];
-          for(let j=1;j<divisions;j++){
-            const point=t=>lerp2(A0,B0,j/divisions+t/L),a=point(-.019),b=point(.019);
-            const at=(q,y)=>[q[0]+n[0]*(out+.014),y,q[1]+n[2]*(out+.014)];
-            quad4(S,[at(a,base),at(b,base),at(b,lip),at(a,lip)],n,uv,colors);
+      }else for(let y=top;y>low;y-=FLOOR)level(y-FLOOR,y,.13*FLOOR,m.skin,2);
+
+      const ribbon=atrium&&!reveal,band=col(ribbon?'#bdc2c3':'#91a2ad'),frame=col(ribbon?'#47535a':'#3c4e5d');
+      const tint=reveal?(i===5?[.68,.78,.83]:[.35,.46,.50]):[1,1,1];
+      const brightness=.95+(hashI(mi,i,7)%8)/100;
+      mullions(S,A0,B0,n,nc*TBAYS,top,q=>wallBase??lowG(hAt,...q,n)-.8,frame);
+      for(let j=0;j<nc;j++){
+        const {q:a,grade:ga,base:ba}=bayEnds[j],{q:b,grade:gb,base:bb}=bayEnds[j+1];
+        const base=Math.min(ba,bb),ao=(y,g)=>tint.map(c=>c*brightness*(.72+.28*clamp((y-g)/4.5,0,1)));
+        for(const [r,{glass,hi,skin}] of levels.entries()){
+          const lo=Math.max(base,glass);if(hi<=lo)continue;
+          const hash=hashI(mi*31+i,j,r),mirror=(hash>>4)&1;
+          const pane=[[a[0],lo,a[1]],[b[0],lo,b[1]],[b[0],hi,b[1]],[a[0],hi,a[1]]];
+          facQ(F,pane,n,skin,hash%ROWS,mirror,1-mirror,skin===1?.52:.83,[ao(lo,ga),ao(lo,gb),ao(hi,gb),ao(hi,ga)]);
+        }
+        const o=.06,pk=col("#6e6c67");
+        if(wallBase==null)quad4(SF,[[a[0]+n[0]*o,base,a[1]+n[2]*o],[b[0]+n[0]*o,base,b[1]+n[2]*o],[b[0]+n[0]*o,gb+.7,b[1]+n[2]*o],[a[0]+n[0]*o,ga+.7,a[1]+n[2]*o]],n,regUV(REG.plain),[pk,pk,pk,pk]);
+      }
+      for(const {bottom,hi,glass,panes} of levels){
+        const base=Math.max(low,bottom),lip=Math.min(glass,hi),out=ribbon?.21:.115;
+        if(lip>base){
+          metalBand(SF,A0,B0,n,base,lip,out,band);
+          metalBand(S,A0,B0,n,Math.max(base,lip-.018),lip+.035,out+.025,frame);
+          if(ribbon){
+            const seam=col("#989fa3"),mid=(base+lip)/2;
+            metalBand(S,A0,B0,n,mid-.018,mid+.018,out+.01,seam);
+            const divisions=Math.round(L/3.2);
+            for(let j=1;j<divisions;j++){
+              const at=(delta,y)=>{const q=lerp2(A0,B0,j/divisions+delta/L);return [q[0]+n[0]*(out+.014),y,q[1]+n[2]*(out+.014)];};
+              quad4(S,[at(-.019,base),at(.019,base),at(.019,lip),at(-.019,lip)],n,regUV(REG.plain),[seam,seam,seam,seam]);
+            }
           }
         }
-        metalBand(S,A0,B0,n,Math.max(low,lip-.018),lip+.035,out+.025,frame);
+        for(let row=reveal?0:1;row<panes;row++){
+          const rail=glass+(hi-glass)*row/panes;
+          if(rail>low&&rail<hi)metalBand(S,A0,B0,n,rail-.029,rail+.029,.075,frame);
+        }
       }
       // 2) 세로 멀리언 핀(입체): 301 탑은 3.2m 마다 가는 밝은 핀, 302 큐브는 약 10m 마다 굵은 짙은 기둥(길 사진 오른쪽 탑의 세로 분절)
       if(m.id==="tower"||m.fins){const step=m.fins||3.2,nf=Math.max(1,Math.round(L/step)),wd=m.fins?0.7:0.22,dp=m.fins?0.55:0.3,fk=col(m.fins?"#27313a":"#8c979c");
@@ -607,20 +636,8 @@ function buildDong(d,hAt){const F=Acc(),S=Acc(),SF=Acc(),clear=Acc();
         for(let j=0;j<=nf;j++){const q=lerp2(A0,B0,j/nf),g=m.soffit!=null?m.soffit+1:hAt(q[0],q[1]);const ww=(j===0||j===nf)?wd*1.4:wd;
           boxR(SF,q[0]+n[0]*dp/2,g-1,q[1]+n[2]*dp/2,ww,wallTop-g+1+(m.rim==="dark"?0.6:0),dp,ry,fk);}}
       // 3) 테두리: 흰 파라펫 / 302 큐브는 얇은 짙은 갓 / 301 탑은 트러스 왕관(아래 따로)
-      if(westRibbon){
-        // The full-height top glazing continues in front of the roof edge.
-        const roof=m.topY,cap=col("#74848b");
-        for(let j=0;j<nc;j++){
-          const left=lerp2(A0,B0,j/nc),right=lerp2(A0,B0,(j+1)/nc);
-          facPanel(F,left,right,wallTop,roof,n,0,2,null,j);
-        }
-        mullions(S,A0,B0,n,nc*TBAYS,roof,()=>wallTop,frame);
-        for(let row=0;row<2;row++){
-          const rail=wallTop+row*(roof-wallTop)/2;
-          metalBand(S,A0,B0,n,rail-.028,rail+.028,.075,frame);
-        }
-        metalBand(SF,A0,B0,n,roof-.09,roof,.06,cap);
-      }else if(!reveal&&m.rim!=="truss"){const rk=col(terrace?"#8d9295":m.rim==="dark"?"#5c6870":"#eeeeea"),rk2=rk.map(v=>v*0.82),hh=terrace?FLOOR*.48:m.rim==="dark"?0.6:PARA,y0=wallTop,y1=wallTop+hh,o=0.05;
+      if(westRibbon)metalBand(SF,A0,B0,n,top-.09,top,.06,col("#74848b"));
+      else if(!reveal&&m.rim!=="truss"){const rk=col(terrace?"#8d9295":m.rim==="dark"?"#5c6870":"#eeeeea"),rk2=rk.map(v=>v*0.82),hh=terrace?FLOOR*.48:m.rim==="dark"?0.6:PARA,y0=wallTop,y1=wallTop+hh,o=0.05;
         const Po=[[A0[0]+n[0]*o,y0,A0[1]+n[2]*o],[B0[0]+n[0]*o,y0,B0[1]+n[2]*o],[B0[0]+n[0]*o,y1,B0[1]+n[2]*o],[A0[0]+n[0]*o,y1,A0[1]+n[2]*o]];
         quad4(SF,Po,n,regUV(REG.plain),[rk,rk,rk,rk]);const ti=0.35,Pi=[[B0[0]-n[0]*ti,y0,B0[1]-n[2]*ti],[A0[0]-n[0]*ti,y0,A0[1]-n[2]*ti],[A0[0]-n[0]*ti,y1,A0[1]-n[2]*ti],[B0[0]-n[0]*ti,y1,B0[1]-n[2]*ti]];
         quad4(SF,Pi,n.map(v=>-v),regUV(REG.plain),[rk2,rk2,rk2,rk2]);quad4(SF,[Po[3],Po[2],[Pi[0][0],y1,Pi[0][2]],[Pi[1][0],y1,Pi[1][2]]],[0,1,0],regUV(REG.plain),[rk,rk,rk,rk]);}}
@@ -740,29 +757,34 @@ function buildDong(d,hAt){const F=Acc(),S=Acc(),SF=Acc(),clear=Acc();
     for(const [ox,oz,hh] of [[-14,-9,8],[-14,9,6],[16,10,10]])boxR(S,hc[0]+ox,hy,hc[1]+oz,0.28,hh,0.28,0,MAST);
     // The X is flush with the street-facing opening. Its back and side glazing
     // are part of the indented perimeter, not a pane painted behind the brace.
-    const a=b.p[0],c=b.p[3],opening=atrium302(b),left=opening.north,right=opening.south;
+    const a=b.p[0],c=b.p[3],{north:left,south:right,ribbonTop,pitch}=opening;
     const zc=(left[1]+right[1])/2,xw=(left[0]+right[0])/2,n=[-1,0,0];
     const front=[[left[0]-.06,left[1]+.19],[right[0]-.06,right[1]-.19]];
-    const yT=bt-.55*FLOOR,yB=yT-2*FLOOR,steel=col("#ac747b"),edge=col("#563e45");
+    const yB=ribbonTop-1.08*pitch,yT=yB+1.92*pitch,steel=col("#ac747b"),edge=col("#563e45");
     const point=(q,y)=>[q[0],y,q[1]];
     for(const y of [yT,yB])beam(SF,point(front[0],y),point(front[1],y),.40,steel);
     for(const q of front)beam(SF,point(q,yB),point(q,yT),.40,steel);
     beam(SF,point(front[0],yB),point(front[1],yT),.35,steel);
     beam(SF,point(front[0],yT),point(front[1],yB),.35,steel);
     const roof=b.topY;
-    facPanel(F,left,right,yT+.20,roof,n,0,2,null,2);
+    const at=(q,x,y)=>[q[0]+x,y,q[1]];
+    facQ(F,[at(left,0,yT+.20),at(right,0,yT+.20),at(right,0,roof),at(left,0,roof)],n,2,2,0,1,.83);
     mullions(S,left,right,n,5,roof,()=>yT+.20,col("#44535f"));
-    for(let y=bt-FLOOR*.40;y<=roof-.15;y+=FLOOR/5)metalBand(S,left,right,n,y-.03,y+.03,.075,col("#44535f"));
+    for(let row=1;row<5;row++){
+      const y=roof-row*(roof-ribbonTop-.4*pitch)/5;
+      if(y>yT+.20)metalBand(S,left,right,n,y-.03,y+.03,.075,col("#44535f"));
+    }
     metalBand(SF,left,right,n,roof-.09,roof,.06,col("#74848b"));
-    const soffitUV=regUV(REG.plain),at=(q,x,y)=>[q[0]+x,y,q[1]];
+    const soffitUV=regUV(REG.plain);
     quad4(SF,[at(left,0,yT+.19),at(right,0,yT+.19),at(right,opening.depth,yT+.19),at(left,opening.depth,yT+.19)],[0,-1,0],soffitUV,[edge,edge,edge,edge]);
     // A sloping green glazed canopy bridges the recessed window and forecourt.
-    const sill=hAt(xw,zc)+3.15,high=sill+2.25,outer=-2.15;
+    const high=ribbonTop-3.55*pitch,sill=high-.70*pitch,outer=-2.15;
+    const fall=high-sill,run=opening.depth-outer,slope=Math.hypot(fall,run);
     const glassTint=[.56,.83,.79],sash=col("#668783");
     for(let j=0;j<5;j++){
       const p=lerp2(left,right,j/5),q=lerp2(left,right,(j+1)/5);
       const pane=[at(p,outer,sill),at(q,outer,sill),at(q,opening.depth,high),at(p,opening.depth,high)];
-      facQ(clear,pane,[-.37,.929,0],3,5,j/8,(j+1)/8,1,glassTint);
+      facQ(clear,pane,[-fall/slope,run/slope,0],3,5,j/8,(j+1)/8,1,glassTint);
       beam(SF,pane[0],pane[3],.085,sash);
       if(j===4)beam(SF,pane[1],pane[2],.085,sash);
     }
@@ -784,7 +806,7 @@ function buildDong(d,hAt){const F=Acc(),S=Acc(),SF=Acc(),clear=Acc();
     }
     for(let j=0;j<13;j++)boxR(S,109.55,deck+2.58,1435.25+j*.53,3.6,.10,.22,0,shade);
     // 본체 서쪽 1층 출입구, 큐브 서쪽 캐노피
-    const westEntry=lerp2(a,c,.62);entry(westEntry[0]+.06,westEntry[1],103.4);
+    entry(opening.entry[0]+.06,opening.entry[1],103.4);
     // Underside of the first suspended floor, perimeter columns and return lobby.
     // The mapped footway reaches the south wall of the long wing at [127.7,1495.8].
     // Recess the ground floor here so its window rails cannot cross the door approach.

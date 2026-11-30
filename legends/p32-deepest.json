@@ -10,7 +10,10 @@
   "dp_a100_key": {
    "n": "A100 서버 키링",
    "slot": "acc",
-   "fx": {"INT": 2, "LUK": 1},
+   "fx": {
+    "INT": 2,
+    "LUK": 1
+   },
    "d": "Deepest에서 무료 GPU 클러스터와 함께 나눠 준 기념 키링. 지능 +2, 운 +1",
    "en": {
     "n": "A100 Server Keychain",
@@ -20,7 +23,11 @@
   "dp_speedrun_badge": {
    "n": "스피드런 심사위원 특별상 배지",
    "slot": "acc",
-   "fx": {"INT": 1, "LUK": 2, "CHA": 1},
+   "fx": {
+    "INT": 1,
+    "LUK": 2,
+    "CHA": 1
+   },
    "d": "관악 몬스터 스피드런 AI 챌린지에서 16스텝 안에 클리어해 받은 배지. 지능 +1, 운 +2, 매력 +1",
    "en": {
     "n": "Speedrun Judge's Award Badge",
@@ -37,7 +44,12 @@
    "teaser": "301동 입구에 NeurIPS 논문처럼 생긴 종이가 붙어 있대. 자세히 읽어 보면 컴퓨터공학부 딥러닝 학회 신입 모집 공고라던데?",
    "lore": "Deepest는 2016년 12월 서울대학교 학생들이 모여 창립한 딥러닝 연구 학회다. 2017년 1기를 시작으로 120명 넘는 알럼나이가 세계 각지의 AI 연구실과 기업, 스타트업에서 활약하고 있다. 매주 관심 분야를 발표하고 토론하는 Deepest Seminar, 시즌마다 팀을 꾸려 논문과 오픈소스에 도전하는 Deepest Project, Robotics와 RecSys와 Drug Discovery 등 주제를 정해 외부 청중과 교류하는 Deepest AI Day를 열며, 학회원 누구나 A100급 이상 GPU를 무료로 쓸 수 있게 지원한다. 이 퀘스트의 301동 벽면 논문 공고와 에피소드는 그 활기를 게임용으로 각색한 이야기다.",
    "src": "Deepest 공식 소개 https://deepest.ai/ 공개 페이지 참고. 301동 벽면 공고 연출과 등장인물, 대사는 게임용으로 지어낸 것이다.",
-   "when": {"h": [8, 21]},
+   "when": {
+    "h": [
+     8,
+     21
+    ]
+   },
    "en": {
     "name": "The Curious NeurIPS Paper on Bldg 301",
     "cat": "Tradition",
@@ -47,7 +59,11 @@
    },
    "steps": [
     {
-     "at": {"dong": "301", "r": 60, "label": "301동 앞 NeurIPS 스타일 공고"},
+     "at": {
+      "dong": "301",
+      "r": 60,
+      "label": "301동 앞 NeurIPS 스타일 공고"
+     },
      "title": "Deepest Is All You Need",
      "txt": "301동 유리벽에 마스킹 테이프로 붙은 논문 한 장. 두꺼운 가로줄 아래 제목은 「Deepest Is All You Need: SNU CSE Deep Learning Society」. Table 1 맨 아랫줄 'Deepest (Ours)'에 굵은 글씨로 '무료 A100+ GPU: ✓'가 박혀 있다.",
      "en": {
@@ -59,7 +75,9 @@
        "label": "Abstract부터 정독한다",
        "txt": "'딥러닝의 본질을 탐구해 진짜 임팩트를 만든다.' 전공, 학번 무관이라는 각주가 마음을 끈다.",
        "memo": "301동 벽면 논문의 Abstract를 첫 줄부터 끝까지 읽었다.",
-       "fx": {"xp": 15},
+       "fx": {
+        "xp": 15
+       },
        "en": {
         "label": "Read the Abstract word for word",
         "txt": "'We explore the fundamentals of deep learning to make a real-world impact.' The footnote welcoming every major catches your eye.",
@@ -70,7 +88,10 @@
        "label": "Table 1 굵은 숫자부터 확인한다",
        "txt": "혼자 공부하기 대비 주간 세미나, AI Day, 무료 A100 GPU, 알럼나이 120명 이상. 비교표가 너무 정직해서 웃음이 난다.",
        "memo": "Table 1의 볼드체 숫자를 보고 학회 문을 두드렸다.",
-       "fx": {"xp": 15, "rep": 1},
+       "fx": {
+        "xp": 15,
+        "rep": 1
+       },
        "en": {
         "label": "Jump straight to the bold numbers in Table 1",
         "txt": "Versus studying alone: weekly seminars, AI Day, free A100 GPUs, and 120+ alumni. The ablation table is absurdly earnest.",
@@ -81,17 +102,27 @@
        "label": "리뷰어 2처럼 꼼꼼히 검수한다",
        "txt": "여백도 규격 그대로, 참고문헌 번호도 완벽하다. 맨 아래 노란 포스트잇: 'Reviewer #2: Strong Accept.'",
        "memo": "리뷰어 2의 마음으로 공고 포맷을 검수하고 합격 판정을 내렸다.",
-       "fx": {"xp": 15, "skill": {"study": 6}},
+       "fx": {
+        "xp": 15,
+        "skill": {
+         "study": 6
+        }
+       },
        "en": {
         "label": "Audit the formatting like Reviewer #2",
         "txt": "Margins match the style file, references line up cleanly. A yellow sticky note at the bottom reads: 'Reviewer #2: Strong Accept.'",
         "memo": "Audited the poster like Reviewer #2 and gave it a Strong Accept."
        }
       }
-     ]
+     ],
+     "img": "art/deepest-poster-wall.jpg"
     },
     {
-     "at": {"dong": "301", "r": 60, "label": "301동 Deepest 세미나실"},
+     "at": {
+      "dong": "301",
+      "r": 60,
+      "label": "301동 Deepest 세미나실"
+     },
      "title": "Deepest Seminar 첫 참관",
      "txt": "301동 세미나실 화이트보드가 수식으로 가득하다. 오늘 주제는 '딥러닝으로 Navier-Stokes 방정식 풀기'와 '비전 언어 모델 환각 줄이기'. 발표자가 웃으며 묻는다. \"오신 김에 첫 질문 하나 던져 주실래요?\"",
      "en": {
@@ -103,7 +134,12 @@
        "label": "\"물리 법칙을 손실 함수에 넣으면 외삽도 잘 되나요?\"",
        "txt": "화이트보드 앞에서 열띤 토론이 시작된다. 발표자가 펜을 두 개 더 꺼내 들며 신나서 설명해 준다.",
        "memo": "세미나에서 물리 법칙과 외삽에 대한 질문으로 토론에 불을 붙였다.",
-       "fx": {"xp": 20, "skill": {"study": 8}},
+       "fx": {
+        "xp": 20,
+        "skill": {
+         "study": 8
+        }
+       },
        "en": {
         "label": "\"If we put physical laws into the loss, does extrapolation hold?\"",
         "txt": "A lively debate erupts at the whiteboard. The speaker grabs two extra markers and dives right in.",
@@ -114,17 +150,25 @@
        "label": "\"의미 복원 손실이 실제 환각 비율을 얼마나 줄였나요?\"",
        "txt": "\"정확한 질문이에요!\" 정량 지표와 실패 사례 그림까지 함께 보며 세미나가 한층 깊어진다.",
        "memo": "세미나에서 정량 지표와 실패 사례를 짚어 호응을 얻었다.",
-       "fx": {"xp": 20, "rep": 1},
+       "fx": {
+        "xp": 20,
+        "rep": 1
+       },
        "en": {
         "label": "\"How much did semantic reconstruction cut hallucination rates?\"",
         "txt": "\"Spot-on question!\" Everyone zooms into the metrics and failure cases together.",
         "memo": "Asked about quantitative metrics and failure cases during the seminar."
        }
       }
-     ]
+     ],
+     "img": "art/deepest-seminar.jpg"
     },
     {
-     "at": {"dong": "138", "r": 55, "label": "138동 컴퓨터연구소 앞"},
+     "at": {
+      "dong": "138",
+      "r": 55,
+      "label": "138동 컴퓨터연구소 앞"
+     },
      "title": "분산 학습 GPU 통신 병목 해결",
      "txt": "컴퓨터연구소 앞 벤치에서 Deepest 프로젝트 팀이 노트북을 둘러싸고 있다. \"A100 네 장을 묶었는데 왜 두 장 쓸 때보다 느릴까요?\" 터미널에 All-Reduce 통신 대기 시간이 붉게 찍혀 있다.",
      "en": {
@@ -136,7 +180,12 @@
        "label": "그래디언트 버킷 크기와 통신 중첩을 켠다",
        "txt": "역전파와 All-Reduce가 겹쳐 돌아가자 처리량이 2.8배 뛰었다! 팀원들이 하이파이브를 한다.",
        "memo": "분산 학습의 통신 중첩을 켜서 GPU 처리량을 끌어올렸다.",
-       "fx": {"xp": 25, "skill": {"hand": 8}},
+       "fx": {
+        "xp": 25,
+        "skill": {
+         "hand": 8
+        }
+       },
        "en": {
         "label": "Tune gradient buckets and overlap communication",
         "txt": "Once backprop overlaps with All-Reduce, throughput jumps 2.8x! High-fives all around.",
@@ -147,7 +196,10 @@
        "label": "혼합 정밀도(BF16)로 통신량 자체를 반으로 줄인다",
        "txt": "메모리도 줄고 통신 대역폭도 절반! \"덕분에 저녁 먹기 전에 실험 끝나겠어요!\"",
        "memo": "BF16 혼합 정밀도로 통신량을 줄여 깔끔하게 실험을 끝냈다.",
-       "fx": {"xp": 25, "rep": 1},
+       "fx": {
+        "xp": 25,
+        "rep": 1
+       },
        "en": {
         "label": "Switch to BF16 mixed precision to halve payload",
         "txt": "Memory drops and bandwidth cuts in half! \"Now our runs will finish well before dinner!\"",
@@ -157,9 +209,18 @@
      ]
     },
     {
-     "at": {"dong": "301", "r": 60, "label": "301동 Deepest AI Day"},
+     "at": {
+      "dong": "301",
+      "r": 60,
+      "label": "301동 Deepest AI Day"
+     },
      "title": "Deepest AI Day 무대",
-     "when": {"h": [10, 20]},
+     "when": {
+      "h": [
+       10,
+       20
+      ]
+     },
      "txt": "301동 세미나실이 외부 청중과 학회원, 해외 연구실 알럼나이의 화상 화면으로 가득 찼다. Robotics, RecSys, Drug Discovery 발표가 이어지고, 마지막 감사 슬라이드에 내 이름도 나란히 올라간다.",
      "en": {
       "title": "Deepest AI Day Stage",
@@ -170,7 +231,10 @@
        "label": "질의응답 마이크를 들고 박수를 보낸다",
        "txt": "행사가 끝나고 301동 앞 광장에서 다 같이 단체 사진을 찍었다. 누군가 벽면 NeurIPS 공고를 가리키며 웃는다. \"우리 진짜 임팩트 냈네.\"",
        "memo": "301동 AI Day를 마치고 벽면 공고 앞에서 단체 사진을 남겼다.",
-       "fx": {"xp": 25, "rep": 2},
+       "fx": {
+        "xp": 25,
+        "rep": 2
+       },
        "en": {
         "label": "Run the Q&A mic and lead the applause",
         "txt": "After the closing talk, everyone gathers for a group photo on the Bldg 301 plaza. Someone points at the NeurIPS wall poster and grins: \"Real-world impact achieved.\"",
@@ -181,14 +245,18 @@
        "label": "다음 시즌 프로젝트 아이디어를 화이트보드에 적는다",
        "txt": "화이트보드에 적은 한 줄 아래로 벌써 세 명이 이름을 달았다. 다음 학기 Deepest도 즐거울 것 같다.",
        "memo": "AI Day 직후 다음 시즌 프로젝트 아이디어를 화이트보드에 올렸다.",
-       "fx": {"xp": 25, "item": "dp_a100_key"},
+       "fx": {
+        "xp": 25,
+        "item": "dp_a100_key"
+       },
        "en": {
         "label": "Pitch a next-season project idea on the whiteboard",
         "txt": "Three people write their names under your line within minutes. Next semester at Deepest already looks bright.",
         "memo": "Pitched a new season project idea on the whiteboard right after AI Day."
        }
       }
-     ]
+     ],
+     "img": "art/deepest-seminar.jpg"
     }
    ],
    "reward": {
@@ -196,14 +264,21 @@
     "pay": 6000,
     "item": "dp_a100_key",
     "title": "Deepest 명예 학회원",
-    "badge": ["lg_deepest", "301동 NeurIPS 공고의 주인공"],
+    "badge": [
+     "lg_deepest",
+     "301동 NeurIPS 공고의 주인공"
+    ],
     "memory": {
      "t": "301동 벽면의 NeurIPS 논문",
-     "txt": "301동에 붙은 논문 모양 공고에서 시작해 Deepest 세미나와 GPU 프로젝트, AI Day까지 함께했다."
+     "txt": "301동에 붙은 논문 모양 공고에서 시작해 Deepest 세미나와 GPU 프로젝트, AI Day까지 함께했다.",
+     "img": "art/deepest-poster-wall.jpg"
     },
     "en": {
      "title": "Honorary Deepest Fellow",
-     "badge": ["lg_deepest", "Hero of the Bldg 301 NeurIPS Poster"],
+     "badge": [
+      "lg_deepest",
+      "Hero of the Bldg 301 NeurIPS Poster"
+     ],
      "memory": {
       "t": "The NeurIPS Paper on Bldg 301",
       "txt": "Started from a paper-shaped recruitment flyer on Bldg 301 and went all the way through Deepest Seminars, GPU projects, and AI Day."
@@ -217,8 +292,19 @@
    "id": "ev_dp_oom",
    "t": "CUDA Out of Memory의 습격",
    "b": "301동 복도 벤치에서 컴퓨터공학부 학생이 노트북을 들여다보며 한숨을 쉰다. \"Deepest 세미나 데모 10분 전인데 CUDA Out of Memory가 떴어요!\"",
-   "roles": ["student", "grad", "prof", "staff"],
-   "when": {"h": [10, 20], "chance": 0.25},
+   "roles": [
+    "student",
+    "grad",
+    "prof",
+    "staff"
+   ],
+   "when": {
+    "h": [
+     10,
+     20
+    ],
+    "chance": 0.25
+   },
    "en": {
     "t": "Attack of CUDA Out of Memory",
     "b": "On a bench in Bldg 301, a CSE student sighs at a laptop screen. \"Ten minutes before the Deepest Seminar demo and CUDA Out of Memory just struck!\""
@@ -226,23 +312,38 @@
    "ch": [
     {
      "label": "배치 크기를 줄이고 그래디언트 누적을 켠다",
-     "en": {"label": "Halve batch size and enable gradient accumulation"},
+     "en": {
+      "label": "Halve batch size and enable gradient accumulation"
+     },
      "out": [
       {
        "txt": "메모리 사용량이 쑥 내려가고 데모가 매끄럽게 돌아간다. \"와, 살았어요! 세미나 끝나고 커피 살게요!\"",
-       "fx": {"xp": 16, "rep": 1},
-       "en": {"txt": "VRAM drops right into the safe zone and the demo runs smoothly. \"Lifesaver! Coffee's on me after the seminar!\""}
+       "fx": {
+        "xp": 16,
+        "rep": 1
+       },
+       "en": {
+        "txt": "VRAM drops right into the safe zone and the demo runs smoothly. \"Lifesaver! Coffee's on me after the seminar!\""
+       }
       }
      ]
     },
     {
      "label": "\"Deepest 무료 A100 클러스터로 옮겨서 돌려 봐요!\"",
-     "en": {"label": "\"Move the job onto Deepest's free A100 cluster!\""},
+     "en": {
+      "label": "\"Move the job onto Deepest's free A100 cluster!\""
+     },
      "out": [
       {
        "txt": "\"아 맞다, 우리 무료 A100 있었지!\" 터미널을 옮기자 30초 만에 추론이 끝났다. 감사의 귤 두 개를 받았다.",
-       "fx": {"xp": 14, "st": 10, "rep": 1},
-       "en": {"txt": "\"Oh right, we have free A100s!\" Switching terminals finishes inference in 30 seconds. You earn two thank-you tangerines."}
+       "fx": {
+        "xp": 14,
+        "st": 10,
+        "rep": 1
+       },
+       "en": {
+        "txt": "\"Oh right, we have free A100s!\" Switching terminals finishes inference in 30 seconds. You earn two thank-you tangerines."
+       }
       }
      ]
     }
@@ -252,8 +353,17 @@
    "id": "ev_dp_bayarea",
    "t": "실리콘밸리 알럼나이 화상 커피챗",
    "b": "Deepest Networking 시간! Bay Area 연구실과 AI 스타트업에서 일하는 선배가 화상 화면으로 인사한다. \"한국은 지금 점심때죠? 궁금한 거 편하게 물어보세요!\"",
-   "roles": ["student", "grad"],
-   "when": {"h": [9, 18], "chance": 0.22},
+   "roles": [
+    "student",
+    "grad"
+   ],
+   "when": {
+    "h": [
+     9,
+     18
+    ],
+    "chance": 0.22
+   },
    "en": {
     "t": "Bay Area Alumni Video Coffee Chat",
     "b": "Deepest Networking time! An alumnus working at a Bay Area AI lab waves on screen. \"It's around lunchtime in Seoul, right? Ask me anything!\""
@@ -261,23 +371,37 @@
    "ch": [
     {
      "label": "딥러닝 본질과 연구 방향을 묻는다",
-     "en": {"label": "Ask about deep learning fundamentals and research direction"},
+     "en": {
+      "label": "Ask about deep learning fundamentals and research direction"
+     },
      "out": [
       {
        "txt": "\"유행은 빨라도 기초 수학과 호기심은 오래가요. 세미나에서 질문 많이 하세요!\" 노트에 적을 말이 잔뜩 생겼다.",
-       "fx": {"xp": 20, "rep": 1},
-       "en": {"txt": "\"Trends move fast, but math fundamentals and curiosity last. Keep asking sharp questions in seminar!\" Your notebook fills up fast."}
+       "fx": {
+        "xp": 20,
+        "rep": 1
+       },
+       "en": {
+        "txt": "\"Trends move fast, but math fundamentals and curiosity last. Keep asking sharp questions in seminar!\" Your notebook fills up fast."
+       }
       }
      ]
     },
     {
      "label": "연구와 휴식의 균형을 어떻게 맞추는지 묻는다",
-     "en": {"label": "Ask how they balance deep research and rest"},
+     "en": {
+      "label": "Ask how they balance deep research and rest"
+     },
      "out": [
       {
        "txt": "\"잘 자고 맑은 머리로 짠 코드가 제일 빨라요. 여기선 저녁 산책이 필수예요.\" 마음이 한결 가벼워졌다.",
-       "fx": {"xp": 14, "st": 15},
-       "en": {"txt": "\"Code written after good sleep beats everything. An evening walk is part of the workflow.\" You feel genuinely refreshed."}
+       "fx": {
+        "xp": 14,
+        "st": 15
+       },
+       "en": {
+        "txt": "\"Code written after good sleep beats everything. An evening walk is part of the workflow.\" You feel genuinely refreshed."
+       }
       }
      ]
     }
@@ -287,8 +411,18 @@
    "id": "ev_dp_figure",
    "t": "마감 3시간 전, Figure 1 구출 작전",
    "b": "301동 로비. Deepest 프로젝트 팀이 학회 제출 직전 PDF를 보다가 멈칫한다. \"어, Figure 1 범례가 우리 모델 최고 성능 선을 가려 버렸어요!\"",
-   "roles": ["student", "grad", "prof"],
-   "when": {"h": [13, 19], "chance": 0.24},
+   "roles": [
+    "student",
+    "grad",
+    "prof"
+   ],
+   "when": {
+    "h": [
+     13,
+     19
+    ],
+    "chance": 0.24
+   },
    "en": {
     "t": "Rescuing Figure 1 Three Hours Before Deadline",
     "b": "In Bldg 301's lobby, a Deepest project team freezes while checking their PDF. \"Uh-oh, the Figure 1 legend is sitting right on top of our best curve!\""
@@ -296,23 +430,38 @@
    "ch": [
     {
      "label": "범례를 빈 구석으로 옮기고 색약 친화 팔레트를 적용한다",
-     "en": {"label": "Move the legend and apply a colorblind-safe palette"},
+     "en": {
+      "label": "Move the legend and apply a colorblind-safe palette"
+     },
      "out": [
       {
        "txt": "곡선이 한눈에 확 들어온다! 마감 두 시간 반 전에 깔끔하게 제출하고 다 같이 공대 식당으로 저녁 먹으러 갔다.",
-       "fx": {"xp": 18, "rep": 1},
-       "en": {"txt": "The curves pop cleanly! They submit with two and a half hours to spare and head to the engineering cafeteria for dinner."}
+       "fx": {
+        "xp": 18,
+        "rep": 1
+       },
+       "en": {
+        "txt": "The curves pop cleanly! They submit with two and a half hours to spare and head to the engineering cafeteria for dinner."
+       }
       }
      ]
     },
     {
      "label": "Table 1 강조 서식과 오타까지 같이 검수해 준다",
-     "en": {"label": "Proofread Table 1 bolding and typos as well"},
+     "en": {
+      "label": "Proofread Table 1 bolding and typos as well"
+     },
      "out": [
       {
        "txt": "참고문헌 오타 두 개까지 잡았다! 팀원들이 감사의 글에 이름을 넣어 주겠다며 웃는다.",
-       "fx": {"xp": 16, "pay": 2000, "rep": 1},
-       "en": {"txt": "You catch two reference typos too! The team laughs and promises you a spot in the Acknowledgements."}
+       "fx": {
+        "xp": 16,
+        "pay": 2000,
+        "rep": 1
+       },
+       "en": {
+        "txt": "You catch two reference typos too! The team laughs and promises you a spot in the Acknowledgements."
+       }
       }
      ]
     }
@@ -325,7 +474,9 @@
    "name": "부록 A의 비밀",
    "hint": "301동에 붙은 Deepest NeurIPS 스타일 공고의 부록(Appendix A)까지 끝까지 펼쳐 보자.",
    "txt": "공고 맨 뒤에 숨겨 둔 하이퍼파라미터 표: GPU는 무료 A100 이상, 권장 수면은 하루 7시간 이상, 지원 자격은 호기심과 열정.",
-   "fx": {"xp": 20},
+   "fx": {
+    "xp": 20
+   },
    "en": {
     "name": "Secret of Appendix A",
     "hint": "Open Appendix A at the end of the Deepest NeurIPS-style poster on Bldg 301.",
@@ -335,11 +486,16 @@
   {
    "id": "dp_grad",
    "name": "301동 경사하강법",
-   "at": {"dong": "301", "r": 60},
+   "at": {
+    "dong": "301",
+    "r": 60
+   },
    "code": "grad",
    "hint": "301동 앞에서, 딥러닝에서 손실 함수의 기울기를 뜻하는 네 글자 영어를 쳐 보자.",
    "txt": "301동 앞 경사가 가파르다. 지나가던 컴퓨터공학부 학생이 중얼거린다. \"경사하강법이면 내려가기만 해야 하는데, 여긴 왜 올 때마다 오르막이지?\"",
-   "fx": {"xp": 22},
+   "fx": {
+    "xp": 22
+   },
    "en": {
     "name": "Gradient Descent on Bldg 301",
     "hint": "In front of Bldg 301, type the four-letter short word for the slope of a loss function.",
@@ -351,7 +507,10 @@
    "name": "스피드런 심사위원 특별상",
    "hint": "301동 Deepest 이벤트의 '관악 몬스터 스피드런 AI 챌린지'를 16스텝 안에 클리어해 보자.",
    "txt": "리워드 해킹을 피해 지름길로 질주하는 AI 에이전트! 심사위원단이 기립 박수와 함께 특별상 배지를 건넨다.",
-   "fx": {"xp": 30, "item": "dp_speedrun_badge"},
+   "fx": {
+    "xp": 30,
+    "item": "dp_speedrun_badge"
+   },
    "en": {
     "name": "Speedrun Judge's Award",
     "hint": "Clear the Gwanak Monster Speedrun AI Challenge at Bldg 301 Deepest in 16 steps or fewer.",
@@ -361,7 +520,9 @@
  ],
  "chatter": [
   {
-   "when": {"chance": 0.35},
+   "when": {
+    "chance": 0.35
+   },
    "lines": [
     "301동 입구 벽에 NeurIPS 논문처럼 생긴 종이가 붙어 있더라. 읽어 보니 Deepest 모집 공고였어.",
     "컴공 동아리 Deepest는 학회원한테 A100 GPU를 무료로 지원해 준대. 연구하기 좋겠다.",

@@ -87,6 +87,7 @@ const mkCtx=()=>{
     day:()=>1,snd:()=>{},toast:()=>{},
     store:(_,f)=>{const o={S:f(),save(){}};return o;},
     cap:()=>{},grant:()=>({xp:20,money:0,rep:1}),gotTxt:()=>"+20 XP",score:()=>{},
+    keys:()=>()=>{},
     spot:(t,fn,h)=>spots.push({t,fn,h}),
     entry:(id,o)=>entries.push({id,o}),
     ready:fn=>fn(G)
@@ -133,12 +134,16 @@ ok("최적 조합(균형+스텝패널티+A100 4대): 지름길 워프 16스텝 �
 
 // 카드 실행 스모크
 DP.openPaper(null);
-const hasNeurips=cards.length>0&&/Deepest Is All You Need/.test(cards[cards.length-1].h)&&/Table 1/.test(cards[cards.length-1].h);
-ok("NeurIPS 공고 카드 렌더링(제목, Abstract, Figure 1, Table 1, Reviewer #2)",hasNeurips&&/Reviewer #2/.test(cards[cards.length-1].h));
+const hasNeurips=cards.length>0&&/Deepest Is All You Need/.test(cards[cards.length-1].h)&&/Table 1/.test(cards[cards.length-1].h)&&/art\/deepest-poster-wall\.jpg/.test(cards[cards.length-1].h);
+ok("NeurIPS 공고 카드 렌더링(제목, 일러스트, Abstract, Figure 1, Table 1, Reviewer #2)",hasNeurips&&/Reviewer #2/.test(cards[cards.length-1].h));
 DP.openAppendix(null);
 ok("부록 A 열기 -> dp_appendix 이스터에그 발동",eggsCalled.includes("dp_appendix"),eggsCalled);
-DP.openHub(null);DP.startSeminar(null);DP.startSpeedrun(null);DP.startAIDay(null);
-ok("허브, 세미나, 스피드런, AI Day 카드 모두 오류 없이 열림",cards.length>=6,cards.length);
+DP.openHub(null);
+const hubHasArt=/art\/deepest-seminar\.jpg/.test(cards[cards.length-1].h);
+DP.startSeminar(null);DP.startSpeedrun(null);DP.startAIDay(null);DP.startLossLab(null);
+const hasLossLab=/dpLossCv/.test(cards[cards.length-1].h)&&/dpLossBtns/.test(cards[cards.length-1].h);
+ok("허브(일러스트 포함), 세미나, 스피드런, AI Day, A100 학습 관제 카드 모두 오류 없이 열림",hubHasArt&&hasLossLab&&cards.length>=7,{hubHasArt,hasLossLab,n:cards.length});
+ok("Deepest 전용 일러스트 2장 실존",["art/deepest-poster-wall.jpg","art/deepest-seminar.jpg"].every(f=>fs.existsSync(path.join(root,f))&&fs.statSync(path.join(root,f)).size>1024));
 ok("E 상호작용 스팟과 FunHub 입구 등록",spots.length>=1&&entries.some(e=>e.id==="deepest"));
 
 // 4) 콘텐츠 규칙 검증 (가운뎃점 금지, 밤샘 금지, 실존 회원 실명 배제)

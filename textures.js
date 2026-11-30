@@ -75,13 +75,20 @@ async function ground(G){
   float gLu=dot(c,vec3(0.2126,0.7152,0.0722));c=mix(c,mix(vec3(gLu),c,0.78)*vec3(0.97,0.94,0.9),gm2*(1.0-dark*0.6));
   // 계절 마른 풀(매시간 15회차): 가을, 겨울엔 잔디가 짚빛 황갈색으로. 숲 바닥(어두운 쪽)은 낙엽 갈색. 얼룩 n1 로 덜 마른 자리를 남김. tour.js 가 dDry 를 정함
   float gLu2=dot(c,vec3(0.2126,0.7152,0.0722));vec3 straw=gLu2*mix(vec3(1.22,1.02,0.6),vec3(1.25,0.86,0.58),dark);c=mix(c,straw,dDry*gm2*(1.0-dark*0.45)*(0.6+0.4*smoothstep(0.25,0.75,n1)));
-  // 관악산 급경사 화강암 암릉 표현(추가 텍스처 0): 높은 산비탈 급경사에만 한국 화강암 바위 결을 자연스럽게 노출
-  float slope=1.0-clamp(vWN.y,0.0,1.0);
-  float rockM=smoothstep(0.16,0.44,slope)*smoothstep(24.0,62.0,vWY)*gm2;
-  if(rockM>0.01){float rk1=gdN(vWXZ/12.5+vec2(vWY*0.18,0.0)),rk2=gdN(vWXZ/3.4+vec2(0.0,vWY*0.35));
-   vec3 gran=mix(vec3(0.26,0.25,0.23),vec3(0.50,0.48,0.44),rk1*0.62+rk2*0.38);
-   gran*=1.0+clamp((dFdx(rk2)+dFdy(rk2))*2.4,-0.16,0.16);
-   c=mix(c,gran,rockM*0.72);}
+  // 관악산 원경 산림 질감 + 급경사 국소 화강암 암릉(추가 텍스처 0): 숲의 깊은 녹음·수관 군집 요철을 살리고 아주 가파른 바위 능선 일부에만 암반 노출
+  float mtn=smoothstep(24.0,66.0,vWY)*gm2;
+  if(mtn>0.01){
+   float stand=gdN(vWXZ/36.0+2.1),crown=gdN(vWXZ/6.2+5.7),fine=gdN(vWXZ/2.4+1.3);
+   float canopy=0.76+0.34*(stand*0.45+crown*0.40+fine*0.15);
+   vec3 pineTint=mix(vec3(0.78,0.90,0.82),vec3(1.04,1.03,0.93),smoothstep(0.25,0.78,stand*0.6+crown*0.4));
+   c=mix(c,c*pineTint*canopy,mtn*0.78);
+   float slope=1.0-clamp(vWN.y,0.0,1.0);
+   float cragPatch=smoothstep(0.54,0.78,gdN(vWXZ/20.0+vec2(3.7,1.9))*0.7+crown*0.3);
+   float rockM=smoothstep(0.32,0.58,slope)*smoothstep(48.0,98.0,vWY)*cragPatch*gm2;
+   if(rockM>0.01){
+    float rk=gdN(vWXZ/4.5+vec2(vWY*0.25,0.0));
+    vec3 gran=mix(vec3(0.24,0.24,0.23),vec3(0.52,0.50,0.46),rk);
+    c=mix(c,gran,rockM*0.48);}}
   // 근경 잔디·보도 미세 입체감(추가 텍스처 0): 화면 공간 휘도 미분으로 햇빛 요철 표현
   float mL=mix(dot(GrF,vec3(0.299,0.587,0.114)),dot(P,vec3(0.299,0.587,0.114)),walk);
   c*=1.0+clamp((dFdx(mL)+dFdy(mL))*1.35,-0.11,0.11)*(green+walk*0.9)*dAmt;}

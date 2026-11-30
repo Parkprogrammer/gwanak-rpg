@@ -5,6 +5,17 @@
 
 ## 2026-11-30
 
+### 매 프레임 CPU, GPU 연산 최적화, 원경 나무 임포스터 햇빛 품질 개선, 모바일 미니맵 선명도 유지, 시점 회전 관성 감속
+- **원경 나무 임포스터 셰이더 햇빛 그라데이션 품질 향상 및 모바일 미니맵 바닥 텍스처 선명도 보존**(`render.js`, `index.html`):
+  - 원경(`190m` 바깥) 나무 빌보드 임포스터 셰이더(`impInit`, `gwImp2`)에 나무마다 고유한 해시 색조 변화(`vGwH`)와 수관 위쪽의 따뜻한 햇빛 하이라이트(`mix(vec3(0.90,0.96,0.99), vec3(1.10,1.06,0.88), gwTop*(0.55+0.45*vGwH))`)를 추가해 추가 드로우콜 없이도 근경 3D 나무와 원경 숲 능선이 자연스럽게 이어지도록 그래픽 품질을 높였습니다.
+  - `render.js`의 `grassMask()` 임시 2D 캔버스(`1024×H`)를 픽셀 추출 직후 즉시 해제(`c.width = c.height = 0`)하고, `index.html`에서 바닥 지도 텍스처 생성 즉시 `groundTex.userData.keep = 1`을 표시해 휴대폰에서 정적 캔버스 메모리 정리가 돌더라도 미니맵(`drawMini`) 원본 `1024px` 캔버스가 항상 선명하게 유지되게 했습니다.
+- **메인 루프(`index.html`) 중복 하늘/조명 계산 제거 및 HUD DOM 더티 체킹, 건물 위치 탐색 캐시**(`index.html`):
+  - `GFX`(`render.js`)가 켜져 있을 때 `index.html`의 `lighting()`에서 매 프레임 중복으로 계산하던 하늘 유니폼(`skyU`), 반구광(`hemi`), 태양 위치(`hAt` 2회 호출), 안개(`scene.fog`) 연산을 건너뛰게 해(직후 `GFX.update()`가 덮어씀) 불필요한 삼각함수와 색상 보간을 없앴습니다.
+  - `flushHud()`에서 시계(`#clock`), 요일(`#day`), 체력(`#stv`, `#stb`), 학점(`#gpa`), 평판(`#rep`), 시급(`#pay`), 위치(`#where`), 힌트(`#hint`)의 문자열과 스타일이 실제로 바뀔 때만 DOM을 갱신하도록 더티 체킹(`_hudPrev`)을 적용하고, 230여 개 건물을 순회하는 `#where` 탐색도 플레이어가 2.5m 이상 이동했을 때만 다시 찾도록 캐시했습니다.
+- **소품(`details.js`), 발자국(`cosmetics.js`), 공동 보스 스킬(`boss-skills.js`), 단과대 깃발(`cup.js`), 동반자(`pets.js`), 노루 점프(`roe-jump.js`), 로봇 오리(`robo-duck.js`), 차량 전조등(`car-lights.js`), 오디오(`audio.js`) 유휴/원거리 최적화**:
+  - `details.js`에서 비둘기 30마리(`160m` 밖)와 자하연 오리 4마리(`180m` 밖)가 카메라에서 멀 때 인스턴스 행렬 합성과 GPU 버퍼 업로드(`instanceMatrix.needsUpdate`) 및 드로우콜(`visible = false`)을 생략하고, 셔틀 대기줄 40여 명의 가시성 검사도 0.25초 주기로 줄였습니다.
+  - `cosmetics.js`(`trailTick`), `boss-skills.js`(`frame`), `roe-jump.js`, `robo-duck.js`, `cup.js`(`flagFrame`), `pets.js`, `car-lights.js`(`tick`), `audio.js`(`tick`)에 배경 탭 일시정지(`document.hidden`)와 유휴/원거리 빠른 종료(발자국 미장착 오프라인 시, 공동 보스 비활성 시, 낮 시간 차량 전조등 소등 시, 동반자 정지 시 지형 높이 캐시, 관악산 노루 코스 원거리 시, `audio.js` 40m 내 NPC 군중 탐색 0.25초 스로틀링)를 적용해 평상시 프레임 타임 지터를 없앴습니다.
+
 ### 관악 명장면 전용 일러스트 6종, 3D 대길 선배 NPC, 미니게임 3종 및 후일담 스토리 팩 추가
 - **🎨 전용 스토리 일러스트 6종과 「🖼️ 관악 명장면 화첩」**(`art/*.jpg`, `legends.js`, `chuno.js`, `deepest.js`):
   - 301동 언덕 추노, 노을 진 정문 앞, 녹두거리 뚝배기 국밥, 301동 유리벽 NeurIPS 공고, 황혼의 Deepest 세미나실, 자하연과 버들골의 사계를 담은 전용 일러스트 6장을 추가했습니다.

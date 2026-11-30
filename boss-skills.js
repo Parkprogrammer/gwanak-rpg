@@ -278,11 +278,12 @@ function immune(on) {
 let lastT = performance.now(), hudT = 0;
 function loop(now) {
   const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
-  try { frame(now, dt); } catch (e) { console.warn("[boss-skills]", e); }
+  if (!document.hidden) { try { frame(now, dt); } catch (e) { console.warn("[boss-skills]", e); } }
   requestAnimationFrame(loop);
 }
 function frame(now, dt) {
   const P = G.P, bi = bossInfo();
+  if (!bi && !cur && !proj.visible && !boltM.visible && !label && st.stun <= now && st.slow <= now && st.confuse <= now && st.down <= now && !wasConf && !lock && edgeT <= 0 && shakeT <= 0 && !hudKey) return;
   if (immuneOn && !isPres()) immuneOn = false;
   // 슬롯, 예고
   if (bi) {

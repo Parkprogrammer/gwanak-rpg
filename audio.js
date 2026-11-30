@@ -633,7 +633,8 @@ function watchDom(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",watchDom);else watchDom();
 
-function tick(now){requestAnimationFrame(tick);const g=window.__g;if(!ctx||!g||!g.P)return;const dt=Math.min(0.1,(now-lastT)/1000||0);lastT=now;const t=ctx.currentTime;const P=g.P;
+let crowdT=0,nearNpcs=0;
+function tick(now){requestAnimationFrame(tick);if(document.hidden)return;const g=window.__g;if(!ctx||!g||!g.P)return;const dt=Math.min(0.1,(now-lastT)/1000||0);lastT=now;const t=ctx.currentTime;const P=g.P;
   const tmin=g.t,h=(tmin%1440)/60,hA=g.hAt?g.hAt(P.x,P.z):0,cd=g.camDist||60;
   // 음악 분위기
   netT-=dt;if(netT<=0){netT=0.5;watchNet(g);}
@@ -644,9 +645,9 @@ function tick(now){requestAnimationFrame(tick);const g=window.__g;if(!ctx||!g||!
   if(!!(g.SM&&g.SM.on)!==prev.smash){prev.smash=!!(g.SM&&g.SM.on);if(prev.smash)play("smashMode");}
   // 바람: 높을수록, 카메라가 멀수록
   const windV=clamp(0.05+(hA+40-40)/250+cd/600,0.04,0.45)*(0.75+0.25*Math.sin(now/2300)*Math.sin(now/970));amb.wind.g.gain.setTargetAtTime(windV,t,0.4);amb.wind.fl.frequency.setTargetAtTime(300+windV*500,t,0.5);
-  // 사람 소리: 40m 안 NPC 수
-  let near=0;if(g.npcs)for(const n of g.npcs){if(n.vis&&Math.abs(n.x-P.x)<40&&Math.abs(n.z-P.z)<40)near++;}
-  const day=h>=7&&h<22;amb.crowd.g.gain.setTargetAtTime(clamp(near/14,0,1)*0.22*(inside?0.3:1)*(0.8+0.2*Math.sin(now/700)),t,0.6);
+  // 사람 소리: 40m 안 NPC 수 (0.25초마다 갱신)
+  crowdT-=dt;if(crowdT<=0){crowdT=0.25;let c=0;if(g.npcs)for(const n of g.npcs){if(n.vis&&Math.abs(n.x-P.x)<40&&Math.abs(n.z-P.z)<40)c++;}nearNpcs=c;}
+  const day=h>=7&&h<22;amb.crowd.g.gain.setTargetAtTime(clamp(nearNpcs/14,0,1)*0.22*(inside?0.3:1)*(0.8+0.2*Math.sin(now/700)),t,0.6);
   // 새와 풀벌레
   birdT-=dt;if(birdT<=0){birdT=1.5+R()*5;if(h>=5.5&&h<18.5&&!inside)chirp((R()-0.5)*1.6,0.02+R()*0.03);}
   crT-=dt;if(crT<=0){crT=0.4+R()*1.2;if((h>=19.5||h<4.5)&&!inside)cricket((R()-0.5)*1.4,0.012+R()*0.012);}

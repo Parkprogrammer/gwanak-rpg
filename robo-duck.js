@@ -94,6 +94,7 @@ K.spot(()=>API.state==="on"&&near(),card,()=>L("🤖 로봇 쀽이 뺙이 부르
 const Y=new TH.Vector3(0,1,0);
 let last=performance.now(),slow=9,show=false;
 function frame(now){const dt=Math.min(0.1,(now-last)/1000);last=now;
+  if(document.hidden){requestAnimationFrame(frame);return;}
   try{const P=G.P;
     if((slow+=dt)>0.5){slow=0;const on=lstep()>=LAUNCH;const dc=Math.hypot(P.x-C[0],P.z-C[1]);
       if(on&&dc<200){if(build()){API.state="on";placeSign();}}else if(!on)API.state="off";

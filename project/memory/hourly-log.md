@@ -3,6 +3,18 @@
 매시간 도는 예약 작업이 회차마다 몇 줄 덧붙인다. 같은 일을 반복하지 않도록 먼저 읽을 것.
 측정 도구: `tests/bldgshots.js`(swiftshader 1100×700, 기본 `?gfx=low`, 장면별 renderer.info.render.calls, 삼각형, `Q=bld=0`, `HOUR=21`, `VIEWS=gate,lib,...`, `MOBILE=1`).
 
+## 2026-11-30 17:15 KST, 31회차
+- 한 일:
+  - **원경 나무 임포스터 셰이더 햇빛 품질 개선, 모바일 미니맵 선명도 보호, 메인 루프 및 보조 프레임 루프 추가 최적화**(`render.js`, `index.html`, `details.js`, `cosmetics.js`, `boss-skills.js`, `cup.js`, `pets.js`, `roe-jump.js`, `robo-duck.js`, `car-lights.js`, `audio.js`):
+    1. `render.js`: 원경 나무 빌보드 임포스터 셰이더(`impInit`, `gwImp2`)에 나무별 해시(`vGwH`)와 수관 상단 햇빛 틴트(`mix(vec3(0.90,0.96,0.99), vec3(1.10,1.06,0.88), gwTop*(0.55+0.45*vGwH))`)를 넣어 추가 드로우콜 없이 근경 3D 나무와 원경 숲의 색감 일체감을 높이고, `grassMask()`의 `1024×H` 임시 2D 캔버스를 `getImageData` 직후 해제(`c.width = c.height = 0`).
+    2. `index.html`:
+       - `groundTex` 생성 즉시 `groundTex.userData.keep = 1`을 지정해 휴대폰에서 미니맵을 열기 전에 `perf.js`가 바닥 지도 캔버스(`1024px`)를 `1×1`로 비워 미니맵이 흐려지던 현상 방지.
+       - `GFX`(`render.js`)가 활성화된 상태에서는 `index.html` `lighting()`의 중복 하늘 유니폼(`skyU`), 반구광(`hemi`), 태양 위치(`hAt` 2회), 안개(`scene.fog`) 연산을 건너뛰도록 정리.
+       - `flushHud()`에 DOM 더티 체킹(`_hudPrev`, `setTxt`)을 도입해 매 프레임 `#clock`, `#day`, `#stv`, `#stb`, `#gpa`, `#rep`, `#pay`, `#where`, `#hint`의 텍스트나 스타일이 실제로 바뀌었을 때만 DOM을 건드리고, 230여 동 `NAMED`를 도는 `#where` 판정도 2.5m 이상 이동했을 때만 재계산.
+    3. `details.js`: 비둘기(`birds`, `160m`)와 자하연 오리(`ducks`, `180m`)에 카메라 거리 컬링을 적용해 반경 내 개체가 없으면 `bim.visible = false` / `dim.visible = false` 및 GPU 버퍼 업로드(`instanceMatrix.needsUpdate`)를 생략하고, 셔틀 대기줄 40여 명 가시성 체크를 250ms 주기로 스로틀링.
+    4. `cosmetics.js`, `boss-skills.js`, `cup.js`, `pets.js`, `roe-jump.js`, `robo-duck.js`, `car-lights.js`, `audio.js`: `document.hidden` 가드와 유휴/원거리 빠른 종료(발자국 미사용 오프라인 시, 공동 보스 비활성 시, 단과대 깃발 원거리 250ms 컬링, 동반자 정지 시 지형 높이 캐시, 관악산 노루 점프 코스 원거리 시, 낮 시간 차량 전조등 소등 시, 오디오 40m NPC 군중 탐색 0.25초 스로틀링) 적용.
+  - 검증: `tests/servertest.mjs` 113/113 통과, `tests/i18ncheck.js` 새 누락 0, `tools/loadsize.js` 예산 통과(한국어 3355K/3385K), `tests/sweep.js --static` 8/8 통과.
+
 ## 2026-11-30 16:40 KST, 30회차
 - 한 일:
   - **런타임 프레임 루프(CPU, GPU, 2D 캔버스) 최적화 및 시점 회전 관성 개선**(`tour.js`, `critters.js`, `assets.js`, `orbs.js`, `quest-nav.js`, `collect.js`, `explore.js`, `net.js`, `landmarks.js`, `zone-assets.js`, `zone-match.js`, `sports.js`, `index.html`):

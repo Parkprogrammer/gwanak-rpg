@@ -13,6 +13,7 @@
    ?beds=0 끄기. API: window.FlowerBeds = {ready, stats, sweep(), season(), apply(s)} */
 (function(){
 "use strict";
+if(typeof window==="undefined"){module.exports={roadIslands};return;}
 const QS=new URLSearchParams(location.search);
 if(QS.get("beds")==="0"){window.FlowerBeds={off:true,ready:true,stats:{}};return;}
 const API=window.FlowerBeds={ready:false,stats:{hidden:0,flattened:0,islands:0,cells:0,flowers:0,planters:0,sweeps:0}};
@@ -97,20 +98,48 @@ function sweep(G,R){if(!R||!R.ready||R.off)R=null;const T=THREE;API.stats.sweeps
 API.sweep=()=>{const G=window.__g;if(G)sweep(G,window.Roads);return API.stats;};
 
 /* ───────── 2) 화단 만들기 ───────── */
+// The first cell of an enclosed four-connected region has pavement above and
+// to its left. Start there in row-major order to preserve the planting seed.
+function* roadIslands(raster,width,height){
+  const seen=new Uint8Array(raster.length),stack=[],members=[];
+  const paved=13,majorRoad=2,finished=1,queued=2;
+  for(let row=1;row<height-1;row++){
+    for(let seed=row*width+1,end=(row+1)*width-1;seed<end;seed++){
+      if((raster[seed]&paved)||!(raster[seed-1]&paved)||!(raster[seed-width]&paved)||seen[seed])continue;
+      stack.push(seed);seen[seed]=queued;
+      let closed=true,major=0,edge=0;
+      while(stack.length&&closed){
+        const k=stack.pop();members.push(k);
+        const x=k%width;
+        if(members.length>600||k<width||k>=raster.length-width||x===0||x===width-1){closed=false;break;}
+        for(let d=0;d<4;d++){
+          const next=d===0?k-1:d===1?k+1:d===2?k-width:k+width;
+          const bits=raster[next];
+          if(bits&paved){edge++;if(bits&majorRoad)major++;continue;}
+          if(seen[next]===finished){closed=false;break;}
+          if(!seen[next]){seen[next]=queued;stack.push(next);}
+        }
+      }
+      // Reaching an earlier partial fill proves this region was rejected already.
+      for(const k of stack)seen[k]=finished;
+      for(const k of members)seen[k]=finished;
+      stack.length=0;
+      if(closed&&members.length>=4&&major>=edge*.3)yield members.slice();
+      members.length=0;
+    }
+  }
+}
 function build(G,R){const T=THREE,scene=G.scene,gH=(R&&R.groundHeight)||G.hAt;
   const cells=[];// [x,z,kind] 화단 칸(0.5m) 가운데
   const curbs=[];// [x,z,y,ry,len]
   const plant=[];// 꽃/잎 자리 [x,y,z,s,band,bedId,kind(0 꽃 1 잎)]
   let bedId=0;
   // 2-1) 교통섬, 중앙 분리대: 1m 래스터에서 차도/인도/횡단보도(13)로 둘러싸인 작은 땅
-  if(R){const D=R._dbg,RAS=D.RAS,W=D.RW_,H=D.RH_,X0=D.X0,Z0=D.Z0;const lab=new Uint8Array(W*H);const stack=[];
+  if(R){const D=R._dbg,RAS=D.RAS,W=D.RW_,H=D.RH_,X0=D.X0,Z0=D.Z0;
     const LMS=(window.Landmarks&&Landmarks._dbg&&Landmarks._dbg.LMS)||[];const plazas=[];for(const st of LMS)for(const c of (st.cull||[]))if(c&&c.P&&c.P.length>2)plazas.push(c.P);
     const pip=(x,z,P)=>{let ins=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])ins=!ins;}return ins;};
-    let L=0;const MAXA=600;
-    for(let s=0;s<W*H;s++){if(lab[s]||(RAS[s]&13))continue;L++;let n=0,open=false,major=0,edge=0;const mem=[];stack.length=0;stack.push(s);lab[s]=1;
-      while(stack.length){const k=stack.pop();n++;if(n<=MAXA)mem.push(k);const i=k%W,j=(k/W)|0;if(i===0||j===0||i===W-1||j===H-1){open=true;}
-        for(let d=0;d<4;d++){const t=d===0?(i>0?k-1:-1):d===1?(i<W-1?k+1:-1):d===2?(j>0?k-W:-1):(j<H-1?k+W:-1);if(t<0)continue;const v=RAS[t];if(v&13){edge++;if(v&2)major++;continue;}if(!lab[t]){lab[t]=1;stack.push(t);}}}
-      if(open||n<4||n>MAXA||major<edge*0.3)continue;
+    for(const mem of roadIslands(RAS,W,H)){
+      const n=mem.length;
       // 건물, 광장 안은 빼고, 섬의 가운데가 차도 쪽 래스터와 맞는지
       let sx=0,sz=0;for(const k of mem){sx+=k%W;sz+=(k/W)|0;}const cx=X0+sx/n+0.5,cz=Z0+sz/n+0.5;
       if(G.buildingAt&&G.buildingAt(cx,cz,1))continue;if(plazas.some(P=>pip(cx,cz,P)))continue;

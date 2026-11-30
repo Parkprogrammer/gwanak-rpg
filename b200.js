@@ -1,19 +1,7 @@
-/* 농업생명과학대학 200동, SPC농생명과학 및 기초과학연구동 203동 (b200.js), 2026-11-29
-   campus.json 의 200동(OSM 외곽선, 6층 24m 상자)과 203동(4층 상자)을 실제 모습에 가까운 절차 모델로 다시 짓는다.
-   - 근거: 사용자 사진 2장(참고만, 텍스처로 쓰지 않음). 2003-09-23 관악 이전(서울대 연혁), 2026-1 수강편람 강의실 번호
-     (200동 1xxx~9xxx호, 둘째 자리 1, 2 = 두 동, B117 = 지하) → 지상 9층 이상, 사진도 9개 층. 203동은 CALS 뉴스(2008-01 기공,
-     지하 1층 지상 5층, 연면적 7,370㎡). 조형물은 서울대뉴스 2007-05-21(최인수 작, 스테인리스, 마천석 좌대, 약 5m, 200동 앞).
-   - 배치 해석(추정): 외곽선은 u(동북동) × v(남남동) 축의 67.6 × 93.7m 직사각형에 서쪽 홈(15.6 × 29.8m)이 있는 모양.
-     북쪽에 동서로 긴 판상 동(1동, 55.6 × 17.5m), 그 동쪽 끝에서 남쪽으로 내려가는 판상 동(2동, 18 × 57.5m)이 ㄱ자로 붙고,
-     나머지는 2층 저층 유리 매스(동쪽 큰길 쪽 앞면, 흰 처마 캐노피, 옥상 정원). 서쪽은 지면이 12m 낮아 지하층이 드러난다.
-   - 외벽: 근경은 벽돌 개구부·들인 창호·커튼월·돌출 슬래브, 원경은 절차 캔버스 아틀라스 1장(벽돌 줄눈과 색 변화 + 창 + 층마다 흰 띠, 녹색 유리 커튼월 띠, 맨 위층 유리 띠,
-     저층 유리 격자, 스테인리스), MeshStandard + 거칠기/금속 맵이라 유리와 조형물만 Render.envMap 반사.
-   - 그리기 호출 5: 200동 b.mesh(외벽 + 흰 마감) 2, 203동 b.mesh 2(재질 공유), 벽돌 포장 광장 1. 숫자 사인, 초승달 조형물,
-     캐노피, 펜트하우스, 자전거 거치대는 이 두 재질 그룹에 합쳐 따로 그리지 않는다. 시야 거리(700m, 휴대폰 450m) 안에서는 아무것도 숨기지 않는다.
-   - 충돌, 길찾기 외곽(b.p), 건물 카드, 내부 진입(b.door)은 그대로. b.fl 은 확인된 값(200 = 9, 203 = 5)으로, b.top, b.H, 이름표는 모델 꼭대기로.
-   - 밤: window.NightLights 가 있으면 그 값을, 없으면 buildings.js 와 같은 G.MATS.brick[1].emissiveIntensity 를 따른다.
-   - ?b200=0 이면 아무것도 안 한다(buildings.js 가 일반 상자로 짓는다).
-   API: window.B200 = { ready, off, stats } */
+/* 200동 농업생명과학대학과 203동 SPC 연구동의 외관. 지도 외곽선, 충돌, 진입점은 게임과 공유한다.
+   근거리 창호는 입체 개구부, 원거리는 같은 위치의 창 아틀라스를 쓴다. 두 건물은 재질을 공유한다.
+   200동은 9층 연구동 두 채와 저층 유리 현관, 203동은 5층 건물 중 광장 쪽 연구실과 유리 홀이 보인다.
+   ?b200=0 은 기본 건물을 사용한다. */
 (function(){
 "use strict";
 const T=window.THREE;if(!T)return;
@@ -209,7 +197,7 @@ function box(A,q,y0,w,h,d,ry,r,k){const cs=Math.cos(ry),sn=Math.sin(ry);const P=
 // The photographed front of No. 200 alternates square sash windows with
 // pairs of deep glazed loggias. No. 203 has continuous strip windows and a
 // flush aluminium entrance screen between the brick blades.
-function detailedBay(A, a, c, n, y0, tile, shade, seed){
+function detailedBay(A, a, c, n, y0, tile, shade, seed, floorHeight=FH, singlePane=false, aluminium=false){
   const length=Math.hypot(c[0]-a[0],c[1]-a[1]);
   const axis=[(c[0]-a[0])/length,(c[1]-a[1])/length];
   const square=tile===TILE.BR||tile===TILE.BRd, band=tile===TILE.SPC_BAND;
@@ -230,12 +218,12 @@ function detailedBay(A, a, c, n, y0, tile, shade, seed){
         t=tileUV(glassTile,offset+0.36*clamp(u/length,0,1),.05+.9*v/FH);
         tone*=.83+.32*seed;
       }else if(kind==="frame"||kind==="sill"||kind==="trim"||kind==="blind"||curtain&&kind!=="back"){
-        t=tileUV(TILE.STEEL,.76,.5);
+        t=aluminium?tileUV(TILE.TOP,.17,.06):tileUV(TILE.STEEL,.76,.5);
         if(kind==="frame"&&darkFrame)tone*=.21;
         if(kind==="blind")tone*=.77;
         if(curtain&&kind==="wall")tone*=.78;
       }else if(kind==="reveal")tone*=.78;
-      return [a[0]+axis[0]*u+n[0]*z,y0+v,a[1]+axis[1]*u+n[1]*z,...N,...t,tone];
+      return [a[0]+axis[0]*u+n[0]*z,y0+v*floorHeight/FH,a[1]+axis[1]*u+n[1]*z,...N,...t,tone];
     });
     quad(pane?A.panes:A,...points3);
     if(pane){
@@ -261,7 +249,7 @@ function detailedBay(A, a, c, n, y0, tile, shade, seed){
   const opening={left:jamb,right:length-jamb,bottom:square?1.03:band?1.18:loggia?.44:.15,
     top:square?3.10:band?3.59:loggia?3.68:3.93,
     depth:square?.29:band?.27:loggia?1.18:.17,frame:curtain?.073:.060,
-    verticals:curtain?[.5]:square?[]:[.5],horizontals:square?[.74]:band?[]:[.64],
+    verticals:square||singlePane?[]:[.5],horizontals:square?[.74]:band?[]:[.64],
     sillProjection:square?.095:band?.075:0};
   window.FacadeOpening.surround(emit,length,FH,opening);
   window.FacadeOpening.write(emit,opening);
@@ -277,17 +265,18 @@ function detailedBay(A, a, c, n, y0, tile, shade, seed){
 
 /* 벽: 다각형 P(월드)의 변마다 칸(약 3.6m) × 층 쪼개기. 칸 아래는 칸 양 끝 지면 - 0.6m 까지만(땅에 묻힌 부분 생략, 뜨지 않음)
    opt: {Y0, f0(변)->시작 층, f1 끝 층(포함 안 함), tile(e,mid,f)->아틀라스 칸 또는 -1(건너뜀)} */
-function walls(A,P,opt){let n=0;
+function walls(A,P,opt){let n=0;const floorHeight=opt.floorHeight||FH;
   for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length];const L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L<0.3)continue;const nn=outN(a,c,P);
     const nb=opt.bays?opt.bays(i,L):Math.max(1,Math.round(L/BAY));const e={a,c,L,n:nn,i};const f0=opt.f0(e);
     for(let k=0;k<nb;k++){const t0=k/nb,t1=(k+1)/nb;const pa=[a[0]+(c[0]-a[0])*t0,a[1]+(c[1]-a[1])*t0],pc=[a[0]+(c[0]-a[0])*t1,a[1]+(c[1]-a[1])*t1];
       const md=[(pa[0]+pc[0])/2,(pa[1]+pc[1])/2];const ga=gh(pa[0]+nn[0]*0.8,pa[1]+nn[1]*0.8),gc=gh(pc[0]+nn[0]*0.8,pc[1]+nn[1]*0.8);
-      for(let f=f0;f<opt.f1;f++){const y0=opt.Y0+f*FH,y1=y0+FH;const ba=Math.max(y0,ga-0.6),bc=Math.max(y0,gc-0.6);if(ba>=y1-0.02&&bc>=y1-0.02)continue;
+      for(let f=f0;f<opt.f1;f++){const y0=opt.Y0+f*floorHeight,y1=y0+floorHeight;const ba=Math.max(y0,ga-0.6),bc=Math.max(y0,gc-0.6);if(ba>=y1-0.02&&bc>=y1-0.02)continue;
         const tl=opt.tile(e,md,f,k,nb);if(tl<0)continue;
         const shade=(opt.k||1)*(0.86+0.14*Math.abs(nn[0]))*(f<=0?0.9:1);
-        const V=(p,y)=>{const uv=tileUV(tl===TILE.LOGGIA?TILE.GRd:tl,(p===pa?0:1),clamp((y-y0)/FH,0,1));return [p[0],y,p[1],nn[0],0,nn[1],uv[0],uv[1],shade*clamp(0.72+0.28*(y-Math.min(ga,gc))/3,0.72,1)];};
+        const single=opt.singlePane?.(i)??false;
+        const V=(p,y)=>{const u=p===pa?0:1;const uv=tileUV(tl===TILE.LOGGIA?TILE.GRd:tl,single ? .04+.42*u : u,clamp((y-y0)/floorHeight,0,1));return [p[0],y,p[1],nn[0],0,nn[1],uv[0],uv[1],shade*clamp(0.72+0.28*(y-Math.min(ga,gc))/3,0.72,1)];};
         quad(A.far,V(pa,Math.min(ba,y1)),V(pc,Math.min(bc,y1)),V(pc,y1),V(pa,y1));
-        detailedBay(A,pa,pc,nn,y0,tl,shade,hash(i+7,k+2,f+20));n++;}}}
+        detailedBay(A,pa,pc,nn,y0,tl,shade,hash(i+7,k+2,f+20),floorHeight,single,opt.aluminium);n++;}}}
   return n;}
 // 처마(흰 테두리): 다각형 바깥으로 d 내민 판 y0~y1, 안쪽은 옥상(yr)까지 파라펫
 function eaveRing(A,P,d,y0,y1,yr){const Q=offsetPoly(P,d);
@@ -298,8 +287,8 @@ function eaveRing(A,P,d,y0,y1,yr){const Q=offsetPoly(P,d);
     quad(A,TV(a,y0,0,-1,0,0,0,0.6),TV(qa,y0,0,-1,0,0,1,0.6),TV(qc,y0,0,-1,0,1,1,0.6),TV(c,y0,0,-1,0,1,0,0.6));// 밑면
     if(yr<y1-0.05){const ii=offsetPoly(P,-0.35);quad(A,TV(ii[i],yr,-no[0],0,-no[1],0,0,0.78),TV(ii[j],yr,-no[0],0,-no[1],1,0,0.78),TV(ii[j],y1,-no[0],0,-no[1],1,1,0.78),TV(ii[i],y1,-no[0],0,-no[1],0,1,0.78));
       quad(A,TV(ii[i],y1,0,1,0,0,0,1),TV(ii[j],y1,0,1,0,1,0,1),TV(c,y1,0,1,0,1,1,1),TV(a,y1,0,1,0,0,1,1));}}}
-function roof(A,P,y,r,k){const ix=T.ShapeUtils.triangulateShape(P.map(v=>new T.Vector2(v[0],v[1])),[]);
-  for(const [i,j,l] of ix){const V=v=>{const t=trimUV(r,((v[0]%8)+8)%8/8,((v[1]%8)+8)%8/8);return [v[0],y,v[1],0,1,0,t[0],t[1],k||0.9];};tri(A,V(P[i]),V(P[j]),V(P[l]));}}
+function roof(A,P,y,r,k,normalY=1){const ix=T.ShapeUtils.triangulateShape(P.map(v=>new T.Vector2(v[0],v[1])),[]);
+  for(const [i,j,l] of ix){const V=v=>{const t=trimUV(r,((v[0]%8)+8)%8/8,((v[1]%8)+8)%8/8);return [v[0],y,v[1],0,normalY,0,t[0],t[1],k||0.9];};tri(A,V(P[i]),V(P[j]),V(P[l]));}}
 function calsBanner(A,baseY){
   const vertex=(v,y,u,t)=>{const p=W(2.72+BANNER_LEAN*(1-t),v);
     return [p[0],baseY+y,p[1],UX,0,UZ,...trimUV(3,u,t),1];};
@@ -335,68 +324,90 @@ function spcNumber(A,center,n,baseY){
   });
 }
 
-// 서울대 준공 사진의 도로 쪽 단부. 두 장의 벽돌 벽 사이로 유리 로비와 깊은 지붕이 보인다.
-// https://www.snu.ac.kr/snunow/snu_story?bbsidx=79544&md=v
-function spcEntrance(F,Tm,P,Y,lowest,floors){
-  const east=P.reduce((a,b)=>b[0]>a[0]?b:a);
-  const i=P.indexOf(east),next=P[(i+1)%P.length],prev=P[(i+P.length-1)%P.length];
-  const end=Math.abs(next[1]-east[1])>Math.abs(prev[1]-east[1])?next:prev;
-  const n=outN(east,end,P),right=[n[1],-n[0]],ry=Math.atan2(right[1],right[0]);
-  const edge=P.filter(q=>Math.abs((q[0]-east[0])*n[0]+(q[1]-east[1])*n[1])<0.5);
-  const u=edge.map(q=>(q[0]-east[0])*right[0]+(q[1]-east[1])*right[1]);
-  const lo=Math.min(...u),width=Math.max(...u)-lo;
-  const at=(s,d)=>[east[0]+right[0]*(lo+s*width)+n[0]*d,east[1]+right[1]*(lo+s*width)+n[1]*d];
-  const block=(a,b,back,front)=>[at(a,back),at(b,back),at(b,front),at(a,front)];
-  const top=Y+floors*FH;
+// Metres from the southeast OSM corner: u runs north across the entrance, d east towards the plaza.
+// The aerial separates the 16.4 m entrance roof from the 33.9 m long southern laboratory wing.
+function buildSpc(F,Tm,P,Y,lowest){
+  const origin=P[3],end=P[5],width=Math.hypot(end[0]-origin[0],end[1]-origin[1]);
+  const right=[(end[0]-origin[0])/width,(end[1]-origin[1])/width],n=[-right[1],right[0]],ry=Math.atan2(right[1],right[0]);
+  const at=(u,d)=>[origin[0]+right[0]*u+n[0]*d,origin[1]+right[1]*u+n[1]*d];
+  const block=(left,right,back,front)=>[at(left,back),at(right,back),at(right,front),at(left,front)];
+  const slab=(left,right,back,front,y,h,material,tone)=>box(Tm,at((left+right)/2,(back+front)/2),y,right-left,h,front-back,ry,material,tone);
+  let count=0;
+  const wall=(poly,options)=>{count+=walls(F,poly,options);};
+
+  const south=1.95,north=23.35,lobbyLeft=4.75,lobbyRight=21.15,labFace=-5.35,joint=-39.25;
+  const lab=[at(south,labFace),at(lobbyLeft,labFace),at(lobbyRight,labFace),at(north,labFace),at(north,joint),at(south,joint)];
+  const soffit=Y+4.15,labFloor=4.85,parapet=soffit+3*labFloor,labRoof=parapet+.65;
+  // Three ribbons turn around the glass corner. The narrow return has one large pane on each level.
+  const labTile=e=>e.i===1||e.i===4?-1:TILE.SPC_BAND;
+  wall(lab,{Y0:soffit,f0:()=>0,f1:3,floorHeight:labFloor,tile:labTile,singlePane:i=>i===0||i===2});
+  wall(lab,{Y0:parapet,f0:()=>0,f1:1,floorHeight:.65,tile:e=>labTile(e)<0?-1:TILE.SPC_PIER});
+  roof(Tm,lab,soffit,0,.71,-1);
+  for(let j=0;j<3;j++){
+    const head=soffit+(j+3.59/FH)*labFloor;
+    eaveRing(Tm,lab,.18,head,head+.17,head+.17);
+  }
+  eaveRing(Tm,lab,.085,labRoof,labRoof+.09,labRoof+.09);roof(Tm,lab,labRoof,1,.84);
+  // The east end sits over recessed glazing. Farther west the covered ground floor opens towards the court.
+  const ground=[at(south+1.18,labFace-1.15),at(north,labFace-1.15),at(north,joint),at(south+9.2,joint),
+    at(south+9.2,-24.5),at(south+1.18,-24.5)];
+  wall(ground,{Y0:Y,f0:()=>lowest,f1:1,floorHeight:soffit-Y,tile:()=>TILE.PODd});
+  slab(south+.32,south+.72,joint,joint+.42,Y-FH,soffit-Y+FH,0,.81);
+  const west=block(.25,22.5,-70.7,joint);
+  wall(west,{Y0:Y,f0:()=>lowest,f1:5,tile:(e,m,f)=>f<0?TILE.PODd:TILE.SPC_BAND});
+  const westRoof=Y+5*FH;
+  eaveRing(Tm,west,.14,westRoof,westRoof+.22,westRoof+.12);roof(Tm,west,westRoof+.12,1,.88);
+  slab(8,14,-58,-50,westRoof+.12,1.82,0,1);
+
+  const lobbyFloor=4.8,glassTop=Y+4*lobbyFloor,roofLine=Y+22.2,front=-.45,rear=-8.85;
+  const doorGlass=front+.76,centerLeft=14.05,centerRight=16.18;
+  const glazing=(poly,base,first,levels,height)=>wall(poly,{Y0:base,f0:()=>first,f1:levels,floorHeight:height,aluminium:true,
+    bays:(i,length)=>Math.max(1,Math.round(length/3)),tile:(e,m,f,k)=>e.i===0?-1:k%4===1?TILE.POD:TILE.PODd});
+  // The broad screen wraps past the face of the brick. Its terrace is open beneath the slats;
+  // the narrow northern screen rises to the underside of the solid roof.
+  glazing(block(lobbyLeft+.40,centerLeft,front,doorGlass),Y,lowest,4,lobbyFloor);
+  const northGlass=block(centerRight,lobbyRight,labFace,front);
+  glazing(northGlass,Y,lowest,4,lobbyFloor);
+  glazing(northGlass,glassTop,0,1,roofLine-.18-glassTop);
+  slab(lobbyLeft+.40,centerLeft,rear,doorGlass+.06,glassTop,.15,1,.87);
+  const terraceBack=block(lobbyLeft+.4,centerLeft,rear,rear+.26);
+  wall(terraceBack,{Y0:glassTop,f0:()=>0,f1:1,floorHeight:roofLine-glassTop-.18,tile:e=>e.i===2?TILE.SPC_PIER:-1});
+  slab(10.9,11.9,rear+.23,rear+.30,glassTop+.16,2.06,1,.58);
+  const blades=[[lobbyLeft,lobbyLeft+.40],[centerLeft,centerRight]];
+  for(const [left,right] of blades){
+    const blade=block(left,right,rear,-.32);
+    wall(blade,{Y0:Y,f0:()=>lowest,f1:4,floorHeight:lobbyFloor,tile:()=>TILE.SPC_PIER});
+    wall(blade,{Y0:glassTop,f0:()=>0,f1:1,floorHeight:roofLine-glassTop-.18,tile:()=>TILE.SPC_PIER});
+  }
+  // Open slats cover the terrace above the broad left glass bay. The northern bay has a solid roof.
+  const eaveLeft=lobbyLeft-.17,eaveRight=lobbyRight+.17;
+  slab(centerLeft,eaveRight,rear-.18,.05,roofLine-.18,.18,0,.89);
+  for(const d of [rear-.18,-.15])slab(eaveLeft,centerLeft,d,d+.2,roofLine-.18,.18,0,.89);
+  for(let u=eaveLeft;u<centerLeft;u+=.22){
+    const start=Tm.c.length;
+    slab(u,u+.095,rear-.12,0,roofLine-.23,.16,0,1);
+    for(let j=start;j<Tm.c.length;j+=3){Tm.c[j]*=.61;Tm.c[j+1]*=.34;Tm.c[j+2]*=.16;}
+  }
+  // Keep the plaza entrance at its established position within the glazing.
+  const door=.34*width,base=gh(...at(door,0));
+  const awning=base+3.12;
+  for(let i=0;i<=6;i++){
+    const u=door-2.85+.95*i;
+    slab(u-.04,u+.04,doorGlass,2.24,awning-.10,.10,0,.95);
+    if(i<6)roof(F.panes,block(u,u+.95,doorGlass,2.24),awning,0,.88);
+  }
+  slab(door-2.89,door+2.89,2.18,2.25,awning-.08,.08,0,.96);
+  for(const s of [-2.45,0,2.45])box(Tm,at(door+s,doorGlass+.03),base-.14,.09,3.26,.09,ry,0,.92);
+  for(const dx of [-1.42,1.42])box(Tm,at(door+dx,doorGlass+.11),base+.80,.045,.50,.13,ry,1,.78);
+  slab(door-2.57,door+2.57,doorGlass-.02,doorGlass+.65,base+.02,.09,1,.76);
+  spcNumber(Tm,at((centerLeft+centerRight)/2,-.29),n,roofLine-1.04);
   const paving=(s,d)=>{
-    const q=at(s,d),h=window.Roads?.surfaceH?.(...q)??gh(...q);
-    return [q[0],h+0.12,q[1],0,1,0,...trimUV(0,s,d/10),0.78];
+    const q=at(s*width,d),h=window.Roads?.surfaceH?.(...q)??gh(...q);
+    return [q[0],h+.12,q[1],0,1,0,...trimUV(0,s,d/10),.78];
   };
-  for(let j=0;j<12;j++)for(let d=0;d<10;d++){
-    const a=j/12,b=(j+1)/12;
-    quad(Tm,paving(a,d),paving(b,d),paving(b,d+1),paving(a,d+1));
-  }
-  const glass=block(0,1,-1.4,-0.95);
-  walls(F,glass,{Y0:Y,f0:()=>lowest,f1:floors,tile:(e,md,f,k)=>{
-    if(e.n[0]*n[0]+e.n[1]*n[1]<.95)return -1;
-    return k%4===1?TILE.POD:TILE.PODd;
-  }});
-  for(const [a,b] of [[0,0.065],[0.60,0.675]]){
-    const pier=block(a,b,-2.4,0.48);
-    walls(F,pier,{Y0:Y,f0:()=>lowest,f1:floors,tile:()=>TILE.SPC_PIER});
-    roof(Tm,pier,top+0.05,1);
-  }
-  // Above the glazed entrance the brick blades continue to an open slot below a slatted canopy.
-  const roofLine=Y+22.2;
-  for(const [a,b] of [[0,.065],[.60,.675]]){
-    const up=block(a,b,-2.4,.48);
-    const panel=(p,y,u,v,n)=>[p[0],y,p[1],n[0],0,n[1],...tileUV(TILE.SPC_PIER,u,v),.93];
-    for(let i=0;i<4;i++){
-      const p=up[i],q=up[(i+1)%4],normal=outN(p,q,up);
-      quad(F,panel(p,top,0,0,normal),panel(q,top,1,0,normal),panel(q,roofLine-.22,1,.56,normal),panel(p,roofLine-.22,0,.56,normal));
-      quad(F.far,panel(p,top,0,0,normal),panel(q,top,1,0,normal),panel(q,roofLine-.22,1,.56,normal),panel(p,roofLine-.22,0,.56,normal));
-    }
-  }
-  box(Tm,at(.5,-.55),roofLine-.18,width+.92,.18,4.45,ry,0,.86);
-  const battens=Math.ceil(width/.24);
-  for(let k=0;k<battens;k++){
-    const n0=Tm.c.length;
-    box(Tm,at((k+.5)/battens,-.55),roofLine-.32,.105,.15,4.41,ry,0,1);
-    for(let j=n0;j<Tm.c.length;j+=3){Tm.c[j]*=.61;Tm.c[j+1]*=.34;Tm.c[j+2]*=.16;}
-  }
-  const door=at(0.34,0),base=gh(...door);
-  box(Tm,at(0.34,0.82),base+3.04,5.8,0.21,3.45,ry,1,1);
-  for(const s of [-2.45,0,2.45]){
-    const p=at(0.34+s/width,-0.83);
-    box(Tm,p,base-0.14,0.12,3.22,0.12,ry,0,0.92);
-  }
-  for(const s of [.29,.39]){
-    box(Tm,at(s,-.58),base+.80,.036,.50,.13,ry,1,.78);
-    box(Tm,at(s,-.63),base+1.28,.08,.04,.16,ry,1,.78);
-  }
-  box(Tm,at(.34,-.47),base+.02,5.14,.09,.67,ry,1,.76);
-  spcNumber(Tm,at(.638,.512),n,roofLine-1.04);
-  return n;
+  for(let j=0;j<12;j++)for(let d=0;d<10;d++)
+    quad(Tm,paving(j/12,d),paving((j+1)/12,d),paving((j+1)/12,d+1),paving(j/12,d+1));
+  return count;
 }
 // 초승달 조형물: 바깥 반지름 2.4m 원호, 두께는 가운데 0.85m → 끝 0.06m, 앞뒤 두께 0.35m. 마천석 좌대 위
 function crescent(F,Tm,c,ry,yb){const R0=2.4,DZ=0.35,N=40,a0=0.62,a1=2*Math.PI-0.62;box(Tm,c,yb-0.4,1.6,1.4,0.9,ry,1,0.55);
@@ -565,14 +576,7 @@ function build(){
   const b3=G.BYDONG&&G.BYDONG.get("203");let m3=null,geo3=null,far3=null;
   if(b3){const P=b3.p.map(q=>[q[0],q[1]]);let gmx=-1e9,gmn=1e9;for(const v of P){const h=gh(v[0],v[1]);gmx=Math.max(gmx,h);gmn=Math.min(gmn,h);}
     const N3=5,Y3=gmx+0.1,FM3=-Math.max(0,Math.ceil((Y3-(gmn-0.6))/FH-0.02));const F3=Acc(),T3=Acc();F3.far=Acc();F3.panes=Acc();
-    const front=spcEntrance(F3,T3,P,Y3,FM3,N3);
-    const tile3=(e,md,f)=>{
-      if(e.n[0]*front[0]+e.n[1]*front[1]>0.98)return -1;
-      return f<0?TILE.PODd:TILE.SPC_BAND;
-    };
-    const w3=walls(F3,P,{Y0:Y3,f0:()=>FM3,f1:N3,tile:tile3});
-    const YT3=Y3+N3*FH;eaveRing(T3,P,0.14,YT3,YT3+0.28,YT3+0.14);roof(T3,P,YT3+0.14,1,0.88);
-    const c3=b3.c;box(T3,c3,YT3+0.2,8,1.82,6,ryU,0,1);
+    const w3=buildSpc(F3,T3,P,Y3,FM3);
     geo3=toGeo([[F3,0],[T3,1],[F3.panes,2]]);far3=toGeo([[F3.far,0],[T3,1]]);m3=useMesh(b3,geo3,[MF,MT,glazing]);
     b3.fl=N3;b3.h=22.2;b3.ground=gmn;b3.top=Y3+b3.h;b3.H=b3.top-gmn;if(b3.labelS)b3.labelS.position.y=b3.top+5;
     API.stats.b203={Y:+Y3.toFixed(2),lower:-FM3,walls:w3,tris:geo3.attributes.position.count/3};}

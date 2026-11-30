@@ -212,7 +212,8 @@ out={'origin':[LON0,LAT0],'bounds':[x0,z0,x1,z1],'hm':{'n':G+1,'v':hm},'b':out_b
  'attr':'Map data © OpenStreetMap contributors (ODbL 1.0). Building numbers and floors: 서울대학교 캠퍼스맵(map.snu.ac.kr). Elevation: Mapzen Terrain Tiles on AWS (SRTM/NASA and others).'}
 # OSM에 아직 없는 신축 건물(tools/extra_buildings.json, 예: 303동 해동첨단공학관) 덧붙이기
 import os,sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from add_extra_buildings import merge;print('extra buildings',merge(out))
+from add_extra_buildings import merge, write_campus
+print('extra buildings',merge(out))
 # The veterinary hospital multipolygon has two distinct outer rings. Keep the second
 # after the existing additional buildings to preserve saved game building indices.
 vet_way='386891111'
@@ -224,6 +225,6 @@ if any(typ=='way' and ref==vet_way and role=='outer' for typ,ref,role in rels.ge
     out_b.append({'n':'수의대부속동물병원 중앙 건물','d':None,'al':None,'en':'Veterinary Medical Teaching Hospital, central wing',
       'fl':3,'h':12.6,'hs':'photo-estimate','p':ring,'c':center,'k':'other','wingOf':'80','in':incampus(*center),
       'mat':'brick','col':None,'rcol':None,'osmWay':int(vet_way),'osmRelation':9741477})
-json.dump(out,open('campus_new.json','w'),ensure_ascii=False,separators=(',',':'))
+write_campus(out, 'campus_new.json')
 print(len(out_b),len(rs),len(ar),len(po),x0,z0,x1,z1,min(hm),max(hm))
 print(collections.Counter(b['hs'] for b in out_b))

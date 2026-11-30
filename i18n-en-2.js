@@ -8732,3 +8732,8 @@ I18N.add({
 "인문대에서 공대, 경영대에서 자연대처럼 먼 건물로 연강을 잡으면 쉬는 시간 10분이 전력질주 마라톤이 된다.":"When you schedule back-to-back classes in far-apart buildings like Humanities to Engineering, the 10-minute break turns into a full-sprint marathon.",
 "수강신청 때는 시간표만 보고 건물 사이 거리는 개강 날 알게 된다.":"During registration you only look at the timetable; you learn the distance between buildings on the first day of class."
 });
+
+/* 단톡 퀴즈 오늘의 목표 (core-loop.js DG cquiz) */
+I18N.add({
+"단톡 퀴즈 한 문제 맞히기":"Answer one chat quiz question"
+});

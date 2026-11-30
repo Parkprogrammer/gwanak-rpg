@@ -16,9 +16,19 @@ description: 단톡 퀴즈(chat-quiz.js): 사람이 적어도 굴러가는 대�
 - 보상: 정답 social 15 XP(Balance 하루 한도), 세 문제 모두 +10. 칭호 cq_10 단톡방 눈치왕, cq_50 관악 낱말 박사. 저장 localStorage gwanak-cquiz-v1. ?cquiz=0 끄기.
 - 테스트: node tests/chatquiztest.js (시간표, 같은 문제, 채팅 판정, 혼자, 보상).
 
+## 퀘스트 연결, 덜 귀찮게 (2026-11-30)
+사용자: "응 너무 귀찮지 않게 하고, 기존 퀘스트를 연계로, 재미있게도 만들어보자".
+- 길잡이 문제(qi=3, 회차 2:00~2:40): QuestNav.current() 또는 list() 첫 항목(행사 제외)의 목적지 건물 이름(b.name/b.label/raw.place, 한글 2~9자) 초성 + 퀘스트 제목.
+  회차마다 처음 물을 때 PQ에 정해 둠(문제 도중 안 바뀜). 혼자 판정(채팅 안 보냄, 남의 채팅으로는 안 풀림). 정답 = Balance quest 10 XP + QuestNav.track. 사이 시간에 "📍 안내" 버튼.
+- 함께 푸는 보너스: onChat이 회차마다 말한 사람(r.seen)을 세고, 나 말고 누가 있으면 정답 18 XP.
+- 직업 숙련: QUIZJOB(student, grad, prof 3 / tutor, librarian, gosi 5 / reporter, exchange, tourguide 4 / clicker 3) → JobQuests.jxAdd.
+- 축하 몸짓: JobActs.list()[0]을 {force,quiet}로. job-acts.js는 quiet면 채팅에 안 올린다.
+- 오늘의 목표 core-loop.js DG {id:"cquiz"}(ChatQuiz가 있을 때만), 학기 패스 semester-pass.js KINDS.cquiz(1~5문제).
+- 덜 귀찮게: 쉬는 줄은 3분 전부터(그 전엔 hidden), 30초 전 알림은 S.win>0이거나 처음 한 번(S.intro)만, #card가 떠 있으면 안 띄움.
+- 주의: PQ 캐시는 회차 번호 키. 테스트에서 state()를 먼저 부르면 그 회차는 null로 굳으니 새 회차를 쓴다.
+
 ## 다음 후보 (사람이 적을 때 서로 재미, 이탈 막기)
 - 밸런스 게임: 회차 끝에 "짜장 vs 짬뽕" 둘 중 고르기, 이모트(1️⃣ 2️⃣)나 채팅 "1/2"를 세어 결과. 서버 없이는 AOI 안 사람만 보여서 채팅 세기가 낫다.
 - 남기고 가는 흔적: 다크 소울식 바닥 쪽지(정해진 낱말 조합) + 좋아요. 서버 저장 필요(board 비슷한 작은 목록).
 - 돌아오면 반기는 일기: 이미 부재중 일기(만남, 쪽지, 하트)가 있으니, 퀴즈에서 나를 이긴 사람, 내 쪽지에 좋아요 같은 '사람 소식'을 더한다.
-- 같이 있으면 커지는 보너스: 같은 채널 2명 이상이면 퀴즈 정답 보상 +20%(파티 보너스와 같은 결).
 Related: [[online-game-ideas]] [[gwanak-multiplayer]] [[gwanak-job-acts]]

@@ -84,7 +84,7 @@ function counters(){const o={};const put=(k,f)=>{const v=T(f,undefined);if(typeo
   put("talks",()=>sumT("talks"));put("met",()=>R().met);put("walk",()=>sumT("walk"));
   put("meals",()=>R().cnt.meals);put("attend",()=>R().cnt.attend);put("study",()=>R().cnt.study);
   put("club",()=>Clubs.C.actN);put("board",()=>RPGLife.L().board.doneN);put("rides",()=>__rpgid.meta.rides);
-  put("scoot",()=>window.Move&&Move.state().ride?1:0);put("jokes",()=>Memes.S.jokeN);
+  put("scoot",()=>window.Move&&Move.state().ride?1:0);put("jokes",()=>Memes.S.jokeN);put("cquiz",()=>ChatQuiz.S.win);
   return o;}
 const DG=[
  {id:"beads",k:"beads",n:3,t:"빛알 3개 줍기",ic:"✨",st:["collect","explore"]},
@@ -100,7 +100,8 @@ const DG=[
  {id:"ride",k:"rides",n:1,t:"셔틀 한 번 타기",ic:"🚌",st:["explore"]},
  {id:"walk",k:"walk",n:800,t:"캠퍼스 800m 걷기",ic:"👟",st:["explore","achieve"]},
  {id:"frag",k:"frag",n:1,t:"시간의 조각 1개 찾기",ic:"⏳",st:["story","explore"],need:()=>fragN()<T(()=>Explore.FRAG.length,0)},
- {id:"joke",k:"jokes",n:1,t:"아재 교수의 개그 한 번 듣기",ic:"🤭",st:["social","story"]}];
+ {id:"joke",k:"jokes",n:1,t:"아재 교수의 개그 한 번 듣기",ic:"🤭",st:["social","story"]},
+ {id:"cquiz",k:"cquiz",n:1,t:"단톡 퀴즈 한 문제 맞히기",ic:"💬",st:["social","achieve"],need:()=>!!window.ChatQuiz&&!ChatQuiz.off}];
 
 /* ───────── 수집품 ───────── */
 const STK=[["sakura","🌸","개강"],["iced","☕","아아"],["lib","📚","중도"],["bap","🍱","학식"],["bus","🚌","셔틀"],["cheese","🐱","치즈"],["duck","🦆","자하연 오리"],

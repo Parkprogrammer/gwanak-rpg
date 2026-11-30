@@ -8542,5 +8542,6 @@ I18N.add({
 "교수님 부탁":"A favor for the professor",
 "📎 지도교수님 부탁: 행정관에 연구비 서류 내기":"📎 Advisor's request: submit grant paperwork at the Administration Building",
 "📎 교수님 부탁 받기":"📎 Take on the professor's request",
-"게임 마니아":"Avid Gamer"
+"게임 마니아":"Avid Gamer",
+"{s} 근처에서 {s}":"Near {s}: {s}"
 });

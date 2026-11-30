@@ -632,11 +632,12 @@ function buildNotes(){const r=rng(hashS("notes"+today()));noteG=new THREE.PlaneG
   for(let i=0;i<TRIVIA.length;i++){if(!pickIdx.has(i))continue;let n=null;for(let k=0;k<20&&!n;k++){const q=POS[ids[Math.floor(r()*ids.length)]];const c=nodes[Math.floor(r()*nodes.length)];
       const cand=nodes.filter((x,j)=>j%7===k%7&&Math.abs(x[0]-q.c[0])<120&&Math.abs(x[1]-q.c[1])<120);const pick=cand[Math.floor(r()*cand.length)]||c;if(pick&&!G.buildingAt(pick[0],pick[1],1))n=pick;}
     if(!n)continue;const m=new THREE.Mesh(noteG,mat);m.userData.tourHide=true;m.position.set(n[0],G.hAt(n[0],n[1])+1.1,n[1]);G.scene.add(m);NOTES.push({i,m,x:n[0],z:n[1]});}
-  const got=(S.notes&&S.notes[today()])||[];for(const nt of NOTES)if(got.includes(nt.i))nt.m.visible=false;}
+  const got=(S.notes&&S.notes[today()])||[];for(const nt of NOTES){nt.m.visible=false;if(got.includes(nt.i))nt.got=true;}}// 쪽지는 가까이(120m) 있을 때만 보이고 움직인다(멀리 30장을 매 프레임 그리지 않게)
 function noteStep(now){const p=P();if(p.inside||p.riding)return;const photo=PH.on;
-  for(const nt of NOTES){if(!nt.m.visible){continue;}const d=Math.hypot(p.x-nt.x,p.z-nt.z);if(photo){continue;}
+  for(const nt of NOTES){if(nt.got)continue;const d=Math.hypot(p.x-nt.x,p.z-nt.z);if(photo){continue;}
+    const near=d<120;if(nt.m.visible!==near)nt.m.visible=near;if(!near)continue;
     nt.m.rotation.y=now/500+nt.i;nt.m.position.y=G.hAt(nt.x,nt.z)+1.1+Math.sin(now/350+nt.i)*0.2;
-    if(d<2.6){nt.m.visible=false;S.notes=S.notes||{};const k=today();(S.notes[k]=S.notes[k]||[]).push(nt.i);const ks=Object.keys(S.notes).sort();while(ks.length>3)delete S.notes[ks.shift()];
+    if(d<2.6){nt.m.visible=false;nt.got=true;S.notes=S.notes||{};const k=today();(S.notes[k]=S.notes[k]||[]).push(nt.i);const ks=Object.keys(S.notes).sort();while(ks.length>3)delete S.notes[ks.shift()];
       S.lore=S.lore||[];if(!S.lore.includes(nt.i))S.lore.push(nt.i);save();tp(3,"쪽지");snd("coin");
       showNote(nt.i,S.notes[k].length);if(S.lore.length===TRIVIA.length)G.badge("loreall","관악 잡학 박사");dprog("note",1);}}}
 let noteT=null;function showNote(i,n){let el=$("tour-note");if(!el){el=document.createElement("div");el.id="tour-note";el.className="panel";el.setAttribute("aria-live","polite");document.body.appendChild(el);}

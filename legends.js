@@ -311,7 +311,7 @@ function css(){if($("lg-css"))return;const s=document.createElement("style");s.i
 .lg-card .lg-mem,#lg-pp .lg-mem{border:1px solid #e8d9a8aa;background:#f6efe014;border-radius:10px;padding:8px 10px;margin:8px 0;line-height:1.5}
 .lg-mem p{margin:4px 0}.lg-mem small{color:var(--muted,#a7b3bd)}
 @media (max-width:520px){#lg-pp .grid{grid-template-columns:1fr}}`;document.head.appendChild(s);}
-function open(){if(!G)return;css();let el=$("lg-pp");if(!el){el=document.createElement("div");el.id="lg-pp";document.body.appendChild(el);
+function open(){if(!G)return;kick();css();let el=$("lg-pp");if(!el){el=document.createElement("div");el.id="lg-pp";document.body.appendChild(el);
     el.addEventListener("click",e=>{if(e.target===el)close();const t=e.target.closest("[data-tab]");if(t){tab=t.dataset.tab;render();return;}
       const c=e.target.closest("[data-cat]");if(c){fcat=c.dataset.cat;renderBody();return;}
       const k=e.target.closest("[data-pack]");if(k){fpack=k.dataset.pack;if(k.dataset.go){tab="legend";fcat="all";render();}else renderBody();return;}
@@ -368,7 +368,7 @@ function addBtn(){const btns=document.querySelector("#hud .btns");if(!btns||$("l
 function afterAdd(){installEvents();syncQuest();if(ppOpen)render();}
 let lastSync=0,lastHint=null;
 const MINE={
-  init(g){G=g;PC.clear();initT=performance.now();if(!S.seed){S.seed=Math.floor(rr()*1e6);save();}const t=setInterval(()=>{if(addBtn())clearInterval(t);},400);if(loaded)afterAdd();return undefined;},
+  init(g){G=g;setTimeout(later,1200);PC.clear();initT=performance.now();if(!S.seed){S.seed=Math.floor(rr()*1e6);save();}const t=setInterval(()=>{if(addBtn())clearInterval(t);},400);if(loaded)afterAdd();return undefined;},
   frame(rdt){if(!G||!loaded)return;const now=performance.now(),p=P();if(G.SM&&G.SM.on)return;
     // 발견: 첫 단계 장소에서 조건이 맞으면 시작
     const canBegin=now-initT>45000&&now-lastBegin>60000;
@@ -410,8 +410,13 @@ function compose(k){const b=getBase()[k];const mine=MINE[k];if(!mine)return b;
 const px=new Proxy({},{get(t,k){return k in MINE?compose(k):getBase()[k];},set(t,k,v){getBase()[k]=v;return true;},has(t,k){return k in MINE||k in getBase();}});
 try{Object.defineProperty(window,"RPG",{configurable:true,get(){return px;},set(v){if(prev&&prev.set)prev.set(v);else baseVal=v||{};}});}catch(e){window.RPG=px;}
 
-loadPacks();
-window.Legends={get S(){return S;},rank,L,packs,add,open,close,render,cond,place,atPlace,season,packStat,whenText,
+/* 팩(legends/*.json 30여 개, 약 1MB)은 첫 화면에 필요 없어서 게임이 뜬 뒤 쉬는 틈에 받는다(부하 줄이기, tools/loadsize.js).
+   도감을 열면 바로 받고, 혹시 init이 안 불려도 25초 뒤에는 받는다. 받기 전에는 loaded=false라 고리들이 그냥 쉰다 */
+let kicked=false;
+function kick(){if(kicked)return;kicked=true;loadPacks();}
+function later(){if(window.requestIdleCallback)requestIdleCallback(kick,{timeout:5000});else setTimeout(kick,1500);}
+setTimeout(kick,25000);
+window.Legends={load:kick,get S(){return S;},rank,L,packs,add,open,close,render,cond,place,atPlace,season,packStat,whenText,
   filter(o){o=o||{};if(o.q!=null)fq=String(o.q).toLowerCase();if(o.cat)fcat=o.cat;if(o.pack)fpack=o.pack;if(o.tab)tab=o.tab;if(ppOpen)render();},
   start(id){const l=LG(id);if(l&&S.step[l.id]==null&&!S.done[l.id])begin(l);return !!l;},
   fire(id){const l=LG(id);if(!l)return false;if(S.step[id]==null)begin(l);runStep(l,curStep(l));return true;},

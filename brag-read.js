@@ -122,7 +122,7 @@ function hookCard(){const X=window.RPGX;if(!X)return false;if(X.bcard&&X.bcard._
 function load(){const url="brag-read.json";fetch(url).then(r=>r.json()).then(j=>{D=window.I18N&&I18N.data?I18N.data(j):j;B.TOT.posts=B.TOT.postsAll=D.posts.length;B.TOT.arts=D.arts.length;B.TOT.books=D.books.length;
   B.TOT.chapters=D.books.reduce((a,b)=>a+b.ch.length,0);B.TOT.plaques=D.plaques.length;unlock(true);p0=true;B.draw();}).catch(e=>{console.warn("BragRead load",e);setTimeout(load,15000);});}
 function boot(){B=window.Brag;G=window.__g;if(!B||!G||!G.P){setTimeout(boot,600);return;}
-  B.booksDone=booksDone;B.tab("read",L("📚 읽을거리","📚 Reading"),readTab,40);load();
+  B.booksDone=booksDone;B.tab("read",L("📚 읽을거리","📚 Reading"),readTab,40);/* 읽을거리 자료(72KB)는 첫 화면 뒤 쉬는 틈에 */if(window.requestIdleCallback)requestIdleCallback(load,{timeout:8000});else setTimeout(load,3000);
   B.on("close",()=>{atLib=false;});
   let t=0;B.on("tick",dt=>{t+=dt;if(t>8){t=0;try{unlock(false);}catch(_){}}});
   let n=0;(function wait(){if(!hookCard()&&n++<40)setTimeout(wait,1000);})();

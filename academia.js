@@ -293,7 +293,7 @@ function loop(){if(!OV)return;const now=performance.now();const dt=Math.min(0.1,
 
 /* ───────── 시작 화면, 준비 ───────── */
 function ctxBase(){return {talk:T(()=>W.Grow.lv("talk"),0)||0,study:T(()=>W.Grow.lv("study"),0)||0,paper:+(R.s.paper||0),sk:{talk:T(()=>W.Grow.lv("talk"),0)||0,study:T(()=>W.Grow.lv("study"),0)||0}};}
-function open(id,b){const sc=typeof id==="string"?byId(id):id;if(!sc||!DATA){try{G.toast(L("학사 자료를 불러오는 중","Loading campus affairs data"));}catch(_){}return false;}
+function open(id,b){const sc=typeof id==="string"?byId(id):id;if(!sc||!DATA){if(!DATA)loadData();try{G.toast(L("학사 자료를 불러오는 중","Loading campus affairs data"));}catch(_){}return false;}
   const av=avail(sc,b);if(!av.ok){try{G.toast(sc.n+"\n"+av.why);}catch(_){}return false;}
   try{G.closeCard();}catch(_){}ovOpen();OV.sc=sc;OV.b=b;intro();OV.raf=requestAnimationFrame(loop);return true;}
 function intro(){const sc=OV.sc;OV.mode="intro";OV.prep=new Set();OV.opt={};const first=D.day[sc.id]!==today();
@@ -388,10 +388,12 @@ function addMenu(){const GM=W.GameMenu;if(!GM||!GM.render||!GM.render.char){setT
   GM.render.char=body=>{c0(body);try{if(!R||!R.started)return;const d=document.createElement("div");d.className="gm-sec";d.innerHTML=`<h3>${L("학사 수첩","Campus affairs notebook")}</h3>`;
     const b=document.createElement("button");b.type="button";b.className="gm-big";b.id="gm-acad";b.innerHTML=`🎓 ${L("학사 수첩","Campus affairs notebook")} <small>${L("디펜스, 이의 신청, 면담, 면접, 창구 응대","Defenses, appeals, meetings, interviews, counter duty")}</small>`;
     b.onclick=()=>{try{GM.close();}catch(_){}hub();};d.appendChild(b);body.appendChild(d);}catch(e){console.warn("Academia menu",e);}};}
-function loadData(){if(typeof fetch!=="function")return;fetch("academia.json").then(r=>r.json()).then(j=>{setData(j);}).catch(e=>console.warn("Academia data",e));}
+let dataReq=null;
+function loadData(){if(typeof fetch!=="function"||dataReq||DATA)return;dataReq=fetch("academia.json").then(r=>r.json()).then(j=>{setData(j);}).catch(e=>{dataReq=null;console.warn("Academia data",e);});}
 function setData(j){DATA=W.I18N&&W.I18N.data?W.I18N.data(j):j;CACHE=null;}
 
 W.Academia={get D(){return D;},get data(){return DATA;},scenes,scenesFor,avail,open,hub,chooser,mkTalk,mkDefense,mkJudge,mkRace,choose,step,useDejawa,whenOk,whenText,gradeOk,careerPass,applyFx,
   _setData:setData,_rng:f=>{rnd=f||Math.random;},_ov:()=>OV,_close:()=>ovClose(),_reset:()=>{D=D0();save();}};
-if(typeof document!=="undefined"&&document.createElement){loadData();boot();}
+/* 학사 자료(110KB)는 첫 화면 뒤 쉬는 틈에 받는다. 받기 전에 열면 "불러오는 중" 안내 */
+if(typeof document!=="undefined"&&document.createElement){const idle=W.requestIdleCallback?f=>W.requestIdleCallback(f,{timeout:9000}):f=>setTimeout(f,3500);setTimeout(()=>idle(loadData),2000);boot();}
 })();

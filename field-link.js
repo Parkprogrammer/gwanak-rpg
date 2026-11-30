@@ -11,10 +11,10 @@
    외부 API: window.FieldLink = {read(), sync(), addTitleButton(), menu(), gps:{on, start(), stop(), feed(fix), state()}}, 테스트 tests/fieldtest.js */
 (function(){
 "use strict";
-const KEY="gwanak-field-v1",SEEN="gwanak-field-link-v1";
+const FKEY="gwanak-field-v1",KEY="gwanak-field-link-v1";
 const TEST=!!navigator.webdriver&&!/[?&]fieldlink=1/.test(location.search);
-const read=()=>{try{const j=JSON.parse(localStorage.getItem(KEY)||"null");return j&&j.v===1?j:null;}catch(_){return null;}};
-const seen=()=>{try{return JSON.parse(localStorage.getItem(SEEN)||"[]");}catch(_){return [];}};
+const read=()=>{try{const j=JSON.parse(localStorage.getItem(FKEY)||"null");return j&&j.v===1?j:null;}catch(_){return null;}};
+const seen=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"[]");}catch(_){return [];}};
 
 function addTitleButton(){const nav=document.querySelector("#gm-title nav");if(!nav||nav.querySelector("[data-field]"))return false;
   const f=read(),n=f?Object.keys(f.stamps||{}).length:0;
@@ -40,7 +40,7 @@ function sync(){const f=read();if(!f||!Array.isArray(f.titles)||!f.titles.length
   const keep=st.S&&st.S.title;// 지금 달고 있는 칭호는 그대로 둔다
   for(const t of fresh){try{st.giveTitle(t);}catch(_){}}
   if(keep&&st.S){st.S.title=keep;try{st.setTag&&st.setTag();}catch(_){}}
-  try{localStorage.setItem(SEEN,JSON.stringify(done.concat(fresh)));}catch(_){}
+  try{localStorage.setItem(KEY,JSON.stringify(done.concat(fresh)));}catch(_){}
   try{window.__g&&window.__g.toast("📍 현장 모드 기록 반영: 현장 도장 "+Object.keys(f.stamps||{}).length+"개");}catch(_){}
   return fresh.length;}
 let tries=0;const wait=setInterval(()=>{if(++tries>600)return clearInterval(wait);const r=window.__rpg;if(!r||!r.started)return;if(sync()!==-1)clearInterval(wait);},1000);

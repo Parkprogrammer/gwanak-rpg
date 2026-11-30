@@ -134,7 +134,7 @@ function wait(){WX=window.RPGX;if(!WX){setTimeout(wait,50);return;}
     if(shinyMesh){shinyMesh.rotation.y+=0.03;shinyMesh.children[0].position.y=1.4+Math.sin(performance.now()/300)*0.2;}});
   chain("statusHTML",()=>`<h4 style="margin:6px 0 2px">이야기, 칭호</h4><p>${story()?`진행 중: ${E(story().name)} ${S.step}/${story().steps.length}`:"진행 중인 이야기 없음"}${S.titles.length?`, 칭호: ${S.titles.map(E).join(", ")}`:""}</p>${S.fortune?`<p class="note">오늘의 운세: ${E(S.fortune.g)}, ${E(S.fortune.t)}</p>`:""}`);
   const bs=base.statusHTML;WX.statusHTML=()=>(bs?bs():"")+`<h4 style="margin:6px 0 2px">이야기, 칭호</h4><p>${story()?`진행 중: ${E(story().name)} ${S.step}/${story().steps.length}`:"진행 중인 이야기 없음"}${S.titles.length?`, 칭호: ${S.titles.map(E).join(", ")}`:""}</p>${S.fortune?`<p class="note">오늘의 운세: ${E(S.fortune.g)}, ${E(S.fortune.t)}, 찾은 보물 ${S.found}개</p>`:""}`;
-  WX.storyTalk=t=>{const sp=curStep();if(!sp||!sp.talk||t.arch!==sp.talk)return;G.act("📖 "+sp.title,()=>{const html=advance();showStep(html);},true);};
+  chain("storyTalk",t=>{const sp=curStep();if(!sp||!sp.talk||t.arch!==sp.talk)return;G.act("📖 "+sp.title,()=>{const html=advance();showStep(html);},true);});
   WX._story={S,STORIES,syncQuest,setTag,giveTitle,advance,startStory,spawnShiny,openShiny,rollFortune,curStep,target,FORTUNES};}
 wait();
 })();

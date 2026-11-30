@@ -269,7 +269,21 @@ function hookSave(){const SV=window.RPGSave;if(!SV||SV._goals)return;SV._goals=t
 
 /* ───────── 붙이기 ───────── */
 function boot(){X=window.RPGX;if(!X||!X._story||!X._more||!X._deep||!X._ids||!window.RPG||!window.RPG._||!window.RPGSave){setTimeout(boot,50);return;}
-  A=window.RPG._;R=window.__rpg;M=window.__rpgm;S=window.__rpgs;injectCSS();hookSave();
+  A=window.RPG._;R=window.__rpg;M=window.__rpgm;S=window.__rpgs;injectCSS();
+  const fillExtGoals=()=>{const JX=window.JobsExt;if(!JX||!JX.ROLES)return;
+    for(const [id,ro] of Object.entries(JX.ROLES)){if(GOALS[id])continue;const gs=ro.goals||[];const list=[];
+      for(const [k,nm,base] of gs){const b=Math.max(1,+base||2);list.push(C(k,nm,nm+" 해내기",()=>Math.floor(+JX.val(k)||0),[b,b*3,b*8],"회",Math.max(1,Math.ceil(b/2))));}
+      if(!list.some(x=>x.id==="walk"))list.push(COMMON.walk("발로 뛰는 "+ro.name,"캠퍼스를 걸어서 다닌 거리",[2500,10000,30000]));
+      if(id!=="squirrel"&&!list.some(x=>x.id==="talks"))list.push(COMMON.talks("반가운 얼굴","사람들과 인사하고 이야기하기",[6,24,75]));
+      if(id!=="squirrel"&&!list.some(x=>x.id==="meals"))list.push(COMMON.meals("든든한 한 끼","학식 먹기",[3,10,25]));
+      if(!list.some(x=>x.id==="days"))list.push(COMMON.days(ro.name+"의 하루",ro.name+"(으)로 보낸 날",[3,7,20]));
+      if(!list.some(x=>x.id==="night"))list.push(COMMON.night("밤의 관악","밤 10시~새벽 5시에 깨어 있던 시간",[45,180,600]));
+      if(!list.some(x=>x.id==="ride")&&id!=="squirrel")list.push(COMMON.ride("셔틀 단골","셔틀 타기",[2,8,20]));
+      if(!list.some(x=>x.id==="earn"))list.push(COMMON.earn("차곡차곡","번 돈",[20000,80000,250000]));
+      GOALS[id]=list.slice(0,8);}
+    const exC=[["monk","hiker","산문의 도반","산길을 쓰는 마음과 산을 오르는 발걸음이 하나가 됐다"],["pastor","tutor","경청과 설명","끝까지 들어 주는 귀와 알기 쉽게 풀어 주는 입을 모두 갖췄다"],["butler","catphoto","고양이 수호대","밥그릇도 채우고 멀리서 화보도 남긴다"],["librarian","gosi","열람실의 주인","서가를 정리하는 손과 열람실을 지키는 눈을 다 안다"],["squirrel","duck","관악 자연 동맹","숲의 도토리와 연못의 물결을 모두 겪어 봤다"],["creator","reporter","관악 미디어","영상과 기사로 캠퍼스의 오늘을 기록한다"],["rotc","guard","빈틈없는 경계","새벽 구령과 한밤 순찰로 캠퍼스를 지킨다"],["clicker","student","시간표의 지배자","정각 클릭으로 공강까지 완벽한 학기를 설계한다"],["clubpres","busker","학생회관의 별","동아리 연합 회의부터 자하연 노을 공연까지 이끈다"],["gardener","yaksuman","관악의 사계절","자하연 꽃밭부터 약수정 물줄기까지 손으로 가꾼다"],["stargazer","pungsu","하늘과 땅의 이치","밤하늘의 별자리와 관악산의 지맥을 함께 읽는다"],["menuchef","cook","학식의 완성","새 레시피 개발부터 배식 러시까지 책임진다"],["tourguide","lostfound","캠퍼스 안내소","길 잃은 방문객도 주인 잃은 물건도 제자리를 찾아 준다"]];
+    for(const c of exC)if(!COMBOS.some(x=>x[0]===c[0]&&x[1]===c[1]))COMBOS.push(c);};
+  fillExtGoals();setTimeout(fillExtGoals,1200);hookSave();
   const base={...X};const chain=(k,fn)=>{X[k]=(...a)=>{let r;if(base[k])r=base[k](...a);const r2=fn(...a);return r!==undefined?r:r2;};};
   chain("start",role=>{G=window.__g;lastXZ=null;lastPay=null;payHold=performance.now()+1500;applyTier(role);tr(role);rollDaily();});
   chain("newDay",()=>{if(!R.started)return;if(rankOf(R.role)>=2)A.pay(3000);if(Z.streakDay<G.dayIdx()-1&&Z.streak>0){Z.streak=0;}rollDaily();});

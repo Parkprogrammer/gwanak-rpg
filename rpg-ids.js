@@ -384,7 +384,7 @@ function begin(role,opt){opt=opt||{};if(!A.ROLES[role])return false;const P=G.P;
     if(had.lab!=null&&G.B[had.lab])R.lab=G.B[had.lab];if(had.office!=null&&G.B[had.office])R.office=G.B[had.office];
     if(had.tt&&had.tt.length){const by=new Map(G.COURSES.map(c=>[c.code,c]));P.tt=had.tt.map(k=>by.get(k)).filter(Boolean);}if(had.major)P.major=had.major;
     W.stats={...had.stats};X._.W.stats=W.stats;D.skills={...had.skills};D.sp=had.sp||0;D.spGot=had.spGot||0;
-    if(had.step!=null&&S.story&&S.story.role===role){S.step=had.step;try{X._story.syncQuest();}catch(_){}}
+    if(X._story&&X._story.STORIES[role]&&!S.done.has(X._story.STORIES[role].id)){S.story={role};S.step=had.step!=null?had.step:0;}else if(S.story&&S.story.role!==role){S.story=null;}try{X._story&&X._story.syncQuest();}catch(_){}
     G.newDayClasses();resume();}
   if(switching){J.meta.switches++;G.toast(`신분증을 갈아 끼웠다: ${A.ROLES[role].icon} ${A.ROLES[role].name}${had?" Lv "+had.lv:""}`);}
   J.unlocked.add(role);A.renderUI();G.markSide();
@@ -467,7 +467,7 @@ function wallet(){const n=ringCount();const tot=CAT.length;const cur=R.started?A
     <p class="note">지금 관악의 봉인 ${sealNow()}%, 공부하는 사람이 많을수록 차오릅니다. 풍수사가 되면 직접 읽고 보강할 수 있어요.</p>
     <div class="roles jgate" id="roleGrid"></div>`);
   grid($("roleGrid"),id=>{if(R.started&&R.role===id)return G.toast("지금 쓰고 있는 신분증이에요");issue(id);});
-  G.act("닫기",G.closeCard,true);if(window.RPGGoals)G.act("📒 목표 수첩",()=>window.RPGGoals.overview());}
+  if(window.JobCoop){G.act("🤝 상생 의뢰판",()=>window.JobCoop.open());G.act("🧭 지금 뭐 하지?",()=>window.JobCoop.compass());}if(window.RPGGoals)G.act("📒 목표 수첩",()=>window.RPGGoals.overview());G.act("닫기",G.closeCard,true);}
 
 /* ───────── 해금 ───────── */
 function checkUnlocks(){if(!R.started)return;J.meta.maxLv=Math.max(J.meta.maxLv,R.lv);crossroads();

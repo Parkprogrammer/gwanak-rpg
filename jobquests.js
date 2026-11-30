@@ -230,9 +230,13 @@ function open(){if(!G)return;const r=role();if(!r){G.toast(L("먼저 신분을 �
     h+=`</ul>`;}
   if(j.cos){const cn=T(()=>Cosmetics.info(j.cos).n,"");if(cn)h+=`<p class="note">👕 ${E(L("추천 복장","Suggested outfit"))}: ${E(cn)} ${T(()=>Cosmetics.owned(j.cos),false)?"✅":"("+E(L("이야기를 끝내면 받아요","earned by finishing the story"))+")"}</p>`;}
   G.cardOpen(L("📒 직업 수첩","📒 Job notebook"),`${ro.icon} ${ro.name}: ${tr(j.n)}`,h);
-  if(cs&&avail(r,cs)&&cs.k!=="cnt"&&window.QuestNav)G.act(L("🧭 길 안내","🧭 Guide me"),()=>{T(()=>QuestNav.track("jq:"+r+":"+s.i));G.closeCard();});
+  if(cs&&avail(r,cs)&&cs.k!=="cnt"&&window.QuestNav)G.act(L("🧭 길 안내","🧭 Guide me"),()=>{T(()=>QuestNav.track("jq:"+r+":"+s.i));G.closeCard();},true);
+  const jd=T(()=>JX.JOB[r],null);const spotAct=jd&&jd.act&&!G.P.inside?T(()=>jd.act(),null):null;
+  if(spotAct)G.act(spotAct[0],()=>{G.closeCard();spotAct[1]();},true);
+  if(jd&&jd.abil)G.act(jd.abil[0],()=>{G.closeCard();jd.abil[1]();});
   if(j.rp)G.act(`${j.rp.act.e} ${tr(j.rp.act.l)}`,()=>{G.closeCard();doAct();});
   if(window.Custom&&Custom.open)G.act(L("👕 옷장","👕 Wardrobe"),()=>{G.closeCard();T(()=>Custom.open());});
+  if(window.JobCoop){G.act(L("🤝 상생 의뢰판","🤝 Co-op Board"),()=>T(()=>JobCoop.open()));G.act(L("🧭 지금 뭐 하지?","🧭 What now?"),()=>T(()=>JobCoop.compass()));}
   if(window.JobsExt)G.act(L("🪜 직업 단계","🪜 Job stages"),()=>T(()=>JobsExt.card()));
   G.act(L("닫기","Close"),G.closeCard,true);}
 
@@ -254,8 +258,8 @@ function boot(){X=window.RPGX;if(!X||!X._||!X._.ITEMS||!window.RPG||!window.RPG.
   const bst=X.statusHTML;X.statusHTML=()=>(bst?bst()||"":"")+(role()?`<p><button type="button" class="jq-open">${E(L("📒 직업 수첩","📒 Job notebook"))}</button></p>`:"");
   document.addEventListener("click",e=>{if(e.target&&e.target.closest&&e.target.closest(".jq-line,.jq-open")){e.preventDefault();open();}});
   try{window.QuestNav&&QuestNav.register(()=>{const r=role();if(!r||!D)return [];const st=cur(r);if(!st||!avail(r,st)||st.k==="cnt")return [];const j=job(r);
-    const o={id:"jq:"+r+":"+my(r).i,title:`📒 ${tr(j.n)} ${my(r).i+1}/${j.steps.length}`,sub:tr(st.d)+(st.w&&WIN[st.w]?" ⏰ "+WIN[st.w][2]:""),kind:"side",reward:40+30*(st.st||0)};const tg=place(st.at);
-    if(tg&&!tg.pred){if(tg.point){o.x=tg.c[0];o.z=tg.c[1];o.r=tg.r||22;}else{o.b=tg;}}return [o];},L("직업 이야기","Job story"));}catch(_){}
+    const o={id:"jq:"+r+":"+my(r).i,title:`📒 ${tr(j.n)} ${my(r).i+1}/${j.steps.length}`,sub:tr(st.d)+(st.w&&WIN[st.w]?" ⏰ "+WIN[st.w][2]:""),kind:"side",reward:40+30*(st.st||0)};const tg0=place(st.at);const tg=PX&&PX.pickTg?PX.pickTg(tg0):tg0;
+    if(!tg)return [];if(tg.point){o.x=tg.c[0];o.z=tg.c[1];o.r=tg.r||22;}else{o.b=tg;}return [o];},L("직업 이야기","Job story"));}catch(_){}
   console.log("[JobQuests] ready");}
 window.JobQuests={get D(){return D;},get Z(){return Z;},KEYS,WIN,KEEP,open,cur,place,val,steps,load,collect,apply,hookLadder,
   jlv:r=>jlv(my(r||role()).jx),doAct,jxAdd,

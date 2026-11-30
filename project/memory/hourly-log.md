@@ -3,6 +3,19 @@
 매시간 도는 예약 작업이 회차마다 몇 줄 덧붙인다. 같은 일을 반복하지 않도록 먼저 읽을 것.
 측정 도구: `tests/bldgshots.js`(swiftshader 1100×700, 기본 `?gfx=low`, 장면별 renderer.info.render.calls, 삼각형, `Q=bld=0`, `HOUR=21`, `VIEWS=gate,lib,...`, `MOBILE=1`).
 
+## 2026-11-30 13:45 KST, 24회차
+- 한 일:
+  - **직업 퀘스트와 단계 시험 막힘 버그 7건 수정**:
+    1. `rpg-peak.js`, `jobs-ext.js`, `jobquests.js`의 QuestNav 등록에서 `tg.pred`(`lect`, `food`, `any`) 목표가 길 안내 좌표에서 빠져 추적기와 바닥 화살표가 안 뜨던 문제를 `Peak._ext.pickTg`로 가장 가까운 해당 건물(이미 그 안에 있으면 현재 건물)로 안내하게 수정.
+    2. `jobs-ext.js` `PX.cV`에 `FUNKEYS`와 `meet`(`R.cnt.meet` 합산)를 등록해 교수 이야기(`cnt:"meet"`)와 13개 재밌는 직업 단계 시험 카운터가 막히지 않게 수정.
+    3. `rpg-story.js`가 `WX.storyTalk`를 덮어쓰던 것을 `chain("storyTalk", ...)`로 고쳐 대화 시 역할 이야기 진행 단추가 사라지지 않게 보장.
+    4. `rpg-ids.js` `begin()`에서 신분을 갈아 끼울 때 해당 신분의 미완료 `STORIES[role]`를 복원하고, 다른 신분 이야기가 퀘스트 목록에 남지 않게 정리.
+    5. `rpg-life.js`에서 조리원 두 배식 시스템(`rpg-ids.js` 기본 배식과 `rpg-life.js` 배식 러시)의 `served`/`regular`/`perfect` 수치를 양쪽 모두 인정하고, 건물 출입 불가 동물 신분(`duck`, `squirrel`)과 도서관 공부 불가 신분(`hiker`, `rider`, `visitor`)에게 불가능한 게시판 의뢰가 뜨지 않게 `NOT` 필터 보강.
+    6. `field-link.js`의 `const KEY` 이름을 정리해 `sweep.js --static` 정적 검사 8/8 전부 통과.
+  - **직업 상생 의뢰판 & 1분 나침반**(`job-coop.js`, `idle-mods.js`에 연결): 현재 신분으로 품앗이 의뢰(8종)를 발행하고 지갑의 다른 신분으로 갈아 끼워 완수하면 양쪽 신분 모두 직업 숙련도 상승 + '🤝 상생 인장'(3/10/25개 칭호, 최대 +6% 전체 경험치). '🧭 지금 뭐 하지?' 나침반이 현재 신분의 이야기, 단계 시험, 오늘 일과, 상생 의뢰, 미경험 미니게임 중 1순위를 집어 바로 QuestNav 자동 이동 연결.
+  - **목표 수첩(`rpg-goals.js`) 전 신분 확장**: `JobsExt.ROLES`의 새 신분 20종에도 도전 과제 8개씩(★ 24개)과 오늘의 의뢰 3개 자동 생성, 겸직 콤보 13개 추가. `jobquests.js` 직업 수첩 카드에 현장 일과/고유 능력 즉시 실행 버튼 추가.
+  - 테스트: `tests/jobcooptest.js`(10항목 PASS), `tests/jobquestscheck.js` PASS, `tests/jobsext-node.js` PASS, `tests/i18ncheck.js` 새 누락 0, `tools/loadsize.js` 예산 통과, `tests/sweep.js --static` 8/8 통과.
+
 ## 2026-11-30 13:00 KST, 23회차
 - 한 일:
   - **쉬는 시간 10분**(booth.js `breakGame`, 기획 문서에 이름만 있던 연강 이동 미니게임): 강의동 카드 놀이 목록. 35초 동안 3레인(←/→, A/D, 화면 좌우 탭)과 전력질주(↑/스페이스/단추 홀드, 숨 게이지 소모)로 인문대→자연대, 경영대→공대 등 5개 코스를 달린다. 장애물 4종(동아리 홍보, 오리 가족, 셔틀 줄, 계단)과 도움 3종(자판기 캔커피 숨 회복, 구름다리 지름길 32m, 열린 셔틀 2.8초 무적 질주). 칭호 둘('연강의 달인', '캠퍼스 지름길 박사'), 사전 한 줄('연강 10분 마라톤').

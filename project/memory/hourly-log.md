@@ -3,6 +3,15 @@
 매시간 도는 예약 작업이 회차마다 몇 줄 덧붙인다. 같은 일을 반복하지 않도록 먼저 읽을 것.
 측정 도구: `tests/bldgshots.js`(swiftshader 1100×700, 기본 `?gfx=low`, 장면별 renderer.info.render.calls, 삼각형, `Q=bld=0`, `HOUR=21`, `VIEWS=gate,lib,...`, `MOBILE=1`).
 
+## 2026-11-30 17:40 KST, 32회차
+- 한 일:
+  - **38개 전 신분 역할 이야기(📖), 직업 수첩 이야기(📒), 진로 전직(🛤️) 완비 및 퀘스트 중단/대기 병목 전면 수정**(`rpg-story.js`, `job-coop.js`, `jobquests.js`, `jobquests.json`, `rpg-peak.js`, `tests/jobquestscheck.js`, `tests/jobcooptest.js`):
+    1. `rpg-story.js` & `job-coop.js`: 기존 17종 신분 외에 `jobs-ext.js` 확장 신분 20종(`monk`, `pastor`, `rotc`, `butler`, `librarian`, `squirrel`, `creator`, `clicker`, `clubpres`, `gardener`, `catphoto`, `stargazer`, `menuchef`, `tourguide`, `tutor`, `reporter`, `cheer`, `lostfound`, `busker`, `yaksuman`)과 `president`까지 38개 모든 신분에 3단계 캠퍼스 역할 이야기(`STORIES`), 칭호, 전용 장신구 21종(`ITEMS_ADD`), 연계 공명(`STORY_CHAIN`)과 후속 전설(`Legends`) 해금을 완비(초기 부팅 예산 3385K를 지키기 위해 `idle-mods.js`로 읽히는 `job-coop.js`의 `regExtStories()`에서 등록하고 현재 신분 이야기가 미진행 상태면 자동 시작).
+    2. `rpg-story.js`: `grad`/`prof` 이야기에서 신분 전환이나 세이브 로드 시 `window.__rpg.lab` / `window.__rpg.office`가 비어 있으면 목표가 `null`이 되어 막히던 문제를 `G.LABS[0]` / `G.LECTS[0]` 폴백으로 해결하고, `sp.talk` 단계에서 해당 유형 NPC가 모두 건물 안에 있을 때 좌표가 `[P.x, P.z]`로 빠지던 문제를 해당 NPC가 있는 건물 좌표 안내 및 건물 카드 내 `📖` 대화 단추 추가로 해결. 또한 버튼 없는 건물 목표(`!sp.btn`)도 건물 반경 28m 안에서 완료되도록 완화.
+    3. `jobquests.js` & `jobquests.json`: 이야기 카드를 닫은 뒤 걸리던 45초 대기(`cool = Date.now() + 45000`)를 1.5초(`1500ms`)로 단축하고, 목표 장소에서 `<kbd>E</kbd>` 힌트/상호작용, 건물 카드 단추, 수첩 내 즉시 진행 및 시간대 조건(`WIN`) 미충족 시 `⏰ 기다려서 진행`(`waitToWin`) 단추를 추가. `president`(총장)의 직업 수첩 이야기(「총장의 하루 순시」)와 기념품(`👑 총장실 만년필`), 일일/주간 과제를 추가해 38개 전 신분 직업 수첩 완비.
+    4. `rpg-peak.js` & `job-coop.js`: `atTg(tg)`에서 `tg.pred`(`lect`, `food`, `any`) 조건형 건물 목표가 건물 밖 30m 이내에서도 판정되도록 개선하고, `Peak.CAREER` 진로 전직 경로를 기존 6개에서 27개로 확장.
+  - 검증: `tests/jobquestscheck.js`(38신분 158걸음 114할 일) 통과, `tests/jobsext-node.js`(38신분 단계) 통과, `tests/jobcooptest.js` 통과, `tests/skillsfuntest.js` 통과, `tests/servertest.mjs` 113/113 통과, `tests/i18ncheck.js` 새 누락 0, `tools/loadsize.js` 예산 통과(한국어 3369K/3385K), `tests/sweep.js --static` 8/8 통과.
+
 ## 2026-11-30 17:15 KST, 31회차
 - 한 일:
   - **원경 나무 임포스터 셰이더 햇빛 품질 개선, 모바일 미니맵 선명도 보호, 미니맵 `Path2D` 베이킹, 상태 바 강제 리플로우 제거, 메인/보조 프레임 루프 추가 최적화**(`render.js`, `index.html`, `vitals.js`, `brag-show.js`, `asset-lib.js`, `details.js`, `cosmetics.js`, `boss-skills.js`, `cup.js`, `pets.js`, `roe-jump.js`, `robo-duck.js`, `car-lights.js`, `audio.js`, `core-loop.js`, `brag.js`, `brag-rare.js`, `gfx-plus.js`, `crowd.js`):

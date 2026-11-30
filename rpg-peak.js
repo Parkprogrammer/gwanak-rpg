@@ -303,7 +303,7 @@ const advOf=()=>R&&R.started&&!!Z.adv[R.role]&&!!specOf();
 const jobName=()=>{const s=specOf();if(!s)return null;return Z.adv3[R.role]&&JOBX[s.id].n3?JOBX[s.id].n3:advOf()?JOBX[s.id].n2:s.n;};
 const jn=(st,id)=>st===1?specsFor(R.role).find(x=>x.id===id).n:st===2?JOBX[id].n2:JOBX[id].n3;
 const tgOf=st=>T(()=>tgP[st.at](),null);
-function atTg(tg){if(!tg)return false;const P=G.P;if(tg.pred)return !!P.inside&&tg.pred(P.inside);if(!tg.point&&(G.B||[]).includes(tg))return P.inside===tg||(!P.inside&&Math.hypot(P.x-tg.c[0],P.z-tg.c[1])<30);return near(tg,tg.r);}
+function atTg(tg){if(!tg)return false;const P=G.P;if(tg.pred)return (!!P.inside&&tg.pred(P.inside))||(!P.inside&&(G.NAMED||G.B||[]).some(b=>!b.collapsed&&tg.pred(b)&&Math.hypot(P.x-b.c[0],P.z-b.c[1])<30));if(!tg.point&&(G.B||[]).includes(tg))return P.inside===tg||(!P.inside&&Math.hypot(P.x-tg.c[0],P.z-tg.c[1])<30);return near(tg,tg.r);}
 const tgLabel=tg=>tg?(tg.label||tg.name||""):"";
 function jqStart(stage,id){const s=specsFor(R.role).find(x=>x.id===id);if(!s)return false;const q=JOBX[id]["q"+stage];Z.jq[R.role]={stage,id,i:0,base:null};jqBase();
   note(`📜 ${stage}차 전직 시험: ${jn(stage,id)}`,`${q.length}단계. 첫 과제: ${q[0].d}`,"quest");return true;}

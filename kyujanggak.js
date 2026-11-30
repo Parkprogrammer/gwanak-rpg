@@ -362,6 +362,15 @@ function run(G){
     // 밖에서 볼 때 오른쪽 = (nz,-nx). 벽 방향이 반대면 글자 uv 를 뒤집는다
     const rs=(e.dx*e.nz-e.dz*e.nx)>0;const ua=rs?0:1,ub=rs?1:0;
     const lw=4.2,lh=1.0,ly=yC+0.2;quad(Tx,P(-lw/2,D+0.03,ly),P(lw/2,D+0.03,ly),P(lw/2,D+0.03,ly+lh),P(-lw/2,D+0.03,ly+lh),[ua,0.03],[ub,0.03],[ub,0.47],[ua,0.47],[1,1,1],hn);
+    // 전통 화강석 석등 한 쌍(입구 캐노피 좌우, 추가 그리기 호출 0)
+    for(const sgn of [-1,1]){const la=sgn*(cw/2+1.2),lo=D+0.9;const lp=P(la,lo,0),lg=hAt(lp[0],lp[2]);
+      if(freeAt(lp[0],lp[2],0.5)){box2(Wl,P,la-0.42,la+0.42,lo-0.42,lo+0.42,lg-0.2,lg+0.22,K.pave);
+        box2(Wl,P,la-0.18,la+0.18,lo-0.18,lo+0.18,lg+0.22,lg+1.28,K.canopy);
+        box2(Wl,P,la-0.34,la+0.34,lo-0.34,lo+0.34,lg+1.28,lg+1.42,K.pave);
+        box2(Wl,P,la-0.24,la+0.24,lo-0.24,lo+0.24,lg+1.42,lg+1.84,K.soffit);
+        box2(Wl,P,la-0.46,la+0.46,lo-0.46,lo+0.46,lg+1.84,lg+2.0,K.pave);
+        box2(Wl,P,la-0.26,la+0.26,lo-0.26,lo+0.26,lg+2.0,lg+2.14,K.pave);
+        box2(Wl,P,la-0.09,la+0.09,lo-0.09,lo+0.09,lg+2.14,lg+2.3,K.canopy);}}
     // 앞 판석 마당(땅 위 얇은 판)
     {
       for(let k=0;k<4;k++){const o0=0.1+k*2.4,o1=o0+2.4;const pts=[P(-cw/2-1,o0,0),P(cw/2+1,o0,0),P(cw/2+1,o1,0),P(-cw/2-1,o1,0)];if(pts.some(q=>nearRoad(q[0],q[2],0)))break;

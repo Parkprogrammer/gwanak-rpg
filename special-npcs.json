@@ -1054,6 +1054,10 @@
     "keys": {
      "n": "열쇠왕 선생은 제 오랜 이웃입니다. 그분이 문을 열고 제가 자리를 찾았지요. 아침 6시의 동맹이었습니다.",
      "en": "The Key King is an old neighbor. He opened the doors, I found the seats. The 6 AM alliance."
+    },
+    "lost": {
+     "n": "분실물 선생께 매일 저녁 물건을 전합니다. 어제는 반쯤 남은 아이스 아메리카노. 그분이 그걸 보고 삼십 분 사색하셨지요.",
+     "en": "Every evening I bring the Philosopher what's left behind. Yesterday: half an iced americano. He contemplated it for thirty minutes."
     }
    }
   },
@@ -1332,6 +1336,10 @@
     "keys": {
      "n": "열쇠왕 아저씨한테 아직 동아리방 열쇠 있어. 그 동아리가 뭐였는지는 둘 다 기억 못 해.",
      "en": "The Key King and I both have keys to a club room. Neither of us remembers what the club was."
+    },
+    "lost": {
+     "n": "분실물 철학자? 내 2003년 우산이 아직 거기 있어. 찾으러 가면 철학 강의를 들어야 해서 안 가.",
+     "en": "The philosopher? My 2003 umbrella is still there. If I go claim it, I have to sit through a lecture. So I don't."
     }
    }
   },
@@ -2497,6 +2505,445 @@
     "shuttle": {
      "n": "셔틀 할머니는 셔틀 문 열리는 시간을 초 단위로 알아. 나는 문 여는 법을 알고. 우리 둘이 있으면 못 들어갈 데가 없어.",
      "en": "Shuttle Granny knows when the bus doors open, to the second. I know how to open doors. Together, there's nowhere we can't get in."
+    },
+    "lost": {
+     "n": "분실물 철학자 그 친구, 열쇠 잃어버린 사람들 위로를 잘해. 나는 문을 열고, 그 친구는 마음을 열지. 짤랑. (멋있지?)",
+     "en": "That philosopher is great at consoling people who lose keys. I open doors, he opens hearts. Jingle. (Cool, right?)"
+    }
+   }
+  },
+  {
+   "id": "lost",
+   "name": {
+    "n": "분실물 철학자",
+    "en": "The Lost-and-Found Philosopher"
+   },
+   "tag": {
+    "n": "잃어버린 것은 어디로 가는가",
+    "en": "Where do lost things go?"
+   },
+   "hintE": {
+    "n": "분실물에 대한 사색",
+    "en": "Contemplate lost things"
+   },
+   "emoji": "☂️",
+   "anim": "spin",
+   "look": {
+    "kind": "grad",
+    "top": "#3a3a40",
+    "bot": "#2a2d36",
+    "extra": [
+     "messy",
+     "glasses",
+     "beard",
+     "trench",
+     "folder"
+    ]
+   },
+   "haunts": [
+    {
+     "at": "b:63",
+     "h": [
+      14,
+      18
+     ],
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "off": [
+      -8,
+      6
+     ]
+    },
+    {
+     "at": "b:62",
+     "h": [
+      10,
+      18
+     ],
+     "wx": "rain"
+    }
+   ],
+   "hint": {
+    "n": "평일 오후 학생회관 옆에서 검은 우산 더미를 바라보며 사색하는 사람이 있다던데. 비 오는 날엔 중앙도서관 우산꽂이 앞.",
+    "en": "Weekday afternoons beside the Student Center, someone contemplates a pile of black umbrellas. On rainy days, at the Central Library umbrella stand."
+   },
+   "intro": {
+    "n": "잃어버린 것은 사라지는가, 아니면 다른 곳에 존재할 뿐인가. …아, 안녕하세요. 혹시 이 검은 우산 당신 겁니까? 다들 그렇다고 하더군요. 그리고 다들 틀렸습니다.",
+    "en": "Do lost things vanish, or do they merely exist elsewhere? ...Ah, hello. Is this black umbrella yours? Everyone says so. Everyone is wrong."
+   },
+   "calls": [
+    {
+     "n": "검은 우산은 모두의 것이자 누구의 것도 아니다",
+     "en": "A black umbrella belongs to everyone and no one"
+    },
+    {
+     "n": "에어팟 한 쪽은 나머지 한 쪽을 그리워한다",
+     "en": "One AirPod forever longs for the other"
+    },
+    {
+     "n": "텀블러에도 이름을 적으십시오. 존재의 증명입니다",
+     "en": "Write your name on your tumbler. It's proof of existence"
+    },
+    {
+     "n": "나는 잃는다, 고로 존재한다",
+     "en": "I lose, therefore I am"
+    }
+   ],
+   "greet": [
+    [
+     {
+      "n": "분실물 센터 선반을 보십시오. 검은 우산 서른 개, 이어폰 한 쪽 열두 개, 학생증 셋. 이것이 인간입니다.",
+      "en": "Behold the lost-and-found shelves. Thirty black umbrellas. Twelve single earbuds. Three student IDs. This is humanity."
+     },
+     {
+      "n": "저는 철학과는 아닙니다. 분실물과입니다. 그런 과는 없습니다. 그래서 제가 만들었습니다.",
+      "en": "I'm not a philosophy major. I'm a Lost Property major. No such major exists. So I founded it."
+     }
+    ],
+    [
+     {
+      "n": "또 오셨군요. 오늘 선반에 새 친구가 왔습니다. 왼쪽 장갑. 오른쪽 장갑은 어딘가에서 혼자 울고 있겠지요.",
+      "en": "Welcome back. A new arrival today: a left glove. Somewhere, a right glove weeps alone."
+     },
+     {
+      "n": "어제 한 학생이 '제 의욕 못 보셨어요?' 하고 물었습니다. 선반을 다 뒤졌습니다. 없었습니다. 시험 끝나면 돌아온다고 했습니다.",
+      "en": "Yesterday a student asked, 'Have you seen my motivation?' I searched every shelf. Nothing. I told them it comes back after finals."
+     }
+    ],
+    [
+     {
+      "n": "친구여, 질문 하나. 우산을 잃어버린 건 우리인가, 아니면 우산이 우리를 떠난 것인가.",
+      "en": "Friend, a question. Did we lose the umbrella, or did the umbrella leave us?"
+     },
+     {
+      "n": "선반 맨 위에 1998년부터 있던 도시락통이 있습니다. 아무도 열어 보지 않았습니다. 그것이 철학입니다.",
+      "en": "On the top shelf sits a lunchbox from 1998. No one has opened it. That is philosophy."
+     }
+    ],
+    [
+     {
+      "n": "당신에게만 고백합니다. 제가 처음 여기 온 건 제 우산을 찾으러였습니다. 십 년 전에요. 아직 못 찾았습니다. 그래서 남았습니다.",
+      "en": "A confession, just for you. I first came here looking for my own umbrella. Ten years ago. Still haven't found it. So I stayed."
+     },
+     {
+      "n": "당신은 잃어버린 것이 아닙니다. 아직 찾지 않았을 뿐. 이건 우산 얘기이기도 하고, 인생 얘기이기도 합니다. 주로 우산.",
+      "en": "You haven't lost it. You just haven't found it yet. This is about umbrellas, and about life. Mostly umbrellas."
+     }
+    ]
+   ],
+   "react": {
+    "rain": [
+     {
+      "n": "비가 옵니다. 지금 이 순간, 캠퍼스 어딘가에서 검은 우산 하나가 주인을 바꾸고 있습니다. 운명의 수레바퀴입니다.",
+      "en": "It's raining. At this very moment, somewhere on campus, a black umbrella is changing owners. The wheel of fate turns."
+     }
+    ],
+    "exam": [
+     {
+      "n": "시험 기간엔 필통 분실이 세 배가 됩니다. 사람들이 정신을 잃으니 물건도 따라갑니다.",
+      "en": "Lost pencil cases triple during exams. People lose their minds, and their belongings follow."
+     }
+    ],
+    "night": [
+     {
+      "n": "밤의 분실물은 아침에 발견됩니다. 그래서 아침이 더 정직합니다.",
+      "en": "Things lost at night are found in the morning. That is why mornings are more honest."
+     }
+    ],
+    "role:lostfound": [
+     {
+      "n": "분실물 센터 지킴이시군요! 동료여! 검은 우산은 오늘 몇 개입니까? 서른? 역시. 우주는 서른을 좋아합니다.",
+      "en": "A Lost-and-Found Keeper! Colleague! How many black umbrellas today? Thirty? Of course. The universe likes thirty."
+     }
+    ],
+    "role:librarian": [
+     {
+      "n": "사서 선생님, 반납 안 된 책들도 분실물일까요? 그들은 길을 잃은 걸까요, 새집을 찾은 걸까요.",
+      "en": "Librarian, are unreturned books lost property? Are they lost, or have they found a new home?"
+     }
+    ]
+   },
+   "gift": {
+    "label": {
+     "n": "이름 스티커 한 장 사 드리기",
+     "en": "Buy him a sheet of name stickers"
+    },
+    "cost": 1000,
+    "thanks": [
+     {
+      "n": "이름 스티커! 존재를 붙이는 종이입니다. 제 우산에 붙이겠습니다. 우산을 찾으면요.",
+      "en": "Name stickers! Paper that makes existence stick. I'll put one on my umbrella. Once I find it."
+     },
+     {
+      "n": "고맙습니다. 이걸로 세상의 분실물이 하나 줄어들 겁니다. 아마 제 것부터.",
+      "en": "Thank you. With this, the world will lose one less thing. Probably starting with mine."
+     }
+    ]
+   },
+   "quest": {
+    "kind": "pick",
+    "emoji": "☂️",
+    "per": 3,
+    "pass": 2,
+    "minLv": 1,
+    "offer": {
+     "n": "500개 우산의 수수께끼 풀기",
+     "en": "Solve the riddle of the 500 umbrellas"
+    },
+    "again": {
+     "n": "오늘의 분실물 문답",
+     "en": "Today's lost-property dialogue"
+    },
+    "locked": {
+     "n": "수수께끼는 두 번째 만남부터입니다. 처음 만난 사람에게 내는 수수께끼는 그냥 무례니까요.",
+     "en": "Riddles start from our second meeting. Riddling a stranger is just rude."
+    },
+    "fail": {
+     "n": "괜찮습니다. 답을 잃어버린 것뿐입니다. 선반에 잘 보관해 두겠습니다. 언제든 찾으러 오십시오.",
+     "en": "That's alright. You've merely lost the answer. I'll keep it safe on the shelf. Come claim it any time."
+    },
+    "rounds": [
+     {
+      "q": {
+       "n": "학기 초 분실물 센터에 검은 우산이 500개 있었다. 학기 말에도 500개다. 그 사이 주인이 찾아간 우산은 300개. 어떻게 된 일일까?",
+       "en": "At the start of term, the lost-and-found had 500 black umbrellas. At the end of term: still 500. Owners claimed 300 in between. How?"
+      },
+      "opts": [
+       {
+        "t": {
+         "n": "그동안 300개를 또 잃어버렸다",
+         "en": "People lost 300 more in the meantime"
+        },
+        "ok": true,
+        "say": {
+         "n": "그렇습니다. 우산은 돌아오고, 또 떠납니다. 강물처럼. 이것이 '우산의 긴 여행'입니다.",
+         "en": "Precisely. Umbrellas return, and leave again. Like a river. This is 'The Long Journey of the Umbrella.'"
+        }
+       },
+       {
+        "t": {
+         "n": "우산이 번식한다",
+         "en": "Umbrellas reproduce"
+        },
+        "say": {
+         "n": "아름다운 가설이지만 검증되지 않았습니다. 저도 밤에 몰래 세어 봤습니다.",
+         "en": "A beautiful hypothesis, but unverified. I've secretly counted at night."
+        }
+       },
+       {
+        "t": {
+         "n": "철학자가 세다가 잠들었다",
+         "en": "The philosopher fell asleep counting"
+        },
+        "say": {
+         "n": "…그런 날도 있었습니다. 하지만 이번은 아닙니다.",
+         "en": "...There have been such days. But not this time."
+        }
+       }
+      ]
+     },
+     {
+      "q": {
+       "n": "똑같은 검은 우산 둘. 하나는 내 것이다. 어떻게 알까?",
+       "en": "Two identical black umbrellas. One is yours. How do you tell?"
+      },
+      "opts": [
+       {
+        "t": {
+         "n": "손잡이에 이름을 적어 둔 쪽",
+         "en": "The one with your name on the handle"
+        },
+        "ok": true,
+        "say": {
+         "n": "정답. 이름은 우산의 영혼입니다. 영혼 없는 우산은 떠돕니다.",
+         "en": "Correct. A name is an umbrella's soul. Soulless umbrellas wander."
+        }
+       },
+       {
+        "t": {
+         "n": "더 좋아 보이는 쪽",
+         "en": "Whichever looks nicer"
+        },
+        "say": {
+         "n": "그렇게 우산은 주인을 바꿉니다. 지금 이 순간에도.",
+         "en": "And thus umbrellas change hands. Even now."
+        }
+       },
+       {
+        "t": {
+         "n": "우산에게 물어본다",
+         "en": "Ask the umbrellas"
+        },
+        "say": {
+         "n": "물어봤습니다. 둘 다 당신 거라고 하더군요. 우산은 거짓말을 잘합니다.",
+         "en": "I tried. They both said they were yours. Umbrellas are terrible liars. Well, great liars."
+        }
+       }
+      ]
+     },
+     {
+      "q": {
+       "n": "에어팟 한 쪽이 들어왔다. 주인이 찾으러 올 확률이 가장 높은 때는?",
+       "en": "A single AirPod is turned in. When is its owner most likely to come for it?"
+      },
+      "opts": [
+       {
+        "t": {
+         "n": "나머지 한 쪽마저 잃어버렸을 때",
+         "en": "When they lose the other one too"
+        },
+        "ok": true,
+        "say": {
+         "n": "그렇습니다. 사람은 한 쪽으로는 버티다가 둘 다 잃어야 비로소 찾으러 옵니다. 슬프고 아름답지요.",
+         "en": "Yes. People get by with one, and only come looking once both are gone. Sad. Beautiful."
+        }
+       },
+       {
+        "t": {
+         "n": "바로 다음 날",
+         "en": "The very next day"
+        },
+        "say": {
+         "n": "그런 사람도 있습니다. 전설 속에.",
+         "en": "Such people exist. In legends."
+        }
+       },
+       {
+        "t": {
+         "n": "절대 안 온다",
+         "en": "Never"
+        },
+        "say": {
+         "n": "비관적이군요. 철학자 자질이 있습니다. 하지만 오답입니다.",
+         "en": "Pessimistic. You have the makings of a philosopher. But wrong."
+        }
+       }
+      ]
+     },
+     {
+      "q": {
+       "n": "중앙도서관 우산꽂이에 우산 10개. 비가 그치고 사람들이 나간 뒤 남은 우산은 11개. 무슨 일일까?",
+       "en": "Ten umbrellas in the library stand. The rain stops, everyone leaves, and now there are eleven. What happened?"
+      },
+      "opts": [
+       {
+        "t": {
+         "n": "누군가 비가 그친 걸 보고 우산을 두고 갔다",
+         "en": "Someone saw the rain had stopped and forgot theirs"
+        },
+        "ok": true,
+        "say": {
+         "n": "그렇습니다. 맑은 하늘은 우산의 가장 큰 적입니다. 이것이 '우산꽂이의 미스터리'의 진실입니다.",
+         "en": "Yes. A clear sky is an umbrella's greatest enemy. This is the truth behind 'The Umbrella Stand Mystery.'"
+        }
+       },
+       {
+        "t": {
+         "n": "우산이 혼자 걸어 들어왔다",
+         "en": "An umbrella walked in by itself"
+        },
+        "say": {
+         "n": "그런 소문이 있긴 합니다. 저는 믿지 않습니다. 반쯤만.",
+         "en": "There are rumors. I don't believe them. Only halfway."
+        }
+       },
+       {
+        "t": {
+         "n": "철학자가 몰래 하나 꽂았다",
+         "en": "The philosopher sneaked one in"
+        },
+        "say": {
+         "n": "…제 실험이 들켰군요. 하지만 그날은 아닙니다. 그날은 12개였습니다.",
+         "en": "...You've discovered my experiment. But not that day. That day it was twelve."
+        }
+       }
+      ]
+     }
+    ],
+    "end": {
+     "n": "훌륭합니다. 이제 진실을 말하겠습니다. 500개 우산 중 하나는 제 것입니다. 십 년 전 잃어버린 그 우산. 어제 찾았습니다. 그런데 돌려받지 않기로 했습니다. 찾은 순간 저는 분실물 철학자가 아니게 되니까요. 대신 이걸 드리겠습니다. '분실물 아님' 우산. 이것만은 잃어버리지 마십시오. 잃어버리면 저한테 오게 됩니다.",
+     "en": "Splendid. Now, the truth. One of the 500 umbrellas is mine. The one I lost ten years ago. I found it yesterday. And I've decided not to take it back. The moment I do, I stop being the Lost-and-Found Philosopher. Instead, take this: the 'Not Lost Property' umbrella. Please don't lose it. If you do, it'll come to me."
+    },
+    "endAgain": {
+     "n": "좋습니다. 오늘도 진리 하나를 찾아 주셨군요. 선반에 올려 두겠습니다. 주인 없는 진리 칸에.",
+     "en": "Good. You've found another truth today. I'll put it on the shelf. In the unclaimed truths section."
+    },
+    "reward": {
+     "xp": 130,
+     "pay": 500,
+     "title": {
+      "n": "500개 우산의 해답",
+      "en": "Answer to the 500 Umbrellas"
+     },
+     "cos": "pdumbrella",
+     "keep": {
+      "n": {
+       "n": "주인 없는 진리 보관증",
+       "en": "Claim Ticket for an Unclaimed Truth"
+      },
+      "d": {
+       "n": "분실물 철학자가 써 준 보관증. 보관 물품: 진리 1개. 찾아갈 때 본인 확인 필요.",
+       "en": "A claim ticket from the Philosopher. Item held: 1 truth. Photo ID required at pickup."
+      }
+     }
+    },
+    "daily": {
+     "xp": 30
+    }
+   },
+   "extras": [
+    {
+     "kind": "lines",
+     "emoji": "🧳",
+     "label": {
+      "n": "제 잃어버린 거 혹시 있어요?",
+      "en": "Did anyone turn in something of mine?"
+     },
+     "lines": [
+      {
+       "n": "있습니다. 당신이 3월에 잃어버린 '이번 학기는 진짜 열심히 한다'는 다짐. 조금 구겨졌습니다.",
+       "en": "Yes. Your 'this semester I'll really try' resolution, lost in March. Slightly crumpled."
+      },
+      {
+       "n": "당신 이름이 적힌 건 없습니다. 이름을 안 적으셨으니까요. 이것이 교훈입니다.",
+       "en": "Nothing with your name on it. Because you never write your name. That is the lesson."
+      },
+      {
+       "n": "어제 들어온 왼쪽 양말이 당신을 닮았습니다. 표정이요.",
+       "en": "A left sock came in yesterday. It looks like you. Something about the expression."
+      },
+      {
+       "n": "당신의 첫 번째 학생증 사진 속 자신감. 찾으러 오는 사람은 아무도 없습니다.",
+       "en": "The confidence in your first student ID photo. Nobody ever comes back for that."
+      },
+      {
+       "n": "검은 우산이 있습니다. 당신 것은 아닙니다. 하지만 오늘 비가 오니 빌려 드리지요. 내일 다시 여기로 올 겁니다. 우산은 언제나 돌아옵니다.",
+       "en": "There's a black umbrella. Not yours. But it's raining, so borrow it. It'll be back here tomorrow. Umbrellas always come back."
+      }
+     ]
+    }
+   ],
+   "about": {
+    "fossil": {
+     "n": "화석 선배의 분실물은 우산 하나입니다. 2003년 것이지요. 저는 그걸 선반 가장 좋은 자리에 두었습니다. 역사니까요.",
+     "en": "Fossil has one item here: an umbrella from 2003. I keep it on the best shelf. It's history."
+    },
+    "keys": {
+     "n": "열쇠왕 선생은 분실물 센터의 숙적입니다. 그분이 문을 열어 주면 아무도 물건을 잃어버리지 않으니까요. 존경합니다.",
+     "en": "The Key King is the lost-and-found's nemesis. When he unlocks doors, nobody loses anything. I respect him."
+    },
+    "seat": {
+     "n": "도서관 아저씨가 매일 저녁 자리에 남은 물건을 가져옵니다. 가장 많은 건 텀블러, 그다음은 한숨입니다.",
+     "en": "The library man brings me what's left on seats every evening. Mostly tumblers. Then sighs."
+    },
+    "duck": {
+     "n": "오리 통역사에 따르면 연못에도 분실물이 많답니다. 대부분 동전과 소원이지요. 오리들은 둘 다 안 돌려줍니다.",
+     "en": "The duck interpreter says the pond has lost property too. Mostly coins and wishes. The ducks return neither."
     }
    }
   }

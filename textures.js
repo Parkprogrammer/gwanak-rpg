@@ -52,13 +52,13 @@ async function ground(G){
  float mx=max(s.r,max(s.g,s.b)),mn=min(s.r,min(s.g,s.b)),sat=mx-mn,lum=dot(s,vec3(0.299,0.587,0.114));
  vec3 A=texture2D(dAsph,vWXZ/9.0).rgb,P=texture2D(dPave,vWXZ/2.6).rgb,Gr=texture2D(dGrass,vWXZ/5.0).rgb,F=texture2D(dForest,vWXZ/7.0).rgb;
  vec3 GrF=texture2D(dGrass,vWXZ/1.85+vec2(0.19,0.43)).rgb;
- float road=(1.0-smoothstep(0.05,0.15,distance(s,vec3(0.847,0.827,0.776))));
+ float walk=(1.0-smoothstep(0.035,0.095,distance(s,vec3(0.933,0.898,0.8))))*smoothstep(0.085,0.118,s.r-s.b);
+ float road=(1.0-smoothstep(0.035,0.095,distance(s,vec3(0.847,0.827,0.776))))*(1.0-walk)*(1.0-smoothstep(0.075,0.095,sat))*(1.0-smoothstep(-0.005,0.012,s.g-s.r));
  road=max(road,1.0-smoothstep(0.04,0.12,distance(s,vec3(0.545,0.553,0.525)))); // 도로 테두리 회색도 아스팔트
- // 도로-잔디 경계의 보간 회베이지 띠가 밤에 밝게 뜨지 않게 아스팔트 쪽으로 부드럽게 흡수
- float fringe=(1.0-smoothstep(0.05,0.12,sat))*smoothstep(0.45,0.62,lum)*(1.0-smoothstep(0.84,0.92,lum));
- road=max(road,fringe*0.85);
- float walk=(1.0-smoothstep(0.03,0.07,distance(s,vec3(0.933,0.898,0.8))))*(1.0-road); // 도로색을 보도로 잘못 읽어 노란 얼룩이 생기던 것 막음
  float green=smoothstep(0.02,0.08,s.g-max(s.r,s.b)*0.92);
+ // 도로-잔디 경계의 무채색 회색 보간 띠만 부드럽게 아스팔트로 흡수(보도-잔디 경계는 건드리지 않음)
+ float fringe=(1.0-smoothstep(0.03,0.070,sat))*smoothstep(0.45,0.62,lum)*(1.0-smoothstep(0.82,0.90,lum))*(1.0-walk)*(1.0-green);
+ road=max(road,fringe*0.55);
  float dark=1.0-smoothstep(0.38,0.55,lum);
  vec3 c=lin;
  vec3 gd=mix(mix(Gr,GrF,0.34),F,dark);float gl=dot(gd,vec3(0.333))+1e-3;

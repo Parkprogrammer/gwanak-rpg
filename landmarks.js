@@ -326,7 +326,7 @@ const CJ=[[-99.0,160.7],[-29.1,93.2],[21.1,144.4],[-48.9,211.9],[-68.4,192.0]];
   // 둘레 산책로 띠(화강석) — 잔디 바로 바깥 1.6m
   {const out=[];const cc=centroid(CJ);for(const p of CJ){const dx=p[0]-cc[0],dz=p[1]-cc[1],l=Math.hypot(dx,dz);out.push([p[0]+dx/l*2.3,p[1]+dz/l*2.3]);}
     const band=[];for(let i=0;i<CJ.length;i++){const a=CJ[i],b=CJ[(i+1)%CJ.length],a2=out[i],b2=out[(i+1)%CJ.length];band.push([a,b,b2,a2]);}
-    for(const q of band)overlay(st,q,"granite",{lift:0.05,maxE:3,uv:(x,z)=>[x/6,z/6]});curb(st,out,0.12,0.2,C.graniteD);}
+    for(const q of band)overlay(st,q,"granite",{lift:0.08,maxE:2.5,uv:(x,z)=>[x/6,z/6]});curb(st,out,0.12,0.2,C.graniteD);}
   // 둘레 느티나무, 모서리 소나무, 가로등, 벤치(안쪽을 봄)
   const R=ring(CJ,11,3.2);R.forEach((p,i)=>{if(i%2===0)tree(st,"zel",p.x,p.z,1.05,true);});
   for(const p of CJ){const cc=centroid(CJ);const dx=cc[0]-p[0],dz=cc[1]-p[1],l=Math.hypot(dx,dz);tree(st,"pine",p[0]+dx/l*5,p[1]+dz/l*5,0.9,true);lamp(st,p[0]-dx/l*1.2,p[1]-dz/l*1.2);}
@@ -354,7 +354,7 @@ const CJ=[[-99.0,160.7],[-29.1,93.2],[21.1,144.4],[-48.9,211.9],[-68.4,192.0]];
 
 /* ═════════ 2) 아크로폴리스 + 3) 중앙도서관 앞 계단 ═════════ */
 const ACRO=[[1,262],[63,202],[104,247],[64,288],[39,311],[6,321],[-15,278]];
-{const st=L("acro",60);overlay(st,ACRO,"granite",{lift:0.05,maxE:3.5,uv:(x,z)=>[x/6,z/6]});
+{const st=L("acro",60);overlay(st,ACRO,"granite",{lift:0.11,maxE:2.5,uv:(x,z)=>[x/6,z/6]});
   // 대자보 벽: 학생회관 쪽 낮은 벽에 색색 종이
   {const ax=-6,az=283,ang=Math.atan2(21,45)+Math.PI/2;const ps=[box("#d9d2c4",0,0.9,0,7.5,1.8,0.25),box("#8c8578",0,1.84,0,7.7,0.1,0.35)];
     const cols=["#fff8dc","#ffffff","#ffe4b5","#f5f5f5","#fff0f5","#e0ffe0","#ffffe0"];for(let i=0;i<9;i++){const w=0.55+rnd()*0.35,h=0.7+rnd()*0.35;ps.push(box(cols[i%7],-3.3+i*0.8,0.95+(rnd()-.5)*0.3,0.14,w,h,0.01));ps.push(box(i%3?"#1a1a1a":"#c0392b",-3.3+i*0.8,1.18+(rnd()-.5)*0.2,0.15,w*0.7,0.06,0.005));}

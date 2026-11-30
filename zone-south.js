@@ -854,7 +854,7 @@ function facilityFace(F,a,c,n,lo,hi,tile,bays=1){
 // 906: the north road sees a tall open balcony stack, a lower brick shoulder and
 // a glazed top loggia. The alternating balcony end and number face the west road.
 function graduateHall906(F,Tm,P,unused,S){
-  const north=edgeFacing(P,[0,-1]),south=edgeFacing(P,[0,1]);
+  const north=edgeFacing(P,[0,-1]),courtWing=edgeFacing(P,[-1,0]);
   const westIndex=(north.i+P.length-1)%P.length,wa=P[westIndex],wc=north.a;
   const west={a:wa,c:wc,i:westIndex,L:Math.hypot(wc[0]-wa[0],wc[1]-wa[1]),n:outN(wa,wc,P)};
   const fh=S.fh,nf=S.fl,base=gh(...north.a)+.15,roof=base+nf*fh;
@@ -880,28 +880,84 @@ function graduateHall906(F,Tm,P,unused,S){
     railing(e,u-span*.49,u+span*.49,.95,y);
     for(const side of [-1,1])boxT(Tm,at(u+side*(span/2-.07),.44),y,.13,.94,1.04,ry,TR.W);
   };
-  const minH=Math.min(...P.map(q=>gh(...q)));
+  // The long west-facing wing meets the short room wing at the re-entrant
+  // corner. Use the shared footprint vertex as the origin on both elevations.
+  const elbow=courtWing.c,leftIndex=(courtWing.i+1)%P.length,leftEnd=P[(leftIndex+1)%P.length];
+  const left={a:elbow,c:leftEnd,n:outN(elbow,leftEnd,P),L:Math.hypot(leftEnd[0]-elbow[0],leftEnd[1]-elbow[1])};
+  const right={a:elbow,c:courtWing.a,n:courtWing.n,L:courtWing.L};
+  const minH=Math.min(...P.map(q=>gh(...q))),lowest=base+(Math.floor((minH-base)/fh)-1)*fh;
   const count=walls(F,P,base,Math.floor((minH-base)/fh)-1,nf,fh,(e,k,nb,f)=>{
-    if(e.i===north.i)return -1;
+    if(e.i===north.i||e.i===leftIndex||e.i===courtWing.i)return -1;
     if(f<0)return TL.STNb;
-    if(e.n[1]>.88&&e.L>17&&Math.abs(e.a[1]+55)<4&&f>=0&&k<2){
-      if(k===0){
-        const span=e.L*2/nb,{at,ry}=frame(e),y=base+f*fh;
-        facilityFace(F,at(0,-1.35),at(span,-1.35),e.n,y,y+fh,TL.STO,2);
-        boxT(Tm,at(span*.5,-.59),y-.17,span,.20,1.56,ry,TR.W);
-        for(const u of [.10,span-.10])boxT(Tm,at(u,-.57),y,.18,fh,1.57,ry,TR.BE);
-        if(f)railing(e,.12,span-.12,.15,y);
-      }
-      return -1;
-    }
-    if(e.i===west.i||e.i===south.i){
-      const balconyBay=Math.floor(nb*(e.i===west.i?.68:.32));
+    if(e.i===west.i){
+      const balconyBay=Math.floor(nb*.68);
       if(f>=1&&k===balconyBay)flankBalcony(e,f,e.L*(k+.5)/nb);
       return k===balconyBay?TL.STO:TL.BTL_BLANK;
     }
     return TL.BTL;
   });
-  const lowest=base+(Math.floor((minH-base)/fh)-1)*fh;
+
+  const yardFrame=frame(right);
+  const yardBase=gh(...yardFrame.at(3,1.6))+.06,storey=(roof-yardBase)/nf;
+  const galleryWidth=right.L/Math.round(right.L/BAYM)*2,galleryDepth=1.85;
+  const leftPanelByFloor=[0,2,-1,0,1,-1,2];
+  const roomRows=(e,start,number)=>{
+    const {at,ry}=frame(e),bay=(e.L-start)/number;
+    // Ground-floor rooms and the courtyard entry recede behind a pale beam and piers.
+    const back=1.15;
+    facilityFace(F,at(start,-back),at(e.L,-back),e.n,lowest,yardBase,TL.STNb,number);
+    for(let k=0;k<number;k++){
+      const a=start+k*bay,c=a+bay;
+      facilityFace(F,at(a,-back),at(c,-back),e.n,yardBase,yardBase+storey,
+        e===left&&k===0?TL.STO:TL.WTE);
+      if(k%2===0)boxT(Tm,at(a+.13,.01),lowest,.30,yardBase+storey-lowest,.39,ry,TR.W);
+    }
+    const span=e.L-start;
+    boxT(Tm,at((start+e.L)/2,-back/2),yardBase+storey-.21,span,.25,back+.13,ry,TR.W);
+    for(const u of [start,e.L])boxT(Tm,at(u,-back/2),lowest,.15,yardBase+storey-lowest,back+.03,ry,TR.BE);
+    for(let f=1;f<nf;f++){
+      const y=yardBase+f*storey;
+      for(let k=0;k<number;k++){
+        const u=start+k*bay;
+        const stairGlass=e===right&&k===2&&f>=nf-3;
+        if(stairGlass){
+          facilityFace(F,at(u,-.12),at(u+bay,-.12),e.n,y,y+storey,GLASS_START);
+          for(let j=0;j<=3;j++)boxT(Tm,at(u+bay*j/3,-.018),y,.057,storey,.11,ry,TR.LG);
+          for(const h of [0,.52])boxT(Tm,at(u+bay/2,-.027),y+h*storey,bay,.058,.12,ry,TR.LG);
+        }else{
+          facilityFace(F,at(u),at(u+bay),e.n,y,y+storey,TL.BTL);
+        }
+        // Selected pairs of room lights share a timber infill at sill height.
+        if(k+1<number&&((e===left&&k===leftPanelByFloor[f-1])||
+           (e===right&&k%5===0&&(f%3===1||f===nf-1)))){
+          boxT(Tm,at(u+bay,.022),y+storey*1.02/FLM,bay*1.92/BAYM,storey*1.86/FLM,.045,ry,TR.DK);
+        }
+      }
+    }
+    for(const u of e===left?[start+.07,e.L-bay]:[start+.07,start+3*bay])
+      boxT(Tm,at(u,.078),yardBase+storey,.09,roof-yardBase-storey,.10,ry,TR.BR);
+  };
+  roomRows(left,0,5);
+  roomRows(right,galleryWidth,Math.round((right.L-galleryWidth)/BAYM));
+
+  // Open galleries belong to the first two bays of the long wing, around the
+  // corner from the five columns of room windows on the short wing.
+  const galleryPoint=yardFrame.at,galleryYaw=yardFrame.ry;
+  facilityFace(F,galleryPoint(0,-galleryDepth),galleryPoint(galleryWidth,-galleryDepth),right.n,lowest,yardBase,TL.STNb,2);
+  for(let f=0;f<nf;f++){
+    const y=yardBase+f*storey;
+    facilityFace(F,galleryPoint(0,-galleryDepth),galleryPoint(galleryWidth,-galleryDepth),right.n,y,y+storey,f?TL.GTE:TL.STO,2);
+    boxT(Tm,galleryPoint(galleryWidth/2,-galleryDepth/2+.04),y-.30,galleryWidth,.37,galleryDepth+.20,galleryYaw,TR.W,1.45);
+    if(f===0)continue;
+    for(const h of [.49,.96])boxT(Tm,galleryPoint(galleryWidth/2,-.05),y+h,galleryWidth,.049,.048,galleryYaw,TR.DG);
+    const posts=Math.ceil(galleryWidth/.86);
+    for(let j=0;j<=posts;j++)boxT(Tm,galleryPoint(galleryWidth*j/posts,-.05),y+.06,.033,.90,.04,galleryYaw,TR.DG);
+  }
+  // The side reveals and the roof soffit enclose the recess right down to grade.
+  for(const u of [0,galleryWidth])
+    boxT(Tm,galleryPoint(u,-galleryDepth/2),lowest,.15,roof-lowest,galleryDepth+.04,galleryYaw,TR.BE);
+  boxT(Tm,galleryPoint(galleryWidth/2,-galleryDepth/2),roof-.35,galleryWidth,.38,galleryDepth+.12,galleryYaw,TR.BE);
+
   facilityFace(F,at(0),at(width),north.n,lowest,base,TL.STNb,9);
   for(let f=0;f<nf;f++){
     const y=base+f*fh,inset=f>=nf-2;

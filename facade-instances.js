@@ -92,6 +92,8 @@
     function finish(b,scene) {
       const groups=byBuilding.get(b);if(!groups)return;
       const group=new T.Group();group.name='facade-profiles-'+(b.dong||b.name);
+      // These profiles sit inside wall openings even when they are at pavement level.
+      group.userData.__pfDone=1;
       const matrix=new T.Matrix4(),record={b,group,count:0,batches:0};
       for(const {mirror,layout,cells} of groups.values()){
         if(!cells.length)continue;

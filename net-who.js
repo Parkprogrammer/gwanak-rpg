@@ -43,7 +43,10 @@ let follow = null, selfStop = false;
 try { const p = JSON.parse(localStorage.getItem(LSP) || "null"); if (p && p.at > Date.now() - 15 * 60e3 && Array.isArray(p.m)) party = { m: p.m.slice(0, 4), names: p.names || {}, me: p.me }; } catch (e) {}
 const saveParty = () => { try { if (party) localStorage.setItem(LSP, JSON.stringify({ ...party, at: Date.now() })); else localStorage.removeItem(LSP); } catch (e) {} };
 
-const ROLE_I = { student: "🎓", grad: "🔬", prof: "👩‍🏫", staff: "🗂️", hiker: "🥾", driver: "🚌", cat: "🐱", cook: "🍳", rider: "🛵", guard: "🛡️", duck: "🦆", president: "👑", exchange: "🌏", gosi: "📚", alum: "🏛️", visitor: "📸", resident: "🐕", pungsu: "🧭" };
+const ROLE_I = {
+  student: "🎓", grad: "🔬", prof: "👩‍🏫", staff: "🗂️", hiker: "🥾", driver: "🚌", cat: "🐱", cook: "🍳", rider: "🛵", guard: "🛡️", duck: "🦆", president: "👑", exchange: "🌏", gosi: "📚", alum: "🏛️", visitor: "📸", resident: "🐕", pungsu: "🧭",
+  monk: "📿", pastor: "🕊️", rotc: "🎖️", butler: "🥫", librarian: "🔖", squirrel: "🐿️", creator: "🎥", clicker: "⌨️", clubpres: "📣", gardener: "🌷", catphoto: "📷", stargazer: "🔭", menuchef: "👨‍🍳", tourguide: "🚩", tutor: "✏️", reporter: "📰", cheer: "📯", lostfound: "🧳", busker: "🎸", yaksuman: "🫖"
+};
 const ACT = {
   battle: () => L("⚔️ 몬스터와 겨루는 중", "⚔️ Battling a monster"), boss: () => L("🐉 공동 보스와 싸우는 중", "🐉 Fighting the raid boss"),
   gig: () => L("💼 알바 중", "💼 At a part-time job"), fish: () => L("🎣 낚시 중", "🎣 Fishing"), ride: () => L("🛴 타고 이동 중", "🛴 Riding"),

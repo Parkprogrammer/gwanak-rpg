@@ -5,6 +5,21 @@
 
 ## 2026-11-30
 
+### 온라인 함께하기(멀티플레이) 불안정, 세이브 충돌, 재접속 먹통, 확장 직업 20종 서버 동기화 버그 전면 수정
+- **확장 직업 20종(`jobs-ext.js`) 서버 신분, 학번, 학생증, 일정, 아이콘 동기화 수정**(`server/world.js`, `net.js`, `net-who.js`):
+  - 서버(`server/world.js` `ROLES`, `SID_HEAD`, `SID_LABEL`)에 `monk`(스님), `pastor`(목사), `rotc`(학군 사관후보생), `butler`(고양이 집사), `librarian`(도서관 사서), `squirrel`(관악산 다람쥐), `creator`(캠퍼스 크리에이터), `clicker`(광클의 달인), `clubpres`(동아리 연합회장), `gardener`(캠퍼스 정원사), `catphoto`(길고양이 사진가), `stargazer`(별 관측 동아리장), `menuchef`(학식 메뉴 개발 셰프), `tourguide`(캠퍼스 투어 가이드), `tutor`(과외 선생), `reporter`(관악당 기자), `cheer`(응원단원), `lostfound`(분실물 센터 지킴이), `busker`(캠퍼스 버스커), `yaksuman`(약수터 할아버지) 20종이 빠져 있어 온라인에서 입학하거나 직업을 바꾸면 서버에서 강제로 `student`(학부생)로 풀리던 문제를 해결했습니다.
+  - 클라이언트(`net.js`, `net-who.js`)의 `ROLE_NAME`, `ROLE_I`, `sidLabel`, `idCard`(수행증, 후보생 학생증, 관악당 기자증, 다람쥐 도토리표 등), 부재중 분신 기본 일정(`defaultSched`)에도 38개 모든 신분을 빠짐없이 연결했습니다.
+- **가짜 세이브 충돌 창과 불필요한 페이지 전체 새로고침(`location.reload()`) 제거**(`net.js`):
+  - 탭을 닫거나 새로고침할 때(`pagehide`, `visibilitychange`) 전송한 마지막 세이브가 서버의 `"saved"` 응답을 받기 전에 창이 닫혀, 같은 기기에서 다시 접속했을 때 서버 저장 시각이 더 새로운 것으로 오판돼 가짜 **「☁️ 서버 세이브 충돌」** 창이나 자동 리로드가 뜨던 버그를 바로잡았습니다(`saveNow` 전송 즉시 `ST.lastUp`과 `ST.cur` 기록, 같은 기기 `sb.dev === ST.dev`면 묻지 않고 이어 감).
+  - 서버 세이브 적용(`applyBlob`), 학번 로그인(`login`), 이 기기에서 쓰던 캐릭터 빠른 전환(`button[data-q]`), 충돌 후 서버 세이브 불러오기에서 페이지 전체를 `location.reload()`로 다시 띄우지 않고 열린 소켓에서 즉시 `hello` 재인증 및 `RPGSave.apply` 인플레이스 반영을 수행하도록 고쳤습니다.
+- **모바일 화면 잠금/탭 전환 뒤 먹통 소켓(Zombie WebSocket) 즉시 감지 및 휴면 깨어남 자동 재인증**(`net.js`, `server/world.js`):
+  - `connect()`에 10초 핸드셰이크 타임아웃(`connT`)을 두어 불안정한 모바일 통신망에서 WebSocket이 `CONNECTING` 상태나 `welcome` 미수신 상태로 영원히 멈춰 있지 않게 했습니다.
+  - 화면이 다시 켜지거나(`visibilitychange`, `pageshow`, `online`) 탭으로 돌아왔을 때 소켓이 열려 있어도 10초 이상 수신이 없었으면 즉시 `"ping"`을 보내고 3.5초 안에 응답이 없으면 끊고 재연결합니다.
+  - 서버가 휴면에서 깨어나거나 재시작되어 연결에서 캐릭터 상태가 비었을 때(`code: "no_char"`) 토스트만 띄우던 대신 자동으로 `{t: "hello", tok}`를 다시 보내 끊김 없이 세션을 복구합니다.
+- **공동 보스, 번개 모임, 분신 일정의 장소 좌표(`place`) 공백 및 산길 명소 매칭 수정, 이모지 절단 방지**(`net.js`, `server/world.js`):
+  - 서버 공동 보스와 번개 모임 장소인 `"공대 폭포"`(띄어쓰기 포함)와 `"관악산"`, `"자운암"`, `"약수정"`, `"학군단"`, `"규장각"`이 `net.js` `place()`에서 `null`로 빠지거나 준비 전 `null`이 영구 캐시되어 보스가 화면에 안 나타나던 문제를 공백 정규화 및 랜드마크, 안전 좌표 폴백으로 해결했습니다.
+  - `server/world.js`의 `clampStr`가 이모지(서로게이트 쌍)를 잘라 깨진 글자(`\uD800~\uDBFF`)가 남지 않게 보강하고 이모트 길이 한도를 8로 늘렸습니다.
+
 ### 휴대폰 플레이 중 강제 새로고침(메모리 초과 및 WebGL 컨텍스트 유실) 방지, 빌드 분산 및 비상 자동 저장
 - **휴대폰 WebGL, 2D 캔버스 메모리 절감 및 가로 모드 감지 수정**(`perf.js`, `zone-eng.js`, `zone-south.js`, `zone-arts.js`, `zone-humsoc.js`, `zone-natsci.js`, `b138.js`, `forest.js`, `mountain-terrain.js`):
   - 휴대폰을 가로로 들었을 때(`innerWidth > 760`) 데스크톱으로 오인해 `2048×2048` 고해상도 텍스처를 한꺼번에 만들던 문제를 `Math.min(innerWidth, innerHeight) < 760` 및 터치 기기 감지로 바로잡았습니다.

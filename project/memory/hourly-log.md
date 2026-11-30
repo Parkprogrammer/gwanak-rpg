@@ -3,6 +3,16 @@
 매시간 도는 예약 작업이 회차마다 몇 줄 덧붙인다. 같은 일을 반복하지 않도록 먼저 읽을 것.
 측정 도구: `tests/bldgshots.js`(swiftshader 1100×700, 기본 `?gfx=low`, 장면별 renderer.info.render.calls, 삼각형, `Q=bld=0`, `HOUR=21`, `VIEWS=gate,lib,...`, `MOBILE=1`).
 
+## 2026-11-30 15:35 KST, 28회차
+- 한 일:
+  - **온라인 함께하기(멀티플레이) 불안정, 세이브 충돌, 재접속 먹통, 확장 직업 20종 서버 동기화 버그 전면 수정**(`server/world.js`, `server/worker.js`, `net.js`, `net-who.js`, `tests/servertest.mjs`):
+    1. `jobs-ext.js`의 확장 직업 20종(`monk`, `pastor`, `rotc`, `butler`, `librarian`, `squirrel`, `creator`, `clicker`, `clubpres`, `gardener`, `catphoto`, `stargazer`, `menuchef`, `tourguide`, `tutor`, `reporter`, `cheer`, `lostfound`, `busker`, `yaksuman`)을 `server/world.js`의 `ROLES`(총 38종), `SID_HEAD`, `SID_LABEL`과 `net.js`의 `ROLE_NAME`, `defaultSched`, `sidLabel`, `idCard`, `net-who.js`의 `ROLE_I`에 모두 추가해 온라인 모드에서 역할이 `student`로 풀리거나 학생증, 분신 일정이 깨지던 버그 해결.
+    2. `net.js` `saveNow()`에서 세이브 전송 즉시 `ST.lastUp = srvNow(); ST.cur = me.id;`를 기록하고 `afterLogin()`에서 `ours`(`sb.dev === ST.dev`) 판정을 보강해, 탭을 닫거나 새로고침할 때 서버 `"saved"` 응답 전에 창이 닫혀 같은 기기에서 가짜 세이브 충돌 모달이 뜨던 현상 제거.
+    3. `applyBlob()`에서 `RPGSave.apply(b.rpg, { keepTime: true })`가 성공하면 `location.reload()` 없이 즉시 인플레이스로 세이브를 반영하고, `login` 응답과 로비 캐릭터 빠른 전환(`button[data-q]`)도 페이지 새로고침 대신 열린 소켓으로 `{t: "hello", v: 4, tok}`를 보내 매끄럽게 전환되도록 개선(`server/world.js` `hello()`도 다른 토큰 재인증 허용).
+    4. `net.js` `connect()`에 10초 핸드셰이크 타임아웃(`connT`)을 추가하고, `visibilitychange`, `pageshow`, `online` 복귀 시 `wakeCheck()`로 10초 이상 무소식인 좀비 소켓에 즉시 `"ping"`을 보내 3.5초 안에 응답이 없으면 재연결하도록 수정. 서버가 `code: "no_char"`를 반환하면 자동으로 `hello` 재인증을 보내 세션 복구.
+    5. `net.js` `place()`에서 공백 무시 매칭과 `"공대 폭포"`, `"관악산"`, `"자운암"`, `"약수정"`, `"학군단"`, `"규장각"` 좌표를 보장하고 `null`을 캐시하지 않게 고쳐 공동 보스와 번개 모임이 누락되지 않게 수정.
+    6. `server/world.js` `clampStr`에서 서로게이트 쌍(이모지) 끝이 잘려 깨진 문자가 남지 않게 방어하고 `emote` 길이를 8로 확대.
+
 ## 2026-11-30 15:10 KST, 27회차
 - 한 일:
   - **휴대폰 플레이 중 강제 새로고침(OOM 탭 리로드) 및 진행 초기화 방지**(`perf.js`, `idle-mods.js`, `zone-eng.js`, `zone-south.js`, `zone-arts.js`, `zone-humsoc.js`, `zone-natsci.js`, `b138.js`, `forest.js`, `mountain-terrain.js`, 외 전용 건물 모듈 16개):

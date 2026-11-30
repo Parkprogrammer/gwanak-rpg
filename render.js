@@ -335,18 +335,18 @@ function snowStep(dt,k,camPos){if(!SNOW)return;const vis=k>0.03;SNOW.pts.visible
     if(arr[i+1]<-4){arr[i+1]=28+Math.random()*3;arr[i]=(Math.random()-.5)*80;arr[i+2]=(Math.random()-.5)*80;}
     if(arr[i]>40)arr[i]-=80;else if(arr[i]<-40)arr[i]+=80;if(arr[i+2]>40)arr[i+2]-=80;else if(arr[i+2]<-40)arr[i+2]+=80;}
   a.needsUpdate=true;SNOW.pts.position.set(camPos.x,G.hAt(camPos.x,camPos.z),camPos.z);}
-const POOL={mesh:null,srcCount:0,lastCheck:0};
-function poolInit(){const A=window.ASSETS;let glow=A&&A.lampGlowMesh&&A.lampGlowMesh.count>POOL.srcCount?A.lampGlowMesh:null;
-  if(!glow){const now=performance.now();if(POOL.mesh&&now-POOL.lastCheck<4000)return;if(!POOL.mesh&&now-POOL.lastCheck<1200)return;POOL.lastCheck=now;
+const POOL={mesh:null,done:false,lastCheck:0};
+function poolInit(){if(POOL.done)return;const A=window.ASSETS;let glow=A&&A.lampGlowMesh&&A.lampGlowMesh.count>0?A.lampGlowMesh:null;
+  if(!glow){const now=performance.now();if(now-POOL.lastCheck<1500)return;POOL.lastCheck=now;
     if(A&&A.lampGlow){G.scene.traverse(o=>{if(o.isInstancedMesh&&o.material===A.lampGlow&&o.count>(glow?glow.count:0))glow=o;});}}
-  if(!glow||glow.count<=POOL.srcCount)return;
-  if(POOL.mesh){G.scene.remove(POOL.mesh);POOL.mesh.geometry.dispose();POOL.mesh.material.dispose();POOL.mesh=null;}
-  const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,"rgba(255,244,218,1)");r.addColorStop(0.28,"rgba(255,216,154,0.62)");r.addColorStop(0.62,"rgba(255,190,115,0.22)");r.addColorStop(1,"rgba(255,180,100,0)");g.fillStyle=r;g.fillRect(0,0,64,64);
+  if(!glow||!glow.count)return;
+  POOL.done=true;
+  const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,"rgba(255,236,198,0.75)");r.addColorStop(0.35,"rgba(255,212,148,0.28)");r.addColorStop(0.7,"rgba(255,190,115,0.06)");r.addColorStop(1,"rgba(255,180,100,0)");g.fillStyle=r;g.fillRect(0,0,64,64);
   const geo=new T.PlaneGeometry(1,1);geo.rotateX(-Math.PI/2);const mat=new T.MeshBasicMaterial({map:new T.CanvasTexture(c),color:0xffca82,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
   const n=glow.count,im=new T.InstancedMesh(geo,mat,n),M=new T.Matrix4(),v=new T.Vector3(),o3=new T.Object3D();
   const RS=window.Roads&&Roads.surfaceH;for(let i=0;i<n;i++){glow.getMatrixAt(i,M);v.setFromMatrixPosition(M);const y=RS?Roads.surfaceH(v.x,v.z):G.hAt(v.x,v.z);const sx=G.hAt(v.x+1,v.z)-G.hAt(v.x-1,v.z),sz=G.hAt(v.x,v.z+1)-G.hAt(v.x,v.z-1);
-    o3.position.set(v.x,y+0.13,v.z);o3.rotation.set(Math.atan2(sz,2),0,-Math.atan2(sx,2));o3.scale.set(16,1,16);o3.updateMatrix();im.setMatrixAt(i,o3.matrix);}
-  im.renderOrder=2;im.frustumCulled=false;im.visible=false;G.scene.add(im);POOL.mesh=im;POOL.srcCount=n;}
+    o3.position.set(v.x,y+0.05,v.z);o3.rotation.set(Math.atan2(sz,2),0,-Math.atan2(sx,2));o3.scale.set(9.5,1,9.5);o3.updateMatrix();im.setMatrixAt(i,o3.matrix);}
+  im.renderOrder=2;im.frustumCulled=false;im.visible=false;G.scene.add(im);POOL.mesh=im;}
 
 /* 입자(tour.js 계절 꽃잎, 눈, 이 모듈의 눈): 카메라 바로 앞 점은 줄이고 화면 크기 상한 → 하늘에 큰 동그라미가 뜨지 않게 */
 const PT_INJ="#include <logdepthbuf_vertex>\n\tgl_PointSize *= smoothstep( 3.0, 14.0, - mvPosition.z ); gl_PointSize = min( gl_PointSize, 7.0 );";
@@ -710,7 +710,7 @@ function update(cam){const now=performance.now(),rdt=Math.min(0.1,(now-lastT)/10
   // 눈: 겨울에 비가 오면 빗줄기 대신 눈송이
   if(WX.snowK>0.03&&G.RAIN){G.RAIN.visible=false;}snowStep(rdt,WX.snowK,camP);
   // 가로등 빛 웅덩이
-  poolInit();if(POOL.mesh){const lit=clamp(1-day*1.4,0,1);POOL.mesh.visible=lit>0.02;POOL.mesh.material.opacity=0.42*lit;}
+  poolInit();if(POOL.mesh){const lit=clamp(1-day*1.4,0,1);POOL.mesh.visible=lit>0.02;POOL.mesh.material.opacity=0.18*lit;}
   // 노출, 색보정
   const ex=expo*(1+0.25*k*day);R.toneMappingExposure=ex;
   const C=M_COMP.uniforms;C.uExp.value=ex;sample(GC,deg,1,C.uShTint.value);sample(GC,deg,2,C.uHiTint.value);C.uSat.value=sample(GC,deg,3)*(1-0.22*k);C.uCon.value=sample(GC,deg,4);

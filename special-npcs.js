@@ -114,7 +114,9 @@ function gift(n){const s=st(n.id),g=n.gift;const P=G.P;if((P.pay||0)<g.cost){$("
   P.pay-=g.cost;s.giftDay=day();fpAdd(n,2);snd("coin");$("cbody").innerHTML=para(tx(pk(g.thanks)));$("cacts").innerHTML="";acts(n);}
 
 /* ───────── 부탁 ───────── */
-function startQuest(n){const Q=n.quest;const k=Q.kind;
+function startQuest(n,force){const Q=n.quest;const k=Q.kind;
+  if((k==="visit"||k==="ride")&&S.q&&S.q.id!==n.id&&!force){const o=byId(S.q.id);$("cbody").innerHTML=para(F(L("지금은 {0}의 부탁을 하는 중이다. 둘 다 하기엔 다리가 두 개뿐이다.","You're already on an errand for {0}. You only have two legs."),o?tx(o.name):"?"));$("cacts").innerHTML="";
+    G.act(L("그 부탁은 접고 이걸로","Drop that one, take this"),()=>startQuest(n,true),true);G.act(L("나중에","Later"),G.closeCard);return;}
   if(k==="visit"||k==="ride"){S.q={id:n.id,i:0,goes:Q.npcGoes?0:null,day:day(),rode:false};save();
     $("cbody").innerHTML=para(tx(Q.start))+`<p class="note">${E(L("다음: ","Next: ")+tx(Q.steps[0].label))}</p>`;$("cacts").innerHTML="";G.act(L("알겠어요","Got it"),G.closeCard,true);return;}
   if(k==="pick")return pickRun(n,0,0);

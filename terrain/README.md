@@ -20,10 +20,10 @@
 
 ## 재생성
 
-저장소 루트에서 아래 명령을 실행한다. 서울시 원본 ZIP 두 개의 SHA-256을 확인하고, 해당 지역의 등고선과 세계 토지피복을 읽어 게임 자료를 생성한다. 게임은 저장소에 포함된 결과물을 읽는다.
+저장소 루트에서 아래 명령을 실행한다. 서울시 원본 ZIP 두 개의 SHA-256을 확인하고, 해당 지역의 등고선과 세계 토지피복을 읽어 게임 자료를 생성한다. 배포용 산악 지형은 Zopfli로 gzip 압축한다. 게임은 저장소에 포함된 결과물을 읽는다.
 
 ```sh
-python -m pip install numpy scipy pyshp pyproj rasterio Pillow meshoptimizer
+python -m pip install numpy scipy pyshp pyproj rasterio Pillow meshoptimizer zopfli==0.4.3
 python tools/build_surrounding_terrain.py --cache /tmp/gwanak-relief
 python tools/build_landcover.py
 python tools/build_mountain_terrain.py --cache /tmp/gwanak-relief

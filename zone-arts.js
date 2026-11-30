@@ -1409,12 +1409,13 @@ function build(){
     g.setAttribute("uv",new T.Float32BufferAttribute(A.u,2));g.setAttribute("color",new T.Float32BufferAttribute(A.c,3));g.computeBoundingSphere();g.computeBoundingBox();
     window.FacadeInstances.compactMesh(g,CL[k].members);
     const m=new T.Mesh(g,MAT);m.name="zone-arts-"+k;m.castShadow=true;m.receiveShadow=true;m.userData.__pfDone=1;G.scene.add(m);
-    meshes[k]={m,orig:g.attributes.position.array.slice(),members:CL[k].members,hidden:new Set()};tris+=A.p.length/9;}
+    meshes[k]={m,members:CL[k].members,hidden:new Map()};tris+=A.p.length/9;}
   /* 부서짐: 그 동 정점 접기 / 되살리기, 밤 창 */
   const tick=()=>{try{windows.update(G,MOBILE);for(const k in meshes){const M=meshes[k];let dirty=false;const pa=M.m.geometry.attributes.position;
       for(const q of M.members){const gone=q.b.collapsed||q.b.mesh.visible===false;const was=M.hidden.has(q);if(gone===was)continue;
-        if(gone){for(let i=q.v0;i<q.v1;i++){pa.array[i*3]=q.b.c[0];pa.array[i*3+1]=-500;pa.array[i*3+2]=q.b.c[1];}M.hidden.add(q);}
-        else{pa.array.set(M.orig.subarray(q.v0*3,q.v1*3),q.v0*3);M.hidden.delete(q);}dirty=true;}
+        if(gone){M.hidden.set(q,pa.array.slice(q.v0*3,q.v1*3));
+          for(let i=q.v0;i<q.v1;i++){pa.array[i*3]=q.b.c[0];pa.array[i*3+1]=-500;pa.array[i*3+2]=q.b.c[1];}}
+        else{pa.array.set(M.hidden.get(q),q.v0*3);M.hidden.delete(q);}dirty=true;}
       if(dirty)pa.needsUpdate=true;}
     const e=G.MATS&&G.MATS.brick&&G.MATS.brick[1]?G.MATS.brick[1].emissiveIntensity:0;MAT.emissiveIntensity=e*1.1;MAT.envMapIntensity=0.25+0.65*clamp(1-e/0.8,0,1);
     const re=window.Render&&Render.envMap;if(re&&MAT.envMap!==re){MAT.envMap=re;MAT.needsUpdate=true;}}catch(err){if(!API._terr){API._terr=String(err);console.warn("[ZONE-ARTS] tick",err);}}};

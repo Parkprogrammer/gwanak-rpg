@@ -319,7 +319,7 @@ const o3=new T.Object3D();
 function addItem(type,x,y,z,sx,sy,sz,ry,b){o3.position.set(x,y,z);o3.rotation.set(0,ry||0,0);o3.scale.set(sx,sy,sz);o3.updateMatrix();(ITEMS[type]=ITEMS[type]||[]).push({m:o3.matrix.clone(),b});}
 
 // 실사 외벽 목록(tex/facades/facades.json). 없거나 실패하면 {}
-const FAC_DIR="tex/facades/";let FAC={};
+const FAC_DIR="tex/facades/";
 function loadFacList(){return new Promise(res=>{let done=false;const fin=v=>{if(!done){done=true;res(v||{});}};setTimeout(()=>fin({}),4000);
   try{fetch(FAC_DIR+"facades.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).then(j=>fin(j&&typeof j==="object"?j:{})).catch(()=>fin({}));}catch(e){fin({});}});}
 // facades.json 한 항목 정리: 경로(tex/… 그대로 또는 tex/facades/ 기준), windows 목록 → 한 칸 창 비율 win, 칸 수 baysPerTile
@@ -330,7 +330,7 @@ function facNorm(fe){if(!fe||!fe.file)return null;const o=Object.assign({},fe);c
     const cx=Math.floor(w0[0]*bays),cy=Math.floor(w0[1]*fpt);o.win=[w0[0]*bays-cx,w0[1]*fpt-cy,w0[2]*bays-cx,w0[3]*fpt-cy];}
   o.glassK=o.glass===true?0.35:+o.glass||0;o.ok=o.status==="확인"||o.status==="확인됨";return o;}/*i18n-skip*/
 // 한 동의 실사 외벽 재질: 이미지가 오면 map 을 채우고, 창 마스크로 밤 불빛, 반사 맵을 만든다
-function facMat(dong,fe,fallback){const m=new T.MeshLambertMaterial({color:"#ffffff",map:null,emissive:0xffcf73,emissiveIntensity:0});
+function facMat(dong,fe){const m=new T.MeshLambertMaterial({color:"#ffffff",map:null,emissive:0xffcf73,emissiveIntensity:0});
   if(fe.wallColor)m.color.set(fe.wallColor);m.userData.fac=dong;
   const im=new Image();im.onload=()=>{try{
       const fpt=Math.max(1,Math.round(fe.floorsPerTile||1)),tw=+fe.tileWidthM||BAY*2,bays=Math.max(1,Math.round(fe.baysPerTile||tw/3));
@@ -358,8 +358,8 @@ function facMat(dong,fe,fallback){const m=new T.MeshLambertMaterial({color:"#fff
       t.repeat.set(1/tw,1/(fpt*FLOOR));t.needsUpdate=true;m.normalMap=t;m.normalScale.set(0.8,-0.8);m.needsUpdate=true;};nm.src=facPath(fe.normal);}
   return m;}
 
-function run(G){
-  const t0=performance.now();const B=G.B,MATS=G.MATS,scene=G.scene,hAt=window.Roads?.groundHeight||G.hAt;
+async function run(G){
+  let t0=performance.now();const B=G.B,MATS=G.MATS,scene=G.scene,hAt=window.Roads?.groundHeight||G.hAt;
   GRIME_T=grimeTex();API._env=envTex();
   const TRIM={light:new T.MeshLambertMaterial({color:"#ffffff",map:concreteTex("#d6d0c4","rgba(0,0,0,.12)"),vertexColors:true}),
     dark:new T.MeshLambertMaterial({color:"#ffffff",map:concreteTex("#5d6266","rgba(0,0,0,.25)"),vertexColors:true}),
@@ -369,7 +369,7 @@ function run(G){
   const SOFFIT=new T.MeshLambertMaterial({color:"#e9e4da",vertexColors:true});
   const trimOf=st=>st==="glass"||st==="dark"?TRIM.dark:st==="brick"?TRIM.warm:TRIM.light;
   // 랜드마크 외벽 재질(사진 기반 절차 텍스처)
-  const LMATS={};for(const d in LANDMARK){const k=LANDMARK[d].wall;if(k&&FACADE[k]&&!LMATS[k]){LMATS[k]=facadeMat(k);patchWall(LMATS[k],GRIME[k]||0.4);if(NL)NL.patch(LMATS[k],{cells:NL_CELLS[k]||[8,2],base:1});}}
+  const LMATS={};
   for(const st in MATS){patchWall(MATS[st][1],GRIME[st]||0.5);if(NL)NL.patch(MATS[st][1],{cells:"auto",seed:0});}
   const doorM=new T.MeshLambertMaterial({color:"#ffffff",map:doorTex(false),emissive:0xffd9a0,emissiveMap:doorTex(true),emissiveIntensity:0});
   const ITEM_MATS={canopy:TRIM.light,door:doorM,col:TRIM.light,ac:new T.MeshLambertMaterial({map:acTex()}),tank:new T.MeshLambertMaterial({map:tankTex()}),
@@ -380,13 +380,13 @@ function run(G){
   // 박스 소품(정점색 없는 재질)에 정점색이 필요한 TRIM 을 쓰므로, 소품용 TRIM 은 정점색 끈 복제본
   ITEM_MATS.canopy=ITEM_MATS.col=TRIM.light.clone();ITEM_MATS.canopy.vertexColors=false;ITEM_MATS.step=PLINTH.clone();ITEM_MATS.step.vertexColors=false;
   // 기둥 재질: 검은 화강석(행정관), 어두운 회색 석재(관정관), 밝은 콘크리트(중앙도서관)
-  {const gt=graniteTex();gt.repeat.set(1,1);ITEM_MATS.colgranite=new T.MeshLambertMaterial({color:"#4a505a",map:gt});
+  {const gt=PLINTH.map.clone();gt.repeat.set(1,1);ITEM_MATS.colgranite=new T.MeshLambertMaterial({color:"#4a505a",map:gt});
    ITEM_MATS.colstoneDark=new T.MeshLambertMaterial({color:"#ffffff",map:concreteTex("#858389","rgba(0,0,0,.3)")});ITEM_MATS.collight=ITEM_MATS.col;
    ITEM_MATS.louver=new T.MeshLambertMaterial({color:"#a4513a"});
    for(const k of ["colgranite","colstoneDark","collight","louver"])ITEM_GEO[k]=ITEM_GEO.col;}
 
   // 옥상 마감 재질(공유): 동 번호 해시로 고른다
-  const ROOFM={};for(const k of ["green","grey","gravel","tile","dark","garden","giwa"])ROOFM[k]=new T.MeshLambertMaterial({color:"#ffffff",map:roofTexOf(k)});
+  const ROOFM={};
   const roofKind=(b,st,lm)=>{if(lm&&lm.garden)return "garden";const h=hashS("roof"+(b.dong||b.name||b.i))%100;
     if(st==="glass"||st==="dark")return h<45?"dark":h<80?"grey":"gravel";if(b.k==="dorm")return h<45?"tile":h<75?"grey":"green";
     return h<26?"green":h<54?"grey":h<70?"gravel":h<88?"tile":"dark";};
@@ -401,6 +401,7 @@ function run(G){
   for(const st in MATS)if(WIN[st])setInterior(MATS[st][1],WIN[st],BAY,st==="glass"?0.35:0.5);
   const FMATS={};let nFac=0;
   const NODES=G.NODES||[];let nEnt=0,nRoof=0,nFix=0,nLow=0,nLm=0,nFail=0;const fixed=[];
+  const fallbackBuildings=[];
   for(const b of B){
     if(G.D.b[b.i].osmWay===1138174384&&window.GatePlaza&&!GatePlaza.off){b.custom=true;continue;}
     if(b.layer>0||b.shelterType){b.custom=true;continue;}// Keep elevated spans clear in both detail levels.
@@ -433,15 +434,26 @@ function run(G){
     if(b.dong==="151"&&window.MoA&&!MoA.off){b.custom=true;continue;}// moa.js 가 미술관 MoA(경사에 뜬 U글라스 상자, 코어, 유리 로비)로 따로 짓는다. 충돌, 길찾기 외곽(b.p)은 그대로
     if(b.dong==="60"&&window.AdminHall&&!AdminHall.off){b.custom=true;continue;}// admin-hall.js 가 행정관(루버 격자, 두꺼운 처마, 화강석 열주, 국기 게양대)으로 따로 짓는다// sangsan.js 가 상산수리과학관(원통 타워+곡면 저층부)으로 따로 짓는다. 충돌, 길찾기 외곽(b.p)은 그대로
     if(window.BldPlus&&!BldPlus.off&&BldPlus.owns(b)){b.custom=true;continue;}// bld-plus.js 가 남은 일반 상자(관악사 902~906, 915~917, 931~935, 201, 149, 한국경제혁신센터, 캠퍼스 밖 신림동 건물)를 따로 짓는다(b.p 그대로). 다른 전용 모듈 줄보다 뒤에 둘 것
+    if(b.dong==="103"&&QS.get("kyu")!=="0"){b.custom=true;continue;}// 규장각은 kyujanggak.js 가 따로 짓는다(충돌, 길찾기, 클릭은 b.p, b.mesh 그대로)
+    fallbackBuildings.push(b);
+  }
+  // 번호가 있는 일반 건물이 사진 외벽을 쓸 때만 목록을 받는다.
+  const hasDong=b=>b.dong&&!/^_/.test(b.dong);
+  let FAC={};
+  if(fallbackBuildings.some(hasDong)){
+    const start=performance.now();
+    FAC=await loadFacList();
+    t0+=performance.now()-start;// stats.ms는 동기 모델 생성 시간
+  }
+  for(const b of fallbackBuildings){
     try{
-      if(b.dong==="103"&&QS.get("kyu")!=="0"){b.custom=true;continue;}// 규장각은 kyujanggak.js 가 따로 짓는다(충돌, 길찾기, 클릭은 b.p, b.mesh 그대로)
       const pO=clean(b.p);if(pO.length<3)continue;let p=pO;
       const lm=b.dong&&LANDMARK[b.dong];
       // 그리기용 외곽선 보정(충돌, 길찾기는 b.p 그대로)
       if(lm&&lm.outline){const tb=G.BYDONG&&G.BYDONG.get(lm.outline.toward);p=widenStrip(pO,lm.outline.width,tb?tb.c:b.c);}
       // 높이 보정
       const slope=b.H-b.h;
-      const fe=b.dong&&!/^_/.test(b.dong)?facNorm(FAC[b.dong]):null;
+      const fe=hasDong(b)?facNorm(FAC[b.dong]):null;
       const hip=!!(fe&&fe.roof==="hip");
       // Dedicated models have already returned above. Keep their choice of floor
       // datum, especially on slopes. This also corrects the plain fallback mesh.
@@ -488,6 +500,14 @@ function run(G){
       const anchor=(b.ground+slope+floorRise)-base;// 높은 쪽 지면(로컬 y): 여기서부터 층을 센다
       const wallTop=H-PARA,roofY=wallTop+0.15;
       const st=b.style;const lit=NL?NL.blit(nlKind(b),b.dong||b.name||b.i):(LITK[b.k]||0.8)*(0.75+((hashS(b.name||b.i)%100)/100)*0.5);
+      // 재질 생성도 난수기를 쓰므로 창, 옥상 배치용 시드를 넣기 전에 굽는다.
+      const rk=hip?"giwa":roofKind(b,st,lm), wall=lm&&lm.wall;
+      if(!ROOFM[rk])ROOFM[rk]=new T.MeshLambertMaterial({color:"#ffffff",map:roofTexOf(rk)});
+      if(!fe&&FACADE[wall]&&!LMATS[wall]){
+        const mat=LMATS[wall]=facadeMat(wall);
+        patchWall(mat,GRIME[wall]||.4);
+        if(NL)NL.patch(mat,{cells:NL_CELLS[wall]||[8,2],base:1});
+      }
       sd=1+(b.i*7919)%2147483646;
       const s=Math.sign(area(p))||1;
       const W=Acc(),TR=Acc(),PL=Acc(),RF=Acc(),RC=Acc(),SO=Acc();
@@ -549,10 +569,10 @@ function run(G){
         quad(TR,ia,ic,roofY,roofY,H,H,[-nx,-nz],0,L,0,0,-(H-roofY),-(H-roofY),0.7,0.7,0.9,0.9,1);}
       cap(RF,p,null,roofY,true,1,1);}
       // 실사 외벽(facades.json)이 있으면 우선, 다음 랜드마크 절차 외벽, 없으면 기존 재질
-      let wallM=lm&&lm.wall&&LMATS[lm.wall]?LMATS[lm.wall]:(st==="glass"&&GLASS_STD)?GLASS_STD:MATS[st][1];
-      if(fe){if(!FMATS[b.dong]){FMATS[b.dong]=facMat(b.dong,fe,wallM);patchWall(FMATS[b.dong],GRIME[st]||0.4);if(NL){const fpt=Math.max(1,Math.round(fe.floorsPerTile||1)),tw=+fe.tileWidthM||BAY*2;NL.patch(FMATS[b.dong],{cells:[Math.max(1,Math.round(fe.baysPerTile||tw/3)),fpt],base:1});}}wallM=FMATS[b.dong];nFac++;}
+      let wallM=LMATS[wall]||(st==="glass"&&GLASS_STD)||MATS[st][1];
+      if(fe){if(!FMATS[b.dong]){FMATS[b.dong]=facMat(b.dong,fe);patchWall(FMATS[b.dong],GRIME[st]||0.4);if(NL){const fpt=Math.max(1,Math.round(fe.floorsPerTile||1)),tw=+fe.tileWidthM||BAY*2;NL.patch(FMATS[b.dong],{cells:[Math.max(1,Math.round(fe.baysPerTile||tw/3)),fpt],base:1});}}wallM=FMATS[b.dong];nFac++;}
       const recM=rec?(rec.mat==="glass"&&GLASS_STD?GLASS_STD:MATS[rec.mat]?MATS[rec.mat][1]:MATS.glass[1]):null;
-      const list=[[RF,0],[W,1],[TR,2],[PL,3]];const rk=hip?"giwa":roofKind(b,st,lm);roofUse[rk]=(roofUse[rk]||0)+1;let roofM=ROOFM[rk];if(fe&&/^#/.test(fe.roof||"")){roofM=roofM.clone();roofM.color.set(fe.roof);}const mats=[roofM,wallM,lm&&lm.trim?TRIM[lm.trim]:trimOf(st),PLINTH];
+      const list=[[RF,0],[W,1],[TR,2],[PL,3]];roofUse[rk]=(roofUse[rk]||0)+1;let roofM=ROOFM[rk];if(fe&&/^#/.test(fe.roof||"")){roofM=roofM.clone();roofM.color.set(fe.roof);}const mats=[roofM,wallM,lm&&lm.trim?TRIM[lm.trim]:trimOf(st),PLINTH];
       if(inner){list.push([RC,4],[SO,5]);mats.push(recM,SOFFIT);}
       // 먼 거리용: 벽 한 덩어리(0~H) + 지붕, 그룹 2개(그리기 호출 2) — 같은 재질, 같은 UV
       const FW=Acc(),FR=Acc();
@@ -644,8 +664,7 @@ function run(G){
   API.stats={ms:Math.round(performance.now()-t0),buildings:B.length,entrances:nEnt,roofs:nRoof,landmarks:nLm,fixed,lowered:nLow,instances:nInst,itemTypes:Object.keys(IMS).length,fail:nFail,mobile:MOBILE,facades:nFac,roofKinds:roofUse,glassPBR:!!GLASS_STD};
   API.ready=true;API.FLOORS=FLOORS;API.LANDMARK=LANDMARK;
 }
-const facP=loadFacList();
 // 모든 <script>(전용 건물 모듈 window.IBKCenter, Dure, ZoneNatsci, B75 ...)가 실행된 뒤에 짓는다(document.readyState). 그 전에 지으면 아직 없는 모듈의 건물을
 // 일반 상자로 짓고 기단을 내려, 뒤에 전용 모듈이 b.mesh 를 바꿔도 위치가 내려가 있거나 tick 이 지오메트리를 일반 상자로 되돌려 건물이 사라졌다
-(function wait(n){const G=window.__g;const parsed=document.readyState!=="loading";if(parsed&&G&&G.B&&G.MATS&&G.scene&&G.camera&&G.hAt&&(!window.Roads||Roads.ready||Roads.off||n>150)){facP.then(j=>{FAC=j;try{run(G);}catch(e){console.warn("[buildings]",e);API.ready=true;API.error=String(e);}});}else if(n<400||!parsed)setTimeout(()=>wait(n+1),100);})(0);
+(function wait(n){const G=window.__g;const parsed=document.readyState!=="loading";if(parsed&&G&&G.B&&G.MATS&&G.scene&&G.camera&&G.hAt&&(!window.Roads||Roads.ready||Roads.off||n>150)){run(G).catch(e=>{console.warn("[buildings]",e);API.ready=true;API.error=String(e);});}else if(n<400||!parsed)setTimeout(()=>wait(n+1),100);})(0);
 })();

@@ -150,13 +150,23 @@ function vtx(A,q){A.p.push(q[0],q[1],q[2]);A.n.push(q[3],q[4],q[5]);A.u.push(q[6
 function tri(A,a,b,c){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
   const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(nx*a[3]+ny*a[4]+nz*a[5]<0){vtx(A,a);vtx(A,c);vtx(A,b);}else{vtx(A,a);vtx(A,b);vtx(A,c);}}
 function quad(A,a,b,c,d){tri(A,a,b,c);tri(A,a,c,d);}
-function toGeo(list){const P=[],N=[],U=[],U1=[],K=[];const g=new T.BufferGeometry();let off=0;
-  for(const [A,mi] of list){const n=A.p.length/3;if(!n)continue;for(let i=0;i<A.p.length;i++){P.push(A.p[i]);N.push(A.n[i]);K.push(A.c[i]);}
-    for(let i=0;i<A.u.length;i++){U.push(A.u[i]);U1.push(A.u1[i]);}g.addGroup(off,n,mi);off+=n;}
-  g.setAttribute("position",new T.Float32BufferAttribute(P,3));g.setAttribute("normal",new T.Float32BufferAttribute(N,3));
+function toGeo(list){
+  const g=new T.BufferGeometry();
+  let count=0;
+  for(const [a,material] of list){
+    const n=a.p.length/3;
+    if(n)g.addGroup(count,n,material);
+    count+=n;
+  }
+  for(const [key,name,size] of [["p","position",3],["n","normal",3],["u","uv",2],["u1","uv1",2],["c","color",3]]){
+    const values=new Float32Array(count*size);
+    let offset=0;
+    for(const [a] of list){values.set(a[key],offset);offset+=a[key].length;}
+    g.setAttribute(name,new T.BufferAttribute(values,size));
+  }
   window.FacadeInstances.attachOffsets(g,list[0][0]);
-  g.setAttribute("uv",new T.Float32BufferAttribute(U,2));g.setAttribute("uv1",new T.Float32BufferAttribute(U1,2));
-  g.setAttribute("color",new T.Float32BufferAttribute(K,3));window.FacadeInstances.compactMesh(g);g.computeBoundingSphere();g.computeBoundingBox();return g;}
+  window.FacadeInstances.compactMesh(g);g.computeBoundingSphere();g.computeBoundingBox();return g;
+}
 function pip(x,z,pts){let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i][0],zi=pts[i][1],xj=pts[j][0],zj=pts[j][1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))ins=!ins;}return ins;}
 const area=p=>{let a=0;for(let i=0,j=p.length-1;i<p.length;j=i++)a+=p[j][0]*p[i][1]-p[i][0]*p[j][1];return a/2;};
 function segDist(px,pz,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],L2=dx*dx+dz*dz||1;const t=clamp(((px-a[0])*dx+(pz-a[1])*dz)/L2,0,1);return Math.hypot(a[0]+dx*t-px,a[1]+dz*t-pz);}

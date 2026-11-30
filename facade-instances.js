@@ -55,14 +55,16 @@
           const tint=new T.Color(kind==='guard'?opening.guardColor:kind==='reveal'?opening.revealColor:kind==='sill'?(opening.sillColor||opening.frameColor):opening.frameColor);
           const start=pos.length/3;
           for(const [x,y,z] of corners){
-            pos.push(mirror?W-x:x,y,z);normals.push(mirror?-normal[0]:normal[0],normal[1],normal[2]);
+            pos.push(mirror?W-x:x,y,z);normals.push((mirror?-127:127)*normal[0],127*normal[1],127*normal[2]);
             colors.push(tint.r,tint.g,tint.b);
           }
           const a=mirror?[0,2,1,0,3,2]:[0,1,2,0,2,3];for(const n of a)indices.push(start+n);
         },opening);
       }
       const geometry=new T.BufferGeometry();
-      for(const [name,data] of [['position',pos],['normal',normals],['color',colors]])geometry.setAttribute(name,new T.Float32BufferAttribute(data,3));
+      geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+      geometry.setAttribute('normal',new T.Int8BufferAttribute(normals,3,true));
+      geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
       geometry.setIndex(indices);geometry.computeBoundingSphere();layout.geometry[slot]=geometry;return geometry;
     }
     function begin(b) {byBuilding.set(b,new Map());}
@@ -134,41 +136,44 @@
   // Neighbouring triangles in the wall builders share the same four face corners.
   // Keep each building's range contiguous for the arts district's damage animation.
   function compactMesh(geo,members=[]){
-    const attrs=Object.entries(geo.attributes),n=geo.attributes.position.count;
+    const {position,...detail}=geo.attributes,attrs=Object.values(detail),p=position.array,n=position.count;
     const stop=new Map();
-    for(const m of members)for(const value of [m.v0,m.v1])stop.set(value,0);
-    const indices=n>65535?new Uint32Array(n):new Uint16Array(n);
+    for(const m of members)for(const v of [m.v0,m.v1])stop.set(v,0);
+    // Keep original coordinates intact during matching. Pack each retained corner once.
+    const Index=n>65535?Uint32Array:Uint16Array,indices=new Index(n),source=new Index(n);
     let count=0,start=0;
     for(let i=0;i<n;i++){
       if(stop.has(i)){stop.set(i,count);start=i;}
       let found=-1;
       const floor=Math.max(start,i-5);
-      for(let j=i-1;j>=floor;j--){
-        const old=indices[j];let same=true;
-        for(const [,a] of attrs){
-          const size=a.itemSize,v=a.array;
-          for(let k=0;k<size;k++)if(v[i*size+k]!==v[old*size+k]){same=false;break;}
-          if(!same)break;
+      candidates: for(let j=i-1;j>=floor;j--){
+        if(p[i*3]!==p[j*3]||p[i*3+1]!==p[j*3+1]||p[i*3+2]!==p[j*3+2])continue;
+        for(const attr of attrs){
+          const size=attr.itemSize,v=attr.array;
+          for(let k=0;k<size;k++)if(v[i*size+k]!==v[j*size+k])continue candidates;
         }
-        if(same){found=old;break;}
+        found=indices[j];break;
       }
-      if(found<0){
-        found=count++;
-        if(found!==i)for(const [,a] of attrs){
-          const size=a.itemSize;a.array.copyWithin(found*size,i*size,(i+1)*size);
-        }
-      }
+      if(found<0){found=count;source[count++]=i;}
       indices[i]=found;
     }
     stop.set(n,count);
     for(const m of members){m.v0=stop.get(m.v0);m.v1=stop.get(m.v1);}
-    for(const [key,a] of attrs){
-      const values=a.array.subarray(0,count*a.itemSize);let attribute;
-      if(key==='normal')attribute=new T.BufferAttribute(Int8Array.from(values,v=>Math.round(Math.max(-1,Math.min(1,v))*127)),3,true);
-      else if(key==='color')attribute=new T.Float16BufferAttribute(Uint16Array.from(values,T.DataUtils.toHalfFloat),3);
-      else if(key==='uv')attribute=new T.BufferAttribute(Uint16Array.from(values,v=>Math.round(Math.max(0,Math.min(1,v))*65535)),2,true);
-      else attribute=new T.BufferAttribute(values.slice(),a.itemSize);
-      geo.setAttribute(key,attribute);
+    for(const [key,a] of Object.entries(geo.attributes)){
+      const size=a.itemSize,length=count*size;
+      let packed;
+      if(key==='normal')packed=new T.BufferAttribute(new Int8Array(length),size,true);
+      else if(key==='color')packed=new T.Float16BufferAttribute(length,size);
+      else if(key==='uv')packed=new T.BufferAttribute(new Uint16Array(length),size,true);
+      else packed=new T.BufferAttribute(new a.array.constructor(length),size,a.normalized);
+      for(let i=0;i<count;i++)for(let k=0;k<size;k++){
+        let v=a.array[source[i]*size+k];
+        if(key==='normal')v=Math.round(Math.max(-1,Math.min(1,v))*127);
+        else if(key==='color')v=T.DataUtils.toHalfFloat(v);
+        else if(key==='uv')v=Math.round(Math.max(0,Math.min(1,v))*65535);
+        packed.array[i*size+k]=v;
+      }
+      geo.setAttribute(key,packed);
     }
     geo.setIndex(new T.BufferAttribute(n>65535&&count<=65535?Uint16Array.from(indices):indices,1));
   }

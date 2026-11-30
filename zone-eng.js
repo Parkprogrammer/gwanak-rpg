@@ -1270,7 +1270,7 @@ function buildOne(b,S,F,Tm){
   // At 39 the set-back sixth storey and at 314 the stair head sit above the typical plate.
   const bodyFloors=record?record[0]-(S.id==="39"?1:0):S.fl;
   const heightLevels=bodyFloors+(["39","314"].includes(S.id)?1:0);
-  const capHeight=S.id==="310"?4.5:S.id==="39"?0.48:S.id==="314"?0.4:S.par||.9;
+  const capHeight=S.id==="310"?6.2:S.id==="39"?0.48:S.id==="314"?0.4:S.par||.9;
   const FH=record?.[1]?(record[1]-capHeight)/(heightLevels+(S.daylightBasement?1:0)):S.fh;
   const BAY=S.bay||3.6;
   if(F.site&&["133","42","42-1","316","314","41"].includes(S.id)){
@@ -1801,22 +1801,61 @@ const XTRA={
     const L=I.LG,n=L.n;const m=[L.a[0]+(L.c[0]-L.a[0])*0.62+n[0]*1.6,L.a[1]+(L.c[1]-L.a[1])*0.62+n[1]*1.6];box(Tm,m,I.Y0+2.6,4.2,0.35,3.2,L.ry,TR.W,1);
     for(const s of [-1.8,1.8]){const p=[m[0]+Math.cos(L.ry)*s+n[0]*1.2,m[1]+Math.sin(L.ry)*s+n[1]*1.2];box(Tm,p,I.Y0-0.4,0.3,3.0,0.3,L.ry,TR.W,0.95);}
     for(let k=0;k<4;k++){const p=[m[0]+n[0]*(1.6+k*0.33),m[1]+n[1]*(1.6+k*0.33)];box(Tm,p,I.Y0-0.16*(k+1),4.4,0.16,0.35,L.ry,TR.W,0.88);}},
-  // 310 엔지니어하우스: 넓은 단층 유리 홀, 흰 철골 트러스 지붕틀, 가운데 태양광 지붕(사진)
-  truss310(b,S,F,Tm,I){const L=I.LG;const u=[Math.cos(L.ry),Math.sin(L.ry)],v=[-u[1],u[0]];let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;const c=b.c;
-    for(const p of I.P){const x=(p[0]-c[0])*u[0]+(p[1]-c[1])*u[1],z=(p[0]-c[0])*v[0]+(p[1]-c[1])*v[1];a0=Math.min(a0,x);a1=Math.max(a1,x);b0=Math.min(b0,z);b1=Math.max(b1,z);}
-    const W=(x,z)=>[c[0]+u[0]*x+v[0]*z,c[1]+u[1]*x+v[1]*z];const yT=I.YT+I.par;const H=2.6;let n=0;
-    for(let x=a0+2;x<=a1-2;x+=6){// 가로 트러스: 위 현재, 아래 현재, 사재
-      const z0=b0-1.5,z1=b1+1.5;box(Tm,W(x,(z0+z1)/2),yT+H,0.3,0.3,z1-z0,L.ry,TR.W,1);box(Tm,W(x,(z0+z1)/2),yT,0.25,0.25,z1-z0,L.ry,TR.W,0.95);
-      const m=Math.max(2,Math.round((z1-z0)/4));for(let k=0;k<m;k++){const z=z0+(z1-z0)*k/m,zz=z0+(z1-z0)*(k+1)/m;
-        incline(Tm,W(x,z),yT+(k%2?H:0),W(x,zz),yT+(k%2?0:H),.22,TR.W);}n++;}
-    // 가운데 태양광 지붕(사진: 트러스 위 짙은 패널)
-    const zc=(b0+b1)/2;for(let k=0;k<12;k++){const xx=(a0+a1)/2-11+k*2;panelTilt(Tm,W(xx,zc),yT+H+0.5,1.9,(b1-b0)*0.5,L.ry,0.12,TR.SOLAR);}
-    // Under the two long eaves the white legs fork upwards into a V, with a clear view of the glazing.
-    for(let x=a0+3.7;x<=a1-3.7;x+=6.5)for(const z of [b0-1.52,b1+1.52]){
-      const foot=W(x,z),yB=Math.min(gh(...foot),I.Y0)-.12;
-      for(const sign of [-1,1])incline(Tm,foot,yB,W(x+sign*2.28,z),yT-.06,.29,TR.W);
+  // 310동 동쪽 도로를 향한 경사 지붕. 파란 중앙부와 양쪽 은색 골판 사이로 흰 용마루가 드러난다.
+  truss310(b,S,F,Tm,I){
+    const {ry}=I.LG,u=[Math.cos(ry),Math.sin(ry)],v=[-u[1],u[0]];
+    const along=I.P.map(p=>p[0]*u[0]+p[1]*u[1]),across=I.P.map(p=>p[0]*v[0]+p[1]*v[1]);
+    const left=Math.min(...along),right=Math.max(...along),mid=(left+right)/2;
+    const sign=Math.sign(v[0]),depth=Math.max(...across)-Math.min(...across)+3;
+    const front=(sign>0?Math.max(...across):Math.min(...across))+sign*1.5;
+    const at=(x,d)=>[u[0]*x+v[0]*(front-sign*d),u[1]*x+v[1]*(front-sign*d)];
+    const eave=I.YT+I.par,ridge=I.Y0+register[S.id][1]-.18;
+    const apron=depth*.15,run=depth*.52,shoulder=apron+(run-apron)*.67;
+    const glazing=new T.Color("#628db3");
+    function sheet(x0,x1,d0,y0,d1,y1,tile,tint){
+      const h=y1-y0,len=Math.hypot(d1-d0,h),n=[sign*v[0]*h/len,(d1-d0)/len,sign*v[1]*h/len];
+      const vert=(x,d,y,s,t)=>{const p=at(x,d);return [p[0],y,p[1],...n,...trimUV(tile,s,t),1];};
+      const first=Tm.c.length;
+      quad(Tm,vert(x0,d0,y0,0,0),vert(x1,d0,y0,1,0),vert(x1,d1,y1,1,1),vert(x0,d1,y1,0,1));
+      if(tint)for(let i=first;i<Tm.c.length;i+=3)tint.toArray(Tm.c,i);
     }
-    I.top=yT+H+1.3;API.stats.truss310=n;},
+    const half=(right-left)*.17;
+    for(const [lo,hi] of [[left,mid-half],[mid+half,right]]){
+      const bays=Math.ceil((hi-lo)/3.8);
+      for(let j=0;j<bays;j++){
+        const x0=lo+(hi-lo)*j/bays,x1=lo+(hi-lo)*(j+1)/bays;
+        sheet(x0,x1,0,eave-.35,apron,eave,TR.SILVER);
+        sheet(x0,x1,apron,eave,shoulder,eave+(ridge-eave)*.67,TR.SILVER);
+      }
+    }
+    for(let i=0;i<12;i++){
+      const x=mid-half+2*half*i/12,w=2*half/12;
+      sheet(x,x+w,apron,eave,run,ridge,TR.W,glazing);
+      incline(Tm,at(x,apron),eave+.024,at(x,run),ridge+.024,.065,TR.SILVER);
+    }
+    for(const t of [.25,.5,.75])box(Tm,at(mid,apron+(run-apron)*t),eave+(ridge-eave)*t,2*half,.042,.07,ry,TR.SILVER);
+    incline(Tm,at(mid+half,apron),eave+.024,at(mid+half,run),ridge+.024,.065,TR.SILVER);
+    sheet(left,right,run,ridge-.15,depth,eave,TR.ROOF);
+    box(Tm,at(mid,run),ridge,right-left,.18,.22,ry,TR.W);
+    const bays=Math.round((right-left)/7);
+    for(let j=0;j<bays;j++){
+      const x=left+(right-left)*(j+.5)/bays,span=(right-left)/(2*bays);
+      for(const side of [-1,1]){
+        incline(Tm,at(x,run),ridge,at(x+side*span,shoulder),eave+(ridge-eave)*.58,.18,TR.W);
+        for(const d of [0,depth]){
+          const foot=at(x,d);
+          incline(Tm,foot,Math.min(gh(...foot),I.Y0)-.12,at(x+side*2.1,d),eave-.06,.29,TR.W);
+        }
+      }
+    }
+    const canopy=apron+2.6;
+    box(Tm,at(mid,apron-canopy/2),eave-.24,half*2.4,.24,canopy,ry,TR.W);
+    for(const side of [-1,1]){
+      const foot=at(mid+side*half*.9,-1.9);
+      box(Tm,foot,I.Y0,.28,eave-I.Y0-.24,.28,ry,TR.W);
+    }
+    I.top=ridge+.18;API.stats.truss310=bays;
+  },
   // 제2파워플랜트(발전, 열 공급 설비, 추정): 옥상 굴뚝 둘과 냉각탑 상자
   stack(b,S,F,Tm,I){const c=inside(I.P,b.c,4);const u=[Math.cos(I.LG.ry),Math.sin(I.LG.ry)];
     for(const s of [-6,6]){const q=[c[0]+u[0]*s,c[1]+u[1]*s];box(Tm,q,I.YT+0.2,1.6,12,1.6,I.LG.ry,TR.SILVER,0.95);box(Tm,q,I.YT+12.2,1.9,0.5,1.9,I.LG.ry,TR.DARK,0.9);}

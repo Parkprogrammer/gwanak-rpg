@@ -1,13 +1,13 @@
 """Create a walkable TIN from Seoul's public 1:5,000 contours and spot heights.
 
-python -m pip install numpy scipy pyshp pyproj rasterio Pillow meshoptimizer
+python -m pip install numpy scipy pyshp pyproj rasterio Pillow meshoptimizer zopfli==0.4.3
 python tools/build_mountain_terrain.py --cache /tmp/gwanak-relief
 """
 
 import argparse
-import gzip
 import hashlib
 import json
+from io import BytesIO
 import math
 from pathlib import Path
 import shutil
@@ -28,6 +28,7 @@ from scipy.interpolate import LinearNDInterpolator, RegularGridInterpolator, RBF
 from scipy.ndimage import distance_transform_edt, map_coordinates
 from scipy.spatial import Delaunay, cKDTree
 import shapefile
+import zopfli.gzip
 
 from build_landcover import SOURCE as COVER
 from build_surrounding_terrain import ROOT, heights, perimeter
@@ -337,17 +338,18 @@ def pack_terrain(path, vertices, faces, delta, bounds):
     translate[sequence] = np.arange(len(sequence))
     fine, coarse = translate[fine], translate[coarse]
     pts = np.ascontiguousarray(vertices[sequence], dtype="<f4")
-    with path.open("wb") as out, gzip.GzipFile(filename="", fileobj=out, mode="wb", mtime=0) as f:
-        f.write(
-            struct.pack(
-                "<4sIIIII4f", b"GWM2", len(pts), len(fine), len(coarse), len(sizes), len(delta), *bounds
-            )
+    payload = BytesIO()
+    payload.write(
+        struct.pack(
+            "<4sIIIII4f", b"GWM2", len(pts), len(fine), len(coarse), len(sizes), len(delta), *bounds
         )
-        f.write(np.asarray(sizes, dtype="<u4").tobytes())
-        f.write(pts.tobytes())
-        for stream in (fine, coarse):
-            f.write(np.diff(stream, prepend=np.uint32(0)).astype("<u4").tobytes())
-        f.write(delta.tobytes())
+    )
+    payload.write(np.asarray(sizes, dtype="<u4").tobytes())
+    payload.write(pts.tobytes())
+    for stream in (fine, coarse):
+        payload.write(np.diff(stream, prepend=np.uint32(0)).astype("<u4").tobytes())
+    payload.write(delta.tobytes())
+    path.write_bytes(zopfli.gzip.compress(payload.getvalue(), numiterations=5))
     print(f"{len(sizes)} chunks; far LOD {len(coarse) // 3:,} triangles; {path.stat().st_size:,} bytes")
 
 

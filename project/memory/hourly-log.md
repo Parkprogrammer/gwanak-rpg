@@ -3,6 +3,21 @@
 매시간 도는 예약 작업이 회차마다 몇 줄 덧붙인다. 같은 일을 반복하지 않도록 먼저 읽을 것.
 측정 도구: `tests/bldgshots.js`(swiftshader 1100×700, 기본 `?gfx=low`, 장면별 renderer.info.render.calls, 삼각형, `Q=bld=0`, `HOUR=21`, `VIEWS=gate,lib,...`, `MOBILE=1`).
 
+## 2026-11-30 10:20 KST, 19회차
+- 한 일:
+  - **영어 누락 97개**(18회차 후보 0): 놀이 손질(c5f70fc)의 researchgames 57, deptgames 26, campushappen 9, minigames2 3, minigames 2를 i18n-en-2.js 묶음으로. 간식 메모 줄은 끝 {s}가 빈 경우를 위해 틀 셋("{s} {s}: {s} 좋아함", ", {s} 못 먹음" 붙은 것). i18ncheck 새 누락 0.
+  - **BUG-023 공동 보스가 4분의 3에서 안 깎임**(건의함 버그 2건): server/world.js hit()의 한 사람 몫 25% 상한이 채널 접속자 2명 이상이면 늘 걸려서, 때리는 사람이 4명 미만이면 못 잡았다. 최근 30초 안에 때린 사람 수로 나눔. servertest 에 회귀 확인(옛 코드에서 실패 확인), sleeptest 통과.
+  - **BUG-024 자동 이동이 뒤로 돌아감**(건의함): quest-nav.js route()가 가장 가까운 길목(내 뒤일 수 있음)부터 이어서 생긴 꺾임. trimBack(): 이미 다음 길 구간 위 12m 안이면 그 길목 건너뜀, 목표 쪽 끝도 같게.
+  - 화면 점검 qasweep(GFX=low) gate, n_gate, n_lib, n_eng301: 오류 0, 건물 보임. 밤 중앙도서관은 전 층 창이 고르게 켜져 납작해 보임(후보).
+  - **정류장 묶음**: 쉼터 37 + 정류장 기둥 25를 InstancedMesh 2개로(62 → 2호출, ?stopinst=0). 원래 메시는 숨기고 1초마다 행렬 복사. 찾다 보니 real-details 의 '회색 지붕 유리 쉼터' 교체가 쉼터가 늦게 생겨 0개였다. 생길 때까지 다시 보게 고쳐 이제 37개 교체. 바닥판 아래로 두껍게.
+- 커밋: 6fe9035(보스, 영어), 367d82f(자동 이동), d29219d(정류장 묶음), 이 기록(통계 키 i18n-skip).
+- 다음 후보:
+  1. 밤 중앙도서관(62) 창: 층과 칸마다 켜짐 섞기(NightLights.patch 쪽인지 library 전용 에셋인지 먼저 확인).
+  2. 버들골 먼 시야 MeshBasic 평면 30개(tourHide, #fffaf0)와 tourHide 원통/고리 묶음(색별 9개씩, 장소 표식): 같은 색끼리 InstancedMesh 또는 거리 숨김.
+  3. explore.js 해태 6동이 각 6메시(36호출): 정점색 병합으로 6.
+  4. 아바타(rig 모델) 메시가 사람마다 8~10개: 먼 NPC 는 한 메시 임포스터.
+  5. 영어판 memes.js 1351줄.
+
 ## 2026-11-30 09:40 KST, 18회차
 - 한 일:
   - 화면 점검 qasweep(GFX=low) garden, b64_67, dorm, valley, lakepark: 오류 0, 건물 모두 보임. 수목원 잔디는 이제 다른 곳과 같은 색(148,182,104)이라 17회차 후보 2는 끝. 휴대폰 UI(uishots phone, land)는 다른 세션이 손보는 중이라 건드리지 않음(세로 화면 접힌 '지금' 칩이 3D 이름표 위에 겹쳐 보이는 정도).

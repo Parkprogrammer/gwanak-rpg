@@ -471,7 +471,7 @@ CNT["가로등 교체"]=lampSwap;
 //      쉼터(ASSETS.shelters)는 이 모듈보다 늦게 생길 때가 있어(그래서 예전엔 쉼터 교체가 0개였다) 생길 때까지 1초마다 다시 본다.
 let shelSwap=0,stopInst=0;const INST=QS.get("stopinst")!=="0",IMS=[];
 function instGroup(src){const im=new T.InstancedMesh(src[0].geometry,src[0].material,src.length);im.castShadow=src[0].castShadow;im.receiveShadow=src[0].receiveShadow;im.name="stop-inst";
-  im.userData.__pfDone=1;src[0].parent.add(im);for(const m of src)m.visible=false;stopInst+=src.length;IMS.push({im,src});syncInst();CNT["정류장 묶음"]=stopInst;}
+  im.userData.__pfDone=1;src[0].parent.add(im);for(const m of src)m.visible=false;stopInst+=src.length;IMS.push({im,src});syncInst();CNT["정류장 묶음"]=stopInst;}/*i18n-skip*/
 function syncInst(){for(const {im,src} of IMS){let ch=false;const a=im.instanceMatrix.array;src.forEach((m,i)=>{m.updateMatrix();const e=m.matrix.elements,o=i*16;
     for(let k=0;k<16;k++)if(a[o+k]!==e[k]){a.set(e,o);ch=true;break;}});if(ch){im.instanceMatrix.needsUpdate=true;im.computeBoundingSphere();}}}
 function shelSetup(){const sh=(A.shelters||[]).filter(m=>m&&m.isMesh&&m.parent);if(!sh.length)return false;
@@ -481,14 +481,14 @@ function shelSetup(){const sh=(A.shelters||[]).filter(m=>m&&m.isMesh&&m.parent);
     p.push(box("#c9cdd0",0,2.56,-.02,4.3,.1,1.75,0,.04),box(F,0,2.5,.85,4.3,.14,.08),box(F,0,2.5,-.88,4.3,.14,.08),box(C.glass,0,1.35,-.63,3.8,1.9,.02),box(C.glass,-1.95,1.35,-.05,.02,1.9,1.05),
       box(F,0,2.3,-.63,3.9,.06,.06),box(F,0,.4,-.63,3.9,.06,.06),box(C.wood,0,.48,-.32,3.2,.06,.38),box(F,-1.3,.24,-.32,.06,.48,.3),box(F,1.3,.24,-.32,.06,.48,.3),
       box(C.blue,2.15,1.75,.35,.06,.9,.62),box(C.white,2.15,2.05,.35,.07,.16,.62),box(F,2.15,.7,.35,.06,1.4,.08),box(C.conc,0,-.17,-.05,4.4,.46,1.9));// 바닥판은 아래로 두껍게(비탈 인도에서 낮은 쪽이 떠 보이지 않게)
-    const SG=merge(p);for(const m of sh){const old=m.geometry;m.geometry=SG;if(old!==SG)old.dispose();shelSwap++;}CNT["쉼터 교체"]=shelSwap;}catch(e){console.warn("REALDETAILS shelter",e);}
+    const SG=merge(p);for(const m of sh){const old=m.geometry;m.geometry=SG;if(old!==SG)old.dispose();shelSwap++;}CNT["쉼터 교체"]=shelSwap;}catch(e){console.warn("REALDETAILS shelter",e);}/*i18n-skip*/
   if(INST&&sh.length>1&&sh.every(m=>m.geometry===sh[0].geometry))try{instGroup(sh);}catch(e){console.warn("REALDETAILS stopinst",e);}
   return true;}
 if(INST)try{const po=(G.STOPS||[]).map(s=>s.pole).filter(m=>m&&m.isMesh&&m.parent);
   if(po.length>1&&po.every(m=>m.material===po[0].material)){const pg=po[0].geometry;for(const m of po)if(m.geometry!==pg){m.geometry.dispose();m.geometry=pg;}instGroup(po);}}catch(e){console.warn("REALDETAILS stopinst",e);}
 if(!shelSwap&&!shelSetup()){let tries=0;const iv=setInterval(()=>{try{if(shelSetup()||++tries>90)clearInterval(iv);}catch(e){clearInterval(iv);}},1000);}
 if(INST)setInterval(()=>{try{syncInst();}catch(e){}},1000);API.stopInst=IMS;
-CNT["쉼터 교체"]=shelSwap;CNT["정류장 묶음"]=stopInst;
+CNT["쉼터 교체"]=shelSwap;CNT["정류장 묶음"]=stopInst;/*i18n-skip*/
 
 /* ───── 덩어리 메시 ───── */
 STEX.needsUpdate=true;const CANS=[];

@@ -363,7 +363,9 @@ function run(G){
     const rs=(e.dx*e.nz-e.dz*e.nx)>0;const ua=rs?0:1,ub=rs?1:0;
     const lw=4.2,lh=1.0,ly=yC+0.2;quad(Tx,P(-lw/2,D+0.03,ly),P(lw/2,D+0.03,ly),P(lw/2,D+0.03,ly+lh),P(-lw/2,D+0.03,ly+lh),[ua,0.03],[ub,0.03],[ub,0.47],[ua,0.47],[1,1,1],hn);
     // 전통 화강석 석등 한 쌍(입구 캐노피 좌우, 추가 그리기 호출 0)
-    for(const sgn of [-1,1]){const la=sgn*(cw/2+1.2),lo=D+0.9;const lp=P(la,lo,0),lg=hAt(lp[0],lp[2]);
+    // 석등의 처마까지 왼쪽 건물 날개 바깥에 두고, 양쪽을 캐노피 중심선에 맞춘다.
+    const lanternGround=window.Roads?.groundHeight||hAt;
+    for(const sgn of [-1,1]){const la=sgn*(cw/2+0.5),lo=D+0.9;const lp=P(la,lo,0),lg=lanternGround(lp[0],lp[2]);
       if(freeAt(lp[0],lp[2],0.5)){box2(Wl,P,la-0.42,la+0.42,lo-0.42,lo+0.42,lg-0.2,lg+0.22,K.pave);
         box2(Wl,P,la-0.18,la+0.18,lo-0.18,lo+0.18,lg+0.22,lg+1.28,K.canopy);
         box2(Wl,P,la-0.34,la+0.34,lo-0.34,lo+0.34,lg+1.28,lg+1.42,K.pave);

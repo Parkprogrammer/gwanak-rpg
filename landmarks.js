@@ -579,9 +579,18 @@ const AP=[[-101.7,-430.1],[-148.6,-418.1],[-153.6,-418.5],[-190.4,-411.0],[-194.
   for(const s of [-1,1]){ps.push(part(G_BOX,"#cfc8bb",s*0.55,6.6,0,0,0,-s*0.06,0.9,10.6,0.9));ps.push(part(G_BOX,"#bdb6a9",s*0.55,6.6,0.46,0,0,-s*0.06,0.6,10.4,0.04));}
   ps.push(part(G_CONE,C.bronze,0,12.4,0,0,0.785,0,1.3,1.2,1.3),box(C.bronze,0,1.6,0.52,1.1,0.5,0.06),box(C.bronze,0,1.6,-0.52,1.1,0.5,0.06));
   // 4·19 기념탑 앞 헌화대(화강석 제단) + 기념 석주 4기
-  ps.push(box("#c9c2b5",0,0.42,3.8,2.2,0.84,0.95),box("#dcd6ca",0,0.86,3.8,2.35,0.08,1.08),box(C.bronze,0,0.94,3.8,0.85,0.12,0.42));
-  for(const sx of [-3.4,3.4])for(const sz of [-3.4,3.4])ps.push(cyl(C.graniteD,sx,0.42,sz,0.16,0.84,G_CYL6),cyl("#dcd6ca",sx,0.86,sz,0.19,0.06,G_CYL6));
   st.parts.push(xf(merge(ps),cx,y0-0.05,cz,0.4));
+  // 원형 포장은 비탈을 따르므로 제단과 각 석주를 제자리의 포장 높이에 놓는다.
+  const cs=Math.cos(0.4),sn=Math.sin(0.4);
+  const paving=(u,v)=>gH(cx+u*cs+v*sn,cz-u*sn+v*cs)+0.08;
+  const ax=cx+3.8*sn,az=cz+3.8*cs,ay=paving(0,3.8);
+  const bottom=Math.min(...[-1.1,1.1].flatMap(u=>[-0.475,0.475].map(v=>paving(u,3.8+v))))-ay-0.08;
+  st.parts.push(xf(merge([box("#c9c2b5",0,(bottom+0.84)/2,0,2.2,0.84-bottom,0.95),
+    box("#dcd6ca",0,0.86,0,2.35,0.08,1.08),box(C.bronze,0,0.94,0,0.85,0.12,0.42)]),ax,ay,az,0.4));
+  for(const sx of [-3.4,3.4])for(const sz of [-3.4,3.4]){
+    const x=cx+sx*cs+sz*sn,z=cz-sx*sn+sz*cs,y=paving(sx,sz);
+    st.parts.push(cyl(C.graniteD,x,y+0.38,z,0.16,0.92,G_CYL6),cyl("#dcd6ca",x,y+0.86,z,0.19,0.06,G_CYL6));
+  }
   // 추모비 3기
   for(let i=0;i<3;i++){const a=0.4+Math.PI+(i-1)*0.45,x=cx+Math.sin(a)*6.4,z=cz+Math.cos(a)*6.4,ry=a+Math.PI;st.parts.push(xf(merge([box("#a59e92",0,0.25,0,1.6,0.5,0.7),box("#3b3936",0,0.95,0,1.2,0.9,0.22),box("#57534d",0,1.42,0,1.25,0.06,0.26)]),x,gH(x,z),z,ry));
     plate(st,15,x+Math.sin(ry)*0.12,gH(x,z)+0.98,z+Math.cos(ry)*0.12,ry,0.8,0.2);}

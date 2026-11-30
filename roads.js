@@ -59,9 +59,7 @@ const libraryParking={t:"parking",p:[[101.1,382.8],[163.8,323.9],[174.8,335.5],[
 // Naver 220/current-naver-second.jpg: a short row of bays across the music-school
 // approach. Its curb direction and extent are estimates from the two street views.
 const lectureParking={t:"parking",p:[[230.3,-177.3],[253.1,-164.85],[247.6,-154.85],[224.8,-167.3]]};
-// 138 north court: the paved camera station and the bays against the planted
-// verge sit on opposite sides of the mapped service lane. Leave its surface,
-// the sports ground to the west, and the terrain under both aprons intact.
+// The aprons flank the service lane north of 138 and follow its finished grade.
 const computerApron={t:"parking",rowEdge:-1,p:[[316.2,629.9],[337.4,626.8],[337.2,636.9],
   [338.8,642.9],[318.7,645.6],[318.4,640.6],[315.7,638.5]]};
 const computerBays={t:"parking",rowEdge:0,p:[[321,658.3],[341.3,660.3],[342,648.3],
@@ -644,7 +642,7 @@ for(const p of D.poi){if(p.t!=="bus_stop")continue;const n=nearestSample(p.c[0],
 // The two facing rows uphill of Gwanjeong Hall are visible from both ends of
 // the July 2026 road view (62-1/current-kakao*.jpg). The map omits this lot.
 const libraryStalls=[],lectureStalls=[];
-function drawParking(ar,visualOnly=false){
+function drawParking(ar,visualOnly=false,paintHeight){
   if(ar.t!=="parking"||ar.p.length<3)return;let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const q of ar.p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);}
   if(x1<X0||x0>X1||z1<Z0||z0>Z1||(x1-x0)*(z1-z0)>40000)return;
   let pts=ar.p.map(q=>new T.Vector2(q[0],q[1]));if(pts.length>3&&pts[0].distanceTo(pts[pts.length-1])<0.1)pts.pop();let tris;try{tris=T.ShapeUtils.triangulateShape(pts,[]);}catch(e){return;}
@@ -673,7 +671,13 @@ function drawParking(ar,visualOnly=false){
           libraryStalls.push({x:bx+1.25*tx+2.6*nx,z:bz+1.25*tz+2.6*nz,ry:Math.atan2(nx,nz)});
         }
       }
-      const q=[[bx-tx*0.06,bz-tz*0.06],[bx+tx*0.06,bz+tz*0.06],[ex+tx*0.06,ez+tz*0.06],[ex-tx*0.06,ez-tz*0.06]].map(v=>MRK.v(v[0],height(v[0],v[1])+clearance+(MLIFT-LIFT),v[1],0,1,0,0,0,...WH));MRK.quad(q[0],q[1],q[2],q[3],UP);}}
+      const pieces=paintHeight?5:1;
+      const vertex=(t,side)=>{
+        const x=bx+(ex-bx)*t+side*tx*.06,z=bz+(ez-bz)*t+side*tz*.06;
+        const base=height(x,z)+clearance,y=paintHeight?Math.max(base,paintHeight(x,z)):base;
+        return MRK.v(x,y+MLIFT-LIFT,z,0,1,0,0,0,...WH);
+      };
+      for(let j=0;j<pieces;j++)MRK.quad(vertex(j/pieces,-1),vertex(j/pieces,1),vertex((j+1)/pieces,1),vertex((j+1)/pieces,-1),UP);}}
   if(!visualOnly)nPark++;
 }
 for(const ar of [...D.a,libraryParking,lectureParking])drawParking(ar);
@@ -879,6 +883,10 @@ const penMs=Math.round(performance.now()-penT0);
 // been applied, without stamping the driving mask or adjusting pedestrian height.
 drawParking(computerApron,true);
 drawParking(computerBays,true);
+// Parking bays outside the north practice-field gates.
+for(const p of [[[268.1,620.3],[292,623.9],[293,617.7],[269,614.1]],
+  [[292,623.9],[305.1,630.7],[308.1,625],[295,618.2]]])
+  drawParking({t:"parking",rowEdge:0,p},true,roadSurface);
 // The north wall has a narrow planting bed behind the parallel parking bays.
 // Short curb segments follow the existing grade without a new retaining wall.
 {
@@ -1140,7 +1148,8 @@ API.vehH=(x,z)=>gH(x,z)+LIFT+fAt(x,z)+calmingHeight(x,z);
   s.floor=t=>s.low+Math.min(n,Math.max(0,Math.floor(t/s.plan.d)+1))*s.plan.rise;
 }
 // 사람, 킥보드가 밟는 높이: 도로, 인도면 그 윗면(인도는 연석 높이), 아니면 땅 메시
-API.surfaceH=(x,z)=>{if(x<X0||x>X1||z<Z0||z>Z1)return G.hAt(x,z);const floor=entranceFloor(x,z);if(floor!=null)return floor;const r=ras(x,z);if(!(r&(1|4)))return gV(x,z);return gH(x,z)+LIFT+fAt(x,z)+calmingHeight(x,z)+((r&4)&&!(r&8)?CURB:0);};
+function roadSurface(x,z){const r=ras(x,z);if(!(r&(1|4)))return gV(x,z);return gH(x,z)+LIFT+fAt(x,z)+calmingHeight(x,z)+((r&4)&&!(r&8)?CURB:0);}
+API.surfaceH=(x,z)=>x<X0||x>X1||z<Z0||z>Z1?G.hAt(x,z):entranceFloor(x,z)??roadSurface(x,z);
 API.raise=fAt;
 API.treeSpots=()=>TREES_.map(t=>[t.x,t.z]);
 // 길거리 소품(streetscape.js)용 읽기 전용 자료: 사슬(표본 x,z,s,tx,tz,nx,nz,a), 인도 줄(RUNS), 교차로, 과속방지턱 자리

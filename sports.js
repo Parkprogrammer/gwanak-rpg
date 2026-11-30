@@ -1,18 +1,5 @@
-/* 관악 체육시설 (sports.js) — 체육시설 스레드, 2026-11-29
-   대운동장(400m 트랙, 축구장, 관중석, 조명탑), 농구장 5곳(골대, 백보드, 그물), 테니스장(1~14번, 공대 A~C, 301동 옆, 네트, 펜스),
-   야구장(내야 흙, 마운드, 베이스, 백스톱, 더그아웃), 관악사 운동장(풋살, 축구, 조명), 체육관 앞 야외 운동기구.
-   - 위치: OSM leisure=pitch/track/stadium + sport 태그(© OpenStreetMap contributors, ODbL). 이름 없는 코트는 주변 건물로 이름을 붙였다.
-     테니스장 번호(1-3, 4-6, 7-8, 9-11, 12-14)와 공대 테니스장 A, B&C는 OSM name. 관악사 운동장은 '906동 뒤, 축구 기본, 조명 있음'(snudorm.snu.ac.kr ?p=9225).
-     야구장 '입학본부 근처', 테니스, 농구장 '행정대학원 뒤'(snupharm.snu.ac.kr ?p=4818). 야외 운동기구는 게임 속 배치(체육관 71동 앞, 실제 위치 미확인).
-   - 바닥: sports-pad.js 가 campus.json 고도를 코트 자리만 평평하게 다듬어 둔다(그래서 코트, 플레이어, 건물, 도로가 같은 높이). 코트 크기는 규격(농구 28×15, 테니스 23.77×10.97,
-     축구 105×68, 400m 트랙 직선 84.39, 안쪽 반지름 36.5, 8레인)을 OSM 면의 최소 외접 사각형(OBB)에 맞춰 놓는다.
-   - 에셋: 농구공 = OpenGameArt 'Basketball lowpoly'(NephthysGameDev, CC0) → models/cc0/basketball.json(직접 변환),
-           그물, 철망 = OpenGameArt 'Soccer goal'(almaPerdida, CC0)의 net.png → models/cc0/net.png(1024×360). 나머지는 모두 코드 도형.
-   - 성능: 시설 묶음마다 정적 메시 1(정점색 재질 공유), 선 1, 그물 1, 조명 1 → 묶음당 그리기 4개 안팎, 거리별 숨김(묶음 450m, 선, 그물 200m).
-           그물 텍스처, 농구공 모델은 가까이 갔을 때만 불러온다. 공 차는 사람은 가장 가까운 한 곳(130m 안)에서만, 휴대폰 3명, 그 밖 5명.
-   - 농구 슛 미니게임: 농구 골대 8m 안에서 E(휴대폰은 행동 버튼) → 힘 막대가 초록 칸에 올 때 E/스페이스/'슛!'. 보상은 Balance.grant('prop')로 하루 상한을 지킨다.
-   - ?sports=0 이면 아무것도 만들지 않는다.
-   API: window.Sports = { list() → [{id,name,kind,x,z}], sites, hoops, startShoot(), ready, stats } */
+/* OSM sports sites (sports-pad.js). Dorm field: snudorm.snu.ac.kr/?p=9225.
+   OpenGameArt CC0: Basketball lowpoly by NephthysGameDev, Soccer goal net by almaPerdida. */
 (function(){
 "use strict";
 const QS=new URLSearchParams(location.search);
@@ -67,22 +54,28 @@ function seg(L,x1,z1,x2,z2,y,c="#f4f4ef",w=LW){const dx=x2-x1,dz=z2-z1,l=Math.hy
 function arc(L,cx,cz,r,a0,a1,y,c,w=LW,n){n=n||Math.max(6,Math.ceil(Math.abs(a1-a0)*r/1.2));let px=cx+Math.cos(a0)*r,pz=cz+Math.sin(a0)*r;
   for(let i=1;i<=n;i++){const a=a0+(a1-a0)*i/n,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;seg(L,px,pz,x,z,y,c,w);px=x;pz=z;}}
 function rect(L,x0,z0,x1,z1,y,c,w){seg(L,x0,z0,x1,z0,y,c,w);seg(L,x1,z0,x1,z1,y,c,w);seg(L,x1,z1,x0,z1,y,c,w);seg(L,x0,z1,x0,z0,y,c,w);}
-/* 그물, 철망 면(uv): a→b 가로, 아래 y0 위 y1. 텍스처 한 장 = 가로 tw m */
-function netQuad(N,ax,ay,az,bx,by,bz,h,tw=1.0){const l=Math.hypot(bx-ax,bz-az,by-ay),u1=l/tw,v1=h/(tw*0.352);const g=new T.BufferGeometry();
-  const p=[ax,ay,az, bx,by,bz, ax,ay+h,az, bx,by+h,bz];g.setAttribute("position",new T.BufferAttribute(new Float32Array(p),3));
-  g.setAttribute("uv",new T.BufferAttribute(new Float32Array([0,0,u1,0,0,v1,u1,v1]),2));g.setIndex([0,1,2,2,1,3]);const n=g.toNonIndexed();n.computeVertexNormals();g.dispose();N.push(n);}
-/* 지붕 덮개처럼 네 점으로 된 그물(골대 위, 옆) */
-function netTri4(N,p0,p1,p2,p3,tw=0.6){const g=new T.BufferGeometry();const l=Math.hypot(p1[0]-p0[0],p1[1]-p0[1],p1[2]-p0[2]),h=Math.hypot(p3[0]-p0[0],p3[1]-p0[1],p3[2]-p0[2]);
-  g.setAttribute("position",new T.BufferAttribute(new Float32Array([...p0,...p1,...p3,...p2]),3));g.setAttribute("uv",new T.BufferAttribute(new Float32Array([0,0,l/tw,0,0,h/(tw*0.352),l/tw,h/(tw*0.352)]),2));
-  g.setIndex([0,1,2,2,1,3]);const n=g.toNonIndexed();n.computeVertexNormals();g.dispose();N.push(n);}
+// Four corners in row order, UV repeats in metres.
+function netQuad(N,ax,ay,az,bx,by,bz,h,tw=1){
+  netTri4(N,[ax,ay,az],[bx,by,bz],[ax,ay+h,az],[bx,by+h,bz],tw);
+}
+function netTri4(N,p0,p1,p2,p3,tw=.6){
+  const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+  const u=distance(p0,p1)/tw,v=tw*.352,g=new T.BufferGeometry();
+  g.setAttribute("position",new T.Float32BufferAttribute([...p0,...p1,...p2,...p3],3));
+  g.setAttribute("uv",new T.Float32BufferAttribute([0,0,u,0,0,distance(p0,p2)/v,u,distance(p1,p3)/v],2));
+  g.setIndex([0,1,2,2,1,3]);const mesh=g.toNonIndexed();mesh.computeVertexNormals();g.dispose();N.push(mesh);
+}
 
 /* ───────── 재질 ───────── */
 const MAT=(A&&A._lib&&A._lib.MAT)||new T.MeshLambertMaterial({vertexColors:true});
 const LINEMAT=new T.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
 const NETMAT=new T.MeshLambertMaterial({color:0xf2f2ee,transparent:false,alphaTest:0.35,side:T.DoubleSide});
+const WIREMAT=new T.MeshLambertMaterial({color:0x619865,transparent:true,depthWrite:false,side:T.DoubleSide});
+WIREMAT.forceSinglePass=true;
 const GLOW=new T.MeshBasicMaterial({color:0xcfd3d6});
 let netLoaded=false,netLoading=false;
-function loadNet(){if(netLoaded||netLoading)return;netLoading=true;new T.TextureLoader().load("models/cc0/net.png",t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace||t.colorSpace;t.anisotropy=4;NETMAT.map=t;NETMAT.needsUpdate=true;netLoaded=true;for(const s of SITES)if(s.net)s.net.visible=true;},undefined,()=>{netLoading=false;});}
+function loadNet(){if(netLoaded||netLoading)return;netLoading=true;new T.TextureLoader().load("models/cc0/net.png",t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace||t.colorSpace;t.anisotropy=4;NETMAT.map=t;NETMAT.needsUpdate=true;
+    netLoaded=true;for(const s of SITES)if(s.net)s.net.visible=true;},undefined,()=>{netLoading=false;});}
 
 /* ───────── 시설 자리: sports-pad.js 의 다각형과 높이 ───────── */
 const SP=window.SportsPads;
@@ -105,7 +98,6 @@ function site(id,name,pads){const s={id,name,pads,parts:[],lines:[],nets:[],glow
   s.g.name="sports-"+id;s.g.add(s.det);root.add(s.g);SITES.push(s);return s;}
 /* 로컬에서 만든 목록을 틀 행렬로 세계 좌표로 옮겨 묶음 목록에 넣는다 */
 function emit(F,dst,list){for(const g of list){g.applyMatrix4(F.M);dst.push(g);}}
-const POOLS=[];
 const COL={apron:"#3d6b55",bbCourt:"#2f6f8f",bbKey:"#b45a3c",clay:"#b5643f",clayD:"#a55834",hardG:"#3f7d5a",hardB:"#2f6a92",turf:"#4f9640",turfD:"#468a38",track:"#b4533d",white:"#f4f4ef",
   steel:"#b9c0c6",dark:"#2c3136",post:"#3f464d",conc:"#bdb8ae",concD:"#a29d93",dirt:"#b88a5a",dirtD:"#a57a4c",seatB:"#2e6db0",seatO:"#e08a2c",wood:"#9b6b43"};
 
@@ -286,8 +278,84 @@ function goal(P,N,x,gw,gh,sd,gd){const hw=gw/2,bx=x+sd*gd;
   for(const z of [-hw,hw])P.push(cyl("#f6f6f6",x,gh/2+0.06,z,0.06,gh));P.push(box("#f6f6f6",x,gh+0.06,0,0.12,0.12,gw+0.12));
   for(const z of [-hw,hw])P.push(cyl("#cfcfcf",bx,0.6,z,0.03,1.2),box("#cfcfcf",(x+bx)/2,0.07,z,gd,0.05,0.05));P.push(box("#cfcfcf",bx,0.07,0,0.05,0.05,gw));
   netTri4(N,[x,gh+0.06,-hw],[x,gh+0.06,hw],[bx,1.2,-hw],[bx,1.2,hw]);netTri4(N,[bx,1.2,-hw],[bx,1.2,hw],[bx,0.07,-hw],[bx,0.07,hw]);
-  for(const z of [-hw,hw]){const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(new Float32Array([x,0.07,z,bx,0.07,z,x,gh+0.06,z, bx,0.07,z,bx,1.2,z,x,gh+0.06,z]),3));
-    g.setAttribute("uv",new T.BufferAttribute(new Float32Array([0,0,gd/0.6,0,0,gh/0.21, gd/0.6,0,gd/0.6,1.2/0.21,0,gh/0.21]),2));g.computeVertexNormals();N.push(g);}}
+  for(const z of [-hw,hw])netTri4(N,[x,.07,z],[bx,.07,z],[x,gh+.06,z],[bx,1.2,z]);
+}
+
+// 2025 Naver and 2026 Kakao street views, from the north and east parking entrances.
+function practiceField(st){
+  const ground=(x,z)=>(window.Roads?.groundHeight||gH)(x,z);
+  const north=[293.5,627.5],south=[286,681];
+  const dx=south[0]-north[0],dz=south[1]-north[1],length=Math.hypot(dx,dz);
+  const layout={cx:(north[0]+south[0])/2,cz:(north[1]+south[1])/2,ang:Math.atan2(dz,dx),L:length,W:32};
+  const field=frame(layout,0);
+  field.surface=(u,v)=>ground(...field.w(u,v));
+  const goalWidth=6;
+  for(const [sign,center] of [[-1,north],[1,south]]){
+    const parts=[],nets=[],mount=frame({...layout,cx:center[0],cz:center[1]},ground(...center));
+    const crossbar=2.05;
+    goal(parts,nets,0,goalWidth,crossbar,sign,1);
+    // Fit each foot to the soil beneath a level crossbar.
+    const left=ground(...mount.w(0,-goalWidth/2)),right=ground(...mount.w(0,goalWidth/2));
+    for(const part of [...parts,...nets]){
+      const pos=part.attributes.position;
+      for(let i=0;i<pos.count;i++){
+        const t=clamp(pos.getZ(i)/goalWidth+.5,0,1),y=pos.getY(i);
+        pos.setY(i,y+(left+(right-left)*t-mount.y0)*clamp(1-y/crossbar,0,1));
+      }
+    }
+    emit(mount,st.parts,parts);emit(mount,st.nets,nets);
+  }
+  st.play.push({kind:"soccer",F:field,hl:length/2,hw:field.W/2,goal:goalWidth,small:true});
+
+  const wire=[],green="#549656",metal=st.parts;
+  const post=(p,h,r=.045)=>metal.push(cyl(green,p[0],ground(...p)+h/2,p[1],r,h));
+  function panel(a,b,h){
+    const dx=b[0]-a[0],dz=b[1]-a[1],span=Math.hypot(dx,dz),y=ground(...a),end=ground(...b);
+    netQuad(wire,a[0],y+.05,a[1],b[0],end+.05,b[1],h-.05,1.05);
+    for(const rail of [.13,h]){
+      metal.push(box(green,(a[0]+b[0])/2,(y+end)/2+rail,(a[1]+b[1])/2,
+        Math.hypot(span,end-y),.047,.047,-Math.atan2(dz,dx),0,Math.atan2(end-y,span)));
+    }
+  }
+  function fenceRun(a,b){
+    const count=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2.6);
+    let last=a;
+    for(let i=1;i<=count;i++){
+      const t=i/count,next=[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])];
+      post(last,2.55);panel(last,next,2.46);last=next;
+    }
+  }
+  // Gates to the eastern lane and north parking bays.
+  const east=[[309.5,644.7],[310.3,648.5]],westBay=[[278.5,622.08],[281.8,622.57]],
+    northBay=[[299.1,627.84],[302.5,629.63]];
+  for(const run of [[east[1],[310.5,667.5],[304.5,682.5],[266.5,682.5],[268,620.5],westBay[0]],
+    [westBay[1],[292,624.1],northBay[0]],[northBay[1],[305.1,631],east[0]]]){
+    for(let i=1;i<run.length;i++)fenceRun(run[i-1],run[i]);
+  }
+  for(const gate of [east,westBay,northBay]){
+    const [a,b]=gate,dx=b[0]-a[0],dz=b[1]-a[1];
+    for(const hinge of gate){
+      const tip=[hinge[0]-dz*.46,hinge[1]+dx*.46];
+      post(hinge,2.84,.085);panel(hinge,tip,2.3);post(tip,2.3);
+    }
+  }
+  // Filter the fine square mesh continuously as it recedes.
+  const tile=document.createElement("canvas");tile.width=128;tile.height=64;
+  const ctx=tile.getContext("2d");
+  ctx.fillStyle="#fff";
+  for(let x=0;x<128;x+=16)ctx.fillRect(x,0,1.3,64);
+  for(let y=0;y<64;y+=16)ctx.fillRect(0,y,128,1);
+  const map=new T.CanvasTexture(tile);map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
+  WIREMAT.alphaMap=map;
+  st.wire=new T.Mesh(merge(wire,true),WIREMAT);st.det.add(st.wire);
+  const cone=new T.ConeGeometry(.15,.48,8);
+  for(const [x,z] of [[279,620.6],[284,621.1],[289,621.8],[295.5,623.8],[299.1,625.7],[303.1,627.8],[310.5,643],[312.2,651.4],[277,648],[286,656],[280,667]]){
+    const y=(window.Roads?.surfaceH||ground)(x,z),color="#c9663e";
+    metal.push(box(color,x,y+.025,z,.39,.05,.39),part(cone,color,x,y+.28,z),
+      cyl("#dbd1be",x,y+.30,z,.076,.066));
+  }
+  cone.dispose();
+}
 
 /* ═════════ 1) 대운동장: 400m 트랙 + 축구장 + 관중석 + 조명탑 ═════════ */
 const byId=id=>PADS.find(p=>p.id===id);
@@ -455,7 +523,8 @@ for(const [cid,list] of clusters){if(list.every(p=>DONE.has(p.id)))continue;
   const nm=ids.includes("t1")?"테니스장 1~14":ids.includes("etA")?"공과대학 테니스장":ids.includes("bbS")?"301동 옆 농구장, 테니스장":first.name;
   const st=site(cid,nm,list);
   for(const p of list){if(DONE.has(p.id))continue;const F=frame(obb(p.P),padY(p));
-    if(p.kind==="tennis")tennisPad(st,p,F,{clay:/^t\d/.test(p.id),light:/^t(1|4|9)$/.test(p.id)});
+    if(p.id==="rotc")practiceField(st);
+    else if(p.kind==="tennis")tennisPad(st,p,F,{clay:/^t\d/.test(p.id),light:/^t(1|4|9)$/.test(p.id)});
     else if(p.kind==="basketball")basketballPad(st,p,F,{light:p.id==="bbE"});
     else if(p.kind==="futsal"){const P=[],Ln=[],N=[],Gl=[];const L=F.L,W=F.W;P.push(box(COL.apron,0,0.03,0,L,0.06,W));const fl=L-7,fw=W-7;
       soccerField(P,Ln,N,fl,fw,{gw:5,gh:2.1,gd:1.4});fence(F,P,N,-L/2+0.3,-W/2+0.3,L/2-0.3,W/2-0.3,5.0,2.6);
@@ -532,7 +601,7 @@ function simStart(st,pl){simStop();const n=pl.kind==="soccer"?(pl.small?Math.min
   SIM={st,pl,ps,ball,b:{u:0,v:0,y:0.11,vu:0,vv:0,vy:0},arc:null,t:0,hoop:pl.hoops?pl.hoops[Math.floor(rnd()*pl.hoops.length)]:null};
   if(pl.kind==="basketball"){const h=SIM.hoop;SIM.b.u=h.u;SIM.b.v=h.v;}}
 function simStop(){if(!SIM)return;for(const p of SIM.ps)p.obj.visible=false;SIM.ball.mesh.visible=false;SIM.ball.busy=false;SIM=null;}
-function place(p,F,u,v,face){const w=F.w(u,v);p.obj.position.set(w[0],F.y0+0.12+(FLAT?0:F.gy(u,v)),w[1]);if(face!=null)p.obj.rotation.y=face;}
+function place(p,F,u,v,face){const w=F.w(u,v);p.obj.position.set(w[0],(F.surface?F.surface(u,v):F.y0+(FLAT?0:F.gy(u,v)))+.12,w[1]);if(face!=null)p.obj.rotation.y=face;}
 const faceTo=(F,du,dv)=>{const wx=du*F.ca-dv*F.sa,wz=du*F.sa+dv*F.ca;return Math.atan2(wx,wz);};
 function simTick(dt){const S=SIM,F=S.pl.F,b=S.b;S.t+=dt;
   if(S.pl.kind==="soccer"){const hl=S.pl.hl*(S.pl.small?1:0.55),hw=S.pl.hw*(S.pl.small?1:0.7);// 큰 운동장은 반쪽만 쓴다
@@ -544,7 +613,7 @@ function simTick(dt){const S=SIM,F=S.pl.F,b=S.b;S.t+=dt;
       if(p===ch&&d<0.8&&p.cool<=0&&b.y<0.5){const tgt=rnd()<0.35?[Math.sign(rnd()-.5)*hl,(rnd()-.5)*4]:[S.ps[(i+1+Math.floor(rnd()*(S.ps.length-1)))%S.ps.length].u,S.ps[(i+1)%S.ps.length].v];
         const ku=tgt[0]-b.u,kv=tgt[1]-b.v,kl=Math.hypot(ku,kv)||1,spd=6+rnd()*7;b.vu=ku/kl*spd;b.vv=kv/kl*spd;b.vy=rnd()<0.25?4+rnd()*2:0.6;p.cool=0.8+rnd()*0.6;}
       place(p,F,p.u,p.v,faceTo(F,(p===ch?b.u:tu)-p.u,(p===ch?b.v:tv)-p.v));});
-    const w=F.w(b.u,b.v);S.ball.mesh.position.set(w[0],F.y0+0.12+b.y,w[1]);S.ball.mesh.rotation.x+=b.vu*dt*3;S.ball.mesh.rotation.z-=b.vv*dt*3;return;}
+    const w=F.w(b.u,b.v);S.ball.mesh.position.set(w[0],(F.surface?F.surface(b.u,b.v):F.y0)+0.12+b.y,w[1]);S.ball.mesh.rotation.x+=b.vu*dt*3;S.ball.mesh.rotation.z-=b.vv*dt*3;return;}
   // 농구: 슛 → 리바운드 → 패스 되풀이
   const h=S.hoop,sd=h.sd,ca=Math.cos(h.ry),sa=Math.sin(h.ry);const toward=(dist,lat)=>[h.u-sd*ca*dist+sa*lat,h.v+sd*sa*dist+ca*lat];// 골대 앞쪽으로 dist, 옆으로 lat
   const shooter=S.ps[0],reb=S.ps[1]||S.ps[0];
@@ -556,7 +625,7 @@ function simTick(dt){const S=SIM,F=S.pl.F,b=S.b;S.t+=dt;
   const a=S.arc;if(a.wait>0){a.wait-=dt;}else{a.t+=dt/a.dur;const t=Math.min(1,a.t);b.u=a.from[0]+(a.to[0]-a.from[0])*t;b.v=a.from[2]+(a.to[2]-a.from[2])*t;b.y=a.from[1]+(a.to[1]-a.from[1])*t+4*a.h*t*(1-t);if(a.t>=1){S.phase=a.next;S.arc=null;}}
   S.ps.forEach((p,i)=>{if(p.tu==null){p.tu=p.u;p.tv=p.v;}if(i>1){p.tu=h.u-sd*ca*5+Math.sin(S.t*0.7+i)*3;p.tv=h.v+sd*sa*5+Math.cos(S.t*0.5+i)*3;}
     const du=p.tu-p.u,dv=p.tv-p.v,d=Math.hypot(du,dv);if(d>0.2){const k=Math.min(d,4*dt)/d;p.u+=du*k;p.v+=dv*k;}place(p,F,p.u,p.v,faceTo(F,h.u-p.u,h.v-p.v));});
-  const w=F.w(b.u,b.v);S.ball.mesh.position.set(w[0],F.y0+0.12+b.y,w[1]);S.ball.mesh.rotation.y+=dt*4;}
+  const w=F.w(b.u,b.v);S.ball.mesh.position.set(w[0],(F.surface?F.surface(b.u,b.v):F.y0)+0.12+b.y,w[1]);S.ball.mesh.rotation.y+=dt*4;}
 
 /* ───────── 농구 슛 미니게임 ───────── */
 const MG={on:false,shots:0,made:0,streak:0,life:0};try{const s=JSON.parse(localStorage.getItem("gwanak-sports-v1")||"{}");MG.life=s.life||0;MG.best=s.best||0;}catch(e){MG.best=0;}

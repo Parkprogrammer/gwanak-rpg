@@ -1,16 +1,9 @@
-/* 체육시설 바닥 다듬기 (sports-pad.js) — 체육시설 스레드, 2026-11-29
-   index.html 본문 스크립트보다 먼저 붙는다. campus.json 을 받을 때 고도 격자(hm.v)에서 운동장, 코트 자리만 평평하게 다듬는다.
-   - 왜: 고도 자료(약 30m 해상도 SRTM급)가 비탈을 매끈하게 펴 놓아서, 실제로는 평평한 대운동장, 테니스장이 게임에선 최대 15m 기울어 있었다.
-     코트를 비탈에 그대로 깔면 뜨거나 묻히므로, 지형 자체를 고르게 해서 바닥 메시, 플레이어 높이(hAt), 건물, 도로, 랜드마크가 모두 같은 지형을 쓰게 한다.
-   - 방법: 코트 다각형(여유 2.5m)에 닿는 격자 칸의 꼭짓점을 그 자리 평균 높이로 맞추고(서로 꼭짓점을 나누는 코트는 한 단으로 묶음),
-     바로 바깥 한 줄은 45%만 당겨 둑(비탈)이 두 칸에 걸쳐 완만해지게 한다. 격자 한 칸이 약 12×16m라 평평한 면은 코트보다 조금 넓다.
-   - 위치: OSM leisure=pitch/track(sport=soccer, basketball, tennis, baseball, athletics), © OpenStreetMap contributors (ODbL).
-   - ?sports=0 이면 아무것도 안 한다(지형 원래대로). ?sportpad=0 이면 지형은 그대로 두고 sports.js 만 돈다(코트는 비탈을 따라 깔림).
-   API: window.SportsPads = { defs, pads:[{id,kind,name,P,level(BASE 빼기 전 해발 m),cluster}], applied, stats } */
+/* OSM sports grounds, © OpenStreetMap contributors (ODbL). Shared DEM vertices
+   keep adjacent courts on one level. ?sports=0 disables sites, ?sportpad=0 keeps the terrain. */
 (function(){
 "use strict";
 const QS=new URLSearchParams(location.search);
-// c: campus.json 다각형 무게중심(대략), t: 면 종류. 이름 없는 곳은 OSM sport 태그와 주변 건물로 붙인 게임 속 이름.
+// Match unnamed OSM courts by their centre and area type.
 const DEFS=[
  {id:"track",t:"track",c:[-81,-319],kind:"track",name:"대운동장 육상 트랙"},
  {id:"field",t:"pitch",c:[-82,-307],kind:"soccer",name:"대운동장 축구장"},
@@ -38,7 +31,7 @@ function edgeDist(x,z,P){let m=1e9;for(let i=0,j=P.length-1;i<P.length;j=i++){co
 const cen=P=>{let x=0,z=0;for(const p of P){x+=p[0];z+=p[1];}return [x/P.length,z/P.length];};
 
 function apply(D){
-  if(!D||!D.hm||!D.a||API.applied)return D;
+  if(!D?.hm||!D.a||firstHV)return D;
   const t0=performance.now();
   const [X0,Z0,X1,Z1]=D.bounds,GN=D.hm.n,HV=D.hm.v,CW=(X1-X0)/(GN-1),CH=(Z1-Z0)/(GN-1),M=2.5;
   const pads=[];
@@ -62,12 +55,34 @@ function apply(D){
   for(const p of pads){const c=owner.get([...p.vs][0]);p.level=c.level;p.cluster=c.ids[0];delete p.vs;}
   API.pads=pads;API.applied=FLAT;API.stats={pads:pads.length,clusters:CL.size,vertices:nv,ring:FLAT?ring.size:0,maxChange:Math.round(maxCh*10)/10,ms:Math.round(performance.now()-t0)};
   firstHV=HV;console.log("[SPORTS-PAD]",JSON.stringify(API.stats));return D;}
+// This practice ground is mapped as sand (OSM way 435330209). Its fence is
+// narrower than the parcel; the west strip and south parking are outside it.
+API.preparePracticeGround=D=>{
+  if(API.rotc)return;
+  const area=D.a.find(a=>a.t==="sand"&&pip(287,655,a.p));
+  if(!area)return;
+  const outline=[[268,620.5],[314,626.5],[314,645],[312.5,653],[310.5,667.5],[304.5,682.5],[266.5,682.5]];
+  const [x0,z0,x1,z1]=D.bounds,{n,v}=D.hm,dx=(x1-x0)/(n-1),dz=(z1-z0)/(n-1);
+  const cells=[];
+  for(let j=Math.ceil((621-z0)/dz);j<=(683-z0)/dz;j++)for(let i=Math.ceil((266-x0)/dx);i<=(314-x0)/dx;i++){
+    const x=x0+i*dx,z=z0+j*dz;
+    // Keep each modified vertex and its four adjacent cells inside the fence.
+    if([-dx,dx].every(u=>[-dz,dz].every(w=>pip(x+u,z+w,outline))))cells.push(j*n+i);
+  }
+  const level=cells.length?cells.reduce((sum,k)=>sum+v[k],0)/cells.length:v[Math.round((655-z0)/dz)*n+Math.round((287-x0)/dx)];
+  const pad=API.rotc={id:"rotc",kind:"soccer",name:"학군단 운동장",cluster:"rotc",P:area.p,outline,level};
+  API.pads.push(pad);API.stats.pads++;API.stats.clusters++;
+  if(!FLAT)return;
+  for(const k of cells)v[k]=level;
+  // Grade the inner pitch on the finer walking mesh in roads.js.
+  (window.RoadSmoothPads||=[]).push({poly:[[273,630],[294,634],[300,643],[301,653],[299,674],[271,675]],level:level-40,edge:2});
+};
 let firstHV=null;
-// 두 번째 사본(ui.js 큰 지도 등)은 처음 계산한 높이를 그대로 덮는다
+// The full-screen map uses a second copy.
 function reuse(d){if(firstHV&&d.hm&&d.hm.v&&d.hm.v.length===firstHV.length&&d.hm.v!==firstHV){for(let i=0;i<firstHV.length;i++)d.hm.v[i]=firstHV[i];}}
 API.apply=apply;
 
-// campus.json 을 받는 모든 곳(index.html 본문, ui.js 큰 지도)이 같은 지형을 보게 fetch 를 감싼다. 한 번만 다듬고, 같은 결과를 재사용한다.
+// Reuse the shared heights when campus.json is fetched again.
 const of=window.fetch;if(!of)return;
 window.fetch=function(u,o){const p=of.apply(this,arguments);let s="";try{s=typeof u==="string"?u:(u&&u.url)||"";}catch(e){}
   if(!/(^|\/)campus\.json(\?|$)/.test(s))return p;

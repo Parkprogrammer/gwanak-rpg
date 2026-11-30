@@ -1,10 +1,5 @@
-/* textures.js — Higgsfield로 만든 실사 텍스처를 기존 재질에 입힌다 (2026-11-29)
-   - 외벽 6종: tex/facade-<style>.jpg (창 2칸 × 2층, 이음매 없이 반복). MATS[style][1].map 의 image를 바꾼다
-     (chunkMat 이 나중에 clone 해도 같은 사진을 쓰도록 텍스처 객체는 그대로 둔다).
-   - 밤 창문 불빛: 사진의 창 위치(WIN)에 맞춘 emissiveMap 을 새로 그려 image 만 바꾼다.
-   - 옥상: 초록 우레탄(벽돌, 콘크리트, 기숙사, 석재) / 회색 방수(유리, 어두운 건물).
-   - 바닥: 땅 캔버스 색으로 도로, 보도, 잔디, 숲을 구분해 사진 디테일을 겹친다(셰이더 주입).
-   실패하면 아무것도 바꾸지 않아 기존 절차 텍스처가 그대로 남는다. window.TEXTURES.stats 로 확인. */
+/* Same texture objects for cloned building materials, night windows, roofs and campus ground.
+   Facades/roofs: Higgsfield. Terrain uses tiled samples from tex/. Disable with ?tex=0. */
 (function(){
 "use strict";
 const T=window.THREE;if(!T)return;
@@ -114,6 +109,15 @@ async function ground(G){
   // 근경 잔디·보도 미세 입체감(추가 텍스처 0): 화면 공간 휘도 미분으로 햇빛 요철 표현
   float mL=mix(dot(GrF,vec3(0.299,0.587,0.114)),dot(P,vec3(0.299,0.587,0.114)),walk);
   c*=1.0+clamp((dFdx(mL)+dFdy(mL))*1.35,-0.11,0.11)*(green+walk*0.9)*dAmt;}
+ // The practice pitch carries an almost opaque mask in the campus canvas.
+ // Blend worn soil and weeds continuously across intermediate pavement colours.
+ if(sampledDiffuseColor.a<.997){
+   float cover=clamp((s.g-s.r+.0196)*10.2,0.0,1.0);
+   float sprigs=smoothstep(.07,.93,cover+(gdN(vWXZ*3.1)-.5)*.55);
+   vec3 earth=vec3(.29,.271,.247)*(.83+.54*grit);
+   vec3 weed=vec3(.131,.188,.127)*clamp(groundGrain,.68,1.35);
+   c=mix(c,mix(earth,weed,sprigs),smoothstep(.003,.017,1.0-sampledDiffuseColor.a));
+ }
  diffuseColor.rgb=c*diffuse;}`);};
   mat.onBeforeCompile.gwWraps=prev;
   mat.customProgramCacheKey=function(){

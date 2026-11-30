@@ -3361,6 +3361,7 @@ I18N.add({
 "대운동장 옆 농구장":"Basketball court by the Main Stadium",
 "야구장":"Baseball field",
 "제4식당 옆 농구장":"Basketball court by Cafeteria 4",
+"학군단 운동장":"ROTC practice field",
 "관악사 운동장 (풋살, 축구)":"Gwanaksa field (futsal, soccer)",
 "301동 옆 농구장":"Basketball court by Bldg 301",
 "301동 옆 테니스장":"Tennis courts by Bldg 301",

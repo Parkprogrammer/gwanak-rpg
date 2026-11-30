@@ -8541,5 +8541,6 @@ I18N.add({
 "낙엽을 쓸던 미화 선생님이 웃으며 손을 흔든다. 체력 +{#}":"The custodian sweeping the leaves smiles and waves. Stamina +{#}",
 "교수님 부탁":"A favor for the professor",
 "📎 지도교수님 부탁: 행정관에 연구비 서류 내기":"📎 Advisor's request: submit grant paperwork at the Administration Building",
-"📎 교수님 부탁 받기":"📎 Take on the professor's request"
+"📎 교수님 부탁 받기":"📎 Take on the professor's request",
+"게임 마니아":"Avid Gamer"
 });

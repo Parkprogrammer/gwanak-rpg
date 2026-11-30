@@ -92,17 +92,18 @@ function collect(winter){const fx=FX();
   const v=new T.Vector3();G.scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.geometry||!o.material||/^roads-/.test(o.name))return;
     const g=o.geometry;if(!g.attributes||!g.attributes.normal)return;if(!g.boundingSphere)g.computeBoundingSphere();o.getWorldScale(v);const r=g.boundingSphere.radius*Math.max(v.x,v.y,v.z);if(r<8)return;
     const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms)enqueue(m,1);});}
-function drain(){let n=0;const t0=performance.now();while(Q.length&&n<4&&performance.now()-t0<4){const [m,k]=Q.shift();try{if(patch(m,k))n++;}catch(e){if(ST.errors++<3)console.warn("[gfx+] patch",e);}}ST.queue=Q.length;}
+let bootAt=0;
+function drain(){let n=0;const t0=performance.now(),early=bootAt&&t0-bootAt<10000,lim=early?2:4,ms=early?2.5:4;while(Q.length&&n<lim&&performance.now()-t0<ms){const [m,k]=Q.shift();try{if(patch(m,k))n++;}catch(e){if(ST.errors++<3)console.warn("[gfx+] patch",e);}}ST.queue=Q.length;}
 
 /* ───────── 땅 높이 지도 (벽 밑 그늘) ───────── */
 function buildHM(){if(U.gpHM.value||ST.hm)return;if(!R.capabilities.isWebGL2)return;ST.hm=true;
   const bd=(G.D&&G.D.bounds)||[-1150,-1110,975,1830];const W=512,H=Math.round(512*(bd[3]-bd[1])/(bd[2]-bd[0]));const data=new Uint16Array(W*H);
   const gh=window.Roads&&Roads.groundHeight?Roads.groundHeight:G.hAt;const sx=(bd[2]-bd[0])/W,sz=(bd[3]-bd[1])/H;let row=0;
-  const step=()=>{const t0=performance.now();try{while(row<H&&performance.now()-t0<8){for(let i=0;i<W;i++){let h=0;try{h=gh(bd[0]+(i+0.5)*sx,bd[1]+(row+0.5)*sz);}catch(e){h=G.hAt(bd[0]+(i+0.5)*sx,bd[1]+(row+0.5)*sz);}data[row*W+i]=T.DataUtils.toHalfFloat(isFinite(h)?h:0);}row++;}}catch(e){ST.errors++;return;}
-    if(row<H){setTimeout(step,16);return;}
+  const step=()=>{const t0=performance.now();try{while(row<H&&performance.now()-t0<3){for(let i=0;i<W;i++){let h=0;try{h=gh(bd[0]+(i+0.5)*sx,bd[1]+(row+0.5)*sz);}catch(e){h=G.hAt(bd[0]+(i+0.5)*sx,bd[1]+(row+0.5)*sz);}data[row*W+i]=T.DataUtils.toHalfFloat(isFinite(h)?h:0);}row++;}}catch(e){ST.errors++;return;}
+    if(row<H){setTimeout(step,24);return;}
     const tex=new T.DataTexture(data,W,H,T.RedFormat,T.HalfFloatType);tex.minFilter=tex.magFilter=T.LinearFilter;tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping;tex.needsUpdate=true;
     U.gpB.value.set(bd[0],bd[1],1/(bd[2]-bd[0]),1/(bd[3]-bd[1]));U.gpHM.value=tex;};
-  setTimeout(step,0);}
+  setTimeout(step,900);}
 
 /* ───────── 계절 빛, 밤 하한 (render.js 가 매 프레임 다시 쓴 값 위에 곱한다) ───────── */
 const cA=new T.Color(),SEA={spring:{sun:"#fff0ea",sk:"#fbeef2",gnd:"#86805e",k:0.1},summer:{sun:"#fffbe8",sk:"#e8f3ff",gnd:"#6f8a4e",k:0.12},autumn:{sun:"#ffdcae",sk:"#f6ead8",gnd:"#8c6c42",k:0.16},winter:{sun:"#e8efff",sk:"#e6eeff",gnd:"#9aa0a8",k:0.14}};
@@ -210,7 +211,7 @@ function frame(cam){const sky=window.GFX&&GFX._sky;if(!sky||sky===lastSky)return
 function tick(){if(!G||document.hidden)return;const now=performance.now();const winter=API.on&&(season()==="winter"||SNOW.v>0.01||SNOW.manual>0);
   if(API.on&&FX().ao)buildHM();
   const gap=(U.gpHM.value&&ST.patched>10&&!Q.length)?20000:6000;
-  if(API.on&&(now-lastCollect>gap||winter!==wintered)){lastCollect=now;wintered=winter;try{collect(winter);}catch(e){if(ST.errors++<3)console.warn("[gfx+] collect",e);}}
+  if(API.on&&now-bootAt>1800&&(now-lastCollect>gap||winter!==wintered)){lastCollect=now;wintered=winter;try{collect(winter);}catch(e){if(ST.errors++<3)console.warn("[gfx+] collect",e);}}
   drain();}
 
 /* ───────── 설정 > 화면 > 추가 효과 ───────── */
@@ -228,9 +229,9 @@ function injectUI(){const row=document.getElementById("ui-gfx-row");if(!row||doc
 setInterval(injectUI,1500);
 
 /* ───────── 붙이기 ───────── */
-function install(g){G=g;R=g.renderer;g.scene.traverse(o=>{if(o.isDirectionalLight&&!SUN)SUN=o;if(o.isHemisphereLight&&!HEMI)HEMI=o;});
+function install(g){G=g;R=g.renderer;bootAt=performance.now();g.scene.traverse(o=>{if(o.isDirectionalLight&&!SUN)SUN=o;if(o.isHemisphereLight&&!HEMI)HEMI=o;});
   const prev=g.scene.onBeforeRender;g.scene.onBeforeRender=function(r,s,cam,rt){if(prev)try{prev.call(this,r,s,cam,rt);}catch(e){}if(cam!==G.camera)return;try{frame(cam);}catch(e){if(ST.errors++<5)console.warn("[gfx+] frame",e);}};
-  setInterval(()=>{try{tick();}catch(e){if(ST.errors++<5)console.warn("[gfx+] tick",e);}},500);
+  setInterval(()=>{if(document.hidden)return;try{tick();}catch(e){if(ST.errors++<5)console.warn("[gfx+] tick",e);}},500);
   API.stats=()=>Object.assign({on:API.on,tier:tierNow(),fx:FX(),season:season(),hmReady:!!U.gpHM.value},ST);API.ready=true;}
 (function wait(n){const g=window.__g;if(g&&g.renderer&&g.scene&&g.camera&&g.skyDome&&g.P&&window.GFX&&(GFX.ready||GFX.off)){if(GFX.off){API.off=true;return;}try{install(g);}catch(e){console.warn("[gfx+] install",e);}}else if(n<2400)setTimeout(()=>wait(n+1),100);})(0);
 })();

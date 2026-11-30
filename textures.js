@@ -52,7 +52,7 @@ async function ground(G){
  vec3 GrF=texture2D(dGrass,vWXZ/1.85+vec2(0.19,0.43)).rgb;
  float walk=(1.0-smoothstep(0.035,0.095,distance(s,vec3(0.933,0.898,0.8))))*smoothstep(0.085,0.118,s.r-s.b);
  float road=(1.0-smoothstep(0.035,0.095,distance(s,vec3(0.847,0.827,0.776))))*(1.0-walk)*(1.0-smoothstep(0.075,0.095,sat))*(1.0-smoothstep(-0.005,0.012,s.g-s.r));
- road=max(road,1.0-smoothstep(0.04,0.12,distance(s,vec3(0.545,0.553,0.525)))); // 도로 테두리 회색도 아스팔트
+ road=max(road,(1.0-smoothstep(0.03,0.085,distance(s,vec3(0.545,0.553,0.525))))*(1.0-smoothstep(0.035,0.065,sat))); // 도로 테두리 무채색 회색만 아스팔트(보도-잔디 경계 제외)
  // Soil, sand and exposed granite keep their own fine grain on mountain paths.
  float soil=1.0-smoothstep(0.035,0.085,distance(s,vec3(0.631,0.525,0.408)));
  float sand=1.0-smoothstep(0.025,0.065,distance(s,vec3(0.788,0.722,0.576)));

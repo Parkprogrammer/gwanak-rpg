@@ -268,12 +268,12 @@ const TREE_FRAG=`{ float gwY=vGwTr.x; float gwCr=smoothstep(1.5,3.1,gwY);
                  mix(fract(sin(dot(gwI2+vec2(0,1),vec2(12.9898,78.233)))*43758.5),fract(sin(dot(gwI2+vec2(1,1),vec2(12.9898,78.233)))*43758.5),gwF2.x),gwF2.y);
   float gwLeaf=gwN1*0.60+gwN2*0.40;
   float gwRelief=clamp((dFdx(gwLeaf)+dFdy(gwLeaf))*1.85,-0.13,0.13);
-  float gwAo=mix(0.52,1.12,smoothstep(1.5,7.2,gwY));
+  float gwAo=mix(0.62,1.12,smoothstep(1.5,7.2,gwY));
   // 수피(줄기): 세로 결 + 땅 근처 어둡게
   float gwBark=0.84+0.28*fract(sin(dot(floor(vec2(vGwTr.y*9.0+vGwTr.z*9.0,gwY*1.5)),vec2(12.9898,78.233)))*43758.5);
   float gwTrunkAo=mix(0.70,1.0,smoothstep(0.0,1.4,gwY));
-  vec3 gwCrownTint=mix(vec3(0.89,0.95,0.99),vec3(1.10,1.06,0.86),smoothstep(0.32,0.84,gwLeaf)*smoothstep(2.4,6.5,gwY));
-  diffuseColor.rgb*=mix(vec3(gwBark*gwTrunkAo),gwCrownTint*gwAo*(0.78+0.40*gwLeaf+gwRelief)*(0.88+0.24*vGwTr.w),gwCr); }`;
+  vec3 gwCrownTint=mix(vec3(0.91,0.97,0.99),vec3(1.12,1.07,0.86),smoothstep(0.32,0.84,gwLeaf)*smoothstep(2.4,6.5,gwY));
+  diffuseColor.rgb*=mix(vec3(gwBark*gwTrunkAo),gwCrownTint*gwAo*(0.82+0.36*gwLeaf+gwRelief)*(0.90+0.22*vGwTr.w),gwCr); }`;
 const TREE_DEPTH=new WeakMap();
 function treeDepth(mat){let depth=TREE_DEPTH.get(mat);if(!depth){
   depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:mat.map,alphaTest:mat.alphaTest});
@@ -489,8 +489,10 @@ function reflectionProxy(x,y,z,ridge){
   }
   ENV.anchor=[x,z];ENV.ridge=ridge;ENV.local.userData.buildings=count;
 }
+let BOOT_AT=0;
 function envTick(now,deg,k){
   if(!R||!SKY||now-ENV.t<8000)return;
+  if(!ENV.n&&BOOT_AT&&now-BOOT_AT<550)return;
   const high=tier==="high",eye=window.FieldLink?.view?.eye,x=eye?.[0]??G.P.x,z=eye?.[2]??G.P.z;
   let ridge=ENV.ridge;
   if(high&&!ridge&&(!ENV.ridgeCheck||now-ENV.ridgeCheck>3000)){ENV.ridgeCheck=now;ridge=G.scene.getObjectByName("forest-ridge");}
@@ -633,7 +635,7 @@ function setTier(t,why){if(!TIERS[t]||t===tier)return;const old=tier?TIERS[tier]
   R.shadowMap.autoUpdate=P.shadowEvery===1;R.shadowMap.needsUpdate=true;
   SU.uOct.value=P.oct;snowInit(P.snow);for(const m of TREES.meshes)m.receiveShadow=P.treeRecv;
   if(!P.post&&PP.rt){for(const k of ["rt","b1","b2","b3","b4"])if(PP[k]){PP[k].dispose();PP[k]=null;}PP.w=0;}
-  grassTick(true);try{impTick(true);aoTick();}catch(e){}
+  if(old){grassTick(true);try{impTick(true);aoTick();}catch(e){}}
   dvScale();try{dispatchEvent(new CustomEvent("gwanak:gfx",{detail:{tier:t,mode:API.mode}}));}catch(e){}}
 /* ───────── 휴대폰: 낮음 아래 '더 가볍게' 두 칸 + 적응형 FPS 조절(2026-11-30 사용자: "모바일 최적화 해줄래?") ─────────
    tier 이름은 low 그대로 두고(다른 모듈의 tier==="low" 검사가 그대로 맞게) 해상도 배율, 그림자 크기와 갱신 간격, 가까운 나무 반경, 먼 물체 숨김 거리만 줄인다.
@@ -759,9 +761,9 @@ function install(g){G=g;R=g.renderer;
     {const rdt=Math.min(0.25,(performance.now()-(R.__gwLast||performance.now()))/1000);if(GOV.on)govStep(rdt,performance.now());else autoStep(rdt,performance.now());}R.__gwLast=performance.now();
     if(P.post&&postSupported()){try{t0=performance.now();renderPost(scene,cam);ST.postMs=lerp(ST.postMs,performance.now()-t0,0.05);return;}catch(e){if(ST.errors++<3)console.warn("[render] post",e);PP.ok=false;R.setRenderTarget(null);}}
     return inner.call(R,scene,cam);};
-  AUTO.t0=performance.now();
+  AUTO.t0=performance.now();BOOT_AT=AUTO.t0;
   const start=forced?QG:(API.mode==="auto"?(MOBILE?"low":"mid"):API.mode);setTier(start,forced?"url":API.mode==="auto"?"auto":"user");
-  setInterval(()=>{if(document.hidden)return;try{treeTick();grassTick(false);pointsTick();impInit();impTick(false);aoTick();const nw=performance.now();if(!REF.n||nw-(REF._t||0)>12000){REF._t=nw;refTick();}}catch(e){if(ST.errors++<5)console.warn("[render] tick",e);}},500);treeTick();
+  setInterval(()=>{if(document.hidden)return;try{const nw=performance.now(),age=nw-BOOT_AT;treeTick();pointsTick();if(age>250)aoTick();if(age>700){impInit();impTick(false);}if(age>1150)grassTick(false);if(age>1700&&(!REF.n||nw-(REF._t||0)>12000)){REF._t=nw;refTick();}}catch(e){if(ST.errors++<5)console.warn("[render] tick",e);}},500);treeTick();
   API.stats=()=>({mode:API.mode,tier,sub:SUBI,gov:GOV.on?GOV.i:null,dv:window.DistVis&&DistVis.scale,pr:R.getPixelRatio(),fps:ST.fps,shadow:P.shadow,post:!!(P.post&&PP.ok),postMs:Math.round(ST.postMs*10)/10,grass:GR.n,trees:TREES.meshes.length,lampPools:POOL.mesh?POOL.mesh.count:0,env:ENV.n,refl:REF.n,wet:+REF.wet.toFixed(2),ao:!!(AO.mesh&&AO.mesh.visible),nearTrees:IMP.list.map(L=>L.near.count),impostor:IMP.on,auto:AUTO.samples.slice(-5),why:ST.why,errors:ST.errors,sky:API._sky&&{deg:+API._sky.deg.toFixed(1),moon:+API._sky.mdeg.toFixed(1),rain:+API._sky.k.toFixed(2)}});
   API.sky=()=>({top:SKYU.top.value.clone(),horizon:SKYU.hor.value.clone(),sunHaze:SU.uSunHaze.value.clone(),sunDir:SKYU.sunDir.value.clone(),fog:FA});
   API.TIERS=TIERS;API.ready=true;}

@@ -76,7 +76,7 @@ const BY_CODE={};for(const [k,v] of Object.entries(CAT))BY_CODE[v.code]=k;
 
 /* ───────── 상태 ───────── */
 // 저장(ext.vehicles): own{id:{at,km,paid}}, sel, sadalla(한 번 산 적 있음), upDay, rec{course:{best,veh,at}}, rewDay{course:day}, rewAt, tickets
-const S={v:1,own:{},sel:null,sadalla:false,upDay:-1,rec:{},rewDay:{},rewAt:0,tickets:0};
+const S={v:1,own:{},sel:null,sadalla:false,upDay:-1,rec:{},rewDay:{},rewAt:0,tickets:0,tried:[]};
 let GOV=null;/* 도전장(duel.js)이 잠시 끼워 넣는 남의 고스트 {cid,g} */const GH_KEY="gwanak.vehghost.v1";let GHOST={};try{GHOST=JSON.parse(localStorage.getItem(GH_KEY)||"{}")||{};}catch(_){GHOST={};}
 const saveGhost=()=>{try{localStorage.setItem(GH_KEY,JSON.stringify(GHOST));}catch(_){}};
 let G=null;
@@ -228,7 +228,9 @@ function rent(id){const s=CAT[id];if(!s||s.hidden||!s.rent||busy)return false;if
   if(rentId()){toast(L("한 번에 한 대만 빌릴 수 있어요","You can rent only one at a time"));return false;}
   if(!started()){toast(L("게임을 시작한 뒤에 빌릴 수 있어요","Start the game first to rent"));return false;}
   const fee=isPres()?0:s.rent;if(!payN(fee)){toast(L("관악페이가 모자라요 ({s}원 필요)","Not enough Gwanak Pay (₩{s} needed)",num(fee)));return false;}
-  S.own[id]={at:day(),km:0,paid:0,rent:G.t+RENT_MIN};S.sel=id;saveSoon();return true;}
+  S.own[id]={at:day(),km:0,paid:0,rent:G.t+RENT_MIN};S.sel=id;
+  if(!S.tried.includes(id)){S.tried.push(id);if(ORDER.every(k=>S.tried.includes(k)))try{G.badge&&G.badge("veh-tryall",L("🔑 시승 전문가","🔑 Test-drive pro"));}catch(_){}}
+  saveSoon();return true;}
 function giveBack(id,late){if(!isRent(id))return false;if(D.on&&D.id===id)dismount(true);if(PARK&&PARK.id===id)dropPark();
   const km=(S.own[id].km||0);delete S.own[id];if(S.sel===id)S.sel=null;syncBtns();
   toast(late?L("🔑 빌린 시간이 끝나 {s}을(를) 반납했어요 ({s}km)","🔑 Rental time is up, {s} returned ({s} km)",CAT[id].name,km.toFixed(1))
@@ -492,11 +494,11 @@ function pruneAv(){const t=performance.now();for(const [k,e] of AVS)if(t-e.seen>
 function netCode(){return D.on&&D.spec?D.spec.code:0;}
 
 /* ───────── 저장 ───────── */
-function collect(){return {v:1,own:JSON.parse(JSON.stringify(S.own)),sel:S.sel,sadalla:!!S.sadalla,upDay:S.upDay,rec:JSON.parse(JSON.stringify(S.rec)),rewDay:{...S.rewDay},rewAt:S.rewAt||0,tickets:S.tickets||0};}
+function collect(){return {v:1,own:JSON.parse(JSON.stringify(S.own)),sel:S.sel,sadalla:!!S.sadalla,upDay:S.upDay,rec:JSON.parse(JSON.stringify(S.rec)),rewDay:{...S.rewDay},rewAt:S.rewAt||0,tickets:S.tickets||0,tried:S.tried.slice()};}
 function applyExt(o){const fin=(v,d)=>typeof v==="number"&&isFinite(v)?v:d;if(D.on)dismount(true);if(PARK&&G)dropPark();
-  S.own={};S.sel=null;S.sadalla=false;S.upDay=-1;S.rec={};S.rewDay={};S.rewAt=0;S.tickets=0;
+  S.own={};S.sel=null;S.sadalla=false;S.upDay=-1;S.rec={};S.rewDay={};S.rewAt=0;S.tickets=0;S.tried=[];
   if(o&&o.v===1){for(const [k,v] of Object.entries(o.own||{})){if(!CAT[k]||!v||typeof v!=="object")continue;S.own[k]={at:fin(v.at,0)|0,km:Math.max(0,fin(v.km,0)),paid:Math.max(0,fin(v.paid,0))};if(fin(v.rent,0)>0)S.own[k].rent=fin(v.rent,0);}
-    S.sel=CAT[o.sel]&&S.own[o.sel]?o.sel:null;S.sadalla=!!o.sadalla||!!S.own.sadalla;S.upDay=fin(o.upDay,-1)|0;S.rewAt=Math.min(Date.now(),fin(o.rewAt,0));S.tickets=Math.max(0,fin(o.tickets,0)|0);
+    S.sel=CAT[o.sel]&&S.own[o.sel]?o.sel:null;S.sadalla=!!o.sadalla||!!S.own.sadalla;S.upDay=fin(o.upDay,-1)|0;S.rewAt=Math.min(Date.now(),fin(o.rewAt,0));S.tickets=Math.max(0,fin(o.tickets,0)|0);if(Array.isArray(o.tried))S.tried=o.tried.filter(k=>ORDER.includes(k));
     for(const c of COURSES){const r=o.rec&&o.rec[c.id];if(r&&fin(r.best,0)>20&&CAT[r.veh])S.rec[c.id]={best:r.best,veh:r.veh,at:fin(r.at,0)};const d=o.rewDay&&o.rewDay[c.id];if(typeof d==="number")S.rewDay[c.id]=d;}}
   syncBtns();}
 function regSave(){const RS=window.RPGSave;if(!RS||!RS.register){setTimeout(regSave,500);return;}RS.register("vehicles",{collect,apply:applyExt});}regSave();

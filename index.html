@@ -248,6 +248,12 @@ const LP=(v,s)=>{try{window.LoadingLines&&LoadingLines.progress&&LoadingLines.pr
         hiking.nodes.push([x/10,z/10]);
       }
       delete hiking.nodeDeltasDm;
+      for(const path of [...hiking.ways,...hiking.routes]){
+        if(!path.nodeSteps)continue;
+        let node=0;
+        path.p=path.nodeSteps.map(step=>node+=step);
+        delete path.nodeSteps;
+      }
     }
     D=campus;MountainTerrain.applyCampus(D);window.EngTowers?.prepareGround(D);D.hiking=hiking;D.landCover=landCover;D.canopyImage=canopyImage;LP(40,"사진첩 펴는 중");
     PM.mark("campus.json");

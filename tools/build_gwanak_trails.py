@@ -272,6 +272,9 @@ def build():
         x, z = (round(value * 10) for value in coords[n])
         node_deltas_dm.extend((x - last_x, z - last_z))
         last_x, last_z = x, z
+    for path in ways + routes:
+        indices = path.pop('p')
+        path['nodeSteps'] = [indices[0]] + [b - a for a, b in zip(indices, indices[1:])]
     out = {'attribution':'© OpenStreetMap contributors, ODbL 1.0; 한국등산·트레킹지원센터 (2022)',
            'nodeDeltasDm':node_deltas_dm, 'ways':ways,'routes':routes,'places':places,'streams':water}
     (TERRAIN/'gwanak-trails.json').write_text(json.dumps(out,ensure_ascii=False,separators=(',',':'))+'\n')

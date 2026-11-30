@@ -453,18 +453,40 @@ function build(){
     if(env())m.envMap=env();if(window.NightLights&&!NightLights.off){try{NightLights.patch(m,{kind,cells:[NT,1],base:1,seed});}catch(e){}}return m;};
   const MATS={dorm:mk("dorm",31),lab:mk("lab",37)};
   addEventListener("gwanak:env",e=>{const em=e&&e.detail&&e.detail.envMap;if(em)for(const k in MATS){MATS[k].envMap=em;MATS[k].needsUpdate=true;}});
-  const NEAR=MOBILE?450:700;let tris=0,n=0;const cnt={};const err=[];
+  const NEAR=MOBILE?450:700;let tris=0,n=0;
+  // 칸 묶음(2026-11-30 18회차): 건물마다 그리기 1번이던 것(204동, 버들골 먼 시야에서 190호출)을 250m 칸 x 재질별 메시 하나로. ?bpmerge=0 이면 예전 방식
+  const MERGE=QS.get("bpmerge")!=="0",CELL=250,CELLS=new Map(),HIDE=new T.MeshBasicMaterial({visible:false});const cnt={};const err=[];
   for(const b of G.B){if(!b._bplus||!b.mesh||!b.p||b.p.length<3)continue;const g=b._bplus;
     const fn=g==="town"?specTown:g==="small"?specSmall:SPEC[b.dong]||SPEC["@"+b.name];if(!fn)continue;
-    try{const P=clean(b.p);if(P.length<3)continue;const A=Acc(),D=Acc();NID=(hashS(b.i)*1000)|0;sd=1+((b.i*7919)%2147483646);const res=fn(A,D,b,P);
-      const {g:geo,nA,n:nv}=toGeo2(A,D);useMesh(b,geo,MATS[res.nl]||MATS.dorm);
-      b.fl=res.fl;b.ground=res.r.gmin;b.top=res.top;b.H=b.top-b.ground;b.h=b.top-res.r.Y;if(b.labelS)b.labelS.position.y=b.top+5;
+    try{const P=clean(b.p);if(P.length<3)continue;const A=Acc(),D=Acc();NID=(hashS(b.i)*1000)|0;sd=1+((b.i*7919)%2147483646);const res=fn(A,D,b,P);const nvb=(A.p.length+D.p.length)/3;
+      if(MERGE){// 칸 묶음: b.mesh 는 본체만(클릭, 레이캐스트) 보이지 않는 재질로, 그리기는 칸 메시가
+        const mk2=MATS[res.nl]?res.nl:"dorm",c=b.c||[0,0],key=mk2+"|"+Math.floor(c[0]/CELL)+","+Math.floor(c[1]/CELL);let C=CELLS.get(key);
+        if(!C){C={k:mk2,A:Acc(),D:Acc(),mem:[],x0:1e9,z0:1e9,x1:-1e9,z1:-1e9};CELLS.set(key,C);}
+        const a0=C.A.p.length/3,d0=C.D.p.length/3;for(const k of ["p","n","u","w","c"]){const s1=C.A[k],s2=C.D[k];for(const v of A[k])s1.push(v);for(const v of D[k])s2.push(v);}
+        C.mem.push({b,a0,a1:C.A.p.length/3,d0,d1:C.D.p.length/3});for(const q of P){C.x0=Math.min(C.x0,q[0]);C.z0=Math.min(C.z0,q[1]);C.x1=Math.max(C.x1,q[0]);C.z1=Math.max(C.z1,q[1]);}
+        useMesh(b,toGeo(A),HIDE);b.mesh.castShadow=false;b.mesh.receiveShadow=false;tris+=(A.p.length+D.p.length)/9;}
+      else{const {g:geo,nA,n:nv}=toGeo2(A,D);useMesh(b,geo,MATS[res.nl]||MATS.dorm);
       if(window.DistVis&&nv>nA){const c=b.c||[0,0];DistVis.add(b.mesh,{x:c[0],z:c[1],far:1e6,near:NEAR,onNear:on=>geo.setDrawRange(0,on?Infinity:nA)});}
-      tris+=nv/3;n++;cnt[g]=(cnt[g]||0)+1;if(g!=="town"&&g!=="small")API.stats[b.dong||b.name]={Y:+res.r.Y.toFixed(1),fl:res.fl,top:+res.top.toFixed(1),tris:nv/3|0};}
+      tris+=nv/3;}
+      b.fl=res.fl;b.ground=res.r.gmin;b.top=res.top;b.H=b.top-b.ground;b.h=b.top-res.r.Y;if(b.labelS)b.labelS.position.y=b.top+5;
+      n++;cnt[g]=(cnt[g]||0)+1;if(g!=="town"&&g!=="small")API.stats[b.dong||b.name]={Y:+res.r.Y.toFixed(1),fl:res.fl,top:+res.top.toFixed(1),tris:nvb/3|0};}
     catch(e){console.warn("[BPLUS]",b.dong||b.name||b.i,e);err.push((b.dong||b.name||b.i)+":"+(e&&e.message));}}
+  /* 칸 메시: 본체 정점 앞, 세부 정점 뒤. 칸 테두리 상자가 NEAR 밖이면 세부를 drawRange 로 뺀다(예전 건물별 DistVis 와 같은 거리 규칙, 칸이라 오히려 더 넓게 보임) */
+  const cells=[];for(const C of CELLS.values()){const nA=C.A.p.length/3;for(const k of ["p","n","u","w","c"]){const s1=C.A[k];for(const v of C.D[k])s1.push(v);}
+    const geo=toGeo(C.A);const m=new T.Mesh(geo,MATS[C.k]);m.name="bplus-cell";m.castShadow=true;m.receiveShadow=true;m.userData.bplus=1;m.userData.__pfDone=1;m.matrixAutoUpdate=false;m.updateMatrixWorld(true);G.scene.add(m);
+    for(const q of C.mem){q.d0+=nA;q.d1+=nA;}cells.push({m,geo,nA,mem:C.mem,orig:geo.attributes.position.array.slice(),hidden:new Set(),near:null,x0:C.x0,z0:C.z0,x1:C.x1,z1:C.z1});C.A=C.D=null;}
+  CELLS.clear();API.cells=cells;
+  if(cells.length){const ctick=()=>{try{const cp=G.camera&&G.camera.position;for(const L of cells){
+      if(cp){const dx=Math.max(L.x0-cp.x,0,cp.x-L.x1),dz=Math.max(L.z0-cp.z,0,cp.z-L.z1),nr=Math.hypot(dx,dz)<=NEAR;if(nr!==L.near){L.near=nr;L.geo.setDrawRange(0,nr?Infinity:L.nA);}}
+      let dirty=false;const pa=L.geo.attributes.position;
+      for(const q of L.mem){const gone=!!(q.b.collapsed||q.b.mesh.visible===false);if(gone===L.hidden.has(q))continue;dirty=true;
+        for(const [r0,r1] of [[q.a0,q.a1],[q.d0,q.d1]]){if(gone){for(let i=r0;i<r1;i++){pa.array[i*3]=q.b.c[0];pa.array[i*3+1]=-500;pa.array[i*3+2]=q.b.c[1];}}else pa.array.set(L.orig.subarray(r0*3,r1*3),r0*3);}
+        if(gone)L.hidden.add(q);else L.hidden.delete(q);}
+      if(dirty)pa.needsUpdate=true;}}catch(err){if(!API._cerr){API._cerr=String(err);console.warn("[BPLUS] cell",err);}}};setInterval(ctick,300);ctick();}
+  API.stats.cells=cells.length;
   API.stats.n=n;API.stats.groups=cnt;API.stats.tris=tris|0;API.stats.tex=S;API.stats.err=err.slice(0,8);API.materials=MATS;
   const tick=()=>{try{const k=nightK()*1.1;MATS.dorm.emissiveIntensity=k;MATS.lab.emissiveIntensity=k;}catch(err){}};setInterval(tick,300);tick();
-  API.ready=true;console.log("[BPLUS]",JSON.stringify({n,groups:cnt,tris:tris|0,err:err.length}));}
+  API.ready=true;console.log("[BPLUS]",JSON.stringify({n,groups:cnt,tris:tris|0,cells:cells.length,err:err.length}));}
 
 (function wait(n){const g=window.__g;if(g&&g.B&&g.scene&&g.hAt&&g.camera&&(window.BUILDINGS?BUILDINGS.ready||n>300:true)){G=g;
     const go=((f)=>window.BuildQueue?BuildQueue.wrap("BPLUS",f,{dong:"905"}):f)(()=>{try{build();}catch(e){console.warn("[BPLUS]",e);API.error=String(e&&e.stack||e);API.ready=true;}});

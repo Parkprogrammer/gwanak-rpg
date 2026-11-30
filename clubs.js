@@ -225,12 +225,17 @@ function hereTasks(b){const out=[];const here=k=>b?(isBld(place(k))&&place(k)===
 let tents=null;
 function tentsUpdate(){if(!window.THREE||!G.scene||!G.SU)return;const on=fairOn();
   if(on&&!tents){try{const T=window.THREE;tents=new T.Group();const d=G.NODES[G.SU.door]||G.SU.c;const dx=d[0]-G.SU.c[0],dz=d[1]-G.SU.c[1],L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L,px=-uz,pz=ux;
-    const cols=[0xe85d5d,0x4f8fe8,0xf2c14e,0x5cc28a,0xb07be0,0xf08a3c];
+    const cols=[0xe85d5d,0x4f8fe8,0xf2c14e,0x5cc28a,0xb07be0,0xf08a3c];const TP=[],TN=[],TC=[];
     for(let i=0;i<6;i++){const o=(i-2.5)*5.2;let x=d[0]+ux*10+px*o,z=d[1]+uz*10+pz*o;try{const PF=window.PlacementFix;if(PF&&PF.okAt&&!PF.okAt(x,z,2)){[x,z]=PF.spot(x,z,2);}}catch(e){}/* 건물, 차도 밖으로(placement-fix.js) */const y=G.hAt(x,z);
-      const g=new T.Group();const base=new T.Mesh(new T.BoxGeometry(3.6,1,2.2),new T.MeshLambertMaterial({color:0xf3efe6}));base.position.y=0.5;g.add(base);
-      const roof=new T.Mesh(new T.ConeGeometry(2.8,1.6,4),new T.MeshLambertMaterial({color:cols[i]}));roof.position.y=3.2;roof.rotation.y=Math.PI/4;g.add(roof);
-      for(const s of [-1,1]){const p=new T.Mesh(new T.CylinderGeometry(0.06,0.06,2.4,5),new T.MeshLambertMaterial({color:0x777777}));p.position.set(s*1.6,1.2+1,0);g.add(p);}
-      g.position.set(x,y,z);g.rotation.y=Math.atan2(ux,uz);tents.add(g);}
+      // 천막 6동을 정점색 메시 하나로(예전 24 그리기 호출 → 1)
+      const g=new T.Object3D();g.position.set(x,y,z);g.rotation.y=Math.atan2(ux,uz);g.updateMatrix();
+      const part=(geo,px,py,pz,ry,col)=>{const o=new T.Object3D();o.position.set(px,py,pz);o.rotation.y=ry;o.updateMatrix();const m=new T.Matrix4().multiplyMatrices(g.matrix,o.matrix);
+        const q=geo.index?geo.toNonIndexed():geo;q.applyMatrix4(m);const c=new T.Color(col),pa=q.attributes.position,na=q.attributes.normal;
+        for(let k=0;k<pa.count;k++){TP.push(pa.getX(k),pa.getY(k),pa.getZ(k));TN.push(na.getX(k),na.getY(k),na.getZ(k));TC.push(c.r,c.g,c.b);}if(q!==geo)q.dispose();geo.dispose();};
+      part(new T.BoxGeometry(3.6,1,2.2),0,0.5,0,0,0xf3efe6);part(new T.ConeGeometry(2.8,1.6,4),0,3.2,0,Math.PI/4,cols[i]);
+      for(const s of [-1,1])part(new T.CylinderGeometry(0.06,0.06,2.4,5),s*1.6,2.2,0,0,0x777777);}
+    const tg=new T.BufferGeometry();tg.setAttribute("position",new T.Float32BufferAttribute(TP,3));tg.setAttribute("normal",new T.Float32BufferAttribute(TN,3));tg.setAttribute("color",new T.Float32BufferAttribute(TC,3));tg.computeBoundingSphere();
+    const tm=new T.Mesh(tg,new T.MeshLambertMaterial({vertexColors:true}));tm.castShadow=true;tm.receiveShadow=true;tents.add(tm);
     tents.name="clubFairTents";G.scene.add(tents);}catch(e){console.warn("club tents",e);tents=false;}}
   if(tents)tents.visible=on;}
 

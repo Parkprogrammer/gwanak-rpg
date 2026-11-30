@@ -262,12 +262,12 @@ function people(){const out=[];const P=G.P;const near=(x,z)=>Math.abs(x-D.x)<16&
   for(const n of G.npcs){if(!n.vis||(n.obj&&n.obj.visible===false)||n.inside)continue;if(near(n.x,n.z)&&!(R.on&&R.near(n.x,n.z)))out.push([n.x,n.z,n]);}
   for(const c of G.CATS||[])if(near(c.x,c.z)&&!(R.on&&R.near(c.x,c.z)))out.push([c.x,c.z,null,"cat"]);
   try{for(const k of (window.ASSETS&&ASSETS.hikers)||[])if(k.o.visible&&near(k.o.position.x,k.o.position.z)&&!(R.on&&R.near(k.o.position.x,k.o.position.z)))out.push([k.o.position.x,k.o.position.z]);}catch(_){}
-  for(const a of AVS.values())if(!a.r&&a.vis&&near(a.x,a.z))out.push([a.x,a.z,null,"pl"]);return out;}
+  for(const a of AVS.values())if(!a.r&&near(a.x,a.z))out.push([a.x,a.z,null,"pl"]);return out;}
 function obstacles(){const out=[];const near=(x,z)=>Math.abs(x-D.x)<25&&Math.abs(z-D.z)<25;
   for(const b of G.buses||[]){if(!b.mesh||b.mesh.visible===false||!near(b.x,b.z)||(R.on&&R.near(b.x,b.z)))continue;out.push({x:b.x,z:b.z,yaw:b.mesh.rotation.y,h:4.2,r:1.45,k:"bus"});}
   try{for(const t of (window.ASSETS&&ASSETS.traffic)||[]){const o=t.o;if(!o.visible||!near(o.position.x,o.position.z)||(R.on&&R.near(o.position.x,o.position.z)))continue;out.push({x:o.position.x,z:o.position.z,yaw:o.rotation.y,h:1.4,r:1.0,k:"car"});}}catch(_){}
   try{if(window.Taxi){const s=Taxi.state();if(s.st!=="idle"&&s.st!=="riding"&&near(s.x,s.z))out.push({x:s.x,z:s.z,yaw:0,h:0,r:2.3,k:"taxi"});}}catch(_){}
-  for(const a of AVS.values())if(a.r&&a.vis&&near(a.x,a.z)){const s=CAT[BY_CODE[a.r]];if(s)out.push({x:a.x,z:a.z,yaw:a.yaw,h:Math.max(0,s.len/2-s.wid/2),r:s.wid/2+0.1,k:"pl"});}
+  for(const a of AVS.values())if(a.r&&near(a.x,a.z)){const s=CAT[BY_CODE[a.r]];if(s)out.push({x:a.x,z:a.z,yaw:a.yaw,h:Math.max(0,s.len/2-s.wid/2),r:s.wid/2+0.1,k:"pl"});}
   return out;}
 function circles(x,z,yaw,h,r){const fx=Math.sin(yaw),fz=Math.cos(yaw);return h>0.05?[[x+fx*h,z+fz*h,r],[x,z,r],[x-fx*h,z-fz*h,r]]:[[x,z,r]];}
 function gap(A,B){let m=1e9;for(const a of A)for(const b of B){const d=Math.hypot(a[0]-b[0],a[1]-b[1])-a[2]-b[2];if(d<m)m=d;}return m;}
@@ -483,14 +483,24 @@ function hud(){let el=$("vh-hud");if(!D.on&&!R.on){if(el)el.hidden=true;return;}
 
 /* ───────── 멀티: 다른 플레이어 아바타에 탈것 붙이기 (net.js 루프에서 부름) ───────── */
 const AVS=new Map();
-function avatar(a,dt){if(!a||!a.root)return;let e=AVS.get(a.id);if(!e){e={id:a.id,mesh:null,code:0};AVS.set(a.id,e);}
-  const code=a.c&&a.c.online&&!a.c.inside?(a.r|0):0;const id=code>=2?BY_CODE[code]:null;
-  e.x=a.x;e.z=a.z;e.yaw=a.yaw;e.r=id?code:0;e.vis=!!a.root.visible&&!!(a.c&&a.c.online);e.seen=performance.now();
-  if(e.code!==code){if(e.mesh){a.root.remove(e.mesh);e.mesh=null;}e.code=code;a.body.visible=!id;if(id){e.mesh=makeMesh(id);a.root.add(e.mesh);}}
+function forgetAvatar(a){
+  const e=AVS.get(a.id);if(!e)return;
+  // 탈것 지오메트리와 재질은 makeMesh의 캐시가 소유한다.
+  if(e.mesh)e.mesh.removeFromParent();
+  if(a.body)a.body.visible=true;
+  AVS.delete(a.id);
+}
+function avatar(a,dt){
+  if(!a||!a.body)return;
+  if(!a.root.visible||!a.c.online||a.c.inside){forgetAvatar(a);return;}
+  let e=AVS.get(a.id);if(!e){e={mesh:null,code:0};AVS.set(a.id,e);}
+  const code=a.r|0,id=BY_CODE[code];
+  e.x=a.x;e.z=a.z;e.yaw=a.yaw;e.r=id?code:0;
+  if(e.code!==code){if(e.mesh)e.mesh.removeFromParent();e.code=code;e.mesh=id?makeMesh(id):null;if(e.mesh)a.root.add(e.mesh);}
+  a.body.visible=!e.mesh;
   // 월드 기준 자세(VehPose)를 구한 뒤 아바타 root 기준으로 옮긴다
-  if(e.mesh){a.body.visible=false;placeMesh(e.mesh,a.x,a.z,a.yaw,0);const rp=a.root.position;e.mesh.position.x-=rp.x;e.mesh.position.y-=rp.y;e.mesh.position.z-=rp.z;
+  if(e.mesh){placeMesh(e.mesh,a.x,a.z,a.yaw,0);const rp=a.root.position;e.mesh.position.x-=rp.x;e.mesh.position.y-=rp.y;e.mesh.position.z-=rp.z;
     if(a.root.rotation.y)e.mesh.rotation.y-=a.root.rotation.y;}}
-function pruneAv(){const t=performance.now();for(const [k,e] of AVS)if(t-e.seen>8000)AVS.delete(k);}
 function netCode(){return D.on&&D.spec?D.spec.code:0;}
 
 /* ───────── 저장 ───────── */
@@ -521,10 +531,10 @@ function init(g){G=g;buildUI();
     r.render=function(sc,cam){const now=performance.now(),dt=Math.min(0.1,(now-lt)/1000);lt=now;let hid=false;
       if(cam===G.camera){if(D.on){if(G.P.obj)G.P.obj.visible=false;camStep(cam,dt);}else CAM.init=false;if(R.on){hideForRace();hid=true;}}
       try{return orig(sc,cam);}finally{if(hid)unhide();}};}
-  setInterval(()=>{if(!G)return;try{upkeepTick();rentTick();parkTick();uncleTick();pruneAv();syncBtns();}catch(e){console.warn("Vehicles tick",e);}},1000);}
+  setInterval(()=>{if(!G)return;try{upkeepTick();rentTick();parkTick();uncleTick();syncBtns();}catch(e){console.warn("Vehicles tick",e);}},1000);}
 const wait=setInterval(()=>{const g=window.__g;if(g&&g.P&&g.D&&g.scene&&g.renderer&&window.THREE){clearInterval(wait);init(g);}},250);
 
-window.Vehicles={CAT,open,openRace,toggle,summon,dismount,driving:()=>D.on,buy,sell,rent,giveBack,rentLeft,owned,startRace,stopRace,courses,records,netCode,avatar,wantsV,haggle,
+window.Vehicles={CAT,open,openRace,toggle,summon,dismount,driving:()=>D.on,buy,sell,rent,giveBack,rentLeft,owned,startRace,stopRace,courses,records,netCode,avatar,forgetAvatar,wantsV,haggle,
   uncle:()=>({present:unclePresent(),x:U.x,z:U.z,shown:!!U.obj}),resale,
   state:()=>({on:D.on,id:D.id,x:D.x,z:D.z,yaw:D.yaw,v:D.v,kmh:Math.round(Math.abs(D.v)*KMH),pitch:D.pitch,onRoad:D.on?onRoad(D.x,D.z):null,park:PARK&&{id:PARK.id,x:PARK.x,z:PARK.z,ticket:PARK.ticket},
     race:R.on?{course:R.c.id,phase:R.phase,t:R.t,cp:R.cp,n:R.c.cps.length}:null,own:owned(),sadalla:S.sadalla}),

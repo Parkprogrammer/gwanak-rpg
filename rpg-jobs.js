@@ -167,7 +167,7 @@ function duckTalk(n){G.cardOpen(n.name,"사람",`<p>${E(n.name)}: "${E(pk(["어�
 
 /* ───────── 몸 등록 (assets.js의 NONHUMAN / ROLE_LOOK) ───────── */
 function registerLooks(){const AS=window.ASSETS;if(!AS||!AS.NONHUMAN){setTimeout(registerLooks,200);return;}
-  AS.NONHUMAN.duck={size:1.6,objScale:0.5,rotY:0,build:()=>buildDuck(false)};
+  AS.NONHUMAN.duck={dispose:AS.disposeCharacter,size:1.6,objScale:0.5,rotY:0,build:()=>buildDuck(false)};
   if(AS.looks){AS.looks.rider={label:"배달 라이더",top:["#2c3e50","#1f2a36"],bot:["#2b2b2b"],shoe:["#1a1a1a"],extra:["cap","vest2","bigpack"]};
     AS.looks.guard={label:"캠퍼스 지킴이",top:["#33415c","#2c3a52"],bot:["#2a2d36"],shoe:["#151515"],extra:["cap","vest","lanyard"]};}
   if(AS.ROLE_LOOK){AS.ROLE_LOOK.rider="rider";AS.ROLE_LOOK.guard="guard";}

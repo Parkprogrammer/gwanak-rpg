@@ -232,6 +232,7 @@ function offlineState(c, tmin) {
 
 /* ───────── 아바타 ───────── */
 const AV = new Map();   // id -> avatar
+const PEER_BODY_GRACE_MS = 30000;
 let me = null;          // 내 공개 정보
 const RING = new THREE.RingGeometry(0.55, 0.8, 24); RING.rotateX(-Math.PI / 2);
 const RING_ON = new THREE.MeshBasicMaterial({ color: "#5ed37a", transparent: true, opacity: 0.85, depthWrite: false });
@@ -243,43 +244,88 @@ const lookKey = l => JSON.stringify(l || null);
 function mkBody(c) {
   const A = window.ASSETS, nh = A && A.NONHUMAN && A.NONHUMAN[c.role];
   let g = null;
-  if (nh) { g = new THREE.Group(); const m = nh.build(); m.rotation.y = nh.rotY || 0; m.scale.setScalar(nh.size); g.add(m); }
-  else { try { g = window.Custom && Custom.avatar(c.look); } catch (e) {} if (!g) g = G.person((c.look && c.look.body) || "#3f6fb5"); }
+  if (nh) { g = new THREE.Group(); const m = nh.build(); m.rotation.y = nh.rotY || 0; m.scale.setScalar(nh.size); g.add(m); g.userData.disposePeer = nh.dispose; }
+  else { try { g = window.Custom && Custom.avatar(c.look); } catch (e) {}
+    if (!g) { g = G.person((c.look && c.look.body) || "#3f6fb5"); g.userData.basicPeer = true; } }
   g.userData.role = c.role; g.userData.lk = lookKey(c.look); return g;
 }
 function mkAvatar(c) {
   const root = new THREE.Group();
-  const body = mkBody(c); root.add(body);
   const ring = new THREE.Mesh(RING, c.online ? RING_ON : RING_OFF); ring.position.y = 0.05; root.add(ring);
-  root.visible = false; G.scene.add(root);
-  const a = { id: c.id, c, root, body, ring, label: null, labelKey: "", bub: null, bubT: 0, x: c.pos ? c.pos.x : 0, z: c.pos ? c.pos.z : 0, tx: 0, tz: 0, yaw: 0, ty: 0, mv: false, seen: 0, st: null };
+  root.visible = false;
+  const a = { id: c.id, c, root, body: null, ring, label: null, labelKey: "", hideAt: 0, bub: null, bubText: "", bubUntil: 0, x: c.pos ? c.pos.x : 0, z: c.pos ? c.pos.z : 0, tx: 0, tz: 0, yaw: 0, ty: 0, mv: false, seen: 0, st: null };
   a.tx = a.x; a.tz = a.z; AV.set(c.id, a); return a;
+}
+function discardBody(body) {
+  body.removeFromParent();
+  if (body.userData.basicPeer) {
+    // person()의 지오메트리는 전역에서 공유하고 재질만 이 사람 소유다.
+    body.children.forEach(o => o.material.dispose());
+  } else if (body.userData.rig) window.ASSETS.disposeCharacter(body);
+  else body.userData.disposePeer?.(body);
+}
+function syncBody(a) {
+  if (a.body && a.body.userData.role === a.c.role && a.body.userData.lk === lookKey(a.c.look)) return;
+  if (a.body) discardBody(a.body);
+  a.body = mkBody(a.c); a.body.rotation.y = a.yaw; a.root.add(a.body);
+}
+// 목록과 지도에는 모두 남긴다. 상세 모델은 가까이 왔을 때 만들고, 시야 밖에서는 장면 순회에서도 뺀다.
+function releaseModel(a) {
+  if (a.body) { discardBody(a.body); a.body = null; }
+  if (a.label) { disposeLabel(a.label); a.label = null; a.labelKey = ""; }
+}
+function showAvatar(a, visible) {
+  if (a.root.visible === visible) {
+    if (!visible && a.body && performance.now() - a.hideAt >= PEER_BODY_GRACE_MS) releaseModel(a);
+    return;
+  }
+  a.root.visible = visible;
+  if (visible) {
+    syncBody(a); G.scene.add(a.root); window.ASSETS?.resumePerson?.(a.body);
+    if (a.label) G.updatePhotoLabel?.(a.label);
+    if (a.bub) G.updatePhotoLabel?.(a.bub);
+    if (a.bubText && a.bubUntil > performance.now() && !a.bub) drawBubble(a);
+  } else {
+    a.hideAt = performance.now(); window.Vehicles?.forgetAvatar?.(a);
+    G.scene.remove(a.root); window.ASSETS?.forget?.(a.body);
+  }
+}
+function disposeLabel(label) {
+  window.Labels?.unregister?.("player",label);
+  // 칭호 스프라이트의 재질과 텍스처는 Titles의 캐시가 소유한다.
+  label.removeFromParent(); label.clear(); label.material.map.dispose(); label.material.dispose();
 }
 // 칭호는 titles.js가 등급 색 패로 이름표 위나 아래(look.acc의 칭호 자리)에 따로 단다(이름표의 자식이라 함께 숨고 보인다)
 function setLabel(a) {
   const TT = window.Titles, tt = TT && TT.attach && a.c.online && a.c.title && !(window.UIOpt && !UIOpt.titleOn()) ? a.c.title : "", tp = tt ? TT.posOf(a.c.look) : "";
   const key = dname(a.c) + "|" + subOf(a.c, a.st) + "|" + tp + "|" + (tt ? 1 : 0); if (key === a.labelKey) return; a.labelKey = key;
-  if (a.label) { a.root.remove(a.label); a.label.material.map.dispose(); a.label.material.dispose(); }
+  if (a.label) disposeLabel(a.label);
   const s = G.makeLabel(dname(a.c), tt ? subOf({ ...a.c, title: "" }, a.st) : subOf(a.c, a.st)); s.scale.multiplyScalar(0.42); s.position.y = 3.0; a.root.add(s); a.label = s;
   if (tt) try { TT.attach(s, tt, tp, true); } catch (e) {}
   window.Labels && Labels.register("player", s);
 }
+function drawBubble(a) {
+  const s = G.makeLabel(a.bubText); s.scale.multiplyScalar(0.5); s.position.y = 4.4; a.root.add(s); a.bub = s;
+}
 function bubble(a, text, sec = 5) {
-  if (!a) return; if (a.bub) { a.root.remove(a.bub); a.bub.material.map.dispose(); a.bub.material.dispose(); }
-  const s = G.makeLabel(String(text).slice(0, 40)); s.scale.multiplyScalar(0.5); s.position.y = 4.4; a.root.add(s); a.bub = s; a.bubT = sec;
+  if (!a) return;
+  if (a.bub) { disposeLabel(a.bub); a.bub = null; }
+  a.bubText = String(text).slice(0, 40); a.bubUntil = performance.now() + sec * 1000;
+  if (a.root.visible) drawBubble(a);
 }
 function upsert(c) {
   if (!c || !c.id || (me && c.id === me.id)) return null;
   if (isBadName(c.name)) { removeAv(c.id); ghostForget(c.id); return null; }
   let a = AV.get(c.id); if (!a) a = mkAvatar(c); else { a.c = { ...a.c, ...c }; if (c.sched) { a.c._sday = null; a.c._ds = null; } }
-  if (a.body.userData.role !== a.c.role || a.body.userData.lk !== lookKey(a.c.look)) { const y = a.body.rotation.y; a.root.remove(a.body); a.body = mkBody(a.c); a.body.rotation.y = y; a.root.add(a.body); } // 역할이나 차림이 바뀌면 몸도 바꾼다
+  if (a.root.visible) syncBody(a);
   a.ring.material = a.c.online ? RING_ON : RING_OFF;
-  if (c.pos && a.c.online) { a.tx = c.pos.x; a.tz = c.pos.z; }
+  if (c.pos && a.c.online) { a.tx = c.pos.x; a.tz = c.pos.z; if (!a.root.visible) { a.x = a.tx; a.z = a.tz; } }
   return a;
 }
 function removeAv(id) {
   const a = AV.get(id); if (!a) return; G.scene.remove(a.root); AV.delete(id);
-  for (const k of ["label", "bub"]) if (a[k]) { try { a[k].material.map.dispose(); a[k].material.dispose(); } catch (e) {} }
+  window.Vehicles?.forgetAvatar?.(a); releaseModel(a);
+  if (a.bub) disposeLabel(a.bub);
 }
 // 오래 켜 두면 다녀간 사람이 계속 쌓인다: 500명을 넘으면 오래전에 다녀간 부재중 캐릭터부터 지운다
 function prune() {
@@ -291,6 +337,7 @@ function prune() {
 /* ───────── 연결 ───────── */
 let ws = null, status = "off", backoff = 1500, retryT = 0, welcomed = false, lastSendP = 0, lastP = null, boss = null, meetup = null, board = [], total = 0;
 let myCh = 0, chans = [], notice = null, switching = false, presOk = false, presWait = null;
+let viewUpdates = false;
 let SV = 1, lastRecv = 0, pingAt = 0, sentMv = 0, holdSave = false, wantToast = false, pendingDiary = null;
 const chatLog = [], asked = new Map();
 function setStatus(s) { status = s; fire("status", s); renderChip(); }
@@ -303,7 +350,7 @@ function connect() {
   setStatus("connecting");
   let sock; try { sock = new WebSocket(url); } catch (e) { setStatus("off"); return; }
   ws = sock;
-  sock.onopen = () => { if (ws !== sock) return; lastRecv = performance.now(); pingAt = 0; send({ t: "hello", v: 4, tok: ST.tok || null, ch: ST.ch || 0 }); };
+  sock.onopen = () => { if (ws !== sock) return; lastRecv = performance.now(); pingAt = 0; send({ t: "hello", v: 4, view: 1, tok: ST.tok || null, ch: ST.ch || 0 }); };
   sock.onmessage = ev => { if (ws !== sock) return; lastRecv = performance.now(); if (ev.data === "pong") return; let m; try { m = JSON.parse(ev.data); } catch (e) { return; } try { handle(m); } catch (e) { console.warn("net", m && m.t, e); } fire("msg", m); };   // "msg": 덧붙인 모듈(net-fun.js)이 서버 메시지를 같이 받는다
   sock.onclose = () => lost(sock);
   sock.onerror = () => {};
@@ -333,7 +380,9 @@ function reconnectHere() { if (ws) return; backoff = 1500; status = "retry"; con
 function handle(m) {
   switch (m.t) {
     case "welcome": {
-      welcomed = true; backoff = 1500; SV = m.v || 1; if (m.now) skew = m.now - Date.now();
+      welcomed = true; backoff = 1500; viewUpdates = m.view === 1;
+      for (const a of AV.values()) a.outOfView = false;
+      SV = m.v || 1; if (m.now) skew = m.now - Date.now();
       if (m.clock && m.clock.ms >= 250 && m.clock.ms <= 60000) CLOCK.ms = m.clock.ms; clockSync();
       total = m.total; board = m.top || []; boss = m.boss; meetup = m.meetup; myCh = m.ch || 1; chans = m.chans || []; setNotice(m.notice); lastP = null; sentMv = 0;
       if (m.you) { if (m.you.presOk) presOk = true; blocks = new Set(m.you.blocks || []); for (const id of ST.muted) if (!blocks.has(id)) { blocks.add(id); send({ t: "block", id }); } ST.muted = []; saveST(); }
@@ -346,7 +395,14 @@ function handle(m) {
       fire("players", players()); fire("board", board); fire("channels", { ch: myCh, list: chans }); renderEvent(); break;
     }
     case "login": ST.tok = m.tok; ST.lastUp = 0; ST.dismissed = 0; saveST(); G.toast(`${m.name}(${m.sid}) 불러오는 중…`); setTimeout(() => location.reload(), 500); break;
-    case "created": ST.tok = m.tok; ST.name = m.you.name; ST.lastUp = 0; ST.cur = m.you.id; saveST(); me = m.you; holdSave = false; if (m.boss) boss = m.boss; remember(me, m.tok);
+    case "created": ST.tok = m.tok; ST.name = m.you.name; ST.lastUp = 0; ST.cur = m.you.id; saveST(); me = m.you; holdSave = false;
+      if (m.ch && m.ch !== myCh) {
+        myCh = m.ch; boss = m.boss || null; chatLog.length = 0; renderChat();
+        for (const line of m.chat || []) pushChat(line, true);
+        renderEvent();
+      } else if (m.boss) boss = m.boss;
+      if (m.chans) { chans = m.chans; fire("channels", { ch: myCh, list: chans }); }
+      remember(me, m.tok);
       for (const c of m.chars || []) upsert(c); if (m.total) total = m.total;
       setStatus("online"); closeLobby(); G.toast(`${me.name}(으)로 관악 월드에 들어왔어요`); saveNow(true); recoveryCard(true); fire("players", players()); break;
     case "kicked": setStatus("kicked"); G.toast("다른 탭이나 기기에서 접속해서 이 화면의 연결을 쉬어요. 🌐를 누르면 여기서 다시 접속해요."); break;
@@ -358,11 +414,16 @@ function handle(m) {
       if (m.code === "bye" || m.code === "full") backoff = Math.max(backoff, 20000);
       { const sh = /sid/.test(m.code) && $("net-sidhint"), el = sh || $("net-namehint") || $("net-mehint"); if (el && $("net-lobby") && !$("net-lobby").hidden) { el.textContent = m.msg; el.className = "bad"; } else if (m.code !== "slow") G.toast(m.msg); else if (wantToast) { wantToast = false; G.toast(m.msg); } }
       break;
-    case "join": { fire("event", { t: "join", name: m.char.name, fresh: !!m.fresh, sameCh: (m.char.ch || 1) === myCh, at: Date.now() }); const a = upsert(m.char); if (a) { a.c.online = true; a.ring.material = RING_ON; } if (m.char.id !== (me && me.id) && (m.char.ch || 1) === myCh && !isBlocked(m.char.id)) sys(`${m.char.name}님이 ${m.fresh ? "처음 " : ""}접속했어요`); bumpChan(m); fire("players", players()); break; }
+    case "join": { fire("event", { t: "join", name: m.char.name, fresh: !!m.fresh, sameCh: (m.char.ch || 1) === myCh, at: Date.now() }); const a = upsert(m.char); if (a) { a.c.online = true; a.outOfView = viewUpdates; a.ring.material = RING_ON; } if (m.char.id !== (me && me.id) && (m.char.ch || 1) === myCh && !isBlocked(m.char.id)) sys(`${m.char.name}님이 ${m.fresh ? "처음 " : ""}접속했어요`); bumpChan(m); fire("players", players()); break; }
     case "leave": { const a = upsert(m.char); if (a) { a.c.online = false; a.c.ch = 0; a.ring.material = RING_OFF; } bumpChan(m); fire("players", players()); break; }
     case "char": upsert(m.char); fire("players", players()); break;
     case "p": onPos(m.id, m.x, m.z, m.y, m.mv, m.r, m.in, m.vx, m.vz); break;
-    case "ps": for (const q of m.a || []) if (Array.isArray(q)) onPos(q[0], q[1], q[2], q[3], q[4], q[5], q[6] || null, q[7], q[8]); break;   // 서버 v4: 150ms마다 모은 위치 묶음
+    case "ps":
+      // 휴면 복귀 때는 근처 목록을 다시 맞춘다. 시야를 떠나도 접속 상태와 마지막 위치는 명단에 남긴다.
+      if (viewUpdates && m.sync) for (const a of AV.values()) if (a.c.online) a.outOfView = true;
+      if (viewUpdates && m.out) for (const id of m.out) { const a = AV.get(id); if (a) a.outOfView = true; }
+      for (const q of m.a || []) if (Array.isArray(q)) onPos(q[0], q[1], q[2], q[3], q[4], q[5], q[6] || null, q[7], q[8]);
+      break;
     case "chat": if (isBlocked(m.id)) return; pushChat(m); bubble(AV.get(m.id), m.m); break;
     case "emote": onEmote(m); break;
     case "visit": if (m.k === "note") G.toast(`✉️ ${m.by}님의 쪽지: ${m.m}`); else if (m.k === "like") G.toast(`♥ ${m.by}님이 하트를 보냈어요`); else if (m.k === "hi") G.toast(`👋 ${m.by}님이 인사했어요`); break;
@@ -396,12 +457,14 @@ function onPos(id, x, z, y, mv, r, inside, vx, vz) {
     return; }
   if (typeof x !== "number" || typeof z !== "number") return;
   if (!a.c.online) { a.c.online = true; a.ring.material = RING_ON; fire("players", players()); }
+  a.outOfView = false;
   mv = !!mv;
   if (mv && typeof vx === "number") { a.vx = vx; a.vz = vz || 0; }
   else if (mv && a.mv && a.pAt) { const dt = (t - a.pAt) / 1000; if (dt > 0.08 && dt < 3) { a.vx = clamp((x - a.tx) / dt, -40, 40); a.vz = clamp((z - a.tz) / dt, -40, 40); } }
   else { a.vx = 0; a.vz = 0; }
   if (!mv) { a.vx = 0; a.vz = 0; }
   a.tx = x; a.tz = z; a.pAt = t; a.mv = mv; a.r = r | 0; if (y != null) a.ty = y; a.c.inside = inside || null; a.seen = t; a.c.pos = { x, z };
+  if (!a.root.visible) { a.x = x; a.z = z; }
 }
 
 /* ───────── 로그인 뒤: 세이브 동기화, 부재중 일기 ───────── */
@@ -589,7 +652,7 @@ function emote(e, to) {
   showMyBubble(e);
 }
 let myBub = null, myBubT = 0;
-function showMyBubble(t) { if (myBub) { G.P.obj.remove(myBub); } myBub = G.makeLabel(String(t).slice(0, 40)); myBub.scale.multiplyScalar(0.5 / 1.25); myBub.position.y = 3.6; G.P.obj.add(myBub); myBubT = 4; }
+function showMyBubble(t) { if (myBub) disposeLabel(myBub); myBub = G.makeLabel(String(t).slice(0, 40)); myBub.scale.multiplyScalar(0.5 / 1.25); myBub.position.y = 3.6; G.P.obj.add(myBub); myBubT = 4; }
 function onEmote(m) {
   if (me && m.id === me.id) return;
   const a = AV.get(m.id); bubble(a, m.e, 3);
@@ -897,7 +960,7 @@ ${jobsHTML(role, rn, dept)}
       try { const JB = window.RPGJobs; if (JB && pickRole && (!JB.started() || JB.current() !== pickRole)) JB.begin(pickRole, { quiet: true }); } catch (e) { console.warn("net jobs", e); }
       let pr = {}; try { pr = (RS() && RS().presence()) || {}; } catch (e) {}
       const own = oc.checked ? os.value.trim() : ""; if (oc.checked && !/^\d{4}-\d{5}$/.test(own)) { const h = $("net-sidhint"); h.textContent = "학번은 2023-12345 모양으로 넣어 주세요"; h.className = "bad"; return; }
-      send({ t: "create", name: nm.value, pin, sid: own || undefined, role: pr.role || pickRole || role, roleName: pr.roleName, rank: pr.rank, dept, look: ST.look, sched: pr.sched, x: G.P.x, z: G.P.z }); };
+      send({ t: "create", channelAck: 1, name: nm.value, pin, sid: own || undefined, role: pr.role || pickRole || role, roleName: pr.roleName, rank: pr.rank, dept, look: ST.look, sched: pr.sched, x: G.P.x, z: G.P.z }); };
     $("net-make").onclick = make; $("net-pin").onkeydown = e => { if (e.key === "Enter") make(); };
     $("net-later").onclick = () => { ST.dismissed = 1; saveST(); closeLobby(); };
   }
@@ -1100,14 +1163,14 @@ function loop(now) {
     const offs = [], ons = [], wm = ghostSolo && !clockOn ? G.t : worldMin();   // 혼자 하기의 분신은 내 게임 시계를 따른다(화면 시각과 일정이 맞게)
     for (const a of AV.values()) {
       if (!a.c.online) { a.st = offlineState(a.c, wm); a.tx = a.st.x; a.tz = a.st.z; a.mv = a.st.mv; const d = Math.hypot(a.tx - P.x, a.tz - P.z); a.dist = d; offs.push(a); if (Math.abs(a.x - a.tx) + Math.abs(a.z - a.tz) > 60) { a.x = a.tx; a.z = a.tz; } }
-      else { a.st = null; a.lod = false; a.dist = Math.hypot(a.x - P.x, a.z - P.z); a.root.visible = false; if (!a.c.inside && a.dist < 320 && (a.c.ch || myCh) === myCh && !isBlocked(a.id)) ons.push(a); }
+      else { a.st = null; a.lod = false; a.dist = Math.hypot(a.tx - P.x, a.tz - P.z); if (!(viewUpdates && a.outOfView) && !a.c.inside && a.dist < 320 && (a.c.ch || myCh) === myCh && !isBlocked(a.id)) ons.push(a); else showAvatar(a, false); }
     }
     // 그리는 수를 묶는다: 접속자는 가까운 60명, 부재중은 가까운 40명. 이름표는 보이는 사람 것만 만든다(안 보이는 수백 명 것까지 만들지 않는다)
-    ons.sort((p, q) => p.dist - q.dist); ons.forEach((a, i) => { a.root.visible = i < 60; if (a.root.visible) setLabel(a); });
+    ons.sort((p, q) => p.dist - q.dist); ons.forEach((a, i) => { showAvatar(a, i < 60); if (a.root.visible) setLabel(a); });
     // 부재중(분신): 가까운 몇 명만 꾸미기 전체 모습과 이름표, 그 밖은 crowd.js가 인스턴스 메시로 옷 색만 싸게 그린다(Crowd.ghostCaps)
     const GC = CR() ? CR().ghostCaps() : { full: 40, fullR: 300, lod: 0, r: 300 }, NH = window.ASSETS && window.ASSETS.NONHUMAN;
     offs.sort((p, q) => p.dist - q.dist); offs.forEach((a, i) => { const ok = i < GC.full + GC.lod && a.dist < GC.r && !isBlocked(a.id), full = ok && i < GC.full && a.dist < GC.fullR;
-      a.root.visible = full; a.lod = ok && !full && !(NH && NH[a.c.role]); if (full) setLabel(a); });
+      showAvatar(a, full); a.lod = ok && !full && !(NH && NH[a.c.role]); if (full) setLabel(a); });
     nearPanel(); renderEvent();
     if (clockOn && now - clockT > 2000) { clockT = now; clockSync(); }
   }
@@ -1127,6 +1190,7 @@ function loop(now) {
   else if (me && welcomed) sendPos(now, dt, P);
   LODS.length = 0;
   for (const a of AV.values()) {
+    if (a.bubUntil && now >= a.bubUntil) { if (a.bub) disposeLabel(a.bub); a.bub = null; a.bubText = ""; a.bubUntil = 0; }
     if (!a.root.visible && !a.lod) continue;
     const k = Math.min(1, dt * (a.c.online ? 8 : 3)), ox = a.x, oz = a.z;
     // 접속자가 걷는 중이면 받은 속도로 앞을 내다본 자리를 따라간다(최대 1초, 1초 넘게 소식이 없으면 받은 자리에 선다)
@@ -1140,11 +1204,10 @@ function loop(now) {
     const bob = (a.r >= 2) ? 0 : (a.mv || sp > 0.01) ? Math.abs(Math.sin(now / 130 + a.id.length)) * 0.12 : 0;
     a.root.position.set(a.x, G.hAt(a.x, a.z) + bob, a.z); a.body.rotation.y = a.yaw;
     if (a.st && a.st.sleep) a.body.rotation.z = 0;
-    if (window.Vehicles && Vehicles.avatar && (a.r || a.c.online)) { try { Vehicles.avatar(a, dt); } catch (e) {} }   // 다른 사람의 탈것 모습
-    if (a.bub) { a.bubT -= dt; if (a.bubT <= 0) { a.root.remove(a.bub); a.bub = null; } }
+    if (window.Vehicles) Vehicles.avatar(a, dt);   // 다른 사람의 탈것 모습
   }
   if (CR()) CR().setGhosts(LODS);
-  if (myBub) { myBubT -= dt; if (myBubT <= 0) { G.P.obj.remove(myBub); myBub = null; } }
+  if (myBub) { myBubT -= dt; if (myBubT <= 0) { disposeLabel(myBub); myBub = null; } }
   // 공동 보스 모형
   if (boss && boss.hp > 0) {
     const p = bossSpot();

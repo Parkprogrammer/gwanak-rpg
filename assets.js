@@ -369,6 +369,15 @@ API.propDoor=(g,b)=>{
   return {b,x:d[0]-(shift?12:0),z:d[1]-(shift?7.3:0),nx:dx/length,nz:dz/length};
 };
 API.forget=g=>{RIGS.delete(g);}; // 게임 밖(미리 보기)에서 쓰는 모델은 걷기, LOD 대상에서 뺀다
+API.resumePerson=g=>{if(g?.userData.rig){g.userData.rig.lx=null;RIGS.add(g);}};
+// buildPerson, buildCat, 오리, 다람쥐가 이 모델 한 개에 만든 자원만 반환한다. 정점색 재질 MAT은 모든 모델이 공유한다.
+API.disposeCharacter=g=>{
+  RIGS.delete(g);
+  const geometries=new Set(),materials=new Set();
+  g.traverse(o=>{if(o.isMesh){geometries.add(o.geometry);if(o.material!==MAT)materials.add(o.material);}});
+  for(const geometry of geometries)geometry.dispose();
+  for(const material of materials)material.dispose();
+};
 API.hooks=HOOKS;
 function swapBody(obj,kind,opt){ // n.obj 그룹 안의 기본 몸통, 머리 메시를 바꾼다 (말풍선, 점, 링은 유지)
   const old=obj.children.filter(c=>c.isMesh&&(c.geometry.type==="CylinderGeometry"||c.geometry.type==="SphereGeometry")&&c.position.y>0.3&&c.position.y<1.6);
@@ -387,7 +396,7 @@ function swapNonHuman(obj,kind){const old=obj.children.filter(c=>c.isMesh&&(c.ge
   if(obj.userData.model){obj.remove(obj.userData.model);RIGS.delete(obj.userData.model);}
   const nh=NONHUMAN[kind];const m=nh.build();m.rotation.y=nh.rotY||0;m.scale.setScalar(nh.size/(obj.scale.x||1));
   obj.add(m);obj.userData.model=m;obj.userData.kind=kind;return m;}
-const NONHUMAN={cat:{size:1.5,objScale:0.5,rotY:-Math.PI/2,build:()=>{seed=31;const g=buildCat("#f3a64a","치즈");g.scale.setScalar(1);return g;}}};
+const NONHUMAN={cat:{dispose:API.disposeCharacter,size:1.5,objScale:0.5,rotY:-Math.PI/2,build:()=>{seed=31;const g=buildCat("#f3a64a","치즈");g.scale.setScalar(1);return g;}}};
 API.NONHUMAN=NONHUMAN;
 /* 역할 id → 사람 외형 (새 역할을 붙일 때 여기에 한 줄) */
 const ROLE_LOOK={student:"fresh",staff:"admin",cook:"staff"};

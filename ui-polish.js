@@ -289,7 +289,7 @@ function buildHudBits(){const hud=$("hud");if(!hud||$("hx-speed"))return;
   sp.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{click(b.dataset.s);setTimeout(spSync,30);});hud.appendChild(sp);
   const h1=hud.querySelector("h1");if(h1&&h1.parentElement!==hud){h1.parentElement.id="hx-hudhead";h1.parentElement.classList.add("ui-keep");}
   const rh=$("rpgHud");if(rh)rh.classList.add("ui-keep");
-  if(window.Panels){const h1=hud.querySelector("h1");const hd=h1&&h1.parentElement;if(hd)Panels.make(hud,{id:"hud",title:"상태판",icon:"📊",handle:hd,min:false,close:false});}}
+  if(window.Panels){const h1=hud.querySelector("h1");const hd=h1&&h1.parentElement;if(hd)Panels.make(hud,{id:"hud",title:"상태판",icon:"📊",handle:hd,min:true,close:false});}}
 function mspBind(){const w=$("hx-msp");if(!w||w.dataset.b)return;w.dataset.b=1;w.querySelectorAll("[data-s]").forEach(b=>b.onclick=e=>{e.stopPropagation();click(b.dataset.s);setTimeout(spSync,30);});}
 function spSync(){mspBind();{const v=$("spv"),m=document.querySelector('#hx-msp [data-s="spv"]');if(v&&m&&m.textContent!==v.textContent)m.textContent=v.textContent;}const v=$("spv"),m=document.querySelector('#hx-speed [data-s="spv"]');if(v&&m&&m.textContent!==v.textContent){m.textContent=v.textContent;}const p=$("sp0"),mp=document.querySelector('#hx-speed [data-s="sp0"]');if(p&&mp){const paused=/재생|▶/.test(p.textContent)||p.classList.contains("on");mp.classList.toggle("on",paused);}}
 

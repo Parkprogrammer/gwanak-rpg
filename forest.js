@@ -152,8 +152,9 @@ API.loadWoodlandTrees=async function(trees){
   if(!pine||!broad||!bark){pine?.dispose();broad?.dispose();bark?.dispose();return false;}
   const shapes=[[trees.pine,pine,woodlandGeometry(9.2,6.13,2,.14,.478)],
                 [trees.broad,broad,woodlandGeometry(8.1,7.3,1,.22,.480)]];
+  const isMob=Math.min(innerWidth||9999,innerHeight||9999)<760||/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"");
   for(const [tree,photo,shape] of shapes){
-    const cv=document.createElement("canvas");cv.width=photo.image.width;cv.height=photo===pine?1024:680;
+    const cv=document.createElement("canvas");cv.width=isMob?Math.min(512,photo.image.width):(photo.image.width);cv.height=isMob?(photo===pine?512:340):(photo===pine?1024:680);
     const ctx=cv.getContext("2d"),leafH=cv.height*.75;
     ctx.drawImage(photo.image,0,0,cv.width,leafH);
     ctx.drawImage(bark.image,0,leafH,cv.width,cv.height-leafH);

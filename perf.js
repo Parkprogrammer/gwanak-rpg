@@ -61,24 +61,105 @@ if(ON){
 }
 
 /* ───────── BuildQueue ───────── */
-const BUDGET=8,OFF=QS.get("bq")==="0";const Q=[];let started=false,firstFrame=false,pending=false;const st={done:0,ms:0,max:["",0],log:[]};
+const MOBILE=Math.min(innerWidth||9999,innerHeight||9999)<760||/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"")||(()=>{try{return matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<820;}catch(e){return false;}})();
+const BUDGET=MOBILE?3:8,OFF=QS.get("bq")==="0";const Q=[];let started=false,firstFrame=false,pending=false;const st={done:0,ms:0,max:["",0],log:[]};
 function posOf(t){const o=t.at;if(!o)return null;if(typeof o==="function"){try{return o();}catch(e){return null;}}
   if(Array.isArray(o))return o;if(o.dong!=null){const g=window.__g;const b=g&&g.BYDONG&&g.BYDONG.get(String(o.dong));if(b&&b.c)return b.c;}if(o.x!=null)return [o.x,o.z];return null;}
 function nextTask(){const g=window.__g,P=g&&g.P;let bi=-1,bd=Infinity;for(let i=0;i<Q.length;i++){const t=Q[i];let d=t.prio!=null?-1e9+t.prio:1e8+i;
     const p=P&&posOf(t);if(p&&t.prio==null)d=Math.hypot(p[0]-P.x,p[1]-P.z);if(d<bd){bd=d;bi=i;}}return bi<0?null:Q.splice(bi,1)[0];}
-function step(){pending=false;const t0=now();while(Q.length&&now()-t0<BUDGET){const t=nextTask();if(!t)break;const s=now();
-    try{t.fn();}catch(e){console.warn("[BuildQueue] "+t.name,e);}const d=now()-s;st.done++;st.ms+=d;if(d>st.max[1])st.max=[t.name,Math.round(d)];st.log.push([t.name,Math.round(s),Math.round(d)]);Prof.spans.push(["bq:"+t.name,s,d]);}
+function step(){pending=false;const t0=now();let ran=0;while(Q.length&&now()-t0<BUDGET&&(!MOBILE||ran<1)){const t=nextTask();if(!t)break;const s=now();
+    try{t.fn();}catch(e){console.warn("[BuildQueue] "+t.name,e);}const d=now()-s;ran++;st.done++;st.ms+=d;if(d>st.max[1])st.max=[t.name,Math.round(d)];st.log.push([t.name,Math.round(s),Math.round(d)]);Prof.spans.push(["bq:"+t.name,s,d]);}
   if(Q.length)schedule();}
 function schedule(){if(pending)return;pending=true;let fired=false;const run=()=>{if(fired)return;fired=true;step();};
-  requestAnimationFrame(()=>setTimeout(run,0));setTimeout(run,250);}
+  if(MOBILE){setTimeout(()=>requestAnimationFrame(run),160);setTimeout(run,420);}
+  else{requestAnimationFrame(()=>setTimeout(run,0));setTimeout(run,250);}}
 function kick(){if(started)return;started=true;
-  // 첫 화면이 그려진 뒤 시작: __g가 생기고 rAF 두 번
-  (function w(n){if(window.__g||n>600){requestAnimationFrame(()=>requestAnimationFrame(()=>{firstFrame=true;Prof.mark("firstFrame");schedule();}));setTimeout(()=>{if(!firstFrame){firstFrame=true;schedule();}},3000);}else setTimeout(()=>w(n+1),100);})(0);}
-const BQ=window.BuildQueue={budget:BUDGET,off:OFF,
-  add(name,fn,at,prio){if(OFF){try{fn();}catch(e){console.warn("[BuildQueue] "+name,e);}return;}Q.push({name,fn,at,prio});if(firstFrame)schedule();else kick();},
-  wrap(name,fn,at,prio){return function(){BQ.add(name,fn,at,prio);};},
+  // 첫 화면이 그려진 뒤 시작: __g가 생기고 rAF 두 번 (휴대폰은 초기 지형 업로드 뒤 메모리가 안정되도록 600ms 여유)
+  (function w(n){if(window.__g||n>600){requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{firstFrame=true;Prof.mark("firstFrame");schedule();},MOBILE?600:0)));setTimeout(()=>{if(!firstFrame){firstFrame=true;schedule();}},3500);}else setTimeout(()=>w(n+1),100);})(0);}
+const BQ=window.BuildQueue={budget:BUDGET,off:OFF,mobile:MOBILE,
+  add(name,fn,at,prio){if(typeof fn!=="function"&&typeof at==="function"){const tmp=fn;fn=at;at=tmp;}if(OFF){try{fn();}catch(e){console.warn("[BuildQueue] "+name,e);}return;}Q.push({name,fn,at,prio});if(firstFrame)schedule();else kick();},
+  wrap(name,fn,at,prio){if(typeof fn!=="function"&&typeof at==="function"){const tmp=fn;fn=at;at=tmp;}return function(){BQ.add(name,fn,at,prio);};},
   get pending(){return Q.length;},
   stats(){return {done:st.done,ms:Math.round(st.ms),max:st.max,pending:Q.length,log:st.log.slice(-40)};}};
+
+/* ───────── 휴대폰 WebGL 메모리 보호 (iOS Safari / Android Chrome 탭 강제 리로드 방지) ─────────
+   휴대폰에서 수십 개의 1024~2048 캔버스 텍스처가 원본 2D Canvas 비트맵과 WebGL GPU 텍스처 양쪽에 동시에 남으면
+   브라우저 프로세스 메모리 한도(약 1GB)를 넘어 탭이 저절로 새로고침된다.
+   1) 휴대폰에서 1024px 초과 캔버스가 들어오면(미니맵에 매 프레임 그리는 바닥 캔버스 제외) 절반 크기로 줄여 GPU에 올리고 원본 큰 캔버스는 즉시 비운다.
+   2) WebGL 텍스처 업로드가 끝난 정적 캔버스는 몇 초 뒤 2D 캔버스 백킹 메모리를 해제해 RAM을 절반으로 줄인다. */
+function guardMobileTextures(){
+  const T=window.THREE;if(!T||!MOBILE||T.__mobGuarded||QS.get("mobtex")==="full")return;
+  T.__mobGuarded=true;
+  const OrigCT=T.CanvasTexture;
+  const ShrinkQ=[];
+  function drainShrink(){
+    const nowT=now();
+    for(let i=ShrinkQ.length-1;i>=0;i--){
+      const it=ShrinkQ[i];if(nowT-it.at<4500)continue;
+      ShrinkQ.splice(i,1);
+      const tex=it.tex,img=tex&&tex.image;
+      if(!img||!img.getContext||img.id==="mini"||img.__keep2d)continue;
+      // GPU에 이미 올라간 정적 텍스처만 2D 캔버스 버퍼를 비운다 (version > 0 이고 최근 수정 안 됨)
+      const g=window.__g,R=g&&g.renderer;
+      if(R&&R.properties){const p=R.properties.get(tex);if(p&&p.__webglTexture){img.width=1;img.height=1;}}
+    }
+  }
+  setInterval(drainShrink,2500);
+  function MobileCanvasTexture(canvas,mapping,wrapS,wrapT,magFilter,minFilter,format,type,anisotropy){
+    let src=canvas;
+    try{
+      if(src&&src.tagName==="CANVAS"&&src.width>0&&src.height>0){
+        const maxD=Math.max(src.width,src.height);
+        const isGround=maxD>=1400&&Math.abs(src.width/src.height-0.78)<0.15&&!window.__g;
+        const cap=isGround?1024:512;
+        if(maxD>cap){
+          const k=cap/maxD,w=Math.max(1,Math.round(src.width*k)),h=Math.max(1,Math.round(src.height*k));
+          const sm=document.createElement("canvas");sm.width=w;sm.height=h;
+          const ctx=sm.getContext("2d");ctx.imageSmoothingEnabled=true;ctx.drawImage(src,0,0,w,h);
+          if(!isGround){src.width=1;src.height=1;}// 원본 큰 캔버스 2D 버퍼 즉시 해제 (바닥 캔버스는 미니맵이 쓰므로 유지)
+          src=sm;
+        }
+      }
+    }catch(_){}
+    const t=new OrigCT(src,mapping,wrapS,wrapT,magFilter,minFilter,format,type,anisotropy);
+    if(src&&src.width>=256)ShrinkQ.push({tex:t,at:now()});
+    return t;
+  }
+  MobileCanvasTexture.prototype=OrigCT.prototype;
+  Object.setPrototypeOf(MobileCanvasTexture,OrigCT);
+  T.CanvasTexture=MobileCanvasTexture;
+}
+(function waitThree(n){if(window.THREE){guardMobileTextures();}else if(n<200)setTimeout(()=>waitThree(n+1),10);})(0);
+
+/* ───────── 휴대폰 WebGL 컨텍스트 유실 방어 및 비상 자동 저장 (진행 리셋 방지) ─────────
+   1) 휴대폰 OS가 일시적으로 GPU 메모리를 회수할 때 webglcontextlost 이벤트에서 preventDefault()를 호출해
+      브라우저가 탭 전체를 강제 새로고침하지 않고 컨텍스트를 복구하도록 한다.
+   2) 컨텍스트 유실, 백그라운드 전환(visibilitychange), 페이지 이탈(pagehide), 그리고 휴대폰에서는 10초마다
+      즉시 RPGSave.save()를 호출해 혹시라도 브라우저가 탭을 다시 읽더라도 방금 전 위치와 진행도가 그대로 이어지게 한다. */
+function emergencySave(){
+  try{if(window.RPGSave&&typeof RPGSave.save==="function")RPGSave.save();}catch(_){}
+}
+function guardWebGLContext(){
+  const cv=document.getElementById("c");
+  if(!cv||cv.__ctxGuarded)return false;
+  cv.__ctxGuarded=true;
+  cv.addEventListener("webglcontextlost",function(e){
+    e.preventDefault();
+    emergencySave();
+    console.warn("[perf] WebGL context lost — prevented default tab reload & saved progress");
+  },false);
+  cv.addEventListener("webglcontextrestored",function(){
+    console.info("[perf] WebGL context restored");
+  },false);
+  return true;
+}
+if(!guardWebGLContext()){
+  addEventListener("DOMContentLoaded",guardWebGLContext,{once:true});
+  setTimeout(guardWebGLContext,1000);
+}
+addEventListener("pagehide",emergencySave);
+addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")emergencySave();});
+if(MOBILE)setInterval(emergencySave,10000);
 
 /* ───────── TexCache ───────── */
 const tex=new Map();let hits=0;

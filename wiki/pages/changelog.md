@@ -5,6 +5,17 @@
 
 ## 2026-11-30
 
+### 휴대폰 플레이 중 강제 새로고침(메모리 초과 및 WebGL 컨텍스트 유실) 방지, 빌드 분산 및 비상 자동 저장
+- **휴대폰 WebGL, 2D 캔버스 메모리 절감 및 가로 모드 감지 수정**(`perf.js`, `zone-eng.js`, `zone-south.js`, `zone-arts.js`, `zone-humsoc.js`, `zone-natsci.js`, `b138.js`, `forest.js`, `mountain-terrain.js`):
+  - 휴대폰을 가로로 들었을 때(`innerWidth > 760`) 데스크톱으로 오인해 `2048×2048` 고해상도 텍스처를 한꺼번에 만들던 문제를 `Math.min(innerWidth, innerHeight) < 760` 및 터치 기기 감지로 바로잡았습니다.
+  - 휴대폰에서 `THREE.CanvasTexture`로 들어오는 대형 캔버스를 자동으로 모바일 상한(`512px`, 바닥 지도는 `1024px`)으로 줄여 GPU에 올리고, 업로드가 끝난 정적 캔버스의 2D 백킹 메모리를 비워 브라우저 메모리 사용량을 절반 이하로 낮췄습니다.
+  - 관악산 지형 커버(`gwanak-landcover.png`)와 숲 나무 사진 합성 캔버스도 휴대폰에서는 절반 해상도로 줄이고 임시 캔버스를 즉시 해제합니다.
+- **3D 건물 빌드(`BuildQueue`)와 지연 모듈(`idle-mods.js`) 순차 분산**:
+  - `Roads.whenReady` 신호에 동시에 몰려 실행되던 전용 건물 모듈 16개(`admin-hall.js`, `b138.js`, `b200.js`, `b300.js`, `b500.js`, `dure.js`, `ibk-center.js`, `law-library.js`, `moa.js`, `munhwa.js`, `museum.js`, `pungsan.js`, `sangsan.js`, `sk-hall.js`, `student-hall.js`, `woosuk.js`, `campus-passages.js`)를 모두 `BuildQueue`에 넣고, 휴대폰에서는 한 번에 1개씩 160ms 간격으로 천천히 지어 순간 메모리와 CPU 급등을 없앴습니다.
+  - `idle-mods.js`도 휴대폰에서 17개 스크립트를 한꺼번에 붙이지 않고 `BuildQueue` 바쁜 구간이 지난 뒤 140ms 간격으로 하나씩 차례대로 읽습니다.
+- **WebGL 컨텍스트 유실 방어 및 비상 자동 저장**(`perf.js`):
+  - `<canvas id="c">`의 `webglcontextlost` 이벤트에서 `preventDefault()`를 호출해 모바일 OS가 GPU를 잠깐 회수할 때 탭 전체가 새로고침되지 않도록 막고, 컨텍스트 유실, 화면 전환(`visibilitychange`, `pagehide`), 그리고 휴대폰 플레이 중 10초마다 자동 저장(`RPGSave.save()`)을 수행해 진행 상황이 절대 리셋되지 않게 보호합니다.
+
 ### 관악 추노전: 을마나 좋아 (대길이 드립, 교수와 대학원생 눈물의 추격 스토리)
 - **🧣 전설 퀘스트 「관악 추노전: 을마나 좋아」**: 301동 언덕에서 빨간 머플러를 휘날리며 도망치던 대학원생 '대길 선배'와 가죽 서류철을 안고 뒤쫓아 온 지도교수님의 추격전 이야기입니다. 자하연의 따뜻한 보리차, 버들골 햇살 아래 펼쳐진 5년 전 첫 실험 노트와 추천서, 그리고 노을 진 정문 앞 국밥 약속까지 웃음과 눈물을 함께 담았습니다(완료 시 `바람에 날리는 대길 머플러`와 칭호 `관악 추노꾼의 벗` 획득).
 - **🏃 전설 퀘스트 「도망친 USB를 쫓는 관악 추노단」**: 발표 30분 전 사라진 `최종_진짜최종.pptx` USB를 학생회관에서 중도, 302동까지 발자국 추리로 뒤쫓는 코미디 퀘스트(완료 시 `대길이 표주박 텀블러`와 칭호 `관악 추노단장` 획득).

@@ -31,7 +31,7 @@ API.gradeEngineerHouse=(campus,doorwayLevel)=>{
     }
   }
 };
-const MOBILE=innerWidth<760||/Mobi|Android/i.test(navigator.userAgent||"");
+const MOBILE=Math.min(innerWidth,innerHeight)<760||/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"");
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let sd=30;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
 const hash=(a,b,c)=>{let h=(a*73856093)^(b*19349663)^(c*83492791);h=(h^(h>>>13))*1274126177;return ((h^(h>>>16))>>>0)/4294967296;};
@@ -2197,7 +2197,7 @@ API.owns=b=>{const k=KEY(b);if(!k||!BYID.has(k))return false;const s=BYID.get(k)
 /* ───────── 짓기 ───────── */
 function build(){
   gh=(window.Roads&&Roads.groundHeight)?Roads.groundHeight:G.hAt;
-  const SW=MOBILE?1024:2048;const fa=facadeAtlas(SW);const trimT=trimAtlas(MOBILE?512:1024);
+  const SW=MOBILE?512:2048;const fa=facadeAtlas(SW);const trimT=trimAtlas(MOBILE?256:1024);
   const env=()=>(window.Render&&Render.envMap)||G.scene.environment||null;
   const MF=new T.MeshStandardMaterial({color:"#ffffff",map:fa.map,roughness:1,metalness:1,roughnessMap:fa.rmt,metalnessMap:fa.rmt,vertexColors:true,emissive:0xffffff,emissiveMap:fa.emi,emissiveIntensity:0,envMapIntensity:0.85});
   if(env())MF.envMap=env();

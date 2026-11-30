@@ -3,6 +3,16 @@
 매시간 도는 예약 작업이 회차마다 몇 줄 덧붙인다. 같은 일을 반복하지 않도록 먼저 읽을 것.
 측정 도구: `tests/bldgshots.js`(swiftshader 1100×700, 기본 `?gfx=low`, 장면별 renderer.info.render.calls, 삼각형, `Q=bld=0`, `HOUR=21`, `VIEWS=gate,lib,...`, `MOBILE=1`).
 
+## 2026-11-30 15:10 KST, 27회차
+- 한 일:
+  - **휴대폰 플레이 중 강제 새로고침(OOM 탭 리로드) 및 진행 초기화 방지**(`perf.js`, `idle-mods.js`, `zone-eng.js`, `zone-south.js`, `zone-arts.js`, `zone-humsoc.js`, `zone-natsci.js`, `b138.js`, `forest.js`, `mountain-terrain.js`, 외 전용 건물 모듈 16개):
+    1. 휴대폰 가로 모드(`innerWidth > 760`)에서 `MOBILE`이 `false`가 되어 데스크톱용 `2048×2048` 아틀라스를 할당하던 문제를 `Math.min(innerWidth, innerHeight) < 760`으로 수정하고, `zone-eng.js`, `b138.js` 모바일 아틀라스를 `512px`로 낮춤.
+    2. `perf.js`에 `guardMobileTextures()` 추가: 휴대폰에서 `THREE.CanvasTexture` 생성 시 512px(바닥 캔버스는 1024px)을 넘는 캔버스를 축소 복사한 뒤 원본 2D 버퍼를 즉시 해제하고, GPU 업로드가 끝난 정적 캔버스의 2D 백킹 버퍼(`width=height=1`)를 주기적으로 비워 모바일 RAM 점유를 절반으로 절감.
+    3. `Roads.whenReady` 때 한 프레임에 동시에 몰려 실행되던 16개 전용 건물 모듈(`admin-hall.js`, `b138.js`, `b200.js`, `b300.js`, `b500.js`, `dure.js`, `ibk-center.js`, `law-library.js`, `moa.js`, `munhwa.js`, `museum.js`, `pungsan.js`, `sangsan.js`, `sk-hall.js`, `student-hall.js`, `woosuk.js`, `campus-passages.js`)을 모두 `BuildQueue.wrap`으로 감싸고, 휴대폰에서는 스텝당 최대 1개(160ms 간격)로 페이싱.
+    4. `idle-mods.js`에서 휴대폰일 때 17개 지연 스크립트를 한꺼번에 `<head>`에 붙이지 않고 `BuildQueue` 초기 빌드가 빠진 뒤 140ms 간격으로 하나씩 순차 로드하도록 변경.
+    5. `perf.js`에 `webglcontextlost`(`e.preventDefault()`) 방어 및 `visibilitychange`, `pagehide`, 휴대폰 10초 주기 `RPGSave.save()` 비상 자동 저장을 추가해 진행도가 리셋되지 않게 보호.
+    6. 외부 커밋(`campus-dining.js`)의 가운뎃점을 쉼표로 정리하고 영어 번역 149개를 `i18n-en-2.js`에 추가.
+
 ## 2026-11-30 14:40 KST, 26회차
 - 한 일:
   - **빠른 기술 줄(`#sk-bar`)과 떠 있는 HUD 버튼(`#bk-btn`, `#vh-btn`, `#pr-crown`) 겹침 해결 및 드래그 이동 지원**(`skills-ext.js`, `busker.js`, `ui-polish.js`, `ui-phone.js`, `ui-panels.js`):

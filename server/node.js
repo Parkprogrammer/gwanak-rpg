@@ -11,17 +11,44 @@ const PORT = +(process.env.PORT || 8787);
 const DATA = process.env.DATA || "./data.json";
 const STATIC = process.env.STATIC ? path.resolve(process.env.STATIC) : "";
 
-// 아주 단순한 파일 저장소 (2초마다 모아 쓰기)
+// 변경을 2초간 모아 기존 JSON 형식으로 저장한다. 디스크 I/O 중에도 위치 메시지를 처리한다.
 let db = {}; try { db = JSON.parse(fs.readFileSync(DATA, "utf8")); } catch (e) {}
-let dirty = false;
-const flush = () => { if (!dirty) return; dirty = false; try { fs.writeFileSync(DATA + ".tmp", JSON.stringify(db)); fs.renameSync(DATA + ".tmp", DATA); } catch (e) { console.warn("save failed", e.message); } };
-setInterval(flush, 2000);
-for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { flush(); process.exit(0); });
+let dirty = false, timer = null, writing = null, stopping = false;
+function markDirty() {
+  dirty = true;
+  if (!timer && !writing && !stopping) timer = setTimeout(flush, 2000);
+}
+function flush() {
+  timer = null;
+  dirty = false;
+  writing = (async () => {
+    try {
+      await fs.promises.writeFile(DATA + ".tmp", JSON.stringify(db));
+      await fs.promises.rename(DATA + ".tmp", DATA);
+    } catch (e) { dirty = true; console.warn("save failed", e.message); }
+  })().finally(() => {
+    writing = null;
+    if (dirty) markDirty();
+  });
+}
+async function shutdown() {
+  if (stopping) return;
+  stopping = true;
+  clearTimeout(timer);
+  // 이전 스냅샷의 rename이 끝나야 종료 직전의 최신 상태를 덮어쓸 수 있다.
+  await writing;
+  if (dirty) {
+    try { fs.writeFileSync(DATA + ".tmp", JSON.stringify(db)); fs.renameSync(DATA + ".tmp", DATA); }
+    catch (e) { console.warn("save failed on shutdown", e.message); process.exit(1); }
+  }
+  process.exit(0);
+}
+for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, shutdown);
 const store = {
   async get(k) { return db[k]; },
-  async put(k, v) { db[k] = v; dirty = true; },
+  async put(k, v) { db[k] = v; markDirty(); },
   async list(p) { return Object.entries(db).filter(([k, v]) => k.startsWith(p) && v != null); },
-  async del(k) { delete db[k]; dirty = true; },
+  async del(k) { delete db[k]; markDirty(); },
 };
 const world = new World(store, { log: console.log, adminKey: process.env.ADMIN_KEY || "", presidentKey: process.env.PRESIDENT_KEY || "" });
 setInterval(() => { try { world.tick(); } catch (e) { console.warn(e); } }, 5000);
@@ -75,4 +102,4 @@ wss.on("connection", ws => {
 setInterval(() => world.maintain().catch(e => console.warn(e)), 600e3);
 // 끊긴 연결 정리(30초마다 확인)
 setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; try { ws.ping(); } catch (e) {} } }, 30000);
-world.init().then(() => server.listen(PORT, () => console.log(`gwanak world on :${PORT} (ws /ws)`)));
+world.init().then(() => server.listen(PORT, () => console.log(`gwanak world on :${server.address().port} (ws /ws)`)));

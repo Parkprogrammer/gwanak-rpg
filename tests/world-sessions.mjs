@@ -1,0 +1,96 @@
+import assert from "node:assert/strict";
+import { World } from "../server/world.js";
+
+function makeWorld(opts) {
+  const data = new Map();
+  return new World({
+    async get(key) { return data.get(key); },
+    async put(key, value) { data.set(key, structuredClone(value)); },
+    async list(prefix) { return [...data].filter(([key]) => key.startsWith(prefix)); },
+  }, opts);
+}
+
+function connect(world, kept) {
+  const socket = {
+    inbox: [],
+    send(data) { this.inbox.push(JSON.parse(data)); },
+    close() {},
+    say(msg) { return world.message(this, msg); },
+  };
+  assert.equal(world.open(socket, kept), true);
+  return socket;
+}
+
+// Two applicants can both see the last place in the same channel before either submits.
+for (const channelAck of [undefined, 1]) {
+  const world = makeWorld();
+  for (let i = 0; i < 39; i++) connect(world, { id: "online-" + i, ch: 1, v: 4 });
+  const guests = [connect(world), connect(world)];
+  await Promise.all(guests.map(g => g.say({ t: "hello", v: 4, ch: 1 })));
+  world.chatLogs.set(2, [{ id: "other", m: "두 번째 채널" }]);
+  assert.ok(guests.every(g => g.inbox.find(m => m.t === "welcome").ch === 1));
+  await Promise.all(guests.map((g, i) => g.say({ t: "create", name: "입학" + i, pin: "7391", channelAck })));
+  assert.deepEqual(world.channels().map(({ ch, n }) => [ch, n]), [[1, 40], [2, 1]]);
+  for (const g of guests) {
+    const result = g.inbox.find(m => m.t === "created"), welcomes = g.inbox.filter(m => m.t === "welcome");
+    assert.equal(result.ch, g.st.ch);
+    assert.equal(result.you.ch, result.ch);
+    assert.equal(world.members.get(result.ch).has(g), true);
+    if (result.ch === 2) {
+      assert.equal(result.chat[0].m, "두 번째 채널");
+      assert.deepEqual(result.chans, world.channels());
+      assert.deepEqual(welcomes.map(m => m.ch), channelAck ? [1] : [1, 2]);
+      if (!channelAck) assert.ok(g.inbox.indexOf(welcomes[1]) < g.inbox.indexOf(result));
+    } else assert.equal(welcomes.length, 1);
+  }
+  const moved = guests.find(g => g.st.ch === 2);
+  await world.close(moved);
+  assert.equal(world.members.has(2), false);
+}
+
+const originalNow = Date.now;
+try {
+  let time = Date.UTC(2026, 10, 30, 3, 19, 59);
+  Date.now = () => time;
+  const timers = [];
+  const world = makeWorld({ defer: fn => timers.push(fn) });
+  const a = connect(world, { id: "a", ch: 1, v: 4 });
+  const b = connect(world, { id: "b", ch: 1, v: 4 });
+  const other = connect(world, { id: "other", ch: 2, v: 4 });
+  await world.init();
+  for (const k of [a, b, other]) world.chars.set(k.st.id, { id: k.st.id, name: k.st.id });
+  await a.say({ t: "ping" });
+  let ensured = 0;
+  const ensure = world.ensureBoss.bind(world);
+  world.ensureBoss = (...args) => { ensured++; return ensure(...args); };
+  time += 1000;
+  await a.say({ t: "ping" });
+  for (let i = 0; i < 10; i++) await a.say({ t: "ping" });
+  assert.equal(ensured, 2, "Dispatch the boss boundary once for each active channel");
+  assert.equal(world.bossPub(2).ch, 2);
+  world.notice = { m: "임시", until: time + 1 };
+  time += 2;
+  await a.say({ t: "ping" });
+  assert.equal(world.notice, null, "Notice expiry can fall inside a ten-minute period");
+
+  await a.say({ t: "p", x: 1, z: 0, mv: 1 });
+  b.inbox = [];
+  time += 50;
+  await a.say({ t: "p", x: 2, z: 0, mv: 1 });
+  time += 200; // Another input arrived before the overdue flush callback ran.
+  await a.say({ t: "p", x: 3, z: 0, mv: 1 });
+  assert.deepEqual(b.inbox.map(m => m.a[0][1]), [3]);
+  time += 10;
+  await a.say({ t: "p", x: 4, z: 0, mv: 1 });
+  assert.equal(timers.length, 2);
+  timers.shift()();
+  assert.deepEqual(b.inbox.map(m => m.a[0][1]), [3], "The outdated timer does not flush the next batch");
+  time += 140;
+  timers.shift()();
+  assert.deepEqual(b.inbox.map(m => m.a[0][1]), [3, 4]);
+  assert.ok(!other.inbox.some(m => m.t === "ps"), "Hibernated sockets still receive only their own channel");
+} finally {
+  Date.now = originalNow;
+}
+
+console.log("world sessions OK");

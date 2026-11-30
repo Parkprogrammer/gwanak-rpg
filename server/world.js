@@ -183,6 +183,7 @@ export class World {
   constructor(store, opts = {}) {
     this.store = store;
     this.conns = new Set();
+    this.members = new Map();    // 채널 -> 인증된 연결. 같은 캐릭터의 옛 클라이언트 탭도 각각 위치를 받는다.
     this.byId = new Map();       // 캐릭터 id -> 가장 최근 연결
     this.liked = new Set();      // "보낸이>받는이:날짜" 하루 한 번 하트
     this.made = [];              // 최근 1분 동안 만들어진 캐릭터 시각
@@ -213,7 +214,7 @@ export class World {
     this.sugDay = { d: -1, n: 0, by: new Map() };   // 오늘 받은 수, 보낸 곳별 횟수(메모리에만 둔다)
     this.rateDay = { d: -1, by: new Map(), n: 0 };   // 놀이 좋아요, 싫어요: 오늘 보낸 곳별 표(메모리에만)
     this.sugLast = [];           // 최근 건의 글 50개(같은 글 도배 막기)
-    // 위치 묶음: 채널 -> {last: 마지막으로 보낸 시각, q: Map(conn -> true), wait: 미뤄 둔 보내기가 있는지}
+    // 위치 묶음: 채널 -> {last: 마지막 전송 시각, q: 갱신된 연결, due: 예약된 전송 시각}
     // 보낼 때가 안 됐으면 짧은 일회성 타이머(P_FLUSH 이하) 하나만 건다. 위치 메시지가 올 때만 생기고 곧 끝나므로 휴면을 막지 않는다
     // (Durable Object는 마지막 일이 끝나고 10초쯤 조용해야 잠든다). 반복 타이머(setInterval)는 여전히 쓰지 않는다.
     this.pq = new Map();
@@ -231,7 +232,7 @@ export class World {
     if (!this.evReady) this.evReady = (async () => {
       const b = await this.store.get("ev:bosses"); if (b && typeof b === "object") for (const [ch, v] of Object.entries(b)) if (v && v.id) this.bosses.set(+ch, v);
       const m = await this.store.get("ev:meetup"); if (m && m.id) this.meetup = m;
-      const u = await this.store.get("meta:usage"); if (u && u.day) this.usage = { ...u, msgs: (u.msgs || 0) + this.usage.msgs, conns: (u.conns || 0) + this.usage.conns };
+      const u = await this.store.get("meta:usage"); if (u && u.day) { this.usage = { ...u, msgs: (u.msgs || 0) + this.usage.msgs, conns: (u.conns || 0) + this.usage.conns }; this.usageDay = undefined; }
       this.pruneAt = (await this.store.get("meta:pruneAt")) || 0;
       const g = await this.store.get("ev:goal"); if (g && g.day) this.goal = g;
       const mk = await this.store.get("ev:marks"); if (Array.isArray(mk)) this.marks = mk;
@@ -274,8 +275,12 @@ export class World {
   async blob(id) { const v = await this.store.get("s:" + id); return v && typeof v.s === "string" ? v : null; }
   /* ── 요금 어림: 들어온 메시지 20개 = 요청 1건, 연결 1번 = 1건. 하루는 UTC 기준(Cloudflare 한도가 그렇게 돈다) ── */
   count(kind) {
-    const t = now(), day = new Date(t).toISOString().slice(0, 10), u = this.usage;
-    if (u.day !== day) { if (u.day) u.prev = { day: u.day, req: this.reqOf(u) }; u.day = day; u.msgs = 0; u.conns = 0; }
+    const t = now(), day = Math.floor(t / 864e5), u = this.usage;
+    if (this.usageDay !== day) {
+      this.usageDay = day;
+      const date = new Date(t).toISOString().slice(0, 10);
+      if (u.day !== date) { if (u.day) u.prev = { day: u.day, req: this.reqOf(u) }; u.day = date; u.msgs = 0; u.conns = 0; }
+    }
     u[kind]++; this.uN++;
     if (this.evReady && (t - this.uAt > 60000 || this.uN >= 400)) this.saveUsage();   // 저장은 1분에 한 번쯤만(쓰기도 요금이라)
   }
@@ -389,21 +394,32 @@ export class World {
     if (!kept) this.count("conns");
     if (!kept && this.conns.size >= MAX_CONNS) { try { conn.send(JSON.stringify({ t: "err", code: "full", msg: "지금 캠퍼스가 꽉 찼어요. 잠시 후 다시 들어와 주세요." })); conn.close(1013); } catch (e) {} return false; }
     this.conns.add(conn);
-    if (k.id) { conn.st.id = k.id; this.byId.set(k.id, conn); }
+    if (k.id) { conn.st.id = k.id; this.byId.set(k.id, conn); this.joinChannel(conn); this.eventPeriod = undefined; }
     return true;
   }
   keep(conn) { const s = conn.st; if (conn.keep) try { conn.keep({ id: s.id, ch: s.ch, x: Math.round(s.x), z: Math.round(s.z), y: s.y, in: s.inside, v: s.v, pres: s.pres ? 1 : 0, g: s.g ? 1 : undefined }); } catch (e) {} }
+  joinChannel(conn) {
+    const ch = conn.st.ch;
+    if (!this.members.has(ch)) this.members.set(ch, new Set());
+    this.members.get(ch).add(conn);
+  }
+  leaveChannel(conn) {
+    const ch = conn.st.ch, peers = this.members.get(ch);
+    if (peers && peers.delete(conn) && !peers.size) this.members.delete(ch);
+  }
   /* 연결에 캐릭터를 붙이거나(id) 뗀다(null). byId를 같이 맞춘다. */
   attach(conn, id) {
     const old = conn.st.id;
+    if (old) this.leaveChannel(conn);
     if (old && this.byId.get(old) === conn) { this.byId.delete(old); for (const k of this.conns) if (k !== conn && k.st.id === old) { this.byId.set(old, k); break; } }
-    conn.st.id = id || null; if (id) this.byId.set(id, conn);
+    conn.st.id = id || null; if (id) { this.byId.set(id, conn); this.joinChannel(conn); }
     this.keep(conn);
   }
   async close(conn) {
     if (!this.conns.delete(conn)) return;
     this.presFail.delete(conn);
     const id = conn.st && conn.st.id; if (!id) return;
+    this.leaveChannel(conn);
     if (this.byId.get(id) === conn) { this.byId.delete(id); for (const k of this.conns) if (k.st.id === id) { this.byId.set(id, k); break; } }
     if (this.byId.has(id)) return;   // 같은 캐릭터의 다른 탭이 남음
     await this.init();
@@ -434,8 +450,8 @@ export class World {
     return list.sort((a, b) => a.n - b.n)[0].ch;
   }
   blocked(a, b) { const c = this.chars.get(a); return !!(c && c.blocks && c.blocks.includes(b)); }
-  bcast(m, except, filter) { const s = JSON.stringify(m); for (const k of this.conns) if (k !== except && k.st.id && (!filter || filter(k))) try { k.send(s); } catch (e) {} }
-  bcastCh(ch, m, except, filter) { return this.bcast(m, except, k => k.st.ch === ch && (!filter || filter(k))); }
+  bcast(m, except, filter, recipients = this.conns) { const s = JSON.stringify(m); for (const k of recipients) if (k !== except && k.st.id && (!filter || filter(k))) try { k.send(s); } catch (e) {} }
+  bcastCh(ch, m, except, filter) { const peers = this.members.get(ch); if (peers) this.bcast(m, except, filter, peers); }
   rate(conn, kind, ms) { const t = now(), l = conn.st.last[kind] || 0; if (t - l < ms) return false; conn.st.last[kind] = t; return true; }
   noticePub() { const n = this.notice; return n && (!n.until || n.until > now()) ? { m: n.m, until: n.until, at: n.at } : null; }
 
@@ -451,7 +467,9 @@ export class World {
     if (++st.n > 400 && !st.id) return this.drop(conn);
     await this.init();
     if (!this.conns.has(conn)) return;
-    this.tick();
+    const t = now();
+    // 보스와 모임은 10분 경계에서만 바뀐다. 새로 들어온 채널의 보스는 입장할 때 따로 만든다.
+    if (Math.floor(t / 600e3) !== this.eventPeriod || (this.notice?.until && this.notice.until < t)) this.tick(t);
     const send = o => { try { conn.send(JSON.stringify(o)); } catch (e) {} };
     const me = st.id ? this.chars.get(st.id) : null;
     switch (m.t) {
@@ -562,10 +580,17 @@ export class World {
   }
   queueP(conn) {
     const ch = conn.st.ch, t = now();
-    let q = this.pq.get(ch); if (!q) { q = { last: 0, q: new Map(), wait: false }; this.pq.set(ch, q); }
-    q.q.set(conn, true);
-    if (t - q.last >= P_FLUSH) return this.flushP(ch);
-    if (!q.wait) { q.wait = true; this.defer(() => { q.wait = false; try { this.flushP(ch); } catch (e) { this.log("flushP " + (e && e.stack || e)); } }, Math.max(1, q.last + P_FLUSH - t)); }
+    let q = this.pq.get(ch); if (!q) { q = { last: 0, q: new Set(), due: 0 }; this.pq.set(ch, q); }
+    q.q.add(conn);
+    const due = q.last + P_FLUSH;
+    if (t >= due) { q.due = 0; return this.flushP(ch); }
+    if (q.due) return;
+    q.due = due;
+    this.defer(() => {
+      if (q.due !== due) return; // 늦게 실행된 타이머가 다음 묶음까지 비우지 않게 한다.
+      q.due = 0;
+      try { this.flushP(ch); } catch (e) { this.log("flushP " + (e && e.stack || e)); }
+    }, Math.max(1, due - t));
   }
   /* 한 채널에 모인 위치를 보낸다. 받는 사람마다 관심 반경(AOI) 안의 것만 골라 한 메시지("ps")로.
      옛 클라이언트(v<4)에게는 예전처럼 "p"를 하나씩 보낸다(그래도 사람마다 최신 하나만이라 전보다 적다).
@@ -573,11 +598,11 @@ export class World {
   flushP(ch) {
     const q = this.pq.get(ch); if (!q) return;
     const t = now(), c0 = Date.now(); q.last = t;
-    const movers = [...q.q.keys()].filter(k => this.conns.has(k) && k.st.id && k.st.ch === ch); q.q.clear();
-    if (!movers.length) { if (!q.wait) this.pq.delete(ch); return; }
+    const movers = [...q.q].filter(k => this.conns.has(k) && k.st.id && k.st.ch === ch); q.q.clear();
+    if (!movers.length) { if (!q.due) this.pq.delete(ch); return; }
     const moving = new Set(movers), extra = new Map(), out = new Map();
-    for (const k of this.conns) {
-      const ks = k.st; if (!ks.id || ks.ch !== ch) continue;
+    for (const k of this.members.get(ch)) {
+      const ks = k.st;
       let list = null;
       for (const m of movers) {
         const ms = m.st; if (m === k || ms.id === ks.id) continue;
@@ -600,8 +625,20 @@ export class World {
     // 사람마다 한 번만 JSON으로 만들어 두고 이어 붙인다(받는 사람마다 다시 만들지 않게)
     const fid = ++this.pstat.fl, str = (x, old) => { const still = !!x.still, s = (x.still || x).st, key = (old ? "p" : "a") + (still ? "s" : "m");
       if (s.fid !== fid) { s.fid = fid; s.fs = {}; } return s.fs[key] || (s.fs[key] = JSON.stringify(old ? this.pmsg(x.still || x, still) : this.parr(x.still || x, still))); };
+    let fullPacket;
     for (const [k, list] of out) {
-      if (k.st.v >= PS_V) { try { k.send('{"t":"ps","a":[' + list.map(x => str(x, false)).join(",") + "]}"); } catch (e) {} this.pstat.out++; }
+      if (k.st.v >= PS_V) {
+        // 같은 묶음을 전부 보는 주변 사람에게는 완성된 문자열도 한 번만 만든다.
+        const full = !moving.has(k) && list.length === movers.length;
+        try {
+          let packet = full && fullPacket;
+          if (!packet) {
+            packet = '{"t":"ps","a":[' + list.map(x => str(x, false)).join(",") + "]}";
+            if (full) fullPacket = packet;
+          }
+          k.send(packet);
+        } catch (e) {} this.pstat.out++;
+      }
       else for (const x of list) { try { k.send(str(x, true)); } catch (e) {} this.pstat.out++; }
     }
     this.pstat.ms += Date.now() - c0;
@@ -619,6 +656,11 @@ export class World {
     for (const id of this.byId.keys()) { const x = this.chars.get(id); if (x && !x.banned && !seen.has(id)) { seen.add(id); out.push(this.pub(x, true)); } }
     for (const x of this.cache.recent) { if (out.length >= MAX_LIST) break; if (!seen.has(x.id) && this.chars.has(x.id)) { seen.add(x.id); out.push(this.pub(x, false)); } }
     return out;
+  }
+  channelChat(ch, c) { return (this.chatLogs.get(ch) || []).filter(x => !c || !this.blocked(c.id, x.id)).slice(-15); }
+  welcome(ch, c, chars = this.listFor(c), chans = this.channels()) {
+    return { t: "welcome", v: VERSION, now: now(), clock: { ms: CLOCK_MS }, goal: this.goalPub(c && c.id), marks: this.marksFor(c), ch, chans, chars, online: this.onlineCount(), total: this.chars.size, boss: this.bossPub(ch),
+      meetup: this.meetup && { ...this.meetup, at: undefined }, lb: 1, pal: 1, chat: this.channelChat(ch, c), top: this.board(), notice: this.noticePub() };
   }
 
   async hello(conn, m, send) {
@@ -657,9 +699,7 @@ export class World {
         if (st.v < 3) { c.meets = []; c.notes = []; c.since = 0; }          // 옛 클라이언트는 확인을 보내지 않으니 바로 지운다
         c.lastSeen = now();
       } else this.keep(conn);
-      const ch = st.ch;
-      const base = { t: "welcome", v: VERSION, now: now(), clock: { ms: CLOCK_MS }, goal: this.goalPub(c && c.id), marks: this.marksFor(c), ch, chans: this.channels(), chars: this.listFor(c), online: this.onlineCount(), total: this.chars.size, boss: this.bossPub(ch),
-        meetup: this.meetup && { ...this.meetup, at: undefined }, lb: 1, pal: 1, chat: (this.chatLogs.get(ch) || []).filter(x => !c || !this.blocked(c.id, x.id)).slice(-15), top: this.board(), notice: this.noticePub() };
+      const base = this.welcome(st.ch, c);
       if (!c) return send({ ...base, you: null });
       send({ ...base, you: this.mine(c, sv), diary });
       this.bcast(was ? { t: "char", char: this.pub(c, true) } : { t: "join", char: this.pub(c, true), chans: this.channels() }, conn);
@@ -715,11 +755,17 @@ export class World {
       const tok = await this.issueTok(c);
       if (!this.conns.has(conn) || st.id) { if (this.bySid.get(sid) === id) this.bySid.delete(sid); return; }
       this.chars.set(id, c); this.nameAdd(c); this.cache.recent = null;
+      // 입학 신청을 쓰던 사이 다른 신청이 마지막 자리를 채웠을 수 있다. 배정과 attach 사이에는 await을 두지 않는다.
+      const offered = st.ch;
+      st.ch = this.pickCh(offered);
       st.v = Math.max(st.v, num(m.v, 1, 99, 1) | 0); st.x = c.pos.x; st.z = c.pos.z; this.attach(conn, id);
       this.ensureBoss(st.ch, true);
-      // 손님으로 기다리는 동안 들어온 사람들을 놓치지 않게 목록을 다시 준다
-      send({ t: "created", tok, you: this.mine(c), boss: this.bossPub(st.ch), chars: this.listFor(c), online: this.onlineCount(), total: this.chars.size });
-      this.bcast({ t: "join", char: this.pub(c, true), fresh: true, chans: this.channels() }, conn);
+      const chars = this.listFor(c), chans = this.channels(), reassigned = st.ch !== offered;
+      // 예전 클라이언트는 welcome에서만 자기 채널을 갱신한다.
+      if (reassigned && m.channelAck !== 1) send({ ...this.welcome(st.ch, null, chars, chans), you: null });
+      send({ t: "created", tok, you: this.mine(c), ch: st.ch, chans, boss: this.bossPub(st.ch), chars,
+        chat: reassigned ? this.channelChat(st.ch, c) : undefined, online: this.onlineCount(), total: this.chars.size });
+      this.bcast({ t: "join", char: this.pub(c, true), fresh: true, chans }, conn);
       await this.persist(c);
     } catch (e) { if (!this.chars.has(id) && this.bySid.get(sid) === id) this.bySid.delete(sid); throw e; }
     finally { st.busy = false; }
@@ -769,7 +815,7 @@ export class World {
     if (k === "roster") {
       if (!this.rate(conn, "roster", 4000)) return;
       const r5 = v => Math.round(v / 5) * 5, seen = new Set([me.id]), a = [];
-      for (const q of this.conns) { const qs = q.st; if (!qs.id || qs.ch !== ch || seen.has(qs.id)) continue; seen.add(qs.id);
+      for (const q of this.members.get(ch)) { const qs = q.st; if (seen.has(qs.id)) continue; seen.add(qs.id);
         if (this.blocked(qs.id, me.id) || this.blocked(me.id, qs.id)) continue;
         a.push(qs.g ? [qs.id, null, null, null, qs.act || "", 1] : [qs.id, r5(qs.x), r5(qs.z), qs.inside || null, qs.act || "", 0]); if (a.length >= CH_CAP + 5) break; }
       return send({ t: "roster", ch, a, at: now() });
@@ -1062,12 +1108,12 @@ export class World {
     this.saveEv("bosses");
     if (!quiet) this.bcastCh(ch, { t: "boss", boss: this.bossPub(ch) });
   }
-  tick() {
-    const t = now(), k = kst(t), slot = Math.floor((t + KST) / 1800e3);   // 30분 칸
+  tick(t = now()) {
+    this.eventPeriod = Math.floor(t / 600e3);
+    const k = kst(t), slot = Math.floor((t + KST) / 1800e3);   // 30분 칸
     // 공동 보스: 매시 20분, 50분에 10분간. 사람이 있는 채널마다 하나씩
     if (this.bossWindow(k)) {
-      const chs = new Set([...this.byId.values()].map(c => c.st.ch));
-      for (const ch of chs) this.ensureBoss(ch);
+      for (const ch of this.members.keys()) this.ensureBoss(ch);
     } else if (this.bosses.size) {
       for (const [ch, b] of this.bosses) if (b.hp > 0) this.bcastCh(ch, { t: "bossEnd", id: b.id, win: false });
       this.bosses.clear(); this.saveEv("bosses");

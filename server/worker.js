@@ -18,7 +18,7 @@ import { DurableObject } from "cloudflare:workers";
 import { World } from "./world.js";
 import { ADMIN_HTML } from "./admin.js";
 
-const BUILD = "2026-11-29-firsts";   // /health 에 나온다: 배포가 됐는지 확인용(서버를 바꿀 때 고친다)
+const BUILD = "2026-11-30-multiplayer";   // /health 에 나온다: 배포가 됐는지 확인용
 const STALE = 4 * 60e3;          // 새 클라이언트(v3)는 30초마다 ping. 이만큼 소식이 없으면 끊긴 것으로 본다
 const GUEST_MAX = 30 * 60e3;     // 캐릭터 없이 붙어만 있는 옛 클라이언트 연결을 정리하는 시간
 
@@ -33,8 +33,19 @@ export class Campus extends DurableObject {
       list: async p => [...(await st.list({ prefix: p })).entries()],
     }, { log: console.log, adminKey: env.ADMIN_KEY || "", presidentKey: env.PRESIDENT_KEY || "" });
     this.conns = new Map();      // WebSocket -> conn
+    this.alarmReady = null;
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
     for (const ws of ctx.getWebSockets()) this.adopt(ws, ws.deserializeAttachment() || {});   // 휴면에서 깨어남
+  }
+  ensureAlarm(afterFire = false) {
+    // 한 객체에 알람은 하나다. 동시에 들어오는 접속도 조회와 등록을 공유한다.
+    if (!this.alarmReady) {
+      const storage = this.ctx.storage;
+      const schedule = () => storage.setAlarm(this.world.nextTick());
+      const ready = afterFire ? schedule() : storage.getAlarm().then(at => at === null ? schedule() : undefined);
+      this.alarmReady = ready.catch(error => { this.alarmReady = null; throw error; });
+    }
+    return this.alarmReady;
   }
   adopt(ws, kept) {
     const conn = {
@@ -83,7 +94,7 @@ export class Campus extends DurableObject {
     this.ctx.acceptWebSocket(server);
     const o = Date.now(); server.serializeAttachment({ o });
     this.adopt(server, null).o = o;
-    if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(this.world.nextTick());
+    await this.ensureAlarm();
     return new Response(null, { status: 101, webSocket: client });
   }
   conn(ws) { return this.conns.get(ws) || this.adopt(ws, ws.deserializeAttachment() || {}); }
@@ -102,6 +113,7 @@ export class Campus extends DurableObject {
   }
   /* 10분 경계마다: 공동 이벤트 시계를 돌리고, 소식 없는 연결을 정리한다. 접속자가 없으면 알람도 멈춘다. */
   async alarm() {
+    this.alarmReady = null; // 발동한 알람은 소모된다. 처리 중 접속이 와도 다음 알람을 공유한다.
     try { await this.world.initEv(); this.world.tick(); } catch (e) { console.warn("tick", e && e.stack || e); }
     try { await this.world.maintain(); } catch (e) { console.warn("maintain", e && e.stack || e); }   // 하루 한 번: 오래 안 온 캐릭터 정리
     const now = Date.now();
@@ -112,7 +124,7 @@ export class Campus extends DurableObject {
       else if (!st.id) dead = now - conn.o > GUEST_MAX;
       if (dead) { conn.close(4002); await this.gone(ws); }
     }
-    if (this.conns.size) await this.ctx.storage.setAlarm(this.world.nextTick());
+    if (this.conns.size) await this.ensureAlarm(true);
   }
 }
 const json = (o, status = 200, priv) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...(priv ? {} : { "access-control-allow-origin": "*" }) } });

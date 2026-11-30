@@ -380,8 +380,8 @@ function tick(){if(pend&&Date.now()-pendT>25000)hidePill();const rate=window.UIO
 
 /* ── 도감 ── */
 function open(tab){const g=K.G();if(!g)return;tab=tab||"eps";const s=S();const seenN=Object.keys(s.seen).length;
-  const tabs=[["eps",L("에피소드","Episodes")],["cast",L("등장인물","Cast")]];
-  const nav=`<div style="display:flex;gap:4px;margin-bottom:6px">${tabs.map(([k,n])=>`<button type="button" data-st="${k}" ${k===tab?'class="pri"':""} style="flex:1">${E(n)}</button>`).join("")}</div>`;
+  tab="eps";/* 등장인물 소개 탭은 뺐다 */const tabs=[];
+  const nav=tabs.length<2?"":`<div style="display:flex;gap:4px;margin-bottom:6px">${tabs.map(([k,n])=>`<button type="button" data-st="${k}" ${k===tab?'class="pri"':""} style="flex:1">${E(n)}</button>`).join("")}</div>`;
   let body="";if(tab==="eps"){const grp=[["A",ARCS.A.n],["B",ARCS.B.n],["C",ARCS.C.n],["D",ARCS.D.n],[null,L("단편","Standalone")],["F",L("시즌 피날레","Season finale")]];
     body=`<p>${E(L("본 에피소드 {#}/{#}, 모은 결말 {#}/{#}","Episodes seen {#}/{#}, endings {#}/{#}",seenN,EPS.length,endCount(),totalEnds))}</p>`+grp.map(([a,n])=>`<p style="margin:8px 0 2px"><b>${E(n)}</b></p><div style="display:flex;flex-wrap:wrap;gap:4px">${EPS.filter(e=>e.arc===a).map(e=>{const sn=!!s.seen[e.id];const k=(s.end[e.id]||[]).length;
       return `<button type="button" data-ep="${e.id}" ${sn?"":"disabled"} style="font-size:12px;padding:4px 6px">${sn?E(e.t):"❔"}${sn?` ${"●".repeat(k)}${"○".repeat(e.c.length-k)}`:""}</button>`;}).join("")}</div>`).join("")+

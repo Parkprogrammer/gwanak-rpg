@@ -406,7 +406,7 @@ function artResearchHall(A,b,P){
     flat(A,outline,h,K.T_WHITE,1);
     for(let i=first;i<A.c.length;i+=3){A.c[i]=tint.r;A.c[i+1]=tint.g;A.c[i+2]=tint.b;}
     const innerEast=edgeAt(body,2),innerWest=edgeAt(body,3);
-    box(A,[173.1,-1.4],h,5.2,2.65,3.8,innerEast.ry,K.T_GREY,1,K.ROOF);
+    box(A,[174.0,2.4],h,5.6,2.65,4.1,innerEast.ry,K.STEEL,.85,K.T_GREY);
     for(const [edge,l,r] of [[innerEast,.12,.53],[innerWest,.17,.60]]){
       const pad=(r-l)*edge.L;
       box(A,along(edge,(l+r)/2,-1.55),h,pad,.17,1.48,edge.ry,K.T_GREY,.95);
@@ -422,7 +422,7 @@ function artResearchHall(A,b,P){
   const built=buildOne(A,shell,{nf:4,fh:storey,bay:3.5,streetGrade:()=>westEnd,
     tile:streetTile,
     lower:()=>K.CONC,par:{h:parapet,d:.09,t:K.TERRA},roof:plantRoof});
-  const y= built.Y0, line=[west,[157,21.6],[165.7,11.7],elbow,[184.4,6.4],[195.4,9.7],east];
+  const y=built.Y0;
   // 2024년 북측 거리뷰. 지붕에 붙은 커튼월과 벽돌 턱이 달린 돌출창은 서로 어긋난다.
   // 창마다 유리, 금속 세로대와 개폐창을 나누고 돌출창 양 끝에도 옆면을 닫는다.
   function glazedBay(e,l,r,lo,hi,reach,projecting){
@@ -463,37 +463,124 @@ function artResearchHall(A,b,P){
     box(A,along(northEast,mid,-.80),sill,.074,head-sill,.10,northEast.ry,K.STEEL,.78);
     beam(A,along(northEast,l,-.79),along(northEast,r,-.79),head-.55,.07,.13,K.STEEL,.78);
   }
-  const hem=[west,[158.4,26.5],[166.8,21.4],[175.6,21.5],[186.0,23.7],[197.9,18.2],[205.2,17.2]];
-  const point=(p,h)=>new T.Vector3(p[0],h,p[1]);
-  const ridge=line.map((p,i)=>point(p,y+[12,8.2,12.8,15,10.6,12.5,7][i]*storey/4.5));
-  const fold=hem.map((p,i)=>point(p,y+[2.2,5.0,2.4,8.3,5.6,6.4,3.3][i]*storey/4.5));
-  const foot=hem.map(p=>point(p,gh(...p)-.2));
-  function facet(a,b,c,t,k){
-    const n=new T.Vector3().crossVectors(b.clone().sub(a),c.clone().sub(a)).normalize();
-    if(n.y<0||(Math.abs(n.y)<.01&&n.z<0))n.negate();
-    const v=(p,u,w)=>[p.x,p.y,p.z,n.x,n.y,n.z,...tileUV(t,u,w),k];
-    tri(A,v(a,.04,.04),v(b,.94,.05),v(c,.15,.94));
+  // 서울대 사진기록관 3544의 남측 항공사진 두 장에서 읽은 공통 접힘점.
+  // 서쪽 광장에서 올라온 칼월 지붕은 주동의 안쪽 설비실에 닿는다.
+  const roof=(x,z,h)=>new T.Vector3(x,y+h,z);
+  const ground=(x,z)=>new T.Vector3(x,gh(x,z)-.12,z);
+  const westJamb=roof(152.8,26.6,16.6),westSeam=roof(162.8,17.7,15.5);
+  const ridge=roof(175.4,7.2,22.05),corner=roof(...elbow,22.15),eastRidge=roof(179.4,4.85,21.9);
+  const eastSeam=roof(190.5,8.25,19.3),eastJamb=roof(201.4,11.55,17.1);
+  const lip=roof(166.8,26.6,11.15),knee=roof(173.8,18.0,15.3);
+  const crest=roof(182.6,21.9,19.35),heel=roof(189.6,22.7,16.9),end=roof(199.5,17.1,17.9);
+  const sill=ground(161.6,27.3),middle=roof(186.2,20.9,8.35),eastFoot=ground(198.9,17.2);
+  const glass=[],edges=new Map();
+  const edgeKey=(a,b)=>[a.toArray().join(','),b.toArray().join(',')].sort().join('|');
+  const normal=(a,b,c)=>b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+  const vertex=(p,n,t,shade)=>[p.x,p.y,p.z,n.x,n.y,n.z,...tileUV(t,.50,.50),shade];
+  function strip(a,b,n,width,offset,t,shade){
+    const across=b.clone().sub(a).cross(n).normalize().multiplyScalar(width/2);
+    const ends=[a,b].map(p=>p.clone().addScaledVector(n,offset));
+    const v=(i,k)=>vertex(ends[i].clone().addScaledVector(across,k),n,t,shade);
+    quad(A,v(0,-1),v(1,-1),v(1,1),v(0,1));
   }
-  function bar(a,b,width){
-    const axis=b.clone().sub(a);if(axis.length()<.2)return;axis.normalize();
-    const side=axis.clone().cross(Math.abs(axis.y)>.93?new T.Vector3(1,0,0):new T.Vector3(0,1,0)).normalize();
-    const up=axis.clone().cross(side);
-    const corners=[side,up,side.clone().negate(),up.clone().negate()];
-    for(let j=0;j<4;j++){
-      const u=corners[j],v=corners[(j+1)%4],pp=(p,o)=>p.clone().addScaledVector(o,width);
-      facet(pp(a,u),pp(b,u),pp(b,v),K.T_WHITE,.98);facet(pp(a,u),pp(b,v),pp(a,v),K.T_WHITE,.98);
+  // Clip parallel bars to each plane. A line across a folded quadrilateral
+  // would float over the valley. Keep the ribs on the surface they support.
+  function grid(face,n,axis,spacing,width,tile){
+    const distances=face.map(p=>p.clone().sub(face[0]).dot(axis));
+    for(let d=Math.ceil(Math.min(...distances)/spacing)*spacing;d<Math.max(...distances);d+=spacing){
+      const cuts=[];
+      for(let i=0;i<3;i++){
+        const j=(i+1)%3,lo=distances[i],hi=distances[j];
+        if((lo<d)!==(hi<d))cuts.push(face[i].clone().lerp(face[j],(d-lo)/(hi-lo)));
+      }
+      if(cuts.length===2&&cuts[0].distanceTo(cuts[1])>.16)
+        strip(cuts[0],cuts[1],n,width,.032,tile,tile===K.T_DARK?.90:.52);
     }
   }
-  for(let i=0;i<line.length-1;i++){
-    const a=ridge[i],c=ridge[i+1],d=fold[i],e=fold[i+1],t=i===0||i===3?GLASS_START+3:K.SKY;
-    facet(a,c,e,t,.98);facet(a,e,d,i%2?K.WP:GLASS_START+2,.97);
-    facet(d,e,foot[i+1],GLASS_START+3,.92);facet(d,foot[i+1],foot[i],GLASS_START+3,.94);
-    for(const [p,q] of [[a,c],[a,d],[a,e],[d,e],[d,foot[i]],[d,foot[i+1]]])bar(p,q,.13);
-    for(const u of [.25,.5,.75]){
-      const p=a.clone().lerp(c,u),q=d.clone().lerp(e,u);
-      bar(p,q,.047);bar(q,foot[i].clone().lerp(foot[i+1],u),.047);
+  function panel(a,b,c,clear=false){
+    const face=[a,b,c],n=normal(a,b,c);
+    if(clear?n.dot(face[0].clone().sub(new T.Vector3(176,y+6,9)))<0:n.y<0)n.negate();
+    if(clear){
+      for(const p of face)glass.push(...p.toArray());
+      if(clear==="rooflight"){
+        const rebate=face.map(p=>vertex(p.clone().addScaledVector(n,-.28),n,GLASS_START+2,.80));
+        tri(A,...rebate);
+      }
+    }else{
+      const first=A.c.length,daylight=1.18+.16*(n.z-n.x);
+      tri(A,...face.map(p=>vertex(p,n,K.T_WHITE,daylight)));
+      const underside=n.clone().negate();
+      tri(A,...face.map(p=>vertex(p.clone().addScaledVector(underside,.07),underside,K.T_WHITE,.72)));
+      for(let i=first;i<A.c.length;i+=3){A.c[i+1]*=.953;A.c[i+2]*=.786;}
+    }
+    const across=clear===true?new T.Vector3(n.z,0,-n.x).normalize():b.clone().sub(a).normalize();
+    const tile=clear?K.T_DARK:K.T_GREY;
+    grid(face,n,across,clear?2.05:1.43,clear?.052:.12,tile);
+    grid(face,n,n.clone().cross(across),clear?1.65:3.2,clear?.058:.155,tile);
+    for(let i=0;i<3;i++){
+      const p=face[i],q=face[(i+1)%3];
+      const key=edgeKey(p,q);
+      if(!edges.has(key))edges.set(key,[p,q,n,clear]);
     }
   }
+  // Pale Kalwall planes fan out from the spine. Only the narrow strip
+  // directly below the roof plant and the outward-folding walls are glass.
+  panel(westJamb,lip,westSeam);panel(lip,knee,westSeam);
+  panel(westSeam,knee,ridge);panel(knee,crest,ridge);
+  panel(crest,eastRidge,ridge,"rooflight");panel(ridge,eastRidge,corner,"rooflight");
+  panel(eastRidge,crest,eastSeam);panel(crest,heel,eastSeam);
+  panel(eastSeam,heel,end);panel(eastSeam,end,eastJamb);
+  // The inner edge follows both brick wings. Close the sliver at the west
+  // crease where the roof leaves the straight wall, and the east end cheek.
+  const wallSeam=roof(162.3,15.65,16.4);
+  panel(westJamb,westSeam,wallSeam);
+  panel(wallSeam,westSeam,ridge);
+  panel(wallSeam,ridge,corner,"rooflight");
+  const westFoot=ground(westJamb.x,westJamb.z),eastWallFoot=ground(eastJamb.x,eastJamb.z);
+  const kneeBase=roof(172.6,20.3,5.6);
+  panel(westJamb,sill,westFoot,true);panel(westJamb,lip,sill,true);
+  panel(sill,lip,kneeBase,true);panel(lip,knee,kneeBase,true);
+  panel(knee,crest,middle,true);panel(knee,middle,kneeBase,true);
+  panel(crest,heel,middle,true);panel(heel,end,eastFoot,true);
+  panel(heel,eastFoot,middle,true);panel(end,eastJamb,eastWallFoot,true);
+  panel(end,eastWallFoot,eastFoot,true);
+  const base=[sill,kneeBase,middle,eastFoot];
+  for(let i=1;i<base.length;i++){
+    const a=base[i-1],b=base[i],lo=ground(a.x,a.z),hi=ground(b.x,b.z);
+    if(a.y>lo.y+.15)panel(a,b,lo,true);
+    if(b.y>hi.y+.15)panel(b,hi,lo,true);
+  }
+  // Main folds have raised silver caps visible edge-on at the west entrance.
+  const glassFolds=new Set([[westJamb,westFoot],[westJamb,sill],[sill,lip],[lip,kneeBase],
+    [knee,kneeBase],[knee,middle],[kneeBase,middle],[crest,middle],[middle,heel],
+    [heel,eastFoot],[end,eastFoot],[eastJamb,eastWallFoot]].map(([a,b])=>edgeKey(a,b)));
+  for(const [key,[a,b,n,clear]] of edges){
+    if(clear===true&&!glassFolds.has(key))continue;
+    const across=b.clone().sub(a).cross(n).normalize(),width=clear?.29:.22;
+    strip(a,b,n,width,.065,K.T_GREY,clear?.97:.70);
+    for(const sign of [-1,1]){
+      const side=across.clone().multiplyScalar(sign),offset=side.clone().multiplyScalar(width/2);
+      strip(a.clone().add(offset),b.clone().add(offset),side,.13,0,K.T_GREY,.82);
+    }
+  }
+  // A pair of doors is recessed behind the pointed west end of the atrium.
+  const entry=[westFoot,sill].map(p=>[p.x,p.z]),entryEdge=edgeAt([entry[0],entry[1],[167,14]],0);
+  const entryGrade=gh(...along(entryEdge,.48))+.03;
+  for(const t of [.32,.48,.64])
+    box(A,along(entryEdge,t,-.52),entryGrade,.085,2.46,.12,entryEdge.ry,K.T_GREY,.88);
+  box(A,along(entryEdge,.48,-.52),entryGrade+2.42,entryEdge.L*.32,.11,.12,entryEdge.ry,K.T_GREY,.88);
+  for(const [a,b] of [[.32,.48],[.48,.64]]){
+    wallQ(A,along(entryEdge,a,-.57),along(entryEdge,b,-.57),entryEdge.n,
+      entryGrade,entryGrade,entryGrade+2.42,GLASS_START+2,0,1,0,.72);
+  }
+  const panes=new T.BufferGeometry();
+  panes.setAttribute("position",new T.Float32BufferAttribute(glass,3));panes.computeVertexNormals();
+  const material=new T.MeshStandardMaterial({color:0x283b3a,metalness:.30,roughness:.16,envMapIntensity:.65,
+    transparent:true,opacity:.84,side:T.DoubleSide,depthWrite:false});
+  material.forceSinglePass=true;
+  const southGlass=new T.Mesh(panes,material);southGlass.name="74-atrium-glass";
+  // The original building mesh remains the parent for collapse and restore.
+  b.mesh.attach(southGlass);
   Object.assign(b,{fl:shell.fl,h:shell.h,top:shell.top,H:shell.H,floorSource:"아이아크·한국건축가협회 및 서울시 건축물대장, 지상4층 지하1층"});
   return built;
 }

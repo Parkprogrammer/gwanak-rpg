@@ -92,7 +92,7 @@ function collect(winter){const fx=FX();
   const v=new T.Vector3();G.scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.geometry||!o.material||/^roads-/.test(o.name))return;
     const g=o.geometry;if(!g.attributes||!g.attributes.normal)return;if(!g.boundingSphere)g.computeBoundingSphere();o.getWorldScale(v);const r=g.boundingSphere.radius*Math.max(v.x,v.y,v.z);if(r<8)return;
     const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms)enqueue(m,1);});}
-function drain(){let n=0;while(Q.length&&n<36){const [m,k]=Q.shift();try{if(patch(m,k))n++;}catch(e){if(ST.errors++<3)console.warn("[gfx+] patch",e);}}ST.queue=Q.length;}
+function drain(){let n=0;const t0=performance.now();while(Q.length&&n<4&&performance.now()-t0<4){const [m,k]=Q.shift();try{if(patch(m,k))n++;}catch(e){if(ST.errors++<3)console.warn("[gfx+] patch",e);}}ST.queue=Q.length;}
 
 /* ───────── 땅 높이 지도 (벽 밑 그늘) ───────── */
 function buildHM(){if(U.gpHM.value||ST.hm)return;if(!R.capabilities.isWebGL2)return;ST.hm=true;
@@ -150,7 +150,7 @@ function glareInit(){if(GL.halo)return;
     vertexShader:"attribute float gi;uniform vec2 uSun;uniform float uAsp,uOff[4],uSz[4];varying vec2 vUv;varying float vI;void main(){int i=int(gi+0.5);float o=uOff[0],s=uSz[0];if(i==1){o=uOff[1];s=uSz[1];}else if(i==2){o=uOff[2];s=uSz[2];}else if(i==3){o=uOff[3];s=uSz[3];}vI=gi;vUv=uv;vec2 c=uSun*(1.0-o*1.2);gl_Position=vec4(c+position.xy*vec2(s/uAsp,s)*2.0,0.0,1.0);}",
     fragmentShader:"uniform sampler2D uTex;uniform float uA;uniform vec3 uCol[4];varying vec2 vUv;varying float vI;void main(){int i=int(vI+0.5);vec3 c=uCol[0];if(i==1)c=uCol[1];else if(i==2)c=uCol[2];else if(i==3)c=uCol[3];gl_FragColor=vec4(c*texture2D(uTex,vUv).a*uA,1.0);}"});
   GL.ghosts=new T.Mesh(g,gm);GL.ghosts.frustumCulled=false;GL.ghosts.renderOrder=999;GL.ghosts.visible=false;G.scene.add(GL.ghosts);}
-const V1=new T.Vector3(),V2=new T.Vector3();
+const V1=new T.Vector3(),V2=new T.Vector3(),V3=new T.Vector3();
 function glareStep(dt,sky,cam,fx){glareInit();const sd=window.__g&&G.skyDome&&G.skyDome.material.uniforms&&G.skyDome.material.uniforms.sunDir?G.skyDome.material.uniforms.sunDir.value:null;
   if(!sd||!API.on||!fx.glare){GL.halo.visible=false;GL.ghosts.visible=false;return;}
   const deg=sky.deg,k=sky.k;const a=sstep(-1.5,2,deg)*(1-sstep(0.2,0.6,k))*(G.P&&G.P.inside?0:1);
@@ -160,9 +160,9 @@ function glareStep(dt,sky,cam,fx){glareInit();const sd=window.__g&&G.skyDome&&G.
   GL.halo.material.color.setRGB(1,0.93-0.18*low,0.82-0.35*low);GL.halo.material.opacity=a*(0.55+0.25*low);GL.halo.visible=true;ST.glare=+GL.halo.material.opacity.toFixed(2);
   // 고스트(높음): 해가 화면 안에 있고 가려지지 않았을 때만
   if(!fx.ghost){GL.ghosts.visible=false;return;}
-  V2.copy(GL.halo.position).project(cam);const on=V2.z<1&&Math.abs(V2.x)<1.1&&Math.abs(V2.y)<1.1&&V1.dot(cam.getWorldDirection(new T.Vector3()))>0;
-  const now=performance.now();if(on&&now-GL.lastRay>250){GL.lastRay=now;
-    if(!GL.objs||now-GL.objT>5000){GL.objT=now;GL.objs=[];G.scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.visible&&o.geometry&&o.material&&!o.material.transparent&&o!==G.skyDome&&o!==GL.ghosts){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();if(o.geometry.boundingSphere.radius>3)GL.objs.push(o);}});}
+  V2.copy(GL.halo.position).project(cam);const on=V2.z<1&&Math.abs(V2.x)<1.1&&Math.abs(V2.y)<1.1&&V1.dot(cam.getWorldDirection(V3))>0;
+  const now=performance.now();if(on&&now-GL.lastRay>350){GL.lastRay=now;
+    if(!GL.objs||now-GL.objT>20000){GL.objT=now;GL.objs=[];G.scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.visible&&o.geometry&&o.material&&!o.material.transparent&&o!==G.skyDome&&o!==GL.ghosts){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();if(o.geometry.boundingSphere.radius>3)GL.objs.push(o);}});}
     GL.ray.set(cam.position,V1);GL.ray.far=2000;let hit=false;try{hit=GL.ray.intersectObjects(GL.objs,false).length>0;}catch(e){}GL.tv=hit?0:1;}
   if(!on)GL.tv=0;GL.vis+=(GL.tv-GL.vis)*Math.min(1,dt*6);
   const ga=a*GL.vis*(0.35+0.4*low);GL.ghosts.visible=ga>0.01;ST.ghost=+ga.toFixed(2);
@@ -191,9 +191,9 @@ function birdStep(dt,sky,fx){birdInit();const ok=API.on&&sky.day>0.5&&sky.k<0.35
   let n=0;for(let f=BD.flocks.length-1;f>=0;f--){const F=BD.flocks[f];F.t+=dt;if(F.t>F.life||!API.on){BD.flocks.splice(f,1);continue;}
     // 천천히 휘며 난다
     F.dir.applyAxisAngle(UPV,Math.sin(F.t*0.3)*0.08*dt);F.pos.addScaledVector(F.dir,F.sp*dt);
-    const yaw=Math.atan2(F.dir.x,F.dir.z);const rs=new T.Vector3(F.dir.z,0,-F.dir.x);
+    const yaw=Math.atan2(F.dir.x,F.dir.z);const rsx=F.dir.z,rsz=-F.dir.x;
     for(const b of F.b){if(n>=BD.cap)break;const wob=F.vee?0:Math.sin(F.t*0.8+b.ph)*2;
-      _o.position.set(F.pos.x+rs.x*(b.ox+wob)+F.dir.x*b.oz,F.pos.y+b.oy+Math.sin(F.t*1.3+b.ph)*0.6,F.pos.z+rs.z*(b.ox+wob)+F.dir.z*b.oz);
+      _o.position.set(F.pos.x+rsx*(b.ox+wob)+F.dir.x*b.oz,F.pos.y+b.oy+Math.sin(F.t*1.3+b.ph)*0.6,F.pos.z+rsz*(b.ox+wob)+F.dir.z*b.oz);
       _o.rotation.set(0,yaw,Math.sin(F.t*0.7+b.ph)*0.15);_o.scale.setScalar(1);_o.updateMatrix();BD.mesh.setMatrixAt(n++,_o.matrix);}}
   BD.mesh.count=n;if(n)BD.mesh.instanceMatrix.needsUpdate=true;BD.mesh.visible=n>0;ST.birds=n;ST.flocks=BD.flocks.length;}
 

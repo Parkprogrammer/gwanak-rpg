@@ -211,7 +211,8 @@ const M_COMP=mkPass(`uniform sampler2D tScene,tB1,tB2;uniform vec2 uTx;uniform f
   {tScene:{value:null},tB1:{value:null},tB2:{value:null},uTx:{value:new T.Vector2(1/1280,1/720)},uExp:{value:1},uBloom:{value:0.2},uVig:{value:0.28},uSat:{value:1},uCon:{value:1},uFlash:{value:0},uShTint:{value:new T.Color(1,1,1)},uHiTint:{value:new T.Color(1,1,1)}});
 const QS_=new T.Scene(),QM=new T.Mesh(FSQ,M_COPY),QC=new T.OrthographicCamera(-1,1,1,-1,0,1);QM.frustumCulled=false;QS_.add(QM);
 function postSupported(){if(PP.ok!==null)return PP.ok;const c=R.capabilities;PP.ok=!!(c.isWebGL2&&(R.extensions.has("EXT_color_buffer_float")||R.extensions.has("EXT_color_buffer_half_float")));return PP.ok;}
-function ensureRT(){const v=R.getDrawingBufferSize(new T.Vector2());const w=Math.max(2,v.x|0),h=Math.max(2,v.y|0);if(PP.rt&&PP.w===w&&PP.h===h)return;
+const _rtSz=new T.Vector2();
+function ensureRT(){const v=R.getDrawingBufferSize(_rtSz);const w=Math.max(2,v.x|0),h=Math.max(2,v.y|0);if(PP.rt&&PP.w===w&&PP.h===h)return;
   for(const k of ["rt","b1","b2","b3","b4"])if(PP[k])PP[k].dispose();
   const o={type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false};
   PP.rt=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,samples:w*h>1440000?2:4});
@@ -674,7 +675,7 @@ function autoStep(rdt,now){if(API.mode!=="auto"||document.hidden)return;AUTO.win
   else if(fps<17&&i>0){AUTO.slowT+=4;if(AUTO.slowT>=12){AUTO.slowT=0;setTier(ORDER[i-1],"auto-slow "+fps.toFixed(0));}}else AUTO.slowT=0;}
 
 /* ───────── 11) 매 프레임: index 의 lighting() 다음, 렌더 직전 ───────── */
-const V1=new T.Vector3(),V2=new T.Vector3(),V3=new T.Vector3(),UP=new T.Vector3(0,1,0);
+const V1=new T.Vector3(),V2=new T.Vector3(),V3=new T.Vector3(),V4=new T.Vector3(),UP=new T.Vector3(0,1,0);
 const C_RAIN=new T.Color("#7f8a93"),C_RAIN_N=new T.Color("#1e2329"),cA=new T.Color(),cB=new T.Color();
 let lastT=performance.now(),frameN=0,cloudOff=[0,0],dayCover=-1,dayKey=-1;
 function update(cam){const now=performance.now(),rdt=Math.min(0.1,(now-lastT)/1000);lastT=now;frameN++;
@@ -718,7 +719,7 @@ function update(cam){const now=performance.now(),rdt=Math.min(0.1,(now-lastT)/10
   const p=G.P,cd=G.camDist||60;V2.set(p.x-camP.x,0,p.z-camP.z);if(V2.lengthSq()<1e-4)V2.set(0,0,1);V2.normalize();
   const Rr=clamp(Math.max(P.shadowR,cd*1.9),40,P.shadowR*1.8);const ctr=V3.set(p.x+V2.x*Rr*0.35,G.hAt(p.x,p.z),p.z+V2.z*Rr*0.35);
   // 빛 좌표계로 텍셀 단위에 붙이기
-  const fw=L,rt=V2.crossVectors(UP,fw);if(rt.lengthSq()<1e-6)rt.set(1,0,0);rt.normalize();const up=new T.Vector3().crossVectors(fw,rt);const tx=2*Rr/P.shadow;
+  const fw=L,rt=V2.crossVectors(UP,fw);if(rt.lengthSq()<1e-6)rt.set(1,0,0);rt.normalize();const up=V4.crossVectors(fw,rt);const tx=2*Rr/P.shadow;
   const a=Math.round(ctr.dot(rt)/tx)*tx,b=Math.round(ctr.dot(up)/tx)*tx,c=ctr.dot(fw);ctr.copy(rt).multiplyScalar(a).addScaledVector(up,b).addScaledVector(fw,c);
   sun.target.position.copy(ctr);sun.position.copy(ctr).addScaledVector(fw,400);sun.target.updateMatrixWorld();
   const sc=sun.shadow.camera;if(sc.right!==Rr||sc.far!==900){sc.left=-Rr;sc.right=Rr;sc.top=Rr;sc.bottom=-Rr;sc.near=10;sc.far=900;sc.updateProjectionMatrix();}
@@ -760,7 +761,7 @@ function install(g){G=g;R=g.renderer;
     return inner.call(R,scene,cam);};
   AUTO.t0=performance.now();
   const start=forced?QG:(API.mode==="auto"?(MOBILE?"low":"mid"):API.mode);setTier(start,forced?"url":API.mode==="auto"?"auto":"user");
-  setInterval(()=>{try{treeTick();grassTick(false);pointsTick();impInit();impTick(false);aoTick();if(frameN%4===0||!REF.n)refTick();}catch(e){if(ST.errors++<5)console.warn("[render] tick",e);}},500);treeTick();
+  setInterval(()=>{if(document.hidden)return;try{treeTick();grassTick(false);pointsTick();impInit();impTick(false);aoTick();const nw=performance.now();if(!REF.n||nw-(REF._t||0)>12000){REF._t=nw;refTick();}}catch(e){if(ST.errors++<5)console.warn("[render] tick",e);}},500);treeTick();
   API.stats=()=>({mode:API.mode,tier,sub:SUBI,gov:GOV.on?GOV.i:null,dv:window.DistVis&&DistVis.scale,pr:R.getPixelRatio(),fps:ST.fps,shadow:P.shadow,post:!!(P.post&&PP.ok),postMs:Math.round(ST.postMs*10)/10,grass:GR.n,trees:TREES.meshes.length,lampPools:POOL.mesh?POOL.mesh.count:0,env:ENV.n,refl:REF.n,wet:+REF.wet.toFixed(2),ao:!!(AO.mesh&&AO.mesh.visible),nearTrees:IMP.list.map(L=>L.near.count),impostor:IMP.on,auto:AUTO.samples.slice(-5),why:ST.why,errors:ST.errors,sky:API._sky&&{deg:+API._sky.deg.toFixed(1),moon:+API._sky.mdeg.toFixed(1),rain:+API._sky.k.toFixed(2)}});
   API.sky=()=>({top:SKYU.top.value.clone(),horizon:SKYU.hor.value.clone(),sunHaze:SU.uSunHaze.value.clone(),sunDir:SKYU.sunDir.value.clone(),fog:FA});
   API.TIERS=TIERS;API.ready=true;}

@@ -236,13 +236,15 @@ const WATER=new T.ShaderMaterial({uniforms:T.UniformsUtils.merge([T.UniformsLib.
   fragmentShader:`uniform float uT,uSunI,uFrozen,uRain,uReflection;uniform vec3 uSky,uDeep,uSun;varying vec3 vW;\n#include <fog_pars_fragment>\n
   float h21(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
   void main(){vec2 p=vW.xz;float t=uT;vec2 g=vec2(cos(p.x*0.9+t*1.3)+0.6*cos(dot(p,vec2(0.7,-0.5))*1.9+t*1.9),sin(p.y*0.8+t*1.1)+0.6*sin(dot(p,vec2(-0.4,0.9))*2.3-t*1.6))*0.22;
-    vec2 q=p*1.6;g+=vec2(sin(q.x*3.1+t*3.),cos(q.y*2.7-t*2.6))*0.06;
+    vec2 q=p*1.7;g+=vec2(sin(q.x*3.1+t*3.0)+0.5*cos(q.y*4.7-t*2.4),cos(q.y*2.7-t*2.6)+0.5*sin(q.x*4.3+t*2.8))*0.055;
     if(uRain>0.01){vec2 cp=p*0.9;vec2 c=floor(cp);vec2 f=fract(cp)-0.5;float h=h21(c);float ph=fract(t*0.9+h);float r=length(f);float ring=sin((r-ph*0.45)*42.)*smoothstep(0.45,0.0,r)*(1.-ph);g+=f/(r+0.001)*ring*uRain*0.9;}
-    g*=1.-uFrozen;vec3 n=normalize(vec3(-g.x*0.16,1.,-g.y*0.16));vec3 v=normalize(cameraPosition-vW);
+    g*=1.-uFrozen;vec3 n=normalize(vec3(-g.x*0.17,1.,-g.y*0.17));vec3 v=normalize(cameraPosition-vW);
     float fr=uReflection*(0.12+0.78*pow(1.-max(dot(n,v),0.),3.));vec3 col=mix(uDeep*(0.35+0.65*uSunI),uSky,fr);
+    float bank=smoothstep(0.18,0.68,fr)*(1.-smoothstep(0.68,0.96,fr))*(1.-uFrozen);
+    col=mix(col,mix(vec3(0.08,0.16,0.12),vec3(0.20,0.31,0.21),uSunI),bank*0.26);
     float cs=pow(0.5+0.5*sin(p.x*2.4+t*1.2+sin(p.y*2.1-t*1.1))*sin(p.y*2.6-t*1.0+sin(p.x*1.9+t*0.9)),3.0);
-    col+=vec3(0.08,0.16,0.15)*cs*(1.-fr)*(1.-uFrozen)*uSunI;
-    vec3 hv=normalize(v+uSun);float ndh=max(dot(n,hv),0.);col+=(pow(ndh,260.)*1.55+pow(ndh,42.)*0.24)*uSunI;
+    col+=vec3(0.09,0.17,0.16)*cs*(1.-fr)*(1.-uFrozen)*uSunI;
+    vec3 hv=normalize(v+uSun);float ndh=max(dot(n,hv),0.);col+=vec3(1.0,0.96,0.86)*(pow(ndh,320.)*1.9+pow(ndh,46.)*0.26)*uSunI;
     float crack=smoothstep(0.992,1.,abs(sin(p.x*0.9+sin(p.y*0.7)*1.5)))*0.08+h21(floor(p*3.))*0.04;vec3 ice=mix(vec3(0.78,0.86,0.92),vec3(0.95,0.97,0.99),fr)*(0.45+0.55*uSunI)-crack;
     col=mix(col,ice,uFrozen);gl_FragColor=vec4(col,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}`});
 Object.assign(WATER.uniforms,WU);

@@ -239,6 +239,16 @@ const LP=(v,s)=>{try{window.LoadingLines&&LoadingLines.progress&&LoadingLines.pr
       MountainTerrain.load().catch(error=>console.warn("산악 표고",error)),
       fetch("terrain/gwanak-trails.json").then(response=>{if(!response.ok)throw Error(response.status);return response.json();}).catch(error=>{console.warn("관악산 보행로",error);return null;})
     ]);
+    if(hiking?.nodeDeltasDm){
+      const deltas=hiking.nodeDeltasDm;
+      hiking.nodes=[];
+      let x=0,z=0;
+      for(let i=0;i<deltas.length;i+=2){
+        x+=deltas[i];z+=deltas[i+1];
+        hiking.nodes.push([x/10,z/10]);
+      }
+      delete hiking.nodeDeltasDm;
+    }
     D=campus;MountainTerrain.applyCampus(D);window.EngTowers?.prepareGround(D);D.hiking=hiking;D.landCover=landCover;D.canopyImage=canopyImage;LP(40,"사진첩 펴는 중");
     PM.mark("campus.json");
     if(document.readyState==="loading")await new Promise(done=>document.addEventListener("DOMContentLoaded",done,{once:true}));

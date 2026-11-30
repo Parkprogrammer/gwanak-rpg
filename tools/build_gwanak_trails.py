@@ -264,8 +264,16 @@ def build():
             raise ValueError(f"Unexpected loop in {r['id']}")
     if len(water)<3 or not all(p['name'] for p in places):
         raise ValueError('Incomplete mountain streams or trail landmarks')
+    # Source points already have decimetre precision. Store successive differences
+    # as integers so nearby points compress well without changing node indices.
+    node_deltas_dm = []
+    last_x = last_z = 0
+    for n in ids:
+        x, z = (round(value * 10) for value in coords[n])
+        node_deltas_dm.extend((x - last_x, z - last_z))
+        last_x, last_z = x, z
     out = {'attribution':'© OpenStreetMap contributors, ODbL 1.0; 한국등산·트레킹지원센터 (2022)',
-           'nodes':[coords[n] for n in ids], 'ways':ways,'routes':routes,'places':places,'streams':water}
+           'nodeDeltasDm':node_deltas_dm, 'ways':ways,'routes':routes,'places':places,'streams':water}
     (TERRAIN/'gwanak-trails.json').write_text(json.dumps(out,ensure_ascii=False,separators=(',',':'))+'\n')
     print(len(ids), 'vertices,',len(ways),'ways,',len(water),'open stream lines;',[(r['id'],r['length']) for r in routes])
 

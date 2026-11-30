@@ -1025,30 +1025,71 @@ API.setWet=k=>{manualWet=k==null?null:+k;if(manualWet!=null)applyWet(manualWet);
 API.wet=()=>WET;
 const wetTick=()=>{if(manualWet!=null)return;const R0=G.RAIN;const rain=R0&&R0.visible&&R0.material?Math.min(1,R0.material.opacity/0.6):0;const tgt=rain>0.05?Math.min(1,0.4+rain):0;
   const nk=tgt>WET?Math.min(tgt,WET+0.04):Math.max(tgt,WET-0.004);if(Math.abs(nk-WET)>1e-4||(PBR&&window.Render&&Render.envMap&&mAsp.envMap!==Render.envMap))applyWet(nk);};
-const FAR=LOW?520:800;const vis=()=>{wetTick();const cam=G.camera;if(!cam)return;const x=cam.position.x,z=cam.position.z;for(const g of chunks.values()){const c=g.userData.c;g.visible=Math.hypot(c[0]-x,c[1]-z)<FAR;}};vis();API._visTimer=setInterval(vis,400);
+let updateStreetTreeCells;
+const FAR=LOW?520:800;const vis=()=>{wetTick();const cam=G.camera;if(!cam)return;const x=cam.position.x,z=cam.position.z;for(const g of chunks.values()){const c=g.userData.c;g.visible=Math.hypot(c[0]-x,c[1]-z)<FAR;}if(updateStreetTreeCells)updateStreetTreeCells();};vis();API._visTimer=setInterval(vis,400);
 if(mkM)mkM.renderOrder=1;
 // 보행 신호: 게임 속 40초 주기로 초록/빨강
 if(lr&&lg){const dimR=new T.Color("#3a1512"),dimG=new T.Color("#123a1d"),onR=new T.Color("#ff3b2f"),onG=new T.Color("#2fe06a");lr.onBeforeRender=()=>{const t=(G.t||0)*60;const ph=(t%40)<18;const blink=(t%40)>14&&(t%40)<18&&(Math.floor(performance.now()/300)%2);mG.color.copy(ph&&!blink?onG:dimG);mR.color.copy(ph?dimR:onR);};}
 // 가로수(간단한 느티나무꼴, 렌더 품질 스레드가 Roads.treeSpots()로 바꿔 그릴 수 있음)
-if(TREES_.length&&qs.get("roadtrees")!=="0"){const tg=new T.CylinderGeometry(0.13,0.2,2.6,6);tg.translate(0,1.3,0);const cg=new T.IcosahedronGeometry(2.1,1);cg.scale(1,0.85,1);cg.translate(0,4.0,0);
+if(TREES_.length&&qs.get("roadtrees")!=="0"){const tg=new T.CylinderGeometry(0.13,0.2,2.6,5,1,true);tg.translate(0,1.3,0);const cg=new T.DodecahedronGeometry(2.1);cg.scale(1,0.85,1);cg.translate(0,4.0,0);
   const tr=new T.InstancedMesh(tg,new T.MeshLambertMaterial({color:"#5d4634"}),TREES_.length),cn=new T.InstancedMesh(cg,new T.MeshLambertMaterial({color:"#ffffff",flatShading:true}),TREES_.length);
   const o3=new T.Object3D(),col=new T.Color();let sd=77;const rr=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
-  TREES_.forEach((t,i)=>{const sc=(0.85+rr()*0.35)*(t.scale||1);o3.position.set(t.x,t.y-0.05,t.z);o3.rotation.set(0,rr()*6.28,0);o3.scale.set(sc,sc*(0.9+rr()*0.25),sc);o3.updateMatrix();tr.setMatrixAt(i,o3.matrix);cn.setMatrixAt(i,o3.matrix);col.setHSL(0.24+rr()*0.06,0.38+rr()*0.15,0.3+rr()*0.08);cn.setColorAt(i,col);});
+  TREES_.forEach((t,i)=>{const sc=(0.85+rr()*0.35)*(t.scale||1);o3.position.set(t.x,t.y-0.05,t.z);o3.rotation.set(0,rr()*6.28,0);o3.scale.set(sc,sc*(0.9+rr()*0.25),sc);o3.updateMatrix();cn.setMatrixAt(i,o3.matrix);col.setHSL(0.24+rr()*0.06,0.38+rr()*0.15,0.3+rr()*0.08);cn.setColorAt(i,col);});
   for(const m of [tr,cn]){m.castShadow=!LOW;m.receiveShadow=true;m.name="roads-tree";root.add(m);}API.streetTrees=cn;
-  // 계절(매시간 13회차): 가로수 351그루가 겨울 눈밭에서도, 가을에도 늘 초록이었다. details.js 숲 나무처럼 계절 색을 입힌다.
+  // 느티나무의 기본 색을 보관해 계절이 바뀌어도 같은 자리의 나무는 같은 색 변화를 따른다.
   // 가을은 느티나무 적갈색과 은행 노랑을 섞고, 겨울은 잎 진 회갈색에 눈 얹힌 흰빛, 봄은 새잎 연두. 2초마다 계절만 보고 바뀔 때만 색을 다시 쓴다
-  {const orig=cn.instanceColor.array.slice(),c=new T.Color(),c2=new T.Color();let cur="";
+  {const orig=cn.instanceColor.array.slice(),colors=orig.slice(),c=new T.Color(),c2=new T.Color();let cur="";
+    // 위치와 색은 원래 나무 순서로 보관한다. 보이는 도로 칸이 바뀔 때만 두 메시의 공유 행렬을 채운다.
+    const matrices=cn.instanceMatrix.array;
+    cn.instanceMatrix=tr.instanceMatrix;
+    cn.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    cn.instanceColor.setUsage(T.DynamicDrawUsage);
+    const cells=new Map();
+    TREES_.forEach(({x,z},i)=>{
+      const group=chunks.get(Math.floor(x/CHUNK)+","+Math.floor(z/CHUNK));
+      if(!cells.has(group))cells.set(group,{group,ids:[],visible:null});
+      cells.get(group).ids.push(i);
+    });
+    updateStreetTreeCells=(newColors=false)=>{
+      let changed=false;
+      for(const cell of cells.values()){
+        const visible=cell.group?.visible!==false;
+        if(visible!==cell.visible){cell.visible=visible;changed=true;}
+      }
+      if(!changed&&!newColors)return;
+      let n=0;
+      for(const cell of cells.values())if(cell.visible)for(const i of cell.ids){
+        if(changed)cn.instanceMatrix.array.set(matrices.subarray(i*16,i*16+16),n*16);
+        cn.instanceColor.array.set(colors.subarray(i*3,i*3+3),n*3);
+        n++;
+      }
+      cn.instanceColor.needsUpdate=true;
+      if(changed){
+        tr.count=cn.count=n;cn.instanceMatrix.needsUpdate=true;
+        cn.computeBoundingSphere();tr.computeBoundingSphere();
+      }
+    };
+    updateStreetTreeCells();
     const AUT=["#b8662e","#9a4a26","#d4a234","#a9703a","#c98d34"];
     const sea=()=>{const s=document.body&&document.body.dataset.season;if(s)return s;try{if(window.ASSETS&&ASSETS.season&&ASSETS.season.cur)return ASSETS.season.cur;}catch(e){}return "summer";};
-    // 겨울(14회차): 색만 회갈색이던 둥근 잎 덩어리 대신 잎 진 모양. 줄기에서 갈라진 큰 가지 다섯 개와 잔가지 열다섯 개(삼각 기둥)로 갈아 끼운다.
-    // 인스턴스 행렬은 건드리지 않으니(차도 위 숨김 행렬 0 그대로) 그리기 호출, 인스턴스 수 그대로. 그림자도 저절로 앙상해진다
+    // 겨울에는 같은 위치의 수관을 큰 가지 다섯 개와 가는 가지 열다섯 개로 바꾼다.
     const branchMaterial=cn.material;let summerGeometry=cn.geometry,leafMaterial=null,winG=null;
     const mkWin=()=>{const parts=[];const add=(g)=>{const n=g.index?g.toNonIndexed():g;parts.push(n);};
-      const limb=(ox,oy,oz,t,a,L,r0,r1)=>{const b=new T.CylinderGeometry(r1,r0,L,3,1,true);b.translate(0,L/2,0);b.rotateZ(t);b.rotateY(a);b.translate(ox,oy,oz);add(b);
+      const limb=(ox,oy,oz,t,a,L,r0,r1)=>{
+        let b;
+        if(r1){b=new T.CylinderGeometry(r1,r0,L,3,1,true);b.translate(0,L/2,0);}
+        else{
+          // 가는 가지 끝은 한 점에 모인다. 각 면은 삼각형 하나로 충분하다.
+          b=new T.BufferGeometry();
+          const side=Math.sqrt(3)*r0/2;
+          b.setAttribute("position",new T.Float32BufferAttribute([0,L,0,0,0,r0,side,0,-r0/2,-side,0,-r0/2],3));
+          b.setIndex([1,2,0,2,3,0,3,1,0]);b.computeVertexNormals();
+        }
+        b.rotateZ(t);b.rotateY(a);b.translate(ox,oy,oz);add(b);
         return [ox-L*Math.sin(t)*Math.cos(a),oy+L*Math.cos(t),oz+L*Math.sin(t)*Math.sin(a)];};
       for(let k=0;k<5;k++){const a=k*1.2566+0.3,t=0.5+(k%2)*0.18;const tip=limb(0,2.45,0,t,a,1.9,0.1,0.05);
-        const mid=[tip[0]*0.55,2.45+(tip[1]-2.45)*0.55,tip[2]*0.55];limb(mid[0],mid[1],mid[2],t+0.45,a+0.6,1.1,0.035,0.012);
-        limb(tip[0],tip[1],tip[2],t-0.25,a-0.35,1.25,0.045,0.012);limb(tip[0],tip[1],tip[2],t+0.35,a+0.4,1.05,0.04,0.012);}
+        const mid=[tip[0]*0.55,2.45+(tip[1]-2.45)*0.55,tip[2]*0.55];limb(mid[0],mid[1],mid[2],t+0.45,a+0.6,1.1,0.035,0);
+        limb(tip[0],tip[1],tip[2],t-0.25,a-0.35,1.25,0.045,0);limb(tip[0],tip[1],tip[2],t+0.35,a+0.4,1.05,0.04,0);}
       let n=0;for(const g of parts)n+=g.attributes.position.count;const pos=new Float32Array(n*3),nor=new Float32Array(n*3);let o=0;
       for(const g of parts){pos.set(g.attributes.position.array,o*3);nor.set(g.attributes.normal.array,o*3);o+=g.attributes.position.count;g.dispose();}
       const m=new T.BufferGeometry();m.setAttribute("position",new T.BufferAttribute(pos,3));m.setAttribute("normal",new T.BufferAttribute(nor,3));m.computeBoundingSphere();return m;};
@@ -1057,11 +1098,11 @@ if(TREES_.length&&qs.get("roadtrees")!=="0"){const tg=new T.CylinderGeometry(0.1
       tr.visible=w||!leafMaterial;
       if(cn.geometry!==g){cn.geometry=g;cn.computeBoundingSphere();}};
     API.streetTreeShape=shape;
-    const tint=()=>{const s=sea();if(s===cur)return;cur=s;try{shape(s);}catch(e){}const a=cn.instanceColor.array;let h=911;const r=()=>{h=(h*16807)%2147483647;return h/2147483647;};
-      for(let i=0;i<cn.count;i++){c.setRGB(orig[i*3],orig[i*3+1],orig[i*3+2]);const q=r();
+    const tint=()=>{const s=sea();if(s===cur)return;cur=s;try{shape(s);}catch(e){}let h=911;const r=()=>{h=(h*16807)%2147483647;return h/2147483647;};
+      for(let i=0;i<TREES_.length;i++){c.setRGB(orig[i*3],orig[i*3+1],orig[i*3+2]);const q=r();
         if(leafMaterial&&s!=="winter"){const tone=.82+.16*((i*73)%101)/100;c.setRGB(tone*.96,tone,tone*.92);}
         if(s==="autumn")c.lerp(c2.set(AUT[i%5]),q<0.85?0.75:0.3);else if(s==="winter")c.lerp(c2.set(q<0.3?"#b4b2ad":"#6b5d50"),0.88);else if(s==="spring")c.lerp(c2.set("#94c25e"),0.22);
-        a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b;}cn.instanceColor.needsUpdate=true;API.streetTreeSeason=s;};
+        colors[i*3]=c.r;colors[i*3+1]=c.g;colors[i*3+2]=c.b;}updateStreetTreeCells(true);API.streetTreeSeason=s;};
     function installLeaves(){
       const broad=G.campusTrees?.broad;
       if(!broad?.userData.woodlandReady||leafMaterial)return;

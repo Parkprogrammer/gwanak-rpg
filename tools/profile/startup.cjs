@@ -1,10 +1,12 @@
-// node tools/profile/startup.cjs <output-directory> [network]
+// node tools/profile/startup.cjs <output-directory> [network|network-mobile]
 const path = require('node:path');
 const { startServer, launchBrowser, outputDirectory, writeJSON, revision } = require('./common.cjs');
 
-const root = path.resolve(__dirname, '../..');
-const viewport = { width: 1280, height: 720 };
-const gamePath = '/?server=off&sw=0&title=1';
+const root = path.resolve(process.env.PROFILE_ROOT || path.join(__dirname, '../..'));
+const mobile = process.argv[3] === 'network-mobile';
+const viewport = mobile ? { width: 390, height: 844 } : { width: 1280, height: 720 };
+const milestone = mobile ? 'woodland' : 'title';
+const gamePath = '/?server=off&sw=0&title=1' + (mobile ? '&gfx=low' : '');
 // CDP expresses latency in milliseconds and throughput in bytes/second.
 const simulatedNetwork = { offline: false, latency: 40, downloadThroughput: 20e6 / 8, uploadThroughput: 10e6 / 8 };
 
@@ -13,6 +15,7 @@ const simulatedNetwork = { offline: false, latency: 40, downloadThroughput: 20e6
 function observeStartup() {
   performance.setResourceTimingBufferSize(5000);
   const milestones = {};
+  window.addEventListener("gwanak:woodland-ready", () => { milestones.woodland = performance.now(); }, { once: true });
   const longTasks = [];
   window.startupProbe = { milestones, longTasks };
   new PerformanceObserver(list => {
@@ -73,8 +76,8 @@ function readStartup() {
 }
 
 function summarize(run) {
-  const title = run.milestones.title;
-  const requests = run.requests.filter(entry => entry.status === 200 && entry.end <= title);
+  const cutoff = run.milestones[milestone];
+  const requests = run.requests.filter(entry => entry.status === 200 && entry.end <= cutoff);
   const groups = {};
   for (const request of requests) {
     const key = path.extname(request.path) || '.html';
@@ -83,8 +86,8 @@ function summarize(run) {
     group.encodedBodyBytes += request.encodedBodyBytes;
     group.decodedBodyBytes += request.decodedBodyBytes;
   }
-  const durations = run.longTasks.filter(task => task.start < title)
-    .map(task => Math.min(task.duration, title - task.start));
+  const durations = run.longTasks.filter(task => task.start < cutoff)
+    .map(task => Math.min(task.duration, cutoff - task.start));
   return {
     firstContentfulPaint: run.firstContentfulPaint,
     domContentLoaded: run.domContentLoaded,
@@ -103,7 +106,9 @@ function summarize(run) {
 async function runCold(origin, out, number, sampleCPU, network) {
   const browser = await launchBrowser();
   try {
-    const context = await browser.newContext({ viewport, deviceScaleFactor: 1, serviceWorkers: 'block' });
+    const context = await browser.newContext({
+      viewport, deviceScaleFactor: mobile ? 2 : 1, isMobile: mobile, hasTouch: mobile, serviceWorkers: 'block',
+    });
     const page = await context.newPage();
     const errors = [];
     const renderWarnings = new Set();
@@ -125,7 +130,7 @@ async function runCold(origin, out, number, sampleCPU, network) {
     }
     await page.addInitScript(observeStartup);
     await page.goto(origin + gamePath, { waitUntil: 'commit', timeout: 90000 });
-    await page.waitForFunction(() => window.startupProbe.milestones.title, null, { timeout: 90000 });
+    await page.waitForFunction(key => window.startupProbe.milestones[key], milestone, { timeout: 90000 });
     if (sampleCPU) {
       const { profile } = await session.send('Profiler.stop');
       const { metrics } = await session.send('Performance.getMetrics');
@@ -138,8 +143,8 @@ async function runCold(origin, out, number, sampleCPU, network) {
     data.errors = errors;
     data.renderWarnings = [...renderWarnings];
     writeJSON(out, 'startup-run-' + number + '.json', data);
-    console.log('Cold run %d%s: title ready at %d ms, %s', number, sampleCPU ? ' (CPU sampling)' : '',
-      Math.round(data.milestones.title), data.renderer);
+    console.log('Cold run %d%s: %s ready at %d ms, %s', number, sampleCPU ? ' (CPU sampling)' : '', milestone,
+      Math.round(data.milestones[milestone]), data.renderer);
     return summarize(data);
   } finally {
     await browser.close();
@@ -149,14 +154,14 @@ async function runCold(origin, out, number, sampleCPU, network) {
 async function main() {
   const out = outputDirectory();
   const mode = process.argv[3];
-  if (mode && mode !== 'network') throw Error('Expected optional mode "network".');
-  const network = mode === 'network' ? simulatedNetwork : null;
+  if (mode && !['network', 'network-mobile'].includes(mode)) throw Error('Expected network or network-mobile.');
+  const network = mode ? simulatedNetwork : null;
   const server = await startServer(root, { compress: true });
   try {
     const runs = [];
     for (let number = 1; number <= 3; number++) runs.push(await runCold(server.origin, out, number, false, network));
     const sampledRun = network ? null : await runCold(server.origin, out, 4, true, null);
-    writeJSON(out, 'startup-summary.json', { revision: revision(root), viewport, gamePath, network, runs, sampledRun });
+    writeJSON(out, 'startup-summary.json', { revision: revision(root), viewport, gamePath, milestone, network, runs, sampledRun });
   } finally {
     await server.close();
   }

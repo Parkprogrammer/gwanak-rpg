@@ -7,14 +7,14 @@ const {
   revision,
 } = require("./common.cjs");
 
-const root = path.resolve(__dirname, "../..");
+const root = path.resolve(process.env.PROFILE_ROOT || path.join(__dirname, "../.."));
 const out = outputDirectory();
 const device = process.argv[3] || "desktop";
 if (!["desktop", "mobile"].includes(device))
   throw new Error("Expected desktop or mobile");
 const mode = process.argv[4] || "walk";
-if (!["walk", "first-walk"].includes(mode))
-  throw new Error("Expected walk or first-walk");
+if (!["walk", "first-walk", "trees"].includes(mode))
+  throw new Error("Expected walk, first-walk or trees");
 const mobile = device === "mobile";
 const save = (name, data) => writeJSON(out, name, data);
 
@@ -407,6 +407,39 @@ async function main() {
       );
       await p.waitForTimeout(1200);
     };
+    if (mode === "trees") {
+      await p.waitForFunction(() => __g.campusTrees?.broad.userData.woodlandReady && Roads.streetTrees && __g.scene.getObjectByName("forest-ridge"));
+      const samples = {};
+      for (const region of ["gate", "engineering"]) {
+        await prep(region, "normal");
+        await p.evaluate(() => { __walkPerf.census = {}; });
+        await p.waitForFunction(() => __walkPerf.census === null);
+        samples[region] = await p.evaluate(() => {
+          const groups = { road: [0, 0], ridge: [0, 0], all: [0, 0] };
+          for (const [name, [calls, triangles]] of Object.entries(__walkPerf.lastCensus)) {
+            const group = name.includes("roads-tree") ? groups.road : name.includes("forest-ridge") ? groups.ridge : null;
+            if (group) { group[0] += calls; group[1] += triangles; }
+            groups.all[0] += calls; groups.all[1] += triangles;
+          }
+          return groups;
+        });
+        await p.screenshot({ path: path.join(out, region + ".png") });
+      }
+      const assets = await p.evaluate(() => {
+        const trees = __g.campusTrees;
+        const shapes = [trees.pine, trees.broad, Roads.streetTrees].map(mesh => {
+          const geo = mesh.geometry;
+          return (geo.index?.count || geo.attributes.position.count) / 3;
+        });
+        const files = performance.getEntriesByType("resource")
+          .filter(r => /\/tex\/(woodland-|gate-zelkova)/.test(r.name))
+          .map(r => [new URL(r.name).pathname, r.encodedBodySize]);
+        return { shapes, files, forest: Forest.stats(), tier: GFX.tier };
+      });
+      save("trees.json", { commit: data.commit, browser: data.browser, device, samples, assets, errors });
+      console.log("TREES", JSON.stringify({ samples, shapes: assets.shapes, files: assets.files, errors }));
+      return;
+    }
     if (mode === "first-walk") {
       await firstWalk(p, cdp, prep, data);
       return;

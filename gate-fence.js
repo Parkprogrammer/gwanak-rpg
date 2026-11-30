@@ -153,7 +153,7 @@ const CEN=atS(LEN/2);
 let foliageRequested=false;
 function loadFoliage(){
   foliageRequested=true;
-  new T.TextureLoader().load("tex/gate-zelkova.webp",map=>{
+  function install(map,atlas){
     map.colorSpace=T.SRGBColorSpace;
     // 약간 볼록한 잎 면을 교차시켜 비스듬한 시점에서도 수관의 깊이가 보이게 한다.
     const pos=[],normals=[],uv=[],indices=[];
@@ -164,7 +164,7 @@ function loadFoliage(){
         const side=(u-0.5)*6.2;
         const bow=(1-Math.abs(2*u-1))*Math.sin(v*Math.PI)*0.6;
         pos.push(dx*side-dz*bow,v*7.0,dz*side+dx*bow);
-        normals.push(0,1,0);uv.push(u,v);
+        normals.push(0,1,0);uv.push(u,atlas ? .25+.75*v : v);
       }
       for(let j=0;j<2;j++)for(let i=0;i<2;i++){
         const a=first+j*3+i;
@@ -186,7 +186,10 @@ function loadFoliage(){
     if(imT.instanceColor)imT.instanceColor.needsUpdate=true;
     imT.computeBoundingSphere();
     treeGeo.dispose();mTree.dispose();
-  });
+  }
+  function loadPhoto(){new T.TextureLoader().load("tex/gate-zelkova.webp",map=>install(map,false));}
+  if(window.Forest?.loadBroadleafAtlas) Forest.loadBroadleafAtlas().then(map=>map?install(map,true):loadPhoto());
+  else loadPhoto();
 }
 function vis(){
   const c=G.camera;if(!c)return;

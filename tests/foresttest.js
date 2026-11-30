@@ -1,13 +1,50 @@
 // 숲(forest.js) 점검: node tests/run.js tests/foresttest.js 출력폴더
 // 마스크, 나무 솎기(숲 안쪽 나무는 빼고 길가만), 길가 고리, 지붕 셰이더, 능선 띠가 붙었는지, 고리 나무가 차도, 인도, 건물 위에 없는지 본다.
 const {chromium}=require('playwright');const URL=process.argv[2],OUT=process.argv[3]||'.';
-(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+(async()=>{const args=process.env.CHROME_ANGLE?['--use-angle='+process.env.CHROME_ANGLE]:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'];
+const b=await chromium.launch({args});
 const p=await b.newPage({viewport:{width:800,height:500}});const errs=[];p.on('pageerror',e=>errs.push(String(e)));p.on('console',m=>{const t=m.text();if(m.type()==='error'||/\[forest\]|THREE\.WebGLProgram/.test(t))errs.push(t.slice(0,300));});
 await p.goto(URL+'?server=off&wild=off&gfx=high',{waitUntil:'commit'});
 await p.waitForFunction(()=>window.__g&&window.Forest&&Forest.ready&&window.Roads&&Roads.ready&&window.GFX&&GFX.ready,null,{timeout:300000});
+await p.waitForFunction(()=>Forest.stats().ridge);
 await p.evaluate(()=>{__g.P.x=-205;__g.P.z=330;});await p.waitForTimeout(6000);
 const r=await p.evaluate(()=>{const s=Forest.stats();let bad=0,n=0;const m=new THREE.Matrix4(),v=new THREE.Vector3();
   __g.scene.traverse(o=>{if(!o.userData.gwImp||!o.isInstancedMesh||o.geometry.attributes.gwC)return;for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);v.setFromMatrixPosition(m);n++;if(Roads.blocked(v.x,v.z,0)||__g.buildingAt(v.x,v.z,0))bad++;}});
   return {s,near:n,bad};});
-console.log(JSON.stringify(r));const ok=r.s.canopy&&r.s.ridge&&r.s.thin&&r.s.thin.after<r.s.thin.before&&r.s.ring[0]+r.s.ring[1]>0&&r.bad===0&&!errs.length;
+// Adjacent sectors must cover the entire index once at both resolutions. A
+// reflection camera inside the main render must not inherit its hidden sectors.
+function ridgeState(){
+  const g=window.__g,parts=g.scene.getObjectsByProperty("name","forest-ridge");
+  if(parts.length<2)return {ok:false};
+  const first=parts[0].geometry,point=new THREE.Vector3();
+  let end=0,complete=true;
+  for(const part of parts){
+    const geo=part.geometry,{start,count}=geo.drawRange;
+    complete&&=start===end&&count>0&&geo.index===first.index&&geo.attributes.position===first.attributes.position;
+    end=start+count;
+    for(let i=start;i<end;i++){
+      point.fromBufferAttribute(geo.attributes.position,geo.index.getX(i));
+      if(!geo.boundingBox.containsPoint(point)){complete=false;break;}
+    }
+  }
+  const flags=()=>parts.map(part=>part.visible).join(",");
+  function camera(direction){
+    const cam=new THREE.PerspectiveCamera(50,1.4,.1,40000);
+    cam.position.set(0,200,0);cam.lookAt(300*direction,100,0);cam.updateMatrixWorld();
+    return cam;
+  }
+  const left=camera(-1),right=camera(1),original=flags();
+  const begin=cam=>g.scene.onBeforeRender(g.renderer,g.scene,cam,null);
+  const finish=cam=>g.scene.onAfterRender(g.renderer,g.scene,cam);
+  begin(right);const rightOnly=flags();finish(right);
+  begin(left);const leftOnly=flags();
+  begin(right);const nested=flags();finish(right);const restored=flags();finish(left);
+  return {triangles:end/3,sectors:parts.length,ok:complete&&end===first.index.count&&leftOnly!==rightOnly&&
+    nested===rightOnly&&restored===leftOnly&&flags()===original};
+}
+r.ridgeHigh=await p.evaluate(ridgeState);
+await p.evaluate(()=>GFX.set("low"));
+await p.waitForFunction(high=>__g.scene.getObjectByName("forest-ridge").geometry.index.count<high*3,r.ridgeHigh.triangles);
+r.ridgeLow=await p.evaluate(ridgeState);
+console.log(JSON.stringify(r));const ok=r.ridgeHigh.ok&&r.ridgeLow.ok&&r.s.canopy&&r.s.ridge&&r.s.thin&&r.s.thin.after<r.s.thin.before&&r.s.ring[0]+r.s.ring[1]>0&&r.bad===0&&!errs.length;
 if(errs.length)console.log('errors',errs.slice(0,6));console.log(ok?'PASS':'FAIL');await b.close();process.exit(ok?0:1);})();

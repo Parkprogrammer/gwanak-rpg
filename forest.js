@@ -38,7 +38,7 @@ function buildMask(D,hAt,BASE){if(M.ok)return M;const t0=performance.now();
   const CAR=/trunk|primary|secondary|tertiary|residential|living|unclassified|service|pedestrian|construction/;
   const NOTF=/^(grass|meadow|village_green|pitch|parking|parking_space|water|swimming_pool|construction|sand|track|stadium|bare_rock|rock|brownfield|playground)$/;
   const area=p=>{let s=0;for(let i=0,j=p.length-1;i<p.length;j=i++)s+=(p[j][0]+p[i][0])*(p[j][1]-p[i][1]);return Math.abs(s/2);};
-  function draw(g,withPaths){
+  function drawLand(g){
     const img=g.createImageData(W,H),d=img.data;
     for(let j=0;j<H;j++)for(let i=0;i<W;i++){
       const x=X0+(i+.5)*CS,z=Z0+(j+.5)*CS;
@@ -57,9 +57,14 @@ function buildMask(D,hAt,BASE){if(M.ok)return M;const t0=performance.now();
     if(D.daycareApron)poly(D.daycareApron);
     try{const SP=window.SportsPads;if(SP&&SP.pads)for(const p of SP.pads)if(p.P)poly(p.P);}catch(e){}
     g.lineJoin="round";g.lineCap="round";g.strokeStyle="#000";g.lineWidth=10/CS;for(const b of D.b){g.beginPath();b.p.forEach((q,i)=>i?g.lineTo(X(q[0]),Z(q[1])):g.moveTo(X(q[0]),Z(q[1])));g.closePath();g.fill();g.stroke();}
+  }
+  function roadMask(g,withPaths){
+    g.lineJoin="round";g.lineCap="round";g.strokeStyle="#000";
     for(const [i,r] of D.r.entries()){if(r.tu)continue;const car=CAR.test(r.t);if(!car&&!withPaths)continue;g.lineWidth=((window.CampusWalkways?.width(r,i)||RW[r.t]||3)+(car?4:2))/CS;g.beginPath();(r.displayPath||r.p).forEach((q,i)=>i?g.lineTo(X(q[0]),Z(q[1])):g.moveTo(X(q[0]),Z(q[1])));g.stroke();}
     const id=g.getImageData(0,0,W,H).data,o=new Uint8Array(W*H);for(let i=0;i<W*H;i++)o[i]=id[i*4];return o;}
-  const ca=mk(),cb=mk();const A=draw(ca.getContext("2d"),false),Bm=draw(cb.getContext("2d"),true);
+  const ca=mk(),cb=mk(),ga=ca.getContext("2d"),gb=cb.getContext("2d");
+  drawLand(ga);gb.drawImage(ca,0,0);
+  const A=roadMask(ga,false),Bm=roadMask(gb,true);
   // 가장자리 거리: A 에서 밀도 0.35 미만을 0 으로 두고 두 번 훑는 근사 거리(칸 단위 → m)
   const N=W*H,E=new Float32Array(N);for(let i=0;i<N;i++)E[i]=A[i]<90?0:1e6;const D1=CS,D2=CS*1.4142;
   for(let j=0;j<H;j++)for(let i=0;i<W;i++){const k=j*W+i;let v=E[k];if(!v)continue;if(i>0)v=Math.min(v,E[k-1]+D1);if(j>0){v=Math.min(v,E[k-W]+D1);if(i>0)v=Math.min(v,E[k-W-1]+D2);if(i<W-1)v=Math.min(v,E[k-W+1]+D2);}E[k]=v;}
@@ -114,7 +119,7 @@ function woodlandGeometry(height,width,views,stemTop,stemU,crownOnly=false){
   const quad=(a,b,c,d)=>index.push(a,b,c,b,d,c);
   const stemRadius=width*(views===2?.015:.022);
   const levels=[-.75,0,height*stemTop,height*(stemTop+.14)];
-  const radii=[stemRadius*1.25,stemRadius,stemRadius*.94,stemRadius*.29],sides=8;
+  const radii=[stemRadius*1.25,stemRadius,stemRadius*.94,stemRadius*.29],sides=6;
   for(let row=0;!crownOnly&&row<levels.length;row++)for(let i=0;i<=sides;i++){
     const a=i/sides*2*Math.PI,c=Math.cos(a),s=Math.sin(a);
     vertex(c*radii[row],levels[row],s*radii[row],c*.55,.83,s*.55,
@@ -126,15 +131,17 @@ function woodlandGeometry(height,width,views,stemTop,stemU,crownOnly=false){
   const planes=views===2?2:3;
   for(let p=0;p<planes;p++){
     const angle=p*Math.PI/planes,dx=Math.cos(angle),dz=Math.sin(angle),start=positions.length/3;
-    const rows=crownOnly?[.25,.35,.48,.72,1]:[stemTop-.055,stemTop+.035,.48,.72,1];
-    for(const v of rows)for(let j=0;j<=4;j++){
-      const u=j/4,t=(u-stemU)*width*(p===2?.91:1);
+    // Keep both edges, the central bend and the short alpha fade at the stem.
+    const rows=crownOnly?[.25,.35,.54,1]:[stemTop-.055,stemTop+.035,.54,1];
+    const columns=3;
+    for(const v of rows)for(let j=0;j<columns;j++){
+      const u=j/(columns-1),t=(u-stemU)*width*(p===2?.91:1);
       const bow=Math.sin(Math.PI*u)*sstep(stemTop+.06,.5,v)*Math.sin(Math.PI*v)*width*.10;
       const y=crownOnly?(v-.25)/.75-.5:height*v;
       vertex(dx*t-dz*bow,y,dz*t+dx*bow,0,1,0,(p%views+u)/views,.25+v*.75,v===rows[0]?0:1);
     }
-    for(let i=0;i<rows.length-1;i++)for(let j=0;j<4;j++){
-      const a=start+i*5+j;quad(a,a+1,a+5,a+6);quad(a+1,a,a+6,a+5);
+    for(let i=0;i<rows.length-1;i++)for(let j=0;j<columns-1;j++){
+      const a=start+i*columns+j,b=a+columns;quad(a,a+1,b,b+1);quad(a+1,a,b+1,b);
     }
   }
   const g=new T.BufferGeometry();
@@ -146,21 +153,23 @@ function woodlandGeometry(height,width,views,stemTop,stemU,crownOnly=false){
 }
 API.makeParkCrown=()=>woodlandGeometry(1,1,1,.22,.480,true);
 
+// Both woodland and gate trees use the same broadleaf map and GPU texture.
+let broadAtlas;
+const smallAtlas = QS.get("gfx")==="low" || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+  || (Math.min(screen.width,screen.height)<760 && window.matchMedia("(pointer: coarse)").matches);
+function loadAtlas(species) {
+  const url="tex/woodland-"+species+"-atlas"+(smallAtlas?"-small":"")+".webp";
+  return new Promise(resolve=>new T.TextureLoader().load(url,map=>{
+    map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;resolve(map);
+  },undefined,()=>resolve(null)));
+}
+API.loadBroadleafAtlas=()=>broadAtlas||(broadAtlas=loadAtlas("broad"));
 API.loadWoodlandTrees=async function(trees){
-  const load=url=>new Promise(resolve=>new T.TextureLoader().load(url,resolve,undefined,()=>resolve(null)));
-  const [pine,broad,bark]=await Promise.all([load("tex/woodland-pine.webp"),load("tex/gate-zelkova.webp"),load("tex/woodland-bark.jpg")]);
-  if(!pine||!broad||!bark){pine?.dispose();broad?.dispose();bark?.dispose();return false;}
+  const [pine,broad]=await Promise.all([loadAtlas("pine"),API.loadBroadleafAtlas()]);
+  if(!pine||!broad){pine?.dispose();return false;}
   const shapes=[[trees.pine,pine,woodlandGeometry(9.2,6.13,2,.14,.478)],
                 [trees.broad,broad,woodlandGeometry(8.1,7.3,1,.22,.480)]];
-  const isMob=Math.min(innerWidth||9999,innerHeight||9999)<760||/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"");
-  for(const [tree,photo,shape] of shapes){
-    const cv=document.createElement("canvas");cv.width=isMob?Math.min(512,photo.image.width):(photo.image.width);cv.height=isMob?(photo===pine?512:340):(photo===pine?1024:680);
-    const ctx=cv.getContext("2d"),leafH=cv.height*.75;
-    ctx.drawImage(photo.image,0,0,cv.width,leafH);
-    ctx.drawImage(bark.image,0,leafH,cv.width,cv.height-leafH);
-    if(photo===pine){ctx.fillStyle="rgba(42,34,28,.43)";ctx.fillRect(0,leafH,cv.width,cv.height-leafH);}
-    const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
-    photo.dispose();
+  for(const [tree,map,shape] of shapes){
     const mat=new T.MeshLambertMaterial({map,alphaTest:.26,vertexColors:true});
     tree.geometry.dispose();tree.material.dispose();tree.geometry=shape;tree.material=mat;
     const rgb=tree.instanceColor.array;
@@ -169,7 +178,7 @@ API.loadWoodlandTrees=async function(trees){
     }
     tree.instanceColor.needsUpdate=true;
   }
-  bark.dispose();trees.trunk.visible=false;
+  trees.trunk.visible=false;
   trees.broad.userData.woodlandReady=true;
   window.dispatchEvent(new Event("gwanak:woodland-ready"));
   return true;
@@ -426,25 +435,49 @@ function canopySeason(){if(!CAN.U)return;const s=season(),c=SEA_CAN[s]||SEA_CAN.
 
 /* ───────── 5) 캠퍼스 둘레의 관악산과 서울 남부 ─────────
    Copernicus GLO-30 지표고와 같은 좌표의 Sentinel-2 영상. terrain/README.md 참조. */
-const RIDGE={mesh:null,indices:null,q:null};
+const RIDGE={mesh:null,indices:[],q:null};
 
-function reliefIndices(rings,side,coarse){
-  const perimeter=4*side,stride=coarse?2:1,cells=perimeter/stride;
-  const bandCount=Math.ceil((rings-1)/stride);
-  const indices=new Uint32Array(bandCount*cells*6+(coarse?cells*3:0));
-  let inner=0,write=0;
-  while(inner<rings-1){
-    const outer=Math.min(rings-1,inner+stride);
-    for(let j=0;j<perimeter;j+=stride){
-      const next=(j+stride)%perimeter;
-      const a=inner*perimeter+j,c=inner*perimeter+next,b=outer*perimeter+j,d=outer*perimeter+next;
-      if(coarse&&inner===0){
-        // Keep every sample on the campus boundary, including at low detail.
-        const mid=a+1;
-        indices.set([a,mid,b,mid,d,b,mid,c,d],write);write+=9;
-      }else{indices.set([a,c,b,c,d,b],write);write+=6;}
+// Divide each side of the survey into sectors and range bands. Align their
+// boundaries with both index strides so the two quality levels keep the same seam.
+function reliefSectors(offsets,start,side){
+  const last=offsets.length-start-1,cuts=[0];
+  for(const distance of [6000,12000]){
+    const ring=offsets.findIndex(d=>d>=distance)-start;
+    const cut=ring-ring%2;
+    if(cut>cuts[cuts.length-1]&&cut<last)cuts.push(cut);
+  }
+  cuts.push(last);
+  const sectors=[],half=2*Math.ceil(side/4);
+  for(let r=1;r<cuts.length;r++)for(let edge=0;edge<4;edge++){
+    for(let j=0;j<side;j+=half)sectors.push({
+      inner:cuts[r-1],outer:cuts[r],left:edge*side+j,right:edge*side+Math.min(j+half,side),ranges:[]
+    });
+  }
+  return sectors;
+}
+function reliefIndices(sectors,rings,side,q){
+  const perimeter=4*side,stride=q?1:2,cells=perimeter/stride;
+  const indices=new Uint32Array((Math.ceil((rings-1)/stride)*6+(q?0:3))*cells);
+  let write=0;
+  for(const sector of sectors){
+    const first=write;
+    for(let inner=sector.inner;inner<sector.outer;inner+=stride){
+      const outer=Math.min(sector.outer,inner+stride);
+      for(let j=sector.left;j<sector.right;j+=stride){
+        const next=(j+stride)%perimeter;
+        const a=inner*perimeter+j,c=inner*perimeter+next,b=outer*perimeter+j,d=outer*perimeter+next;
+        if(!q&&inner===0){
+          const mid=a+1;  // Keep every sample on the inner seam at low detail.
+          indices[write++]=a;indices[write++]=mid;indices[write++]=b;
+          indices[write++]=mid;indices[write++]=d;indices[write++]=b;
+          indices[write++]=mid;indices[write++]=c;indices[write++]=d;
+        }else{
+          indices[write++]=a;indices[write++]=c;indices[write++]=b;
+          indices[write++]=c;indices[write++]=d;indices[write++]=b;
+        }
+      }
     }
-    inner=outer;
+    sector.ranges[q]={start:first,count:write-first};
   }
   return new T.BufferAttribute(indices,1);
 }
@@ -482,10 +515,33 @@ function reliefGeometry(G,buffer){
   const geo=new T.BufferGeometry();
   geo.setAttribute("position",new T.BufferAttribute(pos,3));
   geo.setAttribute("uv",new T.BufferAttribute(uv,2));
-  RIDGE.indices=[reliefIndices(rings,side,true),reliefIndices(rings,side,false)];
+  const sectors=reliefSectors(offsets,start,side);
+  RIDGE.sectors=sectors;RIDGE.rings=rings;RIDGE.side=side;
+  RIDGE.indices[1]=reliefIndices(sectors,rings,side,1);
   geo.setIndex(RIDGE.indices[1]);geo.computeVertexNormals();
-  RIDGE.q=TIER[tierNow()].q;geo.setIndex(RIDGE.indices[RIDGE.q]);
-  return geo;
+  const point=new T.Vector3();
+  for(const sector of sectors){
+    // All sector meshes share position, normal, UV and index buffers. Only their
+    // draw ranges and bounds differ. Compute each bound from the actual DSM.
+    const tile=new T.BufferGeometry();
+    for(const name of ["position","normal","uv"])tile.setAttribute(name,geo.getAttribute(name));
+    const box=new T.Box3();
+    for(let r=sector.inner;r<=sector.outer;r++)for(let k=sector.left;k<=sector.right;k++){
+      point.fromArray(pos,3*(r*perimeter+k%perimeter));box.expandByPoint(point);
+    }
+    tile.boundingBox=box;tile.boundingSphere=box.getBoundingSphere(new T.Sphere());
+    sector.geometry=tile;
+  }
+  setReliefDetail(TIER[tierNow()].q);
+  return sectors;
+}
+function setReliefDetail(q){
+  if(!RIDGE.indices[q])RIDGE.indices[q]=reliefIndices(RIDGE.sectors,RIDGE.rings,RIDGE.side,q);
+  for(const sector of RIDGE.sectors){
+    const range=sector.ranges[q];
+    sector.geometry.setIndex(RIDGE.indices[q]);sector.geometry.setDrawRange(range.start,range.count);
+  }
+  RIDGE.q=q;
 }
 
 // Use one atmosphere for the walkable mountains and the horizon beyond them.
@@ -512,11 +568,43 @@ API.mountainAtmosphere=sh=>{
 #endif`);
 };
 
+// Three's spheres extend kilometres above these thin slopes. Check the sector
+// boxes in terrain space with the camera actually rendering this scene.
+function cullRidge(scene,group){
+  const before=scene.onBeforeRender,after=scene.onAfterRender,parts=group.children;
+  const screens=[],project=new T.Matrix4(),states=[];
+  let depth=0;
+  scene.onBeforeRender=function(renderer,sc,camera,target){
+    before.call(this,renderer,sc,camera,target);
+    const views=camera.isArrayCamera?camera.cameras:null,n=views?views.length:1;
+    for(let i=0;i<n;i++){
+      const eye=views?views[i]:camera;
+      const frustum=screens[i]||(screens[i]=new T.Frustum());
+      project.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse).multiply(group.matrixWorld);
+      frustum.setFromProjectionMatrix(project);
+    }
+    // A reflection pass can render the same scene from inside another render.
+    // Test against original visibility in every pass, then restore its caller.
+    const saved=states[depth]||(states[depth]=[]);depth++;
+    for(let i=0;i<parts.length;i++){
+      const part=parts[i];saved[i]=part.visible;
+      let visible=false;
+      if(states[0][i])for(let j=0;j<n;j++)if(screens[j].intersectsBox(part.geometry.boundingBox)){visible=true;break;}
+      part.visible=visible;
+    }
+  };
+  scene.onAfterRender=function(renderer,sc,camera){
+    const saved=states[--depth];
+    for(let i=0;i<parts.length;i++)parts[i].visible=saved[i];
+    after.call(this,renderer,sc,camera);
+  };
+}
+
 async function buildRidge(G){
   try{
     const response=await fetch("terrain/gwanak-relief.bin");
     if(!response.ok)throw Error("Regional terrain HTTP "+response.status);
-    const geo=reliefGeometry(G,await response.arrayBuffer());
+    const sectors=reliefGeometry(G,await response.arrayBuffer());
     const mat=new T.MeshLambertMaterial({color:0x566f55});
     const light={value:new T.Vector4(1,1,1,0)};
     mat.onBeforeCompile=sh=>{
@@ -536,12 +624,17 @@ async function buildRidge(G){
       API.mountainAtmosphere(sh);
     };
     mat.customProgramCacheKey=()=>"gwGlo30"+TIER[tierNow()].q;
-    const mesh=new T.Mesh(geo,mat);
-    mesh.name="forest-ridge";mesh.userData.gwForest="ridge";mesh.renderOrder=-5;
-    mesh.onBeforeRender=()=>{ridgeWeather.value.set(performance.now()/1000,WXF.k);};
-    RIDGE.mesh=mesh;RIDGE.leaf=light.value;ridgeSeason();
+    const group=new T.Group();group.name="regional-terrain";
+    const updateWeather=()=>{ridgeWeather.value.set(performance.now()/1000,WXF.k);};
+    for(const sector of sectors){
+      const mesh=new T.Mesh(sector.geometry,mat);
+      mesh.name="forest-ridge";mesh.userData.gwForest="ridge";mesh.renderOrder=-5;
+      mesh.onBeforeRender=updateWeather;
+      group.add(mesh);
+    }
+    RIDGE.mesh=group.children[0];RIDGE.leaf=light.value;ridgeSeason();
     G.camera.far=Math.max(G.camera.far,40000);G.camera.updateProjectionMatrix();
-    G.scene.add(mesh);ST.ridge=true;ST.ridgeVerts=geo.attributes.position.count;
+    G.scene.add(group);cullRidge(G.scene,group);ST.ridge=true;ST.ridgeVerts=RIDGE.mesh.geometry.attributes.position.count;
     reliefTexture(G);
   }catch(error){ST.errors++;console.warn("[forest] Regional terrain",error);}
 }
@@ -578,7 +671,7 @@ function install(G){if(!M.ok)buildMask(G.D,G.hAt,G.BASE||40);buildRidge(G);ridge
     if(!CAN.mat){const tx=window.TEXTURES;if(tries++>16||!tx||tx.ready||tx.stats&&tx.stats.ground===false&&tries>4){if(canopyPatch(G))canopySeason();}}
     else{// 다른 모듈이 지형 재질 onBeforeCompile 을 다시 바꾸면 다시 감싼다, 품질(세포 잡음 켜기)이 바뀌면 다시 컴파일
       {let f=CAN.mat.onBeforeCompile,has=false;for(let i=0;f&&i<8;i++){if(f===CAN.fn){has=true;break;}f=f.gwWraps;}/* gfx-plus.js 가 감싼 경우(gwWraps) 다시 붙이지 않는다 */if(!has)canopyPatch(G);}if(CAN.q!==TIER[tierNow()].q){CAN.q=TIER[tierNow()].q;CAN.mat.needsUpdate=true;}}
-    if(RIDGE.mesh&&RIDGE.q!==TIER[tierNow()].q){RIDGE.q=TIER[tierNow()].q;RIDGE.mesh.geometry.setIndex(RIDGE.indices[RIDGE.q]);RIDGE.mesh.material.needsUpdate=true;reliefTexture(G);}
+    if(RIDGE.mesh&&RIDGE.q!==TIER[tierNow()].q){setReliefDetail(TIER[tierNow()].q);RIDGE.mesh.material.needsUpdate=true;reliefTexture(G);}
     texTick();
     const s=season();if(s!==ST.season){ST.season=s;canopySeason();ridgeSeason();}else if(CAN.U)CAN.U.gwFL.value.x=TIER[tierNow()].lift*((SEA_CAN[s]||[])[5]?0.7:1);
     dropTrunk(G);}catch(e){if(ST.errors++<5)console.warn("[forest]",e);}};

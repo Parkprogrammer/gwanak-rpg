@@ -65,6 +65,36 @@ async function geometry(p) {
       farInRoster: __net.players().filter(o => o.name.startsWith('거리테스트')).length };
   });
 }
+async function checkIdentityChange(page, world, sockets) {
+  const peer = new WS(world.ws);
+  sockets.push(peer);
+  await once(peer, 'open');
+  async function exchange(request, reply) {
+    const received = next(peer, reply);
+    peer.send(JSON.stringify(request));
+    return received;
+  }
+  await exchange({ t: 'hello', v: 4, ch: 2 }, 'welcome');
+  const other = await exchange({ t: 'create', name: '다른캐릭터', pin: '2468' }, 'created');
+  const bundle = await page.evaluate(() => ({
+    kind: 'bundle', v: 1, dev: JSON.parse(localStorage.getItem('gwanak.net.v1')).dev,
+    ls: { 'gwanak.test.restore': 'saved' }, lsFull: false, rpg: RPGSave.collect()
+  }));
+  await exchange({ t: 'save', blob: JSON.stringify(bundle), force: 1 }, 'saved');
+  await page.evaluate(() => __net.say('첫 채널 대화'));
+  await page.waitForFunction(() => __net.chat().some(m => m.m === '첫 채널 대화'));
+  await page.evaluate(({ sid }) => __net._send({ t:'login', sid, pin:'2468' }), { sid:other.you.sid });
+  await page.waitForFunction(id => __net.me()?.id === id, other.you.id);
+  assert.ok(await page.evaluate(() => __net.players().some(p => p.name==='브라우저하나' && !p.online)));
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('gwanak.net.v1')).tok.split('.')[0]), other.you.id);
+  // Each save is limited to one per eight seconds. A stale base must offer the server copy.
+  await page.waitForTimeout(9000);
+  await page.evaluate(() => { __g.closeCard(); __net._send({t:'save',base:0,blob:'{}'}); });
+  const useServer = page.getByRole('button', {name:'서버 것 불러오기', exact:true});
+  await useServer.click();
+  await page.waitForFunction(() => localStorage.getItem('gwanak.test.restore') === 'saved');
+
+}
 async function main() {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'gw-peers-'));
   const local = await openWorld(dir);
@@ -73,6 +103,12 @@ async function main() {
   try {
     browser = await launchBrowser({ runtime:true });
     const a = await openGame(browser, local, '브라우저하나', 1, errors);
+    if (process.argv.includes('--switch')) {
+      await checkIdentityChange(a, local, sockets);
+      assert.deepEqual(errors, []);
+      console.log('Same-socket login retained the former character in the roster and restored the chosen server save.');
+      return;
+    }
     const b = await openGame(browser, local, '브라우저둘', 1, errors);
     const [x,z] = await a.evaluate(() => [__g.P.x,__g.P.z]);
     await b.evaluate(([x,z]) => { __g.P.x=x+2; __g.P.z=z; }, [x,z]);

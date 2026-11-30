@@ -479,6 +479,7 @@ body.phone.ph-land #bk-btn{top:calc(var(--ph-st,0px) + 8px);bottom:auto;right:ca
   btn=document.createElement("button");btn.type="button";btn.id="bk-btn";btn.hidden=true;btn.textContent="🎸";btn.title=L("연주 (버스킹)","Play (busking)");btn.setAttribute("aria-label",btn.title);
   btn.onclick=()=>{if(P||JAM){const c=$("card");if(c&&c.hidden){stopAll();K.toast(L("🎸 공연을 마쳤어요","🎸 Show over"));}return;}open();};document.body.appendChild(btn);return btn;}
 function btnTick(){const g=G();if(!g||!T(()=>R().started,false))return;const b=mkBtn(),sp=spotHere();const show=!!sp&&(isBusker()||(canPlay()&&sp!==ANY));b.hidden=!show&&!(P||JAM);b.classList.toggle("on",!!(P||JAM));
+  if(window.Panels&&!b.dataset.pn)T(()=>window.Panels.make(b,{id:"busker",title:L("버스킹","Busking"),icon:"🎸",handle:b,min:false,close:false,dragButtons:true}));
   if((P||JAM)&&CR.on&&Math.hypot(g.P.x-CR.x,g.P.z-CR.z)>12){stopAll();K.toast(L("🎸 자리를 뜨자 관객도 흩어졌다","🎸 You walked off and the crowd scattered"));}}
 
 K.ready(g=>{wrapLabel(g);duck(false);for(const k in ITEMDEF)T(()=>{const I=RPGX._.ITEMS;if(!I[k])I[k]=ITEMDEF[k];});

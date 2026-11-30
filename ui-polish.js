@@ -96,6 +96,7 @@ html body #coChip{bottom:calc(var(--hud-bar-h) + 100px)}html body #exDet{bottom:
 html body #card{bottom:calc(var(--hud-bar-h) + 6px + env(safe-area-inset-bottom,0px));max-height:calc(100% - var(--hud-bar-h) - 40px)}
 html body #weapons{bottom:calc(var(--hud-bar-h) + 6px)}
 html body #net-box{left:max(10px,env(safe-area-inset-left,0px));bottom:calc(var(--hud-bar-h) + 12px + env(safe-area-inset-bottom,0px))}
+@media (min-width:761px) and (max-width:1220px){html body:has(#sk-bar:not(.pn-moved):not(.pn-closed):not([style*="display: none"])) #net-box:not(.pn-moved){bottom:calc(var(--hud-bar-h) + 68px + env(safe-area-inset-bottom,0px))}}
 #hint kbd,.hx-k{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:6px;background:var(--amber);color:#1b2733;font-weight:700;font-size:12px;padding:0 5px;margin-right:4px}
 #card{position:fixed}
 #hx-cardx{position:absolute;top:6px;right:6px;min-width:36px;min-height:36px;padding:0;font-size:15px;z-index:1;background:#ffffff10}
@@ -420,6 +421,9 @@ function panelize(){const Pn=window.Panels;if(!Pn)return true;let done=true;
   const tr=$("qn-tracker");if(tr&&!tr.dataset.pn){const h=tr.querySelector(".qh b");if(h)Pn.make(tr,{id:"tracker",title:"목표",icon:"🧭",defMin:{desk:false,phone:true},handle:h,ctlInto:tr.querySelector(".qh"),min:true,close:true});}else if(!tr)done=false;
   const side=$("side");if(side&&!side.dataset.pn){Pn.make(side,{id:"side",title:"학기 수첩",icon:"📒",defMin:{desk:false,phone:true},min:true,close:true,onClose:()=>{side.hidden=true;},keepOnClose:true});}
   const ch=document.querySelector("#net-box .ui-chathead");if(ch&&!$("net-box").dataset.pn){Pn.make($("net-box"),{id:"chat",title:"채팅",icon:"💬",handle:ch,min:false,close:false,important:false,dragButtons:true});ch.style.pointerEvents="auto";}else if(!ch&&window.__net)done=false;
+  const vb=$("vh-btn");if(vb&&!vb.dataset.pn){Pn.make(vb,{id:"vehbtn",title:L("내 탈것","My Vehicle"),icon:"🚗",handle:vb,min:false,close:false,dragButtons:true});}
+  const pc=$("pr-crown");if(pc&&!pc.dataset.pn){Pn.make(pc,{id:"prcrown",title:L("총장","President"),icon:"👑",handle:pc,min:false,close:false,dragButtons:true});}
+  const prp=$("pr-panel");if(prp&&!prp.dataset.pn){const ph=prp.querySelector(".hd");if(ph)Pn.make(prp,{id:"prpanel",title:L("총장 패널","President Panel"),icon:"👑",handle:ph,min:false,close:false});}
   return done;}
 
 /* ───────── 시작 ───────── */
@@ -482,7 +486,7 @@ function scaleControls(){const d=document.createElement("div");const c=eff();
   d.querySelectorAll("[data-sz]").forEach(b=>b.onclick=()=>{setSize(b.dataset.sz);const n=scaleControls();d.replaceWith(n);});
   d.querySelector('[data-a="def"]').onclick=()=>{SC[dev()]=defScale();saveSC();applyScale();const n=scaleControls();d.replaceWith(n);};return d;}
 const CSS2=`
-html body:not(.hx-noscale) :is(#hud,#pn-mini,#hx-bar,#hx-move,#hx-main,#hx-sug,#bk-btn,#joy,#hx-ctx,#hx-immx){zoom:var(--ui-scale,1)}
+html body:not(.hx-noscale) :is(#hud,#pn-mini,#hx-bar,#hx-move,#hx-main,#hx-sug,#bk-btn,#sk-bar,#vh-btn,#pr-crown,#joy,#hx-ctx,#hx-immx){zoom:var(--ui-scale,1)}
 html body:not(.hx-noscale) :is(#qn-tracker,#hx-now,#tut-panel,#nt-stack,#side,#net-box,#card,#tour-stamp,#core-pill){zoom:calc(var(--ui-scale,1) * var(--font-scale,1))}
 html body:not(.hx-noscale) :is(.ui-ov>.ui-sheet,#gm-menu .book,#gm-pause .box,.cl-ov .cl-box){zoom:var(--font-scale,1)}
 #hx-line{display:none}

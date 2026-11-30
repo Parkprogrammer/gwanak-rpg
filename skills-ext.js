@@ -305,23 +305,34 @@ function bindCard(key,back){const o=resolve(key);if(!o)return;let h=`<p class="n
   for(let i=0;i<5;i++){const cur=resolve(Z.bar[i]);G.act(`칸 ${i+1}: ${cur?cur.i+" "+cur.n:L("비어 있음","Empty")}`,()=>{bind(i,key);back?back():G.closeCard();});}
   if(Z.bar.includes(key))G.act("빼기",()=>{Z.bar=Z.bar.map(x=>x===key?null:x);paint(true);back?back():G.closeCard();});
   G.act("돌아가기",()=>back?back():G.closeCard(),true);}
-let bar=null,last="";
+L("빠른 기술","Quick Skills");L("끌어서 옮기기","Drag to move");
+let bar=null,grip=null,slotsBox=null,last="";
 function css(){if($("sk-css"))return;const s=document.createElement("style");s.id="sk-css";s.textContent=`
-#sk-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--hud-bar-h,64px) + 14px + env(safe-area-inset-bottom,0px));display:flex;gap:6px;z-index:30;pointer-events:none}
-#sk-bar button{pointer-events:auto;position:relative;width:44px;height:44px;border-radius:12px;border:1px solid #5a6270;background:rgba(20,26,36,.82);color:#fff;font-size:20px;padding:0;touch-action:manipulation}
+#sk-bar{position:fixed;right:calc(50% + 296px);bottom:calc(8px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:4px;padding:4px 6px;border-radius:14px;background:rgba(20,26,36,.84);border:1px solid #3a4b5c;box-shadow:0 6px 20px #0007;z-index:7;pointer-events:auto}
+@media (max-width:1220px){#sk-bar:not(.pn-moved){right:auto;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(var(--hud-bar-h,64px) + 12px + env(safe-area-inset-bottom,0px))}}
+#sk-bar .pn-grip{cursor:grab;padding:0 3px;font-size:13px;opacity:.55;user-select:none;-webkit-user-select:none;touch-action:none}
+#sk-bar .sk-slots{display:flex;align-items:center;gap:5px}
+#sk-bar button{pointer-events:auto;position:relative;width:42px;height:42px;border-radius:11px;border:1px solid #5a6270;background:rgba(23,34,44,.92);color:#fff;font-size:19px;padding:0;touch-action:manipulation;cursor:pointer}
+#sk-bar button:hover,#sk-bar button:focus-visible{border-color:#f0b33a}
 #sk-bar button.cd{opacity:.55}#sk-bar button .k{position:absolute;left:3px;top:1px;font-size:9px;color:#aab}#sk-bar button .c{position:absolute;inset:auto 0 2px 0;font-size:10px;color:#ffd166;text-align:center}
-#sk-bar .bf{align-self:center;font-size:11px;color:#ffd166;background:rgba(20,26,36,.7);border-radius:8px;padding:2px 6px;pointer-events:none;white-space:nowrap}
-body.ui-clean #sk-bar{display:none}
-@media (max-width:760px){#sk-bar{bottom:calc(var(--hud-bar-h,64px) + 70px + env(safe-area-inset-bottom,0px))}#sk-bar button{width:40px;height:40px;font-size:18px}}`;document.head.appendChild(s);}
+#sk-bar .bf{align-self:center;font-size:11px;color:#ffd166;background:rgba(20,26,36,.75);border-radius:8px;padding:2px 6px;pointer-events:none;white-space:nowrap}
+body.ui-clean #sk-bar,body.smash #sk-bar,body.ph-sheet #sk-bar,body.hx-imm #sk-bar,body.ui-typing #sk-bar,body.tour-photo #sk-bar,body.wl-fight #sk-bar,body.minigame-open #sk-bar,body:has(#card:not([hidden])) #sk-bar,body:has(.ui-ov:not([hidden])) #sk-bar,body:has(#gm-menu:not([hidden])) #sk-bar{display:none!important}
+@media (max-width:760px),(max-height:500px) and (pointer:coarse){#sk-bar:not(.pn-moved){right:auto;left:50%;transform:translateX(-50%);bottom:calc(var(--hud-bar-h,62px) + 8px + env(safe-area-inset-bottom,0px))}#sk-bar button{width:38px;height:38px;font-size:17px}}`;document.head.appendChild(s);}
+function ensurePanel(){if(!bar||bar.dataset.pn||!window.Panels||!grip)return;
+  try{window.Panels.make(bar,{id:"skbar",title:L("빠른 기술","Quick Skills"),icon:"⚡",handle:grip,min:true,close:true});}catch(_){}}
 function paint(force){if(!G||!R)return;const t=now();const slots=Z.bar.map(k=>resolve(k));
   const bfs=buffs.filter(b=>b.until>t);
   const sig=slots.map((o,i)=>o?o.key+(cdUntil[o.key]>t?Math.ceil((cdUntil[o.key]-t)/1000):0):"-").join("|")+"#"+bfs.map(b=>b.i+Math.ceil((b.until-t)/1000)).join(",");
-  if(!force&&sig===last)return;last=sig;
+  if(!force&&sig===last){ensurePanel();return;}last=sig;
   const any=slots.some(Boolean);if(!any&&!bfs.length){if(bar)bar.style.display="none";return;}
-  if(!bar){css();bar=document.createElement("div");bar.id="sk-bar";document.body.appendChild(bar);
+  if(!bar){css();bar=document.createElement("div");bar.id="sk-bar";
+    grip=document.createElement("span");grip.className="pn-grip";grip.textContent="⠿";grip.title=L("끌어서 옮기기","Drag to move");
+    slotsBox=document.createElement("div");slotsBox.className="sk-slots";
+    bar.append(grip,slotsBox);document.body.appendChild(bar);
     bar.addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;e.preventDefault();use(b.dataset.k);});}
-  bar.style.display="flex";
-  bar.innerHTML=slots.map((o,i)=>{if(!o)return "";const c=cdUntil[o.key]>t?Math.ceil((cdUntil[o.key]-t)/1000):0;return `<button type="button" data-k="${E(o.key)}" class="${c?"cd":""}" title="${E(o.n)}"><span class="k">${i+1}</span>${o.i}${c?`<span class="c">${c}</span>`:""}</button>`;}).join("")
+  ensurePanel();
+  if(!bar.classList.contains("pn-closed"))bar.style.display="flex";
+  slotsBox.innerHTML=slots.map((o,i)=>{if(!o)return "";const c=cdUntil[o.key]>t?Math.ceil((cdUntil[o.key]-t)/1000):0;return `<button type="button" data-k="${E(o.key)}" class="${c?"cd":""}" title="${E(o.n)}"><span class="k">${i+1}</span>${o.i}${c?`<span class="c">${c}</span>`:""}</button>`;}).join("")
     +(bfs.length?`<span class="bf">${bfs.map(b=>`${b.i}${Math.ceil((b.until-t)/1000)}`).join(" ")}</span>`:"");}
 addEventListener("keydown",e=>{if(e.defaultPrevented||e.repeat||e.ctrlKey||e.metaKey||e.altKey||!/^[1-5]$/.test(e.key))return;if(!G||!R||!R.started)return;
   const tg=e.target&&e.target.tagName;if(/INPUT|TEXTAREA|SELECT/.test(tg||""))return;const card=$("card");if(card&&!card.hidden)return;if(G.SM&&G.SM.on)return;
@@ -363,7 +374,10 @@ function tick(){if(document.hidden||!G||!R)return;try{applyMove();}catch(_){}
   if(!R.started)return;
   try{watchMeals();}catch(_){}
   if(beacon&&beacon.visible&&now()>beaconT)beacon.visible=false;
-  if(lastRole!==R.role){lastRole=R.role;bonC=null;jobList(R.role).forEach((s,i)=>{if(!s.p&&jLevel(R.role,i)===1&&!jl(R.role,i))autoBind(`j:${R.role}:${i}`);});}
+  if(lastRole!==R.role){lastRole=R.role;bonC=null;
+    for(let i=0;i<5;i++){const k=Z.bar[i];if(k&&k.startsWith("j:")&&!k.startsWith(`j:${R.role}:`))Z.bar[i]=null;}
+    jobList(R.role).forEach((s,i)=>{if(!s.p&&jLevel(R.role,i)===1&&!jl(R.role,i))autoBind(`j:${R.role}:${i}`);});
+    paint(true);}
   wrapGrant();paint(false);}
 function boot(){G=window.__g;A=T(()=>window.RPG._,null);R=window.__rpg;if(!G||!A||!R||!window.Tree||!window.Peak||!window.RPGSave||!G.P){setTimeout(boot,150);return;}
   window.Peak.addBon(k=>R.started?mine(k):0);

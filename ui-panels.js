@@ -176,7 +176,7 @@ setTimeout(()=>clearInterval(reg),60000);
 /* ───────── 모든 팝업·대화창 드래그 이동 + 확실한 닫기(✕ / 바깥 클릭 / Esc) ───────── */
 const OV_SEL=".ui-ov,.gm-ov,.cl-ov,#wl-dex,#net-lobby,#dr-ov,#br-ov,#fh-ov,#cmp-ov,#acOv,#mgOv,#pkOv,#snpcRx,#sg-ov";
 const WIN_SEL=".ui-ov>.ui-sheet,#gm-menu .book,#gm-pause .box,.cl-ov .cl-box,#card,#side,#wl-dex .wl-book,#net-lobby .pane,#dr-ov .box,#br-ov .box,#fh-ov .box,#cmp-ov .box,#acOv .acBox,#mgOv .box,#pkOv .box,#snpcRx .box,#sg-ov>div";
-const CLOSE_SEL=".ui-x,.gm-x,.cl-x,#hx-cardx,.pn-xb,.pn-winx,[data-close],[data-x],.x,[aria-label*='닫기']";
+const CLOSE_SEL=/*i18n-skip*/".ui-x,.gm-x,.cl-x,#hx-cardx,.pn-xb,.pn-winx,[data-close],[data-x],.x,[aria-label*='닫기'],[aria-label*='Close']";
 const HEAD_SEL=".ui-head,.gm-head,.cl-head,.hd,.head,.top,.who,.sh,h2,h3";
 function winCss(){if(document.getElementById("pn-wincss"))return;const s=document.createElement("style");s.id="pn-wincss";s.textContent=`
 .pn-win-head{cursor:grab;user-select:none;-webkit-user-select:none}
@@ -190,7 +190,7 @@ function closeWin(sh){if(!sh)return false;
   if(sh.id==="card"){try{window.__g&&__g.closeCard?__g.closeCard():(sh.hidden=true);}catch(_){sh.hidden=true;}return true;}
   if(sh.id==="side"){const t=document.getElementById("sideToggle");if(t&&!sh.hidden){t.click();if(!sh.hidden)sh.hidden=true;return true;}sh.hidden=true;return true;}
   const ov=sh.closest(OV_SEL);
-  const xSel=".ui-x,.gm-x,.cl-x,#hx-cardx,[data-close],[data-x],.x,[aria-label*='닫기']";
+  const xSel=/*i18n-skip*/".ui-x,.gm-x,.cl-x,#hx-cardx,[data-close],[data-x],.x,[aria-label*='닫기'],[aria-label*='Close']";
   const x=(sh.querySelector&&[...sh.querySelectorAll(xSel)].find(b=>b!==sh&&!b.classList.contains("pn-winx")))||(ov&&[...ov.querySelectorAll(xSel)].find(b=>b!==sh&&!b.classList.contains("pn-winx")));
   if(x){x.click();if(ov&&!ov.hidden&&getComputedStyle(ov).display!=="none")hideOv(ov);return true;}
   if(ov&&ov.id==="gm-pause"){try{window.GameMenu&&GameMenu.resume&&GameMenu.resume();}catch(_){ov.hidden=true;}return true;}

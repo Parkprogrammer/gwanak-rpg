@@ -127,7 +127,7 @@ body.phone #net-lobby .pane{width:100vw;max-width:100vw;border-radius:18px 18px 
 body.phone #net-lobby input,body.phone #net-lobby select{font-size:16px}
 body.phone .ui-ov>.ui-sheet{margin-bottom:var(--ui-kb,0px)}
 html body.phone .ui-x,html body.phone .gm-x,html body.phone .cl-x{min-width:48px!important;min-height:48px!important;font-size:18px}
-body.phone.ph-sheet #joy,body.phone.ph-sheet #hx-move,body.phone.ph-sheet #hx-move .hx-r,body.phone.ph-sheet #hx-main,body.phone.ph-sheet #hx-ctx,body.phone.ph-sheet #hx-sug,body.phone.ph-sheet #vh-btn,
+body.phone.ph-sheet #joy,body.phone.ph-sheet #hx-move,body.phone.ph-sheet #hx-move .hx-r,body.phone.ph-sheet #hx-main,body.phone.ph-sheet #hx-ctx,body.phone.ph-sheet #hx-sug,body.phone.ph-sheet #vh-btn,body.phone.ph-sheet #bk-btn,body.phone.ph-sheet #sk-bar,
 body.phone.ph-sheet #ph-chatbtn,body.phone.ph-sheet #ph-chatpv,body.phone.ph-sheet #net-box,body.phone.ph-sheet #qn-tracker,body.phone.ph-sheet #hx-now,body.phone.ph-sheet #exDet,body.phone.ph-sheet #coChip,
 body.phone.ph-sheet #qn-auto,body.phone.ph-sheet #tx-hud,body.phone.ph-sheet #bal-chip,body.phone.ph-sheet #tut-panel,body.phone.ph-sheet #mv-chip{visibility:hidden!important;pointer-events:none!important}
 body.phone.ph-sheet.ph-sheet-full #hx-bar,body.phone.ph-sheet.ph-sheet-full #wl-bar,body.phone.ph-sheet.ph-sheet-full #pn-mini,body.phone.ph-sheet.ph-sheet-full #hud{visibility:hidden!important}
@@ -210,7 +210,7 @@ function sheetState(){let open=false,full=false;
   return {open,full};}
 
 /* ───────── 가운데 기둥: 우선순위대로 아래부터 쌓기 ───────── */
-const STACK=["hx-ctx","core-pill","qn-auto","tx-hud","vh-hud","tour-seg","tour-tr","coChip","exDet","hx-now"];
+const STACK=["sk-bar","hx-ctx","core-pill","qn-auto","tx-hud","vh-hud","tour-seg","tour-tr","coChip","exDet","hx-now"];
 const PROPS=["left","right","top","bottom","transform","max-width","width"];
 const stackCache=new Map();
 function clearStack(){for(const id of STACK){const el=$(id);if(!el)continue;for(const p of PROPS)el.style.removeProperty(p);el.classList.remove("ph-over");}stackCache.clear();
@@ -235,7 +235,7 @@ function tick(){mode();if(!isOn()||document.hidden)return;const b=B(),W=innerWid
   b.style.setProperty("--ph-leftb",(cbr?Math.round(H-cbr.top+10):210)+"px");
   // 기둥의 가로 범위와 바닥
   let Lx=8,Rx=W-8,base;
-  const rightEls=["hx-main","vh-btn",...FAN,...(b.classList.contains("ph-ride-open")?RIDES:[])].map(rectOf).filter(Boolean);
+  const rightEls=["hx-main","vh-btn","bk-btn",...FAN,...(b.classList.contains("ph-ride-open")?RIDES:[])].map(rectOf).filter(Boolean);
   if(land){const leftEls=[joy,rectOf("ph-chatbtn")].filter(Boolean);Lx=Math.max(8,...leftEls.map(r=>r.right+10));Rx=Math.min(W-8,...rightEls.map(r=>r.left-10));
     if(battle){setS(wl,{left:Lx,right:W-Rx});}
     // 행동 줄은 단추 폭만큼만, 조이스틱과 부채꼴 사이 가운데(예전엔 그 사이를 꽉 채워 화면 아래를 넓게 가렸다)
@@ -250,7 +250,7 @@ function tick(){mode();if(!isOn()||document.hidden)return;const b=B(),W=innerWid
   let topLim=0;const tc=parseFloat(document.documentElement.style.getPropertyValue("--ui-top-c"))||0;topLim=tc+6;
   if(!land){const tr=rectOf("qn-tracker");if(tr)topLim=Math.max(topLim,tr.bottom+6);const tp=rectOf("tut-panel");if(tp)topLim=Math.max(topLim,tp.bottom+6);}
   const maxY=H-topLim;let y=base;const cx=Math.round((Lx+Rx)/2),mw=Math.max(120,Math.round(Rx-Lx));
-  for(const id of STACK){const el=$(id);if(!el)continue;
+  for(const id of STACK){const el=$(id);if(!el||el.classList.contains("pn-moved"))continue;
     const vis=!el.hidden&&el.getClientRects().length&&getComputedStyle(el).display!=="none";if(!vis){el.classList.remove("ph-over");continue;}
     setS(el,{left:cx,right:"auto",top:"auto",bottom:Math.round(y),transform:"translateX(-50%)","max-width":mw});
     const h=Math.round(el.getBoundingClientRect().height)||0;if(!h)continue;
@@ -307,7 +307,7 @@ if(window.visualViewport){visualViewport.addEventListener("resize",kb);visualVie
 document.addEventListener("focusin",e=>{if(!isOn())return;const t=e.target;if(!t||!/INPUT|TEXTAREA|SELECT/.test(t.tagName))return;kb();setTimeout(()=>{kb();try{t.scrollIntoView({block:"nearest"});}catch(_){}},350);});
 
 /* ───────── 길게 누르기: 버튼 이름 말풍선 ───────── */
-const LP_SEL="#hx-move .hx-r,#ph-ride,#hx-main,#hx-sug .hx-r,#vh-btn,#hx-bar>button,#ph-chatbtn,#pn-mini button,#wl-bar .wr-btns button,#hx-now .seg";
+const LP_SEL="#hx-move .hx-r,#ph-ride,#hx-main,#hx-sug .hx-r,#vh-btn,#bk-btn,#sk-bar button,#hx-bar>button,#ph-chatbtn,#pn-mini button,#wl-bar .wr-btns button,#hx-now .seg";
 let lp=null,tipEl=null,eatClick=false;
 function tipOf(b){let t=b.getAttribute("aria-label")||b.title||"";const s=b.querySelector(".tip");if(s&&s.textContent.trim())t=s.textContent.trim();return t||(b.textContent||"").trim();}
 function showTip(b){const t=tipOf(b);if(!t)return;if(!tipEl){tipEl=document.createElement("div");tipEl.id="ph-tip";tipEl.setAttribute("role","tooltip");document.body.appendChild(tipEl);}

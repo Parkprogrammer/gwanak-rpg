@@ -3,6 +3,16 @@
 매시간 도는 예약 작업이 회차마다 몇 줄 덧붙인다. 같은 일을 반복하지 않도록 먼저 읽을 것.
 측정 도구: `tests/bldgshots.js`(swiftshader 1100×700, 기본 `?gfx=low`, 장면별 renderer.info.render.calls, 삼각형, `Q=bld=0`, `HOUR=21`, `VIEWS=gate,lib,...`, `MOBILE=1`).
 
+## 2026-11-30 14:40 KST, 26회차
+- 한 일:
+  - **빠른 기술 줄(`#sk-bar`)과 떠 있는 HUD 버튼(`#bk-btn`, `#vh-btn`, `#pr-crown`) 겹침 해결 및 드래그 이동 지원**(`skills-ext.js`, `busker.js`, `ui-polish.js`, `ui-phone.js`, `ui-panels.js`):
+    1. `#sk-bar`가 `left: 50%; bottom: calc(var(--hud-bar-h) + 14px); z-index: 30`에 고정돼 있어 `<kbd>E</kbd>` 행동 안내(`#hint`), 자동 이동(`#qn-auto`), 택시/탈것 계기판, 대화 카드(`#card`) 위에 둥둥 떠서 겹치던 문제를 수정.
+    2. 넓은 화면에서는 아래 행동 줄(`#hx-bar`) 왼쪽 옆(`right: calc(50% + 296px)`), 중간 화면에서는 왼쪽 아래(`#net-box`가 저절로 위로 비켜 섬), 휴대폰(`ui-phone.js`)에서는 가운데 기둥(`STACK` 맨 첫 칸)에 넣어 조이스틱, 부채꼴, 행동 안내와 겹치지 않게 배치.
+    3. `#sk-bar`에 손잡이(`⠿`)를 달고 `Panels.make(bar, {id:"skbar", title:"빠른 기술", icon:"⚡", min:true, close:true})`로 등록해 마우스 드래그(휴대폰은 길게 누르기)로 자유롭게 이동, 최소화, 접기가 되도록 개선.
+    4. `#bk-btn`(🎸 버스킹), `#vh-btn`(🚗 내 탈것), `#pr-crown`(👑 총장), `#pr-panel`도 모두 `Panels.make`로 등록하고 `--ui-scale` 배율 적용 대상에 포함.
+    5. 대화 카드(`#card`), 메뉴 오버레이(`.ui-ov`, `#gm-menu`), 휴대폰 시트(`body.ph-sheet`), 몬스터 겨루기(`body.wl-fight`)가 열릴 때 `#sk-bar`를 자동 숨김 처리하고, 신분 전환 시 빠른 칸의 이전 신분 기술(`j:이전신분:*`)을 비우고 새 신분 0단계 고유 기술이 즉시 바인딩되게 수정.
+  - 검증: `tests/i18ncheck.js` 새 누락 0, `tests/skillsfuntest.js` PASS, `tests/jobactstest.js` PASS, `tools/loadsize.js` 예산 통과(한국어 3104K/3385K), `tests/sweep.js --static` 8/8 통과.
+
 ## 2026-11-30 14:15 KST, 25회차
 - 한 일:
   - **38개 전 신분 0단계 현장 즉발 고유기와 관악 연쇄 공명**(`skills-fun.js`, `idle-mods.js`에 연결):

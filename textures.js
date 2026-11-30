@@ -51,26 +51,33 @@ async function ground(G){
 {vec3 lin=sampledDiffuseColor.rgb;vec3 s=pow(max(lin,vec3(0.0)),vec3(1.0/2.2));
  float mx=max(s.r,max(s.g,s.b)),mn=min(s.r,min(s.g,s.b)),sat=mx-mn,lum=dot(s,vec3(0.299,0.587,0.114));
  vec3 A=texture2D(dAsph,vWXZ/9.0).rgb,P=texture2D(dPave,vWXZ/2.6).rgb,Gr=texture2D(dGrass,vWXZ/5.0).rgb,F=texture2D(dForest,vWXZ/7.0).rgb;
- float road=(1.0-smoothstep(0.05,0.11,distance(s,vec3(0.847,0.827,0.776))));
- road=max(road,1.0-smoothstep(0.04,0.09,distance(s,vec3(0.545,0.553,0.525)))); // 도로 테두리 회색도 아스팔트
+ vec3 GrF=texture2D(dGrass,vWXZ/1.85+vec2(0.19,0.43)).rgb;
+ float road=(1.0-smoothstep(0.05,0.15,distance(s,vec3(0.847,0.827,0.776))));
+ road=max(road,1.0-smoothstep(0.04,0.12,distance(s,vec3(0.545,0.553,0.525)))); // 도로 테두리 회색도 아스팔트
+ // 도로-잔디 경계의 보간 회베이지 띠가 밤에 밝게 뜨지 않게 아스팔트 쪽으로 부드럽게 흡수
+ float fringe=(1.0-smoothstep(0.05,0.12,sat))*smoothstep(0.45,0.62,lum)*(1.0-smoothstep(0.84,0.92,lum));
+ road=max(road,fringe*0.85);
  float walk=(1.0-smoothstep(0.03,0.07,distance(s,vec3(0.933,0.898,0.8))))*(1.0-road); // 도로색을 보도로 잘못 읽어 노란 얼룩이 생기던 것 막음
  float green=smoothstep(0.02,0.08,s.g-max(s.r,s.b)*0.92);
  float dark=1.0-smoothstep(0.38,0.55,lum);
  vec3 c=lin;
- vec3 gd=mix(Gr,F,dark);float gl=dot(gd,vec3(0.333))+1e-3;
- vec3 gm=mix(vec3(1.0),gd/gl,0.72);c=mix(c,c*gm*vec3(0.84,0.93,0.9),green*mix(0.95,0.75,dark)*dAmt);
- c=mix(c,A*1.05,smoothstep(0.0,0.6,road)*dAmt);
+ vec3 gd=mix(mix(Gr,GrF,0.34),F,dark);float gl=dot(gd,vec3(0.333))+1e-3;
+ vec3 gm=mix(vec3(1.0),gd/gl,0.86);c=mix(c,c*gm*vec3(0.85,0.94,0.89),green*mix(0.96,0.78,dark)*dAmt);
+ c=mix(c,A*1.05,smoothstep(0.0,0.55,road)*dAmt);
  float pl=dot(P,vec3(0.333))+1e-3;c=mix(c,mix(c,P*(dot(c,vec3(0.333))/pl),0.45)*(P/pl*0.5+0.5),walk*0.9*dAmt);
  float plain=(1.0-green)*(1.0-road)*(1.0-walk);
- c=mix(c,c*mix(vec3(1.0),Gr/(dot(Gr,vec3(0.333))+1e-3),0.35),plain*0.6*dAmt);
+ c=mix(c,c*mix(vec3(1.0),Gr/(dot(Gr,vec3(0.333))+1e-3),0.45)*0.86,plain*0.65*dAmt);
  // 반복 깨기(2026-11-29 렌더 사실감): 20~60m 얼룩으로 잔디 밝기 ±10%, 군데군데 마른 풀(누런 기), 두 배율 섞어 타일 이음 흐리게
- {float n1=gdN(vWXZ/23.0),n2=gdN(vWXZ/61.0+7.3);float gm2=green*dAmt;
-  vec3 Gr2=texture2D(dGrass,vWXZ/13.7+vec2(0.37,0.61)).rgb;c=mix(c,c*(Gr2/(dot(Gr2,vec3(0.333))+1e-3)*0.3+0.7),gm2*0.35*smoothstep(0.35,0.65,n1));
-  c*=mix(1.0,0.9+0.2*n2,gm2);c=mix(c,c*vec3(1.1,1.0,0.72),gm2*0.45*smoothstep(0.55,0.85,n1*0.6+n2*0.4));
+ {float n1=gdN(vWXZ/23.0),n2=gdN(vWXZ/61.0+7.3),n3=gdN(vWXZ/4.2+1.9);float gm2=green*dAmt;
+  vec3 Gr2=texture2D(dGrass,vWXZ/13.7+vec2(0.37,0.61)).rgb;c=mix(c,c*(Gr2/(dot(Gr2,vec3(0.333))+1e-3)*0.34+0.66),gm2*0.42*smoothstep(0.32,0.68,n1));
+  c*=mix(1.0,(0.88+0.24*n2)*(0.94+0.12*n3),gm2);c=mix(c,c*vec3(1.1,1.0,0.72),gm2*0.45*smoothstep(0.55,0.85,n1*0.6+n2*0.4));
   // 잔디 채도 낮추기(매시간 11회차): 형광 연두(화소 116,167,53, 채도 68%)가 장난감처럼 보여 휘도 쪽으로 22% 섞고 아주 조금 어둡고 따뜻하게. 실제 잔디는 회녹색
   float gLu=dot(c,vec3(0.2126,0.7152,0.0722));c=mix(c,mix(vec3(gLu),c,0.78)*vec3(0.97,0.94,0.9),gm2*(1.0-dark*0.6));
   // 계절 마른 풀(매시간 15회차): 가을, 겨울엔 잔디가 짚빛 황갈색으로. 숲 바닥(어두운 쪽)은 낙엽 갈색. 얼룩 n1 로 덜 마른 자리를 남김. tour.js 가 dDry 를 정함
-  float gLu2=dot(c,vec3(0.2126,0.7152,0.0722));vec3 straw=gLu2*mix(vec3(1.22,1.02,0.6),vec3(1.25,0.86,0.58),dark);c=mix(c,straw,dDry*gm2*(1.0-dark*0.45)*(0.6+0.4*smoothstep(0.25,0.75,n1)));}
+  float gLu2=dot(c,vec3(0.2126,0.7152,0.0722));vec3 straw=gLu2*mix(vec3(1.22,1.02,0.6),vec3(1.25,0.86,0.58),dark);c=mix(c,straw,dDry*gm2*(1.0-dark*0.45)*(0.6+0.4*smoothstep(0.25,0.75,n1)));
+  // 근경 잔디·보도 미세 입체감(추가 텍스처 0): 화면 공간 휘도 미분으로 햇빛 요철 표현
+  float mL=mix(dot(GrF,vec3(0.299,0.587,0.114)),dot(P,vec3(0.299,0.587,0.114)),walk);
+  c*=1.0+clamp((dFdx(mL)+dFdy(mL))*1.35,-0.11,0.11)*(green+walk*0.9)*dAmt;}
  diffuseColor.rgb=c*diffuse;}`);};
   mat.customProgramCacheKey=()=>"snu-ground-detail";mat.needsUpdate=true;API.stats.ground=true;
 }

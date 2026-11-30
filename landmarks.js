@@ -225,7 +225,9 @@ const WATER=new T.ShaderMaterial({uniforms:T.UniformsUtils.merge([T.UniformsLib.
     if(uRain>0.01){vec2 cp=p*0.9;vec2 c=floor(cp);vec2 f=fract(cp)-0.5;float h=h21(c);float ph=fract(t*0.9+h);float r=length(f);float ring=sin((r-ph*0.45)*42.)*smoothstep(0.45,0.0,r)*(1.-ph);g+=f/(r+0.001)*ring*uRain*0.9;}
     g*=1.-uFrozen;vec3 n=normalize(vec3(-g.x*0.16,1.,-g.y*0.16));vec3 v=normalize(cameraPosition-vW);
     float fr=0.12+0.78*pow(1.-max(dot(n,v),0.),3.);vec3 col=mix(uDeep*(0.35+0.65*uSunI),uSky,fr);
-    vec3 hv=normalize(v+uSun);col+=pow(max(dot(n,hv),0.),90.)*uSunI*0.9;
+    float cs=pow(0.5+0.5*sin(p.x*2.4+t*1.2+sin(p.y*2.1-t*1.1))*sin(p.y*2.6-t*1.0+sin(p.x*1.9+t*0.9)),3.0);
+    col+=vec3(0.08,0.16,0.15)*cs*(1.-fr)*(1.-uFrozen)*uSunI;
+    vec3 hv=normalize(v+uSun);float ndh=max(dot(n,hv),0.);col+=(pow(ndh,260.)*1.55+pow(ndh,42.)*0.24)*uSunI;
     float crack=smoothstep(0.992,1.,abs(sin(p.x*0.9+sin(p.y*0.7)*1.5)))*0.08+h21(floor(p*3.))*0.04;vec3 ice=mix(vec3(0.78,0.86,0.92),vec3(0.95,0.97,0.99),fr)*(0.45+0.55*uSunI)-crack;
     col=mix(col,ice,uFrozen);gl_FragColor=vec4(col,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}`});
 Object.assign(WATER.uniforms,WU);

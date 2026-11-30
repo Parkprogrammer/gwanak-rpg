@@ -250,8 +250,8 @@ drawRoads(t=>t==="steps","#e2a56a",0);
 /* 흐림(blur)은 큰 캔버스에서 비싸므로(4096px에 건물 수백 개) 1/2~1/4 크기 캔버스에 같은 반경으로 흐린 뒤 늘려 덮는다. 부드러운 그림자라 결과는 거의 같다. ?groundao=full 이면 예전 방식 */
 if(new URLSearchParams(location.search).get("groundao")==="full"){tc.save();tc.filter=`blur(${Math.max(2,4*sx)}px)`;tc.fillStyle="rgba(20,24,18,0.42)";for(const b of D.b){if(!b.p.some(inBounds))continue;tc.beginPath();b.p.forEach((p,i)=>i?tc.lineTo(TX(p[0]),TZ(p[1])):tc.moveTo(TX(p[0]),TZ(p[1])));tc.closePath();tc.fill();}tc.restore();}
 else{const bl=Math.max(2,4*sx),k=bl>=6?4:2,ao=document.createElement("canvas");ao.width=Math.ceil(TEX/k);ao.height=Math.ceil(tex.height/k);const ac=ao.getContext("2d"),kx=sx/k,kz=sz/k;
-  ac.filter=`blur(${bl/k}px)`;ac.fillStyle="rgba(20,24,18,0.42)";
-  for(const b of D.b){if(!b.p.some(inBounds))continue;ac.beginPath();b.p.forEach((p,i)=>i?ac.lineTo((p[0]-X0)*kx,(p[1]-Z0)*kz):ac.moveTo((p[0]-X0)*kx,(p[1]-Z0)*kz));ac.closePath();ac.fill();}
+  ac.filter=`blur(${bl/k}px)`;ac.fillStyle="rgba(20,24,18,0.42)";ac.beginPath();
+  for(const b of D.b){if(!b.p.some(inBounds))continue;b.p.forEach((p,i)=>i?ac.lineTo((p[0]-X0)*kx,(p[1]-Z0)*kz):ac.moveTo((p[0]-X0)*kx,(p[1]-Z0)*kz));ac.closePath();}ac.fill();
   tc.save();tc.imageSmoothingEnabled=true;tc.imageSmoothingQuality="high";tc.drawImage(ao,0,0,TEX,tex.height);tc.restore();ao.width=ao.height=0;}
 /* ───────── three.js 장면 ───────── */
 const canvas=$("c"),renderer=new THREE.WebGLRenderer({canvas,antialias:true});
@@ -362,7 +362,7 @@ function buildingAt(x,z,pad=0){const l=bgrid.get(gkey(x,z));if(!l)return null;fo
 
 let TREES=null;
 /* 나무: OSM 숲, 공원 면 + 관악산 사면, 건물과 길은 피함 */
-{const RM=1024,rmz=Math.round(RM*(Z1-Z0)/(X1-X0)),rc=document.createElement("canvas");rc.width=RM;rc.height=rmz;const g=rc.getContext("2d"),k=RM/(X1-X0);
+{const RM=1024,rmz=Math.round(RM*(Z1-Z0)/(X1-X0)),rc=document.createElement("canvas");rc.width=RM;rc.height=rmz;const g=rc.getContext("2d",{willReadFrequently:true}),k=RM/(X1-X0);
   g.lineCap="round";g.strokeStyle="#fff";for(const r of D.r){if(r.tu)continue;g.lineWidth=((RW[r.t]||3)+3)*k;g.beginPath();r.p.forEach((p,i)=>i?g.lineTo((p[0]-X0)*k,(p[1]-Z0)*k):g.moveTo((p[0]-X0)*k,(p[1]-Z0)*k));g.stroke();}
   const road=g.getImageData(0,0,RM,rmz).data;const onRoad=(x,z)=>road[(Math.floor((z-Z0)*k)*RM+Math.floor((x-X0)*k))*4]>0;
   const AR=D.a.filter(a=>a.p.some(inBounds)&&/wood|forest|scrub|park|garden|grass/.test(a.t)).map(a=>{let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const p of a.p){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1]);}return {a,bb:[x0,z0,x1,z1],dens:/wood|forest/.test(a.t)?0.9:a.t==="scrub"?0.5:0.07};});

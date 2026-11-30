@@ -36,7 +36,7 @@ function season(){const s=document.body&&document.body.dataset.season;if(s)retur
 const U={gpA:{value:new T.Vector4(0,0,0,0)},gpB:{value:new T.Vector4(0,0,1,1)},gpHM:{value:null}};
 const NOISE=`float gpH(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float gpN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gpH(i),gpH(i+vec2(1,0)),f.x),mix(gpH(i+vec2(0,1)),gpH(i+vec2(1,1)),f.x),f.y);}`;
-// 재질 종류: 1 땅(눈), 2 길(눈 조금 + 웅덩이), 3 건물(눈 지붕 + 벽 밑 그늘)
+// 재질 종류: 1 땅(눈), 2 길(눈 조금 + 웅덩이), 3 건물(눈 지붕 + 벽 밑 그늘), 4 수목/관목(잎 덩어리 질감 + 아래 그늘)
 function patch(m,kind){if(!m||m.userData.gpKind)return false;if(m.isShaderMaterial||m.isRawShaderMaterial||m.transparent||m.isMeshBasicMaterial||m.isMeshDepthMaterial||m.isPointsMaterial||m.isLineBasicMaterial||m.isSpriteMaterial)return false;
   if(!(m.isMeshLambertMaterial||m.isMeshStandardMaterial||m.isMeshPhongMaterial||m.isMeshToonMaterial))return false;
   m.userData.gpKind=kind;const prev=m.onBeforeCompile,base=T.Material.prototype.onBeforeCompile;
@@ -48,9 +48,10 @@ function patch(m,kind){if(!m||m.userData.gpKind)return false;if(m.isShaderMateri
     let fs=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform vec4 gpA;\nuniform vec4 gpB;\n"+(ao?"uniform sampler2D gpHM;\n":"")+"varying vec3 vGpW;\nvarying float vGpUp;\n"+NOISE);
     let body="float gpPud=0.0;\n";
     if(ao)body+="if(gpA.z>0.0){float gpG=texture2D(gpHM,(vGpW.xz-gpB.xy)*gpB.zw).r;float gpHt=vGpW.y-gpG;float gpAo=mix(0.62,1.0,smoothstep(-0.2,2.8,gpHt));gpAo=mix(1.0,gpAo,gpA.z*step(abs(vGpUp),0.6));diffuseColor.rgb*=gpAo;}\n";
-    if(kind===2)body+="if(gpA.y>0.01){float gpP=gpN(vGpW.xz*0.42)*0.6+gpN(vGpW.xz*1.3+7.3)*0.3+gpN(vGpW.xz*4.1)*0.1;gpPud=smoothstep(0.66-0.06*gpA.y,0.74-0.04*gpA.y,gpP)*gpA.y;diffuseColor.rgb*=1.0-0.3*gpPud;}\n";
+    if(kind===2)body+="if(gpA.y>0.01){float gpP=gpN(vGpW.xz*0.42)*0.6+gpN(vGpW.xz*1.3+7.3)*0.3+gpN(vGpW.xz*4.1)*0.1;gpPud=smoothstep(0.66-0.06*gpA.y,0.74-0.04*gpA.y,gpP)*gpA.y;vec2 gpRc=floor(vGpW.xz*1.1),gpRf=fract(vGpW.xz*1.1)-0.5;float gpPh=fract(gpA.w*0.85+gpH(gpRc));float gpRr=length(gpRf);float gpRip=sin((gpRr-gpPh*0.42)*38.0)*smoothstep(0.42,0.0,gpRr)*(1.0-gpPh);diffuseColor.rgb*=1.0-0.3*gpPud+0.06*gpRip*gpPud;}\n";
+    if(kind===4)body+="{float gpF1=gpN(vGpW.xz*2.1+vec2(vGpW.y*1.4,vGpW.y*0.8));float gpF2=gpN(vGpW.xz*5.8+vec2(-vGpW.y*3.2,vGpW.y*2.7));float gpLf=gpF1*0.6+gpF2*0.4;float gpUpAo=mix(0.66,1.08,smoothstep(-0.45,0.8,vGpUp));float gpRim=pow(clamp(1.0-abs(vGpUp),0.0,1.0),2.0)*smoothstep(-0.15,0.65,vGpUp);vec3 gpTint=mix(vec3(0.93,0.95,1.02),vec3(1.07,1.04,0.91),smoothstep(0.3,0.85,gpLf)*smoothstep(-0.1,0.7,vGpUp));diffuseColor.rgb*=gpTint*gpUpAo*(0.82+0.34*gpLf)+vec3(0.11,0.10,0.06)*gpRim*gpLf;}\n";
     body+="if(gpA.x>0.003){float gpU=smoothstep(0.5,0.92,vGpUp);float gpS=gpN(vGpW.xz*0.23)*0.55+gpN(vGpW.xz*1.3+3.1)*0.3+gpN(vGpW.xz*5.1)*0.15;"+
-      "float gpK=gpA.x*"+(kind===2?"0.62":"1.0")+";float gpC=smoothstep(1.05-gpK*1.25,1.2-gpK*1.25,gpU*0.62+gpS*0.5)*gpU;"+
+      "float gpK=gpA.x*"+(kind===2?"0.62":kind===4?"0.75":"1.0")+";float gpC=smoothstep(1.05-gpK*1.25,1.2-gpK*1.25,gpU*0.62+gpS*0.5)*gpU;"+
       (kind===2?"gpC*=0.45+0.55*smoothstep(0.2,0.85,gpN(vGpW.xz*0.3)*0.7+gpN(vGpW.xz*2.2)*0.3);":"")+
       "diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.86,0.89,0.94)*(0.94+0.06*gpS),gpC);gpPud*=1.0-gpC;}\n";
     fs=fs.replace("#include <color_fragment>","#include <color_fragment>\n{\n"+body+"}\n");
@@ -72,6 +73,12 @@ function collect(winter){const fx=FX();
   if(fx.pud||winter)G.scene.traverse(o=>{if(o.isMesh&&/^roads-(asphalt|sidewalk)$/.test(o.name)&&o.material&&!Array.isArray(o.material))enqueue(o.material,2);});
   // 건물: 벽 밑 그늘(보통, 높음, 높이 지도 준비 뒤) 또는 지붕 눈(겨울)
   if((fx.ao&&U.gpHM.value)||winter)for(const b of G.B||[]){const root=b.mesh;if(!root)continue;root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh)return;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms)enqueue(m,3);});}
+  // 수목/관목(벚나무, 가로수, 철쭉, 개나리 등 단색 수관): 잎 덩어리 질감과 아래쪽 그늘
+  if(fx.ao)G.scene.traverse(o=>{if(!o.isInstancedMesh||!o.instanceColor||o.userData.gwGrass||o.userData.gwImp)return;
+    const m=o.material;if(!m||Array.isArray(m)||m.map||!m.isMeshLambertMaterial||m.userData.gwTree||m.userData.gpKind)return;
+    const g=o.geometry;if(!g||!g.attributes||!g.attributes.position)return;
+    const c=g.attributes.position.count;if(c<20||c>600)return;
+    enqueue(m,4);});
   if(!winter)return;
   // 겨울: 땅, 산, 그 밖의 큰 고정 메시(반지름 8m 넘는 것: 광장, 계단, 데크, 운동장)
   const v=new T.Vector3();G.scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.geometry||!o.material||/^roads-/.test(o.name))return;

@@ -248,6 +248,9 @@ function patchWall(m,amt){if(m.userData.bldPatched)return;m.userData.bldPatched=
     sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform sampler2D bGrime;uniform float bGrimeAmt;uniform vec4 bWin;uniform vec2 bCell;uniform float bInt;uniform float bDay;uniform vec3 bFill;varying float vBLit;varying float vNear;varying vec2 vBUv;varying vec3 vBWp;varying vec3 vBWn;")
       .replace("#include <map_fragment>",`#include <map_fragment>
 {float gr=texture2D(bGrime,vec2(vBUv.x/23.0,vBUv.y/11.4)).r;diffuseColor.rgb*=mix(1.0,gr,bGrimeAmt);}
+#ifdef USE_MAP
+if(vNear>0.5){float bLum=dot(sampledDiffuseColor.rgb,vec3(0.299,0.587,0.114));diffuseColor.rgb*=1.0+clamp((dFdx(bLum)+dFdy(bLum))*1.6,-0.13,0.13);}
+#endif
 if(bInt>0.0&&vNear>0.5){vec2 cc=vec2(vBUv.x/bCell.x,vBUv.y/bCell.y);vec2 id=floor(cc);vec2 f=fract(cc);
   if(f.x>bWin.x&&f.x<bWin.z&&f.y>bWin.y&&f.y<bWin.w){
     vec3 q=vec3((f.x-bWin.x)/(bWin.z-bWin.x),1.0-(f.y-bWin.y)/(bWin.w-bWin.y),0.0);

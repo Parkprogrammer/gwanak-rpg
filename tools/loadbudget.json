@@ -1,0 +1,9 @@
+{
+ "note": "node tools/loadsize.js 예산. 지금 값보다 10% 위. 줄인 뒤에만 --update-budget 으로 낮춘다(늘리려고 올리지 않기)",
+ "koJsJsonGz": 3465901,
+ "enDictGz": 1274026,
+ "measured": {
+  "koJsJsonGz": 3150819,
+  "enDictGz": 1019221
+ }
+}

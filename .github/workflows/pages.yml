@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Leave the server code out of the site
-        run: rm -rf server .github project tests tools docs suggestions app HANDOFF.md
+        run: rm -rf server .github project tests tools docs suggestions app HANDOFF.md BUGS.md CLAUDE.md SAVE_FORMAT.md
       - name: Stamp file versions so browsers drop stale cached scripts after a deploy
         run: |
           V=${GITHUB_SHA::8}

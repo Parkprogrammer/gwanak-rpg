@@ -152,6 +152,12 @@ async function main() {
       movePeer(x+5,z);
       await a.waitForFunction(()=>peerWatch.root.parent===__g.scene && peerWatch.body.visible && !peerWatch.root.children.some(m=>m.userData.vid));
       assert.ok(await a.evaluate(()=>peerWatch.label.parent===peerWatch.root),'cached label rejoins with the walking peer');
+      sockets[0].send(JSON.stringify({t:'chat', scope:'all', m:'잠시 자리 비워요'}));
+      await a.waitForFunction(()=>peerWatch.root.children.some(o=>o.isSprite && o.position.y===4.4));
+      await a.evaluate(()=>{
+        peerWatch.bubble=peerWatch.root.children.find(o=>o.isSprite && o.position.y===4.4);
+        peerWatch.bubble.material.addEventListener('dispose',()=>{peerWatch.bubbleReleased=true;});
+      });
       // The last in-range stop still draws. The next step crosses the server boundary on one axis.
       movePeer(x+200,z);
       await a.waitForFunction(([x,z]) => __net.players().some(p => p.name==='거리테스트0' && Math.abs(p.x-x)<2 && Math.abs(p.z-z)<2),[x+200,z]);
@@ -159,6 +165,7 @@ async function main() {
       movePeer(x+600,z);
       await a.waitForFunction(()=>!peerWatch.root.parent);
       assert.ok(await a.evaluate(()=>__net.players().some(p=>p.online && p.name==='거리테스트0' && p.sameCh)), 'leaving view preserves presence');
+      await a.waitForFunction(()=>peerWatch.bubbleReleased && !peerWatch.bubble.parent);
       await a.waitForFunction(()=>!peerWatch.body.parent && !peerWatch.label.parent,null,{timeout:50000});
       movePeer(x+5,z);
       await a.waitForFunction(()=>peerWatch.root.parent===__g.scene && peerWatch.root.children.some(m=>m!==peerWatch.body && m.userData.role==='duck' && m.visible) && peerWatch.root.children.some(m=>m.isSprite && m!==peerWatch.label));
@@ -180,6 +187,23 @@ async function main() {
         return results;
       });
       assert.deepEqual(released,{duck:[true,true],cat:[true,true],squirrel:[true,true]});
+      // An actual disconnect turns this character into a scheduled offline ghost.
+      await a.waitForFunction(()=>window.Crowd?.ready && Crowd.ghostCaps().lod > 0);
+      sockets[1].close();
+      await a.waitForFunction(()=>__net.players().some(p=>p.name==='거리테스트1' && !p.online && p.what));
+      await a.evaluate(()=>{
+        const p = __net.players().find(p=>p.name==='거리테스트1'), cap=Crowd.ghostCaps();
+        const setGhosts=Crowd.setGhosts;
+        Crowd.setGhosts=list=>{
+          const ghost=list.find(a=>a.id===p.id);
+          if (ghost) window.trackedGhost=ghost;
+          setGhosts(list);
+        };
+        __g.P.x=p.x+(cap.fullR+cap.r)/2; __g.P.z=p.z;
+      });
+      await a.waitForFunction(()=>window.trackedGhost?.lod && !trackedGhost.root.visible);
+      await a.evaluate(()=>{__g.P.x=trackedGhost.tx; __g.P.z=trackedGhost.tz;});
+      await a.waitForFunction(()=>!trackedGhost.lod && trackedGhost.root.parent===__g.scene && trackedGhost.body.visible);
       assert.deepEqual(errors, [], 'no uncaught game errors on either page');
     }
   } finally {

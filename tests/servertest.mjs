@@ -154,5 +154,23 @@ r = await w.admin("secret-key", { op: "delSuggest", seq: 2 }); ok((await w.sugge
   ok(Object.keys(db).filter(k => !/^(c:|s:|ev:|meta:|goal|r:)/.test(k)).length <= keys0 && !Object.keys(db).some(k => /pal|roster/.test(k)), "pal writes nothing new to storage");
   const kept = {}; pa.keep = o => Object.assign(kept, o); w.keep(pa); ok(kept.g === 1, "gps flag kept for hibernation"); }
 
+// 금칙어, 우회 이름(섹x, 초성 등) 차단 및 기존 불량 이름 캐릭터 자동 정리
+{
+  const badNames = ["섹x", "섹X", "섹스", "색x", "쎅x", "섻스", "s.e.x", "sex왕", "ㅅㅂ", "ㅂㅅ", "ㅅㅅ", "시발놈", "운영자", "ㅋㅋㅋ", "섹_x"];
+  for (const bn of badNames) ok(!_test.validName(bn)[0], "bad name blocked: " + bn);
+  const goodNames = ["자하연오리", "관악산호랑이", "공대생123", "SnuStudent", "색연필", "색소폰"];
+  for (const gn of goodNames) ok(_test.validName(gn)[0] === gn, "good name allowed: " + gn);
+  ok(!/섹x/i.test(_test.clean("안녕 섹x야")), "clean scrubs 섹x in chat");
+
+  // 기존 DB에 저장되어 있던 '섹x' 등 불량 이름 캐릭터가 서버 로드(init) 또는 purgeBadNames 때 자동 삭제되는지 확인
+  db["c:c_bad1"] = { id: "c_bad1", name: "섹x", sid: "2026-19991", role: "student" };
+  db["s:c_bad1"] = { at: Date.now(), s: "{}" };
+  db["c:c_bad2"] = { id: "c_bad2", name: "ㅅㅂ맨", sid: "2026-19992", role: "student" };
+  const wClean = new World(store, { adminKey: "secret-key" });
+  await wClean.init();
+  ok(!wClean.chars.has("c_bad1") && !db["c:c_bad1"] && !db["s:c_bad1"] && !wClean.chars.has("c_bad2"), "existing bad-name characters auto-deleted on init");
+}
+
 console.log(`server: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
+

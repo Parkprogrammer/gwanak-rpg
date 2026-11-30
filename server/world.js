@@ -72,7 +72,18 @@ async function pbkdf2(key, salt, it) {
   return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode(salt), iterations: it }, k, 256));
 }
 
-const BAD = ["시발", "씨발", "씨바", "병신", "좆", "존나", "개새", "미친놈", "니미", "엠창", "느금", "fuck", "shit", "bitch", "썅", "지랄"];
+const BAD = [
+  "시발", "씨발", "씨바", "씨빨", "시빨", "시바", "쉬발", "슈발", "썅", "병신", "븅신", "빙신",
+  "좆", "존나", "졸라", "개새", "미친놈", "미친년", "니미", "엠창", "느금", "지랄", "꺼져", "닥쳐",
+  "보지", "자지", "꼬추", "고추", "유두", "강간", "성폭행", "야동", "포르노", "변태",
+  "섹스", "셕스", "색스", "쌕스", "쎅스", "쎅쓰", "섹쓰", "색쓰", "성교", "자위", "딸딸이", "창녀", "걸레",
+  "일베", "운지", "이기야", "노무현", "김일성", "김정은",
+  "fuck", "shit", "bitch", "cunt", "dick", "cock", "pussy", "penis", "vagina", "porn", "rape", "nigger", "faggot"
+];
+// 자음·특수문자·영문 마스킹 우회 차단 정규식 (예: 섹x, 섹X, 색x, 쎅x, 섹스, s.e.x, ㅅㅂ, ㅂㅅ, ㅈㄹ, ㅅㄲ, ㅈ같, ㅅㅅ 등)
+const BAD_RE = /(?:[섹셕색쌕쎅섻][스쓰ㅅxX*×○●□■♡♥?~_-]|[sS][._\-*]*[eE3][._\-*]*[xX]|[fF][._\-*]*[uU*][._\-*]*[cC][._\-*]*[kK]|ㅅ[._\-*]*ㅂ|ㅂ[._\-*]*ㅅ|ㅈ[._\-*]*ㄹ|ㅅ[._\-*]*ㄲ|ㅈ[._\-*]*같|보[._\-*]*지|자[._\-*]*지|강[._\-*]*간|성[._\-*]*교)/i;
+// 이름(아이디) 전용 추가 차단: 앞뒤가 영문이 아닌 단독 'sex', 단독 '섹'/'쎅'/'섻', 반복 자음 욕설 등
+const BAD_NAME_RE = /(?:^|[^a-z])sex(?:$|[^a-z])|[쎅섻]|^섹$|[섹셕색쌕쎅][스쓰ㅅxX0-9*×○●□■♡♥?~_.-]|ㅅㅅ|야스|조건만남|오피|키스방|토토|바카라/i;
 const RESERVED = ["관리자", "운영자", "admin", "gm", "운영", "system", "시스템", "총장"];
 /* 건의함: 로그인 없이 남기는 짧은 건의. 공개 저장소(suggestions/)로 옮겨지므로 연락처, 학번, 링크처럼 보이는 것은 받는 자리에서 가린다 */
 const SUG_KINDS = ["joke", "meme", "place", "bug", "etc"];
@@ -100,18 +111,31 @@ const pad = n => String(n).padStart(2, "0");
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const clampStr = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, "").trim().slice(0, n);
 const num = (v, lo, hi, d = 0) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
-const clean = s => { let o = s; for (const w of BAD) o = o.split(w).join("♡".repeat(Math.min(3, w.length))); return o; };
+const clean = s => {
+  let o = String(s == null ? "" : s);
+  for (const w of BAD) o = o.split(w).join("♡".repeat(Math.min(3, w.length)));
+  o = o.replace(new RegExp(BAD_RE.source, "gi"), "♡♡");
+  return o;
+};
 
 function hex(buf) { return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join(""); }
 function randHex(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); return hex(a); }
 async function sha(s) { return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))); }
 
+function isBadName(raw) {
+  const low = String(raw || "").toLowerCase().replace(/\s/g, "");
+  const stripped = low.replace(/[._-]/g, "");
+  if (BAD.some(w => low.includes(w) || stripped.includes(w))) return true;
+  if (RESERVED.some(w => low.includes(w) || stripped.includes(w))) return true;
+  if (BAD_RE.test(low) || BAD_RE.test(stripped) || BAD_NAME_RE.test(low) || BAD_NAME_RE.test(stripped)) return true;
+  return false;
+}
+
 function validName(n) {
   n = clampStr(n, 12).replace(/\s+/g, " ");
   if (n.length < 2) return [null, "이름은 2~12자로 지어 주세요."];
-  if (!/^[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9_ .-]+$/.test(n)) return [null, "이름에는 한글, 영문, 숫자, _ . - 만 쓸 수 있어요."];
-  const low = n.toLowerCase().replace(/\s/g, "");
-  if (BAD.some(w => low.includes(w)) || RESERVED.some(w => low.includes(w))) return [null, "그 이름은 쓸 수 없어요."];
+  if (!/^[가-힣A-Za-z0-9_ .-]+$/.test(n)) return [null, "이름에는 완성된 한글, 영문, 숫자, _ . - 만 쓸 수 있어요."];
+  if (isBadName(n)) return [null, "그 이름은 쓸 수 없어요."];
   return [n, null];
 }
 
@@ -215,10 +239,22 @@ export class World {
     })().catch(e => { this.evReady = null; throw e; });
     return this.evReady;
   }
+  async purgeBadNames() {
+    const removed = [];
+    for (const c of [...this.chars.values()]) {
+      if (!validName(c.name)[0]) {
+        removed.push({ id: c.id, name: c.name, sid: c.sid });
+        await this.removeChar(c, "사용할 수 없는 이름(금칙어, 초성)이라 캐릭터가 삭제됐어요.");
+      }
+    }
+    if (removed.length) this.log(`purgeBadNames: removed ${removed.length} characters (${removed.map(x => x.name).join(", ")})`);
+    return removed;
+  }
   init() {
     if (!this.ready) this.ready = (async () => {
       await this.initEv();
       for (const [, c] of await this.store.list("c:")) { if (c && c.id && c.name) { this.chars.set(c.id, c); this.nameAdd(c); if (c.sid) this.bySid.set(c.sid, c.id); } }
+      await this.purgeBadNames();
       for (const c of this.chars.values()) {
         let ch = false;
         if (!c.sid) { c.sid = this.newSid(c.role, c.created); this.bySid.set(c.sid, c.id); ch = true; }   // 학번이 없던 옛 캐릭터
@@ -254,6 +290,7 @@ export class World {
     if (now() - this.pruneAt < 864e5) return 0;
     this.pruneAt = now(); await this.store.put("meta:pruneAt", this.pruneAt);
     await this.init();
+    await this.purgeBadNames();
     const target = Math.floor(MAX_CHARS * 0.9); if (this.chars.size <= MAX_CHARS) return 0;
     const old = [...this.chars.values()].filter(c => !c.banned && !this.byId.has(c.id) && now() - (c.lastSeen || c.created || 0) > PRUNE_AFTER)
       .sort((a, b) => ((a.saveAt || a.lv > 1 ? 1 : 0) - (b.saveAt || b.lv > 1 ? 1 : 0)) || (a.lastSeen || 0) - (b.lastSeen || 0));
@@ -1007,7 +1044,8 @@ export class World {
           await this.renameChar(c, name); c.renamedAt = 0; await this.persist(c); return ok({ char: info(c) }); }
         case "freeSid": { const c = need(); this.bySid.delete(c.sid); c.sid = this.newSid(c.role); c.sidOwn = false; this.bySid.set(c.sid, c.id); await this.persist(c); return ok({ char: info(c) }); }
         case "delete": { const c = need(); await this.removeChar(c, "운영자가 캐릭터를 지웠어요."); return ok(); }
-        default: return { status: 400, body: { ok: false, msg: "op: marks|delMark|stats|notice|reports|clearReports|suggests|delSuggest|find|mute|ban|kick|rename|freeSid|delete" } };
+        case "purgeBadNames": { const removed = await this.purgeBadNames(); return ok({ removed, count: removed.length }); }
+        default: return { status: 400, body: { ok: false, msg: "op: marks|delMark|stats|notice|reports|clearReports|suggests|delSuggest|find|mute|ban|kick|rename|freeSid|delete|purgeBadNames" } };
       }
     } catch (e) { if (e && e.status) return e; throw e; }
   }

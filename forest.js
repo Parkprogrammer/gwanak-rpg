@@ -15,7 +15,7 @@
 const T=window.THREE;const QS=new URLSearchParams(location.search);
 const API=window.Forest={off:!T||QS.get("forest")==="0",stats:()=>({off:true})};
 if(API.off)return;
-const MOBILE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||Math.min(screen.width,screen.height)<760;
+const MOBILE=window.__isMobile??(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||Math.min(screen.width,screen.height)<760);
 const GFXOFF=/^(0|off)$/.test(QS.get("gfx")||"");
 // 품질별: 근경 고리 반경, 격자 간격, 지붕 들어 올림 높이, 세포 잡음 쓰기
 // band: 근경 고리에서 진짜 나무를 채우는 길가 띠 폭(m, 0 = 고리 안 씀). 낮음은 셰이더와 작은 고리를 쓴다.
@@ -155,8 +155,7 @@ API.makeParkCrown=()=>woodlandGeometry(1,1,1,.22,.480,true);
 
 // Both woodland and gate trees use the same broadleaf map and GPU texture.
 let broadAtlas;
-const smallAtlas = QS.get("gfx")==="low" || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
-  || (Math.min(screen.width,screen.height)<760 && window.matchMedia("(pointer: coarse)").matches);
+const smallAtlas = MOBILE || QS.get("gfx")==="low";
 function loadAtlas(species) {
   const url="tex/woodland-"+species+"-atlas"+(smallAtlas?"-small":"")+".webp";
   return new Promise(resolve=>new T.TextureLoader().load(url,map=>{

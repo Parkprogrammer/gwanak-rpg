@@ -421,7 +421,7 @@ async function main() {
         const sample = await p.evaluate(async () => {
           const perf = __walkPerf, passes = {};
           let first;
-          // The low and mid tiers update shadows every second frame. Record both kinds
+          // Low and mid tiers skip shadow updates on some frames. Record both kinds
           // at the same pose; tiers rendering only one kind still finish after eight frames.
           for (let i = 0; i < 8; i++) {
             perf.census = {};

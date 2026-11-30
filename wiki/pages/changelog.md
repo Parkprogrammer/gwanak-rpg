@@ -20,13 +20,16 @@
   - 서버 공동 보스와 번개 모임 장소인 `"공대 폭포"`(띄어쓰기 포함)와 `"관악산"`, `"자운암"`, `"약수정"`, `"학군단"`, `"규장각"`이 `net.js` `place()`에서 `null`로 빠지거나 준비 전 `null`이 영구 캐시되어 보스가 화면에 안 나타나던 문제를 공백 정규화 및 랜드마크, 안전 좌표 폴백으로 해결했습니다.
   - `server/world.js`의 `clampStr`가 이모지(서로게이트 쌍)를 잘라 깨진 글자(`\uD800~\uDBFF`)가 남지 않게 보강하고 이모트 길이 한도를 8로 늘렸습니다.
 
-### 휴대폰 플레이 중 강제 새로고침(메모리 초과 및 WebGL 컨텍스트 유실) 방지, 빌드 분산 및 비상 자동 저장
-- **휴대폰 WebGL, 2D 캔버스 메모리 절감 및 가로 모드 감지 수정**(`perf.js`, `zone-eng.js`, `zone-south.js`, `zone-arts.js`, `zone-humsoc.js`, `zone-natsci.js`, `b138.js`, `forest.js`, `mountain-terrain.js`):
-  - 휴대폰을 가로로 들었을 때(`innerWidth > 760`) 데스크톱으로 오인해 `2048×2048` 고해상도 텍스처를 한꺼번에 만들던 문제를 `Math.min(innerWidth, innerHeight) < 760` 및 터치 기기 감지로 바로잡았습니다.
+### 휴대폰 플레이 중 강제 새로고침(메모리 초과 및 WebGL 컨텍스트 유실) 방지, 가로 모드 감지 통일, 프레임 끊김 제거 및 비상 자동 저장
+- **휴대폰 WebGL, 2D 캔버스 메모리 절감 및 가로 모드(`iPhone`, `Android`) 감지 전면 통일**(`perf.js`, `index.html`, `render.js`, `gfx-plus.js`, `crowd.js`, `buildings.js`, `bld-plus.js`, `zone-*.js`, 외 전용 건물 및 조경 모듈 30여 개):
+  - 휴대폰을 가로로 들었을 때(`innerWidth > 760`) 또는 아이폰 가로 모드(`/Mobi|Android/i` 정규식 누락)에서 데스크톱으로 오인해 `4096×4700` 바닥 캔버스, 나무 8,000그루, `2048×2048` 건물 아틀라스를 한꺼번에 만들던 문제를 `window.__isMobile`(`Math.min(innerWidth, innerHeight) < 760` 및 `iPhone|iPad|iPod|Android|Mobi` 감지)로 전 모듈에서 통일해 바로잡았습니다.
+  - 휴대폰에서는 `index.html` 바닥 캔버스를 처음부터 `1024px`로 그려 초기 캔버스 렌더링 시간과 메모리를 75% 줄이고, 지형 커버(`loadLandCover`), 숲 그림자(`sm`), 연병장(`soil`), 도로 마스크(`rc`) 임시 2D 캔버스를 픽셀 추출 직후 즉시 해제(`width = height = 0`)합니다.
   - 휴대폰에서 `THREE.CanvasTexture`로 들어오는 대형 캔버스를 자동으로 모바일 상한(`512px`, 바닥 지도는 `1024px`)으로 줄여 GPU에 올리고, 업로드가 끝난 정적 캔버스의 2D 백킹 메모리를 비워 브라우저 메모리 사용량을 절반 이하로 낮췄습니다.
-  - 관악산 지형 커버(`gwanak-landcover.png`)와 숲 나무 사진 합성 캔버스도 휴대폰에서는 절반 해상도로 줄이고 임시 캔버스를 즉시 해제합니다.
-- **3D 건물 빌드(`BuildQueue`)와 지연 모듈(`idle-mods.js`) 순차 분산**:
-  - `Roads.whenReady` 신호에 동시에 몰려 실행되던 전용 건물 모듈 16개(`admin-hall.js`, `b138.js`, `b200.js`, `b300.js`, `b500.js`, `dure.js`, `ibk-center.js`, `law-library.js`, `moa.js`, `munhwa.js`, `museum.js`, `pungsan.js`, `sangsan.js`, `sk-hall.js`, `student-hall.js`, `woosuk.js`, `campus-passages.js`)를 모두 `BuildQueue`에 넣고, 휴대폰에서는 한 번에 1개씩 160ms 간격으로 천천히 지어 순간 메모리와 CPU 급등을 없앴습니다.
+- **휴대폰 GPU 부담 경감, 탭 이동 광선 검사 최적화, 3D 월드 빌드(`BuildQueue`) 분산**(`index.html`, `render.js`, `gfx-plus.js`, `landmarks2.js`, `real-details.js`, `zone-match.js`, `sports.js`, `garden.js`, `trails.js`, `pavilion.js`, `gate-plaza.js`, `gate-fence.js`, `flowerbeds.js`, `placement-fix.js`):
+  - 휴대폰 고해상도 화면에서 GPU 타일 메모리와 발열을 두 배로 늘리던 하드웨어 MSAA를 끄고(`antialias: !MOBILE`, `powerPreference: "high-performance"`), 모바일 기본 그림자 맵을 `512px`(`shadowEvery: 3`, `PCFShadowMap`)로 시작해 첫 부팅 직후 프레임이 끊기지 않게 했습니다.
+  - 화면을 탭해 이동할 때 매번 캠퍼스 건물 250여 동 전체의 3D 메시와 광선 교차(`ray.intersectObjects`)를 계산하던 것을 광선 주변 건물만 골라 검사하도록 최적화해 탭 반응 지연을 없앴습니다.
+  - 매 프레임(60fps) 캠퍼스 건물 230여 동의 이름표 거리를 재던 루프를 휴대폰에서는 0.15초(`hudT`) 주기로 줄이고 표시 거리를 다듬었습니다.
+  - `Roads.whenReady`나 타이머로 한 프레임에 몰려 실행되던 전용 건물 모듈 16개와 대형 조경/소품 모듈(`landmarks2.js`, `real-details.js`, `zone-match.js`, `sports.js`, `garden.js`, `trails.js`, `pavilion.js`, `gate-plaza.js`, `gate-fence.js`, `flowerbeds.js`)을 모두 `BuildQueue`에 넣어 휴대폰에서 한 번에 1개씩 160ms 간격으로 부드럽게 지으며, `gfx-plus.js`, `render.js`, `flowerbeds.js`, `placement-fix.js`의 주기적 전체 씬 순회(`scene.traverse`) 횟수도 대폭 줄였습니다.
   - `idle-mods.js`도 휴대폰에서 17개 스크립트를 한꺼번에 붙이지 않고 `BuildQueue` 바쁜 구간이 지난 뒤 140ms 간격으로 하나씩 차례대로 읽습니다.
 - **WebGL 컨텍스트 유실 방어 및 비상 자동 저장**(`perf.js`):
   - `<canvas id="c">`의 `webglcontextlost` 이벤트에서 `preventDefault()`를 호출해 모바일 OS가 GPU를 잠깐 회수할 때 탭 전체가 새로고침되지 않도록 막고, 컨텍스트 유실, 화면 전환(`visibilitychange`, `pagehide`), 그리고 휴대폰 플레이 중 10초마다 자동 저장(`RPGSave.save()`)을 수행해 진행 상황이 절대 리셋되지 않게 보호합니다.

@@ -21,7 +21,8 @@ function boot(){const G=window.__g,A=window.ASSETS;if(!G||!G.scene||!G.D||!G.cam
   if(!(A&&A.ready)&&performance.now()-t0<15000)return setTimeout(boot,300);
   if(window.Roads&&!Roads.ready&&!Roads.off&&performance.now()-t0<25000)return setTimeout(boot,300);// 도로가 먼저 서야 차도 피하기, 인도 높이가 맞는다
   if(!window.Landmarks||(!Landmarks.ready&&!Landmarks.off&&performance.now()-t0<20000))return setTimeout(boot,300);// 랜드마크가 먼저 자리 잡게
-  try{build(G,A);}catch(e){console.warn("LANDMARKS2",e);}}
+  const run=()=>{try{build(G,A);}catch(e){console.warn("LANDMARKS2",e);API.ready=true;}};
+  if(window.BuildQueue)BuildQueue.add("LANDMARKS2",run,{x:-100,z:-200});else run();}
 setTimeout(boot,600);
 
 function build(G,A){

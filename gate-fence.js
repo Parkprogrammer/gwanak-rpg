@@ -19,7 +19,7 @@
 const QS=new URLSearchParams(location.search);
 const API=window.GateFence={ready:false,off:QS.get("fence")==="0",stats:{},line:[],holes:[]};
 if(API.off)return;
-const MOBILE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||Math.min(screen.width,screen.height)<760;
+const MOBILE=window.__isMobile??(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||Math.min(screen.width,screen.height)<760);
 const LOW=QS.get("gfx")==="low"||MOBILE;
 const Z_START=-499,Z_END=-236;// 둘레길 횡단보도 남쪽 ~ 관악산나들길 연결 길 북쪽
 const HOLE_Z=[-404,-296];// 쥐구멍 두 곳(진입로 가운데 선 기준 z)
@@ -43,7 +43,8 @@ function boot(){const G=window.__g,T=window.THREE,el=performance.now()-t0;
   if(!G||!G.scene||!G.camera||!G.D||!T)return setTimeout(boot,400);
   if(!(window.Roads&&(Roads.ready||Roads.off))&&el<40000)return setTimeout(boot,400);
   if(!(window.ASSETS&&ASSETS.ready)&&el<45000)return setTimeout(boot,400);
-  try{build(G,T);}catch(e){console.warn("[GATE-FENCE]",e);API.error=String(e&&e.stack||e);}}
+  const run=()=>{try{build(G,T);}catch(e){console.warn("[GATE-FENCE]",e);API.error=String(e&&e.stack||e);API.ready=true;}};
+  if(window.BuildQueue)BuildQueue.add("GATE-FENCE",run,{x:-245,z:-360});else run();}
 setTimeout(boot,700);
 
 function build(G,T){const tb=performance.now();

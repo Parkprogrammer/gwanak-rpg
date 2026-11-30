@@ -33,7 +33,8 @@ function boot(){const G=window.__g,T=window.THREE,K=window.NatureKit,el=performa
   if(!(window.Roads&&(Roads.ready||Roads.off))&&el<40000)return setTimeout(boot,400);
   if(!(window.ASSETS&&ASSETS.ready)&&el<45000)return setTimeout(boot,400);
   if(window.Garden&&!Garden.off&&!Garden.ready&&!Garden.error&&el<60000)return setTimeout(boot,400);
-  try{build(G,T,K);}catch(e){console.warn("[TRAILS]",e);API.error=String(e&&e.stack||e);}}
+  const run=()=>{try{build(G,T,K);}catch(e){console.warn("[TRAILS]",e);API.error=String(e&&e.stack||e);API.ready=true;}};
+  if(window.BuildQueue)BuildQueue.add("TRAILS",run,{x:-250,z:800});else run();}
 setTimeout(boot,1100);
 
 function build(G,T,K){const tb=performance.now();

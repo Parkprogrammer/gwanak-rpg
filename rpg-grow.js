@@ -219,6 +219,7 @@ function examScore(){const w=Z.wk||wkSnap();const study=Math.max(0,(R.cnt.study|
   const salt=T(()=>Balance.state().salt,"")||"";const luck=(hash(salt+"|exam|"+wk()+"|"+R.role)%11)-5;
   const parts=[["기본",40],["이번 주 공부 "+Math.floor(study)+"분",Math.min(25,Math.round(study/6))],["출석 "+att+"번",Math.min(15,att*3)-Math.min(10,miss*3)],
     ["📖 공부 솜씨 Lv "+lv("study"),Math.round(2.5*lv("study"))],["지능 "+stat("INT"),Math.round(stat("INT")*0.8)],["컨디션 "+COND[Z.cond][1],[-12,-5,0,5][Z.cond]],["시험 운",luck]];
+  {const lp=T(()=>window.LectureFun.examPart(wk()),null);if(lp)parts.push(lp);} /* 수업 카드에서 배운 것 문제(lecture-fun.js) */
   const score=cl(parts.reduce((a,p)=>a+p[1],0),0,100);return {parts,score};}
 const GRADES=[[90,"A+",0.12],[85,"A",0.09],[80,"A−",0.06],[75,"B+",0.03],[70,"B",0.01],[65,"B−",0],[60,"C+",-0.02],[50,"C",-0.04],[40,"D",-0.07],[0,"F",-0.1]];
 function exam(b){if(!isStu())return null;const [nm,wt]=examKind();const {parts,score}=examScore();const g=GRADES.find(x=>score>=x[0]);
@@ -285,7 +286,7 @@ function boot(){X=window.RPGX;if(!X||!X._life||!X._deep||!window.RPG||!window.RP
     if(!Z.appt&&L.hearts(t)>=2)G.act("🤝 약속 잡기",()=>apptCard(t));});
   chain("bcard",b=>{if(!R.started)return;const P=G.P,h=H();const a=Z.appt;
     if(a&&a.day===day()&&h>=a.h0&&h<a.h1&&apptPlace(a)===b)G.act(`🤝 ${a.name} 만나기 (${AK[a.kind].n})`,()=>fulfil(),true);
-    if(examOpen()&&(G.LECTS||[]).includes(b)){const [nm,wt]=examKind();G.act(`📝 이번 주 시험: ${nm}${wt>1?" (학점 두 배)":""}`,()=>exam(b),true);}
+    if(examOpen()&&(G.LECTS||[]).includes(b)){const [nm,wt]=examKind();G.act(`📝 이번 주 시험: ${nm}${wt>1?" (학점 두 배)":""}`,()=>{if(T(()=>window.LectureFun.preExam(nm,wt,b,()=>exam(b)),false))return;exam(b);},true);}
     if((G.DORMS||[]).includes(b)&&h>=12&&h<18&&Z.napDay!==day()&&R.role!=="cat"&&R.role!=="duck")G.act("😴 낮잠 (1시간)",()=>{Z.napDay=day();G.skipMinutes(60);A.st(25);setCond(Math.min(2,Math.max(Z.cond,0)+1),"한숨 자고 나니 개운하다, 체력 +25");G.renderBuildingCard(b);});});
   chain("frame",()=>{const now=performance.now();if(now-(tick.t||0)<500)return;tick.t=now;try{tick();}catch(e){console.warn("grow tick",e);}});
   hookEvents();

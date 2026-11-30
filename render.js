@@ -584,6 +584,7 @@ function impInit(){if(IMP.on||IMP.tried>60)return;IMP.tried++;const t=findTrees(
   let N=0;for(const o of t)N+=o.count;const far=new T.InstancedMesh(crossGeo(),fm,N);far.geometry.setAttribute("gwC",new T.InstancedBufferAttribute(new Float32Array(N*4).fill(1),4));
   far.frustumCulled=false;far.castShadow=false;far.receiveShadow=false;far.userData.gwImp=1;G.scene.add(far);IMP.far=far;
   let off=0;t.forEach((o,i)=>{const near=new T.InstancedMesh(o.geometry,o.material,Math.min(o.count,window.Forest&&Forest.nearCap?Forest.nearCap(MOBILE):(MOBILE?900:2600)));near.count=0;near.instanceColor=new T.InstancedBufferAttribute(new Float32Array(near.instanceMatrix.count*3),3);
+    near.instanceMatrix.setUsage(T.DynamicDrawUsage);near.instanceColor.setUsage(T.DynamicDrawUsage);
     near.castShadow=true;near.receiveShadow=P.treeRecv;near.customDepthMaterial=treeDepth(o.material);near.frustumCulled=false;near.userData.gwImp=1;
     o.visible=false;G.scene.add(near);const c=at.cells[i];IMP.list.push({o,far,near,off,cell:c,size:new T.Matrix4().makeScale(c.w,c.h,c.w),mv:-1,cv:-1});off+=o.count;});
   IMP.on=true;IMP.R=0;}

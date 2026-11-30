@@ -193,8 +193,21 @@ function seaTint(c,pine,i,r,s){if(pine){if(s==="winter")c.lerp(_c2.set("#f2f6fa"
   if(s==="spring"&&r<0.025)c.lerp(_c2.set(PAL.spring[Math.abs(i)%4]),0.85);else if(s==="spring")c.lerp(_c2.set("#9fd36a"),0.3);
   else if(s==="autumn"&&r<0.82)c.lerp(_c2.set(PAL.autumn[Math.abs(i)%5]),0.78);else if(s==="winter")c.lerp(_c2.set(r<0.6?"#eef3f7":"#8a7a68"),r<0.6?0.7:0.55);}
 let DIRTY=true,LASTSEA="",LASTTIER="";
+let lastRoadMask,lastBuildingMask,pendingTreeClear=false;
 API.dirty=()=>{const s=season(),t=tierNow();if(s!==LASTSEA||t!==LASTTIER)DIRTY=true;return DIRTY;};
-API.fillNear=function(geo,dm,dc,n,cap,cx,cz,idx){if(!M.ok||!TIER[tierNow()].band){ST.ring[idx?1:0]=0;LASTSEA=season();LASTTIER=tierNow();if(idx>0)DIRTY=false;return n;}const G=window.__g,RD=window.Roads;if(!G)return n;const t0=performance.now();
+// Keep near copies out of unfinished plazas while their buildings are streaming.
+function filterNearTrees(matrix,color,count){
+  if(!pendingTreeClear)return count;
+  let next=0;
+  for(let i=0;i<count;i++){
+    const j=i*16,x=matrix[j+12],z=matrix[j+14];
+    if(lastRoadMask(x,z,0)||lastBuildingMask(x,z,0))continue;
+    if(next!==i){matrix.copyWithin(next*16,j,j+16);color.copyWithin(next*3,i*3,i*3+3);}
+    next++;
+  }
+  return next;
+}
+API.fillNear=function(geo,dm,dc,n,cap,cx,cz,idx){n=filterNearTrees(dm,dc,n);if(!M.ok||!TIER[tierNow()].band){ST.ring[idx?1:0]=0;LASTSEA=season();LASTTIER=tierNow();if(idx>0)DIRTY=false;return n;}const G=window.__g,RD=window.Roads;if(!G)return n;const t0=performance.now();
   const t=tierNow(),P=TIER[t],sea=season(),pine=geo===G.campusTrees.pine.geometry;LASTSEA=sea;LASTTIER=t;if(idx>0)DIRTY=false;
   const blk=RD&&RD.ready&&!RD.error&&RD.blocked?RD.blocked:null,cs=P.cell,gx0=Math.round(cx/cs),gz0=Math.round(cz/cs),n0=n;
   for(const o of offsets(t)){if(n>=cap)break;const gx=gx0+o[0],gz=gz0+o[1];const h=h32(gx,gz,7);const hp=(h&1023)/1024;
@@ -665,6 +678,36 @@ function ridgeSeason(){
 function dropTrunk(G){const t=G.campusTrees?.trunk;if(!t||t.visible||t.parent!==G.scene)return;
   ST.trunk=t.count;G.scene.remove(t);t.geometry.dispose();t.dispose&&t.dispose();}
 
+// Plaza paving and custom building footprints can install after Roads graded
+// the tree sources. Check the full map once the building queue drains, then
+// mark the source matrices for both near and distant impostor copies.
+const hiddenTree=new T.Matrix4().makeScale(0,0,0);
+function clearOccupiedTrees(G){
+  const roads=window.Roads,trees=G.campusTrees;
+  if(!trees||!roads?.ready||roads.error)return;
+  const road=roads.blocked,building=G.buildingAt;
+  if(road!==lastRoadMask||building!==lastBuildingMask){
+    lastRoadMask=road;lastBuildingMask=building;pendingTreeClear=true;DIRTY=true;
+  }
+  if(!pendingTreeClear||window.BuildQueue?.pending)return;
+  pendingTreeClear=false;
+  const trunk=trees.trunk;
+  let offset=0,trunkChanged=false;
+  for(const mesh of [trees.pine,trees.broad]){
+    const matrix=mesh.instanceMatrix.array;
+    let changed=false;
+    for(let i=0;i<mesh.count;i++){
+      const j=i*16,x=matrix[j+12],z=matrix[j+14];
+      if(matrix[j+5]===0||!(road(x,z,0)||building(x,z,0)))continue;
+      mesh.setMatrixAt(i,hiddenTree);changed=true;
+      if(trunk?.visible){trunk.setMatrixAt(offset+i,hiddenTree);trunkChanged=true;}
+    }
+    if(changed)mesh.instanceMatrix.needsUpdate=true;
+    offset+=mesh.count;
+  }
+  if(trunkChanged)trunk.instanceMatrix.needsUpdate=true;
+}
+
 /* ───────── 설치 ───────── */
 function install(G){if(!M.ok)buildMask(G.D,G.hAt,G.BASE||40);buildRidge(G);ridgeSeason();
   let tries=0;const tick=()=>{try{
@@ -674,7 +717,7 @@ function install(G){if(!M.ok)buildMask(G.D,G.hAt,G.BASE||40);buildRidge(G);ridge
     if(RIDGE.mesh&&RIDGE.q!==TIER[tierNow()].q){setReliefDetail(TIER[tierNow()].q);RIDGE.mesh.material.needsUpdate=true;reliefTexture(G);}
     texTick();
     const s=season();if(s!==ST.season){ST.season=s;canopySeason();ridgeSeason();}else if(CAN.U)CAN.U.gwFL.value.x=TIER[tierNow()].lift*((SEA_CAN[s]||[])[5]?0.7:1);
-    dropTrunk(G);}catch(e){if(ST.errors++<5)console.warn("[forest]",e);}};
+    dropTrunk(G);clearOccupiedTrees(G);}catch(e){if(ST.errors++<5)console.warn("[forest]",e);}};
   setInterval(tick,1000);tick();
   API.stats=()=>({tier:tierNow(),season:season(),thin:ST.thin,ring:ST.ring.slice(),ringMs:ST.ringMs,fills:ST.fills,trunkDropped:ST.trunk,canopy:ST.canopy,ridge:ST.ridge,ridgeVerts:ST.ridgeVerts,maskBytes:ST.maskBytes,maskSize:ST.maskSize,maskMs:M.ms,errors:ST.errors,tex:ST.tex||"",granite:!!FT.gr,texW:+TEXU.gwFX.value.x.toFixed(2),texGpuKB:ST.texGpuKB||0,texErr:FT.err});
   API.ready=true;}

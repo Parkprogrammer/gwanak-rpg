@@ -11,6 +11,25 @@ await p.evaluate(()=>{__g.P.x=-205;__g.P.z=330;});await p.waitForTimeout(6000);
 const r=await p.evaluate(()=>{const s=Forest.stats();let bad=0,n=0;const m=new THREE.Matrix4(),v=new THREE.Vector3();
   __g.scene.traverse(o=>{if(!o.userData.gwImp||!o.isInstancedMesh||o.geometry.attributes.gwC)return;for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);v.setFromMatrixPosition(m);n++;if(Roads.blocked(v.x,v.z,0)||__g.buildingAt(v.x,v.z,0))bad++;}});
   return {s,near:n,bad};});
+// After late courtyards and buildings finish, both the source and distant
+// instances must agree on hidden trees. Near copies stream matrix and color.
+await p.waitForFunction(()=>!window.BuildQueue?.pending,null,{timeout:60000});
+await p.waitForFunction(()=>{
+  const g=window.__g,near=[],far=g.scene.children.find(o=>o.userData.gwImp&&o.geometry.attributes.gwC);
+  if(!far)return false;
+  let offset=0;
+  for(const mesh of [g.campusTrees.pine,g.campusTrees.broad]){
+    for(let i=0;i<mesh.count;i++){
+      const j=i*16,a=mesh.instanceMatrix.array,x=a[j+12],z=a[j+14];
+      if(a[j+5]===0){
+        if(far.instanceMatrix.array[(offset+i)*16+5]!==0)return false;
+      }else if(Roads.blocked(x,z,0)||g.buildingAt(x,z,0))return false;
+    }
+    offset+=mesh.count;
+  }
+  for(const o of g.scene.children)if(o.userData.gwImp&&o!==far)near.push(o);
+  return near.length===2&&near.every(o=>o.instanceMatrix.usage===THREE.DynamicDrawUsage&&o.instanceColor.usage===THREE.DynamicDrawUsage);
+},null,{timeout:10000,polling:500});
 // Adjacent sectors must cover the entire index once at both resolutions. A
 // reflection camera inside the main render must not inherit its hidden sectors.
 function ridgeState(){

@@ -46,7 +46,7 @@ function addRoman(n,why){if(n>0)n=n*(1+pasSum("roman"));const b=C.roman;C.roman=
 const areaPt=(n,r)=>{const a=G.D.a.find(a=>a.n===n);if(!a)return null;const c=[a.p.reduce((s,p)=>s+p[0],0)/a.p.length,a.p.reduce((s,p)=>s+p[1],0)/a.p.length];return {c,top:G.hAt(c[0],c[1])-6,label:n,point:true,r:r||45};};
 const bld=re=>G.NAMED.find(b=>re.test(b.name))||null;
 function place(k){switch(k){
-  case "SU":return G.SU;case "gym":return bld(/^체육관/)||G.SU;case "eng":return bld(/\(301\)/)||bld(/301/)||G.SU;
+  case "SU":return G.SU;case "gym":return bld(/^체육관/)||G.SU;case "eng":return (G.BYDONG&&G.BYDONG.get("301"))||bld(/\(301\)/)||bld(/301/)||G.SU;
   case "field":return areaPt("대운동장",110)||G.SU;case "budle":return areaPt("버들골",80)||G.SU;case "jaha":return areaPt("자하연",40)||G.SU;
   case "pungsan":return (window.Pungsan&&Pungsan.ready&&Pungsan.venue())||areaPt("버들골",80)||G.SU;// 공연 단계는 풍산마당 무대(pungsan.js)
   case "dure":return bld(/두레문예관/)||G.SU;// 67동 학생 전용 블랙박스 극장, 연습실(dure.js). 퀘스트 단계 at:"dure" 로 쓴다
@@ -127,9 +127,9 @@ function clubCard(id,b){const c=BY[id];dayReset();const rm=roomOf(id),nx=nextRan
   card(`${c.e} ${nm(c)}`,`${DATA.CATS[c.cat]}${c.legend?", 레전드":""}${j?`, ${rankName(id)} ${C.pts[id]||0}점, ${roomLv(id)}`:""}`,
   `<p>${E(c.d)}</p><p>🔹 패시브 <b>${E(c.pas.n)}</b>: ${E(c.pas.d)}<br>🔸 액티브 <b>${E(c.act.n)}</b>: ${E(c.act.d)} <small>(부원부터, 하루 1번)</small></p>
   ${j?`<p class="note">${rm.deco.length?rm.deco.map(d=>(DATA.DECO.find(x=>x.id===d)||{}).e).join(" "):"아직 텅 빈 동방"}${nx?`, 다음 직급 ${nx[1]}까지 ${nx[0]-(C.pts[id]||0)}점`:", 최고 직급"}</p>`:""}`);
-  if(j){const inSU=G.P.inside===G.SU;
-    if(inSU){if(!C.day.act[id])G.act("🎵 동아리 활동 (1시간)",()=>activity(id,b),true);G.act("🛋️ 쉬기 (30분)",()=>rest(id,b));G.act("🛠️ 동방 꾸미기",()=>decoCard(id,b));}
-    else G.act("학생회관 동방에서 활동할 수 있어요",()=>{});
+  if(j){const inRoom=G.P.inside===G.SU||(c.at==="eng"&&G.P.inside===place("eng"));
+    if(inRoom){if(!C.day.act[id])G.act("🎵 동아리 활동 (1시간)",()=>activity(id,b),true);G.act("🛋️ 쉬기 (30분)",()=>rest(id,b));G.act("🛠️ 동방 꾸미기",()=>decoCard(id,b));}
+    else G.act(c.at==="eng"?"학생회관이나 301동에서 활동할 수 있어요":"학생회관 동방에서 활동할 수 있어요",()=>{});
     if(rankIdx(id)>=1&&C.cool[id]!==day())G.act(`✨ ${c.act.n}`,()=>useSkill(id));
     G.act("탈퇴",()=>{leave(id);G.toast(`${nm(c)}에서 나왔다`);hub();});}
   else if(C.joined.length<MAXJOIN&&canJoin())G.act("✍️ 가입하기",()=>{join(id);clubCard(id,b);},true);
@@ -278,7 +278,8 @@ function boot(){X=window.RPGX;DATA=window.CLUB_DATA;
     for(const t of hereTasks(b))G.act(t.label,t.run,true);
     if(b===G.SU){const h=H();if(h>=9&&h<21)G.act(fairOn()?"🎪 동아리 소개제 부스":"🎪 홍보 부스 (하루 2곳)",()=>fairCard(b),fairOn()&&!C.joined.length);
       G.act("🏛️ 동연 사무실",()=>office(b),!!(ybStep()&&ybStep().kind==="talk"));
-      for(const id of C.joined)G.act(`🚪 ${BY[id].e} ${nm(id)} 동방${C.day.d===day()&&C.day.act[id]?"":", 활동 가능"}`,()=>clubCard(id,b));}});
+      for(const id of C.joined)G.act(`🚪 ${BY[id].e} ${nm(id)} 동방${C.day.d===day()&&C.day.act[id]?"":", 활동 가능"}`,()=>clubCard(id,b));}
+    else if(b===place("eng")){for(const id of C.joined)if(BY[id]&&BY[id].at==="eng")G.act(`🚪 ${BY[id].e} ${nm(id)} 동방${C.day.d===day()&&C.day.act[id]?"":", 활동 가능"}`,()=>clubCard(id,b));}});
   chain("hint",()=>{if(!R.started||G.P.inside)return;const t=hereTasks(null);if(t.length)return `<kbd>E</kbd> ${E(t[0].label)}`;},true);
   chain("interact",()=>{if(!R.started||G.P.inside)return;const t=hereTasks(null);if(t.length){t[0].run();return true;}},true);
   chain("storyTalk",t=>{if(t.arch!=="club"||!canJoin())return;const c=DATA.CLUBS[(t.id*7+day())%DATA.CLUBS.length]||pk(DATA.CLUBS);

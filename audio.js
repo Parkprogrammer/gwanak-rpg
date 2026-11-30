@@ -514,13 +514,16 @@ const BGM={
   "sparkling-cosmic-dust":{t:"Sparkling Cosmic Dust",a:"Zane Little Music",u:"https://opengameart.org/content/sparkling-cosmic-dust"},
   "battle-theme-a":{t:"Battle Theme A",a:"cynicmusic",u:"https://opengameart.org/content/battle-theme-a"}};
 // 곡은 '듣기 편한 것'만(2026-11-30 사용자: "듣기 좋은 것들로만"). 거슬리는 신스, 짧은 루프, 음질이 불확실한 곡은 뺐다
-const RLIST={campus:["chill-lofi","happy-lofi-day"],commute:["etirwer","balance"],study:["vaporware","chill-lofi"],park:["meadow-thoughts","etirwer"],
-  dusk:["another-august","balance"],night:["november-snow","another-august"],rain:["vaporware","november-snow"],fest:["happy-lofi-day","balance"],
-  arts:["sparkling-cosmic-dust","meadow-thoughts"],boss:["battle-theme-a"]};
-const RMAP={eng:"campus",race:"boss",smash:"boss",c_hum:"study",c_soc:"campus",c_sci:"arts",c_eng:"campus",c_agri:"park",c_fine:"arts",c_music:"park",c_edu:"campus",c_biz:"campus",c_law:"study",c_vet:"commute",c_pharm:"study",c_he:"campus",c_lib:"campus"};
+/* 곡이 너무 자주 바뀌면 파일을 자주 받으므로 크게 세 목록으로만 나눈다: 낮, 저녁과 밤과 비, 보스.
+   같은 목록 안에서 분위기가 바뀌면 지금 곡을 끝까지 이어 튼다 */
+const RLIST={day:["chill-lofi","happy-lofi-day","etirwer","balance","meadow-thoughts","vaporware"],
+  eve:["another-august","november-snow","vaporware"],boss:["battle-theme-a"]};
+const RMAP={campus:"day",commute:"day",study:"day",park:"day",fest:"day",arts:"day",eng:"day",
+  dusk:"eve",night:"eve",rain:"eve",race:"boss",smash:"boss",
+  c_hum:"day",c_soc:"day",c_sci:"day",c_eng:"day",c_agri:"day",c_fine:"day",c_music:"day",c_edu:"day",c_biz:"day",c_law:"day",c_vet:"day",c_pharm:"day",c_he:"day",c_lib:"day"};
 let EXT=(()=>{try{return document.createElement("audio").canPlayType('audio/ogg; codecs="opus"')?"ogg":"mp3";}catch(_){return "mp3";}})();
 let recOut=null,recLp=null,decks=[],dk=0,recCur=null,recList=null,recFails=0,recHist={},recPrimed=false;
-const recKey=m=>RLIST[m]?m:RMAP[m]||null;
+const recKey=m=>RLIST[m]?m:RMAP[m]||(/^c_/.test(m)?"day":null);
 function recFor(m){if(S.engine==="gen"||!recOut||recFails>4)return null;const k=recKey(m);return k&&RLIST[k].some(id=>!BGM[id].bad)?k:null;}
 function silentUrl(){const n=2205,dv=new DataView(new ArrayBuffer(44+n*2)),ws=(o,x)=>{for(let i=0;i<x.length;i++)dv.setUint8(o+i,x.charCodeAt(i));};
   ws(0,"RIFF");dv.setUint32(4,36+n*2,true);ws(8,"WAVEfmt ");dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,22050,true);dv.setUint32(28,44100,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);ws(36,"data");dv.setUint32(40,n*2,true);
@@ -611,7 +614,7 @@ const URG=new Set(["smash","boss","race"]);
 function decide(m){const now=performance.now();if(m===mood){want=null;return;}
   if(mood==null||URG.has(m)||URG.has(mood)){setMood(m);want=null;hold=now+25000;return;}
   if(m!==want){want=m;wantAt=now;return;}
-  if(now-wantAt>=4000&&now>=hold){setMood(m);want=null;hold=now+25000;}}
+  if(now-wantAt>=4000&&now>=hold){setMood(m);want=null;hold=now+(recCur&&recCur.on?90000:25000);}}
 // 설정 창의 '지금 음악'과 '다음 곡'(ui.js가 #ui-musNow, #ui-musNext를 그린다)
 // 녹음 음악이면 '분위기: 곡 제목 (작곡가)'. 단과대 분위기 이름의 악기 설명(즉석 음악용)은 떼고 단과대 이름만
 function showNow(){const el=document.getElementById("ui-musNow");if(el&&mood){const r=recNow();let tx=moodName(mood);if(r)tx=tx.split(":")[0]+": "+r.t+" ("+r.a+")";if(el.textContent!==tx){el.textContent=tx;el.title=tx;}}

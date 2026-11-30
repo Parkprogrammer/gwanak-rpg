@@ -133,6 +133,61 @@ try {
   assert.equal(v2.inbox.filter(m => m.sync).length, 1);
   await move(m2, 700);
   assert.equal(out(v2, mid).length, 1, "Exits still work after a quiet period and hibernation");
+
+  for (const nextCh of [1, 2]) {
+    const deferred = [], w = makeWorld({ defer: fn => deferred.push(fn) });
+    async function enter(name, ch, x) {
+      const s = connect(w);
+      await s.say({ t: "hello", v: 4, view: 1, ch });
+      await s.say({ t: "create", name, x, z: 0, pin: "7391" });
+      return s;
+    }
+    const first = await enter("첫캐릭터", 1, 2), next = await enter("둘째캐릭터", nextCh, 100);
+    const friend = await enter("친구", 1, 0), other = await enter("옆채널", 2, 105);
+    const firstId = first.st.id, nextId = next.st.id, tok = next.inbox.find(m => m.t === "created").tok;
+    await w.close(next);
+    await first.say({ t: "p", x: 4, z: 0, mv: 1, r: 2 });
+    time += 40;
+    await first.say({ t: "p", x: 6, z: 0, mv: 1, r: 2, y: 4, vx: 8, in: "기숙사" });
+    assert.ok(w.pq.get(1).q.has(first));
+    for (const s of [first, friend, other]) s.inbox = [];
+    await first.say({ t: "hello", v: 4, view: 1, tok, ch: nextCh });
+    const nearby = nextCh === 1 ? friend : other, remote = nextCh === 1 ? other : friend;
+    assert.ok(!w.online(firstId) && w.online(nextId));
+    assert.equal(w.members.get(nextCh).has(first), true);
+    assert.equal(w.members.get(1).has(first), nextCh === 1);
+    assert.equal(w.chars.get(firstId).pos.x, 6);
+    for (const s of [friend, other]) {
+      const lifecycle = s.inbox.filter(m => m.t === "join" || m.t === "leave");
+      assert.deepEqual(lifecycle.map(m => [m.t, m.char.id]), [["leave", firstId], ["join", nextId]]);
+      assert.equal(lifecycle[0].char.online, false);
+    }
+    assert.ok(sees(nearby, nextId, 100) && !sees(remote, nextId, 100));
+    assert.deepEqual(first.inbox.find(m => m.sync).a.map(r => r[0]), [nearby.st.id]);
+    assert.equal(first.st.r, 0);
+    assert.equal(first.st.inside, null);
+    nearby.inbox = [];
+    for (const fn of deferred) fn();
+    assert.ok(!nearby.inbox.some(m => m.t === "ps"), "Old queued position cannot be sent as the new character");
+    await nearby.say({ t: "pal", k: "wave", to: nextId });
+    assert.ok(first.inbox.some(m => m.t === "pal" && m.byId === nearby.st.id));
+    await remote.say({ t: "pal", k: "wave", to: nextId });
+    assert.ok(remote.inbox.some(m => m.t === "pal" && m.k === "miss"));
+
+    await first.say({ t: "save", blob: "account-save" });
+    await first.say({ t: "p", x: 106, z: 0, mv: 0 });
+    for (const s of [first, friend, other]) s.inbox = [];
+    await first.say({ t: "hello", v: 4, view: 1, tok: nextId + ".wrong" });
+    assert.ok(first.inbox.some(m => m.code === "bad_token") && !first.inbox.some(m => m.you));
+    time += 1600;
+    await first.say({ t: "hello", v: 4, view: 1, tok, ch: nextCh === 1 ? 2 : 1 });
+    const refresh = first.inbox.find(m => m.t === "welcome");
+    assert.equal(refresh.you.save, "account-save");
+    assert.equal(refresh.ch, nextCh);
+    assert.equal(refresh.you.pos.x, 106);
+    assert.ok(first.inbox.some(m => m.sync));
+    for (const s of [friend, other]) assert.ok(!s.inbox.some(m => ["join", "leave", "char"].includes(m.t)));
+  }
 } finally {
   Date.now = originalNow;
 }

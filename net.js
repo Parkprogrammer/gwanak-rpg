@@ -366,7 +366,7 @@ function prune() {
 /* ───────── 연결 ───────── */
 let ws = null, status = "off", backoff = 1500, retryT = 0, connT = 0, wakeT = 0, welcomed = false, lastSendP = 0, lastP = null, boss = null, meetup = null, board = [], total = 0;
 let myCh = 0, chans = [], notice = null, switching = false, presOk = false, presWait = null;
-let viewUpdates = false;
+let viewUpdates = false, requestedSaveId = null;
 let SV = 1, lastRecv = 0, pingAt = 0, reauthAt = 0, sentMv = 0, holdSave = false, wantToast = false, pendingDiary = null;
 const chatLog = [], asked = new Map();
 function setStatus(s) { status = s; fire("status", s); renderChip(); }
@@ -430,14 +430,18 @@ function handle(m) {
       for (const a of AV.values()) a.outOfView = false;
       SV = m.v || 1; if (m.now) skew = m.now - Date.now();
       if (m.clock && m.clock.ms >= 250 && m.clock.ms <= 60000) CLOCK.ms = m.clock.ms; clockSync();
+      const changedIdentity = me && me.id !== m.you?.id;
+      if (changedIdentity || (myCh && myCh !== (m.ch || 1))) { chatLog.length = 0; renderChat(); }
+      if (changedIdentity) { presOk = false; requestedSaveId = null; }
+      me = m.you || null; // 명단을 갱신할 때 방금 떠난 캐릭터도 분신으로 등록한다.
       total = m.total; board = m.top || []; boss = m.boss; meetup = m.meetup; myCh = m.ch || 1; chans = m.chans || []; setNotice(m.notice); lastP = null; sentMv = 0;
       if (m.you) { if (m.you.presOk) presOk = true; blocks = new Set(m.you.blocks || []); for (const id of ST.muted) if (!blocks.has(id)) { blocks.add(id); send({ t: "block", id }); } ST.muted = []; saveST(); }
       for (const c of m.chars || []) upsert(c);
       ghostSync(m.chars || []);
       for (const x of m.chat || []) if (!chatLog.some(y => !y.sys && y.id === x.id && y.at === x.at)) pushChat(x, true);
       prune();
-      if (m.you) { me = m.you; removeAv(me.id); remember(me); setStatus("online"); closeLobby(); afterLogin(m); ghostFlush(); }
-      else { me = null; setStatus("guest"); if (!ST.dismissed) lobbyWhenReady(); }
+      if (me) { removeAv(me.id); remember(me); setStatus("online"); closeLobby(); afterLogin(m); ghostFlush(); }
+      else { setStatus("guest"); if (!ST.dismissed) lobbyWhenReady(); }
       fire("players", players()); fire("board", board); fire("channels", { ch: myCh, list: chans }); renderEvent(); break;
     }
     case "login": ST.tok = m.tok; ST.lastUp = 0; ST.dismissed = 0; saveST(); G.toast(`${m.name}(${m.sid}) 불러오는 중…`);
@@ -622,6 +626,10 @@ function whenPlaying(fn, wait = 2500) {
 let loginN = 0;
 function afterLogin(m) {
   const you = m.you; pendingDiary = m.diary || null; loginN++;
+  if (requestedSaveId === you.id) {
+    requestedSaveId = null;
+    if (you.save) { applyBlob(you.save, you.saveAt); return; }
+  }
   const diarySoon = () => whenPlaying(() => { const d = pendingDiary; pendingDiary = null; showDiary(d); });
   // 서버 세이브와 이 기기의 진행 중 어느 쪽을 쓸지 정한다.
   //  - 이 기기가 올린 세이브면(탭을 닫으며 올린 마지막 저장 포함) 그대로 이어 간다. 묻지 않는다.
@@ -650,7 +658,11 @@ function afterLogin(m) {
 function onConflict(m) {
   if (holdSave) return; holdSave = true;
   G.cardOpen("☁️ 서버 세이브", me && me.name, `<p>다른 기기에서 더 새로 저장한 진행이 서버에 있어요. 어느 쪽을 남길까요?</p>`);
-  G.act("서버 것 불러오기", () => { G.closeCard(); ST.lastUp = 0; saveST(); if (!send({ t: "hello", v: 4, view: 1, tok: ST.tok, ch: ST.ch || myCh || 0 })) location.reload(); }, true);
+  G.act("서버 것 불러오기", () => {
+    G.closeCard(); requestedSaveId = me?.id;
+    if (viewUpdates && send({ t: "hello", v: 4, view: 1, tok: ST.tok, ch: ST.ch || myCh || 0 })) return;
+    if (ws) lost(ws); else reconnectHere();
+  }, true);
   G.act("이 기기 진행으로 덮어쓰기", () => { G.closeCard(); ST.lastUp = m.saveAt || ST.lastUp; saveST(); const wait = Math.max(200, 8200 - (Date.now() - lastSaveAt)); setTimeout(() => saveNow(true), wait); });
 }
 function showDiary(d) {

@@ -433,8 +433,12 @@ export class World {
     if (this.byId.get(id) === conn) { this.byId.delete(id); for (const k of this.conns) if (k.st.id === id) { this.byId.set(id, k); break; } }
     if (this.byId.has(id)) return;   // 같은 캐릭터의 다른 탭이 남음
     await this.init();
+    await this.markOffline(id, conn.st);
+  }
+  async markOffline(id, st) {
+    if (this.byId.has(id)) return;
     const c = this.chars.get(id); if (!c) return;
-    c.lastSeen = now(); c.pos = { x: conn.st.x, z: conn.st.z }; c.inside = conn.st.inside; if (!c.since) c.since = now();
+    c.lastSeen = now(); c.pos = { x: st.x, z: st.z }; c.inside = st.inside; if (!c.since) c.since = now();
     this.bcast({ t: "leave", id, char: this.pub(c, false), chans: this.channels() });
     await this.persist(c);
   }
@@ -739,10 +743,19 @@ export class World {
 
   async hello(conn, m, send) {
     const st = conn.st; if (st.busy) return;
-    if (st.id && this.chars.has(st.id) && (!m.tok || String(m.tok).split(".")[0] === st.id)) return;
-    if (st.id) this.attach(conn, null);
+    const old = st.id, current = old && this.chars.get(old);
+    if (current && !m.tok) return;
+    const refresh = current && typeof m.tok === "string" && m.tok.split(".")[0] === old;
+    if (refresh && !this.rate(conn, "refresh", 1500)) return;
     st.busy = true;
     try {
+      if (old && !refresh) {
+        this.pq.get(st.ch)?.q.delete(conn);
+        this.attach(conn, null);
+        await this.markOffline(old, st);
+        st.got.clear(); st.pf?.clear();
+        Object.assign(st, { x: 0, z: 0, y: 0, inside: null, mv: 0, r: 0, vx: 0, vz: 0, had: false, act: "", pres: false });
+      }
       st.v = num(m.v, 1, 99, 1) | 0;
       st.view = st.v >= PS_V && m.view === 1;
       let c = null, sv = null;
@@ -754,6 +767,14 @@ export class World {
       }
       if (c && c.banned) { send({ t: "err", code: "banned", msg: `이용이 정지된 캐릭터예요.${c.banWhy ? " (" + c.banWhy + ")" : ""}` }); c = null; }
       if (c) sv = await this.blob(c.id);
+      if (refresh) {
+        // 같은 캐릭터로 서버 세이브를 다시 읽을 때는 위치, 접속 명단, 채널을 그대로 둔다.
+        if (c !== current || !this.conns.has(conn) || st.id !== old || this.chars.get(old) !== c) return;
+        this.keep(conn);
+        send({ ...this.welcome(st.ch, c), view: st.view ? 1 : undefined, you: this.mine(c, sv), diary: null });
+        if (st.view) this.syncView(conn);
+        return;
+      }
       if (!this.conns.has(conn) || st.id) return;
       if (c && !this.chars.has(c.id)) c = null;
       // ── 여기부터 기록을 고치는 일은 중간에 끊기지 않게(await 없이) 한 번에 ──

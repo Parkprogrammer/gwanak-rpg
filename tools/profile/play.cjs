@@ -70,6 +70,12 @@ function install() {
     entry[0] += s.calls - c;
     entry[1] += s.triangles - t;
     perf.census[tag] = entry;
+    const passMaterial = arguments[3];
+    if (perf.shadowDraws && arguments[0] !== g.camera &&
+        (passMaterial.isMeshDepthMaterial || passMaterial.isMeshDistanceMaterial)) {
+      perf.shadowDraws[0] += s.calls - c;
+      perf.shadowDraws[1] += s.triangles - t;
+    }
     return ret;
   }
   function collect() {
@@ -409,20 +415,34 @@ async function main() {
     };
     if (mode === "trees") {
       await p.waitForFunction(() => __g.campusTrees?.broad.userData.woodlandReady && Roads.streetTrees && __g.scene.getObjectByName("forest-ridge"));
-      const samples = {};
+      const samples = {}, samplesByPass = {};
       for (const region of ["gate", "engineering"]) {
         await prep(region, "normal");
-        await p.evaluate(() => { __walkPerf.census = {}; });
-        await p.waitForFunction(() => __walkPerf.census === null);
-        samples[region] = await p.evaluate(() => {
-          const groups = { road: [0, 0], ridge: [0, 0], all: [0, 0] };
-          for (const [name, [calls, triangles]] of Object.entries(__walkPerf.lastCensus)) {
-            const group = name.includes("roads-tree") ? groups.road : name.includes("forest-ridge") ? groups.ridge : null;
-            if (group) { group[0] += calls; group[1] += triangles; }
-            groups.all[0] += calls; groups.all[1] += triangles;
+        const sample = await p.evaluate(async () => {
+          const perf = __walkPerf, passes = {};
+          let first;
+          // The low and mid tiers update shadows every second frame. Record both kinds
+          // at the same pose; tiers rendering only one kind still finish after eight frames.
+          for (let i = 0; i < 8; i++) {
+            perf.census = {};
+            perf.shadowDraws = [0, 0];
+            while (perf.census) await new Promise(requestAnimationFrame);
+            const groups = { road: [0, 0], ridge: [0, 0], all: [0, 0] };
+            for (const [name, [calls, triangles]] of Object.entries(perf.lastCensus)) {
+              const group = name.includes("roads-tree") ? groups.road : name.includes("forest-ridge") ? groups.ridge : null;
+              if (group) { group[0] += calls; group[1] += triangles; }
+              groups.all[0] += calls; groups.all[1] += triangles;
+            }
+            if (!first) first = groups;
+            const phase = perf.shadowDraws[0] ? "withShadowUpdate" : "withoutShadowUpdate";
+            if (!passes[phase]) passes[phase] = { ...groups, shadow: perf.shadowDraws };
+            perf.shadowDraws = null;
+            if (passes.withShadowUpdate && passes.withoutShadowUpdate) break;
           }
-          return groups;
+          return { first, passes };
         });
+        samples[region] = sample.first;
+        samplesByPass[region] = sample.passes;
         await p.screenshot({ path: path.join(out, region + ".png") });
       }
       const assets = await p.evaluate(() => {
@@ -436,8 +456,8 @@ async function main() {
           .map(r => [new URL(r.name).pathname, r.encodedBodySize]);
         return { shapes, files, forest: Forest.stats(), tier: GFX.tier };
       });
-      save("trees.json", { commit: data.commit, browser: data.browser, device, samples, assets, errors });
-      console.log("TREES", JSON.stringify({ samples, shapes: assets.shapes, files: assets.files, errors }));
+      save("trees.json", { commit: data.commit, browser: data.browser, device, samples, samplesByPass, assets, errors });
+      console.log("TREES", JSON.stringify({ samples, samplesByPass, shapes: assets.shapes, files: assets.files, errors }));
       return;
     }
     if (mode === "first-walk") {

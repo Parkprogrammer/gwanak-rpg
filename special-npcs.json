@@ -1062,6 +1062,10 @@
     "catclub": {
      "n": "고양이 집사회 회장 학생 말이지요. 삼색이 님 자리를 확인하러 하루 세 번 옵니다. 저보다 자리에 진심입니다.",
      "en": "Ah, the Cat Society President. She checks on Madam Samsaek's seat three times a day. More devoted to seats than I am."
+    },
+    "eraser": {
+     "n": "지우개 선생과는 서로를 이해합니다. 그분은 지우개를, 저는 의자를. 아무도 묻지 않은 전문가들이지요.",
+     "en": "The eraser gentleman and I understand each other. He knows erasers, I know chairs. Experts nobody asked for."
     }
    }
   },
@@ -1344,6 +1348,10 @@
     "lost": {
      "n": "분실물 철학자? 내 2003년 우산이 아직 거기 있어. 찾으러 가면 철학 강의를 들어야 해서 안 가.",
      "en": "The philosopher? My 2003 umbrella is still there. If I go claim it, I have to sit through a lecture. So I don't."
+    },
+    "eraser": {
+     "n": "지우개 소믈리에가 내 과잠 냄새를 맡더니 '2003년산'이래. 정확해서 무서웠어.",
+     "en": "The eraser sommelier sniffed my jacket and said '2003 vintage'. Scarily accurate."
     }
    }
   },
@@ -2529,6 +2537,10 @@
     "mc": {
      "n": "짤랑짤랑짤랑! (노천강당의 그 아가씨, 내 인생 최고의 소식을 줬어. 문이 없다는.)",
      "en": "Jingle jingle jingle! (That girl at the amphitheater gave me the best news of my life. There's no door.)"
+    },
+    "eraser": {
+     "n": "지우개 소믈리에 그 친구, 빈 강의실 문 열어 달라고 할 때마다 '향 때문'이라고 했어. 짤랑. (그게 무슨 소리야.)",
+     "en": "That eraser sommelier always said 'for the bouquet' when I unlocked empty classrooms. Jingle. (What does that even mean.)"
     }
    }
   },
@@ -3729,6 +3741,298 @@
     "barefoot": {
      "n": "맨발 할아버지 발소리엔 고양이들이 안 도망가요. 발소리가 고양이처럼 조용하대요. 존경해요.",
      "en": "Cats don't run from the barefoot grandpa. His footsteps are as quiet as theirs. I admire him."
+    }
+   }
+  },
+  {
+   "id": "eraser",
+   "name": {
+    "n": "칠판 지우개 소믈리에",
+    "en": "The Chalkboard Eraser Sommelier"
+   },
+   "tag": {
+    "n": "분필 향을 감별합니다",
+    "en": "Connoisseur of chalk notes"
+   },
+   "hintE": {
+    "n": "지우개 감별 듣기",
+    "en": "Hear an eraser tasting"
+   },
+   "emoji": "🧽",
+   "anim": "shake",
+   "look": {
+    "kind": "grad",
+    "top": "#556070",
+    "bot": "#3a3a40",
+    "extra": [
+     "messy",
+     "glasses",
+     "labcoat",
+     "mask",
+     "tumbler"
+    ],
+    "accc": "#f3efe6"
+   },
+   "haunts": [
+    {
+     "at": "b:220",
+     "h": [
+      9,
+      12
+     ],
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "at": "b:24",
+     "h": [
+      14,
+      17
+     ],
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    }
+   ],
+   "hint": {
+    "n": "평일 강의동 앞에 칠판 지우개를 와인처럼 흔들어 냄새 맡는 사람이 있다던데. 오전엔 종합교육연구동, 오후엔 자연대.",
+    "en": "On weekdays outside lecture halls, someone swirls chalkboard erasers like wine and sniffs them. Mornings at the Education Research Building, afternoons at Natural Sciences."
+   },
+   "intro": {
+    "n": "잠깐. 이 향… 2교시 미적분학, 적분 기호를 세 번 쓰고 지운 분필이군. 탑노트는 석회, 미들노트는 시험 범위, 피니시는… 절망. 훌륭해.",
+    "en": "Wait. This aroma... second-period calculus. Integral signs, written and erased three times. Top notes of limestone, a middle of exam scope, and a finish of... despair. Exquisite."
+   },
+   "calls": [
+    {
+     "n": "이 지우개, 바디감이 풍부해",
+     "en": "This eraser has a full body"
+    },
+    {
+     "n": "분필 가루는 거짓말을 안 해",
+     "en": "Chalk dust never lies"
+    },
+    {
+     "n": "에취! …실례. 좋은 빈티지였어",
+     "en": "Achoo! ...Pardon. A fine vintage"
+    },
+    {
+     "n": "화이트보드 지우개는 취급 안 합니다",
+     "en": "Whiteboard erasers not accepted"
+    }
+   ],
+   "greet": [
+    [
+     {
+      "n": "나는 칠판 지우개를 수집해. 강의실마다 맛이 달라. 공대는 짭짤하고 인문대는 쌉쌀하지.",
+      "en": "I collect chalkboard erasers. Every lecture room has its own flavor. Engineering is salty. Humanities, bittersweet."
+     },
+     {
+      "n": "지우개를 털면 강의가 보여. 지운 글씨가 가루가 되어 날아가는 거, 그게 학문의 순환이야. 에취.",
+      "en": "Tap an eraser and you can see the lecture. Erased words flying off as dust. The cycle of knowledge. Achoo."
+     }
+    ],
+    [
+     {
+      "n": "왔군. 오늘의 추천은 자연대 3교시 유기화학. 육각형을 많이 지워서 향이 벌집 같아.",
+      "en": "Ah, you. Today's recommendation: third-period organic chemistry. So many hexagons erased, it smells like a honeycomb."
+     },
+     {
+      "n": "어제 미대 지우개를 감별했는데 분필이 아니라 목탄이었어. 반칙이야. 맛있었지만.",
+      "en": "Tasted an art school eraser yesterday. Not chalk. Charcoal. A violation. Delicious, but a violation."
+     }
+    ],
+    [
+     {
+      "n": "친구니까 알려 줄게. 지우개는 금요일 오후가 제일 진해. 일주일 치 지식이 쌓여 있거든.",
+      "en": "As a friend, I'll tell you: erasers peak on Friday afternoon. A whole week of knowledge, compressed."
+     },
+     {
+      "n": "내 컬렉션은 지금 312개야. 방 하나가 하얘. 집주인이 눈 온 줄 알았대.",
+      "en": "My collection is at 312 now. One whole room is white. My landlord thought it had snowed."
+     }
+    ],
+    [
+     {
+      "n": "절친이니 고백할게. 나 사실 분필 알레르기 있어. 그래서 재채기가 나. 그래도 못 끊어. 이게 사랑이야.",
+      "en": "As my best friend, a confession: I'm allergic to chalk. That's the sneezing. I can't quit though. That's love."
+     },
+     {
+      "n": "너도 이제 향을 맡을 줄 알지? 아니라고? 괜찮아. 재채기는 할 줄 알잖아.",
+      "en": "You can smell the notes now, right? No? That's fine. You can sneeze."
+     }
+    ]
+   ],
+   "react": {
+    "rain": [
+     {
+      "n": "비 오는 날엔 분필이 눅눅해. 향이 묵직해지지. 이런 날은 수학과 지우개가 최고야.",
+      "en": "Rain makes chalk damp. The aroma gets heavier. On days like this, a math eraser is perfection."
+     }
+    ],
+    "exam": [
+     {
+      "n": "시험 기간엔 지우개가 비어 있어. 다들 칠판 대신 머리에 쓰거든. 그리고 지우지도 못하고.",
+      "en": "During exams the erasers are empty. Everyone writes in their heads instead of on boards. And can't erase."
+     }
+    ],
+    "weekend": [
+     {
+      "n": "주말 강의실 지우개는 숙성 중이야. 월요일 아침에 따야 제맛이지.",
+      "en": "Weekend erasers are aging. Best uncorked Monday morning."
+     }
+    ],
+    "role:prof": [
+     {
+      "n": "교수님! 혹시 오늘 판서 많이 하셨나요? 지우개 좀 털어 가도 될까요? 학술 목적입니다. 반쯤.",
+      "en": "Professor! Did you write a lot on the board today? Mind if I collect your eraser? For academic purposes. Mostly."
+     }
+    ],
+    "role:tutor": [
+     {
+      "n": "과외 선생님이시구나. 화이트보드 쓰시죠? …괜찮아요. 저는 편견 없어요. 조금만 있어요.",
+      "en": "A tutor. You use a whiteboard, don't you? ...That's fine. I'm not prejudiced. Only a little."
+     }
+    ]
+   },
+   "gift": {
+    "label": {
+     "n": "새 분필 한 상자 사 드리기",
+     "en": "Buy him a fresh box of chalk"
+    },
+    "cost": 1500,
+    "thanks": [
+     {
+      "n": "새 분필! 아직 아무것도 안 쓴, 순수한 향… 에취! 고마워. 이건 따지 않고 보관할게.",
+      "en": "Fresh chalk! The pure scent of nothing yet written... ACHOO! Thank you. I'll keep it sealed."
+     },
+     {
+      "n": "이걸로 내가 직접 칠판에 쓰고 지울 거야. 자가 양조라고 하지.",
+      "en": "I'll write on a board and erase it myself. Home brewing, they call it."
+     }
+    ]
+   },
+   "quest": {
+    "kind": "visit",
+    "emoji": "🧽",
+    "minLv": 1,
+    "offer": {
+     "n": "전설의 지우개 네 개 모으기",
+     "en": "Collect four legendary erasers"
+    },
+    "again": {
+     "n": "오늘의 지우개 시음 투어",
+     "en": "Today's eraser tasting tour"
+    },
+    "locked": {
+     "n": "지우개 투어는 코가 단련된 사람만 가능해. 며칠 더 와서 재채기에 익숙해져.",
+     "en": "The eraser tour is for trained noses only. Come by a few more days and get used to sneezing."
+    },
+    "start": {
+     "n": "네 곳의 강의실 지우개를 모아 와. 인문관3, SK경영관, 제1공학관, 자연과학관8. 지우개는 털지 말고 그대로 가져와. 향이 날아가.",
+     "en": "Bring me erasers from four lecture rooms: Humanities 3, SK Business Hall, Engineering Bldg 1, and Natural Sciences 8. Don't tap them. You'll lose the bouquet."
+    },
+    "steps": [
+     {
+      "at": "b:3",
+      "label": {
+       "n": "인문관3 지우개 챙기기",
+       "en": "Get the Humanities 3 eraser"
+      },
+      "arrive": {
+       "n": "지우개에서 고전 문학 냄새가 난다. 칠판 구석에 지워지다 만 '인간이란 무엇인가'가 남아 있다.",
+       "en": "The eraser smells of classic literature. In the corner of the board, a half-erased 'What is a human being?' remains."
+      }
+     },
+     {
+      "at": "b:58",
+      "label": {
+       "n": "SK경영관 지우개 챙기기",
+       "en": "Get the SK Business Hall eraser"
+      },
+      "arrive": {
+       "n": "지우개가 반짝인다. 그래프가 오른쪽 위로 올라가는 모양으로 닳아 있다. 매우 긍정적인 지우개.",
+       "en": "This eraser is worn in the shape of an upward-trending graph. A very bullish eraser."
+      }
+     },
+     {
+      "at": "b:301",
+      "label": {
+       "n": "제1공학관 지우개 챙기기",
+       "en": "Get the Engineering Bldg 1 eraser"
+      },
+      "arrive": {
+       "n": "무겁다. 수식이 너무 빽빽해서 가루가 압축돼 있다. 들기만 해도 공학 인증이 된 기분이다.",
+       "en": "Heavy. The equations were so dense the dust is compressed. Just holding it feels like earning an engineering credit."
+      }
+     },
+     {
+      "at": "b:26",
+      "label": {
+       "n": "자연과학관8 지우개 챙기기",
+       "en": "Get the Natural Sciences 8 eraser"
+      },
+      "arrive": {
+       "n": "칠판이 화이트보드로 바뀌어 있다. 분필 지우개 대신 하얀 마커 지우개만 있다. 일단 챙겼다. 소믈리에의 반응이 걱정된다.",
+       "en": "The chalkboard has been replaced with a whiteboard. Only a marker eraser. You take it anyway. You're worried how the sommelier will react."
+      }
+     }
+    ],
+    "end": {
+     "n": "인문, 경영, 공학… 훌륭해. 자, 마지막. …이건? 화이트보드 지우개? 향이… 없어. 아무것도 안 나. 에취도 안 나와. …알아. 칠판이 하나씩 화이트보드로 바뀌고 있지. 내 컬렉션은 곧 문화재가 될 거야. 이건 네가 가져. 지우개가 아니라 미래니까. 나는 과거 담당이야. 대신 이거, 내 첫 번째 지우개도 줄게. 1교시 대학 글쓰기. 향은 '마감 직전'.",
+     "en": "Humanities, business, engineering... magnificent. And the last... what's this? A whiteboard eraser? It smells of... nothing. Not even a sneeze. ...I know. The chalkboards are disappearing one by one. Soon my collection will be a cultural heritage. You keep this one. It isn't an eraser. It's the future. I handle the past. Here, take my first eraser too. First-period College Writing. Tasting notes: 'right before the deadline.'"
+    },
+    "endAgain": {
+     "n": "좋은 수확이야. 오늘 빈티지는 '중간고사 일주일 전'. 긴장감이 살아 있어. 에취.",
+     "en": "A fine harvest. Today's vintage: 'One Week Before Midterms.' Lively tension. Achoo."
+    },
+    "reward": {
+     "xp": 170,
+     "pay": 3120,
+     "title": {
+      "n": "분필 향 감별사",
+      "en": "Chalk Note Connoisseur"
+     },
+     "cos": "magnifier",
+     "keep": {
+      "n": {
+       "n": "첫 번째 지우개",
+       "en": "The First Eraser"
+      },
+      "d": {
+       "n": "1교시 대학 글쓰기 칠판을 지운 지우개. 소믈리에 감별: '마감 직전'. 들고 있으면 왠지 과제가 생각난다.",
+       "en": "Erased a first-period College Writing board. Sommelier's notes: 'right before the deadline'. Holding it makes you remember an assignment."
+      }
+     }
+    },
+    "daily": {
+     "xp": 40
+    }
+   },
+   "about": {
+    "keys": {
+     "n": "열쇠왕 아저씨 덕분에 옛날엔 빈 강의실 지우개도 맡을 수 있었어. 지금은 카드키라 못 들어가. 짤랑이 그리워.",
+     "en": "Thanks to the Key King, I used to access empty lecture rooms. Now it's key cards. I miss the jingle."
+    },
+    "fossil": {
+     "n": "화석 선배 과잠에서 분필 향이 나. 2000년대 초반 빈티지야. 팔라고 했는데 안 판대.",
+     "en": "Fossil's varsity jacket smells like chalk. Early-2000s vintage. I offered to buy it. He refused."
+    },
+    "sugang": {
+     "n": "0.01초 선배는 지우개 향을 맡자마자 '이거 정원 초과 냄새'라고 했어. 정확했어.",
+     "en": "The 0.01-Second Senior sniffed one eraser and said 'that's the smell of a full class.' He was right."
+    },
+    "seat": {
+     "n": "도서관 아저씨는 지우개 대신 의자를 감별해. 장르가 달라도 우리는 통하지. 둘 다 아무도 안 시켰으니까.",
+     "en": "The library man tastes chairs instead of erasers. Different genre, same spirit. Nobody asked either of us to."
     }
    }
   }

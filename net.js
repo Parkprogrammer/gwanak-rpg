@@ -220,10 +220,31 @@ function altSpot(name, role, r) {
 }
 const ACRO = [45, 262];   // 아크로폴리스 광장 가운데(landmarks.js)
 const WANDER = ["산책", "구경", "친구 기다리는 중", "사진 찍는 중", "쉬는 중", "길 찾는 중", "간식 먹는 중"];
+let routeNodes = G.NODES, routeNodeCount = routeNodes?.length, roadsReady = window.Roads?.ready, routeMap = 0;
+function wanderPoint(c, day, i, j, at) {
+  if (j <= 0) return at;
+  const q = hash(c.id + ":" + day + ":" + i + ":" + j);
+  const angle = (q % 628) / 100, dist = 30 + (q >>> 10) % 80;
+  let x = at[0] + Math.cos(angle) * dist, z = at[1] + Math.sin(angle) * dist;
+  try {
+    if (G.nearestNode) {
+      const node = G.NODES[G.nearestNode(x, z)];
+      if (node) [x, z] = node;
+    }
+  } catch (e) {}
+  return Math.hypot(x - ACRO[0], z - ACRO[1]) < 60 ? at : [x, z];
+}
 function offlineState(c, tmin) {
-  const day = Math.floor(tmin / 1440), base = c.sched && c.sched.length ? c.sched : (c._ds || (c._ds = defaultSched(c)));
-  if (c._sday !== day) {   // 하루에 한 번 그날의 흩어진 일정을 만든다
-    c._sday = day;
+  // roads.js가 부팅 중 인도와 횡단보도를 추가하면 새 그래프의 출입구와 보행로를 쓴다.
+  if (routeNodes !== G.NODES || routeNodeCount !== G.NODES?.length || roadsReady !== window.Roads?.ready) {
+    routeNodes = G.NODES; routeNodeCount = routeNodes?.length; roadsReady = window.Roads?.ready; routeMap++;
+    pathCache.clear(); placeCache.clear(); spotPool = altPools = null;
+  }
+  const day = Math.floor(tmin / 1440);
+  if (c._sday !== day || c._map !== routeMap || c._scheduleSource !== c.sched || c._scheduleRole !== c.role) {
+    const base = c.sched && c.sched.length ? c.sched : defaultSched(c);
+    c._sday = day; c._map = routeMap; c._scheduleSource = c.sched; c._scheduleRole = c.role;
+    c._route = null;
     c._sch = base.map((s, i) => { const r = hash(c.id + ":" + day + ":" + i), jit = (r % 41) - 20;
       let at = place(s.b), b = s.b, what = s.what;
       // 학생회관, 중앙도서관, 행정관(아크로폴리스 둘레)으로 몰리지 않게: 같은 종류의 다른 건물로 날마다 흩는다
@@ -236,21 +257,29 @@ function offlineState(c, tmin) {
   }
   const sched = c._sch;
   if (!sched.length) { const sp = randomSpot(hash(c.id + "/" + day)); return { x: sp.at[0], z: sp.at[1], yaw: 0, mv: false, what: "산책" }; }
-  const now = ((tmin % 1440) + 1440) % 1440, hh = hash(c.id + ":" + day);
+  const now = ((tmin % 1440) + 1440) % 1440;
   let i = -1; for (let k = 0; k < sched.length; k++) if (sched[k].t <= now) i = k;
   if (i < 0) i = sched.length - 1;
-  const cur = sched[i], prev = sched[(i - 1 + sched.length) % sched.length];
-  const el = ((now - cur.t) + 1440) % 1440;
-  const p = pathBetween(prev.at, cur.at), travel = clamp(p.len / 75, 2, 25);   // 분당 75m
+  const cur = sched[i];
+  let route = c._route;
+  if (!route || route.stop !== cur) {
+    const prev = sched[(i - 1 + sched.length) % sched.length];
+    route = c._route = { stop: cur, approach: pathBetween(prev.at, cur.at), seed: hash(c.id + ":" + day) };
+  }
+  const hh = route.seed, el = ((now - cur.t) + 1440) % 1440;
+  const p = route.approach, travel = clamp(p.len / 75, 2, 25);   // 분당 75m
   if (el < travel && p.len > 8) { const [x, z, yaw] = along(p, el / travel); return { x, z, yaw, mv: true, what: cur.b + "로 가는 중" }; }
   const sleep = i === sched.length - 1 && (now >= 24 * 60 - 30 || now < sched[0].t) && /귀가|퇴근/.test(cur.what || "");
   if (sleep) { const ang = (hh % 628) / 100, r = 6 + (hh % 27); return { x: cur.at[0] + Math.cos(ang) * r, z: cur.at[1] + Math.sin(ang) * r, yaw: ang, mv: false, what: "💤 자는 중", sleep }; }
   // 머무는 동안에도 NPC처럼 돌아다닌다: 8~14분마다 근처(30~110m) 길 위의 다른 자리로 걸어갔다 잠깐 서 있다를 되풀이(모든 화면에서 같은 결정적 경로)
   const seg = 8 + (hh % 7), k = Math.floor(el / seg), into = el - k * seg;
-  const wp = j => { if (j <= 0) return cur.at; const q = hash(c.id + ":" + day + ":" + i + ":" + j), a = (q % 628) / 100, d = 30 + (q >>> 10) % 80; let x = cur.at[0] + Math.cos(a) * d, z = cur.at[1] + Math.sin(a) * d;
-    try { if (G.nearestNode) { const n = G.NODES[G.nearestNode(x, z)]; if (n) { x = n[0]; z = n[1]; } } } catch (e) {}
-    if (Math.hypot(x - ACRO[0], z - ACRO[1]) < 60) return cur.at; return [x, z]; };
-  const A = wp(k), B = wp(k + 1), pw = pathBetween(A, B), walkT = clamp(pw.len / 60, 0.5, seg * 0.7);
+  if (route.step !== k) {
+    const from = route.step === k - 1 ? route.end : wanderPoint(c, day, i, k, cur.at);
+    route.end = wanderPoint(c, day, i, k + 1, cur.at);
+    route.walk = pathBetween(from, route.end);
+    route.step = k;
+  }
+  const pw = route.walk, B = route.end, walkT = clamp(pw.len / 60, 0.5, seg * 0.7);
   if (into < walkT && pw.len > 3) { const [x, z, yaw] = along(pw, into / walkT); return { x, z, yaw, mv: true, what: `${cur.b} 근처에서 ${cur.what || "산책"}` }; }
   const ang = (hh % 628) / 100 + k;
   return { x: B[0] + Math.cos(ang) * 2, z: B[1] + Math.sin(ang) * 2, yaw: ang, mv: false, what: `${cur.b}에서 ${cur.what || "시간 보내는 중"}` };
@@ -347,7 +376,8 @@ function bubble(a, text, sec = 5) {
 function upsert(c) {
   if (!c || !c.id || (me && c.id === me.id)) return null;
   if (isBadName(c.name)) { removeAv(c.id); ghostForget(c.id); return null; }
-  let a = AV.get(c.id); if (!a) a = mkAvatar(c); else { a.c = { ...a.c, ...c }; if (c.sched) { a.c._sday = null; a.c._ds = null; } }
+  let a = AV.get(c.id); if (!a) a = mkAvatar(c); else a.c = { ...a.c, ...c };
+  if (a.c.online) a.c._route = null;
   if (a.root.visible) syncBody(a);
   a.ring.material = a.c.online ? RING_ON : RING_OFF;
   if (c.pos && a.c.online) { a.tx = c.pos.x; a.tz = c.pos.z; if (!a.root.visible) { a.x = a.tx; a.z = a.tz; } }
@@ -512,7 +542,7 @@ function onPos(id, x, z, y, mv, r, inside, vx, vz) {
     if (me && id !== me.id && t - (asked.get(id) || -1e9) > 10000) { if (asked.size > 200) asked.clear(); asked.set(id, t); send({ t: "who", id }); }
     return; }
   if (typeof x !== "number" || typeof z !== "number") return;
-  if (!a.c.online) { a.c.online = true; a.ring.material = RING_ON; fire("players", players()); }
+  if (!a.c.online) { a.c.online = true; a.c._route = null; a.ring.material = RING_ON; fire("players", players()); }
   a.outOfView = false;
   mv = !!mv;
   if (mv && typeof vx === "number") { a.vx = vx; a.vz = vz || 0; }
@@ -1221,7 +1251,13 @@ function sendPos(now, dt, P) {
   sv.px = P.x; sv.pz = P.z;
   const moving = sv.still < SEND.stopMs && Math.hypot(sv.vx, sv.vz) > 0.3;
   // 근처에 같은 채널 접속자가 있는지(1초에 한 번 다시 본다)
-  if (now - aloneAt > 1000) { aloneAt = now; alone = true; for (const a of AV.values()) if (a.c.online && (a.c.ch || myCh) === myCh && Math.hypot(a.x - P.x, a.z - P.z) < SEND.near) { alone = false; break; } }
+  if (now - aloneAt > 1000) {
+    aloneAt = now; alone = true;
+    for (const a of AV.values()) {
+      if (!a.c.online || (a.c.ch || myCh) !== myCh || (viewUpdates && a.outOfView)) continue;
+      if (Math.hypot(a.x - P.x, a.z - P.z) < SEND.near) { alone = false; break; }
+    }
+  }
   let go = false;
   if (!lastP || SV < 3 && gap > 3000) go = true;                                     // 처음 / 옛 서버(v1, v2)는 3초마다
   else if (lastP.in !== inside || lastP.r !== riding) go = gap > 100;

@@ -20,11 +20,12 @@
 "use strict";
 const KEY="gwanak-wild-v1";
 let G=null,X=null;
-const S0=()=>({v:1,seen:{},reg:{},shiny:{},win:0,lose:0,flee:0,n:0,freq:1,titles:{},big:{},first:{},trace:{}});
+const S0=()=>({v:1,seen:{},reg:{},shiny:{},win:0,lose:0,flee:0,n:0,freq:2,titles:{},big:{},first:{},trace:{}});
 let S=S0();
+const _t={L:(k,e)=>(window.I18N&&I18N.L)?I18N.L(k,e):k};
 // main에 먼저 들어갔던 2D판 저장({rate,met,dex:{id:{seen,caught,shiny}},wins,runs})도 읽어서 옮긴다
 function migrate(o){const N=S0();if(o&&o.v===1)return Object.assign(N,o);if(!o||!(o.dex||o.rate))return N;
-  N.freq={some:2,rare:1,off:0}[o.rate]??1;N.win=o.wins||0;N.flee=o.runs||0;for(const k in o.dex||{}){const d=o.dex[k]||{};if(d.seen)N.seen[k]=d.seen;if(d.caught)N.reg[k]=Date.now();if(d.shiny)N.shiny[k]=1;}
+  N.freq={often:3,some:2,rare:1,off:0}[o.rate]??2;N.win=o.wins||0;N.flee=o.runs||0;for(const k in o.dex||{}){const d=o.dex[k]||{};if(d.seen)N.seen[k]=d.seen;if(d.caught)N.reg[k]=Date.now();if(d.shiny)N.shiny[k]=1;}
   N.n=Object.values(N.seen).reduce((a,b)=>a+b,0)||(o.met?1:0);return N;}
 try{S=migrate(JSON.parse(localStorage.getItem(KEY)||"null"));}catch(e){}
 // 자동 테스트(webdriver)에서는 무작위 조우를 끈다(다른 테스트를 방해하지 않게). ?wild=on 으로 켜고 ?wild=off 로 끈다
@@ -1001,24 +1002,34 @@ function flash(){const f=$("wl-flash");if(!f)return;f.style.animation="none";voi
 function act(i){if(!BT||BT.busy)return false;const bt=BT.keys[i];if(!bt||bt.disabled)return false;bt.click();return true;}
 const menuLabels=()=>BT?BT.keys.map(b=>b.textContent):[];
 /* ── 조우 판정과 매 프레임 ── */
-const STEP=100,PROB=[0,.045,.09],COOL=[1e9,180,90];// 2026-11-29 사용자 요청으로 살짝 올림(전에는 3%, 7%와 240초, 110초)
-let walk=0,lx=null,lz=null,cd=performance.now()+90000,forceRoll=false;
+const STEP=55,PROB=[0,.14,.28,.48],COOL=[1e9,70,32,14];// 2026-11-30 몬스터 등장 빈도 개선(55m마다 판정, 기본 보통 28% / 32초, 자주 48% / 14초)
+let walk=0,lx=null,lz=null,cd=performance.now()+12000,forceRoll=false,searchCd=0;
 const busy=()=>{const P=G.P;try{if(!window.__rpg.started)return true;}catch(e){return true;}return !!(P.inside||P.riding||(G.SM&&G.SM.on)||(window.QuestNav&&QuestNav.auto));};
 const vis=el=>el.getClientRects().length>0&&getComputedStyle(el).visibility!=="hidden";
 function uiWhy(){const c=$("card");if(c&&!c.hidden)return "card";if(window.GameMenu&&GameMenu.isOpen)return "menu";try{if(window.Custom&&(typeof Custom.isOpen==="function"?Custom.isOpen():Custom.isOpen))return "custom";}catch(e){}
   if(document.body.classList.contains("ui-map")||document.querySelector("#ui-map:not([hidden])"))return "map";if(dexOpen())return "dex";try{if(X._.W.inFight)return "fight";}catch(e){}return "";}
 let uiT=0,uiV=false;const uiOpen=()=>{const t=now();if(t-uiT>200){uiT=t;uiV=!!uiWhy();}return uiV;};
 function calm(){if(busy()||uiOpen()||G.speed<=0)return false;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}
-function roll(){const p=S.n===0?.2:PROB[S.freq];if(rr()>=p)return false;const w=pickWild();cd=now()+COOL[S.freq]*1000;const m=spawn(w);if(!m)return false;
-  if(w.tier===1&&!w.peace&&!w.fairy&&rr()<.2){const w2=pickWild();if(w2&&w2.tier===1&&!w2.peace&&w2.id!==w.id)spawn(w2);}return true;}
-// 기척: 300m쯤 걸을 때마다, 지금 이 자리에서 나올 수 있는 '도감에 없는' 상대가 있으면 가끔 귀띔한다. 귀띔 받은 상대는 4분 동안 더 잘 나온다
+function roll(){const p=S.n===0?.55:(PROB[S.freq]??PROB[2]);if(rr()>=p)return false;const w=pickWild();cd=now()+(COOL[S.freq]??32)*1000;const m=spawn(w);if(!m)return false;
+  if(w.tier===1&&!w.peace&&!w.fairy&&rr()<(S.freq>=2?.35:.2)){const w2=pickWild();if(w2&&w2.tier===1&&!w2.peace&&w2.id!==w.id)spawn(w2);}return true;}
+function setLure(id,sec){if(!BY[id]){lure=null;return false;}lure={id,until:now()+(sec||300)*1000};return true;}
+const getLure=()=>lure&&now()<lure.until?lure:null;
+function searchHere(){if(!G||!G.P||BT||G.P.inside||G.P.riding||(G.SM&&G.SM.on)){try{G&&G.toast(_t.L("캠퍼스 바깥을 걸을 때 수색할 수 있어요","Step outside on foot to search for monsters"));}catch(e){}return null;}
+  const left=Math.ceil((searchCd-now())/1000);if(left>0){try{G.toast(_t.L("몬스터 레이더 충전 중이에요","Monster radar is recharging"));}catch(e){}return null;}
+  if(mons.length>=MAXN){const old=mons.find(m=>m.st==="idle");if(old)disposeMon(old);}
+  const L=here(),unreg=L.filter(w=>!S.reg[w.id]);
+  const lu=getLure();let w=lu&&L.some(x=>x.id===lu.id)?BY[lu.id]:null;
+  if(!w)w=unreg.length?pk(unreg):pickWild();
+  searchCd=now()+15000;cd=now()+(COOL[S.freq]??32)*500;
+  return spawn(w,{near:true});}
+// 기척: 160m쯤 걸을 때마다, 지금 이 자리에서 나올 수 있는 '도감에 없는' 상대가 있으면 가끔 귀띔한다. 귀띔 받은 상대는 4분 동안 더 잘 나온다
 const band=h=>h<5?"새벽":h<11?"아침":h<17?"낮":h<20?"저녁":"밤";let walk2=0;
 function here(){const c=ctx(),c2=Object.assign({},c,{mo:new Date().getMonth()+1});return WILD.filter(w=>{try{return !!w.when(c)||!!w.when(c2);}catch(e){return false;}});}
-function trace(force){const L=here().filter(w=>!S.reg[w.id]&&w.id!=="kick");if(!L.length||(!force&&rr()>.5))return null;const w=L.sort((a,b)=>(S.seen[a.id]||0)-(S.seen[b.id]||0))[Math.floor(rr()*Math.min(3,L.length))];
+function trace(force){const L=here().filter(w=>!S.reg[w.id]&&w.id!=="kick");if(!L.length||(!force&&rr()>.55))return null;const w=L.sort((a,b)=>(S.seen[a.id]||0)-(S.seen[b.id]||0))[Math.floor(rr()*Math.min(3,L.length))];
   lure={id:w.id,until:now()+240000};S.trace=S.trace||{};if(!S.seen[w.id]){S.trace[w.id]={at:placeName(),b:band(G.hourOf())};save();}
   try{G.toast(S.seen[w.id]?`👣 근처에 ${josa(w,"이/가")} 다녀간 흔적이 있다. 조금 더 걸어 보자.`:`👣 낯선 기척이 난다. 소문: ${CLUE[w.id]||"아직 아무도 모른다."}`);}catch(e){}return w;}
 function rollStep(){const P=G.P;if(lx===null||P.inside||P.riding){lx=P.x;lz=P.z;return;}
-  const d=Math.hypot(P.x-lx,P.z-lz);lx=P.x;lz=P.z;if(d<=0||d>40)return;walk+=d;walk2+=d;if(walk2>=300){walk2=0;if((!AUTO_OFF||forceRoll)&&S.freq&&!mons.length&&calm())trace();}
+  const d=Math.hypot(P.x-lx,P.z-lz);lx=P.x;lz=P.z;if(d<=0||d>40)return;walk+=d;walk2+=d;if(walk2>=160){walk2=0;if((!AUTO_OFF||forceRoll)&&S.freq&&!mons.length&&calm())trace();}
   if(walk<STEP)return;walk-=STEP;if(AUTO_OFF&&!forceRoll||!S.freq||now()<cd||mons.length>=MAXN||mons.some(m=>m.st==="fight")||!calm())return;roll();}
 function target(){if(BT)return BT.m;let best=null,bd=1e9;for(const m of mons){if(m.st==="leave")continue;const d=dist(m);if(d<bd&&d<=PICK){bd=d;best=m;}}return best;}
 function frame(rdt){if(!G||!T)return;const dt=Math.min(.1,Math.max(0,rdt||.016));if(!BT)rollStep();if(!mons.length&&!FX.length&&!BT)return;
@@ -1100,28 +1111,28 @@ let dexCat="all";
 function openDex(){css();let d=$("wl-dex");if(!d){d=document.createElement("div");d.id="wl-dex";document.body.appendChild(d);d.addEventListener("click",e=>{if(e.target===d)closeDex();});}
   const reg=Object.keys(S.reg).length,seen=Object.keys(S.seen).length;
   const ent=w=>{const r=S.reg[w.id],s=S.seen[w.id];
-    if(!s)return `<div class="wl-ent no t${w.tier}"><div class="hd"><span>${w.e}</span>???</div><div class="tg">${tierOf(w)}</div><div class="clue">소문: ${E(CLUE[w.id]||"아직 아무도 모른다.")}</div>${(S.trace||{})[w.id]?`<div class="tg">👣 ${E(S.trace[w.id].b)}에 ${E(S.trace[w.id].at)} 근처에서 기척을 느꼈다</div>`:""}</div>`;
-    return `<div class="wl-ent t${w.tier}${w.fairy?" fy":""}${r?" reg":""}"><div class="hd"><span>${w.e}</span>${E(w.n)}${S.shiny[w.id]?" ✨":""}</div>
+    if(!s)return `<div class="wl-ent no t${w.tier}" data-wid="${w.id}"><div class="hd"><span>${w.e}</span>???</div><div class="tg">${tierOf(w)}</div><div class="clue">소문: ${E(CLUE[w.id]||"아직 아무도 모른다.")}</div>${(S.trace||{})[w.id]?`<div class="tg">👣 ${E(S.trace[w.id].b)}에 ${E(S.trace[w.id].at)} 근처에서 기척을 느꼈다</div>`:""}</div>`;
+    return `<div class="wl-ent t${w.tier}${w.fairy?" fy":""}${r?" reg":""}" data-wid="${w.id}"><div class="hd"><span>${w.e}</span>${E(w.n)}${S.shiny[w.id]?" ✨":""}</div>
      <div class="tg">${tierOf(w)}, 만남 ${s}회, ${r?"등록 완료":"미등록"}, ${E(w.hint)}</div>
      ${r&&(S.big||{})[w.id]?`<div class="tg">가장 컸던 개체 ${Math.round(S.big[w.id]*100)}%${S.big[w.id]>=1.24?" 🏆":""}${(S.first||{})[w.id]?`, 처음 실은 곳 ${E(S.first[w.id].at)} (${S.first[w.id].d+1}일째)`:""}</div>`:""}
      ${r?`<div>${E(w.d)}</div>${w.peace?"":`<div class="tg">약점 ${KN[w.weak]}, 내성 ${KN[w.res]}</div>`}${w.fact?`<div class="fact">${E(w.fact)}</div>`:""}${w.tale?`<div class="tale">${E(w.tale)}</div>`:""}`:`<div class="tg">📸 도감에 등록하면 설명이 열린다.</div>`}</div>`;};
   d.innerHTML=`<div class="wl-book" role="dialog" aria-label="관악 몬스터 도감"><button type="button" class="x" id="wl-x">닫기 (Y)</button>
    <h3>🌿 관악 몬스터 도감</h3><div class="sub">등록 ${reg} / ${WILD.length}, 요정 ${WILD.filter(w=>w.fairy&&S.reg[w.id]).length} / ${WILD.filter(w=>w.fairy).length}, 만난 종류 ${seen}, ${S.win}승 ${S.lose}패, 도망 ${S.flee}회</div>
-   <div class="wl-freq">나오는 빈도 ${[[2,"가끔"],[1,"드물게"],[0,"끔"]].map(([v,l])=>`<button type="button" data-f="${v}" class="${S.freq===v?"on":""}">${l}</button>`).join("")}
-    <span class="tg" style="color:#5b6b76">걷다 보면 아주 가끔 길가에 나타난다. 다가가거나 누르면 차례대로 겨룬다. 상대의 공격을 받으면 HP가 조금 준다.</span></div>
+   <div class="wl-freq">나오는 빈도 ${[[3,_t.L("자주","Often")],[2,_t.L("보통","Normal")],[1,"드물게"],[0,"끔"]].map(([v,l])=>`<button type="button" data-f="${v}" class="${S.freq===v?"on":""}">${l}</button>`).join("")}
+    <span class="tg" style="color:#5b6b76">${_t.L("걷다 보면 길가에 나타난다. 다가가거나 누르면 차례대로 겨룬다. 상대의 공격을 받으면 HP가 조금 준다.","Wild encounters appear along campus paths as you walk. Approach or click to start a turn-based duel; taking hits costs a little HP.")}</span></div>
    ${(()=>{const ft=featured();return ft?`<div class="wl-today">오늘의 몬스터 <b>${S.seen[ft.id]?ft.e+" "+E(ft.n):"❓ 아직 못 만난 상대"}</b> <span class="tg">${E(S.seen[ft.id]?ft.hint:"소문: "+(CLUE[ft.id]||""))} 오늘은 더 자주 나오고, 처음 실으면 경험치를 더 준다.</span></div>`:"";})()}
    ${(()=>{const L=here(),nw=L.filter(w=>!S.reg[w.id]).length;return `<div class="wl-here">👣 지금 이 자리, 이 시간에 나올 수 있는 상대 <b>${L.length}종</b>${nw?`, 그중 도감에 없는 상대 <b>${nw}종</b>`:", 모두 도감에 있다"}. 장소와 시간을 바꾸면 달라진다.</div>`;})()}
    <div class="wl-tabs">${[["all","전체","📖"],...CATS].map(([k,n,e])=>{const L=k==="all"?WILD:WILD.filter(w=>catOf(w)===k);return `<button type="button" data-c="${k}" class="${dexCat===k?"on":""}">${e} ${n} ${L.filter(w=>S.reg[w.id]).length}/${L.length}</button>`;}).join("")}</div>
    ${CATS.filter(([k])=>dexCat==="all"||dexCat===k).map(([k,n,e])=>{const L=WILD.filter(w=>catOf(w)===k);const got=L.filter(w=>S.reg[w.id]).length;return `<h4 class="wl-cat">${e} ${n} <small>${got} / ${L.length}</small><i><u style="width:${Math.round(got/L.length*100)}%"></u></i></h4><div class="wl-grid">${L.map(ent).join("")}</div>`;}).join("")}</div>`;
-  d.hidden=false;$("wl-x").onclick=closeDex;d.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{dexCat=b.dataset.c;openDex();});d.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{S.freq=+b.dataset.f;save();cd=performance.now()+COOL[S.freq]*500;openDex();});}
+  d.hidden=false;$("wl-x").onclick=closeDex;d.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{dexCat=b.dataset.c;openDex();});d.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{S.freq=+b.dataset.f;save();cd=performance.now()+(COOL[S.freq]??32)*400;openDex();});}
 function closeDex(){const d=$("wl-dex");if(d)d.hidden=true;}
 const dexOpen=()=>{const d=$("wl-dex");return !!d&&!d.hidden;};
-// HUD 버튼은 첫 만남 뒤에만 생긴다(그 전에는 깜짝 요소)
-function addBtn(){if($("wl-btn")||!S.n)return;const btns=document.querySelector("#hud .btns");if(!btns)return;
+// HUD 버튼: 처음부터 바로 몬스터 도감과 수색을 열 수 있다
+function addBtn(){if($("wl-btn"))return;const btns=document.querySelector("#hud .btns");if(!btns)return;
   const b=document.createElement("button");b.type="button";b.id="wl-btn";b.title="관악 몬스터 도감 (Y)";b.textContent="🌿";b.onclick=()=>dexOpen()?closeDex():openDex();btns.appendChild(b);}
 
 // 게임 메뉴(Tab) 캐릭터 탭에도 도감 버튼(휴대폰용)
-function addMenu(){const GM=window.GameMenu;if(GM&&GM.render&&GM.render.char&&!GM._wild){GM._wild=true;const c0=GM.render.char;GM.render.char=body=>{c0(body);try{if(!S.n)return;const d=document.createElement("div");d.className="gm-sec";
+function addMenu(){const GM=window.GameMenu;if(GM&&GM.render&&GM.render.char&&!GM._wild){GM._wild=true;const c0=GM.render.char;GM.render.char=body=>{c0(body);try{const d=document.createElement("div");d.className="gm-sec";
       d.innerHTML=`<h3>관악 몬스터</h3><p>도감 ${Object.keys(S.reg).length}/${WILD.length}, ${S.win}승</p>`;const b=document.createElement("button");b.type="button";b.className="gm-big";b.id="gm-wild";b.innerHTML="🌿 도감 열기 <small>만난 몬스터, 나오는 빈도</small>";b.onclick=()=>{try{GM.close();}catch(e){}openDex();};d.appendChild(b);body.appendChild(d);}catch(e){}};}
   else if(!(GM&&GM._wild))setTimeout(addMenu,700);}
 
@@ -1141,7 +1152,7 @@ addEventListener("keydown",e=>{
   const k=e.key.toLowerCase();
   if((k==="e"||k==="ㄷ")&&!e.repeat){const m=mons.filter(m=>m.st==="idle"&&dist(m)<=12).sort((a,b)=>dist(a)-dist(b))[0];if(m&&calm()&&battle(m)){e.stopImmediatePropagation();e.preventDefault();return;}}
   if(e.repeat)return;
-  if((k==="y"||e.key==="ㅛ")&&!(G.SM&&G.SM.on)&&S.n&&!uiOpen())openDex();
+  if((k==="y"||e.key==="ㅛ")&&!(G.SM&&G.SM.on)&&!uiOpen())openDex();
 },true);
 // 몬스터를 누르면(45m 안) 그 자리에서 겨루기. 겨루는 중에 화면을 누르면 글을 넘긴다
 function onClick(e){if(BT){if(advance)advance();return;}if(!G.camera||!mons.length||!calm())return;try{const r=G.renderer.domElement.getBoundingClientRect();let best=null,bd=1e9;
@@ -1156,7 +1167,7 @@ function wire(){X=window.RPGX;G=window.__g;
   try{const sc=G.scene,ob=sc.onBeforeRender;sc.onBeforeRender=function(){if(ob)ob.apply(this,arguments);try{beforeRender();}catch(e){}};}catch(e){}
   try{G.renderer.domElement.addEventListener("click",onClick);}catch(e){}
   addBtn();addMenu();addEventListener("gwanak:combo",()=>{try{bars();}catch(e){}});
-  window.Wild=window.__wild={CLUE,here,trace,hab:{nearB,farB,nearPoi,nearArea,nearDorm},CATS,catOf,featured,migrate,SK,skills,SP,QUIP,GIFT,MODEL,buildFoe,WILD,BY,pickWild,openDex,closeDex,spawn,battle,act,close,chance,finish,roll,frame,
+  window.Wild=window.__wild={CLUE,here,trace,hab:{nearB,farB,nearPoi,nearArea,nearDorm},CATS,catOf,featured,migrate,SK,skills,SP,QUIP,GIFT,MODEL,buildFoe,WILD,BY,pickWild,openDex,closeDex,spawn,battle,act,close,chance,finish,roll,frame,searchHere,setLure,getLure,ptOf,milestones,save,addBtn,
     get mons(){return mons;},get target(){return tgt;},get me(){return ME;},get S(){return S;},get B(){return BT;},get menu(){return menuLabels();},get text(){return BT?BT.log:"";},get fxCount(){return FX.length;},get why(){uiT=0;return [uiWhy(),G.speed,busy()];},
     force(id,opt){return spawn(BY[id]||pickWild(),Object.assign({near:true},opt));},
     set fast(v){fast=!!v;if(fast&&advance)advance();},get fast(){return fast;},set forceRoll(v){forceRoll=!!v;},set cooldown(ms){cd=performance.now()+ms;},get walk(){return walk;},set walk(v){walk=v;},

@@ -370,7 +370,8 @@ function boot(){G=window.__g;A=T(()=>window.RPG._,null);R=window.__rpg;if(!G||!A
   window.Tree.addSink(()=>Z.jsp);window.Tree.onReset(()=>{Z.jl={};Z.jsp=0;bonC=null;});
   try{window.RPGSave.register("skills",{collect,apply});}catch(_){}
   setInterval(tick,250);console.log("[Skills] ready");}
-window.Skills={ACT,JOB,SAY,bon,mine,use,bind,autoBind,bindCard,actHTML,defHTML,jobList,jobHTML,jobActs,jLevel,jUp,register,growMul,resolve,val,
+function trimCd(sec){const d=(+sec||0)*1000;if(d<=0)return;for(const k in cdUntil)if(cdUntil[k]>0)cdUntil[k]=Math.max(0,cdUntil[k]-d);paint(true);}
+window.Skills={ACT,JOB,SAY,bon,mine,use,bind,autoBind,bindCard,actHTML,defHTML,jobList,jobHTML,jobActs,jLevel,jUp,register,growMul,resolve,val,trimCd,
   buffs:()=>buffs.slice(),cdLeft:k=>Math.max(0,(cdUntil[k]||0)-now())/1000,get Z(){return Z;},collect,apply,_sp:SP,_tick:()=>tick()};
 boot();
 })();

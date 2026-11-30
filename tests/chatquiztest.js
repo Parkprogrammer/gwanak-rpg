@@ -1,6 +1,6 @@
 // 단톡 퀴즈(chat-quiz.js) Node 검증: node tests/chatquiztest.js
 // 시간표(:05부터 10분마다, 다른 정시 놀이와 시작 분이 안 겹침), 회차마다 같은 문제, 초성, 정답 고르기(한국어, 영어),
-// 함께하기 채팅 판정(문제 시간 안 첫 정답, 옛 채팅 무시), 혼자 풀기, 보상, 가운뎃점.
+// 함께하기 채팅 판정(문제 시간 안 첫 정답, 옛 채팅 무시), 혼자 풀기, 보상, 가운뎃점. 길잡이 문제, 함께 푸는 보너스, 직업 숙련, 쉬는 줄 숨김, 오늘의 목표와 학기 패스 연결.
 "use strict";
 const fs=require("fs"),path=require("path"),vm=require("vm");const root=path.join(__dirname,"..");const rd=f=>fs.readFileSync(path.join(root,f),"utf8");
 let fail=0;const ok=(n,c,i)=>{console.log((c?"PASS ":"FAIL ")+n+(c?"":" "+JSON.stringify(i||"").slice(0,300)));if(!c)fail++;};
@@ -66,4 +66,39 @@ clock=at(14,16,22);const q2=Q.state().q;fire({id:"u1",name:"나",m:q2.a,at:at(14
 clock=at(14,25,1);[0,1,2].forEach(i=>{clock=at(14,25,1+i*40);const q=Q.state().q;fire({id:"u1",name:"나",m:q.a,at:clock});});
 ok("세 문제 모두 = +10 보너스",grants.some(g=>/:all$/.test(g[1])&&g[2]===10),grants.slice(-4));
 ok("누적 정답 기록",Q.S.win>=6,Q.S.win);
+
+/* 함께 푸는 보너스, 직업 숙련, 축하 몸짓 */
+const jx=[],acts=[];ctx.__rpg={started:true,role:"tutor"};ctx.JobQuests={jxAdd:(r,n)=>{jx.push([r,n]);return n;}};
+ctx.JobActs={list:()=>[{id:"g1"}],play:(id,o)=>acts.push([id,o])};
+clock=at(14,35,1);const qt=Q.state().q;fire({id:"u3",name:"보리",m:"음",at:at(14,35,2)});const g1=grants.length;
+fire({id:"u1",name:"나",m:qt.a,at:at(14,35,3)});
+ok("다른 사람이 같이 채팅 = 18 XP",grants.length===g1+1&&grants[g1][2]===18,grants.slice(-1));
+ok("퀴즈에 강한 직업(튜터) 숙련 +5",jx.length===1&&jx[0][0]==="tutor"&&jx[0][1]===5,jx);
+ok("축하 몸짓은 채팅에 안 올림(quiet)",acts.length===1&&acts[0][1].quiet===true&&acts[0][1].force===true,acts);
+clock=at(14,45,2);const qs=Q.state().q;const g2=grants.length;fire({id:"u1",name:"나",m:qs.a,at:at(14,45,3)});
+ok("다른 회차에 혼자 채팅이면 15 XP",grants[g2]&&grants[g2][2]===15,grants.slice(-1));
+
+/* 길잡이 문제 */
+ok("목적지 없으면 넷째 문제 건너뜀",Q.state(at(14,47,0)).phase==="idle");
+const tracked=[];ctx.QuestNav={track:id=>tracked.push(id),current:()=>null,list:()=>[{id:"ev",kind:"event",b:{name:"행사장"}},{id:"q7",title:"로봇 쀽이 뺙이",b:{name:"공대"}}]};
+const pq=Q.pqOf(Q.slotAt(at(16,5)));ok("QuestNav에서 목적지 고름(행사는 건너뜀)",pq&&pq.a==="공대"&&pq.quest==="q7"&&pq.pq,pq);
+const sp=Q.state(at(16,7,0));ok("16:07:00 = 길잡이 문제(넷째, pq)",sp.phase==="q"&&sp.qi===3&&sp.pq===true&&sp.q.a==="공대",sp);
+ok("길잡이 문제 글은 📍 초성",Q.prompt(sp.q,false).startsWith("📍 ㄱㄷ:"));
+clock=at(16,7,2);const s0=said.length,g3=grants.length;
+fire({id:"u2",name:"민트",m:"공대",at:at(16,7,3)});ok("남이 친 말로는 길잡이 문제 안 풀림",!Q._R().res[3]&&grants.length===g3);
+ok("길잡이 틀린 답",Q.answer("자연대")===false&&said.length===s0);
+ok("길잡이 정답: 채팅에 안 보내고 혼자 판정",Q.answer("공대")===true&&said.length===s0);
+ok("길잡이 보상 = 퀘스트 10 XP + 추적기",grants.length===g3+1&&grants[g3][0]==="quest"&&grants[g3][2]===10&&tracked.includes("q7"),grants.slice(-1));
+clock=at(16,7,35);ok("사이 시간 안내 버튼 = 추적",Q.guide()===true&&tracked.length===2);
+ok("API._pq로 바꿔 끼우기",(()=>{ctx.ChatQuiz._pq=()=>({a:"자하연식당",ae:"자하연식당",h:"t",he:"t",quest:"q1",pq:true});return Q.pqOf(999999).quest==="q1";})());
+
+/* 덜 귀찮게 */
+clock=at(17,0,0);Q.render(true);const box=els["net-box"].children.find(c=>/cq-box/.test(c.className));
+ok("다음 퀴즈 3분보다 멀면 쉬는 줄 숨김",box&&box.hidden===true&&/hide/.test(box.className),box&&box.className);
+clock=at(17,3,0);Q.render(true);const box2=els["net-box"].children.filter(c=>/cq-box/.test(c.className)).pop();ok("3분 안이면 보임",box2.hidden===false&&/idle/.test(box2.className));
+
+/* 다른 체계와 연결 */
+ok("오늘의 목표에 cquiz",/id:"cquiz"/.test(rd("core-loop.js")));
+ok("학기 패스에 cquiz",/\bcquiz:\{/.test(rd("semester-pass.js")));
+ok("job-acts quiet면 채팅 안 올림",/o\.quiet/.test(rd("job-acts.js")));
 console.log(fail?`\n${fail} FAIL`:"\nALL OK");process.exit(fail?1:0);

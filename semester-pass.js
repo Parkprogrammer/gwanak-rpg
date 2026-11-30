@@ -36,7 +36,8 @@ const KINDS={
  quest:{ic:"📋",g:()=>RPGLife.L().board.doneN,d:[1,5],t:"의뢰 {s}개 끝내기",en:"Finish {s} requests"},/*i18n-skip*/
  cup:{ic:"🏆",g:()=>Cup.S.tot,d:[60,600],t:"대항전 {s}점 보태기",en:"Add {s} Cup points"},/*i18n-skip*/
  wev:{ic:"⚡",g:()=>WorldEv.S.n,d:[1,4],t:"월드 이벤트 {s}번 참여",en:"Join {s} world events"},/*i18n-skip*/
- club:{ic:"🎸",g:()=>Clubs.C.actN,d:[1,4],t:"동아리 활동 {s}번",en:"Do {s} club activities"}};/*i18n-skip*/
+ club:{ic:"🎸",g:()=>Clubs.C.actN,d:[1,4],t:"동아리 활동 {s}번",en:"Do {s} club activities"},/*i18n-skip*/
+ cquiz:{ic:"💬",g:()=>ChatQuiz.S.win,d:[1,5],t:"단톡 퀴즈 {s}문제 맞히기",en:"Answer {s} chat quiz questions"}};/*i18n-skip*/
 for(const k in KINDS)L(KINDS[k].t,KINDS[k].en);
 L("학기 패스","Semester pass");L("오늘의 과제","Today's tasks");L("이번 주 과제","This week's tasks");L("다음 보상","Next reward");L("받은 보상","Rewards earned");
 L("{s}단계","Tier {s}");L("{s}학기","Semester {s}");L("이번 학기 주제","This semester's theme");L("주제 과제","Theme task");L("따라잡기 보너스 ×1.25","Catch-up bonus x1.25");

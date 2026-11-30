@@ -928,7 +928,8 @@ function boot(){X=window.RPGX;if(!X||!X._ids||!X._deep||!window.RPG||!window.RPG
   for(const e of EVENTS)if(!A.EVENTS.find(x=>x.id===e.id))A.EVENTS.push(e);
   unlockOpen();peakSpecs();relax();setTimeout(relax,3000);hookProps();setTimeout(hookProps,3000);
   // rpg-peak 시험 값과 자리에 새 신분 것을 더한다
-  for(const k of ["pt","mil","lead","dawn","sweep","tea","calm","listen","counsel","club","kind","feed","check","shelve","seat","help","arch","stash","refuse","videos","subs","consent"])if(!PX.cV[k])PX.cV[k]=()=>{const v=my()[k];return Array.isArray(v)?v.length:+v||0;};
+  for(const k of ["pt","mil","lead","dawn","sweep","tea","calm","listen","counsel","club","kind","feed","check","shelve","seat","help","arch","stash","refuse","videos","subs","consent",...FUNKEYS])if(!PX.cV[k])PX.cV[k]=()=>{const v=my()[k];if(v!==undefined)return Array.isArray(v)?v.length:+v||0;return +(R.cnt[k]||0);};
+  if(!PX.cV.meet)PX.cV.meet=()=>+(R.cnt.meet||0)+(+(my().meet||0));
   if(!PX.cV.board)PX.cV.board=()=>T(()=>RPGLife.L().board.doneN,0);
   if(!PX.tgP.jaun)PX.tgP.jaun=()=>({c:jaunC(),label:L("자운암","Jaunam Hermitage"),r:32,point:true});
   // 자운암 카드(jaunam.js, 법당이나 마애불 앞 E): 스님은 언제든, 다른 신분은 저녁 6시부터 새벽 4시까지 '새벽까지 머물기'
@@ -954,13 +955,14 @@ function boot(){X=window.RPGX;if(!X||!X._ids||!X._deep||!window.RPG||!window.RPG
   // 세이브를 불러오면 rpg-ids가 열린 신분을 다시 만든다: 처음부터 열린 새 신분을 다시 넣는다
   const SV=window.RPGSave;if(!SV._jx){SV._jx=1;const a0=SV.apply;SV.apply=(o,opt)=>{const ok=a0(o,opt);try{unlockOpen();}catch(_){}return ok;};}
   try{SV.register("jobsext",{collect,apply:applyS});}catch(_){}
+  const pickTg=tg=>PX&&PX.pickTg?PX.pickTg(tg):tg;
   try{window.QuestNav&&QuestNav.register(()=>{if(!R.started)return [];const t=Z.trial[R.role],s=tStep();if(!t||!s)return [];const q=steps(R.role,t.st);
-    const o={id:"jx:"+R.role+":"+t.st+":"+t.i,title:`🪜 ${name(R.role,t.st)} ${t.i+1}/${q.length}`,sub:s.d,kind:"main",reward:[0,150,300,500,800][t.st]};const tg=s.k!=="cnt"?tgOf(s):null;
-    if(tg&&!tg.pred){if(tg.point){o.x=tg.c[0];o.z=tg.c[1];o.r=tg.r||22;}else{o.b=tg;o.inside=s.k==="do";}}return [o];},L("직업 단계 시험","Job stage trial"));}catch(_){}
+    const o={id:"jx:"+R.role+":"+t.st+":"+t.i,title:`🪜 ${name(R.role,t.st)} ${t.i+1}/${q.length}`,sub:s.d,kind:"main",reward:[0,150,300,500,800][t.st]};const tg=s.k!=="cnt"?pickTg(tgOf(s)):null;
+    if(!tg)return [];if(tg.point){o.x=tg.c[0];o.z=tg.c[1];o.r=tg.r||22;}else{o.b=tg;o.inside=s.k==="do";}return [o];},L("직업 단계 시험","Job stage trial"));}catch(_){}
   try{window.QuestNav&&QuestNav.register(()=>{if(!R.started)return [];const s=stCur(),t=sz().prs;if(!s)return [];const o={id:"jx:prs:"+t.i,title:`🎖️ ${PRS.n} ${t.i+1}/${PRS.steps.length}`,sub:s.d,kind:"side",reward:300};
-    const tg=s.k!=="cnt"?tgOf(s):null;if(tg&&!tg.pred){if(tg.point){o.x=tg.c[0];o.z=tg.c[1];o.r=tg.r||22;}else{o.b=tg;o.inside=s.k==="do";}}return [o];},PRS.n);}catch(_){}
-  // 첫 화면(정문)이 이미 떠 있으면 새 신분이 보이게 다시 그린다
-  try{if(!R.started&&!$("card").hidden&&$("roleGrid")&&!document.querySelector('#roleGrid [data-role="monk"]'))ids.gate();}catch(_){}
+    const tg=s.k!=="cnt"?pickTg(tgOf(s)):null;if(!tg)return [];if(tg.point){o.x=tg.c[0];o.z=tg.c[1];o.r=tg.r||22;}else{o.b=tg;o.inside=s.k==="do";}return [o];},PRS.n);}catch(_){}
+  // 첫 화면(정문)이 이미 떠 있으면 새 신분이(잠긴 신분도 포함) 보이게 다시 그린다
+  try{if(!R.started&&!$("card").hidden&&$("roleGrid")&&!document.querySelector('#roleGrid [data-role="monk"],#roleGrid [data-lock="monk"]'))ids.gate();}catch(_){}
   X._jobsext=window.JobsExt;console.log("[JobsExt] ready");}
 window.JobsExt={get Z(){return Z;},FUN,FUNKEYS,PROPS,buildSquirrel,PRS,CRS,relax,stStart,stCur,stNext,LAD,ROLES,CATS,JOB,LV,card,day:()=>dayCard(),start:st=>trialStart(st),stageOf,can,conds,steps,name,val,tStep,tAdvance,tick:()=>tTick(),bonusOf,collect,apply:applyS,
   dawnStay,stayOk,jaunSpawn,

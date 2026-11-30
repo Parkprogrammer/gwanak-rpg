@@ -577,13 +577,14 @@ function boot(){X=window.RPGX;if(!X||!X._deep||!window.RPG||!window.RPG._||!wind
   try{window.QuestNav&&QuestNav.register(()=>{const run=Z.exp.run;if(!run||!R.started)return [];const e=EXPS[run.id],pts=expPts(run.id);if(!pts)return [];const p=pts[run.i];if(!p)return [];
     const o={id:"peak:exp:"+run.id+":"+run.i,title:`${e.e} ${e.n} ${run.i+1}/${pts.length}`,sub:`${p.label}, ${Math.max(0,Math.round(run.lim-(G.t-run.t0)))}분 남음`,kind:"side",reward:120};
     if(p.b){o.b=p.b;}else{o.x=p.c[0];o.z=p.c[1];o.r=p.r||22;}return [o];},"숨은 탐험");}catch(_){}
+  const pickTg=tg=>{if(!tg||!tg.pred)return tg;const P=G.P;if(P.inside&&tg.pred(P.inside))return P.inside;const pool=(G.NAMED||G.B||[]).filter(b=>!b.collapsed&&tg.pred(b));if(!pool.length)return G.SU||G.LIB;let best=pool[0],bd=1e9;for(const b of pool){const d=Math.hypot(b.c[0]-P.x,b.c[1]-P.z);if(d<bd){bd=d;best=b;}}return best;};
   try{window.QuestNav&&QuestNav.register(()=>{if(!R.started)return [];const j=Z.jq[R.role],st=jqStep();if(!j||!st)return [];const q=JOBX[j.id]["q"+j.stage];
-    const o={id:"peak:job:"+R.role+":"+j.stage+":"+j.i,title:`📜 ${j.stage}차 전직 시험 ${j.i+1}/${q.length}`,sub:st.d,kind:"main",reward:j.stage===1?200:400};const tg=st.k!=="cnt"?tgOf(st):null;
-    if(tg&&!tg.pred){if(tg.point){o.x=tg.c[0];o.z=tg.c[1];o.r=tg.r||22;}else{o.b=tg;o.inside=true;}}return [o];},"전직 시험");}catch(_){}
+    const o={id:"peak:job:"+R.role+":"+j.stage+":"+j.i,title:`📜 ${j.stage}차 전직 시험 ${j.i+1}/${q.length}`,sub:st.d,kind:"main",reward:j.stage===1?200:400};const tg=st.k!=="cnt"?pickTg(tgOf(st)):null;
+    if(!tg)return [];if(tg.point){o.x=tg.c[0];o.z=tg.c[1];o.r=tg.r||22;}else{o.b=tg;o.inside=true;}return [o];},"전직 시험");}catch(_){}
   X._peak=window.Peak;console.log("[Peak] ready");}
 window.Peak={get Z(){return Z;},SPECS,RN,CH,EXPS,SKINS,LEGACY,TIERS,LVCAP,card,pickSpec,useAct,gain,alloc,week:()=>{rollWeek();return Z.wk;},chProg,claimCheck,raid,raidFoes,expStart,expTick,expPts,
   nextSem,semReady,semCard,bon,collect,apply:applyS,tick:()=>tick(),specOf,JOBX,CAREER,jqStart,jqStep,jqProg,jqAdvance,ceremony,career,careerOk,jobName,RG,deep,BANDS,bandCheck,tierOpen,addBon:f=>{if(typeof f==="function")EXB.push(f);},hiLv:()=>hiLv(),addRn:n=>addRn(n),record:(k,w,v,u)=>record(k,w,v,u)};
 /* 확장 고리(jobs-ext.js): 새 신분의 갈래는 SPECS, JOBX에 넣고, 직업 단계 시험은 같은 자리(tgP), 값(cV), 판정(atTg)을 빌려 쓴다 */
-window.Peak._ext={tgP,cV,atTg,near,poi,topPt,title,note,gr,addRn,bld,metN};
+window.Peak._ext={tgP,cV,atTg,near,poi,topPt,title,note,gr,addRn,bld,metN,pickTg:tg=>{if(!tg||!tg.pred)return tg;const P=G.P;if(P.inside&&tg.pred(P.inside))return P.inside;const pool=(G.NAMED||G.B||[]).filter(b=>!b.collapsed&&tg.pred(b));if(!pool.length)return G.SU||G.LIB;let best=pool[0],bd=1e9;for(const b of pool){const d=Math.hypot(b.c[0]-P.x,b.c[1]-P.z);if(d<bd){bd=d;best=b;}}return best;}};
 boot();
 })();

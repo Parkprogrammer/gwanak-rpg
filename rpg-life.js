@@ -99,8 +99,8 @@ function addDish(name,how){if(!name||L.dish.includes(name))return false;L.dish.p
 
 /* ───────── 진행 측정(의뢰, 체인 공용) ───────── */
 function roleActs(){const c=R.cnt;return (c.attend||0)+(c.lect||0)+(c.desk||0)+(c.fix||0)+(c.exp||0)+(c.guide||0)+(c.meet||0)+(M.stopsServed||0)+(M.snack||0)+(M.turf?M.turf.size:0)+L.cook.rush*2+Math.floor(L.cook.serve/4);}
-function snap(){const c=L.cnt;const o={talk:c.talk,meals:R.cnt.meals,study:Math.floor(R.cnt.study),walk:Math.floor(c.walk),climb:Math.floor(R.climb),catpet:c.catpet,mats:c.mats,rides:c.rides,
-  roleAct:roleActs(),wins:D.wins,quiz:L.quizOk,visits:c.visits,gifts:L.gifts,dish:L.dish.length,serve:L.cook.serve};for(const k in c.talkA)o["talk_"+k]=c.talkA[k];return o;}
+function snap(){const c=L.cnt;const isCk=(((window.__rpgid||{}).s||{}).cook||{}).served||0;const o={talk:c.talk,meals:R.cnt.meals,study:Math.floor(R.cnt.study),walk:Math.floor(c.walk),climb:Math.floor(R.climb),catpet:c.catpet,mats:c.mats,rides:c.rides,
+  roleAct:roleActs()+isCk,wins:D.wins,quiz:L.quizOk,visits:c.visits,gifts:L.gifts,dish:L.dish.length,serve:Math.max(L.cook.serve,isCk)};for(const k in c.talkA)o["talk_"+k]=c.talkA[k];return o;}
 const sv=k=>snap()[k]||0;
 
 /* ───────── 인연(역할 사이 사건) ───────── */
@@ -233,7 +233,7 @@ function quizCard(n,title,onDone){const pool=quizPool();const un=shuf(pool.filte
 
 /* ───────── 의뢰 게시판 (템플릿 36종) ─────────
    kind: visit(건물), area(장소), night(밤 장소), deliver(사람→건물), cnt(측정값 key가 n만큼 늘기) */
-const NOT={visit:["driver","cat"],deliver:["driver","cat"],night:["driver"],area:["driver"],cnt_talk:["driver","cat"],cnt_study:["driver","cat"],cnt_meals:["driver","cat"],cnt_gifts:["cat","driver"],cnt_rides:["driver","cat"],cnt_catpet:["cat"],cnt_dish:["cat","driver"],cnt_serve:["student","grad","prof","staff","hiker","driver","cat"]};
+const NOT={visit:["driver","cat","duck","squirrel"],deliver:["driver","cat","duck","squirrel"],night:["driver"],area:["driver"],cnt_talk:["driver","cat","duck","squirrel"],cnt_study:["driver","cat","duck","squirrel","hiker","rider","visitor"],cnt_meals:["driver","cat","duck","squirrel"],cnt_gifts:["cat","driver","duck","squirrel"],cnt_rides:["driver","cat","duck","squirrel"],cnt_catpet:["cat","duck","squirrel"],cnt_dish:["cat","driver","duck","squirrel"],cnt_serve:["student","grad","prof","staff","hiker","driver","cat","duck","squirrel"]};
 const randB=()=>{const P=G.P;const pool=G.NAMED.filter(b=>b.inCampus!==false&&b.k!=="other"&&b.label);const far=pool.filter(b=>Math.hypot(b.c[0]-P.x,b.c[1]-P.z)>120&&Math.hypot(b.c[0]-P.x,b.c[1]-P.z)<700);return pk(far.length?far:pool);};
 const T=(id,kind,title,ask,o)=>({id,kind,title,ask,...o});
 const TPL=[
@@ -536,7 +536,7 @@ function boot(){X=window.RPGX;if(!X||!X._deep||!X._more||!X._story||!window.RPG|
   const startCook=()=>{const P=G.P;P.tt=[];P.profOf=new Map();P.major=null;const k=kitchen();if(k){const d=G.NODES[k.door]||[k.c[0],k.c[1]];const f=G.freeSpot(d[0],d[1],k.c[0],k.c[1]);P.x=f[0];P.z=f[1];}};
   const lookFix=(n)=>{if(R.role!=="cook")return;const AS=window.ASSETS;if(AS&&AS.ready&&AS.setPlayerLook){try{AS.setPlayerLook("staff");}catch(_){}}else if((n||0)<120)setTimeout(()=>lookFix((n||0)+1),500);};
   chain("start",role=>{G=window.__g;if(role==="cook"){startCook();lookFix();}boardRefresh();setTimeout(syncQuests,0);});
-  chain("goalVal",k=>{const C=L.cook;switch(k){case "cServe":return C.serve;case "cRush":return C.rush;case "cMenu":return C.menus.length;case "cAcc":return C.tot>=20&&C.ok/C.tot>=0.85?1:0;case "cReg":return Object.keys(C.regs).length;}},true);
+  chain("goalVal",k=>{const C=L.cook;switch(k){case "cServe":case "served":return Math.max(C.serve,(((window.__rpgid||{}).s||{}).cook||{}).served||0);case "cRush":return C.rush;case "cMenu":return C.menus.length;case "cAcc":return C.tot>=20&&C.ok/C.tot>=0.85?1:0;case "cReg":case "regular":return Math.max(Object.keys(C.regs).length,(((window.__rpgid||{}).s||{}).cook||{}).regular||0);case "perfect":return Math.max(C.perfect||0,(((window.__rpgid||{}).s||{}).cook||{}).perfect||0);}},true);
   chain("tip",()=>{if(R.role!=="cook")return;const m=mealNow(),h=H();const k=kitchen();if(m)return L.cook.rushDone.includes(rushKey(m))?`${m} 배식 끝! 남은 시간엔 신메뉴 개발이나 단골 챙기기.`:`지금 ${m} 배식 시간! 식당 건물(${bn(k)} 등)에 들어가 '배식 러시'.`;
     if(h<7.5)return `06:00~07:30 주방에서 재료 손질 (손질 ${L.cook.prep}/3, 배식 제한 시간 +2초씩).`;if(h>=19.5)return "오늘 배식 끝. 퇴근하거나 내일 특식을 개발하세요.";return `배식 사이 시간: 신메뉴 개발(특식 ${L.cook.special||"없음"}), 학생에게 말 걸어 단골 만들기.`;},true);
   chain("intro",()=>{if(R.role==="cook")return `<p>근무지: <b>${E(bn(kitchen()))}</b> 주방. 아침 7:30, 점심 11:30, 저녁 17:30에 배식 러시가 열려요. 주문(메뉴, 밥 양, 추가)을 맞추면 팁과 콤보, 같은 손님을 두 번 맞추면 단골이 됩니다.</p>`;});
@@ -591,7 +591,7 @@ function boot(){X=window.RPGX;if(!X||!X._deep||!X._more||!X._story||!window.RPG|
   // HUD 버튼 하나
   const add=()=>{const btns=document.querySelector("#hud .btns");if(!btns){setTimeout(add,300);return;}if($("lifeBtn"))return;const b=document.createElement("button");b.type="button";b.id="lifeBtn";b.textContent="생활";b.title="의뢰 게시판, 학기 달력, 도감, 꾸러미";b.onclick=lifeHub;btns.appendChild(b);};add();
   // 늦게 붙었을 때: 이미 열린 역할 고르기 카드에 조리사 버튼, 이미 시작한 조리사 위치
-  const grid=$("roleGrid");if(grid&&!grid.querySelector('[data-role="cook"]')&&A.ROLES.cook){const ro=A.ROLES.cook;const bt=document.createElement("button");bt.type="button";bt.dataset.role="cook";bt.innerHTML=`<b>${ro.icon} ${E(ro.name)}</b><br><small>${E(ro.pitch)}</small>`;bt.onclick=()=>{A.startRole("cook");A.intro();};grid.appendChild(bt);}
+  const grid=$("roleGrid");if(grid&&!grid.classList.contains("jgate")&&!grid.querySelector('[data-role="cook"]')&&A.ROLES.cook){const ro=A.ROLES.cook;const bt=document.createElement("button");bt.type="button";bt.dataset.role="cook";bt.innerHTML=`<b>${ro.icon} ${E(ro.name)}</b><br><small>${E(ro.pitch)}</small>`;bt.onclick=()=>{A.startRole("cook");A.intro();};grid.appendChild(bt);}
   if(R.started){boardRefresh(true);syncQuests();lookFix();}
   window.RPGLife={L:()=>L,open:t=>({board:boardCard,calendar:calendarCard,dex:dexCard,bundles:bundleCard,regs:regCard,hub:lifeHub}[t]||lifeHub)(),
     boardCard,calendarCard,dexCard,bundleCard,lifeHub,regCard,coinShop,rush,develop,prepCard,devCard,gift,giftCard,hearts,heartStr,addFr,quizCard,learn,link,semNow,semAdvance,semStep,syncQuests,boardRefresh,accept,reqDone,mkReq,

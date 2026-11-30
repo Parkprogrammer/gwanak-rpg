@@ -205,7 +205,7 @@ function play(id,o){o=o||{};G=window.__g||G;const s=find(id);if(!s||!G||!G.P)ret
   let line=tr(s.a);const extra=s.sp&&SP[s.sp]?SP[s.sp]():"";if(extra)line+=" "+tr(extra);
   meBubble(s.i+" "+tr(s.n));T(()=>G.toast(`${s.i} ${line}`));T(()=>__audio.play("click"));
   react(role()||"");
-  if(online()){T(()=>__net.emote(s.i));if(o.chat||S.chat)T(()=>__net.say(`${s.i} ${line}`,"near"));}
+  if(online()){T(()=>__net.emote(s.i));if(o.chat||(S.chat&&!o.quiet))T(()=>__net.say(`${s.i} ${line}`,"near"));}
   S.uses++;save();titles();render(true);return true;}
 function useSkill(key,o){o=o||{};const ok=T(()=>Skills.use(key),false);if(!ok)return false;const x=T(()=>Skills.resolve(key),null);G=window.__g||G;
   if(x&&G&&G.P&&!G.P.inside&&!G.P.riding){T(()=>Emote.stop());stop();cur={p:"lift",t0:performance.now(),x:G.P.x,z:G.P.z,dur:1.8};fxShow("octa:ffd166");if(!raf)raf=requestAnimationFrame(loop);

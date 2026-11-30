@@ -495,7 +495,7 @@ const DEBUG=/[?&]debug=1/.test(location.search);
 function roleVisible(k){const ro=ROLES[k];if(!ro||!ro.hidden)return true;const q=(location.search.match(/[?&]role=([a-z]+)/)||[])[1];return DEBUG||q===k;}
 function addRole(id,def){if(!/^[a-z]+$/.test(id)||!def||!def.name)throw new Error("addRole: id는 영문 소문자, def.name 필수");
   ROLES[id]={icon:"⭐",color:"#f0b33a",tag:def.name,pitch:"",ability:"",goals:[],...def};
-  if(G&&roleVisible(id)){const grid=$("roleGrid");if(grid&&!grid.querySelector(`[data-role="${id}"]`)){const ro=ROLES[id];const b=document.createElement("button");b.type="button";b.dataset.role=id;b.innerHTML=`<b>${ro.icon} ${E(ro.name)}</b><br><small>${E(ro.pitch)}</small>`;b.onclick=()=>chooseRole(id);grid.appendChild(b);}}
+  if(G&&roleVisible(id)){const grid=$("roleGrid");if(grid&&!grid.classList.contains("jgate")&&!grid.querySelector(`[data-role="${id}"]`)){const ro=ROLES[id];const b=document.createElement("button");b.type="button";b.dataset.role=id;b.innerHTML=`<b>${ro.icon} ${E(ro.name)}</b><br><small>${E(ro.pitch)}</small>`;b.onclick=()=>chooseRole(id);grid.appendChild(b);}}
   if(G&&R.pendingRole===id){R.pendingRole=null;G.closeCard();startRole(id);renderUI();}
   return ROLES[id];}
 window.RPGRoles={register:addRole,get:id=>ROLES[id]||null,list:()=>Object.keys(ROLES),visible:roleVisible};

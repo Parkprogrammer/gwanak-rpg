@@ -8831,3 +8831,53 @@ I18N.add({
 "인문대에서 공대, 경영대에서 자연대처럼 먼 건물로 연강을 잡으면 쉬는 시간 10분이 전력질주 마라톤이 된다.":"When you schedule back-to-back classes in far-apart buildings like Humanities to Engineering, the 10-minute break turns into a full-sprint marathon.",
 "수강신청 때는 시간표만 보고 건물 사이 거리는 개강 날 알게 된다.":"During registration you only look at the timetable; you learn the distance between buildings on the first day of class."
 });
+
+/* 단톡 퀴즈 오늘의 목표 (core-loop.js DG cquiz) */
+I18N.add({
+"단톡 퀴즈 한 문제 맞히기":"Answer one chat quiz question"
+});
+
+/* 직업 상생 의뢰판 & 목표 수첩 확장 (job-coop.js, rpg-goals.js) */
+I18N.add({
+"{s} {s}의 품앗이 ({s})":"{s} {s}'s co-op request ({s})",
+"{s} ({s} 부탁)":"{s} ({s}'s request)",
+"🤝 상생 의뢰판":"🤝 Co-op Board",
+"🧭 지금 뭐 하지?":"🧭 What now?",
+"{s} 해내기":"Complete {s}",
+"발로 뛰는 {s}":"{s} on Foot",
+"캠퍼스를 걸어서 다닌 거리":"Distance walked around campus",
+"반가운 얼굴":"Friendly Faces",
+"사람들과 인사하고 이야기하기":"Greet and talk with people",
+"든든한 한 끼":"Hearty Meal",
+"{s}의 하루":"A Day as {s}",
+"{s}(으)로 보낸 날":"Days spent as {s}",
+"밤의 관악":"Gwanak at Night",
+"셔틀 단골":"Shuttle Regular",
+"차곡차곡":"Saving Up",
+"산문의 도반":"Mountain Gate Companions",
+"산길을 쓰는 마음과 산을 오르는 발걸음이 하나가 됐다":"The heart that sweeps the trail and the steps that climb the mountain became one",
+"경청과 설명":"Listening and Explaining",
+"끝까지 들어 주는 귀와 알기 쉽게 풀어 주는 입을 모두 갖췄다":"Equipped with both ears that listen to the end and words that explain clearly",
+"고양이 수호대":"Cat Guardians",
+"밥그릇도 채우고 멀리서 화보도 남긴다":"Fills the food bowls and captures photos from afar",
+"열람실의 주인":"Master of the Reading Room",
+"서가를 정리하는 손과 열람실을 지키는 눈을 다 안다":"Knows both the hands that shelve books and the eyes that keep the reading room",
+"관악 자연 동맹":"Gwanak Nature Alliance",
+"숲의 도토리와 연못의 물결을 모두 겪어 봤다":"Experienced both the acorns of the woods and the ripples of the pond",
+"관악 미디어":"Gwanak Media",
+"영상과 기사로 캠퍼스의 오늘을 기록한다":"Records today's campus through videos and articles",
+"빈틈없는 경계":"Vigilant Watch",
+"새벽 구령과 한밤 순찰로 캠퍼스를 지킨다":"Guards the campus with dawn cadence and midnight patrols",
+"시간표의 지배자":"Master of the Timetable",
+"정각 클릭으로 공강까지 완벽한 학기를 설계한다":"Designs the perfect semester with on-the-hour clicks",
+"학생회관의 별":"Star of the Student Center",
+"동아리 연합 회의부터 자하연 노을 공연까지 이끈다":"Leads everything from club union meetings to Jahayeon sunset shows",
+"관악의 사계절":"Four Seasons of Gwanak",
+"자하연 꽃밭부터 약수정 물줄기까지 손으로 가꾼다":"Tends everything by hand from Jahayeon flowerbeds to Yaksujeong spring water",
+"하늘과 땅의 이치":"Way of Heaven and Earth",
+"밤하늘의 별자리와 관악산의 지맥을 함께 읽는다":"Reads both the constellations in the night sky and the earth veins of Gwanaksan",
+"학식의 완성":"Perfection of Campus Dining",
+"새 레시피 개발부터 배식 러시까지 책임진다":"Takes charge from developing new recipes to the serving rush",
+"캠퍼스 안내소":"Campus Information Desk",
+"길 잃은 방문객도 주인 잃은 물건도 제자리를 찾아 준다":"Helps both lost visitors and lost items find their way home"
+});

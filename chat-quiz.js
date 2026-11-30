@@ -8,7 +8,13 @@
    - 퀴즈 칸: 대화창 위(#net-box 맨 위, 휴대폰은 채팅 시트 .lg 위). 쉬는 동안에는 "다음 단톡 퀴즈 :15 (3분 뒤)" 한 줄만. 30초 전에 알림 한 번.
    - 보상: 맞히면 사회 경험치 15(Balance가 하루 한도를 건다). 회차 셋 다 맞히면 +10. 누적 정답 기록, 칭호 둘(10, 50). 이번 회차 정답자 목록을 끝에 보여 준다.
    가볍게: 1초 타이머 하나(화면이 숨으면 쉼), DOM은 바뀔 때만. 저장 localStorage "gwanak-cquiz-v1" {v,win,sweep,day,dn,muted}. ?cquiz=0 끄기.
-   API: window.ChatQuiz = {BANK, slotAt(t), state(t), judge(text,q), answer(text), render(), S} */
+   사용자 2026-11-30 "응 너무 귀찮지 않게 하고, 기존 퀘스트를 연계로, 재미있게도 만들어보자":
+   - 길잡이 문제: 셋째 문제 뒤(2:00~2:40) 나만 보는 넷째 문제. 추적 중이거나 추천 1순위 퀘스트(QuestNav)의 목적지 건물 이름 초성.
+     맞히면 퀘스트 XP 10 + 그 퀘스트를 추적기에 올림(G로 자동 이동). 채팅에 안 보내고 혼자 판정, 목적지가 없으면 건너뜀.
+   - 함께 푸는 보너스: 그 회차에 다른 사람이 채팅했으면 정답 18 XP(+20%). 퀴즈에 강한 직업(QUIZJOB)은 직업 숙련(JobQuests.jxAdd)도.
+   - 맞히면 내 직업 몸짓 하나로 축하(JobActs.play quiet, 채팅에 안 올림). 오늘의 목표(core-loop cquiz)와 학기 패스(semester-pass cquiz)에 들어감.
+   - 덜 귀찮게: 쉬는 줄은 다음 퀴즈 3분 전부터만 보임. 30초 전 알림은 한 번이라도 맞혀 본 사람에게만(처음 한 번은 소개), 카드가 떠 있으면 안 띄움.
+   API: window.ChatQuiz = {BANK, slotAt(t), state(t), judge(text,q), answer(text), guide(), pqOf(slot), render(), S, _pq(테스트용)} */
 (function(){
 "use strict";
 if(window.ChatQuiz)return;
@@ -70,8 +76,8 @@ const CHO="ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
 const cho=s=>[...s].map(c=>{const k=c.charCodeAt(0)-0xac00;return k>=0&&k<11172?CHO[Math.floor(k/588)]:c;}).join("");
 const norm=s=>String(s||"").toLowerCase().replace(/[\s.,!?~'"()\-_/]+/g,"");
 function judge(text,q){const t=norm(text);if(!t)return false;if(t===norm(q.a))return true;return q.ae.split("|").some(a=>t===norm(a));}
-function prompt(q,hint){if(EN()){const a=q.ae.split("|")[0];const shown=a.split("").map((c,i)=>i===0||(hint&&i===a.length-1)||c===" "?c.toUpperCase():"_").join("");return `${q.he} (${shown})`;}
-  let c=cho(q.a);if(hint)c=q.a[0]+c.slice(1);return `${c}: ${q.h}`;}
+function prompt(q,hint){if(EN()){const a=q.pq?(q.en||q.a):q.ae.split("|")[0];const shown=a.split("").map((c,i)=>i===0||(hint&&i===a.length-1)||c===" "?c.toUpperCase():"_").join("");return `${q.he} (${shown})`;}
+  let c=cho(q.a);if(hint)c=q.a[0]+c.slice(1);return q.pq?`📍 ${c}: ${q.h}`:`${c}: ${q.h}`;}
 
 /* ───────── 시간표 ───────── */
 const PER=10*60*1000,OFF=5*60*1000,QLEN=30000,GAP=10000,NQ=3,ROUND=NQ*(QLEN+GAP);
@@ -81,12 +87,23 @@ const slotAt=t=>Math.floor((t+KST-OFF)/PER);
 const slotStart=s=>s*PER+OFF-KST;
 function rng(seed){let h=(seed*2654435761)>>>0;return ()=>{h^=h<<13;h>>>=0;h^=h>>>17;h^=h<<5;h>>>=0;return h/4294967296;};}
 function qsOf(slot){const r=rng(slot+7);const idx=[];while(idx.length<NQ){const i=Math.floor(r()*BANK.length);if(!idx.includes(i))idx.push(i);}return idx.map(i=>BANK[i]);}
+/* 길잡이 문제(넷째, 나만 보는 문제): 지금 추적 중이거나 추천 1순위 퀘스트의 목적지 건물 이름을 초성으로. 맞히면 그 퀘스트를 추적기에 올린다.
+   회차마다 처음 물을 때 정해 두고(문제 도중에 바뀌지 않게) 목적지가 없으면 건너뛴다. 채팅으로 보내지 않는다(남의 화면과 상관없음). */
+const okName=n=>typeof n==="string"&&/^[가-힣0-9]{2,9}$/.test(n)&&/[가-힣]/.test(n);
+function pickQuest(){const QN=window.QuestNav;if(!QN)return null;const cur=T(()=>QN.current(),null);const ls=[cur].concat(T(()=>QN.list(),[])||[]).filter(Boolean);
+  for(const it of ls){if(it.kind==="event"||/^cquiz/.test(it.id))continue;const nm=it.b&&(it.b.name||it.b.label)||(it.raw&&typeof it.raw.place==="string"?it.raw.place:null);
+    if(!okName(nm))continue;const en=String(tr(nm)||"");const ae=/^[\x20-\x7e]+$/.test(en)&&en!==nm?norm(en):"";
+    return {a:nm,ae:ae||nm,h:String(it.title||"").slice(0,40),he:tr(String(it.title||"").slice(0,40)),quest:it.id,pq:true,en:ae?en:""};}
+  return null;}
+const PQ={};
+function pqOf(slot){if(slot in PQ)return PQ[slot];const v=PQ[slot]=API._pq?API._pq():pickQuest();const ks=Object.keys(PQ).filter(k=>k!==String(slot));if(ks.length>6)delete PQ[ks[0]];return v;}
 // {phase:"idle"|"q"|"gap", slot, qi, q, t0(문제 시작), left(초), next(다음 회차 시작 시각)}
 function state(t){t=t==null?now():t;const s=slotAt(t),st=slotStart(s),el=t-st;
-  if(el>=0&&el<ROUND){const qi=Math.floor(el/(QLEN+GAP)),inq=el-qi*(QLEN+GAP);const qs=qsOf(s);const t0=st+qi*(QLEN+GAP);
-    if(inq<QLEN)return {phase:"q",slot:s,qi,q:qs[qi],t0,left:Math.ceil((QLEN-inq)/1000),hint:inq>=15000};
-    return {phase:"gap",slot:s,qi,q:qs[qi],t0,left:Math.ceil((QLEN+GAP-inq)/1000)};}
-  return {phase:"idle",slot:s,next:slotStart(s+1),left:Math.ceil((slotStart(s+1)-t)/1000)};}
+  if(el>=0&&el<ROUND+QLEN+GAP){const qi=Math.floor(el/(QLEN+GAP)),inq=el-qi*(QLEN+GAP);const t0=st+qi*(QLEN+GAP);
+    const q=qi<NQ?qsOf(s)[qi]:pqOf(s);
+    if(q){if(inq<QLEN)return {phase:"q",slot:s,qi,q,t0,left:Math.ceil((QLEN-inq)/1000),hint:inq>=15000,pq:!!q.pq};
+      return {phase:"gap",slot:s,qi,q,t0,left:Math.ceil((QLEN+GAP-inq)/1000),pq:!!q.pq};}}
+  const nx=t<st?st:slotStart(s+1);return {phase:"idle",slot:s,next:nx,left:Math.ceil((nx-t)/1000)};}
 
 /* ───────── 상태 ───────── */
 const KEY="gwanak-cquiz-v1";
@@ -102,25 +119,42 @@ function roundOf(slot){if(R.slot!==slot)R={slot,res:[],mine:0,warned:R.warned};r
 /* ───────── 맞히기 ───────── */
 L("🎉 정답! {s}","🎉 Correct! {s}");L("{s}님이 먼저 맞혔어요: {s}","{s} got it first: {s}");L("단톡 퀴즈 정답","Chat quiz answer");L("단톡 퀴즈 세 문제 모두","All three chat quiz questions");
 L("🏆 세 문제 모두 맞혔어요! +10 XP","🏆 You got all three! +10 XP");
+L("📍 길잡이 정답! 추적기에 올렸어요. G를 누르면 자동으로 가요","📍 Correct! Added to your tracker. Press G to go there");L("길잡이 문제","Guide question");
+L("함께 푸는 보너스","Solving-together bonus");L("📒 직업 숙련 +{#}","📒 Job mastery +{#}");
+// 퀴즈에 강한 직업: 맞히면 직업 숙련(jobquests.js)도 조금
+const QUIZJOB={student:3,grad:3,prof:3,tutor:5,librarian:5,gosi:5,reporter:4,exchange:4,tourguide:4,clicker:3};
+const role=()=>T(()=>__rpg.started?__rpg.role:null,null);
+function others(r){return r.seen&&Object.keys(r.seen).some(k=>k!==String(meId()));}
 function win(who,name,isMe,at){const st=state(at);if(st.phase!=="q")return false;const r=roundOf(st.slot);if(r.res[st.qi])return false;
+  if(st.pq&&!isMe)return false;
   r.res[st.qi]={who,name,me:isMe,at};
-  if(isMe){r.mine++;S.win++;const d=new Date().toDateString();if(S.day!==d){S.day=d;S.dn=0;}S.dn++;
-    T(()=>Balance.grant("social","cquiz:"+st.slot+":"+st.qi,{xp:15,why:L("단톡 퀴즈 정답","Chat quiz answer")}));
-    T(()=>__audio.play("coin"));T(()=>G().toast(`🎉 정답! ${st.q.a}`));
-    if(r.mine===NQ){S.sweep++;T(()=>Balance.grant("social","cquiz:"+st.slot+":all",{xp:10,why:L("단톡 퀴즈 세 문제 모두","All three chat quiz questions")}));T(()=>G().toast("🏆 세 문제 모두 맞혔어요! +10 XP"));}
+  if(isMe){S.win++;const d=new Date().toDateString();if(S.day!==d){S.day=d;S.dn=0;}S.dn++;
+    T(()=>__audio.play("coin"));
+    if(st.pq){r.pmine=1;S.guide=(S.guide||0)+1;T(()=>Balance.grant("quest","cquiz:"+st.slot+":pq",{xp:10,why:L("길잡이 문제","Guide question")}));T(()=>QuestNav.track(st.q.quest));
+      T(()=>G().toast(L("📍 길잡이 정답! 추적기에 올렸어요. G를 누르면 자동으로 가요","📍 Correct! Added to your tracker. Press G to go there")));}
+    else{r.mine++;const tog=others(r);const xp=tog?18:15;
+      T(()=>Balance.grant("social","cquiz:"+st.slot+":"+st.qi,{xp,why:tog?L("함께 푸는 보너스","Solving-together bonus"):L("단톡 퀴즈 정답","Chat quiz answer")}));
+      T(()=>G().toast(`🎉 정답! ${EN()&&st.q.ae?st.q.ae.split("|")[0]:st.q.a}`+(tog?" (+20%)":"")));
+      if(r.mine===NQ){S.sweep++;T(()=>Balance.grant("social","cquiz:"+st.slot+":all",{xp:10,why:L("단톡 퀴즈 세 문제 모두","All three chat quiz questions")}));T(()=>G().toast("🏆 세 문제 모두 맞혔어요! +10 XP"));}}
+    const jr=role(),jx=QUIZJOB[jr];if(jx&&T(()=>JobQuests.jxAdd(jr,jx),null)!==null)T(()=>G().toast(`📒 직업 숙련 +${jx}`));
+    // 축하: 내 직업 몸짓 하나(job-acts.js, 꾸밈만, 채팅에는 안 올림)
+    T(()=>{const sg=JobActs.list()[0];if(sg)JobActs.play(sg.id,{force:true,quiet:true});});
     save();titles();}
   else T(()=>G().toast(`${name}님이 먼저 맞혔어요: ${st.q.a}`));
   render(true);return true;}
-// 채팅으로 들어온 말(함께하기): 문제 시간 안에 서버가 찍은 시각(m.at)이 있는 말만
-function onChat(m){if(!m||m.sys||!m.m)return;const at=m.at||now();const st=state(at);if(st.phase!=="q")return;if(!judge(m.m,st.q))return;
+// 채팅으로 들어온 말(함께하기): 문제 시간 안에 서버가 찍은 시각(m.at)이 있는 말만. 누가 같이 푸는지(seen)도 센다
+function onChat(m){if(!m||m.sys||!m.m)return;const at=m.at||now();const st=state(at);if(st.phase!=="q")return;
+  const r=roundOf(st.slot);if(m.id!=null){(r.seen=r.seen||{})[String(m.id)]=1;}
+  if(!judge(m.m,st.q))return;
   const isMe=m.id!=null&&m.id===meId();win(m.id,m.name||"?",isMe,at);}
-// 퀴즈 칸 입력: 접속 중이면 전체 채팅으로(답이 돌아오면 onChat이 판정), 아니면 혼자 판정
+// 퀴즈 칸 입력: 접속 중이면 전체 채팅으로(답이 돌아오면 onChat이 판정), 아니면 혼자 판정. 길잡이 문제는 늘 혼자 판정(채팅에 안 보냄)
 L("지금은 문제 시간이 아니에요","No question right now");L("아쉬워요, 다시!","Not quite, try again!");
 function answer(text){text=String(text||"").trim();if(!text)return false;const st=state();
   if(st.phase!=="q"){T(()=>G().toast(L("지금은 문제 시간이 아니에요","No question right now")));return false;}
-  if(online()){T(()=>__net.say(text,"all"));return true;}
+  if(online()&&!st.pq){T(()=>__net.say(text,"all"));return true;}
   if(judge(text,st.q))return win("me",L("나","Me"),true,now());
   T(()=>G().toast(L("아쉬워요, 다시!","Not quite, try again!")));return false;}
+function guide(){const st=state();const q=st.q&&st.q.pq?st.q:null;if(!q)return false;T(()=>QuestNav.track(q.quest));return true;}
 
 /* ───────── 화면 ───────── */
 const G=()=>window.__g;
@@ -137,22 +171,25 @@ L("💬 단톡 퀴즈","💬 Chat quiz");L("다음 단톡 퀴즈 {s} ({#}분 뒤
 L("대화창에 답을 치면 돼요","Type the answer in chat");L("혼자 풀기: 여기에 답을 쳐요","Solo: type your answer here");L("답","Answer");L("내기","Send");
 L("정답: {s}","Answer: {s}");L("아무도 못 맞혔어요","Nobody got it");L("나","Me");L("알림 끄기","Mute notices");L("알림 켜기","Unmute notices");L("이번 회차","This round");L("누적 정답 {#}","Total correct {#}");
 const hhmm=t=>{const d=new Date(t+KST);return String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0");};
+L("📍 길잡이 문제","📍 Guide question");L("나만 보여요, 내 퀘스트 목적지","Only you see this: your quest destination");L("📍 안내","📍 Guide me");
 function html(st){const r=roundOf(st.slot);
+  // 쉬는 동안은 다음 퀴즈 3분 전부터만 한 줄(그 전에는 숨김, 귀찮지 않게)
+  if(st.phase==="idle"&&st.left>180)return {cls:"hide",h:""};
   if(st.phase==="idle"){const m=Math.ceil(st.left/60);const msg=st.left>90?`다음 단톡 퀴즈 ${hhmm(st.next)} (${m}분 뒤)`:`다음 단톡 퀴즈 ${hhmm(st.next)} (${st.left}초 뒤)`;
     return {cls:"idle",h:`<span>💬 ${E(tr(msg))}</span><span class="sp" style="flex:1"></span><span>${E(tr(`누적 정답 ${S.win}`))}</span><button type="button" class="mute" data-a="mute" title="${E(tr(S.muted?L("알림 켜기","Unmute notices"):L("알림 끄기","Mute notices")))}">${S.muted?"🔕":"🔔"}</button>`};}
   const done=r.res[st.qi];const pr=E(prompt(st.q,st.hint||st.phase==="gap"));
   let body;if(st.phase==="q"&&!done){const pct=Math.max(0,Math.min(100,st.left/30*100));
     body=`<div class="pr">${pr}</div><div class="bar"><i style="width:${pct}%"></i></div>`+
-      (online()?`<div class="res">${E(tr(L("대화창에 답을 치면 돼요","Type the answer in chat")))}</div>`:"")+
-      `<form data-a="ans"><input maxlength="30" autocomplete="off" placeholder="${E(tr(online()?L("답","Answer"):L("혼자 풀기: 여기에 답을 쳐요","Solo: type your answer here")))}" aria-label="${E(tr(L("답","Answer")))}"><button type="submit">${E(tr(L("내기","Send")))}</button></form>`;}
-  else{const ans=EN()?st.q.ae.split("|")[0]+" ("+st.q.a+")":st.q.a;
-    body=`<div class="pr">${E(tr(`정답: ${ans}`))}</div><div class="res">${done?`${done.me?"<span class=me>🎉</span> ":"🏆 "}<b>${E(done.name)}</b>`:E(tr(L("아무도 못 맞혔어요","Nobody got it")))}</div>`;
+      (online()&&!st.pq?`<div class="res">${E(tr(L("대화창에 답을 치면 돼요","Type the answer in chat")))}</div>`:"")+
+      `<form data-a="ans"><input maxlength="30" autocomplete="off" placeholder="${E(tr(online()&&!st.pq?L("답","Answer"):L("혼자 풀기: 여기에 답을 쳐요","Solo: type your answer here")))}" aria-label="${E(tr(L("답","Answer")))}"><button type="submit">${E(tr(L("내기","Send")))}</button></form>`;}
+  else{const ans=st.pq?(EN()&&st.q.en?st.q.en+" ("+st.q.a+")":st.q.a):EN()?st.q.ae.split("|")[0]+" ("+st.q.a+")":st.q.a;
+    body=`<div class="pr">${E(tr(`정답: ${ans}`))}</div><div class="res">${done?`${done.me?"<span class=me>🎉</span> ":"🏆 "}<b>${E(done.name)}</b>`:(st.pq?`<button type="button" data-a="guide">${E(tr(L("📍 안내","📍 Guide me")))}</button>`:E(tr(L("아무도 못 맞혔어요","Nobody got it"))))}</div>`;
     if(st.qi===NQ-1&&st.phase==="gap"){const ws=r.res.filter(Boolean).map(x=>x.name);if(ws.length)body+=`<div class="res">${E(tr(L("이번 회차","This round")))}: ${ws.map(E).join(", ")}</div>`;}}
-  return {cls:"q",h:`<div class="hd"><b>${E(tr(L("💬 단톡 퀴즈","💬 Chat quiz")))}</b><span>${st.qi+1}/${NQ}</span><span class="sp"></span><span>${st.phase==="q"&&!done?st.left+"s":""}</span></div>${body}`};}
+  return {cls:"q",h:`<div class="hd">${st.pq?`<b>${E(tr(L("📍 길잡이 문제","📍 Guide question")))}</b><span>${E(tr(L("나만 보여요, 내 퀘스트 목적지","Only you see this: your quest destination")))}</span>`:`<b>${E(tr(L("💬 단톡 퀴즈","💬 Chat quiz")))}</b><span>${st.qi+1}/${NQ}</span>`}<span class="sp"></span><span>${st.phase==="q"&&!done?st.left+"s":""}</span></div>${body}`};}
 function mount(host,before,cls){if(!host)return null;let el=host.querySelector(".cq-box");if(el)return el;css();el=document.createElement("div");el.className="cq-box "+cls;el.setAttribute("aria-live","polite");
   const ref=before?host.querySelector(before):host.firstChild;if(ref)host.insertBefore(el,ref);else host.appendChild(el);
   el.addEventListener("submit",e=>{e.preventDefault();const inp=e.target.querySelector("input");if(!inp)return;answer(inp.value);inp.value="";});
-  el.addEventListener("click",e=>{const b=e.target.closest("[data-a=mute]");if(b){S.muted=!S.muted;save();render(true);}});
+  el.addEventListener("click",e=>{const b=e.target.closest("[data-a=mute]");if(b){S.muted=!S.muted;save();render(true);}if(e.target.closest("[data-a=guide]"))guide();});
   for(const t of ["keydown","keyup","keypress"])el.addEventListener(t,e=>{if(e.target.tagName==="INPUT")e.stopPropagation();});
   return el;}
 let lastKey="";
@@ -160,14 +197,16 @@ function render(force){if(API.off)return;const st=state();const o=html(st);
   // 입력 중이면 입력칸을 지우지 않게: 같은 문제 동안은 머리말과 막대만 바꾼다
   const key=o.cls+st.slot+":"+(st.qi||0)+":"+st.phase+":"+!!(roundOf(st.slot).res[st.qi])+":"+online()+":"+!!st.hint+(st.phase==="idle"?":"+(st.left>90?Math.ceil(st.left/60):st.left)+S.muted+S.win:"");
   const nb=$("net-box"),ph=$("ph-chat");const els=[mount(nb,null,"nb"),mount(ph,".lg","ph")].filter(Boolean);
-  for(const el of els){el.className="cq-box "+(el.classList.contains("ph")?"ph":"nb")+" "+o.cls;
+  for(const el of els){el.className="cq-box "+(/\bph\b/.test(el.className)?"ph":"nb")+" "+o.cls;el.hidden=o.cls==="hide";
     if(force||key!==lastKey){const act=document.activeElement,typing=act&&el.contains(act)&&act.tagName==="INPUT",val=typing?act.value:"";el.innerHTML=o.h;
       if(typing){const ni=el.querySelector("input");if(ni){ni.value=val;ni.focus();}}}
     else if(st.phase==="q"){const sp=el.querySelector(".hd span:last-child");if(sp)sp.textContent=st.left+"s";const i=el.querySelector(".bar i");if(i)i.style.width=Math.max(0,st.left/30*100)+"%";}}
   lastKey=key;}
 L("💬 30초 뒤 단톡 퀴즈! 대화창 위를 보세요","💬 Chat quiz in 30 seconds! Look above the chat");
 function tick(){if(document.hidden)return;const st=state();
-  if(st.phase==="idle"&&st.left<=30&&st.left>25&&R.warned!==st.slot+1&&!S.muted&&!navigator.webdriver){R.warned=st.slot+1;T(()=>G().toast(L("💬 30초 뒤 단톡 퀴즈! 대화창 위를 보세요","💬 Chat quiz in 30 seconds! Look above the chat")));}
+  // 30초 전 알림: 한 번이라도 맞혀 본 사람에게만(처음 한 번은 소개로), 카드가 떠 있으면 안 띄운다
+  const card=$("card"),busy=card&&!card.hidden;
+  if(st.phase==="idle"&&st.left<=30&&st.left>25&&R.warned!==st.slot+1&&!S.muted&&!busy&&!navigator.webdriver&&(S.win>0||!S.intro)){R.warned=st.slot+1;S.intro=1;save();T(()=>G().toast(L("💬 30초 뒤 단톡 퀴즈! 대화창 위를 보세요","💬 Chat quiz in 30 seconds! Look above the chat")));}
   render(false);}
 
 /* ───────── 칭호 ───────── */
@@ -185,6 +224,6 @@ function boot(){if(typeof document==="undefined")return;if(/[?&]cquiz=0/.test(lo
   let m=0;const tt=()=>{if(!titles()&&m++<30)setTimeout(tt,1000);};tt();
   setInterval(()=>{try{tick();}catch(e){if(!API._err){API._err=1;console.warn("[ChatQuiz]",e);}}},1000);
   render(true);console.log("[ChatQuiz] ready");}
-Object.assign(API,{BANK,slotAt,slotStart,state,qsOf,judge,prompt,cho,answer,onChat,render,_R:()=>roundOf(state().slot),get S(){return S;}});
+Object.assign(API,{guide,pqOf,BANK,slotAt,slotStart,state,qsOf,judge,prompt,cho,answer,onChat,render,_R:()=>roundOf(state().slot),get S(){return S;}});
 if(typeof document!=="undefined"){if(document.readyState==="loading")addEventListener("DOMContentLoaded",boot);else boot();}
 })();

@@ -862,8 +862,9 @@ function openLobby() {
 ${jobsHTML(role, rn, dept)}
 <p style="font-size:12px">이름에 실명, 연락처는 넣지 마세요. 채팅은 같은 채널 모두에게 보입니다.</p>
 <div class="acts"><button type="button" class="pri" id="net-make">입학하기</button><button type="button" id="net-later">나중에</button></div>${quick}`);
-    let pickCol = col; ST.look = { body: pickCol }; let pickRole = role;
-    const jb = lob.querySelector(".jobs"); if (jb) jb.onclick = e => { const b = e.target.closest("button[data-r]"); if (!b || b.disabled) return; pickRole = b.dataset.r; jb.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); const h = $("net-jobhint"); if (h) h.textContent = b.title || ""; };
+    let pickCol = col; ST.look = { body: pickCol };
+    const jb = lob.querySelector(".jobs"), onBtn = jb && jb.querySelector("button.on"); let pickRole = (onBtn && onBtn.dataset.r) || role;
+    if (jb) jb.onclick = e => { const b = e.target.closest("button[data-r]"); if (!b || b.disabled) return; pickRole = b.dataset.r; jb.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); const h = $("net-jobhint"); if (h) h.textContent = b.title || ""; };
     lob.querySelector(".cols").onclick = e => { const b = e.target.closest("button[data-c]"); if (!b) return; pickCol = b.dataset.c; lob.querySelectorAll(".cols button").forEach(x => x.classList.toggle("on", x === b)); };
     const oc = $("net-ownchk"), ob = $("net-ownbox"), os = $("net-ownsid"); let sidT = 0;
     oc.onchange = () => { ST.ownSid = oc.checked ? 1 : 0; saveST(); ob.hidden = !oc.checked; if (oc.checked) os.focus(); };
@@ -887,9 +888,10 @@ ${jobsHTML(role, rn, dept)}
 function jobsHTML(role, rn, dept) {
   const JB = window.RPGJobs; let list = []; try { list = JB ? JB.list() : []; } catch (e) {}
   if (!list.length) return `<p>신분: <b>${E(rn || ROLE_NAME[role] || role)}</b>${dept ? `, ${E(dept)}` : ""} <small>(게임에서 고른 역할을 따라가요)</small></p>`;
-  const cur = (JB.started() && JB.current()) || role;
+  const cur0 = (JB.started() && JB.current()) || role;
+  const cur = list.some(j => j.id === cur0 && j.open) ? cur0 : "student";
   return `<p style="margin-top:8px">어떤 신분으로 들어갈까요? <small>(정문에서 내미는 물건이 신분이 돼요. 잠긴 신분은 지내다 보면 열립니다)</small></p>
-<div class="jobs">${list.map(j => `<button type="button" data-r="${E(j.id)}" class="${j.id === cur ? "on" : ""}" ${j.open ? "" : "disabled"} title="${E(j.open ? j.hand + "을(를) 내민다" : "🔒 " + j.lock)}">${j.open ? j.icon : "🔒"} ${E(j.open || !/cat|duck|pungsu/.test(j.id) ? j.name : "???")}</button>`).join("")}</div>
+<div class="jobs">${list.map(j => `<button type="button" data-r="${E(j.id)}" class="${j.id === cur ? "on" : ""}" ${j.open ? "" : "disabled"} title="${E(j.open ? j.hand + "을(를) 내민다" : "🔒 " + j.lock)}">${j.open ? j.icon : "🔒"} ${E(j.open || !/cat|duck|pungsu|squirrel/.test(j.id) ? j.name : "???")}</button>`).join("")}</div>
 <div id="net-jobhint" style="font-size:12px;min-height:1.2em"></div>`;
 }
 function lobbyMe() {

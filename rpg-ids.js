@@ -384,7 +384,7 @@ function begin(role,opt){opt=opt||{};if(!A.ROLES[role])return false;const P=G.P;
     if(had.lab!=null&&G.B[had.lab])R.lab=G.B[had.lab];if(had.office!=null&&G.B[had.office])R.office=G.B[had.office];
     if(had.tt&&had.tt.length){const by=new Map(G.COURSES.map(c=>[c.code,c]));P.tt=had.tt.map(k=>by.get(k)).filter(Boolean);}if(had.major)P.major=had.major;
     W.stats={...had.stats};X._.W.stats=W.stats;D.skills={...had.skills};D.sp=had.sp||0;D.spGot=had.spGot||0;
-    if(had.step!=null&&S.story&&S.story.role===role){S.step=had.step;try{X._story.syncQuest();}catch(_){}}
+    if(X._story&&X._story.STORIES[role]&&!S.done.has(X._story.STORIES[role].id)){S.story={role};S.step=had.step!=null?had.step:0;}else if(S.story&&S.story.role!==role){S.story=null;}try{X._story&&X._story.syncQuest();}catch(_){}
     G.newDayClasses();resume();}
   if(switching){J.meta.switches++;G.toast(`신분증을 갈아 끼웠다: ${A.ROLES[role].icon} ${A.ROLES[role].name}${had?" Lv "+had.lv:""}`);}
   J.unlocked.add(role);A.renderUI();G.markSide();
@@ -432,7 +432,7 @@ function gate(){if(R.started)return wallet();
   try{const SV=window.RPGSave,L=SV?SV.list().filter(x=>!x.empty):[];if(L.length){const best=L.sort((a,b)=>String(b.savedAt).localeCompare(String(a.savedAt)))[0];
     const b=G.act(`▶ 이어하기: ${best.roleName||best.role} Lv ${best.level}`,()=>SV.load(best.slot),true);$("cacts").insertBefore(b,$("cacts").firstChild);
     G.act("💾 저장 슬롯",()=>SV.saveCard(()=>gate()));}}catch(_){}}
-function issue(id){const c=catOf(id),ro=A.ROLES[id],had=J.wallet[id];
+function issue(id){const c=catOf(id),ro=A.ROLES[id],had=J.wallet[id];if(!c||!ro||!isOpen(id)){if(c&&c.lock)G.toast(`🔒 ${c.lock}`);return false;}
   if(id==="prof"&&!had&&!(R.started&&R.role==="prof"))return profPick();
   const subs=c.subs&&!had?`<p style="margin-top:8px"><b>소속 고르기</b></p><div class="jsub" id="jsub"></div>`:c.subs?`<p class="note">소속: ${E(subName(id))}</p>`:"";
   G.cardOpen(`${c.hi} ${c.hand}`,`${ro.icon} ${ro.name} 신분증 ${had?", Lv "+had.lv:"발급"}`,
@@ -446,7 +446,7 @@ function profPick(){const cols=[...new Set(G.COURSES.filter(c=>G.isUG(c)&&c.cap>
   for(const col of cols){const deps=[...cnt.keys()].filter(d=>G.COURSES.some(c=>c.dept===d&&c.college===col)&&cnt.get(d)>=4);if(!deps.length)continue;
     const b=document.createElement("button");b.type="button";b.innerHTML=`<b>${E(col)}</b><br><small>${deps.length}개 학과</small>`;b.onclick=()=>go("prof",{dept:pk(deps)});$("colGrid").appendChild(b);}
   G.act("뒤로",()=>R.started?wallet():gate());}
-function go(id,opt){if(R.started&&R.role!==id&&!near(PT.gate(),90)){G.skipMinutes(30);G.toast("정문까지 다녀왔다 (30분)");}begin(id,opt);}
+function go(id,opt){if(!isOpen(id))return false;if(R.started&&R.role!==id&&!near(PT.gate(),90)){G.skipMinutes(30);G.toast("정문까지 다녀왔다 (30분)");}begin(id,opt);}
 /* 값이 배열이면 볼 때마다 하나를 고른다(새내기 첫인사는 여러 벌) */
 const GREET={student:["\"합격통지서라… 축하하네. 저 문의 'ㄱㅅㄷ'은 '국립 서울 대학교'일세. 한 학기만 다녀 보게. '걸어서 산을 등반'으로 읽힐 테니.\"",
   "\"합격통지서라… 지도는 챙겼는가? 강의실이 '43-1동'처럼 생겼다네. 번지수가 아니라 건물 이름일세. 첫 달은 다들 헤매니 걱정 말게.\"",
@@ -467,7 +467,7 @@ function wallet(){const n=ringCount();const tot=CAT.length;const cur=R.started?A
     <p class="note">지금 관악의 봉인 ${sealNow()}%, 공부하는 사람이 많을수록 차오릅니다. 풍수사가 되면 직접 읽고 보강할 수 있어요.</p>
     <div class="roles jgate" id="roleGrid"></div>`);
   grid($("roleGrid"),id=>{if(R.started&&R.role===id)return G.toast("지금 쓰고 있는 신분증이에요");issue(id);});
-  G.act("닫기",G.closeCard,true);if(window.RPGGoals)G.act("📒 목표 수첩",()=>window.RPGGoals.overview());}
+  if(window.JobCoop){G.act("🤝 상생 의뢰판",()=>window.JobCoop.open());G.act("🧭 지금 뭐 하지?",()=>window.JobCoop.compass());}if(window.RPGGoals)G.act("📒 목표 수첩",()=>window.RPGGoals.overview());G.act("닫기",G.closeCard,true);}
 
 /* ───────── 해금 ───────── */
 function checkUnlocks(){if(!R.started)return;J.meta.maxLv=Math.max(J.meta.maxLv,R.lv);crossroads();

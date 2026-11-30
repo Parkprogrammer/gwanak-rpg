@@ -70,8 +70,9 @@ try {
     assert.fail("Timed out waiting for " + type);
   }
   const clients = await Promise.all(Array.from({ length: 24 }, connect));
-  for (const [i, c] of clients.entries()) c.send({ t: "hello", v: 4, ch: i < 12 ? 1 : 2 });
-  await Promise.all(clients.map(c => receive(c, "welcome")));
+  for (const [i, c] of clients.entries()) c.send({ t: "hello", v: 4, view: 1, ch: i < 12 ? 1 : 2 });
+  const welcomes = await Promise.all(clients.map(c => receive(c, "welcome")));
+  assert.ok(welcomes.every(m => m.view === 1));
   const joined = await counts();
   console.log("24 concurrent upgrades, alarm storage reads:", joined.reads);
   assert.equal(joined.reads, 1);
@@ -99,7 +100,7 @@ try {
     await receive(a, "ps", msg => msg.a.some(p => p[0] === peer.you.id && p[1] === 15));
     const resumed = await counts();
     const reconnect = await connect();
-    reconnect.send({ t: "hello", v: 4, tok: old.tok });
+    reconnect.send({ t: "hello", v: 4, view: 1, tok: old.tok });
     assert.equal((await receive(reconnect, "welcome")).you.id, old.you.id);
     await receive(a, "kicked");
     const afterReconnect = await counts();
@@ -118,7 +119,7 @@ async function measureMovement(clients, receive, request) {
   const groups = new Map();
   await Promise.all(clients.map(async (c, i) => {
     const group = i < 12 ? 1 : 2;
-    c.send({ t: "create", name: "산책학생" + i, pin: "2468", x: 10, z: 10 });
+    c.send({ t: "create", channelAck: 1, name: "산책학생" + i, pin: "2468", x: 10, z: 10 });
     const user = await receive(c, "created");
     assert.equal(user.ch, group);
     c.id = user.you.id;

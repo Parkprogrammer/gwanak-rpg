@@ -15,6 +15,7 @@ function connect(world, kept) {
     inbox: [],
     send(data) { this.inbox.push(JSON.parse(data)); },
     close() {},
+    keep(state) { this.kept = state; },
     say(msg) { return world.message(this, msg); },
   };
   assert.equal(world.open(socket, kept), true);
@@ -89,6 +90,49 @@ try {
   timers.shift()();
   assert.deepEqual(b.inbox.map(m => m.a[0][1]), [3, 4]);
   assert.ok(!other.inbox.some(m => m.t === "ps"), "Hibernated sockets still receive only their own channel");
+
+  const area = makeWorld();
+  async function enroll(name, x, view) {
+    const c = connect(area);
+    await c.say({ t: "hello", v: 4, view });
+    assert.equal(c.inbox.find(m => m.t === "welcome").view, view);
+    await c.say({ t: "create", name, x, z: 0, pin: "7391" });
+    return c;
+  }
+  const viewer = await enroll("관찰자", 0, 1), mover = await enroll("산책자", 5, 1);
+  const legacy = await enroll("옛이웃", 5);
+  const vid = viewer.st.id, mid = mover.st.id;
+  assert.deepEqual(viewer.inbox.find(m => m.sync).a, []);
+  assert.deepEqual(mover.inbox.find(m => m.sync).a.map(row => row[0]), [vid]);
+  assert.ok(viewer.inbox.some(m => m.t === "ps" && m.a.some(row => row[0] === mid)), "A stationary join is visible");
+  const out = (c, id) => c.inbox.filter(m => m.out?.includes(id));
+  const sees = (c, id, x) => c.inbox.some(m => m.a?.some(row => row[0] === id && row[1] === x));
+  for (const c of [viewer, mover, legacy]) c.inbox = [];
+  async function move(c, x) { time += 180; await c.say({ t: "p", x, z: 0, mv: 1 }); }
+  await move(mover, 259);
+  assert.ok(sees(viewer, mid, 259));
+  await move(mover, 261);
+  assert.deepEqual(out(viewer, mid), [{ t: "ps", a: [], out: [mid] }], "No coordinates in an exit");
+  assert.equal(out(mover, vid).length, 1, "Moving observer loses stationary peer");
+  await move(mover, 600);
+  assert.equal(out(viewer, mid).length, 1, "One crossing produces one exit");
+  assert.ok(!legacy.inbox.some(m => m.out || m.sync), "Legacy clients retain their wire format");
+  viewer.inbox = []; mover.inbox = [];
+  await move(mover, 258);
+  assert.ok(sees(viewer, mid, 258), "Re-entering inside the far-update throttle window is visible");
+  assert.ok(sees(mover, vid, 0), "Re-entering observer rediscovers an idle player immediately");
+  assert.ok(sees(mover, legacy.st.id, 5), "Re-entering observer also rediscovers an idle legacy player");
+
+  // A fresh World has lost the per-recipient discovery map. Only the small capability bit is in the attachment.
+  const awake = new World(area.store);
+  const v2 = connect(awake, viewer.kept), m2 = connect(awake, mover.kept);
+  await v2.say({ t: "ping" });
+  assert.equal(v2.inbox.filter(m => m.sync).length, 1);
+  assert.ok(m2.inbox.find(m => m.sync).a.some(row => row[0] === vid));
+  await v2.say({ t: "ping" });
+  assert.equal(v2.inbox.filter(m => m.sync).length, 1);
+  await move(m2, 700);
+  assert.equal(out(v2, mid).length, 1, "Exits still work after a quiet period and hibernation");
 } finally {
   Date.now = originalNow;
 }

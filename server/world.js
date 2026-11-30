@@ -184,6 +184,7 @@ export class World {
     this.store = store;
     this.conns = new Set();
     this.members = new Map();    // 채널 -> 인증된 연결. 같은 캐릭터의 옛 클라이언트 탭도 각각 위치를 받는다.
+    this.restoreViews = new Set(); // 휴면에서 돌아온 채널은 다음 입력 때만 근처 목록을 복구한다.
     this.byId = new Map();       // 캐릭터 id -> 가장 최근 연결
     this.liked = new Set();      // "보낸이>받는이:날짜" 하루 한 번 하트
     this.made = [];              // 최근 1분 동안 만들어진 캐릭터 시각
@@ -390,14 +391,14 @@ export class World {
   open(conn, kept) {
     const k = kept && typeof kept === "object" ? kept : {};
     conn.st = { id: null, ch: num(k.ch, 1, MAX_CH, 1) | 0, x: num(k.x, -3000, 3000), z: num(k.z, -3000, 3000), y: num(k.y, -10, 10), inside: k.in || null, mv: 0, r: 0, v: k.v || 1, pres: !!k.pres, g: k.g ? 1 : 0,
-      last: {}, n: 0, w0: now(), wn: 0, logins: 0, got: new Map(), busy: false };
+      last: {}, n: 0, w0: now(), wn: 0, logins: 0, got: new Map(), busy: false, view: k.view === 1 && k.v >= PS_V };
     if (!kept) this.count("conns");
     if (!kept && this.conns.size >= MAX_CONNS) { try { conn.send(JSON.stringify({ t: "err", code: "full", msg: "지금 캠퍼스가 꽉 찼어요. 잠시 후 다시 들어와 주세요." })); conn.close(1013); } catch (e) {} return false; }
     this.conns.add(conn);
-    if (k.id) { conn.st.id = k.id; this.byId.set(k.id, conn); this.joinChannel(conn); this.eventPeriod = undefined; }
+    if (k.id) { conn.st.id = k.id; this.byId.set(k.id, conn); this.joinChannel(conn); this.eventPeriod = undefined; if (conn.st.view) this.restoreViews.add(conn.st.ch); }
     return true;
   }
-  keep(conn) { const s = conn.st; if (conn.keep) try { conn.keep({ id: s.id, ch: s.ch, x: Math.round(s.x), z: Math.round(s.z), y: s.y, in: s.inside, v: s.v, pres: s.pres ? 1 : 0, g: s.g ? 1 : undefined }); } catch (e) {} }
+  keep(conn) { const s = conn.st; if (conn.keep) try { conn.keep({ id: s.id, ch: s.ch, x: Math.round(s.x), z: Math.round(s.z), y: s.y, in: s.inside, v: s.v, pres: s.pres ? 1 : 0, g: s.g ? 1 : undefined, view: s.view ? 1 : undefined }); } catch (e) {} }
   joinChannel(conn) {
     const ch = conn.st.ch;
     if (!this.members.has(ch)) this.members.set(ch, new Set());
@@ -470,6 +471,9 @@ export class World {
     const t = now();
     // 보스와 모임은 10분 경계에서만 바뀐다. 새로 들어온 채널의 보스는 입장할 때 따로 만든다.
     if (Math.floor(t / 600e3) !== this.eventPeriod || (this.notice?.until && this.notice.until < t)) this.tick(t);
+    if (this.restoreViews.size && this.restoreViews.delete(st.ch)) {
+      for (const peer of this.members.get(st.ch) || []) if (peer.st.view) this.syncView(peer);
+    }
     const send = o => { try { conn.send(JSON.stringify(o)); } catch (e) {} };
     const me = st.id ? this.chars.get(st.id) : null;
     switch (m.t) {
@@ -601,25 +605,49 @@ export class World {
     const movers = [...q.q].filter(k => this.conns.has(k) && k.st.id && k.st.ch === ch); q.q.clear();
     if (!movers.length) { if (!q.due) this.pq.delete(ch); return; }
     const moving = new Set(movers), extra = new Map(), out = new Map();
+    const sendStill = (m, k) => {
+      m.st.got.set(k.st.id, t);
+      if (!extra.has(m)) extra.set(m, []);
+      extra.get(m).push(k);
+    };
+    let exits;
+    const leaveView = (viewer, peer) => {
+      const id = peer.st.id;
+      if (!this.leftView(viewer, peer)) return;
+      if (!exits) exits = new Map();
+      if (!exits.has(viewer)) exits.set(viewer, []);
+      exits.get(viewer).push(id);
+    };
     for (const k of this.members.get(ch)) {
       const ks = k.st;
       let list = null;
       for (const m of movers) {
         const ms = m.st; if (m === k || ms.id === ks.id) continue;
         const dx = Math.abs(ms.x - ks.x), dz = Math.abs(ms.z - ks.z);
-        if (dx >= AOI || dz >= AOI) continue;
+        if (dx >= AOI || dz >= AOI) {
+          if (ks.view) leaveView(k, m);
+          if (ms.view && !moving.has(k)) leaveView(m, k);
+          continue;
+        }
         // 먼 사람은 덜 자주: 걷는 중이고 상태가 그대로면 받는 사람마다 P_FAR_MS에 한 번
         if (ms.mv && (dx > P_FAR || dz > P_FAR)) {
           const pf = ks.pf || (ks.pf = new Map()), prev = pf.get(ms.id);
-          if (prev && t - prev.t < P_FAR_MS && prev.r === ms.r && prev.in === ms.inside) continue;
+          if (prev && t - prev.t < P_FAR_MS && prev.r === ms.r && prev.in === ms.inside) {
+            // 구버전 이웃에게 가는 위치가 생략돼도, 다시 진입한 관찰자는 그 이웃을 바로 본다.
+            if (ms.view && !moving.has(k) && !ms.got.has(ks.id)) sendStill(m, k);
+            continue;
+          }
           pf.set(ms.id, { t, r: ms.r, in: ms.inside }); if (pf.size > 400) pf.clear();
         } else if (ks.pf) ks.pf.delete(ms.id);
         (list || (list = [])).push(m);
         ks.got.set(ms.id, t);
-        if (!moving.has(k) && t - (ms.got.get(ks.id) || 0) > 5000) { ms.got.set(ks.id, t); (extra.get(m) || extra.set(m, []).get(m)).push(k); }
+        if (!moving.has(k) && t - (ms.got.get(ks.id) || 0) > 5000) sendStill(m, k);
       }
       if (list) out.set(k, list);
-      if (ks.got.size > 600) ks.got.clear();
+      if (ks.got.size > 600) {
+        if (ks.view) { for (const id of ks.got.keys()) if (!this.byId.has(id)) ks.got.delete(id); }
+        else ks.got.clear();
+      }
     }
     for (const [m, ks] of extra) out.set(m, (out.get(m) || []).concat(ks.map(k => ({ still: k }))));
     // 사람마다 한 번만 JSON으로 만들어 두고 이어 붙인다(받는 사람마다 다시 만들지 않게)
@@ -641,7 +669,44 @@ export class World {
       }
       else for (const x of list) { try { k.send(str(x, true)); } catch (e) {} this.pstat.out++; }
     }
+    if (exits) for (const [viewer, ids] of exits) this.sendView(viewer, { t: "ps", a: [], out: ids });
     this.pstat.ms += Date.now() - c0;
+  }
+  sendView(conn, msg) {
+    try { conn.send(JSON.stringify(msg)); this.pstat.out++; } catch (e) {}
+  }
+  nearView(a, b) { return Math.abs(a.x - b.x) < AOI && Math.abs(a.z - b.z) < AOI; }
+  leftView(viewer, peer) {
+    const st = viewer.st, id = peer.st.id;
+    if (!st.got.has(id)) return false;
+    // v1/v2는 같은 캐릭터의 두 탭을 허용한다. 다른 탭이 여전히 가까이 있으면 숨기지 않는다.
+    for (const other of this.members.get(st.ch)) {
+      if (other !== peer && other.st.id === id && this.nearView(st, other.st)) return false;
+    }
+    st.got.delete(id); st.pf?.delete(id); return true;
+  }
+  syncView(conn) {
+    const st = conn.st, t = now(), a = [];
+    st.got.clear(); st.pf?.clear();
+    for (const peer of this.members.get(st.ch)) {
+      const p = peer.st;
+      if (p.id === st.id || st.got.has(p.id) || !this.nearView(st, p)) continue;
+      st.got.set(p.id, t); a.push(this.parr(peer, false));
+    }
+    this.sendView(conn, { t: "ps", sync: 1, a });
+  }
+  joinedView(conn) {
+    const st = conn.st, t = now();
+    if (st.view) this.syncView(conn);
+    for (const peer of this.members.get(st.ch)) {
+      const p = peer.st;
+      if (!p.view || p.id === st.id) continue;
+      if (this.nearView(p, st)) {
+        p.got.set(st.id, t); this.sendView(peer, { t: "ps", a: [this.parr(conn, false)] });
+      } else if (this.leftView(peer, conn)) {
+        this.sendView(peer, { t: "ps", a: [], out: [st.id] });
+      }
+    }
   }
   pmsg(k, still) { const s = k.st, o = { t: "p", id: s.id, x: Math.round(s.x * 10) / 10, z: Math.round(s.z * 10) / 10, y: s.y, in: s.inside, mv: still ? 0 : s.mv, r: s.r }; if (!still && s.mv && (s.vx || s.vz)) { o.vx = s.vx; o.vz = s.vz; } return o; }
   /* 묶음 한 칸: [id, x, z, y, mv, r, in, vx, vz] (뒤쪽 빈 칸은 뺀다) */
@@ -667,6 +732,7 @@ export class World {
     const st = conn.st; if (st.id || st.busy) return; st.busy = true;
     try {
       st.v = num(m.v, 1, 99, 1) | 0;
+      st.view = st.v >= PS_V && m.view === 1;
       let c = null, sv = null;
       if (m.tok && typeof m.tok === "string") {
         const [id, secret] = m.tok.slice(0, 80).split(".");
@@ -700,9 +766,11 @@ export class World {
         c.lastSeen = now();
       } else this.keep(conn);
       const base = this.welcome(st.ch, c);
+      if (st.view) base.view = 1;
       if (!c) return send({ ...base, you: null });
       send({ ...base, you: this.mine(c, sv), diary });
       this.bcast(was ? { t: "char", char: this.pub(c, true) } : { t: "join", char: this.pub(c, true), chans: this.channels() }, conn);
+      this.joinedView(conn);
       await this.persist(c);
     } finally { st.busy = false; }
   }
@@ -762,10 +830,11 @@ export class World {
       this.ensureBoss(st.ch, true);
       const chars = this.listFor(c), chans = this.channels(), reassigned = st.ch !== offered;
       // 예전 클라이언트는 welcome에서만 자기 채널을 갱신한다.
-      if (reassigned && m.channelAck !== 1) send({ ...this.welcome(st.ch, null, chars, chans), you: null });
+      if (reassigned && m.channelAck !== 1) send({ ...this.welcome(st.ch, null, chars, chans), view: st.view ? 1 : undefined, you: null });
       send({ t: "created", tok, you: this.mine(c), ch: st.ch, chans, boss: this.bossPub(st.ch), chars,
         chat: reassigned ? this.channelChat(st.ch, c) : undefined, online: this.onlineCount(), total: this.chars.size });
       this.bcast({ t: "join", char: this.pub(c, true), fresh: true, chans }, conn);
+      this.joinedView(conn);
       await this.persist(c);
     } catch (e) { if (!this.chars.has(id) && this.bySid.get(sid) === id) this.bySid.delete(sid); throw e; }
     finally { st.busy = false; }

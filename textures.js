@@ -45,8 +45,8 @@ async function ground(G){
   const tx=ims.map(im=>{const t=new T.Texture(im);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;return t;});
   const mat=gm.material;const U={dAsph:{value:tx[0]},dPave:{value:tx[1]},dGrass:{value:tx[2]},dForest:{value:tx[3]},dAmt:{value:1},dDry:{value:API.dry||0}};API.groundUniforms=U;
   mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
-    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec2 vWXZ;").replace("#include <begin_vertex>","#include <begin_vertex>\nvWXZ=(modelMatrix*vec4(transformed,1.0)).xz;");
-    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec2 vWXZ;uniform sampler2D dAsph,dPave,dGrass,dForest;uniform float dAmt,dDry;\nfloat gdH(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\nfloat gdN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gdH(i),gdH(i+vec2(1,0)),f.x),mix(gdH(i+vec2(0,1)),gdH(i+vec2(1,1)),f.x),f.y);}")
+    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec2 vWXZ;\nvarying float vWY;\nvarying vec3 vWN;").replace("#include <begin_vertex>","#include <begin_vertex>\n{vec4 gw=modelMatrix*vec4(transformed,1.0);vWXZ=gw.xz;vWY=gw.y;vWN=normalize(mat3(modelMatrix)*objectNormal);}");
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec2 vWXZ;varying float vWY;varying vec3 vWN;uniform sampler2D dAsph,dPave,dGrass,dForest;uniform float dAmt,dDry;\nfloat gdH(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\nfloat gdN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gdH(i),gdH(i+vec2(1,0)),f.x),mix(gdH(i+vec2(0,1)),gdH(i+vec2(1,1)),f.x),f.y);}")
      .replace("#include <map_fragment>",`#include <map_fragment>
 {vec3 lin=sampledDiffuseColor.rgb;vec3 s=pow(max(lin,vec3(0.0)),vec3(1.0/2.2));
  float mx=max(s.r,max(s.g,s.b)),mn=min(s.r,min(s.g,s.b)),sat=mx-mn,lum=dot(s,vec3(0.299,0.587,0.114));
@@ -75,6 +75,13 @@ async function ground(G){
   float gLu=dot(c,vec3(0.2126,0.7152,0.0722));c=mix(c,mix(vec3(gLu),c,0.78)*vec3(0.97,0.94,0.9),gm2*(1.0-dark*0.6));
   // 계절 마른 풀(매시간 15회차): 가을, 겨울엔 잔디가 짚빛 황갈색으로. 숲 바닥(어두운 쪽)은 낙엽 갈색. 얼룩 n1 로 덜 마른 자리를 남김. tour.js 가 dDry 를 정함
   float gLu2=dot(c,vec3(0.2126,0.7152,0.0722));vec3 straw=gLu2*mix(vec3(1.22,1.02,0.6),vec3(1.25,0.86,0.58),dark);c=mix(c,straw,dDry*gm2*(1.0-dark*0.45)*(0.6+0.4*smoothstep(0.25,0.75,n1)));
+  // 관악산 급경사 화강암 암릉 표현(추가 텍스처 0): 높은 산비탈 급경사에만 한국 화강암 바위 결을 자연스럽게 노출
+  float slope=1.0-clamp(vWN.y,0.0,1.0);
+  float rockM=smoothstep(0.16,0.44,slope)*smoothstep(24.0,62.0,vWY)*gm2;
+  if(rockM>0.01){float rk1=gdN(vWXZ/12.5+vec2(vWY*0.18,0.0)),rk2=gdN(vWXZ/3.4+vec2(0.0,vWY*0.35));
+   vec3 gran=mix(vec3(0.26,0.25,0.23),vec3(0.50,0.48,0.44),rk1*0.62+rk2*0.38);
+   gran*=1.0+clamp((dFdx(rk2)+dFdy(rk2))*2.4,-0.16,0.16);
+   c=mix(c,gran,rockM*0.72);}
   // 근경 잔디·보도 미세 입체감(추가 텍스처 0): 화면 공간 휘도 미분으로 햇빛 요철 표현
   float mL=mix(dot(GrF,vec3(0.299,0.587,0.114)),dot(P,vec3(0.299,0.587,0.114)),walk);
   c*=1.0+clamp((dFdx(mL)+dFdy(mL))*1.35,-0.11,0.11)*(green+walk*0.9)*dAmt;}

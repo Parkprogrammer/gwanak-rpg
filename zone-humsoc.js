@@ -364,6 +364,15 @@ function build(){
     for(let k=0;k<3;k++){const a=-0.9+k*0.55,d=Rr-3;const p=[hb.x+Math.cos(a)*d,hb.z+Math.sin(a)*d];if(bAt(p[0],p[1],1.5)||isRoad(p[0],p[1]))continue;const ry=a+Math.PI/2,y=gh(p[0],p[1]);
       boxT(X,p,y+0.7,3.0,1.6,0.12,ry,TRM(TR.BOARD),TRM(TR.METAL),1);boxT(X,p,y+2.3,3.2,0.12,0.4,ry,TRM(TR.METAL),TRM(TR.METAL),1);
       for(const s of [-1.45,1.45])boxT(X,[p[0]+Math.cos(ry)*s,p[1]+Math.sin(ry)*s],y-0.2,0.1,2.6,0.1,ry,TRM(TR.METAL),TRM(TR.METAL),0.9);nBoard++;}
+    // 해방터 중앙 석조 원형(팔각) 화단 단 + 4면 목재 벤치 쉼터 (보행로 난간 바깥 열린 광장, 추가 그리기 호출 0)
+    {const hx=hb.x-4.2,hz=hb.z+2.2,cy=gh(hx,hz);
+      if(!bAt(hx,hz,3.2)&&!isRoad(hx,hz)){
+        boxT(X,[hx,hz],cy-0.2,4.4,0.68,4.4,0,TRM(TR.WHITE),TRM(TR.PAVG),0.96);
+        boxT(X,[hx,hz],cy+0.48,3.2,0.34,3.2,Math.PI/4,TRM(TR.BRICK),TRM(TR.PAVR),0.95);
+        for(const [dx,dz,ry] of [[0,2.55,0],[0,-2.55,0],[2.55,0,Math.PI/2],[-2.55,0,Math.PI/2]]){
+          const bx=hx+dx,bz=hz+dz,by=gh(bx,bz);
+          boxT(X,[bx,bz],by+0.4,2.8,0.08,0.52,ry,TRM(TR.WOOD),TRM(TR.WOOD),1);
+          for(const s of [-1.05,1.05])boxT(X,[bx+Math.cos(ry)*s,bz+Math.sin(ry)*s],by-0.1,0.1,0.5,0.44,ry,TRM(TR.METAL),TRM(TR.METAL),0.9);}}}
     API.stats.haebang={x:hb.x,z:hb.z,r:Rr,cells:nPave,boards:nBoard};}
   // 아방궁: 자하연 북동쪽 물가 빈터(추정), 붉은 벽돌 기둥 넷과 짙은 금속 보, 반투명 지붕 판
   let ab=null;const JA=jaha?[jaha.reduce((s,q)=>s+q[0],0)/jaha.length,jaha.reduce((s,q)=>s+q[1],0)/jaha.length]:[97,151];

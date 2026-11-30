@@ -328,18 +328,31 @@ function snowStep(dt,k,camPos){if(!SNOW)return;const vis=k>0.03;SNOW.pts.visible
     if(arr[i+1]<-4){arr[i+1]=28+Math.random()*3;arr[i]=(Math.random()-.5)*80;arr[i+2]=(Math.random()-.5)*80;}
     if(arr[i]>40)arr[i]-=80;else if(arr[i]<-40)arr[i]+=80;if(arr[i+2]>40)arr[i+2]-=80;else if(arr[i+2]<-40)arr[i+2]+=80;}
   a.needsUpdate=true;SNOW.pts.position.set(camPos.x,G.hAt(camPos.x,camPos.z),camPos.z);}
-const POOL={mesh:null,done:false,lastCheck:0};
+const POOL={mesh:null,halo:null,done:false,lastCheck:0};
 function poolInit(){if(POOL.done)return;const A=window.ASSETS;let glow=A&&A.lampGlowMesh&&A.lampGlowMesh.count>0?A.lampGlowMesh:null;
   if(!glow){const now=performance.now();if(now-POOL.lastCheck<1500)return;POOL.lastCheck=now;
     if(A&&A.lampGlow){G.scene.traverse(o=>{if(o.isInstancedMesh&&o.material===A.lampGlow&&o.count>(glow?glow.count:0))glow=o;});}}
   if(!glow||!glow.count)return;
   POOL.done=true;
-  const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,"rgba(255,236,198,0.75)");r.addColorStop(0.35,"rgba(255,212,148,0.28)");r.addColorStop(0.7,"rgba(255,190,115,0.06)");r.addColorStop(1,"rgba(255,180,100,0)");g.fillStyle=r;g.fillRect(0,0,64,64);
+  if(A&&A.lampGlow)A.lampGlow.color.setHex(0xfff4da);
+  const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,"rgba(255,238,204,0.72)");r.addColorStop(0.35,"rgba(255,212,148,0.24)");r.addColorStop(0.7,"rgba(255,190,115,0.05)");r.addColorStop(1,"rgba(255,180,100,0)");g.fillStyle=r;g.fillRect(0,0,64,64);
   const geo=new T.PlaneGeometry(1,1);geo.rotateX(-Math.PI/2);const mat=new T.MeshBasicMaterial({map:new T.CanvasTexture(c),color:0xffca82,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
+  mat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace("#include <fog_fragment>","#ifdef USE_FOG\n gl_FragColor.a *= 1.0 - smoothstep( 65.0, 185.0, vFogDepth );\n#endif");};
+  mat.customProgramCacheKey=()=>"gwPoolFade";
   const n=glow.count,im=new T.InstancedMesh(geo,mat,n),M=new T.Matrix4(),v=new T.Vector3(),o3=new T.Object3D();
-  const RS=window.Roads&&Roads.surfaceH;for(let i=0;i<n;i++){glow.getMatrixAt(i,M);v.setFromMatrixPosition(M);const y=RS?Roads.surfaceH(v.x,v.z):G.hAt(v.x,v.z);const sx=G.hAt(v.x+1,v.z)-G.hAt(v.x-1,v.z),sz=G.hAt(v.x,v.z+1)-G.hAt(v.x,v.z-1);
-    o3.position.set(v.x,y+0.05,v.z);o3.rotation.set(Math.atan2(sz,2),0,-Math.atan2(sx,2));o3.scale.set(9.5,1,9.5);o3.updateMatrix();im.setMatrixAt(i,o3.matrix);}
-  im.renderOrder=2;im.frustumCulled=false;im.visible=false;G.scene.add(im);POOL.mesh=im;}
+  const hPos=new Float32Array(n*3);
+  const RS=window.Roads&&Roads.surfaceH;for(let i=0;i<n;i++){glow.getMatrixAt(i,M);v.setFromMatrixPosition(M);
+    hPos[i*3]=v.x;hPos[i*3+1]=v.y-0.06;hPos[i*3+2]=v.z;
+    const y=RS?Roads.surfaceH(v.x,v.z):G.hAt(v.x,v.z);const sx=G.hAt(v.x+1,v.z)-G.hAt(v.x-1,v.z),sz=G.hAt(v.x,v.z+1)-G.hAt(v.x,v.z-1);
+    o3.position.set(v.x,y+0.05,v.z);o3.rotation.set(Math.atan2(sz,2),0,-Math.atan2(sx,2));o3.scale.set(8.0,1,8.0);o3.updateMatrix();im.setMatrixAt(i,o3.matrix);}
+  im.renderOrder=2;im.frustumCulled=false;im.visible=false;G.scene.add(im);POOL.mesh=im;
+  // 가로등 머리 부드러운 대기 글로우 헤일로(Points 1회 호출, 가우시안 감쇠)
+  const hg=new T.BufferGeometry();hg.setAttribute("position",new T.BufferAttribute(hPos,3));
+  const hm=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    uniforms:{uLit:{value:0},uScale:{value:innerHeight*0.9}},
+    vertexShader:`uniform float uScale;varying float vDist;void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);vDist=-mv.z;gl_Position=projectionMatrix*mv;gl_PointSize=clamp(uScale*1.55/max(2.0,vDist),3.0,34.0)*smoothstep(420.0,180.0,vDist);}`,
+    fragmentShader:`uniform float uLit;varying float vDist;void main(){vec2 p=gl_PointCoord-0.5;float d2=dot(p,p);if(d2>0.25)discard;float edge=smoothstep(0.25,0.04,d2);float core=exp(-d2*34.0)*0.85;float halo=exp(-d2*11.0)*0.30;vec3 col=mix(vec3(1.0,0.78,0.48),vec3(1.0,0.96,0.88),clamp(core*1.4,0.0,1.0));float fade=smoothstep(420.0,160.0,vDist);gl_FragColor=vec4(col,(core+halo)*edge*uLit*fade*0.62);}`});
+  const hp=new T.Points(hg,hm);hp.frustumCulled=false;hp.renderOrder=4;hp.visible=false;G.scene.add(hp);POOL.halo=hp;}
 
 /* 입자(tour.js 계절 꽃잎, 눈, 이 모듈의 눈): 카메라 바로 앞 점은 줄이고 화면 크기 상한 → 하늘에 큰 동그라미가 뜨지 않게 */
 const PT_INJ="#include <logdepthbuf_vertex>\n\tgl_PointSize *= smoothstep( 3.0, 14.0, - mvPosition.z ); gl_PointSize = min( gl_PointSize, 7.0 );";
@@ -576,8 +589,10 @@ function update(cam){const now=performance.now(),rdt=Math.min(0.1,(now-lastT)/10
   const fl=WX.flash>0?(WX.flash>0.6||WX.flash<0.3?WX.flash:0.2):0;if(fl>0){hemi.intensity+=fl*1.6;U.top.value.lerp(cA.set("#c8d4ff"),fl*0.5);U.hor.value.lerp(cA,fl*0.4);}
   // 눈: 겨울에 비가 오면 빗줄기 대신 눈송이
   if(WX.snowK>0.03&&G.RAIN){G.RAIN.visible=false;}snowStep(rdt,WX.snowK,camP);
-  // 가로등 빛 웅덩이
-  poolInit();if(POOL.mesh){const lit=clamp(1-day*1.4,0,1);POOL.mesh.visible=lit>0.02;POOL.mesh.material.opacity=0.18*lit;}
+  // 가로등 빛 웅덩이 + 부드러운 헤일로
+  poolInit();{const lit=clamp(1-day*1.4,0,1);
+    if(POOL.mesh){POOL.mesh.visible=lit>0.02;POOL.mesh.material.opacity=0.14*lit;}
+    if(POOL.halo){POOL.halo.visible=lit>0.02;POOL.halo.material.uniforms.uLit.value=lit;POOL.halo.material.uniforms.uScale.value=innerHeight*0.9;}}
   // 노출, 색보정
   const ex=expo*(1+0.25*k*day);R.toneMappingExposure=ex;
   const C=M_COMP.uniforms;C.uExp.value=ex;sample(GC,deg,1,C.uShTint.value);sample(GC,deg,2,C.uHiTint.value);C.uSat.value=sample(GC,deg,3)*(1-0.22*k);C.uCon.value=sample(GC,deg,4);

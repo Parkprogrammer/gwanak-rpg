@@ -74,7 +74,7 @@ const SHAPES={
   // 입간판(A형, 카페 앞): 검은 칠판 두 장, 나무 틀
   aframe:()=>merge([box("#7a5a3a",0,0.48,0.17,0.62,0.98,0.035,-0.33),box("#7a5a3a",0,0.48,-0.17,0.62,0.98,0.035,0.33),box("#22272a",0,0.5,0.19,0.5,0.8,0.01,-0.33),box("#22272a",0,0.5,-0.19,0.5,0.8,0.01,0.33),
     box("#f3efe2",0,0.68,0.25,0.36,0.05,0.005,-0.33),box("#f3efe2",0,0.52,0.3,0.28,0.04,0.005,-0.33),box("#f0b04a",0,0.38,0.35,0.22,0.06,0.005,-0.33)]),
-  glow:()=>{const g=new T.SphereGeometry(0.2,6,4);return g;}
+  glow:()=>new T.BoxGeometry(0.24,0.035,0.52)
 };
 
 /* ───────── 표지 아틀라스(512x256, 128 칸): 위 줄 앞면, 아래 줄 같은 모양의 회색 뒷면. 글자 없이 한국 교통안전표지 모양 ───────── */
@@ -194,7 +194,7 @@ function build(G){const t0=performance.now(),R=window.Roads,A=window.ASSETS||{};
   const CH=R.chains?R.chains():[],RUNS=R.runs?R.runs():[],CW=R.crossings?R.crossings():[];
   const nearCW=(x,z,r)=>CW.some(o=>Math.abs(o.x-x)<r+o.length/2&&Math.abs(o.z-z)<r+o.length/2&&Math.hypot(o.x-x,o.z-z)<r+o.length/2);
   const lamp=(tall,x,z,ux,uz)=>{// ux,uz: 차도 쪽 단위 벡터(팔 방향)
-    const y=surf(x,z);add(tall?L_lampT:L_lampS,x,y,z,ryOf(ux,uz));const al=tall?1.72:1.05,hy=tall?7.66:5.74;add(L_glow,x+ux*al,y+hy,z+uz*al,0);mark(x,z,0.6,1);cnt(tall?"lampTall":"lampShort");};
+    const y=surf(x,z),ry=ryOf(ux,uz);add(tall?L_lampT:L_lampS,x,y,z,ry);const al=tall?1.72:1.05,hy=tall?7.71:5.78;add(L_glow,x+ux*al,y+hy,z+uz*al,ry);mark(x,z,0.6,1);cnt(tall?"lampTall":"lampShort");};
   const lampOK=(x,z)=>inside(x,z)&&!G.buildingAt(x,z,0.6)&&!R.isRoad(x,z)&&!R.isCrosswalk(x,z)&&!busy(x,z,1.2,1|2|4)&&!inWater(x,z)&&!nearCW(x,z,2.5);
   const covered=new Map();// 사슬 id → 인도가 있는 s 구간들
   for(const Rn of RUNS){const P=Rn.pts;if(!P||P.length<2)continue;const cid=Rn.c.id;(covered.get(cid)||covered.set(cid,[]).get(cid)).push([P[0].s,P[P.length-1].s]);

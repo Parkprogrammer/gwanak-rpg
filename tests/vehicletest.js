@@ -41,5 +41,10 @@ await p.waitForFunction(()=>Vehicles.state().race&&Vehicles.state().race.phase==
 ok('레이스 진행: 타이머, 속도',rr.race&&rr.race.phase==='run'&&rr.race.t>1&&rr.kmh>10,JSON.stringify({race:rr.race,kmh:rr.kmh}));
 await p.screenshot({path:OUT+'/veh_race_run.png'});
 await p.evaluate(()=>Vehicles.stopRace());
+// 빌리기: 경차 2시간, 한 대만, 팔 수 없음, 유지비 없음, 시간 지나면 반납
+const rt=await p.evaluate(()=>{const g=__g;Vehicles.dismount(true);const p0=g.P.pay;const a=Vehicles.rent('kei');const fee=p0-g.P.pay;const b=Vehicles.rent('scooter');const own=Vehicles.owned().slice();
+  const res=Vehicles.resale('kei');const left=Vehicles.rentLeft('kei');Vehicles._S.own.kei.rent=g.t-10;return {a,b,fee,own,res,left};});
+await p.waitForTimeout(1500);const rt2=await p.evaluate(()=>Vehicles.owned());
+ok('빌리기: 요금, 한 대만, 감가 0, 시간 지나면 반납',rt.a&&!rt.b&&rt.fee===15000&&rt.own.includes('kei')&&rt.res===0&&rt.left>=119&&!rt2.includes('kei'),JSON.stringify({rt,rt2}));
 ok('페이지 오류 없음',!errs.length,errs.slice(0,4).join(' | '));
 }catch(e){console.log('ERROR',e.message);}finally{await b.close();}})();

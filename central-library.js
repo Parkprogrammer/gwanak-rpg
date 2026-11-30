@@ -86,6 +86,10 @@ uniform float uNight;uniform float uBoxH;uniform float uTop;uniform float uFloor
 varying vec2 vF;varying float vK;varying vec3 vWP;varying vec3 vWN;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// 밤 창 섞기(night-lights.js 와 같은 생각): 층마다 켜진 비율과 밝기, 주된 빛 색(전구색 50%, 주광 35%, 형광 연청 15%)이 다르고 창 넷 중 하나는 층 색과 다르다
+float nlOcc(float fl){return mix(0.3,1.6,h21(vec2(fl*1.9,8.8)));}
+vec3 nlW(vec2 id,float fl){float lvl=mix(0.6,1.15,h21(vec2(fl*0.73,4.1)));float pk=h21(vec2(fl,2.7));if(h21(id+vec2(8.3,1.9))<0.25)pk=h21(id+vec2(3.3,7.7));
+  vec3 col=pk<0.5?vec3(1.0,0.80,0.56):pk<0.85?vec3(0.80,0.82,0.86):vec3(0.70,0.82,0.88);return col*lvl*(0.8+0.4*h21(id+vec2(5.1,0.3)));}
 `;
 const FRAG_MAIN=`
 float clR=-1.0,clM=-1.0,clTilt=0.0;vec3 clE=vec3(0.0);
@@ -106,7 +110,7 @@ float clR=-1.0,clM=-1.0,clTilt=0.0;vec3 clE=vec3(0.0);
     if(isG&&fx>0.1&&fx<0.9&&ry>0.06&&ry<0.94){
       c=mix(vec3(0.50,0.63,0.76),vec3(0.74,0.83,0.91),h21(vec2(rowi,col)+3.1));
       c*=mix(0.85,1.08,ry);clR=0.06;clM=0.45;
-      if(h21(vec2(col*1.7,rowi+9.0))<0.6)clE=vec3(1.0,0.84,0.58)*uNight*0.9;
+      if(h21(vec2(col*1.7,rowi+9.0))<0.6*nlOcc(floor(rowi*0.5)))clE=nlW(vec2(col,rowi),floor(rowi*0.5))*uNight*0.9;
     }else{
       float v=h21(vec2(col,rowi));bool gf=fx<0.56;
       vec3 gold=mix(vec3(0.80,0.62,0.34),vec3(0.92,0.75,0.46),v);
@@ -123,7 +127,7 @@ float clR=-1.0,clM=-1.0,clTilt=0.0;vec3 clE=vec3(0.0);
     float mx=fract(F.x/1.5),my=fract(F.y/4.5);
     c=vec3(0.07,0.10,0.12);clR=0.06;clM=0.7;
     if(mx<0.04||my<0.025){c=vec3(0.20,0.21,0.22);clR=0.4;clM=0.5;}
-    else if(h21(floor(vec2(F.x/1.5,F.y/4.5)))<0.75)clE=vec3(1.0,0.86,0.62)*uNight*0.85;
+    else{vec2 wi=floor(vec2(F.x/1.5,F.y/4.5));if(h21(wi)<min(0.95,0.75*nlOcc(wi.y+20.0)))clE=nlW(wi,wi.y+20.0)*uNight*0.85;}
   }else if(k<3.0){
     // 포털 천장, 상자 밑면: 어두운 금속 천장 + 줄 조명
     float lx=fract(F.x/3.0);c=vec3(0.26,0.25,0.24)*grain;clR=0.6;clM=0.3;
@@ -162,7 +166,7 @@ float clR=-1.0,clM=-1.0,clTilt=0.0;vec3 clE=vec3(0.0);
         bool fr=ps<wx0+0.045||ps>wx1-0.045||abs(ps-0.5)<0.012||py<wy0+0.035||py>wy1-0.035||abs(py-0.62)<0.008;
         if(fr){c=vec3(0.07,0.27,0.27);clR=0.45;clM=0.3;}
         else{c=mix(vec3(0.10,0.18,0.20),vec3(0.20,0.30,0.32),h21(vec2(bi,fi)+2.0));clR=0.07;clM=0.75;
-          if(h21(vec2(bi*1.3,fi+5.0))<0.55)clE=vec3(1.0,0.88,0.66)*uNight*0.75;}
+          if(h21(vec2(bi*1.3,fi+5.0))<0.55*nlOcc(fi))clE=nlW(vec2(bi,fi),fi)*uNight*0.75;}
         c*=1.0-0.45*smoothstep(wy0+0.16,wy0+0.02,py);// 위 차양 띠 그림자
       }else if(ps<=wx0+0.025||ps>=wx1-0.025){
         // 창 상자 옆면: 주황빛 패널(사진 lib-ref2, lib-ref3), 안쪽으로 갈수록 그늘
@@ -182,7 +186,7 @@ float clR=-1.0,clM=-1.0,clTilt=0.0;vec3 clE=vec3(0.0);
 #endif
       if(lx<w){c=conc;}
       else if((vt>0.0&&lx<w+sw)||(vt<=0.0&&lx>1.0-sw)){c=conc*0.68;}
-      else{c=vec3(0.10,0.17,0.18);clR=0.1;clM=0.6;if(h21(vec2(floor(F.x/L),floor(f)))<0.45)clE=vec3(1.0,0.86,0.62)*uNight*0.5;}
+      else{c=vec3(0.10,0.17,0.18);clR=0.1;clM=0.6;vec2 wi=vec2(floor(F.x/L),floor(f));if(h21(wi)<0.45*nlOcc(wi.y+40.0))clE=nlW(wi,wi.y+40.0)*uNight*0.5;}
     }
   }else if(k<13.0){
     c=vec3(0.74,0.71,0.64)*grain;clR=0.85;clM=0.0;

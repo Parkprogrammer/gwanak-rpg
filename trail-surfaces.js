@@ -21,8 +21,9 @@
     if (!g || !walks) return;
     const [xmin, zmin, xmax, zmax] = g.D.bounds;
     const chunks = new Map();
+    const texture=window.NatureKit.trailSoilTexture(g.renderer);
     const material = new T.MeshLambertMaterial({
-      color: 0xa58c6c, transparent: true, depthWrite: false, polygonOffset: true,
+      map: texture, transparent: true, depthWrite: false, polygonOffset: true,
       polygonOffsetFactor: -2, polygonOffsetUnits: -2, alphaTest: 0.015
     });
     // A ragged transition within the outer few cm avoids two perfectly straight kerbs of soil.
@@ -37,11 +38,6 @@
 #endif
         #include <alphatest_fragment>`);
     };
-    const texture = new T.TextureLoader().load("terrain/trail-ground.jpg", () => {
-      material.map=texture;material.color.set(0xffffff);material.needsUpdate=true;
-    });
-    texture.colorSpace=T.SRGBColorSpace;texture.wrapS=texture.wrapT=T.RepeatWrapping;
-    texture.anisotropy=Math.min(8,g.renderer.capabilities.getMaxAnisotropy());
 
     function section(x,z,nx,nz,half,travel) {
       return [-1,0,1].map(sign => {

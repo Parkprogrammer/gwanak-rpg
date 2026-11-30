@@ -14,9 +14,9 @@
   let state;
   const api=window.MountainTrailArt={mount,update,start};
 
-  function material(g,file,tint,feather=false,smallStructure=false) {
-    const map=file && new T.TextureLoader().load(file);
-    if(map){map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;
+  function material(g,source,tint,feather=false,smallStructure=false) {
+    const map=typeof source==="string"?new T.TextureLoader().load(source):source;
+    if(typeof source==="string"){map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;
       map.anisotropy=Math.min(6,g.renderer.capabilities.getMaxAnisotropy());}
     const mat=new T.MeshLambertMaterial({map:map||null,color:tint,vertexColors:true,
       transparent:feather,depthWrite:!feather,alphaTest:feather?.01:0,
@@ -86,11 +86,12 @@
     const nodes=data.nodes,bounds=g.D.bounds;
     const inCampus=(x,z)=>x>=bounds[0]&&x<=bounds[2]&&z>=bounds[1]&&z<=bounds[3];
     const ground=g.hAt,roadMaterials=window.Roads?.surfaceMaterials;
+    const soilMap=window.NatureKit?.trailSoilTexture?.(g.renderer)||"terrain/trail-ground.jpg";
     const mat={
-      soil:material(g,"terrain/trail-ground.jpg",0xeee5d8,true),
+      soil:material(g,soilMap,0xeee5d8,true),
       granite:material(g,"terrain/trail-bedrock.jpg",0xfff7e9,true),
       stone:material(g,"terrain/trail-bedrock.jpg",0xe1d5c1,false,true),
-      gravel:material(g,"terrain/trail-ground.jpg",0xcac3b5,true),
+      gravel:material(g,soilMap,0xcac3b5,true),
       asphalt:roadMaterials?.asphalt||material(g,"tex/asphalt.jpg",0xc3c3bf),
       paving:roadMaterials?.paving||material(g,"tex/paver.jpg",0xd0c7b6),
       plank:material(g,"terrain/trail-planks.jpg",0xffe2bc,false,true),

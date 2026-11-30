@@ -238,7 +238,7 @@ function build(){
 
 /* ───────── 시작: buildings.js 가 이 동을 건너뛰므로 순서 무관. 지면 높이는 Roads 준비 뒤가 정확 ───────── */
 (function wait(n){const g=window.__g;if(g&&g.B&&g.scene&&g.hAt&&g.camera){G=g;
-    const go=()=>{try{build();}catch(e){console.warn("[SHALL]",e);API.error=String(e);}};
+    const go=window.BuildQueue?BuildQueue.wrap("SHALL",{dong:"63"},()=>{try{build();}catch(e){console.warn("[SHALL]",e);API.error=String(e);}}):()=>{try{build();}catch(e){console.warn("[SHALL]",e);API.error=String(e);}};
     if(window.Roads&&Roads.whenReady){let done=false;Roads.whenReady(()=>{if(!done){done=true;go();}});setTimeout(()=>{if(!done){done=true;go();}},12000);}else go();}
   else if(n<1200)setTimeout(()=>wait(n+1),100);})(0);
 })();

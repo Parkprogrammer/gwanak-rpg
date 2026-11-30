@@ -418,7 +418,7 @@ function build(){
 
 /* ───────── 시작: buildings.js 가 이 건물을 건너뛰므로 순서 무관. 지면 높이는 Roads 준비 뒤가 정확(64동 다음에 지어 포장 겹침 검사) ───────── */
 (function wait(n){const g=window.__g;if(g&&g.B&&g.scene&&g.hAt&&g.camera){G=g;
-    const go=()=>{try{build();}catch(e){console.warn("[DURE]",e);API.error=String(e&&e.stack||e);}};
+    const go=((f)=>window.BuildQueue?BuildQueue.wrap("DURE",f,{dong:"67"}):f)(()=>{try{build();}catch(e){console.warn("[DURE]",e);API.error=String(e&&e.stack||e);}});
     if(window.Roads&&Roads.whenReady&&!Roads.off){let done=false;Roads.whenReady(()=>{if(!done){done=true;setTimeout(go,0);}});setTimeout(()=>{if(!done){done=true;go();}},12000);}else go();}
   else if(n<1200)setTimeout(()=>wait(n+1),100);})(0);
 })();

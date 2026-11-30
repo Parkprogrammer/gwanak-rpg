@@ -541,7 +541,7 @@ function build(){
 }
 
 (function wait(n){const g=window.__g;if(g&&g.B&&g.scene&&g.hAt&&g.camera){G=g;
-    const go=()=>{try{build();}catch(e){console.warn("[B500]",e);API.error=String(e&&e.stack||e);}};
+    const go=((f)=>window.BuildQueue?BuildQueue.wrap("B500",f,{dong:"500"}):f)(()=>{try{build();}catch(e){console.warn("[B500]",e);API.error=String(e&&e.stack||e);}});
     if(window.Roads&&Roads.whenReady){let done=false;Roads.whenReady(()=>{if(!done){done=true;go();}});setTimeout(()=>{if(!done){done=true;go();}},12000);}else go();}
   else if(n<1200)setTimeout(()=>wait(n+1),100);})(0);
 })();

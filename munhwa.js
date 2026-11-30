@@ -589,7 +589,7 @@ function relabel(){if(!b)return;b.label=LABEL;
 /* ───────── 시작 ───────── */
 (function wait(n){const g=window.__g;if(g&&g.B&&g.scene&&g.hAt&&g.camera){G=g;
     if(API.off){b=G.B.find(o=>o.dong==="73");relabel();return;}
-    const go=()=>{try{build();}catch(e){console.warn("[MUNHWA]",e);API.error=String(e&&e.stack||e);}};
+    const go=((f)=>window.BuildQueue?BuildQueue.wrap("MUNHWA",f,{dong:"73"}):f)(()=>{try{build();}catch(e){console.warn("[MUNHWA]",e);API.error=String(e&&e.stack||e);}});
     if(window.Roads&&Roads.whenReady&&!Roads.off){let done=false;Roads.whenReady(()=>{if(!done){done=true;go();}});setTimeout(()=>{if(!done){done=true;go();}},12000);}else go();}
   else if(n<1200)setTimeout(()=>wait(n+1),100);})(0);
 })();

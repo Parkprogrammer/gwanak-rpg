@@ -366,7 +366,9 @@ function box(A,q,y0,w,h,d,ry,uvf,k){const cs=Math.cos(ry),sn=Math.sin(ry);const 
 
 /* ───────── 시작: 길(지면 높이), 건물 그래픽(buildings.js)이 끝난 뒤 ───────── */
 (function wait(n){const g=window.__g;if(g&&g.B&&g.scene&&g.hAt&&g.camera&&g.makeLabel){G=g;
-    const go=()=>{(function bw(k){const BL=window.BUILDINGS;if(!BL||BL.off||BL.ready||k>80){try{build();}catch(e){console.warn("[SANGSAN]",e);API.error=String(e);}}else setTimeout(()=>bw(k+1),150);})(0);};
+    const run=()=>{try{build();}catch(e){console.warn("[SANGSAN]",e);API.error=String(e);}};
+    const qRun=window.BuildQueue?BuildQueue.wrap("SANGSAN",{dong:"129"},run):run;
+    const go=()=>{(function bw(k){const BL=window.BUILDINGS;if(!BL||BL.off||BL.ready||k>80){qRun();}else setTimeout(()=>bw(k+1),150);})(0);};
     if(window.Roads&&Roads.whenReady){let done=false;Roads.whenReady(()=>{if(!done){done=true;go();}});setTimeout(()=>{if(!done){done=true;go();}},12000);}else go();}
   else if(n<1200)setTimeout(()=>wait(n+1),100);})(0);
 })();

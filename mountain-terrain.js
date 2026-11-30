@@ -70,14 +70,17 @@
     const img = new Image();
     img.src = "terrain/gwanak-landcover.png";
     await img.decode();
+    const isMob = Math.min(innerWidth||9999,innerHeight||9999)<760||/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"");
     const canvas = document.createElement("canvas");
-    canvas.width=img.naturalWidth; canvas.height=img.naturalHeight;
+    canvas.width=isMob?Math.max(1,img.naturalWidth>>1):img.naturalWidth;
+    canvas.height=isMob?Math.max(1,img.naturalHeight>>1):img.naturalHeight;
     const ctx=canvas.getContext("2d", {willReadFrequently:true});
-    ctx.drawImage(img,0,0);
+    ctx.drawImage(img,0,0,canvas.width,canvas.height);
     const colors=ctx.getImageData(0,0,canvas.width,canvas.height).data;
     const data=new Uint8Array(canvas.width*canvas.height);
     for(let i=0;i<data.length;i++) data[i]=colors[i*4];
     cover={width:canvas.width,height:canvas.height,data};
+    canvas.width=canvas.height=1;
   }
 
   async function inflateTerrain(response) {

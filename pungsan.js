@@ -234,8 +234,9 @@ function wireE(){const WX=window.RPGX;if(!WX||!G){setTimeout(wireE,300);return;}
 
 /* ───────── 시작 ───────── */
 (function wait(n){const g=window.__g;if(g&&g.B&&g.scene&&g.hAt&&g.camera){G=g;
-    const go=()=>{try{build();}catch(e){console.warn("[PUNGSAN]",e);API.error=String(e);}
+    const run=()=>{try{build();}catch(e){console.warn("[PUNGSAN]",e);API.error=String(e);}
       (function lm(k){if((window.Landmarks&&Landmarks.ready)||k>60){try{setFootprint();}catch(e){console.warn("[PUNGSAN] footprint",e);}}else setTimeout(()=>lm(k+1),250);})(0);wireE();};
+    const go=window.BuildQueue?BuildQueue.wrap("PUNGSAN",{x:440,z:430},run):run;
     if(window.Roads&&Roads.whenReady){let done=false;Roads.whenReady(()=>{if(!done){done=true;go();}});setTimeout(()=>{if(!done){done=true;go();}},12000);}else go();}
   else if(n<1200)setTimeout(()=>wait(n+1),100);})(0);
 })();

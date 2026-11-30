@@ -262,6 +262,9 @@ function run(G){const t0=performance.now();const b=(G.BYDONG&&G.BYDONG.get("300"
       const fc=G.scene&&G.scene.fog&&G.scene.fog.color;if(fc)U.uSky.value.copy(fc).lerp(SKYB,0.4);
       const ev=env();if(ev&&MAT.envMap!==ev){MAT.envMap=ev;MAT.needsUpdate=true;}}catch(err){console.warn("[b300] tick",err);}}
   addEventListener("gwanak:env",()=>tick());setInterval(tick,400);tick();API.ready=true;}
-(function wait(n){const G=window.__g;if(G&&G.B&&G.hAt&&G.scene&&G.camera&&G.MATS){let done=false;const go=()=>{if(done)return;done=true;try{run(G);}catch(e){console.warn("[b300]",e);API.error=String(e);API.ready=true;}};
+(function wait(n){const G=window.__g;if(G&&G.B&&G.hAt&&G.scene&&G.camera&&G.MATS){let done=false;
+    const runTask=()=>{try{run(G);}catch(e){console.warn("[b300]",e);API.error=String(e);API.ready=true;}};
+    const qTask=window.BuildQueue?BuildQueue.wrap("B300",runTask,{dong:"300"}):runTask;
+    const go=()=>{if(done)return;done=true;qTask();};
     if(window.Roads&&Roads.whenReady&&!Roads.off){Roads.whenReady(go);setTimeout(go,15000);}else go();}else if(n<400)setTimeout(()=>wait(n+1),100);})(0);
 })();

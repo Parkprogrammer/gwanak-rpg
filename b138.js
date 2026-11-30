@@ -19,7 +19,7 @@ const T=window.THREE;if(!T)return;
 const QS=new URLSearchParams(location.search);
 const API=window.B138={ready:false,off:QS.get("b138")==="0",stats:{}};
 if(API.off)return;
-const MOBILE=innerWidth<760||/Mobi|Android/i.test(navigator.userAgent||"");
+const MOBILE=Math.min(innerWidth,innerHeight)<760||/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"");
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let sd=138;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
 
@@ -495,7 +495,7 @@ function build(){
   // 정원 앞 낮은 석재 표지석
   {const c=fpt(11.5,10.5);if(okG(c[0],c[1],0.5)){const g0=gh(c[0],c[1]);box(Tm,c,g0-0.3,2.4,1.0,0.6,ryF,TR.STONE,0.88);}}
   /* 재질 */
-  const SW=MOBILE?1024:2048,SH=SW/2;const fa=facadeAtlas(SW,SH);const tt=towerTex(MOBILE?256:512);
+  const SW=MOBILE?512:2048,SH=SW/2;const fa=facadeAtlas(SW,SH);const tt=towerTex(MOBILE?256:512);
   const env=()=>(window.Render&&Render.envMap)||G.scene.environment||null;
   const MF=new T.MeshStandardMaterial({color:"#ffffff",map:fa.map,roughness:1,metalness:1,roughnessMap:fa.rmt,metalnessMap:fa.rmt,vertexColors:true,emissive:0xffffff,emissiveMap:fa.emi,emissiveIntensity:0,envMap:env(),envMapIntensity:0.9});
   const MG=new T.MeshStandardMaterial({color:"#ffffff",map:tt.map,roughness:0.1,metalness:env()?0.4:0.1,vertexColors:true,emissive:0xffffff,emissiveMap:tt.emi,emissiveIntensity:0,envMap:env(),envMapIntensity:1.1});
@@ -516,7 +516,7 @@ function build(){
 }
 
 (function wait(n){const g=window.__g;if(g&&g.B&&g.scene&&g.hAt&&g.camera){G=g;
-    const go=()=>{try{build();}catch(e){console.warn("[B138]",e);API.error=String(e&&e.stack||e);}};
+    const go=((f)=>window.BuildQueue?BuildQueue.wrap("B138",f,{dong:"138"}):f)(()=>{try{build();}catch(e){console.warn("[B138]",e);API.error=String(e&&e.stack||e);}});
     if(window.Roads&&Roads.whenReady&&!Roads.off){let done=false;Roads.whenReady(()=>{if(!done){done=true;go();}});setTimeout(()=>{if(!done){done=true;go();}},12000);}else go();}
   else if(n<1200)setTimeout(()=>wait(n+1),100);})(0);
 })();

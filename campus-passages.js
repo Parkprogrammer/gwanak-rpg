@@ -130,8 +130,9 @@
   function init(){
     const game=window.__g,T=window.THREE;
     if(!game?.BYDONG||!game.camera){setTimeout(init,150);return;}
-    if(!window.Roads?.ready&&!window.Roads?.off&&window.Roads?.whenReady){Roads.whenReady(start);return;}
-    start();
+    const qStart=window.BuildQueue?BuildQueue.wrap("PASSAGES",{dong:"10"},start):start;
+    if(!window.Roads?.ready&&!window.Roads?.off&&window.Roads?.whenReady){Roads.whenReady(qStart);return;}
+    qStart();
     function start(){
       const metal=new T.MeshStandardMaterial({roughness:.64,metalness:.12});
       const glass=new T.MeshStandardMaterial({roughness:.16,metalness:.14,transparent:true,opacity:.40,depthWrite:false,envMap:game.scene.environment});

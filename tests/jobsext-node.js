@@ -31,4 +31,11 @@ if(JX.LV.join()!=="0,10,25,40,60")fail("LV");
 JX.apply({v:1,rank:{hiker:9,monk:2},trial:{hiker:{st:7,i:0}}});if(JX.Z.rank.hiker!==4||JX.Z.rank.monk!==2||JX.Z.trial.hiker)fail("apply 정리");
 JX.apply(undefined);if(Object.keys(JX.Z.rank).length)fail("옛 세이브는 빈 상태");
 const all=fs.readFileSync(path.join(ROOT,"jobs-ext.js"),"utf8");if(/·/.test(all))fail("가운뎃점");
+// 직업 제한 회귀 검사: 처음부터 열린 신분 6개 외에는 잠금 상태를 유지하고, .jgate 칸에 잠금 없는 버튼이 덧붙지 않는다
+for(const c of JX.CATS)if(!c.lock||typeof c.test!=="function")fail("새 신분 해금 조건 없음 "+c.id);
+if(!/!grid\.classList\.contains\("jgate"\)/.test(fs.readFileSync(path.join(ROOT,"rpg.js"),"utf8")))fail("rpg.js addRole이 .jgate에 잠금 없는 버튼을 붙임");
+if(!/!grid\.classList\.contains\("jgate"\)/.test(fs.readFileSync(path.join(ROOT,"rpg-jobs.js"),"utf8")))fail("rpg-jobs.js가 .jgate에 잠금 없는 버튼을 붙임");
+if(!/!grid\.classList\.contains\("jgate"\)/.test(fs.readFileSync(path.join(ROOT,"rpg-life.js"),"utf8")))fail("rpg-life.js가 .jgate에 잠금 없는 버튼을 붙임");
+if(!/function issue\(id\)\{[^}]*!isOpen\(id\)/.test(fs.readFileSync(path.join(ROOT,"rpg-ids.js"),"utf8")))fail("rpg-ids.js issue 잠금 검사 없음");
+if(!/data-lock="monk"/.test(all))fail("jobs-ext.js 정문 다시 그리기 조건에 data-lock 빠짐");
 console.log(bad?`실패 ${bad}`:`OK: 신분 ${roles.length}개 단계 검사 통과`);process.exit(bad?1:0);

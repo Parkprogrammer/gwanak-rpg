@@ -591,7 +591,7 @@ function boot(){X=window.RPGX;if(!X||!X._deep||!X._more||!X._story||!window.RPG|
   // HUD 버튼 하나
   const add=()=>{const btns=document.querySelector("#hud .btns");if(!btns){setTimeout(add,300);return;}if($("lifeBtn"))return;const b=document.createElement("button");b.type="button";b.id="lifeBtn";b.textContent="생활";b.title="의뢰 게시판, 학기 달력, 도감, 꾸러미";b.onclick=lifeHub;btns.appendChild(b);};add();
   // 늦게 붙었을 때: 이미 열린 역할 고르기 카드에 조리사 버튼, 이미 시작한 조리사 위치
-  const grid=$("roleGrid");if(grid&&!grid.querySelector('[data-role="cook"]')&&A.ROLES.cook){const ro=A.ROLES.cook;const bt=document.createElement("button");bt.type="button";bt.dataset.role="cook";bt.innerHTML=`<b>${ro.icon} ${E(ro.name)}</b><br><small>${E(ro.pitch)}</small>`;bt.onclick=()=>{A.startRole("cook");A.intro();};grid.appendChild(bt);}
+  const grid=$("roleGrid");if(grid&&!grid.classList.contains("jgate")&&!grid.querySelector('[data-role="cook"]')&&A.ROLES.cook){const ro=A.ROLES.cook;const bt=document.createElement("button");bt.type="button";bt.dataset.role="cook";bt.innerHTML=`<b>${ro.icon} ${E(ro.name)}</b><br><small>${E(ro.pitch)}</small>`;bt.onclick=()=>{A.startRole("cook");A.intro();};grid.appendChild(bt);}
   if(R.started){boardRefresh(true);syncQuests();lookFix();}
   window.RPGLife={L:()=>L,open:t=>({board:boardCard,calendar:calendarCard,dex:dexCard,bundles:bundleCard,regs:regCard,hub:lifeHub}[t]||lifeHub)(),
     boardCard,calendarCard,dexCard,bundleCard,lifeHub,regCard,coinShop,rush,develop,prepCard,devCard,gift,giftCard,hearts,heartStr,addFr,quizCard,learn,link,semNow,semAdvance,semStep,syncQuests,boardRefresh,accept,reqDone,mkReq,

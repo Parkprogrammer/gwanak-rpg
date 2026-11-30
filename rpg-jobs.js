@@ -178,7 +178,7 @@ function boot(){X=window.RPGX;if(!X||!X._more||!window.RPG||!window.RPG._||!wind
   A=window.RPG._;R=window.__rpg;G=window.__g;T=window.THREE;
   Object.assign(A.ROLES,JOBS);X._jobRanks=RANKS;registerLooks();
   // 첫 역할 고르기 화면이 이 파일보다 먼저 떴으면 버튼을 덧붙인다
-  {const grid=$("roleGrid");if(grid)for(const k in JOBS){if(grid.querySelector(`[data-role=${k}]`))continue;const ro=JOBS[k];const b=document.createElement("button");b.type="button";b.dataset.role=k;
+  {const grid=$("roleGrid");if(grid&&!grid.classList.contains("jgate"))for(const k in JOBS){if(grid.querySelector(`[data-role=${k}]`))continue;const ro=JOBS[k];const b=document.createElement("button");b.type="button";b.dataset.role=k;
     b.innerHTML=`<b>${ro.icon} ${E(ro.name)}</b><br><small>${E(ro.pitch)}</small>`;b.onclick=()=>{A.startRole(k);A.intro();};grid.appendChild(b);}}
   const base={...X};const chain=(k,fn,first)=>{X[k]=(...a)=>{if(first){const r0=fn(...a);if(r0!==undefined)return r0;return base[k]?base[k](...a):undefined;}let r;if(base[k])r=base[k](...a);const r2=fn(...a);return r!==undefined?r:r2;};};
   chain("start",role=>{G=window.__g;const P=G.P;P.spdMul=role==="rider"?2.2:1;if(role!=="guard")lightOff();if(role!=="duck")duckClear();

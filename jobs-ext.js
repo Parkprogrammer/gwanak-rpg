@@ -961,8 +961,8 @@ function boot(){X=window.RPGX;if(!X||!X._ids||!X._deep||!window.RPG||!window.RPG
     if(!tg)return [];if(tg.point){o.x=tg.c[0];o.z=tg.c[1];o.r=tg.r||22;}else{o.b=tg;o.inside=s.k==="do";}return [o];},L("직업 단계 시험","Job stage trial"));}catch(_){}
   try{window.QuestNav&&QuestNav.register(()=>{if(!R.started)return [];const s=stCur(),t=sz().prs;if(!s)return [];const o={id:"jx:prs:"+t.i,title:`🎖️ ${PRS.n} ${t.i+1}/${PRS.steps.length}`,sub:s.d,kind:"side",reward:300};
     const tg=s.k!=="cnt"?pickTg(tgOf(s)):null;if(!tg)return [];if(tg.point){o.x=tg.c[0];o.z=tg.c[1];o.r=tg.r||22;}else{o.b=tg;o.inside=s.k==="do";}return [o];},PRS.n);}catch(_){}
-  // 첫 화면(정문)이 이미 떠 있으면 새 신분이 보이게 다시 그린다
-  try{if(!R.started&&!$("card").hidden&&$("roleGrid")&&!document.querySelector('#roleGrid [data-role="monk"]'))ids.gate();}catch(_){}
+  // 첫 화면(정문)이 이미 떠 있으면 새 신분이(잠긴 신분도 포함) 보이게 다시 그린다
+  try{if(!R.started&&!$("card").hidden&&$("roleGrid")&&!document.querySelector('#roleGrid [data-role="monk"],#roleGrid [data-lock="monk"]'))ids.gate();}catch(_){}
   X._jobsext=window.JobsExt;console.log("[JobsExt] ready");}
 window.JobsExt={get Z(){return Z;},FUN,FUNKEYS,PROPS,buildSquirrel,PRS,CRS,relax,stStart,stCur,stNext,LAD,ROLES,CATS,JOB,LV,card,day:()=>dayCard(),start:st=>trialStart(st),stageOf,can,conds,steps,name,val,tStep,tAdvance,tick:()=>tTick(),bonusOf,collect,apply:applyS,
   dawnStay,stayOk,jaunSpawn,

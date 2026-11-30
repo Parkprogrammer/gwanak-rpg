@@ -24,7 +24,8 @@ fieldset{border:1px solid #ffffff22;border-radius:12px;margin:12px 0;padding:10p
 <div class="row"><input id="why" placeholder="정지 사유"><button onclick="go({op:'ban',id:v('id'),why:v('why')})">정지</button><button onclick="go({op:'ban',id:v('id'),on:false})">정지 해제</button><button onclick="go({op:'kick',id:v('id')})">내보내기</button></div>
 <div class="row"><input id="nn" placeholder="새 이름"><button onclick="go({op:'rename',id:v('id'),name:v('nn')})">이름 바꾸기</button>
 <button onclick="go({op:'freeSid',id:v('id')})">직접 넣은 학번 풀기</button>
-<button onclick="if(confirm('정말 지울까요? 되돌릴 수 없어요.'))go({op:'delete',id:v('id')})">캐릭터 삭제</button></div></fieldset>
+<button onclick="if(confirm('정말 지울까요? 되돌릴 수 없어요.'))go({op:'delete',id:v('id')})">캐릭터 삭제</button>
+<button onclick="if(confirm('금칙어, 불량 이름을 쓰는 기존 캐릭터를 모두 정리할까요?'))go({op:'purgeBadNames'})">불량 이름 일괄 삭제</button></div></fieldset>
 <pre id="out">결과가 여기에 나옵니다.</pre>
 <script>
 const v=id=>document.getElementById(id).value.trim();

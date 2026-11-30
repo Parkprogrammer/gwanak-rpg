@@ -23,13 +23,31 @@ const $ = id => document.getElementById(id);
 const E = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const LS = "gwanak.net.v1", PENDING = "gwanak.net.pending";
 const QS = new URLSearchParams(location.search);
+const IL = { L: (k, e) => window.I18N && I18N.L ? I18N.L(k, e) : k };
 const hash = s => { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const BAD_RE = /(?:시발|씨발|씨바|씨빨|시빨|시바|쉬발|슈발|썅|병신|븅신|빙신|좆|존나|졸라|개새|미친놈|미친년|니미|엠창|느금|지랄|꺼져|닥쳐|보지|자지|꼬추|고추|유두|강간|성폭행|야동|포르노|변태|섹스|셕스|색스|쌕스|쎅스|쎅쓰|섹쓰|색쓰|성교|자위|딸딸이|창녀|걸레|일베|운지|이기야|노무현|김일성|김정은|fuck|shit|bitch|cunt|dick|cock|pussy|penis|vagina|porn|rape|nigger|faggot|[섹셕색쌕쎅섻][스쓰ㅅxX*×○●□■♡♥?~_-]|[sS][._\-*]*[eE3][._\-*]*[xX]|[fF][._\-*]*[uU*][._\-*]*[cC][._\-*]*[kK]|ㅅ[._\-*]*ㅂ|ㅂ[._\-*]*ㅅ|ㅈ[._\-*]*ㄹ|ㅅ[._\-*]*ㄲ|ㅈ[._\-*]*같|보[._\-*]*지|자[._\-*]*지|강[._\-*]*간|성[._\-*]*교)/i;
+const BAD_NAME_RE = /(?:관리자|운영자|admin|gm|운영|system|시스템|총장|(?:^|[^a-z])sex(?:$|[^a-z])|[쎅섻]|^섹$|[섹셕색쌕쎅][스쓰ㅅxX0-9*×○●□■♡♥?~_.-]|ㅅㅅ|야스|조건만남|오피|키스방|토토|바카라)/i;
+function isBadName(raw) {
+  const s = String(raw || "").trim();
+  if (!s || !/^[가-힣A-Za-z0-9_ .-]+$/.test(s)) return true;
+  const low = s.toLowerCase().replace(/\s/g, ""), st = low.replace(/[._-]/g, "");
+  return BAD_RE.test(low) || BAD_RE.test(st) || BAD_NAME_RE.test(low) || BAD_NAME_RE.test(st);
+}
+function validNameLocal(raw) {
+  const n = String(raw || "").trim().replace(/\s+/g, " ").slice(0, 12);
+  if (n.length < 2) return [null, IL.L("이름은 2~12자로 지어 주세요.", "Name must be 2 to 12 characters.")];
+  if (!/^[가-힣A-Za-z0-9_ .-]+$/.test(n)) return [null, IL.L("이름에는 완성된 한글, 영문, 숫자, _ . - 만 쓸 수 있어요.", "Only complete Hangul, English, digits, and _ . - are allowed.")];
+  if (isBadName(n)) return [null, IL.L("그 이름은 쓸 수 없어요.", "That name is not allowed.")];
+  return [n, null];
+}
 // 이름은 겹칠 수 있다: 같은 이름이 있으면 '이름#꼬리표'로 보여 준다(꼬리표는 서버가 줌)
 const dname = c => c ? (c.dup && c.tag ? `${c.name}#${c.tag}` : c.name) : "";
 let ST = {}; try { ST = JSON.parse(localStorage.getItem(LS) || "{}") || {}; } catch (e) {}
 const saveST = () => { try { localStorage.setItem(LS, JSON.stringify(ST)); } catch (e) {} };
 ST.muted = ST.muted || []; ST.hf = ST.hf || 0;
+if (ST.name && isBadName(ST.name)) { delete ST.name; saveST(); }
+if (Array.isArray(ST.chars)) { const b4 = ST.chars.length; ST.chars = ST.chars.filter(x => x && !isBadName(x.name)); if (ST.chars.length !== b4) saveST(); }
 let blocks = new Set(ST.muted);   // 서버에 저장되는 차단 목록(옛 기기별 '채팅 숨기기'도 합침)
 const isBlocked = id => blocks.has(id);
 // dev = 이 기기의 표시(서버 세이브를 어느 기기가 올렸는지 알아보려고), cur = 이 기기에 들어 있는 진행이 누구(캐릭터 id) 것인지
@@ -252,6 +270,7 @@ function bubble(a, text, sec = 5) {
 }
 function upsert(c) {
   if (!c || !c.id || (me && c.id === me.id)) return null;
+  if (isBadName(c.name)) { removeAv(c.id); ghostForget(c.id); return null; }
   let a = AV.get(c.id); if (!a) a = mkAvatar(c); else { a.c = { ...a.c, ...c }; if (c.sched) { a.c._sday = null; a.c._ds = null; } }
   if (a.body.userData.role !== a.c.role || a.body.userData.lk !== lookKey(a.c.look)) { const y = a.body.rotation.y; a.root.remove(a.body); a.body = mkBody(a.c); a.body.rotation.y = y; a.root.add(a.body); } // 역할이나 차림이 바뀌면 몸도 바꾼다
   a.ring.material = a.c.online ? RING_ON : RING_OFF;
@@ -870,8 +889,9 @@ ${jobsHTML(role, rn, dept)}
     oc.onchange = () => { ST.ownSid = oc.checked ? 1 : 0; saveST(); ob.hidden = !oc.checked; if (oc.checked) os.focus(); };
     os.oninput = () => { const d = os.value.replace(/\D/g, "").slice(0, 9); os.value = d.length > 4 ? d.slice(0, 4) + "-" + d.slice(4) : d; clearTimeout(sidT); if (d.length === 9) sidT = setTimeout(() => send({ t: "sidCheck", sid: os.value }), 300); else { $("net-sidhint").textContent = ""; } };
     const nm = $("net-name"); nm.focus();
-    nm.oninput = () => { clearTimeout(nameT); nameT = setTimeout(() => send({ t: "names", name: nm.value }), 350); };
-    const make = () => { const pin = $("net-pin").value; if (!/^\d{4,6}$/.test(pin)) { const h = $("net-namehint"); h.textContent = "비밀번호는 숫자 4~6자리예요"; h.className = "bad"; return; }
+    nm.oninput = () => { clearTimeout(nameT); const [okN, errN] = validNameLocal(nm.value); if (!okN) { const h = $("net-namehint"); if (h) { h.textContent = errN; h.className = "bad"; } return; } nameT = setTimeout(() => send({ t: "names", name: nm.value }), 350); };
+    const make = () => { const [okN, errN] = validNameLocal(nm.value); if (!okN) { const h = $("net-namehint"); if (h) { h.textContent = errN; h.className = "bad"; } return; }
+      const pin = $("net-pin").value; if (!/^\d{4,6}$/.test(pin)) { const h = $("net-namehint"); h.textContent = "비밀번호는 숫자 4~6자리예요"; h.className = "bad"; return; }
       ST.look = { body: pickCol }; ST.name = nm.value; saveST();
       // 입학 화면에서 고른 신분으로 실제 게임 역할도 맞춘다 (예전엔 역할 카드를 못 고른 채 입학하면 무조건 새내기가 됐다)
       try { const JB = window.RPGJobs; if (JB && pickRole && (!JB.started() || JB.current() !== pickRole)) JB.begin(pickRole, { quiet: true }); } catch (e) { console.warn("net jobs", e); }
@@ -912,7 +932,7 @@ ${blocks.size ? `<p style="margin-top:8px">차단한 사람 ${blocks.size}명</p
 <p style="font-size:12px">불편한 사람은 가까이 가서 ⋯ → 차단, 신고할 수 있어요. 여러 사람의 신고가 모이면 그 사람의 채팅이 잠시 막혀요.</p></details>`);
   lob.querySelector(".chans").onclick = e => { const b = e.target.closest("button[data-ch]"); if (b) { closeLobby(); switchChannel(+b.dataset.ch); } };
   const mepin = () => $("net-mepin").value;
-  $("net-dorename").onclick = () => send({ t: "rename", name: $("net-newname").value, pin: mepin() });
+  $("net-dorename").onclick = () => { const [okN, errN] = validNameLocal($("net-newname").value); if (!okN) { const h = $("net-mehint"); if (h) { h.textContent = errN; h.className = "bad"; } return; } send({ t: "rename", name: $("net-newname").value, pin: mepin() }); };
   $("net-dosid").onclick = () => { const v = $("net-newsid").value.trim(); send({ t: "setSid", sid: v === "auto" ? "auto" : v, pin: mepin() }); };
   $("net-dodel").onclick = () => { const h = $("net-mehint"); if (!$("net-dodel").dataset.sure) { $("net-dodel").dataset.sure = 1; $("net-dodel").textContent = "정말 지우기 (되돌릴 수 없음)"; h.textContent = me.hasPin === false ? "확인용 비밀번호 칸에 캐릭터 이름을 넣고 한 번 더 누르세요." : "비밀번호를 넣고 한 번 더 누르면 캐릭터와 서버 세이브가 지워져요."; h.className = "bad"; return; }
     send({ t: "delete", pin: mepin(), confirm: mepin() }); };
@@ -1001,14 +1021,13 @@ function nearPanel() {
    - 내 캐릭터, 차단한 사람은 빼고, 서버가 '사라짐(gone)'을 알려 준 캐릭터는 지운다. 연결되면 서버 목록에 없는 옛 캐시는 내린다.
    - 혼자 하기에서 남긴 인사, 하트, 쪽지, 신고는 기다렸다가 다음에 함께하기로 들어오면 보낸다(최대 20개). */
 const GH_KEY = "gwanak.net.ghosts", GQ_KEY = "gwanak.net.ghostq", CR = () => window.Crowd || null, LODS = [];
-const IL = { L: (k, e) => window.I18N && I18N.L ? I18N.L(k, e) : k };
 const GH_PRIV = IL.L("가상 일정을 따라 걷는 분신이에요. 실제 위치가 아니에요.", "A stand-in walking a made-up schedule, not where they really are.");
 let ghostSolo = false;
 function ghostSync(list) {
   const mine = new Set((ST.chars || []).map(x => x.id)); if (ST.cur) mine.add(ST.cur);
-  const keep = list.filter(c => c && c.id && !mine.has(c.id)).slice(0, 120).map(c => ({ id: c.id, name: c.name, tag: c.tag, dup: c.dup, role: c.role, roleName: c.roleName, lv: c.lv, title: c.title, look: c.look, sched: c.sched, lastSeen: c.lastSeen }));
+  const keep = list.filter(c => c && c.id && !mine.has(c.id) && !isBadName(c.name)).slice(0, 120).map(c => ({ id: c.id, name: c.name, tag: c.tag, dup: c.dup, role: c.role, roleName: c.roleName, lv: c.lv, title: c.title, look: c.look, sched: c.sched, lastSeen: c.lastSeen }));
   try { localStorage.setItem(GH_KEY, JSON.stringify({ at: Date.now(), list: keep })); } catch (e) {}
-  const ids = new Set(list.map(c => c && c.id));
+  const ids = new Set(keep.map(c => c.id));
   for (const a of [...AV.values()]) if (a.c._cached && !ids.has(a.id)) removeAv(a.id);
   for (const a of AV.values()) if (ids.has(a.id)) a.c._cached = false;
   ghostSolo = false;
@@ -1017,6 +1036,8 @@ function ghostLoad() {
   if (QS.get("ghosts") === "0") return;
   let o = null; try { o = JSON.parse(localStorage.getItem(GH_KEY) || "null"); } catch (e) {}
   if (!o || !Array.isArray(o.list) || !o.list.length) return;
+  const b4 = o.list.length; o.list = o.list.filter(c => c && !isBadName(c.name));
+  if (o.list.length !== b4) { try { localStorage.setItem(GH_KEY, JSON.stringify(o)); } catch (e) {} }
   const mine = new Set((ST.chars || []).map(x => x.id)); if (ST.cur) mine.add(ST.cur);
   for (const c of o.list) { if (!c || !c.id || mine.has(c.id) || isBlocked(c.id) || AV.has(c.id)) continue; const a = upsert({ ...c, online: false, _cached: true }); if (a) a.c._cached = true; }
   ghostSolo = !me; fire("players", players());

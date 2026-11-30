@@ -132,24 +132,41 @@ function openHub(backBld){
 API.openHub=openHub;
 
 /* ───────── 미니게임 1: 8x8 도트 스케치북 & 모작 챌린지 ───────── */
-function startPixelStudio(mode,tplIdx,backBld){
+function startPixelStudio(mode,tplIdx,backBld,initRaw){
   const G=K.G();if(!G)return;css();
   const isChal=mode==="challenge";
   const tIdx=((tplIdx|0)%TEMPLATES.length+TEMPLATES.length)%TEMPLATES.length;
   const tpl=TEMPLATES[tIdx];
   const grid=new Array(64).fill(0);
+  if(!isChal&&typeof initRaw==="string"&&initRaw.length===64){
+    for(let i=0;i<64;i++)grid[i]=parseInt(initRaw[i],16)||0;
+  }
+  const hist=[];
   let curCol=6,guide=isChal,down=false;
 
   const html=`<p class="note">${E(isChal?L("반투명 가이드를 따라 8x8 도트를 채우고 '✨ 작품 제출!'을 누르세요! (90% 이상 명작 인정)","Follow the faint color guide to paint the 8x8 canvas, then tap '✨ Submit!' (90%+ earns top award!)"):L("12가지 색으로 나만의 관악 8x8 도트 작품을 그려 저장해 보세요!","Paint your own 8x8 Gwanak pixel art with 12 colors and save it to your gallery!"))}</p>
     <div class="aa-pal" id="aaPal">${PAL.map((c,i)=>`<button type="button" class="aa-sw ${i===curCol?"on":""}" data-c="${i}" style="background:${c}" title="${i===0?"Erase":"Color"}"></button>`).join("")}</div>
-    <div class="aa-px" id="aaPx">${grid.map((_,i)=>{
+    <div class="aa-px" id="aaPx">${grid.map((v,i)=>{
       const tc=isChal?parseInt(tpl.g[i],16):0;
       const hint=isChal&&tc>0?`<i style="background:${PAL[tc]}"></i>`:"";
-      return `<button type="button" class="aa-cell" data-i="${i}" style="background:${PAL[0]}">${hint}</button>`;
+      return `<button type="button" class="aa-cell" data-i="${i}" style="background:${PAL[v]}">${hint}</button>`;
     }).join("")}</div>
     <p class="note" id="aaMsg">${E(isChal?L("주제: {s} (가이드 색을 맞춰 칠하세요)","Theme: {s} (match the guide dots)",tpl.n):L("자유 스케치 모드 — 지우개는 맨 왼쪽 진회색 칸!","Free sketch mode — leftmost dark swatch erases!"))}</p>`;
   G.cardOpen(isChal?"🖌️ "+tpl.n:"✨ "+L("자유 도트 스케치북","Free Pixel Sketchbook"),L("관악 미대 8x8 작업실","Gwanak 8x8 Pixel Studio"),html);
 
+  const repaint=()=>{
+    const pxEl=$("aaPx");if(!pxEl)return;
+    pxEl.querySelectorAll("[data-i]").forEach(el=>{
+      const i=+el.dataset.i;el.style.background=PAL[grid[i]];
+      const dot=el.querySelector("i");if(dot)dot.style.display=grid[i]===0&&guide?"block":"none";
+    });
+  };
+  const pushUndo=()=>{hist.push(grid.slice());if(hist.length>20)hist.shift();};
+  const undo=()=>{
+    if(!hist.length){K.toast(L("되돌릴 기록이 없어요","Nothing to undo"));return;}
+    const prev=hist.pop();for(let i=0;i<64;i++)grid[i]=prev[i];
+    repaint();K.snd("click");
+  };
   const paintCell=el=>{
     const i=+el.dataset.i;grid[i]=curCol;el.style.background=PAL[curCol];
     const dot=el.querySelector("i");if(dot)dot.style.display=curCol===0&&guide?"block":"none";
@@ -162,7 +179,7 @@ function startPixelStudio(mode,tplIdx,backBld){
     K.snd("click");
   });
   if(pxEl){
-    pxEl.onpointerdown=e=>{const b=e.target.closest&&e.target.closest("[data-i]");if(b){down=true;paintCell(b);K.snd("click");}};
+    pxEl.onpointerdown=e=>{const b=e.target.closest&&e.target.closest("[data-i]");if(b){pushUndo();down=true;paintCell(b);K.snd("click");}};
     pxEl.onpointermove=e=>{if(!down)return;const b=e.target.closest&&e.target.closest("[data-i]");if(b)paintCell(b);};
     pxEl.onpointerup=()=>{down=false;};pxEl.onpointerleave=()=>{down=false;};
   }
@@ -186,10 +203,8 @@ function startPixelStudio(mode,tplIdx,backBld){
       if(m)m.textContent=pct>=90?L("🏆 완벽한 모작! 일치율 {#}%! {s}","🏆 Masterpiece! Match {#}%! {s}",pct,bonus||""):L("🎨 완성! 일치율 {#}% (90% 이상 명작 칭호) {s}","🎨 Done! Match {#}% (90%+ for title) {s}",pct,bonus||"");
       K.toast(L("도트 작품 일치율 {#}%!","Pixel match {#}%!",pct));
     },true);
-    G.act(L("👁️ 가이드 켜기/끄기","👁️ Toggle Guide"),()=>{
-      guide=!guide;
-      if(pxEl)pxEl.querySelectorAll("i").forEach((dot,i)=>{dot.style.display=guide&&grid[i]===0?"block":"none";});
-    });
+    G.act(L("↩️ 되돌리기","↩️ Undo"),undo);
+    G.act(L("👁️ 가이드 켜기/끄기","👁️ Toggle Guide"),()=>{guide=!guide;repaint();});
     G.act(L("🔁 다른 도안","🔁 Next Theme"),()=>startPixelStudio("challenge",tIdx+1,backBld));
   }else{
     G.act(L("💾 내 전시회에 저장","💾 Save to My Gallery"),()=>{
@@ -201,6 +216,7 @@ function startPixelStudio(mode,tplIdx,backBld){
       ST.save();K.snd("good");K.toast(L("🖼️ 내 도트 전시회에 작품이 걸렸습니다!","🖼️ Saved to your Pixel Gallery!"));
       openMyWorks(backBld);
     },true);
+    G.act(L("↩️ 되돌리기","↩️ Undo"),undo);
     G.act(L("🧹 전부 지우기","🧹 Clear Canvas"),()=>startPixelStudio("free",0,backBld));
   }
   G.act(L("🎨 작업실 허브","🎨 Atelier Hub"),()=>openHub(backBld));
@@ -213,8 +229,12 @@ function openMyWorks(backBld){
   const G=K.G();if(!G)return;css();
   const works=S().works||[];
   const renderThumb=raw=>`<div style="display:grid;grid-template-columns:repeat(8,1fr);gap:1px;width:96px;margin:0 auto 6px;background:#10161e;padding:3px;border-radius:4px">${raw.split("").map(ch=>`<span style="aspect-ratio:1;background:${PAL[parseInt(ch,16)||0]};display:block"></span>`).join("")}</div>`;
-  const html=works.length?`<div class="aa-works">${works.map(w=>`<div class="aa-wcard">${renderThumb(w.g)}<b>${E(w.t)}</b></div>`).join("")}</div>`:`<p class="note">${E(L("아직 저장된 자유 도트 작품이 없어요. 자유 도트 스케치북에서 나만의 작품을 그려 걸어 보세요!","No saved pixel art yet. Open the Free Pixel Sketchbook to create and display your own work!"))}</p>`;
+  const html=works.length?`<div class="aa-works">${works.map((w,i)=>`<div class="aa-wcard">${renderThumb(w.g)}<b>${E(w.t)}</b><br><button type="button" data-ed="${i}" style="margin-top:5px;padding:3px 8px;font-size:11px">${E(L("🖌️ 다시 편집","🖌️ Edit Again"))}</button></div>`).join("")}</div>`:`<p class="note">${E(L("아직 저장된 자유 도트 작품이 없어요. 자유 도트 스케치북에서 나만의 작품을 그려 걸어 보세요!","No saved pixel art yet. Open the Free Pixel Sketchbook to create and display your own work!"))}</p>`;
   G.cardOpen("🖼️ "+L("내 도트 작품 전시회","My Pixel Art Gallery"),L("저장 작품 {#}/4","Saved {#}/4",works.length),html);
+  const cb=$("cbody");
+  if(cb)cb.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>{
+    const w=works[+b.dataset.ed];if(w)startPixelStudio("free",0,backBld,w.g);
+  });
   G.act(L("✨ 새 도트 그리기","✨ Paint New Art"),()=>startPixelStudio("free",0,backBld),true);
   G.act(L("🎨 작업실 허브","🎨 Atelier Hub"),()=>openHub(backBld));
   G.act(L("닫기","Close"),backBld?()=>G.renderBuildingCard(backBld):G.closeCard);
@@ -264,7 +284,10 @@ function startScrollPuzzle(scrollIdx,backBld){
 
   const html=`<figure class="aa-art"><img src="art/gwanak-kyujanggak.jpg" alt="" loading="lazy"></figure>
     <p class="note">${E(L("9조각으로 돌아간 고문서 조각을 눌러 시계 방향으로 90도씩 돌려 바르게 맞춰 주세요!","Tap each rotated manuscript tile to turn it 90° clockwise until the entire archive scroll aligns!"))}</p>
-    <div class="aa-puz" id="aaPuz">${rots.map((_,i)=>`<button type="button" class="aa-tile" data-ti="${i}"><canvas id="aaTc${i}" width="80" height="80"></canvas></button>`).join("")}</div>
+    <div style="position:relative;width:246px;max-width:100%;margin:8px auto">
+      <div class="aa-puz" id="aaPuz" style="margin:0">${rots.map((_,i)=>`<button type="button" class="aa-tile" data-ti="${i}"><canvas id="aaTc${i}" width="80" height="80"></canvas></button>`).join("")}</div>
+      <div id="aaSeal" hidden style="position:absolute;right:12px;bottom:12px;padding:6px 10px;border:3px solid #c92a2a;border-radius:8px;background:rgba(255,244,214,.92);color:#b02020;font-weight:900;font-size:13px;letter-spacing:1px;transform:rotate(-8deg);box-shadow:0 3px 10px rgba(0,0,0,.35);pointer-events:none">奎章閣 復原</div>
+    </div>
     <p class="note" id="aaPuzMsg">${E(L("복원 문서: {s} — 회전 {#}회","Restoring: {s} — {#} turns",sc.n,0))}</p>`;
   G.cardOpen("📜 "+sc.n,L("규장각(103동) 고문서 복원실","Kyujanggak (Bldg 103) Archive Lab"),html);
 
@@ -286,6 +309,7 @@ function startScrollPuzzle(scrollIdx,backBld){
     const m=$("aaPuzMsg");
     if(aligned===9){
       done=true;
+      const seal=$("aaSeal");if(seal)seal.hidden=false;
       const st=S();const isNew=!st.scrollDone[sc.id];
       st.scrollDone[sc.id]=1;
       if(!st.scrollBest[sc.id]||moves<st.scrollBest[sc.id])st.scrollBest[sc.id]=moves;

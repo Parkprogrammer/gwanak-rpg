@@ -169,10 +169,10 @@ function startLatteArt(patIdx,backBld){
   const G=K.G();if(!G)return;css();stopCB();
   const idx=((patIdx|0)%PATTERNS.length+PATTERNS.length)%PATTERNS.length;
   const pat=PATTERNS[idx];
-  let step=0,errs=[],done=false;
+  let step=0,errs=[],done=false,dragging=false,steamT=0;
 
-  const html=`<p class="note">${E(L("황금 크레마 위의 반짝이는 우유 거품 점을 순서대로(1→{#}) 찍어 라떼 아트를 완성하세요! (터치/클릭 또는 스페이스)","Tap the glowing cream foam waypoints in order (1->{#}) to pour your latte art! (Tap or Space key)",pat.pts.length))}</p>
-    <canvas id="cbLatCv" class="cb-cv" width="280" height="230"></canvas>
+  const html=`<p class="note">${E(L("황금 크레마 위의 반짝이는 우유 거품 점을 순서대로(1→{#}) 탭하거나 드래그해 라떼 아트를 완성하세요! (스페이스 가능)","Tap or drag across the glowing foam waypoints in order (1->{#}) to pour latte art! (Space works)",pat.pts.length))}</p>
+    <canvas id="cbLatCv" class="cb-cv" width="280" height="230" style="touch-action:none"></canvas>
     <p class="note" id="cbLatMsg">${E(L("도안: {s} — {#}/{#} 붓기","Pattern: {s} — {#}/{#} poured",pat.n,0,pat.pts.length))}</p>`;
   G.cardOpen("🎨 "+L("관악 라떼 아트","Gwanak Latte Art"),pat.n,html);
 
@@ -186,6 +186,15 @@ function startLatteArt(patIdx,backBld){
     // 에스프레소 크레마
     const g=ctx.createRadialGradient(cx-15,cy-15,10,cx,cy,R);g.addColorStop(0,"#b97c46");g.addColorStop(1,"#6c3f1d");
     ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.fill();
+    // 은은한 따뜻한 김
+    ctx.strokeStyle="rgba(255,248,236,0.16)";ctx.lineWidth=2;
+    for(let k=0;k<3;k++){
+      const sx=cx-28+k*28,sy=cy-R+8;
+      ctx.beginPath();
+      ctx.moveTo(sx,sy);
+      ctx.quadraticCurveTo(sx+Math.sin(steamT*0.2+k)*7,sy-12,sx-Math.sin(steamT*0.2+k)*5,sy-24);
+      ctx.stroke();
+    }
     // 가이드 점선
     ctx.strokeStyle="rgba(255,244,225,0.28)";ctx.setLineDash([4,4]);ctx.lineWidth=2;ctx.beginPath();
     pat.pts.forEach(([nx,ny],i)=>{const x=nx*W,y=ny*H;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
@@ -200,7 +209,8 @@ function startLatteArt(patIdx,backBld){
     // 다음 붓기 목표점
     if(!done&&pat.pts[step]){
       const [nx,ny]=pat.pts[step];const x=nx*W,y=ny*H;
-      ctx.strokeStyle="#ffe082";ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,14,0,Math.PI*2);ctx.stroke();
+      const pr=13+Math.sin(steamT*0.35)*2.2;
+      ctx.strokeStyle="#ffe082";ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,pr,0,Math.PI*2);ctx.stroke();
       ctx.fillStyle="#fff7e8";ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();
       ctx.fillStyle="#2b180e";ctx.font="bold 10px sans-serif";ctx.textAlign="center";ctx.fillText(String(step+1),x,y+3.5);
     }
@@ -210,7 +220,7 @@ function startLatteArt(patIdx,backBld){
     if(done)return;
     errs.push(dist);step++;K.snd("click");
     if(step>=pat.pts.length){
-      done=true;stopCB();
+      done=true;dragging=false;stopCB();
       const avg=errs.reduce((a,b)=>a+b,0)/Math.max(1,errs.length);
       const pct=Math.max(60,Math.min(100,Math.round(100-avg*1.2)));
       const st=S();st.totalCups++;st.latteBest[pat.id]=Math.max(st.latteBest[pat.id]||0,pct);
@@ -240,22 +250,27 @@ function startLatteArt(patIdx,backBld){
 
   const cv=$("cbLatCv");
   if(cv){
-    cv.onclick=ev=>{
-      if(done)return;
+    const tryHit=(ev,isDrag)=>{
+      if(done||!pat.pts[step])return;
       const rc=cv.getBoundingClientRect();
       const px=(ev.clientX-rc.left)*(cv.width/Math.max(1,rc.width));
       const py=(ev.clientY-rc.top)*(cv.height/Math.max(1,rc.height));
       const [nx,ny]=pat.pts[step];
       const d=Math.hypot(px-nx*cv.width,py-ny*cv.height);
-      if(d<=36)pour(Math.max(0,d-6));
-      else K.snd("error");
+      if(d<=(isDrag?26:36))pour(Math.max(0,d-6));
+      else if(!isDrag)K.snd("error");
     };
+    cv.onpointerdown=ev=>{dragging=true;tryHit(ev,false);};
+    cv.onpointermove=ev=>{if(dragging)tryHit(ev,true);};
+    cv.onpointerup=()=>{dragging=false;};
+    cv.onpointerleave=()=>{dragging=false;};
   }
   G.act(L("🥛 한 점 붓기 (스페이스)","🥛 Pour Next Point (Space)"),()=>pour(3),true);
   G.act(L("🔁 도안 바꾸기","🔁 Switch Pattern"),()=>startLatteArt(idx+1,backBld));
   G.act(L("닫기","Close"),()=>{stopCB();backBld?G.renderBuildingCard(backBld):G.closeCard();});
   cbKeyOff=K.keys(e=>{if(e.key===" "||e.key==="Enter"){pour(3);return true;}});
   draw();
+  cbIv=setInterval(()=>{if(document.hidden)return;if(!$("cbLatCv")||done){stopCB();return;}steamT++;draw();},110);
 }
 API.startLatteArt=startLatteArt;
 
@@ -283,7 +298,10 @@ function startTrayRush(backBld){
   const render=()=>{
     const ob=$("cbOrder"),ms=$("cbRushMsg");if(!ob){stopCB();return;}
     const wTxt=want.map((m,i)=>i<tray.length?`✅ ${m.ic}`:`<b>${m.ic} ${E(m.n)}</b>`).join(" → ");
-    ob.innerHTML=`<div>${guest.ic} <b>${E(guest.n)}</b> (${left}s)</div><div style="margin-top:6px;font-size:14px">${wTxt}</div>`;
+    const fever=combo>=3;
+    ob.style.borderColor=fever?"#ffd166":"";
+    ob.style.boxShadow=fever?"0 0 12px rgba(255,209,102,.35)":"";
+    ob.innerHTML=`<div>${guest.ic} <b>${E(guest.n)}</b> (${left}s)${fever?` <span style="color:#ffd166;font-weight:700">🔥 FEVER x${combo}</span>`:""}</div><div style="margin-top:6px;font-size:14px">${wTxt}</div>`;
     if(ms)ms.textContent=L("점수 {#}점 / 배식 {#}명 / 연속 {#}콤보","Score {#} pts / Served {#} / Combo {#}",score,served,combo);
   };
 
@@ -331,6 +349,7 @@ function startTrayRush(backBld){
 
   render();
   cbIv=setInterval(()=>{
+    if(document.hidden)return;
     if(!$("cbOrder")||done){stopCB();return;}
     left--;render();
     if(left<=0)finish();

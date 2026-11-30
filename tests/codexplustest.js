@@ -28,7 +28,7 @@ const results=[];const ok=(n,c,i="")=>{results.push(c);console.log(c?"PASS":"FAI
       return {hasBtn,freqBtns,hasSearch,hasQ,hasNav,tabs,spawned,hubCards};
     });
     ok("시작 직후 🌿 버튼 노출, 빈도 4단계(자주/보통/드물게/끔), 도감 강화 UI 정상",d.hasBtn&&d.freqBtns===4&&d.hasSearch&&d.hasQ&&d.hasNav>=4&&d.tabs===6,d);
-    ok("지금 자리 몬스터 즉시 수색(searchHere) 및 통합 도감 허브(6종) 동작",d.spawned&&d.hubCards===6,d);
+    ok("지금 자리 몬스터 즉시 수색(searchHere) 및 통합 도감 허브(7종) 동작",d.spawned&&d.hubCards===7,d);
     ok("오류 없음",errs.length===0,errs.join(" | "));
   }catch(e){ok("예외",false,String(e&&e.stack||e).slice(0,500));}
   finally{await b.close();console.log(results.filter(Boolean).length+"/"+results.length+" 통과");}

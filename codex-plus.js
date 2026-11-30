@@ -76,6 +76,9 @@ function css(){
 .cp-ent-act button:hover{background:#ffe9a8;border-color:#c99a2e}
 .cp-ent-act button.lured{background:#ffe599;border-color:#b8860b}
 .cp-now{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:8px;background:#dff5e6;color:#1f6e3c}
+.cp-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.cp-wk{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:7px;background:#fff0d6;color:#8a4f00;border:1px solid #e2bc78}
+.cp-rs{display:inline-block;font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:7px;background:#edf2f7;color:#4a5568;border:1px solid #cbd5e0}
 .cp-hub{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0}
 @media (max-width:520px){.cp-hub{grid-template-columns:1fr}}
 .cp-hcard{padding:9px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);text-align:left;color:inherit;cursor:pointer}
@@ -84,6 +87,13 @@ function css(){
 .cp-hbar i{display:block;height:100%;background:linear-gradient(90deg,#52c788,#ffd166)}`;
   document.head.appendChild(s);
 }
+
+const STAT_LBL={
+  STA:L("근성(STA)","Grit (STA)"),
+  INT:L("논리(INT)","Logic (INT)"),
+  CHA:L("친화(CHA)","Charm (CHA)"),
+  LUK:L("재치(LUK)","Wit (LUK)")
+};
 
 /* ───────── 마일스톤 보상 수령 ───────── */
 function claimMilestone(id){
@@ -101,7 +111,7 @@ function claimMilestone(id){
 }
 API.claimMilestone=claimMilestone;
 
-/* ───────── 전체 6대 수집 도감 통계 ───────── */
+/* ───────── 전체 7대 수집 도감 통계 ───────── */
 function getStats(){
   const W=window.Wild;
   const wildReg=W?Object.keys(W.S.reg||{}).length:0;
@@ -116,9 +126,12 @@ function getStats(){
   const stampTot=T(()=>window.CafeBarista.SPOTS.length,6);
   const csDone=T(()=>Object.keys(window.ClubSkills.S().byClub||{}).length,0);
   const csTot=T(()=>Object.keys(window.ClubSkills.CLUB_SK||{}).length,35);
+  const jdSt=T(()=>window.JobDepth&&JobDepth.getMasteryStats(),null);
+  const jobDone=jdSt?jdSt.played:0;
+  const jobTot=jdSt?jdSt.total:38;
   const artTot=T(()=>window.Chuno.ART.length,11);
-  const got=wildReg+lgDone+eggDone+starDone+stampDone+csDone;
-  const tot=Math.max(1,wildTot+lgTot+eggTot+starTot+stampTot+csTot);
+  const got=wildReg+lgDone+eggDone+starDone+stampDone+csDone+jobDone;
+  const tot=Math.max(1,wildTot+lgTot+eggTot+starTot+stampTot+csTot+jobTot);
   return {
     pct:Math.round(got/tot*100),
     wild:[wildReg,wildTot],
@@ -126,6 +139,7 @@ function getStats(){
     stars:[starDone,starTot],
     stamps:[stampDone,stampTot],
     clubs:[csDone,csTot],
+    jobs:[jobDone,jobTot],
     art:[artTot,artTot]
   };
 }
@@ -146,7 +160,7 @@ function applyFilter(book,hereSet){
     else if(statusFilter==="unseen")ok=!seen;
     else if(statusFilter==="shiny")ok=shiny;
     if(ok&&q){
-      const hay=(seen?w.n+" "+w.hint+" "+(w.d||""):"")+" "+(W.CLUE[id]||"")+" "+(el.textContent||"");
+      const hay=(seen?w.n+" "+w.hint+" "+(w.d||"")+" "+(w.weak||"")+" "+(STAT_LBL[w.weak]||""):"")+" "+(W.CLUE[id]||"")+" "+(el.textContent||"");
       ok=hay.toLowerCase().includes(q);
     }
     el.style.display=ok?"":"none";
@@ -162,7 +176,7 @@ function enhanceDex(){
   try{
     css();
     // 기존 주입 노드 정리
-    book.querySelectorAll(".cp-nav,.cp-radar,.cp-miles,.cp-tools,.cp-ent-act,.cp-now").forEach(x=>x.remove());
+    book.querySelectorAll(".cp-nav,.cp-radar,.cp-miles,.cp-tools,.cp-ent-act,.cp-now,.cp-tags").forEach(x=>x.remove());
 
     const regN=Object.keys(W.S.reg||{}).length;
     const st=S();
@@ -175,6 +189,7 @@ function enhanceDex(){
     const nav=document.createElement("div");nav.className="cp-nav";
     const mkNav=(lbl,fn,on)=>{const b=document.createElement("button");b.type="button";if(on)b.className="on";b.textContent=tr(lbl);b.onclick=fn;nav.appendChild(b);};
     mkNav(L("🌿 몬스터 ({#}/{#})","🌿 Monsters ({#}/{#})",regN,W.WILD.length),()=>{},true);
+    if(window.JobDepth&&JobDepth.openDossier)mkNav(L("💼 38직업","💼 38 Jobs"),()=>{W.closeDex();JobDepth.openDossier();});
     if(window.Legends&&Legends.open)mkNav(L("🌙 전설 도감","🌙 Legends"),()=>{W.closeDex();Legends.open();});
     if(window.Stargaze&&Stargaze.openCodex)mkNav(L("🔭 별자리","🔭 Stars"),()=>{W.closeDex();Stargaze.openCodex(null);});
     if(window.CafeBarista&&CafeBarista.openStampBook)mkNav(L("🗺️ 미식 도장","🗺️ Gourmet"),()=>{W.closeDex();CafeBarista.openStampBook(null);});
@@ -225,7 +240,7 @@ function enhanceDex(){
       ["unseen",L("❓ 미발견","❓ Undiscovered")],
       ["shiny",L("✨ 반짝이","✨ Shiny")]
     ];
-    tools.innerHTML=`<input type="search" id="cpQ" placeholder="${E(L("이름, 소문, 약점 검색...","Search name, clue, weakness..."))}" value="${E(searchQ)}">
+    tools.innerHTML=`<input type="search" id="cpQ" placeholder="${E(L("이름, 소문, 약점 검색... (F 또는 /)","Search name, clue, weakness... (F or /)"))} " value="${E(searchQ)}">
       <div class="cp-chips">${filters.map(([k,l])=>`<button type="button" data-sf="${k}" class="${statusFilter===k?"on":""}">${E(l)}</button>`).join("")}</div>`;
     const tabsEl=book.querySelector(".wl-tabs");
     if(tabsEl)tabsEl.before(tools);else radar.after(tools);
@@ -237,13 +252,27 @@ function enhanceDex(){
       applyFilter(book,hereSet);
     });
 
-    // 5) 몬스터 카드별 지금 출현 배지 + 유인 + 길 안내 버튼
+    // 5) 몬스터 카드별 지금 출현 배지 + 약점/저항 전투 뱃지 + 유인 + 길 안내 버튼
     book.querySelectorAll(".wl-ent[data-wid]").forEach(el=>{
       const id=el.dataset.wid,w=W.BY[id];if(!w)return;
-      const seen=!!W.S.seen[id],isHere=hereSet.has(id),isLured=!!(lu&&lu.id===id);
+      const seen=!!W.S.seen[id],reg=!!W.S.reg[id],isHere=hereSet.has(id),isLured=!!(lu&&lu.id===id);
       if(isHere){
         const hd=el.querySelector(".hd");
         if(hd){const sp=document.createElement("span");sp.className="cp-now";sp.textContent=tr(L("📍 지금 출현","📍 Active"));hd.appendChild(sp);}
+      }
+      if((seen||reg)&&(w.weak||w.res)){
+        const tg=document.createElement("div");tg.className="cp-tags";
+        if(w.weak&&STAT_LBL[w.weak]){
+          const s1=document.createElement("span");s1.className="cp-wk";
+          s1.textContent="⚡ "+tr(L("약점: {s}","Weak: {s}",tr(STAT_LBL[w.weak])));
+          tg.appendChild(s1);
+        }
+        if(w.res&&STAT_LBL[w.res]){
+          const s2=document.createElement("span");s2.className="cp-rs";
+          s2.textContent="🛡️ "+tr(L("저항: {s}","Resist: {s}",tr(STAT_LBL[w.res])));
+          tg.appendChild(s2);
+        }
+        el.appendChild(tg);
       }
       if(seen||isHere){
         const act=document.createElement("div");act.className="cp-ent-act";
@@ -279,7 +308,18 @@ function enhanceDex(){
 }
 API.enhanceDex=enhanceDex;
 
-/* ───────── 관악 통합 도감 허브 카드 ───────── */
+/* ───────── 도감 검색 단축키 (F 또는 /) ───────── */
+if(typeof addEventListener==="function"){
+  addEventListener("keydown",e=>{
+    const d=$("wl-dex");if(!d||d.hidden)return;
+    const tg=e.target&&e.target.tagName;if(/INPUT|TEXTAREA|SELECT/.test(tg||""))return;
+    if(e.key==="/"||e.key==="f"||e.key==="F"){
+      const q=$("cpQ");if(q){e.preventDefault();q.focus();q.select&&q.select();}
+    }
+  });
+}
+
+/* ───────── 관악 통합 도감 허브 카드 (7대 도감) ───────── */
 function openHub(){
   const G=K.G(),W=window.Wild;if(!G)return;css();
   const s=getStats();
@@ -287,9 +327,10 @@ function openHub(){
     const pct=Math.min(100,Math.round(a/Math.max(1,b)*100));
     return `<button type="button" class="cp-hcard" data-open="${k}"><b>${ic} ${E(t)}</b> <small>(${a}/${b})</small><div class="cp-hbar"><i style="width:${pct}%"></i></div><small>${pct}%</small></button>`;
   };
-  const html=`<p class="note">${E(L("캠퍼스의 모든 수집 도감을 한곳에서 확인하고, 지금 서 있는 자리에서 바로 몬스터를 수색해 보세요!","Track every collection across Gwanak Campus in one place, and scan your current spot for wild monsters!"))}</p>
+  const html=`<p class="note">${E(L("캠퍼스의 7대 수집 도감을 한곳에서 확인하고, 지금 서 있는 자리에서 바로 몬스터를 수색해 보세요!","Track all 7 collections across Gwanak Campus in one place, and scan your current spot for wild monsters!"))}</p>
     <div class="cp-hub">
       ${card("🌿",L("관악 몬스터 도감","Gwanak Monster Codex"),s.wild[0],s.wild[1],"wild")}
+      ${card("💼",L("38직업 마스터리 도감","38-Job Mastery Codex"),s.jobs[0],s.jobs[1],"jobs")}
       ${card("🌙",L("전설 & 이스터에그","Legends & Easter Eggs"),s.legends[0],s.legends[1],"legends")}
       ${card("🔭",L("별자리 관측 도감","Star Atlas"),s.stars[0],s.stars[1],"stars")}
       ${card("🗺️",L("관악 미식 도장판","Gourmet Stamp Book"),s.stamps[0],s.stamps[1],"stamps")}
@@ -301,6 +342,7 @@ function openHub(){
   if(cb)cb.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{
     const k=b.dataset.open;G.closeCard();
     if(k==="wild"&&W)W.openDex();
+    else if(k==="jobs"&&window.JobDepth&&JobDepth.openDossier)JobDepth.openDossier();
     else if(k==="legends"&&window.Legends&&Legends.open)Legends.open();
     else if(k==="stars"&&window.Stargaze&&Stargaze.openCodex)Stargaze.openCodex(null);
     else if(k==="stamps"&&window.CafeBarista&&CafeBarista.openStampBook)CafeBarista.openStampBook(null);
@@ -340,7 +382,7 @@ K.ready(()=>{
   K.entry("codexplus",{
     icon:"📚",
     label:L("통합 도감 & 몬스터 수색","Master Codex & Radar"),
-    sub:L("전체 6대 도감 현황, 지금 자리 몬스터 수색, 도감 보상 상자","All 6 codexes, instant monster search & codex rewards"),
+    sub:L("전체 7대 도감 현황, 지금 자리 몬스터 수색, 도감 보상 상자","All 7 codexes, instant monster search & codex rewards"),
     fn:()=>openHub(),
     badge:()=>`${getStats().pct}%`
   });

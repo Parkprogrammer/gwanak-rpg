@@ -121,11 +121,15 @@ ok("겸업 시너지 8종 조건 모두 정상 매칭",
   testSyn(["deepest","scsc","caffe"],"syn_triple_crown")
 );
 
-// 4) 시너지 필살기 실제 시전 + 도감 3탭 + clubCard/hub 훅 스모크
+// 4) 시너지 필살기 실제 시전 + 일일 동아리 챌린지 보상 + 도감 3탭 + clubCard/hub 훅 스모크
 const synOk=CS.castSynergy("syn_ai_startup");
+const dailyOk=CS.claimDaily();
+const dailyDup=CS.claimDaily();
 CS.openGuide("mine",null);CS.openGuide("synergy",null);CS.openGuide("all",null);
 Clubs.clubCard("deepest",null);Clubs.hub();
-ok("겸업 시너지 필살기 발동 및 도감 3탭, clubCard, hub 훅 정상 실행",synOk&&CS.S().synUses>=1&&cards.length>=5,{synOk,synUses:CS.S().synUses,cards:cards.length});
+ok("겸업 시너지 필살기 발동, 일일 동아리 챌린지 보상 수령 및 중복 방지, 도감 3탭, clubCard, hub 훅 정상 실행",
+  synOk&&dailyOk&&!dailyDup&&CS.S().synUses>=1&&cards.length>=5,
+  {synOk,dailyOk,dailyDup,synUses:CS.S().synUses,cards:cards.length});
 
 // 5) 규칙 검증
 ok("가운뎃점(·) 없음",!csSrc.includes("·"));

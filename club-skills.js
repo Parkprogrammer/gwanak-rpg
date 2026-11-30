@@ -20,7 +20,7 @@ const tr=s=>EN()?T(()=>I18N.t(s),s):s;
 const $=id=>document.getElementById(id);
 const now=()=>performance.now();
 
-const ST=K.store("clubskills",()=>({v:1,uses:0,synUses:0,jackpots:0,byClub:{},seenSyn:{},ptsDay:-1,ptsToday:{}}));
+const ST=K.store("clubskills",()=>({v:1,uses:0,synUses:0,jackpots:0,byClub:{},seenSyn:{},ptsDay:-1,ptsToday:{},dailyDay:-1,dailyCasts:0,dailyDone:-1}));
 const S=()=>ST.S;API.S=S;
 K.cap("clubskills",{label:L("동아리 특수 스킬","Club Special Skills"),xp:120,money:9000,rep:5,free:4});
 
@@ -476,6 +476,25 @@ function earnClubPts(id,pts){
   }catch(_){return 0;}
 }
 
+function bumpDaily(){
+  const st=S(),d=K.day();
+  if(st.dailyDay!==d){st.dailyDay=d;st.dailyCasts=0;}
+  st.dailyCasts++;
+}
+function claimDaily(){
+  const st=S(),d=K.day(),CL=window.Clubs;
+  if(st.dailyDay!==d)st.dailyCasts=0;
+  if(st.dailyDone===d){K.toast(L("오늘의 동아리 보상은 이미 받았어요","Already claimed today's club challenge reward"));return false;}
+  if((st.dailyCasts||0)<2){K.toast(L("오늘 동아리 특수 스킬을 2번 시전하면 받을 수 있어요","Cast club special skills twice today to claim"));return false;}
+  st.dailyDone=d;ST.save();
+  const got=K.grant("clubskills","daily_"+d,{xp:35,money:2500,rep:1,why:L("오늘의 동아리 활동 챌린지","Daily Club Skill Challenge")});
+  if(CL&&CL.addRoman)T(()=>CL.addRoman(5,L("오늘의 동아리 활동","Daily Club Activity")));
+  K.snd("levelup");
+  K.toast(`🎁 ${L("오늘의 동아리 챌린지 완료!","Daily Club Challenge Complete!")} (${K.gotTxt(got)})`);
+  return true;
+}
+API.claimDaily=claimDaily;
+
 /* ───────── 동아리 현장 특수 스킬 발동 ───────── */
 function cast(id){
   const G=K.G(),CL=window.Clubs;
@@ -519,6 +538,7 @@ function cast(id){
   // 상태 기록
   const st=S();st.uses++;st.byClub[id]=(st.byClub[id]||0)+1;
   if(jackpot)st.jackpots++;
+  bumpDaily();
   ST.save();
 
   // 3D 연출 + 사운드 + 배너 + NPC 반응 + 연쇄 공명
@@ -568,7 +588,7 @@ function castSynergy(synId){
   const got=K.grant("clubskills","syn_"+sy.id,{xp:f.xp||28,money:f.pay||0,rep:1,why:sy.n});
   for(const cid of joined())earnClubPts(cid,3);
 
-  const st=S();st.synUses++;st.seenSyn[sy.id]=(st.seenSyn[sy.id]||0)+1;ST.save();
+  const st=S();st.synUses++;st.seenSyn[sy.id]=(st.seenSyn[sy.id]||0)+1;bumpDaily();ST.save();
   burst3D(sy.col,true);
   K.snd("levelup");
   showBanner(sy.i,L("⚡ 시너지 필살기: {s}","⚡ Synergy Ultimate: {s}",sy.n),sy.say,sy.col);
@@ -675,7 +695,9 @@ function openGuide(tab,back){
   const j=joined(),syns=activeSynergies(),st=S();
   let body="";
   if(tab==="mine"){
-    body+=`<p class="note">${E(L("동아리에 가입하면 즉시 고유 현장 특수 스킬(단축키 6~8)이 생기고, 2개 이상 겸업하면 시너지 필살기(단축키 9)가 열립니다! 동아리 직급이 오르면 스킬도 강해져요.","Join any club to unlock its instant field special skill (keys 6-8), and join 2+ clubs for Synergy Ultimates (key 9)! Skills level up as your club rank rises."))}</p>`;
+    const today=K.day(),dCasts=st.dailyDay===today?(st.dailyCasts||0):0,dDone=st.dailyDone===today;
+    body+=`<p class="note">${E(L("동아리에 가입하면 즉시 고유 현장 특수 스킬(단축키 6~8, 채팅 /동아리)이 생기고, 2개 이상 겸업하면 시너지 필살기(단축키 9, 채팅 /시너지)가 열립니다! 동아리 직급이 오르면 스킬도 강해져요.","Join any club to unlock its instant field special skill (keys 6-8 or chat /club), and join 2+ clubs for Synergy Ultimates (key 9 or /synergy)! Skills level up as your club rank rises."))}</p>`;
+    body+=`<div class="cs-box"><b>🎯 ${E(L("오늘의 동아리 활동 챌린지","Today's Club Skill Challenge"))}:</b> ${E(L("특수 스킬 2회 시전 ({#}/2)","Cast club skills twice ({#}/2)",Math.min(2,dCasts)))} ${dDone?"✅":dCasts>=2?"🎁":""}<br><small>${E(dDone?L("오늘의 챌린지 보상을 완료했어요!","Today's challenge reward claimed!"):L("완료 보상: +35 XP, +2,500원, 낭만 +5","Reward: +35 XP, +2,500 won, +5 Romance"))}</small></div>`;
     body+=`<p class="note">${E(L("누적 스킬 사용 {#}회 / 시너지 발동 {#}회 / 대성공 {#}회","Total Casts {#} / Synergies {#} / Jackpots {#}",st.uses,st.synUses,st.jackpots))}</p>`;
     if(j.length){
       body+=j.map((id,idx)=>{
@@ -707,6 +729,8 @@ function openGuide(tab,back){
 
   G.cardOpen("🎪 "+L("동아리 특수 스킬 & 시너지","Club Special Skills & Synergies"),L("가입 동아리 {#}/3, 시너지 {#}개","Clubs {#}/3, Synergies {#}",j.length,syns.length),body);
   if(tab==="mine"){
+    const today=K.day(),dCasts=st.dailyDay===today?(st.dailyCasts||0):0,dDone=st.dailyDone===today;
+    if(dCasts>=2&&!dDone)G.act("🎁 "+L("오늘의 동아리 챌린지 보상 받기!","Claim Daily Club Reward!"),()=>{if(claimDaily())openGuide("mine",back);},true);
     for(const id of j){const sk=CLUB_SK[id];if(sk)G.act(`⚡ ${sk.i} ${sk.n}`,()=>{G.closeCard();cast(id);},true);}
     if(syns.length)G.act(`⚡ ${syns[0].i} ${syns[0].n}`,()=>{G.closeCard();castSynergy(syns[0].id);},true);
   }
@@ -787,18 +811,25 @@ function hookClubs(){
     return r;
   };
 
-  // 4) 동아리 허브(hub)에 활성 시너지 요약과 도감 버튼 연결
+  // 4) 동아리 허브(hub)에 활성 시너지 요약, 오늘의 동아리 챌린지, 도감 버튼 연결
   const origHub=CL.hub;
   CL.hub=function(){
     const r=origHub.apply(this,arguments);
     try{
       css();
-      const syns=activeSynergies(),cb=$("cbody");
-      if(cb&&syns.length){
-        const d=document.createElement("div");d.className="cs-syn";
-        d.innerHTML=`<b>⚡ ${E(L("활성 겸업 시너지 ({#}개)","Active Synergies ({#})",syns.length))}:</b> ${syns.map(s=>`${s.i} ${E(s.n)}`).join(", ")}`;
-        cb.appendChild(d);
+      const syns=activeSynergies(),cb=$("cbody"),st=S(),today=K.day();
+      const dCasts=st.dailyDay===today?(st.dailyCasts||0):0,dDone=st.dailyDone===today;
+      if(cb){
+        const dm=document.createElement("div");dm.className="cs-box";
+        dm.innerHTML=`<b>🎯 ${E(L("오늘의 동아리 챌린지","Today's Club Challenge"))}:</b> ${E(L("특수 스킬 2회 시전 ({#}/2)","Cast skills twice ({#}/2)",Math.min(2,dCasts)))} ${dDone?"✅":dCasts>=2?"🎁":""}`;
+        cb.appendChild(dm);
+        if(syns.length){
+          const d=document.createElement("div");d.className="cs-syn";
+          d.innerHTML=`<b>⚡ ${E(L("활성 겸업 시너지 ({#}개)","Active Synergies ({#})",syns.length))}:</b> ${syns.map(s=>`${s.i} ${E(s.n)}`).join(", ")}`;
+          cb.appendChild(d);
+        }
       }
+      if(dCasts>=2&&!dDone)G.act("🎁 "+L("오늘의 동아리 챌린지 보상 받기!","Claim Daily Club Reward!"),()=>{if(claimDaily())CL.hub();},true);
       G.act(L("⚡ 동아리 특수 스킬 & 시너지 ({#})","⚡ Club Special Skills & Synergies ({#})",syns.length),()=>openGuide("mine",()=>CL.hub()));
     }catch(e){console.warn("[clubskills] hub",e);}
     return r;
@@ -807,16 +838,39 @@ function hookClubs(){
   return true;
 }
 
+/* ───────── 채팅 /동아리, /시너지 슬래시 명령 연동 ───────── */
+function hookSlash(){
+  const JA=window.JobActs;if(!JA||!JA.slash||JA.slash._cs)return false;
+  const orig=JA.slash;
+  JA.slash=function(text){
+    const t=String(text||"").trim();
+    if(/^\/(동아리|club)(\s|$)/i.test(t)){
+      const j=joined();
+      if(!j.length){K.toast(L("가입한 동아리가 없어요","No club joined yet"));return true;}
+      const ready=j.find(id=>cdLeft("club:"+id)<=0)||j[0];
+      cast(ready);return true;
+    }
+    if(/^\/(시너지|synergy)(\s|$)/i.test(t)){
+      castSynergy();return true;
+    }
+    return orig.apply(this,arguments);
+  };
+  JA.slash._cs=1;
+  return true;
+}
+
 /* ───────── 부팅 ───────── */
 K.ready(()=>{
   let tries=0;
   (function waitClubs(){
+    hookSlash();
     if(hookClubs()||tries++>80){
       checkTitles();paintBar(true);
       return;
     }
     setTimeout(waitClubs,250);
   })();
+  setTimeout(hookSlash,2000);
 
   K.entry("clubskills",{
     icon:"⚡",

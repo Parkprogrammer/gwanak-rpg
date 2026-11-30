@@ -174,6 +174,7 @@ function altSpot(name, role, r) {
   if (name === "행정관" && role !== "staff" && role !== "prof") return pick(altPools.lect);
   return null;
 }
+const ACRO = [45, 262];   // 아크로폴리스 광장 가운데(landmarks.js)
 const WANDER = ["산책", "구경", "친구 기다리는 중", "사진 찍는 중", "쉬는 중", "길 찾는 중", "간식 먹는 중"];
 function offlineState(c, tmin) {
   const day = Math.floor(tmin / 1440), base = c.sched && c.sched.length ? c.sched : (c._ds || (c._ds = defaultSched(c)));
@@ -183,7 +184,9 @@ function offlineState(c, tmin) {
       let at = place(s.b), b = s.b, what = s.what;
       // 학생회관, 중앙도서관, 행정관(아크로폴리스 둘레)으로 몰리지 않게: 같은 종류의 다른 건물로 날마다 흩는다
       const alt = altSpot(s.b, c.role, r);
-      if (alt && r % 100 < 75) { at = alt.at; b = alt.b; }
+      if (alt && (r % 100 < 92 || !at)) { at = alt.at; b = alt.b; }
+      // 아크로폴리스(중앙도서관, 학생회관, 행정관 사이 광장) 70m 안에 모이지 않게: 교직원의 행정관 근무 말고는 다른 건물로
+      if (at && Math.hypot(at[0] - ACRO[0], at[1] - ACRO[1]) < 70 && !(c.role === "staff" && s.b === "행정관")) { const sp = randomSpot(hash(c.id + "/a/" + day + "/" + i)); if (Math.hypot(sp.at[0] - ACRO[0], sp.at[1] - ACRO[1]) >= 70) { at = sp.at; b = sp.b; } }
       if (!at || r % 100 < 30) { const sp = randomSpot(hash(c.id + "/" + day + "/" + i)); at = sp.at; b = sp.b; what = WANDER[(r >>> 8) % WANDER.length]; }
       return { ...s, b, what, t: ((s.h * 60 + s.m + jit) + 1440) % 1440, at }; }).filter(s => s.at).sort((p, q) => p.t - q.t);
   }
@@ -196,9 +199,17 @@ function offlineState(c, tmin) {
   const el = ((now - cur.t) + 1440) % 1440;
   const p = pathBetween(prev.at, cur.at), travel = clamp(p.len / 75, 2, 25);   // 분당 75m
   if (el < travel && p.len > 8) { const [x, z, yaw] = along(p, el / travel); return { x, z, yaw, mv: true, what: cur.b + "로 가는 중" }; }
-  const ang = (hh % 628) / 100 + now * 0.07, r = 6 + (hh % 27);
   const sleep = i === sched.length - 1 && (now >= 24 * 60 - 30 || now < sched[0].t) && /귀가|퇴근/.test(cur.what || "");
-  return { x: cur.at[0] + Math.cos(ang) * r, z: cur.at[1] + Math.sin(ang) * r, yaw: ang + Math.PI / 2, mv: !sleep && (hh + Math.floor(now)) % 5 === 0, what: sleep ? "💤 자는 중" : `${cur.b}에서 ${cur.what || "시간 보내는 중"}`, sleep };
+  if (sleep) { const ang = (hh % 628) / 100, r = 6 + (hh % 27); return { x: cur.at[0] + Math.cos(ang) * r, z: cur.at[1] + Math.sin(ang) * r, yaw: ang, mv: false, what: "💤 자는 중", sleep }; }
+  // 머무는 동안에도 NPC처럼 돌아다닌다: 8~14분마다 근처(30~110m) 길 위의 다른 자리로 걸어갔다 잠깐 서 있다를 되풀이(모든 화면에서 같은 결정적 경로)
+  const seg = 8 + (hh % 7), k = Math.floor(el / seg), into = el - k * seg;
+  const wp = j => { if (j <= 0) return cur.at; const q = hash(c.id + ":" + day + ":" + i + ":" + j), a = (q % 628) / 100, d = 30 + (q >>> 10) % 80; let x = cur.at[0] + Math.cos(a) * d, z = cur.at[1] + Math.sin(a) * d;
+    try { if (G.nearestNode) { const n = G.NODES[G.nearestNode(x, z)]; if (n) { x = n[0]; z = n[1]; } } } catch (e) {}
+    if (Math.hypot(x - ACRO[0], z - ACRO[1]) < 60) return cur.at; return [x, z]; };
+  const A = wp(k), B = wp(k + 1), pw = pathBetween(A, B), walkT = clamp(pw.len / 60, 0.5, seg * 0.7);
+  if (into < walkT && pw.len > 3) { const [x, z, yaw] = along(pw, into / walkT); return { x, z, yaw, mv: true, what: `${cur.b} 근처에서 ${cur.what || "산책"}` }; }
+  const ang = (hh % 628) / 100 + k;
+  return { x: B[0] + Math.cos(ang) * 2, z: B[1] + Math.sin(ang) * 2, yaw: ang, mv: false, what: `${cur.b}에서 ${cur.what || "시간 보내는 중"}` };
 }
 
 /* ───────── 아바타 ───────── */

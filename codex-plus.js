@@ -129,7 +129,7 @@ function getStats(){
   const jdSt=T(()=>window.JobDepth&&JobDepth.getMasteryStats(),null);
   const jobDone=jdSt?jdSt.played:0;
   const jobTot=jdSt?jdSt.total:38;
-  const artTot=T(()=>window.Chuno.ART.length,11);
+  const artTot=T(()=>window.Chuno.ART.length,13);
   const got=wildReg+lgDone+eggDone+starDone+stampDone+csDone+jobDone;
   const tot=Math.max(1,wildTot+lgTot+eggTot+starTot+stampTot+csTot+jobTot);
   return {

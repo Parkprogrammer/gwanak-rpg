@@ -55,7 +55,13 @@ const ART=[
   d:L("오후 햇살이 스미는 고서 서고 책상 위, 200년 전 산수화 한지 지도와 매화 놋쇠 책갈피.","Golden afternoon sunbeams over a quiet wooden archive desk with a 200-year-old ink-wash mountain scroll.")},
  {id:"cat",src:"art/gwanak-cat-campus.jpg",
   t:L("벚꽃 계단의 순찰대장 삼색 고양이","Calico Patrol Captain on Blossom Steps"),
-  d:L("분홍 벚꽃잎이 흩날리는 화강암 계단 위에서 느긋하게 학생들을 반겨 주는 캠퍼스 명예 순찰대장 샤냥이.","Honorary patrol captain Sha-nyang greeting smiling students on sunlit granite steps beneath drifting cherry blossoms.")}
+  d:L("분홍 벚꽃잎이 흩날리는 화강암 계단 위에서 느긋하게 학생들을 반겨 주는 캠퍼스 명예 순찰대장 샤냥이.","Honorary patrol captain Sha-nyang greeting smiling students on sunlit granite steps beneath drifting cherry blossoms.")},
+ {id:"career",src:"art/gwanak-career-harmony.jpg",
+  t:L("관악의 38가지 하루, 광장의 하모니","Thirty-Eight Days of Gwanak Harmony"),
+  d:L("벚꽃과 황금 은행나무가 어우러진 햇살 광장 위로 학부생, 대학원생, 사서, 등산객, 셔틀과 삼색 고양이가 함께 걸어가는 관악의 오후.","A golden campus plaza where students, researchers, librarians, hikers, shuttles, and a calico cat weave thirty-eight walks of life into one warm afternoon.")},
+ {id:"festival",src:"art/gwanak-budeulgol-festival.jpg",
+  t:L("버들골 가을 밤의 등불 앙코르","Autumn Lantern Encore at Budeulgol"),
+  d:L("붉은 단풍과 초승달 아래 노란 등불이 켜진 버들골 노천극장, 어쿠스틱 기타 선율에 맞춰 수백 개의 응원봉이 흔들리는 가을 축제 밤.","Under red maples and a crescent moon, warm amber lanterns and swaying lightsticks fill Budeulgol amphitheater for an acoustic autumn encore.")}
 ];
 API.ART=ART;
 

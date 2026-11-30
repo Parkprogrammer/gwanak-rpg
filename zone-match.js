@@ -208,6 +208,28 @@ zone("socbiz","사회대 16동, 83동 앞",[30,-170],90,z=>{
 // 223 우석경제관 앞 건널목 모서리 주황 차선규제봉(사진 3370_0)
 zone("ws223","우석경제관 앞",[400,-372],60,z=>{z.src=["3370"];const b=G.BYDONG&&G.BYDONG.get("223");if(!b||!R||!R.crossings)return;let best=null;
   try{for(const c of R.crossings()){const cx=c.x!=null?c.x:c[0],cz=c.z!=null?c.z:c[1];const d=Math.hypot(cx-b.c[0],cz-b.c[1]);if(d<70&&(!best||d<best.d))best={x:cx,z:cz,d};}}catch(e){}
+  // The August 2026 crossing view shows a wedge of box hedges around the
+  // lecture-hall columns. The entrance stairs run along its left edge.
+  const [a,c]=b.p.slice(4,6),w=Math.hypot(c[0]-a[0],c[1]-a[1]),ux=(c[0]-a[0])/w,uz=(c[1]-a[1])/w;
+  const bed=(s,d)=>[a[0]+ux*s-uz*d,a[1]+uz*s+ux*d],limit=s=>5.05-.37*(s-5.25);
+  for(let s=5.65;s<15;s+=.85){
+    for(let d=.55;d<limit(s)-.28;d+=.91){
+      const [x,z]=bed(s,d);
+      if(R.isRoad(x,z)||R.isSidewalk?.(x,z))continue;
+      const h=.83+.18*Math.cos(s*2.1+d);
+      add("shrub",x,gH(x,z)+h*.37,z,1.04,h,1.12,s+d,null,{sp:"box"});
+    }
+    const A=bed(s-.42,limit(s-.42)),C=bed(s+.43,limit(s+.43));
+    const x=(A[0]+C[0])/2,zz=(A[1]+C[1])/2;
+    if(!R.isRoad(x,zz))add("curb",x,gH(x,zz)-.045,zz,Math.hypot(C[0]-A[0],C[1]-A[1])+.015,.24,.18,
+      -Math.atan2(C[1]-A[1],C[0]-A[0]));
+  }
+  for(const [s,d,h] of [[6.2,.45,3.8],[10.8,.68,2.7],[14.1,.16,3.2]]){
+    const [x,z]=bed(s,d),y=gH(x,z);
+    if(R.isRoad(x,z))continue;
+    add("trunk",x,y-.05,z,.22,h*.66,.22,0,"#60503f");
+    add("crown",x,y+h*.71,z,h*.64,h*.66,h*.58,s,null,{sp:"zel"});
+  }
   if(!best)return;let n=0;for(let a=0;a<6.283&&n<7;a+=0.2){for(const rr of [5,6,7]){const x=best.x+Math.cos(a)*rr,zz=best.z+Math.sin(a)*rr;if(!R.isSidewalk||!R.isSidewalk(x,zz))continue;
     // 연석 모서리: 건널목 쪽(안쪽)으로 0.9~1.6m 안에 차도가 있어야 한다(예전엔 바깥쪽을 봐서 0개였다)
     let road=false;for(const o of [0.9,1.3,1.6])if(R.isRoad(x-Math.cos(a)*o,zz-Math.sin(a)*o))road=true;if(!road)continue;if(USED.some(q=>Math.hypot(q[0]-x,q[1]-zz)<1.6))continue;add("delin",x,Y(x,zz),zz,1,0.75,1,0);use(x,zz,0.2);n++;break;}}

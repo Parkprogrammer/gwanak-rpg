@@ -1,0 +1,147 @@
+/* 학교 시설지도와 동별 사진의 연결통로. 양 끝점은 캠퍼스 지도 좌표(m)이고 폭·단면은 사진 비례값이다. */
+(() => {
+  "use strict";
+  const spans = [
+    {id:"252", ends:["10","11"], a:[393.3,206.8], b:[388.6,216.0], width:3.20, clearance:.10, levels:3, bays:3, frame:0x526269, slab:0xc8c6ba, glass:0x7f9e9d, belt:.25, transom:2.26, entrance:true},
+    {id:"253", ends:["22","23"], a:[16.2,394.6], b:[8.3,411.8], width:3.75, clearance:2.8, levels:2, bays:9, frame:0x979f9b, slab:0xd4d7cd, glass:0x9fbdb2, belt:.44, transom:2.50},
+    {id:"254", ends:["25","27"], a:[-94.5,392.5], b:[-78.8,398.6], width:3.5, clearance:3.15, levels:1, bays:7, frame:0x9da9a1, slab:0xe1ded0, glass:0xb4c7bc, belt:.55, transom:2.24, supports:true},
+    {id:"255", ends:["51","52"], a:[158.5,-171.0], b:[170.7,-171.6], width:3.85, clearance:3.62, levels:2, bays:5, frame:0x354448, slab:0x596663, glass:0x91a9ab, belt:.32, transom:1.69}
+  ];
+  function build(game, span, metal, glazing) {
+    const T=window.THREE;
+    const dx=span.b[0]-span.a[0], dz=span.b[1]-span.a[1], length=Math.hypot(dx,dz);
+    const tx=dx/length, tz=dz/length, rotation=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-Math.atan2(dz,dx));
+    const ground=(x,z)=>window.Roads?.groundHeight?.(x,z)??game.hAt(x,z);
+    const center=[(span.a[0]+span.b[0])/2,(span.a[1]+span.b[1])/2];
+    const sill=ground(...center)+span.clearance, floorHeight=3.22, depth=span.width, step=length/span.bays;
+    const solid=[], glass=[];
+    function piece(out,u,v,y,l,h,w,color) {
+      const here=new T.Vector3(span.a[0]+u*tx-v*tz,y+h/2,span.a[1]+u*tz+v*tx);
+      out.push([new T.Matrix4().compose(here,rotation,new T.Vector3(l,h,w)),color]);
+    }
+    for(let f=0;f<=span.levels;f++){
+      const floor=sill+f*floorHeight;
+      piece(solid,length/2,0,floor-.18,length+.25,.18,depth+.17,span.slab);
+      if(f===span.levels)break;
+      for(const sign of [-1,1]){
+        const v=sign*depth/2;
+        piece(solid,length/2,v,floor,length,span.belt,.16,span.slab);
+        piece(solid,length/2,v,floor+span.transom,length,.077,.145,span.frame);
+        piece(solid,length/2,v,floor+floorHeight-.26,length,.095,.16,span.frame);
+        for(let j=0;j<=span.bays;j++){
+          piece(solid,j*step,v,floor+span.belt,.085,floorHeight-.18-span.belt,.147,span.frame);
+          if(j<span.bays)piece(glass,(j+.5)*step,v-sign*.05,floor+span.belt,step-.075,floorHeight-.18-span.belt,.033,span.glass);
+        }
+        piece(solid,length/2,v-sign*.18,floor+.91,length,.046,.051,span.frame);
+        // The view across 51's court shows the additional dark transom in the taller upper lights.
+        if(span.id==="255")piece(solid,length/2,v,floor+2.56,length,.063,.136,span.frame);
+      }
+    }
+    // 10·11동 사이의 오목한 접합부는 도로층에서 유리 쌍문으로 들어간다.
+    if(span.entrance){
+      const v=-depth/2-.06, width=length*.64,mid=width/2;
+      // 거리 사진에서 출입구 위 돌출부는 흰 기둥 사이 벽돌 스팬드럴과 네 짝 띠창이다.
+      // 바로 옆에는 좁은 유리 연결부가 뒤로 들어가 있다.
+      const front=v-.59,brickColors=[0x65584e,0x746258,0x5d544e,0x705d52];
+      for(let floor=1;floor<span.levels;floor++){
+        const y=sill+floor*floorHeight;
+        piece(solid,mid,front,y+.05,width,1.70,.16,0x978a80);
+        for(let row=0;row<15;row++){
+          const start=row%2?-.15:0;
+          for(let col=0;start+col*.31<width;col++){
+            const left=Math.max(0,start+col*.31),right=Math.min(width,start+(col+1)*.31);
+            if(right-left>.02)piece(solid,(left+right)/2,front-.088,y+.07+row*.111,right-left-.012,.102,.028,brickColors[(3*col+row)%4]);
+          }
+        }
+        piece(solid,mid,front,y+1.75,width,.12,.19,span.slab);
+        piece(solid,mid,front,y+floorHeight-.22,width,.21,.20,span.slab);
+        for(let i=0;i<=4;i++)piece(solid,width*i/4,front,y+1.86,.069,1.18,.105,span.frame);
+        for(let i=0;i<4;i++)piece(glass,width*(i+.5)/4,front+.06,y+1.86,width/4-.06,1.16,.035,span.glass);
+      }
+      for(const u of [.06,width-.06])piece(solid,u,front,sill,.20,span.levels*floorHeight,.23,span.slab);
+      piece(solid,mid,front-.20,sill+2.32,width,.15,1.27,span.slab);
+      piece(solid,mid,v,sill+.025,2.26,.075,.24,span.slab);
+      for(const u of [mid-1.1,mid,mid+1.1])piece(solid,u,v,sill+.10,.065,2.2,.10,span.frame);
+      piece(solid,mid,v,sill+2.28,2.26,.095,.11,span.frame);
+      for(const u of [mid-.14,mid+.14])piece(solid,u,v-.08,sill+.96,.041,.41,.052,0xadb1ae);
+    }
+    if(span.supports){
+      for(const sign of [-1,1]){
+        const u=length*.78,v=sign*(depth/2-.23),x=span.a[0]+u*tx-v*tz,z=span.a[1]+u*tz+v*tx,y=ground(x,z)-.1;
+        if(sill>y)piece(solid,u,v,y,.26,sill-y,.28,span.slab);
+      }
+    }
+    const group=new T.Group(),unit=new T.BoxGeometry(1,1,1);
+    group.name="campus-passage-"+span.id;
+    for(const [parts,material] of [[solid,metal],[glass,glazing]]){
+      const mesh=new T.InstancedMesh(unit,material,parts.length);
+      parts.forEach(([matrix,tint],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,new T.Color(tint));});
+      mesh.castShadow=material===metal;mesh.receiveShadow=true;mesh.computeBoundingSphere();group.add(mesh);
+    }
+    game.scene.add(group);
+    return {group,center,owners:span.ends.map(id=>game.BYDONG.get(id))};
+  }
+  // 13/current-kakao.jpg (July 2026). A single enclosed gallery runs over
+  // the steps between 13 and 20. Both ends share the adjoining wall outlines.
+  function pharmacyBridge(game,solidMaterial,glassMaterial) {
+    const raw=game.D.b.find(b=>b.osmWay===300587512),b=raw&&game.B.find(b=>b.p===raw.p);
+    if(!b)return;
+    const T=window.THREE,p=b.p,shape=new T.Shape(p.map(([x,z])=>new T.Vector2(x,-z)));
+    const slab=new T.ExtrudeGeometry(shape,{depth:.19,bevelEnabled:false});
+    slab.rotateX(-Math.PI/2);
+    const skin=new T.MeshStandardMaterial({color:0xd4d4cb,roughness:.76});
+    b.mesh.geometry.dispose();b.mesh.geometry=slab;b.mesh.material=skin;
+    const height=3.56,roof=new T.Mesh(slab,skin);
+    roof.position.y=height-.19;roof.castShadow=true;roof.receiveShadow=true;b.mesh.add(roof);
+    b.H=height;b.top=b.mesh.position.y+height;
+    const trim=[],windows=[],posts=[];
+    function beam(batch,x,z,width,depth,y,h,yaw,color) {
+      const transform=new T.Matrix4().compose(new T.Vector3(x,y+h/2,z),
+        new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),yaw),new T.Vector3(width,h,depth));
+      batch.push([transform,color]);
+    }
+    for(const [a,c,near13] of [[p[0],p[1],.79],[p[2],p[3],.21]]){
+      const dx=c[0]-a[0],dz=c[1]-a[1],len=Math.hypot(dx,dz),yaw=-Math.atan2(dz,dx);
+      const bays=Math.round(len/1.7),pitch=len/bays;
+      const at=(batch,t,w,depth,y,h,color)=>beam(batch,a[0]+dx*t,a[1]+dz*t,w,depth,y,h,yaw,color);
+      at(trim,.5,len,.19,.16,.63,0xdbdbd3);
+      at(trim,.5,len,.16,.79,.10,0x627269);
+      at(trim,.5,len,.17,2.44,.065,0x485953);
+      at(trim,.5,len,.19,2.81,.57,0xe0dfd7);
+      for(let j=0;j<bays;j++){
+        at(windows,(j+.5)/bays,pitch-.065,.048,.89,1.92,0x8fafa4);
+        at(trim,(j+.5)/bays,.045,.10,1.02,1.42,0x687973);
+        at(trim,j/bays,.075,.17,.85,1.98,0x4d5c55);
+      }
+      at(trim,1,.075,.17,.85,1.98,0x4d5c55);
+      const x=a[0]+dx*near13,z=a[1]+dz*near13,cx=(x+b.c[0])*.5,cz=(z+b.c[1])*.5;
+      const inward=Math.hypot(cx-x,cz-z)||1,px=x+(cx-x)*.35/inward,pz=z+(cz-z)*.35/inward;
+      const base=(window.Roads?.groundHeight?.(px,pz)??game.hAt(px,pz))-b.mesh.position.y-.12;
+      beam(trim,px,pz,.42,.48,base,-base,yaw,0xcecfc7);posts.push([px,pz]);
+    }
+    const unit=new T.BoxGeometry(1,1,1);
+    for(const [batch,mat] of [[trim,solidMaterial],[windows,glassMaterial]]){
+      const mesh=new T.InstancedMesh(unit,mat,batch.length);
+      batch.forEach(([m,color],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(color));});
+      mesh.castShadow=mat===solidMaterial;mesh.receiveShadow=true;mesh.computeBoundingSphere();b.mesh.add(mesh);
+    }
+    b.walkThrough=(x,z)=>posts.every(([px,pz])=>Math.hypot(x-px,z-pz)>.3);
+  }
+  function init(){
+    const game=window.__g,T=window.THREE;
+    if(!game?.BYDONG||!game.camera){setTimeout(init,150);return;}
+    if(!window.Roads?.ready&&!window.Roads?.off&&window.Roads?.whenReady){Roads.whenReady(start);return;}
+    start();
+    function start(){
+      const metal=new T.MeshStandardMaterial({roughness:.64,metalness:.12});
+      const glass=new T.MeshStandardMaterial({roughness:.16,metalness:.14,transparent:true,opacity:.40,depthWrite:false,envMap:game.scene.environment});
+      pharmacyBridge(game,metal,glass);
+      const sites=spans.map(s=>build(game,s,metal,glass));
+      const update=()=>{const p=game.camera.position;for(const {group,center,owners} of sites){
+        group.visible=owners.every(b=>b&&!b.collapsed&&!b.ch)&&Math.hypot(p.x-center[0],p.z-center[1])<370;
+      }};
+      update();setInterval(update,220);
+    }
+  }
+  init();
+})();

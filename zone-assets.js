@@ -51,17 +51,17 @@ const TOR={};const tor=(c,x,y,z,R0,r0,rx,ry,rz,arc)=>{const k=R0+"|"+r0+"|"+(arc
 /* ───────── 땅 높이: 바닥 메시와 같은 삼각형 보간(landmarks.js, roads.js 와 같은 식) ───────── */
 const [X0,Z0,X1,Z1]=D.bounds,GN=D.hm.n,HV=D.hm.v,BASE=G.BASE||40;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function gH(x,z){const u=clamp((x-X0)/(X1-X0),0,1)*(GN-1),v=clamp((z-Z0)/(Z1-Z0),0,1)*(GN-1);const c=Math.min(GN-2,Math.floor(u)),r=Math.min(GN-2,Math.floor(v)),fu=u-c,fv=v-r;
+function gH(x,z){if(R?.groundHeight)return R.groundHeight(x,z);const u=clamp((x-X0)/(X1-X0),0,1)*(GN-1),v=clamp((z-Z0)/(Z1-Z0),0,1)*(GN-1);const c=Math.min(GN-2,Math.floor(u)),r=Math.min(GN-2,Math.floor(v)),fu=u-c,fv=v-r;
   const a=HV[r*GN+c],d=HV[r*GN+c+1],b=HV[(r+1)*GN+c],cc=HV[(r+1)*GN+c+1];return (fu+fv<=1?a+(d-a)*fu+(b-a)*fv:cc+(b-cc)*(1-fu)+(d-cc)*(1-fv))-BASE;}
 // 실제로 보이는 바닥: 인도, 차도면 roads.js 면(연석 포함), 아니면 땅 삼각형
-const groundY=(x,z)=>{if(R){try{if(R.surfaceH)return R.surfaceH(x,z);const l=R.lift(x,z);if(l>0)return G.hAt(x,z)+l;}catch(e){}}return gH(x,z);};
+const groundY=(x,z)=>R?.lift?G.standingHeight(x,z):gH(x,z);
 const hour=()=>{try{return G.hourOf();}catch(e){return 12;}};
 const seasonNow=()=>{const s=document.body.dataset.season;if(s)return s;try{const m=new Date(2026,2,2+G.dayIdx()).getMonth()+1;return m>=3&&m<=5?"spring":m<=8?"summer":m<=11?"autumn":"winter";}catch(e){return "spring";}};
 
 /* ───────── 구역 정의 (동 번호) ───────── */
 const ZDEF=[
- {id:"eng",name:"공대 신공학관(301, 302, 303동)",d:["301","302","303","310","311","312","313","314","300"],lamp:"led",robots:5,drones:4,anchor:{statue:"301",armCell:"301",booth:"302"},
-  items:[["statue",1,"open"],["armCell",3,"open"],["booth",2,"open"],["vehicle",3,"wall"],["solar",3,"open"],["crates",9,"wall"],["dronePad",2,"open"],["gasCage",2,"wall"],["construct",1,"open"],["bed",4,"wall"],["azalea",8,"path"],["bench",6,"path"]],
+ {id:"eng",name:"공대 신공학관(301, 302, 303동)",d:["301","302","303","310","311","312","313","314","300"],lamp:"led",robots:5,drones:4,anchor:{armCell:"301",booth:"302"},
+  items:[["armCell",3,"open"],["booth",2,"open"],["vehicle",3,"wall"],["solar",3,"open"],["crates",9,"wall"],["dronePad",2,"open"],["gasCage",2,"wall"],["construct",1,"open"],["bed",4,"wall"],["azalea",8,"path"],["bench",6,"path"]],
   banner:"eng",board:"eng"},
  {id:"eng2",name:"공학관(31~44동)",d:["31","32","33","34","35","36","37","38","39","43","43-1","43-2","44","44-1","41","42"],lamp:"led",robots:3,drones:2,
   items:[["armCell",1,"open"],["crates",8,"wall"],["solar",2,"open"],["vehicle",1,"wall"],["gasCage",3,"wall"],["booth",1,"open"],["dronePad",1,"open"],["bed",3,"wall"],["azalea",10,"path"],["bench",5,"path"]],
@@ -131,7 +131,7 @@ await yieldF();
 await yieldF();
 
 /* ───────── 빈자리 검사 ───────── */
-function ok(x,z,r,o){o=o||{};if(rget(x,z)===255)return false;const forb=(o.allowPath?0:1)|2|4|8|16|(o.door?0:32);
+function ok(x,z,r,o){o=o||{};if(window.EngTowers?.inDoorWalk?.(x,z,r))return false;if(rget(x,z)===255)return false;const forb=(o.allowPath?0:1)|2|4|8|16|(o.door?0:32);
   if(rget(x,z)&forb)return false;if(G.buildingAt(x,z,0))return false;
   const rr=r+0.2;for(let dz=-Math.floor(rr);dz<=rr;dz++)for(let dx=-Math.floor(rr);dx<=rr;dx++){if(dx*dx+dz*dz>rr*rr+0.3)continue;const px=x+dx,pz=z+dz;
     if(rget(px,pz)&forb)return false;if(R&&(R.isRoad(px,pz)||R.isCrosswalk(px,pz)||(!o.allowWalk&&R.isSidewalk(px,pz))))return false;if(G.buildingAt(px,pz,0))return false;}
@@ -145,7 +145,7 @@ const M4=new T.Matrix4(),Q=new T.Quaternion(),UP=new T.Vector3(0,1,0),V3=new T.V
 function bake(list,geo,x,y,z,yaw,s){const g=geo.clone();M4.compose(V3.set(x,y,z),Q.setFromAxisAngle(UP,yaw||0),S3.set(s||1,s||1,s||1));g.applyMatrix4(M4);list.push(g);}
 const lw=(x,y,z,yaw,lx,ly,lz)=>{const c=Math.cos(yaw),s=Math.sin(yaw);return [x+lx*c+lz*s,y+ly,z-lx*s+lz*c];};
 /* 글씨 아틀라스 (1024², 캔버스로 그림 — 다운로드 없음) */
-const AW=1024,acv=document.createElement("canvas");acv.width=acv.height=AW;const ag=acv.getContext("2d");ag.fillStyle="#d8d4cc";ag.fillRect(0,0,AW,AW);
+const AW=1024,acv=document.createElement("canvas");acv.translate=false;acv.width=acv.height=AW;const ag=acv.getContext("2d");ag.fillStyle="#d8d4cc";ag.fillRect(0,0,AW,AW);
 let ax=0,ay=0,arow=0;const CELL={};
 const FF="'IBM Plex Sans KR','Noto Sans KR','Noto Sans CJK KR','Do Hyeon',sans-serif";
 function cell(id,w,h,draw){if(CELL[id])return CELL[id];if(ax+w>AW){ax=0;ay+=arow+3;arow=0;}if(ay+h>AW){return CELL[id]=CELL.__fallback||{u0:0,u1:0.01,vt:1,vb:0.99};}
@@ -412,9 +412,34 @@ scene.add(root);
 const signMat=new T.MeshLambertMaterial({map:null,side:T.FrontSide});
 const glassMat=new T.MeshLambertMaterial({color:0xeef6f2,transparent:true,opacity:0.38,depthWrite:false,side:T.DoubleSide,emissive:0x182018});
 const SEA0=seasonNow();
-function floraMesh(z,s){const L=[];for(const f of z.fl)bake(L,floraGeo(f[0],s,f[5]),f[1],f[2],f[3],f[4]);return L.length?merge(L):null;}
+function floraMesh(z,s){const L=[];
+  for(const f of z.fl){
+    // Surveyed paved landing of the 43-2 exterior stair from the upper lane.
+    if(f[0]==="azalea"&&Math.hypot(f[1]-29.0,f[3]-536.2)<3.2)continue;
+    bake(L,floraGeo(f[0],s,f[5]),f[1],f[2],f[3],f[4]);
+  }
+  return L.length?merge(L):null;
+}
 const dc=()=>{let n=0;root.traverse(o=>{if(o.isMesh)n++;});return n;};
 for(const z of ZONES){await yieldF();const rn=mkR(z.id);const P=pools(z,rn);
+  // Preserve the existing main-world statue placement for each prop density.
+  if(z.id==="eng"){
+    const [x,zz,yaw]=LOW
+      ? [179.50775168863998,1365.0998590392912,0.7171756542112452]
+      : [67.043965068027,1491.738126113666,4.973009752492896];
+    claim(x,zz,ITEM.statue.r);
+    // The GLB has a level base. Extend it into the surveyed slope under all four corners.
+    const halfWidth=1.2,halfDepth=.98,heights=[groundY(x,zz)];
+    for(const u of [-halfWidth,halfWidth])for(const v of [-halfDepth,halfDepth]){
+      const [px,,pz]=lw(x,0,zz,yaw,u,0,v);
+      heights.push(groundY(px,pz));
+    }
+    const top=Math.max(...heights)+.02,bottom=Math.min(...heights)-.08;
+    z.st.push(box("#77736e",x,(top+bottom)/2,zz,2*halfWidth,top-bottom,2*halfDepth,0,yaw));
+    ITEM.statue.f(z,x,top+.04,zz,yaw);
+    z.n.statue=z.want.statue=1;
+    API.spots.statue=[[+x.toFixed(1),+zz.toFixed(1),+yaw.toFixed(2)]];
+  }
   const items=z.items.slice();
   if(z.common!==false)items.push(["banner",1,"path"],["board",2,"path"],["vend",2,"wall"],["recyc",2,"wall"],["bike",4,"wall"],["umb",Math.min(6,z.bs.length*2),"door"],["rack6",1,"wall"]);
   // 큰 것 먼저(빈자리를 먼저 잡게)

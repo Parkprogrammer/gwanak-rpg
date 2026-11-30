@@ -205,7 +205,8 @@ function raid(t){t=t||1;if(!R.started||!tierOpen(t)){G.toast("아직 이 난이�
 const near=(p,r)=>{const P=G.P;if(p.b&&P.inside===p.b)return true;return !P.inside&&Math.hypot(P.x-p.c[0],P.z-p.c[1])<(r||p.r||22);};
 const bPt=(b,label)=>b?{c:b.c,b,label:label||b.label||b.name,r:30}:null;
 const poi=(re,label)=>{const p=T(()=>G.poiBy(re),null);return p?{c:p.c,label,r:22}:null;};
-function topPt(){if(topPt.c)return topPt.c;const [X0,Z0,X1,Z1]=G.D.bounds;let best=null;for(let x=X0+40;x<X1-40;x+=20)for(let z=Z0+40;z<Z1-40;z+=20){const e=G.hAt(x,z);if(!best||e>best[2])best=[x,z,e];}
+function topPt(){if(topPt.c)return topPt.c;const height=window.MountainTerrain?.checkpointHeight||G.hAt;
+  const [X0,Z0,X1,Z1]=G.D.bounds;let best=null;for(let x=X0+40;x<X1-40;x+=20)for(let z=Z0+40;z<Z1-40;z+=20){const e=height(x,z);if(!best||e>best[2])best=[x,z,e];}
   topPt.c={c:[best[0],best[1]],label:"연주대 방향 능선 최고 지점",r:24};return topPt.c;}
 const EXPS={
  night:{n:"야간 능선 종주",e:"🌙",d:"밤 8시에서 새벽 2시 사이에 출발. 산 쉼터 셋을 지나 능선 최고 지점까지, 걸어서만.",lim:150,

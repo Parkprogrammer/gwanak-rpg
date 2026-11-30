@@ -360,6 +360,14 @@ async function loadGLBs(){
 
 /* ───────── 게임에 붙이기 ───────── */
 const API=window.ASSETS={looks:LOOKS,makePerson:buildPerson,buildBus,buildGate,buildCat,buildCar,buildScooter,buildShelter,props:{vendGeo,rackGeo,binGeo,benchGeo,lampGeo},ready:false,stats:{}};
+// 76동의 새 계단과 좌단은 통행 공간이다. 실외 가구는 같은 현관 왼편 마당을 사용한다.
+const renewedCafeteria=new URLSearchParams(location.search).get("zarts")!=="0";
+API.propDoor=(g,b)=>{
+  const d=b&&b.door!=null&&g.NODES[b.door];if(!d)return null;
+  const dx=d[0]-b.c[0],dz=d[1]-b.c[1],length=Math.hypot(dx,dz)||1;
+  const shift=b.dong==="76"&&renewedCafeteria;
+  return {b,x:d[0]-(shift?12:0),z:d[1]-(shift?7.3:0),nx:dx/length,nz:dz/length};
+};
 API.forget=g=>{RIGS.delete(g);}; // 게임 밖(미리 보기)에서 쓰는 모델은 걷기, LOD 대상에서 뺀다
 API.hooks=HOOKS;
 function swapBody(obj,kind,opt){ // n.obj 그룹 안의 기본 몸통, 머리 메시를 바꾼다 (말풍선, 점, 링은 유지)
@@ -417,8 +425,8 @@ function attach(G){
   // placement-fix.js 가 있으면 표지, 쉼터를 실제 정류장 쪽 인도(연석에서 0.5m)로 맞춘 자리(s.shel)에, 없으면 예전처럼 표지 옆
   try{if(window.PlacementFix&&PlacementFix.alignStops)PlacementFix.alignStops(G);}catch(e){console.warn("ASSETS stops",e);}
   API.shelters=[];
-  for(const s of G.STOPS){if(s.shel&&s.shel.length){for(const p of s.shel){const sh=buildShelter();sh.position.set(p.x,G.hAt(p.x,p.z)+(window.Roads&&Roads.lift?Roads.lift(p.x,p.z):0),p.z);sh.rotation.y=p.ry;scene.add(sh);API.shelters.push(sh);}continue;}
-    const sh=buildShelter();const [x,z]=s.c;sh.position.set(x+2.5,G.hAt(x,z),z);
+  for(const s of G.STOPS){if(s.shel&&s.shel.length){for(const p of s.shel){const sh=buildShelter();sh.position.set(p.x,G.standingHeight(p.x,p.z),p.z);sh.rotation.y=p.ry;scene.add(sh);API.shelters.push(sh);}continue;}
+    const sh=buildShelter();const [x,z]=s.c;sh.position.set(x+2.5,G.standingHeight(x+2.5,z),z);
     let best=null,bd=1e9;for(const p of G.busPts){const d=Math.hypot(p[0]-x,p[1]-z);if(d<bd){bd=d;best=p;}}if(best)sh.rotation.y=Math.atan2(x-best[0],z-best[1]);scene.add(sh);API.shelters.push(sh);}
   // 가로등: 셔틀 노선(차도)을 따라 32m 간격, 양쪽 번갈아
   // streetscape.js(?street=0 이 아니면)가 도로 전체에 연석 기준으로 놓으므로 여기서는 건너뛴다. 불빛 재질(API.lampGlow)은 그쪽이 같이 쓴다
@@ -426,13 +434,17 @@ function attach(G){
   const lamps=[];let acc=0;const pts=STREET?[]:G.busPts;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];const L=Math.hypot(b[0]-a[0],b[1]-a[1]);acc+=L;if(acc<32)continue;acc=0;
     const nx=-(b[1]-a[1])/(L||1),nz=(b[0]-a[0])/(L||1),s=(lamps.length%2?1:-1)*6.5;const x=b[0]+nx*s,z=b[1]+nz*s;if(G.buildingAt&&G.buildingAt(x,z,1))continue;lamps.push([x,z,Math.atan2(-nx*s,-nz*s)-Math.PI/2]);}
   const lg=lampGeo(),lim=new T.InstancedMesh(lg,MAT,lamps.length),M=new T.Matrix4(),q=new T.Quaternion(),one=new T.Vector3(1,1,1);
-  lamps.forEach((l,i)=>{q.setFromAxisAngle(new T.Vector3(0,1,0),l[2]);M.compose(new T.Vector3(l[0],G.hAt(l[0],l[1]),l[1]),q,one);lim.setMatrixAt(i,M);});lim.castShadow=true;if(lamps.length)scene.add(lim);
+  lamps.forEach((l,i)=>{q.setFromAxisAngle(new T.Vector3(0,1,0),l[2]);M.compose(new T.Vector3(l[0],G.standingHeight(l[0],l[1]),l[1]),q,one);lim.setMatrixAt(i,M);});lim.castShadow=true;if(lamps.length)scene.add(lim);
   // 밤에 켜지는 등: 작은 발광 점
   const glowG=new T.SphereGeometry(0.22,6,4),glowM=new T.MeshBasicMaterial({color:0xfff1b8,transparent:true,opacity:0});const glow=new T.InstancedMesh(glowG,glowM,lamps.length);
-  lamps.forEach((l,i)=>{const c=Math.cos(l[2]),s=-Math.sin(l[2]);M.makeTranslation(l[0]+0.65*c,G.hAt(l[0],l[1])+4.55,l[1]+0.65*s);glow.setMatrixAt(i,M);});if(lamps.length)scene.add(glow);API.lampGlow=glowM;
+  lamps.forEach((l,i)=>{const c=Math.cos(l[2]),s=-Math.sin(l[2]);M.makeTranslation(l[0]+0.65*c,G.standingHeight(l[0],l[1])+4.55,l[1]+0.65*s);glow.setMatrixAt(i,M);});if(lamps.length)scene.add(glow);API.lampGlow=glowM;
   // 벤치: 이름 있는 건물 앞 길 쪽 + 정류장 옆
-  const benches=[];for(const b of G.NAMED.slice(0,80)){const d=b.door!=null&&G.NODES[b.door];if(!d)continue;const dx=d[0]-b.c[0],dz=d[1]-b.c[1],L=Math.hypot(dx,dz)||1;const x=d[0]+dx/L*4+dz/L*3,z=d[1]+dz/L*4-dx/L*3;if(G.buildingAt(x,z,0.8))continue;benches.push([x,z,Math.atan2(dx,dz)]);}
-  const bim=new T.InstancedMesh(benchGeo(),MAT,Math.max(1,benches.length));benches.forEach((l,i)=>{q.setFromAxisAngle(new T.Vector3(0,1,0),l[2]);M.compose(new T.Vector3(l[0],G.hAt(l[0],l[1]),l[1]),q,one);bim.setMatrixAt(i,M);});bim.count=benches.length;bim.castShadow=true;scene.add(bim);
+  const benches=[];for(const b of G.NAMED.slice(0,80)){
+    const d=API.propDoor(G,b);if(!d)continue;
+    const x=d.x+d.nx*4+d.nz*3,z=d.z+d.nz*4-d.nx*3;
+    if(!G.buildingAt(x,z,.8))benches.push([x,z,Math.atan2(d.nx,d.nz)]);
+  }
+  const bim=new T.InstancedMesh(benchGeo(),MAT,Math.max(1,benches.length));benches.forEach((l,i)=>{q.setFromAxisAngle(new T.Vector3(0,1,0),l[2]);M.compose(new T.Vector3(l[0],G.standingHeight(l[0],l[1]),l[1]),q,one);bim.setMatrixAt(i,M);});bim.count=benches.length;bim.castShadow=true;scene.add(bim);
   API.stats={...API.stats,npcs:G.npcs.length,buses:G.buses.length,lamps:lamps.length,benches:benches.length,ms:Math.round(performance.now()-t0),glb:Object.keys(GLB)};
 
   // ── 2차: 고양이, 차량, 등산객, 소품 ──
@@ -443,8 +455,15 @@ function attach(G){
   const hikers=[];const hstart=route.len*0.05;
   for(let gidx=0;gidx<2;gidx++){const dir=gidx?-1:1,s0=gidx?route.len*0.9:hstart;for(let i=0;i<(gidx?4:5);i++){seed=900+gidx*50+i*7;const m=buildPerson("hiker");scene.add(m);hikers.push({o:m,s:s0-dir*i*2.6,dir,side:5+(i%2)*0.9,v:1.15+gidx*0.1});}}
   API.traffic=traffic;API.hikers=hikers;
-  const placeNear=(list,f,off)=>{const out=[];for(const b of list){const d=b&&b.door!=null&&G.NODES[b.door];if(!d)continue;const dx=d[0]-b.c[0],dz=d[1]-b.c[1],L=Math.hypot(dx,dz)||1;const x=d[0]+dx/L*off[0]+dz/L*off[1],z=d[1]+dz/L*off[0]-dx/L*off[1];if(G.buildingAt(x,z,0.6))continue;out.push([x,z,Math.atan2(dx,dz)]);}return out;};
-  const inst=(geo,pl)=>{const im=new T.InstancedMesh(geo,MAT,Math.max(1,pl.length));pl.forEach((l,i)=>{q.setFromAxisAngle(new T.Vector3(0,1,0),l[2]);M.compose(new T.Vector3(l[0],G.hAt(l[0],l[1]),l[1]),q,one);im.setMatrixAt(i,M);});im.count=pl.length;im.castShadow=true;scene.add(im);return pl.length;};
+  const placeNear=(list,f,off)=>{
+    const out=[];for(const b of list){
+      const d=API.propDoor(G,b);if(!d)continue;
+      const x=d.x+d.nx*off[0]+d.nz*off[1],z=d.z+d.nz*off[0]-d.nx*off[1];
+      if(!G.buildingAt(x,z,.6))out.push([x,z,Math.atan2(d.nx,d.nz)]);
+    }
+    return out;
+  };
+  const inst=(geo,pl)=>{const im=new T.InstancedMesh(geo,MAT,Math.max(1,pl.length));pl.forEach((l,i)=>{q.setFromAxisAngle(new T.Vector3(0,1,0),l[2]);M.compose(new T.Vector3(l[0],G.standingHeight(l[0],l[1]),l[1]),q,one);im.setMatrixAt(i,M);});im.count=pl.length;im.castShadow=true;scene.add(im);return pl.length;};
   API.spots={};const vendPl=placeNear([...(G.FOODS||[]),...(G.LIBS||[]),...(G.DORMS||[]),G.SU].filter(Boolean),null,[2.2,-3.2]);API.spots.vend=vendPl;const vend=inst(vendGeo(),vendPl);
   const racks=inst(rackGeo(),placeNear([...(G.LECTS||[]).slice(0,40),...(G.DORMS||[])],null,[5,-4]));
   const binPl=placeNear(G.NAMED.slice(0,80),null,[4,4.6]);API.spots.bin=binPl;const bins=inst(binGeo(),binPl);
@@ -458,7 +477,7 @@ function attach(G){
       else{t.o.position.set(x,G.hAt(x,z),z);t.o.rotation.y=Math.atan2(fx,fz);}t.o.visible=!(h>=1&&h<5);}
     const day=h>=6.5&&h<18;
     for(const k of hikers){k.o.visible=day;if(!day)continue;k.s+=k.dir*k.v*run;if(k.s>route.len-5){k.dir=-1;}if(k.s<5){k.dir=1;}
-      const p=route.at(k.s);const fx=p.dx*k.dir,fz=p.dz*k.dir;const x=p.x-fz*k.side,z=p.z+fx*k.side;k.o.position.set(x,G.hAt(x,z),z);k.o.rotation.y=Math.atan2(fx,fz);}
+      const p=route.at(k.s);const fx=p.dx*k.dir,fz=p.dz*k.dir;const x=p.x-fz*k.side,z=p.z+fx*k.side;k.o.position.set(x,G.standingHeight(x,z),z);k.o.rotation.y=Math.atan2(fx,fz);}
     if(G.CATS)for(const c of G.CATS)if(c.model){const nap=c.nap>0;c.model.userData.awake.visible=!nap;c.model.userData.sleep.visible=nap;}};
 
   // ── 3차: 오픈 에셋(Kenney CC0) 배치 ──
@@ -472,7 +491,14 @@ function attach(G){
       if(k<0.12)bag.rock.push([x,y-0.2,z,r,1.5+rng()*1.5]);else if(k<0.25)bag.rockS.push([x,y,z,r,1.5+rng()]);else if(k<0.42)bag.bush.push([x,y,z,r,1.4+rng()]);else if(k<0.5)bag.bushL.push([x,y,z,r,1.3+rng()*0.6]);
       else if(k<0.68)bag.grass.push([x,y,z,r,1.6]);else if(k<0.76)bag.fr.push(pt);else if(k<0.84)bag.fy.push(pt);else if(k<0.92)bag.fp.push(pt);else if(k<0.96)bag.stump.push([x,y,z,r,1.4]);else bag.log.push([x,y,z,r,1.4]);}}
     // 벤치 옆 화단
-    for(const b of G.NAMED.slice(0,60)){const d=b.door!=null&&G.NODES[b.door];if(!d)continue;const dx=d[0]-b.c[0],dz=d[1]-b.c[1],l=Math.hypot(dx,dz)||1;for(let i=0;i<4;i++){const x=d[0]+dx/l*4.6+dz/l*(5+i*0.7),z=d[1]+dz/l*4.6-dx/l*(5+i*0.7);if(!free(x,z,0.5)||!offRoad(x,z))continue;[bag.fr,bag.fy,bag.fp][i%3].push([x,G.hAt(x,z),z,rng()*6,1.2]);}}
+    for(const b of G.NAMED.slice(0,60)){
+      const d=API.propDoor(G,b);if(!d)continue;
+      for(let i=0;i<4;i++){
+        const x=d.x+d.nx*4.6+d.nz*(5+i*.7),z=d.z+d.nz*4.6-d.nx*(5+i*.7);
+        if(!free(x,z,.5)||!offRoad(x,z))continue;
+        [bag.fr,bag.fy,bag.fp][i%3].push([x,G.hAt(x,z),z,rng()*6,1.2]);
+      }
+    }
     const put=(n,a)=>{const c0=scene.children.length;st3[n]=(st3[n]||0)+glbInstanced(scene,NAT[n],a,false);
       for(const im of scene.children.slice(c0))if(im.isInstancedMesh){im.name=im.name||"veg-"+n;im.userData.veg=VPAD;if(RD&&RD.whenReady)RD.whenReady(R=>R.clearInstances(im,VPAD));}};
     put("rock_largeA",bag.rock);put("rock_smallA",bag.rockS);put("plant_bushDetailed",bag.bush);put("plant_bushLarge",bag.bushL);put("grass_large",bag.grass);

@@ -17,11 +17,12 @@ const BUDGET_FILE = path.join(__dirname, "loadbudget.json");
 const args = process.argv.slice(2), flag = n => args.includes("--" + n), opt = n => { const i = args.indexOf("--" + n); return i >= 0 ? args[i + 1] : null; };
 
 // 모듈이 부팅 때 바로 받는 데이터(텍스처, 모델은 장면 따라 달라서 --probe로 본다)
-const BOOT_DATA = ["photos/photos.json", "tex/facades/facades.json", "models/manifest.json"];
+const BOOT_DATA = ["photos/photos.json", "models/manifest.json",
+  "terrain/gwanak-mountain.bin.gz", "terrain/campus-landcover.png", "terrain/campus-sentinel.jpg"];
 // 첫 화면 뒤 쉬는 틈에 받는 것(+ index.html의 idle-mods.js data-idle 모듈)
 const IDLE = ["legends/index.json", "legends/*.json", "brag-read.json", "academia.json", "jobquests.json", "special-npcs.json", "campus-life.json"];
 // 쓸 때만 받는 것
-const LAZY = ["lectures.json", "lecture-links.json", "suggest-hall.json", "field-map.json", "field-lore.json", "boss-fx.js", "boss-skills.js", "gltf-loader.js", "details.js", "fun.js"];
+const LAZY = ["tex/facades/facades.json", "lectures.json", "lecture-links.json", "suggest-hall.json", "field-map.json", "field-lore.json", "boss-fx.js", "boss-skills.js", "gltf-loader.js", "details.js", "fun.js"];
 
 const read = f => { try { return fs.readFileSync(path.join(ROOT, f)); } catch (_) { return null; } };
 const TEXT = /\.(js|json|css|html|svg|webmanifest|txt)$/i;

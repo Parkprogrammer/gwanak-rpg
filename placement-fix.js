@@ -80,10 +80,10 @@ function collect(G,skip,seen){const T=THREE,items=[],bb=box(),m4=new T.Matrix4()
   const visit=o=>{if(skip.has(o)||o.isLight||o.isCamera||o.isSprite||o.isPoints||o.isLine||o.userData.__pfDone)return;
     if(o.isInstancedMesh){if(seen.has(o)&&seen.get(o)===o.count)return;if(o.count>=300&&o.castShadow)return;// 숲 나무(roads.js 몫)
       if(o.instanceMatrix.usage===T.DynamicDrawUsage){o.userData.__pf={dyn:1};return;}if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();const gb=o.geometry.boundingBox;const list=[];
-      for(let i=0;i<o.count;i++){o.getMatrixAt(i,m4);const e=m4.elements;if(Math.abs(e[0])+Math.abs(e[5])+Math.abs(e[10])<1e-6){list.push(null);continue;}bb.copy(gb).applyMatrix4(m4).applyMatrix4(o.matrixWorld);const cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2;list.push({x:cx,z:cz,w:bb.max.x-bb.min.x,d:bb.max.z-bb.min.z,h:bb.max.y-bb.min.y,up:bb.min.y-G.hAt(cx,cz),y0:bb.min.y});}
+      for(let i=0;i<o.count;i++){o.getMatrixAt(i,m4);const e=m4.elements;if(Math.abs(e[0])+Math.abs(e[5])+Math.abs(e[10])<1e-6){list.push(null);continue;}bb.copy(gb).applyMatrix4(m4).applyMatrix4(o.matrixWorld);const cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2;list.push({x:cx,z:cz,w:bb.max.x-bb.min.x,d:bb.max.z-bb.min.z,h:bb.max.y-bb.min.y,up:bb.min.y-surf(cx,cz),y0:bb.min.y});}
       items.push({im:o,list,snap:o.instanceMatrix.array.slice()});return;}
     if(o!==G.scene&&!o.isScene){bb.setFromObject(o);if(!isFinite(bb.min.x))return;const w=bb.max.x-bb.min.x,d=bb.max.z-bb.min.z,h=bb.max.y-bb.min.y;
-      if(w<=12&&d<=12&&!o.children.some(c=>c.isInstancedMesh)){if(h>25)return;const cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2;items.push({o,x:cx,z:cz,w,d,h,up:bb.min.y-G.hAt(cx,cz),y0:bb.min.y,p0:o.getWorldPosition(new T.Vector3())});return;}
+      if(w<=12&&d<=12&&!o.children.some(c=>c.isInstancedMesh)){if(h>25)return;const cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2;items.push({o,x:cx,z:cz,w,d,h,up:bb.min.y-surf(cx,cz),y0:bb.min.y,p0:o.getWorldPosition(new T.Vector3())});return;}
       if(o.isMesh&&!o.children.length)return;}// 합쳐진 큰 메시(랜드마크 등)는 못 옮긴다
     for(const c of o.children)visit(c);};
   G.scene.updateMatrixWorld(true);for(const c of G.scene.children)visit(c);return items;}
@@ -95,7 +95,7 @@ function target(kind,x,z,w,d){if(Math.hypot(w,d)/2>6)return null;// 큰 덤불, 
   const r=Math.min(1.6,Math.hypot(w,d)/2);return kind==="road"?(curbSpot(x,z,r)||spiral(x,z,r,14)):spiral(x,z,r,14,0.4);}
 function lift(x,z){const r=window.Roads;try{return r&&r.lift?r.lift(x,z):0;}catch(e){return 0;}}
 // 실제로 보이는 바닥 높이: 차도, 인도면 roads.js 면(연석 15cm 포함), 아니면 그려진 땅 삼각형(Roads.groundHeight)
-function surf(x,z){const G=G_(),r=window.Roads,l=lift(x,z);if(l>0)return G.hAt(x,z)+l;try{if(r&&r.groundHeight)return r.groundHeight(x,z);}catch(e){}return G.hAt(x,z);}
+function surf(x,z){return G_().standingHeight(x,z);}
 // 떠 있거나 묻힌 것: 인도, 차도 위에서 연석 높이만큼 묻힌 것은 올리고, 4~25cm 뜬 것은 내린다. 납작한 것(h<25cm)은 면 1.2cm 위로(z-fighting 방지)
 function yFix(bottom,x,z,h){const sf=surf(x,z),up=bottom-sf,l=lift(x,z);
   if(h<0.25){if(up<0.008&&up>-0.35)return 0.012-up;return 0;}

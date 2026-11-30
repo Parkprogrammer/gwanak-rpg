@@ -374,7 +374,7 @@ const Custom=window.Custom={get S(){return S;},open,close,toggle,apply,set,setMe
    자동 테스트(webdriver)에서는 다른 테스트를 가리지 않게 ②를 끈다. 켜려면 주소에 ?custom=first */
 const AUTO=!navigator.webdriver||/[?&]custom=first/.test(location.search);
 const human=()=>{try{const r=window.__rpg&&__rpg.role,a=A();return !!r&&!(a&&a.NONHUMAN&&a.NONHUMAN[r]);}catch(e){return false;}};
-const busy=()=>{const c=$("card");return (c&&!c.hidden)||!!document.getElementById("gm-title")||!!document.getElementById("gm-menu")||!!document.getElementById("gm-pause")||(window.GameMenu&&GameMenu.isOpen);};
+const busy=()=>{const c=$("card");return !!window.FieldLink?.view||(c&&!c.hidden)||!!document.getElementById("gm-title")||!!document.getElementById("gm-menu")||!!document.getElementById("gm-pause")||(window.GameMenu&&GameMenu.isOpen);};
 let uniSig="";
 setInterval(()=>{const G=window.__g;
   // 직업 복장: 신분, 단계, 삭발이 바뀌면 다시 입히고 다른 사람에게도 알린다

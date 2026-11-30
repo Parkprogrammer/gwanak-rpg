@@ -91,7 +91,7 @@ def cleanname(snu,osm,dn):
   if not n and dn:n=dn+'동'
   return n
 bs=[]
-def addb(ringids,tags):
+def addb(ringids,tags,way_id=None):
   cs=coords(ringids)
   if len(cs)<3:return
   pts=[P(*c) for c in cs]
@@ -105,9 +105,9 @@ def addb(ringids,tags):
   h=None
   try:h=float(re.sub('[^0-9.]','',tags.get('height','')) or 'x')
   except:pass
-  bs.append({'n':n,'en':tags.get('name:en'),'lv':lv,'hgt':h,'p':pts,'c':[round(cx,1),round(cz,1)],'osm':tags,'in':incampus(cx,cz)})
+  bs.append({'n':n,'en':tags.get('name:en'),'lv':lv,'hgt':h,'p':pts,'c':[round(cx,1),round(cz,1)],'osm':tags,'way_id':way_id,'in':incampus(cx,cz)})
 for wid,(ids,tags) in ways.items():
-  if 'building' in tags and tags['building']!='no' and ids[0]==ids[-1]:addb(ids,tags)
+  if 'building' in tags and tags['building']!='no' and ids[0]==ids[-1]:addb(ids,tags,wid)
 for rid,rel in rels.items():
   t=rel[1]
   if 'building' in t and t.get('type')=='multipolygon':
@@ -137,8 +137,22 @@ print('matched',sum(1 for b in bs if 'dn' in b),'of',len(SM))
 out_b=[]
 for b in bs:
   name=cleanname(b.get('snu'),b['n'],b.get('dn'))
-  osmk=b['osm'].get('building')
+  en=b.get('snuen') or b['en']
+  # Corrections to a facade label must preserve existing gameplay destinations.
   k=kind(name) if name else ('other' if not b['in'] else 'lecture')
+  # 지도 검색의 주차장 POI 대신 건물명을 사용한다 (SNU Gwanak Campus Map).
+  # https://summer.snu.ac.kr/_skin/eng/images/site/Gwanak_Campusmap_eng.pdf
+  if b.get('dn')=='16-1':
+    name='사회대 신양학술정보관'
+    en='Shinyang Social Sciences Hall'
+  if b.get('dn')=='102':
+    # 서울대 캠퍼스맵 102동과 서울시 빅데이터캠퍼스 입지 안내.
+    name='정보화본부'
+    en='Office of Information Systems and Technology'
+  if b.get('dn') in {'931','932','933','934','935'}:
+    name='관악사 (가족생활관)'
+    en='Family Housing'
+  osmk=b['osm'].get('building')
   area=abs(sum(b['p'][i][0]*b['p'][i-1][1]-b['p'][i-1][0]*b['p'][i][1] for i in range(len(b['p']))))/2
   dflt={'dorm':6,'food':3,'club':3,'other':3}.get(k,4)
   if area<250:dflt=2
@@ -148,18 +162,42 @@ for b in bs:
   elif b['lv']:fl=b['lv'];h=fl*3.8+1.2;hs='levels'
   elif b.get('mfl'):fl=max(b['mfl'],dflt);h=fl*3.8+1.2;hs='snumap' if b['mfl']>=dflt else 'snumap+default'
   else:fl=dflt;h=fl*3.7+1;hs='default'
-  out_b.append({'n':name,'d':b.get('dn'),'al':b.get('alias'),'en':b.get('snuen') or b['en'],'fl':int(fl),'h':round(h,1),'hs':hs,'p':b['p'],'c':b['c'],'k':k,'in':b['in'],
+  if b.get('dn')=='16-1':
+    # 현행 층수와 2010년 개관 당시를 따른 외관 높이를 따로 보관한다.
+    # https://socialwelfare.snu.ac.kr/notice/?bmode=view&idx=169606882
+    fl=5;hs='snu2026gown'
+  out_b.append({'n':name,'d':b.get('dn'),'al':b.get('alias'),'en':en,'fl':int(fl),'h':round(h,1),'hs':hs,'p':b['p'],'c':b['c'],'k':k,'in':b['in'],
    'mat':b['osm'].get('building:material'),'col':b['osm'].get('building:colour'),'rcol':b['osm'].get('roof:colour')})
+  if b['way_id']=='1138174384' and b['osm'].get('amenity')=='toilets':
+    out_b[-1].update({'fl':1,'h':4.5,'hs':'streetview','osmWay':int(b['way_id']),'amenity':'toilets'})
+  if b['osm'].get('shelter_type')=='gazebo' and b['osm'].get('amenity')=='shelter':
+    out_b[-1].update({'fl':1,'h':3.1,'hs':'streetview','osmWay':int(b['way_id']),'shelterType':'gazebo'})
+  # Preserve surveyed elevated structures, including the school connectors over pedestrian paths.
+  if b['osm'].get('layer')=='1' and (b['way_id']=='436516329' or b['osm'].get('bridge')=='yes'):
+    out_b[-1].update({'osmWay':int(b['way_id']),'layer':1})
 rs=[];ar=[];po=[]
 AREA_KEYS=('leisure','natural','landuse','amenity')
 for wid,(ids,tags) in ways.items():
   if 'highway' in tags:
     cs=coords(ids)
     if len(cs)<2:continue
-    rs.append({'t':tags['highway'],'n':tags.get('name'),'p':[P(*c) for c in cs],'tu':1 if tags.get('tunnel') in('yes','building_passage') else 0})
+    points=[P(*c) for c in cs]
+    road={'t':tags['highway'],'n':tags.get('name'),'p':points,'tu':1 if tags.get('tunnel') in('yes','building_passage') else 0}
+    if wid=='456540230' and points[3:5]==[[410.0,206.7],[419.1,191.3]]:
+      # The mapped lane shares 10-1's west wall. Centre it in the five-metre corridor.
+      road['displayPath']=points[:3]+[[407.9,205.5],[416.9,190.0]]+points[5:]
+    if wid=='481915891' and points[4:5]==[[154.3,1531.7]]:
+      # Round the eastern turning corner on the 302 piloti service loop.
+      road['displayPath']=points[:4]+[[149.9,1530.7],[151.8,1530.9],[153.1,1530.3],[153.9,1529.1],[154.0,1527.2]]+points[5:]
+    rs.append(road)
   elif ids[0]==ids[-1] and 'building' not in tags and any(k in tags for k in AREA_KEYS):
     t=tags.get('leisure') or tags.get('natural') or tags.get('landuse') or tags.get('amenity')
-    ar.append({'t':t,'n':tags.get('name'),'p':[P(*c) for c in coords(ids)[:-1]]})
+    points=[P(*c) for c in coords(ids)[:-1]]
+    if wid=='424912282' and points[:2]==[[5.0,1342.6],[37.1,1341.7]]:
+      # The 2024 Haedong centre replaced the eastern part of this parking parcel.
+      points=[[3.0,1265.5],[26.0,1265.5],[26.0,1298.5],[30.9,1314.6],[34.8,1328.0],
+              [41.0,1328.0],[48.5,1340.2],[38.0,1344.2],[32.0,1337.6],[3.0,1337.6]]
+    ar.append({'t':t,'n':tags.get('name'),'p':points})
 for rid,rel in rels.items():
   t=rel[1]
   if t.get('type')=='multipolygon' and 'building' not in t and any(k in t for k in AREA_KEYS):
@@ -174,7 +212,19 @@ out={'origin':[LON0,LAT0],'bounds':[x0,z0,x1,z1],'hm':{'n':G+1,'v':hm},'b':out_b
  'attr':'Map data © OpenStreetMap contributors (ODbL 1.0). Building numbers and floors: 서울대학교 캠퍼스맵(map.snu.ac.kr). Elevation: Mapzen Terrain Tiles on AWS (SRTM/NASA and others).'}
 # OSM에 아직 없는 신축 건물(tools/extra_buildings.json, 예: 303동 해동첨단공학관) 덧붙이기
 import os,sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from add_extra_buildings import merge;print('extra buildings',merge(out))
-json.dump(out,open('campus_new.json','w'),ensure_ascii=False,separators=(',',':'))
+from add_extra_buildings import merge, write_campus
+print('extra buildings',merge(out))
+# The veterinary hospital multipolygon has two distinct outer rings. Keep the second
+# after the existing additional buildings to preserve saved game building indices.
+vet_way='386891111'
+if any(typ=='way' and ref==vet_way and role=='outer' for typ,ref,role in rels.get('9741477',([],{}))[0]) and vet_way in ways:
+  ring=[P(*p) for p in coords(ways[vet_way][0])]
+  if ring[0]==ring[-1]:ring.pop()
+  if not any(b['p']==ring for b in out_b):
+    center=[round(sum(p[i] for p in ring)/len(ring),1) for i in (0,1)]
+    out_b.append({'n':'수의대부속동물병원 중앙 건물','d':None,'al':None,'en':'Veterinary Medical Teaching Hospital, central wing',
+      'fl':3,'h':12.6,'hs':'photo-estimate','p':ring,'c':center,'k':'other','wingOf':'80','in':incampus(*center),
+      'mat':'brick','col':None,'rcol':None,'osmWay':int(vet_way),'osmRelation':9741477})
+write_campus(out, 'campus_new.json')
 print(len(out_b),len(rs),len(ar),len(po),x0,z0,x1,z1,min(hm),max(hm))
 print(collections.Counter(b['hs'] for b in out_b))

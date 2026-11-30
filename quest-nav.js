@@ -134,7 +134,7 @@ function norm(raw,src){if(!raw||raw.done||!raw.id)return null;let b=isB(raw.b)?r
   if(!isFinite(x)||!isFinite(z))return null;
   const kind=KIND[raw.kind]?raw.kind:"side",K=KIND[kind];
   let gx=x,gz=z;if(b&&G.NODES[b.door]){gx=G.NODES[b.door][0];gz=G.NODES[b.door][1];}
-  const gy=G.hAt(x,z);const top=typeof raw.y==="number"?raw.y:b?Math.max(b.top||gy+12,gy+6)+4:gy+4;
+  const gy=G.standingHeight(x,z);const top=typeof raw.y==="number"?raw.y:b?Math.max(b.top||gy+12,gy+6)+4:gy+4;
   return {id:String(raw.id),title:String(raw.title||"목표"),sub:raw.sub||"",kind,icon:raw.icon||K.ic,col:raw.col||K.col,x,z,b,inside:!!(b&&(raw.inside!==false)),gx,gz,gy,top,
     priority:typeof raw.priority==="number"?raw.priority:K.pri,until:raw.until||0,startsIn:raw.startsIn,reward:raw.reward||0,moving:!!raw.moving,noArrive:!!raw.noArrive,r:raw.r||(b?9:10),src,match:raw.match||[raw.title],raw};}
 function score(it,d){let s=it.priority-d/25+(it.reward||0)*0.6;if(it.until){const left=(it.until-Date.now())/60000;if(left>0&&left<15)s+=60;}return s;}
@@ -294,28 +294,35 @@ function autoStep(){if(!auto)return;const P=G.P;const it=byId.get(auto.id);
     if(++auto.tries>5){stop(false,"길이 막혔어요. 직접 조금 움직여 주세요");return;}walk(it.gx,it.gz,it.b);}}
 
 /* ───────── 3D 표시 ───────── */
-let trail=null,marker=null,TR_N=40;const tmpM=new THREE.Matrix4(),tmpQ=new THREE.Quaternion(),tmpS=new THREE.Vector3(),tmpV=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),tmpC=new THREE.Color();
+let trail=null,marker=null,TR_N=40;const tmpM=new THREE.Matrix4(),tmpV=new THREE.Vector3(),tmpC=new THREE.Color(),trailColor=new THREE.Color();
+let lastDraw=-Infinity;
 function build3D(){const sc=G.scene;
   const sh=new THREE.Shape();sh.moveTo(0,0.75);sh.lineTo(1.05,-0.25);sh.lineTo(1.05,-0.75);sh.lineTo(0,0.22);sh.lineTo(-1.05,-0.75);sh.lineTo(-1.05,-0.25);sh.closePath();
   const geo=new THREE.ShapeGeometry(sh);geo.rotateX(Math.PI/2);// +Y 방향 화살표를 바닥(+Z 방향)에 눕힌다
   const mat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.95,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false,toneMapped:false});
-  trail=new THREE.InstancedMesh(geo,mat,TR_N);trail.instanceMatrix.setUsage(THREE.DynamicDrawUsage);trail.frustumCulled=false;trail.renderOrder=3;
+  trail=new THREE.InstancedMesh(geo,mat,TR_N);trail.name="quest-navigation-trail";trail.instanceMatrix.setUsage(THREE.DynamicDrawUsage);trail.frustumCulled=false;trail.renderOrder=3;
   for(let i=0;i<TR_N;i++){trail.setColorAt(i,tmpC.set(0,0,0));}trail.count=0;sc.add(trail);
-  marker=new THREE.Group();marker.visible=false;
+  marker=new THREE.Group();marker.name="quest-navigation-marker";marker.visible=false;
   const cv=document.createElement("canvas");cv.width=4;cv.height=64;const cx=cv.getContext("2d");const gr=cx.createLinearGradient(0,0,0,64);gr.addColorStop(0,"rgba(255,255,255,0)");gr.addColorStop(0.6,"rgba(255,255,255,0.35)");gr.addColorStop(1,"rgba(255,255,255,0.9)");cx.fillStyle=gr;cx.fillRect(0,0,4,64);
   const bt=new THREE.CanvasTexture(cv);
   const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.9,0.9,70,14,1,true),new THREE.MeshBasicMaterial({map:bt,color:0xffffff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false,toneMapped:false}));beam.position.y=35;
   const gem=new THREE.Mesh(new THREE.OctahedronGeometry(1.7,0),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.95,fog:false,toneMapped:false}));
-  const ring=new THREE.Mesh(new THREE.RingGeometry(2.6,3.4,40),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.8,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false,toneMapped:false}));ring.rotation.x=-Math.PI/2;
+  const ring=new THREE.Mesh(new THREE.RingGeometry(2.6,3.4,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.8,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false,toneMapped:false}));ring.geometry.attributes.position.setUsage(THREE.DynamicDrawUsage);ring.frustumCulled=false;
   marker.add(beam,gem,ring);marker.userData={beam,gem,ring};sc.add(marker);window.Labels&&Labels.register("marker",marker);}
-function draw3D(now){if(!trail)return;const P=G.P,it=current();
-  const hide=!it||(G.SM&&G.SM.on);
+window.addEventListener("gwanak:galleryview",()=>draw3D(performance.now(),true));
+function draw3D(now,force=false){if(!trail||(!force&&now-lastDraw<50))return;lastDraw=now;const P=G.P,it=current();
+  const hide=!it||(G.SM&&G.SM.on)||!!window.FieldLink?.view;
   // 바닥 화살표 (앞 110m만)
   let n=0;
-  if(!hide&&S.trail&&path&&!P.inside&&!P.riding&&path.left>6){const col=tmpC.set(it.col);const SP=3.6,LEN=110,phase=(now/1000*4.5)%SP;const d0=path.along;
-    for(let k=0;n<TR_N;k++){const d=d0+2.5+k*SP+phase;if(d>d0+LEN||d>path.total-2)break;const [x,z,dx,dz]=pointAt(d);const yaw=Math.atan2(dx,dz);
+  if(!hide&&S.trail&&path&&!P.inside&&!P.riding&&path.left>6){const col=trailColor.set(it.col);const SP=3.6,LEN=110,phase=(now/1000*4.5)%SP;const d0=path.along;
+    for(let k=0;n<TR_N;k++){const d=d0+2.5+k*SP+phase;if(d>d0+LEN||d>path.total-2)break;const [x,z,dx,dz]=pointAt(d);
       const f=Math.min(1,(d-d0-1.5)/4)*Math.min(1,(d0+LEN-d)/30)*Math.min(1,(path.total-d)/6);
-      tmpV.set(x,G.hAt(x,z)+0.35,z);tmpQ.setFromAxisAngle(UP,yaw);tmpS.setScalar(1.15);tmpM.compose(tmpV,tmpQ,tmpS);trail.setMatrixAt(n,tmpM);
+      const floor=G.standingHeight, y=floor(x,z), size=1.15;
+      const length=Math.hypot(dx,dz)||1, fx=dx/length, fz=dz/length;
+      const across=(floor(x+fz,z-fx)-floor(x-fz,z+fx))/2;
+      const along=(floor(x+fx,z+fz)-floor(x-fx,z-fz))/2;
+      tmpM.set(fz*size,0,fx*size,x, across*size,1,along*size,y+0.14, -fx*size,0,fz*size,z, 0,0,0,1);
+      trail.setMatrixAt(n,tmpM);
       trail.setColorAt(n,tmpC.copy(col).multiplyScalar(0.25+0.75*Math.max(0,f)));n++;}}
   else if(!hide&&S.trail&&!P.inside&&!P.riding&&P.mt&&!auto){/* 다른 곳을 눌러 걷는 중이면 그 길도 흰 화살표로 */}
   trail.count=n;if(n){trail.instanceMatrix.needsUpdate=true;if(trail.instanceColor)trail.instanceColor.needsUpdate=true;}
@@ -324,8 +331,18 @@ function draw3D(now){if(!trail)return;const P=G.P,it=current();
   if(show){const u=marker.userData,col=tmpC.set(it.col);u.beam.material.color.copy(col);u.gem.material.color.copy(col);u.ring.material.color.copy(col);
     const d=Math.hypot(P.x-it.x,P.z-it.z);const near=d<25;
     marker.position.set(it.x,it.gy,it.z);u.gem.position.y=(it.top-it.gy)+Math.sin(now/350)*0.6;u.gem.rotation.y=now/500;u.gem.scale.setScalar(clamp(d/60,1,4));
-    u.beam.visible=!near;u.beam.scale.set(clamp(d/120,1,5),1,clamp(d/120,1,5));const pul=(now/1100)%1;u.ring.scale.setScalar((it.b?Math.min(3.5,1+Math.max(it.b.bb[2]-it.b.bb[0],it.b.bb[3]-it.b.bb[1])/14):1)*(1+pul*0.6));u.ring.material.opacity=0.85*(1-pul);u.ring.position.y=0.4;
-    if(it.b){u.ring.position.set(it.gx-it.x,G.hAt(it.gx,it.gz)-it.gy+0.4,it.gz-it.z);}else u.ring.position.set(0,0.4,0);}}
+    u.beam.visible=!near;u.beam.scale.set(clamp(d/120,1,5),1,clamp(d/120,1,5));const pul=(now/1100)%1;const radius=(it.b?Math.min(3.5,1+Math.max(it.b.bb[2]-it.b.bb[0],it.b.bb[3]-it.b.bb[1])/14):1)*(1+pul*0.6);
+    u.ring.material.opacity=0.85*(1-pul);
+    u.ring.scale.set(radius,1,radius);
+    const y=G.standingHeight(it.gx,it.gz);
+    u.ring.position.set(it.gx-it.x,y-it.gy,it.gz-it.z);
+    const vertices=u.ring.geometry.attributes.position;
+    for(let i=0;i<vertices.count;i++){
+      const x=it.gx+radius*vertices.getX(i),z=it.gz+radius*vertices.getZ(i);
+      vertices.setY(i,G.standingHeight(x,z)-y+0.14);
+    }
+    vertices.needsUpdate=true;
+  }}
 
 /* ───────── 화면(DOM) ───────── */
 const CSS=`
@@ -493,7 +510,7 @@ function hookBigMap(){const mc=$("ui-mapc");if(!mc||mc.__qn)return;const c=mc.ge
   let lastTr=null;const tr=c.translate.bind(c),fr=c.fillRect.bind(c);
   c.translate=(x,y)=>{lastTr=[x,y];return tr(x,y);};
   c.fillRect=(x,y,w,h)=>{const r=fr(x,y,w,h);try{const rc=mc.getBoundingClientRect();if(h===3&&Math.abs(y-(rc.height-16))<1.5&&lastTr&&w>0){mapXf={s:w/100,mx:lastTr[0],my:lastTr[1],px:G.P.x,pz:G.P.z};bigMapDraw(c,w/100,lastTr,rc.width,rc.height);}}catch(_){}return r;};}
-function bigMapDraw(c,s,me,w,h){const P=G.P;const X=x=>(x-P.x)*s+me[0],Z=z=>(z-P.z)*s+me[1];
+function bigMapDraw(c,s,me,w,h){if($("ui-map")?.classList.contains("hiking"))return;const P=G.P;const X=x=>(x-P.x)*s+me[0],Z=z=>(z-P.z)*s+me[1];
   if(wps.length){c.save();c.setLineDash([5,5]);c.lineWidth=2.5;c.strokeStyle=WPC;c.beginPath();wps.forEach((q,i)=>i?c.lineTo(X(q.x),Z(q.z)):c.moveTo(X(q.x),Z(q.z)));if(wps.length>1)c.stroke();c.setLineDash([]);
     wps.forEach((q,i)=>{const x=X(q.x),y=Z(q.z);c.fillStyle=WPC;c.strokeStyle="#1b2733";c.lineWidth=2;c.beginPath();c.arc(x,y,9,0,7);c.fill();c.stroke();c.fillStyle="#1b2733";c.font="700 11px sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(String(i+1),x,y+0.5);});c.restore();}
   const it=current();if(!it||!S.mini)return;

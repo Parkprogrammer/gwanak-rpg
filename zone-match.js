@@ -48,9 +48,9 @@ const edgeD=(x,z,p)=>{let m=1e9;for(let i=0;i<p.length;i++)m=Math.min(m,segD(x,z
 
 /* ───────── 땅 높이(바닥 메시와 같은 삼각형 보간) ───────── */
 const [X0,Z0,X1,Z1]=D.bounds,GN=D.hm.n,HV=D.hm.v,BASE=G.BASE||40;
-function gH(x,z){const u=clamp((x-X0)/(X1-X0),0,1)*(GN-1),v=clamp((z-Z0)/(Z1-Z0),0,1)*(GN-1);const c=Math.min(GN-2,Math.floor(u)),r=Math.min(GN-2,Math.floor(v)),fu=u-c,fv=v-r;
+function gH(x,z){if(R?.groundHeight)return R.groundHeight(x,z);const u=clamp((x-X0)/(X1-X0),0,1)*(GN-1),v=clamp((z-Z0)/(Z1-Z0),0,1)*(GN-1);const c=Math.min(GN-2,Math.floor(u)),r=Math.min(GN-2,Math.floor(v)),fu=u-c,fv=v-r;
   const a=HV[r*GN+c],d=HV[r*GN+c+1],b=HV[(r+1)*GN+c],cc=HV[(r+1)*GN+c+1];return (fu+fv<=1?a+(d-a)*fu+(b-a)*fv:cc+(b-cc)*(1-fu)+(d-cc)*(1-fv))-BASE;}
-const Y=(x,z)=>{if(R){try{const l=R.lift(x,z);if(l>0)return G.hAt(x,z)+l;}catch(e){}}return gH(x,z);};
+const Y=(x,z)=>R?.lift?G.standingHeight(x,z):gH(x,z);
 
 /* ───────── 자리 검사 ───────── */
 const WATER=D.a.filter(a=>a.t==="water"&&a.p&&a.p.length>2);
@@ -208,6 +208,28 @@ zone("socbiz","사회대 16동, 83동 앞",[30,-170],90,z=>{
 // 223 우석경제관 앞 건널목 모서리 주황 차선규제봉(사진 3370_0)
 zone("ws223","우석경제관 앞",[400,-372],60,z=>{z.src=["3370"];const b=G.BYDONG&&G.BYDONG.get("223");if(!b||!R||!R.crossings)return;let best=null;
   try{for(const c of R.crossings()){const cx=c.x!=null?c.x:c[0],cz=c.z!=null?c.z:c[1];const d=Math.hypot(cx-b.c[0],cz-b.c[1]);if(d<70&&(!best||d<best.d))best={x:cx,z:cz,d};}}catch(e){}
+  // The August 2026 crossing view shows a wedge of box hedges around the
+  // lecture-hall columns. The entrance stairs run along its left edge.
+  const [a,c]=b.p.slice(4,6),w=Math.hypot(c[0]-a[0],c[1]-a[1]),ux=(c[0]-a[0])/w,uz=(c[1]-a[1])/w;
+  const bed=(s,d)=>[a[0]+ux*s-uz*d,a[1]+uz*s+ux*d],limit=s=>5.05-.37*(s-5.25);
+  for(let s=5.65;s<15;s+=.85){
+    for(let d=.55;d<limit(s)-.28;d+=.91){
+      const [x,z]=bed(s,d);
+      if(R.isRoad(x,z)||R.isSidewalk?.(x,z))continue;
+      const h=.83+.18*Math.cos(s*2.1+d);
+      add("shrub",x,gH(x,z)+h*.37,z,1.04,h,1.12,s+d,null,{sp:"box"});
+    }
+    const A=bed(s-.42,limit(s-.42)),C=bed(s+.43,limit(s+.43));
+    const x=(A[0]+C[0])/2,zz=(A[1]+C[1])/2;
+    if(!R.isRoad(x,zz))add("curb",x,gH(x,zz)-.045,zz,Math.hypot(C[0]-A[0],C[1]-A[1])+.015,.24,.18,
+      -Math.atan2(C[1]-A[1],C[0]-A[0]));
+  }
+  for(const [s,d,h] of [[6.2,.45,3.8],[10.8,.68,2.7],[14.1,.16,3.2]]){
+    const [x,z]=bed(s,d),y=gH(x,z);
+    if(R.isRoad(x,z))continue;
+    add("trunk",x,y-.05,z,.22,h*.66,.22,0,"#60503f");
+    add("crown",x,y+h*.71,z,h*.64,h*.66,h*.58,s,null,{sp:"zel"});
+  }
   if(!best)return;let n=0;for(let a=0;a<6.283&&n<7;a+=0.2){for(const rr of [5,6,7]){const x=best.x+Math.cos(a)*rr,zz=best.z+Math.sin(a)*rr;if(!R.isSidewalk||!R.isSidewalk(x,zz))continue;
     // 연석 모서리: 건널목 쪽(안쪽)으로 0.9~1.6m 안에 차도가 있어야 한다(예전엔 바깥쪽을 봐서 0개였다)
     let road=false;for(const o of [0.9,1.3,1.6])if(R.isRoad(x-Math.cos(a)*o,zz-Math.sin(a)*o))road=true;if(!road)continue;if(USED.some(q=>Math.hypot(q[0]-x,q[1]-zz)<1.6))continue;add("delin",x,Y(x,zz),zz,1,0.75,1,0);use(x,zz,0.2);n++;break;}}
@@ -249,10 +271,14 @@ zone("dorm","관악사 삼거리, 단지",[590,0],260,z=>{
         // 차도 가장자리에서 바깥으로 나가며 인도 바깥 첫 땅을 찾는다
         let q=null;for(let o=3;o<11;o+=0.5){const qx=x-uz*sd*o,qz=zz+ux*sd*o;if(R&&(R.isRoad(qx,qz)||(R.isSidewalk&&R.isSidewalk(qx,qz))))continue;q=[qx,qz];break;}
         if(!q||!free(q[0]+(-uz*sd)*0.9,q[1]+ux*sd*0.9,1.2))continue;const qx=q[0]-uz*sd*0.9,qz=q[1]+ux*sd*0.9;
+        // The 921 entrance apron is open. Its mature tree stands across the edge
+        // of the service lane, instead of in the middle of the approach.
+        if(Math.hypot(qx-717.8,qz+164.9)<4.1||Math.hypot(qx-708,qz+172)<5)continue;
         tree(mx<600&&mz<-250?"ginkgo":"zel",qx,qz,mx<600&&mz<-250?6+rnd()*1.5:6.5+rnd()*2);nT++;
         // 나무 사이 회양목 띠(같은 땅 띠)
         for(const k of [-3,3]){const hx=qx+ux*k,hz=qz+uz*k;if(free(hx,hz,0.5)){shrub("box",hx,hz,0.8);use(hx,hz,0.5);nH++;}}}}}}
-  z.trees=nT;z.hedge=nH;});
+  tree("zel",708,-172,13.8);
+  z.trees=nT+1;z.hedge=nH;});
 
 /* ═════════ 5) 데이터사이언스대학원(942, 943) 앞 회전 광장 ═════════ */
 zone("ds","데이터사이언스대학원 앞",[850,-445],90,z=>{
@@ -278,9 +304,29 @@ function fill(active){for(const k in K){const kd=K[k],im=kd.im;if(!im)continue;l
       if(SEA==="winter"&&q.sp==="pine")col.lerp(new T.Color("#e9eef2"),0.25);}
     else if(q.col)col.set(q.col);else col.set("#ffffff");
     if(k==="crown"&&q.sp&&SEA==="autumn"&&rnd()<0.3)col.offsetHSL(0.02,0,0.04);
+    if(kd.photoCrown)col.lerp(parkWhite,SEA==="summer"?.92:SEA==="autumn"?.38:.66);
     im.setMatrixAt(n,m);if(im.instanceColor)im.setColorAt(n,col);n++;}
   im.count=n;im.visible=n>0;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;}}
 let ACT=new Set(),key="";
+const parkWhite=new T.Color(0xffffff);
+// Preserve each planted tree's species, crown dimensions and winter visibility.
+// Crown and willow skirt reuse the street-tree photographic atlas and the
+// existing instanced draws. The separate trunks stay at their measured scale.
+function plantPhotoCrowns(){
+  const broad=G.campusTrees?.broad;
+  if(!broad?.userData.woodlandReady||!window.Forest?.makeParkCrown)return;
+  for(const name of ["crown","skirt"]){
+    const kd=K[name];if(!kd.im)continue;
+    const geometry=Forest.makeParkCrown();
+    if(name==="skirt")geometry.translate(0,-.5,0);
+    kd.mat.dispose();kd.geo=kd.im.geometry=geometry;
+    kd.mat=kd.im.material=broad.material;
+    kd.photoCrown=true;
+  }
+  fill(ACT);
+}
+if(G.campusTrees?.broad?.userData.woodlandReady)plantPhotoCrowns();
+else window.addEventListener("gwanak:woodland-ready",plantPhotoCrowns,{once:true});
 function lod(force){const c=G.camera.position;const act=new Set();for(const z of ZONES){const d=Math.hypot(c.x-z.c[0],c.z-z.c[1])-z.R;if(d<VIS)act.add(z);}
   const k2=[...act].map(z=>z.id).join(",");if(k2!==key||force){key=k2;ACT=act;fill(act);}
   const h=hour();lampMat.emissiveIntensity=(h<6.3||h>=18.3)?1.1:0;}

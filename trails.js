@@ -64,6 +64,7 @@ for(const C of COURSES){C.lines=[];C.chain=[];
     const q=w.p.filter(p=>inMap(p[0],p[1]));if(q.length<2)continue;if(C.chain.length){const e=C.chain[C.chain.length-1];if(Math.hypot(q[q.length-1][0]-e[0],q[q.length-1][1]-e[1])<Math.hypot(q[0][0]-e[0],q[0][1]-e[1]))q.reverse();}for(const p of q)C.chain.push(p);}
   if(C.ridge){const w=ridgeWay();if(w){for(const q of clip(w.p)){C.lines.push({p:q,t:"path"});LINES.push(q);}C.ridgeLine=w.p;}}
   for(const [a,b] of C.branches){const w=findWay(a,b);if(!w)continue;for(const q of clip(w.p)){C.lines.push({p:q,t:w.t,branch:1});LINES.push(q);}}}
+API.paths=LINES;
 const TH=K.segHash(LINES,10);const trailDist=(x,z)=>TH.dist(x,z);
 
 /* 2) 계곡물 */
@@ -200,7 +201,10 @@ const imT=new T.InstancedMesh(K.broadleafGeo(0),mLeaf,TCAP);imT.name="trails-tre
 const imR=new T.InstancedMesh(K.rockGeo(0),mLeaf,RCAP);imR.name="trails-rocks";imR.receiveShadow=true;imR.castShadow=false;imR.frustumCulled=false;imR.count=0;
 imT.setColorAt(0,C1.set(1,1,1));imR.setColorAt(0,C1.set(1,1,1));
 for(const im of [imT,imR]){im.instanceMatrix.setUsage(T.DynamicDrawUsage);im.userData.trails=1;root.add(im);}
-const CIT=K.cellInstancer(imT,treeItems,TRAD),CIR=K.cellInstancer(imR,rockItems,RRAD);
+// Keep the photographed engineering entrance paving clear, including the tree crowns.
+const outsideEntrance=(item,pad)=>!window.EngTowers?.inDoorWalk?.(item.x,item.z,pad);
+const CIT=K.cellInstancer(imT,treeItems.filter(t=>outsideEntrance(t,2)),TRAD);
+const CIR=K.cellInstancer(imR,rockItems.filter(t=>outsideEntrance(t,.5)),RRAD);
 G.scene.add(root);API.root=root;
 // 숲 지붕 파내기(길 5.5m, 물 4.5m)
 try{if(window.Forest&&Forest.carve){const L=[];for(const p of LINES)for(const q of K.resample(p,6))L.push([q.x,q.z,5.5]);for(const st of STREAMS)for(const q of K.resample(st.pts,6))L.push([q.x,q.z,4.5]);Forest.carve(L);API.stats.carved=L.length;}}catch(e){}

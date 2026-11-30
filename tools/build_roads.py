@@ -1,37 +1,131 @@
-"""roads.js 에 넣을 OSM 도로 태그 표를 만든다 (lanes, oneway, footway=sidewalk/crossing, service).
-campus.json 의 D.r 순서(index)에 맞춰 첫 점 좌표로 짝을 짓고, roads.js 의 /*TAGS*/"..."/*END*/ 사이를 바꾼다.
-사용: python3 tools/build_roads.py   (원본: project/data/osm/highways.geojson, © OpenStreetMap contributors ODbL)"""
-import json,math,re,os
-ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LON0,LAT0=126.951,37.462
-KX=111320*math.cos(math.radians(LAT0));KY=110574
-def P(lon,lat):return (round((lon-LON0)*KX,1),round(-(lat-LAT0)*KY,1))
-g=json.load(open(os.path.join(ROOT,'project/data/osm/highways.geojson')))['features']
-D=json.load(open(os.path.join(ROOT,'campus.json')))
-idx={}
-for i,r in enumerate(D['r']):idx.setdefault((tuple(r['p'][0]),tuple(r['p'][-1])),[]).append(i)
-out=[];used=set()
-for f in g:
-  if f['geometry']['type']!='LineString':continue
-  p=f['properties'];c=f['geometry']['coordinates']
-  k=(P(*c[0]),P(*c[-1]))
-  cand=[i for i in idx.get(k,[]) if i not in used]
-  if not cand:continue
-  i=cand[0]
-  ln=p.get('lanes') or ''
-  try:ln=str(int(float(ln.split(';')[0])))
-  except:ln=''
-  ow={'yes':'1','-1':'-1','no':'0'}.get(p.get('oneway'),'')
-  fl=''
-  if p.get('footway')=='sidewalk':fl+='s'
-  if p.get('footway')=='crossing':fl+='c'
-  if p.get('service')=='parking_aisle':fl+='p'
-  if p.get('service')=='driveway':fl+='d'
-  if p.get('bridge')=='yes':fl+='b'
-  if not(ln or ow or fl):continue
-  used.add(i);out.append(f"{i},{ln},{ow},{fl}")
-s=';'.join(out)
-js=open(os.path.join(ROOT,'roads.js')).read()
-js2=re.sub(r'/\*TAGS\*/".*?"/\*END\*/','/*TAGS*/"'+s+'"/*END*/',js,flags=re.S)
-open(os.path.join(ROOT,'roads.js'),'w').write(js2)
-print(len(out),'entries',len(s),'chars')
+"""Build the road survey used by the game from the OSM API map extract.
+Pass --osm /path/to/map.osm to work offline. Coordinates follow build_campus.py.
+"""
+import argparse
+from collections import defaultdict
+import json
+import math
+from pathlib import Path
+import urllib.request
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = 'https://api.openstreetmap.org/api/0.6/map?bbox=126.938,37.445,126.962,37.473'
+KX = 111320 * math.cos(math.radians(37.462))
+CAR = {'trunk', 'primary', 'secondary', 'tertiary', 'residential', 'living_street', 'unclassified', 'service'}
+KEYS = ('lanes', 'oneway', 'footway', 'service', 'bridge', 'surface', 'sidewalk', 'sidewalk:left', 'sidewalk:right', 'width', 'maxspeed', 'area')
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--osm', type=Path)
+args = parser.parse_args()
+with args.osm.open('rb') if args.osm else urllib.request.urlopen(SOURCE, timeout=60) as stream:
+    osm = ET.parse(stream).getroot()
+campus = json.loads((ROOT / 'campus.json').read_text())
+nodes = {n.get('id'): n for n in osm.findall('node')}
+
+
+def tags(elem):
+    return {t.get('k'): t.get('v') for t in elem.findall('tag')}
+
+
+def coord(ref):
+    n = nodes[ref]
+    return (round((float(n.get('lon')) - 126.951) * KX, 1),
+            round(-(float(n.get('lat')) - 37.462) * 110574, 1))
+
+
+by_coords = {(road['t'], tuple(map(tuple, road['p']))): i for i, road in enumerate(campus['r'])}
+roads, cars, walks = {}, defaultdict(list), defaultdict(list)
+for way in osm.findall('way'):
+    t = tags(way)
+    highway = t.get('highway')
+    if not highway:
+        continue
+    refs = [v.get('ref') for v in way.findall('nd')]
+    i = by_coords.get((highway, tuple(coord(ref) for ref in refs)))
+    if i is None:
+        continue
+    attrs = {k: t[k] for k in KEYS if k in t}
+    if attrs:
+        roads[i] = {'id': int(way.get('id')), **attrs}
+    if campus['r'][i].get('tu'):
+        continue
+    if highway.removesuffix('_link') in CAR:
+        for ref in refs:
+            cars[ref].append(i)
+    if t.get('footway') == 'crossing' or t.get('cycleway') == 'crossing':
+        for k, ref in enumerate(refs):
+            walks[ref].append((refs[max(k-1, 0)], refs[min(k+1, len(refs)-1)], t))
+
+crossings, calming = [], []
+x0, z0, x1, z1 = campus['bounds']
+for ref, node in nodes.items():
+    t = tags(node)
+    xy = coord(ref)
+    if not (x0 <= xy[0] <= x1 and z0 <= xy[1] <= z1):
+        continue
+    car = cars.get(ref, [])
+    rec = {'node': int(ref), 'p': xy, 'roads': car}
+    if t.get('traffic_calming') in ('bump', 'hump', 'table') and car:
+        calming.append({**rec, 'type': t['traffic_calming']})
+    walk = walks.get(ref, [])
+    if t.get('highway') != 'crossing' and not (car and walk):
+        continue
+    if walk:
+        before, after, foot = walk[0]
+        t = {**foot, **t}
+        x, z = coord(before)
+        bx, bz = coord(after)
+        length = math.hypot(bx-x, bz-z)
+        if length:
+            rec['dir'] = [round((bx-x)/length, 4), round((bz-z)/length, 4)]
+    if t.get('crossing') == 'unmarked' or t.get('crossing:markings') == 'no':
+        rec['markings'] = 'none'
+    elif t.get('crossing:markings') or t.get('crossing') in ('marked', 'zebra', 'traffic_signals'):
+        rec['markings'] = 'marked'
+    else:
+        rec['markings'] = 'unspecified'
+    if t.get('crossing') == 'traffic_signals' or t.get('crossing:signals') == 'yes':
+        rec['signal'] = True
+    crossings.append(rec)
+
+if len(roads) < 300 or len(crossings) < 70:
+    raise ValueError('Incomplete map extract or road geometry mismatch')
+# The same sidewalk and surface tags occur on many OSM ways. Keep one copy of
+# each combination and encode consecutive campus indices and OSM IDs as deltas.
+tag_sets = []
+way_rows = []
+last_index = last_id = 0
+for index, way in sorted(roads.items()):
+    attrs = {key: value for key, value in way.items() if key != 'id'}
+    if attrs not in tag_sets:
+        tag_sets.append(attrs)
+    osm_id = way['id']
+    way_rows.append([index - last_index, osm_id - last_id, tag_sets.index(attrs)])
+    last_index, last_id = index, osm_id
+
+
+def compact(value):
+    return json.dumps(value, ensure_ascii=False, separators=(',', ':'))
+
+
+script = f"""// © OpenStreetMap contributors, ODbL 1.0. https://www.openstreetmap.org/copyright
+// Generated by tools/build_roads.py. Road geometry is in campus.json.
+(() => {{
+  const ways = {{}};
+  const tags = {compact(tag_sets)};
+  let index = 0, osmId = 0;
+  for (const [indexStep, idStep, tagSet] of {compact(way_rows)}) {{
+    index += indexStep;
+    osmId += idStep;
+    ways[index] = {{ id: osmId, ...tags[tagSet] }};
+  }}
+  window.CampusRoadSurvey = {{
+    source: {compact(SOURCE)},
+    ways,
+    crossings: {compact(crossings)},
+    calming: {compact(calming)}
+  }};
+}})();
+"""
+(ROOT / 'road-survey.js').write_text(script)
+print(f'{len(roads)} tagged ways, {len(crossings)} crossings and {len(calming)} traffic calming locations')

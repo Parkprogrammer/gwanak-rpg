@@ -60,10 +60,11 @@ const FONT="'IBM Plex Sans KR','Noto Sans KR','Noto Sans CJK KR','Malgun Gothic'
 const srgb=t=>{t.colorSpace=T.SRGBColorSpace||t.colorSpace;t.anisotropy=4;return t;};
 
 /* 글씨 판 아틀라스 1024² (칸 512×48, 2열×21행 = 42칸) */
-const SC=document.createElement("canvas");SC.width=SC.height=1024;const sg=SC.getContext("2d");let sK=0;const SLOT={};
+const SC=document.createElement("canvas");SC.translate=false;SC.width=SC.height=1024;const sg=SC.getContext("2d");let sK=0;const SLOT={};
 function sign(key,title,o={}){if(SLOT[key]!=null)return SLOT[key];if(sK>=42){console.warn("LANDMARKS2 sign atlas full",key);return 0;}const k=sK++;const x=(k%2)*512,y=Math.floor(k/2)*48;sg.save();sg.translate(x,y);
   sg.fillStyle=o.bg||"#1d3557";sg.fillRect(0,0,512,48);if(o.bar){sg.fillStyle=o.bar;sg.fillRect(0,0,512,5);}sg.fillStyle=o.fg||"#f6f1e3";sg.textBaseline="middle";sg.textAlign=o.align||"center";
-  sg.font=`700 ${Math.round((o.ts||34)*(o.sub?0.72:0.8))}px ${FONT}`;sg.fillText(title,o.align==="left"?18:256,o.sub?16:26,490);if(o.sub){sg.font=`500 ${Math.round((o.ss||20)*0.8)}px ${FONT}`;sg.fillText(o.sub,o.align==="left"?18:256,37,490);}sg.restore();SLOT[key]=k;return k;}
+  const line=(text,x,y,max)=>SignLettering.line(sg,text,x,y,max,o.aspect/(512/48));
+  sg.font=`700 ${Math.round((o.ts||34)*(o.sub?0.72:0.8))}px ${FONT}`;line(title,o.align==="left"?18:256,o.sub?16:26,490);if(o.sub){sg.font=`500 ${Math.round((o.ss||20)*0.8)}px ${FONT}`;line(o.sub,o.align==="left"?18:256,37,490);}sg.restore();SLOT[key]=k;return k;}
 function face(k,w,h){const g=new T.PlaneGeometry(w,h);const x=(k%2)*512,y=Math.floor(k/2)*48;const u0=x/1024,u1=(x+512)/1024,v1=1-y/1024,v0=1-(y+48)/1024;const uv=g.attributes.uv;uv.setXY(0,u0,v1);uv.setXY(1,u1,v1);uv.setXY(2,u0,v0);uv.setXY(3,u1,v0);const n=g.toNonIndexed();g.dispose();return n;}
 const STEX=srgb(new T.CanvasTexture(SC));const SMAT=new T.MeshLambertMaterial({map:STEX});
 
@@ -74,10 +75,10 @@ function addFace(c,k,w,h,x,y,z,ry,off=0.02){const f=face(k,w,h);M4.compose(VV.se
 const ITEMS=[];
 
 /* ═════════ 1) 동 번호 표지석 ═════════ */
-const NC=document.createElement("canvas");NC.width=NC.height=1024;const ng=NC.getContext("2d");const NSW=1024/10,NSH=1024/21;let nK=0;const NSLOT=new Map();
+const NC=document.createElement("canvas");NC.translate=false;NC.width=NC.height=1024;const ng=NC.getContext("2d");const NSW=1024/10,NSH=1024/21;let nK=0;const NSLOT=new Map();
 ng.fillStyle="#2f2d2b";ng.fillRect(0,0,1024,1024);
 function numSlot(t){if(NSLOT.has(t))return NSLOT.get(t);if(nK>=210)return -1;const k=nK++;const x=(k%10)*NSW,y=Math.floor(k/10)*NSH;ng.fillStyle="#2f2d2b";ng.fillRect(x,y,NSW,NSH);
-  ng.fillStyle="#efe9da";ng.textAlign="center";ng.textBaseline="middle";ng.font=`700 ${t.length>4?30:36}px ${FONT}`;ng.fillText(t,x+NSW/2,y+NSH/2+2,NSW-8);NSLOT.set(t,k);return k;}
+  ng.fillStyle="#efe9da";ng.textAlign="center";ng.textBaseline="middle";ng.font=`700 ${t.length>4?30:36}px ${FONT}`;SignLettering.line(ng,t,x+NSW/2,y+NSH/2+2,NSW-8,(.62/.30)/(NSW/NSH));NSLOT.set(t,k);return k;}
 const stones=[];
 {const seen=new Set();for(const b of G.B){if(!b.dong||!b.inCampus||b.door==null||seen.has(b)||!G.NODES[b.door])continue;if(!/^\d{1,3}(-\d{1,2})?$/.test(b.dong))continue;seen.add(b);
   const d=G.NODES[b.door],dx=d[0]-b.c[0],dz=d[1]-b.c[1],l=Math.hypot(dx,dz)||1,nx=dx/l,nz=dz/l;
@@ -104,7 +105,7 @@ const MAPS=[];
     let best=null,bd=40;for(const r of D.r){if(r.tu||!/footway|path|pedestrian|service|residential|tertiary|secondary|living/.test(r.t))continue;for(const q of r.p){const d=Math.hypot(q[0]-spot[0],q[1]-spot[1]);if(d<bd&&d>1){bd=d;best=q;}}}
     const ry=best?Math.atan2(best[0]-spot[0],best[1]-spot[1]):0;MAPS.push({x:spot[0],z:spot[1],ry,i:MAPS.length});use(spot[0],spot[1],2);}}
 let mapMesh=null;const MAPMAT=new T.MeshLambertMaterial({color:0xffffff});
-function drawMap(){const W=512,H=320,c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");g.fillStyle="#0e3b6b";g.fillRect(0,0,W,H);g.fillStyle="#fff";g.font=`700 22px ${FONT}`;g.textBaseline="middle";g.fillText("관악캠퍼스 안내도",14,20);g.font=`500 13px ${FONT}`;g.fillText("● 현재 위치   ■ 건물(동 번호)   ━ 길",270,20);
+function drawMap(){const W=512,H=320,c=document.createElement("canvas");c.translate=false;c.width=W;c.height=H;const g=c.getContext("2d");g.fillStyle="#0e3b6b";g.fillRect(0,0,W,H);g.fillStyle="#fff";g.font=`700 22px ${FONT}`;g.textBaseline="middle";g.fillText("관악캠퍼스 안내도",14,20);g.font=`500 13px ${FONT}`;g.fillText("● 현재 위치   ■ 건물(동 번호)   ━ 길",270,20);
   const ring=D.campus&&D.campus[0];let x0=-700,x1=1000,z0=-800,z1=1750;if(ring){x0=1e9;x1=-1e9;z0=1e9;z1=-1e9;for(const q of ring){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);}}
   const s=Math.min((W-20)/(x1-x0),(H-46)/(z1-z0)),ox=(W-(x1-x0)*s)/2,oz=38+(H-46-(z1-z0)*s)/2;const tx=x=>ox+(x-x0)*s,tz=z=>oz+(z-z0)*s;MAPS.tf={tx,tz,s};
   g.fillStyle="#d7e6cf";if(ring){g.beginPath();ring.forEach((q,i)=>i?g.lineTo(tx(q[0]),tz(q[1])):g.moveTo(tx(q[0]),tz(q[1])));g.closePath();g.fill();}
@@ -131,12 +132,12 @@ const MT=[-428,-702];const ARROW=new T.ConeGeometry(0.13,0.2,3);ARROW.rotateX(Ma
     const parts=[cyl("#7a5434",x,y+1.25,z,0.08,2.5,G_CYL6),part(new T.ConeGeometry(0.09,0.12,6),"#6a462a",x,y+2.56,z),box("#f28c28",x,y+2.05,z,0.17,0.08,0.17),box("#f28c28",x+0.06,y+1.9,z,0.02,0.3,0.05,0,0,0.15)];
     const st=/^ST /.test(p.n)?p.n.split("/").map(s=>s.trim()):null;
     if(st&&st.length>=3){// 이정표 번호 판 + 두 팔
-      const kN=sign("st:"+st[0],"서울둘레길 "+st[0],{bg:"#6b4f36",fg:"#fff4e0",bar:"#f28c28",ts:30});
+      const kN=sign("st:"+st[0],"서울둘레길 "+st[0],{bg:"#6b4f36",fg:"#fff4e0",bar:"#f28c28",aspect:.48/.06,ts:30});
       parts.push(box("#6b4f36",x,y+1.55,z,0.5,0.22,0.04,toMt));addFace(c,kN,0.48,0.06,x,y+1.55,z,toMt,0.025);addFace(c,kN,0.48,0.06,x,y+1.55,z,toMt+Math.PI,0.025);
-      const arms=[[st[2],toMt],[st[1],toMt+Math.PI]];arms.forEach(([txt,ang],i)=>{const k=sign("arm:"+txt,txt,{bg:"#7a5a3a",fg:"#fff6df",ts:30});const yy=y+2.25-i*0.3,ax=x+Math.sin(ang)*0.55,az=z+Math.cos(ang)*0.55;
+      const arms=[[st[2],toMt],[st[1],toMt+Math.PI]];arms.forEach(([txt,ang],i)=>{const k=sign("arm:"+txt,txt,{bg:"#7a5a3a",fg:"#fff6df",aspect:1.05/.13,ts:30});const yy=y+2.25-i*0.3,ax=x+Math.sin(ang)*0.55,az=z+Math.cos(ang)*0.55;
         const side=ang-Math.PI/2;parts.push(box("#7a5a3a",ax,yy,az,0.04,0.22,1.1,ang),part(ARROW,"#7a5a3a",x+Math.sin(ang)*1.2,yy,z+Math.cos(ang)*1.2,0,ang,0));
         addFace(c,k,1.05,0.13,ax,yy,az,side,0.025);addFace(c,k,1.05,0.13,ax,yy,az,side+Math.PI,0.025);});}
-    else{const k=sign("dl:"+p.n,p.n.replace(/ \/ /g,", "),{bg:"#f28c28",fg:"#3b2412",ts:30});parts.push(box("#f28c28",x,y+1.6,z,0.7,0.2,0.05,toMt));addFace(c,k,0.68,0.085,x,y+1.6,z,toMt,0.03);addFace(c,k,0.68,0.085,x,y+1.6,z,toMt+Math.PI,0.03);}
+    else{const k=sign("dl:"+p.n,p.n.replace(/ \/ /g,", "),{bg:"#f28c28",fg:"#3b2412",aspect:.68/.085,ts:30});parts.push(box("#f28c28",x,y+1.6,z,0.7,0.2,0.05,toMt));addFace(c,k,0.68,0.085,x,y+1.6,z,toMt,0.03);addFace(c,k,0.68,0.085,x,y+1.6,z,toMt+Math.PI,0.03);}
     c.parts.push(...parts);ITEMS.push({id:"dulle",name:"서울둘레길 이정표",x,z,src:"OSM tourism=information "+p.n});}}
 
 /* ═════════ 4) 시내버스 정류장 표지 (OSM route_ref) ═════════ */
@@ -151,7 +152,7 @@ for(const [nm,bx,bz,routes] of BUS){if((G.STOPS||[]).some(s=>Math.hypot(s.c[0]-b
   let spot=null;for(const r of [0,1.5,3,4.5])for(let a=0;a<6.28&&!spot;a+=0.785){const x=bx+Math.cos(a)*r,z=bz+Math.sin(a)*r;if(clear(x,z,0.8,{lm:3,pad:0.3}))spot=[x,z];if(r===0)break;}
   if(!spot)continue;const [x,z]=spot,y=gH(x,z),c=chunk(x,z);use(x,z,1);
   let ry=0;if(R&&R.roadAt){const ra=R.roadAt(x,z);if(ra&&ra.nx!=null)ry=Math.atan2(ra.tx||0,ra.tz||1);}
-  const kN=sign("bus:"+nm,nm,{bg:"#1f7a4d",fg:"#ffffff",ts:nm.length>12?24:30,sub:routes,ss:22});
+  const kN=sign("bus:"+nm,nm,{bg:"#1f7a4d",fg:"#ffffff",aspect:.86/.33,ts:nm.length>12?24:30,sub:routes,ss:22});
   c.parts.push(cyl("#cfd5da",x,y+1.4,z,0.05,2.8,G_CYL6),box("#1f7a4d",x,y+2.55,z,0.9,0.36,0.05,ry),box("#2c3136",x,y+0.04,z,0.36,0.08,0.36));
   addFace(c,kN,0.86,0.11*3,x,y+2.55,z,ry,0.03);addFace(c,kN,0.86,0.33,x,y+2.55,z,ry+Math.PI,0.03);busN++;ITEMS.push({id:"bus",name:"버스 정류장 "+nm,x,z,src:"OSM highway=bus_stop route_ref"});}
 
@@ -166,7 +167,7 @@ let backGate=null;
   const items=[];
   // 양쪽 이름 돌(가로 화강석) — 길을 바라보게
   for(const sd of [1,-1]){for(let off=half+2.2;off<half+7;off+=1.2){const x=hit.x+nx*sd*off,z=hit.z+nz*sd*off;if(!clear(x,z,1.6,{pad:0.5,lm:5}))continue;const y=gH(x,z),c=chunk(x,z),ry=Math.atan2(-nx*sd,-nz*sd);
-      const k=sign("backgate","서울대학교 후문",{bg:"#56524c",fg:"#f4efe4",ts:40,sub:"낙성대 방면, 연구공원",ss:20});
+      const k=sign("backgate","서울대학교 후문",{bg:"#56524c",fg:"#f4efe4",aspect:2.6/.32,ts:40,sub:"낙성대 방면, 연구공원",ss:20});
       c.parts.push(box("#8f897f",x,y+0.15,z,3.4,0.3,1.0,ry),box("#a39d92",x,y+0.75,z,3.0,1.0,0.7,ry),box("#8f897f",x,y+1.28,z,3.1,0.06,0.78,ry));
       addFace(c,k,2.6,0.32,x,y+0.8,z,ry,0.36);addFace(c,k,2.6,0.32,x,y+0.8,z,ry+Math.PI,0.36);use(x,z,1.8);items.push([x,z]);break;}}
   // 경비 초소 + 올린 차단봉 (한쪽)

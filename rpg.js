@@ -159,7 +159,8 @@ function buildHike(){const P=(re,fb)=>{const p=G.poiBy(re);return p?p.c:fb;};
   const list=[["entry","관악산 입구 안내판",P(/^관악산입구 \/ 관악산역$/,[-328,-561])],["dulle","서울둘레길 호암산 코스 스탬프함",P(/둘레길 호암산 코스1 스탬프/,[-362,-614])],
     ["yaksu","약수정 쉼터",P(/^약수정$/,[-342,1446])],["jaun","자운암",P(/^자운암$/,[278,1452])],["pagoda","파고다쉼터",P(/^파고다쉼터$/,[-338,1617])],["camp","관악산 제4야영장",P(/제4야영장/,[-267,1723])]];
   // 지도 범위 안에서 가장 높은 곳(연주대 629m는 범위 밖이라 그 방향 능선)
-  const [X0,Z0,X1,Z1]=G.D.bounds;let best=null;for(let x=X0+40;x<X1-40;x+=15)for(let z=Z0+40;z<Z1-40;z+=15){const e=G.hAt(x,z);if(!best||e>best[2])best=[x,z,e];}
+  const height=window.MountainTerrain?.checkpointHeight||G.hAt;
+  const [X0,Z0,X1,Z1]=G.D.bounds;let best=null;for(let x=X0+40;x<X1-40;x+=15)for(let z=Z0+40;z<Z1-40;z+=15){const e=height(x,z);if(!best||e>best[2])best=[x,z,e];}
   list.push(["top","연주대 방향 능선 최고 지점",[best[0],best[1]]]);
   HIKE=list.map(([id,name,c])=>({id,name,c,alt:Math.round(G.hAt(c[0],c[1])+G.BASE),top:G.hAt(c[0],c[1])-6,label:name}));}
 const CU=()=>{const p=G.poiBy(/^CU 관악산점$/);return p?p.c:[-573,-743];};

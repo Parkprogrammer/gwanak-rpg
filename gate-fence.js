@@ -8,7 +8,7 @@
      관악산나들길로 이어지는 공식 길(OSM 689/690, z≈-224) 앞에서 끝난다. 두 공식 입구는 막지 않는다.
    - 난간: 짙은 녹회색 기둥 + 위아래 가로대 + 세로살(2m 칸 하나 = 인스턴스 하나, 기둥은 늘 수직, 비탈은 기울임 변환).
      진입로 연석 쪽에는 초록, 주황 볼라드를 번갈아(정문 광장 모듈이 놓은 z<-448 구간 다음부터).
-   - 나무 띠: 난간 바깥 1.6~9m에 세 줄 엇갈림(roads.js 가로수와 같은 줄기+느티나무꼴 수관, 수관 둘을 겹쳐 더 풍성하게).
+   - 나무 띠: 난간 바깥 1.6~9m에 세 줄 엇갈림. 근거리에서는 느티나무 컷아웃을 얕게 휜 세 면으로 교차한 인스턴스를 쓴다.
    - 충돌: 플레이어는 HK "frame"(본체 playerStep, movement.js 다음)에서 이번 프레임 이동 선분이 난간 선분을 건너면 난간 따라 미끄러뜨리거나 되돌림.
      내 탈것(vehicles.js)은 운전 중일 때만 __g.buildingAt(pad 0)에 난간 띠(0.45m)를 더해 막는다. 순간이동(40m 넘게)은 건드리지 않음.
    - 쥐구멍 둘: 난간 칸 하나가 빠진 1.1m 틈(안내판 없음). 틈 뒤 나무는 비워 둠. 사람, 스쿠터는 지나가고 차는 못 지나감.
@@ -149,7 +149,52 @@ for(const im of [imP,imB,imT]){im.instanceMatrix.setUsage(T.DynamicDrawUsage);im
 imP.name="gate-fence-rail";imB.name="gate-fence-bollard";imT.name="gate-fence-trees";imT.castShadow=!LOW;
 G.scene.add(root);API.root=root;
 // 멀면 숨김
-const CEN=atS(LEN/2);const vis=()=>{const c=G.camera;if(!c)return;root.visible=Math.hypot(c.position.x-CEN.x,c.position.z-CEN.z)<700+LEN/2;};vis();API._vis=setInterval(vis,500);
+const CEN=atS(LEN/2);
+let foliageRequested=false;
+function loadFoliage(){
+  foliageRequested=true;
+  new T.TextureLoader().load("tex/gate-zelkova.webp",map=>{
+    map.colorSpace=T.SRGBColorSpace;
+    // 약간 볼록한 잎 면을 교차시켜 비스듬한 시점에서도 수관의 깊이가 보이게 한다.
+    const pos=[],normals=[],uv=[],indices=[];
+    for(let k=0;k<3;k++){
+      const angle=k*Math.PI/3,dx=Math.cos(angle),dz=Math.sin(angle);
+      const first=pos.length/3;
+      for(const v of [0,0.48,1])for(const u of [0,0.5,1]){
+        const side=(u-0.5)*6.2;
+        const bow=(1-Math.abs(2*u-1))*Math.sin(v*Math.PI)*0.6;
+        pos.push(dx*side-dz*bow,v*7.0,dz*side+dx*bow);
+        normals.push(0,1,0);uv.push(u,v);
+      }
+      for(let j=0;j<2;j++)for(let i=0;i<2;i++){
+        const a=first+j*3+i;
+        // 양면에 같은 위쪽 법선을 써서 나무를 돌려 보아도 명암이 뒤집히지 않는다.
+        indices.push(a,a+1,a+3,a+1,a+4,a+3,a+3,a+1,a,a+3,a+4,a+1);
+      }
+    }
+    const g=new T.BufferGeometry();
+    g.setAttribute("position",new T.Float32BufferAttribute(pos,3));
+    g.setAttribute("normal",new T.Float32BufferAttribute(normals,3));
+    g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+    g.setIndex(indices);
+    const material=new T.MeshLambertMaterial({map,alphaTest:0.32});
+    imT.geometry=g;imT.material=material;
+    TR.forEach((tree,i)=>{
+      const h=tree[3];
+      imT.setColorAt(i,col.setRGB(0.76+0.21*h,0.80+0.15*h,0.76+0.17*(1-h)));
+    });
+    if(imT.instanceColor)imT.instanceColor.needsUpdate=true;
+    imT.computeBoundingSphere();
+    treeGeo.dispose();mTree.dispose();
+  });
+}
+function vis(){
+  const c=G.camera;if(!c)return;
+  const distance=Math.hypot(c.position.x-CEN.x,c.position.z-CEN.z);
+  root.visible=distance<700+LEN/2;
+  if(distance<125+LEN/2&&!foliageRequested)loadFoliage();
+}
+vis();API._vis=setInterval(vis,500);
 
 /* 5) 충돌 */
 // 5-1 플레이어: HK "frame" (playerStep, movement.js 다음)

@@ -1,6 +1,8 @@
 /* 73동 새 문화관(뉴하우스) (munhwa.js) — 신축 건물 스레드, 2026-11-29
    2025-07-03 옛 문화관을 해체하고 착공한 새 문화관을 사용자가 준 완공 조감도(참고만, 텍스처로 쓰지 않음)를 따라 절차 모델로 짓는다.
-   아직 공사 중이라 이름표와 건물 카드에 '2025 착공, 완공 조감도 기준'을 붙인다. Higgsfield, 사진 텍스처, 외부 모델 0.
+   2026년 기본 화면은 8월 총동창신문의 현장 사진과 학내 공사 안내에 맞춘 공사장이다.
+   ?munhwa=preview에서는 아래에 기록한 완공 조감도 모델을 그대로 볼 수 있다.
+   완공 미리보기에서는 이름표와 건물 카드에 '2025 착공, 완공 조감도 기준'을 붙인다. Higgsfield, 사진 텍스처, 외부 모델 0.
    - 근거: 문화예술원(culture.snu.ac.kr/spaces: 900석 빈야드형 콘서트홀, 300석 블랙박스, 가변형 갤러리, 73동), 아시아경제 2025-07-03(착공식, 2028 하반기 준공 예정),
      문화예술원 뉴스레터(newhouse.stibee.com/p/45), 2021 국제설계공모 지침(대지 12,300㎡, 연면적 11,500㎡, 지하 1층 지상 3층),
      서울대뉴스 2025-07-07(설계 장윤규 건축가, 빈야드 개념 '잔디광장은 무대가 되고, 문화관은 객석이 된다', 블랙박스는 무대 쪽 전면이 열려 바깥, 로비와 이어짐).
@@ -23,8 +25,17 @@
 const T=window.THREE;if(!T)return;
 const QS=new URLSearchParams(location.search);
 const API=window.Munhwa={ready:false,off:QS.get("munhwa")==="0",stats:{}};
-const LABEL="73동 문화관 (2025 착공, 완공 조감도 기준)";
-const NOTE="공사 중인 건물이에요. 옛 문화관(1984)을 2025년 7월 헐고 새 문화관(뉴하우스)을 짓고 있어요. 900석 콘서트홀과 300석 블랙박스 극장이 들어서고 2028년 준공 예정이에요. 지금 보이는 모습은 완공 조감도를 바탕으로 만든 추정이에요.";
+const PREVIEW=["preview","1"].includes(QS.get("munhwa"));
+API.mode=API.off?"off":PREVIEW?"preview":"construction";
+const english=window.I18N?.lang==="en";
+const LABEL=english
+  ? (PREVIEW?"73 Cultural Center · design preview":"73 Cultural Center · under construction")
+  : (PREVIEW?"73동 문화관 (완공 조감도 미리보기)":"73동 문화관 (공사 중)");
+const siteDescription=english?"The Cultural Center is under construction.":"문화관은 리모델링·증개축 공사 중입니다.";
+const photoDescription=english?"This scene follows an August 2026 site photograph.":"2026년 8월 현장 사진에 기록된 모습을 재현했습니다.";
+const designDescription=english?"Design preview of the future Cultural Center.":"새 문화관 완공 조감도를 바탕으로 만든 미리보기입니다.";
+const opening=english?"The university plans to open the new venue in the second half of 2028.":"새 문화관은 2028년 하반기 개관 예정입니다.";
+const NOTE=[PREVIEW?designDescription:siteDescription,API.mode==="construction"?photoDescription:"",opening].filter(Boolean).join(" ");
 const MOBILE=innerWidth<760||/Mobi|Android/i.test(navigator.userAgent||"");
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 
@@ -53,10 +64,10 @@ function pip(x,z,P){let o=false;for(let i=0,j=P.length-1;i<P.length;j=i++){if((P
 const inFP=(u,v)=>pip(u,v,FP);
 
 /* ───────── 아틀라스(1024px, 256px 칸 4x4) ───────── */
-const TI={WALL:0,WHITE:1,GLASS:2,SOLAR:3,RGRASS:4,LAWN:5,PAVE:6,SOIL:7,PORTAL:8,ROOF:9,STONE:10};
-const TS={0:[6,6],1:[4,4],2:[3,4],3:[4,2.2],4:[4,4],5:[16,16],6:[4,4],7:[2,2],8:[4,4],9:[6,6],10:[2,1]};// 칸 하나가 덮는 실제 크기(m)
+const TI={WALL:0,WHITE:1,GLASS:2,SOLAR:3,RGRASS:4,LAWN:5,PAVE:6,SOIL:7,PORTAL:8,ROOF:9,STONE:10,CONCRETE:11,SCRIM:12,HOARD:13,BANNER:14,SIGN:15};
+const TS={0:[6,6],1:[4,4],2:[3,4],3:[4,2.2],4:[4,4],5:[16,16],6:[4,4],7:[2,2],8:[4,4],9:[6,6],10:[2,1],11:[5,4],12:[4,4],13:[3,3],14:[1,1],15:[1,1]};// 칸 하나가 덮는 실제 크기(m)
 let sd=7303;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
-function atlas(){const N=1024,C=256;const mk=()=>{const c=document.createElement("canvas");c.width=c.height=N;return [c,c.getContext("2d")];};
+function atlas(){const N=1024,C=256;const mk=()=>{const c=document.createElement("canvas");c.translate=false;c.width=c.height=N;return [c,c.getContext("2d")];};
   const [c,g]=mk(),[ce,ge]=mk();ge.fillStyle="#000";ge.fillRect(0,0,N,N);
   const at=i=>[(i%4)*C,Math.floor(i/4)*C];
   const noise=(x,y,n,dark,light,sz)=>{for(let i=0;i<n;i++){g.fillStyle=rnd()<0.5?`rgba(${dark},${0.04+rnd()*0.07})`:`rgba(${light},${0.05+rnd()*0.1})`;g.fillRect(x+rnd()*C,y+rnd()*C,1+rnd()*(sz||1.6),1+rnd()*(sz||1.6));}};
@@ -90,6 +101,42 @@ function atlas(){const N=1024,C=256;const mk=()=>{const c=document.createElement
   {const [x,y]=at(TI.ROOF);g.fillStyle="#b4b5b1";g.fillRect(x,y,C,C);noise(x,y,2500,"60,60,60","230,230,225");g.fillStyle="rgba(80,80,80,0.2)";for(let i=0;i<4;i++)g.fillRect(x+i*64,y,1,C);}
   {const [x,y]=at(TI.STONE);g.fillStyle="#f3f1ec";g.fillRect(x,y,C,C);noise(x,y,1600,"90,90,85","255,255,255");// 계단 디딤판 앞코(1단 = 칸 높이)
     g.fillStyle="rgba(80,78,72,0.28)";g.fillRect(x,y,C,10);g.fillStyle="rgba(255,255,255,0.6)";g.fillRect(x,y+10,C,4);}
+  if(!PREVIEW){
+    const panel=(tile,base,paint)=>{
+      const [x,y]=at(tile);g.save();g.translate(x,y);g.fillStyle=base;g.fillRect(0,0,C,C);
+      g.beginPath();g.rect(0,0,C,C);g.clip();paint();g.restore();
+    };
+    panel(TI.CONCRETE,"#b7afa0",()=>{
+      noise(0,0,4400,"70,65,58","246,241,223",3);
+      for(let i=0;i<30;i++){g.fillStyle="rgba(79,74,60,.09)";g.fillRect(rnd()*C,0,1+rnd()*2,rnd()*105);}
+    });
+    panel(TI.SCRIM,"#61676a",()=>{
+      for(let i=0;i<C;i+=4){g.fillStyle="rgba(37,40,41,.18)";g.fillRect(i,0,1,C);g.fillRect(0,i,C,1);}
+      for(let i=0;i<8;i++){g.fillStyle="rgba(24,29,32,.14)";g.fillRect(i*34,4,2,C-7);}
+      g.fillStyle="#909395";g.fillRect(0,C-3,C,2);
+    });
+    panel(TI.HOARD,"#ebece7",()=>{
+      for(let x=0;x<C;x+=8){g.fillStyle="#d3d6d2";g.fillRect(x,0,1,C);}
+      g.fillStyle="#b8bfbd";g.fillRect(0,0,3,C);g.fillRect(0,0,C,3);
+    });
+    panel(TI.BANNER,"#343755",()=>{
+      g.strokeStyle="#f4f2e8";g.lineWidth=2;
+      for(let i=0;i<5;i++){g.beginPath();g.arc(56,91,11+i*6,0,Math.PI*2);g.stroke();}
+      for(let i=0;i<18;i++){const a=i*Math.PI/9;g.beginPath();g.moveTo(66+Math.cos(a)*6,155+Math.sin(a)*6);g.lineTo(66+Math.cos(a)*30,155+Math.sin(a)*30);g.stroke();}
+      g.fillStyle="#f4f2e8";g.textAlign="center";g.font="bold 24px sans-serif";SignLettering.line(g,"서울대학교",166,117,162,12.8/8.08);
+      g.font="bold 28px sans-serif";SignLettering.line(g,"개교 80주년",166,153,162,12.8/8.08);
+    });
+    // The lawn-side fence carries an illustrated white, purple and yellow panel.
+    // The small printed lines are indistinct in the August site photograph.
+    panel(TI.SIGN,"#f2f1ea",()=>{
+      g.fillStyle="#242847";g.beginPath();g.ellipse(52,164,46,72,0,0,2*Math.PI);g.fill();
+      g.fillStyle="#e1b644";g.beginPath();g.arc(75,69,48,0,2*Math.PI);g.fill();
+      g.fillStyle="#373451";g.fillRect(72,26,54,65);
+      g.fillStyle="#8693aa";g.fillRect(137,52,87,4);g.fillRect(137,61,66,3);
+      g.fillStyle="#4e5676";g.beginPath();g.arc(231,193,38,Math.PI,2*Math.PI);g.fill();
+      g.fillStyle="#e5bf65";g.fillRect(208,206,20,7);
+    });
+  }
   const tex=(cc)=>{const t=new T.CanvasTexture(cc);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;return t;};
   return [tex(c),tex(ce)];}
 const PAD=2/1024;
@@ -141,7 +188,7 @@ const stepN=v=>(v>=STEP.w0&&v<STEP.w1)?NWH:6;
 const stepY=(k,v,N)=>{const ys=lawnY(STEP.u0,v);return k<0?ys:lerp(ys,F0,(k+1)/N);};
 const bedAt=(u,v)=>BEDS.find(B=>inR(u,v,B));
 // 사람이 딛는 높이. 대지 밖이나 건물 안이면 null
-function S(u,v){if(!gh)return null;
+function S(u,v){if(!PREVIEW||!gh)return null;
   if(u<LAWN.u0||u>PLAZA.u1||v<PLAZA.v0||v>PLAZA.v1)return null;
   if(u<STEP.u0){if(v<LAWN.v0)return null;return lawnY(u,v);}
   if(u<STEP.u1){if(v<STEP.v0)return null;const N=stepN(v);const k=Math.min(N-1,Math.floor((u-STEP.u0)/(STEP.u1-STEP.u0)*N));return stepY(k,v,N);}
@@ -153,9 +200,150 @@ function S(u,v){if(!gh)return null;
 function surf(x,z){const [u,v]=local(x,z);return S(u,v);}
 API.surf=surf;
 
+// 2026년 8월 총동창신문 현장 사진. 자재 및 구조물 위치·치수는 사진 원근에 따른 추정이다.
+// https://www.snua.or.kr/magazine?md=v&seqidx=13344
+// https://ece.snu.ac.kr/community/campus-life?bbsidx=56537&md=v
+function buildConstructionSite(){
+  const shell=Acc(),gray=col("#b8bbba"),steel=col("#929798"),dark=col("#4b4e4e");
+  const orange=col("#d9953f"),gold=col("#f0ad4f"),safety=col("#e88236");
+  F0=ghL(78,32)+.05;API.F0=F0;
+  const block=(u0,u1,v0,v1,y0,y1,tile,color=WHITE)=>lbox(shell,u0,u1,v0,v1,y0,y1,tile,color,"bot+");
+  const steelBox=(u,v,uSize,vSize,y,h,color=steel)=>block(u-uSize/2,u+uSize/2,v-vSize/2,v+vSize/2,y,y+h,TI.WHITE,color);
+  function girder(a,b,width,color){
+    const from=new T.Vector3(...P3(...a)),to=new T.Vector3(...P3(...b)),axis=to.clone().sub(from).normalize();
+    const ref=Math.abs(axis.y)>.92?new T.Vector3(1,0,0):new T.Vector3(0,1,0);
+    const s=axis.clone().cross(ref).normalize().multiplyScalar(width*.5);
+    const t=axis.clone().cross(s).normalize().multiplyScalar(width*.5);
+    const corners=p=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>p.clone().addScaledVector(s,i).addScaledVector(t,j).toArray());
+    const aa=corners(from),bb=corners(to);
+    for(let j=0;j<4;j++){const k=(j+1)%4;quad(shell,aa[j],aa[k],bb[k],bb[j],[0,0],[1,0],[1,1],[0,1],TI.WHITE,color);}
+  }
+  const print=(u0,u1,v,y0,y1,tile)=>{
+    quad(shell,P3(u0,v,y0),P3(u1,v,y0),P3(u1,v,y1),P3(u0,v,y1),
+      [0.003,.003],[.997,.003],[.997,.997],[.003,.997],tile,WHITE,NL(0,0,-1));
+  };
+  // The lawn-side fence follows the terrain. The gap at the entrance and the surrounding paths remain open.
+  const yard={u0:53,u1:148,v0:-.55,v1:52.3},gate=[90,101];
+  for (const [u0,v0,u1,v1] of [[yard.u0,yard.v0,gate[0],yard.v0],[gate[1],yard.v0,yard.u1,yard.v0],
+    [yard.u1,yard.v0,yard.u1,yard.v1],[yard.u1,yard.v1,yard.u0,yard.v1],[yard.u0,yard.v1,yard.u0,yard.v0]]){
+    const length=Math.hypot(u1-u0,v1-v0),count=Math.ceil(length/3.2);
+    for(let i=0;i<count;i++){
+      const a=i/count,c=(i+1)/count,ua=lerp(u0,u1,a),va=lerp(v0,v1,a),uc=lerp(u0,u1,c),vc=lerp(v0,v1,c);
+      const y0=ghL(ua,va),y1=ghL(uc,vc);
+      const n=[(vc-va)/length,(ua-uc)/length];
+      wall(shell,[ua,va],[uc,vc],y0-.13,y1-.13,y0+3.0,y1+3.0,TI.HOARD,WHITE,n,y0);
+      steelBox(ua,va,.09,.09,y0,3.80,steel);
+      girder([ua,va,y0+3.77],[uc,vc,y1+3.77],.038,steel);
+      girder([ua,va,y0+3.46],[uc,vc,y1+3.46],.03,steel);
+    }
+  }
+  const noticeBase=ghL(72,yard.v0);
+  print(68.7,74.6,yard.v0-.05,noticeBase+.20,noticeBase+2.82,TI.SIGN);
+  // Broken ground is confined to the works; no collision or walking-height override is installed.
+  const grid=5, corners=[[0,0],[1,0],[1,1],[0,1]];
+  for(let u=yard.u0+.2;u<yard.u1-.2;u+=grid)for(let v=yard.v0+.2;v<yard.v1-.2;v+=grid){
+    const du=Math.min(grid,yard.u1-.2-u),dv=Math.min(grid,yard.v1-.2-v);
+    const q=corners.map(([a,c])=>{const x=u+a*du,z=v+c*dv;return P3(x,z,ghL(x,z)+.15);});
+    const earth=col("#b19678");
+    quad(shell,...q,[.10,.10],[.90,.10],[.90,.90],[.10,.90],TI.CONCRETE,earth,[0,1,0]);
+  }
+  // Partially stripped concrete box, open lower columns, scaffold decks and tied grey scrim.
+  const hall={u0:60,u1:89,v0:21,v1:48},deck=F0+5.1,edge=F0+13.5;
+  block(60,89,21,48,deck-.40,deck,TI.CONCRETE);
+  for(let u=61;u<89;u+=5.35)for(const v of [22,36,47])
+    steelBox(u,v,.70,.74,Math.min(ghL(u,v),F0)-.25,deck-Math.min(ghL(u,v),F0)+.25,gray);
+  // In both winter and summer photographs the auditorium has chamfered
+  // returns and a smaller faceted crown visible above the grey scaffold wrap.
+  function clippedHall(u0,u1,v0,v1,clip,low,top,material,shade){
+    const ring=[[u0+clip,v0],[u1-clip,v0],[u1,v0+clip],[u1,v1-clip],
+      [u1-clip,v1],[u0+clip,v1],[u0,v1-clip],[u0,v0+clip]];
+    const center=P3((u0+u1)/2,(v0+v1)/2,top);
+    for(let i=0;i<ring.length;i++){
+      const a=ring[i],b=ring[(i+1)%ring.length],du=b[0]-a[0],dv=b[1]-a[1],len=Math.hypot(du,dv);
+      wall(shell,a,b,low,low,top,top,material,shade,NL(dv/len,0,-du/len),low);
+      tri(shell,center,P3(...a,top),P3(...b,top),[0,0],a,b,TI.CONCRETE,gray,gray,gray,[0,1,0]);
+    }
+  }
+  clippedHall(hall.u0,hall.u1,hall.v0,hall.v1,4.8,deck,edge,TI.SCRIM,WHITE);
+  clippedHall(61.8,85.7,24.2,46.1,4.1,edge-.08,edge+3.5,TI.CONCRETE,col("#dacbb4"));
+  for(let i=0;i<7;i++)steelBox(63+i*3.25,24.5,.047,.047,edge+3.4,.37+i%3*.10,dark);
+  print(67.2,80,20.95,deck+.12,edge-.20,TI.BANNER);
+  for(let u=58.5;u<=90;u+=3.5)steelBox(u,20.2,.10,.10,ghL(u,20.2)-.12,deck+1.04-ghL(u,20.2),steel);
+  for(let y=F0+1.1;y<=deck+.8;y+=1.3)
+    girder([58.5,20.2,y],[90,20.2,y],.095,steel);
+  for(let u=59;u<89;u+=7)girder([u,20.2,F0+1.1],[u+6.8,20.2,deck+.7],.075,steel);
+  // Blue debris netting and equipment glimpsed through the open scaffold under the banner.
+  block(63.7,82,20.45,20.58,F0+1.28,F0+3.30,TI.SCRIM,col("#506487"));
+  steelBox(80.4,23.5,2.8,1.34,F0+3.51,.68,col("#b3c547"));
+  steelBox(82.8,24.1,1.75,1.62,F0+3.52,.49,safety);
+  // The 2026 site record places raking shores on the south side of the hall.
+  // Shoe and wale heights follow the local grade and first suspended deck.
+  for(const u of [65.5,70.8,76.1,81.4]){
+    const v=hall.v0,base=ghL(u,v-3.0)+.19;
+    steelBox(u,v-3,.64,.86,base,.18,dark);
+    girder([u,v-3,base+.18],[u,v-.18,deck-.14],.23,steel);
+    steelBox(u,v-.20,.51,.36,deck-.43,.52,dark);
+  }
+  // Lower open work deck towards the SE end, with small orange safety rails.
+  for(let u=96;u<139;u+=7)for(const v of [23,38])
+    steelBox(u,v,.44,.44,ghL(u,v)-.15,F0+4.1-ghL(u,v)+.15,gray);
+  block(94,139,21,40,F0+3.9,F0+4.25,TI.CONCRETE);
+  for(let u=94;u<139;u+=3.6)steelBox(u,21,.075,.075,F0+4.25,1.04,safety);
+  girder([94,21,F0+5.23],[139,21,F0+5.23],.065,safety);
+  for(const u of [98,105,112,121,128,135]){
+    const v=23;
+    steelBox(u,v,.10,.10,F0+4.25,1.42,steel);
+    girder([u,v,F0+5.58],[u+3.6,v,F0+5.58],.075,steel);
+    girder([u,v,F0+4.32],[u+3.6,v,F0+5.58],.058,steel);
+  }
+  for(const [u,v,w,dep,tint] of [[104,14,4.3,2.2,"#d47e46"],[109,14,3,2.2,"#9aa7aa"],[122,18,4,2,"#a6a6a2"]]){
+    const bottom=ghL(u,v)+.17;
+    steelBox(u,v,w,dep,bottom,.68,col(tint));
+    steelBox(u,v,w+.1,dep+.08,bottom+.68,.12,steel);
+  }
+  // One ochre tower crane. Four square-chord mast faces and a triangular lattice jib.
+  const cu=96,cv=19.6,base=ghL(cu,cv)-.12,mast=base+26.4,r=.92,mastStep=2.2;
+  steelBox(cu,cv,3.3,3.3,base,.6,gray);
+  const square=[[-r,-r],[r,-r],[r,r],[-r,r]];
+  for(const [u,v] of square)steelBox(cu+u,cv+v,.18,.18,base+.4,mast-base,orange);
+  for(let i=0;i<12;i++)for(let j=0;j<4;j++){
+    const a=square[j],b=square[(j+1)%4],lo=base+.43+i*mastStep;
+    girder([cu+a[0],cv+a[1],lo],[cu+b[0],cv+b[1],lo],.10,gold);
+    girder([cu+a[0],cv+a[1],lo+(i%2)*mastStep],[cu+b[0],cv+b[1],lo+((i+1)%2)*mastStep],.13,orange);
+  }
+  steelBox(cu,cv,3,3,mast-.5,.62,orange);
+  steelBox(cu+1.35,cv-1.0,1.8,1.45,mast+.15,1.65,gray);
+  steelBox(cu+1.35,cv-1.74,1.42,.11,mast+.57,.83,col("#637b83"));
+  const jib=mast+2.2,start=cu-43,end=cu+14;
+  for(const z of [-.79,.79])girder([start,cv+z,jib],[end,cv+z,jib],.19,orange);
+  girder([start,cv,jib+1.4],[end,cv,jib+1.4],.15,gold);
+  for(let u=start;u<end-.1;u+=3){
+    for(const z of [-.79,.79]){
+      girder([u,cv+z,jib],[u+1.5,cv,jib+1.4],.102,orange);
+      girder([u+1.5,cv,jib+1.4],[u+3,cv+z,jib],.102,orange);
+    }
+  }
+  for(let i=0;i<5;i++)steelBox(end-i*.51,cv,.45,1.50,jib-2.55,2.48,gray);
+  const trolley=cu-12.6;
+  steelBox(trolley,cv,1.15,1.32,jib-.4,.45,dark);
+  for(const z of [-.12,.12])girder([trolley,cv+z,jib-.4],[trolley,cv+z,jib-4.6],.042,dark);
+  steelBox(trolley,cv,.40,.28,jib-4.9,.40,orange);
+  const [texture,unusedEmission]=atlas();unusedEmission.dispose();
+  const mat=new T.MeshLambertMaterial({map:texture,vertexColors:true,side:T.DoubleSide});
+  patchAtlas(mat,G.renderer.capabilities.isWebGL2);
+  const m=b.mesh;if(m.geometry)m.geometry.dispose();m.geometry=toGeo(shell);m.material=mat;
+  m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);m.castShadow=true;m.receiveShadow=true;m.userData.munhwa=1;
+  b.constructionStatus=english?"Cultural Center renovation in progress":"문화관 리모델링 공사 중";
+  b.fl=0;b.h=edge+3.5-F0;b.top=edge+3.5;b.H=b.top-b.ground;
+  b.floorSource=english?"SNU construction notice · height estimated from site photo":"서울대 공사 안내 · 현장 사진으로 높이 추정";
+  relabel();API.meshes={shell:m};API.stats={mode:"construction",F0,draws:1,tris:{shell:shell.p.length/9}};
+  API.ready=true;
+}
+
 function build(){
   b=G.B.find(o=>o.dong==="73");if(!b){console.warn("[MUNHWA] 73동 없음");return;}
   gh=(window.Roads&&Roads.groundHeight)?Roads.groundHeight:G.hAt;
+  if(!PREVIEW){buildConstructionSite();return;}
   let mx=-1e9;for(let u=56;u<=96;u+=4)for(let v=-6;v<=52;v+=4)mx=Math.max(mx,ghL(u,v));F0=mx+0.25;API.F0=F0;
   LW=ghL(16,28)+0.1;
   let ysMin=1e9;for(let v=STEP.w0;v<=STEP.w1;v+=1)ysMin=Math.min(ysMin,lawnY(STEP.u0,v));NWH=Math.max(8,Math.round((F0-ysMin)/0.16));

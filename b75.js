@@ -32,7 +32,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 let sd=75;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
 
 /* ───────── 절차 텍스처 ───────── */
-function cv(w,h){const c=document.createElement("canvas");c.width=w;c.height=h||w;return [c,c.getContext("2d")];}
+function cv(w,h){const c=document.createElement("canvas");c.translate=false;c.width=w;c.height=h||w;return [c,c.getContext("2d")];}
 function tx(c,srgb){const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;if(srgb!==false)t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
 // 석재 패널: 4x4 판(판마다 밝기 조금씩 다름, 테두리 살짝 어둡게: 멀리서 줄눈이 부드럽게 보이게). 색은 정점색으로 건물마다
 function stoneTex(){const [c,g]=cv(256,256);sd=7501;
@@ -66,7 +66,7 @@ function paveTex(){const [c,g]=cv(256,256);sd=7777;g.fillStyle="#8f8c86";g.fillR
   return tx(c);}
 // 글자와 난간 무늬: 위 왼쪽 '75-1'(짙은 금속), 위 오른쪽 '75'(검정), 아래 절반 철제 난간 장식 판(타원 고리 + 세로 살, 투명 배경)
 function signTex(){const [c,g]=cv(512,256);g.clearRect(0,0,512,256);g.textAlign="center";g.textBaseline="middle";
-  const fit=(s,font,cx,cy,maxW,col)=>{g.font=font;g.fillStyle=col;const w=g.measureText(s).width;g.save();g.translate(cx,cy);if(w>maxW)g.scale(maxW/w,1);g.fillText(s,0,0);g.restore();};
+  const fit=(s,font,cx,cy,maxW,col)=>{g.font=font;g.fillStyle=col;SignLettering.line(g,s,cx,cy,maxW);};
   fit("75-1","600 104px 'Helvetica Neue',Arial,sans-serif",128,66,236,"#4d5156");
   fit("75","bold 112px 'Helvetica Neue',Arial,sans-serif",384,66,200,"#1d1e20");
   g.strokeStyle="#3c4044";g.lineWidth=5;const y0=136,y1=252;
@@ -125,6 +125,19 @@ function facade(E,o){const L=E.L,wins=(o.wins||[]).filter(w=>w.s1>w.s0+0.05&&w.y
       if(rv[1])quad(o.acc,E.pos(s0,w.y1,0),E.pos(s1,w.y1,0),E.pos(s1,w.y1,-r),E.pos(s0,w.y1,-r),ru(s0,0),ru(s1,0),ru(s1,r),ru(s0,r),RK,DN);
       if(rv[2]&&s0>0.01)quad(o.acc,E.pos(s0,w.y0,0),E.pos(s0,w.y1,0),E.pos(s0,w.y1,-r),E.pos(s0,w.y0,-r),ru(0,w.y0),ru(0,w.y1),ru(r,w.y1),ru(r,w.y0),RK,E.Tn);
       if(rv[3]&&s1<L-0.01)quad(o.acc,E.pos(s1,w.y0,0),E.pos(s1,w.y1,0),E.pos(s1,w.y1,-r),E.pos(s1,w.y0,-r),ru(0,w.y0),ru(0,w.y1),ru(r,w.y1),ru(r,w.y0),RK,[-E.Tn[0],0,-E.Tn[2]]);}
+    if(w.screen){
+      const dark=[.16,.22,.22],base=o.screenBase,sx=o.screenStart;
+      // The green entrance spans multiple wall sections. Keep shared mullions
+      // and transoms on the same grid on both sides of the recessed door.
+      for(let j=Math.ceil((s0-sx+.025)/1.5);sx+j*1.5<s1-.025;j++){
+        const p=E.pos(sx+j*1.5,w.y0,-r+.048);
+        ibox(p[0],p[1],p[2],[E.t[0]*.074,0,E.t[1]*.074],[0,w.y1-w.y0,0],[E.n[0]*.095,0,E.n[1]*.095],dark);
+      }
+      for(let j=Math.ceil((w.y0-base+.025)/1.95);base+j*1.95<w.y1-.025;j++){
+        const p=E.pos((s0+s1)/2,base+j*1.95-.031,-r+.033);
+        ibox(p[0],p[1],p[2],[E.t[0]*(s1-s0),0,E.t[1]*(s1-s0)],[0,.062,0],[E.n[0]*.066,0,E.n[1]*.066],dark);
+      }
+    }
     if(w.frame){const fw=0.11,fd=0.07,FC=w.frameCol||[0.95,0.95,0.93],tt=E.t,nn=E.n,ax=(l)=>[tt[0]*l,0,tt[1]*l],az=[nn[0]*fd,0,nn[1]*fd];
       const pb=(s,y)=>{const p=E.pos(s,y,fd/2-0.005);return p;};
       let p=pb((s0+s1)/2,w.y0-fw);ibox(p[0],p[1],p[2],ax(s1-s0+2*fw),[0,fw,0],az,FC);
@@ -164,7 +177,7 @@ function build(){
   const OWN=[b1,b5];
   // 색
   const BEIGE=[0.88,0.85,0.79],BEIGE_J=[0.6,0.58,0.54],CREAM=[0.96,0.92,0.83],CREAM_J=[0.74,0.7,0.62],FIN=[0.95,0.91,0.82],ROOF=[0.6,0.6,0.59],
-    WHITE=[0.96,0.96,0.94],STEEL=[0.27,0.29,0.31],SOFF=[0.84,0.81,0.75],BR=[1,1,1],G751=[0.5,0.86,0.72],G75=[0.86,0.94,1],DOOR=[0.32,0.38,0.38],KIT=[0.72,0.73,0.74];
+    WHITE=[0.96,0.96,0.94],STEEL=[0.27,0.29,0.31],SOFF=[0.84,0.81,0.75],BR=[1,1,1],G751=[0.24,0.84,0.65],G75=[0.86,0.94,1],DOOR=[0.32,0.38,0.38],KIT=[0.72,0.73,0.74];
   const S1=Acc(),GL1=Acc(),S5=Acc(),GL5=Acc(),BK5=Acc(),PV=Acc(),SG=Acc();
   const surf=[];// 걷는 면 [판별(x,z)→높이|null]
 
@@ -199,9 +212,9 @@ function build(){
       if(east&&isB){// 입구면: 녹색 커튼월(문 부분은 짙게), 커튼월 위 석재 띠, 북쪽 끝 석재
         const sz=z=>(z-a[1])/E.t[1];const cz0=EA[1]+(sEnt-7.5)*F1.t[1],cz1=zc-1.5,dz0=EA[1]+(sEnt-3.6)*F1.t[1],dz1=EA[1]+(sEnt+3.6)*F1.t[1];
         const s0=clamp(sz(cz0),0,E.L),s1=clamp(sz(cz1),0,E.L),d0=clamp(sz(dz0),0,E.L),d1=clamp(sz(dz1),0,E.L);const yG=Y1+15.6;
-        const cw=(x0,x1,y0,y1,tint)=>{if(x1>x0+0.05)wins.push({s0:x0,s1:x1,y0,y1,tint,rec:0.14,rv:[1,1,x0>s0-0.01&&x0<s0+0.01,x1>s1-0.01&&x1<s1+0.01]});};
+        const cw=(x0,x1,y0,y1,tint)=>{if(x1>x0+0.05)wins.push({s0:x0,s1:x1,y0,y1,tint,screen:true,rec:0.14,rv:[1,1,x0>s0-0.01&&x0<s0+0.01,x1>s1-0.01&&x1<s1+0.01]});};
         cw(s0,Math.min(d0,s1),Y1,yG,G751);cw(Math.max(d1,s0),s1,Y1,yG,G751);
-        if(d1>d0+0.05){wins.push({s0:Math.max(d0,s0),s1:Math.min(d1,s1),y0:Y1,y1:Y1+3.0,tint:DOOR,rec:0.14,rv:[1,0,0,0]});wins.push({s0:Math.max(d0,s0),s1:Math.min(d1,s1),y0:Y1+3.0,y1:yG,tint:G751,rec:0.14,rv:[0,1,0,0]});}
+        if(d1>d0+0.05){wins.push({s0:Math.max(d0,s0),s1:Math.min(d1,s1),y0:Y1,y1:Y1+3.0,tint:DOOR,screen:true,rec:0.14,rv:[1,0,0,0]});wins.push({s0:Math.max(d0,s0),s1:Math.min(d1,s1),y0:Y1+3.0,y1:yG,tint:G751,screen:true,rec:0.14,rv:[0,1,0,0]});}
         // 5층 석재 띠의 작은 창(사진 오른쪽 위)
         const zw=EA[1]+(sEnt-11.5)*F1.t[1],sw=sz(zw);if(sw>0.5&&sw<E.L-2)wins.push({s0:sw,s1:sw+1.4,y0:Y1+16.6,y1:Y1+17.9,tint:[0.4,0.45,0.46],rec:0.2,uv:"fit"});
         // 남쪽 낮은 덩어리 쪽으로 커튼월이 닿지 않는 곳(북쪽 끝)에는 펀칭 창 몇 개
@@ -211,7 +224,7 @@ function build(){
         for(let f=0;f<floors;f++){const y=Y1+f*FH1+1.0;
           if(isB&&f===4){if(E.L>3)wins.push({s0:0.9,s1:E.L-0.9,y0:Y1+f*FH1+0.7,y1:Y1+f*FH1+3.1,tint:G751,rec:0.16});continue;}
           for(let k=0;k<n;k++){const s=st+k*bay+(bay-ww)/2;const q=E.pos(s+ww/2,0,0);if(gh(q[0],q[2])>y-0.3)continue;wins.push({s0:s,s1:s+ww,y0:y,y1:y+1.6,uv:"fit",tint:G751});}}}
-      facade(E,{acc:S1,col:BEIGE,ybot:yb,ytop:()=>top,wins,joints:J1,uvS:uv1(off),glass:GL1,glassUV:gUV1(off),sOff:off,revealCol:SOFF});
+      facade(E,{acc:S1,col:BEIGE,ybot:yb,ytop:()=>top,wins,joints:J1,uvS:uv1(off),glass:GL1,glassUV:gUV1(off),screenBase:Y1,screenStart:-off,sOff:off,revealCol:SOFF});
       // 위 두겁(장식 인스턴스) + 안쪽 파라펫 면 + 지붕
       if(!cut||isB){const q=E.pos(E.L/2,top-0.02,-0.15);ibox(q[0],q[1],q[2],[E.t[0]*(E.L+0.3),0,E.t[1]*(E.L+0.3)],[0,0.16,0],[E.n[0]*0.5,0,E.n[1]*0.5],[0.8,0.78,0.73]);}
       if(!cut){const n=[-E.N[0],0,-E.N[2]];quad(S1,E.pos(0,top-0.8,-0.05),E.pos(E.L,top-0.8,-0.05),E.pos(E.L,top,-0.05),E.pos(0,top,-0.05),[0,0],[E.L/4.8,0],[E.L/4.8,0.25],[0,0.25],SOFF,n);}
@@ -237,7 +250,7 @@ function build(){
     for(let s=c0+1.2;s<c1-0.1;s+=1.2){const q=P(s,ya,d1+0.006);ibox(q[0],q[1],q[2],[nT[0]*0.035,0,nT[2]*0.035],[0,yb-ya,0],[nN[0]*0.03,0,nN[2]*0.03],BEIGE_J);}
     {const q=P((c0+c1)/2,ya+0.58,d1+0.006);ibox(q[0],q[1],q[2],[nT[0]*(c1-c0),0,nT[2]*(c1-c0)],[0,0.035,0],[nN[0]*0.03,0,nN[2]*0.03],BEIGE_J);}}
   // '75-1' 글자: 5층 석재 띠 왼쪽(남쪽) 위
-  {const zt=zc-2.2,s=(zt-EA[1])/F1.t[1],w=3.0,h=w*0.47,y0=Y1+16.5;const d=0.03;
+  {const zt=zc-2.2,s=(zt-EA[1])/F1.t[1],w=3.0,h=w/2,y0=Y1+16.5;const d=0.03;
     const pA=F1.pos(s,y0,d),pB=F1.pos(s-w,y0,d),pC=F1.pos(s-w,y0+h,d),pD=F1.pos(s,y0+h,d);
     // 바깥(동쪽)에서 볼 때 왼쪽이 남쪽(+s). 글자 왼쪽 = s 큰 쪽
     quad(SG,pA,pB,pC,pD,[0,0.5],[0.5,0.5],[0.5,1],[0,1],[1,1,1],F1.N);}
@@ -313,6 +326,7 @@ function build(){
   }
 
   /* ================= 75동 융합관 ================= */
+  const trimEnd751=INST.length;
   const p5=clean(b5.p);
   // 틀: 동쪽 긴 변 방향 = v(남쪽), u = 서쪽
   let iE=0,iEL=-1;for(let i=0;i<p5.length;i++){const a=p5[i],c=p5[(i+1)%p5.length],L=Math.hypot(c[0]-a[0],c[1]-a[1]),n=outN(p5,a,c);if(n[0]>0.9&&L>iEL){iEL=L;iE=i;}}
@@ -359,7 +373,7 @@ function build(){
   {const E=ef([L5,vW],[L5,vSplit],NU);const W=[];for(let i=0;i<4;i++){const s=E.L*(0.14+i*0.17);W.push({s0:s-0.55,s1:s+0.55,y0:Y0+0.9,y1:Y0+FB+3.2,uv:"fit",tint:G75,rec:0.25});}
     facade(E,{acc:S5,col:CREAM,ybot:yb5(E),ytop:()=>BPAR,wins:W,joints:J5,uvS:sUV5(0),glass:GL5,revealCol:SOFF});
     // '75': 바깥(서쪽, 길)에서 볼 때 오른쪽 위 = 남쪽 끝(+s) 쪽 위
-    const w=2.2,h=w*0.47,s1=E.L-0.9,y0=BPAR-0.35-h;quad(SG,E.pos(s1-w,y0,0.03),E.pos(s1,y0,0.03),E.pos(s1,y0+h,0.03),E.pos(s1-w,y0+h,0.03),[0.55,0.5],[0.95,0.5],[0.95,1],[0.55,1],[1,1,1],E.N);}
+    const w=2.2,h=w*128/(512*.4),s1=E.L-0.9,y0=BPAR-0.35-h;quad(SG,E.pos(s1-w,y0,0.03),E.pos(s1,y0,0.03),E.pos(s1,y0+h,0.03),E.pos(s1-w,y0+h,0.03),[0.55,0.5],[0.95,0.5],[0.95,1],[0.55,1],[1,1,1],E.N);}
   {const E=ef([L5,vSplit],[L5,D5],NU);facade(E,{acc:BK5,col:BR,ybot:yb5(E),ytop:()=>BPAR,wins:[{s0:2,s1:E.L-1.6,y0:Y0+FB+0.9,y1:Y0+FB+2.9,tint:G75,frame:true,mull:1.25}],uvS:bUV(0),glass:GL5,glassUV:gUV5(0,Y0+FB+0.9)});}
   // 남쪽 면(개울 쪽): 1, 2층 긴 띠창
   {const E=ef([L5,D5],[0,D5],NV);const W=[];for(let f=0;f<2;f++){const y=Y0+f*FB+1.0;if(gL(E.L*0.5,D5+0.5)<y-0.4)W.push({s0:2.2,s1:E.L*0.47,y0:y,y1:y+2.0,tint:G75,frame:true,mull:1.25},{s0:E.L*0.53,s1:E.L-2.2,y0:y,y1:y+2.0,tint:G75,frame:true,mull:1.25});}
@@ -441,7 +455,7 @@ function build(){
       // 안쪽 파라펫 면
       quad(S5,E.pos(0,UTOP-0.6,-0.05),E.pos(E.L,UTOP-0.6,-0.05),E.pos(E.L,UBAND,-0.05),E.pos(0,UBAND,-0.05),[0,0],[E.L/6,0],[E.L/6,0.4],[0,0.4],SOFF,neg(E.N));
       if(F.name==="front"){// '75': 꼭대기 띠 왼쪽(동쪽)
-        const w=1.9,h=w*0.47,sa=1.0,yy=UTOP+(UBAND-UTOP-h)/2+0.02;quad(SG,E.pos(sa,yy,0.93),E.pos(sa+w,yy,0.93),E.pos(sa+w,yy+h,0.93),E.pos(sa,yy+h,0.93),[0.55,0.5],[0.95,0.5],[0.95,1],[0.55,1],[1,1,1],E.N);}
+        const w=1.9,h=w*128/(512*.4),sa=1.0,yy=UTOP+(UBAND-UTOP-h)/2+0.02;quad(SG,E.pos(sa,yy,0.93),E.pos(sa+w,yy,0.93),E.pos(sa+w,yy+h,0.93),E.pos(sa,yy+h,0.93),[0.55,0.5],[0.95,0.5],[0.95,1],[0.55,1],[1,1,1],E.N);}
       off+=E.L;}
     const RW=[[fu0,fv0],[fu1,fv0],[fu1,fv1],[fu0,fv1]].map(q=>W2(q[0],q[1]));roofPoly(S5,RW,UTOP-0.6,ROOF,4);
     // 옥상 설비
@@ -530,11 +544,20 @@ function build(){
   API.stats={Y0:+Y0.toFixed(2),Y1:+Y1.toFixed(2),DW:+DW.toFixed(1),steps75:n5,steps751:stepsN1,inst:INST.length,low:LOW,far:FARV,
     tris:{b751:g1.attributes.position.count/3,b75:g5g.attributes.position.count/3,pave:PV.p.length/9,sign:SG.p.length/9,trim:INST.length*12},draws:8};
   /* 매 0.3초: 먼 곳 숨김(보이는 거리 밖만), 밤 불빛, 반사 */
-  const night=()=>{const N=window.NightLights;if(N){try{let v=null;if(typeof N.level==="function")v=N.level();else if(typeof N.level==="number")v=N.level;else if(typeof N.windows==="number")v=N.windows;else if(typeof N.intensity==="number")v=N.intensity;else if(typeof N.get==="function")v=N.get();
-        if(typeof v==="number"&&isFinite(v))return clamp(v,0,1);}catch(e){}}
-    const e=G.MATS&&G.MATS.brick?G.MATS.brick[1].emissiveIntensity:0;return clamp(e/0.8,0,1);};
+  const night=()=>{
+    const dusk=clamp((G.MATS?.brick?.[1]?.emissiveIntensity||0)/.8,0,1);
+    return dusk*(window.NightLights?.level?.('general',.6)??1);
+  };
+  const trimOwners=[{body:m1,first:0,last:trimEnd751,on:true},{body:m5,first:trimEnd751,last:INST.length,on:true}];
+  const empty=new T.Matrix4().makeScale(0,0,0);
   let lastK=-1;
   const tick=()=>{try{const c=G.camera.position,d=Math.hypot(c.x-C[0],c.z-C[1]);const near=d<FARV;
+    for(const owner of trimOwners){
+      if(owner.body.visible===owner.on)continue;
+      owner.on=owner.body.visible;
+      for(let i=owner.first;i<owner.last;i++)trim.setMatrixAt(i,owner.on?INST[i][0]:empty);
+      trim.instanceMatrix.needsUpdate=true;
+    }
     trim.visible=near&&(m1.visible||m5.visible);pave.visible=near;sign.visible=near&&(m1.visible||m5.visible);
     const k=night();if(Math.abs(k-lastK)>0.005){lastK=k;GLM.emissiveIntensity=k*0.85;GLM.envMapIntensity=0.35+0.75*(1-k);}
     const re=window.Render&&Render.envMap;if(re&&GLM.envMap!==re){GLM.envMap=re;GLM.metalness=0.35;GLM.needsUpdate=true;}

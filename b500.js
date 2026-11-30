@@ -1,17 +1,16 @@
-/* 자연과학대학 500동 단지 (b500.js) — 절차 모델, 2026-11-29 (1차, 브라우저 확인 전 중간 결과)
+/* 자연과학대학 500동 단지 (b500.js) — 절차 모델, 2026-11-29
    campus.json 의 500 '대학원연구동(2단계)'과 꼭짓점을 나누는 이름 없는 자연과학대학 외곽선들(502 날개, 남쪽 날개, 동쪽 긴 동, 북쪽 동)을
    한 단지로 묶어 다시 짓는다. 묶음은 '동 번호가 없거나 500~509'인 외곽선 중 꼭짓점이 0.6m 안에서 겹치는 것을 따라가며 찾는다.
    - 근거: 사용자 사진 3장(위에서 본 전경, 'SCIENCE 자연과학대학' 입구, 측면과 캐노피). 참고만 하고 텍스처로 쓰지 않음(모두 캔버스 절차 생성, Higgsfield 0).
-     준공 연도, 층수, 설계자는 공개 자료에서 확인하지 못함(project/memory/gwanak-b500.md).
-   - 배치 해석(추정): 사진 1은 북쪽 위에서 남쪽(관악산)을 본 것. 오른쪽 길 = 서쪽 관악산나들길 쪽 길, 앞 동 = 가장 북쪽 동서 날개(502),
-     왼쪽 앞 풋살장 = 502 북쪽 앞, 가운데 광장과 원형 화단 = 502 북서쪽, 덮인 회랑 = 날개들의 서쪽 끝을 따라 남쪽으로.
+     서울대 2009년 공식 보도와 전경 사진: 2007년 준공, 4개 건물 연결, 지상 6층·지하 2층.
+     https://www.snu.ac.kr/snunow/snu_story?bbsidx=75745&md=v
+   - 배치: 대지·도로 윤곽과 항공사진의 동측 회랑을 대조했다. 촬영 방위와 노대·창의 정확한 치수는 미상이다.
    - 형태: 붉은 벽돌 + 가로 띠창(흰 창틀, 흰 창대) 외벽, 흰 파라펫과 내민 처마, 옥상 흰 펜트하우스와 실외기, 날개 서쪽 끝과
      동쪽 이음부의 사선 지붕 유리 계단실, 북쪽 날개 모서리의 둥근 기둥 콘크리트 입구 캐노피, 회색 금속 경사 지붕 회랑(둥근 기둥),
      'SCIENCE 자연과학대학' 사인 벽, 붉은 벽돌 포장 광장, 원형 화단과 소나무, 은행나무, 인조잔디 풋살장(흰 선, 골대, 철망 펜스, 옹벽).
-   - 높이: 날개와 북쪽 동은 가장 낮은 지면 + 6개 층(3.9m) + 1.2m, 동쪽 긴 동은 약 38m 토막으로 잘라 토막마다
-     max(낮은 지면 + 5개 층, 높은 지면 + 2개 층). 경사 낮은 쪽(서쪽)에서 층이 더 드러난다. b.fl 은 그대로, b.top, b.H, 이름표만 맞춤.
-   - 그리기 호출 6: 본체(500동 b.mesh 재사용: 벽돌 그룹 + 흰 마감 그룹) 2, 유리 계단실 1, 둥근 기둥과 나무줄기 InstancedMesh 1,
-     바닥(광장, 풋살장, 회랑 지붕, 화단, 나무 머리) 1, 사인 글자와 펜스 철망 1. 묶음의 다른 동 b.mesh 는 보이지 않는 재질(클릭, 카드용).
+   - 높이: 날개와 북쪽 동은 가장 낮은 지면 + 6개 층(3.9m) + 1.2m, 동쪽은 저층 회랑을 지면 단차에 맞추고 동 번호 500은 공식 층수로 표시한다.
+   - 그리기 호출 최대 7: 본체(벽돌과 흰 마감) 2, 유리 계단실 1, 기둥과 나무줄기 1, 광장과 회랑 1, 사인과 철망 1, 가로수 수관 1.
+     묶음의 다른 동 b.mesh 는 보이지 않는 재질(클릭, 카드용).
      700m(휴대폰 450m) 안에서는 하나도 숨기지 않고, 그 밖에서만 바닥, 기둥, 사인을 숨긴다.
    - 충돌, 길찾기 외곽 b.p 는 그대로. 광장, 풋살장, 회랑 바닥은 Roads.blocked 로 '포장된 곳', 풋살장은 Roads.lift 로 위를 걷는다.
    - ?b500=0 이면 끔(buildings.js 일반 생성으로 돌아감).
@@ -34,7 +33,7 @@ function cluster(B){const root=B.find(o=>o.dong==="500");const S=new Set();if(!r
 API.owns=b=>{if(!API.members){const G=window.__g;if(!G||!G.B)return false;API.members=cluster(G.B);}return API.members.has(b);};
 
 /* ───────── 절차 텍스처 ───────── */
-function cv(w,h){const c=document.createElement("canvas");c.width=w;c.height=h||w;return [c,c.getContext("2d")];}
+function cv(w,h){const c=document.createElement("canvas");c.translate=false;c.width=w;c.height=h||w;return [c,c.getContext("2d")];}
 function tx(c,srgb){const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;if(srgb!==false)t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
 // 벽돌 + 띠창: 512x384 = 가로 12m(3m 칸 4개) x 세로 2개 층(7.8m). 창대 0.9m, 창 위 2.75m, 창 폭 2.4m(벽돌 기둥 0.6m)
 const WTEX={w:12,h:2*FH};
@@ -78,12 +77,16 @@ const FENCE_UV=[0,0.625,0.1875,1];// u0,v0,u1,v1 (flipY=false: v = 캔버스 y/5
 function signTex(){const [c,g]=cv(1024,512);g.clearRect(0,0,1024,512);
   g.fillStyle="#fbfbfa";g.fillRect(0,0,1024,300);g.fillStyle="#d0d2d4";g.fillRect(0,288,1024,12);
   g.textAlign="center";g.textBaseline="middle";
-  const fit=(s,font,col,y,maxW)=>{g.font=font;g.fillStyle=col;const w=g.measureText(s).width;g.save();g.translate(512,y);if(w>maxW)g.scale(maxW/w,1);g.fillText(s,0,0);g.restore();};
+  const fit=(s,font,col,y,maxW)=>{g.font=font;g.fillStyle=col;SignLettering.line(g,s,512,y,maxW,(6.6/1.9)/(1024/300));};
   fit("SCIENCE","900 150px 'Noto Sans','Helvetica Neue',Arial,sans-serif","#1f4f9e",120,900);
   fit("자연과학대학","700 64px 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif","#24324a",238,520);
   g.strokeStyle="#4a5a52";g.lineWidth=2.2;const s=16;
   for(let i=-12;i<24;i++){g.beginPath();g.moveTo(i*s,320);g.lineTo(i*s+192,512);g.stroke();g.beginPath();g.moveTo(i*s+192,320);g.lineTo(i*s,512);g.stroke();}
   g.clearRect(192,300,832,212);g.clearRect(0,300,1024,20);
+  g.fillStyle="#e9eae8";g.fillRect(208,328,810,174);
+  const bladeAspect=((2*FH+.11)/1.78)/((1024*.77)/(512*.30));
+  g.textAlign="center";g.fillStyle="#263f83";g.font="700 129px Arial,sans-serif";SignLettering.line(g,"SCIENCE",609,392,764,bladeAspect);
+  g.font="600 27px 'Apple SD Gothic Neo',sans-serif";SignLettering.line(g,"자 연 과 학 대 학",613,474,764,bladeAspect);
   const t=tx(c);t.flipY=false;t.wrapS=t.wrapT=T.ClampToEdgeWrapping;return t;}
 
 /* ───────── 지오메트리 누적기(면마다 바깥 법선으로 감음, FrontSide) ───────── */
@@ -94,8 +97,11 @@ function tri(A,a,b,c,ua,ub,uc,k,n){if(n){const e1=[b[0]-a[0],b[1]-a[1],b[2]-a[2]
 function quad(A,a,b,c,d,ua,ub,uc,ud,k,n){tri(A,a,b,c,ua,ub,uc,k,n);tri(A,a,c,d,ua,uc,ud,k,n);}
 function geoOf(parts){const g=new T.BufferGeometry();const P=[],U=[],C=[];let s=0;
   parts.forEach((A,i)=>{for(const v of A.p)P.push(v);for(const v of A.u)U.push(v);for(const v of A.c)C.push(v);const n=A.p.length/3;g.addGroup(s,n,i);s+=n;});
-  g.setAttribute("position",new T.Float32BufferAttribute(P,3));g.setAttribute("uv",new T.Float32BufferAttribute(U,2));g.setAttribute("color",new T.Float32BufferAttribute(C,3));
-  g.computeVertexNormals();g.computeBoundingSphere();g.computeBoundingBox();return g;}
+  g.setAttribute("position",new T.Float32BufferAttribute(P,3));g.setAttribute("uv",new T.Float32BufferAttribute(U,2));
+  g.setAttribute("color",new T.BufferAttribute(Uint8Array.from(C,v=>Math.round(v*255)),3,true));
+  g.computeVertexNormals();
+  g.setAttribute("normal",new T.BufferAttribute(Int8Array.from(g.attributes.normal.array,v=>Math.round(v*127)),3,true));
+  g.computeBoundingSphere();g.computeBoundingBox();return g;}
 const hex=h=>{const c=new T.Color(h);return [c.r,c.g,c.b];};
 const UP=[0,1,0],DN=[0,-1,0];
 
@@ -154,16 +160,138 @@ function build(){
   const BR=Acc(),WH=Acc(),GL=Acc(),SI=Acc(),SG=Acc();
   const W=[1,1,1],TRIM=hex("#f1f0ec"),TRIMD=hex("#d6d4ce"),ROOF=hex("#a9aaa6"),KIT=hex("#c9ccce"),KIT2=hex("#8d9294"),BASEC=hex("#8b7f78");
 
+  // The road-side head has a six-storey stair screen and open balconies. Its
+  // orientation is inferred from the street/roof footprint; dimensions follow the photo.
+  const head=MASS.reduce((a,m)=>m.b.c[1]<a.b.c[1]?m:a);
+  // The DEM drops below the east sidewalk at the rear of this wing. Its main
+  // lobby meets the street, not the lowest corner of the entire footprint.
+  const eastFace=head.P.map((a,i)=>{
+    const c=head.P[(i+1)%head.P.length],len=Math.hypot(c[0]-a[0],c[1]-a[1]);
+    let nx=(c[1]-a[1])/len,nz=(a[0]-c[0])/len;
+    const x=(a[0]+c[0])/2,z=(a[1]+c[1])/2;
+    if(pip(x+nx*.2,z+nz*.2,head.P)){nx=-nx;nz=-nz;}
+    return {a,c,x,z,nx,nz,len,score:len*Math.max(0,nx)**3};
+  }).sort((a,b)=>b.score-a.score)[0];
+  const surface=R&&R.surfaceH?R.surfaceH:gh;
+  const eastGrade=surface(eastFace.x+eastFace.nx*4,eastFace.z+eastFace.nz*4);
+  head.top=Math.max(head.top,eastGrade+6*FH+1.2);
+  for(const M of MASS)if(M.kind==="chunk"&&M!==head){
+    const east=M.P.reduce((best,p)=>p[0]>best[0]?p:best);
+    const grade=surface(east[0]+2,east[1]);
+    M.top=Math.max(grade+2*FH+1.2,M.g1+FH+1.2);
+  }
+  const cols500=[],darkFrame=hex("#465457"),aluminum=hex("#a9b6b5"),stone=hex("#c8c9c5");
+  let windows500=0;
+  function researchElevation(M,start,end,nx,nz,length,entrance){
+    // Local x grows to the viewer's right on the road. The facade is open whenever
+    // it is stepped back, with side returns and a ledge at the change of plane.
+    let a=start,c=end;
+    if((c[0]-a[0])*nz-(c[1]-a[1])*nx<0){a=end;c=start;}
+    const u=[(c[0]-a[0])/length,(c[1]-a[1])/length];
+    const at=(x,y,z=0)=>[a[0]+u[0]*x+nx*z,y,a[1]+u[1]*x+nz*z];
+    const norm=([x,y,z])=>[u[0]*x+nx*z,y,u[1]*x+nz*z];
+    const face=(A,points,normal,color,uv)=>quad(A,...points.map(p=>at(...p)),...uv,color,norm(normal));
+    const neutral=[[0,0],[1,0],[1,1],[0,1]];
+    const panel=(a,b,y0,y1,z,brick,k)=>{
+      if(b-a<.002||y1-y0<.002)return;
+      const strips=brick?Math.ceil((y1-y0)/.64):1;
+      for(let j=0;j<strips;j++){
+        const lo=lerp(y0,y1,j/strips),hi=lerp(y0,y1,(j+1)/strips);
+        const uv=brick?[[a/12,.014],[b/12,.014],[b/12,.014+(hi-lo)/WTEX.h],[a/12,.014+(hi-lo)/WTEX.h]]:neutral;
+        face(brick?BR:WH,[[a,lo,z],[b,lo,z],[b,hi,z],[a,hi,z]],[0,0,1],k,uv);
+      }
+    };
+    const deck=(a,b,back,project,y,rail)=>{
+      const r=Math.min(1.15,(b-a)/3),edge=[[a,back],[a,project-r]];
+      for(let j=1;j<=6;j++){const theta=Math.PI-j*Math.PI/12;edge.push([a+r+Math.cos(theta)*r,project-r+Math.sin(theta)*r]);}
+      for(let j=0;j<=6;j++){const theta=Math.PI/2-j*Math.PI/12;edge.push([b-r+Math.cos(theta)*r,project-r+Math.sin(theta)*r]);}
+      edge.push([b,back]);
+      const center=[(a+b)/2,(back+project)/2];
+      for(let i=0;i<edge.length;i++){
+        const p=edge[i],q=edge[(i+1)%edge.length],dx=q[0]-p[0],dz=q[1]-p[1],len=Math.hypot(dx,dz)||1;
+        for(const [h,nn,col] of [[y,UP,TRIM],[y-.30,DN,TRIMD]])
+          tri(WH,at(center[0],h,center[1]),at(p[0],h,p[1]),at(q[0],h,q[1]),...neutral.slice(0,3),col,nn);
+        face(WH,[[p[0],y-.30,p[1]],[q[0],y-.30,q[1]],[q[0],y,q[1]],[p[0],y,p[1]]],[-dz/len,0,dx/len],TRIM,neutral);
+        if(rail&&i>0&&i<edge.length-2){
+          for(const h of [.36,.68,.98])face(WH,[[p[0],y+h-.025,p[1]],[q[0],y+h-.025,q[1]],[q[0],y+h+.025,q[1]],[p[0],y+h+.025,p[1]]],[-dz/len,0,dx/len],aluminum,neutral);
+          if(i%3===0)panel(p[0]-.028,p[0]+.028,y,y+1.02,p[1],false,aluminum);
+        }
+      }
+    };
+    const arcade=M.kind==="chunk",floors=arcade?2:6,cap=M.top-CAP,y=cap-floors*FH;
+    const bays=Math.max(4,Math.round(length/4.45)),bay=length/bays;
+    const glassStart=entrance?Math.round(bays*.53):bays,balconyStart=entrance?Math.max(glassStart+1,Math.round(bays*.77)):bays;
+    for(let j=0;j<bays;j++){
+      const x0=j*bay,x1=(j+1)*bay,core=j>=glassStart&&j<balconyStart,balcony=j>=balconyStart;
+      const mid=at((x0+x1)/2,y);
+      const grade=gh(mid[0],mid[2])-.45;
+      panel(x0,x1,Math.min(grade,y),y,0,false,BASEC);
+      for(let fl=0;fl<floors;){
+        const tall=fl===0&&!arcade,brick=fl>=2&&fl<=4&&!core&&!balcony,lo=y+fl*FH,hi=lo+(tall?2:1)*FH;
+        const back=balcony?-1.30:fl===5&&!core?-.72:arcade&&fl===0?-.46:0;
+        const jamb=brick?.21:tall?.16:fl===5&&!core?.12:.055;
+        const left=x0+jamb,right=x1-jamb;
+        const bot=lo+(brick?.84:tall?.18:arcade&&fl===1?.84:fl===5&&!core?.58:.16);
+        const top=hi-(brick?.79:tall?.13:arcade&&fl===1?.65:fl===5&&!core?.48:.18);
+        panel(x0,x1,lo,bot,back,brick,brick?W:TRIM);
+        panel(x0,x1,top,hi,back,brick,brick?W:TRIM);
+        panel(x0,left,bot,top,back,brick,brick?W:TRIM);
+        panel(right,x1,bot,top,back,brick,brick?W:TRIM);
+        const depth=brick?.32:balcony?.18:core?.12:.16;
+        const emit=(kind,points,normal)=>{
+          const glass=kind==="glass",frame=kind==="frame";
+          const uv=glass?points.map(([x,yy])=>[j%4*.25+.035+.145*(x-left)/(right-left),fl%2*.5+.038+.097*(yy-bot)/(top-bot)]):neutral;
+          const color=glass?W:frame?(core||tall?aluminum:darkFrame):kind==="sill"?TRIM:stone;
+          face(glass?GL:WH,points.map(([x,yy,z])=>[x,yy,back+z]),normal,color,uv);
+        };
+        FacadeOpening.write(emit,{left,right,bottom:bot,top,depth,frame:core?.066:.092,
+          verticals:tall&&balcony?[.17,.50,.83]:tall||brick?[.31,.67]:[.50],
+          horizontals:tall&&balcony?[.28,.50,.67,.83]:tall?[.16,.33,.50,.67,.83]:brick?[.73]:[.38],
+          sillProjection:brick?.13:0,sillThickness:.07});
+        windows500++;
+        fl+=tall?2:1;
+      }
+      if(!core&&!balcony&&!arcade){
+        face(WH,[[x0,y+5*FH,0],[x1,y+5*FH,0],[x1,y+5*FH,-.72],[x0,y+5*FH,-.72]],[0,1,0],TRIM,neutral);
+        for(const [x,sg] of [[x0,-1],[x1,1]])if(j===0||j===bays-1||j===glassStart-1)
+          face(WH,[[x,y+5*FH,0],[x,y+5*FH,-.72],[x,cap,-.72],[x,cap,0]],[sg,0,0],TRIM,neutral);
+      }
+      if(!balcony&&!arcade&&j%2===0){
+        const w=at(x0+.15,0,.13);cols500.push([w[0],Math.min(y,grade),w[2],.22,y+2*FH-Math.min(y,grade),stone]);
+      }
+    }
+    if(entrance){
+      const left=balconyStart*bay,right=length,blade=1.15;
+      for(const [x,side] of [[left,1],[right,-1]]){
+        face(WH,[[x,y,-1.30],[x,y,.05],[x,cap,.05],[x,cap,-1.30]],[side,0,0],TRIMD,neutral);
+      }
+      for(let f=2;f<=6;f++)deck(left,right,-1.32,2.05,y+f*FH,f<6);
+      panel(right-blade,right+.08,y-.2,cap+.50,.09,false,TRIM);
+      const origin=at(right-blade/2,0,.12);
+      // Separate street-facing sign blade, vertical blue wordmark with its Korean subtitle.
+      const w=1.78,x=right-w/2;
+      panel(x-.25,x+w+.15,y,y+2*FH+.65,.19,false,TRIM);
+      face(SG,[[x,y+.34,.22],[x+w,y+.34,.22],[x+w,y+2*FH+.45,.22],[x,y+2*FH+.45,.22]],
+        [0,0,1],W,[[.98,.97],[.98,.67],[.21,.67],[.21,.97]]);
+      API.entrance={center:at(length*.57,y+2.8*FH),normal:[nx,nz],sign:[origin[0],origin[2]]};
+    }
+  }
+
   /* 2. 외벽: 변마다 3m 칸 정수, 지형 따라 아랫변(지면 0.6m 아래), 위 1.2m 는 흰 파라펫 띠. 이웃 덩어리와 맞닿은 변은 이웃보다 높은 부분만 */
   const CAP=1.2;
   for(const M of MASS){const P=M.P,n=P.length,y0f=M.g0,yT=M.top;
     for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n],len=Math.hypot(c[0]-a[0],c[1]-a[1]);if(len<0.2)continue;
       let nx=(c[1]-a[1])/len,nz=-(c[0]-a[0])/len;const mx=(a[0]+c[0])/2,mz=(a[1]+c[1])/2;if(pip(mx+nx*0.1,mz+nz*0.1,P)){nx=-nx;nz=-nz;}
       const nb=massAt(mx+nx*0.7,mz+nz*0.7,M);let yb=null;if(nb){if(nb.top>=yT-0.05)continue;yb=nb.top-0.3;}
+      const entrance=M===head&&a===eastFace.a;
+      const researchWing=M.kind==="wing"&&(Math.abs(nz)>.82&&len>35||nx<-.85&&len>18);
+      const arcade=M.kind==="chunk"&&nx>.75&&len>7;
+      const sculpture=window.FacadeOpening&&!nb&&(entrance||researchWing||arcade);
+      if(sculpture)researchElevation(M,a,c,nx,nz,len,entrance);
       const N=[nx,0,nz],bays=Math.max(1,Math.round(len/3)),seg=Math.max(1,Math.ceil(len/3));
       for(let k=0;k<seg;k++){const t0=k/seg,t1=(k+1)/seg,pa=[lerp(a[0],c[0],t0),lerp(a[1],c[1],t0)],pc=[lerp(a[0],c[0],t1),lerp(a[1],c[1],t1)];
         const ba=yb!=null?yb:gh(pa[0],pa[1])-0.6,bc=yb!=null?yb:gh(pc[0],pc[1])-0.6,u0=t0*bays*3/WTEX.w,u1=t1*bays*3/WTEX.w,yt=yT-CAP;
-        if(yt>Math.min(ba,bc))quad(BR,[pa[0],ba,pa[1]],[pc[0],bc,pc[1]],[pc[0],yt,pc[1]],[pa[0],yt,pa[1]],[u0,(ba-y0f)/WTEX.h],[u1,(bc-y0f)/WTEX.h],[u1,(yt-y0f)/WTEX.h],[u0,(yt-y0f)/WTEX.h],W,N);
+        if(!sculpture&&yt>Math.min(ba,bc))quad(BR,[pa[0],ba,pa[1]],[pc[0],bc,pc[1]],[pc[0],yt,pc[1]],[pa[0],yt,pa[1]],[u0,(ba-y0f)/WTEX.h],[u1,(bc-y0f)/WTEX.h],[u1,(yt-y0f)/WTEX.h],[u0,(yt-y0f)/WTEX.h],W,N);
         const yc=Math.max(yt,Math.min(ba,bc));quad(WH,[pa[0],yc,pa[1]],[pc[0],yc,pc[1]],[pc[0],yT,pc[1]],[pa[0],yT,pa[1]],[0,0],[1,0],[1,1],[0,1],TRIM,N);
         // 1층 아래 짙은 화강석 띠(지면 위 0.5m)
         if(yb==null)quad(WH,[pa[0]+nx*0.02,ba,pa[1]+nz*0.02],[pc[0]+nx*0.02,bc,pc[1]+nz*0.02],[pc[0]+nx*0.02,bc+1.1,pc[1]+nz*0.02],[pa[0]+nx*0.02,ba+1.1,pa[1]+nz*0.02],[0,0],[1,0],[1,1],[0,1],BASEC,N);}}
@@ -180,8 +308,18 @@ function build(){
     /* 옥상 설비: 흰 펜트하우스(계단실, 기계실), 실외기 줄 */
     const F=M.F,A=Math.abs(area(P));if(A>350){sd=Math.round(M.g0*100)%9973+11;
       const cuv=F.l(...P.reduce((s,p)=>[s[0]+p[0]/P.length,s[1]+p[1]/P.length],[0,0]));
-      const pw=Math.min(14,F.L*0.25),pd=Math.min(8,F.W*0.4),pu=cuv[0]+(rnd()-0.5)*F.L*0.2,pv=cuv[1];
+      // The centre wing has a long, narrow, set-back upper roof strip in the
+      // aerial. Keep the six full floors on the photographed street elevation.
+      const seventh=M.b===root, pw=seventh?F.L*.55:Math.min(14,F.L*.25),pd=Math.min(8,F.W*.4);
+      const pu=seventh?cuv[0]-F.L*.04:cuv[0]+(rnd()-.5)*F.L*.2,pv=cuv[1];
       boxF(WH,F,pu-pw/2,pu+pw/2,pv-pd/2,pv+pd/2,yR,yR+3.4,TRIM,TRIM);boxF(WH,F,pu-pw/2-0.3,pu+pw/2+0.3,pv-pd/2-0.3,pv+pd/2+0.3,yR+3.4,yR+3.7,TRIM,TRIM);
+      if(seventh){
+        const count=Math.max(3,Math.round(pw/3.3));
+        for(let k=0;k<count;k++){
+          const u=pu-pw/2+(k+.5)*pw/count;
+          boxF(GL,F,u-pw/count*.39,u+pw/count*.39,pv-pd/2-.035,pv-pd/2+.015,yR+1.05,yR+2.54,W,W);
+        }
+      }
       const ku=pu+(rnd()<0.5?-1:1)*(pw/2+5);for(let k=0;k<4;k++){const u=ku-3+k*1.6;if(Math.abs(u-cuv[0])>F.L/2-2)continue;boxF(WH,F,u,u+1.2,pv+pd/2+1,pv+pd/2+1.9,yR,yR+1.1,KIT,KIT);}
       if(A>900)boxF(WH,F,cuv[0]-F.L*0.3,cuv[0]-F.L*0.3+3,pv-1.5,pv+1.5,yR,yR+1.6,KIT2,KIT);}}
   // 덩어리 틀(F) 기준 상자: u, v 범위, 아래 위 y (밑면 없음)
@@ -210,7 +348,7 @@ function build(){
     {const u=uE-9,w=F.w(u,-F.W/2-1.5),y0=gh(w[0],w[1])-0.6;if(!other(w[0],w[1],0.5)&&!inMem(w[0],w[1],0)){tower(F,u-3.2,u+3.2,-F.W/2-3,-F.W/2+0.4,"v1",y0,M.top+2.8,M.top+0.4);nTower++;}}}
 
   /* 4. 바닥 쪽(SI): 회랑, 입구 캐노피, 광장, 풋살장, 화단, 사인 벽, 나무 머리 */
-  const COLS=[];// 둥근 기둥, 나무줄기: [x,y0,z,r,h,color]
+  const COLS=cols500;// 둥근 기둥, 나무줄기: [x,y0,z,r,h,color]
   const PAVE=new Set(),pkey=(x,z)=>Math.floor(x/2)+","+Math.floor(z/2);
   const paveQ=(x0,z0,x1,z1,k,yOff)=>{const ys=[[x0,z0],[x1,z0],[x1,z1],[x0,z1]].map(p=>gh(p[0],p[1])+(yOff||0.07));
     quad(SI,[x0,ys[0],z0],[x1,ys[1],z0],[x1,ys[2],z1],[x0,ys[3],z1],[x0/1.6,z0/1.6],[x1/1.6,z0/1.6],[x1/1.6,z1/1.6],[x0/1.6,z1/1.6],k||W,UP);};
@@ -227,15 +365,32 @@ function build(){
       tri(SI,v[0],v[1],v[2],PV_PLAIN,PV_PLAIN,PV_PLAIN,[k[0]*sh,k[1]*sh,k[2]*sh],[cx,cy,cz]);}};
   const PINE=hex("#3f5a32"),GINK=hex("#7f9a3c"),TRUNK=hex("#7a5a45"),PTRUNK=hex("#8a5e44"),POST=hex("#e9e9e6"),COLC=hex("#efeeea"),FPOST=hex("#2f4a3a");
   const pine=(x,z,s)=>{const y=gh(x,z);COLS.push([x,y-0.3,z,0.22*s,6.5*s,PTRUNK]);crown(x+0.6*s,y+6.6*s,z,3.2*s,1.3*s,2.8*s,PINE);crown(x-1.2*s,y+5.2*s,z+0.8*s,2.2*s,1.0*s,2.0*s,PINE);};
-  const ginkgo=(x,z,s)=>{const y=gh(x,z);COLS.push([x,y-0.3,z,0.17*s,4.2*s,TRUNK]);crown(x,y+5.4*s,z,1.9*s,3.2*s,1.9*s,GINK);};
+  const avenue=[];
+  const ginkgo=(x,z,s)=>{const y=gh(x,z);COLS.push([x,y-0.3,z,0.17*s,4.2*s,TRUNK]);avenue.push([x,y+5.4*s,z,s]);};
   const okGround=(x,z,pad)=>!onRoad(x,z)&&!(G.buildingAt&&G.buildingAt(x,z,pad||0));
 
-  /* 4-1. 덮인 회랑: 날개 서쪽 끝을 1m 밖에서 잇는 선, 바깥으로 5m 폭, 회색 금속 경사 지붕(안쪽 4.6m, 바깥 4.0m), 바깥 줄 둥근 기둥 */
-  const LINE=[];for(const M of WINGS){const F=M.F;LINE.push(F.w(-F.L/2-3.4,-F.W/2+1),F.w(-F.L/2-3.4,F.W/2-1));}
+  /* 동쪽 차도변 회랑: 날개 끝과 동쪽 연결동 사이를 관통하지 않도록 실제 외곽까지 따라간다. */
+  const LINE=[];
+  const eastEdge=z=>{
+    let outer=-Infinity;
+    for(const {P} of MASS)for(let i=0;i<P.length;i++){
+      const a=P[i],b=P[(i+1)%P.length];
+      if((a[1]>z)===(b[1]>z))continue;
+      outer=Math.max(outer,lerp(a[0],b[0],(z-a[1])/(b[1]-a[1])));
+    }
+    return outer;
+  };
+  for(const M of WINGS){
+    for(const side of [-1,1]){
+      const z=M.F.w(M.F.L/2,side*(M.F.W/2-1))[1];
+      const x=eastEdge(z);if(Number.isFinite(x))LINE.push([x+.10,z]);
+    }
+  }
+  LINE.sort((a,b)=>a[1]-b[1]);
   let walkLen=0;
   if(LINE.length>=2){const MET=hex("#8f9599"),SOFF=hex("#dadad6");
     for(let i=0;i+1<LINE.length;i++){const a=LINE[i],c=LINE[i+1],len=Math.hypot(c[0]-a[0],c[1]-a[1]);if(len<1)continue;walkLen+=len;
-      let nx=-(c[1]-a[1])/len,nz=(c[0]-a[0])/len;if(nx>0){nx=-nx;nz=-nz;}// 서쪽(바깥)으로
+      let nx=-(c[1]-a[1])/len,nz=(c[0]-a[0])/len;if(nx<0){nx=-nx;nz=-nz;}// 차도 쪽(동쪽)으로
       const m=Math.ceil(len/2);for(let k=0;k<m;k++){const t0=k/m,t1=(k+1)/m,p0=[lerp(a[0],c[0],t0),lerp(a[1],c[1],t0)],p1=[lerp(a[0],c[0],t1),lerp(a[1],c[1],t1)];
         const q=(p,o)=>[p[0]+nx*o,p[1]+nz*o];const g0=Math.max(gh(...p0),gh(...q(p0,5))),g1=Math.max(gh(...p1),gh(...q(p1,5)));
         const A0=q(p0,0),B0=q(p1,0),A1=q(p0,5.6),B1=q(p1,5.6);
@@ -311,7 +466,8 @@ function build(){
           // 벽 앞면은 -u(서쪽, 길 쪽)
           const ang=Math.atan2(F.U[1],F.U[0]);boxW(SI,c[0],c[1],ang,0.6,7.4,g-0.4,g+2.5,hex("#8a8784"),hex("#7a7774"));
           const fu=su-0.32,a=P(fu,g+0.55,sv+3.3),b=P(fu,g+0.55,sv-3.3),d=P(fu,g+2.45,sv-3.3),e=P(fu,g+2.45,sv+3.3);
-          quad(SG,a,b,d,e,[0,300/512],[1,300/512],[1,0],[0,0],W,ng(NU));API.sign=[c[0],g,c[1]];}}}}
+          quad(SG,a,b,d,e,[1,300/512],[0,300/512],[0,0],[1,0],W,ng(NU));
+          API.sign=[c[0],g,c[1]];API.signFace={c:F.w(fu,sv),normal:[-F.U[0],-F.U[1]],y:g+.55,w:6.6,h:1.90};}}}}
 
   /* 5. 재질 */
   const env=()=>(window.Render&&Render.envMap)||G.scene.environment||null;
@@ -339,6 +495,25 @@ function build(){
     cols.count=COLS.length;cols.instanceMatrix.needsUpdate=true;if(cols.instanceColor)cols.instanceColor.needsUpdate=true;cols.computeBoundingSphere();}
   cols.castShadow=!LOW;cols.receiveShadow=true;
   grp.add(glass,site,sign,cols);
+  const leaves=new T.InstancedMesh(new T.IcosahedronGeometry(.5,1),
+    new T.MeshLambertMaterial({color:new T.Color(...GINK)}),avenue.length);
+  leaves.name="b500-avenue-crowns";leaves.castShadow=!LOW;leaves.receiveShadow=true;
+  const treeTransform=new T.Object3D();
+  avenue.forEach(([x,y,z,s],i)=>{
+    treeTransform.position.set(x,y,z);treeTransform.rotation.y=i*2.39996;
+    treeTransform.scale.set(3.8*s,6.4*s,3.8*s);treeTransform.updateMatrix();
+    leaves.setMatrixAt(i,treeTransform.matrix);
+  });
+  grp.add(leaves);
+  function photoLeaves(){
+    const tree=G.campusTrees?.broad;
+    if(!tree?.userData.woodlandReady||!window.Forest?.makeParkCrown)return;
+    leaves.material.dispose();leaves.geometry.dispose();
+    leaves.geometry=Forest.makeParkCrown();leaves.material=tree.material;
+    leaves.computeBoundingSphere();
+  }
+  if(G.campusTrees?.broad?.userData.woodlandReady)photoLeaves();
+  else window.addEventListener("gwanak:woodland-ready",photoLeaves,{once:true});
 
   /* 7. 포장된 곳, 풋살장 위 걷기 */
   if(window.Roads&&Roads.blocked&&!Roads.blocked._b500){const orig=Roads.blocked;const f=function(x,z){if(PAVE.has(pkey(x,z)))return true;return orig.apply(this,arguments);};f._b500=1;Roads.blocked=f;}
@@ -346,17 +521,21 @@ function build(){
 
   /* 8. 높이 정보, 이름표 */
   for(const b of MEM){let top=-1e9;for(const M of MASS)if(M.b===b)top=Math.max(top,M.top);if(top>-1e9){b.top=top;b.H=top-b.ground;if(b.labelS)b.labelS.position.y=b.top+5;}}
+  root.fl=7;root.h=27.1;root.top=Math.max(root.top,root.ground+root.h);root.H=root.top-root.ground;
+  if(root.labelS)root.labelS.position.y=root.top+5;
+  root.floorSource="서울시 건축물대장 지상 7층·27.1m, 2009년 서울대 소개의 정면은 6층";
   const CX=root.c[0],CZ=root.c[1],FARV=MOBILE?450:700;
   API.court=court&&{cu:court.cu,cv:court.cv,L:court.L,W:court.W,Y:+court.Y.toFixed(2)};API.plaza=plazaBox;API.wings=WINGS.map(M=>({O:M.F.O,U:M.F.U,V:M.F.V,L:M.F.L,W:M.F.W,top:M.top,g0:+M.g0.toFixed(1)}));
-  API.meshes={body:m,glass,site,sign,cols,group:grp};
-  API.stats={members:MEM.map(b=>b.dong||b.name),masses:MASS.map(M=>({k:M.kind,top:M.top,g0:+M.g0.toFixed(1),g1:+M.g1.toFixed(1)})),towers:nTower,cols:COLS.length,plazaCells:nCells,walk:+walkLen.toFixed(1),
-    tris:{body:body.attributes.position.count/3,glass:GL.p.length/9,site:SI.p.length/9,sign:SG.p.length/9},low:LOW,draws:6};
+  API.meshes={body:m,glass,site,sign,cols,leaves,group:grp};
+  API.stats={members:MEM.map(b=>b.dong||b.name),masses:MASS.map(M=>({k:M.kind,top:M.top,g0:+M.g0.toFixed(1),g1:+M.g1.toFixed(1)})),towers:nTower,openings:windows500,cols:COLS.length,plazaCells:nCells,walk:+walkLen.toFixed(1),
+    tris:{body:body.attributes.position.count/3,glass:GL.p.length/9,site:SI.p.length/9,sign:SG.p.length/9},low:LOW,draws:7};
   const tick=()=>{try{const c=G.camera.position,d=Math.hypot(c.x-CX,c.z-CZ),near=d<FARV,on=m.visible&&!root.collapsed;
     glass.visible=on;site.visible=near;cols.visible=near;sign.visible=near;
+    leaves.visible=near&&document.body.dataset.season!=="winter";
     const e=G.MATS&&G.MATS.brick?G.MATS.brick[1].emissiveIntensity:0;wallM.emissiveIntensity=e;glassM.emissiveIntensity=e*0.8;
     wallM.envMapIntensity=0.25+0.7*clamp(1-e/0.8,0,1);glassM.envMapIntensity=0.3+0.8*clamp(1-e/0.8,0,1);
     const re=window.Render&&Render.envMap;if(re&&glassM.envMap!==re){glassM.envMap=re;wallM.envMap=re;glassM.metalness=0.45;glassM.needsUpdate=wallM.needsUpdate=true;}
-    API.stats.draws=(m.visible?2:0)+(glass.visible?1:0)+(site.visible?1:0)+(cols.visible?1:0)+(sign.visible?1:0);}catch(e){}};
+    API.stats.draws=(m.visible?2:0)+(glass.visible?1:0)+(site.visible?1:0)+(cols.visible?1:0)+(sign.visible?1:0)+(leaves.visible?1:0);}catch(e){}};
   tick();setInterval(tick,300);
   API.ready=true;console.log("[B500]",JSON.stringify(API.stats));
 }

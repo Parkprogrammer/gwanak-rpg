@@ -7,8 +7,8 @@
       공원, 잔디의 드문 나무는 그대로. 줄기 InstancedMesh(Kenney 교체 뒤 안 보임)는 버린다. 가로수는 roads.js 그대로.
    ③ 보통, 높음은 플레이어 둘레 고리(90/130m) 안의 길가 숲 띠(길에서 9~10m)를 격자+해시 위치의 진짜 나무로 촘촘히 채운다.
       render.js '가까운 나무 복사본'(고정 크기 InstancedMesh) 빈칸에 넣으므로 그리기 호출, 버퍼 0 추가. 차도, 인도(Roads.blocked), 건물 2.5m, 
-      체육시설, 잔디, 광장(마스크에서 뺌)은 피한다. 낮음은 고리 없이 지붕 셰이더만.
-   ④ 지도 밖 산: 관악산, 삼성산, 호암산, 우면산 방향 능선 띠 메시 1개(정점 수백 개, 그리기 호출 +1). 근거는 아래 RIDGES 주석.
+      체육시설, 잔디, 광장(마스크에서 뺌)은 피한다. 낮음은 반경과 밀도를 줄여 길가 나무를 표시한다.
+   ④ 지도 밖 산: Copernicus GLO-30 지표고와 Sentinel-2 자연색 영상으로 관악산과 주변 시가지를 잇는다.
    ?forest=0 이면 아무것도 하지 않는다(전후 비교). window.Forest {off, stats(), masks}. 측정 tests/forestshots.js. */
 (function(){
 "use strict";
@@ -18,8 +18,8 @@ if(API.off)return;
 const MOBILE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||Math.min(screen.width,screen.height)<760;
 const GFXOFF=/^(0|off)$/.test(QS.get("gfx")||"");
 // 품질별: 근경 고리 반경, 격자 간격, 지붕 들어 올림 높이, 세포 잡음 쓰기
-// band: 근경 고리에서 진짜 나무를 채우는 길가 띠 폭(m, 0 = 고리 안 씀). 낮음은 지붕 셰이더만.
-const TIER={low:{ring:55,cell:7.0,fill:0.8,band:0,lift:6.5,q:0},mid:{ring:90,cell:4.6,fill:0.95,band:9,lift:7.5,q:1},high:{ring:130,cell:4.0,fill:1,band:10,lift:8.5,q:1}};
+// band: 근경 고리에서 진짜 나무를 채우는 길가 띠 폭(m, 0 = 고리 안 씀). 낮음은 셰이더와 작은 고리를 쓴다.
+const TIER={low:{ring:55,cell:5.6,fill:0.90,band:12,lift:6.5,q:0},mid:{ring:90,cell:4.6,fill:0.95,band:9,lift:7.5,q:1},high:{ring:130,cell:4.0,fill:1,band:10,lift:8.5,q:1}};
 const tierNow=()=>{const t=window.GFX&&GFX.tier;return TIER[t]?t:(MOBILE?"low":"mid");};
 const ST={thin:null,ring:[0,0],fills:0,ringMs:0,trunk:0,canopy:false,ridge:false,season:"",maskBytes:0,errors:0};
 function season(){const s=document.body&&document.body.dataset.season;if(s)return s;try{if(window.ASSETS&&ASSETS.season&&ASSETS.season.cur)return ASSETS.season.cur;}catch(e){}return "spring";}
@@ -27,8 +27,7 @@ const sstep=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-
 function pip(x,z,P){let o=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])o=!o;}return o;}
 
 /* ───────── 1) 숲 마스크 (CPU 4m 칸, GPU 8m 칸 RG8) ─────────
-   dens: 숲 밀도(숲, 삼림 1, 덤불 0.6, 해발 125m 위 비탈 ~0.85) − 캠퍼스 안(따로 그린 작은 숲 조각은 다시 넣음) − 잔디, 운동장, 주차장, 물, 주거지, 바위
-         − 건물(둘레 5m) − 모든 길(차도 폭+4m, 오솔길 폭+2m). 근경 나무 자리, index 나무 솎기에 쓴다.
+   dens: ESA WorldCover 수목·관목 분류에 지도상의 작은 수림과 공터, 건물, 도로를 반영한 밀도.
    edge: 숲 가장자리(건물, 차도, 숲 아닌 면)까지 거리(m). 오솔길은 가장자리로 치지 않는다(산속 등산로마다 띠가 생기지 않게). */
 const M={};
 function buildMask(D,hAt,BASE){if(M.ok)return M;const t0=performance.now();
@@ -37,21 +36,28 @@ function buildMask(D,hAt,BASE){if(M.ok)return M;const t0=performance.now();
   const X=x=>(x-X0)/CS,Z=z=>(z-Z0)/CS;
   const RW={trunk:12,trunk_link:8,primary:11,primary_link:7,secondary:10,secondary_link:7,tertiary:9,residential:7,living_street:6,unclassified:6,service:5,pedestrian:5,footway:2.6,path:2.2,track:3,cycleway:2.4,steps:3,construction:4};
   const CAR=/trunk|primary|secondary|tertiary|residential|living|unclassified|service|pedestrian|construction/;
-  const NOTF=/^(grass|park|garden|meadow|village_green|pitch|parking|parking_space|water|swimming_pool|construction|sand|track|stadium|residential|school|industrial|bare_rock|rock|place_of_worship|kindergarten|religious|government|brownfield|playground)$/;
+  const NOTF=/^(grass|meadow|village_green|pitch|parking|parking_space|water|swimming_pool|construction|sand|track|stadium|bare_rock|rock|brownfield|playground)$/;
   const area=p=>{let s=0;for(let i=0,j=p.length-1;i<p.length;j=i++)s+=(p[j][0]+p[i][0])*(p[j][1]-p[i][1]);return Math.abs(s/2);};
   function draw(g,withPaths){
-    // 해발 비탈(가장 바닥)
-    const img=g.createImageData(W,H),d=img.data;for(let j=0;j<H;j++)for(let i=0;i<W;i++){const e=hAt(X0+(i+.5)*CS,Z0+(j+.5)*CS)+BASE;const v=e>125?Math.min(0.85,(e-125)/80):0;const k=(j*W+i)*4;d[k]=d[k+1]=d[k+2]=v*255;d[k+3]=255;}
+    const img=g.createImageData(W,H),d=img.data;
+    for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+      const x=X0+(i+.5)*CS,z=Z0+(j+.5)*CS;
+      const cover=D.landCover?D.landCover(x,z):0;
+      const density=D.landCover?(cover===10?1:cover===20 ? .6 : 0):Math.max(0,Math.min(.85,(hAt(x,z)+BASE-125)/80));
+      const k=(j*W+i)*4;d[k]=d[k+1]=d[k+2]=density*255;d[k+3]=255;
+    }
     g.putImageData(img,0,0);
     const poly=p=>{g.beginPath();p.forEach((q,i)=>i?g.lineTo(X(q[0]),Z(q[1])):g.moveTo(X(q[0]),Z(q[1])));g.closePath();g.fill();};
-    g.fillStyle="#999";for(const a of D.a)if(/^(scrub|shrubbery)$/.test(a.t))poly(a.p);
-    g.fillStyle="#fff";for(const a of D.a)if(/^(wood|forest)$/.test(a.t))poly(a.p);
-    g.fillStyle="#000";if(D.campus)for(const ring of D.campus)poly(ring);
-    g.fillStyle="#fff";for(const a of D.a)if(/^(wood|forest)$/.test(a.t)&&area(a.p)<4e5)poly(a.p);// 캠퍼스 안 작은 숲 조각
+    for(const a of D.a){
+      if(!/^(scrub|shrubbery|wood|forest)$/.test(a.t))continue;
+      if(D.landCover&&area(a.p)>15000)continue;
+      g.fillStyle=/^(wood|forest)$/.test(a.t)?"#fff":"#999";poly(a.p);
+    }
     g.fillStyle="#000";for(const a of D.a)if(NOTF.test(a.t))poly(a.p);
+    if(D.daycareApron)poly(D.daycareApron);
     try{const SP=window.SportsPads;if(SP&&SP.pads)for(const p of SP.pads)if(p.P)poly(p.P);}catch(e){}
     g.lineJoin="round";g.lineCap="round";g.strokeStyle="#000";g.lineWidth=10/CS;for(const b of D.b){g.beginPath();b.p.forEach((q,i)=>i?g.lineTo(X(q[0]),Z(q[1])):g.moveTo(X(q[0]),Z(q[1])));g.closePath();g.fill();g.stroke();}
-    for(const r of D.r){if(r.tu)continue;const car=CAR.test(r.t);if(!car&&!withPaths)continue;g.lineWidth=((RW[r.t]||3)+(car?4:2))/CS;g.beginPath();r.p.forEach((q,i)=>i?g.lineTo(X(q[0]),Z(q[1])):g.moveTo(X(q[0]),Z(q[1])));g.stroke();}
+    for(const [i,r] of D.r.entries()){if(r.tu)continue;const car=CAR.test(r.t);if(!car&&!withPaths)continue;g.lineWidth=((window.CampusWalkways?.width(r,i)||RW[r.t]||3)+(car?4:2))/CS;g.beginPath();(r.displayPath||r.p).forEach((q,i)=>i?g.lineTo(X(q[0]),Z(q[1])):g.moveTo(X(q[0]),Z(q[1])));g.stroke();}
     const id=g.getImageData(0,0,W,H).data,o=new Uint8Array(W*H);for(let i=0;i<W*H;i++)o[i]=id[i*4];return o;}
   const ca=mk(),cb=mk();const A=draw(ca.getContext("2d"),false),Bm=draw(cb.getContext("2d"),true);
   // 가장자리 거리: A 에서 밀도 0.35 미만을 0 으로 두고 두 번 훑는 근사 거리(칸 단위 → m)
@@ -59,9 +65,9 @@ function buildMask(D,hAt,BASE){if(M.ok)return M;const t0=performance.now();
   for(let j=0;j<H;j++)for(let i=0;i<W;i++){const k=j*W+i;let v=E[k];if(!v)continue;if(i>0)v=Math.min(v,E[k-1]+D1);if(j>0){v=Math.min(v,E[k-W]+D1);if(i>0)v=Math.min(v,E[k-W-1]+D2);if(i<W-1)v=Math.min(v,E[k-W+1]+D2);}E[k]=v;}
   for(let j=H-1;j>=0;j--)for(let i=W-1;i>=0;i--){const k=j*W+i;let v=E[k];if(!v)continue;if(i<W-1)v=Math.min(v,E[k+1]+D1);if(j<H-1){v=Math.min(v,E[k+W]+D1);if(i<W-1)v=Math.min(v,E[k+W+1]+D2);if(i>0)v=Math.min(v,E[k+W-1]+D2);}E[k]=v;}
   const EG=new Uint8Array(N);for(let i=0;i<N;i++)EG[i]=Math.min(255,E[i]);// m, 255 = 255m 이상
-  // 길까지 거리(m): 차도, 인도, 계단, 보행로(산속 오솔길 path, track 은 빼서 산 안쪽에 나무 줄이 생기지 않게). 3D 나무는 이 띠에만.
+  // 길까지 거리(m): 차도·보도·계단·산책로 가장자리의 실제 수림만 근거리 나무로 표시한다. 3D 나무는 이 띠에만.
   const cr=mk(),gr=cr.getContext("2d");gr.fillStyle="#000";gr.fillRect(0,0,W,H);gr.strokeStyle="#fff";gr.lineCap="round";gr.lineJoin="round";
-  for(const r of D.r){if(r.tu||/^(path|track)$/.test(r.t))continue;gr.lineWidth=Math.max(1,(RW[r.t]||3)/CS);gr.beginPath();r.p.forEach((q,i)=>i?gr.lineTo(X(q[0]),Z(q[1])):gr.moveTo(X(q[0]),Z(q[1])));gr.stroke();}
+  for(const [i,r] of D.r.entries()){if(r.tu)continue;gr.lineWidth=Math.max(1,(window.CampusWalkways?.width(r,i)||RW[r.t]||3)/CS);gr.beginPath();(r.displayPath||r.p).forEach((q,i)=>i?gr.lineTo(X(q[0]),Z(q[1])):gr.moveTo(X(q[0]),Z(q[1])));gr.stroke();}
   const rd=gr.getImageData(0,0,W,H).data;for(let i=0;i<N;i++)E[i]=rd[i*4]>60?0:1e6;
   for(let j=0;j<H;j++)for(let i=0;i<W;i++){const k=j*W+i;let v=E[k];if(!v)continue;if(i>0)v=Math.min(v,E[k-1]+D1);if(j>0){v=Math.min(v,E[k-W]+D1);if(i>0)v=Math.min(v,E[k-W-1]+D2);if(i<W-1)v=Math.min(v,E[k-W+1]+D2);}E[k]=v;}
   for(let j=H-1;j>=0;j--)for(let i=W-1;i>=0;i--){const k=j*W+i;let v=E[k];if(!v)continue;if(i<W-1)v=Math.min(v,E[k+1]+D1);if(j<H-1){v=Math.min(v,E[k+W]+D1);if(i<W-1)v=Math.min(v,E[k+W+1]+D2);if(i>0)v=Math.min(v,E[k+W-1]+D2);}E[k]=v;}
@@ -75,13 +81,13 @@ const densAt=(x,z)=>{const k=mIdx(x,z);return k<0?0:M.dens[k]/255;};
 const edgeAt=(x,z)=>{const k=mIdx(x,z);return k<0?0:M.edge[k];};
 const roadAt=(x,z)=>{const k=mIdx(x,z);return k<0?255:M.road[k];};
 const campAt=(x,z)=>{const k=mIdx(x,z);return k<0||!M.camp?0:M.camp[k]/255;};API.campAt=campAt;
+API.prepareDensity=(data,height,base)=>{buildMask(data,height,base);return densAt;};
 API.masks=M;API.densAt=densAt;API.edgeAt=edgeAt;API.roadAt=roadAt;
 
 /* ───────── 2) index.html 숲 나무 솎기: 길가 띠만 오브젝트, 숲 안쪽은 지붕 셰이더가 맡는다 ─────────
    (사용자 2026-11-29: "산은 텍스쳐로 나무가 많은거처럼 하게 하고, 길에 있는 나무만 object로")
    공원, 잔디의 드문 나무(밀도 < 0.5)는 그대로, 숲 나무는 길까지 ROADBAND m 안의 것만 길에서 가까운 순으로 남긴다.
-   details.js 계절 색이 'instanceColor 있는 InstancedMesh 중 개수 가장 많은 둘'을 고르므로 종(앞 반, 뒤 반)마다
-   roads.js 가로수(최대 900, 낮음 350)와 render.js 근경 복사본 용량보다 많게 MINS 개는 남긴다(모자라면 길에서 가까운 순으로 더). */
+   종별 근경 인스턴스 버퍼를 위한 최소 개수는 길에서 가까운 순서로 보충한다. */
 const ROADBAND=12;
 const NEARCAP=m=>m?420:900;API.nearCap=NEARCAP;
 API.thin=function(pts,o){if(GFXOFF)return pts;try{buildMask(o.D,o.hAt,o.BASE);}catch(e){console.warn("[forest] mask",e);return pts;}
@@ -97,28 +103,97 @@ API.thin=function(pts,o){if(GFXOFF)return pts;try{buildMask(o.D,o.hAt,o.BASE);}c
   cand.sort((a,b)=>a[0]-b[0]);for(const c of cand){if(added>=ADD)break;out.push([c[1],c[2]]);added++;}
   ST.thin={before:pts.length,after:out.length,campusAdded:added,park:keep.length,forestKept:fk.length,roadBand:nb,forestDropped:forest.length-fk.length,roadMax:fk.length?fk[fk.length-1][0]:0,maskMs:M.ms};return out;};
 
+/* The lower stem is solid and continues underground on sloping ground. Bent
+   crown planes preserve fine twig and leaf cut-outs when viewed along the trail. */
+function woodlandGeometry(height,width,views,stemTop,stemU,crownOnly=false){
+  const positions=[],normals=[],uv=[],colors=[],index=[];
+  const vertex=(x,y,z,nx,ny,nz,u,v,alpha=1)=>{
+    positions.push(x,y,z);normals.push(nx,ny,nz);uv.push(u,v);colors.push(1,1,1,alpha);
+    return positions.length/3-1;
+  };
+  const quad=(a,b,c,d)=>index.push(a,b,c,b,d,c);
+  const stemRadius=width*(views===2?.015:.022);
+  const levels=[-.75,0,height*stemTop,height*(stemTop+.14)];
+  const radii=[stemRadius*1.25,stemRadius,stemRadius*.94,stemRadius*.29],sides=8;
+  for(let row=0;!crownOnly&&row<levels.length;row++)for(let i=0;i<=sides;i++){
+    const a=i/sides*2*Math.PI,c=Math.cos(a),s=Math.sin(a);
+    vertex(c*radii[row],levels[row],s*radii[row],c*.55,.83,s*.55,
+      i/sides,.01+.22*(levels[row]-levels[0])/(levels[3]-levels[0]),row===3?0:1);
+    if(row&&i){const j=row*(sides+1)+i;quad(j-1,j,j-sides-2,j-sides-1);}
+  }
+  // Two perpendicular photographs for the pine. The broadleaf crown uses three
+  // bent sheets with varying widths to give branches depth from every approach.
+  const planes=views===2?2:3;
+  for(let p=0;p<planes;p++){
+    const angle=p*Math.PI/planes,dx=Math.cos(angle),dz=Math.sin(angle),start=positions.length/3;
+    const rows=crownOnly?[.25,.35,.48,.72,1]:[stemTop-.055,stemTop+.035,.48,.72,1];
+    for(const v of rows)for(let j=0;j<=4;j++){
+      const u=j/4,t=(u-stemU)*width*(p===2?.91:1);
+      const bow=Math.sin(Math.PI*u)*sstep(stemTop+.06,.5,v)*Math.sin(Math.PI*v)*width*.10;
+      const y=crownOnly?(v-.25)/.75-.5:height*v;
+      vertex(dx*t-dz*bow,y,dz*t+dx*bow,0,1,0,(p%views+u)/views,.25+v*.75,v===rows[0]?0:1);
+    }
+    for(let i=0;i<rows.length-1;i++)for(let j=0;j<4;j++){
+      const a=start+i*5+j;quad(a,a+1,a+5,a+6);quad(a+1,a,a+6,a+5);
+    }
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute("position",new T.Float32BufferAttribute(positions,3));
+  g.setAttribute("normal",new T.Float32BufferAttribute(normals,3));
+  g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+  g.setAttribute("color",new T.Float32BufferAttribute(colors,4));
+  g.setIndex(index);g.computeBoundingSphere();return g;
+}
+API.makeParkCrown=()=>woodlandGeometry(1,1,1,.22,.480,true);
+
+API.loadWoodlandTrees=async function(trees){
+  const load=url=>new Promise(resolve=>new T.TextureLoader().load(url,resolve,undefined,()=>resolve(null)));
+  const [pine,broad,bark]=await Promise.all([load("tex/woodland-pine.webp"),load("tex/gate-zelkova.webp"),load("tex/woodland-bark.jpg")]);
+  if(!pine||!broad||!bark){pine?.dispose();broad?.dispose();bark?.dispose();return false;}
+  const shapes=[[trees.pine,pine,woodlandGeometry(9.2,6.13,2,.14,.478)],
+                [trees.broad,broad,woodlandGeometry(8.1,7.3,1,.22,.480)]];
+  for(const [tree,photo,shape] of shapes){
+    const cv=document.createElement("canvas");cv.width=photo.image.width;cv.height=photo===pine?1024:680;
+    const ctx=cv.getContext("2d"),leafH=cv.height*.75;
+    ctx.drawImage(photo.image,0,0,cv.width,leafH);
+    ctx.drawImage(bark.image,0,leafH,cv.width,cv.height-leafH);
+    if(photo===pine){ctx.fillStyle="rgba(42,34,28,.43)";ctx.fillRect(0,leafH,cv.width,cv.height-leafH);}
+    const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+    photo.dispose();
+    const mat=new T.MeshLambertMaterial({map,alphaTest:.26,vertexColors:true});
+    tree.geometry.dispose();tree.material.dispose();tree.geometry=shape;tree.material=mat;
+    const rgb=tree.instanceColor.array;
+    for(let i=0;i<rgb.length;i+=3){
+      const tone=.80+.20*((i*7919)%101)/100;rgb[i]=tone*.94;rgb[i+1]=tone;rgb[i+2]=tone*.94;
+    }
+    tree.instanceColor.needsUpdate=true;
+  }
+  bark.dispose();trees.trunk.visible=false;
+  trees.broad.userData.woodlandReady=true;
+  window.dispatchEvent(new Event("gwanak:woodland-ready"));
+  return true;
+};
+
 /* ───────── 3) 근경 고리: render.js impTick 이 원래 나무를 복사한 뒤 남은 칸을 채운다 ───────── */
 const OFFS={};function offsets(t){if(OFFS[t])return OFFS[t];const P=TIER[t],r=Math.ceil(P.ring/P.cell),a=[];for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const d=Math.hypot(i,j)*P.cell;if(d<=P.ring+P.cell)a.push([i,j,d]);}a.sort((p,q)=>p[2]-q[2]);return OFFS[t]=a;}
 function h32(a,b,c){let h=(Math.imul(a,73856093)^Math.imul(b,19349663)^Math.imul(c,83492791))>>>0;h=Math.imul(h^(h>>>15),2246822507)>>>0;h=Math.imul(h^(h>>>13),3266489909)>>>0;return (h^(h>>>16))>>>0;}
 const PAL={spring:["#ffd1e0","#ffc2d6","#fbe3ec","#f7a8c4"],autumn:["#e2742b","#c9471f","#f0b32f","#a8551e","#d98c2b"]};// details.js 와 같은 값
 const _c=new T.Color(),_c2=new T.Color(),_m=new T.Matrix4(),_q=new T.Quaternion(),_p=new T.Vector3(),_s=new T.Vector3(),_y=new T.Vector3(0,1,0);
 function seaTint(c,pine,i,r,s){if(pine){if(s==="winter")c.lerp(_c2.set("#f2f6fa"),r<0.7?0.55:0.25);else if(s==="autumn")c.lerp(_c2.set("#6b6a2a"),0.12);return;}
-  if(s==="spring"&&r<0.025)c.lerp(_c2.set(PAL.spring[i%4]),0.85);else if(s==="spring")c.lerp(_c2.set("#9fd36a"),0.3);
-  else if(s==="autumn"&&r<0.82)c.lerp(_c2.set(PAL.autumn[i%5]),0.78);else if(s==="winter")c.lerp(_c2.set(r<0.6?"#eef3f7":"#8a7a68"),r<0.6?0.7:0.55);}
-const PINEH=new WeakMap();function isPine(geo){if(PINEH.has(geo))return PINEH.get(geo);
-  geo.computeBoundingBox();const h=geo.boundingBox.max.y-geo.boundingBox.min.y,v=h>7.8;PINEH.set(geo,v);return v;}// Kenney 침엽 8.5m, 활엽 7m (index.html upgradeTrees)
+  if(s==="spring"&&r<0.025)c.lerp(_c2.set(PAL.spring[Math.abs(i)%4]),0.85);else if(s==="spring")c.lerp(_c2.set("#9fd36a"),0.3);
+  else if(s==="autumn"&&r<0.82)c.lerp(_c2.set(PAL.autumn[Math.abs(i)%5]),0.78);else if(s==="winter")c.lerp(_c2.set(r<0.6?"#eef3f7":"#8a7a68"),r<0.6?0.7:0.55);}
 let DIRTY=true,LASTSEA="",LASTTIER="";
 API.dirty=()=>{const s=season(),t=tierNow();if(s!==LASTSEA||t!==LASTTIER)DIRTY=true;return DIRTY;};
 API.fillNear=function(geo,dm,dc,n,cap,cx,cz,idx){if(!M.ok||!TIER[tierNow()].band){ST.ring[idx?1:0]=0;LASTSEA=season();LASTTIER=tierNow();if(idx>0)DIRTY=false;return n;}const G=window.__g,RD=window.Roads;if(!G)return n;const t0=performance.now();
-  const t=tierNow(),P=TIER[t],sea=season(),pine=isPine(geo);LASTSEA=sea;LASTTIER=t;if(idx>0)DIRTY=false;
+  const t=tierNow(),P=TIER[t],sea=season(),pine=geo===G.campusTrees.pine.geometry;LASTSEA=sea;LASTTIER=t;if(idx>0)DIRTY=false;
   const blk=RD&&RD.ready&&!RD.error&&RD.blocked?RD.blocked:null,cs=P.cell,gx0=Math.round(cx/cs),gz0=Math.round(cz/cs),n0=n;
   for(const o of offsets(t)){if(n>=cap)break;const gx=gx0+o[0],gz=gz0+o[1];const h=h32(gx,gz,7);const hp=(h&1023)/1024;
     if((hp<0.36)!==pine)continue;// 침엽 36%, 활엽 64%
     const x=(gx+((h>>>10)&255)/256-0.5)*cs,z=(gz+((h>>>18)&255)/256-0.5)*cs;const dx=x-cx,dz=z-cz,d=Math.hypot(dx,dz);if(d>P.ring)continue;
-    const den=densAt(x,z),rdd=roadAt(x,z);const h2=h32(gx,gz,11);if(den<0.5||rdd>P.band||(h2&1023)/1024>den*P.fill*(1-rdd/(P.band+4)))continue;// 길가 숲 띠만
+    const den=densAt(x,z),rdd=roadAt(x,z);const h2=h32(gx,gz,11);if(den<0.5||rdd<3||rdd>P.band||(h2&1023)/1024>den*P.fill*(1-rdd/(P.band+4)))continue;// 길가 숲 띠만
     if(blk&&blk(x,z,1.3))continue;if(G.buildingAt&&G.buildingAt(x,z,2.5))continue;
     const r1=((h2>>>10)&1023)/1024,r2=((h2>>>20)&1023)/1024,r3=(h32(gx,gz,23)&1023)/1024;
-    const sc=0.72+r1*0.62;_s.set(sc,sc*(0.85+r2*0.45),sc);_q.setFromAxisAngle(_y,r3*6.283);_p.set(x,G.hAt(x,z)-0.2,z);_m.compose(_p,_q,_s);_m.toArray(dm,n*16);
+    const sc=0.72+r1*0.62;_s.set(sc,sc*(0.85+r2*0.45),sc);_q.setFromAxisAngle(_y,r3*6.283);_p.set(x,(RD?.groundHeight||G.hAt)(x,z)-0.2,z);_m.compose(_p,_q,_s);_m.toArray(dm,n*16);
     _c.setHSL(0.25+r2*0.06,0.2,0.85+r1*0.15);seaTint(_c,pine,gx*7+gz,r3,sea);dc[n*3]=_c.r;dc[n*3+1]=_c.g;dc[n*3+2]=_c.b;n++;}
   ST.ring[idx?1:0]=n-n0;ST.fills++;ST.ringMs=Math.round((performance.now()-t0)*10)/10;return n;};
 
@@ -140,13 +215,14 @@ function canopyTex(R){const W2=Math.ceil(M.W/2),H2=Math.ceil(M.H/2),ch=4,a=new U
   const rc=document.createElement("canvas");rc.width=W2;rc.height=H2;const g=rc.getContext("2d");g.fillStyle="#fff";
   for(const ar of G.D.a)if(/^(bare_rock|rock|cliff|scree)$/.test(ar.t)){g.beginPath();ar.p.forEach((q,i)=>{const x=(q[0]-M.X0)/C2,z=(q[1]-M.Z0)/C2;i?g.lineTo(x,z):g.moveTo(x,z);});g.closePath();g.fill();}
   const rp=g.getImageData(0,0,W2,H2).data;
-  for(let j=0;j<H2;j++)for(let i=0;i<W2;i++){let r=0,gg=0,n=0;for(let b=0;b<2;b++)for(let c=0;c<2;c++){const ii=Math.min(M.W-1,i*2+c),jj=Math.min(M.H-1,j*2+b),k=jj*M.W+ii;const dd=M.dens[k];r+=dd;gg+=dd*sstep(12,40,M.edge[k]);n++;}
+  for(let j=0;j<H2;j++)for(let i=0;i<W2;i++){let r=0,gg=0,n=0;for(let b=0;b<2;b++)for(let c=0;c<2;c++){const ii=Math.min(M.W-1,i*2+c),jj=Math.min(M.H-1,j*2+b),k=jj*M.W+ii;const dd=M.dens[k];r+=dd;gg+=dd*sstep(12,40,M.edge[k])*sstep(20,44,M.road[k]);n++;}
     const x=M.X0+(i+.5)*C2,z=M.Z0+(j+.5)*C2,h0=hAt(x,z),S=28;
     const lap=(hAt(x+S,z)+hAt(x-S,z)+hAt(x,z+S)+hAt(x,z-S))/4-h0;// + 골짜기, − 능선
     const gx=(hAt(x+12,z)-hAt(x-12,z))/24,gz=(hAt(x,z+12)-hAt(x,z-12))/24,sl=Math.hypot(gx,gz),e=h0+BASE;
     const nat=r/n/255,poly=rp[(j*W2+i)*4]/255;
-    const rock=Math.max(poly,Math.min(1,nat*1.4)*Math.min(1,sstep(0.38,0.85,sl)*sstep(250,380,e)+sstep(400,480,e)*0.7));
-    const k=(j*W2+i)*ch;a[k]=r/n;a[k+1]=gg/n*(1-rock*0.8);a[k+2]=Math.max(0,Math.min(255,128-lap*14));a[k+3]=rock*255;}
+    const rock=G.D.landCover?Math.max(poly,G.D.landCover(x,z)===60?sstep(.28,.65,sl):0):
+      Math.max(poly,Math.min(1,nat*1.4)*Math.min(1,sstep(0.38,0.85,sl)*sstep(250,380,e)+sstep(400,480,e)*0.7));
+    const k=(j*W2+i)*ch;a[k]=r/n;a[k+1]=gg/n*(1-rock*0.8)*sstep(8,38,Math.min(x-M.X0,M.X1-x,z-M.Z0,M.Z1-z));a[k+2]=Math.max(0,Math.min(255,128-lap*14));a[k+3]=rock*255;}
   const tx=new T.DataTexture(a,W2,H2,T.RGBAFormat,T.UnsignedByteType);tx.minFilter=T.LinearFilter;tx.magFilter=T.LinearFilter;tx.generateMipmaps=false;tx.wrapS=tx.wrapT=T.ClampToEdgeWrapping;tx.needsUpdate=true;
   // 캠퍼스 무게 텍스처(같은 칸, 경계를 3칸 흐리게): 지형 정점 셰이더가 읽어 캠퍼스 안 숲을 밝게
   {const c2=document.createElement("canvas");c2.width=W2;c2.height=H2;const g2=c2.getContext("2d");g2.fillStyle="#000";g2.fillRect(0,0,W2,H2);try{g2.filter="blur(3px)";}catch(e){}if(M.campCanvas)g2.drawImage(M.campCanvas,0,0,W2,H2);
@@ -284,8 +360,12 @@ const FS_COLOR=`
     float gwNear = 0.4 * ( 1.0 - smoothstep( 4.0, 18.0, gwD ) );
     vec3 gwFloor = mix( diffuseColor.rgb * vec3( 0.78, 0.76, 0.66 ), pow( gwCb, vec3( 2.2 ) ) * 0.7 + vec3( 0.06, 0.045, 0.03 ), 0.5 ) * mix( 1.0, 1.25, vGwCm * gwFS.w );
     // 사진 세부: 평균이 1 인 비율이라 계절, 얼룩 색은 유지. 사진의 노란 잎 끝, 검은 틈이 그대로 산다
-    vec3 gwPhS = mix( vec3( dot( gwPhD, vec3( 0.333 ) ) ), gwPhD, 0.7 );
-    vec3 gwLin = pow( gwCol, vec3( 2.2 ) ) * mix( vec3( 1.0 ), gwPhS, gwPh );
+    // The base map already contains the observed stand colour in linear RGB.
+    // The repeated fine detail fades to this geographically fixed colour at distance.
+    float seasonal = 0.13 + gwFS.x * 0.55 + gwFS.z * 0.34;
+    vec3 gwLin = mix( sampledDiffuseColor.rgb, pow( gwCol, vec3( 2.2 ) ), seasonal );
+    float canopyDetail = gwPh * mix( 0.38, 0.06, smoothstep( 25.0, 850.0, gwD ) );
+    gwLin *= mix( vec3( 1.0 ), clamp( gwPhD, vec3(0.45), vec3(1.8) ), canopyDetail );
     // 겨울 눈: 위를 향한 면(사진일 땐 밝은 수관 끝), 침엽 아닌 곳에
     float gwUp = mix( smoothstep( 0.55, 0.95, gwCanN.y ), smoothstep( 0.9, 1.7, dot( gwPhD, vec3( 0.33 ) ) ), gwPh );
     gwLin = mix( gwLin, vec3( 0.86, 0.9, 0.95 ), gwFS.z * gwUp * ( 1.0 - gwPine * 0.6 ) * ( 1.0 - gwNear ) );
@@ -343,66 +423,153 @@ function canopySeason(){if(!CAN.U)return;const s=season(),c=SEA_CAN[s]||SEA_CAN.
   // 겨울 활엽은 앙상해 지붕이 낮아 보인다
   CAN.U.gwFS.value.set(c[4],c[5],c[6],0);CAN.U.gwFL.value.x=TIER[tierNow()].lift*(c[5]?0.7:1);}
 
-/* ───────── 5) 지도 밖 산 능선 띠 ─────────
-   근거(위경도는 공개 지도, 위키백과 정상 좌표, 높이는 국토지리정보원 표기 기준 대략값): 관악산 연주대 629m(37.4449N 126.9640E),
-   관악산 능선 → 팔봉, 삼성산 481m(37.4352N 126.9343E), 호암산 393m(37.4394N 126.9210E), 관악산 북동 능선 → 사당(낮아짐),
-   육봉 쪽 동쪽 능선 470m, 우면산 293m, 청계산 618m(먼 남동), 북쪽 멀리 남산 262m, 인왕/북악 ~340m, 북한산 836m, 서쪽 도덕산 ~200m.
-   좌표 변환은 campus.json origin(126.951E, 37.462N) 기준 x=동(+), z=남(+). 공개 DEM 을 받지 않고 손으로 정한 실루엣이라
-   캠퍼스 가운데(해발 150m 눈높이)에서 본 올려본각만 맞춘다. 띠는 반지름 2700m 에 두고 카메라를 반쯤 따라간다(먼 산 시차 흉내). */
-const LL=(lat,lon)=>[(lon-126.951)*88350,(37.462-lat)*110950];
-const RIDGES=[// [[lat,lon,해발m],…] 이어진 능선, 폭(m)
-  {w:520,p:[[37.4449,126.9640,629],[37.4410,126.9585,560],[37.4378,126.9520,520],[37.4362,126.9440,470],[37.4352,126.9343,481],[37.4372,126.9270,420],[37.4394,126.9210,393],[37.4440,126.9120,250]]},
-  {w:480,p:[[37.4449,126.9640,629],[37.4510,126.9700,500],[37.4580,126.9760,400],[37.4650,126.9800,300],[37.4720,126.9830,170]]},
-  {w:480,p:[[37.4449,126.9640,629],[37.4410,126.9730,520],[37.4389,126.9800,470],[37.4360,126.9900,380],[37.4330,127.0000,250]]},
-  {w:700,p:[[37.4713,127.0049,293],[37.4700,127.0200,280]]},
-  {w:1500,p:[[37.4237,127.0414,618],[37.4100,127.0300,540]]},
-  {w:1200,p:[[37.5512,126.9882,262]]},{w:2000,p:[[37.5866,126.9580,338],[37.5930,126.9770,342]]},{w:3500,p:[[37.6588,126.9779,836],[37.6900,126.9900,700]]},
-  {w:1500,p:[[37.4740,126.8800,200],[37.4600,126.8700,180]]}];
-const RIDGE={mesh:null,center:null};
-function buildRidge(G){if(RIDGE.mesh)return;const D=G.D,[X0,Z0,X1,Z1]=D.bounds,cx=(X0+X1)/2,cz=(Z0+Z1)/2,BASE=G.BASE||40,EYE=150;RIDGE.center=[cx,cz];
-  const pts=[];for(const R_ of RIDGES){const ps=R_.p.map(q=>{const [x,z]=LL(q[0],q[1]);return [x,z,q[2]];});
-    if(ps.length===1){pts.push([...ps[0],R_.w]);continue;}for(let i=0;i<ps.length-1;i++){const a=ps[i],b=ps[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/150));for(let k=0;k<=n;k++){const t=k/n;pts.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,R_.w]);}}}
-  const K=360,RR=2700,tanEl=new Float32Array(K),rock=new Float32Array(K);
-  const hk=k=>{let h=Math.imul(k+1,2654435761)>>>0;h=Math.imul(h^(h>>>15),2246822507)>>>0;return ((h^(h>>>13))>>>0)/4294967296;};
-  for(let k=0;k<K;k++){const th=k/K*Math.PI*2,dx=Math.sin(th),dz=-Math.cos(th);let best=0.004+0.003*Math.sin(th*7.3)+0.002*Math.sin(th*17.1);// 먼 도시 지평선
-    for(const p of pts){const vx=p[0]-cx,vz=p[1]-cz,d=Math.hypot(vx,vz);if(d<300)continue;let da=Math.atan2(vx,-vz)-th;da=Math.atan2(Math.sin(da),Math.cos(da));const be=Math.atan(p[3]/d);if(Math.abs(da)>=be)continue;
-      const a=(p[2]-EYE)/d*Math.pow(1-(da/be)*(da/be),0.75);if(a>best){best=a;}}
-    // 작은 기복
-    const n=0.012*Math.sin(th*23+1.3)+0.007*Math.sin(th*51+0.4)+0.004*Math.sin(th*97);tanEl[k]=best*(1+n*6)+Math.abs(n)*0.02;
-    // 높은 능선은 바위 봉우리: 몇 칸마다 뾰족한 암봉(톱니)과 움푹한 안부로 둥근 실루엣을 깬다
-    const crag=sstep(0.06,0.14,best);rock[k]=crag;}
-  // 암봉 톱니는 3칸에 걸쳐 부드럽게(한 정점짜리 뾰족 삼각형이 알프스처럼 보이지 않게), 진폭은 몇 %만
-  {const dj=new Float32Array(K);for(let k=0;k<K;k++){const r1=hk(k),r2=hk(k+977);dj[k]=r1>0.85?0.035+r2*0.03:r1<0.15?-0.02:(r1-0.5)*0.02;}
-   for(let k=0;k<K;k++){const d=(dj[(k+K-1)%K]+2*dj[k]+dj[(k+1)%K])/4;tanEl[k]*=1+rock[k]*d;}}
-  // 4줄: 바닥(밖으로 숨김), 산자락, 중턱, 능선
-  const pos=[],col=[],idx=[],uvr=[];const cBase=new T.Color("#33452c"),cMid=new T.Color("#3d5233"),cTop=new T.Color("#566b4c"),cRock=new T.Color("#8a8679"),cc=new T.Color();
-  const cRock2=new T.Color();
-  for(let k=0;k<=K;k++){const kk=k%K,th=kk/K*Math.PI*2,sx=Math.sin(th),sz=-Math.cos(th),te=tanEl[kk];const top=EYE-BASE+te*RR*0.86,rk=rock[kk]*(0.45+0.55*hk(kk+31));
-    cRock2.copy(cTop).lerp(cRock,rk);// 봉우리 꼭대기 회백색 바위, 그 아래 숲
-    const rows=[[RR-250,-30,cBase,0],[RR-120,Math.max(0,top*0.35-20),cMid,0],[RR,top*(0.8+0.06*rk),cMid.clone().lerp(cRock,rk*0.35),rk*0.35],[RR+120,top,cRock2,rk]];
-    // gwUv: 사진 타일 좌표(띠를 따라 m×0.22, 높이 m×0.6: 먼 비탈은 세로로 눌려 보이므로) + 바위 무게
-    for(const [r,y,c,rw] of rows){pos.push(sx*r,y,sz*r);cc.copy(c);const v=0.92+0.16*Math.sin(th*41+y*0.01);cc.multiplyScalar(v);col.push(cc.r,cc.g,cc.b);uvr.push(k/K*2*Math.PI*RR*0.22,y*0.6,rw);}}
-  for(let k=0;k<K;k++)for(let j=0;j<3;j++){const a=k*4+j,b=(k+1)*4+j;idx.push(a,a+1,b,b,a+1,b+1);}
-  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("color",new T.Float32BufferAttribute(col,3));g.setAttribute("gwUv",new T.Float32BufferAttribute(uvr,3));g.setIndex(idx);g.computeVertexNormals();
-  // 안쪽(카메라 쪽)을 보게: 감기 방향이 반대면 노멀을 뒤집는다
-  {const n=g.attributes.normal,p=g.attributes.position;let dot=0;for(let i=0;i<n.count;i+=4)dot+=n.getX(i+2)*-p.getX(i+2)+n.getZ(i+2)*-p.getZ(i+2);if(dot<0){for(let i=0;i<idx.length;i+=3){const t=idx[i+1];idx[i+1]=idx[i+2];idx[i+2]=t;}g.setIndex(idx);g.computeVertexNormals();}}
-  const m=new T.MeshLambertMaterial({vertexColors:true});const RU={value:new T.Vector4()};
-  // 원경 띠도 같은 사진 타일(공유 텍스처, 추가 메모리 없음): 숲은 세부 비율을 곱하고, 꼭대기 바위 줄은 화강암 타일의 밝은 판석만
-  const RIDGE_COLOR=`
-{ if ( gwFX.x > 0.001 ) diffuseColor.rgb *= mix( vec3( 1.0 ), gwPhoto( vGwUv.xy ), gwFX.x * 0.85 );
-  if ( gwFX.y > 0.001 ) { vec4 gwG = gwGranite( vGwUv.xy * 1.6 );
-    diffuseColor.rgb = mix( diffuseColor.rgb, gwG.rgb * 1.1, gwFX.y * clamp( vGwUv.z * 1.7 - ( 1.0 - gwG.a ) * 0.9, 0.0, 1.0 ) ); } }`;
-  m.onBeforeCompile=sh=>{sh.uniforms.gwRL=RU;Object.assign(sh.uniforms,TEXU);sh.vertexShader="attribute vec3 gwUv;varying vec3 vGwRW;varying vec3 vGwUv;\n"+sh.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nvGwRW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; vGwUv = gwUv;");
-    sh.fragmentShader=fsDefs()+"uniform vec4 gwRL;varying vec3 vGwRW;varying vec3 vGwUv;\n"+NOISE+CLOUD_FN+TEX_FN+sh.fragmentShader.replace("#include <color_fragment>","#include <color_fragment>"+RIDGE_COLOR).replace("#include <fog_fragment>",FOG_PRE+"#include <fog_fragment>\n#ifdef USE_FOG\n"+AP_FN("distance( vGwRW.xz, cameraPosition.xz )","gwRL.z")+"{ float gwCl = gwCloud( vGwRW.xz, vGwRW.y, 2000.0, gwRL.y, gwRL.z * 0.55 );\n  gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * 1.12 + vec3( 0.03 ), gwCl ); }\n#endif");};
-  m.customProgramCacheKey=()=>"gwRidge"+TIER[tierNow()].q;RIDGE.q=TIER[tierNow()].q;const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;mesh.userData.gwForest="ridge";mesh.name="forest-ridge";mesh.renderOrder=-5;
-  mesh.onBeforeRender=function(r,s,cam){RU.value.y=performance.now()/1000;RU.value.z=WXF.k;const x=cx+(cam.position.x-cx)*0.5,z=cz+(cam.position.z-cz)*0.5;if(this.position.x!==x||this.position.z!==z){this.position.set(x,0,z);this.updateMatrixWorld();this.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse,this.matrixWorld);this.normalMatrix.getNormalMatrix(this.modelViewMatrix);}};
-  G.scene.add(mesh);mesh.position.set(cx,0,cz);RIDGE.mesh=mesh;RIDGE.tanEl=tanEl;ST.ridge=true;ST.ridgeVerts=pos.length/3;}
-const SEA_RIDGE={spring:"#f2ffe6",summer:"#ffffff",autumn:"#ffd9b0",winter:"#e9e6e2"};
-function ridgeSeason(){if(RIDGE.mesh)RIDGE.mesh.material.color.set(SEA_RIDGE[season()]||"#ffffff");}
+/* ───────── 5) 캠퍼스 둘레의 관악산과 서울 남부 ─────────
+   Copernicus GLO-30 지표고와 같은 좌표의 Sentinel-2 영상. terrain/README.md 참조. */
+const RIDGE={mesh:null,indices:null,q:null};
+
+function reliefIndices(rings,side,coarse){
+  const perimeter=4*side,stride=coarse?2:1,cells=perimeter/stride;
+  const bandCount=Math.ceil((rings-1)/stride);
+  const indices=new Uint32Array(bandCount*cells*6+(coarse?cells*3:0));
+  let inner=0,write=0;
+  while(inner<rings-1){
+    const outer=Math.min(rings-1,inner+stride);
+    for(let j=0;j<perimeter;j+=stride){
+      const next=(j+stride)%perimeter;
+      const a=inner*perimeter+j,c=inner*perimeter+next,b=outer*perimeter+j,d=outer*perimeter+next;
+      if(coarse&&inner===0){
+        // Keep every sample on the campus boundary, including at low detail.
+        const mid=a+1;
+        indices.set([a,mid,b,mid,d,b,mid,c,d],write);write+=9;
+      }else{indices.set([a,c,b,c,d,b],write);write+=6;}
+    }
+    inner=outer;
+  }
+  return new T.BufferAttribute(indices,1);
+}
+
+function reliefGeometry(G,buffer){
+  const header=new DataView(buffer);
+  if(header.getUint32(0)!==0x47574b32)throw Error('Invalid GWK2 terrain header');
+  const side=header.getUint16(4,true),allRings=header.getUint16(6,true),perimeter=4*side;
+  if(side!==G.D.hm.n-1||side%2||allRings<2||buffer.byteLength!==10+2*allRings*(1+perimeter))
+    throw Error('Regional relief does not match the campus grid');
+  const offsets=new Uint16Array(buffer,10,allRings),height=new Int16Array(buffer,10+allRings*2);
+  // The walkable survey replaces these inner rings right up to their 3 km rim.
+  const start=window.MountainTerrain?.mesh?offsets.indexOf(3000):0;
+  if(start<0)throw Error('Missing mountain seam in regional relief');
+  const rings=allRings-start,count=rings*perimeter;
+  const [x0,z0,x1,z1]=G.D.bounds,extent=header.getUint16(8,true),base=G.BASE;
+  const pos=new Float32Array(count*3),uv=new Float32Array(count*2),join=new Float32Array(perimeter);
+  for(let r=0;r<rings;r++){
+    const offset=offsets[start+r],left=x0-offset,right=x1+offset,top=z0-offset,bottom=z1+offset;
+    const corners=[[left,top],[right,top],[right,bottom],[left,bottom]];
+    // Match both datasets exactly on the seam and ease onto the DSM over 120 m.
+    const blend=1-sstep(0,120,offset);
+    for(let edge=0;edge<4;edge++){
+      const a=corners[edge],b=corners[(edge+1)%4];
+      for(let j=0;j<side;j++){
+        const t=j/side,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;
+        const k=edge*side+j,i=r*perimeter+k,h=height[start*perimeter+i]/10-base;
+        if(r===0 && start===0)join[k]=G.hAt(x,z)-h;
+        pos[3*i]=x;pos[3*i+1]=h+blend*join[k];pos[3*i+2]=z;
+        uv[2*i]=(x-x0+extent)/(x1-x0+2*extent);
+        uv[2*i+1]=(z1+extent-z)/(z1-z0+2*extent);
+      }
+    }
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute("position",new T.BufferAttribute(pos,3));
+  geo.setAttribute("uv",new T.BufferAttribute(uv,2));
+  RIDGE.indices=[reliefIndices(rings,side,true),reliefIndices(rings,side,false)];
+  geo.setIndex(RIDGE.indices[1]);geo.computeVertexNormals();
+  RIDGE.q=TIER[tierNow()].q;geo.setIndex(RIDGE.indices[RIDGE.q]);
+  return geo;
+}
+
+// Use one atmosphere for the walkable mountains and the horizon beyond them.
+// Sentinel TCI already includes the August sun and deep canopy shadows. Open
+// its shadow range before applying in-game light, keeping the RGB ratios intact.
+API.mountainImageGrade=`
+#ifdef USE_MAP
+  float gwReflectance=dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722));
+  float gwShadow=1.0-smoothstep(0.045,0.32,gwReflectance);
+  diffuseColor.rgb*=1.0+2.6*gwShadow;
+  diffuseColor.rgb+=vec3(0.016,0.022,0.017)*gwShadow;
+#endif`;
+const ridgeWeather={value:new T.Vector2()};
+API.mountainAtmosphere=sh=>{
+  sh.uniforms.gwRWx=ridgeWeather;
+  sh.vertexShader="varying vec3 vGwRW;\n"+sh.vertexShader.replace("#include <begin_vertex>",
+    "#include <begin_vertex>\nvGwRW=(modelMatrix*vec4(transformed,1.0)).xyz;");
+  sh.fragmentShader=fsDefs()+"varying vec3 vGwRW;uniform vec2 gwRWx;\n"+NOISE+CLOUD_FN+
+    sh.fragmentShader.replace("#include <fog_fragment>",FOG_PRE+"#include <fog_fragment>\n#ifdef USE_FOG\n"+
+      AP_FN("distance(vGwRW.xz,cameraPosition.xz)","gwRWx.y")+`
+        float dist=distance(vGwRW.xz,cameraPosition.xz);
+        float cloud=gwCloud(vGwRW.xz,vGwRW.y,dist,gwRWx.x,gwRWx.y*0.55);
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*1.12+vec3(0.03),cloud);
+#endif`);
+};
+
+async function buildRidge(G){
+  try{
+    const response=await fetch("terrain/gwanak-relief.bin");
+    if(!response.ok)throw Error("Regional terrain HTTP "+response.status);
+    const geo=reliefGeometry(G,await response.arrayBuffer());
+    const mat=new T.MeshLambertMaterial({color:0x566f55});
+    const light={value:new T.Vector4(1,1,1,0)};
+    mat.onBeforeCompile=sh=>{
+      sh.uniforms.gwLeaf=light;
+      sh.fragmentShader="uniform vec4 gwLeaf;\n"+
+        sh.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
+#ifdef USE_MAP
+  float leaf=smoothstep(0.05,0.30,(diffuseColor.g-max(diffuseColor.r,diffuseColor.b))/max(diffuseColor.g,0.01));
+  // Only the near regional mosaic has 10 m RGB. Fade to the atmospheric
+  // colour of the outer, more coarsely sampled skyline beyond its edges.
+  float edge=min(min(vMapUv.x,1.0-vMapUv.x),min(vMapUv.y,1.0-vMapUv.y));
+  diffuseColor.rgb = mix(vec3(0.08,0.13,0.10),diffuseColor.rgb,smoothstep(0.0,0.04,edge));
+  diffuseColor.rgb *= mix(vec3(1.0),gwLeaf.rgb,leaf);
+  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(0.38,0.41,0.40),leaf*gwLeaf.a);
+#endif`);
+      sh.fragmentShader=sh.fragmentShader.replace("#include <color_fragment>","#include <color_fragment>\n"+API.mountainImageGrade);
+      API.mountainAtmosphere(sh);
+    };
+    mat.customProgramCacheKey=()=>"gwGlo30"+TIER[tierNow()].q;
+    const mesh=new T.Mesh(geo,mat);
+    mesh.name="forest-ridge";mesh.userData.gwForest="ridge";mesh.renderOrder=-5;
+    mesh.onBeforeRender=()=>{ridgeWeather.value.set(performance.now()/1000,WXF.k);};
+    RIDGE.mesh=mesh;RIDGE.leaf=light.value;ridgeSeason();
+    G.camera.far=Math.max(G.camera.far,40000);G.camera.updateProjectionMatrix();
+    G.scene.add(mesh);ST.ridge=true;ST.ridgeVerts=geo.attributes.position.count;
+    reliefTexture(G);
+  }catch(error){ST.errors++;console.warn("[forest] Regional terrain",error);}
+}
+
+function reliefTexture(G){
+  const url=tierNow()==="low"?"terrain/gwanak-sentinel-small.jpg":"terrain/gwanak-sentinel.jpg";
+  if(RIDGE.image===url)return;
+  RIDGE.image=url;
+  new T.TextureLoader().load(url,tex=>{
+    if(RIDGE.image!==url){tex.dispose();return;}
+    tex.colorSpace=T.SRGBColorSpace;
+    tex.anisotropy=Math.min(4,G.renderer.capabilities.getMaxAnisotropy());
+    const mat=RIDGE.mesh.material,old=mat.map;
+    mat.map=tex;mat.color.set(0xffffff);mat.needsUpdate=true;
+    window.MountainTerrain?.setMosaic(tex);
+    if(old)old.dispose();
+  },undefined,()=>{if(RIDGE.image===url){ST.errors++;console.warn("[forest] Missing regional satellite image",url);}});
+}
+
+const SEA_RIDGE={spring:[1.08,1.07,0.96,0],summer:[1,1,1,0],autumn:[1.52,0.86,0.70,0],winter:[0.98,0.85,0.80,0.22]};
+function ridgeSeason(){
+  const color=SEA_RIDGE[season()]||SEA_RIDGE.summer;
+  if(RIDGE.leaf)RIDGE.leaf.fromArray(color);
+  window.MountainTerrain?.tint?.fromArray(color);
+}
 
 /* ───────── 6) 줄기 InstancedMesh 버리기(Kenney 나무로 바뀐 뒤 안 보이는 것) ───────── */
-function dropTrunk(G){if(ST.trunk)return;let t=null;G.scene.traverse(o=>{if(t||!o.isInstancedMesh||o.parent!==G.scene||o.visible||o.instanceColor||o.geometry.type!=="CylinderGeometry"||o.count<300||!o.castShadow)return;t=o;});
-  if(t){ST.trunk=t.count;G.scene.remove(t);t.geometry.dispose();t.dispose&&t.dispose();}}// 훑는 중에 빼면 traverse 가 깨지므로 찾은 뒤 뺀다
+function dropTrunk(G){const t=G.campusTrees?.trunk;if(!t||t.visible||t.parent!==G.scene)return;
+  ST.trunk=t.count;G.scene.remove(t);t.geometry.dispose();t.dispose&&t.dispose();}
 
 /* ───────── 설치 ───────── */
 function install(G){if(!M.ok)buildMask(G.D,G.hAt,G.BASE||40);buildRidge(G);ridgeSeason();
@@ -410,7 +577,7 @@ function install(G){if(!M.ok)buildMask(G.D,G.hAt,G.BASE||40);buildRidge(G);ridge
     if(!CAN.mat){const tx=window.TEXTURES;if(tries++>16||!tx||tx.ready||tx.stats&&tx.stats.ground===false&&tries>4){if(canopyPatch(G))canopySeason();}}
     else{// 다른 모듈이 지형 재질 onBeforeCompile 을 다시 바꾸면 다시 감싼다, 품질(세포 잡음 켜기)이 바뀌면 다시 컴파일
       {let f=CAN.mat.onBeforeCompile,has=false;for(let i=0;f&&i<8;i++){if(f===CAN.fn){has=true;break;}f=f.gwWraps;}/* gfx-plus.js 가 감싼 경우(gwWraps) 다시 붙이지 않는다 */if(!has)canopyPatch(G);}if(CAN.q!==TIER[tierNow()].q){CAN.q=TIER[tierNow()].q;CAN.mat.needsUpdate=true;}}
-    if(RIDGE.mesh&&RIDGE.q!==TIER[tierNow()].q){RIDGE.q=TIER[tierNow()].q;RIDGE.mesh.material.needsUpdate=true;}
+    if(RIDGE.mesh&&RIDGE.q!==TIER[tierNow()].q){RIDGE.q=TIER[tierNow()].q;RIDGE.mesh.geometry.setIndex(RIDGE.indices[RIDGE.q]);RIDGE.mesh.material.needsUpdate=true;reliefTexture(G);}
     texTick();
     const s=season();if(s!==ST.season){ST.season=s;canopySeason();ridgeSeason();}else if(CAN.U)CAN.U.gwFL.value.x=TIER[tierNow()].lift*((SEA_CAN[s]||[])[5]?0.7:1);
     dropTrunk(G);}catch(e){if(ST.errors++<5)console.warn("[forest]",e);}};

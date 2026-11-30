@@ -1,10 +1,5 @@
-/* textures.js — Higgsfield로 만든 실사 텍스처를 기존 재질에 입힌다 (2026-11-29)
-   - 외벽 6종: tex/facade-<style>.jpg (창 2칸 × 2층, 이음매 없이 반복). MATS[style][1].map 의 image를 바꾼다
-     (chunkMat 이 나중에 clone 해도 같은 사진을 쓰도록 텍스처 객체는 그대로 둔다).
-   - 밤 창문 불빛: 사진의 창 위치(WIN)에 맞춘 emissiveMap 을 새로 그려 image 만 바꾼다.
-   - 옥상: 초록 우레탄(벽돌, 콘크리트, 기숙사, 석재) / 회색 방수(유리, 어두운 건물).
-   - 바닥: 땅 캔버스 색으로 도로, 보도, 잔디, 숲을 구분해 사진 디테일을 겹친다(셰이더 주입).
-   실패하면 아무것도 바꾸지 않아 기존 절차 텍스처가 그대로 남는다. window.TEXTURES.stats 로 확인. */
+/* Same texture objects for cloned building materials, night windows, roofs and campus ground.
+   Facades/roofs: Higgsfield. Terrain uses tiled samples from tex/. Disable with ?tex=0. */
 (function(){
 "use strict";
 const T=window.THREE;if(!T)return;
@@ -44,8 +39,11 @@ async function ground(G){
   const ims=await Promise.all(["asphalt","paver","grass","forest"].map(n=>load("tex/"+n+".jpg")));if(ims.some(x=>!x))return;
   const tx=ims.map(im=>{const t=new T.Texture(im);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;return t;});
   const mat=gm.material;const U={dAsph:{value:tx[0]},dPave:{value:tx[1]},dGrass:{value:tx[2]},dForest:{value:tx[3]},dAmt:{value:1},dDry:{value:API.dry||0}};API.groundUniforms=U;
-  mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
-    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec2 vWXZ;\nvarying float vWY;\nvarying vec3 vWN;").replace("#include <begin_vertex>","#include <begin_vertex>\n{vec4 gw=modelMatrix*vec4(transformed,1.0);vWXZ=gw.xz;vWY=gw.y;vWN=normalize(mat3(modelMatrix)*objectNormal);}");
+  // 사진을 기다리는 동안 설치된 숲 지붕과 겨울 눈 셰이더도 함께 적용한다.
+  const prev=mat.onBeforeCompile,prevKey=mat.customProgramCacheKey,base=T.Material.prototype;
+  mat.onBeforeCompile=function(sh,r){prev.call(this,sh,r);Object.assign(sh.uniforms,U);
+    // 암릉 고도는 숲 지붕 변위가 적용되기 전 원래 지형 높이를 따른다.
+    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec2 vWXZ;\nvarying float vWY;\nvarying vec3 vWN;").replace("#include <begin_vertex>","#include <begin_vertex>\n{vec4 gw=modelMatrix*vec4(position,1.0);vWXZ=gw.xz;vWY=gw.y;vWN=normalize(mat3(modelMatrix)*objectNormal);}");
     sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec2 vWXZ;varying float vWY;varying vec3 vWN;uniform sampler2D dAsph,dPave,dGrass,dForest;uniform float dAmt,dDry;\nfloat gdH(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\nfloat gdN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gdH(i),gdH(i+vec2(1,0)),f.x),mix(gdH(i+vec2(0,1)),gdH(i+vec2(1,1)),f.x),f.y);}")
      .replace("#include <map_fragment>",`#include <map_fragment>
 {vec3 lin=sampledDiffuseColor.rgb;vec3 s=pow(max(lin,vec3(0.0)),vec3(1.0/2.2));
@@ -55,17 +53,36 @@ async function ground(G){
  float walk=(1.0-smoothstep(0.035,0.095,distance(s,vec3(0.933,0.898,0.8))))*smoothstep(0.085,0.118,s.r-s.b);
  float road=(1.0-smoothstep(0.035,0.095,distance(s,vec3(0.847,0.827,0.776))))*(1.0-walk)*(1.0-smoothstep(0.075,0.095,sat))*(1.0-smoothstep(-0.005,0.012,s.g-s.r));
  road=max(road,1.0-smoothstep(0.04,0.12,distance(s,vec3(0.545,0.553,0.525)))); // 도로 테두리 회색도 아스팔트
- float green=smoothstep(0.02,0.08,s.g-max(s.r,s.b)*0.92);
+ // Soil, sand and exposed granite keep their own fine grain on mountain paths.
+ float soil=1.0-smoothstep(0.035,0.085,distance(s,vec3(0.631,0.525,0.408)));
+ float sand=1.0-smoothstep(0.025,0.065,distance(s,vec3(0.788,0.722,0.576)));
+ float stone=1.0-smoothstep(0.025,0.060,distance(s,vec3(0.667,0.639,0.604)));
+ float mineral=max(soil,max(sand,stone));
+ // WorldCover built-up ground and mapped parking have neutral aggregate between buildings.
+ float hard=max(1.0-smoothstep(0.035,0.095,distance(s,vec3(0.667,0.647,0.592))),
+                1.0-smoothstep(0.018,0.058,distance(s,vec3(0.741,0.725,0.690))));
+ float green=smoothstep(0.008,0.079,s.g-s.r)*smoothstep(0.015,0.085,s.g-s.b);
+ float edgeGreen=smoothstep(0.02,0.08,s.g-max(s.r,s.b)*0.92);
  // 도로-잔디 경계의 무채색 회색 보간 띠만 부드럽게 아스팔트로 흡수(보도-잔디 경계는 건드리지 않음)
- float fringe=(1.0-smoothstep(0.03,0.070,sat))*smoothstep(0.45,0.62,lum)*(1.0-smoothstep(0.82,0.90,lum))*(1.0-walk)*(1.0-green);
- road=max(road,fringe*0.55);
+ float fringe=(1.0-smoothstep(0.03,0.070,sat))*smoothstep(0.45,0.62,lum)*(1.0-smoothstep(0.82,0.90,lum))*(1.0-walk)*(1.0-edgeGreen);
+ road=max(road,fringe*0.55*(1.0-max(mineral,hard)));
  float dark=1.0-smoothstep(0.38,0.55,lum);
  vec3 c=lin;
  vec3 gd=mix(mix(Gr,GrF,0.34),F,dark);float gl=dot(gd,vec3(0.333))+1e-3;
- vec3 gm=mix(vec3(1.0),gd/gl,0.86);c=mix(c,c*gm*vec3(0.85,0.94,0.89),green*mix(0.96,0.78,dark)*dAmt);
+ // Keep the measured brightness variations of the grass and forest-floor tiles.
+ // Dividing every sample by its own luminance removes blades, gaps and leaf litter.
+ vec3 luma=vec3(0.2126,0.7152,0.0722);
+ float groundGrain=clamp(dot(gd,luma)/mix(0.121,0.114,dark),0.36,1.85);
+ vec3 gm=mix(vec3(1.0),gd/gl,0.35)*mix(1.0,groundGrain,0.78);
+ c=mix(c,c*gm*vec3(0.85,0.94,0.89),green*mix(0.96,0.78,dark)*dAmt);
  c=mix(c,A*1.05,smoothstep(0.0,0.55,road)*dAmt);
  float pl=dot(P,vec3(0.333))+1e-3;c=mix(c,mix(c,P*(dot(c,vec3(0.333))/pl),0.45)*(P/pl*0.5+0.5),walk*0.9*dAmt);
- float plain=(1.0-green)*(1.0-road)*(1.0-walk);
+ mineral*=1.0-road;
+ float grit=gdN(vWXZ*8.0)*0.28+gdN(vWXZ*2.3)*0.22+dot(A,vec3(0.333))*0.45;
+ c*=mix(1.0,0.75+grit,mineral*dAmt);
+ hard*=(1.0-green)*(1.0-road)*(1.0-walk)*(1.0-mineral);
+ c*=mix(1.0,mix(0.72,1.31,smoothstep(0.029,0.110,dot(A,luma))),hard*dAmt);
+ float plain=(1.0-green)*(1.0-road)*(1.0-walk)*(1.0-mineral)*(1.0-hard);
  c=mix(c,c*mix(vec3(1.0),Gr/(dot(Gr,vec3(0.333))+1e-3),0.45)*0.86,plain*0.65*dAmt);
  // 반복 깨기(2026-11-29 렌더 사실감): 20~60m 얼룩으로 잔디 밝기 ±10%, 군데군데 마른 풀(누런 기), 두 배율 섞어 타일 이음 흐리게
  {float n1=gdN(vWXZ/23.0),n2=gdN(vWXZ/61.0+7.3),n3=gdN(vWXZ/4.2+1.9);float gm2=green*dAmt;
@@ -92,8 +109,22 @@ async function ground(G){
   // 근경 잔디·보도 미세 입체감(추가 텍스처 0): 화면 공간 휘도 미분으로 햇빛 요철 표현
   float mL=mix(dot(GrF,vec3(0.299,0.587,0.114)),dot(P,vec3(0.299,0.587,0.114)),walk);
   c*=1.0+clamp((dFdx(mL)+dFdy(mL))*1.35,-0.11,0.11)*(green+walk*0.9)*dAmt;}
+ // The practice pitch carries an almost opaque mask in the campus canvas.
+ // Blend worn soil and weeds continuously across intermediate pavement colours.
+ if(sampledDiffuseColor.a<.997){
+   float cover=clamp((s.g-s.r+.0196)*10.2,0.0,1.0);
+   float sprigs=smoothstep(.07,.93,cover+(gdN(vWXZ*3.1)-.5)*.55);
+   vec3 earth=vec3(.29,.271,.247)*(.83+.54*grit);
+   vec3 weed=vec3(.131,.188,.127)*clamp(groundGrain,.68,1.35);
+   c=mix(c,mix(earth,weed,sprigs),smoothstep(.003,.017,1.0-sampledDiffuseColor.a));
+ }
  diffuseColor.rgb=c*diffuse;}`);};
-  mat.customProgramCacheKey=()=>"snu-ground-detail";mat.needsUpdate=true;API.stats.ground=true;
+  mat.onBeforeCompile.gwWraps=prev;
+  mat.customProgramCacheKey=function(){
+    const key=prevKey!==base.customProgramCacheKey?prevKey.call(this):prev!==base.onBeforeCompile?String(prev):"";
+    return key+"|snu-ground-detail";
+  };
+  mat.needsUpdate=true;API.stats.ground=true;
 }
 async function run(G){try{await Promise.all([facades(G),roofs(G),ground(G)]);}catch(e){console.warn("[textures]",e);}API.ready=true;}
 (function wait(n){const G=window.__g;if(G&&G.MATS&&G.scene)run(G);else if(n<400)setTimeout(()=>wait(n+1),100);})(0);

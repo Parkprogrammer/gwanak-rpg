@@ -169,7 +169,7 @@ I18N._install=function(){
   if(qs.get("i18ndebug")){I18N.misses=new Map();var tr0=tr;tr=function(s){var r=tr0(s);if(r===s&&typeof s==="string"&&H.test(s)){var k=s.trim();I18N.misses.set(k,(I18N.misses.get(k)||0)+1);}return r;};I18N.t=tr;}
   /* 캔버스 글자 */
   var P=window.CanvasRenderingContext2D&&CanvasRenderingContext2D.prototype;
-  if(P){["fillText","strokeText","measureText"].forEach(function(fn){var o=P[fn];if(!o)return;P[fn]=function(t){if(typeof t==="string"&&H.test(t)){var a=Array.prototype.slice.call(arguments);a[0]=tr(t);return o.apply(this,a);}return o.apply(this,arguments);};});}
+  if(P){["fillText","strokeText","measureText"].forEach(function(fn){var o=P[fn];if(!o)return;P[fn]=function(t){if(typeof t==="string"&&H.test(t)&&!(this.canvas.getAttribute&&this.canvas.getAttribute("translate")==="no")){var a=Array.prototype.slice.call(arguments);a[0]=tr(t);return o.apply(this,a);}return o.apply(this,arguments);};});}
   /* 대화상자 */
   ["alert","confirm","prompt"].forEach(function(fn){var o=window[fn];if(!o)return;window[fn]=function(msg){var a=Array.prototype.slice.call(arguments);if(typeof msg==="string")a[0]=tr(msg);return o.apply(window,a);};});
   /* DOM */

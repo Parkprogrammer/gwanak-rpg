@@ -273,27 +273,30 @@ const TREE_FRAG=`{ float gwY=vGwTr.x; float gwCr=smoothstep(1.5,3.1,gwY);
   float gwTrunkAo=mix(0.70,1.0,smoothstep(0.0,1.4,gwY));
   vec3 gwCrownTint=mix(vec3(0.89,0.95,0.99),vec3(1.10,1.06,0.86),smoothstep(0.32,0.84,gwLeaf)*smoothstep(2.4,6.5,gwY));
   diffuseColor.rgb*=mix(vec3(gwBark*gwTrunkAo),gwCrownTint*gwAo*(0.78+0.40*gwLeaf+gwRelief)*(0.88+0.24*vGwTr.w),gwCr); }`;
-let DEPTH_TREE=null;
-function treeDepth(){if(DEPTH_TREE)return DEPTH_TREE;DEPTH_TREE=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});patchTreeMat(DEPTH_TREE);return DEPTH_TREE;}
+const TREE_DEPTH=new WeakMap();
+function treeDepth(mat){let depth=TREE_DEPTH.get(mat);if(!depth){
+  depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:mat.map,alphaTest:mat.alphaTest});
+  patchTreeMat(depth);TREE_DEPTH.set(mat,depth);}return depth;}
 const TREES={meshes:[],geo:""};
-function findTrees(){const c=[];G.scene.traverse(o=>{if(o.isInstancedMesh&&o.instanceColor&&o.count>300&&o.castShadow&&!o.userData.gwGrass&&!o.userData.gwImp)c.push(o);});c.sort((a,b)=>b.count-a.count);return c.slice(0,2);}
+function findTrees(){const trees=G.campusTrees;return trees?[trees.pine,trees.broad]:[];}
 function treeTick(){const t=findTrees();const key=t.map(m=>m.geometry.uuid+m.material.uuid).join();if(key===TREES.geo)return;TREES.geo=key;TREES.meshes=t;
-  for(const m of t){patchTreeMat(m.material);m.customDepthMaterial=treeDepth();m.receiveShadow=P.treeRecv;}}
+  for(const m of t){patchTreeMat(m.material);m.customDepthMaterial=treeDepth(m.material);m.receiveShadow=P.treeRecv;}}
 
 /* ───────── 8) 근거리 풀 (높음): 잔디, 공원 면 위, 카메라 주변 칸마다 결정적으로 배치 ───────── */
 const GR={mesh:null,mask:null,cell:"",n:0,cap:0,last:0,season:""};
 function grassMask(){const D=G.D,bd=D.bounds||[-1150,-1110,975,1830];const RM=1024,k=RM/(bd[2]-bd[0]),H=Math.round((bd[3]-bd[1])*k);
   const c=document.createElement("canvas");c.width=RM;c.height=H;const g=c.getContext("2d",{willReadFrequently:true});const X=x=>(x-bd[0])*k,Z=z=>(z-bd[1])*k;
   const poly=p=>{g.beginPath();p.forEach((q,i)=>i?g.lineTo(X(q[0]),Z(q[1])):g.moveTo(X(q[0]),Z(q[1])));g.closePath();g.fill();};
-  g.fillStyle="#fff";for(const a of D.a)if(/^(grass|park|garden|meadow|village_green)$/.test(a.t))poly(a.p);
   g.fillStyle="#808080";for(const a of D.a)if(/^(wood|forest|scrub|shrubbery)$/.test(a.t))poly(a.p);
+  g.fillStyle="#b8b8b8";for(const a of D.a)if(a.t==="meadow")poly(a.p);
+  g.fillStyle="#fff";for(const a of D.a)if(/^(grass|garden|village_green)$/.test(a.t))poly(a.p);
   g.fillStyle="#000";for(const a of D.a)if(/^(parking|parking_space|pitch|water|swimming_pool|construction|sand|track)$/.test(a.t))poly(a.p);
   for(const b of D.b)poly(b.p);
   const RW={trunk:12,trunk_link:8,primary:11,primary_link:7,secondary:10,secondary_link:7,tertiary:9,residential:7,living_street:6,unclassified:6,service:5,pedestrian:5,footway:2.6,path:2.2,track:3,cycleway:2.4,steps:3,construction:4};
-  g.strokeStyle="#000";g.lineCap="round";for(const r of D.r){if(r.tu)continue;g.lineWidth=((RW[r.t]||3)+1.2)*k;g.beginPath();r.p.forEach((q,i)=>i?g.lineTo(X(q[0]),Z(q[1])):g.moveTo(X(q[0]),Z(q[1])));g.stroke();}
+  g.strokeStyle="#000";g.lineCap="round";for(const [i,r] of D.r.entries()){if(r.tu)continue;g.lineWidth=((window.CampusWalkways?.width(r,i)||RW[r.t]||3)+1.2)*k;g.beginPath();(r.displayPath||r.p).forEach((q,i)=>i?g.lineTo(X(q[0]),Z(q[1])):g.moveTo(X(q[0]),Z(q[1])));g.stroke();}
   const data=g.getImageData(0,0,RM,H).data;return (x,z)=>{const i=Math.floor(Z(z)),j=Math.floor(X(x));if(i<0||j<0||i>=H||j>=RM)return 0;return data[(i*RM+j)*4]/255;};}
-function grassGeo(){const pos=[],col=[],nrm=[];const base=new T.Color("#36521e"),tip=new T.Color("#a8c762");let s=7;const r=()=>{s=(s*16807)%2147483647;return s/2147483647;};
-  for(let i=0;i<11;i++){const a=r()*Math.PI*2,rad=r()*0.36,h=0.30+r()*0.44,w=0.052+r()*0.032,lean=(r()-0.5)*0.28;const cx=Math.cos(a)*rad,cz=Math.sin(a)*rad,ra=r()*Math.PI;const dx=Math.cos(ra)*w,dz=Math.sin(ra)*w;
+function grassGeo(){const pos=[],col=[],nrm=[];const base=new T.Color("#667048"),tip=new T.Color("#a0ad74");let s=7;const r=()=>{s=(s*16807)%2147483647;return s/2147483647;};
+  for(let i=0;i<9;i++){const a=r()*Math.PI*2,rad=r()*0.32,h=0.16+r()*0.21,w=0.012+r()*0.013,lean=(r()-0.5)*0.20;const cx=Math.cos(a)*rad,cz=Math.sin(a)*rad,ra=r()*Math.PI;const dx=Math.cos(ra)*w,dz=Math.sin(ra)*w;
     pos.push(cx-dx,0,cz-dz, cx+dx,0,cz+dz, cx+Math.cos(a)*lean,h,cz+Math.sin(a)*lean);for(let j=0;j<3;j++){nrm.push(0,1,0);}const b=base,t=tip;col.push(b.r,b.g,b.b,b.r,b.g,b.b,t.r,t.g,t.b);}
   const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("normal",new T.Float32BufferAttribute(nrm,3));g.setAttribute("color",new T.Float32BufferAttribute(col,3));return g;}
 const GRASS_INJ=`#include <begin_vertex>
@@ -318,7 +321,11 @@ function grassTick(force){if(!P.grass){if(GR.mesh)GR.mesh.visible=false;return;}
   for(let gx=cx-rc;gx<=cx+rc&&n<GR.cap;gx++)for(let gz=cz-rc;gz<=cz+rc&&n<GR.cap;gz++){let s=((gx*73856093)^(gz*19349663))>>>0;const r=()=>{s=(s*1103515245+12345)>>>0;return (s>>>8)/16777216;};
     for(let i=0;i<PER&&n<GR.cap;i++){const x=(gx+r())*cs,z=(gz+r())*cs,a=r(),hs=r(),cr=r();const d=Math.hypot(x-p.x,z-p.z);if(d>RAD)continue;const m=GR.mask(x,z);if(m<0.3||a>m)continue;if(blk&&blk(x,z,0.5))continue;
       const fade=sstep(RAD,RAD*0.62,d);const sc=(0.75+hs*0.65)*fade;if(sc<0.08)continue;
-      o3.position.set(x,(gy?gy(x,z):G.hAt(x,z))-0.03,z);o3.rotation.set(0,a*6.28,0);o3.scale.set(sc,sc*(m<0.9?1.4:1),sc);o3.updateMatrix();GR.mesh.setMatrixAt(n,o3.matrix);
+      // Mown lawn blades are only a few centimetres tall; meadow and woodland margins grow higher.
+      const mown=m>.9,bladeHeight=mown ? .22 : m>.60 ? .85 : .65;
+      if(m<.60&&G.D.landCover&&G.D.landCover(x,z)!==10)continue;
+      o3.position.set(x,(gy?gy(x,z):G.hAt(x,z))-.012,z);o3.rotation.set(0,a*6.28,0);
+      o3.scale.set(sc*(mown ? .6 : 1),sc*bladeHeight,sc*(mown ? .6 : 1));o3.updateMatrix();GR.mesh.setMatrixAt(n,o3.matrix);
       col.setHSL(0.24+cr*0.05,0.52,0.74+cr*0.24).multiply(tint);GR.mesh.setColorAt(n,col);n++;}}
   GR.mesh.count=n;GR.n=n;GR.mesh.instanceMatrix.needsUpdate=true;if(GR.mesh.instanceColor)GR.mesh.instanceColor.needsUpdate=true;}
 
@@ -368,14 +375,139 @@ function patchPoints(m){if(!m||m.userData.gwPts)return;m.userData.gwPts=1;const 
   const pk=m.customProgramCacheKey;m.customProgramCacheKey=function(){return (pk?pk.call(this):"")+"|gwPts";};m.needsUpdate=true;}
 function pointsTick(){for(const o of G.scene.children)if(o.isPoints&&!o.frustumCulled&&o.material&&o.material.isPointsMaterial&&o.material.sizeAttenuation&&o.material.blending===T.NormalBlending)patchPoints(o.material);}
 
-/* 하늘 환경맵: 하늘 돔만 있는 작은 장면을 PMREM 으로 구워 scene.environment 에 둔다(해 고도 2°, 날씨가 바뀔 때만, 최소 4초 간격).
-   MeshStandard/Physical 재질(건물 유리, 물, 차 등)이 하늘을 반사한다. 지금 본체 재질은 Lambert 라 영향 없음. 공개 API: window.Render.envMap */
-const ENV={pm:null,rt:null,scene:null,cube:null,cam:null,size:0,key:"",t:0,n:0};
-function envTick(now,deg,k){if(!R||!SKY)return;const key=Math.round(deg/2)+"|"+Math.round(k*5)+"|"+(tier||"");if(key===ENV.key||now-ENV.t<4000)return;ENV.key=key;ENV.t=now;
-  try{if(!ENV.pm){ENV.pm=new T.PMREMGenerator(R);ENV.scene=new T.Scene();const m=new T.Mesh(new T.SphereGeometry(100,32,16),SKY);ENV.scene.add(m);
-      // 지평선 아래는 땅, 건물 색: 벽(수직면)의 반사는 대부분 아래를 향하므로 하늘색이면 벽이 파랗게 뜬다
-      ENV.gnd=new T.Mesh(new T.CircleGeometry(95,24),new T.MeshBasicMaterial({color:0x555348,side:T.DoubleSide,fog:false,toneMapped:false}));ENV.gnd.rotation.x=-Math.PI/2;ENV.gnd.position.y=-3;ENV.scene.add(ENV.gnd);}
-    {const dk=API._sky?API._sky.day:1;ENV.gnd.material.color.set("#6a675a").multiplyScalar(0.06+0.5*dk*(1-0.4*k));}
+/* High quality bakes nearby campus silhouettes and the surveyed mountain skyline
+   into the existing sky cube. The main scene and its materials are never rendered
+   for reflection. The proxy is one draw per cube face and is reused between bakes. */
+const ENV={pm:null,rt:null,scene:null,cube:null,cam:null,size:0,key:"",t:0,n:0,local:null,anchor:null,ridge:null};
+addEventListener("gwanak:galleryview",()=>{if(window.FieldLink?.view){ENV.t=-Infinity;ENV.anchor=null;ENV.key="";}});
+// The engineering and south facade atlases encode panes with low roughness and
+// intermediate metalness. Preserve the front-surface dielectric reflection of
+// the outer sheet even when the tinted backing is almost black.
+const glazingMaterials=new Set();let coatedGlass=false;
+function updateProbeGlazing(high){
+  if(coatedGlass!==high){coatedGlass=high;for(const m of glazingMaterials)m.needsUpdate=true;}
+  if(!high)return;
+  const batches=window.ZoneEng?.meshes||[],materials=[...(window.ZoneSouth?.mats||[])];
+  for(const mesh of batches)materials.push(...[].concat(mesh.material));
+  for(const m of materials){
+    if(!m?.isMeshStandardMaterial||!m.roughnessMap||m.roughnessMap!==m.metalnessMap||glazingMaterials.has(m))continue;
+    glazingMaterials.add(m);
+    const compile=m.onBeforeCompile,cache=m.customProgramCacheKey;
+    m.onBeforeCompile=function(shader,renderer){
+      compile.call(this,shader,renderer);if(!coatedGlass)return;
+      shader.fragmentShader=shader.fragmentShader.replace("#include <lights_physical_fragment>",`#include <lights_physical_fragment>
+      float paneCoverage=(1.-smoothstep(.18,.32,roughnessFactor))*smoothstep(.22,.39,metalnessFactor)*(1.-smoothstep(.65,.86,metalnessFactor));
+      float paneReflection=.075*paneCoverage;
+      material.specularColor=mix(material.specularColor,vec3(1.),paneReflection);
+      material.roughness=mix(material.roughness,max(.06,material.roughness*.68),min(1.,paneReflection*12.));
+      material.diffuseColor*=1.-paneReflection;`);
+    };
+    m.customProgramCacheKey=function(){return cache.call(this)+(coatedGlass?"|campus-pane-v1":"");};m.needsUpdate=true;
+  }
+}
+const probeColors={brick:0xa78577,concrete:0xbcb9a9,glass:0x72939c,dorm:0xae927b,stone:0xc3bbaa,dark:0x747b7c};
+function reflectionProxy(x,y,z,ridge){
+  const vertices=[],colors=[],normals=[],indices=[];
+  function panel(points,color,n){
+    const i=vertices.length/3;
+    for(const p of points){vertices.push(...p);colors.push(color.r,color.g,color.b);normals.push(...n);}
+    const [a,b,c]=points,ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+    const front=(uy*vz-uz*vy)*n[0]+(uz*vx-ux*vz)*n[1]+(ux*vy-uy*vx)*n[2]>=0;
+    if(front){indices.push(i,i+1,i+2);if(points.length===4)indices.push(i,i+2,i+3);}
+    else{indices.push(i,i+2,i+1);if(points.length===4)indices.push(i,i+3,i+2);}
+  }
+  // Profile angles from the campus height grid and a decimation of the existing
+  // Copernicus mesh. Keep two ranges so the nearer foothills occlude the far ridge.
+  const bins=144,tau=2*Math.PI,far=new Float32Array(bins).fill(-.12),near=new Float32Array(bins).fill(-.28);
+  for(let i=0;i<bins;i++){
+    const a=i*tau/bins,s=Math.sin(a),c=Math.cos(a);
+    for(let d=42;d<2600;d=d*1.19+5){
+      const wx=x+s*d,wz=z+c*d,b=G.D.bounds;if(wx<b[0]||wz<b[1]||wx>b[2]||wz>b[3])break;
+      const line=d<500?near:far;line[i]=Math.max(line[i],(G.hAt(wx,wz)-y)/d);
+    }
+  }
+  if(ridge){
+    const p=ridge.geometry.getAttribute("position").array;
+    for(let i=0;i<p.length;i+=24){
+      const dx=p[i]-x,dz=p[i+2]-z,d=Math.hypot(dx,dz);if(d<45)continue;
+      const j=(Math.round(Math.atan2(dx,dz)*bins/tau)+bins)%bins,profile=d<500?near:far;
+      profile[j]=Math.max(profile[j],(p[i+1]-y)/d);
+    }
+  }
+  const ridgeColor=new T.Color();
+  for(const [profile,radius,baseColor] of [[far,690,0x758787],[near,465,0x637558]]){
+    const point=(j,slope)=>[radius*Math.sin(j*tau/bins),radius*slope,radius*Math.cos(j*tau/bins)];
+    const slope=j=>(profile[(j+bins-1)%bins]+profile[j%bins]*2+profile[(j+1)%bins])/4;
+    for(let i=0;i<bins;i++){
+      const a=slope(i),b=slope(i+1),face=(i+.5)*tau/bins;
+      ridgeColor.setHex(baseColor).multiplyScalar(.92+Math.min(.23,Math.max(-.12,(b-a)*4)));
+      panel([point(i,-.65),point(i+1,-.65),point(i+1,b),point(i,a)],ridgeColor,[-Math.sin(face)*.56,.83,-Math.cos(face)*.56]);
+    }
+  }
+  const wallColor=new T.Color(),trimColor=new T.Color(),roofColor=new T.Color();
+  let count=0;
+  for(const b of G.B){
+    if(b.collapsed||!b.bb)continue;
+    const dx=Math.max(b.bb[0]-x,x-b.bb[2],0),dz=Math.max(b.bb[1]-z,z-b.bb[3],0),distance=Math.hypot(dx,dz);
+    // Skip the receiver and very close neighbours. A shared environmental probe
+    // has no per-wall parallax and a courtyard wall must not reflect itself.
+    if(distance<16||distance>240)continue;
+    const poly=b.p,base=b.ground-y,top=b.top-y;if(top<=base+.8)continue;
+    const sid=poly.reduce((a,p,i)=>a+p[0]*poly[(i+1)%poly.length][1]-poly[(i+1)%poly.length][0]*p[1],0)>0?1:-1;
+    const c=G.D.b[b.i]?.col;
+    wallColor.setHex(probeColors[b.style]||0x9da3a1);
+    if(typeof c==="string"&&/^#[a-f0-9]{6}$/i.test(c))wallColor.lerp(trimColor.set(c),.60);
+    roofColor.copy(wallColor).multiplyScalar(.78);trimColor.copy(wallColor).multiplyScalar(.36);
+    const roof=poly.map(p=>[p[0]-x,top,p[1]-z]);
+    for(let i=0;i<poly.length;i++){
+      const j=(i+1)%poly.length,px=roof[i][0],pz=roof[i][2],qx=roof[j][0],qz=roof[j][2],length=Math.hypot(qx-px,qz-pz);
+      if(length<.3)continue;
+      const nx=sid*(qz-pz)/length,nz=-sid*(qx-px)/length;
+      if((px+qx)*nx+(pz+qz)*nz>=0)continue;
+      const n=[nx,0,nz];
+      panel([[px,base,pz],[qx,base,qz],roof[j],roof[i]],wallColor,n);
+      if(distance<130&&length>7){
+        const fh=b.h/Math.max(1,b.fl),floors=Math.min(15,b.fl);
+        for(let f=0;f<floors&&fh>2;f++){
+          const hi=top-(f+.19)*fh,lo=hi-fh*.43;
+          const a=[px*.95+qx*.05+nx*.08,pz*.95+qz*.05+nz*.08],d=[qx*.95+px*.05+nx*.08,qz*.95+pz*.05+nz*.08];
+          panel([[a[0],lo,a[1]],[d[0],lo,d[1]],[d[0],hi,d[1]],[a[0],hi,a[1]]],trimColor,n);
+        }
+      }
+    }
+    // A low roof on a downhill street can be seen from the capture point.
+    if(top<0){const ix=T.ShapeUtils.triangulateShape(poly.map(p=>new T.Vector2(p[0],p[1])),[]);for(const tri of ix)panel(tri.map(j=>roof[j]),roofColor,[0,1,0]);}
+    count++;
+  }
+  const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(vertices,3));geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));geo.setAttribute("normal",new T.Float32BufferAttribute(normals,3));geo.setIndex(indices);geo.computeBoundingSphere();
+  if(ENV.local){ENV.local.geometry.dispose();ENV.local.geometry=geo;}else{
+    ENV.local=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,fog:false,toneMapped:false}));
+    ENV.local.name="campus-reflection-silhouettes";ENV.scene.add(ENV.local);
+    ENV.ambient=new T.AmbientLight(0xffffff);ENV.sun=new T.DirectionalLight(0xffffff);
+    ENV.scene.add(ENV.ambient,ENV.sun);
+  }
+  ENV.anchor=[x,z];ENV.ridge=ridge;ENV.local.userData.buildings=count;
+}
+function envTick(now,deg,k){
+  if(!R||!SKY||now-ENV.t<4000)return;
+  const high=tier==="high",eye=window.FieldLink?.view?.eye,x=eye?.[0]??G.P.x,z=eye?.[2]??G.P.z;
+  let ridge=ENV.ridge;
+  if(high&&!ridge&&(!ENV.ridgeCheck||now-ENV.ridgeCheck>1800)){ENV.ridgeCheck=now;ridge=G.scene.getObjectByName("forest-ridge");}
+  const moved=high&&(!ENV.anchor||Math.hypot(x-ENV.anchor[0],z-ENV.anchor[1])>42||ridge!==ENV.ridge);
+  const key=Math.round(deg/2)+"|"+Math.round(k*5)+"|"+tier;if(key===ENV.key&&!moved)return;ENV.key=key;ENV.t=now;
+  try{if(!ENV.pm){ENV.pm=new T.PMREMGenerator(R);ENV.scene=new T.Scene();ENV.sky=new T.Mesh(new T.SphereGeometry(100,32,16),SKY);ENV.scene.add(ENV.sky);
+      ENV.gnd=new T.Mesh(new T.CircleGeometry(95,24),new T.MeshBasicMaterial({color:0x555348,side:T.DoubleSide,fog:false,toneMapped:false}));ENV.gnd.rotation.x=-Math.PI/2;ENV.scene.add(ENV.gnd);}
+    const daylight=API._sky?.day??1;
+    ENV.sky.scale.setScalar(high?9:1);ENV.gnd.scale.setScalar(high?8:1);
+    ENV.gnd.position.y=high?-7:-3;
+    ENV.gnd.material.color.set("#6a675a").multiplyScalar(.06+.5*daylight*(1-.4*k));
+    updateProbeGlazing(high);
+    if(moved)reflectionProxy(x,(window.Roads?.groundHeight?.(x,z)??G.hAt(x,z))+7,z,ridge);
+    if(ENV.local){
+      ENV.local.visible=high;
+      ENV.ambient.color.copy(HEMI.color);ENV.ambient.intensity=.045+daylight*(.84+.22*k);
+      ENV.sun.color.copy(SUN.color);ENV.sun.position.copy(SKYU.sunDir.value);ENV.sun.intensity=daylight*(1-.85*k)*1.35;
+    }
     if(!ENV.cube||ENV.size!==P.env){if(ENV.cube)ENV.cube.dispose();ENV.size=P.env;
       ENV.cube=new T.WebGLCubeRenderTarget(P.env,{type:postSupported()?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:false});ENV.cam=new T.CubeCamera(1,1000,ENV.cube);
       RENDER.envCube=ENV.cube.texture;}
@@ -431,25 +563,25 @@ function aoTick(){const on=P.ao&&G.B;if(!on){if(AO.mesh)AO.mesh.visible=false;re
 // 가까운 나무만 원래 모양으로(복사본), 먼 나무는 한 번 구운 그림을 붙인 십자 판 두 장(정점 8개)으로 그린다
 const IMP={on:false,list:[],cx:1e9,cz:1e9,R:0,uNear:{value:new T.Vector4(0,0,0,0)},tried:0};
 // 두 나무 모양을 아틀라스 한 장(왼쪽 반, 오른쪽 반)에 굽는다 → 먼 나무 전부를 그리기 호출 하나로
-function bakeAtlas(geos){const S=128,H=256,rt=new T.WebGLRenderTarget(S*geos.length,H,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});rt.texture.colorSpace=T.SRGBColorSpace;
+function bakeAtlas(trees){const S=128,H=256,rt=new T.WebGLRenderTarget(S*trees.length,H,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});rt.texture.colorSpace=T.SRGBColorSpace;
   const cc=R.getClearColor(new T.Color()),ca=R.getClearAlpha();R.setRenderTarget(rt);R.setClearColor(0x2c3a24,0);R.clear();const out=[];
-  geos.forEach((geo,i)=>{geo.computeBoundingBox();const bb=geo.boundingBox;const w=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z),h=bb.max.y-bb.min.y;
-    const sc=new T.Scene(),mat=new T.MeshLambertMaterial({vertexColors:true}),dl=new T.DirectionalLight(0xffffff,1.2);dl.position.set(0.4,1,1);sc.add(new T.Mesh(geo,mat),new T.AmbientLight(0xffffff,2.2),dl);
+  trees.forEach((tree,i)=>{const geo=tree.geometry;geo.computeBoundingBox();const bb=geo.boundingBox;const w=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z),h=bb.max.y-bb.min.y;
+    const sc=new T.Scene(),mat=new T.MeshLambertMaterial({vertexColors:!!geo.attributes.color,map:tree.material.map,alphaTest:tree.material.alphaTest}),dl=new T.DirectionalLight(0xffffff,1.2);dl.position.set(0.4,1,1);sc.add(new T.Mesh(geo,mat),new T.AmbientLight(0xffffff,2.2),dl);
     const cam=new T.OrthographicCamera(-w/2,w/2,h,0,-100,100);cam.position.set(0,0,10);cam.lookAt(0,0,0);
-    rt.viewport.set(i*S,0,S,H);rt.scissor.set(i*S,0,S,H);rt.scissorTest=true;R.setRenderTarget(rt);PREV(sc,cam);mat.dispose();out.push({w,h,u:i/geos.length});});
-  rt.scissorTest=false;rt.viewport.set(0,0,S*geos.length,H);R.setRenderTarget(null);R.setClearColor(cc,ca);return {tex:rt.texture,rt,cells:out,du:1/geos.length};}
+    rt.viewport.set(i*S,0,S,H);rt.scissor.set(i*S,0,S,H);rt.scissorTest=true;R.setRenderTarget(rt);PREV(sc,cam);mat.dispose();out.push({w,h,u:i/trees.length});});
+  rt.scissorTest=false;rt.viewport.set(0,0,S*trees.length,H);R.setRenderTarget(null);R.setClearColor(cc,ca);return {tex:rt.texture,rt,cells:out,du:1/trees.length};}
 function crossGeo(){const g=new T.BufferGeometry();const P_=[-.5,0,0,.5,0,0,.5,1,0,-.5,1,0, 0,0,-.5,0,0,.5,0,1,.5,0,1,-.5];const UV=[0,0,1,0,1,1,0,1,0,0,1,0,1,1,0,1];
   g.setAttribute("position",new T.Float32BufferAttribute(P_,3));g.setAttribute("uv",new T.Float32BufferAttribute(UV,2));g.setAttribute("normal",new T.Float32BufferAttribute(new Array(24).fill(0).map((_,i)=>i%3===1?1:0),3));g.setIndex([0,1,2,0,2,3,4,5,6,4,6,7]);return g;}
-function impInit(){if(IMP.on||IMP.tried>60)return;IMP.tried++;const t=findTrees();if(t.length<2)return;for(const o of t)if(!o.geometry.attributes.color)return;// Kenney 교체 뒤에만
+function impInit(){if(IMP.on||IMP.tried>60)return;IMP.tried++;const t=findTrees();if(t.length<2)return;for(const o of t)if(!o.geometry.attributes.color&&!o.material.map)return;
   if(window.Roads&&!Roads.ready&&!Roads.off&&IMP.tried<40)return;
-  const at=bakeAtlas(t.map(o=>o.geometry));IMP.atlas=at;const fm=new T.MeshLambertMaterial({map:at.tex,alphaTest:0.45,side:T.DoubleSide});
+  const at=bakeAtlas(t);IMP.atlas=at;const fm=new T.MeshLambertMaterial({map:at.tex,alphaTest:0.45,side:T.DoubleSide});
   fm.onBeforeCompile=sh=>{sh.uniforms.gwNear=IMP.uNear;sh.uniforms.gwDU={value:at.du};
     sh.vertexShader="uniform vec4 gwNear;\nuniform float gwDU;\nattribute vec4 gwC;\nvarying vec3 vGwC;\n"+sh.vertexShader.replace("#include <uv_vertex>","#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv.x = vMapUv.x * gwDU + gwC.w;\n#endif").replace("#include <begin_vertex>","#include <begin_vertex>\nvGwC = gwC.rgb;\n#ifdef USE_INSTANCING\nif ( distance( instanceMatrix[3].xz, gwNear.xz ) < gwNear.w ) transformed *= 0.0;\n#endif");
     sh.fragmentShader="varying vec3 vGwC;\n"+sh.fragmentShader.replace("#include <color_fragment>","#include <color_fragment>\ndiffuseColor.rgb *= vGwC * mix(0.66, 1.04, smoothstep(0.25, 0.8, vMapUv.y));");};fm.customProgramCacheKey=()=>"gwImp";
   let N=0;for(const o of t)N+=o.count;const far=new T.InstancedMesh(crossGeo(),fm,N);far.geometry.setAttribute("gwC",new T.InstancedBufferAttribute(new Float32Array(N*4).fill(1),4));
   far.frustumCulled=false;far.castShadow=false;far.receiveShadow=false;far.userData.gwImp=1;G.scene.add(far);IMP.far=far;
   let off=0;t.forEach((o,i)=>{const near=new T.InstancedMesh(o.geometry,o.material,Math.min(o.count,window.Forest&&Forest.nearCap?Forest.nearCap(MOBILE):(MOBILE?900:2600)));near.count=0;near.instanceColor=new T.InstancedBufferAttribute(new Float32Array(near.instanceMatrix.count*3),3);
-    near.castShadow=true;near.receiveShadow=P.treeRecv;near.customDepthMaterial=treeDepth();near.frustumCulled=false;near.userData.gwImp=1;
+    near.castShadow=true;near.receiveShadow=P.treeRecv;near.customDepthMaterial=treeDepth(o.material);near.frustumCulled=false;near.userData.gwImp=1;
     o.visible=false;G.scene.add(near);const c=at.cells[i];IMP.list.push({o,far,near,off,cell:c,size:new T.Matrix4().makeScale(c.w,c.h,c.w),mv:-1,cv:-1});off+=o.count;});
   IMP.on=true;IMP.R=0;}
 // 먼 판 복사: 원본 행렬 × (나무 폭, 높이) 크기, 색 + 아틀라스 칸
@@ -493,6 +625,7 @@ function patchWear(m){m.userData.gwWear=1;const asph=/asph/.test(m.map&&m.map.im
 /* ───────── 10) 품질 적용 ───────── */
 function eachMat(fn){G.scene.traverse(o=>{const m=o.material;if(!m)return;if(Array.isArray(m))m.forEach(fn);else fn(m);});}
 function setTier(t,why){if(!TIERS[t]||t===tier)return;const old=tier?TIERS[tier]:null;tier=t;P=TIERS[t];API.tier=t;ST.why=why||"";SUBI=0;API.sub=0;
+  ENV.t=-Infinity;updateProbeGlazing(t==="high");
   R.setPixelRatio(P.pr);const sun=SUN;
   const type=P.soft?T.PCFSoftShadowMap:T.PCFShadowMap;if(R.shadowMap.type!==type){R.shadowMap.type=type;eachMat(m=>{m.needsUpdate=true;});}
   if(sun.shadow.mapSize.x!==P.shadow){sun.shadow.mapSize.set(P.shadow,P.shadow);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}

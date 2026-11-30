@@ -274,7 +274,7 @@ function columns(A,M,s0,s1,step,side,y0,y1,size){for(let s=s0;s<=s1+0.01;s+=step
 // 바닥 규칙: 외곽선 둘레 2m 간격, 안팎 0.4m 지면 최저(공통 규칙)
 function groundRange2(P){let mn=1e9,mx=-1e9;for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length];const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<0.05)continue;const ux=dz/L,uz=-dx/L;
     for(let t=0;t<=L+0.01;t+=Math.min(2,L)){const x=a[0]+dx*Math.min(t,L)/L,z=a[1]+dz*Math.min(t,L)/L;for(const s of [0.4,-0.4]){const h=gh(x+ux*s,z+uz*s);mn=Math.min(mn,h);mx=Math.max(mx,h);}}}return [mn,mx];}
-function slab2(A,P,o){const [gmin,gmax]=groundRange2(P);const FH=o.FH;const Y=gmin+0.1;const fmin=fminOf(Y,gmin,FH);
+function slab2(A,P,o){const [gmin,gmax]=groundRange2(P);const FH=o.FH;const Y=(o.uphillFloor?gmax:gmin)+0.1;const fmin=fminOf(Y,gmin,FH);
   const nW=walls(A,P,{Y0:Y,FH,fmin,f0:o.f0,f1:o.nf,tile:o.tile,tint:o.tint,seed:o.seed||1,bay:o.bay},o.M);return {Y,YT:Y+o.nf*FH,gmin,gmax,fmin,nW,FH};}
 // 면 틀: 변 하나(a→c) 따라 s(m), 바깥 o(m)
 function edgeF(a,c,P){const L=Math.hypot(c[0]-a[0],c[1]-a[1]);const d=[(c[0]-a[0])/L,(c[1]-a[1])/L];const n=outN(a,c,P);
@@ -420,7 +420,7 @@ function specSmall(A,D,b,P){const M=frame(P);const FH=3.5,nf=clamp(b.fl|0||1,1,3
 function specTown(A,D,b,P){const M=frame(P);const h=hashS(b.i+":"+(b.name||""));const fl=b.fl|0||2;const isCh=/교회/.test(b.name||"");
   const R=window.Roads&&Roads.isRoad&&!Roads.off?Roads:null;const roadF=(md,nn)=>R?(R.isRoad(md[0]+nn[0]*5,md[1]+nn[1]*5)||R.isRoad(md[0]+nn[0]*9,md[1]+nn[1]*9)):false;
   if(fl>=9&&!isCh){const FH=2.8,nf=Math.min(fl,25);const E=faceEdge(P,M.ay,10);const E2=faceEdge(P,[-M.ay[0],-M.ay[1]],10);const fr=(h<0.5?E:E2)||E;
-    const r=slab2(A,P,{nf,FH,seed:b.i,M,tile:c=>{if(c.f<0)return TL.STONE;if(fr&&dotN(c.nn,fr.n)>0.8)return c.f===0?TL.APTW:TL.APTB;if(c.e.L<M.wid+1&&Math.abs(dotN(c.nn,M.ax))>0.7)return c.k%3===1?TL.APTW:TL.APT;return TL.APTW;}});
+    const r=slab2(A,P,{nf,FH,uphillFloor:true,seed:b.i,M,tile:c=>{if(c.f<0)return TL.STONE;if(fr&&dotN(c.nn,fr.n)>0.8)return c.f===0?TL.APTW:TL.APTB;if(c.e.L<M.wid+1&&Math.abs(dotN(c.nn,M.ax))>0.7)return c.k%3===1?TL.APTW:TL.APT;return TL.APTW;}});
     const YT=r.YT;const acc=[[0.55,0.7,0.95],[0.55,0.85,0.6],[0.85,0.6,0.45],[0.9,0.9,0.92]][(h*4)|0];
     ring(A,P,0.08,YT-1.0,YT+1.0,YT+0.15,TL.WHITE,acc,0.3);roof(A,offsetPoly(P,-0.25),YT+0.15,TL.ROOF);
     // 옥상 틀(크라운) + 승강기 기계실
@@ -428,7 +428,7 @@ function specTown(A,D,b,P){const M=frame(P);const h=hashS(b.i+":"+(b.name||""));
     penthouse(A,M,M.len*0.25,0,YT+0.15,4,2.8,4,TL.APT);return {top:YT+1.5,fl:nf,r,nl:"dorm"};}
   const ws=isCh?[TL.VBW,TL.VB]:h<0.3?[TL.VRW,TL.VR]:h<0.55?[TL.VBW,TL.VB]:h<0.75?[TL.BRW,TL.BR]:[TL.STUW,TL.STU];
   const FH=2.9,nf=clamp(fl,1,8);const shops=(fl>=3||b.k==="lecture")&&!isCh&&h*7%1<0.7;const SH3=[TL.SHOP0,TL.SHOP1,TL.SHOP2];
-  const r=slab2(A,P,{nf,FH,seed:b.i,M,tile:c=>{if(c.f<0)return TL.STONE;if(c.f===0&&shops&&c.e.L>3&&roadF(c.md,c.nn))return SH3[(c.k+((h*97)|0))%3];if(c.e.L<2.5)return ws[1];return (c.k+c.f)%3===2?ws[1]:ws[0];}});
+  const r=slab2(A,P,{nf,FH,uphillFloor:true,seed:b.i,M,tile:c=>{if(c.f<0)return TL.STONE;if(c.f===0&&shops&&c.e.L>3&&roadF(c.md,c.nn))return SH3[(c.k+((h*97)|0))%3];if(c.e.L<2.5)return ws[1];return (c.k+c.f)%3===2?ws[1]:ws[0];}});
   const YT=r.YT;const ar=Math.abs(area(P));let top;
   const pitched=isCh||(nf<=2&&ar<260&&P.length<=6&&h*13%1<0.45);
   if(pitched){top=gable(A,D,P,M,YT,isCh?0.75:0.5,0.45,(h*31%1<0.5)?TL.TILEG:TL.TILE,ws[1],TL.WHITE);}

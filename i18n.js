@@ -15,9 +15,19 @@ if(lang!=="en")lang="ko";
 if(q){try{localStorage.setItem(KEY,lang);}catch(e){}}
 document.documentElement.lang=lang;
 
-var I18N=window.I18N={lang:lang,t:function(s){return s;},
+/* 영어 사전 파일(합 약 2.6MB, 압축 전송 약 1MB)은 English를 고른 사람만 받는다. 한국어판은 요청조차 하지 않는다(tools/loadsize.js가 검사).
+   배포 때 index.html의 i18n.js?v=<해시>가 붙으므로 같은 ?v= 를 사전 주소에도 붙여 서비스 워커 'cache' 경로(버전별 캐시)로 받게 한다 */
+var V=(function(){try{var s=document.currentScript&&document.currentScript.src,m=s&&/[?&]v=([^&#]+)/.exec(s);return m?"?v="+m[1]:"";}catch(e){return "";}})();
+var FILES=["i18n-en.js","i18n-en-2.js"];
+var I18N=window.I18N={lang:lang,t:function(s){return s;},files:FILES.map(function(f){return f+V;}),
   set:function(l){try{localStorage.setItem(KEY,l);}catch(e){}
-    var u=new URL(location.href);u.searchParams.delete("lang");location.replace(u.toString());}};
+    var go=function(){var u=new URL(location.href);u.searchParams.delete("lang");location.replace(u.toString());};
+    /* 한국어판에서 English로 바꿀 때: 사전을 먼저 받아 두고(버튼에 진행 표시) 새로고침한다. 새로고침 뒤에는 캐시에서 바로 읽힌다 */
+    if(l==="en"&&lang!=="en"&&window.fetch&&window.Promise){
+      var b=document.getElementById("langToggle");if(b){b.disabled=true;b.textContent="Loading English…";b.style.opacity=".8";}
+      var done=false,fin=function(){if(!done){done=true;go();}};setTimeout(fin,20000);
+      Promise.all(I18N.files.map(function(f){return fetch(f).then(function(r){return r.ok?r.text():null;});})).then(fin,fin);return;}
+    go();}};
 
 /* 언어 버튼: 어느 화면에서든 오른쪽 아래 */
 function addToggle(){
@@ -66,7 +76,7 @@ I18N.data=function(o){if(lang==="en")I18N.add(I18N.pairsOf(o));return o;};
 if(lang!=="en")return;
 /* 영어 사전은 이 다음에 바로 읽는다. 사전 파일 끝에서 I18N._install()을 부른다.
    i18n-en.js 는 tools/i18n/build.js 생성물(다른 작업이 계속 늘린다), 손으로 쓴 큰 묶음은 i18n-en-2.js (I18N.add) */
-document.write('<script src="i18n-en.js"><\/script><script src="i18n-en-2.js"><\/script>');
+document.write(I18N.files.map(function(f){return '<script src="'+f+'"><\/script>';}).join(""));
 
 var H=/[가-힣]/;
 var NUM=/\d+(?:[.,]\d+)*/g;

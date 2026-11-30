@@ -9,6 +9,7 @@
      swr         캐시를 바로 주고 뒤에서 새로 받아 둠: campus.json 같은 큰 JSON, 텍스처, 모델, 사진, 아이콘. rt 캐시(버전과 상관없이 유지)
      font        Google Fonts(css, 글꼴 파일)도 swr, fonts 캐시
      audio/bgm/ 배경 음악 파일은 pass(미리 받기 없음, 워커 캐시 없음, 브라우저 HTTP 캐시만)
+   미리 받기(precache)는 index.html, field.html에 적힌 첫 화면 파일만. 영어 사전, legends 팩, lectures.json 같은 선택 파일은 쓸 때 받아 rt/shell 캐시에 남는다.
    개발 중(BUILD가 "dev", 로컬 서버)에는 글꼴 말고 모두 net: 고친 파일이 바로 보이게. */
 "use strict";
 const BUILD = "dev";
@@ -42,7 +43,12 @@ function shellList(html) {
   const out = new Set();
   const re = [/<script\b[^>]*\bsrc="(?!https?:|\/\/|data:)([^"#]+)"/g, /<link\b[^>]*\bhref="(?!https?:|\/\/|data:)([^"#]+\.(?:css|json|webmanifest)(?:\?[^"#]*)?)"/g, /\b(?:fetch|jf)\("((?:photos\/)?[a-z-]+\.json\?v=[^"]+)"\)/g];
   for (const r of re) { let m; while ((m = r.exec(html))) out.add(m[1]); }
-  return [...out];
+  // idle-mods.js 의 data-idle 목록(쉬는 틈에 읽는 모듈): 오프라인에서도 열리게 같은 ?v= 를 붙여 미리 받는다
+  const v = (/<script\b[^>]*\bsrc="[^"]*\?v=([^"&#]+)"/.exec(html) || [])[1];
+  const idle = /\bdata-idle="([^"]+)"/.exec(html);
+  if (idle) for (const f of idle[1].split(/\s+/)) if (f && !/^(https?:|\/\/|data:)/.test(f)) out.add(v ? f + "?v=" + v : f);
+  // 영어 사전(i18n-en*.js, 약 2.6MB)은 English를 고른 사람만 받는다. 미리 받기 목록에 끼면 한국어 사용자도 받게 되므로 뺀다(i18n.js가 그때그때 ?v= 붙여 요청 → cache 경로)
+  return [...out].filter(u => !/(^|\/)i18n-en[^/]*\.js/.test(u));
 }
 
 async function precache() {

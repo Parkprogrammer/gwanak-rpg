@@ -517,10 +517,10 @@ for(const R of RUNS){const P=R.pts;const w0=P.map(q=>q.ws);for(let k=0;k<P.lengt
 function sidewalkStrip(pts,getIn,getOut){// pts: [{inX,inZ,outX,outZ,top,ux,uz}] — 연석 앞면, 연석 윗면, 보도 윗면, 바깥 면
   let prev=null;const PU=1/2.6;
   for(const q of pts){const yi=gH(q.inX,q.inZ)+LIFT,yo=gH(q.outX,q.outZ)+LIFT;const cx=q.inX+q.ux*0.18,cz=q.inZ+q.uz*0.18,yc=gH(cx,cz)+LIFT;
-    const r={a:CRB.v(q.inX,yi-0.02,q.inZ,-q.ux,0,-q.uz,0,0,0.82,0.82,0.8),b:CRB.v(q.inX,yi+q.top,q.inZ,-q.ux,0,-q.uz,0,0,0.92,0.92,0.9),
+    const r={a:CRB.v(q.inX,yi-0.25,q.inZ,-q.ux,0,-q.uz,0,0,0.82,0.82,0.8),b:CRB.v(q.inX,yi+q.top,q.inZ,-q.ux,0,-q.uz,0,0,0.92,0.92,0.9),
       c:CRB.v(q.inX,yi+q.top,q.inZ,0,1,0,0,0,1,1,0.98),d:CRB.v(cx,yc+q.top,cz,0,1,0,0,0,1,1,0.98),
       e:SWK.v(cx,yc+q.top,cz,0,1,0,cx*PU,cz*PU,1,1,1),f:SWK.v(q.outX,yo+q.top,q.outZ,0,1,0,q.outX*PU,q.outZ*PU,1,1,1),
-      g:CRB.v(q.outX,yo+q.top,q.outZ,q.ux,0,q.uz,0,0,0.85,0.85,0.83),h:CRB.v(q.outX,yo-0.12,q.outZ,q.ux,0,q.uz,0,0,0.6,0.6,0.58)};
+      g:CRB.v(q.outX,yo+q.top,q.outZ,q.ux,0,q.uz,0,0,0.85,0.85,0.83),h:CRB.v(q.outX,yo-0.45,q.outZ,q.ux,0,q.uz,0,0,0.58,0.58,0.56)};
     if(prev){CRB.quad(prev.a,prev.b,r.b,r.a,[-q.ux,0,-q.uz]);CRB.quad(prev.c,prev.d,r.d,r.c,UP);SWK.quad(prev.e,prev.f,r.f,r.e,UP);CRB.quad(prev.g,prev.h,r.h,r.g,[q.ux,0,q.uz]);}
     prev=r;}}
 for(const R of RUNS){const pts=R.pts.map(q=>({inX:q.x+q.ux*q.h*q.mit,inZ:q.z+q.uz*q.h*q.mit,outX:q.x+q.ux*(q.h+q.ws)*q.mit,outZ:q.z+q.uz*(q.h+q.ws)*q.mit,top:q.top,ux:q.ux,uz:q.uz}));sidewalkStrip(pts);
@@ -529,7 +529,7 @@ for(const R of RUNS){const pts=R.pts.map(q=>({inX:q.x+q.ux*q.h*q.mit,inZ:q.z+q.u
   for(const q of [R.pts[0],R.pts[R.pts.length-1]]){if(q.top<0.05)continue;const first=q===R.pts[0];const tx=-q.uz*R.side,tz=q.ux*R.side;void tx;void tz;
     const ax=q.x+q.ux*q.h*q.mit,az=q.z+q.uz*q.h*q.mit,bx=q.x+q.ux*(q.h+q.ws)*q.mit,bz=q.z+q.uz*(q.h+q.ws)*q.mit;const ya=gH(ax,az)+LIFT,yb=gH(bx,bz)+LIFT;
     const p2=R.pts[first?1:R.pts.length-2];const ex=q.x-p2.x,ez=q.z-p2.z,el=Math.hypot(ex,ez)||1;const nrm=[ex/el,0,ez/el];
-    const v1=CRB.v(ax,ya-0.02,az,...nrm,0,0,0.85,0.85,0.83),v2=CRB.v(ax,ya+q.top,az,...nrm,0,0,0.85,0.85,0.83),v3=CRB.v(bx,yb+q.top,bz,...nrm,0,0,0.85,0.85,0.83),v4=CRB.v(bx,yb-0.12,bz,...nrm,0,0,0.85,0.85,0.83);CRB.quad(v1,v2,v3,v4,nrm);}}
+    const v1=CRB.v(ax,ya-0.25,az,...nrm,0,0,0.85,0.85,0.83),v2=CRB.v(ax,ya+q.top,az,...nrm,0,0,0.85,0.85,0.83),v3=CRB.v(bx,yb+q.top,bz,...nrm,0,0,0.85,0.85,0.83),v4=CRB.v(bx,yb-0.45,bz,...nrm,0,0,0.58,0.58,0.56);CRB.quad(v1,v2,v3,v4,nrm);}}
 // 모서리 인도(둥근 연석): 두 갈래 중 하나라도 인도가 있으면
 for(const cn of corners){if(cn.straight)continue;const hasWalk=(arm,side)=>(arm.e===0?side:-side)>0?arm.attr.right:arm.attr.left;
   if(!hasWalk(cn.a,cn.sa)||!hasWalk(cn.b,cn.sb))continue;const arc=arcPts(cn,10);const wsA=2.6;const inner=Math.max(0.35,cn.rc-wsA);

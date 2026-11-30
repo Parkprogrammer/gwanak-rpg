@@ -881,8 +881,18 @@ SPEC["28"]=(A,b,P)=>{
     box(A,F.point(u,-3.2),top+1.06,F.length*0.40/shadePanels-0.06,0.14,4.0,F.angle,TL.SOLAR);
     box(A,F.point(u,-3.2),top+0.15,0.1,0.91,0.1,F.angle,TL.DARK);
   }
+  // Keep the Cosmos Hall planetarium at its main-branch footprint on the rebuilt roof.
+  const M=frame(P),radius=clamp(Math.min(M.wid*.34,6.4),4.2,6.4);
+  const centre=M.at(M.len*.14,lowSide(M)*M.wid*.12),drumRadius=radius+.35;
+  drum(A,centre,top+.15,top+1.8,drumRadius,TL.DARK,28);
+  const rim=Array.from({length:24},(_,i)=>{
+    const angle=i*Math.PI*2/24;
+    return [centre[0]+Math.cos(angle)*drumRadius,centre[1]+Math.sin(angle)*drumRadius];
+  });
+  ring(A,rim,.22,top+1.8,top+2.15,top+2.15,TL.WHITE,W1,.1);
+  dome(A,centre,top+2.15,radius,TL.DOME,28,9);
   sign(A,"28",road.point(0.93,0.02),road.n,upper+1.3,1.0);
-  return {top:top+1.2,fl:nf,r};
+  return {top:top+2.15+radius,fl:nf,r};
 };
 /* 56동 자연과학관10: 구리색 금속 패널 4층, 띠창 묶음, 흰 원통 세로 기둥(홈통 덮개), 끝 면 유리 */
 SPEC["56"]=(A,b,P)=>{const M=frame(P);const ls=lowSide(M);const FH=4.01,nf=5;

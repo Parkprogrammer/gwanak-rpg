@@ -1401,6 +1401,31 @@ function build(){
       const pw=[Q(-3.6,-1.8),Q(3.6,-1.8),Q(3.6,2.1),Q(-3.6,2.1)];
       if(!G.buildingAt._zartsW){const orig=G.buildingAt;const f=function(x,z,pad){const r=orig.apply(this,arguments);if(r)return r;if(Math.abs(x-sp.x)>8||Math.abs(z-sp.z)>8)return null;return pip(x,z,pw)?b71:null;};f._zartsW=1;G.buildingAt=f;}}
     else st.wall={err:"자리 없음"};}
+  // 미대 야외조각실습장 '조각동산': 52동/52-1동 옆 잔디 중정에 석조/철재/테라코타 야외 조형물과 작업대 (추가 그리기 호출 0, 경사면 개별 접지)
+  const b52=G.BYDONG&&G.BYDONG.get("52");
+  if(b52&&CL.art){const A=CL.art.A;const P=clean(b52.p);const e=edgeAt(P,longest(P));const sp=findSpot(b52.c[0],b52.c[1],12,8,16,70,e.ry);
+    if(sp){const ux=Math.cos(e.ry),uz=Math.sin(e.ry),v0=A.p.length/3;
+      const Q=(lx,lz)=>[sp.x+ux*lx-uz*lz,sp.z+uz*lx+ux*lz];
+      const plinth=(q,w,h,d,t)=>{const g0=gh(q[0],q[1]);box(A,q,g0-0.45,w,h+0.45,d,e.ry,t,0.95);return g0+h;};
+      // 1) 철골 교차 프레임 조형물
+      {const q=Q(-3.6,-1.2),yy=plinth(q,1.9,0.45,1.9,K.STONE);
+        box(A,Q(-4.2,-1.2),yy,0.22,3.4,0.22,e.ry,K.STEEL,1);box(A,Q(-3.0,-1.2),yy,0.22,3.4,0.22,e.ry,K.STEEL,1);
+        box(A,q,yy+3.2,1.45,0.24,0.24,e.ry,K.STEEL,1);box(A,q,yy+1.15,0.22,2.6,0.22,e.ry+0.6,K.STEEL,0.95);
+        box(A,Q(-3.6,-0.7),yy+1.75,1.6,0.22,0.22,e.ry+0.55,K.STEEL,1);}
+      // 2) 조각 석조 토르소/모노리스(계단식 화강석)
+      {const q=Q(0.0,1.4),yy=plinth(q,1.8,0.52,1.8,K.T_GREY);
+        box(A,q,yy,1.05,1.15,0.85,e.ry+0.15,K.STONE,1);box(A,Q(0.1,1.35),yy+1.15,0.78,1.2,0.72,e.ry-0.2,K.STONE,1.04);
+        box(A,Q(-0.05,1.45),yy+2.35,0.52,0.65,0.52,e.ry+0.35,K.T_WHITE,1);}
+      // 3) 적갈색 나선 토템(5단 회전 조형)
+      {const q=Q(3.7,-1.0),yy=plinth(q,1.7,0.45,1.7,K.T_DARK);
+        for(let i=0;i<5;i++)box(A,q,yy+i*0.58,1.1-i*0.12,0.54,0.46,e.ry+i*0.42,i%2?K.BRK:K.WOOD,1);}
+      // 4) 유리+화이트 큐브 조형물
+      {const q=Q(3.4,1.8),yy=plinth(q,1.5,0.4,1.5,K.T_WHITE);
+        box(A,q,yy,1.05,1.05,1.05,e.ry+0.4,K.GLASS,1);box(A,q,yy+1.05,0.68,0.68,0.68,e.ry-0.3,K.T_WHITE,1);}
+      // 5) 야외 석조 조각 작업대 + 원석 블록
+      {const q=Q(-3.2,1.9),yy=plinth(q,2.2,0.75,1.1,K.WOOD);
+        box(A,Q(-3.6,1.9),yy,0.65,0.7,0.6,e.ry+0.2,K.STONE,1);box(A,Q(-2.6,1.9),yy,0.48,0.45,0.48,e.ry-0.1,K.T_WHITE,0.98);}
+      CL.art.members.push({b:b52,v0,v1:A.p.length/3,extra:true});st.sculpt={x:+sp.x.toFixed(1),z:+sp.z.toFixed(1)};}}
 
   /* 묶음마다 메시 하나 */
   const meshes={};let tris=0;

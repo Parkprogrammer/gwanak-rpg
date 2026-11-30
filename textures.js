@@ -44,52 +44,67 @@ async function ground(G){
   const ims=await Promise.all(["asphalt","paver","grass","forest"].map(n=>load("tex/"+n+".jpg")));if(ims.some(x=>!x))return;
   const tx=ims.map(im=>{const t=new T.Texture(im);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;return t;});
   const mat=gm.material;const U={dAsph:{value:tx[0]},dPave:{value:tx[1]},dGrass:{value:tx[2]},dForest:{value:tx[3]},dAmt:{value:1},dDry:{value:API.dry||0}};API.groundUniforms=U;
-  mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
+  // 사진을 기다리는 동안 설치된 숲 지붕과 겨울 눈 셰이더도 함께 적용한다.
+  const prev=mat.onBeforeCompile,prevKey=mat.customProgramCacheKey,base=T.Material.prototype;
+  mat.onBeforeCompile=function(sh,r){prev.call(this,sh,r);Object.assign(sh.uniforms,U);
     sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec2 vWXZ;").replace("#include <begin_vertex>","#include <begin_vertex>\nvWXZ=(modelMatrix*vec4(transformed,1.0)).xz;");
     sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec2 vWXZ;uniform sampler2D dAsph,dPave,dGrass,dForest;uniform float dAmt,dDry;\nfloat gdH(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\nfloat gdN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gdH(i),gdH(i+vec2(1,0)),f.x),mix(gdH(i+vec2(0,1)),gdH(i+vec2(1,1)),f.x),f.y);}")
      .replace("#include <map_fragment>",`#include <map_fragment>
 {vec3 lin=sampledDiffuseColor.rgb;vec3 s=pow(max(lin,vec3(0.0)),vec3(1.0/2.2));
  float mx=max(s.r,max(s.g,s.b)),mn=min(s.r,min(s.g,s.b)),sat=mx-mn,lum=dot(s,vec3(0.299,0.587,0.114));
  vec3 A=texture2D(dAsph,vWXZ/9.0).rgb,P=texture2D(dPave,vWXZ/2.6).rgb,Gr=texture2D(dGrass,vWXZ/5.0).rgb,F=texture2D(dForest,vWXZ/7.0).rgb;
- float road=(1.0-smoothstep(0.05,0.11,distance(s,vec3(0.847,0.827,0.776))));
- road=max(road,1.0-smoothstep(0.04,0.09,distance(s,vec3(0.545,0.553,0.525)))); // 도로 테두리 회색도 아스팔트
+ vec3 GrF=texture2D(dGrass,vWXZ/1.85+vec2(0.19,0.43)).rgb;
+ float road=(1.0-smoothstep(0.05,0.15,distance(s,vec3(0.847,0.827,0.776))));
+ road=max(road,1.0-smoothstep(0.04,0.12,distance(s,vec3(0.545,0.553,0.525)))); // 도로 테두리 회색도 아스팔트
+ // Soil, sand and exposed granite keep their own fine grain on mountain paths.
+ float soil=1.0-smoothstep(0.035,0.085,distance(s,vec3(0.631,0.525,0.408)));
+ float sand=1.0-smoothstep(0.025,0.065,distance(s,vec3(0.788,0.722,0.576)));
+ float stone=1.0-smoothstep(0.025,0.060,distance(s,vec3(0.667,0.639,0.604)));
+ float mineral=max(soil,max(sand,stone));
+ // WorldCover built-up ground and mapped parking have neutral aggregate between buildings.
+ float hard=max(1.0-smoothstep(0.035,0.095,distance(s,vec3(0.667,0.647,0.592))),
+                1.0-smoothstep(0.018,0.058,distance(s,vec3(0.741,0.725,0.690))));
+ // 도로-잔디 경계의 보간 회베이지 띠가 밤에 밝게 뜨지 않게 아스팔트 쪽으로 부드럽게 흡수
+ float fringe=(1.0-smoothstep(0.05,0.12,sat))*smoothstep(0.45,0.62,lum)*(1.0-smoothstep(0.84,0.92,lum));
+ road=max(road,fringe*0.85*(1.0-max(mineral,hard)));
  float walk=(1.0-smoothstep(0.03,0.07,distance(s,vec3(0.933,0.898,0.8))))*(1.0-road); // 도로색을 보도로 잘못 읽어 노란 얼룩이 생기던 것 막음
  float green=smoothstep(0.008,0.079,s.g-s.r)*smoothstep(0.015,0.085,s.g-s.b);
  float dark=1.0-smoothstep(0.38,0.55,lum);
  vec3 c=lin;
- vec3 gd=mix(Gr,F,dark);float gl=dot(gd,vec3(0.333))+1e-3;
+ vec3 gd=mix(mix(Gr,GrF,0.34),F,dark);float gl=dot(gd,vec3(0.333))+1e-3;
  // Keep the measured brightness variations of the grass and forest-floor tiles.
  // Dividing every sample by its own luminance removes blades, gaps and leaf litter.
  vec3 luma=vec3(0.2126,0.7152,0.0722);
  float groundGrain=clamp(dot(gd,luma)/mix(0.121,0.114,dark),0.36,1.85);
  vec3 gm=mix(vec3(1.0),gd/gl,0.35)*mix(1.0,groundGrain,0.78);
- c=mix(c,c*gm*vec3(0.84,0.93,0.9),green*mix(0.94,0.76,dark)*dAmt);
- c=mix(c,A*1.05,smoothstep(0.0,0.6,road)*dAmt);
+ c=mix(c,c*gm*vec3(0.85,0.94,0.89),green*mix(0.96,0.78,dark)*dAmt);
+ c=mix(c,A*1.05,smoothstep(0.0,0.55,road)*dAmt);
  float pl=dot(P,vec3(0.333))+1e-3;c=mix(c,mix(c,P*(dot(c,vec3(0.333))/pl),0.45)*(P/pl*0.5+0.5),walk*0.9*dAmt);
- // Soil, sand and exposed granite keep their own fine grain on mountain paths.
- float soil=1.0-smoothstep(0.035,0.085,distance(s,vec3(0.631,0.525,0.408)));
- float sand=1.0-smoothstep(0.025,0.065,distance(s,vec3(0.788,0.722,0.576)));
- float stone=1.0-smoothstep(0.025,0.060,distance(s,vec3(0.667,0.639,0.604)));
- float mineral=max(soil,max(sand,stone))*(1.0-road);
+ mineral*=1.0-road;
  float grit=gdN(vWXZ*8.0)*0.28+gdN(vWXZ*2.3)*0.22+dot(A,vec3(0.333))*0.45;
  c*=mix(1.0,0.75+grit,mineral*dAmt);
- // WorldCover built-up ground and mapped parking have neutral aggregate between buildings.
- float hard=max(1.0-smoothstep(0.035,0.095,distance(s,vec3(0.667,0.647,0.592))),
-                1.0-smoothstep(0.018,0.058,distance(s,vec3(0.741,0.725,0.690))));
  hard*=(1.0-green)*(1.0-road)*(1.0-walk)*(1.0-mineral);
  c*=mix(1.0,mix(0.72,1.31,smoothstep(0.029,0.110,dot(A,luma))),hard*dAmt);
  float plain=(1.0-green)*(1.0-road)*(1.0-walk)*(1.0-mineral)*(1.0-hard);
- c=mix(c,c*mix(vec3(1.0),Gr/(dot(Gr,vec3(0.333))+1e-3),0.35),plain*0.6*dAmt);
+ c=mix(c,c*mix(vec3(1.0),Gr/(dot(Gr,vec3(0.333))+1e-3),0.45)*0.86,plain*0.65*dAmt);
  // 반복 깨기(2026-11-29 렌더 사실감): 20~60m 얼룩으로 잔디 밝기 ±10%, 군데군데 마른 풀(누런 기), 두 배율 섞어 타일 이음 흐리게
- {float n1=gdN(vWXZ/23.0),n2=gdN(vWXZ/61.0+7.3);float gm2=green*dAmt;
-  vec3 Gr2=texture2D(dGrass,vWXZ/13.7+vec2(0.37,0.61)).rgb;c=mix(c,c*(Gr2/(dot(Gr2,vec3(0.333))+1e-3)*0.3+0.7),gm2*0.35*smoothstep(0.35,0.65,n1));
-  c*=mix(1.0,0.9+0.2*n2,gm2);c=mix(c,c*vec3(1.1,1.0,0.72),gm2*0.45*smoothstep(0.55,0.85,n1*0.6+n2*0.4));
+ {float n1=gdN(vWXZ/23.0),n2=gdN(vWXZ/61.0+7.3),n3=gdN(vWXZ/4.2+1.9);float gm2=green*dAmt;
+  vec3 Gr2=texture2D(dGrass,vWXZ/13.7+vec2(0.37,0.61)).rgb;c=mix(c,c*(Gr2/(dot(Gr2,vec3(0.333))+1e-3)*0.34+0.66),gm2*0.42*smoothstep(0.32,0.68,n1));
+  c*=mix(1.0,(0.88+0.24*n2)*(0.94+0.12*n3),gm2);c=mix(c,c*vec3(1.1,1.0,0.72),gm2*0.45*smoothstep(0.55,0.85,n1*0.6+n2*0.4));
   // 잔디 채도 낮추기(매시간 11회차): 형광 연두(화소 116,167,53, 채도 68%)가 장난감처럼 보여 휘도 쪽으로 22% 섞고 아주 조금 어둡고 따뜻하게. 실제 잔디는 회녹색
   float gLu=dot(c,vec3(0.2126,0.7152,0.0722));c=mix(c,mix(vec3(gLu),c,0.78)*vec3(0.97,0.94,0.9),gm2*(1.0-dark*0.6));
   // 계절 마른 풀(매시간 15회차): 가을, 겨울엔 잔디가 짚빛 황갈색으로. 숲 바닥(어두운 쪽)은 낙엽 갈색. 얼룩 n1 로 덜 마른 자리를 남김. tour.js 가 dDry 를 정함
-  float gLu2=dot(c,vec3(0.2126,0.7152,0.0722));vec3 straw=gLu2*mix(vec3(1.22,1.02,0.6),vec3(1.25,0.86,0.58),dark);c=mix(c,straw,dDry*gm2*(1.0-dark*0.45)*(0.6+0.4*smoothstep(0.25,0.75,n1)));}
+  float gLu2=dot(c,vec3(0.2126,0.7152,0.0722));vec3 straw=gLu2*mix(vec3(1.22,1.02,0.6),vec3(1.25,0.86,0.58),dark);c=mix(c,straw,dDry*gm2*(1.0-dark*0.45)*(0.6+0.4*smoothstep(0.25,0.75,n1)));
+  // 근경 잔디·보도 미세 입체감(추가 텍스처 0): 화면 공간 휘도 미분으로 햇빛 요철 표현
+  float mL=mix(dot(GrF,vec3(0.299,0.587,0.114)),dot(P,vec3(0.299,0.587,0.114)),walk);
+  c*=1.0+clamp((dFdx(mL)+dFdy(mL))*1.35,-0.11,0.11)*(green+walk*0.9)*dAmt;}
  diffuseColor.rgb=c*diffuse;}`);};
-  mat.customProgramCacheKey=()=>"snu-ground-detail";mat.needsUpdate=true;API.stats.ground=true;
+  mat.onBeforeCompile.gwWraps=prev;
+  mat.customProgramCacheKey=function(){
+    const key=prevKey!==base.customProgramCacheKey?prevKey.call(this):prev!==base.onBeforeCompile?String(prev):"";
+    return key+"|snu-ground-detail";
+  };
+  mat.needsUpdate=true;API.stats.ground=true;
 }
 async function run(G){try{await Promise.all([facades(G),roofs(G),ground(G)]);}catch(e){console.warn("[textures]",e);}API.ready=true;}
 (function wait(n){const G=window.__g;if(G&&G.MATS&&G.scene)run(G);else if(n<400)setTimeout(()=>wait(n+1),100);})(0);

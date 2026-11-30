@@ -804,7 +804,7 @@ function run(G){
       U.uNight.value=clamp(e/0.75,0,1)*(window.NightLights?NightLights.level("library",0.62):1);
       const low=MOBILE||(window.Render&&Render.tier==="low");if(low!==LOW){LOW=low;MAT.defines=low?{CL_LOW:""}:{};MAT.needsUpdate=true;}
       if(!scene.environment&&!MAT.envMap&&window.BUILDINGS&&BUILDINGS._env){MAT.envMap=BUILDINGS._env;MAT.needsUpdate=true;}
-      djMat.emissiveIntensity=0.55+0.6*U.uNight.value;
+      djMat.emissiveIntensity=0.06+0.42*U.uNight.value;
       // 걷는 높이: Roads.lift 감싸기(pungsan.js 와 같은 방식). 사람, NPC 높이와 index.html 카메라가 이 값을 더한다
       if(window.Roads&&Roads.lift&&!Roads.lift._clib){const orig=Roads.lift;const lf=(x,z)=>{const h=walkHit(x,z);return h?h.y-hAt(x,z):orig(x,z);};lf._clib=1;Roads.lift=lf;API.liftHooked=true;}
       discover();

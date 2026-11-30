@@ -125,7 +125,13 @@ const ruv=(r,s,t)=>[(r[0]+s*r[2])/AS,1-(r[1]+(1-t)*r[3])/AS];// s 오른쪽, t �
 /* ── 재질 5개 ── */
 const mDeck=new T.MeshStandardMaterial({map:PAVE,color:0xd2d0cb,roughness:0.86,metalness:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
 const mDecal=new T.MeshStandardMaterial({map:ATL,side:T.DoubleSide,transparent:true,depthWrite:false,roughness:0.8,metalness:0,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8});
-const mSteel=new T.MeshStandardMaterial({map:RIVET,vertexColors:true,roughness:0.39,metalness:0.30});
+const gateUplightU={uNight:{value:0}};
+const mSteel=new T.MeshStandardMaterial({map:RIVET,vertexColors:true,roughness:0.46,metalness:0.32,emissive:0x101215});
+mSteel.onBeforeCompile=sh=>{sh.uniforms.uNight=gateUplightU.uNight;
+  sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying float vGateH;\nvarying vec3 vGateN;")
+    .replace("#include <begin_vertex>","#include <begin_vertex>\nvGateH=position.y-"+Y0.toFixed(2)+";\nvGateN=normal;");
+  sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform float uNight;\nvarying float vGateH;\nvarying vec3 vGateN;")
+    .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\nif(uNight>0.01){float h=max(0.0,vGateH);float legMask=smoothstep(0.68,1.5,h);float upWash=legMask*exp(-max(0.0,h-1.2)*0.15)*(0.28+0.72*clamp(-vGateN.y*0.65+0.45,0.0,1.0))*(0.55+0.45*abs(vGateN.z));float topRim=smoothstep(9.0,17.0,h)*0.08*(0.5+0.5*abs(vGateN.z));totalEmissiveRadiance+=diffuseColor.rgb*vec3(0.32,0.28,0.23)*(upWash*0.95+topRim)*uNight;}");};
 const mProp=new T.MeshStandardMaterial({vertexColors:true,roughness:0.72,metalness:0.08});
 const mGlass=new T.MeshStandardMaterial({color:0x34444f,side:T.DoubleSide,roughness:0.06,metalness:0.85});
 // 교표: 사용자가 준 공식 교표(사용 허락)를 알파 마스크로, 바닥 인레이 회색으로 칠함
@@ -135,8 +141,8 @@ const mEmb=new T.MeshStandardMaterial({map:EMB,color:0x7b7e83,transparent:true,a
 const RIP=(()=>{const N=256,[c,g]=cv(N,N),im=g.createImageData(N,N),h=(x,y)=>Math.sin(x*0.098+Math.sin(y*0.05)*1.3)*0.6+Math.sin((x+y)*0.074)*0.5+Math.sin((x*0.6-y)*0.123)*0.35;
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=h(x+1,y)-h(x-1,y),dy=h(x,y+1)-h(x,y-1);const l=Math.hypot(dx,dy,1.6);const i=(y*N+x)*4;im.data[i]=128+127*(-dx/l);im.data[i+1]=128+127*(-dy/l);im.data[i+2]=128+127*(1.6/l);im.data[i+3]=255;}
   g.putImageData(im,0,0);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;return t;})();
-const mWater=new T.MeshStandardMaterial({side:T.DoubleSide,color:0x1f2d36,roughness:0.05,metalness:0.55,normalMap:RIP,normalScale:new T.Vector2(0.22,0.22)});
-for(const m of [mDeck,mDecal,mSteel,mProp,mGlass,mEmb,mWater])m.customProgramCacheKey=(k=>()=>k)("gplaza-"+m.type+(m.map?"m":"")+(m.vertexColors?"v":""));
+const mWater=new T.MeshStandardMaterial({side:T.DoubleSide,color:0x1f2d36,roughness:0.05,metalness:0.55,normalMap:RIP,normalScale:new T.Vector2(0.22,0.22),emissive:0x1c1710,emissiveIntensity:0});
+for(const m of [mDeck,mDecal,mSteel,mProp,mGlass,mEmb,mWater])m.customProgramCacheKey=(k=>()=>k)("gplaza-"+m.type+(m.map?"m":"")+(m.vertexColors?"v":"")+(m===mSteel?"up":""));
 
 /* ── 버퍼 도우미 ── */
 function Buf(){return {p:[],n:[],u:[],c:[]};}
@@ -372,6 +378,24 @@ const POND=[[-4.3,16.9],[4.3,16.9],[0,23.7]];
     const mx=(a[0]+c[0])/2,mz=(a[1]+c[1])/2,[gx,gz]=toW(0,19.2);const ox=gx-mx,oz=gz-mz,ol=Math.hypot(ox,oz)||1;
     box(pb,"#cfcbc2",mx-ox/ol*0.2,y+0.09,mz-oz/ol*0.2,L+0.9,0.2,0.5,Math.atan2(c[0]-a[0],c[1]-a[1])+Math.PI/2);
     box(pb,"#5f6468",mx+ox/ol*0.06,y+0.02,mz+oz/ol*0.06,L,0.08,0.14,Math.atan2(c[0]-a[0],c[1]-a[1])+Math.PI/2);}}
+/* 2022 정문 광장 리뉴얼 상징 '지식인 의자' (샤 앞 북쪽 포토존 석조 의자) + 샤 바닥 매립 업라이트 조명 (추가 그리기 호출 0) */
+{const [cx,cz]=toW(0,-11.2);if(inDeck(cx,cz,0.6)){const cy=deckY(cx,cz);
+  // 화강석 낮은 기단(2단) + 대리석/화강석 조각 의자(북쪽을 향해 앉아 뒤로 '샤'가 프레임되는 포토존)
+  const cm=new T.Matrix4().compose(VV.set(cx,cy,cz),QT.setFromAxisAngle(new T.Vector3(0,1,0),DIR),SV.set(1,1,1));
+  const cpart=(col,lx,ly,lz,w,h,d,rx=0)=>{const g=sized(G_BOX,w,h,d);addGeo(pb,g,new T.Matrix4().multiplyMatrices(cm,mat(lx,ly,lz,0,rx,0)),col);g.dispose();};
+  cpart("#c6c2b8",0,0.06,0,2.5,0.12,2.1);cpart("#d7d3ca",0,0.14,0,2.15,0.05,1.75);// 기단
+  cpart("#e6e3dc",-0.38,0.38,0,0.15,0.44,0.78);cpart("#e6e3dc",0.38,0.38,0,0.15,0.44,0.78);// 좌우 석조 다리
+  cpart("#f3f1eb",0,0.64,-0.02,0.96,0.13,0.88);// 좌판
+  cpart("#efede6",0,1.24,0.38,0.96,1.16,0.15,-0.11);// 완만히 기운 등받이
+  cpart("#e4e1d9",0,1.84,0.45,0.98,0.08,0.19,-0.11);// 등받이 상단 마감
+  cpart("#eae7e0",-0.44,0.86,0.04,0.12,0.32,0.76);cpart("#eae7e0",0.44,0.86,0.04,0.12,0.32,0.76);// 팔걸이
+  cpart("#4a3c2a",0.78,0.28,-0.62,0.44,0.24,0.22,-0.45);cpart("#bfa065",0.78,0.38,-0.65,0.36,0.03,0.16,-0.45);// 안내 명판
+  ST.chair=[+cx.toFixed(1),+cz.toFixed(1)];}
+  // 매립등의 렌즈가 강판 받침과 뒤쪽 기둥 밖으로 드러나게 한다.
+  const footClearance=(HW+1.4)/2+0.45;
+  for(const [lx,lz] of [[-FOOT+footClearance,-1.3],[-FOOT+footClearance,1.3],[FOOT-footClearance,-1.3],[FOOT-footClearance,1.3],[-FOOT,3.75],[FOOT+footClearance,0]]){
+    const [ux,uz]=toW(lx,lz),uy=deckY(ux,uz);
+    cyl(pb,"#454a4f",ux,uy+0.02,uz,0.22,0.04,G_CYL);cyl(pb,"#f7ebd2",ux,uy+0.042,uz,0.15,0.012,G_CYL);}}
 /* 진입로: 가운데 선 찾기(OSM 390), 건너편 인도 소품, 노면 표시 */
 let road=null;{const D0=G.D;for(const r of (D0&&D0.r)||[]){if(!r.p||r.p.length<4)continue;if(r.p.some(p=>Math.hypot(p[0]+254.4,p[1]+494.5)<0.6)&&r.p.some(p=>Math.hypot(p[0]+251,p[1]+472.9)<0.6)){road=r;break;}}}
 const roadPts=[];if(road){const P=road.p.filter(p=>p[1]<-425&&p[1]>-530);// 광장 옆 구간
@@ -413,7 +437,7 @@ if(roadPts.length>3){
   // 다리 발치 바닥 틀(회색 선)
   for(const s of [-1,1]){const fx=s*FOOT;const c=[[fx-3.5,-3.5],[fx+3.5,-3.5],[fx+3.5,3.5+(s<0?1.2:0)],[fx-3.5,3.5+(s<0?1.2:0)],[fx-3.5,-3.5]].map(([a,b2])=>toW(a,b2));stripe(db,c,0.12,0,(x,z)=>deckY(x,z)+0.012);}
   // 월계수 잎: 교표에서 바깥으로 뻗어 흩날림(가까울수록 촘촘, 멀수록 듬성, 잎끝이 바깥을 향함)
-  const avoid=(lx,lz)=>(Math.abs(lx)<5.9&&lz>4.8&&lz<16.4)||(Math.abs(lx)<5.2&&lz>16&&lz<24.4)||(Math.abs(Math.abs(lx)-FOOT)<4.0&&lz>-3.8&&lz<5.0)||(lx<-5.5&&lx>-10.4&&lz>0&&lz<5.4);
+  const avoid=(lx,lz)=>(Math.abs(lx)<5.9&&lz>4.8&&lz<16.4)||(Math.abs(lx)<5.2&&lz>16&&lz<24.4)||(Math.abs(Math.abs(lx)-FOOT)<4.0&&lz>-3.8&&lz<5.0)||(lx<-5.5&&lx>-10.4&&lz>0&&lz<5.4)||(Math.abs(lx)<2.0&&lz>-13.2&&lz<-9.2);
   const placed=[];let nl=0;
   for(let i=0;i<2200&&nl<170;i++){const th=rnd()*Math.PI*2,u=rnd();const r=6.2+46*Math.pow(u,2.1);// 가까운 쪽에 몰림
     const lx=Math.cos(th)*r,lz=EZc+Math.sin(th)*r*1.05;if(avoid(lx,lz))continue;const [x,z]=toW(lx,lz);if(!inDeck(x,z,1.4))continue;if(edgeDist(x,z,GP)<3.4&&x>-226)continue;
@@ -484,7 +508,7 @@ let beSea=null;setInterval(()=>{const s=window.FlowerBeds&&FlowerBeds.stats&&Flo
 
 /* ═════ 4) 거리별 숨김: 일반 시야 거리(데스크톱 700m, 휴대폰, 저사양 450m) 안에서는 아무 부품도 숨기지 않는다 ═════ */
 const C0=[-228,-475];const LOWQ=/[?&]gfx=low/.test(location.search)||Math.min(innerWidth,innerHeight)<760;const FAR=LOWQ?450:700;
-if(LOWQ){mGlass.roughness=0.2;}
+if(LOWQ){mSteel.metalness=0.12;mGlass.roughness=0.2;}
 const loader=new T.TextureLoader();
 let finishesRequested=false;
 function loadFinishes(){
@@ -515,7 +539,8 @@ function lod(){
   const c=G.camera.position,d=Math.hypot(c.x-C0[0],c.z-C0[1]);
   root.visible=!(G.P&&G.P.inside)&&d<FAR;
   if(root.visible&&d<130&&!finishesRequested)loadFinishes();
-}
+  const nk=G.MATS&&G.MATS.brick&&G.MATS.brick[1]?Math.min(1,G.MATS.brick[1].emissiveIntensity/0.75):0;
+  gateUplightU.uNight.value=nk;mWater.emissiveIntensity=nk*0.45;}
 lod();setInterval(()=>{try{lod();}catch(e){}},400);
 ST.ms=Math.round(performance.now()-tb);API._atlas=ATL.image;API.ready=true;
 console.log("[GATE-PLAZA] ready",JSON.stringify(ST));

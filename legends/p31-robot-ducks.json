@@ -1,0 +1,136 @@
+{
+ "id": "p31",
+ "name": "로봇 쀽이 뺙이",
+ "about": "자하연 오리 쀽이와 뺙이를 기억하는 공대 동아리가 로봇 오리 두 마리를 만들어 자하연에 띄우는 이야기. 오리 이야기는 대학신문 보도 근거, 동아리와 로봇은 지어낸 것.",
+ "en": {
+  "name": "Robot Ppyuki and Byaki",
+  "about": "An engineering club that remembers the Jahayeon ducks Ppyuki and Byaki builds two robot ducks and launches them on Jahayeon. The duck story is based on SNU Daily reports; the club and the robots are made up."
+ },
+ "items": {
+  "rd_chip": {
+   "n": "쀽뺙 소리 칩",
+   "slot": "acc",
+   "fx": {"LUK": 1, "CHA": 2},
+   "d": "누르면 '쀽!' 한 번, 또 누르면 '뺙!' 한 번. 운 +1, 매력 +2",
+   "en": {"n": "Ppyuk-Byak sound chip", "d": "Press once for 'Ppyuk!', press again for 'Byak!'. Luck +1, Charm +2"}
+  }
+ },
+ "legends": [
+  {
+   "id": "robo_duck",
+   "name": "공대에서 로봇 쀽이 뺙이를 만든다",
+   "cat": "마음에 남는 이야기",
+   "emoji": "🤖",
+   "teaser": "302동 게시판에 '자하연에 다시 오리를!'이라는 포스터가 붙었대. 공대에서 오리를 만든다나?",
+   "lore": "자하연에는 2018년부터 집오리 쀽이와 뺙이가 살았다. 잉어를 줄이라고 데려왔지만 사료만 먹고 자라 잉어는 못 잡았고, 대신 울음소리를 딴 이름으로 캠퍼스의 마스코트가 됐다. 딱딱한 덱 탓에 관절이 아파 울타리와 약 사료로 돌봄을 받다가 쀽이는 2019년 여름, 뺙이는 2022년 2월 떠났다. 이 퀘스트의 공대 동아리 '꽥꽥공작소'와 로봇 오리 두 마리는 그 오리들을 기억하려고 지어낸 이야기다. 로봇은 물 위에서만 놀고, 잉어는 쫓지 않는다. 원조가 그랬던 것처럼.",
+   "src": "오리 이야기는 대학신문 「오리, 길고양이 그리고 들개들」(2020.10), 「세상을 떠난 오리 '뺙이'」(2022.2) 보도. 동아리, 로봇, 등장인물은 지어낸 것이다.",
+   "when": {"h": [8, 21]},
+   "en": {
+    "name": "Building robot Ppyuki and Byaki at Engineering",
+    "cat": "Stories that stay",
+    "teaser": "A poster saying 'Ducks back on Jahayeon!' went up on the Bldg 302 board. Engineering is building ducks?",
+    "lore": "From 2018, two farm ducks named Ppyuki and Byaki lived on Jahayeon. They were brought in to cut down the carp, but having grown up on feed they never caught any, and instead became the campus mascots, named after their own quacks. The hard wooden deck hurt their joints, so they were cared for with a fence and medicated feed. Ppyuki passed in the summer of 2019, Byaki in February 2022. The engineering club 'Quack Quack Workshop' and the two robot ducks in this quest are made up to remember them. The robots only play on the water and never chase the carp. Just like the originals.",
+    "src": "The duck story is from SNU Daily reports \"Ducks, Stray Cats and Stray Dogs\" (Oct 2020) and \"Byaki the Duck Passes Away\" (Feb 2022). The club, the robots and the characters are made up."
+   },
+   "steps": [
+    {
+     "at": {"dong": "302", "r": 60, "label": "302동 앞 게시판"},
+     "title": "꽥꽥공작소 부원 모집 포스터",
+     "txt": "302동 앞 게시판에 노란 포스터. 「자하연에 다시 오리를! 로봇 쀽이 뺙이 프로젝트. 납땜 못 해도 됨, 오리 좋아하면 됨. 꽥꽥공작소(공대 로봇 동아리)」 아래에 누가 볼펜으로 덧붙였다. '잉어는 쫓지 않게 만들어 주세요. 잉어 팬클럽 일동'",
+     "en": {"title": "Quack Quack Workshop recruiting poster", "txt": "A yellow poster on the board in front of Bldg 302: 'Ducks back on Jahayeon! The Robot Ppyuki and Byaki Project. No soldering skills needed, just love ducks. Quack Quack Workshop (engineering robot club)'. Someone added in ballpoint below: 'Please make sure they don't chase the carp. Sincerely, the Carp Fan Club'"},
+     "choices": [
+      {"label": "지원서에 '오리 좋아함' 한 줄 쓰기", "txt": "부장이 지원서를 보더니 엄지를 든다. \"합격. 그게 제일 중요한 스펙이야.\"", "memo": "지원 동기는 오리 좋아함.", "fx": {"xp": 10}, "en": {"label": "Write 'I like ducks' on the application", "txt": "The club head reads it and gives a thumbs up. \"Accepted. That's the most important qualification.\"", "memo": "Reason for joining: likes ducks."}},
+      {"label": "잉어 팬클럽 메모에 '약속할게요' 답장", "txt": "볼펜으로 답을 단다. 다음 날 그 밑에 잉어 스티커가 붙어 있었다.", "memo": "잉어 팬클럽과 약속했다.", "fx": {"xp": 10, "rep": 1}, "en": {"label": "Reply 'Promise' to the Carp Fan Club note", "txt": "You write a reply in ballpoint. The next day a carp sticker appears under it.", "memo": "Made a promise to the Carp Fan Club."}}
+     ]
+    },
+    {
+     "at": {"area": "자하연", "r": 40},
+     "title": "자하연에서 소리 채집",
+     "stay": 4,
+     "txt": "부장이 녹음기를 건넨다. \"이름이 울음소리였대. 그러니까 소리가 제일 중요해.\" 나무 덱 앞에 서서 숨을 고른다. 잉어들이 무슨 일인가 하고 모여든다.",
+     "en": {"title": "Collecting sounds at Jahayeon", "txt": "The club head hands you a recorder. \"Their names were their quacks. So the sound matters most.\" You stand in front of the wooden deck and catch your breath. The carp gather to see what's going on."},
+     "choices": [
+      {"label": "높고 짧게 '쀽!'", "txt": "녹음기 바늘이 톡 튄다. 부장이 고개를 끄덕인다. \"이건 쀽이 몫.\"", "memo": "쀽이 목소리는 높고 짧게.", "flag": "rd_vpy", "fx": {"xp": 15}, "en": {"label": "High and short: 'Ppyuk!'", "txt": "The recorder needle jumps. The club head nods. \"That one's Ppyuki's.\"", "memo": "Ppyuki's voice: high and short."}},
+      {"label": "길고 납작하게 '뺙!'", "txt": "지나가던 새내기가 웃음을 참는다. 부장은 진지하다. \"완벽해. 뺙이 몫.\"", "memo": "뺙이 목소리는 길고 납작하게.", "flag": "rd_vbya", "fx": {"xp": 15}, "en": {"label": "Long and flat: 'Byak!'", "txt": "A passing freshman tries not to laugh. The club head is dead serious. \"Perfect. That's Byaki's.\"", "memo": "Byaki's voice: long and flat."}},
+      {"label": "둘 다 번갈아 '쀽뺙쀽뺙!'", "txt": "잉어 한 마리가 수면 위로 입을 뻐끔거린다. 박자를 맞추는 것 같다.", "memo": "둘이 번갈아 우는 소리도 넣었다.", "flag": ["rd_vpy", "rd_vbya"], "fx": {"xp": 15}, "en": {"label": "Both, taking turns: 'Ppyuk-Byak-Ppyuk-Byak!'", "txt": "A carp pops its mouth above the surface. It seems to be keeping time.", "memo": "Added the two quacking in turns."}}
+     ]
+    },
+    {
+     "at": {"name": "^자하연식당$"},
+     "title": "오리를 기억하는 사람들",
+     "when": {"h": [11, 15]},
+     "txt": "식당 앞 벤치에서 오래 일한 직원분이 말한다. \"딱딱한 덱을 걸어 다니다 다리가 아파서, 울타리 치고 약 사료도 먹였어. 그래도 사람만 오면 꽥꽥 반가워했지.\" 부장이 수첩에 크게 적는다. '발: 말랑하게.'",
+     "en": {"title": "People who remember the ducks", "txt": "On the bench outside the cafeteria, a longtime staff member says, \"Walking on that hard deck hurt their legs, so they got a fence and medicated feed. Still, whenever people came by, they'd quack hello.\" The club head writes in big letters in the notebook: 'Feet: soft.'"},
+     "choices": [
+      {"label": "말랑한 실리콘 물갈퀴로", "txt": "\"덱에 올라가도 아프지 않게.\" 부장이 실리콘 판을 주문한다.", "memo": "발은 말랑한 실리콘 물갈퀴.", "fx": {"xp": 15, "skill": {"hand": 6}}, "en": {"label": "Soft silicone webbed feet", "txt": "\"So it won't hurt even on the deck.\" The club head orders a silicone sheet.", "memo": "Feet: soft silicone webbing."}},
+      {"label": "아예 물 위에서만 놀게", "txt": "\"덱은 사람 자리, 물은 오리 자리.\" 충전은 물가 잔디의 작은 충전대에서 하기로 했다.", "memo": "물 위에서만 놀고 잔디 충전대에서 쉰다.", "fx": {"xp": 15, "skill": {"study": 6}}, "en": {"label": "Have them play only on the water", "txt": "\"The deck is for people, the water is for ducks.\" They decide the robots will charge at a small dock on the grass by the water.", "memo": "Plays only on the water, rests at a dock on the grass."}}
+     ]
+    },
+    {
+     "at": {"dong": "302", "r": 60, "label": "302동 꽥꽥공작소"},
+     "title": "몸통 만들기",
+     "txt": "동방 책상 위에 하얀 오리 몸통 두 개. 머리 위에는 깜빡이는 안테나. 부장이 마지막 부품을 고르라고 한다. \"원조처럼 하얗게. 근데 속은 어떻게 할래?\"",
+     "en": {"title": "Building the bodies", "txt": "Two white duck bodies on the club room desk, a blinking antenna on each head. The club head asks you to pick the last part. \"White like the originals. But what goes inside?\""},
+     "choices": [
+      {"label": "다 쓴 페트병 부력통", "txt": "학생회관 분리수거함에서 모은 병 여덟 개가 오리 두 마리를 띄운다. 부장: \"지구도 오리를 좋아할 거야.\"", "memo": "속은 다 쓴 페트병으로 띄웠다.", "fx": {"xp": 20}, "en": {"label": "Floats made from used plastic bottles", "txt": "Eight bottles from the Student Center recycling bin keep two ducks afloat. The club head: \"The planet would like ducks too.\"", "memo": "Floated them on used plastic bottles."}},
+      {"label": "3D 프린터로 통째로", "txt": "점심 먹는 사이에 다 뽑혔다. 꼬리 끝이 살짝 들려서 더 오리 같다.", "memo": "몸통은 3D 프린터로 뽑았다.", "fx": {"xp": 20}, "en": {"label": "Print the whole thing on a 3D printer", "txt": "It finished printing over lunch. The tail tip curls up a little, which makes it even more duck-like.", "memo": "Printed the bodies on a 3D printer."}},
+      {"label": "잉어 감지하면 비켜 가는 센서 추가", "txt": "잉어가 다가오면 오리가 먼저 비켜 준다. 잉어 팬클럽 스티커가 하나 더 늘었다.", "memo": "잉어를 만나면 먼저 비켜 가는 센서를 달았다.", "need": {"skill": {"hand": 2}}, "fx": {"xp": 25, "rep": 1}, "en": {"label": "Add a sensor that dodges carp", "txt": "When a carp comes close, the duck moves aside first. One more Carp Fan Club sticker appears.", "memo": "Added a sensor that politely dodges carp."}}
+     ]
+    },
+    {
+     "at": {"area": "자하연", "r": 40},
+     "title": "진수식",
+     "when": {"h": [9, 19]},
+     "stay": 5,
+     "txt": "부원들이 잔디에 둘러선다. 하나, 둘, 셋. 하얀 로봇 오리 두 마리가 물 위로 미끄러져 나간다. 안테나 불이 깜빡이고, 첫 소리가 연못을 건넌다. \"쀽!\" \"뺙!\" 덱 위에서 누가 작게 박수를 친다. 잉어들은 조금 떨어져서 지켜본다. 쫓기지 않는다는 걸 아는 것 같다.",
+     "en": {"title": "The launch", "txt": "The club members gather on the grass. One, two, three. Two white robot ducks glide out onto the water. Their antenna lights blink, and the first sounds cross the pond. \"Ppyuk!\" \"Byak!\" Someone on the deck claps softly. The carp watch from a little way off. They seem to know they won't be chased."},
+     "choices": [
+      {"label": "\"잘 부탁해, 쀽이, 뺙이.\"", "txt": "두 마리가 동시에 고개를 돌린다. 녹음한 그 소리로 답한다.", "memo": "진수식 날, 두 마리에게 인사했다.", "fx": {"xp": 20}, "en": {"label": "\"Take care of the pond, Ppyuki, Byaki.\"", "txt": "Both turn their heads at once and answer with the very sounds you recorded.", "memo": "On launch day, you said hello to them both."}},
+      {"label": "원조 오리들에게 조용히 고맙다고", "txt": "바람이 연못 위로 물결을 하나 그린다. 로봇 둘이 그 물결을 따라 천천히 한 바퀴 돈다.", "memo": "원조 오리들에게 고맙다고 했다.", "fx": {"xp": 20, "item": "rd_chip"}, "en": {"label": "Quietly thank the original ducks", "txt": "The wind draws a ripple across the pond. The two robots slowly follow it around in a circle.", "memo": "Thanked the original ducks."}}
+     ]
+    }
+   ],
+   "reward": {
+    "xp": 160,
+    "pay": 5000,
+    "title": "꽥꽥공작소 명예 부원",
+    "badge": ["lg_roboduck", "로봇 쀽이 뺙이를 띄웠다"],
+    "memory": {"t": "로봇 쀽이 뺙이", "txt": "공대 꽥꽥공작소와 로봇 오리 두 마리를 만들어 자하연에 띄웠다. 이제 연못에서 부르면 대답한다."},
+    "en": {
+     "title": "Honorary member of Quack Quack Workshop",
+     "badge": ["lg_roboduck", "Launched robot Ppyuki and Byaki"],
+     "memory": {"t": "Robot Ppyuki and Byaki", "txt": "You built two robot ducks with the engineering club Quack Quack Workshop and launched them on Jahayeon. Now they answer when you call from the pond."}
+    }
+   }
+  }
+ ],
+ "eggs": [
+  {
+   "id": "rd_duet",
+   "name": "쀽뺙 이중창",
+   "hint": "자하연의 로봇 오리 둘을 한꺼번에 불러 보자.",
+   "txt": "\"쀽!\" \"뺙!\" 두 마리가 박자를 맞춰 운다. 덱 위 사람들이 동시에 고개를 돌린다.",
+   "fx": {"xp": 20},
+   "en": {"name": "Ppyuk-Byak duet", "hint": "Call both robot ducks at Jahayeon at once.", "txt": "\"Ppyuk!\" \"Byak!\" The two quack in time. Everyone on the deck turns their head at once."}
+  }
+ ],
+ "chatter": [
+  {
+   "when": {"chance": 0.3},
+   "lines": [
+    "302동에 로봇 오리 만드는 동아리 생겼대. 이름이 꽥꽥공작소래.",
+    "자하연 오리 이름이 울음소리였대. 쀽이랑 뺙이.",
+    "로봇 오리는 잉어 안 쫓게 만든대. 잉어 팬클럽이 부탁했다나.",
+    "자하연에서 '쀽!' 하고 부르면 대답하는 오리가 있대. 안테나 달린 애로."
+   ],
+   "en": {
+    "lines": [
+     "There's a new club in Bldg 302 building robot ducks. It's called Quack Quack Workshop.",
+     "The Jahayeon ducks were named after their quacks. Ppyuki and Byaki.",
+     "They say the robot ducks are built not to chase the carp. The Carp Fan Club asked.",
+     "There's a duck at Jahayeon that answers if you call 'Ppyuk!'. The one with an antenna."
+    ]
+   }
+  }
+ ]
+}

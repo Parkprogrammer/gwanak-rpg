@@ -1277,8 +1277,11 @@ function buildOne(b,S,F,Tm){
     const side=facadeEdges(P).filter(e=>Math.abs(e.n[0]*F.site.n[0]+e.n[1]*F.site.n[1])<.6)
       .sort((a,b)=>b.L-a.L)[0];if(side)F.site.other=side.n;
   }
-  const Y0=gmn+0.05+(S.daylightBasement?FH:0);
-  const FMIN=S.daylightBasement?-1:0;
+  // 310's glass hall meets a higher forecourt to the east. Use the ground under the
+  // hall as its datum and close the exposed basement along the downhill west wall.
+  const grade=S.id==="310"?gh(...b.c):gmn;
+  const Y0=grade+0.05+(S.daylightBasement?FH:0);
+  const FMIN=S.daylightBasement||S.id==="310"?-1:0;
   if(!S.fl0)S.fl0=bodyFloors;S.fl=S.fl0;
   if(S.id==="133")return terraced133(b,S,F,Tm,P,gmn,gmx,FH);
   if(S.id==="42"||S.id==="316")return hallAndOffices(b,S,F,Tm,P,gmn,gmx,FH);

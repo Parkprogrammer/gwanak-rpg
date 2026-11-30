@@ -422,11 +422,21 @@ function floraMesh(z,s){const L=[];
 }
 const dc=()=>{let n=0;root.traverse(o=>{if(o.isMesh)n++;});return n;};
 for(const z of ZONES){await yieldF();const rn=mkR(z.id);const P=pools(z,rn);
-  // The 301 robot has a fixed plinth. Reserve its site before scattering benches and equipment.
+  // Preserve the existing main-world statue placement for each prop density.
   if(z.id==="eng"){
-    const x=112.2655799887676, zz=1355.420097265683, yaw=1.6860348824872309;
+    const [x,zz,yaw]=LOW
+      ? [179.50775168863998,1365.0998590392912,0.7171756542112452]
+      : [67.043965068027,1491.738126113666,4.973009752492896];
     claim(x,zz,ITEM.statue.r);
-    ITEM.statue.f(z,x,groundY(x,zz),zz,yaw);
+    // The GLB has a level base. Extend it into the surveyed slope under all four corners.
+    const halfWidth=1.2,halfDepth=.98,heights=[groundY(x,zz)];
+    for(const u of [-halfWidth,halfWidth])for(const v of [-halfDepth,halfDepth]){
+      const [px,,pz]=lw(x,0,zz,yaw,u,0,v);
+      heights.push(groundY(px,pz));
+    }
+    const top=Math.max(...heights)+.02,bottom=Math.min(...heights)-.08;
+    z.st.push(box("#77736e",x,(top+bottom)/2,zz,2*halfWidth,top-bottom,2*halfDepth,0,yaw));
+    ITEM.statue.f(z,x,top+.04,zz,yaw);
     z.n.statue=z.want.statue=1;
     API.spots.statue=[[+x.toFixed(1),+zz.toFixed(1),+yaw.toFixed(2)]];
   }

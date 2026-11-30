@@ -21,7 +21,7 @@ const BOOT_DATA = ["photos/photos.json", "tex/facades/facades.json", "models/man
 // 첫 화면 뒤 쉬는 틈에 받는 것(+ index.html의 idle-mods.js data-idle 모듈)
 const IDLE = ["legends/index.json", "legends/*.json", "brag-read.json", "academia.json", "jobquests.json", "special-npcs.json", "campus-life.json"];
 // 쓸 때만 받는 것
-const LAZY = ["lectures.json", "suggest-hall.json", "field-map.json", "field-lore.json", "boss-fx.js", "boss-skills.js", "gltf-loader.js", "details.js", "fun.js"];
+const LAZY = ["lectures.json", "lecture-links.json", "suggest-hall.json", "field-map.json", "field-lore.json", "boss-fx.js", "boss-skills.js", "gltf-loader.js", "details.js", "fun.js"];
 
 const read = f => { try { return fs.readFileSync(path.join(ROOT, f)); } catch (_) { return null; } };
 const TEXT = /\.(js|json|css|html|svg|webmanifest|txt)$/i;

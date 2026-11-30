@@ -15,7 +15,8 @@
      공부 솜씨 Lv와 🎯 집중 모드 버프가 집중 놀이를 쉽게 한다. 고시생은 법, 경제, 한국사 과목에서 경험치 1.3배. 교수는 '강의하기' 말투.
      직업 이야기용 값: Peak._ext.cV.lessons (배운 개념 수).
    - 매 프레임 일 없음. 1.5초 간격 확인 하나(화면 숨기면 쉼). 저장: localStorage "gwanak-lecture-v1" + RPGSave.register("lecture").
-   API: window.LectureFun = {D, S, load(), open(cls), audit(b), notebook(), quiz(), preExam(nm,wt,b,cont), examPart(wk), courseFor(cls), learned(), _test} */
+   - 📚 더 알아보기(2026-11-30 사용자: "수업 관련 흥미로운 링크들도 연결해주면 좋겠다. 학생들이 도움 되도록"): lecture-links.json, 정리 카드와 노트에만.
+   API: window.LectureFun = {D, S, load(), links(), open(cls), audit(b), notebook(), quiz(), preExam(nm,wt,b,cont), examPart(wk), courseFor(cls), learned(), _test} */
 (function(){
 "use strict";
 if(window.LectureFun)return;
@@ -37,6 +38,19 @@ const day=()=>T(()=>G.dayIdx(),0),wk=()=>Math.floor(day()/7);
 function index(d){D=d;BY={};LES={};for(const c of d.courses){BY[c.id]=c;c.L.forEach((l,i)=>{l.c=c;l.i=i;LES[l.id]=l;});}return d;}
 function load(){if(D)return Promise.resolve(D);if(loading)return loading;
   loading=fetch("lectures.json").then(r=>r.json()).then(index).catch(e=>{console.warn("[lecture] load",e);loading=null;return null;});return loading;}
+/* 📚 더 알아보기: lecture-links.json(과목마다 검증한 무료 자료 3~6개 courses, 일부 카드의 더 깊은 한 쪽 cards, 출처 이름 S).
+   정리 카드와 노트를 열 때만 받는다. 수업을 들은 뒤에만 보인다(정리 카드, 노트의 들은 강의와 한 번이라도 들은 과목). 다시 확인: node tools/checklinks.js */
+let LK=null,lkP=null;
+function loadLinks(){if(LK)return Promise.resolve(LK);if(lkP)return lkP;
+  lkP=fetch("lecture-links.json").then(r=>r.json()).then(d=>LK=d).catch(e=>{console.warn("[lecture] links",e);lkP=null;return null;});return lkP;}
+function lkA(o){const s=(LK&&LK.S&&LK.S[o.s])||[o.s,o.s];
+  return `<a class="lf-a" href="${E(o.u)}" target="_blank" rel="noopener noreferrer"><span>${E(EN?o.en:o.t)}</span><small>${E(EN?s[1]:s[0])} <i>${o.l==="ko"?L("한","KO"):L("영","EN")}</i></small></a>`;}
+function lkHtml(a,fold,more){if(!a.length)return "";const h=`📚 ${E(L("더 알아보기","Learn more"))}`,n=`<p class="note">${E(L("외부 사이트가 새 탭에서 열려요.","Links open external sites in a new tab."))}${more?" "+E(more):""}</p>`,g=`<div class="lf-al">${a.map(lkA).join("")}</div>`;
+  return fold?`<details class="lf-more"${matchMedia("(max-width:600px)").matches?"":" open"}><summary><b>${h}</b> (${a.length})</summary>${g}${n}</details>`:`<div class="lf-more"><b>${h}</b>${g}${n}</div>`;}
+function sumLinks(c,l){loadLinks().then(d=>{const el=$("lf-mo1");if(!d||!el)return;const a=[],k=d.cards&&d.cards[l.id];if(k)a.push(k);
+  for(const o of d.courses[c.id]||[]){if(a.length>=3)break;if(!a.some(x=>x.u===o.u))a.push(o);}el.innerHTML=lkHtml(a,0,L("과목 자료는 배운 것 노트에 더 있어요.","More resources in the study notebook."));});}
+function courseLinks(c){loadLinks().then(d=>{if(!d)return;for(const l of c.L){const el=$("lf-k-"+l.id),o=d.cards&&d.cards[l.id];if(el&&o)el.innerHTML=`<div class="lf-al">${lkA(o)}</div>`;}
+  const el=$("lf-mo2");if(el)el.innerHTML=lkHtml(d.courses[c.id]||[],1);});}
 const learned=()=>Object.keys(S.seen).filter(id=>LES[id]).length;
 const cDone=c=>c.L.filter(l=>S.seen[l.id]).length;
 const dongsOf=b=>b?[b.dong,...(b.al||[])].filter(Boolean).map(String):[];
@@ -92,7 +106,11 @@ function css(){if($("lf-css"))return;const s=document.createElement("style");s.i
   ".lf-list{display:grid;gap:6px}.lf-it{display:flex;gap:9px;align-items:center;text-align:left;width:100%;padding:7px 9px;border-radius:10px;border:1px solid rgba(128,128,128,.25);background:transparent;color:inherit;font:inherit;cursor:pointer}"+
   ".lf-it .ic{font-size:1.3em;width:1.5em;text-align:center}.lf-it span{flex:1;min-width:0}.lf-it small{display:block;opacity:.75}.lf-it.no{opacity:.55;cursor:default}"+
   ".lf-q{width:100%;box-sizing:border-box;font:inherit;padding:.45em .7em;border-radius:9px;border:1px solid rgba(128,128,128,.35);background:rgba(128,128,128,.08);color:inherit;margin-bottom:8px}"+
-  ".lf-les{padding:8px 0;border-top:1px solid rgba(128,128,128,.2)}.lf-les p{margin:4px 0}";
+  ".lf-les{padding:8px 0;border-top:1px solid rgba(128,128,128,.2)}.lf-les p{margin:4px 0}"+
+  ".lf-more{margin-top:10px}.lf-more summary{cursor:pointer}.lf-al{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;margin:6px 0}"+
+  ".lf-a{display:block;padding:6px 9px;border-radius:9px;border:1px solid rgba(90,160,255,.4);background:rgba(90,160,255,.08);color:inherit;text-decoration:none;line-height:1.3}.lf-a:hover{background:rgba(90,160,255,.18)}"+
+  ".lf-a span{display:block;font-size:.92em}.lf-a small{opacity:.72;font-size:.75em}.lf-a i{font-style:normal;padding:0 4px;margin-left:2px;border-radius:5px;background:rgba(128,128,128,.22)}"+
+  "@media(max-width:600px){.lf-al{grid-template-columns:1fr;gap:4px}.lf-a{padding:4px 8px}.lf-a span{font-size:.85em}}";
   document.head.appendChild(s);}
 function back(b){G=window.__g||G;if(!G)return;const P=G.P;if(P.inside&&(!b||P.inside===b))G.renderBuildingCard(P.inside);else G.closeCard();}
 
@@ -192,8 +210,8 @@ function finish(){const x=cur;if(!x)return;cur=null;const l=x.l,c=x.c,P=G.P;cons
   html+=`<dl class="sum"><dt>${E(L("필기","Notes"))}</dt><dd>${x.focus?"✓":"…"}</dd><dt>${E(L("확인 문제","Quick check"))}</dt><dd>${x.quiz?"✓":"✗"}</dd>`+
     (x.asked?`<dt>${E(L("질문","Question"))}</dt><dd>🙋</dd>`:"")+`<dt>${E(L("경험치","XP"))}</dt><dd>+${got}</dd></dl>`+
     `<p class="note">${E(L("배운 것 노트","Study notebook"))}: ${E(F(c,"n"))} ${n}/${c.L.length} (${pct}%)${x.star?" ⭐":""}</p>`+
-    (comp?`<p class="lf-mo">🏅 ${E(L("{c} 수료! 노트에 수료 배지가 붙었다.","{c} completed! A badge goes on your notebook.").replace("{c}",F(c,"n")))}</p>`:"");
-  G.cardOpen(L("📒 수업 정리","📒 Class wrap-up"),F(c,"n"),html);
+    (comp?`<p class="lf-mo">🏅 ${E(L("{c} 수료! 노트에 수료 배지가 붙었다.","{c} completed! A badge goes on your notebook.").replace("{c}",F(c,"n")))}</p>`:"")+`<div id="lf-mo1"></div>`;
+  G.cardOpen(L("📒 수업 정리","📒 Class wrap-up"),F(c,"n"),html);sumLinks(c,l);
   G.act(L("📒 배운 것 노트","📒 Study notebook"),()=>notebook(c.id),true);
   G.act(L("닫기","Close"),()=>back(x.b));}
 
@@ -226,9 +244,9 @@ function bindList(){const b=$("cbody");if(!b)return;b.querySelectorAll("[data-c]
 function courseView(c){const k=cDone(c);
   const items=c.L.map(l=>{const s=S.seen[l.id];const no=L("{n}강","Lecture {n}").replace("{n}",l.i+1);
     if(!s)return `<div class="lf-les" style="opacity:.55">🔒 ${E(no)} ${E(L("아직 안 들음","Not taken yet"))}</div>`;
-    return `<div class="lf-les"><b>${E(no)}. ${E(F(l,"t"))}</b>${s.s?`<span class="lf-star">⭐</span>`:""}<p>${E(F(l,"b"))}</p><p class="note">💡 ${E(F(l,"h"))}</p></div>`;}).join("");
+    return `<div class="lf-les"><b>${E(no)}. ${E(F(l,"t"))}</b>${s.s?`<span class="lf-star">⭐</span>`:""}<p>${E(F(l,"b"))}</p><p class="note">💡 ${E(F(l,"h"))}</p><div id="lf-k-${l.id}"></div></div>`;}).join("")+(k?`<div id="lf-mo2"></div>`:"");
   const where=c.b.slice(0,4).join(", ");
-  G.cardOpen(`${c.e} ${F(c,"n")}${S.done[c.id]?" 🏅":""}`,`${k}/${c.L.length}, ${L("강의실 {d}동","Rooms in Bldg {d}").replace("{d}",where)}`,items);
+  G.cardOpen(`${c.e} ${F(c,"n")}${S.done[c.id]?" 🏅":""}`,`${k}/${c.L.length}, ${L("강의실 {d}동","Rooms in Bldg {d}").replace("{d}",where)}`,items);if(k)courseLinks(c);
   G.act(L("← 노트","← Notebook"),()=>notebook(),true);G.act(L("닫기","Close"),()=>back());}
 
 /* ───────── 쪽지시험, 중간, 기말 ───────── */
@@ -293,7 +311,7 @@ function boot(){G=window.__g;if(!G||!G.P){setTimeout(boot,500);return;}
   try{if(window.RPGSave&&RPGSave.register)RPGSave.register("lecture",{collect:()=>JSON.parse(JSON.stringify(S)),apply:o=>{if(o&&o.v===1){S=Object.assign({v:1,seen:{},cls:{},aud:{},quiz:{},big:{},asked:0,done:{}},o);save();}}});}catch(_){}
   const idle=window.requestIdleCallback||(f=>setTimeout(f,4000));idle(()=>load());
   setInterval(watch,1500);}
-window.LectureFun={get D(){return D;},get S(){return S;},load,open,openClass,audit,notebook,quiz,preExam,examPart,courseFor,learned,
+window.LectureFun={get D(){return D;},get S(){return S;},load,links:loadLinks,open,openClass,audit,notebook,quiz,preExam,examPart,courseFor,learned,
   _test:{index,nextLesson,pickQs,finish:()=>finish(),cur:()=>cur}};
 if(document.readyState==="loading")addEventListener("DOMContentLoaded",boot);else boot();
 })();

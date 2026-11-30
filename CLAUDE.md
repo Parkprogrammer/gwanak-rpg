@@ -31,6 +31,7 @@
 ## 먼저 읽을 것
 - `HANDOFF.md`: 구조, 배포, 콘텐츠·데이터 규칙, 남은 일
 - `project/memory/MEMORY.md`: 모듈별 결정과 주의점
+- 수업 '📚 더 알아보기' 외부 링크(`lecture-links.json`)는 정기 점검 때 가끔(주 1회 정도) `node tools/checklinks.js`(약 30초)로 다시 확인하고, 깨진 것은 같은 출처의 새 주소로 바꾸거나 지운다(과목마다 3개 이상). 기준은 `project/memory/gwanak-lecture-links.md`.
 
 ## 주기적 디버깅
 - 정기 점검은 `node tests/sweep.js /tmp/sweep`으로 전체를 점검하고, 실패를 `BUGS.md`에 적고 고친다(날마다 도는 예약 작업으로 돌릴 계획, 등록 전에는 "정기 점검 해 줘"로 실행). 절차는 `BUGS.md` 「주기적 디버깅」.

@@ -240,13 +240,17 @@ export class World {
   /* 공동 이벤트, 채팅만 읽는다(가볍다). 알람으로 깨어났을 때는 이것만으로 충분하다. */
   initEv() {
     if (!this.evReady) this.evReady = (async () => {
-      const b = await this.store.get("ev:bosses"); if (b && typeof b === "object") for (const [ch, v] of Object.entries(b)) if (v && v.id) this.bosses.set(+ch, v);
-      const m = await this.store.get("ev:meetup"); if (m && m.id) this.meetup = m;
-      const u = await this.store.get("meta:usage"); if (u && u.day) { this.usage = { ...u, msgs: (u.msgs || 0) + this.usage.msgs, conns: (u.conns || 0) + this.usage.conns }; this.usageDay = undefined; }
-      this.pruneAt = (await this.store.get("meta:pruneAt")) || 0;
-      const g = await this.store.get("ev:goal"); if (g && g.day) this.goal = g;
-      const mk = await this.store.get("ev:marks"); if (Array.isArray(mk)) this.marks = mk;
-      const ch = await this.store.get("ev:chat"); if (ch && typeof ch === "object") for (const [k, v] of Object.entries(ch)) if (Array.isArray(v)) this.chatLogs.set(+k, v);
+      const keys = ["ev:bosses", "ev:meetup", "meta:usage", "meta:pruneAt", "ev:goal", "ev:marks", "ev:chat"];
+      const [bosses, meetup, usage, pruneAt, goal, marks, chat] = this.store.getMany
+        ? await this.store.getMany(keys)
+        : await Promise.all(keys.map(key => this.store.get(key)));
+      if (bosses && typeof bosses === "object") for (const [ch, boss] of Object.entries(bosses)) if (boss && boss.id) this.bosses.set(+ch, boss);
+      if (meetup && meetup.id) this.meetup = meetup;
+      if (usage && usage.day) { this.usage = { ...usage, msgs: (usage.msgs || 0) + this.usage.msgs, conns: (usage.conns || 0) + this.usage.conns }; this.usageDay = undefined; }
+      this.pruneAt = pruneAt || 0;
+      if (goal && goal.day) this.goal = goal;
+      if (Array.isArray(marks)) this.marks = marks;
+      if (chat && typeof chat === "object") for (const [ch, log] of Object.entries(chat)) if (Array.isArray(log)) this.chatLogs.set(+ch, log);
     })().catch(e => { this.evReady = null; throw e; });
     return this.evReady;
   }
@@ -617,7 +621,14 @@ export class World {
     const t = now(), c0 = Date.now(); q.last = t;
     const movers = [...q.q].filter(k => this.conns.has(k) && k.st.id && k.st.ch === ch); q.q.clear();
     if (!movers.length) { if (!q.due) this.pq.delete(ch); return; }
-    const moving = new Set(movers), extra = new Map(), out = new Map();
+    const moving = new Map(), extra = new Map(), out = new Map();
+    let minX = Infinity, minZ = Infinity, maxX = -Infinity, maxZ = -Infinity;
+    for (let i = 0; i < movers.length; i++) {
+      const m = movers[i];
+      moving.set(m, i);
+      minX = Math.min(minX, m.st.x); maxX = Math.max(maxX, m.st.x);
+      minZ = Math.min(minZ, m.st.z); maxZ = Math.max(maxZ, m.st.z);
+    }
     const sendStill = (m, k) => {
       m.st.got.set(k.st.id, t);
       if (!extra.has(m)) extra.set(m, []);
@@ -633,54 +644,86 @@ export class World {
     };
     for (const k of this.members.get(ch)) {
       const ks = k.st;
-      let list = null;
+      // 이동한 사람 모두가 이 수신자의 근거리 사각형 안이면 필터링할 위치가 자기 것뿐이다.
+      const nearBatch = ks.v >= PS_V && maxX - ks.x <= P_FAR && ks.x - minX <= P_FAR &&
+        maxZ - ks.z <= P_FAR && ks.z - minZ <= P_FAR;
+      const receivingMover = moving.has(k);
+      let list = null, duplicateSelf = false;
       for (const m of movers) {
-        const ms = m.st; if (m === k || ms.id === ks.id) continue;
-        const dx = Math.abs(ms.x - ks.x), dz = Math.abs(ms.z - ks.z);
-        if (dx >= AOI || dz >= AOI) {
-          if (ks.view) leaveView(k, m);
-          if (ms.view && !moving.has(k)) leaveView(m, k);
-          continue;
-        }
-        // 먼 사람은 덜 자주: 걷는 중이고 상태가 그대로면 받는 사람마다 P_FAR_MS에 한 번
-        if (ms.mv && (dx > P_FAR || dz > P_FAR)) {
-          const pf = ks.pf || (ks.pf = new Map()), prev = pf.get(ms.id);
-          if (prev && t - prev.t < P_FAR_MS && prev.r === ms.r && prev.in === ms.inside) {
-            // 구버전 이웃에게 가는 위치가 생략돼도, 다시 진입한 관찰자는 그 이웃을 바로 본다.
-            if (ms.view && !moving.has(k) && !ms.got.has(ks.id)) sendStill(m, k);
+        const ms = m.st;
+        if (ms.id === ks.id) { if (m !== k) duplicateSelf = true; continue; }
+        if (!nearBatch) {
+          const dx = Math.abs(ms.x - ks.x), dz = Math.abs(ms.z - ks.z);
+          if (dx >= AOI || dz >= AOI) {
+            if (ks.view) leaveView(k, m);
+            if (ms.view && !receivingMover) leaveView(m, k);
             continue;
           }
-          pf.set(ms.id, { t, r: ms.r, in: ms.inside }); if (pf.size > 400) pf.clear();
-        } else if (ks.pf) ks.pf.delete(ms.id);
-        (list || (list = [])).push(m);
+          // 먼 사람의 걷는 위치는 상태가 그대로면 받는 사람마다 P_FAR_MS에 한 번 보낸다.
+          if (ms.mv && (dx > P_FAR || dz > P_FAR)) {
+            const pf = ks.pf || (ks.pf = new Map()), prev = pf.get(ms.id);
+            if (prev && t - prev.t < P_FAR_MS && prev.r === ms.r && prev.in === ms.inside) {
+              if (ms.view && !receivingMover && !ms.got.has(ks.id)) sendStill(m, k);
+              continue;
+            }
+            pf.set(ms.id, { t, r: ms.r, in: ms.inside }); if (pf.size > 400) pf.clear();
+          } else ks.pf?.delete(ms.id);
+          (list || (list = [])).push(m);
+        } else ks.pf?.delete(ms.id);
         ks.got.set(ms.id, t);
-        if (!moving.has(k) && t - (ms.got.get(ks.id) || 0) > 5000) sendStill(m, k);
+        if (!receivingMover && t - (ms.got.get(ks.id) || 0) > 5000) sendStill(m, k);
       }
-      if (list) out.set(k, list);
+      if (nearBatch) {
+        // 옛 버전의 중복 탭은 같은 캐릭터의 위치도 받지 않는다.
+        if (duplicateSelf) list = movers.filter(m => m.st.id !== ks.id);
+        else if (!receivingMover || movers.length > 1) list = movers;
+      } else if (list && ks.v >= PS_V && list.length === movers.length - Number(receivingMover)) list = movers;
+      if (list?.length) out.set(k, list);
       if (ks.got.size > 600) {
         if (ks.view) { for (const id of ks.got.keys()) if (!this.byId.has(id)) ks.got.delete(id); }
         else ks.got.clear();
       }
     }
-    for (const [m, ks] of extra) out.set(m, (out.get(m) || []).concat(ks.map(k => ({ still: k }))));
-    // 사람마다 한 번만 JSON으로 만들어 두고 이어 붙인다(받는 사람마다 다시 만들지 않게)
-    const fid = ++this.pstat.fl, str = (x, old) => { const still = !!x.still, s = (x.still || x).st, key = (old ? "p" : "a") + (still ? "s" : "m");
-      if (s.fid !== fid) { s.fid = fid; s.fs = {}; } return s.fs[key] || (s.fs[key] = JSON.stringify(old ? this.pmsg(x.still || x, still) : this.parr(x.still || x, still))); };
-    let fullPacket;
+    for (const m of extra.keys()) if (!out.has(m)) out.set(m, []);
+    const fid = ++this.pstat.fl;
+    const str = (peer, old, still = false) => {
+      const s = peer.st, key = (old ? "p" : "a") + (still ? "s" : "m");
+      if (s.fid !== fid) { s.fid = fid; s.fs = {}; }
+      return s.fs[key] || (s.fs[key] = JSON.stringify(old ? this.pmsg(peer, still) : this.parr(peer, still)));
+    };
+    // 묶음의 행을 한 번만 인코딩한다. 움직인 수신자도 자기 행의 앞뒤만 이어 보내면 된다.
+    const header = '{"t":"ps","a":[';
+    let sharedRows, starts, fullPacket;
     for (const [k, list] of out) {
+      const still = extra.get(k);
       if (k.st.v >= PS_V) {
-        // 같은 묶음을 전부 보는 주변 사람에게는 완성된 문자열도 한 번만 만든다.
-        const full = !moving.has(k) && list.length === movers.length;
         try {
-          let packet = full && fullPacket;
-          if (!packet) {
-            packet = '{"t":"ps","a":[' + list.map(x => str(x, false)).join(",") + "]}";
-            if (full) fullPacket = packet;
-          }
-          k.send(packet);
+          let rows;
+          if (list === movers) {
+            if (sharedRows === undefined) {
+              starts = []; let offset = 0;
+              sharedRows = movers.map(m => {
+                const row = str(m, false);
+                starts.push(offset); offset += row.length + 1;
+                return row;
+              }).join(",");
+              fullPacket = header + sharedRows + "]}";
+            }
+            const i = moving.get(k);
+            if (i === undefined) rows = sharedRows;
+            else if (!i) rows = sharedRows.slice(starts[1]);
+            else {
+              rows = sharedRows.slice(0, starts[i] - 1);
+              if (i + 1 < starts.length) rows += sharedRows.slice(starts[i + 1] - 1);
+            }
+          } else rows = list.map(m => str(m, false)).join(",");
+          if (still) rows += (rows ? "," : "") + still.map(m => str(m, false, true)).join(",");
+          k.send(rows === sharedRows ? fullPacket : header + rows + "]}");
         } catch (e) {} this.pstat.out++;
+      } else {
+        for (const m of list) { try { k.send(str(m, true)); } catch (e) {} this.pstat.out++; }
+        if (still) for (const m of still) { try { k.send(str(m, true, true)); } catch (e) {} this.pstat.out++; }
       }
-      else for (const x of list) { try { k.send(str(x, true)); } catch (e) {} this.pstat.out++; }
     }
     if (exits) for (const [viewer, ids] of exits) this.sendView(viewer, { t: "ps", a: [], out: ids });
     this.pstat.ms += Date.now() - c0;

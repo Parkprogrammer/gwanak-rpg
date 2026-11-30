@@ -18,7 +18,7 @@ import { DurableObject } from "cloudflare:workers";
 import { World } from "./world.js";
 import { ADMIN_HTML } from "./admin.js";
 
-const BUILD = "2026-11-30-multiplayer";   // /health 에 나온다: 배포가 됐는지 확인용
+const BUILD = "2026-12-01-multiplayer";   // /health 에 나온다: 배포가 됐는지 확인용
 const STALE = 4 * 60e3;          // 새 클라이언트(v3)는 30초마다 ping. 이만큼 소식이 없으면 끊긴 것으로 본다
 const GUEST_MAX = 30 * 60e3;     // 캐릭터 없이 붙어만 있는 옛 클라이언트 연결을 정리하는 시간
 
@@ -28,6 +28,10 @@ export class Campus extends DurableObject {
     const st = ctx.storage;
     this.world = new World({
       get: k => st.get(k),
+      getMany: async keys => {
+        const records = await st.get(keys);
+        return keys.map(key => records.get(key)); // 저장소는 없는 키를 결과 Map에서 뺀다.
+      },
       put: (k, v) => st.put(k, v),
       del: k => st.delete(k),
       list: async p => [...(await st.list({ prefix: p })).entries()],

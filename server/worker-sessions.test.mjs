@@ -8,12 +8,21 @@ import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import WebSocket from "ws";
 
 // Only the test Worker exposes counters and a way to fire the ten-minute alarm early.
+const eventKeys = ["ev:bosses", "ev:meetup", "meta:usage", "meta:pruneAt", "ev:goal", "ev:marks", "ev:chat"];
 const fixture = `
 import game, { Campus } from "./worker.js";
 export class MeasuredCampus extends Campus {
   constructor(ctx, env) {
     super(ctx, env);
     this.reads = 0;
+    this.eventGets = [];
+    const get = ctx.storage.get.bind(ctx.storage);
+    const tracked = new Set(${JSON.stringify(eventKeys)});
+    ctx.storage.get = (key, ...rest) => {
+      const keys = Array.isArray(key) ? key : [key];
+      if (keys.some(k => tracked.has(k))) this.eventGets.push(keys);
+      return get(key, ...rest);
+    };
     this.fires = 0;
     this.boot = crypto.randomUUID();
     const getAlarm = ctx.storage.getAlarm.bind(ctx.storage);
@@ -22,7 +31,7 @@ export class MeasuredCampus extends Campus {
   }
   async fetch(req) {
     const path = new URL(req.url).pathname;
-    if (path === "/counts") return Response.json({ reads: this.reads, fires: this.fires, boot: this.boot, at: await this.scheduledAt() });
+    if (path === "/counts") return Response.json({ reads: this.reads, fires: this.fires, boot: this.boot, eventGets: this.eventGets, at: await this.scheduledAt() });
     if (path === "/fire") { await this.ctx.storage.setAlarm(Date.now() + 250); return new Response("scheduled"); }
     return super.fetch(req);
   }
@@ -76,6 +85,7 @@ try {
   const joined = await counts();
   console.log("24 concurrent upgrades, alarm storage reads:", joined.reads);
   assert.equal(joined.reads, 1);
+  assert.deepEqual(joined.eventGets, [eventKeys], "Concurrent connections share one event metadata read");
   assert.equal(initial.boot, joined.boot);
   if (process.argv.includes("--movement")) {
     await measureMovement(clients, receive, request);
@@ -86,6 +96,8 @@ try {
     const [old, peer] = await Promise.all([receive(a, "created"), receive(b, "created")]);
     a.send({ t: "p", x: 13, z: 13, mv: 0 });
     await receive(b, "ps", msg => msg.a.some(p => p[0] === old.you.id && p[1] === 13));
+    a.send({ t: "chat", m: "휴면 전 채널 대화" });
+    await receive(b, "chat", m => m.id === old.you.id);
     await request("/fire");
     const until = Date.now() + 5000;
     let fired = await counts();
@@ -101,7 +113,10 @@ try {
     const resumed = await counts();
     const reconnect = await connect();
     reconnect.send({ t: "hello", v: 4, view: 1, tok: old.tok });
-    assert.equal((await receive(reconnect, "welcome")).you.id, old.you.id);
+    const restored = await receive(reconnect, "welcome");
+    assert.equal(restored.you.id, old.you.id);
+    assert.ok(restored.chat.some(m => m.id === old.you.id && m.m === "휴면 전 채널 대화"));
+    assert.deepEqual(resumed.eventGets, [eventKeys], "The resumed world reads all seven event keys in one call");
     await receive(a, "kicked");
     const afterReconnect = await counts();
     assert.equal(afterReconnect.reads, resumed.reads + (initial.boot === resumed.boot ? 0 : 1));

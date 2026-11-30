@@ -91,6 +91,37 @@ try {
   assert.deepEqual(b.inbox.map(m => m.a[0][1]), [3, 4]);
   assert.ok(!other.inbox.some(m => m.t === "ps"), "Hibernated sockets still receive only their own channel");
 
+  // Mixed v3/v4 observers get the same ordered movement and stationary rows.
+  // Exercise first, middle and last exclusions even when a row has escapes or a surrogate pair.
+  const packetWorld = makeWorld(), roster = [];
+  for (const [id, x, v] of [["a", 0, 4], ["b", 10, 4], ["c", 20, 4], ["d", 15, 4], ["old", 12, 3]]) {
+    roster.push(connect(packetWorld, { id, ch: 1, v, x, z: 0 }));
+  }
+  const [aa, bb, cc, idle, old] = roster;
+  aa.st.inside = '"건물🎓"'; bb.st.mv = 1; bb.st.vx = 2; bb.st.vz = 1;
+  function flushPacket(movers) {
+    for (const s of roster) s.inbox = [];
+    packetWorld.pq.set(1, { q: new Set(movers), last: 0, due: 0 });
+    packetWorld.flushP(1);
+  }
+  const ps = (socket, peers, stationary = []) => {
+    const a = peers.map(p => packetWorld.parr(p, false)).concat(stationary.map(p => packetWorld.parr(p, true)));
+    assert.deepEqual(socket.inbox, a.length ? [{ t: "ps", a }] : []);
+  };
+  flushPacket([aa, bb, cc]);
+  for (const mover of [aa, bb, cc]) ps(mover, [aa, bb, cc].filter(s => s !== mover), [idle, old]);
+  ps(idle, [aa, bb, cc]);
+  assert.deepEqual(old.inbox, [aa, bb, cc].map(p => packetWorld.pmsg(p, false)));
+  const duplicate = connect(packetWorld, { id: "b", ch: 1, v: 2, x: 10, z: 0 });
+  roster.push(duplicate);
+  flushPacket([duplicate, cc, bb, aa]);
+  ps(idle, [duplicate, cc, bb, aa]); ps(bb, [cc, aa]); ps(aa, [duplicate, cc, bb]);
+  assert.deepEqual(duplicate.inbox, [cc, aa].map(p => packetWorld.pmsg(p, false)).concat([idle, old].map(p => packetWorld.pmsg(p, true))));
+  bb.st.x = 600; time += 6000;
+  flushPacket([bb, aa]);
+  ps(bb, []); ps(idle, [aa]); ps(aa, [], [cc, idle, old, duplicate]);
+  flushPacket([aa]); ps(aa, []); ps(idle, [aa]);
+
   const area = makeWorld();
   async function enroll(name, x, view) {
     const c = connect(area);

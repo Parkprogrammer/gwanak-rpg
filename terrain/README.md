@@ -2,7 +2,7 @@
 
 | 게임 자료 | 원자료 | 게임에서 사용하는 범위 |
 | --- | --- | --- |
-| `gwanak-mountain.bin.gz` | 서울특별시·국토지리정보원 1:5,000 등고선과 표고점. 서울 열린데이터광장 OA-22241의 2025-03-20·2023-12-26 배포 파일, Copernicus GLO-30 보간 | 캠퍼스 경계에서 사방 3 km까지 약 8.12 × 8.93 km의 산악 지형. 연주대·삼성산 능선과 계곡의 높이에 사용한다. [서울시 경사도 원자료, 이용허락범위 제한 없음](https://data.seoul.go.kr/dataList/OA-22241/F/1/datasetView.do) |
+| `gwanak-mountain-v3.bin.gz` | 서울특별시·국토지리정보원 1:5,000 등고선과 표고점. 서울 열린데이터광장 OA-22241의 2025-03-20·2023-12-26 배포 파일, Copernicus GLO-30 보간 | 캠퍼스 경계에서 사방 3 km까지 약 8.12 × 8.93 km의 산악 지형. 연주대·삼성산 능선과 계곡의 높이에 사용한다. [서울시 경사도 원자료, 이용허락범위 제한 없음](https://data.seoul.go.kr/dataList/OA-22241/F/1/datasetView.do) |
 | `gwanak-landcover.png` | ESA WorldCover 2021 v200, N36E126 10 m 타일 | 산악 지형의 1,103 × 969셀 토지피복. 원본 분류값을 보존하고 화면에서는 종류별로 경계를 보간한다. [원자료](https://doi.org/10.5281/zenodo.7254221) |
 | `gwanak-relief.bin` | Copernicus DEM GLO-30 Public, 2021 배포본, N37E126·N37E127 타일 | 캠퍼스 경계에서 바깥쪽 26.24 km까지 지표의 높이. 관악산·삼성산에서 서울 북쪽의 먼 산까지 이어진다. [제품 설명과 이용 조건](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) · [배포 타일](https://registry.opendata.aws/copernicus-dem/) |
 | `gwanak-sentinel.jpg`, `gwanak-sentinel-small.jpg`, `campus-sentinel.jpg` | Sentinel-2B Level-2A 자연색 10 m 영상, 타일 52SCG, 2024년 8월 29일 02:27 UTC | 게임 원점에 맞게 재투영한 약 18.76 × 19.57 km 영상. 교내와 외부의 바위·수목·도시가 같은 날짜, 같은 좌표의 색을 쓴다. 작은 외부 영상은 낮음 품질에서 사용한다. [관측 장면 및 원본 TCI/SCL](https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2B_52SCG_20240829_0_L2A) · [Sentinel 데이터 이용 조건](https://ewds.climate.copernicus.eu/licences/ec-sentinel) |
@@ -20,7 +20,7 @@
 
 ## 재생성
 
-저장소 루트에서 아래 명령을 실행한다. 서울시 원본 ZIP 두 개의 SHA-256을 확인하고, 해당 지역의 등고선과 세계 토지피복을 읽어 게임 자료를 생성한다. 배포용 산악 지형은 Zopfli로 gzip 압축한다. 게임은 저장소에 포함된 결과물을 읽는다.
+저장소 루트에서 아래 명령을 실행한다. 서울시 원본 ZIP 두 개의 SHA-256을 확인하고, 해당 지역의 등고선과 세계 토지피복을 읽어 게임 자료를 생성한다. 배포용 산악 지형은 Zopfli로 gzip 압축한다. 게임은 저장소에 포함된 결과물을 읽는다. v3는 정점 좌표의 같은 위치 바이트를 모으고 삼각형의 공통 모서리를 참조해 좌표와 인덱스 순서를 그대로 복원한다. 기존 오프라인 설치와 열린 탭을 위해 이전 `gwanak-mountain.bin.gz`도 제공한다.
 
 ```sh
 python -m pip install numpy scipy pyshp pyproj rasterio Pillow meshoptimizer zopfli==0.4.3

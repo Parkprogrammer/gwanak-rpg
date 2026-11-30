@@ -301,6 +301,53 @@ def adaptive_tile(x, z, sample, forced, interior, boundary):
     return np.column_stack((nodes[:, 0], vals, nodes[:, 1])), tin.simplices[:, [0, 2, 1]]
 
 
+def encode_faces(stream):
+    # Matching an oppositely wound edge gives us two of a triangle's three
+    # indices, in their original slots. A tag of zero stores three literals.
+    tags, literals = bytearray(), bytearray()
+    recent = {}
+    next_vertex = 0
+    for base in range(0, len(stream), 3):
+        face = stream[base:base + 3].tolist()
+        distance, slot = min(
+            (base - recent.get((face[(j + 1) % 3], face[j]), -65), j) for j in range(3)
+        )
+        if distance <= 64:
+            tags.append(1 + 3 * (distance - 1) + slot)
+            explicit = (face[(slot + 2) % 3],)
+        else:
+            tags.append(0)
+            explicit = face
+        for vertex in explicit:
+            delta = next_vertex - vertex
+            value = 2 * delta if delta >= 0 else -2 * delta - 1
+            while value >= 128:
+                literals.append((value & 127) | 128)
+                value >>= 7
+            literals.append(value)
+            next_vertex = max(next_vertex, vertex + 1)
+        for j in range(3):
+            recent[(face[j], face[(j + 1) % 3])] = base + j
+    return tags, literals
+
+
+def write_terrain(path, pts, fine, coarse, sizes, delta, bounds):
+    payload = BytesIO()
+    payload.write(struct.pack(
+        "<4sIIIII4f", b"GWM3", len(pts), len(fine), len(coarse), len(sizes), len(delta), *bounds
+    ))
+    payload.write(np.asarray(sizes, dtype="<u4").tobytes())
+    # Adjacent bytes in a plane have the same significance and coordinate.
+    # The transpose is reversible even for irregular surveyed points.
+    payload.write(pts.view("u1").reshape(-1, 12).T.tobytes())
+    payload.write(delta.tobytes())
+    for stream in (fine, coarse):
+        tags, literals = encode_faces(stream)
+        payload.write(tags)
+        payload.write(literals)
+    path.write_bytes(zopfli.gzip.compress(payload.getvalue(), numiterations=5))
+
+
 def pack_terrain(path, vertices, faces, delta, bounds):
     # Tiles keep a separate collision index. Lock the actual boundary edges when
     # simplifying the distant mesh so neighbouring LODs meet without skirts.
@@ -338,18 +385,7 @@ def pack_terrain(path, vertices, faces, delta, bounds):
     translate[sequence] = np.arange(len(sequence))
     fine, coarse = translate[fine], translate[coarse]
     pts = np.ascontiguousarray(vertices[sequence], dtype="<f4")
-    payload = BytesIO()
-    payload.write(
-        struct.pack(
-            "<4sIIIII4f", b"GWM2", len(pts), len(fine), len(coarse), len(sizes), len(delta), *bounds
-        )
-    )
-    payload.write(np.asarray(sizes, dtype="<u4").tobytes())
-    payload.write(pts.tobytes())
-    for stream in (fine, coarse):
-        payload.write(np.diff(stream, prepend=np.uint32(0)).astype("<u4").tobytes())
-    payload.write(delta.tobytes())
-    path.write_bytes(zopfli.gzip.compress(payload.getvalue(), numiterations=5))
+    write_terrain(path, pts, fine, coarse, sizes, delta, bounds)
     print(f"{len(sizes)} chunks; far LOD {len(coarse) // 3:,} triangles; {path.stat().st_size:,} bytes")
 
 
@@ -491,7 +527,7 @@ def main():
     if not np.isfinite(vertices).all():
         raise ValueError("Gap in surface sampling")
     with tempfile.TemporaryDirectory(dir=dest) as tmp:
-        built = Path(tmp) / "gwanak-mountain.bin.gz"
+        built = Path(tmp) / "gwanak-mountain-v3.bin.gz"
         pack_terrain(built, vertices, faces, delta, outer)
         built.replace(dest / built.name)
     crop_cover(outer, campus["origin"], scale, args.worldcover, dest / "gwanak-landcover.png")

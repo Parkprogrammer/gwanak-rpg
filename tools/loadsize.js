@@ -18,7 +18,7 @@ const args = process.argv.slice(2), flag = n => args.includes("--" + n), opt = n
 
 // 모듈이 부팅 때 바로 받는 데이터(텍스처, 모델은 장면 따라 달라서 --probe로 본다)
 const BOOT_DATA = ["photos/photos.json", "models/manifest.json",
-  "terrain/gwanak-mountain.bin.gz", "terrain/campus-landcover.png", "terrain/campus-sentinel.jpg"];
+  "terrain/gwanak-mountain-v3.bin.gz", "terrain/campus-landcover.png", "terrain/campus-sentinel.jpg"];
 // 첫 화면 뒤 쉬는 틈에 받는 것(+ index.html의 idle-mods.js data-idle 모듈)
 const IDLE = ["legends/index.json", "legends/*.json", "brag-read.json", "academia.json", "jobquests.json", "special-npcs.json", "campus-life.json"];
 // 쓸 때만 받는 것

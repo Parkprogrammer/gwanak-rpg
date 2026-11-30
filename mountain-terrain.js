@@ -15,23 +15,85 @@
   const col = x => Math.max(0, Math.min(binCols-1, Math.floor((x-bounds[0])/binSize)));
   const row = z => Math.max(0, Math.min(binRows-1, Math.floor((z-bounds[1])/binSize)));
 
-  function decode(buffer) {
-    const head = new DataView(buffer);
-    if (head.getUint32(0) !== 0x47574d32) throw Error("Invalid GWM2 terrain header");
+  // Each tag either introduces three vertices, or reuses a reversed edge of
+  // one of the preceding triangles. The slot retains the exact winding/order.
+  function readFaces(bytes, cursor, length, vertexCount) {
+    const out=new Uint32Array(length);
+    const tags=cursor.offset;
+    cursor.offset+=length/3;
+    if (cursor.offset>bytes.length) throw Error("Truncated mountain face tags");
+    let nextVertex=0;
+    function literal() {
+      let value=0, scale=1;
+      for (;;) {
+        if (cursor.offset>=bytes.length || scale>2**28) throw Error("Invalid mountain vertex code");
+        const byte=bytes[cursor.offset++];
+        value+=(byte&127)*scale;
+        if (byte<128) break;
+        scale*=128;
+      }
+      const vertex=nextVertex-((value&1)?-(value+1)/2:value/2);
+      if (vertex<0 || vertex>=vertexCount) throw Error("Invalid mountain vertex index");
+      nextVertex=Math.max(nextVertex,vertex+1);
+      return vertex;
+    }
+    for (let i=0;i<length;i+=3) {
+      const tag=bytes[tags+i/3];
+      if (!tag) {
+        out[i]=literal(); out[i+1]=literal(); out[i+2]=literal();
+        continue;
+      }
+      const edge=i-1-Math.floor((tag-1)/3), slot=(tag-1)%3;
+      if (tag>192 || edge<0) throw Error("Invalid mountain edge reference");
+      out[i+slot]=out[edge%3===2?edge-2:edge+1];
+      out[i+(slot+1)%3]=out[edge];
+      out[i+(slot+2)%3]=literal();
+    }
+    return out;
+  }
+
+  function unpackTerrain(buffer) {
+    let positions, indices, coarseIndices, tileSizes, campusDelta;
+    const head=new DataView(buffer), format=head.getUint32(0);
+    if (format!==0x47574d33 && format!==0x47574d32) throw Error("Invalid mountain terrain header");
     const count=head.getUint32(4,true), fine=head.getUint32(8,true), coarse=head.getUint32(12,true);
     const tiles=head.getUint32(16,true);
-    campusSize=head.getUint32(20,true);
-    const posOffset=40+tiles*8, faceOffset=posOffset+12*count, lowOffset=faceOffset+4*fine;
-    const deltaOffset=lowOffset+4*coarse;
-    if (!count || !tiles || fine%3 || coarse%3 || deltaOffset+2*campusSize*campusSize!==buffer.byteLength)
+    const campusSize=head.getUint32(20,true);
+    const posOffset=40+tiles*8, posEnd=posOffset+12*count, deltaBytes=2*campusSize*campusSize;
+    if (!count || !tiles || fine%3 || coarse%3 || posEnd+deltaBytes+(fine+coarse)/3>buffer.byteLength)
       throw Error("Truncated mountain terrain");
-    bounds=Array.from(new Float32Array(buffer,24,4));
+    const bounds=Array.from(new Float32Array(buffer,24,4));
     tileSizes=new Uint32Array(buffer,40,2*tiles);
-    positions=new Float32Array(buffer,posOffset,3*count);
-    indices=new Uint32Array(buffer,faceOffset,fine);
-    coarseIndices=new Uint32Array(buffer,lowOffset,coarse);
-    for(const data of [indices,coarseIndices]) for(let i=1;i<data.length;i++) data[i]+=data[i-1];
-    campusDelta=new Int16Array(buffer,deltaOffset);
+    if (format===0x47574d33) {
+      const bytes=new Uint8Array(buffer);
+      positions=new Float32Array(3*count);
+      const unpacked=new Uint8Array(positions.buffer);
+      for (let plane=0;plane<12;plane++) {
+        const start=posOffset+plane*count;
+        for (let i=0;i<count;i++) unpacked[plane+12*i]=bytes[start+i];
+      }
+      // Release the inflated wire buffer once both index streams are decoded.
+      tileSizes=tileSizes.slice();
+      campusDelta=new Int16Array(buffer,posEnd,campusSize*campusSize).slice();
+      const cursor={offset:posEnd+deltaBytes};
+      indices=readFaces(bytes,cursor,fine,count);
+      coarseIndices=readFaces(bytes,cursor,coarse,count);
+      if (cursor.offset!==buffer.byteLength) throw Error("Invalid mountain terrain length");
+    } else {
+      // Offline installations can still have just the previous terrain in the runtime cache.
+      const lowOffset=posEnd+4*fine, deltaOffset=lowOffset+4*coarse;
+      if (deltaOffset+deltaBytes!==buffer.byteLength) throw Error("Truncated mountain terrain");
+      positions=new Float32Array(buffer,posOffset,3*count);
+      indices=new Uint32Array(buffer,posEnd,fine);
+      coarseIndices=new Uint32Array(buffer,lowOffset,coarse);
+      for(const data of [indices,coarseIndices]) for(let i=1;i<data.length;i++) data[i]+=data[i-1];
+      campusDelta=new Int16Array(buffer,deltaOffset);
+    }
+    return {positions,indices,coarseIndices,tileSizes,campusDelta,campusSize,bounds};
+  }
+
+  function decode(buffer) {
+    ({positions,indices,coarseIndices,tileSizes,campusDelta,campusSize,bounds}=unpackTerrain(buffer));
     binCols = Math.ceil((bounds[2]-bounds[0])/binSize);
     binRows = Math.ceil((bounds[3]-bounds[1])/binSize);
     buckets = new Array(binCols*binRows);
@@ -102,7 +164,8 @@
 
   function load() {
     if (!loadPromise) loadPromise = Promise.all([
-      fetch("terrain/gwanak-mountain.bin.gz").then(inflateTerrain).then(decode),
+      fetch("terrain/gwanak-mountain-v3.bin.gz").then(inflateTerrain).then(decode)
+        .catch(()=>fetch("terrain/gwanak-mountain.bin.gz").then(inflateTerrain).then(decode)),
       loadCover().catch(error=>console.warn("Mountain WorldCover", error))
     ]);
     return loadPromise;

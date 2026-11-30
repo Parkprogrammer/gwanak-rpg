@@ -113,6 +113,7 @@ body.touch button{min-height:36px}
 body.touch #hint kbd,body.touch .keys{display:none}
 </style>
 <!-- 큰 JSON은 스크립트 100여 개를 다 읽기 전에 미리 받아 둔다(본체 fetch가 이 응답을 그대로 쓴다) -->
+<link rel="preload" href="terrain/gwanak-mountain-v3.bin.gz" as="fetch" crossorigin="anonymous">
 <link rel="preload" href="campus.json" as="fetch" crossorigin="anonymous">
 <link rel="preload" href="courses.json" as="fetch" crossorigin="anonymous">
 <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="menus.css"><!-- UI 보강: ui.css / ui.js, 사운드: audio.js -->

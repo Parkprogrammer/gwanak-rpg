@@ -1157,15 +1157,64 @@ if(PCELL&&gm){const t2=performance.now();const GNX=GP.widthSegments,GNZ=GP.heigh
     // 칸 변 위 꼭짓점이고 옆 칸이 원래 땅이면 가장자리(법선을 원래 땅에 맞춤)
     const ca=i%N===0?i/N-1:Math.floor(i/N),cb=Math.floor(i/N),za=j%N===0?j/N-1:Math.floor(j/N),zb=Math.floor(j/N);let edge=false;for(let cz=za;cz<=zb;cz++)for(let cx=ca;cx<=cb;cx++)if(!cellOn(cx,cz))edge=true;if(edge)bnd.push(k);return k;};
   const gi=gm.geometry.index.array;
+  const tileSpan=32,columns=Math.ceil(GNX/tileSpan),tiles=new Map(),indicesPerCell=6*N*N;
   for(let cz=0;cz<GNZ;cz++)for(let cx=0;cx<GNX;cx++){if(!PCELL[cz*GNX+cx])continue;const o=(cz*GNX+cx)*6;for(let q=0;q<6;q++)gi[o+q]=0;
     if(practice?.ownsCell?.(cx,cz))continue;
+    const key=Math.floor(cz/tileSpan)*columns+Math.floor(cx/tileSpan);
+    let tile=tiles.get(key);
+    if(!tile){tile={cells:[],left:cx,right:cx,back:cz,front:cz};tiles.set(key,tile);}
+    tile.cells.push(idx.length/indicesPerCell);
+    tile.left=Math.min(tile.left,cx);tile.right=Math.max(tile.right,cx);tile.front=cz;
     for(let j=0;j<N;j++)for(let i=0;i<N;i++){const I=cx*N+i,J=cz*N+j;const a=vtx(I,J),b=vtx(I,J+1),c=vtx(I+1,J+1),d=vtx(I+1,J);idx.push(a,b,d,b,c,d);}}
   gm.geometry.index.needsUpdate=true;
   const pg=new T.BufferGeometry();pg.setAttribute("position",new T.Float32BufferAttribute(pos,3));pg.setAttribute("uv",new T.Float32BufferAttribute(uvs,2));
   pg.setIndex(pos.length/3>65535?new T.Uint32BufferAttribute(idx,1):new T.Uint16BufferAttribute(idx,1));pg.computeVertexNormals();
   {const na=pg.attributes.normal.array;for(const k of bnd){const x=pos[k*3],z=pos[k*3+2];let nx=nAt(x,z,0),ny=nAt(x,z,1),nz=nAt(x,z,2);const l=Math.hypot(nx,ny,nz)||1;na[k*3]=nx/l;na[k*3+1]=ny/l;na[k*3+2]=nz/l;}}
-  pg.computeBoundingSphere();const pm=new T.Mesh(pg,gm.material);pm.name="roads-terrain";pm.receiveShadow=gm.receiveShadow;pm.castShadow=gm.castShadow;pm.matrixAutoUpdate=false;pm.updateMatrixWorld(true);G.scene.add(pm);API.terrain=pm;
-  const originalRay=gm.raycast;gm.raycast=function(rc,hits){originalRay.call(this,rc,hits);const n0=hits.length;pm.raycast(rc,hits);for(let i=n0;i<hits.length;i++)hits[i].object=gm;};
+  // 위치, UV와 전체 표면에서 계산한 법선을 공유한다. 각 타일은 자기 삼각형 범위만 그린다.
+  const index=pg.index.array,sourceCells=new Uint32Array(idx.length/indicesPerCell),pieces=[];
+  // Y 범위는 한 번만 읽고, X/Z 범위는 해당 타일에 실제로 있는 지형 칸으로 좁힌다.
+  let minY=Infinity,maxY=-Infinity;
+  for(let k=1;k<pos.length;k+=3){minY=Math.min(minY,pos[k]);maxY=Math.max(maxY,pos[k]);}
+  let write=0;
+  for(const tile of tiles.values()){
+    const first=write;
+    for(const cell of tile.cells){
+      sourceCells[write/indicesPerCell]=cell;
+      const from=cell*indicesPerCell;
+      for(let i=from;i<from+indicesPerCell;i++)index[write++]=idx[i];
+    }
+    const geo=pieces.length?new T.BufferGeometry():pg;
+    if(geo!==pg){
+      for(const [name,attr] of Object.entries(pg.attributes))geo.setAttribute(name,attr);
+      geo.setIndex(pg.index);
+    }
+    geo.setDrawRange(first,write-first);
+    geo.boundingBox=new T.Box3(
+      new T.Vector3(X0+tile.left*N*cwx,minY,Z0+tile.back*N*cwz),
+      new T.Vector3(X0+(tile.right+1)*N*cwx,maxY,Z0+(tile.front+1)*N*cwz)
+    ).expandByScalar(.01);
+    geo.boundingSphere=geo.boundingBox.getBoundingSphere(new T.Sphere());
+    const mesh=new T.Mesh(geo,gm.material);
+    mesh.name=pieces.length?"grade-tile":"roads-terrain";
+    mesh.receiveShadow=gm.receiveShadow;mesh.castShadow=gm.castShadow;mesh.matrixAutoUpdate=false;
+    if(pieces.length)pieces[0].add(mesh);
+    pieces.push(mesh);
+  }
+  if(pieces.length){
+    const pm=pieces[0],cast=T.Mesh.prototype.raycast,facesPerCell=indicesPerCell/3;
+    // 직접 클릭과 재귀 광선 모두 덮개를 단일 대상으로 취급하고 원래 면 번호를 돌려준다.
+    for(let i=1;i<pieces.length;i++)pieces[i].raycast=()=>{};
+    pm.raycast=function(rc,hits){
+      const start=hits.length;
+      for(const piece of pieces)cast.call(piece,rc,hits);
+      for(let i=start;i<hits.length;i++){
+        const h=hits[i],face=h.faceIndex;
+        h.object=this;h.faceIndex=sourceCells[Math.floor(face/facesPerCell)]*facesPerCell+face%facesPerCell;
+      }
+    };
+    G.scene.add(pm);pm.updateMatrixWorld(true);API.terrain=pm;
+    const originalRay=gm.raycast;gm.raycast=function(rc,hits){originalRay.call(this,rc,hits);const n0=hits.length;pm.raycast(rc,hits);for(let i=n0;i<hits.length;i++)hits[i].object=gm;};
+  }
   SMS.stats.meshVerts=pos.length/3;SMS.stats.meshMs=Math.round(performance.now()-t2);}
 
 /* ── 9. 보행 그래프: 인도 노드 추가, 주요 차도 간선은 보행 비용 ↑ ── */

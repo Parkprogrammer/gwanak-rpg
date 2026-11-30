@@ -178,6 +178,7 @@ function build(){
   const MC=new T.MeshLambertMaterial({color:"#ffffff",map:cT,vertexColors:true});
   const MG=new T.MeshStandardMaterial({color:"#ffffff",map:gT,vertexColors:true,roughness:0.2,metalness:0.35,envMap:env,envMapIntensity:0.9,emissive:0xffd08a,emissiveMap:gE,emissiveIntensity:0});
   const MB=new T.MeshLambertMaterial({color:"#ffffff",map:bT,vertexColors:true,emissive:0xffd8a0,emissiveMap:bE,emissiveIntensity:0});
+  if(window.NightLights&&!NightLights.off){try{NightLights.patch(MG,{kind:"general",cells:[12,3],base:0.42,seed:60});}catch(e){}}
   const MS=new T.MeshLambertMaterial({color:"#ffffff",map:sT,vertexColors:true});
   const near=toGeo([[CA,0],[GA,1],[BA,2],[SA,3]]),far=toGeo([[CAf,0],[GAf,1],[BAf,2]]);
   if(b.bldGeo){try{b.bldGeo.near&&b.bldGeo.near.dispose();b.bldGeo.far&&b.bldGeo.far.dispose();}catch(e){}b.bldGeo=null;}
@@ -217,7 +218,7 @@ function build(){
   const NEAR=MOBILE?450:700;/* 일반 시야 거리 안에서는 부품을 숨기지 않는다(사용자 지시 2026-11-29) */const MBk=G.MATS&&G.MATS.brick&&G.MATS.brick[1];const cx=b.c[0],cz=b.c[1];let cur="near";
   const tick=()=>{try{const c=G.camera.position,d=Math.hypot(c.x-cx,c.z-cz)-45;const want=d<NEAR?"near":"far";
       if(want!==cur&&!b.ch){cur=want;m.geometry=want==="near"?near:far;}flags.visible=cur==="near";
-      const e=MBk?MBk.emissiveIntensity:0;MG.emissiveIntensity=e*0.55;MB.emissiveIntensity=e*0.8;const re=window.Render&&Render.envMap;if(re&&MG.envMap!==re){MG.envMap=re;MG.needsUpdate=true;}
+      const e=MBk?MBk.emissiveIntensity:0;const nl=window.NightLights&&!NightLights.off?NightLights.level("general",0.5):0.5;MG.emissiveIntensity=e*0.85;MB.emissiveIntensity=e*0.48*nl;const re=window.Render&&Render.envMap;if(re&&MG.envMap!==re){MG.envMap=re;MG.needsUpdate=true;}
       MG.envMapIntensity=0.25+0.75*clamp(1-e/0.8,0,1);API.stats.draws=cur==="near"?5:3;}catch(err){}};
   setInterval(tick,300);tick();
   API.mesh=m;API.flags=flags;

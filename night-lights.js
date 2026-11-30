@@ -24,16 +24,16 @@
 const T=window.THREE;if(!T)return;
 const QS=new URLSearchParams(location.search);const OFF=QS.get("nl")==="0";
 const KIND={general:0,lab:1,library:2,dorm:3};
-// 켜진 비율 곡선 [시각, 일반, 연구동, 도서관, 기숙사]. 24 넘는 값은 다음 날 새벽(25 = 1시). 6시~30시를 한 바퀴로 본다
-const CURVE=[[6,0.10,0.22,0.03,0.12],[8,0.30,0.35,0.30,0.25],[16,0.35,0.40,0.45,0.25],[18,0.55,0.62,0.70,0.45],[21,0.55,0.62,0.72,0.60],
-  [22,0.37,0.52,0.62,0.56],[23,0.35,0.48,0.12,0.50],[24,0.33,0.44,0.06,0.42],[25,0.12,0.30,0.04,0.22],[29,0.12,0.27,0.04,0.12],[30,0.10,0.22,0.03,0.12]];
+// 켜진 비율 곡선 [시각, 일반, 연구동, 도서관, 기숙사]. 24 넘는 값은 다음 날 새벽(25 = 1시). 시간이 깊어질수록 자연스럽게 꺼진다
+const CURVE=[[6,0.02,0.05,0.02,0.06],[8,0.14,0.18,0.18,0.14],[16,0.18,0.24,0.28,0.16],[18,0.34,0.42,0.52,0.32],[20,0.24,0.34,0.46,0.42],
+  [21,0.18,0.29,0.40,0.40],[22,0.12,0.22,0.30,0.34],[23,0.07,0.15,0.10,0.22],[24,0.04,0.10,0.045,0.13],[26,0.015,0.055,0.025,0.05],[28,0.01,0.035,0.015,0.03],[30,0.02,0.05,0.02,0.06]];
 // 색(sRGB): 전구색, 주광 흰색, 형광 연청. 셰이더에는 밝기(휘도)를 1로 맞춰 넘긴다
 const PAL=["#ffc386","#eef1ff","#cdefff"];const MIX=[0.50,0.85];// 누적 비율
-const BLIND=0.18,CURTAIN=0.14;
+const BLIND=0.22,CURTAIN=0.16;
 // 예전 주황 불빛의 휘도 ≈ emissive×텍스처×0.52. bright 배율을 맞추려고 셰이더 쪽 배율은 bright×0.52
-const API=window.NightLights={off:OFF,bright:0.55,curve:CURVE,palette:PAL,kinds:KIND,patched:0,ready:false};
+const API=window.NightLights={off:OFF,bright:0.38,curve:CURVE,palette:PAL,kinds:KIND,patched:0,ready:false};
 const lin=new T.Color();const pal=PAL.map(h=>{lin.set(h);const y=0.2126*lin.r+0.7152*lin.g+0.0722*lin.b;return new T.Vector3(lin.r/y,lin.g/y,lin.b/y);});
-const S={nlR:{value:new T.Vector4(0.55,0.62,0.72,0.6)},nlMin:{value:0},nlGain:{value:API.bright*0.52},
+const S={nlR:{value:new T.Vector4(0.18,0.29,0.40,0.40)},nlMin:{value:0},nlGain:{value:API.bright*0.52},
   nlP0:{value:pal[0]},nlP1:{value:pal[1]},nlP2:{value:pal[2]},nlMix:{value:new T.Vector4(MIX[0],MIX[1],BLIND,CURTAIN)}};
 API.uniforms=S;
 const kindN=k=>typeof k==="number"?k:(KIND[k]!=null?KIND[k]:0);
@@ -78,13 +78,13 @@ const GL_FRAG=`
   float on=mix(onB,onA,smoothstep(0.0,0.5/per,fr));
   float pf=nlH(vec2(id.y*0.37+sd,sd*3.1));if(nlH(q+5.3)>0.75)pf=nlH(q+9.1);
   vec3 col=pf<nlMix.x?nlP0:(pf<nlMix.y?nlP1:nlP2);
-  float k=0.82+0.3*nlH(q+13.1);float hb=nlH(q+11.3);
+  float k=0.62+0.38*nlH(q+13.1);float hb=nlH(q+11.3);
   if(hb<nlMix.z){float lv=0.3+0.45*nlH(q+17.0);k*=mix(0.2,1.0,step(lv,fc.y));}
-  else if(hb<nlMix.z+nlMix.w){k*=0.42;col=mix(col,nlP0*vec3(1.08,0.95,0.8),0.6);}
+  else if(hb<nlMix.z+nlMix.w){k*=0.40;col=mix(col,nlP0*vec3(1.08,0.95,0.8),0.6);}
   float nlM=max(totalEmissiveRadiance.r,max(totalEmissiveRadiance.g,totalEmissiveRadiance.b));
   float nlE=max(max(emissive.r,emissive.g),max(emissive.b,1e-4));
   float nlWin=smoothstep(0.07,0.16,nlM/nlE);
-  totalEmissiveRadiance=mix(totalEmissiveRadiance*nlGain*1.4,col*(nlM*k*on*nlGain),nlWin);
+  totalEmissiveRadiance=mix(totalEmissiveRadiance*nlGain*0.92,col*(nlM*k*on*nlGain),nlWin);
 }
 `;
 const AUTO=new Set();

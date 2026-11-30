@@ -339,6 +339,17 @@ const CJ=[[-99.0,160.7],[-29.1,93.2],[21.1,144.4],[-48.9,211.9],[-68.4,192.0]];
   // 소풍 돗자리 (봄, 여름, 가을 낮, 비 안 올 때)
   {const pm=[];for(let i=0;i<7;i++){for(let tries=0;tries<20;tries++){const x=-90+rnd()*110,z=95+rnd()*115;if(pip(x,z,CJ)&&edgeDist(x,z,CJ)>7){pm.push(xf(PROTO.mats[i%5],x,Y(x,z)+0.08,z,rnd()*6.28));break;}}}
     const m=new T.Mesh(merge(pm),MAT);m.receiveShadow=true;m.visible=false;st.det.add(m);st.picnic=m;}
+  // 총장잔디 서남 모서리 목재 파고라 쉼터 (산책로 변, 잔디 바깥, 추가 그리기 호출 0)
+  {const p=CJ[4],cc=centroid(CJ);const dx=p[0]-cc[0],dz=p[1]-cc[1],l=Math.hypot(dx,dz)||1;
+    const px=p[0]+dx/l*3.6,pz=p[1]+dz/l*3.6;
+    if(!bAt(px,pz,2.5)&&!onRd(px,pz,2.2)){const ang=Math.atan2(-dx,-dz),y=Y(px,pz);
+      const pg=[box(C.granite,0,-0.1,0,4.6,0.45,3.2)];
+      for(const x0 of [-2.05,2.05])for(const z0 of [-1.35,1.35])pg.push(box(C.iron,x0,1.4,z0,0.14,2.8,0.14));
+      pg.push(box(C.woodD,0,2.78,-1.35,4.6,0.16,0.16),box(C.woodD,0,2.78,1.35,4.6,0.16,0.16));
+      for(let i=-5;i<=5;i++)pg.push(box(C.wood,i*0.4,2.9,0,0.1,0.12,3.15));
+      pg.push(box(C.wood,0,0.52,-0.85,3.4,0.08,0.52),box(C.wood,0,0.52,0.85,3.4,0.08,0.52));
+      for(const z0 of [-0.85,0.85])for(const x0 of [-1.3,1.3])pg.push(box(C.iron,x0,0.3,z0,0.08,0.42,0.42));
+      st.parts.push(xf(merge(pg),px,y,pz,ang));}}
   st.cull=[{P:CJ,inset:3.5}];}
 
 /* ═════════ 2) 아크로폴리스 + 3) 중앙도서관 앞 계단 ═════════ */
@@ -348,6 +359,13 @@ const ACRO=[[1,262],[63,202],[104,247],[64,288],[39,311],[6,321],[-15,278]];
   {const ax=-6,az=283,ang=Math.atan2(21,45)+Math.PI/2;const ps=[box("#d9d2c4",0,0.9,0,7.5,1.8,0.25),box("#8c8578",0,1.84,0,7.7,0.1,0.35)];
     const cols=["#fff8dc","#ffffff","#ffe4b5","#f5f5f5","#fff0f5","#e0ffe0","#ffffe0"];for(let i=0;i<9;i++){const w=0.55+rnd()*0.35,h=0.7+rnd()*0.35;ps.push(box(cols[i%7],-3.3+i*0.8,0.95+(rnd()-.5)*0.3,0.14,w,h,0.01));ps.push(box(i%3?"#1a1a1a":"#c0392b",-3.3+i*0.8,1.18+(rnd()-.5)*0.2,0.15,w*0.7,0.06,0.005));}
     const g=merge(ps);if(!bAt(ax,az,0.2))st.detParts.push(xf(g,ax,Y(ax,az),az,ang));}
+  // 아크로폴리스 화강석 2단 야외 단상 + 석조 플랜터 (계단 바깥 열린 광장 중앙, 추가 그리기 호출 0)
+  {const sx=24,sz=296,ang=Math.atan2(1,-1);
+    if(!bAt(sx,sz,3.5)&&!onRd(sx,sz,2.5)){const sg=merge([box(C.granite,0,-0.08,0,8.0,0.52,4.2),box("#cfc9be",0,0.28,0,7.0,0.24,3.4),box(C.graniteD,-3.2,0.55,1.15,1.2,0.38,0.52),box(C.graniteD,3.2,0.55,1.15,1.2,0.38,0.52)]);
+      st.parts.push(xf(sg,sx,Y(sx,sz),sz,ang));}
+    for(const [px,pz,pa] of [[15,288,ang],[33,304,ang]]){if(!bAt(px,pz,1.5)&&!onRd(px,pz,1.5)){
+      const pl=merge([box(C.granite,0,0.08,0,2.8,0.85,1.3),box(C.graniteD,0,0.54,0,2.9,0.08,1.4),box("#4e7a3c",0,0.68,0,2.4,0.34,0.95),part(G_ICO,"#5d8e46",-0.6,0.92,0,0,0,0,0.75,0.45,0.65),part(G_ICO,"#4a7639",0.55,0.9,0,0,0,0,0.8,0.42,0.65)]);
+      st.parts.push(xf(pl,px,Y(px,pz),pz,pa));}}}
   // 행정관 쪽 벤치 줄, 화분, 가로등
   for(let i=0;i<5;i++){const t=(i+0.5)/5,x=1+(63-1)*t+7*Math.cos(Math.PI/4),z=262+(202-262)*t+7*Math.sin(Math.PI/4);bench(st,x,z,Math.atan2(1,1));}
   for(const [x,z] of [[30,240],[60,226],[86,252],[45,292],[10,300],[20,270]])if(!bAt(x,z,0.5))lamp(st,x,z);
@@ -506,6 +524,14 @@ function clipX(P,x0,x1){let out=P;const clip=(inp,keep,xx)=>{const o=[];for(let 
   const pts=sprayPoints(sp);st.g.add(pts);st.spray=pts;
   ring(FP,9,-4.5).forEach((p,i)=>{if(i%2===0)tree(st,i%4===0?"pine":"zel",p.x,p.z,0.95);else rock(st,p.x,p.z,0.7+rnd()*0.6,0,true);});
   ring(FP,22,-2.2).forEach((p,i)=>{if(i%2)bench(st,p.x,p.z,Math.atan2(-p.nx,-p.nz)+Math.PI);});
+  // 공대폭포 남쪽 물가 목재 전망 데크 + 난간 (추가 그리기 호출 0)
+  {const dx=169,dz=928.5,dy=lv[1]+0.38,ang=Math.atan2(192-dx,914-dz);
+    const dk=[box(C.woodD,0,-0.08,0,4.6,0.14,2.8)];
+    for(let i=-8;i<=8;i++)dk.push(box(i%2?C.wood:"#a8764c",i*0.26,0.02,0,0.22,0.05,2.65));
+    for(const x0 of [-2.05,0,2.05])for(const z0 of [-1.15,1.15])dk.push(cyl(C.woodD,x0,-0.75,z0,0.09,1.35,G_CYL6));
+    for(const x0 of [-2.1,0,2.1])dk.push(box(C.woodD,x0,0.52,1.25,0.09,0.98,0.09));
+    dk.push(box(C.wood,0,0.98,1.25,4.4,0.08,0.11),box(C.woodD,0,0.52,1.25,4.3,0.06,0.06));
+    st.parts.push(xf(merge(dk),dx,dy,dz,ang));}
   board(st,7,160,932.5,Math.PI);st.cull=[{P:FP,inset:0}];st.levels=lv;}
 
 /* ═════════ 11) 6·15 기념공원 ═════════ */

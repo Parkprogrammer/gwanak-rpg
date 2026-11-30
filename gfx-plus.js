@@ -187,8 +187,10 @@ function spawnFlock(force){const p=G.P,cam=G.camera;const ang=Math.random()*Math
   const b=[];for(let i=0;i<n;i++){let ox,oz;if(vee){const r=Math.ceil(i/2),sg=i%2?1:-1;ox=sg*r*1.6;oz=-r*1.7;}else{ox=(Math.random()-0.5)*12;oz=(Math.random()-0.5)*12;}b.push({ox,oz,oy:(Math.random()-0.5)*(vee?0.6:4),ph:Math.random()*6.28});}
   BD.flocks.push({pos:start.setY(y0),dir,sp:9+Math.random()*4,b,t:0,life:2*dist/9+8,vee});}
 const _o=new T.Object3D(),UPV=new T.Vector3(0,1,0);
-function birdStep(dt,sky,fx){birdInit();const ok=API.on&&sky.day>0.5&&sky.k<0.35&&!(G.P&&G.P.inside);
-  if(ok){BD.next-=dt;if(BD.next<=0&&BD.flocks.length<fx.birds){BD.next=25+Math.random()*45;spawnFlock(false);}}
+function birdStep(dt,sky,fx){const ok=API.on&&sky.day>0.5&&sky.k<0.35&&!(G.P&&G.P.inside);
+  if(ok){BD.next-=dt;if(BD.next<=0&&BD.flocks.length<fx.birds){birdInit();BD.next=25+Math.random()*45;spawnFlock(false);}}
+  if(!BD.flocks.length){if(BD.mesh)BD.mesh.visible=false;ST.birds=0;ST.flocks=0;return;}
+  birdInit();
   let n=0;for(let f=BD.flocks.length-1;f>=0;f--){const F=BD.flocks[f];F.t+=dt;if(F.t>F.life||!API.on){BD.flocks.splice(f,1);continue;}
     // 천천히 휘며 난다
     F.dir.applyAxisAngle(UPV,Math.sin(F.t*0.3)*0.08*dt);F.pos.addScaledVector(F.dir,F.sp*dt);
@@ -227,7 +229,7 @@ function injectUI(){const row=document.getElementById("ui-gfx-row");if(!row||doc
   note.textContent=L("계절 햇빛, 겨울 눈 덮임, 비 온 뒤 물웅덩이, 벽 밑 그늘, 햇빛 눈부심, 새 떼. 무거운 것은 품질 보통, 높음에서만 켜져요.","Seasonal sunlight, winter snow cover, puddles after rain, shading at wall bases, sun glare, flocks of birds. Heavier parts only run on Medium and High.");
   const gn=document.getElementById("ui-gfx-note");(gn||row).after(d);d.after(note);
   d.querySelectorAll("button").forEach(b=>b.onclick=()=>API.set(b.dataset.v==="1"));syncUI();}
-setInterval(injectUI,1500);
+setInterval(()=>{if(!document.hidden&&!document.getElementById("ui-gfxplus-row"))injectUI();},1500);
 
 /* ───────── 붙이기 ───────── */
 function install(g){G=g;R=g.renderer;bootAt=performance.now();g.scene.traverse(o=>{if(o.isDirectionalLight&&!SUN)SUN=o;if(o.isHemisphereLight&&!HEMI)HEMI=o;});

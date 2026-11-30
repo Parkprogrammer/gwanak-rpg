@@ -266,7 +266,7 @@ function tick(now){requestAnimationFrame(tick);if(!G||!R.near)return;
     const y=(w.st===1||w.y===0||frame%8===w.i%8)?(w.y=yAt(w.x,w.z)):w.y;sp.center.set(w.x,y+1,w.z);w.vis=fr.intersectsSphere(sp);if(!w.vis)continue;
     const mv=w.st===1;w.amp+=((mv?0.7:0)-w.amp)*Math.min(1,rdt*8);if(mv)w.ph+=Math.min(w.v*gdt0,1.2)*3.2;
     if(w.dist<NEAR_R&&nN<nearCap)writeInst(N,nN++,w.x,y,w.z,w.yaw,w.lk,w.ph,w.amp);else writeInst(F,nF++,w.x,y,w.z,w.yaw,w.lk,w.ph,w.amp);}
-  for(const [im,n] of [[N,nN],[F,nF]]){im.count=n;if(n){im.instanceMatrix.needsUpdate=true;for(const k in im.userData.att)im.userData.att[k].needsUpdate=true;}}
+  for(const [im,n] of [[N,nN],[F,nF]]){im.count=n;im.visible=n>0;if(n){im.instanceMatrix.needsUpdate=true;for(const k in im.userData.att)im.userData.att[k].needsUpdate=true;}}
   R.drawn=[nN,nF];const tc=performance.now()-t0;R.ms=R.ms*0.95+tc*0.05;}
 
 /* ───────── 설정 > 화면 > 인파 ───────── */
@@ -280,7 +280,7 @@ function injectUI(){const row=document.getElementById("ui-gfx-row");if(!row||doc
   const note=document.createElement("p");note.className="note";note.id="ui-crowd-note";
   const gn=document.getElementById("ui-gfx-note");(gn||row).after(d);d.after(note);
   d.querySelectorAll("button").forEach(b=>b.onclick=()=>API.set(b.dataset.v));syncUI();}
-setInterval(()=>{injectUI();const s=document.getElementById("ui-crowd-row");if(s&&s.offsetParent)syncUI();},1500);
+setInterval(()=>{if(document.hidden)return;injectUI();const s=document.getElementById("ui-crowd-row");if(s&&s.offsetParent)syncUI();},1500);
 
 API.stats=function(){const npcs=G&&G.npcs?G.npcs.length:0;return {pool:W.length,active:activeN.n,target,npcs,total:npcs+activeN.n,drawn:R.drawn||[0,0],ghosts:GH.length,budget:Math.round(budget*100)/100,fps:Math.round(lastFps),mult:API.mult,level:API.level,mobile:MOBILE,hotspots:HS.length,paths:pathCache.size,queue:PQ.length,ms:Math.round(R.ms*100)/100};};
 

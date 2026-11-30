@@ -320,8 +320,8 @@ function hookMenu(){const GM=window.GameMenu;if(!GM||!GM.render||!GM.render.ach|
     b.onclick=e=>{e.stopPropagation();try{GM.close();}catch(_){}open("ach");};body.appendChild(b);const r=a0.apply(this,arguments);if(b.parentNode!==body)body.insertBefore(b,body.firstChild);return r;};
   f.__br=1;GM.render.ach=f;return true;}
 function boot(){G=window.__g;if(!G||!G.P){setTimeout(boot,500);return;}
-  setInterval(()=>{try{tick();}catch(e){console.warn("Brag tick",e);}},500);
-  setInterval(()=>{try{check();if(dirty)save();}catch(e){console.warn("Brag check",e);}},2000);
+  setInterval(()=>{if(document.hidden)return;try{tick();}catch(e){console.warn("Brag tick",e);}},500);
+  setInterval(()=>{if(document.hidden)return;try{check();if(dirty)save();}catch(e){console.warn("Brag check",e);}},2000);
   addEventListener("beforeunload",()=>{if(dirty)save();});
   let n=0;(function wait(){const a=hookMenu();let b=false;try{if(window.FunHub&&!FunHub.items.brag){FunHub.add("brag",{label:L("🏆 자랑거리","🏆 Bragging rights"),sub:L("업적, 프로필 카드, 진열장, 극악 수집, 읽을거리","Achievements, profile card, trophy case, extreme collecting, reading"),fn:()=>open(),badge:()=>F(L("{#}점","{#} pts"),points())});}b=!!(window.FunHub&&FunHub.items.brag);}catch(_){}
     if((!a||!b)&&n++<40)setTimeout(wait,1500);})();

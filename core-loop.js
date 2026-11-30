@@ -400,7 +400,7 @@ body.ui-clean #core-pill,body.ui-clean .cl-float,body.ui-clean #cl-combo{display
 
 /* ───────── 시작 ───────── */
 let introChecked=false,tk=0;
-function tick(){G=window.__g||G;if(!G||!G.P)return;tk++;
+function tick(){if(document.hidden)return;G=window.__g||G;if(!G||!G.P)return;tk++;
   try{watch();}catch(e){console.warn("core watch",e);}
   if(!started())return;
   if(!introChecked){introChecked=true;if(!S.intro.done&&(TEST||!isNewcomer())){S.intro.done=true;S.intro.skipped=true;}fresh=false;saveSoon();}

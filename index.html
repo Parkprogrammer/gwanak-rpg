@@ -1106,19 +1106,25 @@ function flushHud(){
   if(showH){if(_hudPrev.hint!==hint){_hudPrev.hint=hint;he.innerHTML=hint;}if(he.hidden)he.hidden=false;}else if(!he.hidden)he.hidden=true;
 }
 // 미니맵
-const mini=$("mini"),mc=mini.getContext("2d");
-function drawMini(){if(getComputedStyle(mini).display==="none")return;const W=mini.width,H=mini.height,s=2.2;// 화면 1px = 약 2.2m
+const mini=$("mini"),mc=mini.getContext("2d");let _miniCampusPath=null,_miniBldPath=null;
+function ensureMiniPaths(){
+  if(!_miniCampusPath&&D.campus){const p=new Path2D();for(const ring of D.campus){ring.forEach((q,i)=>{i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]);});p.closePath();}_miniCampusPath=p;}
+  if(!_miniBldPath&&B&&B.length){const p=new Path2D();for(const b of B){if(!b.p||b.p.length<3)continue;b.p.forEach((q,i)=>{i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]);});p.closePath();}_miniBldPath=p;}
+}
+function drawMini(){if(!mini.offsetParent)return;const W=mini.width,H=mini.height,s=2.2;// 화면 1px = 약 2.2m
   mc.fillStyle="#22313d";mc.fillRect(0,0,W,H);const cx=TX(P.x),cz=TZ(P.z),span=W*s*sx/2;
   mc.drawImage(tex,cx-span,cz-span*H/W,span*2,span*2*H/W,0,0,W,H);
   const toM=(x,z)=>[(TX(x)-cx)/(span*2)*W+W/2,(TZ(z)-cz)/(span*2*H/W)*H+H/2];
+  const kx=W*sx/(2*span),kz=W*sz/(2*span);
+  ensureMiniPaths();
+  mc.save();mc.setTransform(kx,0,0,kz,W/2-P.x*kx,H/2-P.z*kz);
   if(miniTrails.size){
-    const kx=W*sx/(2*span),kz=W*sz/(2*span);
-    mc.save();mc.setTransform(kx,0,0,kz,W/2-P.x*kx,H/2-P.z*kz);
     mc.strokeStyle="#b3a082";mc.lineJoin=mc.lineCap="round";
-    for(const [w,path] of miniTrails){mc.lineWidth=Math.max(1.6,w);mc.stroke(path);}mc.restore();
+    for(const [w,path] of miniTrails){mc.lineWidth=Math.max(1.6,w);mc.stroke(path);}
   }
-  if(D.campus){mc.strokeStyle="#f0b33a99";mc.lineWidth=1.5;mc.setLineDash([6,4]);for(const ring of D.campus){mc.beginPath();ring.forEach((p,i)=>{const q=toM(p[0],p[1]);i?mc.lineTo(q[0],q[1]):mc.moveTo(q[0],q[1]);});mc.closePath();mc.stroke();}mc.setLineDash([]);}
-  mc.fillStyle="#6b5a40";for(const b of B){const [mx,mz]=toM(b.c[0],b.c[1]);if(mx<-20||mx>W+20||mz<-20||mz>H+20)continue;mc.beginPath();b.p.forEach((p,i)=>{const q=toM(p[0],p[1]);i?mc.lineTo(q[0],q[1]):mc.moveTo(q[0],q[1]);});mc.fill();}
+  if(_miniCampusPath){mc.strokeStyle="#f0b33a99";mc.lineWidth=1.5/Math.max(0.1,kx);mc.setLineDash([6/Math.max(0.1,kx),4/Math.max(0.1,kx)]);mc.stroke(_miniCampusPath);mc.setLineDash([]);}
+  if(_miniBldPath){mc.fillStyle="#6b5a40";mc.fill(_miniBldPath);}
+  mc.restore();
   mc.fillStyle="#1b2733";for(const n of npcs)if(n.vis){const [mx,mz]=toM(n.x,n.z);mc.fillRect(mx-1.5,mz-1.5,3,3);}
   for(const q of P.quests)if(!q.done){const t=q.type==="cat"?CATS.find(c=>c.name===q.target):null;const [mx,mz]=t?toM(t.x,t.z):toM(q.target.c[0],q.target.c[1]);mc.fillStyle="#f0b33a";mc.beginPath();mc.arc(clamp(mx,6,W-6),clamp(mz,6,H-6),5,0,7);mc.fill();}
   mc.fillStyle="#2e8b57";for(const b of buses){const [mx,mz]=toM(b.x,b.z);mc.fillRect(mx-4,mz-4,8,8);}
@@ -1259,7 +1265,7 @@ addEventListener("gwanak:weather",e=>{const d=e.detail||{};WX.rain=!!d.rain;WX.h
 const RAIN=(()=>{const n=MOBILE?700:1600,pos=new Float32Array(n*2*3);for(let i=0;i<n;i++){const x=(Math.random()-.5)*90,y=Math.random()*30-4,z=(Math.random()-.5)*90;pos.set([x,y,z,x+0.15,y+1.1,z],i*6);}
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(pos,3));const m=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:"#c9d6e2",transparent:true,opacity:0,depthWrite:false}));m.frustumCulled=false;m.visible=false;scene.add(m);return m;})();
 function frame(now){
-  const rdt=Math.min(0.1,(now-last)/1000);last=now;const dt=rdt*speed/TSCALE;
+  const rdt=Math.min(0.1,(now-last)/1000);last=now;if(document.hidden){requestAnimationFrame(frame);return;}const dt=rdt*speed/TSCALE;
   if(dt>0)simStep(dt,false);
   // 배속에 맞춰 내 걸음도 빨라진다. 한 번에 1m 넘게 움직이지 않게 잘게 나눠 건물 벽을 뚫지 않게 한다
   {const tot=rdt*speed,n=Math.min(80,Math.max(1,Math.ceil(tot*14)));if(tot>0)for(let i=0;i<n;i++)playerStep(tot/n);else playerStep(0);}HK("frame",rdt,dt);
@@ -1268,9 +1274,10 @@ function frame(now){
   const footY=standingHeight(P.x,P.z);
   P.obj.position.set(P.x,footY,P.z);P.obj.rotation.y=P.yaw;P.obj.visible=!P.inside&&!P.riding&&!photo&&!fpv;
   const r=activeRumor();
-  for(const n of npcs){if(!n.vis)continue;const nx=n.path.length?n.path[0]:null;n.obj.position.set(n.x,standingHeight(n.x,n.z),n.z);if(nx)n.obj.rotation.y=Math.atan2(nx[0]-n.x,nx[1]-n.z);
+  for(const n of npcs){if(!n.vis)continue;const nx=n.path.length?n.path[0]:null;
+    if(n._hx!==n.x||n._hz!==n.z||n._hy==null){n._hx=n.x;n._hz=n.z;n._hy=standingHeight(n.x,n.z);n.obj.position.set(n.x,n._hy,n.z);if(nx)n.obj.rotation.y=Math.atan2(nx[0]-n.x,nx[1]-n.z);}
     n.dot.visible=!photo&&!!(r&&n.rum.has(r.id));n.ring.visible=!photo&&!!(n.quest&&!n.quest.done);if(n.bubT>0){n.bubT-=rdt;if(n.bubT<=0&&n.bubble){n.obj.remove(n.bubble);n.bubble=null;}}}
-  for(const c of CATS){c.obj.position.set(c.x,standingHeight(c.x,c.z),c.z);c.obj.rotation.y=Math.atan2(c.tx-c.x,c.tz-c.z)-Math.PI/2;}
+  for(const c of CATS){if(c._hx!==c.x||c._hz!==c.z||c._hy==null){c._hx=c.x;c._hz=c.z;c._hy=standingHeight(c.x,c.z);c.obj.position.set(c.x,c._hy,c.z);c.obj.rotation.y=Math.atan2(c.tx-c.x,c.tz-c.z)-Math.PI/2;}}
   if(!MOBILE||hudT-rdt<=0||photo){const maxLD=MOBILE?Math.min(180,Math.max(110,camDist*2.2)):Math.max(120,camDist*4);for(const b of NAMED){const d=Math.hypot(b.c[0]-P.x,b.c[1]-P.z);b.labelS.visible=!photo&&!b.collapsed&&d<maxLD;}}
   let q=P.quests.find(q=>!q.done);if(!q){const c=P.classes.find(c=>c.st==="todo");if(c)q={type:"class",target:c.b};}if(q){let x,y,z;if(q.type==="cat"){const c=CATS.find(c=>c.name===q.target);x=c.x;z=c.z;y=hAt(x,z)+3.5;}else{x=q.target.c[0];z=q.target.c[1];y=q.target.top+11;}
     qMark.position.set(x,y+Math.sin(now/300)*0.8,z);qMark.rotation.y=now/600;qMark.visible=true;}else qMark.visible=false;

@@ -3,6 +3,16 @@
 매시간 도는 예약 작업이 회차마다 몇 줄 덧붙인다. 같은 일을 반복하지 않도록 먼저 읽을 것.
 측정 도구: `tests/bldgshots.js`(swiftshader 1100×700, 기본 `?gfx=low`, 장면별 renderer.info.render.calls, 삼각형, `Q=bld=0`, `HOUR=21`, `VIEWS=gate,lib,...`, `MOBILE=1`).
 
+## 2026-11-30 16:00 KST, 29회차
+- 한 일:
+  - **휴대폰 환경 쾌적성(프레임 유지, 탭 반응성, 초기 부팅 속도) 및 가로 모드 안정성 전면 강화**(`perf.js`, `index.html`, `render.js`, `gfx-plus.js`, 외 32개 건물/조경 모듈):
+    1. `perf.js`에서 `window.__isMobile`을 노출하고, `index.html`(`TEXM`, `MAXT`, `RAIN`, `camDist`, `side`) 및 30여 개 건물/그래픽 모듈(`woosuk.js`, `student-hall.js`, `sk-hall.js`, `pungsan.js`, `museum.js`, `moa.js`, `lib-stairs.js`, `law-library.js`, `sangsan.js`, `buildings.js`, `b500.js`, `b300.js`, `admin-hall.js`, `dure.js`, `munhwa.js`, `b75.js`, `b303.js`, `b200.js`, `kyujanggak.js`, `ibk-center.js`, `eng-towers.js`, `central-library.js`, `crowd.js`, `bld-plus.js`, `zone-match.js`, `zone-assets.js`, `flowerbeds.js`, `fill.js`, `car-lights.js`, `sports.js`, `render.js`, `gfx-plus.js`)의 `MOBILE` 판정을 `Math.min(innerWidth, innerHeight) < 760`과 `iPhone|iPad|iPod|Android|Mobi` 포함 조건으로 통일. 아이폰이나 안드로이드 가로 모드에서 데스크톱용 `4096px` 바닥 캔버스와 8,000그루 나무가 생성되던 문제 해결.
+    2. `index.html`에서 휴대폰 바닥 캔버스(`TEXM`)를 처음부터 `1024`로 그려 부팅 중 2D 캔버스 드로잉 시간과 메모리를 75% 절감하고, `loadLandCover`, `sm`, `soil`, `rc`(도로 마스크) 임시 캔버스를 사용 즉시 `width = height = 0`으로 해제.
+    3. 휴대폰에서 `THREE.WebGLRenderer` 생성 시 `antialias: !MOBILE, powerPreference: "high-performance"` 및 초기 `PCFShadowMap`, `render.js` `low` 단계 모바일 그림자 해상도 `512px`(`shadowEvery: 3`)를 적용해 모바일 GPU 타일 메모리와 초기 부팅 스터터링 제거.
+    4. `index.html` `pointerup`(탭하여 이동)에서 250여 개 전체 건물 메시를 매번 광선 검사(`ray.intersectObjects`)하던 것을 광선 주변 반경 안 건물만 검사하도록 최적화하고, 매 프레임 돌던 `NAMED`(230여 동) 이름표 거리 계산도 휴대폰에서는 `hudT`(0.15초) 주기로 스로틀링.
+    5. 아직 `BuildQueue` 바깥에서 큰 동기 빌드를 돌리던 조경/소품 모듈 10개(`landmarks2.js`, `real-details.js`, `zone-match.js`, `sports.js`, `garden.js`, `trails.js`, `pavilion.js`, `gate-plaza.js`, `gate-fence.js`, `flowerbeds.js`)를 모두 `BuildQueue.add`로 감싸 첫 화면 뒤 프레임 멈춤을 없애고, `gfx-plus.js`(모바일 `low` 비겨울 시 `collect()` 생략), `render.js`(`refTick` 모바일 주기 45초), `flowerbeds.js`, `placement-fix.js`의 반복 전체 씬 순회 횟수를 줄임.
+  - 검증: `tests/servertest.mjs` 113/113 통과, `tests/i18ncheck.js` 새 누락 0, `tools/loadsize.js` 예산 통과(한국어 3353K/3385K), `tests/sweep.js --static` 8/8 통과.
+
 ## 2026-11-30 15:35 KST, 28회차
 - 한 일:
   - **온라인 함께하기(멀티플레이) 불안정, 세이브 충돌, 재접속 먹통, 확장 직업 20종 서버 동기화 버그 전면 수정**(`server/world.js`, `server/worker.js`, `net.js`, `net-who.js`, `tests/servertest.mjs`):

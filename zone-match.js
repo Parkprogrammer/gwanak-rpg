@@ -30,14 +30,15 @@ function boot(){const G=window.__g,R=window.Roads,el=performance.now()-t0;
   if(!(R&&(R.ready||R.off))&&el<40000)return setTimeout(boot,500);
   const ZA=window.ZoneAssets,RD=window.RealDetails;
   if(!((ZA&&ZA.ready)&&(RD&&RD.ready))&&el<70000)return setTimeout(boot,600);
-  try{build(G);}catch(e){console.warn("[ZONE-MATCH]",e);API.error=String(e&&e.stack||e);API.ready=true;}}
+  const run=()=>{try{build(G);}catch(e){console.warn("[ZONE-MATCH]",e);API.error=String(e&&e.stack||e);API.ready=true;}};
+  if(window.BuildQueue)BuildQueue.add("ZONE-MATCH",run,{x:95,z:150});else run();}
 setTimeout(boot,1500);
 
 function build(G){
 const T=THREE,scene=G.scene,D=G.D,tb=performance.now();
 const R=(window.Roads&&Roads.ready&&!Roads.off&&Roads.isRoad)?window.Roads:null;
 const PF=window.PlacementFix&&PlacementFix.okAt?window.PlacementFix:null;
-const MOBILE=innerWidth<760||/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent||"");
+const MOBILE=!!window.__isMobile||Math.min(innerWidth,innerHeight)<760||/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"");
 const LOW=(window.GFX&&GFX.tier==="low")||MOBILE||(navigator.hardwareConcurrency||8)<=4||/[?&]gfx=low/.test(QS);
 const DENS=LOW?0.6:1,VIS=LOW?240:400;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));

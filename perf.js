@@ -62,6 +62,7 @@ if(ON){
 
 /* ───────── BuildQueue ───────── */
 const MOBILE=Math.min(innerWidth||9999,innerHeight||9999)<760||/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"")||(()=>{try{return matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<820;}catch(e){return false;}})();
+window.__isMobile=MOBILE;
 const BUDGET=MOBILE?3:8,OFF=QS.get("bq")==="0";const Q=[];let started=false,firstFrame=false,pending=false;const st={done:0,ms:0,max:["",0],log:[]};
 function posOf(t){const o=t.at;if(!o)return null;if(typeof o==="function"){try{return o();}catch(e){return null;}}
   if(Array.isArray(o))return o;if(o.dong!=null){const g=window.__g;const b=g&&g.BYDONG&&g.BYDONG.get(String(o.dong));if(b&&b.c)return b.c;}if(o.x!=null)return [o.x,o.z];return null;}

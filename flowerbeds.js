@@ -21,13 +21,14 @@ function boot(){const G=window.__g,R=window.Roads,el=performance.now()-t0;
   if(!G||!G.scene||!G.hAt||!window.THREE)return setTimeout(boot,500);
   if(!(R&&(R.ready||R.off))&&el<40000)return setTimeout(boot,500);
   if(!(window.Landmarks&&(Landmarks.ready||Landmarks.off))&&el<40000)return setTimeout(boot,500);
-  try{build(G,R&&R.ready&&!R.off&&R._dbg?R:null);}catch(e){console.warn("[BEDS]",e);API.error=String(e&&e.stack||e);}
-  API.ready=true;
-  // 늦게 생기는 소품(placement-fix 가 옮긴 것, 지연 로드)까지: 몇 번 더 훑는다
-  for(const ms of [3000,12000,30000,60000])setTimeout(()=>{try{sweep(G,window.Roads);}catch(e){console.warn("[BEDS] sweep",e);}},ms);}
+  const run=()=>{try{build(G,R&&R.ready&&!R.off&&R._dbg?R:null);}catch(e){console.warn("[BEDS]",e);API.error=String(e&&e.stack||e);}
+    API.ready=true;
+    // 늦게 생기는 소품(placement-fix 가 옮긴 것, 지연 로드)까지: 휴대폰은 전체 씬 순회 부담을 줄여 두 번만
+    for(const ms of (MOBILE?[4000,16000]:[3000,12000,30000,60000]))setTimeout(()=>{try{sweep(G,window.Roads);}catch(e){console.warn("[BEDS] sweep",e);}},ms);};
+  if(window.BuildQueue)BuildQueue.add("FLOWERBEDS",run,{x:-100,z:-200});else run();}
 setTimeout(boot,1500);
 
-const MOBILE=innerWidth<760||/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent||"");
+const MOBILE=!!window.__isMobile||Math.min(innerWidth,innerHeight)<760||/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"");
 const LOW=(window.GFX&&GFX.tier==="low")||MOBILE||/[?&]gfx=low/.test(location.search);
 
 /* ───────── 계절 꽃 색 ───────── */

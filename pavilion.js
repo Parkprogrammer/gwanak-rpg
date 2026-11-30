@@ -111,8 +111,8 @@ function boot(){const G=window.__g,T=window.THREE,K=window.NatureKit,el=performa
   if(!G||!G.scene||!G.camera||!G.D||!G.B||!T||!K||!K.pavilion)return setTimeout(boot,400);
   if(!(window.Roads&&(Roads.ready||Roads.off))&&el<40000)return setTimeout(boot,400);
   if(!(window.BUILDINGS&&(BUILDINGS.ready||BUILDINGS.off))&&el<30000)return setTimeout(boot,400);
-  try{build(G,T,K);}catch(e){console.warn("[PAVILION]",e);API.error=String(e&&e.stack||e);}
-  wireE();}
+  const run=()=>{try{build(G,T,K);}catch(e){console.warn("[PAVILION]",e);API.error=String(e&&e.stack||e);API.ready=true;}wireE();};
+  if(window.BuildQueue)BuildQueue.add("PAVILION",run,{x:-300,z:1200});else run();}
 setTimeout(boot,1200);
 
 function build(G,T,K){const tb=performance.now();

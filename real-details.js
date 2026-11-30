@@ -41,7 +41,8 @@ function boot(){const G=window.__g,A=window.ASSETS;
   // zone-assets.js(구역 소품)가 먼저 자리를 잡게 기다린다: 그 모듈은 큰 병합 메시를 못 보므로 이 모듈이 그 자리(ZoneAssets.spots)를 피한다
   if(!window.ZoneAssets&&performance.now()-t0<6000)return setTimeout(boot,400);
   if(!waitOk(window.ZoneAssets,40000))return setTimeout(boot,400);
-  try{build(G,A);}catch(e){console.warn("REALDETAILS",e);API.error=String(e&&e.stack||e);API.ready=true;}}
+  const run=()=>{try{build(G,A);}catch(e){console.warn("REALDETAILS",e);API.error=String(e&&e.stack||e);API.ready=true;}};
+  if(window.BuildQueue)BuildQueue.add("REALDETAILS",run,{x:-50,z:100});else run();}
 setTimeout(boot,900);
 
 function build(G,A){

@@ -43,7 +43,8 @@ function boot(){const G=window.__g,T=window.THREE,el=performance.now()-t0;
   if(!G||!G.scene||!G.camera||!G.D||!T)return setTimeout(boot,400);
   if(!(window.Roads&&(Roads.ready||Roads.off))&&el<40000)return setTimeout(boot,400);
   if(!(window.ASSETS&&ASSETS.ready)&&el<45000)return setTimeout(boot,400);
-  try{build(G,T);}catch(e){console.warn("[GATE-FENCE]",e);API.error=String(e&&e.stack||e);}}
+  const run=()=>{try{build(G,T);}catch(e){console.warn("[GATE-FENCE]",e);API.error=String(e&&e.stack||e);API.ready=true;}};
+  if(window.BuildQueue)BuildQueue.add("GATE-FENCE",run,{x:-245,z:-360});else run();}
 setTimeout(boot,700);
 
 function build(G,T){const tb=performance.now();

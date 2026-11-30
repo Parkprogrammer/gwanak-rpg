@@ -18,14 +18,15 @@ const t0=performance.now();
 function boot(){const G=window.__g,A=window.ASSETS;
   if(!G||!G.scene||!G.D||!G.camera||!G.P)return setTimeout(boot,300);
   if(!(A&&A.ready)&&performance.now()-t0<15000)return setTimeout(boot,300);
-  try{build(G,A);}catch(e){console.warn("SPORTS",e);}}
+  const run=()=>{try{build(G,A);}catch(e){console.warn("SPORTS",e);API.ready=true;}};
+  if(window.BuildQueue)BuildQueue.add("SPORTS",run,{x:135,z:-560});else run();}
 setTimeout(boot,400);
 
 function build(G,A){
 const T=THREE,scene=G.scene,D=G.D,tb=performance.now();
 const [X0,Z0,X1,Z1]=D.bounds,GN=D.hm.n,HV=D.hm.v,BASE=G.BASE||40;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const MOBILE=innerWidth<760||(navigator.hardwareConcurrency||8)<=4;
+const MOBILE=!!window.__isMobile||Math.min(innerWidth,innerHeight)<760||/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"")||(navigator.hardwareConcurrency||8)<=4;
 /* 바닥 메시와 같은 삼각형 보간 높이 */
 function gH(x,z){const u=clamp((x-X0)/(X1-X0),0,1)*(GN-1),v=clamp((z-Z0)/(Z1-Z0),0,1)*(GN-1);const c=Math.min(GN-2,Math.floor(u)),r=Math.min(GN-2,Math.floor(v)),fu=u-c,fv=v-r;
   const a=HV[r*GN+c],d=HV[r*GN+c+1],b=HV[(r+1)*GN+c],cc=HV[(r+1)*GN+c+1];return (fu+fv<=1?a+(d-a)*fu+(b-a)*fv:cc+(b-cc)*(1-fu)+(d-cc)*(1-fv))-BASE;}

@@ -23,7 +23,7 @@ const QS=new URLSearchParams(location.search);
 const API=window.Museum70={ready:false,off:QS.get("museum")==="0",stats:{}};
 if(API.off)return;
 const DONG="70";
-const MOBILE=innerWidth<760||/Mobi|Android/i.test(navigator.userAgent||"");
+const MOBILE=!!window.__isMobile||Math.min(innerWidth,innerHeight)<760||/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"");
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let sd=70;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
 // 높이(1층 바닥 기준): 날개, 입구동, 전시동, 원통. 두겁 띠 두께와 내밂

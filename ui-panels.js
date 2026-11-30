@@ -242,15 +242,16 @@ addEventListener("keydown",e=>{
   const top=open[open.length-1];
   if(closeWin(top)){e.stopImmediatePropagation();e.preventDefault();}
 });
-// 닫기 버튼 누락된 팝업 창 보강
+// 닫기 버튼 누락된 팝업 창 보강 (숨긴 창은 스타일 재계산 없이 즉시 건너뛰어 프레임 저하 방지)
 function scanWins(){winCss();
   document.querySelectorAll(WIN_SEL).forEach(sh=>{
-    const hd=sh.querySelector(HEAD_SEL);if(hd)hd.classList.add("pn-win-head");
-    ensureWinX(sh);
     const ov=sh.closest(OV_SEL);
-    if(sh.hidden||(ov&&(ov.hidden||getComputedStyle(ov).display==="none"))){
-      if(sh.dataset.pnDx){sh.dataset.pnDx="";sh.dataset.pnDy="";sh.style.removeProperty("translate");}}});}
-setInterval(()=>{try{if(!document.hidden)scanWins();}catch(_){}},700);
+    const hid=sh.hidden||(ov&&ov.hidden);
+    if(hid){if(sh.dataset.pnDx){sh.dataset.pnDx="";sh.dataset.pnDy="";sh.style.removeProperty("translate");}return;}
+    if(ov&&getComputedStyle(ov).display==="none"){if(sh.dataset.pnDx){sh.dataset.pnDx="";sh.dataset.pnDy="";sh.style.removeProperty("translate");}return;}
+    const hd=sh.querySelector(HEAD_SEL);if(hd&&!hd.classList.contains("pn-win-head"))hd.classList.add("pn-win-head");
+    ensureWinX(sh);});}
+setInterval(()=>{try{if(!document.hidden)scanWins();}catch(_){}},1800);
 setTimeout(()=>{try{scanWins();}catch(_){}},1200);
 
 window.Panels={make,get:id=>P.has(id)?P.get(id).api:null,list:()=>[...P.values()].map(p=>({id:p.id,title:p.o.title,icon:p.o.icon,closed:p.el.classList.contains("pn-closed"),min:p.el.classList.contains("pn-min"),moved:p.el.classList.contains("pn-moved"),canClose:!!p.o.close})),

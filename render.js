@@ -76,8 +76,8 @@ API.fogUniforms={gwFogA:FA,gwFogB:FB,gwHaze:FH,gwSunHaze:FS,gwCloudA:CA};
 const DPR=window.devicePixelRatio||1;
 const TIERS={
   low: {pr:Math.min(DPR,1),   shadow:1024,soft:false,shadowR:80, shadowEvery:2,post:false,grass:0,  oct:2,snow:700, treeRecv:false,cloudSh:0,  ao:false,near:160,env:64},
-  mid: {pr:Math.min(DPR,1.5), shadow:2048,soft:true, shadowR:115,shadowEvery:1,post:false,grass:0,  oct:3,snow:1600,treeRecv:true,cloudSh:0.5,ao:true, near:240,env:128},
-  high:{pr:Math.min(DPR,2),   shadow:2048,soft:true, shadowR:150,shadowEvery:1,post:true, grass:1,  oct:4,snow:3000,treeRecv:true,cloudSh:0.55,ao:true,near:340,env:128}};
+  mid: {pr:Math.min(DPR,1.25),shadow:2048,soft:true, shadowR:110,shadowEvery:2,post:false,grass:0,  oct:3,snow:1500,treeRecv:true,cloudSh:0.5,ao:true, near:220,env:128},
+  high:{pr:Math.min(DPR,1.5), shadow:2048,soft:true, shadowR:140,shadowEvery:1,post:true, grass:1,  oct:4,snow:2600,treeRecv:true,cloudSh:0.55,ao:true,near:300,env:128}};
 const ORDER=["low","mid","high"];
 let saved={};try{saved=JSON.parse(localStorage.getItem(LS)||"{}")||{};}catch(e){}
 API.mode=TIERS[QG]?QG:(saved.mode&&(saved.mode==="auto"||TIERS[saved.mode])?saved.mode:"auto");
@@ -214,7 +214,7 @@ function postSupported(){if(PP.ok!==null)return PP.ok;const c=R.capabilities;PP.
 function ensureRT(){const v=R.getDrawingBufferSize(new T.Vector2());const w=Math.max(2,v.x|0),h=Math.max(2,v.y|0);if(PP.rt&&PP.w===w&&PP.h===h)return;
   for(const k of ["rt","b1","b2","b3","b4"])if(PP[k])PP[k].dispose();
   const o={type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false};
-  PP.rt=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,samples:4});
+  PP.rt=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,samples:w*h>1440000?2:4});
   const w4=Math.max(2,w>>2),h4=Math.max(2,h>>2),w8=Math.max(2,w>>3),h8=Math.max(2,h>>3);
   PP.b1=new T.WebGLRenderTarget(w4,h4,o);PP.b2=new T.WebGLRenderTarget(w4,h4,o);PP.b3=new T.WebGLRenderTarget(w8,h8,o);PP.b4=new T.WebGLRenderTarget(w8,h8,o);PP.w=w;PP.h=h;}
 function pass(mat,target){QM.material=mat;R.setRenderTarget(target);PREV(QS_,QC);}
@@ -307,7 +307,7 @@ const GRASS_INJ=`#include <begin_vertex>
   transformed.z += ( cos( gwPh * 1.1 ) * 0.5 + gwWind.y * 0.8 ) * gwK * 0.5; }
 #endif`;
 function grassInit(){if(GR.mesh||!G.D)return;try{GR.mask=grassMask();}catch(e){console.warn("[render] grass mask",e);GR.mask=()=>0;}
-  GR.cap=MOBILE?3000:12000;const m=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  GR.cap=MOBILE?2400:7200;const m=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
   m.onBeforeCompile=sh=>{sh.uniforms.gwTime=WIND.gwTime;sh.uniforms.gwWind=WIND.gwWind;sh.vertexShader="uniform float gwTime;\nuniform vec4 gwWind;\n"+sh.vertexShader.replace("#include <begin_vertex>",GRASS_INJ);};
   m.customProgramCacheKey=()=>"gwGrass";
   GR.mesh=new T.InstancedMesh(grassGeo(),m,GR.cap);GR.mesh.count=0;GR.mesh.receiveShadow=true;GR.mesh.castShadow=false;GR.mesh.frustumCulled=false;GR.mesh.userData.gwGrass=1;
@@ -317,7 +317,7 @@ function grassTick(force){if(!P.grass){if(GR.mesh)GR.mesh.visible=false;return;}
   // 도로 마스크(roads.js): 차도, 인도, 횡단보도, 주차장과 둘레 0.5m 에는 풀을 두지 않는다. 높이는 실제 땅 메시(groundHeight)
   const RD=window.Roads,rdy=!!(RD&&RD.ready&&!RD.error&&RD.blocked),blk=rdy?RD.blocked:null,gy=rdy&&RD.groundHeight?RD.groundHeight:null;
   const p=G.P,cs=6,cx=Math.floor(p.x/cs),cz=Math.floor(p.z/cs),sea=season();const key=cx+","+cz+","+sea+","+rdy;if(key===GR.cell&&!force)return;GR.cell=key;
-  const RAD=MOBILE?26:46,rc=Math.ceil(RAD/cs),PER=MOBILE?12:24;const o3=new T.Object3D(),col=new T.Color(),tint=new T.Color(SEA_GRASS[sea]?SEA_GRASS[sea][0]:"#ffffff");let n=0;
+  const RAD=MOBILE?24:38,rc=Math.ceil(RAD/cs),PER=MOBILE?10:18;const o3=new T.Object3D(),col=new T.Color(),tint=new T.Color(SEA_GRASS[sea]?SEA_GRASS[sea][0]:"#ffffff");let n=0;
   for(let gx=cx-rc;gx<=cx+rc&&n<GR.cap;gx++)for(let gz=cz-rc;gz<=cz+rc&&n<GR.cap;gz++){let s=((gx*73856093)^(gz*19349663))>>>0;const r=()=>{s=(s*1103515245+12345)>>>0;return (s>>>8)/16777216;};
     for(let i=0;i<PER&&n<GR.cap;i++){const x=(gx+r())*cs,z=(gz+r())*cs,a=r(),hs=r(),cr=r();const d=Math.hypot(x-p.x,z-p.z);if(d>RAD)continue;const m=GR.mask(x,z);if(m<0.3||a>m)continue;if(blk&&blk(x,z,0.5))continue;
       const fade=sstep(RAD,RAD*0.62,d);const sc=(0.75+hs*0.65)*fade;if(sc<0.08)continue;
@@ -489,11 +489,11 @@ function reflectionProxy(x,y,z,ridge){
   ENV.anchor=[x,z];ENV.ridge=ridge;ENV.local.userData.buildings=count;
 }
 function envTick(now,deg,k){
-  if(!R||!SKY||now-ENV.t<4000)return;
+  if(!R||!SKY||now-ENV.t<8000)return;
   const high=tier==="high",eye=window.FieldLink?.view?.eye,x=eye?.[0]??G.P.x,z=eye?.[2]??G.P.z;
   let ridge=ENV.ridge;
-  if(high&&!ridge&&(!ENV.ridgeCheck||now-ENV.ridgeCheck>1800)){ENV.ridgeCheck=now;ridge=G.scene.getObjectByName("forest-ridge");}
-  const moved=high&&(!ENV.anchor||Math.hypot(x-ENV.anchor[0],z-ENV.anchor[1])>42||ridge!==ENV.ridge);
+  if(high&&!ridge&&(!ENV.ridgeCheck||now-ENV.ridgeCheck>3000)){ENV.ridgeCheck=now;ridge=G.scene.getObjectByName("forest-ridge");}
+  const moved=high&&(!ENV.anchor||Math.hypot(x-ENV.anchor[0],z-ENV.anchor[1])>75||ridge!==ENV.ridge);
   const key=Math.round(deg/2)+"|"+Math.round(k*5)+"|"+tier;if(key===ENV.key&&!moved)return;ENV.key=key;ENV.t=now;
   try{if(!ENV.pm){ENV.pm=new T.PMREMGenerator(R);ENV.scene=new T.Scene();ENV.sky=new T.Mesh(new T.SphereGeometry(100,32,16),SKY);ENV.scene.add(ENV.sky);
       ENV.gnd=new T.Mesh(new T.CircleGeometry(95,24),new T.MeshBasicMaterial({color:0x555348,side:T.DoubleSide,fog:false,toneMapped:false}));ENV.gnd.rotation.x=-Math.PI/2;ENV.scene.add(ENV.gnd);}
@@ -608,7 +608,7 @@ function impTick(force){if(!IMP.on)return;const c=G.camera.position,p=G.P;const 
    보도블록 재질 색에 배율을 곱한다. 늘 1.5배(실제 낡은 아스팔트 반사율 ~7%), 맑은 낮(해 고도 8~25도 위, 비 없음)에는 2.9배(~13%, 밝은 회색)까지.
    roads.js 의 젖은 노면(Roads.wet)은 그대로 곱해 비 오면 어둡게. 재질 색만 바꾸므로 그리기 호출, 텍스처 추가 없음 */
 const RL={mats:null,t:0,base:new Map(),g:1};
-function roadLift(deg,k){const now=performance.now();if(!RL.mats||now-RL.t>3000){RL.t=now;const s=new Set();G.scene.traverse(o=>{if(o.isMesh&&(o.name==="roads-asphalt"||o.name==="roads-sidewalk")&&o.material&&!Array.isArray(o.material))s.add(o.material);});RL.mats=s;}
+function roadLift(deg,k){const now=performance.now();if((!RL.mats||RL.mats.size<2)&&now-RL.t>3000){RL.t=now;const s=new Set();G.scene.traverse(o=>{if(o.isMesh&&(o.name==="roads-asphalt"||o.name==="roads-sidewalk")&&o.material&&!Array.isArray(o.material))s.add(o.material);});RL.mats=s;}
   for(const m of RL.mats)if(!m.userData.gwWear)patchWear(m);
   if(!RL.mats.size)return;const clear=sstep(8,25,deg)*(1-clamp(k*1.5,0,1));const wet=window.Roads&&Roads.wet?Roads.wet():0;
   for(const m of RL.mats){let b=RL.base.get(m);if(!b){b=m.color.clone().multiplyScalar(1/Math.max(0.2,1-0.38*wet));RL.base.set(m,b);}

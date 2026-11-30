@@ -57,7 +57,7 @@ const CSS=`
 #pn-mini.pn-min .clk,#pn-mini.pn-min .nt-bell{display:inline-block!important}#pn-mini.pn-min .msp{display:inline-flex!important}#pn-mini .mh{flex-wrap:wrap}
 /* 퀘스트 추적기: 미니맵 아래 */
 /* quest-nav.js layout()가 0.18초마다 인라인 top/right/max-height를 넣으므로 !important (Panels로 옮기면 인라인 !important가 이긴다) */
-html body #qn-tracker{top:calc(var(--hud-right-b) + 8px)!important;right:max(10px,env(safe-area-inset-right,0px))!important;max-height:calc(100% - var(--hud-right-b) - var(--hud-bar-h) - 30px)!important}
+html body #qn-tracker{top:calc(var(--hud-right-b) + 8px)!important;right:max(74px,calc(env(safe-area-inset-right,0px) + 74px))!important;max-height:calc(100% - var(--hud-right-b) - var(--hud-bar-h) - 30px)!important}
 html body #side{top:calc(10px + env(safe-area-inset-top,0px));right:calc(var(--hud-right-w) + 10px + env(safe-area-inset-right,0px));max-height:calc(100% - var(--hud-bar-h) - 30px);z-index:5}
 body:has(#side:not([hidden])) #nt-stack{top:auto;bottom:calc(var(--hud-bar-h) + 70px)}
 /* 아래 행동 줄 */

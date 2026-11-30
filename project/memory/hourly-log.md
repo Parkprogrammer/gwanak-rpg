@@ -13,6 +13,7 @@
   - 여름 사건 cicada_chorus 매미 합창 대회(p08, 영어 포함). 위키 changelog.
 - 커밋: 7a4d3c6(칸 묶음, 천막), 이 기록과 함께 버드나무, 매미.
 - 다음 후보:
+  0. **영어 누락**: 다른 세션 커밋 c5f70fc(놀이 손질, 09:23)부터 `node tests/i18ncheck.js` 실패. researchgames.js 57, deptgames.js 26, campushappen.js 9, minigames2.js 3, minigames.js 2. 그 세션이 마무리 안 했으면 다음 회차에 I18N.L 로 채울 것.
   1. 남은 큰 몫: 버들골 시야 이름 없는 Lambert 396정점 21개 + 노란 원통(#f0b33a) 14개가 같은 자리에 짝으로 있음(-140,64,547 / -169,46,182 등). 어느 모듈인지 찾아 InstancedMesh 로(35호출).
   2. MeshBasic 평면 21개(userData.tourHide, 색 #fffaf0)와 장소 Sprite 20개(plOn). 같은 재질 묶기 또는 거리로 숨기기.
   3. 그림자 패스: 칸 메시가 통째로 그림자에 들어감. 신림동 가까이에서 호출이 조금 늘면 칸을 더 작게(150m).

@@ -588,6 +588,7 @@ function run(G){
   for(const r of (D0.r||[])){if(r.t!=="steps"||r.tu)continue;
     for(let i=1;i<r.p.length;i++){let a=r.p[i-1],b=r.p[i];const L2=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L2<1.2)continue;const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;
       if(Math.hypot(mx-CL[0],mz-CL[1])>280||G.buildingAt(mx,mz,0.6))continue;
+      if(window.Roads?.animalStairFor?.(a,b))continue;// 69동 도로 계단은 실측한 양쪽 차도 높이에 연결한다.
       if(window.LibStair&&LibStair.owns(a,b))continue;// 중도 대계단은 lib-stairs.js 가 짓고 걷는 높이도 맡는다(?libstairs=0 이면 예전대로)
       const stairGround=window.Roads?.groundHeight||gH;
       let ya=stairGround(...a),yb=stairGround(...b);if(ya>yb){[a,b]=[b,a];[ya,yb]=[yb,ya];}const S=stairPlan(L2,yb-ya);const W=L2>30?10:L2>18?5:2.8;

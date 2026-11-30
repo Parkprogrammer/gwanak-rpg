@@ -644,15 +644,22 @@ const STEP_CH=new Map();let stepCount=0;
   for(const r of D.r){if(r.t!=="steps"||r.tu)continue;const pts=r.p;if(!pts.every(inB))continue;
     for(let i=1;i<pts.length;i++){let a=pts[i-1],b=pts[i];
       if(window.EngTowers?.ownsStair?.(a,b))continue;
-      const lectureLot=API.lectureStair(a,b);
-      if(lectureLot)a=lectureLot.start;
+      const animal=window.Roads?.animalStairFor?.(a,b),lectureLot=API.lectureStair(a,b);
+      if(animal){a=animal.start;b=animal.end;}else if(lectureLot)a=lectureLot.start;
       const stairGround=lectureLot&&window.Roads?.surfaceH?Roads.surfaceH:window.Roads?.groundHeight||gH;
       const L2=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L2<1.2)continue;const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;if(bAt(mx,mz,0))continue;if(window.LibStair&&LibStair.owns&&LibStair.owns(a,b))continue;// 중도 대계단: lib-stairs.js
-      let ya=stairGround(...a),yb=stairGround(...b);if(ya>yb){[a,b]=[b,a];[ya,yb]=[yb,ya];}const S=stairPlan(L2,yb-ya);const W=lectureLot?lectureLot.width:API.lawnStairWidth(a,b)??(L2>30?10:L2>18?5:2.8);if(!W)continue;
+      let ya=animal?.low??stairGround(...a),yb=animal?.high??stairGround(...b);if(ya>yb){[a,b]=[b,a];[ya,yb]=[yb,ya];}const S=animal?.plan||stairPlan(L2,yb-ya),lift=animal?0:STEP_LIFT;const W=animal?.width??lectureLot?.width??API.lawnStairWidth(a,b)??(L2>30?10:L2>18?5:2.8);if(!W)continue;
       const ux=(b[0]-a[0])/L2,uz=(b[1]-a[1])/L2,px=-uz*W/2,pz=ux*W/2;const key=Math.floor(mx/200)+","+Math.floor(mz/200);
       let ch=STEP_CH.get(key);if(!ch){ch={pos:[],nor:[],col:[],idx:[],cx:(Math.floor(mx/200)+0.5)*200,cz:(Math.floor(mz/200)+0.5)*200};STEP_CH.set(key,ch);}
       const quad=(v,n,c)=>{const o=ch.pos.length/3;for(const p of v){ch.pos.push(p[0],p[1],p[2]);ch.nor.push(n[0],n[1],n[2]);ch.col.push(c[0],c[1],c[2]);}ch.idx.push(o,o+1,o+2,o,o+2,o+3);};
-      for(let k=0;k<S.n;k++){const t0=k*S.d,t1=(k+1)*S.d,top=ya+STEP_LIFT+(k+1)*S.rise,prev=k?ya+STEP_LIFT+k*S.rise:Math.min(ya,stairGround(a[0]+ux*t0,a[1]+uz*t0))-0.25;
+      if(animal){
+        // Equal-height granite landings close the gutter on either side.
+        for(const [lo,hi,y] of [[-1,0,ya],[L2,L2+1,yb]]){
+          const point=(t,side)=>[a[0]+ux*t+px*side,y,a[1]+uz*t+pz*side];
+          quad([point(lo,-1),point(lo,1),point(hi,1),point(hi,-1)],[0,1,0],cT);
+        }
+      }
+      for(let k=0;k<S.n;k++){const t0=k*S.d,t1=(k+1)*S.d,top=ya+lift+(k+1)*S.rise,prev=k?ya+lift+k*S.rise:Math.min(ya,stairGround(a[0]+ux*t0,a[1]+uz*t0))-0.25;
         const x0=a[0]+ux*t0,z0=a[1]+uz*t0,x1=a[0]+ux*t1,z1=a[1]+uz*t1;const lo=Math.min(stairGround(x0,z0),stairGround(x1,z1))-0.3;
         const nb=Math.min(0.14,S.d*0.3),xn=x0+ux*nb,zn=z0+uz*nb;quad([[x0-px,top,z0-pz],[x0+px,top,z0+pz],[xn+px,top,zn+pz],[xn-px,top,zn-pz]],[0,1,0],cN);
         quad([[xn-px,top,zn-pz],[xn+px,top,zn+pz],[x1+px,top,z1+pz],[x1-px,top,z1-pz]],[0,1,0],k%2?cT:cT2);

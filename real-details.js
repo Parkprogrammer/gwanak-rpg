@@ -350,13 +350,13 @@ let railRuns=0,railPosts=0;
 place("rails",()=>{const inBp=p=>p[0]>X0+2&&p[0]<X1-2&&p[1]>Z0+2&&p[1]<Z1-2;const PS=LOW?4:2.6;
   for(const r of D.r){if(r.t!=="steps"||r.tu||!r.p.every(inBp))continue;
     for(let i=1;i<r.p.length;i++){let a=r.p[i-1],b=r.p[i];if(window.EngTowers?.ownsStair?.(a,b))continue;
-      const lectureLot=window.Landmarks?.lectureStair?.(a,b);
-      if(lectureLot)a=lectureLot.start;
+      const animal=window.Roads?.animalStairFor?.(a,b),lectureLot=window.Landmarks?.lectureStair?.(a,b);
+      if(animal){a=animal.start;b=animal.end;}else if(lectureLot)a=lectureLot.start;
       const stairGround=lectureLot&&R?.surfaceH?R.surfaceH:gH;
       const L2=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L2<2.4)continue;const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;if(bAt(mx,mz,0))continue;if(window.LibStair&&LibStair.owns&&LibStair.owns(a,b))continue;// 중도 대계단은 lib-stairs.js(난간벽)
-      let ya=stairGround(...a),yb=stairGround(...b);if(ya>yb){[a,b]=[b,a];[ya,yb]=[yb,ya];}const S=stairPlan(L2,yb-ya);const W=lectureLot?lectureLot.width:window.Landmarks?.lawnStairWidth?.(a,b)??(L2>30?10:L2>18?5:2.8);if(!W)continue;
-      const ux=(b[0]-a[0])/L2,uz=(b[1]-a[1])/L2,ry=Math.atan2(ux,uz);const stepTop=t=>ya+STEP_LIFT+Math.min(S.n,Math.floor(t/S.d)+1)*S.rise;const nose=t=>ya+STEP_LIFT+clamp(t/S.d,0,S.n)*S.rise+S.rise*.5;
-      const offs=W>=10?[[-(W/2-.3),C.dg],[0,C.steel],[W/2-.3,C.dg]]:W>=5?[[-(W/2-.25),C.dg],[W/2-.25,C.dg]]:[[W/2-.2,C.dg]];const c=chunk(mx,mz);
+      let ya=animal?.low??stairGround(...a),yb=animal?.high??stairGround(...b);if(ya>yb){[a,b]=[b,a];[ya,yb]=[yb,ya];}const S=animal?.plan||stairPlan(L2,yb-ya),lift=animal?0:STEP_LIFT;const W=animal?.width??lectureLot?.width??window.Landmarks?.lawnStairWidth?.(a,b)??(L2>30?10:L2>18?5:2.8);if(!W)continue;
+      const ux=(b[0]-a[0])/L2,uz=(b[1]-a[1])/L2,ry=Math.atan2(ux,uz);const stepTop=t=>ya+lift+Math.min(S.n,Math.floor(t/S.d)+1)*S.rise;const nose=t=>ya+lift+clamp(t/S.d,0,S.n)*S.rise+S.rise*.5;
+      const offs=animal?[[0,C.steel]]:W>=10?[[-(W/2-.3),C.dg],[0,C.steel],[W/2-.3,C.dg]]:W>=5?[[-(W/2-.25),C.dg],[W/2-.25,C.dg]]:[[W/2-.2,C.dg]];const c=chunk(mx,mz);
       for(const [o,col] of offs){const px=-uz*o,pz=ux*o;const ts=[];for(let t=.35;t<L2-.3;t+=PS)ts.push(t);ts.push(L2-.35);
         for(const t of ts){const x=a[0]+ux*t+px,z=a[1]+uz*t+pz,y0=Math.max(stepTop(t),gH(x,z)),y1=nose(t)+.9;c.parts.push(box(col,x,(y0+y1)/2,z,.05,Math.max(.3,y1-y0),.05));railPosts++;}
         const t0=ts[0],t1=ts[ts.length-1],y0=nose(t0)+.9,y1=nose(t1)+.9,hl=Math.hypot(t1-t0,y1-y0);

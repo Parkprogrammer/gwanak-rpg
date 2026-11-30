@@ -30,6 +30,20 @@ const CURB=0.15,LIFT=0.05,MLIFT=0.075,STEP=4;
 const CAR=/trunk|primary|secondary|tertiary|residential|living|unclassified|service/;
 const key=(x,z)=>Math.round(x*2)+","+Math.round(z*2);
 
+// 69동 실험동물자원관리원: OSM 계단 중심선 양 끝의 차도 폭을 빼고 보행 구간을 정한다.
+const animalStair={lowerRoad:[112.1,527.3],upperRoad:[129.8,528.7],
+  start:[115.55,527.57],end:[127.30,528.50],width:4.10};
+{
+  const s=animalStair,dx=s.end[0]-s.start[0],dz=s.end[1]-s.start[1];
+  s.length=Math.hypot(dx,dz);s.ux=dx/s.length;s.uz=dz/s.length;
+  s.point=t=>[s.start[0]+s.ux*t,s.start[1]+s.uz*t];
+  s.distance=(x,z)=>(x-s.start[0])*s.ux+(z-s.start[1])*s.uz;
+  s.contains=(x,z,pad=0,ends=pad)=>{if(x<113||x>131||z<524||z>533)return false;
+    const t=s.distance(x,z),v=-(x-s.start[0])*s.uz+(z-s.start[1])*s.ux;
+    return t>=-ends&&t<=s.length+ends&&Math.abs(v)<=s.width/2+pad;};
+  API.animalStairFor=(a,b)=>Math.abs((a[0]+b[0])/2-120.95)<.12&&Math.abs((a[1]+b[1])/2-528)<.12?s:null;
+  API.animalStair=s;
+}
 function start(G){
 const t0=performance.now();
 const D=G.D,[X0,Z0,X1,Z1]=D.bounds;
@@ -360,6 +374,14 @@ if(SMS.on){const t1=performance.now();const GNX=GP.widthSegments,GNZ=GP.heightSe
       return y0+(y1-y0)*t-.08;
     });
   }
+  // At 69 the mapped stair joins two parallel access roads. Cut its bed to the
+  // curb-to-curb gradient so the coarse DEM cannot cover the upper treads.
+  const stair=animalStair,low=edgeHeight(stair.lowerRoad),high=edgeHeight(stair.upperRoad);
+  const center=stair.point(stair.length/2);
+  gradeApron(...center,stair.ux,stair.uz,stair.length/2,stair.width/2+1.72,2.25,(x,z)=>{
+    const t=Math.max(0,Math.min(1,stair.distance(x,z)/stair.length));
+    return low+(high-low)*t-.92*Math.pow(Math.sin(Math.PI*t),.72);
+  });
   // The animal hospital's brick and glass lobby faces the short rising forecourt.
   const vetEntrance=edgeHeight([172,-703]);
   vetApronHeight=(x,z)=>vetEntrance+(z+703)*.029+(x-172)*.004;
@@ -1071,6 +1093,8 @@ function entranceFloor(x,z){
       return ground+(Math.max(ground,vetApronHeight(x,z))-ground)*weight;
     }
   }
+  if(animalStair.plan&&animalStair.contains(x,z,0,1))return animalStair.floor(animalStair.distance(x,z));
+  if(x>605&&x<620&&z>-97&&z<-70)return window.ZoneSouth?.stair906?.(x,z);
   if(x>=85&&x<=146&&z>=1266&&z<=1498)return window.EngTowers?.surf301?.(x,z);
   if(x>66&&x<73.4&&z>1441&&z<1449)return window.ZoneEng?.entry311Floor?.(x,z);
   return null;
@@ -1078,6 +1102,13 @@ function entranceFloor(x,z){
 API.lift=(x,z)=>{if(x<X0||x>X1||z<Z0||z>Z1)return 0;const floor=entranceFloor(x,z);if(floor!=null)return floor-G.hAt(x,z);const r=ras(x,z);if(!(r&(1|4)))return gV(x,z)-G.hAt(x,z);return gH(x,z)-G.hAt(x,z)+LIFT+fAt(x,z)+calmingHeight(x,z)+((r&4)&&!(r&8)?CURB:0);};
 // 차가 밟는 높이: 도로 메시와 같은 식(땅 메시 삼각형 + LIFT + 들어올림 장). 연석은 넣지 않고(차도 위), 도로 밖도 끊김 없이 이어진다
 API.vehH=(x,z)=>gH(x,z)+LIFT+fAt(x,z)+calmingHeight(x,z);
+{
+  const s=animalStair;
+  s.low=API.vehH(...s.lowerRoad);s.high=API.vehH(...s.upperRoad);
+  const n=Math.max(1,Math.round((s.high-s.low)/.165));
+  s.plan={n,d:s.length/n,rise:(s.high-s.low)/n};
+  s.floor=t=>s.low+Math.min(n,Math.max(0,Math.floor(t/s.plan.d)+1))*s.plan.rise;
+}
 // 사람, 킥보드가 밟는 높이: 도로, 인도면 그 윗면(인도는 연석 높이), 아니면 땅 메시
 API.surfaceH=(x,z)=>{if(x<X0||x>X1||z<Z0||z>Z1)return G.hAt(x,z);const floor=entranceFloor(x,z);if(floor!=null)return floor;const r=ras(x,z);if(!(r&(1|4)))return gV(x,z);return gH(x,z)+LIFT+fAt(x,z)+calmingHeight(x,z)+((r&4)&&!(r&8)?CURB:0);};
 API.raise=fAt;

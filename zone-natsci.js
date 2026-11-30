@@ -53,6 +53,18 @@ window.CampusInscriptions=(()=>{
     text("61-number",204,0,125,80,"61","#f8f9ed",78,"#244c7f");
     text("142-entry",345,0,185,80,"142동","#e3a950",60,"#255391");
     text("30-2-cafe",0,170,512,74,"TOOGOOD","#ffffeb",68);
+    Array.from("액체질소").forEach((ch,i)=>text("139-tank-"+i,526+i*52,173,51,52,ch,"#bf5050",45));
+    cell("139-tank-plate",526,227,62,20,()=>{
+      g.fillStyle="#537d60";g.beginPath();g.moveTo(1,5);g.lineTo(31,1);g.lineTo(60,5);
+      g.lineTo(60,15);g.lineTo(31,19);g.lineTo(1,15);g.closePath();g.fill();
+    });
+    cell("139-dials",595,227,72,20,()=>{
+      for(const u of [19,53]){
+        g.fillStyle="#3c4241";g.beginPath();g.arc(u,10,9,0,2*Math.PI);g.fill();
+        g.fillStyle="#cccec6";g.beginPath();g.arc(u,10,6.1,0,2*Math.PI);g.fill();
+        g.strokeStyle="#393c3b";g.lineWidth=2;g.beginPath();g.moveTo(u,10);g.lineTo(u+3,6);g.stroke();
+      }
+    });
     text("42-lintel",0,252,768,86,"해양시스템공학연구소","#9a7d45",76);
     text("58-tower",540,0,165,80,"58","#f1f0e8",78);
     text("64-lawn",0,346,512,96,"SNUHALL","#fdf9ed",89);
@@ -433,6 +445,8 @@ function sculptScienceCell(A,pa,pc,n,yb,yTop,y0,FH,t,nid,f,tint,shade) {
 // Entry coordinates are taken from the Seoul wheelchair-access survey.
 // Widths, sidelights and lettering are those visible in the individual records.
 const scienceEntries={
+  // 69동은 기존 실내 진입점이 있는 북쪽 들여쌓은 벽과 서울대 사진 2614의 유리문.
+  "69":{p:[147.86,501.32],width:2.94,height:2.78,posts:[.15,.5,.85],frame:TL.DARK},
   "18":{p:[149.33,580.20],width:4.75,height:2.83,posts:[.18,.50,.82],frame:TL.DARK},
   "19":{p:[145.62,649.08],width:3.14,height:2.56,posts:[.50],frame:TL.CPX},
   "22":{p:[-15.07,452.57],width:4.12,height:2.78,posts:[.15,.50,.85],sign:"blue",frame:TL.CPX},
@@ -545,7 +559,7 @@ function roof(A,P,y,t,tint,holes=[]){const vectors=loop=>loop.map(v=>new T.Vecto
   const ix=T.ShapeUtils.triangulateShape(vectors(P),holes.map(vectors));const points=holes.length?P.concat(...holes):P;tint=tint||[0.95,0.95,0.95];
   for(const [i,j,l] of ix){const V=v=>{const uv=tileUV(t,0.5+0.45*Math.sin(v[0]*0.37),0.5+0.45*Math.sin(v[1]*0.41));return [v[0],y,v[1],0,1,0,uv[0],uv[1],(1799*NT+t+0.5)/NT,0.5,tint[0],tint[1],tint[2]];};tri(A,V(points[i]),V(points[j]),V(points[l]));}}
 // 동 번호 사인: 벽 위 점 c, 바깥 법선 n, 아래 y, 크기 w × h
-const numberInk={"18":"#f4f2df","22":"#efeeeb","25":"#f4f2e6","25-1":"#f4f0e6","27":"#f3f1e8","28":"#8d9194","29":"#5d6263","47":"#45616c","66":"#f5f0dc","139":"#476785","141":"#7c888c"};
+const numberInk={"18":"#f4f2df","22":"#efeeeb","25":"#f4f2e6","25-1":"#f4f0e6","27":"#f3f1e8","28":"#8d9194","29":"#5d6263","47":"#45616c","66":"#f5f0dc","69":"#e8e5dd","139":"#476785","141":"#7c888c"};
 function sign(A,name,c,n,y,w,h=w){if(!numberInk[name])return;
   const r=[n[1],-n[0]];// 밖에서 볼 때 오른쪽
   const [width,height]=SignLettering.contain(w,h,1);y+=(h-height)/2;w=width;h=height;
@@ -1096,19 +1110,145 @@ SPEC["66"]=(A,b,P)=>{const M=frame(P);const ls=lowSide(M);const FH=3.7,nf=3;cons
   bar(A,M.at(-3.5,ls*(M.wid/2+2.7)),M.at(3.5,ls*(M.wid/2+2.7)),r.Y+FH+0.15,0.05,0.9,TL.DARK,[1.4,1.4,1.4]);
   steps(A,M,0,ls,5,r.Y,3);sign(A,"66",M.at(M.len/2-1.6,ls*(M.wid/2+0.02)),[M.ay[0]*ls,M.ay[1]*ls],YT-1.4,1.0);
   return {top:YT+0.95,fl:nf,r};};
-/* 69동 실험동물자원관리원: 테라코타 판과 흰 가로 띠 6층, 긴 면 가운데 녹색 유리 계단실, 위 흰 처마 */
-SPEC["69"]=(A,b,P)=>{const M=frame(P);const ls=lowSide(M);const FH=4.89,nf=7;
-  const r=slab(A,P,{nf,FH,seed:69,M,tile:c=>{if(c.e.L>14&&Math.abs(c.s-M.len*0.15)<2.4&&c.side===ls)return TL.GLC;if(c.e.L<10)return TL.TERRAX;return c.k%4===3?TL.TERRAX:TL.TERRA;}});
-  const YT=r.Y+nf*FH;capEave(A,P,YT,0.7,0.7);
-  sign(A,"69",M.at(M.len/2-1.8,ls*(M.wid/2+0.02)),[M.ay[0]*ls,M.ay[1]*ls],YT-1.5,1.1);penthouse(A,M,-M.len*0.2,0,YT+0.25,6,3,5,TL.TERRAX);
-  return {top:YT+0.7,fl:nf,r};};
+/* 69동. 2026-08 카카오 1213022513 서쪽 계단과 입면, 1213022452 북쪽 계단실,
+   서울대 총장단 방문 사진 2614의 현관. 진입용 도로 노드는 원래 위치를 쓴다. */
+SPEC["69"]=(A,b,P)=>{
+  const M=frame(P),face=streetFace(P,[-1,0]),FH=4.89,nf=7;
+  const r=slab(A,P,{nf,FH,seed:69,M,tile:c=>{
+    if(c.e.L>20&&face.front(c.e)){
+      if(c.f===0||c.f===5||c.f===6||c.f>=2&&face.u(c.md)>.82)return TL.GLC;
+      return TL.RBX;
+    }
+    if(c.e.L<10)return TL.TERRAX;
+    return c.k%4===3?TL.TERRAX:TL.TERRA;
+  }});
+  const YT=r.Y+nf*FH;
+  capEave(A,P,YT,.40,.70);
+  for(let f=1;f<5;f++)box(A,face.point(.50,.08),r.Y+f*FH-.13,face.length,.20,.20,face.angle,TL.WHITE);
+  for(let k=0;k<4;k++){
+    const u=.035+(k+.5)*.93/4,w=face.length*.201;
+    box(A,face.point(u,.23),r.Y+FH*.70,w,FH*1.10,.50,face.angle,TL.CPX);
+    box(A,face.point(u,.34),r.Y+FH*.70,w,.16,.73,face.angle,TL.WHITE);
+  }
+  for(let i=0;i<22;i++){
+    const y=r.Y+5.02*FH+i*.34;
+    box(A,face.point(.50,.29),y,face.length-.52,.145,.57,face.angle,TL.CPX);
+  }
+  for(const u of [.035,.29,.52,.75,.965]){
+    box(A,face.point(u,.14),r.Y+5*FH,.1,1.62*FH,.28,face.angle,TL.WHITE);
+  }
+  box(A,face.point(.5,.12),YT-1.56,face.length,1.58,.30,face.angle,TL.RBX);
+  sign(A,"69",face.point(.075,.29),face.n,YT-1.33,1.12,.91);
+  penthouse(A,M,-M.len*.2,0,YT+.25,6,3,5,TL.TERRAX);
+  // 위 진입차도의 포장 끝에서 기존 현관 문턱까지 경사진 벽돌 보도를 잇는다.
+  const door=A.accessDoor;
+  if(door){
+    const strips=12,reach=3.76,half=1.65;
+    const vertex=(side,index)=>{
+      const depth=.33+reach*index/strips,q=door.position(side*half,depth);
+      const road=window.Roads?.surfaceH||gh;
+      const y=index===0?door.base-.014:road(...q)+.035;
+      return [q[0],y,q[1],0,1,0,...tileUV(TL.STONE,(side+1)/2,index/strips),
+        (1799*NT+TL.STONE+.5)/NT,.5,.86,.84,.81];
+    };
+    for(let i=0;i<strips;i++)quad(A,vertex(-1,i),vertex(1,i),vertex(1,i+1),vertex(-1,i+1));
+  }
+  return {top:YT+.70,fl:nf,r};
+};
 /* 139동 공동기기원: 밝은 회색 금속 패널 4층, 드문 창, 모서리 유리 계단탑(지붕 위로 솟음), 안테나 */
-SPEC["139"]=(A,b,P)=>{const M=frame(P);const ls=lowSide(M);const FH=3.45,nf=4;
-  const r=slab(A,P,{nf,FH,seed:139,M,tile:c=>c.f<0?TL.CPX:(c.k%2?TL.CPW:TL.CPX)});const YT=r.Y+nf*FH;capParapet(A,P,YT,0.6,TL.CPX,W1,TL.CPX);
-  const TP=blockPoly(M,-M.len/2+4,5,ls,1.2,1.5);walls(A,TP,{Y0:r.Y,FH,fmin:r.fmin,f1:nf+1,tile:()=>TL.GLC,seed:1391},null);ring(A,TP,0.1,YT+FH,YT+FH+0.6,YT+FH,TL.CPX,W1,0.2);roof(A,TP,YT+FH,TL.ROOF);
-  box(A,M.at(-M.len/2+4,ls*(M.wid/2+0.6)),YT+FH+0.6,0.12,5,0.12,M.ry,TL.DARK,[1.3,1.3,1.3]);
-  sign(A,"139",M.at(-M.len/2+8,ls*(M.wid/2+0.02)),[M.ay[0]*ls,M.ay[1]*ls],YT-1.5,1.1);
-  return {top:YT+FH+0.6,fl:nf,r};};
+SPEC["139"]=(A,b,P)=>{const M=frame(P),FH=3.45,nf=4;
+  A.approach=[0,-1];
+  const r=slab(A,P,{nf,FH,seed:139,M,tile:c=>{
+    if(c.f<0)return TL.CPX;
+    if(c.e.n[1]<-.82&&c.e.L>9)return TL.CPW;
+    return c.k%2?TL.CPW:TL.CPX;
+  }});
+  const YT=r.Y+nf*FH,towerTop=YT+FH+.6;
+  capParapet(A,P,YT,.6,TL.CPX,W1,TL.CPX);
+  // Glass stair on the parking court. Its front appears at the left edge of
+  // Naver TUPcFQqeGmZjfihHGJDBWg and in Kakao panoramas 1212892180 / 1212892178.
+  const normal=[-.35,-.937],along=[.937,-.35],angle=Math.atan2(along[1],along[0]);
+  const at=(u,back)=>[282.9+u*along[0]-back*normal[0],706.7+u*along[1]-back*normal[1]];
+  const tower=[at(-1.52,0),at(1.52,0),at(1.52,4.7),at(-1.52,4.7)];
+  walls(A,tower,{Y0:r.Y,FH,fmin:r.fmin,f1:nf+1,tile:c=>c.e.i===0?TL.GLC:TL.CPX,seed:1391},null);
+  capParapet(A,tower,YT+FH,.60,TL.CPX,W1,TL.CPX);
+  for(const u of [-1.48,0,1.48])box(A,at(u,-.035),r.Y,.072,towerTop-r.Y,.076,angle,TL.CPX);
+  box(A,at(0,2.45),towerTop,.12,5,.12,angle,TL.DARK,[1.3,1.3,1.3]);
+  sign(A,"139",[291.72,706.52],normal,YT-1.42,1.25);
+  for(const x of [267.0,271.2,275.3]){
+    const q=[x,710.54],bottom=gh(...q)+1.05;
+    box(A,q,bottom,.105,YT-bottom-.23,.115,0,TL.CPX);
+  }
+  instrumentYard(A);
+  return {top:towerTop,fl:nf,r};};
+// North service yard in the September 2025 Naver and July 2026 Kakao views.
+// The white liquid-nitrogen vessel stands off the wall, behind a green mesh gate.
+function instrumentYard(A){
+  const cx=264.4,cz=707.0,radius=1.32;
+  const x0=260.9,x1=269.1,z0=704.1,z1=709.0;
+  const corners=[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];
+  const low=Math.min(...corners.map(p=>gh(...p))),pad=Math.max(...corners.map(p=>gh(...p)))+.12;
+  // The parking apron follows the playing surface. Only the equipment plinth is level.
+  const yardVertex=(u,w)=>{
+    const ground=Math.max(gh(u,w),window.Roads?.surfaceH?.(u,w)??-Infinity,G.hAt(u,w));
+    return [u,ground+.095,w,0,1,0,...tileUV(TL.ROOF,.28+.10*(u%4),.33+.08*(w%4)),(1799*NT+TL.ROOF+.5)/NT,.5,.72,.67,.61];
+  };
+  for(let x=254;x<280;x++)for(let z=693;z<710;z++)
+    quad(A,yardVertex(x,z),yardVertex(x+1,z),yardVertex(x+1,z+1),yardVertex(x,z+1));
+  // The narrow western passage runs between the mapped footprints of 139 and 141
+  // and meets the existing service road. Sample its two edges on the same grade.
+  const passage=[[254.05,706.72,709.96],[250,707.95,711.23],[244,709.12,712.28],[238,709.82,713.12],[235.1,711.90,714.65]];
+  for(let i=1;i<passage.length;i++){
+    const a=passage[i-1],b=passage[i],steps=Math.ceil(a[0]-b[0]);
+    const edge=(t,j)=>yardVertex(a[0]+(b[0]-a[0])*t,a[j]+(b[j]-a[j])*t);
+    for(let k=0;k<steps;k++)quad(A,edge(k/steps,1),edge((k+1)/steps,1),edge((k+1)/steps,2),edge(k/steps,2));
+  }
+  box(A,[(x0+x1)/2,(z0+z1)/2],low-.12,x1-x0+.27,pad-low+.12,z1-z0+.27,0,TL.STONE);
+  const tankProfile=[[0,.85],[.72,.90],[1.12,1.02],[1.29,1.22],[radius,1.48],
+    [radius,9.31],[1.29,9.48],[1.12,9.66],[.72,9.80],[0,9.86]];
+  const shell=new T.LatheGeometry(tankProfile.map(([r,y])=>new T.Vector2(r,y)),32);
+  const positions=shell.attributes.position,normals=shell.attributes.normal;
+  const v=i=>[cx+positions.getX(i),pad+positions.getY(i),cz+positions.getZ(i),
+    normals.getX(i),normals.getY(i),normals.getZ(i),...tileUV(TL.WHITE,.48,.50),(1799*NT+TL.WHITE+.5)/NT,.5,1,1,1];
+  for(let i=0;i<shell.index.count;i+=3)tri(A,v(shell.index.getX(i)),v(shell.index.getX(i+1)),v(shell.index.getX(i+2)));
+  shell.dispose();
+  for(const h of [1.47,3.60,5.60,7.05,9.32])drum(A,[cx,cz],pad+h,pad+h+.024,radius+.012,TL.WHITE,32);
+  for(let j=0;j<4;j++){
+    const a=(j-1.5)*.405,n=[-Math.sin(a),-Math.cos(a)];
+    CampusInscriptions.place(A,"139-tank-"+j,[cx+n[0]*radius,cz+n[1]*radius],n,pad+7.31,.54,.55);
+  }
+  CampusInscriptions.place(A,"139-tank-plate",[cx,cz-radius],[0,-1],pad+8.77,.95,.38);
+  box(A,[cx,cz-radius],pad+2.0,.76,.50,.19,0,TL.CPX);
+  CampusInscriptions.place(A,"139-dials",[cx,cz-radius-.10],[0,-1],pad+2.08,.64,.30);
+  for(const dx of [-.72,.72])box(A,[cx+dx,cz],pad,.17,1.36,.28,0,TL.CPX);
+  // The narrow finned vaporizer is on the viewer's left, alongside the cabinet.
+  for(let j=0;j<6;j++){
+    const x=cx+1.83+j*.19,z=cz-.05;
+    drum(A,[x,z],pad+.28,pad+3.96,.059,TL.CPX,8);
+    box(A,[x,z],pad+.68,.058,3.12,.53,0,TL.WHITE,[.79,.82,.82]);
+  }
+  for(const h of [.44,3.82])box(A,[cx+2.3,cz-.05],pad+h,1.20,.14,.36,0,TL.CPX);
+  box(A,[cx-2.57,cz+.22],pad,.95,1.66,.78,0,TL.CPX);
+  for(const dx of [-.48,.22]){
+    const x=cx+dx;drum(A,[x,cz-.84],pad+.33,pad+1.54,.105,TL.WHITE,12);
+    bar(A,[x,cz-.85],[x,cz-1.47],pad+.46,.14,.14,TL.CPX);
+  }
+  const green=[.105,.39,.23],wire=[.16,.40,.28],height=1.64;
+  function panel(a,b,gate=false){
+    const len=Math.hypot(b[0]-a[0],b[1]-a[1]),angle=Math.atan2(b[1]-a[1],b[0]-a[0]);
+    const posts=Math.max(1,Math.ceil(len/2.15)),strands=Math.round(len/.165);
+    const at=t=>[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])];
+    for(let i=0;i<posts;i++)box(A,at(i/posts),pad,.077,height+.10,.077,angle,TL.WHITE,green);
+    for(const h of [.12,height-.035])bar(A,a,b,pad+h,.052,.052,TL.WHITE,green);
+    for(let i=1;i<strands;i++)box(A,at(i/strands),pad+.12,.014,height-.14,.017,angle,TL.WHITE,wire);
+    for(let h=.34;h<height;h+=.21)bar(A,a,b,pad+h,.016,.016,TL.WHITE,wire);
+    if(gate)box(A,at(.80),pad+.78,.18,.047,.09,angle,TL.DARK);
+  }
+  panel(corners[0],[265.1,z0]);panel([265.1,z0],[266.62,z0],true);panel([266.62,z0],corners[1]);
+  for(let j=1;j<4;j++)panel(corners[j],corners[(j+1)%4]);
+  for(const [x,w,y] of [[261.4,.58,.24],[263.0,.56,.99],[265.88,.61,.92],[268.30,.48,1.01]])
+    box(A,[x,z0-.058],pad+y,w,.28,.028,0,TL.WHITE);
+}
 /* 139-1동 기초과학공동기기원: 밝은 회색 금속 패널 3층 상자, 한쪽 끝 유리 로비와 짙은 처마, 옥상 안테나 */
 SPEC["139-1"]=(A,b,P)=>{
   const F=streetFace(P,[.87,.48]),M=frame(P),FH=5.18,nf=2;

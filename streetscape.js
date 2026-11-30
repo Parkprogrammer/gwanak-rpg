@@ -195,7 +195,7 @@ function build(G){const t0=performance.now(),R=window.Roads,A=window.ASSETS||{};
   const nearCW=(x,z,r)=>CW.some(o=>Math.abs(o.x-x)<r+o.length/2&&Math.abs(o.z-z)<r+o.length/2&&Math.hypot(o.x-x,o.z-z)<r+o.length/2);
   const lamp=(tall,x,z,ux,uz)=>{// ux,uz: 차도 쪽 단위 벡터(팔 방향)
     const y=surf(x,z);add(tall?L_lampT:L_lampS,x,y,z,ryOf(ux,uz));const al=tall?1.72:1.05,hy=tall?7.66:5.74;add(L_glow,x+ux*al,y+hy,z+uz*al,0);mark(x,z,0.6,1);cnt(tall?"lampTall":"lampShort");};
-  const lampOK=(x,z)=>inside(x,z)&&!G.buildingAt(x,z,0.6)&&!R.isRoad(x,z)&&!R.isCrosswalk(x,z)&&!busy(x,z,1.2,1|2|4)&&!inWater(x,z)&&!nearCW(x,z,2.5);
+  const lampOK=(x,z)=>inside(x,z)&&!R.animalStair?.contains(x,z,.60)&&!G.buildingAt(x,z,0.6)&&!R.isRoad(x,z)&&!R.isCrosswalk(x,z)&&!busy(x,z,1.2,1|2|4)&&!inWater(x,z)&&!nearCW(x,z,2.5);
   const covered=new Map();// 사슬 id → 인도가 있는 s 구간들
   for(const Rn of RUNS){const P=Rn.pts;if(!P||P.length<2)continue;const cid=Rn.c.id;(covered.get(cid)||covered.set(cid,[]).get(cid)).push([P[0].s,P[P.length-1].s]);
     const major=P.filter(q=>q.major).length>P.length/2,SP=major?30:26,ph=Rn.side>0?0:SP/2;
@@ -237,7 +237,7 @@ function build(G){const t0=performance.now(),R=window.Roads,A=window.ASSETS||{};
     for(const side of [1,-1]){let run=0;for(let s=8;s<c.len-8;s+=4){const p=atC(c,s+2);if(covAt(c,s,4)){run=0;continue;}const h=p.a.h;
       const ex=p.x+p.nx*side*(h+0.35),ez=p.z+p.nz*side*(h+0.35),road=R.vehH(p.x+p.nx*side*(h-0.3),p.z+p.nz*side*(h-0.3));
       const drop=road-gnd(p.x+p.nx*side*(h+3),p.z+p.nz*side*(h+3));
-      if(drop<1.1||nearCW(ex,ez,3)||G.buildingAt(ex,ez,0.5)||R.isRoad(p.x+p.nx*side*(h+0.9),p.z+p.nz*side*(h+0.9))){run=0;continue;}
+      if(drop<1.1||R.animalStair?.contains(ex,ez,2.1)||nearCW(ex,ez,3)||G.buildingAt(ex,ez,0.5)||R.isRoad(p.x+p.nx*side*(h+0.9),p.z+p.nz*side*(h+0.9))){run=0;continue;}
       add(L_rail,ex,road,ez,Math.atan2(-p.tz,p.tx));mark(ex,ez,1.0,1);cnt("rail");run++;}}}
 
   /* ── 5. 정류장: 쉼터 옆 쓰레기통, 정류장 표지 ── */

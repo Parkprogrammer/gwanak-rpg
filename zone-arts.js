@@ -46,7 +46,7 @@ const K={BRK_WIN:0,BRK:1,UNION_UPPER:2,BRK_SQ:3,BRK_SLIT:4,CREAM_WIN:5,DBRK:6,DB
   CONC_WIN:16,EDU:17,EDU_BRK:18,EDU_STAIR:19,GREY_WIN:20,OR_BAND:21,OR:22,GP_BAND:23,
   BEIGE:24,BEIGE_BAND:25,DGLASS:26,OCHRE:27,OCHRE_BAND:28,WOOD:29,PARK:30,YELLOW:31,
   WP_WIN:32,WP:33,FIN:34,METAL:35,SGRID:36,GSIS:37,PASC:38,GGLASS:39,
-  T_WHITE:40,T_GREY:41,T_DARK:42,ROOF:43,GARDEN:44,PAVE:45,STEEL:46,SKY:47,STUDIO:62,HIGH_WINDOW:63,TERRA:72,TERRA_SLIT:73,TERRA_BAND:74,CAFE_BRICK:75,CAFE_UPPER:76,CAFE_GLASS:77,CAFE_RISER:78,STUDIO_PAIR:79};
+  T_WHITE:40,T_GREY:41,T_DARK:42,ROOF:43,GARDEN:44,PAVE:45,STEEL:46,SKY:47,STUDIO:62,HIGH_WINDOW:63,TERRA:72,TERRA_SLIT:73,TERRA_GLASS:74,CAFE_BRICK:75,CAFE_UPPER:76,CAFE_GLASS:77,CAFE_RISER:78,STUDIO_PAIR:79};
 const GLASS_START=64,ATLAS_ROWS=10;
 const SIGN0=48;// 48~61 표지 28개, 62~63 예술관 창
 const SIGNS=[// [글자, 바탕, 글자색, 굵기, 세로?, 가로세로비(기본 2)]
@@ -162,7 +162,10 @@ function atlas(S){
   tile(K.CAFE_GLASS,()=>{win(0,0,BW,FH,{mull:2,tr:[2.65],frame:"#aab5b3",ft:.05,depth:.13,sill:false,glass:["#90a9a6","#647e7b","#354846"]});});
   tile(K.TERRA,terracotta);
   tile(K.TERRA_SLIT,()=>{terracotta();win(1.13,.7,.94,2.3,{mull:1,tr:[1.2],frame:"#544944",ft:.055,depth:.24,sill:false});});
-  tile(K.TERRA_BAND,()=>{terracotta();win(.04,1.18,BW-.08,1.39,{mull:2,frame:"#725f54",ft:.055,depth:.19,sill:false});});
+  tile(K.TERRA_GLASS,()=>{
+    window.FacadeInstances.paintGlass(g,x0,y0,TS,TS,3);
+    M(0,0,BW,FH,92,51);E(0,0,BW,FH,"#e6dfce");
+  });
   tile(K.STONE_W,()=>{panels("#d9d6cf",1.2,0.95,"#b8b5ae",0.6);win(0.6,1.0,2.4,1.7,{mull:2,frame:"#7c8187",ft:0.06,sill:false,depth:0.18,glass:["#a9bfcb","#5b7482","#2c3a42"]});grime(0.7);});
   tile(K.STONE,()=>{panels("#d9d6cf",1.2,0.95,"#b8b5ae",0.6);grime(0.7);});
   tile(K.GLASS,()=>{win(0,0,BW,FH,{mull:3,frame:"#9aa3aa",ft:0.06,sill:false,depth:0,tr:[0.9],glass:["#b4cfdd","#6f8fa3","#3a5160"],blind:true});R(0,0,BW,0.9,"rgba(70,85,95,0.55)");M(0,0,BW,0.9,90,140);});
@@ -351,7 +354,9 @@ function buildOne(A,b,s){
   // 파라펫, 지붕
   const par=s.par||{h:0.9,d:0.15,t:K.T_WHITE};
   ring(A,P,par.d,YT,YT+par.h,par.t,YT+0.15,0.3,s.parOmit);
-  flat(A,offsetPoly(P,-0.3),YT+0.15,s.roof!=null?s.roof:K.ROOF,0.92);
+  const roofOutline=offsetPoly(P,-.3);
+  if(typeof s.roof==="function")s.roof(A,roofOutline,YT+.15);
+  else flat(A,roofOutline,YT+.15,s.roof!=null?s.roof:K.ROOF,.92);
   const cx={P,Y0,YT,FH,nf,front,b,door,PI,ccw,gmin,gmax,FMIN,parH:par.h};
   if(s.extra)s.extra(A,cx);
   b.fl=nf;b.h=nf*FH+par.h;b.top=Math.max(YT+par.h+(s.topExtra||0),b.annexHeight??-Infinity);b.H=b.top-b.ground;if(b.labelS)b.labelS.position.y=b.top+5;
@@ -385,10 +390,79 @@ function artResearchHall(A,b,P){
   const westEnd=[139.5,19.6],body=[[170.2,-12.9],[210.1,-.1],east,elbow,west,westEnd];
   const shell=Object.assign({},b,{p:body});
   const overall=22.2,parapet=.45,storey=(overall-parapet)/4;
+  // 두 북측 입면의 꼭짓점에서 멀어질수록 띠창이 끝나고 좁은 세로창이 남는다.
+  function streetTile(c){
+    if(c.e.i!==0&&c.e.i!==5)return c.e.L<16&&c.k%3===1?K.TERRA:K.TERRA_SLIT;
+    const t=(c.k+.5)/c.nb,fromCorner=c.e.i===5?1-t:t;
+    if(c.e.i===0&&c.f===0&&c.k>=3&&c.k<c.nb-3)return -1;
+    if(c.f<=1&&c.e.i===5)return fromCorner<.16||fromCorner>.79||c.f===0&&c.k%4===1?K.TERRA_SLIT:K.TERRA;
+    if(c.f<=1)return fromCorner<.24||fromCorner>.76||c.k%3!==1?K.TERRA_SLIT:K.TERRA;
+    return fromCorner>.73?K.TERRA_SLIT:K.TERRA;
+  }
+  // 서울대 사진기록관 3544번 항공사진: 녹색 방수 지붕, 안쪽 모서리의 설비실,
+  // 양쪽 날개의 유리홀 쪽 가장자리를 따르는 실외기 두 줄.
+  function plantRoof(A,outline,h){
+    const first=A.c.length,tint=new T.Color("#65ad96");
+    flat(A,outline,h,K.T_WHITE,1);
+    for(let i=first;i<A.c.length;i+=3){A.c[i]=tint.r;A.c[i+1]=tint.g;A.c[i+2]=tint.b;}
+    const innerEast=edgeAt(body,2),innerWest=edgeAt(body,3);
+    box(A,[173.1,-1.4],h,5.2,2.65,3.8,innerEast.ry,K.T_GREY,1,K.ROOF);
+    for(const [edge,l,r] of [[innerEast,.12,.53],[innerWest,.17,.60]]){
+      const pad=(r-l)*edge.L;
+      box(A,along(edge,(l+r)/2,-1.55),h,pad,.17,1.48,edge.ry,K.T_GREY,.95);
+      const units=Math.floor(pad/2.1);
+      for(let j=0;j<units;j++){
+        const t=l+(j+.5)*(r-l)/units;
+        box(A,along(edge,t,-1.55),h+.17,1.51,.92,.90,edge.ry,K.T_WHITE,.94,K.T_GREY);
+        box(A,along(edge,t,-1.085),h+.34,1.17,.49,.065,edge.ry,K.T_DARK,.84);
+        for(const dh of [.48,.64])box(A,along(edge,t,-1.045),h+dh,1.17,.038,.035,edge.ry,K.T_GREY,.87);
+      }
+    }
+  }
   const built=buildOne(A,shell,{nf:4,fh:storey,bay:3.5,streetGrade:()=>westEnd,
-    tile:c=>c.e.i===0||c.e.i===5?K.TERRA_BAND:c.e.L<16&&c.k%3===1?K.TERRA:K.TERRA_SLIT,
-    lower:()=>K.CONC,par:{h:parapet,d:.09,t:K.TERRA},roof:K.GARDEN});
+    tile:streetTile,
+    lower:()=>K.CONC,par:{h:parapet,d:.09,t:K.TERRA},roof:plantRoof});
   const y= built.Y0, line=[west,[157,21.6],[165.7,11.7],elbow,[184.4,6.4],[195.4,9.7],east];
+  // 2024년 북측 거리뷰. 지붕에 붙은 커튼월과 벽돌 턱이 달린 돌출창은 서로 어긋난다.
+  // 창마다 유리, 금속 세로대와 개폐창을 나누고 돌출창 양 끝에도 옆면을 닫는다.
+  function glazedBay(e,l,r,lo,hi,reach,projecting){
+    const width=(r-l)*e.L,mid=(l+r)/2,depth=reach+.04;
+    const columns=Math.round(width/1.04),cell=(r-l)/columns;
+    const surround=projecting?.75:.12;
+    box(A,along(e,mid,reach/2-.02),lo-surround,width,surround,depth,e.ry,K.TERRA,.86);
+    box(A,along(e,mid,reach/2-.02),hi,width,.11,depth,e.ry,K.T_DARK,.88);
+    for(const t of [l,r])box(A,along(e,t,reach/2-.02),lo,.075,hi-lo,depth,e.ry,K.T_DARK,.84);
+    for(let j=0;j<columns;j++){
+      const a=l+j*cell,b=a+cell,pa=along(e,a,reach),pb=along(e,b,reach);
+      const shade=.86+.03*(j%3);
+      wallQ(A,pa,pb,e.n,lo,lo,hi,K.TERRA_GLASS,.04,.96,.02,shade);
+      box(A,along(e,a,reach+.015),lo,.057,hi-lo,.07,e.ry,K.T_DARK,.82);
+      if(projecting&&j%5===2){
+        const h=hi-.75*storey/4.5;
+        beam(A,along(e,a,reach+.035),along(e,b,reach+.035),h,.052,.095,K.T_DARK,.85);
+      }
+    }
+    beam(A,along(e,l,reach+.03),along(e,r,reach+.03),lo+(hi-lo)*.22,.052,.075,K.T_DARK,.85);
+  }
+  const northWest=edgeAt(body,5),northEast=edgeAt(body,0);
+  glazedBay(northWest,.28,.999,y+3.08*storey,y+3.99*storey,.12,false);
+  glazedBay(northWest,.065,.79,y+2.05*storey,y+2.85*storey,1.35,true);
+  glazedBay(northEast,.001,.71,y+3.08*storey,y+3.99*storey,.12,false);
+  glazedBay(northEast,.17,.87,y+2.05*storey,y+2.85*storey,1.35,true);
+  // On the northeast approach the ground-floor doors sit behind brick piers,
+  // below the projecting reading window (July 2022 Naver view).
+  const bays=Math.round(northEast.L/3.5),head=y+storey*.72;
+  for(let j=3;j<bays-3;j++){
+    const l=j/bays,r=(j+1)/bays,mid=(l+r)/2;
+    const q=along(northEast,mid,-.42),width=northEast.L/bays;
+    const sill=Math.min(head-.20,Math.max(y,gh(...q)-.16));
+    wallQ(A,along(northEast,l),along(northEast,r),northEast.n,head,head,y+storey,K.TERRA,0,1,.71,.94);
+    box(A,q,head-.14,width,.14,.86,northEast.ry,K.T_DARK,.76);
+    for(const t of [l,r])box(A,along(northEast,t,-.42),y,.13,head-y,.86,northEast.ry,K.T_GREY,.72);
+    wallQ(A,along(northEast,l,-.85),along(northEast,r,-.85),northEast.n,sill,sill,head,GLASS_START+2,.04,.96,.01,.82);
+    box(A,along(northEast,mid,-.80),sill,.074,head-sill,.10,northEast.ry,K.STEEL,.78);
+    beam(A,along(northEast,l,-.79),along(northEast,r,-.79),head-.55,.07,.13,K.STEEL,.78);
+  }
   const hem=[west,[158.4,26.5],[166.8,21.4],[175.6,21.5],[186.0,23.7],[197.9,18.2],[205.2,17.2]];
   const point=(p,h)=>new T.Vector3(p[0],h,p[1]);
   const ridge=line.map((p,i)=>point(p,y+[12,8.2,12.8,15,10.6,12.5,7][i]*storey/4.5));

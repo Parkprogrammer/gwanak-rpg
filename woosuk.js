@@ -38,10 +38,11 @@ function area(p){let a=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.le
 /* 반평면 자르기(Sutherland-Hodgman): f(v) <= 0 인 쪽만 남김 */
 function clipPoly(p,f){const out=[];for(let i=0;i<p.length;i++){const a=p[i],c=p[(i+1)%p.length],fa=f(a),fc=f(c);
     if(fa<=0)out.push(a);if((fa<0&&fc>0)||(fa>0&&fc<0)){const t=fa/(fa-fc);out.push([a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t]);}}return out;}
-function box(A,q,y0,w,h,d,ry,k){const cs=Math.cos(ry),sn=Math.sin(ry);const P=(lx,ly,lz)=>[q[0]+lx*cs-lz*sn,y0+ly,q[1]+lx*sn+lz*cs];
+function box(A,q,y0,w,h,d,ry,k,soffit=false){const cs=Math.cos(ry),sn=Math.sin(ry);const P=(lx,ly,lz)=>[q[0]+lx*cs-lz*sn,y0+ly,q[1]+lx*sn+lz*cs];
   const F=[[[1,0,0],[[w/2,0,-d/2],[w/2,0,d/2],[w/2,h,d/2],[w/2,h,-d/2]]],[[-1,0,0],[[-w/2,0,d/2],[-w/2,0,-d/2],[-w/2,h,-d/2],[-w/2,h,d/2]]],
     [[0,0,1],[[w/2,0,d/2],[-w/2,0,d/2],[-w/2,h,d/2],[w/2,h,d/2]]],[[0,0,-1],[[-w/2,0,-d/2],[w/2,0,-d/2],[w/2,h,-d/2],[-w/2,h,-d/2]]],
     [[0,1,0],[[-w/2,h,-d/2],[w/2,h,-d/2],[w/2,h,d/2],[-w/2,h,d/2]]]];
+  if(soffit)F.push([[0,-1,0],[[-w/2,0,-d/2],[-w/2,0,d/2],[w/2,0,d/2],[w/2,0,-d/2]]]);
   for(const [n,vs] of F){const nw=[n[0]*cs-n[2]*sn,n[1],n[0]*sn+n[2]*cs];
     const L=vs.map(v=>{const p=P(v[0],v[1],v[2]);const uu=(v[0]+v[2])/4,vv=(y0+v[1])/4;return [p[0],p[1],p[2],nw[0],nw[1],nw[2],n[1]?p[0]/4:uu,n[1]?p[2]/4:vv,k*(n[1]>0?1:0.88)];});quad(A,L[0],L[1],L[2],L[3]);}}
 
@@ -190,10 +191,10 @@ function build(){
       const slit=street&&where>.13&&where<.17&&f>=2;
       const blind=rear&&!louver&&f>=2||street&&where<.20&&!slit&&f>1;
       const glazed=theatre||link||louver||f<=1;
-      const count=blind||office||slit?1:Math.max(1,Math.round(len/(louver?.61:glazed?1.54:3.35)));
+      const count=blind||office||slit?1:Math.max(1,Math.round(len/(louver?.61:theatre&&f>=2?1.12:street&&f<2?2.30:glazed?1.54:3.35)));
       const pitch=len/count;
       for(let k=0;k<count;k++){
-        const ySet=f===0?(glazed?-1.75:-.5):theatre?-.60:link?-.45:louver?-.32:0;
+        const ySet=theatre?(f>=2?.68:-2.85):f===0?(street&&!link?-2.65:glazed?-1.75:-.5):link?-1.05:louver?-.32:0;
         const left=x0+k*pitch;
         const emit=(kind,points,normal)=>{
           const glass=kind==="glass",frame=kind==="frame";
@@ -213,7 +214,7 @@ function build(){
         }
         const ww=glazed?pitch-.065:slit?pitch*.74:pitch*.55;
         const o={left:(pitch-ww)/2,right:(pitch+ww)/2,
-          bottom:glazed?(f===0?.05:louver?.035:.11):1.06,top:FH-(glazed?(louver?.035:.15):.78),
+          bottom:glazed?(f===0?.05:louver?.035:street&&f===1&&!theatre?.78:.11):1.06,top:FH-(glazed?(louver?.035:.15):.78),
           depth:louver?.47:glazed?.20:.31,frame:glazed?.05:.067,
           verticals:glazed?[]:[.49],horizontals:!glazed?[.38]:[],sillProjection:glazed?0:.07};
         FacadeOpening.surround(emit,pitch,FH,o);
@@ -223,24 +224,31 @@ function build(){
           box(CC,q,y0,.09,FH,.52,Math.atan2(uz,ux),.9);
         }
       }
-      // A thick stone surround projects beyond the auditorium glass on the road.
+      // Gallery 3370 and the Aug 2026 crossing view show the lecture hall
+      // cantilevered above two storeys. The dark surround has a visible underside.
       if(theatre&&f>=2){
         const ry=Math.atan2(uz,ux),mid=x0+len/2;
-        if(f===2||f===FL-1){
-          const y=y0+(f===2?0:FH-.37);
-          box(CC,[a[0]+ux*mid-nx*.22,a[1]+uz*mid-nz*.22],y,len,.37,1.05,ry,1);
+        const at=(x,d)=>[a[0]+ux*x+nx*d,a[1]+uz*x+nz*d];
+        if(f===2)box(CC,at(mid,-.15),y0-.34,len,.68,5.48,ry,.53,true);
+        if(f===FL-1){
+          box(CC,at(mid,.36),YR-.10,len,YB-YR,.32,ry,.32,true);
+          box(CC,at(mid,.75),YB-.58,len,.58,3.68,ry,.61,true);
         }
         for(const x of [x0,x0+len]){
           const t=sa+(sc-sa)*x/length;
           if(Math.abs(t-.77)>.005&&Math.abs(t-1)>.025)continue;
-          box(CC,[a[0]+ux*x-nx*.22,a[1]+uz*x-nz*.22],y0,.48,FH,1.05,ry,.97);
+          box(CC,at(x,1.06),y0,.56,FH+(f===FL-1?YB-YR:0),3.06,ry,.59,true);
         }
+      }
+      if(street&&!theatre&&!link&&f===1){
+        const q=[a[0]+ux*(x0+len/2)-nx*1.35,a[1]+uz*(x0+len/2)-nz*1.35];
+        box(CC,q,y0-.10,len,.74,2.85,Math.atan2(uz,ux),.93,true);
       }
       if(f===0&&len>1){
         // Close both reveals and the soffit at the recessed glazed ground floor.
-        const offset=1.75;
+        const offset=theatre?2.85:street&&!link?2.65:1.75;
         const q=[a[0]+ux*(x0+len/2)-nx*offset/2,a[1]+uz*(x0+len/2)-nz*offset/2];
-        box(CC,q,y0+FH-.17,len,.17,offset,Math.atan2(uz,ux),.85);
+        box(CC,q,y0+FH-.17,len,.17,offset,Math.atan2(uz,ux),.85,true);
         if(street||rear)for(let pi=0,npi=Math.max(1,Math.round(len/6));pi<npi;pi++){
           const x=x0+len*(pi+.5)/npi;box(CC,[a[0]+ux*x-nx*.27,a[1]+uz*x-nz*.27],y0,.34,FH,.46,Math.atan2(uz,ux),.78);
         }
@@ -260,7 +268,8 @@ function build(){
       for(let f=FMIN;f<FL;f++){const y0=YT0+f*FH,y1=y0+FH;const a0=Math.max(y0,ga-0.6),c0=Math.max(y0,gc-0.6);if(a0>=y1-0.05&&c0>=y1-0.05)continue;
         const ya=Math.min(a0,y1),yc=Math.min(c0,y1);
         if(f>=0&&ya<=y0+.01&&yc<=y0+.01){elevation(A0,C0,nx,nz,y0,f);continue;}
-        if(glassSide||(isEnt&&f===0)){const uu=L/1.5;piece(CG,A0,C0,nx,nz,ya,yc,y1,y1,t0*uu,t1*uu,vGl(y0),glassSide?1:1.75,y0,y0);}// 입구 로비 유리는 안쪽이 밝게 비치게 조금 밝힘
+        if(glassSide&&nx<-.5&&f<0){piece(CC,A0,C0,nx,nz,ya,yc,y1,y1,t0*L/2,t1*L/2,y=>y/2,.45,ga,gc);}
+        else if(glassSide||(isEnt&&f===0)){const uu=L/1.5;piece(CG,A0,C0,nx,nz,ya,yc,y1,y1,t0*uu,t1*uu,vGl(y0),glassSide?1:1.75,y0,y0);}// 입구 로비 유리는 안쪽이 밝게 비치게 조금 밝힘
         else if(short){piece(CW,A0,C0,nx,nz,ya,yc,y1,y1,0.02,0.12,f<=0?vGr(y0):vUp(y0),0.97,f<=0?Math.min(ga,gc):y0,f<=0?Math.min(ga,gc):y0);}
         else{piece(CW,A0,C0,nx,nz,ya,yc,y1,y1,t0*U,t1*U,f<=0?vGr(y0):vUp(y0),f<=0?0.96:1,f<=0?Math.min(ga,gc):y0,f<=0?Math.min(ga,gc):y0);if(f>=0)nWin+=Math.round((t1-t0)*U);}}
       // 파라펫: 석재 쪽은 YR..YP(석재 마감), 유리 상자는 YR..YB(짙은 띠: 유리 텍스처 아래 띠)
@@ -318,15 +327,12 @@ function build(){
     const faceAt=(t,d)=>{
       const v=lerp2(a,c,(t-sa)/(sc-sa));return [v[0]+nx*d,v[1]+nz*d];
     };
-    for(const [lo,hi,y,depth] of [[.18,.7,YP+.68,2.12],[.77,1,YB-.39,3.05]]){
-      const l=Math.max(lo,Math.min(sa,sc)),r=Math.min(hi,Math.max(sa,sc));if(l>=r)continue;
-      const len=L*(r-l)/Math.abs(sc-sa);
-      box(XC,faceAt((l+r)/2,.36),y,len,.30,depth,ry,.94);
-      if(lo<.2){
-        const posts=Math.max(1,Math.round(len/2.3));
-        for(let j=0;j<posts;j++)box(XC,faceAt(l+(j+.5)*(r-l)/posts,.97),YP,.10,.68,.12,ry,.43);
-      }
-    }
+    const l=Math.max(.18,Math.min(sa,sc)),r=Math.min(.70,Math.max(sa,sc));if(l>=r)continue;
+    const len=L*(r-l)/Math.abs(sc-sa);
+    box(XC,faceAt((l+r)/2,.36),YP+.68,len,.30,2.12,ry,.94,true);
+    box(XC,faceAt((l+r)/2,-.69),YP-.08,len,.79,.15,ry,.34);
+    const posts=Math.max(1,Math.round(len/2.3));
+    for(let j=0;j<posts;j++)box(XC,faceAt(l+(j+.5)*(r-l)/posts,.97),YP,.10,.68,.12,ry,.43);
   }
   // The gallery close-up places the blue name and pale-blue number together
   // above the last office bays, just below the upper overhang.

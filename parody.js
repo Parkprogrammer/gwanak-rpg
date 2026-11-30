@@ -43,7 +43,11 @@ const GAGS=[
  L("[속보] 로딩 진행 중. 오리 측은 아직 입장을 밝히지 않았습니다.","[Breaking] Loading in progress. The ducks have yet to issue a statement."),
  L("누가 내 요구르트를 먹었는지 수사 중... 당번표를 확인하세요.","Investigating who ate my yogurt... Check the cleaning rota."),
  L("관정관 창가 자리 호감도 계산 중...","Calculating affection with the Gwanjeong window seat..."),
- L("셔틀 레이드 파티 모집 중 (39/40). 백팩은 앞으로.","Shuttle raid party forming (39/40). Backpacks in front.")
+ L("셔틀 레이드 파티 모집 중 (39/40). 백팩은 앞으로.","Shuttle raid party forming (39/40). Backpacks in front."),
+ L("301동 바람 속에서 대길 선배가 머플러를 휘날리는 중... 을마나 좋아~","Senior Dae-gil lets his red scarf flutter in the Bldg 301 breeze... how sweet would that be~"),
+ L("도망친 발표 USB의 발자국을 추적하는 중... 관악 추노단 출동.","Tracking the footprints of a runaway presentation USB... Gwanak Trackers roll out."),
+ L("교수님이 가죽 서류철과 따뜻한 보리차 두 캔을 챙기시는 중...","The professor is packing a worn leather folder and two warm cans of barley tea..."),
+ L("실험 그래프가 한 번에 수렴하면 을마나 좋아~ (로딩 바도 수렴 중)","How sweet would it be if the plot converged on the first try~ (loading bar converging too)")
 ];
 const TIPS=[
  L("꿀팁: 정문 쉼터 어르신이 우산을 주시면 받으세요. 맑아도요.","Tip: if the elder at the main gate shelter offers an umbrella, take it. Even if it's sunny."),
@@ -101,11 +105,13 @@ const REACT={
  pd_datesim:[L("관정관 창가 자리랑 엔딩 보셨다면서요. 축하해요...?","I heard you reached an ending with the Gwanjeong window seat. Congrats...?")],
  pd_yogurt:[L("냉장고 탐정님! 우리 연구실 우유도 사라졌는데요.","Fridge detective! Our lab's milk disappeared too.")],
  pd_horror:[L("밤의 인문관에서 시험 공지 보고 비명 지르셨다면서요. 저도 그랬어요.","I heard you screamed at an exam notice in the night Humanities Building. Same here.")],
- pd_news:[L("관악 속보 리포터님이다! 오늘 오리 지수는 어때요?","It's the Gwanak Breaking News reporter! How's the duck index today?")]
+ pd_news:[L("관악 속보 리포터님이다! 오늘 오리 지수는 어때요?","It's the Gwanak Breaking News reporter! How's the duck index today?")],
+ chuno_grad:[L("301동에서 정문까지 관악 추노 함께하신 분이죠? 국밥 얘기 듣고 괜히 눈물 났어요.","You followed the Gwanak chase from Bldg 301 to the Main Gate? That soup ending made me tear up."),L("그 붉은 머플러, 대길 선배가 물려준 거죠? 오늘도 을마나 좋아~","That red scarf was passed down by Senior Dae-gil, right? How sweet is today~")],
+ chuno_usb:[L("관악 추노단장님! 결국 그 USB 클라우드에도 있었다면서요?","Captain of the Gwanak Trackers! Heard the USB was backed up on the cloud all along?")]
 };
 let lastReact=0;
 function react(G,now){if(now-lastReact<60000||rr()>0.35)return;const P=G.P;if(!P||P.inside||P.riding)return;
-  const pool=[];for(const id of PD)if(done(id)&&REACT[id])for(const l of REACT[id]){const k=id+"|"+l;if(S.said[k]!==dayOf(G))pool.push([k,l]);}
+  const pool=[];for(const id of Object.keys(REACT))if(done(id)&&REACT[id])for(const l of REACT[id]){const k=id+"|"+l;if(S.said[k]!==dayOf(G))pool.push([k,l]);}
   if(!pool.length)return;
   const n=(G.npcs||[]).filter(x=>x&&x.vis&&!x.isCat&&x.obj&&Math.hypot(x.x-P.x,x.z-P.z)<18).sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z))[0];
   if(!n)return;const [k,l]=pk(pool);lastReact=now;S.said[k]=dayOf(G);save();try{G.say(n,tr(l));}catch(_){}}

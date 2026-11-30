@@ -1,0 +1,504 @@
+{
+ "id": "p33",
+ "name": "관악 추노전: 을마나 좋아",
+ "about": "대길이 감성과 추노 패러디, '을마나 좋아~' 유행어를 관악캠퍼스에 옮긴 팩. 301동에서 정문까지 이어지는 교수와 대학원생의 눈물나는 추격전 이야기와 도망친 발표 USB를 쫓는 관악 추노단, 캠퍼스 사건 3종과 이스터에그 3종을 담았다. 모두 지어낸 패러디 이야기다.",
+ "en": {
+  "name": "The Gwanak Chuno: How Sweet It Would Be",
+  "about": "A parody pack bringing classic tracker-drama energy and the catchphrase 'How sweet would that be~' to Gwanak. Features a heartwarming, tear-jerking chase story between a professor and a grad student from Bldg 301 to the Main Gate, a comic hunt for a runaway presentation USB, 3 campus events, and 3 easter eggs. All stories are fictional parodies."
+ },
+ "items": {
+  "chuno_scarf": {
+   "n": "바람에 날리는 대길 머플러",
+   "slot": "acc",
+   "fx": {"CHA": 2, "STA": 2},
+   "d": "도망칠 때보다 나란히 걸을 때 더 따뜻한 낡은 머플러. 매력 +2, 체력 +2",
+   "en": {
+    "n": "Windblown Dae-gil Scarf",
+    "d": "A worn scarf that feels warmer walking side by side than running away. CHA +2, STA +2"
+   }
+  },
+  "chuno_gourd": {
+   "n": "대길이 표주박 텀블러",
+   "slot": "acc",
+   "fx": {"STA": 2, "LUK": 1},
+   "d": "아메리카노를 담아도 왠지 산길 주막 물맛이 나는 텀블러. 체력 +2, 운 +1",
+   "en": {
+    "n": "Dae-gil Gourd Tumbler",
+    "d": "Even filled with iced americano, it tastes like spring water from a mountain tavern. STA +2, LUK +1"
+   }
+  }
+ },
+ "legends": [
+  {
+   "id": "chuno_grad",
+   "name": "관악 추노전: 을마나 좋아",
+   "cat": "마음에 남는 이야기",
+   "emoji": "🧣",
+   "teaser": "301동 앞 언덕에서 빨간 머플러를 휘날리며 내려가는 대학원생과, 가죽 서류철을 들고 뒤쫓는 교수님을 봤다는 목격담이 돌고 있대.",
+   "lore": "(지어낸 이야기) 사람들은 교수님이 추가 실험을 시키려고 대학원생을 쫓아 내려온 줄 알았다. 하지만 가죽 서류철 속에 들어 있던 것은 5년 전 신입생 시절의 낡은 실험 노트와 교수님이 매년 여백에 적어 둔 응원, 그리고 추천서였다. 진짜 추노는 붙잡아 두는 것이 아니라, 힘든 날 혼자 도망치지 않게 끝까지 놓치지 않는 마음이었다.",
+   "src": "관악캠퍼스를 배경으로 추격 사극의 정서를 빌려 지어낸 창작 패러디 이야기.",
+   "when": {"h": [8, 21]},
+   "en": {
+    "name": "The Gwanak Chuno: How Sweet It Would Be",
+    "cat": "Stories that stay",
+    "teaser": "People say a grad student in a fluttering red scarf dashed down the Bldg 301 hill with a professor chasing right behind holding a leather folder.",
+    "lore": "(Fictional story) Everyone assumed the professor was chasing the grad student down for another round of experiments. Inside the leather folder were five-year-old lab notes, years of quiet margin notes from the advisor, and a heartfelt letter of recommendation. The real pursuit was never about holding someone back, but refusing to let them walk away feeling alone.",
+    "src": "An original fictional parody blending classic tracker-drama tropes with Gwanak campus life."
+   },
+   "steps": [
+    {
+     "at": {"dong": "301", "r": 60, "label": "301동 앞 바람 부는 언덕"},
+     "title": "301동 언덕의 도주자, 대길 선배",
+     "txt": "301동 앞 광장. 낡은 붉은 머플러를 두른 대학원생 '대길 선배'가 관악산 바람을 맞으며 아련하게 중얼거린다. \"허허… 코드가 한 번에 돌고, 그래프가 쭉쭉 올라가고, 논문 한 편 턱 나오면… 을마나 좋아~\" 그 순간 언덕 위에서 익숙하고도 단호한 목소리가 울린다. \"대길 군! 거기 서 있는 게 자네 아닌가!\" 등산화를 신은 지도교수님이 가죽 서류철을 품에 안고 엄청난 보폭으로 내려오고 있다!",
+     "en": {
+      "title": "The Runaway on Bldg 301 Hill, Senior Dae-gil",
+      "txt": "On Bldg 301's plaza, grad student Senior Dae-gil lets his worn red scarf flutter in the Gwanaksan wind and sighs dramatically: \"Heh... code running on the first try, curves climbing straight up, a paper accepted cleanly... how sweet would that be~\" Just then a firm, unmistakable voice echoes from above: \"Dae-gil! Isn't that you standing right there!\" His advisor in hiking shoes is striding down the hill at startling speed, clutching a thick leather folder!"
+     },
+     "choices": [
+      {
+       "label": "\"선배, 일단 자하연 쪽으로 내려가요!\"",
+       "txt": "대길 선배가 머플러 끝을 펄럭이며 단숨에 계단을 뛰어 내려간다. \"고맙네! 자하연 버드나무 아래서 보세!\"",
+       "memo": "301동 언덕에서 대길 선배의 관악 추노를 함께 시작했다.",
+       "fx": {"xp": 15},
+       "en": {
+        "label": "\"Senior, head toward Jahayeon first!\"",
+        "txt": "Senior Dae-gil flicks his scarf and bounds down the steps. \"Much obliged! Meet me by the Jahayeon willow!\"",
+        "memo": "Started Senior Dae-gil's great Gwanak chase down from Bldg 301."
+       }
+      },
+      {
+       "label": "교수님께 정중히 인사하며 잠깐 숨 돌릴 시간을 번다",
+       "txt": "교수님이 숨을 고르며 웃으신다. \"허허, 자네도 한패구먼. 괜찮네, 대길이가 어디로 갔는지 나는 다 아네.\"",
+       "memo": "언덕 위에서 교수님을 막아섰지만 교수님은 이미 행선지를 알고 계셨다.",
+       "fx": {"xp": 15, "rep": 1},
+       "en": {
+        "label": "Greet the professor politely to buy a breather",
+        "txt": "The professor catches his breath and chuckles. \"Heh, you're an accomplice too. No worries, I already know where Dae-gil goes.\"",
+        "memo": "Tried stalling the professor on the hill, only to learn he already knew every hiding spot."
+       }
+      }
+     ]
+    },
+    {
+     "at": {"area": "자하연", "r": 45, "label": "자하연 연못가 벤치"},
+     "title": "자하연의 추격과 따뜻한 보리차",
+     "txt": "자하연 버드나무 아래, 대길 선배가 연못 수면을 내려다보며 씁쓸하게 웃는다. \"리뷰 1차에서 떨어지고, 실험은 석 달째 제자리야. 남들처럼 깔끔하게 박차고 나가면 을마나 좋아~ 싶다가도, 5년 정든 책상에 발이 안 떨어지네.\" 그때 자갈 밟는 발소리가 조용히 멈춘다. \"대길 군. 301동에서 여기까지 6분 만에 내려오다니, 체력이 많이 늘었군.\" 교수님이 외투 주머니에서 따뜻한 보리차 캔 두 개를 꺼내 하나를 내민다.",
+     "en": {
+      "title": "Pursuit at Jahayeon and Warm Barley Tea",
+      "txt": "Under the Jahayeon willow, Senior Dae-gil stares at the water with a wry smile. \"Rejected in round one, three months stuck on the same experiment. Part of me thinks how sweet it would be to just walk away cleanly, yet my feet won't leave the desk I've loved for five years.\" Quiet footsteps stop on the gravel. \"Six minutes from Bldg 301 to Jahayeon, Dae-gil. Your stamina has improved.\" The professor pulls two warm cans of barley tea from his coat and hands one over."
+     },
+     "choices": [
+      {
+       "label": "조용히 옆에 앉아 두 사람의 이야기를 듣는다",
+       "txt": "대길 선배가 보리차 캔을 두 손으로 감싸 쥔다. \"교수님… 또 추가 실험 지시하러 오신 거 아닙니까?\" 교수님이 고개를 젓는다. \"잠깐 버들골로 같이 걷세.\"",
+       "memo": "자하연 벤치에서 교수님이 건넨 따뜻한 보리차 한 캔을 보았다.",
+       "fx": {"xp": 20, "st": 10},
+       "en": {
+        "label": "Sit quietly nearby and listen",
+        "txt": "Dae-gil wraps both hands around the warm can. \"Professor... didn't you come to assign another experiment?\" The professor shakes his head. \"Let's walk over to Beodeulgol.\"",
+        "memo": "Watched the professor offer a warm can of barley tea by Jahayeon."
+       }
+      },
+      {
+       "label": "\"교수님, 품에 안고 오신 서류철은 뭐예요?\"",
+       "txt": "교수님이 가죽 서류철을 토닥인다. \"대길이가 책상 위에 두고 간 것, 그리고 내가 5년 동안 모아 둔 것이지. 버들골 잔디에서 보여 주겠네.\"",
+       "memo": "교수님이 끝까지 품에 안고 뛰어 내려온 가죽 서류철이 궁금해졌다.",
+       "fx": {"xp": 20, "rep": 1},
+       "en": {
+        "label": "\"Professor, what's in the leather folder you carried down?\"",
+        "txt": "The professor pats the worn leather. \"Something Dae-gil left on his desk, plus what I've saved for five years. Let's open it at Beodeulgol.\"",
+        "memo": "Asked about the worn leather folder the professor carried all the way down."
+       }
+      }
+     ]
+    },
+    {
+     "at": {"area": "버들골", "r": 55, "label": "버들골 햇살 아래"},
+     "title": "가죽 서류철 속 5년의 여백",
+     "txt": "버들골 잔디 위. 교수님이 가죽 서류철을 펼친다. 그 안에는 5년 전 대길 선배가 처음 연구실에 들어와 손으로 그린 삐뚤빼뚤한 첫 그래프와 실험 노트, 그리고 해마다 교수님이 여백에 적어 둔 메모들이 빼곡하다. 맨 위에는 대길 선배가 오늘 책상에 남기고 간 '그만두겠습니다' 쪽지와, 교수님이 미리 정성껏 써 둔 추천서가 나란히 놓여 있다. 교수님이 나지막이 말한다. \"나도 서른 살에 지도교수님 방 앞에 똑같은 쪽지를 두고 정문까지 도망쳤었네. 그때 내 스승님이 뛰어와 말씀하셨지. 연구가 안 풀리는 건 자네가 모자라서가 아니라, 그 문제가 진짜 어렵기 때문이라고.\" 대길 선배의 눈시울이 붉어진다. \"교수님… 울지 않고 웃어넘기면 을마나 좋아~ 했는데, 이건 반칙 아닙니까…\"",
+     "en": {
+      "title": "Five Years in the Margins",
+      "txt": "On the sunny grass of Beodeulgol, the professor opens the leather folder. Inside lies Senior Dae-gil's first hand-drawn notebook from five years ago, every margin filled with his advisor's quiet notes of encouragement. On top sit the resignation note Dae-gil left on his desk today and a carefully written letter of recommendation. The professor speaks softly: \"At thirty, I left the exact same note on my advisor's door and bolted for the Main Gate. My teacher ran after me and told me: when research won't budge, it isn't because you fall short, it's because the problem is truly hard.\" Dae-gil's eyes brim over. \"Professor... I told myself how sweet it would be to laugh this off without crying, that's playing unfair...\""
+     },
+     "choices": [
+      {
+       "label": "대길 선배에게 조용히 손수건을 건넨다",
+       "txt": "선배가 코를 훌쩍이며 웃는다. \"아, 진짜… 관악산 바람이 너무 매워서 그래…\" 교수님이 부드럽게 어깨를 두드린다. \"남아도 좋고 새 길로 가도 좋네. 다만 도망치듯 가지는 말게.\"",
+       "memo": "버들골 햇살 아래서 대길 선배의 눈물에 손수건을 건넸다.",
+       "fx": {"xp": 25, "rep": 2},
+       "en": {
+        "label": "Quietly hand Senior Dae-gil a handkerchief",
+        "txt": "He sniffles with a shaky laugh. \"It's just... this Gwanaksan wind is way too sharp...\" The professor gently pats his shoulder. \"Stay or take a new path, either is fine. Just don't leave feeling like you ran away.\"",
+        "memo": "Handed Dae-gil a handkerchief under the warm sun at Beodeulgol."
+       }
+      },
+      {
+       "label": "\"교수님, 추천서까지 미리 준비해 두신 거예요?\"",
+       "txt": "교수님이 멋쩍게 웃는다. \"어디를 가든 '이 친구는 끝까지 정직하게 고민한 사람'이라고 세상에 꼭 전해 주고 싶었네.\" 대길 선배가 고개를 숙이고 한참을 울었다.",
+       "memo": "어디를 가든 정직하게 고민한 사람이라 적어 둔 추천서를 보았다.",
+       "fx": {"xp": 25, "skill": {"talk": 8}},
+       "en": {
+        "label": "\"Professor, you wrote his recommendation letter ahead of time?\"",
+        "txt": "The professor smiles sheepishly. \"Wherever he goes, I wanted the world to know he wrestled with hard questions honestly.\" Dae-gil bows his head, overcome.",
+        "memo": "Saw the recommendation letter praising Dae-gil's honest perseverance."
+       }
+      }
+     ]
+    },
+    {
+     "at": {"poi": "^(서울대정문|서울대학교 정문)$", "r": 35, "label": "노을 진 정문 앞"},
+     "title": "정문 앞, 마지막 추노",
+     "txt": "오후의 노을이 정문(샤) 위로 길게 내려앉는다. 교수님이 첫해 실험 노트를 대길 선배 손에 돌려주며 말한다. \"자, 오늘 관악 추노는 여기까지일세. 저녁은 정문 앞에서 내가 뜨끈한 국밥 한 그릇 사지. 오늘은 연구 얘기 말고 국밥 얘기만 하세.\" 대길 선배가 소매로 눈가를 훔치고는, 5년 만에 가장 환한 얼굴로 웃는다. \"교수님… 그동안 쫓아다녀 주셔서 감사합니다. 이따 국밥에 깍두기 국물까지 싹 비우면… 진짜 을마나 좋아~\" 쫓고 쫓기던 두 사람이 나란히 정문을 걸어 나간다.",
+     "en": {
+      "title": "The Final Chase at the Main Gate",
+      "txt": "Golden afternoon light stretches across the Main Gate. The professor hands the five-year-old lab notebook back to Senior Dae-gil. \"Our Gwanak chase ends here today. Let me buy you a hot bowl of soup outside the gate. No talk of papers tonight, only soup.\" Dae-gil wipes his eyes with his sleeve and breaks into his brightest smile in five years. \"Professor... thank you for chasing after me all these years. Finishing a hot bowl of soup with kimchi broth right now... how sweet will that really be~\" Side by side, the pursuer and the pursued walk out through the gate."
+     },
+     "choices": [
+      {
+       "label": "나란히 걷는 두 사람 뒤로 조용히 박수를 보낸다",
+       "txt": "대길 선배가 뒤돌아 낡은 붉은 머플러를 흔들더니, 내 목에 걸어 주고 뛰어간다. \"자네도 힘든 날엔 도망쳐도 돼! 대신 국밥 먹을 힘은 남겨 둬!\"",
+       "memo": "쫓고 쫓기던 두 사람이 나란히 국밥을 먹으러 갔다. 진짜 추노는 놓치지 않는 마음이었다.",
+       "fx": {"xp": 30, "item": "chuno_scarf"},
+       "en": {
+        "label": "Applaud quietly as the two walk out together",
+        "txt": "Dae-gil turns back, unwraps his worn red scarf, drapes it around your neck, and jogs off. \"It's okay to run on rough days! Just save room for soup!\"",
+        "memo": "Watched the two walk out for soup side by side. The real chase was refusing to let go."
+       }
+      },
+      {
+       "label": "\"선배, 졸업 발표 날 맨 앞줄에 앉을게요!\"",
+       "txt": "대길 선배가 크게 손을 흔든다. \"약속했다! 그날은 나도 울지 말고 웃으면서 발표할게!\" 교수님도 돌아서며 고개를 끄덕여 주셨다.",
+       "memo": "정문 앞에서 졸업 발표 날 맨 앞줄에 앉겠다고 약속했다.",
+       "fx": {"xp": 30, "rep": 2, "item": "chuno_scarf"},
+       "en": {
+        "label": "\"Senior, I'll sit in the front row at your defense!\"",
+        "txt": "Dae-gil waves high in the air. \"Deal! On that day I'll present with a big grin and zero tears!\" The professor turns and gives a warm nod.",
+        "memo": "Promised to sit in the front row at Senior Dae-gil's graduation defense."
+       }
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "xp": 180,
+    "pay": 5000,
+    "item": "chuno_scarf",
+    "title": "관악 추노꾼의 벗",
+    "badge": ["lg_chuno_grad", "을마나 좋아, 눈물의 국밥 한 그릇"],
+    "memory": {
+     "t": "관악 추노전: 을마나 좋아",
+     "txt": "301동에서 시작된 교수님과 대길 선배의 추격전은 정문 앞 따뜻한 국밥 약속으로 끝났다."
+    },
+    "en": {
+     "title": "Friend of the Gwanak Tracker",
+     "badge": ["lg_chuno_grad", "How Sweet It Is: A Tearful Bowl of Soup"],
+     "memory": {
+      "t": "The Gwanak Chuno: How Sweet It Would Be",
+      "txt": "What began as a dramatic chase down from Bldg 301 ended at the Main Gate with a warm bowl of soup."
+     }
+    }
+   }
+  },
+  {
+   "id": "chuno_usb",
+   "name": "도망친 USB를 쫓는 관악 추노단",
+   "cat": "캠퍼스 패러디",
+   "emoji": "🏃",
+   "teaser": "발표 30분 전, 최종 슬라이드가 든 USB가 조원 가방에 실려 캠퍼스 어딘가로 사라졌대. 대길 선배가 '관악 추노단'을 결성했다나?",
+   "lore": "(지어낸 이야기) 클라우드 백업의 소중함을 온몸으로 깨달은 오후였다. 학생회관에서 중도, 그리고 302동까지 땀을 뻘뻘 흘리며 뒤쫓은 끝에 USB를 되찾았지만, 정작 발표 직전에 조원이 '아, 나 드라이브에도 올려 뒀어'라고 말해 모두가 한참을 웃었다.",
+   "src": "지어낸 캠퍼스 추격 코미디 패러디.",
+   "when": {"h": [9, 20]},
+   "en": {
+    "name": "The Gwanak Trackers: Hunt for the Runaway USB",
+    "cat": "Campus Parody",
+    "teaser": "Thirty minutes before a presentation, the final slide USB vanished inside a teammate's backpack. Senior Dae-gil formed the Gwanak Trackers?",
+    "lore": "(Fictional story) An afternoon that taught everyone the sacred value of cloud backups. After sprinting from the Student Center to the Central Library and all the way up to Bldg 302, the teammate casually mentioned it was also on Google Drive, leaving everyone howling with laughter.",
+    "src": "An original campus chase comedy parody."
+   },
+   "steps": [
+    {
+     "at": {"dong": "63", "label": "학생회관 앞 추노단 집합"},
+     "title": "첫 번째 단서: 흘린 커피 방울",
+     "txt": "학생회관 앞. 대길 선배가 땅바닥을 매섭게 훑더니 손가락으로 아스팔트를 찍는다. \"보게! 아메리카노 얼음이 아직 다 안 녹았어. 10분 안에 여기를 지나갔다는 뜻이지. 저 발자국 각도… 분명 중앙도서관 쪽이다! 그 USB만 잡으면 오늘 발표 A+ 받고 을마나 좋아~\"",
+     "en": {
+      "title": "First Clue: Melting Ice Trail",
+      "txt": "Outside the Student Center, Senior Dae-gil inspects the pavement like a master tracker. \"Look! This iced coffee drip hasn't dried yet. Passed here within ten minutes! That stride angle points straight toward Central Library. Catch that USB and ace today's talk... how sweet would that be~\""
+     },
+     "choices": [
+      {
+       "label": "\"선배, 사극 톤이 너무 찰떡이에요! 바로 중도로!\"",
+       "txt": "\"허허, 관악 바닥에서 5년 구르면 발자국만 봐도 셔틀 놓친 사람인지 학식 먹고 온 사람인지 다 알지!\"",
+       "memo": "대길 선배의 사극식 발자국 추리를 따라 중도로 달렸다.",
+       "fx": {"xp": 15},
+       "en": {
+        "label": "\"That period-drama tone fits way too well! To the library!\"",
+        "txt": "\"Heh, spend five years on Gwanak slopes and one footprint tells you whether someone missed the shuttle or just had cafeteria pork!\"",
+        "memo": "Followed Senior Dae-gil's dramatic footprint deduction to Central Library."
+       }
+      },
+      {
+       "label": "\"근데 전화부터 해 보면 안 돼요?\"",
+       "txt": "\"전화기가 무음이란다! 열람실에 들어갔다는 결정적 증거지! 가자!\"",
+       "memo": "조원 휴대폰이 무음이라 결국 발로 뛰는 추노를 택했다.",
+       "fx": {"xp": 15, "rep": 1},
+       "en": {
+        "label": "\"Couldn't we just call them first?\"",
+        "txt": "\"Their phone is on silent! Conclusive proof they entered the reading room! Move out!\"",
+        "memo": "Since the teammate's phone was on silent, the chase had to go on foot."
+       }
+      }
+     ]
+    },
+    {
+     "at": {"dong": "62", "label": "중앙도서관 앞"},
+     "title": "두 번째 단서: 302동행 셔틀 흔적",
+     "txt": "중앙도서관 앞에서 사서님과 행인의 증언이 모인다. \"파란 백팩에 USB 키링 달린 학생이요? 방금 '어, 전공 수업 302동이었지!' 하고 셔틀 쪽으로 뛰어갔어요!\" 대길 선배가 관악산 꼭대기를 노려본다. \"내 그럴 줄 알았다… 결국 공대 언덕 위로 올라갔구나!\"",
+     "en": {
+      "title": "Second Clue: Bound for Bldg 302",
+      "txt": "Witnesses outside Central Library piece the trail together. \"Blue backpack with a USB keychain? They just yelled 'Oh no, my class is in Bldg 302!' and bolted for the shuttle!\" Dae-gil narrows his eyes at the mountain peak. \"Just as I feared... up the Engineering hill they go!\""
+     },
+     "choices": [
+      {
+       "label": "셔틀을 타고 302동으로 추격한다",
+       "txt": "현명한 추노꾼은 관악산 오르막에서 무릎을 아낀다. 순식간에 공대 고지 도착!",
+       "memo": "셔틀을 타고 무릎을 아끼며 302동으로 올라갔다.",
+       "fx": {"xp": 20},
+       "en": {
+        "label": "Take the shuttle up to Bldg 302",
+        "txt": "A wise tracker saves their knees on Gwanak hills. Up to Engineering in a flash!",
+        "memo": "Wisely took the shuttle up to Bldg 302 to save everyone's knees."
+       }
+      },
+      {
+       "label": "\"선배, 저는 경보로 따라갈게요!\"",
+       "txt": "\"오호, 패기가 넘치는군!\" 10분 뒤 둘 다 302동 앞에서 숨을 헐떡이며 마주 웃었다.",
+       "memo": "패기롭게 302동 언덕을 걸어 올라가며 추격전을 찍었다.",
+       "fx": {"xp": 25, "skill": {"body": 6}},
+       "en": {
+        "label": "\"I'll power-walk right behind you!\"",
+        "txt": "\"Bold spirit!\" Ten minutes later both of you collapse laughing in front of Bldg 302.",
+        "memo": "Power-walked up the hill to Bldg 302 in full dramatic chase fashion."
+       }
+      }
+     ]
+    },
+    {
+     "at": {"dong": "302", "r": 55, "label": "302동 앞"},
+     "title": "대단원: 표주박 텀블러와 클라우드의 진실",
+     "txt": "302동 입구에서 마침내 파란 백팩 조원을 붙잡았다! 대길 선배가 극적으로 손을 뻗으며 외친다. \"거기 섰거라! 최종_진짜최종.pptx를 내놓아라!\" 조원이 어리둥절하며 USB를 꺼내 준다. \"어, 여기 있어요! 근데 저 아까 클라우드에도 올려 뒀는데…?\" 정적 3초. 이어지는 폭소. 대길 선배가 표주박 모양 텀블러를 건넨다. \"허허… 그래도 같이 뛰어서 을마나 좋아~\"",
+     "en": {
+      "title": "Finale: The Gourd Tumbler and the Cloud Truth",
+      "txt": "Outside Bldg 302 you finally catch the blue backpack! Dae-gil extends a dramatic hand: \"Halt! Hand over Final_ReallyFinal.pptx!\" Blinking in confusion, the teammate pulls out the USB: \"Here it is! Wait... I also uploaded it to the cloud earlier?\" Three seconds of silence. Then laughter erupts. Dae-gil hands you his gourd-shaped tumbler: \"Heh... still, running together like that, how sweet was it~\""
+     },
+     "choices": [
+      {
+       "label": "\"클라우드 백업의 소중함을 배웠습니다!\"",
+       "txt": "다 같이 텀블러를 부딪치며 건배했다. 발표는 무사히 A+ 분위기!",
+       "memo": "USB를 되찾고 클라우드 백업의 위대함을 다 함께 기렸다.",
+       "fx": {"xp": 25, "item": "chuno_gourd"},
+       "en": {
+        "label": "\"Lesson learned: always back up to the cloud!\"",
+        "txt": "Everyone clinks tumblers in celebration. The presentation goes off without a hitch!",
+        "memo": "Recovered the USB and toasted the greatness of cloud backups."
+       }
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "xp": 130,
+    "pay": 4000,
+    "item": "chuno_gourd",
+    "title": "관악 추노단장",
+    "badge": ["lg_chuno_usb", "최종_진짜최종 USB 회수"],
+    "memory": {
+     "t": "관악 추노단: 도망친 USB",
+     "txt": "학생회관에서 302동까지 쫓아 USB를 되찾았다. 알고 보니 클라우드에도 올라가 있었다."
+    },
+    "en": {
+     "title": "Captain of the Gwanak Trackers",
+     "badge": ["lg_chuno_usb", "Recovered Final_ReallyFinal USB"],
+     "memory": {
+      "t": "Gwanak Trackers: The Runaway USB",
+      "txt": "Chased a presentation USB from Student Center to Bldg 302, only to find it was on the cloud all along."
+     }
+    }
+   }
+  }
+ ],
+ "events": [
+  {
+   "id": "ev_chuno_eulmana",
+   "t": "을마나 좋아~의 마법",
+   "b": "셔틀 정류장 긴 줄 앞. 바람이 솔솔 불어오자 옆에 선 선배가 기지개를 켜며 구수하게 중얼거린다. \"아, 지금 셔틀 딱 오고, 빈자리 딱 나고, 점심 제육까지 맛있으면… 을마나 좋아~\"",
+   "roles": ["student", "grad", "staff", "prof"],
+   "when": {"h": [9, 19], "chance": 0.25},
+   "en": {
+    "t": "The Magic of 'How Sweet Would That Be~'",
+    "b": "In a long shuttle queue, a breeze blows past and the senior beside you stretches with a wistful sigh: \"Ah, if the shuttle arrived right now with an empty seat and great spicy pork for lunch... how sweet would that be~\""
+   },
+   "ch": [
+    {
+     "label": "한 박자 맞춰서 \"을마나 좋아~\"라고 같이 외친다",
+     "en": {"label": "Chime in right on beat: \"How sweet would that be~\""},
+     "out": [
+      {
+       "txt": "줄 서 있던 사람들 사이에서 웃음이 터진 바로 그 순간, 저 멀리 셔틀 두 대가 연달아 나타났다! 기분 좋은 하루다.",
+       "fx": {"xp": 14, "st": 12, "rep": 1},
+       "en": {"txt": "Laughter ripples down the line, and right on cue two shuttles round the bend back to back! What a great day."}
+      }
+     ]
+    },
+    {
+     "label": "\"거기에 오늘 휴강 문자까지 오면 완벽하죠\"",
+     "en": {"label": "\"Add an early class dismissal text and it's perfection\""},
+     "out": [
+      {
+       "txt": "선배가 무릎을 탁 친다. \"오호, 자네 대길이 감성을 좀 아는구먼!\" 줄 기다리는 5분이 순식간에 지나갔다.",
+       "fx": {"xp": 12, "st": 10},
+       "en": {"txt": "The senior slaps his knee laughing. \"Aha, you really get the classic Dae-gil spirit!\" Five minutes in line fly right by."}
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ev_chuno_advisor",
+   "t": "복도 저편에서 들려온 '자네!'",
+   "b": "301동 복도. 대학원생 한 명이 자판기 뒤로 날렵하게 몸을 숨긴다. 저편에서 익숙한 목소리가 울린다. \"거기 자네, 잠깐 얼굴 좀 보세!\" 대학원생이 속삭인다. \"어제 실험 결과가 아직 정리 전인데… 지금 걸리면 관악 추노 엔딩이야!\"",
+   "roles": ["student", "grad", "prof"],
+   "when": {"h": [10, 19], "chance": 0.24},
+   "en": {
+    "t": "A Voice Down the Hall: 'Hey There!'",
+    "b": "In Bldg 301's corridor, a grad student dives neatly behind a vending machine as a familiar voice echoes: \"Hey there, got a second?\" They whisper: \"My plots aren't formatted yet... if I get spotted it's a Chuno ending!\""
+   },
+   "ch": [
+    {
+     "label": "\"당당하게 나가서 인사해 봐요!\" 하고 등을 떠민다",
+     "en": {"label": "Encourage them to step out and say hello"},
+     "out": [
+      {
+       "txt": "알고 보니 교수님이 출장길에 사 온 갓 구운 밤빵을 연구실 식구들과 나눠 먹으려고 부르신 것이었다! \"실험은 내일 보고, 일단 따뜻할 때 먹게.\" 훈훈한 반전이다.",
+       "fx": {"xp": 18, "st": 15, "rep": 1},
+       "en": {"txt": "Turns out the professor brought warm chestnut bread from a conference trip to share with the lab! \"Plots can wait till tomorrow, eat while it's warm.\" Wholesome twist!"}
+      }
+     ]
+    },
+    {
+     "label": "자판기 옆에서 같이 숨어 분위기를 살핀다",
+     "en": {"label": "Duck beside the vending machine and wait"},
+     "out": [
+      {
+       "txt": "교수님이 웃으며 지나가시더니 자판기 위에 캔커피 두 개를 얹어 두고 가신다. \"다 보여도 모른 척해 주는 게 스승의 아량이지.\" 왠지 코끝이 찡하고 감사해진다.",
+       "fx": {"xp": 16, "st": 12},
+       "en": {"txt": "The professor walks past smiling and sets two canned coffees right on top of the vending machine: \"Pretending not to see you is an advisor's mercy.\" Surprisingly touching!"}
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ev_chuno_postit",
+   "t": "책상 밑바닥의 오래된 포스트잇",
+   "b": "빈 세미나실 책상 모서리 아래, 색이 바랜 노란 포스트잇 두 장이 나란히 붙어 있다. 위쪽: '실험 47번째 실패. 오늘도 도망치고 싶었다. 그래도 내일 한 번만 더 해 보자. 1년 차의 나.' 아래쪽: '5년 차의 나: 결국 해냈다. 그때 안 도망쳐 줘서 고맙다. 을마나 좋아.'",
+   "roles": ["student", "grad", "prof", "staff"],
+   "when": {"h": [9, 20], "chance": 0.22},
+   "en": {
+    "t": "Old Sticky Notes Under the Desk",
+    "b": "Under the edge of an empty seminar desk sit two faded yellow sticky notes. Top: 'Experiment failed for the 47th time. Wanted to run away today. Let's try just once more tomorrow. — Year 1 Me.' Bottom: 'Year 5 Me: We made it. Thank you for staying. How sweet it is.'"
+   },
+   "ch": [
+    {
+     "label": "그 밑에 작은 응원 한 줄을 덧붙인다",
+     "en": {"label": "Add a quiet line of encouragement underneath"},
+     "out": [
+      {
+       "txt": "'다음에 이 자리에 앉을 누군가도 분명 잘 해낼 거예요.' 짧은 문장 하나가 오늘 하루를 든든하게 받쳐 준다.",
+       "fx": {"xp": 18, "rep": 1, "st": 10},
+       "en": {"txt": "'Whoever sits here next will make it through too.' One short sentence lifts your whole day."}
+      }
+     ]
+    },
+    {
+     "label": "조용히 마음에 담아 두고 의자를 반듯하게 정리한다",
+     "en": {"label": "Keep the words in heart and neatly tuck in the chair"},
+     "out": [
+      {
+       "txt": "포기하고 싶은 날에도 한 걸음 더 걸어 본 사람들의 온기가 이 방에 남아 있다. 마음이 차분해진다.",
+       "fx": {"xp": 16, "st": 15},
+       "en": {"txt": "The warmth of everyone who took one more step on hard days lingers in this room. You feel steadied."}
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "eggs": [
+  {
+   "id": "ch_egg_eulmana",
+   "name": "을마나 좋아~",
+   "at": {"dong": "301", "r": 65},
+   "stay": 8,
+   "hint": "301동 앞 바람 속에서 8초 동안 가만히 서서 산 아래를 바라보자.",
+   "txt": "관악산 바람이 옷깃을 스친다. 어디선가 구수한 목소리가 들린 것 같다. \"실험이 술술 풀리고, 셔틀도 딱 맞고, 국밥까지 따뜻하면… 을마나 좋아~\"",
+   "fx": {"xp": 22},
+   "en": {
+    "name": "How Sweet Would That Be~",
+    "hint": "Stand still in the wind outside Bldg 301 for 8 seconds looking down the hill.",
+    "txt": "The Gwanaksan breeze brushes your collar, carrying a warm, wistful voice: \"Experiments going smoothly, shuttles right on time, hot soup waiting... how sweet would that be~\""
+   }
+  },
+  {
+   "id": "ch_egg_track",
+   "name": "관악의 추적자",
+   "at": {"area": "자하연", "r": 45},
+   "code": "track",
+   "hint": "자하연 연못가에서 '추적하다'를 뜻하는 다섯 글자 영어를 쳐 보자.",
+   "txt": "자하연 흙길 위의 발자국을 들여다본다. 보폭은 급하고 발끝은 정확히 학식당을 향했다. \"이건 틀림없이 점심 돈가스 품절 직전의 걸음걸이야!\"",
+   "fx": {"xp": 20},
+   "en": {
+    "name": "Tracker of Gwanak",
+    "hint": "By Jahayeon pond, type the five-letter English word meaning to follow a trail.",
+    "txt": "You study the footprints along the Jahayeon path. Rapid stride, toes aimed straight at the cafeteria. \"Unmistakably the gait of someone racing the last pork cutlet!\""
+   }
+  },
+  {
+   "id": "ch_egg_gukbap",
+   "name": "정문 앞 눈물의 국밥 약속",
+   "at": {"poi": "^(서울대정문|서울대학교 정문)$", "r": 40},
+   "when": {"h": [17, 21]},
+   "stay": 6,
+   "hint": "노을 지는 저녁(17~21시)에 정문 앞에서 6초 동안 가만히 서 있어 보자.",
+   "txt": "붉은 노을 너머로 교수님과 대학원생이 나란히 걸어 나가는 뒷모습이 보인다. \"오늘은 논문 얘기 말고 국밥 얘기만 하세.\" 괜히 코끝이 찡해진다.",
+   "fx": {"xp": 24},
+   "en": {
+    "name": "Tearful Soup Promise at the Main Gate",
+    "hint": "Stand quietly at the Main Gate for 6 seconds during sunset hours (17:00-21:00).",
+    "txt": "Against the red sunset, a professor and a grad student walk out side by side. \"No paper talk tonight, only soup.\" Somehow your eyes sting a little."
+   }
+  }
+ ],
+ "chatter": [
+  {
+   "when": {"chance": 0.35},
+   "lines": [
+    "아, 오늘 셔틀 딱 오고 공강에 학식까지 맛있으면… 을마나 좋아~",
+    "방금 301동에서 빨간 머플러 휘날리며 내려가는 선배 봤어? 뒤에서 교수님이 서류철 들고 따라오시던데.",
+    "교수님이 대학원생 쫓아가는 거 추노인 줄 알았더니, 5년 전 노트랑 추천서 전해 주러 뛰신 거래. 왠지 뭉클하네.",
+    "발표 USB가 도망쳐서 관악 추노단 결성했대. 중도에서 302동까지 발자국 추적 중이래.",
+    "대길 선배가 그랬어. 로스가 0으로 수렴하고 저녁 국밥까지 따뜻하면 을마나 좋아~ 하고.",
+    "노을 질 때 정문에서 교수님이랑 대학원생이 웃으면서 국밥 먹으러 가는 거 봤는데, 참 보기 좋더라."
+   ],
+   "en": {
+    "lines": [
+     "Ah, if the shuttle shows up on time and lunch hits the spot today... how sweet would that be~",
+     "Did you see a senior in a fluttering red scarf dashing down from Bldg 301 with a professor carrying a folder right behind?",
+     "Everyone thought the professor was chasing a grad student down for work, turns out it was to return their five-year-old notebook and a recommendation letter. Kind of teary.",
+     "Someone's presentation USB vanished so they formed the Gwanak Trackers from Central Library up to Bldg 302.",
+     "Senior Dae-gil says: when your loss converges smoothly and hot soup is waiting at dinner, how sweet is that~",
+     "Saw a professor and grad student walking out the Main Gate laughing on their way to soup at sunset. Looked really heartwarming."
+    ]
+   }
+  }
+ ]
+}

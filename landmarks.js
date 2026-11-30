@@ -778,7 +778,8 @@ function lod(){const c=G.camera.position,P=G.P||{x:c.x,z:c.z};const inside=!!(G.
   for(const st of LMS){const dc=Math.hypot(c.x-st.c[0],c.z-st.c[1]),dp=Math.hypot(P.x-st.c[0],P.z-st.c[1]);const d=Math.min(dc,dp)-st.ext;
     st.g.visible=d<st.vis;st.det.visible=d<110;if(st.label)st.label.visible=!inside&&dp<st.ext*0.6+40;}
   for(const ch of STEP_CH.values()){const d=Math.min(Math.hypot(c.x-ch.cx,c.z-ch.cz),Math.hypot(P.x-ch.cx,P.z-ch.cz));ch.mesh.visible=d<330;}}
-function tick(now){const dt=Math.min(0.1,(now-last)/1000);last=now;
+function tick(now){if(document.hidden){last=now;requestAnimationFrame(tick);return;}
+  const dt=Math.min(0.1,(now-last)/1000);last=now;
   try{const sp=G.speed;tt+=dt*(sp>0?1:0.2);WU.uT.value=tt;PU.uT.value=tt;FU.uT.value=tt;PU.uScale.value=innerHeight/2;
     if(scene.background&&scene.background.isColor)WU.uSky.value.copy(scene.background);
     if(sunL){const day=clamp(sunL.intensity/2,0,1);WU.uSunI.value=day;camP.copy(sunL.position).sub(sunL.target.position).normalize();WU.uSun.value.copy(camP);}

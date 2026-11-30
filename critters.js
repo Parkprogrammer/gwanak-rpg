@@ -216,10 +216,13 @@ function roeTick(rdt,h,sea,px,pz,out,now){roeFrame++;roeWhite();roeCoat(sea);whi
 /* ═════════ 업데이트 ═════════ */
 const FAR=170;let last=performance.now(),t=0;
 function near(x,z){const c=camPos();return Math.hypot(c.x-x,c.z-z)<FAR;}
-function tick(now){const rdt=Math.min(0.1,(now-last)/1000);last=now;t+=rdt;
+function tick(now){if(document.hidden){last=now;requestAnimationFrame(tick);return;}
+ const rdt=Math.min(0.1,(now-last)/1000);last=now;t+=rdt;
  try{const P=G.P,h=hour(),sea=season(),night=h>=21.5||h<5,px=P.x,pz=P.z,out=!P.inside;
   // 까치
+  let anyMag=false;
   mags.forEach((b,i)=>{if(!near(b.x,b.z)&&b.fly<=0){magIM.setMatrixAt(i,ZERO);return;}
+    anyMag=true;
     const dp=Math.hypot(px-b.x,pz-b.z);
     if(b.fly<=0&&dp<5.5&&out){const s=SPOT[Math.floor(rnd()*SPOT.length)]||[b.hx,b.hz];b.tx=s[0]+(rnd()-0.5)*8;b.tz=s[1]+(rnd()-0.5)*8;b.fly=1;b.sx=b.x;b.sz=b.z;b.dist=Math.max(4,Math.hypot(b.tx-b.x,b.tz-b.z));b.ft=0;}
     let y=hAt(b.x,b.z),pitch=0,fl=1;
@@ -228,15 +231,17 @@ function tick(now){const rdt=Math.min(0.1,(now-last)/1000);last=now;t+=rdt;
       if(b.hop>0){b.hop-=rdt;const k=1-b.hop/0.28;y+=Math.sin(k*Math.PI)*0.12;b.x+=Math.cos(-b.yaw)*rdt*1.3;b.z+=Math.sin(-b.yaw)*rdt*1.3;if(Math.hypot(b.x-b.hx,b.z-b.hz)>7){b.yaw=-Math.atan2(b.hz-b.z,b.hx-b.x);}}
       else pitch=-Math.max(0,Math.sin(b.ph*4))*0.45;}
     setM(magIM,i,b.x,y,b.z,b.yaw,pitch,0,b.sc,b.sc*fl);});
-  if(mags.length)magIM.instanceMatrix.needsUpdate=true;
+  if(mags.length){magIM.visible=anyMag;if(anyMag)magIM.instanceMatrix.needsUpdate=true;}
   // 물까치
-  if(blueC){const nb=near(blueC[0],blueC[1])||CR._raid;blues.forEach((b,i)=>{if(!nb){blueIM.setMatrixAt(i,ZERO);return;}b.a+=b.w*rdt;
-    let x,z,y;if(CR._raid&&out){const k=Math.sin(t*1.7+b.ph);x=px+Math.cos(b.a*1.6)*(2.5+b.r*0.3);z=pz+Math.sin(b.a*1.6)*(2.5+b.r*0.3);y=hAt(px,pz)+2.6+k*1.1;}
-    else{x=blueC[0]+Math.cos(b.a)*b.r;z=blueC[1]+Math.sin(b.a)*b.r;y=hAt(blueC[0],blueC[1])+b.h+Math.sin(t*2+b.ph)*0.6;}
-    setM(blueIM,i,x,y,z,CR._raid?-Math.atan2(Math.cos(b.a*1.6),-Math.sin(b.a*1.6)):-(b.a+Math.PI/2),0,0.3,1.3,1.3*(1+Math.sin(now/40+i)*0.3));});
-    if(blues.length)blueIM.instanceMatrix.needsUpdate=true;}
+  if(blueC){const nb=near(blueC[0],blueC[1])||CR._raid;blueIM.visible=!!nb;
+    if(nb){blues.forEach((b,i)=>{b.a+=b.w*rdt;
+      let x,z,y;if(CR._raid&&out){const k=Math.sin(t*1.7+b.ph);x=px+Math.cos(b.a*1.6)*(2.5+b.r*0.3);z=pz+Math.sin(b.a*1.6)*(2.5+b.r*0.3);y=hAt(px,pz)+2.6+k*1.1;}
+      else{x=blueC[0]+Math.cos(b.a)*b.r;z=blueC[1]+Math.sin(b.a)*b.r;y=hAt(blueC[0],blueC[1])+b.h+Math.sin(t*2+b.ph)*0.6;}
+      setM(blueIM,i,x,y,z,CR._raid?-Math.atan2(Math.cos(b.a*1.6),-Math.sin(b.a*1.6)):-(b.a+Math.PI/2),0,0.3,1.3,1.3*(1+Math.sin(now/40+i)*0.3));});
+      if(blues.length)blueIM.instanceMatrix.needsUpdate=true;}}
   // 청설모
-  sqs.forEach((q,i)=>{if(!near(q.x,q.z)){sqIM.setMatrixAt(i,ZERO);return;}const dp=Math.hypot(px-q.x,pz-q.z);
+  let anySq=false;
+  sqs.forEach((q,i)=>{if(!near(q.x,q.z)){sqIM.setMatrixAt(i,ZERO);return;}anySq=true;const dp=Math.hypot(px-q.x,pz-q.z);
     if(dp<4.5&&q.flee<=0&&out){q.flee=1.6;q.yaw=-Math.atan2(q.z-pz,q.x-px);q.run=0;}
     let y=hAt(q.x,q.z),pitch=0,sc=1.5;
     if(q.flee>0){q.flee-=rdt;q.x+=Math.cos(-q.yaw)*rdt*6;q.z+=Math.sin(-q.yaw)*rdt*6;y+=Math.abs(Math.sin(t*16))*0.12;if(q.flee<=0){q.hx=q.x;q.hz=q.z;q.sit=1.5;}}
@@ -244,29 +249,33 @@ function tick(now){const rdt=Math.min(0.1,(now-last)/1000);last=now;t+=rdt;
     else{q.sit-=rdt;pitch=0.9;y+=0.04;if(q.sit<=0){q.run=0.4+rnd()*0.8;q.sit=1+rnd()*3;const back=Math.hypot(q.x-q.hx,q.z-q.hz)>6;q.yaw=back?-Math.atan2(q.hz-q.z,q.hx-q.x):q.yaw+(rnd()-0.5)*2.5;}}
     if(!free(q.x,q.z,0.2)){q.x=q.hx;q.z=q.hz;}
     setM(sqIM,i,q.x,y,q.z,q.yaw,pitch,0,sc);});
-  if(sqs.length)sqIM.instanceMatrix.needsUpdate=true;
+  if(sqs.length){sqIM.visible=anySq;if(anySq)sqIM.instanceMatrix.needsUpdate=true;}
   // 잉어
-  if(pond){const nearP=near(pond.c[0],pond.c[1]);const auto=h>=2&&h<4;const charge=CR._force==null?auto:!!CR._force;const frozen=sea==="winter";const showEyes=nearP&&(night||charge);eyeIM.visible=showEyes;
+  if(pond){const nearP=near(pond.c[0],pond.c[1]);const auto=h>=2&&h<4;const charge=CR._force==null?auto:!!CR._force;const frozen=sea==="winter";const showCarp=nearP&&(!frozen||charge);const showEyes=showCarp&&(night||charge);eyeIM.visible=showEyes;
+    for(const im of carpIM)im.visible=showCarp;
     chargeSp.visible=nearP&&charge;CR.charging=charge;
-    const pd=Math.hypot(px-pond.c[0],pz-pond.c[1]);
-    carps.forEach((c,i)=>{const im=carpIM[c.k];if(!nearP||(frozen&&!charge)){im.setMatrixAt(c.slot,ZERO);eyeIM.setMatrixAt(i*2,ZERO);eyeIM.setMatrixAt(i*2+1,ZERO);return;}
-      let x,z,yaw,y=pond.level-0.02;
-      if(charge){const n=carps.length,off=(i-(n-1)/2)*0.7,bx=pond.c[0]+pond.ux*pond.edge,bz=pond.c[1]+pond.uz*pond.edge;x=bx-pond.uz*off-pond.ux*0.45;z=bz+pond.ux*off-pond.uz*0.45;yaw=-Math.atan2(pond.uz,pond.ux);y+=frozen?0.1:0.01+Math.sin(t*3+i)*0.005;}
-      else{c.a+=c.w*rdt;c.ph+=rdt;const r=c.r+Math.sin(c.ph*0.3)*0.6;x=pond.c[0]+Math.cos(c.a)*r;z=pond.c[1]+Math.sin(c.a)*r;yaw=-(c.a+(c.w>0?Math.PI/2:-Math.PI/2));y+=Math.sin(c.ph*0.7)*0.025;}
-      const wig=charge?0:Math.sin(t*5+c.ph)*0.12;setM(im,c.slot,x,y,z,yaw+wig,0,0,1.35);
-      // 눈: 3초마다 깜박, 플레이어가 6m 안이면 꺼짐(밤), 충전 중이면 계속 켜짐
-      const on=charge?(Math.sin(t*2+i*0.4)>-0.6):(((t+c.blink)%3)<0.35&&pd>6);
-      if(showEyes&&on){const cy=Math.cos(yaw),sy=-Math.sin(yaw);for(const s of [-1,1]){const ex=x+cy*0.35-sy*s*0.095,ez=z+sy*0.35+cy*s*0.095;M.makeTranslation(ex,y+0.05,ez);eyeIM.setMatrixAt(i*2+(s>0?1:0),M);}}
-      else{eyeIM.setMatrixAt(i*2,ZERO);eyeIM.setMatrixAt(i*2+1,ZERO);}});
-    for(const im of carpIM)im.instanceMatrix.needsUpdate=true;eyeIM.instanceMatrix.needsUpdate=true;}
+    if(showCarp){
+      const pd=Math.hypot(px-pond.c[0],pz-pond.c[1]);
+      carps.forEach((c,i)=>{const im=carpIM[c.k];
+        let x,z,yaw,y=pond.level-0.02;
+        if(charge){const n=carps.length,off=(i-(n-1)/2)*0.7,bx=pond.c[0]+pond.ux*pond.edge,bz=pond.c[1]+pond.uz*pond.edge;x=bx-pond.uz*off-pond.ux*0.45;z=bz+pond.ux*off-pond.uz*0.45;yaw=-Math.atan2(pond.uz,pond.ux);y+=frozen?0.1:0.01+Math.sin(t*3+i)*0.005;}
+        else{c.a+=c.w*rdt;c.ph+=rdt;const r=c.r+Math.sin(c.ph*0.3)*0.6;x=pond.c[0]+Math.cos(c.a)*r;z=pond.c[1]+Math.sin(c.a)*r;yaw=-(c.a+(c.w>0?Math.PI/2:-Math.PI/2));y+=Math.sin(c.ph*0.7)*0.025;}
+        const wig=charge?0:Math.sin(t*5+c.ph)*0.12;setM(im,c.slot,x,y,z,yaw+wig,0,0,1.35);
+        // 눈: 3초마다 깜박, 플레이어가 6m 안이면 꺼짐(밤), 충전 중이면 계속 켜짐
+        const on=charge?(Math.sin(t*2+i*0.4)>-0.6):(((t+c.blink)%3)<0.35&&pd>6);
+        if(showEyes&&on){const cy=Math.cos(yaw),sy=-Math.sin(yaw);for(const s of [-1,1]){const ex=x+cy*0.35-sy*s*0.095,ez=z+sy*0.35+cy*s*0.095;M.makeTranslation(ex,y+0.05,ez);eyeIM.setMatrixAt(i*2+(s>0?1:0),M);}}
+        else if(showEyes){eyeIM.setMatrixAt(i*2,ZERO);eyeIM.setMatrixAt(i*2+1,ZERO);}});
+      for(const im of carpIM)im.instanceMatrix.needsUpdate=true;if(showEyes)eyeIM.instanceMatrix.needsUpdate=true;}}
   // 고라니: 멀리서만
+  let anyGor=false;
   gors.forEach((g,i)=>{const c=camPos();const dc=Math.hypot(c.x-g.x,c.z-g.z);if(dc>320||g.gone>0){if(g.gone>0)g.gone-=rdt;if(g.gone<=0&&g.flee<=0){g.x=g.hx;g.z=g.hz;}gorIM.setMatrixAt(i,ZERO);return;}
+    anyGor=true;
     const dp=Math.hypot(px-g.x,pz-g.z);let y=hAt(g.x,g.z),pitch=0;
     if(g.flee<=0&&dp<35&&out){g.flee=3.2;const a=Math.atan2(g.z-pz,g.x-px);g.vx=Math.cos(a)*9;g.vz=Math.sin(a)*9;g.yaw=-a;}
     if(g.flee>0){g.flee-=rdt;g.x+=g.vx*rdt;g.z+=g.vz*rdt;y+=Math.abs(Math.sin(t*9))*0.45;pitch=Math.sin(t*9)*0.15;if(g.flee<=0)g.gone=40+rnd()*40;}
     else{g.graze-=rdt;pitch=g.graze>0?-0.35:0;if(g.graze<-3){g.graze=3+rnd()*6;g.yaw+=(rnd()-0.5)*1.5;}}
     setM(gorIM,i,g.x,y,g.z,g.yaw,pitch,0,1);});
-  if(gors.length)gorIM.instanceMatrix.needsUpdate=true;
+  if(gors.length){gorIM.visible=anyGor;if(anyGor)gorIM.instanceMatrix.needsUpdate=true;}
   roeTick(rdt,h,sea,px,pz,out,now);
  }catch(e){if(!CR._err){CR._err=1;console.warn("CRITTERS tick",e);}}
  requestAnimationFrame(tick);}

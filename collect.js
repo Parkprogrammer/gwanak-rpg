@@ -34,7 +34,7 @@ function place(){B0=G.D.bounds;const Z=EX.ZONES;const byZone=Z.map(()=>[]);for(c
   Z.forEach((z,zi)=>{const nodes=byZone[zi];const want=zi===Z.length-1?OUT:PER;if(!nodes.length)return;const r=rng(9100+zi*131);let tries=0,k=0;const mine=[];
     while(k<want&&tries++<want*60){const n=nodes[Math.floor(r()*nodes.length)];const deep=r()<0.2;const d=deep?22+r()*23:5+r()*17,a=r()*Math.PI*2;const x=n[0]+Math.cos(a)*d,zz=n[1]+Math.sin(a)*d;
       if(!inMap(x,zz)||G.buildingAt(x,zz,0)||EX.zoneOfPt(x,zz)!==zi)continue;if(mine.some(s=>Math.hypot(s.x-x,s.z-zz)<(tries>want*30?14:26)))continue;
-      const kind=k%7===3?"night":k%9===5?"sleep":"day";const s={id:zi+":"+k,zi,x,z:zz,kind,deep,ph:r()*6.28,i:SEEDS.length+mine.length};mine.push(s);k++;}
+      const kind=k%7===3?"night":k%9===5?"sleep":"day";const s={id:zi+":"+k,zi,x,z:zz,gy:G.hAt(x,zz),kind,deep,ph:r()*6.28,i:SEEDS.length+mine.length};mine.push(s);k++;}
     for(const s of mine){s.i=SEEDS.length;SEEDS.push(s);}zoneTot[zi]=mine.length;});
   buckets=new Map();for(const s of SEEDS){const b=bk(s.x,s.z);if(!buckets.has(b))buckets.set(b,[]);buckets.get(b).push(s);}
   // 골프공: 길에서 30m 넘게 떨어진 풀숲. 캠퍼스 구역 안에서만
@@ -80,7 +80,7 @@ function chip(force){const el=$("coChip");if(!el)return;const P=G.P;if(!R.starte
   let best=null,bd=has(120)?300:60;for(const s of nearSeeds(P,bd))if(!got.has(s.id)&&awake(s)){const d=Math.hypot(s.x-P.x,s.z-P.z);if(d<bd){bd=d;best=s;}}
   if(!best){el.hidden=!force&&performance.now()>chipT;if(force)chipT=performance.now()+4000;el.textContent=txt+`, ${EX.ZONES[zi][0]} ${zoneGot(zi)}/${zoneTot[zi]}`;return;}
   el.hidden=false;if(has(120)){// 화면에 보이는 방향 그대로: 빛알과 내 위치를 화면 좌표로 옮겨 비교한다
-    const a=new T.Vector3(best.x,G.hAt(best.x,best.z),best.z).project(G.camera),m=new T.Vector3(P.x,G.hAt(P.x,P.z),P.z).project(G.camera);let d=Math.atan2((a.x-m.x)*G.camera.aspect,a.y-m.y);if(d<0)d+=Math.PI*2;const k=Math.round(d/(Math.PI/4))%8;el.textContent=`✨ ${ARROW[k]} ${Math.round(bd)}m, ${EX.ZONES[zi][0]} ${zoneGot(zi)}/${zoneTot[zi]}`;}
+    const a=new T.Vector3(best.x,best.gy??G.hAt(best.x,best.z),best.z).project(G.camera),m=new T.Vector3(P.x,G.hAt(P.x,P.z),P.z).project(G.camera);let d=Math.atan2((a.x-m.x)*G.camera.aspect,a.y-m.y);if(d<0)d+=Math.PI*2;const k=Math.round(d/(Math.PI/4))%8;el.textContent=`✨ ${ARROW[k]} ${Math.round(bd)}m, ${EX.ZONES[zi][0]} ${zoneGot(zi)}/${zoneTot[zi]}`;}
   else el.textContent=`✨ 근처에 빛알이 있다${bd<20?" (아주 가깝다)":""}, ${EX.ZONES[zi][0]} ${zoneGot(zi)}/${zoneTot[zi]}`;}
 
 /* ───────── 프레임 ───────── */
@@ -91,7 +91,7 @@ function frame(){if(!ready||!R.started)return;const P=G.P;const t=performance.no
   const near=nearSeeds(P,60);const now=new Set();let dirty=false;
   for(const s of near){if(got.has(s.id))continue;const d=Math.hypot(s.x-P.x,s.z-P.z);if(d>38||!awake(s))continue;
     if(d<2.6&&!P.riding){pick(s);dirty=true;hideSeed(s);continue;}
-    now.add(s);const y=G.hAt(s.x,s.z);dummy.position.set(s.x,y+0.85+Math.sin(t*2.4+s.ph)*0.16,s.z);dummy.rotation.set(0,t*1.8+s.ph,0);const pulse=1+Math.sin(t*4+s.ph)*0.12;dummy.scale.set(pulse,pulse*1.25,pulse);dummy.updateMatrix();IM.setMatrixAt(s.i,dummy.matrix);
+    now.add(s);const y=s.gy??G.hAt(s.x,s.z);dummy.position.set(s.x,y+0.85+Math.sin(t*2.4+s.ph)*0.16,s.z);dummy.rotation.set(0,t*1.8+s.ph,0);const pulse=1+Math.sin(t*4+s.ph)*0.12;dummy.scale.set(pulse,pulse*1.25,pulse);dummy.updateMatrix();IM.setMatrixAt(s.i,dummy.matrix);
     dummy.position.set(s.x,y+1.5,s.z);dummy.rotation.set(0,0,0);dummy.scale.set(1,0.85+Math.sin(t*3+s.ph)*0.15,1);dummy.updateMatrix();BM.setMatrixAt(s.i,dummy.matrix);dirty=true;}
   for(const s of shown)if(!now.has(s)){hideSeed(s);dirty=true;}
   shown=now;if(dirty){IM.instanceMatrix.needsUpdate=true;BM.instanceMatrix.needsUpdate=true;}

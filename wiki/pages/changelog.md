@@ -5,6 +5,20 @@
 
 ## 2026-11-30
 
+### 매 프레임 CPU, GPU 연산 최적화, 명소 이름표 지연 생성, 시점 회전 관성 감속
+- **여행 비컨(`tour.js`) 재질 공유, 42개 명소 3D 이름표 지연 생성 및 거리 검사 스로틀링**(`tour.js`):
+  - 명소 42곳의 비컨 고리(`ring`) 재질을 카테고리 색상별(`RING_MATS`)로 공유해 중복 재질 생성을 줄이고, 초기 부팅 때 42개 명소 이름표 2D 캔버스와 WebGL `CanvasTexture`를 한꺼번에 만들던 것을 플레이어가 표시 반경(180m, 다음 코스는 400m) 안에 처음 다가갔을 때만 지연 생성(`ensureBeacLab`)하도록 바꿔 초기 부팅 메모리와 시간을 아꼈습니다.
+  - 매 프레임(60fps) 42개 명소 전체에 대해 다각형 포함 검사(`near`)와 거리 계산을 돌던 스탬프 판정, 먼 비컨 가시성 검사, 길 위 쪽지 30장 거리 검사를 0.12~0.14초 주기로 스로틀링하고 쪽지 지형 높이(`gy`)를 캐시했습니다.
+- **야생 동물(`critters.js`) 원거리 GPU 행렬 버퍼 업로드 및 드로우콜 생략**(`critters.js`):
+  - 까치(`magIM`), 물까치(`blueIM`), 청설모(`sqIM`), 자하연 잉어(`carpIM`, `eyeIM`), 고라니(`gorIM`)가 카메라 반경(`FAR = 170m`, 고라니 `320m`) 밖에 있을 때도 매 프레임 `instanceMatrix.needsUpdate = true`로 GPU 버퍼 업로드와 인스턴스 드로우콜을 발생시키던 것을, 반경 내 개체가 하나도 없으면 `im.visible = false`로 숨기고 버퍼 업로드를 건너뛰게 고쳤습니다.
+- **NPC 아바타(`assets.js`), 길 안내 마커(`quest-nav.js`), 구슬 게이지(`orbs.js`), 수집/탐험(`collect.js`, `explore.js`), 배경 탭 일시정지 최적화**:
+  - `assets.js`에서 저사양/모바일(`GFX.tier === "low"`)일 때 NPC 팔다리 LOD 거리(`140m → 85m`)와 몸통 그림자 거리(`90m → 45m`)를 조이고, 제자리에 멈춰 선 NPC의 관절 회전 계산을 생략합니다.
+  - `quest-nav.js`에서 목표 마커 바닥 고리(`u.ring`)의 정점 33개에 대해 매 프레임 `G.standingHeight(x, z)`를 호출해 지오메트리 버퍼를 다시 올리던 것을 목표 좌표가 바뀔 때 한 번만 계산해 캐시(`u.ringKey`)하도록 최적화했습니다.
+  - `orbs.js`에서 HP, MP, 기력 수치와 잔상 애니메이션이 멈춰 있을 때 매 프레임 2D 캔버스를 다시 그리지 않게 변경 감지(`lastSig`)를 추가하고, 먼 회복 샘 거리 검사도 0.16초 주기로 줄였습니다.
+  - `collect.js` 빛알 250개와 `explore.js` 시간의 조각 지형 높이를 배치 시 캐시(`s.gy`, `u.gy`)해 매 프레임 반복되던 `G.hAt`와 `FR.find` 호출을 없애고, 탭이 백그라운드로 숨겨졌을 때(`document.hidden`) 모든 보조 `requestAnimationFrame` 루프(`critters.js`, `assets.js`, `orbs.js`, `quest-nav.js`, `net.js`, `landmarks.js`, `zone-assets.js`, `zone-match.js`, `sports.js`)가 즉시 쉬도록 정리했습니다.
+- **시점 드래그 회전 관성 감속 및 부수기 모드 광선 검사 최적화**(`index.html`):
+  - 휴대폰과 데스크톱에서 화면을 끌어 시점을 돌린 뒤 손을 떼면 뚝 끊기지 않고 부드럽게 감속(`camVelY`, `camVelP`)하며 멈추는 카메라 회전 관성을 더하고, 부수기 모드 타격 광선 검사(`smashRay`)도 광선 주변 반경 건물만 검사하도록 최적화했습니다.
+
 ### 온라인 함께하기(멀티플레이) 불안정, 세이브 충돌, 재접속 먹통, 확장 직업 20종 서버 동기화 버그 전면 수정
 - **확장 직업 20종(`jobs-ext.js`) 서버 신분, 학번, 학생증, 일정, 아이콘 동기화 수정**(`server/world.js`, `net.js`, `net-who.js`):
   - 서버(`server/world.js` `ROLES`, `SID_HEAD`, `SID_LABEL`)에 `monk`(스님), `pastor`(목사), `rotc`(학군 사관후보생), `butler`(고양이 집사), `librarian`(도서관 사서), `squirrel`(관악산 다람쥐), `creator`(캠퍼스 크리에이터), `clicker`(광클의 달인), `clubpres`(동아리 연합회장), `gardener`(캠퍼스 정원사), `catphoto`(길고양이 사진가), `stargazer`(별 관측 동아리장), `menuchef`(학식 메뉴 개발 셰프), `tourguide`(캠퍼스 투어 가이드), `tutor`(과외 선생), `reporter`(관악당 기자), `cheer`(응원단원), `lostfound`(분실물 센터 지킴이), `busker`(캠퍼스 버스커), `yaksuman`(약수터 할아버지) 20종이 빠져 있어 온라인에서 입학하거나 직업을 바꾸면 서버에서 강제로 `student`(학부생)로 풀리던 문제를 해결했습니다.

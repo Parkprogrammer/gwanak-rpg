@@ -3,6 +3,19 @@
 매시간 도는 예약 작업이 회차마다 몇 줄 덧붙인다. 같은 일을 반복하지 않도록 먼저 읽을 것.
 측정 도구: `tests/bldgshots.js`(swiftshader 1100×700, 기본 `?gfx=low`, 장면별 renderer.info.render.calls, 삼각형, `Q=bld=0`, `HOUR=21`, `VIEWS=gate,lib,...`, `MOBILE=1`).
 
+## 2026-11-30 16:40 KST, 30회차
+- 한 일:
+  - **런타임 프레임 루프(CPU, GPU, 2D 캔버스) 최적화 및 시점 회전 관성 개선**(`tour.js`, `critters.js`, `assets.js`, `orbs.js`, `quest-nav.js`, `collect.js`, `explore.js`, `net.js`, `landmarks.js`, `zone-assets.js`, `zone-match.js`, `sports.js`, `index.html`):
+    1. `tour.js`: 비컨 고리(`ring`) 재질을 카테고리 색상별(`RING_MATS`)로 공유하고, 부팅 시 42개 명소 전체에 대해 즉시 생성하던 3D 이름표(`G.makeLabel`)를 플레이어가 반경(180m, 다음 코스는 400m) 안에 다가갔을 때만 지연 생성(`ensureBeacLab`)하도록 변경해 초기 캔버스/텍스처 42개 할당 제거. 매 프레임 돌던 42개 명소 스탬프 판정과 먼 비컨/쪽지 거리 검사를 120~140ms 주기로 스로틀링하고 쪽지 높이(`gy`) 캐시.
+    2. `critters.js`: 까치(`magIM`), 물까치(`blueIM`), 청설모(`sqIM`), 잉어(`carpIM`, `eyeIM`), 고라니(`gorIM`)가 반경 밖에 있을 때도 매 프레임 `instanceMatrix.needsUpdate = true`로 GPU 버퍼를 업로드하던 것을, 반경 내 개체가 없으면 `im.visible = false`로 숨기고 GPU 버퍼 업로드를 생략하도록 개선.
+    3. `assets.js`: 모바일/저사양(`GFX.tier === "low"`)에서 NPC 팔다리 표시 거리(`140m → 85m`)와 그림자 거리(`90m → 45m`)를 단축하고, 정지 상태(`amp < 0.005`)인 NPC의 관절 회전 계산 생략.
+    4. `quest-nav.js`: 3D 목표 마커 바닥 고리(`u.ring`)의 정점 33개에 대해 매 프레임 `G.standingHeight`를 호출해 정점 버퍼를 재업로드하던 것을 목표 좌표별 캐시(`u.ringKey`)로 바꿔 프레임당 34회 지형 높이 계산 제거.
+    5. `orbs.js`: HP, MP, 기력과 잔상 값이 변하지 않았을 때 2D 캔버스 재드로잉을 건너뛰고(`lastSig`), 먼 회복 샘 거리 검사를 160ms 주기로 스로틀링.
+    6. `collect.js`, `explore.js`: 빛알 250개와 시간의 조각 14개의 지형 높이(`gy`)를 배치 시 캐시해 매 프레임 반복되던 `G.hAt` 및 `FR.find` 호출 제거.
+    7. 탭이 숨겨졌을 때(`document.hidden`)나 오프라인 솔로 유휴 상태(`net.js`)일 때 보조 `requestAnimationFrame` 루프들이 즉시 쉬도록 가드 추가.
+    8. `index.html`: 시점 드래그 회전 뒤 손을 떼면 부드럽게 감속(`camVelY`, `camVelP`)하는 카메라 관성을 추가하고, 부수기 모드 `smashRay`도 광선 주변 건물만 교차 검사하도록 최적화.
+  - 검증: `tests/servertest.mjs` 113/113 통과, `tests/i18ncheck.js` 새 누락 0, `tools/loadsize.js` 예산 통과(한국어 3354K/3385K), `tests/sweep.js --static` 8/8 통과.
+
 ## 2026-11-30 16:00 KST, 29회차
 - 한 일:
   - **휴대폰 환경 쾌적성(프레임 유지, 탭 반응성, 초기 부팅 속도) 및 가로 모드 안정성 전면 강화**(`perf.js`, `index.html`, `render.js`, `gfx-plus.js`, 외 32개 건물/조경 모듈):

@@ -516,7 +516,8 @@ function animate(dt,tn){const sp=G.speed||0,run=Math.min(dt*Math.max(0,sp),0.5);
     if(dy.armA){const k=sp>0?tn:0;dy.arms.forEach((a,i)=>{const th=0.9*Math.sin(k*0.55+a.ph),ph=-0.45+0.5*Math.sin(k*0.8+a.ph*1.3),ps=1.1+0.6*Math.sin(k*1.2+a.ph*0.7);
       mA.makeTranslation(a.x,a.y,a.z);mT.makeRotationY(a.yaw+th);mA.multiply(mT);mT.makeRotationX(ph);mA.multiply(mT);dy.armA.setMatrixAt(i,mA);
       mB.copy(mA);mT.makeTranslation(0,1.1,0);mB.multiply(mT);mT.makeRotationX(ps);mB.multiply(mT);dy.armB.setMatrixAt(i,mB);});dy.armA.instanceMatrix.needsUpdate=true;dy.armB.instanceMatrix.needsUpdate=true;}}}
-function tick(now){const dt=Math.min(0.1,(now-last)/1000);last=now;acc+=dt;accS+=dt;
+function tick(now){if(document.hidden){last=now;requestAnimationFrame(tick);return;}
+  const dt=Math.min(0.1,(now-last)/1000);last=now;acc+=dt;accS+=dt;
   try{if(acc>0.4){acc=0;lod();}if(accS>3){accS=0;const s=seasonNow();if(s!==SEA)rebuild(s);}animate(dt,now/1000);}catch(e){if(!API._err){API._err=String(e);console.warn("[ZONE-ASSETS] tick",e);}}
   requestAnimationFrame(tick);}
 lod();requestAnimationFrame(tick);

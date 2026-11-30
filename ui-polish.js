@@ -55,7 +55,7 @@ const CSS=`
 #pn-mini .mz button{width:30px;height:30px;padding:0;font-size:16px;background:#17222cd9;border-radius:8px}
 #pn-mini .mtag{position:absolute;left:5px;bottom:5px;font-size:10.5px;background:#17222cd9;border-radius:999px;padding:1px 7px;pointer-events:none;color:var(--ink)}
 #pn-mini.pn-min .clk,#pn-mini.pn-min .nt-bell{display:inline-block!important}#pn-mini.pn-min .msp{display:inline-flex!important}#pn-mini .mh{flex-wrap:wrap}
-/* 퀘스트 추적기: 미니맵 아래 */
+/* 퀘스트 추적기: 미니맵 아래 (데스크톱에서는 오른쪽 이동/건의/버스킹 단추 기둥 왼쪽으로 비켜서 겹치지 않게) */
 /* quest-nav.js layout()가 0.18초마다 인라인 top/right/max-height를 넣으므로 !important (Panels로 옮기면 인라인 !important가 이긴다) */
 html body #qn-tracker{top:calc(var(--hud-right-b) + 8px)!important;right:max(74px,calc(env(safe-area-inset-right,0px) + 74px))!important;max-height:calc(100% - var(--hud-right-b) - var(--hud-bar-h) - 30px)!important}
 html body #side{top:calc(10px + env(safe-area-inset-top,0px));right:calc(var(--hud-right-w) + 10px + env(safe-area-inset-right,0px));max-height:calc(100% - var(--hud-bar-h) - 30px);z-index:5}
@@ -482,7 +482,7 @@ function scaleControls(){const d=document.createElement("div");const c=eff();
   d.querySelectorAll("[data-sz]").forEach(b=>b.onclick=()=>{setSize(b.dataset.sz);const n=scaleControls();d.replaceWith(n);});
   d.querySelector('[data-a="def"]').onclick=()=>{SC[dev()]=defScale();saveSC();applyScale();const n=scaleControls();d.replaceWith(n);};return d;}
 const CSS2=`
-html body:not(.hx-noscale) :is(#hud,#pn-mini,#hx-bar,#hx-move,#hx-main,#hx-sug,#joy,#hx-ctx,#hx-immx){zoom:var(--ui-scale,1)}
+html body:not(.hx-noscale) :is(#hud,#pn-mini,#hx-bar,#hx-move,#hx-main,#hx-sug,#bk-btn,#joy,#hx-ctx,#hx-immx){zoom:var(--ui-scale,1)}
 html body:not(.hx-noscale) :is(#qn-tracker,#hx-now,#tut-panel,#nt-stack,#side,#net-box,#card,#tour-stamp,#core-pill){zoom:calc(var(--ui-scale,1) * var(--font-scale,1))}
 html body:not(.hx-noscale) :is(.ui-ov>.ui-sheet,#gm-menu .book,#gm-pause .box,.cl-ov .cl-box){zoom:var(--font-scale,1)}
 #hx-line{display:none}

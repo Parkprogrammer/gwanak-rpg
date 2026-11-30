@@ -90,8 +90,8 @@ const ITEMDEF={bk_guitar:{n:L("중고 통기타","Used acoustic guitar"),d:L("�
  bk_harmonica:{n:L("하모니카","Harmonica"),d:L("버스킹 악기. 주머니에 들어간다","Busking instrument. Fits in a pocket")},
  bk_uke:{n:L("우쿨렐레","Ukulele"),d:L("버스킹 악기. 소리가 밝다","Busking instrument. A bright sound")},
  bk_cajon:{n:L("카혼","Cajon"),d:L("버스킹 악기. 앉아서 두드리는 나무 상자","Busking instrument. A wooden box you sit on and tap")}};
-const ST=K.store("busker",()=>({v:1,inst:"guitar",mine:[],best:{},plays:0,tips:0,fans:0,req:null,hday:-1,listen:true,duck:null,jbest:0,cats:0,profs:0}));
-const S=()=>ST.S;
+const ST=K.store("busker",()=>({v:1,inst:"guitar",mine:[],best:{},plays:0,tips:0,fans:0,req:null,hday:-1,listen:true,duck:null,jbest:0,cats:0,profs:0,spots:{}}));
+const S=()=>{const s=ST.S;if(!s.spots||typeof s.spots!=="object")s.spots={};return s;};
 const G=()=>K.G(),R=()=>K.R();
 const isBusker=()=>T(()=>R().started&&R().role==="busker",false);
 const stage=()=>isBusker()?cl(T(()=>JobsExt.stageOf("busker"),0)|0,0,4):0;
@@ -103,7 +103,7 @@ const tuneName=s=>{const b=BASE.find(x=>x[0]===s);if(b)return b[1];const m=S().m
 function tunes(){const st=stage(),bk=isBusker();const out=BASE.map(([seed,n,need])=>({seed,n,need,lock:bk?st<need:need>0,mine:false}));
   for(const m of S().mine)out.push({seed:m.seed,n:m.name,need:0,lock:!bk,mine:true});return out;}
 
-/* ───────── 장소 ───────── */
+/* ───────── 장소 & 오늘의 황금 버스킹 존 ───────── */
 const cen=p=>p&&p.length?[p.reduce((s,q)=>s+q[0],0)/p.length,p.reduce((s,q)=>s+q[1],0)/p.length]:null;
 const door=b=>{if(!b)return null;const g=G();const n=b.door!=null&&g.NODES[b.door];return n?[n[0],n[1]]:[b.c[0],b.c[1]];};
 const SPOTS=[{id:"fest",n:L("축제 무대","Festival stage"),c:()=>{const s=Festival.site,a=Festival.active();return s&&a?[s.x,s.z]:null;},r:42,mul:2,cb:5},
@@ -113,8 +113,13 @@ const SPOTS=[{id:"fest",n:L("축제 무대","Festival stage"),c:()=>{const s=Fes
  {id:"music",n:L("음대 앞","College of Music front"),c:()=>door(G().NAMED.find(b=>/^음악대학/.test(b.name))),r:28,mul:1.3,cb:2},
  {id:"gate",n:L("정문 광장","Main Gate Plaza"),c:()=>[G().GATE[0],G().GATE[1]],r:38,mul:1.2,cb:3}];
 const ANY={id:"any",n:L("길가","Roadside"),mul:0.8,cb:0};
+const TOUR_IDS=["jaha","su","budle","music","gate"];
+function hotSpotId(){const d=T(()=>K.day(),0)|0,h=Math.floor((T(()=>K.hour(),12)|0)/4);return TOUR_IDS[(d*3+h)%TOUR_IDS.length];}
+function isHotSpot(sp){return !!(sp&&sp.id&&sp.id===hotSpotId());}
+function tourDoneCount(){const sp=S().spots||{};return TOUR_IDS.filter(id=>sp[id]>0).length;}
+function tourMul(){return tourDoneCount()>=TOUR_IDS.length?1.15:1;}
 function spotHere(){const g=G();if(!g||g.P.inside)return null;for(const s of SPOTS){const c=T(s.c,null);if(c&&Math.hypot(g.P.x-c[0],g.P.z-c[1])<s.r)return s;}return ANY;}
-function crowdMax(sp,inst){let m=3+(sp?sp.cb:0)+stage()*2+T(()=>Ensemble.buskBonus(),0)+(inst==="guitar"?1:0);const h=K.hour();
+function crowdMax(sp,inst){let m=3+(sp?sp.cb:0)+stage()*2+T(()=>Ensemble.buskBonus(),0)+(inst==="guitar"?1:0)+(isHotSpot(sp)?3:0);const h=K.hour();
   if(h>=23||h<6)m-=3;else if((h>=11.5&&h<14)||(h>=17&&h<21))m+=2;if(sp&&sp.sunset&&h>=16&&h<20)m+=2;if(K.rain())m-=1;if(!isBusker())m=Math.ceil(m*0.5);return cl(m,2,14);}
 
 /* ───────── 소리 ───────── */
@@ -290,31 +295,36 @@ function start(seed,o){o=o||{};if(!ctxOK())return false;const t=tunes().find(x=>
   const tn=gen(seed),notes=chartOf(tn).map(n=>Object.assign({},n,{hit:-1})),spb=60/tn.bpm,end=(tn.beats+6)*spb,sp=spotHere()||ANY;
   const c=ac();T(()=>c.resume&&c.resume());const now=()=>c?c.currentTime:performance.now()/1000;
   const b=bus(vol()*0.85);duck(true);
-  const enc_=NEXT.encore?1:0,head=NEXT.head?1:0;NEXT={};const req=S().req===seed;
-  P={tn,notes,spb,end,sp,inst,t0:now()+0.8,now:()=>now()-P.t0,st:{p:0,g:0,m:0,combo:0,max:0,score:0},flash:[0,0,0,0],fb:"",fbT:0,bus:b,enc:enc_,head,req,
+  const enc_=NEXT.encore?1:0,head=NEXT.head?1:0,hot=isHotSpot(sp);NEXT={};const req=S().req===seed;
+  P={tn,notes,spb,end,sp,inst,t0:now()+0.8,now:()=>now()-P.t0,st:{p:0,g:0,m:0,combo:0,max:0,score:0},flash:[0,0,0,0],fb:"",fbT:0,bus:b,enc:enc_,head,req,hot,fever:0,vip:0,
     broken:-1,shield:0,singUntil:0,ev:[],max:crowdMax(sp,inst),talkT:4+Math.random()*3,brkAt:inst==="cajon"?-1:(Math.random()<0.14?(0.3+Math.random()*0.35)*end:-1)};
   P.b=backing({bpm:tn.bpm,root:tn.root,mode:tn.mode,prog:tn.prog,t0:P.t0,beats:tn.beats+4,count:4,dest:b,chords:inst!=="keys",shaker:inst!=="cajon"});
-  playCls(true);crowdStart(g.P.x,g.P.z,T(()=>g.P.yaw,0));const pre=Math.min(MAXV,Math.round(P.max*0.3)+(head?6:0));for(let i=0;i<pre;i++)addSpec();
+  playCls(true);crowdStart(g.P.x,g.P.z,T(()=>g.P.yaw,0));const pre=Math.min(MAXV,Math.round(P.max*0.3)+(head?6:0)+(hot?2:0));for(let i=0;i<pre;i++)addSpec();
+  if(hot)P.ev.push(L("🔥 오늘의 황금 버스킹 존! 유동 인구가 몰려 팁과 관객이 1.5배","🔥 Golden Busking Zone! Foot traffic surges for 1.5x tips and extra crowd"));
   if(CR.umb)P.ev.push(L("☔ 비가 오는데도 우산 쓴 관객들이 자리를 지켰다","☔ Despite the rain, the audience stayed under umbrellas"));
   if(Math.random()<(sp.id==="jaha"||sp.id==="budle"?0.16:0.09)){setTimeout(()=>{if(P&&!P.done){catIn();S().cats++;P.ev.push(L("🐈 고양이가 앞에 앉아 끝까지 들었다. 꼬리가 박자를 탔다","🐈 A cat sat in front and listened to the end. Its tail kept time"));}},4000+Math.random()*6000);}
-  if(Math.random()<0.07){setTimeout(()=>{if(!P||P.done)return;const s=addSpec("prof");if(s){P.prof=1;S().profs++;setTimeout(()=>{if(s.st==="watch"){s.clap=0.6;say(s,"👏");setTimeout(()=>leave(s),3500);}},4500);
+  if(Math.random()<0.09){setTimeout(()=>{if(!P||P.done)return;const s=addSpec("prof");if(s){P.prof=1;S().profs++;setTimeout(()=>{if(s.st==="watch"){s.clap=0.6;say(s,"👏");setTimeout(()=>leave(s),3500);}},4500);
     P.ev.push(L("👏 지나가던 교수님이 걸음을 멈추고 박수를 쳤다. 출석은 안 불렀다","👏 A passing professor stopped and clapped. No attendance was taken"));}},6000+Math.random()*8000);}
-  if(sp.id==="jaha"&&Math.random()<0.12)P.ev.push(L("🦆 자하연 오리가 꽥 하고 화음을 넣었다","🦆 A Jahayeon duck quacked in harmony"));
+  if(Math.random()<0.22){setTimeout(()=>{if(!P||P.done)return;const s=addSpec("vip");if(s){P.vip=1;coin(s);coin(s);say(s,tr(L("💳 후배님 노래 좋다! 만 원짜리 넣고 갑니다!","💳 Great song, junior! Dropping a 10,000-won bill in the hat!")));
+    P.ev.push(L("💳 지나가던 동문 선배가 감동해 모자에 만 원짜리 지폐를 쾌척했다!","💳 A passing alumnus was moved and dropped a 10,000-won bill into your hat!"));}},5000+Math.random()*7000);}
+  if(sp.id==="jaha"&&Math.random()<0.15)P.ev.push(L("🦆 자하연 오리가 꽥 하고 화음을 넣었다","🦆 A Jahayeon duck quacked in harmony"));
   if(T(()=>{const d=door(g.LIB);return Math.hypot(d[0]-g.P.x,d[1]-g.P.z)<70;},false)&&Math.random()<0.3)P.ev.push(L("🤫 중앙도서관 쪽에서 조용히 해 달라는 눈빛. 볼륨을 살짝 줄였다","🤫 A please-keep-it-down look from the Central Library. You turned it down a little"));
   if(head)P.ev.push(L("🎤 헤드라이너 무대! 관객이 몰려왔다","🎤 Headline set! The crowd poured in"));
   if(req)P.ev.push(L("📝 신청곡 성공! 신청한 관객이 환호했다","📝 Request played! The requester cheered"));
   netPush({k:"tune",seed},true);
-  const sub=L("{s}, {s}, {#} BPM","{s}, {s}, {#} BPM",INST[inst].ic+" "+INST[inst].n,sp.n,tn.bpm)+(enc_?", "+L("앙코르","Encore"):"");
+  const sub=L("{s}, {s}, {#} BPM","{s}, {s}, {#} BPM",INST[inst].ic+" "+INST[inst].n,sp.n,tn.bpm)+(enc_?", "+L("앙코르","Encore"):"")+(hot?" 🔥":"");
   K.card("🎸 "+tuneName(seed),sub,`<canvas id="bkC" width="320" height="360" style="width:100%;max-width:420px;display:block;margin:0 auto;background:#15131a;border-radius:10px;touch-action:none"></canvas>
     <p class="note" style="text-align:center;margin:4px 0" id="bkLine"></p><div id="bkSk" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center"></div>
-    <p class="note" style="text-align:center">${E(L("D F J K 또는 화살표, 휴대폰은 줄을 톡. 맞춘 음이 선율이 된다","D F J K or arrows, tap lanes on phone. The notes you hit become the melody"))}</p>`);
+    <p class="note" style="text-align:center">${E(L("D F J K 또는 화살표, 휴대폰은 줄을 톡. 15콤보부터 🔥피버 보너스!","D F J K or arrows, tap lanes on phone. 15+ combo triggers 🔥Fever bonus!"))}</p>`);
   K.act(L("그만두기","Stop"),()=>{stopAll();open();});
   skBar(["string","sing","ballad"]);
   const cv=$("cbody").querySelector("#bkC"),x=cv&&cv.getContext&&cv.getContext("2d");
   const hitLane=lane=>{if(!P||P.dead||P.done)return;const t=P.now();P.flash[lane]=6;let best=null,bd=9;
     for(const n of P.notes){if(n.hit>=0||n.lane!==lane)continue;const d=t-n.t;if(Math.abs(d)<bd){bd=Math.abs(d);best=n;}if(n.t-t>0.3)break;}
     if(!best||bd>0.18)return;if(lane===P.broken){best.hit=0;miss();return;}const j=judge(t-best.t,inst),st=P.st;best.hit=j;
-    if(j){st[j===2?"p":"g"]++;st.combo++;st.max=Math.max(st.max,st.combo);const cb=1+Math.min(st.combo,50)/50*(inst==="keys"?0.6:0.5),sing=P.singUntil>t?1.3:1;
+    if(j){st[j===2?"p":"g"]++;st.combo++;st.max=Math.max(st.max,st.combo);
+      if(st.combo===15&&!P.fever){P.fever=1;clap(0.8);coin();P.ev.push(L("🔥 15콤보 피버 점화! 관객석에서 휴대폰 플래시 파도가 켜졌다","🔥 15-Combo Fever ignited! A wave of phone flashlights lit up the crowd"));}
+      const cb=1+Math.min(st.combo,50)/50*(inst==="keys"?0.6:0.5),sing=(P.singUntil>t?1.3:1)*(st.combo>=15?1.2:1);
       st.score+=Math.round((j===2?300*(inst==="haegeum"?1.15:1):120)*cb*sing);if(c)voice(inst,pitch(tn,best.deg),c.currentTime,best.len,0.2,b);P.fb=j===2?L("완벽","Perfect"):L("좋음","Good");
       if(j===2)clap(0.15);if(st.combo%8===0)coin();}else miss();P.fbT=22;};
   const miss=()=>{const st=P.st;st.m++;if(P.shield>0){P.shield--;}else st.combo=0;P.fb=L("빗나감","Miss");P.fbT=20;};
@@ -330,23 +340,27 @@ function start(seed,o){o=o||{};if(!ctxOK())return false;const t=tunes().find(x=>
     P.talkT-=dt;if(P.talkT<=0&&watchers()>=2){P.talkT=6+Math.random()*5;const s=CR.list.filter(q=>q.st==="watch")[Math.floor(Math.random()*watchers())];
       if(!P.reqd&&Math.random()<0.18){P.reqd=1;const pool=tunes().filter(q=>!q.lock&&q.seed!==tn.seed);if(pool.length){const q=pool[Math.floor(Math.random()*pool.length)];S().req=q.seed;ST.save();say(s,tr(L("신청곡! '{s}' 다음에 해 주세요","Request! '{s}' next, please",q.n)));}}
       else say(s,tr(st.combo===0&&st.m>3?MISSL[Math.floor(Math.random()*MISSL.length)]:Math.random()<0.38?HECK[Math.floor(Math.random()*HECK.length)]:CHEER[Math.floor(Math.random()*CHEER.length)]));}
-    if((lineT-=dt)<=0){lineT=0.5;const el=$("bkLine");if(el)el.textContent=tr(L("관객 {#}명","Audience {#}",crowdCount()))+(P.shield?" 🪢"+P.shield:"")+(P.singUntil>t?" 🙌":"");skRefresh();}
-    if(x){x.clearRect(0,0,W,H);for(let i=0;i<4;i++){x.fillStyle=i===P.broken?"#2a1414":P.flash[i]>0?"#2c2838":"#1d1a24";x.fillRect(i*LW+1,0,LW-2,H);if(P.flash[i]>0)P.flash[i]--;}
-      x.fillStyle="#ffffff55";x.fillRect(0,HY,W,3);x.font="bold 14px sans-serif";x.textAlign="center";
+    if((lineT-=dt)<=0){lineT=0.5;const el=$("bkLine");if(el)el.textContent=tr(L("관객 {#}명","Audience {#}",crowdCount()))+(st.combo>=15?" 🔥FEVER":"")+(P.shield?" 🪢"+P.shield:"")+(P.singUntil>t?" 🙌":"");skRefresh();}
+    if(x){x.clearRect(0,0,W,H);for(let i=0;i<4;i++){x.fillStyle=i===P.broken?"#2a1414":P.flash[i]>0?"#2c2838":st.combo>=15?"#241d2e":"#1d1a24";x.fillRect(i*LW+1,0,LW-2,H);if(P.flash[i]>0)P.flash[i]--;}
+      x.fillStyle=st.combo>=15?"#ffd16688":"#ffffff55";x.fillRect(0,HY,W,3);x.font="bold 14px sans-serif";x.textAlign="center";
       for(let i=0;i<4;i++){x.fillStyle="#ffffff66";x.fillText(i===P.broken?"💥":"DFJK"[i],i*LW+LW/2,H-22);}
       for(const n of P.notes){if(n.hit>0)continue;if(n.hit===0&&t-n.t>0.25)continue;const y=HY-(n.t-t)*SPD;if(y<-20)break;if(y>H)continue;
         x.fillStyle=n.hit===0||n.lane===P.broken?"#555":CO[n.lane];x.beginPath();x.arc(n.lane*LW+LW/2,y,13,0,Math.PI*2);x.fill();}
-      x.fillStyle="#fff";x.textAlign="left";x.fillText(String(st.score),8,20);x.textAlign="right";x.fillText(st.combo>1?st.combo+" "+tr(L("콤보","combo")):"",W-8,20);
+      x.fillStyle="#fff";x.textAlign="left";x.fillText(String(st.score),8,20);x.textAlign="right";x.fillText(st.combo>1?(st.combo>=15?"🔥 ":"")+st.combo+" "+tr(L("콤보","combo")):"",W-8,20);
       if(P.fbT>0){x.textAlign="center";x.font="bold 22px sans-serif";x.fillStyle=P.fb===L("완벽","Perfect")?"#ffe27a":P.fb===L("좋음","Good")?"#9fe0a0":"#e08080";x.fillText(tr(P.fb),W/2,HY-40);P.fbT--;}
       x.fillStyle="#ffffff22";x.fillRect(0,H-6,W*cl(t/P.end,0,1),6);}
     if(t>=P.end){finish();return;}P.raf=requestAnimationFrame(draw);};
   P.raf=requestAnimationFrame(draw);return true;}
 const crowdCount=()=>{if(!P&&!JAM)return 0;const o=P||JAM;return watchers()*(o.enc?2:1)+(o.head?10:0)+(CR.cat.visible?0:0);};
-function settle(o){/* o:{acc,score,seed,jam} → 보상, 기록 */const s=S(),sp=(P||JAM).sp,st=stage(),bk=isBusker(),inst=(P||JAM).inst,crowd=crowdCount();
-  const tips=tipsFor({crowd,acc:o.acc,busker:bk,stage:st,mul:sp.mul*((P||JAM).req?1:1),head:(P||JAM).head,rain:CR.umb,req:(P||JAM).req,inst,bon:T(()=>Skills.bon("i_busk"),0)});
-  const gr=grade(o.acc),xp=Math.round(8+o.acc*12+st*2),rep=(gr==="S"||gr==="A")&&crowd>=6?1:0;
-  const r=K.grant("busk","busk:"+sp.id,{money:tips,xp,rep:rep+((P||JAM).prof?1:0),why:L("버스킹","Busking")});
-  s.plays++;s.tips+=r.money||0;const fans=Math.floor(crowd*o.acc/4);s.fans+=fans;if((P||JAM).req)s.req=null;
+function settle(o){/* o:{acc,score,seed,jam} → 보상, 기록 */const s=S(),sp=(P||JAM).sp,st=stage(),bk=isBusker(),inst=(P||JAM).inst,crowd=crowdCount(),hot=isHotSpot(sp);
+  const b4Tour=tourDoneCount();if(sp&&sp.id&&sp.id!=="any")s.spots[sp.id]=(s.spots[sp.id]||0)+1;
+  const newTour=b4Tour<TOUR_IDS.length&&tourDoneCount()>=TOUR_IDS.length;
+  let tips=tipsFor({crowd,acc:o.acc,busker:bk,stage:st,mul:sp.mul*(hot?1.5:1)*tourMul(),head:(P||JAM).head,rain:CR.umb,req:(P||JAM).req,inst,bon:T(()=>Skills.bon("i_busk"),0)});
+  if((P||JAM).vip)tips+=3000;
+  const gr=grade(o.acc),xp=Math.round((8+o.acc*12+st*2)*(hot?1.3:1)),rep=(gr==="S"||gr==="A")&&crowd>=6?1:0;
+  const r=K.grant("busk","busk:"+sp.id,{money:tips,xp,rep:rep+((P||JAM).prof?1:0)+(newTour?2:0),why:L("버스킹","Busking")});
+  s.plays++;s.tips+=r.money||0;const fans=Math.floor(crowd*o.acc/4)+(hot?1:0);s.fans+=fans;if((P||JAM).req)s.req=null;
+  if(newTour)K.toast(L("🏆 관악 5대 명당 버스킹 투어 완주! 이제부터 모든 버스킹 팁 +15%","🏆 Completed the 5-Spot Gwanak Busking Tour! +15% tips on all future shows"));
   if(!o.jam){if(!s.best[o.seed]||o.score>s.best[o.seed])s.best[o.seed]=o.score;K.score("busk_best",o.score,{better:"high",unit:L("점"," pts")});}else s.jbest=Math.max(s.jbest,o.score);
   if(bk)T(()=>{const z=JobsExt.Z.r,m=z.busker||(z.busker={}),h=K.hour();if(sp.id==="jaha")m.busk=(m.busk||0)+1;else if(sp.id==="budle"&&h>=16&&h<20)m.sunset=(m.sunset||0)+1;});
   ST.save();for(const f of ENDS)T(()=>f({tips:r.money||0,crowd,grade:gr,acc:o.acc,spot:sp.id,jam:!!o.jam,seed:o.seed}));
@@ -422,30 +436,46 @@ function skBar(ids){const el=$("bkSk");if(!el||!isBusker())return;el.innerHTML=i
 function skRefresh(){const el=$("bkSk");if(!el)return;el.querySelectorAll("[data-sk]").forEach(b=>{const l=skLeft(b.dataset.sk);b.style.opacity=l>0?0.5:1;const sm=b.querySelector("small");if(sm)sm.textContent=l>0?l+"s":"MP "+SK[b.dataset.sk].mp;});}
 function buy(k){const it=INST[k],g=G();if(!it||!it.price)return;const need=T(()=>Cheat.need(it.price),it.price);if(g.P.pay<need){K.toast(L("💸 {s}이(가) 필요해요","💸 You need {s}",K.won(it.price)));return;}
   g.P.pay-=T(()=>Cheat.cost(it.price),it.price);K.item(it.item,ITEMDEF[it.item],1);S().inst=k;ST.save();K.toast(L("🎵 {s}을(를) 샀어요","🎵 Bought: {s}",it.n));K.snd("good");open();}
-function open(pickOnly){const g=G();if(!g)return;const s=S(),bk=isBusker(),st=stage(),sp=spotHere(),insts=instList();if(!instOK(s.inst)&&insts.length){s.inst=insts[0];ST.save();}
+function guideToSpot(id){const sp=SPOTS.find(x=>x.id===id),c=sp&&T(sp.c,null);if(!c)return;
+  G().closeCard();
+  if(window.QuestNav&&QuestNav.trackPoint){T(()=>QuestNav.trackPoint(c[0],c[1],"🎸 "+tr(sp.n)));setTimeout(()=>T(()=>QuestNav.autoTo&&QuestNav.autoTo()),80);}
+  else K.toast(L("📍 {s} 쪽으로 이동해 보세요!","📍 Head over toward {s}!",sp.n));}
+function open(pickOnly){const g=G();if(!g)return;const s=S(),bk=isBusker(),st=stage(),sp=spotHere(),insts=instList(),hid=hotSpotId(),hsp=SPOTS.find(x=>x.id===hid);if(!instOK(s.inst)&&insts.length){s.inst=insts[0];ST.save();}
   const ib=Object.entries(INST).map(([k,v])=>{const ok=instOK(k);return `<button type="button" data-i="${k}" style="min-height:48px;border-radius:12px" ${s.inst===k?'class="pri"':""} ${ok?"":"disabled"} title="${E(v.perk)}">${v.ic} ${E(v.n)}${!ok&&bk&&stage()<v.st?" 🔒"+v.st:""}</button>`;}).join(" ");
+  const tourBadges=TOUR_IDS.map(id=>{const o=SPOTS.find(x=>x.id===id),done=(s.spots&&s.spots[id]>0),hot=id===hid;
+    return `<button type="button" data-go="${id}" style="min-height:32px;padding:3px 8px;border-radius:999px;font-size:12px;border:1px solid ${hot?"#f0b33a":done?"#6fd69a66":"#ffffff22"};background:${hot?"#3a2a12":"#17222c"}">${done?"✅":"📍"} ${E(o.n)}${hot?" 🔥":""}</button>`;}).join(" ");
+  const tourBox=`<div style="border:1px solid #f0b33a55;background:#1b243099;border-radius:10px;padding:7px 9px;margin:6px 0">
+    <div style="font-size:12.5px"><b>🔥 ${E(L("지금 황금 버스킹 존","Current Golden Busking Zone"))}: ${E(hsp?hsp.n:"")}</b> <small class="note">(${E(L("팁 1.5배, 관객 +3, 누르면 길 안내","1.5x tips, +3 crowd, tap for route"))})</small></div>
+    <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px">${tourBadges}</div>
+    <small class="note">🗺️ ${E(L("관악 5대 명당 투어 스탬프 {#}/5","5-Spot Gwanak Busking Tour {#}/5",tourDoneCount()))}${tourDoneCount()>=5?" ✨ "+E(L("완주 보너스: 모든 공연 팁 +15%!","Tour complete: +15% tips on all shows!")):" — "+E(L("5곳 모두 공연하면 영구 팁 +15%","Play all 5 prime spots for permanent +15% tips"))}</small></div>`;
   const rows=tunes().map(t=>`<div style="border:1px solid #ffffff22;border-radius:9px;padding:6px 8px;margin:4px 0;display:flex;gap:6px;align-items:center;${t.lock?"opacity:.55":""}">
     <div style="flex:1"><b>${E(t.n)}</b>${t.mine?" ✍️":""}${s.req===t.seed?" 📝":""}<br><small class="note">${(()=>{const tn=gen(t.seed);return E(L("{#} BPM, {s}","{#} BPM, {s}",tn.bpm,tn.mode==="maj"?L("장조","Major"):L("단조","Minor")));})()}${s.best[t.seed]?", "+E(L("최고 {#}","best {#}",s.best[t.seed])):""}</small></div>
     ${t.lock?`<small>🔒 ${E(bk?L("단계 {#}","Stage {#}",t.need):L("버스커 전용","Busker only"))}</small>`:`<button type="button" data-p="${t.seed}" style="min-height:44px;min-width:64px;border-radius:10px" ${sp?"":"disabled"}>${E(L("연주","Play"))}</button>`}</div>`).join("");
   const shop=bk?"":`<p class="note">${E(L("버스커 신분이 아니어도 악기가 있으면 연주할 수 있어요(관객과 팁 절반, 기술 없음).","Even without the Busker identity you can play with an instrument (half audience and tips, no skills)."))}</p><p>${Object.entries(INST).filter(([,v])=>v.price).map(([k,v])=>`<button type="button" data-b="${k}" ${hasInst(k)?"disabled":""}>${v.ic} ${E(v.n)} ${E(K.won(v.price))}${hasInst(k)?" ✓":""}</button>`).join(" ")}</p>`;
   const sks=bk?`<h4 style="margin:8px 0 2px">${E(L("버스커 기술","Busker skills"))}</h4>${skills().map(k=>`<div style="margin:3px 0;${k.open?"":"opacity:.55"}"><button type="button" data-u="${k.id}" ${k.open?"":"disabled"} style="min-height:40px;border-radius:10px">${k.ic} ${E(k.n)} <small>MP ${k.mp}</small></button> <small class="note">${E(k.d)}${k.open?"":" 🔒"+E(L("단계 {#}","Stage {#}",k.stage))}${k.left?" ⏳"+k.left+"s":""}</small></div>`).join("")}`:"";
-  const where=sp?(sp===ANY?L("여기는 그냥 길가예요. 명당(자하연, 학생회관 앞, 버들골, 음대 앞, 정문 광장, 축제 무대)이면 관객이 더 모여요.","This is just a roadside. Prime spots (Jahayeon, Student Center front, Beodeulgol, Music College front, Main Gate Plaza, festival stage) draw bigger crowds."):L("📍 명당: {s} (팁 ×{s}, 관객 최대 {#}명)","📍 Prime spot: {s} (tips x{s}, up to {#} audience)",sp.n,sp.mul,crowdMax(sp,s.inst))):L("🏠 건물 안에서는 연주할 수 없어요. 밖으로 나가요.","🏠 You can't play indoors. Head outside.");
+  const where=sp?(sp===ANY?L("여기는 그냥 길가예요. 명당(자하연, 학생회관 앞, 버들골, 음대 앞, 정문 광장, 축제 무대)이면 관객이 더 모여요.","This is just a roadside. Prime spots (Jahayeon, Student Center front, Beodeulgol, Music College front, Main Gate Plaza, festival stage) draw bigger crowds."):L("📍 명당: {s} (팁 ×{s}, 관객 최대 {#}명)","📍 Prime spot: {s} (tips x{s}, up to {#} audience)",sp.n,+(sp.mul*(isHotSpot(sp)?1.5:1)).toFixed(2),crowdMax(sp,s.inst))):L("🏠 건물 안에서는 연주할 수 없어요. 밖으로 나가요.","🏠 You can't play indoors. Head outside.");
   K.card("🎸 "+L("버스킹","Busking"),bk?L("{s}, 단계 {#}","{s}, stage {#}",T(()=>JobsExt.name("busker",st),L("캠퍼스 버스커","Campus Busker")),st):L("악기 연주","Playing an instrument"),
-    `<p class="note">${E(where)}</p><p>${ib}</p><p class="note">${E((INST[s.inst]||INST.guitar).perk)}</p>${shop}
+    `<p class="note">${E(where)}</p>${tourBox}<p>${ib}</p><p class="note">${E((INST[s.inst]||INST.guitar).perk)}</p>${shop}
     ${sp&&canPlay()?`<p><button type="button" data-j="chill">🎵 ${E(L("자유 연주","Free jam"))}: ${E(GROOVE.chill.n)}</button> <button type="button" data-j="fresh">${E(GROOVE.fresh.n)}</button> <button type="button" data-j="hype">${E(GROOVE.hype.n)}</button></p>`:""}
     ${rows}${pickOnly?"":sks}
     <p class="note">${E(L("지금까지 {#}번 공연, 팁 {s}, 팬 {#}명, 고양이 관객 {#}번","{#} shows so far, tips {s}, {#} fans, cat audience {#} times",s.plays,K.won(s.tips),s.fans,s.cats))}</p>
     <p><label><input type="checkbox" id="bkListen" ${s.listen?"checked":""}> ${E(L("함께하기: 근처 다른 사람의 연주 듣기","Multiplayer: hear other players' performances nearby"))}</label></p>`);
   const cb=$("cbody");cb.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>start(+b.dataset.p));cb.querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>jam(b.dataset.j));
+  cb.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>guideToSpot(b.dataset.go));
   cb.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{s.inst=b.dataset.i;ST.save();open(pickOnly);});cb.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>buy(b.dataset.b));
   cb.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>{use(b.dataset.u);if(b.dataset.u!=="compose"&&b.dataset.u!=="encore")open(pickOnly);});
   const li=$("bkListen");if(li)li.onchange=()=>{s.listen=li.checked;ST.save();};
   K.act(L("닫기","Close"),()=>g.closeCard());}
 
-/* ───────── 🎸 버튼 (버스커는 바깥이면 늘, 악기만 있으면 명당에서) ───────── */
+/* ───────── 🎸 버튼 (오른쪽 줄 정렬: 💡 건의함 바로 위, 휴대폰 가로/시트 대응) ───────── */
 let btn=null;
-function mkBtn(){if(btn)return btn;const st=document.createElement("style");st.textContent=`#bk-btn{position:fixed;z-index:7;right:calc(var(--hud-wild-right,70px) + 58px);bottom:var(--hud-suggest-bottom,150px);width:52px;height:52px;border-radius:50%;font-size:24px;display:grid;place-items:center;background:#3a1d22e8;border:1px solid #bc4749;color:#fff;box-shadow:0 4px 14px #0006;padding:0}
-#bk-btn[hidden]{display:none}body.ui-clean #bk-btn,body.smash #bk-btn{display:none!important}#bk-btn.on{background:#bc4749}`;document.head.appendChild(st);
+function mkBtn(){if(btn)return btn;const st=document.createElement("style");st.textContent=`
+#bk-btn{position:fixed;z-index:7;right:var(--hud-suggest-right,max(14px,env(safe-area-inset-right,0px)));bottom:calc(var(--hud-suggest-bottom,310px) + 60px);width:50px;height:50px;border-radius:50%;font-size:23px;display:grid;place-items:center;background:#3a1d22e8;border:1.5px solid #e06c75;color:#fff;box-shadow:0 4px 14px #0006;padding:0;cursor:pointer;touch-action:manipulation}
+#bk-btn:hover,#bk-btn:focus-visible{border-color:#ffd166;transform:scale(1.04)}
+#bk-btn[hidden]{display:none!important}
+body.ui-clean #bk-btn,body.smash #bk-btn,body.ph-sheet #bk-btn,body.hx-imm #bk-btn,body.ui-typing #bk-btn{display:none!important}
+body.phone.ph-land #bk-btn{top:calc(var(--ph-st,0px) + 8px);bottom:auto;right:calc(var(--hud-right-w,108px) + 116px + env(safe-area-inset-right,0px));width:46px;height:46px;font-size:21px}
+#bk-btn.on{background:#bc4749;border-color:#ffd166;box-shadow:0 0 0 3px #ffd16644,0 4px 14px #0008}`;document.head.appendChild(st);
   btn=document.createElement("button");btn.type="button";btn.id="bk-btn";btn.hidden=true;btn.textContent="🎸";btn.title=L("연주 (버스킹)","Play (busking)");btn.setAttribute("aria-label",btn.title);
   btn.onclick=()=>{if(P||JAM){const c=$("card");if(c&&c.hidden){stopAll();K.toast(L("🎸 공연을 마쳤어요","🎸 Show over"));}return;}open();};document.body.appendChild(btn);return btn;}
 function btnTick(){const g=G();if(!g||!T(()=>R().started,false))return;const b=mkBtn(),sp=spotHere();const show=!!sp&&(isBusker()||(canPlay()&&sp!==ANY));b.hidden=!show&&!(P||JAM);b.classList.toggle("on",!!(P||JAM));
@@ -456,5 +486,5 @@ K.ready(g=>{wrapLabel(g);duck(false);for(const k in ITEMDEF)T(()=>{const I=RPGX.
   setInterval(btnTick,700);if(!regSkills()){let n=0;const w=setInterval(()=>{if(regSkills()||n++>40)clearInterval(w);},1000);}
   K.entry("busker",{icon:"🎸",label:L("버스킹","Busking"),sub:L("바깥 어디서나 라이브 연주, 자유 연주, 관객과 팁","Live music anywhere outdoors, free jam, crowd and tips"),fn:()=>open()});});
 window.Busker={open,start,jam,stop:()=>stopAll(),use,fx,skills,tunes,tune:gen,INST,SPOTS,SK,get S(){return S();},isBusker,canPlay,stage,playing:()=>!!(P||JAM),crowd:()=>crowdCount(),
-  onEnd:f=>{if(typeof f==="function")ENDS.push(f);},_:Object.assign({},PURE,{note,jamEnd,finish,_P:()=>P,_J:()=>JAM,CR})};
+  hotSpotId,tourDoneCount,guideToSpot,onEnd:f=>{if(typeof f==="function")ENDS.push(f);},_:Object.assign({},PURE,{note,jamEnd,finish,_P:()=>P,_J:()=>JAM,CR})};
 })();

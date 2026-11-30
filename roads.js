@@ -59,6 +59,13 @@ const libraryParking={t:"parking",p:[[101.1,382.8],[163.8,323.9],[174.8,335.5],[
 // Naver 220/current-naver-second.jpg: a short row of bays across the music-school
 // approach. Its curb direction and extent are estimates from the two street views.
 const lectureParking={t:"parking",p:[[230.3,-177.3],[253.1,-164.85],[247.6,-154.85],[224.8,-167.3]]};
+// 138 north court: the paved camera station and the bays against the planted
+// verge sit on opposite sides of the mapped service lane. Leave its surface,
+// the sports ground to the west, and the terrain under both aprons intact.
+const computerApron={t:"parking",rowEdge:-1,p:[[316.2,629.9],[337.4,626.8],[337.2,636.9],
+  [338.8,642.9],[318.7,645.6],[318.4,640.6],[315.7,638.5]]};
+const computerBays={t:"parking",rowEdge:0,p:[[321,658.3],[341.3,660.3],[342,648.3],
+  [317.7,651.6],[312.5,673.2],[317.9,674.3]]};
 /* ── 땅 메시 높이(삼각형 보간이 실제 그려진 땅과 같다) ── */
 let gm=null;G.scene.traverse(o=>{if(gm||!o.isMesh||!o.geometry||o.geometry.type!=="PlaneGeometry")return;const p=o.geometry.parameters;if(p.width>800&&p.height>800)gm=o;});
 const GP=gm?gm.geometry.parameters:null,GPOS=gm?gm.geometry.attributes.position:null,GA=GPOS?GPOS.array:null;
@@ -637,23 +644,27 @@ for(const p of D.poi){if(p.t!=="bus_stop")continue;const n=nearestSample(p.c[0],
 // The two facing rows uphill of Gwanjeong Hall are visible from both ends of
 // the July 2026 road view (62-1/current-kakao*.jpg). The map omits this lot.
 const libraryStalls=[],lectureStalls=[];
-for(const ar of [...D.a,libraryParking,lectureParking]){if(ar.t!=="parking"||ar.p.length<3)continue;let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const q of ar.p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);}
-  if(x1<X0||x0>X1||z1<Z0||z0>Z1||(x1-x0)*(z1-z0)>40000)continue;
-  let pts=ar.p.map(q=>new T.Vector2(q[0],q[1]));if(pts.length>3&&pts[0].distanceTo(pts[pts.length-1])<0.1)pts.pop();let tris;try{tris=T.ShapeUtils.triangulateShape(pts,[]);}catch(e){continue;}
+function drawParking(ar,visualOnly=false){
+  if(ar.t!=="parking"||ar.p.length<3)return;let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const q of ar.p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);}
+  if(x1<X0||x0>X1||z1<Z0||z0>Z1||(x1-x0)*(z1-z0)>40000)return;
+  let pts=ar.p.map(q=>new T.Vector2(q[0],q[1]));if(pts.length>3&&pts[0].distanceTo(pts[pts.length-1])<0.1)pts.pop();let tris;try{tris=T.ShapeUtils.triangulateShape(pts,[]);}catch(e){return;}
+  const pavement=ar===computerApron?1.48:1.04;
+  const height=visualOnly?gV:gH,clearance=visualOnly?.030:LIFT,span=visualOnly?1.6:6;
   // 안쪽을 잘게 나눠 땅 높이를 따르게: 삼각형을 4m 이하로 쪼갠다
-  const sub=(A,Bv,C,lv)=>{const l=Math.max(A.distanceTo(Bv),Bv.distanceTo(C),C.distanceTo(A));if(l>6&&lv<5){const ab=A.clone().add(Bv).multiplyScalar(0.5),bc=Bv.clone().add(C).multiplyScalar(0.5),ca=C.clone().add(A).multiplyScalar(0.5);sub(A,ab,ca,lv+1);sub(ab,Bv,bc,lv+1);sub(ca,bc,C,lv+1);sub(ab,bc,ca,lv+1);return;}
-    const v=[A,Bv,C].map(q=>ASP.v(q.x,gH(q.x,q.y)+LIFT,q.y,0,1,0,q.x*AU,q.y*AU,1.04,1.04,1.04));ASP.tri(v[0],v[1],v[2],UP);};
+  const sub=(A,Bv,C,lv)=>{const l=Math.max(A.distanceTo(Bv),Bv.distanceTo(C),C.distanceTo(A));if(l>span&&lv<(visualOnly?6:5)){const ab=A.clone().add(Bv).multiplyScalar(0.5),bc=Bv.clone().add(C).multiplyScalar(0.5),ca=C.clone().add(A).multiplyScalar(0.5);sub(A,ab,ca,lv+1);sub(ab,Bv,bc,lv+1);sub(ca,bc,C,lv+1);sub(ab,bc,ca,lv+1);return;}
+    const v=[A,Bv,C].map(q=>ASP.v(q.x,height(q.x,q.y)+clearance,q.y,0,1,0,q.x*AU,q.y*AU,pavement,pavement,pavement));ASP.tri(v[0],v[1],v[2],UP);};
   for(const t of tris)sub(pts[t[0]],pts[t[1]],pts[t[2]],0);
   const pip=(x,z)=>{let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i].x,zi=pts[i].y,xj=pts[j].x,zj=pts[j].y;if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))ins=!ins;}return ins;};
-  for(let j=Math.floor(z0);j<=z1;j++)for(let i=Math.floor(x0);i<=x1;i++)if(pip(i+0.5,j+0.5)){const ii=Math.floor(i-X0),jj=Math.floor(j-Z0);if(ii>=0&&jj>=0&&ii<RW_&&jj<RH_)RAS[jj*RW_+ii]|=1;}
+  if(!visualOnly)for(let j=Math.floor(z0);j<=z1;j++)for(let i=Math.floor(x0);i<=x1;i++)if(pip(i+0.5,j+0.5)){const ii=Math.floor(i-X0),jj=Math.floor(j-Z0);if(ii>=0&&jj>=0&&ii<RW_&&jj<RH_)RAS[jj*RW_+ii]|=1;}
   // 주차 칸: 10m 넘는 변마다 안쪽으로 5m, 2.5m 간격
   const area=pts.reduce((s2,p,i)=>{const q=pts[(i+1)%pts.length];return s2+p.x*q.y-q.x*p.y;},0);const ccw=area>0?1:-1;
-  for(let i=0;i<pts.length;i++){const A=pts[i],Bv=pts[(i+1)%pts.length];const L=A.distanceTo(Bv);if(L<10||(ar===libraryParking&&i%2===1)||(ar===lectureParking&&i!==0))continue;const tx=(Bv.x-A.x)/L,tz=(Bv.y-A.y)/L;let nx=-tz*ccw,nz=tx*ccw;// 안쪽
+  for(let i=0;i<pts.length;i++){const A=pts[i],Bv=pts[(i+1)%pts.length];const L=A.distanceTo(Bv);if(L<10||(ar.rowEdge!==undefined&&i!==ar.rowEdge)||(ar===libraryParking&&i%2===1)||(ar===lectureParking&&i!==0))continue;const tx=(Bv.x-A.x)/L,tz=(Bv.y-A.y)/L;let nx=-tz*ccw,nz=tx*ccw;// 안쪽
     if(!pip(A.x+tx*L/2+nx*2,A.y+tz*L/2+nz*2)){nx=-nx;nz=-nz;}
-    const lectureRow=ar===lectureParking,spacing=lectureRow?4.5:2.5;
+    const lectureRow=ar===lectureParking,parallel=ar===computerBays,spacing=parallel?5.7:lectureRow?4.5:2.5;
+    const depth=parallel?2.4:5;
     const angle=Math.atan2(nx,nz)+(lectureRow?.85:0),bayX=Math.sin(angle),bayZ=Math.cos(angle);
     for(let s=1.2;s<=L-1.2;s+=spacing){const bx=A.x+tx*s+nx*0.3,bz=A.y+tz*s+nz*0.3;
-      const ex=bx+bayX*5,ez=bz+bayZ*5;if(!pip(ex,ez)||B(ex,ez)||B(bx,bz))continue;
+      const ex=bx+bayX*depth,ez=bz+bayZ*depth;if(!pip(ex,ez)||B(ex,ez)||B(bx,bz))continue;
       if(lectureRow&&s<L-spacing)
         lectureStalls.push({x:bx+spacing*.5*tx+2.6*bayX,z:bz+spacing*.5*tz+2.6*bayZ,ry:angle});
       if(ar===libraryParking&&s<L-3.8){
@@ -662,8 +673,10 @@ for(const ar of [...D.a,libraryParking,lectureParking]){if(ar.t!=="parking"||ar.
           libraryStalls.push({x:bx+1.25*tx+2.6*nx,z:bz+1.25*tz+2.6*nz,ry:Math.atan2(nx,nz)});
         }
       }
-      const q=[[bx-tx*0.06,bz-tz*0.06],[bx+tx*0.06,bz+tz*0.06],[ex+tx*0.06,ez+tz*0.06],[ex-tx*0.06,ez-tz*0.06]].map(v=>MRK.v(v[0],gH(v[0],v[1])+MLIFT,v[1],0,1,0,0,0,...WH));MRK.quad(q[0],q[1],q[2],q[3],UP);}}
-  nPark++;}
+      const q=[[bx-tx*0.06,bz-tz*0.06],[bx+tx*0.06,bz+tz*0.06],[ex+tx*0.06,ez+tz*0.06],[ex-tx*0.06,ez-tz*0.06]].map(v=>MRK.v(v[0],height(v[0],v[1])+clearance+(MLIFT-LIFT),v[1],0,1,0,0,0,...WH));MRK.quad(q[0],q[1],q[2],q[3],UP);}}
+  if(!visualOnly)nPark++;
+}
+for(const ar of [...D.a,libraryParking,lectureParking])drawParking(ar);
 // 아틀라스 1024×512, 4×2 칸: 0 ◇ 1 천천히 2 30 3 직진 화살표 4 맨홀 5 빗물받이 6 균열 7 버스
 const AT=document.createElement("canvas");AT.translate=false;AT.width=1024;AT.height=512;{const g=AT.getContext("2d");g.clearRect(0,0,1024,512);const W="#eeeeea";
   const cell=(i,f)=>{g.save();g.translate((i%4)*256+128,Math.floor(i/4)*256+128);f();g.restore();};
@@ -862,6 +875,23 @@ const penT0=performance.now(),penN=[];
 for(let it=0;it<2;it++){const r=penPass([ASP,SWK]);penN.push(r.n);if(!r.n)break;addF(r.add,[ASP,SWK]);for(let k=0;k<FLD.length;k++)FLD[k]+=r.add[k];}
 addF(FLD,[CRB,MRK,DEC,POLE,LR,LG]);for(const t of TREES_)t.y+=fAt(t.x,t.z);
 const penMs=Math.round(performance.now()-penT0);
+// Surface detail only. Sample the final terrain mesh after road clearance has
+// been applied, without stamping the driving mask or adjusting pedestrian height.
+drawParking(computerApron,true);
+drawParking(computerBays,true);
+// The north wall has a narrow planting bed behind the parallel parking bays.
+// Short curb segments follow the existing grade without a new retaining wall.
+{
+  const [a,b]=computerBays.p,dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+  const pieces=Math.ceil(length/1.6),angle=-Math.atan2(dz,dx);
+  for(let k=0;k<pieces;k++){
+    const f=(k+.5)/pieces,x=a[0]+dx*f,z=a[1]+dz*f;
+    box(CRB,x,gV(x,z)+.075,z,length/pieces,.15,.16,angle,[.51,.50,.47]);
+  }
+  for(const [x,z,scale] of [[323.0,660.5,.72],[327,661.1,.30],[334.5,661.4,.57],[337.7,662.1,.28]])
+    TREES_.push({x,z,y:gV(x,z),ux:1,uz:0,scale});
+}
+
 
 /* ── 바닥 텍스처에 도로 자리 칠하기: 3D 도로가 땅과 맞닿는 가장자리, 틈에서 잔디색 대신 아스팔트, 보도 무늬가 보이게.
    1m 래스터에서 한 칸 깎아(네 이웃이 모두 길일 때만) 칠하므로 3D 도로 밖으로 회색이 삐져나오지 않는다. textures.js 바닥 셰이더가

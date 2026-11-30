@@ -78,9 +78,12 @@ const {chromium} = require("playwright");
         const probes=tris.filter(([a,b,c])=>Math.abs(ring[b].clone().sub(ring[a]).cross(ring[c].clone().sub(ring[a])))>2);
         plazas.push(probes.length>0&&probes.every(([a,b,c])=>{
           const p=ring[a].clone().add(ring[b]).add(ring[c]).multiplyScalar(1/3);
-          return top("roads-walkway-paving_stones",[p.x,p.y])!=null;
+          const names=tags.id===482456391?["paving_stones","residence-stone","residence-lawn"]:["paving_stones"];
+          return names.some(name=>top("roads-walkway-"+name,[p.x,p.y])!=null);
         }));
       }
+      const court906=[[619.38,-42.74],[626,-52.5],[634,-42]].map(p=>
+        ["residence-lawn","residence-stone","paving_stones"].map(s=>top("roads-walkway-"+s,p)!=null));
       const bridgePoint=station(g.D.r[byId(179742152)],.8);
       const underpass=top("roads-bridge-concrete",bridgePoint)-g.standingHeight(...bridgePoint);
       const deckErrors=[];
@@ -115,13 +118,14 @@ const {chromium} = require("playwright");
           }
         }
       }
-      return {samples,min,max,lowPoint,highPoint,probes,timber,lanes,plazas,underpass,deckErrors,creekUnderpass,kerbClearance,treads,lamps:lamps.length,lampClashes};
+      return {samples,min,max,lowPoint,highPoint,probes,timber,lanes,plazas,court906,underpass,deckErrors,creekUnderpass,kerbClearance,treads,lamps:lamps.length,lampClashes};
     });
     assert(result.samples>0 && result.min>=0 && result.max<.035, "Pavement crossed or bridged terrain "+JSON.stringify(result));
     assert(result.probes.every(h => h!==null && Math.abs(h)<.08), "Broken paving across a surveyed route "+JSON.stringify(result.probes));
 
     assert.equal(result.timber,true,"Missing surveyed timber path");
     assert.deepEqual(result.lanes,[true,false,true],"Two wheel tracks with an open centre");
+    assert.deepEqual(result.court906,[[true,false,false],[false,true,false],[false,true,false]],"906 planting or either approach was paved over");
     assert.equal(result.plazas.length,8);assert(result.plazas.every(Boolean),"Unpaved courtyard interior");
     assert(result.underpass>1.6,"Building gallery must leave the ground passage open: "+result.underpass);
     assert(result.deckErrors.every(d=>d<.05),"Disconnected deck or 75-1 porch: "+result.deckErrors);
@@ -137,6 +141,11 @@ const {chromium} = require("playwright");
       g.walkTo(24.2,464.5,null);
     });
     await page.waitForFunction(() => Math.hypot(__g.P.x-24.2,__g.P.z-464.5)<1.4, null, {timeout:15000});
+    await page.evaluate(() => {
+      const g=window.__g;g.P.x=621.8;g.P.z=-50.5;g.P.mt=null;g.P.route=[];
+      g.walkTo(629.2,-51.7,null);
+    });
+    await page.waitForFunction(() => Math.hypot(__g.P.x-629.2,__g.P.z+51.7)<1.4, null, {timeout:15000});
     assert.deepEqual(errors,[]);
     console.log(JSON.stringify(result));
   } finally {

@@ -2,13 +2,29 @@
 // 사용: NODE_PATH=/opt/node22/lib/node_modules flock /tmp/pw.lock node tests/run.js tests/gateplazashot.js 출력폴더
 //   Q='&gfx=low' 처럼 주소 덧붙이기, PRE=스크린샷 앞머리(기본 gp)
 const {chromium}=require('playwright');const fs=require('fs');const URL=process.argv[2],OUT=process.argv[3]||'.';
-(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle='+(process.env.CHROME_ANGLE||'swiftshader'),'--enable-unsafe-swiftshader']});
   const p=await b.newPage({viewport:{width:1200,height:800}});const errs=[];p.on('pageerror',e=>errs.push(String(e).slice(0,300)));
   p.on('console',m=>{const t=m.text();if(/GATE-PLAZA/.test(t))console.log('console:',t.slice(0,600));});
   await p.goto(URL+'?server=off'+(process.env.Q||''),{waitUntil:'commit'});
   await p.waitForFunction(()=>window.GatePlaza&&(GatePlaza.ready||GatePlaza.error),null,{timeout:300000});
   await p.waitForTimeout(+(process.env.WAIT||25000));// 숨김 정리(3초, 10초)까지
   await p.keyboard.press('Escape');
+  const markings=await p.evaluate(()=>{
+    const geo=GatePlaza.root.getObjectByName('gplaza-decal').geometry,{position,uv}=geo.attributes;
+    // Measure both strips against the same stop line, perpendicular to the angled carriageway.
+    const dx=20.8,dz=49,length=Math.hypot(dx,dz);
+    const stopZ=-427.8,stopX=-251+(stopZ+472.9)*dx/dz;
+    return [3,4].map(swatch=>{
+      const u=(512+swatch*64+32)/2048,v=1-(1536+32)/2048;
+      let north=Infinity,atStop=-Infinity;
+      for(let i=0;i<position.count;i++)if(Math.abs(uv.getX(i)-u)<1e-5&&Math.abs(uv.getY(i)-v)<1e-5){
+        const x=position.getX(i),z=position.getZ(i);
+        north=Math.min(north,z);atStop=Math.max(atStop,((x-stopX)*dx+(z-stopZ)*dz)/length);
+      }
+      return {north,atStop};
+    });
+  });
+  for(const {north,atStop} of markings)require('node:assert/strict').ok(north < -483 && Math.abs(atStop)<.25, `Gate lane guide from z=${north} ends ${atStop} m from the crossing`);
   const st=await p.evaluate(()=>({stats:GatePlaza.stats,error:GatePlaza.error||null,hidden:GatePlaza.hidden.slice(0,40),level:GatePlaza.level,children:GatePlaza.root.children.map(m=>m.name)}));
   st.near=await p.evaluate(()=>{const T=THREE,bx=new T.Box3(),out=[];const A=window.ASSETS;
     for(const o of __g.scene.children){bx.setFromObject(o);if(bx.isEmpty())continue;const cx=(bx.min.x+bx.max.x)/2,cz=(bx.min.z+bx.max.z)/2,h=bx.max.y-bx.min.y;

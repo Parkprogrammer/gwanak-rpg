@@ -97,6 +97,7 @@
       plank:material(g,"terrain/trail-planks.jpg",0xffe2bc,false,true),
       steel:material(g,null,0x797a72,false,true),rail:material(g,null,0x79695a)
     };
+    mat["ridge-rock"]=material(g,mat.stone.map,0xf2ecdc,false,true);
     const summit=data.places.find(p=>p.id===442878166);
     state={g,nodes,root,ground,mat,inCampus,// The mapped peak node is on the face below Seoul's surveyed 630 m contour.
       summit:summit?[nodes[summit.node][0]+.8,nodes[summit.node][1]-4.2]:null,
@@ -170,6 +171,7 @@
       }
       textureStation+=surfaceLength;
     }
+    if(way.id===337498790)indexRadarApproach(pts);
   }
   function edge(row,w) {return [row.x+row.nx*w,row.z+row.nz*w];}
   function surface(s) {
@@ -197,17 +199,18 @@
       return [x,z,row.textureStation/span,off/span,natural&&Math.abs(f)===1?0:1];
     }
     const left=sides.map(f=>sample(s.from,f)),right=sides.map(f=>sample(s.to,f));
-    function write(poly,height) {
-      const start=batch.pos.length/3;
-      for(const [x,z,u,v,alpha] of poly){
-        batch.pos.push(x,height(x,z)+.035,z);batch.uv.push(u,v);batch.col.push(1,1,1,alpha);
-      }
-      for(let j=1;j+1<poly.length;j++)batch.idx.push(start,start+j,start+j+1);
-    }
+    const write=(poly,height)=>groundFace(batch,poly,height);
     for(let i=0;i<sides.length-1;i++){
       MountainTerrain.drapePolygon([left[i],left[i+1],right[i]],write);
       MountainTerrain.drapePolygon([right[i],left[i+1],right[i+1]],write);
     }
+  }
+  function groundFace(batch,poly,height,lift=.035){
+    const start=batch.pos.length/3;
+    for(const [x,z,u,v,alpha] of poly){
+      batch.pos.push(x,height(x,z)+lift,z);batch.uv.push(u,v);batch.col.push(1,1,1,alpha);
+    }
+    for(let j=1;j+1<poly.length;j++)batch.idx.push(start,start+j,start+j+1);
   }
   function tread(s,batch,type) {
     const half=s.width/2,ground=state.ground;
@@ -275,6 +278,117 @@
       }
     }
   }
+  // The radar photograph looks north between weathered granite shoulders. Sample
+  // their placement from the mapped tread, keeping the earth centre open on bends.
+  function indexRadarApproach(points){
+    // Game z (positive south), side (+east), gap from centre, half width, half length, relief (m).
+    const blocks=[
+      [2155.0,-1,.80,.92,1.3,.46],[2153.6,1,.75,1.12,1.5,.87],
+      [2153.0,-1,.82,.85,1.15,.36],[2151.5,1,.73,.95,1.45,.76],
+      [2149.0,-1,.73,.9,1.2,.38],[2147.3,1,.79,.95,1.55,.88],
+      [2145.5,-1,.88,1.45,1.55,.76],[2146.3,1,.66,1.15,1.28,.82],[2143.7,-1,1.34,.9,1.05,.98],
+      [2142.9,1,.87,1.18,1.48,.58],[2140.0,-1,.82,1.35,1.82,.56],
+      [2137.4,1,.78,1.39,1.46,.83],[2134.8,-1,.92,1.15,1.42,.71],
+      [2132.0,1,1.14,.82,1.24,.55],[2129.7,-1,1.05,1.22,1.4,.76],
+      [2150.3,-1,-.08,.42,.43,.074],[2148.3,1,.05,.46,.58,.11],
+      [2145.0,-1,.08,.37,.47,.07],[2141.4,1,-.11,.49,.65,.10],[2136.4,-1,.05,.42,.52,.09],
+      // The near bank drops out of view before the next exposed crest. Broad,
+      // low shelves interlock on its flanks, leaving pockets of soil and scrub.
+      [2127,-1,1.4,2.5,3.8,.85],[2125,1,2.7,2.1,3.4,.55],
+      [2122,-1,3.3,3.4,4.2,1.1],[2119,1,2.8,2.8,3.8,.95],
+      [2116,-1,1.8,2.8,3.6,.78],[2111,1,2.6,2.4,3.3,.72],
+      [2109,-1,2.3,3.7,4.3,1.32],[2105,-1,7.2,3.6,4.6,.84],
+      [2104,1,1.9,2.8,3.7,.83],[2100,-1,1.7,2.6,3.2,1.07],
+      [2098,1,3.7,3.1,4.2,.99],[2094,-1,3.2,3.5,4.5,1.1],
+      [2090,1,4.3,3.1,4.4,1.2],[2088,-1,1.9,3.3,4.0,1.05],
+      [2084,1,3.0,2.7,3.5,.77],[2081,-1,3.4,2.9,4.5,.8],
+      [2077,1,2.5,3.4,4.8,1.28],[2075,-1,5.0,3.4,4.7,1.04],
+      [2072,-1,1.9,2.1,3.0,.67],[2069,1,2.1,3.3,4.6,.77],
+      [2065,-1,2.6,2.6,3.2,.78],[2062,1,2.0,1.7,2.5,.45]
+    ];
+    for(const [z,side,gap,width,length,rise] of blocks){
+      const i=points.findIndex((b,i)=>i>0&&points[i-1][1]>=z&&b[1]<z&&Math.abs(b[0]-1166)<22);
+      if(i<0)continue;
+      const a=points[i-1],b=points[i],t=(z-a[1])/(b[1]-a[1]);
+      const dx=b[0]-a[0],dz=b[1]-a[1],run=Math.hypot(dx,dz),nx=-dz/run,nz=dx/run;
+      const centre=mix(a[0],b[0],t);
+      let cx=centre+side*(gap+width)*nx,cz=z+side*(gap+width)*nz;
+      const crest=z<2129;
+      if(crest){
+        const segments=state.segments.get(key(Math.floor(cx/TILE),Math.floor(cz/TILE)))||[];
+        // A second segment on the inside of a sharp bend can be closer than the
+        // station used to place the slab. Leave the full tread clear there too.
+        const blocked=()=>segments.some(s=>dist2ToSegment(cx,cz,s)<(Math.max(width,length)+s.width/2+.18)**2);
+        for(let shift=0;shift<5&&blocked();shift++){cx+=side*nx;cz+=side*nz;}
+        if(blocked())continue;
+      }
+      // Blocks on the downslope edge expose a taller face as the hillside drops away.
+      const drop=rise>.15?clamp(state.ground(centre,z)-state.ground(cx,cz)-.23,0,1.06):0;
+      const cell=state.cells.get(key(Math.floor(cx/TILE),Math.floor(cz/TILE)));
+      if(cell)(cell.outcrops??=[]).push({cx,cz,nx,nz,width,length,crest,rise:rise+drop});
+    }
+    // Sparse wind-pruned pines root in the clefts between the exposed slabs.
+    // Keep every root outside both the mapped tread and the rock crowns.
+    const pockets=[[1155,2068],[1164,2072],[1168,2077],[1154,2080],[1164,2086],
+      [1171,2089],[1160,2095],[1174,2097],[1162,2103],[1172,2108],[1164,2113],
+      [1177,2118],[1167,2123],[1177,2127]];
+    state.crestPines=[];
+    const rocks=Array.from(state.cells.values()).flatMap(cell=>cell.outcrops||[]);
+    for(const [cx,cz] of pockets){
+      for(let i=0;i<12;i++){
+        const a=i*2.4,px=cx+Math.cos(a)*.95*Math.sqrt(i),pz=cz+Math.sin(a)*.95*Math.sqrt(i);
+        const segments=state.segments.get(key(Math.floor(px/TILE),Math.floor(pz/TILE)))||[];
+        if(segments.some(s=>dist2ToSegment(px,pz,s)<(s.width/2+1.1)**2))continue;
+        if(rocks.some(r=>{
+          const dx=px-r.cx,dz=pz-r.cz;
+          return ((dx*r.nx+dz*r.nz)/r.width)**2+((dz*r.nx-dx*r.nz)/r.length)**2<1.05;
+        }))continue;
+        state.crestPines.push([px,pz]);break;
+      }
+    }
+  }
+  function graniteShoulder(block,batch,apron){
+    const {cx,cz,nx,nz,width,length,rise}=block,base=state.ground(cx,cz);
+    const radii=[.38,.73,.96,1,.88],levels=[1,.87,.61,.23,0],count=11;
+    const rings=radii.map(()=>[]),phase=noise(cx|0,cz|0,31)*Math.PI*2;
+    for(let j=0;j<count;j++){
+      const a=j*Math.PI*2/count+.18,cs=Math.cos(a),sn=Math.sin(a);
+      const jitter=.86+.14*noise(cx|0,cz|0,j),dx=Math.sign(cs)*Math.pow(Math.abs(cs),.72)*width*jitter;
+      const dz=Math.sign(sn)*Math.pow(Math.abs(sn),.74)*length*jitter;
+      for(let r=0;r<rings.length;r++){
+        const f=radii[r],relief=levels[r],lean=(1-f)*.28;
+        const x=cx+(dx*nx-dz*nz)*f+width*lean*Math.cos(phase);
+        const z=cz+(dx*nz+dz*nx)*f+length*lean*Math.sin(phase),ground=state.ground(x,z);
+        const crown=rise*relief*(1+.22*Math.cos(a-phase)+.13*Math.sin(3*a+phase));
+        rings[r].push([x,r===rings.length-1?ground-.14:mix(ground,base,rise>.15?.31*relief:0)+crown,z]);
+      }
+    }
+    if(rise>.15){
+      const rim=rings[2],point=(p,scale,alpha)=>{
+        const x=cx+(p[0]-cx)*scale,z=cz+(p[2]-cz)*scale;
+        return [x,z,x/2.5,z/2.5,alpha];
+      };
+      for(let j=0;j<count;j++){
+        const k=(j+1)%count,outer=i=>point(rim[i],1.7+.26*noise(cx|0,cz|0,i),0);
+        const band=[point(rim[j],.78,1),point(rim[k],.78,1),outer(k),outer(j)];
+        MountainTerrain.drapePolygon(band,(poly,height)=>groundFace(apron,poly,height,.047));
+      }
+    }
+    const centre=[cx,base+rise,cz],uvTop=([x,,z])=>[x/1.28,z/1.28];
+    for(let j=0;j<count;j++){
+      const k=(j+1)%count,pa=rings[0][j],pb=rings[0][k];
+      const off=batch.pos.length/3;
+      for(const p of [centre,pa,pb]){batch.pos.push(...p);batch.uv.push(...uvTop(p));batch.col.push(1,.97,.88,1);}
+      batch.idx.push(off,off+2,off+1);
+      for(let r=0;r<rings.length-1;r++){
+        const p=[rings[r][j],rings[r][k],rings[r+1][j],rings[r+1][k]];
+        // Project the upper fracture onto the plan and the steep face onto its vertical plane.
+        const dx=p[1][0]-p[0][0],dz=p[1][2]-p[0][2],run=Math.hypot(dx,dz)||1;
+        const uv=r===0?p.map(uvTop):p.map(([x,y,z])=>[(x*dx+z*dz)/(run*1.28),y/1.28]);
+        quad(batch,...p,uv,.89+.09*noise(cx|0,cz|0,j));
+      }
+    }
+  }
   function buildCell(cell){
     const group=new T.Group(),details=new T.Group(),batches=new Map(),fine=new Map();
     group.name="trail-tile";details.name="trail-fittings";group.add(details);
@@ -285,6 +399,7 @@
       if(s.way.handrail&&s.way.handrail!=="no"||s.way["handrail:left"]==="yes"||s.way["handrail:right"]==="yes")
         handrail(s,meshBatch(fine,"rail"));
     }
+    for(const rock of cell.outcrops||[])graniteShoulder(rock,meshBatch(batches,"ridge-rock"),meshBatch(batches,"granite"));
     bake(batches,group);bake(fine,details);state.root.add(group);
     return {group,details};
   }
@@ -378,15 +493,20 @@
           if((x-px)**2+(z-pz)**2>radius*radius||state.inCampus(px,pz)||land(px,pz)!==10)continue;
           // Existing in-campus forest owns both sides of its walking routes.
           // Outside it, open a real-width gap for *all* mapped paths at junctions.
-          const segments=state.segments.get(key(Math.floor(px/TILE),Math.floor(pz/TILE)))||[];
+          const cellKey=key(Math.floor(px/TILE),Math.floor(pz/TILE));
+          const segments=state.segments.get(cellKey)||[];
           if(segments.some(s=>dist2ToSegment(px,pz,s)<(s.width/2+1.65)**2))continue;
           if(state.summit&&Math.hypot(px-state.summit[0],pz-state.summit[1])<23)continue;
           // Eungjinjeon sits on an exposed cliff. The weather radar and the
           // surveyed lookout just east of it occupy small clearings.
           if(Math.hypot(px-1207.4,pz-1899.65)<7 || Math.hypot(px-1211,pz-1904)<16 ||
              Math.hypot(px-1145.71,pz-1975.76)<8 || Math.hypot(px-1187.1,pz-1973.4)<8)continue;
-          const variant=noise(i,j,3)<.31?0:1;if(count[variant]>=420)continue;
-          const scale=.57+.6*noise(i,j,4);
+          const rocks=state.cells.get(cellKey)?.outcrops;
+          if(rocks?.some(r=>Math.hypot(px-r.cx,pz-r.cz)<Math.max(r.width,r.length)+1.2))continue;
+          const crest=rocks?.some(r=>Math.hypot(px-r.cx,pz-r.cz)<8);
+          const variant=crest||noise(i,j,3)<.31?0:1;if(count[variant]>=420)continue;
+          const scrub=crest&&rocks.some(r=>r.crest&&Math.hypot(px-r.cx,pz-r.cz)<8);
+          const scale=scrub?.21+.18*noise(i,j,4):crest?.43+.32*noise(i,j,4):.57+.6*noise(i,j,4);
           o.position.set(px,ground(px,pz)-.14,pz);o.rotation.set(0,noise(i,j,5)*Math.PI*2,0);
           o.scale.set(scale,scale*(.92+.30*noise(i,j,6)),scale);o.updateMatrix();
           trees[variant].setMatrixAt(count[variant],o.matrix);
@@ -396,6 +516,14 @@
           trees[variant].setColorAt(count[variant]++,color);
         }
       }
+    }
+    for(const [px,pz] of state.crestPines||[]){
+      if(count[0]>=420||(x-px)**2+(z-pz)**2>radius*radius)continue;
+      const k=noise(Math.floor(px),Math.floor(pz),18);
+      o.position.set(px,ground(px,pz)-.12,pz);o.rotation.set(0,k*Math.PI*2,0);
+      o.scale.set(.30+k*.24,.22+k*.16,.32+k*.24);o.updateMatrix();
+      trees[0].setMatrixAt(count[0],o.matrix);
+      color.setRGB(.66+k*.12,.75+k*.12,.59+k*.12);trees[0].setColorAt(count[0]++,color);
     }
     trees.forEach((m,i)=>{m.count=count[i];m.visible=count[i]>0;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;});
     state.stats.trees=count[0]+count[1];

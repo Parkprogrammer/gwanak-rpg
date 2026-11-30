@@ -91,7 +91,26 @@ const {chromium} = require("playwright");
       // The wide zebra by building 32 reaches the brick pedestrian court.
       const courtSides=[-1.45,1.45].map(d=>hits(-146.9+d*.18,598.79+d*.984,surfaces)
         .some(h=>h.object.name.startsWith("roads-walkway-")||h.object.name==="roads-sidewalk"));
-      return {ways,samples,missing,holes,unreachable,layers,missingPads,courtSides};
+      const engineering=Roads.crossings().find(c=>c.site==="301");
+      const [tx,tz]=engineering.dir;
+      const at301=(x,z)=>{
+        const h=hits(x,z,surfaces)[0];
+        if(h?.object.name!=="roads-plain")return "asphalt";
+        const c=h.object.geometry.attributes.color,a=h.face.a;
+        if(c.getX(a)>.85&&c.getY(a)>.8&&c.getZ(a)>.8)return "white";
+        return c.getX(a)>.85&&c.getZ(a)<.3?"yellow":"other";
+      };
+      // The banks describe the photographed skew. Compare both ranks of paint
+      // at the same lateral distance from the centre of the raised crossing.
+      const [left,right]=engineering.banks,dx=right[0]-left[0],dz=right[1]-left[1],width=-tz*dx+tx*dz;
+      const pairs=[];
+      for(let offset=-2.5;offset<=2.5;offset+=.5){
+        const x=engineering.x+offset*dx/width,z=engineering.z+offset*dz/width;
+        pairs.push([at301(x+tx,z+tz),at301(x-tx,z-tz)]);
+      }
+      const alternate=pairs.filter(([a,b])=>a!==b&&(a==="white"||b==="white")).length;
+      const strip=[1342.8,1346].map(z=>Roads.vehH(86.6,z)-Roads.groundHeight(86.6,z));
+      return {ways,samples,missing,holes,unreachable,layers,missingPads,courtSides,alternate,strip};
     });
     console.log(JSON.stringify(result));
     assert.ok(result.ways>100 && result.samples>3000);
@@ -99,6 +118,8 @@ const {chromium} = require("playwright");
     assert.deepEqual(result.unreachable,[]);
     assert.deepEqual(result.missingPads,[]);
     assert.deepEqual(result.courtSides,[true,true]);
+    assert.equal(result.alternate,11,"301 has two offset ranks of white bars");
+    assert.ok(result.strip[0]<.06&&result.strip[1]>.11,"301 zebra and south hump have an asphalt gap");
     assert.deepEqual(result.layers,[1,1],"zebra stripes must not overprint the neighbouring crossing");
   } finally { await browser.close(); }
 })().catch(err=>{console.error(err);process.exitCode=1;});

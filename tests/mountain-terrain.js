@@ -42,6 +42,21 @@ const assert=require("node:assert/strict");
         if(!hit)throw Error("Missing trail at "+[name,x,z]);
         clearances[[name,x,z].join(" ")]=hit.point.y-terrain.heightAt(x,z);
       }
+      // Granite either side of the radar approach leaves the mapped earth tread open.
+      MountainTrailArt.update(1177,2148.2);
+      const rocks=trailRoot.getObjectsByProperty("name","hiking-ridge-rock");
+      if(!rocks.length)throw Error("Missing radar approach");
+      function rockHeight(x,z){
+        ray.set(new THREE.Vector3(x,1000,z),new THREE.Vector3(0,-1,0));
+        const hit=ray.intersectObjects(rocks,false)[0];
+        return hit?hit.point.y-terrain.heightAt(x,z):0;
+      }
+      const shoulders=[rockHeight(1174.86,2145.74),rockHeight(1178.78,2147.46)];
+      const tread=[-.44,0,.44].map(offset=>rockHeight(1177.2+offset,2145.7));
+      for(const [x,z] of [[1167.9,2106.5],[1167,2092.5],[1160.1,2081.2],[1160.6,2067.6]]){
+        tread.push(rockHeight(x,z));
+        shoulders.push(Math.max(...[-8,-6,-4,4,6,8].map(dx=>rockHeight(x+dx,z))));
+      }
       // The three landscaped courses share a front-sided soil mesh. Shoot away from
       // the centre of the stairs so a log or a stone tread cannot mask a missing bed.
       const soil=Trails.root.getObjectByName("trails-soil"),coursesSoil={};
@@ -65,7 +80,7 @@ const assert=require("node:assert/strict");
       const count=name=>g.scene.getObjectsByProperty("name",name).length;
       const landmarks=["jaunam","gwanaksan-summit-landmarks","yeonjudae-eungjinjeon","gwanak-weather-radar","yeonjudae-summit-marker","gwanak-mountain-streams"];
       const peak=Peak._ext.topPt().c,stamp=RPG._.HIKE.find(s=>s.id==="top").c;
-      return {samples,surfaceError,seamError,clearances,coursesSoil,soilRange,soilMap,peak,stamp,errors:[Garden.error,Trails.error,Jaunam.error].filter(Boolean),
+      return {samples,surfaceError,seamError,clearances,shoulders,tread,coursesSoil,soilRange,soilMap,peak,stamp,errors:[Garden.error,Trails.error,Jaunam.error].filter(Boolean),
         landmarks:Object.fromEntries(landmarks.map(name=>[name,count(name)])),courses:Trails.courses.map(c=>c.id)};
     });
     assert(result.samples>=32&&result.surfaceError<.02,"Mountain surface "+JSON.stringify(result));
@@ -74,6 +89,7 @@ const assert=require("node:assert/strict");
     for(const [course,height] of Object.entries(result.coursesSoil))assert(height>0&&height<.14,"Course "+course+" soil "+height);
     assert(result.soilRange.min>0&&result.soilRange.max<.14,"Course soil range "+JSON.stringify(result.soilRange));
     assert.match(result.soilMap,/terrain\/trail-ground\.jpg$/);
+    assert(result.shoulders.every(h=>h>.35)&&result.tread.every(h=>h<.2),"Radar approach "+JSON.stringify([result.shoulders,result.tread]));
     assert.deepEqual(result.courses,["A","B","C"]);
     for(const [name,count] of Object.entries(result.landmarks))assert.equal(count,1,name);
     assert.deepEqual(result.stamp,[931.3,1739.3]);

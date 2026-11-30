@@ -236,7 +236,7 @@ function surveyPoint(rec){
 }
 // At the 301 entrance the mapped service road has no crossing node. Street view shows a raised
 // zebra just south of the fork; the location is estimated from the road photograph and aerial.
-const engCrossing={site:"301",p:[86.4,1337.0],roads:[225],markings:"marked",tactile:true,dir:[1,-0.02],src:"photo"};
+const engCrossing={site:"301",p:[86.4,1338.3],roads:[225],markings:"marked",tactile:true,dir:[1,.13],src:"photo"};
 for(const rec of [...survey.crossings,engCrossing]){
   const n=surveyPoint(rec);
   if(!n)continue;
@@ -254,11 +254,14 @@ for(const rec of [...survey.crossings,engCrossing]){
 }
 for(const c of CH)c.cw.sort((p,q)=>p.s-q.s);
 const bumps=new Map();
-for(const site of [...survey.calming,{...engCrossing,type:"table"}]){
+// August 2026 panoramas 1213023441/3439 look across a separate striped hump
+// south of the zebra. There is exposed asphalt between the two installations.
+const engHump={site:"301-south",p:[86.6,1346.0],roads:[225],type:"hump"};
+for(const site of [...survey.calming,{...engCrossing,type:"table"},engHump]){
   const n=surveyPoint(site);if(!n)continue;
   const table=site.type==="table";
   const crossing=table?n.c.cw.find(o=>Math.abs(o.s-n.s)<0.8&&o.markings==="marked"):null;
-  const feature={s:n.s,id:site.node||null,type:site.type,half:table?(crossing?.w||4)/2+.85:1.8,height:table ? .10 : .075,crossing};
+  const feature={s:n.s,id:site.node||null,site:site.site,type:site.type,half:table?(crossing?.w||4)/2+.85:1.8,height:table ? .10 : .075,crossing};
   if(crossing)crossing.table=feature;
   if(!bumps.has(n.c))bumps.set(n.c,[]);
   bumps.get(n.c).push(feature);
@@ -1005,7 +1008,7 @@ function strip(c,s0,s1,o0,o1,col){
   }
 }
 function allowed(c,a0,a1,offset){// [a0,a1] 에서 횡단보도 구간을 뺀 구간들
-  let out=[[a0,a1]];for(const o of c.cw){const center=o.s+offset*o.skew,pad=o.w/2+(o.a.major?3.2:.6),x0=center-pad,x1=center+pad;out=out.flatMap(([p,q])=>q<=x0||p>=x1?[[p,q]]:[[p,Math.min(q,x0)],[Math.max(p,x1),q]].filter(([u,v])=>v-u>0.3));}return out;}
+  let out=[[a0,a1]];for(const o of c.cw){const center=o.s+offset*o.skew,pad=o.w/2+(o.a.major?3.2:.6),x0=center-pad,x1=center+(o.site==="301"?12:pad);out=out.flatMap(([p,q])=>q<=x0||p>=x1?[[p,q]]:[[p,Math.min(q,x0)],[Math.max(p,x1),q]].filter(([u,v])=>v-u>0.3));}return out;}
 function line(c,a0,a1,o,lw,col,dash,gap){for(const [p,q] of allowed(c,a0,a1,o)){if(!dash){strip(c,p,q,o-lw/2,o+lw/2,col);continue;}
   for(let s=p+((Math.floor(p/(dash+gap))+1)*(dash+gap)-p)%(dash+gap);s<q;s+=dash+gap)strip(c,s,Math.min(q,s+dash),o-lw/2,o+lw/2,col);}}
 let nDec=0;const decals=[];// {x,z,tx,tz,cell,w,l}
@@ -1048,6 +1051,28 @@ for(const c of CH){for(const o of c.cw){const a=o.a,h=o.h,edge=(h-0.3)*(a.fronta
       });
       MRK.quad(v[0],v[1],v[2],v[3],UP);
     }
+    if(o.site==="301"){
+      // Photo-local axes: positive lateral is east (301), positive along is north (303 junction).
+      function paint(points,color){
+        const v=points.map(([off,d])=>{
+          const [x,z]=across(o,off,d);
+          return MRK.v(x,gH(x,z)+MLIFT+calmingHeight(x,z)+.003,z,0,1,0,0,0,...color);
+        });
+        if(v.length===3)MRK.tri(...v,UP);else MRK.quad(...v,UP);
+      }
+      // Triangular approach teeth in each arriving lane, with no stop bar across the zebra.
+      for(const side of [-1,1])for(const lane of [1,2.15]){
+        const x=-side*lane,d=side*(o.w/2+1);
+        paint([[x-.34,d],[x+.34,d],[x,d+side*.78]],WH);
+      }
+      const inBay=o.h/2,outBay=inBay+1.35,north=o.w/2+.8;
+      paint([[inBay-.07,north],[inBay+.07,north],[inBay+.07,12],[inBay-.07,12]],YE);
+      for(let d=north+1.2;d<12;d+=1.65)
+        paint([[inBay,d],[inBay,d+.18],[outBay,d-1.02],[outBay,d-1.2]],YE);
+      // Near the 301 parking strip the first marked bay ends just beyond the yellow hump.
+      strip(c,o.s-10.15,o.s-9.83,.22,inBay,WH);
+      continue;
+    }
     if(!a.major)continue;const dirs=a.one?[a.ow>=0?1:-1]:[1,-1];
     for(const d of dirs){
       const lo=a.one?-edge:(d>0?0.25:-edge),hi=a.one?edge:(d>0?edge:-0.25);
@@ -1081,7 +1106,7 @@ for(const c of CH){const a0=c.S[0].a;if(c.len<12)continue;
     for(const ss of [s,s+L]){const p=at(c,ss);const row=[o0-W/2,o0+W/2].map(o=>{const x=p.x+p.nx*o,z=p.z+p.nz*o;return ASP.v(x,gH(x,z)+LIFT+0.012,z,0,1,0,x*AU+0.37,z*AU+0.61,sh,sh,sh*1.01);});if(pv)ASP.quad(pv[0],pv[1],row[1],row[0],UP);pv=row;}nPatch++;}
   // Model only recorded bumps and tables. Leave the plateau clear for zebra paint.
   for(const b of bumps.get(c)||[]){
-    const hw=at(c,b.s).a.h-.25,cols=Math.max(5,2*Math.round(hw/.53)+1),rows=[];
+    const hw=at(c,b.s).a.h-.25,cols=b.site==="301-south"?19:Math.max(5,2*Math.round(hw/.53)+1),rows=[];
     const plateau=b.half-.85;
     const along=b.type==="table"?[-b.half,-plateau,-plateau*.5,0,plateau*.5,plateau,b.half]:
       Array.from({length:9},(_,i)=>b.half*(i/4-1));
@@ -1096,12 +1121,18 @@ for(const c of CH){const a0=c.S[0].a;if(c.len<12)continue;
     for(let i=0;i<along.length-1;i++)for(let j=0;j<cols;j++){
       const top=b.type==="table"&&i>0&&i<along.length-2;
       const corners=[rows[i][j],rows[i][j+1],rows[i+1][j+1],rows[i+1][j]];
-      if(top&&(!b.crossing||j%2===0)){
+      // The 301 plateau has two staggered ranks of paint, with plain asphalt
+      // ramps. On the west it ends at the posts before the outer shoulder.
+      const engineering=b.site==="301",off=hw*(2*(j+.5)/cols-1);
+      const unpainted=engineering?(!top||off< -hw+2.0||off>hw-.2||(j+(along[i]<0?1:0))%2===0):
+        top&&(!b.crossing||j%2===0);
+      if(unpainted){
         // Exposed pavement on the raised deck keeps the adjoining asphalt's grain and wet response.
         const v=corners.map(([x,y,z])=>ASP.v(x,y,z,0,1,0,x*AU,z*AU,1,1,1));
         ASP.quad(...v,UP);
       }else{
-        const paint=top||Math.floor(j/2+i/2)%2===0?WH:YE;
+        const white=b.site==="301-south"?j%2===1:top||Math.floor(j/2+i/2)%2===0;
+        const paint=white?WH:YE;
         const v=corners.map(p=>MRK.v(...p,0,1,0,0,0,...paint));
         MRK.quad(...v,UP);
       }
@@ -1245,6 +1276,10 @@ for(const R of RUNS){if(!R.pts[0].major)continue;const c=R.c;const camp=R.pts[0]
     TREES_.push({x,z,y:gH(x,z)+LIFT+CURB,ux:q.ux,uz:q.uz});last=q.s;}}
 for(let i=TREES_.length-1;i>=0;i--)if(ras(TREES_[i].x,TREES_[i].z)&32)TREES_.splice(i,1);
 const MAXT=LOW?350:900;if(TREES_.length>MAXT){const k=TREES_.length/MAXT;const keep=[];for(let i=0;i<TREES_.length;i+=k)keep.push(TREES_[Math.floor(i)]);TREES_.length=0;TREES_.push(...keep);}
+// Keep the photographed gate plaza approach clear of the generic sidewalk trees and pits.
+if(window.GatePlaza?.onCurbApron)for(let i=TREES_.length-1;i>=0;i--){
+  if(GatePlaza.onCurbApron(TREES_[i].x,TREES_[i].z))TREES_.splice(i,1);
+}
 // The marked bays on the east side of 47 extend the full length of the building.
 // Both 2025 and 2026 street surveys show an unobstructed walk to the front doors.
 for(let i=TREES_.length-1;i>=0;i--){const {x,z}=TREES_[i];if(x>=-71&&x<-61&&z>=1002&&z<=1026)TREES_.splice(i,1);}
@@ -1255,6 +1290,12 @@ for(let i=TREES_.length-1;i>=0;i--){
   if(Math.hypot(x-81.54,z-1447.79)<1.5||(x>92&&x<106&&Math.abs(z-1384)<8.8))TREES_.splice(i,1);
 }
 for(const [x,z,scale] of [[75.4,1437.0,.84],[77.3,1431.1,1.07],[73.7,1425.2,1.14],[71.8,1419.6,1.08]]){
+  TREES_.push({x,z,y:gH(x,z),ux:1,uz:0,scale});
+}
+// The east sidewalk at 301 has a tree just north of the tactile landing
+// and taller planted crowns behind it. Keep the paved entrance south of 1375 clear.
+for(const [x,z,scale] of [[95.2,1334.5,1.25],[98.8,1328.3,1.65],[100.4,1338.0,1.72],
+  [99.4,1347.0,1.57],[100.7,1357.1,1.62],[98.4,1367.3,1.44]]){
   TREES_.push({x,z,y:gH(x,z),ux:1,uz:0,scale});
 }
 // Planted edge behind 220's south parking row, visible in both street surveys.

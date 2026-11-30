@@ -234,7 +234,9 @@ function build(G){const t0=performance.now(),R=window.Roads,A=window.ASSETS||{};
       if(!done)cnt("lampSkip");}}
 
   /* ── 2. 횡단보도: 볼라드, 횡단보도 표지 ── */
-  for(const o of CW){const tl=Math.hypot(o.dir[0],o.dir[1])||1,tx=o.dir[0]/tl,tz=o.dir[1]/tl,nx=-tz,nz=tx;
+  for(const o of CW){
+    if(o.site==="301")continue; // Street-view posts are set out separately below.
+    const tl=Math.hypot(o.dir[0],o.dir[1])||1,tx=o.dir[0]/tl,tz=o.dir[1]/tl,nx=-tz,nz=tx;
     for(const side of [1,-1]){
       // At an oblique zebra the two kerb landings lie at different stations along the road.
       const [bankX,bankZ]=o.banks[side>0?1:0];
@@ -244,18 +246,31 @@ function build(G){const t0=performance.now(),R=window.Roads,A=window.ASSETS||{};
       const dirT=side;const sx=ex+nx*side*0.2-tx*dirT*(o.width/2+1.6),sz=ez+nz*side*0.2-tz*dirT*(o.width/2+1.6);
       if(!R.isRoad(sx,sz)&&!R.isCrosswalk(sx,sz)&&!G.buildingAt(sx,sz,0.3)&&!busy(sx,sz,0.6,1|4))sign("cross",sx,sz,-tx*dirT,-tz*dirT,2.45);}}
 
-  // The 301 street view shows flexible posts along the east parking edge, including over
-  // the raised zebra. The white bands distinguish these from the dark sidewalk bollards.
+  // The east parking strip and the west edge of the zebra are both protected
+  // by red flexible posts in the August 2026 drive-through (panoramas 3441/3443).
   const engineeringCrossing=CW.find(o=>o.site==="301");
   if(engineeringCrossing){
     const {banks,dir,x,z}=engineeringCrossing;
-    const east=banks[0][0]>banks[1][0]?banks[0]:banks[1];
     const posts=layer("delineator",SHAPES.delineator(),MAT,{far:FAR_S});
-    for(let i=0;i<8;i++){
-      const along=(i-3.5)*1.35;
-      const px=(x+east[0])/2+dir[0]*along,pz=(z+east[1])/2+dir[1]*along;
-      add(posts,px,R.vehH(px,pz),pz,0);
-      mark(px,pz,.15,1);
+    for(const [bx,bz] of banks){
+      const east=bx>x,bankDistance=Math.hypot(bx-x,bz-z);
+      for(let i=0;i<8;i++){
+        const along=(i-3.5)*1.35+(east ? .3 : 0);
+        const t=east ? .5+Math.max(0,along-2.6)*.5/bankDistance : .85;
+        const px=x+t*(bx-x)+dir[0]*along,pz=z+t*(bz-z)+dir[1]*along;
+        add(posts,px,R.vehH(px,pz),pz,0);
+        mark(px,pz,.15,1);
+      }
+    }
+    // The planted strip separates the brick sidewalk and the 301 hillside stairs.
+    // Leave the approach to the entrance open at the south end.
+    const crown=new T.IcosahedronGeometry(1,1);
+    const hedge=layer("301-hedge",merge([part(crown,"#47703d",0,.69,0,0,.12,0,1.32,.88,1.7),
+      part(crown,"#557d40",.45,.7,.55,0,.6,0,.95,.64,1.36)]),MAT,{far:FAR_S});
+    crown.dispose();
+    for(let i=0;i<19;i++){
+      const z=1327+i*2.42,x=97.55+.025*(z-1330)+.16*Math.sin(i*2);
+      add(hedge,x,gnd(x,z),z,.13*Math.sin(i),.94+.08*Math.cos(i),null,.93+.09*Math.sin(i*1.6));
     }
   }
 

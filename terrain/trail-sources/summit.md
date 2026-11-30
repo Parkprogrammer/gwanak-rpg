@@ -12,6 +12,12 @@
 
 레이더 외관은 Guillaume 1995가 2017년 2월 18일에 촬영한 ‘Radar at Gwanaksan’과 대조했다. [원본 사진과 촬영 위치](https://commons.wikimedia.org/wiki/File:Radar_at_Gwanaksan.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
+## 기상레이더 남쪽 등산로
+
+같은 사진의 앞쪽에는 흙길 양옆으로 회갈색 화강암이 드러나고, 발밑에는 흙을 뚫고 나온 낮은 돌이 섞여 있다. OSM에서 흙길로 기록한 337498790번 길의 중심선을 따라 게임 좌표 z=2129.7~2155.0 m 구간에 앞쪽 바위를 배치했다. 같은 카메라에서 사진 중간의 레이더 아래 능선이 보이는 지면을 역투영해 z=2062~2127 m 구간의 길 양옆에 넓고 낮은 암반과 관목 크기의 소나무를 배치했다. 바위의 개별 위치와 치수, 식생의 높이는 사진을 바탕으로 추정했다. [현장 사진 · Guillaume 1995, 2017-02-18, CC BY-SA 4.0](https://commons.wikimedia.org/wiki/File:Radar_at_Gwanaksan.jpg) · [OSM 보행선](https://www.openstreetmap.org/way/337498790)
+
+사진의 EXIF는 북위 37°26′33″, 동경 126°57′51″로 1초 단위다. 비교 화면은 이 좌표에서 약 16 m 떨어진 등산로 위 (1177.0, 2148.2)에서 지면 위 1.64 m 높이로 촬영했다. 레이더 돔을 보며 같은 카메라로 수정 전후를 비교할 수 있다. [사진 이용조건](https://creativecommons.org/licenses/by-sa/4.0/)
+
 ## 게임 내 확인
 
 등산로의 OSM 정점에 해당하는 게임 좌표 `(1137.2, 2223.2)`에 카메라를 두고 지면 2 m 높이에서 레이더와 응진전이 함께 보이는지 확인했다. 정상 남쪽 전망대에서는 처마와 절벽을, 응진전 바로 앞에서는 현판과 창살을 확인했다. [남쪽 전망대 위치](https://www.openstreetmap.org/node/5963311985)

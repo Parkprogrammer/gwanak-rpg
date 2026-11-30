@@ -109,9 +109,9 @@ function buildMeshes(){for(const m of meshes)G.scene.remove(m);meshes.length=0;
   // 해태: 받침, 몸, 머리, 두 눈을 정점색 메시 하나로(석상마다 그리기 1번, 예전 5번). 모양과 색은 그대로, 눈은 발광 대신 밝은 파랑
   const hg=haeGeo(),hm=haeMat();
   for(const h of HA){const y=G.hAt(h.c[0],h.c[1]);const g=new T.Mesh(hg,hm);g.position.set(h.c[0],y,h.c[1]);g.userData={k:"hae",id:h.id};G.scene.add(g);meshes.push(g);}
-  for(const f of FR){const y=G.hAt(f.c[0],f.c[1]);const m=new T.Mesh(SH.frag,SH.fragM);m.position.set(f.c[0],y+0.6,f.c[1]);m.userData={k:"frag",id:f.id};m.visible=false;G.scene.add(m);meshes.push(m);}}
-function animate(t){for(const m of meshes){const u=m.userData;if(u.k==="frag"){const f=FR.find(x=>x.id===u.id);m.visible=!!f&&!S.frag.includes(u.id)&&near(f.c,16);if(m.visible){m.rotation.y=t*2;m.position.y=G.hAt(f.c[0],f.c[1])+0.6+Math.sin(t*3)*0.12;}}
-    else if(u.k==="vista"){u.flag.rotation.y=Math.sin(t*2)*0.25;const fm=S.vista.includes(u.id)?SH.flagM2:SH.flagM;if(u.flag.material!==fm)u.flag.material=fm;}}}
+  for(const f of FR){const y=G.hAt(f.c[0],f.c[1]);const m=new T.Mesh(SH.frag,SH.fragM);m.position.set(f.c[0],y+0.6,f.c[1]);m.userData={k:"frag",id:f.id,f,gy:y};m.visible=false;G.scene.add(m);meshes.push(m);}}
+function animate(t){for(const m of meshes){const u=m.userData;if(u.k==="frag"){const f=u.f;if(m.visible){m.rotation.y=t*2;m.position.y=u.gy+0.6+Math.sin(t*3)*0.12;}}
+    else if(u.k==="vista"&&m.visible){u.flag.rotation.y=Math.sin(t*2)*0.25;const fm=S.vista.includes(u.id)?SH.flagM2:SH.flagM;if(u.flag.material!==fm)u.flag.material=fm;}}}
 
 /* ───────── 탐험 등급 ───────── */
 const RANKS=[["길치",0],["동네 산책러",60],["캠퍼스 탐험가",160],["관악 길잡이",300],["지도 제작자",480],["관악의 발",700],["걸어 다니는 전설",950]];
@@ -209,7 +209,7 @@ let lastCell=null,tickT=0,ready=false;
 function frame(){if(!ready||!R.started)return;const P=G.P;const now=performance.now();animate(now/1000);
   if(!P.inside){const [ix,iz]=cellOf(P.x,P.z);const k=ck(ix,iz);if(k!==lastCell){lastCell=k;if(reach.has(k)&&!cellSet.has(k)){cellSet.add(k);if(!P.riding)xp(1);}}}
   if(now-tickT<450)return;tickT=now;detector();
-  for(const m of meshes){const u=m.userData;if(u.k!=="frag")m.visible=Math.hypot(m.position.x-P.x,m.position.z-P.z)<420;} // 성능: 멀리 있는 표식은 그리지 않는다
+  for(const m of meshes){const u=m.userData;if(u.k==="frag")m.visible=!!u.f&&!S.frag.includes(u.id)&&near(u.f.c,16);else m.visible=Math.hypot(m.position.x-P.x,m.position.z-P.z)<420;} // 성능: 멀리 있는 표식은 그리지 않는다
   if(!P.inside&&!P.riding&&$("card").hidden)for(const v of VISTA)if(!S.vista.includes(v.id)&&near(v.c,13)){onVista(v);break;}
   huntTick();fogRewards();checkRank();if(now-saveT>15000){saveT=now;save();}}
 function addUI(){const btns=document.querySelector("#hud .btns");if(btns&&!$("exBtn")){const b=document.createElement("button");b.type="button";b.id="exBtn";b.textContent="🧭 탐험";b.title="탐험 수첩";b.onclick=()=>{if(ready)book();};btns.appendChild(b);}

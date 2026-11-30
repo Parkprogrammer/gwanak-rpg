@@ -326,20 +326,32 @@ function dprog(k,n){if(!DAILY)return;const st=dstate();st.p[k]=(st.p[k]||0)+n;
 function streakNow(){const s=S.streak;return s.last===today()||s.last===yday()?s.n:0;}
 
 /* ───────── 비컨 (다가가면 찍히는 명소 표시) ───────── */
-const BEAC=[];let beamG=null,ringG=null;
+const BEAC=[];let beamG=null,ringG=null;const RING_MATS={};
 function buildBeacons(){beamG=new THREE.CylinderGeometry(0.7,1.1,24,10,1,true);ringG=new THREE.TorusGeometry(3.2,0.28,6,28);
-  for(const L of LM){const q=POS[L.id];if(!q)continue;const col=new THREE.Color(CATC[L.cat]||"#f0b33a");
+  for(const L of LM){const q=POS[L.id];if(!q)continue;const cHex=CATC[L.cat]||"#f0b33a",col=new THREE.Color(cHex);
     const grp=new THREE.Group();grp.userData.tourHide=true;
     const beam=new THREE.Mesh(beamG,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.28,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false}));beam.position.y=12;grp.add(beam);// 빛기둥은 낮고 흐리게, 가까울 때만(QA: 한 화면에 4~6개라 산만)
-    const ring=new THREE.Mesh(ringG,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.85}));ring.rotation.x=Math.PI/2;ring.position.y=0.6;grp.add(ring);
-    const lab=G.makeLabel(RARE[L.rare]+" "+L.name);lab.scale.multiplyScalar(0.55);if(q.b&&lab.material)lab.material.depthTest=true;/* 건물 위 명소 글씨판도 건물 이름표처럼 앞 건물 벽에 가려지게 */lab.position.y=(q.b?Math.max(8,q.b.top-G.hAt(q.c[0],q.c[1])):6)+(q.b?1.4:4);/* 건물 위 명소 글씨판은 건물 이름표(지붕+5m) 아래로, 겹치지 않게 */grp.add(lab);
-    grp.position.set(q.c[0],G.hAt(q.c[0],q.c[1]),q.c[1]);
-    grp.visible=false;G.scene.add(grp);BEAC.push({L,grp,beam,ring,lab});if(window.Labels){Labels.register("tour",lab);Labels.register("marker",beam);Labels.register("marker",ring);}}}
-function beaconStep(now){const p=P(),nx=nextStop(),photo=!!window.FieldLink?.view||document.body.classList.contains("tour-photo");
-  for(const b of BEAC){const got=!!S.stamps[b.L.id],d=distTo(b.L.id),isNx=nx&&nx.id===b.L.id;
-    const show=!photo&&!G.SM.on&&(isNx||(!got&&d<520)||isTodayLM(b.L.id)&&d<900);b.grp.visible=show;if(!show)continue;
-    const pulse=0.5+0.5*Math.sin(now/400+b.L.id.length);b.beam.visible=isNx||d<60;b.beam.material.opacity=(isNx?0.3:0.16)+pulse*0.06;b.beam.scale.set(isNx?1.6:1,1,isNx?1.6:1);
-    b.ring.rotation.z=now/900;b.ring.scale.setScalar(1+pulse*0.15);b.lab.visible=d<(isNx?400:180)&&!(window.Landmarks&&Landmarks.labelNear&&Landmarks.labelNear(b.grp.position.x,b.grp.position.z,20));}}// 20m 안에 랜드마크 글씨판이 떠 있으면 그쪽 하나만
+    const rMat=RING_MATS[cHex]||(RING_MATS[cHex]=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.85}));
+    const ring=new THREE.Mesh(ringG,rMat);ring.rotation.x=Math.PI/2;ring.position.y=0.6;grp.add(ring);
+    const gy=G.hAt(q.c[0],q.c[1]);
+    grp.position.set(q.c[0],gy,q.c[1]);
+    grp.visible=false;G.scene.add(grp);BEAC.push({L,q,gy,grp,beam,ring,lab:null});if(window.Labels){Labels.register("marker",beam);Labels.register("marker",ring);}}}
+function ensureBeacLab(b){if(b.lab)return b.lab;const {L,q,gy,grp}=b;
+  const lab=G.makeLabel(RARE[L.rare]+" "+L.name);lab.scale.multiplyScalar(0.55);if(q.b&&lab.material)lab.material.depthTest=true;/* 건물 위 명소 글씨판도 건물 이름표처럼 앞 건물 벽에 가려지게 */
+  lab.position.y=(q.b?Math.max(8,q.b.top-gy):6)+(q.b?1.4:4);/* 건물 위 명소 글씨판은 건물 이름표(지붕+5m) 아래로, 겹치지 않게 */
+  grp.add(lab);b.lab=lab;if(window.Labels)Labels.register("tour",lab);return lab;}
+let beacCullT=0;
+function beaconStep(now){const nx=nextStop(),photo=!!window.FieldLink?.view||document.body.classList.contains("tour-photo");
+  const doCull=now-beacCullT>120;if(doCull)beacCullT=now;
+  for(const b of BEAC){const isNx=nx&&nx.id===b.L.id;
+    if(doCull||b.grp.visible||isNx){
+      const got=!!S.stamps[b.L.id],d=distTo(b.L.id);
+      const show=!photo&&!G.SM.on&&(isNx||(!got&&d<520)||isTodayLM(b.L.id)&&d<900);b.grp.visible=show;if(!show)continue;
+      const pulse=0.5+0.5*Math.sin(now/400+b.L.id.length);b.beam.visible=isNx||d<60;b.beam.material.opacity=(isNx?0.3:0.16)+pulse*0.06;b.beam.scale.set(isNx?1.6:1,1,isNx?1.6:1);
+      b.ring.rotation.z=now/900;b.ring.scale.setScalar(1+pulse*0.15);
+      const wantLab=d<(isNx?400:180)&&!(window.Landmarks&&Landmarks.labelNear&&Landmarks.labelNear(b.grp.position.x,b.grp.position.z,20));
+      if(wantLab)ensureBeacLab(b).visible=true;else if(b.lab)b.lab.visible=false;
+    }}}// 20m 안에 랜드마크 글씨판이 떠 있으면 그쪽 하나만
 
 /* ───────── 구간 기록 + 고스트 ───────── */
 const SEG={arm:null,run:null,ghost:null,gm:null};
@@ -631,12 +643,14 @@ function buildNotes(){const r=rng(hashS("notes"+today()));noteG=new THREE.PlaneG
   const todayGot=(S.notes&&S.notes[today()])||[];const pickIdx=new Set(order.slice(0,NOTE_MAX).concat(todayGot));
   for(let i=0;i<TRIVIA.length;i++){if(!pickIdx.has(i))continue;let n=null;for(let k=0;k<20&&!n;k++){const q=POS[ids[Math.floor(r()*ids.length)]];const c=nodes[Math.floor(r()*nodes.length)];
       const cand=nodes.filter((x,j)=>j%7===k%7&&Math.abs(x[0]-q.c[0])<120&&Math.abs(x[1]-q.c[1])<120);const pick=cand[Math.floor(r()*cand.length)]||c;if(pick&&!G.buildingAt(pick[0],pick[1],1))n=pick;}
-    if(!n)continue;const m=new THREE.Mesh(noteG,mat);m.userData.tourHide=true;m.position.set(n[0],G.hAt(n[0],n[1])+1.1,n[1]);G.scene.add(m);NOTES.push({i,m,x:n[0],z:n[1]});}
+    if(!n)continue;const gy=G.hAt(n[0],n[1]);const m=new THREE.Mesh(noteG,mat);m.userData.tourHide=true;m.position.set(n[0],gy+1.1,n[1]);G.scene.add(m);NOTES.push({i,m,x:n[0],z:n[1],gy});}
   const got=(S.notes&&S.notes[today()])||[];for(const nt of NOTES){nt.m.visible=false;if(got.includes(nt.i))nt.got=true;}}// 쪽지는 가까이(120m) 있을 때만 보이고 움직인다(멀리 30장을 매 프레임 그리지 않게)
+let noteCullT=0;
 function noteStep(now){const p=P();if(p.inside||p.riding)return;const photo=PH.on;
-  for(const nt of NOTES){if(nt.got)continue;const d=Math.hypot(p.x-nt.x,p.z-nt.z);if(photo){continue;}
+  const doCull=now-noteCullT>120;if(doCull)noteCullT=now;
+  for(const nt of NOTES){if(nt.got||(!doCull&&!nt.m.visible))continue;const d=Math.hypot(p.x-nt.x,p.z-nt.z);if(photo){continue;}
     const near=d<120;if(nt.m.visible!==near)nt.m.visible=near;if(!near)continue;
-    nt.m.rotation.y=now/500+nt.i;nt.m.position.y=G.hAt(nt.x,nt.z)+1.1+Math.sin(now/350+nt.i)*0.2;
+    nt.m.rotation.y=now/500+nt.i;nt.m.position.y=(nt.gy??G.hAt(nt.x,nt.z))+1.1+Math.sin(now/350+nt.i)*0.2;
     if(d<2.6){nt.m.visible=false;nt.got=true;S.notes=S.notes||{};const k=today();(S.notes[k]=S.notes[k]||[]).push(nt.i);const ks=Object.keys(S.notes).sort();while(ks.length>3)delete S.notes[ks.shift()];
       S.lore=S.lore||[];if(!S.lore.includes(nt.i))S.lore.push(nt.i);save();tp(3,"쪽지");snd("coin");
       showNote(nt.i,S.notes[k].length);if(S.lore.length===TRIVIA.length)G.badge("loreall","관악 잡학 박사");dprog("note",1);}}}
@@ -902,7 +916,7 @@ body.tour-photo>*:not(#c):not(#tour-photo):not(#toasts):not(#tp-res):not(script)
 `;
 
 /* ───────── 훅 연결 (npc-mind.js와 같은 방식으로 window.RPG를 감싼다) ───────── */
-let lastPhotoTxt=0;
+let lastPhotoTxt=0,lastStampChk=0;
 const MINE={
   init(g){G=g;try{load();for(const L of LM){const q=resolve(L);if(q)POS[L.id]=q;}
       DAILY=dailyDef();dstate();TR=treasurePlan();buildBeacons();buildNotes();injectUI();applySeason();
@@ -911,11 +925,13 @@ const MINE={
       setTimeout(()=>{if(S.first){G.toast("🧭 관악 여행 수첩이 생겼어요 (J)");}},4000);
       window.addEventListener("beforeunload",save);
     }catch(e){console.warn("tour init",e);}},
-  frame(rdt,dt){if(!G)return;const now=performance.now(),p=P();
+  frame(rdt,dt){if(!G||document.hidden)return;const now=performance.now(),p=P();
     // 스탬프: 걸어서 다가가면 찍힌다 (셔틀 안에서는 안 됨)
-    if(!p.riding&&!G.SM.on)for(const L of LM){if(S.stamps[L.id]||!POS[L.id])continue;if(near(L.id)){stampNow(L.id);if(S.first){S.first=false;save();}break;}}
-    if(DAILY&&isTodayLM(DAILY.lm)&&S.stamps[DAILY.lm]){const st=dstate();if(!(st.p.todaylm>0)&&near(DAILY.lm))dprog("todaylm",1);}
-    if(DAILY&&DAILY.date!==today()){DAILY=dailyDef();}
+    if(now-lastStampChk>140){lastStampChk=now;
+      if(!p.riding&&!G.SM.on)for(const L of LM){if(S.stamps[L.id]||!POS[L.id])continue;if(near(L.id)){stampNow(L.id);if(S.first){S.first=false;save();}break;}}
+      if(DAILY&&isTodayLM(DAILY.lm)&&S.stamps[DAILY.lm]){const st=dstate();if(!(st.p.todaylm>0)&&near(DAILY.lm))dprog("todaylm",1);}
+      if(DAILY&&DAILY.date!==today()){DAILY=dailyDef();}
+    }
     segStep(rdt);trStep(rdt);flashStep();noteStep(now);ltdStep(now);beaconStep(now);particleStep(rdt,now);
     if(PH.on&&now-lastPhotoTxt>500){lastPhotoTxt=now;tpWhere();}},
   hint(h){if(!G||h)return undefined;const p=P();if(p.inside||p.riding)return undefined;

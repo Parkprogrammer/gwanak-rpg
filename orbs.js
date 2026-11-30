@@ -104,7 +104,7 @@ function placeDesk(){const W=innerWidth,H=innerHeight;const cx=W/2,a={left:cx-19
   const card=visible($("card"));const hit=c=>{if(!card)return false;const r=c.getBoundingClientRect();return !(r.right<card.left||r.left>card.right||r.bottom<card.top||r.top>card.bottom);};
   const tooNarrow=W<560,covered=hit(cL)||hit(cR);if(covered){if(!hideSince)hideSince=now();}else hideSince=0;
   const show=!tooNarrow&&!(hideSince&&now()-hideSince>600);cL.classList.toggle("on",show);cR.classList.toggle("on",show);}
-let lastDraw=0,lastPlace=0,tt=0;
+let lastDraw=0,lastPlace=0,tt=0,lastSig="";
 function draw(force){const v=vals();const t0=now();const fps=calm()||T(()=>Render.tier==="low",false)?12:30;
   if(!force&&t0-lastDraw<1000/fps)return;const dt=Math.min(.2,(t0-(lastDraw||t0))/1000);lastDraw=t0;tt+=dt;
   const on=PREF.mode==="orb"&&!!v&&T(()=>R.started,false)&&!document.hidden;if(PREF.mode!=="orb"||v)document.body.classList.toggle("vt-orbs",PREF.mode==="orb");
@@ -120,6 +120,8 @@ function draw(force){const v=vals();const t0=now();const fps=calm()||T(()=>Rende
   if(cL){cL.classList.remove("on");cR.classList.remove("on");}
   { if(cD.parentNode!==panel){panel.appendChild(cD);}if(!panel.isConnected)document.body.appendChild(panel);
     if(t0-lastPlace>500){lastPlace=t0;const h=$("hud"),r=h&&h.getBoundingClientRect();const top=r&&r.height>8?Math.round(r.bottom+6):10,left=r&&r.width>8?Math.round(r.left):10;panel.style.top=top+"px";panel.style.left=left+"px";}
+    const sig=`${Math.floor(v.hp[0])}/${v.hp[1]}|${Math.floor(v.mp[0])}/${v.mp[1]}|${Math.round(v.st[0])}/${v.st[1]}|${Math.round(ST.hp.f*200)}|${Math.round(ST.hp.gh*200)}|${Math.round(ST.mp.f*200)}|${Math.round(ST.mp.gh*200)}|${Math.round(ST.st.f*200)}|${Math.round(ST.st.gh*200)}|${lowHp?1:0}`;
+    if(!force&&sig===lastSig)return;lastSig=sig;
     if(cD.parentNode){const g=cD.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,cD._w,cD._h);
       const col=[["HP",ST.hp,COL.hp,lowHp,`${Math.floor(v.hp[0])}/${v.hp[1]}`],["MP",ST.mp,COL.mp,false,`${Math.floor(v.mp[0])}/${v.mp[1]}`],["ST",ST.st,stCol,false,`${Math.round(v.st[0])}/${v.st[1]}`]];
       col.forEach((c,i)=>{const x=2+i*62;tube(g,x,3,10,36,c[1],c[2],c[3]);tubeTxt(g,x+15,15,c[0],c[4],false);});}
@@ -192,13 +194,13 @@ function watch(){const P=G.P;
   const gc=T(()=>Collect.got.size,null);if(gc!=null){if(lastGot!=null&&gc>lastGot&&!P.inside&&Math.random()<.25)drop(P.x,P.z,1);lastGot=gc;}
   if(!netHooked&&window.__net&&__net.on){netHooked=true;try{__net.on("event",e=>{if(e&&e.t==="bossDown"&&e.mine&&!G.P.inside)drop(G.P.x,G.P.z,4);});}catch(_){}}}
 /* 매 프레임 */
-let lastF=now(),wT=0;
-function frame(){requestAnimationFrame(frame);const t0=now(),dt=Math.min(.1,(t0-lastF)/1000);lastF=t0;if(!G||!G.P)return;
+let lastF=now(),wT=0,sprCullT=0;
+function frame(){requestAnimationFrame(frame);const t0=now(),dt=Math.min(.1,(t0-lastF)/1000);lastF=t0;if(!G||!G.P||document.hidden)return;
   try{draw();}catch(e){if(!frame.w1){frame.w1=1;console.warn("[Orbs] draw",e);}}
   if(!root&&G.scene){root=new THREE.Group();root.name="orbs";G.scene.add(root);}
   if(root&&!SPR.length&&t0-(frame.sb||0)>3000){frame.sb=t0;try{buildSprings();}catch(e){}}
-  if(!root)return;try{world(dt);}catch(e){if(!frame.w2){frame.w2=1;console.warn("[Orbs] world",e);}}}
-function world(dt){const P=G.P,py=T(()=>P.obj.position.y,0),paused=(G.speed||0)<=0,blocked=P.inside||P.riding||T(()=>Vitals.fainting(),false);
+  if(!root)return;try{world(dt,t0);}catch(e){if(!frame.w2){frame.w2=1;console.warn("[Orbs] world",e);}}}
+function world(dt,t0){const P=G.P,py=T(()=>P.obj.position.y,0),paused=(G.speed||0)<=0,blocked=P.inside||P.riding||T(()=>Vitals.fainting(),false);
   wT-=dt;if(wT<=0){wT=.5;watch();}
   for(let i=DROPS.length-1;i>=0;i--){const o=DROPS[i];if(!paused)o.t+=dt;
     const k=Math.min(1,o.t/.45);const bx=o.sx+(o.x-o.sx)*k,bz=o.sz+(o.z-o.sz)*k;let x=bx,z=bz,y=o.y0+.7+Math.sin(k*Math.PI)*1.6+Math.sin(o.t*3+o.ph)*.12;
@@ -207,8 +209,8 @@ function world(dt){const P=G.P,py=T(()=>P.obj.position.y,0),paused=(G.speed||0)<
     o.s.position.set(x,y,z);const fade=o.life-o.t;o.s.material.opacity=1;o.s.scale.setScalar((.8+Math.sin(o.t*5+o.ph)*.08)*(fade<5?Math.max(.1,fade/5):1));
     if(o.t>o.life){free(o.s);DROPS.splice(i,1);}}
   for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.t+=dt;f.vy-=6*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;f.s.position.set(f.x,f.y,f.z);f.s.scale.setScalar(.35*(1-f.t/.45));if(f.t>.45){free(f.s);FX.splice(i,1);}}
-  const tt2=now()/1000;
-  for(const s of SPR){const d=Math.hypot(P.x-s.x,P.z-s.z),ready=springReady(s);s.o.visible=ready&&d<160;if(!s.o.visible)continue;
+  const tt2=t0/1000,doCull=t0-sprCullT>160;if(doCull)sprCullT=t0;
+  for(const s of SPR){if(!doCull&&!s.o.visible)continue;const d=Math.hypot(P.x-s.x,P.z-s.z),ready=springReady(s);s.o.visible=ready&&d<160;if(!s.o.visible)continue;
     s.o.position.set(s.x,s.y0+1.3+Math.sin(tt2*1.6+s.x)*.18,s.z);s.o.scale.setScalar(1.7+Math.sin(tt2*2.4)*.12);
     if(!blocked&&d<3.2){Z.spr[s.id]=T(()=>G.t,0);const got=pick(s.k,GAIN[s.k]*2.5,null);burst(s.x,s.y0+1.3,s.z,s.k);
       if(got)toast1("spr:"+s.id,L(`${s.n} 회복 샘: ${s.k==="hp"?"HP":s.k==="mp"?"MP":"기력"}이 차올랐다. 한 시간 뒤 다시 찬다`,`${s.n} spring: ${s.k==="hp"?"HP":s.k==="mp"?"MP":"Stamina"} refilled. It refills in an hour`));}}}

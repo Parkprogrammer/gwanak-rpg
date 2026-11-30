@@ -671,7 +671,8 @@ function lod(){const c=G.camera.position,P=G.P||{x:c.x,z:c.z};const inside=!!(G.
   for(const st of SITES){const dc=Math.hypot(c.x-st.c[0],c.z-st.c[1]),dp=Math.hypot(P.x-st.c[0],P.z-st.c[1]);const d=Math.min(dc,dp)-st.ext;
     st.g.visible=d<st.vis;st.det.visible=d<200;if(d<220)loadNet();if(st.label)st.label.visible=!inside&&dp<st.ext+25;if(dp-st.ext<nd){nd=dp-st.ext;near=st;}}
   return {near,nd};}
-function tick(now){const dt=Math.min(0.1,(now-last)/1000);last=now;
+function tick(now){if(document.hidden){last=now;requestAnimationFrame(tick);return;}
+  const dt=Math.min(0.1,(now-last)/1000);last=now;
   try{lodT-=dt;if(lodT<=0){lodT=0.3;const {near,nd}=lod();const h=G.hourOf?G.hourOf():12;const night=h>=18.5||h<6;const lightsOn=night&&h>=18.5&&h<22.5;
       GLOW.color.set(lightsOn?"#fff6d8":"#cfd3d6");if(lightsOn&&near&&near.lit&&nd<160)poolOn(near);else pool.visible=false;POOLMAT.opacity=lightsOn?0.16:0;
       simCheck-=0.3;if(simCheck<=0){simCheck=2;const season=document.body.dataset.season||"";const playing=!WXrain&&h>=7&&h<(season==="winter"?18:21.5)&&(!night||lightsOn);const G2=G.speed;

@@ -89,9 +89,9 @@ function injectUI(){
   const css=document.createElement("style");css.textContent=`
 #card{box-sizing:border-box}
 #rpgHud{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:6px}
-#rpgHud .rl{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
-#rpgHud .rn{font-family:var(--display);font-size:16px;color:var(--amber)}
-#rpgHud .lv{font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted)}
+#rpgHud .rl{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 6px;min-width:0}
+#rpgHud .rn{font-family:var(--display);font-size:15px;color:var(--amber);flex:1 1 100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rpgHud .lv{font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted);white-space:nowrap;margin-left:auto}
 #rpgHud .bar>i{background:var(--amber)}
 #rpgHud .rs{display:grid;grid-template-columns:1fr 1fr;gap:1px 8px;font-size:11.5px;font-variant-numeric:tabular-nums}
 #rpgHud .rs span:nth-child(even){text-align:right}
@@ -109,7 +109,7 @@ function injectUI(){
 .perks{display:grid;gap:6px;margin-top:6px}
 .perks button{text-align:left;padding:8px 10px}
 .sum dt{color:var(--muted);float:left;clear:left;width:7.5em}.sum dd{margin:0 0 2px 7.5em}
-@media (max-width:760px){#rpgHud{flex-direction:row;align-items:center;gap:8px;padding-top:3px;position:relative}#rpgHud .rl{flex:1;min-width:0}#rpgHud .bar{position:absolute;left:0;right:0;bottom:-3px;height:2px}#rpgHud .rs{display:none}#rpgHud .rn{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#rpgHud .lv{font-size:11px;white-space:nowrap}.docs{grid-template-columns:1fr}}`;
+@media (max-width:760px){#rpgHud{flex-direction:row;align-items:center;gap:8px;padding-top:3px;position:relative}#rpgHud .rl{flex:1;min-width:0;flex-wrap:nowrap}#rpgHud .bar{position:absolute;left:0;right:0;bottom:-3px;height:2px}#rpgHud .rs{display:none}#rpgHud .rn{flex:1 1 auto;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#rpgHud .lv{font-size:11px;white-space:nowrap}.docs{grid-template-columns:1fr}}`;
   document.head.appendChild(css);
   const hud=$("hud");const d=document.createElement("div");d.id="rpgHud";d.className="ui-keep";
   d.innerHTML=`<div class="rl"><span class="rn" id="rpgRole"></span><span class="lv" id="rpgLv"></span></div><div class="bar"><i id="rpgXp" style="width:0%"></i></div><div class="rs" id="rpgStats"></div>`;
@@ -128,7 +128,8 @@ function goalVal(k){const c=R.cnt,s=R.s,P=G.P;{const gv=roleOf()&&roleOf().goalV
   case "stamps":return R.stamps.size;case "climb":return Math.floor(R.climb);case "guide":return c.guide;case "summit":return c.summit;}return X("goalVal",k)||0;}
 function goalsDone(){const g=roleOf().goals;return g.filter(([k,,n])=>goalVal(k)>=n).length/g.length;}
 function renderUI(){const ro=roleOf(),P=G.P,s=R.s;
-  $("rpgRole").textContent=ro.icon+" "+(X("rankName")||ro.name)+(R.role==="prof"&&R.dept?", "+R.dept:R.role==="student"&&P.major?", "+P.major:"");
+  const rtxt=ro.icon+" "+(X("rankName")||ro.name)+(R.role==="prof"&&R.dept?", "+R.dept:R.role==="student"&&P.major?", "+P.major:"");
+  $("rpgRole").textContent=rtxt;$("rpgRole").title=rtxt;
   $("rpgLv").textContent=R.lv>=LVCAP?`Lv ${R.lv} 최고`:`Lv ${R.lv}, ${R.xp}/${need()} XP`;$("rpgXp").style.width=(R.lv>=LVCAP?100:Math.min(100,100*R.xp/need()))+"%";
   const rows=[];
   if(R.role==="grad")rows.push(["멘탈",Math.round(s.mental)],["논문",Math.floor(s.paper)+"%"],["학회 마감","일 23:59"],["실험",R.cnt.exp+"회"]);

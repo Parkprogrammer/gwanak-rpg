@@ -148,7 +148,7 @@ function boot(){X=window.RPGX;if(!X||!X._story||!window.RPG||!window.RPG._){setT
     if(role==="cook"){try{window.ASSETS&&window.ASSETS.setPlayerLook&&window.ASSETS.setPlayerLook("staff");}catch(_){}const k=G.FOODS.find(b=>/학생회관/.test(b.name))||G.SU||G.FOODS[0];if(k){const d=G.NODES[k.door]||[k.c[0],k.c[1]];const f=G.freeSpot(d[0],d[1],k.c[0],k.c[1]);G.P.x=f[0];G.P.z=f[1];}}
     if(role==="cat"){const a=G.D.a.find(a=>a.n==="자하연");if(a){G.P.x=a.p[0][0];G.P.z=a.p[0][1];}} // 몸 크기는 assets.js setPlayerLook이 정한다
     if(role==="driver"){const b=myBus();if(b){G.P.x=b.x;G.P.z=b.z;}}});
-  chain("rankName",()=>{const ro=A.roleOf();const rk=rankOf();return rk===ro.name?ro.name:`${ro.name}, ${rk}`;},true);
+  chain("rankName",()=>{const ro=A.roleOf();const rk=rankOf();return rk===ro.name||rk.endsWith(ro.name)?rk:`${ro.name}, ${rk}`;},true);
   chain("goalVal",k=>{switch(k){case "pax":return M.pax;case "served":return M.stopsServed;case "missedLow":return M.stopsServed>=10&&M.missed<=3?1:0;case "laps":return M.laps;
     case "snack":return M.snack;case "nap":return M.nap;case "turf":return M.turf.size;case "photo":return M.photo;}},true);
   chain("tip",()=>{{const ro=A.ROLES[R.role];if(ro&&ro.tip){try{const t=ro.tip();if(t)return t;}catch(_){}}}if(R.role==="driver"){const b=myBus();return b&&b.wait>0?"정류장에 섰어요! E로 문을 열고 승객을 태우세요.":"셔틀이 다음 정류장으로 달리는 중. 정류장에 서면 E.";}

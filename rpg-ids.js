@@ -528,7 +528,7 @@ function boot(){X=window.RPGX;if(!X||!X._story||!X._more||!X._deep||!window.RPG|
     if(window.ASSETS&&window.ASSETS.setPlayerLook&&LOOK[role]){try{if(window.ASSETS.ROLE_LOOK)Object.assign(window.ASSETS.ROLE_LOOK,LOOK);window.ASSETS.setPlayerLook(role);}catch(_){}}
     J.unlocked.add(role);lastMeals=R.cnt.meals;lastStudy=R.cnt.study;});
   chain("picker",()=>{G=window.__g;gate();});
-  chain("rankName",()=>{const l=RANKS[R.role];if(!l)return;const ro=A.roleOf();const rk=l[Math.min(l.length-1,Math.floor((R.lv-1)/3))];return `${ro.name}, ${rk}`;},true);
+  chain("rankName",()=>{const l=RANKS[R.role];if(!l)return;const ro=A.roleOf();const rk=l[Math.min(l.length-1,Math.floor((R.lv-1)/3))];return rk===ro.name||rk.endsWith(ro.name)?rk:`${ro.name}, ${rk}`;},true);
   chain("goalVal",k=>{const d=jd();if(d&&d.goal){const v=d.goal(k);if(v!==undefined)return v;}},true);
   chain("tip",()=>{const d=jd();if(d&&d.tip)return d.tip();},true);
   chain("intro",()=>{const d=jd();const sn=subName(R.role);return (d&&d.intro?d.intro():"")+(sn&&!JOB[R.role]?`<p class="note">소속: ${E(sn)}</p>`:"");});

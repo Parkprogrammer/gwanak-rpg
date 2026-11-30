@@ -938,7 +938,7 @@ function boot(){X=window.RPGX;if(!X||!X._ids||!X._deep||!window.RPG||!window.RPG
   if(!PX.tgP.jaha)PX.tgP.jaha=()=>({c:jahaC(),label:L("자하연","Jahayeon Pond"),r:45,point:true});
   T(()=>Peak.addBon(k=>R&&R.started?bonusOf(R.role,k):0));T(()=>Peak.addBon(prsBon));
   const base={...X};const chain=(k,fn,first)=>{X[k]=(...a)=>{if(first){const r0=fn(...a);if(r0!==undefined)return r0;return base[k]?base[k](...a):undefined;}let r;if(base[k])r=base[k](...a);const r2=fn(...a);return r!==undefined?r:r2;};};
-  chain("rankName",()=>{if(!R.started||!stageOf(R.role)||!LAD[R.role])return;return `${A.roleOf().name}, ${name(R.role,stageOf(R.role))}`;},true);
+  chain("rankName",()=>{if(!R.started||!stageOf(R.role)||!LAD[R.role])return;const ro=A.roleOf(),nm=name(R.role,stageOf(R.role));return nm===ro.name||nm.endsWith(ro.name)?nm:`${ro.name}, ${nm}`;},true);
   chain("interact",()=>{if(!R.started||G.P.inside)return;const d=JOB[R.role];const a=(d&&d.act&&d.act())||yebulAct();if(a){a[1]();return true;}},true);
   chain("hint",()=>{if(!R.started||G.P.inside||G.P.riding)return;const d=JOB[R.role];const a=(d&&d.act&&T(()=>d.act(),null))||T(yebulAct,null);if(a)return `<kbd>E</kbd> ${E(a[0])}`;},true);
   chain("bcard",b=>{if(!R.started)return;try{pathBcard(b);stBcard(b);}catch(e){console.warn("jobsext path",e);}const s=tStep();if(s&&s.k==="do"){const tg=tgOf(s);if(tg&&(tg.pred?tg.pred(b):tg===b))G.act(`📜 ${s.d}`,()=>tDo(s),true);}});

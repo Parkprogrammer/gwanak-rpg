@@ -331,17 +331,20 @@ function draw3D(now,force=false){if(!trail||(!force&&now-lastDraw<50))return;las
   if(show){const u=marker.userData,col=tmpC.set(it.col);u.beam.material.color.copy(col);u.gem.material.color.copy(col);u.ring.material.color.copy(col);
     const d=Math.hypot(P.x-it.x,P.z-it.z);const near=d<25;
     marker.position.set(it.x,it.gy,it.z);u.gem.position.y=(it.top-it.gy)+Math.sin(now/350)*0.6;u.gem.rotation.y=now/500;u.gem.scale.setScalar(clamp(d/60,1,4));
-    u.beam.visible=!near;u.beam.scale.set(clamp(d/120,1,5),1,clamp(d/120,1,5));const pul=(now/1100)%1;const radius=(it.b?Math.min(3.5,1+Math.max(it.b.bb[2]-it.b.bb[0],it.b.bb[3]-it.b.bb[1])/14):1)*(1+pul*0.6);
+    u.beam.visible=!near;u.beam.scale.set(clamp(d/120,1,5),1,clamp(d/120,1,5));const pul=(now/1100)%1;const baseR=it.b?Math.min(3.5,1+Math.max(it.b.bb[2]-it.b.bb[0],it.b.bb[3]-it.b.bb[1])/14):1;const radius=baseR*(1+pul*0.6);
     u.ring.material.opacity=0.85*(1-pul);
     u.ring.scale.set(radius,1,radius);
-    const y=G.standingHeight(it.gx,it.gz);
-    u.ring.position.set(it.gx-it.x,y-it.gy,it.gz-it.z);
-    const vertices=u.ring.geometry.attributes.position;
-    for(let i=0;i<vertices.count;i++){
-      const x=it.gx+radius*vertices.getX(i),z=it.gz+radius*vertices.getZ(i);
-      vertices.setY(i,G.standingHeight(x,z)-y+0.14);
+    const rKey=`${it.gx.toFixed(1)},${it.gz.toFixed(1)},${baseR.toFixed(2)}`;
+    if(u.ringKey!==rKey){u.ringKey=rKey;
+      const y=G.standingHeight(it.gx,it.gz);u.ringY=y;
+      const vertices=u.ring.geometry.attributes.position;
+      for(let i=0;i<vertices.count;i++){
+        const x=it.gx+baseR*1.3*vertices.getX(i),z=it.gz+baseR*1.3*vertices.getZ(i);
+        vertices.setY(i,G.standingHeight(x,z)-y+0.14);
+      }
+      vertices.needsUpdate=true;
     }
-    vertices.needsUpdate=true;
+    u.ring.position.set(it.gx-it.x,(u.ringY??it.gy)-it.gy,it.gz-it.z);
   }}
 
 /* ───────── 화면(DOM) ───────── */
@@ -609,7 +612,7 @@ function slowTick(){const P=G.P;refresh(true);
   // 도착(직접 걸어서 와도)
   const cur=current();if(cur&&!auto&&arrivedAt(cur))onArrive(cur,false);
   if(cur&&!arrivedAt(cur)&&Math.hypot(P.x-cur.x,P.z-cur.z)>Math.max(40,cur.r*3))arrived.delete(cur.id);}
-function loop(now){requestAnimationFrame(loop);if(!G)return;
+function loop(now){requestAnimationFrame(loop);if(!G||document.hidden)return;
   try{if(now-lastSlow>1000){lastSlow=now;slowTick();}
     const it=current();ensurePath(it);autoStep();draw3D(now);
     if(now-lastUI>180){lastUI=now;renderTracker(false);layout();drawMini();hookBigMap();hookMapInput();hookMove();decorateMenu();

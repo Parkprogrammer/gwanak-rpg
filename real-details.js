@@ -347,14 +347,14 @@ const STEP_LIFT=0.14;
 function stairPlan(L2,dh){let n;if(L2<12)n=Math.max(2,Math.round(L2/.42));else n=clamp(Math.round(dh/.13),Math.ceil(L2/4.5),Math.floor(L2/.4));n=Math.min(n,70);
   const rise=clamp(dh/n,L2>18?.1:.07,Math.max(dh+.5,L2>18?n*.1:0)/n);return {n,rise,d:L2/n};}
 let railRuns=0,railPosts=0;
-place("rails",()=>{const inBp=p=>p[0]>X0+2&&p[0]<X1-2&&p[1]>Z0+2&&p[1]<Z1-2;const PS=LOW?4:2.6;
+place("rails",()=>{const inBp=p=>p[0]>X0+2&&p[0]<X1-2&&p[1]>Z0+2&&p[1]<Z1-2;const PS=LOW?4:2.6;const sGH=(R&&R.groundHeight)?R.groundHeight:gH;
   for(const r of D.r){if(r.t!=="steps"||r.tu||!r.p.every(inBp))continue;
-    for(let i=1;i<r.p.length;i++){let a=r.p[i-1],b=r.p[i];const L2=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L2<2.4)continue;const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;if(bAt(mx,mz,0))continue;if(window.LibStair&&LibStair.owns&&LibStair.owns(a,b))continue;// 중도 대계단은 lib-stairs.js(난간벽)
-      let ya=gH(a[0],a[1]),yb=gH(b[0],b[1]);if(ya>yb){[a,b]=[b,a];[ya,yb]=[yb,ya];}const S=stairPlan(L2,yb-ya);const W=L2>30?10:L2>18?5:2.8;
+    for(let i=1;i<r.p.length;i++){let a=r.p[i-1],b=r.p[i];const L2=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L2<2.4)continue;const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;if(bAt(mx,mz,0))continue;if(mx>99&&mx<107&&mz>1270&&mz<1360)continue;if(window.LibStair&&LibStair.owns&&LibStair.owns(a,b))continue;// 중도 대계단은 lib-stairs.js(난간벽), 301 서쪽 계단은 eng-towers.js
+      let ya=sGH(a[0],a[1]),yb=sGH(b[0],b[1]);if(ya>yb){[a,b]=[b,a];[ya,yb]=[yb,ya];}const S=stairPlan(L2,yb-ya);const W=L2>30?10:L2>18?5:2.8;
       const ux=(b[0]-a[0])/L2,uz=(b[1]-a[1])/L2,ry=Math.atan2(ux,uz);const stepTop=t=>ya+STEP_LIFT+Math.min(S.n,Math.floor(t/S.d)+1)*S.rise;const nose=t=>ya+STEP_LIFT+clamp(t/S.d,0,S.n)*S.rise+S.rise*.5;
       const offs=W>=10?[[-(W/2-.3),C.dg],[0,C.steel],[W/2-.3,C.dg]]:W>=5?[[-(W/2-.25),C.dg],[W/2-.25,C.dg]]:[[W/2-.2,C.dg]];const c=chunk(mx,mz);
       for(const [o,col] of offs){const px=-uz*o,pz=ux*o;const ts=[];for(let t=.35;t<L2-.3;t+=PS)ts.push(t);ts.push(L2-.35);
-        for(const t of ts){const x=a[0]+ux*t+px,z=a[1]+uz*t+pz,y0=Math.max(stepTop(t),gH(x,z)),y1=nose(t)+.9;c.parts.push(box(col,x,(y0+y1)/2,z,.05,Math.max(.3,y1-y0),.05));railPosts++;}
+        for(const t of ts){const x=a[0]+ux*t+px,z=a[1]+uz*t+pz,y0=Math.max(stepTop(t),sGH(x,z)),y1=nose(t)+.9;c.parts.push(box(col,x,(y0+y1)/2,z,.05,Math.max(.3,y1-y0),.05));railPosts++;}
         const t0=ts[0],t1=ts[ts.length-1],y0=nose(t0)+.9,y1=nose(t1)+.9,hl=Math.hypot(t1-t0,y1-y0);
         c.parts.push(box(col,a[0]+ux*(t0+t1)/2+px,(y0+y1)/2,a[1]+uz*(t0+t1)/2+pz,.055,.055,hl,ry,-Math.atan2(y1-y0,t1-t0)));}
       railRuns++;}}

@@ -235,6 +235,12 @@ const TREE_INJ=`#include <begin_vertex>
   float gwCrown = smoothstep( 1.5, 4.5, gwY );
   transformed.xz *= 1.0 + ( gwH2 - 0.5 ) * 0.45 * gwCrown;
   transformed.y *= 0.9 + gwH1 * 0.22;
+  if ( gwCrown > 0.01 ) {
+    vec3 gwB = sin( transformed.xyz * 2.5 + vec3( gwH1 * 6.28, gwH2 * 6.28, gwH1 * 11.3 ) );
+    vec3 gwRad = transformed - vec3( 0.0, 4.0, 0.0 );
+    float gwRl = max( length( gwRad ), 0.001 );
+    transformed += ( gwRad / gwRl ) * ( gwB.x * 0.36 + gwB.y * 0.34 + gwB.z * 0.30 ) * 0.26 * gwCrown;
+  }
   vec2 gwLean = vec2( gwH2 - 0.5, gwH1 - 0.5 ) * 0.07;
   mat3 gwM = mat3( instanceMatrix ); float gwS2 = max( dot( gwM[0], gwM[0] ), 0.0001 );
   vec3 gwWW = vec3( gwWind.x, 0.0, gwWind.y );

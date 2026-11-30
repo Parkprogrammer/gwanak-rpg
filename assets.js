@@ -10,6 +10,8 @@
 "use strict";
 const T=THREE;
 const MAT=new T.MeshLambertMaterial({vertexColors:true});
+MAT.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n#ifndef FLAT_SHADED\n{vec3 aN=normalize(vNormal),aV=normalize(vViewPosition);float aRim=pow(1.0-clamp(abs(dot(aN,aV)),0.0,1.0),2.8);totalEmissiveRadiance+=diffuseColor.rgb*aRim*0.14;}\n#endif\n");};
+MAT.customProgramCacheKey=()=>"assets-rim-v1";
 const MAT_GLASS=new T.MeshLambertMaterial({color:0x2a3a48,emissive:0x0,transparent:true,opacity:0.85});
 const col=new T.Color();
 let seed=1234567;const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
@@ -387,8 +389,10 @@ API.setPlayerLook=function(kind){const G=window.__g;if(!G)return;seed=777;
   const nh=NONHUMAN[kind];G.P.obj.scale.setScalar(nh?nh.objScale:1); // 몸 크기는 여기서 한 번에 정한다 (고양이 → 사람 전환 때 거인 방지)
   if(!nh)kind=LOOKS[kind]?kind:"fresh";let po=null;if(!nh){try{po=API.playerOpt?API.playerOpt(kind):null;}catch(e){}} // 꾸미기(custom.js)가 고른 차림
   const m=nh?swapNonHuman(G.P.obj,kind):swapBody(G.P.obj,kind,po);
-  // 플레이어 강조: 발밑 링
-  if(!G.P.obj.userData.halo){const h=new T.Mesh(new T.RingGeometry(0.5,0.62,24),new T.MeshBasicMaterial({color:0xe9776b,transparent:true,opacity:0.8,side:T.DoubleSide}));h.rotation.x=-Math.PI/2;h.position.y=0.06;G.P.obj.add(h);G.P.obj.userData.halo=h;}
+  // 플레이어 강조: 발밑 링 + 부드러운 접지 그림자
+  if(!G.P.obj.userData.halo){const h=new T.Mesh(new T.RingGeometry(0.5,0.62,24),new T.MeshBasicMaterial({color:0xe9776b,transparent:true,opacity:0.8,side:T.DoubleSide}));h.rotation.x=-Math.PI/2;h.position.y=0.06;G.P.obj.add(h);G.P.obj.userData.halo=h;
+    const sc=document.createElement("canvas");sc.width=sc.height=64;const sg=sc.getContext("2d");const gr=sg.createRadialGradient(32,32,2,32,32,30);gr.addColorStop(0,"rgba(8,12,18,0.44)");gr.addColorStop(0.55,"rgba(8,12,18,0.18)");gr.addColorStop(1,"rgba(8,12,18,0)");sg.fillStyle=gr;sg.fillRect(0,0,64,64);
+    const sh=new T.Mesh(new T.PlaneGeometry(1.35,1.35),new T.MeshBasicMaterial({map:new T.CanvasTexture(sc),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));sh.rotation.x=-Math.PI/2;sh.position.y=0.04;G.P.obj.add(sh);G.P.obj.userData.cShadow=sh;}
   API.stats.player=kind;return m;};
 
 function attach(G){

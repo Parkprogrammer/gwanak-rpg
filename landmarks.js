@@ -276,19 +276,22 @@ PROTO.manhole=merge([cyl("#4a4d50",0,0.02,0,0.42,0.04,G_CYL16),box("#3a3d40",0,0
 PROTO.rocks=[0,1,2].map(i=>rockGeo(["#9c978e","#8a867f","#a8a399"][i],i*7+1));
 PROTO.rockTall=rockGeo("#9a958b",5,2.6);
 PROTO.mats=["#e85d5d","#4f8fe0","#f2c14e","#7cc576","#f29cc2"].map(c=>merge([box(c,0,0.015,0,1.8,0.03,1.4),box("#ffffff",0.55,0.035,0.4,0.5,0.02,0.04),box("#c58b4a",-0.5,0.12,-0.35,0.36,0.22,0.26),box("#3b78c9",0.3,0.06,-0.4,0.12,0.12,0.12)]));
-/* 나무: 줄기는 정적 메시, 수관은 종류별 InstancedMesh(계절 색) */
+/* 나무: 줄기는 정적 메시, 수관은 종류별 InstancedMesh(계절 색). 부드러운 법선을 유지한 채 잎 덩어리 정점을 완만히 흔들어 자연스러운 수관 실루엣을 만든다 */
+function fluff(g,sd,amp=0.14){const p=g.attributes.position,n=g.attributes.normal;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+  const w=Math.sin(x*2.4+sd)*Math.cos(y*2.8-sd*0.7)+Math.sin(z*2.6+y*1.7+sd*1.3)*0.6;
+  const k=amp*w;p.setXYZ(i,x+n.getX(i)*k,y+n.getY(i)*k*0.7,z+n.getZ(i)*k);}return g;}
 const TREEDEF={
   zel:{trunk:merge([cyl(C.bark,0,1.6,0,0.24,3.2),...[0,2.1,4.2,1.0,3.2].map((a,i)=>part(G_CYL,C.bark,Math.sin(a)*0.55,3.4+(i>2?0.4:0),Math.cos(a)*0.55,0.55,a,0,0.16,2.2,0.16,"YXZ"))]),
-    canopy:shadeY(merge([part(G_ICO,"#fff",0,5.6,0,0,0,0,4.8,2.6,4.8),part(G_ICO,"#fff",1.7,5.0,0.6,0,0,0,2.9,2.3,2.9),part(G_ICO,"#fff",-1.5,5.1,-0.9,0,0,0,3.1,2.3,3.1),part(G_ICO,"#fff",0.3,6.7,-0.4,0,0,0,3.1,1.9,3.1),part(G_ICO,"#fff",-0.6,4.6,1.5,0,0,0,2.7,2,2.7)])),
+    canopy:fluff(shadeY(merge([part(G_ICO,"#fff",0,5.6,0,0,0,0,4.8,2.6,4.8),part(G_ICO,"#fff",1.7,5.0,0.6,0,0,0,2.9,2.3,2.9),part(G_ICO,"#fff",-1.5,5.1,-0.9,0,0,0,3.1,2.3,3.1),part(G_ICO,"#fff",0.3,6.7,-0.4,0,0,0,3.1,1.9,3.1),part(G_ICO,"#fff",-0.6,4.6,1.5,0,0,0,2.7,2,2.7)])),1.7,0.22),
     pal:{spring:"#9ccb64",summer:"#4f8a3a",autumn:["#c8742f","#b5562a","#d9a13a","#a8662e"],winter:null}},
   pine:{trunk:merge([part(G_CYL,C.pineBark,0.15,1.0,0,0,0,-0.15,0.32,2.1,0.32),part(G_CYL,C.pineBark,0.55,2.6,0.1,0,0,-0.35,0.26,1.6,0.26),part(G_CYL,C.pineBark,0.6,3.0,-0.3,0.5,0,0.4,0.14,1.4,0.14)]),
-    canopy:shadeY(merge([part(G_ICO,"#fff",0.9,3.9,0.2,0,0,0,3.2,1.1,2.8),part(G_ICO,"#fff",0.4,4.8,-0.3,0,0,0,2.6,1.0,2.4),part(G_ICO,"#fff",1.6,3.3,-0.7,0,0,0,2.2,0.9,2.0),part(G_ICO,"#fff",-0.2,4.2,0.6,0,0,0,1.8,0.8,1.7)]),0.6),
+    canopy:fluff(shadeY(merge([part(G_ICO,"#fff",0.9,3.9,0.2,0,0,0,3.2,1.1,2.8),part(G_ICO,"#fff",0.4,4.8,-0.3,0,0,0,2.6,1.0,2.4),part(G_ICO,"#fff",1.6,3.3,-0.7,0,0,0,2.2,0.9,2.0),part(G_ICO,"#fff",-0.2,4.2,0.6,0,0,0,1.8,0.8,1.7)]),0.6),3.4,0.15),
     pal:{spring:"#3f6e3c",summer:"#2f5e34",autumn:"#3a5f33",winter:"#9fb3a4"}},
   willow:{trunk:merge([cyl(C.bark,0,1.3,0,0.27,2.6),part(G_CYL,C.bark,0.5,3.0,0,0,0,-0.5,0.16,1.8,0.16),part(G_CYL,C.bark,-0.45,3.0,0.2,0,0,0.5,0.16,1.8,0.16),part(G_CYL,C.bark,0,3.1,-0.5,-0.5,0,0,0.14,1.6,0.14)]),
-    canopy:shadeY(merge([part(G_ICO,"#fff",0,4.4,0,0,0,0,4.2,2.4,4.2),part(new T.CylinderGeometry(1.7,2.5,3.2,12,1,true),"#fff",0,2.9,0),part(new T.CylinderGeometry(1.2,2.1,2.6,10,1,true),"#fff",0.4,3.1,0.3,0,0.4,0)]),0.55),
+    canopy:fluff(shadeY(merge([part(G_ICO,"#fff",0,4.4,0,0,0,0,4.2,2.4,4.2),part(new T.CylinderGeometry(1.7,2.5,3.2,12,1,true),"#fff",0,2.9,0),part(new T.CylinderGeometry(1.2,2.1,2.6,10,1,true),"#fff",0.4,3.1,0.3,0,0.4,0)]),0.55),5.1,0.16),
     pal:{spring:"#b8db6c",summer:"#7fae4a",autumn:"#c7b24a",winter:null}},
   cherry:{trunk:merge([cyl("#5a4038",0,1.1,0,0.21,2.2),...[0.4,2.5,4.6].map(a=>part(G_CYL,"#5a4038",Math.sin(a)*0.75,2.6,Math.cos(a)*0.75,0.8,a,0,0.13,2.0,0.13,"YXZ"))]),
-    canopy:shadeY(merge([part(G_ICO,"#fff",0,4.0,0,0,0,0,5.2,2.2,5.2),part(G_ICO,"#fff",1.9,3.6,0.8,0,0,0,3.1,1.8,3.1),part(G_ICO,"#fff",-1.7,3.7,-1.0,0,0,0,3.3,1.8,3.3)])),
+    canopy:fluff(shadeY(merge([part(G_ICO,"#fff",0,4.0,0,0,0,0,5.2,2.2,5.2),part(G_ICO,"#fff",1.9,3.6,0.8,0,0,0,3.1,1.8,3.1),part(G_ICO,"#fff",-1.7,3.7,-1.0,0,0,0,3.3,1.8,3.3)])),7.3,0.20),
     pal:{spring:["#f7c6d9","#f4b6cc","#fbd8e5"],summer:"#5d9a45",autumn:["#c4492b","#d0662e","#b23a2a"],winter:null}}
 };
 const TREE_IMS=[];

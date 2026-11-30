@@ -1,0 +1,400 @@
+{
+ "id": "p34",
+ "name": "관악의 온기: 디펜스와 국밥 한 그릇",
+ "about": "대길 선배의 눈물나는 졸업 디펜스 날 이야기와, 정문 너머 국밥집에 남겨진 '미리 계산된 국밥 열 그릇' 사연, 캠퍼스 랜덤 사건 3종과 이스터에그 3종을 담은 팩. 모두 지어낸 창작 이야기다.",
+ "en": {
+  "name": "Warmth of Gwanak: Defense Day and a Bowl of Soup",
+  "about": "Features Senior Dae-gil's heartfelt graduation defense day, the story of ten prepaid bowls of warm soup beyond the Main Gate, 3 campus events, and 3 easter eggs. All stories are original fiction."
+ },
+ "items": {
+  "dp_thesis_copy": {
+   "n": "친필 사인 학위논문 제본본",
+   "slot": "acc",
+   "fx": {"INT": 2, "CHA": 2},
+   "d": "감사의 글 첫 줄에 내 이름이 적힌 묵직한 하드커버 논문. 지능 +2, 매력 +2",
+   "en": {
+    "n": "Signed Hardcover Thesis",
+    "d": "A hefty hardcover thesis with your name on the first line of the Acknowledgements. INT +2, CHA +2"
+   }
+  },
+  "nk_spoon": {
+   "n": "따뜻한 놋수저 열쇠고리",
+   "slot": "acc",
+   "fx": {"STA": 2, "CHA": 1},
+   "d": "힘든 날 밥 한 끼 거르지 말라는 마음을 담은 작은 열쇠고리. 체력 +2, 매력 +1",
+   "en": {
+    "n": "Warm Brass Spoon Keychain",
+    "d": "A small keychain carrying the wish that you never skip a warm meal on tough days. STA +2, CHA +1"
+   }
+  }
+ },
+ "legends": [
+  {
+   "id": "grad_defense_day",
+   "name": "대길 선배의 졸업 디펜스 날",
+   "cat": "마음에 남는 이야기",
+   "emoji": "🎓",
+   "teaser": "301동 앞에서 말끔한 정장 위에 낡은 붉은 머플러를 두른 대길 선배가 발표 리허설을 하고 있대. 드디어 졸업 디펜스 날인가 봐!",
+   "lore": "(지어낸 이야기) 도망치고 싶던 날이 수십 번이었지만, 끝내 발표장 맨 앞까지 걸어온 날이었다. 레이저 포인터를 쥔 손은 조금 떨렸지만 5년 동안 정직하게 쌓아 온 답은 단단했다. 심사위원단이 통과를 선언한 순간, 늘 웃음으로 눈물을 감추던 지도교수님이 가장 먼저 안경을 벗어 닦으셨다.",
+   "src": "관악 추노전(p33)의 후일담으로 지어낸 창작 이야기.",
+   "when": {"h": [9, 19]},
+   "en": {
+    "name": "Senior Dae-gil's Graduation Defense Day",
+    "cat": "Stories that stay",
+    "teaser": "Outside Bldg 301, Senior Dae-gil is rehearsing in a crisp suit with his worn red scarf draped over it. Could today finally be his graduation defense?",
+    "lore": "(Fictional story) After dozens of days when he wanted to run away, he finally walked all the way to the front of the defense hall. The hand holding the laser pointer shook a little, yet five years of honest work stood rock solid. The moment the committee announced Pass, his advisor was the very first to take off his glasses and wipe his eyes.",
+    "src": "An original sequel story to The Gwanak Chuno (p33)."
+   },
+   "steps": [
+    {
+     "at": {"dong": "301", "r": 60, "label": "301동 앞, 디펜스 30분 전"},
+     "img": "art/deepest-poster-wall.jpg",
+     "title": "정장 위 붉은 머플러",
+     "txt": "301동 입구 앞. 대길 선배가 생전 처음 보는 말끔한 정장 위에 그 붉은 머플러를 두르고 심호흡을 하고 있다. 손에 든 레이저 포인터가 미세하게 떨린다. \"허허… 301동 언덕에서 도망치던 때가 엊그제 같은데, 오늘이 드디어 최종 발표 날이네. 긴장 안 하고 술술 말하면 을마나 좋아~\"",
+     "en": {
+      "title": "Red Scarf Over a Crisp Suit",
+      "txt": "Outside Bldg 301, Senior Dae-gil takes a deep breath in a sharp suit topped with his signature red scarf. The laser pointer in his hand trembles slightly. \"Heh... feels like yesterday I was bolting down this hill, and now it's finally defense day. How sweet would it be if my voice doesn't shake~\""
+     },
+     "choices": [
+      {
+       "label": "\"선배, 5년 치 실험 노트가 다 머리 안에 있잖아요!\"",
+       "txt": "대길 선배가 씩 웃으며 어깨를 편다. \"그렇지! 실패한 47번도 다 내 자산이지! 맨 앞줄에 앉아 줄 거지?\"",
+       "memo": "발표 30분 전, 떨고 있는 대길 선배의 어깨에 힘을 보탰다.",
+       "fx": {"xp": 18, "rep": 1},
+       "en": {
+        "label": "\"Senior, five years of honest lab notes are all right in your head!\"",
+        "txt": "Dae-gil squares his shoulders with a grin. \"Right! Even those 47 failed trials belong to me! You're sitting in the front row, right?\"",
+        "memo": "Steadied Senior Dae-gil's nerves thirty minutes before his defense."
+       }
+      },
+      {
+       "label": "따뜻한 보리차 한 캔을 건네 손을 녹여 준다",
+       "txt": "\"어, 이거 교수님이 자하연에서 주시던 그 보리차잖아!\" 선배의 손떨림이 거짓말처럼 잦아들었다.",
+       "memo": "자하연의 추억이 담긴 따뜻한 보리차로 긴장을 풀어 주었다.",
+       "fx": {"xp": 18, "st": 8},
+       "en": {
+        "label": "Hand him a warm can of barley tea to steady his hands",
+        "txt": "\"Hey, the same barley tea Professor brought to Jahayeon!\" His hands stop shaking like magic.",
+        "memo": "Calmed Dae-gil's trembling hands with a warm can of barley tea."
+       }
+      }
+     ]
+    },
+    {
+     "at": {"dong": "301", "r": 60, "label": "301동 세미나실 디펜스 현장"},
+     "img": "art/deepest-seminar.jpg",
+     "title": "마지막 질문과 정직한 대답",
+     "txt": "301동 세미나실. 40분 발표가 끝나고 심사위원 한 분이 날카로운 마지막 질문을 던진다. \"이 조건에서는 모델의 한계가 뚜렷해 보입니다. 어떻게 생각합니까?\" 실내가 숨을 죽인다. 뒤편에서 지도교수님이 두 손을 모은 채 대길 선배를 바라본다.",
+     "en": {
+      "title": "The Final Question and an Honest Answer",
+      "txt": "Inside Bldg 301's seminar room, after a 40-minute talk, a committee member asks the sharpest final question: \"Under this regime, your method has a clear limitation. How do you explain it?\" The room holds its breath. In the back, his advisor watches quietly with clasped hands."
+     },
+     "choices": [
+      {
+       "label": "맨 앞줄에서 조용히 고개를 끄덕이며 응원 눈빛을 보낸다",
+       "txt": "대길 선배가 깊게 숨을 들이쉬고 차분히 답한다. \"맞습니다. 그 한계 때문에 석 달을 막혔고, 바로 그 실패 사례에서 다음 연구의 단서를 찾았습니다.\" 심사위원들이 일제히 고개를 끄덕인다. \"정직하고 훌륭한 답변입니다. 통과를 축하합니다!\"",
+       "memo": "한계를 솔직히 인정한 정직한 답변으로 디펜스 통과 순간을 지켜보았다.",
+       "fx": {"xp": 25, "skill": {"study": 8}},
+       "en": {
+        "label": "Give a calm, encouraging nod from the front row",
+        "txt": "Dae-gil inhales and replies steadily: \"You're right. That exact limit stalled me for three months, and those failure cases pointed to our next clue.\" The committee nods together: \"Honest and thorough. Congratulations, you pass!\"",
+        "memo": "Witnessed the committee announce Pass after Dae-gil's honest, dignified answer."
+       }
+      }
+     ]
+    },
+    {
+     "at": {"poi": "^(서울대정문|서울대학교 정문)$", "r": 35, "label": "정문 앞 축하의 국밥집"},
+     "img": "art/gwanak-gukbap.jpg",
+     "title": "눈물의 합격 국밥",
+     "txt": "김이 모락모락 오르는 뚝배기 세 그릇. 지도교수님이 슬쩍 안경을 벗어 닦으시며 웃는다. \"대길 박사, 이제 진짜 내가 더 쫓아다닐 이유가 없어졌구먼.\" 대길 선배가 뚝배기를 두 손으로 감싸며 환하게 웃는다. \"교수님! 이제는 제가 먼저 찾아올게요! 오늘 국밥… 진짜 을마나 좋아!!\" 감사의 글 맨 첫 줄에 내 이름이 적힌 논문 제본본을 건네받았다.",
+     "en": {
+      "title": "Celebratory Soup of Tears and Joy",
+      "txt": "Three steaming earthenware bowls sit on the wooden table. His advisor quietly removes his glasses to wipe a corner of his eye and laughs: \"Dr. Dae-gil, looks like I finally have no excuse left to chase after you.\" Dae-gil beams over his bowl: \"Professor, from now on I'll come visit you first! This soup today... how sweet is this!!\" He hands you a signed hardcover copy of his thesis with your name in the Acknowledgements."
+     },
+     "choices": [
+      {
+       "label": "\"박사님, 진심으로 축하드립니다!\" 하고 깍두기를 든다",
+       "txt": "세 사람의 숟가락이 부딪친다. 5년의 언덕길이 따뜻한 국물 한 숟갈에 녹아내린다.",
+       "memo": "김이 피어오르는 국밥 세 그릇으로 대길 선배의 졸업을 축하했다.",
+       "fx": {"xp": 30, "st": 25},
+       "en": {
+        "label": "\"Congratulations, Doctor!\" and raise your spoon",
+        "txt": "Three spoons clink warmly. Five years of uphill climbs melt into one comforting spoonful of broth.",
+        "memo": "Celebrated Dr. Dae-gil's graduation over three steaming bowls of soup."
+       }
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "xp": 190,
+    "pay": 6000,
+    "item": "dp_thesis_copy",
+    "title": "졸업 디펜스 앞줄 증인",
+    "badge": ["lg_grad_defense", "대길 박사 탄생의 증인"],
+    "memory": {
+     "t": "대길 선배의 졸업 디펜스 날",
+     "txt": "301동 세미나실의 통과 선언과 정문 앞 따뜻한 축하 국밥. 눈물 나도록 멋진 하루였다.",
+     "img": "art/chuno-sunset-gate.jpg"
+    },
+    "en": {
+     "title": "Front-Row Defense Witness",
+     "badge": ["lg_grad_defense", "Witness to Dr. Dae-gil's Defense"],
+     "memory": {
+      "t": "Senior Dae-gil's Defense Day",
+      "txt": "A Pass inside Bldg 301 and warm celebratory soup outside the Main Gate. A day bright enough to bring tears.",
+      "img": "art/chuno-sunset-gate.jpg"
+     }
+    }
+   }
+  },
+  {
+   "id": "nokdu_gukbap",
+   "name": "미리 계산된 국밥 열 그릇",
+   "cat": "마음에 남는 이야기",
+   "emoji": "🍲",
+   "teaser": "학생회관 게시판에 '오늘 힘든 분, 정문 앞 국밥집에 국밥 열 그릇 미리 걸어 뒀습니다'라는 쪽지가 붙어 있대.",
+   "lore": "(지어낸 이야기) 오래전 가난한 대학원생 시절, 이름 모를 선배에게 얻어먹은 국밥 한 그릇 덕분에 학기를 버텨 낸 동문이 해마다 가을이면 조용히 국밥 열 그릇을 미리 계산해 둔다는 따뜻한 소문이다. 따뜻한 밥 한 끼는 생각보다 오래 사람을 지킨다.",
+   "src": "관악의 따뜻한 선후배 정서를 담아 지어낸 창작 이야기.",
+   "when": {"h": [11, 21]},
+   "en": {
+    "name": "Ten Prepaid Bowls of Soup",
+    "cat": "Stories that stay",
+    "teaser": "A note on the Student Center board says: 'If today was rough, ten bowls of soup are already paid for outside the Main Gate.'",
+    "lore": "(Fictional story) Rumor says an alumnus who once got through a tough semester thanks to a stranger's bowl of soup quietly pays for ten bowls every autumn. One warm meal keeps a person going far longer than you'd think.",
+    "src": "An original heartwarming story inspired by campus kindness."
+   },
+   "steps": [
+    {
+     "at": {"dong": "63", "label": "학생회관 1층 게시판"},
+     "title": "게시판 귀퉁이의 꾹꾹 눌러쓴 쪽지",
+     "txt": "학생회관 게시판 구석, 굵은 사인펜으로 적은 작은 종이. '실험이 안 풀리거나 시험이 아쉬운 날, 빈속으로 집에 가지 마세요. 정문 앞 골목 국밥집에 열 그릇 미리 계산해 뒀습니다. 암호는 그냥: 오늘 좀 힘들었어요.'",
+     "en": {
+      "title": "A Handwritten Note in the Corner of the Board",
+      "txt": "Pinned in a quiet corner of the Student Center board: 'If experiments stalled or exams felt rough, please don't go home hungry. Ten bowls are prepaid at the soup shop past the Main Gate. Just tell them: today was a bit tough.'"
+     },
+     "choices": [
+      {
+       "label": "쪽지를 사진으로 찍어 필요한 친구에게도 알려 준다",
+       "txt": "누군가 지나가며 중얼거린다. \"이거 매년 가을마다 붙던데, 버들골에서 자주 마주치던 선배님 글씨체야.\"",
+       "memo": "학생회관 게시판에서 따뜻한 국밥 쪽지를 발견했다.",
+       "fx": {"xp": 15, "rep": 1},
+       "en": {
+        "label": "Snap a photo to share with a friend who needs it",
+        "txt": "A passerby murmurs: \"That note goes up every autumn. Looks like the handwriting of that alum who walks around Beodeulgol.\"",
+        "memo": "Found the warm prepaid soup note on the Student Center board."
+       }
+      }
+     ]
+    },
+    {
+     "at": {"area": "버들골", "r": 55, "label": "버들골 나무 그늘 벤치"},
+     "img": "art/gwanak-four-seasons.jpg",
+     "title": "사계절을 건너온 마음",
+     "txt": "버들골 잔디가 내려다보이는 벤치에서 오래된 졸업생 한 분이 풍경을 바라보고 있다. \"20년 전에 저도 여기서 울면서 셔틀을 기다렸어요. 그때 이름 모를 선배가 국밥 한 그릇 사 주시며 '밥 먹고 다시 생각하자' 하셨거든요. 그 한 끼가 아직도 저를 먹여 살려요.\"",
+     "en": {
+      "title": "Kindness Across Four Seasons",
+      "txt": "On a bench overlooking Beodeulgol's green slope, an alumnus gazes across the campus. \"Twenty years ago I sat right here holding back tears waiting for the shuttle. A kind senior bought me a bowl of soup and said, 'Eat first, worry later.' That single meal still carries me today.\""
+     },
+     "choices": [
+      {
+       "label": "\"저도 나중에 꼭 다음 사람에게 이어 갈게요\"",
+       "txt": "선배가 환하게 웃으며 작은 놋수저 열쇠고리를 건넨다. \"그 말 들으니 올해 가을은 더 따뜻하네요.\"",
+       "memo": "버들골에서 국밥 한 그릇의 온기를 다음 사람에게 잇겠다고 약속했다.",
+       "fx": {"xp": 20, "item": "nk_spoon"},
+       "en": {
+        "label": "\"Someday I'll pass that bowl forward too\"",
+        "txt": "The alum beams and hands you a tiny brass spoon keychain. \"Hearing that makes this autumn even warmer.\"",
+        "memo": "Promised at Beodeulgol to pass a warm bowl forward someday."
+       }
+      }
+     ]
+    },
+    {
+     "at": {"poi": "^(서울대정문|서울대학교 정문)$", "r": 35, "label": "정문 앞 골목 국밥집"},
+     "img": "art/gwanak-gukbap.jpg",
+     "title": "김이 피어오르는 뚝배기",
+     "txt": "정문 앞 작은 국밥집 창문에 김이 서려 있다. 아주머니가 반갑게 웃으며 깍두기를 듬뿍 얹어 주신다. \"어유, 잘 왔어! 오늘 국물 끝내주게 우렸으니까 천천히 다 먹고 가!\" 첫 숟갈을 뜨는 순간 하루의 피로가 눈 녹듯 풀린다.",
+     "en": {
+      "title": "Steaming Earthenware Bowl",
+      "txt": "Condensation fogs the cozy window of the soup shop outside the gate. The owner grins and piles on extra radish kimchi. \"Welcome in! Today's broth simmered extra rich, take your time and finish every drop!\" One spoonful melts the whole day's fatigue away."
+     },
+     "choices": [
+      {
+       "label": "감사 인사를 남기고 다음 손님 몫으로 2,000원 보태기",
+       "txt": "아주머니가 함박웃음을 짓는다. \"요새 학생들 참 예뻐. 그럼 오늘은 열한 그릇째가 생겼네!\"",
+       "memo": "따뜻한 국밥을 먹고 열한 번째 그릇의 씨앗을 보태고 나왔다.",
+       "fx": {"xp": 25, "st": 35, "rep": 2},
+       "en": {
+        "label": "Thank the owner and chip in toward the next bowl",
+        "txt": "The owner beams wide. \"Students these days have the biggest hearts. Looks like bowl number eleven is ready!\"",
+        "memo": "Enjoyed a hot bowl of soup and pitched in toward bowl number eleven."
+       }
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "xp": 150,
+    "pay": 3000,
+    "title": "국밥 한 그릇의 온기",
+    "badge": ["lg_nokdu_soup", "열한 번째 국밥의 주인공"],
+    "memory": {
+     "t": "미리 계산된 국밥 열 그릇",
+     "txt": "힘든 날 빈속으로 가지 말라는 선배의 쪽지. 뚝배기 한 그릇이 관악의 사계절을 따뜻하게 데웠다.",
+     "img": "art/gwanak-gukbap.jpg"
+    },
+    "en": {
+     "title": "Warmth of a Bowl of Soup",
+     "badge": ["lg_nokdu_soup", "Keeper of the Eleventh Bowl"],
+     "memory": {
+      "t": "Ten Prepaid Bowls of Soup",
+      "txt": "A note reminding weary students not to go home hungry. One steaming bowl warmed all four seasons of Gwanak.",
+      "img": "art/gwanak-gukbap.jpg"
+     }
+    }
+   }
+  }
+ ],
+ "events": [
+  {
+   "id": "ev_nk_prepaid",
+   "t": "누군가 먼저 내 둔 따뜻한 국밥",
+   "b": "정문 앞 작은 식당에서 계산을 하려는데 사장님이 손을 내젓는다. \"아까 먼저 가신 졸업생 분이 학생 손님 한 분 몫을 미리 내고 가셨어요. 맛있게 드셨으면 됐대요!\"",
+   "roles": ["student", "grad"],
+   "when": {"h": [12, 20], "chance": 0.22},
+   "en": {
+    "t": "A Warm Soup Already Paid For",
+    "b": "When you reach for your wallet at a small shop outside the gate, the owner waves it off. \"An alum who just left already paid for one student meal. They just hoped you enjoyed it!\""
+   },
+   "ch": [
+    {
+     "label": "\"감사합니다! 나중에 저도 꼭 갚을게요!\"",
+     "en": {"label": "\"Thank you! I'll definitely pay it forward someday!\""},
+     "out": [
+      {
+       "txt": "뱃속도 마음도 든든하다. 아낀 밥값만큼 걸음이 가볍다.",
+       "fx": {"xp": 15, "st": 25, "pay": 3000},
+       "en": {"txt": "Both stomach and heart feel full. Your steps feel lighter all the way back."}
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ev_nk_umbrella",
+   "t": "비 오는 301동, 우산 두 개를 들고 오신 교수님",
+   "b": "갑자기 소나기가 쏟아지는 301동 현관 앞. 우산 없이 발을 동동 구르고 있는데, 등산화를 신은 교수님이 투명 우산 두 개를 들고 걸어오신다. \"연구실에 여분이 있더군. 감기 들면 논문도 못 쓰네, 얼른 쓰고 내려가게.\"",
+   "roles": ["student", "grad", "staff"],
+   "when": {"rain": true, "chance": 0.45},
+   "en": {
+    "t": "Two Umbrellas at Rainy Bldg 301",
+    "b": "A sudden shower pours outside Bldg 301. While you hesitate without an umbrella, a professor in hiking shoes walks up holding two clear umbrellas. \"Had a spare in the office. Can't do good work with a cold, go on and take it.\""
+   },
+   "ch": [
+    {
+     "label": "\"교수님, 내일 꼭 깨끗이 말려서 돌려드릴게요!\"",
+     "en": {"label": "\"Professor, I'll dry it and return it tomorrow!\""},
+     "out": [
+      {
+       "txt": "빗속을 걸어 내려가는데 마음은 뽀송뽀송하다. \"허허, 천천히 돌려줘도 되네!\"",
+       "fx": {"xp": 18, "st": 15, "rep": 1},
+       "en": {"txt": "Walking down in the rain feels unexpectedly sunny. \"Heh, no rush returning it!\""}
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ev_nk_alumni_snack",
+   "t": "해외 알럼나이가 보낸 간식 상자",
+   "b": "301동 세미나실 테이블 위에 큼직한 택배 상자가 놓여 있다. 메모: 'Bay Area에서 Deepest와 공대 후배들을 응원합니다! 든든히 먹고 즐겁게 연구하세요!' 초콜릿과 견과류 바가 가득하다.",
+   "roles": ["student", "grad", "prof"],
+   "when": {"h": [10, 19], "chance": 0.24},
+   "en": {
+    "t": "Snack Care Package from Overseas Alumni",
+    "b": "A big parcel sits on the Bldg 301 seminar table with a card: 'Cheering on Deepest and CSE juniors from the Bay Area! Snack well and enjoy research!' It's brimming with chocolates and nut bars."
+   },
+   "ch": [
+    {
+     "label": "하나 챙겨 먹고 감사 메시지 보드에 이름을 남긴다",
+     "en": {"label": "Grab a snack and sign the thank-you card"},
+     "out": [
+      {
+       "txt": "달콤한 초콜릿 한 조각에 오후 집중력이 확 올라간다! 감사 보드가 금세 따뜻한 글로 채워졌다.",
+       "fx": {"xp": 15, "st": 20, "rep": 1},
+       "en": {"txt": "One sweet bite boosts afternoon focus! The thank-you board fills up with warm notes in minutes."}
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "eggs": [
+  {
+   "id": "nk_egg_sota",
+   "name": "SOTA 달성 선언",
+   "at": {"dong": "301", "r": 60},
+   "code": "sota",
+   "hint": "301동 앞에서, 논문에서 '최고 성능'을 뜻하는 네 글자 영어 약자를 쳐 보자.",
+   "txt": "301동 앞에서 조용히 SOTA를 외쳤다. 어디선가 Deepest 학회원 둘이 엄지를 치켜세운다. \"이번 주 세미나 발표 예약되셨습니다!\"",
+   "fx": {"xp": 22},
+   "en": {
+    "name": "SOTA Declaration",
+    "hint": "Outside Bldg 301, type the four-letter acronym for State of the Art.",
+    "txt": "You quietly whisper SOTA outside Bldg 301. Two passing Deepest members immediately give a thumbs up: \"Congrats, you're booked for this week's seminar!\""
+   }
+  },
+  {
+   "id": "nk_egg_seasons",
+   "name": "관악의 사계절 멍 때리기",
+   "at": {"area": "버들골", "r": 60},
+   "stay": 8,
+   "hint": "버들골 잔디에서 8초 동안 가만히 풍경을 바라보자.",
+   "txt": "버들골 위로 바람이 지나간다. 봄 벚꽃과 가을 단풍 사이, 지금 이 순간이 나중에 제일 먼저 떠오를 것 같다.",
+   "fx": {"xp": 20, "st": 15},
+   "en": {
+    "name": "Daydreaming Through Four Seasons",
+    "hint": "Stand still on Beodeulgol's lawn for 8 seconds taking in the view.",
+    "txt": "A soft breeze sweeps across Beodeulgol. Between spring blossoms and autumn maples, this exact quiet moment will be the first thing you remember years from now."
+   }
+  },
+  {
+   "id": "nk_egg_soup",
+   "name": "저녁 국밥의 부름",
+   "at": {"dong": "63", "r": 45},
+   "when": {"h": [17, 21]},
+   "stay": 6,
+   "hint": "저녁 시간(17~21시)에 학생회관 앞에서 6초간 서서 저녁 메뉴를 고민해 보자.",
+   "txt": "어디선가 구수한 뚝배기 냄새가 바람을 타고 온 것 같다. 배꼽시계가 정확히 6시를 알린다. 오늘 저녁은 무조건 국밥이다.",
+   "fx": {"xp": 18, "st": 10},
+   "en": {
+    "name": "Call of Evening Soup",
+    "hint": "Stand outside the Student Center for 6 seconds during dinner hours (17:00-21:00).",
+    "txt": "The comforting aroma of simmering soup drifts on the evening breeze. Your stomach chimes right on cue. Tonight is definitely a soup night."
+   }
+  }
+ ],
+ "chatter": [
+  {
+   "when": {"chance": 0.32},
+   "lines": [
+    "대길 선배 오늘 졸업 디펜스 통과했대! 교수님이 뒤에서 몰래 안경 닦으셨다더라.",
+    "학생회관 게시판에 '미리 계산된 국밥 열 그릇' 쪽지 봤어? 관악 아직 따뜻하네.",
+    "비 오는 날 301동에서 우산 빌려주신 교수님 얘기 들었어? 진짜 영화 한 장면 같더라.",
+    "Deepest 알럼나이 분들이 해외에서 보낸 간식 상자, 301동 세미나실에 아직 남아 있대.",
+    "버들골 잔디에 앉아 관악산 바라보면 고민 절반은 바람에 날아가는 기분이야."
+   ],
+   "en": {
+    "lines": [
+     "Senior Dae-gil passed his graduation defense today! Heard his advisor quietly wiped his glasses in the back.",
+     "Did you see the 'ten prepaid bowls of soup' note on the Student Center board? Gwanak still has so much warmth.",
+     "Heard about the professor who brought spare umbrellas down to Bldg 301 in the rain? Straight out of a movie.",
+     "There are still snacks left in Bldg 301 from the care package Deepest alumni sent from overseas.",
+     "Sitting on Beodeulgol's grass looking up at Gwanaksan blows half your worries away."
+    ]
+   }
+  }
+ ]
+}

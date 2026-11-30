@@ -85,12 +85,19 @@ function counters(){const o={};const put=(k,f)=>{const v=T(f,undefined);if(typeo
   put("meals",()=>R().cnt.meals);put("attend",()=>R().cnt.attend);put("study",()=>R().cnt.study);
   put("club",()=>Clubs.C.actN);put("board",()=>RPGLife.L().board.doneN);put("rides",()=>__rpgid.meta.rides);
   put("scoot",()=>window.Move&&Move.state().ride?1:0);put("jokes",()=>Memes.S.jokeN);put("cquiz",()=>ChatQuiz.S.win);
+  put("rstory",()=>__rpgs.done.size*5+(__rpgs.story?__rpgs.step:0));
+  put("jquest",()=>Object.values(JobQuests.Z.r).reduce((a,x)=>a+(x.i||0)+Object.keys(x.dd||{}).length,0));
+  put("coop",()=>JobCoop.S.done+JobCoop.S.posted);
   return o;}
+const L=(k,e)=>(window.I18N&&I18N.L)?I18N.L(k,e):k;
 const DG=[
  {id:"beads",k:"beads",n:3,t:"빛알 3개 줍기",ic:"✨",st:["collect","explore"]},
  {id:"cells",k:"cells",n:15,t:"안개 지도 15칸 걷어 내기",ic:"🗺️",st:["explore"]},
  {id:"stamp",k:"stamps",n:1,t:"새 여행 스탬프 1개",ic:"🧭",st:["explore","collect"]},
  {id:"leg",k:"legStep",n:1,t:"도시전설 하나 진행하기",ic:"🌙",st:["story"]},
+ {id:"rstory",k:"rstory",n:1,t:L("역할 이야기 한 걸음 진행하기","Advance 1 step in a role story"),ic:"📖",st:["story","achieve"],need:()=>!!T(()=>__rpgs.story,null)},
+ {id:"jquest",k:"jquest",n:1,t:L("직업 수첩 이야기나 할 일 1개","Complete 1 job notebook step or task"),ic:"📒",st:["story","achieve"],need:()=>!!window.JobQuests&&!!T(()=>JobQuests.D,null)},
+ {id:"coop",k:"coop",n:1,t:L("상생 의뢰 올리거나 완수하기","Post or complete 1 co-op request"),ic:"🤝",st:["social","achieve"],need:()=>!!window.JobCoop&&!!JobCoop.ready},
  {id:"talk",k:"talks",n:3,t:"사람 3명과 이야기하기",ic:"💬",st:["social","story"]},
  {id:"meal",k:"meals",n:1,t:"학식 한 끼 먹기",ic:"🍱",st:["social","achieve"]},
  {id:"attend",k:"attend",n:1,t:"수업 한 번 출석",ic:"📚",st:["achieve"],need:()=>/^(student|grad|exchange|prof)$/.test(T(()=>R().role,""))},
@@ -166,10 +173,13 @@ function albumData(){const a=[];const put=(ic,n,f,g)=>{const v=T(f,null);if(!v||
   put("🧭","여행 스탬프",()=>[stampN(),Tour.LM.length],"캠퍼스");put("🗺️","탐험률",()=>[Math.round(Explore.totalPct()),100],"탐험");
   put("🔭","전망 포인트",()=>[__explore.vista.length,Explore.VISTA.length],"탐험");put("⏳","시간의 조각",()=>[fragN(),Explore.FRAG.length],"탐험");put("🦁","해태 석상",()=>[haeN(),Explore.HAE.length],"탐험");
   put("✨","빛알",()=>[Collect.got.size,Collect.SEEDS.length],"수집");put("⛳","녹슨 골프공",()=>[Collect.golfGot.size,Collect.BALLS.length],"수집");
+  put("📖","역할 이야기",()=>[__rpgs.done.size,Object.keys(RPGX._story.STORIES).length],"이야기");
+  put("📒",L("직업 수첩 이야기","Job notebook stories"),()=>[Object.values(JobQuests.Z.r).filter(x=>x.done).length,Object.keys(JobQuests.D.jobs).length],"이야기");
   put("🌙","도시전설",()=>[Object.keys(Legends.S.done).length,Legends.L.legends.length],"이야기");put("🥚","이스터에그",()=>[Object.keys(Legends.S.eggs).length,Legends.L.eggs.length],"이야기");
   put("🍱","학식 도감",()=>{const L=RPGLife.L();return [L.dish.length,new Set(Object.values(RPGLife.MENU).flat()).size+Object.keys(RPGLife.COMBO).length];},"생활");
   put("📖","관악 사실 카드",()=>[RPGLife.L().facts.length,RPGLife.FACTS.length],"생활");put("🤝","인연 카드",()=>[Object.keys(RPGLife.L().links).length,Object.keys(RPGLife.LINKS).length],"생활");
   put("💗","친해진 사람(♥1+)",()=>[Object.values(RPGLife.L().fr).filter(f=>(f.p||0)>=100).length,20],"사람");put("🎸","동아리",()=>[clubN(),3],"사람");
+  put("🤝","상생 인장",()=>[JobCoop.S.seals,10],"사람");
   put("🏷️","칭호",()=>[__rpgs.titles.length,50],"성장");put("⭐","목표 ★",()=>[Object.values(__rpgz.stars).reduce((s,r)=>s+Object.values(r).reduce((a,b)=>a+b,0),0),408],"성장");
   put("😂","밈 사전",()=>[Object.keys(Memes.S.heard).length,Object.keys(Memes.M).length],"이야기");
   a.push({ic:"🏅",n:"스티커",got:STK.filter(s=>S.stk[s[0]]).length,tot:STK.length,grp:"관악 여정"});a.push({ic:"🎁",n:"숨은 물건",got:TRK.filter(s=>S.trk[s[0]]).length,tot:TRK.length,grp:"관악 여정"});

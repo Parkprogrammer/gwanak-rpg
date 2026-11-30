@@ -18,6 +18,15 @@
 const QS=new URLSearchParams(location.search);
 if(QS.get("sports")==="0"){window.Sports={off:true,list:()=>[]};return;}
 const API=window.Sports={ready:false,list:()=>[],sites:[],hoops:[],stats:{}};
+// OSM은 본부석 중앙 차양을 별도의 무명 외곽선으로도 제공한다. 두 도형은 꼭짓점을 공유한다.
+function isStandCanopy(b,stand){
+  return !b.name&&!b.dong&&Math.hypot(b.c[0]-stand.c[0],b.c[1]-stand.c[1])<12&&
+    b.p.filter(q=>stand.p.some(v=>q[0]===v[0]&&q[1]===v[1])).length>=2;
+}
+API.owns=b=>{
+  const stand=window.__g?.BYDONG?.get("149");
+  return !!stand&&(b===stand||isStandCanopy(b,stand))&&!!window.SportsPads?.pads?.some(p=>p.id==="track");
+};
 const t0=performance.now();
 function boot(){const G=window.__g,A=window.ASSETS;
   if(!G||!G.scene||!G.D||!G.camera||!G.P)return setTimeout(boot,300);
@@ -119,6 +128,96 @@ function fence(F,P,N,x0,z0,x1,z1,h,gap=2.2,col=COL.post){const pts=[[x0,z0],[x1,
 function bench(P,x,z,ry,gy=0){P.push(box(COL.wood,x,gy+0.45,z,1.8,0.06,0.42,ry),box(COL.wood,x-Math.sin(ry)*0.0,gy+0.8,z,1.8,0.3,0.05,ry,-0.12),
   box(COL.dark,x+Math.cos(ry)*0.75,gy+0.22,z-Math.sin(ry)*0.75,0.06,0.44,0.4,ry),box(COL.dark,x-Math.cos(ry)*0.75,gy+0.22,z+Math.sin(ry)*0.75,0.06,0.44,0.4,ry));}
 
+// OSM way 1469808354, 2025-09 and 2026-08 views on the stadium-side path.
+function makePergola(b){
+  const ground=window.Roads?.groundHeight||gH;
+  const site=obb(b.p),base=ground(site.cx,site.cz),f=frame(site,base),pieces=[],solid=[];
+  const halfL=f.L/2,halfW=f.W/2,roofY=2.83;
+  const groundAt=(u,v)=>ground(...f.w(u,v))-base;
+  const addBox=(color,u,y,v,w,h,d)=>pieces.push(box(color,u,y,v,w,h,d));
+  const wood="#524333",rim="#645347",slat="#826b54";
+  for(const side of [-1,1]){
+    const v=side*(halfW-.28);
+    addBox(wood,0,roofY-.09,v,f.L,.19,.16);
+    for(let i=0;i<4;i++){
+      const u=(i/3-.5)*(f.L-.9),foot=groundAt(u,v)-.08;
+      addBox("#ad9382",u,(roofY+foot)/2,v,.35,roofY-foot,.35);
+      // Staggered red and brown brick faces on the four pergola piers per side.
+      const courses=Math.ceil((roofY-foot)/.088),pitch=(roofY-foot)/courses;
+      for(let row=0;row<courses;row++){
+        const y=foot+(row+.5)*pitch,cl=["#825e4b","#926b54","#79594b","#9d745a"];
+        addBox(cl[(row+i)%4],u,y,v,.359,pitch-.008,.359);
+        const offset=(row%2-.5)*.145;
+        addBox("#a88a78",u+offset,y,v,.009,pitch-.006,.363);
+        addBox("#a88a78",u,y,v+offset,.363,pitch-.006,.009);
+      }
+      addBox("#857c6f",u,roofY-.06,v,.43,.12,.43);
+      solid.push([u,v,.18,.18]);
+    }
+  }
+  const joists=Math.round(f.L/.46);
+  for(let i=0;i<=joists;i++)addBox(i%5===0?rim:slat,(i/joists-.5)*f.L,roofY+.05,0,.09,.14,f.W);
+  for(let j=-2;j<=2;j++)addBox(rim,0,roofY+.15,j*(halfW-.2)/2,f.L,.06,.065);
+  // The backs of the timber benches face the road. The centre aisle stays open.
+  const benchSide=Math.sign(f.l(site.cx+10,site.cz)[1])||1;
+  for(const u of [-f.L/3,0,f.L/3]){
+    const v=benchSide*(halfW-.6),gy=groundAt(u,v),width=f.L*.285;
+    for(const dz of [-.16,0,.16])addBox("#8b6b4b",u,gy+.46,v+dz,width,.055,.145);
+    for(const dy of [.57,.94])addBox("#765941",u,gy+dy,v+benchSide*.25,width,.07,.065);
+    const pickets=Math.floor(width/.13);
+    for(let i=0;i<pickets;i++)addBox("#926f4d",u+((i+.5)/pickets-.5)*width,gy+.75,v+benchSide*.25,.078,.38,.035);
+    for(const du of [-width*.4,width*.4]){
+      addBox("#4b4942",u+du,gy+.22,v,.075,.45,.39);
+      addBox("#57544a",u+du,gy+.62,v+benchSide*.25,.065,.48,.058);
+    }
+    solid.push([u,v,width/2,.29]);
+  }
+  // Each vine leaf is a pair of sloped triangles. Vary coverage across the slats
+  // and drape a few short tendrils over the edges, as in the street photographs.
+  let localSeed=1469808354;const noise=()=>((localSeed=Math.imul(localSeed,1664525)+1013904223|0)>>>0)/4294967296;
+  const pos=[],colors=[],greens=["#536b39","#536e3b","#778b4c","#819558","#465d34"],c=new T.Color();
+  for(let i=0;i<4300;i++){
+    const u=(noise()-.5)*(f.L+.62),v=(noise()-.5)*(f.W+.42);
+    if(Math.sin(u*1.4+v*1.9)*.4+Math.cos(v*.98-u*.85)*.45+noise()<.02)continue;
+    const spill=Math.max(0,Math.abs(v)-halfW+.17,Math.abs(u)-halfL+.14);
+    const y=roofY+.22+Math.sin(u+v)*.075+noise()*.12-spill*(1+noise()*2.4);
+    const angle=noise()*Math.PI*2,dx=Math.cos(angle),dz=Math.sin(angle),r=.09+noise()*.13,w=r*.48,tip=y-.035-noise()*.10;
+    const tipA=[u-dx*r,y,v-dz*r],tipB=[u+dx*r,tip,v+dz*r],left=[u-dz*w,y+.025,v+dx*w],right=[u+dz*w,y+.018,v-dx*w];
+    pos.push(...tipA,...left,...tipB,...tipA,...tipB,...right);
+    c.set(greens[Math.floor(noise()*greens.length)]);for(let n=0;n<6;n++)colors.push(c.r,c.g,c.b);
+  }
+  const leaves=new T.BufferGeometry();leaves.setAttribute("position",new T.Float32BufferAttribute(pos,3));leaves.setAttribute("color",new T.Float32BufferAttribute(colors,3));leaves.computeVertexNormals();
+  const woodGeom=merge(pieces),leafMesh=new T.Mesh(leaves,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
+  woodGeom.applyMatrix4(f.M);leaves.applyMatrix4(f.M);
+  b.mesh.geometry.dispose();b.mesh.geometry=woodGeom;b.mesh.material=MAT;b.mesh.position.set(0,0,0);
+  const tile=document.createElement("canvas");tile.width=tile.height=256;const ctx=tile.getContext("2d");
+  ctx.fillStyle="#a79f8e";ctx.fillRect(0,0,256,256);
+  const pavers=["#b4a28a","#a9937c","#ad9881","#bbac99","#b7a58e"];
+  for(let j=0;j<16;j++)for(let i=-1;i<8;i++){
+    ctx.fillStyle=pavers[Math.floor(noise()*pavers.length)];ctx.fillRect(i*32+(j%2)*16+1,j*16+1,30.7,14.7);
+  }
+  const paving=new T.CanvasTexture(tile);paving.wrapS=paving.wrapT=T.RepeatWrapping;paving.anisotropy=4;
+  if(T.SRGBColorSpace)paving.colorSpace=T.SRGBColorSpace;
+  // The paved apron reaches the public sidewalk. Subdivide to match the local graded terrain.
+  const pavingPos=[],pavingUV=[];const sideY=window.Roads?.surfaceH||ground;
+  const tilesX=Math.ceil(f.L+1),tilesZ=Math.ceil(f.W+2.5),vMin=-halfW-(benchSide<0?2.2:.35);
+  for(let i=0;i<tilesX;i++)for(let j=0;j<tilesZ;j++){
+    const cell=[];
+    for(const [du,dv] of [[0,0],[0,1],[1,0],[1,1]]){
+      const u=(i+du)/tilesX*(f.L+1)-halfL-.5,v=(j+dv)/tilesZ*(f.W+2.55)+vMin,[x,z]=f.w(u,v);
+      cell.push([x,Math.max(ground(x,z),sideY(x,z))+.026,z,u/2.0,v/2.0]);
+    }
+    for(const k of [0,1,2,2,1,3]){const [x,y,z,u,v]=cell[k];pavingPos.push(x,y,z);pavingUV.push(u,v);}
+  }
+  const pavingGeo=new T.BufferGeometry();pavingGeo.setAttribute("position",new T.Float32BufferAttribute(pavingPos,3));pavingGeo.setAttribute("uv",new T.Float32BufferAttribute(pavingUV,2));pavingGeo.computeVertexNormals();
+  const apron=new T.Mesh(pavingGeo,new T.MeshLambertMaterial({map:paving}));apron.receiveShadow=true;b.mesh.add(apron);
+  b.mesh.add(leafMesh);b.custom=true;b.ground=base;b.top=base+roofY+.43;
+  b.walkThrough=(x,z,pad=0)=>{const [u,v]=f.l(x,z);return !solid.some(([a,c,w,d])=>Math.abs(u-a)<=w+pad&&Math.abs(v-c)<=d+pad);};
+}
+for(const b of G.B)if(b.shelterType==="gazebo"){
+  if(window.Roads?.whenReady&&!window.Roads.off&&!window.Roads.error)window.Roads.whenReady(()=>makePergola(b));else makePergola(b);
+}
+
 /* ═════════ 농구 코트(로컬: x=길이 28, z=폭 15) → 코트 하나의 목록 ═════════ */
 const LY=0.13;// 선 높이(코트 윗면 0.12 위)
 function bbCourt(P,Ln,N,Gl,cx,cz,ry,F,s,tag){const parts=[],lines=[],nets=[];
@@ -207,13 +306,115 @@ const DONE=new Set();
   seg(Ln,S/2,R0,S/2,R1,0.1,COL.white,0.12);seg(Ln,-S/2,-R0,-S/2,-R1,0.1,COL.white,0.08);// 결승선, 출발선
   for(let i=0;i<LN;i++){const r=R0+(i+0.5)*LWID;Ln.push(box("#f4f4ef",S/2-6,0.1,r,0.5,0.012,0.5));}// 레인 번호 자리 표시
   soccerField(P,Ln,N,105,68);
-  // 본부석(149동) 반대쪽에 계단식 관중석, 본부석 쪽엔 벤치
-  const b149=G.BYDONG&&G.BYDONG.get("149");const side149=b149?Math.sign(F.l(b149.c[0],b149.c[1])[1])||-1:-1;const vb=-side149;
-  {const v0=vb*(R1+3.5);let ok=true;for(let u=-30;u<=30;u+=10){const w=F.w(u,v0+vb*3);if(bAt(w[0],w[1],1)||onRoad(w[0],w[1]))ok=false;}
-    if(ok){let gt=-1e9,gb=1e9;for(let u=-30;u<=30;u+=10)for(let r=0;r<7;r++){const g=F.gy(u,v0+vb*r*0.85);gt=Math.max(gt,g);gb=Math.min(gb,g);}
-      for(let r=0;r<6;r++){const v=v0+vb*r*0.85,top=gt+0.42*(r+1);P.push(box(COL.conc,0,(top+gb-0.3)/2,v,60,top-gb+0.3,0.85),box(r%2?COL.seatB:COL.seatO,0,top+0.05,v,58,0.1,0.42));}
-      for(const u of [-31,31])P.push(box(COL.concD,u,F.gy(u,v0+vb*2.2)+1.3,v0+vb*2.2,0.4,2.6,5.4));st.stands=true;}}
-  for(let i=-2;i<=2;i++)bench(P,i*9,side149*(R1+2.2),side149>0?Math.PI:0);
+  // 서울대 스포츠진흥원 전경과 서울대뉴스 항공사진. 흰 지붕은 본부석 중앙에만 있다.
+  // https://athletics.snu.ac.kr/facility/list?facility_idx=1&mode=view
+  // https://www.snu.ac.kr/snunow/snu_story?bbsidx=132067&md=v
+  const b149=G.BYDONG&&G.BYDONG.get("149");
+  const vb=b149?(Math.sign(F.l(...b149.c)[1])||1):1;
+  if(b149){
+    const footprint=obb(b149.p),groundFrame=frame(footprint,0);
+    const canopy=G.B.find(b=>isStandCanopy(b,b149));
+    const towardField=Math.sign(groundFrame.l(o.cx,o.cz)[1])||1;
+    const {L,W}=footprint;
+    const front=W*0.5*towardField;
+    const apron=groundFrame.w(0,front),baseY=gH(...apron);
+    const platform=frame(footprint,baseY),pieces=[];
+    // The room frontage sits below the spectator deck. Stairs descend sideways from
+    // the central landing; the four canopy frames leave both outer terraces open.
+    const length=L*0.97,depth=W*0.94,deckY=3.9,roofH=12.7;
+    const zAt=d=>front-towardField*d;
+    const stone="#c8c4ba",light="#dedfda",edge="#aaa9a2",steel="#415366";
+    function slab(c,x,y,d,w,h,t){pieces.push(box(c,x,y,zAt(d),w,h,t));}
+    function member(c,x1,y1,d1,x2,y2,d2,thick){
+      const a=new T.Vector3(x1,y1,zAt(d1)),b=new T.Vector3(x2,y2,zAt(d2));
+      const delta=b.clone().sub(a),middle=a.clone().lerp(b,.5);
+      const geom=box(c,0,0,0,thick,delta.length(),thick);
+      geom.applyQuaternion(new T.Quaternion().setFromUnitVectors(UP,delta.normalize()));
+      geom.translate(middle.x,middle.y,middle.z);pieces.push(geom);
+    }
+    // Rear wall, rendered soffit and end returns surround actual recessed rooms.
+    slab(stone,0,deckY/2-.4,depth-.25,length,deckY+.8,.45);
+    for(const sign of [-1,1])slab(stone,sign*(length/2-.16),deckY/2-.35,depth/2,.32,deckY+.7,depth);
+    slab(light,0,deckY-.16,depth/2,length,.32,depth);
+    const face=depth*.22;
+    for(const sign of [-1,1]){
+      const width=length*.32,x=sign*length*.335;
+      slab(stone,x,1.00,face,width,2.15,.25);
+      slab(stone,x,3.24,face,width,.87,.25);
+      const bays=7,bay=width/bays;
+      for(let k=0;k<bays;k++){
+        const u=x-width/2+(k+.5)*bay;
+        slab(stone,u-bay*.46,2.42,face,.08*bay,.76,.29);
+        slab(k%3===1?"#54616a":"#3b474f",u,2.42,face+.19,.92*bay,.76,.06);
+        slab("#797f7f",u,2.42,face+.12,.045,.76,.045);
+      }
+      slab(edge,x,2.05,face-.09,width,.10,.36);
+    }
+    // Glass-block slits in the front of the stone pier under the central landing.
+    const pierW=length*.17;
+    slab("#a5b2b1",0,deckY/2,face-.26,pierW,deckY,.12);
+    for(const [fraction,width] of [[-.43,.14],[0,.44],[.43,.14]])
+      slab(stone,pierW*fraction,deckY/2,face-.41,pierW*width,deckY,.24);
+    slab(stone,0,.17,face-.41,pierW,.34,.24);slab(stone,0,3.30,face-.41,pierW,1.2,.24);
+    for(let y=.36;y<2.71;y+=.28)slab("#d1d3c9",0,y,face-.34,pierW,.031,.055);
+    for(const sign of [-1,1])for(const u of [.24,.28,.32,.35])slab("#d1d3c9",sign*pierW*u,1.53,face-.34,.028,2.36,.055);
+    const landingW=length*.29,stairDepth=depth*.22;
+    slab(light,0,deckY-.13,stairDepth*.5,landingW,.26,stairDepth);
+    for(const sign of [-1,1]){
+      const start=landingW/2,run=length*.16,st=22,step=run/st;
+      for(let i=0;i<st;i++){
+        const y=deckY*(1-i/st),u=sign*(start+(i+.5)*step);
+        slab(stone,u,y-.12,stairDepth*.5,step+.016,.24,stairDepth);
+        if(i%4===0)slab("#80898a",u,y+.41,.05,.045,.82,.045);
+      }
+      member(edge,sign*start,deckY-.38,stairDepth*.58,sign*(start+run),-.1,stairDepth*.58,.30);
+      member("#77858b",sign*start,deckY+.87,.05,sign*(start+run),.87,.05,.058);
+    }
+    for(const fraction of [-.5,-.25,0,.25,.5])slab("#80898a",landingW*fraction,deckY+.43,.06,.04,.86,.04);
+    slab("#78878a",0,deckY+.86,.06,landingW,.055,.055);
+    // Side cheeks are stepped with the exposed concrete terraces. The centre is darker.
+    const rows=7,rowDepth=(depth-face)/rows,roofW=length*.57;
+    for(let row=0;row<rows;row++){
+      const d=face+(row+.5)*rowDepth,top=deckY+.04+row*.33;
+      slab("#c9d2d1",0,(top+deckY)/2,d,length,top-deckY+.035,rowDepth+.012);
+      slab("#8b9ba0",0,top+.045,d,roofW-.9,.09,rowDepth-.05);
+      for(const sign of [-1,1])for(const x of [length/2-.12,roofW/2-.1])
+        slab(light,sign*x,top+.23,d,.22,.46,rowDepth+.012);
+    }
+    // Suspended curved fascia, board and four triangular frames visible from the track.
+    const roofFront=depth*.01,roofRear=depth*.91,roofY=10.22;
+    slab(light,0,roofY,(roofFront+roofRear)/2,roofW,.20,roofRear-roofFront);
+    for(const d of [roofFront,roofRear]){
+      const fascia=cyl("#e6e5dd",0,roofY,zAt(d),.29,roofW,G_CYL,0,Math.PI/2);
+      pieces.push(fascia);
+    }
+    slab("#283037",0,roofY-.70,roofFront+.27,roofW*.59,.94,.24);
+    for(const fraction of [-.30,.30])slab("#c8cdcc",fraction*roofW,roofY-.69,roofFront+.12,roofW*.055,.83,.06);
+    for(const u of [-.45,-.15,.15,.45]){
+      const x=u*roofW,d=depth*.72;
+      slab(steel,x,(roofY+deckY)/2,d,.30,roofY-deckY,.36);
+      member("#606d77",x,roofY-.38,roofFront,x,roofY-.38,roofRear,.19);
+      member(light,x,roofY,d,x,roofH,d,.15);
+      member(light,x,roofY+.17,roofFront,x,roofH-.21,d,.12);
+      member(light,x,roofH-.21,d,x,roofY+.12,roofRear,.12);
+    }
+
+    const g=merge(pieces);
+    g.applyMatrix4(platform.M);g.computeBoundingBox();
+    const mesh=b149.mesh;
+    mesh.geometry.dispose();mesh.geometry=g;mesh.material=MAT;
+    mesh.position.set(0,0,0);mesh.rotation.set(0,0,0);mesh.scale.set(1,1,1);
+    mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.stadiumStand=true;mesh.updateMatrixWorld(true);
+    b149.floorSource="서울시 건축물대장 지상 2층, 스포츠진흥원·캠퍼스맵 전경";
+    b149.fl=2;b149.top=baseY+roofH;b149.ground=baseY;b149.h=roofH;b149.H=roofH;
+    if(b149.labelS)b149.labelS.position.y=b149.top+3;
+    if(canopy){
+      canopy.mesh.geometry.setDrawRange(0,0);
+      canopy.mesh.visible=false;canopy.mesh.castShadow=false;
+      canopy.top=b149.top;canopy.fl=b149.fl;canopy.H=b149.H;
+    }
+    st.stands=true;
+  }
   // 선수 대기석(투명 지붕 쉼터) 둘: 관중석 쪽 트랙 바깥
   for(const u of [-14,14]){const v=vb*(R1+1.6);P.push(box("#d9dde0",u,2.3,v,6,0.06,1.8),box(COL.steel,u-2.9,1.15,v,0.08,2.3,0.08),box(COL.steel,u+2.9,1.15,v,0.08,2.3,0.08),box("#2b5d8a",u,0.45,v+vb*0.4,5.6,0.08,0.5));}
   // 조명탑 4 (트랙 바깥 모서리)

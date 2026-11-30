@@ -7,8 +7,8 @@
      본관과 학생회관 사이 중앙계단 보존, 공사 2013-06 ~ 2014-12), Stylepark 'Pattern at the study garden'(테제건축 유태용, 2015 완공, 8층),
      OSM 외곽선(127×13m 띠)과 그 띠를 가로지르는 OSM 터널 계단(highway=steps, tunnel). 상자는 띠를 남서쪽으로 24m 늘이고(전체 약 151m)
      본관 쪽으로 폭 30m. 계단이 지나는 곳에 큰 관통 개구부(포털), 그 양옆은 짙은 유리층. 외벽 무늬는 사용자 사진(참고만)에서 본
-     금색, 샴페인 브론즈 세로 패널 사이 파란 유리 조각(위로 갈수록, 대각선 띠로 많아짐)을 셰이더로 그린다(텍스처 0장).
-   - 본관: 1975 준공(이승우 설계, 포스코 뉴스룸), 노출 콘크리트, 층마다 두꺼운 차양 띠(일부 실제 압출), 깊이 들인 창(셰이더 시차로 깊이 착시),
+     근경에서는 금속판을 16도로 접어 세운 뒤 유리를 반 칸 엇갈려 넣는다. 원경에서는 셰이더가 같은 입면의 무늬를 그린다.
+   - 본관: 1975 준공(이승우 설계, 포스코 뉴스룸), 노출 콘크리트, 층마다 두꺼운 차양 띠(일부 실제 압출), 깊이 들인 창(근경은 개구부와 세로 루버, 원경은 셰이더 시차),
      짙은 청록 창틀, 북서쪽 긴 면과 짧은 꺾인 면은 세로 루버, 1층 필로티 열주 회랑. 높이는 사용자 사진과 공용 사진 판독으로 앞쪽 지면 기준 6개 층.
    그리기 호출: 관정관 1 + 본관 1(둘 다 b.mesh 재사용, 재질 1개 공유) + 기둥, 포털 보 1 + 옥상 설비 1 + 계단 1 = 5. 가까이 있을 때만 기둥, 설비, 계단.
    저사양(Render.tier low, 휴대폰): 창 깊이 시차, 패널 기울기 빛 끄기, 옥상 실외기 줄임, 가까이 거리 줄임.
@@ -71,11 +71,16 @@ function cap(A,contour,holes,y,up,k){const yF=typeof y==="function"?y:()=>y;cons
   for(const f of faces){const a=all[f[0]],b=all[f[1]],c=all[f[2]];const P=v=>[v.x,yF(v.x,v.y),v.y],U=v=>[v.x,v.y];
     const cr=(b.y-a.y)*(c.x-a.x)-(b.x-a.x)*(c.y-a.y);
     if((cr>0)===up)tri(A,[P(a),P(b),P(c)],N,[U(a),U(b),U(c)],k);else tri(A,[P(a),P(c),P(b)],N,[U(a),U(c),U(b)],k);}}
-function toGeo(A,base){const n=A.p.length/3;const pos=new Float32Array(A.p);for(let i=1;i<pos.length;i+=3)pos[i]-=base;
-  const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(pos,3));g.setAttribute("normal",new T.BufferAttribute(new Float32Array(A.n),3));
+function toGeo(A,base,facade){
+  if(facade){
+    const merged=Acc();
+    for(const key of Object.keys(merged))merged[key]=A[key].concat(facade[key]);
+    A=merged;
+  }const n=A.p.length/3;const pos=new Float32Array(A.p);for(let i=1;i<pos.length;i+=3)pos[i]-=base;
+  const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(pos,3));g.setAttribute("normal",new T.BufferAttribute(Int8Array.from(A.n,v=>Math.round(127*v)),3,true));
   g.setAttribute("fuv",new T.BufferAttribute(new Float32Array(A.f),2));g.setAttribute("ck",new T.BufferAttribute(new Float32Array(A.k),1));
   // 다른 모듈(투어 계절, 부수기)이 uv 를 기대해도 깨지지 않게 fuv 를 uv 로도
-  g.setAttribute("uv",new T.BufferAttribute(new Float32Array(A.f),2));g.computeBoundingBox();g.computeBoundingSphere();API.stats.tris=(API.stats.tris||0)+n/3;return g;}
+  g.setAttribute("uv",g.getAttribute("fuv"));g.computeBoundingBox();g.computeBoundingSphere();API.stats.tris=(API.stats.tris||0)+n/3;return g;}
 
 /* ───────── 공유 재질: MeshStandard + 셰이더 무늬 (텍스처 0장) ─────────
    ck: 0 관정관 외벽(패널+파란 유리 픽셀), 1 짙은 유리층, 2 포털, 상자 밑면, 3 옥상, 4 두겁(샴페인 금속), 5 어두운 석재, 6 옥상 정원
@@ -204,11 +209,35 @@ float clR=-1.0,clM=-1.0,clTilt=0.0;vec3 clE=vec3(0.0);
     if(F.y<0.28)c=vec3(0.24,0.24,0.25)*grain;
     if(abs(F.y-2.6)<0.06){c=vec3(1.0,0.95,0.86);clE=vec3(1.0,0.9,0.72)*(0.55+0.5*uNight);}
     else if(F.y>2.66)c*=0.86;
-  }else{
+  }else if(k<18.0){
     // 통로 천장(F = 길이, 가로): 짙은 회색 루버, 가운데 줄 조명, 6m 간격 원형 등
     c=vec3(0.30,0.30,0.31)*grain;if(fract(F.x/0.3)<0.25)c*=0.7;clR=0.7;clM=0.2;
     if(abs(F.y)<0.12){c=vec3(1.0,0.97,0.9);clE=vec3(1.0,0.93,0.8)*(0.9+0.4*uNight);}
     else if(length(vec2(fract(F.x/6.0)-0.5,0.0)*6.0+vec2(0.0,abs(F.y)-2.1))<0.16){c=vec3(1.0);clE=vec3(1.0,0.9,0.72)*(0.7+0.5*uNight);}
+  }else if(k<20.0){
+    // Physical anodised pivot facets. The angle that catches the sun is in the mesh normals.
+    vec3 alloy=k<19.0?vec3(.65,.52,.32):vec3(.62,.56,.43);
+    c=alloy*(.94+.06*h21(floor(F+.01)));clR=.49;clM=.28;
+  }else if(k<21.0){
+    c=vec3(.052,.062,.062);clR=.64;clM=.14;
+  }else if(k<22.0){
+    c=mix(vec3(.40,.48,.50),vec3(.67,.71,.69),h21(floor(F+.01)));
+    clR=.23;clM=.38;
+    if(h21(floor(F+.01)+3.0)<.48)clE=vec3(.87,.76,.53)*uNight*.48;
+  }else if(k<23.0){
+    c=vec3(.66,.34,.15)*grain;clR=.76;clM=.02;
+  }else if(k<24.0){
+    c=vec3(.10,.22,.22);clR=.40;clM=.32;
+  }else if(k<25.0){
+    vec2 cell=floor(F/vec2(3.06,uFloor));
+    c=mix(vec3(.09,.15,.15),vec3(.26,.33,.31),h21(cell));clR=.19;clM=.38;
+    if(h21(cell+8.0)<.5)clE=vec3(.96,.85,.68)*uNight*.58;
+  }else{
+    float bay=floor(F.x/1.55);
+    c=k<26.0?vec3(.36,.45,.41):vec3(.38,.42,.44);
+    c*=.90+.14*h21(vec2(bay,2.0));
+    if(fract(F.x/1.55)<.025)c*=.57;
+    clR=.28;clM=.26;
   }
   diffuseColor.rgb=c;
 }`;
@@ -226,7 +255,7 @@ function makeMat(){const m=new T.MeshStandardMaterial({color:0xffffff,roughness:
   m.customProgramCacheKey=()=>"clib2"+(LOW?"L":"");return m;}
 
 /* ───────── 작은 캔버스 텍스처(기둥, 설비, 계단) ───────── */
-function cv(N){const c=document.createElement("canvas");c.width=c.height=N;return [c,c.getContext("2d")];}
+function cv(N){const c=document.createElement("canvas");c.translate=false;c.width=c.height=N;return [c,c.getContext("2d")];}
 function tx(c,r){const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;if(r)t.repeat.set(r,r);return t;}
 function concTex(base){const N=128,[c,g]=cv(N);g.fillStyle=base;g.fillRect(0,0,N,N);sd=hashS(base);
   for(let i=0;i<1600;i++){const v=rnd()<0.5?0:255;g.fillStyle=`rgba(${v},${v},${v},${rnd()*0.07})`;g.fillRect(rnd()*N,rnd()*N,2,2);}
@@ -251,10 +280,84 @@ function boxInto(S,cx,cz,ry,w,d,y0,y1){const ca=Math.cos(ry),sa=Math.sin(ry);con
     const ex=[B0[0]-A0[0],0,B0[2]-A0[2]],ey=[0,1,0];const cr=[ex[1]*ey[2]-ex[2]*ey[1],ex[2]*ey[0]-ex[0]*ey[2],ex[0]*ey[1]-ex[1]*ey[0]];
     const pts=(cr[0]*n[0]+cr[2]*n[2])>=0?[A0,B0,B1,A1]:[B0,A0,A1,B1];push(pts,n,[[0,y0],[L,y0],[L,y1],[0,y1]],0.72);}}
 
+// The Gwanjeong curtain wall has projecting triangular pivot units. Its
+// aluminium faces are inclined 16 degrees (POSCO, Korean Institute of Architects).
+function foldedWall(A,a,c,n,yB,yT){
+  const length=Math.hypot(c[0]-a[0],c[1]-a[1]);
+  const axis=[(c[0]-a[0])/length,(c[1]-a[1])/length];
+  const P=(x,y,d)=>[a[0]+axis[0]*x+n[0]*d,y,a[1]+axis[1]*x+n[1]*d];
+  const columns=Math.max(1,Math.round(length/1.32)),pitch=length/columns;
+  const course=(yT-yB)/Math.max(1,Math.round((yT-yB)/2.25));
+  wall(A,a,c,yB,yB,yT,yT,n,20,y=>y-yB);
+  for(let i=0;i<columns;i++){
+    const left=i*pitch+.021,right=(i+1)*pitch-.021;
+    const peak=left+(right-left)*.66,rise=(peak-left)*Math.tan(16*Math.PI/180);
+    // Neighbouring vertical stacks are half a panel high out of phase.
+    for(let row=0,lo=yB-(i%2)*course/2;lo<yT;row++,lo+=course){
+      const low=Math.max(yB+.022,lo+.022),high=Math.min(yT-.022,lo+course-.022);
+      if(low>=high)continue;
+      function leaf(x0,x1,d0,d1,kind){
+        const slope=(d1-d0)/(x1-x0),norm=Math.hypot(1,slope);
+        const N=[(n[0]-slope*axis[0])/norm,0,(n[1]-slope*axis[1])/norm];
+        face4(A,[P(x0,low,d0),P(x1,low,d1),P(x1,high,d1),P(x0,high,d0)],N,
+          [[i,row],[i+.97,row],[i+.97,row+.97],[i,row+.97]],kind);
+      }
+      const endCourse=lo<yB||lo+course>yT;
+      if(!endCourse&&(row+Math.floor(i/2))%2===1){
+        // At every other storey the pane is in the curtain wall behind the
+        // projecting metal leaves. From below, their dark undersides are visible.
+        leaf(left,right,.008,.008,21);
+        continue;
+      }
+      leaf(left,peak,.016,rise+.016,18);
+      leaf(peak,right,rise+.016,.016,19);
+      // The triangular returns can be seen from the public stair and the roof terrace.
+      for(const [y,ny] of [[low,-1],[high,1]]){
+        const cap=[P(left,y,.016),P(peak,y,rise+.016),P(right,y,.016)];
+        const along=axis[0]*n[1]-axis[1]*n[0];
+        if(ny*along<0)cap.reverse();
+        tri(A,cap,[0,ny,0],[[0,0],[.66,1],[1,0]],19);
+      }
+    }
+  }
+}
+
+function mainLibraryWindows(A,a,c,n,baseAt,wallTop,T0,story,louver){
+  const length=Math.hypot(c[0]-a[0],c[1]-a[1]),axis=[(c[0]-a[0])/length,(c[1]-a[1])/length];
+  const count=Math.max(1,Math.round(length/(louver?1.24:3.06))),pitch=length/count;
+  wall(A,a,c,wallTop,wallTop,T0,T0,n,12,y=>y);
+  for(let bay=0;bay<count;bay++){
+    const s=bay*pitch,x=a[0]+axis[0]*s,z=a[1]+axis[1]*s;
+    const g0=baseAt(x,z),g1=baseAt(x+axis[0]*pitch,z+axis[1]*pitch);
+    for(let top=wallTop;top>Math.min(g0,g1)+.01;top-=story){
+      const floor=top-story;
+      if(floor<Math.max(g0,g1)-.02){
+        wall(A,[x,z],[x+axis[0]*pitch,z+axis[1]*pitch],Math.min(top,g0),Math.min(top,g1),top,top,n,12,y=>y);
+        break;
+      }
+      const inset=louver?.16:.24;
+      const opening={left:inset,right:pitch-inset,bottom:louver?.22:.95,top:story-(louver?.63:.97),
+        depth:louver?.50:.58,frame:louver?.045:.07,verticals:louver?[]:[.46],horizontals:louver?[]:[.77]};
+      if(pitch<inset*2+.1){wall(A,[x,z],[x+axis[0]*pitch,z+axis[1]*pitch],floor,floor,top,top,n,12,y=>y);continue;}
+      const emit=(kind,points,normal)=>{
+        const N=[axis[0]*normal[0]+n[0]*normal[2],normal[1],axis[1]*normal[0]+n[1]*normal[2]];
+        const world=points.map(([u,v,d])=>[x+axis[0]*u+n[0]*d,floor+v,z+axis[1]*u+n[1]*d]);
+        const fuv=points.map(([u,v])=>[s+u,floor+v]);
+        const material=kind==="glass"?24:kind==="frame"?23:kind==="reveal"&&!louver&&normal[0]!==0?22:12;
+        face4(A,world,N,fuv,material);
+      };
+      window.FacadeOpening.surround(emit,pitch,story,opening);
+      window.FacadeOpening.write(emit,opening);
+    }
+  }
+}
+
+
 function run(G){
   const t0=performance.now();const hAt=G.hAt,scene=G.scene;
   const B62=G.B.find(b=>b.dong==="62"),B621=G.B.find(b=>b.dong==="62-1");if(!B62||!B621){API.error="no 62/62-1";API.ready=true;return;}
   LOW=MOBILE||(window.Render&&Render.tier==="low");const MAT=makeMat();if(LOW)MAT.defines={CL_LOW:""};
+  const facadeLods=[];
   const COLS=[],ROOFI=[];// [x,y0,z,sx,sy,sz,ry,(color)]
   const STEP={p:[],n:[],u:[],c:[]};
   /* 걷는 높이 목록: 회전 사각형(계단 디딤판, 통로 바닥, 데크). 위 높이는 수 또는 함수(lz). 8m 격자로 찾는다. Roads.lift 감싸기로 사람, NPC 높이에 더한다 */
@@ -295,26 +398,44 @@ function run(G){
   const PU=(u,v)=>flip?P(bl-u,v):P(u,v);const uOf=(x,z)=>{const u=UV(x,z)[0];return flip?bl-u:u;};
   const tuC=flip?bl-tu:tu;
   const V0=vMax-30,V1=vMax;// 폭 30m(본관 쪽으로)
-  const U0=-24,U1=bl;// 남서쪽으로 24m 연장(전체 약 151m)
+  const U1=bl,U0=U1-165; // 학교 시설기록의 165 m 장변
   const PU0=tuC-13,PU1=tuC+11;// 포털(터널 계단이 지나는 곳): 사진 lib-ref3 비율로 넓힌 12m 계단이 다 들어가게
   const gMinStrip=Math.min(...pS.map(q=>hAt(q[0],q[1])));
-  let gPortal=-1e9;for(let u=PU0;u<=PU1;u+=2)for(let v=V0;v<=V1;v+=2){const q=PU(u,v);gPortal=Math.max(gPortal,hAt(q[0],q[1]));}
-  const yB=gPortal+4.6,yT=gMinStrip+8*4.5+1.2,yR=yT-0.9;
+  // The 42.75 m overall height is from SNU's facilities record. The folded skin
+  // encloses the upper three storeys carried on the 112.5 m mega-truss. Its
+  // bottom and the set-back ribbon were checked from both sides of the car park.
+  const yT=gMinStrip+42.75,yB=yT-16,yR=yT-.9;
   U.uBoxH.value=yT-yB;
-  {const A=Acc();const g=(x,z)=>hAt(x,z)-0.8;
+  {const A=Acc(),street=Acc(),distant=Acc();const g=(x,z)=>hAt(x,z)-0.8;
     const box=[PU(U0,V0),PU(U1,V0),PU(U1,V1),PU(U0,V1)];const s=Math.sign(area(box))||1;
     const nOf=(a,c)=>{const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);return [s*dz/L,-s*dx/L];};
     const fyB=y=>y-yB;
-    for(let i=0;i<4;i++){const a=box[i],c=box[(i+1)%4];const n=nOf(a,c);wall(A,a,c,yB,yB,yT,yT,n,0,fyB,i*37.5);}
+    for(let i=0;i<4;i++){const a=box[i],c=box[(i+1)%4];const n=nOf(a,c);wall(distant,a,c,yB,yB,yT,yT,n,0,fyB,i*37.5);foldedWall(street,a,c,n,yB,yT);}
     // 상자 밑면(포털 천장 포함), 옥상, 안쪽 파라펫, 두겁
     cap(A,box,null,yB,false,2);
     const ib=offsetRaw(box,0.35);cap(A,ib,null,yR,true,3);cap(A,box,[ib],yT,true,4);
     for(let i=0;i<4;i++){const a=ib[i],c=ib[(i+1)%4];const n=nOf(a,c);wall(A,a,c,yR,yR,yT,yT,[-n[0],-n[1]],4,y=>y);}
     // 하부 기단(띠 안, 포털 북동쪽 + 남서쪽 코어): 땅에서 상자 밑까지 짙은 회색 석재와 유리 출입구(사진 lib-ref3). 무늬 높이는 블록 최저 지면 기준
-    const blk=(u0,u1,v0,v1,k)=>{const r=[PU(u0,v0),PU(u1,v0),PU(u1,v1),PU(u0,v1)];const sr=Math.sign(area(r))||1;const gm=Math.min(...r.map(q=>hAt(q[0],q[1])));
-      for(let i=0;i<4;i++){const a=r[i],c=r[(i+1)%4];const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);wallG(A,a,c,g,()=>yB,[sr*dz/L,-sr*dx/L],k,y=>y-gm,5,i*11);}return r;};
-    const baseR=blk(PU1,U1-1.2,Math.max(V1-vMax+1.2,1.2),V1-1.2,5);
+    const blk=(u0,u1,v0,v1,k,top=yB)=>{const r=[PU(u0,v0),PU(u1,v0),PU(u1,v1),PU(u0,v1)];const sr=Math.sign(area(r))||1;const gm=Math.min(...r.map(q=>hAt(q[0],q[1])));
+      for(let i=0;i<4;i++){const a=r[i],c=r[(i+1)%4];const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);wallG(A,a,c,g,()=>top,[sr*dz/L,-sr*dx/L],k,y=>y-gm,5,i*11);}return r;};
+    const baseR=blk(PU1,U1-1.2,Math.max(V1-vMax+1.2,1.2),V1-2.6,25,yB-8.3);
+    cap(A,baseR,null,yB-8.3,true,13);
+    const endCore=U0+112.5+17;
+    blk(endCore,U1-1.2,V0+2,V1-2.6,5);
     const coreR=blk(U0+0.8,PU0-0.6,V0+1.5,V1-1.5,5);
+    // A continuous glazed gallery hangs below the screen. Its underside is
+    // visible from the uphill car park, with a clear slot over the lower roof.
+    const gallery=[PU(PU1,V0+3.5),PU(endCore,V0+3.5),PU(endCore,V1-2.3),PU(PU1,V1-2.3)];
+    for(let i=0;i<4;i++){
+      const a=gallery[i],b=gallery[(i+1)%4],normal=nOf(a,b);
+      wall(A,a,b,yB-4.7,yB-4.7,yB-.65,yB-.65,normal,26,y=>y-(yB-4.7));
+      wall(A,a,b,yB-5.05,yB-5.05,yB-4.7,yB-4.7,normal,4,y=>y);
+    }
+    cap(A,gallery,null,yB-5.05,false,2);
+    for(let u=PU1;u<endCore;u+=1.55){
+      const q=PU(u,V1-2.25);
+      COLS.push([q[0],yB-4.7,q[1],.065,4.05,.10,Math.atan2(-ax[1],ax[0]),0x818887]);
+    }
     // 코어 모서리 어두운 석재 기둥 띠(아래 6m)
     for(const [u,v] of [[U0+0.8,V0+1.5],[PU0-0.6,V0+1.5],[PU0-0.6,V1-1.5],[U0+0.8,V1-1.5]]){const q=PU(u,v);const gq=hAt(q[0],q[1]);COLS.push([q[0],gq-0.3,q[1],1.6,yB-gq+0.3,1.6,Math.atan2(ax[0],ax[1]),0x56565a]);}
     // 포털: 북동쪽 유리층 앞에 메가 기둥 두 개, 천장에 가로 보
@@ -322,13 +443,23 @@ function run(G){
     for(let v=V0+3;v<V1-1;v+=6){const q=PU((PU0+PU1)/2,v);COLS.push([q[0],yB-1.1,q[1],PU1-PU0,1.1,0.6,Math.atan2(ax[0],ax[1])+Math.PI/2,0x3e3e40]);}
     API.frame={O,ax,nn,flip,bl,U0,U1,V0,V1,PU0,PU1,yB,yT,tuC};
     // 옥상 설비: 남서쪽 큰 설비 박스(사진), 북동쪽 작은 박스, 실외기 줄
-    const rb=(u0,u1,v0,v1,h,col)=>{const q=PU((u0+u1)/2,(v0+v1)/2);ROOFI.push([q[0],yR,q[1],u1-u0,h,v1-v0,Math.atan2(ax[0],ax[1])+(flip?Math.PI:0),col]);};
+    const rb=(u0,u1,v0,v1,h,col)=>{const q=PU((u0+u1)/2,(v0+v1)/2);ROOFI.push([q[0],yR,q[1],u1-u0,h,v1-v0,Math.atan2(-ax[1],ax[0]),col]);};
     rb(-14,8,V0+6,V0+18,4.2,0xc9c8c2);rb(120,126,V0+8,V0+16,3.0,0xbdbcb6);rb(38,44,V0+10,V0+14,2.6,0xb5b5b0);
     {const gr=[PU(48,V0+3),PU(118,V0+3),PU(118,V1-3),PU(48,V1-3)];cap(A,gr,null,yR+0.06,true,6);}// 옥상 정원(투어 '관정관 옥상정원')
-    const nAc=14;// 저사양도 부품은 그대로(인스턴스라 그리기 호출 같음)for(let i=0;i<nAc;i++){const u=28+(i%7)*1.4,v=V0+21+Math.floor(i/7)*2.2;rb(u,u+1.05,v,v+0.8,0.95,0xd4d6d4);}
-    const geo=toGeo(A,B621.mesh.position.y);const old=B621.mesh.geometry;B621.mesh.geometry=geo;B621.mesh.material=MAT;old.dispose();
+    // Four long grey strips and their transverse seams are visible in the roof image.
+    for(const v of [V0+4.5,V0+9.8,V0+15.1,V0+20.4]){
+      rb(9,U1-9,v,v+1.08,.23,0x929797);
+      for(let u=12;u<U1-9;u+=6.5)rb(u,u+.10,v-.04,v+1.12,.27,0xb9baba);
+    }
+    for(let i=0;i<14;i++){
+      const u=1+(i%7)*1.4,v=V0+21+Math.floor(i/7)*2.2;
+      rb(u,u+1.05,v,v+.8,.95,0xd4d6d4);
+    }
+    const geo=toGeo(A,B621.mesh.position.y,street);
+    facadeLods.push({building:B621,near:geo,far:toGeo(A,B621.mesh.position.y,distant)});
+    const old=B621.mesh.geometry;B621.mesh.geometry=geo;B621.mesh.material=MAT;old.dispose();
     // 높이, 이름표
-    B621.fl=8;B621.ground=gMinStrip;B621.h=B621.H=yT-gMinStrip;B621.top=yT;if(B621.labelS)B621.labelS.position.y=yT+5;
+    B621.fl=8;B621.floorSource="서울대 중앙도서관 층별안내 8층";B621.ground=gMinStrip;B621.h=B621.H=yT-gMinStrip;B621.top=yT;if(B621.labelS)B621.labelS.position.y=yT+5;
     // 충돌: 포털 부분을 비우고(지나갈 수 있게) 띠의 북동쪽만 b.p, 남서쪽 코어는 buildingAt 감싸기로
     const keep=pS.filter(q=>uOf(q[0],q[1])>PU1+1);const np=[PU(PU1,0),PU(PU1,vMax)];
     const nP=keep.length>=2?clean(np.concat(keep)):null;
@@ -343,13 +474,14 @@ function run(G){
   {const p=clean(B62.p);const s=Math.sign(area(p))||1;const gs=p.map(q=>hAt(q[0],q[1])).sort((a,b)=>a-b);
     const g25=gs[Math.floor(gs.length*0.25)];const FLR=3.8;
     const T0=Math.max(g25+6*FLR+1.2,gs[gs.length-1]+7);const wallTop=T0-1.1,yRf=T0-1.0;U.uTop.value=wallTop;U.uFloor.value=FLR;
-    const A=Acc();const g=(x,z)=>hAt(x,z)-0.8;const pil=(x,z)=>Math.min(hAt(x,z)+4.2,wallTop-3);
+    const A=Acc(),street=Acc(),distant=Acc();const g=(x,z)=>hAt(x,z)-0.8;const pil=(x,z)=>Math.min(hAt(x,z)+4.2,wallTop-3);
     const nOf=(a,c)=>{const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);return [s*dz/L,-s*dx/L];};
     let inner=null;for(const d of [3.2,2.6,2.0])if(!inner)inner=inset(p,d);
-    const fyA=y=>y;const NW=[-nn[0],-nn[1]];// 본관에서 관정관 반대쪽(북서) 방향
+    const fyA=y=>y;
     for(let i=0;i<p.length;i++){const a=p[i],c=p[(i+1)%p.length];const L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L<0.05)continue;const n=nOf(a,c);
-      const louv=L<10.5||(n[0]*NW[0]+n[1]*NW[1])>0.72;const k=louv?11:10;
-      wallG(A,a,c,inner?pil:g,()=>T0,n,k,fyA,6,i*7.3);
+      const louv=L<10.5;const k=louv?11:10;
+      wallG(distant,a,c,inner?pil:g,()=>T0,n,k,fyA,6,i*7.3);
+      mainLibraryWindows(street,a,c,n,inner?pil:g,wallTop,T0,FLR,louv);
       // 차양 띠(실제 압출 0.6m): 층 줄마다, 필로티 위에서만
       for(let f=1;f<12;f++){const y=wallTop-f*FLR;if(y<Math.max(pil(a[0],a[1]),pil(c[0],c[1]))+1.0)break;
         const o=0.6;const a2=[a[0]+n[0]*o,a[1]+n[1]*o],c2=[c[0]+n[0]*o,c[1]+n[1]*o];
@@ -369,11 +501,18 @@ function run(G){
         const m=Math.max(1,Math.round(L/6.5));for(let j=0;j<=m;j++){if((j===0||j===m)&&L<8)continue;const t=j/m;const x=a[0]+dx*t-n[0]*0.6,z=a[1]+dz*t-n[1]*0.6;if(TN.inBand(x,z,0.9))continue;const gq=hAt(x,z);
           COLS.push([x,gq-0.3,z,0.95,pil(x,z)-gq+0.3,0.95,Math.atan2(dx,dz),0xd8d3c8]);}}}
     // 옥상 설비, 안테나(앞쪽 날개)
-    sd=62;const RY=yRf;let tries=0,put=0;const placed=[];const inBox=(x,z)=>{const F=API.frame;if(!F)return false;const [u,v]=UV(x,z);const uu=F.flip?F.bl-u:u;return uu>F.U0-2&&uu<F.U1+2&&v>F.V0-2&&v<F.V1+2;};
-    let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const q of p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);}
-    const ry0=Math.atan2(ax[0],ax[1]);
-    while(put<8&&tries++<200){const x=x0+rnd()*(x1-x0),z=z0+rnd()*(z1-z0);if(!pip(x,z,p)||edgeDist(x,z,p)<5||inBox(x,z))continue;if(placed.some(q=>Math.hypot(q[0]-x,q[1]-z)<9))continue;placed.push([x,z]);
-      const big=put<3;ROOFI.push([x,RY,z,big?6+rnd()*4:3,big?3.2:1.8,big?4+rnd()*3:2.4,ry0,big?0xc8c6bf:0xb9bbb8]);put++;}
+    // The two pale, square plant rooms are separated by an open length of roof.
+    const RY=yRf,ry0=Math.atan2(ax[0],ax[1]);
+    for(const [x,z] of [[82.3,302.5],[111.3,276.0]]){
+      ROOFI.push([x,RY,z,15.1,4.05,15.4,ry0,0xc4c0b8]);
+      ROOFI.push([x,RY+4.05,z,15.45,.19,15.72,ry0,0xe0dcd1]);
+      const back=[x-nn[0]*4.3,z-nn[1]*4.3];
+      ROOFI.push([back[0],RY+4.24,back[1],5.9,1.15,6.85,ry0,0xb9b5a9]);
+      for(let k=0;k<7;k++){
+        const u=k*.76-2.28;
+        ROOFI.push([x+ax[0]*u+nn[0]*7.64,RY+.60,z+ax[1]*u+nn[1]*7.64,.13,2.46,.36,ry0,0x626460]);
+      }
+    }
     {let fa=p[0],fd=1e9;for(const q of p){const [u,v]=UV(q[0],q[1]);const d=uOf(q[0],q[1])+(-v)*0.2;if(d<fd){fd=d;fa=q;}}// 포털에서 먼, 앞 날개 꼭짓점 쪽
       const cx=fa[0]+(B62.c[0]-fa[0])*0.12,cz=fa[1]+(B62.c[1]-fa[1])*0.12;if(pip(cx,cz,p)){ROOFI.push([cx,RY,cz,0.22,9,0.22,0,0x9ea4a8]);ROOFI.push([cx+2.2,RY,cz+1.5,0.16,6,0.16,0,0x9ea4a8]);ROOFI.push([cx+1.1,RY,cz+0.7,1.6,1.4,1.2,ry0,0xc0c0bb]);}}
     /* ── 본관 아래 통로(실제로 걸어서 지나간다): 바닥 디딤판(0.16m 단, 같은 높이는 참으로 합침), 양쪽 석재 벽, 줄 조명 천장, 입구 위 석재 인방 ──
@@ -397,7 +536,10 @@ function run(G){
       for(const [s,sg] of [[sA,-1],[sB,1]]){const c=ceilAt(s),q=TN.at(s,0),top=Math.max(c+0.4,Math.min(hAt(q[0],q[1])+4.5,wallTop-3)+0.3);const p0=TN.at(s,-TN.hw-0.3),p1=TN.at(s,TN.hw+0.3);
         face4(A,[[p0[0],c,p0[1]],[p1[0],c,p1[1]],[p1[0],top,p1[1]],[p0[0],top,p0[1]]],[sg*TN.t[0],0,sg*TN.t[1]],[[-TN.hw,0],[TN.hw,0],[TN.hw,top-c],[-TN.hw,top-c]],5);}
       API.stats.tunnelTreads=nT;API.stats.tunnelLen=+(sB-sA).toFixed(1);API.stats.tunnelRise=+(tops[NS-1]-tops[0]).toFixed(2);}
-    const geo=toGeo(A,B62.mesh.position.y);const old=B62.mesh.geometry;B62.mesh.geometry=geo;B62.mesh.material=MAT;old.dispose();
+    const geo=toGeo(A,B62.mesh.position.y,street);
+    facadeLods.push({building:B62,near:geo,far:toGeo(A,B62.mesh.position.y,distant)});
+    const old=B62.mesh.geometry;B62.mesh.geometry=geo;B62.mesh.material=MAT;old.dispose();
+    B62.fl=6;B62.floorSource="서울대 62동 공간 도면 · 본관 6층";
     B62.ground=gs[0];B62.h=B62.H=T0-gs[0];B62.top=T0;if(B62.labelS)B62.labelS.position.y=T0+5;
     // 출입 디딤 계단: 문(길 노드)에서 가장 가까운 8m 이상 변 앞에 3단
     const dn=B62.door!=null&&G.NODES&&G.NODES[B62.door];if(dn){let best=null;for(let i=0;i<p.length;i++){const a=p[i],c=p[(i+1)%p.length];const L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L<8)continue;const d=segD(dn[0],dn[1],a,c);if(!best||d<best.d)best={d,a,c,L};}
@@ -443,7 +585,8 @@ function run(G){
     for(let i=1;i<r.p.length;i++){let a=r.p[i-1],b=r.p[i];const L2=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L2<1.2)continue;const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;
       if(Math.hypot(mx-CL[0],mz-CL[1])>280||G.buildingAt(mx,mz,0.6))continue;
       if(window.LibStair&&LibStair.owns(a,b))continue;// 중도 대계단은 lib-stairs.js 가 짓고 걷는 높이도 맡는다(?libstairs=0 이면 예전대로)
-      let ya=gH(a[0],a[1]),yb=gH(b[0],b[1]);if(ya>yb){[a,b]=[b,a];[ya,yb]=[yb,ya];}const S=stairPlan(L2,yb-ya);const W=L2>30?10:L2>18?5:2.8;
+      const stairGround=window.Roads?.groundHeight||gH;
+      let ya=stairGround(...a),yb=stairGround(...b);if(ya>yb){[a,b]=[b,a];[ya,yb]=[yb,ya];}const S=stairPlan(L2,yb-ya);const W=L2>30?10:L2>18?5:2.8;
       const ux=(b[0]-a[0])/L2,uz=(b[1]-a[1])/L2,ry=Math.atan2(ux,uz);
       const top=lz=>ya+0.14+Math.min(S.n,Math.max(0,Math.floor((lz+L2/2)/S.d))+1)*S.rise;
       const w=addWalk(mx,mz,ry,W,L2,top,"steps");nStepW++;if(W>=10){const o={a,b,L2,ux,uz,ya,yb,S,W,ry,mx,mz,w};w.big=o;BIG.push(o);}}}
@@ -648,6 +791,10 @@ function run(G){
   const FAR=MOBILE?450:700;// 일반 시야 거리 안에서는 숨기지 않는다(사용자 결정 2026-11-29)
   const C0=[(B62.c[0]+B621.c[0])/2,(B62.c[1]+B621.c[1])/2];
   const tick=()=>{try{const cp=G.camera.position;const d=Math.hypot(cp.x-C0[0],cp.z-C0[1]);const near=d<FAR;for(const o of extras)o.visible=near;
+      for(const lod of facadeLods){
+        const b=lod.building;
+        if(!b.collapsed&&!b.ch)b.mesh.geometry=d<(MOBILE?220:350)?lod.near:lod.far;
+      }
       let e=0;const bm=G.MATS&&G.MATS.brick&&G.MATS.brick[1];if(bm)e=bm.emissiveIntensity;else if(G.hourOf){const h=G.hourOf();e=(h>=19||h<6)?0.8:0;}
       U.uNight.value=clamp(e/0.75,0,1)*(window.NightLights?NightLights.level("library",0.62):1);
       const low=MOBILE||(window.Render&&Render.tier==="low");if(low!==LOW){LOW=low;MAT.defines=low?{CL_LOW:""}:{};MAT.needsUpdate=true;}

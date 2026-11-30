@@ -246,7 +246,7 @@ function botStep(rdt){const o=bot.o;if(!o)return;const p=G.P,dt=Math.min(0.1,rdt
       if(d<0.2){bot.i++;bot.wait=1+rr()*3;}else{const sp=1.1;const ty=Math.atan2(dx,dz);let dy=ty-bot.yaw;while(dy>Math.PI)dy-=2*Math.PI;while(dy<-Math.PI)dy+=2*Math.PI;bot.yaw+=dy*Math.min(1,dt*4);
         if(Math.abs(dy)<0.6){const s=Math.min(d,sp*dt);bot.x+=dx/d*s;bot.z+=dz/d*s;moving=true;}}}}
   if(moving)for(const w of bot.wheels)w.rotation.x+=dt*9;
-  o.position.set(bot.x,G.hAt(bot.x,bot.z),bot.z);o.rotation.y=bot.yaw;}
+  o.position.set(bot.x,G.standingHeight(bot.x,bot.z),bot.z);o.rotation.y=bot.yaw;}
 const nearBot=()=>{const p=G.P;return bot.o&&bot.o.visible&&!p.inside&&!p.riding&&Math.hypot(p.x-bot.x,p.z-bot.z)<2.6;};
 const BOTLINES=["목적지 계산 중… 음, 그러니까 the shortest path는 계단인데, 저는 바퀴라서요.","안녕하세요! Hello! 둘 다 맞는 인사예요. 저는 섞어서 생각하는 게 편해요.",
  "다음 행동 예측 중. 당신이 왼쪽으로 비켜 줄 확률 62%.","오늘 보도블록 틈을 1,204개 넘었어요. 하나하나 다 기억해요.","제 꿈은 301동까지 혼자 올라가는 거예요. 아직은 꿈이에요.",
@@ -406,7 +406,7 @@ function dogStep(rdt){const o=dog.o;if(!o)return;const p=G.P,dt=Math.min(0.1,rdt
   dog.legs.forEach((l,k)=>{l.rotation.x=down?(k<2?1.1:-1.1):(k%3===0?sw:-sw);});
   dog.tail.rotation.y=(dog.follow>0||dog.sit>0)?Math.sin(now/90)*0.7:0;
   for(const e of dog.eyes)e.scale.y=rest?0.15:((now%4100)<110?0.15:1);
-  o.position.set(dog.x,G.hAt(dog.x,dog.z)-(down?0.2:0),dog.z);o.rotation.y=dog.yaw;}
+  o.position.set(dog.x,G.standingHeight(dog.x,dog.z)-(down?0.2:0),dog.z);o.rotation.y=dog.yaw;}
 const nearDog=()=>{const p=G.P;return dog.o&&dog.o.visible&&!p.inside&&!p.riding&&Math.hypot(p.x-dog.x,p.z-dog.z)<2.6;};
 const DOGLINES=["삑삑! (번역: 저는 타우예요. 파이보다 딱 두 배 빨라요. 이름값은 해야죠.)","삐빅. (번역: 계단을 내려갈 수 있어요. 올라가는 건 연습 중이에요.)",
  "삑, 삑삑. (번역: 공대 언덕을 뛰어 올라간 적이 있어요. 내려올 때는 사람이 들어 줬어요.)","삐이익. (번역: 저한테 간식을 주려는 분이 많은데, 저는 전기만 먹어요.)","삑! (번역: 파이가 턱에 걸리면 제가 먼저 달려가요. 도와주지는 못하고 옆에 앉아 있어요.)"];
@@ -440,7 +440,7 @@ function humStep(rdt){const o=hum.o;if(!o)return;const p=G.P,dt=Math.min(0.1,rdt
     if(d<0.25){hum.i++;hum.wait=2+rr()*4;}else{const ty=Math.atan2(dx,dz);let dy=ty-hum.yaw;while(dy>Math.PI)dy-=2*Math.PI;while(dy<-Math.PI)dy+=2*Math.PI;hum.yaw+=dy*Math.min(1,dt*2.5);
       if(Math.abs(dy)<0.5){const s=Math.min(d,0.8*dt);hum.x+=dx/d*s;hum.z+=dz/d*s;moving=true;}}}
   if(moving)hum.ph+=dt*5;const sw=moving?Math.sin(hum.ph)*0.35:0;hum.legs[0].rotation.x=sw;hum.legs[1].rotation.x=-sw;
-  o.position.set(hum.x,G.hAt(hum.x,hum.z),hum.z);o.rotation.y=hum.yaw;}
+  o.position.set(hum.x,G.standingHeight(hum.x,hum.z),hum.z);o.rotation.y=hum.yaw;}
 const nearHum=()=>{const p=G.P;return hum.o&&hum.o.visible&&!p.inside&&!p.riding&&Math.hypot(p.x-hum.x,p.z-hum.z)<2.8;};
 const HUMLINES=["안녕하세요. 지금은 걷기를 연습하고 있어요. 계단은 다음 학기 목표예요.","수건을 들고 나왔어요. 밖에서 개면 바람 때문에 난이도가 올라가거든요.",
  "저 작은 로봇이 파이예요. 제가 턱에서 세 번 꺼내 줬어요. 그 애는 한 번도 기억을 못 해요.","연구실 분들은 여섯 시면 집에 가요. 그다음은 제 연습 시간이에요. 아침에 수건이 반듯하면 저예요.",

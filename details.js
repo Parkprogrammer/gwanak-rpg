@@ -10,11 +10,11 @@ function run(A,G){
 const T=THREE,L=A._lib,{part,merge,box,cyl,ICO,CONE,MAT}=L;L.setSeed(8080);const rnd=L.rnd,pick=L.pick;const scene=G.scene,route=A._route;
 const M=new T.Matrix4(),Q=new T.Quaternion(),Y=new T.Vector3(0,1,0),V=new T.Vector3(),ONE=new T.Vector3(1,1,1);
 const free=(x,z,p=0.8)=>!G.buildingAt(x,z,p);
-const inst=(geo,pl,shadow=true)=>{if(!pl.length)return 0;const im=new T.InstancedMesh(geo,MAT,pl.length);pl.forEach((l,i)=>{Q.setFromAxisAngle(Y,l[2]||0);M.compose(V.set(l[0],(window.Roads&&Roads.ready&&Roads.surfaceH?Roads.surfaceH(l[0],l[1]):G.hAt(l[0],l[1]))+(l[3]||0),l[1]),Q,ONE);im.setMatrixAt(i,M);});im.castShadow=shadow;im.receiveShadow=true;scene.add(im);return pl.length;};
-const doorsOf=list=>list.filter(b=>b&&b.door!=null&&G.NODES[b.door]).map(b=>{const d=G.NODES[b.door],dx=d[0]-b.c[0],dz=d[1]-b.c[1],l=Math.hypot(dx,dz)||1;return {b,x:d[0],z:d[1],nx:dx/l,nz:dz/l};});
+const inst=(geo,pl,shadow=true)=>{if(!pl.length)return 0;const im=new T.InstancedMesh(geo,MAT,pl.length);pl.forEach((l,i)=>{Q.setFromAxisAngle(Y,l[2]||0);M.compose(V.set(l[0],G.standingHeight(l[0],l[1])+(l[3]||0),l[1]),Q,ONE);im.setMatrixAt(i,M);});im.castShadow=shadow;im.receiveShadow=true;scene.add(im);return pl.length;};
+const doorsOf=list=>list.map(b=>A.propDoor(G,b)).filter(Boolean);
 const at=(d,f,s)=>[d.x+d.nx*f+d.nz*s,d.z+d.nz*f-d.nx*s];
 const stats={};const SP=A.spots=A.spots||{};
-function txtTex(lines,w,h,bg,fg,size){const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.textAlign="center";g.textBaseline="middle";
+function txtTex(lines,w,h,bg,fg,size){const c=document.createElement("canvas");c.translate=false;c.width=w;c.height=h;const g=c.getContext("2d");g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.textAlign="center";g.textBaseline="middle";
   lines.forEach((t,i)=>{g.font=`bold ${size}px 'IBM Plex Sans KR','Do Hyeon',sans-serif`;g.fillText(t,w/2,h*(i+1)/(lines.length+1));});const tx=new T.CanvasTexture(c);tx.anisotropy=2;return tx;}
 const LIBS=(G.LIBS||[]),FOODS=(G.FOODS||[]),DORMS=(G.DORMS||[]),LECTS=(G.LECTS||[]);
 
@@ -22,7 +22,10 @@ const LIBS=(G.LIBS||[]),FOODS=(G.FOODS||[]),DORMS=(G.DORMS||[]),LECTS=(G.LECTS||
 {const geo=merge([box("#1f1f1f",0,0.1,0,0.16,0.05,0.95),cyl("#111",0,0.1,0.42,0.1,0.06,0,0,Math.PI/2),cyl("#111",0,0.1,-0.42,0.1,0.06,0,0,Math.PI/2),box("#1f1f1f",0,0.62,0.44,0.05,1.05,0.05,-0.1),box("#2bd46a",0,1.12,0.48,0.5,0.04,0.04),box("#2bd46a",0,0.14,0,0.17,0.02,0.6)]);
   const up=[],down=[];for(let s=10;s<route.len;s+=22+rnd()*30){const p=route.at(s),sd=rnd()<0.5?-1:1,off=sd*(7.2+rnd()*1.5);const x=p.x-p.dz*off,z=p.z+p.dx*off;if(!free(x,z))continue;(rnd()<0.25?down:up).push([x,z,rnd()*6.28]);}SP.kick=up;
   for(const d of doorsOf(LECTS.slice(0,50)))if(rnd()<0.35){const [x,z]=at(d,5.5,-6+rnd()*2);if(free(x,z))up.push([x,z,rnd()*6.28]);}
-  stats.kick=inst(geo,up);const im=new T.InstancedMesh(geo,MAT,Math.max(1,down.length));down.forEach((l,i)=>{Q.setFromEuler(new T.Euler(0,l[2],Math.PI/2));M.compose(V.set(l[0],G.hAt(l[0],l[1])+0.12,l[1]),Q,ONE);im.setMatrixAt(i,M);});im.count=down.length;scene.add(im);stats.kickDown=down.length;SP.kickDown={list:down,im};}
+  stats.kick=inst(geo,up);const im=new T.InstancedMesh(geo,MAT,Math.max(1,down.length));
+  // The player can stand these scooters upright. Keep their instance transforms out of static landscaping sweeps.
+  im.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  down.forEach((l,i)=>{Q.setFromEuler(new T.Euler(0,l[2],Math.PI/2));M.compose(V.set(l[0],G.standingHeight(l[0],l[1])+0.12,l[1]),Q,ONE);im.setMatrixAt(i,M);});im.count=down.length;scene.add(im);stats.kickDown=down.length;SP.kickDown={list:down,im};}
 
 /* 2) 소화전, 볼라드, 맨홀: 차도 따라 */
 {const hyd=merge([cyl("#c0392b",0,0.4,0,0.13,0.8),cyl("#c0392b",0,0.82,0,0.15,0.06),part(ICO,"#c0392b",0,0.88,0,0,0,0,0.24,0.16,0.24),cyl("#d8d8d8",0.16,0.55,0,0.05,0.1,0,0,Math.PI/2),cyl("#d8d8d8",-0.16,0.55,0,0.05,0.1,0,0,Math.PI/2)]);
@@ -42,7 +45,7 @@ const LIBS=(G.LIBS||[]),FOODS=(G.FOODS||[]),DORMS=(G.DORMS||[]),LECTS=(G.LECTS||
 
 /* 4) 게시판 포스터 (동아리 모집, 학생회, 스터디, 분실물) */
 {const POST=[["#ff6b6b","밴드 동아리","신입 부원 모집"],["#4ecdc4","스터디 구함","토익 900 목표"],["#ffd93d","학생회 선거","3월 둘째 주"],["#6c5ce7","분실물","에어팟 찾아요"],["#ff9f43","창업 경진대회","상금 500만"],["#1dd1a1","등산 동아리","관악산 정기산행"],["#ee5253","방 양도","녹두 원룸"],["#54a0ff","특강","AI와 미래"]];
-  const c=document.createElement("canvas");c.width=512;c.height=256;const g=c.getContext("2d");g.fillStyle="#7b5a3c";g.fillRect(0,0,512,256);g.fillStyle="#c9a77c";g.fillRect(10,10,492,236);
+  const c=document.createElement("canvas");c.translate=false;c.width=512;c.height=256;const g=c.getContext("2d");g.fillStyle="#7b5a3c";g.fillRect(0,0,512,256);g.fillStyle="#c9a77c";g.fillRect(10,10,492,236);
   for(let i=0;i<8;i++){const [bg,t1,t2]=POST[i],x=18+(i%4)*123,y=18+Math.floor(i/4)*116,r=(i%3-1)*0.04;g.save();g.translate(x+55,y+52);g.rotate(r);g.fillStyle=bg;g.fillRect(-54,-50,108,100);g.fillStyle="#fff";g.textAlign="center";g.font="bold 17px sans-serif";g.fillText(t1,0,-12);g.font="13px sans-serif";g.fillText(t2,0,14);g.fillStyle="#e74c3c";g.beginPath();g.arc(0,-44,4,0,7);g.fill();g.restore();}
   const tex=new T.CanvasTexture(c);const face=new T.Mesh(new T.PlaneGeometry(2.4,1.2),new T.MeshLambertMaterial({map:tex}));
   const frame=merge([box("#5d4330",0,1.3,-0.04,2.6,1.4,0.06),box("#5d4330",-1.2,0.6,-0.04,0.08,1.2,0.08),box("#5d4330",1.2,0.6,-0.04,0.08,1.2,0.08),box("#3e3e3e",0,2.08,0,2.8,0.08,0.3)]);
@@ -54,7 +57,7 @@ const LIBS=(G.LIBS||[]),FOODS=(G.FOODS||[]),DORMS=(G.DORMS||[]),LECTS=(G.LECTS||
   for(const frac of [0.08,0.22,0.38,0.52,0.66,0.8]){const p=route.at(route.len*frac),off=7.5,x=p.x-p.dz*off,z=p.z+p.dx*off;if(!free(x,z))continue;
     const g2=new T.Group();g2.add(new T.Mesh(pole,MAT));const near=KEY.map(b=>({b,d:Math.hypot(b.c[0]-x,b.c[1]-z)})).sort((a,b)=>a.d-b.d).slice(0,3);
     // 그리기 호출을 줄이려고(표지 하나에 19 → 2) 판 몸통은 기둥과 한 메시, 글자 면은 판 세 장을 한 캔버스(가로 띠 3줄)에 모아 한 메시로
-    const rows=near.length||1,cv=document.createElement("canvas");cv.width=256;cv.height=48*rows;const cg=cv.getContext("2d");const bodies=[],fp=[],fn=[],fu=[],fi=[];
+    const rows=near.length||1,cv=document.createElement("canvas");cv.translate=false;cv.width=256;cv.height=48*rows;const cg=cv.getContext("2d");const bodies=[],fp=[],fn=[],fu=[],fi=[];
     near.forEach((o,i)=>{const lab=(o.b.label||o.b.name||"").replace(/^\d+동\s*/,"").slice(0,9);const ang=Math.atan2(o.b.c[0]-x,o.b.c[1]-z);
       cg.fillStyle="#1f4e8c";cg.fillRect(0,i*48,256,48);cg.fillStyle="#fff";cg.textAlign="center";cg.textBaseline="middle";cg.font="bold 22px 'IBM Plex Sans KR','Do Hyeon',sans-serif";cg.fillText(`${lab} ${Math.round(o.d/10)*10}m`,128,i*48+24);
       const px=Math.sin(ang)*0.6,py=2.7-i*0.32,pz=Math.cos(ang)*0.6,ry=ang-Math.PI/2;bodies.push(box("#1f4e8c",px,py,pz,1.3,0.24,0.04,0,ry,0));
@@ -85,7 +88,7 @@ const LIBS=(G.LIBS||[]),FOODS=(G.FOODS||[]),DORMS=(G.DORMS||[]),LECTS=(G.LECTS||
   stats.pot=inst(pot,P1);stats.parcel=inst(boxes,P2);SP.parcel=P2;{const cim=new T.InstancedMesh(cup,MAT,Math.max(1,P3.length));P3.forEach((l,i)=>{Q.setFromAxisAngle(Y,l[2]);M.compose(V.set(l[0],G.hAt(l[0],l[1])+0.5,l[1]),Q,ONE);cim.setMatrixAt(i,M);});cim.count=P3.length;scene.add(cim);SP.cup={list:P3,im:cim};stats.cup=P3.length;}}
 
 /* 8) 캠퍼스 지도 안내판: 정문 */
-{const c=document.createElement("canvas");c.width=512;c.height=320;const g=c.getContext("2d");g.fillStyle="#0e3b6b";g.fillRect(0,0,512,320);g.fillStyle="#fff";g.font="bold 28px sans-serif";g.fillText("캠퍼스 안내도",20,40);
+{const c=document.createElement("canvas");c.translate=false;c.width=512;c.height=320;const g=c.getContext("2d");g.fillStyle="#0e3b6b";g.fillRect(0,0,512,320);g.fillStyle="#fff";g.font="bold 28px sans-serif";g.fillText("캠퍼스 안내도",20,40);
   g.fillStyle="#cfe3c4";g.fillRect(20,56,472,244);const xs=G.NAMED.map(b=>b.c[0]),zs=G.NAMED.map(b=>b.c[1]);const x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs);
   for(const b of G.NAMED){const px=24+(b.c[0]-x0)/(x1-x0||1)*464,py=60+(b.c[1]-z0)/(z1-z0||1)*236;g.fillStyle=b===G.LIB?"#e74c3c":"#8a6d5a";g.fillRect(px-3,py-3,6,6);}
   const GP0=A.gate?[A.gate.position.x,A.gate.position.z]:G.GATE;const gx=24+(GP0[0]-x0)/(x1-x0||1)*464,gy=60+(GP0[1]-z0)/(z1-z0||1)*236;g.fillStyle="#e67e22";g.beginPath();g.arc(gx,gy,8,0,7);g.fill();g.fillStyle="#000";g.font="bold 16px sans-serif";g.fillText("현위치",gx+10,gy+5);
@@ -136,20 +139,17 @@ const SEA={cur:null,trees:null,stats:{}};A.season=SEA;
   const SN=[];for(const d of doorsOf([...DORMS.slice(0,4),G.SU,G.LIB].filter(Boolean))){const [x,z]=at(d,4.5,-3);if(free(x,z,0.6))SN.push([x,z,Math.atan2(d.nx,d.nz)]);}
   const sim=new T.InstancedMesh(snowGeo,MAT,Math.max(1,SN.length));sim.count=SN.length;sim.castShadow=true;sim.visible=false;SN.forEach((l,i)=>{Q.setFromAxisAngle(Y,l[2]);M.compose(V.set(l[0],G.hAt(l[0],l[1]),l[1]),Q,ONE);sim.setMatrixAt(i,M);});scene.add(sim);SP.snowman=SN;
   const PAL={spring:["#ffd1e0","#ffc2d6","#fbe3ec","#f7a8c4"],autumn:["#e2742b","#c9471f","#f0b32f","#a8551e","#d98c2b"],winter:["#ffffff","#f3f7fb","#e9f0f6"]};
-  function findTrees(){const c=[];scene.traverse(o=>{if(o.isInstancedMesh&&o.instanceColor&&o.count>300&&o!==mim)c.push(o);});if(c.length<2)return null;c.sort((a,b)=>b.count-a.count);const two=c.slice(0,2);
-    const hy=m=>{m.geometry.computeBoundingBox();return m.geometry.boundingBox.max.y-m.geometry.boundingBox.min.y;};const isBroad=m=>m.geometry.type==="SphereGeometry"||(m.geometry.type!=="ConeGeometry"&&hy(m)<hy(two[0]===m?two[1]:two[0]));
-    const broad=two.find(isBroad)||two[1],pine=two.find(m=>m!==broad);return {broad,pine};}
   const snap=m=>{if(!m)return null;if(!m.userData.seaOrig||m.userData.seaGeo!==m.geometry.uuid){m.userData.seaOrig=m.instanceColor.array.slice();m.userData.seaGeo=m.geometry.uuid;}return m.userData.seaOrig;};
   const col=new T.Color(),c2=new T.Color();let hseed=1;const hr=()=>{hseed=(hseed*16807)%2147483647;return hseed/2147483647;};
   function tint(m,fn){const o=snap(m);if(!o)return;const a=m.instanceColor.array;hseed=4321;for(let i=0;i<m.count;i++){col.setRGB(o[i*3],o[i*3+1],o[i*3+2]);fn(col,i,hr());a[i*3]=col.r;a[i*3+1]=col.g;a[i*3+2]=col.b;}m.instanceColor.needsUpdate=true;}
-  function apply(s){const tr=findTrees();SEA.trees=!!tr;
+  function apply(s){const tr=G.campusTrees;SEA.trees=!!tr;
     if(tr){tint(tr.broad,(c,i,r)=>{if(s==="spring"&&r<0.11)c.lerp(c2.set(PAL.spring[i%4]),0.8);else if(s==="spring")c.lerp(c2.set("#9fd36a"),0.25);
         else if(s==="autumn"&&r<0.82)c.lerp(c2.set(PAL.autumn[i%5]),0.78);else if(s==="winter")c.lerp(c2.set(r<0.6?"#eef3f7":"#8a7a68"),r<0.6?0.7:0.55);});
       tint(tr.pine,(c,i,r)=>{if(s==="winter")c.lerp(c2.set("#f2f6fa"),r<0.7?0.55:0.25);else if(s==="autumn")c.lerp(c2.set("#6b6a2a"),0.12);});}
     const pal=PAL[s];mim.visible=!!pal;if(pal){ML.forEach((l,i)=>mim.setColorAt(i,col.set(pal[i%pal.length])));if(mim.instanceColor)mim.instanceColor.needsUpdate=true;}
     sim.visible=s==="winter";SEA.cur=s;SEA.stats={season:s,trees:!!tr,mounds:pal?ML.length:0,snowmen:s==="winter"?SN.length:0};}
   const monthSeason=()=>{try{const m=new Date(2026,2,2+G.dayIdx()).getMonth()+1;return m>=3&&m<=5?"spring":m<=8?"summer":m<=11?"autumn":"winter";}catch(e){return "summer";}};
-  let geoKey="";SEA.apply=apply;SEA.check=()=>{const s=document.body.dataset.season||monthSeason();const tr=findTrees();const k=tr?tr.broad.geometry.uuid+tr.pine.geometry.uuid:"";if(s!==SEA.cur||k!==geoKey){geoKey=k;apply(s);}};
+  let geoKey="";SEA.apply=apply;SEA.check=()=>{const s=document.body.dataset.season||monthSeason();const tr=G.campusTrees;const k=tr?tr.broad.geometry.uuid+tr.pine.geometry.uuid:"";if(s!==SEA.cur||k!==geoKey){geoKey=k;apply(s);}};
   setInterval(()=>{try{SEA.check();}catch(e){}},2000);setTimeout(()=>{try{SEA.check();}catch(e){}},500);stats.mound=ML.length;stats.snowman=SN.length;}
 
 let last=performance.now();

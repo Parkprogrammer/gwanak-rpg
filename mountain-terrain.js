@@ -1,0 +1,282 @@
+/* Surveyed mountain surface. The rendering and foot-height queries share this TIN. */
+(function () {
+  "use strict";
+  const T = window.THREE;
+  const binSize = 64;
+  let positions, indices, coarseIndices, tileSizes, campusDelta, campusSize, bounds, material;
+  let binCols, binRows, buckets, cover, campusHeight, loadPromise;
+  let base = 40;
+  let originalCampusHeights;
+  const adjusted = new WeakSet();
+
+  function contains(x, z) {
+    return !!bounds && x >= bounds[0] && x <= bounds[2] && z >= bounds[1] && z <= bounds[3];
+  }
+  const col = x => Math.max(0, Math.min(binCols-1, Math.floor((x-bounds[0])/binSize)));
+  const row = z => Math.max(0, Math.min(binRows-1, Math.floor((z-bounds[1])/binSize)));
+
+  function decode(buffer) {
+    const head = new DataView(buffer);
+    if (head.getUint32(0) !== 0x47574d32) throw Error("Invalid GWM2 terrain header");
+    const count=head.getUint32(4,true), fine=head.getUint32(8,true), coarse=head.getUint32(12,true);
+    const tiles=head.getUint32(16,true);
+    campusSize=head.getUint32(20,true);
+    const posOffset=40+tiles*8, faceOffset=posOffset+12*count, lowOffset=faceOffset+4*fine;
+    const deltaOffset=lowOffset+4*coarse;
+    if (!count || !tiles || fine%3 || coarse%3 || deltaOffset+2*campusSize*campusSize!==buffer.byteLength)
+      throw Error("Truncated mountain terrain");
+    bounds=Array.from(new Float32Array(buffer,24,4));
+    tileSizes=new Uint32Array(buffer,40,2*tiles);
+    positions=new Float32Array(buffer,posOffset,3*count);
+    indices=new Uint32Array(buffer,faceOffset,fine);
+    coarseIndices=new Uint32Array(buffer,lowOffset,coarse);
+    for(const data of [indices,coarseIndices]) for(let i=1;i<data.length;i++) data[i]+=data[i-1];
+    campusDelta=new Int16Array(buffer,deltaOffset);
+    binCols = Math.ceil((bounds[2]-bounds[0])/binSize);
+    binRows = Math.ceil((bounds[3]-bounds[1])/binSize);
+    buckets = new Array(binCols*binRows);
+    for (let k = 0; k < indices.length; k+=3) {
+      const a = indices[k]*3, b = indices[k+1]*3, c = indices[k+2]*3;
+      const left = col(Math.min(positions[a],positions[b],positions[c]));
+      const right = col(Math.max(positions[a],positions[b],positions[c]));
+      const top = row(Math.min(positions[a+2],positions[b+2],positions[c+2]));
+      const bottom = row(Math.max(positions[a+2],positions[b+2],positions[c+2]));
+      for (let j=top; j<=bottom; j++) for (let i=left; i<=right; i++) {
+        const cell = j*binCols+i;
+        (buckets[cell] ||= []).push(k);
+      }
+    }
+  }
+
+  function heightAt(x, z) {
+    if (!contains(x,z)) return NaN;
+    const faces = buckets[row(z)*binCols+col(x)];
+    if (faces) for (const k of faces) {
+      const a=indices[k]*3, b=indices[k+1]*3, c=indices[k+2]*3;
+      const abx=positions[b]-positions[a], abz=positions[b+2]-positions[a+2];
+      const acx=positions[c]-positions[a], acz=positions[c+2]-positions[a+2];
+      const det=abx*acz-abz*acx;
+      if (Math.abs(det)<1e-9) continue;
+      const dx=x-positions[a], dz=z-positions[a+2];
+      const u=(dx*acz-dz*acx)/det, v=(abx*dz-abz*dx)/det;
+      if (u>=-1e-5 && v>=-1e-5 && u+v<=1.00001)
+        return positions[a+1]+u*(positions[b+1]-positions[a+1])+v*(positions[c+1]-positions[a+1])-base;
+    }
+    // Inside the campus cutout, the matching surface is the original campus mesh.
+    return campusHeight ? campusHeight(x,z) : NaN;
+  }
+
+  async function loadCover() {
+    const img = new Image();
+    img.src = "terrain/gwanak-landcover.png";
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width=img.naturalWidth; canvas.height=img.naturalHeight;
+    const ctx=canvas.getContext("2d", {willReadFrequently:true});
+    ctx.drawImage(img,0,0);
+    const colors=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    const data=new Uint8Array(canvas.width*canvas.height);
+    for(let i=0;i<data.length;i++) data[i]=colors[i*4];
+    cover={width:canvas.width,height:canvas.height,data};
+  }
+
+  async function inflateTerrain(response) {
+    if (!response.ok) throw Error("Mountain terrain HTTP "+response.status);
+    const bytes=new Uint8Array(await response.arrayBuffer());
+    // Some static servers add Content-Encoding: gzip and decode this automatically.
+    if (bytes[0]!==0x1f || bytes[1]!==0x8b) return bytes.buffer;
+    if (window.DecompressionStream) {
+      const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+      return new Response(stream).arrayBuffer();
+    }
+    await new Promise((resolve,reject)=>{
+      const script=document.createElement("script");
+      script.src="vendor/pako-inflate.min.js"; script.onload=resolve; script.onerror=reject;
+      document.head.appendChild(script);
+    });
+    return window.pako.inflate(bytes).buffer;
+  }
+
+  function load() {
+    if (!loadPromise) loadPromise = Promise.all([
+      fetch("terrain/gwanak-mountain.bin.gz").then(inflateTerrain).then(decode),
+      loadCover().catch(error=>console.warn("Mountain WorldCover", error))
+    ]);
+    return loadPromise;
+  }
+
+  function landCover(x,z) {
+    if (!cover || !contains(x,z)) return 0;
+    const {width,height}=cover;
+    const i=Math.min(width-1,Math.floor((x-bounds[0])/(bounds[2]-bounds[0])*width));
+    const j=Math.min(height-1,Math.floor((z-bounds[1])/(bounds[3]-bounds[1])*height));
+    return cover.data[j*width+i];
+  }
+
+  function applyCampus(data) {
+    if (!campusDelta || adjusted.has(data)) return;
+    if (data.hm.n !== campusSize) throw Error("Mountain and campus sampling grids differ");
+    originalCampusHeights=data.hm.v;
+    data.hm.v=originalCampusHeights.map((height,i)=>height+campusDelta[i]*.1);
+    adjusted.add(data);
+  }
+
+  function surfaceMaterial(G) {
+    const material=new T.MeshLambertMaterial({color:0x65775a});
+    if (!cover) return material;
+    // Separate masks can be filtered across adjacent 10 m cells. Interpolating raw
+    // category numbers would invent land classes between forest and exposed rock.
+    const {width,height}=cover;
+    const classesRGB=new Uint8Array(width*height*4);
+    for(let j=0;j<height;j++) for(let i=0;i<width;i++) {
+      const cls=cover.data[j*width+i], k=((height-1-j)*width+i)*4;
+      classesRGB[k]=cls===10?255:0;
+      classesRGB[k+1]=cls===60?255:0;
+      classesRGB[k+2]=cls===50?255:0;
+      classesRGB[k+3]=255;
+    }
+    const coverage=new T.DataTexture(classesRGB,width,height,T.RGBAFormat);
+    coverage.magFilter=T.LinearFilter;
+    coverage.minFilter=T.LinearMipmapLinearFilter; coverage.generateMipmaps=true; coverage.needsUpdate=true;
+    const loader=new T.TextureLoader();
+    function detail(url) {
+      const texture=loader.load(url);
+      texture.wrapS=texture.wrapT=T.RepeatWrapping;
+      texture.colorSpace=T.SRGBColorSpace;
+      texture.anisotropy=Math.min(4,G.renderer.capabilities.getMaxAnisotropy());
+      return texture;
+    }
+    const duff=detail("terrain/trail-ground.jpg"), granite=detail("terrain/trail-bedrock.jpg");
+    const crowns=detail("tex/canopy-256.jpg");
+    const classes = new T.Vector4(bounds[0],bounds[3],1/(bounds[2]-bounds[0]),1/(bounds[3]-bounds[1]));
+    const tint={value:new T.Vector4(1,1,1,0)};
+    api.tint=tint.value;
+    material.onBeforeCompile=shader=>{
+      Object.assign(shader.uniforms,{
+        gwCover:{value:coverage},gwForestGround:{value:duff},gwStoneGround:{value:granite},gwCrownMap:{value:crowns},
+        gwCoverMap:{value:classes},gwMountainTint:tint
+      });
+      shader.vertexShader="varying vec3 gwTerrainP; varying vec3 gwTerrainN;\n"+shader.vertexShader
+        .replace("#include <begin_vertex>","#include <begin_vertex>\ngwTerrainP=position;gwTerrainN=normal;");
+      shader.fragmentShader=`
+        varying vec3 gwTerrainP; varying vec3 gwTerrainN;
+        uniform sampler2D gwCover,gwForestGround,gwStoneGround,gwCrownMap;
+        uniform vec4 gwCoverMap,gwMountainTint;
+      `+shader.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
+        vec2 groundUv=vec2(gwTerrainP.x-gwCoverMap.x,gwCoverMap.y-gwTerrainP.z)*gwCoverMap.zw;
+        vec3 land=texture2D(gwCover,groundUv).rgb;
+        float woodland=land.r, bare=land.g;
+        vec3 n=abs(normalize(gwTerrainN));
+        // The summit's exposed rock can occupy less than a 10 m WorldCover pixel.
+        // Use Sentinel's actual rock/vegetation colour only on the steep uplands.
+        float greenness=(diffuseColor.g-max(diffuseColor.r,diffuseColor.b))/max(diffuseColor.g,0.01);
+        float luminance=dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722));
+        float paleRock=smoothstep(0.10,0.37,luminance)*smoothstep(360.0,525.0,gwTerrainP.y);
+        float cliff=smoothstep(250.0,440.0,gwTerrainP.y)*(1.0-smoothstep(0.60,0.88,n.y));
+        float granite=max(bare,max(paleRock,cliff)*(1.0-smoothstep(0.12,0.37,greenness))*(1.0-land.b));
+        // The photographed Yeonjudae platform is exposed bedrock. At 10 m the
+        // land-cover grid still labels part of this narrow N–S outcrop as trees.
+        vec2 summitOffset=(gwTerrainP.xz-vec2(1170.5,1860.1))*vec2(1.12,0.92);
+        float summitRock=1.0-smoothstep(15.0,23.0,length(summitOffset)+2.0*(0.2-luminance));
+        granite=max(granite,summitRock);
+        float distanceXZ=distance(gwTerrainP.xz,cameraPosition.xz);
+        float nearGround=1.0-smoothstep(18.0,90.0,distanceXZ);
+        float forestMix=mix(0.34*(1.0-land.b),1.0,woodland)*nearGround*(1.0-granite);
+        ${window.Forest?.mountainImageGrade||""}
+        diffuseColor.rgb*=mix(vec3(1.0),gwMountainTint.rgb,woodland*(1.0-granite));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.38,0.41,0.40),woodland*gwMountainTint.a);
+        float canopy=woodland*(1.0-granite)*smoothstep(15.0,65.0,distanceXZ)*(1.0-smoothstep(700.0,2700.0,distanceXZ));
+        if(canopy>0.001) {
+          vec2 ground=gwTerrainP.xz;
+          float crowns=texture2D(gwCrownMap,ground/52.0).g;
+          float rotated=texture2D(gwCrownMap,mat2(0.8,-0.6,0.6,0.8)*ground/75.0).g;
+          float shade=clamp(sqrt(mix(crowns,rotated,0.28))*3.0,0.48,1.65);
+          diffuseColor.rgb*=mix(1.0,shade,canopy);
+        }
+        if (forestMix>0.001) {
+          vec3 litter=texture2D(gwForestGround,gwTerrainP.xz*0.26).rgb;
+          diffuseColor.rgb=mix(diffuseColor.rgb,litter*vec3(0.82,0.85,0.72),forestMix*0.82);
+        }
+        float rockMix=granite*(1.0-smoothstep(35.0,160.0,distanceXZ));
+        if (rockMix>0.001) {
+          vec3 weights=pow(n,vec3(4.0)); weights/=max(dot(weights,vec3(1.0)),0.001);
+          vec3 rock=texture2D(gwStoneGround,gwTerrainP.zy*0.21).rgb*weights.x+
+                    texture2D(gwStoneGround,gwTerrainP.xz*0.21).rgb*weights.y+
+                    texture2D(gwStoneGround,gwTerrainP.xy*0.21).rgb*weights.z;
+          diffuseColor.rgb=mix(diffuseColor.rgb,rock,rockMix*0.88);
+        }
+      `);
+      window.Forest?.mountainAtmosphere?.(shader);
+    };
+    return material;
+  }
+
+  function setMosaic(texture) {
+    if(!api.mesh) return;
+    material.map=texture; material.color.set(0xffffff); material.needsUpdate=true;
+  }
+
+  function mount(G) {
+    if (!positions) return null;
+    if (api.mesh) return api.mesh;
+    base=G.BASE; campusHeight=G.campusHeight;
+    // Saved ridge destinations are selected from the original campus elevation grid.
+    if(originalCampusHeights) api.checkpointHeight=(x,z)=>campusHeight(x,z,originalCampusHeights);
+    const [w,n,e,s]=G.D.bounds, imageRadius=8320;
+    const geometry=new T.BufferGeometry(), uv=new Float32Array(positions.length/3*2);
+    for(let i=0;i<uv.length/2;i++) {
+      uv[2*i]=(positions[3*i]-w+imageRadius)/(e-w+2*imageRadius);
+      uv[2*i+1]=(s+imageRadius-positions[3*i+2])/(s-n+2*imageRadius);
+    }
+    geometry.setAttribute("position",new T.BufferAttribute(positions,3));
+    geometry.setAttribute("uv",new T.BufferAttribute(uv,2));
+    geometry.setIndex(new T.BufferAttribute(indices,1));
+    geometry.computeVertexNormals();
+    material=surfaceMaterial(G);
+    // This single physics target retains the full surface when camera LOD changes.
+    // Frustum culling and draw calls belong to its independently bounded children.
+    api.mesh=new T.Mesh(geometry,new T.MeshBasicMaterial({visible:false}));
+    api.mesh.position.y=-base;
+    api.mesh.name="gwanak-mountain-ground";
+    const detailedTiles=[];
+    let fineStart=0,coarseStart=0;
+    const nearDistance=matchMedia("(max-width: 760px)").matches?420:620;
+    for(let tile=0;tile<tileSizes.length/2;tile++) {
+      const fineEnd=fineStart+tileSizes[tile*2], coarseEnd=coarseStart+tileSizes[tile*2+1];
+      const fine=indices.subarray(fineStart,fineEnd), coarse=coarseIndices.subarray(coarseStart,coarseEnd);
+      const box=new T.Box3(), v=new T.Vector3();
+      for(const i of fine) box.expandByPoint(v.fromArray(positions,3*i));
+      const center=box.getCenter(new T.Vector3()), sphere=box.getBoundingSphere(new T.Sphere());
+      const lod=new T.LOD(); lod.position.copy(center);
+      for(const [level,data] of [fine,coarse].entries()) {
+        const geo=new T.BufferGeometry();
+        for(const [key,attr] of Object.entries(geometry.attributes)) geo.setAttribute(key,attr);
+        geo.setIndex(new T.BufferAttribute(data,1));
+        geo.boundingBox=box; geo.boundingSphere=sphere;
+        const mesh=new T.Mesh(geo,material);
+        mesh.position.copy(center).negate();
+        mesh.name=level?"gwanak-distant-slope":"gwanak-walkable-slope";
+        mesh.renderOrder=-5;
+        mesh.receiveShadow=!level;
+        mesh.raycast=()=>{};
+        lod.addLevel(mesh,level?nearDistance+sphere.radius:0);
+        if(!level) detailedTiles.push(mesh);
+      }
+      api.mesh.add(lod); fineStart=fineEnd; coarseStart=coarseEnd;
+    }
+    api.mesh.raycast=(raycaster,hits)=>{
+      const start=hits.length;
+      for(const mesh of detailedTiles) T.Mesh.prototype.raycast.call(mesh,raycaster,hits);
+      for(let i=start;i<hits.length;i++) hits[i].object=api.mesh;
+    };
+    G.scene.add(api.mesh);
+    // In normal play forest.js shares one regional mosaic across the two meshes.
+    if (!window.Forest || window.Forest.off) new T.TextureLoader().load("terrain/gwanak-sentinel.jpg",texture=>{
+      texture.colorSpace=T.SRGBColorSpace; setMosaic(texture);
+    });
+    return api.mesh;
+  }
+
+  const api=window.MountainTerrain={load,contains,heightAt,landCover,applyCampus,mount,setMosaic,
+    mesh:null,get bounds(){return bounds;}};
+})();

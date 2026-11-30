@@ -3,7 +3,7 @@
    - 근거: 사용자 사진 2장(참고만, 텍스처로 쓰지 않음). 서울대뉴스 2020-12-18(1999년 건축, 2020-11-30 리모델링 공개, 외관과 기본 기능은 보존,
      로비 거울벽과 탄성 매트, 소극장 흡음재와 객석 교체), 서울대뉴스 2008-08-12 '두레문예관 탐색기'(1층 공연장, 2층 학생지원,
      3, 4층 세미나실, 연극, 풍물, 무용, 음악 연습실과 동아리 활동 공간, 전통 찻집 다향만당), 문화예술원 공간 안내(학생 전용 블랙박스 극장,
-     가변형 객석, 연극, 밴드, 음악 동아리 공연). 설계자, 연면적은 공개 자료에서 못 찾음. 은행 로고, 은행명은 넣지 않고 글자는 '두레문예관'만.
+     가변형 객석, 연극, 밴드, 음악 동아리 공연). 설계자, 연면적은 공개 자료에서 못 찾음. 서울대 사진갤러리 2637의 2020년 출입구 사진에서 금동색 NH농협두레문예관을 확인했다.
    - 배치(추정): 남쪽 모서리 S(-121,-150.8)에서 동쪽 모서리 E 로 가는 변이 u 축, 건물 안쪽(북서)이 v 축. 서쪽 변은 OSM 에서도 바깥으로
      불룩한 곡선(약 4.6m)이라 세 점을 지나는 원호(반지름 약 46m)로 매끈하게 만들고, 이 곡면이 사진의 녹청색 유리 커튼월 띠다.
      지면은 서쪽(앞, 약 39.5m)이 높고 동쪽(약 34~36m)이 낮아 동쪽으로 지하 1층이 드러난다(영문명 B1).
@@ -31,7 +31,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 let sd=67;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
 
 /* ───────── 절차 텍스처 ───────── */
-function cv(w,h){const c=document.createElement("canvas");c.width=w;c.height=h||w;return [c,c.getContext("2d")];}
+function cv(w,h){const c=document.createElement("canvas");c.translate=false;c.width=w;c.height=h||w;return [c,c.getContext("2d")];}
 function tx(c,srgb){const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;if(srgb!==false)t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
 // 밝은 회색 석재 판: 512x384 = 4.8m x 2.4m, 판 1.2 x 0.8m(128px). 판마다 밝기 차, 화강 반점, 줄눈, 빗물 자국 조금
 function stoneTex(){const [c,g]=cv(512,384);sd=671;g.fillStyle="#cfd0cc";g.fillRect(0,0,512,384);
@@ -60,10 +60,11 @@ function paveTex(){const [c,g]=cv(256);sd=6700;g.fillStyle="#c9c7c1";g.fillRect(
   g.fillStyle="#ffffff";g.fillRect(0,0,16,16);
   return tx(c);}
 const PPLAIN=[8/256,1-8/256];
-// 현판 글자: '두레문예관'만(로고, 은행명 없음). 1024x192, 밝은 금속색 글자, 배경 투명
+// 2020년 12월 1일 학교 사진갤러리의 정면 사진. 한글과 NH는 같은 현판 안에 있다.
 function signTex(){const [c,g]=cv(1024,192);g.clearRect(0,0,1024,192);g.textAlign="center";g.textBaseline="middle";
-  g.font="bold 132px 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif";const s="두레문예관";const w=g.measureText(s).width;
-  g.save();g.translate(512,100);if(w>900)g.scale(900/w,1);g.fillStyle="rgba(40,40,40,0.55)";g.fillText(s,3,4);g.fillStyle="#f3f1ea";g.fillText(s,0,0);g.restore();
+  g.font="600 122px 'Noto Serif KR','AppleMyungjo','Batang',serif";const s="NH농협두레문예관";
+  g.fillStyle="rgba(40,40,40,0.55)";SignLettering.line(g,s,515,104,900);
+  g.fillStyle="#805e30";SignLettering.line(g,s,512,100,900);
   const t=tx(c);t.wrapS=t.wrapT=T.ClampToEdgeWrapping;return t;}
 
 /* ───────── 지오메트리 누적기(바깥 법선 n 으로 감는 방향을 맞춤, FrontSide) ───────── */
@@ -153,7 +154,48 @@ function build(){
   const WH=[1,1,1],AO=[0.82,0.82,0.8],CAP=[0.93,0.93,0.91],ROOF=[0.5,0.51,0.5],GRAN=[0.78,0.77,0.74],SIGNB=[0.33,0.34,0.35],KIT=[0.72,0.73,0.73];
   const sUV=(s,y)=>[s/4.8,(y-Y0)/2.4],gUV=(s,y)=>[s/4.8,(y-Y0)/4.0];
   /* 벽: 지역 꺾은선 pl(바깥 법선은 다각형 방향으로), 띠 bands=[{y0|null(지면-0.6), y1, g(유리), wk, k(색)}], 창 칸은 run 마다 3.6m 정수로 맞춤 */
+  // The lower gallery glazing follows the curve, while the upper gallery has
+  // broad punched openings between pale stone piers (SNU reopening photo, 2020).
+  // https://www.snu.ac.kr/snunow/snu_story?bbsidx=130405&md=v
+  let modeledOpenings=0;
+  function galleryBand(pl,nOut,B,total){
+    if(B.y0==null||(!B.g&&!(B.wk===1||B.wk===4)))return false;
+    const spans=[];let length=0;
+    for(let i=1;i<pl.length;i++){
+      const a=pl[i-1],b=pl[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d<.001)continue;
+      spans.push({a,b,start:length,d});length+=d;
+    }
+    const at=s=>{const seg=spans.find(v=>s<=v.start+v.d+.0001)||spans[spans.length-1];
+      const f=clamp((s-seg.start)/seg.d,0,1);return [lerp(seg.a[0],seg.b[0],f),lerp(seg.a[1],seg.b[1],f)];};
+    const count=Math.max(1,Math.round(total/(B.g?2.05:3.75)));
+    for(let bay=0;bay<count;bay++){
+      const a=at(total*bay/count),b=at(total*(bay+1)/count),wa=W2(...a),wb=W2(...b),n=nOut(a,b);
+      const width=Math.hypot(wb[0]-wa[0],wb[1]-wa[1]);if(width<.28)continue;
+      const tangent=[(wb[0]-wa[0])/width,(wb[1]-wa[1])/width];
+      const pos=([x,y,z],base)=>[wa[0]+tangent[0]*x+n[0]*z,base+y,wa[1]+tangent[1]*x+n[2]*z];
+      for(let lo=B.y0;lo<B.y1-.02;){
+        const cap=Y0+(Math.floor((lo-Y0+.01)/FH)+1)*FH,hi=Math.min(B.y1,cap),h=hi-lo;
+        const left=B.g?0:B.wk===4?.095*width:.34*width;
+        const o={left,right:width-left,bottom:B.g?0:.70,top:B.g?h:Math.min(3.48,h-.24),
+          depth:B.g?.14:.30,frame:B.g?.082:.075,frameDepth:.092,
+          verticals:B.g?[]:[.50],horizontals:B.g?[.50]:B.wk===4?[.72]:[]};
+        const emit=(kind,corners,normal)=>{
+          const v=corners.map(c=>pos(c,lo)),norm=[normal[0]*tangent[0]+normal[2]*n[0],normal[1],normal[0]*tangent[1]+normal[2]*n[2]];
+          const t=kind==='glass'?corners.map(c=>[.024+((bay%4)+.78*c[0]/width)*.25,.028+(((Math.abs(Math.round((lo-Y0)/FH))+bay)%4)+.76*c[1]/h)*.25]):
+            corners.map(c=>sUV(total*bay/count+c[0],lo+c[1]));
+          const stone=kind==='wall',color=stone?WH:kind==='reveal'?AO:kind==='frame'?(B.g?[.72,.76,.72]:[.50,.54,.53]):WH;
+          quad(kind==='glass'?GZ:S,...v,...t,color,norm,stone?0:3);
+        };
+        if(h>1&&o.top>o.bottom+.1){
+          window.FacadeOpening.surround(emit,width,h,o);window.FacadeOpening.write(emit,o);modeledOpenings++;
+        }else emit('wall',[[0,0,0],[width,0,0],[width,h,0],[0,h,0]],[0,0,1]);
+        lo=hi;
+      }
+    }
+    return true;
+  }
   function wallRun(pl,nOut,bands,seed){let tot=0;for(let i=0;i+1<pl.length;i++)tot+=Math.hypot(pl[i+1][0]-pl[i][0],pl[i+1][1]-pl[i][1]);if(tot<0.05)return;
+    bands=bands.filter(B=>!galleryBand(pl,nOut,B,tot));if(!bands.length)return;
     const k=Math.max(1,Math.round(tot/3.6))*3.6/tot,off=3.6*Math.floor((seed==null?rnd():seed)*12);let s=0;
     for(let i=0;i+1<pl.length;i++){const a=pl[i],c=pl[i+1],L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L<0.02)continue;const n=nOut(a,c);const m=Math.max(1,Math.ceil(L/2.5));
       for(let j=0;j<m;j++){const t0=j/m,t1=(j+1)/m,p0=[lerp(a[0],c[0],t0),lerp(a[1],c[1],t0)],p1=[lerp(a[0],c[0],t1),lerp(a[1],c[1],t1)],s0=s+L*t0,s1=s+L*t1;
@@ -212,12 +254,17 @@ function build(){
     quad(S,P(UF,Y0+3.3,v0+pw),P(ud,Y0+3.3,v0+pw),P(ud,Y0+3.3,v1-pw),P(UF,Y0+3.3,v1-pw),[0,0],[1,0],[1,1],[0,1],[0.6,0.6,0.58],DN,3);
     quad(S,P(UF,Y0-0.12,v0+pw),P(ud,Y0-0.12,v0+pw),P(ud,Y0-0.12,v1-pw),P(UF,Y0-0.12,v1-pw),[0,0],[1,0],[1,1],[0,1],GRAN,UP,3);
     for(const [v,n] of [[v0+pw,NV],[v1-pw,neg(NV)]])quad(S,P(UF,Y0-0.12,v),P(ud,Y0-0.12,v),P(ud,Y0+3.3,v),P(UF,Y0+3.3,v),[0,0],[1,0],[1,1],[0,1],AO,n,3);
+    // Fixed glazing above the sign and the transom of the entrance doors.
+    for(let i=0;i<=4;i++){const v=lerp(v0+pw+.04,v1-pw-.04,i/4);
+      boxL(S,ug-.095,ug,v-.035,v+.035,Y0+4.5,YA-.2,[.64,.68,.65],3);}
+    for(const y of [Y0+5.48,Y0+6.55])boxL(S,ug-.078,ug,v0+pw,v1-pw,y-.035,y+.035,[.64,.68,.65],3);
+    boxL(S,ud-.08,ud,v0+pw,v1-pw,Y0+2.40,Y0+2.49,[.32,.36,.37],3);
     // 문틀(어두운 세로 띠 4개)
     for(let i=0;i<=4;i++){const v=lerp(v0+pw+0.05,v1-pw-0.05,i/4);boxL(S,ud-0.08,ud,v-0.05,v+0.05,Y0-0.1,Y0+3.3,[0.25,0.27,0.28],3);}
     // 윗면
     quad(S,P(UF,YT,v0),P(uA,YT,v0),P(uB,YT,v1),P(UF,YT,v1),[0,0],[1,0],[1,1],[0,1],CAP,UP,3);
     // 현판 글자
-    const sa=v1-pw-0.35,sb=v0+pw+0.35,sh=(sa-sb)*192/1024*1.05,yc=Y0+3.9,us=UF-0.03;
+    const sa=v1-pw-0.35,sb=v0+pw+0.35,sh=(sa-sb)*192/1024,yc=Y0+3.9,us=UF-0.03;
     quad(SG,P(us,yc-sh/2,sa),P(us,yc-sh/2,sb),P(us,yc+sh/2,sb),P(us,yc+sh/2,sa),[0,0],[1,0],[1,1],[0,1],WH,F);
     API._ent={UF:+UF.toFixed(2),v0,v1};}
   /* 3. 3층 상자: 곡면에서 6m 물러남, 석재 + 넓은 창(앞), 좁은 창(나머지) */
@@ -350,15 +397,14 @@ function build(){
   if(window.Roads&&Roads.blocked&&!Roads.blocked._dure){const orig=Roads.blocked;const f=function(x,z,pad){if(inZoneW(x,z,pad||0))return true;return orig.apply(this,arguments);};f._dure=1;Roads.blocked=f;}
 
   /* 높이 정보, 이름표 */
-  const TOP=YCP+1.1;b.top=YCP;b.H=YCP-b.ground;if(b.labelS)b.labelS.position.y=TOP+5;
+  const TOP=YCP+1.1;b.fl=4;b.floorSource="서울시 건축물대장 표제부, 지상4층 지하1층";b.top=YCP;b.H=YCP-b.ground;if(b.labelS)b.labelS.position.y=TOP+5;
   b.bld={roofY:YB+0.05,wallTop:YB,floorH:FH,anchor:Y0};
   const CX=b.c[0],CZ=b.c[1],FARV=MOBILE?450:700;
   API.frame={O,EU:eu,EV:ev,Y0,YP1,YP2};API.P=P;API.local=L2;API.meshes={body:m,plaza,sign,lamps,group:grp};
-  API.stats={low:LOW,Y0:+Y0.toFixed(2),YP1:+YP1.toFixed(2),YP2:+YP2.toFixed(2),top:+YCP.toFixed(2),arc:API._arc,ent:API._ent,lamps:lampTop.length,trees:nTree,beds:bedsUsed.length,
+  API.stats={modeledOpenings,low:LOW,Y0:+Y0.toFixed(2),YP1:+YP1.toFixed(2),YP2:+YP2.toFixed(2),top:+YCP.toFixed(2),arc:API._arc,ent:API._ent,lamps:lampTop.length,trees:nTree,beds:bedsUsed.length,
     skip:{ibk:skipIbk,other:skipOther,road:skipRoad},tris:{body:body.attributes.position.count/3,plaza:PZ.p.length/9,sign:SG.p.length/9,lamps:LP.length/9},far:FARV,draws:5};
   /* 밤 세기: NightLights 가 있으면 따르고 없으면 buildings.js 기준 */
-  const night=()=>{const NL=window.NightLights;try{if(NL){if(typeof NL.level==="function")return NL.level();if(typeof NL.k==="number")return NL.k;if(typeof NL.value==="number")return NL.value;}}catch(e){}
-    return G.MATS&&G.MATS.brick?G.MATS.brick[1].emissiveIntensity:0;};
+  const night=()=>(G.MATS?.brick?.[1]?.emissiveIntensity||0)*(window.NightLights?.level?.('general',.6)??1);
   const tick=()=>{try{const c=G.camera.position,d=Math.hypot(c.x-CX,c.z-CZ);const on=m.visible&&!b.collapsed,nearV=d<FARV;
     plaza.visible=nearV;sign.visible=lamps.visible=on&&nearV;
     const e=night(),k=clamp(e/0.8,0,1);UNI.uNight.value=e*1.1;GLM.emissiveIntensity=e*0.9;GLM.envMapIntensity=0.35+0.8*(1-k);SGM.emissiveIntensity=k*0.5;LMM.emissiveIntensity=k*1.3;

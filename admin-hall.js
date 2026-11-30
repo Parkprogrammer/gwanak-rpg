@@ -8,7 +8,7 @@
      - 위키미디어 공용 'The 61st Seoul National University student council "Neil" ... (1).jpg'(CC BY 4.0, buildings.js 표에 이미 기록):
        흰 콘크리트 격자 차양(층 슬래브 + 세로 핀), 1층 들인 유리벽과 검은 화강석 사각 기둥, 앞 계단.
      - landmarks.js 총장잔디(1975년부터) 위치: 행정관 정면(남서쪽)이 잔디를 본다.
-   만든 것: 위 3개 층은 흰 콘크리트 가로 보(층마다)와 1.5m 간격 세로 루버 뒤로 짙은 유리, 맨 위 두꺼운 처마(1.6m 내민 1.4m 두께 판),
+   만든 것: 위 3개 층은 흰 콘크리트 가로 보(층마다)와 34칸 세로 콘크리트 차양 뒤로 들인 유리와 창호, 맨 위 두꺼운 처마(1.6m 내민 1.4m 두께 판),
      아래 2개 층은 정면을 3.4m 들여 브론즈 커튼월, 그 앞에 2개 층 높이 검은 화강석 사각 기둥 열주, 가운데 한 칸은 뚫린 필로티(중앙도서관 쪽 통로),
      화강석 기단과 정면 가운데 넓은 계단(외곽선 밖), 앞마당 국기 게양대 3개(태극기, 남색 깃발 둘. 학교 상징 그림은 넣지 않음).
      경사: 정면에서 가장 높은 지면을 1층 바닥으로, 낮은 쪽(남동 끝)은 지하층 기단이 드러난다.
@@ -31,18 +31,15 @@ function vtx(A,q){A.p.push(q[0],q[1],q[2]);A.n.push(q[3],q[4],q[5]);A.u.push(q[6
 function tri(A,a,b,c){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
   const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(nx*a[3]+ny*a[4]+nz*a[5]<0){vtx(A,a);vtx(A,c);vtx(A,b);}else{vtx(A,a);vtx(A,b);vtx(A,c);}}
 function quad(A,a,b,c,d){tri(A,a,b,c);tri(A,a,c,d);}
-function toGeo(list){const P=[],N=[],U=[],K=[];const g=new T.BufferGeometry();let off=0;
-  for(const [A,mi] of list){const n=A.p.length/3;if(!n)continue;P.push(...A.p);N.push(...A.n);U.push(...A.u);K.push(...A.c);g.addGroup(off,n,mi);off+=n;}
-  g.setAttribute("position",new T.Float32BufferAttribute(P,3));g.setAttribute("normal",new T.Float32BufferAttribute(N,3));
-  g.setAttribute("uv",new T.Float32BufferAttribute(U,2));g.setAttribute("color",new T.Float32BufferAttribute(K,3));g.computeBoundingSphere();g.computeBoundingBox();return g;}
-function cv(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;return [c,c.getContext("2d")];}
+const toGeo=FacadeOpening.geometry;
+function cv(w,h){const c=document.createElement("canvas");c.translate=false;c.width=w;c.height=h;return [c,c.getContext("2d")];}
 function canvasTex(c){const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.wrapS=t.wrapT=T.RepeatWrapping;return t;}
 
 /* ───────── 배치: 외곽선 꼭짓점(campus.json, 6점 중 정면 쪽 두 점은 일직선 위라 직사각형 네 모서리만) ─────────
    A 정면 북서 끝, D 정면 남동 끝, B 뒤 북서 끝. u: A → D (약 86m), w: A → B (약 22m, 정면에서 안쪽) */
 const PA=[-14.4,243.8],PD=[47.6,184.4],PB=[0.7,259.5];
 const FH=3.8,NF=5,LOWF=2;              // 층고, 층수, 아래 커튼월 층수
-const RECESS=3.4,COLW=1.0,FIN=1.5,FIND=0.85,BEAMD=0.85,EAVE=1.6,EAVEH=1.4;
+const RECESS=3.4,COLW=1.0,FIN=1.5,BEAMD=0.85,EAVE=1.6,EAVEH=1.4;
 const GT_W=18,GT_H=FH*3;               // 위층 유리 텍스처 한 장 = 12칸(1.5m) x 3층
 const BT_W=6,BT_H=FH*LOWF;             // 브론즈 커튼월 한 장 = 4칸 x 2층
 
@@ -124,8 +121,49 @@ function build(){
     if(faces.includes("t"))quad(A,V(P3(u0,w0,y1),UP,u0/s,w0/s,k),V(P3(u1,w0,y1),UP,u1/s,w0/s,k),V(P3(u1,w1,y1),UP,u1/s,w1/s,k),V(P3(u0,w1,y1),UP,u0/s,w1/s,k));
     if(faces.includes("s"))quad(A,V(P3(u0,w0,y0),DN,u0/s,w0/s,k*0.7),V(P3(u1,w0,y0),DN,u1/s,w0/s,k*0.7),V(P3(u1,w1,y0),DN,u1/s,w1/s,k*0.7),V(P3(u0,w1,y0),DN,u0/s,w1/s,k*0.7));};
 
+  // Junglim's lawn façade: deep pale concrete bays above the recessed,
+  // double-height bronze screen. Retain the old atlas only on the far mesh.
+  function curtain(u0,u1,w,sign,ground,lobby){
+    const N=[sign*eW[0],0,sign*eW[1]];
+    const count=lobby?Math.max(1,Math.round((u1-u0)/1.63)):34;
+    const pitch=(u1-u0)/count,stories=lobby?2:3;
+    for(let f=0;f<stories;f++)for(let i=0;i<count;i++){
+      const ua=u0+i*pitch,yFloor=ground+f*FH;
+      const opening={left:lobby?.043:.125,right:pitch-(lobby?.043:.125),
+        bottom:lobby?(f===0?.12:.34):.48,top:FH-(lobby?.05:.30),
+        depth:lobby?.15:.86,frame:lobby?.044:.071,
+        horizontals:lobby?(f===0?[.68]:[]):[.78],verticals:!lobby&&(i===0||i===count-1)?[.50]:[]};
+      const emit=(kind,points,normal)=>{
+        const pane=kind==="glass",bronze=lobby&&kind!=="glass";
+        const target=pane?(lobby?BA:GA):bronze?BA:CA;
+        const norm=[eU[0]*normal[0]+N[0]*normal[2],normal[1],eU[1]*normal[0]+N[2]*normal[2]];
+        const vs=points.map(([x,y,z])=>{
+          const point=P3(ua+x,w+sign*z,yFloor+y);
+          if(pane){
+            // Sample a single pane from the colour/night atlas. All frame
+            // lines and dividers lie on the profiled metal around it.
+            const cell=(i*3+f)%12;
+            const u=lobby?((i%4)+.18+.64*x/pitch)/4:(cell+.16+.68*x/pitch)/12;
+            const v=lobby?(f+.14+.69*y/FH)/2:(f+.29+.62*y/FH)/3;
+            return V(point,norm,u,v,.90+(i%4)*.045);
+          }
+          if(bronze)return V(point,norm,.002,.51,.80);
+          const tone=kind==="frame"?.25:kind==="reveal"?.88:1;
+          return V(point,norm,(ua+x)/4,(yFloor+y)/4,tone);
+        });
+        quad(target,...vs);
+      };
+      window.FacadeOpening.surround(emit,pitch,FH,opening);
+      window.FacadeOpening.write(emit,opening);
+    }
+  }
+  curtain(0,LU,-.76,-1,YL,false);
+  curtain(0,LU,LW+.76,1,YL,false);
   /* 위 3개 층: 유리 뒷면(외곽선 그대로) */
-  for(const A of [GA,GAf]){wall(A,[0,0],[LU,0],YL,YW,NF0,GT_W,GT_H,YL,0.95,1);wall(A,[LU,LW],[0,LW],YL,YW,NBK,GT_W,GT_H,YL,0.95,1);}
+  for(const A of [GAf]){wall(A,[0,0],[LU,0],YL,YW,NF0,GT_W,GT_H,YL,0.95,1);wall(A,[LU,LW],[0,LW],YL,YW,NBK,GT_W,GT_H,YL,0.95,1);}
+  for(const w of [-.76,LW]){
+    for(const [u,N] of [[0,NU0],[LU,NU1]])wall(CA,[u,w],[u,w+.76],YL,YW,N,4,4,YL,.90,1);
+  }
   // 끝 벽(짧은 면)은 콘크리트 판벽
   const gEnd=(u,w)=>g(u,w)-0.6;
   for(const A of [CA,CAf]){wall(A,[0,LW],[0,0],YL,YW,NU0,4,4,0,0.9,0.96);wall(A,[LU,0],[LU,LW],YL,YW,NU1,4,4,0,0.9,0.96);}
@@ -139,13 +177,16 @@ function build(){
   /* 가로 보(층마다, 위층 시작선 포함)와 세로 루버(1.5m): 앞뒤 긴 면 */
   for(let f=0;f<3;f++){const y=YL+f*FH;for(const [w,n] of [[0,-1],[LW,1]]){const wo=w+n*BEAMD;const a=Math.min(w,wo),c=Math.max(w,wo);
       boxUW(CA,-0.1,LU+0.1,a,c,y-0.35,y+0.55,1,(n<0?"f":"b")+"lrts",4);}}
-  {const nFin=Math.round(LU/FIN);const sp=LU/nFin;for(let i=1;i<nFin;i++){const u=i*sp;for(const [w,n] of [[0,-1],[LW,1]]){const wo=w+n*FIND;const a=Math.min(w,wo),c=Math.max(w,wo);
-      boxUW(CA,u-0.17,u+0.17,a,c,YL+0.55,YW,0.97,(n<0?"f":"b")+"lr",4);}}}
-
   /* 아래 2개 층: 정면을 3.4m 들인 브론즈 커튼월(뒤는 외곽선 그대로), 가운데 필로티는 비움 */
   const lowGround=(u,w)=>Math.min(Y0,g(u,w))-0.4;
   for(const A of [BA,BAf]){
     for(const [ua,ub] of [[0.0,UC-PIL],[UC+PIL,LU]]){
+      if(A===BA){
+        curtain(ua,ub,RECESS,-1,Y0,true);
+        curtain(ua,ub,LW,1,Y0,true);
+        wall(A,[ub,LW],[ua,LW],lowGround,Y0,NBK,BT_W,BT_H,Y0,.84,.90);
+        continue;
+      }
       wall(A,[ua,RECESS],[ub,RECESS],Y0,YL,NF0,BT_W,BT_H,Y0,0.92,1);// 들인 정면
       wall(A,[ub,LW],[ua,LW],lowGround,YL,NBK,BT_W,BT_H,Y0,0.92,1);}// 뒷면(낮은 쪽은 땅까지)
     // 필로티 양옆 벽(통로를 향함)
@@ -172,6 +213,26 @@ function build(){
     if(rise>0.3){const n=Math.min(14,Math.ceil(rise/0.16)),h=rise/n,d=0.34;for(let i=0;i<n;i++){const w1=-i*d,w0=w1-d,y1=Y0-i*h;
         boxUW(A,UC-10,UC+10,w0,w1,gc-0.3,y1,i%2?2.0:2.15,"flrt",1.5);}API.stats.steps=n;}}
 
+  // The aerial record shows a long mechanical strip, one bright plant room
+  // toward the north-east and smaller equipment banks on the south-west end.
+  // The tall parapet hides most of this assembly from the lawn.
+  boxUW(CA,9,LU-8,LW*.53,LW*.86,YE+.12,YE+.46,.73,"fblrt");
+  boxUW(CA,LU*.54,LU*.74,LW*.53,LW*.84,YE+.45,YE+2.10,.82,"fblrt");
+  boxUW(CA,LU*.54-.16,LU*.74+.16,LW*.53-.16,LW*.84+.16,YE+2.10,YE+2.25,1.04,"fblrt");
+  for(const u of [17,20,23,29,32,35]){
+    boxUW(CA,u,u+1.72,LW*.56,LW*.80,YE+.46,YE+1.41,.70,"fblrt");
+    for(let rib=0;rib<7;rib++)boxUW(CA,u+.1+rib*.23,u+.19+rib*.23,LW*.55,LW*.81,YE+1.41,YE+1.48,.92,"fblrt");
+  }
+  // Bronze mullions continue down the two sides of the double-height passage.
+  for(const [u,sign] of [[UC-PIL,1],[UC+PIL,-1]]){
+    const xa=Math.min(u,u+sign*.11),xb=Math.max(u,u+sign*.11);
+    const bays=Math.max(2,Math.round((LW-RECESS)/1.54));
+    for(let i=0;i<=bays;i++){
+      const w=RECESS+i*(LW-RECESS)/bays;
+      boxUW(BA,xa,xb,w-.035,w+.035,Y0,YL-.08,.55,"fblrt");
+    }
+    for(const h of [2.43,FH,FH+2.42])boxUW(BA,xa,xb,RECESS,LW,Y0+h,Y0+h+.075,.59,"fblrt");
+  }
   /* 재질 */
   const cT=concreteTex(MOBILE?256:512),gT=glassTex(MOBILE?256:512,MOBILE?160:320,false),gE=glassTex(128,80,true),bT=bronzeTex(MOBILE?128:256,MOBILE?160:320,false),bE=bronzeTex(32,40,true),sT=graniteTex(MOBILE?128:256);
   const env=(window.Render&&Render.envMap)||(window.BUILDINGS&&BUILDINGS._env)||null;
@@ -210,7 +271,7 @@ function build(){
   m.add(flags);
 
   /* 높이 정보, 이름표 */
-  b.fl=NF;b.ground=gMin;b.H=YE-gMin;b.h=YE-Y0;b.top=YE;
+  b.fl=NF;b.floorSource="정림건축 준공기록 · 지상 5층, 지하 1층";b.ground=gMin;b.H=YE-gMin;b.h=YE-Y0;b.top=YE;
   if(b.labelS)b.labelS.position.set(b.c[0],b.top+5,b.c[1]);
 
   /* 0.3초마다: 거리 LOD(루버, 보, 기둥, 기단, 계단, 국기는 가까이만), 밤 불빛(행정동이라 일찍 꺼지는 편) */

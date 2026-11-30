@@ -1,0 +1,402 @@
+/* Near-field trail surfaces follow the surveyed terrain triangles outside the campus.
+   Surface credits and trail measurements: terrain/README.md and terrain/trail-sources/README.md. */
+(function () {
+  "use strict";
+  const T = window.THREE, TILE = 64;
+  const key = (i,j) => i+","+j;
+  const clamp = (v,lo,hi) => Math.max(lo,Math.min(hi,v));
+  const mix = (a,b,t) => a+(b-a)*t;
+  const noise = (a,b,seed) => {
+    let n = Math.imul(a,73856093)^Math.imul(b,19349663)^Math.imul(seed,83492791);
+    n=Math.imul(n^(n>>>16),2246822519);return ((n^(n>>>13))>>>0)/4294967296;
+  };
+  const pos = (x,y,z) => [x,y,z];
+  let state;
+  const api=window.MountainTrailArt={mount,update};
+
+  function material(g,file,tint,feather=false,smallStructure=false) {
+    const map=file && new T.TextureLoader().load(file);
+    if(map){map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;
+      map.anisotropy=Math.min(6,g.renderer.capabilities.getMaxAnisotropy());}
+    const mat=new T.MeshLambertMaterial({map:map||null,color:tint,vertexColors:true,
+      transparent:feather,depthWrite:!feather,alphaTest:feather?.01:0,
+      polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,side:T.DoubleSide});
+    // The mountain changes from forest floor to its satellite canopy at 18–90 m.
+    // An opaque ground-level footpath drawn on that distant canopy looks like
+    // a dark wall on the hillside. The near surface fades into the same imagery.
+    if(feather||smallStructure)mat.onBeforeCompile=shader=>{
+      shader.vertexShader="varying float trailViewDistance;\n"+shader.vertexShader.replace(
+        "#include <project_vertex>","#include <project_vertex>\ntrailViewDistance=length(mvPosition.xyz);");
+      const fade=feather ? "diffuseColor.a*=1.0-smoothstep(38.0,94.0,trailViewDistance);" :
+        // Keep solid treads depth-writing while their subpixel edges recede.
+        "float coverage=1.0-smoothstep(90.0,155.0,trailViewDistance);"+
+        "if(coverage<1.0 && fract(dot(floor(gl_FragCoord.xy),vec2(.75488,.56984)))>=coverage)discard;";
+      shader.fragmentShader="varying float trailViewDistance;\n"+shader.fragmentShader.replace(
+        "#include <alphatest_fragment>",fade+"\n#include <alphatest_fragment>");
+    };
+    if(feather||smallStructure)mat.customProgramCacheKey=()=>feather?"trail-verge-fade":"trail-tread-fade";
+    return mat;
+  }
+  function meshBatch(batches,type) {
+    let b=batches.get(type);
+    if(!b){b={pos:[],uv:[],col:[],idx:[]};batches.set(type,b);}
+    return b;
+  }
+  function quad(b,p,q,r,s,uv,colour=1,opacity=null) {
+    const off=b.pos.length/3;
+    for(const [i,v] of [p,q,r,s].entries()){
+      b.pos.push(...v);b.uv.push(...uv[i]);b.col.push(colour,colour,colour,opacity?opacity[i]:1);
+    }
+    b.idx.push(off,off+1,off+2,off+2,off+1,off+3);
+  }
+  function bake(batches,into) {
+    for(const [type,b] of batches){
+      const geo=new T.BufferGeometry();
+      geo.setAttribute("position",new T.Float32BufferAttribute(b.pos,3));
+      geo.setAttribute("uv",new T.Float32BufferAttribute(b.uv,2));
+      geo.setAttribute("color",new T.Float32BufferAttribute(b.col,4));geo.setIndex(b.idx);
+      geo.computeVertexNormals();geo.computeBoundingSphere();
+      const mesh=new T.Mesh(geo,state.mat[type]);mesh.name="hiking-"+type;mesh.receiveShadow=true;into.add(mesh);
+    }
+  }
+  const square=[[0,0],[1,0],[0,1],[1,1]];
+  // Six sides suffice on a handrail only a few centimetres across. The post
+  // and two horizontal rails in the Jaunam ridge field photo are separate tubes.
+  function tube(batch,a,b,radius) {
+    const axis=new T.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize();
+    const u=new T.Vector3().crossVectors(axis,Math.abs(axis.y)>.8?new T.Vector3(1,0,0):new T.Vector3(0,1,0)).normalize();
+    const v=new T.Vector3().crossVectors(axis,u);
+    let last;
+    for(let i=0;i<=6;i++){
+      const angle=i*Math.PI/3;
+      const radial=u.clone().multiplyScalar(radius*Math.cos(angle)).addScaledVector(v,radius*Math.sin(angle));
+      const pair=[a,b].map(p=>[p[0]+radial.x,p[1]+radial.y,p[2]+radial.z]);
+      if(last)quad(batch,last[0],last[1],pair[0],pair[1],square);last=pair;
+    }
+  }
+  function mount(g,data) {
+    if(state)return api;
+    const root=new T.Group();root.name="gwanak-mountain-trails";g.scene.add(root);
+    const nodes=data.nodes,bounds=g.D.bounds;
+    const inCampus=(x,z)=>x>=bounds[0]&&x<=bounds[2]&&z>=bounds[1]&&z<=bounds[3];
+    const ground=g.hAt;
+    const mat={
+      soil:material(g,"terrain/trail-ground.jpg",0xeee5d8,true),
+      granite:material(g,"terrain/trail-bedrock.jpg",0xfff7e9,true),
+      stone:material(g,"terrain/trail-bedrock.jpg",0xe1d5c1,false,true),
+      gravel:material(g,"terrain/trail-ground.jpg",0xcac3b5,true),
+      asphalt:material(g,"tex/asphalt.jpg",0xc3c3bf), paving:material(g,"tex/paver.jpg",0xd0c7b6),
+      plank:material(g,"terrain/trail-planks.jpg",0xffe2bc,false,true),
+      steel:material(g,null,0x797a72,false,true),rail:material(g,null,0x79695a)
+    };
+    const summit=data.places.find(p=>p.id===442878166);
+    state={g,nodes,root,ground,mat,inCampus,// The mapped peak node is on the face below Seoul's surveyed 630 m contour.
+      summit:summit?[nodes[summit.node][0]+.8,nodes[summit.node][1]-4.2]:null,
+      cells:new Map(),cache:new Map(),segments:new Map(),trees:null,cx:NaN,cz:NaN,
+      stats:{ways:0,spans:0,visibleTiles:0,trees:0},lastTier:null};
+    for(const way of data.ways){
+      if(!/^(path|footway|steps|pedestrian|track|service|cycleway|residential|via_ferrata)$/.test(way.type))continue;
+      const pts=[];
+      for(const index of way.p){
+        const p=nodes[index],last=pts[pts.length-1];
+        if(!last||Math.hypot(p[0]-last[0],p[1]-last[1])>.08)pts.push(p);
+      }
+      if(pts.length<2)continue;
+      indexWay(way,pts);state.stats.ways++;
+    }
+    if(state.summit)makeSummit();
+    for(const place of data.places){
+      const node=nodes[place.node];
+      if(place.type==="bench"&&String(place.id).startsWith("ktc-")&&!inCampus(...node))makeBench(node);
+    }
+    api.stats=state.stats;
+    update(g.P.x,g.P.z);return api;
+  }
+  function indexWay(way,pts) {
+    const campusWidth=Number.isInteger(way.campusRoad) &&
+      window.CampusWalkways?.width(state.g.D.r[way.campusRoad],way.campusRoad);
+    const width=clamp(parseFloat(way.width)||campusWidth||({steps:1.55,path:1.35,track:2.7,service:4.6,
+      footway:2.1,pedestrian:3.2,residential:5,cycleway:2.4}[way.type]||1.3),.55,12);
+    const normals=[],dist=[0];
+    for(let i=1;i<pts.length;i++){
+      const dx=pts[i][0]-pts[i-1][0],dz=pts[i][1]-pts[i-1][1],len=Math.hypot(dx,dz);
+      normals.push([-dz/len,dx/len]);dist.push(dist[i-1]+len);
+    }
+    const joins=pts.map((p,i)=>{
+      const a=normals[Math.max(0,i-1)],b=normals[Math.min(i,normals.length-1)];
+      const d=Math.max(.55,1+a[0]*b[0]+a[1]*b[1]);return [(a[0]+b[0])/d,(a[1]+b[1])/d];
+    });
+    const bridge=way.bridge && way.bridge!=="no";
+    const overall=dist[dist.length-1],g=state.ground;
+    const deck=bridge && overall<=55 ? [g(...pts[0]),g(...pts[pts.length-1])] : null;
+    for(let j=0;j<pts.length-1;j++){
+      const a=pts[j],b=pts[j+1],len=dist[j+1]-dist[j];
+      const taggedCount=parseInt(way.step_count,10);
+      const steps=way.type==="steps";
+      const rise=Math.abs(g(...b)-g(...a));
+      const spacing=steps ? (taggedCount>0?clamp(overall/taggedCount,.18,2.5):clamp(.17*len/Math.max(rise,.01),.27,.76)) : 1.8;
+      const n=Math.ceil(len/spacing);
+      // KTC recorded the material at an OSM node. Keep the observation on
+      // the two adjoining mapped spans, or on the whole surveyed short bridge.
+      const sample=state.nodes[way.surveySurfaceNode];
+      const surveyed=!!sample&&(!!deck||sample===a||sample===b);
+      const seg={a,b,dx:b[0]-a[0],dz:b[1]-a[1],len,width,way};
+      const margin=width/2+3;
+      for(let iz=Math.floor((Math.min(a[1],b[1])-margin)/TILE);iz<=Math.floor((Math.max(a[1],b[1])+margin)/TILE);iz++)
+        for(let ix=Math.floor((Math.min(a[0],b[0])-margin)/TILE);ix<=Math.floor((Math.max(a[0],b[0])+margin)/TILE);ix++){
+          const k=key(ix,iz);if(!state.segments.has(k))state.segments.set(k,[]);state.segments.get(k).push(seg);
+        }
+      const section=t=>({x:mix(a[0],b[0],t),z:mix(a[1],b[1],t),nx:mix(joins[j][0],joins[j+1][0],t),
+        nz:mix(joins[j][1],joins[j+1][1],t),d:dist[j]+len*t});
+      let from=section(0);
+      for(let i=1;i<=n;i++){
+        const to=section(i/n),x=(from.x+to.x)/2,z=(from.z+to.z)/2;
+        // Campus roads and the three original Trails courses supply their own surfaces.
+        if(state.inCampus(x,z)){from=to;continue;}
+        const ix=Math.floor(x/TILE),iz=Math.floor(z/TILE),k=key(ix,iz);
+        let cell=state.cells.get(k);
+        if(!cell){cell={ix,iz,spans:[]};state.cells.set(k,cell);}
+        cell.spans.push({from,to,width,way,steps,deck,overall,surveyed});
+        from=to;state.stats.spans++;
+      }
+    }
+  }
+  function edge(row,w) {return [row.x+row.nx*w,row.z+row.nz*w];}
+  function surface(s) {
+    const w=s.way,r=w.surface||"";
+    if(w.bridge==="boardwalk"||r==="wood"||r==="woodchips"&&w.bridge==="yes")return "plank";
+    if(s.surveyed&&w.surveySurface==="wood")return "plank";
+    if(/metal|steel|metal_grid/.test(r))return "steel";
+    if(s.steps)return "stone";
+    if(/asphalt/.test(r)||!r&&/^(service|residential|cycleway)$/.test(w.type))return "asphalt";
+    if(/paving|concrete|paved|cobblestone/.test(r))return "paving";
+    if(/rock|stone/.test(r))return "granite";
+    if(/gravel|sand/.test(r))return "gravel";
+    const p=state.summit;
+    if(!r && (p&&Math.hypot(s.from.x-p[0],s.from.z-p[1])<21 ||
+      window.MountainTerrain?.landCover(s.from.x,s.from.z)===60 && /능선/.test(w.name||"")))return "granite";
+    return "soil";
+  }
+  function strip(s,batch,type) {
+    const natural=["soil","granite","gravel"].includes(type);
+    const sides=natural?[-1,-.69,0,.69,1]:[-1,0,1];
+    const sample=row=>sides.map(f=>{
+      const ripple=natural?1+.07*Math.sin(row.x*.81+row.z*.64+f*3):1;
+      const [x,z]=edge(row,s.width*f*.5*ripple);
+      return {p:pos(x,state.ground(x,z)+.042,z),uv:[x/(type==="granite"?5:2.5),z/(type==="granite"?5:2.5)]};
+    });
+    function drape(from,to,left,right,depth){
+      const middle={x:(from.x+to.x)/2,z:(from.z+to.z)/2,nx:(from.nx+to.nx)/2,nz:(from.nz+to.nz)/2};
+      if(depth<3){
+        const mid=sample(middle);
+        // At a contour break the straight chord between samples can pierce
+        // the bedrock or hover. Refine just those strips, including their rims.
+        if(mid.some((v,i)=>Math.abs(v.p[1]-(left[i].p[1]+right[i].p[1])/2)>.065)){
+          drape(from,middle,left,mid,depth+1);drape(middle,to,mid,right,depth+1);return;
+        }
+      }
+      for(let i=0;i<sides.length-1;i++){
+        const p=[left[i],left[i+1],right[i],right[i+1]];
+        const alpha=natural?p.map((_,k)=>Math.abs(sides[i+(k%2)])===1?0:1):null;
+        quad(batch,...p.map(v=>v.p),p.map(v=>v.uv),1,alpha);
+      }
+    }
+    drape(s.from,s.to,sample(s.from),sample(s.to),0);
+  }
+  function tread(s,batch,type) {
+    const {from,to,width}=s,ground=state.ground;
+    const corners=[edge(from,-width/2),edge(from,width/2),edge(to,-width/2),edge(to,width/2)];
+    const feet=corners.map(([x,z])=>ground(x,z));
+    const level=row=>{
+      const y=ground(row.x,row.z);
+      if(!s.deck)return y;
+      return Math.max(y,mix(s.deck[0],s.deck[1],row.d/s.overall));
+    };
+    const high=Math.max(level(from),level(to))+.07;
+    // Natural bank meets the uphill edge. Raising a whole flight to the
+    // higher verge on a traverse produces a long, unsupported retaining wall.
+    const y0=s.steps?high:Math.max(feet[0],feet[1],level(from))+.075;
+    const y1=s.steps?high:Math.max(feet[2],feet[3],level(to))+.075;
+    const top=corners.map(([x,z],i)=>pos(x,i<2?y0:y1,z));
+    const low=corners.map(([x,z],i)=>pos(x,Math.min(feet[i]-.025,top[i][1]-.07),z));
+    const d=from.d,span=to.d-d,phase=noise(s.way.id,Math.floor(d*11),13);
+    const uv=type==="plank" ? [[0,d],[width/2.4,d],[0,d+span],[width/2.4,d+span]] :
+      corners.map(([x,z])=>[x*1.18,z*1.18]);
+    const shade=s.steps?.88+.12*phase:1;
+    quad(batch,...top,uv,shade);
+    for(const [a,b] of [[1,0],[0,2],[3,1],[2,3]]){
+      const run=Math.hypot(top[a][0]-top[b][0],top[a][2]-top[b][2]),v=(Math.floor(phase*5)+.1)/6;
+      const uvFace=[[0,v],[run/2.4,v],[0,v+.12],[run/2.4,v+.12]];
+      quad(batch,top[a],top[b],low[a],low[b],uvFace,shade*.95);
+    }
+  }
+  function handrail(s,batch){
+    const side=s.way.handrail;
+    const offsets=[];
+    if(side==="yes"||side==="both"||side==="left"||s.way["handrail:left"]==="yes")offsets.push(-1);
+    if(side==="both"||side==="right"||s.way["handrail:right"]==="yes")offsets.push(1);
+    for(const sign of offsets){
+      const endpoints=[s.from,s.to].map(row=>{
+        const [x,z]=edge(row,sign*(s.width*.5+.06));return pos(x,state.ground(x,z),z);
+      });
+      for(const h of [.52,1.02])tube(batch,...endpoints.map(([x,y,z])=>pos(x,y+h,z)),h>.6?.026:.018);
+      const k=Math.ceil(s.from.d/1.65)*1.65;
+      for(let d=k;d<s.to.d-.0001;d+=1.65){
+        const t=(d-s.from.d)/(s.to.d-s.from.d),a=endpoints[0],b=endpoints[1];
+        const x=mix(a[0],b[0],t),z=mix(a[2],b[2],t),y=state.ground(x,z);
+        tube(batch,pos(x,y-.05,z),pos(x,y+1.06,z),.037);
+      }
+    }
+  }
+  function buildCell(cell){
+    const group=new T.Group(),details=new T.Group(),batches=new Map(),fine=new Map();
+    group.name="trail-tile";details.name="trail-fittings";group.add(details);
+    for(const s of cell.spans){
+      const type=surface(s),structured=s.steps||type==="plank"||s.deck||type==="steel";
+      if(structured)tread(s,meshBatch(batches,type),type);
+      else strip(s,meshBatch(batches,type),type);
+      if(s.way.handrail&&s.way.handrail!=="no"||s.way["handrail:left"]==="yes"||s.way["handrail:right"]==="yes")
+        handrail(s,meshBatch(fine,"rail"));
+    }
+    bake(batches,group);bake(fine,details);state.root.add(group);
+    return {group,details};
+  }
+  // Vertices around the photographed outline and fracture lines share an
+  // orthographic UV projection. The inscription retains the source aspect ratio.
+  function makeSummit(){
+    const {ground,mat}=state,[x,z]=state.summit;
+    const facePoints=[[96,394],[110,354],[166,247],[216,159],[261,88],[282,58],[308,45],
+      [352,39],[397,40],[441,46],[470,58],[494,81],[517,108],[545,163],[570,226],
+      [589,287],[616,359],[643,428],[651,458],[639,478],[617,487],[560,484],
+      [504,478],[435,464],[374,452],[310,440],[301,425],[203,418],[121,405]];
+    const front=[],sides=[],uv=[],sideUv=[],scale=.0053;
+    const world=(u,v,depth)=>[(u-369)*scale,(459-v)*scale,depth];
+    const addFront=(a,b,c)=>{
+      for(const p of [a,b,c]){front.push(...world(...p));uv.push(p[0]/804,1-p[1]/540);}
+    };
+    const addSide=(a,b,c)=>{
+      for(const p of [a,b,c]){sides.push(...p);sideUv.push((p[0]+p[2])*.75,p[1]*.8);}
+    };
+    const center=[378,262,.27],backCenter=[-.06,1.05,-1.03];
+    for(let i=0;i<facePoints.length;i++){
+      const j=(i+1)%facePoints.length;
+      const verts=[i,j].map(k=>{
+        const [u,v]=facePoints[k],deep=-.28+v*.00065+.12*Math.sin(k*.71);
+        const a=world(u,v,deep),b=[a[0]*.80,a[1]*.93-.02,-.73+.11*Math.sin(k)];
+        return {a,b,px:[u,v,deep]};
+      });
+      const [v,w]=verts;addFront(center,w.px,v.px);
+      addSide(v.a,w.a,v.b);addSide(v.b,w.a,w.b);addSide(backCenter,v.b,w.b);
+      if(i>=18||i===0){
+        const down=p=>[p[0],Math.min(p[1]-.04,-.65),p[2]-.035];
+        addSide(v.a,w.a,down(v.a));addSide(w.a,down(w.a),down(v.a));
+      }
+    }
+    const group=new T.Group();group.name="yeonjudae-summit-marker";
+    group.position.set(x,ground(x,z)-.17,z);group.rotation.y=-.25;
+    const photo=new T.TextureLoader().load("terrain/yeonjudae-marker.jpg");
+    photo.colorSpace=T.SRGBColorSpace;photo.anisotropy=4;
+    const face=new T.MeshLambertMaterial({map:photo,side:T.DoubleSide});
+    const rear=new T.MeshLambertMaterial({map:mat.stone.map,color:0xb7aa94,side:T.DoubleSide});
+    for(const [p,u,m] of [[front,uv,face],[sides,sideUv,rear]]){
+      const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(p,3));
+      geo.setAttribute("uv",new T.Float32BufferAttribute(u,2));geo.computeVertexNormals();
+      const mesh=new T.Mesh(geo,m);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
+    }
+    state.root.add(group);
+
+  }
+  function makeBench(node){
+    const [x,z]=node,segments=state.segments.get(key(Math.floor(x/TILE),Math.floor(z/TILE)))||[];
+    if(!segments.length)return;
+    const s=segments.reduce((a,b)=>dist2ToSegment(x,z,a)<dist2ToSegment(x,z,b)?a:b);
+    const t=clamp(((x-s.a[0])*s.dx+(z-s.a[1])*s.dz)/(s.len*s.len),0,1);
+    const ax=s.a[0]+s.dx*t,az=s.a[1]+s.dz*t,nx=-s.dz/s.len,nz=s.dx/s.len;
+    const side=(x-ax)*nx+(z-az)*nz>=0?1:-1;
+    // GPS marks a hiker's observed bench. Keep the seat off the stair tread.
+    const offset=Math.max(s.width/2+.55,Math.hypot(ax-x,az-z));
+    const cx=ax+nx*offset*side,cz=az+nz*offset*side;
+    const group=new T.Group();group.name="gwanak-trail-bench";
+    group.position.set(cx,state.ground(cx,cz),cz);group.rotation.y=-Math.atan2(s.dz,s.dx)+(side>0?0:Math.PI);
+    const wood=new T.MeshLambertMaterial({map:state.mat.plank.map,color:0xd7bc99});
+    const dark=new T.MeshLambertMaterial({color:0x51483c});
+    function beam(w,h,d,x,y,z,mat){
+      const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),mat);mesh.position.set(x,y,z);mesh.receiveShadow=true;group.add(mesh);
+    }
+    for(let i=0;i<4;i++)beam(1.65,.052,.094,0,.45,(i-1.5)*.105,wood);
+    for(const x of [-.58,.58])for(const z of [-.135,.135])beam(.07,.82,.07,x,.02,z,dark);
+    state.root.add(group);
+  }
+  function dist2ToSegment(x,z,s) {
+    const t=clamp(((x-s.a[0])*s.dx+(z-s.a[1])*s.dz)/(s.len*s.len),0,1);
+    return (x-s.a[0]-t*s.dx)**2+(z-s.a[1]-t*s.dz)**2;
+  }
+  function updateTrees(x,z,tier){
+    const {g,ground}=state,templates=g.campusTrees,land=window.MountainTerrain?.landCover;
+    if(!land||!templates?.broad.userData.woodlandReady||window.Forest?.off)return;
+    if(!state.trees){
+      state.trees=[templates.pine,templates.broad].map(template=>{
+        const mesh=new T.InstancedMesh(template.geometry,template.material,420);
+        mesh.name="hiking-woodland";mesh.count=0;mesh.frustumCulled=false;
+        mesh.receiveShadow=true;state.root.add(mesh);return mesh;
+      });
+    }
+    const radius=tier==="low"?50:tier==="high"?96:76,cell=tier==="low"?6.5:6.1;
+    const trees=state.trees,count=[0,0],o=new T.Object3D(),color=new T.Color();
+    const [x0,z0,x1,z1]=g.D.bounds,season=document.body.dataset.season;
+    if(!(x>x0+radius&&x<x1-radius&&z>z0+radius&&z<z1-radius)){
+      for(let j=Math.floor((z-radius)/cell);j<=Math.floor((z+radius)/cell);j++){
+        for(let i=Math.floor((x-radius)/cell);i<=Math.floor((x+radius)/cell);i++){
+          const px=(i+.12+.76*noise(i,j,1))*cell,pz=(j+.12+.76*noise(i,j,2))*cell;
+          if((x-px)**2+(z-pz)**2>radius*radius||state.inCampus(px,pz)||land(px,pz)!==10)continue;
+          // Existing in-campus forest owns both sides of its walking routes.
+          // Outside it, open a real-width gap for *all* mapped paths at junctions.
+          const segments=state.segments.get(key(Math.floor(px/TILE),Math.floor(pz/TILE)))||[];
+          if(segments.some(s=>dist2ToSegment(px,pz,s)<(s.width/2+1.65)**2))continue;
+          if(state.summit&&Math.hypot(px-state.summit[0],pz-state.summit[1])<23)continue;
+          // Eungjinjeon sits on an exposed cliff. The weather radar and the
+          // surveyed lookout just east of it occupy small clearings.
+          if(Math.hypot(px-1207.4,pz-1899.65)<7 || Math.hypot(px-1211,pz-1904)<16 ||
+             Math.hypot(px-1145.71,pz-1975.76)<8 || Math.hypot(px-1187.1,pz-1973.4)<8)continue;
+          const variant=noise(i,j,3)<.31?0:1;if(count[variant]>=420)continue;
+          const scale=.57+.6*noise(i,j,4);
+          o.position.set(px,ground(px,pz)-.14,pz);o.rotation.set(0,noise(i,j,5)*Math.PI*2,0);
+          o.scale.set(scale,scale*(.92+.30*noise(i,j,6)),scale);o.updateMatrix();
+          trees[variant].setMatrixAt(count[variant],o.matrix);
+          const tint=.73+.25*noise(i,j,7);color.setRGB(tint*.93,tint,tint*.91);
+          if(variant===1&&season==="autumn")color.lerp(new T.Color(noise(i,j,8)<.5?0xb76732:0xe5ab51),.68);
+          if(season==="winter")color.lerp(new T.Color(0xb1a69b),.40);
+          trees[variant].setColorAt(count[variant]++,color);
+        }
+      }
+    }
+    trees.forEach((m,i)=>{m.count=count[i];m.visible=count[i]>0;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;});
+    state.stats.trees=count[0]+count[1];
+  }
+  function update(x,z){
+    if(!state||!Number.isFinite(x+z))return;
+    const tier=window.GFX?.tier||"mid",cx=Math.floor(x/8),cz=Math.floor(z/8);
+    const season=document.body.dataset.season,treeReady=!!state.g.campusTrees?.broad.userData.woodlandReady;
+    if(cx===state.cx&&cz===state.cz&&tier===state.lastTier&&season===state.season&&treeReady===state.treeReady)return;
+    Object.assign(state,{cx,cz,lastTier:tier,season,treeReady});
+    const radius=tier==="low"?120:tier==="high"?240:180;
+    const cells=state.cells,cache=state.cache;
+    let visible=0;
+    for(const [k,cell] of cells){
+      const dx=Math.max(0,Math.abs(x-(cell.ix+.5)*TILE)-TILE/2);
+      const dz=Math.max(0,Math.abs(z-(cell.iz+.5)*TILE)-TILE/2);
+      const distance=Math.hypot(dx,dz);let entry=cache.get(k);
+      if(distance>radius){
+        if(entry){
+          entry.group.visible=false;
+          if(distance>radius+TILE*2){entry.group.removeFromParent();entry.group.traverse(m=>m.geometry?.dispose());cache.delete(k);}
+        }
+        continue;
+      }
+      if(!entry){entry=buildCell(cell);cache.set(k,entry);}
+      entry.group.visible=true;entry.details.visible=distance<(tier==="low"?55:110);visible++;
+    }
+    state.stats.visibleTiles=visible;
+    updateTrees(x,z,tier);
+  }
+})();

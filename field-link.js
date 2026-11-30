@@ -81,12 +81,72 @@ function menu(){const g=G();if(!g)return;const f=read(),n=f?Object.keys(f.stamps
   g.act(GPS.on?"실제 위치 연동 끄기":"📍 실제 위치 연동 켜기",()=>{g.closeCard();GPS.on?gpsStop(true):gpsStart();},true);
   g.act("현장 모드(2D 지도)로",()=>{location.href="field.html";});}
 function addHud(){const btns=document.querySelector("#hud .btns");if(!btns)return false;if(document.getElementById("fieldBtn"))return true;const b=document.createElement("button");b.type="button";b.id="fieldBtn";b.textContent="📍 현장";b.title="실제 위치 연동, 현장 모드";b.onclick=menu;btns.appendChild(b);return true;}
+/* 갤러리는 저장된 진행을 불러오거나 입학을 마친 뒤 실제 게임 카메라로 같은 건물을 비춘다. */
+function coordinates(key,count){
+  const raw=Q.get(key);
+  if(!raw)return null;
+  const parts=raw.split(",");
+  if(parts.length!==count||parts.some(p=>!p.trim()))return null;
+  const values=parts.map(Number);
+  return values.every(Number.isFinite)?values:null;
+}
+function photoPose(at){
+  const coords=coordinates("view",7);
+  if(!at||!coords)return null;
+  const [x,y,z,tx,ty,tz,fov]=coords;
+  const g=G();
+  if(!g.walkable(...at)||!g.walkable(x,z)||!g.walkable(tx,tz)||fov<10||fov>120)return null;
+  // A walkway can be raised above sloping terrain, and the photographed subject can be on a roof.
+  const nearTerrain=(x,y,z,maxHeight)=>y>=g.hAt(x,z)-12&&y<=g.hAt(x,z)+maxHeight;
+  const distance=Math.hypot(tx-x,ty-y,tz-z);
+  if(!nearTerrain(x,y,z,1200)||!nearTerrain(tx,ty,tz,250)||distance<.05||distance>1200)return null;
+  const ratio=Number(Q.get("aspect"));
+  return {eye:[x,y,z],lookAt:[tx,ty,tz],fov,aspect:ratio>=.5&&ratio<=4?ratio:1.6,
+    exhibit:Q.get("exhibit")==="snu80"&&Math.hypot(tx+56,tz-136)<48?"snu80":null};
+}
+let view=null,normalFov=0;
+function openView(pose){
+  view=pose;normalFov=G().camera.fov;
+  const p=G().P;p.mt=null;p.mtB=null;p.route=[];
+  const button=document.getElementById("photoWalk");
+  document.body.classList.add("gallery-view");
+  button.hidden=false;button.onclick=stopView;
+  window.dispatchEvent(new Event("gwanak:galleryview"));
+}
+function stopView(){
+  if(!view)return;
+  view=null;document.body.classList.remove("gallery-view");
+  const g=G();g.camera.fov=normalFov;g.camera.updateProjectionMatrix();
+  document.getElementById("photoWalk").hidden=true;
+  window.dispatchEvent(new Event("gwanak:galleryview"));
+}
 /* 게임이 시작되면: HUD 버튼, ?at=x,z 자리에서 시작, ?gps=1이면 연동 켜기 */
-let t2=0;const w2=setInterval(()=>{if(++t2>1200)return clearInterval(w2);const r=window.__rpg;if(!r||!r.started||!G())return;if(!addHud())return;clearInterval(w2);
-  const at=(Q.get("at")||"").split(",").map(Number);if(at.length===2&&at.every(isFinite)&&inMap(at[0],at[1]))place(at[0],at[1],true);
-  if(Q.get("gps")==="1"&&!TEST)gpsStart();},500);
+let t2=0;const w2=setInterval(()=>{
+  if(++t2>1200&&!Q.has("view"))return clearInterval(w2);
+  const r=window.__rpg;if(!r||!r.started||!G())return;
+  const at=coordinates("at",2),shot=photoPose(at),face=coordinates("face",2);
+  if((shot||face)&&(document.getElementById("gm-title")||window.Custom?.isOpen||!document.getElementById("card").hidden||
+    document.querySelector("#gm-menu:not([hidden]),#gw-mode-pick")))return;
+  if(!addHud())return;clearInterval(w2);
+  if(at&&inMap(at[0],at[1])){
+    place(at[0],at[1],true);
+    if(face&&inMap(...face)){
+      const g=G(),dx=face[0]-g.P.x,dz=face[1]-g.P.z;
+      if(Math.hypot(dx,dz)>.1)g.faceTrail(dx,dz,14);
+    }
+  }
+  if(shot)openView(shot);
+  if(Q.get("gps")==="1"&&!TEST)gpsStart();
+},500);
+// Release the photo before an interaction shortcut or menu opens. The same keypress
+// still reaches the game's normal handlers, including movement.
+window.addEventListener("keydown",e=>{
+  if(view&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&
+    (e.key.length===1||["Escape","Tab","Enter","ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)))stopView();
+},true);
 window.addEventListener("pagehide",()=>gpsStop());
 
-window.FieldLink={read,sync,addTitleButton,menu,addHud,gps:{get on(){return GPS.on;},start:gpsStart,stop:gpsStop,feed:gpsFeed,place,state:()=>({on:GPS.on,tgt:GPS.tgt,acc:GPS.acc,bar:GPS.bar?GPS.bar.textContent:null})}};
+window.FieldLink={read,sync,addTitleButton,menu,addHud,get view(){return view;},stopView,
+  gps:{get on(){return GPS.on;},start:gpsStart,stop:gpsStop,feed:gpsFeed,place,state:()=>({on:GPS.on,tgt:GPS.tgt,acc:GPS.acc,bar:GPS.bar?GPS.bar.textContent:null})}};
 
 })();

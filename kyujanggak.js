@@ -42,7 +42,7 @@ function segD(x,z,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],L2=dx*dx+dz*dz||1;const t
 let sd=103;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
 
 /* ───────── 절차 텍스처(캔버스, 내려받는 파일 없음) ───────── */
-function cv(w,h){const c=document.createElement("canvas");c.width=w;c.height=h||w;return [c,c.getContext("2d")];}
+function cv(w,h){const c=document.createElement("canvas");c.translate=false;c.width=w;c.height=h||w;return [c,c.getContext("2d")];}
 function rtex(c,srgb){const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;if(srgb!==false)t.colorSpace=T.SRGBColorSpace;return t;}
 // 기와: 세로 골(수키와 볼록 밝은 줄 + 암키와 오목 어두운 골) 8줄, 가로 기와 단 4줄. 한 장 = 2.4m
 function tileTex(){const S=MOBILE?128:256;const [c,g]=cv(S);const cw=S/8;
@@ -69,9 +69,10 @@ function glassTex(){const W=MOBILE?128:256,H=W/2;const [c,g]=cv(W,H),[ce,ge]=cv(
 // 글자: 위 줄은 표지석(오른쪽부터 읽는 閣章奎, 새긴 먹색), 아래 줄은 현판(奎章閣, 금속 청동색)
 function textTex(){const [c,g]=cv(512,256);g.clearRect(0,0,512,256);g.textAlign="center";g.textBaseline="middle";
   const F="'Noto Serif CJK KR','Noto Serif KR','Source Han Serif K','Batang','바탕','Noto Sans CJK KR','Malgun Gothic',serif";/*i18n-skip*/
+  const stoneAspect=(3.6/1.05)/(512/(256*.44)),lintelAspect=(4.2/1.0)/(512/(256*.44));
   g.font="bold 104px "+F;const r1="閣章奎",r2="奎章閣";
-  for(let i=0;i<3;i++){g.fillStyle="#3b3631";g.fillText(r1[i],86+i*170,66);g.fillStyle="rgba(255,255,255,0.25)";g.fillText(r1[i],88+i*170,69);g.fillStyle="#2a2521";g.fillText(r1[i],86+i*170,66);}
-  g.font="bold 96px "+F;for(let i=0;i<3;i++){g.fillStyle="#2b2620";g.fillText(r2[i],88+i*170,196);g.fillStyle="#7a6648";g.fillText(r2[i],86+i*170,193);}
+  for(let i=0;i<3;i++){g.fillStyle="#3b3631";SignLettering.line(g,r1[i],86+i*170,66,160,stoneAspect);g.fillStyle="rgba(255,255,255,0.25)";SignLettering.line(g,r1[i],88+i*170,69,160,stoneAspect);g.fillStyle="#2a2521";SignLettering.line(g,r1[i],86+i*170,66,160,stoneAspect);}
+  g.font="bold 96px "+F;for(let i=0;i<3;i++){g.fillStyle="#2b2620";SignLettering.line(g,r2[i],88+i*170,196,160,lintelAspect);g.fillStyle="#7a6648";SignLettering.line(g,r2[i],86+i*170,193,160,lintelAspect);}
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
 
 /* ───────── 짓기 ───────── */
@@ -137,6 +138,15 @@ function run(G){
         quad(Wl,at(e0,ye0),at(e1,ye1),at(e1,ye1+TH),at(e0,ye0+TH),PLAIN,PLAIN,PLAIN,PLAIN,K.fascia,hO);
         // 처마 밑면: 위층 벽 위 → 처마 끝
         quad(Wl,at(w0,y3),at(w1,y3),at(e1,ye1),at(e0,ye0),PLAIN,PLAIN,PLAIN,PLAIN,K.soffit,[hO[0]*0.3,-1,hO[2]*0.3]);
+        // 2014 대한민국역사박물관(2016015275), 2024 서울대 취재 사진.
+        // Between the main fascia and the ribbon window the underside steps down twice.
+        if(!far)for(const [t,drop] of [[.27,.18],[.59,.14]]){
+          const inset=(w,e)=>[e[0]+(w[0]-e[0])*t,e[1]+(w[1]-e[1])*t];
+          const a=inset(w0,e0),b=inset(w1,e1),ya=ye0+(y3-ye0)*t,yb=ye1+(y3-ye1)*t;
+          const inner=(q,w)=>[q[0]+(w[0]-q[0])*.055,q[1]+(w[1]-q[1])*.055];
+          quad(Wl,at(a,ya-drop),at(b,yb-drop),at(b,yb),at(a,ya),PLAIN,PLAIN,PLAIN,PLAIN,K.panel,hO);
+          quad(Wl,at(a,ya-drop),at(b,yb-drop),at(inner(b,w1),yb-drop),at(inner(a,w0),ya-drop),PLAIN,PLAIN,PLAIN,PLAIN,K.soffit,[0,-1,0]);
+        }
         // 기와 지붕면(오목하게 처짐)
         const slopeL=Math.hypot(dR,yR-yE)/UVS;
         for(let r=0;r<MROW;r++){const f0=r/MROW,f1=(r+1)/MROW;const sag=f=>0.55*Math.sin(Math.PI*f)*(far?0:1);
@@ -175,8 +185,44 @@ function run(G){
     // 위층: 짙은 난간 패널 띠 + 띠창 + 짙은 처마 아래 띠
     for(let side=0;side<4;side++){const hO=outward(side);const a=wallL(side,-1),c=wallL(side,1);const L=(side%2===0?Lh:Wh);
       const yb=y2,ym=y2+1.75,yw=y3-0.6;
-      quad(Wl,at(a,yb-0.5),at(c,yb-0.5),at(c,ym),at(a,ym),PLAIN,PLAIN,PLAIN,PLAIN,K.panel,hO);
-      quad(Gl,at(a,ym),at(c,ym),at(c,yw),at(a,yw),[0,0],[L/6.4,0],[L/6.4,1],[0,1],[1,1,1],hO);
+      if(far){
+        quad(Wl,at(a,yb-0.5),at(c,yb-0.5),at(c,ym),at(a,ym),PLAIN,PLAIN,PLAIN,PLAIN,K.panel,hO);
+        quad(Gl,at(a,ym),at(c,ym),at(c,yw),at(a,yw),[0,0],[L/6.4,0],[L/6.4,1],[0,1],[1,1,1],hO);
+      }else{
+        // The pavilion has a continuous ribbon. In the entrance photograph pale sky
+        // reflects in the fixed lights and a narrow row of opening sashes crosses it.
+        // https://commons.wikimedia.org/wiki/File:Kyujanggak_Institute_for_Korean_Studies_2019.jpg
+        // https://www.snu.ac.kr/snunow/snu_story?bbsidx=148320&md=v
+        const origin=at(a,0),end=at(c,0),tx=(end[0]-origin[0])/L,tz=(end[2]-origin[2])/L;
+        const pt=(x,y,d)=>[origin[0]+tx*x+hO[0]*d,y,origin[2]+tz*x+hO[2]*d];
+        const wallFace=(x0,x1,lo,hi,d,k)=>quad(Wl,pt(x0,lo,d),pt(x1,lo,d),pt(x1,hi,d),pt(x0,hi,d),PLAIN,PLAIN,PLAIN,PLAIN,k,hO);
+        const bays=Math.max(2,Math.round(L/1.65)),pitch=L/bays;
+        for(let bay=0;bay<bays;bay++){
+          const x0=bay*pitch,x1=x0+pitch;
+          wallFace(x0,x1-0.035,yb-0.5,ym,0,K.panel);
+          // The backing overlaps both sides so the joint never exposes sky at an oblique angle.
+          wallFace(x1-.085,x1+.049,yb-.5,ym,-.027,K.fasciaDark);
+          const tilt=(bay+side)%4===1, tone=0.88+0.09*Math.cos((bay+side)*1.8);
+          const emit=(kind,qs,n)=>{
+            if(kind==="glass"){
+              const [[l,low,d],[r],[,high]]=qs,h=high-low;
+              // Sample only the unframed area of the glass atlas. The sash has a
+              // slight outward opening at its lower edge, between two fixed panes.
+              const pane=(lo,hi,bot,top,color,uvY)=>{
+                const uv=[[.175,uvY],[.195,uvY],[.195,uvY+.035],[.175,uvY+.035]];
+                quad(Gl,pt(l,lo,bot),pt(r,lo,bot),pt(r,hi,top),pt(l,hi,top),...uv,color,hO);
+              };
+              pane(low,low+.36*h,d,d,[tone*1.10,tone*1.04,tone],.63);
+              pane(low+.36*h,low+.56*h,tilt?d+.082:d,d,tilt?[.29,.32,.34]:[1.32,1.24,1.14],tilt?.36:.83);
+              pane(low+.56*h,high,d,d,[tone*1.36,tone*1.29,tone*1.20],.88);
+            }else{
+              const norm=[tx*n[0]+hO[0]*n[2],n[1],tz*n[0]+hO[2]*n[2]];
+              quad(Wl,...qs.map(v=>pt(...v)),PLAIN,PLAIN,PLAIN,PLAIN,kind==="reveal"?K.panel:K.fasciaDark,norm);
+            }
+          };
+          FacadeOpening.write(emit,{left:x0,right:x1,bottom:ym,top:yw,depth:.17,frame:.043,frameDepth:.10,horizontals:[.36,.56]});
+        }
+      }
       quad(Wl,at(a,yw),at(c,yw),at(c,y3),at(a,y3),PLAIN,PLAIN,PLAIN,PLAIN,K.fasciaDark,hO);
       if(!far){// 패널 띠 위 창턱(조금 내민 띠)
         const o=0.22;

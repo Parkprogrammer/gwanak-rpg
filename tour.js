@@ -335,7 +335,7 @@ function buildBeacons(){beamG=new THREE.CylinderGeometry(0.7,1.1,24,10,1,true);r
     const lab=G.makeLabel(RARE[L.rare]+" "+L.name);lab.scale.multiplyScalar(0.55);if(q.b&&lab.material)lab.material.depthTest=true;/* 건물 위 명소 글씨판도 건물 이름표처럼 앞 건물 벽에 가려지게 */lab.position.y=(q.b?Math.max(8,q.b.top-G.hAt(q.c[0],q.c[1])):6)+(q.b?1.4:4);/* 건물 위 명소 글씨판은 건물 이름표(지붕+5m) 아래로, 겹치지 않게 */grp.add(lab);
     grp.position.set(q.c[0],G.hAt(q.c[0],q.c[1]),q.c[1]);
     grp.visible=false;G.scene.add(grp);BEAC.push({L,grp,beam,ring,lab});if(window.Labels){Labels.register("tour",lab);Labels.register("marker",beam);Labels.register("marker",ring);}}}
-function beaconStep(now){const p=P(),nx=nextStop(),photo=document.body.classList.contains("tour-photo");
+function beaconStep(now){const p=P(),nx=nextStop(),photo=!!window.FieldLink?.view||document.body.classList.contains("tour-photo");
   for(const b of BEAC){const got=!!S.stamps[b.L.id],d=distTo(b.L.id),isNx=nx&&nx.id===b.L.id;
     const show=!photo&&!G.SM.on&&(isNx||(!got&&d<520)||isTodayLM(b.L.id)&&d<900);b.grp.visible=show;if(!show)continue;
     const pulse=0.5+0.5*Math.sin(now/400+b.L.id.length);b.beam.visible=isNx||d<60;b.beam.material.opacity=(isNx?0.3:0.16)+pulse*0.06;b.beam.scale.set(isNx?1.6:1,1,isNx?1.6:1);

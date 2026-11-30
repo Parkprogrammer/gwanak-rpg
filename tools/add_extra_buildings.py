@@ -12,7 +12,8 @@ def merge(out,extra_path=os.path.join(HERE,'extra_buildings.json')):
   for e in ex['b']:
     if e['d'] in have:continue
     b={k:v for k,v in e.items() if not k.startswith('_')}
-    p=b['p'];b['c']=[round(sum(q[0] for q in p)/len(p),1),round(sum(q[1] for q in p)/len(p),1)]
+    if 'c' not in b:  # A surveyed collision outline may have a pre-existing game entrance anchor.
+      p=b['p'];b['c']=[round(sum(q[0] for q in p)/len(p),1),round(sum(q[1] for q in p)/len(p),1)]
     b={k:b.get(k) for k in ['n','d','al','en','fl','h','hs','p','c','k','in','mat','col','rcol']}
     out['b'].append(b);added.append(b['d'])
   return added

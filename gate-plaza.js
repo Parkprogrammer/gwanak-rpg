@@ -74,8 +74,8 @@ const deckY=(x,z)=>gH(x,z)+LIFT;
 const Y0=deckY(GATE[0],GATE[1]);API.level=Y0;
 dropBedQ();
 
-/* ── 텍스처: 판석, 리벳 강판, 인레이 아틀라스 (모두 캔버스, 내려받기 없음) ── */
-const cv=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return [c,c.getContext("2d")];};
+/* ── 텍스처: 판석, 리벳 강판, 인레이 아틀라스 (판석과 강판은 근거리에서 상세 재질로 교체) ── */
+const cv=(w,h)=>{const c=document.createElement("canvas");c.translate=false;c.width=w;c.height=h;return [c,c.getContext("2d")];};
 let sd=7;const rnd=()=>{sd=(sd*16807)%2147483647;return (sd-1)/2147483646;};
 const srgb=t=>{t.colorSpace=T.SRGBColorSpace||t.colorSpace;t.anisotropy=8;return t;};
 // 판석 512px = 4m: 0.5×1.0m 엇갈림 쌓기, 아주 밝은 회백색 차이, 줄눈
@@ -125,7 +125,7 @@ const ruv=(r,s,t)=>[(r[0]+s*r[2])/AS,1-(r[1]+(1-t)*r[3])/AS];// s 오른쪽, t �
 /* ── 재질 5개 ── */
 const mDeck=new T.MeshStandardMaterial({map:PAVE,color:0xd2d0cb,roughness:0.86,metalness:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
 const mDecal=new T.MeshStandardMaterial({map:ATL,side:T.DoubleSide,transparent:true,depthWrite:false,roughness:0.8,metalness:0,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8});
-const mSteel=new T.MeshStandardMaterial({map:RIVET,color:0xc9cdd1,roughness:0.48,metalness:0.3,emissive:0x1e2124});
+const mSteel=new T.MeshStandardMaterial({map:RIVET,vertexColors:true,roughness:0.39,metalness:0.30});
 const mProp=new T.MeshStandardMaterial({vertexColors:true,roughness:0.72,metalness:0.08});
 const mGlass=new T.MeshStandardMaterial({color:0x34444f,side:T.DoubleSide,roughness:0.06,metalness:0.85});
 // 교표: 사용자가 준 공식 교표(사용 허락)를 알파 마스크로, 바닥 인레이 회색으로 칠함
@@ -169,6 +169,67 @@ const flipWind=b=>{for(let i=0;i<b.p.length;i+=9){for(let k=0;k<3;k++){const t=b
 const root=new T.Group();root.name="gate-plaza";root.userData.__pfDone=1;scene.add(root);API.root=root;
 const ST=API.stats;
 
+// The public lavatory on the park trail (OSM way 1138174384). A covered,
+// ground-level lane separates the brick wings in the 2025 street panorama.
+const parkToilet=G.B.find(b=>G.D.b[b.i].osmWay===1138174384);
+if(parkToilet){
+  const b=parkToilet,[a,c,d]=b.p,L=Math.hypot(c[0]-a[0],c[1]-a[1]),W=Math.hypot(d[0]-c[0],d[1]-c[1]);
+  const ux=(c[0]-a[0])/L,uz=(c[1]-a[1])/L,ry=Math.atan2(-uz,ux);
+  // Positive u follows the long wall southwards; positive v faces the west path.
+  const at=(u,v)=>[b.c[0]+ux*u-uz*v,b.c[1]+uz*u+ux*v];
+  const base=Math.max(...[-L*.35,0,L*.35].map(u=>gH(...at(u,W*.38))));
+  const bottom=Math.min(...b.p.map(p=>gH(...p)))-base-.14,bricks=Buf(),trim=Buf();
+  const [brickMap,bg]=cv(256,256);bg.fillStyle="#b09b89";bg.fillRect(0,0,256,256);
+  const tones=["#916b5b","#a9816a","#976b59","#886654","#ad8871","#ac826e"];
+  for(let row=0;row<16;row++)for(let j=-1;j<7;j++){
+    const tx=(j+(row%2)*.5)*42.7,ty=row*16;bg.fillStyle=tones[Math.abs(j*5+row*11+row*j)%tones.length];bg.fillRect(tx+.8,ty+.8,41.4,14.7);
+    for(let k=0;k<10;k++){bg.fillStyle=k%2?"#997c66":"#967867";bg.fillRect(tx+((row*17+k*13+14)%40),ty+((k*7+row*11)%13),1.5,1);}
+  }
+  const tex=srgb(new T.CanvasTexture(brickMap));tex.wrapS=tex.wrapT=T.RepeatWrapping;
+  const brickMat=new T.MeshLambertMaterial({map:tex}),paint=(tone,u,y,v,w,h,dep)=>{const [x,z]=at(u,v);box(trim,tone,x,base+y,z,w,h,dep,ry);};
+  const masonry=(u,y,v,w,h,dep)=>{const [x,z]=at(u,v),g=sized(G_BOX,w,h,dep);addGeo(bricks,g,mat(x,base+y,z,ry),null,boxUV(1/1.47));g.dispose();};
+  const lane=3.15,wing=(L-lane)/2,face=W*.48;
+  for(const side of [-1,1]){
+    const u=side*(L/2-wing/2),roof=side>0?3.47:3.32;
+    masonry(u,(roof+bottom)/2,-.85,wing,roof-bottom,W-1.7);
+    paint("#706154",u,roof+.045,-.85,wing+.17,.09,W-1.46);
+    paint("#533e35",u,roof-.07,face,wing+.18,.21,.26);
+    for(const i of [-1,1]){
+      const q=u+i*wing*.39;
+      masonry(q,(roof+bottom)/2,face-.07,.39,roof-bottom,.4);
+      paint("#6b5d50",q,roof-.035,face,.49,.095,.52);
+    }
+    const wall=W*.5-1.7,doorU=u-side*wing*.16;
+    paint("#4d4841",doorU,1.03,wall+.04,1.36,2.12,.085);
+    paint("#4b5654",doorU,1.08,wall+.1,1.14,1.97,.05);
+    paint("#6a7671",doorU,1.48,wall+.14,.79,.64,.025);
+    paint("#b7b1a1",doorU-side*.42,.91,wall+.17,.035,.25,.04);
+    // Small blue and red entrance pictograms and partial privacy screen at the southern door.
+    const signU=doorU+side*.96;
+    paint("#dad7cc",signU,1.75,wall+.065,.27,.4,.03);paint(side>0?"#876061":"#4e687e",signU,1.73,wall+.09,.085,.16,.02);
+    paint(side>0?"#876061":"#4e687e",signU,1.86,wall+.09,.07,.07,.02);
+    if(side>0)for(let k=0;k<13;k++)paint("#674b3b",u+wing*.09+k*.15,1.39,face-.2,.08,2.77,.085);
+  }
+  paint("#504338",0,2.94,face-1.45,lane+.35,.2,3.4);
+  // Teal pitched skylight above the southern wing. Its height is estimated against the fascia.
+  const [sx,sz]=at(L*.27,-.2),skylight=new T.ConeGeometry(1,1,4);skylight.scale(2.7,1.02,2.2);
+  addGeo(trim,skylight,mat(sx,base+4.02,sz,ry+Math.PI/4),"#648f8c");skylight.dispose();
+  const bgeom=bufGeo(bricks),details=new T.Mesh(bufGeo(trim),mProp);
+  b.mesh.geometry.dispose();b.mesh.geometry=bgeom;b.mesh.material=brickMat;b.mesh.position.set(0,0,0);
+  const paving=Buf(),finish=(x,z)=>Math.max(gH(x,z),roadY(x,z))+.055;
+  function pave(u,v,w,h,subdiv){const [x,z]=at(u,v);decal(paving,x,z,ux,uz,-uz,ux,w,h,(s,t)=>[s*w/3.4,t*h/3.4],finish,subdiv);}
+  pave(0,0,lane+.10,W+.3,48);pave(0,face+2.0,5.2,4.7,19);
+  for(const side of [-1,1])pave(side*(lane/2+wing/2),face-.88,wing+.08,2.15,32);
+  const paved=new T.Mesh(bufGeo(paving),new T.MeshLambertMaterial({map:PAVE,color:"#a5a39d",side:T.DoubleSide}));paved.receiveShadow=true;b.mesh.add(paved);
+  b.mesh.add(details);b.custom=true;b.ground=base;b.top=base+4.53;b.H=b.top-base;
+  b.walkThrough=(x,z,pad=0)=>Math.abs((x-b.c[0])*ux+(z-b.c[1])*uz)<lane/2-pad;
+}
+
+const gateM=new T.Matrix4().compose(VV.set(GATE[0],Y0,GATE[1]),QT.setFromAxisAngle(new T.Vector3(0,1,0),DIR),SV.set(1,1,1));
+// 정문 비례(정면 사진 기준): 다리 바깥 폭 18m, 바깥 꼭짓점 11m, 다리 보 단면 폭 2.0m(수직 방향) x 깊이 3.0m(앞뒤 두 보 + 사이 들어간 웹)
+const OUTF=9.0,HAO=11.0,K=HAO/OUTF,LEGW=2.0,HW=LEGW/Math.sin(Math.atan(K)),INF=OUTF-HW,FOOT=(OUTF+INF)/2,DEP=3.0,BEAM=0.95;
+API.dims={outer:OUTF*2,apex:HAO,innerApex:+(INF*K).toFixed(2),legWidth:LEGW,depth:DEP};
+
 /* ═════ 바닥 ═════ */
 {const b=Buf();const shp=GP.map(p=>new T.Vector2(p[0],p[1]));const tris=T.ShapeUtils.triangulateShape(shp,[]);
   const uvOf=(x,z)=>{const dx=x-GATE[0],dz=z-GATE[1];return [(dx*EX+dz*EZ)/4,(dx*NX+dz*NZ)/4];};
@@ -177,42 +238,77 @@ const ST=API.stats;
     if(l<2.6||dep>7)return put(a,c,d);const m1=[(a[0]+c[0])/2,(a[1]+c[1])/2],m2=[(c[0]+d[0])/2,(c[1]+d[1])/2],m3=[(d[0]+a[0])/2,(d[1]+a[1])/2];
     sub(a,m1,m3,dep+1);sub(m1,c,m2,dep+1);sub(m3,m2,d,dep+1);sub(m1,m2,m3,dep+1);};
   for(const t of tris)sub(GP[t[0]],GP[t[1]],GP[t[2]],0);
-  const g=bufGeo(b);// 법선 위로 향하게 (감김 확인)
-  g.computeVertexNormals();if(g.attributes.normal.getY(0)<0){flipWind(b);const g2=bufGeo(b);g2.computeVertexNormals();g.dispose();var deckGeo=g2;}else var deckGeo=g;
+  const [ax,,az,bx,,bz,cx,,cz]=b.p;
+  if((bx-ax)*(cz-az)>(bz-az)*(cx-ax))flipWind(b);
+  // 수평 강판과 경사진 지면 사이의 기초도 광장과 같은 석재 묶음에 넣는다.
+  const w=HW+1.4,d=DEP+1.4;
+  for(const sign of [-1,1]){
+    const x=sign*FOOT;
+    const corners=[-1,1].flatMap(i=>[-1,1].map(j=>toW(x+i*w/2,j*d/2)));
+    const bottom=Math.min(-0.20,...corners.map(([wx,wz])=>gH(wx,wz)-Y0-0.16));
+    const block=sized(G_BOX,w,-bottom,d);
+    addGeo(b,block,new T.Matrix4().multiplyMatrices(gateM,mat(x,bottom/2,0)),null,boxUV(0.25));
+    block.dispose();
+  }
+  b.n.length=0;
+  const deckGeo=bufGeo(b);
   const m=new T.Mesh(deckGeo,mDeck);m.receiveShadow=true;m.name="gplaza-deck";root.add(m);ST.deckTris=deckGeo.attributes.position.count/3;}
 
 /* ═════ 조형물(강판) ═════ */
-const gateM=new T.Matrix4().compose(VV.set(GATE[0],Y0,GATE[1]),QT.setFromAxisAngle(new T.Vector3(0,1,0),DIR),SV.set(1,1,1));
-// 정문 비례(정면 사진 기준): 다리 바깥 폭 18m, 바깥 꼭짓점 11m, 다리 보 단면 폭 2.0m(수직 방향) x 깊이 3.0m(앞뒤 두 보 + 사이 들어간 웹)
-const OUTF=9.0,HAO=11.0,K=HAO/OUTF,LEGW=2.0,HW=LEGW/Math.sin(Math.atan(K)),INF=OUTF-HW,FOOT=(OUTF+INF)/2,DEP=3.0,BEAM=0.95;
-API.dims={outer:OUTF*2,apex:HAO,innerApex:+(INF*K).toFixed(2),legWidth:LEGW,depth:DEP};
 {const b=Buf();
-  const dL=new T.Vector2(FOOT,HAO).normalize();
-  const legUV=(x,y,z,nx,ny,nz)=>{const sx=x<0?-1:1;const dx=dL.x*sx,dy=dL.y;
-    if(Math.abs(nz)>0.7)return [(x*dx+y*dy)*0.5,(-x*dy+y*dx)*0.5];return [(x*dx+y*dy)*0.5,z*0.5];};
-  const frame=(o,i,z0,z1)=>{const sh=new T.Shape();sh.moveTo(-o,-0.3);sh.lineTo(0,o*K);sh.lineTo(o,-0.3);sh.lineTo(i,-0.3);sh.lineTo(0,i*K);sh.lineTo(-i,-0.3);sh.closePath();
-    const ex=new T.ExtrudeGeometry(sh,{depth:z1-z0,bevelEnabled:false});ex.translate(0,0,z0);addGeo(b,ex,gateM,null,legUV);ex.dispose();};
-  // 앞 보, 뒤 보(각 깊이 0.95m), 사이 웹(안팎으로 0.45m 들어감) → 두꺼운 상자 단면 보 둘이 나란한 모양
-  frame(OUTF,INF,-DEP/2,-DEP/2+BEAM);frame(OUTF,INF,DEP/2-BEAM,DEP/2);frame(OUTF-0.45,INF+0.45,-DEP/2+BEAM,DEP/2-BEAM);
-  const part=(x,y,z,w,h,d)=>{const g=sized(G_BOX,w,h,d);addGeo(b,g,new T.Matrix4().multiplyMatrices(gateM,mat(x,y,z)),null,boxUV(0.5));g.dispose();};
-  // 속이 빈 상자 틀(모서리 12개)
-  const frameBox=(x0,x1,y0,y1,z0,z1,t)=>{const xm=(x0+x1)/2,ym=(y0+y1)/2,zm=(z0+z1)/2,W=x1-x0,H=y1-y0,Dd=z1-z0;
-    for(const y of [y0+t/2,y1-t/2])for(const z of [z0+t/2,z1-t/2])part(xm,y,z,W,t,t);
-    for(const x of [x0+t/2,x1-t/2])for(const z of [z0+t/2,z1-t/2])part(x,ym,z,t,H-2*t+0.002,t);
-    for(const x of [x0+t/2,x1-t/2])for(const y of [y0+t/2,y1-t/2])part(x,y,zm,t,t,Dd-2*t+0.002);};
-  // 탑: 서쪽 다리 뒤(남쪽), 속 빈 격자 틀. 위 ㄱ 머리는 아치 쪽(동쪽)으로, 가운데 ㄷ 가로대 둘은 바깥(서쪽)으로
-  const TX=-FOOT,TZ=DEP/2+0.25+0.8,TH=17.0,TW=2.6,TDp=1.6,TT=0.5;
-  const tx0=TX-TW/2,tx1=TX+TW/2,tz0=TZ-TDp/2,tz1=TZ+TDp/2;
-  for(const x of [tx0+TT/2,tx1-TT/2])for(const z of [tz0+TT/2,tz1-TT/2])part(x,TH/2-0.3,z,TT,TH+0.6,TT);// 네 모서리 기둥
-  for(const y of [0.25,4.6,8.4])frameBox(tx0,tx1,y-0.2,y+0.2,tz0,tz1,0.4);// 띠
-  frameBox(tx0,tx1+2.7,TH-1.8,TH,tz0,tz1,0.45);// ㄱ 머리
-  for(const [y0,y1] of [[12.4,13.7],[10.2,11.5]])frameBox(tx0-1.9,tx1,y0,y1,tz0,tz1,0.42);// ㄷ 가로대 둘
-  // 발치: 낮은 받침판과 짧은 사각 볼라드
-  for(const s of [-1,1]){const [px,pz]=toW(s*FOOT,0);part(s*FOOT,0.06,0,HW+1.4,0.24,DEP+1.4);}
+  // 한쪽 발에서 마루까지 같은 방향으로 압연 결이 흐르도록 양쪽 다리의 UV를 접는다.
+  const slope=new T.Vector2(OUTF,HAO).normalize();
+  const legUV=(x,y,z,nx,ny,nz)=>{
+    const reach=OUTF-Math.abs(x);
+    const along=reach*slope.x+y*slope.y;
+    const across=y*slope.x-reach*slope.y;
+    return [along/2, (Math.abs(nz)>0.7?across:z)/2];
+  };
+  const silver="#ffffff", recess="#90959a";
+  function frame(o,i,z0,z1,tint){
+    const sh=new T.Shape();
+    sh.moveTo(-o,-0.3);sh.lineTo(0,o*K);sh.lineTo(o,-0.3);sh.lineTo(i,-0.3);sh.lineTo(0,i*K);sh.lineTo(-i,-0.3);sh.closePath();
+    const lip=0.035;
+    const ex=new T.ExtrudeGeometry(sh,{depth:z1-z0-2*lip,bevelEnabled:true,bevelThickness:lip,bevelSize:lip,bevelSegments:1});
+    ex.translate(0,0,z0+lip);addGeo(b,ex,gateM,tint,legUV);ex.dispose();
+  }
+  frame(OUTF,INF,-DEP/2,-DEP/2+BEAM,silver);
+  frame(OUTF,INF,DEP/2-BEAM,DEP/2,silver);
+  frame(OUTF-0.45,INF+0.45,-DEP/2+BEAM,DEP/2-BEAM,recess);
+  function part(x,y,z,w,h,d,tint=silver){
+    const g=sized(G_BOX,w,h,d);
+    addGeo(b,g,new T.Matrix4().multiplyMatrices(gateM,mat(x,y,z)),tint,boxUV(0.5));
+    g.dispose();
+  }
+  // 정문 사진의 두 판금 기둥. 위에서 보면 ㄱ 머리와 ㄷ 가로대 가운데가 뚫려 있다.
+  const TX=-FOOT,TZ=DEP/2+1.05,TH=17,TW=2.6,TDp=1.6,TT=0.5;
+  const tx0=TX-TW/2,tx1=TX+TW/2;
+  for(const x of [tx0+TT/2,tx1-TT/2])part(x,TH/2-0.3,TZ,TT,TH+0.6,TDp);
+  function collar(x0,x1,y0,y1){
+    const w=x1-x0,h=y1-y0,cx=(x0+x1)/2,cy=(y0+y1)/2;
+    // 면이 만나는 기둥보다 조금 돌출된 접합부
+    const d=TDp+0.10,side=0.20;
+    for(const sign of [-1,1])part(cx,cy,TZ+sign*(d-side)/2,w,h,side);
+    for(const x of [x0+side/2,x1-side/2])part(x,cy,TZ,side,h,d-2*side);
+  }
+  collar(tx0,tx1+2.7,TH-1.8,TH);
+  for(const y of [10.2,12.4])collar(tx0-1.9,tx1,y,y+1.3);
+
+  // 수평으로 설치한 강판 받침 아래에 기초가 지면까지 내려가도록 한다.
+  for(const sign of [-1,1]){
+    const x=sign*FOOT,w=HW+1.4,d=DEP+1.4;
+    part(x,0.09,0,w-0.14,0.18,d-0.14);
+    const bolt=sized(G_CYL6,0.10,0.065,0.10);
+    for(const i of [-1,1])for(const j of [-1,1]){
+      const mount=mat(x+i*(w/2-0.25),0.21,j*(d/2-0.25));
+      addGeo(b,bolt,new T.Matrix4().multiplyMatrices(gateM,mount),recess,boxUV(0.5));
+    }
+    bolt.dispose();
+  }
   const bol=sized(G_BOX,0.34,0.62,0.34);
   for(const s of [-1,1])for(const [dx,dz] of [[-2.8,-2.4],[-2.9,0.2],[-2.6,2.5],[-0.6,3.0],[1.4,3.0],[2.9,1.4],[2.9,-1.2],[2.2,-2.9],[0.0,-3.0],[-1.6,-3.0]]){
     const lx=s*FOOT+dx,lz=dz;if(s<0&&lz>1.4&&Math.abs(lx-TX)<TW/2+0.4)continue;// 탑 자리
-    const [wx,wz]=toW(lx,lz);addGeo(b,bol,new T.Matrix4().compose(VV.set(wx,deckY(wx,wz)+0.31,wz),QT.setFromAxisAngle(new T.Vector3(0,1,0),DIR),SV.set(1,1,1)),null,boxUV(0.5));}
+    const [wx,wz]=toW(lx,lz);addGeo(b,bol,new T.Matrix4().compose(VV.set(wx,deckY(wx,wz)+0.31,wz),QT.setFromAxisAngle(new T.Vector3(0,1,0),DIR),SV.set(1,1,1)),silver,boxUV(0.5));}
   bol.dispose();
   const m=new T.Mesh(bufGeo(b),mSteel);m.castShadow=true;m.receiveShadow=true;m.name="gplaza-gate";root.add(m);API.gate=m;}
 
@@ -388,8 +484,38 @@ let beSea=null;setInterval(()=>{const s=window.FlowerBeds&&FlowerBeds.stats&&Flo
 
 /* ═════ 4) 거리별 숨김: 일반 시야 거리(데스크톱 700m, 휴대폰, 저사양 450m) 안에서는 아무 부품도 숨기지 않는다 ═════ */
 const C0=[-228,-475];const LOWQ=/[?&]gfx=low/.test(location.search)||Math.min(innerWidth,innerHeight)<760;const FAR=LOWQ?450:700;
-if(LOWQ){mSteel.metalness=0.12;mGlass.roughness=0.2;}// 저사양: 부품은 그대로, 재질만 가볍게
-function lod(){const c=G.camera.position;const d=Math.hypot(c.x-C0[0],c.z-C0[1]);const inside=!!(G.P&&G.P.inside);root.visible=!inside&&d<FAR;}
+if(LOWQ){mGlass.roughness=0.2;}
+const loader=new T.TextureLoader();
+let finishesRequested=false;
+function loadFinishes(){
+  finishesRequested=true;
+  const aniso=Math.min(8,G.renderer.capabilities.getMaxAnisotropy());
+  function attach(material,slot,file,repeatX,repeatY){
+    loader.load("tex/"+file,texture=>{
+      texture.wrapS=texture.wrapT=T.RepeatWrapping;
+      texture.repeat.set(repeatX,repeatY);
+      texture.anisotropy=aniso;
+      if(slot==="map")texture.colorSpace=T.SRGBColorSpace;
+      const previous=material[slot];
+      material[slot]=texture;material.needsUpdate=true;
+      if(previous)previous.dispose();
+    });
+  }
+  // 4m 바닥 UV 한 칸에 돌 다섯 장. 보행 방향으로 짧은 판석 비례.
+  attach(mDeck,"map","gate-granite.jpg",1,1.6);
+  attach(mSteel,"map","gate-steel.jpg",1,1);
+  if(!LOWQ){
+    mDeck.normalScale.set(0.38,0.38);
+    mSteel.normalScale.set(0.55,0.55);
+    attach(mDeck,"normalMap","gate-granite-normal.jpg",1,1.6);
+    attach(mSteel,"normalMap","gate-steel-normal.jpg",1,1);
+  }
+}
+function lod(){
+  const c=G.camera.position,d=Math.hypot(c.x-C0[0],c.z-C0[1]);
+  root.visible=!(G.P&&G.P.inside)&&d<FAR;
+  if(root.visible&&d<130&&!finishesRequested)loadFinishes();
+}
 lod();setInterval(()=>{try{lod();}catch(e){}},400);
 ST.ms=Math.round(performance.now()-tb);API._atlas=ATL.image;API.ready=true;
 console.log("[GATE-PLAZA] ready",JSON.stringify(ST));

@@ -40,3 +40,15 @@ Higgsfield 안 씀. 원본 사진을 잘라 색을 고르고(노을빛 금색 �
 
 # 자운암(jaunam.js, 2026-11-30)
 파일 없이 캔버스로 그리는 절차 텍스처(단청 띠, 격자 문살, 다듬은 화강암 돌, 기와, 막새, 서까래, 풍판, 박석, 마애불 돋을새김, 현판, 표지석). 사용자가 준 사진 두 장(마애불 절벽, 작은 법당)은 모양과 색을 보는 참고로만 썼고 잘라 쓰지 않았다.
+
+## 정문 광장 강판과 판석
+
+- `gate-granite.jpg`, `gate-granite-normal.jpg`는 Amal Kumar의 [Granite Tile 04](https://polyhaven.com/a/granite_tile_04) 스캔(CC0)에서 만들었다. 색상 맵은 광장의 밝은 회백색에 맞추고, OpenGL 노멀 맵은 512px로 축소했다.
+- `gate-steel.jpg`, `gate-steel-normal.jpg`는 이 정문을 위해 절차적으로 만든 512px 타일이다. 판금 이음매, 접시머리 체결부와 압연 결의 위치를 두 맵에서 맞췄다. 기둥과 가로대의 비례는 기존 `photos/main-gate.jpg`를 참고했다.
+- `gate-zelkova.webp`는 OpenAI ImageGen으로 만든 느티나무 전신 컷아웃을 투명 WebP로 축소한 것이다. 정문 난간 밖 나무 세 줄의 인스턴스가 공유한다.
+
+## 산책로 근거리 수목
+
+- `woodland-pine.webp`는 Rico Cilliers·Rob Tuytel의 CC0 **Pine Sapling Medium** 중 B형을 Blender에 불러와 직교하는 두 방향에서 투명 배경으로 렌더링한 1024×768 아틀라스다. 발밑을 기준으로 좌우 사진을 맞췄다. [Poly Haven 원본 모델](https://polyhaven.com/a/pine_sapling_medium) · [CC0](https://polyhaven.com/license)
+- `woodland-bark.jpg`는 Rico Cilliers의 CC0 **Tree Small 02**에서 가지 껍질의 확산색 이미지 `tree_small_02_branch_diff_1k`를 256×256으로 축소한 것이다. [Poly Haven 원본 재질](https://polyhaven.com/a/tree_small_02) · [CC0](https://polyhaven.com/license)
+- 활엽수는 위에 표기된 `gate-zelkova.webp`의 잎과 가지를 공유한다. 산책로의 개별 수종과 나무 위치는 수림 분류 및 탐방로 폭을 바탕으로 배치한 시각적 표현이다.

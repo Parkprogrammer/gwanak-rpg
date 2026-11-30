@@ -38,7 +38,12 @@
 | 버들골 | https://photosnu.snu.ac.kr/campus/view/3143 (2020 가을 전경) | 풍산마당 셸 | 잔디 비탈, 길 따라 단풍, 느티 가로수 줄 |
 | 버들골 | https://photosnu.snu.ac.kr/campus/view/3136 (버들골 자하연 여름 전경) | 풍산마당 | 풍산마당(pungsan.js 몫), 둘레 잔디와 숲 |
 | 버들골 | https://photosnu.snu.ac.kr/campus/view/2609 (캠퍼스 가을 전경) | #버들골 #걷고 싶은 길 | 단풍 비탈, 볼라드, 벤치 |
-| 신공학관 | https://photosnu.snu.ac.kr/campus/view/3721 (301, 302동), /3720 (33동) | 제목 | 301, 302 는 eng-towers.js 몫. 33동은 흰 패널 + 가운데 유리와 나무 루버 |
+| 신공학관 | https://photosnu.snu.ac.kr/campus/view/3721 (301, 302동), https://photosnu.snu.ac.kr/campus/view/3720 | 위치·외관 대조 | 3720은 사이트 제목이 ‘33동 전경’이지만, 301동 맞은편 구름다리와 중앙 목조 아트리움이 보이는 303동 해동첨단공학관 사진이다. |
+| 공학관4·융합강의동(33동) | [서울공대 《공대상상》 2012년 겨울호, PDF 32쪽](https://eng.snu.ac.kr/sites/default/files/gongdaesangsang2ho_seouldaegongdaeiyagi-2012-12.pdf#page=32) | 준공사진·조감도 | 기존 교수동의 벽돌 허리벽과 흰 골조, 32동 쪽 지상 3층 증축부의 유리·금속 외벽과 광장 쪽 차양. |
+| 데이터사이언스대학원 43동 | [한국그린빌딩협의회 본인증 사진](https://www.koreagbc.org/board/?_0000_method=view&ncode=a009&num=31860&page=5), [서울대 대학원 시설 안내](https://gsds.snu.ac.kr/about/location/) | 인증 사진 왼쪽 본관과 4·5층 사용 안내 | 지상 5층. 하부 유리 로비 위의 ㄷ자 회색 패널, 상부 흑회색 벽돌 기둥 사이의 세로창, 중앙 유리와 난간, 옥상 태양광. |
+| 이공계 멀티미디어강의동 43-1동 | [건축가 작품 설명](https://m.ancbook.com/contents/anc/2003/11/2003110301287.htm), [건축공간연구원 준공 사진·동서 입면도](https://www.aurum.re.kr/Bits/BuildingDoc.aspx?num=162) | 건물명과 준공 규모 지상 4층 | 서쪽은 열주 위로 내민 흰 강의실, 깊은 창과 짙은 주름 금속 하부가 보인다. 언덕 위 동쪽은 완만하게 꺾이는 연속 유리 복도다. |
+| 데이터사이언스대학원 43-2동 | [한국그린빌딩협의회 본인증 사진](https://www.koreagbc.org/board/?_0000_method=view&ncode=a009&num=31860&page=5), [서울대 대학원 시설 안내](https://gsds.snu.ac.kr/about/location/) | 인증 사진 오른쪽 별관과 지상 1층·지하 1층 사용 안내 | 경사 아래 드러나는 지하층 유리 출입구 두 곳과 목재 옆판, 윗층의 긴 띠창, 처마 높이가 변하는 은회색 접힌 지붕. |
+| SK경영관 58동 | [경영대학 증축 배치도와 개관 연혁](https://cba.snu.ac.kr/about/history/05), [정림건축 구관 준공 사진](https://junglim.com/snu-college-of-business/), [58동 중정 사진](https://namu.wiki/w/%ED%8C%8C%EC%9D%BC%3A%EC%84%9C%EC%9A%B8%EB%8C%80%2058%EB%8F%99.jpg) | 배치도에서 113동 옆 부채꼴 강의실과 구관 접합부를 대조 | 2009년 신관은 중정을 향해 굽은 회색 홀로, 1층 유리 출입부, 두 층의 세로창과 짙은 기둥, 뒤로 들인 상부 띠창이 보인다. 1990년 구관은 높이가 다른 벽돌 두 동과 밝은 인방, 돌출창으로 구분된다. |
 | 연구공원 | https://photosnu.snu.ac.kr/campus/view/3035 (데이터사이언스대학원 전경, 2021) | 제목 | 짙은 유리 동과 흰 석재 계단실 탑, 앞 회전 광장의 둥근 화단, 다듬은 소나무, 바닥 유리 피라미드 채광창 둘 |
 
 ## 2. 게임과의 차이(대조 전) 와 처리

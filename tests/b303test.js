@@ -11,7 +11,13 @@ const info=await p.evaluate((night)=>{for(const s of ['#side','#hud','.panel','#
   const r=g.renderer,o=r.render.bind(r);r.render=(s,c)=>{const k=window.__cam;if(k){c.position.set(k[0],k[1],k[2]);c.lookAt(k[3],k[4],k[5]);c.updateMatrixWorld();}o(s,c);};
   const Y=B303.Y0;g.P.x=76;g.P.z=1262;window.__cam=[132,Y+58,1196,58,Y+6,1290];
   return JSON.stringify({err:B303.error,stats:B303.stats,truss:B303.truss,lot:B303.lot,surfPlaza:B303.surf(76,1290),surfLand:B303.surf(108,1257),inBld:!!g.buildingAt(55,1300),plazaFree:!g.buildingAt(76,1290),cleared:B303.cleared});},night);
-console.log(info);await p.waitForTimeout(7000);
+console.log(info);
+const state=JSON.parse(info);
+if(!state.inBld||!state.plazaFree||!Number.isFinite(state.surfPlaza)){
+  await b.close();
+  throw new Error('303동 건물과 동쪽 보행광장의 충돌 경계가 일치하지 않습니다.');
+}
+await p.waitForTimeout(7000);
 console.log(await p.evaluate(()=>JSON.stringify({py:__g.P.obj&&+__g.P.obj.position.y.toFixed(2),draws:B303.stats.draws,cars:B303.stats.cars,cleared:B303.cleared,calls:__g.renderer.info.render.calls})));
 const tag=night?'_night':'';
 await p.screenshot({path:OUT+'/b303_air'+tag+'.png'});

@@ -1125,7 +1125,7 @@ function loop(now) {
   if (meetup && !meetup.done) {
     const p = place(meetup.spot);
     if (p) { if (!meetAv || meetAv.userData.id !== meetup.id) { if (meetAv) G.scene.remove(meetAv); meetAv = makeMeetAv(); meetAv.userData.id = meetup.id; }
-      meetAv.position.set(p[0], G.hAt(p[0], p[1]) + 0.05, p[1]); meetAv.visible = Math.hypot(p[0] - P.x, p[1] - P.z) < 500;
+      meetAv.position.set(p[0], G.standingHeight(p[0], p[1]) + 0.05, p[1]); meetAv.visible = Math.hypot(p[0] - P.x, p[1] - P.z) < 500;
       if (meetAv.userData.spin) meetAv.userData.spin.rotation.y += dt * 1.2; if (BFX() && BFX().updateMarker) try { BFX().updateMarker(meetAv, dt); } catch (e) {} }
   } else if (meetAv) { G.scene.remove(meetAv); meetAv = null; }
   requestAnimationFrame(loop);

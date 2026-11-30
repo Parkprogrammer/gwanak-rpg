@@ -45,6 +45,21 @@ if(QS.get("b300")!=="0")ENG_OWN.add("300");// b300.js 가 유회진 학술정보
    snumap+default = 캠퍼스맵 값이 기본값(4층)보다 작아 기본값을 쓴 것, default = 용도별 기본값.
    여기 값은 [지상층수, 출처]. 건축물대장(건축HUB) 키가 생기면 tools/fetch_bldreg.py 결과로 이 표를 채운다. */
 const FLOORS={
+ "101":[6,"아시아연구소 개관 자료, 지하 2층"],
+ "113":[3,"서울대 식당 층별 안내 및 동원생활관 건립계획"],
+ "152":[2,"국제협력본부 152동 방문 안내"],
+ "152-1":[6,"건축공간연구원 준공 자료, 지하 1층"],
+ "20":[6,"층수는 서울시보 제3398호 재건축 계획 기준"],
+ "26":[5,"층수는 자연과학대학 개관 자료 기준"],
+ "28":[5,"층수는 서울대학교 개관 자료 기준"],
+ "32-1":[4,"층수는 서울대학교 건립 자료와 해동홀 안내 기준"],
+ "38":[5,"층수는 글로벌공학교육센터 운영 도면 기준"],
+ "43":[5,"층수는 서울시보와 데이터사이언스대학원 안내 기준"],
+ "43-1":[4,"층수는 건축공간연구원 준공 자료 기준"],
+ "43-2":[1,"층수는 서울시보와 대학원 안내 기준, 언덕 아래 지하 1층 노출"],
+ "39":[6,"층수는 본동 설계자료 및 부분 증축 시공기록 기준"],
+ "12":[5,"건축도시정책정보센터 건축상 자료"],
+ "221":[6,"건축사 2026년 5월호 준공 자료"],
  // 위키미디어 공용 사진으로 확인: 관정관은 아래 유리층 위에 큰 상자가 얹힌 8층 규모(사진 'SNU library with Snow.jpg', CC BY-SA 4.0)
  "62-1":[8,"사진(위키미디어 공용) 판독"],/*i18n-skip*/
 };
@@ -344,7 +359,7 @@ function facMat(dong,fe,fallback){const m=new T.MeshLambertMaterial({color:"#fff
   return m;}
 
 function run(G){
-  const t0=performance.now();const B=G.B,MATS=G.MATS,scene=G.scene,hAt=G.hAt;
+  const t0=performance.now();const B=G.B,MATS=G.MATS,scene=G.scene,hAt=window.Roads?.groundHeight||G.hAt;
   GRIME_T=grimeTex();API._env=envTex();
   const TRIM={light:new T.MeshLambertMaterial({color:"#ffffff",map:concreteTex("#d6d0c4","rgba(0,0,0,.12)"),vertexColors:true}),
     dark:new T.MeshLambertMaterial({color:"#ffffff",map:concreteTex("#5d6266","rgba(0,0,0,.25)"),vertexColors:true}),
@@ -387,6 +402,8 @@ function run(G){
   const FMATS={};let nFac=0;
   const NODES=G.NODES||[];let nEnt=0,nRoof=0,nFix=0,nLow=0,nLm=0,nFail=0;const fixed=[];
   for(const b of B){
+    if(G.D.b[b.i].osmWay===1138174384&&window.GatePlaza&&!GatePlaza.off){b.custom=true;continue;}
+    if(b.layer>0||b.shelterType){b.custom=true;continue;}// Keep elevated spans clear in both detail levels.
     // 전용 모듈이 따로 짓는 건물: 아래 건너뛰기 줄마다 b.custom=true 로 표시한다(real-details.js 벽 동 번호 등 일반 상자 기준 장식이 이 표시를 보고 건너뜀)
     if(b.name==="버들골 풍산마당"&&!(window.Pungsan&&Pungsan.off)){b.custom=true;continue;}// pungsan.js 가 원형극장·금속 셸로 따로 짓는다
     if(window.Pavilion&&!Pavilion.off&&Pavilion.owns&&Pavilion.owns(b)){b.custom=true;continue;}// pavilion.js 가 관악산 숲속 이름 없는 작은 건물을 정자로 따로 짓는다(b.p 는 기둥만 막게 바꿈)
@@ -399,6 +416,7 @@ function run(G){
     if(b.dong==="303"&&QS.get("b303")!=="0"){b.custom=true;continue;}// b303.js 가 두 날개동, 유리 아트리움, 광장으로 따로 짓는다
     if(b.dong==="67"&&window.Dure&&!Dure.off){b.custom=true;continue;}// dure.js 가 곡면 유리 커튼월, 계단식 석재 매스, 계단 광장으로 따로 짓는다(b.p, b.door 그대로)
     if((b.dong==="75"||b.dong==="75-1")&&window.B75&&!B75.off){b.custom=true;continue;}// b75.js 가 75동 융합관(벽돌 기단, 핀 격자 상자, 유리 박스)과 75-1동 제3식당(석재 패널, 녹색 커튼월, 데크)을 따로 짓는다(b.p 그대로)
+    if(window.Sports?.owns?.(b)){b.custom=true;continue;}// 149동 본부석은 sports.js가 운동장 쪽으로 배치한다.
     if(window.B500&&!B500.off&&B500.owns(b)){b.custom=true;continue;}// b500.js 가 자연대 500동 단지(벽돌 띠창 날개, 유리 계단실, 회랑, 광장, 풋살장)를 따로 짓는다(b.p 그대로)
     if(b.dong==="73"&&QS.get("munhwa")!=="0"){b.custom=true;continue;}// munhwa.js 가 새 문화관(공연장 두 동, 테라스동, 광장, 잔디)을 따로 짓는다
     if(window.ZoneNatsci&&ZoneNatsci.owns(b.dong)){b.custom=true;continue;}// zone-natsci.js 가 자연대, 약대 동(18, 19, 22~28, 25-1, 56, 20, 21, 29, 141~143)을 따로 짓는다(b.p 그대로)
@@ -425,22 +443,55 @@ function run(G){
       const slope=b.H-b.h;
       const fe=b.dong&&!/^_/.test(b.dong)?facNorm(FAC[b.dong]):null;
       const hip=!!(fe&&fe.roof==="hip");
-      const fFl=b.dong&&FLOORS[b.dong]?FLOORS[b.dong][0]:(fe&&fe.ok&&fe.floors>0?Math.round(fe.floors):0);
-      if(fFl&&fFl!==b.fl){const nf=fFl;const nh=nf*FLOOR+1.2;fixed.push(b.dong+":"+b.fl+"→"+nf);
-        b.fl=nf;b.h=nh;b.H=nh+slope;b.top=b.ground+b.H;if(b.labelS)b.labelS.position.y=b.top+5;nFix++;}
+      // Dedicated models have already returned above. Keep their choice of floor
+      // datum, especially on slopes. This also corrects the plain fallback mesh.
+      const entry=window.CampusRegister?.[b.dong];
+      const fFl=FLOORS[b.dong]?.[0] || entry?.floors || (fe&&fe.ok&&fe.floors>0?Math.round(fe.floors):0);
+      if(fFl){
+        const nh=(entry?.floors===fFl && entry.height) || (fFl===b.fl?b.h:fFl*FLOOR+1.2);
+        if(fFl!==b.fl || nh!==b.h){
+          fixed.push(b.dong+":"+b.fl+"→"+fFl);nFix++;
+          b.fl=fFl;b.h=nh;b.H=nh+slope;b.top=b.ground+b.H;if(b.labelS)b.labelS.position.y=b.top+5;
+        }
+      }
       // 외곽선 둘레 땅(Roads.groundHeight: 땅 메시 삼각형 + 도로 고르기)이 바닥보다 낮으면 기단을 그만큼 땅까지 내린다(꼭대기, 층 높이는 그대로)
-      {const R=window.Roads,gh=R&&R.ready&&!R.error&&R.groundHeight;if(gh){let lo=1e9;for(let i=0;i<p.length;i++){const a=p[i],c=p[(i+1)%p.length];const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<0.05)continue;const ux=dz/L,uz=-dx/L;
-          for(let t=0;t<=L;t+=2){const x=a[0]+dx*t/L,z=a[1]+dz*t/L;lo=Math.min(lo,gh(x+ux*0.4,z+uz*0.4),gh(x-ux*0.4,z-uz*0.4));}}
-        const nb=lo-0.3;if(nb<b.mesh.position.y-0.05){const d=b.mesh.position.y-nb;b.mesh.position.y=nb;b.H+=d;b.lowered=+d.toFixed(2);nLow++;}}}
+      let floorRise=0;
+      const ground=window.Roads?.ready&&window.Roads.groundHeight;
+      if(ground){
+        let lowest=Infinity,highest=-Infinity;
+        for(let i=0;i<p.length;i++){
+          const a=p[i],c=p[(i+1)%p.length],dx=c[0]-a[0],dz=c[1]-a[1],length=Math.hypot(dx,dz);
+          if(length<.05)continue;
+          const samples=Math.ceil(length/2),nx=dz/length*.4,nz=-dx/length*.4;
+          for(let j=0;j<=samples;j++){
+            const x=a[0]+dx*j/samples,z=a[1]+dz*j/samples;
+            const left=ground(x+nx,z+nz),right=ground(x-nx,z-nz);
+            lowest=Math.min(lowest,left,right);
+            highest=Math.max(highest,left,right);
+          }
+        }
+        const bottom=lowest-.3;
+        if(bottom<b.mesh.position.y-.05){
+          const drop=b.mesh.position.y-bottom;
+          b.mesh.position.y=bottom;b.H+=drop;b.lowered=+drop.toFixed(2);nLow++;
+        }
+        // On unnumbered neighbourhood buildings the survey supplies the storey height.
+        // Place that storey above the graded lane and expose a plinth on its downhill side.
+        if(!b.inCampus&&!b.dong&&highest>b.ground+slope+.4){
+          floorRise=highest-(b.ground+slope);
+          b.H+=floorRise;b.top+=floorRise;
+          if(b.labelS)b.labelS.position.y=b.top+5;
+        }
+      }
       const H=b.H,base=b.mesh.position.y;const fl=b.fl>0?b.fl:Math.max(1,Math.round((b.h-1)/3.7));
       const floorH=clamp((b.h-PARA)/fl,2.8,6.5);const vs=FLOOR/floorH;
-      const anchor=(b.ground+slope)-base;// 높은 쪽 지면(로컬 y): 여기서부터 층을 센다
+      const anchor=(b.ground+slope+floorRise)-base;// 높은 쪽 지면(로컬 y): 여기서부터 층을 센다
       const wallTop=H-PARA,roofY=wallTop+0.15;
       const st=b.style;const lit=NL?NL.blit(nlKind(b),b.dong||b.name||b.i):(LITK[b.k]||0.8)*(0.75+((hashS(b.name||b.i)%100)/100)*0.5);
       sd=1+(b.i*7919)%2147483646;
       const s=Math.sign(area(p))||1;
       const W=Acc(),TR=Acc(),PL=Acc(),RF=Acc(),RC=Acc(),SO=Acc();
-      const gl=q=>hAt(q[0],q[1])-base;// 꼭짓점 지면(로컬)
+      const gl=q=>floorRise?Math.max(anchor,ground(q[0],q[1])-base):hAt(q[0],q[1])-base;// 꼭짓점 지면(로컬)
       const vOff=Math.floor(rnd()*8)*FLOOR;// 밤 창문, 사진 반복이 건물마다 다르게(층 단위 이동)
       const bayW=fe?(+fe.tileWidthM||12)/Math.max(1,Math.round(fe.baysPerTile||(+fe.tileWidthM||12)/3)):BAY;
       const rec=lm&&lm.recess?lm.recess:null;let inner=null,recTop=0;
@@ -473,7 +524,7 @@ function run(G){
         // 열주
         const cs=rec.col;for(let i=0;i<p.length;i++){const a=p[i],c=p[(i+1)%p.length];const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<cs*0.8)continue;
           const nx=dz/L*s,nz=-dx/L*s;const n=Math.max(1,Math.round(L/cs));for(let j=0;j<=n;j++){const t=j/n;const x=a[0]+dx*t-nx*((rec.colW||0.75)*0.5+0.15),z=a[1]+dz*t-nz*((rec.colW||0.75)*0.5+0.15);const g=hAt(x,z);
-            const cw=rec.colW||0.75;addItem("col"+(rec.colMat||"light"),x,g-0.3,z,cw,recAt(g-base)+base-g+0.3,cw,Math.atan2(dx,dz),b);}}
+            const cw=rec.colW||0.75;addItem("col"+(rec.colMat||"light"),x,g-0.3,z,cw,recAt(g-base)+base-g+0.3,cw,Math.atan2(-dz,dx),b);}}
         nLm++;
       }else walls(p,g=>Math.max(0.1,g+0.55),wallTop,W,false);
       // 파라펫(바깥, 안쪽) + 옥상
@@ -518,18 +569,22 @@ function run(G){
       if(b.inCampus&&b.name&&b.door!=null&&NODES[b.door]&&H>4){const dn=NODES[b.door];let best=null;const dp=inner||p;
         for(let i=0;i<dp.length;i++){const a=dp[i],c=dp[(i+1)%dp.length];const L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L<6)continue;const [d,t]=segDist(dn[0],dn[1],a,c);if(!best||d<best.d)best={d,t,a,c,L};}
         if(best&&best.d<45){const {a,c,L}=best;const dx=c[0]-a[0],dz=c[1]-a[1];const nx=dz/L*s,nz=-dx/L*s;const t=clamp(best.t,3.2/L,1-3.2/L);
-          const off=0;const ex=a[0]+dx*t-nx*off,ez=a[1]+dz*t-nz*off;const g=hAt(ex+nx*1.5,ez+nz*1.5);const ry=Math.atan2(dx,dz);
+          const off=0;const ex=a[0]+dx*t-nx*off,ez=a[1]+dz*t-nz*off;const g=hAt(ex+nx*1.5,ez+nz*1.5);const ry=Math.atan2(-dz,dx);
           const cw=lm&&lm.canopyW?lm.canopyW:clamp(L*0.25,4.5,7);
           addItem("door",ex+nx*0.06,g-0.1,ez+nz*0.06,3.6,2.85,0.16,ry,b);
           if(!inner&&!(lm&&lm.canopyNo)){addItem("canopy",ex+nx*1.35,g+3.05,ez+nz*1.35,cw,0.32,2.7,ry,b);
-            for(const sgn of [-1,1])addItem("col",ex+nx*2.45+dx/L*sgn*(cw/2-0.35),g-0.1,ez+nz*2.45+dz/L*sgn*(cw/2-0.35),0.22,3.2,0.22,ry,b);}
+            for(const sgn of [-1,1]){
+              const x=ex+nx*2.45+dx/L*sgn*(cw/2-0.35),z=ez+nz*2.45+dz/L*sgn*(cw/2-0.35);
+              const foot=Math.min(g-.1,hAt(x,z)-.1);
+              addItem("col",x,foot,z,.22,g+3.1-foot,.22,ry,b);
+            }}
           addItem("step",ex+nx*1.4,g-0.3,ez+nz*1.4,cw+1,0.42,2.9,ry,b);nEnt++;}}
       // 옥상 설비(평지붕, 캠퍼스 안, 면적 120㎡ 이상)
       // 맨 위층 세로 루버(가장 긴 벽 한 면)
       if(lm&&lm.louver){let bi=0,bl=0;for(let i=0;i<p.length;i++){const L=Math.hypot(p[(i+1)%p.length][0]-p[i][0],p[(i+1)%p.length][1]-p[i][1]);if(L>bl){bl=L;bi=i;}}
-        const a=p[bi],c=p[(bi+1)%p.length];const dx=c[0]-a[0],dz=c[1]-a[1];const nx=dz/bl*s,nz=-dx/bl*s;const ry=Math.atan2(dx,dz);
+        const a=p[bi],c=p[(bi+1)%p.length];const dx=c[0]-a[0],dz=c[1]-a[1];const nx=dz/bl*s,nz=-dx/bl*s;const ry=Math.atan2(-dz,dx);
         for(let x=2;x<bl-2;x+=1.5){const t=x/bl;addItem("louver",a[0]+dx*t+nx*0.3,base+wallTop-floorH*0.95,a[1]+dz*t+nz*0.3,0.32,floorH*0.9,0.5,ry,b);}}
-      if(b.inCampus&&A>120&&H>5&&!hip&&!(lm&&lm.noRoofKit)){const ry0=Math.atan2(p[1][0]-p[0][0],p[1][1]-p[0][1]);const placed=[];
+      if(b.inCampus&&A>120&&H>5&&!hip&&!(lm&&lm.noRoofKit)){const ry0=Math.atan2(p[0][1]-p[1][1],p[1][0]-p[0][0]);const placed=[];
         const [x0,z0,x1,z1]=b.bb;const RY=base+roofY;
         const tryPut=(r,margin)=>{for(let k=0;k<30;k++){const x=x0+rnd()*(x1-x0),z=z0+rnd()*(z1-z0);if(!pip(x,z,p)||edgeDist(x,z,p)<margin+r)continue;if(placed.some(q=>Math.hypot(q[0]-x,q[1]-z)<q[2]+r+0.6))continue;placed.push([x,z,r]);return [x,z];}return null;};
         if(fl>=3){const q=tryPut(3,1.2);if(q)addItem("stair",q[0],RY-0.1,q[1],4.4,3.1,3.6,ry0,b);}

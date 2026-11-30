@@ -55,7 +55,7 @@ function box(A,q,y0,w,h,d,ry,k){const cs=Math.cos(ry),sn=Math.sin(ry);const P=(l
     const L=vs.map(v=>{const p=P(v[0],v[1],v[2]);const uu=(v[0]+v[2])/4,vv=(y0+v[1])/4;return [p[0],p[1],p[2],nw[0],nw[1],nw[2],n[1]?p[0]/4:uu,n[1]?p[2]/4:vv,k*(n[1]>0?1:0.88)];});quad(A,L[0],L[1],L[2],L[3]);}}
 
 /* ───────── 캔버스 텍스처 ───────── */
-function cv(w,h){const c=document.createElement("canvas");c.width=w;c.height=h||w;return [c,c.getContext("2d")];}
+function cv(w,h){const c=document.createElement("canvas");c.translate=false;c.width=w;c.height=h||w;return [c,c.getContext("2d")];}
 function tx(c,clampV){const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=T.RepeatWrapping;t.wrapT=clampV?T.ClampToEdgeWrapping:T.RepeatWrapping;t.anisotropy=4;return t;}
 /* 외벽 아틀라스: 위 절반 = 기준층 한 칸(7.2m × 3.8m), 아래 절반 = 1층 유리 상가 한 칸(7.2m × 3.8m).
    기준층(아래→위): 벽돌 허리벽 0~0.9m, 띠창 0.9~3.05m(창살 1.2m마다), 콘크리트 층 띠 3.05~3.8m. 칸 양 끝 0.28m씩 세로 콘크리트 기둥 */
@@ -109,12 +109,14 @@ function concreteTex(){const [c,g]=cv(128);sd=1975;g.fillStyle="#cfcac0";g.fillR
   g.fillStyle="rgba(100,96,90,0.25)";g.fillRect(0,0,128,1);g.fillRect(0,0,1,128);g.fillRect(0,64,128,1);return tx(c);}
 // 현수막 아틀라스 256×512: 세로 현수막 4장(64px 폭). 학생 행사 문구(실존 단체 이름, 정치 구호는 쓰지 않음)
 const BANNERS=[["#b8322a","#fff6e8","새내기 환영"],["#1f4e8c","#ffffff","동아리 한마당"],["#f2c230","#2b2b2b","관악 축제"],["#2f7d4f","#f6f3e8","학생회관 식당"]];
+const BANNER_W=1.5,BANNER_H=(FL-2.15)*FH-.15,BANNER_U=.004;
 function bannerTex(){const W=256,H=512,[c,g]=cv(W,H);
   BANNERS.forEach(([bg,fg,txt],i)=>{const x=i*64;g.fillStyle=bg;g.fillRect(x,0,64,H);
     g.fillStyle="rgba(255,255,255,0.18)";g.fillRect(x+4,6,56,3);g.fillRect(x+4,H-9,56,3);
     g.fillStyle=fg;g.textAlign="center";g.textBaseline="middle";const chars=[...txt.replace(/ /g,"")];const step=Math.min(56,(H-60)/chars.length);
     g.font=`900 ${Math.floor(step*0.82)}px 'Noto Sans KR','IBM Plex Sans KR',sans-serif`;
-    chars.forEach((ch,k)=>g.fillText(ch,x+32,30+step*(k+0.5)+(H-60-step*chars.length)/2));
+    const pixelAspect=(BANNER_W/BANNER_H)/((64-2*BANNER_U*W)/H);
+    chars.forEach((ch,k)=>SignLettering.line(g,ch,x+32,30+step*(k+0.5)+(H-60-step*chars.length)/2,58,pixelAspect));
     g.fillStyle="rgba(0,0,0,0.10)";for(let y=0;y<H;y+=24)g.fillRect(x,y,64,1);// 천 주름
     g.fillStyle="rgba(0,0,0,0.25)";g.fillRect(x,0,1,H);g.fillRect(x+63,0,1,H);});
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
@@ -207,7 +209,7 @@ function build(){
       for(const t of slots.sort(()=>rnd()-0.5).slice(0,2)){if(nBan>=MAXB)break;
         const ux=(e.c[0]-e.a[0])/e.L,uz=(e.c[1]-e.a[1])/e.L,rx=e.nz,rz=-e.nx;const off=1.6;// r = 밖에서 볼 때 오른쪽// 기둥 옆(칸 경계에서 1.6m)
         const cx=e.a[0]+(e.c[0]-e.a[0])*t+ux*off+e.nx*0.12,cz=e.a[1]+(e.c[1]-e.a[1])*t+uz*off+e.nz*0.12;
-        const w=1.5,y1=YR-0.15,y0=YT0+FH*2.15;const kind=nBan%BANNERS.length;const u0=kind/4+0.004,u1=(kind+1)/4-0.004;
+        const w=BANNER_W,y1=YR-.15,y0=y1-BANNER_H;const kind=nBan%BANNERS.length;const u0=kind/4+BANNER_U,u1=(kind+1)/4-BANNER_U;
         const SEGS=4;for(let sgi=0;sgi<SEGS;sgi++){const ya=y1-(y1-y0)*sgi/SEGS,yb=y1-(y1-y0)*(sgi+1)/SEGS;const sa=Math.sin(sgi*1.3)*0.06,sb=Math.sin((sgi+1)*1.3)*0.06;// 바람에 살짝 불룩
           const V=(dx,y,bul,v)=>[cx+rx*dx+e.nx*bul,y,cz+rz*dx+e.nz*bul,e.nx,0,e.nz,dx<0?u0:u1,v,1];
           quad(BA,V(-w/2,yb,sb,1-(sgi+1)/SEGS),V(w/2,yb,sb,1-(sgi+1)/SEGS),V(w/2,ya,sa,1-sgi/SEGS),V(-w/2,ya,sa,1-sgi/SEGS));}

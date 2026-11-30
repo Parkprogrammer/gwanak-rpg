@@ -1,69 +1,169 @@
-/* plinth-fix.js — 뜬 건물 밑에 기단 치마 붙이기 (2026-11-29, 도로 고르기 후속)
-   도로 고르기(roads.js 2b)로 둘레 땅이 낮아졌거나 땅 메시 삼각형이 꼭짓점 사이에서 꺼진 곳에서, 건물 바닥과 땅 사이가 떠 보였다.
-   전용 모듈(zone-*.js, woosuk.js, b300.js 등)마다 고치지 않고 여기서 한 번에 막는다.
-   - 건물(G.B)마다 외곽선 0.6m 안에 있는 건물 메시 꼭짓점의 최저 높이 = 그 건물의 실제 바닥(B0)
-     (숨긴 재질, 도로, 땅, 덮개, InstancedMesh, 사람, 차는 빼고 센다. 외곽선 밖 데크, 다리는 안 들어간다)
-   - 외곽선 0.4m 바깥 땅(Roads.groundHeight)을 2m 간격으로 재서 B0 보다 0.1m 넘게 낮은 구간에만
-     외곽선을 따라 B0+0.3 에서 땅-0.3 까지 세로 띠(석재, 콘크리트색)를 붙인다. 필로티처럼 일부러 띄운 곳은 B0 가 기둥 발이라 막지 않는다
-   - 모든 띠는 메시 하나(재질 하나, 그리기 호출 1). 건물 모듈이 다 지어질 때까지(메시 수가 멈출 때까지, 최대 60초) 기다렸다가 짓고, 30초 뒤 한 번 더 다시 짓는다
-   - 301, 302동은 eng-towers.js 가 직접 고치므로 건너뛴다. ?plinth=0 끔
-   API: window.PlinthFix = { ready, stats, rebuild() } */
+/* Seal the short gaps between solid exterior walls and the rendered terrain.
+   Several buildings have projecting roofs, open passages or an inset first floor:
+   the collision outline alone cannot identify a wall. ?plinth=0 disables the repair. */
 (function(){
 "use strict";
-const T=window.THREE;if(!T)return;
-const QS=new URLSearchParams(location.search);
-const API=window.PlinthFix={ready:false,off:QS.get("plinth")==="0",stats:{}};
+const T=window.THREE;
+if(!T)return;
+const API=window.PlinthFix={ready:false,off:new URLSearchParams(location.search).get("plinth")==="0",stats:{}};
 if(API.off)return;
-const SKIP=new Set(["301","302"]);
-let mesh=null;
-
-function pip(x,z,P){let ins=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const xi=P[i][0],zi=P[i][1],xj=P[j][0],zj=P[j][1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))ins=!ins;}return ins;}
-function edgeDist(x,z,P){let best=1e9;for(let i=0,j=P.length-1;i<P.length;j=i++){const ax=P[j][0],az=P[j][1],dx=P[i][0]-ax,dz=P[i][1]-az,L=dx*dx+dz*dz||1e-9;let t=((x-ax)*dx+(z-az)*dz)/L;t=t<0?0:t>1?1:t;const d=Math.hypot(ax+dx*t-x,az+dz*t-z);if(d<best)best=d;}return best;}
-const hidden=m=>{const M=m.material;if(!M)return true;if(Array.isArray(M))return M.every(q=>!q||q.visible===false);return M.visible===false;};
 
 function build(G){
-  const t0=performance.now(),R=window.Roads,gh=R&&R.groundHeight?R.groundHeight:G.hAt;
-  const B=(G.B||[]).filter(b=>b&&b.p&&b.p.length>2&&!b.collapsed&&!SKIP.has(String(b.dong||"")));
-  // 건물 격자(16m)
-  const GC=16,grid=new Map();
-  for(const b of B){let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const q of b.p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);}
-    b._pf={bb:[x0-0.6,z0-0.6,x1+0.6,z1+0.6],B0:1e9};for(let i=Math.floor(b._pf.bb[0]/GC);i<=Math.floor(b._pf.bb[2]/GC);i++)for(let j=Math.floor(b._pf.bb[1]/GC);j<=Math.floor(b._pf.bb[3]/GC);j++){const k=i+","+j;let l=grid.get(k);if(!l){l=[];grid.set(k,l);}l.push(b);}}
-  // 건물 메시 꼭짓점 훑기
-  const v=new T.Vector3(),bx=new T.Box3();let nMesh=0,nVert=0;const BIG=new Set();
-  G.scene.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.type==="PlaneGeometry"&&o.geometry.parameters&&o.geometry.parameters.width>800)BIG.add(o);});
-  G.scene.traverse(o=>{
-    if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||o===mesh||BIG.has(o)||hidden(o))return;
-    const nm=o.name||"";if(/^roads/.test(nm))return;
-    for(let p=o.parent;p;p=p.parent){if(/^roads/.test(p.name||""))return;}
-    const g=o.geometry,P=g&&g.attributes&&g.attributes.position;if(!P||P.count<4)return;
-    if(!g.boundingBox)g.computeBoundingBox();o.updateWorldMatrix(true,false);bx.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
-    if(bx.max.x-bx.min.x>900||bx.max.z-bx.min.z>900)return;
-    // 이 메시 상자에 걸리는 건물이 없으면 건너뜀
-    let any=false;for(let i=Math.floor(bx.min.x/GC);i<=Math.floor(bx.max.x/GC)&&!any;i++)for(let j=Math.floor(bx.min.z/GC);j<=Math.floor(bx.max.z/GC);j++)if(grid.has(i+","+j)){any=true;break;}
-    if(!any)return;nMesh++;const M=o.matrixWorld.elements;const A=P.array,st=P.isInterleavedBufferAttribute?P.data.stride:3,off=P.isInterleavedBufferAttribute?P.offset:0;
-    for(let k=0;k<P.count;k++){const a=k*st+off;const x0=A[a],y0=A[a+1],z0=A[a+2];
-      const x=M[0]*x0+M[4]*y0+M[8]*z0+M[12],y=M[1]*x0+M[5]*y0+M[9]*z0+M[13],z=M[2]*x0+M[6]*y0+M[10]*z0+M[14];
-      const l=grid.get(Math.floor(x/GC)+","+Math.floor(z/GC));if(!l)continue;nVert++;
-      for(const b of l){const f=b._pf;if(y>=f.B0||x<f.bb[0]||x>f.bb[2]||z<f.bb[1]||z>f.bb[3])continue;if(edgeDist(x,z,b.p)<=0.6)f.B0=y;}}});
-  // 띠 만들기
-  const pos=[],nor=[];let nB=0,nSeg=0,worst=0,list=[];
-  for(const b of B){const B0=b._pf.B0;if(B0>1e8)continue;const P=b.p;let ar=0;for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length];ar+=a[0]*c[1]-c[0]*a[1];}const sg=ar>0?1:-1;let used=false,bw=0;
-    for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length];const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<0.1)continue;const nx=dz/L*sg,nz=-dx/L*sg;// 바깥 법선
-      const n=Math.max(1,Math.ceil(L/2));const S=[];for(let j=0;j<=n;j++){const t=j/n,x=a[0]+dx*t,z=a[1]+dz*t;const g=gh(x+nx*0.4,z+nz*0.4);S.push([x+nx*0.06,z+nz*0.06,g]);}
-      for(let j=0;j<n;j++){const p=S[j],q=S[j+1];const fp=B0-p[2],fq=B0-q[2];if(fp<=0.1&&fq<=0.1)continue;const top=B0+0.3,yp=Math.min(top-0.05,p[2]-0.3),yq=Math.min(top-0.05,q[2]-0.3);
-        pos.push(p[0],yp,p[1], q[0],yq,q[1], q[0],top,q[1], p[0],yp,p[1], q[0],top,q[1], p[0],top,p[1]);for(let r=0;r<6;r++)nor.push(nx,0,nz);nSeg++;used=true;bw=Math.max(bw,fp,fq);}}
-    if(used){nB++;worst=Math.max(worst,bw);list.push((b.dong||b.name||b.i)+":"+bw.toFixed(1));}}
-  if(mesh){G.scene.remove(mesh);mesh.geometry.dispose();mesh=null;}
-  if(pos.length){const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("normal",new T.Float32BufferAttribute(nor,3));g.computeBoundingSphere();
-    const mat=API.mat||(API.mat=new T.MeshLambertMaterial({color:"#b7b2a8",side:T.DoubleSide}));mesh=new T.Mesh(g,mat);mesh.name="plinth-fix";mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;G.scene.add(mesh);}
-  API.mesh=mesh;API.stats={buildings:nB,segments:nSeg,worstM:+worst.toFixed(2),meshes:nMesh,verts:nVert,ms:Math.round(performance.now()-t0),list:list.slice(0,60)};API.ready=true;
+  const started=performance.now(),grade=window.Roads?.groundHeight||G.hAt;
+  const buildings=G.B.filter(b=>!b.collapsed&&!b.layer&&!b.shelterType&&b.p?.length>=3&&b.dong!=="301"&&b.dong!=="302");
+  const outlines=new Map(),grid=new Map(),cell=16,tolerance=.25;
+  const key=(x,z)=>Math.floor(x/cell)+","+Math.floor(z/cell);
+  for(const b of buildings){
+    const edges=[];
+    const area=b.p.reduce((s,a,i)=>{const c=b.p[(i+1)%b.p.length];return s+a[0]*c[1]-a[1]*c[0];},0);
+    const sign=area>=0?1:-1;
+    for(let i=0;i<b.p.length;i++){
+      const a=b.p[i],c=b.p[(i+1)%b.p.length],dx=c[0]-a[0],dz=c[1]-a[1],len=Math.hypot(dx,dz);
+      if(len<.12)continue;
+      const tx=dx/len,tz=dz/len;
+      const edge={x:a[0],z:a[1],tx,tz,nx:sign*tz,nz:-sign*tx,len,runs:[],stamp:0};
+      // A roof returning towards the ground is still a roof. Only consider
+      // faces that reach the plinth datum or the ground on this side.
+      edge.maxFoot=Math.max(b.ground,grade(...a),grade(...c),grade((a[0]+c[0])/2,(a[1]+c[1])/2))+0.55;
+      edges.push(edge);
+      for(let x=Math.floor((Math.min(a[0],c[0])-tolerance)/cell);x<=Math.floor((Math.max(a[0],c[0])+tolerance)/cell);x++){
+        for(let z=Math.floor((Math.min(a[1],c[1])-tolerance)/cell);z<=Math.floor((Math.max(a[1],c[1])+tolerance)/cell);z++){
+          const k=x+","+z;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(edge);
+        }
+      }
+    }
+    outlines.set(b,edges);
+  }
+  let stamp=0,triangles=0,meshes=0;
+  function register(a,c,other,owned){
+    const dx=c.x-a.x,dz=c.z-a.z,span=dx*dx+dz*dz;
+    if(span<.0144)return;
+    const fraction=((other.x-a.x)*dx+(other.z-a.z)*dz)/span;
+    if(other.y<=a.y+(c.y-a.y)*fraction+.025)return; // lower edge of this vertical triangle
+    const inspect=edges=>{
+      for(const e of edges){
+        if(e.stamp===stamp)continue;e.stamp=stamp;
+        if(Math.min(a.y,c.y)>e.maxFoot)continue;
+        const oa=(a.x-e.x)*e.nx+(a.z-e.z)*e.nz,oc=(c.x-e.x)*e.nx+(c.z-e.z)*e.nz;
+        if(Math.abs(oa)>tolerance||Math.abs(oc)>tolerance||Math.abs(oa-oc)>.025*Math.sqrt(span))continue;
+        const sa=(a.x-e.x)*e.tx+(a.z-e.z)*e.tz,sc=(c.x-e.x)*e.tx+(c.z-e.z)*e.tz;
+        const lo=Math.max(0,Math.min(sa,sc)),hi=Math.min(e.len,Math.max(sa,sc));
+        if(hi-lo<.10)continue;
+        const slope=(c.y-a.y)/(sc-sa),pitch=(oc-oa)/(sc-sa);
+        e.runs.push({lo,hi,y:a.y-sa*slope,slope,offset:oa-sa*pitch,pitch});
+      }
+    };
+    stamp++;
+    if(owned){inspect(owned);return;}
+    // Districts batch many buildings into a single geometry. Query every cell
+    // crossed by this side, including collinear pieces of a longer facade.
+    const steps=Math.max(1,Math.ceil(Math.sqrt(span)/(cell*.5)));
+    for(let i=0;i<=steps;i++){const edges=grid.get(key(a.x+dx*i/steps,a.z+dz*i/steps));if(edges)inspect(edges);}
+  }
+  const av=new T.Vector3(),bv=new T.Vector3(),cv=new T.Vector3();
+  function collect(mesh,owned,geometry=mesh?.geometry){
+    if(!mesh||mesh.isInstancedMesh||!geometry?.attributes.position)return;
+    const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+    if(mats.every(m=>!m||m.visible===false))return;
+    meshes++;
+    const pos=geometry.attributes.position,index=geometry.index,indices=index?.array;
+    const end=Math.min(index?index.count:pos.count,geometry.drawRange.start+geometry.drawRange.count);
+    mesh.updateWorldMatrix(true,false);
+    const mx=mesh.matrixWorld;
+    const world=mx.elements.some((v,i)=>v!==(i%5===0?1:0));
+    const maxY=owned?Math.max(...owned.map(e=>e.maxFoot)):Infinity;
+    for(let k=geometry.drawRange.start;k+2<end;k+=3){
+      av.fromBufferAttribute(pos,indices?indices[k]:k);
+      bv.fromBufferAttribute(pos,indices?indices[k+1]:k+1);
+      cv.fromBufferAttribute(pos,indices?indices[k+2]:k+2);
+      if(world){av.applyMatrix4(mx);bv.applyMatrix4(mx);cv.applyMatrix4(mx);}
+      if(Math.min(av.y,bv.y,cv.y)>maxY||Math.max(av.y,bv.y,cv.y)-Math.min(av.y,bv.y,cv.y)<.12)continue;
+      const dx=bv.x-av.x,dz=bv.z-av.z,ex=cv.x-av.x,ez=cv.z-av.z;
+      // Vertical wall triangles project to a line; slabs, roads, ground and sloping roofs do not.
+      if(Math.abs(dx*ez-dz*ex)>.008*Math.max(1,Math.abs(dx),Math.abs(dz),Math.abs(ex),Math.abs(ez)))continue;
+      triangles++;
+      register(av,bv,cv,owned);register(bv,cv,av,owned);register(cv,av,bv,owned);
+    }
+  }
+  for(const b of buildings)collect(b.mesh,outlines.get(b),b.bldGeo?.near||b.mesh?.geometry);
+  for(const mesh of window.ZoneEng?.meshes||[])collect(mesh,null);
+  for(const group of Object.values(window.ZoneArts?.meshes||{}))collect(group.m,null);
+  const kyu=buildings.find(b=>b.dong==="103");
+  if(kyu)window.KYUJANGGAK?.group?.traverse(m=>{if(m.isMesh)collect(m,outlines.get(kyu));});
+
+  const vertices=[],normals=[],members=[],list=[];
+  let worst=0,segments=0;
+  for(const [b,edges] of outlines){
+    const first=vertices.length;let maxGap=0;
+    for(const e of edges){
+      if(!e.runs.length)continue;
+      const breaks=[...new Set(e.runs.flatMap(r=>[r.lo,r.hi]))].sort((a,c)=>a-c);
+      for(let i=1;i<breaks.length;i++){
+        const start=breaks[i-1],end=breaks[i],mid=(start+end)/2;
+        if(end-start<.012)continue;
+        let foot=null,low=Infinity;
+        for(const run of e.runs){
+          if(mid<run.lo||mid>run.hi)continue;
+          const y=run.y+mid*run.slope;
+          if(y<low){foot=run;low=y;}
+        }
+        if(!foot)continue;
+        const anchor=s=>{
+          const off=foot.offset+s*foot.pitch+.008,x=e.x+s*e.tx+off*e.nx,z=e.z+s*e.tz+off*e.nz;
+          // Touch the rendered terrain at the wall itself. A sidewalk can sit higher a few decimetres away.
+          const y=foot.y+s*foot.slope,g=grade(x+.015*e.nx,z+.015*e.nz);
+          // A raised storey over a passage also has vertical edges. Follow
+          // high walls only where they meet the slope, leaving their open span clear.
+          const grounded=y<=Math.max(b.ground+.55,g+.75);
+          return {x,z,top:y+.015,base:Math.min(y,g)-.09,gap:y-g,grounded};
+        };
+        const cuts=Math.max(1,Math.ceil((end-start)/1.5));
+        let p=anchor(start);
+        for(let j=1;j<=cuts;j++){
+          const q=anchor(start+(end-start)*j/cuts);
+          if(p.grounded&&q.grounded&&Math.max(p.gap,q.gap)>.10){
+            vertices.push(p.x,p.base,p.z,q.x,q.base,q.z,q.x,q.top,q.z,p.x,p.base,p.z,q.x,q.top,q.z,p.x,p.top,p.z);
+            for(let k=0;k<6;k++)normals.push(e.nx,0,e.nz);
+            segments++;maxGap=Math.max(maxGap,p.gap,q.gap);
+          }
+          p=q;
+        }
+      }
+    }
+    if(vertices.length>first){
+      members.push({b,first,end:vertices.length,hidden:false});
+      list.push((b.dong||b.name||b.i)+":"+maxGap.toFixed(1));worst=Math.max(worst,maxGap);
+    }
+  }
+  if(API.mesh){G.scene.remove(API.mesh);API.mesh.geometry.dispose();API.mesh=null;}
+  if(vertices.length){
+    const geometry=new T.BufferGeometry(),position=new T.Float32BufferAttribute(vertices,3);
+    geometry.setAttribute("position",position);geometry.setAttribute("normal",new T.Float32BufferAttribute(normals,3));
+    geometry.computeBoundingSphere();
+    const mat=API.mat||(API.mat=new T.MeshLambertMaterial({color:"#b7b2a8",side:T.DoubleSide}));
+    const mesh=new T.Mesh(geometry,mat);
+    mesh.name="plinth-fix";mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;
+    const original=position.array.slice();
+    mesh.onBeforeRender=()=>{
+      for(const m of members){
+        const hidden=!!m.b.collapsed||!m.b.mesh.visible;if(hidden===m.hidden)continue;
+        if(hidden)position.array.fill(0,m.first,m.end);
+        else position.array.set(original.subarray(m.first,m.end),m.first);
+        m.hidden=hidden;position.needsUpdate=true;
+      }
+    };
+    G.scene.add(mesh);API.mesh=mesh;
+  }
+  API.stats={buildings:members.length,segments,worstM:+worst.toFixed(2),meshes,verts:triangles*3,ms:Math.round(performance.now()-started),list};
+  API.ready=true;
 }
-API.rebuild=()=>{const G=window.__g;if(G&&G.scene)build(G);};
-// 건물 모듈이 다 지어질 때까지 기다림: 도로, buildings.js 준비 뒤 장면 메시 수가 3초 동안 그대로이면(최대 60초)
-(function wait(){const G=window.__g,t0=performance.now();let last=-1,same=0;
-  const tick=()=>{const G=window.__g;if(!G||!G.scene||!G.B){return setTimeout(tick,1000);}
-    const rdy=(!window.Roads||Roads.ready||Roads.off)&&(!window.BUILDINGS||BUILDINGS.ready||BUILDINGS.off);
-    let n=0;G.scene.traverse(o=>{if(o.isMesh)n++;});if(rdy&&n===last)same++;else same=0;last=n;
-    if((rdy&&same>=2)||performance.now()-t0>60000){try{build(G);}catch(e){console.warn("[plinth-fix]",e);API.ready=true;API.error=String(e);}setTimeout(()=>{try{build(G);}catch(e){console.warn("[plinth-fix]",e);}},30000);return;}
-    setTimeout(tick,1500);};void G;tick();})();
+API.rebuild=()=>{const g=window.__g;if(g?.scene)build(g);};
+const started=performance.now();
+(function wait(){
+  const g=window.__g;
+  if(!g?.B||!g.scene){setTimeout(wait,300);return;}
+  const loading=[window.Roads,window.BUILDINGS,window.ZoneArts,window.ZoneEng,window.ZoneHumSoc,window.ZoneNatsci,window.ZoneSouth,window.KYUJANGGAK].some(api=>api&&!api.off&&!api.ready);
+  if(loading&&performance.now()-started<60000){setTimeout(wait,300);return;}
+  try{build(g);}catch(err){console.warn("[plinth-fix]",err);API.ready=true;API.error=String(err);}
+})();
 })();

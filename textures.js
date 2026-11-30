@@ -54,14 +54,31 @@ async function ground(G){
  float road=(1.0-smoothstep(0.05,0.11,distance(s,vec3(0.847,0.827,0.776))));
  road=max(road,1.0-smoothstep(0.04,0.09,distance(s,vec3(0.545,0.553,0.525)))); // 도로 테두리 회색도 아스팔트
  float walk=(1.0-smoothstep(0.03,0.07,distance(s,vec3(0.933,0.898,0.8))))*(1.0-road); // 도로색을 보도로 잘못 읽어 노란 얼룩이 생기던 것 막음
- float green=smoothstep(0.02,0.08,s.g-max(s.r,s.b)*0.92);
+ float green=smoothstep(0.008,0.079,s.g-s.r)*smoothstep(0.015,0.085,s.g-s.b);
  float dark=1.0-smoothstep(0.38,0.55,lum);
  vec3 c=lin;
  vec3 gd=mix(Gr,F,dark);float gl=dot(gd,vec3(0.333))+1e-3;
- vec3 gm=mix(vec3(1.0),gd/gl,0.72);c=mix(c,c*gm*vec3(0.84,0.93,0.9),green*mix(0.95,0.75,dark)*dAmt);
+ // Keep the measured brightness variations of the grass and forest-floor tiles.
+ // Dividing every sample by its own luminance removes blades, gaps and leaf litter.
+ vec3 luma=vec3(0.2126,0.7152,0.0722);
+ float groundGrain=clamp(dot(gd,luma)/mix(0.121,0.114,dark),0.36,1.85);
+ vec3 gm=mix(vec3(1.0),gd/gl,0.35)*mix(1.0,groundGrain,0.78);
+ c=mix(c,c*gm*vec3(0.84,0.93,0.9),green*mix(0.94,0.76,dark)*dAmt);
  c=mix(c,A*1.05,smoothstep(0.0,0.6,road)*dAmt);
  float pl=dot(P,vec3(0.333))+1e-3;c=mix(c,mix(c,P*(dot(c,vec3(0.333))/pl),0.45)*(P/pl*0.5+0.5),walk*0.9*dAmt);
- float plain=(1.0-green)*(1.0-road)*(1.0-walk);
+ // Soil, sand and exposed granite keep their own fine grain on mountain paths.
+ float soil=1.0-smoothstep(0.035,0.085,distance(s,vec3(0.631,0.525,0.408)));
+ float sand=1.0-smoothstep(0.025,0.065,distance(s,vec3(0.788,0.722,0.576)));
+ float stone=1.0-smoothstep(0.025,0.060,distance(s,vec3(0.667,0.639,0.604)));
+ float mineral=max(soil,max(sand,stone))*(1.0-road);
+ float grit=gdN(vWXZ*8.0)*0.28+gdN(vWXZ*2.3)*0.22+dot(A,vec3(0.333))*0.45;
+ c*=mix(1.0,0.75+grit,mineral*dAmt);
+ // WorldCover built-up ground and mapped parking have neutral aggregate between buildings.
+ float hard=max(1.0-smoothstep(0.035,0.095,distance(s,vec3(0.667,0.647,0.592))),
+                1.0-smoothstep(0.018,0.058,distance(s,vec3(0.741,0.725,0.690))));
+ hard*=(1.0-green)*(1.0-road)*(1.0-walk)*(1.0-mineral);
+ c*=mix(1.0,mix(0.72,1.31,smoothstep(0.029,0.110,dot(A,luma))),hard*dAmt);
+ float plain=(1.0-green)*(1.0-road)*(1.0-walk)*(1.0-mineral)*(1.0-hard);
  c=mix(c,c*mix(vec3(1.0),Gr/(dot(Gr,vec3(0.333))+1e-3),0.35),plain*0.6*dAmt);
  // 반복 깨기(2026-11-29 렌더 사실감): 20~60m 얼룩으로 잔디 밝기 ±10%, 군데군데 마른 풀(누런 기), 두 배율 섞어 타일 이음 흐리게
  {float n1=gdN(vWXZ/23.0),n2=gdN(vWXZ/61.0+7.3);float gm2=green*dAmt;

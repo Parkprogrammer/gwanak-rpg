@@ -124,7 +124,7 @@ function shadeY(g,lo=0.72){const p=g.attributes.position,c=g.attributes.color;le
 
 /* ───────── 재질 (모두 공유) ───────── */
 const MAT=(A&&A._lib&&A._lib.MAT)||new T.MeshLambertMaterial({vertexColors:true});
-const CANOPY=new T.MeshLambertMaterial({vertexColors:true});
+const CANOPY=new T.MeshLambertMaterial({vertexColors:true});CANOPY.userData.gpFoliage=1;
 const FLOWER=new T.MeshLambertMaterial({vertexColors:true,color:0xffffff});
 const GLOW=new T.MeshBasicMaterial({color:0xd9d6cb});
 const srgb=t=>{t.colorSpace=T.SRGBColorSpace||t.colorSpace;t.anisotropy=4;return t;};

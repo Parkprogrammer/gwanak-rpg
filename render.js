@@ -259,13 +259,14 @@ const TREE_FRAG=`{ float gwY=vGwTr.x; float gwCr=smoothstep(1.5,3.1,gwY);
   vec2 gwI2=floor(gwP2),gwF2=fract(gwP2);gwF2=gwF2*gwF2*(3.0-2.0*gwF2);
   float gwN2=mix(mix(fract(sin(dot(gwI2,vec2(12.9898,78.233)))*43758.5),fract(sin(dot(gwI2+vec2(1,0),vec2(12.9898,78.233)))*43758.5),gwF2.x),
                  mix(fract(sin(dot(gwI2+vec2(0,1),vec2(12.9898,78.233)))*43758.5),fract(sin(dot(gwI2+vec2(1,1),vec2(12.9898,78.233)))*43758.5),gwF2.x),gwF2.y);
-  float gwLeaf=gwN1*0.62+gwN2*0.38;
-  float gwAo=mix(0.54,1.10,smoothstep(1.6,7.2,gwY));
+  float gwLeaf=gwN1*0.60+gwN2*0.40;
+  float gwRelief=clamp((dFdx(gwLeaf)+dFdy(gwLeaf))*1.85,-0.13,0.13);
+  float gwAo=mix(0.52,1.12,smoothstep(1.5,7.2,gwY));
   // 수피(줄기): 세로 결 + 땅 근처 어둡게
-  float gwBark=0.86+0.24*fract(sin(dot(floor(vec2(vGwTr.y*9.0+vGwTr.z*9.0,gwY*1.5)),vec2(12.9898,78.233)))*43758.5);
-  float gwTrunkAo=mix(0.72,1.0,smoothstep(0.0,1.4,gwY));
-  vec3 gwCrownTint=mix(vec3(0.92,0.96,0.98),vec3(1.08,1.04,0.88),smoothstep(0.35,0.85,gwLeaf)*smoothstep(2.5,6.5,gwY));
-  diffuseColor.rgb*=mix(vec3(gwBark*gwTrunkAo),gwCrownTint*gwAo*(0.80+0.36*gwLeaf)*(0.88+0.24*vGwTr.w),gwCr); }`;
+  float gwBark=0.84+0.28*fract(sin(dot(floor(vec2(vGwTr.y*9.0+vGwTr.z*9.0,gwY*1.5)),vec2(12.9898,78.233)))*43758.5);
+  float gwTrunkAo=mix(0.70,1.0,smoothstep(0.0,1.4,gwY));
+  vec3 gwCrownTint=mix(vec3(0.89,0.95,0.99),vec3(1.10,1.06,0.86),smoothstep(0.32,0.84,gwLeaf)*smoothstep(2.4,6.5,gwY));
+  diffuseColor.rgb*=mix(vec3(gwBark*gwTrunkAo),gwCrownTint*gwAo*(0.78+0.40*gwLeaf+gwRelief)*(0.88+0.24*vGwTr.w),gwCr); }`;
 let DEPTH_TREE=null;
 function treeDepth(){if(DEPTH_TREE)return DEPTH_TREE;DEPTH_TREE=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});patchTreeMat(DEPTH_TREE);return DEPTH_TREE;}
 const TREES={meshes:[],geo:""};

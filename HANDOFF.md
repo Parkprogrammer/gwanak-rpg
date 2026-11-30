@@ -17,7 +17,7 @@
 - 체력 시험관 게이지(orbs.js), 현실적인 HP/MP/기력과 생활 사고(vitals.js, mishaps.js), 레벨 곡선과 재미 장치(balance.js, fun-boost.js, fun-more.js, fun-together.js)
 - 스킬트리 192노드와 월드 기술, 직업 고유 기술(rpg-tree.js, skills-ext.js), 직업 이야기 37개와 직업 숙련, 롤플레이(jobquests.js/json)
 - 수업 카드 45과목 360장과 학습 링크(lecture-fun.js, lectures.json, lecture-links.json, tools/checklinks.js)
-- 특수 인물 12명(special-npcs.js/json), 버스킹(busker.js), 노루와 직역 시인 퀘스트(critters.js, roe-jump.js, legends/p30), 로봇 쀽이 뺙이 퀘스트(robo-duck.js, legends/p31), 지하벙커 26집, 패러디 27~29집
+- 특수 인물 12명(special-npcs.js/json), 버스킹(busker.js), 노루와 직역 시인 퀘스트(critters.js, roe-jump.js, legends/p30), 로봇 쀽이 뺙이 퀘스트(robo-duck.js, legends/p31), 대화창 위 직업 몸짓 줄과 채팅 / 명령(job-acts.js), 지하벙커 26집, 패러디 27~29집
 - 녹음 BGM 10곡 CC0(audio/bgm, SOURCES.md), 단과대 즉석 음악은 설정에서
 - 그래픽 gfx-plus.js, 거리 소품 streetscape.js, 건물 bld-plus.js, 자운암 jaunam.js, 직업 복장(custom.js)
 - 휴대폰 UI 축소와 적응형 품질, 첫 화면 용량 예산(tools/loadsize.js), 영어 사전은 English를 고른 사람만

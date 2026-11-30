@@ -114,7 +114,7 @@ function intro(){G.cardOpen("🥚 에그 드랍","창의설계 번외 경기",`<
   G.act("달걀을 받는다",()=>{G.closeCard();MG.open(eggGame());},true);G.act("다음에요",G.closeCard);}
 function boot(){X=window.RPGX;G=window.__g;MG=window.MiniGames;if(!X||!G||!MG||!MG.register||!MG.open||!window.RPG||!window.RPG._){setTimeout(boot,240);return;}
   R=window.__rpg;const ENG=new Set(["38","301","302"]);
-  const bb=X.bcard;X.bcard=(b,...a)=>{const r=bb?bb(b,...a):undefined;try{if(R.started&&b&&ENG.has(String(b.dong)))G.act("🥚 에그 드랍 (창의설계 번외 경기)",()=>{G.exitBuilding&&G.exitBuilding();intro();});}catch(_){}return r;};
+  (function reg(){const MG=window.MiniGames;if(!MG||!MG.spot){setTimeout(reg,300);return;}MG.spot({id:"eggdrop",label:"🥚 에그 드랍 (창의설계 번외 경기)",test:b=>ENG.has(String(b.dong)),run:()=>{if(G.P&&G.P.inside&&G.exitBuilding)G.exitBuilding();else G.closeCard();intro();}});})();
   MG.register({id:"eggdrop",icon:"🥚",name:"에그 드랍",where:"공대 38동, 301동, 302동 건물 안",best:()=>D.best?`최고 ${D.best}점`:""});
   try{X._more.TITLES.push(["egg_ok","에그 드랍 생존자",()=>D.saves>=1,"에그 드랍에서 달걀 살리기"],["egg_top","꼭대기에서 살린 달걀",()=>D.top>=1,"꼭대기 45m에서 살리기"],["egg_light","깃털처럼 가볍게",()=>D.light>=1,"25g 아래로 살리기"]);}catch(_){}
   ready=true;window.EggDrop={D,MAT,FLOOR,LIMIT,eggGame,intro,stats,safeSpeed,dragK,judge,get ready(){return ready;}};}

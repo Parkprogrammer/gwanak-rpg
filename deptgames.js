@@ -1,8 +1,8 @@
 /* 학과 미니게임 (deptgames.js, window.DeptGames). minigames2.js 다음에 로드한다(작은 화면 틀, 좋아요 버튼은 MiniGames 것).
    학과마다 그 학과다운 짧은 놀이 하나. 그 학과 건물에 들어가면 건물 카드에 '🎓' 버튼으로 나온다.
    인문대(1~8, 14동) 맞춤법 지키미, 수리과학부(27, 129동) 칠판 암산, 물리(56, 19동) 포물선 던지기, 자연과학관(22~28, 500동) 적정, 현미경 초점, 
-   컴퓨터(301, 302, 138동) 버그 잡기, 경영(58, 59동) 학식 지수 단타, 음대(53~55동) 메트로놈, 미대(49~52동) 한 획 원 그리기, 
-   농생대(200, 201, 203동) 줄 맞춰 모내기, 수의대(85, 80동) 청진기, 약대(20, 21, 29, 141, 142동) 알약 분류.
+   컴퓨터(301, 302, 138동) 버그 잡기, 경영(58, 59동) 모의 투자 대회, 음대(53~55동) 메트로놈, 미대(49~52동) 한 획 원 그리기, 
+   농생대(200, 201, 203동) 온실 모종 심기, 수의대(85, 80동) 청진기, 약대(20, 21, 29, 141, 142동) 알약 분류.
    학과 배정은 건물 이름(campus.json)에 기댄다. 자연과학관은 여러 학과가 섞여 있어 '자연대 실험'으로만 부른다.
    맞춤법 문제는 표준 맞춤법의 널리 알려진 예만 골랐다. 단타 놀이의 돈은 게임 속 연습 돈이다. 진행은 localStorage "gwanak-deptgames-v1". */
 (function(){
@@ -135,28 +135,28 @@ function bugGame(){const W=360,H=380,DUR=30,LY=78,LH=30;let st;
    tap(x,y){if(!st||st.over||st.fz>0)return;const i=Math.floor((y-LY)/LH);if(i<0||i>=st.cur[0].length)return;
      if(i===st.cur[1]){st.n++;say(st,"잡았다: "+st.cur[2],1.6);MG.snd("good");st.fl=i;st.flT=.4;st.cur=st.pool.pop()||(st.pool=shuf(BUGS),st.pool.pop());}else{st.clock+=2;st.fz=.5;say(st,"그 줄은 멀쩡하다 (−2초)",1);MG.snd("click");}},
    step(dt){st.clock+=dt;st.fz-=dt;st.sayT-=dt;st.flT-=dt;if(st.over)return;if(st.clock>=DUR){const n=st.n;done(st,"bug",n,n>=8?"코드 리뷰어가 고개를 숙였다":n>=5?"빌드 성공… 이 아니라 런타임 에러는 없다":"버그가 기능이 됐다",{name:"버그 잡기",xp:40,div:.2,unit:"마리",good:n>=5,titles:[[n>=8,"디버거 인간"]]});}},
-   draw(c){c.fillStyle="#1e1e1e";c.fillRect(0,0,W,H);head(c,W,"301동, 과제 마감 D-0",`${Math.max(0,Math.ceil(DUR-st.clock))}초, ${st.n}마리`,"#0e639c");
+   draw(c){c.fillStyle="#1e1e1e";c.fillRect(0,0,W,H);head(c,W,"301동, 실습 시간",`${Math.max(0,Math.ceil(DUR-st.clock))}초, ${st.n}마리`,"#0e639c");
      st.cur[0].forEach((l,i)=>{c.fillStyle=i%2?"#232323":"#262626";c.fillRect(0,LY+i*LH,W,LH);c.fillStyle="#858585";c.font="12px monospace";c.textAlign="right";c.fillText(String(i+1),24,LY+i*LH+19);
        c.fillStyle="#d4d4d4";c.textAlign="left";c.fillText(l,32,LY+i*LH+19);});
      if(st.sayT>0)bubble(c,st.say,W,H-40);if(st.over)MG.banner(c,W,`${st.n}마리!`,st.result);},get state(){return st;}};return g;}
 
-/* ── 7) 경영: 학식 지수 단타 ── */
-const NEWS=[["📢 오늘 학관 특식 소문!",1],["📢 축제 라인업 발표",1],["📢 천원의 아침 기부 소식",1],["📢 미역국 공지",-1],["📢 시험기간 시작",-1],["📢 공깡 줄 30m",-1]];
+/* ── 7) 경영: 모의 투자 대회 (지어낸 회사 관악식품) ── */
+const NEWS=[["📢 관악식품, 새 컵라면 출시",1],["📢 해외 수출 계약 소식",1],["📢 신제품 시식회 반응 좋음",1],["📢 원재료값이 올랐다",-1],["📢 공장 설비 점검으로 생산 쉼",-1],["📢 경쟁사 신제품이 대박",-1]];
 function stockGame(){const W=360,H=380,DUR=25;let st;
   const val=()=>st.cash+st.sh*st.p;
   const buy=()=>{if(!st||st.over||st.sh>0)return;st.sh=st.cash/st.p;st.cash=0;st.mk.push([st.pts.length,"B"]);MG.snd("click");};
   const sell=()=>{if(!st||st.over||st.sh<=0)return;st.cash=st.sh*st.p;st.sh=0;st.mk.push([st.pts.length,"S"]);MG.snd("good");};
-  const g={id:"stock",title:"📈 학식 지수 단타 (경영대)",w:W,h:H,buttons:[["매수",buy,true,true],["매도",sell,false,true],["다시",()=>g.start()]],
-   start(){st={clock:0,p:100,tr:0,cash:1000000,sh:0,pts:[100],mk:[],tick:0,news:"",newsT:0,over:false};MG.tip("싸게 사서 비싸게 판다. 소식이 뜨면 흐름이 바뀐다. 게임 속 연습 돈이에요.");MG.sub(`최고 수익 ${rec("stock").best}%`);},
+  const g={id:"stock",title:"📈 모의 투자 대회 (경영대)",w:W,h:H,buttons:[["매수",buy,true,true],["매도",sell,false,true],["다시",()=>g.start()]],
+   start(){st={clock:0,p:100,tr:0,cash:1000000,sh:0,pts:[100],mk:[],tick:0,news:"",newsT:0,over:false};MG.tip("지어낸 회사 관악식품 주식을 싸게 사서 비싸게 판다. 소식이 뜨면 흐름이 바뀐다. 대회용 연습 돈이에요.");MG.sub(`최고 수익 ${rec("stock").best}%`);},
    step(dt){st.clock+=dt;st.newsT-=dt;if(st.over)return;st.tick+=dt;
      while(st.tick>=.1){st.tick-=.1;if(rr()<.025){const n=pk(NEWS);st.news=n[0];st.newsT=2;st.tr=n[1]*(1.2+rr());}st.tr*=.97;st.p=Math.max(20,st.p*(1+st.tr*.01+(rr()-.5)*.03));st.pts.push(st.p);if(st.pts.length>160)st.pts.shift(),st.mk.forEach(m=>m[0]--);}
-     if(st.clock>=DUR){if(st.sh>0)sell();const r=Math.round((val()/1000000-1)*100);done(st,"stock",Math.max(0,r),r>=30?`수익 ${r}%! 학식 지수 큰손`:r>0?`수익 ${r}%. 오늘 저녁은 샤로수길`:`수익 ${r}%. 오늘 저녁은 천원의 아침… 은 아침이구나`,{name:"단타",xp:35,div:1,unit:"%",good:r>0,titles:[[r>=30,"학식 지수 큰손"]]});}},
-   draw(c){c.fillStyle="#0f1a24";c.fillRect(0,0,W,H);head(c,W,"58동, 모의 투자 동아리",`${Math.max(0,Math.ceil(DUR-st.clock))}초`,"#1b3a57");
+     if(st.clock>=DUR){if(st.sh>0)sell();const r=Math.round((val()/1000000-1)*100);done(st,"stock",Math.max(0,r),r>=30?`수익 ${r}%! 투자 동아리에서 스카우트 제의`:r>0?`수익 ${r}%. 오늘 저녁은 샤로수길`:`수익 ${r}%. 투자 일지에 반성 한 줄`,{name:"모의 투자",xp:35,div:1,unit:"%",good:r>0,titles:[[r>=30,"모의 투자 큰손"]]});}},
+   draw(c){c.fillStyle="#0f1a24";c.fillRect(0,0,W,H);head(c,W,"58동, 모의 투자 대회",`${Math.max(0,Math.ceil(DUR-st.clock))}초`,"#1b3a57");
      const pts=st.pts,mn=Math.min(...pts)*.98,mx=Math.max(...pts)*1.02,X=i=>12+i*(W-24)/159,Y=v=>320-(v-mn)/(mx-mn)*230;
      c.strokeStyle="#2c4256";c.lineWidth=1;for(let i=0;i<5;i++){c.beginPath();c.moveTo(12,90+i*57);c.lineTo(W-12,90+i*57);c.stroke();}
      c.strokeStyle=pts[pts.length-1]>=pts[0]?"#ff6b6b":"#4dabf7";c.lineWidth=2;c.beginPath();pts.forEach((v,i)=>i?c.lineTo(X(i),Y(v)):c.moveTo(X(i),Y(v)));c.stroke();
      for(const [i,t] of st.mk)if(i>=0){c.fillStyle=t==="B"?"#ff6b6b":"#4dabf7";c.font="700 11px sans-serif";c.textAlign="center";c.fillText(t==="B"?"▲산다":"▼판다",X(i),Y(pts[i]||pts[0])-8);}
-     c.fillStyle="#fff";c.font="700 14px sans-serif";c.textAlign="left";c.fillText(`학식 지수 ${st.p.toFixed(1)}`,12,62);c.textAlign="right";const r=(val()/1000000-1)*100;c.fillStyle=r>=0?"#ff8787":"#74c0fc";c.fillText(`${r>=0?"+":""}${r.toFixed(1)}% ${st.sh>0?"(보유 중)":""}`,W-12,62);
+     c.fillStyle="#fff";c.font="700 14px sans-serif";c.textAlign="left";c.fillText(`관악식품 ${st.p.toFixed(1)}`,12,62);c.textAlign="right";const r=(val()/1000000-1)*100;c.fillStyle=r>=0?"#ff8787":"#74c0fc";c.fillText(`${r>=0?"+":""}${r.toFixed(1)}% ${st.sh>0?"(보유 중)":""}`,W-12,62);
      if(st.newsT>0)bubble(c,st.news,W,H-40);if(st.over)MG.banner(c,W,`${st.result.split("!")[0].split(".")[0]}`,st.result);},get state(){return st;}};return g;}
 
 /* ── 8) 음대: 메트로놈 ── */
@@ -198,16 +198,16 @@ function circleGame(){const W=360,H=400,TRIES=3;let st;
      if(!st.pts.length){c.fillStyle="#9a8f80";c.font="14px sans-serif";c.textAlign="center";c.fillText("여기에 한 번에 원을 그려 보세요",W/2,H/2);}
      if(st.over)MG.banner(c,W,`${st.best}점`,st.result);},get state(){return st;}};return g;}
 
-/* ── 10) 농생대: 줄 맞춰 모내기 ── */
+/* ── 10) 농생대: 온실 모종 심기 ── */
 function riceGame(){const W=360,H=400,ROWS=3,PER=6;let st;
   const plant=()=>{if(!st||st.over)return;const row=st.k/PER|0,col=st.k%PER;const ly=120+row*90;const d=Math.abs(st.y-ly);const p=Math.max(0,Math.round(10-d/3));st.score+=p;st.pl.push([40+col*55,st.y,p]);st.k++;MG.snd(p>=8?"good":"click");
-    if(st.k%PER===0&&st.k<ROWS*PER){st.say=pk(["한 줄 끝! 허리 한 번 펴고","이장님: 오, 제법인데?","농활 온 것 같다"]);st.sayT=1.2;}
-    if(st.k>=ROWS*PER){const s=st.score;done(st,"rice",s,s>=160?"줄이 자로 잰 듯하다. 가을이 기대된다":s>=110?"살짝 구불구불. 벼는 잘 자랄 거다":"논이 추상화가 됐다",{name:"모내기",xp:40,div:4,good:s>=110,titles:[[s>=165,"농생대의 손"]]});}};
-  const g={id:"rice",title:"🌾 줄 맞춰 모내기 (농생대)",w:W,h:H,buttons:[["심기!",plant,true,true],["다시",()=>g.start()]],
-   start(){st={clock:0,y:0,k:0,score:0,pl:[],over:false,say:"",sayT:0};MG.tip("모가 위아래로 흔들린다. 못줄(흰 줄)에 왔을 때 심는다. 18포기.");MG.sub(`최고 ${rec("rice").best}점`);},
+    if(st.k%PER===0&&st.k<ROWS*PER){st.say=pk(["한 줄 끝! 허리 한 번 펴고","조교님: 오, 간격 딱 좋네요","흙냄새가 좋다"]);st.sayT=1.2;}
+    if(st.k>=ROWS*PER){const s=st.score;done(st,"rice",s,s>=160?"줄이 자로 잰 듯하다. 상추가 잘 자라겠다":s>=110?"살짝 구불구불. 그래도 상추는 자란다":"모종판이 추상화가 됐다",{name:"모종 심기",xp:40,div:4,good:s>=110,titles:[[s>=165,"농생대의 손"]]});}};
+  const g={id:"rice",title:"🌱 온실 모종 심기 (농생대)",w:W,h:H,buttons:[["심기!",plant,true,true],["다시",()=>g.start()]],
+   start(){st={clock:0,y:0,k:0,score:0,pl:[],over:false,say:"",sayT:0};MG.tip("모종이 위아래로 흔들린다. 흰 줄에 왔을 때 심는다. 18포기.");MG.sub(`최고 ${rec("rice").best}점`);},
    key(k,d,rep){if(d&&!rep&&(k===" "||k==="Enter")){plant();return true;}return false;},tap(){plant();},
    step(dt){st.clock+=dt;st.sayT-=dt;if(st.over)return;const row=Math.min(ROWS-1,st.k/PER|0);const ly=120+row*90;const sp=2.4+st.k*.12;st.y=ly+Math.sin(st.clock*sp)*34;},
-   draw(c){c.fillStyle="#8fb7c9";c.fillRect(0,0,W,H);c.fillStyle="#6f9aa8";for(let i=0;i<12;i++)c.fillRect(0,50+i*30,W,2);head(c,W,"200동 실습 논",`${st.k}/${ROWS*PER}포기, ${st.score}점`,"#4b6b2a");
+   draw(c){c.fillStyle="#8b6b4a";c.fillRect(0,0,W,H);c.fillStyle="#76593c";for(let i=0;i<12;i++)c.fillRect(0,50+i*30,W,2);head(c,W,"농생대 온실",`${st.k}/${ROWS*PER}포기, ${st.score}점`,"#4b6b2a");
      for(let r=0;r<ROWS;r++){const ly=120+r*90;c.strokeStyle="rgba(255,255,255,.9)";c.lineWidth=1.5;c.beginPath();c.moveTo(10,ly);c.lineTo(W-10,ly);c.stroke();}
      for(const [x,y] of st.pl){c.strokeStyle="#3f7d20";c.lineWidth=3;c.beginPath();c.moveTo(x,y+8);c.lineTo(x-5,y-10);c.moveTo(x,y+8);c.lineTo(x,y-14);c.moveTo(x,y+8);c.lineTo(x+5,y-10);c.stroke();}
      if(!st.over&&st.k<ROWS*PER){const x=40+(st.k%PER)*55;c.strokeStyle="#7fbf3f";c.lineWidth=3;c.beginPath();c.moveTo(x,st.y+8);c.lineTo(x-5,st.y-10);c.moveTo(x,st.y+8);c.lineTo(x,st.y-14);c.moveTo(x,st.y+8);c.lineTo(x+5,st.y-10);c.stroke();c.fillStyle="#f1d2b3";c.beginPath();c.arc(x+6,st.y-16,6,0,7);c.fill();}
@@ -252,11 +252,11 @@ function pillGame(){const W=360,H=380,DUR=25;let st;
 /* ───────── 건물에 붙이기 ───────── */
 const LIST=[["spell","📝","맞춤법 지키미","인문대",["1","2","3","4","5","6","7","8","14"],spellGame],["math","🧮","칠판 암산","수리과학부",["27","129"],mathGame],["physics","🎯","포물선 던지기","물리",["56","19"],physicsGame],
  ["titration","🧪","적정 실험","자연대",["22","24","25","26","28","500"],titrationGame],["micro","🔬","현미경 초점","자연대",["22","24","25","26","28","500"],microGame],["bug","🐛","버그 잡기","컴퓨터공학",["301","302","138"],bugGame],
- ["stock","📈","학식 지수 단타","경영대",["58","59"],stockGame],["beat","🎼","메트로놈","음대",["53","54","55"],beatGame],["circle","⭕","한 획 원 그리기","미대",["49","50","51","52"],circleGame],
- ["rice","🌾","줄 맞춰 모내기","농생대",["200","201","203"],riceGame],["stetho","🩺","청진기","수의대",["85","80"],stethoGame],["pill","💊","알약 분류","약대",["20","21","29","141","142"],pillGame]];
+ ["stock","📈","모의 투자 대회","경영대",["58","59"],stockGame],["beat","🎼","메트로놈","음대",["53","54","55"],beatGame],["circle","⭕","한 획 원 그리기","미대",["49","50","51","52"],circleGame],
+ ["rice","🌱","온실 모종 심기","농생대",["200","201","203"],riceGame],["stetho","🩺","청진기","수의대",["85","80"],stethoGame],["pill","💊","알약 분류","약대",["20","21","29","141","142"],pillGame]];
 function boot(){X=window.RPGX;G=window.__g;MG=window.MiniGames;if(!X||!G||!MG||!MG.register||!MG.banner||!window.RPG||!window.RPG._){setTimeout(boot,240);return;}R=window.__rpg;
-  const bb=X.bcard;X.bcard=(b,...a)=>{const r=bb?bb(b,...a):undefined;try{if(R.started){const ds=[b.dong,...(b.al||[])].filter(Boolean).map(String);
-      for(const [id,ic,nm,dept,dongs,f] of LIST)if(dongs.some(d=>ds.includes(d)))G.act(`🎓 ${ic} ${nm} (${dept})`,()=>{G.exitBuilding&&G.exitBuilding();MG.open(f());});}}catch(e){console.warn("DeptGames bcard",e);}return r;};
+  const ds=b=>[b.dong,...(b.al||[])].filter(Boolean).map(String);
+  for(const [id,ic,nm,dept,dongs,f] of LIST)MG.spot({id,label:`${ic} ${nm} (${dept})`,test:b=>dongs.some(d=>ds(b).includes(d)),make:f});
   for(const [id,ic,nm,dept,dongs] of LIST)MG.register({id,icon:ic,name:`${nm}, ${dept}`,where:`${dongs.slice(0,4).join(", ")}${dongs.length>4?"…":""}동 건물 안`,best:()=>D[id]&&D[id].best?`최고 ${D[id].best}`:""});
   try{X._more.TITLES.push(["dept5","학과 투어",()=>LIST.filter(l=>D[l[0]]&&D[l[0]].plays).length>=5,"학과 놀이 5가지"],["dept12","전과의 달인",()=>LIST.every(l=>D[l[0]]&&D[l[0]].plays),"학과 놀이 12가지 전부"]);}catch(_){}
   window.DeptGames={D,LIST,spellGame,mathGame,physicsGame,titrationGame,microGame,bugGame,stockGame,beatGame,circleGame,riceGame,stethoGame,pillGame};}

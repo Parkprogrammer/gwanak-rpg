@@ -4,7 +4,7 @@
    2 8쪽 맞추기: 내용을 덜 잃게 줄여서 8쪽 안에. 글자 크기, 여백, 줄 간격을 건드리면 형식 위반으로 반려
    3 GPU 줄서기: 들어오는 작업을 GPU 네 대에 나눠 넣는다. 교수님 데모는 급하다
    4 추세선 긋기: 점들 사이로 직선을 끌어 긋는다. 최소제곱 직선과 비교해 점수
-   5 밤샘 집중: 커피와 산책으로 집중도를 초록 띠 안에 두면 논문이 써진다
+   5 간식 당번: 연구실 사람들 메모(좋아함, 못 먹음)를 보고 예산 안에서 간식을 고른다
    6 리뷰어 2의 답장: 심사평마다 답변을 고른다. 성실한 답이 최고, 따지는 답은 감점
    놀이마다 기준을 넘으면 '연구 성과' 도장. 3개면 석사, 6개면 박사 칭호(게임 속 학위). 진행은 localStorage "gwanak-research-v1". */
 (function(){
@@ -24,7 +24,7 @@ function done(st,id,score,result,o){st.over=true;st.result=result;const d=rec(id
     if(nStamp()===3)MG.title("게임 속 석사");if(nStamp()===6)MG.title("게임 속 박사");}
   for(const [c,t] of o.titles||[])if(c)MG.title(t);save();
   MG.tip(`${result}${nb?", 새 기록!":""}${st2}`);MG.sub(`최고 ${d.best}${o.unit||"점"}, 성과 기준 ${GOAL[id]}${o.unit||"점"}`);MG.snd(o.good?"badge":"click");}
-const GOAL={honest:100,page8:200,gpu:40,fit:300,coffee:600,reviewer:10};
+const GOAL={honest:100,page8:200,gpu:40,fit:300,snack:250,reviewer:10};
 const head=(c,W,l,r,bg)=>{c.fillStyle=bg||"#12222c";c.fillRect(0,0,W,40);c.fillStyle="#fff";c.font="700 14px sans-serif";c.textAlign="left";c.fillText(l,12,26);c.textAlign="right";c.fillText(r,W-12,26);};
 const bubble=(c,txt,W,y)=>{c.font="13px sans-serif";const w=Math.min(W-16,c.measureText(txt).width+18);c.fillStyle="rgba(18,34,44,.9)";c.fillRect((W-w)/2,y,w,26);c.fillStyle="#fff";c.textAlign="center";c.fillText(txt,W/2,y+18);};
 const say=(st,t,s)=>{st.say=t;st.sayT=s||1.5;};
@@ -44,7 +44,7 @@ function honestGame(){const W=360,H=420,DUR=35,BW=170,BH=34,FLOOR=H-70;let st;
      st.items=st.items.filter(it=>it.t===0||it.t>0);
      if(st.life<=0||st.clock>=DUR){const s=st.score,ok=st.life>0;done(st,"honest",ok?s:Math.floor(s/3),!ok?"논문 철회… 처음부터 다시 정직하게":st.life===3?"재현 가능한 논문! 심사위원이 데이터까지 내려받아 봤다":"게재는 됐지만 마음 한쪽이 찜찜하다",
        {name:"정직한 연구자",xp:40,div:4,good:ok&&s>=GOAL.honest,titles:[[ok&&st.life===3&&s>=150,"정직한 연구자"]]});}},
-   draw(c){c.fillStyle="#f3f6f4";c.fillRect(0,0,W,H);head(c,W,"연구동, 논문 마감 2주 전",`${"❤️".repeat(Math.max(0,st.life))} ${Math.max(0,Math.ceil(DUR-st.clock))}초 ${st.score}점`,"#2f5d50");
+   draw(c){c.fillStyle="#f3f6f4";c.fillRect(0,0,W,H);head(c,W,"연구동, 실험 노트 정리",`${"❤️".repeat(Math.max(0,st.life))} ${Math.max(0,Math.ceil(DUR-st.clock))}초 ${st.score}점`,"#2f5d50");
      c.fillStyle="#d8e2dc";c.fillRect(20,FLOOR+10,W-40,50);c.fillStyle="#2f5d50";c.font="700 14px sans-serif";c.textAlign="center";c.fillText(`📄 내 논문 (좋은 습관 ${st.paper}개)`,W/2,FLOOR+40);
      for(const it of st.items){c.globalAlpha=it.t>0?Math.max(0,it.t/.35):1;c.fillStyle=it.bad?"#ffe3e3":"#d3f9d8";c.strokeStyle=it.bad?"#e03131":"#2f9e44";c.lineWidth=2;c.fillRect(it.x-BW/2,it.y-BH/2,BW,BH);c.strokeRect(it.x-BW/2,it.y-BH/2,BW,BH);
        c.fillStyle="#12222c";c.font="12px sans-serif";c.textAlign="center";c.fillText((it.bad?"😈 ":"🌱 ")+it.txt,it.x,it.y+4);if(it.t>0&&it.bad){c.fillStyle="#e03131";c.font="700 16px sans-serif";c.fillText("✋ 거절",it.x,it.y-20);}c.globalAlpha=1;}
@@ -65,9 +65,9 @@ function page8Game(){const W=360,H=430,ROUNDS=3,RT=25,RY=96,RH=40;let st;
    start(){st={round:0,score:0,over:false,clock:0};newRound();MG.tip("줄일 방법을 눌러 고르고 제출. 내용은 덜 잃을수록, 8쪽에 딱 맞을수록 좋다. 형식을 건드리면 반려!");MG.sub(`최고 ${rec("page8").best}점, 성과 기준 ${GOAL.page8}점`);},
    key(k,d){if(!d)return false;if(/^[1-7]$/.test(k)){g.tap(W/2,RY+(+k-1)*RH+RH/2);return true;}if(k==="Enter"){submit();return true;}return false;},
    tap(x,y){if(!st||st.over||st.msgT>0)return;const i=Math.floor((y-RY)/RH);if(i<0||i>=st.opts.length)return;st.sel.has(i)?st.sel.delete(i):st.sel.add(i);MG.snd("click");},
-   step(dt){st.clock+=dt;if(st.over)return;if(st.msgT>0){st.msgT-=dt;if(st.msgT<=0){if(st.round>=ROUNDS){const s=st.score;done(st,"page8",s,s>=260?"편집장이 형식 모범 사례로 돌려 봤다":s>=180?"마감 3분 전 제출 성공":"다음 학회를 노리자",{name:"8쪽 맞추기",xp:40,div:7,good:s>=GOAL.page8,titles:[[s>=270,"8쪽의 장인"]]});}else newRound();}return;}
+   step(dt){st.clock+=dt;if(st.over)return;if(st.msgT>0){st.msgT-=dt;if(st.msgT<=0){if(st.round>=ROUNDS){const s=st.score;done(st,"page8",s,s>=260?"편집장이 형식 모범 사례로 돌려 봤다":s>=180?"형식 검사를 한 번에 통과":"다음 학회를 노리자",{name:"8쪽 맞추기",xp:40,div:7,good:s>=GOAL.page8,titles:[[s>=270,"8쪽의 장인"]]});}else newRound();}return;}
      st.rt+=dt;if(st.rt>=RT)submit();},
-   draw(c){c.fillStyle="#f8f9fa";c.fillRect(0,0,W,H);head(c,W,"학회 투고 마감",`${Math.min(st.round+1,ROUNDS)}/${ROUNDS}편 ${st.score}점`,"#364fc7");
+   draw(c){c.fillStyle="#f8f9fa";c.fillRect(0,0,W,H);head(c,W,"학회 투고 준비",`${Math.min(st.round+1,ROUNDS)}/${ROUNDS}편 ${st.score}점`,"#364fc7");
      const p=pages();c.fillStyle=p<=8.0001?"#2b8a3e":"#c92a2a";c.font="700 22px sans-serif";c.textAlign="left";c.fillText(`${p.toFixed(2)}쪽`,14,76);c.fillStyle="#495057";c.font="12px sans-serif";c.fillText(`/ 8쪽까지`,104,76);c.textAlign="right";c.fillText(`남은 시간 ${Math.max(0,Math.ceil(RT-st.rt))}초`,W-14,60);
      c.fillStyle="#dee2e6";c.fillRect(200,70,146,10);c.fillStyle=p<=8.0001?"#51cf66":"#ff8787";c.fillRect(200,70,Math.min(146,146*p/9.5),10);c.fillStyle="#12222c";c.fillRect(200+146*8/9.5,66,2,18);
      st.opts.forEach((o,i)=>{const y=RY+i*RH,on=st.sel.has(i);c.fillStyle=on?"#dbe4ff":"#fff";c.fillRect(10,y+3,W-20,RH-6);c.strokeStyle=on?"#4263eb":"#ced4da";c.lineWidth=on?2:1;c.strokeRect(10,y+3,W-20,RH-6);
@@ -75,7 +75,7 @@ function page8Game(){const W=360,H=430,ROUNDS=3,RT=25,RY=96,RH=40;let st;
      if(st.msgT>0)bubble(c,st.msg,W,H-40);if(st.over)MG.banner(c,W,`${st.score}점`,st.result);},get state(){return st;}};return g;}
 
 /* ── 3) GPU 줄서기 ── */
-const JOBK=[["내 실험","#4dabf7",1,3.6],["선배 실험","#b197fc",1,3.6],["교수님 데모 (급함)","#ff8787",2,2.2]];
+const JOBK=[["내 실험","#4dabf7",1,3.6],["선배 실험","#b197fc",1,3.6],["데모 데이 준비 (급함)","#ff8787",2,2.2]];
 function gpuGame(){const W=360,H=430,DUR=40,CAP=12,UH=22,TOP=110,CW=70,GX=[22,104,186,268];let st;
   const load=q=>q.reduce((a,j)=>a+j.rem,0);
   const newJob=()=>{const k=rr()<.18?2:rr()<.5?0:1;st.job={u:1+Math.floor(rr()*(k===2?3:5)),k,w:JOBK[k][3]};};
@@ -85,9 +85,9 @@ function gpuGame(){const W=360,H=430,DUR=40,CAP=12,UH=22,TOP=110,CW=70,GX=[22,10
    key(k,d){if(d&&/^[1-4]$/.test(k)){place(+k-1);return true;}return false;},tap(x,y){if(y<TOP-10)return;const i=GX.findIndex(gx=>x>=gx-6&&x<=gx+CW+6);if(i>=0)place(i);},
    step(dt){st.clock+=dt;st.sayT-=dt;if(st.over)return;
      for(const q of st.cols){if(!q.length)continue;q[0].rem-=dt*.9;if(q[0].rem<=0){const j=q.shift();st.score+=j.u*JOBK[j.k][2];st.done++;}}
-     if(st.job){st.job.w-=dt;if(st.job.w<=0){st.lost++;say(st,st.job.k===2?"교수님 데모를 놓쳤다… 랩미팅이 길어질 예정":"옆 연구실이 GPU를 가로챘다",1.2);newJob();}}
-     if(st.clock>=DUR){const s=st.score;done(st,"gpu",s,s>=55?"GPU 사용률 98%. 연구실 서버 관리자 등극":s>=35?"실험이 밤새 잘 돌았다":"아침에 보니 절반이 대기 중이었다",{name:"GPU 줄서기",xp:40,div:1.2,good:s>=GOAL.gpu,titles:[[s>=55,"GPU 스케줄러"]]});}},
-   draw(c){c.fillStyle="#101820";c.fillRect(0,0,W,H);head(c,W,"연구실 서버, 새벽 1시",`${Math.max(0,Math.ceil(DUR-st.clock))}초 ${st.score}점`,"#0b7285");
+     if(st.job){st.job.w-=dt;if(st.job.w<=0){st.lost++;say(st,st.job.k===2?"데모 준비 작업을 놓쳤다. 다음엔 먼저 넣자":"옆 연구실이 먼저 GPU를 잡았다",1.2);newJob();}}
+     if(st.clock>=DUR){const s=st.score;done(st,"gpu",s,s>=55?"GPU 사용률 98%. 연구실 서버 관리자 등극":s>=35?"실험이 술술 잘 돌았다":"다음 날 보니 절반이 대기 중이었다",{name:"GPU 줄서기",xp:40,div:1.2,good:s>=GOAL.gpu,titles:[[s>=55,"GPU 스케줄러"]]});}},
+   draw(c){c.fillStyle="#101820";c.fillRect(0,0,W,H);head(c,W,"연구실 서버실",`${Math.max(0,Math.ceil(DUR-st.clock))}초 ${st.score}점`,"#0b7285");
      if(st.job){const k=JOBK[st.job.k];c.fillStyle=k[1];c.fillRect(W/2-60,48,120,Math.min(54,st.job.u*10+4));c.fillStyle="#12222c";c.font="700 12px sans-serif";c.textAlign="center";c.fillText(`${k[0]} ${st.job.u}시간`,W/2,64);
        c.fillStyle="#fff";c.fillRect(W/2-60,104,120*Math.max(0,st.job.w/k[3]),3);}
      st.cols.forEach((q,i)=>{const x=GX[i];c.strokeStyle="#3bc9db";c.lineWidth=2;c.strokeRect(x,TOP,CW,CAP*UH);let y=TOP+CAP*UH;
@@ -113,32 +113,41 @@ function fitGame(){const W=360,H=420,ROUNDS=4,PX0=40,PX1=340,PY0=60,PY1=360;let 
    step(dt){st.clock+=dt;if(st.over)return;if(st.resT>0){st.resT-=dt;if(st.resT<=0){if(st.round>=ROUNDS){const s=st.score;done(st,"fit",s,s>=360?"눈대중 회귀분석의 달인":s>=280?"통계 수업 A":"엑셀 추세선 기능을 쓰자",{name:"추세선",xp:40,div:9,good:s>=GOAL.fit,titles:[[s>=370,"눈대중 회귀분석"]]});}else newRound();}}},
    draw(c){c.fillStyle="#fff";c.fillRect(0,0,W,H);head(c,W,"실험 결과 정리",`${Math.min(st.round+1,ROUNDS)}/${ROUNDS} ${st.score}점`,"#5f3dc4");
      c.strokeStyle="#ced4da";c.lineWidth=1;c.strokeRect(PX0,PY0,PX1-PX0,PY1-PY0);for(let i=1;i<5;i++){c.beginPath();c.moveTo(PX0,PY0+i*(PY1-PY0)/5);c.lineTo(PX1,PY0+i*(PY1-PY0)/5);c.stroke();}
-     c.fillStyle="#495057";c.font="11px sans-serif";c.textAlign="center";c.fillText("커피 섭취량 (잔)",(PX0+PX1)/2,PY1+16);c.save();c.translate(16,(PY0+PY1)/2);c.rotate(-Math.PI/2);c.fillText("논문 진도 (쪽)",0,0);c.restore();
+     c.fillStyle="#495057";c.font="11px sans-serif";c.textAlign="center";c.fillText("산책 시간 (분)",(PX0+PX1)/2,PY1+16);c.save();c.translate(16,(PY0+PY1)/2);c.rotate(-Math.PI/2);c.fillText("떠오른 아이디어 (개)",0,0);c.restore();
      c.fillStyle="#5f3dc4";for(const [x,y] of st.pts){c.beginPath();c.arc(x,y,4,0,7);c.fill();}
      const ln=(m,b,col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(PX0,m*PX0+b);c.lineTo(PX1,m*PX1+b);c.stroke();};
      if(st.line){const [x1,y1,x2,y2]=st.line;if(Math.abs(x2-x1)>1){const m=(y2-y1)/(x2-x1);c.save();c.beginPath();c.rect(PX0,PY0,PX1-PX0,PY1-PY0);c.clip();ln(m,y1-m*x1,"#f76707",3);c.restore();}}
      if(st.resT>0){c.save();c.beginPath();c.rect(PX0,PY0,PX1-PX0,PY1-PY0);c.clip();c.setLineDash([6,4]);ln(st.best[0],st.best[1],"#2f9e44",2);c.setLineDash([]);c.restore();bubble(c,`${st.res.s}점, ${st.res.m}`,W,H-40);}
      else if(st.note)bubble(c,st.note,W,H-40);if(st.over)MG.banner(c,W,`${st.score}점`,st.result);},get state(){return st;}};return g;}
 
-/* ── 5) 밤샘 집중 ── */
-const NIGHT=[["📧 새벽 2시, 교수님 메일: \"내일 아침 미팅 가능?\"",15,12],["🍜 야식 도착! 잠깐 기운이 난다",9,0],["😴 옆자리 선배가 코를 곤다",-8,0],["🔔 '실험 끝남' 알림! 결과가 좋다",10,4],["🐈 창밖 고양이와 눈이 마주쳤다",-4,-6]];
-function coffeeGame(){const W=360,H=400,DUR=45;let st;
-  const cup=()=>{if(!st||st.over)return;st.caf+=22;st.cups++;MG.snd("click");if(st.cups===6)say(st,"커피 여섯 잔째… 심장이 박자를 탄다",1.4);};
-  const walk=()=>{if(!st||st.over||st.wcd>0)return;st.j=Math.max(0,st.j-18);st.f-=7;st.wcd=3;say(st,"연구동 복도 한 바퀴. 손 떨림이 가라앉는다",1.1);MG.snd("click");};
-  const g={id:"coffee",title:"☕ 밤샘 집중",w:W,h:H,buttons:[["☕ 커피",cup,true,true],["🚶 산책",walk,false,true],["다시",()=>g.start()]],
-   start(){st={clock:0,f:55,caf:0,j:0,wcd:0,words:0,cups:0,ev:7+rr()*3,over:false,say:"",sayT:0,state:""};MG.tip("집중도를 초록 띠 안에 두면 논문이 써진다. 커피는 조금 뒤에 효과가 오고, 많이 마시면 손이 떨린다.");MG.sub(`최고 ${rec("coffee").best}자, 성과 기준 ${GOAL.coffee}자`);},
-   key(k,d,rep){if(!d||rep)return false;if(k===" "||k==="c"){cup();return true;}if(k==="w"||k==="Enter"){walk();return true;}return false;},
-   step(dt){st.clock+=dt;st.sayT-=dt;st.wcd-=dt;if(st.over)return;const ab=st.caf*.45*dt;st.caf-=ab;st.f+=ab;st.j=Math.max(0,st.j-dt*2.2)+ab*.55;st.f-=(5.5+st.clock*.12)*dt;st.f=Math.max(0,Math.min(100,st.f));
-     st.ev-=dt;if(st.ev<=0){st.ev=7+rr()*4;const e=pk(NIGHT);st.f=Math.max(0,Math.min(100,st.f+e[1]));st.j=Math.max(0,st.j+e[2]);say(st,e[0],2);}
-     const inBand=st.f>=40&&st.f<=75&&st.j<30;if(inBand){st.words+=26*dt;st.state="✍️ 술술 써진다";}else if(st.j>=30||st.f>85){st.words=Math.max(0,st.words-6*dt);st.state="🫨 오타투성이";}else if(st.f<20){st.state="😪 졸음";}else st.state="🙂 그럭저럭";
-     if(st.clock>=DUR){const w=Math.floor(st.words);done(st,"coffee",w,w>=800?"아침 7시, 초고 완성! 해가 뜬다":w>=500?"서론과 방법까지 썼다":"빈 문서에 커서만 깜빡인다",{name:"밤샘 집중",xp:40,div:18,unit:"자",good:w>=GOAL.coffee,titles:[[w>=850,"새벽의 연구자"]]});}},
-   draw(c){c.fillStyle="#1c1f33";c.fillRect(0,0,W,H);const hh=(23+Math.floor(st.clock/DUR*8))%24;const sky=Math.max(0,(st.clock/DUR-.75)*4);head(c,W,`연구실, ${String(hh).padStart(2,"0")}:00`,`${Math.floor(st.words)}자`,"#2e3359");
-     c.fillStyle=`rgba(255,200,120,${sky*.5})`;c.fillRect(0,40,W,60);
-     const bx=40,by=120,bw=W-80,bh=26;c.fillStyle="#343a40";c.fillRect(bx,by,bw,bh);c.fillStyle="rgba(81,207,102,.35)";c.fillRect(bx+bw*.4,by,bw*.35,bh);c.fillStyle="#ffd43b";c.fillRect(bx+bw*st.f/100-3,by-4,6,bh+8);
-     c.fillStyle="#dee2e6";c.font="12px sans-serif";c.textAlign="left";c.fillText("집중도",bx,by-8);c.fillText("손 떨림",bx,by+64);c.fillStyle="#343a40";c.fillRect(bx,by+70,bw,10);c.fillStyle=st.j>=30?"#ff6b6b":"#74c0fc";c.fillRect(bx,by+70,bw*Math.min(1,st.j/60),10);
-     c.fillStyle="#ced4da";c.fillText(`몸속 커피 ${st.caf.toFixed(0)}, 마신 잔 ${st.cups}`,bx,by+100);
-     c.fillStyle="#f8f9fa";c.fillRect(40,262,W-80,84);c.fillStyle="#495057";c.font="11px monospace";const n=Math.floor(st.words/40);for(let i=0;i<Math.min(6,n);i++)c.fillRect(50,274+i*11,(W-100)*(i===Math.min(6,n)-1?((st.words%40)/40):1),5);
-     c.fillStyle="#fff";c.font="700 15px sans-serif";c.textAlign="center";c.fillText(st.state,W/2,246);if(st.sayT>0)bubble(c,st.say,W,H-40);if(st.over)MG.banner(c,W,`${Math.floor(st.words)}자`,st.result);},get state(){return st;}};return g;}
+/* ── 5) 간식 당번 ── */
+const SNK=[["🍫","초코바",1500,["단것","초코"]],["🥜","견과 믹스",3000,["짭짤","견과"]],["🍪","쿠키",2500,["단것","밀가루"]],["🍙","삼각김밥",1300,["든든"]],["🍊","귤 한 봉지",4000,["과일"]],["🥨","프레첼",2000,["짭짤","밀가루"]],
+ ["🍵","녹차",1200,["음료"]],["🧃","사과 주스",1500,["음료","과일"]],["🍠","군고구마",3000,["든든"]],["🍬","민트 사탕",1000,["단것","민트"]],["🥛","두유",1300,["음료","콩"]],["🍘","쌀과자",1800,["짭짤"]]];
+const LIKE=["단것","짭짤","든든","과일","음료"],CANT=["견과","밀가루","민트","콩","초코"],WHO=["민 선배","하 선배","도윤","서아","예준","주 박사님","교수님"];
+function snackGame(){const W=360,H=440,ROUNDS=3,RT=30,BUD=10000,GX=12,GY=168,CW=84,CH=70;let st;
+  const happy=(m,set)=>set.some(i=>SNK[i][3].includes(m.like)&&!(m.cant&&SNK[i][3].includes(m.cant)));
+  const solvable=ms=>{for(let mask=1;mask<1<<SNK.length;mask++){let cost=0;const set=[];for(let i=0;i<SNK.length;i++)if(mask>>i&1){cost+=SNK[i][2];set.push(i);}if(cost<=BUD&&ms.every(m=>happy(m,set)))return true;}return false;};
+  const newRound=()=>{let ms;do{ms=shuf(WHO).slice(0,4).map(n=>({n,like:pk(LIKE),cant:rr()<.6?pk(CANT):null}));}while(!solvable(ms));st.ms=ms;st.sel=new Set();st.rt=0;st.msg="";st.msgT=0;};
+  const total=()=>[...st.sel].reduce((a,i)=>a+SNK[i][2],0);
+  const pay=()=>{if(!st||st.over||st.msgT>0)return;const set=[...st.sel],t=total();let s=0;
+    if(t>BUD){st.msg="예산 초과! 영수증을 다시 봤다 (0점)";MG.snd("click");}
+    else{const h=st.ms.filter(m=>happy(m,set)).length;s=h*25+Math.floor((BUD-t)/500);st.msg=h===4?pk(["모두 만족! 간식 시간에 박수가 나왔다","완벽한 장보기. 다음 당번도 부탁받았다"]):`${4-h}명이 조금 아쉬워했다`;if(h===4)MG.snd("good");else MG.snd("click");st.happy=(st.happy||0)+h;}
+    st.score+=s;st.round++;st.msgT=1.8;};
+  const g={id:"snack",title:"🍪 간식 당번",w:W,h:H,buttons:[["계산!",pay,true,true],["다시",()=>g.start()]],
+   start(){st={round:0,score:0,over:false,clock:0,happy:0};newRound();MG.tip("메모를 보고 모두가 좋아할 간식을 고른다. 못 먹는 것이 든 간식은 그 사람에게 소용없다. 예산 1만 원, 남기면 조금 더 점수.");MG.sub(`최고 ${rec("snack").best}점, 성과 기준 ${GOAL.snack}점`);},
+   tap(x,y){if(!st||st.over||st.msgT>0)return;const c=Math.floor((x-GX)/CW),r=Math.floor((y-GY)/CH);if(c<0||c>3||r<0||r>2)return;const i=r*4+c;if(i>=SNK.length)return;st.sel.has(i)?st.sel.delete(i):st.sel.add(i);MG.snd("click");},
+   key(k,d){if(d&&k==="Enter"){pay();return true;}return false;},
+   step(dt){st.clock+=dt;if(st.over)return;if(st.msgT>0){st.msgT-=dt;if(st.msgT<=0){if(st.round>=ROUNDS){const s=st.score;done(st,"snack",s,st.happy>=12?"세 번 모두 모두가 만족. 간식 당번 명예의 전당":s>=GOAL.snack?"오늘 간식 시간은 평화로웠다":"다음 당번 때는 메모를 더 꼼꼼히",{name:"간식 당번",xp:40,div:7,good:s>=GOAL.snack,titles:[[st.happy>=12,"간식 당번 명예의 전당"]]});}else newRound();}return;}
+     st.rt+=dt;if(st.rt>=RT)pay();},
+   draw(c){c.fillStyle="#fff9db";c.fillRect(0,0,W,H);head(c,W,"생협 매점, 연구실 간식 장보기",`${Math.min(st.round+1,ROUNDS)}/${ROUNDS} ${st.score}점`,"#e67700");
+     c.fillStyle="#fff3bf";c.fillRect(10,48,W-20,108);c.fillStyle="#12222c";c.font="700 12px sans-serif";c.textAlign="left";c.fillText("📝 간식 메모",18,64);c.font="12px sans-serif";
+     st.ms.forEach((m,i)=>{const ok=happy(m,[...st.sel]);c.fillStyle=ok?"#2b8a3e":"#12222c";c.fillText(`${ok?"😋":"🙂"} ${m.n}: ${m.like} 좋아함${m.cant?`, ${m.cant} 못 먹음`:""}`,18,84+i*18);});
+     c.textAlign="right";c.fillStyle="#868e96";c.fillText(`남은 시간 ${Math.max(0,Math.ceil(RT-st.rt))}초`,W-18,64);
+     SNK.forEach((it,i)=>{const x=GX+(i%4)*CW,y=GY+Math.floor(i/4)*CH,on=st.sel.has(i);c.fillStyle=on?"#ffe066":"#fff";c.fillRect(x+3,y+3,CW-6,CH-6);c.strokeStyle=on?"#f08c00":"#dee2e6";c.lineWidth=on?3:1;c.strokeRect(x+3,y+3,CW-6,CH-6);
+       c.font='20px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';c.textAlign="center";c.fillText(it[0],x+CW/2,y+25);c.fillStyle="#12222c";c.font="11px sans-serif";c.fillText(it[1],x+CW/2,y+44);c.fillStyle="#e8590c";c.font="10px sans-serif";c.fillText(it[3].join(", "),x+CW/2,y+55);c.fillStyle="#868e96";c.fillText(`${it[2].toLocaleString()}원`,x+CW/2,y+65);});
+     const t=total();c.fillStyle=t>BUD?"#c92a2a":"#12222c";c.font="700 14px sans-serif";c.textAlign="center";c.fillText(`장바구니 ${t.toLocaleString()}원 / ${BUD.toLocaleString()}원`,W/2,GY+3*CH+22);
+     
+     if(st.msgT>0)bubble(c,st.msg,W,H-40);if(st.over)MG.banner(c,W,`${st.score}점`,st.result);},get state(){return st;}};return g;}
 
 /* ── 6) 리뷰어 2의 답장 ── */
 const REV=[["실험이 데이터셋 하나뿐입니다.","좋은 지적입니다. 데이터셋 두 개를 더해 실험을 늘렸습니다 (표 3).","충분하다고 생각합니다.","향후 연구로 남기겠습니다."],
@@ -158,7 +167,7 @@ function reviewerGame(){const W=360,H=430,N=6,T=10,OY=210,OH=62;let st;
    key(k,d){if(d&&/^[123]$/.test(k)){pick(+k-1);return true;}return false;},tap(x,y){if(y>=OY)pick(Math.floor((y-OY)/OH));},
    step(dt){st.clock+=dt;if(st.over)return;if(st.msgT>0){st.msgT-=dt;if(st.msgT<=0){if(st.k>=N){const p=st.pts,dec=p>=11?"게재 승인 (Accept)":p>=8?"소폭 수정 후 게재 (Minor)":p>=4?"대폭 수정 (Major)":"게재 불가 (Reject)";
          done(st,"reviewer",Math.max(0,p),`${dec}`,{name:"리뷰어 답장",xp:40,div:.3,good:p>=GOAL.reviewer,titles:[[p>=12,"리뷰어 2를 감동시킨 사람"]]});}else next();}return;}
-     st.t-=dt;if(st.t<=0){st.k++;st.log.push(0);st.msg="답장을 안 보냈다. 편집장이 독촉 메일을 보냈다";st.msgT=1.2;}},
+     st.t-=dt;if(st.t<=0){st.k++;st.log.push(0);st.msg="답장을 못 정했다. 이 지적은 그냥 넘어갔다";st.msgT=1.2;}},
    draw(c){c.fillStyle="#fffdf6";c.fillRect(0,0,W,H);head(c,W,"심사 결과가 도착했습니다",`${Math.min(st.k+1,N)}/${N} ${st.pts}점`,"#862e9c");
      c.fillStyle="#f3d9fa";c.fillRect(12,54,W-24,130);c.fillStyle="#5f3dc4";c.font="700 12px sans-serif";c.textAlign="left";c.fillText(`리뷰어 2, 지적 ${Math.min(st.k+1,N)}`,24,74);c.fillStyle="#12222c";c.font="15px serif";wrap(c,`"${st.q[0]}"`,24,102,W-48,22);
      c.fillStyle="#e9ecef";c.fillRect(12,190,W-24,6);c.fillStyle="#ae3ec9";c.fillRect(12,190,(W-24)*Math.max(0,st.t/T),6);
@@ -167,18 +176,18 @@ function reviewerGame(){const W=360,H=430,N=6,T=10,OY=210,OH=62;let st;
      if(st.msgT>0)bubble(c,st.msg,W,H-48);if(st.over)MG.banner(c,W,st.result.split(" (")[0],`${st.pts}점`);},get state(){return st;}};return g;}
 
 /* ───────── 고르는 카드, 건물, NPC ───────── */
-const LIST=[["honest","🧑‍🔬","정직한 연구자",honestGame],["page8","📄","8쪽 맞추기",page8Game],["gpu","🖥️","GPU 줄서기",gpuGame],["fit","📉","추세선 긋기",fitGame],["coffee","☕","밤샘 집중",coffeeGame],["reviewer","✉️","리뷰어 2의 답장",reviewerGame]];
+const LIST=[["honest","🧑‍🔬","정직한 연구자",honestGame],["page8","📄","8쪽 맞추기",page8Game],["gpu","🖥️","GPU 줄서기",gpuGame],["fit","📉","추세선 긋기",fitGame],["snack","🍪","간식 당번",snackGame],["reviewer","✉️","리뷰어 2의 답장",reviewerGame]];
 function chooser(who){const n=nStamp();const deg=n>=6?"🎓 게임 속 박사":n>=3?"🎓 게임 속 석사":"학위 과정 중";
   G.cardOpen("🧑‍🔬 연구실 놀이",`연구 성과 ${n}/6, ${deg}`,`<p>${who||"연구실 화이트보드에 오늘 할 일이 적혀 있다. 무엇부터 할까?"}</p><p class="note">놀이마다 기준을 넘으면 🏅 연구 성과 도장. 3개면 석사, 6개면 박사 칭호를 받아요(게임 속 학위).</p><p class="note">${LIST.map(([id,ic,nm])=>`${D.stamp[id]?"🏅":"▫️"} ${ic} ${nm} ${D[id]&&D[id].best?`(최고 ${D[id].best})`:""}`).join("<br>")}</p>`);
   for(const [id,ic,nm,f] of LIST)G.act(`${ic} ${nm}`,()=>{G.closeCard();MG.open(f());},!D.stamp[id]&&LIST.find(l=>!D.stamp[l[0]])[0]===id);
   G.act("닫기",G.closeCard);}
 function boot(){X=window.RPGX;G=window.__g;MG=window.MiniGames;if(!X||!G||!MG||!MG.register||!MG.mkNpc||!window.RPG||!window.RPG._||!G.NODES){setTimeout(boot,260);return;}R=window.__rpg;
-  const bb=X.bcard;X.bcard=(b,...a)=>{const r=bb?bb(b,...a):undefined;try{if(R.started&&(b.k==="lab"||String(b.dong)==="500"))G.act("🧑‍🔬 연구실 놀이 (6가지)",()=>chooser());}catch(e){console.warn("ResearchGames bcard",e);}return r;};
+  for(const [id,ic,nm,f] of LIST)MG.spot({id,label:`${ic} ${nm}`,test:b=>b.k==="lab"||String(b.dong)==="500",make:f,note:()=>`🧑‍🔬 연구 성과 ${nStamp()}/6 (3개면 석사, 6개면 박사 칭호)`});
   try{const t=G.BYDONG.get("500")||G.BYDONG.get("301");const door=t?(G.NODES[t.door]?[G.NODES[t.door][0],G.NODES[t.door][1]]:[t.c[0],t.c[1]]):[G.GATE[0],G.GATE[1]];
-    npc=MG.mkNpc({id:"phd",label:"박사과정 선배 (E)",look:"grad",col:"#748ffc",c:MG.nodeNear(door,8,30,"phd"),h:[10,24],calls:["논문 마감이 사흘 남았어…","GPU 좀 같이 봐 줄래?","리뷰어 2가 또…","커피 한 잔 할래?"],hint:"박사과정 선배: 연구실 놀이",
-      run:()=>chooser(pk(["\"아, 마침 잘 왔다. 손이 모자라. 하나만 도와줄래? 끝나면 학식 살게.\"","\"지금 마감 세 개가 겹쳤어. 아무거나 하나만 맡아 줘.\"","\"연구는 결국 정직함이랑 체력이야. 둘 다 연습해 보자.\""]))});}catch(e){console.warn("ResearchGames npc",e);}
+    npc=MG.mkNpc({id:"phd",label:"박사과정 선배 (E)",look:"grad",col:"#748ffc",c:MG.nodeNear(door,8,30,"phd"),h:[10,24],calls:["간식 당번인데 같이 갈래?","GPU 줄 좀 같이 서 줄래?","리뷰가 왔어! 같이 볼래?","오늘 탁구 리그 있대"],hint:"박사과정 선배: 연구실 놀이",
+      run:()=>chooser(pk(["\"아, 마침 잘 왔다. 손이 모자라. 하나만 도와줄래? 끝나면 학식 살게.\"","\"오늘 할 게 여러 개야. 재밌어 보이는 걸로 하나 골라 줘.\"","\"연구는 결국 정직함이랑 호기심이야. 같이 해 보자.\""]))});}catch(e){console.warn("ResearchGames npc",e);}
   for(const [id,ic,nm] of LIST)MG.register({id,icon:ic,name:`${nm} (연구실)`,where:"연구동 건물 안, 500동 앞 박사과정 선배",best:()=>D[id]&&D[id].best?`최고 ${D[id].best}${D.stamp[id]?" 🏅":""}`:""});
   try{X._more.TITLES.push(["res3","게임 속 석사",()=>nStamp()>=3,"연구 성과 도장 3개"],["res6","게임 속 박사",()=>nStamp()>=6,"연구 성과 도장 6개"]);}catch(_){}
-  window.ResearchGames={D,LIST,GOAL,chooser,honestGame,page8Game,gpuGame,fitGame,coffeeGame,reviewerGame,get npc(){return npc;}};}
+  window.ResearchGames={D,LIST,GOAL,chooser,honestGame,page8Game,gpuGame,fitGame,snackGame,reviewerGame,get npc(){return npc;}};}
 boot();
 })();

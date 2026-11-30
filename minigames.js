@@ -212,16 +212,29 @@ function buildNpcs(){const door=b=>b?(G.NODES[b.door]?[G.NODES[b.door][0],G.NODE
 const nearNpc=r=>NPCS.find(n=>n.obj.visible&&Math.hypot(G.P.x-n.c[0],G.P.z-n.c[1])<r);
 let tickT=0,ready=false;
 function frame(){if(!ready||!R.started)return;const now=performance.now();if(now-tickT<600)return;tickT=now;const P=G.P,h=G.hourOf();
-  for(const n of NPCS){const d=Math.hypot(P.x-n.c[0],P.z-n.c[1]);const vis=h>=n.h[0]&&h<n.h[1]&&d<320;n.obj.visible=vis;if(!vis)continue;n.obj.rotation.y=Math.atan2(P.x-n.c[0],P.z-n.c[1]);
+  for(const n of NPCS){const d=Math.hypot(P.x-n.c[0],P.z-n.c[1]);let vis=h>=n.h[0]&&h<n.h[1]&&d<320;if(vis&&n.when){try{vis=!!n.when();}catch(_){vis=false;}}n.obj.visible=vis;if(!vis)continue;n.obj.rotation.y=Math.atan2(P.x-n.c[0],P.z-n.c[1]);
     if(!M&&!P.inside&&d<38&&now>n.next&&$("card").hidden){n.next=now+50000;try{G.say(n.nn,pk(n.calls));n.bubEnd=now+4500;}catch(_){}}
     if(n.nn.bubble&&now>n.bubEnd){n.obj.remove(n.nn.bubble);try{n.nn.bubble.material.map.dispose();n.nn.bubble.material.dispose();}catch(_){}n.nn.bubble=null;}}}
+/* ═════════ 건물 놀이 모음: 건물 카드 단추가 넘치지 않게, 놀이가 둘 이상이면 단추 하나로 묶는다 ═════════
+   spot({id, label, test(b), make() → game} 또는 {…, run()}). 놀이 모듈은 G.act 대신 이걸로 건물에 붙인다. */
+const SPOTS=[];
+function spot(o){const i=SPOTS.findIndex(x=>x.id===o.id);if(i>=0)SPOTS[i]=o;else SPOTS.push(o);}
+function spotsFor(b){return SPOTS.filter(s=>{try{return !!s.test(b);}catch(_){return false;}});}
+function runSpot(s,b){if(s.run){s.run(b);return;}if(G.P&&G.P.inside&&G.exitBuilding)G.exitBuilding();else G.closeCard();mgOpen(s.make());}
+/* 테스트 도우미: 지금 카드의 단추 + 이 건물 놀이 단추(묶음 카드 안에 있는 것까지)를 한 목록으로. 테스트가 놀이 단추를 이름으로 찾을 때 쓴다. */
+window.__acts=()=>{const real=[...document.querySelectorAll("#cacts button")];const b=G&&G.P&&G.P.inside;if(!b)return real;
+  const have=new Set(real.map(x=>x.textContent));return real.concat(spotsFor(b).filter(s=>!have.has(s.label)).map(s=>({textContent:s.label,click:()=>runSpot(s,b)})));};
+function spotCard(b,L){const reg=id=>REG.find(o=>o.id===id);const line=s=>{const o=reg(s.id);let best="";try{best=o&&o.best?o.best()||"":"";}catch(_){}return `${E(s.label)}${best?` <small>(${E(best)})</small>`:""}`;};
+  G.cardOpen("🎮 여기서 하는 놀이",`${b.label||b.name||""}`,`<p class="note">${L.map(line).join("<br>")}</p>${L.some(s=>s.note)?`<p class="note">${[...new Set(L.map(s=>s.note&&s.note()).filter(Boolean))].map(E).join("<br>")}</p>`:""}`);
+  for(const s of L)G.act(s.label,()=>runSpot(s,b));G.act("← 돌아가기",()=>{try{G.renderBuildingCard(b);}catch(_){G.closeCard();}});}
 function boot(){X=window.RPGX;G=window.__g;T=window.THREE;if(!X||!G||!T||!window.RPG||!window.RPG._||!X._story||!G.LIB||!G.NODES||!G.NODES.length){setTimeout(boot,200);return;}
   A=window.RPG._;R=window.__rpg;injectCSS();try{buildNpcs();}catch(e){console.warn("MiniGames build",e);}
   const bi=X.interact,bh=X.hint,bf=X.frame,bb=X.bcard;
   X.interact=(...a)=>{if(!M&&R.started&&!G.P.inside&&!G.P.riding&&$("card").hidden){const n=nearNpc(6);if(n){n.run();return true;}}return bi?bi(...a):undefined;};
   X.hint=(hh,...a)=>{if(R.started&&!G.P.inside&&!G.P.riding){const n=nearNpc(6);if(n)return `<kbd>E</kbd> ${E(n.hint)}`;}return bh?bh(hh,...a):undefined;};
   X.frame=(...a)=>{const r=bf?bf(...a):undefined;try{frame();}catch(e){console.warn("MiniGames frame",e);}return r;};
-  X.bcard=(b,...a)=>{const r=bb?bb(b,...a):undefined;try{if(R.started&&b===G.LIB)G.act("🪑 중도 자리 사수 (30초)",()=>{G.exitBuilding&&G.exitBuilding();mgOpen(seatGame());});}catch(_){}return r;};
+  spot({id:"seat",label:"🪑 중도 자리 사수",test:b=>b===G.LIB,make:seatGame});
+  X.bcard=(b,...a)=>{const r=bb?bb(b,...a):undefined;try{if(R.started&&b){const L=spotsFor(b);if(L.length===1)G.act(L[0].label,()=>runSpot(L[0],b));else if(L.length>1)G.act(`🎮 여기서 하는 놀이 (${L.length})`,()=>spotCard(b,L));}}catch(e){console.warn("MiniGames bcard",e);}return r;};
   try{X._more.TITLES.push(["mg_seat","자리 사냥꾼",()=>D.seat.best>=12,"중도 자리 사수 12자리"],["mg_hill","9시 출석 성공",()=>D.hill.ontime>=1,"공대 언덕 제시간 도착"],["mg_poem","ㄱㅅㄷ 시인",()=>D.poem.best>=90,"삼행시 90점"]);}catch(_){}
   try{const L=window.Lexicon;if(L){if(!L.W.some(w=>w[0]==="samhaeng"))L.W.push(["samhaeng","ㄱㅅㄷ 삼행시","정문의 세 첫소리로 짓는 말놀이. 학생들이 수십 년째 하는 놀이다.","정답은 '국립, 서울, 대학교'. 하지만 아무도 정답으로 짓지 않는다.",()=>D.poem.plays>=1]);
     if(!L.W.some(w=>w[0]==="snowrain"))L.W.push(["snowrain","정문엔 비, 301동엔 눈","캠퍼스 아래와 꼭대기의 높이 차가 커서 날씨가 다르다는 학생 농담.","공대 언덕을 걸어 올라가 보면 농담이 아닌 것 같다.",()=>D.hill.plays>=1]);}}catch(_){}
@@ -231,6 +244,6 @@ function boot(){X=window.RPGX;G=window.__g;T=window.THREE;if(!X||!G||!T||!window
   register({id:"poem",icon:"✍️",name:"ㄱㅅㄷ 삼행시",where:"정문 옆 풍수 할아버지 (6~22시)",best:()=>D.poem.best?`최고 ${D.poem.best}점`:""});
   const addMenu=()=>{const GM=window.GameMenu;if(!GM||!GM.render||!GM.render.char){setTimeout(addMenu,500);return;}if(GM._mg)return;GM._mg=true;const c0=GM.render.char;
     GM.render.char=body=>{c0(body);try{const d=document.createElement("div");d.className="gm-sec";d.innerHTML=`<h3>미니게임</h3><p>${REG.length}가지 놀이, 판이 끝나면 👍/👎</p>`;const b=document.createElement("button");b.type="button";b.className="gm-big";b.id="gm-minigames";b.innerHTML="🎮 미니게임 모음 <small>어디서 하는지, 내 기록, 다른 사람들의 평가</small>";b.onclick=()=>{try{GM.close();}catch(_){}hub();};d.appendChild(b);body.appendChild(d);}catch(e){console.warn("MiniGames menu",e);}};};addMenu();
-  ready=true;window.MiniGames={D,open:mgOpen,close:mgClose,sim,seatGame,hillGame,poemStart,poemResult,judge,ini,register,rateRow,vote,hub,fetchRates,get REG(){return REG;},get cur(){return M;},get npcs(){return NPCS;},frame,mkNpc:o=>mkNpc(o),nodeNear:(p,lo,hi,id)=>nodeNear(p,lo,hi,id),firstToday,title,xp,pay,snd,tip,sub,banner};}
+  ready=true;window.MiniGames={D,open:mgOpen,close:mgClose,sim,seatGame,hillGame,poemStart,poemResult,judge,ini,register,rateRow,vote,hub,fetchRates,get REG(){return REG;},get cur(){return M;},get npcs(){return NPCS;},frame,mkNpc:o=>mkNpc(o),nodeNear:(p,lo,hi,id)=>nodeNear(p,lo,hi,id),firstToday,title,xp,pay,snd,tip,sub,banner,spot,spotsFor,runSpot,spotCard,get SPOTS(){return SPOTS;}};}
 boot();
 })();

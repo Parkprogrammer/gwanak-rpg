@@ -1,7 +1,7 @@
 /* 캠퍼스에서 생길 법한 일 (campushappen.js, window.CampusHappen). researchgames.js 다음에 로드한다. 작은 화면 틀과 좋아요는 MiniGames 것.
    1 OMR 밀려쓰기 (강의동 카드 '🎒 강의실에서 생긴 일'): 시험지 답을 OMR에 옮긴다. 모르는 문제는 비워 두고 넘어가야 뒤가 안 밀린다
    2 출석 대답 (같은 카드): 교수님이 이름을 부른다. 비슷한 이름에 대답하면 망신, 졸면 내 이름을 놓친다
-   3 졸업 단체 사진 (정문 앞 '사진관 기사님' 9~17시): 감은 눈을 눌러 깨우고 모두 눈 뜬 순간 찰칵
+   3 단체 사진 (정문 앞 '사진관 기사님' 9~17시, 2월과 8월에는 졸업 사진): 감은 눈을 눌러 깨우고 모두 눈 뜬 순간 찰칵
    4 내 우산 찾기 (도서관 카드, 비 오는 날에는 모든 건물 카드): 내 우산 생김새를 기억했다가 우산꽂이에서 찾는다
    5 기숙사 택배 찾기 (기숙사 카드): 송장 끝 네 자리와 호실로 택배 선반에서 내 상자를 찾는다
    6 동아리 리크루팅 (학생회관 카드, 학생회관 앞 '홍보 부원' 11~18시): 내 관심사에 맞는 동아리 전단만 받고, 수상한 권유는 거절한다
@@ -24,6 +24,8 @@ const bubble=(c,txt,W,y)=>{c.font="13px sans-serif";const w=Math.min(W-16,c.meas
 const emoji=(c,e,x,y,sz)=>{c.font=`${sz||26}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;c.textAlign="center";c.textBaseline="middle";c.fillText(e,x,y);c.textBaseline="alphabetic";};
 const say=(st,t,s)=>{st.say=t;st.sayT=s||1.5;};
 const NUM="①②③④⑤";
+const month=()=>{try{return new Date(2026,2,2+G.dayIdx()).getMonth()+1;}catch(_){return 3;}};
+const recruitSeason=()=>{const m=month();return m===3||m===9;};
 
 /* ── 1) OMR 밀려쓰기 ── */
 function omrGame(){const W=360,H=440,NQ=12,DUR=40,RY=86,RH=27,BX=200,BW=28;let st;
@@ -74,14 +76,14 @@ function photoGame(){const W=360,H=400,N=12,SHOTS=3,DUR=30;let st;
   const shoot=()=>{if(!st||st.over||st.flash>0)return;const open=st.ppl.filter(p=>!p.shut).length;const s=open===N?100:Math.max(0,open*7-20);st.score+=s;st.shots++;st.flash=.5;st.last=open;
     say(st,open===N?"찰칵! 모두 눈을 떴다. 액자에 걸 사진":`찰칵… ${N-open}명이 눈을 감았다`,1.4);MG.snd(open===N?"good":"click");if(st.shots>=SHOTS)fin();};
   const fin=()=>{const s=st.score;done(st,"photo",s,s>=300?"전원 눈 뜬 사진 세 장! 사진관 전설":s>=200?"그중 한 장은 쓸 만하다":"모두가 한 명씩 눈을 감은 사진만 남았다",{name:"단체 사진",xp:40,div:7,good:s>=200,titles:[[s>=300,"단체 사진의 신"]]});};
-  const g={id:"photo",title:"📸 졸업 단체 사진",w:W,h:H,buttons:[["찰칵!",shoot,true,true],["다시",()=>g.start()]],
+  const g={id:"photo",title:"📸 단체 사진",w:W,h:H,buttons:[["찰칵!",shoot,true,true],["다시",()=>g.start()]],
    start(){st={clock:0,ppl:[],score:0,shots:0,flash:0,over:false,say:"",sayT:0,last:-1};for(let i=0;i<N;i++)st.ppl.push({x:50+(i%6)*52,y:i<6?170:240,shut:rr()<.3,t:1+rr()*3,f:pk(["🧑‍🎓","👩‍🎓","👨‍🎓"])});
      say(st,"기사님: 자, 하나 둘 셋에 눈 크게 뜨세요~",2);MG.tip("눈 감은 사람(😑)을 눌러 깨운다. 모두 눈을 뜬 순간 '찰칵!' 세 장.");MG.sub(`최고 ${rec("photo").best}점`);},
    key(k,d,rep){if(d&&!rep&&(k===" "||k==="Enter")){shoot();return true;}return false;},
    tap(x,y){if(!st||st.over)return;let b=null,bd=30;for(const p of st.ppl){const d=Math.hypot(x-p.x,y-p.y);if(d<bd){bd=d;b=p;}}if(b&&b.shut){b.shut=false;b.t=1.2+rr()*2.4;MG.snd("click");}},
    step(dt){st.clock+=dt;st.sayT-=dt;st.flash-=dt;if(st.over)return;const sp=1+st.shots*.35;for(const p of st.ppl){p.t-=dt*sp;if(p.t<=0){if(!p.shut){p.shut=true;p.t=9;}else p.t=9;}}
      if(st.clock>=DUR&&!st.over){while(st.shots<SHOTS&&!st.over){st.flash=0;shoot();}}},
-   draw(c){c.fillStyle="#cfe8ff";c.fillRect(0,0,W,H);head(c,W,"정문 앞, 졸업식 날",`${st.shots}/${SHOTS}장 ${st.score}점`,"#1864ab");
+   draw(c){c.fillStyle="#cfe8ff";c.fillRect(0,0,W,H);head(c,W,month()===2||month()===8?"정문 앞, 졸업식 날":"정문 앞, 과 단체 사진",`${st.shots}/${SHOTS}장 ${st.score}점`,"#1864ab");
      c.fillStyle="#8d8d86";c.fillRect(60,60,240,70);c.fillStyle="#fff";c.font="700 14px sans-serif";c.textAlign="center";c.fillText("(정문 조형물)",W/2,100);c.fillStyle="#b2f2bb";c.fillRect(0,270,W,H-270);
      for(const p of st.ppl){emoji(c,p.shut?"😑":p.f,p.x,p.y,40);if(p.shut)emoji(c,"💤",p.x+17,p.y-22,18);}
      const shut=st.ppl.filter(p=>p.shut).length;c.fillStyle="#12222c";c.font="13px sans-serif";c.fillText(shut?`눈 감은 사람 ${shut}명`:"지금이다! 모두 눈 떴다",W/2,320);
@@ -138,7 +140,7 @@ function recruitGame(){const W=360,H=430,DUR=35;let st;
    key(k,d,rep){if(!d||rep)return false;if(k==="ArrowLeft"){take();return true;}if(k==="ArrowRight"){pass();return true;}return false;},tap(x){x<W/2?take():pass();},
    step(dt){st.clock+=dt;st.sayT-=dt;if(st.over)return;st.ft-=dt;if(st.ft<=0){if(st.f&&st.f.sus){st.score=Math.max(0,st.score-10);say(st,"머뭇거리다 붙잡혔다 (−10)",1);}nextFly();}
      if(st.clock>=DUR){const s=st.score,u=[...new Set(st.got)].length;done(st,"recruit",s,st.sus>0?"동아리보다 인생 상담을 먼저 들었다":u>=3?"관심사 동아리 세 곳 모두 찾았다! 새 학기가 기대된다":"전단은 많은데 갈 곳은 한두 곳",{name:"리크루팅",xp:35,div:3,good:s>=90,titles:[[st.sus===0&&u>=3,"동아리 고수"]]});}},
-   draw(c){c.fillStyle="#fff4e6";c.fillRect(0,0,W,H);head(c,W,"학생회관 앞, 3월 첫 주",`${Math.max(0,Math.ceil(DUR-st.clock))}초 ${st.score}점`,"#d9480f");
+   draw(c){c.fillStyle="#fff4e6";c.fillRect(0,0,W,H);head(c,W,month()===9?"학생회관 앞, 2학기 개강 주":"학생회관 앞, 3월 개강 주",`${Math.max(0,Math.ceil(DUR-st.clock))}초 ${st.score}점`,"#d9480f");
      c.fillStyle="#12222c";c.font="12px sans-serif";c.textAlign="left";c.fillText("내 관심사:",14,64);st.want.forEach((t,i)=>{c.fillStyle="#ffe8cc";c.fillRect(84+i*88,50,82,22);c.fillStyle="#d9480f";c.font="700 12px sans-serif";c.textAlign="center";c.fillText(t,125+i*88,65);});
      const f=st.f;if(f){c.save();c.translate(W/2,210);c.rotate(Math.sin(st.clock*3)*.04);c.fillStyle=f.sus?"#f8f9fa":"#fff";c.fillRect(-130,-80,260,160);c.strokeStyle=f.sus?"#868e96":"#fd7e14";c.lineWidth=3;c.strokeRect(-130,-80,260,160);
        emoji(c,f.sus?"🤝":"📄",0,-40,34);c.fillStyle="#12222c";c.font="700 14px sans-serif";c.textAlign="center";c.fillText(f.t,0,10);c.font="12px sans-serif";c.fillStyle="#495057";c.fillText(f.sus?"(눈을 반짝이며 다가온다)":"신입 부원 모집! 첫 모임 금요일 6시",0,40);c.restore();
@@ -147,24 +149,24 @@ function recruitGame(){const W=360,H=430,DUR=35;let st;
      if(st.sayT>0)bubble(c,st.say,W,H-34);if(st.over)MG.banner(c,W,`${st.score}점`,st.result);},get state(){return st;}};return g;}
 
 /* ───────── 붙이기 ───────── */
-const LIST=[["omr","📝","OMR 밀려쓰기",omrGame,"강의동 건물 안"],["roll","🙋","출석 대답",rollGame,"강의동 건물 안"],["photo","📸","졸업 단체 사진",photoGame,"정문 앞 사진관 기사님 (9~17시)"],
- ["umbrella","☂️","내 우산 찾기",umbrellaGame,"도서관 건물 안, 비 오면 모든 건물"],["parcel","📦","기숙사 택배 찾기",parcelGame,"기숙사 건물 안"],["recruit","📣","동아리 리크루팅",recruitGame,"학생회관, 앞의 홍보 부원 (11~18시)"]];
+const LIST=[["omr","📝","OMR 밀려쓰기",omrGame,"강의동 건물 안"],["roll","🙋","출석 대답",rollGame,"강의동 건물 안"],["photo","📸","단체 사진",photoGame,"정문 앞 사진관 기사님 (9~17시)"],
+ ["umbrella","☂️","내 우산 찾기",umbrellaGame,"도서관 건물 안, 비 오면 모든 건물"],["parcel","📦","기숙사 택배 찾기",parcelGame,"기숙사 건물 안"],["recruit","📣","동아리 리크루팅",recruitGame,"개강 달(3월, 9월) 학생회관과 앞의 홍보 부원"]];
 const F=Object.fromEntries(LIST.map(l=>[l[0],l[3]]));
 const run=id=>()=>{G.exitBuilding&&G.exitBuilding();MG.open(F[id]());};
 function lectureCard(){G.cardOpen("🎒 강의실에서 생긴 일","강의실은 늘 사건 현장",`<p>책상에 OMR 답안지가 놓여 있고, 교수님이 출석부를 펼친다.</p><p class="note">${["omr","roll"].map(id=>{const l=LIST.find(x=>x[0]===id);return `${l[1]} ${l[2]} ${D[id]&&D[id].best?`(최고 ${D[id].best})`:""}`;}).join("<br>")}</p>`);
   G.act("📝 기말고사 OMR",()=>{G.closeCard();MG.open(omrGame());},true);G.act("🙋 출석 부를 때",()=>{G.closeCard();MG.open(rollGame());});G.act("닫기",G.closeCard);}
 function boot(){X=window.RPGX;G=window.__g;MG=window.MiniGames;if(!X||!G||!MG||!MG.register||!MG.mkNpc||!window.RPG||!window.RPG._||!G.NODES){setTimeout(boot,280);return;}R=window.__rpg;
-  const bb=X.bcard;X.bcard=(b,...a)=>{const r=bb?bb(b,...a):undefined;try{if(R.started){const dn=String(b.dong||"");
-      if(b.k==="lecture")G.act("🎒 강의실에서 생긴 일",lectureCard);
-      if(b.k==="library"||raining)G.act(raining?"☂️ 내 우산 어디 갔지? (비 오는 날)":"☂️ 내 우산 찾기",run("umbrella"));
-      if(b.k==="dorm")G.act("📦 택배 찾으러 가기",run("parcel"));
-      if(dn==="63"||b===G.SU)G.act("📣 동아리 리크루팅",run("recruit"));}}catch(e){console.warn("CampusHappen bcard",e);}return r;};
+  MG.spot({id:"omr",label:"📝 OMR 밀려쓰기",test:b=>b.k==="lecture",make:omrGame});
+  MG.spot({id:"roll",label:"🙋 출석 대답",test:b=>b.k==="lecture",make:rollGame});
+  MG.spot({id:"umbrella",label:"☂️ 내 우산 찾기",test:b=>b.k==="library"||raining,make:umbrellaGame,note:()=>raining?"☔ 비가 온다. 우산꽂이가 꽉 찼다":""});
+  MG.spot({id:"parcel",label:"📦 택배실에서 내 상자 찾기",test:b=>b.k==="dorm",make:parcelGame});
+  MG.spot({id:"recruit",label:"📣 동아리 리크루팅",test:b=>recruitSeason()&&(String(b.dong||"")==="63"||b===G.SU),make:recruitGame});
   const door=d=>{const t=G.BYDONG.get(d);return t?(G.NODES[t.door]?[G.NODES[t.door][0],G.NODES[t.door][1]]:[t.c[0],t.c[1]]):null;};
   try{NPCS.push(MG.mkNpc({id:"photog",label:"사진관 기사님 (E)",look:"admin",col:"#495057",c:MG.nodeNear([G.GATE[0],G.GATE[1]],14,30,"pg"),h:[9,17],calls:["단체 사진 찍고 가요~","눈 감으면 다시 찍습니다!","하나, 둘, 셋!"],hint:"사진관 기사님: 졸업 단체 사진",
-      run:()=>{G.cardOpen("사진관 기사님","정문 앞, 삼각대를 세웠다",`<p>"졸업 축하해요! 정문 앞에서 단체 사진 한 장 찍읍시다. 근데 꼭 한 명은 눈을 감더라고. 감은 사람 있으면 좀 깨워 줘요."</p><p class="note">${D.photo&&D.photo.best?`최고 ${D.photo.best}점`:"아직 기록 없음"}</p>`);
+      run:()=>{G.cardOpen("사진관 기사님","정문 앞, 삼각대를 세웠다",`<p>"${month()===2||month()===8?"졸업 축하해요! ":""}정문 앞에서 단체 사진 한 장 찍읍시다. 근데 꼭 한 명은 눈을 감더라고. 감은 사람 있으면 좀 깨워 줘요."</p><p class="note">${D.photo&&D.photo.best?`최고 ${D.photo.best}점`:"아직 기록 없음"}</p>`);
         G.act("찍어요!",()=>{G.closeCard();MG.open(photoGame());},true);G.act("다음에요",G.closeCard);}}));}catch(e){console.warn("CampusHappen photog",e);}
-  try{const dr=door("63")||(G.SU?[G.SU.c[0],G.SU.c[1]]:null);if(dr)NPCS.push(MG.mkNpc({id:"recruiter",label:"동아리 홍보 부원 (E)",look:"fresh",col:"#fd7e14",c:MG.nodeNear(dr,8,28,"rc"),h:[11,18],calls:["동아리 구경하고 가세요!","전단 하나 받아 가요~","첫 모임 금요일이에요!"],hint:"홍보 부원: 동아리 리크루팅",
-      run:()=>{G.cardOpen("동아리 홍보 부원","학생회관 앞, 전단 한 뭉치",`<p>"3월 첫 주라 여기가 제일 붐벼요. 관심사 맞는 데만 골라 받아요. 아, 그리고 동아리 아닌 '좋은 말씀' 권유는 그냥 지나가시면 돼요."</p>`);
+  try{const dr=door("63")||(G.SU?[G.SU.c[0],G.SU.c[1]]:null);if(dr)NPCS.push(MG.mkNpc({id:"recruiter",label:"동아리 홍보 부원 (E)",look:"fresh",col:"#fd7e14",c:MG.nodeNear(dr,8,28,"rc"),h:[11,18],when:()=>recruitSeason(),calls:["동아리 구경하고 가세요!","전단 하나 받아 가요~","첫 모임 금요일이에요!"],hint:"홍보 부원: 동아리 리크루팅",
+      run:()=>{G.cardOpen("동아리 홍보 부원","학생회관 앞, 전단 한 뭉치",`<p>"개강 주라 여기가 제일 붐벼요. 관심사 맞는 데만 골라 받아요. 아, 그리고 동아리 아닌 '좋은 말씀' 권유는 그냥 지나가시면 돼요."</p>`);
         G.act("구경할래요!",()=>{G.closeCard();MG.open(recruitGame());},true);G.act("다음에요",G.closeCard);}}));}catch(e){console.warn("CampusHappen recruiter",e);}
   for(const [id,ic,nm,,where] of LIST)MG.register({id,icon:ic,name:nm,where,best:()=>D[id]&&D[id].best?`최고 ${D[id].best}`:""});
   try{X._more.TITLES.push(["happen6","캠퍼스 사건 수집가",()=>LIST.every(l=>D[l[0]]&&D[l[0]].plays),"캠퍼스에서 생길 법한 일 6가지 모두"]);}catch(_){}

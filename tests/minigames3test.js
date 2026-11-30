@@ -10,7 +10,7 @@ await p.addInitScript(()=>{try{localStorage.removeItem('gwanak-minigames3-v1');}
 await p.goto(URL,{waitUntil:'commit'});await p.waitForFunction(()=>window.__g&&window.MiniGames3&&MiniGames3.ready&&window.MiniGames&&window.__rpg&&__rpg.started,null,{timeout:+process.env.BOOT_TIMEOUT||300000});await p.waitForTimeout(1500);
 await p.evaluate(()=>{try{window.GameMenu&&GameMenu.hideTitle();}catch(_){}RPG._.R.queue.length=0;document.getElementById('card').hidden=true;});
 const site=await p.evaluate(async()=>{const M=MiniGames3,g=__g;for(let i=0;i<40&&!M.sites.length;i++){M.nearSite();await new Promise(r=>setTimeout(r,250));}if(!M.sites.length)return {err:'no sites'};const s=M.sites.find(x=>x.kind==='basketball')||M.sites[0];g.P.inside=null;g.P.x=s.x+12;g.P.z=s.z+9;
-  const near=!!M.nearSite();M.board(M.nearSite());const card=/운동장 게시판/.test(document.getElementById('cwho').textContent);const bs=[...document.querySelectorAll('#cacts button')].map(x=>x.textContent);const bt=[...document.querySelectorAll('#cacts button')].find(x=>/버저비터/.test(x.textContent));bt&&bt.click();
+  const near=!!M.nearSite();M.board(M.nearSite());const card=/운동장 게시판/.test(document.getElementById('cwho').textContent);const bs=__acts().map(x=>x.textContent);const bt=__acts().find(x=>/버저비터/.test(x.textContent));bt&&bt.click();
   return {n:M.sites.length,kind:s.kind,near,card,bs,open:!!(MiniGames.cur&&MiniGames.cur.g.id==='hoop')};});
 ok('운동장에서 게시판이 열리고 세 종목이 보인다',site.near&&site.card&&site.bs.length>=4&&site.open,site);
 const hoop=await p.evaluate(()=>{const MG=MiniGames,g=MG.cur.g;MG.cur.manual=true;const s=g.state;let made0=0;
@@ -25,7 +25,7 @@ await p.evaluate(()=>{MiniGames.open(MiniGames3.runGame());});await p.screenshot
 const run=await p.evaluate(()=>{const MG=MiniGames;MG.cur.manual=true;const g=MG.cur.g;g.start();const s=g.state;MG.sim(0.25);MG.sim(0.25);g.press(0);const early=s.v;for(let i=0;i<8;i++)MG.sim(0.25);
   g.press(0);g.press(0);const trip=s.trip>0;let side=1,n=0;for(let i=0;i<120*90&&!s.over;i++){if(i%20===0){g.press(side);side=1-side;n++;}MG.sim(1/120);}const r={early,trip,over:s.over,time:s.time,rank:s.rank,best:MiniGames3.D.run.best};MG.close();return r;});
 ok('400m 달리기: 출발 전에는 못 뛰고, 같은 발 두 번이면 꼬이고, 번갈아 누르면 완주',run.early===0&&run.trip&&run.over&&run.time>25&&run.time<80&&run.rank>=1&&run.best>0,run);
-const book=await p.evaluate(()=>{const g=__g,MG=MiniGames;g.enterBuilding(g.LIB);const bt=[...document.querySelectorAll('#cacts button')].find(x=>/청구기호/.test(x.textContent));if(!bt)return {err:'no btn'};bt.click();MG.cur.manual=true;const G2=MG.cur.g,s=G2.state;let rounds=0;
+const book=await p.evaluate(()=>{const g=__g,MG=MiniGames;g.enterBuilding(g.LIB);const bt=__acts().find(x=>/청구기호/.test(x.textContent));if(!bt)return {err:'no btn'};bt.click();MG.cur.manual=true;const G2=MG.cur.g,s=G2.state;let rounds=0;
   for(let r=0;r<3&&!s.over;r++){const start=s.round;for(let i=0;i<s.books.length&&s.round===start&&!s.over;i++){let m=i;for(let j=i+1;j<s.books.length;j++)if(s.books[j].v<s.books[m].v)m=j;if(m!==i)G2.swap(i,m);}rounds=s.round;}
   const r={over:s.over,rounds,score:s.score,best:MiniGames3.D.book.best};MG.close();return r;});
 ok('청구기호 책 정리: 도서관 버튼, 순서대로 꽂으면 세 칸 완성',book.over&&book.rounds===3&&book.score>=60&&book.best===book.score,book);

@@ -142,7 +142,7 @@ function boot(){X=window.RPGX;G=window.__g;T=window.THREE;if(!X||!G||!T||!window
   X.interact=(...a)=>{const f=$("card").hidden?find():null;if(f){f.run();return true;}return bi?bi(...a):undefined;};
   X.hint=(h,...a)=>{const f=find();if(f)return `<kbd>E</kbd> ${E(f.hint)}`;return bh?bh(h,...a):undefined;};
   X.frame=(...a)=>{const r=bf?bf(...a):undefined;try{frame();}catch(e){console.warn("Lexicon frame",e);}return r;};
-  X.bcard=(b,...a)=>{const r=bb?bb(b,...a):undefined;try{if(R.started&&(b.k==="dorm"||b.k==="library"))G.act("🖱️ 광클의 9시 (수강신청 연습)",()=>clickGame(()=>G.renderBuildingCard(b)));}catch(_){}return r;};
+  (function reg(){const MG=window.MiniGames;if(!MG||!MG.spot){setTimeout(reg,300);return;}MG.spot({id:"click",label:"🖱️ 광클의 9시 (수강신청 연습)",test:b=>b.k==="dorm"||b.k==="library",run:b=>clickGame(()=>G.renderBuildingCard(b))});})();
   const RP=window.RPG.__raw||window.RPG;const t0=RP.talk;RP.talk=t=>{const r=t0?t0(t):undefined;try{if(t&&t._lx!==G.dayIdx()){t._lx=G.dayIdx();S.talks++;}}catch(_){}return r;};
   addEventListener("beforeunload",save);ready=true;addUI();
   window.Lexicon={S,W,book,wordCard,clickGame,craneStart,restTree,find,frame,get EMB(){return EMB},get TREE(){return TREE},learn};}

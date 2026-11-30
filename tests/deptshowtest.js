@@ -26,7 +26,7 @@ const v=await p.evaluate(()=>{const D=DeptShow;const c0=D.count();const r=D.view
 ok('학과 한 장: 처음 보면 수첩에 적히고 두 번째는 그대로',v.r&&v.c0===0&&v.c1===1&&v.c2===1&&v.shown&&v.hasTag&&v.hasSpoon&&v.saved,v);
 await p.screenshot({path:OUT+'/ds-card.png'});
 await calm();
-const bc=await p.evaluate(()=>{const g=__g;const b=g.BYDONG.get('301');g.enterBuilding(b);const btn=[...document.querySelectorAll('#cacts button')].find(x=>/뭘 연구해요/.test(x.textContent));if(!btn)return {btn:false,acts:[...document.querySelectorAll('#cacts button')].map(x=>x.textContent)};btn.click();
+const bc=await p.evaluate(()=>{const g=__g;const b=g.BYDONG.get('301');g.enterBuilding(b);const btn=__acts().find(x=>/뭘 연구해요/.test(x.textContent));if(!btn)return {btn:false,acts:__acts().map(x=>x.textContent)};btn.click();
   const items=[...document.querySelectorAll('#cbody [data-ds]')].map(x=>x.getAttribute('data-ds'));const first=document.querySelector('#cbody [data-ds]');first&&first.click();return {btn:true,items,after:document.getElementById('card').textContent.slice(0,60),n:DeptShow.count()};});
 ok('건물 카드 단추: 301동은 여러 전공 가운데 고른다',bc.btn&&bc.items.length>=3&&bc.items.includes('cse')&&bc.n===2,bc);
 await calm();

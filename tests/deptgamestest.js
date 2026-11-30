@@ -10,7 +10,7 @@ await p.addInitScript(()=>{try{localStorage.removeItem('gwanak-deptgames-v1');}c
 await p.goto(URL,{waitUntil:'commit'});await p.waitForFunction(()=>window.__g&&window.DeptGames&&window.__rpg&&__rpg.started,null,{timeout:300000});await p.waitForTimeout(800);
 await p.evaluate(()=>{try{window.GameMenu&&GameMenu.hideTitle();}catch(_){}RPG._.R.queue.length=0;document.getElementById('card').hidden=true;});
 // 건물 버튼
-const btn=await p.evaluate(()=>{const g=__g,out={};for(const [id,,nm,,dongs] of DeptGames.LIST){const bd=g.B.find(b=>dongs.includes(String(b.dong)));if(!bd){out[id]='no building';continue;}g.enterBuilding(bd);out[id]=[...document.querySelectorAll('#cacts button')].some(x=>x.textContent.includes(nm));g.exitBuilding&&g.exitBuilding();}return out;});
+const btn=await p.evaluate(()=>{const g=__g,out={};for(const [id,,nm,,dongs] of DeptGames.LIST){const bd=g.B.find(b=>dongs.includes(String(b.dong)));if(!bd){out[id]='no building';continue;}g.enterBuilding(bd);out[id]=__acts().some(x=>x.textContent.includes(nm));g.exitBuilding&&g.exitBuilding();}return out;});
 ok('학과 건물 카드마다 🎓 버튼',Object.values(btn).every(v=>v===true||v==='no building')&&Object.values(btn).filter(v=>v===true).length>=10,btn);
 // 각 게임을 끝까지 돌려 본다(아무것도 안 해도 끝나야 하고, 오류가 없어야 한다)
 const runs=await p.evaluate(()=>{const MG=MiniGames,out={};const press={physics:g=>g.key(' ',true),beat:g=>g.key(' ',true),rice:g=>g.key(' ',true),stetho:g=>g.key(' ',true),titration:g=>g.key('Enter',true),spell:g=>g.key('ArrowLeft',true),math:g=>g.key('1',true),pill:g=>g.key('1',true),stock:g=>{},bug:g=>g.tap(100,90),micro:g=>{},

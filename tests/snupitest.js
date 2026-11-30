@@ -13,38 +13,38 @@ ok('전설 팩 합류',await p.evaluate(()=>Legends.packs.some(x=>x.id==='p05-5f
 ok('팩 장소 해석',await p.evaluate(()=>{const P=Legends.packs.find(x=>x.id==='p05-5f');return P.legends[0].steps.every(s=>Legends.place(s.at))&&P.apparitions.every(a=>Legends.place(a.at));}));
 // 낮 11시, 138동 들어가기 → 계단 버튼
 await p.evaluate(()=>{const d=Math.floor(__g.t/1440);__g.t=d*1440+11*60;__g.enterBuilding(__5f.B);});await p.waitForTimeout(200);
-const btn=await p.evaluate(()=>[...document.querySelectorAll('#cacts button')].map(x=>x.textContent));
+const btn=await p.evaluate(()=>__acts().map(x=>x.textContent));
 ok('138동 카드에 계단 버튼',btn.some(t=>/계단을 끝까지/.test(t)),btn.join('|'));
-await p.evaluate(()=>[...document.querySelectorAll('#cacts button')].find(x=>/계단을 끝까지/.test(x.textContent)).click());await p.waitForTimeout(150);
+await p.evaluate(()=>__acts().find(x=>/계단을 끝까지/.test(x.textContent)).click());await p.waitForTimeout(150);
 ok('5층 복도',await p.evaluate(()=>/5층/.test(document.getElementById('cwho').textContent)));
 await p.screenshot({path:OUT+'/5f-corridor.png'});
 await p.evaluate(()=>__5f.office(__5f.B,'in'));await p.waitForTimeout(100);
 ok('509호 문패',await p.evaluate(()=>/509/.test(document.querySelector('.sp-plate').textContent)));
 await p.screenshot({path:OUT+'/5f-509.png'});
-await p.evaluate(()=>[...document.querySelectorAll('#cacts button')].find(x=>/노크/.test(x.textContent)).click());await p.waitForTimeout(100);
-await p.evaluate(()=>[...document.querySelectorAll('#cacts button')].find(x=>/게임/.test(x.textContent)).click());await p.waitForTimeout(100);
+await p.evaluate(()=>__acts().find(x=>/노크/.test(x.textContent)).click());await p.waitForTimeout(100);
+await p.evaluate(()=>__acts().find(x=>/게임/.test(x.textContent)).click());await p.waitForTimeout(100);
 ok('면담, 이스터에그',await p.evaluate(()=>!!Legends.S.eggs.sp_d2e&&!!__5f.S.found.office));
 await p.evaluate(()=>__5f.lab(__5f.B));await p.waitForTimeout(100);
 await p.screenshot({path:OUT+'/5f-512.png'});
-for(let i=0;i<3;i++)await p.evaluate(()=>[...document.querySelectorAll('#cacts button')].find(x=>/모니터/.test(x.textContent)||/한 번 더/.test(x.textContent)).click());
+for(let i=0;i<3;i++)await p.evaluate(()=>__acts().find(x=>/모니터/.test(x.textContent)||/한 번 더/.test(x.textContent)).click());
 ok('모니터 메타 에그',await p.evaluate(()=>!!Legends.S.eggs.sp_mirror));
 await p.evaluate(()=>__5f.lab(__5f.B));
-await p.evaluate(()=>[...document.querySelectorAll('#cacts button')].find(x=>/텔레오퍼레이션/.test(x.textContent)).click());
+await p.evaluate(()=>__acts().find(x=>/텔레오퍼레이션/.test(x.textContent)).click());
 await p.evaluate(()=>document.querySelector('#cacts button').click());
 ok('텔레오퍼레이션',await p.evaluate(()=>!!__5f.S.found.teleop));
-await p.evaluate(()=>{__5f.lab(__5f.B);[...document.querySelectorAll('#cacts button')].find(x=>/간식/.test(x.textContent)).click();});
+await p.evaluate(()=>{__5f.lab(__5f.B);__acts().find(x=>/간식/.test(x.textContent)).click();});
 ok('쿠키 아이템',await p.evaluate(()=>RPGX._.W.bag.includes('snupi_cookie')&&!!RPGX._.ITEMS.snupi_cookie));
-await p.evaluate(()=>{__5f.lab(__5f.B);[...document.querySelectorAll('#cacts button')].find(x=>/빈 자리/.test(x.textContent)).click();[...document.querySelectorAll('#cacts button')].find(x=>/내 연구실로/.test(x.textContent)).click();});
+await p.evaluate(()=>{__5f.lab(__5f.B);__acts().find(x=>/빈 자리/.test(x.textContent)).click();__acts().find(x=>/내 연구실로/.test(x.textContent)).click();});
 ok('대학원생: 512호를 내 연구실로',await p.evaluate(()=>__rpg.lab===__5f.B));
 // 교수 NPC
 ok('교수 NPC',await p.evaluate(()=>{const n=__5f.prof;return !!n&&__g.npcs.includes(n)&&n.arch==='prof'&&n.name==='유영재 교수'&&n.sched.length>1;}));
 ok('강의 담당 교수 배정에서 제외',await p.evaluate(()=>{__g.setMajor&&__g.setMajor(__g.P.major||'공과대학');return ![...(__g.P.profOf||new Map()).values()].includes(__5f.prof)&&!__g.P.classes.some(c=>c.prof===__5f.prof);}));
 await p.evaluate(()=>{__g.openTalk(__5f.prof);});await p.waitForTimeout(100);
-ok('교수님 대화 카드',await p.evaluate(()=>/유영재 교수/.test(document.getElementById('cwho').textContent)&&[...document.querySelectorAll('#cacts button')].some(x=>/연구/.test(x.textContent))));
+ok('교수님 대화 카드',await p.evaluate(()=>/유영재 교수/.test(document.getElementById('cwho').textContent)&&__acts().some(x=>/연구/.test(x.textContent))));
 await p.screenshot({path:OUT+'/5f-prof.png'});
-await p.evaluate(()=>[...document.querySelectorAll('#cacts button')].find(x=>/무슨 연구/.test(x.textContent)).click());
+await p.evaluate(()=>__acts().find(x=>/무슨 연구/.test(x.textContent)).click());
 ok('연구 이야기',await p.evaluate(()=>/에이전트|월드|로봇/.test(document.getElementById('cbody').textContent)));
-await p.evaluate(()=>{__5f.profTalk();const b=[...document.querySelectorAll('#cacts button')].find(x=>/사진/.test(x.textContent));b&&b.click();});
+await p.evaluate(()=>{__5f.profTalk();const b=__acts().find(x=>/사진/.test(x.textContent));b&&b.click();});
 ok('사진 에그',await p.evaluate(()=>!!Legends.S.eggs.sp_selfie));
 await p.evaluate(()=>{__5f.prof.loc=__g.BYDONG.get('301');__5f.prof.vis=false;__5f.office(__5f.B);});
 ok('509호가 교수 위치를 따름',await p.evaluate(()=>/301동/.test(document.getElementById('cbody').textContent)),await p.evaluate(()=>document.getElementById('cbody').textContent.slice(0,120)));
@@ -57,7 +57,7 @@ ok('휴머노이드 이름',await p.evaluate(()=>__5f.S.humName==='관악이'&&!
 ok('교수 NPC 하루 일정 갱신',await p.evaluate(()=>{const n=__5f.prof;n.sched=[];n._sd=-1;return new Promise(r=>setTimeout(()=>r(n.sched.length>1),300));}));
 // 301동
 await p.evaluate(()=>{__g.exitBuilding();__g.enterBuilding(__g.BYDONG.get('301'));});await p.waitForTimeout(100);
-ok('301동 실험실 버튼',await p.evaluate(()=>[...document.querySelectorAll('#cacts button')].some(x=>/모터 소리/.test(x.textContent))));
+ok('301동 실험실 버튼',await p.evaluate(()=>__acts().some(x=>/모터 소리/.test(x.textContent))));
 await p.evaluate(()=>{__g.exitBuilding();});
 // 로봇
 ok('로봇 생성',await p.evaluate(()=>!!__5f.bot.o&&__5f.bot.pts.length>=2),await p.evaluate(()=>JSON.stringify(__5f.bot.pts)));
@@ -79,7 +79,7 @@ await quiet();
 ok('밤 10시 512호에는 사람이 없다',await p.evaluate(()=>__5f.people512()===0));
 ok('교수 일정에 밤과 주말이 없다',await p.evaluate(()=>{const n=__5f.prof,G=__g;return n.sched.every(x=>x.b===G.OUT_GATE||x.h1<=19);}),await p.evaluate(()=>JSON.stringify(__5f.prof.sched.map(x=>[x.h0,x.h1]))));
 await p.evaluate(()=>{__5f.floor5(__5f.B);});await p.waitForTimeout(150);
-ok('밤 복도: 문틈 버튼, 밤샘 낱말 없음',await p.evaluate(()=>{const t=document.getElementById('cbody').textContent;return [...document.querySelectorAll('#cacts button')].some(x=>/문틈/.test(x.textContent))&&/퇴근/.test(t)&&!/밤을 새|마감/.test(t);}),await p.evaluate(()=>document.getElementById('cbody').textContent));
+ok('밤 복도: 문틈 버튼, 밤샘 낱말 없음',await p.evaluate(()=>{const t=document.getElementById('cbody').textContent;return __acts().some(x=>/문틈/.test(x.textContent))&&/퇴근/.test(t)&&!/밤을 새|마감/.test(t);}),await p.evaluate(()=>document.getElementById('cbody').textContent));
 await p.evaluate(()=>{__5f.nightPeek(__5f.B);});await p.waitForTimeout(150);
 ok('로봇들의 밤',await p.evaluate(()=>!!Legends.S.eggs.sp_nightshift&&/로봇|휴머노이드|파이/.test(document.getElementById('cbody').textContent)));
 await p.screenshot({path:OUT+'/5f-night.png'});
@@ -91,18 +91,18 @@ await p.screenshot({path:OUT+'/5f-tau.png'});
 ok('타우 힌트',await p.evaluate(()=>/타우/.test(document.getElementById('hint').textContent)),await p.evaluate(()=>document.getElementById('hint').textContent));
 await p.evaluate(()=>{const o=__5f.dog;__g.P.x=o.x+1.2;__g.P.z=o.z;__g.interact();});await p.waitForTimeout(150);
 ok('타우 카드, τ 에그',await p.evaluate(()=>/타우/.test(document.getElementById('cwho').textContent)&&!!Legends.S.eggs.sp_tau));
-await p.evaluate(()=>{[...document.querySelectorAll('#cacts button')].find(x=>/같이 산책/.test(x.textContent)).click();});
+await p.evaluate(()=>{__acts().find(x=>/같이 산책/.test(x.textContent)).click();});
 ok('같이 산책: 따라오기 시작',await p.evaluate(()=>__5f.dog.follow>0));
 await quiet();
 ok('산책하는 휴머노이드(평일 오후)',await p.evaluate(async()=>{const h=__5f.hum;const G=__g;if(!__5f.humOut()||!h.o)return false;G.P.x=h.x+1.5;G.P.z=h.z;await new Promise(r=>setTimeout(r,400));return h.o.visible;}));
 await quiet();await p.waitForTimeout(150);
 await p.screenshot({path:OUT+'/5f-hum.png'});
 await p.evaluate(()=>{__5f.humCard();});await p.waitForTimeout(100);
-ok('휴머노이드 카드, 하이파이브',await p.evaluate(()=>{const ok1=!!Legends.S.eggs.sp_walk;[...document.querySelectorAll('#cacts button')].find(x=>/하이파이브/.test(x.textContent)).click();return ok1&&!!Legends.S.eggs.sp_hi5;}));
+ok('휴머노이드 카드, 하이파이브',await p.evaluate(()=>{const ok1=!!Legends.S.eggs.sp_walk;__acts().find(x=>/하이파이브/.test(x.textContent)).click();return ok1&&!!Legends.S.eggs.sp_hi5;}));
 // 탁구는 휴머노이드가 방에 있을 때(오전)
 await p.evaluate(()=>{const G=__g;G.closeCard();const d=Math.floor(G.t/1440);G.t=d*1440+11*60;});await p.waitForTimeout(200);
-const pg=await p.evaluate(async()=>{__5f.pong(__5f.B);await new Promise(r=>setTimeout(r,80));const n0=[...document.querySelectorAll('#cacts button')].length;
-  for(let i=0;i<3;i++){const b=[...document.querySelectorAll('#cacts button')];b[i%b.length].click();await new Promise(r=>setTimeout(r,60));}
+const pg=await p.evaluate(async()=>{__5f.pong(__5f.B);await new Promise(r=>setTimeout(r,80));const n0=__acts().length;
+  for(let i=0;i<3;i++){const b=__acts();b[i%b.length].click();await new Promise(r=>setTimeout(r,60));}
   return {n0,sub:document.getElementById('cwho').textContent,body:document.getElementById('cbody').textContent.slice(0,80)};});
 ok('탁구: 세 방향, 세 공 뒤 결과',pg.n0===3&&/\d : \d/.test(pg.sub)&&/이겼다|졌다/.test(pg.body),pg);
 ok('에러 없음',errs.length===0,errs.slice(0,5).join(' | '));

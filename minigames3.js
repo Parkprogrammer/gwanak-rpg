@@ -160,7 +160,7 @@ function boot(){X=window.RPGX;G=window.__g;MG=window.MiniGames;if(!X||!G||!MG||!
   const bi=X.interact,bh=X.hint,bb=X.bcard;
   X.interact=(...a)=>{const r=bi?bi(...a):undefined;if(r===true)return r;try{const s=nearSite();if(s&&document.getElementById("card").hidden&&!(window.Sports&&Sports.mg&&Sports.mg.on)){board(s);return true;}}catch(_){}return r;};
   X.hint=(h,...a)=>{const r=bh?bh(h,...a):undefined;try{if(r===undefined&&!h&&nearSite())return "<kbd>E</kbd> 운동장 게시판 (미니게임)";}catch(_){}return r;};
-  X.bcard=(b,...a)=>{const r=bb?bb(b,...a):undefined;try{if(R.started&&b&&(b===G.LIB||b.k==="library"))G.act("📚 청구기호 책 정리 (60초)",()=>{G.exitBuilding&&G.exitBuilding();MG.open(bookGame());});}catch(_){}return r;};
+  MG.spot({id:"books",label:"📚 청구기호 책 정리",test:b=>b===G.LIB||b.k==="library",make:bookGame});
   MG.register({id:"hoop",icon:"🏀",name:"버저비터",where:"농구장 등 운동장 게시판 (E)",best:()=>D.hoop.best?`최고 ${D.hoop.best}점`:""});
   MG.register({id:"pk",icon:"⚽",name:"승부차기",where:"축구장, 대운동장 게시판 (E)",best:()=>D.pk.best?`최고 ${D.pk.best}골`:""});
   MG.register({id:"run400",icon:"🏃",name:"400m 달리기",where:"대운동장 게시판 (E)",best:()=>D.run.best?`최고 ${D.run.best}초`:""});

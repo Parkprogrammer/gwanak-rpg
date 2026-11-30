@@ -60,6 +60,7 @@
 - [gwanak-minigames](gwanak-minigames.md) — 미니게임 모음 minigames.js: 공통 작은 화면 틀, 자리 사수·언덕 등교·삼행시, 새 미니게임 붙이는 법
 - [gwanak-zone-assets](gwanak-zone-assets.md) — 구역별 장소 소품 zone-assets.js: 공대 로봇·드론, 인문대 꽃·화단, 온실·텃밭, 조각·이젤, 카페, 공통 소품, 배치 격자·성능·계절, 로봇 조형물 GLB
 - [gwanak-minigames2](gwanak-minigames2.md) — 미니게임 2집과 좋아요·싫어요(서버 /rate·/rates), 미니게임 모음 카드
+- 건물 카드 놀이 단추는 MiniGames.spot으로 붙이고, 둘 이상이면 "🎮 여기서 하는 놀이" 하나로 묶인다(2026-11-30). 테스트는 __acts()
 - [gwanak-eggdrop](gwanak-eggdrop.md): 에그 드랍 미니게임 eggdrop.js. 달걀 감싸기 설계와 투하, 수치, 근거(창의설계축전은 사실, 종목은 지어낸 것)
 - [gwanak-parking](gwanak-parking.md): 차 빼기 퍼즐 parking.js. 주차장에서 E, 밀기 퍼즐 24문제, 문제 생성 도구와 별 기준
 - [gwanak-minigames3](gwanak-minigames3.md): 미니게임 3집 minigames3.js. 운동장 게시판(버저비터, 승부차기, 400m 달리기)과 청구기호 책 정리

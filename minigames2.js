@@ -125,7 +125,7 @@ function escapeGame(){const W=360,H=380,X0=46,DOOR=318,LIMIT=45;let st=null;
      c.save();c.translate(st.x,H-92);c.strokeStyle="#2b3a44";c.lineWidth=4;c.lineCap="round";const s=Math.sin(st.bob)*6;c.beginPath();c.moveTo(0,-24);c.lineTo(-5+s,0);c.stroke();c.beginPath();c.moveTo(0,-24);c.lineTo(5-s,0);c.stroke();
      c.fillStyle="#b48cff";c.fillRect(-9,-52,18,30);c.fillStyle="#4a4a4a";c.fillRect(-15,-50,8,22);c.fillStyle="#f1d2b3";c.beginPath();c.arc(0,-62,9,0,7);c.fill();c.restore();
      c.fillStyle="#12222c";c.textAlign="left";c.font="700 24px sans-serif";c.fillText(clock(st.clock),12,32);c.font="12px sans-serif";c.fillText(`목숨 ${"❤️".repeat(Math.max(0,st.lives))}, 문까지 ${Math.max(0,Math.round((DOOR-st.x)/(DOOR-X0)*100))}%`,12,52);
-     c.textAlign="right";c.fillText(look?"교수님이 보고 있다!":st.ph==="warn"?"…?":"교수님: 모니터 보는 중",W-12,32);
+     c.textAlign="right";c.fillText(look?"로봇이 돌아봤다!":st.ph==="warn"?"…윙?":"로봇: 수건 개는 중",W-12,32);
      if(st.sayT>0&&st.say)bubble(c,st.say,W,62);if(st.over)MG.banner(c,W,st.win?"칼퇴 성공!":"탁구 확정…",st.result);},
    get state(){return st;}};
   return g;}
@@ -170,11 +170,9 @@ function catGame(){const W=360,H=420,CX=180,CY=238,DUR=35;let st=null;
 let ready=false,catNpc=null;
 function boot(){X=window.RPGX;G=window.__g;MG=window.MiniGames;if(!X||!G||!MG||!MG.register||!window.RPG||!window.RPG._||!G.NODES||!G.NODES.length){setTimeout(boot,220);return;}
   R=window.__rpg;
-  const bb=X.bcard;X.bcard=(b,...a)=>{const r=bb?bb(b,...a):undefined;try{if(R.started){
-      const run=f=>()=>{G.exitBuilding&&G.exitBuilding();MG.open(f());};
-      if(b.k==="food"||b===G.SU)G.act("🍱 학식 식판 받기 (40초)",run(trayGame));
-      if(b.k==="lecture")G.act("💬 조별과제 단톡방 (40초)",run(chatGame));
-      if(b.k==="lab")G.act("🤫 로봇 몰래 퇴근",run(escapeGame));}}catch(_){}return r;};
+  MG.spot({id:"tray",label:"🍱 학식 식판 받기",test:b=>b.k==="food"||b===G.SU,make:trayGame});
+  MG.spot({id:"chat",label:"💬 조별과제 단톡방",test:b=>b.k==="lecture",make:chatGame});
+  MG.spot({id:"escape",label:"🤫 로봇 몰래 퇴근",test:b=>b.k==="lab",make:escapeGame});
   try{const t=G.BYDONG.get("74");const door=t?(G.NODES[t.door]?[G.NODES[t.door][0],G.NODES[t.door][1]]:[t.c[0],t.c[1]]):(G.JAHA?[G.JAHA.p[0][0],G.JAHA.p[0][1]]:[G.GATE[0],G.GATE[1]]);
     catNpc=MG.mkNpc({id:"catcare",label:"고양이 돌봄이 (E)",look:"fresh",col:"#5fd0b8",c:MG.nodeNear(door,8,30,"cc"),h:[8,21],calls:["사람 음식은 주지 마세요~","상스 좀 같이 지켜 줄래요?","고양이 밥은 사료로!"],hint:"고양이 돌봄이: 상스 지키기",
       run:()=>{G.cardOpen("고양이 돌봄이","르네상스 타워 앞, 수의대 동아리(자칭)",`<p>"이 타워에 사는 고양이가 상스예요. 다들 예쁘다고 떡볶이며 치킨을 주려고 하는데, 짠 사람 음식은 고양이한테 위험하거든요. 같이 좀 막아 줄래요? 사료랑 물은 괜찮아요!"</p><p class="note">${D.cat.best?`최고 ${D.cat.best}점`:"아직 기록 없음"}</p>`);

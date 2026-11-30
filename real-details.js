@@ -466,13 +466,29 @@ let lampSwap=0;try{const nL=A.stats&&A.stats.lamps;const LG=merge([part(new T.Cy
 CNT["가로등 교체"]=lampSwap;
 
 // 3-5) 정류장 쉼터 통일: 짙은 회색 틀, 투명 유리 뒷벽, 옆벽, 회색 지붕, 나무 의자, 파란 노선판 (main-gate.jpg 배경 쉼터의 회색 지붕)
-let shelSwap=0;try{const sh=(A.shelters||[]).filter(m=>m&&m.isMesh&&m.material===MAT);if(sh.length){const F=C.dg,p=[];
+// 3-6) 정류장 쉼터와 셔틀 정류장 기둥을 InstancedMesh 하나씩으로(그리기 호출 37+25 → 2). 원래 메시는 보이지 않게 두고(위치 API, 레이캐스트 그대로)
+//      1초마다 원래 메시 행렬을 읽어 옮겨 적는다(placement-fix 같은 늦은 위치 보정도 따라감). ?stopinst=0 예전 방식
+//      쉼터(ASSETS.shelters)는 이 모듈보다 늦게 생길 때가 있어(그래서 예전엔 쉼터 교체가 0개였다) 생길 때까지 1초마다 다시 본다.
+let shelSwap=0,stopInst=0;const INST=QS.get("stopinst")!=="0",IMS=[];
+function instGroup(src){const im=new T.InstancedMesh(src[0].geometry,src[0].material,src.length);im.castShadow=src[0].castShadow;im.receiveShadow=src[0].receiveShadow;im.name="stop-inst";
+  im.userData.__pfDone=1;src[0].parent.add(im);for(const m of src)m.visible=false;stopInst+=src.length;IMS.push({im,src});syncInst();CNT["정류장 묶음"]=stopInst;}
+function syncInst(){for(const {im,src} of IMS){let ch=false;const a=im.instanceMatrix.array;src.forEach((m,i)=>{m.updateMatrix();const e=m.matrix.elements,o=i*16;
+    for(let k=0;k<16;k++)if(a[o+k]!==e[k]){a.set(e,o);ch=true;break;}});if(ch){im.instanceMatrix.needsUpdate=true;im.computeBoundingSphere();}}}
+function shelSetup(){const sh=(A.shelters||[]).filter(m=>m&&m.isMesh&&m.parent);if(!sh.length)return false;
+  const M0=sh[0].material;if(!(M0===MAT||M0&&M0.vertexColors)||!sh.every(m=>m.material===M0))return true;
+  try{const F=C.dg,p=[];
     for(const x of [-1.95,1.95])p.push(box(F,x,1.25,-.62,.1,2.5,.1),box(F,x,1.25,.55,.1,2.5,.1));
     p.push(box("#c9cdd0",0,2.56,-.02,4.3,.1,1.75,0,.04),box(F,0,2.5,.85,4.3,.14,.08),box(F,0,2.5,-.88,4.3,.14,.08),box(C.glass,0,1.35,-.63,3.8,1.9,.02),box(C.glass,-1.95,1.35,-.05,.02,1.9,1.05),
       box(F,0,2.3,-.63,3.9,.06,.06),box(F,0,.4,-.63,3.9,.06,.06),box(C.wood,0,.48,-.32,3.2,.06,.38),box(F,-1.3,.24,-.32,.06,.48,.3),box(F,1.3,.24,-.32,.06,.48,.3),
-      box(C.blue,2.15,1.75,.35,.06,.9,.62),box(C.white,2.15,2.05,.35,.07,.16,.62),box(F,2.15,.7,.35,.06,1.4,.08),box(C.conc,0,.03,-.05,4.4,.06,1.9));
-    const SG=merge(p);for(const m of sh){const old=m.geometry;m.geometry=SG;if(old!==SG)old.dispose();shelSwap++;}}}catch(e){console.warn("REALDETAILS shelter",e);}
-CNT["쉼터 교체"]=shelSwap;
+      box(C.blue,2.15,1.75,.35,.06,.9,.62),box(C.white,2.15,2.05,.35,.07,.16,.62),box(F,2.15,.7,.35,.06,1.4,.08),box(C.conc,0,-.17,-.05,4.4,.46,1.9));// 바닥판은 아래로 두껍게(비탈 인도에서 낮은 쪽이 떠 보이지 않게)
+    const SG=merge(p);for(const m of sh){const old=m.geometry;m.geometry=SG;if(old!==SG)old.dispose();shelSwap++;}CNT["쉼터 교체"]=shelSwap;}catch(e){console.warn("REALDETAILS shelter",e);}
+  if(INST&&sh.length>1&&sh.every(m=>m.geometry===sh[0].geometry))try{instGroup(sh);}catch(e){console.warn("REALDETAILS stopinst",e);}
+  return true;}
+if(INST)try{const po=(G.STOPS||[]).map(s=>s.pole).filter(m=>m&&m.isMesh&&m.parent);
+  if(po.length>1&&po.every(m=>m.material===po[0].material)){const pg=po[0].geometry;for(const m of po)if(m.geometry!==pg){m.geometry.dispose();m.geometry=pg;}instGroup(po);}}catch(e){console.warn("REALDETAILS stopinst",e);}
+if(!shelSwap&&!shelSetup()){let tries=0;const iv=setInterval(()=>{try{if(shelSetup()||++tries>90)clearInterval(iv);}catch(e){clearInterval(iv);}},1000);}
+if(INST)setInterval(()=>{try{syncInst();}catch(e){}},1000);API.stopInst=IMS;
+CNT["쉼터 교체"]=shelSwap;CNT["정류장 묶음"]=stopInst;
 
 /* ───── 덩어리 메시 ───── */
 STEX.needsUpdate=true;const CANS=[];

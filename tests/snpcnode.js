@@ -30,7 +30,7 @@ for(const n of D.npcs){const id=n.id;if(ids.has(id))bad(id,"id 중복");ids.add(
   if(!n.haunts||!n.haunts.length)bad(id,"haunts 없음");for(const h of n.haunts||[]){if(!atOK(h.at))bad(id,"지도에 없는 자리 "+h.at);if(h.h&&!(h.h[0]<h.h[1]))bad(id,"시간 "+h.h);}
   if(!n.greet||n.greet.length!==4||n.greet.some(g=>!g.length||!g.every(T)))bad(id,"greet 4단계");
   if(!n.calls||!n.calls.length)bad(id,"calls");
-  for(const k in n.react||{})if(!/^(rain|night|dawn|exam|weekend|role:\w+)$/.test(k))bad(id,"react 키 "+k);
+  for(const k in n.react||{})if(!/^(rain|night|dawn|exam|weekend|festival|role:\w+)$/.test(k))bad(id,"react 키 "+k);
   if(n.gift&&!(n.gift.cost>0&&n.gift.cost<=5000&&T(n.gift.label)&&n.gift.thanks.length))bad(id,"gift");
   for(const ex of n.extras||[]){if(!["lines","shuttle","story","quack"].includes(ex.kind))bad(id,"extra kind "+ex.kind);if(!T(ex.label))bad(id,"extra label");}
   const Q=n.quest;if(Q){const k=Q.kind;if(!["visit","pick","bet","react","ride","story"].includes(k))bad(id,"quest kind "+k);

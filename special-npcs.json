@@ -1631,6 +1631,10 @@
     "duck": {
      "n": "오리들 반응 속도가 나보다 빠르대. 빵 던지면 0.008초. 나는 0.01초. 졌다.",
      "en": "Apparently ducks have faster reflexes than me. Throw bread: 0.008 seconds. Me: 0.01. I lose."
+    },
+    "mc": {
+     "n": "노천강당 MC 친구 개그, 나는 늘 0.01초 늦게 웃어. 그 친구는 그걸 '시간차 공격'이라고 불러.",
+     "en": "I laugh at the MC's jokes exactly 0.01 seconds late. She calls it 'delayed impact'."
     }
    }
   },
@@ -1956,6 +1960,10 @@
     "barefoot": {
      "n": "맨발 할아버지 발소리를 오리들이 좋아해요. 번역: '저 사람 발은 우리처럼 착 붙는 소리가 난다.'",
      "en": "The ducks love the barefoot grandpa's footsteps. Translation: 'His feet make our kind of slap.'"
+    },
+    "mc": {
+     "n": "MC 지망생 친구 개그를 오리들한테 번역해 줬는데 반응이 '꽥' 하나였어요. 오리 기준으로 그건 기립 박수예요. 말 안 했어요. 들뜰까 봐.",
+     "en": "I translated the MC's jokes for the ducks. One 'quack'. By duck standards that's a standing ovation. I didn't tell her. Didn't want her getting cocky."
     }
    }
   },
@@ -2509,6 +2517,10 @@
     "lost": {
      "n": "분실물 철학자 그 친구, 열쇠 잃어버린 사람들 위로를 잘해. 나는 문을 열고, 그 친구는 마음을 열지. 짤랑. (멋있지?)",
      "en": "That philosopher is great at consoling people who lose keys. I open doors, he opens hearts. Jingle. (Cool, right?)"
+    },
+    "mc": {
+     "n": "짤랑짤랑짤랑! (노천강당의 그 아가씨, 내 인생 최고의 소식을 줬어. 문이 없다는.)",
+     "en": "Jingle jingle jingle! (That girl at the amphitheater gave me the best news of my life. There's no door.)"
     }
    }
   },
@@ -2944,6 +2956,471 @@
     "duck": {
      "n": "오리 통역사에 따르면 연못에도 분실물이 많답니다. 대부분 동전과 소원이지요. 오리들은 둘 다 안 돌려줍니다.",
      "en": "The duck interpreter says the pond has lost property too. Mostly coins and wishes. The ducks return neither."
+    }
+   }
+  },
+  {
+   "id": "mc",
+   "name": {
+    "n": "노천강당 MC 지망생",
+    "en": "The Amphitheater MC Hopeful"
+   },
+   "tag": {
+    "n": "관객 모집 중",
+    "en": "Now seeking audience"
+   },
+   "hintE": {
+    "n": "개그 심사해 주기",
+    "en": "Judge her jokes"
+   },
+   "emoji": "🎤",
+   "anim": "bob",
+   "look": {
+    "kind": "club",
+    "top": "#ff6b6b",
+    "bot": "#2f3542",
+    "extra": [
+     "pony",
+     "blazer",
+     "megaphone",
+     "headphone"
+    ],
+    "accc": "#f0b33a"
+   },
+   "haunts": [
+    {
+     "at": "poi:^노천강당$",
+     "h": [
+      16,
+      20
+     ],
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "wx": "dry"
+    },
+    {
+     "at": "poi:^노천강당$",
+     "h": [
+      13,
+      18
+     ],
+     "days": [
+      5
+     ],
+     "wx": "dry"
+    },
+    {
+     "at": "b:63",
+     "h": [
+      16,
+      19
+     ],
+     "wx": "rain",
+     "off": [
+      8,
+      -6
+     ]
+    }
+   ],
+   "hint": {
+    "n": "맑은 날 오후 노천강당에서 텅 빈 객석을 향해 '함성!'을 외치는 사람이 있다던데. 비 오면 학생회관으로 피신한대.",
+    "en": "On clear afternoons, someone at the Open-air Amphitheater yells 'Make some noise!' at empty seats. Retreats to the Student Center when it rains."
+   },
+   "intro": {
+    "n": "자, 여러분! 방금 이분이 노천강당 계단을 하나, 둘, 셋 내려오셨습니다! 박수! …관객이 한 명이니까 박수도 한 명분이네요. 괜찮아요. 제가 두 배로 칠게요.",
+    "en": "Ladies and gentlemen! This person just came down one, two, THREE steps of the amphitheater! Applause! ...One audience member means one set of hands. That's fine. I'll clap double."
+   },
+   "calls": [
+    {
+     "n": "관악! 소리 질러어어!",
+     "en": "Gwanak! Make some noiiise!"
+    },
+    {
+     "n": "다음 순서는… 저도 몰라요!",
+     "en": "Next up is... honestly, no idea!"
+    },
+    {
+     "n": "거기 계단 셋째 줄! 반응 좋아요!",
+     "en": "Third row on the steps! Great energy!"
+    },
+    {
+     "n": "마이크 테스트. 하나, 둘, 관악",
+     "en": "Mic check. One, two, Gwanak"
+    }
+   ],
+   "greet": [
+    [
+     {
+      "n": "저는 MC 지망생이에요. 축제 사회 보는 게 꿈이에요. 지금은 빈 객석이랑 비둘기 두 마리가 관객이에요.",
+      "en": "I'm an aspiring MC. My dream is to host the festival. Current audience: empty seats and two pigeons."
+     },
+     {
+      "n": "MC의 기본은 뭐든 큰 행사처럼 소개하는 거예요. 보세요. 지금 막! 바람이! 불었습니다! 박수!",
+      "en": "MC basics: introduce everything like it's a huge event. Watch. Just now! The wind! Blew! Applause!"
+     }
+    ],
+    [
+     {
+      "n": "우리 단골 관객님 입장! 오늘 객석 점유율이 0%에서 1%로 올랐습니다!",
+      "en": "Our regular audience member has arrived! Attendance is up from 0% to 1%!"
+     },
+     {
+      "n": "어제 비둘기 관객이 중간에 나갔어요. 제 개그 때문은 아니에요. 빵 냄새 때문이에요. 아마.",
+      "en": "Yesterday a pigeon walked out mid-show. Not because of my jokes. Because of a bread smell. Probably."
+     }
+    ],
+    [
+     {
+      "n": "VIP석으로 모시겠습니다! 거기 계단 세 번째 줄요. 거기가 제일 덜 뜨거워요.",
+      "en": "Right this way to the VIP section! Third row of the steps. It's the least sunbaked."
+     },
+     {
+      "n": "오늘 개그 원고 열두 개 써 왔어요. 열한 개는 망할 예정이에요. 하나를 위해 열한 개를 희생하는 거죠.",
+      "en": "I wrote twelve jokes today. Eleven are designed to bomb. Sacrifices for the one that lands."
+     }
+    ],
+    [
+     {
+      "n": "평생 관객권 드릴게요. 대신 제가 망하는 날에도 박수 쳐 주기. 특히 그런 날에요.",
+      "en": "Lifetime audience pass. In exchange, you clap even when I bomb. Especially then."
+     },
+     {
+      "n": "MC는 무대 위에서 혼자인 것 같지만, 사실 관객 한 명만 있으면 돼요. 그게 당신이에요. 박수! …저한테요.",
+      "en": "An MC looks alone on stage, but you only need one audience member. That's you. Applause! ...For me."
+     }
+    ]
+   ],
+   "react": {
+    "rain": [
+     {
+      "n": "비 때문에 실내 공연으로 바꿨습니다! 여기는 학생회관 처마 밑 특설 무대! 좌석 세 개! 매진!",
+      "en": "Due to rain, we've moved indoors! Welcome to the Special Stage under the Student Center eaves! Three seats! Sold out!"
+     }
+    ],
+    "festival": [
+     {
+      "n": "축제다! 오늘은 진짜 MC가 무대에 있어요. 저는 객석 맨 뒤에서 입 모양으로 따라 해요. 그것도 연습이에요.",
+      "en": "It's the festival! There's a real MC on stage today. I'm in the back row lip-syncing everything. That's practice too."
+     }
+    ],
+    "exam": [
+     {
+      "n": "시험 기간 특집! 오늘의 게스트는… 벼락치기! 박수 대신 한숨 부탁드려요!",
+      "en": "Exam week special! Today's guest is... Cramming! Instead of applause, a deep sigh, please!"
+     }
+    ],
+    "weekend": [
+     {
+      "n": "주말 공연은 관객이 진짜 없어요. 오늘은 나무를 관객으로 모셨어요. 반응이 잎사귀 수준이에요.",
+      "en": "Weekend shows really have no audience. Today I booked the trees. Their reactions are... leafy."
+     }
+    ],
+    "role:prof": [
+     {
+      "n": "교수님 입장! 여러분, 교수님께 박수! …교수님, 혹시 축제 섭외 담당 아시나요? 아니요? 박수!",
+      "en": "A professor has entered! Applause for the professor! ...Professor, do you know who books festival hosts? No? Applause anyway!"
+     }
+    ],
+    "role:busker": [
+     {
+      "n": "버스커님이다! 오프닝 무대 부탁해도 될까요? 출연료는 제 박수 백 번이에요.",
+      "en": "A busker! Could you open for me? Payment: one hundred of my claps."
+     }
+    ]
+   },
+   "gift": {
+    "label": {
+     "n": "목캔디 사 드리기",
+     "en": "Buy her throat lozenges"
+    },
+    "cost": 1500,
+    "thanks": [
+     {
+      "n": "목캔디! 여러분, 방금 우리 관객님이 목캔디를 협찬해 주셨습니다! 협찬사 이름은… 당신!",
+      "en": "Lozenges! Folks, our audience member has just SPONSORED this show! Our sponsor is... you!"
+     },
+     {
+      "n": "이걸로 '소리 질러!'를 열 번 더 할 수 있어요. 아무도 안 질러 주지만요.",
+      "en": "Now I can yell 'Make some noise!' ten more times. Nobody makes noise, but still."
+     }
+    ]
+   },
+   "quest": {
+    "kind": "pick",
+    "emoji": "🎤",
+    "per": 4,
+    "pass": 4,
+    "offer": {
+     "n": "개그 심사위원 해 주기",
+     "en": "Be her joke judge"
+    },
+    "again": {
+     "n": "오늘의 개그 심사",
+     "en": "Today's joke judging"
+    },
+    "fail": {
+     "n": "심사 끝! 결과는… 다음 무대에서 공개합니다!",
+     "en": "Judging complete! Results will be revealed... next show!"
+    },
+    "rounds": [
+     {
+      "q": {
+       "n": "1번 개그: \"셔틀 기사님이 제일 싫어하는 노래는? …'멈추지 마'!\"",
+       "en": "Joke #1: \"What song do shuttle drivers hate most? ...'Don't Stop'!\""
+      },
+      "opts": [
+       {
+        "t": {
+         "n": "⭐",
+         "en": "⭐"
+        },
+        "ok": true,
+        "say": {
+         "n": "별 하나! 정직한 심사! 이게 진짜 피드백이죠! 박수!",
+         "en": "One star! An honest judge! That's real feedback! Applause!"
+        }
+       },
+       {
+        "t": {
+         "n": "⭐⭐⭐",
+         "en": "⭐⭐⭐"
+        },
+        "ok": true,
+        "say": {
+         "n": "세 개! 무난! 축제 오프닝용으로 쓸게요!",
+         "en": "Three! Solid! I'll use it to open the festival!"
+        }
+       },
+       {
+        "t": {
+         "n": "⭐⭐⭐⭐⭐",
+         "en": "⭐⭐⭐⭐⭐"
+        },
+        "ok": true,
+        "say": {
+         "n": "다섯 개?! 이건 객석 매수 의혹이 있습니다! 감사합니다!",
+         "en": "Five?! This judge may have been bribed! Thank you!"
+        }
+       }
+      ]
+     },
+     {
+      "q": {
+       "n": "2번 개그: \"버들골 잔디가 시험을 망쳤대요. 왜? …다 풀이 죽어서!\"",
+       "en": "Joke #2: \"The Beodeulgol lawn failed its exam. Why? ...It couldn't get to the root of the problem!\""
+      },
+      "opts": [
+       {
+        "t": {
+         "n": "⭐",
+         "en": "⭐"
+        },
+        "ok": true,
+        "say": {
+         "n": "별 하나… 잔디처럼 제 마음도 풀이 죽었습니다. 근데 MC는 다시 일어납니다!",
+         "en": "One star... my spirit wilts like the grass. But an MC always grows back!"
+        }
+       },
+       {
+        "t": {
+         "n": "⭐⭐⭐",
+         "en": "⭐⭐⭐"
+        },
+        "ok": true,
+        "say": {
+         "n": "세 개! 잔디 개그 치고는 높은 점수예요. 잔디 개그 평균은 1.2개거든요.",
+         "en": "Three! High for a grass joke. The grass joke average is 1.2."
+        }
+       },
+       {
+        "t": {
+         "n": "⭐⭐⭐⭐⭐",
+         "en": "⭐⭐⭐⭐⭐"
+        },
+        "ok": true,
+        "say": {
+         "n": "다섯 개! 버들골 잔디에게 이 영광을 돌립니다!",
+         "en": "Five! I dedicate this honor to the Beodeulgol lawn!"
+        }
+       }
+      ]
+     },
+     {
+      "q": {
+       "n": "3번 개그: \"자하연 오리가 학생회장에 출마했대요. 공약은? …'꽥'정 감사!\"",
+       "en": "Joke #3: \"A Jahayeon duck ran for student president. Campaign promise? ...Full quack-countability!\""
+      },
+      "opts": [
+       {
+        "t": {
+         "n": "⭐",
+         "en": "⭐"
+        },
+        "ok": true,
+        "say": {
+         "n": "별 하나. 오리 통역사님한테 들으면 꽥 하고 우실 거예요.",
+         "en": "One star. The duck interpreter will quack-cry when she hears."
+        }
+       },
+       {
+        "t": {
+         "n": "⭐⭐⭐",
+         "en": "⭐⭐⭐"
+        },
+        "ok": true,
+        "say": {
+         "n": "세 개! 오리 유권자들의 지지를 확보했습니다!",
+         "en": "Three! I've secured the duck vote!"
+        }
+       },
+       {
+        "t": {
+         "n": "⭐⭐⭐⭐⭐",
+         "en": "⭐⭐⭐⭐⭐"
+        },
+        "ok": true,
+        "say": {
+         "n": "다섯 개! 당선 확실! 오리 당선 확실!",
+         "en": "Five! Landslide! The duck wins!"
+        }
+       }
+      ]
+     },
+     {
+      "q": {
+       "n": "4번 개그: \"수강신청에 실패한 사람이 제일 많이 하는 운동은? …새로고침 반복!\"",
+       "en": "Joke #4: \"What workout do people who fail course registration do? ...Refresh reps!\""
+      },
+      "opts": [
+       {
+        "t": {
+         "n": "⭐",
+         "en": "⭐"
+        },
+        "ok": true,
+        "say": {
+         "n": "별 하나! 0.01초 선배가 들으면 우실 거예요. 감동해서요.",
+         "en": "One star! The 0.01-Second Senior will cry when he hears it. Tears of recognition."
+        }
+       },
+       {
+        "t": {
+         "n": "⭐⭐⭐",
+         "en": "⭐⭐⭐"
+        },
+        "ok": true,
+        "say": {
+         "n": "세 개! 공감 개그는 기본 세 개죠!",
+         "en": "Three! Relatable jokes always get three!"
+        }
+       },
+       {
+        "t": {
+         "n": "⭐⭐⭐⭐⭐",
+         "en": "⭐⭐⭐⭐⭐"
+        },
+        "ok": true,
+        "say": {
+         "n": "다섯 개! 이건 수강신청 날 정각에 올릴게요! 서버 터지게!",
+         "en": "Five! I'll post this exactly at registration time! Crash the server!"
+        }
+       }
+      ]
+     },
+     {
+      "q": {
+       "n": "5번 개그: \"관악산이 왜 항상 겸손할까요? …정상에 올라도 '연주'만 하니까!\"",
+       "en": "Joke #5: \"Why is Gwanaksan so humble? ...Even at the peak, it just plays Yeonju-dae music!\""
+      },
+      "opts": [
+       {
+        "t": {
+         "n": "⭐",
+         "en": "⭐"
+        },
+        "ok": true,
+        "say": {
+         "n": "별 하나. 맨발 할아버지는 이거 듣고 웃으셨는데. 오이 드시다가.",
+         "en": "One star. The barefoot grandpa laughed at this. Mid-cucumber."
+        }
+       },
+       {
+        "t": {
+         "n": "⭐⭐⭐",
+         "en": "⭐⭐⭐"
+        },
+        "ok": true,
+        "say": {
+         "n": "세 개! 산 개그 치고는 정상급이네요! …죄송해요.",
+         "en": "Three! For a mountain joke, that's peak performance! ...Sorry."
+        }
+       },
+       {
+        "t": {
+         "n": "⭐⭐⭐⭐⭐",
+         "en": "⭐⭐⭐⭐⭐"
+        },
+        "ok": true,
+        "say": {
+         "n": "다섯 개! 정상! 정상! 정상!",
+         "en": "Five! Summit! Summit! Summit!"
+        }
+       }
+      ]
+     }
+    ],
+    "end": {
+     "n": "심사 끝! 고마워요. 사실 고백할 게 있어요. 저 관객이 많으면 한마디도 못 해요. 무대 공포증이 있어요. 그래서 매일 빈 노천강당에서만 연습했어요. 오늘 처음으로 진짜 관객 앞에서 끝까지 했어요. 그게 당신이에요. 이 마이크 받아요. 제 첫 번째 마이크예요. 이제 저는 두 번째 마이크로 다음 무대를 할게요. 관객 두 명 앞에서.",
+     "en": "Judging complete! Thank you. I have a confession. With a big audience, I can't say a word. Stage fright. That's why I only practice in the empty amphitheater. Today was the first time I finished a whole set in front of a real audience. You. Take this mic. My very first one. I'll do my next show with my second mic. In front of two people."
+    },
+    "endAgain": {
+     "n": "오늘 공연 끝! 객석 점유율 1%, 만족도 100%! 다음 무대에서 만나요!",
+     "en": "Show's over! Attendance 1%, satisfaction 100%! See you at the next show!"
+    },
+    "reward": {
+     "xp": 120,
+     "pay": 2000,
+     "title": {
+      "n": "노천강당 첫 관객",
+      "en": "First Fan of the Amphitheater"
+     },
+     "cos": "mic",
+     "keep": {
+      "n": {
+       "n": "MC의 첫 큐카드",
+       "en": "The MC's First Cue Card"
+      },
+      "d": {
+       "n": "'여기서 관객 반응' 이라고 적혀 있고, 그 밑에 작은 글씨로 '없으면 혼자 웃기'.",
+       "en": "It reads 'Pause for audience reaction', and below, in tiny letters: 'If none, laugh yourself.'"
+      }
+     }
+    },
+    "daily": {
+     "xp": 30
+    }
+   },
+   "about": {
+    "keys": {
+     "n": "열쇠왕 아저씨가 노천강당 문 얘기를 하셨어요. 문 없다고 말씀드렸더니 한참 웃으셨어요. 제 첫 번째 웃음 성공이에요. 개그는 아니었지만.",
+     "en": "The Key King asked about the amphitheater door. I told him there isn't one and he laughed for ages. My first laugh! Wasn't even a joke."
+    },
+    "duck": {
+     "n": "오리 통역사님이 제 개그를 오리들한테 번역해 줬어요. 반응은 '꽥'. 번역하면 '다음'이래요.",
+     "en": "The duck interpreter translated my jokes for the ducks. Response: 'Quack.' Translation: 'Next.'"
+    },
+    "sugang": {
+     "n": "0.01초 선배는 제 개그에 0.01초 늦게 웃어요. 그래서 늘 정적 다음에 혼자 웃어요. 최고의 관객이에요.",
+     "en": "The 0.01-Second Senior laughs at my jokes 0.01 seconds late. Always a beat of silence, then him alone. Best audience ever."
+    },
+    "menu": {
+     "n": "메뉴 예언가님이 제 공연 날씨를 예언해 주셨어요. 맑음이라고요. 비가 왔어요. 그래도 실내 공연이 대박 났어요. 좌석 세 개 매진.",
+     "en": "The menu oracle predicted my show's weather: sunny. It rained. The indoor show was a hit anyway. Three seats, sold out."
     }
    }
   }

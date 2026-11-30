@@ -34,7 +34,8 @@ const ST=K.store("jobdepth",()=>({
   day:-1,
   dayShifts:0,
   roles:{},
-  synTitles:{}
+  synTitles:{},
+  claimed:{}
 }));
 const S=()=>ST.S;API.S=S;
 K.cap("jobdepth",{label:L("직업 현장 시프트","Job Field Shifts"),xp:260,money:45000,rep:10,free:8});
@@ -1052,6 +1053,76 @@ function activateSynergy(synId){
 }
 API.activateSynergy=activateSynergy;
 
+/* ───────── 38개 신분 본업 현장 좌표 (현장 출근 보너스 +10점, +15% 보상) ───────── */
+const HOME_SPOT={
+  student:"62",grad:"301",prof:"301",staff:"60",hiker:"yaksu",rider:"gate",guard:"gate",
+  duck:"jaha",driver:"gate",cat:"jaha",cook:"63",exchange:"63",gosi:"62",alum:"gate",
+  visitor:"gate",resident:"budle",pungsu:"301",monk:"jaun",pastor:"63",rotc:"66",
+  butler:"jaha",librarian:"62",squirrel:"yaksu",creator:"jaha",clicker:"62",clubpres:"63",
+  gardener:"jaha",catphoto:"jaha",stargazer:"46",menuchef:"63",tourguide:"gate",tutor:"62",
+  reporter:"63",cheer:"budle",lostfound:"63",busker:"jaha",yaksuman:"yaksu",president:"60"
+};
+API.HOME_SPOT=HOME_SPOT;
+
+function workCoord(r){
+  const G=K.G();if(!G)return null;
+  const k=HOME_SPOT[r];if(!k)return null;
+  if(k==="gate")return G.GATE?[G.GATE[0],G.GATE[1]]:null;
+  if(k==="jaha"){const p=T(()=>G.JAHA&&G.JAHA.p,null);return p&&p.length?[p.reduce((a,q)=>a+q[0],0)/p.length,p.reduce((a,q)=>a+q[1],0)/p.length]:[76,144];}
+  if(k==="budle"){const p=T(()=>G.BUDLE&&G.BUDLE.p,null);return p&&p.length?[p.reduce((a,q)=>a+q[0],0)/p.length,p.reduce((a,q)=>a+q[1],0)/p.length]:[-210,120];}
+  if(k==="yaksu")return T(()=>{const p=G.poiBy&&G.poiBy(/^약수정$/);return p?[p.c[0],p.c[1]]:[-342,1446];},[-342,1446]);
+  if(k==="jaun")return T(()=>{const p=G.poiBy&&G.poiBy(/^자운암$/);return p?[p.c[0],p.c[1]]:[278,1452];},[278,1452]);
+  const b=T(()=>G.BYDONG&&(G.BYDONG.get(k)||G.BYDONG.get(+k)),null);
+  if(b){const d=b.door!=null&&G.NODES&&G.NODES[b.door];return d?[d[0],d[1]]:(b.c?[b.c[0],b.c[1]]:null);}
+  return null;
+}
+
+function atWork(r){
+  const G=K.G();if(!G||!G.P)return false;
+  const k=HOME_SPOT[r];if(!k)return false;
+  if(G.P.inside&&String(G.P.inside.dong||"")===k)return true;
+  const pt=workCoord(r);
+  return !!(pt&&Math.hypot(G.P.x-pt[0],G.P.z-pt[1])<42);
+}
+API.atWork=atWork;
+
+/* ───────── 5단계 커리어 마스터리 마일스톤 트로피 ───────── */
+const MILESTONES=[
+  {id:"m_shift3",xp:60,pay:5000,pts:1,title:null,
+   n:L("첫 현장 베테랑 (시프트 3회)","First Field Veteran (3 Shifts)"),
+   ok:ms=>ms.shifts>=3},
+  {id:"m_srank3",xp:90,pay:8000,pts:1,title:L("관악 프로페셔널","Gwanak Professional"),
+   n:L("S등급의 품격 (S등급 3회)","S-Rank Excellence (3 S-Ranks)"),
+   ok:ms=>ms.sRanks>=3},
+  {id:"m_roles3",xp:120,pay:12000,pts:2,title:L("관악 멀티 커리어","Gwanak Multi-Career"),
+   n:L("다재다능 멀티 커리어 (3개 신분 시프트)","Multi-Career (Shifts in 3 Roles)"),
+   ok:ms=>ms.played>=3},
+  {id:"m_artisan1",xp:150,pay:15000,pts:2,title:L("관악 본업 장인","Gwanak Trade Artisan"),
+   n:L("첫 장인 등극 (아무 신분 장인 달성)","First Artisan (Reach Artisan in 1 Role)"),
+   ok:ms=>ms.artisans>=1},
+  {id:"m_roles10",xp:250,pay:30000,pts:3,title:L("관악의 백만 직업인","Master of Ten Trades"),
+   n:L("열 가지 인생 (10개 신분 시프트)","Ten Walks of Life (Shifts in 10 Roles)"),
+   ok:ms=>ms.played>=10}
+];
+API.MILESTONES=MILESTONES;
+
+function claimMilestone(id){
+  const m=MILESTONES.find(x=>x.id===id);if(!m)return false;
+  const st=S();if(!st.claimed)st.claimed={};
+  const ms=getMasteryStats();
+  if(st.claimed[id]||!m.ok(ms))return false;
+  st.claimed[id]=1;
+  st.pts=(st.pts||0)+m.pts;
+  ST.save();
+  const got=K.grant("jobdepth","mile_"+id,{xp:m.xp,money:m.pay,rep:2,why:m.n});
+  if(m.title)T(()=>window.RPGX&&RPGX._story&&RPGX._story.giveTitle(tr(m.title)));
+  pulseRing("#ffd166");
+  K.snd("levelup");
+  K.toast(`🏆 ${tr(m.n)} (+${m.pts}pt, ${K.gotTxt(got)})`);
+  return true;
+}
+API.claimMilestone=claimMilestone;
+
 /* ───────── 3라운드 본업 현장 시프트 (인터랙티브 미니게임) ───────── */
 let timRaf=0,timUnkey=null;
 function stopTiming(){
@@ -1062,8 +1133,8 @@ function stopTiming(){
 function startShift(roleId,backFn){
   const r=roleId||curRole();if(!r||!DEPTH[r]){K.toast(L("먼저 신분을 시작해 주세요","Start an identity first"));return false;}
   stopTiming();css();
-  const d=DEPTH[r],rm=roleMeta(r),ap=activePerkOf(r);
-  const run={role:r,score:0,r1Note:"",hits:[],r2Score:0,r3Note:"",bold:false};
+  const d=DEPTH[r],rm=roleMeta(r),ap=activePerkOf(r),onsite=atWork(r);
+  const run={role:r,score:onsite?10:0,onsite,r1Note:"",hits:[],r2Score:0,r3Note:"",bold:false};
   renderR1();
   return true;
 
@@ -1073,9 +1144,9 @@ function startShift(roleId,backFn){
     ).join("");
     K.card(
       `${rm.icon} ${L("현장 시프트 1/3: {s}","Field Shift 1/3: {s}",tr(d.shift))}`,
-      `${rm.name} | ${tr(d.place)}${ap?" | "+ap.perk.i+" "+tr(ap.perk.n)+" Lv."+ap.lv:""}`,
+      `${rm.name} | ${tr(d.place)}${onsite?" | 📍 "+tr(L("현장 출근 +10점","On-site +10")):""}${ap?" | "+ap.perk.i+" "+tr(ap.perk.n)+" Lv."+ap.lv:""}`,
       `<div class="jd-box">
-        <div class="jd-hd"><span class="jd-badge">${E(L("Round 1: 현장 돌발 상황","Round 1: Field Dilemma"))}</span><small class="note">${E(L("선택에 따라 현장 점수와 전개가 달라집니다","Your choice shapes score and outcome"))}</small></div>
+        <div class="jd-hd"><span class="jd-badge">${E(L("Round 1: 현장 돌발 상황","Round 1: Field Dilemma"))}</span><small class="note">${E(onsite?L("📍 본업 현장 출근 보너스 적용 중 (+10점, +15% 보상)!","📍 On-site bonus active (+10 pts, +15% payout)!"):L("선택에 따라 현장 점수와 전개가 달라집니다","Your choice shapes score and outcome"))}</small></div>
         <p style="margin:8px 0 4px;line-height:1.55">${E(tr(d.dilemma))}</p>
       </div>
       <div>${optsHtml}</div>`
@@ -1219,7 +1290,7 @@ function startShift(roleId,backFn){
     else st.streak=0;
 
     const prevRank=rankOf(rs.mxp);
-    const payMul=ap&&ap.perk.shiftFx==="pay"?1+ap.lv*0.2:1;
+    const payMul=(ap&&ap.perk.shiftFx==="pay"?1+ap.lv*0.2:1)*(run.onsite?1.15:1);
     const mxpGain=Math.round((grade==="S"?36:grade==="A"?26:18)*(1+Math.min(0.3,st.streak*0.05)));
     rs.mxp+=mxpGain;
     const newRank=rankOf(rs.mxp);
@@ -1263,7 +1334,7 @@ function startShift(roleId,backFn){
         </div>
         <div class="jd-bar"><i style="width:${pct}%"></i></div>
         ${newRank.lv>prevRank.lv?`<p style="margin:4px 0;color:#ffd166;font-weight:700">🎉 ${E(L("숙련 등급 승급! {s} 달성!","Mastery Rank Up! Reached {s}!",tr(newRank.n)))}</p>`:""}
-        <p class="note" style="margin:6px 0 0">🎁 ${E(K.gotTxt(got))}${ptsGain?` | 🌟 ${E(L("특성 포인트 +{#} (보유 {#})","Perk Pts +{#} (Owned {#})",ptsGain,st.pts))}`:""}</p>
+        <p class="note" style="margin:6px 0 0">🎁 ${E(K.gotTxt(got))}${run.onsite?` | 📍 ${E(L("현장 보너스 +15%","On-site +15%"))}`:""}${ptsGain?` | 🌟 ${E(L("특성 포인트 +{#} (보유 {#})","Perk Pts +{#} (Owned {#})",ptsGain,st.pts))}`:""}</p>
       </div>`
     );
     K.act("🔄 "+L("한 번 더 시프트","Run Another Shift"),()=>startShift(r,backFn),true);
@@ -1279,11 +1350,14 @@ function openHub(roleId,tab){
   stopTiming();css();
   tab=tab||"overview";
   const d=DEPTH[r],rm=roleMeta(r),rs=getRoleState(r),st=S();
+  if(!st.claimed)st.claimed={};
   const rk=rankOf(rs.mxp);
   const nextR=RANKS[Math.min(RANKS.length-1,rk.lv+1)];
   const pct=rk.lv>=RANKS.length-1?100:Math.min(100,Math.round((rs.mxp-rk.xp)/(nextR.xp-rk.xp)*100));
   const ap=activePerkOf(r);
   const ms=getMasteryStats();
+  const onsite=atWork(r);
+  const claimableM=MILESTONES.filter(m=>m.ok(ms)&&!st.claimed[m.id]);
 
   let body=`<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px">
     <button type="button" class="${tab==="overview"?"pri":""}" data-tab="overview">${E(L("💼 내 직업 & 특성","💼 My Job & Perks"))}</button>
@@ -1307,20 +1381,38 @@ function openHub(roleId,tab){
       </div>`;
     }).join("");
 
-    body+=`<div class="jd-box">
+    const mySyn=SYNERGIES.find(sy=>sy.roles.includes(r));
+    const synTip=mySyn?(()=>{
+      const ss=synergyStatus(mySyn);
+      const partners=mySyn.roles.filter(x=>x!==r).map(x=>`${hasRoleInWallet(x)?"✅":"⬜"} ${roleMeta(x).icon} ${E(roleMeta(x).name)}`).join("  ");
+      return `<div class="jd-box" style="border-color:${ss.tier>=1?"#52b788":"rgba(255,255,255,.15)"}">
+        <div class="jd-hd"><b>🔗 ${E(L("이 신분의 연계 시너지: {s}","Linked Synergy: {s}",tr(mySyn.n)))}</b><span class="jd-badge">${ss.have}/3</span></div>
+        <small class="note">${E(L("짝꿍 신분","Partner roles"))}: ${partners}</small>
+      </div>`;
+    })():"";
+
+    const mileHtml=claimableM.length?`<div class="jd-box" style="border-color:#ffd166;background:rgba(255,209,102,.1)">
+      <b>🏆 ${E(L("달성한 커리어 마일스톤 ({#}건)!", "Career Milestones Ready ({#})!",claimableM.length))}</b>
+      <div style="margin-top:5px;display:flex;gap:6px;flex-wrap:wrap">
+        ${claimableM.map(m=>`<button type="button" class="pri" data-jm="${m.id}">🎁 ${E(tr(m.n))} (+${m.pts}pt)</button>`).join("")}
+      </div>
+    </div>`:"";
+
+    body+=`${mileHtml}<div class="jd-box">
       <div class="jd-hd">
         <b>${rm.icon} ${E(rm.name)} — <span style="color:${rk.col}">${E(tr(rk.n))}</span> ${rk.star}</b>
         <span class="jd-badge">🌟 ${E(L("특성 포인트 {#}","Perk Pts {#}",st.pts||0))}</span>
       </div>
       <div class="jd-bar"><i style="width:${pct}%"></i></div>
-      <small class="note">${E(L("숙련도 {#} EXP | 시프트 {#}회 (S등급 {#}회) | 현장: {s}","Mastery {#} EXP | Shifts {#} (S-Rank {#}) | Site: {s}",rs.mxp,rs.shifts,rs.sRanks,tr(d.place)))}</small>
+      <small class="note">${E(L("숙련도 {#} EXP | 시프트 {#}회 (S등급 {#}회) | 현장: {s}","Mastery {#} EXP | Shifts {#} (S-Rank {#}) | Site: {s}",rs.mxp,rs.shifts,rs.sRanks,tr(d.place)))} ${onsite?` | <b style="color:#7ef29d">📍 ${E(L("현장 보너스 +15%","On-site +15%"))}</b>`:""}</small>
       <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
         <button type="button" class="pri" id="jdGoShift">🎭 ${E(L("본업 현장 시프트 시작 ({s})","Start Field Shift ({s})",tr(d.shift)))}</button>
         ${ap?`<button type="button" id="jdFocus">✨ ${E(L("{s} 집중 오라 발동","Activate {s} Focus Aura",tr(ap.perk.n)))}</button>`:""}
+        ${!onsite?`<button type="button" id="jdWalk">🧭 ${E(L("본업 현장으로 이동 (+15%)","Walk to Workplace (+15%)"))}</button>`:""}
       </div>
     </div>
     <h4 style="margin:10px 0 4px">${E(L("🌟 직업 전문화 특성 (2갈래)","🌟 Job Specializations (2 Branches)"))}</h4>
-    <div class="jd-grid">${perksHtml}</div>`;
+    <div class="jd-grid">${perksHtml}</div>${synTip}`;
   }else if(tab==="synergy"){
     body+=`<p class="note">${E(L("지갑에 짝이 맞는 신분증을 2종 이상 모으면 교차 시너지 오라(10분)를 발동할 수 있고, 3종을 모두 모으면 강화 공명과 영구 칭호가 열립니다!","Collect 2+ matching roles in your ID Wallet to trigger a 10-min Synergy Aura; all 3 unlock enhanced resonance and a permanent title!"))}</p>`;
     body+=SYNERGIES.map(syn=>{
@@ -1340,6 +1432,13 @@ function openHub(roleId,tab){
       </div>`;
     }).join("");
   }else{
+    const mRows=MILESTONES.map(m=>{
+      const done=!!st.claimed[m.id],can=m.ok(ms)&&!done;
+      return `<div class="jd-syn ${done?"t1":can?"t2":""}">
+        <div class="jd-hd"><b>${done?"✅ ":can?"🎁 ":"🔒 "}${E(tr(m.n))}</b><span class="jd-badge">+${m.pts}pt / ${m.pay.toLocaleString()}${E(L("원","w"))}</span></div>
+        ${can?`<div style="margin-top:4px"><button type="button" class="pri" data-jm="${m.id}">${E(L("트로피 보상 받기","Claim Trophy"))}</button></div>`:""}
+      </div>`;
+    }).join("");
     body+=`<p class="note">${E(L("38개 전 신분의 현장 시프트 숙련 기록과 직업 명함입니다. 총 시프트 {#}회, S등급 {#}회, 최고 연승 {#}회.","Mastery dossier across all 38 identities. Total shifts: {#}, S-Ranks: {#}, Best streak: {#}.",ms.shifts,ms.sRanks,ms.bestStreak))}</p>
     <div class="jd-dos">${Object.keys(DEPTH).map(rk2=>{
       const m=roleMeta(rk2),s2=st.roles[rk2]||{mxp:0,shifts:0,sRanks:0},r2=rankOf(s2.mxp);
@@ -1349,7 +1448,8 @@ function openHub(roleId,tab){
         <div style="color:${r2.col};font-weight:700">${E(tr(r2.n))} ${r2.star}</div>
         <small class="note">${E(L("시프트 {#}회 | S {#}회","Shifts {#} | S {#}",s2.shifts||0,s2.sRanks||0))}</small>
       </div>`;
-    }).join("")}</div>`;
+    }).join("")}</div>
+    <h4 style="margin:8px 0 4px">${E(L("🏆 커리어 마일스톤 트로피 (5단계)","🏆 Career Mastery Trophies (5)"))}</h4>${mRows}`;
   }
 
   K.card(
@@ -1361,9 +1461,14 @@ function openHub(roleId,tab){
   document.querySelectorAll("#cbody [data-tab]").forEach(b=>b.onclick=()=>openHub(r,b.dataset.tab));
   const gs=$("jdGoShift");if(gs)gs.onclick=()=>startShift(r,()=>openHub(r,"overview"));
   const fo=$("jdFocus");if(fo)fo.onclick=()=>activateFocus(r);
+  const wk=$("jdWalk");if(wk)wk.onclick=()=>{
+    const pt=workCoord(r);const G=K.G();
+    if(pt&&G&&G.walkTo){G.closeCard();try{G.walkTo(pt[0],pt[1],null);}catch(_){}K.toast(L("🧭 {s} 현장으로 출근합니다! (+15% 현장 보너스)","🧭 Heading to {s} workplace! (+15% on-site bonus)",tr(d.place)));}
+  };
   document.querySelectorAll("#cbody [data-pk]").forEach(b=>b.onclick=()=>{if(pickPerk(r,b.dataset.pk))openHub(r,"overview");});
   document.querySelectorAll("#cbody [data-up]").forEach(b=>b.onclick=()=>{if(upgradePerk(r,b.dataset.up))openHub(r,"overview");});
   document.querySelectorAll("#cbody [data-syn]").forEach(b=>b.onclick=()=>{activateSynergy(b.dataset.syn);openHub(r,"synergy");});
+  document.querySelectorAll("#cbody [data-jm]").forEach(b=>b.onclick=()=>{if(claimMilestone(b.dataset.jm))openHub(r,tab);});
 
   K.act("🎭 "+L("현장 시프트 바로 시작","Start Field Shift Now"),()=>startShift(r,()=>openHub(r,"overview")),true);
   if(window.JobCoop&&JobCoop.openBoard)K.act("🤝 "+L("상생 의뢰판","Co-op Board"),()=>JobCoop.openBoard());
@@ -1375,7 +1480,7 @@ API.openHub=openHub;
 function openDossier(roleId){openHub(roleId||curRole(),"dossier");}
 API.openDossier=openDossier;
 
-/* ───────── 기존 직업 UI 고리 연결 (JobsExt.card & JobCoop) ───────── */
+/* ───────── 기존 직업 UI 고리 연결 (JobsExt.card, JobCoop, 현장 건물 카드) ───────── */
 function hookJobUI(){
   if(window.JobsExt&&JobsExt.card&&!JobsExt.card._jd){
     const orig=JobsExt.card;
@@ -1413,6 +1518,21 @@ function hookJobUI(){
     };
     JobCoop.compass._jd=1;
   }
+  const X=K.X();
+  if(X&&!X._jobdepth){
+    X._jobdepth=1;
+    const bb=X.bcard;
+    X.bcard=(b,...a)=>{
+      const res=bb?bb(b,...a):undefined;
+      try{
+        const r=curRole();
+        if(r&&b&&String(b.dong||"")===HOME_SPOT[r]){
+          K.act("💼 "+L("현장 시프트 출근 (+15% 보너스)","Start On-site Shift (+15%)"),()=>startShift(r,()=>K.G().renderBuildingCard(b)));
+        }
+      }catch(_){}
+      return res;
+    };
+  }
 }
 
 /* ───────── 초기화 ───────── */
@@ -1422,7 +1542,12 @@ K.ready(()=>{
     label:L("직업 심화 & 현장 시프트","Job Depth & Field Shifts"),
     sub:L("38직업 현장 챌린지, 전문 특성, 교차 시너지","38-role shifts, specializations, cross-career synergies"),
     fn:()=>openHub(),
-    badge:()=>{const s=S().pts||0;return s>0?L("특성 {#}pt","{#}pt",s):"";}
+    badge:()=>{
+      const st=S(),ms=getMasteryStats();
+      const mc=MILESTONES.filter(m=>m.ok(ms)&&!(st.claimed&&st.claimed[m.id])).length;
+      if(mc>0)return `🏆${mc}`;
+      return (st.pts||0)>0?L("특성 {#}pt","{#}pt",st.pts):"";
+    }
   });
   hookJobUI();
   setTimeout(hookJobUI,2500);

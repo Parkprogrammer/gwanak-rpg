@@ -150,13 +150,24 @@ ok("교차 커리어 시너지 단계별 해금(1/3 차단, 2/3 발동, 3/3 완�
   !synFail&&synTier1&&synTier2&&titles.length===1&&buffs.some(b=>b.src==="jobsyn:syn_acad"&&b.lv===3),
   {synFail,synTier1,synTier2,titles});
 
-// 허브 3개 탭 렌더 확인
+// 허브 3개 탭, 38직업 현장 좌표(HOME_SPOT), 커리어 마일스톤 트로피 5단계 검증
+const missingHome=all38.filter(r=>!JD.HOME_SPOT[r]);
+ok("38개 전 신분 본업 현장 좌표(HOME_SPOT) 100% 매핑",missingHome.length===0,missingHome);
+// 3번째 시프트 완료 후 첫 마일스톤(m_shift3) 수령 및 중복 방지
+JD.startShift("student");qMap.opts[0].onclick();lastCv.onclick();lastCv.onclick();lastCv.onclick();
+while(pendingTimers.length)pendingTimers.shift()();
+lastBold.onclick();
+const m1=JD.claimMilestone("m_shift3");
+const m1Dup=JD.claimMilestone("m_shift3");
+const mLocked=JD.claimMilestone("m_roles10");
+ok("커리어 마일스톤 트로피 수령, 중복 차단 및 미달 잠금",m1&&!m1Dup&&!mLocked&&JD.MILESTONES.length===5,{m1,m1Dup,mLocked});
+
 cards.length=0;
 JD.openHub("student","overview");
 JD.openHub("student","synergy");
 JD.openHub("student","dossier");
 const ms=JD.getMasteryStats();
-ok("직업 심화 허브 3개 탭 및 마스터리 통계 정상",cards.length===3&&ms.played===1&&ms.total===38&&ms.shifts===2,ms);
+ok("직업 심화 허브 3개 탭 및 마스터리 통계 정상",cards.length===3&&ms.played===1&&ms.total===38&&ms.shifts===3,ms);
 
 console.log(fail?`\n${fail} FAIL`:"\nALL OK");
 process.exit(fail?1:0);

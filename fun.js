@@ -77,7 +77,7 @@ const ACTS=[
  ()=>{if(!SP.jaha)return null;const p=P();if(Math.hypot(p.x-SP.jaha[0],p.z-SP.jaha[1])>26)return null;return {hint:"자하연 오리 구경",run:()=>{
    card("🦆 자하연","연못가 벤치",`<p>오리들이 한가롭다. 팻말: <b>"먹이를 주지 마세요"</b></p>`);
    G.act("멍 때리기 (10분)",()=>{G.skipMinutes(10);st(10);if(once("duck"))xp(3);cnt("duck");done("머리가 맑아졌다. 체력 +10");milestone("duck",3,"자하연 명상가","오리 관찰자");},true);
-   G.act("과자를 던진다",()=>{P().rep=Math.max(0,P().rep-1);G.post("익명","자하연에 과자 던지는 사람 봤다 팻말 안 보이나");done("지나가던 청소 아저씨가 혀를 찬다. 인맥 −1");});}};},
+   G.act("과자를 던진다",()=>{P().rep=Math.max(0,P().rep-1);G.post("익명","자하연에 과자 던지는 사람 봤다 팻말 안 보이나");done("지나가던 미화 선생님이 고개를 젓는다. '오리 배탈 나요.' 인맥 −1");});}};},
  // 정문 안내도
  ()=>{const n=near(SP.mapboard,4);if(!n)return null;return {hint:"캠퍼스 안내도 보기",run:()=>{
    const lect=G.nowLectures?G.nowLectures():0;card("🗺 캠퍼스 안내도","관악캠퍼스",`<p>이 게임의 캠퍼스에는 건물 <b>${G.B.length}</b>동, 이름 있는 장소 <b>${G.NAMED.length}</b>곳이 있어요. 지금 진행 중인 강의는 <b>${lect}</b>개.</p><p class="note">정문에서 공대(301동)까지는 걸어서 25분, 오르막. 셔틀을 타세요.</p>`);G.act("닫기",()=>G.closeCard(),true);}};},
@@ -90,7 +90,7 @@ const ACTS=[
  // 가을 낙엽 더미 / 봄 벚꽃잎 더미
  ()=>{const S=A.season;if(!S||(S.cur!=="autumn"&&S.cur!=="spring"))return null;const n=near(SP.mound,2.2);if(!n)return null;const au=S.cur==="autumn";return {hint:au?"낙엽 더미에 뛰어들기":"벚꽃잎 한 줌 날리기",run:()=>{
    if(!once((au?"leaf":"petal")+n.i)){G.toast(au?"바스락… 이미 납작해졌다":"꽃잎이 이제 별로 없다");return;}cnt(au?"leaf":"petal");xp(2);st(3);
-   G.toast(au?["바스락! 기분 최고. 체력 +3","낙엽 속에서 은행 냄새가… 체력 +3","청소 아저씨와 눈이 마주쳤다. 체력 +3"][Math.floor(Math.random()*3)]:["꽃잎이 흩날린다. 사진각! 체력 +3","벚꽃 엔딩이 흘러나오는 것 같다. 체력 +3"][Math.floor(Math.random()*2)]);
+   G.toast(au?["바스락! 기분 최고. 체력 +3","낙엽 속에서 은행 냄새가… 체력 +3","낙엽을 쓸던 미화 선생님이 웃으며 손을 흔든다. 체력 +3"][Math.floor(Math.random()*3)]:["꽃잎이 흩날린다. 사진각! 체력 +3","벚꽃 엔딩이 흘러나오는 것 같다. 체력 +3"][Math.floor(Math.random()*2)]);
    milestone(au?"leaf":"petal",5,au?"낙엽 다이버":"벚꽃 요정",au?"낙엽 다이브":"벚꽃 날리기");}};},
  ()=>{const n=near(SP.dirsign,3);if(!n)return null;return {hint:"방향 안내판 보기",run:()=>{G.toast(Math.random()<0.3?"안내판을 봐도 여기가 어딘지 모르겠다 (새내기 국룰)":"안내판 덕에 방향을 잡았다");if(once("dir"+n.i))xp(1);}};},
 ];

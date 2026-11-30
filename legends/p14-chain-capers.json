@@ -198,7 +198,8 @@
    "name": "16시 58분의 행정관",
    "cat": "상황극",
    "emoji": "⏰",
-   "teaser": "행정관 서류 마감 2분 전에 뛰어 들어가면 창구 직원이 시계를 한 번 본대. 그 다음 표정이 전설이라고.",
+   "teaser": "행정관 서류 마감 2분 전에 뛰어 들어가면 창구 직원이 시계를 한 번 본대. 그다음 한마디가 전설이라고.",
+   "en": {"teaser": "If you run into the Administration Bldg two minutes before the paperwork deadline, the clerk glances at the clock once. What they say next is legendary."},
    "lore": "(지어낸 이야기) 국제처에서 도장을 받고 행정관까지 뛰는 데 걸린 시간 4분. 숨이 턱에 닿아 서류를 내밀었더니 직원이 달력을 가리켰다. 마감은 다음 주 금요일이었다. 그래도 직원은 서류를 받아 줬다. \"일찍 낸 사람은 처음 봐요.\"",
    "src": "지어낸 이야기. 국제처(152동), 행정관(60동)은 실제 건물.",
    "steps": [

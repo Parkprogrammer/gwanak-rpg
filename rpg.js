@@ -34,9 +34,9 @@ const ROLES={
    ability:"강의 진행 방식 고르기, 연구실(교수 연구동) 이용, 휴강 공지 1회",
    goals:[["lect","강의 진행",5],["evalG","강의평가 4.0 이상",1],["prop","연구비 제안서(%)",100],["meet","대학원생 면담",3],["paper","논문 진척(%)",40]]},
  staff:{name:"교직원",icon:"🗂️",color:"#2a9d8f",tag:"교직원",
-   pitch:"행정관(60동) 민원 창구에서 서류를 심사하고, 캠퍼스 곳곳의 시설 고장 신고를 처리하세요. 규정은 날마다 늘어납니다. 18시 칼퇴가 목표.",
+   pitch:"행정관(60동) 민원 창구에서 서류를 심사하고, 캠퍼스 곳곳의 시설 고장 신고를 처리하세요. 학기 초에는 민원이 몰리지만, 학교가 굴러가는 건 이 창구 덕분입니다. 목표는 하루 일을 깔끔히 마무리하기.",
    ability:"민원 창구 운영, 시설 점검 출입, 업무 차량(셔틀) 무료",
-   goals:[["desk","민원 처리",15],["acc","심사 정확도 80% 이상",1],["fix","시설 고장 처리",4],["offwork","18시 칼퇴",3]]},
+   goals:[["desk","민원 처리",15],["acc","심사 정확도 80% 이상",1],["fix","시설 고장 처리",4],["offwork","하루 업무 깔끔히 마무리",3]]},
  hiker:{name:"등산객",icon:"⛰️",color:"#e76f51",tag:"등산객",
    pitch:"관악산역에서 출발해 실제 OpenStreetMap에 있는 쉼터, 암자, 야영장을 돌며 스탬프를 모으세요. 해 지기 전에 내려와야 합니다.",
    ability:"등산 체질(오르막 체력 소모 35% 감소), CU 관악산점에서 물, 김밥 사기",
@@ -133,7 +133,7 @@ function renderUI(){const ro=roleOf(),P=G.P,s=R.s;
   const rows=[];
   if(R.role==="grad")rows.push(["멘탈",Math.round(s.mental)],["논문",Math.floor(s.paper)+"%"],["학회 마감","일 23:59"],["실험",R.cnt.exp+"회"]);
   if(R.role==="prof")rows.push(["강의평가",s.evalN?s.eval.toFixed(2):"-"],["제안서",Math.floor(s.prop)+"%"],["연구비",(s.fund||0).toLocaleString()+"만"],["논문",Math.floor(s.paper)+"%"]);
-  if(R.role==="staff")rows.push(["민원",R.cnt.desk+"건"],["정확도",R.cnt.desk?Math.round(100*R.cnt.deskOk/R.cnt.desk)+"%":"-"],["시설",R.cnt.fix+"건"],["칼퇴",R.cnt.offwork+"회"]);
+  if(R.role==="staff")rows.push(["민원",R.cnt.desk+"건"],["정확도",R.cnt.desk?Math.round(100*R.cnt.deskOk/R.cnt.desk)+"%":"-"],["시설",R.cnt.fix+"건"],["마무리",R.cnt.offwork+"회"]);
   if(R.role==="hiker")rows.push(["스탬프",R.stamps.size+"/"+HIKE.length],["오르막",Math.floor(R.climb)+"m"],["해발",Math.round(G.hAt(P.x,P.z)+G.BASE)+"m"],["안내",R.cnt.guide+"회"]);
   if(R.role==="student")rows.push(["출석",R.cnt.attend+"회"],["공부",Math.floor(R.cnt.study)+"분"],["학식",R.cnt.meals+"번"],["동아리",R.club||"없음"]);
   if(ro.statRows){try{rows.push(...(ro.statRows()||[]));}catch(_){}}
@@ -147,7 +147,7 @@ function renderUI(){const ro=roleOf(),P=G.P,s=R.s;
 const TODO_TXT={lunch:{cat:"점심: 식당 뒷문에서 밥 기다리기 (사람에게 E로 애교)",duck:"점심: 자하연에서 물풀 뜯기 (빵은 사양)",rider:"점심 피크 11:30~13:30, 주문이 몰려요",guard:"출근 전 든든히 먹고 자 두기"},
  night:{hiker:"해 지기 전에 관악산 입구로 내려와 귀가하기",cat:"볕 남은 곳 찾아 동그랗게 자기 (빈 곳에서 E)",duck:"자하연 갈대숲으로 돌아가 자기",guard:"야간 순찰 근무 중 (06:00 교대)",rider:"야식 배달 피크, 지치면 정문에서 마감"}};
 function tip(){const H=h();{const xt=X("tip");if(xt)return xt;}
-  if(R.role==="staff")return H<9?"9시에 행정관(60동) 민원 창구가 열립니다.":H<18?"행정관에 들어가 '민원 창구 열기'. 노란 화살표는 시설 고장 신고 위치예요.":"18시 30분 전에 행정관에서 퇴근하면 칼퇴로 인정돼요.";
+  if(R.role==="staff")return H<9?"9시에 행정관(60동) 민원 창구가 열립니다.":H<18?"행정관에 들어가 '민원 창구 열기'. 노란 화살표는 시설 고장 신고 위치예요.":"18시에 창구를 닫고 30분 안에 하루를 정리하면 '깔끔한 마무리'로 기록돼요.";
   if(R.role==="hiker"){const nx=HIKE.find(c=>!R.stamps.has(c.id));return nx?`다음 스탬프: ${nx.name} (해발 약 ${nx.alt}m). 노란 화살표를 따라가세요.`:"스탬프를 다 모았어요! 관악산 입구로 내려가 귀가하세요.";}
   if(R.role==="grad")return wd()===2&&H<16.5?"오늘 16:00 연구실에서 지도교수 미팅이 있어요.":`연구실(${R.lab?R.lab.label:"?"})에서 실험과 논문 쓰기. 학식과 고양이로 멘탈 회복.`;
   if(R.role==="prof")return `연구실은 ${R.office?R.office.label:"?"}. 강의실에 들어가 '강의하기' → '강의 진행'. 대학원생에게 말을 걸어 면담하세요.`;
@@ -401,7 +401,7 @@ RPG.bcard=b=>{if(!G)return;const H=h(),P=G.P;
   X("bcard",b);
   if(R.role==="staff"&&b===G.ADMIN){if(H>=9&&H<18&&wd()<5)G.act("🗂️ 민원 창구 열기 (5명)",()=>deskSession(b),true);
     else if(H<9)G.act("9시까지 기다리기",()=>{G.skipMinutes(Math.max(1,Math.round((9-H)*60)));G.renderBuildingCard(b);},true);
-    if(H>=18)G.act(H<18.5?"🏃 칼퇴!":"퇴근",()=>{if(H<18.5){R.cnt.offwork++;xp(25,"칼퇴");}G.sleep();},true);}
+    if(H>=18)G.act(H<18.5?"✅ 오늘 업무 마무리":"퇴근",()=>{if(H<18.5){R.cnt.offwork++;xp(25,"깔끔한 마무리");}G.sleep();},true);}
 };
 RPG.talk=t=>{const P=G.P,dd=day();const once=k=>{t._r=t._r||{};if(t._r[k]===dd)return false;return true;};const mark=k=>{t._r=t._r||{};t._r[k]=dd;};
   const stu=t.arch==="fresh"||t.arch==="senior";
@@ -477,7 +477,7 @@ function newDay(prev){const P=G.P;X("newDay",prev);
 function weekEnd(){const ro=roleOf();const g=goalsDone();const grade=g>=1?"A+":g>=0.8?"A":g>=0.6?"B":g>=0.4?"C":"D";
   let story="";if(R.role==="grad")story=(R.s.paper||0)>=100?"일요일 23시 58분, 논문 제출 버튼을 눌렀다. 학회 마감 성공!":"마감을 놓쳤다. 다음 학회 마감은 석 달 뒤다.";
   if(R.role==="prof")story=`강의평가 ${R.s.evalN?R.s.eval.toFixed(2):"없음"}, 연구비 ${(R.s.fund||0).toLocaleString()}만 원.`;
-  if(R.role==="staff")story=`민원 ${R.cnt.desk}건, 정확도 ${R.cnt.desk?Math.round(100*R.cnt.deskOk/R.cnt.desk):0}%, 칼퇴 ${R.cnt.offwork}회.`;
+  if(R.role==="staff")story=`민원 ${R.cnt.desk}건, 정확도 ${R.cnt.desk?Math.round(100*R.cnt.deskOk/R.cnt.desk):0}%, 깔끔한 마무리 ${R.cnt.offwork}회.`;
   if(R.role==="hiker")story=`스탬프 ${R.stamps.size}/${HIKE.length}, 누적 오르막 ${Math.floor(R.climb)}m.`;
   if(R.role==="student")story=`학점 ${G.P.gpa.toFixed(2)}, 출석 ${R.cnt.attend}회, ${R.club||"동아리 없음"}.`;
   if(!story&&ro.weekStory){try{story=ro.weekStory()||"";}catch(_){}}

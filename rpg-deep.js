@@ -31,7 +31,7 @@ const SIG={
  student:[SK("cram","벼락치기","전투: 지능×5+5 피해","sig",1,[],1,"active",20,{dmg:()=>stat("INT")*5+5}),SK("rollcall","출석 체크","전투: 체력 25 회복","sig",2,["cram"],1,"active",10,{heal:25}),SK("scholar","장학생","운 +2","sig",3,["rollcall"],1,"passive")],
  grad:[SK("allnight","몰입","전투: 다음 3번 공격 1.5배","sig",1,[],1,"active",15,{fx:{power:3}}),SK("databomb","데이터 폭탄","전투: 지능×6 피해","sig",2,["allnight"],1,"active",25,{dmg:()=>stat("INT")*6}),SK("mentalarmor","멘탈 갑옷","받는 피해 15% 감소","sig",3,["databomb"],1,"passive")],
  prof:[SK("barrage","폭풍 질문","전투: 매력×4 피해 + 1턴 기절","sig",1,[],1,"active",20,{dmg:()=>stat("CHA")*4,fx:{stun:1}}),SK("cancel","휴강 공지","전투: 상대 2턴 기절","sig",2,["barrage"],1,"active",18,{fx:{stun:2}}),SK("eminence","석학의 위엄","주는 피해 10% 증가","sig",3,["cancel"],1,"passive")],
- staff:[SK("rulebook","규정 낭독","전투: 상대 공격력 30% 감소 (3턴)","sig",1,[],1,"active",12,{fx:{weak:3}}),SK("reject","결재 반려","전투: 매력×5 피해","sig",2,["rulebook"],1,"active",20,{dmg:()=>stat("CHA")*5}),SK("clockout","칼퇴 본능","전투: 3턴마다 체력 10 회복","sig",3,["reject"],1,"passive")],
+ staff:[SK("rulebook","규정 안내","전투: 상대 공격력 30% 감소 (3턴)","sig",1,[],1,"active",12,{fx:{weak:3}}),SK("reject","결재 반려","전투: 매력×5 피해","sig",2,["rulebook"],1,"active",20,{dmg:()=>stat("CHA")*5}),SK("clockout","꾸준한 리듬","전투: 3턴마다 체력 10 회복","sig",3,["reject"],1,"passive")],
  hiker:[SK("pole","등산 스틱 찌르기","전투: 체력×5 피해","sig",1,[],1,"active",15,{dmg:()=>stat("STA")*5}),SK("ion","이온음료 한 모금","전투: 체력 35 회복","sig",2,["pole"],1,"active",15,{heal:35}),SK("mountain","산신령","체력 +2","sig",3,["ion"],1,"passive")],
  driver:[SK("horn","경적","전투: 상대 1턴 기절","sig",1,[],1,"active",15,{fx:{stun:1}}),SK("brake","급정거","전투: 체력×4+매력×2 피해","sig",2,["horn"],1,"active",20,{dmg:()=>stat("STA")*4+stat("CHA")*2}),SK("noacc","무사고 운전","받는 피해 15% 감소","sig",3,["brake"],1,"passive")],
  cook:[SK("ladle","국자 스매시","전투: 체력×3+매력×2 피해","sig",1,[],1,"active",14,{dmg:()=>stat("STA")*3+stat("CHA")*2}),SK("bowl","든든한 한 그릇","전투: 체력 40 회복","sig",2,["ladle"],1,"active",18,{heal:40}),SK("kitchen","주방의 열기","배식 러시 제한 시간 +2초, 받는 피해 10% 감소","sig",3,["bowl"],1,"passive")],
@@ -127,7 +127,7 @@ function battle(foes,opt){opt=opt||{};const P=G.P;const role=R.role;D.battles++;
     for(const f of alive()){if(f.st.stun>0){f.st.stun--;B.log.push(`${f.n}은(는) 기절해 있다`);continue;}
       let d=f.atk[0]+rr()*(f.atk[1]-f.atk[0])-stat("STA")*0.5;if(f.st.weak>0){d*=0.7;f.st.weak--;}if(B.me.st.guard){d/=2;B.me.st.guard=0;}if(rank("mentalarmor")||rank("noacc"))d*=0.85;if(rank("kitchen"))d*=0.9;
       d=Math.max(1,Math.round(d));A.st(-d);try{window.Vitals&&Vitals.hurt(Math.round(d*.4),{src:"battle",soft:true,quiet:true});}catch(_){}B.log.push(`${f.n}: ${pk(f.moves)} (−${d})`);if(f.st.vuln>0)f.st.vuln--;}
-    B.turn++;B.me.focus=Math.min(B.me.maxF,B.me.focus+6);if(rank("clockout")&&B.turn%3===0){A.st(10);B.log.push("칼퇴 본능: 체력 +10");}
+    B.turn++;B.me.focus=Math.min(B.me.maxF,B.me.focus+6);if(rank("clockout")&&B.turn%3===0){A.st(10);B.log.push("꾸준한 리듬: 체력 +10");}
     if(P.st<=0){if(rank("ninelives")&&!B.revived){B.revived=true;A.st(30);B.log.push("아홉 목숨! 다시 일어났다");}else return end(false);}
     draw();};
   const end=(win,fled)=>{if(win){D.wins++;for(const p of D.party)p.bond++;}if(opt.onEnd)opt.onEnd(win,fled,B);else{G.cardOpen(win?"승리!":"패배",opt.title||"",`<p>${win?"이겼다!":fled?"일단 물러났다.":"쓰러졌다… 체력 15로 정신을 차렸다."}</p>`);if(!win&&!fled)P.st=Math.max(P.st,15);G.act("확인",G.closeCard,true);}};

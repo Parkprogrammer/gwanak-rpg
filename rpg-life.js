@@ -111,7 +111,7 @@ const LINKS={
  oh_stu:{n:"연구실 노크",d:"학생이 교수 연구실에 면담을 신청하고 찾아간다"},
  vip:{n:"특별 민원",d:"교직원 창구에 교수, 대학원생, 조리사, 기사, 등산객이 서류를 들고 온다"},
  doc:{n:"서류 한 장",d:"다른 역할이 행정관 창구에서 서류를 뗀다"},
- errand:{n:"교수님 심부름",d:"대학원생이 지도교수의 연구비 서류를 행정관에 낸다"},
+ errand:{n:"교수님 부탁",d:"대학원생이 지도교수의 연구비 서류를 행정관에 낸다"},
  line:{n:"배식 줄",d:"교수도 대학원생도 새내기도 같은 줄에 서서 조리사에게 식판을 받는다"},
  rushprof:{n:"교수님도 줄을 선다",d:"조리사의 배식 러시에 교수 손님이 온다"},
  cookcat:{n:"뒷문의 생선",d:"고양이가 식당 뒷문에서 조리사에게 생선 자투리를 얻는다"},
@@ -442,7 +442,7 @@ const DOCNEED={student:["장학금용 재학증명서","장학 서류 접수! �
  hiker:["캠퍼스 방문증","방문증 발급. 캠퍼스 건물에 들러도 눈치 보지 않는다. 체력 +10",()=>A.st(10)]};
 function docDesk(b){L.day.doc=day();const d=DOCNEED[R.role]||DOCNEED.student;const n=pk(G.npcs.filter(x=>x.arch==="senior"||x.arch==="grad"))||{name:"주무관"};
   card("📄 민원 창구",`행정관, ${d[0]}`,`<p>번호표 기계 앞. 대기 7명. 창구의 교직원이 "다음 분~" 하고 부른다.</p>`);
-  const done=extra=>{d[2]();xp(20,"서류");link("doc");if(R.role==="grad"&&L.errand){L.errand=false;A.mental(10);xp(20,"심부름");link("errand");syncQuests();extra=(extra||"")+" 지도교수님 연구비 서류도 같이 냈다. 멘탈 +10";}
+  const done=extra=>{d[2]();xp(20,"서류");link("doc");if(R.role==="grad"&&L.errand){L.errand=false;A.mental(10);xp(20,"부탁");link("errand");syncQuests();extra=(extra||"")+" 지도교수님 연구비 서류도 같이 냈다. 멘탈 +10";}
     $("cbody").innerHTML=`<p>${E(d[1])}${extra?", "+E(extra):""}</p>`;$("cacts").innerHTML="";G.act("확인",()=>G.renderBuildingCard(b),true);};
   G.act("번호표 뽑고 기다리기 (20분)",()=>{G.skipMinutes(20);done("");},true);
   G.act("무인 발급기 시도 (운)",()=>{if(rr()<0.5+(X.luck?X.luck():0)){G.skipMinutes(3);done("무인 발급기로 3분 만에!");}else{G.skipMinutes(25);done("발급기가 '본인 인증 실패'를 띄워서 결국 창구로 갔다.");}});
@@ -475,7 +475,7 @@ function syncQuests(){if(!G||!R.started)return;const P=G.P;P.quests=P.quests.fil
     const prog=sp.do?` (${Math.max(0,sv(sp.do)-(L.sem.base||0))}/${sp.n})`:"";P.quests.push({rpg:true,kind:"sem",type:"rpg",target:tg,title:`📅 ${c.name} ${L.sem.step+1}/${c.steps.length}: ${sp.title}${prog}`,from:{name:"이벤트 주간",rel:0},done:false});}
   for(const r of L.board.active){if(r.done)continue;const t=reqTarget(r);if(!t)continue;P.quests.push({rpg:true,kind:"board",type:"rpg",target:t,title:`📌 ${r.title}${r.kind==="deliver"?(r.phase?" (전달하러 가기)":` (${archL(r.arch)} 찾기)`):""}`,from:{name:"의뢰 게시판",rel:0},done:false,uid:r.uid});}
   if(L.ohReq){const pr=G.npcs.find(n=>n.id===L.ohReq.id);const b=G.B[L.ohReq.b];if(b)P.quests.push({rpg:true,kind:"link",type:"rpg",target:b,title:`🚪 ${pr?pr.name:"교수님"} 연구실 면담 (평일 13~18시, ${bn(b)})`,from:{name:"면담 신청",rel:0},done:false});}
-  if(L.errand&&G.ADMIN)P.quests.push({rpg:true,kind:"link",type:"rpg",target:G.ADMIN,title:"📎 지도교수 심부름: 행정관에 연구비 서류 내기",from:{name:"지도교수",rel:0},done:false});
+  if(L.errand&&G.ADMIN)P.quests.push({rpg:true,kind:"link",type:"rpg",target:G.ADMIN,title:"📎 지도교수님 부탁: 행정관에 연구비 서류 내기",from:{name:"지도교수",rel:0},done:false});
   if(L.lostId&&G.ADMIN)P.quests.push({rpg:true,kind:"link",type:"rpg",target:G.ADMIN,title:"🪪 주운 학생증을 행정관 분실물 센터에",from:{name:"관악산",rel:0},done:false});
   G.markSide();}
 
@@ -576,7 +576,7 @@ function boot(){X=window.RPGX;if(!X||!X._deep||!X._more||!X._story||!window.RPG|
     const sp=semStep();if(sp&&sp.talk&&sp.talk===t.arch)G.act("📅 "+sp.title,()=>{const html=semAdvance();semShow(html);},true);
     // 인연
     if(role==="student"&&t.arch==="prof"&&!L.ohReq&&L.day.oh!==day())G.act("📅 면담 신청",()=>{const c=t.tt&&t.tt.find(c=>c.slots&&c.slots[0]);const b=c?c.slots[0].b:pk(G.LECTS);L.ohReq={id:t.id,b:b.i};L.day.oh=day();syncQuests();G.toast(`면담 약속: ${bn(b)} (평일 13~18시)`);G.closeCard();});
-    if(role==="grad"&&t.arch==="prof"&&!L.errand&&L.day.errand!==day())G.act("📎 교수님 심부름 받기",()=>{L.errand=true;L.day.errand=day();syncQuests();G.toast("행정관에 연구비 서류를 내 달래요");G.closeCard();});
+    if(role==="grad"&&t.arch==="prof"&&!L.errand&&L.day.errand!==day())G.act("📎 교수님 부탁 받기",()=>{L.errand=true;L.day.errand=day();syncQuests();G.toast("행정관에 연구비 서류를 내 달래요");G.closeCard();});
     if(role==="prof"&&L.absent.includes(t.id))G.act("결석 사유 듣기",()=>{L.absent=L.absent.filter(x=>x!==t.id);t.rel=(t.rel||0)+1;link("absent");xp(15);$("cbody").innerHTML=`<p>${E(t.name)}: "${E(pk(["셔틀을 놓쳐서 공대 언덕을 뛰어 올라가다가... 죄송합니다.","감기에 걸렸어요. 진단서 낼게요.","알바가 늦게 끝나서요. 다음엔 꼭 갈게요."]))}"</p><p class="note">사정을 들어 주자 친밀도 +1</p>`;$("cacts").innerHTML="";G.act("닫기",G.closeCard,true);});
     if(role==="cook"&&t.arch!=="staff"&&t._rb!==day())G.act("🍙 주먹밥 건네기",()=>{t._rb=day();t.rel=(t.rel||0)+1;addFr(t,25);const k=npcKey(t);L.cook.seen[k]=(L.cook.seen[k]||0)+1;xp(8);G.toast(`${t.name}: "와, 감사합니다! 내일 점심에 꼭 갈게요"`);G.closeCard();});});
   chain("interact",()=>{if(R.role!=="cat"||G.P.inside)return;const P=G.P,h=H();if(h<13||h>=17||L.day.cookcat===day())return;

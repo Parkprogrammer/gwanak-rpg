@@ -57,7 +57,7 @@ const TITLES=[
  ["desk30","민원 해결사",()=>R.cnt.desk>=30,"민원 30건"],
  ["eval45","명강의 교수",()=>R.s.evalN>=2&&R.s.eval>=4.5,"강의평가 4.5"],
  ["paper","마감 생존자",()=>R.s.paper>=100,"논문 100%"],
- ["kal","칼퇴의 신",()=>R.cnt.offwork>=4,"칼퇴 4번"],
+ ["kal","깔끔한 마무리의 달인",()=>R.cnt.offwork>=4,"깔끔한 마무리 4번"],
  ["shiny","보물 사냥꾼",()=>S.found>=3,"반짝이 보물 3개"],
  ["story","이야기꾼",()=>S.done.size>=1,"역할 이야기 완료"],
  ["daegil","운수 대통",()=>S.fortune&&S.fortune.g==="대길","운세 대길"],

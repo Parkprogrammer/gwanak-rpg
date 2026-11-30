@@ -269,13 +269,14 @@ function start(){
 /* ───────── 지형 ───────── */
 const [X0,Z0,X1,Z1]=D.bounds,GN=D.hm.n,HV=D.hm.v,BASE=40;
 const practice=window.SportsPads?.rotc;
-function campusHeight(x,z,heights=HV){const u=clamp((x-X0)/(X1-X0),0,1)*(GN-1),v=clamp((z-Z0)/(Z1-Z0),0,1)*(GN-1);
+function campusHeight(x,z,heights=HV,triangles=false){const u=clamp((x-X0)/(X1-X0),0,1)*(GN-1),v=clamp((z-Z0)/(Z1-Z0),0,1)*(GN-1);
   const c=Math.min(GN-2,Math.floor(u)),r=Math.min(GN-2,Math.floor(v)),fu=u-c,fv=v-r;
   const k=r*GN+c,a=heights[k],b=heights[k+GN],d=heights[k+1],e=heights[k+GN+1];
-  // Sample the field's two rendered triangles even when the 3D roads are disabled.
-  if(practice&&x>=266&&x<=314&&z>=620&&z<=683&&pip(x,z,practice.outline)){
-    return (fu+fv<=1?a+(d-a)*fu+(b-a)*fv:e+(b-e)*(1-fu)+(d-e)*(1-fv))-BASE;
+  if(heights===HV&&practice){
+    const y=practice.heightAt?.(x,z);if(y!=null)return y;
+    if(!practice.mount)triangles=triangles||practice.edge(x,z)<=0;
   }
+  if(triangles)return (fu+fv<=1?a+(d-a)*fu+(b-a)*fv:e+(b-e)*(1-fu)+(d-e)*(1-fv))-BASE;
   return a*(1-fu)*(1-fv)+d*fu*(1-fv)+b*(1-fu)*fv+e*fu*fv-BASE;}
 const onCampus=(x,z)=>x>=X0&&x<=X1&&z>=Z0&&z<=Z1;
 function hAt(x,z){return !onCampus(x,z)&&MountainTerrain.contains(x,z)?MountainTerrain.heightAt(x,z):campusHeight(x,z);}
@@ -311,7 +312,8 @@ for(const a of D.a){const col=ACOL[a.t];if(!col||!a.p.some(inBounds))continue;
   if(a.t==="pitch"||a.t==="stadium"){tc.strokeStyle="#f2eee0aa";tc.lineWidth=1.2;tc.stroke();}}
 // The practice ground behind 138 has worn grass in loose patches over pale soil.
 if(practice){
-  const left=265,north=619,width=51,height=66;
+  const [left,north,right,south]=practice.bounds,width=right-left,height=south-north;
+  const [nx,nz]=practice.north,[gx,gz]=practice.south;
   const soil=document.createElement("canvas");soil.width=width*2;soil.height=height*2;
   const ctx=soil.getContext("2d"),pixels=ctx.createImageData(soil.width,soil.height);
   const hash=(x,z)=>{const v=Math.sin(x*127.1+z*311.7)*43758.5453;return v-Math.floor(v);};
@@ -321,12 +323,11 @@ if(practice){
     return a+(b-a)*v;
   }
   for(let j=0;j<soil.height;j++)for(let i=0;i<soil.width;i++){
-    const x=left+i/2,z=north+j/2,grain=hash(i,j);
+    const x=left+i/2,z=north+j/2,grain=hash(x*2,z*2);
     // Foot traffic exposes soil in the goal mouths; weeds survive in small,
     // broken islands and more continuously along the fence.
-    const goalX=293.5-(z-627.5)*.14;
-    const goalDist=Math.hypot((x-goalX)*.8,Math.min(Math.abs(z-628),Math.abs(z-681)));
-    const edge=Math.min(x-267,312-(z-627)*.14-x,z-621,683-z);
+    const goalDist=Math.min(Math.hypot(x-nx,z-nz),Math.hypot(x-gx,z-gz));
+    const edge=-practice.edge(x,z);
     const growth=.13*noise(x*.12,z*.13)+.30*noise(x*.43,z*.49)+.32*noise(x*.78,z*.86)+.25*grain
       +.11*clamp(1-edge/4,0,1)-.11*clamp(1-goalDist/7,0,1);
     const grass=clamp((growth-.48)*6,0,1),k=(j*soil.width+i)*4;
@@ -335,7 +336,7 @@ if(practice){
     pixels.data[k]=160-47*grass+grit;pixels.data[k+1]=155-22*grass+grit;
     pixels.data[k+2]=147-47*grass+grit;pixels.data[k+3]=250;
   }
-  ctx.putImageData(pixels,0,0);tc.save();poly(practice.outline);tc.clip();
+  ctx.putImageData(pixels,0,0);tc.save();poly(practice.P);tc.clip();
   tc.globalCompositeOperation="copy";
   tc.drawImage(soil,TX(left),TZ(north),width*sx,height*sz);tc.restore();
 }
@@ -418,7 +419,7 @@ const groundTex=new THREE.CanvasTexture(tex);groundTex.anisotropy=8;groundTex.co
 const gg=new THREE.PlaneGeometry(X1-X0,Z1-Z0,GN-1,GN-1);gg.rotateX(-Math.PI/2);
 {const pos=gg.attributes.position;for(let i=0;i<pos.count;i++){pos.setY(i,HV[i]-BASE);}pos.needsUpdate=true;gg.computeVertexNormals();}
 gg.translate((X0+X1)/2,0,(Z0+Z1)/2);
-const ground=new THREE.Mesh(gg,new THREE.MeshLambertMaterial({map:groundTex}));ground.receiveShadow=true;scene.add(ground);
+const ground=new THREE.Mesh(gg,new THREE.MeshLambertMaterial({map:groundTex}));ground.receiveShadow=true;scene.add(ground);practice?.mount?.(ground,(x,z)=>campusHeight(x,z,HV,true),BASE);
 const mountainGround=MountainTerrain.mount({scene,renderer,D,hAt,campusHeight,BASE});
 
 /* ───────── 건물 ───────── */

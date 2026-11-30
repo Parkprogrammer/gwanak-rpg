@@ -66,6 +66,7 @@ const computerBays={t:"parking",rowEdge:0,p:[[321,658.3],[341.3,660.3],[342,648.
   [317.7,651.6],[312.5,673.2],[317.9,674.3]]};
 /* ── 땅 메시 높이(삼각형 보간이 실제 그려진 땅과 같다) ── */
 let gm=null;G.scene.traverse(o=>{if(gm||!o.isMesh||!o.geometry||o.geometry.type!=="PlaneGeometry")return;const p=o.geometry.parameters;if(p.width>800&&p.height>800)gm=o;});
+const practice=window.SportsPads?.rotc;
 const GP=gm?gm.geometry.parameters:null,GPOS=gm?gm.geometry.attributes.position:null,GA=GPOS?GPOS.array:null;
 // 노면 고르기(2b)가 켜지면 PCELL 칸은 잘게 나눈 땅(PH)을 쓰고, 나머지는 원래 땅 메시 삼각형(gH0)
 let PCELL=null,PH=null,PN=0,PNX=0;
@@ -879,6 +880,8 @@ const penT0=performance.now(),penN=[];
 for(let it=0;it<2;it++){const r=penPass([ASP,SWK]);penN.push(r.n);if(!r.n)break;addF(r.add,[ASP,SWK]);for(let k=0;k<FLD.length;k++)FLD[k]+=r.add[k];}
 addF(FLD,[CRB,MRK,DEC,POLE,LR,LG]);for(const t of TREES_)t.y+=fAt(t.x,t.z);
 const penMs=Math.round(performance.now()-penT0);
+practice?.resample?.(gV);
+const visibleGround=(x,z)=>practice?.heightAt?.(x,z)??gV(x,z);
 // Surface detail only. Sample the final terrain mesh after road clearance has
 // been applied, without stamping the driving mask or adjusting pedestrian height.
 drawParking(computerApron,true);
@@ -1046,13 +1049,14 @@ if(PCELL&&gm){const t2=performance.now();const GNX=GP.widthSegments,GNZ=GP.heigh
     const ca=i%N===0?i/N-1:Math.floor(i/N),cb=Math.floor(i/N),za=j%N===0?j/N-1:Math.floor(j/N),zb=Math.floor(j/N);let edge=false;for(let cz=za;cz<=zb;cz++)for(let cx=ca;cx<=cb;cx++)if(!cellOn(cx,cz))edge=true;if(edge)bnd.push(k);return k;};
   const gi=gm.geometry.index.array;
   for(let cz=0;cz<GNZ;cz++)for(let cx=0;cx<GNX;cx++){if(!PCELL[cz*GNX+cx])continue;const o=(cz*GNX+cx)*6;for(let q=0;q<6;q++)gi[o+q]=0;
+    if(practice?.ownsCell?.(cx,cz))continue;
     for(let j=0;j<N;j++)for(let i=0;i<N;i++){const I=cx*N+i,J=cz*N+j;const a=vtx(I,J),b=vtx(I,J+1),c=vtx(I+1,J+1),d=vtx(I+1,J);idx.push(a,b,d,b,c,d);}}
   gm.geometry.index.needsUpdate=true;
   const pg=new T.BufferGeometry();pg.setAttribute("position",new T.Float32BufferAttribute(pos,3));pg.setAttribute("uv",new T.Float32BufferAttribute(uvs,2));
   pg.setIndex(pos.length/3>65535?new T.Uint32BufferAttribute(idx,1):new T.Uint16BufferAttribute(idx,1));pg.computeVertexNormals();
   {const na=pg.attributes.normal.array;for(const k of bnd){const x=pos[k*3],z=pos[k*3+2];let nx=nAt(x,z,0),ny=nAt(x,z,1),nz=nAt(x,z,2);const l=Math.hypot(nx,ny,nz)||1;na[k*3]=nx/l;na[k*3+1]=ny/l;na[k*3+2]=nz/l;}}
   pg.computeBoundingSphere();const pm=new T.Mesh(pg,gm.material);pm.name="roads-terrain";pm.receiveShadow=gm.receiveShadow;pm.castShadow=gm.castShadow;pm.matrixAutoUpdate=false;pm.updateMatrixWorld(true);G.scene.add(pm);API.terrain=pm;
-  const MR=T.Mesh.prototype.raycast;gm.raycast=function(rc,hits){MR.call(this,rc,hits);const n0=hits.length;MR.call(pm,rc,hits);for(let i=n0;i<hits.length;i++)hits[i].object=gm;};
+  const originalRay=gm.raycast;gm.raycast=function(rc,hits){originalRay.call(this,rc,hits);const n0=hits.length;pm.raycast(rc,hits);for(let i=n0;i<hits.length;i++)hits[i].object=gm;};
   SMS.stats.meshVerts=pos.length/3;SMS.stats.meshMs=Math.round(performance.now()-t2);}
 
 /* ── 9. 보행 그래프: 인도 노드 추가, 주요 차도 간선은 보행 비용 ↑ ── */
@@ -1137,7 +1141,7 @@ function entranceFloor(x,z){
   if(x>66&&x<73.4&&z>1441&&z<1449)return window.ZoneEng?.entry311Floor?.(x,z);
   return null;
 }
-API.lift=(x,z)=>{if(x<X0||x>X1||z<Z0||z>Z1)return 0;const floor=entranceFloor(x,z);if(floor!=null)return floor-G.hAt(x,z);const r=ras(x,z);if(!(r&(1|4)))return gV(x,z)-G.hAt(x,z);return gH(x,z)-G.hAt(x,z)+LIFT+fAt(x,z)+calmingHeight(x,z)+((r&4)&&!(r&8)?CURB:0);};
+API.lift=(x,z)=>{if(x<X0||x>X1||z<Z0||z>Z1)return 0;const floor=entranceFloor(x,z);if(floor!=null)return floor-G.hAt(x,z);const r=ras(x,z);if(!(r&(1|4)))return visibleGround(x,z)-G.hAt(x,z);return gH(x,z)-G.hAt(x,z)+LIFT+fAt(x,z)+calmingHeight(x,z)+((r&4)&&!(r&8)?CURB:0);};
 // 차가 밟는 높이: 도로 메시와 같은 식(땅 메시 삼각형 + LIFT + 들어올림 장). 연석은 넣지 않고(차도 위), 도로 밖도 끊김 없이 이어진다
 API.vehH=(x,z)=>gH(x,z)+LIFT+fAt(x,z)+calmingHeight(x,z);
 {
@@ -1148,13 +1152,13 @@ API.vehH=(x,z)=>gH(x,z)+LIFT+fAt(x,z)+calmingHeight(x,z);
   s.floor=t=>s.low+Math.min(n,Math.max(0,Math.floor(t/s.plan.d)+1))*s.plan.rise;
 }
 // 사람, 킥보드가 밟는 높이: 도로, 인도면 그 윗면(인도는 연석 높이), 아니면 땅 메시
-function roadSurface(x,z){const r=ras(x,z);if(!(r&(1|4)))return gV(x,z);return gH(x,z)+LIFT+fAt(x,z)+calmingHeight(x,z)+((r&4)&&!(r&8)?CURB:0);}
+function roadSurface(x,z){const r=ras(x,z);if(!(r&(1|4)))return visibleGround(x,z);return gH(x,z)+LIFT+fAt(x,z)+calmingHeight(x,z)+((r&4)&&!(r&8)?CURB:0);}
 API.surfaceH=(x,z)=>x<X0||x>X1||z<Z0||z>Z1?G.hAt(x,z):entranceFloor(x,z)??roadSurface(x,z);
 API.raise=fAt;
 API.treeSpots=()=>TREES_.map(t=>[t.x,t.z]);
 // 길거리 소품(streetscape.js)용 읽기 전용 자료: 사슬(표본 x,z,s,tx,tz,nx,nz,a), 인도 줄(RUNS), 교차로, 과속방지턱 자리
 API.chains=()=>CH;API.runs=()=>RUNS;API.junctions=()=>[...JUN.values()];API.bumps=()=>BUMPS;
-API.groundHeight=gV;API._dbg={RAS,RW_,RH_,X0,Z0,root};
+API.groundHeight=visibleGround;API._dbg={RAS,RW_,RH_,X0,Z0,root};
 for(const [cx,cz,stalls] of [[138,358,libraryStalls],[239,-167,lectureStalls]]){
   if(!stalls.length||!window.AssetLib?.near)continue;
   AssetLib.near(cx,cz,190,()=>{

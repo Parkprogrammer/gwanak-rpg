@@ -282,30 +282,27 @@ function goal(P,N,x,gw,gh,sd,gd){const hw=gw/2,bx=x+sd*gd;
 }
 
 // 2025 Naver and 2026 Kakao street views, from the north and east parking entrances.
-function practiceField(st){
-  const ground=(x,z)=>(window.Roads?.groundHeight||gH)(x,z);
-  const north=[293.5,627.5],south=[286,681];
-  const dx=south[0]-north[0],dz=south[1]-north[1],length=Math.hypot(dx,dz);
-  const layout={cx:(north[0]+south[0])/2,cz:(north[1]+south[1])/2,ang:Math.atan2(dz,dx),L:length,W:32};
-  const field=frame(layout,0);
+function practiceField(st,pad){
+  const ground=window.Roads?.groundHeight||G.hAt;
+  const field=frame(pad.layout,0),goalWidth=6;
   field.surface=(u,v)=>ground(...field.w(u,v));
-  const goalWidth=6;
-  for(const [sign,center] of [[-1,north],[1,south]]){
-    const parts=[],nets=[],mount=frame({...layout,cx:center[0],cz:center[1]},ground(...center));
-    const crossbar=2.05;
-    goal(parts,nets,0,goalWidth,crossbar,sign,1);
-    // Fit each foot to the soil beneath a level crossbar.
-    const left=ground(...mount.w(0,-goalWidth/2)),right=ground(...mount.w(0,goalWidth/2));
-    for(const part of [...parts,...nets]){
-      const pos=part.attributes.position;
-      for(let i=0;i<pos.count;i++){
-        const t=clamp(pos.getZ(i)/goalWidth+.5,0,1),y=pos.getY(i);
-        pos.setY(i,y+(left+(right-left)*t-mount.y0)*clamp(1-y/crossbar,0,1));
+  for(const [sign,center] of [[-1,pad.north],[1,pad.south]]){
+    const parts=[],nets=[],mount=frame({...pad.layout,cx:center[0],cz:center[1]},ground(...center));
+    goal(parts,nets,0,goalWidth,2.05,sign,1);
+    if(!FLAT){
+      // With terrain grading disabled, keep the feet planted below a level bar.
+      const left=ground(...mount.w(0,-goalWidth/2)),right=ground(...mount.w(0,goalWidth/2));
+      for(const piece of [...parts,...nets]){
+        const vertices=piece.attributes.position;
+        for(let i=0;i<vertices.count;i++){
+          const t=clamp(.5+vertices.getZ(i)/goalWidth,0,1),y=vertices.getY(i);
+          vertices.setY(i,y+(left+(right-left)*t-mount.y0)*clamp(1-y/2.05,0,1));
+        }
       }
     }
     emit(mount,st.parts,parts);emit(mount,st.nets,nets);
   }
-  st.play.push({kind:"soccer",F:field,hl:length/2,hw:field.W/2,goal:goalWidth,small:true});
+  st.play.push({kind:"soccer",F:field,hl:field.L/2,hw:field.W/2,goal:goalWidth,small:true});
 
   const wire=[],green="#549656",metal=st.parts;
   const post=(p,h,r=.045)=>metal.push(cyl(green,p[0],ground(...p)+h/2,p[1],r,h));
@@ -326,13 +323,17 @@ function practiceField(st){
     }
   }
   // Gates to the eastern lane and north parking bays.
-  const east=[[309.5,644.7],[310.3,648.5]],westBay=[[278.5,622.08],[281.8,622.57]],
-    northBay=[[299.1,627.84],[302.5,629.63]];
-  for(const run of [[east[1],[310.5,667.5],[304.5,682.5],[266.5,682.5],[268,620.5],westBay[0]],
-    [westBay[1],[292,624.1],northBay[0]],[northBay[1],[305.1,631],east[0]]]){
-    for(let i=1;i<run.length;i++)fenceRun(run[i-1],run[i]);
-  }
-  for(const gate of [east,westBay,northBay]){
+  const gates=[];
+  pad.P.forEach((a,i)=>{
+    const b=pad.P[(i+1)%4],dx=b[0]-a[0],dz=b[1]-a[1],span=Math.hypot(dx,dz);
+    const at=d=>[a[0]+dx*d/span,a[1]+dz*d/span];
+    let last=a;
+    for(const [from,to] of (i===0?[[5,8.5],[23,26.5]]:i===1?[[12.1,16.1]]:[])){
+      const gate=[at(from),at(to)];fenceRun(last,gate[0]);gates.push(gate);last=gate[1];
+    }
+    fenceRun(last,b);
+  });
+  for(const gate of gates){
     const [a,b]=gate,dx=b[0]-a[0],dz=b[1]-a[1];
     for(const hinge of gate){
       const tip=[hinge[0]-dz*.46,hinge[1]+dx*.46];
@@ -523,7 +524,7 @@ for(const [cid,list] of clusters){if(list.every(p=>DONE.has(p.id)))continue;
   const nm=ids.includes("t1")?"테니스장 1~14":ids.includes("etA")?"공과대학 테니스장":ids.includes("bbS")?"301동 옆 농구장, 테니스장":first.name;
   const st=site(cid,nm,list);
   for(const p of list){if(DONE.has(p.id))continue;const F=frame(obb(p.P),padY(p));
-    if(p.id==="rotc")practiceField(st);
+    if(p.id==="rotc")practiceField(st,p);
     else if(p.kind==="tennis")tennisPad(st,p,F,{clay:/^t\d/.test(p.id),light:/^t(1|4|9)$/.test(p.id)});
     else if(p.kind==="basketball")basketballPad(st,p,F,{light:p.id==="bbE"});
     else if(p.kind==="futsal"){const P=[],Ln=[],N=[],Gl=[];const L=F.L,W=F.W;P.push(box(COL.apron,0,0.03,0,L,0.06,W));const fl=L-7,fw=W-7;

@@ -55,27 +55,73 @@ function apply(D){
   for(const p of pads){const c=owner.get([...p.vs][0]);p.level=c.level;p.cluster=c.ids[0];delete p.vs;}
   API.pads=pads;API.applied=FLAT;API.stats={pads:pads.length,clusters:CL.size,vertices:nv,ring:FLAT?ring.size:0,maxChange:Math.round(maxCh*10)/10,ms:Math.round(performance.now()-t0)};
   firstHV=HV;console.log("[SPORTS-PAD]",JSON.stringify(API.stats));return D;}
-// This practice ground is mapped as sand (OSM way 435330209). Its fence is
-// narrower than the parcel; the west strip and south parking are outside it.
+// OSM way 435330209 is the larger sand parcel. The four field edges use the
+// same goal axis as the game, inset from the north and east service lanes.
 API.preparePracticeGround=D=>{
-  if(API.rotc)return;
-  const area=D.a.find(a=>a.t==="sand"&&pip(287,655,a.p));
-  if(!area)return;
-  const outline=[[268,620.5],[314,626.5],[314,645],[312.5,653],[310.5,667.5],[304.5,682.5],[266.5,682.5]];
-  const [x0,z0,x1,z1]=D.bounds,{n,v}=D.hm,dx=(x1-x0)/(n-1),dz=(z1-z0)/(n-1);
-  const cells=[];
-  for(let j=Math.ceil((621-z0)/dz);j<=(683-z0)/dz;j++)for(let i=Math.ceil((266-x0)/dx);i<=(314-x0)/dx;i++){
-    const x=x0+i*dx,z=z0+j*dz;
-    // Keep each modified vertex and its four adjacent cells inside the fence.
-    if([-dx,dx].every(u=>[-dz,dz].every(w=>pip(x+u,z+w,outline))))cells.push(j*n+i);
-  }
-  const level=cells.length?cells.reduce((sum,k)=>sum+v[k],0)/cells.length:v[Math.round((655-z0)/dz)*n+Math.round((287-x0)/dx)];
-  const pad=API.rotc={id:"rotc",kind:"soccer",name:"학군단 운동장",cluster:"rotc",P:area.p,outline,level};
+  if(API.rotc||!D.a.some(a=>a.t==="sand"&&pip(287,655,a.p)))return;
+  const north=[289.5,632],south=[282,685.5],dx=south[0]-north[0],dz=south[1]-north[1];
+  const length=Math.hypot(dx,dz),ux=dx/length,uz=dz/length;
+  const cx=(north[0]+south[0])/2,cz=(north[1]+south[1])/2,L=length/2+1.65,W=15.5;
+  const point=(u,v)=>[cx+u*ux-v*uz,cz+u*uz+v*ux];
+  const edge=(x,z)=>Math.max(Math.abs((x-cx)*ux+(z-cz)*uz)-L,Math.abs((z-cz)*ux-(x-cx)*uz)-W);
+  const P=[point(-L,W),point(-L,-W),point(L,-W),point(L,W)];
+  const X=P.map(p=>p[0]),Z=P.map(p=>p[1]);
+  const bounds=[Math.floor(Math.min(...X)),Math.floor(Math.min(...Z)),Math.ceil(Math.max(...X)),Math.ceil(Math.max(...Z))];
+  const layout={cx,cz,ang:Math.atan2(dz,dx),L:length,W:W*2};
+  const pad=API.rotc={id:"rotc",kind:"soccer",name:"학군단 운동장",cluster:"rotc",P,bounds,layout,north,south,edge};
   API.pads.push(pad);API.stats.pads++;API.stats.clusters++;
+  const [x0,z0,x1,z1]=D.bounds,{n,v}=D.hm,cw=(x1-x0)/(n-1),ch=(z1-z0)/(n-1);
+  pad.level=v[Math.round((cz-z0)/ch)*n+Math.round((cx-x0)/cw)];
   if(!FLAT)return;
-  for(const k of cells)v[k]=level;
-  // Grade the inner pitch on the finer walking mesh in roads.js.
-  (window.RoadSmoothPads||=[]).push({poly:[[273,630],[294,634],[300,643],[301,653],[299,674],[271,675]],level:level-40,edge:2});
+  // Subdivide only the few coarse DEM cells here. Twelve shares vertices and
+  // triangle diagonals with both the desktop (4) and mobile (3) road meshes.
+  const margin=7;
+  const i0=Math.floor((bounds[0]-margin-x0)/cw),i1=Math.ceil((bounds[2]+margin-x0)/cw);
+  const j0=Math.floor((bounds[1]-margin-z0)/ch),j1=Math.ceil((bounds[3]+margin-z0)/ch);
+  pad.ownsCell=(i,j)=>i>=i0&&i<i1&&j>=j0&&j<j1;
+  pad.mount=(ground,rawHeight,base)=>{
+    const cols=(i1-i0)*12,rows=(j1-j0)*12,left=x0+i0*cw,top=z0+j0*ch;
+    const sx=cw/12,sz=ch/12,geo=new THREE.PlaneGeometry(cols*sx,rows*sz,cols,rows);
+    geo.rotateX(-Math.PI/2);geo.translate(left+cols*sx/2,0,top+rows*sz/2);
+    const pos=geo.attributes.position,uv=geo.attributes.uv,idx=ground.geometry.index;
+    for(let j=j0;j<j1;j++)for(let i=i0;i<i1;i++)idx.array.fill(0,(j*(n-1)+i)*6,(j*(n-1)+i+1)*6);
+    idx.needsUpdate=true;
+    for(let k=0;k<pos.count;k++)uv.setXY(k,(pos.getX(k)-x0)/(x1-x0),1-(pos.getZ(k)-z0)/(z1-z0));
+    const buffer=Math.hypot(sx,sz);
+    const northApron=point(-L-7,0),eastApron=point(-L+14.1,-W-7);
+    pad.resample=raw=>{
+      // Use the parking approaches on both sides, including any road grading.
+      const level=(raw(...northApron)+raw(...eastApron))/2;
+      pad.level=level+base;
+      for(let k=0;k<pos.count;k++){
+        const x=pos.getX(k),z=pos.getZ(k);
+        // Keep every triangle touched by the field horizontal. Beyond its
+        // fence, blend back to the original terrain over four metres.
+        const t=Math.max(0,Math.min(1,(edge(x,z)-buffer)/4));
+        pos.setY(k,level+(raw(x,z)-level)*t*t*(3-2*t));
+      }
+      pos.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere();
+    };
+    pad.resample(rawHeight);
+    const right=left+cols*sx,bottom=top+rows*sz;
+    pad.heightAt=(x,z)=>{
+      if(x<left||x>=right||z<top||z>=bottom)return;
+      const u=(x-left)/sx,v=(z-top)/sz;
+      const i=Math.floor(u),j=Math.floor(v),a=j*(cols+1)+i,b=a+cols+1,f=u-i,g=v-j,Y=k=>pos.getY(k);
+      return f+g<=1?Y(a)+(Y(a+1)-Y(a))*f+(Y(b)-Y(a))*g:
+        Y(b+1)+(Y(b)-Y(b+1))*(1-f)+(Y(a+1)-Y(b+1))*(1-g);
+    };
+    const mesh=new THREE.Mesh(geo,ground.material);mesh.name="rotc-terrain";mesh.receiveShadow=true;ground.add(mesh);
+    // Campus picking passes the parent mesh with recursive=false. Delegate
+    // both recursive and direct picks to this same public terrain target.
+    const castGround=ground.raycast,castField=mesh.raycast.bind(mesh);
+    mesh.raycast=()=>{};
+    ground.raycast=function(ray,hits){
+      castGround.call(this,ray,hits);
+      const start=hits.length;castField(ray,hits);
+      for(let i=start;i<hits.length;i++)hits[i].object=this;
+    };
+  };
 };
 let firstHV=null;
 // The full-screen map uses a second copy.

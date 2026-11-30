@@ -4,7 +4,9 @@
 //   도로 메시 아래로 땅이 뚫고 올라오는 표본 수(pen)와 로딩 시간(Roads.stats.ms)
 // 찍는 것: road303.png(301과 303 사이 길을 낮게 내려다봄), road303b.png(303 주차장 진입로 쪽)
 const assert=require('node:assert/strict');const {chromium}=require('playwright');const URL=process.argv[2],OUT=process.argv[3]||'.';const PRE=process.env.PREFIX||'';
-(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+(async()=>{const args=process.env.CHROME_ANGLE?['--use-angle='+process.env.CHROME_ANGLE]:
+  ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'];
+const b=await chromium.launch({args});
 const p=await b.newPage({viewport:{width:1000,height:640}});const errs=[];p.on('pageerror',e=>errs.push(String(e)));p.on('console',m=>{const t=m.text();if(/ROADS|Error/.test(t))errs.push(t.slice(0,300));});
 await p.goto(URL+'?server=off&gfx='+(process.env.GFX||'high'),{waitUntil:'commit'});
 await p.waitForFunction(()=>window.__g&&window.Roads&&(Roads.ready||Roads.off)&&window.B303&&(B303.ready||B303.off),null,{timeout:300000});
@@ -40,12 +42,6 @@ const pen=await p.evaluate(()=>{const R=Roads,gH=R.groundHeight,[x0,z0,x1,z1]=__
       if(x<x0||x>x1||z<z0||z>z1)continue;const d=y-gH(x,z);n++;if(d<0){under++;worst=Math.min(worst,d);}}}});return {samples:n,groundAbove:under,worstM:+worst.toFixed(3)};});
 console.log(PRE+'pen',JSON.stringify(pen));
 assert.ok(pen.worstM>=-.01,'rendered pavement must clear the campus terrain');
-await p.evaluate(()=>{for(const s of ['#side','#hud','.panel','#toasts','#minimap','#net-chat','#tour-stamp','#tour-note','#mini','#minimap-wrap'])document.querySelectorAll(s).forEach(e=>e.style.display='none');
-  const g=__g,r=g.renderer,o=r.render.bind(r);r.render=(s,c)=>{const k=window.__cam;if(k&&s===g.scene){c.position.set(k[0],k[1],k[2]);c.lookAt(k[3],k[4],k[5]);c.updateMatrixWorld();}o(s,c);};});
-const shot=async(name,cx,cz,ex,ez,dy)=>{await p.evaluate(([cx,cz,ex,ez,dy])=>{const g=__g;const y=Roads.vehH(cx,cz),ye=Roads.vehH(ex,ez);g.P.x=cx;g.P.z=cz;window.__cam=[cx,y+dy,cz,ex,ye,ez];},[cx,cz,ex,ez,dy]);
-  await p.waitForTimeout(3500);await p.screenshot({path:`${OUT}/${PRE}${name}.png`});};
-await shot('road303',88,1440,88,1290,3.2);
-await shot('road303b',95,1200,87,1330,4.5);
 // Cross the west landing at 301, including the former exposed seam between kerb and asphalt.
 const landing=await p.evaluate(()=>{
   const pavement=[],ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
@@ -58,4 +54,10 @@ const landing=await p.evaluate(()=>{
   });
 });
 assert.deepEqual(landing,['roads-sidewalk','roads-sidewalk','roads-asphalt'],'continuous paving to the 301 crossing');
+await p.evaluate(()=>{for(const s of ['#side','#hud','.panel','#toasts','#minimap','#net-chat','#tour-stamp','#tour-note','#mini','#minimap-wrap'])document.querySelectorAll(s).forEach(e=>e.style.display='none');
+  const g=__g,r=g.renderer,o=r.render.bind(r);r.render=(s,c)=>{const k=window.__cam;if(k&&s===g.scene){c.position.set(k[0],k[1],k[2]);c.lookAt(k[3],k[4],k[5]);c.updateMatrixWorld();}o(s,c);};});
+const shot=async(name,cx,cz,ex,ez,dy)=>{await p.evaluate(([cx,cz,ex,ez,dy])=>{const g=__g;const y=Roads.vehH(cx,cz),ye=Roads.vehH(ex,ez);g.P.x=cx;g.P.z=cz;window.__cam=[cx,y+dy,cz,ex,ye,ez];},[cx,cz,ex,ez,dy]);
+  await p.waitForTimeout(3500);await p.screenshot({path:`${OUT}/${PRE}${name}.png`});};
+await shot('road303',88,1440,88,1290,3.2);
+await shot('road303b',95,1200,87,1330,4.5);
 if(errs.length)console.log('errors',errs.slice(0,8));await b.close();})();

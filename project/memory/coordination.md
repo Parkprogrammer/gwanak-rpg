@@ -25,8 +25,9 @@ git worktree add -b <브랜치> /tmp/<이름>-wt origin/main
 - Higgsfield(이미지 생성)는 최소로, 에이전트가 직접 부르지 않고 코디네이터가 모아서. 3D 생성 안 함.
 - 커밋 메시지는 한국어, 끝에 그 세션의 Co-Authored-By / Claude-Session 줄.
 
-## 정기 작업 (계정에 묶여 있어 다른 계정에는 없다)
-원래 계정에는 예약 작업이 있었다: 매시간 자가 개선(버그 → QA → 개선 하나 → 작은 콘텐츠, project/memory의 hourly-log), 밈과 건의 정리(월, 목), 아침 브리핑, 서버 사용량 확인. 새 계정에서 이어 가려면 같은 내용으로 다시 만들면 된다.
+## 정기 작업
+원래 계정에는 예약 작업이 있었다: 매시간 자가 개선(버그 → QA → 개선 하나 → 작은 콘텐츠, project/memory의 hourly-log), 밈과 건의 정리(월, 목), 아침 브리핑, 서버 사용량 확인. 계정에 묶여 있어 따라오지 않았다.
+2026-11-30 새 계정으로 옮김: 서버 사용량과 아침 브리핑은 GitHub Actions `ops.yml`(`tools/ops_check.mjs`, AI 없이 이슈로 알림), 자가 개선과 밈/건의 정리는 작업 문구만 두고 사람이 대화에서 돌린다. 자세한 것과 문구는 `project/memory/scheduled-tasks.md`.
 
 ## 사용자 결정 요약
 CLAUDE.md의 각 절에 날짜와 원문이 있다. 최근 것: 하루 2시간 공동 시계와 혼자일 때 ×8 배속(net.js), 녹음 BGM은 CC0만(audio/bgm/SOURCES.md), 1981년 '노루 jumping' 일화는 인물 지칭 없이 선택지와 직역 시인 퀘스트로, 직업 복장 고정(스님, 목사), 시트콤 등장인물 탭 없음.

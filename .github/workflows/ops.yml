@@ -1,0 +1,35 @@
+name: Ops checks
+# 정기 운영 알림(AI 없음). 원래 Claude 계정의 예약 작업 「서버 사용량 확인」「아침 브리핑」을 옮긴 것.
+# 결과는 이 저장소의 이슈로 올라온다(저장소를 Watch 하면 메일로 받는다). 스크립트: tools/ops_check.mjs
+on:
+  schedule:
+    - cron: "40 5,11,17,23 * * *"   # 서버 사용량: 14:40, 20:40, 02:40, 08:40 KST (마지막은 UTC 하루가 끝나기 직전)
+    - cron: "0 23 * * *"             # 아침 브리핑: 매일 08:00 KST
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "usage 또는 brief"
+        required: true
+        default: brief
+permissions:
+  contents: read
+  issues: write
+  actions: read
+concurrency:
+  group: ops
+  cancel-in-progress: false
+jobs:
+  ops:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 300
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TASK: ${{ github.event_name == 'workflow_dispatch' && inputs.task || (github.event.schedule == '0 23 * * *' && 'brief' || 'usage') }}
+        run: node tools/ops_check.mjs "$TASK"

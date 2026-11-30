@@ -16,6 +16,11 @@
      스쿠터 2일, 클래식 6일, 경차 13일, 세단 42일(6주). 상점 카드에 두 추정치를 같이 보여 준다.
    사딸라 스페셜: 가끔 정문 앞에 오는 '중고 오토바이 아저씨'와 흥정해서 4달러(= 5,400원)에 산다. 캐릭터당 한 번(팔아도 다시 못 삼). 성능은 가장 낮고 시동이 가끔 꺼진다.
 
+   ── 빌리기 (건의함 2026-11-29 "차가 너무 비싸요, 렌트해서 타 보고 싶어요") ──
+   상회 카드에서 상점 탈것을 게임 2시간(실제 20분) 빌린다. 한 번에 한 대, 요금은 CAT.rent(정상 플레이 하루 저축의 1/15~5/6),
+   주유비와 주차 단속은 내 차와 같고 보험, 주차 정기권, 감가는 없다. S.own[id].rent = 반납 시각(G.t, 게임 분).
+   빌린 차로 레이싱도 나갈 수 있다. 시간이 다 되면 운전 중이면 5분 더 주고(레이스 중엔 끝날 때까지) 내려서 반납한다.
+
    ── 유지비 ──
    게임 하루가 바뀔 때 가진 탈것마다 보험, 주차 정기권(스쿠터 1,200, 바이크 2,000, 경차 4,000, 세단 9,000, 사딸라 300),
    달린 거리 1km마다 주유비(30~180원). 차도, 주차장이 아닌 곳에 세워 두고 멀리 가면 캠퍼스 주차 단속(웃긴 딱지, 2,000~4,000원).
@@ -50,25 +55,28 @@ const pk=a=>a[Math.floor(Math.random()*a.length)];
 const won=n=>Math.round(n).toLocaleString()+"원";
 const KMH=1.2;              // 화면 속도 = m/s × 1.2 (걷기 8m/s 기준 게임 축척)
 const DAILY_SAVE=45000;     // 정상 플레이 하루 순저축 추정(위 주석)
+const RENT_MIN=120;         // 빌리는 시간: 게임 2시간 = 실제 20분
+const L=(k,e,...a)=>{let s=window.I18N&&I18N.L?I18N.L(k,e):k;if(a.length){let i=0;s=s.replace(/\{[s#]\}/g,()=>a[i]==null?"":String(a[i++]));}return s;};
+const num=n=>Math.round(n).toLocaleString();
 
 /* ───────── 카탈로그 ───────── */
 const CAT={
   sadalla:{name:"사딸라 스페셜",icon:"🛵",kind:"moto",price:5400,code:6,len:1.9,wid:0.8,acc:4.5,brake:9,vFree:15,vRace:21,hill:1.4,steer:0.6,wb:1.3,upkeep:300,fuel:20,hidden:true,
     desc:"정문 앞 중고 오토바이 아저씨에게 4달러에 산 전설의 고물. 느리고 시동이 가끔 꺼지고 연기가 퐁퐁 난다."},
-  scooter:{name:"관악모터스 스쿠터 50",icon:"🛵",kind:"moto",price:320000,code:2,len:1.8,wid:0.75,acc:7,brake:10,vFree:21,vRace:27,hill:1.1,steer:0.62,wb:1.25,upkeep:1200,fuel:30,
+  scooter:{name:"관악모터스 스쿠터 50",icon:"🛵",kind:"moto",price:320000,rent:3000,code:2,len:1.8,wid:0.75,acc:7,brake:10,vFree:21,vRace:27,hill:1.1,steer:0.62,wb:1.25,upkeep:1200,fuel:30,
     desc:"50cc 입문용. 언덕에서 숨이 차지만 학관 앞 골목도 쏙쏙."},
-  classic:{name:"샤로수 클래식 바이크",icon:"🏍️",kind:"moto",price:850000,code:3,len:2.1,wid:0.8,acc:11,brake:12,vFree:25,vRace:38,hill:0.8,steer:0.56,wb:1.45,upkeep:2000,fuel:60,
+  classic:{name:"샤로수 클래식 바이크",icon:"🏍️",kind:"moto",price:850000,rent:7000,code:3,len:2.1,wid:0.8,acc:11,brake:12,vFree:25,vRace:38,hill:0.8,steer:0.56,wb:1.45,upkeep:2000,fuel:60,
     desc:"동그란 헤드라이트의 클래식. 공대 언덕도 거뜬하다."},
-  kei:{name:"중고 경차 '봉천 미니'",icon:"🚙",kind:"car",price:2000000,code:4,len:3.6,wid:1.6,acc:8,brake:11,vFree:25,vRace:34,hill:0.9,steer:0.52,wb:2.4,upkeep:4000,fuel:90,
+  kei:{name:"중고 경차 '봉천 미니'",icon:"🚙",kind:"car",price:2000000,rent:15000,code:4,len:3.6,wid:1.6,acc:8,brake:11,vFree:25,vRace:34,hill:0.9,steer:0.52,wb:2.4,upkeep:4000,fuel:90,
     desc:"주인이 세 번 바뀐 민트색 경차. 주차가 쉽고 비 와도 안 젖는다."},
-  sedan:{name:"교수님 세단",icon:"🚘",kind:"car",price:6500000,code:5,len:4.8,wid:1.85,acc:10,brake:13,vFree:25,vRace:42,hill:0.6,steer:0.46,wb:2.9,upkeep:9000,fuel:180,
+  sedan:{name:"교수님 세단",icon:"🚘",kind:"car",price:6500000,rent:39000,code:5,len:4.8,wid:1.85,acc:10,brake:13,vFree:25,vRace:42,hill:0.6,steer:0.46,wb:2.9,upkeep:9000,fuel:180,
     desc:"정년 퇴임하신 (가상의) 교수님이 내놓은 짙은 남색 세단. 조용하고 묵직하다."}};
 const ORDER=["scooter","classic","kei","sedan"];
 const BY_CODE={};for(const [k,v] of Object.entries(CAT))BY_CODE[v.code]=k;
 
 /* ───────── 상태 ───────── */
 // 저장(ext.vehicles): own{id:{at,km,paid}}, sel, sadalla(한 번 산 적 있음), upDay, rec{course:{best,veh,at}}, rewDay{course:day}, rewAt, tickets
-const S={v:1,own:{},sel:null,sadalla:false,upDay:-1,rec:{},rewDay:{},rewAt:0,tickets:0};
+const S={v:1,own:{},sel:null,sadalla:false,upDay:-1,rec:{},rewDay:{},rewAt:0,tickets:0,tried:[]};
 let GOV=null;/* 도전장(duel.js)이 잠시 끼워 넣는 남의 고스트 {cid,g} */const GH_KEY="gwanak.vehghost.v1";let GHOST={};try{GHOST=JSON.parse(localStorage.getItem(GH_KEY)||"{}")||{};}catch(_){GHOST={};}
 const saveGhost=()=>{try{localStorage.setItem(GH_KEY,JSON.stringify(GHOST));}catch(_){}};
 let G=null;
@@ -79,6 +87,8 @@ const isPres=()=>{try{return !!(window.President&&President.on)||(window.__rpg&&
 const started=()=>{try{return !!(window.__rpg&&__rpg.started);}catch(_){return false;}};
 const day=()=>{try{return G.dayIdx();}catch(_){return 0;}};
 const owned=()=>Object.keys(S.own).filter(k=>CAT[k]);
+const isRent=id=>!!(S.own[id]&&S.own[id].rent);
+const rentId=()=>owned().find(isRent)||null;
 const say1=(k,msg,ms)=>{const t=performance.now();if(D.msg[k]&&t-D.msg[k]<(ms||5000))return;D.msg[k]=t;toast(msg);};
 function payN(n){n=Math.round(n);if(!(n>0))return true;const P=G.P;if(P.pay<n)return false;P.pay-=n;try{G.markSide&&G.markSide();}catch(_){}return true;}
 function payUpTo(n){const P=G.P;const had=Math.max(0,Math.min(P.pay,Math.round(n)));P.pay-=had;try{G.markSide&&G.markSide();}catch(_){}return had;}
@@ -190,11 +200,11 @@ function parkTick(){if(!PARK||!PARK.mesh)return;const P=G.P;const h=G.hourOf();c
     try{G.cardOpen("🚨 캠퍼스 주차 단속!",s.name,`<p>${E(pk(TICKETS))}</p><p class="note">과태료 ${won(got)}${got<fine?" (가진 돈이 모자라 일부만)":""}, 지금까지 딱지 ${S.tickets}장, 주차장(P)에 세우면 단속되지 않아요</p>`);G.act("반성합니다",G.closeCard,true);}catch(_){toast("🚨 주차 단속 −"+won(got));}}}
 
 /* ───────── 유지비 ───────── */
-function upkeepTick(){if(!started())return;const d=day();if(S.upDay<0){S.upDay=d;return;}if(d<=S.upDay)return;S.upDay=d;const o=owned();if(!o.length||isPres())return;
+function upkeepTick(){if(!started())return;const d=day();if(S.upDay<0){S.upDay=d;return;}if(d<=S.upDay)return;S.upDay=d;const o=owned().filter(k=>!isRent(k));if(!o.length||isPres())return;
   const sum=o.reduce((a,k)=>a+CAT[k].upkeep,0);const got=payUpTo(sum);
   toast(got<sum?`🧾 탈것 보험, 주차 정기권 ${won(sum)} 중 ${won(got)}만 냈어요. 돈을 모으거나 탈것을 팔아 보세요`:`🧾 탈것 유지비 −${won(sum)} (보험, 주차 정기권 ${o.length}대)`);}
 function fuelTick(m){D.kmAcc+=m;if(S.own[D.id])S.own[D.id].km=(S.own[D.id].km||0)+m/1000;D.fuelAcc+=m;if(D.fuelAcc>=1000){D.fuelAcc-=1000;if(!isPres()){const f=D.spec.fuel;if(!payN(f)){say1("fuel","⛽ 주유비가 없어요! 돈을 벌 때까지 느리게만 갈 수 있어요",15000);D.noFuel=true;}else D.noFuel=false;}}}
-function resale(id){const s=CAT[id],o=S.own[id];if(!o)return 0;if(id==="sadalla")return 1000;if(o.cheat)return 0;const days=Math.max(0,day()-(o.at||0)),km=o.km||0;
+function resale(id){const s=CAT[id],o=S.own[id];if(!o||o.rent)return 0;if(id==="sadalla")return 1000;if(o.cheat)return 0;const days=Math.max(0,day()-(o.at||0)),km=o.km||0;
   return Math.round(s.price*Math.max(0.3,0.7-0.01*days-0.004*km)/1000)*1000;}
 
 /* ───────── 구매, 판매 (클라이언트 잔액 검증, 중복 구매 막기) ───────── */
@@ -208,10 +218,32 @@ function buy(id,opt){opt=opt||{};const s=CAT[id];if(!s||busy)return false;if(s.h
     S.own[id]={at:day(),km:0,paid:price};if(window.Cheat&&Cheat.free)S.own[id].cheat=1;if(id==="sadalla")S.sadalla=true;S.sel=id;
     try{G.markSide&&G.markSide();}catch(_){}try{G.badge&&G.badge("veh-"+id,`${s.icon} ${s.name} 오너`);}catch(_){}
     saveSoon();return true;}finally{busy=false;}}
-function sell(id){const s=CAT[id];if(!s||!S.own[id]||busy)return false;busy=true;try{if(D.on&&D.id===id)dismount(true);if(PARK&&PARK.id===id)dropPark();
+function sell(id){const s=CAT[id];if(!s||!S.own[id]||busy)return false;if(isRent(id))return giveBack(id);busy=true;try{if(D.on&&D.id===id)dismount(true);if(PARK&&PARK.id===id)dropPark();
   const v=resale(id);delete S.own[id];if(S.sel===id)S.sel=null;
   const give=()=>{G.P.pay+=v;};if(window.Balance&&Balance.pass)Balance.pass(give);else give();   // 산 값의 일부를 돌려받는 것이라 보상 상한에 넣지 않는다
   try{G.markSide&&G.markSide();}catch(_){}toast(`${s.icon} ${s.name}을(를) ${won(v)}에 팔았어요${id==="sadalla"?" (고물상 시세)":""}`);saveSoon();return true;}finally{busy=false;}}
+
+/* ───────── 빌리기 ───────── */
+function rent(id){const s=CAT[id];if(!s||s.hidden||!s.rent||busy)return false;if(S.own[id]){toast(L("이미 가지고 있어요","You already have it"));return false;}
+  if(rentId()){toast(L("한 번에 한 대만 빌릴 수 있어요","You can rent only one at a time"));return false;}
+  if(!started()){toast(L("게임을 시작한 뒤에 빌릴 수 있어요","Start the game first to rent"));return false;}
+  const fee=isPres()?0:s.rent;if(!payN(fee)){toast(L("관악페이가 모자라요 ({s}원 필요)","Not enough Gwanak Pay (₩{s} needed)",num(fee)));return false;}
+  S.own[id]={at:day(),km:0,paid:0,rent:G.t+RENT_MIN};S.sel=id;
+  if(!S.tried.includes(id)){S.tried.push(id);if(ORDER.every(k=>S.tried.includes(k)))try{G.badge&&G.badge("veh-tryall",L("🔑 시승 전문가","🔑 Test-drive pro"));}catch(_){}}
+  saveSoon();return true;}
+function giveBack(id,late){if(!isRent(id))return false;if(D.on&&D.id===id)dismount(true);if(PARK&&PARK.id===id)dropPark();
+  const km=(S.own[id].km||0);delete S.own[id];if(S.sel===id)S.sel=null;syncBtns();
+  toast(late?L("🔑 빌린 시간이 끝나 {s}을(를) 반납했어요 ({s}km)","🔑 Rental time is up, {s} returned ({s} km)",CAT[id].name,km.toFixed(1))
+    :L("🔑 {s} 반납 완료 ({s}km)","🔑 {s} returned ({s} km)",CAT[id].name,km.toFixed(1)));saveSoon();return true;}
+const rentLeft=id=>isRent(id)?Math.max(0,Math.ceil(S.own[id].rent-G.t)):0;
+let rentWarn=0;
+function rentTick(){const id=rentId();if(!id||!started())return;const o=S.own[id];
+  if(o.rent-G.t>RENT_MIN+5)o.rent=G.t+RENT_MIN;   // 다른 저장을 불러와 시계가 뒤로 간 경우
+  const left=o.rent-G.t;
+  if(left<=10&&left>0&&rentWarn!==1){rentWarn=1;toast(L("🔑 {s} 반납까지 게임 10분 남았어요","🔑 10 game minutes left on your {s} rental",CAT[id].name));}
+  if(left>0){if(left>10)rentWarn=0;return;}
+  if(D.on&&D.id===id){if(R.on)return;if(left>-5){if(rentWarn!==2){rentWarn=2;toast(L("🔑 빌린 시간이 끝났어요. 곧 세우고 반납해요","🔑 Rental time is up. Pull over soon to return it"));}return;}}
+  rentWarn=0;giveBack(id,true);}
 
 /* ───────── 입력 ───────── */
 const KS={};const DRV=["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"," "];
@@ -405,15 +437,16 @@ function pickHaggle(o){const H=U.H;
 function daysFor(price){return Math.max(1,Math.round(price/DAILY_SAVE));}
 function open(){if(!G)return;const P=G.P,o=owned();const row=(id)=>{const s=CAT[id],ow=S.own[id];const sp=`최고 ${Math.round(s.vRace*KMH)}km/h(레이싱), 가속 ${s.acc}, 유지비 하루 ${won(s.upkeep)}`;
     return ow?`<div style="border:1px solid #ffffff30;border-radius:9px;padding:6px 8px;margin:4px 0"><b>${s.icon} ${E(s.name)}</b>${D.on&&D.id===id?", 🟢 타는 중":PARK&&PARK.id===id?", 🅿️ 주차 중":""}<br><small class="note">${sp}, ${(ow.km||0).toFixed(1)}km 주행, 지금 팔면 ${won(resale(id))}</small><br>
-      <button type="button" data-v="ride:${id}">타기 (V)</button> <button type="button" data-v="sell:${id}">팔기</button></div>`
+      <button type="button" data-v="ride:${id}">타기 (V)</button> ${ow.rent?`<button type="button" data-v="back:${id}">${L("반납하기","Return")}</button> <small class="note">🔑 ${L("빌린 탈것, 게임 {#}분 남음","Rental, {#} game min left",rentLeft(id))}</small>`:`<button type="button" data-v="sell:${id}">팔기</button>`}</div>`
      :`<div style="border:1px solid #ffffff20;border-radius:9px;padding:6px 8px;margin:4px 0"><b>${s.icon} ${E(s.name)}</b> — <b>${won(s.price)}</b> <small class="note">(정상 플레이 약 ${daysFor(s.price)}일치 저축${window.Gigs?`, 알바를 성실히 하면 약 ${Gigs.est(s.price).gig}일`:""})</small><br><small class="note">${E(s.desc)}<br>${sp}</small><br>
-      <button type="button" data-v="buy:${id}" ${P.pay>=s.price||isPres()?"":"disabled"}>${P.pay>=s.price||isPres()?"사기":"돈이 모자라요"}</button></div>`;};
+      <button type="button" data-v="buy:${id}" ${P.pay>=s.price||isPres()?"":"disabled"}>${P.pay>=s.price||isPres()?"사기":"돈이 모자라요"}</button>${s.rent?` <button type="button" data-v="rent:${id}" ${(P.pay>=s.rent||isPres())&&!rentId()?"":"disabled"}>${L("🔑 2시간 빌리기 {s}원","🔑 Rent 2 h ₩{s}",num(s.rent))}</button>`:""}</div>`;};
   const mine=Object.keys(CAT).filter(k=>S.own[k]),shop=ORDER.filter(k=>!S.own[k]);
   G.cardOpen("🚗 내 탈것, 관악 중고 탈것 상회","관악페이 "+won(P.pay),`${unclePresent()?'<p class="note">📢 오늘 정문 앞에 수상한 중고 오토바이 아저씨가 왔대요!</p>':""}
     <h4 style="margin:6px 0 2px">🅿️ 내 차고</h4>${mine.length?mine.map(row).join(""):'<p class="note">아직 탈것이 없어요.</p>'}
     <h4 style="margin:8px 0 2px">🛒 관악 중고 탈것 상회 (가상 상점)</h4>${shop.map(row).join("")||'<p class="note">다 샀어요! 부자시네요.</p>'}
-    <p class="note">보험, 주차 정기권은 게임 하루마다, 주유비는 1km마다 빠져요. 주차장이 아닌 곳에 세워 두면 단속돼요. 평소 주행은 제한속도 30km/h.</p>`);
-  const cb=$("cbody");cb.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{const [a,id]=b.dataset.v.split(":");if(a==="buy")confirmBuy(id);else if(a==="sell")confirmSell(id);else if(a==="ride"){G.closeCard();if(D.on&&D.id!==id)dismount(true);summon(id);}});
+    <p class="note">보험, 주차 정기권은 게임 하루마다, 주유비는 1km마다 빠져요. 주차장이 아닌 곳에 세워 두면 단속돼요. 평소 주행은 제한속도 30km/h.</p>
+    <p class="note">${L("🔑 사기 전에 빌려 타 볼 수 있어요. 게임 2시간(실제 약 20분), 한 번에 한 대, 주유비는 따로, 보험은 요금에 들어 있어요. 빌린 차로 레이싱도 나갈 수 있어요.","🔑 Try before you buy: rent for 2 game hours (about 20 real minutes), one at a time. Fuel is extra, insurance is included. Rentals can enter races too.")}</p>`);
+  const cb=$("cbody");cb.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{const [a,id]=b.dataset.v.split(":");if(a==="buy")confirmBuy(id);else if(a==="sell")confirmSell(id);else if(a==="back"){giveBack(id);open();}else if(a==="rent"){if(rent(id)){const s=CAT[id];G.cardOpen(L("🔑 대여 완료!","🔑 Rental ready!"),s.name,`<p>${L("{s} {s}을(를) 게임 2시간 빌렸어요. 차도 근처에서 V 키나 🚗 버튼으로 불러 타세요.","{s} {s} is yours for 2 game hours. Call it near a road with the V key or the 🚗 button.",s.icon,E(s.name))}</p>`);G.act(L("바로 타기","Ride now"),()=>{G.closeCard();summon(id);},true);G.act(L("차고","Garage"),open);}else open();}else if(a==="ride"){G.closeCard();if(D.on&&D.id!==id)dismount(true);summon(id);}});
   if(window.Gigs)G.act("💰 돈 벌기",()=>Gigs.open());if(o.length)G.act("🏁 레이싱",openRace,true);if(D.on)G.act("내리기",()=>{G.closeCard();dismount();});G.act("닫기",G.closeCard);}
 function confirmBuy(id){const s=CAT[id];if(window.UIOpt&&UIOpt.get("fewConfirm")&&s.price<=G.P.pay*0.1){buyNow(id);return;}/* 설정 › 확인 창 줄이기: 가진 돈의 10% 이하는 바로 */G.cardOpen("🛒 정말 살까요?",s.name,`<p><b>${won(s.price)}</b>, 관악페이 ${won(G.P.pay)} → ${won(G.P.pay-s.price)}</p><p class="note">매일 보험, 주차 정기권 ${won(s.upkeep)}, 1km마다 주유 ${won(s.fuel)}. 되팔면 감가돼요.</p>`);
   G.act("사기",()=>buyNow(id),true);G.act("취소",open);}
@@ -461,11 +494,11 @@ function pruneAv(){const t=performance.now();for(const [k,e] of AVS)if(t-e.seen>
 function netCode(){return D.on&&D.spec?D.spec.code:0;}
 
 /* ───────── 저장 ───────── */
-function collect(){return {v:1,own:JSON.parse(JSON.stringify(S.own)),sel:S.sel,sadalla:!!S.sadalla,upDay:S.upDay,rec:JSON.parse(JSON.stringify(S.rec)),rewDay:{...S.rewDay},rewAt:S.rewAt||0,tickets:S.tickets||0};}
+function collect(){return {v:1,own:JSON.parse(JSON.stringify(S.own)),sel:S.sel,sadalla:!!S.sadalla,upDay:S.upDay,rec:JSON.parse(JSON.stringify(S.rec)),rewDay:{...S.rewDay},rewAt:S.rewAt||0,tickets:S.tickets||0,tried:S.tried.slice()};}
 function applyExt(o){const fin=(v,d)=>typeof v==="number"&&isFinite(v)?v:d;if(D.on)dismount(true);if(PARK&&G)dropPark();
-  S.own={};S.sel=null;S.sadalla=false;S.upDay=-1;S.rec={};S.rewDay={};S.rewAt=0;S.tickets=0;
-  if(o&&o.v===1){for(const [k,v] of Object.entries(o.own||{})){if(!CAT[k]||!v||typeof v!=="object")continue;S.own[k]={at:fin(v.at,0)|0,km:Math.max(0,fin(v.km,0)),paid:Math.max(0,fin(v.paid,0))};}
-    S.sel=CAT[o.sel]&&S.own[o.sel]?o.sel:null;S.sadalla=!!o.sadalla||!!S.own.sadalla;S.upDay=fin(o.upDay,-1)|0;S.rewAt=Math.min(Date.now(),fin(o.rewAt,0));S.tickets=Math.max(0,fin(o.tickets,0)|0);
+  S.own={};S.sel=null;S.sadalla=false;S.upDay=-1;S.rec={};S.rewDay={};S.rewAt=0;S.tickets=0;S.tried=[];
+  if(o&&o.v===1){for(const [k,v] of Object.entries(o.own||{})){if(!CAT[k]||!v||typeof v!=="object")continue;S.own[k]={at:fin(v.at,0)|0,km:Math.max(0,fin(v.km,0)),paid:Math.max(0,fin(v.paid,0))};if(fin(v.rent,0)>0)S.own[k].rent=fin(v.rent,0);}
+    S.sel=CAT[o.sel]&&S.own[o.sel]?o.sel:null;S.sadalla=!!o.sadalla||!!S.own.sadalla;S.upDay=fin(o.upDay,-1)|0;S.rewAt=Math.min(Date.now(),fin(o.rewAt,0));S.tickets=Math.max(0,fin(o.tickets,0)|0);if(Array.isArray(o.tried))S.tried=o.tried.filter(k=>ORDER.includes(k));
     for(const c of COURSES){const r=o.rec&&o.rec[c.id];if(r&&fin(r.best,0)>20&&CAT[r.veh])S.rec[c.id]={best:r.best,veh:r.veh,at:fin(r.at,0)};const d=o.rewDay&&o.rewDay[c.id];if(typeof d==="number")S.rewDay[c.id]=d;}}
   syncBtns();}
 function regSave(){const RS=window.RPGSave;if(!RS||!RS.register){setTimeout(regSave,500);return;}RS.register("vehicles",{collect,apply:applyExt});}regSave();
@@ -488,10 +521,10 @@ function init(g){G=g;buildUI();
     r.render=function(sc,cam){const now=performance.now(),dt=Math.min(0.1,(now-lt)/1000);lt=now;let hid=false;
       if(cam===G.camera){if(D.on){if(G.P.obj)G.P.obj.visible=false;camStep(cam,dt);}else CAM.init=false;if(R.on){hideForRace();hid=true;}}
       try{return orig(sc,cam);}finally{if(hid)unhide();}};}
-  setInterval(()=>{if(!G)return;try{upkeepTick();parkTick();uncleTick();pruneAv();syncBtns();}catch(e){console.warn("Vehicles tick",e);}},1000);}
+  setInterval(()=>{if(!G)return;try{upkeepTick();rentTick();parkTick();uncleTick();pruneAv();syncBtns();}catch(e){console.warn("Vehicles tick",e);}},1000);}
 const wait=setInterval(()=>{const g=window.__g;if(g&&g.P&&g.D&&g.scene&&g.renderer&&window.THREE){clearInterval(wait);init(g);}},250);
 
-window.Vehicles={CAT,open,openRace,toggle,summon,dismount,driving:()=>D.on,buy,sell,owned,startRace,stopRace,courses,records,netCode,avatar,wantsV,haggle,
+window.Vehicles={CAT,open,openRace,toggle,summon,dismount,driving:()=>D.on,buy,sell,rent,giveBack,rentLeft,owned,startRace,stopRace,courses,records,netCode,avatar,wantsV,haggle,
   uncle:()=>({present:unclePresent(),x:U.x,z:U.z,shown:!!U.obj}),resale,
   state:()=>({on:D.on,id:D.id,x:D.x,z:D.z,yaw:D.yaw,v:D.v,kmh:Math.round(Math.abs(D.v)*KMH),pitch:D.pitch,onRoad:D.on?onRoad(D.x,D.z):null,park:PARK&&{id:PARK.id,x:PARK.x,z:PARK.z,ticket:PARK.ticket},
     race:R.on?{course:R.c.id,phase:R.phase,t:R.t,cp:R.cp,n:R.c.cps.length}:null,own:owned(),sadalla:S.sadalla}),

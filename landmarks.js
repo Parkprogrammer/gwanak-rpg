@@ -103,8 +103,9 @@ const T=THREE,scene=G.scene,D=G.D,tb=performance.now();
 const [X0,Z0,X1,Z1]=D.bounds,GN=D.hm.n,HV=D.hm.v,BASE=G.BASE||40;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const STEP_LIFT=0.14;// 계단은 광장 깔개(0.05)보다 위
-/* 바닥 메시(PlaneGeometry)와 똑같은 삼각형 보간 높이: 깔개가 바닥에 정확히 붙는다 */
-function gH(x,z){const u=clamp((x-X0)/(X1-X0),0,1)*(GN-1),v=clamp((z-Z0)/(Z1-Z0),0,1)*(GN-1);const c=Math.min(GN-2,Math.floor(u)),r=Math.min(GN-2,Math.floor(v)),fu=u-c,fv=v-r;
+/* 바닥 메시(PlaneGeometry)와 똑같은 삼각형 보간 높이: 도로 고르기(Roads.groundHeight) 뒤에는 새 지형 높이를 써서 계단·벤치가 공중에 뜨지 않게 한다 */
+const rGH=window.Roads&&Roads.ready&&!Roads.off&&!Roads.error&&Roads.groundHeight?Roads.groundHeight:null;
+function gH(x,z){if(rGH)return rGH(x,z);const u=clamp((x-X0)/(X1-X0),0,1)*(GN-1),v=clamp((z-Z0)/(Z1-Z0),0,1)*(GN-1);const c=Math.min(GN-2,Math.floor(u)),r=Math.min(GN-2,Math.floor(v)),fu=u-c,fv=v-r;
   const a=HV[r*GN+c],d=HV[r*GN+c+1],b=HV[(r+1)*GN+c],cc=HV[(r+1)*GN+c+1];return (fu+fv<=1?a+(d-a)*fu+(b-a)*fv:cc+(b-cc)*(1-fu)+(d-cc)*(1-fv))-BASE;}
 const inB=p=>p[0]>X0+2&&p[0]<X1-2&&p[1]>Z0+2&&p[1]<Z1-2;
 function pip(x,z,P){let o=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])o=!o;}return o;}

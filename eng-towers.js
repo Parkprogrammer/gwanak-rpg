@@ -894,12 +894,29 @@ const PY=x=>151.0+0.08*(x-126);
 function flat301(DD){if(!DD||!DD.hm||!DD.bounds||DD.__e301Flat)return false;DD.__e301Flat=1;
   const [X0,Z0,X1,Z1]=DD.bounds,GN=DD.hm.n,HV=DD.hm.v,CW=(X1-X0)/(GN-1),CH=(Z1-Z0)/(GN-1),BASE=40;let mx=0;
   const set=(x,z,y)=>{const c=Math.round((x-X0)/CW),r=Math.round((z-Z0)/CH);if(c<1||r<1||c>GN-2||r>GN-2)return;const i=r*GN+c;mx=Math.max(mx,Math.abs(HV[i]-BASE-y));HV[i]=Math.round((y+BASE)*10)/10;};
-  // 301, 302 자리 낮추기(사용자: "301동 302동 단차가 너무 심해 ... 지형을 좀 내려서 해결해"): 도로 고르기로 깎인 윗공대 길 높이 + 3m 쪽으로만 내린다(올리지 않음).
-  // 가로 x 100~147 은 다, 동쪽 159 는 60%, 171 은 25%. 세로 z 1304~1548 은 다, 1564 는 50%, 1580 은 20%. 길(x 88 줄)은 건드리지 않는다
-  const tgt=z=>161.4+0.119*(z-1350)+3;let lw=0;
-  {const cs=[[100,1],[112,1],[124,1],[136,1],[147,1],[159,0.6],[171,0.25]],rs=[];for(let z=1304;z<=1548;z+=CH)rs.push([z,1]);rs.push([1564,0.5],[1580,0.2]);
+  // 1) 301, 302 자리 낮추기: 도로 고르기로 깎인 윗공대 길 높이(+0.5m) 쪽으로 내리고 동·남쪽은 서서히 이어 붙인다
+  const tgt=z=>161.4+0.119*(z-1350)+0.5;let lw=0;
+  {const cs=[[96,1],[108,1],[120,1],[132,1],[144,1],[156,0.75],[168,0.4],[180,0.15]],rs=[];for(let z=1304;z<=1548;z+=CH)rs.push([z,1]);rs.push([1564,0.55],[1580,0.22]);
     for(const [x,wc] of cs)for(const [z,wr] of rs){const c=Math.round((x-X0)/CW),r=Math.round((z-Z0)/CH);if(c<1||r<1||c>GN-2||r>GN-2)continue;const i=r*GN+c,zz=Z0+r*CH,o=HV[i]-BASE,d=o-tgt(zz);
       if(d>0){const nv=o-d*wc*wr;HV[i]=Math.round((nv+BASE)*10)/10;lw=Math.max(lw,o-nv);}}}
+  // 2) 윗공대 주변 건물(311, 310, 300, 312, 316) 부지도 도로 높이로 낮추고 평평하게 다듬어 뜬 건물·급경사 절벽 제거
+  const PADS=[
+    {x0:36,z0:1414,x1:78,z1:1490,y:166.0,fe:24},   // 311동 화학공정신기술연구소 (도로 레벨 평탄화)
+    {x0:-28,z0:1446,x1:28,z1:1524,y:166.0,fe:24},  // 310동 엔지니어하우스 + 주차장 평탄화
+    {x0:118,z0:1182,x1:178,z1:1260,y:140.2,fe:22}, // 300동 유회진 학술정보관 (도로 140.1m 기준)
+    {x0:42,z0:1200,x1:92,z1:1249,y:132.8,fe:14},   // 312동 정밀기계연구소실험연구동 (도로 132.6m 기준)
+    {x0:-84,z0:1596,x1:14,z1:1652,y:175.5,fe:24},  // 316동 대형구조실험동 (도로 175.9m 기준)
+  ];
+  for(const p of PADS){
+    const c0=Math.max(1,Math.floor((p.x0-p.fe-X0)/CW)),c1=Math.min(GN-2,Math.ceil((p.x1+p.fe-X0)/CW));
+    const r0=Math.max(1,Math.floor((p.z0-p.fe-Z0)/CH)),r1=Math.min(GN-2,Math.ceil((p.z1+p.fe-Z0)/CH));
+    for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){
+      const x=X0+c*CW,z=Z0+r*CH;
+      const dx=Math.max(p.x0-x,0,x-p.x1),dz=Math.max(p.z0-z,0,z-p.z1),d=Math.hypot(dx,dz);
+      if(d>=p.fe)continue;
+      const u=d/p.fe,w=1-u*u*(3-2*u);
+      const i=r*GN+c,o=HV[i]-BASE,nv=o+(p.y-o)*w;
+      HV[i]=Math.round((nv+BASE)*10)/10;lw=Math.max(lw,Math.abs(o-nv));}}
   for(const x of [112,124,136]){set(x,1271,PY(x)-0.25);set(x,1287,PY(x)-0.2);}set(147,1271,PY(147)-0.3);
   API.flat={maxChange:Math.round(mx*10)/10,lowered:Math.round(lw*10)/10};return true;}
 function tryFlat301(data){

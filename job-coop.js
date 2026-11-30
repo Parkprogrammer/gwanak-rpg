@@ -134,24 +134,32 @@ function suggestions(){const r=role();if(!r||!G)return [];const out=[];const P=G
   ensureBoard();
   if(S.active){const it=S.board.find(x=>x.uid===S.active&&!x.done);if(it){const c=defOf(it.id),tg=placeOf(c.at);
     out.push({k:"coop",title:"🤝 "+tr(c.t),sub:`${placeLabel(c.at)} (${roleName(it.fromRole)} 부탁)`,navId:"coop:"+it.uid,tg,here:atPlace(c.at),runHere:()=>fulfill(it.uid)});}}
-  // 2) 직업 이야기(JobQuests) 현재 걸음
+  // 2) 역할 이야기(RPGX._story) 현재 걸음
+  const ST=T(()=>X._story,null);if(ST&&ST.S&&ST.S.story&&ST.S.story.role===r){const st=ST.STORIES[r],sp=ST.curStep();
+    if(st&&sp){const tg=!sp.talk?ST.target(sp):null;
+      out.push({k:"rstory",title:`📖 ${tr(st.name)} ${ST.S.step+1}/${st.steps.length}: ${tr(sp.title)}`,sub:L("역할 이야기 다음 걸음","Next step of your role story"),tg});}}
+  // 3) 직업 이야기(JobQuests) 현재 걸음
   const JQ=window.JobQuests;if(JQ&&JQ.D&&JQ.D.jobs){const st=JQ.cur(r),j=JQ.D.jobs[r];
     if(st&&j){const stg=T(()=>JobsExt.stageOf(r),0),ok=stg>=(st.st||0);
       if(ok&&st.k!=="cnt"){const tg0=JQ.place(st.at),tg=window.Peak&&Peak._ext&&Peak._ext.pickTg?Peak._ext.pickTg(tg0):tg0;
         out.push({k:"story",title:`📒 ${tr(j.n)}: ${tr(st.d)}`,sub:L("직업 이야기 다음 걸음","Next step of your job story"),navId:"jq:"+r+":"+(JQ.Z.r[r]?JQ.Z.r[r].i:0),tg});}
       else if(ok&&st.k==="cnt"){out.push({k:"story_cnt",title:`📒 ${tr(j.n)}: ${tr(st.d)}`,sub:L("직업 수첩에서 진행도 확인","Check progress in the Job Notebook"),fn:()=>JQ.open()});}}}
-  // 3) 직업 단계 시험(JobsExt) 또는 시험 시작 가능
+  // 4) 직업 단계 시험(JobsExt) 또는 시험 시작 가능
   const JX=window.JobsExt;if(JX){const trl=JX.Z.trial[r],s=JX.tStep();
     if(trl&&s){const tg0=s.k!=="cnt"&&window.Peak&&Peak._ext?T(()=>Peak._ext.tgP[s.at](),null):null;
       const tg=window.Peak&&Peak._ext&&Peak._ext.pickTg?Peak._ext.pickTg(tg0):tg0;
       out.push({k:"trial",title:`🪜 ${JX.name(r,trl.st)}: ${s.d}`,sub:L("진행 중인 단계 시험 과제","Active stage trial task"),navId:"jx:"+r+":"+trl.st+":"+trl.i,tg,fn:()=>JX.card()});}
     else{const curSt=JX.stageOf(r);if(curSt<4&&JX.can(curSt+1)){
       out.push({k:"trial_ready",title:`🪜 ${JX.name(r,curSt+1)} ${L("승급 시험 시작 가능!","Stage trial ready to start!")}`,sub:L("조건을 모두 채웠어요. 시험을 시작하세요","All conditions met! Start your trial"),fn:()=>{JX.start(curSt+1);JX.card();}});}}}
-  // 4) 오늘의 직업 일과(아직 안 한 것)
+  // 5) 오늘의 직업 일과(아직 안 한 것)
   if(JX&&JX.JOB[r]&&JX.JOB[r].day){const rows=T(()=>JX.JOB[r].day(),[])||[];const todo=rows.find(x=>x[1]===false);
     if(todo){const spotAct=JX.JOB[r].act&&!P.inside?T(()=>JX.JOB[r].act(),null):null;
       out.push({k:"routine",title:`📿 ${todo[0]}`,sub:L("오늘의 직업 일과","Today's job routine"),fn:spotAct?spotAct[1]:()=>JX.day()});}}
-  // 5) 상생 의뢰판에서 지금 신분으로 바로 할 수 있는 의뢰
+  // 6) 진행 중인 캠퍼스 전설(Legends)
+  const LG=window.Legends;if(LG&&LG.loaded&&LG.L&&LG.S){const actL=(LG.L.legends||[]).find(l=>LG.S.step[l.id]!=null&&!LG.S.done[l.id]);
+    if(actL){const idx=LG.S.step[actL.id],sp=actL.steps[idx],pl=sp&&T(()=>LG.place(sp.at),null);
+      if(sp)out.push({k:"legend",title:`${actL.emoji||"🌙"} ${tr(actL.name)}: ${tr(sp.title)}`,sub:L("진행 중인 캠퍼스 전설","Active campus legend"),tg:pl&&(pl.b||{c:pl.c,point:true,r:pl.r||24}),fn:()=>LG.open()});}}
+  // 7) 상생 의뢰판에서 지금 신분으로 바로 할 수 있는 의뢰
   const availCoop=S.board.find(x=>!x.done&&canDo(x,r));
   if(availCoop&&!S.active){const c=defOf(availCoop.id);
     out.push({k:"coop_avail",title:`🤝 ${tr(c.t)}`,sub:`${roleIcon(availCoop.fromRole)} ${roleName(availCoop.fromRole)}의 품앗이 (${placeLabel(c.at)})`,fn:()=>{accept(availCoop.uid);}});}

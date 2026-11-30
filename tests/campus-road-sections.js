@@ -94,6 +94,7 @@ const { chromium } = require('playwright');
     for(const s of Object.values(result.totals)){
       assert.ok(s.sections>0);
       assert.equal(s.uncovered,0,'missing pavement outside a building footprint');
+      assert.equal(s.over30,0,'a paved cross-section exceeds 30% crossfall');
     }
   } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;});

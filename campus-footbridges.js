@@ -30,7 +30,7 @@
       const p=road.p,total=pathLength(p),width=walks.width(road,index),half=width/2;
       if(total<.1)continue;
       const first=p[0],last=p.at(-1),ends=contacts.get(tags.id),rural=road.t==="path";
-      const outdoor=!ends&&tags.footway!=="sidewalk"&&tags.id!==252233242&&tags.id!==1544714459;
+      const outdoor=!ends;
       const level=p=>Math.max(ground(...p),roads.surfaceH(...p));
       let y0=landings.get(key(first))??(ends?.[0]?buildingLanding(first,ends[0]):level(first));
       const y1=ends?.[1]?buildingLanding(last,ends[1]):level(last);
@@ -106,8 +106,9 @@
       footings.forEach(([m,col],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(col));});
       mesh.name="campus-footbridge-rails";mesh.receiveShadow=true;mesh.computeBoundingSphere();g.scene.add(mesh);
     }
-    // Only independent brook crossings own the walking surface; street underpasses and
-    // elevated building galleries must remain traversable at their original ground level.
+    // Connect ground approaches, including the 75-1 porch. Separate building galleries
+    // never replace the ground. At a road crossing preserve the lower walking lane
+    // wherever there is a separate elevated deck.
     const stream=new Map(),cell=24,at=(x,z)=>Math.floor(x/cell)+128*Math.floor(z/cell);
     for(const plan of plans.filter(p=>p.outdoor))for(let k=1;k<plan.rows.length;k++){
       const a=plan.rows[k-1],b=plan.rows[k],dx=b.x-a.x,dz=b.z-a.z;
@@ -117,12 +118,15 @@
           const key=ix+128*iz;if(!stream.has(key))stream.set(key,[]);stream.get(key).push(segment);
         }
     }
-    walks.streamDeckHeight=(x,z)=>{
+    walks.groundDeckHeight=(x,z,streetHeight)=>{
       const spans=stream.get(at(x,z));if(!spans)return;
       for(const {a,dx,dz,ds,dy,half} of spans){
         if(Math.abs(x-a.x)>ds+half||Math.abs(z-a.z)>ds+half)continue;
         const t=((x-a.x)*dx+(z-a.z)*dz)/(ds*ds);
-        if(t>=0&&t<=1&&Math.abs((x-a.x)*dz-(z-a.z)*dx)<=half*ds)return a.top+t*dy;
+        if(t>=0&&t<=1&&Math.abs((x-a.x)*dz-(z-a.z)*dx)<=half*ds){
+          const deck=a.top+t*dy;
+          if(!streetHeight||Math.abs(deck-streetHeight(x,z))<=.5)return deck;
+        }
       }
     };
     return streetSidewalks;

@@ -803,6 +803,10 @@ function settleCrossfalls(){
       for(let s=q.s+1.15;s<next.s-.3;s+=1.15)stations.push(at(c,s));
     }
     const rows=stations.map(q=>{
+      const radius=(q.a.h+6)*Math.hypot(q.nx,q.nz);
+      const local=terrace&&q.x+radius>=terrace.left&&q.x-radius<=terrace.left+terrace.cols*terrace.dx&&
+        q.z+radius>=terrace.top&&q.z-radius<=terrace.top+terrace.rows*terrace.dz;
+      if(!local&&!sections.overlaps(q.x-radius,q.z-radius,q.x+radius,q.z+radius))return null;
       const offsets=[0];
       for(const side of [-1,1]){
         const width=mappedWidth(q,side)-.12,n=Math.ceil(width/1.2);
@@ -814,7 +818,7 @@ function settleCrossfalls(){
       return {q,offsets,bad};
     });
     for(let k=0;k<rows.length;k++){
-      if(!rows[k].bad&&!rows[k-1]?.bad&&!rows[k+1]?.bad)continue;
+      if(!rows[k]||(!rows[k].bad&&!rows[k-1]?.bad&&!rows[k+1]?.bad))continue;
       const {q,offsets}=rows[k],points=offsets.map(d=>point(q.x+d*q.nx,q.z+d*q.nz));
       for(let n=1;n<points.length;n++)bound(points[n],points[n-1],.075*(offsets[n]-offsets[n-1]));
       // Keep the longitudinal road profile. A few centimetres allow adjacent
@@ -1492,6 +1496,7 @@ function mkSurf(color,name,bump){
 }
 const mAsp=mkSurf(PBR?"#d9d9d9":"#c9c9c9","asphalt",.24);
 const mSwk=mkSurf(PBR?"#f2ede6":"#e6e1da","paver",.45);
+API.plankMaterial=off(new T.MeshLambertMaterial({map:ldTex("terrain/trail-planks.jpg"),color:0xe2cbb0,vertexColors:true}),-1,-2);
 API.surfaceMaterials={asphalt:mAsp,paving:mSwk};
 // Keep road paint and granite kerbs in their existing batch. Let a little of the
 // scanned aggregate show through the paint, with filtered joints along the kerb.
@@ -1699,34 +1704,43 @@ if(PCELL&&gm){const t2=performance.now();const GNX=GP.widthSegments,GNZ=GP.heigh
   const vtx=(i,j)=>{const g=j*PNX+i;let k=VM[g];if(k>=0)return k;k=pos.length/3;VM[g]=k;const x=X0+i*cwx,z=Z0+j*cwz;pos.push(x,PH[g],z);uvs.push((x-X0)/(X1-X0),1-(z-Z0)/(Z1-Z0));
     // 칸 변 위 꼭짓점이고 옆 칸이 원래 땅이면 가장자리(법선을 원래 땅에 맞춤)
     const ca=i%N===0?i/N-1:Math.floor(i/N),cb=Math.floor(i/N),za=j%N===0?j/N-1:Math.floor(j/N),zb=Math.floor(j/N);let edge=false;for(let cz=za;cz<=zb;cz++)for(let cx=ca;cx<=cb;cx++)if(!cellOn(cx,cz))edge=true;if(edge)bnd.push(k);return k;};
-  const terraceBase=pos.length/3;
-  if(terrace){
-    const t=terrace;
-    for(let j=0;j<=t.rows;j++)for(let i=0;i<=t.cols;i++){
-      const x=t.left+i*t.dx,z=t.top+j*t.dz,k=j*(t.cols+1)+i;
-      pos.push(x,t.levels[k],z);uvs.push((x-X0)/(X1-X0),1-(z-Z0)/(Z1-Z0));
+  // Many small grade samples are coplanar. Emit a single pair of triangles
+  // for each such block, retaining all vertices at non-planar banks and joins.
+  function emitGradedCell(cx,cz,sub,levels,origin,stride){
+    const vertexIds=new Int32Array((sub+1)*(sub+1)).fill(-1);
+    const h=(u,v)=>levels[origin+v*stride+u];
+    function vertex(u,v){
+      const k=v*(sub+1)+u;
+      if(vertexIds[k]>=0)return vertexIds[k];
+      const x=X0+(cx+u/sub)*SMS.cwx*PN,z=Z0+(cz+v/sub)*SMS.cwz*PN;
+      vertexIds[k]=pos.length/3;pos.push(x,h(u,v),z);uvs.push((x-X0)/(X1-X0),1-(z-Z0)/(Z1-Z0));return vertexIds[k];
     }
+    function block(u,v,size){
+      const a=h(u,v),b=h(u,v+size),c=h(u+size,v+size),d=h(u+size,v);
+      let flat=true;
+      for(let j=0;j<=size&&flat;j++)for(let i=0;i<=size;i++){
+        const s=i/size,t=j/size,y=s+t<=1?a+(d-a)*s+(b-a)*t:c+(b-c)*(1-s)+(d-c)*(1-t);
+        if(Math.abs(h(u+i,v+j)-y)>.0005){flat=false;break;}
+      }
+      if(flat){
+        const ia=vertex(u,v),ib=vertex(u,v+size),ic=vertex(u+size,v+size),id=vertex(u+size,v);
+        idx.push(ia,ib,id,ib,ic,id);
+      }else{
+        const step=size%2===0?size/2:size/3;
+        for(let j=0;j<size;j+=step)for(let i=0;i<size;i+=step)block(u+i,v+j,step);
+      }
+    }
+    const size=sub/PN;
+    for(let j=0;j<sub;j+=size)for(let i=0;i<sub;i+=size)block(i,j,size);
   }
   const gi=gm.geometry.index.array;
   for(let cz=0;cz<GNZ;cz++)for(let cx=0;cx<GNX;cx++){if(!PCELL[cz*GNX+cx])continue;const o=(cz*GNX+cx)*6;for(let q=0;q<6;q++)gi[o+q]=0;
     if(practice?.ownsCell?.(cx,cz))continue;
     const tile=sections?.tiles[cz*GNX+cx];
-    if(tile?.changed){
-      const sub=sections.sub,width=sub+1,base=pos.length/3;
-      for(let j=0;j<=sub;j++)for(let i=0;i<=sub;i++){
-        const x=X0+(cx+i/sub)*sections.cw,z=Z0+(cz+j/sub)*sections.ch,k=j*width+i;
-        pos.push(x,tile.levels[k],z);uvs.push((x-X0)/(X1-X0),1-(z-Z0)/(Z1-Z0));
-        if(i<sub&&j<sub){const a=base+k,b=a+width;idx.push(a,b,a+1,b,b+1,a+1);}
-      }
-      continue;
-    }
+    if(tile?.changed){emitGradedCell(cx,cz,sections.sub,tile.levels,0,sections.sub+1);continue;}
     if(terrace&&cx>=terrace.i0&&cx<terrace.i1&&cz>=terrace.j0&&cz<terrace.j1){
-      const t=terrace,base=terraceBase+((cz-t.j0)*(t.cols+1)+cx-t.i0)*t.sub;
-      for(let j=0;j<t.sub;j++)for(let i=0;i<t.sub;i++){
-        const a=base+j*(t.cols+1)+i,b=a+t.cols+1;
-        idx.push(a,b,a+1,b,b+1,a+1);
-      }
-      continue;
+      const t=terrace,origin=((cz-t.j0)*(t.cols+1)+cx-t.i0)*t.sub;
+      emitGradedCell(cx,cz,t.sub,t.levels,origin,t.cols+1);continue;
     }
     for(let j=0;j<N;j++)for(let i=0;i<N;i++){const I=cx*N+i,J=cz*N+j;const a=vtx(I,J),b=vtx(I,J+1),c=vtx(I+1,J+1),d=vtx(I+1,J);idx.push(a,b,d,b,c,d);}}
   gm.geometry.index.needsUpdate=true;
@@ -1818,18 +1832,21 @@ function entranceFloor(x,z){
   if(x>=85&&x<=146&&z>=1266&&z<=1498)return window.EngTowers?.surf301?.(x,z);
   if(x>7&&x<16&&z>1469&&z<1494)return window.ZoneEng?.entry310Floor?.(x,z);
   if(x>66&&x<73.4&&z>1441&&z<1449)return window.ZoneEng?.entry311Floor?.(x,z);
-  if(!(ras(x,z)&(1|4)))return window.Landmarks?.stairFloor?.(x,z)??window.CampusWalkways?.streamDeckHeight?.(x,z);
-  return null;
+  if(!(ras(x,z)&(1|4)))return window.Landmarks?.stairFloor?.(x,z)??window.CampusWalkways?.groundDeckHeight?.(x,z);
+  return window.CampusWalkways?.groundDeckHeight?.(x,z,roadSurface);
 }
 API.lift=(x,z)=>{if(x<X0||x>X1||z<Z0||z>Z1)return 0;const floor=entranceFloor(x,z);if(floor!=null)return floor-G.hAt(x,z);const r=ras(x,z);if(!(r&(1|4)))return visibleGround(x,z)-G.hAt(x,z);return gH(x,z)-G.hAt(x,z)+LIFT+calmingHeight(x,z)+((r&4)&&!(r&8)?CURB:0);};
 // 차가 밟는 높이: 도로 메시와 같은 식(땅 메시 삼각형 + LIFT). 연석은 넣지 않고(차도 위), 도로 밖도 끊김 없이 이어진다
 API.vehH=(x,z)=>gH(x,z)+LIFT+calmingHeight(x,z);
 {
   const s=animalStair;
-  s.low=API.vehH(...s.lowerRoad);s.high=API.vehH(...s.upperRoad);
+  // The stone landings meet the kerb on a crossfall. Match the first and last
+  // risers at their actual edges, and follow the road grade on each landing.
+  s.low=API.vehH(...s.start);s.high=API.vehH(...s.end);
   const n=Math.max(1,Math.round((s.high-s.low)/.165));
   s.plan={n,d:s.length/n,rise:(s.high-s.low)/n};
-  s.floor=t=>s.low+Math.min(n,Math.max(0,Math.floor(t/s.plan.d)+1))*s.plan.rise;
+  s.floor=t=>t<0||t>s.length?API.vehH(...s.point(t)):
+    s.low+Math.min(n,Math.floor(t/s.plan.d)+1)*s.plan.rise;
 }
 // 사람, 킥보드가 밟는 높이: 도로, 인도면 그 윗면(인도는 연석 높이), 아니면 땅 메시
 function roadSurface(x,z){const r=ras(x,z);if(!(r&(1|4)))return visibleGround(x,z);return gH(x,z)+LIFT+calmingHeight(x,z)+((r&4)&&!(r&8)?CURB:0);}

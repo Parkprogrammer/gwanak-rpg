@@ -138,7 +138,6 @@ function flagCell(){return cell("flag",(g,w,h)=>{// 태극기(국기, 로고 아
   tri(Math.PI+ang,[1,1,1]);tri(-ang,[0,1,0]);tri(ang,[0,0,0]);tri(Math.PI-ang,[1,0,1]);});}
 function face(k,w,h){const g=new T.PlaneGeometry(w,h);const x=(k%4)*256,y=Math.floor(k/4)*128;const u0=x/1024,u1=(x+256)/1024,v1=1-y/1024,v0=1-(y+128)/1024;const uv=g.attributes.uv;uv.setXY(0,u0,v1);uv.setXY(1,u1,v1);uv.setXY(2,u0,v0);uv.setXY(3,u1,v0);const n=g.toNonIndexed();g.dispose();return n;}
 function addFace(k,w,h,x,y,z,ry,off=0.02,both=false){if(k<0)return;for(const r of both?[ry,ry+Math.PI]:[ry]){const f=face(k,w,h);M4.compose(VV.set(x+Math.sin(r)*off,y,z+Math.cos(r)*off),QQ.setFromAxisAngle(UP,r),SV.set(1,1,1));f.applyMatrix4(M4);chunk(x,z).faces.push(f);}}
-const STEX=srgb(new T.CanvasTexture(SC));const SMAT=new T.MeshLambertMaterial({map:STEX});
 
 /* ───── 나무(계절 색): 줄기는 정적 병합, 수관은 덩어리별 메시 하나(정점색을 계절마다 다시 칠함) ───── */
 const TREE={
@@ -444,8 +443,18 @@ let nDir=0;for(const [dg,nm] of DIRS){const b=G.B.find(q=>q.dong===dg);if(!b||b.
 CNT["파란 건물 안내판"]=nDir;
 
 // 3-2) 경고용 점형 블록. 실제 보도 표면에서 네 모서리가 모두 지지되는 타일만 깐다.
-let nTac=0;
-if(R?.root){
+const tile=R?.root?cell("warning-tile",(g,w,h)=>{
+  g.scale(w/128,h/128);g.fillStyle="#ae903b";g.fillRect(0,0,128,128);
+  g.fillStyle="#e9c548";g.fillRect(2,2,124,124);
+  for(let j=0;j<4;j++)for(let i=0;i<4;i++){
+    const x=16+32*i,y=16+32*j;
+    g.fillStyle="#b38f35";g.beginPath();g.arc(x+1,y+2,6,0,Math.PI*2);g.fill();
+    g.fillStyle="#f3d35d";g.beginPath();g.arc(x,y,5,0,Math.PI*2);g.fill();
+  }
+}):-1;
+function layWarningTiles(){
+  let nTac=0;
+  const rows=new Map();
   const surfaces=[];
   R.root.traverse(o=>{if(o.isMesh&&/^roads-(sidewalk|asphalt|walkway-.*)$/.test(o.name))surfaces.push(o);});
   function landingFloor(x,z){
@@ -473,15 +482,6 @@ if(R?.root){
       return walk>road&&walk>=R.groundHeight(px,pz)-.005?walk:null;
     };
   }
-  const tile=cell("warning-tile",(g,w,h)=>{
-    g.scale(w/128,h/128);g.fillStyle="#ae903b";g.fillRect(0,0,128,128);
-    g.fillStyle="#e9c548";g.fillRect(2,2,124,124);
-    for(let j=0;j<4;j++)for(let i=0;i<4;i++){
-      const x=16+32*i,y=16+32*j;
-      g.fillStyle="#b38f35";g.beginPath();g.arc(x+1,y+2,6,0,Math.PI*2);g.fill();
-      g.fillStyle="#f3d35d";g.beginPath();g.arc(x,y,5,0,Math.PI*2);g.fill();
-    }
-  });
   for(const cw of R.crossings()){
     if(cw.tactile===false||tile<0)continue;
     const [tx,tz]=cw.dir;
@@ -507,17 +507,31 @@ if(R?.root){
         while(lo&&tiles[lo-1])lo--;while(hi+1<count&&tiles[hi+1])hi++;
         if(hi-lo<1)continue;
         const c=chunk(cx,cz);
+        if(!rows.has(c))rows.set(c,[]);
         for(let j=lo;j<=hi;j++){
           const f=face(tile,.3,.3),pos=f.attributes.position;
           for(const [k,at] of [0,2,1,2,3,1].entries())pos.setXYZ(k,...tiles[j][at]);
-          c.faces.push(f);
+          rows.get(c).push(f);
         }
         nTac++;break;
       }
     }
   }
+  for(const [c,tiles] of rows){
+    if(!API.ready)c.faces.push(...tiles);
+    else{
+      if(!c.f)API.stats.meshes++;
+      appendFaces(c,tiles);
+    }
+  }
+  CNT["점자블록"]=nTac;
+  if(API.ready){API.stats.chunks=CH.size;lod();}
 }
-CNT["점자블록"]=nTac;
+if(R?.root){
+  if(window.CampusWalkways&&!CampusWalkways.surfacesReady){
+    addEventListener("gwanak:pavedwalkways",layWarningTiles,{once:true});
+  }else layWarningTiles();
+}
 
 // 3-3) 건물 벽 남색 동 번호(museum.jpg: 70동 벽 위 모서리) — InstancedMesh 1개, 번호 아틀라스 칸을 인스턴스 속성으로
 const NC=document.createElement("canvas");NC.width=NC.height=1024;const ng=NC.getContext("2d");const NCOL=12,NROW=32,NW=1024/NCOL,NH=1024/NROW;let nK=0;const NSLOT=new Map();ng.clearRect(0,0,1024,1024);
@@ -577,9 +591,16 @@ if(INST)setInterval(()=>{try{syncInst();}catch(e){}},1000);API.stopInst=IMS;
 CNT["쉼터 교체"]=shelSwap;CNT["정류장 묶음"]=stopInst;/*i18n-skip*/
 
 /* ───── 덩어리 메시 ───── */
+// Low-tier CanvasTexture takes a reduced copy of the atlas at construction.
+const STEX=srgb(new T.CanvasTexture(SC));const SMAT=new T.MeshLambertMaterial({map:STEX});
+function appendFaces(c,faces){
+  const parts=faces.map(f=>{f.computeVertexNormals();return f;});
+  if(c.f){parts.unshift(c.f.geometry);c.f.geometry=merge(parts,true);}
+  else{c.f=new T.Mesh(merge(parts,true),SMAT);c.f.matrixAutoUpdate=false;root.add(c.f);}
+}
 STEX.needsUpdate=true;const CANS=[];
 for(const c of CH.values()){if(c.parts.length){const m=new T.Mesh(merge(c.parts),MAT);m.receiveShadow=true;m.castShadow=false;m.matrixAutoUpdate=false;root.add(m);c.m=m;}
-  if(c.faces.length){const g=merge(c.faces.map(f=>{f.computeVertexNormals();return f;}),true);const m=new T.Mesh(g,SMAT);m.matrixAutoUpdate=false;root.add(m);c.f=m;}
+  if(c.faces.length)appendFaces(c,c.faces);
   if(c.fence.length){let n=0;for(const g of c.fence)n+=g.attributes.position.count;const pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2);let o=0;
     for(const g of c.fence){pos.set(g.attributes.position.array,o*3);nor.set(g.attributes.normal.array,o*3);uv.set(g.attributes.uv.array,o*2);o+=g.attributes.position.count;g.dispose();}
     const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(pos,3));g.setAttribute("normal",new T.BufferAttribute(nor,3));g.setAttribute("uv",new T.BufferAttribute(uv,2));g.computeBoundingSphere();

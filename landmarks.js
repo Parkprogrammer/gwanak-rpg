@@ -114,8 +114,9 @@ API.exteriorStairRuns=(points,buildingAt)=>{
 // builder and its railings consume this profile. Do not extrapolate one end-to-end rise.
 const stairCells=new Map();
 API.stairFloor=(x,z)=>{
+  const nearby=stairCells.get(Math.floor(x/16)+","+Math.floor(z/16));if(!nearby)return;
   let floor;
-  for(const f of stairCells.get(Math.floor(x/16)+","+Math.floor(z/16))||[]){
+  for(const f of nearby){
     const dx=x-f.ax,dz=z-f.az,t=dx*f.ux+dz*f.uz,across=-dx*f.uz+dz*f.ux;
     if(t<0||t>f.length||Math.abs(across)>f.half)continue;
     const h=f.height(t,across);
@@ -777,19 +778,23 @@ const STEP_CH=new Map();let stepCount=0;
       const profile=special?null:API.profileForSteps(a,b,W,count?Math.max(1,Math.round(count*L2/total)):0,stairGround);
       const S=animal?.plan||profile||stairPlan(L2,yb-ya),lift=animal?0:STEP_LIFT;
       if(profile)registerStair(profile,b);
-      const ux=(b[0]-a[0])/L2,uz=(b[1]-a[1])/L2,px=-uz*W/2,pz=ux*W/2;const key=Math.floor(mx/200)+","+Math.floor(mz/200);
-      let ch=STEP_CH.get(key);if(!ch){ch={pos:[],nor:[],col:[],idx:[],cx:(Math.floor(mx/200)+0.5)*200,cz:(Math.floor(mz/200)+0.5)*200};STEP_CH.set(key,ch);}
-      const quad=(v,n,c)=>{const o=ch.pos.length/3;for(const p of v){ch.pos.push(p[0],p[1],p[2]);ch.nor.push(n[0],n[1],n[2]);ch.col.push(c[0],c[1],c[2]);}ch.idx.push(o,o+1,o+2,o,o+2,o+3);};
+      const ux=(b[0]-a[0])/L2,uz=(b[1]-a[1])/L2,px=-uz*W/2,pz=ux*W/2;const wood=!!(profile&&window.Roads?.plankMaterial&&window.CampusRoadSurvey?.ways[wi]?.surface==="wood");
+      const key=Math.floor(mx/200)+","+Math.floor(mz/200)+(wood?",wood":"");
+      let ch=STEP_CH.get(key);if(!ch){ch={pos:[],nor:[],col:[],idx:[],uv:wood?[]:null,cx:(Math.floor(mx/200)+0.5)*200,cz:(Math.floor(mz/200)+0.5)*200};STEP_CH.set(key,ch);}
+      const quad=(v,n,c)=>{const o=ch.pos.length/3;for(const p of v){ch.pos.push(p[0],p[1],p[2]);ch.nor.push(n[0],n[1],n[2]);ch.col.push(c[0],c[1],c[2]);
+        if(ch.uv){const x=p[0]-a[0],z=p[2]-a[1];ch.uv.push((-uz*x+ux*z)/2,ux*x+uz*z+(n[1]===0?p[1]:0));}
+      }ch.idx.push(o,o+1,o+2,o,o+2,o+3);};
       if(animal){
-        // Equal-height granite landings close the gutter on either side.
-        for(const [lo,hi,y] of [[-1,0,ya],[L2,L2+1,yb]]){
-          const point=(t,side)=>[a[0]+ux*t+px*side,y,a[1]+uz*t+pz*side];
+        // Short granite approaches follow the crowned road all the way to the flight.
+        const point=(t,side)=>[a[0]+ux*t+px*side,Roads.vehH(...animal.point(t)),a[1]+uz*t+pz*side];
+        for(const from of [-1,L2])for(let j=0;j<4;j++){
+          const lo=from+j*.25,hi=lo+.25;
           quad([point(lo,-1),point(lo,1),point(hi,1),point(hi,-1)],[0,1,0],cT);
         }
       }
       if(profile){
-        const wood=window.CampusRoadSurvey?.ways[wi]?.surface==="wood",rock=window.CampusRoadSurvey?.ways[wi]?.surface==="rock";
-        const surface=wood?col("#9c8062",1):rock?col("#b0a99f",1):cT,nose=wood?col("#7c634d",1):cN;
+        const rock=window.CampusRoadSurvey?.ways[wi]?.surface==="rock";
+        const surface=wood?[1,1,1]:rock?col("#b0a99f",1):cT,nose=wood?[.68,.66,.63]:cN;
         const point=(t,side,y)=>[a[0]+ux*t-uz*side,y,a[1]+uz*t+ux*side];
         for(let k=0;k<profile.n;k++){
           const lo=k*profile.d,hi=(k+1)*profile.d,lip=lo+Math.min(.045,profile.d*.15);
@@ -820,7 +825,8 @@ const STEP_CH=new Map();let stepCount=0;
         quad([[x0-px,lo,z0-pz],[x1-px,lo,z1-pz],[x1-px,top,z1-pz],[x0-px,top,z0-pz]].reverse(),[uz,0,-ux],cS);stepCount++;}}}
   const sg=new T.Group();sg.name="lm-steps";root.add(sg);
   for(const ch of STEP_CH.values()){const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(ch.pos,3));g.setAttribute("normal",new T.Float32BufferAttribute(ch.nor,3));g.setAttribute("color",new T.Float32BufferAttribute(ch.col,3));
-    g.setIndex(ch.pos.length/3>65535?new T.Uint32BufferAttribute(ch.idx,1):new T.Uint16BufferAttribute(ch.idx,1));g.computeBoundingSphere();const m=new T.Mesh(g,MAT);m.receiveShadow=true;m.castShadow=false;sg.add(m);ch.mesh=m;ch.pos=ch.nor=ch.col=ch.idx=null;}}
+    if(ch.uv)g.setAttribute("uv",new T.Float32BufferAttribute(ch.uv,2));
+    g.setIndex(ch.pos.length/3>65535?new T.Uint32BufferAttribute(ch.idx,1):new T.Uint16BufferAttribute(ch.idx,1));g.computeBoundingSphere();const m=new T.Mesh(g,ch.uv?Roads.plankMaterial:MAT);m.receiveShadow=true;m.castShadow=false;sg.add(m);ch.mesh=m;ch.pos=ch.nor=ch.col=ch.idx=ch.uv=null;}}
 
 /* ───────── 마무리: 랜드마크별 메시 합치기, 나무 인스턴스, 이름표 ───────── */
 const SEASON_IMS=[];

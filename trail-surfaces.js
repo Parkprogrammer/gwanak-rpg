@@ -5,7 +5,7 @@
   if (!roads || roads.off) return;
   function build() {
     const owners=[window.Trails,window.Garden].filter(Boolean);
-    if(owners.some(owner=>!owner.ready&&!owner.off&&!owner.error)){
+    if([...owners,window.B75].some(owner=>owner&&!owner.ready&&!owner.off&&!owner.error)){
       setTimeout(build,250);return;
     }
     // Both campus landscapers cut their paths at existing OSM vertices. Skip
@@ -76,6 +76,16 @@
       });
       return {pts,joins};
     }
+    // An unmeasured crossing approach spans the painted zebra. Its width across
+    // the walking direction is the road-aligned stripe width projected onto it.
+    const marked=new Map(roads.crossings().filter(c=>c.markings==="marked").map(c=>[c.id,c]));
+    const crossingWidths=new Map();
+    for(const site of window.CampusRoadSurvey?.crossings||[]){
+      const c=marked.get(site.node);if(!c)continue;
+      const dx=c.banks[1][0]-c.banks[0][0],dz=c.banks[1][1]-c.banks[0][1];
+      const width=c.width*Math.abs(dx*c.dir[1]-dz*c.dir[0])/Math.hypot(dx,dz);
+      crossingWidths.set(site.p.join(","),width);
+    }
     const paved=[],plazas=[],bridges=[];
     for(const [i,road] of g.D.r.entries()){
       const tags=window.CampusRoadSurvey?.ways[i]||{};
@@ -91,7 +101,10 @@
       if(!frame)continue;
       const {pts,joins}=frame;
       if(surface){
-        paved.push({pts,joins,surface,width:walks.width(road,i)});
+        let width=walks.width(road,i);
+        if(tags.footway==="crossing"&&!tags.width)
+          for(const p of pts)width=Math.max(width,crossingWidths.get(p.join(","))||0);
+        paved.push({pts,joins,surface,width});
         continue;
       }
       const half=walks.width(road,i)*.5;
@@ -134,7 +147,7 @@
       map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=Math.min(8,g.renderer.capabilities.getMaxAnisotropy());
       return new T.MeshLambertMaterial({color:tint,map,vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
     };
-    const wood=textureMaterial("terrain/trail-planks.jpg",0xe2cbb0);
+    const wood=roads.plankMaterial;
     const concrete=textureMaterial("tex/gate-granite.jpg",0xdad7d0);
     const earth=new T.MeshLambertMaterial({map:texture,color:0xeee3d5,vertexColors:true});
     const sidewalks=window.CampusFootbridges.build(g,roads,walks,bridges,owned,segmentKey,{wood,concrete,earth});
@@ -211,6 +224,8 @@
         }
       },surface==="wood"?wood:surface==="concrete:lanes"?concrete:undefined);
     }
+    walks.surfacesReady=true;
+    dispatchEvent(new Event("gwanak:pavedwalkways"));
   }
   const start=()=>roads.whenReady(build);
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});

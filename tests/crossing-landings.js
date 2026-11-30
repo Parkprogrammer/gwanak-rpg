@@ -9,7 +9,7 @@ const {chromium} = require("playwright");
   try {
     const page = await browser.newPage({viewport:{width:1000,height:700}});
     await page.goto(process.argv[2]+"?server=off&gfx=low",{waitUntil:"commit"});
-    await page.waitForFunction(()=>window.Roads?.root?.getObjectByName("roads-walkway-paving_stones"));
+    await page.waitForFunction(()=>window.Roads?.root?.getObjectByName("roads-walkway-paving_stones") && window.RealDetails?.stats?.counts?.["점자블록"]>0);
     const result = await page.evaluate(()=>{
       const g=__g,ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
       const surfaces=[],markings=[];
@@ -25,11 +25,13 @@ const {chromium} = require("playwright");
       };
       // Follow the mapped route across every road, including both banks and any
       // intervening refuge. A 60 cm corridor must be supported inside the campus.
-      const bounds=g.D.bounds,holes=[];let ways=0,samples=0,missing=0;
+      const bounds=g.D.bounds,holes=[],unreachable=[];let ways=0,samples=0,missing=0;
       for(const [i,road] of g.D.r.entries()){
         const tag=CampusRoadSurvey.ways[i];
         if(tag?.footway!=="crossing"||road.tu||(tag.bridge&&tag.bridge!=="no"))continue;
         ways++;
+        const a=g.nearestNode(...road.p[0]),b=g.nearestNode(...road.p.at(-1));
+        if(a<0||b<0||a===b||!g.astar(a,b,false))unreachable.push(tag.id);
         for(let j=1;j<road.p.length;j++){
           const [ax,az]=road.p[j-1],[bx,bz]=road.p[j],dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz);
           if(!len)continue;
@@ -51,11 +53,52 @@ const {chromium} = require("playwright");
           const c=h.object.geometry.attributes.color;
           return c.getX(h.face.a)>.85&&c.getY(h.face.a)>.85&&c.getZ(h.face.a)>.8;
         }).length);
-      return {ways,samples,missing,holes,layers};
+      // Read the physical 30 cm tiles back from the existing sign-atlas chunks.
+      const tiles=[],chunks=[...RealDetails.chunks.values()].filter(c=>c.f);
+      // Mobile releases the backing canvas after the atlas reaches the GPU.
+      const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,2);
+      camera.position.z=1;
+      const probe=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({map:chunks[0].f.material.map,toneMapped:false}));
+      scene.add(probe);
+      const size=256,target=new THREE.WebGLRenderTarget(size,size),pixels=new Uint8Array(size*size*4);
+      const previous=g.renderer.getRenderTarget();
+      g.renderer.setRenderTarget(target);
+      g.renderer.render(scene,camera);
+      g.renderer.readRenderTargetPixels(target,0,0,size,size,pixels);
+      g.renderer.setRenderTarget(previous);
+      target.dispose();probe.geometry.dispose();probe.material.dispose();
+      for(const chunk of chunks){
+        const {position:p,uv}=chunk.f.geometry.attributes;
+        for(let i=0;i<p.count;i+=3){
+          const ax=p.getX(i),az=p.getZ(i),bx=p.getX(i+1),bz=p.getZ(i+1),cx=p.getX(i+2),cz=p.getZ(i+2);
+          const area=Math.abs((bx-ax)*(cz-az)-(cx-ax)*(bz-az));
+          if(Math.abs(area-.09)>.0001)continue;
+          const u=(uv.getX(i)+uv.getX(i+1)+uv.getX(i+2))/3,v=(uv.getY(i)+uv.getY(i+1)+uv.getY(i+2))/3;
+          const k=4*(Math.floor(v*size)*size+Math.floor(u*size));
+          if(pixels[k]>pixels[k+2]+40&&pixels[k+1]>pixels[k+2]+35)tiles.push([(ax+bx+cx)/3,(az+bz+cz)/3]);
+        }
+      }
+      const missingPads=[];
+      for(const cw of Roads.crossings().filter(c=>c.tactile)){
+        for(const [bx,bz] of cw.banks){
+          const dx=bx-cw.x,dz=bz-cw.z,dist=Math.hypot(dx,dz);
+          if(!tiles.some(([x,z])=>{
+            const along=((x-bx)*dx+(z-bz)*dz)/dist,side=Math.abs((x-bx)*dz-(z-bz)*dx)/dist;
+            return along>.1&&along<4.1&&side<cw.width/2;
+          }))missingPads.push([cw.id||cw.site,bx,bz]);
+        }
+      }
+      // The wide zebra by building 32 reaches the brick pedestrian court.
+      const courtSides=[-1.45,1.45].map(d=>hits(-146.9+d*.18,598.79+d*.984,surfaces)
+        .some(h=>h.object.name.startsWith("roads-walkway-")||h.object.name==="roads-sidewalk"));
+      return {ways,samples,missing,holes,unreachable,layers,missingPads,courtSides};
     });
     console.log(JSON.stringify(result));
     assert.ok(result.ways>100 && result.samples>3000);
     assert.deepEqual(result.holes,[]);
+    assert.deepEqual(result.unreachable,[]);
+    assert.deepEqual(result.missingPads,[]);
+    assert.deepEqual(result.courtSides,[true,true]);
     assert.deepEqual(result.layers,[1,1],"zebra stripes must not overprint the neighbouring crossing");
   } finally { await browser.close(); }
 })().catch(err=>{console.error(err);process.exitCode=1;});

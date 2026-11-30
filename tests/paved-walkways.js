@@ -83,6 +83,18 @@ const {chromium} = require("playwright");
       }
       const bridgePoint=station(g.D.r[byId(179742152)],.8);
       const underpass=top("roads-bridge-concrete",bridgePoint)-g.standingHeight(...bridgePoint);
+      const deckErrors=[];
+      for(const [id,name] of [[252233242,"concrete"],[1133746454,"earth"],[1436701595,"concrete"]]){
+        const line=g.D.r[byId(id)];
+        for(const t of [.035,.14,.25,.36,.47,.58,.69,.8,.915]){
+          const p=station(line,t);
+          deckErrors.push(Math.abs(top("roads-bridge-"+name,p)-g.standingHeight(...p)));
+        }
+      }
+      const creekCrossing=station(g.D.r[byId(605434655)],.47);
+      const creekUnderpass=top("roads-bridge-concrete",creekCrossing)-g.standingHeight(...creekCrossing);
+      const animalApproach=Roads.animalStair.point(-.1);
+      const kerbClearance=top("lm-steps",animalApproach)-Roads.groundHeight(...animalApproach);
       const flight=byId(460872146),steps=g.D.r[flight],count=Number(CampusRoadSurvey.ways[flight].step_count);
       const treads=Array.from({length:count},(_,k)=>{
         const p=station(steps,(k+.5)/count);
@@ -103,7 +115,7 @@ const {chromium} = require("playwright");
           }
         }
       }
-      return {samples,min,max,lowPoint,highPoint,probes,timber,lanes,plazas,underpass,treads,lamps:lamps.length,lampClashes};
+      return {samples,min,max,lowPoint,highPoint,probes,timber,lanes,plazas,underpass,deckErrors,creekUnderpass,kerbClearance,treads,lamps:lamps.length,lampClashes};
     });
     assert(result.samples>0 && result.min>=0 && result.max<.035, "Pavement crossed or bridged terrain "+JSON.stringify(result));
     assert(result.probes.every(h => h!==null && Math.abs(h)<.08), "Broken paving across a surveyed route "+JSON.stringify(result.probes));
@@ -112,6 +124,9 @@ const {chromium} = require("playwright");
     assert.deepEqual(result.lanes,[true,false,true],"Two wheel tracks with an open centre");
     assert.equal(result.plazas.length,8);assert(result.plazas.every(Boolean),"Unpaved courtyard interior");
     assert(result.underpass>1.6,"Building gallery must leave the ground passage open: "+result.underpass);
+    assert(result.deckErrors.every(d=>d<.05),"Disconnected deck or 75-1 porch: "+result.deckErrors);
+    assert(result.creekUnderpass>1.6,"Upper sidewalk bridge blocked its lower road");
+    assert(result.kerbClearance>=-.01&&result.kerbClearance<.16,"69 lower landing missed its road edge: "+result.kerbClearance);
     assert.equal(result.treads.length,10);assert(result.treads.every(d=>d<.055),"Standing height missed a wooden tread: "+result.treads);
     assert(result.lamps>100);assert.deepEqual(result.lampClashes,[],"Street lamp intruded on a mapped walkway");
 

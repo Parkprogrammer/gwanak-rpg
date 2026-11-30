@@ -1052,12 +1052,16 @@ export class World {
   bossPub(ch) { const b = this.bosses.get(ch); return b && { id: b.id, k: b.k, name: b.name, spot: b.spot, hp: b.hp, max: b.max, until: b.until, ch }; }
   hit(conn, me, m, send) {
     const ch = conn.st.ch, b = this.bosses.get(ch); if (!b || b.id !== m.id || b.hp <= 0) return;
-    // 피해는 서버가 정한다(m.d 무시): 캐릭터당(탭 여러 개 합산) 450ms에 한 번, 보스 60m 안, Lv은 30까지만, 여럿이면 한 사람 몫은 체력의 25%까지
+    // 피해는 서버가 정한다(m.d 무시): 캐릭터당(탭 여러 개 합산) 450ms에 한 번, 보스 60m 안, Lv은 30까지만.
+    // 한 사람 몫 상한은 최근 30초 안에 실제로 때린 사람 수로 나눈다(1명이면 전부, 2명 50%, 3명 34%, 4명 이상 25%).
+    // 예전엔 채널 접속자가 2명 이상이면 무조건 25%여서, 때리는 사람이 4명 미만이면 보스가 끝까지 안 죽었다(건의 2026-11-29).
     const tt = now(); b.lastHit = b.lastHit || {}; b.hitN = b.hitN || {};
-    if (tt - (b.lastHit[me.id] || 0) < 450) return; b.lastHit[me.id] = tt;
+    if (tt - (b.lastHit[me.id] || 0) < 450) return;
     const sp = BOSS_XZ[b.spot]; if (sp && Math.hypot(conn.st.x - sp[0], conn.st.z - sp[1]) > 60) return;
+    b.lastHit[me.id] = tt;
     const hn = b.hitN[me.id] = (b.hitN[me.id] || 0) + 1, hlv = Math.max(1, Math.min(30, me.lv | 0));
-    const share = this.onlineCount(ch) <= 1 ? b.max : Math.max(40, Math.ceil(b.max * 0.25));
+    let act = 0; for (const id in b.lastHit) if (tt - b.lastHit[id] < 30000) act++;
+    const share = act <= 1 ? b.max : Math.max(40, Math.ceil(b.max / Math.min(4, act)));
     const d = Math.min(4 + Math.floor(hlv / 3) + hash(b.id + ":" + me.id + ":" + hn) % 5, share - (b.hit[me.id] || 0));
     if (d <= 0) return;
     b.hp = Math.max(0, b.hp - d); b.hit[me.id] = (b.hit[me.id] || 0) + d;

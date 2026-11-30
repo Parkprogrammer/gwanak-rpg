@@ -99,6 +99,10 @@ Date.now = () => base + ((20 - mm + 60) % 60 + 1) * 60e3;   // 다음 :21
 w.tick(); ok(w.bosses.size >= 2, "boss per channel " + w.bosses.size);
 const bb = w.bossPub(b.st.ch); await msg(b, { t: "hit", id: bb.id, d: 10 }); ok(w.bosses.get(b.st.ch).hp < bb.max && w.bosses.get(b.st.ch).hp > bb.max - 40 && w.bosses.get(h.st.ch).hp === w.bosses.get(h.st.ch).max, "boss hp separate (server-computed damage)");
 const hp1 = w.bosses.get(b.st.ch).hp; await msg(b, { t: "hit", id: bb.id, d: 40 }); ok(w.bosses.get(b.st.ch).hp === hp1, "hit within 450ms ignored");
+{ // 접속자가 여럿이어도 혼자 때리면 끝까지 잡힌다(예전엔 25%에서 멈춤)
+  const oc = w.onlineCount; w.onlineCount = () => 5; let t0 = Date.now(), n = 0;
+  while (w.bosses.get(b.st.ch).hp > 0 && n++ < 600) { t0 += 500; Date.now = () => t0; await msg(b, { t: "hit", id: bb.id }); }
+  ok(w.bosses.get(b.st.ch).hp === 0, "solo hitter can finish boss in busy channel (" + n + " hits)"); w.onlineCount = oc; }
 Date.now = realNow;
 
 // 건의함: 접수, 개인정보 가리기, 도배 제한, 내려받기, 운영 삭제

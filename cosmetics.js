@@ -383,10 +383,14 @@ function stamp(id,x,z,yaw,side){const tr=TRAIL[id];if(!tr)return;const m=pool(tr
 /* 걷는 사람 하나: 1.1m마다 발자국 하나(좌우 번갈아). 내 것 + 가까운 8명 */
 function walk(key,id,x,z,yaw){let w=TR.walkers.get(key);if(!w){w={x,z,acc:0,side:1};TR.walkers.set(key,w);}
   const d=Math.hypot(x-w.x,z-w.z);w.x=x;w.z=z;if(d>6)return;w.acc+=d;if(w.acc>=1.1){w.acc=0;w.side=-w.side;stamp(id,x,z,yaw,w.side);}w.t=TR.t;}
-function trailTick(dt){const G=window.__g;if(!G||!G.P)return;TR.t+=dt;
+function trailTick(dt){const G=window.__g;if(!G||!G.P)return;
   const C=window.Custom;const mine=C&&C.S&&C.S.on&&C.S.trail!=="none"&&C.unlocked(C.S.trail)?C.S.trail:null;
+  const N=window.__net,onl=N&&N.status&&N.status()==="online";
+  let hasPool=false;for(const _ in TR.pools){hasPool=true;break;}
+  if(!mine&&!onl&&!hasPool)return;
+  TR.t+=dt;
   if(mine&&!G.P.inside&&!G.P.riding)walk("me",mine,G.P.x,G.P.z,G.P.yaw||0);
-  const N=window.__net;if(N&&N.players){let n=0;const ps=T_(()=>N.players(),[]);const near=[];
+  if(onl&&N.players){let n=0;const ps=T_(()=>N.players(),[]);const near=[];
     for(const p of ps){if(!p.online||!p.sameCh||!p.look)continue;const u=T_(()=>C.unpack(p.look.acc),{});if(!u.trail)continue;const d=Math.hypot(p.x-G.P.x,p.z-G.P.z);if(d<60)near.push([d,p,u.trail]);}
     near.sort((a,b)=>a[0]-b[0]);for(const [,p,t] of near){if(n++>=8)break;const w=TR.walkers.get(p.id);const yaw=w?Math.atan2(p.x-w.x,p.z-w.z):0;walk(p.id,t,p.x,p.z,yaw);}}
   // 사라지기: 6초 동안 줄어든다(행렬만 바꿈)
@@ -401,7 +405,7 @@ function previewTick(){}
 
 /* ───────── 붙이기 ───────── */
 let last=performance.now();
-function frame(){const now=performance.now(),dt=Math.min(0.1,(now-last)/1000);last=now;try{trailTick(dt);}catch(e){}requestAnimationFrame(frame);}
+function frame(){const now=performance.now(),dt=Math.min(0.1,(now-last)/1000);last=now;if(!document.hidden){try{trailTick(dt);}catch(e){}}requestAnimationFrame(frame);}
 (function wait(n){const a=addToCustom(),b=hookAssets();if(!(a&&b)&&n<300){setTimeout(()=>wait(n+1),100);return;}
   if(a&&b&&window.Custom&&Custom.S.on)T_(()=>Custom.apply());})(0);
 (function wait2(n){const a=defItems(),b=addShops();if((!a||!b)&&n<240){setTimeout(()=>wait2(n+1),500);return;}})(0);

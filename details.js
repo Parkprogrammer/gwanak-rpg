@@ -152,19 +152,23 @@ const SEA={cur:null,trees:null,stats:{}};A.season=SEA;
   let geoKey="";SEA.apply=apply;SEA.check=()=>{const s=document.body.dataset.season||monthSeason();const tr=G.campusTrees;const k=tr?tr.broad.geometry.uuid+tr.pine.geometry.uuid:"";if(s!==SEA.cur||k!==geoKey){geoKey=k;apply(s);}};
   setInterval(()=>{try{SEA.check();}catch(e){}},2000);setTimeout(()=>{try{SEA.check();}catch(e){}},500);stats.mound=ML.length;stats.snowman=SN.length;}
 
-let last=performance.now();
-function tick(now){const rdt=Math.min(0.1,(now-last)/1000);last=now;try{const sp=G.speed,dt=rdt*(sp>0?Math.min(sp,4):0),P=G.P;
-  // 비둘기
-  birds.forEach((b,i)=>{const dp=Math.hypot(P.x-b.x,P.z-b.z);
+let last=performance.now(),qCullT=0;const ZERO=new T.Matrix4().makeScale(0,0,0);
+function tick(now){if(document.hidden){last=now;requestAnimationFrame(tick);return;}
+  const rdt=Math.min(0.1,(now-last)/1000);last=now;try{const sp=G.speed,dt=rdt*(sp>0?Math.min(sp,4):0),P=G.P,cam=G.camera&&G.camera.position;
+  // 비둘기: 카메라 160m 안일 때만 갱신 및 표시
+  let anyBird=false;
+  birds.forEach((b,i)=>{if(cam&&b.fly<=0&&Math.hypot(cam.x-b.x,cam.z-b.z)>160){bim.setMatrixAt(i,ZERO);return;}
+    anyBird=true;const dp=Math.hypot(P.x-b.x,P.z-b.z);
     if(b.fly<=0&&dp<4.5&&!P.inside){b.fly=3+rnd()*1.5;const a=Math.atan2(b.x-P.x,b.z-P.z)+(rnd()-0.5);b.vx=Math.sin(a)*6;b.vz=Math.cos(a)*6;b.yaw=Math.atan2(b.vz,b.vx)*-1;if(A.onPigeon)try{A.onPigeon(b);}catch(_){}}
     if(b.fly>0){b.fly-=rdt;b.x+=b.vx*rdt;b.z+=b.vz*rdt;b.y=Math.min(9,b.y+rdt*5);if(b.fly<=0){const a=rnd()*6.28,r=0.5+rnd()*2;b.x=b.hx+Math.cos(a)*r;b.z=b.hz+Math.sin(a)*r;b.y=0;}}
     else{b.ph+=dt*(2+rnd());if(rnd()<0.01*(sp>0?1:0))b.yaw+=(rnd()-0.5)*2;}
     const peck=b.fly>0?0:Math.max(0,Math.sin(b.ph*3))*0.5;Q.setFromEuler(new T.Euler(0,b.yaw,-peck));const flap=b.fly>0?1+Math.sin(now/40)*0.15:1;M.compose(V.set(b.x,G.hAt(b.x,b.z)+b.y,b.z),Q,new T.Vector3(1,flap,1));bim.setMatrixAt(i,M);});
-  if(birds.length)bim.instanceMatrix.needsUpdate=true;
-  // 오리
-  ducks.forEach((d,i)=>{d.a+=d.w*dt;const x=jc[0]+Math.cos(d.a)*d.r,z=jc[1]+Math.sin(d.a)*d.r;Q.setFromAxisAngle(Y,-d.a);M.compose(V.set(x,d.y+Math.sin(now/600+i)*0.03,z),Q,ONE);dim.setMatrixAt(i,M);});if(ducks.length)dim.instanceMatrix.needsUpdate=true;
-  // 셔틀 줄
-  const h=G.hourOf(),wk=(G.wday?G.wday():0)<5;const busy=wk&&((h>=8&&h<10)||(h>=17&&h<19));const cam=G.camera&&G.camera.position;queue.forEach(m=>{const q=m.userData.q;const nq=busy?q.n:(h>=7&&h<22?Math.min(2,q.n-1):0);m.visible=q.i<nq&&(!cam||Math.hypot(cam.x-q.x,cam.z-q.z)<150);});
+  if(birds.length){bim.visible=anyBird;if(anyBird)bim.instanceMatrix.needsUpdate=true;}
+  // 오리: 자하연 180m 안일 때만 갱신 및 표시
+  if(ducks.length&&jc){const nearDuck=!cam||Math.hypot(cam.x-jc[0],cam.z-jc[1])<180;dim.visible=nearDuck;
+    if(nearDuck){ducks.forEach((d,i)=>{d.a+=d.w*dt;const x=jc[0]+Math.cos(d.a)*d.r,z=jc[1]+Math.sin(d.a)*d.r;Q.setFromAxisAngle(Y,-d.a);M.compose(V.set(x,d.y+Math.sin(now/600+i)*0.03,z),Q,ONE);dim.setMatrixAt(i,M);});dim.instanceMatrix.needsUpdate=true;}}
+  // 셔틀 줄: 0.25초마다 가시성 갱신
+  if(now-qCullT>250){qCullT=now;const h=G.hourOf(),wk=(G.wday?G.wday():0)<5;const busy=wk&&((h>=8&&h<10)||(h>=17&&h<19));queue.forEach(m=>{const q=m.userData.q;const nq=busy?q.n:(h>=7&&h<22?Math.min(2,q.n-1):0);m.visible=q.i<nq&&(!cam||Math.hypot(cam.x-q.x,cam.z-q.z)<150);});}
 }catch(e){}requestAnimationFrame(tick);}
 requestAnimationFrame(tick);
 SP.birds=birds;SP.jaha=jc;A.details=stats;try{const fs=document.createElement('script');fs.src='fun.js';fs.onerror=()=>{};document.body.appendChild(fs);}catch(e){}console.log("[DETAILS] ready",JSON.stringify(stats));

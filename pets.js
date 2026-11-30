@@ -73,10 +73,13 @@ function buildModel(){const TH=window.THREE,g=K.G(),s=S(),c=cur();if(!TH||!g||!c
     else if(a.id==="bell"){o=new TH.Mesh(new TH.SphereGeometry(0.045,8,6),am);o.position.set(0,0.3,0.4);}else if(a.id==="scarf"){o=new TH.Mesh(new TH.TorusGeometry(0.12,0.03,6,12),am);o.rotation.x=Math.PI/2;o.position.set(0,0.34,0.24);}
     else{o=new TH.Mesh(new TH.BoxGeometry(0.16,0.06,0.04),am);o.position.set(0,0.55,0.18);}grp.add(o);}
   grp.name="petCompanion";g.scene.add(grp);mp.x=g.P.x-1;mp.z=g.P.z-1;return grp;}
-function frame(){const g=K.G();if(!g||!g.P)return;const c=cur();if(!c){if(model){model.visible=false;}return;}if(!model)model=buildModel();if(!model)return;
+function frame(){if(document.hidden)return;const g=K.G();if(!g||!g.P)return;const c=cur();if(!c){if(model){model.visible=false;}return;}if(!model)model=buildModel();if(!model)return;
   if(g.P.inside){model.visible=false;return;}model.visible=true;const P=g.P,dx=P.x-mp.x,dz=P.z-mp.z,d=Math.hypot(dx,dz);
-  if(d>25){mp.x=P.x-1;mp.z=P.z-1;}else if(d>1.6){const k=Math.min(1,(d-1.4)*0.12);mp.x+=dx*k;mp.z+=dz*k;mp.ph+=0.35;}
-  const fly=S().cur==="magpie"?0.9+Math.sin(mp.ph*0.5)*0.15:Math.abs(Math.sin(mp.ph))*0.08;model.position.set(mp.x,T(()=>g.hAt(mp.x,mp.z),0)+fly,mp.z);if(d>0.3)model.rotation.y=Math.atan2(dx,dz);}
+  let moved=mp.gy==null;
+  if(d>25){mp.x=P.x-1;mp.z=P.z-1;moved=true;}else if(d>1.6){const k=Math.min(1,(d-1.4)*0.12);mp.x+=dx*k;mp.z+=dz*k;mp.ph+=0.35;moved=true;}
+  if(moved)mp.gy=T(()=>g.hAt(mp.x,mp.z),0);
+  const sCur=S().cur;if(!moved&&sCur!=="magpie")return;
+  const fly=sCur==="magpie"?0.9+Math.sin((mp.ph+=0.04)*0.5)*0.15:Math.abs(Math.sin(mp.ph))*0.08;model.position.set(mp.x,mp.gy+fly,mp.z);if(d>0.3)model.rotation.y=Math.atan2(dx,dz);}
 function tick(){const g=K.G();if(!g||!g.P)return;const P=g.P;if(lastP&&!P.inside&&cur()){const m=Math.hypot(P.x-lastP[0],P.z-lastP[1]);if(m>0.2&&m<40)walk(m);}lastP=[P.x,P.z];warnTick();}
 
 /* ── 펫 자랑 대회 ── */

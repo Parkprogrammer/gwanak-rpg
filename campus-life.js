@@ -136,7 +136,7 @@ function spawn(d){const pl=LG.place(d.at);if(!pl)return null;const [x,z]=spot(pl
 function despawn(id){const o=ACT.get(id);if(!o)return;try{disposeGroup(o.g);}catch(e){}ACT.delete(id);}
 let incT=0,noticed={};
 function incTick(){const p=G.P,max=LOW()?2:3;const cands=[];
-  for(const d of ALLI()){if(doneToday(d)&&!ACT.has(d.id))continue;const pl=LG.place(d.at);if(!pl)continue;
+  for(const d of ALLI()){if(doneToday(d)&&!ACT.has(d.id))continue;const pl=LG.place(d.at);if(!pl||!pl.c||!isFinite(pl.c[0]))continue;
     const dist=Math.hypot(p.x-pl.c[0],p.z-pl.c[1]);if(dist>(ACT.has(d.id)?FAR:MAXD))continue;
     if(!ACT.has(d.id)&&!LG.cond(d.when,"cl_"+d.id))continue;cands.push([dist,d]);}
   cands.sort((a,b)=>a[0]-b[0]);const want=new Set(cands.slice(0,max).map(c=>c[1].id));

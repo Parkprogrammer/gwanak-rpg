@@ -427,10 +427,12 @@ async function main() {
             perf.census = {};
             perf.shadowDraws = [0, 0];
             while (perf.census) await new Promise(requestAnimationFrame);
-            const groups = { road: [0, 0], ridge: [0, 0], all: [0, 0] };
+            const groups = { road: [0, 0], ridge: [0, 0], grade: [0, 0], trailProps: [0, 0], all: [0, 0] };
+            const tags = { road: "roads-tree", ridge: "forest-ridge", grade: "roads-terrain", trailProps: "trails-props" };
             for (const [name, [calls, triangles]] of Object.entries(perf.lastCensus)) {
-              const group = name.includes("roads-tree") ? groups.road : name.includes("forest-ridge") ? groups.ridge : null;
-              if (group) { group[0] += calls; group[1] += triangles; }
+              for (const [key, tag] of Object.entries(tags)) {
+                if (name.includes(tag)) { groups[key][0] += calls; groups[key][1] += triangles; }
+              }
               groups.all[0] += calls; groups.all[1] += triangles;
             }
             if (!first) first = groups;

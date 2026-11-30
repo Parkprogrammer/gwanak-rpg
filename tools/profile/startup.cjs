@@ -1,4 +1,4 @@
-// node tools/profile/startup.cjs <output-directory> [network|network-mobile]
+// node tools/profile/startup.cjs <output-directory> [network|network-mobile|cpu]
 const path = require('node:path');
 const { startServer, launchBrowser, outputDirectory, writeJSON, revision } = require('./common.cjs');
 
@@ -154,13 +154,15 @@ async function runCold(origin, out, number, sampleCPU, network) {
 async function main() {
   const out = outputDirectory();
   const mode = process.argv[3];
-  if (mode && !['network', 'network-mobile'].includes(mode)) throw Error('Expected network or network-mobile.');
-  const network = mode ? simulatedNetwork : null;
+  if (mode && !['network', 'network-mobile', 'cpu'].includes(mode)) throw Error('Expected network, network-mobile or cpu.');
+  const network = mode?.startsWith('network') ? simulatedNetwork : null;
   const server = await startServer(root, { compress: true });
   try {
     const runs = [];
-    for (let number = 1; number <= 3; number++) runs.push(await runCold(server.origin, out, number, false, network));
-    const sampledRun = network ? null : await runCold(server.origin, out, 4, true, null);
+    if (mode !== 'cpu') {
+      for (let number = 1; number <= 3; number++) runs.push(await runCold(server.origin, out, number, false, network));
+    }
+    const sampledRun = network ? null : await runCold(server.origin, out, runs.length + 1, true, null);
     writeJSON(out, 'startup-summary.json', { revision: revision(root), viewport, gamePath, milestone, network, runs, sampledRun });
   } finally {
     await server.close();

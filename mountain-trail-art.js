@@ -180,10 +180,11 @@
   function strip(s,batch,type) {
     const natural=["soil","granite","gravel"].includes(type);
     const sides=natural?[-1,-.69,0,.69,1]:[-1,0,1];
+    const span=type==="granite"?5:(type==="paving"||type==="asphalt"?2:2.5);
     const sample=row=>sides.map(f=>{
       const ripple=natural?1+.07*Math.sin(row.x*.81+row.z*.64+f*3):1;
       const [x,z]=edge(row,s.width*f*.5*ripple);
-      return {p:pos(x,state.ground(x,z)+.042,z),uv:[x/(type==="granite"?5:2.5),z/(type==="granite"?5:2.5)]};
+      return {p:pos(x,state.ground(x,z)+.042,z),uv:[x/span,z/span]};
     });
     function drape(from,to,left,right,depth){
       const middle={x:(from.x+to.x)/2,z:(from.z+to.z)/2,nx:(from.nx+to.nx)/2,nz:(from.nz+to.nz)/2};

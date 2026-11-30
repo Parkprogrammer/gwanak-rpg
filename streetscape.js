@@ -48,6 +48,10 @@ const SHAPES={
   lampTall:()=>merge([cyl(POLED,0,0.35,0,0.16,0.7),cyl(POLE,0,4,0,0.085,8),box(POLE,0,7.86,0.8,0.08,0.08,1.6,-0.08),box("#3c4247",0,7.78,1.72,0.34,0.1,0.78),box("#f4f1e6",0,7.72,1.72,0.26,0.02,0.62)]),
   // 작은 길 가로등: 6m, 짧은 팔
   lampShort:()=>merge([cyl(POLED,0,0.25,0,0.13,0.5),cyl(POLE,0,3,0,0.07,6),box(POLE,0,5.9,0.5,0.07,0.07,1.0),box("#3c4247",0,5.84,1.05,0.28,0.09,0.6),box("#f4f1e6",0,5.79,1.05,0.2,0.02,0.48)]),
+  delineator:()=>merge([
+    cyl("#913e2d",0,.025,0,.125,.05),cyl("#cf4c32",0,.365,0,.046,.68),
+    cyl("#ddd9c8",0,.50,0,.047,.045),cyl("#ddd9c8",0,.60,0,.047,.045)
+  ]),
   bollard:()=>merge([cyl("#4c5257",0,0.42,0,0.1,0.84,0,0,0,CYL),box("#e8e3cf",0,0.7,0,0.205,0.07,0.205),cyl("#3a3f43",0,0.86,0,0.07,0.05)]),
   pole:()=>merge([cyl(POLE,0,0.5,0,0.035,1)]),
   // 가드레일 4m 마디: W빔 두 줄 무늬(밝은 아연 도금), 기둥 둘(밑으로 0.9m 더 내려가 비탈에서도 땅에 닿음)
@@ -223,6 +227,21 @@ function build(G){const t0=performance.now(),R=window.Roads,A=window.ASSETS||{};
       // 표지: 이 쪽 차로(진행 방향 오른쪽 = +n 쪽은 +t 방향으로 달림)로 다가오는 차가 보도록, 횡단보도 앞쪽 연석
       const dirT=side;const sx=ex+nx*side*0.2-tx*dirT*(o.width/2+1.6),sz=ez+nz*side*0.2-tz*dirT*(o.width/2+1.6);
       if(!R.isRoad(sx,sz)&&!R.isCrosswalk(sx,sz)&&!G.buildingAt(sx,sz,0.3)&&!busy(sx,sz,0.6,1|4))sign("cross",sx,sz,-tx*dirT,-tz*dirT,2.45);}}
+
+  // The 301 street view shows flexible posts along the east parking edge, including over
+  // the raised zebra. The white bands distinguish these from the dark sidewalk bollards.
+  const engineeringCrossing=CW.find(o=>o.site==="301");
+  if(engineeringCrossing){
+    const {banks,dir,x,z}=engineeringCrossing;
+    const east=banks[0][0]>banks[1][0]?banks[0]:banks[1];
+    const posts=layer("delineator",SHAPES.delineator(),MAT,{far:FAR_S});
+    for(let i=0;i<8;i++){
+      const along=(i-3.5)*1.35;
+      const px=(x+east[0])/2+dir[0]*along,pz=(z+east[1])/2+dir[1]*along;
+      add(posts,px,R.vehH(px,pz),pz,0);
+      mark(px,pz,.15,1);
+    }
+  }
 
   /* ── 3. 과속방지턱 표지, 제한속도 표지 ── */
   const roadSign=(k,c0x,c0z,tx,tz,h,dirT,back)=>{// 진행 방향 dirT(+1/-1) 차로의 오른쪽 길가, 대상에서 back m 앞

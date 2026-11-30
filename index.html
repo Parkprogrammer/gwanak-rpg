@@ -358,22 +358,29 @@ const surveyWays=window.CampusRoadSurvey?.ways||{};
 const walkwayWidth=(r,i)=>parseFloat(surveyWays[i]?.width)||walkwayWidths[r.t]||RW[r.t]||3;
 const walkwaySurface=(r,i)=>surveyWays[i]?.surface||(/^(path|track)$/.test(r.t)?"earth":r.t==="steps"?"concrete":r.t==="cycleway"?"asphalt":"paving_stones");
 const trailSurfaces=new Set(["earth","dirt","ground","unpaved","compacted","gravel","fine_gravel","sand"]);
-function isDirtTrail(road,i){
+function groundWalkway(road,i){
   const tag=surveyWays[i]||{};
-  return !road.tu&&/^(footway|path|track|pedestrian)$/.test(road.t)
-    &&(!tag.bridge||tag.bridge==="no")&&tag.area!=="yes"&&tag.footway!=="crossing"&&trailSurfaces.has(walkwaySurface(road,i));
+  return !road.tu&&(!tag.bridge||tag.bridge==="no")&&tag.area!=="yes"&&tag.footway!=="crossing";
 }
-window.CampusWalkways={width:walkwayWidth,surface:walkwaySurface,isDirtTrail};
+function isDirtTrail(road,i){
+  return groundWalkway(road,i)&&/^(footway|path|track|pedestrian)$/.test(road.t)&&trailSurfaces.has(walkwaySurface(road,i));
+}
+function pavedSurface(road,i){
+  if(!groundWalkway(road,i)||!/^(footway|path|track|pedestrian|cycleway)$/.test(road.t))return null;
+  const surface=walkwaySurface(road,i);
+  return surface==="paving_stones"||surface==="asphalt"?surface:null;
+}
+window.CampusWalkways={width:walkwayWidth,surface:walkwaySurface,isDirtTrail,pavedSurface};
 const modelTrails=new URLSearchParams(location.search).get("roads")!=="0",miniTrails=new Map();
 for(let i=0;i<D.r.length;i++){
   const r=D.r[i],tag=surveyWays[i]||{};
   if(r.tu||!walkwayWidths[r.t]||tag.footway==="crossing")continue;
-  const surface=walkwaySurface(r,i);
-  if(modelTrails&&isDirtTrail(r,i)){
-    // The 3D strip supplies the world surface; keep the centreline legible on the minimap.
-    const width=walkwayWidth(r,i);
-    if(!miniTrails.has(width))miniTrails.set(width,new Path2D());
-    const path=miniTrails.get(width);r.p.forEach(([x,z],n)=>n?path.lineTo(x,z):path.moveTo(x,z));
+  const surface=walkwaySurface(r,i),paving=pavedSurface(r,i);
+  if(modelTrails&&(isDirtTrail(r,i)||paving)){
+    // Draw modelled paths on the minimap without baking a blurry fringe onto the terrain.
+    const width=walkwayWidth(r,i),color=paving?walkwayColors[paving]:"#b3a082",key=width+","+color;
+    if(!miniTrails.has(key))miniTrails.set(key,{width,color,path:new Path2D()});
+    const {path}=miniTrails.get(key);r.p.forEach(([x,z],n)=>n?path.lineTo(x,z):path.moveTo(x,z));
     continue;
   }
   tc.strokeStyle=tc.fillStyle=walkwayColors[surface]||walkwayColors.paving_stones;
@@ -1098,8 +1105,8 @@ function drawMini(){if(getComputedStyle(mini).display==="none")return;const W=mi
   if(miniTrails.size){
     const kx=W*sx/(2*span),kz=W*sz/(2*span);
     mc.save();mc.setTransform(kx,0,0,kz,W/2-P.x*kx,H/2-P.z*kz);
-    mc.strokeStyle="#b3a082";mc.lineJoin=mc.lineCap="round";
-    for(const [w,path] of miniTrails){mc.lineWidth=Math.max(1.6,w);mc.stroke(path);}mc.restore();
+    mc.lineJoin=mc.lineCap="round";
+    for(const {width,color,path} of miniTrails.values()){mc.strokeStyle=color;mc.lineWidth=Math.max(1.6,width);mc.stroke(path);}mc.restore();
   }
   if(D.campus){mc.strokeStyle="#f0b33a99";mc.lineWidth=1.5;mc.setLineDash([6,4]);for(const ring of D.campus){mc.beginPath();ring.forEach((p,i)=>{const q=toM(p[0],p[1]);i?mc.lineTo(q[0],q[1]):mc.moveTo(q[0],q[1]);});mc.closePath();mc.stroke();}mc.setLineDash([]);}
   mc.fillStyle="#6b5a40";for(const b of B){const [mx,mz]=toM(b.c[0],b.c[1]);if(mx<-20||mx>W+20||mz<-20||mz>H+20)continue;mc.beginPath();b.p.forEach((p,i)=>{const q=toM(p[0],p[1]);i?mc.lineTo(q[0],q[1]):mc.moveTo(q[0],q[1]);});mc.fill();}

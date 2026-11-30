@@ -3,6 +3,7 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import { finished } from "node:stream/promises";
 import { WebSocketServer } from "ws";
 import { World } from "./world.js";
 import { ADMIN_HTML } from "./admin.js";
@@ -13,6 +14,46 @@ const STATIC = process.env.STATIC ? path.resolve(process.env.STATIC) : "";
 
 // 변경을 2초간 모아 기존 JSON 형식으로 저장한다. 디스크 I/O 중에도 위치 메시지를 처리한다.
 let db = {}; try { db = JSON.parse(fs.readFileSync(DATA, "utf8")); } catch (e) {}
+// 큰 세이브 묶음(s:)은 올릴 때 한 번만 JSON 필드로 인코딩한다.
+// 메타데이터는 기존처럼 메모리에서 수정되고, 디스크 파일은 같은 JSON 객체다.
+const saveFields = new Map(), comma = Buffer.from(","), endObject = Buffer.from("}");
+function setSave(key, value) {
+  if (value === undefined) { saveFields.delete(key); return; }
+  const prefix = JSON.stringify(key) + ":";
+  saveFields.set(key, { data: Buffer.from(prefix + JSON.stringify(value)), offset: Buffer.byteLength(prefix) });
+}
+for (const key of Object.keys(db)) if (key.startsWith("s:")) {
+  setSave(key, db[key]);
+  delete db[key];
+}
+function readValue(key) {
+  const field = saveFields.get(key);
+  return field ? JSON.parse(field.data.toString("utf8", field.offset)) : db[key];
+}
+function* snapshotParts() {
+  const meta = Buffer.from(JSON.stringify(db));
+  if (!saveFields.size) { yield meta; return; }
+  yield meta.subarray(0, -1);
+  let needsComma = meta.length > 2;
+  for (const { data } of saveFields.values()) {
+    if (needsComma) yield comma;
+    yield data;
+    needsComma = true;
+  }
+  yield endObject;
+}
+async function writeSnapshot() {
+  // 동일한 턴에 스냅샷의 버퍼 참조를 잡고 묶어서 쓴다. 쓰는 동안 들어온 변경은 다음 스냅샷에 담긴다.
+  const file = fs.createWriteStream(DATA + ".tmp");
+  const complete = finished(file);
+  try {
+    file.cork();
+    for (const part of snapshotParts()) file.write(part);
+    file.end();
+  } catch (error) { file.destroy(error); }
+  await complete;
+  await fs.promises.rename(DATA + ".tmp", DATA);
+}
 let dirty = false, timer = null, writing = null, stopping = false;
 function markDirty() {
   dirty = true;
@@ -23,8 +64,7 @@ function flush() {
   dirty = false;
   writing = (async () => {
     try {
-      await fs.promises.writeFile(DATA + ".tmp", JSON.stringify(db));
-      await fs.promises.rename(DATA + ".tmp", DATA);
+      await writeSnapshot();
     } catch (e) { dirty = true; console.warn("save failed", e.message); }
   })().finally(() => {
     writing = null;
@@ -38,17 +78,26 @@ async function shutdown() {
   // 이전 스냅샷의 rename이 끝나야 종료 직전의 최신 상태를 덮어쓸 수 있다.
   await writing;
   if (dirty) {
-    try { fs.writeFileSync(DATA + ".tmp", JSON.stringify(db)); fs.renameSync(DATA + ".tmp", DATA); }
+    try {
+      fs.writeFileSync(DATA + ".tmp", Buffer.concat([...snapshotParts()]));
+      fs.renameSync(DATA + ".tmp", DATA);
+    }
     catch (e) { console.warn("save failed on shutdown", e.message); process.exit(1); }
   }
   process.exit(0);
 }
 for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, shutdown);
 const store = {
-  async get(k) { return db[k]; },
-  async put(k, v) { db[k] = v; markDirty(); },
-  async list(p) { return Object.entries(db).filter(([k, v]) => k.startsWith(p) && v != null); },
-  async del(k) { delete db[k]; markDirty(); },
+  async get(k) { return readValue(k); },
+  async put(k, v) { if (k.startsWith("s:")) setSave(k, v); else db[k] = v; markDirty(); },
+  async list(p) {
+    const rows = Object.entries(db).filter(([k, v]) => k.startsWith(p) && v != null);
+    if ("s:".startsWith(p) || p.startsWith("s:")) for (const k of saveFields.keys()) if (k.startsWith(p)) {
+      const v = readValue(k); if (v != null) rows.push([k, v]);
+    }
+    return rows;
+  },
+  async del(k) { if (k.startsWith("s:")) saveFields.delete(k); else delete db[k]; markDirty(); },
 };
 const world = new World(store, { log: console.log, adminKey: process.env.ADMIN_KEY || "", presidentKey: process.env.PRESIDENT_KEY || "" });
 setInterval(() => { try { world.tick(); } catch (e) { console.warn(e); } }, 5000);

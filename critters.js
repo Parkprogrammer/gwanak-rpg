@@ -105,15 +105,12 @@ const gors=[];{const L0=route.len;for(let i=0;i<N(3);i++){const s=L0*(0.86+i*0.0
 const gorIM=imesh(GORG,gors.length);stats.gorani=gors.length;
 
 /* ═════════ 6) 노루 (앞이 +x) ═════════
-   몸통, 다리(앞뒤 한 쌍씩 인스턴스 2개), 머리, 귀, 뿔(수컷만) 다섯 InstancedMesh. 털색은 instanceColor 로 칠한다(여름 붉은 갈색, 겨울 회갈색, 아주 드문 흰 노루).
-   엉덩이 흰 털, 코, 턱, 눈, 발굽은 정점 'tint'가 0이라 털색을 받지 않는다(재질 하나, 셰이더 한 줄 바꿈).
+   몸통, 다리(앞뒤 한 쌍씩 인스턴스 2개), 머리, 귀, 뿔(수컷만) 다섯 InstancedMesh. 털색(여름 붉은 갈색, 겨울 회갈색)은 계절이 바뀔 때 정점색에 굽는다.
+   엉덩이 흰 털, 코, 턱, 눈, 발굽은 정점 'tint'가 0이라 털색을 받지 않는다. 아주 드문 흰 노루는 흰 털로 구운 다섯 메시(한 마리 자리)를 따로 쓴다(그날 흰 노루가 보일 때만 그림).
    행동: 풀 뜯기(머리 숙임), 귀 쫑긋, 경계(고개 들고 쳐다봄), 달리는 사람이 30m 안이거나 걷는 사람이 8m 안이면 껑충껑충 튀어 달아남(프롱킹).
    15m 안에서 3초 가만히 있으면 마음을 놓아 4m까지 다가가도 된다. 새벽(5~8시), 해 질 녘(17~20시)에 많이 나오고 낮엔 드물고 밤엔 거의 없다.
    해치거나 잡는 동작은 없다. 퀘스트(roe-jump.js)는 CR.roe.guide()로 안내 노루 한 마리를 따로 쓴다. */
 const ROEMAT=new T.MeshLambertMaterial({vertexColors:true});
-ROEMAT.onBeforeCompile=sh=>{sh.vertexShader="attribute float tint;\n"+sh.vertexShader.replace("#include <color_vertex>",
-  "#if defined( USE_COLOR_ALPHA )\n vColor = vec4( 1.0 );\n#elif defined( USE_COLOR ) || defined( USE_INSTANCING_COLOR )\n vColor = vec3( 1.0 );\n#endif\n#ifdef USE_COLOR\n vColor *= color;\n#endif\n#ifdef USE_INSTANCING_COLOR\n vColor.xyz *= mix( vec3( 1.0 ), instanceColor.xyz, tint );\n#endif");};
-ROEMAT.customProgramCacheKey=()=>"roe-tint";
 // tint 를 붙여 합치기: [geometry, tint] 목록
 function rmerge(list){const gs=list.map(([g,k])=>{const n=g.attributes.position.count;g.setAttribute("tint",new T.BufferAttribute(new Float32Array(n).fill(k),1));return g;});
   let n=0;for(const g of gs)n+=g.attributes.position.count;const pos=new Float32Array(n*3),nor=new Float32Array(n*3),cc=new Float32Array(n*3),tt=new Float32Array(n);let o=0;
@@ -134,7 +131,7 @@ const ROE_EARS=rmerge([...[1,-1].flatMap(s=>[[part(CONE,CW,-0.01,0.1,s*0.075,s*0
 // 뿔: 원점이 정수리, 짧은 세 가지 뿔
 const AN="#6e5a42",AT="#eee4cf";
 const ROE_ANT=rmerge([...[1,-1].flatMap(s=>[[cyl(AN,0.02,0.09,s*0.035,0.016,0.18,s*0.15,0,0.1),0],[cyl(AN,0.06,0.13,s*0.04,0.011,0.08,s*0.1,0,-0.9),0],[cyl(AN,-0.015,0.17,s*0.045,0.011,0.07,s*0.1,0,0.9),0],[cyl(AT,0.03,0.19,s*0.05,0.009,0.05,0,0,0.2),0]])]);
-const COAT={summer:new T.Color("#b25d2c"),winter:new T.Color("#7b6d61"),spring:new T.Color("#94664a"),autumn:new T.Color("#8f6a55"),white:new T.Color("#f1ece2")};
+const COAT={summer:new T.Color("#b0562a"),winter:new T.Color("#6b5b4d"),spring:new T.Color("#8f6343"),autumn:new T.Color("#86603f"),white:new T.Color("#f1ece2")};
 const roes=[];
 {const D=G.D||{},cand=[];const ways=(D.r||[]).filter(r=>r.p&&r.p.length>1&&(/서울대공대계곡길|자운암능선/.test(r.n||"")));
   for(const r of ways){let acc=0;for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1;for(let s=0;s<L;s+=3){acc+=3;if(acc<22)continue;acc=0;const k=s/L,x=a[0]+(b[0]-a[0])*k,z=a[1]+(b[1]-a[1])*k,nx=-(b[1]-a[1])/L,nz=(b[0]-a[0])/L;
@@ -147,31 +144,36 @@ const roes=[];
 const guide={guide:true,active:false,hx:0,hz:0,x:0,z:0,yaw:0,male:true,thr:0,mode:"graze",mt:2,ph:0,hp:0,ep:0,calm:1,flee:0,vx:0,vz:0,gone:0,white:false,seenDay:-1,hd:-0.9,sc:1.05,tx:null,tz:null,spd:7.5,look:false};
 roes.push(guide);
 const RN=roes.length,males=roes.filter(d=>d.male);roes.forEach(d=>{d.ai=d.male?males.indexOf(d):-1;});
-function rmesh(geo,n){const im=imesh(geo,n,ROEMAT);for(let i=0;i<n;i++)im.setColorAt(i,COAT.summer);im.instanceColor.setUsage(T.DynamicDrawUsage);return im;}
-const roeIM={torso:rmesh(ROE_TORSO,RN),legs:rmesh(ROE_LEGS,RN*2),head:rmesh(ROE_HEAD,RN),ears:rmesh(ROE_EARS,RN),ant:rmesh(ROE_ANT,Math.max(1,males.length))};
+function bake(geo,coat){const base=geo.userData.base||(geo.userData.base=geo.attributes.color.array.slice());const c=geo.attributes.color.array,t=geo.attributes.tint.array;
+  for(let i=0;i<t.length;i++){const k=t[i];c[i*3]=base[i*3]*(1-k+coat.r*k);c[i*3+1]=base[i*3+1]*(1-k+coat.g*k);c[i*3+2]=base[i*3+2]*(1-k+coat.b*k);}geo.attributes.color.needsUpdate=true;return geo;}
+const ROEG={torso:ROE_TORSO,legs:ROE_LEGS,head:ROE_HEAD,ears:ROE_EARS,ant:ROE_ANT};
+function roeSet(n,nm,coat){const o={};for(const k in ROEG){const g=coat?bake(ROEG[k].clone(),coat):ROEG[k];o[k]=imesh(g,k==="legs"?n*2:k==="ant"?nm:n,ROEMAT);}return o;}
+const roeIM=roeSet(RN,Math.max(1,males.length),null),roeW=roeSet(1,1,COAT.white);
+for(const k in roeW)roeW[k].visible=false;
 stats.roe=RN-1;
 let coatKey="";
-function roeCoat(sea){const key=sea+"|"+roes.map(d=>d.white?1:0).join("");if(key===coatKey)return;coatKey=key;
-  roes.forEach((d,i)=>{const c=d.white?COAT.white:(COAT[sea]||COAT.summer);for(const k of ["torso","head","ears"])roeIM[k].setColorAt(i,c);roeIM.legs.setColorAt(i*2,c);roeIM.legs.setColorAt(i*2+1,c);if(d.ai>=0)roeIM.ant.setColorAt(d.ai,c);});
-  for(const k in roeIM)roeIM[k].instanceColor.needsUpdate=true;}
+function roeCoat(sea){if(sea===coatKey)return;coatKey=sea;const c=COAT[sea]||COAT.summer;for(const k in ROEG)bake(ROEG[k],c);}
 // 흰 노루: 게임 날마다 3% 확률로 산 노루 하나가 흰 털(아주 드문 색 변이). ?roe=white 면 늘
 let whiteDay=-2;
 function roeWhite(){let d=0;try{d=G.dayIdx();}catch(e){}if(d===whiteDay)return;whiteDay=d;const force=/[?&]roe=white/.test(location.search)||CR._roeWhite;
   const h=((d*2654435761)>>>0)%1000;const mt=roes.filter(r=>r.zone==="mt");roes.forEach(r=>{r.white=false;});if(mt.length&&(force||h<30))mt[d%mt.length].white=true;}
 const RM=new T.Matrix4(),RL=new T.Matrix4(),RH=new T.Matrix4(),RQ=new T.Quaternion(),RE=new T.Euler(),RV=new T.Vector3(),RS=new T.Vector3(1,1,1);
 function rloc(m,x,y,z,rz,rx){RE.set(rx||0,0,rz||0,"XYZ");RQ.setFromEuler(RE);return m.compose(RV.set(x,y,z),RQ,RS.set(1,1,1));}
-function roeHide(i,d){roeIM.torso.setMatrixAt(i,ZERO);roeIM.head.setMatrixAt(i,ZERO);roeIM.ears.setMatrixAt(i,ZERO);roeIM.legs.setMatrixAt(i*2,ZERO);roeIM.legs.setMatrixAt(i*2+1,ZERO);if(d.ai>=0)roeIM.ant.setMatrixAt(d.ai,ZERO);}
+function hideIn(S2,i,ai){S2.torso.setMatrixAt(i,ZERO);S2.head.setMatrixAt(i,ZERO);S2.ears.setMatrixAt(i,ZERO);S2.legs.setMatrixAt(i*2,ZERO);S2.legs.setMatrixAt(i*2+1,ZERO);if(ai>=0)S2.ant.setMatrixAt(ai,ZERO);}
+function roeHide(i,d){hideIn(roeIM,i,d.ai);}
 // 한 마리 그리기: y 뜀 높이, bp 몸 기울기, hd 머리 숙임(-0.9 풀 뜯기 ~ 0.3 경계), fl/hl 앞뒤 다리 흔들기, et 귀 쫑긋
-function roeDraw(i,d,lift,bp,fl,hl,et,roll){const y=hAt(d.x,d.z)+lift;E.set(0,d.yaw,bp,"YXZ");Q.setFromEuler(E);M.compose(V.set(d.x,y,d.z),Q,S.set(d.sc,d.sc,d.sc));
-  roeIM.torso.setMatrixAt(i,M);
-  RH.multiplyMatrices(M,rloc(RL,ROE_HEADPIV[0],ROE_HEADPIV[1],0,d.hd,roll||0));roeIM.head.setMatrixAt(i,RH);
-  RM.multiplyMatrices(RH,rloc(RL,ROE_EARPIV[0],ROE_EARPIV[1],0,et,0));roeIM.ears.setMatrixAt(i,RM);
-  if(d.ai>=0){RM.multiplyMatrices(RH,rloc(RL,ROE_EARPIV[0]-0.02,ROE_EARPIV[1]-0.01,0,0,0));roeIM.ant.setMatrixAt(d.ai,RM);}
-  RM.multiplyMatrices(M,rloc(RL,0.33,0.66,0,fl,0));roeIM.legs.setMatrixAt(i*2,RM);
-  RM.multiplyMatrices(M,rloc(RL,-0.33,0.7,0,hl,0));roeIM.legs.setMatrixAt(i*2+1,RM);}
+let whiteDrawn=false;
+function roeDraw(i0,d,lift,bp,fl,hl,et,roll){let S2=roeIM,i=i0,ai=d.ai;if(d.white){hideIn(roeIM,i0,d.ai);S2=roeW;i=0;ai=d.male?0:-1;if(!d.male)roeW.ant.setMatrixAt(0,ZERO);whiteDrawn=true;}
+  const y=hAt(d.x,d.z)+lift;E.set(0,d.yaw,bp,"YXZ");Q.setFromEuler(E);M.compose(V.set(d.x,y,d.z),Q,S.set(d.sc,d.sc,d.sc));
+  S2.torso.setMatrixAt(i,M);
+  RH.multiplyMatrices(M,rloc(RL,ROE_HEADPIV[0],ROE_HEADPIV[1],0,d.hd,roll||0));S2.head.setMatrixAt(i,RH);
+  RM.multiplyMatrices(RH,rloc(RL,ROE_EARPIV[0],ROE_EARPIV[1],0,et,0));S2.ears.setMatrixAt(i,RM);
+  if(ai>=0){RM.multiplyMatrices(RH,rloc(RL,ROE_EARPIV[0]-0.02,ROE_EARPIV[1]-0.01,0,0,0));S2.ant.setMatrixAt(ai,RM);}
+  RM.multiplyMatrices(M,rloc(RL,0.33,0.66,0,fl,0));S2.legs.setMatrixAt(i*2,RM);
+  RM.multiplyMatrices(M,rloc(RL,-0.33,0.7,0,hl,0));S2.legs.setMatrixAt(i*2+1,RM);}
 const actLevel=h=>(h>=5&&h<8.5)||(h>=17&&h<20)?1:(h>=8.5&&h<17)?0.4:0.12;
 let roeFrame=0;
-function roeTick(rdt,h,sea,px,pz,out,now){roeFrame++;roeWhite();roeCoat(sea);
+function roeTick(rdt,h,sea,px,pz,out,now){roeFrame++;roeWhite();roeCoat(sea);whiteDrawn=false;
   const c0=camPos();const spd=Math.max(0.0001,(G.speed||1));
   const pv=CR._pv||(CR._pv={x:px,z:pz,v:0});const mv=Math.hypot(px-pv.x,pz-pv.z)/Math.max(0.001,rdt);pv.v+= (mv-pv.v)*Math.min(1,rdt*6);pv.x=px;pv.z=pz;
   const pr=pv.v/spd,running=pr>9.5&&out,moving=pr>1.2&&out;let any=false;const dawn=actLevel(h)>=1;
@@ -208,7 +210,8 @@ function roeTick(rdt,h,sea,px,pz,out,now){roeFrame++;roeWhite();roeCoat(sea);
     if(d.ep<0){d.ep=1.2+rnd()*3.5;d.tw=0.25;}if(d.tw>0){d.tw-=rdt;et+=Math.sin((0.25-d.tw)*50)*0.35;roll=d.mode==="alert"?Math.sin((0.25-d.tw)*25)*0.08:0;}
     d.hd+=(hdT-d.hd)*Math.min(1,rdt*(d.mode==="bound"?10:4));
     roeDraw(i,d,lift,bp,fl,hl,et,roll);});
-  for(const k in roeIM){roeIM[k].visible=any;if(any)roeIM[k].instanceMatrix.needsUpdate=true;}}
+  for(const k in roeIM){roeIM[k].visible=any;if(any)roeIM[k].instanceMatrix.needsUpdate=true;}
+  for(const k in roeW){roeW[k].visible=whiteDrawn;if(whiteDrawn)roeW[k].instanceMatrix.needsUpdate=true;}}
 
 /* ═════════ 업데이트 ═════════ */
 const FAR=170;let last=performance.now(),t=0;
@@ -272,13 +275,13 @@ CR.carpCharge=v=>{CR._force=v==null?null:!!v;return CR._force;};
 CR.raid=on=>{CR._raid=!!on;return CR._raid;};
 CR.pond=pond;CR.spots=SPOT;CR._list={mags,blues,sqs,carps,gors,roes};
 // 노루 API: 안내 노루 켜기/옮기기(퀘스트), 흰 노루 강제(테스트), 목록
-CR.roe={list:roes,guide,IM:roeIM,
+CR.roe={list:roes,guide,IM:roeIM,IMW:roeW,
   guideOn(x,z,yaw){guide.active=true;guide.x=guide.hx=x;guide.z=guide.hz=z;guide.tx=guide.tz=null;if(yaw!=null)guide.yaw=yaw;guide.look=true;return guide;},
   guideOff(){guide.active=false;guide.tx=guide.tz=null;},
   goTo(x,z,spd){guide.tx=x;guide.tz=z;if(spd)guide.spd=spd;return guide;},
   white(on){CR._roeWhite=!!on;whiteDay=-2;roeWhite();return roes.some(r=>r.white);},
   get whiteToday(){return roes.some(r=>r.white);},
-  visible(){return roes.filter((d,i)=>{const m=new T.Matrix4();roeIM.torso.getMatrixAt(i,m);return m.elements[0]!==0||m.elements[1]!==0;});}};
+  visible(){const m=new T.Matrix4();return roes.filter((d,i)=>{if(d.white){if(!roeW.torso.visible)return false;roeW.torso.getMatrixAt(0,m);}else{if(!roeIM.torso.visible)return false;roeIM.torso.getMatrixAt(i,m);}return m.elements[0]!==0||m.elements[1]!==0||m.elements[2]!==0;});}};
 CR.spawnAt=(kind,x,z)=>{const L2={magpie:mags,squirrel:sqs,gorani:gors,roe:roes.filter(r=>!r.guide)}[kind];if(!L2||!L2.length)return false;const o=L2[0];o.x=o.hx=x;o.z=o.hz=z;o.fly=0;o.flee=0;o.gone=0;return true;};
 
 /* ═════════ 소품: window.Props ═════════ */

@@ -648,10 +648,21 @@ function drawParking(ar,visualOnly=false,paintHeight){
   if(x1<X0||x0>X1||z1<Z0||z0>Z1||(x1-x0)*(z1-z0)>40000)return;
   let pts=ar.p.map(q=>new T.Vector2(q[0],q[1]));if(pts.length>3&&pts[0].distanceTo(pts[pts.length-1])<0.1)pts.pop();let tris;try{tris=T.ShapeUtils.triangulateShape(pts,[]);}catch(e){return;}
   const pavement=ar===computerApron?1.48:1.04;
-  const height=visualOnly?gV:gH,clearance=visualOnly?.030:LIFT,span=visualOnly?1.6:6;
-  // 안쪽을 잘게 나눠 땅 높이를 따르게: 삼각형을 4m 이하로 쪼갠다
-  const sub=(A,Bv,C,lv)=>{const l=Math.max(A.distanceTo(Bv),Bv.distanceTo(C),C.distanceTo(A));if(l>span&&lv<(visualOnly?6:5)){const ab=A.clone().add(Bv).multiplyScalar(0.5),bc=Bv.clone().add(C).multiplyScalar(0.5),ca=C.clone().add(A).multiplyScalar(0.5);sub(A,ab,ca,lv+1);sub(ab,Bv,bc,lv+1);sub(ca,bc,C,lv+1);sub(ab,bc,ca,lv+1);return;}
-    const v=[A,Bv,C].map(q=>ASP.v(q.x,height(q.x,q.y)+clearance,q.y,0,1,0,q.x*AU,q.y*AU,pavement,pavement,pavement));ASP.tri(v[0],v[1],v[2],UP);};
+  const height=visualOnly?gV:gH,clearance=visualOnly?.030:LIFT,span=ar.span||(visualOnly?1.6:6);
+  // Follow the visible terrain through the grade breaks at the 310 drop-off.
+  function sub(A,Bv,C,lv){
+    const length=Math.max(A.distanceTo(Bv),Bv.distanceTo(C),C.distanceTo(A));
+    if(lv<(visualOnly?6:5)&&length>(ar.span ? .5 : span)){
+      const ab=A.clone().lerp(Bv,.5),bc=Bv.clone().lerp(C,.5),ca=C.clone().lerp(A,.5);
+      const cutsGround=(p,q,mid)=>height(mid.x,mid.y)>(height(p.x,p.y)+height(q.x,q.y))*.5+clearance*.55;
+      if(length>span||cutsGround(A,Bv,ab)||cutsGround(Bv,C,bc)||cutsGround(C,A,ca)){
+        sub(A,ab,ca,lv+1);sub(ab,Bv,bc,lv+1);sub(ca,bc,C,lv+1);sub(ab,bc,ca,lv+1);
+        return;
+      }
+    }
+    const v=[A,Bv,C].map(q=>ASP.v(q.x,height(q.x,q.y)+clearance,q.y,0,1,0,q.x*AU,q.y*AU,pavement,pavement,pavement));
+    ASP.tri(v[0],v[1],v[2],UP);
+  }
   for(const t of tris)sub(pts[t[0]],pts[t[1]],pts[t[2]],0);
   const pip=(x,z)=>{let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i].x,zi=pts[i].y,xj=pts[j].x,zj=pts[j].y;if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))ins=!ins;}return ins;};
   if(!visualOnly)for(let j=Math.floor(z0);j<=z1;j++)for(let i=Math.floor(x0);i<=x1;i++)if(pip(i+0.5,j+0.5)){const ii=Math.floor(i-X0),jj=Math.floor(j-Z0);if(ii>=0&&jj>=0&&ii<RW_&&jj<RH_)RAS[jj*RW_+ii]|=1;}
@@ -886,6 +897,14 @@ const visibleGround=(x,z)=>practice?.heightAt?.(x,z)??gV(x,z);
 // been applied, without stamping the driving mask or adjusting pedestrian height.
 drawParking(computerApron,true);
 drawParking(computerBays,true);
+// Unmarked asphalt around 310's drop-off island, bounded by the canopy,
+// northern parking bays and the planted median leading out to the east.
+drawParking({t:"parking",rowEdge:-1,span:3,p:[
+  [9.4,1454],[30.2,1454],[30.6,1482],[33,1484],[36,1484],[36,1482],
+  [53,1482],[54,1486],[61,1486],[61,1489],[32.4,1489],[30.8,1490.3],
+  [30.8,1492.2],[32.5,1493.6],[52.8,1493.6],[53.2,1499.5],[25.6,1501.2],
+  [19.2,1501.2],[19.2,1505],[11.7,1505],[11.7,1493],[12.4,1474.2],[8.4,1474.9]
+]},true);
 // Parking bays outside the north practice-field gates.
 for(const p of [[[268.1,620.3],[292,623.9],[293,617.7],[269,614.1]],
   [[292,623.9],[305.1,630.7],[308.1,625],[295,618.2]]])
@@ -929,6 +948,55 @@ const mMrk=off(new T.MeshLambertMaterial({vertexColors:true}),-2,-6);
 const atTex=new T.CanvasTexture(AT);atTex.colorSpace=T.SRGBColorSpace;atTex.anisotropy=8;
 const mDec=off(new T.MeshLambertMaterial({map:atTex,transparent:true,alphaTest:0.35,depthWrite:false,vertexColors:true}),-2,-8);
 const mPole=new T.MeshLambertMaterial({vertexColors:true});
+// The island in front of the east doors is a clipped hedge inside a low stone
+// kerb. Fit the two rounded ends between the mapped drop-off lanes.
+{
+  const cx=20,cz=1485.5,radius=1.96,straight=6.1;
+  const ring=[];
+  for(const side of [1,-1]){
+    for(let i=0;i<=10;i++){
+      const a=i*Math.PI/10;
+      ring.push([Math.cos(a)*side,Math.sin(a)*side,straight*side]);
+    }
+    // Sample each straight kerb against the slope.
+    for(let i=1;i<5;i++)ring.push([-side,0,straight*side*(1-2*i/5)]);
+  }
+  const kerb=[.64,.63,.59],soil=[.12,.10,.064],paint=[.75,.74,.68];
+  function rim(p,r,h,color,side=false){
+    const [nx,nz,offset]=p,x=cx+nx*r,z=cz+offset+nz*r;
+    return MRK.v(x,roadSurface(x,z)+h,z,side?nx:0,side?0:1,side?nz:0,0,0,...color);
+  }
+  const center=MRK.v(cx,roadSurface(cx,cz)+.125,cz,0,1,0,0,0,...soil);
+  for(let i=0;i<ring.length;i++){
+    const a=ring[i],b=ring[(i+1)%ring.length];
+    MRK.quad(rim(a,radius,.025,kerb,true),rim(b,radius,.025,kerb,true),
+      rim(b,radius,.18,kerb,true),rim(a,radius,.18,kerb,true),[a[0],0,a[1]]);
+    MRK.quad(rim(a,radius,.18,kerb),rim(b,radius,.18,kerb),
+      rim(b,radius-.18,.18,kerb),rim(a,radius-.18,.18,kerb),UP);
+    MRK.tri(center,rim(a,radius-.18,.125,soil),rim(b,radius-.18,.125,soil),UP);
+    MRK.quad(rim(a,radius+.30,.028,paint),rim(b,radius+.30,.028,paint),
+      rim(b,radius+.42,.028,paint),rim(a,radius+.42,.028,paint),UP);
+  }
+  // A continuous clipped crown, with rounded shoulders and mottled leaves.
+  const crown=new Bld(),topY=.84;
+  const rows=ring.map(([nx,nz,dz],i)=>{
+    const ripple=Math.sin(i*8.31)*.055;
+    return [[radius-.24,.18,.78],[radius-.28,.66+ripple,.85],[radius-.54,topY+ripple,1]].map(([r,h,shade],j)=>{
+      const x=cx+nx*(r+ripple),z=cz+dz+nz*(r+ripple);
+      const normal=new T.Vector3(nx,j===0?.1:j===1?.6:1.8,nz).normalize();
+      return crown.v(x,roadSurface(x,z)+h,z,normal.x,normal.y,normal.z,
+        (x+nx*h)*.64,(z+nz*h)*.64,shade,shade,shade);
+    });
+  });
+  const top=crown.v(cx,roadSurface(cx,cz)+topY,cz,0,1,0,cx*.64,cz*.64,1,1,1);
+  for(let i=0;i<rows.length;i++){
+    const a=rows[i],b=rows[(i+1)%rows.length],n=[ring[i][0],0,ring[i][1]];
+    crown.quad(a[0],b[0],b[1],a[1],n);crown.quad(a[1],b[1],b[2],a[2],n);crown.tri(top,a[2],b[2],UP);
+  }
+  const leaves=new T.MeshLambertMaterial({map:ldTex("tex/canopy-256.jpg"),vertexColors:true});
+  const hedge=new T.Mesh(crown.geo(),leaves);hedge.name="310-forecourt-hedge";hedge.castShadow=true;hedge.receiveShadow=true;root.add(hedge);
+}
+
 // Beyond this rectangle the mountain DEM takes over. Do not project the planar edge
 // road height into the surrounding valleys.
 const roadBounds=[new T.Plane(new T.Vector3(1,0,0),-X0),new T.Plane(new T.Vector3(-1,0,0),X1),
@@ -1138,6 +1206,7 @@ function entranceFloor(x,z){
   if(animalStair.plan&&animalStair.contains(x,z,0,1))return animalStair.floor(animalStair.distance(x,z));
   if(x>605&&x<620&&z>-97&&z<-70)return window.ZoneSouth?.stair906?.(x,z);
   if(x>=85&&x<=146&&z>=1266&&z<=1498)return window.EngTowers?.surf301?.(x,z);
+  if(x>7&&x<16&&z>1469&&z<1494)return window.ZoneEng?.entry310Floor?.(x,z);
   if(x>66&&x<73.4&&z>1441&&z<1449)return window.ZoneEng?.entry311Floor?.(x,z);
   return null;
 }

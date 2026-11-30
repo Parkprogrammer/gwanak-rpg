@@ -21,6 +21,16 @@ const T=window.THREE;if(!T)return;
 const QS=new URLSearchParams(location.search);
 const API=window.ZoneEng={ready:false,off:QS.get("zeng")==="0",stats:{},owns:()=>false};
 if(API.off)return;
+// Six DEM vertices beside the west cliff reveal the two basement floors.
+// Use the upper courtyard as datum on both the campus-only and mountain grids.
+API.gradeEngineerHouse=(campus,doorwayLevel)=>{
+  const [x0,z0,x1,z1]=campus.bounds,{n,v}=campus.hm,dx=(x1-x0)/(n-1),dz=(z1-z0)/(n-1);
+  for(let j=Math.ceil((1458-z0)/dz);j<=(1508-z0)/dz;j++){
+    for(let i=Math.ceil((-31-x0)/dx);i<=(-13-x0)/dx;i++){
+      const k=j*n+i;v[k]=Math.min(v[k],doorwayLevel-6.4);
+    }
+  }
+};
 const MOBILE=innerWidth<760||/Mobi|Android/i.test(navigator.userAgent||"");
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let sd=30;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
@@ -80,7 +90,7 @@ const SPEC=[
  {id:"48",cl:1,fl:1,high:4.4,front:[0,-1],lab:"seismic",sign:null},
  {id:"48-1",cl:1,fl:1,high:4.1,front:[1,0],lab:"radio",sign:null},
  /* ── 윗공대 ── */
- {id:"310",cl:2,fl:1,fh:5.6,m:TL.STORE,e:TL.STORE,el:0,eave:2.2,par:0.6,kind:0,sign:null,x:"truss310"},
+ {id:"310",cl:2},
  {id:"311",cl:2,fl:5,fh:3.8,m:TL.TILEV,e:TL.WHITE,el:9,eave:0.4,par:1.0,sign:"311",x:"eaveframe"},
  {id:"312",cl:2,fl:5,fh:3.9,m:TL.CB312,e:TL.WHITE,el:7,eave:0.3,par:1.0,sign:"312",cols:3},
  {id:"313",cl:2,fl:4,fh:4.0,m:TL.GDARK,e:TL.CHAMP,el:12,eave:0.2,par:0.8,sign:"313",fins:1,bay:4.7,face:e=>e.L<12?TL.CHAMP:TL.GDARK},
@@ -1238,11 +1248,275 @@ function construction32(b,Tm,P){
   if(b.labelS)b.labelS.position.y=b.top+5;
   return {fl:0,fence,construction:true,openings:0};
 }
+// 김진균의 2000년 설계 설명과 공대 AIP의 동북측 준공 사진.
+// The east entrance is at the upper courtyard. Two basement levels open on the west slope.
+function engineerHouse(b,F,Tm,P){
+  const door=G.NODES[b.door],base=gh(door[0],door[1]),ridge=register["310"][1],eave=4.35;
+  const {ry}=longest(P),uz=Math.abs(Math.sin(ry)),ux=Math.cos(ry)*Math.sign(Math.sin(ry));
+  const angle=Math.atan2(uz,ux),east=[uz,-ux];
+  const at=(s,d)=>[door[0]+ux*s+east[0]*d,door[1]+uz*s+east[1]*d];
+  const alongDoor=P.map(([x,z])=>(x-door[0])*ux+(z-door[1])*uz);
+  const north=Math.min(...alongDoor),south=Math.max(...alongDoor);
+  const peak=-15.6,front=-3.4,rear=-28.3,glassHalf=8.15;
+  const pitch=d=>ridge-(ridge-eave)*(d-peak)/(front-peak);
+  const block=(s,d,y,w,h,depth,t=TR.W,k=1)=>box(Tm,at(s,d),base+y,w,h,depth,angle,t,k);
+  const beam=(a,c,w,t=TR.W)=>incline(Tm,at(a[0],a[1]),base+a[2],at(c[0],c[1]),base+c[2],w,t);
+  const post=(s,d,y,top,width=.095,t=TR.W)=>block(s,d,y,width,top-y,width,t);
+  const ground=(s,d)=>gh(...at(s,d))-base;
+  const blue=new T.Color("#5888b2");
+  function panel(points,n,tile,face=Tm,tint){
+    const uv=face===Tm?trimUV:tile===TL.GDARK||tile===TL.GTEAL?
+      (t,u,v)=>tileUV(t,.39+.075*u,.27+.38*v):tileUV;
+    const verts=points.map(([s,d,y],i)=>{
+      const p=at(s,d),u=[0,1,1,0][i],v=[0,0,1,1][i];
+      return [p[0],base+y,p[1],...n,...uv(tile,u,v),1];
+    });
+    const first=face.c.length;
+    if(verts.length===4)quad(face,...verts,face===F?1.34:0);else tri(face,...verts,face===F?1.34:0);
+    if(tint)for(let i=first;i<face.c.length;i+=3)tint.toArray(face.c,i);
+  }
+  function sheet(l,r,d0,h0,d1,h1,tile,tint){
+    const norm=new T.Vector3(east[0]*(h1-h0),d0-d1,east[1]*(h1-h0)).normalize();
+    if(norm.y<0)norm.negate();
+    panel([[l,d0,h0],[r,d0,h0],[r,d1,h1],[l,d1,h1]],norm.toArray(),tile,Tm,tint);
+  }
+  function wall(s0,s1,d,lo,hi,tile,normal=east){
+    const a=at(s0,d),c=at(s1,d),edge={a,c,L:s1-s0,n:normal};
+    cladding(F,edge,0,1,base+lo,base+hi,tile,0);
+  }
+  // The canopies project beyond the V frames. The clerestory above the doors
+  // occupies the raised break in the front eave, directly below the skylight.
+  const canopy=5.58,threshold=.54,frontDeck=.05,windowHead=eave-.28;
+  const blueFront=peak+(front-peak)*(ridge-canopy)/(ridge-eave);
+  const centerCanopyHalf=10.65,shoulder=peak+3.75;
+  const wingGlass=-5.85,wingEave=-1.35;
+  for(const [l,r] of [[north,-glassHalf],[glassHalf,south]]){
+    const bays=Math.round((r-l)/5.6);
+    block((l+r)/2,(wingGlass+wingEave)/2,eave-.25,r-l,.25,wingEave-wingGlass);
+    wall(l,r,wingGlass,threshold,windowHead,TL.GDARK);
+    const span=(r-l)/bays;
+    for(let j=0;j<bays;j++){
+      const s=l+(j+.5)*span,a=l+j*span,c=a+span;
+      const foot=ground(s,-2.48)+.18;
+      block(s,-2.48,foot-.17,.75,.23,.67,TR.ROOF,.86);
+      // The V opens across the depth of the eave, as seen from the northeast.
+      const side=Math.sign(s);
+      beam([s,-2.48,foot],[s+side*.38,wingEave-.14,eave-.24],.30);
+      beam([s,-2.48,foot],[s-side*.38,wingGlass+.18,eave-.24],.30);
+      post(a,wingGlass+.06,threshold,windowHead,.125);
+      sheet(a,c,front,eave,shoulder,pitch(shoulder),TR.SILVER);
+      const center=(a+c)/2;
+      wall(a+.16,center-.20,wingGlass+.035,threshold+.12,windowHead-.16,TL.SLAT);
+      block((a+center)/2,wingGlass+.055,threshold,span*.46,.73,.15,TR.W,.88);
+      for(const mull of [center+.27,c-.19])post(mull,wingGlass+.10,threshold+.12,windowHead-.13,.115);
+      for(const dy of [1.59,3.65])block((center+c)/2,wingGlass+.10,dy,(c-center)-.1,.075,.105);
+      // A tilting light interrupts every corrugated roof bay.
+      const nose=front-.65,d=front-2.45,w=2.05,low=pitch(nose),high=low+.60;
+      panel([[s-w/2,nose,low],[s+w/2,nose,low],[s+w/2,nose,high],[s-w/2,nose,high]],
+        [east[0],0,east[1]],TL.GDARK,F);
+      for(const sign of [-1,1]){
+        const edge=s+sign*w/2;
+        panel([[edge,nose,low],[edge,nose,high],[edge,d,pitch(d)+.12]], [sign*ux,0,sign*uz],TR.SILVER);
+      }
+      sheet(s-w/2-.05,s+w/2+.05,nose+.08,high,d,pitch(d)+.12,TR.W);
+    }
+  }
+  for(let j=0;j<12;j++){
+    const s=-glassHalf+j*2*glassHalf/12,w=2*glassHalf/12;
+    sheet(s,s+w,blueFront,canopy,peak,ridge-.11,TR.W,blue);
+    sheet(s-.055,s+.055,blueFront,canopy+.065,peak,ridge-.042,TR.W);
+  }
+  sheet(glassHalf-.055,glassHalf+.055,blueFront,canopy+.065,peak,ridge-.042,TR.W);
+  for(const f of [.25,.5,.75]){
+    block(0,blueFront+(peak-blueFront)*f,canopy+(ridge-.11-canopy)*f,2*glassHalf,.042,.066,TR.SILVER);
+  }
+  // On the north gable each triangular frame is drawn across the roof slope.
+  // Both metal shoulders end below the ridge, leaving the sky visible between frames.
+  const backShoulder=peak-3.8,backHeight=pitch(shoulder);
+  const westBlue=-23.25,westBlueHeight=eave+(ridge-eave)*(westBlue-rear)/(peak-rear);
+  for(const [l,r] of [[north,-glassHalf],[glassHalf,south]])sheet(l,r,rear,eave,backShoulder,backHeight,TR.SILVER);
+  sheet(-glassHalf,glassHalf,rear,eave,westBlue,westBlueHeight,TR.SILVER);
+  for(const [l,r] of [[north,-glassHalf],[glassHalf,south]]){
+    sheet(l,r,backShoulder,backHeight,shoulder,backHeight,TR.ROOF);
+  }
+  // The oblique aerial view shows the central glazed roof continuing over the west slope.
+  sheet(-glassHalf,glassHalf,peak,ridge-.11,westBlue,westBlueHeight+.035,TR.W,blue);
+  for(let i=0;i<=12;i++){
+    const s=-glassHalf+2*glassHalf*i/12;
+    sheet(s-.055,s+.055,peak,ridge-.042,westBlue,westBlueHeight+.10,TR.W);
+  }
+  block((north+south)/2,peak,ridge-.30,south-north,.30,.34);
+  const frames=12;
+  for(let i=0;i<=frames;i++){
+    const s=north+(south-north)*i/frames;
+    for(const d of [front,rear])beam([s,d,eave],[s,peak,ridge-.19],.38);
+  }
+  const canopyDepth=frontDeck-blueFront;
+  block(0,(frontDeck+blueFront)/2,canopy-.30,centerCanopyHalf*2,.30,canopyDepth);
+  for(const s of [-3.05,3.05])post(s,-1.56,threshold,canopy-.28,.30);
+  for(const d of [blueFront+.18,frontDeck-.22])block(0,d,canopy-.48,centerCanopyHalf*2,.2,.21);
+  // The game door lies at the front of the porch. The glazed lobby itself is
+  // recessed behind the two columns and the lettering is fixed to its lintel.
+  const doorWidth=4.8,head=2.87,lobby=-4.55;
+  const lobbyGlass=(l,r,lo,hi,t)=>panel([[l,lobby,lo],[r,lobby,lo],[r,lobby,hi],[l,lobby,hi]],
+    [east[0],0,east[1]],t,F);
+  for(const [l,r] of [[-glassHalf,-doorWidth/2],[doorWidth/2,glassHalf]]){
+    lobbyGlass(l,r,threshold,3.44,TL.GDARK);
+    for(let j=0;j<=3;j++)post(l+(r-l)*j/3,lobby+.065,threshold,3.44,.09);
+    for(const y of [1.32,2.5])block((l+r)/2,lobby+.06,y,r-l,.07,.11);
+  }
+  lobbyGlass(-doorWidth/2,doorWidth/2,threshold,head,TL.GTEAL);
+  for(const s of [-2.4,-1.2,0,1.2,2.4])post(s,lobby+.06,threshold,head,.10);
+  block(0,lobby+.01,3.44,2*glassHalf,.37,.19,TR.W,.87);
+  block(0,lobby+.01,head,doorWidth+.15,3.45-head,.19,TR.W,.87);
+  lobbyGlass(-glassHalf,glassHalf,3.81,4.45,TL.GDARK);
+  for(let i=-4;i<=4;i++)post(i*glassHalf/4,lobby+.08,3.80,4.45,.09);
+  block(0,lobby+.01,4.45,2*glassHalf,canopy-4.73,.20,TR.SILVER,.78);
+  for(let s=-centerCanopyHalf+.48;s<centerCanopyHalf;s+=.88){
+    block(s,(blueFront+frontDeck)/2,canopy-.37,.063,.07,canopyDepth-.14,TR.SILVER,.90);
+  }
+  for(const [id,y,w,h] of [["310-engineering",head+.40,3.20,.36],["310-house",head+.10,2.24,.28]]){
+    window.CampusInscriptions?.place(Tm,id,at(0,lobby+.12),east,base+y,w,h);
+  }
+  for(const s of [-glassHalf,glassHalf]){
+    const sign=Math.sign(s);
+    panel([[s,lobby,threshold],[s,front,threshold],[s,front,canopy-.35],[s,lobby,canopy-.35]],
+      [sign*ux,0,sign*uz],TL.GDARK,F);
+  }
+  const landing=.08,stairWidth=5.65,tread=.36,apronGrade=Math.min(threshold-.24,ground(0,1.65)+.02);
+  const steps=clamp(Math.round((threshold-apronGrade)/.15),2,7),rise=(threshold-apronGrade)/steps;
+  block(0,(lobby+landing)/2,threshold-.34,2*glassHalf,.34,landing-lobby,TR.PAVE,.92);
+  for(let i=0;i<steps;i++){
+    const y=threshold-(i+1)*rise;
+    block(0,landing+(i+.5)*tread,y-rise-.12,stairWidth,rise+.12,tread,TR.SILVER,.86);
+  }
+  // The wheelchair ramp runs along the forecourt and meets the landing at its corner.
+  const rampEnd=-13.8,rampTop=-stairWidth/2,turn=rampTop-1.5,rampBack=landing,rampFront=landing+1.34;
+  const rampStart=ground(rampEnd,(rampBack+rampFront)/2)+.035;
+  const rampY=s=>rampStart+(threshold-rampStart)*Math.min(1,(s-rampEnd)/(turn-rampEnd));
+  for(const d of [rampBack+.09,rampFront-.09]){
+    beam([rampEnd,d,rampStart+.89],[turn,d,threshold+.90],.058,TR.SILVER);
+    beam([rampEnd,d,rampStart+.48],[turn,d,threshold+.49],.065,TR.TEAL);
+    for(let i=0;i<=5;i++){
+      const s=rampEnd+(turn-rampEnd)*i/5,y=rampY(s);
+      post(s,d,y,y+.91,.060,TR.SILVER);
+    }
+  }
+  panel([[rampEnd,rampBack,rampStart],[turn,rampBack,threshold],[turn,rampFront,threshold],[rampEnd,rampFront,rampStart]],
+    [0,1,0],TR.SILVER);
+  block((turn+rampTop)/2,(rampBack+rampFront)/2,threshold-.15,rampTop-turn,.15,rampFront-rampBack,TR.SILVER);
+  block((turn+rampTop)/2,rampFront-.09,threshold+.86,rampTop-turn,.06,.06,TR.SILVER);
+  API.entry310Floor=(x,z)=>{
+    const dx=x-door[0],dz=z-door[1],s=ux*dx+uz*dz,d=east[0]*dx+east[1]*dz;
+    if(s>=rampEnd&&s<=rampTop&&d>=rampBack&&d<=rampFront)return base+rampY(s);
+    if(Math.abs(s)<=glassHalf&&d>=lobby&&d<=landing)return base+threshold;
+    if(Math.abs(s)<=stairWidth/2&&d>landing&&d<landing+steps*tread){
+      return base+threshold-(1+Math.floor((d-landing)/tread))*rise;
+    }
+    return null;
+  };
+  b.walkThrough=(x,z,pad=0)=>{
+    const dx=x-door[0],dz=z-door[1];
+    return Math.abs(ux*dx+uz*dz)<glassHalf-pad&&east[0]*dx+east[1]*dz>lobby+.15+pad;
+  };
+  // The east forecourt is the datum for the registered two storeys. The west
+  // opening bands continue down two basement levels on the descending site.
+  const basement=-6.45;
+  const westNormal=[-east[0],-east[1]],westHall=13.2;
+  const balcony=(l,r,d,y)=>{
+    block((l+r)/2,d+1.0,y-.42,r-l,.43,2.22,TR.SILVER,.87);
+    for(const dy of [.28,.56,.84,1.01])block((l+r)/2,d,y+dy,r-l,.055,.05);
+    const spans=Math.ceil((r-l)/2.25);
+    for(let i=0;i<=spans;i++)post(l+(r-l)*i/spans,d,y,y+1.04,.065);
+  };
+  const lowerStoreys=[[basement,-3.2],[-3.2,threshold],[threshold,eave]];
+  wall(north,south,rear+.29,basement-2.0,basement,TL.BASE,westNormal);
+  for(const [l,r] of [[north,-westHall],[westHall,south]]){
+    for(const [lo,hi] of lowerStoreys){
+      wall(l,r,rear+.30,lo,hi,TL.GDARK,westNormal);
+      block((l+r)/2,rear,lo,r-l,.42,.66,TR.SILVER,.88);
+    }
+    for(const y of [-3.2,threshold])balcony(l,r,rear-1.9,y);
+    for(let s=l;s<=r-1.5;s+=5.25){
+      beam([s,rear-1.75,-3.1],[s+1.26,rear-2.84,threshold],.25);
+      beam([s,rear-1.75,threshold],[s+1.50,rear-3,eave-.16],.27);
+    }
+    block((l+r)/2,rear-1.40,eave-.22,r-l,.23,3.78);
+  }
+  // ARKO's southwest photograph shows a sloping glazed hall between the
+  // exposed concrete balconies, projected further at its upper edge.
+  const glassD=h=>rear-.62-(h+3.2)*.39;
+  const westHead=eave+.27,glassToe=-3.2;
+  block(0,rear-1.8,westHead,westHall*2+.4,.24,5.0);
+  wall(-westHall,westHall,rear+.30,basement,glassToe,TL.GDARK,westNormal);
+  block(0,rear,glassToe-.22,westHall*2,.52,.95,TR.SILVER,.9);
+  const westN=new T.Vector3(-east[0],-.39,-east[1]).normalize().toArray();
+  const rows=5,cols=10;
+  for(let j=0;j<rows;j++){
+    const h=glassToe+(westHead-glassToe)*j/rows,k=glassToe+(westHead-glassToe)*(j+1)/rows;
+    for(let i=0;i<cols;i++){
+      const l=westHall*(-1+2*i/cols),r=l+2*westHall/cols;
+      panel([[l,glassD(h),h],[r,glassD(h),h],[r,glassD(k),k],[l,glassD(k),k]],westN,TL.GTEAL,F);
+    }
+    block(0,glassD(h)-.04,h,westHall*2,.10,.12);
+  }
+  for(let i=0;i<=cols;i++){
+    const s=westHall*(-1+2*i/cols);
+    const halfWidth=i===0||i===cols?.14:.078;
+    panel([[s-halfWidth,glassD(glassToe)-.075,glassToe],[s+halfWidth,glassD(glassToe)-.075,glassToe],
+      [s+halfWidth,glassD(westHead)-.075,westHead],[s-halfWidth,glassD(westHead)-.075,westHead]],westN,TR.W);
+  }
+  for(const sign of [-1,1]){
+    const s=sign*westHall;
+    panel([[s,rear+.30,glassToe],[s,glassD(glassToe),glassToe],[s,glassD(westHead),westHead],[s,rear+.30,westHead]],
+      [sign*ux,0,sign*uz],TL.GTEAL,F);
+  }
+  for(const s of [north,south]){
+    const sign=s===north?-1:1,normal=[sign*ux,0,sign*uz];
+    if(s===south){
+      // The south end is a concrete frame with one large square window and
+      // an opaque blue-grey gable. Only the north end is a full curtain wall.
+      panel([[s,rear,basement],[s,front,basement],[s,front,eave],[s,rear,eave]],normal,TR.W);
+      panel([[s,rear,eave],[s,front,eave],[s,peak,ridge-1.4]],normal,TL.GREY,F);
+      const d0=peak-5.5,d1=peak+5.5,lo=.95,hi=6.66,sf=s+.18;
+      panel([[sf,d0,lo],[sf,d1,lo],[sf,d1,hi],[sf,d0,hi]],normal,TL.GDARK,F);
+      for(let i=0;i<=4;i++)post(sf+.10,d0+(d1-d0)*i/4,lo,hi,i===0||i===4?.22:.105);
+      for(let j=0;j<=5;j++)block(sf+.08,(d0+d1)/2,lo+(hi-lo)*j/5,.2,.11,d1-d0+.23);
+      block(s+1.22,rear+3.6,eave-.24,2.50,.24,9.0);
+      continue;
+    }
+    const cols=8,rows=[basement,-3.2,threshold,eave,5.46,6.65,7.84,9.03,backHeight];
+    const maxH=d=>eave+(backHeight-eave)*Math.min(1,(d-rear)/(backShoulder-rear),(front-d)/(front-shoulder));
+    for(let j=0;j<cols;j++){
+      const a=rear+(front-rear)*j/cols,c=rear+(front-rear)*(j+1)/cols;
+      for(let k=0;k<rows.length-1;k++){
+        const lo=rows[k],hi=rows[k+1],ya=Math.min(hi,maxH(a)),yc=Math.min(hi,maxH(c));
+        if(ya<=lo&&yc<=lo)continue;
+        let l=a,r=c;
+        if(ya<lo)l=a+(c-a)*(lo-ya)/(yc-ya);
+        if(yc<lo)r=a+(c-a)*(ya-lo)/(ya-yc);
+        panel([[s,l,lo],[s,r,lo],[s,r,Math.max(lo,yc)],[s,l,Math.max(lo,ya)]],normal,TL.GDARK,F);
+        block(s+sign*.045,(l+r)/2,lo,.13,.095,r-l);
+      }
+      post(s+sign*.045,a,basement,maxH(a),.14);
+    }
+    block(s+sign*1.1,(front+rear)/2,eave-.25,2.5,.25,front-rear+6);
+    // Daylight remains above the low gable cap inside the outer triangular frame.
+    panel([[s,backShoulder,backHeight],[s,shoulder,backHeight],[s,peak,ridge-1.60]],normal,TR.W);
+    for(const d of [front-1,rear+1])post(s+sign*2.22,d,Math.min(ground(s+sign*2.22,d),threshold),eave-.23,.20);
+  }
+  const low=Math.min(...P.map(p=>gh(...p)));
+  Object.assign(b,{fl:2,h:ridge,ground:low,top:base+ridge,H:base+ridge-low,floorSource:"서울시 건축물대장 표제부"});
+  if(b.labelS)b.labelS.position.y=b.top+5;
+  API.stats.truss310=frames;
+  return {fl:2,low:2,Y0:base,top:b.top};
+}
 /* ───────── 건물 하나 ───────── */
 function buildOne(b,S,F,Tm){
   const podium=S.main?S.main(clean(b.p)):clean(b.p);if(podium.length<3)return null;
   const P=S.upper?S.upper(podium):podium;
   F.site=null;
+  if(S.id==="310")return engineerHouse(b,F,Tm,P);
   if(window.FacadeOpening&&!S.lab&&!["30-2","PP2","46","331"].includes(S.id)){
     const edges=facadeEdges(P),street=G.NODES[b.door]||b.c,prior=longest(P);
     // Prefer the street-facing long elevation. The 39 south shutters and the glass
@@ -1255,7 +1529,7 @@ function buildOne(b,S,F,Tm){
       return e.L*(1+.34*(dx*e.n[0]+dz*e.n[1])/(Math.hypot(dx,dz)||1));
     };
     const edge=edges.reduce((best,e)=>score(e)>score(best)?e:best,prior);
-    F.site={n:edge.n,allFaces:!!researchSashes[S.id]||["310","311","312","313","314","316"].includes(S.id),sash:researchSashes[S.id],edge:[edge.a,edge.c],count:0,trim:Tm,reveal:S.m===TL.BRICKW?TR.ROOF:TR.W};
+    F.site={n:edge.n,allFaces:!!researchSashes[S.id]||["311","312","313","314","316"].includes(S.id),sash:researchSashes[S.id],edge:[edge.a,edge.c],count:0,trim:Tm,reveal:S.m===TL.BRICKW?TR.ROOF:TR.W};
   }
   if(S.id==="43-2")return dataAnnexTerrace(b,S,F,Tm,P);
   if(S.id==="30-2")return canteen30(b,S,F,Tm,P);
@@ -1270,18 +1544,15 @@ function buildOne(b,S,F,Tm){
   // At 39 the set-back sixth storey and at 314 the stair head sit above the typical plate.
   const bodyFloors=record?record[0]-(S.id==="39"?1:0):S.fl;
   const heightLevels=bodyFloors+(["39","314"].includes(S.id)?1:0);
-  const capHeight=S.id==="310"?6.2:S.id==="39"?0.48:S.id==="314"?0.4:S.par||.9;
+  const capHeight=S.id==="39"?0.48:S.id==="314"?0.4:S.par||.9;
   const FH=record?.[1]?(record[1]-capHeight)/(heightLevels+(S.daylightBasement?1:0)):S.fh;
   const BAY=S.bay||3.6;
   if(F.site&&["133","42","42-1","316","314","41"].includes(S.id)){
     const side=facadeEdges(P).filter(e=>Math.abs(e.n[0]*F.site.n[0]+e.n[1]*F.site.n[1])<.6)
       .sort((a,b)=>b.L-a.L)[0];if(side)F.site.other=side.n;
   }
-  // 310's glass hall meets a higher forecourt to the east. Use the ground under the
-  // hall as its datum and close the exposed basement along the downhill west wall.
-  const grade=S.id==="310"?gh(...b.c):gmn;
-  const Y0=grade+0.05+(S.daylightBasement?FH:0);
-  const FMIN=S.daylightBasement||S.id==="310"?-1:0;
+  const Y0=gmn+0.05+(S.daylightBasement?FH:0);
+  const FMIN=S.daylightBasement?-1:0;
   if(!S.fl0)S.fl0=bodyFloors;S.fl=S.fl0;
   if(S.id==="133")return terraced133(b,S,F,Tm,P,gmn,gmx,FH);
   if(S.id==="42"||S.id==="316")return hallAndOffices(b,S,F,Tm,P,gmn,gmx,FH);
@@ -1333,7 +1604,7 @@ function buildOne(b,S,F,Tm){
     box(Tm,[(a[0]+c[0])/2,(a[1]+c[1])/2],YT+par+0.9,L,0.06,0.06,ry,TR.DARK,0.9);const n=Math.max(1,Math.round(L/2));for(let k=0;k<=n;k++)box(Tm,[a[0]+(c[0]-a[0])*k/n,a[1]+(c[1]-a[1])*k/n],YT+par,0.05,0.92,0.05,ry,TR.DARK,0.9);}}
   const LG=longest(P);const ar=area(P);
   // 옥상 계단실, 설비
-  if(S.fl>=2&&!["42-1","316","310"].includes(S.id)){const c0=inside(P,b.c,5);const w=clamp(Math.sqrt(ar)*0.22,4,9);box(Tm,c0,YT+0.2,w,3.0,w*0.7,LG.ry,TR.W,1);
+  if(S.fl>=2&&!["42-1","316"].includes(S.id)){const c0=inside(P,b.c,5);const w=clamp(Math.sqrt(ar)*0.22,4,9);box(Tm,c0,YT+0.2,w,3.0,w*0.7,LG.ry,TR.W,1);
     sd=(seed*1e6|0)+11;for(let k=0;k<4;k++){const q=inside(P,[c0[0]+(rnd()-0.5)*16,c0[1]+(rnd()-0.5)*16],2.5);box(Tm,q,YT+0.2,1.3,1.1,1.0,LG.ry,TR.ROOF,0.75);}}
   // 태양광 줄(남향, +z)
   let nsol=0;if(S.solar){const Q=P;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const v of Q){x0=Math.min(x0,v[0]);x1=Math.max(x1,v[0]);z0=Math.min(z0,v[1]);z1=Math.max(z1,v[1]);}
@@ -1804,61 +2075,6 @@ const XTRA={
     const L=I.LG,n=L.n;const m=[L.a[0]+(L.c[0]-L.a[0])*0.62+n[0]*1.6,L.a[1]+(L.c[1]-L.a[1])*0.62+n[1]*1.6];box(Tm,m,I.Y0+2.6,4.2,0.35,3.2,L.ry,TR.W,1);
     for(const s of [-1.8,1.8]){const p=[m[0]+Math.cos(L.ry)*s+n[0]*1.2,m[1]+Math.sin(L.ry)*s+n[1]*1.2];box(Tm,p,I.Y0-0.4,0.3,3.0,0.3,L.ry,TR.W,0.95);}
     for(let k=0;k<4;k++){const p=[m[0]+n[0]*(1.6+k*0.33),m[1]+n[1]*(1.6+k*0.33)];box(Tm,p,I.Y0-0.16*(k+1),4.4,0.16,0.35,L.ry,TR.W,0.88);}},
-  // 310동 동쪽 도로를 향한 경사 지붕. 파란 중앙부와 양쪽 은색 골판 사이로 흰 용마루가 드러난다.
-  truss310(b,S,F,Tm,I){
-    const {ry}=I.LG,u=[Math.cos(ry),Math.sin(ry)],v=[-u[1],u[0]];
-    const along=I.P.map(p=>p[0]*u[0]+p[1]*u[1]),across=I.P.map(p=>p[0]*v[0]+p[1]*v[1]);
-    const left=Math.min(...along),right=Math.max(...along),mid=(left+right)/2;
-    const sign=Math.sign(v[0]),depth=Math.max(...across)-Math.min(...across)+3;
-    const front=(sign>0?Math.max(...across):Math.min(...across))+sign*1.5;
-    const at=(x,d)=>[u[0]*x+v[0]*(front-sign*d),u[1]*x+v[1]*(front-sign*d)];
-    const eave=I.YT+I.par,ridge=I.Y0+register[S.id][1]-.18;
-    const apron=depth*.15,run=depth*.52,shoulder=apron+(run-apron)*.67;
-    const glazing=new T.Color("#628db3");
-    function sheet(x0,x1,d0,y0,d1,y1,tile,tint){
-      const h=y1-y0,len=Math.hypot(d1-d0,h),n=[sign*v[0]*h/len,(d1-d0)/len,sign*v[1]*h/len];
-      const vert=(x,d,y,s,t)=>{const p=at(x,d);return [p[0],y,p[1],...n,...trimUV(tile,s,t),1];};
-      const first=Tm.c.length;
-      quad(Tm,vert(x0,d0,y0,0,0),vert(x1,d0,y0,1,0),vert(x1,d1,y1,1,1),vert(x0,d1,y1,0,1));
-      if(tint)for(let i=first;i<Tm.c.length;i+=3)tint.toArray(Tm.c,i);
-    }
-    const half=(right-left)*.17;
-    for(const [lo,hi] of [[left,mid-half],[mid+half,right]]){
-      const bays=Math.ceil((hi-lo)/3.8);
-      for(let j=0;j<bays;j++){
-        const x0=lo+(hi-lo)*j/bays,x1=lo+(hi-lo)*(j+1)/bays;
-        sheet(x0,x1,0,eave-.35,apron,eave,TR.SILVER);
-        sheet(x0,x1,apron,eave,shoulder,eave+(ridge-eave)*.67,TR.SILVER);
-      }
-    }
-    for(let i=0;i<12;i++){
-      const x=mid-half+2*half*i/12,w=2*half/12;
-      sheet(x,x+w,apron,eave,run,ridge,TR.W,glazing);
-      incline(Tm,at(x,apron),eave+.024,at(x,run),ridge+.024,.065,TR.SILVER);
-    }
-    for(const t of [.25,.5,.75])box(Tm,at(mid,apron+(run-apron)*t),eave+(ridge-eave)*t,2*half,.042,.07,ry,TR.SILVER);
-    incline(Tm,at(mid+half,apron),eave+.024,at(mid+half,run),ridge+.024,.065,TR.SILVER);
-    sheet(left,right,run,ridge-.15,depth,eave,TR.ROOF);
-    box(Tm,at(mid,run),ridge,right-left,.18,.22,ry,TR.W);
-    const bays=Math.round((right-left)/7);
-    for(let j=0;j<bays;j++){
-      const x=left+(right-left)*(j+.5)/bays,span=(right-left)/(2*bays);
-      for(const side of [-1,1]){
-        incline(Tm,at(x,run),ridge,at(x+side*span,shoulder),eave+(ridge-eave)*.58,.18,TR.W);
-        for(const d of [0,depth]){
-          const foot=at(x,d);
-          incline(Tm,foot,Math.min(gh(...foot),I.Y0)-.12,at(x+side*2.1,d),eave-.06,.29,TR.W);
-        }
-      }
-    }
-    const canopy=apron+2.6;
-    box(Tm,at(mid,apron-canopy/2),eave-.24,half*2.4,.24,canopy,ry,TR.W);
-    for(const side of [-1,1]){
-      const foot=at(mid+side*half*.9,-1.9);
-      box(Tm,foot,I.Y0,.28,eave-I.Y0-.24,.28,ry,TR.W);
-    }
-    I.top=ridge+.18;API.stats.truss310=bays;
-  },
   // 제2파워플랜트(발전, 열 공급 설비, 추정): 옥상 굴뚝 둘과 냉각탑 상자
   stack(b,S,F,Tm,I){const c=inside(I.P,b.c,4);const u=[Math.cos(I.LG.ry),Math.sin(I.LG.ry)];
     for(const s of [-6,6]){const q=[c[0]+u[0]*s,c[1]+u[1]*s];box(Tm,q,I.YT+0.2,1.6,12,1.6,I.LG.ry,TR.SILVER,0.95);box(Tm,q,I.YT+12.2,1.9,0.5,1.9,I.LG.ry,TR.DARK,0.9);}

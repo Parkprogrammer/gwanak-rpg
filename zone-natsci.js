@@ -65,6 +65,8 @@ window.CampusInscriptions=(()=>{
         g.strokeStyle="#393c3b";g.lineWidth=2;g.beginPath();g.moveTo(u,10);g.lineTo(u+3,6);g.stroke();
       }
     });
+    text("310-engineering",520,426,245,23,"ENGINEERING","#69352d",22);
+    text("310-house",896,337,125,22,"엔지니어하우스","#36372e",19);
     text("42-lintel",0,252,768,86,"해양시스템공학연구소","#9a7d45",76);
     text("58-tower",540,0,165,80,"58","#f1f0e8",78);
     text("64-lawn",0,346,512,96,"SNUHALL","#fdf9ed",89);

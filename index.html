@@ -278,10 +278,12 @@ function campusHeight(x,z,heights=HV,triangles=false){const u=clamp((x-X0)/(X1-X
   }
   if(triangles)return (fu+fv<=1?a+(d-a)*fu+(b-a)*fv:e+(b-e)*(1-fu)+(d-e)*(1-fv))-BASE;
   return a*(1-fu)*(1-fv)+d*fu*(1-fv)+b*(1-fu)*fv+e*fu*fv-BASE;}
+window.ZoneEng?.gradeEngineerHouse?.(D,campusHeight(12,1483.9)+BASE);
 const onCampus=(x,z)=>x>=X0&&x<=X1&&z>=Z0&&z<=Z1;
 function hAt(x,z){return !onCampus(x,z)&&MountainTerrain.contains(x,z)?MountainTerrain.heightAt(x,z):campusHeight(x,z);}
 function walkable(x,z){return onCampus(x,z)||MountainTerrain.contains(x,z);}
 function standingHeight(x,z){
+  if(!window.Roads?.lift&&x>7&&x<16&&z>1469&&z<1494)return window.ZoneEng?.entry310Floor?.(x,z)??hAt(x,z);
   return hAt(x,z)+(onCampus(x,z)&&window.Roads?.lift?Roads.lift(x,z):0);
 }
 const inBounds=p=>p[0]>X0&&p[0]<X1&&p[1]>Z0&&p[1]<Z1;

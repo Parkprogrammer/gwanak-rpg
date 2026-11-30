@@ -168,13 +168,16 @@ function clover(){stopGame();const N=36,win=Math.floor(rr()*N);let left=12,over=
 
 /* ───────── 화면: 탐험 수첩, 지도, 연대기, 탐지기 ───────── */
 function injectCSS(){const c=document.createElement("style");c.textContent=`
-#exDet{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(var(--hud-bar-h,64px) + 12px);transform:none;z-index:30;padding:3px 10px;border-radius:99px;background:rgba(10,20,28,.62);color:#f6efe1;font-size:12px;pointer-events:none;white-space:nowrap;opacity:.9}@media (max-width:760px){#exDet{bottom:calc(var(--hud-bar-h,62px) + 160px)}}
+#exDet{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(var(--hud-bar-h,64px) + 12px);transform:none;z-index:30;padding:4px 10px;border-radius:99px;background:rgba(10,20,28,.76);border:1px solid rgba(255,255,255,.16);color:#f6efe1;font-size:12px;pointer-events:auto;display:inline-flex;align-items:center;gap:6px;cursor:grab;white-space:nowrap;opacity:.94}@media (max-width:760px){#exDet{bottom:calc(var(--hud-bar-h,62px) + 160px)}}
+#exDet[hidden]{display:none!important}
 #exDet b{letter-spacing:2px;color:#f5c451}
 .exz{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin:6px 0;font-size:13px}.exz .bar{height:4px;margin-top:2px}
 #exMap{display:block;margin:8px auto;border-radius:10px;background:#0b1a24;max-width:100%;image-rendering:pixelated}
 .exc{margin:4px 0;padding-left:18px}.exc li{margin:3px 0}.exc li.no{color:var(--muted)}
 @media (max-width:760px){.exz{grid-template-columns:1fr}#exDet{bottom:150px}}`;document.head.appendChild(c);
-  const d=document.createElement("div");d.id="exDet";d.hidden=true;d.className="ui-keep";document.body.appendChild(d);}
+  const d=document.createElement("div");d.id="exDet";d.hidden=true;d.className="ui-keep";d.innerHTML=`<span class="exd-t"></span>`;document.body.appendChild(d);
+  const regP=()=>{if(window.Panels&&!d.dataset.pn)Panels.make(d,{id:"exDet",title:"신호 탐지기",icon:"📡",handle:d,min:false,close:true,dragButtons:false});};
+  regP();setTimeout(regP,1500);}
 function drawMap(cv){const s=Math.max(4,Math.min(9,Math.floor(330/NX)));cv.width=NX*s;cv.height=NZ*s;const c=cv.getContext("2d");c.fillStyle="#0b1a24";c.fillRect(0,0,cv.width,cv.height);
   const flip=iz=>iz; // 본 게임 미니맵, 큰 지도와 같은 방향(z가 클수록 아래)
   for(const [k,z] of reach){const ix=Math.floor(k/1000),iz=k%1000;c.fillStyle=cellSet.has(k)?["#e9776b","#f0b33a","#5fd0b8","#7fd36b","#b48cff","#6fb7ff","#c9a36b","#9fd08a","#9aa7ad"][z]:"#1d3540";c.fillRect(ix*s,flip(iz)*s,s-1,s-1);}
@@ -191,9 +194,9 @@ function book(){const got=zoneGot();const r=rankIdx();const nx=RANKS[r+1];const 
   drawMap($("exMap"));
   if(S.hunt)G.act("📜 보물 쪽지 다시 보기",huntCard,true);else if(canHunt)G.act("📜 오늘의 보물 쪽지 받기",()=>{if(newHunt())huntCard();else G.toast("오늘은 쪽지가 없다");},true);
   G.act("🕰️ 관악 연대기",chronicle);G.act("닫기",G.closeCard,!S.hunt&&!canHunt);}
-function chronicle(){G.cardOpen("🕰️ 관악 연대기",`시간의 조각 ${S.frag.length}/${FR.length}`,`<ul class="exc">${FR.map(f=>S.frag.includes(f.id)?`<li><b>${E(f.y)}</b> ${E(f.txt)}</li>`:`<li class="no"><b>${E(f.y)}</b> ??? <small>(${E(f.where)} 어딘가)</small></li>`).join("")}</ul><p class="note">탐지기는 조각이 250m 안에 있을 때만 켜진다. 신호가 다섯 칸이면 발밑이다.</p>`);G.act("탐험 수첩",book,true);G.act("닫기",G.closeCard);}
-function detector(){const el=$("exDet");if(!el)return;if(G.P.inside||G.P.riding||!R.started||!$("card").hidden){el.hidden=true;return;}let best=1e9;for(const f of FR)if(!S.frag.includes(f.id)){const d=Math.hypot(G.P.x-f.c[0],G.P.z-f.c[1]);if(d<best)best=d;}
-  if(best>250){el.hidden=true;return;}const n=best<10?5:best<35?4:best<80?3:best<150?2:1;el.hidden=false;el.innerHTML=`📡 <b>${"▮".repeat(n)}${"▯".repeat(5-n)}</b> ${["","희미한 신호","신호가 잡힌다","가까워진다","아주 가깝다","발밑이다!"][n]}`;}
+function chronicle(){G.cardOpen("🕰️ 관악 연대기",`시간의 조각 ${S.frag.length}/${FR.length}`,`<ul class="exc">${FR.map(f=>S.frag.includes(f.id)?`<li><b>${E(f.y)}</b> ${E(f.txt)}</li>`:`<li class="no"><b>${E(f.y)}</b> ??? <small>(${E(f.where)} 어딘가)</small></li>`).join("")}</ul><p class="note">탐지기는 조각이 45m 안에 가까워졌을 때만 켜진다. 끌어서 옮기거나 ✕로 닫을 수 있다.</p>`);G.act("탐험 수첩",book,true);G.act("닫기",G.closeCard);}
+function detector(){const el=$("exDet");if(!el)return;if(!el.dataset.pn&&window.Panels)Panels.make(el,{id:"exDet",title:"신호 탐지기",icon:"📡",handle:el,min:false,close:true,dragButtons:false});if(G.P.inside||G.P.riding||!R.started||!$("card").hidden){el.hidden=true;return;}let best=1e9;for(const f of FR)if(!S.frag.includes(f.id)){const d=Math.hypot(G.P.x-f.c[0],G.P.z-f.c[1]);if(d<best)best=d;}
+  if(best>45){el.hidden=true;return;}const n=best<8?5:best<16?4:best<26?3:best<36?2:1;el.hidden=false;const sp=el.querySelector(".exd-t")||el;sp.innerHTML=`📡 <b>${"▮".repeat(n)}${"▯".repeat(5-n)}</b> ${["","희미한 신호","신호가 잡힌다","가까워진다","아주 가깝다","발밑이다!"][n]}`;}
 
 /* ───────── 상호작용 ───────── */
 function find(){if(!G||!R||!R.started||G.P.inside||G.P.riding)return null;

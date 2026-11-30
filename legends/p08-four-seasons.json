@@ -1525,6 +1525,88 @@
     "t": "The Red Light on the Hot-Drink Slot",
     "b": "The bottom row of a roadside vending machine glows with a red 'HOT' light. Fingers that don't want to leave their gloves hesitate in front of the buttons."
    }
+  },
+  {
+   "id": "cicada_chorus",
+   "t": "매미 합창 대회",
+   "b": "느티나무 한 그루에서 매미가 울기 시작하자 옆 나무, 그 옆 나무가 따라 운다. 말소리가 묻혀서 옆 사람과 손짓으로 대화하게 된다.",
+   "when": {
+    "season": "summer",
+    "inside": false,
+    "h": [
+     10,
+     17
+    ],
+    "chance": 0.35
+   },
+   "ch": [
+    {
+     "label": "몇 마리인지 세어 본다",
+     "out": [
+      {
+       "p": 0.4,
+       "txt": "열둘까지 세었는데 한꺼번에 뚝 그친다. 정적. 3초 뒤 다시 처음부터. 숫자는 포기하고 박자만 맞춰 본다.",
+       "fx": {
+        "xp": 4
+       },
+       "en": {
+        "txt": "You get to twelve and they all stop at once. Silence. Three seconds later they start over. You give up counting and just keep the beat."
+       }
+      },
+      {
+       "txt": "나무 하나에서만 일곱. 이 나무가 오늘의 지휘자다. 괜히 나무에게 고개를 꾸벅한다.",
+       "fx": {
+        "xp": 3
+       },
+       "en": {
+        "txt": "Seven from this one tree alone. It's today's conductor. You bow to the tree for no reason."
+       }
+      }
+     ],
+     "en": {
+      "label": "Try to count them"
+     }
+    },
+    {
+     "label": "녹음해서 과제 알림음으로 쓴다",
+     "out": [
+      {
+       "txt": "녹음은 잘 됐다. 그런데 틀어 보니 강의실 에어컨 소리 같다. 그래도 들을 때마다 여름이 떠오를 것 같아 지우지 않는다.",
+       "fx": {
+        "xp": 3
+       },
+       "en": {
+        "txt": "The recording comes out fine, but played back it sounds like a classroom air conditioner. You keep it anyway. It'll always sound like summer."
+       }
+      }
+     ],
+     "en": {
+      "label": "Record it for your homework alarm"
+     }
+    },
+    {
+     "label": "그늘 벤치에 앉아 그냥 듣는다",
+     "out": [
+      {
+       "txt": "눈을 감으니 소리가 파도처럼 오르내린다. 바람이 한 번 지나가고, 땀이 식는다. 5분이 30분 같았는데 시계는 정말 5분이다.",
+       "fx": {
+        "st": 10,
+        "xp": 2
+       },
+       "en": {
+        "txt": "Eyes closed, the sound rises and falls like waves. A breeze passes and your sweat cools. Five minutes felt like thirty, but the clock says five."
+       }
+      }
+     ],
+     "en": {
+      "label": "Sit on a shady bench and just listen"
+     }
+    }
+   ],
+   "en": {
+    "t": "The Cicada Choir Contest",
+    "b": "One zelkova starts buzzing, then the next tree joins in, then the one after that. Talking is hopeless, so you end up chatting with the person next to you in hand signals."
+   }
   }
  ],
  "chatter": [

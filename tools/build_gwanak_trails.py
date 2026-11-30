@@ -247,8 +247,12 @@ def build():
         t = tags(nodes[i])
         places.append({'id':i,'name':t.get('name',t.get('description')),'type':kind,'node':i})
     places.extend(fixes)
-    used = {n for w in ways for n in w['p']} | {p['node'] for p in places}
-    ids = sorted(used, key=lambda n:(isinstance(n,str),n))
+    # Number nodes in trail order. Neighbours then have short coordinate
+    # deltas and most path indices advance by one in the initial download.
+    ordered = dict.fromkeys(n for w in ways for n in w['p'])
+    for place in places:
+        ordered[place['node']] = None
+    ids = list(ordered)
     ix = {n:i for i,n in enumerate(ids)}
     for w in ways+routes:
         w['p'] = [ix[n] for n in w['p']]

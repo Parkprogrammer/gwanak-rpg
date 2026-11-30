@@ -94,7 +94,7 @@ function buildHae(){HA=HAE.map(([n,f],i)=>{let a=null;try{a=f();}catch(_){}const
 /* ───────── 3D 표식 ───────── */
 const meshes=[];
 function mk(geo,color,x,y,z,em){const m=new T.Mesh(geo,new T.MeshLambertMaterial({color,emissive:em||0x000000}));m.position.set(x,y,z);return m;}
-let HGEO=null,HMAT=null;
+let HGEO=null,HMAT=null;const SH={};
 function haeMat(){return HMAT||(HMAT=new T.MeshLambertMaterial({vertexColors:true}));}
 function haeGeo(){if(HGEO)return HGEO;const parts=[[new T.BoxGeometry(0.9,0.4,0.9),0x8d8d86,0,0.2,0],[new T.SphereGeometry(0.42,10,8),0xa6a69c,0,0.75,0],[new T.SphereGeometry(0.28,10,8),0xb5b5aa,0,1.2,0.22],
     [new T.SphereGeometry(0.06,6,6),0x3f8fe0,-0.1,1.27,0.46],[new T.SphereGeometry(0.06,6,6),0x3f8fe0,0.1,1.27,0.46]];
@@ -103,13 +103,15 @@ function haeGeo(){if(HGEO)return HGEO;const parts=[[new T.BoxGeometry(0.9,0.4,0.
   for(const [q,c] of qs){const k=q.attributes.position.count;pos.set(q.attributes.position.array,o*3);nor.set(q.attributes.normal.array,o*3);for(let i=0;i<k;i++){col[(o+i)*3]=c.r;col[(o+i)*3+1]=c.g;col[(o+i)*3+2]=c.b;}o+=k;q.dispose();}
   HGEO=new T.BufferGeometry();HGEO.setAttribute("position",new T.BufferAttribute(pos,3));HGEO.setAttribute("normal",new T.BufferAttribute(nor,3));HGEO.setAttribute("color",new T.BufferAttribute(col,3));HGEO.computeBoundingSphere();return HGEO;}
 function buildMeshes(){for(const m of meshes)G.scene.remove(m);meshes.length=0;
-  for(const v of VISTA){const y=G.hAt(v.c[0],v.c[1]);const g=new T.Group();g.add(mk(new T.CylinderGeometry(0.07,0.07,5,6),0xd9d2c0,0,2.5,0));const f=mk(new T.BoxGeometry(1.3,0.7,0.05),0xf0b33a,0.7,4.6,0);g.add(f);g.position.set(v.c[0],y,v.c[1]);g.userData={k:"vista",id:v.id,flag:f};G.scene.add(g);meshes.push(g);}
+  // 전망 깃발: 깃대, 깃발 모양과 재질을 모두 공유(재질은 못 찾음/찾음 둘). 예전엔 깃발마다 모양 2, 재질 2를 새로 만들었다
+  if(!SH.pole){SH.pole=new T.CylinderGeometry(0.07,0.07,5,6);SH.poleM=new T.MeshLambertMaterial({color:0xd9d2c0});SH.flag=new T.BoxGeometry(1.3,0.7,0.05);SH.flagM=new T.MeshLambertMaterial({color:0xf0b33a});SH.flagM2=new T.MeshLambertMaterial({color:0x5fd0b8});SH.frag=new T.OctahedronGeometry(0.32);SH.fragM=new T.MeshLambertMaterial({color:0xf5c451,emissive:0x8a6a10});}
+  for(const v of VISTA){const y=G.hAt(v.c[0],v.c[1]);const g=new T.Group();const pole=new T.Mesh(SH.pole,SH.poleM);pole.position.y=2.5;g.add(pole);const f=new T.Mesh(SH.flag,SH.flagM);f.position.set(0.7,4.6,0);g.add(f);g.position.set(v.c[0],y,v.c[1]);g.userData={k:"vista",id:v.id,flag:f};G.scene.add(g);meshes.push(g);}
   // 해태: 받침, 몸, 머리, 두 눈을 정점색 메시 하나로(석상마다 그리기 1번, 예전 5번). 모양과 색은 그대로, 눈은 발광 대신 밝은 파랑
   const hg=haeGeo(),hm=haeMat();
   for(const h of HA){const y=G.hAt(h.c[0],h.c[1]);const g=new T.Mesh(hg,hm);g.position.set(h.c[0],y,h.c[1]);g.userData={k:"hae",id:h.id};G.scene.add(g);meshes.push(g);}
-  for(const f of FR){const y=G.hAt(f.c[0],f.c[1]);const m=mk(new T.OctahedronGeometry(0.32),0xf5c451,f.c[0],y+0.6,f.c[1],0x8a6a10);m.userData={k:"frag",id:f.id};m.visible=false;G.scene.add(m);meshes.push(m);}}
+  for(const f of FR){const y=G.hAt(f.c[0],f.c[1]);const m=new T.Mesh(SH.frag,SH.fragM);m.position.set(f.c[0],y+0.6,f.c[1]);m.userData={k:"frag",id:f.id};m.visible=false;G.scene.add(m);meshes.push(m);}}
 function animate(t){for(const m of meshes){const u=m.userData;if(u.k==="frag"){const f=FR.find(x=>x.id===u.id);m.visible=!!f&&!S.frag.includes(u.id)&&near(f.c,16);if(m.visible){m.rotation.y=t*2;m.position.y=G.hAt(f.c[0],f.c[1])+0.6+Math.sin(t*3)*0.12;}}
-    else if(u.k==="vista"){u.flag.rotation.y=Math.sin(t*2)*0.25;u.flag.material.color.setHex(S.vista.includes(u.id)?0x5fd0b8:0xf0b33a);}}}
+    else if(u.k==="vista"){u.flag.rotation.y=Math.sin(t*2)*0.25;const fm=S.vista.includes(u.id)?SH.flagM2:SH.flagM;if(u.flag.material!==fm)u.flag.material=fm;}}}
 
 /* ───────── 탐험 등급 ───────── */
 const RANKS=[["길치",0],["동네 산책러",60],["캠퍼스 탐험가",160],["관악 길잡이",300],["지도 제작자",480],["관악의 발",700],["걸어 다니는 전설",950]];

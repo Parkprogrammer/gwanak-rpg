@@ -1141,7 +1141,7 @@ $("smRestore").onclick=restoreAll;$("smResult").onclick=smashResult;$("smSound")
 $("hint").onclick=()=>interact();
 
 /* ───────── 루프 ───────── */
-let last=performance.now(),hudT=0,miniT=0;const camTarget=new THREE.Vector3();
+let last=performance.now(),hudT=0,miniT=0;const camTarget=new THREE.Vector3(),_camGoal=new THREE.Vector3();
 const C_DAY=new THREE.Color("#a9cbe0"),C_DUSK=new THREE.Color("#e7a982"),C_NIGHT=new THREE.Color("#18233f");
 /* 실제 해 위치: 서울(37.46N, 126.95E), 2026-03-02부터의 날짜와 한국 표준시 */
 function sunAt(d,h){const doy=61+d,dec=23.44*Math.sin(2*Math.PI*(284+doy)/365)*Math.PI/180,B=2*Math.PI*(doy-81)/364,eot=9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B);
@@ -1189,7 +1189,7 @@ function frame(now){
   let q=P.quests.find(q=>!q.done);if(!q){const c=P.classes.find(c=>c.st==="todo");if(c)q={type:"class",target:c.b};}if(q){let x,y,z;if(q.type==="cat"){const c=CATS.find(c=>c.name===q.target);x=c.x;z=c.z;y=hAt(x,z)+3.5;}else{x=q.target.c[0];z=q.target.c[1];y=q.target.top+11;}
     qMark.position.set(x,y+Math.sin(now/300)*0.8,z);qMark.rotation.y=now/600;qMark.visible=true;}else qMark.visible=false;
   // 카메라
-  const py=(P.inside||P.riding?hAt(P.x,P.z):footY)+1.6;camTarget.lerp(new THREE.Vector3(P.x,py,P.z),Math.min(1,rdt*8));
+  const py=(P.inside||P.riding?hAt(P.x,P.z):footY)+1.6;_camGoal.set(P.x,py,P.z);if(camTarget.distanceToSquared(_camGoal)>1600)camTarget.copy(_camGoal);else camTarget.lerp(_camGoal,Math.min(1,rdt*8));// 순간이동(40m 넘게 떨어짐)은 카메라를 바로 옮긴다. 예전엔 캠퍼스를 가로질러 미끄러지며 지나가는 칸까지 불러와 이동이 굼떠 보였다(건의함)
   const cy=Math.sin(camPitch)*camDist,ch=Math.cos(camPitch)*camDist;
   let cxp=camTarget.x+Math.sin(camYaw)*ch,czp=camTarget.z+Math.cos(camYaw)*ch,cyp=camTarget.y+cy;cyp=Math.max(cyp,hAt(cxp,czp)+2);
   camera.position.set(cxp,cyp,czp);camera.lookAt(camTarget);

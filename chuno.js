@@ -40,7 +40,22 @@ const ART=[
   d:L("창밖 관악산 너머로 해가 지는 저녁, 화이트보드 수식과 반짝이는 GPU 랙 곁에서 즐겁게 토론하는 학회원들.","Deepest members debating curves at the whiteboard beside glowing GPU racks as dusk settles over Gwanaksan.")},
  {id:"seasons",src:"art/gwanak-four-seasons.jpg",
   t:L("관악의 사계: 자하연과 버들골","Four Seasons of Gwanak: Jahayeon & Beodeulgol"),
-  d:L("버드나무 아래 자하연 오리들과 햇살 가득한 버들골 잔디. 고민 절반이 바람에 날아가는 관악의 오후.","Ducks gliding on Jahayeon beneath willows and sunlit Beodeulgol grass where half your worries blow away.")}
+  d:L("버드나무 아래 자하연 오리들과 햇살 가득한 버들골 잔디. 고민 절반이 바람에 날아가는 관악의 오후.","Ducks gliding on Jahayeon beneath willows and sunlit Beodeulgol grass where half your worries blow away.")},
+ {id:"stargaze",src:"art/gwanak-stargaze.jpg",
+  t:L("46동 천문대와 관악산 은하수","Bldg 46 Observatory & Gwanaksan Milky Way"),
+  d:L("은하수와 황금 유성우가 쏟아지는 밤, 황동 망원경 곁에서 30년 전 혜성 약속을 올려다보는 두 학생.","Under a vivid Milky Way and golden meteors, two students gaze up beside a brass telescope at Bldg 46.")},
+ {id:"cafe",src:"art/gwanak-cafe-latte.jpg",
+  t:L("가을 은행나무와 자하연 라떼 한 잔","Autumn Ginkgo & a Warm Campus Latte"),
+  d:L("창밖 황금빛 은행나무 길을 바라보며 즐기는 하트 라떼 아트와 갓 구운 바삭한 와플의 여유.","Heart latte art and a fresh crisp waffle beside a sunlit window overlooking golden autumn ginkgo trees.")},
+ {id:"moa",src:"art/gwanak-moa-atelier.jpg",
+  t:L("미술관(151동) 야외 이젤 스케치","Outdoor Easel Sketching at MoA (Bldg 151)"),
+  d:L("현대적인 유리 건축과 초록 관악산 능선 사이에서 수채화 팔레트를 펼친 미대생들의 맑은 오후.","Fine arts students painting Gwanaksan's lush green ridges beside the cantilevered glass plaza of MoA.")},
+ {id:"kyujanggak",src:"art/gwanak-kyujanggak.jpg",
+  t:L("규장각(103동) 서고의 옛 관악 지도","Antique Gwanak Map inside Kyujanggak (Bldg 103)"),
+  d:L("오후 햇살이 스미는 고서 서고 책상 위, 200년 전 산수화 한지 지도와 매화 놋쇠 책갈피.","Golden afternoon sunbeams over a quiet wooden archive desk with a 200-year-old ink-wash mountain scroll.")},
+ {id:"cat",src:"art/gwanak-cat-campus.jpg",
+  t:L("벚꽃 계단의 순찰대장 삼색 고양이","Calico Patrol Captain on Blossom Steps"),
+  d:L("분홍 벚꽃잎이 흩날리는 화강암 계단 위에서 느긋하게 학생들을 반겨 주는 캠퍼스 명예 순찰대장 샤냥이.","Honorary patrol captain Sha-nyang greeting smiling students on sunlit granite steps beneath drifting cherry blossoms.")}
 ];
 API.ART=ART;
 
@@ -135,7 +150,7 @@ function openHub(backBld){
   G.act(L("💬 오늘의 '을마나 좋아~' 한마디","💬 Today's 'How Sweet~' Line"),()=>sayQuote(backBld),st.quoteDay!==K.day());
   G.act(L("🏃 관악 추노 런 (301동 → 정문)","🏃 Gwanak Chuno Run (301 -> Gate)"),()=>startRun(backBld),st.quoteDay===K.day());
   G.act(L("🍲 녹두거리 눈물의 국밥 끓이기","🍲 Cook Heartwarming Nokdu Soup"),()=>startGukbap(backBld));
-  G.act(L("🖼️ 관악 명장면 화첩 (일러스트 6장)","🖼️ Gwanak Story Art Gallery (6 Artworks)"),()=>openGallery(null,backBld));
+  G.act(L("🖼️ 관악 명장면 화첩 (일러스트 {#}장)","🖼️ Gwanak Story Art Gallery ({#} Artworks)",ART.length),()=>openGallery(null,backBld));
   G.act(L("닫기","Close"),backBld?()=>G.renderBuildingCard(backBld):G.closeCard);
 }
 API.openHub=openHub;

@@ -32,9 +32,9 @@ const results=[];const ok=(n,c,i="")=>{results.push(c);console.log(c?"PASS":"FAI
       __g.closeCard();
       return {hasNpc,artCount,btns,hasRunCv,hasSoup,galTiles,quotes:Chuno.S().quotes};
     });
-    ok("3D 대길 선배 NPC 생성 및 일러스트 6종 등록",d.hasNpc&&d.artCount===6,d);
+    ok("3D 대길 선배 NPC 생성 및 일러스트 11종 등록",d.hasNpc&&d.artCount===11,d);
     ok("301동 건물 카드에 대길 선배 & 화첩 단추 노출",d.btns.some(t=>/대길 선배/.test(t)),d.btns);
-    ok("추노 런, 눈물의 국밥 끓이기, 명장면 화첩(6타일) 정상 열림",d.hasRunCv&&d.hasSoup&&d.galTiles===6&&d.quotes>=1,d);
+    ok("추노 런, 눈물의 국밥 끓이기, 명장면 화첩(11타일) 정상 열림",d.hasRunCv&&d.hasSoup&&d.galTiles===11&&d.quotes>=1,d);
     ok("오류 없음",errs.length===0,errs.slice(0,5).join(" | "));
   }catch(e){ok("예외",false,String(e&&e.stack||e).slice(0,600));}
   finally{await b.close();console.log(results.filter(Boolean).length+"/"+results.length+" 통과");}

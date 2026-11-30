@@ -98,11 +98,12 @@ function birds(g){const avoid=[...(g.FOODS||[]),g.SU,g.LIB].filter(Boolean).map(
     if(L.length<3)return;AL.scene.sites.push({kind:id,x:cx,z:cz,n:L.length});
     AL.near(cx,cz,200,()=>AL.instance(id,L.map(b=>({x:b.x,z:b.z,ry:b.yaw})),{parent:root,dynamic:true,far:120}).then(im=>{let last=performance.now();
       im.onBeforeRender=()=>{const now=performance.now(),dt=Math.min(0.1,(now-last)/1000);last=now;const p=g.P||g.camera.position,t=now/1000;
-        L.forEach((b,i)=>{const gy=g.hAt(b.x,b.z);
+        L.forEach((b,i)=>{
           if(!b.fly&&Math.hypot(p.x-b.x,p.z-b.z)<5){b.fly=4+rnd()*4;const a=Math.atan2(b.z-p.z,b.x-p.x)+(rnd()-0.5);b.vx=Math.cos(a)*5;b.vz=Math.sin(a)*5;b.vy=3;b.yaw=Math.atan2(b.vx,b.vz);}
-          if(b.fly>0){b.fly-=dt;b.x+=b.vx*dt;b.z+=b.vz*dt;b.y=Math.max(0,b.y+b.vy*dt);if(b.fly<=0){b.fly=0;b.x=b.hx+(rnd()-0.5)*3;b.z=b.hz+(rnd()-0.5)*3;b.y=0;}}
+          if(b.fly>0){b.fly-=dt;b.x+=b.vx*dt;b.z+=b.vz*dt;b.y=Math.max(0,b.y+b.vy*dt);b.gy=null;if(b.fly<=0){b.fly=0;b.x=b.hx+(rnd()-0.5)*3;b.z=b.hz+(rnd()-0.5)*3;b.y=0;}}
+          if(b.gy==null)b.gy=g.hAt(b.x,b.z);
           const peck=b.fly?0:Math.max(0,Math.sin(t*2.2+b.ph))*0.35;
-          AL.setAt(im,i,{x:b.x,y:gy+b.y+(b.fly?Math.sin(t*20+i)*0.05:0),z:b.z,ry:b.yaw+(b.fly?0:Math.sin(t*0.4+b.ph)*0.6),rx:peck});});
+          AL.setAt(im,i,{x:b.x,y:b.gy+b.y+(b.fly?Math.sin(t*20+i)*0.05:0),z:b.z,ry:b.yaw+(b.fly?0:Math.sin(t*0.4+b.ph)*0.6),rx:peck});});
         im.computeBoundingSphere();};}));};
   const gp=window.Landmarks&&Landmarks.list?Landmarks.list().find(l=>/정문/.test(l.name)):null;
   const gx=gp?gp.x:(g.GATE&&g.GATE[0]),gz=gp?gp.z:(g.GATE&&g.GATE[1]);
@@ -137,8 +138,10 @@ function walkers(g){if(!g.astar||!g.nearestNode||!ASSETS.makePerson)return;const
       AL.make("dog",{tint:k?0x6b4a2e:0xf2e6d0}).then(dog=>{dog.userData.__pfDone=1;root.add(dog);
         const lg=new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]);const leash=new T.Line(lg,new T.LineBasicMaterial({color:k?0xc0392b:0x2c3e50}));leash.frustumCulled=false;root.add(leash);
         let s=rnd()*len,dir=1,last=performance.now(),pause=0;const at=d=>{let i=1;while(i<cum.length-1&&cum[i]<d)i++;const f=(d-cum[i-1])/((cum[i]-cum[i-1])||1);return [pts[i-1][0]+(pts[i][0]-pts[i-1][0])*f,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*f];};
-        const off=[0.7,0.0];const tick=()=>{const now=performance.now(),dt=Math.min(0.1,(now-last)/1000);last=now;const c=g.camera.position;
-          const vis=Math.hypot(c.x-man.position.x,c.z-man.position.z)<160;man.visible=dog.visible=leash.visible=vis;
+        let off=[0.7,0.0],cullT=0;const tick=()=>{const now=performance.now(),dt=Math.min(0.1,(now-last)/1000);last=now;
+          if(document.hidden){requestAnimationFrame(tick);return;}
+          if(!man.visible&&now-cullT<250){requestAnimationFrame(tick);return;}cullT=now;
+          const c=g.camera.position,vis=Math.hypot(c.x-man.position.x,c.z-man.position.z)<160;man.visible=dog.visible=leash.visible=vis;
           if(vis){if(pause>0)pause-=dt;else{s+=dir*1.05*dt;if(s>len||s<0){dir=-dir;s=Math.max(0,Math.min(len,s));pause=2+rnd()*3;}}
             const p=at(s),q=at(Math.max(0,Math.min(len,s+dir*0.5)));const yaw=Math.atan2(q[0]-p[0],q[1]-p[1]);
             man.position.set(p[0],g.hAt(p[0],p[1]),p[1]);man.rotation.y=yaw;

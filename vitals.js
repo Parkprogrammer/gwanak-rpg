@@ -144,7 +144,7 @@ const fight0=()=>T(()=>inFight(),false);
 /* HP 자연 회복 비율(최대의 몇 분의 1, 초당): 기본 5분에 가득, 가만히 쉬면 2배, 건물 안 1.5배, 버들골 3배, 밥 먹은 직후 2배, 컨디션과 체력 능력치 */
 function hpRate(){const P=G.P,c=T(()=>Grow.cond(),2);let k=c===0?0:c===1?0.5:c===3&&T(()=>G.hourOf(),12)<14?1.5:1;if(cafOver())k=0;
   if(stillT>3)k*=2;if(inBudle())k*=3;if(P&&P.inside)k*=1.5;if(now()-lastMeal<120000)k*=2;return k*regenMul()/300;}
-function loop(){requestAnimationFrame(loop);const t=now(),dt=Math.min(0.25,(t-lastT)/1000);lastT=t;if(!G||!G.P)return;
+function loop(){requestAnimationFrame(loop);const t=now(),dt=Math.min(0.25,(t-lastT)/1000);lastT=t;if(document.hidden||!G||!G.P)return;
   try{step(dt);}catch(e){if(!step.w){step.w=1;console.warn("[Vitals]",e);}}}
 function step(dt){const P=G.P;norm();
   if(faintSt){P.x=faintSt.x;P.z=faintSt.z;P.mt=null;if(P.route&&P.route.length)P.route=[];hud();return;}
@@ -301,9 +301,11 @@ function mountHud(){if(box&&box.isConnected)return box;const hud=$("hud");if(!hu
    <div class="sts" aria-label="상태"></div></div>`;
   if(stRow&&stRow.parentNode===hud)hud.insertBefore(box,stRow);else hud.appendChild(box);
   box.querySelector(".por").onclick=e=>{e.stopPropagation();sheet();};return box;}
-function setBar(k,v,max){const el=box&&box.querySelector(`.vt-bar.${k}`);if(!el)return;const w=cl(v/max*100,0,100);const fl=el.querySelector(".fl"),gh=el.querySelector(".gh");
-  const pw=prev[k];fl.style.width=w+"%";if(pw<0||w>=pw){gh.style.transition="none";gh.style.width=w+"%";void gh.offsetWidth;gh.style.transition="";}else gh.style.width=w+"%";prev[k]=w;
-  el.querySelector(".num").textContent=`${Math.floor(v)}/${max}`;if(k==="hp")el.classList.toggle("lo",v<max*0.25);if(k==="st")el.classList.toggle("lo",v<max*0.25);}
+function setBar(k,v,max){const el=box&&box.querySelector(`.vt-bar.${k}`);if(!el)return;const w=+cl(v/max*100,0,100).toFixed(2),numTxt=`${Math.floor(v)}/${max}`;
+  const pw=prev[k];if(pw===w&&prev[k+"_n"]===numTxt)return;prev[k+"_n"]=numTxt;
+  const fl=el.querySelector(".fl"),gh=el.querySelector(".gh");
+  fl.style.width=w+"%";if(pw<0||w>=pw){gh.style.transition="none";gh.style.width=w+"%";}else{gh.style.transition="";gh.style.width=w+"%";}prev[k]=w;
+  el.querySelector(".num").textContent=numTxt;if(k==="hp"||k==="st")el.classList.toggle("lo",v<max*0.25);}
 function bump(k,dir){const el=box&&box.querySelector(`.vt-bar.${k}`);if(!el||calm())return;const c=dir<0?"vt-shake":"vt-glow";el.classList.remove(c);void el.offsetWidth;el.classList.add(c);setTimeout(()=>el.classList.remove(c),dir<0?340:500);}
 function hud(){if(now()-hudT<150)return;hudT=now();if(!mountHud())return;const P=G.P;
   setBar("hp",Z.hp,hpMax());setBar("mp",Z.mp,mpMax());setBar("st",P.st||0,stMax());

@@ -1115,19 +1115,25 @@ function flushHud(){
   if(showH){if(_hudPrev.hint!==hint){_hudPrev.hint=hint;he.innerHTML=hint;}if(he.hidden)he.hidden=false;}else if(!he.hidden)he.hidden=true;
 }
 // 미니맵
-const mini=$("mini"),mc=mini.getContext("2d");
-function drawMini(){if(getComputedStyle(mini).display==="none")return;const W=mini.width,H=mini.height,s=2.2;// 화면 1px = 약 2.2m
+const mini=$("mini"),mc=mini.getContext("2d");let _miniCampusPath=null,_miniBldPath=null;
+function ensureMiniPaths(){
+  if(!_miniCampusPath&&D.campus){const p=new Path2D();for(const ring of D.campus){ring.forEach((q,i)=>{i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]);});p.closePath();}_miniCampusPath=p;}
+  if(!_miniBldPath&&B&&B.length){const p=new Path2D();for(const b of B){if(!b.p||b.p.length<3)continue;b.p.forEach((q,i)=>{i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]);});p.closePath();}_miniBldPath=p;}
+}
+function drawMini(){if(!mini.offsetParent)return;const W=mini.width,H=mini.height,s=2.2;// 화면 1px = 약 2.2m
   mc.fillStyle="#22313d";mc.fillRect(0,0,W,H);const cx=TX(P.x),cz=TZ(P.z),span=W*s*sx/2;
   mc.drawImage(tex,cx-span,cz-span*H/W,span*2,span*2*H/W,0,0,W,H);
   const toM=(x,z)=>[(TX(x)-cx)/(span*2)*W+W/2,(TZ(z)-cz)/(span*2*H/W)*H+H/2];
+  const kx=W*sx/(2*span),kz=W*sz/(2*span);
+  ensureMiniPaths();
+  mc.save();mc.setTransform(kx,0,0,kz,W/2-P.x*kx,H/2-P.z*kz);
   if(miniTrails.size){
-    const kx=W*sx/(2*span),kz=W*sz/(2*span);
-    mc.save();mc.setTransform(kx,0,0,kz,W/2-P.x*kx,H/2-P.z*kz);
     mc.lineJoin=mc.lineCap="round";
-    for(const {width,color,plaza,path} of miniTrails.values()){if(plaza){mc.fillStyle=color;mc.fill(path);}else{mc.strokeStyle=color;mc.lineWidth=Math.max(1.6,width);mc.stroke(path);}}mc.restore();
+    for(const {width,color,plaza,path} of miniTrails.values()){if(plaza){mc.fillStyle=color;mc.fill(path);}else{mc.strokeStyle=color;mc.lineWidth=Math.max(1.6,width);mc.stroke(path);}}
   }
-  if(D.campus){mc.strokeStyle="#f0b33a99";mc.lineWidth=1.5;mc.setLineDash([6,4]);for(const ring of D.campus){mc.beginPath();ring.forEach((p,i)=>{const q=toM(p[0],p[1]);i?mc.lineTo(q[0],q[1]):mc.moveTo(q[0],q[1]);});mc.closePath();mc.stroke();}mc.setLineDash([]);}
-  mc.fillStyle="#6b5a40";for(const b of B){const [mx,mz]=toM(b.c[0],b.c[1]);if(mx<-20||mx>W+20||mz<-20||mz>H+20)continue;mc.beginPath();b.p.forEach((p,i)=>{const q=toM(p[0],p[1]);i?mc.lineTo(q[0],q[1]):mc.moveTo(q[0],q[1]);});mc.fill();}
+  if(_miniCampusPath){mc.strokeStyle="#f0b33a99";mc.lineWidth=1.5/Math.max(0.1,kx);mc.setLineDash([6/Math.max(0.1,kx),4/Math.max(0.1,kx)]);mc.stroke(_miniCampusPath);mc.setLineDash([]);}
+  if(_miniBldPath){mc.fillStyle="#6b5a40";mc.fill(_miniBldPath);}
+  mc.restore();
   mc.fillStyle="#1b2733";for(const n of npcs)if(n.vis){const [mx,mz]=toM(n.x,n.z);mc.fillRect(mx-1.5,mz-1.5,3,3);}
   for(const q of P.quests)if(!q.done){const t=q.type==="cat"?CATS.find(c=>c.name===q.target):null;const [mx,mz]=t?toM(t.x,t.z):toM(q.target.c[0],q.target.c[1]);mc.fillStyle="#f0b33a";mc.beginPath();mc.arc(clamp(mx,6,W-6),clamp(mz,6,H-6),5,0,7);mc.fill();}
   mc.fillStyle="#2e8b57";for(const b of buses){const [mx,mz]=toM(b.x,b.z);mc.fillRect(mx-4,mz-4,8,8);}
@@ -1268,7 +1274,7 @@ addEventListener("gwanak:weather",e=>{const d=e.detail||{};WX.rain=!!d.rain;WX.h
 const RAIN=(()=>{const n=MOBILE?700:1600,pos=new Float32Array(n*2*3);for(let i=0;i<n;i++){const x=(Math.random()-.5)*90,y=Math.random()*30-4,z=(Math.random()-.5)*90;pos.set([x,y,z,x+0.15,y+1.1,z],i*6);}
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(pos,3));const m=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:"#c9d6e2",transparent:true,opacity:0,depthWrite:false}));m.frustumCulled=false;m.visible=false;scene.add(m);return m;})();
 function frame(now){
-  const rdt=Math.min(0.1,(now-last)/1000);last=now;const dt=rdt*speed/TSCALE;
+  const rdt=Math.min(0.1,(now-last)/1000);last=now;if(document.hidden){requestAnimationFrame(frame);return;}const dt=rdt*speed/TSCALE;
   if(dt>0)simStep(dt,false);
   // 배속에 맞춰 내 걸음도 빨라진다. 한 번에 1m 넘게 움직이지 않게 잘게 나눠 건물 벽을 뚫지 않게 한다
   {const tot=rdt*speed,n=Math.min(80,Math.max(1,Math.ceil(tot*14)));if(tot>0)for(let i=0;i<n;i++)playerStep(tot/n);else playerStep(0);}HK("frame",rdt,dt);
@@ -1277,9 +1283,10 @@ function frame(now){
   const footY=standingHeight(P.x,P.z);
   P.obj.position.set(P.x,footY,P.z);P.obj.rotation.y=P.yaw;P.obj.visible=!P.inside&&!P.riding&&!photo&&!fpv;
   const r=activeRumor();
-  for(const n of npcs){if(!n.vis)continue;const nx=n.path.length?n.path[0]:null;n.obj.position.set(n.x,standingHeight(n.x,n.z),n.z);if(nx)n.obj.rotation.y=Math.atan2(nx[0]-n.x,nx[1]-n.z);
+  for(const n of npcs){if(!n.vis)continue;const nx=n.path.length?n.path[0]:null;
+    if(n._hx!==n.x||n._hz!==n.z||n._hy==null){n._hx=n.x;n._hz=n.z;n._hy=standingHeight(n.x,n.z);n.obj.position.set(n.x,n._hy,n.z);if(nx)n.obj.rotation.y=Math.atan2(nx[0]-n.x,nx[1]-n.z);}
     n.dot.visible=!photo&&!!(r&&n.rum.has(r.id));n.ring.visible=!photo&&!!(n.quest&&!n.quest.done);if(n.bubT>0){n.bubT-=rdt;if(n.bubT<=0&&n.bubble){n.obj.remove(n.bubble);n.bubble=null;}}}
-  for(const c of CATS){c.obj.position.set(c.x,standingHeight(c.x,c.z),c.z);c.obj.rotation.y=Math.atan2(c.tx-c.x,c.tz-c.z)-Math.PI/2;}
+  for(const c of CATS){if(c._hx!==c.x||c._hz!==c.z||c._hy==null){c._hx=c.x;c._hz=c.z;c._hy=standingHeight(c.x,c.z);c.obj.position.set(c.x,c._hy,c.z);c.obj.rotation.y=Math.atan2(c.tx-c.x,c.tz-c.z)-Math.PI/2;}}
   if(!MOBILE||hudT-rdt<=0||photo){const maxLD=MOBILE?Math.min(180,Math.max(110,camDist*2.2)):Math.max(120,camDist*4);for(const b of NAMED){const d=Math.hypot(b.c[0]-P.x,b.c[1]-P.z);b.labelS.visible=!photo&&!b.collapsed&&d<maxLD;}}
   let q=P.quests.find(q=>!q.done);if(!q){const c=P.classes.find(c=>c.st==="todo");if(c)q={type:"class",target:c.b};}if(q){let x,y,z;if(q.type==="cat"){const c=CATS.find(c=>c.name===q.target);x=c.x;z=c.z;y=hAt(x,z)+3.5;}else{x=q.target.c[0];z=q.target.c[1];y=q.target.top+11;}
     qMark.position.set(x,y+Math.sin(now/300)*0.8,z);qMark.rotation.y=now/600;qMark.visible=true;}else qMark.visible=false;
@@ -1475,8 +1482,11 @@ if(HK("init",window.__g)!==true)welcome();
 <!-- (idle-mods.js가 쉬는 틈에 읽음) job-coop.js: 직업 상생 의뢰판(품앗이)과 1분 나침반(지금 뭐 하지?), window.JobCoop (job-coop.js) -->
 <!-- (idle-mods.js가 쉬는 틈에 읽음) skills-fun.js: 38개 신분 단계 0 현장 즉발 고유기와 관악 연쇄 공명 콤보, window.SkillsFun (skills-fun.js) -->
 <!-- (idle-mods.js가 쉬는 틈에 읽음) deepest.js: 컴퓨터공학부 딥러닝 학회 Deepest(deepest.ai): 301동 외벽 NeurIPS 스타일 리크루팅 공고 페이퍼, 주간 세미나 Q&A, 스피드런 AI 챌린지, A100 실시간 학습 관제, AI Day 이벤트, window.Deepest (deepest.js) -->
-<!-- (idle-mods.js가 쉬는 틈에 읽음) chuno.js: 3D 대길 선배 NPC(펄럭이는 붉은 머플러), 관악 추노 런 3레인 달리기, 녹두거리 눈물의 국밥 끓이기, 관악 명장면 일러스트 화첩(6장), window.Chuno (chuno.js) -->
-<script src="idle-mods.js" data-idle="mountain-trail-art.js farm.js ensemble.js busker.js sportsday.js radio.js photocontest.js roe-jump.js cluehunt.js pets.js sitcom.js booth.js robo-duck.js job-acts.js chat-quiz.js job-coop.js skills-fun.js deepest.js chuno.js"></script><!-- 첫 화면에 필요 없는 놀이 모듈(텃밭, 합주실, 버스킹, 체육대회, 라디오, 사진 콘테스트, 노루 점핑, 보물찾기, 동반자, 시트콤, 축제 부스, 로봇 오리, 직업 몸짓 줄, 단톡 퀴즈, 상생 의뢰판, 현장 고유기, Deepest, 관악 추노 화첩)은 게임이 뜬 뒤 쉬는 틈에 차례로 읽는다 (idle-mods.js, tools/loadsize.js) -->
+<!-- (idle-mods.js가 쉬는 틈에 읽음) chuno.js: 3D 대길 선배 NPC(펄럭이는 붉은 머플러), 관악 추노 런 3레인 달리기, 녹두거리 눈물의 국밥 끓이기, 관악 명장면 일러스트 화첩(11장), window.Chuno (chuno.js) -->
+<!-- (idle-mods.js가 쉬는 틈에 읽음) stargaze.js: 46동 천문대 3D 황동 망원경, 별자리 잇기 관측 8종(관악 샤자리 포함), 유성우 소원 캐치 20초 아케이드, 별자리 도감, window.Stargaze (stargaze.js) -->
+<!-- (idle-mods.js가 쉬는 틈에 읽음) cafe-barista.js: 학생회관 앞 3D 커피 카트, 관악 라떼 아트 그리기 5종, 천원의 아침밥 학식 러시, 캠퍼스 미식 도장판 6곳, window.CafeBarista (cafe-barista.js) -->
+<!-- (idle-mods.js가 쉬는 틈에 읽음) art-atelier.js: 미술관(151동) 3D 야외 이젤, 8x8 캠퍼스 도트 스케치북과 명작 모작 챌린지 5종, 내 작품 전시회, 규장각 고문서 복원 퍼즐 3권, window.ArtAtelier (art-atelier.js) -->
+<script src="idle-mods.js" data-idle="mountain-trail-art.js farm.js ensemble.js busker.js sportsday.js radio.js photocontest.js roe-jump.js cluehunt.js pets.js sitcom.js booth.js robo-duck.js job-acts.js chat-quiz.js job-coop.js skills-fun.js deepest.js chuno.js stargaze.js cafe-barista.js art-atelier.js"></script><!-- 첫 화면에 필요 없는 놀이 모듈(텃밭, 합주실, 버스킹, 체육대회, 라디오, 사진 콘테스트, 노루 점핑, 보물찾기, 동반자, 시트콤, 축제 부스, 로봇 오리, 직업 몸짓 줄, 단톡 퀴즈, 상생 의뢰판, 현장 고유기, Deepest, 관악 추노 화첩, 천문대 관측소, 카페 바리스타, 미대 규장각 작업실)은 게임이 뜬 뒤 쉬는 틈에 차례로 읽는다 (idle-mods.js, tools/loadsize.js) -->
 <script src="rpg-grow.js"></script><!-- 성장 심화: 행동으로 오르는 솜씨 5가지, 잠과 컨디션, 인연 약속과 ♥5 혜택, 주간 시험과 회고, 사건 카드 솜씨 선택지 (rpg-grow.js, window.Grow) -->
 <script src="rpg-peak.js"></script><!-- 고레벨 성장과 엔드게임: 전문화(Lv 15), 명성(Lv 20, 상한 Lv 40 뒤에도), 주간 도전, 기말 주간 연쇄 보스, 숨은 탐험 기록, 탈것 도장, 명예의 벽, 새 학기 (rpg-peak.js) -->
 <script src="rpg-tree.js"></script><script src="skills-ext.js"></script><!-- 월드 기술(MP, 대기 시간, 빠른 칸 1~5), 직업 고유 기술, 스킬 상시 효과 연결 (skills-ext.js) --><script src="vitals.js"></script><script src="mishaps.js"></script><script src="orbs.js"></script><!-- 구슬 게이지(HP, MP, 기력 유리 구슬, 설정에서 구슬/바)와 월드 회복 구슬(전투, 사건, 채집 때 떨어짐, 회복 샘), window.Orbs (orbs.js) --><!-- HP, MP, 기력 세 줄 바와 초상, 쓰러짐과 랜덤 리스폰, 보건진료소, 상태 이상 아이콘, 피해 숫자, 레벨업 연출, 캐릭터 정보 창, window.Vitals (vitals.js) --><!-- 통합 스킬트리: 공통 5갈래 80노드, 전직별 직업 트리, 전투 기술, 생활 기술, 노드 그래프 화면 (rpg-tree.js) -->

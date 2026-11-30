@@ -88,7 +88,10 @@ function step(g,wp){const id=g.userData.brAura&&g.userData.brAura.userData.id;if
   _V().set(wp.x+ox,(Number.isFinite(y)?Math.max(y,wp.y-0.2):wp.y)+0.05,wp.z+oz);_Q().setFromAxisAngle(_Y(),yaw);_S().set(1,1,1);_M().compose(_V(),_Q(),_S());FP.im.setMatrixAt(i,_M());
   FP.im.setColorAt(i,colOf(id));FP.im.instanceMatrix.needsUpdate=true;if(FP.im.instanceColor)FP.im.instanceColor.needsUpdate=true;FP.pos=FP.pos||[];FP.pos[i]=_M().clone();}
 let acc=0;const WP=()=>FP._w||(FP._w=new T3.Vector3());
-function frame(dt){if(!T3)T3=window.THREE;if(!T3||!G)return;dt=Math.min(0.1,dt||0.016);const t=performance.now()/1000;
+function frame(dt){if(document.hidden)return;if(!T3)T3=window.THREE;if(!T3||!G)return;dt=Math.min(0.1,dt||0.016);
+  acc+=dt;if(acc>0.5){acc=0;own();}
+  if(!live.size&&!FP.im)return;
+  const t=performance.now()/1000;
   // 오라 움직이기(내 것 + 가까운 8명)
   const me=G.P.obj;for(const g of live){if(g.parent)g.userData.brSeen=1;else if(g.userData.brSeen)live.delete(g);}let list=[...live].filter(g=>g.parent);if(list.length>9){list.sort((a,b)=>a.getWorldPosition(WP()).distanceToSquared(me.position)-b.getWorldPosition(WP()).distanceToSquared(me.position));list=list.slice(0,9);}
   for(const g of list){const a=g.userData.brAura;if(!a)continue;a.userData.t+=dt;const k=a.userData.t;
@@ -98,8 +101,7 @@ function frame(dt){if(!T3)T3=window.THREE;if(!T3||!G)return;dt=Math.min(0.1,dt||
   // 발자국
   if(FP.im){for(const g of list)step(g,g.getWorldPosition(WP()));let ch=false;for(let i=0;i<FP.n;i++){if(FP.age[i]>=8)continue;FP.age[i]+=dt;const s=FP.age[i]>=8?0:Math.max(0,1-FP.age[i]/8);
       if(FP.pos&&FP.pos[i]){_M().copy(FP.pos[i]);_S().set(s,1,s);const e=_M().elements;e[0]*=s;e[1]*=s;e[2]*=s;e[8]*=s;e[9]*=s;e[10]*=s;FP.im.setMatrixAt(i,_M());ch=true;}}
-    if(ch)FP.im.instanceMatrix.needsUpdate=true;}
-  acc+=dt;if(acc>0.5){acc=0;own();}}
+    if(ch)FP.im.instanceMatrix.needsUpdate=true;}}
 function own(){const C=window.Custom;if(!C||!G.P||!G.P.obj)return;const id=C.S&&C.S.on&&AURA[C.S.fx]&&C.unlocked(C.S.fx)?C.S.fx:null;const o=G.P.obj;const cur=o.userData.brAura;
   if(id&&(!cur||cur.userData.id!==id||cur.parent!==o)){attach(o,id);fpInit();if(!B.S.flags.aura){B.S.flags.aura=1;B.touch();}}
   else if(!id&&cur)detach(o);if(live.size&&!FP.im)fpInit();}

@@ -23,3 +23,21 @@ console.log('dig',JSON.stringify(win.Garden.stats.dig));
 for(let k=0;k<40&&timers.length;k++){const f=timers.shift();try{f();}catch(e){console.log('timer err',e&&e.stack);}}
 console.log('GARDEN',win.Garden.ready,win.Garden.error||'');console.log('TRAILS',win.Trails.ready,win.Trails.error||'');
 let calls=0;scene.traverse(o=>{if(o.isMesh)calls++;});console.log('meshes',calls);console.log('GSTATS',JSON.stringify(win.Garden.stats));console.log('TSTREAMS',JSON.stringify(win.Trails.stats.streams),win.Trails.stats.bridges,win.Trails.stats.pools.length);
+
+// Each trailhead's sign is visible from the path while distant prop meshes are culled.
+const assert=require('node:assert/strict');
+const props=scene.getObjectsByProperty('name','trails-props');
+assert.ok(props.length>1);
+assert.equal(new Set(props.map(mesh=>mesh.material)).size,1);
+scene.updateMatrixWorld(true);
+const camera=new T.PerspectiveCamera(55,1,.5,4000);
+const heads=win.Trails.courses.map(course=>course.head);
+for(const [x,z] of heads){
+  const y=hAt(x,z);
+  camera.position.set(x+3,y+2,z+4);camera.lookAt(x,y+1.5,z);camera.updateMatrixWorld();
+  const frustum=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  const visible=props.filter(mesh=>frustum.intersectsObject(mesh));
+  assert.ok(visible.length<props.length);
+  const ray=new T.Raycaster(new T.Vector3(x,y+4,z),new T.Vector3(0,-1,0),0,4);
+  assert.ok(ray.intersectObjects(visible,false).some(hit=>hit.point.y>y+1));
+}

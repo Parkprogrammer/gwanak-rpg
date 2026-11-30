@@ -42,10 +42,10 @@ K.add=function(b,geo,m,col,uv,leaf){const g=geo.index?geo.toNonIndexed():geo;if(
     if(uv&&UV){b.u.push(uv[0]+(uv[2]-uv[0])*UV.getX(i),uv[1]+(uv[3]-uv[1])*UV.getY(i));}else b.u.push(K.WHITE_UV[0],K.WHITE_UV[1]);b.l.push(lf);}
   if(g!==geo)g.dispose();return b;};
 // 상자(축 정렬, 회전 ry) 빠르게
-const BOX=new T.BoxGeometry(1,1,1);
+const BOX=new T.BoxGeometry(1,1,1).toNonIndexed();
 K.box=function(b,cx,cy,cz,sx,sy,sz,ry,col,rx,rz){M4.makeRotationFromEuler(new T.Euler(rx||0,ry||0,rz||0,"YXZ"));M4.scale(V.set(sx,sy,sz));M4.setPosition(cx,cy,cz);return K.add(b,BOX,M4,col);};
 // 두 점 사이 막대(원기둥 n 각 또는 상자)
-const CYL6=new T.CylinderGeometry(1,1,1,6,1,false);
+const CYL6=new T.CylinderGeometry(1,1,1,6,1,false).toNonIndexed();
 K.rod=function(b,a,c,r,col,box){const dx=c[0]-a[0],dy=c[1]-a[1],dz=c[2]-a[2],L=Math.hypot(dx,dy,dz)||1e-4;V.set(dx/L,dy/L,dz/L);const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),V);
   M4.compose(new T.Vector3((a[0]+c[0])/2,(a[1]+c[1])/2,(a[2]+c[2])/2),q,new T.Vector3(r,L,r));return K.add(b,box?BOX:CYL6,M4,col);};
 // 사각 면(네 점, 반시계) — 리본, 데크 판

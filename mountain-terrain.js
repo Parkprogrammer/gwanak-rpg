@@ -66,6 +66,43 @@
     return campusHeight ? campusHeight(x,z) : NaN;
   }
 
+  // Intersect a trail footprint with the surveyed ground faces. At the clipped
+  // vertices the height and the trail attributes both interpolate linearly.
+  function drapePolygon(vertices, emit) {
+    const xs=vertices.map(p=>p[0]),zs=vertices.map(p=>p[1]);
+    const xmin=Math.min(...xs),xmax=Math.max(...xs),zmin=Math.min(...zs),zmax=Math.max(...zs);
+    const i0=col(xmin),i1=col(xmax),j0=row(zmin),j1=row(zmax);
+    const seen=i0===i1&&j0===j1?null:new Set();
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)for(const k of buckets[j*binCols+i]||[]){
+      if(seen){if(seen.has(k))continue;seen.add(k);}
+      const a=indices[k]*3,b=indices[k+1]*3,c=indices[k+2]*3;
+      const ax=positions[a],az=positions[a+2],bx=positions[b],bz=positions[b+2],cx=positions[c],cz=positions[c+2];
+      if(Math.max(ax,bx,cx)<xmin||Math.min(ax,bx,cx)>xmax||Math.max(az,bz,cz)<zmin||Math.min(az,bz,cz)>zmax)continue;
+      const dx=bx-ax,dz=bz-az,ex=cx-ax,ez=cz-az,det=dx*ez-dz*ex;
+      if(Math.abs(det)<1e-9)continue;
+      const winding=Math.sign(det);
+      let poly=vertices;
+      for(const [x,z,x1,z1] of [[ax,az,bx,bz],[bx,bz,cx,cz],[cx,cz,ax,az]]){
+        const sx=(x1-x)*winding,sz=(z1-z)*winding;
+        const distances=poly.map(p=>sx*(p[1]-z)-sz*(p[0]-x));
+        if(distances.every(d=>d>=0))continue;
+        if(distances.every(d=>d<=0)){poly=[];break;}
+        const clipped=[];
+        for(let q=0;q<poly.length;q++){
+          const r=(q+1)%poly.length,d0=distances[q],d1=distances[r];
+          if(d0>=0)clipped.push(poly[q]);
+          if(d0*d1<0){const t=d0/(d0-d1);clipped.push(poly[q].map((v,h)=>v+(poly[r][h]-v)*t));}
+        }
+        if(clipped.length<3){poly=[];break;}
+        poly=clipped;
+      }
+      if(poly.length<3)continue;
+      const y=positions[a+1]-base,dy=positions[b+1]-positions[a+1],ey=positions[c+1]-positions[a+1];
+      emit(poly,(x,z)=>y+dy*((x-ax)*ez-(z-az)*ex)/det+ey*(dx*(z-az)-dz*(x-ax))/det);
+      if(poly===vertices)return;
+    }
+  }
+
   async function loadCover() {
     const img = new Image();
     img.src = "terrain/gwanak-landcover.png";
@@ -280,6 +317,6 @@
     return api.mesh;
   }
 
-  const api=window.MountainTerrain={load,contains,heightAt,landCover,applyCampus,mount,setMosaic,
+  const api=window.MountainTerrain={load,contains,heightAt,drapePolygon,landCover,applyCampus,mount,setMosaic,
     mesh:null,get bounds(){return bounds;}};
 })();

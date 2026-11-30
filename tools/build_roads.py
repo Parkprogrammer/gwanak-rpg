@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = 'https://api.openstreetmap.org/api/0.6/map?bbox=126.938,37.445,126.962,37.473'
 KX = 111320 * math.cos(math.radians(37.462))
 CAR = {'trunk', 'primary', 'secondary', 'tertiary', 'residential', 'living_street', 'unclassified', 'service'}
-KEYS = ('lanes', 'oneway', 'footway', 'service', 'bridge', 'surface', 'sidewalk', 'sidewalk:left', 'sidewalk:right', 'width', 'maxspeed', 'area')
+KEYS = ('lanes', 'oneway', 'footway', 'service', 'bridge', 'surface', 'sidewalk', 'sidewalk:left', 'sidewalk:right', 'width', 'maxspeed', 'area', 'step_count')
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--osm', type=Path)
 args = parser.parse_args()
@@ -84,6 +84,8 @@ for ref, node in nodes.items():
         rec['markings'] = 'marked'
     else:
         rec['markings'] = 'unspecified'
+    if t.get('tactile_paving') in ('yes', 'no'):
+        rec['tactile'] = t['tactile_paving'] == 'yes'
     if t.get('crossing') == 'traffic_signals' or t.get('crossing:signals') == 'yes':
         rec['signal'] = True
     crossings.append(rec)

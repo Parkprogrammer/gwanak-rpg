@@ -15,7 +15,7 @@ const {chromium} = require("playwright");
     const url = new URL(process.argv[2]);
     url.search = "server=off&tut=0&gfx="+quality;
     await page.goto(url.href, {waitUntil:"commit"});
-    await page.waitForFunction(() => window.Roads?.root?.getObjectByName("roads-walkway-paving_stones"), null, {timeout:180000});
+    await page.waitForFunction(() => window.Roads?.root?.getObjectByName("roads-walkway-paving_stones")&&window.Landmarks?.ready&&window.Streetscape?.ready, null, {timeout:180000});
     const result = await page.evaluate(() => {
       const g = window.__g, bounds = g.D.bounds;
       const meshes = [], streets = [];
@@ -54,10 +54,66 @@ const {chromium} = require("playwright");
           probes.push(pathHit ? Math.max(pathHit.point.y,streetHit?.point.y ?? -Infinity)-standing : null);
         }
       }
-      return {samples,min,max,lowPoint,highPoint,probes};
+      const byId=id=>Number(Object.keys(CampusRoadSurvey.ways).find(i=>CampusRoadSurvey.ways[i].id===id));
+      const station=(r,t,offset=0)=>{
+        const [a,b]=r.p,dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
+        return [a[0]+t*dx-offset*dz/len,a[1]+t*dz+offset*dx/len];
+      };
+      const top=(name,[x,z])=>{
+        const targets=[];g.scene.traverse(o=>{if(o.isMesh&&(o.name===name||o.parent?.name===name))targets.push(o);});
+        ray.set(new THREE.Vector3(x,Roads.groundHeight(x,z)+30,z),down);
+        return ray.intersectObjects(targets,false)[0]?.point.y;
+      };
+      const wood=g.D.r[byId(1485374568)],concreteWay=byId(168003063),concrete=g.D.r[concreteWay];
+      const timber=top("roads-walkway-wood",station(wood,.55))!=null;
+      const lanes=[-.34,0,.34].map(offset=>top("roads-walkway-concrete:lanes",
+        station(concrete,.45,offset*CampusWalkways.width(concrete,concreteWay)))!=null);
+      const plazas=[];
+      for(const [i,tags] of Object.entries(CampusRoadSurvey.ways)){
+        if(tags.area!=="yes")continue;
+        const ring=g.D.r[i].p.map(([x,z])=>new THREE.Vector2(x,z));
+        if(ring[0].equals(ring.at(-1)))ring.pop();
+        // Interior points of each actual concave courtyard, away from its access line.
+        const tris=THREE.ShapeUtils.triangulateShape(ring,[]);
+        const probes=tris.filter(([a,b,c])=>Math.abs(ring[b].clone().sub(ring[a]).cross(ring[c].clone().sub(ring[a])))>2);
+        plazas.push(probes.length>0&&probes.every(([a,b,c])=>{
+          const p=ring[a].clone().add(ring[b]).add(ring[c]).multiplyScalar(1/3);
+          return top("roads-walkway-paving_stones",[p.x,p.y])!=null;
+        }));
+      }
+      const bridgePoint=station(g.D.r[byId(179742152)],.8);
+      const underpass=top("roads-bridge-concrete",bridgePoint)-g.standingHeight(...bridgePoint);
+      const flight=byId(460872146),steps=g.D.r[flight],count=Number(CampusRoadSurvey.ways[flight].step_count);
+      const treads=Array.from({length:count},(_,k)=>{
+        const p=station(steps,(k+.5)/count);
+        return Math.abs(top("lm-steps",p)-g.standingHeight(...p));
+      });
+      // Check every lamp base against the surveyed walking width, including unpaved paths.
+      const lamps=[...Streetscape.layers.lampTall.items,...Streetscape.layers.lampShort.items],lampClashes=[];
+      for(const [i,r] of g.D.r.entries()){
+        const tag=CampusRoadSurvey.ways[i]||{};
+        if(r.tu||tag.area==="yes"||tag.bridge&&tag.bridge!=="no"||!/^(footway|path|pedestrian|steps|cycleway|track)$/.test(r.t))continue;
+        const radius=CampusWalkways.width(r,i)/2+.16;
+        for(let j=1;j<r.p.length;j++){
+          const [ax,az]=r.p[j-1],[bx,bz]=r.p[j],dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz||1;
+          for(const {x,z} of lamps){
+            if(x<Math.min(ax,bx)-radius||x>Math.max(ax,bx)+radius||z<Math.min(az,bz)-radius||z>Math.max(az,bz)+radius)continue;
+            const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/len2));
+            if(Math.hypot(x-ax-t*dx,z-az-t*dz)<radius)lampClashes.push([i,x,z]);
+          }
+        }
+      }
+      return {samples,min,max,lowPoint,highPoint,probes,timber,lanes,plazas,underpass,treads,lamps:lamps.length,lampClashes};
     });
     assert(result.samples>0 && result.min>=0 && result.max<.035, "Pavement crossed or bridged terrain "+JSON.stringify(result));
     assert(result.probes.every(h => h!==null && Math.abs(h)<.08), "Broken paving across a surveyed route "+JSON.stringify(result.probes));
+
+    assert.equal(result.timber,true,"Missing surveyed timber path");
+    assert.deepEqual(result.lanes,[true,false,true],"Two wheel tracks with an open centre");
+    assert.equal(result.plazas.length,8);assert(result.plazas.every(Boolean),"Unpaved courtyard interior");
+    assert(result.underpass>1.6,"Building gallery must leave the ground passage open: "+result.underpass);
+    assert.equal(result.treads.length,10);assert(result.treads.every(d=>d<.055),"Standing height missed a wooden tread: "+result.treads);
+    assert(result.lamps>100);assert.deepEqual(result.lampClashes,[],"Street lamp intruded on a mapped walkway");
 
     // Walk up the block-paved path by building 56 using the game's usual destination control.
     await page.evaluate(() => {

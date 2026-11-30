@@ -85,7 +85,7 @@ function frame(rdt){if(!G||!G.P)return;const P=G.P,spd=G.speed||0;
   if(free.on&&!blocked)freeStep(rdt,spd);
   else if(!blocked&&st.prev){
     const dx=P.x-st.prev[0],dz=P.z-st.prev[1],d=Math.hypot(dx,dz);const maxB=14*spd*rdt*1.25+0.6;
-    if(d>1e-4&&d<maxB){const h0=G.hAt(st.prev[0],st.prev[1]),h1=G.hAt(P.x,P.z),s=(h1-h0)/d,up=Math.max(0,s);
+    if(d>1e-4&&d<maxB){const h0=G.standingHeight(st.prev[0],st.prev[1]),h1=G.standingHeight(P.x,P.z),s=(h1-h0)/d,up=Math.max(0,s);
       let m=1;
       if(riding()){const V=VEH[S.vehicle]||VEH.share;const g=s>0?1/(1+V.up*s):1+Math.min(V.downMax,-s*V.down);m=V.mult*g*(1+4*up);
         // 탈것은 체력을 덜 쓴다: 본체가 깎은 몫을 대부분 돌려준다
@@ -248,7 +248,7 @@ document.addEventListener("pointerup",e=>{if(!G||!e.target||e.target.id!=="ui-ma
 
 /* ───────── 목적지 링 ───────── */
 function ringStep(){const P=G.P;if(!st.ring){const T=THREE;const m=new T.Mesh(new T.RingGeometry(1.1,1.6,28),new T.MeshBasicMaterial({color:"#f3ecd9",transparent:true,opacity:0.8,depthWrite:false,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.renderOrder=4;m.visible=false;G.scene.add(m);st.ring=m;}
-  let show=false;if(S.marker&&P.mt&&!P.inside&&!P.riding&&!(window.QuestNav&&QuestNav.auto)){const t=P.route&&P.route.length?P.route[P.route.length-1]:P.mt;if(t){show=true;const s=1+0.15*Math.sin(performance.now()/180);st.ring.position.set(t[0],G.hAt(t[0],t[1])+0.15,t[1]);st.ring.scale.setScalar(s);st.ring.material.color.set(st.runTo?"#f0b33a":"#f3ecd9");}}
+  let show=false;if(S.marker&&P.mt&&!P.inside&&!P.riding&&!(window.QuestNav&&QuestNav.auto)){const t=P.route&&P.route.length?P.route[P.route.length-1]:P.mt;if(t){show=true;const s=1+0.15*Math.sin(performance.now()/180);st.ring.position.set(t[0],G.standingHeight(t[0],t[1])+0.15,t[1]);st.ring.scale.setScalar(s);st.ring.material.color.set(st.runTo?"#f0b33a":"#f3ecd9");}}
   st.ring.visible=show;}
 
 /* ───────── 화면: 상태 칩, 휴대폰 버튼, 설정 ───────── */

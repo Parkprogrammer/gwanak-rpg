@@ -79,13 +79,14 @@
     const root=new T.Group();root.name="gwanak-mountain-trails";g.scene.add(root);
     const nodes=data.nodes,bounds=g.D.bounds;
     const inCampus=(x,z)=>x>=bounds[0]&&x<=bounds[2]&&z>=bounds[1]&&z<=bounds[3];
-    const ground=g.hAt;
+    const ground=g.hAt,roadMaterials=window.Roads?.surfaceMaterials;
     const mat={
       soil:material(g,"terrain/trail-ground.jpg",0xeee5d8,true),
       granite:material(g,"terrain/trail-bedrock.jpg",0xfff7e9,true),
       stone:material(g,"terrain/trail-bedrock.jpg",0xe1d5c1,false,true),
       gravel:material(g,"terrain/trail-ground.jpg",0xcac3b5,true),
-      asphalt:material(g,"tex/asphalt.jpg",0xc3c3bf), paving:material(g,"tex/paver.jpg",0xd0c7b6),
+      asphalt:roadMaterials?.asphalt||material(g,"tex/asphalt.jpg",0xc3c3bf),
+      paving:roadMaterials?.paving||material(g,"tex/paver.jpg",0xd0c7b6),
       plank:material(g,"terrain/trail-planks.jpg",0xffe2bc,false,true),
       steel:material(g,null,0x797a72,false,true),rail:material(g,null,0x79695a)
     };
@@ -129,11 +130,12 @@
     const bridge=way.bridge && way.bridge!=="no";
     const overall=dist[dist.length-1],g=state.ground;
     const deck=bridge && overall<=55 ? [g(...pts[0]),g(...pts[pts.length-1])] : null;
+    let textureStation=0;
     for(let j=0;j<pts.length-1;j++){
       const a=pts[j],b=pts[j+1],len=dist[j+1]-dist[j];
       const taggedCount=parseInt(way.step_count,10);
       const steps=way.type==="steps";
-      const rise=Math.abs(g(...b)-g(...a));
+      const rise=Math.abs(g(...b)-g(...a)),surfaceLength=Math.hypot(rise,len);
       const spacing=steps ? (taggedCount>0?clamp(overall/taggedCount,.18,2.5):clamp(.17*len/Math.max(rise,.01),.27,.76)) : 1.8;
       const n=Math.ceil(len/spacing);
       // KTC recorded the material at an OSM node. Keep the observation on
@@ -147,7 +149,7 @@
           const k=key(ix,iz);if(!state.segments.has(k))state.segments.set(k,[]);state.segments.get(k).push(seg);
         }
       const section=t=>({x:mix(a[0],b[0],t),z:mix(a[1],b[1],t),nx:mix(joins[j][0],joins[j+1][0],t),
-        nz:mix(joins[j][1],joins[j+1][1],t),d:dist[j]+len*t});
+        nz:mix(joins[j][1],joins[j+1][1],t),d:dist[j]+len*t,textureStation:textureStation+surfaceLength*t});
       let from=section(0);
       for(let i=1;i<=n;i++){
         const to=section(i/n),x=(from.x+to.x)/2,z=(from.z+to.z)/2;
@@ -159,6 +161,7 @@
         cell.spans.push({from,to,width,way,steps,deck,overall,surveyed});
         from=to;state.stats.spans++;
       }
+      textureStation+=surfaceLength;
     }
   }
   function edge(row,w) {return [row.x+row.nx*w,row.z+row.nz*w];}
@@ -169,7 +172,7 @@
     if(/metal|steel|metal_grid/.test(r))return "steel";
     if(s.steps)return "stone";
     if(/asphalt/.test(r)||!r&&/^(service|residential|cycleway)$/.test(w.type))return "asphalt";
-    if(/paving|concrete|paved|cobblestone/.test(r))return "paving";
+    if(/^(paving_stones|concrete|paved|cobblestone)(:|$)/.test(r))return "paving";
     if(/rock|stone/.test(r))return "granite";
     if(/gravel|sand/.test(r))return "gravel";
     const p=state.summit;
@@ -178,56 +181,72 @@
     return "soil";
   }
   function strip(s,batch,type) {
-    const natural=["soil","granite","gravel"].includes(type);
+    const natural=type==="soil"||type==="granite"||type==="gravel";
     const sides=natural?[-1,-.69,0,.69,1]:[-1,0,1];
-    const span=type==="granite"?5:(type==="paving"||type==="asphalt"?2:2.5);
-    const sample=row=>sides.map(f=>{
+    const span=type==="granite"?5:(natural?2.5:2);
+    function sample(row,f) {
       const ripple=natural?1+.07*Math.sin(row.x*.81+row.z*.64+f*3):1;
-      const [x,z]=edge(row,s.width*f*.5*ripple);
-      return {p:pos(x,state.ground(x,z)+.042,z),uv:[x/span,z/span]};
-    });
-    function drape(from,to,left,right,depth){
-      const middle={x:(from.x+to.x)/2,z:(from.z+to.z)/2,nx:(from.nx+to.nx)/2,nz:(from.nz+to.nz)/2};
-      if(depth<3){
-        const mid=sample(middle);
-        // At a contour break the straight chord between samples can pierce
-        // the bedrock or hover. Refine just those strips, including their rims.
-        if(mid.some((v,i)=>Math.abs(v.p[1]-(left[i].p[1]+right[i].p[1])/2)>.065)){
-          drape(from,middle,left,mid,depth+1);drape(middle,to,mid,right,depth+1);return;
-        }
-      }
-      for(let i=0;i<sides.length-1;i++){
-        const p=[left[i],left[i+1],right[i],right[i+1]];
-        const alpha=natural?p.map((_,k)=>Math.abs(sides[i+(k%2)])===1?0:1):null;
-        quad(batch,...p.map(v=>v.p),p.map(v=>v.uv),1,alpha);
-      }
+      const off=s.width*f*.5*ripple,[x,z]=edge(row,off);
+      return [x,z,row.textureStation/span,off/span,natural&&Math.abs(f)===1?0:1];
     }
-    drape(s.from,s.to,sample(s.from),sample(s.to),0);
+    const left=sides.map(f=>sample(s.from,f)),right=sides.map(f=>sample(s.to,f));
+    function write(poly,height) {
+      const start=batch.pos.length/3;
+      for(const [x,z,u,v,alpha] of poly){
+        batch.pos.push(x,height(x,z)+.035,z);batch.uv.push(u,v);batch.col.push(1,1,1,alpha);
+      }
+      for(let j=1;j+1<poly.length;j++)batch.idx.push(start,start+j,start+j+1);
+    }
+    for(let i=0;i<sides.length-1;i++){
+      MountainTerrain.drapePolygon([left[i],left[i+1],right[i]],write);
+      MountainTerrain.drapePolygon([right[i],left[i+1],right[i+1]],write);
+    }
   }
   function tread(s,batch,type) {
+    const half=s.width/2,ground=state.ground;
+    // On a steep traverse the uphill stones sit deeper in the slope. Fit separate
+    // level stones across the tread rather than propping the whole flight high above its downhill rim.
+    let stones=1;
+    if(s.steps&&type==="stone"){
+      const crossfall=row=>Math.abs(ground(...edge(row,-half))-ground(...edge(row,half)));
+      const drop=Math.max(crossfall(s.from),crossfall(s.to));
+      stones=Math.min(Math.max(1,Math.floor(s.width/.22)),Math.max(1,Math.ceil(drop/.24)));
+    }
+    for(let i=0;i<stones;i++)
+      treadBlock(s,batch,type,-half+s.width*i/stones,-half+s.width*(i+1)/stones);
+  }
+  function treadBlock(s,batch,type,left,right) {
     const {from,to,width}=s,ground=state.ground;
-    const corners=[edge(from,-width/2),edge(from,width/2),edge(to,-width/2),edge(to,width/2)];
+    const corners=[edge(from,left),edge(from,right),edge(to,left),edge(to,right)];
     const feet=corners.map(([x,z])=>ground(x,z));
     const level=row=>{
       const y=ground(row.x,row.z);
       if(!s.deck)return y;
       return Math.max(y,mix(s.deck[0],s.deck[1],row.d/s.overall));
     };
-    const high=Math.max(level(from),level(to))+.07;
-    // Natural bank meets the uphill edge. Raising a whole flight to the
-    // higher verge on a traverse produces a long, unsupported retaining wall.
+    // A stone tread has a level top and a retaining face on the downhill side.
+    // Include interior summits of the TIN, not only the four corners of a step.
+    let high=Math.max(...feet)+.055;
+    if(s.deck)high=Math.max(high,level(from)+.055,level(to)+.055);
+    if(s.steps){
+      MountainTerrain.drapePolygon([corners[0],corners[1],corners[3],corners[2]],(poly,height)=>{
+        for(const [x,z] of poly)high=Math.max(high,height(x,z)+.055);
+      });
+    }
     const y0=s.steps?high:Math.max(feet[0],feet[1],level(from))+.075;
     const y1=s.steps?high:Math.max(feet[2],feet[3],level(to))+.075;
     const top=corners.map(([x,z],i)=>pos(x,i<2?y0:y1,z));
-    const low=corners.map(([x,z],i)=>pos(x,Math.min(feet[i]-.025,top[i][1]-.07),z));
+    // Open the space below a mapped bridge instead of extending each panel to the stream bed.
+    const low=top.map(([x,y,z],i)=>pos(x,s.deck?y-.18:Math.min(feet[i]-.025,y-.07),z));
     const d=from.d,span=to.d-d,phase=noise(s.way.id,Math.floor(d*11),13);
     const uv=type==="plank" ? [[0,d],[width/2.4,d],[0,d+span],[width/2.4,d+span]] :
       corners.map(([x,z])=>[x*1.18,z*1.18]);
     const shade=s.steps?.88+.12*phase:1;
     quad(batch,...top,uv,shade);
     for(const [a,b] of [[1,0],[0,2],[3,1],[2,3]]){
-      const run=Math.hypot(top[a][0]-top[b][0],top[a][2]-top[b][2]),v=(Math.floor(phase*5)+.1)/6;
-      const uvFace=[[0,v],[run/2.4,v],[0,v+.12],[run/2.4,v+.12]];
+      if(s.deck&&((a===1&&from.d>.01)||(a===2&&to.d<s.overall-.01)))continue;
+      const run=Math.hypot(top[a][0]-top[b][0],top[a][2]-top[b][2]);
+      const uvFace=[[0,top[a][1]/2.4],[run/2.4,top[b][1]/2.4],[0,low[a][1]/2.4],[run/2.4,low[b][1]/2.4]];
       quad(batch,top[a],top[b],low[a],low[b],uvFace,shade*.95);
     }
   }

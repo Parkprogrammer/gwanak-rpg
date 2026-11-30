@@ -62,7 +62,10 @@ const SID_EVERY = 30 * 864e5;         // 본인 학번 바꾸기 간격
 // 같이 놀기 전달 메시지 종류와 연결별 간격(ms): 초대(inv)와 답(acc/no), 손 흔들기, 파티 초대(pinv), 파티 명단(pset), 파티 나가기, 파티 채팅
 const PAL_RELAY = { inv: 3000, acc: 800, no: 800, wave: 1500, pinv: 3000, pset: 600, pleave: 600, pchat: 1000 };
 const REPORT_N = 3, REPORT_WIN = 864e5, AUTO_MUTE = 60 * 60e3;
-const ROLES = ["student", "grad", "prof", "staff", "hiker", "driver", "cat", "cook", "rider", "guard", "duck", "president", "exchange", "gosi", "alum", "visitor", "resident", "pungsu"];
+const ROLES = [
+  "student", "grad", "prof", "staff", "hiker", "driver", "cat", "cook", "rider", "guard", "duck", "president", "exchange", "gosi", "alum", "visitor", "resident", "pungsu",
+  "monk", "pastor", "rotc", "butler", "librarian", "squirrel", "creator", "clicker", "clubpres", "gardener", "catphoto", "stargazer", "menuchef", "tourguide", "tutor", "reporter", "cheer", "lostfound", "busker", "yaksuman"
+];
 // 총장(president)은 권능이 많은 디버그 캐릭터: 순위에서 빼고, 공동 보스 피해는 보통 사람 상한으로 둔다(권능은 각자 화면 안에서만)
 const DEBUG_ROLES = new Set(["president"]);
 // 총장 비밀번호 기본값: 원문 대신 PBKDF2-SHA256(10만 번) 해시만 둔다(공개 저장소). 서버 시크릿 PRESIDENT_KEY가 있으면 그것이 우선.
@@ -109,7 +112,7 @@ const KST = 9 * 3600e3;
 const kst = (t = now()) => { const d = new Date(t + KST); return { y: d.getUTCFullYear(), mo: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), m: d.getUTCMinutes(), wd: d.getUTCDay() }; };
 const pad = n => String(n).padStart(2, "0");
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
-const clampStr = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, "").trim().slice(0, n);
+const clampStr = (s, n) => { const r = String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, "").trim().slice(0, n); return r && r.charCodeAt(r.length - 1) >= 0xd800 && r.charCodeAt(r.length - 1) <= 0xdbff ? r.slice(0, -1) : r; };
 const num = (v, lo, hi, d = 0) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
 const clean = s => {
   let o = String(s == null ? "" : s);
@@ -140,10 +143,16 @@ function validName(n) {
 }
 
 /* 학번(신분 번호): 서울대 학번처럼 "입학연도-5자리". 서버가 발급할 때는 첫 자리로 신분을 나눈다(게임 안의 약속).
-   1 학부생, 2 대학원생, 3 교환학생, 4 동문, 5 교수, 6 교직원, 지킴이, 7 셔틀 기사, 조리원, 라이더, 8 등산객, 고시생, 견학생, 주민(방문증), 9 고양이, 오리, 풍수사
+   1 학부생, 2 대학원생, 3 교환학생, 4 동문, 5 교수, 6 교직원, 지킴이, 사서, 7 셔틀 기사, 조리원, 라이더, 정원사, 메뉴 셰프, 분실물, 8 등산객, 고시생, 견학생, 주민, 스님, 목사, 크리에이터, 사진가, 약수터(방문증), 9 고양이, 오리, 다람쥐, 풍수사
    학생이 직접 넣는 학번(sidOwn)은 이 약속을 따르지 않아도 된다. */
-const SID_HEAD = { student: 1, grad: 2, prof: 5, staff: 6, driver: 7, cook: 7, hiker: 8, cat: 9, rider: 7, guard: 6, duck: 9, president: 0, exchange: 3, alum: 4, gosi: 8, visitor: 8, resident: 8, pungsu: 9 };
-const SID_LABEL = { student: "학번", grad: "학번", prof: "교번", staff: "사번", driver: "사번", cook: "사번", hiker: "방문증", cat: "명찰", rider: "사번", guard: "사번", duck: "명찰", president: "임명번호", exchange: "학번", alum: "동문 번호", gosi: "방문증", visitor: "방문증", resident: "방문증", pungsu: "부적 번호" };
+const SID_HEAD = {
+  student: 1, grad: 2, prof: 5, staff: 6, driver: 7, cook: 7, hiker: 8, cat: 9, rider: 7, guard: 6, duck: 9, president: 0, exchange: 3, alum: 4, gosi: 8, visitor: 8, resident: 8, pungsu: 9,
+  monk: 8, pastor: 8, rotc: 1, butler: 1, librarian: 6, squirrel: 9, creator: 8, clicker: 1, clubpres: 1, gardener: 7, catphoto: 8, stargazer: 1, menuchef: 7, tourguide: 1, tutor: 1, reporter: 1, cheer: 1, lostfound: 7, busker: 1, yaksuman: 8
+};
+const SID_LABEL = {
+  student: "학번", grad: "학번", prof: "교번", staff: "사번", driver: "사번", cook: "사번", hiker: "방문증", cat: "명찰", rider: "사번", guard: "사번", duck: "명찰", president: "임명번호", exchange: "학번", alum: "동문 번호", gosi: "방문증", visitor: "방문증", resident: "방문증", pungsu: "부적 번호",
+  monk: "수행 번호", pastor: "방문증", rotc: "후보생 번호", butler: "학번", librarian: "사번", squirrel: "명찰", creator: "방문증", clicker: "학번", clubpres: "학번", gardener: "사번", catphoto: "방문증", stargazer: "학번", menuchef: "사번", tourguide: "학번", tutor: "학번", reporter: "기자증 번호", cheer: "학번", lostfound: "사번", busker: "학번", yaksuman: "방문증"
+};
 const SID_RE = /^(19|20)\d{2}-\d{5}$/;
 const normSid = s => clampStr(s, 12).replace(/\s/g, "").replace(/^(\d{4})(\d{5})$/, "$1-$2");
 function validOwnSid(s) {
@@ -489,7 +498,7 @@ export class World {
       }
       case "emote": {
         if (!this.rate(conn, "emote", 700)) return;
-        const e = clampStr(m.e, 4); if (!e) return;
+        const e = clampStr(m.e, 8); if (!e) return;
         const X = conn.st.x, Z = conn.st.z;
         return this.bcastCh(ch, { t: "emote", id: me.id, e, to: m.to ? clampStr(m.to, 40) : null }, null, k => !this.blocked(k.st.id, me.id) && Math.hypot(k.st.x - X, k.st.z - Z) < AOI);
       }
@@ -622,7 +631,10 @@ export class World {
   }
 
   async hello(conn, m, send) {
-    const st = conn.st; if (st.id || st.busy) return; st.busy = true;
+    const st = conn.st; if (st.busy) return;
+    if (st.id && this.chars.has(st.id) && (!m.tok || String(m.tok).split(".")[0] === st.id)) return;
+    if (st.id) this.attach(conn, null);
+    st.busy = true;
     try {
       st.v = num(m.v, 1, 99, 1) | 0;
       let c = null, sv = null;
@@ -1118,4 +1130,4 @@ export class World {
   }
 }
 
-export const _test = { CLOCK_MS, MAX_CHARS, PRUNE_AFTER, scrub, SUG_KINDS, pbkdf2, PRES_HASH, tagOf, validName, kst, clean, sanitizeSched, validPin, SID_RE, validOwnSid, maskSid, CH_CAP };
+export const _test = { CLOCK_MS, MAX_CHARS, PRUNE_AFTER, ROLES, SID_HEAD, SID_LABEL, clampStr, scrub, SUG_KINDS, pbkdf2, PRES_HASH, tagOf, validName, kst, clean, sanitizeSched, validPin, SID_RE, validOwnSid, maskSid, CH_CAP };

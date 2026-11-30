@@ -169,6 +169,21 @@ r = await w.admin("secret-key", { op: "delSuggest", seq: 2 }); ok((await w.sugge
   const wClean = new World(store, { adminKey: "secret-key" });
   await wClean.init();
   ok(!wClean.chars.has("c_bad1") && !db["c:c_bad1"] && !db["s:c_bad1"] && !wClean.chars.has("c_bad2"), "existing bad-name characters auto-deleted on init");
+
+  // 확장 직업(38종) 입학, 세이브 동기화, 학번 머리글자, 서로게이트 이모지 절단 방지, 재접속(hello) 확인
+  ok(_test.ROLES.length === 38 && _test.ROLES.includes("monk") && _test.ROLES.includes("busker") && _test.ROLES.includes("yaksuman"), "all 38 roles registered on server");
+  ok(_test.clampStr("가나다👋", 4) === "가나다", "clampStr removes trailing lone high surrogate");
+  ok(_test.clampStr("👋🏼🎉", 8) === "👋🏼🎉", "clampStr preserves multi-codepoint emoji");
+  const mConn = conn(); await msg(mConn, { t: "hello" });
+  await msg(mConn, { t: "create", name: "자운암스님", pin: "2468", role: "monk" });
+  const mc = last(mConn, "created");
+  ok(mc && mc.you.role === "monk" && mc.you.sidLabel === "수행 번호" && /^\d{4}-8\d{4}$/.test(mc.you.sid), "monk role created with head 8 and label 수행 번호");
+  mConn.st.last = {};
+  await msg(mConn, { t: "save", pub: { role: "busker", roleName: "캠퍼스 버스커" } });
+  ok(w.chars.get(mc.you.id).role === "busker" && w.chars.get(mc.you.id).roleName === "캠퍼스 버스커", "save updates to extended role busker");
+  // 같은 소켓에서 다른 캐릭터 토큰으로 hello 재전송(새로 고침 없는 로그인/전환)
+  await msg(mConn, { t: "hello", v: 4, tok: bc.tok, ch: 1 });
+  ok(mConn.st.id === bc.you.id && last(mConn, "welcome").you.id === bc.you.id, "hello re-auth switches character without reload");
 }
 
 console.log(`server: ${pass} passed, ${fail} failed`);

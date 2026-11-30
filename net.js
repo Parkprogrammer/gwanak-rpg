@@ -73,21 +73,27 @@ const placeCache = new Map();
 function centroid(p) { let x = 0, z = 0; for (const q of p) { x += q[0]; z += q[1]; } return [x / p.length, z / p.length]; }
 function place(name) {
   if (!name) return null;
-  if (name === "관악산") { const t = window.ASSETS && ASSETS.spots && ASSETS.spots.trail; return t && t[0] ? [t[0][0], t[0][1]] : null; }   // 등산로 입구(assets.js가 놓은 표지 자리, 준비 전이면 아직 없음)
   if (placeCache.has(name)) return placeCache.get(name);
-  let r = null; const s = String(name);
+  let r = null; const s = String(name).trim(), ns = s.replace(/\s+/g, "");
   const door = b => { const n = b.door != null && G.NODES[b.door]; return n ? [n[0], n[1]] : [b.c[0], b.c[1]]; };
   const fixed = { "중앙도서관": G.LIB, "학생회관": G.SU, "행정관": G.ADMIN };
   if (fixed[s]) r = door(fixed[s]);
   else if (s === "정문") r = [G.GATE[0], G.GATE[1]];
   else if (s === "자하연" && G.JAHA) r = centroid(G.JAHA.p);
   else if (s === "버들골" && G.BUDLE) r = centroid(G.BUDLE.p);
-  if (!r) { const b = G.B.find(b => b.name === s || b.label === s) || G.B.find(b => b.inCampus && ((b.label || "").includes(s) || (b.name || "").includes(s))); if (b) r = door(b); }
-  if (!r) { const a = (G.D.a || []).find(a => a.n && a.n.replace(/\s/g, "").includes(s.replace(/\s/g, ""))); if (a) r = centroid(a.p); }
-  if (!r) { try { const p = G.poiBy(new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))); if (p) r = [p.c[0], p.c[1]]; } catch (e) {} }
+  else if (ns === "관악산") { const t = window.ASSETS && ASSETS.spots && ASSETS.spots.trail; r = t && t[0] ? [t[0][0], t[0][1]] : [414, 972]; }
+  else if (ns === "공대폭포") { try { const l = window.Landmarks && Landmarks.list && Landmarks.list().find(x => x.id === "fall"); if (l) r = [l.x, l.z]; } catch (e) {} if (!r) r = [171, 695]; }
+  else if (ns === "자운암") { try { const p = G.poiBy && G.poiBy(/^자운암$/); if (p) r = [p.c[0], p.c[1]]; } catch (e) {} if (!r) r = [278, 1452]; }
+  else if (ns === "약수정" || ns === "약수정쉼터") { try { const p = G.poiBy && G.poiBy(/^약수정/); if (p) r = [p.c[0], p.c[1]]; } catch (e) {} if (!r) r = [-342, 1446]; }
+  else if (ns === "학군단" && G.BYDONG) { const b = G.BYDONG.get("66") || G.BYDONG.get(66); if (b) r = door(b); }
+  else if (ns === "규장각" && G.BYDONG) { const b = G.BYDONG.get("103") || G.BYDONG.get(103); if (b) r = door(b); }
+  if (!r) { const b = G.B.find(b => b.name === s || b.label === s || (b.name || "").replace(/\s+/g, "") === ns || (b.label || "").replace(/\s+/g, "") === ns) || G.B.find(b => b.inCampus && (((b.label || "").replace(/\s+/g, "")).includes(ns) || ((b.name || "").replace(/\s+/g, "")).includes(ns))); if (b) r = door(b); }
+  if (!r) { const a = (G.D.a || []).find(a => a.n && a.n.replace(/\s+/g, "").includes(ns)); if (a) r = centroid(a.p); }
+  if (!r) { try { const p = G.poiBy(new RegExp(ns.split("").map(c => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s*"))); if (p) r = [p.c[0], p.c[1]]; } catch (e) {} }
   if (!r && s === "관악사" && G.DORMS[0]) r = door(G.DORMS[0]);
-  if (!r && /잔디/.test(s)) r = G.JAHA ? centroid(G.JAHA.p).map((v, i) => v + (i ? 40 : -30)) : null;
-  placeCache.set(name, r); return r;
+  if (!r && /잔디/.test(s)) r = G.JAHA ? centroid(G.JAHA.p).map((v, i) => v + (i ? 40 : -30)) : [46, 184];
+  if (r) placeCache.set(name, r);
+  return r;
 }
 
 /* ───────── 부재중 캐릭터의 하루 (모두의 화면에서 같은 결정적 일정) ─────────
@@ -162,6 +168,26 @@ function defaultSched(c) {
     case "resident": return [{ h: 7, m: 0, b: "정문", what: "강아지 산책" }, { h: 7, m: 40, b: "자하연", what: "강아지 산책" }, { h: 8, m: 20, b: "버들골", what: "강아지 산책" }, { h: 9, m: 0, b: "정문", what: "귀가" }];
     case "pungsu": return [{ h: 9, m: 0, b: "정문", what: "지맥 살피는 중" }, { h: 13, m: 0, b: "자하연", what: "수기 읽는 중" }, { h: 18, m: 0, b: "버들골", what: "봉인 보강" }];
     case "driver": return [{ h: 8, m: 0, b: "정문", what: "셔틀 운행" }, { h: 12, m: 0, b: "학생회관", what: "점심" }, { h: 13, m: 0, b: "정문", what: "셔틀 운행" }, { h: 19, m: 0, b: "정문", what: "퇴근" }];
+    case "monk": return [{ h: 5, m: 0, b: "자운암", what: "새벽 예불" }, { h: 8, m: 0, b: "자운암", what: "산길 쓸기" }, { h: 11, m: 0, b: "약수정", what: "쉼터 차 공양" }, { h: 15, m: 0, b: "자운암", what: "좌선" }, { h: 19, m: 0, b: "자운암", what: "저녁 예불" }];
+    case "pastor": return [{ h: 8, m: 30, b: "학생회관", what: "아침 나눔" }, { h: 12, m: 0, b: "학생회관", what: "고민 상담" }, { h: 16, m: 0, b: "버들골", what: "산책 상담" }, { h: 19, m: 0, b: "학생회관", what: "동아리 모임" }];
+    case "rotc": return [{ h: 6, m: 30, b: "학군단", what: "체력 단련" }, { h: 9, m: 0, b: "학군단", what: "군사학 수업" }, { h: 13, m: 0, b: "중앙도서관", what: "전공 공부" }, { h: 17, m: 0, b: "버들골", what: "리더십 훈련" }];
+    case "butler": return [{ h: 7, m: 30, b: "자하연", what: "급식소 순회" }, { h: 12, m: 0, b: "학생회관", what: "물그릇 갈기" }, { h: 17, m: 0, b: "버들골", what: "급식소 순회" }];
+    case "librarian": return [{ h: 9, m: 0, b: "중앙도서관", what: "반납 책 꽂기" }, { h: 13, m: 0, b: "중앙도서관", what: "자료 찾기 상담" }, { h: 16, m: 0, b: "규장각", what: "고문헌 손질" }, { h: 20, m: 0, b: "중앙도서관", what: "열람실 정리" }];
+    case "squirrel": return [{ h: 6, m: 30, b: "자운암", what: "도토리 줍기" }, { h: 12, m: 0, b: "약수정", what: "낮잠" }, { h: 16, m: 0, b: "버들골", what: "도토리 묻기" }];
+    case "creator": return [{ h: 10, m: 0, b: "정문", what: "촬영" }, { h: 13, m: 0, b: "자하연", what: "촬영" }, { h: 16, m: 0, b: "학생회관", what: "영상 편집" }, { h: 20, m: 0, b: "버들골", what: "야경 촬영" }];
+    case "clicker": return [{ h: 9, m: 0, b: "중앙도서관", what: "수강신청 연습" }, { h: 13, m: 0, b: "학생회관", what: "시간표 상담" }, { h: 17, m: 0, b: "중앙도서관", what: "모의 연습" }];
+    case "clubpres": return [{ h: 10, m: 0, b: "학생회관", what: "연합 회의" }, { h: 14, m: 0, b: "버들골", what: "홍보 부스" }, { h: 18, m: 0, b: "학생회관", what: "동아리 모임" }];
+    case "gardener": return [{ h: 7, m: 30, b: "자하연", what: "화단 손질" }, { h: 13, m: 0, b: "버들골", what: "잔디 정리" }, { h: 16, m: 30, b: "정문", what: "화분 물 주기" }];
+    case "catphoto": return [{ h: 9, m: 30, b: "자하연", what: "고양이 촬영" }, { h: 14, m: 0, b: "중앙도서관", what: "사진 고르기" }, { h: 17, m: 0, b: "버들골", what: "엽서 나눔" }];
+    case "stargazer": return [{ h: 14, m: 0, b: "학생회관", what: "성도 모임" }, { h: 20, m: 0, b: "버들골", what: "별 관측" }, { h: 22, m: 0, b: "자운암", what: "능선 관측" }];
+    case "menuchef": return [{ h: 10, m: 0, b: FOOD, what: "신메뉴 시식회" }, { h: 14, m: 0, b: "학생회관", what: "메뉴 설문" }, { h: 17, m: 0, b: FOOD, what: "저녁 준비" }];
+    case "tourguide": return [{ h: 10, m: 0, b: "정문", what: "투어 모으기" }, { h: 13, m: 0, b: "자하연", what: "명소 해설" }, { h: 15, m: 30, b: "규장각", what: "규장각 해설" }];
+    case "tutor": return [{ h: 10, m: 0, b: "중앙도서관", what: "수업 준비" }, { h: 14, m: 0, b: "학생회관", what: "후배 문제 봐 주기" }, { h: 17, m: 30, b: "정문", what: "저녁 과외" }];
+    case "reporter": return [{ h: 10, m: 0, b: "자하연", what: "현장 취재" }, { h: 14, m: 0, b: "학생회관", what: "인터뷰" }, { h: 18, m: 0, b: "학생회관", what: "기사 마감" }];
+    case "cheer": return [{ h: 8, m: 0, b: "정문", what: "등교 응원" }, { h: 14, m: 0, b: "버들골", what: "응원 연습" }, { h: 18, m: 0, b: "학생회관", what: "응원가 맞추기" }];
+    case "lostfound": return [{ h: 9, m: 30, b: "학생회관", what: "분실물 정리" }, { h: 14, m: 0, b: "중앙도서관", what: "습득물 수거" }, { h: 17, m: 0, b: "학생회관", what: "주인 찾아 주기" }];
+    case "busker": return [{ h: 13, m: 0, b: "자하연", what: "자하연 버스킹" }, { h: 15, m: 30, b: "학생회관", what: "새 곡 연습" }, { h: 17, m: 30, b: "버들골", what: "노을 공연" }];
+    case "yaksuman": return [{ h: 6, m: 30, b: "약수정", what: "약수 받기" }, { h: 10, m: 0, b: "약수정", what: "쉼터 청소" }, { h: 14, m: 0, b: "버들골", what: "산책" }];
     default: return [{ h: 9, m: 0, b: L1, what: "수업" }, { h: 10, m: 30, b: L2, what: "수업" }, { h: 12, m: 0, b: "학생회관", what: "학식" }, { h: 13, m: 0, b: L2, what: "수업" }, { h: 15, m: 0, b: "중앙도서관", what: "공부" }, { h: 18, m: 0, b: FOOD, what: "저녁" }, { h: 19, m: 30, b: CLUB, what: "동아리" }, { h: 22, m: 30, b: DORM, what: "귀가" }];
   }
 }
@@ -236,7 +262,10 @@ let me = null;          // 내 공개 정보
 const RING = new THREE.RingGeometry(0.55, 0.8, 24); RING.rotateX(-Math.PI / 2);
 const RING_ON = new THREE.MeshBasicMaterial({ color: "#5ed37a", transparent: true, opacity: 0.85, depthWrite: false });
 const RING_OFF = new THREE.MeshBasicMaterial({ color: "#9aa6b2", transparent: true, opacity: 0.45, depthWrite: false });
-const ROLE_NAME = { student: "학부생", grad: "대학원생", prof: "교수", staff: "교직원", hiker: "등산객", driver: "셔틀 기사", cat: "고양이", cook: "학관 조리원", rider: "배달 라이더", guard: "캠퍼스 지킴이", duck: "자하연 오리", president: "총장", exchange: "교환학생", gosi: "고시생", alum: "동문", visitor: "견학생", resident: "동네 주민", pungsu: "풍수사" };
+const ROLE_NAME = {
+  student: "학부생", grad: "대학원생", prof: "교수", staff: "교직원", hiker: "등산객", driver: "셔틀 기사", cat: "고양이", cook: "학관 조리원", rider: "배달 라이더", guard: "캠퍼스 지킴이", duck: "자하연 오리", president: "총장", exchange: "교환학생", gosi: "고시생", alum: "동문", visitor: "견학생", resident: "동네 주민", pungsu: "풍수사",
+  monk: "스님", pastor: "목사", rotc: "학군 사관후보생", butler: "캠퍼스 고양이 집사", librarian: "도서관 사서", squirrel: "관악산 다람쥐", creator: "캠퍼스 크리에이터", clicker: "광클의 달인", clubpres: "동아리 연합회장", gardener: "캠퍼스 정원사", catphoto: "길고양이 사진가", stargazer: "별 관측 동아리장", menuchef: "학식 메뉴 개발 셰프", tourguide: "캠퍼스 투어 가이드", tutor: "과외 선생", reporter: "관악당 기자", cheer: "응원단원", lostfound: "분실물 센터 지킴이", busker: "캠퍼스 버스커", yaksuman: "약수터 할아버지"
+};
 function subOf(c, st) { const r = c.roleName || ROLE_NAME[c.role] || ""; const yr = c.sid && /student|grad/.test(c.role) ? c.sid.slice(2, 4) + "학번 " : ""; return c.online ? `${yr}Lv ${c.lv || 1} ${r}${c.title && !(window.UIOpt && !UIOpt.titleOn()) ? ", " + c.title : ""}` : `💤 ${st && st.what ? st.what : "부재중"}`; }
 // 역할에 맞는 몸: 고양이는 고양이 모델(앞 +x → +z로 돌려 감쌈), 사람은 꾸미기(custom.js) 차림이 있으면 그 모습, 없으면 색만 입힌 기본 몸
 const lookKey = l => JSON.stringify(l || null);
@@ -289,9 +318,9 @@ function prune() {
 }
 
 /* ───────── 연결 ───────── */
-let ws = null, status = "off", backoff = 1500, retryT = 0, welcomed = false, lastSendP = 0, lastP = null, boss = null, meetup = null, board = [], total = 0;
+let ws = null, status = "off", backoff = 1500, retryT = 0, connT = 0, wakeT = 0, welcomed = false, lastSendP = 0, lastP = null, boss = null, meetup = null, board = [], total = 0;
 let myCh = 0, chans = [], notice = null, switching = false, presOk = false, presWait = null;
-let SV = 1, lastRecv = 0, pingAt = 0, sentMv = 0, holdSave = false, wantToast = false, pendingDiary = null;
+let SV = 1, lastRecv = 0, pingAt = 0, reauthAt = 0, sentMv = 0, holdSave = false, wantToast = false, pendingDiary = null;
 const chatLog = [], asked = new Map();
 function setStatus(s) { status = s; fire("status", s); renderChip(); }
 function send(o) { if (ws && ws.readyState === 1) { try { ws.send(JSON.stringify(o)); return true; } catch (e) {} } return false; }
@@ -303,6 +332,8 @@ function connect() {
   setStatus("connecting");
   let sock; try { sock = new WebSocket(url); } catch (e) { setStatus("off"); return; }
   ws = sock;
+  clearTimeout(connT);
+  connT = setTimeout(() => { if (ws === sock && !welcomed) lost(sock); }, 10000);   // 10초 안에 welcome이 안 오면 끊고 다시 시도(모바일 먹통 소켓 방지)
   sock.onopen = () => { if (ws !== sock) return; lastRecv = performance.now(); pingAt = 0; send({ t: "hello", v: 4, tok: ST.tok || null, ch: ST.ch || 0 }); };
   sock.onmessage = ev => { if (ws !== sock) return; lastRecv = performance.now(); if (ev.data === "pong") return; let m; try { m = JSON.parse(ev.data); } catch (e) { return; } try { handle(m); } catch (e) { console.warn("net", m && m.t, e); } fire("msg", m); };   // "msg": 덧붙인 모듈(net-fun.js)이 서버 메시지를 같이 받는다
   sock.onclose = () => lost(sock);
@@ -310,6 +341,7 @@ function connect() {
 }
 function lost(sock) {
   if (ws !== sock) return;
+  clearTimeout(connT); clearTimeout(wakeT);
   ws = null; welcomed = false; sock.onclose = sock.onmessage = null; try { sock.close(); } catch (e) {}
   for (const a of AV.values()) if (a.c.online) { a.c.online = false; a.ring.material = RING_OFF; }
   fire("players", players());
@@ -322,18 +354,32 @@ function lost(sock) {
 // 살아 있는지 확인: 30초마다 "ping". 지난번 ping 뒤로 아무 소식이 없으면 끊긴 것으로 보고 다시 붙는다.
 // (Cloudflare에서는 이 ping에 서버를 깨우지 않고 답한다. 옛 서버(v1, v2)는 ping을 모르므로 보내지 않는다.)
 setInterval(() => {
-  if (!ws || ws.readyState !== 1 || SV < 3 || !welcomed) return;
+  if (!ws) return;
+  if (ws.readyState !== 1 || !welcomed) { if (performance.now() - (lastRecv || 0) > 12000) lost(ws); return; }
+  if (SV < 3) return;
   if (pingAt && lastRecv < pingAt) return lost(ws);
-  pingAt = performance.now(); try { ws.send("ping"); } catch (e) {}
+  pingAt = performance.now(); try { ws.send("ping"); } catch (e) { lost(ws); }
 }, 30000);
-addEventListener("visibilitychange", () => { if (!document.hidden && !ws && status === "retry") { backoff = 1500; clearTimeout(retryT); retryT = setTimeout(connect, 300); } });
-addEventListener("online", () => { if (!ws && status === "retry") { backoff = 1500; clearTimeout(retryT); retryT = setTimeout(connect, 300); } });
+function wakeCheck() {
+  if (document.hidden || status === "kicked" || status === "off") return;
+  if (!ws) { if (status === "retry") { backoff = 1500; clearTimeout(retryT); retryT = setTimeout(connect, 200); } return; }
+  if (ws.readyState > 1) { lost(ws); backoff = 1500; clearTimeout(retryT); retryT = setTimeout(connect, 200); return; }
+  if (ws.readyState === 1 && welcomed && SV >= 3 && performance.now() - lastRecv > 10000) {
+    const sock = ws, p0 = performance.now(); pingAt = p0;
+    try { sock.send("ping"); } catch (e) { lost(sock); return; }
+    clearTimeout(wakeT);
+    wakeT = setTimeout(() => { if (ws === sock && lastRecv < p0) { backoff = 1200; lost(sock); } }, 3500);
+  }
+}
+addEventListener("visibilitychange", () => { if (!document.hidden) wakeCheck(); });
+addEventListener("pageshow", () => wakeCheck());
+addEventListener("online", () => { backoff = 1500; wakeCheck(); });
 function reconnectHere() { if (ws) return; backoff = 1500; status = "retry"; connect(); }
 
 function handle(m) {
   switch (m.t) {
     case "welcome": {
-      welcomed = true; backoff = 1500; SV = m.v || 1; if (m.now) skew = m.now - Date.now();
+      clearTimeout(connT); welcomed = true; backoff = 1500; SV = m.v || 1; if (m.now) skew = m.now - Date.now();
       if (m.clock && m.clock.ms >= 250 && m.clock.ms <= 60000) CLOCK.ms = m.clock.ms; clockSync();
       total = m.total; board = m.top || []; boss = m.boss; meetup = m.meetup; myCh = m.ch || 1; chans = m.chans || []; setNotice(m.notice); lastP = null; sentMv = 0;
       if (m.you) { if (m.you.presOk) presOk = true; blocks = new Set(m.you.blocks || []); for (const id of ST.muted) if (!blocks.has(id)) { blocks.add(id); send({ t: "block", id }); } ST.muted = []; saveST(); }
@@ -341,11 +387,13 @@ function handle(m) {
       ghostSync(m.chars || []);
       for (const x of m.chat || []) if (!chatLog.some(y => !y.sys && y.id === x.id && y.at === x.at)) pushChat(x, true);
       prune();
-      if (m.you) { me = m.you; removeAv(me.id); remember(me); setStatus("online"); afterLogin(m); ghostFlush(); }
+      if (m.you) { me = m.you; removeAv(me.id); remember(me); setStatus("online"); closeLobby(); afterLogin(m); ghostFlush(); }
       else { me = null; setStatus("guest"); if (!ST.dismissed) lobbyWhenReady(); }
       fire("players", players()); fire("board", board); fire("channels", { ch: myCh, list: chans }); renderEvent(); break;
     }
-    case "login": ST.tok = m.tok; ST.lastUp = 0; ST.dismissed = 0; saveST(); G.toast(`${m.name}(${m.sid}) 불러오는 중…`); setTimeout(() => location.reload(), 500); break;
+    case "login": ST.tok = m.tok; ST.lastUp = 0; ST.dismissed = 0; saveST(); G.toast(`${m.name}(${m.sid}) 불러오는 중…`);
+      if (!send({ t: "hello", v: 4, tok: m.tok, ch: ST.ch || myCh || 0 })) setTimeout(() => location.reload(), 500);
+      break;
     case "created": ST.tok = m.tok; ST.name = m.you.name; ST.lastUp = 0; ST.cur = m.you.id; saveST(); me = m.you; holdSave = false; if (m.boss) boss = m.boss; remember(me, m.tok);
       for (const c of m.chars || []) upsert(c); if (m.total) total = m.total;
       setStatus("online"); closeLobby(); G.toast(`${me.name}(으)로 관악 월드에 들어왔어요`); saveNow(true); recoveryCard(true); fire("players", players()); break;
@@ -355,8 +403,9 @@ function handle(m) {
     case "names": { const el = $("net-namehint"); if (el && m.name === ($("net-name") || {}).value) { el.textContent = m.ok ? (m.dup ? `같은 이름이 ${m.dup}명 있어요. 학번으로 구분되니 써도 돼요` : "쓸 수 있는 이름이에요") : (m.err || "쓸 수 없는 이름이에요"); el.className = m.ok ? "ok" : "bad"; } break; }
     case "err":
       if (m.code === "bad_token" || m.code === "banned") { ST.chars = (ST.chars || []).filter(x => x.tok !== ST.tok); delete ST.tok; saveST(); }
+      if (m.code === "no_char" && ST.tok && Date.now() - reauthAt > 5000) { reauthAt = Date.now(); send({ t: "hello", v: 4, tok: ST.tok, ch: ST.ch || myCh || 0 }); break; }
       if (m.code === "bye" || m.code === "full") backoff = Math.max(backoff, 20000);
-      { const sh = /sid/.test(m.code) && $("net-sidhint"), el = sh || $("net-namehint") || $("net-mehint"); if (el && $("net-lobby") && !$("net-lobby").hidden) { el.textContent = m.msg; el.className = "bad"; } else if (m.code !== "slow") G.toast(m.msg); else if (wantToast) { wantToast = false; G.toast(m.msg); } }
+      { const sh = /sid/.test(m.code) && $("net-sidhint"), el = sh || $("net-namehint") || $("net-mehint"); if (el && $("net-lobby") && !$("net-lobby").hidden) { el.textContent = m.msg; el.className = "bad"; } else if (m.code !== "slow" && m.code !== "no_char") G.toast(m.msg); else if (wantToast) { wantToast = false; G.toast(m.msg); } }
       break;
     case "join": { fire("event", { t: "join", name: m.char.name, fresh: !!m.fresh, sameCh: (m.char.ch || 1) === myCh, at: Date.now() }); const a = upsert(m.char); if (a) { a.c.online = true; a.ring.material = RING_ON; } if (m.char.id !== (me && me.id) && (m.char.ch || 1) === myCh && !isBlocked(m.char.id)) sys(`${m.char.name}님이 ${m.fresh ? "처음 " : ""}접속했어요`); bumpChan(m); fire("players", players()); break; }
     case "leave": { const a = upsert(m.char); if (a) { a.c.online = false; a.c.ch = 0; a.ring.material = RING_OFF; } bumpChan(m); fire("players", players()); break; }
@@ -453,7 +502,13 @@ function saveNow(force) {
   let s = JSON.stringify(blob); if (s.length > 92000) { blob.ls = {}; blob.lsFull = false; s = JSON.stringify(blob); }
   // 아직 역할을 고르지 않았으면(게임 시작 전) 공개 정보만 보낸다. 빈 진행으로 서버 세이브를 덮지 않는다.
   const ok = send(started ? { t: "save", blob: s, pub: myPub(), base: ST.lastUp || 0, force: force ? 1 : 0 } : { t: "save", pub: myPub() });
-  if (ok) { saveSig = sig; lastSaveAt = Date.now(); if (force) { holdSave = false; wantToast = true; } }
+  if (ok) {
+    saveSig = sig; lastSaveAt = Date.now();
+    // 탭을 닫거나 새로 고칠 때(pagehide, visibilitychange) 보낸 저장은 서버의 "saved" 응답을 받기 전에 창이 닫히므로,
+    // 이 기기에서 방금 올린 시각과 캐릭터를 먼저 기록해 두어 다시 열었을 때 가짜 세이브 충돌이 뜨지 않게 한다.
+    if (started) { ST.lastUp = srvNow(); ST.cur = me.id; saveST(); }
+    if (force) { holdSave = false; wantToast = true; }
+  }
   else if (force) G.toast("서버에 연결돼 있지 않아요");
   return ok;
 }
@@ -467,7 +522,17 @@ function applyBlob(str, at) {
     if (b.rpg) { const j = JSON.stringify(b.rpg); localStorage.setItem(PENDING, j); localStorage.setItem("gwanak.rpg.v2.auto", j); }
   } catch (e) {}
   holdSave = true;              // 새로 고침 전에 옛 진행을 다시 올리지 않게
-  ST.lastUp = at || ST.lastUp || 0; if (me) ST.cur = me.id; saveST(); location.reload();
+  ST.lastUp = at || ST.lastUp || Date.now(); if (me) ST.cur = me.id; saveST();
+  // 페이지 전체 새로 고침 없이 바로 적용할 수 있으면 그 자리에서 불러온다(모바일에서 새로 고침 반복 방지)
+  if (b.rpg && RS() && RS().apply) {
+    try {
+      if (RS().apply(b.rpg, { keepTime: true }) === true) {
+        try { localStorage.removeItem(PENDING); } catch (e) {}
+        holdSave = false; G.toast("☁️ 서버 세이브를 불러왔어요"); return;
+      }
+    } catch (e) {}
+  }
+  location.reload();
 }
 /* 새로 고침 뒤, 서버에서 받아 둔 진행을 게임에 넣는다.
    RPG 모듈이 준비되기 전에는 apply가 실패하므로(예외) 될 때까지 다시 해 본다. 실패했다고 받아 둔 진행을 버리지 않는다.
@@ -500,8 +565,8 @@ function afterLogin(m) {
   //  - 다른 기기에서 더 새로 저장했으면 묻는다. 고르기 전에는 자동 저장을 멈춘다(새 진행을 옛 진행으로 덮지 않게).
   //  - 이 기기에 이 캐릭터의 진행이 없으면(새 기기, 다른 캐릭터를 하던 기기) 묻지 않고 서버 것을 불러온다.
   let sb = null; if (you.save) try { sb = JSON.parse(you.save); } catch (e) {}
-  const pending = !!localStorage.getItem(PENDING), mineHere = ST.cur === you.id;
-  const ours = !!(sb && sb.dev && sb.dev === ST.dev && mineHere);
+  const pending = !!localStorage.getItem(PENDING), mineHere = ST.cur === you.id || (!ST.cur && !!(sb && sb.dev && sb.dev === ST.dev));
+  const ours = !!(sb && sb.dev && sb.dev === ST.dev);
   let local = false; try { local = !!(window.__rpg && window.__rpg.started) || !!(RS() && RS().list().some(x => !x.empty)); } catch (e) {}
   if (sb && !pending && !ours && (!mineHere || you.saveAt > (ST.lastUp || 0) + 5000)) {
     holdSave = true;
@@ -514,7 +579,7 @@ function afterLogin(m) {
     }, 800);
   } else {
     if (!pending) holdSave = false;
-    if (ST.cur !== you.id || (you.saveAt && (ours || !ST.lastUp))) { ST.cur = you.id; if (you.saveAt) ST.lastUp = you.saveAt; saveST(); }
+    if (ST.cur !== you.id || (you.saveAt && (ours || !ST.lastUp || you.saveAt > ST.lastUp))) { ST.cur = you.id; if (you.saveAt) ST.lastUp = you.saveAt; saveST(); }
     setTimeout(() => saveNow(), 4000); diarySoon();
   }
   G.toast(`🌐 ${you.name}님 접속, 지금 ${m.online}명`);
@@ -522,8 +587,8 @@ function afterLogin(m) {
 function onConflict(m) {
   if (holdSave) return; holdSave = true;
   G.cardOpen("☁️ 서버 세이브", me && me.name, `<p>다른 기기에서 더 새로 저장한 진행이 서버에 있어요. 어느 쪽을 남길까요?</p>`);
-  G.act("서버 것 불러오기", () => { G.closeCard(); ST.lastUp = 0; saveST(); location.reload(); }, true);
-  G.act("이 기기 진행으로 덮어쓰기", () => { G.closeCard(); ST.lastUp = m.saveAt || ST.lastUp; saveST(); setTimeout(() => saveNow(true), 8200); });
+  G.act("서버 것 불러오기", () => { G.closeCard(); ST.lastUp = 0; saveST(); if (!send({ t: "hello", v: 4, tok: ST.tok, ch: ST.ch || myCh || 0 })) location.reload(); }, true);
+  G.act("이 기기 진행으로 덮어쓰기", () => { G.closeCard(); ST.lastUp = m.saveAt || ST.lastUp; saveST(); const wait = Math.max(200, 8200 - (Date.now() - lastSaveAt)); setTimeout(() => saveNow(true), wait); });
 }
 function showDiary(d) {
   if (!d || !me) return;
@@ -815,7 +880,7 @@ function remember(c, tok) {
   ST.chars = ST.chars.slice(0, 5); saveST();
 }
 function myDept() { try { const ch = RS() && RS().collect().character; return (ch && (ch.dept || ch.major)) || ""; } catch (e) { return ""; } }
-function sidLabel(c) { return c.sidLabel || (c.role === "president" ? "임명번호" : c.role === "prof" ? "교번" : /staff|driver|cook|rider|guard/.test(c.role) ? "사번" : /hiker|visitor|resident|gosi/.test(c.role) ? "방문증" : c.role === "alum" ? "동문 번호" : /cat|duck/.test(c.role) ? "명찰" : c.role === "pungsu" ? "부적 번호" : "학번"); }
+function sidLabel(c) { return c.sidLabel || (c.role === "president" ? "임명번호" : c.role === "prof" ? "교번" : c.role === "monk" ? "수행 번호" : c.role === "rotc" ? "후보생 번호" : c.role === "reporter" ? "기자증 번호" : /staff|driver|cook|rider|guard|librarian|gardener|menuchef|lostfound/.test(c.role) ? "사번" : /hiker|visitor|resident|gosi|pastor|creator|catphoto|yaksuman/.test(c.role) ? "방문증" : c.role === "alum" ? "동문 번호" : /cat|duck|squirrel/.test(c.role) ? "명찰" : c.role === "pungsu" ? "부적 번호" : "학번"); }
 // 학부, 대학원생: S-card 느낌의 앞, 뒤 학생증 (교표, 은행, 카드사 로고 없이, 비공식 게임 신분증)
 function sCard(c) {
   const sid = c.sid || "----------", grad = c.role === "grad", body = E((c.look && c.look.body) || "#3f6fb5"), hair = E((c.look && c.look.hair) || "#2b2118");
@@ -838,10 +903,10 @@ function sCard(c) {
 <div class="foot"><span>비공식 게임 학생증<br>실제 결제, 출입 불가</span><svg class="nfc" viewBox="0 0 24 24"><path d="M8 5c3 4 3 10 0 14M12 3c4 5 4 13 0 18M16 6c2 3 2 9 0 12" fill="none" stroke="#1b2733" stroke-width="1.8" stroke-linecap="round"/></svg><div class="gw">GW</div></div></div></div>`;
 }
 function idCard(c) {
-  if (/^(student|grad|exchange)$/.test(c.role || "student")) return sCard(c);
+  if (/^(student|grad|exchange|rotc|butler|clicker|clubpres|stargazer|tourguide|tutor|cheer|busker)$/.test(c.role || "student")) return sCard(c);
   const sid = c.sid || "----------", bars = sid.replace(/\D/g, "").split("").map((d, i) => `<i style="width:${1 + (+d % 3)}px;margin-right:${1 + ((+d + i) % 2)}px"></i>`).join("");
   const since = c.created ? new Date(c.created).toLocaleDateString("ko-KR") : "";
-  const kind = c.role === "president" ? "총장 임명장" : c.role === "prof" ? "교원증" : /staff|driver|cook|rider|guard/.test(c.role) ? "직원증" : /hiker|visitor|resident|gosi/.test(c.role) ? "방문증" : c.role === "alum" ? "동문증" : c.role === "pungsu" ? "풍수사 부적" : c.role === "cat" ? "고양이 명찰" : c.role === "duck" ? "오리 발목 밴드" : "학생증";
+  const kind = c.role === "president" ? "총장 임명장" : c.role === "prof" ? "교원증" : c.role === "monk" ? "수행증" : c.role === "reporter" ? "관악당 기자증" : /staff|driver|cook|rider|guard|librarian|gardener|menuchef|lostfound/.test(c.role) ? "직원증" : /hiker|visitor|resident|gosi|pastor|creator|catphoto|yaksuman/.test(c.role) ? "방문증" : c.role === "alum" ? "동문증" : c.role === "pungsu" ? "풍수사 부적" : c.role === "cat" ? "고양이 명찰" : c.role === "duck" ? "오리 발목 밴드" : c.role === "squirrel" ? "다람쥐 도토리표" : "학생증";
   return `<div class="net-id"><div class="top"><span>관악 월드 ${kind}</span><span>GWANAK</span></div>
 <div class="mid"><div class="ph" style="background:${E((c.look && c.look.body) || "#3f6fb5")}">${E((c.name || "?").slice(0, 1))}</div>
 <div><div class="nm">${E(c.name)}${c.tag ? ` <small style="font-weight:400;color:#5b6570">#${E(c.tag)}</small>` : ""}</div><div>${E(c.dept || "소속 미정")}</div><div>${E(c.roleName || ROLE_NAME[c.role] || "")}, Lv ${E(c.lv || 1)}${c.title ? ", " + E(c.title) : ""}</div></div></div>
@@ -902,7 +967,7 @@ ${jobsHTML(role, rn, dept)}
     $("net-later").onclick = () => { ST.dismissed = 1; saveST(); closeLobby(); };
   }
   lob.querySelector(".tabs").onclick = e => { const b = e.target.closest("button[data-t]"); if (b) { lobTab = b.dataset.t; openLobby(); } };
-  lob.querySelectorAll("button[data-q]").forEach(b => b.onclick = () => { const x = mine[+b.dataset.q]; ST.tok = x.tok; ST.lastUp = 0; saveST(); location.reload(); });
+  lob.querySelectorAll("button[data-q]").forEach(b => b.onclick = () => { const x = mine[+b.dataset.q]; ST.tok = x.tok; ST.lastUp = 0; saveST(); if (!send({ t: "hello", v: 4, tok: x.tok, ch: ST.ch || myCh || 0 })) location.reload(); });
 }
 /* 입학 화면의 신분 고르기: RPGJobs가 있으면 열린 신분을 칩으로 보여 준다 */
 function jobsHTML(role, rn, dept) {

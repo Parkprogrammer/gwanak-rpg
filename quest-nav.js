@@ -186,8 +186,13 @@ function repair(pts,tb){if(!G.buildingAt||pts.length<2)return pts;const Sm=[];
 function route(gx,gz,tb){const P=G.P;let pts=[[P.x,P.z]];
   if(Math.hypot(gx-P.x,gz-P.z)>30){let nodes=null;try{nodes=G.astar(G.nearestNode(P.x,P.z),G.nearestNode(gx,gz));}catch(_){}
     if(nodes)for(const i of nodes){const n=G.NODES[i];const l=pts[pts.length-1];if(Math.hypot(n[0]-l[0],n[1]-l[1])>0.5)pts.push([n[0],n[1]]);}}
-  pts.push([gx,gz]);pts=repair(pts,tb);
+  pts.push([gx,gz]);pts=trimBack(pts);pts=repair(pts,tb);
   const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return {pts,cum};}
+/* 가장 가까운 길목이 내 뒤(또는 목표 너머)에 있으면 거기까지 갔다가 되돌아오는 꺾임이 생긴다(건의: "자동 이동하면 가끔 돌아가요").
+   내가(목표가) 다음 길 구간 위 12m 안에 이미 있으면 그 길목을 건너뛴다 */
+function onSeg(p,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],L=dx*dx+dz*dz;if(L<1)return false;const t=((p[0]-a[0])*dx+(p[1]-a[1])*dz)/L;if(t<=0.02||t>=0.98)return false;return Math.hypot(p[0]-a[0]-dx*t,p[1]-a[1]-dz*t)<12;}
+function trimBack(pts){for(let k=0;k<3&&pts.length>=3&&onSeg(pts[0],pts[1],pts[2]);k++)pts.splice(1,1);
+  for(let k=0;k<3&&pts.length>=3;k++){const n=pts.length;if(!onSeg(pts[n-1],pts[n-3],pts[n-2]))break;pts.splice(n-2,1);}return pts;}
 function computePath(it){const [gx,gz]=goalOf(it);const r=route(gx,gz,it.b);
   path={id:it.id,pts:r.pts,cum:r.cum,total:r.cum[r.cum.length-1],i:0,along:0,off:0,left:r.cum[r.cum.length-1],gx,gz,t:performance.now()};lastPathT=performance.now();return path;}
 function progress(){if(!path)return;const P=G.P,pts=path.pts;let best=1e9,bi=path.i,bt=0;

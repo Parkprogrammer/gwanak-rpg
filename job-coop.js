@@ -177,6 +177,7 @@ function compass(){if(!G||!R||!R.started)return;const list=suggestions();const r
   document.querySelectorAll("#cbody [data-cp]").forEach(b=>b.onclick=()=>goItem(list[+b.dataset.cp]));
   if(list[0])G.act("⭐ "+L("1순위 바로 출발!","Go to #1 now!"),()=>goItem(list[0]),true);
   G.act("🤝 "+L("상생 의뢰판","Co-op Board"),openBoard);
+  if(window.SkillsFun)G.act("⚡ "+L("고유기 & 공명","Skills & Resonance"),()=>SkillsFun.openCard(compass));
   if(window.JobQuests)G.act("📒 "+L("직업 수첩","Job Notebook"),()=>JobQuests.open());
   G.act(L("닫기","Close"),G.closeCard);}
 
@@ -196,6 +197,7 @@ function openBoard(){if(!G||!R||!R.started)return;ensureBoard();const r=role(),r
   document.querySelectorAll("#cbody [data-acc]").forEach(b=>b.onclick=()=>{const u=b.dataset.acc;accept(u);G.closeCard();T(()=>QuestNav.autoTo());});
   document.querySelectorAll("#cbody [data-do]").forEach(b=>b.onclick=()=>fulfill(b.dataset.do));
   if(S.dayPost<3)G.act(`📮 ${ro.icon} ${ro.name} ${L("품앗이 의뢰 올리기","Post Co-op Request")} (${3-S.dayPost})`,()=>{postMyRole();openBoard();},true);
+  if(window.SkillsFun)G.act("⚡ "+L("고유기 & 공명","Skills & Resonance"),()=>SkillsFun.openCard(openBoard));
   G.act("🪪 "+L("신분증 지갑","ID Wallet"),()=>T(()=>RPGJobs.wallet()));
   G.act("🧭 "+L("지금 뭐 하지?","What Now?"),compass);
   G.act(L("닫기","Close"),G.closeCard,true);}

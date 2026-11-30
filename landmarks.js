@@ -409,6 +409,15 @@ const JA=[[76.3,144.6],[88.3,158.0],[109.2,165.5],[117.0,153.0],[86.4,131.4]];
     if(lp.length){const m=new T.Mesh(merge(lp),MAT);st.det.add(m);st.lily=m;}}
   ring(JA,10,-4).forEach((p,i)=>{tree(st,i%3===1?"cherry":"willow",p.x,p.z,0.95);});
   ring(JA,13,-2.2).forEach((p,i)=>{if(i%2===0)bench(st,p.x,p.z,Math.atan2(-p.nx,-p.nz)+Math.PI);});
+  // 자하연 수변 목재 전망 데크 (서북쪽 둑 가장자리, 수면 위로 살짝 내민 목재 데크 + 지지 기둥)
+  {const ax=86.4,az=131.4,bx=76.3,bz=144.6,dx=bx-ax,dz=bz-az,L2=Math.hypot(dx,dz)||1;
+    const ux=dx/L2,uz=dz/L2,ang=Math.atan2(ux,uz);let nx=-uz,nz=ux;if(!pip((ax+bx)/2+nx,(az+bz)/2+nz,JA)){nx=-nx;nz=-nz;}
+    const cx=(ax+bx)/2+nx*0.65,cz=(az+bz)/2+nz*0.65,dy=level+0.26;
+    const dp=[box(C.woodD,0,-0.08,0,2.7,0.12,6.2),box(C.graniteD,-1.28,0.03,0,0.22,0.16,6.4)];
+    for(let i=-13;i<=13;i++)dp.push(box(i%2?C.wood:"#a8764c",0.06,0.02,i*0.22,2.45,0.05,0.18));
+    for(const z0 of [-2.8,-0.95,0.95,2.8])for(const x0 of [-0.95,1.05])dp.push(cyl(C.woodD,x0,-0.55,z0,0.09,0.95,G_CYL6));
+    for(const z0 of [-2.85,2.85])dp.push(cyl(C.iron,1.12,0.34,z0,0.055,0.68,G_CYL6));
+    st.parts.push(xf(merge(dp),cx,dy,cz,ang));}
   {const x=121.5,z=154.5;board(st,2,x,z,Math.atan2(117-x,153-z)+Math.PI);}
   lamp(st,82,137);lamp(st,113,166);
   st.cull=[{P:JA,inset:0}];

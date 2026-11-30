@@ -377,15 +377,22 @@ SPEC["26"]=(A,b,P)=>{const M=frame(P);const ls=lowSide(M);const FH=3.9,nf=6;
   for(let s=-M.len/2+4;s<M.len/2-3;s+=4.2){box(A,M.at(s,0),YT+2.6,4.0,0.12,M.wid-4,M.ry,TL.SOLAR,W1);for(const t of [-M.wid/2+3,M.wid/2-3])box(A,M.at(s,t),YT+0.15,0.15,2.5,0.15,M.ry,TL.DARK);}
   sign(A,"26",M.at(M.len/2-1.6,ls*(M.wid/2+0.02)),[M.ay[0]*ls,M.ay[1]*ls],YT-2.0,1.4);
   return {top:YT+2.75,fl:nf,r};};
-/* 28동 자연대 대형 강의동(2022 재건축): 흰 석재 + 세로 틈창 위층, 가운데 유리 띠, 아래 들인 유리층 */
+/* 28동 자연대 대형 강의동(2022 재건축): 흰 석재 + 세로 틈창 위층, 가운데 유리 띠, 아래 들인 유리층, 관허 코스모스홀(직경 13m 천체투영관 돔) */
 SPEC["28"]=(A,b,P)=>{const M=frame(P);const ls=lowSide(M);const FH=4.2,nf=5;
   const tile=c=>{if(c.f<=0)return TL.GLC;if(c.f===2)return TL.GLC;if(c.f===3&&c.k%4===0)return TL.GLC;return TL.SLIT;};
   const r=slab(A,P,{nf,FH,seed:28,M,tile});const YT=r.Y+nf*FH;
   // 층 띠(흰 테)
   for(const f of [1,2,3])ring(A,P,0.25,r.Y+f*FH-0.15,r.Y+f*FH+0.15,r.Y+f*FH+0.15,TL.WHITE,W1,0.05);
-  capParapet(A,P,YT,0.9,TL.WHITE,W1);for(let s=-M.len*0.3;s<=M.len*0.3;s+=M.len*0.15)box(A,M.at(s,0),YT+0.5,M.len*0.13,0.12,M.wid*0.45,M.ry,TL.SOLAR);
+  capParapet(A,P,YT,0.9,TL.WHITE,W1);
+  // 관허 코스모스홀 13m 천체투영관 돔(옥상 드럼 + 은색 반구 돔)
+  const Rd=clamp(Math.min(M.wid*0.34,6.4),4.2,6.4);
+  const cd=M.at(M.len*0.14,ls*(M.wid*0.12));
+  drum(A,cd,YT+0.15,YT+1.8,Rd+0.35,TL.DARK,28);
+  ring(A,[...Array(24)].map((_,i)=>[cd[0]+Math.cos(i/24*6.283)*(Rd+0.35),cd[1]+Math.sin(i/24*6.283)*(Rd+0.35)]),0.22,YT+1.8,YT+2.15,YT+2.15,TL.WHITE,W1,0.1);
+  dome(A,cd,YT+2.15,Rd,TL.DOME,28,9);
+  for(let s=-M.len*0.36;s<=-M.len*0.08;s+=M.len*0.14)box(A,M.at(s,0),YT+0.5,M.len*0.12,0.12,M.wid*0.42,M.ry,TL.SOLAR);
   sign(A,"28",M.at(M.len/2-2,ls*(M.wid/2+0.3)),[M.ay[0]*ls,M.ay[1]*ls],YT-2.2,1.4);
-  return {top:YT+1.0,fl:nf,r};};
+  return {top:YT+2.15+Rd,fl:nf,r};};
 /* 56동 자연과학관10: 구리색 금속 패널 4층, 띠창 묶음, 흰 원통 세로 기둥(홈통 덮개), 끝 면 유리 */
 SPEC["56"]=(A,b,P)=>{const M=frame(P);const ls=lowSide(M);const FH=3.8,nf=4;
   const tile=c=>{const end=Math.abs(c.e.n[0]*M.ax[0]+c.e.n[1]*M.ax[1])>0.7;if(end&&c.e.L>8)return TL.GLC;if(c.f<0)return TL.CUX;return (c.k%5===2)?TL.CUX:TL.CU;};

@@ -202,6 +202,15 @@ function setAuto(v,quiet){const nv=v===undefined?!st.auto:!!v;if(nv===st.auto)re
   if(!quiet)toast(nv?"⇡ 자동 달리기 (R, S로 멈춤, 시점을 돌려 방향 바꾸기)":"자동 달리기 멈춤");emit("autorun",nv);syncBtns();}
 function setLock(v){st.lock=v===undefined?!st.lock:!!v;toast(st.lock?"🏃 달리기 고정 (CapsLock, Shift 두 번으로 풀기, Shift 누르면 걷기)":"달리기 고정 풀림");syncBtns();}
 
+const L=(k,e)=>(window.I18N&&I18N.L)?I18N.L(k,e):k;
+function toggleFpv(v){if(!G||!G.setFpv)return false;if(G.SM&&G.SM.on){toast(L("부수기 모드에서는 1인칭을 쓸 수 없어요","First-person is disabled in smash mode"));return false;}
+  const on=G.setFpv(v);return on;}
+function onFpv(on){document.body.classList.toggle("fpv-on",!!on);
+  let xh=$("mv-xh");if(on&&!xh){xh=document.createElement("div");xh.id="mv-xh";document.body.appendChild(xh);}if(xh)xh.hidden=!on;
+  toast(on?L("👁️ 1인칭 시점 (C 키 또는 멀리 － 버튼으로 3인칭 복귀)","👁️ First-person view (Press C or zoom out － for 3rd-person)"):L("🎥 3인칭 시점","🎥 Third-person view"));
+  try{window.__audio&&__audio.play(on?"open":"close");}catch(_){}
+  emit("fpv",!!on);syncBtns();}
+
 /* ───────── 입력 ───────── */
 function onKeyDown(e){const k=(e.key||"").toLowerCase();if(typing(e))return;
   if(MOVEK.includes(k)||k==="shift"||k==="pageup"||k==="pagedown"){
@@ -214,7 +223,8 @@ function onKeyDown(e){const k=(e.key||"").toLowerCase();if(typing(e))return;
   if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||!G)return;
   if((window.GameMenu&&GameMenu.isOpen)||$("gm-pause")||$("gm-title"))return;
   if(k==="r"&&!(G.SM&&G.SM.on)){setAuto();}
-  else if(k==="b"&&!(G.SM&&G.SM.on)){setRide();}}
+  else if(k==="b"&&!(G.SM&&G.SM.on)){setRide();}
+  else if((k==="c"||e.key==="ㅊ")&&!(G.SM&&G.SM.on)&&!document.body.classList.contains("tour-photo")&&!(window.Tour&&Tour.PH&&Tour.PH.on)){toggleFpv();}}
 function onKeyUp(e){const k=(e.key||"").toLowerCase();if(k in st.phys||MOVEK.includes(k)||k==="shift"){st.phys[k]=false;if(k==="w")st.sprint=false;
   if(free.on&&MOVEK.includes(k))e.stopPropagation();}}
 addEventListener("keydown",onKeyDown,true);addEventListener("keyup",onKeyUp,true);
@@ -258,8 +268,9 @@ function css(){if($("mv-css"))return;const s=document.createElement("style");s.i
 #mv-btns{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(140px + env(safe-area-inset-bottom,0px));display:none;flex-direction:column;gap:8px;z-index:3}
 body.touch #mv-btns{display:flex}
 #mv-btns button{width:48px;height:48px;border-radius:50%;font-size:21px;padding:0;background:#1b2733b3;color:#f3ecd9;border:1px solid #ffffff40;box-shadow:0 4px 12px #0005}
-#mv-btns button.on{background:var(--amber,#f0b33a);color:#1b2733}
-body.smash #mv-btns,body.smash #mv-chip,body.ui-typing #mv-btns,body.ui-clean #mv-chip{display:none!important}
+#mv-btns button.on,#fpvBtn.on{background:var(--amber,#f0b33a);color:#1b2733}
+#mv-xh{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff9;border:1px solid #1b273399;pointer-events:none;z-index:2;box-shadow:0 0 6px #0006}
+body.smash #mv-btns,body.smash #mv-chip,body.smash #mv-xh,body.ui-typing #mv-btns,body.ui-clean #mv-chip,body.ui-clean #mv-xh{display:none!important}
 body.ui-clean #mv-btns button{opacity:.55}
 .mv-set label{display:flex;align-items:center;gap:8px;margin:5px 0}
 .mv-set .seg{display:inline-flex;gap:4px}.mv-set .seg button.on{background:var(--amber,#f0b33a);color:#1b2733}
@@ -267,23 +278,32 @@ body.ui-clean #mv-btns button{opacity:.55}
 @media (max-width:760px){#mv-chip{left:76px;bottom:calc(166px + env(safe-area-inset-bottom,0px))}}`;document.head.appendChild(s);}
 function buildUI(){css();
   const chip=document.createElement("div");chip.id="mv-chip";chip.setAttribute("aria-live","polite");document.body.appendChild(chip);
-  const bt=document.createElement("div");bt.id="mv-btns";bt.innerHTML=`<button type="button" id="mv-ride" aria-label="탈것 타기">🛴</button><button type="button" id="mv-auto" aria-label="자동 달리기">⇡</button>`;document.body.appendChild(bt);
-  $("mv-ride").onclick=()=>setRide();$("mv-auto").onclick=()=>setAuto();
-  const add=()=>{const btns=document.querySelector("#hud .btns");if(!btns){setTimeout(add,400);return;}if($("mvSetBtn"))return;const b=document.createElement("button");b.type="button";b.id="mvSetBtn";b.textContent="이동";b.title="이동 편의 설정 (탈것 B, 자동 달리기 R, 달리기 고정 CapsLock)";b.onclick=openSettings;btns.appendChild(b);};add();
+  const bt=document.createElement("div");bt.id="mv-btns";bt.innerHTML=`<button type="button" id="mv-fpv" aria-label="${E(L("1인칭 시점","First-person view"))}">👁️</button><button type="button" id="mv-ride" aria-label="탈것 타기">🛴</button><button type="button" id="mv-auto" aria-label="자동 달리기">⇡</button>`;document.body.appendChild(bt);
+  $("mv-fpv").onclick=()=>toggleFpv();$("mv-ride").onclick=()=>setRide();$("mv-auto").onclick=()=>setAuto();
+  const add=()=>{const btns=document.querySelector("#hud .btns");if(!btns){setTimeout(add,400);return;}
+    if(!$("fpvBtn")){const fb=document.createElement("button");fb.type="button";fb.id="fpvBtn";fb.textContent="👁️ "+L("1인칭","1st-Person");fb.title=L("1인칭 / 3인칭 시점 전환 (C 키 또는 끝까지 확대)","Toggle 1st / 3rd person view (C key or zoom all the way in)");fb.onclick=()=>toggleFpv();
+      const zo=$("zout");if(zo&&zo.parentElement===btns)btns.insertBefore(fb,zo.nextSibling);else btns.appendChild(fb);}
+    if(!$("mvSetBtn")){const b=document.createElement("button");b.type="button";b.id="mvSetBtn";b.textContent="이동";b.title="이동 편의 설정 (탈것 B, 자동 달리기 R, 달리기 고정 CapsLock)";b.onclick=openSettings;btns.appendChild(b);}
+    syncBtns();};add();
+  try{window.HUD&&HUD.register("fpv",{icon:"👁️",name:L("1인칭 시점","1st-Person View"),fn:()=>toggleFpv(),title:L("1인칭 / 3인칭 시점 전환 (C)","Toggle 1st / 3rd person view (C)"),top:true});}catch(_){}
   syncBtns();}
 let chipKey="";
-function hudChip(){const c=$("mv-chip");if(!c)return;const a=[];if(st.ride){const V=VEH[S.vehicle];let t=st.rideOk?`${V.icon} ${V.name}`:`${V.icon} 내려서 끄는 중`;if(V.share&&st.share){const ss=scooterState();t+=ss.president?", 👑 무료":`, 🔋${Math.round(ss.battery*100)}%, ${ss.fare.toLocaleString()}원${nightNow()?" 🌙":""}`;}a.push(t);}
+function hudChip(){const c=$("mv-chip");if(!c)return;const a=[];if(G&&G.fpv)a.push("👁️ "+L("1인칭","1st-Person"));if(st.ride){const V=VEH[S.vehicle];let t=st.rideOk?`${V.icon} ${V.name}`:`${V.icon} 내려서 끄는 중`;if(V.share&&st.share){const ss=scooterState();t+=ss.president?", 👑 무료":`, 🔋${Math.round(ss.battery*100)}%, ${ss.fare.toLocaleString()}원${nightNow()?" 🌙":""}`;}a.push(t);}
   else{const ss=G?scooterState():null;if(ss&&ss.cooldown>0)a.push(`🔋 킥보드 충전 ${Math.ceil(ss.cooldown)}분`);}if(st.auto)a.push("⇡ 자동 달리기");if(st.lock)a.push("🏃 달리기 고정");
   if(free.fly)a.push(`🕊️ 비행 ${Math.round(free.alt)}m`);else if(free.noclip)a.push("👻 벽 통과");if((free.on?free.mult:MV.mult)>1)a.push(`⚡ ×${free.on?free.mult:MV.mult}`);
   const k=a.join("|");if(k===chipKey)return;chipKey=k;c.innerHTML=a.map(x=>`<span>${E(x)}</span>`).join("");}
-function syncBtns(){const r=$("mv-ride"),a=$("mv-auto");if(r){r.classList.toggle("on",st.ride);r.textContent=VEH[S.vehicle].icon;}if(a)a.classList.toggle("on",st.auto);}
+function syncBtns(){const r=$("mv-ride"),a=$("mv-auto"),f=$("mv-fpv"),fb=$("fpvBtn"),on=!!(G&&G.fpv);
+  if(r){r.classList.toggle("on",st.ride);r.textContent=VEH[S.vehicle].icon;}if(a)a.classList.toggle("on",st.auto);
+  if(f)f.classList.toggle("on",on);if(fb)fb.classList.toggle("on",on);}
 function set(k,v){S[k]=v;save();if(k==="joySize"||k==="joyDead")applyJoy();syncBtns();emit("set",k,v);}
 function openSettings(){if(!G)return;const seg=(k,opts)=>`<span class="seg">${opts.map(([v,l])=>`<button type="button" data-k="${k}" data-v="${v}" class="${String(S[k])===String(v)?"on":""}">${E(l)}</button>`).join("")}</span>`;
   const chk=(k,l)=>`<label><input type="checkbox" data-k="${k}" ${S[k]?"checked":""}> ${E(l)}</label>`;
   G.cardOpen("이동 편의","탈것, 달리기, 조이스틱",`<div class="mv-set">
-   <dl><dt><kbd>B</kbd> 🛴</dt><dd>공유 킥보드 타기, 반납 (건물 안, 셔틀, 계단, 잔디에서는 못 탐)</dd><dt><kbd>R</kbd> ⇡</dt><dd>자동 달리기, 시점을 돌려 방향, <kbd>S</kbd>로 멈춤</dd>
+   <dl><dt><kbd>C</kbd> 👁️</dt><dd>${E(L("1인칭 / 3인칭 시점 전환 (마우스 휠이나 ＋로 끝까지 확대해도 1인칭)","Toggle 1st / 3rd person view (or zoom all the way in with wheel / ＋)"))}</dd>
+   <dt><kbd>B</kbd> 🛴</dt><dd>공유 킥보드 타기, 반납 (건물 안, 셔틀, 계단, 잔디에서는 못 탐)</dd><dt><kbd>R</kbd> ⇡</dt><dd>자동 달리기, 시점을 돌려 방향, <kbd>S</kbd>로 멈춤</dd>
    <dt><kbd>CapsLock</kbd></dt><dd>달리기 고정 (Shift 두 번 톡톡도 됨, 고정 중 Shift는 걷기)</dd><dt><kbd>W</kbd><kbd>W</kbd></dt><dd>두 번 톡톡 누르고 있으면 달리기</dd>
    <dt>더블클릭</dt><dd>그 지점까지 달려가기 (휴대폰은 길게 누르기)</dd><dt><kbd>M</kbd> 지도</dt><dd>빈 곳을 눌러도 '여기로 걷기'</dd></dl>
+   <div style="margin:6px 0"><button type="button" id="mv-fpv-tog" class="${G.fpv?"on":""}">👁️ ${E(G.fpv?L("지금: 1인칭 시점 (누르면 3인칭)","Current: 1st-Person (tap for 3rd-Person)"):L("1인칭 시점 켜기","Turn on 1st-Person View"))}</button></div>
    <div>탈것 ${seg("vehicle",[["share","🛴 공유 킥보드 ×3 (유료)"],["bike","🚲 내 자전거 ×2.8 (무료)"]])}</div>
    <p class="note">공유 킥보드: 잠금 해제 ${SHARE.unlock}원 + 게임 1분당 ${SHARE.perMin}원(밤 22~04시 할증 20%), 배터리 게임 ${SHARE.battery}분, 다 쓰면 ${SHARE.cool}분 충전. 잔디, 계단, 건물 안은 못 타고, 사람과 부딪히면 느려져요. 총장은 무료, 무제한. 자전거는 공짜지만 오르막이 힘든 대신 내리막에서 아주 빨라요.</p>
    ${chk("slope","오르막, 계단 보정 (덜 느려짐)")}${chk("slide","벽에 비스듬히 부딪히면 벽 따라 미끄러지기")}${chk("dblRun","두 번 톡톡 달리기 (W, Shift)")}${chk("tapRun","더블클릭, 길게 누르기로 달려가기")}${chk("marker","목적지 링 표시")}
@@ -292,7 +312,8 @@ function openSettings(){if(!G)return;const seg=(k,opts)=>`<span class="seg">${op
    <div style="margin-top:4px">데드존 ${seg("joyDead",[[0.06,"민감"],[0.12,"보통"],[0.22,"둔하게"]])}</div>
    ${chk("joyRun","조이스틱을 끝까지 밀면 달리기")}
    <h4 style="margin:8px 0 2px">고급</h4>${chk("debug","디버그 모드 (역할 고르기에 '총장 (디버그)' 보이기)")}</div>`);
-  const cb=$("cbody");cb.querySelectorAll("button[data-k]").forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=b.dataset.v;set(k,isNaN(+v)?v:+v);openSettings();});
+  const cb=$("cbody");const ft=cb.querySelector("#mv-fpv-tog");if(ft)ft.onclick=()=>{toggleFpv();openSettings();};
+  cb.querySelectorAll("button[data-k]").forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=b.dataset.v;set(k,isNaN(+v)?v:+v);openSettings();});
   cb.querySelectorAll("input[data-k]").forEach(i=>i.onchange=()=>set(i.dataset.k,i.checked));
   G.act("닫기",G.closeCard,true);}
 
@@ -312,8 +333,8 @@ const wait=setInterval(()=>{const g=window.__g;if(g&&g.P&&g.camera&&g.D&&g.rende
 function walkTo(x,z,opt){opt=opt||{};if(!G)return false;const P=G.P;if(P.riding){toast("셔틀, 택시에서 내린 뒤에 걸어요");return false;}if(P.inside)G.exitBuilding();
   const b=opt.b!==undefined?opt.b:G.buildingAt(x,z,6);let tx=x,tz=z;if(b&&b.door!=null&&G.NODES[b.door]&&opt.door!==false){tx=G.NODES[b.door][0];tz=G.NODES[b.door][1];}
   if(st.auto)setAuto(false,true);G.walkTo(tx,tz,b||null);st.runTo=!!opt.run;if(opt.label)toast((opt.run?"🏃 ":"🚶 ")+opt.label+(opt.run?"까지 달려가요":"(으)로 걸어가요"));return true;}
-Object.assign(MV,{scooter:v=>setRide(v===undefined?undefined:!!v),scooterState:()=>G?scooterState():null,SHARE,walkTo,set,ride:setRide,autorun:setAuto,runLock:setLock,tp,back,get hist(){return st.hist;},setFree,onSteps,openSettings,VEH,
+Object.assign(MV,{scooter:v=>setRide(v===undefined?undefined:!!v),scooterState:()=>G?scooterState():null,SHARE,walkTo,set,ride:setRide,autorun:setAuto,runLock:setLock,fpv:toggleFpv,onFpv,tp,back,get hist(){return st.hist;},setFree,onSteps,openSettings,VEH,
   interceptNextWalk(fn){st.intercept=fn;setTimeout(()=>{if(st.intercept===fn)st.intercept=null;},500);},
-  get lastPick(){return st.lastPick;},state:()=>({ride:st.ride,rideOk:st.rideOk,auto:st.auto,lock:st.lock,runTo:st.runTo,free:{...free},mult:MV.mult,alt:st.curAlt,steps:G?onSteps(G.P.x,G.P.z):false})});
+  get lastPick(){return st.lastPick;},state:()=>({fpv:!!(G&&G.fpv),ride:st.ride,rideOk:st.rideOk,auto:st.auto,lock:st.lock,runTo:st.runTo,free:{...free},mult:MV.mult,alt:st.curAlt,steps:G?onSteps(G.P.x,G.P.z):false})});
 window.Move=MV;
 })();

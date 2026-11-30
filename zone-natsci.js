@@ -377,12 +377,12 @@ const scienceGlass={
   [TL.STUC]:sash(.22,.085,[.46],[.70],TL.RED,.065)
 };
 
-function sculptScienceCell(A,pa,pc,n,yb,yTop,y0,FH,t,nid,f,tint,shade) {
+function sculptScienceCell(A,pa,pc,n,yb,yTop,y0,FH,t,nid,f,tint,shade,layout) {
   const profile=scienceGlass[t];
   const scienceGrid=t===TL.BR||t===TL.GR;
   // 21–27: two individually punched windows sit between the reinforced-concrete piers.
-  const rects=scienceGrid?[[.82,1.12,2.78,2.85]]:WINR[t];
-  const wallTile=scienceGrid?(t===TL.BR?TL.BRX:TL.GRX):t;
+  const rects=layout?.rects||(scienceGrid?[[.82,1.12,2.78,2.85]]:WINR[t]);
+  const wallTile=layout?.wall??(scienceGrid?(t===TL.BR?TL.BRX:TL.GRX):t);
   if(!profile||!rects||!A.approach||n[0]*A.approach[0]+n[1]*A.approach[1]<.80&&!(A.back&&n[0]*A.back[0]+n[1]*A.back[1]>.78))return false;
   const dx=pc[0]-pa[0],dz=pc[1]-pa[1],width=Math.hypot(dx,dz);
   if(width<1.35)return false;
@@ -732,7 +732,7 @@ function streetFace(P, toward) {
     best=score;
     const right=[n[1],-n[0]],center=[(a[0]+b[0])/2,(a[1]+b[1])/2];
     const point=(u,depth=0)=>[center[0]+(u-0.5)*length*right[0]+depth*n[0],center[1]+(u-0.5)*length*right[1]+depth*n[1]];
-    face={n,length,right,center,point,angle:Math.atan2(right[1],right[0])};
+    face={i,n,length,right,center,point,angle:Math.atan2(right[1],right[0])};
   }
   const {n,length,center,right}=face;
   face.u=p=>0.5+((p[0]-center[0])*right[0]+(p[1]-center[1])*right[1])/length;
@@ -1156,22 +1156,49 @@ SPEC["69"]=(A,b,P)=>{
   return {top:YT+.70,fl:nf,r};
 };
 /* 139동 공동기기원: 밝은 회색 금속 패널 4층, 드문 창, 모서리 유리 계단탑(지붕 위로 솟음), 안테나 */
-SPEC["139"]=(A,b,P)=>{const M=frame(P),FH=3.45,nf=4;
-  A.approach=[0,-1];
-  const r=slab(A,P,{nf,FH,seed:139,M,tile:c=>{
+SPEC["139"]=(A,b,P)=>{
+  const M=frame(P),court=streetFace(P,[0,-1]),nf=4,FH=5.1;
+  // In the north panorama the pavement meets the second floor. The three
+  // upper window centres are about 5.1 m apart when projected onto this wall.
+  // The intervening spandrels and parapet are not additional occupied floors.
+  const courtFloor=gh(268.2,700)+.12;
+  A.approach=court.n;
+  const r=slab(A,P,{Y:courtFloor-FH,nf,FH,seed:139,M,tile:c=>{
     if(c.f<0)return TL.CPX;
+    if(c.e.i===court.i)return c.f===0?TL.CPX:-1;
     if(c.e.n[1]<-.82&&c.e.L>9)return TL.CPW;
     return c.k%2?TL.CPW:TL.CPX;
   }});
-  const YT=r.Y+nf*FH,towerTop=YT+FH+.6;
-  capParapet(A,P,YT,.6,TL.CPX,W1,TL.CPX);
+  // The metal cap and wall above the top openings are measured to the
+  // photographic skyline. The register does not identify the yard datum.
+  const parapet=.60,YT=r.YT+1.81,headroom=3.45,towerTop=YT+headroom+parapet;
+  walls(A,P,{Y0:r.YT,FH:YT-r.YT,fmin:0,f1:1,seed:139,tile:()=>TL.CPX},null);
+  capParapet(A,P,YT,parapet,TL.CPX,W1,TL.CPX);
+
+  // Five wide lab windows per row. The right-hand light has a pale upper
+  // panel and a small opening sash below. Keep the glass recessed at all LODs.
+  const bays=5,bay=court.length/bays,lightWidth=3.02,sill=1.70,head=3.40;
+  const halfTile=lightWidth*BAYM/(2*bay);
+  const layout={rects:[[BAYM/2-halfTile,sill*BAYM/FH,BAYM/2+halfTile,head*BAYM/FH]],wall:TL.CPX};
+  for(let f=0;f<3;f++){
+    const y=courtFloor+f*FH;
+    for(let k=0;k<bays;k++){
+      const low=k/bays,high=(k+1)/bays;
+      sculptScienceCell(A,court.point(low),court.point(high),court.n,y,y+FH,y,FH,
+        TL.CPW,139*7+k,f+1,W1,SH(court.n),layout);
+      const width=lightWidth*.40-.075,upper=(low+high)/2+lightWidth*.30/court.length;
+      box(A,court.point(upper,-.126),y+sill+.77,width,head-sill-.81,.049,court.angle,TL.WHITE,[.88,.91,.93]);
+    }
+  }
   // Glass stair on the parking court. Its front appears at the left edge of
   // Naver TUPcFQqeGmZjfihHGJDBWg and in Kakao panoramas 1212892180 / 1212892178.
   const normal=[-.35,-.937],along=[.937,-.35],angle=Math.atan2(along[1],along[0]);
   const at=(u,back)=>[282.9+u*along[0]-back*normal[0],706.7+u*along[1]-back*normal[1]];
   const tower=[at(-1.52,0),at(1.52,0),at(1.52,4.7),at(-1.52,4.7)];
-  walls(A,tower,{Y0:r.Y,FH,fmin:r.fmin,f1:nf+1,tile:c=>c.e.i===0?TL.GLC:TL.CPX,seed:1391},null);
-  capParapet(A,tower,YT+FH,.60,TL.CPX,W1,TL.CPX);
+  const stairTile=c=>c.e.i===0?TL.GLC:TL.CPX;
+  walls(A,tower,{Y0:r.Y,FH,fmin:r.fmin,f1:nf,tile:stairTile,seed:1391},null);
+  walls(A,tower,{Y0:r.YT,FH:YT-r.YT+headroom,fmin:0,f1:1,tile:stairTile,seed:1391},null);
+  capParapet(A,tower,YT+headroom,parapet,TL.CPX,W1,TL.CPX);
   for(const u of [-1.48,0,1.48])box(A,at(u,-.035),r.Y,.072,towerTop-r.Y,.076,angle,TL.CPX);
   box(A,at(0,2.45),towerTop,.12,5,.12,angle,TL.DARK,[1.3,1.3,1.3]);
   sign(A,"139",[291.72,706.52],normal,YT-1.42,1.25);
@@ -1204,20 +1231,22 @@ function instrumentYard(A){
     for(let k=0;k<steps;k++)quad(A,edge(k/steps,1),edge((k+1)/steps,1),edge((k+1)/steps,2),edge(k/steps,2));
   }
   box(A,[(x0+x1)/2,(z0+z1)/2],low-.12,x1-x0+.27,pad-low+.12,z1-z0+.27,0,TL.STONE);
-  const tankProfile=[[0,.85],[.72,.90],[1.12,1.02],[1.29,1.22],[radius,1.48],
-    [radius,9.31],[1.29,9.48],[1.12,9.66],[.72,9.80],[0,9.86]];
+  // In the straight-on panorama the white shell is just over four diameters
+  // tall. Its crown projects near the upper window heads, below the coping.
+  const tankProfile=[[0,.24],[.72,.29],[1.12,.41],[1.29,.61],[radius,.87],
+    [radius,10.79],[1.29,10.96],[1.12,11.14],[.72,11.28],[0,11.34]];
   const shell=new T.LatheGeometry(tankProfile.map(([r,y])=>new T.Vector2(r,y)),32);
   const positions=shell.attributes.position,normals=shell.attributes.normal;
   const v=i=>[cx+positions.getX(i),pad+positions.getY(i),cz+positions.getZ(i),
     normals.getX(i),normals.getY(i),normals.getZ(i),...tileUV(TL.WHITE,.48,.50),(1799*NT+TL.WHITE+.5)/NT,.5,1,1,1];
   for(let i=0;i<shell.index.count;i+=3)tri(A,v(shell.index.getX(i)),v(shell.index.getX(i+1)),v(shell.index.getX(i+2)));
   shell.dispose();
-  for(const h of [1.47,3.60,5.60,7.05,9.32])drum(A,[cx,cz],pad+h,pad+h+.024,radius+.012,TL.WHITE,32);
+  for(const h of [.87,3.40,5.96,8.54,10.79])drum(A,[cx,cz],pad+h,pad+h+.024,radius+.012,TL.WHITE,32);
   for(let j=0;j<4;j++){
     const a=(j-1.5)*.405,n=[-Math.sin(a),-Math.cos(a)];
-    CampusInscriptions.place(A,"139-tank-"+j,[cx+n[0]*radius,cz+n[1]*radius],n,pad+7.31,.54,.55);
+    CampusInscriptions.place(A,"139-tank-"+j,[cx+n[0]*radius,cz+n[1]*radius],n,pad+8.36,.54,.55);
   }
-  CampusInscriptions.place(A,"139-tank-plate",[cx,cz-radius],[0,-1],pad+8.77,.95,.38);
+  CampusInscriptions.place(A,"139-tank-plate",[cx,cz-radius],[0,-1],pad+10.10,.95,.38);
   box(A,[cx,cz-radius],pad+2.0,.76,.50,.19,0,TL.CPX);
   CampusInscriptions.place(A,"139-dials",[cx,cz-radius-.10],[0,-1],pad+2.08,.64,.30);
   for(const dx of [-.72,.72])box(A,[cx+dx,cz],pad,.17,1.36,.28,0,TL.CPX);

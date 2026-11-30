@@ -1,6 +1,6 @@
 # HANDOFF · 관악 RPG (서울대 관악캠퍼스 3D 오픈월드)
 
-다른 계정·새 프로젝트에서 이어 하기 위한 인수인계 문서. 2026-11-29 기준. 이 저장소 하나에 게임, 서버, 데이터, 기획 자료, 작업 노트가 모두 들어 있다.
+다른 계정, 새 프로젝트에서 이어 하기 위한 인수인계 문서. 2026-11-30 갱신. 병렬 작업 방법은 `project/memory/coordination.md`. 이 저장소 하나에 게임, 서버, 데이터, 기획 자료, 작업 노트가 모두 들어 있다.
 
 ## 1. 지금 상태 한눈에
 
@@ -10,6 +10,18 @@
 - 기술: three.js r160 UMD(`three.min.js`), 빌드 도구 없음. 모든 모듈은 `<script>`로 붙는 순수 JS.
 - 운영 페이지: `https://gwanak-world.youngjae4yu.workers.dev/admin` (Cloudflare 시크릿 `ADMIN_KEY` 필요). 서버 버전 확인: `/health`에 `channels` 필드가 있고 `/admin`이 HTML을 주면 v2.
 - **여러 세션이 같은 저장소에 동시에 push한다.** push 전에 항상 `git fetch` 후 최신 main 위로 올리고, 전설 팩 번호·역할 id처럼 겹치기 쉬운 것은 push 직전에 다시 확인.
+
+## 1-1. 2026-11-30에 바뀐 큰 것
+
+- 공동 시계: 게임 하루 = 실제 2시간, 밤(22~6시) 세 배 빠르게, 혼자 접속 중일 때만 ×8 배속 (net.js)
+- 체력 시험관 게이지(orbs.js), 현실적인 HP/MP/기력과 생활 사고(vitals.js, mishaps.js), 레벨 곡선과 재미 장치(balance.js, fun-boost.js, fun-more.js, fun-together.js)
+- 스킬트리 192노드와 월드 기술, 직업 고유 기술(rpg-tree.js, skills-ext.js), 직업 이야기 37개와 직업 숙련, 롤플레이(jobquests.js/json)
+- 수업 카드 45과목 360장과 학습 링크(lecture-fun.js, lectures.json, lecture-links.json, tools/checklinks.js)
+- 특수 인물 12명(special-npcs.js/json), 버스킹(busker.js), 노루와 직역 시인 퀘스트(critters.js, roe-jump.js, legends/p30), 지하벙커 26집, 패러디 27~29집
+- 녹음 BGM 10곡 CC0(audio/bgm, SOURCES.md), 단과대 즉석 음악은 설정에서
+- 그래픽 gfx-plus.js, 거리 소품 streetscape.js, 건물 bld-plus.js, 자운암 jaunam.js, 직업 복장(custom.js)
+- 휴대폰 UI 축소와 적응형 품질, 첫 화면 용량 예산(tools/loadsize.js), 영어 사전은 English를 고른 사람만
+- 잠수 캐릭터는 NPC처럼 근처를 돌아다니고 아크로폴리스에 모이지 않게(net.js offlineState)
 
 ## 2. 폴더 구조
 
@@ -29,7 +41,7 @@
 | `lexicon.js` | 관악어 사전 `window.Lexicon`: 서울대를 모르는 사람을 위한 낱말 풀이 42개(그 자리에 가면 실림), 정장(교표) 조각 4개, 교목 느티나무, 교조 백학, 광클의 9시. 정장 그림은 그리지 않는다(상표). 저장 `gwanak-lexicon-v1` |
 | `core-loop.js` | 핵심 재미 고리 `window.CoreLoop`: 첫걸음(관악에 온 이유 → 첫 목표 4개), 실제 날짜 출석·휴강 쿠폰, 📅 오늘의 관악 카드, 오늘의 목표 3개, 럭키 장소·숨은 물건, 학기 여정 30단계(칭호·꾸미기·킥보드 색), 이야기 「해태의 부탁」 10장, 졸업 앨범, 손맛. 게임 메뉴 '여정' 탭. 설계 `project/docs/core-loop.md`, 저장 `gwanak-core-v1`·`ext.core` |
 | `collect.js` | 빛알 수집 `window.Collect`: 숨은 빛알 250개(낮·밤·잠든 세 종류, 구역별 집계)와 녹슨 골프공 18개, 정문에서 받는 단계 보상 8개, 빛알 나침반. InstancedMesh 3개. 저장 `gwanak-collect-v1` |
-| `wild.js` | 관악 몬스터 `window.Wild`(=`__wild`): 명단 87종(일상, 동물, 괴물 14, 요정 20, 전설), 서식지 판정과 소문, 기척, 도감 갈래 탭과 오늘의 몬스터, 크기 기록. 걷다 보면 아주 가끔(100m마다 4.5%, 쿨다운 3분, 끌 수 있음, 자동 테스트에서는 꺼짐) 근처 길가에 3D 몬스터가 나타난다(최대 3마리). 2D 대결 화면, 턴제, 카메라 컷, 시간 정지는 없앴다. 10m 안에서 실시간 기세 겨루기: 아래 버튼 줄(역할별 기술 4개, 쿨다운, 📸, 살펴보기 또는 🔮, 물러나기), 키 1~5, E, 몬스터 클릭, 몬스터는 발밑 빨간 원 예고 공격(걸어 나가면 피함), 22m 멀어지면 끝. 로우폴리 63종(요정 20종, 사람 아님, 들개 없음, 고양이는 겨루기 없음), 정지 부품은 정점색 메시 하나로 굽기(bake), 상대 레벨, 특수기, 혼잣말, 요정 수수께끼와 전설 도감(L) 연동, 선물 | Y 도감, `RPGX.frame` 합성, `gwanak-wild-v1`(옛 2D판 저장 자동 변환), `tests/wildtest.js` |
+| `wild.js` | 관악 몬스터 `window.Wild`: 명단 약 90종(일상, 동물, 괴물, 요정 21, 전설, 퀘스트 전용 m_fan). 걷다 보면 가끔 근처에 3D 몬스터가 나타나 돌아다니고, 다가가거나 누르면 포켓몬식 턴제 겨루기(3D 장면, 카메라 컷, 기술 4개, 가방, 도감 등록, 수수께끼, 도망). 겨루는 동안 body.wl-fight로 다른 패널을 숨김. 상성과 연승은 fun-together.js의 FunCombo. 저장 `gwanak-wild-v1`, `tests/wildtest.js` |
 | `explore.js` | 관악 탐험 `window.Explore`: 안개 지도(60m 칸, 구역 9곳 탐험률), 전망 포인트 6, 시간의 조각 14(탐지기), 해태 물길 6(빠른 이동), 하루 한 장 보물 쪽지(동 번호 셈 문제), 돌탑 쌓기·네잎클로버, 탐험 등급 7단계. 저장 `gwanak-explore-v1` |
 | `rpg-goals.js` | 목표 수첩 `window.RPGGoals`: 신분 17종 × 도전 과제 8개 × ★3(동·은·금), 숙련도(견습→숙련→달인→명인)와 특전, 오늘의 의뢰 3개와 연속 개근, 겸직 콤보 12개, 주간 목표 다음 단계. 과제 추가는 이 파일의 `GOALS`(신분별 배열)에 한 줄 |
 | `rpg-ids.js` | 신분 시스템 `window.RPGJobs`: 첫 화면 정문 검문("뭐 하러 관악에 왔나?"), 신분증 지갑(갈아 끼우기), 신분 17종(열린 6 + 해금 8 + 히든 3), 해금 조건, 소속, 봉인의 고리, 같은 사건 다른 풀이, 새 신분 7종(조리원·교환학생·고시생·동문·견학생·동네 주민·풍수사). 라이더·지킴이·오리의 놀이는 `rpg-jobs.js` 그대로. 새 신분 추가는 이 파일의 `NEWROLES`·`CAT`·`JOB` 세 곳 |

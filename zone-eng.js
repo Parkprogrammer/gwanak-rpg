@@ -2182,7 +2182,7 @@ function fallSheet(info){const U={uT:{value:0}};
   const yT=Math.min(a.top,c.top)+0.1,yB=info.lvTop+0.02;const o1=0.35,o2=1.4;
   const P=[a.x+n[0]*o1,yT,a.z+n[1]*o1, c.x+n[0]*o1,yT,c.z+n[1]*o1, a.x+n[0]*o2,yB,a.z+n[1]*o2, c.x+n[0]*o2,yB,c.z+n[1]*o2];
   const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(new Float32Array(P),3));g.setAttribute("uv",new T.BufferAttribute(new Float32Array([0,1,1,1,0,0,1,0]),2));g.setIndex([0,2,1,1,2,3]);g.computeBoundingSphere();
-  const m=new T.Mesh(g,M);m.name="zeng-fall";m.renderOrder=3;G.scene.add(m);return {mesh:m,U};}
+  const m=new T.Mesh(g,M);m.name="zeng-fall";m.renderOrder=3;m.visible=false;G.scene.add(m);return {mesh:m,U};}
 
 /* ───────── 소유 ───────── */
 const KEY=b=>{if(b.dong)return String(b.dong);if(b.name==="공과대학")return "30";if(b.name==="공대간이식당")return "30-2";if(b.name==="제2파워플랜트")return "PP2";return null;};
@@ -2258,7 +2258,9 @@ function build(){
   // it after the engineering geometry exists, regardless of road callback order.
   if(per["46"]?.domes&&window.ZoneNatsci?.list)ZoneNatsci.list=ZoneNatsci.list.filter(id=>id!=="46");
   API.stats.per=per;API.stats.tex=SW;API.stats.nl=!!NL;
-  const t0=performance.now();
+  const t0=performance.now();let wxRain=false;
+  addEventListener("gwanak:weather",e=>{wxRain=!!(e.detail&&e.detail.rain);});
+  const isRain=()=>wxRain||!!(document.body&&document.body.classList.contains("mind-rain"))||!!(window.Mind&&Mind.W&&Mind.W.rain);
   const tick=()=>{try{const k=nightK(G);MF.emissiveIntensity=k*(NL?1.15:0.55);
     const camera=G.camera.position,range=MOBILE?75:125;
     for(const lod of levels){
@@ -2280,10 +2282,10 @@ function build(){
       const near=lod.members.some(({b:{bb:[x0,z0,x1,z1]}})=>Math.hypot(Math.max(x0-camera.x,0,camera.x-x1),Math.max(z0-camera.z,0,camera.z-z1))<range);
       lod.m.geometry=near?lod.near:lod.far;
     }
-    if(fall)fall.U.uT.value=(performance.now()-t0)/1000;
+    if(fall){const on=isRain()&&(!document.body||document.body.dataset.season!=="winter");fall.mesh.visible=on;if(on)fall.U.uT.value=(performance.now()-t0)/1000;}
     API.stats.draws=meshes.reduce((s,m)=>s+(m.visible?2:0),0)+(fall&&fall.mesh.visible?1:0);}catch(err){}};
   setInterval(tick,300);tick();
-  if(fall){const loop=()=>{fall.U.uT.value=(performance.now()-t0)/1000;requestAnimationFrame(loop);};requestAnimationFrame(loop);}
+  if(fall){const loop=()=>{if(fall.mesh.visible)fall.U.uT.value=(performance.now()-t0)/1000;requestAnimationFrame(loop);};requestAnimationFrame(loop);}
   API.meshes=meshes;API.ready=true;console.log("[ZoneEng]",JSON.stringify({draws:API.stats.draws,tris:[API.stats.tris_0,API.stats.tris_1,API.stats.tris_2],n:Object.keys(per).length}));
 }
 

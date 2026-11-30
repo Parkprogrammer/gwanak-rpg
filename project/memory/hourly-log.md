@@ -11,6 +11,8 @@
     3. `#sk-bar`에 손잡이(`⠿`)를 달고 `Panels.make(bar, {id:"skbar", title:"빠른 기술", icon:"⚡", min:true, close:true})`로 등록해 마우스 드래그(휴대폰은 길게 누르기)로 자유롭게 이동, 최소화, 접기가 되도록 개선.
     4. `#bk-btn`(🎸 버스킹), `#vh-btn`(🚗 내 탈것), `#pr-crown`(👑 총장), `#pr-panel`도 모두 `Panels.make`로 등록하고 `--ui-scale` 배율 적용 대상에 포함.
     5. 대화 카드(`#card`), 메뉴 오버레이(`.ui-ov`, `#gm-menu`), 휴대폰 시트(`body.ph-sheet`), 몬스터 겨루기(`body.wl-fight`)가 열릴 때 `#sk-bar`를 자동 숨김 처리하고, 신분 전환 시 빠른 칸의 이전 신분 기술(`j:이전신분:*`)을 비우고 새 신분 0단계 고유 기술이 즉시 바인딩되게 수정.
+  - **공대폭포 평소 건천(물이 없는 바위) 설정**(`landmarks.js`, `zone-eng.js`, `night-gimmicks.js`, `tour.js`, `wild.js`, `legends/p01-gwanak-legends.json`, `i18n-en-2.js`):
+    - 평소에는 폭포 물줄기(`fallSheet`, `zeng-fall`), 물보라(`fallSpray`), 연못 수면(`rainPools`), 밤 물소리를 숨기고 마른 바위 바닥과 암벽의 검은 물자국만 남김. 비가 오는 날(`WXrain` / `mind-rain`)에만 폭포수와 수면이 나타나게 변경.
   - 검증: `tests/i18ncheck.js` 새 누락 0, `tests/skillsfuntest.js` PASS, `tests/jobactstest.js` PASS, `tools/loadsize.js` 예산 통과(한국어 3104K/3385K), `tests/sweep.js --static` 8/8 통과.
 
 ## 2026-11-30 14:15 KST, 25회차

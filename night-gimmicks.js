@@ -287,9 +287,11 @@ function steamStep(t){if(!steam)return;const P=G.P,h=H();const on=h>=3&&h<4&&!P.
   for(let i=0;i<n;i++){const life=((t*0.22+i/n)%1);const sp=life*2.4;a.position.setXYZ(i,vx+Math.sin(i*2.1+t*0.4)*sp+life*2.5,vy+life*7,vz+Math.cos(i*1.3)*sp);a.aA.setX(i,0.35*Math.sin(life*Math.PI));}
   a.position.needsUpdate=true;a.aA.needsUpdate=true;}
 
-/* ═════════ 7) 공대폭포 밤 소리 ═════════ */
+/* ═════════ 7) 공대폭포 밤 소리 (평소엔 물이 거의 없어 비 오는 밤에만 콸콸 들린다) ═════════ */
 const FALL={x:172,z:918};let fs=null;
-function fallStep(){const P=G.P,A=window.__audio;const d=Math.hypot(P.x-FALL.x,P.z-FALL.z);const want=isNight()&&d<130&&!P.inside&&A&&A.ctx&&!(A.S&&A.S.mute);
+function fallStep(){const P=G.P,A=window.__audio;const d=Math.hypot(P.x-FALL.x,P.z-FALL.z);
+  const rain=!!(document.body&&document.body.classList.contains("mind-rain"))||!!(window.Mind&&Mind.W&&Mind.W.rain);
+  const want=isNight()&&rain&&d<130&&!P.inside&&A&&A.ctx&&!(A.S&&A.S.mute);
   if(!want){if(fs)fs.g.gain.setTargetAtTime(0,fs.ctx.currentTime,0.4);return;}
   const ctx=A.ctx;if(!fs){try{const n=ctx.sampleRate*2,buf=ctx.createBuffer(1,n,ctx.sampleRate),ch=buf.getChannelData(0);let b=0;for(let i=0;i<n;i++){b=0.97*b+0.03*(Math.random()*2-1);ch[i]=(Math.random()*2-1)*0.55+b*3;}
       const src=ctx.createBufferSource();src.buffer=buf;src.loop=true;const bp=ctx.createBiquadFilter();bp.type="bandpass";bp.frequency.value=900;bp.Q.value=0.5;const lp=ctx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=2600;

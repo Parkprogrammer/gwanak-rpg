@@ -8882,3 +8882,18 @@ I18N.add({
 "캠퍼스 안내소":"Campus Information Desk",
 "길 잃은 방문객도 주인 잃은 물건도 제자리를 찾아 준다":"Helps both lost visitors and lost items find their way home"
 });
+
+/* 공대폭포 평소 건천(물이 없음) 설정 (landmarks.js, tour.js, wild.js, legends/p01) */
+I18N.add({
+"공대 쪽 숲 가장자리의 폭포와 웅덩이. 평소에는 물이 거의 말라 바위와 젖은 물자국만 남고, 비가 올 때만 관악산 계곡물이 쏟아져 진짜 폭포가 된다.":"A waterfall and basin at the edge of the Engineering woods. Normally it is almost dry, leaving only rock and dark water stains, and only becomes a real waterfall when rain sends Gwanaksan stream water rushing down.",
+"OSM natural=water name=공대폭포, 평소 건천(비 올 때만 물줄기) 설정":"OSM natural=water name=Engineering Waterfall, dry bed by default (flows only when it rains)",
+"평소엔 마른 바위, 비가 오면 깨어나는 폭포":"Normally dry rock, a waterfall that wakes when it rains",
+"이름은 폭포지만 평소에는 물이 거의 말라 바위와 물자국만 남아 있다. 비가 오는 날에만 관악산 물줄기가 쏟아져 진짜 폭포가 된다.":"Named a waterfall, yet on ordinary days it is almost completely dry with only rocks and water stains. Only on rainy days does Gwanaksan water pour down into a real waterfall.",
+"공과대학 뒤편에는 관악산 물줄기가 순환도로를 건너며 떨어지는 높이 7m쯤의 '공대 폭포'가 실제로 있다. 하지만 평소에는 물이 거의 말라 그냥 바위 절벽처럼 보이고, 비가 온 뒤에야 비로소 폭포가 된다. 물방울 요정도 평소엔 바위 틈에 숨어 있다가 비 오는 날에만 나타난다.":"Behind the College of Engineering is a real 7 m 'Engineering Waterfall' where a Gwanaksan stream drops across the ring road. On most days it is almost completely dry and looks like a bare rock cliff, becoming a waterfall only after rain. The droplet fairy likewise hides in the rock crevices and appears only on rainy days.",
+"공대 뒤에 폭포가 있다는데 평소엔 물이 없대. 비 오는 날 가 보면 안다고.":"They say there's a waterfall behind Engineering, though it has no water on normal days. Go on a rainy day and you'll see.",
+"공과대학 뒤편에는 관악산 물줄기가 순환도로를 건너며 떨어지는 높이 7m쯤 되는 '공대 폭포'가 있다. 하지만 평소에는 물이 거의 말라 그냥 바위 절벽과 물자국만 남아 있어서, 4년 내내 폭포인 줄도 모르고 지나치는 학생이 많다. 비가 온 뒤에야 비로소 물줄기가 쏟아지는 진짜 폭포가 된다. 근처에는 건축학과 학생들이 나무를 직접 깎아 지은 작은 한옥 쉼터도 있다고 소개된다.":"Behind the College of Engineering is a 7-meter 'Engineering Waterfall' where a Gwanaksan stream crosses the ring road. Yet on ordinary days it is almost completely dry, leaving only a bare rock cliff and water stains, so many students walk past for four years without knowing it is a waterfall. Only after rain does it pour down as a real waterfall. Nearby sits a small hanok shelter hand-built of wood by architecture students.",
+"바위 절벽에 물줄기가 흘렀던 검은 자국만 길게 나 있고 평소에는 물이 한 방울도 없다. '이게 폭포라고?' 싶지만 비가 오면 완전히 달라진다는데?":"Only a long dark streak where water once ran marks the rock cliff, with not a drop of water on normal days. 'This is a waterfall?' you wonder, but they say rain transforms it completely.",
+"쏴아아! 평소엔 바짝 말라 있던 바위 절벽에서 관악산 물이 한꺼번에 쏟아진다. 진짜 폭포다! 물보라 너머로 노트북 가방을 머리에 인 공대생이 감탄하고 있다. \"4년 다니면서 물 흐르는 거 처음 봐요.\"":"Swoosh! Gwanaksan water pours all at once down the rock cliff that is normally bone-dry. It's a real waterfall! Through the spray, an engineering student holding a laptop bag over their head marvels, \"Four years here and this is the first time I've seen water flowing.\"",
+"학생들이 손수 지었다는 작은 한옥 툇마루에 앉아 바람 소리를 듣는다. 과제 마감도, 리포트도 잠시 잊었다.":"Sitting on the small hanok porch students built by hand, you listen to the wind. Deadlines and reports are forgotten for a while."
+});
+

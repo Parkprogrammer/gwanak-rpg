@@ -54,8 +54,8 @@ const DEFS=[
   desc:"캠퍼스 동쪽의 넓은 잔디 언덕. 날 좋은 날엔 돗자리가 깔리고 축제 때는 풍산마당에 무대가 선다.",
   src:"OSM leisure=park name=버들골"},
  {id:"fall",name:"공대폭포",x:172,z:918,tour:"fall",vis:360,
-  desc:"공대 쪽 숲 가장자리의 폭포와 연못. 게임에서는 비탈을 따라 세 단의 연못과 물줄기로 그렸다.",
-  src:"OSM natural=water name=공대폭포, 단 나눔은 지형 경사에 맞춘 표현"},
+  desc:"공대 쪽 숲 가장자리의 폭포와 웅덩이. 평소에는 물이 거의 말라 바위와 젖은 물자국만 남고, 비가 올 때만 관악산 계곡물이 쏟아져 진짜 폭포가 된다.",
+  src:"OSM natural=water name=공대폭포, 평소 건천(비 올 때만 물줄기) 설정"},
  {id:"park615",name:"6·15 남북공동선언 기념공원",x:-141,z:713,vis:300,
   desc:"공대 입구 쪽의 작은 기념공원. 표지석은 게임용 안내 표지다.",
   src:"OSM leisure=park name=615 남북공동선언 기념공원"},
@@ -166,7 +166,7 @@ drawBoard(3,"오작교 터","2000년대 초까지 작은 다리가 있던 연못
 drawBoard(4,"4·19 학생혁명 기념탑","민주화의 길 1.2km가 여기서 시작합니다");
 drawVertical(5,"서울大學校博物館",{size:66,fg:"#2b2724"});
 drawBoard(6,"버들골","돗자리 펴기 좋은 언덕, 쉬면 체력이 찹니다",{bg:"#7a5a3a",bar:"#e8d3a2",fg:"#fff6df",sf:"#f1dfb8",ts:54});
-drawBoard(7,"공대폭포","아는 사람만 아는 쉼터");
+drawBoard(7,"공대폭포","평소엔 마른 바위, 비가 오면 깨어나는 폭포");
 drawBoard(8,"6·15 남북공동선언 기념공원","",{bg:"#8e8a82",fg:"#2c2a27",plain:true,center:true,ts:40});
 drawBoard(9,"조형물, 무제","스테인리스, 화강석, 청동",{bg:"#2b2b2b",bar:"#bbbbbb",ts:40});
 drawBoard(10,"관악산공원 입구","서울둘레길, 관악산역, 계곡 물놀이장");
@@ -619,26 +619,35 @@ const AP=[[-101.7,-430.1],[-148.6,-418.1],[-153.6,-418.5],[-190.4,-411.0],[-194.
       const m=new T.Mesh(merge(pm),MAT);m.visible=false;st.det.add(m);st.picnic=m;}
     for(let i=0,n=0;i<80&&n<8;i++){const x=355+rnd()*170,z=300+rnd()*330;if(okIn(x,z,6)){rock(st,x,z,0.8+rnd()*0.6,0,true);n++;}}}}
 
-/* ═════════ 10) 공대폭포: 비탈을 따라 세 단 연못 + 물줄기 ═════════ */
+/* ═════════ 10) 공대폭포: 평소에는 물이 마른 건천 바위와 아랫단 얕은 고인 물, 비 올 때만 세 단 연못 + 물줄기 ═════════ */
 const FP=[[140.1,917.1],[139.9,911.8],[168.7,909.9],[180.6,907.8],[185.2,909.4],[192.4,905.8],[197.5,906.9],[199.1,909.2],[201.6,914.5],[196.7,920.4],[195.5,924.9],[192.4,928.3],[188.8,930.4],[166.6,927.4],[151.1,920.8]];
 function clipX(P,x0,x1){let out=P;const clip=(inp,keep,xx)=>{const o=[];for(let i=0;i<inp.length;i++){const a=inp[i],b=inp[(i+1)%inp.length];const ka=keep(a[0]),kb=keep(b[0]);if(ka)o.push(a);if(ka!==kb){const t=(xx-a[0])/(b[0]-a[0]);o.push([xx,a[1]+(b[1]-a[1])*t]);}}return o;};
   out=clip(out,x=>x>=x0,x0);out=clip(out,x=>x<=x1,x1);return out;}
-{const st=L("fall",40);const cuts=[139,161,181,203];const lv=[];const pools=[];
+let FALL_ST=null;
+{const st=FALL_ST=L("fall",40);const cuts=[139,161,181,203];const lv=[];const pools=[];st.fallMeshes=[];st.rainPools=[];
   for(let i=0;i<3;i++){const S=clipX(FP,cuts[i],cuts[i+1]);let lo=1e9,hi=-1e9;for(const p of S){const g=gH(p[0],p[1]);lo=Math.min(lo,g);hi=Math.max(hi,g);}lv.push(hi-0.12);pools.push(S);}
   for(let i=1;i<3;i++)lv[i]=Math.max(lv[i],lv[i-1]+0.8);// 아래 단보다 최소 0.9m 높게
   overlay(st,FP,"bank",{lift:0.04,maxE:2.5,uv:(x,z)=>[x/7,z/7]});
-  pools.forEach((S,i)=>pond(st,S,lv[i],{noBank:true,skip:(a,b)=>Math.abs(a[0]-b[0])<0.01&&cuts.includes(Math.round(a[0]))}));
+  // 평소에는 마른 자갈/바위 바닥이 드러나고, 비 올 때만 연못 수면이 차오른다
+  pools.forEach((S,i)=>{const b0=st.g.children.length;pond(st,S,lv[i],{noBank:true,skip:(a,b)=>Math.abs(a[0]-b[0])<0.01&&cuts.includes(Math.round(a[0]))});
+    for(let c=b0;c<st.g.children.length;c++){const m=st.g.children[c];if(m&&m.material===WATER){m.visible=false;st.rainPools.push(m);}}
+    for(let k=0;k<6;k++){const p=S[k%S.length];rock(st,p[0]+(rnd()-.5)*2.5,p[1]+(rnd()-.5)*2.2,0.55+rnd()*0.5,0);}});
   const sp=[];
   for(let i=1;i<3;i++){const x=cuts[i];const S=pools[i];const zs=S.filter(p=>Math.abs(p[0]-x)<0.01).map(p=>p[1]);if(zs.length<2)continue;const z0=Math.min(...zs),z1=Math.max(...zs);
     st.parts.push(box("#8f8a80",x,(lv[i]+0.3+lv[i-1]-0.4)/2,(z0+z1)/2,0.7,lv[i]+0.3-(lv[i-1]-0.4),z1-z0+0.6));
-    const zm=(z0+z1)/2,hw=(z1-z0)*0.36;st.g.add(fallSheet(x,zm+hw,x,zm-hw,lv[i]+0.05,lv[i-1]+0.02,0.4));
+    const zm=(z0+z1)/2,hw=(z1-z0)*0.36;
+    // 평소 보이는 짙은 물자국(이끼 낀 젖은 바위 흔적)
+    st.parts.push(box("#4b5249",x-0.32,(lv[i]+lv[i-1])/2,zm,0.12,lv[i]-lv[i-1]+0.1,hw*1.1));
+    const fs=fallSheet(x,zm+hw,x,zm-hw,lv[i]+0.05,lv[i-1]+0.02,0.4);fs.visible=false;st.g.add(fs);st.fallMeshes.push(fs);
     sp.push({x:x-0.9,y:lv[i-1]+0.05,z:zm,jz:hw*2,n:90,spread:0.9,up:1.6,period:0.7,size:0.3});
     for(let k=0;k<5;k++)rock(st,x+(rnd()-.5)*1.2,z0+(z1-z0)*(k%2?0.08:0.92)+(rnd()-.5),0.7+rnd()*0.5,0);}
-  // 동쪽 끝 바위 절벽에서 맨 윗단으로 떨어지는 큰 물줄기
+  // 동쪽 끝 바위 절벽: 평소에는 마른 암벽과 물자국만 있고 비 올 때만 물줄기가 쏟아진다
   {const x=200.2,zm=913.8,top=lv[2]+3.4;for(let k=0;k<9;k++){const a=k/8*Math.PI-Math.PI/2;st.parts.push(xf(PROTO.rockTall,x+1.6+Math.cos(a)*1.4,lv[2]-0.6+rnd()*0.8,zm+Math.sin(a)*3.4,rnd()*6.28,1.3+rnd()*0.6,1.3+rnd()*0.4));}
     st.parts.push(box("#827d74",x+1.3,(top+lv[2]-1)/2,zm,1.4,top-lv[2]+1,5.4));
-    st.g.add(fallSheet(x+0.6,zm+1.8,x+0.6,zm-1.8,top,lv[2]+0.02,0.0));sp.push({x:x-1.2,y:lv[2]+0.05,z:zm,jz:3.2,n:150,spread:1.2,up:2.2,period:0.8,size:0.34});}
-  const pts=sprayPoints(sp);st.g.add(pts);st.spray=pts;
+    st.parts.push(box("#464d45",x+0.56,(top+lv[2])/2,zm,0.12,top-lv[2],2.2));// 마른 폭포 물길 자국
+    const fs=fallSheet(x+0.6,zm+1.8,x+0.6,zm-1.8,top,lv[2]+0.02,0.0);fs.visible=false;st.g.add(fs);st.fallMeshes.push(fs);
+    sp.push({x:x-1.2,y:lv[2]+0.05,z:zm,jz:3.2,n:150,spread:1.2,up:2.2,period:0.8,size:0.34});}
+  const pts=sprayPoints(sp);pts.visible=false;st.g.add(pts);st.spray=pts;st.fallSpray=pts;
   ring(FP,9,-4.5).forEach((p,i)=>{if(i%2===0)tree(st,i%4===0?"pine":"zel",p.x,p.z,0.95);else rock(st,p.x,p.z,0.7+rnd()*0.6,0,true);});
   ring(FP,22,-2.2).forEach((p,i)=>{if(i%2)bench(st,p.x,p.z,Math.atan2(-p.nx,-p.nz)+Math.PI);});
   // 공대폭포 남쪽 물가 목재 전망 데크 + 난간 (추가 그리기 호출 0)
@@ -775,7 +784,9 @@ function tick(now){const dt=Math.min(0.1,(now-last)/1000);last=now;
     lodT-=dt;if(lodT<=0){lodT=0.25;lod();}
     secT-=dt;if(secT<=0){secT=1;const h=G.hourOf?G.hourOf():12;const night=h>=18.5||h<6;GLOW.color.set(night?"#fff1b8":"#d9d6cb");
       const ang=(h%12)/12*6.2832,mng=(h*60%60)/60*6.2832;for(const hands of CLOCKS)for(const [hp,mp] of hands){hp.rotation.z=-ang;mp.rotation.z=-mng;}
-      const ok=!WXrain&&h>=11&&h<17&&SEA!=="winter";for(const st of LMS)if(st.picnic)st.picnic.visible=ok;}
+      const raining=WXrain||document.body.classList.contains("mind-rain");
+      if(FALL_ST){const flow=raining&&SEA!=="winter";for(const m of FALL_ST.fallMeshes)m.visible=flow;if(FALL_ST.fallSpray)FALL_ST.fallSpray.visible=flow;for(const m of FALL_ST.rainPools)m.visible=raining;}
+      const ok=!raining&&h>=11&&h<17&&SEA!=="winter";for(const st of LMS)if(st.picnic)st.picnic.visible=ok;}
     seaT-=dt;if(seaT<=0){seaT=2;checkSeason();}
   }catch(e){if(!tick.warned){tick.warned=1;console.warn("LANDMARKS tick",e);}}
   requestAnimationFrame(tick);}

@@ -1607,6 +1607,90 @@
     "t": "The Cicada Choir Contest",
     "b": "One zelkova starts buzzing, then the next tree joins in, then the one after that. Talking is hopeless, so you end up chatting with the person next to you in hand signals."
    }
+  },
+  {
+   "id": "frosty_saddle",
+   "t": "서리 앉은 자전거 안장",
+   "b": "아침 자전거 거치대. 밤새 내린 서리가 안장 위에 하얗게 앉아 있다. 손가락으로 쓸어 보니 반짝이는 가루가 된다.",
+   "when": {
+    "season": "winter",
+    "inside": false,
+    "h": [
+     7,
+     10
+    ],
+    "chance": 0.3
+   },
+   "ch": [
+    {
+     "label": "장갑으로 쓱 닦고 바로 탄다",
+     "out": [
+      {
+       "p": 0.5,
+       "txt": "닦았는데도 차갑다. 언덕 하나를 넘을 때까지 엉덩이가 겨울을 실감한다. 대신 잠은 확실히 깼다.",
+       "fx": {
+        "xp": 4,
+        "st": 5
+       },
+       "en": {
+        "txt": "Wiped, but still freezing. Until you clear the first hill, you feel winter in the most personal way. On the bright side, you are wide awake now."
+       }
+      },
+      {
+       "txt": "장갑이 축축해졌지만 안장은 말끔하다. 내리막에서 찬바람이 얼굴을 스치는데, 이상하게 기분이 상쾌하다.",
+       "fx": {
+        "xp": 5
+       },
+       "en": {
+        "txt": "Your gloves are damp, but the saddle is clean. Cold wind brushes your face on the downhill, and somehow it feels refreshing."
+       }
+      }
+     ],
+     "en": {
+      "label": "Wipe it with your glove and ride"
+     }
+    },
+    {
+     "label": "안장 위 서리에 손가락으로 그림을 그린다",
+     "out": [
+      {
+       "txt": "작은 눈사람을 그렸다. 옆 자전거 주인이 와서 보더니 자기 안장에도 하나 그리고 간다. 거치대에 눈사람 둘이 나란히 남았다.",
+       "fx": {
+        "xp": 6,
+        "rep": 1
+       },
+       "en": {
+        "txt": "You draw a tiny snowman. The owner of the next bike comes by, looks, and draws one on their own saddle too. Two snowmen now sit side by side on the rack."
+       }
+      }
+     ],
+     "en": {
+      "label": "Draw on the frost with your finger"
+     }
+    },
+    {
+     "label": "오늘은 걸어가기로 한다",
+     "out": [
+      {
+       "txt": "자전거를 끌고 걷는다. 서리 앉은 잔디, 하얀 입김, 해가 비스듬히 비추는 길. 자전거로 지나칠 땐 몰랐던 아침이다.",
+       "fx": {
+        "xp": 3,
+        "st": 8
+       },
+       "en": {
+        "txt": "You walk the bike instead. Frosted grass, white breath, sunlight slanting across the road. A morning you never noticed while riding past."
+       }
+      }
+     ],
+     "en": {
+      "label": "Walk today instead"
+     }
+    }
+   ],
+   "en": {
+    "t": "Frost on the Bike Saddle",
+    "b": "The bike rack in the morning. Overnight frost sits white on the saddle. Brush it with a finger and it turns to glittering powder."
+   }
   }
  ],
  "chatter": [

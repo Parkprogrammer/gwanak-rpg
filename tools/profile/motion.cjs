@@ -2,6 +2,7 @@
 const fs = require("node:fs"),
   path = require("node:path");
 const { startServer, launchBrowser, revision } = require("./common.cjs");
+const { observeShaderMaterials } = require("./shader-materials.cjs");
 const root = path.resolve(process.env.PROFILE_ROOT || path.join(__dirname, "../.."));
 const [output, ...modes] = process.argv.slice(2);
 if (!output || modes.some(m => !["detail", "control"].includes(m)))
@@ -104,43 +105,6 @@ function enableGL() {
     };
   }
 }
-// Optional source attribution for a separate diagnostic run. Three's program is
-// linked before it synchronously asks the driver for the first info log.
-function observeShaderMaterials() {
-  const renderer = __g.renderer, gl = renderer.getContext();
-  const links = new WeakMap(), rows = [];
-  let current = null;
-  const draw = renderer.renderBufferDirect;
-  renderer.renderBufferDirect = function(camera, scene, geometry, material, mesh) {
-    const previous = current;
-    current = {mesh, material};
-    try { return draw.apply(this, arguments); } finally { current = previous; }
-  };
-  const link = gl.linkProgram, info = gl.getProgramInfoLog;
-  gl.linkProgram = function(program) {
-    links.set(program, performance.now());
-    return link.apply(this, arguments);
-  };
-  gl.getProgramInfoLog = function(program) {
-    const start = performance.now(), result = info.apply(this, arguments);
-    const duration = performance.now() - start;
-    if (duration >= 0.2) {
-      const names = [];
-      for (let obj = current?.mesh; obj && names.length < 5; obj = obj.parent)
-        if (obj.name) names.push(obj.name);
-      const linked = links.get(program);
-      rows.push({
-        stage: __motion.stage, mesh: names.join("/"), material: current?.material.type ?? null,
-        materialKey: current?.material.customProgramCacheKey() ?? null,
-        sinceLinkMs: linked === undefined ? null : +(start - linked).toFixed(2),
-        logMs: +duration.toFixed(2)
-      });
-    }
-    return result;
-  };
-  __motion.shaderMaterials = rows;
-}
-
 function pose(scene) {
   const g = __g,
     [x, z, dx, dz] =

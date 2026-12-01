@@ -5,6 +5,7 @@ const { startServer, launchBrowser, outputDirectory, writeJSON, revision } = req
 
 const root = path.resolve(process.env.PROFILE_ROOT || path.join(__dirname, '../..'));
 const out = outputDirectory();
+const watchShaders = process.env.PROFILE_SHADER_MATERIALS === '1';
 const legs = { gate: [-230.2, -423.9, 0.32300274, 0.94639803], '301': [86.3, 1329.9, 0.0169109, 0.999857] };
 const walkMs = 11000;
 
@@ -42,7 +43,7 @@ function stats(values) {
     p95: percentile(.95), p99: percentile(.99), max: percentile(1), over33: over(33), over50: over(50), over100: over(100) };
 }
 
-function summarize({ frames, longFrames, ...meta }) {
+function summarize({ frames, longFrames, shaderMaterials, effectDraws, ...meta }) {
   const buckets = new Map(), hitches = [];
   for (let i = 1; i < frames.length; i++) {
     const [now, raf, label, x, z] = frames[i - 1], next = frames[i];
@@ -80,6 +81,7 @@ async function main() {
     await p.addInitScript(install);
     await p.goto(server.origin + '/index.html?mode=single&role=student&server=off&tut=0&sw=0&gfx=mid', { waitUntil: 'domcontentloaded', timeout: 120000 });
     await p.waitForFunction(() => window.__g?.camera && window.__rpg?.started, null, { timeout: 120000 });
+    if (watchShaders) await p.evaluate(require('./shader-materials.cjs').observeShaderMaterials, true);
     await p.evaluate(() => __g.closeCard());
     await p.waitForFunction(() => document.getElementById('loading').hidden && document.elementFromPoint(580, 360)?.id === 'c');
     await p.keyboard.press('Shift'); // Activate the game's normal audio before sampling steady play.
@@ -137,8 +139,8 @@ async function main() {
     }
     const raw = await p.evaluate(() => {
       __routeProbe.stage = null;
-      const { frames, keys, longFrames } = __routeProbe;
-      return { frames, keys, longFrames, visibility: document.visibilityState };
+      const { frames, keys, longFrames, shaderMaterials, effectDraws } = __routeProbe;
+      return { frames, keys, longFrames, shaderMaterials, effectDraws, visibility: document.visibilityState };
     });
     writeJSON(out, 'route-frames.json', { revision: revision(root), browser: browser.version(), ready, visits, walkMs, dragSpan: span, errors, ...raw });
   } finally { await browser?.close(); await server.close(); }

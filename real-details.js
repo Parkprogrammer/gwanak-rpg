@@ -399,16 +399,9 @@ place("budle",()=>{const BP=D.a.find(a=>a.n==="버들골");if(!BP)return;const P
   CNT["버들골 피크닉 테이블"]=nt;let nb=0;for(let i=0;i<Pp.length&&nb<3;i+=Math.max(1,Math.floor(Pp.length/4))){const q=Pp[i];const pp=nearestPath(q[0],q[1],12);if(!pp)continue;const p=near(pp[0]+2,pp[1]+2,.4,{max:4});if(!p)continue;put("bin",P.bin,p[0],p[1],facePath(p[0],p[1]));use(p[0],p[1],.5);nb++;}
   CNT["버들골 쓰레기통"]=nb;item("budle","버들골 말뚝 울타리, 피크닉 테이블",440,430,"OSM leisure=park name=버들골(면), 일반형 잔디 보호 울타리");});/*i18n-skip*/
 
-// 2-6) 공대폭포: 낮은 쪽(서쪽) 물가 관람 데크 + 난간 + 벤치 둘 (OSM natural=tree 8그루는 1)에서)
-place("fall",()=>{const a=[139.9,911.8],b=[140.1,917.1];const L=Math.hypot(b[0]-a[0],b[1]-a[1]);const ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L,nx=-1,nz=0;const ang=Math.atan2(ux,uz);const list=[];
-  const base=Math.max(gH(a[0]-1.4,a[1]+2.6),gH(a[0]-.3,a[1]+2.6));const top=base+.3;let ok=true;for(let t=-1;t<=L+1;t+=1)for(const o of [.3,2.6])if(onRoad(a[0]+ux*t+nx*o,a[1]+uz*t+nz*o)||bAt(a[0]+ux*t+nx*o,a[1]+uz*t+nz*o,.2))ok=false;
-  if(!ok){skip("fall","데크 자리 차도, 건물");return;}/*i18n-skip*/
-  for(let t=-1;t<=L+1;t+=.3){const x=a[0]+ux*t+nx*1.45,z=a[1]+uz*t+nz*1.45;list.push(box(((t*10|0)%3)?"#9a6a40":"#8c5f38",x,top,z,2.4,.06,.27,ang));}
-  for(let t=-1;t<=L+1;t+=2)for(const o of [.35,2.55]){const x=a[0]+ux*t+nx*o,z=a[1]+uz*t+nz*o;list.push(box(C.woodD,x,(top+gH(x,z)-.2)/2,z,.12,top-gH(x,z)+.2,.12,ang));}
-  for(let t=-1;t<=L+1.01;t+=1.4){const x=a[0]+ux*t+nx*.3,z=a[1]+uz*t+nz*.3;list.push(box(C.woodD,x,top+.5,z,.1,.95,.1,ang));}
-  {const x=a[0]+ux*L/2+nx*.3,z=a[1]+uz*L/2+nz*.3;list.push(box("#7a5132",x,top+.95,z,.12,.06,L+2.1,ang),box(C.woodD,x,top+.55,z,.06,.05,L+2.1,ang));}
-  raw(a[0],a[1],list);use(a[0]-1.4,a[1]+2.6,4);for(const t of [L*.25,L*.75]){const x=a[0]+ux*t+nx*1.9,z=a[1]+uz*t+nz*1.9;put("benchN",P.benchN,x,z,Math.PI/2,{y:top+.03});}
-  item("falldeck","공대폭포 관람 데크, 난간",a[0]-1.4,a[1]+2.6,"OSM natural=water name=공대폭포 서쪽 물가");});/*i18n-skip*/
+// The Engineering Falls terrace and seats follow the pool and its banks in landmarks.js.
+const fallDeck=window.EngineeringFalls?.deckCenter;
+if(fallDeck)item("falldeck","공대폭포 관람 데크, 난간",...fallDeck,Landmarks.get("fall").src);
 
 // 2-7) 기숙사(관악사) 삼거리: 도로 반사경, 파란 방향 표지 둘, 느티나무
 place("dorm3",()=>{const bs=D.poi.filter(p=>p.t==="bus_stop"&&p.n&&/관악사삼거리/.test(p.n));const c0=bs.length?[bs.reduce((s,p)=>s+p.c[0],0)/bs.length,bs.reduce((s,p)=>s+p.c[1],0)/bs.length]:[502.6,145.4];

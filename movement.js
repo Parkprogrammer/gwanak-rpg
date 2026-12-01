@@ -66,7 +66,10 @@ const B=()=>G.D.bounds;
 const inB=(x,z)=>{const b=B();return x>b[0]+2&&x<b[2]-2&&z>b[1]+2&&z<b[3]-2;};
 // 충돌을 보며 (ex,ez)만큼 잘게 나눠 민다. 실제로 간 비율을 돌려준다
 function push(ex,ez,noclip){const P=G.P,L=Math.hypot(ex,ez);if(L<1e-5)return 1;const n=Math.min(400,Math.ceil(L/0.8));let k=0;
-  for(;k<n;k++){const nx=P.x+ex/n,nz=P.z+ez/n;if(!inB(nx,nz))break;if(!noclip&&G.buildingAt(nx,nz))break;P.x=nx;P.z=nz;}return k/n;}
+  for(;k<n;k++){const nx=P.x+ex/n,nz=P.z+ez/n;if(!inB(nx,nz))break;
+    if(!noclip&&(G.buildingAt(nx,nz)||window.EngineeringFalls?.crossesFace?.(P.x,P.z,nx,nz)))break;
+    P.x=nx;P.z=nz;
+  }return k/n;}
 function camFwd(){const v=new THREE.Vector3();G.camera.getWorldDirection(v);const L=Math.hypot(v.x,v.z)||1;return [v.x/L,v.z/L];}
 function inputDir(keysSrc,joySrc){const k=keysSrc;let ix=0,iz=0;if(k.w||k.arrowup)iz++;if(k.s||k.arrowdown)iz--;if(k.a||k.arrowleft)ix--;if(k.d||k.arrowright)ix++;
   if(joySrc&&joySrc.on){ix+=G.joy.x;iz-=G.joy.y;}if(!ix&&!iz)return null;const [fx,fz]=camFwd(),rx=-fz,rz=fx;let vx=fx*iz+rx*ix,vz=fz*iz+rz*ix;const L=Math.hypot(vx,vz)||1;return [vx/L,vz/L];}
@@ -94,7 +97,7 @@ function frame(rdt){if(!G||!G.P)return;const P=G.P,spd=G.speed||0;
       m*=MV.mult||1;
       if(Math.abs(m-1)>0.01){let ex=dx*(m-1),ez=dz*(m-1);
         if(P.mt){const left=Math.hypot(P.mt[0]-P.x,P.mt[1]-P.z)-0.6,L=Math.hypot(ex,ez);if(m>1&&L>Math.max(0,left)){const f=Math.max(0,left)/(L||1);ex*=f;ez*=f;}}
-        if(m<1){P.x+=ex;P.z+=ez;}else push(ex,ez,false);}}
+        push(ex,ez,false);}}
     // 벽 미끄러지기: 키, 조이스틱으로 벽에 비스듬히 부딪혔을 때
     if(S.slide&&spd>0&&!P.mt){const v=inputDir(G.keys,G.joy);const exp=8*spd*rdt;if(v&&d<exp*0.2)slide(v,exp*(riding()?VEH[S.vehicle].mult:1)*(MV.mult||1));}}
   // 키 상태를 본체에 넘김(다음 프레임에 반영)

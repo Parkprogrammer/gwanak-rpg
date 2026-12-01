@@ -179,7 +179,11 @@ function bossLabel(text, bi) {
 /* ───────── 패널티 ───────── */
 function push(dx, dz, dist) {   // 건물 벽을 뚫지 않게 1m씩
   const P = G.P, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
-  for (let i = 0; i < dist; i++) { const nx = P.x + ux, nz = P.z + uz; if (G.buildingAt(nx, nz)) break; P.x = nx; P.z = nz; }
+  for (let i = 0; i < dist; i++) {
+    const nx = P.x + ux, nz = P.z + uz;
+    if (G.buildingAt(nx, nz) || window.EngineeringFalls?.crossesFace?.(P.x, P.z, nx, nz)) break;
+    P.x = nx; P.z = nz;
+  }
   P.mt = null; if (P.route) P.route = [];
   if (lock) { lock.x = P.x; lock.z = P.z; }
 }

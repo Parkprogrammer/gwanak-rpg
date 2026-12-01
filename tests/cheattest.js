@@ -8,8 +8,8 @@ try{const p=await b.newPage({viewport:{width:1280,height:760}});const errs=[];p.
 await p.goto(URL,{waitUntil:'commit'});
 await p.waitForFunction(()=>window.__g&&window.Vehicles&&window.Cheat&&window.RPG&&RPG._&&RPG._.R.started&&window.Balance,null,{timeout:300000});await p.waitForTimeout(2000);
 const r=await p.evaluate(()=>{const g=__g,o={};o.single=GwanakMode.isSingle();Balance.pass(()=>{g.P.pay=1000;});
-  o.offBuy=Vehicles.buy('sedan');o.on=Cheat.set(true);o.free=Cheat.free;
-  const before=g.P.pay;o.buy=Vehicles.buy('sedan');o.payAfter=g.P.pay;o.before=before;o.own=Vehicles._S.own&&!!Vehicles._S.own.sedan;
+  o.offBuy=Vehicles.buy('sl63');o.on=Cheat.set(true);o.free=Cheat.free;
+  const before=g.P.pay;o.buy=Vehicles.buy('sl63');o.payAfter=g.P.pay;o.before=before;o.own=Vehicles._S.own&&!!Vehicles._S.own.sl63;
   g.P.pay-=5000;o.payAfterMinus=g.P.pay;
   try{__ui.openSettings();}catch(e){}o.sec=!!document.getElementById('cheat-sec');o.cb=!!(document.getElementById('cheat-free')||{}).checked;
   o.badge=!(document.getElementById('cheat-badge')||{hidden:true}).hidden;try{__ui.closeSettings();}catch(e){}

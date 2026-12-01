@@ -19,7 +19,7 @@ const {chromium}=require("playwright");
     null,{timeout:150000});
     if(!output)await page.evaluate(()=>__g.renderer.setPixelRatio(.5));
     await page.evaluate(()=>{
-      const car=ASSETS.traffic.find(v=>v.lane<3&&v.o.visible&&v.o.name==="sedan"),o=car.o,g=__g;
+      const car=ASSETS.traffic.find(v=>v.lane<3&&v.o.visible&&v.o.name==="avante"),o=car.o,g=__g;
       g.closeCard();g.P.x=o.position.x+Math.cos(o.rotation.y)*1.8;g.P.z=o.position.z-Math.sin(o.rotation.y)*1.8;
       g.P.mt=null;g.P.route=[];g.camDist=32;
     });
@@ -106,6 +106,7 @@ const {chromium}=require("playwright");
       const it=QuestNav.current(),mark=__g.scene.getObjectByName("quest-navigation-marker")?.position;
       return !Vehicles.driving()&&QuestNav.path()?.mode==="walk"&&it&&mark&&Math.hypot(mark.x-it.x,mark.z-it.z)<1;
     },null,{timeout:10000});
+    await page.waitForFunction(()=>!VehicleEntry.pulling(__g.P.obj));
     const foot=await inspect();
     assert.ok(foot.approach===null&&dist(foot.endpoint,drive.goal)<1&&dist(foot.pin,foot.building)<1&&foot.pinVisible,
       "Exiting should restore the same destination's walking route and marker "+JSON.stringify(foot));

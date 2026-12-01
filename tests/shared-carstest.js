@@ -87,7 +87,7 @@ const ws=base.replace(/^http/,"ws"),url=base+"/index.html?role=student&mode=mult
     await wait(b,pos=>Math.hypot(__g.P.x-pos.x,__g.P.z-pos.z)<.4,stopped);
     if(mobilePassenger)await b.locator("#hx-main").filter({hasText:"내리기"}).tap();
     else await press(b,"e");
-    await wait(b,()=>!Vehicles.riding());
+    await wait(b,()=>!Vehicles.riding()&&!VehicleEntry.pulling(__g.P.obj));
     await wait(b,id=>Vehicles.nearby()?.id===id,target.id);
     if(mobilePassenger)await b.locator("#hx-main").filter({hasText:"탈취"}).tap();
     else await press(b,"e");

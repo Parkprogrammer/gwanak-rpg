@@ -8,24 +8,25 @@ await p.goto(URL,{waitUntil:'domcontentloaded'});
 await p.waitForFunction(()=>window.Shuttle?.ready&&window.__rpg?.started&&window.__rpg.role==='student',null,{timeout:120000});
 await p.evaluate(()=>{const g=__g;g.closeCard();g.setSpeed(0);g.P.x=-900;g.P.z=-950;g.t=Math.floor(g.t/1440)*1440+9*60;g.simStep(0.01,true);});
 // 실제 셔틀 모델을 기다려야 다운로드 실패 시의 대체 모델이 예산 검사를 통과하지 않는다.
-await p.waitForFunction(() => window.ASSETS?.ready, null, {timeout:120000});
+await p.waitForFunction(() => window.ASSETS?.ready && window.FleetShuttle?.textured, null, {timeout:120000});
 const fleet = await p.evaluate(() => {
-  const geometries = new Set();
-  const triangles = __g.buses.map(bus => {
-    let count = 0;
-    bus.mesh.userData.model.traverseVisible(part => {
-      if (!part.isMesh) return;
-      const g = part.geometry;
-      geometries.add(g);
-      count += (g.index?.count ?? g.attributes.position.count) / 3;
-    });
-    return count;
-  });
-  return {loaded: ASSETS.stats.glb.includes("bus"), shared: geometries.size, triangles};
+  const geometry=new Set(),interiors=new Set(),materials=new Set(),counts=[];
+  for(const bus of __g.buses){
+    let count=0;
+    const model=bus.mesh.userData.fleetBody;
+    const cabin=model.getObjectByName("shuttle-interior");if(cabin?.isMesh)interiors.add(cabin.geometry);
+    for(const part of model.children){
+      if(part.name!=="body"&&!part.name.startsWith("bus-door-"))continue;
+      geometry.add(part.geometry);materials.add(part.material);
+      count+=(part.geometry.index?.count??part.geometry.attributes.position.count)/3;
+    }
+    counts.push(count);
+  }
+  return {shared:geometry.size,interiors:interiors.size,atlas:materials.size===1&&!![...materials][0].map,counts};
 });
-ok('운행 셔틀은 지오메트리 하나를 공유하고 한 대당 1,000삼각형 미만',
-   fleet.loaded && fleet.shared === 1 && fleet.triangles.length > 0 && fleet.triangles.every(n => n > 0 && n < 1000),
-   fleet.triangles.join(', '));
+ok('셔틀은 원래 도색, 실내, 차체와 네 개의 문짝을 공유',
+   fleet.atlas && fleet.shared===5 && fleet.interiors===1 && fleet.counts.length>0 && fleet.counts.every(n=>n===798),
+   JSON.stringify(fleet));
 // 1) 노선
 const R=await p.evaluate(()=>{const L=Shuttle.lines(),S=__g.SH;return {L,closed:S.LINES.map(l=>Math.hypot(l.pts[0][0]-l.pts[l.pts.length-1][0],l.pts[0][1]-l.pts[l.pts.length-1][1])),
   v:S.LINES.map(l=>Math.round(l.v)),stops:Shuttle.stops().length,buses:__g.buses.length,g302:Math.round(S.LINES[0].arr[S.LINES[0].stops.findIndex(s=>s.id==='d302')]*10)/10,

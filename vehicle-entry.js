@@ -34,17 +34,66 @@ function actor(body){
   }
   return {model,rig};
 }
-let panelGeometry,windowGeometry,trim,glass;
-function makeDoor(){
-  if(!trim){
-    panelGeometry=new THREE.BoxGeometry(.065,.51,.94);
-    windowGeometry=new THREE.BoxGeometry(.04,.4,.84);
-    trim=new THREE.MeshLambertMaterial({color:0x374451});
-    glass=new THREE.MeshLambertMaterial({color:0x819fb3,transparent:true,opacity:.62});
+// Use exactly the hinge (or sliding track) attached to the vehicle being entered.
+const transitions=new Set(),movingSeats=new WeakMap();
+function setBoardingSeat(mesh,index,busy){
+  if(!mesh)return;
+  let seats=movingSeats.get(mesh);if(!seats){seats=new Set();movingSeats.set(mesh,seats);}
+  if(busy){seats.add(index);FleetModels.occupant(mesh,index,false);}
+  else seats.delete(index);
+}
+// Anchor the convertible's real character to the same seat used by the fallback silhouette.
+const seatedModels=new WeakMap();
+let emptyGeometry;
+function seatAvatar(mesh,index,body){
+  if(!mesh||mesh.userData.fleetId!=="sl63")return;
+  const point=mesh.getObjectByName("occupant-"+index);if(!point)return;
+  const original=body?.userData.model||body,old=seatedModels.get(point);
+  if(old?.source===original)return;
+  if(old){
+    old.model.removeFromParent();old.dispose?.();point.geometry=old.geometry;seatedModels.delete(point);
   }
-  const hinge=new THREE.Group(),panel=new THREE.Mesh(panelGeometry,trim),pane=new THREE.Mesh(windowGeometry,glass);
-  panel.position.set(0,.69,-.47);pane.position.set(0,1.12,-.44);
-  hinge.add(panel,pane);return hinge;
+  if(!original?.userData.rig&&!original?.userData.basicPeer)return;
+  let person;
+  if(original.userData.basicPeer){
+    // The distant peer mesh is just a capsule and head. Retain its registered shirt colour on a seated rig.
+    const colour=original.children[0]?.material.color?.getHexString();
+    const model=ASSETS.makePerson("fresh",{top:colour?"#"+colour:"#48678e",lite:true,h:1});
+    ASSETS.forget(model);person={model,rig:model.userData.rig,dispose:()=>ASSETS.disposeCharacter(model)};
+  }else person=actor(body);
+  const m=person.model;
+  m.position.set(0,-.68,-.04);m.scale.setScalar(.83);m.rotation.set(0,0,0);
+  pose(person,-.04,index===0?.91:.46,1.07);
+  seatedModels.set(point,{source:original,model:m,dispose:person.dispose,geometry:point.geometry});
+  point.geometry=emptyGeometry||=new THREE.BufferGeometry();point.add(m);
+}
+function transition(g,car,mesh,body,index,leaving=false,dest=null){
+  if(!mesh||!body||!window.ASSETS?.makePerson)return;
+  for(const a of [...transitions])if(a.body===body)endTransition(a);
+  const person=actor(body),entry=FleetModels.entry(mesh,index),seat=FleetModels.seat(mesh,index);
+  if(!entry||!seat){person.dispose?.();return;}
+  const outside=dest||local(car,entry.x,entry.z);
+  const seq={g,car,mesh,body,index,person,seat,outside,leaving,time:0};
+  setBoardingSeat(mesh,index,true);g.scene.add(person.model);transitions.add(seq);hidden.add(body);if(!leaving)entering.add(body);
+  stepTransition(seq,0);
+}
+function endTransition(s){
+  FleetModels.door(s.mesh,s.index,0);setBoardingSeat(s.mesh,s.index,false);
+  if(!s.leaving)FleetModels.occupant(s.mesh,s.index,true);
+  s.person.model.removeFromParent();s.person.dispose?.();
+  hidden.delete(s.body);entering.delete(s.body);transitions.delete(s);
+}
+function stepTransition(s,dt){
+  s.time+=dt;const t=s.time/.86;
+  if(t>=1){endTransition(s);return;}
+  const f=smooth((t-.18)/.56),blend=s.leaving?1-f:f;
+  const inner=s.mesh.localToWorld(s.seat.clone()),m=s.person.model;
+  const floor=s.g.standingHeight(s.outside.x,s.outside.z);
+  m.position.set(mix(s.outside.x,inner.x,blend),mix(floor,inner.y-.6,blend),mix(s.outside.z,inner.z,blend));
+  m.rotation.y=s.mesh.rotation.y;
+  pose(s.person,.25*blend,.83*blend,.95*blend,Math.sin(t*Math.PI)*.22);
+  m.visible=blend<.94;
+  FleetModels.door(s.mesh,s.index,smooth(t/.24)*(1-smooth((t-.7)/.30)));
 }
 function pose(actor,lean,reach,knee,stride=0){
   if(!actor)return;
@@ -55,21 +104,23 @@ function pose(actor,lean,reach,knee,stride=0){
   if(r.lL)r.lL.rotation.x=-knee-stride;
   if(r.lR)r.lR.rotation.x=-knee+stride;
 }
-function start(g,car,body,side,drop,newBody){
+function start(g,car,body,side,drop,newBody,mesh){
   if(!g||!window.ASSETS?.makePerson||!drop)return;
   if(Math.hypot(g.P.x-car.x,g.P.z-car.z)>110)return;
   for(const seq of [...scenes])if((body&&seq.body===body)||(newBody&&seq.newBody===newBody))finish(seq);
-  const bike=car.kind==="moto",half=bike ? .42 : (/hatchback|kei/.test(car.model) ? .81 : .94);
+  for(const a of [...transitions])if(a.body===body||a.body===newBody)endTransition(a);
+  const half=(FleetSpecs[car.model]?.width||1.8)/2;
   const victim=actor(body),entrant=newBody&&actor(newBody);
   victim.model.name="vehicle-ejected-driver";g.scene.add(victim.model);
   if(entrant){entrant.model.name="vehicle-entry-actor";g.scene.add(entrant.model);entering.add(newBody);hidden.add(newBody);}
   if(body)hidden.add(body);
-  const door=bike?null:makeDoor();
-  if(door){door.name="vehicle-opening-door";g.scene.add(door);}
-  const seat=local(car,side*half*.48,.23),handle=local(car,side*half,.75);
-  const beside=local(car,side*(half+.75),.57),contact=local(car,side*(half+.12),.37);
-  const back=local(car,side*(half+1.12),1.02);
-  const seq={g,car:{...car},body,newBody,victim,entrant,door,side,seat,handle,beside,contact,back,
+  const inside=mesh&&FleetModels.seat(mesh,0),opening=mesh&&FleetModels.entry(mesh,0);
+  side=opening?Math.sign(opening.x)||side:side;
+  const seat=local(car,inside?.x??side*half*.48,inside?.z??.23);
+  const forward=opening?.z??.37;
+  const beside=local(car,side*(half+.75),forward+.2),contact=local(car,side*(half+.12),forward);
+  const back=local(car,side*(half+1.12),forward+.55);
+  const seq={g,car:{...car},body,newBody,victim,entrant,mesh,side,seat,beside,contact,back,
     drop:{x:drop.x,z:drop.z},walk:{x:drop.x,z:drop.z},elapsed:0};
   if(!body){
     const out=local(car,side*(half+4),-1.7);
@@ -79,17 +130,13 @@ function start(g,car,body,side,drop,newBody){
       seq.walk={x,z};
     }
   }
-  scenes.add(seq);animate(seq);
+  setBoardingSeat(mesh,0,true);scenes.add(seq);animate(seq);
 }
 function animate(s){
-  const {g,car,side,victim,entrant,door,seat,handle,beside,contact,back,drop,walk,elapsed:t}=s;
+  const {g,car,side,victim,entrant,mesh,seat,beside,contact,back,drop,walk,elapsed:t}=s;
   const reach=smooth((t-.15)/.36),pull=smooth((t-.5)/.52),board=smooth((t-1.02)/.43),close=smooth((t-1.39)/.29);
   const ground=(x,z)=>g.standingHeight(x,z);
-  if(door){
-    door.position.set(handle.x,ground(car.x,car.z),handle.z);
-    door.rotation.y=car.yaw-side*1.12*smooth(t/.32)*(1-close);
-    door.visible=t>.03&&close<1;
-  }
+  if(mesh&&t<=1.72)FleetModels.door(mesh,0,smooth(t/.32)*(1-close));
   const rise=smooth((t-1.08)/.55),stumble=Math.sin(pull*Math.PI*.5)*(1-rise);
   const walking=s.body?0:smooth((t-1.72)/1.85);
   const vx=mix(mix(seat.x,drop.x,pull),walk.x,walking),vz=mix(mix(seat.z,drop.z,pull),walk.z,walking);
@@ -109,6 +156,7 @@ function animate(s){
     m.rotation.y=heading+turn(heading,car.yaw)*board;
     pose(entrant,.35*reach*(1-pull)-.19*pull+.28*board,1.55*reach*(1-.55*pull),.15*reach+.75*board);
   }
+  if(!s.seated&&t>=1.45){s.seated=true;setBoardingSeat(mesh,0,false);if(mesh)FleetModels.occupant(mesh,0,true);}
   if(s.newBody&&t>=1.67){entering.delete(s.newBody);hidden.delete(s.newBody);s.newBody=null;}
   if(s.body&&t>=1.68||!s.body&&t>=3.7)finish(s);
 }
@@ -124,9 +172,11 @@ function camera(cam,g,body){
 }
 function finish(s){
   for(const a of [s.entrant,s.victim])if(a){a.model.removeFromParent();a.dispose?.();}
-  s.door?.removeFromParent();hidden.delete(s.body);hidden.delete(s.newBody);entering.delete(s.newBody);scenes.delete(s);
+  if(s.mesh)FleetModels.door(s.mesh,0,0);
+  if(!s.seated)setBoardingSeat(s.mesh,0,false);
+  hidden.delete(s.body);hidden.delete(s.newBody);entering.delete(s.newBody);scenes.delete(s);
 }
-window.VehicleEntry={start,camera,step(dt){if(!window.__g?.speed)return;for(const s of scenes){s.elapsed+=dt;animate(s);}},
-  cancelBoarding(body){for(const s of scenes)if(s.newBody===body)finish(s);},
+window.VehicleEntry={start,transition,seatAvatar,camera,seatBusy:(mesh,index)=>!!movingSeats.get(mesh)?.has(index),step(dt){if(!window.__g?.speed)return;for(const a of transitions)stepTransition(a,dt);for(const s of scenes){s.elapsed+=dt;animate(s);}},
+  cancelBoarding(body){for(const a of [...transitions])if(a.body===body)endTransition(a);for(const s of scenes)if(s.newBody===body)finish(s);},
   pulling:body=>hidden.has(body),boarding:body=>entering.has(body)};
 })();

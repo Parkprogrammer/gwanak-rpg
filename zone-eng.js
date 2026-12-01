@@ -1936,15 +1936,11 @@ const XTRA={
     cladding(F,lobby,(clearEnd-span+.27)/length,(clearEnd-.27)/length,base+4.51,soffit-.22,TL.GDARK);
     rect(portal,-.38,base+3.74,span-.42,.79,1.04,TR.W);
     window.CampusInscriptions?.place(Tm,"33-link",at(portal,.16),front.n,base+3.78,span-.56,.72);
-    if(window.AssetLib?.instance){
-      const cars=[{u:.48*span,color:0xb5bbbd},{u:2.49*span,color:0x64686c}].map(({u,color})=>{
-        const [x,z]=at(u,-2.16);
-        return {x,z,y:base+.04,ry:Math.atan2(front.n[0],front.n[1]),color};
-      });
-      AssetLib.instance("car_sedan",cars,{parent:G.scene,far:175,shadow:!MOBILE})
-        .then(mesh=>{mesh.name="33-parking-cars";window.CampusCars?.fromInstances([mesh],null,"car_sedan");})
-        .catch(()=>{}); // The independently modelled parking bays also render without the optional prop pack.
-    }
+    const cars=[.48*span,2.49*span].map(u=>{
+      const [x,z]=at(u,-2.16);
+      return {x,z,y:base+.04,ry:Math.atan2(front.n[0],front.n[1])};
+    });
+    CampusCars.place(G.scene,cars,!MOBILE,175);
     I.top=Math.max(I.YT+I.par,top+.04);
   },
   // 글로벌공학교육센터 운영 안내서 표지의 38동 유리 코너와 5층 도면.

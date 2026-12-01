@@ -260,7 +260,7 @@ function tick(){mode();if(document.hidden)return;const b=B(),driving=touchish()&
   if(!driving&&window.__mobBrake){window.__mobBrake=false;brakeBtn?.classList.remove("on");}
   if(!isOn())return;
   const W=innerWidth,H=innerHeight,land=b.classList.contains("ph-land");rideBtn();
-  const hm=$("hx-main");if(hm){if(driving){hm.innerHTML=`<span>🚗<br>${L("내리기","Exit")}</span>`;if(!hm.__mobDrv){hm.__mobDrv=true;hm.addEventListener("click",e=>{if(b.classList.contains("mob-driving")&&window.Vehicles&&Vehicles.dismount){e.stopImmediatePropagation();e.preventDefault();Vehicles.dismount();}},true);}}}
+  const hm=$("hx-main");if(hm){if(driving){if(!hm.__mobDrv){hm.__mobDrv=true;hm.addEventListener("click",e=>{if(b.classList.contains("mob-driving")&&window.Vehicles&&Vehicles.dismount){e.stopImmediatePropagation();e.preventDefault();Vehicles.dismount();}},true);}}}
   const sh=sheetState();b.classList.toggle("ph-sheet",sh.open);b.classList.toggle("ph-sheet-full",sh.full);
   const joy=rectOf("joy");if(joy)b.style.setProperty("--ph-joyw",Math.round(joy.width)+"px");
   // 몬스터 겨루기 줄

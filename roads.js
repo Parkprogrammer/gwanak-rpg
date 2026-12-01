@@ -2740,16 +2740,6 @@ API.treeSpots=()=>TREES_.map(t=>[t.x,t.z]);
 // 길거리 소품(streetscape.js)용 읽기 전용 자료: 사슬(표본 x,z,s,tx,tz,nx,nz,a), 인도 줄(RUNS), 교차로, 과속방지턱 자리
 API.chains=()=>CH;API.runs=()=>RUNS;API.junctions=()=>[...JUN.values()];API.bumps=()=>BUMPS;
 API.groundHeight=visibleGround;API._dbg={RAS,RW_,RH_,X0,Z0,root};
-// 강의동 주차장의 흰색·은색 차체와 어두운 유리. 입력과 출력은 sRGB 바이트다.
-function parkingPaint(data,i){
-  const r=data[i],g=data[i+1],b=data[i+2],bright=Math.max(r,g,b);
-  if(b>r+12&&b>g+4&&r>108&&g>r&&b>169){
-    const tint=.55+.30*g/255;data[i]=48*tint;data[i+1]=69*tint;data[i+2]=79*tint;
-  }else if(bright-Math.min(r,g,b)>=45&&bright>=90){
-    const light=154+bright*.35;data[i]=light*.987;data[i+1]=light;data[i+2]=light;
-  }
-}
-const staticCarModels=new Map();
 const campusParking=[[138,358,libraryStalls],[239,-167,lectureStalls]];
 if(window.EngineeringRoads){
   const roadside=[];
@@ -2766,55 +2756,12 @@ if(window.EngineeringRoads){
 for(const [cx,cz,stalls] of campusParking){
   if(!stalls.length||!window.AssetLib?.near)continue;
   AssetLib.near(cx,cz,190,()=>{
-    const models=["car_sedan","car_wagon","car_hatchback"];
-    models.forEach((id,kind)=>{
-      const cars=stalls.filter((_,i)=>i%models.length===kind).map(p=>{
-        const sx=Math.sin(p.ry),sz=Math.cos(p.ry),height=API.surfaceH;
-        const pitch=Math.atan2(height(p.x+sx,p.z+sz)-height(p.x-sx,p.z-sz),2);
-        return {...p,y:height(p.x,p.z)+.04,rx:-Math.cos(p.ry)*pitch,rz:Math.sin(p.ry)*pitch};
-      });
-      if(!cars.length)return;
-      const name=["sedan","suv","hatchback-sports"][kind];
-      const traffic=stalls!==libraryStalls&&window.ASSETS?.traffic?.find(t=>t.o.name===name);
-      if(traffic&&ASSETS._lib?.glbInstanced){
-        let model=staticCarModels.get(id);
-        if(!model){
-          model=traffic.o.clone();
-          model.position.set(0,0,0);model.rotation.set(0,0,0);
-          model.traverse(part=>{
-            const original=part.material,source=original?.map;
-            if(!part.isMesh)return;
-            const base=part.geometry,colors=base.getAttribute("color");
-            if(colors&&!source){
-              const paint=new Uint8Array(colors.count*3),rgb=new Uint8ClampedArray(3),c=new T.Color();
-              for(let i=0;i<colors.count;i++){
-                c.fromBufferAttribute(colors,i).convertLinearToSRGB();rgb[0]=255*c.r;rgb[1]=255*c.g;rgb[2]=255*c.b;
-                parkingPaint(rgb,0);c.setRGB(rgb[0]/255,rgb[1]/255,rgb[2]/255).convertSRGBToLinear();
-                paint[3*i]=Math.round(255*c.r);paint[3*i+1]=Math.round(255*c.g);paint[3*i+2]=Math.round(255*c.b);
-              }
-              const geo=new T.BufferGeometry();geo.setIndex(base.index);
-              for(const [key,attr] of Object.entries(base.attributes))if(key!=="color")geo.setAttribute(key,attr);
-              geo.setAttribute("color",new T.BufferAttribute(paint,3,true));part.geometry=geo;return;
-            }
-            // 이전 버전 PWA 캐시에는 정점색 대신 텍스처가 포함된 차 모델이 있다.
-            if(!source?.image)return;
-            const cv=document.createElement("canvas");cv.width=source.image.width;cv.height=source.image.height;
-            const ctx=cv.getContext("2d");ctx.drawImage(source.image,0,0);
-            const img=ctx.getImageData(0,0,cv.width,cv.height),d=img.data;
-            for(let i=0;i<d.length;i+=4)parkingPaint(d,i);
-            ctx.putImageData(img,0,0);const map=new T.CanvasTexture(cv);map.flipY=source.flipY;map.colorSpace=source.colorSpace;
-            map.magFilter=source.magFilter;map.minFilter=source.minFilter;map.anisotropy=source.anisotropy;
-            part.material=original.clone();part.material.map=map;
-          });
-          staticCarModels.set(id,model);
-        }
-        const instances=[];
-        ASSETS._lib.glbInstanced(root,model,cars.map(p=>[p.x,p.y,p.z,p.ry,1]),!LOW,instances);
-        window.CampusCars?.fromInstances(instances,cars.map(p=>({...p,rx:0,rz:0})),id);
-      }else AssetLib.instance(id,cars,{parent:root,far:250,shadow:!LOW})
-        .then(im=>window.CampusCars?.fromInstances([im],null,id))
-        .catch(error=>console.warn("[Roads] parking cars",error));
+    const cars=stalls.map(p=>{
+      const dx=Math.sin(p.ry),dz=Math.cos(p.ry),h=API.surfaceH;
+      const pitch=Math.atan2(h(p.x+dx,p.z+dz)-h(p.x-dx,p.z-dz),2);
+      return {...p,y:h(p.x,p.z)+.04,rx:-pitch};
     });
+    CampusCars.place(root,cars,!LOW);
   });
 }
 installTerrain?.();G.scene.add(root);API.root=root;

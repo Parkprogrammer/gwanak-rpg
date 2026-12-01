@@ -249,13 +249,14 @@ function layoutFan(){const ids=MOVE.map(x=>x[0]);const R=96,cx=16+40,size=50;
     b.style.right=`calc(${Math.round(right)}px + env(safe-area-inset-right,0px))`;b.style.bottom=`calc(var(--hud-bar-h) + ${Math.round(18+bottom)}px + env(safe-area-inset-bottom,0px))`;});}
 // 상황 버튼: #hint 글(E 말 걸기/타기/들어가기…)을 읽어 큰 버튼 글자를 바꾼다
 const VERB=/(말 걸기|셔틀 타기|타기|들어가기|나가기|내리기|기다리기|줍기|열기|보기|먹기|사기|앉기)/g;
-let lastHint="",lastRun=null;
+let lastHint="",lastRun=null,lastDriving=null;
 function ctxTick(){const h=$("hint"),m=$("hx-main"),c=$("hx-ctx");if(!h||!m)return;const on=!h.hidden;h.dataset.hxOn=on?"1":"0";const html=on?h.innerHTML:"";
   const run=$("runBtn")&&$("runBtn").classList.contains("on");
-  if(html===lastHint&&run===lastRun)return;lastHint=html;lastRun=run;
+  const driving=document.body.classList.contains("mob-driving");
+  if(html===lastHint&&run===lastRun&&driving===lastDriving)return;lastHint=html;lastRun=run;lastDriving=driving;
   const txt=html.replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim();const hasE=/kbd/.test(html);let verb=null;if(hasE){const all=txt.match(VERB);verb=h.dataset.vehicleAction||(all?all[0]:"행동");}
   m.classList.toggle("act",!!verb);m.classList.toggle("on",!verb&&run);
-  m.querySelector(".k").textContent=verb?"E":"🏃";m.querySelector(".l").textContent=verb?verb:(run?"달리는 중":"달리기");
+  m.querySelector(".k").textContent=driving?"🚗":verb?"E":"🏃";m.querySelector(".l").textContent=driving?L("내리기","Exit"):verb||(run?"달리는 중":"달리기");
   if(c){c.hidden=!on||!phone()||!!h.dataset.vehicleAction;if(!c.hidden)c.innerHTML=html;}}
 function moveTick(){const st=T(()=>Move.state(),null);const sc=$("hx-scoot");if(sc&&st){sc.classList.toggle("on",!!st.ride);}
   const tx=$("hx-taxi");if(tx)tx.classList.toggle("on",T(()=>Taxi.state().st!=="idle",false));

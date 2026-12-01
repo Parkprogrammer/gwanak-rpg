@@ -24,7 +24,7 @@ const {chromium}=require("playwright");
     await page.keyboard.press("e");
     const initial=await page.evaluate(()=>{
       const g=__g,scene=g.scene,body=scene.getObjectByName("vehicle-ejected-driver");
-      const entrant=scene.getObjectByName("vehicle-entry-actor"),door=scene.getObjectByName("vehicle-opening-door");
+      const entrant=scene.getObjectByName("vehicle-entry-actor"),door=Vehicles._D.mesh?.getObjectByName("door-0");
       if(!body||!entrant||!door)return null;
       window.entryMotion={x:body.position.x,z:body.position.z,yaw:door.rotation.y};
       g.setSpeed(1);
@@ -44,7 +44,7 @@ const {chromium}=require("playwright");
     await page.evaluate(()=>__g.setSpeed(1));
     await page.waitForFunction(()=>!__g.scene.getObjectByName("vehicle-ejected-driver"),null,{timeout:18000});
     await page.keyboard.press("e");
-    await page.waitForFunction(()=>!Vehicles.riding());
+    await page.waitForFunction(()=>!Vehicles.riding()&&!VehicleEntry.pulling(__g.P.obj));
     await page.keyboard.press("e");
     assert.ok(await page.evaluate(()=>Vehicles.driving()&&!__g.scene.getObjectByName("vehicle-ejected-driver")),"Returning to the now empty vehicle must not create a second driver");
     assert.deepEqual(errors,[]);

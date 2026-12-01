@@ -15,6 +15,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   import:
+    env:
+      HAS_MAPILLARY: ${{ secrets.MAPILLARY_TOKEN != '' || secrets.MAPILLARY_ACCESS_TOKEN != '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -45,7 +47,7 @@ jobs:
           print('World bounds:',d['bounds'])
           PY
       - name: Collect Mapillary photo candidates
-        if: ${{ secrets.MAPILLARY_TOKEN != '' || secrets.MAPILLARY_ACCESS_TOKEN != '' }}
+        if: env.HAS_MAPILLARY == 'true'
         continue-on-error: true
         env:
           MAPILLARY_TOKEN: ${{ secrets.MAPILLARY_TOKEN || secrets.MAPILLARY_ACCESS_TOKEN }}
@@ -57,13 +59,13 @@ jobs:
         run: |
           if [ -f evidence/yeongeon-mapillary.json ]; then
             python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-            import json
-            d=json.load(open('evidence/yeongeon-mapillary.json'))
-            print('# Yeongeon Mapillary evidence')
-            print('Queries:',d['query_count'],'unique images:',d['unique_images'])
-            for b in d['buildings']:
-                print('-',b['building'],b['name'],len(b['candidates']),'candidates')
-            PY
+          import json
+          d=json.load(open('evidence/yeongeon-mapillary.json'))
+          print('# Yeongeon Mapillary evidence')
+          print('Queries:',d['query_count'],'unique images:',d['unique_images'])
+          for b in d['buildings']:
+              print('-',b['building'],b['name'],len(b['candidates']),'candidates')
+          PY
           else
             echo 'Mapillary evidence not collected. Check Actions secret MAPILLARY_TOKEN or MAPILLARY_ACCESS_TOKEN.' >> "$GITHUB_STEP_SUMMARY"
           fi

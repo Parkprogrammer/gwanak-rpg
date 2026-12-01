@@ -179,11 +179,21 @@ function buildBuildings(data,root,mats){
  }
  API.records=records;
 }
+function buildReturnPortal(root,mats,point){
+ const x=point[0],z=point[1],y=heightAt(x,z),g=new T.Group();g.name="Yeongeon return shuttle";
+ const plinth=new T.Mesh(new T.BoxGeometry(2.4,.22,1.65),mats.historic);plinth.position.set(x,y+.11,z);g.add(plinth);
+ const post=new T.Mesh(new T.BoxGeometry(.12,2.7,.12),mats.frame);post.position.set(x,y+1.55,z-.42);g.add(post);
+ const board=new T.Mesh(new T.BoxGeometry(2.1,1.0,.12),mats.hospital);board.position.set(x,y+2.95,z-.42);g.add(board);
+ const accent=new T.Mesh(new T.BoxGeometry(1.72,.09,.04),mats.roof);accent.position.set(x,y+3.28,z-.34);g.add(accent);
+ const label=window.__g.makeLabel("관악캠퍼스로 돌아가기 · E");label.scale.multiplyScalar(.62);label.position.set(x,y+3.75,z);g.add(label);
+ const ring=new T.Mesh(new T.TorusGeometry(1.18,.06,8,32),mats.frame);ring.rotation.x=Math.PI/2;ring.position.set(x,y+.12,z);g.add(ring);
+ root.add(g);
+}
 function buildWorld(data){
  const root=new T.Group();root.name="Yeongeon campus (lazy-loaded region)";root.visible=false;
  const mats=materials();buildTerrain(data,root,mats);buildAreas(data,root,mats);buildRoads(data,root,mats);buildBuildings(data,root,mats);buildTrees(data,root,mats);
  const entry=samplePointOnRoad(data,data.entry||ENTRY);
- API.returnPoint=[entry[0]+7,entry[1]+5];API.data=data;API.root=root;API.mats=mats;
+ API.returnPoint=[entry[0]+7,entry[1]+5];buildReturnPortal(root,mats,API.returnPoint);API.data=data;API.root=root;API.mats=mats;
  window.__g.scene.add(root);API.stats={buildings:API.records.length,roads:data.r.length,areas:data.a.length,trees:data.trees?.length||0,official:API.records.filter(b=>b.dong).length};
 }
 async function load(){
@@ -245,9 +255,11 @@ API.buildingAt=buildingAt;API.nearbyBuilding=nearbyBuilding;
 function interact(){
  const G=window.__g;if(!G)return false;const P=G.P;
  if(API.active){
+  if(P.inside||P.riding||window.Vehicles?.riding?.()||window.Taxi?.riding?.())return false;
   if(API.returnPoint&&dist([P.x,P.z],API.returnPoint)<12){leave();return true;}
   return false;
  }
+ if(P.inside||P.riding||window.Vehicles?.riding?.()||window.Taxi?.riding?.())return false;
  const stop=G.STOPS?.find(s=>s.id==="gate"),gate=stop?.c||G.GATE||[-217,-398],portal=[gate[0]+5,gate[1]+7];
  if(dist([P.x,P.z],portal)<10){
   if(API.loading){G.toast("연건캠퍼스 지도를 준비하고 있어요.");return true;}

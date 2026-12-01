@@ -67,49 +67,51 @@ const inFP=(u,v)=>pip(u,v,FP);
 const TI={WALL:0,WHITE:1,GLASS:2,SOLAR:3,RGRASS:4,LAWN:5,PAVE:6,SOIL:7,PORTAL:8,ROOF:9,STONE:10,CONCRETE:11,SCRIM:12,HOARD:13,BANNER:14,SIGN:15};
 const TS={0:[6,6],1:[4,4],2:[3,4],3:[4,2.2],4:[4,4],5:[16,16],6:[4,4],7:[2,2],8:[4,4],9:[6,6],10:[2,1],11:[5,4],12:[4,4],13:[3,3],14:[1,1],15:[1,1]};// 칸 하나가 덮는 실제 크기(m)
 let sd=7303;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
-function atlas(){const N=1024,C=256;const mk=()=>{const c=document.createElement("canvas");c.translate=false;c.width=c.height=N;return [c,c.getContext("2d")];};
-  const [c,g]=mk(),[ce,ge]=mk();ge.fillStyle="#000";ge.fillRect(0,0,N,N);
+function* atlas(){const N=1024,C=256;const mk=()=>{const c=document.createElement("canvas");c.translate=false;c.width=c.height=N;return [c,c.getContext("2d")];};
+  const [c,g]=mk(),[ce,ge]=PREVIEW?mk():[];
+  if(ge){ge.fillStyle="#000";ge.fillRect(0,0,N,N);}
   const at=i=>[(i%4)*C,Math.floor(i/4)*C];
-  const noise=(x,y,n,dark,light,sz)=>{for(let i=0;i<n;i++){g.fillStyle=rnd()<0.5?`rgba(${dark},${0.04+rnd()*0.07})`:`rgba(${light},${0.05+rnd()*0.1})`;g.fillRect(x+rnd()*C,y+rnd()*C,1+rnd()*(sz||1.6),1+rnd()*(sz||1.6));}};
+  function* noise(x,y,n,dark,light,sz){for(let i=0;i<n;i++){if((i&511)===511)yield;g.fillStyle=rnd()<0.5?`rgba(${dark},${0.04+rnd()*0.07})`:`rgba(${light},${0.05+rnd()*0.1})`;g.fillRect(x+rnd()*C,y+rnd()*C,1+rnd()*(sz||1.6),1+rnd()*(sz||1.6));}}
   {const [x,y]=at(TI.WALL);g.fillStyle="#dccbaf";g.fillRect(x,y,C,C);// 베이지 외벽 패널(1.5m x 3m)
     for(let i=0;i<4;i++)for(let j=0;j<2;j++){const k=rnd()*8-4;g.fillStyle=`rgba(${k>0?"255,250,240":"90,75,55"},${Math.abs(k)/100})`;g.fillRect(x+i*64,y+j*128,64,128);}
-    noise(x,y,2600,"90,75,55","255,252,245");g.fillStyle="rgba(120,100,75,0.35)";for(let i=0;i<4;i++)g.fillRect(x+i*64,y,2,C);for(let j=0;j<2;j++)g.fillRect(x,y+j*128,C,2);
+    yield* noise(x,y,2600,"90,75,55","255,252,245");g.fillStyle="rgba(120,100,75,0.35)";for(let i=0;i<4;i++)g.fillRect(x+i*64,y,2,C);for(let j=0;j<2;j++)g.fillRect(x,y+j*128,C,2);
     g.fillStyle="rgba(95,80,60,0.06)";for(let i=0;i<4;i++)g.fillRect(x+i*64+4,y+100,56,26);}
-  {const [x,y]=at(TI.WHITE);g.fillStyle="#f1efe9";g.fillRect(x,y,C,C);noise(x,y,1800,"110,110,105","255,255,255");g.fillStyle="rgba(120,118,110,0.18)";g.fillRect(x,y+C-3,C,3);g.fillRect(x,y,2,C);}
+  {const [x,y]=at(TI.WHITE);g.fillStyle="#f1efe9";g.fillRect(x,y,C,C);yield* noise(x,y,1800,"110,110,105","255,255,255");g.fillStyle="rgba(120,118,110,0.18)";g.fillRect(x,y+C-3,C,3);g.fillRect(x,y,2,C);}
   {const [x,y]=at(TI.GLASS);const gr=g.createLinearGradient(0,y,0,y+C);gr.addColorStop(0,"#c3d3dc");gr.addColorStop(0.35,"#8fa6b3");gr.addColorStop(1,"#5a6d79");g.fillStyle=gr;g.fillRect(x,y,C,C);
     // 안쪽(낮에도 조금 보이는 천장, 사람 그림자)
     g.fillStyle="rgba(235,230,220,0.35)";g.fillRect(x,y+8,C,10);g.fillStyle="rgba(40,40,40,0.18)";for(let i=0;i<5;i++)g.fillRect(x+rnd()*C,y+C-70+rnd()*20,6,40);
     g.fillStyle="#e9e7e1";for(let i=0;i<2;i++)g.fillRect(x+i*128,y,6,C);g.fillRect(x,y+150,C,4);g.fillStyle="#d8d6d0";g.fillRect(x,y+C-10,C,10);
     // 밤: 판마다 밝기가 다른 실내 불빛
-    for(let i=0;i<2;i++){const k=0.45+rnd()*0.55;const r=255*k,gg=(205+rnd()*30)*k,b=(140+rnd()*40)*k;ge.fillStyle=`rgb(${r|0},${gg|0},${b|0})`;ge.fillRect(x+i*128+6,y+18,122,C-28);
+    for(let i=0;i<2;i++){const k=0.45+rnd()*0.55;const r=255*k,gg=(205+rnd()*30)*k,b=(140+rnd()*40)*k;if(!ge)continue;ge.fillStyle=`rgb(${r|0},${gg|0},${b|0})`;ge.fillRect(x+i*128+6,y+18,122,C-28);
       ge.fillStyle="rgba(255,240,200,0.9)";ge.fillRect(x+i*128+20,y+18,90,8);}
-    ge.fillStyle="#000";ge.fillRect(x,y+150,C,4);}
+    if(ge){ge.fillStyle="#000";ge.fillRect(x,y+150,C,4);}}
   {const [x,y]=at(TI.SOLAR);g.fillStyle="#c9ccd0";g.fillRect(x,y,C,C);g.fillStyle="#1d2a44";g.fillRect(x+4,y+6,C-8,C-12);// 태양광 판(셀 8x4)
     for(let i=0;i<8;i++)for(let j=0;j<4;j++){const k=rnd()*10;g.fillStyle=`rgb(${30+k|0},${46+k|0},${80+k*1.5|0})`;g.fillRect(x+6+i*31,y+9+j*59,28,55);}
     g.fillStyle="rgba(170,190,220,0.25)";g.fillRect(x+4,y+6,C-8,40);g.fillStyle="#b5b9bf";for(let i=1;i<8;i++)g.fillRect(x+5+i*31,y+6,2,C-12);}
-  {const [x,y]=at(TI.RGRASS);g.fillStyle="#6d9a46";g.fillRect(x,y,C,C);for(let i=0;i<5000;i++){const k=rnd();g.fillStyle=k<0.5?`rgba(40,70,25,${0.12+rnd()*0.15})`:`rgba(170,205,110,${0.1+rnd()*0.15})`;g.fillRect(x+rnd()*C,y+rnd()*C,1,2+rnd()*3);}}
+  {const [x,y]=at(TI.RGRASS);g.fillStyle="#6d9a46";g.fillRect(x,y,C,C);for(let i=0;i<5000;i++){if((i&511)===511)yield;const k=rnd();g.fillStyle=k<0.5?`rgba(40,70,25,${0.12+rnd()*0.15})`:`rgba(170,205,110,${0.1+rnd()*0.15})`;g.fillRect(x+rnd()*C,y+rnd()*C,1,2+rnd()*3);}}
   {const [x,y]=at(TI.LAWN);for(let i=0;i<4;i++){g.fillStyle=i%2?"#679f3d":"#5a9134";g.fillRect(x+i*64,y,64,C);}// 깎은 잔디 줄(4m)
-    for(let i=0;i<7000;i++){const k=rnd();g.fillStyle=k<0.5?`rgba(35,70,20,${0.1+rnd()*0.12})`:`rgba(165,210,105,${0.08+rnd()*0.12})`;g.fillRect(x+rnd()*C,y+rnd()*C,1,2+rnd()*2);}}
+    for(let i=0;i<7000;i++){if((i&511)===511)yield;const k=rnd();g.fillStyle=k<0.5?`rgba(35,70,20,${0.1+rnd()*0.12})`:`rgba(165,210,105,${0.08+rnd()*0.12})`;g.fillRect(x+rnd()*C,y+rnd()*C,1,2+rnd()*2);}}
   {const [x,y]=at(TI.PAVE);g.save();g.beginPath();g.rect(x,y,C,C);g.clip();g.fillStyle="#e8e5de";g.fillRect(x,y,C,C);// 흰 판석(1m x 0.5m, 엇갈림)
     for(let j=0;j<8;j++)for(let i=-1;i<5;i++){const k=226+rnd()*22;g.fillStyle=`rgb(${k|0},${k-2|0},${k-7|0})`;g.fillRect(x+i*64+(j%2)*32,y+j*32,64,32);}
-    noise(x,y,3000,"60,60,55","255,255,255");g.fillStyle="rgba(95,92,85,0.4)";
+    yield* noise(x,y,3000,"60,60,55","255,255,255");g.fillStyle="rgba(95,92,85,0.4)";
     for(let j=0;j<8;j++){g.fillRect(x,y+j*32,C,1);for(let i=0;i<5;i++)g.fillRect(x+i*64+(j%2)*32,y+j*32,1,32);}
     g.restore();}
-  {const [x,y]=at(TI.SOIL);g.fillStyle="#5a4432";g.fillRect(x,y,C,C);noise(x,y,4000,"30,20,10","140,110,80",3);}
-  {const [x,y]=at(TI.PORTAL);g.fillStyle="#34322e";g.fillRect(x,y,C,C);noise(x,y,1500,"10,10,10","90,85,75");g.fillStyle="rgba(255,255,255,0.05)";for(let i=0;i<4;i++)g.fillRect(x+i*64,y,2,C);
-    const rg=ge.createLinearGradient(0,y,0,y+C);rg.addColorStop(0,"#5a4020");rg.addColorStop(1,"#c88a40");ge.fillStyle=rg;ge.fillRect(x,y,C,C);ge.fillStyle="#ffd9a0";for(let i=0;i<4;i++)ge.fillRect(x+i*64+20,y+4,24,6);}
-  {const [x,y]=at(TI.ROOF);g.fillStyle="#b4b5b1";g.fillRect(x,y,C,C);noise(x,y,2500,"60,60,60","230,230,225");g.fillStyle="rgba(80,80,80,0.2)";for(let i=0;i<4;i++)g.fillRect(x+i*64,y,1,C);}
-  {const [x,y]=at(TI.STONE);g.fillStyle="#f3f1ec";g.fillRect(x,y,C,C);noise(x,y,1600,"90,90,85","255,255,255");// 계단 디딤판 앞코(1단 = 칸 높이)
+  {const [x,y]=at(TI.SOIL);g.fillStyle="#5a4432";g.fillRect(x,y,C,C);yield* noise(x,y,4000,"30,20,10","140,110,80",3);}
+  {const [x,y]=at(TI.PORTAL);g.fillStyle="#34322e";g.fillRect(x,y,C,C);yield* noise(x,y,1500,"10,10,10","90,85,75");g.fillStyle="rgba(255,255,255,0.05)";for(let i=0;i<4;i++)g.fillRect(x+i*64,y,2,C);
+    if(ge){const rg=ge.createLinearGradient(0,y,0,y+C);rg.addColorStop(0,"#5a4020");rg.addColorStop(1,"#c88a40");ge.fillStyle=rg;ge.fillRect(x,y,C,C);ge.fillStyle="#ffd9a0";for(let i=0;i<4;i++)ge.fillRect(x+i*64+20,y+4,24,6);}}
+  {const [x,y]=at(TI.ROOF);g.fillStyle="#b4b5b1";g.fillRect(x,y,C,C);yield* noise(x,y,2500,"60,60,60","230,230,225");g.fillStyle="rgba(80,80,80,0.2)";for(let i=0;i<4;i++)g.fillRect(x+i*64,y,1,C);}
+  {const [x,y]=at(TI.STONE);g.fillStyle="#f3f1ec";g.fillRect(x,y,C,C);yield* noise(x,y,1600,"90,90,85","255,255,255");// 계단 디딤판 앞코(1단 = 칸 높이)
     g.fillStyle="rgba(80,78,72,0.28)";g.fillRect(x,y,C,10);g.fillStyle="rgba(255,255,255,0.6)";g.fillRect(x,y+10,C,4);}
   if(!PREVIEW){
     const panel=(tile,base,paint)=>{
       const [x,y]=at(tile);g.save();g.translate(x,y);g.fillStyle=base;g.fillRect(0,0,C,C);
       g.beginPath();g.rect(0,0,C,C);g.clip();paint();g.restore();
     };
-    panel(TI.CONCRETE,"#b7afa0",()=>{
-      noise(0,0,4400,"70,65,58","246,241,223",3);
+    {const [x,y]=at(TI.CONCRETE);g.save();g.translate(x,y);g.fillStyle="#b7afa0";g.fillRect(0,0,C,C);
+      g.beginPath();g.rect(0,0,C,C);g.clip();
+      yield* noise(0,0,4400,"70,65,58","246,241,223",3);
       for(let i=0;i<30;i++){g.fillStyle="rgba(79,74,60,.09)";g.fillRect(rnd()*C,0,1+rnd()*2,rnd()*105);}
-    });
+      g.restore();}
     panel(TI.SCRIM,"#61676a",()=>{
       for(let i=0;i<C;i+=4){g.fillStyle="rgba(37,40,41,.18)";g.fillRect(i,0,1,C);g.fillRect(0,i,C,1);}
       for(let i=0;i<8;i++){g.fillStyle="rgba(24,29,32,.14)";g.fillRect(i*34,4,2,C-7);}
@@ -138,7 +140,7 @@ function atlas(){const N=1024,C=256;const mk=()=>{const c=document.createElement
     });
   }
   const tex=(cc)=>{const t=new T.CanvasTexture(cc);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;return t;};
-  return [tex(c),tex(ce)];}
+  return [tex(c),ce?tex(ce):null];}
 const PAD=2/1024;
 const TILE=i=>[(i%4)*0.25+PAD,1-(Math.floor(i/4)+1)*0.25+PAD,0.25-2*PAD,0.25-2*PAD];
 // 반복 좌표(uv)를 칸 안으로 접는다: 모든 재질이 아틀라스 한 장을 그리기 호출 하나로 쓴다
@@ -197,12 +199,12 @@ function S(u,v){if(!PREVIEW||!gh)return null;
   const B=bedAt(u,v);if(B)return plazaY(u,v)+0.55;
   return plazaY(u,v);}
 function surf(x,z){const [u,v]=local(x,z);return S(u,v);}
-API.surf=surf;
+API.surf=(x,z)=>API.ready?surf(x,z):null;
 
 // 2026년 8월 총동창신문 현장 사진. 자재 및 구조물 위치·치수는 사진 원근에 따른 추정이다.
 // https://www.snua.or.kr/magazine?md=v&seqidx=13344
 // https://ece.snu.ac.kr/community/campus-life?bbsidx=56537&md=v
-function buildConstructionSite(){
+function* buildConstructionSite(){
   const shell=Acc(),gray=col("#b8bbba"),steel=col("#929798"),dark=col("#4b4e4e");
   const orange=col("#d9953f"),gold=col("#f0ad4f"),safety=col("#e88236");
   F0=ghL(78,32)+.05;API.F0=F0;
@@ -227,6 +229,7 @@ function buildConstructionSite(){
     [yard.u1,yard.v0,yard.u1,yard.v1],[yard.u1,yard.v1,yard.u0,yard.v1],[yard.u0,yard.v1,yard.u0,yard.v0]]){
     const length=Math.hypot(u1-u0,v1-v0),count=Math.ceil(length/3.2);
     for(let i=0;i<count;i++){
+      if(i%8===0)yield;
       const a=i/count,c=(i+1)/count,ua=lerp(u0,u1,a),va=lerp(v0,v1,a),uc=lerp(u0,u1,c),vc=lerp(v0,v1,c);
       const y0=ghL(ua,va),y1=ghL(uc,vc);
       const n=[(vc-va)/length,(ua-uc)/length];
@@ -246,6 +249,7 @@ function buildConstructionSite(){
     const earth=col("#b19678");
     quad(shell,...q,[.10,.10],[.90,.10],[.90,.90],[.10,.90],TI.CONCRETE,earth,[0,1,0]);
   }
+  yield;
   // Partially stripped concrete box, open lower columns, scaffold decks and tied grey scrim.
   const hall={u0:60,u1:89,v0:21,v1:48},deck=F0+5.1,edge=F0+13.5;
   block(60,89,21,48,deck-.40,deck,TI.CONCRETE);
@@ -300,12 +304,14 @@ function buildConstructionSite(){
     steelBox(u,v,w,dep,bottom,.68,col(tint));
     steelBox(u,v,w+.1,dep+.08,bottom+.68,.12,steel);
   }
+  yield;
   // One ochre tower crane. Four square-chord mast faces and a triangular lattice jib.
   const cu=96,cv=19.6,base=ghL(cu,cv)-.12,mast=base+26.4,r=.92,mastStep=2.2;
   steelBox(cu,cv,3.3,3.3,base,.6,gray);
   const square=[[-r,-r],[r,-r],[r,r],[-r,r]];
   for(const [u,v] of square)steelBox(cu+u,cv+v,.18,.18,base+.4,mast-base,orange);
   for(let i=0;i<12;i++)for(let j=0;j<4;j++){
+    if(j===0)yield;
     const a=square[j],b=square[(j+1)%4],lo=base+.43+i*mastStep;
     girder([cu+a[0],cv+a[1],lo],[cu+b[0],cv+b[1],lo],.10,gold);
     girder([cu+a[0],cv+a[1],lo+(i%2)*mastStep],[cu+b[0],cv+b[1],lo+((i+1)%2)*mastStep],.13,orange);
@@ -327,7 +333,9 @@ function buildConstructionSite(){
   steelBox(trolley,cv,1.15,1.32,jib-.4,.45,dark);
   for(const z of [-.12,.12])girder([trolley,cv+z,jib-.4],[trolley,cv+z,jib-4.6],.042,dark);
   steelBox(trolley,cv,.40,.28,jib-4.9,.40,orange);
-  const [texture,unusedEmission]=atlas();unusedEmission.dispose();
+  yield;
+  const [texture]=yield* atlas();
+  yield;
   const mat=new T.MeshLambertMaterial({map:texture,vertexColors:true,side:T.DoubleSide});
   patchAtlas(mat,G.renderer.capabilities.isWebGL2);
   const m=b.mesh;if(m.geometry)m.geometry.dispose();m.geometry=toGeo(shell);m.material=mat;
@@ -339,16 +347,16 @@ function buildConstructionSite(){
   API.ready=true;
 }
 
-function build(){
+function* build(){
   b=G.B.find(o=>o.dong==="73");if(!b){console.warn("[MUNHWA] 73동 없음");return;}
   gh=(window.Roads&&Roads.groundHeight)?Roads.groundHeight:G.hAt;
-  if(!PREVIEW){buildConstructionSite();return;}
+  if(!PREVIEW){yield* buildConstructionSite();return;}
   let mx=-1e9;for(let u=56;u<=96;u+=4)for(let v=-6;v<=52;v+=4)mx=Math.max(mx,ghL(u,v));F0=mx+0.25;API.F0=F0;
   LW=ghL(16,28)+0.1;
   let ysMin=1e9;for(let v=STEP.w0;v<=STEP.w1;v+=1)ysMin=Math.min(ysMin,lawnY(STEP.u0,v));NWH=Math.max(8,Math.round((F0-ysMin)/0.16));
   YP=-1e9;for(const [u,v] of [[PAV.u0,PAV.v0],[PAV.u1,PAV.v0],[PAV.u1,PAV.v1],[PAV.u0,PAV.v1]])YP=Math.max(YP,ghL(u,v));YP=Math.max(F0,YP+0.15);
   const gl2=!!(G.renderer&&G.renderer.capabilities&&G.renderer.capabilities.isWebGL2);
-  sd=7303;const [AT,AE]=atlas();
+  sd=7303;const [AT,AE]=yield* atlas();
   const SH=Acc(),GL=Acc(),GR=Acc(),LH=Acc();
   const K={white:col("#f4f2ed"),white2:col("#e7e4dd"),beige:col("#ffffff"),soffit:col("#d9d6cf"),roof:col("#c8c9c5"),rail:col("#dfe9ee"),dark:col("#3a3d40"),curb:col("#e2ded5"),grass:col("#ffffff"),glass:col("#ffffff"),led:col("#ffe2b0"),lamp:col("#fff2d0")};
   const minG=(pts)=>Math.min(...pts.map(q=>ghL(q[0],q[1])));
@@ -597,7 +605,17 @@ function relabel(){if(!b)return;b.label=LABEL;
 /* ───────── 시작 ───────── */
 (function wait(n){const g=window.__g;if(g&&g.B&&g.scene&&g.hAt&&g.camera){G=g;
     if(API.off){b=G.B.find(o=>o.dong==="73");relabel();return;}
-    const go=((f)=>window.BuildQueue?BuildQueue.wrap("MUNHWA",f,{dong:"73"}):f)(()=>{try{build();}catch(e){console.warn("[MUNHWA]",e);API.error=String(e&&e.stack||e);}});
+    const start=()=>{
+      const steps=build();
+      const advance=deadline=>{
+        try{do{if(steps.next().done)return true;}while(performance.now()<deadline);}
+        catch(e){console.warn("[MUNHWA]",e);API.error=String(e&&e.stack||e);return true;}
+        return false;
+      };
+      if(window.BuildQueue?.slices)BuildQueue.slices("MUNHWA.model",advance);
+      else advance(Infinity);
+    };
+    const go=window.BuildQueue?BuildQueue.wrap("MUNHWA",start,{dong:"73"}):start;
     if(window.Roads&&Roads.whenReady&&!Roads.off){let done=false;Roads.whenReady(()=>{if(!done){done=true;go();}});setTimeout(()=>{if(!done){done=true;go();}},12000);}else go();}
   else if(n<1200)setTimeout(()=>wait(n+1),100);})(0);
 })();

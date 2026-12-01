@@ -22,10 +22,13 @@ function boot(){const G=window.__g,R=window.Roads,el=performance.now()-t0;
   if(!G||!G.scene||!G.hAt||!window.THREE)return setTimeout(boot,500);
   if(!(R&&(R.ready||R.off))&&el<40000)return setTimeout(boot,500);
   if(!(window.Landmarks&&(Landmarks.ready||Landmarks.off))&&el<40000)return setTimeout(boot,500);
-  const run=()=>{try{build(G,R&&R.ready&&!R.off&&R._dbg?R:null);}catch(e){console.warn("[BEDS]",e);API.error=String(e&&e.stack||e);}
+  function* start(){
+    try{yield* build(G,R&&R.ready&&!R.off&&R._dbg?R:null);}
+    catch(e){console.warn("[BEDS]",e);API.error=String(e&&e.stack||e);}
     API.ready=true;
     // 늦게 생기는 소품(placement-fix 가 옮긴 것, 지연 로드)까지: 휴대폰은 전체 씬 순회 부담을 줄여 두 번만
-    for(const ms of (MOBILE?[4000,16000]:[3000,12000,30000,60000]))setTimeout(()=>{try{sweep(G,window.Roads);}catch(e){console.warn("[BEDS] sweep",e);}},ms);};
+    for(const ms of (MOBILE?[4000,16000]:[3000,12000,30000,60000]))setTimeout(scheduleSweep,ms);}
+  const run=()=>scheduleSteps("FLOWERBEDS.plant",start());
   if(window.BuildQueue)BuildQueue.add("FLOWERBEDS",run,{x:-100,z:-200});else run();}
 setTimeout(boot,1500);
 
@@ -45,65 +48,131 @@ let sd=9173;const rnd=()=>{sd=(sd*16807)%2147483647;return (sd-1)/2147483646;};
 const hash=(a,b)=>{let h=(a*73856093)^(b*19349663);h=(h^(h>>>13))*1274126177;return ((h^(h>>>16))>>>0)/4294967296;};
 
 /* ───────── 1) 초록 둔덕 정리 ───────── */
+function scheduleSteps(name,steps){
+  const advance=deadline=>{
+    do{if(steps.next().done)return true;}while(performance.now()<deadline);
+    return false;
+  };
+  if(window.BuildQueue?.slices)BuildQueue.slices(name,advance);
+  else advance(Infinity);
+}
+
+const colorAverages=new WeakMap();
+function averageColor(a){
+  const version=a.version??a.data?.version;
+  const cached=colorAverages.get(a);
+  if(cached&&cached.version===version)return cached.rgb;
+  let r=0,g=0,b=0,k=0;
+  const step=Math.max(1,Math.floor(a.count/300)),buf=a.array;
+  if(!a.isInterleavedBufferAttribute&&(buf instanceof Uint8Array||buf instanceof Float32Array)){
+    const divisor=a.normalized&&buf instanceof Uint8Array?255:1;
+    for(let i=0;i<a.count;i+=step){
+      const j=i*a.itemSize;r+=buf[j]/divisor;g+=buf[j+1]/divisor;b+=buf[j+2]/divisor;k++;
+    }
+  }else for(let i=0;i<a.count;i+=step){r+=a.getX(i);g+=a.getY(i);b+=a.getZ(i);k++;}
+  const rgb=[r/k,g/k,b/k];colorAverages.set(a,{version,rgb});return rgb;
+}
+
 const SKIPN=/^(roads|zone-assets|za-|lm-steps|beds-)/;
-function sweep(G,R){if(!R||!R.ready||R.off)R=null;const T=THREE;API.stats.sweeps++;
+function* sweep(G,R){if(!R||!R.ready||R.off)R=null;const T=THREE;API.stats.sweeps++;
   const LMS=(window.Landmarks&&Landmarks._dbg&&Landmarks._dbg.LMS)||[];const plazas=[];for(const st of LMS)for(const c of (st.cull||[]))if(c&&c.P&&c.P.length>2)plazas.push(c.P);
   const pip=(x,z,P)=>{let ins=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])ins=!ins;}return ins;};
-  const paved=(x,z)=>(R&&R.blocked(x,z,0.2))||plazas.some(P=>pip(x,z,P));
+  const bounds=plazas.map(P=>{
+    let minX=Infinity,minZ=Infinity,maxX=-Infinity,maxZ=-Infinity;
+    for(const [x,z] of P){minX=Math.min(minX,x);minZ=Math.min(minZ,z);maxX=Math.max(maxX,x);maxZ=Math.max(maxZ,z);}
+    return {P,minX,minZ,maxX,maxZ};
+  });
+  function paved(x,z,pad=.2){
+    if(R&&R.blocked(x,z,pad))return true;
+    for(const b of bounds)if(x>=b.minX&&z>=b.minZ&&x<=b.maxX&&z<=b.maxZ&&pip(x,z,b.P))return true;
+    return false;
+  }
   const gH=(R&&R.groundHeight)||G.hAt;
-  const skip=new Set();const mark=o=>{if(o)o.traverse(c=>skip.add(c));};
+  // The walk prunes these roots together with their descendants.
+  const skip=new Set();const mark=o=>{if(o)skip.add(o);};
   for(const n of G.npcs||[])mark(n.obj);for(const b of G.buses||[])mark(b.mesh);for(const b of G.B||[])mark(b.mesh);try{mark(G.P.obj||G.P.mesh);}catch(e){}
   const c=new T.Color(),m4=new T.Matrix4(),box=new T.Box3(),pos=new T.Vector3(),q=new T.Quaternion(),scl=new T.Vector3(),Z=new T.Matrix4().makeScale(0,0,0);
   const green=(r,g,b)=>g>r*1.08&&g>b*1.15&&g>0.12;
-  const avgVC=geo=>{const a=geo.attributes.color;if(!a)return [1,1,1];let r=0,g=0,b=0,k=0;const st=Math.max(1,Math.floor(a.count/300));for(let i=0;i<a.count;i+=st){r+=a.getX(i);g+=a.getY(i);b+=a.getZ(i);k++;}return [r/k,g/k,b/k];};
+  const white=[1,1,1],vertexColor=(o,mat)=>mat.vertexColors&&o.geometry.attributes.color?averageColor(o.geometry.attributes.color):white;
   // 둔덕꼴인가: 낮고 넓고 바닥이 땅 가까이
-  const mound=(w,h,up)=>h>=0.06&&h<=1.8&&w>=0.3&&w<=10&&h/w<0.9&&up>-0.6&&up<0.7;
+  const mound=(w,h)=>h>=0.06&&h<=1.8&&w>=0.3&&w<=10&&h/w<0.9;
   const want=(x,z,w,h)=>{// 남길 때의 목표 높이(바닥은 땅 -4cm)
     return Math.min(h,Math.max(0.12,Math.min(0.45,w*0.22)));};
-  G.scene.updateMatrixWorld(true);
-  const visit=o=>{if(!o.visible||skip.has(o)||(o.name&&SKIPN.test(o.name))||o.userData.gwGrass||o.userData.gwImp||o.userData.bedsDone)return;
-    if(o.isInstancedMesh){if(o.count>=300&&o.castShadow)return;if(/^veg-/.test(o.name)){(vegs[o.name]=vegs[o.name]||[]).push(o);return;}if(o.instanceMatrix.usage===T.DynamicDrawUsage)return;doIM(o);return;}
-    if(o.isMesh&&!o.children.length){doMesh(o);return;}
-    for(const ch of o.children)visit(ch);};
-  function colOf(o){const mat=Array.isArray(o.material)?o.material[0]:o.material;if(!mat||!mat.color||mat.map)return null;const vc=mat.vertexColors?avgVC(o.geometry):[1,1,1];return [mat.color.r*vc[0],mat.color.g*vc[1],mat.color.b*vc[2]];}
-  function doMesh(o){const cc=colOf(o);if(!cc||!green(...cc))return;box.setFromObject(o);const w=Math.max(box.max.x-box.min.x,box.max.z-box.min.z),h=box.max.y-box.min.y;
-    const x=(box.min.x+box.max.x)/2,z=(box.min.z+box.max.z)/2,g=gH(x,z),up=box.min.y-g;if(!mound(w,h,up))return;
+  const vegs={};
+  // Depth-first, as before. Only update the ancestors of eligible meshes.
+  const stack=G.scene.children.slice().reverse();let visited=0;
+  while(stack.length){
+    if(++visited%64===0)yield;
+    const o=stack.pop();
+    if(!o.visible||skip.has(o)||SKIPN.test(o.name)||o.userData.gwGrass||o.userData.gwImp||o.userData.bedsDone)continue;
+    if(o.isInstancedMesh){
+      if(o.count>=300&&o.castShadow)continue;
+      if(/^veg-/.test(o.name)){(vegs[o.name]??=[]).push(o);continue;}
+      if(o.instanceMatrix.usage!==T.DynamicDrawUsage)yield* doIM(o);
+    }else if(o.isMesh&&!o.children.length)doMesh(o);
+    else for(let i=o.children.length-1;i>=0;i--)stack.push(o.children[i]);
+  }
+  function colOf(o){const mat=Array.isArray(o.material)?o.material[0]:o.material;if(!mat||!mat.color||mat.map)return null;const vc=vertexColor(o,mat);return [mat.color.r*vc[0],mat.color.g*vc[1],mat.color.b*vc[2]];}
+  function doMesh(o){const cc=colOf(o);if(!cc||!green(...cc))return;o.updateWorldMatrix(true,false);box.setFromObject(o);const w=Math.max(box.max.x-box.min.x,box.max.z-box.min.z),h=box.max.y-box.min.y;
+    if(!mound(w,h))return;
+    const x=(box.min.x+box.max.x)/2,z=(box.min.z+box.max.z)/2,g=gH(x,z),up=box.min.y-g;if(!(up>-.6&&up<.7))return;
     if(paved(x,z)){o.visible=false;API.stats.hidden++;o.userData.bedsDone=1;return;}
-    const nh=want(x,z,w,h);if(nh<h-0.02||Math.abs(up+0.04)>0.06){const k=nh/h;o.updateMatrixWorld();// 월드 y 축으로 누르고 바닥을 땅에
+    const nh=want(x,z,w,h);if(nh<h-0.02||Math.abs(up+0.04)>0.06){const k=nh/h;// 월드 y 축으로 누르고 바닥을 땅에
       const par=o.parent;o.scale.y*=k;o.updateMatrixWorld(true);box.setFromObject(o);const dy=(g-0.04)-box.min.y;
-      const wp=o.getWorldPosition(new T.Vector3());wp.y+=dy;if(par){par.updateMatrixWorld(true);par.worldToLocal(wp);}o.position.copy(wp);API.stats.flattened++;}
+      const wp=o.getWorldPosition(pos);wp.y+=dy;if(par)par.worldToLocal(wp);o.position.copy(wp);API.stats.flattened++;}
     o.userData.bedsDone=1;}
-  function doIM(o){const mat=Array.isArray(o.material)?o.material[0]:o.material;if(!mat||!mat.color||mat.map)return;const vc=mat.vertexColors?avgVC(o.geometry):[1,1,1];
+  function* doIM(o){const mat=Array.isArray(o.material)?o.material[0]:o.material;if(!mat||!mat.color||mat.map)return;const vc=vertexColor(o,mat);
+    const red=mat.color.r*vc[0],grn=mat.color.g*vc[1],blue=mat.color.b*vc[2];
+    if(!o.instanceColor&&!green(red,grn,blue)){o.userData.bedsDone=1;return;}
+    o.updateWorldMatrix(true,false);
     if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();const gb=o.geometry.boundingBox;let ch=false;
-    for(let i=0;i<o.count;i++){o.getMatrixAt(i,m4);const e=m4.elements;if(Math.abs(e[0])+Math.abs(e[5])+Math.abs(e[10])<1e-6)continue;
-      let r=mat.color.r*vc[0],g=mat.color.g*vc[1],b=mat.color.b*vc[2];if(o.instanceColor){o.getColorAt(i,c);r*=c.r;g*=c.g;b*=c.b;}if(!green(r,g,b))continue;
+    for(let i=0;i<o.count;i++){if(i%64===0)yield;o.getMatrixAt(i,m4);const e=m4.elements;if(Math.abs(e[0])+Math.abs(e[5])+Math.abs(e[10])<1e-6)continue;
+      let r=red,g=grn,b=blue;if(o.instanceColor){o.getColorAt(i,c);r*=c.r;g*=c.g;b*=c.b;}if(!green(r,g,b))continue;
       box.copy(gb).applyMatrix4(m4).applyMatrix4(o.matrixWorld);const w=Math.max(box.max.x-box.min.x,box.max.z-box.min.z),h=box.max.y-box.min.y;
-      const x=(box.min.x+box.max.x)/2,z=(box.min.z+box.max.z)/2,gg=gH(x,z),up=box.min.y-gg;if(!mound(w,h,up))continue;
+      if(!mound(w,h))continue;
+      const x=(box.min.x+box.max.x)/2,z=(box.min.z+box.max.z)/2,gg=gH(x,z),up=box.min.y-gg;if(!(up>-.6&&up<.7))continue;
       if(paved(x,z)){o.setMatrixAt(i,Z);ch=true;API.stats.hidden++;continue;}
       const nh=want(x,z,w,h);if(nh<h-0.02||Math.abs(up+0.04)>0.06){m4.decompose(pos,q,scl);const k=nh/h;scl.y*=k;// 부모가 회전 없는 씬 바로 밑이라 보고 로컬 y 로 누른다
         const sy=o.matrixWorld.elements[5]||1;const newMin=(gb.min.y*scl.y+pos.y)*sy+o.matrixWorld.elements[13];pos.y+=((gg-0.04)-newMin)/sy;m4.compose(pos,q,scl);o.setMatrixAt(i,m4);ch=true;API.stats.flattened++;}}
     if(ch){o.instanceMatrix.needsUpdate=true;if(o.boundingSphere)o.computeBoundingSphere();}o.userData.bedsDone=1;}
-  const vegs={};
-  for(const ch of G.scene.children)visit(ch);
   // assets.js Kenney 식생(veg-바위, 덤불, 풀, 꽃): 재질마다 InstancedMesh 가 따로라 같은 이름끼리 같은 번호를 함께 다룬다.
   // 차도, 인도, 광장(과 둘레 반경+1m) 위면 숨기고, 잔디 위면 땅에 붙게 낮게(이끼 낀 큰 바위가 반구로 솟던 것)
   for(const nm in vegs){const ims=vegs[nm];if(ims[0].userData.bedsDone)continue;const n=Math.min(...ims.map(m=>m.count));
     let lmin=1e9,lmax=-1e9,lw=0;for(const m of ims){if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();const b=m.geometry.boundingBox;lmin=Math.min(lmin,b.min.y);lmax=Math.max(lmax,b.max.y);lw=Math.max(lw,b.max.x-b.min.x,b.max.z-b.min.z);}
     const flower=/flower/.test(nm);
-    for(let i=0;i<n;i++){ims[0].getMatrixAt(i,m4);const e=m4.elements;if(Math.abs(e[0])+Math.abs(e[5])+Math.abs(e[10])<1e-6)continue;m4.decompose(pos,q,scl);
-      const x=pos.x,z=pos.z,w=lw*Math.max(scl.x,scl.z),h=(lmax-lmin)*scl.y,gg=gH(x,z);
-      if(paved(x,z)||(R&&R.blocked(x,z,Math.min(4,w/2+1)))){for(const m of ims)m.setMatrixAt(i,Z);API.stats.hidden++;continue;}
-      if(flower)continue;const nh=Math.min(h,Math.max(0.2,Math.min(0.55,w*0.16)));const k=nh/h;scl.y*=k;pos.y=(gg-0.05)-lmin*scl.y;m4.compose(pos,q,scl);for(const m of ims)m.setMatrixAt(i,m4);if(k<0.98)API.stats.flattened++;}
+    for(let i=0;i<n;i++){if(i%64===0)yield;ims[0].getMatrixAt(i,m4);const e=m4.elements;if(Math.abs(e[0])+Math.abs(e[5])+Math.abs(e[10])<1e-6)continue;m4.decompose(pos,q,scl);
+      const x=pos.x,z=pos.z,w=lw*Math.max(scl.x,scl.z),h=(lmax-lmin)*scl.y;
+      if(paved(x,z,Math.max(.2,Math.min(4,w/2+1)))){for(const m of ims)m.setMatrixAt(i,Z);API.stats.hidden++;continue;}
+      if(flower)continue;const nh=Math.min(h,Math.max(0.2,Math.min(0.55,w*0.16)));const k=nh/h;scl.y*=k;pos.y=(gH(x,z)-0.05)-lmin*scl.y;m4.compose(pos,q,scl);for(const m of ims)m.setMatrixAt(i,m4);if(k<0.98)API.stats.flattened++;}
     for(const m of ims){m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();m.userData.bedsDone=1;}}}
-API.sweep=()=>{const G=window.__g;if(G)sweep(G,window.Roads);return API.stats;};
+let sweepPass=null,repeatSweep=false;
+function* sweepPending(){
+  try{do{repeatSweep=false;yield* sweep(window.__g,window.Roads);}while(repeatSweep);}
+  finally{sweepPass=null;}
+}
+function scheduleSweep(){
+  if(!window.__g)return;
+  if(sweepPass){repeatSweep=true;return;}
+  const pass=sweepPass=sweepPending();
+  scheduleSteps("FLOWERBEDS.sweep",pass);
+}
+// Preserve the synchronous inspection API and include anything added mid-pass.
+API.sweep=()=>{
+  if(window.__g){
+    if(sweepPass)repeatSweep=true;
+    const pass=sweepPass||sweepPending();while(!pass.next().done){}
+  }
+  return API.stats;
+};
 
 /* ───────── 2) 화단 만들기 ───────── */
 // The first cell of an enclosed four-connected region has pavement above and
 // to its left. Start there in row-major order to preserve the planting seed.
-function* roadIslands(raster,width,height){
+function* roadIslands(raster,width,height,sliced=false){
   const seen=new Uint8Array(raster.length),stack=[],members=[];
   const paved=13,majorRoad=2,finished=1,queued=2;
   for(let row=1;row<height-1;row++){
+    if(sliced&&row%4===0)yield null;
     for(let seed=row*width+1,end=(row+1)*width-1;seed<end;seed++){
       if((raster[seed]&paved)||!(raster[seed-1]&paved)||!(raster[seed-width]&paved)||seen[seed])continue;
       stack.push(seed);seen[seed]=queued;
@@ -129,7 +198,7 @@ function* roadIslands(raster,width,height){
     }
   }
 }
-function build(G,R){const T=THREE,scene=G.scene,gH=(R&&R.groundHeight)||G.hAt;
+function* build(G,R){const T=THREE,scene=G.scene,gH=(R&&R.groundHeight)||G.hAt;
   const cells=[];// [x,z,kind] 화단 칸(0.5m) 가운데
   const curbs=[];// [x,z,y,ry,len]
   const plant=[];// 꽃/잎 자리 [x,y,z,s,band,bedId,kind(0 꽃 1 잎)]
@@ -138,19 +207,22 @@ function build(G,R){const T=THREE,scene=G.scene,gH=(R&&R.groundHeight)||G.hAt;
   if(R){const D=R._dbg,RAS=D.RAS,W=D.RW_,H=D.RH_,X0=D.X0,Z0=D.Z0;
     const LMS=(window.Landmarks&&Landmarks._dbg&&Landmarks._dbg.LMS)||[];const plazas=[];for(const st of LMS)for(const c of (st.cull||[]))if(c&&c.P&&c.P.length>2)plazas.push(c.P);
     const pip=(x,z,P)=>{let ins=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])ins=!ins;}return ins;};
-    for(const mem of roadIslands(RAS,W,H)){
+    for(const mem of roadIslands(RAS,W,H,true)){
+      yield;
+      if(!mem)continue;
       const n=mem.length;
       // 건물, 광장 안은 빼고, 섬의 가운데가 차도 쪽 래스터와 맞는지
       let sx=0,sz=0;for(const k of mem){sx+=k%W;sz+=(k/W)|0;}const cx=X0+sx/n+0.5,cz=Z0+sz/n+0.5;
       if(G.buildingAt&&G.buildingAt(cx,cz,1))continue;if(plazas.some(P=>pip(cx,cz,P)))continue;
       // 0.5m 칸으로 나눠서, 칸 가운데에서 0.6m 안에 포장(13)이 없는 칸만 화단(연석에서 띄움). 큰 섬(70m² 넘음)은 가장자리 띠(폭 약 1.6m)만, 가운데는 잔디
       const set=new Set(),key=(a,b)=>a+","+b;const id=bedId++;
-      for(const k of mem){const i=k%W,j=(k/W)|0;for(const [ox,oz] of [[0.25,0.25],[0.75,0.25],[0.25,0.75],[0.75,0.75]]){const x=X0+i+ox,z=Z0+j+oz;if(R.blocked(x,z,0.6))continue;if(n>70&&!R.blocked(x,z,2.2))continue;set.add(key(Math.round((x-0.25)*2),Math.round((z-0.25)*2)));}}
+      let processed=0;
+      for(const k of mem){if(++processed%32===0)yield;const i=k%W,j=(k/W)|0;for(const [ox,oz] of [[0.25,0.25],[0.75,0.25],[0.25,0.75],[0.75,0.75]]){const x=X0+i+ox,z=Z0+j+oz;if(R.blocked(x,z,0.6))continue;if(n>70&&!R.blocked(x,z,2.2))continue;set.add(key(Math.round((x-0.25)*2),Math.round((z-0.25)*2)));}}
       if(set.size<4)continue;API.stats.islands++;(API.stats.at=API.stats.at||[]).length<12&&API.stats.at.push([Math.round(cx),Math.round(cz),set.size]);
       const long=n>40;// 긴 분리대는 줄무늬, 작은 섬은 군락
       // 주축(줄무늬 방향)
       let ax=1,az=0;{let xx=0,zz=0,xz=0;for(const k of mem){const dx=X0+k%W+0.5-cx,dz=Z0+((k/W)|0)+0.5-cz;xx+=dx*dx;zz+=dz*dz;xz+=dx*dz;}const th=0.5*Math.atan2(2*xz,xx-zz);ax=Math.cos(th);az=Math.sin(th);}
-      for(const s2 of set){const [a,b]=s2.split(",").map(Number);const x=a/2+0.25,z=b/2+0.25,y=gH(x,z);cells.push([x,z,y]);
+      for(const s2 of set){if(++processed%64===0)yield;const [a,b]=s2.split(",").map(Number);const x=a/2+0.25,z=b/2+0.25,y=gH(x,z);cells.push([x,z,y]);
         // 경계석: 이웃 칸이 화단이 아니면 그 변에
         for(const [da,db,ry] of [[1,0,0],[-1,0,0],[0,1,Math.PI/2],[0,-1,Math.PI/2]]){if(set.has(key(a+da,b+db)))continue;const ex=x+da*0.25,ez=z+db*0.25;curbs.push([ex,ez,gH(ex,ez),ry]);}
         // 꽃: 칸마다 2~4송이(군락 또는 줄무늬 띠)
@@ -160,7 +232,7 @@ function build(G,R){const T=THREE,scene=G.scene,gH=(R&&R.groundHeight)||G.hAt;
       if(API.stats.islands>400)break;}
     API.stats.cells=cells.length;}
   // 2-2) 다른 모듈이 맡긴 화단 상자(꽃만): {x,z,ry,w,d,y}
-  const Q=window.__flowerBedQ||[];for(const b of Q){API.stats.planters++;const id=bedId++;const ca=Math.cos(b.ry||0),sa=Math.sin(b.ry||0);const nx=Math.max(1,Math.round(b.w/0.32)),nz=Math.max(1,Math.round(b.d/0.32));
+  const Q=window.__flowerBedQ||[];for(const b of Q){yield;API.stats.planters++;const id=bedId++;const ca=Math.cos(b.ry||0),sa=Math.sin(b.ry||0);const nx=Math.max(1,Math.round(b.w/0.32)),nz=Math.max(1,Math.round(b.d/0.32));
     for(let i=0;i<nx;i++)for(let k=0;k<nz;k++){const lx=(i+0.5)/nx*b.w-b.w/2+(rnd()-0.5)*0.12,lz=(k+0.5)/nz*b.d-b.d/2+(rnd()-0.5)*0.12;const x=b.x+lx*ca+lz*sa,z=b.z-lx*sa+lz*ca;
       const edge=i===0||i===nx-1;const band=Math.floor((lz+b.d/2)/1.1)%4;plant.push([x,b.y,z,0.85+rnd()*0.4,edge?-1:band,id,edge?1:0]);}}
   if(!cells.length&&!plant.length){API.stats.ms=Math.round(performance.now()-t0);return;}
@@ -172,7 +244,7 @@ function build(G,R){const T=THREE,scene=G.scene,gH=(R&&R.groundHeight)||G.hAt;
   curbs.forEach((c,i)=>{o3.position.set(c[0],c[2],c[1]);o3.rotation.set(0,c[3],0);o3.scale.set(1,1,1);o3.updateMatrix();curbM.setMatrixAt(i,o3.matrix);});curbM.count=curbs.length;
   const soilG=new T.BoxGeometry(0.5,0.12,0.5);soilG.translate(0,0.0,0);
   const soilM=new T.InstancedMesh(soilG,new T.MeshLambertMaterial({color:"#ffffff"}),Math.max(1,cells.length));
-  cells.forEach((c,i)=>{o3.position.set(c[0],c[2],c[1]);o3.rotation.set(0,0,0);o3.scale.set(1,1,1);o3.updateMatrix();soilM.setMatrixAt(i,o3.matrix);soilM.setColorAt(i,new T.Color("#6b4f36"));});soilM.count=cells.length;
+  cells.forEach((c,i)=>{o3.position.set(c[0],c[2],c[1]);o3.rotation.set(0,0,0);o3.scale.set(1,1,1);o3.updateMatrix();soilM.setMatrixAt(i,o3.matrix);});soilM.count=cells.length;
   const leafG=new T.IcosahedronGeometry(0.5,0);leafG.translate(0,0.5,0);
   const flG=new T.IcosahedronGeometry(0.5,0);flG.translate(0,0.5,0);
   const leafM=new T.InstancedMesh(leafG,new T.MeshLambertMaterial({color:"#ffffff",flatShading:true}),Math.max(1,plant.length));
@@ -192,7 +264,7 @@ function build(G,R){const T=THREE,scene=G.scene,gH=(R&&R.groundHeight)||G.hAt;
       const grp=P.fl[(band+id)%P.fl.length];const hk=hash(i,11);col.set(hk<0.72?grp[0]:grp[1+Math.floor((hk-0.72)/0.28*(grp.length-1))]||grp[0]);// 띠마다 한 색이 주가 되게
       const fs=(0.17+hash(i,13)*0.08)*sc;o3.position.set(x+(hash(i,17)-0.5)*0.06,y+0.1*sc,z+(hash(i,19)-0.5)*0.06);o3.scale.set(fs*1.3,fs*0.85,fs*1.3);o3.updateMatrix();flM.setMatrixAt(i,o3.matrix);flM.setColorAt(i,col);});
     // 흙: 겨울엔 눈
-    const sc2=new T.Color(win?"#eef2f5":"#6b4f36");for(let i=0;i<cells.length;i++)soilM.setColorAt(i,sc2);
+    const sc2=new T.Color(win?"#eef2f5":"#6b4f36");for(let i=0;i<soilM.count;i++)soilM.setColorAt(i,sc2);
     for(const m of [leafM,flM,soilM]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}
     flM.visible=!win;sd=r0;API.stats.season=s;}
   API.apply=apply;API.season=()=>seasonNow(G);let cur=null;

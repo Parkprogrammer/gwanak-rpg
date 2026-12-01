@@ -73,10 +73,30 @@ K.leafMat=function(opt){const m=new T.MeshLambertMaterial(Object.assign({color:0
   m.customProgramCacheKey=()=>"natkit-leaf"+(m.flatShading?"f":"");return m;};
 K.propsMat=function(atlasTex){const m=new T.MeshStandardMaterial({vertexColors:true,map:atlasTex||null,roughness:0.82,metalness:0.04});m.customProgramCacheKey=()=>"natkit-props";return m;};
 // 잔물결 노멀맵(캔버스 256)
-let RIP=null;K.ripple=()=>{if(RIP)return RIP;const N=256,c=document.createElement("canvas");c.width=c.height=N;const g=c.getContext("2d"),im=g.createImageData(N,N);
+let RIP=null,rippleWork=null;
+function* makeRipple(){const N=256,c=document.createElement("canvas");c.width=c.height=N;const g=c.getContext("2d"),im=g.createImageData(N,N);
   const h=(x,y)=>Math.sin(x*0.098+Math.sin(y*0.05)*1.3)*0.6+Math.sin((x+y)*0.074)*0.5+Math.sin((x*0.6-y)*0.123)*0.35+Math.sin(y*0.196+Math.sin(x*0.049)*2)*0.3;
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=h(x+1,y)-h(x-1,y),dy=h(x,y+1)-h(x,y-1);const l=Math.hypot(dx,dy,1.6);const i=(y*N+x)*4;im.data[i]=128+127*(-dx/l);im.data[i+1]=128+127*(-dy/l);im.data[i+2]=128+127*(1.6/l);im.data[i+3]=255;}
-  g.putImageData(im,0,0);RIP=new T.CanvasTexture(c);RIP.wrapS=RIP.wrapT=T.RepeatWrapping;return RIP;};
+  // Adjacent normal samples share heights. Keep one real-valued scanline on each side.
+  const fill=(row,y)=>{for(let i=0;i<N+2;i++)row[i]=h(i-1,y);};
+  let prev=new Float64Array(N+2),row=new Float64Array(N+2),next=new Float64Array(N+2);
+  fill(prev,-1);fill(row,0);
+  for(let y=0;y<N;y++){fill(next,y+1);
+    for(let x=0;x<N;x++){const dx=row[x+2]-row[x],dy=next[x+1]-prev[x+1];const l=Math.hypot(dx,dy,1.6);const i=(y*N+x)*4;im.data[i]=128+127*(-dx/l);im.data[i+1]=128+127*(-dy/l);im.data[i+2]=128+127*(1.6/l);im.data[i+3]=255;}
+    const old=prev;prev=row;row=next;next=old;
+    if((y&7)===7)yield;
+  }
+  g.putImageData(im,0,0);
+  const texture=new T.CanvasTexture(c);texture.wrapS=texture.wrapT=T.RepeatWrapping;return texture;
+}
+K.rippleSteps=function*(){
+  while(!RIP){
+    if(!rippleWork)rippleWork=makeRipple();
+    let row;try{row=rippleWork.next();}catch(e){rippleWork=null;throw e;}
+    if(row.done){RIP=row.value;rippleWork=null;}else yield;
+  }
+  return RIP;
+};
+K.ripple=()=>{if(RIP)return RIP;const work=K.rippleSteps();let step;do{step=work.next();}while(!step.done);return step.value;};
 K.pondMat=function(){const r=K.ripple().clone();r.needsUpdate=true;r.repeat.set(0.08,0.08);
   const m=new T.MeshStandardMaterial({color:0x2a3a30,roughness:0.06,metalness:0.6,normalMap:r,normalScale:new T.Vector2(0.18,0.18),polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
   m.customProgramCacheKey=()=>"natkit-pond";m.userData.rip=r;return m;};

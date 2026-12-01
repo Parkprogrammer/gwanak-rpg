@@ -48,11 +48,47 @@ function boot(){const G=window.__g,T=window.THREE,K=window.NatureKit,el=performa
   if(!G||!G.scene||!G.camera||!G.D||!T||!K)return setTimeout(boot,400);
   if(!(window.Roads&&(Roads.ready||Roads.off))&&el<40000)return setTimeout(boot,400);
   if(!(window.ASSETS&&ASSETS.ready)&&el<45000)return setTimeout(boot,400);
-  const run=()=>{try{build(G,T,K);}catch(e){console.warn("[GARDEN]",e);API.error=String(e&&e.stack||e);API.ready=true;}};
-  if(window.BuildQueue)BuildQueue.add("GARDEN",run,{x:-260,z:10});else run();}
+  const work=build(G,T,K);
+  let cpu=0;
+  function advance(deadline){
+    const start=performance.now();
+    try{
+      let part;do{part=work.next();}while(!part.done&&performance.now()<deadline);
+      cpu+=performance.now()-start;
+      if(part.done){API.stats.ms=Math.round(cpu);API.ready=true;console.log("[GARDEN]",JSON.stringify(API.stats));}
+      return part.done;
+    }catch(e){console.warn("[GARDEN]",e);API.error=String(e&&e.stack||e);API.ready=true;return true;}
+  }
+  if(window.BuildQueue?.slices)BuildQueue.slices("GARDEN",advance);
+  else advance(Infinity);
+}
 setTimeout(boot,900);
 
-function build(G,T,K){const tb=performance.now();
+// Convert the large merged prop mesh incrementally, retaining its original
+// attributes and Three's box-centred bounding sphere.
+function* propsGeometry(T,buffer){
+  const geometry=new T.BufferGeometry();
+  for(const [key,name,width] of [["p","position",3],["n","normal",3],["c","color",3],["u","uv",2],["l","leaf",1]]){
+    const source=buffer[key],data=new Float32Array(source.length);
+    for(let i=0;i<source.length;i+=32768){
+      const end=Math.min(i+32768,source.length);
+      for(let j=i;j<end;j++)data[j]=source[j];
+      yield;
+    }
+    geometry.setAttribute(name,new T.BufferAttribute(data,width));
+    buffer[key]=null;
+  }
+  const positions=geometry.attributes.position,box=new T.Box3(),point=new T.Vector3(),sphere=new T.Sphere();
+  for(let i=0;i<positions.count;i++){if((i&8191)===0)yield;box.expandByPoint(point.fromBufferAttribute(positions,i));}
+  box.getCenter(sphere.center);
+  let radius2=0;
+  for(let i=0;i<positions.count;i++){if((i&8191)===0)yield;radius2=Math.max(radius2,sphere.center.distanceToSquared(point.fromBufferAttribute(positions,i)));}
+  sphere.radius=Math.sqrt(radius2);
+  geometry.boundingSphere=sphere;
+  return geometry;
+}
+
+function* build(G,T,K){
 const R=(window.Roads&&Roads.ready&&!Roads.off)?Roads:null;
 const gH=(R&&R.groundHeight)?R.groundHeight:G.hAt;
 const LOW=K.LOW,DET=LOW?0:1;
@@ -71,32 +107,45 @@ const CC=new T.Color();
 const colArr=c=>[c.r,c.g,c.b];
 
 /* 2-1) 식물원 길: 면 안(+3m)에 점이 있는 보행로 */
-const near=(x,z,pad)=>pip(x,z,GP)||K.polyDist(x,z,GP)<pad;
-const ways=[];for(const r of G.D.r||[]){if(!r.p||r.p.length<2||!/footway|path|steps/.test(r.t))continue;if(!r.p.some(p=>near(p[0],p[1],0.5)))continue;
+const xmin=Math.min(...GP.map(p=>p[0])),xmax=Math.max(...GP.map(p=>p[0]));
+const zmin=Math.min(...GP.map(p=>p[1])),zmax=Math.max(...GP.map(p=>p[1]));
+const near=(x,z,pad)=>x>=xmin-pad&&x<=xmax+pad&&z>=zmin-pad&&z<=zmax+pad&&(pip(x,z,GP)||K.polyDist(x,z,GP)<pad);
+const ways=[];for(const [ri,r] of (G.D.r||[]).entries()){if((ri&63)===0)yield;if(!r.p||r.p.length<2||!/footway|path|steps/.test(r.t))continue;if(!r.p.some(p=>near(p[0],p[1],0.5)))continue;
   // 면 밖으로 길게 나간 부분은 잘라 냄
   let run=[];const runs=[];for(const p of r.p){if(near(p[0],p[1],3)){run.push([p[0],p[1]]);}else{if(run.length>1)runs.push(run);run=[];}}if(run.length>1)runs.push(run);
   for(const q of runs){const L=q.reduce((s,p,i)=>i?s+Math.hypot(p[0]-q[i-1][0],p[1]-q[i-1][1]):0,0);if(L>3)ways.push({p:q,t:r.t,deck:Math.hypot(r.p[0][0]+245,r.p[0][1]+145)<1.5&&r.p.length>10,len:L});}}
 API.paths=ways.map(w=>w.p);
 const HALF=w=>w.deck?1.15:(w.t==="path"?1.35:1.05);
-const pathDist=(x,z)=>{let m=1e9;for(const w of ways){const d=K.lineDist(x,z,w.p)-HALF(w);if(d<m)m=d;}return m;};
+// Every placement test looks at most 8.5 m beyond a path edge.
+const pathBounds=ways.map(w=>{
+  const xs=w.p.map(p=>p[0]),zs=w.p.map(p=>p[1]),reach=8.5+HALF(w);
+  return [Math.min(...xs)-reach,Math.min(...zs)-reach,Math.max(...xs)+reach,Math.max(...zs)+reach];
+});
+const pathDist=(x,z,skip)=>{let m=Infinity;
+  for(let i=0;i<ways.length;i++){const [x0,z0,x1,z1]=pathBounds[i];
+    if(i===skip||x<x0||x>x1||z<z0||z>z1)continue;
+    m=Math.min(m,K.lineDist(x,z,ways[i].p)-HALF(ways[i]));
+  }
+  return m;
+};
 const lakeDist=(x,z)=>pip(x,z,LAKE)?-K.polyDist(x,z,LAKE):K.polyDist(x,z,LAKE);
 
 /* 2-1b) 도림천 상류 물줄기(연못 북쪽 끝 → 식물원 북쪽 입구): 골짜기 바닥을 따라. 물과 다리는 trails.js 가 그린다(?trails=0 이면 자리만 비움) */
 const S1G=[[-334,350],[-326,300],[-314,255],[-300,212],[-268,160],[-246,100],[-234,30],[-229,-50],[-233,-120],[-243,-200]];
-const S1=K.traceStream(S1G,{gH,maxOff:14,minOff:0,step:4,flip:0,cost:(x,z)=>(bld(x,z,3)||paved(x,z)||pip(x,z,LAKE)?60:0)+(pathDist(x,z)<1.4?3:0)});
+const S1=yield* K.traceStreamSteps(S1G,{gH,maxOff:14,minOff:0,step:4,flip:0,cost:(x,z)=>(bld(x,z,3)||paved(x,z)||pip(x,z,LAKE)?60:0)+(pathDist(x,z)<1.4?3:0)});
 API.stream=S1;const SH=K.segHash([S1],8);const sDist=(x,z)=>SH.dist(x,z);
 
 /* 2-2) 흙길 리본 + 데크 */
 const DIRT=[0.79,0.69,0.53],DIRT2=[0.70,0.60,0.45];
-ways.forEach((w,wi)=>{const S=K.resample(w.p,1.2);if(S.length<2)return;const h=HALF(w);
-  if(!w.deck){const lift=0.05+wi*0.003;for(let i=0;i<S.length-1;i++){const a=S[i],b=S[i+1];const nax=-a.tz,naz=a.tx,nbx=-b.tz,nbz=b.tx;
+for(const [wi,w] of ways.entries()){const S=K.resample(w.p,1.2);if(S.length<2)continue;const h=HALF(w);
+  if(!w.deck){const lift=0.05+wi*0.003;for(let i=0;i<S.length-1;i++){if((i&31)===0)yield;const a=S[i],b=S[i+1];const nax=-a.tz,naz=a.tx,nbx=-b.tz,nbz=b.tx;
       const ja=1+0.12*Math.sin(a.s*0.7+wi),jb=1+0.12*Math.sin(b.s*0.7+wi);
       const A=[a.x+nax*h*ja,0,a.z+naz*h*ja],B=[a.x-nax*h*ja,0,a.z-naz*h*ja],C=[b.x-nbx*h*jb,0,b.z-nbz*h*jb],Dd=[b.x+nbx*h*jb,0,b.z+nbz*h*jb];for(const q of [A,B,C,Dd])q[1]=gH(q[0],q[2])+lift;
       const k=0.94+0.1*Math.sin(a.s*1.9+wi*3)*Math.sin(a.s*0.37),c1=DIRT.map(v=>v*k),c2=DIRT2.map(v=>v*k);quad(P,B,A,Dd,C,[c2,c1,c1,c2]);}
-    return;}
+    continue;}
   // 데크: 가운데 높이를 부드럽게, 땅에서 0.3m 띄움
   const Y=S.map(s=>gH(s.x,s.z));const Ys=Y.map((_,i)=>{let s=0,n=0;for(let k=-3;k<=3;k++){const v=Y[i+k];if(v!=null){s+=v;n++;}}return s/n+0.32;});
-  for(let i=0;i<S.length-1;i++){const a=S[i],b=S[i+1],L=Math.hypot(b.x-a.x,b.z-a.z);const nb=Math.max(1,Math.round(L/0.3));
+  for(let i=0;i<S.length-1;i++){if((i&15)===0)yield;const a=S[i],b=S[i+1],L=Math.hypot(b.x-a.x,b.z-a.z);const nb=Math.max(1,Math.round(L/0.3));
     for(let k=0;k<nb;k++){const t0_=k/nb,t1=(k+0.86)/nb;const px=(t)=>[a.x+(b.x-a.x)*t,Ys[i]+(Ys[i+1]-Ys[i])*t,a.z+(b.z-a.z)*t];const p0=px(t0_),p1=px(t1);const nx=-a.tz,nz=a.tx;
       const shade_=0.86+0.14*((i*7+k*13)%5)/4;const c=[0.62*shade_,0.47*shade_,0.33*shade_];
       quad(P,[p0[0]-nx*h,p0[1],p0[2]-nz*h],[p0[0]+nx*h,p0[1],p0[2]+nz*h],[p1[0]+nx*h,p1[1],p1[2]+nz*h],[p1[0]-nx*h,p1[1],p1[2]-nz*h],c);}
@@ -105,18 +154,17 @@ ways.forEach((w,wi)=>{const S=K.resample(w.p,1.2);if(S.length<2)return;const h=H
       quad(P,[a.x+nx*h,Ys[i]-0.22,a.z+nz*h],[b.x+nbx*h,Ys[i+1]-0.22,b.z+nbz*h],[b.x+nbx*h,Ys[i+1]+0.02,b.z+nbz*h],[a.x+nx*h,Ys[i]+0.02,a.z+nz*h],[0.45,0.33,0.22],null);}
     quad(P,[a.x-a.tz*h,Ys[i]-0.22,a.z+a.tx*h],[a.x+a.tz*h,Ys[i]-0.22,a.z-a.tx*h],[b.x+b.tz*h,Ys[i+1]-0.22,b.z-b.tx*h],[b.x-b.tz*h,Ys[i+1]-0.22,b.z+b.tx*h],[0.18,0.15,0.12]);}
   // 기둥 + 로프 난간(한쪽, 화단 쪽): 2.4m 마다
-  let last=-9,prevTop=null;for(let i=0;i<S.length;i++){const s=S[i];if(s.s-last<2.4)continue;last=s.s;const sd=1,nx=-s.tz*sd,nz=s.tx*sd;const x=s.x+nx*(h-0.08),z=s.z+nz*(h-0.08),y=Ys[i];
+  let last=-9,prevTop=null;for(let i=0;i<S.length;i++){if((i&15)===0)yield;const s=S[i];if(s.s-last<2.4)continue;last=s.s;const sd=1,nx=-s.tz*sd,nz=s.tx*sd;const x=s.x+nx*(h-0.08),z=s.z+nz*(h-0.08),y=Ys[i];
     box(P,x,y+0.38,z,0.1,0.8,0.1,Math.atan2(-s.tz,s.tx),"#7a5a3c");rod(P,[s.x,gH(s.x,s.z)-0.2,s.z],[s.x,y-0.2,s.z],0.07,"#4e3b2a");
     const top=[x,y+0.72,z];if(prevTop&&Math.hypot(top[0]-prevTop[0],top[2]-prevTop[2])<4)rod(P,prevTop,top,0.018,"#d9d2c0");prevTop=top;}
-  w.Ys=Ys;w.S=S;});
+  w.Ys=Ys;w.S=S;}
 
 /* 2-3) 로프 울타리: 흙길 양옆, 다른 길과 만나는 곳은 비움 */
 const FEN=[];
-ways.forEach((w,wi)=>{if(w.deck||w.len<12)return;const S=K.resample(w.p,2.5),h=HALF(w)+0.45;
-  for(const sd of [1,-1]){let prev=null;for(const s of S){const x=s.x-s.tz*h*sd,z=s.z+s.tx*h*sd;let ok=inGP(x,z)&&!paved(x,z)&&!bld(x,z,0.5)&&sDist(x,z)>1.8;
-      if(ok)for(let wj=0;wj<ways.length;wj++){if(wj===wi)continue;if(K.lineDist(x,z,ways[wj].p)<HALF(ways[wj])+1.6){ok=false;break;}}
+for(const [wi,w] of ways.entries()){if(w.deck||w.len<12)continue;const S=K.resample(w.p,2.5),h=HALF(w)+0.45;
+  for(const sd of [1,-1]){let prev=null;for(const [i,s] of S.entries()){if((i&15)===0)yield;const x=s.x-s.tz*h*sd,z=s.z+s.tx*h*sd;const ok=inGP(x,z)&&!paved(x,z)&&!bld(x,z,0.5)&&sDist(x,z)>1.8&&pathDist(x,z,wi)>=1.6;
       if(!ok){prev=null;continue;}const y=gH(x,z);box(P,x,y+0.3,z,0.07,0.65,0.07,0,"#8a6a48");const top=[x,y+0.55,z];
-      if(prev&&Math.hypot(prev[0]-x,prev[2]-z)<3.2){const mid=[(prev[0]+x)/2,(prev[1]+top[1])/2-0.06,(prev[2]+z)/2];rod(P,prev,mid,0.014,"#e4ddcc");rod(P,mid,top,0.014,"#e4ddcc");}prev=top;FEN.push([x,z]);}}});
+      if(prev&&Math.hypot(prev[0]-x,prev[2]-z)<3.2){const mid=[(prev[0]+x)/2,(prev[1]+top[1])/2-0.06,(prev[2]+z)/2];rod(P,prev,mid,0.014,"#e4ddcc");rod(P,mid,top,0.014,"#e4ddcc");}prev=top;FEN.push([x,z]);}}}
 
 /* 2-4) 구역 */
 const ZONES=[
@@ -129,9 +177,9 @@ const ZONES=[
 const zoneAt=z=>ZONES.find(Z=>z>=Z.z0&&z<Z.z1)||ZONES[ZONES.length-1];
 
 /* 2-5) 작은 연못(습지원): 길에서 6m 넘게, 면 안쪽 4m, 땅이 가장 평평한 곳 */
-let POND=null;{let best=null;for(let z=24;z<86;z+=3)for(let x=-300;x<-190;x+=3){if(!inGP(x,z)||K.polyDist(x,z,GP)<6||pathDist(x,z)<6.5||sDist(x,z)<8||bld(x,z,6)||paved(x,z))continue;
+let POND=null;{let best=null;for(let z=24;z<86;z+=3){yield;for(let x=-300;x<-190;x+=3){if(!inGP(x,z)||K.polyDist(x,z,GP)<6||pathDist(x,z)<6.5||sDist(x,z)<8||bld(x,z,6)||paved(x,z))continue;
     let lo=1e9,hi=-1e9;for(let a=0;a<12;a++){const ang=a/12*Math.PI*2;for(const k of [0.5,1]){const y=gH(x+Math.cos(ang)*5*k,z+Math.sin(ang)*3.6*k);lo=Math.min(lo,y);hi=Math.max(hi,y);}}
-    const sc=hi-lo;if(!best||sc<best[2])best=[x,z,sc];}
+    const sc=hi-lo;if(!best||sc<best[2])best=[x,z,sc];}}
   if(best&&best[2]<1.2){const [cx,cz]=best,rot=rr()*Math.PI,ring=[];for(let a=0;a<28;a++){const ang=a/28*Math.PI*2,k=1+0.16*Math.sin(ang*3+1.3)+0.08*Math.sin(ang*5);const lx=Math.cos(ang)*4.6*k,lz=Math.sin(ang)*3.2*k;ring.push([cx+lx*Math.cos(rot)-lz*Math.sin(rot),cz+lx*Math.sin(rot)+lz*Math.cos(rot)]);}
     let hi=-1e9;for(const p of ring)hi=Math.max(hi,gH(p[0],p[1]));for(let a=0;a<10;a++)hi=Math.max(hi,gH(cx+(rr()-.5)*5,cz+(rr()-.5)*3));
     POND={c:[cx,cz],ring,y:hi+0.05,flat:+best[2].toFixed(2)};}}
@@ -150,18 +198,18 @@ if(POND){waterPoly(POND.ring,POND.y);const n=POND.ring.length;for(let i=0;i<n;i+
 const occupied=[];const free=(x,z,r)=>{for(const o of occupied)if(Math.abs(o[0]-x)<r+o[2]&&Math.abs(o[1]-z)<r+o[2]&&Math.hypot(o[0]-x,o[1]-z)<r+o[2])return false;return true;};
 const pondD=(x,z)=>POND?Math.hypot((x-POND.c[0])/5.6,(z-POND.c[1])/4.2):9;
 const STEP=LOW?2.4:2.05;
-for(let z=-214;z<200;z+=STEP)for(let x=-312;x<-186;x+=STEP){const px=x+(rr()-.5)*STEP*0.8,pz=z+(rr()-.5)*STEP*0.8;if(!inGP(px,pz)||K.polyDist(px,pz,GP)<0.8)continue;
+for(let z=-214;z<200;z+=STEP){yield;for(let x=-312;x<-186;x+=STEP){const px=x+(rr()-.5)*STEP*0.8,pz=z+(rr()-.5)*STEP*0.8;if(!inGP(px,pz)||K.polyDist(px,pz,GP)<0.8)continue;
   const pd=pathDist(px,pz);if(pd<0.75||pondD(px,pz)<1.25||sDist(px,pz)<2.1||paved(px,pz)||bld(px,pz,1))continue;const Z=zoneAt(pz);
   if(pd<8.5&&rr()<(pd<3.5?0.78:0.42)*(LOW?0.6:1)){const fl=rr()<Z.fl;const col=fl?Z.flowers[Math.floor(rr()*Z.flowers.length)]:["#3e6b33","#4a7a3c","#5d8a44"][Math.floor(rr()*3)];
-    const s=0.75+rr()*0.7;PLANTS.push({x:px,z:pz,s:[s*(1+rr()*0.3),s*(0.7+rr()*0.5),s],c:new T.Color(col),r:rr()*6.28});}}
+    const s=0.75+rr()*0.7;PLANTS.push({x:px,z:pz,s:[s*(1+rr()*0.3),s*(0.7+rr()*0.5),s],c:new T.Color(col),r:rr()*6.28});}}}
 // 돌 경계: 단풍나무원, 습지원, 수국원의 흙길 가장자리에 큰 돌 줄
-ways.forEach((w,wi)=>{if(w.deck)return;const S=K.resample(w.p,1.15),h=HALF(w)+0.75;for(const sd of [1,-1]){for(const s of S){const Z=zoneAt(s.z);if(!Z.stone)continue;if(((s.s/1.15)|0)%23>14)continue;
-  const x=s.x-s.tz*h*sd,z=s.z+s.tx*h*sd;if(!inGP(x,z)||paved(x,z)||sDist(x,z)<1.6)continue;let ok=true;for(let wj=0;wj<ways.length;wj++){if(wj!==wi&&K.lineDist(x,z,ways[wj].p)<HALF(ways[wj])+1.4){ok=false;break;}}if(!ok)continue;rock(x,z,0.85+rr()*0.4,"#9a958a",0.18);}}});
+for(const [wi,w] of ways.entries()){if(w.deck)continue;const S=K.resample(w.p,1.15),h=HALF(w)+0.75;for(const sd of [1,-1]){for(const [i,s] of S.entries()){if((i&31)===0)yield;const Z=zoneAt(s.z);if(!Z.stone)continue;if(((s.s/1.15)|0)%23>14)continue;
+  const x=s.x-s.tz*h*sd,z=s.z+s.tx*h*sd;if(!inGP(x,z)||paved(x,z)||sDist(x,z)<1.6||pathDist(x,z,wi)<1.4)continue;rock(x,z,0.85+rr()*0.4,"#9a958a",0.18);}}}
 // 나무: 6m 격자 + 흔들림, 길에서 3m, 연못에서 2.5m
-for(let z=-212;z<200;z+=5.2)for(let x=-312;x<-186;x+=5.2){const px=x+(rr()-.5)*4,pz=z+(rr()-.5)*4;if(!inGP(px,pz))continue;const pd=pathDist(px,pz);if(pd<2.6||pondD(px,pz)<1.6||sDist(px,pz)<3.2||paved(px,pz)||bld(px,pz,3))continue;
+for(let z=-212;z<200;z+=5.2){yield;for(let x=-312;x<-186;x+=5.2){const px=x+(rr()-.5)*4,pz=z+(rr()-.5)*4;if(!inGP(px,pz))continue;const pd=pathDist(px,pz);if(pd<2.6||pondD(px,pz)<1.6||sDist(px,pz)<3.2||paved(px,pz)||bld(px,pz,3))continue;
   const Z=zoneAt(pz),edge=K.polyDist(px,pz,GP);if(rr()>Z.tp+(edge<8?0.25:0))continue;if(!free(px,pz,2.4))continue;occupied.push([px,pz,2.4]);
   const kind=Z.trees[Math.floor(rr()*Z.trees.length)];const s=0.8+rr()*0.45;
-  if(kind==="pine")PINES.push({x:px,z:pz,s,r:rr()*6.28});else if(kind==="willow")WILLOWS.push({x:px,z:pz,s,r:rr()*6.28});else TREES.push({x:px,z:pz,s,kind,r:rr()*6.28,v:rr()<0.4?1:0});}
+  if(kind==="pine")PINES.push({x:px,z:pz,s,r:rr()*6.28});else if(kind==="willow")WILLOWS.push({x:px,z:pz,s,r:rr()*6.28});else TREES.push({x:px,z:pz,s,kind,r:rr()*6.28,v:rr()<0.4?1:0});}}
 
 /* 2-7) 안내판, 퍼걸러, 정자, 벤치 */
 const tr=K.tr;
@@ -171,6 +219,7 @@ function signBoard(x,z,face,w,h,uv,postCol,boardCol,postH){// face: 글자가 �
   for(const sd of [-1,1])box(P,x+px*(w/2+0.06)*sd,y+(postH)/2,z+pz*(w/2+0.06)*sd,0.12,postH,0.12,ry,postCol);
   M4.makeRotationY(ry);M4.setPosition(x,y+postH-h/2-0.05,z);M4.scale(new T.Vector3(w,h,0.08));add(P,new T.BoxGeometry(1,1,1),M4,boardCol||"#ffffff",uv);}
 // 입구 큰 안내판: 파란 테, 진초록 판, 식물원 지도
+yield;
 const ENT=(()=>{let best=null;for(const w of ways){for(const p of w.p){const d=Math.hypot(p[0]+250,p[1]+214);if(!best||d<best[0])best=[d,p];}}return best?best[1]:[-250,-210];})();
 {const map=atlas.draw(300,420,(g,x,y,w,h)=>{g.fillStyle="#1f5a43";g.fillRect(x,y,w,h);g.fillStyle="#1d4f8f";g.fillRect(x,y,w,14);g.fillRect(x,y+h-10,w,10);
     K.text(g,[tr("관악산공원 야외식물원"),{t:"Gwanaksan Park Outdoor Botanical Garden",k:0.42,w:"500"}],x+6,y+18,w-12,70);
@@ -189,7 +238,7 @@ const ENT=(()=>{let best=null;for(const w of ways){for(const p of w.p){const d=M
   // 아치 머리(반원)
   {const g=new T.CylinderGeometry(0.82,0.82,0.12,16,1,false,-Math.PI/2,Math.PI);g.rotateX(Math.PI/2);M4.makeRotationY(ry);M4.setPosition(sx,y+2.35,sz);add(P,g,M4,"#1d4f8f");}}
 // 구역 말뚝
-for(const Z of ZONES){let best=null;for(const w of ways){if(w.deck)continue;for(const p of w.p){if(p[1]<Z.z0+8||p[1]>Z.z1-8)continue;const d=Math.abs(p[1]-(Z.z0+Z.z1)/2);if(!best||d<best[0])best=[d,p,w];}}if(!best)continue;
+for(const Z of ZONES){yield;let best=null;for(const w of ways){if(w.deck)continue;for(const p of w.p){if(p[1]<Z.z0+8||p[1]>Z.z1-8)continue;const d=Math.abs(p[1]-(Z.z0+Z.z1)/2);if(!best||d<best[0])best=[d,p,w];}}if(!best)continue;
   const [,p,w]=best;let x=p[0]+1.9,z=p[1];if(pathDist(x,z)<0.4)x=p[0]-1.9;if(!inGP(x,z))continue;
   const uv=atlas.draw(256,110,(g,X,Y,ww,hh)=>{g.fillStyle="#3c5a2f";g.fillRect(X,Y,ww,hh);g.strokeStyle="#e8dcb8";g.lineWidth=4;g.strokeRect(X+5,Y+5,ww-10,hh-10);K.text(g,[tr(Z.ko),{t:Z.en,k:0.42,w:"500",c:"#e8dcb8"}],X+8,Y+8,ww-16,hh-16);});
   const face=Math.atan2(p[1]-z,p[0]-x);signBoard(x,z,face,0.95,0.42,uv,"#6a4e34","#ffffff",1.25);}
@@ -199,7 +248,7 @@ for(const Z of ZONES){let best=null;for(const w of ways){if(w.deck)continue;for(
   const y=gH(s.x,s.z)+2.55;for(const sd of [-1,1])box(P,s.x+nx*h*sd,y,s.z+nz*h*sd,4.2,0.18,0.12,ry,"#6e4f33");
   for(let k=-4;k<=4;k++)box(P,s.x+s.tx*k*0.45,y+0.14,s.z+s.tz*k*0.45,0.08,0.1,h*2+0.8,ry,"#86643f");API.stats.pergola=[+s.x.toFixed(1),+s.z.toFixed(1)];}}
 // 사각 정자(야생화원): 길 옆 빈자리
-{let best=null;for(let z=150;z<196;z+=2)for(let x=-300;x<-200;x+=2){if(!inGP(x,z)||K.polyDist(x,z,GP)<3.5)continue;const pd=pathDist(x,z);if(pd<2.6||pd>6||sDist(x,z)<4.5||bld(x,z,4)||paved(x,z))continue;if(!free(x,z,3.2))continue;let lo=1e9,hi=-1e9;for(const [dx,dz] of [[2,2],[-2,2],[2,-2],[-2,-2]]){const y=gH(x+dx,z+dz);lo=Math.min(lo,y);hi=Math.max(hi,y);}if(!best||hi-lo<best[2])best=[x,z,hi-lo];}
+{let best=null;for(let z=150;z<196;z+=2){yield;for(let x=-300;x<-200;x+=2){if(!inGP(x,z)||K.polyDist(x,z,GP)<3.5)continue;const pd=pathDist(x,z);if(pd<2.6||pd>6||sDist(x,z)<4.5||bld(x,z,4)||paved(x,z))continue;if(!free(x,z,3.2))continue;let lo=1e9,hi=-1e9;for(const [dx,dz] of [[2,2],[-2,2],[2,-2],[-2,-2]]){const y=gH(x+dx,z+dz);lo=Math.min(lo,y);hi=Math.max(hi,y);}if(!best||hi-lo<best[2])best=[x,z,hi-lo];}}
   if(best){const [x,z]=best;occupied.push([x,z,3.4]);const y0=gH(x,z)+0.1;const fy=y0+0.45;
     box(P,x,y0+0.2,z,3.6,0.55,3.6,0,"#8e8a80");box(P,x,fy,z,3.3,0.12,3.3,0,"#a07a52");
     for(const [dx,dz] of [[1.5,1.5],[-1.5,1.5],[1.5,-1.5],[-1.5,-1.5]])box(P,x+dx,fy+1.25,z+dz,0.18,2.5,0.18,0,"#6b4a30");
@@ -233,7 +282,7 @@ const LK={};{
   const deckS=(()=>{let best=0,bd=1e9;for(let s=0;s<tot;s+=0.5){const q=atP(s);const d=Math.hypot(q.x-pv.x,q.z-pv.z);if(d<bd){bd=d;best=s;}}return best;})();
   const inDeckGap=s=>{const d=Math.abs(((s-deckS+tot*1.5)%tot)-tot*0.5);return d<1.2;};
   const topY=WY+0.5;
-  for(let s=0;s<tot;s+=1.25){const q=atP(s+0.62),L=1.25;const k=0.82+0.18*(((s*3.7)|0)%5)/4;
+  for(let s=0;s<tot;s+=1.25){yield;const q=atP(s+0.62),L=1.25;const k=0.82+0.18*(((s*3.7)|0)%5)/4;
     for(const [row,y0,y1,off] of [[0,WY-0.7,WY-0.05,0],[1,WY-0.05,topY-0.12,0.62]]){const q2=atP(s+0.62+off);const col=[0.62*k,0.6*k,0.55*k];
       box(P,q2.x+q2.ox*0.2,(y0+y1)/2,q2.z+q2.oz*0.2,L-0.06,y1-y0-0.04,0.45,Math.atan2(-q2.tz,q2.tx),col);}
     box(P,q.x+q.ox*0.22,topY-0.06,q.z+q.oz*0.22,L+0.02,0.14,0.62,Math.atan2(-q.tz,q.tx),[0.76,0.74,0.69]);}
@@ -241,11 +290,11 @@ const LK={};{
   for(let s=0;s<tot;s+=1.25){const a=atP(s),b=atP(s+1.25);const g0=gH(a.x+a.ox*2.2,a.z+a.oz*2.2),g1=gH(b.x+b.ox*2.2,b.z+b.oz*2.2);
     quad(P,[a.x+a.ox*0.5,topY-0.1,a.z+a.oz*0.5],[b.x+b.ox*0.5,topY-0.1,b.z+b.oz*0.5],[b.x+b.ox*2.2,Math.min(topY-0.1,g1+0.04),b.z+b.oz*2.2],[a.x+a.ox*2.2,Math.min(topY-0.1,g0+0.04),a.z+a.oz*2.2],[0.55,0.5,0.42]);}
   // 철제 난간: 갓돌 위 2m 칸, 정자 데크 입구는 비움
-  {let prev=null;for(let s=0;s<=tot;s+=2){const q=atP(s);if(inDeckGap(s)){prev=null;continue;}const x=q.x+q.ox*0.3,z=q.z+q.oz*0.3;rod(P,[x,topY,z],[x,topY+1.0,z],0.035,"#33383a");
+  {let prev=null;for(let s=0;s<=tot;s+=2){yield;const q=atP(s);if(inDeckGap(s)){prev=null;continue;}const x=q.x+q.ox*0.3,z=q.z+q.oz*0.3;rod(P,[x,topY,z],[x,topY+1.0,z],0.035,"#33383a");
     if(prev){rod(P,[prev[0],topY+0.98,prev[1]],[x,topY+0.98,z],0.025,"#3b4143");rod(P,[prev[0],topY+0.5,prev[1]],[x,topY+0.5,z],0.018,"#3b4143");rod(P,[prev[0],topY+0.12,prev[1]],[x,topY+0.12,z],0.018,"#3b4143");
       for(let k=1;k<5;k++){const t=k/5;rod(P,[prev[0]+(x-prev[0])*t,topY+0.12,prev[1]+(z-prev[1])*t],[prev[0]+(x-prev[0])*t,topY+0.98,prev[1]+(z-prev[1])*t],0.01,"#3b4143");}}prev=[x,z];}}
   // 둥근 섬: 정자 반대편(서쪽) 가운데쯤, 물가에서 4m 넘게
-  let IC=null;{let best=null;for(let z=362;z<430;z+=1.5)for(let x=-344;x<-305;x+=1.5){if(!pip(x,z,LAKE))continue;const d=K.polyDist(x,z,LAKE);const dp=Math.hypot(x-PC[0],z-PC[1]);if(d<5.2||dp<11)continue;const sc=d-Math.abs(z-388)*0.05;if(!best||sc>best[2])best=[x,z,sc];}if(best)IC=[best[0],best[1]];}
+  let IC=null;{let best=null;for(let z=362;z<430;z+=1.5){yield;for(let x=-344;x<-305;x+=1.5){if(!pip(x,z,LAKE))continue;const d=K.polyDist(x,z,LAKE);const dp=Math.hypot(x-PC[0],z-PC[1]);if(d<5.2||dp<11)continue;const sc=d-Math.abs(z-388)*0.05;if(!best||sc>best[2])best=[x,z,sc];}}if(best)IC=[best[0],best[1]];}
   if(IC){LK.island=IC;const r=Math.min(4.2,K.polyDist(IC[0],IC[1],LAKE)-1.4);LK.islandR=+r.toFixed(2);
     {const g=new T.CylinderGeometry(r,r+0.05,0.95,32,1,true);M4.makeTranslation(IC[0],WY-0.15,IC[1]);add(P,g,M4,(lx,ly,lz)=>{const a=Math.atan2(lz,lx),k=0.78+0.12*Math.sin(a*16)*Math.sin(ly*9);return [0.86*k,0.84*k,0.8*k];});}
     {const g=new T.CylinderGeometry(r+0.1,r+0.1,0.12,32);M4.makeTranslation(IC[0],WY+0.34,IC[1]);add(P,g,M4,"#cfccc4");}
@@ -260,6 +309,7 @@ const LK={};{
     rod(P,[x,WY-0.8,z],[x,FY-0.12,z],0.3,"#9d9a92");
     const uv=atlas.draw(240,90,(g,X,Y,w,h)=>{g.fillStyle="#2b2018";g.fillRect(X,Y,w,h);g.strokeStyle="#c9a24a";g.lineWidth=5;g.strokeRect(X+4,Y+4,w-8,h-8);K.text(g,[{t:tr("자하정"),c:"#f0d58a",k:0.7}],X,Y,w,h);});
     // 정자 본체(마루, 기둥, 난간, 창방, 기와 지붕, 추녀, 절병통, 현판): nature-kit.js 의 공통 모델(pavilion.js 산속 정자와 같은 코드)
+    yield;
     K.pavilion(P,{x,z,y:FY,ry:ry0,n:6,R:R6,floor:true,plaque:uv});
     // 물 위 데크: 정자에서 석축까지 + 땅으로 1m
     {const fx=Math.cos(ry0),fz=Math.sin(ry0),px=-fz,pz=fx;const L0=R6*0.8,L1=4.6+1.4;const len=L1-L0;const cx=x+fx*(L0+len/2),cz=z+fz*(L0+len/2);
@@ -273,6 +323,7 @@ const LK={};{
   // 연못 둘레 나무: 버드나무, 소나무, 벚나무, 단풍
   const ok=(x,z,pad)=>!pip(x,z,LAKE)&&K.polyDist(x,z,LAKE)>2.4&&!bld(x,z,pad||2.5)&&!paved(x,z)&&K.lineDist(x,z,[[-312,561],[-318,556],[-311,544],[-308,531],[-303,523],[-302,513],[-307,501],[-310,486],[-311,474],[-311,444],[-299,437],[-303,417],[-306,405],[-312,387],[-321,348],[-335,306],[-331,285]])>2.2
     &&K.lineDist(x,z,[[-411,429],[-391,428],[-372,436],[-347,444],[-321,462],[-311,474]])>2&&Math.hypot(x-PC[0],z-PC[1])>6&&sDist(x,z)>2.6;
+  yield;
   let nw=0,np=0,nt=0;for(let s=0;s<tot;s+=3.1){const q=atP(s);const o=3.2+rr()*3.5;const x=q.x+q.ox*o,z=q.z+q.oz*o;if(!ok(x,z)||!free(x,z,2.6))continue;occupied.push([x,z,2.6]);
     const u=rr();if(u<0.3&&nw<9){WILLOWS.push({x,z,s:0.95+rr()*0.3,r:rr()*6.28});nw++;}else if(u<0.55&&np<8){PINES.push({x,z,s:0.85+rr()*0.35,r:rr()*6.28});np++;}else{TREES.push({x,z,s:0.85+rr()*0.35,kind:["cherry","zelkova","maple","redmaple","zelkova"][Math.floor(rr()*5)],r:rr()*6.28,v:rr()<0.5?1:0});nt++;}}
   // 연못 둘레 관목 띠
@@ -286,22 +337,25 @@ const LK={};{
 API.inside=(x,z,pad)=>{pad=pad||0;return pip(x,z,GP)||(pad>0&&K.polyDist(x,z,GP)<pad)||pip(x,z,LAKE)||K.polyDist(x,z,LAKE)<4+pad;};
 
 /* 2-9) 메시 */
+yield;
 const root=new T.Group();root.name="garden";
 const atlasTex=atlas.finish();
-const mProps=K.propsMat(atlasTex);const props=new T.Mesh(K.geo(P),mProps);props.name="garden-props";props.receiveShadow=true;props.castShadow=!LOW;props.matrixAutoUpdate=false;root.add(props);
+const propsVerts=P.p.length/3;
+const mProps=K.propsMat(atlasTex);const props=new T.Mesh(yield* propsGeometry(T,P),mProps);props.name="garden-props";props.receiveShadow=true;props.castShadow=!LOW;props.matrixAutoUpdate=false;root.add(props);
+yield* K.rippleSteps();
 const mPond=K.pondMat();const water=new T.Mesh(K.geo(W),mPond);water.name="garden-water";water.receiveShadow=true;water.matrixAutoUpdate=false;root.add(water);
 {let lt=performance.now();water.onBeforeRender=()=>{const n=performance.now(),dt=Math.min(0.1,(n-lt)/1000);lt=n;const r=mPond.userData.rip;r.offset.x+=dt*0.006;r.offset.y+=dt*0.004;};}
 const mLeaf=K.leafMat({flatShading:true});
 const O=new T.Object3D();
-function inst(geo,list,name,colorFn,shadow,material=mLeaf){const im=new T.InstancedMesh(geo,material,Math.max(1,list.length));im.count=list.length;
-  list.forEach((t,i)=>{const y=t.y!=null?t.y:gH(t.x,t.z)-0.05;O.position.set(t.x,y,t.z);O.rotation.set(0,t.r||0,0);if(Array.isArray(t.s))O.scale.set(t.s[0],t.s[1],t.s[2]);else O.scale.set(t.s,t.s*(0.92+((i*37)%10)/40),t.s);O.updateMatrix();im.setMatrixAt(i,O.matrix);im.setColorAt(i,colorFn(t,i));});
+function* inst(geo,list,name,colorFn,shadow,material=mLeaf){const im=new T.InstancedMesh(geo,material,Math.max(1,list.length));im.count=list.length;
+  for(const [i,t] of list.entries()){if((i&127)===0)yield;const y=t.y!=null?t.y:gH(t.x,t.z)-0.05;O.position.set(t.x,y,t.z);O.rotation.set(0,t.r||0,0);if(Array.isArray(t.s))O.scale.set(t.s[0],t.s[1],t.s[2]);else O.scale.set(t.s,t.s*(0.92+((i*37)%10)/40),t.s);O.updateMatrix();im.setMatrixAt(i,O.matrix);im.setColorAt(i,colorFn(t,i));}
   im.instanceMatrix.setUsage(T.DynamicDrawUsage);im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.computeBoundingSphere();im.name=name;im.castShadow=!!shadow&&!LOW;im.receiveShadow=true;im.userData.garden=1;root.add(im);return im;}
 const tc=K.rng(77);const C1=new T.Color();
 const colTree=t=>K.treeColor(t.kind,tc,C1);
-const imT=inst(WoodlandTrees.geometry("broad",6.8,5),TREES,"garden-trees",colTree,true,WoodlandTrees.material("broad"));
-const imP=inst(WoodlandTrees.geometry("pine",6.6,4.8),PINES,"garden-pines",t=>K.treeColor("pine",tc,C1),true,WoodlandTrees.material("pine"));
-const imW=inst(WoodlandTrees.geometry("willow",6.1,5.4),WILLOWS,"garden-willows",t=>K.treeColor("willow",tc,C1),true,WoodlandTrees.material("willow"));
-const imS=inst(K.shrubGeo(DET,LOW?5:8),PLANTS,"garden-plants",t=>t.c,false);
+const imT=yield* inst(WoodlandTrees.geometry("broad",6.8,5),TREES,"garden-trees",colTree,true,WoodlandTrees.material("broad"));
+const imP=yield* inst(WoodlandTrees.geometry("pine",6.6,4.8),PINES,"garden-pines",t=>K.treeColor("pine",tc,C1),true,WoodlandTrees.material("pine"));
+const imW=yield* inst(WoodlandTrees.geometry("willow",6.1,5.4),WILLOWS,"garden-willows",t=>K.treeColor("willow",tc,C1),true,WoodlandTrees.material("willow"));
+const imS=yield* inst(K.shrubGeo(DET,LOW?5:8),PLANTS,"garden-plants",t=>t.c,false);
 G.scene.add(root);API.root=root;
 // 계절이 바뀌면 나무 색 다시
 let lastSea=K.season();const recolor=()=>{const s=K.season();if(s===lastSea)return;lastSea=s;const r=K.rng(77);
@@ -312,6 +366,6 @@ const CEN=[-270,110],FAR=(K.MOBILE?420:650)+260;
 const vis=()=>{const c=G.camera;if(!c)return;root.visible=Math.hypot(c.position.x-CEN[0],c.position.z-CEN[1])<FAR;recolor();};vis();API._vis=setInterval(vis,600);
 API.stats=Object.assign(API.stats,{ways:ways.length,deck:ways.filter(w=>w.deck).length,trees:TREES.length,pines:PINES.length,willows:WILLOWS.length,plants:PLANTS.length,fencePosts:FEN.length,
   pond:POND?{c:POND.c.map(v=>+v.toFixed(1)),flat:POND.flat}:null,lake:{level:+LK.y.toFixed(2),rim:LK.rim,pav:LK.pav.map(v=>+v.toFixed(1)),island:LK.island&&LK.island.map(v=>+v.toFixed(1)),islandR:LK.islandR,deck:LK.deck,sign:LK.sign},
-  stream:{pts:S1.length,len:+S1.reduce((a,p,i)=>i?a+Math.hypot(p[0]-S1[i-1][0],p[1]-S1[i-1][1]):0,0).toFixed(0)},entry:ENT.map(v=>+v.toFixed(1)),propsVerts:P.p.length/3,waterVerts:W.p.length/3,drawCalls:6,ms:Math.round(performance.now()-tb)});
-API.ready=true;console.log("[GARDEN]",JSON.stringify(API.stats));}
+  stream:{pts:S1.length,len:+S1.reduce((a,p,i)=>i?a+Math.hypot(p[0]-S1[i-1][0],p[1]-S1[i-1][1]):0,0).toFixed(0)},entry:ENT.map(v=>+v.toFixed(1)),propsVerts,waterVerts:W.p.length/3,drawCalls:6});
+}
 })();

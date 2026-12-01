@@ -18,12 +18,30 @@ const t0=performance.now();
 function boot(){const G=window.__g,A=window.ASSETS;
   if(!G||!G.scene||!G.D||!G.camera||!G.P)return setTimeout(boot,300);
   if(!(A&&A.ready)&&performance.now()-t0<15000)return setTimeout(boot,300);
-  const run=()=>{try{build(G,A);}catch(e){console.warn("SPORTS",e);API.ready=true;}};
-  if(window.BuildQueue)BuildQueue.add("SPORTS",run,{x:135,z:-560});else run();}
+  const work=build(G,A);let cpu=0;
+  function advance(deadline){
+    const start=performance.now();
+    try{
+      let part;do{part=work.next();}while(!part.done&&performance.now()<deadline);
+      cpu+=performance.now()-start;
+      if(part.done){
+        API.ready=true;
+        if(part.value){
+          API.stats.ms=Math.round(cpu);
+          dispatchEvent(new CustomEvent("sports:ready",{detail:API.list()}));
+          console.log("[SPORTS] ready",JSON.stringify(API.stats));
+        }
+      }
+      return part.done;
+    }catch(e){console.warn("SPORTS",e);API.ready=true;return true;}
+  }
+  if(window.BuildQueue?.slices)BuildQueue.slices("SPORTS",advance);
+  else if(window.BuildQueue)BuildQueue.add("SPORTS",()=>advance(Infinity),{x:135,z:-560});
+  else advance(Infinity);}
 setTimeout(boot,400);
 
-function build(G,A){
-const T=THREE,scene=G.scene,D=G.D,tb=performance.now();
+function* build(G,A){
+const T=THREE,scene=G.scene,D=G.D;
 const [X0,Z0,X1,Z1]=D.bounds,GN=D.hm.n,HV=D.hm.v,BASE=G.BASE||40;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const MOBILE=!!window.__isMobile||Math.min(innerWidth,innerHeight)<760||/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"")||(navigator.hardwareConcurrency||8)<=4;
@@ -81,7 +99,7 @@ function loadNet(){if(netLoaded||netLoading)return;netLoading=true;new T.Texture
 /* ───────── 시설 자리: sports-pad.js 의 다각형과 높이 ───────── */
 const SP=window.SportsPads;
 const PADS=(SP&&SP.pads&&SP.pads.length)?SP.pads:[];
-if(!PADS.length){console.warn("[SPORTS] sports-pad.js 결과 없음");API.ready=true;return;}
+if(!PADS.length){console.warn("[SPORTS] sports-pad.js 결과 없음");return;}
 const FLAT=!!(SP&&SP.applied);
 function obb(P){let best=null;for(let i=0;i<P.length;i++){const a=P[(i+P.length-1)%P.length],b=P[i];const ang=Math.atan2(b[1]-a[1],b[0]-a[0]);const ca=Math.cos(ang),sa=Math.sin(ang);
     let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(const p of P){const u=p[0]*ca+p[1]*sa,v=-p[0]*sa+p[1]*ca;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v);}
@@ -93,7 +111,7 @@ function frame(o,y0){const ca=Math.cos(o.ang),sa=Math.sin(o.ang);const M=new T.M
 const padY=p=>{if(FLAT)return p.level-BASE;let s=0;for(const q of p.P)s+=gH(q[0],q[1]);return s/p.P.length;};
 
 /* ───────── 묶음(사이트) ───────── */
-const root=new T.Group();root.name="sports";scene.add(root);
+const root=new T.Group();root.name="sports";
 const SITES=[];
 function site(id,name,pads){const s={id,name,pads,parts:[],lines:[],nets:[],glow:[],g:new T.Group(),det:new T.Group(),hoops:[],play:[],lit:false,c:[0,0],ext:30,vis:460};
   s.g.name="sports-"+id;s.g.add(s.det);root.add(s.g);SITES.push(s);return s;}
@@ -243,6 +261,7 @@ function makePergola(b){
 }
 for(const b of G.B)if(b.shelterType==="gazebo"){
   if(window.Roads?.whenReady&&!window.Roads.off&&!window.Roads.error)window.Roads.whenReady(()=>makePergola(b));else makePergola(b);
+  yield;
 }
 
 /* ═════════ 농구 코트(로컬: x=길이 28, z=폭 15) → 코트 하나의 목록 ═════════ */
@@ -406,10 +425,11 @@ const DONE=new Set();
   {const s2=stadiumPath(R0-0.3,new T.Shape());const g=new T.ShapeGeometry(s2,24);g.rotateX(-Math.PI/2);g.translate(0,0.06,0);P.push(part(g,"#5c9a46"));}
   // 연석(안쪽 흰 턱)과 레인 선
   const lane=(r,w=0.05,c=COL.white)=>{seg(Ln,-S/2,-r,S/2,-r,0.1,c,w);seg(Ln,-S/2,r,S/2,r,0.1,c,w);arc(Ln,S/2,0,r,-Math.PI/2,Math.PI/2,0.1,c,w,28);arc(Ln,-S/2,0,r,Math.PI/2,Math.PI*1.5,0.1,c,w,28);};
-  lane(R0-0.15,0.2,"#e8e8e8");for(let i=1;i<=LN;i++)lane(R0+i*LWID);
+  lane(R0-0.15,0.2,"#e8e8e8");for(let i=1;i<=LN;i++){lane(R0+i*LWID);yield;}
   seg(Ln,S/2,R0,S/2,R1,0.1,COL.white,0.12);seg(Ln,-S/2,-R0,-S/2,-R1,0.1,COL.white,0.08);// 결승선, 출발선
   for(let i=0;i<LN;i++){const r=R0+(i+0.5)*LWID;Ln.push(box("#f4f4ef",S/2-6,0.1,r,0.5,0.012,0.5));}// 레인 번호 자리 표시
   soccerField(P,Ln,N,105,68);
+  yield;
   // 서울대 스포츠진흥원 전경과 서울대뉴스 항공사진. 흰 지붕은 본부석 중앙에만 있다.
   // https://athletics.snu.ac.kr/facility/list?facility_idx=1&mode=view
   // https://www.snu.ac.kr/snunow/snu_story?bbsidx=132067&md=v
@@ -518,6 +538,7 @@ const DONE=new Set();
       canopy.top=b149.top;canopy.fl=b149.fl;canopy.H=b149.H;
     }
     st.stands=true;
+    yield;
   }
   // 선수 대기석(투명 지붕 쉼터) 둘: 관중석 쪽 트랙 바깥
   for(const u of [-14,14]){const v=vb*(R1+1.6);P.push(box("#d9dde0",u,2.3,v,6,0.06,1.8),box(COL.steel,u-2.9,1.15,v,0.08,2.3,0.08),box(COL.steel,u+2.9,1.15,v,0.08,2.3,0.08),box("#2b5d8a",u,0.45,v+vb*0.4,5.6,0.08,0.5));}
@@ -527,7 +548,7 @@ const DONE=new Set();
   st.play.push({kind:"soccer",F,hl:52.5,hw:34,goal:7.32});
   DONE.add("track");DONE.add("field");
   // 같은 단의 농구장 둘
-  for(const p of st.pads){if(DONE.has(p.id))continue;if(p.kind==="basketball"){basketballPad(st,p,frame(obb(p.P),padY(p)),{light:true});DONE.add(p.id);}}}}
+  for(const p of st.pads){if(DONE.has(p.id))continue;if(p.kind==="basketball"){basketballPad(st,p,frame(obb(p.P),padY(p)),{light:true});DONE.add(p.id);yield;}}}}
 
 /* ═════════ 2) 야구장 ═════════ */
 {const p=byId("baseball");if(p){const st=site("baseball","야구장",[p]);const o=obb(p.P);const F=frame(o,padY(p));const P=[],Ln=[],N=[],Gl=[];const L=F.L,W=F.W;
@@ -551,7 +572,7 @@ const DONE=new Set();
     for(const sv of [-1,1]){const x0=bx,z0=sv*9,x1=hx+dir*4,z1=sv*15;netQuad(N,x0,F.gy(x0,z0),z0,x1,F.gy(x1,z1),z1,5,1.0);P.push(cyl(COL.post,x1,F.gy(x1,z1)+2.5,z1,0.07,5,G_CYL6));}}
   fence(F,P,N,-L/2+0.3,-W/2+0.3,L/2-0.3,W/2-0.3,3.0,2.4);
   for(const sv of [-1,1]){const x=hx+dir*12,z=sv*(W/2-3.2);P.push(box(COL.concD,x,1.1,z-sv*0.9,9,2.2,0.2),box("#2b5d8a",x,2.25,z,9.4,0.1,2.2),box(COL.concD,x-4.6,1.1,z,0.2,2.2,2),box(COL.concD,x+4.6,1.1,z,0.2,2.2,2),box(COL.wood,x,0.45,z-sv*0.45,8.4,0.08,0.45));}
-  emit(F,st.parts,P);emit(F,st.lines,Ln);emit(F,st.nets,N);DONE.add("baseball");}}
+  emit(F,st.parts,P);emit(F,st.lines,Ln);emit(F,st.nets,N);DONE.add("baseball");yield;}}
 
 /* ═════════ 3) 테니스장들, 농구장들, 관악사 운동장 ═════════ */
 for(const [cid,list] of clusters){if(list.every(p=>DONE.has(p.id)))continue;
@@ -567,7 +588,7 @@ for(const [cid,list] of clusters){if(list.every(p=>DONE.has(p.id)))continue;
       for(const [su,sv] of [[-1,-1],[1,-1],[1,1],[-1,1]])floodlight(F,P,Gl,su*(L/2-0.8),sv*(W/2-0.8),14,0,0);st.lit=true;
       for(const t of [-0.25,0.25])bench(P,L*t,W/2-1.6,Math.PI);
       emit(F,st.parts,P);emit(F,st.lines,Ln);emit(F,st.nets,N);emit(F,st.glow,Gl);st.play.push({kind:"soccer",F,hl:fl/2,hw:fw/2,goal:5,small:true});}
-    DONE.add(p.id);}}
+    DONE.add(p.id);yield;}}
 
 /* ═════════ 4) 체육관(71동) 앞 야외 운동기구 (게임 속 배치) ═════════ */
 {const b=G.BYDONG&&G.BYDONG.get("71");if(b&&b.door!=null&&G.NODES&&G.NODES[b.door]){const d=G.NODES[b.door];const dx=d[0]-b.c[0],dz=d[1]-b.c[1],l=Math.hypot(dx,dz)||1,nx=dx/l,nz=dz/l;
@@ -601,7 +622,8 @@ for(const st of SITES){let sx=0,sz=0,n=0,mx=0;const pts=[];for(const p of st.pad
   if(st.nets.length){const m=new T.Mesh(merge(st.nets,true),NETMAT);m.visible=netLoaded;st.det.add(m);st.net=m;}
   if(st.glow.length){const m=new T.Mesh(merge(st.glow),GLOW);st.g.add(m);st.glowM=m;}
   try{if(G.makeLabel){const s=G.makeLabel(st.name,"체육시설");s.scale.multiplyScalar(0.6);s.position.set(st.c[0],gH(st.c[0],st.c[1])+7,st.c[1]);s.visible=false;root.add(s);st.label=s;window.Labels&&Labels.register("landmark",s);}}catch(e){}
-  st.parts=st.lines=st.nets=st.glow=null;}
+  st.parts=st.lines=st.nets=st.glow=null;yield;}
+scene.add(root);
 API.hoops=SITES.flatMap(s=>s.hoops);API.sites=SITES;
 
 /* 다른 스레드 나무(InstancedMesh)가 코트 안에 서 있으면 숨긴다(행렬 0, 화면만) */
@@ -719,9 +741,8 @@ lod();requestAnimationFrame(tick);
 API.list=()=>SITES.map(s=>({id:s.id,name:s.name,kind:s.pads[0]?s.pads[0].kind:"gym",x:Math.round(s.c[0]),z:Math.round(s.c[1])}));
 API.stats={sites:SITES.length,pads:PADS.length,hoops:API.hoops.length,flat:FLAT,stands:!!(SITES[0]&&SITES[0].stands),gym:!!SITES.find(s=>s.gym),culledForeign:culled,
   tris:SITES.reduce((a,s)=>{let n=0;s.g.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.attributes.position)n+=o.geometry.attributes.position.count/3;});return a+n;},0)|0,
-  meshes:SITES.reduce((a,s)=>{let n=0;s.g.traverse(o=>{if(o.isMesh)n++;});return a+n;},0),ms:Math.round(performance.now()-tb)};
-API._dbg={SITES,gH,simStart,simStop,get SIM(){return SIM;},PADS};API.ready=true;
-try{dispatchEvent(new CustomEvent("sports:ready",{detail:API.list()}));}catch(e){}
-console.log("[SPORTS] ready",JSON.stringify(API.stats));
+  meshes:SITES.reduce((a,s)=>{let n=0;s.g.traverse(o=>{if(o.isMesh)n++;});return a+n;},0)};
+API._dbg={SITES,gH,simStart,simStop,get SIM(){return SIM;},PADS};
+return true;
 }
 })();

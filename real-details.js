@@ -41,11 +41,22 @@ function boot(){const G=window.__g,A=window.ASSETS;
   // zone-assets.js(구역 소품)가 먼저 자리를 잡게 기다린다: 그 모듈은 큰 병합 메시를 못 보므로 이 모듈이 그 자리(ZoneAssets.spots)를 피한다
   if(!window.ZoneAssets&&performance.now()-t0<6000)return setTimeout(boot,400);
   if(!waitOk(window.ZoneAssets,40000))return setTimeout(boot,400);
-  const run=()=>{try{build(G,A);}catch(e){console.warn("REALDETAILS",e);API.error=String(e&&e.stack||e);API.ready=true;}};
-  if(window.BuildQueue)BuildQueue.add("REALDETAILS",run,{x:-50,z:100});else run();}
+  schedule("REALDETAILS",build(G,A),e=>{API.error=String(e&&e.stack||e);API.ready=true;});
+}
+function schedule(name,work,onError){
+  const advance=deadline=>{
+    try{
+      let result;
+      do{result=work.next();}while(!result.done&&performance.now()<deadline);
+      return result.done;
+    }catch(e){console.warn(name,e);if(onError)onError(e);return true;}
+  };
+  if(window.BuildQueue?.slices)BuildQueue.slices(name,advance);
+  else advance(Infinity);
+}
 setTimeout(boot,900);
 
-function build(G,A){
+function* build(G,A){
 const T=THREE,scene=G.scene,D=G.D,tb=performance.now();
 const [X0,Z0,X1,Z1]=D.bounds,GN=D.hm.n,HV=D.hm.v,BASE=G.BASE||40;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -88,7 +99,7 @@ function near(x,z,r,o={}){if(free(x,z,r,o))return [x,z];const mx=o.max==null?4:o
 const use=(x,z,r)=>USED.push([x,z,r]);const MYSPOTS={};const mySpot=(k,x,z)=>(MYSPOTS[k]=MYSPOTS[k]||[]).push([+x.toFixed(1),+z.toFixed(1)]);
 // 길(보행로, 차도) 점 해시: 소품이 가장 가까운 길을 보게
 const PH=new Map();{const re=/footway|path|pedestrian|steps|service|residential|tertiary|secondary|primary|living|unclassified|track|cycleway/;
-  for(const r of D.r){if(r.tu||!re.test(r.t))continue;for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/4));
+  for(const r of D.r){yield;if(r.tu||!re.test(r.t))continue;for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/4));
     for(let j=0;j<=n;j++){const x=a[0]+(b[0]-a[0])*j/n,z=a[1]+(b[1]-a[1])*j/n,k=Math.floor(x/20)+","+Math.floor(z/20);let l=PH.get(k);if(!l)PH.set(k,l=[]);l.push(x,z);}}}}
 function nearestPath(x,z,maxD=30){let best=null,bd=maxD;const ci=Math.floor(x/20),cj=Math.floor(z/20),rr=Math.ceil(maxD/20);
   for(let i=ci-rr;i<=ci+rr;i++)for(let j=cj-rr;j<=cj+rr;j++){const l=PH.get(i+","+j);if(!l)continue;for(let k=0;k<l.length;k+=2){const d=Math.hypot(l[k]-x,l[k+1]-z);if(d<bd&&d>0.6){bd=d;best=[l[k],l[k+1],d];}}}return best;}
@@ -112,7 +123,7 @@ const C={dg:"#3d4348",dg2:"#2b3034",galv:"#a7afb4",steel:"#c9ced3",wood:"#a0703f
   blue:"#1f4f9c",white:"#f2f2ee",glass:"#a9bcc6",yel:"#e8b81c",green:"#2f6e4a",orange:"#f06a1d",black:"#1d1f21",bark:"#5e4a3a",pineBark:"#8a5a3c",cherryBark:"#5a4038"};
 
 /* ───── 300m 덩어리 ───── */
-const CHS=300;const root=new T.Group();root.name="real-details";root.userData.__pfDone=1;scene.add(root);const CH=new Map();
+const CHS=300;const root=new T.Group();root.name="real-details";root.userData.__pfDone=1;const CH=new Map();
 function chunk(x,z){const i=Math.floor(x/CHS),j=Math.floor(z/CHS),k=i+","+j;let c=CH.get(k);if(!c){c={parts:[],faces:[],fence:[],trees:[],cx:(i+.5)*CHS,cz:(j+.5)*CHS};CH.set(k,c);}return c;}
 const PC={};const proto=(name,fn)=>PC[name]||(PC[name]=merge(fn()));
 function put(name,fn,x,z,ry=0,o={}){const g=proto(name,fn).clone();const y=o.y!=null?o.y:Y(x,z)+(o.dy||0);const s=o.s||1;M4.compose(VV.set(x,y,z),QQ.setFromAxisAngle(UP,ry),SV.set(s,s,s));g.applyMatrix4(M4);chunk(x,z).parts.push(g);}
@@ -281,7 +292,7 @@ const DEF={
 };
 function roadFace(x,z){try{const ra=R&&R.roadAt&&R.roadAt(x,z);if(ra&&ra.nx!=null)return Math.atan2(-ra.side*ra.nx,-ra.side*ra.nz);}catch(e){}return facePath(x,z,0);}
 const mappedShelters=new Set(window.Sports?.off?[]:G.D.b.filter(b=>b.shelterType==="gazebo").map(b=>"w"+b.osmWay));
-for(const [ty,ox,oz,id,e] of OSM){if(mappedShelters.has(id)){skip(ty,"전용 쉼터");continue;}const d=DEF[ty];if(!d){skip(ty,"종류 없음");continue;}/*i18n-skip*/
+for(const [ty,ox,oz,id,e] of OSM){yield;if(mappedShelters.has(id)){skip(ty,"전용 쉼터");continue;}const d=DEF[ty];if(!d){skip(ty,"종류 없음");continue;}/*i18n-skip*/
   if(d.dup&&SPOTS.some(q=>d.dup.test(q.k)&&Math.hypot(q.x-ox,q.z-oz)<3)){skip(ty,"중복");continue;}/*i18n-skip*/
   if(d.indoor&&bAt(ox,oz,0)){skip(ty,"실내");continue;}
   if(ty==="manhole"&&onRoad(ox,oz)){skip(ty,"차도(roads 데칼)");continue;}/*i18n-skip*/
@@ -290,7 +301,7 @@ for(const [ty,ox,oz,id,e] of OSM){if(mappedShelters.has(id)){skip(ty,"전용 쉼
   try{d.make(p[0],p[1],ry,e,id);}catch(err){skip(ty,"오류");console.warn("REALDETAILS make",ty,err);continue;}/*i18n-skip*/
   if(ty!=="tree")use(p[0],p[1],d.r||.5);mySpot(ty,p[0],p[1]);cnt("osm:"+ty);item(ty,d.n,p[0],p[1],"OSM "+id);}
 // OSM 거울(campus.json poi traffic_mirror)
-for(const q of D.poi){if(q.t!=="traffic_mirror")continue;const p=near(q.c[0],q.c[1],.3,{max:4});if(!p)continue;put("mirror",P.mirror,p[0],p[1],roadFace(q.c[0],q.c[1]));use(p[0],p[1],.4);cnt("osm:mirror");item("mirror","도로 반사경",p[0],p[1],"OSM highway=traffic_mirror");}/*i18n-skip*/
+for(const q of D.poi){if(q.t!=="traffic_mirror")continue;yield;const p=near(q.c[0],q.c[1],.3,{max:4});if(!p)continue;put("mirror",P.mirror,p[0],p[1],roadFace(q.c[0],q.c[1]));use(p[0],p[1],.4);cnt("osm:mirror");item("mirror","도로 반사경",p[0],p[1],"OSM highway=traffic_mirror");}/*i18n-skip*/
 // OSM 선 울타리, 담: 금속 철망(철망 텍스처), 담(콘크리트), 철문(기둥만)
 const LINK=(()=>{const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");g.clearRect(0,0,64,64);g.strokeStyle="#ffffff";g.lineWidth=3;
   for(let i=-64;i<128;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+64,64);g.stroke();g.beginPath();g.moveTo(i+64,0);g.lineTo(i,64);g.stroke();}const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t;})();
@@ -302,7 +313,7 @@ let fenceM=0,wallM=0;
 for(const [kind,id,pts] of OSMW){for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.5)continue;
     if(kind==="gatew"){for(const q of [a,b])if(free(q[0],q[1],.15,{max:0,spotOk:true,padOk:true}))put("gpost",()=>[box(C.dg,0,.95,0,.16,1.9,.16),box(C.dg2,0,1.92,0,.2,.05,.2)],q[0],q[1],0);cnt("osm:gate-way");continue;}
     const n=Math.max(1,Math.ceil(L/2.5)),ang=Math.atan2(b[0]-a[0],b[1]-a[1]);let prev=null;
-    for(let j=0;j<=n;j++){const x=a[0]+(b[0]-a[0])*j/n,z=a[1]+(b[1]-a[1])*j/n;const ok=inB(x,z)&&!onRoad(x,z)&&!bAt(x,z,0)&&!inPad(x,z);const y=gH(x,z);
+    for(let j=0;j<=n;j++){if(j%8===0)yield;const x=a[0]+(b[0]-a[0])*j/n,z=a[1]+(b[1]-a[1])*j/n;const ok=inB(x,z)&&!onRoad(x,z)&&!bAt(x,z,0)&&!inPad(x,z);const y=gH(x,z);
       if(ok&&prev){const c=chunk(x,z);if(kind==="fence"){fenceQuad(c,prev[0],prev[1],x,z,prev[2]+.05,y+.05,1.75);c.parts.push(box(C.dg,x,y+.9,z,.06,1.8,.06),box(C.dg,(x+prev[0])/2,(y+prev[2])/2+1.8,(z+prev[1])/2,.04,.04,Math.hypot(x-prev[0],z-prev[1]),ang,-Math.atan2(y-prev[2],Math.hypot(x-prev[0],z-prev[1]))));fenceM++;}
         else{const mx=(x+prev[0])/2,mz=(z+prev[1])/2,my=(y+prev[2])/2,l=Math.hypot(x-prev[0],z-prev[1])+.05;c.parts.push(box("#b4afa6",mx,my+.55,mz,.28,1.3,l,ang),box("#9a958c",mx,my+1.23,mz,.36,.08,l+.02,ang));wallM++;}}
       prev=ok?[x,z,y]:null;}}
@@ -311,10 +322,10 @@ item("fence","금속 울타리, 담(OSM barrier=wall/fence)",0,0,"OSM "+OSMW.len
 
 /* ═════════ 2) 대표 장소 ═════════ */
 const LM=id=>{try{return window.Landmarks&&Landmarks._dbg&&Landmarks._dbg.LMS.find(s=>s.id===id);}catch(e){return null;}};
-const place=(name,fn)=>{try{fn();cnt("place:"+name);}catch(e){console.warn("REALDETAILS place",name,e);skip(name,"오류");}};/*i18n-skip*/
+function* place(name,fn){yield;try{yield* fn();cnt("place:"+name);}catch(e){console.warn("REALDETAILS place",name,e);skip(name,"오류");}}/*i18n-skip*/
 
 // 2-1) 정문 광장: 사진(main-gate.jpg, CC0) — 진입로와 광장 사이 주황 차선규제봉 줄, 정문 다리 옆 A형 바리케이드, 동쪽 잔디 단풍(벚나무)
-place("gate",()=>{const gate=(A&&A.gate)?[A.gate.position.x,A.gate.position.z]:[-230.2,-484.6];
+yield* place("gate",function*(){const gate=(A&&A.gate)?[A.gate.position.x,A.gate.position.z]:[-230.2,-484.6];
   const GP=[[-247.5,-510.6],[-247.4,-506.7],[-245.5,-484.5],[-244.7,-476.7],[-223.6,-428.8],[-221.0,-424.5],[-218.2,-419.6],[-213.8,-415.4],[-205.2,-410.7],[-205.6,-414.7],[-206.1,-419.2],[-213.4,-494.3],[-213.2,-505.9],[-212.7,-509.9],[-212.2,-514.1],[-216.8,-514.6],[-218.3,-520.0],[-218.8,-526.8],[-237.9,-521.9],[-242.7,-520.1]];
   let nD=0;const step=LOW?4.4:2.2;
   for(let i=0;i<GP.length;i++){const a=GP[i],b=GP[(i+1)%GP.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<2)continue;const ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L;let nx=-uz,nz=ux;const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;if(pip(mx+nx,mz+nz,GP)){nx=-nx;nz=-nz;}
@@ -326,7 +337,7 @@ place("gate",()=>{const gate=(A&&A.gate)?[A.gate.position.x,A.gate.position.z]:[
   CNT["gate:벚나무"]=nT;item("gateplaza","정문 광장 차선규제봉, 바리케이드, 벚나무",gate[0],gate[1],"photos/main-gate.jpg (CC0, H. Y. Shin 2017)");});/*i18n-skip*/
 
 // 2-2) 자하연: 인문관 쪽 물가에 물 위로 낸 나무 데크 + 물 쪽 나무 난간
-place("jaha",()=>{const JA=[[76.3,144.6],[88.3,158.0],[109.2,165.5],[117.0,153.0],[86.4,131.4]];const st=LM("jaha");
+yield* place("jaha",function*(){const JA=[[76.3,144.6],[88.3,158.0],[109.2,165.5],[117.0,153.0],[86.4,131.4]];const st=LM("jaha");
   const cx=JA.reduce((s,p)=>s+p[0],0)/JA.length,cz=JA.reduce((s,p)=>s+p[1],0)/JA.length;const level=st&&st.level!=null?st.level:(G.hAt(cx,cz)-.03);
   const a=JA[1],b=JA[2],L=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L;let nx=-uz,nz=ux;if(!pip((a[0]+b[0])/2+nx*1.5,(a[1]+b[1])/2+nz*1.5,JA)){nx=-nx;nz=-nz;}// 안쪽(물)
   const ang=Math.atan2(ux,uz),top=Math.max(level+.32,Math.min(gH(a[0],a[1]),gH(b[0],b[1]))+.05),W=2.3,list=[];
@@ -346,12 +357,12 @@ const STEP_LIFT=0.14;
 function stairPlan(L2,dh){let n;if(L2<12)n=Math.max(2,Math.round(L2/.42));else n=clamp(Math.round(dh/.13),Math.ceil(L2/4.5),Math.floor(L2/.4));n=Math.min(n,70);
   const rise=clamp(dh/n,L2>18?.1:.07,Math.max(dh+.5,L2>18?n*.1:0)/n);return {n,rise,d:L2/n};}
 let railRuns=0,railPosts=0;
-place("rails",()=>{const inBp=p=>p[0]>X0+2&&p[0]<X1-2&&p[1]>Z0+2&&p[1]<Z1-2;const PS=LOW?4:2.6;const sGH=(R&&R.groundHeight)?R.groundHeight:gH;
+yield* place("rails",function*(){const inBp=p=>p[0]>X0+2&&p[0]<X1-2&&p[1]>Z0+2&&p[1]<Z1-2;const PS=LOW?4:2.6;const sGH=(R&&R.groundHeight)?R.groundHeight:gH;
   for(const [wi,r] of D.r.entries()){if(r.t!=="steps"||r.tu)continue;
     const count=Number(window.CampusRoadSurvey?.ways[wi]?.step_count)||0;
     const total=r.p.reduce((m,p,j)=>m+(j?Math.hypot(p[0]-r.p[j-1][0],p[1]-r.p[j-1][1]):0),0);
     const runs=window.Landmarks?.exteriorStairRuns?.(r.p,bAt)||r.p.slice(1).map((b,i)=>[r.p[i],b]);
-    for(let [a,b] of runs){if(!inBp(a)||!inBp(b))continue;if(window.EngTowers?.ownsStair?.(a,b))continue;
+    for(let [a,b] of runs){yield;if(!inBp(a)||!inBp(b))continue;if(window.EngTowers?.ownsStair?.(a,b))continue;
       const animal=window.Roads?.animalStairFor?.(a,b),lectureLot=window.Landmarks?.lectureStair?.(a,b);
       if(animal){a=animal.start;b=animal.end;}else if(lectureLot)a=lectureLot.start;
       const stairGround=lectureLot&&R?.surfaceH?R.surfaceH:sGH;
@@ -374,22 +385,22 @@ place("rails",()=>{const inBp=p=>p[0]>X0+2&&p[0]<X1-2&&p[1]>Z0+2&&p[1]<Z1-2;cons
   CNT["계단 손잡이 줄"]=railRuns;CNT["손잡이 기둥"]=railPosts;});
 
 // 2-3b) 중앙도서관, 관정관 계단 둘레 적송(gwanjeong-snow.jpg: 계단길 옆 소나무)
-place("cals-entrance-pine",()=>{if(new URLSearchParams(location.search).get("b200")!=="0")tree("pine",-177.869,480.207,1.04,"200동 현관 돌 화단");});
-place("libpines",()=>{let n=0;for(const r of D.r){if(r.t!=="steps"||r.tu)continue;const m=r.p[Math.floor(r.p.length/2)];if(m[0]<20||m[0]>170||m[1]<230||m[1]>380)continue;
+yield* place("cals-entrance-pine",function*(){if(new URLSearchParams(location.search).get("b200")!=="0")tree("pine",-177.869,480.207,1.04,"200동 현관 돌 화단");});
+yield* place("libpines",function*(){let n=0;for(const r of D.r){if(r.t!=="steps"||r.tu)continue;const m=r.p[Math.floor(r.p.length/2)];if(m[0]<20||m[0]>170||m[1]<230||m[1]>380)continue;
     for(let i=1;i<r.p.length&&n<8;i++){const a=r.p[i-1],b=r.p[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<4)continue;if(window.LibStair&&LibStair.owns&&LibStair.owns(a,b))continue;const ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L;const W=L>30?10:L>18?5:2.8;
       for(const sd of [-1,1]){const t=L*(.3+rnd()*.4),o=sd*(W/2+2.6);const x=a[0]+ux*t-uz*o,z=a[1]+uz*t+ux*o;if(free(x,z,2.2,{noWalk:true,lm:0}))  {tree("pine",x,z,.95);n++;}}}}
   CNT["도서관 계단 소나무"]=n;});
 
 // 2-4) 학생회관 앞: 나무 사각 화분(계절 꽃, kyujanggak.jpg 화분 형태) + 지붕 있는 자전거 거치대
-place("su",()=>{const su=G.B.find(b=>b.dong==="63");if(!su)return;const door=su.door!=null&&G.NODES[su.door]?G.NODES[su.door]:[su.c[0]+40,su.c[1]];
+yield* place("su",function*(){const su=G.B.find(b=>b.dong==="63");if(!su)return;const door=su.door!=null&&G.NODES[su.door]?G.NODES[su.door]:[su.c[0]+40,su.c[1]];
   const dx=door[0]-su.c[0],dz=door[1]-su.c[1],l=Math.hypot(dx,dz)||1,nx=dx/l,nz=dz/l;for(const q of [[-6,283,4],[10,300,1],[20,270,1],[24,284,2]])use(q[0],q[1],q[2]);// 아크로 대자보 벽, 가로등, 나무
   let n=0;for(const s of [-9,-5.5,5.5,9,13]){if(n>=4)break;const x=door[0]+nx*4.2+nz*s,z=door[1]+nz*4.2-nx*s;if(!free(x,z,.8,{spotOk:false}))continue;put("planter",P.planter,x,z,Math.atan2(nx,nz));flowers(x,Y(x,z)+.82,z,.75,.75,LOW?8:14);use(x,z,.9);n++;}
   CNT["학생회관 화분"]=n;const p=near(door[0]+nx*6-nz*14,door[1]+nz*6+nx*14,2.4,{max:8});if(p){put("bikeC12",P.bikeC12,p[0],p[1],Math.atan2(nx,nz)+Math.PI/2);use(p[0],p[1],2.6);CNT["학생회관 자전거 거치대"]=1;}
   item("su","학생회관 앞 화분, 자전거 거치대",door[0],door[1],"kyujanggak.jpg 화분 형태, 위치는 63동 출입구(campus.json)");});/*i18n-skip*/
 
 // 2-5) 버들골: 잔디 보호 나무 말뚝, 밧줄 울타리(길 쪽 가장자리), 피크닉 테이블, 쓰레기통
-place("budle",()=>{const BP=D.a.find(a=>a.n==="버들골");if(!BP)return;const Pp=BP.p;let np=0,pr=null;const gap=LOW?4.5:3;
-  for(let i=0;i<Pp.length;i++){const a=Pp[i],b=Pp[(i+1)%Pp.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<3){pr=null;continue;}const ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L;let nx=-uz,nz=ux;if(!pip((a[0]+b[0])/2+nx,(a[1]+b[1])/2+nz,Pp)){nx=-nx;nz=-nz;}
+yield* place("budle",function*(){const BP=D.a.find(a=>a.n==="버들골");if(!BP)return;const Pp=BP.p;let np=0,pr=null;const gap=LOW?4.5:3;
+  for(let i=0;i<Pp.length;i++){yield;const a=Pp[i],b=Pp[(i+1)%Pp.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<3){pr=null;continue;}const ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L;let nx=-uz,nz=ux;if(!pip((a[0]+b[0])/2+nx,(a[1]+b[1])/2+nz,Pp)){nx=-nx;nz=-nz;}
     for(let t=0;t<L;t+=gap){const x=a[0]+ux*t+nx*1.4,z=a[1]+uz*t+nz*1.4;const pp=nearestPath(x,z,7);if(!pp||!free(x,z,.12,{spotOk:true,lm:0})){pr=null;continue;}const y=gH(x,z);
       const c=chunk(x,z);c.parts.push(box(C.woodD,x,y+.32,z,.1,.64,.1),box("#5a3d26",x,y+.66,z,.12,.04,.12));np++;
       if(pr&&Math.hypot(pr[0]-x,pr[1]-z)<gap+.5){const mx=(x+pr[0])/2,mz=(z+pr[1])/2,hl=Math.hypot(x-pr[0],z-pr[1]);c.parts.push(box("#d8c9a3",mx,(y+pr[2])/2+.5,mz,.025,.025,hl,Math.atan2(x-pr[0],z-pr[1]),-Math.atan2(y-pr[2],hl)));}
@@ -403,7 +414,7 @@ const fallDeck=window.EngineeringFalls?.deckCenter;
 if(fallDeck)item("falldeck","공대폭포 관람 데크, 난간",...fallDeck,Landmarks.get("fall").src);
 
 // 2-7) 기숙사(관악사) 삼거리: 도로 반사경, 파란 방향 표지 둘, 느티나무
-place("dorm3",()=>{const bs=D.poi.filter(p=>p.t==="bus_stop"&&p.n&&/관악사삼거리/.test(p.n));const c0=bs.length?[bs.reduce((s,p)=>s+p.c[0],0)/bs.length,bs.reduce((s,p)=>s+p.c[1],0)/bs.length]:[502.6,145.4];
+yield* place("dorm3",function*(){const bs=D.poi.filter(p=>p.t==="bus_stop"&&p.n&&/관악사삼거리/.test(p.n));const c0=bs.length?[bs.reduce((s,p)=>s+p.c[0],0)/bs.length,bs.reduce((s,p)=>s+p.c[1],0)/bs.length]:[502.6,145.4];
   let n=0;for(const [dx,dz] of [[9,-9],[-9,-9],[9,9],[-9,9],[12,0],[-12,0]]){if(n>=1)break;const p=near(c0[0]+dx,c0[1]+dz,.3,{max:3});if(!p)continue;put("mirror",P.mirror,p[0],p[1],Math.atan2(c0[0]-p[0],c0[1]-p[1]));use(p[0],p[1],.4);n++;}
   const k1=textCell("dir-dorm","관악사",{bg:C.blue,aspect:1.08/.34,ts:38,sub:"Gwanak Residence Halls"}),k2=textCell("dir-gate","정문, 셔틀",{bg:C.blue,aspect:1.08/.34,ts:34,sub:"Main Gate, Shuttle"});let ns=0;
   for(const [dx,dz,k] of [[6,-12,k1],[-6,12,k2],[7,10,k1],[-7,-10,k2]]){if(ns>=2)break;const p=near(c0[0]+dx,c0[1]+dz,.4,{max:4});if(!p)continue;const ry=facePath(p[0],p[1]);const y=Y(p[0],p[1]);
@@ -413,13 +424,13 @@ place("dorm3",()=>{const bs=D.poi.filter(p=>p.t==="bus_stop"&&p.n&&/관악사삼
 
 
 // 2-8) 규장각 앞 나무 사각 화분 다섯(kyujanggak.jpg: 입구 앞 광장에 나무 화분, 가을엔 국화)
-place("kyu",()=>{const b=G.B.find(q=>q.dong==="103")||G.B.find(q=>q.name&&/규장각/.test(q.name));if(!b||b.door==null||!G.NODES[b.door])return;const d=G.NODES[b.door],dx=d[0]-b.c[0],dz=d[1]-b.c[1],l=Math.hypot(dx,dz)||1,nx=dx/l,nz=dz/l;
+yield* place("kyu",function*(){const b=G.B.find(q=>q.dong==="103")||G.B.find(q=>q.name&&/규장각/.test(q.name));if(!b||b.door==null||!G.NODES[b.door])return;const d=G.NODES[b.door],dx=d[0]-b.c[0],dz=d[1]-b.c[1],l=Math.hypot(dx,dz)||1,nx=dx/l,nz=dz/l;
   let n=0;for(const s of [-8,-4,0,4,8,-12,12]){if(n>=5)break;const x=d[0]+nx*6+nz*s,z=d[1]+nz*6-nx*s;if(!free(x,z,.8))continue;put("planter",P.planter,x,z,Math.atan2(nx,nz));flowers(x,Y(x,z)+.82,z,.75,.75,LOW?8:14);use(x,z,.9);mySpot("planter",x,z);n++;}
   CNT["규장각 화분"]=n;if(n)item("kyu","규장각 앞 나무 화분",d[0],d[1],"photos/kyujanggak.jpg (CC BY-SA 4.0, Ismoon 2019)");});
 
 // 2-9) 건물 출입구 둘레 둥글게 다듬은 회양목(museum.jpg: 표석, 입구 앞 둥근 관목) — 안내판을 세운 주요 건물 + 박물관
 const SHRUB=()=>{const g=new T.IcosahedronGeometry(.5,1);return [part(g,"#3f6b35",0,.42,0,0,0,0,1.25,.85,1.25),part(g,"#4a7a3e",.45,.32,.25,0,0,0,.8,.6,.8),part(g,"#36602f",-.4,.3,-.2,0,0,0,.75,.55,.75)];};
-place("shrubs",()=>{let n=0;const want=LOW?4:8;for(const dg of ["60","62","63","58","16","70","1","3","301","71","83","61","103"]){const b=G.B.find(q=>q.dong===dg);if(!b||b.door==null||!G.NODES[b.door])continue;
+yield* place("shrubs",function*(){let n=0;const want=LOW?4:8;for(const dg of ["60","62","63","58","16","70","1","3","301","71","83","61","103"]){yield;const b=G.B.find(q=>q.dong===dg);if(!b||b.door==null||!G.NODES[b.door])continue;
     const d=G.NODES[b.door],dx=d[0]-b.c[0],dz=d[1]-b.c[1],l=Math.hypot(dx,dz)||1,nx=dx/l,nz=dz/l;let k=0;
     for(const s of [-3.2,3.2,-4.6,4.6,-6,6,-7.4,7.4,-8.8,8.8]){if(k>=want)break;for(const f of [1.6,2.6]){const x=d[0]+nx*f+nz*s,z=d[1]+nz*f-nx*s;if(!free(x,z,.7,{noWalk:true,pad:.15,lm:0}))continue;
       put("shrub",SHRUB,x,z,rnd()*6.28,{s:.8+rnd()*.35,dy:-.05});use(x,z,.75);mySpot("shrub",x,z);k++;n++;break;}}}
@@ -428,7 +439,7 @@ place("shrubs",()=>{let n=0;const want=LOW?4:8;for(const dg of ["60","62","63","
 /* ═════════ 3) 공통 통일 ═════════ */
 // 3-1) 주요 건물 앞 파란 안내판(kyujanggak.jpg: 파란 바탕 흰 글씨). 이름은 학교 공식 명칭의 일반형(기업 이름 뺌)
 const DIRS=[["60","행정관"],["62","중앙도서관"],["63","학생회관"],["58","경영대학"],["16","사회과학대학"],["70","박물관"],["1","인문대학"],["301","공과대학"],["71","체육관"],["83","멀티미디어강의동"],["900","관악사"],["919","관악사"],["3","인문대학"],["61","기초교육원"]];
-let nDir=0;for(const [dg,nm] of DIRS){const b=G.B.find(q=>q.dong===dg);if(!b||b.door==null||!G.NODES[b.door])continue;const d=G.NODES[b.door],dx=d[0]-b.c[0],dz=d[1]-b.c[1],l=Math.hypot(dx,dz)||1,nx=dx/l,nz=dz/l;
+let nDir=0;for(const [dg,nm] of DIRS){yield;const b=G.B.find(q=>q.dong===dg);if(!b||b.door==null||!G.NODES[b.door])continue;const d=G.NODES[b.door],dx=d[0]-b.c[0],dz=d[1]-b.c[1],l=Math.hypot(dx,dz)||1,nx=dx/l,nz=dz/l;
   let p=null;for(const [f,s] of [[4,4.5],[4,-4.5],[5.5,6],[5.5,-6],[3,7],[3,-7]]){const x=d[0]+nx*f+nz*s,z=d[1]+nz*f-nx*s;if(free(x,z,.8,{lm:3})){p=[x,z];break;}}if(!p)continue;
   const ry=Math.atan2(nx,nz),y=Y(p[0],p[1]);put("dirsign",P.dirsign,p[0],p[1],ry);addFace(textCell("dong"+dg,nm,{bg:C.blue,band:"#ffffff",num:dg+"동",numFg:C.blue,sub:"서울대학교 관악캠퍼스"}),1.14,.57,p[0],y+1.62,p[1],ry,.012);
   use(p[0],p[1],.9);nDir++;item("dirsign",dg+"동 "+nm+" 안내판",p[0],p[1],"kyujanggak.jpg 파란 안내판 색");}/*i18n-skip*/
@@ -444,18 +455,19 @@ const tile=R?.root?cell("warning-tile",(g,w,h)=>{
     g.fillStyle="#f3d35d";g.beginPath();g.arc(x,y,5,0,Math.PI*2);g.fill();
   }
 }):-1;
-function layWarningTiles(){
+function* layWarningTiles(){
   let nTac=0;
   const rows=new Map();
   const surfaces=[];
   R.root.traverse(o=>{if(o.isMesh&&/^roads-(sidewalk|asphalt|walkway-.*)$/.test(o.name))surfaces.push(o);});
-  function landingFloor(x,z){
+  function* landingFloor(x,z){
     const triangles=[];
     for(const mesh of surfaces){
       const g=mesh.geometry,bs=g.boundingSphere;
       if(bs&&Math.hypot(bs.center.x-x,bs.center.z-z)>bs.radius+5)continue;
       const p=g.attributes.position.array,ix=g.index.array,walk=mesh.name!=="roads-asphalt";
       for(let t=0;t<ix.length;t+=3){
+        if(t%3072===0)yield;
         const a=ix[t]*3,b=ix[t+1]*3,c=ix[t+2]*3,ax=p[a],az=p[a+2];
         if(Math.min(ax,p[b],p[c])>x+5||Math.max(ax,p[b],p[c])<x-5||
            Math.min(az,p[b+2],p[c+2])>z+5||Math.max(az,p[b+2],p[c+2])<z-5)continue;
@@ -481,7 +493,7 @@ function layWarningTiles(){
       const s=i?1:-1,legacy=cw.length/2+.55,oldX=cw.x-tz*s*legacy,oldZ=cw.z+tx*s*legacy;
       if(!cw.tactile&&(onRoad(oldX,oldZ)||!R.isSidewalk(oldX,oldZ)||bAt(oldX,oldZ)))continue;
       const [bx,bz]=cw.banks[i],len=Math.hypot(bx-cw.x,bz-cw.z),ux=(bx-cw.x)/len,uz=(bz-cw.z)/len;
-      const floor=landingFloor(bx,bz),count=Math.floor(Math.min(cw.width,3)/.3);
+      const floor=yield* landingFloor(bx,bz),count=Math.floor(Math.min(cw.width,3)/.3);
       // At a change in road width the bank can fall one parking bay short of the paved kerb.
       for(let setback=.45;setback<=(cw.tactile?3.75:1.65)+.001;setback+=.3){
         const cx=bx+ux*setback,cz=bz+uz*setback,tiles=[];
@@ -510,6 +522,7 @@ function layWarningTiles(){
     }
   }
   for(const [c,tiles] of rows){
+    yield;
     if(!API.ready)c.faces.push(...tiles);
     else{
       if(!c.f)API.stats.meshes++;
@@ -519,11 +532,8 @@ function layWarningTiles(){
   CNT["점자블록"]=nTac;
   if(API.ready){API.stats.chunks=CH.size;lod();}
 }
-if(R?.root){
-  if(window.CampusWalkways&&!CampusWalkways.surfacesReady){
-    addEventListener("gwanak:pavedwalkways",layWarningTiles,{once:true});
-  }else layWarningTiles();
-}
+const waitForPaving=R?.root&&window.CampusWalkways&&!CampusWalkways.surfacesReady;
+if(R?.root&&!waitForPaving)yield* layWarningTiles();
 
 // 3-3) 건물 벽 남색 동 번호(museum.jpg: 70동 벽 위 모서리) — InstancedMesh 1개, 번호 아틀라스 칸을 인스턴스 속성으로
 const NC=document.createElement("canvas");NC.width=NC.height=1024;const ng=NC.getContext("2d");const NCOL=12,NROW=32,NW=1024/NCOL,NH=1024/NROW;let nK=0;const NSLOT=new Map();ng.clearRect(0,0,1024,1024);
@@ -532,7 +542,7 @@ function numSlot(t){if(NSLOT.has(t))return NSLOT.get(t);if(nK>=NCOL*NROW)return 
 const WN=[];
 // 전용 모델 건물인지: buildings.js 의 b.custom 표시가 아직 없을 때(느린 기기에서 BUILDINGS 기다림이 시간 초과로 먼저 돌 때)도 구역 모듈에 직접 묻는다
 const ownedBy=b=>{try{return !!(b.custom||(window.ZoneArts&&ZoneArts.owns&&ZoneArts.owns(b))||(window.ZoneHumSoc&&!ZoneHumSoc.off&&ZoneHumSoc.owns&&ZoneHumSoc.owns(b))||(window.ZoneEng&&!ZoneEng.off&&ZoneEng.owns&&ZoneEng.owns(b))||(window.ZoneSouth&&!ZoneSouth.off&&ZoneSouth.owns&&ZoneSouth.owns(b))||(window.ZoneNatsci&&ZoneNatsci.owns&&ZoneNatsci.owns(b.dong))||(window.B500&&!B500.off&&B500.owns&&B500.owns(b)));}catch(_){return !!b.custom;}};
-for(const b of G.B){if(ownedBy(b))continue;// 전용 모델 건물(buildings.js 가 b.custom 표시)은 높이, 벽이 달라 번호가 뜨거나 묻힌다
+for(const b of G.B){yield;if(ownedBy(b))continue;// 전용 모델 건물(buildings.js 가 b.custom 표시)은 높이, 벽이 달라 번호가 뜨거나 묻힌다
   if(!b.inCampus||!b.dong||!/^\d{1,3}(-\d{1,2})?$/.test(b.dong)||b.door==null||!G.NODES[b.door]||!b.p||b.p.length<3||b.collapsed)continue;const top=b.top;if(!(top>-1e4))continue;
   const d=G.NODES[b.door];let best=null,bd=1e9;for(let i=0;i<b.p.length;i++){const a=b.p[i],c=b.p[(i+1)%b.p.length],dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<7)continue;
     const t=clamp(((d[0]-a[0])*dx+(d[1]-a[1])*dz)/(L*L),0,1),dd=Math.hypot(a[0]+dx*t-d[0],a[1]+dz*t-d[1]);if(dd<bd){bd=dd;best={a,c,L,ux:dx/L,uz:dz/L};}}
@@ -551,6 +561,7 @@ if(WN.length){const NG=new T.PlaneGeometry(1.4*NW/NH,1.4);const NT=srgb(new T.Ca
 CNT["벽 동 번호"]=WN.length;
 
 // 3-4) 셔틀 노선 가로등을 짙은 회색 LED 등으로 (assets.js InstancedMesh 지오메트리만 교체: 불빛 위치 x 0.65, 높이 4.55 그대로)
+yield;
 let lampSwap=0;try{const nL=A.stats&&A.stats.lamps;const LG=merge([part(new T.CylinderGeometry(.06,.1,4.7,8),C.dg,0,2.35,0),cyl(C.dg2,0,.2,0,.17,.4,G_CYL12),box(C.dg,.32,4.68,0,.66,.06,.08,0,0,-.08),
     box(C.dg,.66,4.64,0,.6,.09,.26),box("#fff6d5",.66,4.585,0,.5,.02,.2),box(C.dg,0,2.6,.0,.03,.9,.24),cyl(C.dg2,0,4.72,0,.07,.05,G_CYL6)]);
   scene.traverse(o=>{if(lampSwap||!o.isInstancedMesh||o.count!==nL||o.material!==MAT)return;const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();const bb=g.boundingBox;if(Math.abs(bb.max.y-4.8)<.25&&bb.max.x>.7&&bb.max.x<.95){o.geometry=LG;g.dispose();lampSwap=o.count;}});
@@ -584,6 +595,7 @@ CNT["쉼터 교체"]=shelSwap;CNT["정류장 묶음"]=stopInst;/*i18n-skip*/
 
 /* ───── 덩어리 메시 ───── */
 // Low-tier CanvasTexture takes a reduced copy of the atlas at construction.
+yield;
 const STEX=srgb(new T.CanvasTexture(SC));const SMAT=new T.MeshLambertMaterial({map:STEX});
 function appendFaces(c,faces){
   const parts=faces.map(f=>{f.computeVertexNormals();return f;});
@@ -591,7 +603,7 @@ function appendFaces(c,faces){
   else{c.f=new T.Mesh(merge(parts,true),SMAT);c.f.matrixAutoUpdate=false;root.add(c.f);}
 }
 STEX.needsUpdate=true;const CANS=[];
-for(const c of CH.values()){if(c.parts.length){const m=new T.Mesh(merge(c.parts),MAT);m.receiveShadow=true;m.castShadow=false;m.matrixAutoUpdate=false;root.add(m);c.m=m;}
+for(const c of CH.values()){yield;if(c.parts.length){const m=new T.Mesh(merge(c.parts),MAT);m.receiveShadow=true;m.castShadow=false;m.matrixAutoUpdate=false;root.add(m);c.m=m;}
   if(c.faces.length)appendFaces(c,c.faces);
   if(c.fence.length){let n=0;for(const g of c.fence)n+=g.attributes.position.count;const pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2);let o=0;
     for(const g of c.fence){pos.set(g.attributes.position.array,o*3);nor.set(g.attributes.normal.array,o*3);uv.set(g.attributes.uv.array,o*2);o+=g.attributes.position.count;g.dispose();}
@@ -645,12 +657,18 @@ const VIS=LOW?190:280,VISF=LOW?110:170,VISC=LOW?230:330;
 function lod(){const c=G.camera.position,Pp=G.P||{x:c.x,z:c.z};const dd=(x,z)=>Math.min(Math.hypot(c.x-x,c.z-z),Math.hypot(Pp.x-x,Pp.z-z))-CHS*.7;
   for(const ch of CH.values()){const d=dd(ch.cx,ch.cz);if(ch.m)ch.m.visible=d<VIS;if(ch.f)ch.f.visible=d<VISF;if(ch.fm)ch.fm.visible=d<VISF+40;if(ch.cm)ch.cm.visible=d<VISC;}
   if(wnIM)wnIM.visible=c.y-gH(c.x,c.z)<220;}
-lod();setInterval(()=>{try{lod();}catch(e){}},450);
+lod();scene.add(root);setInterval(()=>{try{lod();}catch(e){}},450);
 
 API.list=()=>ITEMS.slice();API.spots=MYSPOTS;API.season=s=>applySeason(s||document.body.dataset.season||monthSeason());API.chunks=CH;
 const meshes=[...CH.values()].reduce((a,c)=>a+(c.m?1:0)+(c.f?1:0)+(c.fm?1:0)+(c.cm?.children.length||0),0)+(wnIM?1:0);
 API.stats={counts:CNT,skipped:SKIP,items:ITEMS.length,trees:TREES.length,chunks:CH.size,meshes,fenceSeg:fenceM,wallSeg:wallM,signSlots:sK,numSlots:nK,low:LOW,ms:Math.round(performance.now()-tb),season:SEA};
-API.ready=true;try{dispatchEvent(new CustomEvent("realdetails:ready",{detail:API.stats}));}catch(e){}
+API.ready=true;
+if(waitForPaving){
+  // The paving event may have fired while static chunks were being assembled.
+  const lay=()=>schedule("REALDETAILS crossings",layWarningTiles());
+  if(CampusWalkways.surfacesReady)lay();else addEventListener("gwanak:pavedwalkways",lay,{once:true});
+}
+try{dispatchEvent(new CustomEvent("realdetails:ready",{detail:API.stats}));}catch(e){}
 console.log("[REALDETAILS] ready",JSON.stringify({items:ITEMS.length,meshes,ms:API.stats.ms,low:LOW}));
 }
 })();

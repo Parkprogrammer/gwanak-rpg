@@ -375,6 +375,74 @@
     material.map=texture; material.color.set(0xffffff); material.needsUpdate=true;
   }
 
+  // Four consecutive coarse tile ranges share one immutable draw when every tile would
+  // already pass the camera's LOD and frustum tests. At a silhouette or a LOD boundary
+  // the original tile ranges are drawn separately. Nothing extra reaches the GPU.
+  function mountTiles(ground,geometry,nearDistance) {
+    const coarseIndex=new T.BufferAttribute(coarseIndices,1), chunks=[], detailedTiles=[];
+    const surface=new T.LOD(), frustum=new T.Frustum(), projection=new T.Matrix4();
+    const eye=new T.Vector3(), worldSphere=new T.Sphere(), vertex=new T.Vector3();
+    surface.matrixAutoUpdate=false;
+    ground.add(surface);
+
+    function rangeMesh(name,index,start,count,box) {
+      const geo=new T.BufferGeometry();
+      for(const key in geometry.attributes) geo.setAttribute(key,geometry.attributes[key]);
+      geo.setIndex(index); geo.setDrawRange(start,count);
+      geo.boundingBox=box; geo.boundingSphere=box.getBoundingSphere(new T.Sphere());
+      const mesh=new T.Mesh(geo,material);
+      mesh.name=name; mesh.renderOrder=-5; mesh.matrixAutoUpdate=false;
+      mesh.frustumCulled=false; // Selected below, using the original per-tile spheres.
+      mesh.receiveShadow=index===geometry.index;
+      mesh.visible=mesh.receiveShadow;
+      mesh.raycast=()=>{};
+      surface.add(mesh);
+      return mesh;
+    }
+    const tilesPerBatch=4,tileCount=tileSizes.length/2;
+    let fineStart=0,coarseStart=0;
+    for(let first=0;first<tileCount;first+=tilesPerBatch) {
+      const tiles=[], chunkBox=new T.Box3(), start=coarseStart;
+      for(let tile=first;tile<Math.min(first+tilesPerBatch,tileCount);tile++) {
+        const fineCount=tileSizes[tile*2],coarseCount=tileSizes[tile*2+1],box=new T.Box3();
+        for(let k=fineStart;k<fineStart+fineCount;k++) box.expandByPoint(vertex.fromArray(positions,indices[k]*3));
+        const fine=rangeMesh("gwanak-walkable-slope",geometry.index,fineStart,fineCount,box);
+        const coarse=rangeMesh("gwanak-distant-slope",coarseIndex,coarseStart,coarseCount,box);
+        const sphere=fine.geometry.boundingSphere;
+        tiles.push({fine,coarse,sphere,distance:nearDistance+sphere.radius});
+        detailedTiles.push(fine); chunkBox.union(box);
+        fineStart+=fineCount; coarseStart+=coarseCount;
+      }
+      const batch=rangeMesh("gwanak-distant-slope-batch",coarseIndex,start,coarseStart-start,chunkBox);
+      chunks.push({tiles,batch});
+    }
+
+    // WebGLRenderer updates LODs while building each camera's render list, including
+    // reflections/XR. All render ranges stay immutable for nested render passes.
+    surface.update=function(camera) {
+      eye.setFromMatrixPosition(camera.matrixWorld);
+      projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+      frustum.setFromProjectionMatrix(projection);
+      const scale=ground.matrixWorld.getMaxScaleOnAxis(),zoom=camera.zoom;
+      for(const {tiles,batch} of chunks) {
+        let allCoarse=true;
+        for(const tile of tiles) {
+          worldSphere.center.copy(tile.sphere.center).applyMatrix4(ground.matrixWorld);
+          worldSphere.radius=tile.sphere.radius*scale;
+          const visible=frustum.intersectsSphere(worldSphere);
+          const limit=tile.distance*zoom;
+          const near=visible && eye.distanceToSquared(worldSphere.center)<limit*limit;
+          tile.fine.visible=near;
+          tile.coarse.visible=visible && !near;
+          if(!tile.coarse.visible) allCoarse=false;
+        }
+        batch.visible=allCoarse;
+        if(allCoarse) for(const tile of tiles) tile.coarse.visible=false;
+      }
+    };
+    return detailedTiles;
+  }
+
   function mount(G) {
     if (!positions) return null;
     if (api.mesh) return api.mesh;
@@ -397,39 +465,16 @@
     api.mesh=new T.Mesh(geometry,new T.MeshBasicMaterial({visible:false}));
     api.mesh.position.y=-base;
     api.mesh.name="gwanak-mountain-ground";
-    const detailedTiles=[];
-    let fineStart=0,coarseStart=0;
     const nearDistance=matchMedia("(max-width: 760px)").matches?420:620;
-    for(let tile=0;tile<tileSizes.length/2;tile++) {
-      const fineEnd=fineStart+tileSizes[tile*2], coarseEnd=coarseStart+tileSizes[tile*2+1];
-      const fine=indices.subarray(fineStart,fineEnd), coarse=coarseIndices.subarray(coarseStart,coarseEnd);
-      const box=new T.Box3(), v=new T.Vector3();
-      for(const i of fine) box.expandByPoint(v.fromArray(positions,3*i));
-      const center=box.getCenter(new T.Vector3()), sphere=box.getBoundingSphere(new T.Sphere());
-      // Tile centers and their inverse mesh offsets are fixed for the terrain's lifetime.
-      // LOD visibility and world transforms still follow the camera and the terrain parent.
-      const lod=new T.LOD(); lod.position.copy(center);
-      lod.updateMatrix(); lod.matrixAutoUpdate=false;
-      for(const [level,data] of [fine,coarse].entries()) {
-        const geo=new T.BufferGeometry();
-        for(const [key,attr] of Object.entries(geometry.attributes)) geo.setAttribute(key,attr);
-        geo.setIndex(new T.BufferAttribute(data,1));
-        geo.boundingBox=box; geo.boundingSphere=sphere;
-        const mesh=new T.Mesh(geo,material);
-        mesh.position.copy(center).negate();
-        mesh.updateMatrix(); mesh.matrixAutoUpdate=false;
-        mesh.name=level?"gwanak-distant-slope":"gwanak-walkable-slope";
-        mesh.renderOrder=-5;
-        mesh.receiveShadow=!level;
-        mesh.raycast=()=>{};
-        lod.addLevel(mesh,level?nearDistance+sphere.radius:0);
-        if(!level) detailedTiles.push(mesh);
-      }
-      api.mesh.add(lod); fineStart=fineEnd; coarseStart=coarseEnd;
-    }
+    const detailedTiles=mountTiles(api.mesh,geometry,nearDistance);
     api.mesh.raycast=(raycaster,hits)=>{
       const start=hits.length;
-      for(const mesh of detailedTiles) T.Mesh.prototype.raycast.call(mesh,raycaster,hits);
+      for(const mesh of detailedTiles) {
+        const first=hits.length;
+        T.Mesh.prototype.raycast.call(mesh,raycaster,hits);
+        // Public hits historically used face indices local to each detailed tile.
+        for(let i=first;i<hits.length;i++) hits[i].faceIndex-=mesh.geometry.drawRange.start/3;
+      }
       for(let i=start;i<hits.length;i++) hits[i].object=api.mesh;
     };
     G.scene.add(api.mesh);

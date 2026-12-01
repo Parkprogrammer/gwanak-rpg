@@ -42,10 +42,44 @@ K.trailSoilTexture=renderer=>{
 };
 K.WHITE_UV=[2/1024,1-2/1024];// 아틀라스(1024) 왼쪽 위 흰 칸
 K.Buf=function(){return {p:[],n:[],c:[],u:[],l:[]};};
+function packedVec3(attribute){
+  return attribute?.itemSize===3&&attribute.array instanceof Float32Array&&
+    !attribute.isInterleavedBufferAttribute&&!attribute.normalized;
+}
+// Write the three.js position and normal transforms directly into each destination page.
+// Indexed sources expand in their original triangle order.
+function appendSolid(b,geo,m,leaf){
+  const positions=geo.attributes.position.array,normals=geo.attributes.normal.array;
+  const index=geo.index&&geo.index.array,count=index?index.length:geo.attributes.position.count;
+  if(!count)return;
+  let po=b.p.reserve(count),no=b.n.reserve(count),co=b.c.reserve(count),uo=b.u.reserve(count);
+  const lo=b.l.reserve(count),p=b.p.page,n=b.n.page,c=b.c.page,u=b.u.page;
+  const a=m.elements,t=N3.getNormalMatrix(m).elements,r=CC.r,g=CC.g,blue=CC.b;
+  b.l.page.fill(leaf,lo,lo+count);
+  const whiteU=K.WHITE_UV[0],whiteV=K.WHITE_UV[1];
+  for(let i=0;i<count;i++){
+    const off=(index?index[i]:i)*3,x=positions[off],y=positions[off+1],z=positions[off+2];
+    const w=1/(a[3]*x+a[7]*y+a[11]*z+a[15]);
+    p[po++]=(a[0]*x+a[4]*y+a[8]*z+a[12])*w;
+    p[po++]=(a[1]*x+a[5]*y+a[9]*z+a[13])*w;
+    p[po++]=(a[2]*x+a[6]*y+a[10]*z+a[14])*w;
+    const nx=normals[off],ny=normals[off+1],nz=normals[off+2];
+    const vx=t[0]*nx+t[3]*ny+t[6]*nz,vy=t[1]*nx+t[4]*ny+t[7]*nz,vz=t[2]*nx+t[5]*ny+t[8]*nz;
+    const scale=1/(Math.sqrt(vx*vx+vy*vy+vz*vz)||1);
+    n[no++]=vx*scale;n[no++]=vy*scale;n[no++]=vz*scale;
+    c[co++]=r;c[co++]=g;c[co++]=blue;
+    u[uo++]=whiteU;u[uo++]=whiteV;
+  }
+}
 // geo 를 버퍼에: m 행렬, col 색(문자열/Color/함수(x,y,z)→[r,g,b]), uv: null(흰 칸) | [u0,v0,u1,v1] 면 평면 투영(geo 로컬 xy 를 0..1 로), leaf 값
-K.add=function(b,geo,m,col,uv,leaf){const g=geo.index?geo.toNonIndexed():geo;if(!g.attributes.normal)g.computeVertexNormals();
-  const P=g.attributes.position,Nn=g.attributes.normal,UV=g.attributes.uv;N3.getNormalMatrix(m);const fn=typeof col==="function"?col:null;if(!fn){if(Array.isArray(col))CC.setRGB(col[0],col[1],col[2]);else CC.set(col||"#ffffff");}// 배열 [r,g,b]도 받는다(Color.set 은 배열을 무시해 앞 색이 남던 것)
-  const lf=leaf==null?0:leaf;
+K.add=function(b,geo,m,col,uv,leaf){const fn=typeof col==="function"?col:null,lf=leaf==null?0:leaf;
+  if(!fn){if(Array.isArray(col))CC.setRGB(col[0],col[1],col[2]);else CC.set(col||"#ffffff");}
+  const pos=geo.attributes.position,norm=geo.attributes.normal;
+  if(b.p.reserve&&!fn&&!uv&&packedVec3(pos)&&packedVec3(norm)){
+    appendSolid(b,geo,m,lf);return b;
+  }
+  const g=geo.index?geo.toNonIndexed():geo;if(!g.attributes.normal)g.computeVertexNormals();
+  const P=g.attributes.position,Nn=g.attributes.normal,UV=g.attributes.uv;N3.getNormalMatrix(m);
   for(let i=0;i<P.count;i++){V.fromBufferAttribute(P,i);const lx=V.x,ly=V.y,lz=V.z;V.applyMatrix4(m);VN.fromBufferAttribute(Nn,i).applyMatrix3(N3).normalize();b.p.push(V.x,V.y,V.z);b.n.push(VN.x,VN.y,VN.z);
     if(fn){const c=fn(lx,ly,lz,V.x,V.y,V.z);b.c.push(c[0],c[1],c[2]);}else b.c.push(CC.r,CC.g,CC.b);
     if(uv&&UV){b.u.push(uv[0]+(uv[2]-uv[0])*UV.getX(i),uv[1]+(uv[3]-uv[1])*UV.getY(i));}else b.u.push(K.WHITE_UV[0],K.WHITE_UV[1]);b.l.push(lf);}

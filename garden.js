@@ -68,13 +68,17 @@ setTimeout(boot,900);
 // growing and copying five large JS arrays while the player is moving.
 function propAttribute(width){
   const chunks=[],capacity=4096*width;
-  let chunk,offset=capacity;
-  return {chunks,length:0,push(x,y,z){
-    if(offset===capacity){chunk=new Float32Array(capacity);chunks.push(chunk);offset=0;}
-    chunk[offset++]=x;
-    if(width>=2)chunk[offset++]=y;
-    if(width===3)chunk[offset++]=z;
-    this.length+=width;
+  return {chunks,length:0,page:null,offset:0,reserve(vertices){
+    const size=vertices*width;
+    if(!this.page||this.offset+size>this.page.length){
+      if(this.page&&this.offset<this.page.length)chunks[chunks.length-1]=this.page.subarray(0,this.offset);
+      this.page=new Float32Array(Math.max(capacity,size));chunks.push(this.page);this.offset=0;
+    }
+    const start=this.offset;this.offset+=size;this.length+=size;
+    return start;
+  },push(x,y,z){
+    let i=this.reserve(1);const page=this.page;
+    page[i++]=x;if(width>=2)page[i++]=y;if(width===3)page[i]=z;
   }};
 }
 

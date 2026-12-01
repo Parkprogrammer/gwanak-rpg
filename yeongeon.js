@@ -208,6 +208,7 @@ async function attachDaehanModel(){
  }catch(error){console.warn("[Yeongeon] Daehan landmark GLB",error);}
 }
 async function buildWorld(data){
+ API.data=data;
  const root=new T.Group();root.name="Yeongeon campus (lazy-loaded region)";root.visible=false;
  const mats=materials();buildTerrain(data,root,mats);buildAreas(data,root,mats);buildRoads(data,root,mats);await buildBuildings(data,root,mats);buildTrees(data,root,mats);
  const entry=samplePointOnRoad(data,data.entry||ENTRY);

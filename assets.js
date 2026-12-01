@@ -242,24 +242,36 @@ const ACC_FAR={get v(){try{return window.GFX&&GFX.tier==="low"?35:70;}catch(e){r
 /* ───────── 셔틀버스 ───────── */
 function busSignTex(text){const c=document.createElement("canvas");c.width=256;c.height=48;const x=c.getContext("2d");x.fillStyle="#111";x.fillRect(0,0,256,48);x.fillStyle="#ffb347";x.font="bold 30px 'IBM Plex Sans KR',sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(text,128,25);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace||t.colorSpace;return t;}
 let BUS_GEO=null;const SIGN_MAT=new T.MeshBasicMaterial({map:null});
-function buildBus(){
-  if(!BUS_GEO){const G="#3aa35c",Gd="#2b7d46",W="#f2f4f2",K="#1c2630",Y="#ffd54a";const p=[];
-    p.push(box(G,0,1.05,0,2.5,1.3,9));           // 하부 차체
-    p.push(box(W,0,2.35,0,2.48,0.12,8.9));       // 창 위 흰 띠
-    p.push(box(G,0,2.62,0,2.44,0.42,8.8));       // 지붕
-    p.push(box("#dfe3e6",0,2.88,-1.5,1.4,0.18,2.4)); // 에어컨
-    p.push(box(K,0,1.95,0,2.52,0.7,8.6));        // 옆 유리 띠
-    p.push(box(K,0,1.85,4.49,2.3,1.2,0.04));     // 앞 유리
-    p.push(box(K,0,1.95,-4.49,2.1,0.7,0.04));    // 뒷 유리
-    p.push(box(Gd,0,0.5,0,2.52,0.22,9.02));      // 범퍼 라인
-    p.push(box(W,1.255,1.1,0,0.01,0.12,8.6),box(W,-1.255,1.1,0,0.01,0.12,8.6)); // 옆 띠
-    p.push(box(Y,0.85,0.75,4.51,0.3,0.12,0.02),box(Y,-0.85,0.75,4.51,0.3,0.12,0.02)); // 전조등
-    p.push(box("#c0392b",0.95,0.8,-4.51,0.2,0.3,0.02),box("#c0392b",-0.95,0.8,-4.51,0.2,0.3,0.02));
-    p.push(box(K,1.256,1.3,2.6,0.02,1.5,1.0)); // 문
+// 기본 피벗은 기존 미리보기 API와 같다. 게임에서는 노면 위의 실제 피벗 높이를 넘긴다.
+const BUS_PIVOT=1.4;
+function buildBus(pivot=BUS_PIVOT){
+  const g=new T.Group();
+  if(GLB.bus){
+    const model=GLB.bus.obj.clone();
+    model.position.y+=BUS_PIVOT-pivot;
+    g.add(model);
+    g.userData.lamps=GLB.bus.v.lamps;
+    return g;
+  }
+  if(!BUS_GEO){const blue="#2d478d",white="#e8e9e5",glass="#26333a",trim="#34383a";const p=[];
+    p.push(box(blue,0,1.05,-2.5,2.5,1.3,4),box(white,0,1.05,2,2.5,1.3,5)); // 뒤 4m는 파란색, 앞 5m는 흰색
+    p.push(box(blue,0,2.52,-2.5,2.48,0.40,4),box(white,0,2.52,2,2.48,0.40,5));
+    p.push(box("#dfe3e6",0,2.82,-1.5,1.4,0.20,2.4)); // 에어컨
+    p.push(box(glass,0,1.95,0,2.52,0.76,8.98));      // 옆 유리 띠
+    p.push(box(glass,0,1.85,4.49,2.3,1.2,0.04));     // 앞 유리
+    p.push(box(glass,0,1.95,-4.49,2.1,0.7,0.04));    // 뒷 유리
+    p.push(box(trim,0,0.5,0,2.52,0.22,9.02));        // 범퍼 라인
+    p.push(box("#f1ebc7",0.85,0.75,4.51,0.3,0.12,0.02),box("#f1ebc7",-0.85,0.75,4.51,0.3,0.12,0.02));
+    p.push(box("#b33538",0.95,0.8,-4.51,0.2,0.3,0.02),box("#b33538",-0.95,0.8,-4.51,0.2,0.3,0.02));
+    // +Z가 앞인 차체의 보도 쪽(-X)에 중문과 앞문을 둔다.
+    for(const [z,width] of [[-0.15,1.02],[3.87,0.76]]){
+      p.push(box(glass,-1.264,1.38,z,0.018,1.84,width),box("#718083",-1.278,1.38,z,0.012,1.84,0.035));
+    }
     for(const z of [-3,3])for(const x of [-1.15,1.15])p.push(cyl("#1a1a1a",x,0.48,z,0.48,0.32,0,0,Math.PI/2),cyl("#9aa0a6",x+(x>0?0.17:-0.17),0.48,z,0.22,0.02,0,0,Math.PI/2));
-    BUS_GEO=merge(p);SIGN_MAT.map=busSignTex("교내순환");}
-  const g=new T.Group();const m=new T.Mesh(BUS_GEO,MAT);m.castShadow=true;m.position.y=-1.4;g.add(m);
-  const s=new T.Mesh(new T.PlaneGeometry(1.6,0.3),SIGN_MAT);s.position.set(0,1.22,4.53);g.add(s);
+    BUS_GEO=merge(p);SIGN_MAT.map=busSignTex("교내셔틀");}
+  const m=new T.Mesh(BUS_GEO,MAT);m.castShadow=true;m.position.y=-pivot;g.add(m);
+  const s=new T.Mesh(new T.PlaneGeometry(1.6,0.3),SIGN_MAT);s.position.set(0,2.52-pivot,4.53);g.add(s);
+  g.userData.lamps={front:{x:0.85,y:0.75,w:0.15,h:0.08},rear:{x:0.95,y:0.8,w:0.10,h:0.12}};
   return g;}
 
 /* ───────── 정문 조형물 (사진 기준 근사: ㅅ자 쌍보 아치 + 두 기둥 탑) ───────── */
@@ -345,12 +357,12 @@ function glbInstanced(scene,obj,pl,shadow=true){if(!obj||!pl.length)return 0;obj
     im.castShadow=shadow;im.receiveShadow=true;im.computeBoundingSphere&&im.computeBoundingSphere();scene.add(im);});return pl.length;}
 /* ───────── GLB 교체 (선택) ───────── */
 let GLB={};
-async function loadGLBs(){
+async function loadGLBs(only){
   let man;try{const r=await fetch("models/manifest.json",{cache:"no-cache"});if(!r.ok)return;man=await r.json();}catch(e){return;}
   if(!T.GLTFLoader){await new Promise(res=>{const s=document.createElement("script");s.src="gltf-loader.js";s.onload=res;s.onerror=res;document.head.appendChild(s);});}
   if(!T.GLTFLoader)return;const ld=new T.GLTFLoader();
   const fit=(o,v)=>{const bb=new T.Box3().setFromObject(o),sz=bb.getSize(new T.Vector3());const nm=(o.userData&&o.userData.fname)||"";const hh=v.heights&&v.heights[nm];const s=hh?hh/(sz.y||1):v.scale?v.scale:v.length?v.length/(Math.max(sz.x,sz.z)||1):(v.height||sz.y)/(sz.y||1);o.scale.setScalar(s);bb.setFromObject(o);o.position.y-=bb.min.y;o.rotation.y=v.rotY||0;o.traverse(c=>{if(c.isMesh){c.castShadow=true;const ms=Array.isArray(c.material)?c.material:[c.material];for(const m of ms)if(m&&m.metalness!==undefined){m.metalness=0;m.roughness=Math.max(0.7,m.roughness||1);if(v.tintTeal&&m.color){const c=m.color;if(c.g>0.5&&c.b>0.4&&c.r<0.3)c.set(c.b>0.6?"#6f9a4f":"#5d8a45");}}}});const w=new T.Group();w.add(o);return w;};
-  const ents=Object.entries(man);
+  const ents=Object.entries(man).filter(([key])=>!only||key===only);
   // 여러 파일 묶음: {"traffic":{"dir":"kenney/cars/","files":[..],"length":4.4}}
   await Promise.all(ents.filter(([k,v])=>v.files).map(([k,v])=>Promise.all(v.files.map(f=>new Promise(res=>ld.load("models/"+(v.dir||"")+f,gl=>{gl.scene.userData.fname=f.replace(/\.(glb|json)$/,"");const o=fit(gl.scene,v);o.name=f.replace(/\.(glb|json)$/,"");res(o);},undefined,()=>res(null))))).then(l=>{l=l.filter(Boolean);if(l.length){const byName={};for(const o of l)byName[o.name]=o;GLB[k]={list:l,byName,v};}})));
   await Promise.all(ents.filter(([k,v])=>v.file).map(([k,v])=>new Promise(res=>ld.load("models/"+v.file,gl=>{const o=gl.scene;o.traverse(c=>{if(c.isMesh){c.castShadow=true;if(c.material&&c.material.map)c.material.map.anisotropy=2;}});
@@ -420,7 +432,13 @@ function attach(G){
   // 등산객 NPC: 관악산 입구(남쪽 끝)와 버들골, 정문 사이를 오가는 사람들 (게임 로직과 별개인 장식 군중)
   API.setPlayerLook(playerKind(G));
   // 버스
-  for(const b of G.buses){const m=b.mesh;m.material=m.material.clone();m.material.visible=false;for(const c of m.children)c.visible=false;const bus=GLB.bus?GLB.bus.obj.clone():buildBus();m.add(bus);m.userData.model=bus;}
+  for(const b of G.buses){
+    const m=b.mesh;
+    m.material=m.material.clone();m.material.visible=false;
+    for(const c of m.children)c.visible=false;
+    const bus=buildBus((window.VehPose?.BUS.y0??1.5)/m.scale.y);
+    m.add(bus);m.userData.model=bus;
+  }
   // 정문
   // 정문 '샤': OSM man_made=portal way/419542255 '서울대학교 정문' 자리(바닥 다각형 가운데 -230.2,-484.6, 긴 축 18m가 동서로 약 6.6° 기울어짐).
   // 예전엔 셔틀 정류장(서울대정문 버스 정류장, 약 90m 남쪽) 옆 노선 위에 세웠다. 아치는 진입로(4차로) 동쪽 보행 광장을 가로지르고 탑은 동쪽 끝(사진: 위키미디어 공용 CC0 H. Y. Shin 2017).
@@ -544,6 +562,10 @@ function attach(G){
     }catch(e){console.warn("ASSETS",e);}
     requestAnimationFrame(tick);})(last);
   console.log("[ASSETS] ready",API.stats);
+}
+if(document.currentScript?.hasAttribute("data-preview")){
+  API.loadPreviewBus=async()=>{await loadGLBs("bus");return buildBus(0);};
+  return;
 }
 // 공동 보스 모델, 연출과 번개 모임 마커(boss-fx.js, window.GwanakBoss). index.html 에 태그가 없어도 여기서 붙인다
 try{if(!window.GwanakBoss&&!document.querySelector('script[src*="boss-fx"]')){const bs=document.createElement("script");bs.src="boss-fx.js";bs.onerror=()=>{};document.head.appendChild(bs);}}catch(e){}

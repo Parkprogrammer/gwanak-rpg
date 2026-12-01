@@ -500,5 +500,41 @@
     "tileCounts": 680,
     "campusHeightDeltas": 32761,
     "identicalDecodedArrays": true
+  },
+  "shuttleRebuild": {
+    "asset": "models/shuttle.json",
+    "sha256": "5c2f5839d1f03ad9057d39c47b972ee16023b3d83ca462a11bd27659a42e4896",
+    "comparison": {
+      "main": {
+        "revision": "3edf7a5",
+        "triangles": 8765,
+        "gzipBodyBytes": 593996
+      },
+      "previousBranch": {
+        "revision": "fae5b6a",
+        "triangles": 6927,
+        "gzipBodyBytes": 482858
+      }
+    },
+    "triangles": 734,
+    "bodyTrianglesIncludingMirrorsAndRoof": 366,
+    "wheelCount": 4,
+    "radialSegmentsPerWheel": 12,
+    "trianglesPerWheel": 92,
+    "gltfPrimitives": 1,
+    "materials": 1,
+    "fleetInstances": 7,
+    "uniqueFleetGeometries": 1,
+    "decodedBytes": 150308,
+    "gzipBodyBytes": 71638,
+    "catAndShuttleGzipBodyBytes": 264488,
+    "cameraComparisons": [
+      "front",
+      "rear",
+      "driver side",
+      "door side",
+      "front and door side",
+      "in-game stop"
+    ]
   }
 }

@@ -7,8 +7,12 @@
 - facade-stone: GPT Image 2.6, 참조 = 규장각 사진(CC BY-SA 4.0, Ismoon)
 - facade-dorm, facade-dark, roof-green, roof-grey, asphalt, paver, grass, forest: GPT Image 2.6 (텍스트만)
 - models/hf/gate.json: 정문 사진(CC0, H. Y. Shin 000) → GPT Image 2.6 정리 렌더 → Meshy 7 image-to-3D (1만 삼각형)
-- models/hf/bus.json, cat.json: GPT Image 2.6 → Meshy 7 image-to-3D
+- models/hf/cat.json: GPT Image 2.6 → Meshy 7 image-to-3D
 변환: gltf-transform (텍스처 1024/512 JPEG, quantize) → glTF JSON(base64 내장).
+
+## 교내 셔틀버스
+
+- `models/shuttle.json`의 차체와 바퀴, 외장 도색과 표기는 게임용으로 직접 제작했다. 전면 유리와 등화 배치는 2025년 2월 운행 영상에서, 측면 창문과 승차문 배치는 서울대 셔틀 이용 안내 사진에서 확인했다. [셔틀 전면 영상](https://www.youtube.com/watch?v=eJzyrnCxeTg) · [셔틀 측면 사진](https://snumall.tistory.com/entry/이용-정보-서울대-무료-셔틀-이용-방법)
 
 # buildings.js 랜드마크 외벽 (2026-11-29, 건물 그래픽 스레드)
 파일 없이 코드(캔버스)로 그리는 절차 텍스처. 색, 창 배치, 재질은 아래 위키미디어 공용 사진을 보고 맞췄다(사진 자체는 잘라 쓰지 않음).

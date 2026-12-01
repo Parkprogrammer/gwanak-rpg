@@ -29,8 +29,26 @@ jobs:
       - name: Validate importer
         run: python -m py_compile tools/import_yeongeon.py tools/mapillary_evidence.py
       - name: Import OSM buildings, roads, landcover and elevation
-        run: python tools/import_yeongeon.py --output campus-yeongeon.json
+        id: osm
+        shell: bash
+        run: |
+          log="$RUNNER_TEMP/yeongeon-import.log"
+          if python tools/import_yeongeon.py --output campus-yeongeon.json >"$log" 2>&1; then
+            cat "$log"
+            echo "updated=true" >> "$GITHUB_OUTPUT"
+          else
+            status=$?
+            cat "$log"
+            if grep -Fxq 'All Overpass mirrors failed' "$log" && grep -Eq 'Overpass mirror failed:.*(timed out|HTTP (429|502|503|504))' "$log"; then
+              echo "::warning::OSM mirrors unavailable. No new map was published."
+              echo "OSM refresh deferred because its providers were unavailable." >> "$GITHUB_STEP_SUMMARY"
+              echo "updated=false" >> "$GITHUB_OUTPUT"
+            else
+              exit "$status"
+            fi
+          fi
       - name: Validate generated world
+        if: steps.osm.outputs.updated == 'true'
         run: |
           python - <<'PY'
           import json, math
@@ -47,13 +65,14 @@ jobs:
           print('World bounds:',d['bounds'])
           PY
       - name: Build historic Daehan clock tower in Blender
+        if: steps.osm.outputs.updated == 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y blender
           blender --background --python tools/blender/yeongeon_landmarks.py
           test -s models/yeongeon/daehan-clocktower.glb
       - name: Collect Mapillary photo candidates
-        if: env.HAS_MAPILLARY == 'true'
+        if: steps.osm.outputs.updated == 'true' && env.HAS_MAPILLARY == 'true'
         continue-on-error: true
         env:
           MAPILLARY_TOKEN: ${{ secrets.MAPILLARY_TOKEN || secrets.MAPILLARY_ACCESS_TOKEN }}
@@ -61,7 +80,7 @@ jobs:
           mkdir -p evidence
           python tools/mapillary_evidence.py --campus campus-yeongeon.json --all-buildings --max-queries 80 --output evidence/yeongeon-mapillary.json
       - name: Summarize photo evidence
-        if: always()
+        if: always() && steps.osm.outputs.updated == 'true'
         run: |
           if [ -f evidence/yeongeon-mapillary.json ]; then
             python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
@@ -76,6 +95,7 @@ jobs:
             echo 'Mapillary evidence not collected. Check Actions secret MAPILLARY_TOKEN or MAPILLARY_ACCESS_TOKEN.' >> "$GITHUB_STEP_SUMMARY"
           fi
       - uses: actions/upload-artifact@v4
+        if: steps.osm.outputs.updated == 'true'
         with:
           name: yeongeon-campus-map
           path: |
@@ -84,6 +104,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
       - name: Publish generated campus data
+        if: steps.osm.outputs.updated == 'true'
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

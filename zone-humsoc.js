@@ -259,7 +259,7 @@ function atlas(S){
   RM(0,0,BAY*.75,FHT,68,88);RM(BAY*.75,0,BAY*.25,FHT,215,0);
   const map=tx(c,true),entryX=x0,entryY=y0,crest=new Image();
   crest.onload=()=>{g.drawImage(crest,entryX+TW*.19,entryY+TH*.425,TW*.12,TH*.15);map.needsUpdate=true;};
-  crest.src="tex/snu-emblem.png";
+  crest.src="tex/snu-emblem-96.png";
   return {map,emi:tx(ce,true),rmt:tx(cr,false)};}
 
 /* ───────── 짓기 ───────── */

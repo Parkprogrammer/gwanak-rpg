@@ -166,7 +166,7 @@ function trimAtlas(S){const [c,g]=cv(S*2,S);g.scale(2,1);const H=S/2;sd=31;
     ink.fillStyle="#265777";ink.fillRect(0,0,96,96);
     g.drawImage(stamp,H+H*.065,H+H*.13,H*.69/BANNER_ASPECT,H*.69);texture.needsUpdate=true;
   };
-  emblem.src="tex/snu-emblem.png";
+  emblem.src="tex/snu-emblem-96.png";
   return texture;}
 function paveTex(){const S=256,[c,g]=cv(S,S);sd=77;g.fillStyle="#9c6d5c";g.fillRect(0,0,S,S);// 2m 칸, 벽돌 포장 0.2 × 0.1m 엇갈림
   const pw=S/10,ph=S/20;for(let r=0;r<20;r++)for(let k=-1;k<10;k++){const x=k*pw+(r%2)*pw/2,q=rnd(),kk=0.85+rnd()*0.25;const col=q<0.15?[150,84,66]:q<0.3?[188,118,92]:[170,98,78];

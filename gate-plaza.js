@@ -146,14 +146,45 @@ mSteel.onBeforeCompile=sh=>{sh.uniforms.uNight=gateUplightU.uNight;
 const mProp=new T.MeshStandardMaterial({vertexColors:true,roughness:0.72,metalness:0.08});
 const mGlass=new T.MeshStandardMaterial({color:0x34444f,side:T.DoubleSide,roughness:0.06,metalness:0.85});
 // 교표: 사용자가 준 공식 교표(사용 허락)를 알파 마스크로, 바닥 인레이 회색으로 칠함
-const EMB=new T.TextureLoader().load("tex/snu-emblem.png");EMB.colorSpace=T.SRGBColorSpace||EMB.colorSpace;try{EMB.anisotropy=G.renderer.capabilities.getMaxAnisotropy();}catch(e){EMB.anisotropy=8;}
-const mEmb=new T.MeshStandardMaterial({map:EMB,color:0x505358,transparent:true,alphaTest:0.04,depthWrite:false,roughness:0.75,metalness:0.05,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-10,side:T.DoubleSide});
+const mEmb=new T.MeshStandardMaterial({color:0x505358,transparent:true,alphaTest:0.04,depthWrite:false,roughness:0.75,metalness:0.05,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-10,side:T.DoubleSide,forceSinglePass:true});
+mEmb.customProgramCacheKey=()=>mEmb.alphaMap?"gplaza-emblem-r8":"gplaza-emblem-png";
+const emblemAniso=G.renderer.capabilities.getMaxAnisotropy();
+function loadEmblemPng(){
+  const texture=new T.TextureLoader().load("tex/snu-emblem.png");
+  texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=emblemAniso;
+  mEmb.map=texture;mEmb.needsUpdate=true;
+}
+if(G.renderer.capabilities.isWebGL2&&window.DecompressionStream){
+  // The official PNG has white RGB at every texel. The packed file is its exact
+  // 8-bit alpha plane in bottom-up WebGL row order, including the fine lettering.
+  const size=2048;
+  const mask=new T.DataTexture(null,size,size,T.RedFormat);
+  mask.minFilter=T.LinearMipmapLinearFilter;mask.magFilter=T.LinearFilter;
+  mask.generateMipmaps=true;mask.anisotropy=emblemAniso;
+  mEmb.alphaMap=mask;
+  mEmb.onBeforeCompile=shader=>{
+    const redAlpha=T.ShaderChunk.alphamap_fragment.replace(").g;",").r;");
+    shader.fragmentShader=shader.fragmentShader.replace("#include <alphamap_fragment>",redAlpha);
+  };
+  async function loadEmblemMask(){
+    const response=await fetch("tex/snu-emblem-alpha.bin.gz");
+    if(!response.ok)throw Error("Emblem texture HTTP "+response.status);
+    const blob=await response.blob();
+    // Static hosts may already decode a Content-Encoding: gzip response.
+    const source=blob.size===size*size?blob:new Response(blob.stream().pipeThrough(new DecompressionStream("gzip")));
+    const bytes=new Uint8Array(await source.arrayBuffer());
+    if(bytes.length!==size*size)throw Error("Invalid emblem texture size");
+    mask.image.data=bytes;mask.needsUpdate=true;
+    G.renderer.initTexture(mask);
+  }
+  loadEmblemMask().catch(()=>{mEmb.alphaMap=null;mask.dispose();loadEmblemPng();});
+}else loadEmblemPng();
 // 삼각 연못 수면: 짙은 반사, 잔물결 노멀맵(캔버스 256, 천천히 흐름)
 const RIP=(()=>{const N=256,[c,g]=cv(N,N),im=g.createImageData(N,N),h=(x,y)=>Math.sin(x*0.098+Math.sin(y*0.05)*1.3)*0.6+Math.sin((x+y)*0.074)*0.5+Math.sin((x*0.6-y)*0.123)*0.35;
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=h(x+1,y)-h(x-1,y),dy=h(x,y+1)-h(x,y-1);const l=Math.hypot(dx,dy,1.6);const i=(y*N+x)*4;im.data[i]=128+127*(-dx/l);im.data[i+1]=128+127*(-dy/l);im.data[i+2]=128+127*(1.6/l);im.data[i+3]=255;}
   g.putImageData(im,0,0);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;return t;})();
 const mWater=new T.MeshStandardMaterial({side:T.DoubleSide,color:0x182023,roughness:0.32,metalness:0.12,envMapIntensity:.20,normalMap:RIP,normalScale:new T.Vector2(0.22,0.22),emissive:0x1c1710,emissiveIntensity:0});
-for(const m of [mDeck,mDecal,mSteel,mProp,mGlass,mEmb,mWater])m.customProgramCacheKey=(k=>()=>k)("gplaza-"+m.type+(m.map?"m":"")+(m.vertexColors?"v":"")+(m===mSteel?"up":""));
+for(const m of [mDeck,mDecal,mSteel,mProp,mGlass,mWater])m.customProgramCacheKey=(k=>()=>k)("gplaza-"+m.type+(m.map?"m":"")+(m.vertexColors?"v":"")+(m===mSteel?"up":""));
 
 /* ── 버퍼 도우미 ── */
 function Buf(){return {p:[],n:[],u:[],c:[]};}
@@ -593,7 +624,9 @@ function loadFinishes(){
     });
   }
   // 4m 바닥 UV 한 칸에 돌 다섯 장. 보행 방향으로 짧은 판석 비례.
-  attach(mDeck,"map","gate-granite.jpg",1,1.6);
+  window.TEXTURES.pavingGranite(G.renderer).plazaReady.then(texture=>{
+    if(texture){mDeck.map=texture;mDeck.needsUpdate=true;} // PAVE is still used at the gatehouse.
+  });
   attach(mSteel,"map","gate-steel.jpg",1,1);
   if(!LOWQ){
     mDeck.normalScale.set(0.38,0.38);

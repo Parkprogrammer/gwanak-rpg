@@ -37,7 +37,28 @@ Higgsfield 안 씀. 원본 사진을 잘라 색을 고르고(노을빛 금색 �
 파일 없음. 외벽 아틀라스와 밤 창 마스크 모두 캔버스 절차 생성. 나무위키 시설 목록 사진은 색, 층수, 창 배치 참고만 하고 잘라 쓰지 않음.
 # 정문 광장 교표 (gate-plaza.js, 2026-11-29)
 - snu-emblem.png: 사용자 제공, 학교 교표(서울대학교 공식 교표 원본), 사용 허락(저장소 주인, 교수, 2026-11-29). 원본 색은 버리고 알파만 남긴 흰색 마스크(2048², 회색 인레이 색은 재질에서 칠함).
+- `snu-emblem-alpha.bin.gz`는 같은 원본의 2048×2048 알파 값을 한 픽셀당 1바이트로 저장한다. 첫 줄은 WebGL 텍스처의 아래쪽이다. `snu-emblem-96.png`는 200동의 96×96 도장과 인문사회동 출입구의 최대 31×38픽셀 표식이 공유한다.
 - 광장 바닥 월계수 잎 인레이: 캔버스로 직접 그림(Higgsfield 생성은 이번 세션 권한 거부로 쓰지 않음).
+
+저장소 루트에서 Pillow로 두 파생 파일을 다시 만들 수 있다.
+
+```sh
+python3 - <<'PY'
+import gzip
+from pathlib import Path
+from PIL import Image
+
+tex = Path("tex")
+src = Image.open(tex / "snu-emblem.png").convert("RGBA")
+assert src.size == (2048, 2048) and src.getextrema()[:3] == ((255, 255),) * 3
+alpha = src.getchannel("A")
+packed = alpha.transpose(Image.Transpose.FLIP_TOP_BOTTOM).tobytes()
+(tex / "snu-emblem-alpha.bin.gz").write_bytes(gzip.compress(packed, compresslevel=9, mtime=0))
+small = alpha.resize((96, 96), Image.Resampling.LANCZOS)
+Image.merge("LA", (Image.new("L", small.size, 255), small)).save(tex / "snu-emblem-96.png", optimize=True)
+PY
+```
+
 ## zone-humsoc.js (2026-11-29)
 - 외벽, 마감, 포장 텍스처는 모두 코드 캔버스 생성(내려받는 파일 없음). 나무위키 시설 목록 사진은 색과 창 배치 참고만 했다.
 - gate-leaf.png: 정문 광장 바닥 월계수 잎 인레이 모양. Higgsfield gpt_image_2_6 생성(사용자 계정, 사용자 허락), 흰색+알파 마스크 256px로 바꿈(위쪽이 잎끝, 가운데 잎맥 틈). 원래 쓰던 캔버스 잎은 불러오기 전 임시로만 씀.

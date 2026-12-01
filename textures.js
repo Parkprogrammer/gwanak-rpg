@@ -4,6 +4,26 @@
 "use strict";
 const T=window.THREE;if(!T)return;
 const API=window.TEXTURES={ready:false,stats:{facade:[],roof:0,ground:false}};
+// The plaza, concrete footbridges and business-school sidewalk use the same stone.
+// Three shares the GPU allocation for a Source when the sampler settings match.
+let granite;
+API.pavingGranite=renderer=>{
+  if(!granite){
+    const tile=new T.Texture();
+    tile.colorSpace=T.SRGBColorSpace;tile.wrapS=tile.wrapT=T.RepeatWrapping;
+    tile.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+    const plaza=tile.clone(); // Create the second UV transform before the first upload.
+    plaza.repeat.y=1.6;
+    granite={tile,plaza,plazaReady:null};
+  }
+  if(!granite.plazaReady){
+    granite.plazaReady=new T.ImageLoader().loadAsync("tex/gate-granite.jpg").then(image=>{
+      granite.tile.image=image;granite.tile.needsUpdate=true;
+      return granite.plaza;
+    },()=>{granite.plazaReady=null;return null;});
+  }
+  return granite;
+};
 const qs=new URLSearchParams(location.search);if(qs.get("tex")==="0")return; // ?tex=0 으로 끄기
 // 창 위치: 한 칸(창 1개, 한 층) 안에서의 비율 [x0,y0,x1,y1] (위에서 아래로)
 const WIN={brick:[0.25,0.18,0.76,0.78],concrete:[0.04,0.39,0.96,0.73],glass:[0.03,0.15,0.97,0.97],dorm:[0.17,0.18,0.83,0.78],stone:[0.16,0.16,0.85,0.93],dark:[0.02,0.35,0.98,0.75]};

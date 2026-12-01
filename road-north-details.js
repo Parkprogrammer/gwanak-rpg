@@ -17,9 +17,7 @@
         return [x,z+(7+v)*Math.hypot(1,slope)];
       }
     }
-    const stone=new T.TextureLoader().load("tex/gate-granite.jpg");
-    stone.colorSpace=T.SRGBColorSpace;stone.wrapS=stone.wrapT=T.RepeatWrapping;
-    stone.anisotropy=Math.min(8,__g.renderer.capabilities.getMaxAnisotropy());
+    const stone=window.TEXTURES.pavingGranite(__g.renderer).tile;
     function material(map){
       return new T.MeshLambertMaterial({map,vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-3});
     }

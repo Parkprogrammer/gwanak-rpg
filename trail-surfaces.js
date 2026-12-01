@@ -228,13 +228,10 @@
     chunks.clear();g.scene.add(group);
     yield;
 
-    const textureMaterial=(path,tint)=>{
-      const map=new T.TextureLoader().load(path);map.colorSpace=T.SRGBColorSpace;
-      map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=Math.min(8,g.renderer.capabilities.getMaxAnisotropy());
-      return new T.MeshLambertMaterial({color:tint,map,vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
-    };
+    const surfaceMaterial=(map,tint)=>new T.MeshLambertMaterial({color:tint,map,vertexColors:true,
+      polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
     const wood=roads.plankMaterial;
-    const concrete=textureMaterial("tex/gate-granite.jpg",0xdad7d0);
+    const concrete=surfaceMaterial(window.TEXTURES.pavingGranite(g.renderer).tile,0xdad7d0);
     const earth=new T.MeshLambertMaterial({map:texture,color:0xeee3d5,vertexColors:true});
     const sidewalks=window.CampusFootbridges.build(g,roads,walks,bridges,owned,segmentKey,{wood,concrete,earth});
     // Existing road bridges own their raised kerb and sidewalk. Continue the survey
@@ -242,8 +239,11 @@
     for(const {points,width} of sidewalks){
       const frame=pathFrame(points);if(frame)paved.push({...frame,surface:"paving_stones",width});
     }
-    const lawn=residenceCourt?textureMaterial("tex/grass.jpg",0xffffff):null;
-    if(lawn){
+    let lawn=null;
+    if(residenceCourt){
+      const map=new T.TextureLoader().load("tex/grass.jpg");map.colorSpace=T.SRGBColorSpace;
+      map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=Math.min(8,g.renderer.capabilities.getMaxAnisotropy());
+      lawn=surfaceMaterial(map,0xffffff);
       const dry={value:0};
       lawn.onBeforeCompile=shader=>{
         shader.uniforms.dryGrass=dry;

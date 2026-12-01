@@ -741,7 +741,7 @@ function update(cam){const now=performance.now(),rdt=Math.min(0.1,(now-lastT)/10
   wetStep(rdt,k);roadLift(deg,k);
   API._sky={deg,mdeg,k,day,night};envTick(now,deg,k);}
 
-// Ask Three to link the actual nearby facade materials before a turn exposes them.
+// Ask Three to link the actual nearby materials before a turn exposes them.
 // compile() submits links without reflecting uniforms. This path is useful only
 // with KHR_parallel_shader_compile; unsupported contexts use Three's usual draw.
 function nearbyShaderWarmup(g,r){
@@ -764,6 +764,7 @@ function nearbyShaderWarmup(g,r){
     for(const m of materials)seen.set(m,m.version);
     targets.push(mesh);
   }
+  const queueLandmark=mesh=>queue(mesh,false);
   return function prepare(){
     const target=r.getRenderTarget(),envHeight=g.scene.environment?.image?.height;
     if(target!==previousTarget||r.shadowMap.type!==previousShadow||envHeight!==previousEnvHeight){
@@ -780,6 +781,14 @@ function nearbyShaderWarmup(g,r){
     }
     nearby.sort((a,b)=>a.d2-b.d2);
     targets.length=0;
+    // The gate, ponds and Kyujanggak use separate meshes outside the facade
+    // list. Their first visible draw otherwise links several PBR programs at once.
+    if(g.GATE&&Math.hypot(x-g.GATE[0],z-g.GATE[1])<radius){
+      for(const root of [window.GatePlaza?.root,window.Garden?.root,window.KYUJANGGAK?.group]){
+        if(targets.length>=4)break;
+        root?.traverseVisible(queueLandmark);
+      }
+    }
     // Campus parking batches are attached directly to Roads and share PBR paint.
     for(const mesh of window.Roads?.root?.children||[]){
       if(!mesh.isInstancedMesh||!mesh.material?.isMeshStandardMaterial||!mesh.count)continue;

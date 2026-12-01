@@ -1031,7 +1031,7 @@ if(mkM)mkM.renderOrder=1;
 // 보행 신호: 게임 속 40초 주기로 초록/빨강
 if(lr&&lg){const dimR=new T.Color("#3a1512"),dimG=new T.Color("#123a1d"),onR=new T.Color("#ff3b2f"),onG=new T.Color("#2fe06a");lr.onBeforeRender=()=>{const t=(G.t||0)*60;const ph=(t%40)<18;const blink=(t%40)>14&&(t%40)<18&&(Math.floor(performance.now()/300)%2);mG.color.copy(ph&&!blink?onG:dimG);mR.color.copy(ph?dimR:onR);};}
 // 가로수(간단한 느티나무꼴, 렌더 품질 스레드가 Roads.treeSpots()로 바꿔 그릴 수 있음)
-if(TREES_.length&&qs.get("roadtrees")!=="0"){const tg=new T.CylinderGeometry(0.13,0.2,2.6,5,1,true);tg.translate(0,1.3,0);const cg=new T.DodecahedronGeometry(2.1);cg.scale(1,0.85,1);cg.translate(0,4.0,0);
+if(TREES_.length&&qs.get("roadtrees")!=="0"){const tg=new T.CylinderGeometry(0.13,0.2,2.6,5,1,true);tg.translate(0,1.3,0);const cg=WoodlandTrees.geometry("broad",5.8,4.2);
   const tr=new T.InstancedMesh(tg,new T.MeshLambertMaterial({color:"#5d4634"}),TREES_.length),cn=new T.InstancedMesh(cg,new T.MeshLambertMaterial({color:"#ffffff",flatShading:true}),TREES_.length);
   const o3=new T.Object3D(),col=new T.Color();let sd=77;const rr=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
   TREES_.forEach((t,i)=>{const sc=(0.85+rr()*0.35)*(t.scale||1);o3.position.set(t.x,t.y-0.05,t.z);o3.rotation.set(0,rr()*6.28,0);o3.scale.set(sc,sc*(0.9+rr()*0.25),sc);o3.updateMatrix();cn.setMatrixAt(i,o3.matrix);col.setHSL(0.24+rr()*0.06,0.38+rr()*0.15,0.3+rr()*0.08);cn.setColorAt(i,col);});
@@ -1073,7 +1073,11 @@ if(TREES_.length&&qs.get("roadtrees")!=="0"){const tg=new T.CylinderGeometry(0.1
     const AUT=["#b8662e","#9a4a26","#d4a234","#a9703a","#c98d34"];
     const sea=()=>{const s=document.body&&document.body.dataset.season;if(s)return s;try{if(window.ASSETS&&ASSETS.season&&ASSETS.season.cur)return ASSETS.season.cur;}catch(e){}return "summer";};
     // 겨울에는 같은 위치의 수관을 큰 가지 다섯 개와 가는 가지 열다섯 개로 바꾼다.
-    const branchMaterial=cn.material;let summerGeometry=cn.geometry,leafMaterial=null,winG=null;
+    const branchMaterial=cn.material,summerGeometry=cn.geometry;
+    const photo=WoodlandTrees.material("broad"),leafMaterial=photo.clone();
+    leafMaterial.onBeforeCompile=photo.onBeforeCompile;leafMaterial.customProgramCacheKey=photo.customProgramCacheKey;
+    leafMaterial.clippingPlanes=branchMaterial.clippingPlanes=roadBounds;
+    let winG=null;
     const mkWin=()=>{const parts=[];const add=(g)=>{const n=g.index?g.toNonIndexed():g;parts.push(n);};
       const limb=(ox,oy,oz,t,a,L,r0,r1)=>{
         let b;
@@ -1094,26 +1098,16 @@ if(TREES_.length&&qs.get("roadtrees")!=="0"){const tg=new T.CylinderGeometry(0.1
       for(const g of parts){pos.set(g.attributes.position.array,o*3);nor.set(g.attributes.normal.array,o*3);o+=g.attributes.position.count;g.dispose();}
       const m=new T.BufferGeometry();m.setAttribute("position",new T.BufferAttribute(pos,3));m.setAttribute("normal",new T.BufferAttribute(nor,3));m.computeBoundingSphere();return m;};
     const shape=(s)=>{const w=s==="winter";if(w&&!winG)winG=mkWin();const g=w?winG:summerGeometry;
-      cn.material=w||!leafMaterial?branchMaterial:leafMaterial;
-      tr.visible=w||!leafMaterial;
+      cn.material=w?branchMaterial:leafMaterial;
+      tr.visible=w;
       if(cn.geometry!==g){cn.geometry=g;cn.computeBoundingSphere();}};
     API.streetTreeShape=shape;
     const tint=()=>{const s=sea();if(s===cur)return;cur=s;try{shape(s);}catch(e){}let h=911;const r=()=>{h=(h*16807)%2147483647;return h/2147483647;};
       for(let i=0;i<TREES_.length;i++){c.setRGB(orig[i*3],orig[i*3+1],orig[i*3+2]);const q=r();
-        if(leafMaterial&&s!=="winter"){const tone=.82+.16*((i*73)%101)/100;c.setRGB(tone*.96,tone,tone*.92);}
+        if(s!=="winter"){const tone=.82+.16*((i*73)%101)/100;c.setRGB(tone*.96,tone,tone*.92);}
         if(s==="autumn")c.lerp(c2.set(AUT[i%5]),q<0.85?0.75:0.3);else if(s==="winter")c.lerp(c2.set(q<0.3?"#b4b2ad":"#6b5d50"),0.88);else if(s==="spring")c.lerp(c2.set("#94c25e"),0.22);
         colors[i*3]=c.r;colors[i*3+1]=c.g;colors[i*3+2]=c.b;}updateStreetTreeCells(true);API.streetTreeSeason=s;};
-    function installLeaves(){
-      const broad=G.campusTrees?.broad;
-      if(!broad?.userData.woodlandReady||leafMaterial)return;
-      // Keep the original kerbside crown diameter (4.2 m), independent of the taller woodland trees.
-      const fallback=summerGeometry;
-      summerGeometry=broad.geometry.clone().scale(4.2/7.3,5.8/8.1,4.2/7.3);
-      leafMaterial=broad.material.clone();leafMaterial.clippingPlanes=roadBounds;
-      cur="";tint();fallback.dispose();
-    }
-    if(G.campusTrees?.broad.userData.woodlandReady)installLeaves();
-    else window.addEventListener("gwanak:woodland-ready",installLeaves,{once:true});
+    tint();
     API.streetTreeTint=tint;setInterval(()=>{try{tint();}catch(e){}},2000);setTimeout(()=>{try{tint();}catch(e){}},600);}}
 root.traverse(o=>{if(o.isMesh)o.material.clippingPlanes=roadBounds;});
 G.scene.add(root);API.root=root;
@@ -1318,6 +1312,15 @@ API.treeSpots=()=>TREES_.map(t=>[t.x,t.z]);
 // 길거리 소품(streetscape.js)용 읽기 전용 자료: 사슬(표본 x,z,s,tx,tz,nx,nz,a), 인도 줄(RUNS), 교차로, 과속방지턱 자리
 API.chains=()=>CH;API.runs=()=>RUNS;API.junctions=()=>[...JUN.values()];API.bumps=()=>BUMPS;
 API.groundHeight=visibleGround;API._dbg={RAS,RW_,RH_,X0,Z0,root};
+// 강의동 주차장의 흰색·은색 차체와 어두운 유리. 입력과 출력은 sRGB 바이트다.
+function parkingPaint(data,i){
+  const r=data[i],g=data[i+1],b=data[i+2],bright=Math.max(r,g,b);
+  if(b>r+12&&b>g+4&&r>108&&g>r&&b>169){
+    const tint=.55+.30*g/255;data[i]=48*tint;data[i+1]=69*tint;data[i+2]=79*tint;
+  }else if(bright-Math.min(r,g,b)>=45&&bright>=90){
+    const light=154+bright*.35;data[i]=light*.987;data[i+1]=light;data[i+2]=light;
+  }
+}
 for(const [cx,cz,stalls] of [[138,358,libraryStalls],[239,-167,lectureStalls]]){
   if(!stalls.length||!window.AssetLib?.near)continue;
   AssetLib.near(cx,cz,190,()=>{
@@ -1336,20 +1339,25 @@ for(const [cx,cz,stalls] of [[138,358,libraryStalls],[239,-167,lectureStalls]]){
         model.position.set(0,0,0);model.rotation.set(0,0,0);
         model.traverse(part=>{
           const original=part.material,source=original?.map;
-          if(!part.isMesh||!source?.image)return;
-          // The survey shows white/silver bodywork. Repaint the saturated panels
-          // of the existing detailed traffic model, retaining glazing and tyres.
+          if(!part.isMesh)return;
+          const base=part.geometry,colors=base.getAttribute("color");
+          if(colors&&!source){
+            const paint=new Uint8Array(colors.count*3),rgb=new Uint8ClampedArray(3),c=new T.Color();
+            for(let i=0;i<colors.count;i++){
+              c.fromBufferAttribute(colors,i).convertLinearToSRGB();rgb[0]=255*c.r;rgb[1]=255*c.g;rgb[2]=255*c.b;
+              parkingPaint(rgb,0);c.setRGB(rgb[0]/255,rgb[1]/255,rgb[2]/255).convertSRGBToLinear();
+              paint[3*i]=Math.round(255*c.r);paint[3*i+1]=Math.round(255*c.g);paint[3*i+2]=Math.round(255*c.b);
+            }
+            const geo=new T.BufferGeometry();geo.setIndex(base.index);
+            for(const [key,attr] of Object.entries(base.attributes))if(key!=="color")geo.setAttribute(key,attr);
+            geo.setAttribute("color",new T.BufferAttribute(paint,3,true));part.geometry=geo;return;
+          }
+          // 이전 버전 PWA 캐시에는 정점색 대신 텍스처가 포함된 차 모델이 있다.
+          if(!source?.image)return;
           const cv=document.createElement("canvas");cv.width=source.image.width;cv.height=source.image.height;
           const ctx=cv.getContext("2d");ctx.drawImage(source.image,0,0);
           const img=ctx.getImageData(0,0,cv.width,cv.height),d=img.data;
-          for(let i=0;i<d.length;i+=4){
-            const r=d[i],g=d[i+1],b=d[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);
-            if(b>r+12&&b>g+4&&r>108&&g>r&&b>169){
-              const tint=.55+.30*g/255;d[i]=48*tint;d[i+1]=69*tint;d[i+2]=79*tint;
-            }else if(mx-mn>=45&&mx>=90){
-              const light=154+mx*.35;d[i]=light*.987;d[i+1]=light;d[i+2]=light;
-            }
-          }
+          for(let i=0;i<d.length;i+=4)parkingPaint(d,i);
           ctx.putImageData(img,0,0);const map=new T.CanvasTexture(cv);map.flipY=source.flipY;map.colorSpace=source.colorSpace;
           map.magFilter=source.magFilter;map.minFilter=source.minFilter;map.anisotropy=source.anisotropy;
           part.material=original.clone();part.material.map=map;

@@ -253,30 +253,11 @@ const TREE_INJ=`#include <begin_vertex>
 #endif`;
 function patchTreeMat(m){if(!m||m.userData.gwTree)return;m.userData.gwTree=1;const prev=m.onBeforeCompile;
   m.onBeforeCompile=function(sh,r){if(prev&&prev!==T.Material.prototype.onBeforeCompile)prev.call(this,sh,r);sh.uniforms.gwTime=WIND.gwTime;sh.uniforms.gwWind=WIND.gwWind;
-    sh.vertexShader="uniform float gwTime;\nuniform vec4 gwWind;\nvarying vec4 vGwTr;\n"+sh.vertexShader.replace("#include <begin_vertex>",TREE_INJ+"\n#ifdef USE_INSTANCING\nvGwTr=vec4(transformed.y,instanceMatrix[3].x+transformed.x,instanceMatrix[3].z+transformed.z,fract(sin(dot(instanceMatrix[3].xz,vec2(7.13,3.71)))*917.3));\n#else\nvGwTr=vec4(transformed.y,transformed.xz,0.5);\n#endif");
-    if(sh.fragmentShader.indexOf("#include <color_fragment>")>=0)sh.fragmentShader="varying vec4 vGwTr;\n"+sh.fragmentShader.replace("#include <color_fragment>","#include <color_fragment>\n"+TREE_FRAG);};
-  const pk=m.customProgramCacheKey;m.customProgramCacheKey=function(){return (pk?pk.call(this):"")+"|gwTree3";};m.needsUpdate=true;}
-/* 나무 수관 사실감(렌더 3차, 다중 스케일 잎 덩어리 + 수피 결 + 수관 자기 그늘 + 상부 햇살/색조 변주) */
-const TREE_FRAG=`{ float gwY=vGwTr.x; float gwCr=smoothstep(1.5,3.1,gwY);
-  vec2 gwP1=vGwTr.yz*1.35+vec2(gwY*0.7,gwY*0.43);
-  vec2 gwI1=floor(gwP1),gwF1=fract(gwP1);gwF1=gwF1*gwF1*(3.0-2.0*gwF1);
-  float gwN1=mix(mix(fract(sin(dot(gwI1,vec2(12.9898,78.233)))*43758.5),fract(sin(dot(gwI1+vec2(1,0),vec2(12.9898,78.233)))*43758.5),gwF1.x),
-                 mix(fract(sin(dot(gwI1+vec2(0,1),vec2(12.9898,78.233)))*43758.5),fract(sin(dot(gwI1+vec2(1,1),vec2(12.9898,78.233)))*43758.5),gwF1.x),gwF1.y);
-  vec2 gwP2=vGwTr.yz*3.8+vec2(gwY*2.1,-gwY*1.6);
-  vec2 gwI2=floor(gwP2),gwF2=fract(gwP2);gwF2=gwF2*gwF2*(3.0-2.0*gwF2);
-  float gwN2=mix(mix(fract(sin(dot(gwI2,vec2(12.9898,78.233)))*43758.5),fract(sin(dot(gwI2+vec2(1,0),vec2(12.9898,78.233)))*43758.5),gwF2.x),
-                 mix(fract(sin(dot(gwI2+vec2(0,1),vec2(12.9898,78.233)))*43758.5),fract(sin(dot(gwI2+vec2(1,1),vec2(12.9898,78.233)))*43758.5),gwF2.x),gwF2.y);
-  float gwLeaf=gwN1*0.60+gwN2*0.40;
-  float gwRelief=clamp((dFdx(gwLeaf)+dFdy(gwLeaf))*1.85,-0.13,0.13);
-  float gwAo=mix(0.62,1.12,smoothstep(1.5,7.2,gwY));
-  // 수피(줄기): 세로 결 + 땅 근처 어둡게
-  float gwBark=0.84+0.28*fract(sin(dot(floor(vec2(vGwTr.y*9.0+vGwTr.z*9.0,gwY*1.5)),vec2(12.9898,78.233)))*43758.5);
-  float gwTrunkAo=mix(0.70,1.0,smoothstep(0.0,1.4,gwY));
-  vec3 gwCrownTint=mix(vec3(0.91,0.97,0.99),vec3(1.12,1.07,0.86),smoothstep(0.32,0.84,gwLeaf)*smoothstep(2.4,6.5,gwY));
-  diffuseColor.rgb*=mix(vec3(gwBark*gwTrunkAo),gwCrownTint*gwAo*(0.82+0.36*gwLeaf+gwRelief)*(0.90+0.22*vGwTr.w),gwCr); }`;
+    sh.vertexShader="uniform float gwTime;\nuniform vec4 gwWind;\n"+sh.vertexShader.replace("#include <begin_vertex>",TREE_INJ);};
+  const pk=m.customProgramCacheKey;m.customProgramCacheKey=function(){return (pk?pk.call(this):"")+"|woodland-wind";};m.needsUpdate=true;}
 const TREE_DEPTH=new WeakMap();
 function treeDepth(mat){let depth=TREE_DEPTH.get(mat);if(!depth){
-  depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:mat.map,alphaTest:mat.alphaTest});
+  depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:mat.map,alphaTest:mat.alphaTest,side:mat.side});
   patchTreeMat(depth);TREE_DEPTH.set(mat,depth);}return depth;}
 const TREES={meshes:[],geo:""};
 function findTrees(){const trees=G.campusTrees;return trees?[trees.pine,trees.broad]:[];}
@@ -563,25 +544,30 @@ function aoTick(){const on=P.ao&&G.B;if(!on){if(AO.mesh)AO.mesh.visible=false;re
   AO.mesh.visible=!(G.P&&G.P.inside);}
 
 // 먼 나무 임포스터: 원래 나무 InstancedMesh 둘은 숨기고(계절 색, 도로가 숨긴 나무는 원본에서 계속 읽음),
-// 가까운 나무만 원래 모양으로(복사본), 먼 나무는 한 번 구운 그림을 붙인 십자 판 두 장(정점 8개)으로 그린다
+// 가까운 나무만 원래 모양으로(복사본), 먼 나무는 카메라를 향하는 사진 한 장(삼각형 2개)으로 그린다
 const IMP={on:false,list:[],cx:1e9,cz:1e9,R:0,uNear:{value:new T.Vector4(0,0,0,0)},tried:0};
 // 두 나무 모양을 아틀라스 한 장(왼쪽 반, 오른쪽 반)에 굽는다 → 먼 나무 전부를 그리기 호출 하나로
 function bakeAtlas(trees){const S=128,H=256,rt=new T.WebGLRenderTarget(S*trees.length,H,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});rt.texture.colorSpace=T.SRGBColorSpace;
   const cc=R.getClearColor(new T.Color()),ca=R.getClearAlpha();R.setRenderTarget(rt);R.setClearColor(0x2c3a24,0);R.clear();const out=[];
   trees.forEach((tree,i)=>{const geo=tree.geometry;geo.computeBoundingBox();const bb=geo.boundingBox;const w=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z),h=bb.max.y-bb.min.y;
-    const sc=new T.Scene(),mat=new T.MeshLambertMaterial({vertexColors:!!geo.attributes.color,map:tree.material.map,alphaTest:tree.material.alphaTest}),dl=new T.DirectionalLight(0xffffff,1.2);dl.position.set(0.4,1,1);sc.add(new T.Mesh(geo,mat),new T.AmbientLight(0xffffff,2.2),dl);
+    const sc=new T.Scene(),mat=tree.material,dl=new T.DirectionalLight(0xffffff,1.2);dl.position.set(0.4,1,1);sc.add(new T.Mesh(geo,mat),new T.AmbientLight(0xffffff,2.2),dl);
     const cam=new T.OrthographicCamera(-w/2,w/2,h,0,-100,100);cam.position.set(0,0,10);cam.lookAt(0,0,0);
-    rt.viewport.set(i*S,0,S,H);rt.scissor.set(i*S,0,S,H);rt.scissorTest=true;R.setRenderTarget(rt);PREV(sc,cam);mat.dispose();out.push({w,h,u:i/trees.length});});
+    rt.viewport.set(i*S,0,S,H);rt.scissor.set(i*S,0,S,H);rt.scissorTest=true;R.setRenderTarget(rt);PREV(sc,cam);out.push({w,h,u:i/trees.length});});
   rt.scissorTest=false;rt.viewport.set(0,0,S*trees.length,H);R.setRenderTarget(null);R.setClearColor(cc,ca);return {tex:rt.texture,rt,cells:out,du:1/trees.length};}
-function crossGeo(){const g=new T.BufferGeometry();const P_=[-.5,0,0,.5,0,0,.5,1,0,-.5,1,0, 0,0,-.5,0,0,.5,0,1,.5,0,1,-.5];const UV=[0,0,1,0,1,1,0,1,0,0,1,0,1,1,0,1];
-  g.setAttribute("position",new T.Float32BufferAttribute(P_,3));g.setAttribute("uv",new T.Float32BufferAttribute(UV,2));g.setAttribute("normal",new T.Float32BufferAttribute(new Array(24).fill(0).map((_,i)=>i%3===1?1:0),3));g.setIndex([0,1,2,0,2,3,4,5,6,4,6,7]);return g;}
-function impInit(){if(IMP.on||IMP.tried>60)return;IMP.tried++;const t=findTrees();if(t.length<2)return;for(const o of t)if(!o.geometry.attributes.color&&!o.material.map)return;
+// The root keeps its world elevation when viewed over a hill. Only the width
+// faces the current camera, so reflections and gallery views need no CPU update.
+const IMPOSTOR_PROJECT=`vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(0.0, transformed.y, 0.0, 1.0);
+mvPosition.x += transformed.x * length(instanceMatrix[0].xyz);
+gl_Position = projectionMatrix * mvPosition;`;
+function impInit(){if(IMP.on)return;IMP.tried++;const t=findTrees();if(t.length<2)return;for(const o of t)if(!o.material.map?.image)return;
   if(window.Roads&&!Roads.ready&&!Roads.off&&IMP.tried<40)return;
   const at=bakeAtlas(t);IMP.atlas=at;const fm=new T.MeshLambertMaterial({map:at.tex,alphaTest:0.45,side:T.DoubleSide});
   fm.onBeforeCompile=sh=>{sh.uniforms.gwNear=IMP.uNear;sh.uniforms.gwDU={value:at.du};
-    sh.vertexShader="uniform vec4 gwNear;\nuniform float gwDU;\nattribute vec4 gwC;\nvarying vec3 vGwC;\n"+sh.vertexShader.replace("#include <uv_vertex>","#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv.x = vMapUv.x * gwDU + gwC.w;\n#endif").replace("#include <begin_vertex>","#include <begin_vertex>\nvGwC = gwC.rgb;\n#ifdef USE_INSTANCING\nif ( distance( instanceMatrix[3].xz, gwNear.xz ) < gwNear.w ) transformed *= 0.0;\n#endif");
+    sh.vertexShader="uniform vec4 gwNear;\nuniform float gwDU;\nattribute vec4 gwC;\nvarying vec3 vGwC;\n"+sh.vertexShader.replace("#include <uv_vertex>","#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv.x = vMapUv.x * gwDU + gwC.w;\n#endif").replace("#include <begin_vertex>","#include <begin_vertex>\nvGwC = gwC.rgb;\n#ifdef USE_INSTANCING\nif ( distance( instanceMatrix[3].xz, gwNear.xz ) < gwNear.w ) transformed *= 0.0;\n#endif").replace("#include <project_vertex>",IMPOSTOR_PROJECT);
     sh.fragmentShader="varying vec3 vGwC;\n"+sh.fragmentShader.replace("#include <color_fragment>","#include <color_fragment>\ndiffuseColor.rgb *= vGwC * mix(0.66, 1.04, smoothstep(0.25, 0.8, vMapUv.y));");};fm.customProgramCacheKey=()=>"gwImp";
-  let N=0;for(const o of t)N+=o.count;const far=new T.InstancedMesh(crossGeo(),fm,N);far.geometry.setAttribute("gwC",new T.InstancedBufferAttribute(new Float32Array(N*4).fill(1),4));
+  let N=0;for(const o of t)N+=o.count;const card=new T.PlaneGeometry(1,1).translate(0,.5,0);
+  for(let i=0;i<4;i++)card.attributes.normal.setXYZ(i,0,1,0);
+  const far=new T.InstancedMesh(card,fm,N);far.geometry.setAttribute("gwC",new T.InstancedBufferAttribute(new Float32Array(N*4).fill(1),4));
   far.frustumCulled=false;far.castShadow=false;far.receiveShadow=false;far.userData.gwImp=1;G.scene.add(far);IMP.far=far;
   let off=0;t.forEach((o,i)=>{const near=new T.InstancedMesh(o.geometry,o.material,Math.min(o.count,window.Forest&&Forest.nearCap?Forest.nearCap(MOBILE):(MOBILE?900:2600)));near.count=0;near.instanceColor=new T.InstancedBufferAttribute(new Float32Array(near.instanceMatrix.count*3),3);
     near.instanceMatrix.setUsage(T.DynamicDrawUsage);near.instanceColor.setUsage(T.DynamicDrawUsage);

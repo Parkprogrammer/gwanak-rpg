@@ -670,11 +670,13 @@ function run(G){
       const inR=new T.CylinderGeometry(2.05,2.05,0.55,28,1,true);inR.scale(-1,1,1);{const nA=inR.attributes.normal;for(let i=0;i<nA.array.length;i++)nA.array[i]*=-1;}addGeo(DA,inR,mat4(x,g+0.2,z,0,1,1,1),0xb5afa3,R_WHITE);inR.dispose();
       const cap=new T.RingGeometry(2.05,2.3,28);cap.rotateX(-Math.PI/2);addGeo(DA,cap,mat4(x,g+0.475,z,0,1,1,1),0xd8d2c5,R_WHITE);cap.dispose();
       const soil=new T.CircleGeometry(2.05,24);soil.rotateX(-Math.PI/2);addGeo(DA,soil,mat4(x,g+0.38,z,0,1,1,1),winter?0x6d6252:0x4e7a38,R_WHITE);soil.dispose();
-      const tr=new T.CylinderGeometry(0.15,0.24,7.2,8);tr.translate(0,3.6,0);addGeo(DA,tr,mat4(x,g+0.3,z,0,1,1,1),0x6b5a48,R_WHITE);tr.dispose();
-      // 은행나무: 위로 길쭉한 원뿔꼴, 덩어리 다섯(가을 노랑, 겨울은 가지만)
-      if(!winter){const ico=new T.IcosahedronGeometry(1,1);const cc=autumn?[0xe2bd2c,0xd7ad25,0xeccb45]:[0x7fa43f,0x8fb24a,0x739a38];
-        [[0,3.4,0,2.3,1.5],[0.6,4.6,-0.3,1.9,1.4],[-0.5,5.6,0.4,1.6,1.3],[0.2,6.6,0,1.2,1.2],[0,7.5,0.1,0.8,0.9]].forEach((q,i)=>addGeo(DA,ico,mat4(x+q[0],g+q[1],z+q[2],i,q[3],q[4],q[3]),cc[i%3],R_WHITE));ico.dispose();}
-      else{const br=new T.CylinderGeometry(0.03,0.07,2.6,5);for(let i=0;i<7;i++){const a=i*0.9;M4.compose(VV.set(x+Math.sin(a)*0.5,g+3+i*0.55,z+Math.cos(a)*0.5),QQ.setFromEuler(new T.Euler(0.7*Math.cos(a),0,-0.7*Math.sin(a))),SS.set(1,1,1));addGeo(DA,br,M4,0x5d4e3e,R_WHITE);}br.dispose();}
+      if(!winter){
+        const canopy=WoodlandTrees.instances("broad",[{x,y:g+.3,z,height:8.4,width:4.7,color:autumn?0xffd14b:0xf3f8da}]);
+        canopy.name="library-ginkgo";canopy.castShadow=true;canopy.receiveShadow=true;scene.add(canopy);EX2.push(canopy);
+      }else{
+        const tr=new T.CylinderGeometry(.15,.24,7.2,6,1,true);tr.translate(0,3.6,0);
+        addGeo(DA,tr,mat4(x,g+.3,z,0,1,1,1),0x6b5a48,R_WHITE);tr.dispose();
+        const br=new T.CylinderGeometry(0.03,0.07,2.6,5);for(let i=0;i<7;i++){const a=i*0.9;M4.compose(VV.set(x+Math.sin(a)*0.5,g+3+i*0.55,z+Math.cos(a)*0.5),QQ.setFromEuler(new T.Euler(0.7*Math.cos(a),0,-0.7*Math.sin(a))),SS.set(1,1,1));addGeo(DA,br,M4,0x5d4e3e,R_WHITE);}br.dispose();}
       API.ginkgo=[+x.toFixed(1),+z.toFixed(1)];}}
 
   /* ── 도라지(도서관 라운지): 위치 추정. 서울대 '서울대의 명소를 사진과 함께'(snu.ac.kr bbsidx=79835): 통로 난간에 걸터앉거나 계단 주변을 서성이던 학생들을 위해

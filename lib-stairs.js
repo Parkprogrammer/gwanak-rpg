@@ -218,24 +218,16 @@ function run(G){
   const vcMat=new T.MeshLambertMaterial({vertexColors:true});
   const bedPath={p:BED.p.concat(PTH.p),n:BED.n.concat(PTH.n),c:BED.c.concat(PTH.c)};
   const beds=new T.Mesh(mkGeo(bedPath,false),new T.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));beds.receiveShadow=true;beds.name="libstairs-beds";scene.add(beds);
-  // 줄기
-  const trG=new T.CylinderGeometry(0.2,0.3,1,7,1,true);trG.translate(0,0.5,0);
-  const trunks=new T.InstancedMesh(trG,new T.MeshLambertMaterial({color:0x5e5247}),Math.max(1,TREES.length));
-  // 수관: 덩어리 여섯을 합친 우산꼴(느티), 아래는 어둡게(정점색)
-  const cg=(()=>{const parts=[[0,0,0,1,0.72,1],[0.62,-0.12,0.2,0.66,0.55,0.66],[-0.55,-0.1,-0.35,0.68,0.56,0.68],[0.1,-0.15,-0.66,0.6,0.5,0.6],[-0.25,-0.05,0.62,0.62,0.52,0.62],[0.05,0.42,0.05,0.62,0.5,0.62]];
-    const P=[],Nn=[],C=[];const ico=new T.IcosahedronGeometry(1,1).toNonIndexed();const ip=ico.attributes.position.array,inn=ico.attributes.normal.array;
-    for(const [ox,oy,oz,sx,sy,sz] of parts)for(let i=0;i<ip.length;i+=3){const y=ip[i+1]*sy+oy;P.push(ip[i]*sx+ox,y,ip[i+2]*sz+oz);Nn.push(inn[i],inn[i+1],inn[i+2]);const k=clamp(0.72+0.3*(y+0.6),0.62,1.08);C.push(k,k,k);}
-    ico.dispose();const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(P,3));g.setAttribute("normal",new T.Float32BufferAttribute(Nn,3));g.setAttribute("color",new T.Float32BufferAttribute(C,3));return g;})();
-  const crowns=new T.InstancedMesh(cg,new T.MeshLambertMaterial({vertexColors:true}),Math.max(1,TREES.length));
-  {const o3=new T.Object3D(),col=new T.Color();TREES.forEach((r,i)=>{o3.position.set(r.x,r.y,r.z);o3.rotation.set(0,r.ry,0);o3.scale.set(r.sc,r.h,r.sc);o3.updateMatrix();trunks.setMatrixAt(i,o3.matrix);
-      const cs=4.1*r.sc;o3.position.set(r.x,r.y+r.h+2.0*r.sc,r.z);o3.scale.set(cs,cs*0.95,cs);o3.updateMatrix();crowns.setMatrixAt(i,o3.matrix);crowns.setColorAt(i,col.set(r.col));});
-    trunks.count=crowns.count=TREES.length;trunks.instanceMatrix.needsUpdate=crowns.instanceMatrix.needsUpdate=true;if(crowns.instanceColor)crowns.instanceColor.needsUpdate=true;}
-  trunks.castShadow=crowns.castShadow=true;trunks.receiveShadow=crowns.receiveShadow=true;trunks.computeBoundingSphere();crowns.computeBoundingSphere();trunks.name="libstairs-trunks";crowns.name="libstairs-crowns";scene.add(trunks,crowns);
+  // 느티나무 가로수
+  const crowns=WoodlandTrees.instances("broad",TREES.map(r=>({
+    x:r.x,y:r.y,z:r.z,width:8.2*r.sc,height:r.h+5.7*r.sc,yaw:r.ry,color:r.col
+  })));
+  crowns.name="libstairs-crowns";crowns.castShadow=true;crowns.receiveShadow=true;scene.add(crowns);
   const shG=new T.IcosahedronGeometry(1,1);const shrubs=new T.InstancedMesh(shG,new T.MeshLambertMaterial({color:0xffffff}),Math.max(1,SHR.length));
   {const o3=new T.Object3D(),col=new T.Color();SHR.forEach((r,i)=>{o3.position.set(r[0],r[1],r[2]);o3.rotation.set(0,r[6],0);o3.scale.set(r[3],r[4],r[5]);o3.updateMatrix();shrubs.setMatrixAt(i,o3.matrix);shrubs.setColorAt(i,col.set(r[7]));});
     shrubs.count=SHR.length;shrubs.instanceMatrix.needsUpdate=true;if(shrubs.instanceColor)shrubs.instanceColor.needsUpdate=true;}
   shrubs.castShadow=!MOBILE;shrubs.receiveShadow=true;shrubs.computeBoundingSphere();shrubs.name="libstairs-shrubs";scene.add(shrubs);
-  const MINE=[stone,beds,trunks,crowns,shrubs].concat(patch?[patch]:[]);const MINESET=new Set(MINE);
+  const MINE=[stone,beds,crowns,shrubs].concat(patch?[patch]:[]);const MINESET=new Set(MINE);
 
   /* ── 걷는 높이 ── */
   const inStair=(x,z)=>{const [t,s]=ts(x,z);return t>=tB-0.05&&t<=tEnd&&Math.abs(s)<=HO;};

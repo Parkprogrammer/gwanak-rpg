@@ -143,21 +143,20 @@ const STEX=srgb(new T.CanvasTexture(SC));const SMAT=new T.MeshLambertMaterial({m
 /* ───── 나무(계절 색): 줄기는 정적 병합, 수관은 덩어리별 메시 하나(정점색을 계절마다 다시 칠함) ───── */
 const TREE={
   zel:{trunk:()=>[cyl(C.bark,0,1.6,0,.24,3.2),...[0,2.1,4.2].map(a=>part(G_CYL,C.bark,Math.sin(a)*.5,3.4,Math.cos(a)*.5,.55,a,0,.16,2.2,.16,"YXZ"))],
-    can:[[0,5.5,0,4.8,2.6,4.8],[1.6,5,.6,2.9,2.3,2.9],[-1.5,5.1,-.9,3.1,2.3,3.1],[.3,6.6,-.4,3.1,1.9,3.1]],
+    size:[7.8,4.3,5.35],
     pal:{spring:["#9ccb64"],summer:["#4f8a3a","#568f3f"],autumn:["#c8742f","#b5562a","#d9a13a"],winter:null}},
   cherry:{trunk:()=>[cyl(C.cherryBark,0,1.1,0,.21,2.2),...[.4,2.5,4.6].map(a=>part(G_CYL,C.cherryBark,Math.sin(a)*.7,2.6,Math.cos(a)*.7,.8,a,0,.13,2,.13,"YXZ"))],
-    can:[[0,4,0,5.2,2.2,5.2],[1.9,3.6,.8,3.1,1.8,3.1],[-1.7,3.7,-1,3.3,1.8,3.3]],
+    size:[7.4,3.55,4.05],
     pal:{spring:["#f7c6d9","#f4b6cc","#fbd8e5"],summer:["#5d9a45"],autumn:["#c4492b","#d0662e","#b23a2a"],winter:null}},
   pine:{trunk:()=>[part(G_CYL,C.pineBark,.15,1,0,0,0,-.15,.3,2.1,.3),part(G_CYL,C.pineBark,.5,2.6,.1,0,0,-.35,.24,1.6,.24),part(G_CYL,C.pineBark,.55,3,-.3,.5,0,.4,.13,1.4,.13)],
-    can:[[.9,3.9,.2,3.2,1.1,2.8],[.4,4.8,-.3,2.6,1,2.4],[1.6,3.3,-.7,2.2,.9,2],[-.2,4.2,.6,1.8,.8,1.7]],
+    size:[4.9,2.75,4.1],
     pal:{spring:["#3f6e3c"],summer:["#2f5e34"],autumn:["#3a5f33"],winter:["#9fb3a4","#b9c8bd"]}},
   flower:{trunk:null,can:null,pal:{spring:["#f6d84b","#f39ac0","#ffffff"],summer:["#e8455a","#ffffff","#a55bd6"],autumn:["#f2c230","#e7a12a","#f3e2b0"],winter:["#d9d2e6","#a8c7a0"]}}
 };
 const TREES=[];
 function tree(sp,x,z,s=1,src=""){const c=chunk(x,z);const y=gH(x,z);const ry=rnd()*6.283,ss=s*(.85+rnd()*.3);const d=TREE[sp];
   if(d.trunk){const g=proto("trunk-"+sp,d.trunk).clone();M4.compose(VV.set(x,y-.05,z),QQ.setFromAxisAngle(UP,ry),SV.set(ss,ss,ss));g.applyMatrix4(M4);c.parts.push(g);}
-  const lumps=d.can.map(q=>part(G_ICO,"#ffffff",q[0],q[1],q[2],0,0,0,q[3],q[4],q[5]));const g=merge(lumps);M4.compose(VV.set(x,y-.05,z),QQ.setFromAxisAngle(UP,ry),SV.set(ss,ss,ss));g.applyMatrix4(M4);
-  c.trees.push({sp,g,j:rnd(),top:[x,y+2.6*ss,z]});TREES.push(sp);use(x,z,1.2);}
+  c.trees.push({sp,x,y:y-.05+ss*d.size[2],z,scale:ss,yaw:ry,j:rnd()});TREES.push(sp);use(x,z,1.2);}
 function flowers(x,y,z,w,d,n){const c=chunk(x,z);const l=[];for(let i=0;i<n;i++)l.push(part(G_ICO,"#ffffff",x+(rnd()-.5)*w,y,z+(rnd()-.5)*d,0,0,0,.26,.2,.26));const g=merge(l);c.trees.push({sp:"flower",g,j:rnd()});}
 
 /* ═════════ 소품 원형 (로컬 좌표, 앞 +z) ═════════ */
@@ -504,18 +503,45 @@ for(const c of CH.values()){if(c.parts.length){const m=new T.Mesh(merge(c.parts)
     for(const g of c.fence){pos.set(g.attributes.position.array,o*3);nor.set(g.attributes.normal.array,o*3);uv.set(g.attributes.uv.array,o*2);o+=g.attributes.position.count;g.dispose();}
     const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(pos,3));g.setAttribute("normal",new T.BufferAttribute(nor,3));g.setAttribute("uv",new T.BufferAttribute(uv,2));g.computeBoundingSphere();
     const m=new T.Mesh(g,FMAT);m.matrixAutoUpdate=false;root.add(m);c.fm=m;}
-  if(c.trees.length){const ranges=[];let n=0;for(const t of c.trees){ranges.push({sp:t.sp,s:n,n:t.g.attributes.position.count,j:t.j,top:t.top});n+=t.g.attributes.position.count;}
-    const g=merge(c.trees.map(t=>t.g));g.userData.pos0=g.attributes.position.array.slice();const m=new T.Mesh(g,MAT);m.receiveShadow=true;m.castShadow=false;m.matrixAutoUpdate=false;root.add(m);c.cm=m;c.ranges=ranges;CANS.push(c);}
+  if(c.trees.length){
+    c.cm=new T.Group();root.add(c.cm);
+    const flowers=c.trees.filter(t=>t.sp==="flower");
+    if(flowers.length){
+      let start=0;
+      const ranges=flowers.map(t=>{const n=t.g.attributes.position.count;const range={start,n,j:t.j};start+=n;return range;});
+      const mesh=new T.Mesh(merge(flowers.map(t=>t.g)),MAT);
+      mesh.receiveShadow=true;c.cm.add(mesh);CANS.push({sp:"flower",mesh,ranges});
+    }
+    for(const sp of ["zel","cherry","pine"]){
+      const trees=c.trees.filter(t=>t.sp===sp);if(!trees.length)continue;
+      const [width,height]=TREE[sp].size,kind=sp==="pine"?"pine":"broad";
+      const mesh=new T.InstancedMesh(WoodlandTrees.geometry(kind,height,width,true),WoodlandTrees.material(kind),trees.length);
+      trees.forEach((tree,i)=>{
+        M4.compose(VV.set(tree.x,tree.y,tree.z),QQ.setFromAxisAngle(UP,tree.yaw),SV.setScalar(tree.scale));
+        mesh.setMatrixAt(i,M4);
+      });
+      mesh.receiveShadow=true;c.cm.add(mesh);CANS.push({sp,mesh,trees});
+    }
+  }
   c.parts=c.faces=c.fence=c.trees=null;}
 
-/* ───── 계절: 수관, 꽃 색 다시 칠하기 (겨울 낙엽수는 수관을 줄기 끝으로 접음) ───── */
+/* ───── 계절: 꽃 색과 잎 색을 바꾸고 낙엽이 진 나무는 가지만 남긴다 ───── */
 const monthSeason=()=>{try{const m=new Date(2026,2,2+G.dayIdx()).getMonth()+1;return m>=3&&m<=5?"spring":m<=8?"summer":m<=11?"autumn":"winter";}catch(e){return "summer";}};
 let SEA=null;
-function applySeason(s){SEA=s;for(const c of CANS){const g=c.cm.geometry,col=g.attributes.color.array,pos=g.attributes.position.array,p0=g.userData.pos0;
-    for(const r of c.ranges){const pal=TREE[r.sp].pal[s];const hide=!pal;const hex=pal?pal[Math.floor(r.j*pal.length)%pal.length]:"#000000";CC.set(hex);
-      for(let i=r.s;i<r.s+r.n;i++){const sh=.82+.18*((i*7919)%13)/13;col[i*3]=CC.r*sh;col[i*3+1]=CC.g*sh;col[i*3+2]=CC.b*sh;
-        if(hide&&r.top){pos[i*3]=r.top[0];pos[i*3+1]=r.top[1];pos[i*3+2]=r.top[2];}else{pos[i*3]=p0[i*3];pos[i*3+1]=p0[i*3+1];pos[i*3+2]=p0[i*3+2];}}}
-    g.attributes.color.needsUpdate=true;g.attributes.position.needsUpdate=true;}
+function applySeason(s){SEA=s;
+  for(const {sp,mesh,trees,ranges} of CANS){
+    const pal=TREE[sp].pal[s];mesh.visible=!!pal;if(!pal)continue;
+    const pick=j=>pal[Math.floor(j*pal.length)%pal.length];
+    if(trees){
+      trees.forEach((t,i)=>mesh.setColorAt(i,WoodlandTrees.tint(CC.set(pick(t.j)))));
+      mesh.instanceColor.needsUpdate=true;
+    }else{
+      const colors=mesh.geometry.attributes.color;
+      for(const {start,n,j} of ranges){CC.set(pick(j));
+        for(let i=start;i<start+n;i++){const fade=.82+.18*((i*7919)%13)/13;colors.setXYZ(i,CC.r*fade,CC.g*fade,CC.b*fade);}}
+      colors.needsUpdate=true;
+    }
+  }
   API.stats.season=s;}
 const checkSeason=()=>{const s=document.body.dataset.season||monthSeason();if(s!==SEA)applySeason(s);};
 checkSeason();setInterval(()=>{try{checkSeason();}catch(e){}},3000);
@@ -528,7 +554,7 @@ function lod(){const c=G.camera.position,Pp=G.P||{x:c.x,z:c.z};const dd=(x,z)=>M
 lod();setInterval(()=>{try{lod();}catch(e){}},450);
 
 API.list=()=>ITEMS.slice();API.spots=MYSPOTS;API.season=s=>applySeason(s||document.body.dataset.season||monthSeason());API.chunks=CH;
-const meshes=[...CH.values()].reduce((a,c)=>a+(c.m?1:0)+(c.f?1:0)+(c.fm?1:0)+(c.cm?1:0),0)+(wnIM?1:0);
+const meshes=[...CH.values()].reduce((a,c)=>a+(c.m?1:0)+(c.f?1:0)+(c.fm?1:0)+(c.cm?.children.length||0),0)+(wnIM?1:0);
 API.stats={counts:CNT,skipped:SKIP,items:ITEMS.length,trees:TREES.length,chunks:CH.size,meshes,fenceSeg:fenceM,wallSeg:wallM,signSlots:sK,numSlots:nK,low:LOW,ms:Math.round(performance.now()-tb),season:SEA};
 API.ready=true;try{dispatchEvent(new CustomEvent("realdetails:ready",{detail:API.stats}));}catch(e){}
 console.log("[REALDETAILS] ready",JSON.stringify({items:ITEMS.length,meshes,ms:API.stats.ms,low:LOW}));

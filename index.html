@@ -166,6 +166,112 @@ body.touch #hint kbd,body.touch .keys{display:none}
 <script src="mountain-summit.js"></script>
 <script src="mountain-streams.js"></script>
 <script src="mountain-trail-art.js"></script>
+<script>
+// Tree photographs share two atlases across campus, including the lightweight
+// rendering modes. A cached low-resolution silhouette also works offline.
+(function () {
+  "use strict";
+  const T = window.THREE;
+  if (!T) return;
+  const mobile = window.__isMobile ?? (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || Math.min(screen.width, screen.height)<760);
+  const small = mobile || new URLSearchParams(location.search).get("gfx")==="low";
+  const materials = new Map(), templates = new Map();
+  // 48 px copies of the same WebP atlases retain the silhouettes if the image request fails.
+  const reduced = {pine: "UklGRtQCAABXRUJQVlA4WAoAAAAQAAAALwAALwAAQUxQSOkBAAARV6CgbRsWF8XdiYiA25TpB3KtbW8U5/s14FpiBtulhlRnljJDm4M7cig3DnWGC9gw3IH3NiXNcekyov8TAAAcgA09hRCwTLxg6eTQDsAnFlZMx49FMlW7UfkA42SXIMNjvtj5aeLeKZI1NEcZy4TutV4lTee6TDCDDMmr5+rK12EI5lz10mTQ8mHWCSALqxD0TibmgDONrLj1sEHEYgyzkCY9FDYZEHPZ0+2HwnEch6DvJnndno+YUhY9P2zY+5sCgz7tDv7+NsjzrkgAKcjuzhYho+DsF+OxlxJTROXSHPdTmsXuZbx+K5IC/rLxx1kCKm7VmTidpgWt6FrvqRgBHc9b1aJxAoCMaIwXuWWNAPCXN98rsBoBvLb2x73eh8cA4Li7+62KAyBd9/1t9yX3QABqn993v8QBQJ5un7eLV9/kAcyHo9ZpVGdKPtFfDAevl5ENSJvE+/VesqHKXpY93j63BEDWT+driwCe73X/pK3yOpcAwJ9Hs3WNAMje+jWRTQzqUPnAflrHoeRXQ1skBykNyvlutaBAZJINGQbpgHY6qgEqjnQQcMqZQSCI684pw3RAumnpKs3IDDPLVF5lLV0CU2o3TJ1ffGkrGcKUeI4MmTCqGgBTBJVhqEJ1RVA3IlT/n3//NwQAVlA4IMQAAAAQBQCdASowADAAPu1oqk2ppiQiLjv7MTAdiWdq5lp/rb5mNUBCG8O14z6fq9M0Fmm2AP7ugRVHh+A7B6dyPjkVVKoIvPgUzVvzPmUKfgeWmBz7+D4JT0GODJTH/cAiNBfT6GTlzDrtNVq0G2iB9lLmK2ltc4K+rmUBF3fCpXoLm5v7y+b0Vtszwnu7j6FDrX1c9I9W2/9Hcp5Xff0Hvw7EtaWmiwG0nK2YWiz8hsc2hz23VvJoCpSAvYMdLT+yKpWhm6QA", broad: "UklGRtQCAABXRUJQVlA4WAoAAAAQAAAALwAAKgAAQUxQSLEBAAARV6CgbRs2VRLt/omIgL1rts0IubZtq25zBOnvC9VitWHozHbJT/oBTGkStOB3n8rQu/t8QIbO/k2PmKGN6P8EyJVLBVeRa7+La2sb/bP21VxUXj0DF8Emh3nJXaHkM9BSBCxQX2n9x+XcH1IBKBGQ9A9br0TErfXjvySpAMcnWJD6VkRKftgykhoQFBmpYUeciKtVTkimgNclqUTvqNvLyV6vdhiMY5jRyDHpvX8jIse6HIcl1Xg59aBu50XcqWmyCAZbkkqkRqItq8mF0aixjS8CaDQa+CO3530CkCn6Fz74gL9qinZeSptD80ZCLV1OMjBNEJri5kP2vBHUMDhXow6RtvJS6m59WrUuAmAaSCqoo3ZOcpWjv3Fi6CV+kJEYJwhcFKWUDUIPPsVm+w+gUPY/zeO87B9lxhRIN8d/DSSDtis5EZH32QW+VU675keGXjdk/C6X9zEcdTc30yxowJdX087FTk5Edv2oNt8+34p/Tjrd4afe+5cvcyIi7mO015BcNPv3vRodf43kqk5EZIVFEYnk+g45ueFw55Z3L39jhRty4cWVhlf1o+FV+ewGAFZQOCD8AAAAMAcAnQEqMAArAD7taK1OqaYkoiq6rAEwHYlAGWP+CHWQcBkBhX8hhKol9NT8HF1+1g059xyH3pOycLCP53343CP8APpz8y0WEoX1vyOg+veOfZ7NaccUGr4ImnsCbll+GL/7NsUigPN6TY9InDh35F4lQmj0LJIQRrId/W6Q5jIClt9gSbG9Jujl4KVE4PFb6HCYXL33PUSa3eB6khfuIc5mzZU6tr+bTtecF4YqFz4wZ5KVMxlVTZ2o8FBOPw5PM0+qb+XvzRfPpkjqZNeZHKkDqHeSBdUi+tkMXEFqX0vpaxR0XIa7Iiw6WHWPwt/cLu992aJNGufAAAAA"};
+  function atlas(species) {
+    const map = new T.Texture();
+    map.colorSpace = T.SRGBColorSpace;
+    map.anisotropy = 4;
+    const loader = new T.ImageLoader();
+    const update = image => { map.image = image; map.needsUpdate = true; };
+    loader.load("tex/woodland-" + species + "-atlas" + (small ? "-small" : "") + ".webp", update, undefined,
+      () => loader.load("data:image/webp;base64," + reduced[species], update));
+    return map;
+  }
+  function material(kind) {
+    const species = kind === "pine" ? "pine" : "broad";
+    if (materials.has(species)) return materials.get(species);
+    const mat = new T.MeshLambertMaterial({map: atlas(species), alphaTest: .26, vertexColors: true, side: T.DoubleSide});
+    mat.name = "woodland-" + species;
+    // Both faces represent the same sunlit leaves. Three flips normals on
+    // the back of a two-sided sheet, which otherwise blacks out half a tree.
+    mat.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal *= faceDirection;")
+        .replace("#include <map_fragment>", `#include <map_fragment>
+#ifdef USE_COLOR_ALPHA
+  // Keep the photograph's branch detail when leaves turn red or blossom.
+  float warm = smoothstep(0.025, 0.30, vColor.r-vColor.g);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.22,.67,.11))*1.65), warm);
+#endif`);
+    };
+    mat.customProgramCacheKey = () => "woodland-leaves-v1";
+    materials.set(species, mat);
+    return mat;
+  }
+  function geometry(kind, height=1, width=1, crownOnly=false) {
+    const key = [kind,height,width,crownOnly].join("/");
+    if (templates.has(key)) return templates.get(key);
+    const pine = kind === "pine", stemTop = pine ? .14 : .22, center = pine ? .478 : .480;
+    const pos = [], normals = [], uv = [], colors = [], indices = [];
+    function vertex(x,y,z,nx,ny,nz,u,v,alpha) {
+      pos.push(x,y,z); normals.push(nx,ny,nz); uv.push(u,v); colors.push(1,1,1,alpha);
+    }
+    function quad(a,b,c,d) { indices.push(a,b,c,b,d,c); }
+    // A tapered, open pentagon goes below ground on slopes and meets the
+    // photographed bark well above the crown's short alpha transition.
+    if (!crownOnly) {
+      for (let row=0;row<2;row++) for (let i=0;i<=5;i++) {
+        const a=i/5*Math.PI*2, c=Math.cos(a), s=Math.sin(a);
+        const r=width*(pine ? .015 : .022)*(row ? .8 : 1.1);
+        vertex(c*r, height*(row ? stemTop+.055 : -.085),s*r,c*.55,.83,s*.55,i/5,row ? .23 : .01,1);
+        if (row && i) {const j=6+i; quad(j-1,j,j-7,j-6);}
+      }
+    }
+    const views = pine ? 2 : 1, planes = pine ? 2 : 3;
+    const rows = crownOnly ? [.25,.35,.54,1] : [stemTop-.055,stemTop+.035,.54,1];
+    for (let plane=0;plane<planes;plane++) {
+      const angle=plane*Math.PI/planes, dx=Math.cos(angle), dz=Math.sin(angle), start=pos.length/3;
+      for (const v of rows) for (const u of [0,.5,1]) {
+        const offset=(u-center)*width*(plane===2 ? .91 : 1);
+        const bow = u===.5 && v===.54 ? width*.10 : 0;
+        let y=crownOnly ? (v-.25)/.75-.5 : v;
+        if (kind==="willow") y-=Math.abs(2*u-1)*Math.sin(v*Math.PI)*.23;
+        vertex(dx*offset-dz*bow,height*y,dz*offset+dx*bow,0,1,0,(plane%views+u)/views,.25+v*.75,v===rows[0]?0:1);
+      }
+      for (let row=0;row<3;row++) for (let column=0;column<2;column++) {
+        const a=start+row*3+column; quad(a,a+1,a+3,a+4);
+      }
+    }
+    const g=new T.BufferGeometry();
+    for (const [name,data,size] of [["position",pos,3],["normal",normals,3],["uv",uv,2],["color",colors,4]]) {
+      g.setAttribute(name,new T.Float32BufferAttribute(data,size));
+    }
+    g.setIndex(indices); g.computeBoundingSphere();
+    templates.set(key,g);
+    return g;
+  }
+  const pale=new T.Color(0xffffff);
+  // Palettes used by geometry-only canopies already contain the green of a
+  // summer leaf. Only apply the seasonal difference to a photograph.
+  function tint(color) {
+    return color.lerp(pale, color.r>color.g*1.1 ? .18 : .75);
+  }
+  function instances(kind, placements, crownOnly=false) {
+    const mesh=new T.InstancedMesh(geometry(kind,1,1,crownOnly),material(kind),placements.length);
+    const obj=new T.Object3D(),color=new T.Color();
+    placements.forEach(({x,y,z,width,height,yaw,color: paint},i)=>{
+      obj.position.set(x,y,z); obj.rotation.y=yaw ?? i*2.39996; obj.scale.set(width,height,width);
+      obj.updateMatrix(); mesh.setMatrixAt(i,obj.matrix);
+      const tone=.83+.17*((i*53)%97)/96;
+      mesh.setColorAt(i,paint==null ? color.setRGB(.98*tone,tone,.97*tone) : tint(color.set(paint)));
+    });
+    mesh.computeBoundingSphere();
+    return mesh;
+  }
+  window.WoodlandTrees = {material,geometry,instances,tint};
+})();
+</script>
 <script src="forest.js"></script><!-- 숲: 산과 숲은 지형 셰이더 숲 지붕(나무 오브젝트 대신), 3D 나무는 길가 띠만, 지도 밖 산 능선 띠. 본문보다 먼저(나무 솎기), ?forest=0 끄기 (forest.js) -->
 <script src="fill.js"></script><!-- 빈터 채우기: 25m 넘게 빈 잔디 공터를 숲 나무 목록에 덧붙여 채움(그리기 호출 0), 102동 정보화본부 옆 주차장(주차선, 차, 관목), forest.js 다음, 본문보다 먼저, ?fill=0 끄기 (fill.js) -->
 <script src="rpg.js"></script>
@@ -538,14 +644,20 @@ let TREES=null;
     }else{const e=hAt(x,z)+BASE;if(e>125)pr=Math.max(pr,clamp((e-125)/80,0,0.85));}
     if(pr&&rnd()<pr&&!onRoad(x,z)&&!buildingAt(x,z,0))pts.push([x,z]);}
   const PTS0=pts.length;if(window.Forest&&Forest.thin){pts=Forest.thin(pts,{hAt,BASE,D});}const SEED0=seed;// forest.js: 숲 안쪽 나무는 솎고 가장자리만(아래에서 난수 소비를 원래대로 맞춤)
-  const tg=new THREE.CylinderGeometry(0.25,0.35,2.4,5);tg.translate(0,1.2,0);const cg=new THREE.ConeGeometry(2.4,6,7);cg.translate(0,5,0);const sg=new THREE.SphereGeometry(2.6,7,5);sg.translate(0,4.6,0);
-  const trunk=new THREE.InstancedMesh(tg,new THREE.MeshLambertMaterial({color:"#6b4f36"}),pts.length);
-  const half=Math.ceil(pts.length/2);const pine=new THREE.InstancedMesh(cg,new THREE.MeshLambertMaterial({color:"#ffffff"}),half),broad=new THREE.InstancedMesh(sg,new THREE.MeshLambertMaterial({color:"#ffffff"}),pts.length-half);
+  const half=Math.ceil(pts.length/2);
+  const pine=new THREE.InstancedMesh(WoodlandTrees.geometry("pine",9.2,6.13),WoodlandTrees.material("pine"),half);
+  const broad=new THREE.InstancedMesh(WoodlandTrees.geometry("broad",8.1,7.3),WoodlandTrees.material("broad"),pts.length-half);
   const o3=new THREE.Object3D(),col=new THREE.Color();
-  pts.forEach((q,i)=>{const sc=0.7+rnd()*0.7;o3.position.set(q[0],hAt(q[0],q[1])-0.2,q[1]);o3.rotation.y=rnd()*6;o3.scale.set(sc,sc*(0.8+rnd()*0.5),sc);o3.updateMatrix();trunk.setMatrixAt(i,o3.matrix);
-    const m=i<half?pine:broad,j=i<half?i:i-half;m.setMatrixAt(j,o3.matrix);col.setHSL(0.27+rnd()*0.08,0.35+rnd()*0.2,0.25+rnd()*0.12);m.setColorAt(j,col);});
+  pts.forEach(([x,z],i)=>{
+    const sc=.7+rnd()*.7;
+    o3.position.set(x,hAt(x,z)-.2,z);o3.rotation.y=rnd()*6;o3.scale.set(sc,sc*(.8+rnd()*.5),sc);o3.updateMatrix();
+    const m=i<half?pine:broad,j=i<half?i:i-half;
+    m.setMatrixAt(j,o3.matrix);
+    col.setRGB(.81+rnd()*.17,.82+rnd()*.18,.80+rnd()*.18);m.setColorAt(j,col);
+  });
   if(window.Forest&&Forest.thin){seed=SEED0;for(let i=0;i<PTS0*6;i++)rnd();}
-  for(const m of [trunk,pine,broad]){m.castShadow=true;m.receiveShadow=false;scene.add(m);}TREES={trunk,pine,broad};
+  for(const m of [pine,broad]){m.castShadow=true;m.receiveShadow=false;scene.add(m);}TREES={pine,broad};
+  broad.userData.woodlandReady=true;
 }
 // Information sprites use a separate material per label. Keep the visibility that
 // gameplay assigned to each object so moving NPCs and buses resume their normal labels.
@@ -1289,34 +1401,6 @@ function welcome(){const g=PHOTOS.find(p=>p.match==="__GATE__");
  cardOpen("정문 도착",dateOf(0)+" "+fmt(tmin),(g?`<figure><img src="${esc(g.file)}" alt="정문"><figcaption>${esc(g.title)}, ${esc(g.artist)}, ${esc(g.lic)}, 위키미디어 공용</figcaption></figure>`:"")+
   `<p>OpenStreetMap의 실제 건물 ${B.length}동과 길, 실제 고도로 만든 관악캠퍼스예요. ${COURSES.length?`서울대 캠퍼스맵의 동 번호와 층 정보, ${esc(CRS.sem)} 실제 강좌 ${COURSES.length.toLocaleString()}개가 들어 있어요. 학생들은 각자 실제 시간표대로 강의실을 오갑니다. `:""}${P.classes[0]?`첫 수업은 ${fmt(P.classes[0].h*60)} <b>${esc(P.classes[0].name)}</b>, ${esc(P.classes[0].room||P.classes[0].b.label)}입니다.`:""} 노란 화살표를 따라가거나, 정문 정류장에서 셔틀을 타 보세요.</p><p class="note">이동 WASD(달리기 Shift), 말 걸기, 입장, 셔틀 E, 드래그로 시점 회전. 휴대폰은 화면을 눌러 이동.</p>`);
  act("출발하기",()=>{$("card").hidden=true;},true);if(COURSES.length){act("단과대 고르고 시간표 짜기",()=>pickMajor(true));act("내 시간표 보기",showTT);}}
-/* 나무 모델 교체: Kenney Nature Kit(CC0) glTF를 읽어 정점색 한 덩어리로 굽고 기존 인스턴스 나무의 모양만 바꾼다. 실패하면 원래 원뿔, 공 나무 유지 */
-(async function upgradeTrees(){try{
-  if(!TREES)return;
-  if(await window.Forest?.loadWoodlandTrees?.(TREES))return;
-  if(!THREE.GLTFLoader){await new Promise(res=>{const s=document.createElement("script");s.src="gltf-loader.js";s.onload=res;s.onerror=res;document.head.appendChild(s);});}
-  if(!THREE.GLTFLoader)return;const ld=new THREE.GLTFLoader();
-  const load=f=>new Promise(res=>ld.load("models/kenney/nature/"+f,g=>res(g.scene),undefined,()=>res(null)));
-  const leaf=new THREE.Color(),hsl={};
-  function bake(root,height){if(!root)return null;root.updateMatrixWorld(true);const parts=[];
-    root.traverse(m=>{if(!m.isMesh)return;const sg=m.geometry,pa=sg.attributes.position,ix=sg.index,n=ix?ix.count:pa.count,v=new THREE.Vector3();
-      // 양자화(Int16 정규화) 좌표를 실수로 먼저 푼 뒤 변환 (정규화 배열에 직접 변환하면 ±1로 잘림)
-      const P0=new Float32Array(n*3);for(let i=0;i<n;i++){const k=ix?ix.getX(i):i;v.set(pa.getX(k),pa.getY(k),pa.getZ(k)).applyMatrix4(m.matrixWorld);P0[i*3]=v.x;P0[i*3+1]=v.y;P0[i*3+2]=v.z;}
-      const c=(m.material&&m.material.color?m.material.color.clone():new THREE.Color(1,1,1));c.getHSL(hsl);
-      if(hsl.h>0.2&&hsl.h<0.55&&hsl.s>0.15){leaf.setHSL(0.27,0.42,0.30+hsl.l*0.25);c.copy(leaf);}// 청록 잎을 관악산 초록으로
-      else{c.multiplyScalar(0.62);}// 원본 나무껍질이 분홍빛으로 밝아서 어둡게
-      const col=new Float32Array(n*3);for(let i=0;i<n;i++){col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;}
-      const out=new THREE.BufferGeometry();out.setAttribute("position",new THREE.BufferAttribute(P0,3));out.setAttribute("normal",new THREE.BufferAttribute(new Float32Array(n*3),3));out.setAttribute("color",new THREE.BufferAttribute(col,3));parts.push(out);});
-    if(!parts.length)return null;let tot=0;for(const p of parts)tot+=p.attributes.position.count;
-    const P=new Float32Array(tot*3),N=new Float32Array(tot*3),C=new Float32Array(tot*3);let o=0;
-    for(const p of parts){P.set(p.attributes.position.array,o*3);N.set(p.attributes.normal.array,o*3);C.set(p.attributes.color.array,o*3);o+=p.attributes.position.count;}
-    const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(P,3));g.setAttribute("normal",new THREE.BufferAttribute(N,3));g.setAttribute("color",new THREE.BufferAttribute(C,3));
-    g.computeVertexNormals();g.computeBoundingBox();const bb=g.boundingBox,sc=height/((bb.max.y-bb.min.y)||1);g.translate(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2);g.scale(sc,sc,sc);g.computeBoundingSphere();return g;}
-  const [pi,oa]=await Promise.all([load("tree_pineTallA_detailed.json"),load("tree_oak.json")]);
-  const gp=bake(pi,8.5),go=bake(oa,7);if(!gp||!go)return;
-  const mat=new THREE.MeshLambertMaterial({vertexColors:true});const col=new THREE.Color();
-  for(const [m,g] of [[TREES.pine,gp],[TREES.broad,go]]){m.geometry.dispose();m.geometry=g;m.material=mat;for(let i=0;i<m.count;i++){col.setHSL(0.25+Math.random()*0.06,0.2,0.85+Math.random()*0.15);m.setColorAt(i,col);}if(m.instanceColor)m.instanceColor.needsUpdate=true;}
-  TREES.trunk.visible=false;TREES.kenney=true;
-}catch(e){console.warn("나무 모델 교체 실패",e);}})();
 requestAnimationFrame(frame);
 window.__g={campusTrees:TREES,ADJ,astar,renderer,skyDome,RAIN,MATS,HK,say,nearestNode,makeQuest,OUT_GATE,OUT_E,npcLeave,welcome,cardOpen,act,toast,post,badge,renderBuildingCard,skipMinutes,closeCard,newDayClasses,mkSched,sleep,walkTo,makeLabel,updatePhotoLabel,person,scene,D,BASE,LECTS,LABS,LIBS,DORMS,CLUBS,LIB,SU,ADMIN,ARCH,LINES,buildTT,isUG,isGrad,roomName,dateOf,hourOf,dayIdx,poiBy,GATE,BUDLE,JAHA,checkQuests,attendCheck,get speed(){return speed},markSide:()=>{sideDirty=true},COURSES,LECT_AT,BYDONG,setMajor,showTT,pickMajor,nowLectures,wday,pick:(x,y)=>{mv.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(mv,camera);const objs=[ground];for(const b of B)if(!b.collapsed)objs.push(b.ch?b.ch.im:b.mesh);const h=ray.intersectObjects(objs,false)[0];if(!h||h.object===ground)return null;return B.find(b=>b.mesh===h.object||(b.ch&&b.ch.im===h.object))||null;},joy,enableTouch,get camDist(){return camDist},set camDist(v){camDist=clamp(+v||65,8,220);},camera,freeSpot,buildingAt,P,npcs,B,NAMED,STOPS,buses,get t(){return tmin},set t(v){tmin=v;lastMin=Math.floor(v);},simStep,enterBuilding,exitBuilding,openTalk,busPts,NODES,interact,nearStop,boardableBus,busEta,SH,nearbyBuilding,SM,setSmash,hitAt,smashRay,restoreAll,smashResult,selectWeapon,FOODS,activeRumor,CATS,setSpeed,get facing(){return facing},hAt,campusHeight,standingHeight,walkable,faceTrail(dx,dz,distance=19){
   camYaw=Math.atan2(-dx,-dz);camPitch=.43;camDist=distance;P.yaw=Math.atan2(dx,dz);

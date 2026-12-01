@@ -61,9 +61,16 @@ function ridgeState(){
   return {triangles:end/3,sectors:parts.length,ok:complete&&end===first.index.count&&leftOnly!==rightOnly&&
     nested===rightOnly&&restored===leftOnly&&flags()===original};
 }
+r.treeTriangles=await p.evaluate(()=>{
+  const {pine,broad}=__g.campusTrees;
+  const far=__g.scene.children.find(o=>o.userData.gwImp&&o.geometry.attributes.gwC);
+  return {pine:pine.geometry.index.count/3,broad:broad.geometry.index.count/3,far:far.geometry.index.count/3,
+    maps:!!(pine.material.map?.image&&broad.material.map?.image),
+    shared:Roads.streetTrees.material.map===broad.material.map};
+});
 r.ridgeHigh=await p.evaluate(ridgeState);
 await p.evaluate(()=>GFX.set("low"));
 await p.waitForFunction(high=>__g.scene.getObjectByName("forest-ridge").geometry.index.count<high*3,r.ridgeHigh.triangles);
 r.ridgeLow=await p.evaluate(ridgeState);
-console.log(JSON.stringify(r));const ok=r.ridgeHigh.ok&&r.ridgeLow.ok&&r.s.canopy&&r.s.ridge&&r.s.thin&&r.s.thin.after<r.s.thin.before&&r.s.ring[0]+r.s.ring[1]>0&&r.bad===0&&!errs.length;
+console.log(JSON.stringify(r));const trees=r.treeTriangles;const ok=trees.maps&&trees.shared&&trees.pine<=34&&trees.broad<=46&&trees.far===2&&r.ridgeHigh.ok&&r.ridgeLow.ok&&r.s.canopy&&r.s.ridge&&r.s.thin&&r.s.thin.after<r.s.thin.before&&r.s.ring[0]+r.s.ring[1]>0&&r.bad===0&&!errs.length;
 if(errs.length)console.log('errors',errs.slice(0,6));console.log(ok?'PASS':'FAIL');await b.close();process.exit(ok?0:1);})();

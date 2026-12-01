@@ -6,8 +6,8 @@
 - facade-glass: GPT Image 2.6, 참조 = 국제백신연구소 사진(CC BY-SA 4.0, Mccannc)
 - facade-stone: GPT Image 2.6, 참조 = 규장각 사진(CC BY-SA 4.0, Ismoon)
 - facade-dorm, facade-dark, roof-green, roof-grey, asphalt, paver, grass, forest: GPT Image 2.6 (텍스트만)
-- models/hf/gate.json: 정문 사진(CC0, H. Y. Shin 000) → GPT Image 2.6 정리 렌더 → Meshy 7 image-to-3D (1만 삼각형)
-- models/hf/cat.json: GPT Image 2.6 → Meshy 7 image-to-3D
+- models/hf/campus-gate.json: 정문 사진(CC0, H. Y. Shin 000) → GPT Image 2.6 정리 렌더 → Meshy 7 image-to-3D. 광장 모듈이 꺼져 있거나 실패했을 때 쓰는 2,849삼각형 모델. 원래 강판 모서리의 법선과 1024 × 1024 표면 무늬를 보존했다.
+- models/hf/campus-cat.json: GPT Image 2.6 → Meshy 7 image-to-3D. 원본 표면을 다시 구성하고 털 무늬를 256 × 256 텍스처에 투영한 560삼각형 모델.
 변환: gltf-transform (텍스처 1024/512 JPEG, quantize) → glTF JSON(base64 내장).
 
 ## 교내 셔틀버스

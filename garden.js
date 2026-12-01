@@ -293,14 +293,14 @@ const mPond=K.pondMat();const water=new T.Mesh(K.geo(W),mPond);water.name="garde
 {let lt=performance.now();water.onBeforeRender=()=>{const n=performance.now(),dt=Math.min(0.1,(n-lt)/1000);lt=n;const r=mPond.userData.rip;r.offset.x+=dt*0.006;r.offset.y+=dt*0.004;};}
 const mLeaf=K.leafMat({flatShading:true});
 const O=new T.Object3D();
-function inst(geo,list,name,colorFn,shadow){const im=new T.InstancedMesh(geo,mLeaf,Math.max(1,list.length));im.count=list.length;
+function inst(geo,list,name,colorFn,shadow,material=mLeaf){const im=new T.InstancedMesh(geo,material,Math.max(1,list.length));im.count=list.length;
   list.forEach((t,i)=>{const y=t.y!=null?t.y:gH(t.x,t.z)-0.05;O.position.set(t.x,y,t.z);O.rotation.set(0,t.r||0,0);if(Array.isArray(t.s))O.scale.set(t.s[0],t.s[1],t.s[2]);else O.scale.set(t.s,t.s*(0.92+((i*37)%10)/40),t.s);O.updateMatrix();im.setMatrixAt(i,O.matrix);im.setColorAt(i,colorFn(t,i));});
   im.instanceMatrix.setUsage(T.DynamicDrawUsage);im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.computeBoundingSphere();im.name=name;im.castShadow=!!shadow&&!LOW;im.receiveShadow=true;im.userData.garden=1;root.add(im);return im;}
 const tc=K.rng(77);const C1=new T.Color();
 const colTree=t=>K.treeColor(t.kind,tc,C1);
-const imT=inst(K.broadleafGeo(DET),TREES,"garden-trees",colTree,true);
-const imP=inst(K.pineGeo(DET),PINES,"garden-pines",t=>K.treeColor("pine",tc,C1),true);
-const imW=inst(K.willowGeo(DET),WILLOWS,"garden-willows",t=>K.treeColor("willow",tc,C1),true);
+const imT=inst(WoodlandTrees.geometry("broad",6.8,5),TREES,"garden-trees",colTree,true,WoodlandTrees.material("broad"));
+const imP=inst(WoodlandTrees.geometry("pine",6.6,4.8),PINES,"garden-pines",t=>K.treeColor("pine",tc,C1),true,WoodlandTrees.material("pine"));
+const imW=inst(WoodlandTrees.geometry("willow",6.1,5.4),WILLOWS,"garden-willows",t=>K.treeColor("willow",tc,C1),true,WoodlandTrees.material("willow"));
 const imS=inst(K.shrubGeo(DET,LOW?5:8),PLANTS,"garden-plants",t=>t.c,false);
 G.scene.add(root);API.root=root;
 // 계절이 바뀌면 나무 색 다시

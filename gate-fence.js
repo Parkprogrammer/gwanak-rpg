@@ -111,16 +111,10 @@ const panelGeo=merge(parts.splice(0));
 // 볼라드: 원기둥+둥근 머리, 밑동 어두운 띠
 const bolGeo=(()=>{const a=paint(new T.CylinderGeometry(0.11,0.13,0.72,10).translate(0,0.36,0),"#ffffff"),b=paint(new T.SphereGeometry(0.11,10,6,0,Math.PI*2,0,Math.PI/2).translate(0,0.72,0),"#ffffff"),
   c=paint(new T.CylinderGeometry(0.135,0.14,0.06,10).translate(0,0.03,0),"#3a3a3a"),d=paint(new T.CylinderGeometry(0.112,0.112,0.06,10,1,true).translate(0,0.58,0),"#f2f2ee");return merge([a,b,c,d]);})();
-// 나무: roads.js 가로수꼴(6각 줄기 + 평면 음영 이십면체 수관), 수관 둘을 겹침. 줄기 정점색은 초록 인스턴스색과 곱해져 갈색이 되게
-const treeGeo=(()=>{const tr=paint(new T.CylinderGeometry(0.13,0.22,3.0,6).translate(0,1.5,0),"#ffb090");
-  const c1=new T.IcosahedronGeometry(2.2,1);c1.scale(1,0.85,1);c1.translate(0,4.2,0);const c2=new T.IcosahedronGeometry(1.55,1);c2.scale(1,0.9,1);c2.translate(0.7,5.6,-0.4);
-  const k1=paint(c1,"#ffffff"),k2=paint(c2,"#e6f0d8");for(const k of [k1,k2])k.computeVertexNormals();return merge([tr,k1,k2]);})();
-
 /* 4) 인스턴스 놓기 */
 const root=new T.Group();root.name="gate-fence";
 const mPanel=new T.MeshLambertMaterial({color:"#ffffff",vertexColors:true});
 const mBol=new T.MeshLambertMaterial({color:"#ffffff",vertexColors:true});
-const mTree=new T.MeshLambertMaterial({color:"#ffffff",vertexColors:true,flatShading:true});
 const M=new T.Matrix4(),o3=new T.Object3D(),col=new T.Color();
 // 난간
 const PN=[];for(let k=0;k<cuts.length-1;k++){const a=cuts[k],b=cuts[k+1];if(inHole(a,b))continue;PN.push([a,b]);}
@@ -142,61 +136,18 @@ for(const [row,off0,step] of [[0,1.7,3.1],[1,4.4,3.4],[2,7.4,3.8]]){for(let s=ro
   if(holeMid.some(h=>{const dx=x-h.x,dz=z-h.z,along=Math.abs(dx*-h.wz+dz*h.wx),out=dx*h.wx+dz*h.wz;return along<1.9&&out>-1&&out<12;}))continue;// 쥐구멍 뒤 통로
   if(R&&R.blocked&&R.blocked(x,z,1.0))continue;if(G.buildingAt&&G.buildingAt(x,z,1.5))continue;if(nearSeg(x,z,1.1))continue;
   TR.push([x,z,0.8+rr()*0.45,rr()]);}}
-const imT=new T.InstancedMesh(treeGeo,mTree,Math.max(1,TR.length));imT.count=TR.length;
+const imT=new T.InstancedMesh(WoodlandTrees.geometry("broad",7,6.2),WoodlandTrees.material("broad"),Math.max(1,TR.length));imT.count=TR.length;
 TR.forEach(([x,z,sc,h],i)=>{o3.position.set(x,gH(x,z)-0.1,z);o3.rotation.set(0,h*6.28,0);o3.scale.set(sc,sc*(0.9+rr()*0.3),sc);o3.updateMatrix();imT.setMatrixAt(i,o3.matrix);
-  // 수관 색: roads.js 가로수와 같은 범위(HSL 0.24~0.30), 사진처럼 짙은 녹색 쪽으로
-  col.setHSL(0.24+rr()*0.07,0.36+rr()*0.16,0.24+rr()*0.08);imT.setColorAt(i,col);});
-for(const im of [imP,imB,imT]){im.instanceMatrix.setUsage(T.DynamicDrawUsage);im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.computeBoundingSphere();im.receiveShadow=true;im.userData.gateFence=1;root.add(im);}
+  col.setRGB(.76+.21*h,.80+.15*h,.76+.17*(1-h));imT.setColorAt(i,col);});
+for(const m of [imP,imB,imT]){m.userData.gateFence=1;m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.computeBoundingSphere();m.receiveShadow=true;root.add(m);}
 imP.name="gate-fence-rail";imB.name="gate-fence-bollard";imT.name="gate-fence-trees";imT.castShadow=!LOW;
 G.scene.add(root);API.root=root;
 // 멀면 숨김
 const CEN=atS(LEN/2);
-let foliageRequested=false;
-function loadFoliage(){
-  foliageRequested=true;
-  function install(map,atlas){
-    map.colorSpace=T.SRGBColorSpace;
-    // 약간 볼록한 잎 면을 교차시켜 비스듬한 시점에서도 수관의 깊이가 보이게 한다.
-    const pos=[],normals=[],uv=[],indices=[];
-    for(let k=0;k<3;k++){
-      const angle=k*Math.PI/3,dx=Math.cos(angle),dz=Math.sin(angle);
-      const first=pos.length/3;
-      for(const v of [0,0.48,1])for(const u of [0,0.5,1]){
-        const side=(u-0.5)*6.2;
-        const bow=(1-Math.abs(2*u-1))*Math.sin(v*Math.PI)*0.6;
-        pos.push(dx*side-dz*bow,v*7.0,dz*side+dx*bow);
-        normals.push(0,1,0);uv.push(u,atlas ? .25+.75*v : v);
-      }
-      for(let j=0;j<2;j++)for(let i=0;i<2;i++){
-        const a=first+j*3+i;
-        // 양면에 같은 위쪽 법선을 써서 나무를 돌려 보아도 명암이 뒤집히지 않는다.
-        indices.push(a,a+1,a+3,a+1,a+4,a+3,a+3,a+1,a,a+3,a+4,a+1);
-      }
-    }
-    const g=new T.BufferGeometry();
-    g.setAttribute("position",new T.Float32BufferAttribute(pos,3));
-    g.setAttribute("normal",new T.Float32BufferAttribute(normals,3));
-    g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
-    g.setIndex(indices);
-    const material=new T.MeshLambertMaterial({map,alphaTest:0.32});
-    imT.geometry=g;imT.material=material;
-    TR.forEach((tree,i)=>{
-      const h=tree[3];
-      imT.setColorAt(i,col.setRGB(0.76+0.21*h,0.80+0.15*h,0.76+0.17*(1-h)));
-    });
-    if(imT.instanceColor)imT.instanceColor.needsUpdate=true;
-    imT.computeBoundingSphere();
-    treeGeo.dispose();mTree.dispose();
-  }
-  function loadPhoto(){new T.TextureLoader().load("tex/gate-zelkova.webp",map=>install(map,false));}
-  if(window.Forest?.loadBroadleafAtlas) Forest.loadBroadleafAtlas().then(map=>map?install(map,true):loadPhoto());
-  else loadPhoto();
-}
 function vis(){
   const c=G.camera;if(!c)return;
   const distance=Math.hypot(c.position.x-CEN.x,c.position.z-CEN.z);
   root.visible=distance<700+LEN/2;
-  if(distance<125+LEN/2&&!foliageRequested)loadFoliage();
 }
 vis();API._vis=setInterval(vis,500);
 

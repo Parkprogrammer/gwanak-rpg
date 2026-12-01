@@ -112,7 +112,7 @@ function run(G){
 
   const K={roof:col("#e6eaee"),ridge:col("#8d939a"),fascia:col("#e2e0da"),soffit:col("#c9c7c1"),gable:col("#6e6a66"),gableTrim:col("#d8d4cb"),
     brick:col("#8f9195"),brickDark:col("#7c7f84"),stone:col("#c9c6be"),stoneW:col("#b8b4ab"),pave:col("#d5d1c8"),panel:col("#5d6168"),fasciaDark:col("#4a4e54"),
-    core:col("#bdbbb5"),rail:col("#eef0f0"),tower:col("#66696d"),canopy:col("#d0cec8"),pine:col("#2f4a2c"),pine2:col("#3c5a33"),trunk:col("#6a4b35"),
+    core:col("#bdbbb5"),rail:col("#eef0f0"),tower:col("#66696d"),canopy:col("#d0cec8"),
     juniper:col("#4f7a32"),shrub:col("#48663a"),soil:col("#5d4a3a"),rock:col("#c0b6a4"),metal:col("#9aa0a6")};
   const UVS=2.4;// 텍스처 한 장 = 2.4m
 
@@ -395,19 +395,21 @@ function run(G){
     for(let i=0;i<4;i++){const a=c[i],d=c[(i+1)%4];const hn=[(a[0]+d[0])/2-cx,0,(a[2]+d[2])/2-cz];quad(A,[a[0],y0,a[2]],[d[0],y0,d[2]],[d[0],y1,d[2]],[a[0],y1,a[2]],PLAIN,PLAIN,PLAIN,PLAIN,k,hn);}
     quad(A,[c[0][0],y1,c[0][2]],[c[1][0],y1,c[1][2]],[c[2][0],y1,c[2][2]],[c[3][0],y1,c[3][2]],PLAIN,PLAIN,PLAIN,PLAIN,k,[0,1,0]);
     quad(A,[c[0][0],y0,c[0][2]],[c[1][0],y0,c[1][2]],[c[2][0],y0,c[2][2]],[c[3][0],y0,c[3][2]],PLAIN,PLAIN,PLAIN,PLAIN,k,[0,-1,0]);}
-  // 둘레 소나무(우산 모양 수관), 낙엽수 몇 그루: 길, 다른 건물, 외곽선 밖 4~10m
-  {const nT=tierLow?4:12;let put=0;for(let k=0;k<160&&put<nT;k++){const e=G0.edges[Math.floor(rnd()*G0.edges.length)];if(ent&&e===ent&&rnd()<0.7)continue;const f=rnd();const o=4+rnd()*6;
-      const x=e.a[0]+(e.c[0]-e.a[0])*f+e.nx*o,z=e.a[1]+(e.c[1]-e.a[1])*f+e.nz*o;if(!freeAt(x,z,2))continue;const gy=hAt(x,z);const h=6+rnd()*4;const lean=(rnd()-0.5)*0.25;
-      const tm=new T.Matrix4().compose(new T.Vector3(x,gy-0.3,z),new T.Quaternion().setFromEuler(new T.Euler(lean,rnd()*6,lean*0.6)),new T.Vector3(0.28,h,0.28));
-      const tg=new T.CylinderGeometry(0.7,1,1,5,1);tg.translate(0,0.5,0);addGeo(G0.Wl,tg,tm,K.trunk,PLAIN);tg.dispose();
-      const top=new T.Vector3(0,h-0.3,0).applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(lean,0,lean*0.6)));
-      for(let j=0;j<3;j++){const r=1.6+rnd()*1.3;const cxp=x+top.x+(rnd()-0.5)*2.2,cyp=gy+top.y-j*1.3,czp=z+top.z+(rnd()-0.5)*2.2;
-        addGeo(G0.Wl,ICO,new T.Matrix4().compose(new T.Vector3(cxp,cyp,czp),new T.Quaternion(),new T.Vector3(r*1.2,r*0.45,r)),j%2?K.pine:K.pine2,PLAIN);}
-      put++;}API.stats.trees=put;}
-
+  // Stone paths and entrances keep their original clearance from the pines.
+  const pines=[];
+  const quota=tierLow?4:12;
+  for(let k=0;k<160&&pines.length<quota;k++){
+    const e=G0.edges[Math.floor(rnd()*G0.edges.length)];
+    if(ent&&e===ent&&rnd()<.7)continue;
+    const f=rnd(),o=4+rnd()*6,x=e.a[0]+(e.c[0]-e.a[0])*f+e.nx*o,z=e.a[1]+(e.c[1]-e.a[1])*f+e.nz*o;
+    if(freeAt(x,z,2)&&pines.every(t=>Math.hypot(t.x-x,t.z-z)>3))pines.push({x,y:hAt(x,z)-.3,z,height:7+rnd()*4,width:5+rnd()});
+  }
+  API.stats.trees=pines.length;
   const grp=new T.Group();grp.name="kyujanggak";
   const mkMesh=(A,m,cast)=>{if(!A.p.length)return null;const me=new T.Mesh(toGeo(A),m);me.castShadow=!!cast;me.receiveShadow=true;me.matrixAutoUpdate=false;me.updateMatrix();return me;};
   const near=new T.Group();const meshes=[mkMesh(G0.R,M.roof,true),mkMesh(G0.Wl,M.wall,true),mkMesh(G0.Gl,M.glass,false),mkMesh(G0.Tx,M.text,false)].filter(Boolean);meshes.forEach(m=>near.add(m));
+  const grove=WoodlandTrees.instances("pine",pines);grove.castShadow=!tierLow;grove.receiveShadow=true;
+  near.add(grove);
   // 열주: 굵은 원기둥 InstancedMesh 1개(벽 재질 공유)
   const colPos=[];{const a=Lh/2-1.1,c=Wh/2-1.1;const ns=7,nt=4;
     for(let i=0;i<ns;i++){const s=-a+2*a*i/(ns-1);colPos.push([s,-c],[s,c]);}for(let j=1;j<nt-1;j++){const t=-c+2*c*j/(nt-1);colPos.push([-a,t],[a,t]);}}
@@ -434,8 +436,8 @@ function run(G){
     const winter=document.body&&document.body.dataset.season==="winter";if(winter!==API._winter){API._winter=winter;M.roof.emissive.set(winter?"#6f767d":"#000000");}
   }catch(err){console.warn("[kyujanggak] tick",err);}}
   setInterval(tick,300);tick();
-  let tris=0;near.traverse(o=>{if(o.isMesh&&o.geometry.attributes.position)tris+=o.geometry.attributes.position.count/3*(o.isInstancedMesh?o.count:1);});
-  API.stats={ms:Math.round(performance.now()-t0),draws:{near:meshes.length+1,far:farG.children.length},tris:Math.round(tris),columns:colPos.length,low:tierLow,
+  let tris=0;near.traverse(o=>{if(o.isMesh&&o.geometry.attributes.position)tris+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);});
+  API.stats={ms:Math.round(performance.now()-t0),draws:{near:near.children.length,far:farG.children.length},tris:Math.round(tris),columns:colPos.length,low:tierLow,
     yTerrace:+yT.toFixed(1),ridge:+yG.toFixed(1),ground:[+gLo.toFixed(1),+gHi.toFixed(1)],center:W(cs,ct).map(v=>+v.toFixed(1)),...API.stats};
   API.group=grp;API.ready=true;
 }

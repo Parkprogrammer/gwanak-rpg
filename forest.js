@@ -4,12 +4,12 @@
    ① 산, 숲(주력): 지형 재질 셰이더가 숲 마스크(작은 RG8 텍스처 하나)를 읽어 숲 안쪽 지면을 몇 m 들어 올리고(카메라 22m 안은 0),
       세포 잡음으로 수관 덩어리 색, 틈 그늘, 가짜 노멀을 그린다. 지오메트리 추가 없음. 계절 색(봄 연두, 꽃, 여름 짙은 녹색, 가을 단풍, 겨울 앙상+눈).
    ② 3D 나무는 길가만: index.html 이 뿌리던 숲 나무(최대 8000)는 길(차도, 인도, 계단)에서 12m 안 것만 남긴다(Forest.thin).
-      공원, 잔디의 드문 나무는 그대로. 줄기 InstancedMesh(Kenney 교체 뒤 안 보임)는 버린다. 가로수는 roads.js 그대로.
+      공원과 잔디의 나무, 가로수, 숲 나무가 같은 사진 아틀라스를 공유한다. 줄기와 잎을 한 메시로 그린다.
    ③ 보통, 높음은 플레이어 둘레 고리(90/130m) 안의 길가 숲 띠(길에서 9~10m)를 격자+해시 위치의 진짜 나무로 촘촘히 채운다.
       render.js '가까운 나무 복사본'(고정 크기 InstancedMesh) 빈칸에 넣으므로 그리기 호출, 버퍼 0 추가. 차도, 인도(Roads.blocked), 건물 2.5m, 
       체육시설, 잔디, 광장(마스크에서 뺌)은 피한다. 낮음은 반경과 밀도를 줄여 길가 나무를 표시한다.
    ④ 지도 밖 산: Copernicus GLO-30 지표고와 Sentinel-2 자연색 영상으로 관악산과 주변 시가지를 잇는다.
-   ?forest=0 이면 아무것도 하지 않는다(전후 비교). window.Forest {off, stats(), masks}. 측정 tests/forestshots.js. */
+   ?forest=0은 숲 지형과 나무 솎기를 끈다. window.Forest {off, stats(), masks}. 측정 tests/forestshots.js. */
 (function(){
 "use strict";
 const T=window.THREE;const QS=new URLSearchParams(location.search);
@@ -21,7 +21,7 @@ const GFXOFF=/^(0|off)$/.test(QS.get("gfx")||"");
 // band: 근경 고리에서 진짜 나무를 채우는 길가 띠 폭(m, 0 = 고리 안 씀). 낮음은 셰이더와 작은 고리를 쓴다.
 const TIER={low:{ring:55,cell:5.6,fill:0.90,band:12,lift:6.5,q:0},mid:{ring:90,cell:4.6,fill:0.95,band:9,lift:7.5,q:1},high:{ring:130,cell:4.0,fill:1,band:10,lift:8.5,q:1}};
 const tierNow=()=>{const t=window.GFX&&GFX.tier;return TIER[t]?t:(MOBILE?"low":"mid");};
-const ST={thin:null,ring:[0,0],fills:0,ringMs:0,trunk:0,canopy:false,ridge:false,season:"",maskBytes:0,errors:0};
+const ST={thin:null,ring:[0,0],fills:0,ringMs:0,canopy:false,ridge:false,season:"",maskBytes:0,errors:0};
 function season(){const s=document.body&&document.body.dataset.season;if(s)return s;try{if(window.ASSETS&&ASSETS.season&&ASSETS.season.cur)return ASSETS.season.cur;}catch(e){}return "spring";}
 const sstep=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
 function pip(x,z,P){let o=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])o=!o;}return o;}
@@ -110,79 +110,6 @@ API.thin=function(pts,o){if(GFXOFF)return pts;try{buildMask(o.D,o.hAt,o.BASE);}c
 
 /* The lower stem is solid and continues underground on sloping ground. Bent
    crown planes preserve fine twig and leaf cut-outs when viewed along the trail. */
-function woodlandGeometry(height,width,views,stemTop,stemU,crownOnly=false){
-  const positions=[],normals=[],uv=[],colors=[],index=[];
-  const vertex=(x,y,z,nx,ny,nz,u,v,alpha=1)=>{
-    positions.push(x,y,z);normals.push(nx,ny,nz);uv.push(u,v);colors.push(1,1,1,alpha);
-    return positions.length/3-1;
-  };
-  const quad=(a,b,c,d)=>index.push(a,b,c,b,d,c);
-  const stemRadius=width*(views===2?.015:.022);
-  const levels=[-.75,0,height*stemTop,height*(stemTop+.14)];
-  const radii=[stemRadius*1.25,stemRadius,stemRadius*.94,stemRadius*.29],sides=6;
-  for(let row=0;!crownOnly&&row<levels.length;row++)for(let i=0;i<=sides;i++){
-    const a=i/sides*2*Math.PI,c=Math.cos(a),s=Math.sin(a);
-    vertex(c*radii[row],levels[row],s*radii[row],c*.55,.83,s*.55,
-      i/sides,.01+.22*(levels[row]-levels[0])/(levels[3]-levels[0]),row===3?0:1);
-    if(row&&i){const j=row*(sides+1)+i;quad(j-1,j,j-sides-2,j-sides-1);}
-  }
-  // Two perpendicular photographs for the pine. The broadleaf crown uses three
-  // bent sheets with varying widths to give branches depth from every approach.
-  const planes=views===2?2:3;
-  for(let p=0;p<planes;p++){
-    const angle=p*Math.PI/planes,dx=Math.cos(angle),dz=Math.sin(angle),start=positions.length/3;
-    // Keep both edges, the central bend and the short alpha fade at the stem.
-    const rows=crownOnly?[.25,.35,.54,1]:[stemTop-.055,stemTop+.035,.54,1];
-    const columns=3;
-    for(const v of rows)for(let j=0;j<columns;j++){
-      const u=j/(columns-1),t=(u-stemU)*width*(p===2?.91:1);
-      const bow=Math.sin(Math.PI*u)*sstep(stemTop+.06,.5,v)*Math.sin(Math.PI*v)*width*.10;
-      const y=crownOnly?(v-.25)/.75-.5:height*v;
-      vertex(dx*t-dz*bow,y,dz*t+dx*bow,0,1,0,(p%views+u)/views,.25+v*.75,v===rows[0]?0:1);
-    }
-    for(let i=0;i<rows.length-1;i++)for(let j=0;j<columns-1;j++){
-      const a=start+i*columns+j,b=a+columns;quad(a,a+1,b,b+1);quad(a+1,a,b+1,b);
-    }
-  }
-  const g=new T.BufferGeometry();
-  g.setAttribute("position",new T.Float32BufferAttribute(positions,3));
-  g.setAttribute("normal",new T.Float32BufferAttribute(normals,3));
-  g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
-  g.setAttribute("color",new T.Float32BufferAttribute(colors,4));
-  g.setIndex(index);g.computeBoundingSphere();return g;
-}
-API.makeParkCrown=()=>woodlandGeometry(1,1,1,.22,.480,true);
-
-// Both woodland and gate trees use the same broadleaf map and GPU texture.
-let broadAtlas;
-const smallAtlas = MOBILE || QS.get("gfx")==="low";
-function loadAtlas(species) {
-  const url="tex/woodland-"+species+"-atlas"+(smallAtlas?"-small":"")+".webp";
-  return new Promise(resolve=>new T.TextureLoader().load(url,map=>{
-    map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;resolve(map);
-  },undefined,()=>resolve(null)));
-}
-API.loadBroadleafAtlas=()=>broadAtlas||(broadAtlas=loadAtlas("broad"));
-API.loadWoodlandTrees=async function(trees){
-  const [pine,broad]=await Promise.all([loadAtlas("pine"),API.loadBroadleafAtlas()]);
-  if(!pine||!broad){pine?.dispose();return false;}
-  const shapes=[[trees.pine,pine,woodlandGeometry(9.2,6.13,2,.14,.478)],
-                [trees.broad,broad,woodlandGeometry(8.1,7.3,1,.22,.480)]];
-  for(const [tree,map,shape] of shapes){
-    const mat=new T.MeshLambertMaterial({map,alphaTest:.26,vertexColors:true});
-    tree.geometry.dispose();tree.material.dispose();tree.geometry=shape;tree.material=mat;
-    const rgb=tree.instanceColor.array;
-    for(let i=0;i<rgb.length;i+=3){
-      const tone=.80+.20*((i*7919)%101)/100;rgb[i]=tone*.94;rgb[i+1]=tone;rgb[i+2]=tone*.94;
-    }
-    tree.instanceColor.needsUpdate=true;
-  }
-  trees.trunk.visible=false;
-  trees.broad.userData.woodlandReady=true;
-  window.dispatchEvent(new Event("gwanak:woodland-ready"));
-  return true;
-};
-
 /* ───────── 3) 근경 고리: render.js impTick 이 원래 나무를 복사한 뒤 남은 칸을 채운다 ───────── */
 const OFFS={};function offsets(t){if(OFFS[t])return OFFS[t];const P=TIER[t],r=Math.ceil(P.ring/P.cell),a=[];for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const d=Math.hypot(i,j)*P.cell;if(d<=P.ring+P.cell)a.push([i,j,d]);}a.sort((p,q)=>p[2]-q[2]);return OFFS[t]=a;}
 function h32(a,b,c){let h=(Math.imul(a,73856093)^Math.imul(b,19349663)^Math.imul(c,83492791))>>>0;h=Math.imul(h^(h>>>15),2246822507)>>>0;h=Math.imul(h^(h>>>13),3266489909)>>>0;return (h^(h>>>16))>>>0;}
@@ -673,10 +600,6 @@ function ridgeSeason(){
   window.MountainTerrain?.tint?.fromArray(color);
 }
 
-/* ───────── 6) 줄기 InstancedMesh 버리기(Kenney 나무로 바뀐 뒤 안 보이는 것) ───────── */
-function dropTrunk(G){const t=G.campusTrees?.trunk;if(!t||t.visible||t.parent!==G.scene)return;
-  ST.trunk=t.count;G.scene.remove(t);t.geometry.dispose();t.dispose&&t.dispose();}
-
 // Plaza paving and custom building footprints can install after Roads graded
 // the tree sources. Check the full map once the building queue drains, then
 // mark the source matrices for both near and distant impostor copies.
@@ -690,8 +613,6 @@ function clearOccupiedTrees(G){
   }
   if(!pendingTreeClear||window.BuildQueue?.pending)return;
   pendingTreeClear=false;
-  const trunk=trees.trunk;
-  let offset=0,trunkChanged=false;
   for(const mesh of [trees.pine,trees.broad]){
     const matrix=mesh.instanceMatrix.array;
     let changed=false;
@@ -699,12 +620,9 @@ function clearOccupiedTrees(G){
       const j=i*16,x=matrix[j+12],z=matrix[j+14];
       if(matrix[j+5]===0||!(road(x,z,0)||building(x,z,0)))continue;
       mesh.setMatrixAt(i,hiddenTree);changed=true;
-      if(trunk?.visible){trunk.setMatrixAt(offset+i,hiddenTree);trunkChanged=true;}
     }
     if(changed)mesh.instanceMatrix.needsUpdate=true;
-    offset+=mesh.count;
   }
-  if(trunkChanged)trunk.instanceMatrix.needsUpdate=true;
 }
 
 /* ───────── 설치 ───────── */
@@ -716,9 +634,9 @@ function install(G){if(!M.ok)buildMask(G.D,G.hAt,G.BASE||40);buildRidge(G);ridge
     if(RIDGE.mesh&&RIDGE.q!==TIER[tierNow()].q){setReliefDetail(TIER[tierNow()].q);RIDGE.mesh.material.needsUpdate=true;reliefTexture(G);}
     texTick();
     const s=season();if(s!==ST.season){ST.season=s;canopySeason();ridgeSeason();}else if(CAN.U)CAN.U.gwFL.value.x=TIER[tierNow()].lift*((SEA_CAN[s]||[])[5]?0.7:1);
-    dropTrunk(G);clearOccupiedTrees(G);}catch(e){if(ST.errors++<5)console.warn("[forest]",e);}};
+    clearOccupiedTrees(G);}catch(e){if(ST.errors++<5)console.warn("[forest]",e);}};
   setInterval(tick,1000);tick();
-  API.stats=()=>({tier:tierNow(),season:season(),thin:ST.thin,ring:ST.ring.slice(),ringMs:ST.ringMs,fills:ST.fills,trunkDropped:ST.trunk,canopy:ST.canopy,ridge:ST.ridge,ridgeVerts:ST.ridgeVerts,maskBytes:ST.maskBytes,maskSize:ST.maskSize,maskMs:M.ms,errors:ST.errors,tex:ST.tex||"",granite:!!FT.gr,texW:+TEXU.gwFX.value.x.toFixed(2),texGpuKB:ST.texGpuKB||0,texErr:FT.err});
+  API.stats=()=>({tier:tierNow(),season:season(),thin:ST.thin,ring:ST.ring.slice(),ringMs:ST.ringMs,fills:ST.fills,canopy:ST.canopy,ridge:ST.ridge,ridgeVerts:ST.ridgeVerts,maskBytes:ST.maskBytes,maskSize:ST.maskSize,maskMs:M.ms,errors:ST.errors,tex:ST.tex||"",granite:!!FT.gr,texW:+TEXU.gwFX.value.x.toFixed(2),texGpuKB:ST.texGpuKB||0,texErr:FT.err});
   API.ready=true;}
 (function wait(n){const G=window.__g;if(G&&G.scene&&G.D&&G.hAt&&G.renderer){try{install(G);}catch(e){console.warn("[forest] install",e);API.error=String(e);}}else if(n<1200)setTimeout(()=>wait(n+1),100);})(0);
 })();

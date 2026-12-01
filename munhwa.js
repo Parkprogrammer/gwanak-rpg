@@ -509,7 +509,7 @@ function build(){
   /* ── 부품(InstancedMesh 1): 퍼걸러, 가로등 기둥, 벤치, 나무 줄기, 난간 기둥 ── */
   const parts=[],plants=[];const ROT=Math.atan2(-UZ,UX);
   const PB=(u,v,y,su,sy,sv,c)=>parts.push({u,v,y,su,sy,sv,c});
-  const C_W=new T.Color("#f6f4ef"),C_D=new T.Color("#4a4f55"),C_WOOD=new T.Color("#b0875a"),C_BARK=new T.Color("#5e4a38");
+  const C_W=new T.Color("#f6f4ef"),C_D=new T.Color("#4a4f55"),C_WOOD=new T.Color("#b0875a");
   const pergola=(u0,u1,v0,v1,yf,h)=>{const yt=(typeof yf==="number"?yf:0);const Y=(u,v)=>typeof yf==="number"?yf:yf(u,v);const top=Math.max(Y(u0,v0),Y(u1,v0),Y(u1,v1),Y(u0,v1))+h;
     for(const u of [u0,(u0+u1)/2,u1])for(const v of [v0,v1]){const y=Y(u,v);PB(u,v,(y+top)/2,0.28,top-y,0.28,C_W);}
     for(const v of [v0,v1])PB((u0+u1)/2,v,top+0.15,u1-u0+0.6,0.32,0.3,C_W);
@@ -526,14 +526,21 @@ function build(){
   // 흰 계단 손스침 기둥(가운데, 양끝)
   for(const v of [STEP.w0+0.2,(STEP.w0+STEP.w1)/2,STEP.w1-0.2]){const N=8;for(let i=0;i<=N;i++){const u=STEP.u0+0.4+i*(STEP.u1-STEP.u0-0.8)/N;const y=S(u,v)||F0;PB(u,v,y+0.5,0.06,1.0,0.06,C_D);}
     const ya=(S(STEP.u0+0.4,v)||F0)+1.0,yb2=F0+1.0;const L=Math.hypot(STEP.u1-STEP.u0-0.8,yb2-ya);parts.push({u:(STEP.u0+STEP.u1)/2,v,y:(ya+yb2)/2,su:L,sy:0.06,sv:0.06,c:C_D,pitch:Math.atan2(yb2-ya,STEP.u1-STEP.u0-0.8)});}
-  /* ── 식물(InstancedMesh 1): 꽃, 나무 수관, 측백나무 ── */
+  /* ── 꽃과 옥상 관목, 화단 교목과 측백나무 ── */
+  const broadTrees=[],conifers=[];
+  function plantTree(batch,u,v,y,width,height){
+    const [x,z]=world(u,v);batch.push({x,y,z,width,height});
+  }
   const PL_=(u,v,y,sx,sy,sz,c)=>plants.push({u,v,y,sx,sy,sz,c:new T.Color(c)});
   for(const B of BEDS){const pal=B.f;const du=0.7,dv=0.7;for(let u=B.u0+0.6;u<B.u1-0.4;u+=du)for(let v=B.v0+0.6;v<B.v1-0.4;v+=dv){if(B.tree&&rnd()<0.45)continue;const c=pal[Math.floor(rnd()*pal.length)];const r=0.28+rnd()*0.14;
       PL_(u+(rnd()-0.5)*0.3,v+(rnd()-0.5)*0.3,B.y+r*0.5,r,r*0.75,r,c);}
-    if(B.tree)for(const u of [B.u0+3,B.u1-3]){const v=(B.v0+B.v1)/2;PB(u,v,B.y+1.3,0.22,2.6,0.22,C_BARK);PL_(u,v,B.y+3.4,2.0,1.7,2.0,"#5f8f3e");PL_(u+0.6,v+0.4,B.y+4.1,1.4,1.2,1.4,"#73a04c");}}
+    if(B.tree)for(const u of [B.u0+3,B.u1-3])plantTree(broadTrees,u,(B.v0+B.v1)/2,B.y,4.0,5.0);
+  }
   // 남서쪽 측백나무 줄, 북동쪽 둥근 나무, 잔디 가장자리 나무
-  for(let u=58;u<=148;u+=6.2){const v=-9.6,y=ghL(u,v);PB(u,v,y+0.6,0.25,1.2,0.25,C_BARK);PL_(u,v,y+4.6,1.25,4.2,1.25,rnd()<0.5?"#3f6b34":"#46743a");}
-  for(const [u,v] of [[64,53.4],[76,53.4],[4,-1.8],[12,-1.8],[4,54.5],[12,54.5]]){const y=v<0||u<40?lawnY(u,v):plazaY(u,v);PB(u,v,y+1.5,0.3,3,0.3,C_BARK);PL_(u,v,y+4.3,2.6,2.2,2.6,"#5d8c3c");PL_(u+0.9,v-0.5,y+5.0,1.8,1.6,1.8,"#6f9e48");}
+  for(let u=58;u<=148;u+=6.2)plantTree(conifers,u,-9.6,ghL(u,-9.6),2.5,8.8);
+  for(const [u,v] of [[64,53.4],[76,53.4],[4,-1.8],[12,-1.8],[4,54.5],[12,54.5]]){
+    plantTree(broadTrees,u,v,v<0||u<40?lawnY(u,v):plazaY(u,v),5.2,6.6);
+  }
   // 옥상 정원 관목
   for(const [u,v,y] of [[60,40,T1Y],[61,48,T1Y],[67,46,F0+9.5],[76,48,F0+14],[96,4,API._entTop],[114,20,API._entTop],[130,16,API._pavTop],[138,18,API._pavTop]])PL_(u,v,y+0.45,0.9,0.6,0.9,"#5a8a3a");
 
@@ -556,8 +563,10 @@ function build(){
   const partM=new T.MeshLambertMaterial({color:"#ffffff"});
   const partsIM=inst(parts,new T.BoxGeometry(1,1,1),partM,"munhwa-parts");partsIM.castShadow=!MOBILE;
   const plantM=new T.MeshLambertMaterial({color:"#ffffff",flatShading:true});
-  const plantsIM=inst(plants,new T.IcosahedronGeometry(1,1),plantM,"munhwa-plants");plantsIM.castShadow=!MOBILE;
-  grp.add(glass,ground,partsIM,plantsIM,lights);
+  const plantsIM=inst(plants,new T.IcosahedronGeometry(1,0),plantM,"munhwa-plants");plantsIM.castShadow=!MOBILE;
+  const canopy=WoodlandTrees.instances("broad",broadTrees),hedgerow=WoodlandTrees.instances("pine",conifers);
+  canopy.castShadow=hedgerow.castShadow=!MOBILE;canopy.receiveShadow=hedgerow.receiveShadow=true;
+  grp.add(glass,ground,partsIM,plantsIM,lights,canopy,hedgerow);
   /* ── 이름표, 높이, 카드 ── */
   const TOP=HT;b.h=HALL.top;b.top=TOP;b.H=TOP-b.ground;b.fl=3;
   b.bld={roofY:HR,wallTop:HT,floorH:4.5,anchor:F0};
@@ -568,7 +577,7 @@ function build(){
   for(let u=LAWN.u0+1;u<PLAZA.u1;u+=3)for(let v=PLAZA.v0+0.5;v<PLAZA.v1;v+=3){if(S(u,v)==null)continue;const [x,z]=world(u,v);
     if(R&&R.isRoad&&R.isRoad(x,z))roadHits.push([+u.toFixed(0),+v.toFixed(0)]);const o=G.buildingAt&&G.buildingAt(x,z);if(o&&o!==b)bldHits.push(o.dong||o.name);}
   API.stats={F0:+F0.toFixed(2),LW:+LW.toFixed(2),whiteSteps:NWH,sbSteps:API._sbN,tris:{shell:SH.p.length/9,glass:GL.p.length/9,ground:GR.p.length/9,lights:LH.p.length/9},parts:parts.length,plants:plants.length,
-    roadHits:roadHits.length,roadSample:roadHits.slice(0,6),bldHits:[...new Set(bldHits)],draws:6,gl2};
+    roadHits:roadHits.length,roadSample:roadHits.slice(0,6),bldHits:[...new Set(bldHits)],draws:8,gl2};
   /* 걷는 높이: Roads.lift 감싸기 */
   if(window.Roads&&Roads.lift&&!Roads.lift._munhwa){const orig=Roads.lift;const f=(x,z)=>{const s=surf(x,z);if(s==null)return orig(x,z);return s-G.hAt(x,z);};f._munhwa=1;Roads.lift=f;}
   /* 매 0.3초: 시야 밖 숨김(외피는 남김), 밤 불빛 */
@@ -576,7 +585,7 @@ function build(){
   setInterval(()=>{try{const c=G.camera.position,d=Math.hypot(c.x-CW[0],c.z-CW[1]);grp.visible=d<FAR&&b.mesh.visible;
     const e=G.MATS&&G.MATS.brick?G.MATS.brick[1].emissiveIntensity:0;if(Math.abs(e-lastE)>0.01){lastE=e;const k=clamp(e/0.8,0,1);
       shellM.emissiveIntensity=k*1.1;glassM.emissiveIntensity=k*0.95;LHM.color.copy(dayC).lerp(nightC,k);}
-    API.stats.draws=1+(grp.visible?5:0);}catch(err){}},300);
+    API.stats.draws=1+(grp.visible?7:0);}catch(err){}},300);
   API.ready=true;console.log("[MUNHWA]",JSON.stringify(API.stats));
 }
 // 이름표와 카드에 '공사 중' 표시(모델을 끈 ?munhwa=0 에서도)

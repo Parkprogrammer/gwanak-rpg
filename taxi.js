@@ -50,10 +50,19 @@ function boxTaxi(){const g=new THREE.Group();const y=new THREE.MeshLambertMateri
   for(const [x,z] of [[0.85,1.35],[-0.85,1.35],[0.85,-1.35],[-0.85,-1.35]]){const t=new THREE.Mesh(new THREE.CylinderGeometry(0.36,0.36,0.26,12),d);t.rotation.z=Math.PI/2;t.position.set(x,0.36,z);g.add(t);}
   return g;}
 function loadModel(){if(MODEL||loading)return;loading=true;
-  const go=()=>{if(!THREE.GLTFLoader){loading=false;return;}new THREE.GLTFLoader().load("models/kenney/cars/taxi.json",gl=>{const sc=gl.scene;sc.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(sc),sz=new THREE.Vector3();bb.getSize(sz);
+  const go=async()=>{
+    if(!THREE.GLTFLoader){loading=false;return;}
+    try{
+      const loader=new THREE.GLTFLoader(),url="models/kenney/cars/taxi.json";
+      const sc=window.ASSETS?.loadTaxiSource?await ASSETS.loadTaxiSource(loader,url):(await loader.loadAsync(url)).scene;
+      sc.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(sc),sz=new THREE.Vector3();bb.getSize(sz);
       const len=Math.max(sz.x,sz.z)||1,s=4.4/len;const wrap=new THREE.Group();const inner=new THREE.Group();inner.add(sc);if(sz.x>sz.z)inner.rotation.y=Math.PI/2;
       const c=new THREE.Vector3();bb.getCenter(c);sc.position.set(-c.x,-bb.min.y,-c.z);inner.scale.setScalar(s);wrap.add(inner);
-      wrap.traverse(o=>{if(o.isMesh){o.castShadow=true;}});MODEL=wrap;loading=false;if(T.obj&&T.obj.userData.box)swapModel();},undefined,()=>{loading=false;});};
+      wrap.traverse(o=>{if(o.isMesh)o.castShadow=true;});MODEL=wrap;
+      if(T.obj&&T.obj.userData.box)swapModel();
+    }catch(e){/* 다운로드 실패 시 기본 택시로 운행하고 다음 호출 때 다시 시도한다. */}
+    finally{loading=false;}
+  };
   if(THREE.GLTFLoader)go();else{const s=document.createElement("script");s.src="gltf-loader.js";s.onload=go;s.onerror=()=>{loading=false;};document.head.appendChild(s);}}
 function makeObj(){const g=new THREE.Group();g.name="taxi";let body;if(MODEL){body=MODEL.clone(true);}else{body=boxTaxi();g.userData.box=true;}g.add(body);g.userData.body=body;
   const lab=G.makeLabel(isPres()?"👑 의전 차량":"🚕 관악 택시");lab.scale.multiplyScalar(0.45);lab.position.y=3.1;g.add(lab);g.userData.lab=lab;G.scene.add(g);return g;}
@@ -206,7 +215,7 @@ function init(g){G=g;buildCar();buildUI();mapWatch();
   const lbl=()=>isPres()?"👑 의전 차량 안":"🚕 택시 안";const w=$("where");if(w)new MutationObserver(()=>{if(T.st==="riding"&&w.textContent!==lbl())w.textContent=lbl();}).observe(w,{childList:true,characterData:true,subtree:true});
   // 탑승 중에는 그리기 직전에 플레이어를 숨긴다(본체 P.riding은 셔틀 전용이라 쓰지 않음)
   const r=G.renderer;if(r&&!r.__txHook){r.__txHook=1;const orig=r.render.bind(r);r.render=function(sc,cam){if(T.st==="riding"&&G.P.obj)G.P.obj.visible=false;return orig(sc,cam);};}
-  setTimeout(loadModel,4000);}
+}
 const wait=setInterval(()=>{const g=window.__g;if(g&&g.P&&g.D&&g.astar&&g.NODES&&g.scene&&window.THREE){clearInterval(wait);init(g);}},250);
 
 window.Taxi={obj:()=>T.obj,riding:()=>T.st==="riding",call,go,plan,cancel,pickDest,fastForward,exit:()=>exitHere(),state:()=>({st:T.st,x:T.x,z:T.z,dest:T.dest,rideDist:Math.round(T.rideDist),fare:fareOf(T.rideDist),model:!!(T.obj&&!T.obj.userData.box)}),fareOf};

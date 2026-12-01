@@ -502,6 +502,7 @@
     "identicalDecodedArrays": true
   },
   "shuttleRebuild": {
+    "revision": "44b47ff",
     "asset": "models/shuttle.json",
     "sha256": "5c2f5839d1f03ad9057d39c47b972ee16023b3d83ca462a11bd27659a42e4896",
     "comparison": {
@@ -536,5 +537,159 @@
       "front and door side",
       "in-game stop"
     ]
+  },
+  "campusAssets": {
+    "previousBranch": "4781b5c",
+    "units": "Pairs are [previous, current]. Triangles per model unless identified as a placed scene or district draw.",
+    "cat": {
+      "triangles": [
+        4273,
+        560
+      ],
+      "gzipBodyBytes": [
+        192850,
+        26308
+      ],
+      "sharedGameInstances": 3,
+      "minimumSilhouetteIoUAcrossEightViews": 0.9707
+    },
+    "traffic": {
+      "trianglesByModel": {
+        "sedan": [
+          2032,
+          914
+        ],
+        "suv": [
+          2474,
+          1164
+        ],
+        "taxi": [
+          2072,
+          948
+        ],
+        "van": [
+          2082,
+          919
+        ],
+        "delivery": [
+          2476,
+          1092
+        ],
+        "garbageTruck": [
+          3124,
+          1338
+        ],
+        "hatchback": [
+          2088,
+          994
+        ]
+      },
+      "trianglesAcrossSevenModels": [
+        16348,
+        7369
+      ],
+      "gzipBytesAcrossSevenFiles": [
+        341722,
+        104878
+      ],
+      "movingCarsInTest": 8,
+      "scootersInTest": 2
+    },
+    "parkedCars": {
+      "trianglesAcrossThreeModels": [
+        3650,
+        2250
+      ],
+      "gzipBytesAcrossThreeFiles": [
+        69216,
+        48137
+      ]
+    },
+    "playerCars": {
+      "economy": [
+        440,
+        344
+      ],
+      "sedan": [
+        464,
+        368
+      ]
+    },
+    "garden": {
+      "instances": {
+        "broad": 227,
+        "pine": 8,
+        "willow": 27
+      },
+      "trianglesPerTree": {
+        "broad": [
+          196,
+          46
+        ],
+        "pine": [
+          196,
+          34
+        ],
+        "willow": [
+          226,
+          46
+        ]
+      },
+      "trianglesAcross262Trees": [
+        52162,
+        11956
+      ]
+    },
+    "distantForestTree": {
+      "triangles": [
+        4,
+        2
+      ]
+    },
+    "engineering": {
+      "method": "Triangle indices in the material groups submitted for one district draw pass, same camera and geometry detail distance on both revisions.",
+      "lowerDistrict": {
+        "gate": [
+          43454,
+          43454
+        ],
+        "building33": [
+          151880,
+          83004
+        ],
+        "building36": [
+          151880,
+          85266
+        ],
+        "building43": [
+          151880,
+          63736
+        ]
+      },
+      "upperDistrict": {
+        "building310": [
+          50906,
+          27146
+        ]
+      },
+      "materialDrawsPerDistrict": [
+        2,
+        2
+      ]
+    },
+    "gate": {
+      "trianglesFallback": [
+        10156,
+        2849
+      ],
+      "gzipBytesIfFetched": [
+        530729,
+        206496
+      ],
+      "fallbackRequestsWithWorkingPlaza": [
+        1,
+        0
+      ]
+    }
   }
 }

@@ -7,13 +7,13 @@
 const A=window.ASSETS,r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(2,devicePixelRatio));r.shadowMap.enabled=true;document.body.appendChild(r.domElement);
 const s=new THREE.Scene();s.background=new THREE.Color("#cfe3f0");s.add(new THREE.HemisphereLight(0xffffff,0x88aa77,0.9));const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(20,40,25);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-40,right:40,top:40,bottom:-40});sun.shadow.mapSize.set(2048,2048);s.add(sun);
 const gnd=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshLambertMaterial({color:"#8fb07a"}));gnd.rotation.x=-Math.PI/2;gnd.receiveShadow=true;s.add(gnd);
-const view=(new URLSearchParams(location.search)).get("v")||"all";
+const params=new URLSearchParams(location.search);const view=params.get("v")||params.get("view")||"all";
 const cam=new THREE.PerspectiveCamera(40,1,0.1,500);
 const kinds=["fresh","senior","grad","prof","club","staff","admin","tour","hiker"];
 const walkers=[];
 if(view==="people"||view==="all"){kinds.forEach((k,i)=>{const m=A.makePerson(k);m.position.set((i-4)*1.4,0,view==="all"?8:0);s.add(m);walkers.push(m);
   const c=document.createElement("canvas");c.width=128;c.height=32;const g=c.getContext("2d");g.font="bold 20px sans-serif";g.textAlign="center";g.fillStyle="#123";g.fillText(A.looks[k].label,64,22);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));sp.scale.set(1.6,0.4,1);sp.position.set(m.position.x,2.5,m.position.z);s.add(sp);});}
-if(view==="gate"||view==="all"){const g=A.buildGate();g.position.set(view==="all"?-6:0,0,view==="all"?-25:0);s.add(g);}
+if(view==="gate"||view==="all"){A.loadPreviewGate().then(g=>{g.position.set(view==="all"?-6:0,0,view==="all"?-25:0);s.add(g);});}
 if(view==="bus"||view==="all"){A.loadPreviewBus().then(b=>{b.position.set(view==="all"?14:0,0,view==="all"?2:0);b.rotation.y=view==="all"?-0.6:0;s.add(b);});}
 if(view==="extra"){[["#f3a64a","치즈"],["#2b2b2b","까망"],["#ece4d4","삼색이"]].forEach(([c,n],i)=>{const k=A.buildCat(c,n);k.position.set(-3+i*1.2,0,3);k.rotation.y=-Math.PI/2+0.5;s.add(k);if(i===2){k.userData.awake.visible=false;k.userData.sleep.visible=true;}});
  const car=A.buildCar("#2c4f7c");car.position.set(-4,0,-2);car.rotation.y=0.9;s.add(car);const sc=A.buildScooter();sc.position.set(1,0,-1);sc.rotation.y=-0.8;s.add(sc);

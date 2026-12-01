@@ -322,22 +322,17 @@ function build(){
       const V=(q,nn,y,u,v)=>[q[0],y,q[1],nn[0],0,nn[2],u,v,1];quad(A,V(q0,n0,y0,k/n,0),V(q1,n1,y0,(k+1)/n,0),V(q1,n1,y1,(k+1)/n,1),V(q0,n0,y1,k/n,1));}
     const mm=new T.Mesh(toGeo([[A,0]]),new T.MeshLambertMaterial({map:t,transparent:true,alphaTest:0.35,depthWrite:false}));mm.geometry.clearGroups();mm.name="sangsan-plaque";mm.renderOrder=2;return mm;})();
 
-  /* 소나무: 붉은 줄기 + 납작한 솔잎 덩이(정점색 한 재질), InstancedMesh 하나 */
-  const pineGeo=(()=>{const parts=[];const add=(g,col,jit)=>{if(g.index)g=g.toNonIndexed();const n=g.attributes.position.count,c=new Float32Array(n*3);
-      for(let i=0;i<n;i+=3){const k=1+(rnd()-0.5)*jit;for(let j=0;j<3;j++){c[(i+j)*3]=col[0]*k;c[(i+j)*3+1]=col[1]*k;c[(i+j)*3+2]=col[2]*k;}}g.setAttribute("color",new T.BufferAttribute(c,3));g.deleteAttribute("uv");parts.push(g);};
-    const tr=new T.CylinderGeometry(0.2,0.36,9,7,3,true);const tp=tr.attributes.position;for(let i=0;i<tp.count;i++){const y=tp.getY(i)+4.5;tp.setY(i,y);tp.setX(i,tp.getX(i)+Math.sin(y*0.35)*0.35);}tr.computeVertexNormals();
-    add(tr,[0.55,0.33,0.24],0.25);
-    sd=31;for(const [x,y,z,s] of [[0.4,7.6,0,2.6],[1.8,8.7,0.7,2.0],[-1.5,9.2,-0.6,2.2],[0.2,10.3,0.3,1.8],[-0.4,8.2,1.6,1.7]]){const g=new T.IcosahedronGeometry(1,1);g.scale(s,s*0.42,s);g.translate(x,y,z);add(g,[0.2,0.32,0.18],0.3);}
-    const P=[],N=[],K=[];for(const g of parts){P.push(...g.attributes.position.array);N.push(...g.attributes.normal.array);K.push(...g.attributes.color.array);g.dispose();}
-    const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(P,3));g.setAttribute("normal",new T.Float32BufferAttribute(N,3));g.setAttribute("color",new T.Float32BufferAttribute(K,3));g.computeBoundingSphere();return g;})();
+  // Keep the planted positions around the institute and share the campus pine model.
   const spots=[];{const isRoad=(x,z)=>!!(window.Roads&&Roads.isRoad&&Roads.isRoad(x,z));const bAt=G.buildingAt||(()=>null);
     const cand=[];for(const d of [-48,-70,-95,40,58,215,250]){cand.push(at(te+d*D2R,RO+5.5));}
     for(const q of [[-150.5,462],[-150,474],[-141,440],[-131,440]])cand.push(q);
     sd=57;for(const q of cand){if(spots.length>=(MOBILE?4:6))break;const [x,z]=q;if(bAt(x,z,2.5)||isRoad(x,z)||isRoad(x+2,z)||isRoad(x-2,z)||isRoad(x,z+2)||isRoad(x,z-2))continue;
       if(spots.some(s=>Math.hypot(s[0]-x,s[1]-z)<6))continue;spots.push([x,z]);}}
-  const pines=new T.InstancedMesh(pineGeo,new T.MeshLambertMaterial({color:"#ffffff",vertexColors:true,flatShading:true}),Math.max(1,spots.length));
-  {const o=new T.Object3D();sd=77;spots.forEach((q,i)=>{const s=0.95+rnd()*0.35;o.position.set(q[0],gh(q[0],q[1])-0.15,q[1]);o.rotation.set((rnd()-0.5)*0.12,rnd()*2*PI,(rnd()-0.5)*0.12);o.scale.set(s,s*(0.95+rnd()*0.2),s);o.updateMatrix();pines.setMatrixAt(i,o.matrix);});
-    pines.count=spots.length;pines.instanceMatrix.needsUpdate=true;pines.computeBoundingSphere&&pines.computeBoundingSphere();}
+  sd=77;
+  const pines=WoodlandTrees.instances("pine",spots.map(([x,z])=>{
+    const scale=.95+rnd()*.35;
+    return {x,y:gh(x,z)-.15,z,width:7*scale,height:11*scale,yaw:rnd()*2*PI};
+  }));
   pines.castShadow=!MOBILE;pines.receiveShadow=true;pines.name="sangsan-pines";
   m.add(plaque,pines);
 

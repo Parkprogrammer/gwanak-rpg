@@ -42,6 +42,7 @@ const cases = [
   ["campus.json", {}, "swr"],
   ["legends/index.json", {}, "swr"],
   ["models/hf/bosses.json", {}, "swr"],
+  ["models/manifest.json", {}, "net"],
   ["models/foo.glb", {}, "swr"],
   ["tex/grass.jpg", {}, "swr"],
   ["vendor/x.js", {}, "net"],

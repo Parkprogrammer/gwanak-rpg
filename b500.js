@@ -359,14 +359,11 @@ function build(){
       flatQ(P(u0,y0,v0),P(u0,y0,v1),P(u0,y1,v1),P(u0,y1,v0),k,ng(NU));flatQ(P(u1,y0,v0),P(u1,y0,v1),P(u1,y1,v1),P(u1,y1,v0),k,NU);
       flatQ(P(u0,y1,v0),P(u1,y1,v0),P(u1,y1,v1),P(u0,y1,v1),kt||k,UP);}
     else boxF(A,F,-w/2,w/2,-d/2,d/2,y0,y1,k,kt);};
-  const ICO=new T.IcosahedronGeometry(1,1).attributes.position.array;
-  const crown=(x,y,z,rx,ry,rz,k)=>{for(let i=0;i<ICO.length;i+=9){const v=[0,3,6].map(o=>[x+ICO[i+o]*rx,y+ICO[i+o+1]*ry,z+ICO[i+o+2]*rz]);
-      const cx=(ICO[i]+ICO[i+3]+ICO[i+6]),cy=(ICO[i+1]+ICO[i+4]+ICO[i+7]),cz=(ICO[i+2]+ICO[i+5]+ICO[i+8]);const sh=0.85+0.3*rnd();
-      tri(SI,v[0],v[1],v[2],PV_PLAIN,PV_PLAIN,PV_PLAIN,[k[0]*sh,k[1]*sh,k[2]*sh],[cx,cy,cz]);}};
-  const PINE=hex("#3f5a32"),GINK=hex("#7f9a3c"),TRUNK=hex("#7a5a45"),PTRUNK=hex("#8a5e44"),POST=hex("#e9e9e6"),COLC=hex("#efeeea"),FPOST=hex("#2f4a3a");
-  const pine=(x,z,s)=>{const y=gh(x,z);COLS.push([x,y-0.3,z,0.22*s,6.5*s,PTRUNK]);crown(x+0.6*s,y+6.6*s,z,3.2*s,1.3*s,2.8*s,PINE);crown(x-1.2*s,y+5.2*s,z+0.8*s,2.2*s,1.0*s,2.0*s,PINE);};
+  const TRUNK=hex("#7a5a45"),POST=hex("#e9e9e6"),COLC=hex("#efeeea"),FPOST=hex("#2f4a3a");
+  const pines=[];
+  const pine=(x,z,s)=>pines.push({x,y:gh(x,z),z,width:6.4*s,height:8.2*s});
   const avenue=[];
-  const ginkgo=(x,z,s)=>{const y=gh(x,z);COLS.push([x,y-0.3,z,0.17*s,4.2*s,TRUNK]);avenue.push([x,y+5.4*s,z,s]);};
+  const ginkgo=(x,z,s)=>{const y=gh(x,z);COLS.push([x,y-0.3,z,0.17*s,4.2*s,TRUNK]);avenue.push({x,y:y+5.4*s,z,width:3.8*s,height:6.4*s});};
   const okGround=(x,z,pad)=>!onRoad(x,z)&&!(G.buildingAt&&G.buildingAt(x,z,pad||0));
 
   /* 동쪽 차도변 회랑: 날개 끝과 동쪽 연결동 사이를 관통하지 않도록 실제 외곽까지 따라간다. */
@@ -495,25 +492,12 @@ function build(){
     cols.count=COLS.length;cols.instanceMatrix.needsUpdate=true;if(cols.instanceColor)cols.instanceColor.needsUpdate=true;cols.computeBoundingSphere();}
   cols.castShadow=!LOW;cols.receiveShadow=true;
   grp.add(glass,site,sign,cols);
-  const leaves=new T.InstancedMesh(new T.IcosahedronGeometry(.5,1),
-    new T.MeshLambertMaterial({color:new T.Color(...GINK)}),avenue.length);
+  // Ginkgo trunks also stand in winter. The separate crown batch follows the season.
+  const leaves=WoodlandTrees.instances("broad",avenue,true);
   leaves.name="b500-avenue-crowns";leaves.castShadow=!LOW;leaves.receiveShadow=true;
-  const treeTransform=new T.Object3D();
-  avenue.forEach(([x,y,z,s],i)=>{
-    treeTransform.position.set(x,y,z);treeTransform.rotation.y=i*2.39996;
-    treeTransform.scale.set(3.8*s,6.4*s,3.8*s);treeTransform.updateMatrix();
-    leaves.setMatrixAt(i,treeTransform.matrix);
-  });
-  grp.add(leaves);
-  function photoLeaves(){
-    const tree=G.campusTrees?.broad;
-    if(!tree?.userData.woodlandReady||!window.Forest?.makeParkCrown)return;
-    leaves.material.dispose();leaves.geometry.dispose();
-    leaves.geometry=Forest.makeParkCrown();leaves.material=tree.material;
-    leaves.computeBoundingSphere();
-  }
-  if(G.campusTrees?.broad?.userData.woodlandReady)photoLeaves();
-  else window.addEventListener("gwanak:woodland-ready",photoLeaves,{once:true});
+  const plazaPines=WoodlandTrees.instances("pine",pines);
+  plazaPines.name="b500-plaza-pines";plazaPines.castShadow=!LOW;plazaPines.receiveShadow=true;
+  grp.add(leaves,plazaPines);
 
   /* 7. 포장된 곳, 풋살장 위 걷기 */
   if(window.Roads&&Roads.blocked&&!Roads.blocked._b500){const orig=Roads.blocked;const f=function(x,z){if(PAVE.has(pkey(x,z)))return true;return orig.apply(this,arguments);};f._b500=1;Roads.blocked=f;}
@@ -528,14 +512,14 @@ function build(){
   API.court=court&&{cu:court.cu,cv:court.cv,L:court.L,W:court.W,Y:+court.Y.toFixed(2)};API.plaza=plazaBox;API.wings=WINGS.map(M=>({O:M.F.O,U:M.F.U,V:M.F.V,L:M.F.L,W:M.F.W,top:M.top,g0:+M.g0.toFixed(1)}));
   API.meshes={body:m,glass,site,sign,cols,leaves,group:grp};
   API.stats={members:MEM.map(b=>b.dong||b.name),masses:MASS.map(M=>({k:M.kind,top:M.top,g0:+M.g0.toFixed(1),g1:+M.g1.toFixed(1)})),towers:nTower,openings:windows500,cols:COLS.length,plazaCells:nCells,walk:+walkLen.toFixed(1),
-    tris:{body:body.attributes.position.count/3,glass:GL.p.length/9,site:SI.p.length/9,sign:SG.p.length/9},low:LOW,draws:7};
+    tris:{body:body.attributes.position.count/3,glass:GL.p.length/9,site:SI.p.length/9,sign:SG.p.length/9},low:LOW,draws:8};
   const tick=()=>{try{const c=G.camera.position,d=Math.hypot(c.x-CX,c.z-CZ),near=d<FARV,on=m.visible&&!root.collapsed;
     glass.visible=on;site.visible=near;cols.visible=near;sign.visible=near;
-    leaves.visible=near&&document.body.dataset.season!=="winter";
+    plazaPines.visible=near;leaves.visible=near&&document.body.dataset.season!=="winter";
     const e=G.MATS&&G.MATS.brick?G.MATS.brick[1].emissiveIntensity:0;wallM.emissiveIntensity=e;glassM.emissiveIntensity=e*0.8;
     wallM.envMapIntensity=0.25+0.7*clamp(1-e/0.8,0,1);glassM.envMapIntensity=0.3+0.8*clamp(1-e/0.8,0,1);
     const re=window.Render&&Render.envMap;if(re&&glassM.envMap!==re){glassM.envMap=re;wallM.envMap=re;glassM.metalness=0.45;glassM.needsUpdate=wallM.needsUpdate=true;}
-    API.stats.draws=(m.visible?2:0)+(glass.visible?1:0)+(site.visible?1:0)+(cols.visible?1:0)+(sign.visible?1:0)+(leaves.visible?1:0);}catch(e){}};
+    API.stats.draws=(m.visible?2:0)+(glass.visible?1:0)+(site.visible?1:0)+(cols.visible?1:0)+(sign.visible?1:0)+(leaves.visible?1:0)+(plazaPines.visible&&pines.length?1:0);}catch(e){}};
   tick();setInterval(tick,300);
   API.ready=true;console.log("[B500]",JSON.stringify(API.stats));
 }

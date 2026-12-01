@@ -118,7 +118,12 @@ function rider(p,y,z,helm){const sk="#f1d2b3",cl="#3f6fb5",dk="#2b3036";
     geoBox(cl,0.24,y+0.45,z+0.25,0.1,0.1,0.45,0.3),geoBox(cl,-0.24,y+0.45,z+0.25,0.1,0.1,0.45,0.3),geoBox(sk,0,y+0.8,z+0.05,0.2,0.1,0.2),geoBall(helm,0,y+0.95,z+0.03,0.19));}
 const GEO={};
 function buildGeo(id){if(GEO[id])return GEO[id];const p=[],K="#1d2227",GL="#2f3e4c",LT="#fff4c4",RD="#c0392b",CH="#c8d0d6";
-  const wheels=(xs,zs,r,w)=>{for(const z of zs)for(const x of xs){p.push(geoCyl("#151515",x,r,z,r,w,12),geoCyl("#9aa3aa",x+(x>0?w*0.02:-w*0.02),r,z,r*0.5,w*1.02,8));}};
+  const wheels=(xs,zs,r,w)=>{for(const z of zs)for(const x of xs){
+    p.push(geoCyl("#151515",x,r,z,r,w,12));
+    // 허브의 안쪽 면과 둘레는 타이어 속에 있다. 바깥 면만 남긴다.
+    const side=Math.sign(x),hub=new THREE.CircleGeometry(r*.5,8);
+    hub.rotateY(side*Math.PI/2);hub.translate(x+side*w*.53,r,z);p.push([hub,"#9aa3aa"]);
+  }};
   if(id==="kei"){const c="#7fd1c0";p.push(geoBox(c,0,0.62,0,1.58,0.62,3.5),geoBox(c,0,1.25,-0.25,1.5,0.7,2.3),geoBox(GL,0,1.28,-0.25,1.53,0.48,2.0),geoBox(GL,0,1.25,0.92,1.36,0.5,0.06,-0.35),
       geoBox("#e9ecef",0,0.36,0,1.62,0.14,3.56),geoBox(LT,0.55,0.72,1.76,0.3,0.16,0.03),geoBox(LT,-0.55,0.72,1.76,0.3,0.16,0.03),geoBox(RD,0.6,0.75,-1.76,0.22,0.2,0.03),geoBox(RD,-0.6,0.75,-1.76,0.22,0.2,0.03),
       geoBox("#f3f3f3",0,0.55,1.77,0.5,0.14,0.02));wheels([0.72,-0.72],[1.15,-1.15],0.3,0.22);}

@@ -216,7 +216,7 @@ const C1=new T.Color(),tc=K.rng(99);
 const treeItems=TREES.map(t=>{const y=gH(t.x,t.z)-0.1;const c=K.treeColor(t.kind,tc,C1);return {x:t.x,z:t.z,kind:t.kind,m:K.mat(t.x,y,t.z,t.r,t.s,t.s*(0.9+rr()*0.25),t.s),c:[c.r,c.g,c.b]};});
 const rockItems=ROCKS.map(t=>({x:t.x,z:t.z,shrub:t.shrub,m:K.mat(t.x,t.y,t.z,t.r,t.s[0],t.s[1],t.s[2],(rr()-0.5)*0.4,(rr()-0.5)*0.4),c:t.c}));
 const TCAP=MOB?800:(LOW?1300:2000),RCAP=MOB?800:2000,TRAD=MOB?170:300,RRAD=MOB?130:220;
-const imT=new T.InstancedMesh(K.broadleafGeo(0),mLeaf,TCAP);imT.name="trails-trees";imT.castShadow=!LOW;imT.receiveShadow=true;imT.frustumCulled=false;imT.count=0;
+const imT=new T.InstancedMesh(WoodlandTrees.geometry("broad",6.8,5),WoodlandTrees.material("broad"),TCAP);imT.name="trails-trees";imT.castShadow=!LOW;imT.receiveShadow=true;imT.frustumCulled=false;imT.count=0;
 const imR=new T.InstancedMesh(K.rockGeo(0),mLeaf,RCAP);imR.name="trails-rocks";imR.receiveShadow=true;imR.castShadow=false;imR.frustumCulled=false;imR.count=0;
 imT.setColorAt(0,C1.set(1,1,1));imR.setColorAt(0,C1.set(1,1,1));
 for(const im of [imT,imR]){im.instanceMatrix.setUsage(T.DynamicDrawUsage);im.userData.trails=1;root.add(im);}

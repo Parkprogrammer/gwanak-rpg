@@ -269,6 +269,57 @@ function trimAtlas(S){const [c,g]=cv(S,S);const C=S/4;sd=77;
 /* ───────── 밤 ───────── */
 function nightK(G){return G.MATS&&G.MATS.brick&&G.MATS.brick[1]?G.MATS.brick[1].emissiveIntensity:0;}
 
+// Keep the district in two material draws. Its fixed walls, roofs and plaza stay
+// in the index buffer. Only window profiles and their atlas replacements change
+// when the camera crosses the detail radius of an individual building.
+function districtWindows(geo,C,faceCount,trimCount){
+  const flatStart=faceCount+trimCount, flatCount=C.F.flat.p.length/3;
+  const Index=geo.attributes.position.count>65535?Uint32Array:Uint16Array;
+  const spanSize=spans=>spans.reduce((n,[lo,hi])=>n+hi-lo,0);
+  const members=C.members;
+  for(const q of members){
+    q.faceCuts=C.F.cuts.filter(([lo,hi])=>lo>=q.start[0]/3&&hi<=q.end[0]/3);
+    q.trimCuts=C.Tm.cuts.filter(([lo,hi])=>lo>=q.start[1]/3&&hi<=q.end[1]/3);
+  }
+  const fixedFaces=faceCount-spanSize(C.F.cuts),fixedTrim=trimCount-spanSize(C.Tm.cuts);
+  const trimStart=fixedFaces+members.reduce((n,q)=>n+Math.max(spanSize(q.faceCuts),(q.end[2]-q.start[2])/3),0);
+  const indices=new Index(trimStart+trimCount);
+  function span(at,lo,hi,offset=0){
+    for(let i=lo;i<hi;i++)indices[at++]=offset+i;
+    return at;
+  }
+  function fixed(at,count,cuts,offset){
+    let i=0;
+    for(const [lo,hi] of cuts){at=span(at,i,lo,offset);i=hi;}
+    span(at,i,count,offset);
+  }
+  fixed(0,faceCount,C.F.cuts,0);
+  fixed(trimStart,trimCount,C.Tm.cuts,faceCount);
+  const index=new T.BufferAttribute(indices,1).setUsage(T.DynamicDrawUsage);
+  geo.setIndex(index);geo.clearGroups();
+  geo.addGroup(0,fixedFaces,0);geo.addGroup(trimStart,fixedTrim,1);
+  function select(){
+    let face=fixedFaces,trim=trimStart+fixedTrim;
+    for(const q of members){
+      if(q.near){
+        for(const [lo,hi] of q.faceCuts)face=span(face,lo,hi);
+        for(const [lo,hi] of q.trimCuts)trim=span(trim,lo,hi,faceCount);
+      }else{
+        face=span(face,q.start[2]/3,q.end[2]/3,flatStart);
+      }
+    }
+    geo.groups[0].count=face;geo.groups[1].count=trim-trimStart;
+    // The next upload only needs the two variable tails. Stale values beyond
+    // the new group counts can stay allocated when a building switches to far.
+    index.clearUpdateRanges();
+    if(face>fixedFaces)index.addUpdateRange(fixedFaces,face-fixedFaces);
+    if(trim>trimStart+fixedTrim)index.addUpdateRange(trimStart+fixedTrim,trim-trimStart-fixedTrim);
+    if(index.updateRanges.length)index.needsUpdate=true;
+  }
+  select();
+  return {select,farTris:(fixedFaces+fixedTrim+flatCount)/3};
+}
+
 /* ───────── 짓기 도우미 ───────── */
 let G=null,gh=null;
 function box(A,q,y0,w,h,d,ry,r,k){const cs=Math.cos(ry),sn=Math.sin(ry);const P=(lx,ly,lz)=>[q[0]+lx*cs-lz*sn,y0+ly,q[1]+lx*sn+lz*cs];
@@ -2225,20 +2276,7 @@ function build(){
   const meshes=[],levels=[];
   CL.forEach((C,i)=>{if(!C.members.length)return;const faceCount=C.F.p.length/3,trimCount=C.Tm.p.length/3;
     const total=faceCount+trimCount,geo=toGeo([[C.F,0],[C.Tm,1],[C.F.flat,0]]);
-    geo.setDrawRange(0,total);
-    // Far index reuses the same GPU attribute buffers. It keeps cornices and towers
-    // and submits a single atlas quad in place of each window with fine profiles.
-    const far=new T.BufferGeometry(),indices=[];
-    for(const [key,attr] of Object.entries(geo.attributes))far.setAttribute(key,attr);
-    const append=(offset,end,cuts)=>{
-      let start=0;
-      for(const [from,to] of cuts){for(let j=start;j<from;j++)indices.push(offset+j);start=to;}
-      for(let j=start;j<end;j++)indices.push(offset+j);
-    };
-    append(0,faceCount,C.F.cuts);append(total,C.F.flat.p.length/3,[]);
-    const split=indices.length;append(faceCount,trimCount,C.Tm.cuts);
-    far.setIndex(indices);far.addGroup(0,split,0);far.addGroup(split,indices.length-split,1);
-    far.boundingSphere=geo.boundingSphere;far.boundingBox=geo.boundingBox;
+    const panes=districtWindows(geo,C,faceCount,trimCount);
     // Draw the district together, but keep the game's original, independently pickable buildings.
     const m=new T.Mesh(geo,[MF,MT]);
     m.name="zone-eng-"+CLN[i];m.castShadow=true;m.receiveShadow=true;m.userData.zeng=CLN[i];m.userData.__pfDone=1;
@@ -2252,8 +2290,8 @@ function build(){
         member.sign=m.children[m.children.length-1];
       }
     }
-    levels.push({m,near:geo,far,members:C.members});
-    API.stats["tris_"+i]=total/3;API.stats["farTris_"+i]=indices.length/3;});
+    levels.push({m,geo,panes,members:C.members});
+    API.stats["tris_"+i]=total/3;API.stats["farTris_"+i]=panes.farTris;});
   // This same dong has a standalone fallback in the natural-science zone. Claim
   // it after the engineering geometry exists, regardless of road callback order.
   if(per["46"]?.domes&&window.ZoneNatsci?.list)ZoneNatsci.list=ZoneNatsci.list.filter(id=>id!=="46");
@@ -2264,9 +2302,18 @@ function build(){
   const tick=()=>{try{const k=nightK(G);MF.emissiveIntensity=k*(NL?1.15:0.55);
     const camera=G.camera.position,range=MOBILE?75:125;
     for(const lod of levels){
-      if(!lod.m.visible||(lod.m.geometry!==lod.near&&lod.m.geometry!==lod.far))continue;
-      const position=lod.near.attributes.position;
+      if(!lod.m.visible||lod.m.geometry!==lod.geo)continue;
+      const position=lod.geo.attributes.position;
+      let changed=false;
       for(const q of lod.members){
+        const [x0,z0,x1,z1]=q.b.bb;
+        const dx=Math.max(x0-camera.x,0,camera.x-x1),dz=Math.max(z0-camera.z,0,camera.z-z1);
+        const near=dx*dx+dz*dz<range*range;
+        if(near!==q.near){
+          q.near=near;
+          per[KEY(q.b)].nearDetail=near;
+          if(q.faceCuts.length||q.trimCuts.length)changed=true;
+        }
         const hidden=!!q.b.collapsed||!q.b.mesh.visible;
         if(hidden===!!q.saved)continue;
         if(q.sign)q.sign.visible=!hidden;
@@ -2279,8 +2326,7 @@ function build(){
         }
         position.needsUpdate=true;
       }
-      const near=lod.members.some(({b:{bb:[x0,z0,x1,z1]}})=>Math.hypot(Math.max(x0-camera.x,0,camera.x-x1),Math.max(z0-camera.z,0,camera.z-z1))<range);
-      lod.m.geometry=near?lod.near:lod.far;
+      if(changed)lod.panes.select();
     }
     if(fall){const on=isRain()&&(!document.body||document.body.dataset.season!=="winter");fall.mesh.visible=on;if(on)fall.U.uT.value=(performance.now()-t0)/1000;}
     API.stats.draws=meshes.reduce((s,m)=>s+(m.visible?2:0),0)+(fall&&fall.mesh.visible?1:0);}catch(err){}};

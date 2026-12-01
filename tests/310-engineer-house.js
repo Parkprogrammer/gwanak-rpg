@@ -20,7 +20,7 @@ async function main() {
         g.P.z = near ? 1484 : 0;
         g.camera.position.set(g.P.x, 180, g.P.z);
       }, near);
-      await page.waitForFunction(near => (ZoneEng.meshes[2].geometry.index === null) === near, near, { timeout: 10000 });
+      await page.waitForFunction(near => ZoneEng.stats.per["310"].nearDetail === near, near, { timeout: 10000 });
       const model = await page.evaluate(() => {
         const g = window.__g, b = g.BYDONG.get("310"), mesh = ZoneEng.meshes[2];
         const door = g.NODES[b.door].slice(0, 2), grade = Roads.groundHeight(...door);
@@ -41,6 +41,8 @@ async function main() {
           return r?.face.materialIndex===0 ? Math.floor(r.uv.x*8) + 8*(3-Math.floor(r.uv.y*4)) : null;
         }
         return {
+          submitted:mesh.geometry.groups.reduce((sum,group)=>sum+group.count/3,0),
+          allNear:ZoneEng.stats.tris_2, allFar:ZoneEng.stats.farTris_2,
           doors:door, floors:b.fl, height:b.h, ridge:roof(-3.60,1484), wing:roof(10.07,1464.1),
           canopy:roof(11.36,1484.90), west:[-4.8,-1.43,2.88].map(wall),
           cliff:grade-Roads.groundHeight(-20,1484.48), north:gableTile(1448,1), south:gableTile(1523,-1),
@@ -51,6 +53,8 @@ async function main() {
         };
       });
       console.log(near ? "near" : "far", JSON.stringify(model));
+      if(near)assert(model.submitted < model.allNear && model.submitted >= model.allFar, "detail stays local to the building");
+      else assert.equal(model.submitted,model.allFar);
       assert.deepEqual(model.doors,[12,1483.9]);
       assert.equal(model.floors,2);
       assert.equal(model.height,12.26);

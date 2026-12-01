@@ -65,7 +65,7 @@
   }
  },
  "gate": {
-  "file": "hf/gate.json",
+  "file": "hf/campus-gate.json",
   "height": 21,
   "rotY": 0,
   "source": "Higgsfield (Meshy 7 image-to-3D) from CC0 Commons photo of the SNU main gate"
@@ -82,7 +82,7 @@
   "source": "관악 RPG 교내 셔틀버스"
  },
  "cat": {
-  "file": "hf/cat.json",
+  "file": "hf/campus-cat.json",
   "height": 0.4,
   "rotY": 0,
   "source": "Higgsfield (GPT Image 2.6 + Meshy 7)"

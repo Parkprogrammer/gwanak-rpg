@@ -179,6 +179,7 @@ function build(){
   const BEIGE=[0.88,0.85,0.79],BEIGE_J=[0.6,0.58,0.54],CREAM=[0.96,0.92,0.83],CREAM_J=[0.74,0.7,0.62],FIN=[0.95,0.91,0.82],ROOF=[0.6,0.6,0.59],
     WHITE=[0.96,0.96,0.94],STEEL=[0.27,0.29,0.31],SOFF=[0.84,0.81,0.75],BR=[1,1,1],G751=[0.24,0.84,0.65],G75=[0.86,0.94,1],DOOR=[0.32,0.38,0.38],KIT=[0.72,0.73,0.74];
   const S1=Acc(),GL1=Acc(),S5=Acc(),GL5=Acc(),BK5=Acc(),PV=Acc(),SG=Acc();
+  const deckTrees=[];
   const surf=[];// 걷는 면 [판별(x,z)→높이|null]
 
   /* ================= 75-1동 제3학생식당 ================= */
@@ -262,8 +263,9 @@ function build(){
   const PVC=[1,1,1],EDGE=[0.92,0.9,0.86],SKIRT=[0.28,0.28,0.29];
   const pvUV=q=>[q[0]/4,q[2]/4];
   {const E=F1,P=(s,y,d)=>E.pos(s,y,d);
-    for(let s=DS0;s<DS1-1e-6;s+=1.5){const s2=Math.min(DS1,s+1.5);for(let d=-0.3;d<DW-1e-6;d+=1.3){const d2=Math.min(DW,d+1.3);
-      const a=P(s,Y1,d),bq=P(s2,Y1,d),c=P(s2,Y1,d2),e=P(s,Y1,d2);quad(PV,a,bq,c,e,pvUV(a),pvUV(bq),pvUV(c),pvUV(e),PVC,UP);}}
+    // The deck is planar. World-space UVs repeat the paving across one quad.
+    const deck=[P(DS0,Y1,-.3),P(DS1,Y1,-.3),P(DS1,Y1,DW),P(DS0,Y1,DW)];
+    quad(PV,...deck,...deck.map(pvUV),PVC,UP);
     // 슬래브 가장자리(0.28m) + 안쪽으로 들인 어두운 밑단(다리 밑처럼)
     const edge=(s0,s1,d,n,isS)=>{const m=Math.max(1,Math.ceil(Math.abs(s1-s0)/1.5));for(let i=0;i<m;i++){const a=lerp(s0,s1,i/m),c=lerp(s0,s1,(i+1)/m);
         const A=isS?P(d,0,a):P(a,0,d),C=isS?P(d,0,c):P(c,0,d);
@@ -309,12 +311,16 @@ function build(){
         const h=0.7+rnd()*0.25,w=0.9+rnd()*0.2,k=0.85+rnd()*0.3;ibox(px,gh(px,pz)-0.1,pz,[tt[0]*w,0,tt[1]*w],[0,h,0],[-tt[1]*(0.85+rnd()*0.2),0,tt[0]*(0.85+rnd()*0.2)],[0.2*k,0.34*k,0.15*k]);}};
     {const q=P(DS1+1.0,0,DW*0.5);HEDGE(q[0],q[2],DW,[E.n[0],E.n[1]]);}
     // 앙상한 나무 두 그루(데크 남쪽, 사진 앞)
-    const tree=(x,z,seed)=>{sd=seed;const g0=gh(x,z)-0.2,H=3.0+rnd()*0.8,BARK=[0.36,0.32,0.28];ibox(x,g0,z,[0.26,0,0],[0,H+0.3,0],[0,0,0.26],BARK);
-      const v=new T.Vector3(),p=new T.Vector3(),ax=new T.Vector3(),az=new T.Vector3(),up=new T.Vector3(0,1,0);
-      const branch=(sx,sy,sz,dx,dy,dz,len,th,depth)=>{v.set(dx,dy,dz).normalize();ax.crossVectors(v,up);if(ax.lengthSq()<1e-4)ax.set(1,0,0);ax.normalize();az.crossVectors(ax,v).normalize();
-        ibox(sx,sy,sz,[ax.x*th,ax.y*th,ax.z*th],[v.x*len,v.y*len,v.z*len],[az.x*th,az.y*th,az.z*th],BARK);
-        if(depth>0){const ex=sx+v.x*len,ey=sy+v.y*len,ez=sz+v.z*len;const n=2+(rnd()*2|0);for(let i=0;i<n;i++){const a=rnd()*Math.PI*2;branch(ex,ey,ez,v.x+Math.cos(a)*0.7,v.y+0.35,v.z+Math.sin(a)*0.7,len*0.62,th*0.6,depth-1);}}};
-      const nb=4+(rnd()*2|0);for(let i=0;i<nb;i++){const a=i/nb*Math.PI*2+rnd()*0.6;const y=g0+H*(0.65+rnd()*0.3);branch(x,y,z,Math.cos(a)*0.6,1,Math.sin(a)*0.6,1.6+rnd()*0.9,0.11,2);}};
+    const tree=(x,z,seed)=>{
+      const y=gh(x,z)-.1, height=4.8+seed*.025, bark=[.36,.32,.28];
+      ibox(x,y,z,[.20,0,0],[0,height*.84,0],[0,0,.20],bark);
+      // Leave a bare trunk and its main forks visible in winter.
+      for(let j=0;j<4;j++){
+        const angle=seed+j*2.4,dx=Math.cos(angle),dz=Math.sin(angle);
+        ibox(x,y+height*(.38+j*.08),z,[dz*.065,0,-dx*.065],[dx*.85,1.3,dz*.85],[dx*.065,0,dz*.065],bark);
+      }
+      deckTrees.push({x,y:y+height*.69,z,height:height*.72,width:3.1,yaw:seed});
+    };
     for(const [s,d,seed] of [[DS1+4.5,DW*0.6,11],[DS1+12,DW*0.55,23]]){let q=P(s,0,d);let dd=d;while(dd>1.6&&(roadAt(q[0],q[2])||other(q[0],q[2],OWN))){dd-=0.5;q=P(s,0,dd);}if(!roadAt(q[0],q[2])&&!other(q[0],q[2],OWN)&&dd>1.6)tree(q[0],q[2],seed);}
     // 걷는 면
     const toF=(x,z)=>{const dx=x-EA[0],dz=z-EA[1];return [dx*F1.t[0]+dz*F1.t[1],dx*F1.n[0]+dz*F1.n[1]];};
@@ -527,7 +533,9 @@ function build(){
   const trim=new T.InstancedMesh(UB_,TRM,INST.length);trim.name="b75-trim";
   {const col=new T.Color();INST.forEach((q,i)=>{trim.setMatrixAt(i,q[0]);col.setRGB(q[1][0],q[1][1],q[1][2]);trim.setColorAt(i,col);});trim.instanceMatrix.needsUpdate=true;if(trim.instanceColor)trim.instanceColor.needsUpdate=true;}
   trim.castShadow=!LOW;trim.receiveShadow=true;trim.computeBoundingSphere();
-  grp.add(pave,sign,trim);
+  const crowns=WoodlandTrees.instances("broad",deckTrees,true);
+  crowns.name="b75-deck-crowns";crowns.castShadow=!LOW;crowns.receiveShadow=true;
+  grp.add(pave,sign,trim,crowns);
 
   /* 포장, 계단, 데크 자리를 '포장된 곳'으로(풀, 소품이 뚫고 나오지 않게) + 걷는 높이 */
   const surfAt=(x,z)=>{for(const f of surf){const y=f(x,z);if(y!=null)return y;}return null;};
@@ -558,10 +566,11 @@ function build(){
       for(let i=owner.first;i<owner.last;i++)trim.setMatrixAt(i,owner.on?INST[i][0]:empty);
       trim.instanceMatrix.needsUpdate=true;
     }
+    crowns.visible=near&&m1.visible&&document.body.dataset.season!=="winter";
     trim.visible=near&&(m1.visible||m5.visible);pave.visible=near;sign.visible=near&&(m1.visible||m5.visible);
     const k=night();if(Math.abs(k-lastK)>0.005){lastK=k;GLM.emissiveIntensity=k*0.85;GLM.envMapIntensity=0.35+0.75*(1-k);}
     const re=window.Render&&Render.envMap;if(re&&GLM.envMap!==re){GLM.envMap=re;GLM.metalness=0.35;GLM.needsUpdate=true;}
-    API.stats.draws=(m1.visible?2:0)+(m5.visible?3:0)+(trim.visible?1:0)+(pave.visible?1:0)+(sign.visible?1:0);}catch(e){}};
+    API.stats.draws=(m1.visible?2:0)+(m5.visible?3:0)+(trim.visible?1:0)+(pave.visible?1:0)+(sign.visible?1:0)+(crowns.visible&&deckTrees.length?1:0);}catch(e){}};
   tick();setInterval(tick,300);
   API.ready=true;console.log("[B75]",JSON.stringify(API.stats));
 }

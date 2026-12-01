@@ -357,6 +357,15 @@ function glbInstanced(scene,obj,pl,shadow=true){if(!obj||!pl.length)return 0;obj
     im.castShadow=shadow;im.receiveShadow=true;im.computeBoundingSphere&&im.computeBoundingSphere();scene.add(im);});return pl.length;}
 /* ───────── GLB 교체 (선택) ───────── */
 let GLB={};
+let pendingGatePlaza;
+// 호출 택시와 도로 교통이 같은 원본을 파싱하고, 배치할 때 변환만 따로 가진다.
+let taxiSource;
+function loadTaxiSource(loader,url){
+  if(!taxiSource){
+    taxiSource=loader.loadAsync(url).then(gl=>gl.scene).catch(error=>{taxiSource=null;throw error;});
+  }
+  return taxiSource.then(scene=>scene.clone());
+}
 async function loadGLBs(only){
   let man;try{const r=await fetch("models/manifest.json",{cache:"no-cache"});if(!r.ok)return;man=await r.json();}catch(e){return;}
   if(!T.GLTFLoader){await new Promise(res=>{const s=document.createElement("script");s.src="gltf-loader.js";s.onload=res;s.onerror=res;document.head.appendChild(s);});}
@@ -364,14 +373,28 @@ async function loadGLBs(only){
   const fit=(o,v)=>{const bb=new T.Box3().setFromObject(o),sz=bb.getSize(new T.Vector3());const nm=(o.userData&&o.userData.fname)||"";const hh=v.heights&&v.heights[nm];const s=hh?hh/(sz.y||1):v.scale?v.scale:v.length?v.length/(Math.max(sz.x,sz.z)||1):(v.height||sz.y)/(sz.y||1);o.scale.setScalar(s);bb.setFromObject(o);o.position.y-=bb.min.y;o.rotation.y=v.rotY||0;o.traverse(c=>{if(c.isMesh){c.castShadow=true;const ms=Array.isArray(c.material)?c.material:[c.material];for(const m of ms)if(m&&m.metalness!==undefined){m.metalness=0;m.roughness=Math.max(0.7,m.roughness||1);if(v.tintTeal&&m.color){const c=m.color;if(c.g>0.5&&c.b>0.4&&c.r<0.3)c.set(c.b>0.6?"#6f9a4f":"#5d8a45");}}}});const w=new T.Group();w.add(o);return w;};
   const ents=Object.entries(man).filter(([key])=>!only||key===only);
   // 여러 파일 묶음: {"traffic":{"dir":"kenney/cars/","files":[..],"length":4.4}}
-  await Promise.all(ents.filter(([k,v])=>v.files).map(([k,v])=>Promise.all(v.files.map(f=>new Promise(res=>ld.load("models/"+(v.dir||"")+f,gl=>{gl.scene.userData.fname=f.replace(/\.(glb|json)$/,"");const o=fit(gl.scene,v);o.name=f.replace(/\.(glb|json)$/,"");res(o);},undefined,()=>res(null))))).then(l=>{l=l.filter(Boolean);if(l.length){const byName={};for(const o of l)byName[o.name]=o;GLB[k]={list:l,byName,v};}})));
-  await Promise.all(ents.filter(([k,v])=>v.file).map(([k,v])=>new Promise(res=>ld.load("models/"+v.file,gl=>{const o=gl.scene;o.traverse(c=>{if(c.isMesh){c.castShadow=true;if(c.material&&c.material.map)c.material.map.anisotropy=2;}});
+  await Promise.all(ents.filter(([,v])=>v.files).map(async([key,v])=>{
+    const list=await Promise.all(v.files.map(async file=>{
+      const url="models/"+(v.dir||"")+file;
+      try{
+        const scene=key==="traffic"&&file==="taxi.json"
+          ?await loadTaxiSource(ld,url):(await ld.loadAsync(url)).scene;
+        const name=file.replace(/\.(glb|json)$/,"");scene.userData.fname=name;
+        const model=fit(scene,v);model.name=name;return model;
+      }catch(e){return null;}
+    }));
+    const loaded=list.filter(Boolean);
+    if(loaded.length)GLB[key]={list:loaded,byName:Object.fromEntries(loaded.map(o=>[o.name,o])),v};
+  }));
+  // 광장은 ASSETS.ready 뒤에 만들어진다. 나머지 모델을 기다리게 하지 않고 광장 결과만 받는다.
+  if(!only)pendingGatePlaza=window.GatePlaza?.completion;
+  await Promise.all(ents.filter(([k,v])=>v.file&&(only||k!=="gate"||!pendingGatePlaza)).map(([k,v])=>new Promise(res=>ld.load("models/"+v.file,gl=>{const o=gl.scene;o.traverse(c=>{if(c.isMesh){c.castShadow=true;if(c.material&&c.material.map)c.material.map.anisotropy=2;}});
     const bb=new T.Box3().setFromObject(o),sz=bb.getSize(new T.Vector3());const s=(v.height||sz.y)/(sz.y||1);o.scale.setScalar(s);
     bb.setFromObject(o);o.position.y-=bb.min.y;o.rotation.y=v.rotY||0;const w=new T.Group();w.add(o);w.position.y=v.y||0;GLB[k]={obj:w,v};res();},undefined,()=>res()))));
 }
 
 /* ───────── 게임에 붙이기 ───────── */
-const API=window.ASSETS={looks:LOOKS,makePerson:buildPerson,buildBus,buildGate,buildCat,buildCar,buildScooter,buildShelter,props:{vendGeo,rackGeo,binGeo,benchGeo,lampGeo},ready:false,stats:{}};
+const API=window.ASSETS={loadTaxiSource,looks:LOOKS,makePerson:buildPerson,buildBus,buildGate,buildCat,buildCar,buildScooter,buildShelter,props:{vendGeo,rackGeo,binGeo,benchGeo,lampGeo},ready:false,stats:{}};
 // 76동의 새 계단과 좌단은 통행 공간이다. 실외 가구는 같은 현관 왼편 마당을 사용한다.
 const renewedCafeteria=new URLSearchParams(location.search).get("zarts")!=="0";
 API.propDoor=(g,b)=>{
@@ -442,10 +465,20 @@ function attach(G){
   // 정문
   // 정문 '샤': OSM man_made=portal way/419542255 '서울대학교 정문' 자리(바닥 다각형 가운데 -230.2,-484.6, 긴 축 18m가 동서로 약 6.6° 기울어짐).
   // 예전엔 셔틀 정류장(서울대정문 버스 정류장, 약 90m 남쪽) 옆 노선 위에 세웠다. 아치는 진입로(4차로) 동쪽 보행 광장을 가로지르고 탑은 동쪽 끝(사진: 위키미디어 공용 CC0 H. Y. Shin 2017).
-  const gate=GLB.gate?GLB.gate.obj.clone():buildGate();const OSM_GATE=[-230.2,-484.6],OSM_GATE_DIR=Math.atan2(2.1,18.0);
+  const gate=new T.Group();const gateModel=GLB.gate?GLB.gate.obj.clone():buildGate();gate.add(gateModel);
+  const OSM_GATE=[-230.2,-484.6],OSM_GATE_DIR=Math.atan2(2.1,18.0);
   let gx=OSM_GATE[0],gz=OSM_GATE[1],dir=OSM_GATE_DIR;
   if(!(G.D&&G.D.bounds&&gx>G.D.bounds[0]&&gx<G.D.bounds[2]&&gz>G.D.bounds[1]&&gz<G.D.bounds[3])){gx=G.GATE[0];gz=G.GATE[1];dir=0;if(G.busPts&&G.busPts.length>3){const a=G.busPts[0],b=G.busPts[Math.min(6,G.busPts.length-1)];dir=Math.atan2(b[0]-a[0],b[1]-a[1]);}}
   gate.position.set(gx,G.hAt(gx,gz)-0.3,gz);gate.rotation.y=dir;scene.add(gate);API.gate=gate;
+  if(pendingGatePlaza)pendingGatePlaza.then(async built=>{
+    gate.visible=!built;
+    if(built)return;
+    await loadGLBs("gate");
+    if(GLB.gate){
+      gate.remove(gateModel);gateModel.geometry.dispose();gate.add(GLB.gate.obj.clone());
+      API.stats.glb=Object.keys(GLB);
+    }
+  });
   // 고양이 GLB (있을 때만): 기존 구 모양 몸을 숨기고 모델을 붙인다
   if(GLB.cat&&G.CATS)for(const c of G.CATS){for(const ch of c.obj.children)ch.visible=false;const m=GLB.cat.obj.clone();m.rotation.y+=Math.PI/2;c.obj.add(m);}
   // 정류장 쉼터
@@ -565,6 +598,7 @@ function attach(G){
 }
 if(document.currentScript?.hasAttribute("data-preview")){
   API.loadPreviewBus=async()=>{await loadGLBs("bus");return buildBus(0);};
+  API.loadPreviewGate=async()=>{await loadGLBs("gate");return GLB.gate?GLB.gate.obj.clone():buildGate();};
   return;
 }
 // 공동 보스 모델, 연출과 번개 모임 마커(boss-fx.js, window.GwanakBoss). index.html 에 태그가 없어도 여기서 붙인다

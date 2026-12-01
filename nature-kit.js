@@ -1,6 +1,6 @@
 /* nature-kit.js — 야외식물원(garden.js)과 등산로(trails.js)가 같이 쓰는 도구 (2026-11-29, 식물원, 등산로 스레드)
    - 정점 버퍼 도우미(B): three 도형을 행렬, 정점색, uv(아틀라스 칸), leaf 값과 함께 하나의 버퍼로 모음 → 메시 하나 = 그리기 호출 하나
-   - 나무꼴: 활엽수(느티, 단풍, 참나무 느낌의 수관 덩이 여럿), 소나무(붉은 줄기, 납작한 층 수관), 버드나무(늘어진 가지 커튼), 관목 덩이(꽃 점), 바위
+   - 관목(꽃 점), 바위, 공유 나무 아틀라스용 계절색
    - leaf 속성: 1 이면 인스턴스 색을 받고(수관, 꽃), 0 이면 정점색 그대로(줄기). 줄기가 단풍색으로 물들지 않게 하는 셰이더 고리
    - 아틀라스: 안내판 글자를 캔버스 한 장에 그려 소품 메시와 같은 재질로(호출 수 늘리지 않음). 왼쪽 위 8px 은 흰 칸(글자 없는 면)
    - 거리 인스턴서: 위치가 많고 넓게 퍼진 인스턴스(등산로 나무, 바위)를 64m 칸으로 나눠, 카메라 둘레 칸만 InstancedMesh 앞쪽에 채운다
@@ -91,28 +91,7 @@ K.text=function(g,lines,x,y,w,h,o){o=o||{};g.textAlign=o.align||"center";g.textB
 
 /* ───────── 나무, 덤불 도형 ───────── */
 const jit=(g,amt,seed)=>{const r=K.rng(seed),P=g.attributes.position,map=new Map();for(let i=0;i<P.count;i++){const k=P.getX(i).toFixed(3)+","+P.getY(i).toFixed(3)+","+P.getZ(i).toFixed(3);let d=map.get(k);if(!d){d=[(r()-.5)*amt,(r()-.5)*amt,(r()-.5)*amt];map.set(k,d);}P.setXYZ(i,P.getX(i)+d[0],P.getY(i)+d[1],P.getZ(i)+d[2]);}g.computeVertexNormals();return g;};
-// 수관 덩이 정점색: 아래쪽 어둡게(가짜 AO), 위 밝게
-function blobCol(cy,r,dark,light){return (lx,ly,lz,x,y,z)=>{const t=Math.max(0,Math.min(1,(y-(cy-r))/(2*r)));const k=dark+(light-dark)*t;return [k,k,k];};}
 const ico=(r,d)=>new T.IcosahedronGeometry(r,d);
-K.broadleafGeo=function(detail,variant){const b=K.Buf(),d=detail==null?1:detail,v=variant||0;
-  // 줄기: 살짝 굽은 두 마디 + 굵은 가지 둘
-  const TR="#5b4634";K.rod(b,[0,-0.3,0],[0.12,2.0,0.05],0.2,TR);K.rod(b,[0.12,1.9,0.05],[0.05,3.4,-0.08],0.14,TR);
-  K.rod(b,[0.1,2.3,0.03],[0.9,3.5,0.4],0.08,TR);K.rod(b,[0.08,2.6,0],[-0.8,3.7,-0.3],0.08,TR);
-  const blobs=v===1?[[0,4.3,0,2.3,1,0.8],[1.3,4.0,0.6,1.5,1,0.85],[-1.2,4.1,-0.5,1.6,1,0.85],[0.2,5.4,0.1,1.6,0.9,0.9]]// 넓게 퍼짐(느티)
-    :[[0,4.0,0,2.0,1.05,0.9],[0.9,4.6,0.5,1.4,1,0.9],[-0.8,4.8,-0.4,1.35,1,0.9],[0.1,5.6,0,1.2,1.1,0.95],[0.6,3.5,-0.9,1.2,0.8,0.9]];
-  blobs.forEach(([x,y,z,r,sy,sz],i)=>{const g=jit(ico(r,d),r*0.22,17+i*7+v*31);M4.makeScale(1,sy,sz||1);M4.setPosition(x,y,z);K.add(b,g,M4,blobCol(y,r*sy,0.62,1.08),null,1);g.dispose();});
-  return K.geo(b);};
-K.pineGeo=function(detail){const b=K.Buf(),d=detail==null?1:detail;const TR="#8a4a32";
-  K.rod(b,[0,-0.3,0],[0.35,2.6,0.1],0.2,TR);K.rod(b,[0.35,2.5,0.1],[0.2,4.8,-0.2],0.15,TR);K.rod(b,[0.3,3.2,0.05],[1.6,4.2,0.6],0.07,TR);K.rod(b,[0.25,3.8,-0.1],[-1.4,4.6,-0.5],0.07,TR);
-  [[0.2,5.2,-0.2,2.1,0.42],[1.6,4.4,0.6,1.3,0.4],[-1.4,4.8,-0.5,1.3,0.42],[0.3,6.0,0,1.4,0.45],[0.9,5.0,-0.9,1.0,0.4]].forEach(([x,y,z,r,sy],i)=>{const g=jit(ico(r,d),r*0.3,91+i*13);M4.makeScale(1,sy,1);M4.setPosition(x,y,z);K.add(b,g,M4,blobCol(y,r*sy,0.6,1.1),null,1);g.dispose();});
-  return K.geo(b);};
-K.willowGeo=function(detail){const b=K.Buf(),d=detail==null?1:detail;const TR="#5f5140";
-  K.rod(b,[0,-0.3,0],[0.2,2.6,0],0.24,TR);K.rod(b,[0.2,2.5,0],[1.2,3.8,0.3],0.1,TR);K.rod(b,[0.2,2.5,0],[-1.0,3.9,-0.4],0.1,TR);K.rod(b,[0.2,2.5,0],[0.1,4.3,0.2],0.12,TR);
-  {const g=jit(ico(2.4,d),0.5,301);M4.makeScale(1,0.55,1);M4.setPosition(0.1,4.6,0);K.add(b,g,M4,blobCol(4.6,1.3,0.75,1.1),null,1);g.dispose();}
-  // 늘어진 가지 커튼: 끝이 가는 원뿔을 거꾸로, 둘레에 엇갈려
-  const n=11;for(let i=0;i<n;i++){const a=i/n*Math.PI*2+(i%2)*0.2,R=1.7+(i%3)*0.35,len=2.6+(i%4)*0.45;const g=new T.ConeGeometry(0.62,len,5,1,true);g.rotateX(Math.PI);
-    M4.makeRotationY(a);M4.setPosition(Math.cos(a)*R,4.4-len/2,Math.sin(a)*R);K.add(b,g,M4,(lx,ly)=>{const k=0.7+0.4*(ly/len+0.5);return [k,k,k];},null,1);g.dispose();}
-  return K.geo(b);};
 // 관목 덩이: 덩이(leaf 0.25, 녹색 고정 + 인스턴스 색 조금) + 꽃 점(leaf 1). flowers=0 이면 점 없음
 K.shrubGeo=function(detail,flowers){const b=K.Buf(),d=detail==null?1:detail;
   {const g=jit(ico(0.6,d),0.14,511);M4.makeScale(1,0.72,1);M4.setPosition(0,0.36,0);K.add(b,g,M4,(lx,ly,lz,x,y)=>{const k=0.55+0.5*Math.max(0,Math.min(1,y/0.8));return [0.30*k,0.48*k,0.22*k];},null,0.25);g.dispose();}
@@ -136,7 +115,7 @@ const PAL={
   willow:[[0.22,0.52,0.44],[0.24,0.42,0.32],[0.15,0.55,0.45],[0.12,0.15,0.4]],
   shrub:[[0.27,0.45,0.34],[0.29,0.42,0.26],[0.12,0.5,0.32],[0.15,0.15,0.3]]};
 const SI={spring:0,summer:1,autumn:2,fall:2,winter:3};
-K.treeColor=function(kind,r,out){const s=SI[K.season()]??1,p=(PAL[kind]||PAL.zelkova)[s];return (out||new T.Color()).setHSL((p[0]+(r()-0.5)*0.035+1)%1,Math.max(0,Math.min(1,p[1]+(r()-0.5)*0.12)),Math.max(0,Math.min(1,p[2]+(r()-0.5)*0.08)));};
+K.treeColor=function(kind,r,out){const s=SI[K.season()]??1,p=(PAL[kind]||PAL.zelkova)[s];return WoodlandTrees.tint((out||new T.Color()).setHSL((p[0]+(r()-0.5)*0.035+1)%1,Math.max(0,Math.min(1,p[1]+(r()-0.5)*0.12)),Math.max(0,Math.min(1,p[2]+(r()-0.5)*0.08))));};
 K.seasonIdx=()=>SI[K.season()]??1;
 
 /* ───────── 거리 인스턴서 ─────────

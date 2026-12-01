@@ -328,7 +328,7 @@ function build(){
   /* ── 5) 대지: 광장, 옹벽, 난간, 화단, 계단, 데크 다리, 착지, 엘리베이터, 트러스, 주차장 ── */
   const ST=Acc(),LH=Acc();
   const K={pave:[1,1,1],pave2:[0.94,0.94,0.93],conc:col("#d4cfc6"),cort:col("#8a4a2a"),cort2:col("#7a4024"),grass:col("#7fa75a"),grass2:col("#6f9a4c"),curb:col("#bdb7ab"),
-    rail:col("#2c3135"),steel:col("#1f2326"),wood:col("#b07a45"),wood2:col("#9c6a3a"),asph:col("#55585a"),asph2:col("#4d5052"),line:col("#f2f2ee"),led:col("#ffd9a0"),trunk:col("#5a4634"),
+    rail:col("#2c3135"),steel:col("#1f2326"),wood:col("#b07a45"),wood2:col("#9c6a3a"),asph:col("#55585a"),asph2:col("#4d5052"),line:col("#f2f2ee"),led:col("#ffd9a0"),
     leaf:col("#5f8f45"),leaf2:col("#77a656"),cyp:col("#3f6a3a"),deckG:col("#c9c6bf"),soff:col("#6e6c68")};
   const PU=(x,z)=>[x/4,z/4];
   const railSeg=(p0,y0,p1,y1,glass)=>{const L=Math.hypot(p1[0]-p0[0],p1[1]-p0[1]);if(L<0.05)return;
@@ -479,18 +479,12 @@ function build(){
   terrace(PLZ,Y0,faceN,otherDeck(PLZ));terrace(TERR,Y0,faceN,otherDeck(TERR));
   // 잔디 화단(45cm, 화강석 테두리) + 나무 한 그루
   {const P=LAWN,s=Math.sign(area(P))||1;flat(ST,P,Y0+0.45,K.grass,()=>PP);for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length];const [nx,nz]=nrm(a,c,s);quad(ST,[a[0],Y0-0.05,a[1]],[c[0],Y0-0.05,c[1]],[c[0],Y0+0.5,c[1]],[a[0],Y0+0.5,a[1]],PP,PP,PP,PP,K.curb,[nx,0,nz]);}
-    const tx=78,tz=1261,ty=Y0+0.45;box(ST,tx,ty,tz,0.25,0.25,2.4,0,K.trunk);box(ST,tx,ty+2.1,tz,2.4,2.4,2.2,0.5,K.leaf);box(ST,tx,ty+2.6,tz,1.8,1.8,1.6,1.2,K.leaf2);}
-  // 광장 가장자리의 어린 나무. 정면 출입문에서 데크까지는 통로를 비운다.
+  }
+  const plazaTrees=[{x:78,y:Y0+.45,z:1261,width:2.8,height:4.5}];
   for(const [x,z,turn] of [[77.4,1278.2,.45],[77.4,1285.3,2.2],[77.4,1300.0,1.1]]){
     box(ST,x,Y0+.015,z,1.25,1.25,.04,0,K.curb);
-    beam(ST,[x,Y0+.04,z],[x+.08,Y0+3.65,z-.11],.12,.13,K.trunk);
-    for(let j=0;j<6;j++){
-      const a=turn+j*2.4,dx=Math.cos(a),dz=Math.sin(a),y=Y0+1.7+j*.27;
-      const joint=[x+.54*dx,y+.72,z+.54*dz];
-      beam(ST,[x+.05,y,z-.05],joint,.067,.071,K.trunk);
-      beam(ST,joint,[x+.91*dx,y+1.48,z+1.02*dz],.032,.036,K.trunk);
-      beam(ST,joint,[joint[0]-.32*dz,y+1.21,joint[2]+.32*dx],.026,.029,K.trunk);
-    }
+    plazaTrees.push({x,y:Y0+.035,z,height:4.5,width:2.4,yaw:turn});
+    // Short tripod stakes remain at the bases of the newly planted trees.
     for(let j=0;j<3;j++){
       const a=turn+j*Math.PI*2/3;
       beam(ST,[x+.57*Math.cos(a),Y0+.05,z+.57*Math.sin(a)],[x+.07*Math.cos(a),Y0+1.30,z+.07*Math.sin(a)],.047,.05,K.wood2);
@@ -576,7 +570,9 @@ function build(){
   const glass=new T.Mesh(toGeo(GA),glassM);glass.renderOrder=2;glass.name="b303-glass";
   const site=new T.Mesh(toGeo(ST),STM);site.receiveShadow=true;site.castShadow=!MOBILE;site.name="b303-site";
   const lights=new T.Mesh(toGeo(LH),LHM);lights.name="b303-lights";
-  const near=new T.Group();near.name="b303-near";near.add(timber,site,lights);grp.add(glass,solar,near);
+  const near=new T.Group();near.name="b303-near";near.add(timber,site,lights);
+  const trees=WoodlandTrees.instances("broad",plazaTrees);trees.castShadow=!MOBILE;trees.receiveShadow=true;near.add(trees);
+  grp.add(glass,solar,near);
   for(const o of [glass,solar,timber,site,lights])o.userData.b303=1;
   const setEnv=em=>{if(!em)return;for(const mm of [wingM,glassM,solarM]){mm.envMap=em;mm.needsUpdate=true;}};setEnv(env());
   addEventListener("gwanak:env",e=>setEnv(e&&e.detail&&e.detail.envMap));
@@ -585,11 +581,11 @@ function build(){
   b.bld={roofY:BL.SE.roof,wallTop:Y0+7*FH,floorH:FH,anchor:Y0};
   API.meshes={wings:m,glass,solar,timber,site,lights,cars:null,group:grp};
   API.stats={Y0:+Y0.toFixed(2),roadTop:+roadTop.toFixed(2),clear:+(Y0-1.0-roadTop).toFixed(2),modules:nMod,timber:inst.length,stalls:stalls.length,
-    tris:{wings:wingGeo.attributes.position.count/3,glass:GA.p.length/9,solar:SA.p.length/9,site:ST.p.length/9,lights:LH.p.length/9},draws:6};
+    tris:{wings:wingGeo.attributes.position.count/3,glass:GA.p.length/9,solar:SA.p.length/9,site:ST.p.length/9,lights:LH.p.length/9},draws:7};
   /* ── 주차된 차: AssetLib car_* 를 한 메시로 합친다(없으면 절차 모델) ── */
   {sd=909;const fill=MOBILE?0.45:0.62;const picks=stalls.filter(()=>rnd()<fill);const COLS=["#f4f4f2","#1d1f22","#9aa0a6","#c9ccd0","#2b3a55","#7a1f24","#e8e6df","#3c4a3e"];
     const place=picks.map(s=>({x:s.x,z:s.z+(rnd()-0.5)*0.25,ry:(s.face>0?Math.PI:0)+(rnd()-0.5)*0.06,c:new T.Color(COLS[Math.floor(rnd()*COLS.length)]),k:Math.floor(rnd()*3)}));
-    const finish=(geo,mat)=>{const cars=new T.Mesh(geo,mat);cars.name="b303-cars";cars.userData.b303=1;cars.castShadow=!MOBILE;near.add(cars);API.meshes.cars=cars;API.stats.cars=place.length;API.stats.draws=7;};
+    const finish=(geo,mat)=>{const cars=new T.Mesh(geo,mat);cars.name="b303-cars";cars.userData.b303=1;cars.castShadow=!MOBILE;near.add(cars);API.meshes.cars=cars;API.stats.cars=place.length;API.stats.draws=8;};
     const merge=(parts)=>{let nv=0;for(const p of place)nv+=parts[p.k].getAttribute("position").count*(parts[p.k].index?0:1)+(parts[p.k].index?parts[p.k].index.count:0);
       const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),cl=new Float32Array(nv*3);let o=0;const M=new T.Matrix4(),NM=new T.Matrix3(),V=new T.Vector3(),Q=new T.Quaternion(),E=new T.Euler();
       for(const p of place){const g=parts[p.k];const P=g.getAttribute("position"),N=g.getAttribute("normal"),C=g.getAttribute("color");const idx=g.index?g.index.array:null;

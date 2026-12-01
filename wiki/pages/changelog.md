@@ -5,6 +5,14 @@
 
 ## 2026-11-30
 
+### 전체 시스템 대통합 폴리싱: 1~3차 전직(`JobSpecs`) x 직업 심화(`JobDepth`) x 몬스터 아레나 x 약수 다실 보온병 x 9대 통합 도감
+- **🏔️ 38직업 1~3차 전직 트랙(`Peak`/`JobSpecs`) 실전 연동**(`job-depth.js`, `monster-arena.js`):
+  - `JobDepth` 허브에 현재 신분의 **1차 -> 2차 -> 3차 전직 트랙 로드맵**과 `🏔️ 1~3차 전직 수첩` 바로가기, 38직업 도감 전직 단계 배지를 추가했습니다.
+  - 1차/2차/3차 전직을 달성한 신분은 본업 현장 시프트에서 **`+5/+10/+15` 시작 점수 및 `+8%/+16%/+25%` 보상 보너스**를 받고, 몬스터 아레나 필살기 피해도 **`+10%/+20%/+35%`** 증폭됩니다.
+- **🧴 전투 중 보온병 무료 회복 & 9대 관악 통합 백과사전**(`monster-arena.js`, `codex-plus.js`):
+  - `관악 약수 다실` 보온병에 음료를 챙겨 두면 몬스터 아레나 보스전 중 **턴 소모 없는 `🧴 보온병 마시기`(+26 HP, 집중 +20% + 월드 오라)**를 바로 쓸 수 있습니다.
+  - 관악 통합 도감(`CodexPlus`)을 **9대 수집 백과사전**(몬스터, 38직업, 아레나 시련 보스, 약수 다실 레시피, 전설, 별자리, 미식 도장, 동아리 스킬, 명장면 화첩 15장)으로 확장하고 `#wl-dex` 상단에 `🫖 약수 다실` 바로가기를 더했습니다.
+
 ### 38개 전 신분 고유 1~3차 전직 트랙 76종 완비 및 전설, 학기 사건, 단계 시험, 주간 챌린지 끊김 전면 수정
 - **🎓 38개 전 신분 고유 1~3차 전직 트랙 76종 완비**(`job-specs.js`, `rpg-peak.js`, `index.html` `data-idle`):
   - 기존 9개 신분 외에 공통 트랙(`field`/`people`)에 의존하던 나머지 **29개 신분**(`guard`, `driver`, `exchange`, `gosi`, `alum`, `visitor`, `resident`, `pungsu`, `cat`, `duck`, `rotc`, `butler`, `librarian`, `squirrel`, `creator`, `clicker`, `clubpres`, `gardener`, `catphoto`, `stargazer`, `menuchef`, `tourguide`, `tutor`, `reporter`, `cheer`, `lostfound`, `busker`, `yaksuman`, `president`) 모두에 전용 2갈래 1차, 2차, 3차 전직 시험과 전문 기술(`총 58개 신규 트랙, 전 신분 76트랙`)을 추가했습니다.

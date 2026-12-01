@@ -1214,6 +1214,28 @@ function mentorBoost(r){
 }
 API.mentorBoost=mentorBoost;
 
+/* ───────── Peak/JobSpecs 1~3차 전직 연동 ───────── */
+function peakInfo(r){
+  const PK=window.Peak;
+  if(!PK||!PK.Z)return {stage:0,name:"",tracks:[]};
+  const sid=PK.Z.spec&&PK.Z.spec[r];
+  const spList=(PK.SPECS&&PK.SPECS[r])||[];
+  const jx=PK.JOBX||{};
+  const tracks=spList.map(s=>{
+    const x=jx[s.id]||{};
+    return [s.n,x.n2,x.n3].filter(Boolean).map(tr).join(" -> ");
+  });
+  if(!sid)return {stage:0,name:"",tracks};
+  const sp=spList.find(s=>s.id===sid);
+  const x=jx[sid]||{};
+  const s3=!!(PK.Z.adv3&&PK.Z.adv3[r]);
+  const s2=!!(PK.Z.adv&&PK.Z.adv[r]);
+  const stage=s3?3:s2?2:1;
+  const name=tr((s3&&x.n3)||(s2&&x.n2)||(sp&&sp.n)||sid);
+  return {stage,name,tracks};
+}
+API.peakInfo=peakInfo;
+
 /* ───────── 3라운드 본업 현장 시프트 (인터랙티브 미니게임) ───────── */
 let timRaf=0,timUnkey=null;
 function stopTiming(){
@@ -1224,8 +1246,9 @@ function stopTiming(){
 function startShift(roleId,backFn){
   const r=roleId||curRole();if(!r||!DEPTH[r]){K.toast(L("먼저 신분을 시작해 주세요","Start an identity first"));return false;}
   stopTiming();css();
-  const d=DEPTH[r],rm=roleMeta(r),ap=activePerkOf(r),onsite=atWork(r);
-  const run={role:r,score:onsite?10:0,onsite,r1Note:"",hits:[],r2Score:0,r3Note:"",bold:false};
+  const d=DEPTH[r],rm=roleMeta(r),ap=activePerkOf(r),onsite=atWork(r),pk=peakInfo(r);
+  const advPts=pk.stage*5;
+  const run={role:r,score:(onsite?10:0)+advPts,onsite,advStage:pk.stage,advName:pk.name,r1Note:"",hits:[],r2Score:0,r3Note:"",bold:false};
   renderR1();
   return true;
 
@@ -1235,7 +1258,7 @@ function startShift(roleId,backFn){
     ).join("");
     K.card(
       `${rm.icon} ${L("현장 시프트 1/3: {s}","Field Shift 1/3: {s}",tr(d.shift))}`,
-      `${rm.name} | ${tr(d.place)}${onsite?" | 📍 "+tr(L("현장 출근 +10점","On-site +10")):""}${ap?" | "+ap.perk.i+" "+tr(ap.perk.n)+" Lv."+ap.lv:""}`,
+      `${rm.name} | ${tr(d.place)}${onsite?" | 📍 "+tr(L("현장 출근 +10점","On-site +10")):""}${pk.stage?" | 🏔️ "+tr(L("{#}차 전직 +{#}점","Tier {#} +{#}",pk.stage,advPts)):""}${ap?" | "+ap.perk.i+" "+tr(ap.perk.n)+" Lv."+ap.lv:""}`,
       `<div class="jd-box">
         <div class="jd-hd"><span class="jd-badge">${E(L("Round 1: 현장 돌발 상황","Round 1: Field Dilemma"))}</span><small class="note">${E(onsite?L("📍 본업 현장 출근 보너스 적용 중 (+10점, +15% 보상)!","📍 On-site bonus active (+10 pts, +15% payout)!"):L("선택에 따라 현장 점수와 전개가 달라집니다","Your choice shapes score and outcome"))}</small></div>
         <p style="margin:8px 0 4px;line-height:1.55">${E(tr(d.dilemma))}</p>
@@ -1381,7 +1404,8 @@ function startShift(roleId,backFn){
     else st.streak=0;
 
     const prevRank=rankOf(rs.mxp);
-    const payMul=(ap&&ap.perk.shiftFx==="pay"?1+ap.lv*0.2:1)*(run.onsite?1.15:1);
+    const advMul=run.advStage>=3?1.25:run.advStage===2?1.16:run.advStage===1?1.08:1;
+    const payMul=(ap&&ap.perk.shiftFx==="pay"?1+ap.lv*0.2:1)*(run.onsite?1.15:1)*advMul;
     const mxpGain=Math.round((grade==="S"?36:grade==="A"?26:18)*(1+Math.min(0.3,st.streak*0.05)));
     rs.mxp+=mxpGain;
     const newRank=rankOf(rs.mxp);
@@ -1433,7 +1457,7 @@ function startShift(roleId,backFn){
         </div>
         <div class="jd-bar"><i style="width:${pct}%"></i></div>
         ${newRank.lv>prevRank.lv?`<p style="margin:4px 0;color:#ffd166;font-weight:700">🎉 ${E(L("숙련 등급 승급! {s} 달성!","Mastery Rank Up! Reached {s}!",tr(newRank.n)))}${dormGift?" | 📦 "+E(dormGift):""}</p>`:""}
-        <p class="note" style="margin:6px 0 0">🎁 ${E(K.gotTxt(got))}${run.onsite?` | 📍 ${E(L("현장 보너스 +15%","On-site +15%"))}`:""}${ptsGain?` | 🌟 ${E(L("특성 포인트 +{#} (보유 {#})","Perk Pts +{#} (Owned {#})",ptsGain,st.pts))}`:""}</p>
+        <p class="note" style="margin:6px 0 0">🎁 ${E(K.gotTxt(got))}${run.onsite?` | 📍 ${E(L("현장 보너스 +15%","On-site +15%"))}`:""}${run.advStage?` | 🏔️ ${E(L("{#}차 전직 +{s}%","Tier {#} +{s}%",run.advStage,Math.round((advMul-1)*100)))}`:""}${ptsGain?` | 🌟 ${E(L("특성 포인트 +{#} (보유 {#})","Perk Pts +{#} (Owned {#})",ptsGain,st.pts))}`:""}</p>
       </div>`
     );
     K.act("🔄 "+L("한 번 더 시프트","Run Another Shift"),()=>startShift(r,backFn),true);
@@ -1503,6 +1527,15 @@ function openHub(roleId,tab){
       </div>
     </div>`:"";
 
+    const pk=peakInfo(r);
+    const peakTip=pk.tracks.length?`<div class="jd-box" style="border-color:${pk.stage?"#ffd166":"rgba(255,255,255,.15)"}">
+      <div class="jd-hd">
+        <b>🏔️ ${pk.stage?E(L("현재 전직 ({#}차): {s}","Active Advancement (Tier {#}): {s}",pk.stage,pk.name)):E(L("이 신분의 1~3차 전직 트랙 (Lv.10/25/40)","1st-3rd Advancement Tracks (Lv.10/25/40)"))}</b>
+        ${pk.stage?`<span class="jd-badge">+${pk.stage*5}pt / +${pk.stage>=3?25:pk.stage*8}%</span>`:""}
+      </div>
+      <small class="note">${pk.tracks.map(t=>"• "+E(t)).join("<br>")}</small>
+    </div>`:"";
+
     body+=`${mileHtml}<div class="jd-box">
       <div class="jd-hd">
         <b>${rm.icon} ${E(rm.name)} — <span style="color:${rk.col}">${E(tr(rk.n))}</span> ${rk.star}</b>
@@ -1518,7 +1551,7 @@ function openHub(roleId,tab){
       </div>
     </div>
     <h4 style="margin:10px 0 4px">${E(L("🌟 직업 전문화 특성 (2갈래)","🌟 Job Specializations (2 Branches)"))}</h4>
-    <div class="jd-grid">${perksHtml}</div>${synTip}`;
+    <div class="jd-grid">${perksHtml}</div>${peakTip}${synTip}`;
   }else if(tab==="campaigns"){
     body+=`<p class="note">${E(L("테마별 3개 직업에서 각각 현장 시프트를 1회 이상 완수하면 대량 경험치, 특성 +2pt, 영구 칭호와 기숙사 기념품 가구를 받아요!","Complete 1+ Field Shift in each of a campaign's 3 roles to claim big XP, +2 Perk Pts, a permanent title, and a Dorm Room keepsake!"))}</p>`;
     body+=CAMPAIGNS.map(c=>{
@@ -1583,10 +1616,10 @@ function openHub(roleId,tab){
     body+=`<p class="note">${E(L("38개 전 신분의 현장 시프트 숙련 기록과 직업 명함입니다. 총 시프트 {#}회, S등급 {#}회, 최고 연승 {#}회.","Mastery dossier across all 38 identities. Total shifts: {#}, S-Ranks: {#}, Best streak: {#}.",ms.shifts,ms.sRanks,ms.bestStreak))}</p>
     <div style="display:flex;gap:5px;flex-wrap:wrap;margin:4px 0 6px">${fBtns}</div>
     <div class="jd-dos">${dosKeys.map(rk2=>{
-      const m=roleMeta(rk2),s2=st.roles[rk2]||{mxp:0,shifts:0,sRanks:0},r2=rankOf(s2.mxp),d2=DEPTH[rk2];
+      const m=roleMeta(rk2),s2=st.roles[rk2]||{mxp:0,shifts:0,sRanks:0},r2=rankOf(s2.mxp),d2=DEPTH[rk2],pk2=peakInfo(rk2);
       const isCur=rk2===curRole();
       return `<div class="jd-dc ${isCur?"cur":""}" data-peek="${rk2}" style="cursor:pointer">
-        <div><b>${m.icon} ${E(m.name)}</b></div>
+        <div><b>${m.icon} ${E(m.name)}</b>${pk2.stage?` <span class="jd-badge" style="padding:1px 5px;font-size:10px">🏔️${pk2.stage}</span>`:""}</div>
         <div style="color:${r2.col};font-weight:700">${E(tr(r2.n))} ${r2.star}</div>
         <small class="note">${E(L("시프트 {#}회 | S {#}회","Shifts {#} | S {#}",s2.shifts||0,s2.sRanks||0))}</small><br>
         <small class="note">📍 ${E(tr(d2.place))}</small>
@@ -1623,6 +1656,7 @@ function openHub(roleId,tab){
   });
 
   K.act("🎭 "+L("현장 시프트 바로 시작","Start Field Shift Now"),()=>startShift(r,()=>openHub(r,"overview")),true);
+  if(window.Peak&&Peak.card)K.act("🏔️ "+L("1~3차 전직 수첩","1st-3rd Job Tracks"),()=>Peak.card());
   if(window.JobCoop&&JobCoop.openBoard)K.act("🤝 "+L("상생 의뢰판","Co-op Board"),()=>JobCoop.openBoard());
   if(window.JobsExt&&JobsExt.card)K.act("🪜 "+L("직업 단계","Job Stage"),()=>JobsExt.card());
   K.act(L("닫기","Close"),()=>K.G().closeCard());

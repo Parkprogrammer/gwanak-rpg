@@ -66,7 +66,8 @@ const CP=ctx.window.CodexPlus;
 
 ok("CodexPlus VM 준비 및 FunHub 입구 등록",!!(CP&&CP.ready&&entries.some(e=>e.id==="codexplus")));
 const st=CP.getStats();
-ok("통합 7대 도감 진행률 계산(getStats, 38직업 마스터리 포함)",st.wild[0]===5&&st.wild[1]===87&&Array.isArray(st.jobs)&&st.jobs[1]===38&&typeof st.pct==="number",st);
+ok("통합 9대 도감 진행률 계산(getStats, 38직업/아레나/다실 포함)",
+  st.wild[0]===5&&st.wild[1]===87&&Array.isArray(st.jobs)&&st.jobs[1]===38&&Array.isArray(st.arena)&&st.arena[1]===6&&Array.isArray(st.brew)&&st.brew[1]===8&&typeof st.pct==="number",st);
 const claimed1=CP.claimMilestone("m5");
 const claimedDup=CP.claimMilestone("m5");
 const claimedLocked=CP.claimMilestone("m15");

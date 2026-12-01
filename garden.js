@@ -136,14 +136,27 @@ const ways=[];for(const [ri,r] of (G.D.r||[]).entries()){if((ri&63)===0)yield;if
 API.paths=ways.map(w=>w.p);
 const HALF=w=>w.deck?1.15:(w.t==="path"?1.35:1.05);
 // Every placement test looks at most 8.5 m beyond a path edge.
-const pathBounds=ways.map(w=>{
-  const xs=w.p.map(p=>p[0]),zs=w.p.map(p=>p[1]),reach=8.5+HALF(w);
-  return [Math.min(...xs)-reach,Math.min(...zs)-reach,Math.max(...xs)+reach,Math.max(...zs)+reach];
+const pathEdges=ways.map(w=>{
+  const xs=w.p.map(p=>p[0]),zs=w.p.map(p=>p[1]),half=HALF(w),reach=8.5+half;
+  const segments=w.p.slice(1).map((b,i)=>{
+    const a=w.p[i],dx=b[0]-a[0],dz=b[1]-a[1];
+    return {x:a[0],z:a[1],dx,dz,lenSq:dx*dx+dz*dz||1e-9};
+  });
+  return {half,segments,xmin:Math.min(...xs)-reach,zmin:Math.min(...zs)-reach,
+    xmax:Math.max(...xs)+reach,zmax:Math.max(...zs)+reach};
 });
 const pathDist=(x,z,skip)=>{let m=Infinity;
-  for(let i=0;i<ways.length;i++){const [x0,z0,x1,z1]=pathBounds[i];
-    if(i===skip||x<x0||x>x1||z<z0||z>z1)continue;
-    m=Math.min(m,K.lineDist(x,z,ways[i].p)-HALF(ways[i]));
+  for(let i=0;i<pathEdges.length;i++){
+    const path=pathEdges[i];
+    if(i===skip||x<path.xmin||x>path.xmax||z<path.zmin||z>path.zmax)continue;
+    let nearest=Infinity;
+    for(let j=0;j<path.segments.length;j++){
+      const edge=path.segments[j],ax=x-edge.x,az=z-edge.z;
+      const t=Math.max(0,Math.min(1,(ax*edge.dx+az*edge.dz)/edge.lenSq));
+      const rx=ax-edge.dx*t,rz=az-edge.dz*t;
+      if(Math.abs(rx)<=nearest&&Math.abs(rz)<=nearest)nearest=Math.min(nearest,Math.hypot(rx,rz));
+    }
+    m=Math.min(m,nearest-path.half);
   }
   return m;
 };

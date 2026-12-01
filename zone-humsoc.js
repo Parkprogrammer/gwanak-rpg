@@ -1308,7 +1308,7 @@ function bridge(A,pa,pb,y0,h,open=false,endY=y0,social=false){
 
 // Transcriptions from the exterior photographs linked in project/docs/building-survey.md.
 // Each glyph is painted once. The commemorative inscription follows the radial stone bays.
-function addWallLettering(built) {
+function* addWallLettering(built) {
   const labels=[],anchors={};
   function place(dong,text,edge,u,y,width,height,depth,color,options={}) {
     const [x,z]=edge.point(u,depth),[nx,nz]=edge.n;
@@ -1391,6 +1391,7 @@ function addWallLettering(built) {
   const [canvas,ctx]=cv(cellWidth*columns,cellHeight*rows);
   let slot=0;
   for(const l of styles.values()){
+    yield;
     l.slot=slot++;const x=(l.slot%columns)*cellWidth,y=Math.floor(l.slot/columns)*cellHeight;
     const ratio=l.width/l.height;
     const h=Math.min(76,496/ratio),w=h*ratio;
@@ -1533,28 +1534,64 @@ function* build(){
     lods.push({b:B.b,distance,update});
     tris+=farCount;farTris+=farCount;B.A=null;
   }
-  const inscriptions=addWallLettering(built);
-  const inscriptionMeshes=Object.values(inscriptions);
+  yield;
   API.stats.bridges=nBr;
 
   /* ───────── 해방터(인문대 동 사이 포장 광장, 게시판), 아방궁(퍼걸러 쉼터) ───────── */
   const isRoad=(x,z)=>{try{return !!(window.Roads&&Roads.isRoad&&Roads.isRoad(x,z));}catch(e){return false;}};
   const isSidewalk=(x,z)=>window.Roads?.isSidewalk?.(x,z);
   const bAt=(x,z,p)=>!!(G.buildingAt&&G.buildingAt(x,z,p||0));
-  const WAT=(G.D.a||[]).filter(a=>a.t==="water"),water=WAT.map(a=>a.p);const jaha=(WAT.find(a=>a.n==="자하연")||{}).p;
-  const wet=(x,z)=>water.some(p=>pip(x,z,p)||polyDist(x,z,p)<2.5);
-  const clear=(x,z)=>{let d=99;for(const b of G.B){if(Math.abs(b.c[0]-x)>140||Math.abs(b.c[1]-z)>140)continue;if(pip(x,z,b.p))return 0;d=Math.min(d,polyDist(x,z,b.p));}return d;};
+  const WAT=(G.D.a||[]).filter(a=>a.t==="water"),jaha=WAT.find(a=>a.n==="자하연")?.p;
+  const water=WAT.map(({p})=>{
+    const bb=[Infinity,Infinity,-Infinity,-Infinity];
+    for(const [x,z] of p){
+      bb[0]=Math.min(bb[0],x);bb[1]=Math.min(bb[1],z);
+      bb[2]=Math.max(bb[2],x);bb[3]=Math.max(bb[3],z);
+    }
+    return {p,bb};
+  });
+  const outside=(bb,x,z,pad)=>x<bb[0]-pad||x>bb[2]+pad||z<bb[1]-pad||z>bb[3]+pad;
+  const wet=(x,z)=>water.some(({p,bb})=>!outside(bb,x,z,2.5)&&(pip(x,z,p)||polyDist(x,z,p)<2.5));
+  function clearance(x,z,limit){
+    let d=limit;
+    for(const b of G.B){
+      if(outside(b.bb,x,z,d)||Math.abs(b.c[0]-x)>140||Math.abs(b.c[1]-z)>140)continue;
+      if(pip(x,z,b.p))return 0;
+      d=Math.min(d,polyDist(x,z,b.p));
+    }
+    return d;
+  }
   const X=Acc();
   // 해방터 자리: 2, 3, 5, 7, 8동 사이에서 건물과 가장 먼 점(추정)
   const roadD=(x,z,R)=>{for(let r=2;r<=R;r+=2)for(let a=0;a<6.28;a+=0.52)if(isRoad(x+Math.cos(a)*r,z+Math.sin(a)*r))return r;return R+2;};
-  let hb=null;for(let x=196;x<=262;x+=2)for(let z=160;z<=222;z+=2){if(isRoad(x,z)||isSidewalk(x,z)||wet(x,z))continue;const d=Math.min(clear(x,z),roadD(x,z,16));if(!hb||d>hb.d)hb={x,z,d};}
+  let hb=null;
+  const roadRadius=16;
+  plazaSearch: for(let x=196;x<=262;x+=2){
+    yield;
+    for(let z=160;z<=222;z+=2){
+      if(isRoad(x,z)||isSidewalk(x,z)||wet(x,z))continue;
+      // The road probe caps the score at roadRadius+2. Equal scores keep the first point.
+      const wall=clearance(x,z,roadRadius+2);
+      if(hb&&wall<=hb.d)continue;
+      const d=Math.min(wall,roadD(x,z,roadRadius));
+      if(!hb||d>hb.d)hb={x,z,d};
+      if(hb.d===roadRadius+2)break plazaSearch;
+    }
+  }
   let nPave=0,nBoard=0;
   if(hb&&hb.d>6){const Rr=Math.min(22,hb.d+6),cell=2;
     // 가운데에서 차도, 인도, 건물에 막히지 않고 이어지는 칸만(길 건너편으로 번지지 않게)
     const ok=(x,z)=>Math.hypot(x+1-hb.x,z+1-hb.z)<=Rr&&!bAt(x+1,z+1,0.6)&&!isRoad(x+1,z+1)&&!isSidewalk(x+1,z+1)&&!wet(x+1,z+1)&&!isRoad(x+1+1.5,z+1)&&!isRoad(x+1-1.5,z+1)&&!isRoad(x+1,z+1+1.5)&&!isRoad(x+1,z+1-1.5);
     const k0=[Math.round(hb.x/cell)*cell-1,Math.round(hb.z/cell)*cell-1],seen=new Set([k0.join()]),Qf=[k0],cells=[];
-    while(Qf.length){const [x,z]=Qf.pop();if(!ok(x,z))continue;cells.push([x,z]);for(const [dx,dz] of [[cell,0],[-cell,0],[0,cell],[0,-cell]]){const q=[x+dx,z+dz],kk=q.join();if(!seen.has(kk)){seen.add(kk);Qf.push(q);}}}
-    for(const [x,z] of cells){const xc=x+1,zc=z+1;
+    let visited=0;
+    while(Qf.length){
+      if(visited++%16===0)yield;
+      const [x,z]=Qf.pop();if(!ok(x,z))continue;cells.push([x,z]);
+      for(const [dx,dz] of [[cell,0],[-cell,0],[0,cell],[0,-cell]]){const q=[x+dx,z+dz],kk=q.join();if(!seen.has(kk)){seen.add(kk);Qf.push(q);}}
+    }
+    for(const [x,z] of cells){
+      if(nPave%16===0)yield;
+      const xc=x+1,zc=z+1;
       const u=Math.round((xc-hb.x)/cell),v=Math.round((zc-hb.z)/cell);const red=((u+v)%6+6)%6===0||((u-v)%6+6)%6===0;const r=red?TR.PAVR:TR.PAVG;
       const C=[[x,z],[x+cell,z],[x+cell,z+cell],[x,z+cell]].map((p,i)=>{const t=trimUV(r,i===1||i===2?1:0,i>=2?1:0);return [p[0],gh(p[0],p[1])+0.07,p[1],0,1,0,t[0],t[1],1];});quad(X,C[0],C[1],C[2],C[3]);nPave++;}
     // 게시판 셋: 광장 가장자리, 가운데를 보게
@@ -1578,7 +1615,16 @@ function* build(){
     API.stats.haebang={x:hb.x,z:hb.z,r:Rr,cells:nPave,boards:nBoard};}
   // 아방궁: 자하연 북동쪽 물가 빈터(추정), 붉은 벽돌 기둥 넷과 짙은 금속 보, 반투명 지붕 판
   let ab=null;const JA=jaha?[jaha.reduce((s,q)=>s+q[0],0)/jaha.length,jaha.reduce((s,q)=>s+q[1],0)/jaha.length]:[97,151];
-  for(let a=-1.4;a<=1.4;a+=0.1)for(let r=26;r<=44;r+=2){const x=JA[0]+Math.cos(a)*r,z=JA[1]+Math.sin(a)*r;if(isRoad(x,z)||isSidewalk(x,z)||wet(x,z))continue;const d=clear(x,z);if(d>6&&(!ab||Math.abs(r-30)+Math.abs(a)*4<ab.s))ab={x,z,s:Math.abs(r-30)+Math.abs(a)*4,ry:a};}
+  for(let a=-1.4;a<=1.4;a+=0.1){
+    yield;
+    for(let r=26;r<=44;r+=2){
+      const s=Math.abs(r-30)+Math.abs(a)*4;
+      if(ab&&s>=ab.s)continue;
+      const x=JA[0]+Math.cos(a)*r,z=JA[1]+Math.sin(a)*r;
+      if(isRoad(x,z)||isSidewalk(x,z)||wet(x,z)||clearance(x,z,7)<=6)continue;
+      ab={x,z,s,ry:a};
+    }
+  }
   if(ab){const y=gh(ab.x,ab.z),ry=ab.ry,cs=Math.cos(ry),sn=Math.sin(ry);const P=(u,v)=>[ab.x+u*cs-v*sn,ab.z+u*sn+v*cs];
     for(const [u,v] of [[-2.2,-3.2],[2.2,-3.2],[-2.2,3.2],[2.2,3.2]]){const p=P(u,v);const g0=gh(p[0],p[1])-0.3;boxT(X,p,g0,0.6,y+2.9-g0,0.6,ry,TRM(TR.BRICK),TRM(TR.WHITE),1);}
     for(const u of [-2.2,2.2])boxT(X,P(u,0),y+2.9,0.25,0.35,7.4,ry,TRM(TR.METAL),TRM(TR.METAL),1);
@@ -1586,7 +1632,7 @@ function* build(){
     boxT(X,P(0,0),y+3.37,5.6,0.05,7.6,ry,TL.GLASS,TRM(TR.ROOF),1);
     for(const v of [-1.5,1.5]){const p=P(0,v);const g0=gh(p[0],p[1]);boxT(X,p,g0+0.42,1.8,0.08,0.45,ry,TRM(TR.WOOD),TRM(TR.WOOD),1);for(const s of [-0.7,0.7])boxT(X,P(s,v),g0,0.08,0.42,0.4,ry,TRM(TR.METAL),TRM(TR.METAL),0.9);}
     API.stats.abang={x:+ab.x.toFixed(1),z:+ab.z.toFixed(1)};}
-  let extra=null;if(X.p.length){extra=new T.Mesh(toGeo(X),MF);extra.name="humsoc-extra";extra.receiveShadow=true;extra.castShadow=true;G.scene.add(extra);tris+=X.ix.length/3;farTris+=X.ix.length/3;}
+  let extra=null;if(X.p.length){extra=new T.Mesh(toGeo(X),MF);extra.name="humsoc-extra";extra.receiveShadow=true;extra.castShadow=true;tris+=X.ix.length/3;farTris+=X.ix.length/3;}
 
   /* 매 0.3초: 밤 창, 먼 거리에서만 광장 숨김 */
   // Humanities notice 3823: construction/road closure on the 7–9 side starts 25 April 2026.
@@ -1597,14 +1643,19 @@ function* build(){
     const run=[[289.1,232.0],[329.8,164.5]],dx=run[1][0]-run[0][0],dz=run[1][1]-run[0][1];
     const length=Math.hypot(dx,dz),angle=Math.atan2(dz,dx),count=Math.ceil(length/2.5);
     for(let i=0;i<count;i++){
+      if(i%8===0)yield;
       const u=(i+.5)/count,q=[run[0][0]+dx*u,run[0][1]+dz*u],y=gh(...q);
       boxT(fenceAcc,q,y-.13,length/count+.025,2.17,.085,angle,TRM(TR.WHITE),TRM(TR.METAL),.81);
       const joint=[run[0][0]+dx*i/count,run[0][1]+dz*i/count];
       boxT(fenceAcc,joint,gh(...joint)-.14,.065,2.24,.14,angle,TRM(TR.METAL),TRM(TR.METAL),1);
     }
     fence=new T.Mesh(toGeo(fenceAcc),MF);fence.name="humanities-7-works";fence.receiveShadow=true;
-    fence.visible=false;G.scene.add(fence);
+    fence.visible=false;
   }
+  const inscriptions=yield* addWallLettering(built);
+  const inscriptionMeshes=Object.values(inscriptions);
+  if(extra)G.scene.add(extra);
+  if(fence)G.scene.add(fence);
   const NEAR=MOBILE?450:700;
   const tick=()=>{try{MF.emissiveIntensity=nightK()*1.15;
       const camera=G.camera.position;

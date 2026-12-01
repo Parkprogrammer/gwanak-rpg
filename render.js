@@ -794,6 +794,10 @@ function nearbyShaderWarmup(g,r){
       for(const mesh of [window.SKHall?.mesh,window.Woosuk?.mesh]){
         if(mesh?.visible)queue(mesh,true);
       }
+      // Both engineering towers share the silver facade and glass programs. They
+      // enter the gate sightline well outside the normal 230 m facade radius.
+      const tower=g.BYDONG?.get("301")?.mesh;
+      if(tower?.userData.engTowers==="301")queue(tower,false);
     }
     // Campus parking batches are attached directly to Roads and share PBR paint.
     for(const mesh of window.Roads?.root?.children||[]){

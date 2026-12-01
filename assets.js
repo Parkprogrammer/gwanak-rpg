@@ -513,7 +513,7 @@ function attach(G){
   if(!GLB.cat&&G.CATS)for(const c of G.CATS){for(const ch of c.obj.children)ch.visible=false;seed=31+c.name.length*97;const m=buildCat(c.color,c.name);c.obj.add(m);c.model=m;}
   const route=polyline(G.busPts);const traffic=[];
   const CARC=["#f4f6f7","#1c1f24","#a5adb3","#2c4f7c","#8e2b2b","#e8e8e8","#4a4f55"];
-  const NCAR=GLB.traffic?Math.min(8,GLB.traffic.list.length+1):5;for(let i=0;i<NCAR+2;i++){seed=500+i*13;const sc=i>=NCAR;const o=sc?buildScooter():GLB.traffic?GLB.traffic.list[i%GLB.traffic.list.length].clone():buildCar(pick(CARC));scene.add(o);traffic.push({o,s:route.len*(i/(NCAR+2)),dir:i%2?1:-1,v:sc?7:9+rnd()*3,lane:sc?3.4:2.2});}
+  const NCAR=18;for(let i=0;i<NCAR+2;i++){seed=500+i*13;const sc=i>=NCAR;const o=sc?buildScooter():GLB.traffic?.list?.length?GLB.traffic.list[i%GLB.traffic.list.length].clone():buildCar(pick(CARC));scene.add(o);traffic.push({o,s:route.len*(i/(NCAR+2)),dir:i%2?1:-1,v:sc?7:9+rnd()*3,lane:sc?3.4:2.2});}
   const hikers=[];const hstart=route.len*0.05;
   for(let gidx=0;gidx<2;gidx++){const dir=gidx?-1:1,s0=gidx?route.len*0.9:hstart;for(let i=0;i<(gidx?4:5);i++){seed=900+gidx*50+i*7;const m=buildPerson("hiker");scene.add(m);hikers.push({o:m,s:s0-dir*i*2.6,dir,side:5+(i%2)*0.9,v:1.15+gidx*0.1});}}
   API.traffic=traffic;API.hikers=hikers;
@@ -532,11 +532,11 @@ function attach(G){
   API.stats={...API.stats,cats:G.CATS?G.CATS.length:0,traffic:traffic.length,hikers:hikers.length,vend,racks,bins};
   API.ambient=function(dt){const sp=G.speed;const h=G.hourOf();const run=sp>0?Math.min(dt,0.1)*sp:0; // 게임 배속 반영 (NPC, 셔틀과 같은 기준)
     const VP=window.VehPose;
-    for(const t of traffic){if(t.taken||t.skidding)continue;t.s+=t.dir*t.v*(sp>0?Math.min(dt,.1):0)*(VP?VP.mul(t.o):1);if(t.s>route.len){t.s=route.len;t.dir=-1;}if(t.s<0){t.s=0;t.dir=1;}
+    for(const t of traffic){if(t.taken||t.skidding)continue;const nearPlayer=Math.hypot(t.o.position.x-G.P.x,t.o.position.z-G.P.z)<7&&!G.P.inside&&!G.P.riding&&!window.Vehicles?.riding();t.s+=t.dir*t.v*(nearPlayer?.18:1)*(sp>0?Math.min(dt,.1):0)*(VP?VP.mul(t.o):1);if(t.s>route.len){t.s=route.len;t.dir=-1;}if(t.s<0){t.s=0;t.dir=1;}
       const p=route.at(t.s);const fx=p.dx*t.dir,fz=p.dz*t.dir;const x=p.x-fz*t.lane,z=p.z+fx*t.lane;
       // 언덕 자세: 앞뒤, 좌우 바퀴 높이로 기울기, 경사 따라 속도 조금(VehPose, 도로 메시와 같은 높이 함수)
       if(VP){let yaw=Math.atan2(fx,fz);if(t.yaw!=null){let d=yaw-t.yaw;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;yaw=t.yaw+d*Math.min(1,dt*6);}t.yaw=yaw;VP.pose(t.o,x,z,yaw,t.lane>3?VP.MOTO:VP.CAR);}
-      else{t.o.position.set(x,G.hAt(x,z),z);t.o.rotation.y=Math.atan2(fx,fz);}t.o.visible=!(h>=1&&h<5);}
+      else{t.o.position.set(x,G.hAt(x,z),z);t.o.rotation.y=Math.atan2(fx,fz);}t.o.visible=!(h>=1&&h<5)||traffic.indexOf(t)%3===0;}
     const day=h>=6.5&&h<18;
     for(const k of hikers){k.o.visible=day;if(!day)continue;k.s+=k.dir*k.v*run;if(k.s>route.len-5){k.dir=-1;}if(k.s<5){k.dir=1;}
       const p=route.at(k.s);const fx=p.dx*k.dir,fz=p.dz*k.dir;const x=p.x-fz*k.side,z=p.z+fx*k.side;k.o.position.set(x,G.standingHeight(x,z),z);k.o.rotation.y=Math.atan2(fx,fz);}

@@ -526,8 +526,7 @@ function refTick(){const cube=RENDER.envCube;if(!cube)return;for(const m of REF.
     if(m.envMap&&m.envMap.isCanvasTexture&&m.envMap.mapping===T.EquirectangularReflectionMapping){link(m,null);continue;}
     // 자하연, 공대폭포 연못(landmarks.js 물 셰이더): 반사 방향의 하늘 그라데이션
     if(m.isShaderMaterial&&m.uniforms&&m.uniforms.uDeep&&m.uniforms.uSky&&!m.userData.gwWater)patchWater(m);
-    // 젖은 길(roads.js 아스팔트, 보도블록)
-    if(m.isMeshLambertMaterial&&!m.userData.gwRoad&&m.map&&m.map.image&&/asphalt|paver/.test(m.map.image.src||m.map.image.currentSrc||"")){m.userData.gwRoad=/asphalt/.test(m.map.image.src)?0.38:0.2;m.userData.gwBase=m.color.clone();REF.road.push(m);}}});
+  }});
   for(const m of REF.road)link(m,0);
   // 차량(assets.js traffic): 공유 재질은 복제본에만 반사를 준다(벤치, 가로등은 그대로)
   const A=window.ASSETS;if(A&&A.traffic)for(const t of A.traffic){const o=t&&t.o;if(!o||!o.traverse)continue;o.traverse(c=>{if(!c.isMesh||!c.material||Array.isArray(c.material))return;const m=c.material;
@@ -612,18 +611,33 @@ function impTick(force){if(!IMP.on)return;const c=G.camera.position,p=G.P;const 
 /* 노면 밝기(사용자 2026-11-29 "도로랑 맵이 좀 더 밝으면, 날씨 화창할 때 잘 드러나게"): roads.js 아스팔트(텍스처 평균 sRGB 72, 반사율 ~4.5%로 거의 검정)와
    보도블록 재질 색에 배율을 곱한다. 늘 1.5배(실제 낡은 아스팔트 반사율 ~7%), 맑은 낮(해 고도 8~25도 위, 비 없음)에는 2.9배(~13%, 밝은 회색)까지.
    roads.js 의 젖은 노면(Roads.wet)은 그대로 곱해 비 오면 어둡게. 재질 색만 바꾸므로 그리기 호출, 텍스처 추가 없음 */
-const RL={mats:new Set(),base:new Map(),g:1};
+const roadSurfaceColors=new Map();
 RENDER.prepareRoadMaterial=function(material,asphalt){
-  if(!material.userData.gwWear)patchWear(material,asphalt);
+  if(roadSurfaceColors.has(material))return;
+  const base=material.color.clone();
+  roadSurfaceColors.set(material,{base,asphalt});
+  patchWear(material,asphalt);
+  // Lane paint borrows the asphalt map for its grain. Only the two surfaces
+  // registered by Roads receive wet reflections.
+  if(material.isMeshLambertMaterial&&!material.userData.gwRoad){
+    material.userData.gwRoad=asphalt ? .38 : .2;
+    material.userData.gwBase=base;
+    REF.road.push(material);
+    if(RENDER.envCube){
+      material.envMap=RENDER.envCube;material.combine=T.MixOperation;material.reflectivity=0;
+      REF.mats.add(material);
+    }
+  }
 };
 function roadLift(deg,k){
   const roads=window.Roads;
-  if(!RL.mats.size&&roads?.ready&&roads.surfaceMaterials){
-    RL.mats.add(roads.surfaceMaterials.asphalt);RL.mats.add(roads.surfaceMaterials.paving);
+  if(!roads?.ready)return;
+  const clear=sstep(8,25,deg)*(1-clamp(k*1.5,0,1)),wet=roads.wet();
+  for(const [material,{base,asphalt}] of roadSurfaceColors){
+    const light=asphalt?1.85+1.15*clear:1.10+0.20*clear;
+    material.color.copy(base).multiplyScalar(light*(1-(asphalt ? .38 : .3)*wet));
   }
-  if(!RL.mats.size)return;const clear=sstep(8,25,deg)*(1-clamp(k*1.5,0,1));const wet=window.Roads&&Roads.wet?Roads.wet():0;
-  for(const m of RL.mats){let b=RL.base.get(m);if(!b){b=m.color.clone().multiplyScalar(1/Math.max(0.2,1-0.38*wet));RL.base.set(m,b);}
-    const asph=b.r<0.8||/asph/.test(m.map&&m.map.image&&m.map.image.src||"");const g=(asph?1.85+1.15*clear:1.10+0.20*clear)*(1-(asph?0.38:0.3)*wet);RL.g=g;m.color.copy(b).multiplyScalar(g);}}
+}
 
 // 노면 낡음: 세계 좌표 잡음으로 10~40m 얼룩(±9%), 0.3m 알갱이(±4%). 텍스처 반복이 줄무늬로 보이던 것을 깬다. 계산만(텍스처 추가 없음)
 function patchWear(m,asph){m.userData.gwWear=1;const prev=m.onBeforeCompile;

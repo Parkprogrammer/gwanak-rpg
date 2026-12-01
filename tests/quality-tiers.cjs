@@ -63,11 +63,27 @@ async function check(browser, mobile) {
           await new Promise(resolve=>setTimeout(resolve, 2));
         }
       }
+      // A cancelled promotion must release its draw hook even if a link is still pending.
+      const compile = r.compile;
+      const held = new Map();
+      r.compile = function(object, ...args) {
+        const materials = compile.call(this, object, ...args);
+        if (r.getRenderTarget()?.width === 1) for (const m of materials) {
+          const p = r.properties.get(m).currentProgram;
+          if (!held.has(p)) { held.set(p, p.isReady); p.isReady = ()=>false; }
+        }
+        return materials;
+      };
+      await runUntil(()=>held.size > 0);
+      for (let i = 0; i < 50; i++) frame(100);
+      const cancelled = GFX.tier === 'low' && r.renderBufferDirect === draw;
+      for (const [p, ready] of held) p.isReady = ready;
+      r.compile = compile;
+      GFX.set('auto');
       await runUntil(()=>GFX.tier === 'high');
       const promoted = GFX.tier === 'high' && GFX.stats().post && r.renderBufferDirect === draw && GFX.stats().errors === 0;
       GFX.set('mid');
       GFX.set('auto');
-      const compile = r.compile;
       let injected = false;
       r.compile = function(...args) {
         if (!injected && r.getRenderTarget()?.width === 1) {
@@ -78,10 +94,28 @@ async function check(browser, mobile) {
       };
       await runUntil(()=>injected);
       frame(16);
-      return {promoted, injected, tier:GFX.tier, restored:r.renderBufferDirect === draw, errors:GFX.stats().errors};
+      return {cancelled, promoted, injected, tier:GFX.tier, restored:r.renderBufferDirect === draw, errors:GFX.stats().errors};
     });
-    assert.deepEqual(result, {promoted:true, injected:true, tier:'mid', restored:true, errors:1});
+    assert.deepEqual(result, {cancelled:true, promoted:true, injected:true, tier:'mid', restored:true, errors:1});
   }
+  // Paint uses the pavement photograph as its grain. A periodic reflection
+  // scan must leave its shader alone while real Lambert pavement reflects.
+  await page.evaluate(() => {
+    const photo = document.createElement('canvas');
+    photo.width = photo.height = 1;
+    photo.src = 'tex/asphalt.jpg';
+    const map = new THREE.CanvasTexture(photo);
+    const surface = new THREE.MeshLambertMaterial({map}), paint = surface.clone();
+    for (const m of [surface, paint]) {
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(), m);
+      mesh.visible = false; __g.scene.add(mesh);
+    }
+    Render.prepareRoadMaterial(surface, true);
+    window.roadPair = {surface, paint};
+    for (let i = 0; i < 22; i++) frame(100);
+  });
+  await page.waitForFunction(()=>GFX.stats().refl > 0);
+  assert.equal(await page.evaluate(()=>roadPair.surface.envMap === Render.envCube && roadPair.paint.envMap === null), true);
   assert.deepEqual(errors, []);
   await page.close();
 }

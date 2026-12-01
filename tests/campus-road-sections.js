@@ -4,6 +4,42 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { chromium } = require('playwright');
 
+// Read both sides of the campus boundary using the game's real material. The
+// same four boundaries must also work for an offset instance in the HDR target.
+function checkRoadBounds() {
+  const g=__g, T=THREE, renderer=g.renderer, scene=new T.Scene();
+  const target=new T.WebGLRenderTarget(8,8);
+  const geometry=new T.PlaneGeometry(10,10).rotateX(-Math.PI/2);
+  geometry.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(12).fill(1),3));
+  const material=Roads.surfaceMaterials.asphalt;
+  const mesh=new T.InstancedMesh(geometry,material,1);
+  mesh.frustumCulled=false;
+  const camera=new T.OrthographicCamera(-4,4,4,-4,.1,10);
+  camera.up.set(0,0,-1);
+  scene.add(mesh,new T.AmbientLight(0xffffff,1));
+  const prior=renderer.getRenderTarget(), clear=renderer.getClearColor(new T.Color()), alpha=renderer.getClearAlpha();
+  try {
+    renderer.setRenderTarget(target);renderer.setClearColor(0,0);
+    const [x0,z0,x1,z1]=g.D.bounds,xc=(x0+x1)/2,zc=(z0+z1)/2;
+    const pixels=new Uint8Array(8*8*4), failures=[];
+    for(const [x,z] of [[x0,zc],[x1,zc],[xc,z0],[xc,z1]]){
+      mesh.setMatrixAt(0,new T.Matrix4().makeTranslation(x,0,z));
+      mesh.instanceMatrix.needsUpdate=true;
+      camera.position.set(x,4,z);camera.lookAt(x,0,z);
+      renderer.clear();renderer.render(scene,camera);
+      renderer.readRenderTargetPixels(target,0,0,8,8,pixels);
+      for(let row=0;row<8;row++)for(let col=0;col<8;col++){
+        const px=x+col-3.5,pz=z+3.5-row,inside=px>x0&&px<x1&&pz>z0&&pz<z1;
+        if(inside!==(pixels[(row*8+col)*4+3]>0))failures.push([px,pz]);
+      }
+    }
+    return failures;
+  } finally {
+    renderer.setRenderTarget(prior);renderer.setClearColor(clear,alpha);
+    mesh.dispose();geometry.dispose();target.dispose();
+  }
+}
+
 (async () => {
   const browser = await chromium.launch({ args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
   try {
@@ -11,6 +47,7 @@ const { chromium } = require('playwright');
     const page = await browser.newPage({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 850 } });
     await page.goto(process.argv[2] + '?server=off&gfx=' + gfx, { waitUntil: 'commit' });
     await page.waitForFunction(() => window.Roads?.ready && window.__g, null, { timeout: 180000 });
+    assert.deepEqual(await page.evaluate(checkRoadBounds), [], 'map-edge clipping disagrees with the campus bounds');
     const result = await page.evaluate(() => {
       const R = Roads, g = __g, [x0,z0,x1,z1] = g.D.bounds;
       const bins = new Map(), ways = new Map(), binSize = 12;

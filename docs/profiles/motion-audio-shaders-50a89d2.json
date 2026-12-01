@@ -1,0 +1,1136 @@
+{
+  "browser": "158.0.8127.88",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Pro, Unspecified Version)",
+  "method": {
+    "scope": "Fresh headless Chrome for each mode, one single-player client, backend off, localhost. One control plus one separate diagnostic run per revision.",
+    "harnessSettings": {
+      "viewportCssPixels": [
+        1280,
+        720
+      ],
+      "deviceScaleFactor": 1,
+      "gfx": "mid",
+      "seed": "0x713a0109",
+      "serviceWorkers": "blocked",
+      "role": "student"
+    },
+    "actions": "Start when loading closes and the canvas is hit-testable. Gate then 301, first and repeat visits. Two 16-movement strokes each way with 17 ms waits and release inertia, then hold W for 1.9 s.",
+    "timing": "Ordinary p95/max and totals are frame-entry gaps with both boundaries inside one action. Arrival gaps include overlapping boundaries, so they are separate from action totals. Ready is the first harness observation after loading closes, before the gate pose and first drag.",
+    "diagnostic": "Shader calls >=0.2 ms are grouped by their start in the complete marked stage. The longest callback and shader totals may belong to different frames. Exclusive worst-frame times do not double-count nested work. Audio wallMs is elapsed; threadMs is Chrome renderer-thread CPU time.",
+    "reproduce": [
+      "Use the final instrumentation checkout with Playwright and Chrome available. Point PROFILE_ROOT to the separate before and after game checkouts, using the revisions below.",
+      "PROFILE_ROOT=/absolute/path/to/before node tools/profile/motion.cjs /tmp/turn-before detail control",
+      "python3 tools/profile/motion_breakdown.py /tmp/turn-before --inertia",
+      "PROFILE_ROOT=/absolute/path/to/after node tools/profile/motion.cjs /tmp/turn-after detail control",
+      "python3 tools/profile/motion_breakdown.py /tmp/turn-after --inertia"
+    ]
+  },
+  "before": {
+    "revision": "19bead7dcd3325488fb9251c3e617588a10c8f03",
+    "runs": {
+      "detail": {
+        "readyAfterNavigationMs": 4915.7,
+        "pendingBuildsAtReady": 21,
+        "angleMultiplier": 1,
+        "gameSpeedAtReady": 1,
+        "devicePixelRatioUsedByRenderer": 1,
+        "frameIntervals": 1026,
+        "over50ms": 4,
+        "firstArrivals": {
+          "gate-first": {
+            "stageMs": 148.0,
+            "intersectingFrameGaps": 3,
+            "maxIntersectingGapMs": 132.5
+          },
+          "301-first": {
+            "stageMs": 27.2,
+            "intersectingFrameGaps": 3,
+            "maxIntersectingGapMs": 17.6
+          }
+        }
+      },
+      "control": {
+        "readyAfterNavigationMs": 4958.2,
+        "pendingBuildsAtReady": 20,
+        "angleMultiplier": 1,
+        "gameSpeedAtReady": 1,
+        "devicePixelRatioUsedByRenderer": 1,
+        "frameIntervals": 1029,
+        "over50ms": 4,
+        "firstArrivals": {
+          "gate-first": {
+            "stageMs": 156.4,
+            "intersectingFrameGaps": 3,
+            "maxIntersectingGapMs": 145.9
+          },
+          "301-first": {
+            "stageMs": 29.8,
+            "intersectingFrameGaps": 3,
+            "maxIntersectingGapMs": 17.3
+          }
+        }
+      }
+    },
+    "stages": {
+      "gate-first-right": {
+        "ordinary": {
+          "frames": 87,
+          "p95Ms": 33.9,
+          "maxMs": 194.5,
+          "over50ms": 3,
+          "cameraDegrees": -368.8,
+          "yawDegrees": -368.8
+        },
+        "traceAction": {
+          "cameraDegrees": -376.3,
+          "yawDegrees": -376.3
+        },
+        "tracedShaderQueries": {
+          "calls": 33,
+          "sumMs": 131.8,
+          "maxCallMs": 7.3
+        },
+        "tracedFrames": {
+          "frames": 85,
+          "p95Ms": 36.9,
+          "maxMs": 127.3,
+          "over50ms": 4
+        },
+        "shaderQueryByApi": {
+          "getProgramInfoLog": {
+            "count": 26,
+            "sumMs": 130.0,
+            "longestMs": 7.3
+          },
+          "getProgramParameter": {
+            "count": 2,
+            "sumMs": 0.4,
+            "longestMs": 0.2
+          },
+          "getShaderInfoLog": {
+            "count": 5,
+            "sumMs": 1.4,
+            "longestMs": 0.4
+          }
+        },
+        "audioUnlockCalls": 2,
+        "firstAudioUnlock": {
+          "wallMs": 115.649,
+          "threadMs": 16.464
+        },
+        "worstTracedFrame": {
+          "ms": 127.3,
+          "renderInclusiveMs": 2.8,
+          "exclusive": {
+            "otherCallback": {
+              "ms": 116.47,
+              "pct": 91.5
+            },
+            "build": {
+              "ms": 4.1,
+              "pct": 3.2
+            },
+            "otherTask": {
+              "ms": 2.85,
+              "pct": 2.2
+            },
+            "renderer": {
+              "ms": 2.8,
+              "pct": 2.2
+            },
+            "browserRender": {
+              "ms": 0.65,
+              "pct": 0.5
+            },
+            "simulation": {
+              "ms": 0.4,
+              "pct": 0.3
+            }
+          },
+          "topSpans": [
+            [
+              "otherCallback",
+              "audio.js:unlock",
+              115.649
+            ],
+            [
+              "build",
+              "bq:kyujanggak",
+              4.1
+            ],
+            [
+              "otherTask",
+              "RunTask",
+              2.855
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              2.8
+            ],
+            [
+              "simulation",
+              "simStep/playerStep/frame hooks",
+              0.4
+            ]
+          ]
+        }
+      },
+      "gate-first-left": {
+        "ordinary": {
+          "frames": 76,
+          "p95Ms": 21.2,
+          "maxMs": 34.7,
+          "over50ms": 0,
+          "cameraDegrees": 368.8,
+          "yawDegrees": 368.8
+        },
+        "traceAction": {
+          "cameraDegrees": 380.1,
+          "yawDegrees": 380.1
+        },
+        "tracedShaderQueries": {
+          "calls": 18,
+          "sumMs": 72.7,
+          "maxCallMs": 10.1
+        }
+      },
+      "gate-first-walk": {
+        "ordinary": {
+          "frames": 112,
+          "p95Ms": 23.9,
+          "maxMs": 40.7,
+          "over50ms": 0,
+          "walkedM": 14.11
+        },
+        "traceAction": {
+          "walkedM": 14.18
+        },
+        "tracedShaderQueries": {
+          "calls": 16,
+          "sumMs": 72.4,
+          "maxCallMs": 11.0
+        }
+      },
+      "gate-repeat-right": {
+        "ordinary": {
+          "frames": 68,
+          "p95Ms": 17.6,
+          "maxMs": 26.6,
+          "over50ms": 0,
+          "cameraDegrees": -371.5,
+          "yawDegrees": -371.5
+        },
+        "traceAction": {
+          "cameraDegrees": -371.7,
+          "yawDegrees": -371.7
+        },
+        "tracedShaderQueries": {
+          "calls": 10,
+          "sumMs": 51.2,
+          "maxCallMs": 7.9
+        }
+      },
+      "gate-repeat-left": {
+        "ordinary": {
+          "frames": 68,
+          "p95Ms": 16.9,
+          "maxMs": 43.8,
+          "over50ms": 0,
+          "cameraDegrees": 371.6,
+          "yawDegrees": 371.6
+        },
+        "traceAction": {
+          "cameraDegrees": 371.6,
+          "yawDegrees": 371.6
+        },
+        "tracedShaderQueries": {
+          "calls": 9,
+          "sumMs": 33.3,
+          "maxCallMs": 5.9
+        }
+      },
+      "gate-repeat-walk": {
+        "ordinary": {
+          "frames": 113,
+          "p95Ms": 17.6,
+          "maxMs": 22.8,
+          "over50ms": 0,
+          "walkedM": 14.22
+        },
+        "traceAction": {
+          "walkedM": 14.22
+        },
+        "tracedShaderQueries": {
+          "calls": 7,
+          "sumMs": 36.8,
+          "maxCallMs": 8.1
+        }
+      },
+      "301-first-right": {
+        "ordinary": {
+          "frames": 75,
+          "p95Ms": 18.7,
+          "maxMs": 51.7,
+          "over50ms": 1,
+          "cameraDegrees": -371.5,
+          "yawDegrees": -371.5
+        },
+        "traceAction": {
+          "cameraDegrees": -371.5,
+          "yawDegrees": -371.5
+        },
+        "tracedShaderQueries": {
+          "calls": 13,
+          "sumMs": 80.6,
+          "maxCallMs": 11.2
+        },
+        "tracedFrames": {
+          "frames": 70,
+          "p95Ms": 19.1,
+          "maxMs": 38.0,
+          "over50ms": 0
+        },
+        "shaderQueryByApi": {
+          "getProgramInfoLog": {
+            "count": 11,
+            "sumMs": 79.8,
+            "longestMs": 11.2
+          },
+          "getShaderInfoLog": {
+            "count": 2,
+            "sumMs": 0.8,
+            "longestMs": 0.5
+          }
+        },
+        "audioUnlockCalls": 2,
+        "firstAudioUnlock": {
+          "wallMs": 0.006,
+          "threadMs": 0.005
+        },
+        "worstTracedFrame": {
+          "ms": 38.0,
+          "renderInclusiveMs": 32.2,
+          "exclusive": {
+            "shader": {
+              "ms": 25.4,
+              "pct": 66.8
+            },
+            "renderer": {
+              "ms": 6.8,
+              "pct": 17.9
+            },
+            "build": {
+              "ms": 2.42,
+              "pct": 6.4
+            },
+            "browserRender": {
+              "ms": 0.82,
+              "pct": 2.1
+            },
+            "gameSceneHud": {
+              "ms": 0.7,
+              "pct": 1.8
+            },
+            "gc": {
+              "ms": 0.58,
+              "pct": 1.5
+            },
+            "simulation": {
+              "ms": 0.5,
+              "pct": 1.3
+            },
+            "otherCallback": {
+              "ms": 0.42,
+              "pct": 1.1
+            },
+            "otherTask": {
+              "ms": 0.35,
+              "pct": 0.9
+            }
+          },
+          "topSpans": [
+            [
+              "shader",
+              "getProgramInfoLog",
+              24.9
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              6.8
+            ],
+            [
+              "build",
+              "bq:facade-301",
+              2.422
+            ],
+            [
+              "gameSceneHud",
+              "HUD, minimap",
+              0.7
+            ],
+            [
+              "gc",
+              "V8 GC",
+              0.578
+            ]
+          ]
+        }
+      },
+      "301-first-left": {
+        "ordinary": {
+          "frames": 69,
+          "p95Ms": 17.4,
+          "maxMs": 20.8,
+          "over50ms": 0,
+          "cameraDegrees": 371.6,
+          "yawDegrees": 371.6
+        },
+        "traceAction": {
+          "cameraDegrees": 373.1,
+          "yawDegrees": 373.1
+        },
+        "tracedShaderQueries": {
+          "calls": 5,
+          "sumMs": 31.8,
+          "maxCallMs": 9.0
+        }
+      },
+      "301-first-walk": {
+        "ordinary": {
+          "frames": 113,
+          "p95Ms": 17.6,
+          "maxMs": 19.4,
+          "over50ms": 0,
+          "walkedM": 12.45
+        },
+        "traceAction": {
+          "walkedM": 12.5
+        },
+        "tracedShaderQueries": {
+          "calls": 3,
+          "sumMs": 21.9,
+          "maxCallMs": 10.3
+        }
+      },
+      "301-repeat-right": {
+        "ordinary": {
+          "frames": 69,
+          "p95Ms": 17.5,
+          "maxMs": 25.4,
+          "over50ms": 0,
+          "cameraDegrees": -371.6,
+          "yawDegrees": -371.6
+        },
+        "traceAction": {
+          "cameraDegrees": -371.9,
+          "yawDegrees": -371.9
+        },
+        "tracedShaderQueries": {
+          "calls": 8,
+          "sumMs": 44.8,
+          "maxCallMs": 10.3
+        }
+      },
+      "301-repeat-left": {
+        "ordinary": {
+          "frames": 66,
+          "p95Ms": 17.4,
+          "maxMs": 21.6,
+          "over50ms": 0,
+          "cameraDegrees": 371.6,
+          "yawDegrees": 371.6
+        },
+        "traceAction": {
+          "cameraDegrees": 371.6,
+          "yawDegrees": 371.6
+        },
+        "tracedShaderQueries": {
+          "calls": 0,
+          "sumMs": 0,
+          "maxCallMs": 0
+        }
+      },
+      "301-repeat-walk": {
+        "ordinary": {
+          "frames": 113,
+          "p95Ms": 17.5,
+          "maxMs": 17.8,
+          "over50ms": 0,
+          "walkedM": 12.44
+        },
+        "traceAction": {
+          "walkedM": 12.44
+        },
+        "tracedShaderQueries": {
+          "calls": 0,
+          "sumMs": 0,
+          "maxCallMs": 0
+        }
+      }
+    }
+  },
+  "after": {
+    "revision": "50a89d257d415f1403f8986e37c7a804b6a2b1d5",
+    "runs": {
+      "detail": {
+        "readyAfterNavigationMs": 5016.1,
+        "pendingBuildsAtReady": 21,
+        "angleMultiplier": 1,
+        "gameSpeedAtReady": 1,
+        "devicePixelRatioUsedByRenderer": 1,
+        "frameIntervals": 1026,
+        "over50ms": 3,
+        "firstArrivals": {
+          "gate-first": {
+            "stageMs": 148,
+            "intersectingFrameGaps": 3,
+            "maxIntersectingGapMs": 130.6
+          },
+          "301-first": {
+            "stageMs": 33.6,
+            "intersectingFrameGaps": 3,
+            "maxIntersectingGapMs": 23.4
+          }
+        }
+      },
+      "control": {
+        "readyAfterNavigationMs": 4757.5,
+        "pendingBuildsAtReady": 22,
+        "angleMultiplier": 1,
+        "gameSpeedAtReady": 1,
+        "devicePixelRatioUsedByRenderer": 1,
+        "frameIntervals": 1018,
+        "over50ms": 3,
+        "firstArrivals": {
+          "gate-first": {
+            "stageMs": 142.5,
+            "intersectingFrameGaps": 3,
+            "maxIntersectingGapMs": 122.1
+          },
+          "301-first": {
+            "stageMs": 36.5,
+            "intersectingFrameGaps": 3,
+            "maxIntersectingGapMs": 24.4
+          }
+        }
+      }
+    },
+    "stages": {
+      "gate-first-right": {
+        "ordinary": {
+          "frames": 83,
+          "p95Ms": 38.5,
+          "maxMs": 84.1,
+          "over50ms": 3,
+          "cameraDegrees": -371.3,
+          "yawDegrees": -371.3
+        },
+        "traceAction": {
+          "cameraDegrees": -371.8,
+          "yawDegrees": -371.8
+        },
+        "tracedShaderQueries": {
+          "calls": 36,
+          "sumMs": 128.3,
+          "maxCallMs": 9.0
+        },
+        "tracedFrames": {
+          "frames": 86,
+          "p95Ms": 32.2,
+          "maxMs": 80.7,
+          "over50ms": 3
+        },
+        "shaderQueryByApi": {
+          "getProgramInfoLog": {
+            "count": 27,
+            "sumMs": 125.0,
+            "longestMs": 9.0
+          },
+          "getProgramParameter": {
+            "count": 2,
+            "sumMs": 0.6,
+            "longestMs": 0.4
+          },
+          "getShaderInfoLog": {
+            "count": 7,
+            "sumMs": 2.7,
+            "longestMs": 0.9
+          }
+        },
+        "audioUnlockCalls": 2,
+        "firstAudioUnlock": {
+          "wallMs": 3.756,
+          "threadMs": 2.056
+        },
+        "worstTracedFrame": {
+          "ms": 80.7,
+          "renderInclusiveMs": 75.4,
+          "exclusive": {
+            "upload": {
+              "ms": 44.4,
+              "pct": 55.0
+            },
+            "shader": {
+              "ms": 24.5,
+              "pct": 30.4
+            },
+            "renderer": {
+              "ms": 6.5,
+              "pct": 8.1
+            },
+            "otherTask": {
+              "ms": 2.59,
+              "pct": 3.2
+            },
+            "browserRender": {
+              "ms": 1.42,
+              "pct": 1.8
+            },
+            "otherCallback": {
+              "ms": 0.68,
+              "pct": 0.8
+            },
+            "simulation": {
+              "ms": 0.6,
+              "pct": 0.7
+            }
+          },
+          "topSpans": [
+            [
+              "upload",
+              "texSubImage2D",
+              44.4
+            ],
+            [
+              "shader",
+              "getProgramInfoLog",
+              24.1
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              6.5
+            ],
+            [
+              "otherTask",
+              "RunTask",
+              2.592
+            ],
+            [
+              "simulation",
+              "simStep/playerStep/frame hooks",
+              0.6
+            ]
+          ]
+        }
+      },
+      "gate-first-left": {
+        "ordinary": {
+          "frames": 77,
+          "p95Ms": 24.7,
+          "maxMs": 34.8,
+          "over50ms": 0,
+          "cameraDegrees": 368.9,
+          "yawDegrees": 368.9
+        },
+        "traceAction": {
+          "cameraDegrees": 367.5,
+          "yawDegrees": 367.5
+        },
+        "tracedShaderQueries": {
+          "calls": 15,
+          "sumMs": 86.9,
+          "maxCallMs": 16
+        }
+      },
+      "gate-first-walk": {
+        "ordinary": {
+          "frames": 108,
+          "p95Ms": 22.5,
+          "maxMs": 44.4,
+          "over50ms": 0,
+          "walkedM": 14.07
+        },
+        "traceAction": {
+          "walkedM": 14.03
+        },
+        "tracedShaderQueries": {
+          "calls": 15,
+          "sumMs": 68.9,
+          "maxCallMs": 9.8
+        }
+      },
+      "gate-repeat-right": {
+        "ordinary": {
+          "frames": 68,
+          "p95Ms": 17.6,
+          "maxMs": 36.8,
+          "over50ms": 0,
+          "cameraDegrees": -371.6,
+          "yawDegrees": -371.6
+        },
+        "traceAction": {
+          "cameraDegrees": -371.5,
+          "yawDegrees": -371.5
+        },
+        "tracedShaderQueries": {
+          "calls": 14,
+          "sumMs": 67.0,
+          "maxCallMs": 8.1
+        }
+      },
+      "gate-repeat-left": {
+        "ordinary": {
+          "frames": 68,
+          "p95Ms": 16.9,
+          "maxMs": 43.4,
+          "over50ms": 0,
+          "cameraDegrees": 371.7,
+          "yawDegrees": 371.7
+        },
+        "traceAction": {
+          "cameraDegrees": 371.7,
+          "yawDegrees": 371.7
+        },
+        "tracedShaderQueries": {
+          "calls": 5,
+          "sumMs": 26.6,
+          "maxCallMs": 8.4
+        }
+      },
+      "gate-repeat-walk": {
+        "ordinary": {
+          "frames": 113,
+          "p95Ms": 17.3,
+          "maxMs": 28.3,
+          "over50ms": 0,
+          "walkedM": 14.22
+        },
+        "traceAction": {
+          "walkedM": 14.22
+        },
+        "tracedShaderQueries": {
+          "calls": 7,
+          "sumMs": 47.8,
+          "maxCallMs": 11.8
+        }
+      },
+      "301-first-right": {
+        "ordinary": {
+          "frames": 70,
+          "p95Ms": 17.7,
+          "maxMs": 18.1,
+          "over50ms": 0,
+          "cameraDegrees": -372.0,
+          "yawDegrees": -372.0
+        },
+        "traceAction": {
+          "cameraDegrees": -371.7,
+          "yawDegrees": -371.7
+        },
+        "tracedShaderQueries": {
+          "calls": 9,
+          "sumMs": 15.4,
+          "maxCallMs": 7.0
+        },
+        "tracedFrames": {
+          "frames": 68,
+          "p95Ms": 17.8,
+          "maxMs": 20.5,
+          "over50ms": 0
+        },
+        "shaderQueryByApi": {
+          "getProgramInfoLog": {
+            "count": 7,
+            "sumMs": 14.8,
+            "longestMs": 7.0
+          },
+          "getShaderInfoLog": {
+            "count": 2,
+            "sumMs": 0.6,
+            "longestMs": 0.4
+          }
+        },
+        "audioUnlockCalls": 2,
+        "firstAudioUnlock": {
+          "wallMs": 0.006,
+          "threadMs": 0.005
+        },
+        "worstTracedFrame": {
+          "ms": 20.5,
+          "renderInclusiveMs": 17.8,
+          "exclusive": {
+            "shader": {
+              "ms": 12.0,
+              "pct": 58.5
+            },
+            "renderer": {
+              "ms": 5.8,
+              "pct": 28.3
+            },
+            "simulation": {
+              "ms": 0.9,
+              "pct": 4.4
+            },
+            "gameSceneHud": {
+              "ms": 0.7,
+              "pct": 3.4
+            },
+            "browserRender": {
+              "ms": 0.58,
+              "pct": 2.8
+            },
+            "otherTask": {
+              "ms": 0.29,
+              "pct": 1.4
+            },
+            "otherCallback": {
+              "ms": 0.22,
+              "pct": 1.1
+            }
+          },
+          "topSpans": [
+            [
+              "shader",
+              "getProgramInfoLog",
+              11.4
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              5.8
+            ],
+            [
+              "simulation",
+              "simStep/playerStep/frame hooks",
+              0.9
+            ],
+            [
+              "gameSceneHud",
+              "HUD, minimap",
+              0.7
+            ],
+            [
+              "shader",
+              "getShaderInfoLog",
+              0.6
+            ]
+          ]
+        }
+      },
+      "301-first-left": {
+        "ordinary": {
+          "frames": 71,
+          "p95Ms": 18.5,
+          "maxMs": 24.8,
+          "over50ms": 0,
+          "cameraDegrees": 368.8,
+          "yawDegrees": 368.8
+        },
+        "traceAction": {
+          "cameraDegrees": 369.8,
+          "yawDegrees": 369.8
+        },
+        "tracedShaderQueries": {
+          "calls": 8,
+          "sumMs": 42.1,
+          "maxCallMs": 8.3
+        }
+      },
+      "301-first-walk": {
+        "ordinary": {
+          "frames": 113,
+          "p95Ms": 17.9,
+          "maxMs": 20.4,
+          "over50ms": 0,
+          "walkedM": 12.4
+        },
+        "traceAction": {
+          "walkedM": 12.41
+        },
+        "tracedShaderQueries": {
+          "calls": 3,
+          "sumMs": 12.4,
+          "maxCallMs": 6.1
+        }
+      },
+      "301-repeat-right": {
+        "ordinary": {
+          "frames": 68,
+          "p95Ms": 18.6,
+          "maxMs": 31.4,
+          "over50ms": 0,
+          "cameraDegrees": -371.8,
+          "yawDegrees": -371.8
+        },
+        "traceAction": {
+          "cameraDegrees": -371.6,
+          "yawDegrees": -371.6
+        },
+        "tracedShaderQueries": {
+          "calls": 3,
+          "sumMs": 13.8,
+          "maxCallMs": 7.2
+        }
+      },
+      "301-repeat-left": {
+        "ordinary": {
+          "frames": 66,
+          "p95Ms": 17.8,
+          "maxMs": 18.5,
+          "over50ms": 0,
+          "cameraDegrees": 371.4,
+          "yawDegrees": 371.4
+        },
+        "traceAction": {
+          "cameraDegrees": 371.5,
+          "yawDegrees": 371.5
+        },
+        "tracedShaderQueries": {
+          "calls": 0,
+          "sumMs": 0,
+          "maxCallMs": 0
+        }
+      },
+      "301-repeat-walk": {
+        "ordinary": {
+          "frames": 113,
+          "p95Ms": 18.1,
+          "maxMs": 20.4,
+          "over50ms": 0,
+          "walkedM": 12.42
+        },
+        "traceAction": {
+          "walkedM": 12.43
+        },
+        "tracedShaderQueries": {
+          "calls": 0,
+          "sumMs": 0,
+          "maxCallMs": 0
+        }
+      }
+    }
+  },
+  "audioOutputDiagnostic": {
+    "method": "Separate trusted-click test on an audio-only localhost page, fresh Chrome process for each mode, default autoplay policy, native AudioContext and HTMLAudioElement. Times are wall milliseconds. noSink, reject and pending override sink selection to exercise fallback paths. muted starts with a saved mute setting, then explicitly unmutes and clicks again.",
+    "baseRevision": "19bead7dcd3325488fb9251c3e617588a10c8f03",
+    "modes": {
+      "base": {
+        "contextsBeforeFirstGesture": 0,
+        "preGestureStates": [],
+        "liveMediaElementsStartedBeforeGesture": 0,
+        "scheduledSoundsBeforeGesture": 0,
+        "contextConstructorMs": [
+          110.4
+        ],
+        "defaultOutputPreparationMs": null,
+        "lastSoundUnlockMs": 123.9,
+        "recordedTrack": "happy-lofi-day",
+        "contextStatesAfterGesture": [
+          "running"
+        ],
+        "firstClickOscillatorHz": 1350,
+        "convolversUnderRecordedMusic": 1
+      },
+      "default": {
+        "contextsBeforeFirstGesture": 1,
+        "preGestureStates": [
+          "suspended"
+        ],
+        "liveMediaElementsStartedBeforeGesture": 0,
+        "scheduledSoundsBeforeGesture": 0,
+        "contextConstructorMs": [
+          0.3
+        ],
+        "defaultOutputPreparationMs": 103.5,
+        "lastSoundUnlockMs": 4.2,
+        "recordedTrack": "etirwer",
+        "contextStatesAfterGesture": [
+          "running"
+        ],
+        "firstClickOscillatorHz": 1350,
+        "convolversUnderRecordedMusic": 0
+      },
+      "noSink": {
+        "contextsBeforeFirstGesture": 0,
+        "preGestureStates": [],
+        "liveMediaElementsStartedBeforeGesture": 0,
+        "scheduledSoundsBeforeGesture": 0,
+        "contextConstructorMs": [
+          122.5
+        ],
+        "defaultOutputPreparationMs": null,
+        "lastSoundUnlockMs": 125.8,
+        "recordedTrack": "vaporware",
+        "contextStatesAfterGesture": [
+          "running"
+        ],
+        "firstClickOscillatorHz": 1350,
+        "convolversUnderRecordedMusic": 0
+      },
+      "reject": {
+        "contextsBeforeFirstGesture": 1,
+        "preGestureStates": [
+          "closed"
+        ],
+        "liveMediaElementsStartedBeforeGesture": 0,
+        "scheduledSoundsBeforeGesture": 0,
+        "contextConstructorMs": [
+          0.3,
+          114.2
+        ],
+        "defaultOutputPreparationMs": null,
+        "lastSoundUnlockMs": 117.9,
+        "recordedTrack": "balance",
+        "contextStatesAfterGesture": [
+          "closed",
+          "running"
+        ],
+        "firstClickOscillatorHz": 1350,
+        "convolversUnderRecordedMusic": 0
+      },
+      "pending": {
+        "contextsBeforeFirstGesture": 1,
+        "preGestureStates": [
+          "suspended"
+        ],
+        "liveMediaElementsStartedBeforeGesture": 0,
+        "scheduledSoundsBeforeGesture": 0,
+        "contextConstructorMs": [
+          0.3,
+          0.9
+        ],
+        "defaultOutputPreparationMs": null,
+        "lastSoundUnlockMs": 4.7,
+        "recordedTrack": "chill-lofi",
+        "contextStatesAfterGesture": [
+          "closed",
+          "running"
+        ],
+        "firstClickOscillatorHz": 1350,
+        "convolversUnderRecordedMusic": 0
+      },
+      "muted": {
+        "contextsBeforeFirstGesture": 0,
+        "preGestureStates": [],
+        "liveMediaElementsStartedBeforeGesture": 0,
+        "scheduledSoundsBeforeGesture": 0,
+        "contextConstructorMs": [
+          103.4
+        ],
+        "defaultOutputPreparationMs": null,
+        "lastSoundUnlockMs": null,
+        "recordedTrack": "vaporware",
+        "contextStatesAfterGesture": [
+          "running"
+        ],
+        "firstClickOscillatorHz": 1350,
+        "convolversUnderRecordedMusic": 0
+      }
+    },
+    "assertions": "Both playback decks primed in the trusted gesture, a button click oscillator was scheduled and a recorded song advanced on the real media element. Five candidate scenarios passed tests/audio-unlock.js.",
+    "source": "https://developer.chrome.com/blog/audiocontext-setsinkid"
+  },
+  "shaderValidation": {
+    "method": "Controlled main-camera color draw in Chrome on this M5 Pro, comparing normal renderer, prelinked materials, and extension-disabled fallback under the same lighting. World-approach timing was measured in a separate game session. Overhead records elapsed main-thread time in prepare calls.",
+    "source": "https://registry.khronos.org/webgl/extensions/KHR_parallel_shader_compile/",
+    "renderer": {
+      "version": "160",
+      "parallel": true,
+      "diagnostics": true
+    },
+    "cases": [
+      {
+        "name": "301-facade-and-glass",
+        "pixelChannels": 163840,
+        "nonBackground": 12519,
+        "difference": 0,
+        "fallbackDifference": 0,
+        "warmSubmittals": 1,
+        "fallbackSubmittals": 0,
+        "draws": [
+          3,
+          3,
+          3
+        ],
+        "triangles": [
+          16376,
+          16376,
+          16376
+        ],
+        "sha256": "e0af247ae098ca827852528c9bcacc6a1e56d6089fdd94d091f6ef373d89a772"
+      },
+      {
+        "name": "303-solar-panels",
+        "pixelChannels": 163840,
+        "nonBackground": 1915,
+        "difference": 0,
+        "fallbackDifference": 0,
+        "warmSubmittals": 1,
+        "fallbackSubmittals": 0,
+        "draws": [
+          1,
+          1,
+          1
+        ],
+        "triangles": [
+          2436,
+          2436,
+          2436
+        ],
+        "sha256": "4c626eb2969b7e63e933f32d6ceae70aab227eaf5a24bc09b409e0c8b5db059d"
+      }
+    ],
+    "errors": [],
+    "shaderErrors": [],
+    "overhead": [
+      {
+        "name": "bootAndGate",
+        "calls": 5,
+        "cpuMs": 6.5,
+        "maxCallMs": 2.6,
+        "materials": 12,
+        "added": 10,
+        "totalPrograms": 119
+      },
+      {
+        "name": "301",
+        "calls": 2,
+        "cpuMs": 2.9,
+        "maxCallMs": 2.7,
+        "materials": 9,
+        "added": 5,
+        "totalPrograms": 133
+      },
+      {
+        "name": "gate",
+        "calls": 0,
+        "cpuMs": 0,
+        "maxCallMs": 0,
+        "materials": 0,
+        "added": 0,
+        "totalPrograms": 164
+      },
+      {
+        "name": "revisit301",
+        "calls": 0,
+        "cpuMs": 0,
+        "maxCallMs": 0,
+        "materials": 0,
+        "added": 0,
+        "totalPrograms": 166
+      },
+      {
+        "name": "stationary301",
+        "calls": 0,
+        "cpuMs": 0,
+        "maxCallMs": 0,
+        "materials": 0,
+        "added": 0,
+        "totalPrograms": 168
+      }
+    ]
+  }
+}

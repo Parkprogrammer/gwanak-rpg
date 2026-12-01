@@ -88,8 +88,10 @@ def main():
     samples=sample_roads(campus,[b["c"] for b in buildings])[:args.max_queries]
     if args.dry_run:
         print(json.dumps(dict(buildings=[b.get("d") for b in buildings],queries=len(samples),samples=[gps(*p,campus["origin"]) for p in samples]),ensure_ascii=False,indent=2));return
-    token=os.environ.get("MAPILLARY_TOKEN")
+    token=os.environ.get("MAPILLARY_TOKEN","").strip()
     if not token: parser.error("set MAPILLARY_TOKEN in environment (never commit it)")
+    if any(ch.isspace() or ord(ch)<32 or ord(ch)>126 for ch in token):
+        parser.error("MAPILLARY_TOKEN contains invalid internal whitespace or characters; check GitHub Secret")
     rows={}
     for p in samples:
         for row in query(token,*gps(*p,campus["origin"])):

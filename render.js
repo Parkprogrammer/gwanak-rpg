@@ -760,7 +760,7 @@ function nearbyShaderWarmup(g,r){
     if(!fillFacade&&!materials.some(m=>m?.isMeshStandardMaterial))return;
     // Three r160 sets local clipping planes during the draw, not in compile().
     if(materials.some(m=>!m||m.clippingPlanes?.length||m.transparent&&m.side===T.DoubleSide&&!m.forceSinglePass))return;
-    if(facade)window.GfxPlus?.prepareFacade?.(materials);
+    if(facade)window.GfxPlus?.prepareFacade?.(materials,mesh);
     if(materials.every(m=>seen.get(m)===m.version))return;
     for(const m of materials)seen.set(m,m.version);
     targets.push(mesh);
@@ -824,6 +824,7 @@ function install(g){G=g;R=g.renderer;
   R.shadowMap.enabled=true;
   let warmNearby=nearbyShaderWarmup(g,R);
   function prepareNearby(){
+    window.GfxPlus?.prepareNextMaterial?.();
     try{warmNearby();}catch(error){
       warmNearby=()=>{};
       console.warn("[render] shader warmup",error);

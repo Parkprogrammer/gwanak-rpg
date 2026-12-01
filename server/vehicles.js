@@ -3,7 +3,7 @@
 const LIMIT = 160, RANGE = 8, SLOW = 4, MAX_SPEED = 65;
 const ID = /^[a-zA-Z0-9_.:,~-]{1,100}$/;
 const MODEL = /^[a-zA-Z0-9_-]{1,48}$/;
-const OWN_MODELS = new Map([["sadalla","moto"],["scooter","moto"],["classic","moto"],["kei","car"],["sedan","car"]]);
+const OWN_MODELS = new Map([["sadalla","moto"],["scooter","moto"],["classic","moto"],["kei","car"],["sedan","car"],["rover","car"]]);
 const bounded = (v, limit) => Number.isFinite(v) && Math.abs(v) <= limit;
 const position = m => bounded(m.x, 3000) && bounded(m.z, 3000) && bounded(m.yaw, 100000);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -13,7 +13,7 @@ const seats = c => c.driver ? [c.driver, ...c.passengers] : c.passengers;
 const copy = c => ({ id:c.id, source:c.source, model:c.model, kind:c.kind, x:c.x, z:c.z, yaw:c.yaw,
   v:c.v, hp:c.hp, driver:c.driver, passengers:c.passengers.slice(), rev:c.rev });
 function campusOrigin(m) {
-  if (m.source==="traffic") return /^t:[0-9]$/.test(m.id);
+  if (m.source==="traffic") return /^t:(?:[0-9]|1[0-7])$/.test(m.id);
   if (m.source!=="parked") return false;
   const parts=m.id.split(":");
   return parts.length===3 && parts[0]==="p" && parts.slice(1).every(x=>/^-?(?:0|[1-9]\d{0,3})\.\d$/.test(x)) &&

@@ -14,7 +14,7 @@ The region follows the UW RPG production pattern:
 ## Sources
 
 - SNU Medicine official campus map: https://medicine.snu.ac.kr/fnt/contactMap.do
-- SNU Yeongeon campus and access information: https://snu.ac.kr/about/multicampus/yeongeon
+- SNU Yeongeon campus and access information: https://snu.ac.kr/about/multicampus/yongon
 - SNU Hospital campus guide: https://www.snuh.org/content/E003002001.do
 - Former Daehan Hospital / Seoul Daehan Hospital heritage description: https://encykorea.aks.ac.kr/Article/E0005688
 - OpenStreetMap data and ODbL attribution: https://www.openstreetmap.org/copyright

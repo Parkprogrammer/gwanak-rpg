@@ -196,11 +196,32 @@ for(const r of D.r){
   }
 }
 // 표본 공간 격자(가까운 차도 찾기)
-const SG=new Map(),SGC=12;for(const c of CH)c.S.forEach((q,k)=>{const kk=Math.floor(q.x/SGC)+","+Math.floor(q.z/SGC);if(!SG.has(kk))SG.set(kk,[]);SG.get(kk).push([c,k]);});
-function nearestSample(x,z,maxD,filt){let best=null,bd=maxD*maxD;const gx=Math.floor(x/SGC),gz=Math.floor(z/SGC),R=Math.ceil(maxD/SGC);
-  for(let i=-R;i<=R;i++)for(let j=-R;j<=R;j++){const l=SG.get((gx+i)+","+(gz+j));if(!l)continue;for(const [c,k] of l){if(filt&&!filt(c,k))continue;const q=c.S[k];const d=(q.x-x)**2+(q.z-z)**2;if(d<bd){bd=d;best=[c,k];}}}
-  if(!best)return null;// 선분 위로 투영
-  const [c,k]=best,S=c.S;let bk=k,bt=0,bdd=1e18;for(const kk of [k-1,k]){if(kk<0||kk>=S.length-1)continue;const A=S[kk],B=S[kk+1],dx=B.x-A.x,dz=B.z-A.z,L=dx*dx+dz*dz||1e-9;let t=((x-A.x)*dx+(z-A.z)*dz)/L;t=Math.max(0,Math.min(1,t));const d=(A.x+dx*t-x)**2+(A.z+dz*t-z)**2;if(d<bdd){bdd=d;bk=kk;bt=t;}}
+const sampleColumns=new Map(),SGC=12;
+for(const c of CH)c.S.forEach((q,k)=>{
+  const gx=Math.floor(q.x/SGC),gz=Math.floor(q.z/SGC);
+  let column=sampleColumns.get(gx);
+  if(!column){column=new Map();sampleColumns.set(gx,column);}
+  let cell=column.get(gz);
+  if(!cell){cell=[];column.set(gz,cell);}
+  cell.push([c,k]);
+});
+function nearestSample(x,z,maxD,filt){
+  let c=null,k=0,bd=maxD*maxD;
+  const gx=Math.floor(x/SGC),gz=Math.floor(z/SGC),radius=Math.ceil(maxD/SGC);
+  for(let i=-radius;i<=radius;i++){
+    const column=sampleColumns.get(gx+i);if(!column)continue;
+    for(let j=-radius;j<=radius;j++){
+      const cell=column.get(gz+j);if(!cell)continue;
+      for(let n=0;n<cell.length;n++){
+        const ref=cell[n],chain=ref[0],index=ref[1];
+        if(filt&&!filt(chain,index))continue;
+        const q=chain.S[index],d=(q.x-x)**2+(q.z-z)**2;
+        if(d<bd){bd=d;c=chain;k=index;}
+      }
+    }
+  }
+  if(!c)return null;// 선분 위로 투영
+  const S=c.S;let bk=k,bt=0,bdd=1e18;for(let kk=k-1;kk<=k;kk++){if(kk<0||kk>=S.length-1)continue;const A=S[kk],B=S[kk+1],dx=B.x-A.x,dz=B.z-A.z,L=dx*dx+dz*dz||1e-9;let t=((x-A.x)*dx+(z-A.z)*dz)/L;t=Math.max(0,Math.min(1,t));const d=(A.x+dx*t-x)**2+(A.z+dz*t-z)**2;if(d<bdd){bdd=d;bk=kk;bt=t;}}
   const A=S[bk],B=S[Math.min(S.length-1,bk+1)];const s=A.s+(B.s-A.s)*bt;const px=A.x+(B.x-A.x)*bt,pz=A.z+(B.z-A.z)*bt;
   const side=Math.sign((x-px)*A.nx+(z-pz)*A.nz)||1;return {c,k:bk,s,d:Math.sqrt(bdd),side,a:A.a};}
 // 사슬 위 거리 s에서의 점, 법선, 속성

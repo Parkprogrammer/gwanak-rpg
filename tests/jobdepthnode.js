@@ -75,8 +75,10 @@ const PlayKit={
   keys:fn=>{activeKeyFn=fn;return ()=>{activeKeyFn=null;};},
   ready:fn=>fn(G)
 };
+const dormGiven=[];
+const DormRoom={has:id=>dormGiven.some(x=>x.id===id),give:(id,why)=>{dormGiven.push({id,why});return true;}};
 const ctx={
-  window:null,document:doc,location:{search:""},console,PlayKit,RPG,RPGX,Skills,JobQuests,
+  window:null,document:doc,location:{search:""},console,PlayKit,RPG,RPGX,Skills,JobQuests,DormRoom,
   performance:{now:()=>1000},Math,
   requestAnimationFrame:()=>1,cancelAnimationFrame:()=>{},
   setTimeout:fn=>{pendingTimers.push(fn);return 1;},clearTimeout:()=>{}
@@ -164,10 +166,33 @@ ok("커리어 마일스톤 트로피 수령, 중복 차단 및 미달 잠금",m1
 
 cards.length=0;
 JD.openHub("student","overview");
+JD.openHub("student","campaigns");
 JD.openHub("student","synergy");
 JD.openHub("student","dossier");
 const ms=JD.getMasteryStats();
-ok("직업 심화 허브 3개 탭 및 마스터리 통계 정상",cards.length===3&&ms.played===1&&ms.total===38&&ms.shifts===3,ms);
+ok("직업 심화 허브 4개 탭 및 마스터리 통계 정상",cards.length===4&&ms.played===1&&ms.total===38&&ms.shifts===3,ms);
+
+// 6대 커리어 연쇄 캠페인 무결성, 완수 수령 + 기숙사 기념품 지급 + 1일 1회 선배 특강 검증
+const dormSrc=rd("dorm-room.js");
+const badCamp=JD.CAMPAIGNS.filter(c=>c.roles.length!==3||c.roles.some(r=>!JD.DEPTH[r])||!dormSrc.includes(c.dorm+":"));
+ok("6대 커리어 연쇄 캠페인 신분/기숙사 가구 매핑 무결성",JD.CAMPAIGNS.length===6&&badCamp.length===0,badCamp);
+
+const campFail=JD.claimCampaign("camp_academic");
+JD.getRoleState("grad").shifts=1;
+JD.getRoleState("prof").shifts=1;
+const ptsBefore=JD.S().pts;
+const campOk=JD.claimCampaign("camp_academic");
+const campDup=JD.claimCampaign("camp_academic");
+ok("커리어 캠페인 미달 차단, 3직업 완수 보상(+2pt, 기숙사 가구, 칭호) 및 중복 차단",
+  !campFail&&campOk&&!campDup&&JD.S().pts===ptsBefore+2&&dormGiven.some(x=>x.id==="study_board"),
+  {campFail,campOk,campDup,dormGiven});
+
+const mBoost1=JD.mentorBoost("student");
+const mBoost2=JD.mentorBoost("student");
+ok("1일 1회 선배 노하우 특강(+25 숙련, 15분 오라) 및 당일 중복 차단",
+  mBoost1&&!mBoost2&&buffs.some(b=>b.src==="jobdepth:mentor"),{mBoost1,mBoost2});
+
+ok("숙련 승급 시 기숙사 승급 기념품(DormRoom.give) 자동 지급",dormGiven.some(x=>x.id==="k_knot"),dormGiven);
 
 console.log(fail?`\n${fail} FAIL`:"\nALL OK");
 process.exit(fail?1:0);

@@ -379,7 +379,10 @@ RPG.init=g=>{G=g;G.P.role="student";R.bootT=G.t;injectUI();buildHike();R.day=day
   if(q==="skip"){startRole("student");renderUI();return false;}
   if(q&&ROLES[q]){let opt;if(q==="prof"){const cnt=new Map();for(const c of G.COURSES)if(G.isUG(c)&&c.cap>=10)cnt.set(c.dept,(cnt.get(c.dept)||0)+1);const deps=[...cnt.keys()].filter(d=>cnt.get(d)>=4);opt={dept:pk(deps)};}startRole(q,opt);renderUI();return true;}
   if(q&&q!=="skip")R.pendingRole=q;// 아직 등록 안 된 역할(나중에 붙는 파일): RPGRoles.register 때 시작
-  rolePicker();renderUI();return true;};
+  const ld=$("loading");
+  if(!ld||ld.hidden){if(!$("gm-title"))rolePicker();}
+  else{(function waitLoad(){if($("loading")&&!$("loading").hidden){setTimeout(waitLoad,200);return;}setTimeout(()=>{if(!R.started&&!$("gm-title")&&cardHidden())(RPG._.rolePicker||rolePicker)();},450);})();}
+  renderUI();return true;};
 RPG.classVerb=()=>R.role==="prof"?"강의하기":undefined;
 RPG.bcard=b=>{if(!G)return;const H=h(),P=G.P;
   // 내 시설 신고 처리
@@ -464,7 +467,7 @@ RPG.frame=(rdt,dt)=>{if(!G)return;const P=G.P;
   if(day()!==R.day){const prev=R.day;R.day=day();newDay(prev);}
   // 사건과 대기열
   if(!QUIET&&R.started&&G.speed>0&&!P.riding&&!G.SM.on)maybeEvent();
-  if(!R.started&&cardHidden()&&!P.inside&&G.t>R.bootT+1){startRole("student");}
+  if(!R.started&&cardHidden()&&!P.inside&&(!$("loading")||$("loading").hidden)&&!$("gm-title")&&G.t>R.bootT+1){startRole("student");}
   if(!QUIET&&R.started&&R.queue.length&&cardHidden()&&!P.inside&&!G.SM.on)R.queue.shift()();
   X("frame",rdt,dt);
   R.hudT-=rdt;if(R.hudT<=0){R.hudT=0.3;renderUI();}

@@ -454,10 +454,13 @@ function card(){if(!G||!R||!R.started)return;const role=R.role,l=ladOf(role),ro=
   G.cardOpen(L("🪜 직업 단계","🪜 Job stages"),`${ro.icon} ${ro.name}: ${name(role,cur)}`,h);
   if(role===PRS.role&&!sz().prs&&R.lv>=PRS.lv)G.act(`🎖️ ${PRS.n}`,()=>{stStart();card();});
   if(!t&&cur<4&&can(cur+1))G.act(`📜 ${name(role,cur+1)}`,()=>{trialStart(cur+1);card();},true);
-  if(t){const s=tStep();if(s&&s.k==="fight"&&atTg(tgOf(s))&&wOk(s))G.act(`⚔️ ${s.foe.n}`,()=>tFight(s),true);
+  if(t){const s=tStep();const here=s&&(s.k==="go"||s.k==="fight")&&atTg(tgOf(s));
+    if(s&&s.k==="fight"&&here&&wOk(s))G.act(`⚔️ ${s.foe.n}`,()=>tFight(s),true);
+    else if(here&&s.w&&!wOk(s))G.act(`⏰ ${s.w[1]} ${L("기다려서 진행","Wait & continue")}`,()=>{if(waitTrial(s)){if(s.k==="fight")tFight(s);else{G.closeCard();tAdvance();}}},true);
     G.act(L("단계 시험 그만두기","Quit the stage trial"),()=>{Z.trial[role]=null;card();});}
   if(ROLES[role])G.act(L("📿 오늘의 일과","📿 Today's routine"),dayCard);
   G.act(L("닫기","Close"),G.closeCard,true);}
+function waitTrial(s){if(!s||!s.w||wOk(s))return true;const tgt=s.w===DAWN?4.2:20.2;const h=H();let dh=tgt-h;if(dh<=0)dh+=24;G.skipMinutes(Math.min(720,Math.ceil(dh*60)));return wOk(s);}
 /* 조건이 처음 다 찬 순간 한 번 알린다 */
 function eligCheck(){if(!R.started)return;const role=R.role,n=stageOf(role);if(n>=4||Z.trial[role])return;const k=role+":"+(n+1);if(Z.told[k])return;
   if(can(n+1)){Z.told[k]=1;note(L("🪜 단계 시험이 열렸다","🪜 A stage trial is open"),name(role,n+1));}}
@@ -939,8 +942,8 @@ function boot(){X=window.RPGX;if(!X||!X._ids||!X._deep||!window.RPG||!window.RPG
   T(()=>Peak.addBon(k=>R&&R.started?bonusOf(R.role,k):0));T(()=>Peak.addBon(prsBon));
   const base={...X};const chain=(k,fn,first)=>{X[k]=(...a)=>{if(first){const r0=fn(...a);if(r0!==undefined)return r0;return base[k]?base[k](...a):undefined;}let r;if(base[k])r=base[k](...a);const r2=fn(...a);return r!==undefined?r:r2;};};
   chain("rankName",()=>{if(!R.started||!stageOf(R.role)||!LAD[R.role])return;const ro=A.roleOf(),nm=name(R.role,stageOf(R.role));return nm===ro.name||nm.endsWith(ro.name)?nm:`${ro.name}, ${nm}`;},true);
-  chain("interact",()=>{if(!R.started||G.P.inside)return;const d=JOB[R.role];const a=(d&&d.act&&d.act())||yebulAct();if(a){a[1]();return true;}},true);
-  chain("hint",()=>{if(!R.started||G.P.inside||G.P.riding)return;const d=JOB[R.role];const a=(d&&d.act&&T(()=>d.act(),null))||T(yebulAct,null);if(a)return `<kbd>E</kbd> ${E(a[0])}`;},true);
+  chain("interact",()=>{if(!R.started||G.P.inside)return;const ts=tStep();if(ts&&(ts.k==="go"||ts.k==="fight")&&atTg(tgOf(ts))){if(ts.w&&!wOk(ts)){if(waitTrial(ts)){if(ts.k==="fight")tFight(ts);else tAdvance();return true;}}else if(ts.k==="fight"){tFight(ts);return true;}}const d=JOB[R.role];const a=(d&&d.act&&d.act())||yebulAct();if(a){a[1]();return true;}},true);
+  chain("hint",()=>{if(!R.started||G.P.inside||G.P.riding)return;const ts=tStep();if(ts&&(ts.k==="go"||ts.k==="fight")&&atTg(tgOf(ts))){if(ts.w&&!wOk(ts))return `<kbd>E</kbd> ⏰ ${E(ts.w[1])} (${E(ts.d)})`;if(ts.k==="fight")return `<kbd>E</kbd> ⚔️ ${E(ts.foe.n)}`;}const d=JOB[R.role];const a=(d&&d.act&&T(()=>d.act(),null))||T(yebulAct,null);if(a)return `<kbd>E</kbd> ${E(a[0])}`;},true);
   chain("bcard",b=>{if(!R.started)return;try{pathBcard(b);stBcard(b);}catch(e){console.warn("jobsext path",e);}const s=tStep();if(s&&s.k==="do"){const tg=tgOf(s);if(tg&&(tg.pred?tg.pred(b):tg===b))G.act(`📜 ${s.d}`,()=>tDo(s),true);}});
   const bsh=X.sideHTML;X.sideHTML=()=>{const prev=bsh?bsh()||"":"";if(!R.started||!LAD[R.role])return prev;const t=Z.trial[R.role],n=stageOf(R.role);if(!n&&!t&&R.lv<LV[1]-2)return prev;
     return prev+`<div class="note jx-line" style="cursor:pointer">🪜 ${E(name(R.role,n))}${t?` 📜 ${t.i+1}/${steps(R.role,t.st).length}`:can(n+1)?" ✨":""}</div>`;};

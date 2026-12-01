@@ -129,7 +129,7 @@ function getStats(){
   const jdSt=T(()=>window.JobDepth&&JobDepth.getMasteryStats(),null);
   const jobDone=jdSt?jdSt.played:0;
   const jobTot=jdSt?jdSt.total:38;
-  const artTot=T(()=>window.Chuno.ART.length,13);
+  const artTot=T(()=>window.Chuno.ART.length,15);
   const got=wildReg+lgDone+eggDone+starDone+stampDone+csDone+jobDone;
   const tot=Math.max(1,wildTot+lgTot+eggTot+starTot+stampTot+csTot+jobTot);
   return {
@@ -195,6 +195,7 @@ function enhanceDex(){
     if(window.CafeBarista&&CafeBarista.openStampBook)mkNav(L("🗺️ 미식 도장","🗺️ Gourmet"),()=>{W.closeDex();CafeBarista.openStampBook(null);});
     if(window.ClubSkills&&ClubSkills.openGuide)mkNav(L("⚡ 동아리 스킬","⚡ Club Skills"),()=>{W.closeDex();ClubSkills.openGuide("mine",null);});
     if(window.Chuno&&Chuno.openGallery)mkNav(L("🖼️ 명장면 화첩","🖼️ Gallery"),()=>{W.closeDex();Chuno.openGallery(null,null);});
+    if(window.MonsterArena&&MonsterArena.openHub)mkNav(L("🏟️ 보스 아레나","🏟️ Boss Arena"),()=>{W.closeDex();MonsterArena.openHub(null);});
     mkNav(L("📊 통합 현황","📊 Overview"),()=>{W.closeDex();openHub();});
     const h3=book.querySelector("h3");
     if(h3)book.insertBefore(nav,h3);else book.prepend(nav);
@@ -299,6 +300,13 @@ function enhanceDex(){
             act.appendChild(wb);
           }
         }
+        if(reg&&window.MonsterArena&&MonsterArena.setPartner){
+          const isP=T(()=>MonsterArena.S().partner===id,false);
+          const pb=document.createElement("button");pb.type="button";if(isP)pb.className="lured";
+          pb.textContent=tr(isP?L("⭐ 현재 파트너","⭐ Active Partner"):L("⭐ 파트너 지정","⭐ Set Partner"));
+          pb.onclick=()=>{if(MonsterArena.setPartner(id))enhanceDex();};
+          act.appendChild(pb);
+        }
         el.appendChild(act);
       }
     });
@@ -350,6 +358,7 @@ function openHub(){
     else if(k==="art"&&window.Chuno&&Chuno.openGallery)Chuno.openGallery(null,null);
   });
   if(W)G.act(L("🐾 지금 이 자리 몬스터 수색!","🐾 Search Here for Monsters!"),()=>{G.closeCard();const m=W.searchHere();if(m){S().searches++;ST.save();}},true);
+  if(window.MonsterArena&&MonsterArena.openHub)G.act(L("🏟️ 몬스터 아레나 & 파트너","🏟️ Monster Arena & Partner"),()=>{G.closeCard();MonsterArena.openHub(null);});
   if(W)G.act(L("🌿 몬스터 도감 바로 열기 (Y)","🌿 Open Monster Codex (Y)"),()=>{G.closeCard();W.openDex();});
   G.act(L("닫기","Close"),G.closeCard);
 }

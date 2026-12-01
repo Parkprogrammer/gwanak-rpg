@@ -124,7 +124,7 @@ const cctx=mkCtx();
 vm.runInNewContext(chunoSrc,cctx);
 const CH=cctx.window.Chuno;
 ok("VM 실행: Chuno 준비 완료, 3D 대길 선배 NPC 생성, 301동 광장 높이 반영",!!(CH&&CH.ready&&CH.npc&&CH.npc.y===159.5),CH&&CH.npc&&CH.npc.y);
-ok("명장면 화첩(Chuno.ART) 13장 모두 실존 JPEG 파일",Array.isArray(CH.ART)&&CH.ART.length===13&&CH.ART.every(a=>ex(a.src)),CH.ART.map(a=>a.src));
+ok("명장면 화첩(Chuno.ART) 15장 모두 실존 JPEG 파일",Array.isArray(CH.ART)&&CH.ART.length===15&&CH.ART.every(a=>ex(a.src)),CH.ART.map(a=>a.src));
 CH.openHub(null);CH.sayQuote(null);CH.startRun(null);CH.startGukbap(null);CH.openGallery(null,null);CH.openGallery(0,null);
 ok("허브, 오늘의 한마디, 관악 추노 런, 눈물의 국밥 끓이기, 화첩 전체/상세 모두 오류 없이 열림",cards.length>=6,cards.length);
 ok("E 상호작용 스팟과 FunHub 입구 등록",spots.length>=1&&entries.some(e=>e.id==="chuno"));

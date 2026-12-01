@@ -3,6 +3,17 @@
 매시간 도는 예약 작업이 회차마다 몇 줄 덧붙인다. 같은 일을 반복하지 않도록 먼저 읽을 것.
 측정 도구: `tests/bldgshots.js`(swiftshader 1100×700, 기본 `?gfx=low`, 장면별 renderer.info.render.calls, 삼각형, `Q=bld=0`, `HOUR=21`, `VIEWS=gate,lib,...`, `MOBILE=1`).
 
+## 2026-11-30 18:10 KST, 33회차
+- 한 일:
+  - **38개 전 신분 고유 1~3차 전직 트랙 76종 완비 및 전설, 학기 사건, 단계 시험, 주간 챌린지 소프트락 전면 수정**(`job-specs.js`, `legends.js`, `rpg-life.js`, `rpg-peak.js`, `jobs-ext.js`, `index.html`, `tests/jobspecstest.js`):
+    1. `job-specs.js` & `index.html`: 초기 부팅 예산(3385K)을 늘리지 않는 `data-idle` 모듈로 `job-specs.js`를 추가해, 기존 공통 트랙(`SPECS._`)만 쓰던 나머지 29개 신분에 고유 2갈래 1~3차 전직 트랙 58종(38개 전 신분 총 76트랙)을 등록. `cat`, `duck`, `squirrel`, `driver`는 모든 단계를 100% 야외에서 완료 가능하도록 구성.
+    2. `legends.js`: 폴리곤 구역(`BUDLE`, `JAHA`)에 `.c`가 없어 7개 전설/이스터에그/환영이 깨지던 `place(a)` 버그와 `a.rpg`(`lab`/`office`) 폴백, `curStep` null 가드를 수정. 전설 도감(`tab==="legend"`, `tab==="today"`)에 `🧭 길 안내` 단추와 건물 카드 내 시간대 대기(`waitForWhen`) 단추를 추가.
+    3. `rpg-life.js`: `roleActs()`를 38개 전 신분 활동 합산으로 고쳐 30개 신분의 `개강 주간` 4단계 진행 불가를 해결. `adapt(sp)`에서 `driver` 시험 퀴즈 소프트락, `duck`/`squirrel` 동물 치환 누락, `hiker`/`rider`/`visitor`의 `do:"study"` 소프트락을 수정하고 `sp.talk` 건물 카드 폴백 추가.
+    4. `rpg-peak.js`: 기존 `field`/`people` 세이브 호환을 위해 `findSpec(role, id)`를 도입하고, 주간 챌린지(`CH`)에 `NONHUM`(`cat`/`duck`/`squirrel`)과 `NOSTUDY` 필터를 추가. 비인간 신분의 `k==="do"` 전직 단계에 야외 `E` 폴백 제공.
+    5. `jobs-ext.js`: `DAWN`/`NIGHT` 시간대 조건 단계 시험에 `waitTrial` 대기 단추와 야외 `<kbd>E</kbd>` 힌트/실행 추가.
+    6. `tests/jobspecstest.js`: 29개 신분 58개 트랙 무결성, 동물/기사 야외 전용, `legends.js` 폴리곤 중심 및 `lab` 폴백 회귀 테스트 추가.
+  - 검증: `tests/jobspecstest.js` 통과, `tests/jobquestscheck.js`(38신분 158걸음 114할 일) 통과, `tests/jobsext-node.js` 통과, `tests/jobcooptest.js` 통과, `tests/jobdepthnode.js` 통과, `tests/skillsfuntest.js` 통과, `tests/servertest.mjs` 113/113 통과, `tests/i18ncheck.js` 새 누락 0, `tools/loadsize.js` 예산 통과(한국어 3371K/3385K), `tests/sweep.js --static` 8/8 통과.
+
 ## 2026-11-30 17:40 KST, 32회차
 - 한 일:
   - **38개 전 신분 역할 이야기(📖), 직업 수첩 이야기(📒), 진로 전직(🛤️) 완비 및 퀘스트 중단/대기 병목 전면 수정**(`rpg-story.js`, `job-coop.js`, `jobquests.js`, `jobquests.json`, `rpg-peak.js`, `tests/jobquestscheck.js`, `tests/jobcooptest.js`):

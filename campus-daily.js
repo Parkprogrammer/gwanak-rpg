@@ -111,11 +111,12 @@ function snapNow(){
     T(()=>window.Stargaze.S().totalObs,0)+
     T(()=>window.CafeBarista.S().totalCups,0)+
     T(()=>window.Chuno.S().runPlays,0)+
-    T(()=>window.Chuno.S().soupPlays,0);
+    T(()=>window.Chuno.S().soupPlays,0)+
+    T(()=>window.GwanakBrew.S().total,0);
   return {
     shifts:T(()=>window.JobDepth.S().shifts,0),
     clubUses:T(()=>window.ClubSkills.S().uses,0)+T(()=>window.ClubSkills.S().synUses,0),
-    wildWin:T(()=>window.Wild.S.win,0),
+    wildWin:T(()=>window.Wild.S.win,0)+T(()=>window.MonsterArena.S().wins,0),
     searches:T(()=>window.CodexPlus.S().searches,0),
     mini
   };

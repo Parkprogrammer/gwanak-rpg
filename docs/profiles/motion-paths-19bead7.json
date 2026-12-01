@@ -1,0 +1,1472 @@
+{
+  "hardware": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Pro, Unspecified Version)",
+  "chrome": "158.0.8127.88",
+  "viewport": [
+    1280,
+    720
+  ],
+  "gfx": "mid",
+  "scope": "Single-player Chrome client, backend off. One untraced control and a separate instrumented trace per revision. Gate then 301, right/left drag and W key, first then repeated. Exclusive traced CPU/wall times within the longest frame include main-thread waits in the driver.",
+  "before": {
+    "revision": "e7f606976a50d2af37c02af99e9fcd7cb839e885",
+    "ordinaryTotals": {
+      "frames": 996,
+      "over50ms": 8
+    },
+    "traceBuilds": {
+      "TRAILS": {
+        "calls": 1,
+        "sumMs": 115.2,
+        "longestMs": 115.2
+      }
+    },
+    "stages": {
+      "gate-first-right": {
+        "ordinary": {
+          "frames": 82,
+          "p95Ms": 32.2,
+          "maxMs": 156.3,
+          "over50ms": 4,
+          "cameraDegrees": -386.8,
+          "walkedM": 0.0
+        },
+        "tracedWorst": {
+          "frameMs": 317.6,
+          "exclusive": {
+            "shader": {
+              "ms": 272.0,
+              "pct": 85.6
+            },
+            "upload": {
+              "ms": 36.1,
+              "pct": 11.4
+            },
+            "renderer": {
+              "ms": 7.1,
+              "pct": 2.2
+            },
+            "browserRender": {
+              "ms": 0.8,
+              "pct": 0.2
+            },
+            "otherCallback": {
+              "ms": 0.6,
+              "pct": 0.2
+            },
+            "simulation": {
+              "ms": 0.5,
+              "pct": 0.2
+            },
+            "otherTask": {
+              "ms": 0.5,
+              "pct": 0.1
+            }
+          },
+          "topMeasuredSpans": [
+            [
+              "shader",
+              "getProgramInfoLog",
+              264.5
+            ],
+            [
+              "upload",
+              "texSubImage2D",
+              36.1
+            ],
+            [
+              "shader",
+              "getShaderInfoLog",
+              7.5
+            ]
+          ]
+        }
+      },
+      "gate-first-left": {
+        "ordinary": {
+          "frames": 76,
+          "p95Ms": 24.1,
+          "maxMs": 29.5,
+          "over50ms": 0,
+          "cameraDegrees": 373.0,
+          "walkedM": 0.0
+        },
+        "tracedWorst": {
+          "frameMs": 413.5,
+          "exclusive": {
+            "shader": {
+              "ms": 404.1,
+              "pct": 97.7
+            },
+            "renderer": {
+              "ms": 6.9,
+              "pct": 1.7
+            },
+            "browserRender": {
+              "ms": 0.8,
+              "pct": 0.2
+            },
+            "otherTask": {
+              "ms": 0.7,
+              "pct": 0.2
+            },
+            "otherCallback": {
+              "ms": 0.6,
+              "pct": 0.2
+            },
+            "simulation": {
+              "ms": 0.3,
+              "pct": 0.1
+            }
+          },
+          "topMeasuredSpans": [
+            [
+              "shader",
+              "getProgramInfoLog",
+              398.6
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              6.9
+            ],
+            [
+              "shader",
+              "getShaderInfoLog",
+              5.5
+            ]
+          ]
+        }
+      },
+      "gate-first-walk": {
+        "ordinary": {
+          "frames": 87,
+          "p95Ms": 34.8,
+          "maxMs": 207.5,
+          "over50ms": 3,
+          "cameraDegrees": 15.4,
+          "walkedM": 12.9
+        },
+        "tracedWorst": {
+          "frameMs": 391.5,
+          "exclusive": {
+            "shader": {
+              "ms": 382.0,
+              "pct": 97.6
+            },
+            "renderer": {
+              "ms": 7.0,
+              "pct": 1.8
+            },
+            "browserRender": {
+              "ms": 0.8,
+              "pct": 0.2
+            },
+            "otherCallback": {
+              "ms": 0.6,
+              "pct": 0.2
+            },
+            "otherTask": {
+              "ms": 0.5,
+              "pct": 0.1
+            },
+            "simulation": {
+              "ms": 0.4,
+              "pct": 0.1
+            },
+            "gameSceneHud": {
+              "ms": 0.1,
+              "pct": 0.0
+            },
+            "noMainTask": {
+              "ms": 0.1,
+              "pct": 0.0
+            }
+          },
+          "topMeasuredSpans": [
+            [
+              "shader",
+              "getProgramInfoLog",
+              376.6
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              7.0
+            ],
+            [
+              "shader",
+              "getShaderInfoLog",
+              5.4
+            ]
+          ]
+        }
+      },
+      "gate-repeat-right": {
+        "ordinary": {
+          "frames": 70,
+          "p95Ms": 19.4,
+          "maxMs": 35.4,
+          "over50ms": 0,
+          "cameraDegrees": -371.6,
+          "walkedM": 0.0
+        },
+        "tracedWorst": {
+          "frameMs": 350.7,
+          "exclusive": {
+            "shader": {
+              "ms": 338.6,
+              "pct": 96.5
+            },
+            "renderer": {
+              "ms": 5.8,
+              "pct": 1.7
+            },
+            "upload": {
+              "ms": 3.6,
+              "pct": 1.0
+            },
+            "browserRender": {
+              "ms": 0.9,
+              "pct": 0.3
+            },
+            "simulation": {
+              "ms": 0.6,
+              "pct": 0.2
+            },
+            "otherCallback": {
+              "ms": 0.4,
+              "pct": 0.1
+            },
+            "gameSceneHud": {
+              "ms": 0.4,
+              "pct": 0.1
+            },
+            "otherTask": {
+              "ms": 0.4,
+              "pct": 0.1
+            }
+          },
+          "topMeasuredSpans": [
+            [
+              "shader",
+              "getProgramInfoLog",
+              333.1
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              5.8
+            ],
+            [
+              "shader",
+              "getShaderInfoLog",
+              5.3
+            ]
+          ]
+        }
+      },
+      "gate-repeat-left": {
+        "ordinary": {
+          "frames": 68,
+          "p95Ms": 17.8,
+          "maxMs": 30.3,
+          "over50ms": 0,
+          "cameraDegrees": 371.6,
+          "walkedM": 0.0
+        },
+        "tracedWorst": {
+          "frameMs": 17.2,
+          "exclusive": {
+            "noMainTask": {
+              "ms": 12.0,
+              "pct": 69.5
+            },
+            "renderer": {
+              "ms": 3.1,
+              "pct": 18.0
+            },
+            "browserRender": {
+              "ms": 0.8,
+              "pct": 4.5
+            },
+            "otherCallback": {
+              "ms": 0.5,
+              "pct": 2.8
+            },
+            "otherTask": {
+              "ms": 0.5,
+              "pct": 2.8
+            },
+            "simulation": {
+              "ms": 0.4,
+              "pct": 2.3
+            }
+          },
+          "topMeasuredSpans": [
+            [
+              "noMainTask",
+              "no renderer-main task",
+              11.952
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              3.1
+            ],
+            [
+              "otherTask",
+              "RunTask",
+              0.484
+            ]
+          ]
+        }
+      },
+      "gate-repeat-walk": {
+        "ordinary": {
+          "frames": 112,
+          "p95Ms": 17.7,
+          "maxMs": 36.4,
+          "over50ms": 0,
+          "cameraDegrees": 26.5,
+          "walkedM": 14.2
+        },
+        "tracedWorst": {
+          "frameMs": 17.5,
+          "exclusive": {
+            "noMainTask": {
+              "ms": 11.5,
+              "pct": 65.9
+            },
+            "renderer": {
+              "ms": 3.9,
+              "pct": 22.3
+            },
+            "browserRender": {
+              "ms": 0.6,
+              "pct": 3.6
+            },
+            "otherCallback": {
+              "ms": 0.5,
+              "pct": 2.9
+            },
+            "simulation": {
+              "ms": 0.5,
+              "pct": 2.9
+            },
+            "otherTask": {
+              "ms": 0.4,
+              "pct": 2.5
+            }
+          },
+          "topMeasuredSpans": [
+            [
+              "noMainTask",
+              "no renderer-main task",
+              11.526
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              3.9
+            ],
+            [
+              "simulation",
+              "simStep/playerStep/frame hooks",
+              0.5
+            ]
+          ]
+        }
+      },
+      "301-first-right": {
+        "ordinary": {
+          "frames": 68,
+          "p95Ms": 17.6,
+          "maxMs": 32.9,
+          "over50ms": 0,
+          "cameraDegrees": -371.7,
+          "walkedM": 0.0
+        },
+        "tracedWorst": {
+          "frameMs": 291.9,
+          "exclusive": {
+            "shader": {
+              "ms": 281.5,
+              "pct": 96.4
+            },
+            "renderer": {
+              "ms": 4.8,
+              "pct": 1.6
+            },
+            "build": {
+              "ms": 3.2,
+              "pct": 1.1
+            },
+            "browserRender": {
+              "ms": 0.8,
+              "pct": 0.3
+            },
+            "otherTask": {
+              "ms": 0.6,
+              "pct": 0.2
+            },
+            "otherCallback": {
+              "ms": 0.6,
+              "pct": 0.2
+            },
+            "simulation": {
+              "ms": 0.3,
+              "pct": 0.1
+            },
+            "noMainTask": {
+              "ms": 0.1,
+              "pct": 0.0
+            }
+          },
+          "topMeasuredSpans": [
+            [
+              "shader",
+              "getProgramInfoLog",
+              277.1
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              4.8
+            ],
+            [
+              "shader",
+              "getShaderInfoLog",
+              4.4
+            ]
+          ]
+        }
+      },
+      "301-first-left": {
+        "ordinary": {
+          "frames": 68,
+          "p95Ms": 17.8,
+          "maxMs": 128.4,
+          "over50ms": 1,
+          "cameraDegrees": 368.7,
+          "walkedM": 0.0
+        },
+        "tracedWorst": {
+          "frameMs": 17.7,
+          "exclusive": {
+            "noMainTask": {
+              "ms": 13.0,
+              "pct": 73.4
+            },
+            "renderer": {
+              "ms": 2.8,
+              "pct": 15.8
+            },
+            "otherTask": {
+              "ms": 0.6,
+              "pct": 3.1
+            },
+            "simulation": {
+              "ms": 0.5,
+              "pct": 2.8
+            },
+            "browserRender": {
+              "ms": 0.5,
+              "pct": 2.7
+            },
+            "otherCallback": {
+              "ms": 0.4,
+              "pct": 2.2
+            }
+          },
+          "topMeasuredSpans": [
+            [
+              "noMainTask",
+              "no renderer-main task",
+              12.984
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              2.8
+            ],
+            [
+              "otherTask",
+              "RunTask",
+              0.555
+            ]
+          ]
+        }
+      },
+      "301-first-walk": {
+        "ordinary": {
+          "frames": 113,
+          "p95Ms": 17.4,
+          "maxMs": 17.9,
+          "over50ms": 0,
+          "cameraDegrees": 26.4,
+          "walkedM": 12.4
+        },
+        "tracedWorst": {
+          "frameMs": 17.7,
+          "exclusive": {
+            "noMainTask": {
+              "ms": 13.1,
+              "pct": 73.8
+            },
+            "renderer": {
+              "ms": 2.4,
+              "pct": 13.6
+            },
+            "otherCallback": {
+              "ms": 0.7,
+              "pct": 4.2
+            },
+            "browserRender": {
+              "ms": 0.7,
+              "pct": 3.9
+            },
+            "simulation": {
+              "ms": 0.4,
+              "pct": 2.3
+            },
+            "otherTask": {
+              "ms": 0.4,
+              "pct": 2.2
+            }
+          },
+          "topMeasuredSpans": [
+            [
+              "noMainTask",
+              "no renderer-main task",
+              13.066
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              2.4
+            ],
+            [
+              "simulation",
+              "simStep/playerStep/frame hooks",
+              0.4
+            ]
+          ]
+        }
+      },
+      "301-repeat-right": {
+        "ordinary": {
+          "frames": 73,
+          "p95Ms": 17.6,
+          "maxMs": 26.1,
+          "over50ms": 0,
+          "cameraDegrees": -371.7,
+          "walkedM": 0.0
+        },
+        "tracedWorst": {
+          "frameMs": 17.7,
+          "exclusive": {
+            "noMainTask": {
+              "ms": 10.8,
+              "pct": 61.3
+            },
+            "renderer": {
+              "ms": 4.8,
+              "pct": 27.1
+            },
+            "browserRender": {
+              "ms": 0.6,
+              "pct": 3.6
+            },
+            "otherTask": {
+              "ms": 0.6,
+              "pct": 3.3
+            },
+            "otherCallback": {
+              "ms": 0.4,
+              "pct": 2.4
+            },
+            "simulation": {
+              "ms": 0.3,
+              "pct": 1.7
+            },
+            "gameSceneHud": {
+              "ms": 0.1,
+              "pct": 0.6
+            }
+          },
+          "topMeasuredSpans": [
+            [
+              "noMainTask",
+              "no renderer-main task",
+              10.842
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              4.8
+            ],
+            [
+              "otherTask",
+              "RunTask",
+              0.582
+            ]
+          ]
+        }
+      },
+      "301-repeat-left": {
+        "ordinary": {
+          "frames": 66,
+          "p95Ms": 17.4,
+          "maxMs": 17.7,
+          "over50ms": 0,
+          "cameraDegrees": 371.6,
+          "walkedM": 0.0
+        },
+        "tracedWorst": {
+          "frameMs": 17.7,
+          "exclusive": {
+            "noMainTask": {
+              "ms": 12.5,
+              "pct": 70.9
+            },
+            "renderer": {
+              "ms": 3.8,
+              "pct": 21.5
+            },
+            "otherTask": {
+              "ms": 0.4,
+              "pct": 2.5
+            },
+            "browserRender": {
+              "ms": 0.4,
+              "pct": 2.1
+            },
+            "otherCallback": {
+              "ms": 0.2,
+              "pct": 1.4
+            },
+            "simulation": {
+              "ms": 0.2,
+              "pct": 1.1
+            },
+            "gameSceneHud": {
+              "ms": 0.1,
+              "pct": 0.6
+            }
+          },
+          "topMeasuredSpans": [
+            [
+              "noMainTask",
+              "no renderer-main task",
+              12.545
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              3.8
+            ],
+            [
+              "otherTask",
+              "RunTask",
+              0.448
+            ]
+          ]
+        }
+      },
+      "301-repeat-walk": {
+        "ordinary": {
+          "frames": 113,
+          "p95Ms": 17.2,
+          "maxMs": 18.1,
+          "over50ms": 0,
+          "cameraDegrees": 26.4,
+          "walkedM": 12.5
+        },
+        "tracedWorst": {
+          "frameMs": 18.1,
+          "exclusive": {
+            "otherCallback": {
+              "ms": 14.0,
+              "pct": 77.3
+            },
+            "renderer": {
+              "ms": 2.5,
+              "pct": 13.8
+            },
+            "gc": {
+              "ms": 0.6,
+              "pct": 3.2
+            },
+            "browserRender": {
+              "ms": 0.4,
+              "pct": 2.4
+            },
+            "simulation": {
+              "ms": 0.3,
+              "pct": 1.7
+            },
+            "otherTask": {
+              "ms": 0.3,
+              "pct": 1.6
+            }
+          },
+          "topMeasuredSpans": [
+            [
+              "otherCallback",
+              "b303.js:clearSite",
+              13.733
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              2.5
+            ],
+            [
+              "gc",
+              "V8 GC",
+              0.582
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "after": {
+    "revision": "19bead7dcd3325488fb9251c3e617588a10c8f03",
+    "ordinaryTotals": {
+      "frames": 1029,
+      "over50ms": 4
+    },
+    "traceBuilds": {
+      "Roads": {
+        "calls": 154,
+        "sumMs": 1004.3,
+        "longestMs": 19.3
+      },
+      "TRAILS": {
+        "calls": 26,
+        "sumMs": 84.8,
+        "longestMs": 6
+      },
+      "TRAIL-SURFACES": {
+        "calls": 34,
+        "sumMs": 117.2,
+        "longestMs": 12
+      }
+    },
+    "stages": {
+      "gate-first-right": {
+        "ordinary": {
+          "frames": 87,
+          "p95Ms": 33.9,
+          "maxMs": 194.5,
+          "over50ms": 3,
+          "cameraDegrees": -368.8,
+          "walkedM": 0.0
+        },
+        "tracedWorst": {
+          "frameMs": 127.3,
+          "exclusive": {
+            "otherCallback": {
+              "ms": 116.5,
+              "pct": 91.5
+            },
+            "build": {
+              "ms": 4.1,
+              "pct": 3.2
+            },
+            "otherTask": {
+              "ms": 2.9,
+              "pct": 2.2
+            },
+            "renderer": {
+              "ms": 2.8,
+              "pct": 2.2
+            },
+            "browserRender": {
+              "ms": 0.7,
+              "pct": 0.5
+            },
+            "simulation": {
+              "ms": 0.4,
+              "pct": 0.3
+            }
+          },
+          "topMeasuredSpans": [
+            [
+              "otherCallback",
+              "audio.js:unlock",
+              115.649
+            ],
+            [
+              "build",
+              "bq:kyujanggak",
+              4.1
+            ],
+            [
+              "otherTask",
+              "RunTask",
+              2.855
+            ]
+          ]
+        }
+      },
+      "gate-first-left": {
+        "ordinary": {
+          "frames": 76,
+          "p95Ms": 21.2,
+          "maxMs": 34.7,
+          "over50ms": 0,
+          "cameraDegrees": 368.8,
+          "walkedM": 0.0
+        },
+        "tracedWorst": {
+          "frameMs": 35.6,
+          "exclusive": {
+            "build": {
+              "ms": 29.0,
+              "pct": 81.5
+            },
+            "renderer": {
+              "ms": 3.2,
+              "pct": 9.0
+            },
+            "gc": {
+              "ms": 1.1,
+              "pct": 3.0
+            },
+            "browserRender": {
+              "ms": 0.6,
+              "pct": 1.7
+            },
+            "otherTask": {
+              "ms": 0.5,
+              "pct": 1.4
+            },
+            "simulation": {
+              "ms": 0.4,
+              "pct": 1.1
+            },
+            "gameSceneHud": {
+              "ms": 0.4,
+              "pct": 1.1
+            },
+            "otherCallback": {
+              "ms": 0.4,
+              "pct": 1.1
+            }
+          },
+          "topMeasuredSpans": [
+            [
+              "build",
+              "bq:B500",
+              20.087
+            ],
+            [
+              "build",
+              "bq:NATSCI-exteriors",
+              8.931
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              3.2
+            ]
+          ]
+        }
+      },
+      "gate-first-walk": {
+        "ordinary": {
+          "frames": 112,
+          "p95Ms": 23.9,
+          "maxMs": 40.7,
+          "over50ms": 0,
+          "cameraDegrees": 13.2,
+          "walkedM": 14.1
+        },
+        "tracedWorst": {
+          "frameMs": 42.6,
+          "exclusive": {
+            "build": {
+              "ms": 21.9,
+              "pct": 51.5
+            },
+            "otherCallback": {
+              "ms": 14.2,
+              "pct": 33.4
+            },
+            "renderer": {
+              "ms": 3.4,
+              "pct": 8.0
+            },
+            "gc": {
+              "ms": 1.2,
+              "pct": 2.7
+            },
+            "otherTask": {
+              "ms": 0.8,
+              "pct": 1.8
+            },
+            "browserRender": {
+              "ms": 0.7,
+              "pct": 1.6
+            },
+            "simulation": {
+              "ms": 0.4,
+              "pct": 0.9
+            }
+          },
+          "topMeasuredSpans": [
+            [
+              "build",
+              "bq:B303",
+              18.631
+            ],
+            [
+              "otherCallback",
+              "b303.js:clearSite",
+              13.942
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              3.4
+            ]
+          ]
+        }
+      },
+      "gate-repeat-right": {
+        "ordinary": {
+          "frames": 68,
+          "p95Ms": 17.6,
+          "maxMs": 26.6,
+          "over50ms": 0,
+          "cameraDegrees": -371.5,
+          "walkedM": 0.0
+        },
+        "tracedWorst": {
+          "frameMs": 26.8,
+          "exclusive": {
+            "shader": {
+              "ms": 19.4,
+              "pct": 72.4
+            },
+            "renderer": {
+              "ms": 5.7,
+              "pct": 21.3
+            },
+            "browserRender": {
+              "ms": 0.6,
+              "pct": 2.2
+            },
+            "simulation": {
+              "ms": 0.5,
+              "pct": 1.9
+            },
+            "otherCallback": {
+              "ms": 0.4,
+              "pct": 1.3
+            },
+            "otherTask": {
+              "ms": 0.2,
+              "pct": 0.9
+            }
+          },
+          "topMeasuredSpans": [
+            [
+              "shader",
+              "getProgramInfoLog",
+              19.0
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              5.7
+            ],
+            [
+              "simulation",
+              "simStep/playerStep/frame hooks",
+              0.5
+            ]
+          ]
+        }
+      },
+      "gate-repeat-left": {
+        "ordinary": {
+          "frames": 68,
+          "p95Ms": 16.9,
+          "maxMs": 43.8,
+          "over50ms": 0,
+          "cameraDegrees": 371.6,
+          "walkedM": 0.0
+        },
+        "tracedWorst": {
+          "frameMs": 43.1,
+          "exclusive": {
+            "shader": {
+              "ms": 33.3,
+              "pct": 77.3
+            },
+            "renderer": {
+              "ms": 7.6,
+              "pct": 17.6
+            },
+            "browserRender": {
+              "ms": 0.9,
+              "pct": 2.0
+            },
+            "simulation": {
+              "ms": 0.5,
+              "pct": 1.2
+            },
+            "otherCallback": {
+              "ms": 0.3,
+              "pct": 0.8
+            },
+            "gameSceneHud": {
+              "ms": 0.3,
+              "pct": 0.7
+            },
+            "otherTask": {
+              "ms": 0.2,
+              "pct": 0.4
+            }
+          },
+          "topMeasuredSpans": [
+            [
+              "shader",
+              "getProgramInfoLog",
+              32.5
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              7.6
+            ],
+            [
+              "shader",
+              "getShaderInfoLog",
+              0.8
+            ]
+          ]
+        }
+      },
+      "gate-repeat-walk": {
+        "ordinary": {
+          "frames": 113,
+          "p95Ms": 17.6,
+          "maxMs": 22.8,
+          "over50ms": 0,
+          "cameraDegrees": 26.3,
+          "walkedM": 14.2
+        },
+        "tracedWorst": {
+          "frameMs": 25.0,
+          "exclusive": {
+            "otherCallback": {
+              "ms": 15.0,
+              "pct": 59.8
+            },
+            "noMainTask": {
+              "ms": 4.6,
+              "pct": 18.3
+            },
+            "renderer": {
+              "ms": 3.8,
+              "pct": 15.2
+            },
+            "browserRender": {
+              "ms": 0.7,
+              "pct": 2.8
+            },
+            "simulation": {
+              "ms": 0.4,
+              "pct": 1.6
+            },
+            "otherTask": {
+              "ms": 0.4,
+              "pct": 1.5
+            },
+            "gameSceneHud": {
+              "ms": 0.2,
+              "pct": 0.8
+            }
+          },
+          "topMeasuredSpans": [
+            [
+              "otherCallback",
+              "b303.js:clearSite",
+              13.695
+            ],
+            [
+              "noMainTask",
+              "no renderer-main task",
+              4.565
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              3.8
+            ]
+          ]
+        }
+      },
+      "301-first-right": {
+        "ordinary": {
+          "frames": 75,
+          "p95Ms": 18.7,
+          "maxMs": 51.7,
+          "over50ms": 1,
+          "cameraDegrees": -371.5,
+          "walkedM": 0.0
+        },
+        "tracedWorst": {
+          "frameMs": 38.0,
+          "exclusive": {
+            "shader": {
+              "ms": 25.4,
+              "pct": 66.8
+            },
+            "renderer": {
+              "ms": 6.8,
+              "pct": 17.9
+            },
+            "build": {
+              "ms": 2.4,
+              "pct": 6.4
+            },
+            "browserRender": {
+              "ms": 0.8,
+              "pct": 2.1
+            },
+            "gameSceneHud": {
+              "ms": 0.7,
+              "pct": 1.8
+            },
+            "gc": {
+              "ms": 0.6,
+              "pct": 1.5
+            },
+            "simulation": {
+              "ms": 0.5,
+              "pct": 1.3
+            },
+            "otherCallback": {
+              "ms": 0.4,
+              "pct": 1.1
+            },
+            "otherTask": {
+              "ms": 0.3,
+              "pct": 0.9
+            }
+          },
+          "topMeasuredSpans": [
+            [
+              "shader",
+              "getProgramInfoLog",
+              24.9
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              6.8
+            ],
+            [
+              "build",
+              "bq:facade-301",
+              2.422
+            ]
+          ]
+        }
+      },
+      "301-first-left": {
+        "ordinary": {
+          "frames": 69,
+          "p95Ms": 17.4,
+          "maxMs": 20.8,
+          "over50ms": 0,
+          "cameraDegrees": 371.6,
+          "walkedM": 0.0
+        },
+        "tracedWorst": {
+          "frameMs": 21.8,
+          "exclusive": {
+            "shader": {
+              "ms": 14.2,
+              "pct": 65.1
+            },
+            "renderer": {
+              "ms": 5.7,
+              "pct": 26.1
+            },
+            "browserRender": {
+              "ms": 0.7,
+              "pct": 3.0
+            },
+            "otherTask": {
+              "ms": 0.5,
+              "pct": 2.5
+            },
+            "otherCallback": {
+              "ms": 0.4,
+              "pct": 1.8
+            },
+            "simulation": {
+              "ms": 0.3,
+              "pct": 1.4
+            }
+          },
+          "topMeasuredSpans": [
+            [
+              "shader",
+              "getProgramInfoLog",
+              13.8
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              5.7
+            ],
+            [
+              "otherTask",
+              "RunTask",
+              0.54
+            ]
+          ]
+        }
+      },
+      "301-first-walk": {
+        "ordinary": {
+          "frames": 113,
+          "p95Ms": 17.6,
+          "maxMs": 19.4,
+          "over50ms": 0,
+          "cameraDegrees": 26.3,
+          "walkedM": 12.5
+        },
+        "tracedWorst": {
+          "frameMs": 17.8,
+          "exclusive": {
+            "noMainTask": {
+              "ms": 12.4,
+              "pct": 69.8
+            },
+            "renderer": {
+              "ms": 2.8,
+              "pct": 15.7
+            },
+            "browserRender": {
+              "ms": 0.9,
+              "pct": 4.9
+            },
+            "otherCallback": {
+              "ms": 0.7,
+              "pct": 3.8
+            },
+            "otherTask": {
+              "ms": 0.4,
+              "pct": 2.5
+            },
+            "simulation": {
+              "ms": 0.4,
+              "pct": 2.2
+            },
+            "gameSceneHud": {
+              "ms": 0.2,
+              "pct": 1.1
+            }
+          },
+          "topMeasuredSpans": [
+            [
+              "noMainTask",
+              "no renderer-main task",
+              12.422
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              2.8
+            ],
+            [
+              "otherTask",
+              "RunTask",
+              0.439
+            ]
+          ]
+        }
+      },
+      "301-repeat-right": {
+        "ordinary": {
+          "frames": 69,
+          "p95Ms": 17.5,
+          "maxMs": 25.4,
+          "over50ms": 0,
+          "cameraDegrees": -371.6,
+          "walkedM": 0.0
+        },
+        "tracedWorst": {
+          "frameMs": 27.4,
+          "exclusive": {
+            "shader": {
+              "ms": 19.4,
+              "pct": 70.8
+            },
+            "renderer": {
+              "ms": 6.5,
+              "pct": 23.7
+            },
+            "browserRender": {
+              "ms": 0.6,
+              "pct": 2.1
+            },
+            "otherCallback": {
+              "ms": 0.3,
+              "pct": 1.1
+            },
+            "simulation": {
+              "ms": 0.3,
+              "pct": 1.1
+            },
+            "otherTask": {
+              "ms": 0.2,
+              "pct": 0.8
+            },
+            "gameSceneHud": {
+              "ms": 0.1,
+              "pct": 0.4
+            }
+          },
+          "topMeasuredSpans": [
+            [
+              "shader",
+              "getProgramInfoLog",
+              19.4
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              6.5
+            ],
+            [
+              "simulation",
+              "simStep/playerStep/frame hooks",
+              0.3
+            ]
+          ]
+        }
+      },
+      "301-repeat-left": {
+        "ordinary": {
+          "frames": 66,
+          "p95Ms": 17.4,
+          "maxMs": 21.6,
+          "over50ms": 0,
+          "cameraDegrees": 371.6,
+          "walkedM": 0.0
+        },
+        "tracedWorst": {
+          "frameMs": 16.9,
+          "exclusive": {
+            "noMainTask": {
+              "ms": 11.3,
+              "pct": 66.9
+            },
+            "renderer": {
+              "ms": 3.3,
+              "pct": 19.5
+            },
+            "otherTask": {
+              "ms": 0.7,
+              "pct": 4.1
+            },
+            "browserRender": {
+              "ms": 0.6,
+              "pct": 3.4
+            },
+            "otherCallback": {
+              "ms": 0.5,
+              "pct": 3.1
+            },
+            "simulation": {
+              "ms": 0.5,
+              "pct": 3.0
+            }
+          },
+          "topMeasuredSpans": [
+            [
+              "noMainTask",
+              "no renderer-main task",
+              11.313
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              3.3
+            ],
+            [
+              "otherTask",
+              "RunTask",
+              0.698
+            ]
+          ]
+        }
+      },
+      "301-repeat-walk": {
+        "ordinary": {
+          "frames": 113,
+          "p95Ms": 17.5,
+          "maxMs": 17.8,
+          "over50ms": 0,
+          "cameraDegrees": 26.1,
+          "walkedM": 12.4
+        },
+        "tracedWorst": {
+          "frameMs": 21.6,
+          "exclusive": {
+            "otherTask": {
+              "ms": 11.0,
+              "pct": 51.1
+            },
+            "noMainTask": {
+              "ms": 5.3,
+              "pct": 24.4
+            },
+            "renderer": {
+              "ms": 2.9,
+              "pct": 13.4
+            },
+            "browserRender": {
+              "ms": 1.1,
+              "pct": 5.0
+            },
+            "otherCallback": {
+              "ms": 0.7,
+              "pct": 3.3
+            },
+            "simulation": {
+              "ms": 0.6,
+              "pct": 2.8
+            }
+          },
+          "topMeasuredSpans": [
+            [
+              "otherTask",
+              "RunTask",
+              11.043
+            ],
+            [
+              "noMainTask",
+              "no renderer-main task",
+              5.27
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              2.9
+            ]
+          ]
+        }
+      }
+    }
+  }
+}

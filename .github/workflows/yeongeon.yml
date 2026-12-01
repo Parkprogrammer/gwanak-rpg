@@ -46,6 +46,12 @@ jobs:
           print('Official building IDs:',sum(bool(b['d']) for b in d['b']))
           print('World bounds:',d['bounds'])
           PY
+      - name: Build historic Daehan clock tower in Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --background --python tools/blender/yeongeon_landmarks.py
+          test -s models/yeongeon/daehan-clocktower.glb
       - name: Collect Mapillary photo candidates
         if: env.HAS_MAPILLARY == 'true'
         continue-on-error: true
@@ -81,7 +87,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add campus-yeongeon.json
+          git add campus-yeongeon.json models/yeongeon/daehan-clocktower.glb
           if [ -f evidence/yeongeon-mapillary.json ]; then git add evidence/yeongeon-mapillary.json; fi
           if ! git diff --cached --quiet; then
             git commit -m 'Import Yeongeon campus OSM and elevation data'

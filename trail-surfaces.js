@@ -3,11 +3,21 @@
   "use strict";
   const roads = window.Roads;
   if (!roads || roads.off) return;
-  function build() {
+  function start() {
     const owners=[window.Trails,window.Garden].filter(Boolean);
     if([...owners,window.B75].some(owner=>owner&&!owner.ready&&!owner.off&&!owner.error)){
-      setTimeout(build,250);return;
+      setTimeout(start,250);return;
     }
+    const work=build(owners);
+    function advance(deadline) {
+      let result;
+      do {result=work.next();} while(!result.done&&performance.now()<deadline);
+      return result.done;
+    }
+    if(window.BuildQueue?.slices)BuildQueue.slices("TRAIL-SURFACES",advance);
+    else advance(Infinity);
+  }
+  function* build(owners) {
     // Both campus landscapers cut their paths at existing OSM vertices. Skip
     // their exact segments, keeping the continuation at either end of a course.
     function segmentKey(a,b) {
@@ -46,17 +56,36 @@
         return [px,roads.groundHeight(px,pz)+.035,pz,sign*half/3.2,travel/3.2,sign];
       });
     }
+    function appendRow(batch,row) {
+      const index=batch.verge.length;
+      for(const [x,y,z,u,v,edge] of row){
+        batch.pos.push(x,y,z);batch.uv.push(u,v);batch.verge.push(edge);
+      }
+      return index;
+    }
     function strip(prev,next) {
       const [x,,z]=next[1],[ax,,az]=prev[1];
       if(Math.max(ax,x)<xmin||Math.min(ax,x)>xmax||Math.max(az,z)<zmin||Math.min(az,z)>zmax)return;
       const key=Math.floor(x/175)+","+Math.floor(z/175);
-      if(!chunks.has(key))chunks.set(key,{pos:[],uv:[],verge:[],indices:[]});
-      const batch=chunks.get(key),offset=batch.verge.length;
-      for(const row of [prev,next])for(const [px,py,pz,u,v,edge] of row){
-        batch.pos.push(px,py,pz);batch.uv.push(u,v);batch.verge.push(edge);
+      let batch=chunks.get(key);
+      if(!batch){batch={pos:[],uv:[],verge:[],indices:[]};chunks.set(key,batch);}
+      const a=batch.last===prev?batch.lastIndex:appendRow(batch,prev);
+      const b=appendRow(batch,next);batch.last=next;batch.lastIndex=b;
+      batch.indices.push(a,a+1,b,a+1,b+1,b,a+1,a+2,b+1,a+2,b+2,b+1);
+    }
+    // Keep the OSM joins and centre stripe. Within a straight mapped segment,
+    // discard an intermediate section only when all three sampled tracks remain
+    // within 2.5 cm in plan and 8 mm in height. The DEM fitter still clips folds.
+    function follows(rows,from,to) {
+      for(let i=from+1;i<to;i++){
+        const t=(i-from)/(to-from);
+        for(let side=0;side<3;side++){
+          const a=rows[from][side],b=rows[to][side],p=rows[i][side];
+          const dx=p[0]-(a[0]+t*(b[0]-a[0])),dz=p[2]-(a[2]+t*(b[2]-a[2]));
+          if(dx*dx+dz*dz>.025*.025||Math.abs(p[1]-(a[1]+t*(b[1]-a[1])))>.008)return false;
+        }
       }
-      batch.indices.push(offset,offset+1,offset+3,offset+1,offset+4,offset+3,
-                         offset+1,offset+2,offset+4,offset+2,offset+5,offset+4);
+      return true;
     }
     function pathFrame(points) {
       const pts=points.filter((p,j,a)=>!j||Math.hypot(p[0]-a[j-1][0],p[1]-a[j-1][1])>.05);
@@ -103,6 +132,7 @@
       [-75.5,348.8],[-67.5,328.2]],surface:"asphalt"});
     let residenceCourt=false;
     for(const [i,road] of g.D.r.entries()){
+      if((i&15)===0)yield;
       const tags=window.CampusRoadSurvey?.ways[i]||{};
       if(!road.tu&&tags.bridge&&tags.bridge!=="no"&&/^(footway|path|pedestrian)$/.test(road.t)){
         bridges.push({road,tags,index:i});continue;
@@ -161,19 +191,25 @@
         if(owned.has(segmentKey(pts[j-1],pts[j]))){
           travel+=len;previous=section(...pts[j],...joins[j],half,travel);continue;
         }
-        const n=Math.ceil(len/1.6),from=joins[j-1],to=joins[j];
+        const n=Math.ceil(len/1.6),from=joins[j-1],to=joins[j],rows=[previous];
         for(let k=1;k<=n;k++){
           const t=k/n,px=x+t*dx,pz=z+t*dz;
-          const next=section(px,pz,from[0]+t*(to[0]-from[0]),from[1]+t*(to[1]-from[1]),half,travel+len*t);
-          strip(previous,next);previous=next;
+          rows.push(section(px,pz,from[0]+t*(to[0]-from[0]),from[1]+t*(to[1]-from[1]),half,travel+len*t));
         }
+        for(let k=0;k<n;){
+          let end=k+1;
+          while(end<n&&end-k<4&&follows(rows,k,end+1))end++;
+          strip(rows[k],rows[end]);k=end;
+        }
+        previous=rows[n];
         travel+=len;
       }
     }
     const group=new T.Group();group.name="campus-unpaved-trails";
     for(const batch of chunks.values()){
-      const geo=roads.fitTrailGeometry(out=>{
+      const geo=yield* roads.fitTrailGeometrySteps(function*(out){
         for(let k=0;k<batch.verge.length;k++){
+          if((k&1023)===0)yield;
           out.v(batch.pos[k*3],batch.pos[k*3+1],batch.pos[k*3+2],0,1,0,
             batch.uv[k*2],batch.uv[k*2+1],batch.verge[k],0,0);
         }
@@ -182,12 +218,15 @@
       // The surface fitter interpolates the signed edge coordinate across DEM cuts.
       // Reuse its red component for the feather and drop the temporary colour attribute.
       const colors=geo.getAttribute("color");
-      const edge=Float32Array.from({length:colors.count},(_,k)=>colors.getX(k));
-      geo.setAttribute("verge",new T.BufferAttribute(edge,1));geo.deleteAttribute("color");
+      const edge=new Int16Array(colors.count);
+      for(let i=0;i<edge.length;i++)edge[i]=Math.round(colors.getX(i)*32767);
+      geo.setAttribute("verge",new T.BufferAttribute(edge,1,true));geo.deleteAttribute("color");
       geo.computeVertexNormals();
-      const mesh=new T.Mesh(geo,material);mesh.receiveShadow=true;group.add(mesh);
+      geo.setAttribute("normal",new T.BufferAttribute(Int8Array.from(geo.attributes.normal.array,v=>Math.round(v*127)),3,true));
+      const mesh=new T.Mesh(geo,material);mesh.receiveShadow=true;group.add(mesh);yield;
     }
-    g.scene.add(group);
+    chunks.clear();g.scene.add(group);
+    yield;
 
     const textureMaterial=(path,tint)=>{
       const map=new T.TextureLoader().load(path);map.colorSpace=T.SRGBColorSpace;
@@ -222,7 +261,7 @@
     const surfaces=["forecourt-stone","paving_stones","asphalt","wood","concrete:lanes"];
     if(residenceCourt)surfaces.push("residence-stone","residence-lawn");
     for(const surface of surfaces){
-      roads.addWalkwayMesh(surface,batch=>{
+      yield* roads.addWalkwayMeshSteps(surface,function*(batch){
         const ends=new Map(),tile=2;
         function vertex(x,z,u,v,lift){
           const height=roads.groundHeight;
@@ -250,24 +289,26 @@
         for(const way of paved){
           if(way.surface!==surface)continue;
           const {pts,joins,width}=way,half=width/2;
-          let travel=0;
+          let travel=0,lastRow=null;
+          const offsets=surface==="concrete:lanes"?[-half,-.24*half,.24*half,half]:[-half,half];
+          yield;
           for(let j=1;j<pts.length;j++){
             const a=pts[j-1],b=pts[j],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
             const outside=Math.max(a[0],b[0])+width<xmin||Math.min(a[0],b[0])-width>xmax||
               Math.max(a[1],b[1])+width<zmin||Math.min(a[1],b[1])-width>zmax;
             if(!outside&&!owned.has(segmentKey(a,b))){
               const sections=Math.ceil(len/5);
-              let previous=null;
-              for(let k=0;k<=sections;k++){
+              let previous=lastRow;
+              for(let k=previous?1:0;k<=sections;k++){
                 const t=k/sections,x=a[0]+t*dx,z=a[1]+t*dz;
                 const nx=joins[j-1][0]+t*(joins[j][0]-joins[j-1][0]);
                 const nz=joins[j-1][1]+t*(joins[j][1]-joins[j-1][1]);
-                const offsets=surface==="concrete:lanes"?[-half,-.24*half,.24*half,half]:[-half,half];
                 const row=offsets.map(w=>surface==="wood"?vertex(x+w*nx,z+w*nz,w,2*(travel+t*len),.012):
                   vertex(x+w*nx,z+w*nz,travel+t*len,w,.012));
                 if(previous)for(let l=0;l<row.length;l+=2)batch.quad(previous[l],previous[l+1],row[l+1],row[l],[0,1,0]);
                 previous=row;
               }
+              lastRow=previous;
               for(const [k,p] of [[j-1,a],[j,b]]){
                 const key=p.join(",");
                 const join=ends.get(key)||{x:p[0],z:p[1],half,degree:0,terminal:false};
@@ -275,7 +316,7 @@
                 join.terminal ||= k===0||k===pts.length-1;
                 ends.set(key,join);
               }
-            }
+            }else lastRow=null;
             travel+=len;
           }
         }
@@ -294,7 +335,7 @@
     walks.surfacesReady=true;
     dispatchEvent(new Event("gwanak:pavedwalkways"));
   }
-  const start=()=>roads.whenReady(build);
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});
-  else start();
+  const whenRoadsReady=()=>roads.whenReady(start);
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",whenRoadsReady,{once:true});
+  else whenRoadsReady();
 })();

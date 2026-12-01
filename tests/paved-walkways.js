@@ -13,9 +13,9 @@ const {chromium} = require("playwright");
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     const url = new URL(process.argv[2]);
-    url.search = "server=off&tut=0&gfx="+quality;
+    url.search = "mode=single&role=student&server=off&tut=0&gfx="+quality;
     await page.goto(url.href, {waitUntil:"commit"});
-    await page.waitForFunction(() => window.Roads?.root?.getObjectByName("roads-walkway-paving_stones")&&window.Landmarks?.ready&&window.Streetscape?.ready, null, {timeout:180000});
+    await page.waitForFunction(() => window.CampusWalkways?.surfacesReady&&window.Landmarks?.ready&&window.Streetscape?.ready, null, {timeout:180000});
     const result = await page.evaluate(() => {
       const g = window.__g, bounds = g.D.bounds;
       const meshes = [], streets = [];

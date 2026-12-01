@@ -2,9 +2,9 @@
 (function () {
   "use strict";
   const T = window.THREE;
-  const binSize = 64;
+  const binSize = 32;
   let positions, indices, coarseIndices, tileSizes, campusDelta, campusSize, bounds, material;
-  let binCols, binRows, buckets, cover, campusHeight, loadPromise;
+  let binCols, binRows, bucketOffsets, bucketFaces, cover, campusHeight, loadPromise;
   let base = 40;
   let originalCampusHeights;
   const adjusted = new WeakSet();
@@ -96,24 +96,34 @@
     ({positions,indices,coarseIndices,tileSizes,campusDelta,campusSize,bounds}=unpackTerrain(buffer));
     binCols = Math.ceil((bounds[2]-bounds[0])/binSize);
     binRows = Math.ceil((bounds[3]-bounds[1])/binSize);
-    buckets = new Array(binCols*binRows);
-    for (let k = 0; k < indices.length; k+=3) {
-      const a = indices[k]*3, b = indices[k+1]*3, c = indices[k+2]*3;
-      const left = col(Math.min(positions[a],positions[b],positions[c]));
-      const right = col(Math.max(positions[a],positions[b],positions[c]));
-      const top = row(Math.min(positions[a+2],positions[b+2],positions[c+2]));
-      const bottom = row(Math.max(positions[a+2],positions[b+2],positions[c+2]));
-      for (let j=top; j<=bottom; j++) for (let i=left; i<=right; i++) {
-        const cell = j*binCols+i;
-        (buckets[cell] ||= []).push(k);
+    // Packed bin ranges keep small trail footprints from scanning hundreds of
+    // unrelated faces. Fill in survey order to retain shared-edge tie breaking.
+    const cells = binCols*binRows, cursor = new Uint32Array(cells);
+    function visitFaces(write) {
+      for (let k=0;k<indices.length;k+=3) {
+        const a=indices[k]*3,b=indices[k+1]*3,c=indices[k+2]*3;
+        const left=col(Math.min(positions[a],positions[b],positions[c]));
+        const right=col(Math.max(positions[a],positions[b],positions[c]));
+        const top=row(Math.min(positions[a+2],positions[b+2],positions[c+2]));
+        const bottom=row(Math.max(positions[a+2],positions[b+2],positions[c+2]));
+        for(let j=top;j<=bottom;j++)for(let cell=j*binCols+left;cell<=j*binCols+right;cell++){
+          if(write)bucketFaces[cursor[cell]++]=k;
+          else cursor[cell]++;
+        }
       }
     }
+    visitFaces(false);
+    bucketOffsets=new Uint32Array(cells+1);
+    for(let cell=0;cell<cells;cell++)bucketOffsets[cell+1]=bucketOffsets[cell]+cursor[cell];
+    bucketFaces=new Uint32Array(bucketOffsets[cells]);
+    cursor.set(bucketOffsets.subarray(0,cells));visitFaces(true);
   }
 
   function heightAt(x, z) {
     if (!contains(x,z)) return NaN;
-    const faces = buckets[row(z)*binCols+col(x)];
-    if (faces) for (const k of faces) {
+    const cell=row(z)*binCols+col(x);
+    for(let i=bucketOffsets[cell];i<bucketOffsets[cell+1];i++){
+      const k=bucketFaces[i];
       const a=indices[k]*3, b=indices[k+1]*3, c=indices[k+2]*3;
       const abx=positions[b]-positions[a], abz=positions[b+2]-positions[a+2];
       const acx=positions[c]-positions[a], acz=positions[c+2]-positions[a+2];
@@ -131,37 +141,43 @@
   // Intersect a trail footprint with the surveyed ground faces. At the clipped
   // vertices the height and the trail attributes both interpolate linearly.
   function drapePolygon(vertices, emit) {
-    const xs=vertices.map(p=>p[0]),zs=vertices.map(p=>p[1]);
-    const xmin=Math.min(...xs),xmax=Math.max(...xs),zmin=Math.min(...zs),zmax=Math.max(...zs);
+    let xmin=Infinity,xmax=-Infinity,zmin=Infinity,zmax=-Infinity;
+    for(const p of vertices){
+      xmin=Math.min(xmin,p[0]);xmax=Math.max(xmax,p[0]);zmin=Math.min(zmin,p[1]);zmax=Math.max(zmax,p[1]);
+    }
     const i0=col(xmin),i1=col(xmax),j0=row(zmin),j1=row(zmax);
     const seen=i0===i1&&j0===j1?null:new Set();
-    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)for(const k of buckets[j*binCols+i]||[]){
-      if(seen){if(seen.has(k))continue;seen.add(k);}
-      const a=indices[k]*3,b=indices[k+1]*3,c=indices[k+2]*3;
-      const ax=positions[a],az=positions[a+2],bx=positions[b],bz=positions[b+2],cx=positions[c],cz=positions[c+2];
-      if(Math.max(ax,bx,cx)<xmin||Math.min(ax,bx,cx)>xmax||Math.max(az,bz,cz)<zmin||Math.min(az,bz,cz)>zmax)continue;
-      const dx=bx-ax,dz=bz-az,ex=cx-ax,ez=cz-az,det=dx*ez-dz*ex;
-      if(Math.abs(det)<1e-9)continue;
-      const winding=Math.sign(det);
-      let poly=vertices;
-      for(const [x,z,x1,z1] of [[ax,az,bx,bz],[bx,bz,cx,cz],[cx,cz,ax,az]]){
-        const sx=(x1-x)*winding,sz=(z1-z)*winding;
-        const distances=poly.map(p=>sx*(p[1]-z)-sz*(p[0]-x));
-        if(distances.every(d=>d>=0))continue;
-        if(distances.every(d=>d<=0)){poly=[];break;}
-        const clipped=[];
-        for(let q=0;q<poly.length;q++){
-          const r=(q+1)%poly.length,d0=distances[q],d1=distances[r];
-          if(d0>=0)clipped.push(poly[q]);
-          if(d0*d1<0){const t=d0/(d0-d1);clipped.push(poly[q].map((v,h)=>v+(poly[r][h]-v)*t));}
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
+      const cell=j*binCols+i;
+      for(let fi=bucketOffsets[cell];fi<bucketOffsets[cell+1];fi++){
+        const k=bucketFaces[fi];
+        if(seen){if(seen.has(k))continue;seen.add(k);}
+        const a=indices[k]*3,b=indices[k+1]*3,c=indices[k+2]*3;
+        const ax=positions[a],az=positions[a+2],bx=positions[b],bz=positions[b+2],cx=positions[c],cz=positions[c+2];
+        if(Math.max(ax,bx,cx)<xmin||Math.min(ax,bx,cx)>xmax||Math.max(az,bz,cz)<zmin||Math.min(az,bz,cz)>zmax)continue;
+        const dx=bx-ax,dz=bz-az,ex=cx-ax,ez=cz-az,det=dx*ez-dz*ex;
+        if(Math.abs(det)<1e-9)continue;
+        const winding=Math.sign(det);
+        let poly=vertices;
+        for(const [x,z,x1,z1] of [[ax,az,bx,bz],[bx,bz,cx,cz],[cx,cz,ax,az]]){
+          const sx=(x1-x)*winding,sz=(z1-z)*winding;
+          const distances=poly.map(p=>sx*(p[1]-z)-sz*(p[0]-x));
+          if(distances.every(d=>d>=0))continue;
+          if(distances.every(d=>d<=0)){poly=[];break;}
+          const clipped=[];
+          for(let q=0;q<poly.length;q++){
+            const r=(q+1)%poly.length,d0=distances[q],d1=distances[r];
+            if(d0>=0)clipped.push(poly[q]);
+            if(d0*d1<0){const t=d0/(d0-d1);clipped.push(poly[q].map((v,h)=>v+(poly[r][h]-v)*t));}
+          }
+          if(clipped.length<3){poly=[];break;}
+          poly=clipped;
         }
-        if(clipped.length<3){poly=[];break;}
-        poly=clipped;
+        if(poly.length<3)continue;
+        const y=positions[a+1]-base,dy=positions[b+1]-positions[a+1],ey=positions[c+1]-positions[a+1];
+        emit(poly,(x,z)=>y+dy*((x-ax)*ez-(z-az)*ex)/det+ey*(dx*(z-az)-dz*(x-ax))/det);
+        if(poly===vertices)return;
       }
-      if(poly.length<3)continue;
-      const y=positions[a+1]-base,dy=positions[b+1]-positions[a+1],ey=positions[c+1]-positions[a+1];
-      emit(poly,(x,z)=>y+dy*((x-ax)*ez-(z-az)*ex)/det+ey*(dx*(z-az)-dz*(x-ax))/det);
-      if(poly===vertices)return;
     }
   }
 

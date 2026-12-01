@@ -11,7 +11,9 @@ from urllib.parse import urlparse
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("dir", type=pathlib.Path)
-out = parser.parse_args().dir
+parser.add_argument("--inertia", action="store_true", help="Validate the input sweep with release inertia enabled and report the actual camera angle")
+args = parser.parse_args()
+out = args.dir
 
 
 def load(name):
@@ -281,7 +283,13 @@ def phase_summary(run):
         if phase.endswith("walk"):
             assert summary[phase]["playerDistance"] > 8
         else:
-            assert abs(abs(summary[phase]["worldCameraAngleDeg"]) - 360) < 5
+            rotation = summary[phase]["worldCameraAngleDeg"] * (-1 if phase.endswith("right") else 1)
+            if args.inertia:
+                # Each of the two half-turns can coast after mouse-up (7 rad/s,
+                # damping 10/s). Check the measured direction and the orbit itself.
+                assert 355 < rotation < 455 and abs(abs(summary[phase]["rawYawDeltaDeg"]) - rotation) < 5
+            else:
+                assert abs(rotation - 360) < 5
         if run is detail:
             ordered = sorted(
                 entries, key=lambda pair: pair[1]["start"] - pair[0]["start"]

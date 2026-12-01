@@ -9,7 +9,7 @@ const assert=require("node:assert/strict");
     const page=await browser.newPage({viewport:{width:960,height:700}});
     const errors=[];
     page.on("pageerror",error=>errors.push(error.message));
-    await page.goto(process.argv[2]+"?server=off&gfx=low",{waitUntil:"domcontentloaded",timeout:120000});
+    await page.goto(process.argv[2]+"?server=off&gfx=low&mode=single&role=student&tut=0",{waitUntil:"domcontentloaded",timeout:120000});
     await page.waitForFunction(()=>window.MountainTrailArt?.stats&&window.Roads?.ready&&window.Garden?.ready&&window.Trails?.ready&&window.Jaunam?.ready&&window.RPG?._?.HIKE?.length&&window.RPGX?._peak&&window.__g?.scene.getObjectByName("campus-unpaved-trails"),null,{timeout:180000});
     const result=await page.evaluate(()=>{
       const g=window.__g, terrain=window.MountainTerrain;

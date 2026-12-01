@@ -143,13 +143,18 @@ const O3=new T.Object3D();K.mat=(x,y,z,ry,sx,sy,sz,rx,rz)=>{O3.position.set(x,y,
 /* ───────── 물줄기 찾기 ─────────
    guide(폴리라인)를 4m 마다 가로질러 ±maxOff 안에서 '땅 높이 + 거리 비용 + 벌점'이 가장 낮은 곳(골짜기 바닥)을 고르고,
    옆을 자주 바꾸지 않게 같은 쪽을 조금 우대한 뒤 중앙값, 평균으로 다듬는다. minOff 안은 비움(길 위로 흐르지 않게, 건너는 곳은 다리). */
-K.traceStream=function(guide,o){const S=K.resample(guide,o.step||4);const off=[];let prev=0;
+K.traceStreamSteps=function*(guide,o){const S=K.resample(guide,o.step||4);const off=[];let prev=0;
   for(const s of S){const nx=-s.tz,nz=s.tx;let best=null;
     for(let d=-o.maxOff;d<=o.maxOff;d+=1){if(Math.abs(d)<(o.minOff||0))continue;const x=s.x+nx*d,z=s.z+nz*d;let c=o.gH(x,z)+(o.wDist||0.035)*Math.abs(d)+(o.cost?o.cost(x,z):0);if(prev&&Math.sign(d)!==Math.sign(prev))c+=o.flip==null?1.6:o.flip;if(!best||c<best[0])best=[c,d];}
-    const d=best?best[1]:(o.minOff||0);off.push(d);prev=d;}
+    const d=best?best[1]:(o.minOff||0);off.push(d);prev=d;if((off.length&7)===0)yield;}
   let a=off.map((_,i)=>{const w=off.slice(Math.max(0,i-2),i+3).sort((p,q)=>p-q);return w[w.length>>1];});
   for(let k=0;k<3;k++)a=a.map((_,i)=>{let s=0,n=0;for(let j=-3;j<=3;j++){const v=a[i+j];if(v!=null){s+=v;n++;}}return s/n;});
   const pts=S.map((s,i)=>[s.x-s.tz*a[i],s.z+s.tx*a[i]]);return K.chaikin(pts,2,false);};
+K.traceStream=function(guide,o){
+  const steps=K.traceStreamSteps(guide,o);let row;
+  do{row=steps.next();}while(!row.done);
+  return row.value;
+};
 // 두 폴리라인 교차점들 [{x,z,ia,ib,ta,tb}]
 K.crossings=function(A,B){const out=[];for(let i=0;i<A.length-1;i++){const a=A[i],b=A[i+1];const minx=Math.min(a[0],b[0]),maxx=Math.max(a[0],b[0]),minz=Math.min(a[1],b[1]),maxz=Math.max(a[1],b[1]);
     for(let j=0;j<B.length-1;j++){const c=B[j],d=B[j+1];if(Math.max(c[0],d[0])<minx||Math.min(c[0],d[0])>maxx||Math.max(c[1],d[1])<minz||Math.min(c[1],d[1])>maxz)continue;

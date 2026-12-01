@@ -44,8 +44,8 @@ const animalStair={lowerRoad:[112.1,527.3],upperRoad:[129.8,528.7],
   API.animalStairFor=(a,b)=>Math.abs((a[0]+b[0])/2-120.95)<.12&&Math.abs((a[1]+b[1])/2-528)<.12?s:null;
   API.animalStair=s;
 }
-function start(G){
-const t0=performance.now();
+function* start(G,clock){
+const t0=clock();
 const D=G.D,[X0,Z0,X1,Z1]=D.bounds;
 const survey=window.CampusRoadSurvey||{ways:{},calming:[],crossings:D.poi.filter(p=>p.t==="crossing")
   .map(p=>({p:p.c,roads:[],markings:"unspecified"}))}, tags=survey.ways;
@@ -166,7 +166,9 @@ for(let si=0;si<segs.length;si++){if(used[si])continue;used[si]=1;let pts=segs[s
   chains.push(pts);}
 // 표본화: STEP 간격, 접선, 오른쪽 법선(진행방향 기준 오른쪽 = (-dz,dx)), 누적거리
 const CH=[];
-for(const pts of chains){const S=[];for(let k=0;k<pts.length;k++){const p=pts[k];if(k){const q=pts[k-1],L=Math.hypot(p[0]-q[0],p[1]-q[1]);if(L<0.05)continue;const n=Math.ceil(L/STEP);for(let j=1;j<n;j++){const f=j/n;S.push({x:q[0]+(p[0]-q[0])*f,z:q[1]+(p[1]-q[1])*f,a:q[2],v:false});}}S.push({x:p[0],z:p[1],a:k<pts.length-1?p[2]:(pts[k-1]?pts[k-1][2]:p[2]),v:true});}
+for(const pts of chains){
+  yield;
+  const S=[];for(let k=0;k<pts.length;k++){const p=pts[k];if(k){const q=pts[k-1],L=Math.hypot(p[0]-q[0],p[1]-q[1]);if(L<0.05)continue;const n=Math.ceil(L/STEP);for(let j=1;j<n;j++){const f=j/n;S.push({x:q[0]+(p[0]-q[0])*f,z:q[1]+(p[1]-q[1])*f,a:q[2],v:false});}}S.push({x:p[0],z:p[1],a:k<pts.length-1?p[2]:(pts[k-1]?pts[k-1][2]:p[2]),v:true});}
   // 129's access flares out across the mapped 18 m footway crossing, then
   // narrows to the regular service lane. Both ends of the flare are visible
   // in the ring-road and driveway panoramas (1213023105 / 1213022577).
@@ -348,10 +350,12 @@ function calmingHeight(x,z){
    바뀐 땅 칸만 원래 땅 메시에서 빼고 같은 재질의 덮개 메시(roads-terrain)로 바꾼다(가장자리는 원래 칸 변과 같은 선이라 틈이 없다).
    Roads.groundHeight, vehH, surfaceH, lift 가 새 높이를 쓴다. 어깨에 걸린 건물 자리, 301동 부지, window.RoadSmoothSkip=[[x0,z0,x1,z1],...] 상자는 건드리지 않는다. ?roadsmooth=0 끔 ── */
 const SMS={on:!!GP&&qs.get("roadsmooth")!=="0"};
-if(SMS.on){const t1=performance.now();const GNX=GP.widthSegments,GNZ=GP.heightSegments,N=LOW?3:4;PN=N;PNX=GNX*N+1;const PNZ=GNZ*N+1,cwx=(X1-X0)/(GNX*N),cwz=(Z1-Z0)/(GNZ*N);
+if(SMS.on){const t1=clock();const GNX=GP.widthSegments,GNZ=GP.heightSegments,N=LOW?3:4;PN=N;PNX=GNX*N+1;const PNZ=GNZ*N+1,cwx=(X1-X0)/(GNX*N),cwz=(Z1-Z0)/(GNZ*N);
   const SIG=14,SH=10,NV=PNX*PNZ;const SW=new Float32Array(NV),SWT=new Float32Array(NV),WM=new Float32Array(NV);
   // 사슬 높이 줄: 폭 방향 5점 평균 → 국소 선형 회귀(끝에서도 경사가 치우치지 않게)
-  for(const c of CH){const S=c.S,n=S.length;const r=new Float32Array(n);for(let k=0;k<n;k++){const q=S[k],h=q.a.h,nl=Math.hypot(q.nx,q.nz)||1;let sm=0;for(const f of [-1,-0.5,0,0.5,1])sm+=gH0(q.x+q.nx/nl*h*f,q.z+q.nz/nl*h*f);r[k]=sm/5;}
+  for(const c of CH){
+    yield;
+    const S=c.S,n=S.length;const r=new Float32Array(n);for(let k=0;k<n;k++){const q=S[k],h=q.a.h,nl=Math.hypot(q.nx,q.nz)||1;let sm=0;for(const f of [-1,-0.5,0,0.5,1])sm+=gH0(q.x+q.nx/nl*h*f,q.z+q.nz/nl*h*f);r[k]=sm/5;}
     const P=new Float32Array(n);for(let k=0;k<n;k++){let w0=0,w1=0,w2=0,y0=0,y1=0;let j=k;while(j>0&&S[k].s-S[j-1].s<3*SIG)j--;for(;j<n&&S[j].s-S[k].s<3*SIG;j++){const d=S[j].s-S[k].s,w=Math.exp(-d*d/(2*SIG*SIG));w0+=w;w1+=w*d;w2+=w*d*d;y0+=w*r[j];y1+=w*d*r[j];}
       const den=w0*w2-w1*w1;P[k]=den>1e-6*w0*w0?(w2*y0-w1*y1)/den:y0/w0;}c.P=P;}
   // 팽팽한 줄(taut string): 고른 높이 ±DEV m 관 안에서 가장 곧은 선. 관을 넘지 않는 한 경사가 가장 완만해지고 작은 요철은 다 펴진다.
@@ -376,7 +380,7 @@ if(SMS.on){const t1=performance.now();const GNX=GP.widthSegments,GNZ=GP.heightSe
   // 관: 교차로 높이가 옮겨지면 그 끝 80m 동안 관을 그만큼 넓혀 옆 길이 급하게 꺾이지 않게
   const tube=c=>{const S=c.S,n=S.length;const s0=Math.abs(endH(c,0)-(JR.get(c.ka)??endH(c,0))),s1=Math.abs(endH(c,1)-(JR.get(c.kb)??endH(c,1)));
     for(let k=0;k<n;k++){const f0=Math.max(0,1-S[k].s/80),f1=Math.max(0,1-(c.len-S[k].s)/80);const dv=DEV+s0*f0+s1*f1;c.L[k]=c.P0[k]-dv;c.H[k]=c.P0[k]+dv;}};
-  let gIt=0;const NIT=12;for(let it=0;it<NIT;it++){for(const c of CH){tube(c);taut(c.S,c.L,c.H,endH(c,0),endH(c,1),c.Q);}gIt++;if(it===NIT-1)break;
+  let gIt=0;const NIT=12;for(let it=0;it<NIT;it++){for(const c of CH){yield;tube(c);taut(c.S,c.L,c.H,endH(c,0),endH(c,1),c.Q);}gIt++;if(it===NIT-1)break;
     for(const [k,arms] of JA){let v=0;for(const [c,e] of arms){const d=Math.min(20,c.len*0.5);v+=atS(c,e?c.len-d:d);}v/=arms.length;const r=JR.get(k);JH.set(k,Math.max(r-DEV,Math.min(r+DEV,0.5*JH.get(k)+0.5*v)));}}
   for(const c of CH){const S=c.S,Q=c.Q,n=Q.length,P=c.P,SG=6;for(let k=0;k<n;k++){if(k===0||k===n-1){P[k]=Q[k];continue;}let w0=0,v0=0;for(let j=Math.max(0,k-6);j<=Math.min(n-1,k+6);j++){const d=S[j].s-S[k].s,w=Math.exp(-d*d/(2*SG*SG));w0+=w;v0+=w*Q[j];}
     // 끝 가까이는 덜 둥글린다(교차로 높이 유지)
@@ -402,16 +406,21 @@ if(SMS.on){const t1=performance.now();const GNX=GP.widthSegments,GNZ=GP.heightSe
   }
   const junctionChange=new Map(),changes=new Map();
   for(const c of CH){
+    yield;
     const delta=new Float32Array(c.S.length);let active=false;
     for(let k=0;k<c.S.length;k++){
       const q=c.S[k],a=q.a;
-      const joins=(wayNodes.get(a.i)||[]).filter(({p})=>Math.hypot(q.x-p[0],q.z-p[1])<120);
+      const joins=new Set();
+      for(const {p,node} of wayNodes.get(a.i)||[])if((q.x-p[0])**2+(q.z-p[1])**2<120*120)
+        for(const id of nodeWays.get(node))joins.add(id);
+      const arterialA=arterial(a);
+      if(!arterialA&&!joins.size)continue;
       const near=new Map(),key=binKey(q.x,q.z),os=tags[a.i]||{};
       for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)for(const seg of divided.get(key+i+4096*j)||[]){
         const sa=seg.a,sb=seg.b,attr=sa.a,other=tags[attr.i]||{};
         if(seg.chain===c||os.layer!==other.layer||os.bridge!==other.bridge)continue;
-        const paired=arterial(a)&&arterial(attr)&&attr.t.split('_')[0]===a.t.split('_')[0];
-        const approach=!paired&&a.i!==attr.i&&joins.some(({node})=>nodeWays.get(node).has(attr.i));
+        const paired=arterialA&&arterial(attr)&&attr.t.split('_')[0]===a.t.split('_')[0];
+        const approach=!paired&&a.i!==attr.i&&joins.has(attr.i);
         if(!paired&&!approach)continue;
         const dx=sb.x-sa.x,dz=sb.z-sa.z,len=Math.hypot(dx,dz);
         if(len<.1||Math.abs(q.tx*dx+q.tz*dz)<(approach?.72:.90)*len)continue;
@@ -446,7 +455,9 @@ if(SMS.on){const t1=performance.now();const GNX=GP.widthSegments,GNZ=GP.heightSe
   // Otherwise the ungraded vertex across an adjacent cell pulls the lane uphill.
   const terrainReach=Math.hypot(cwx,cwz),pavedCore=new Uint8Array(NV);
   // 도로 높이 장: 폭(+인도) 안은 무게 1, 어깨 SH m 동안 0으로. 여러 사슬이 겹치면 거리 역제곱으로 섞어 교차로에서 턱이 없게
-  for(const c of CH){const S=c.S,P=c.P;for(let k=0;k+1<S.length;k++){const A=S[k],Bq=S[k+1],a=A.a;const width=a.h+(a.sw?a.ws:0),core=width+terrainReach,SHc=SH,R=core+SHc;
+  for(const c of CH){
+    yield;
+    const S=c.S,P=c.P;for(let k=0;k+1<S.length;k++){const A=S[k],Bq=S[k+1],a=A.a;const width=a.h+(a.sw?a.ws:0),core=width+terrainReach,SHc=SH,R=core+SHc;
     const dx=Bq.x-A.x,dz=Bq.z-A.z,LL=dx*dx+dz*dz||1e-9;const i0=Math.max(0,Math.floor((Math.min(A.x,Bq.x)-R-X0)/cwx)),i1=Math.min(PNX-1,Math.ceil((Math.max(A.x,Bq.x)+R-X0)/cwx)),j0=Math.max(0,Math.floor((Math.min(A.z,Bq.z)-R-Z0)/cwz)),j1=Math.min(PNZ-1,Math.ceil((Math.max(A.z,Bq.z)+R-Z0)/cwz));
     for(let j=j0;j<=j1;j++){const pz=Z0+j*cwz;for(let i=i0;i<=i1;i++){const px=X0+i*cwx;let t=((px-A.x)*dx+(pz-A.z)*dz)/LL;t=t<0?0:t>1?1:t;const ex=px-A.x-dx*t,ez=pz-A.z-dz*t,d2=ex*ex+ez*ez;if(d2>=R*R)continue;const d=Math.sqrt(d2);
       let w=1;if(d>core){const u=(d-core)/SHc;w=1-u*u*(3-2*u);}const v=j*PNX+i,om=w/(d2+1);if(d<=core)pavedCore[v]=1;SW[v]+=om;SWT[v]+=om*(P[k]+(P[k+1]-P[k])*t);if(w>WM[v])WM[v]=w;}}}}
@@ -560,7 +571,7 @@ if(SMS.on){const t1=performance.now();const GNX=GP.widthSegments,GNZ=GP.heightSe
     for(let i=0,j=P.length-1;i<P.length;j=i++){const xi=P[i][0],zi=P[i][1],xj=P[j][0],zj=P[j][1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))ins=!ins;
       const dx=xi-xj,dz=zi-zj,L=dx*dx+dz*dz||1e-9;let t=((x-xj)*dx+(z-zj)*dz)/L;t=t<0?0:t>1?1:t;const d=Math.hypot(xj+dx*t-x,zj+dz*t-z);if(d<best)best=d;}if(ins)return 0;}return best;};
   PCELL=new Uint8Array(GNX*GNZ);let nz=0,dmax=0;const DL=WM;// WM 를 Δ 로 다시 쓴다
-  for(let j=0;j<PNZ;j++)for(let i=0;i<PNX;i++){const v=j*PNX+i,w=WM[v];if(w<=0){DL[v]=0;continue;}const x=X0+i*cwx,z=Z0+j*cwz;let dd=0;
+  for(let j=0;j<PNZ;j++)for(let i=0;i<PNX;i++){if(!i&&!(j%8))yield;const v=j*PNX+i,w=WM[v];if(w<=0){DL[v]=0;continue;}const x=X0+i*cwx,z=Z0+j*cwz;let dd=0;
     const sk=(ras(x,z)&1)?1:skipK(x,z);if(sk>0&&!(w<1&&BLD(x,z))){dd=w*sk*(SWT[v]/SW[v]-gH0(x,z));dd=Math.max(-22,Math.min(22,dd));if(dd<0){const bd=bDist(x,z);if(bd<8)dd*=Math.min(1,Math.max(0,(w<1?(bd-3)/5:1)));}if(Math.abs(dd)<0.015)dd=0;}
     const arrival=entrances.get(v);
     if(arrival)dd+=(arrival[0]-gH0(x,z)-dd)*arrival[1];
@@ -587,7 +598,7 @@ if(SMS.on){const t1=performance.now();const GNX=GP.widthSegments,GNZ=GP.heightSe
     pd._level=L;padSt.push({level:+L.toFixed(2),roadSamples:nr,verts:nv});}
   let ncell=0;PH=SW;// SW 를 높이 배열로 다시 쓴다(바뀐 칸 꼭짓점만 채움)
   for(let cz=0;cz<GNZ;cz++)for(let cx=0;cx<GNX;cx++){if(!PCELL[cz*GNX+cx])continue;ncell++;for(let j=cz*N;j<=cz*N+N;j++)for(let i=cx*N;i<=cx*N+N;i++){const v=j*PNX+i;PH[v]=gH0(X0+i*cwx,Z0+j*cwz)+DL[v];}}
-  SMS.stats={N,gradeIt:gIt,steep:null,pads:padSt,cells:ncell,verts:nz,maxDelta:+dmax.toFixed(2),ms:Math.round(performance.now()-t1)};SMS.cwx=cwx;SMS.cwz=cwz;
+  SMS.stats={N,gradeIt:gIt,steep:null,pads:padSt,cells:ncell,verts:nz,maxDelta:+dmax.toFixed(2),ms:Math.round(clock()-t1)};SMS.cwx=cwx;SMS.cwz=cwz;
   if(!ncell){PCELL=null;PH=null;}}
 
 // Between the 301 frontage and the lower service lane the two road axes
@@ -606,20 +617,22 @@ if(PCELL){
     if(Math.max(a.z,b.z)<1123||Math.min(a.z,b.z)>1260)continue;
     if(![225,222,223,251].includes(a.a.i))continue;
     const list=a.a.i===251||a.a.i===223?lower:upper;
-    list.push({a,b,y0:gH(a.x,a.z),y1:gH(b.x,b.z),width:a.a.h+(a.a.sw?a.a.ws+.9:.4)});
+    const sx=b.x-a.x,sz=b.z-a.z;
+    list.push({a,sx,sz,length2:sx*sx+sz*sz||1,y0:gH(a.x,a.z),y1:gH(b.x,b.z),width:a.a.h+(a.a.sw?a.a.ws+.9:.4)});
   }
   function closest(segments,x,z){
-    let distance=Infinity,result=null;
-    for(const {a,b,y0,y1,width} of segments){
-      const sx=b.x-a.x,sz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*sx+(z-a.z)*sz)/(sx*sx+sz*sz||1)));
-      const d=Math.hypot(x-a.x-t*sx,z-a.z-t*sz);
-      if(d>=distance)continue;
-      distance=d;result={x:a.x+t*sx,z:a.z+t*sz,width,gap:d-width,height:y0+(y1-y0)*t-.012*Math.min(width,d)};
+    let best=null,bestT=0,bestD2=Infinity;
+    for(const seg of segments){
+      const rx=x-seg.a.x,rz=z-seg.a.z,t=Math.max(0,Math.min(1,(rx*seg.sx+rz*seg.sz)/seg.length2));
+      const dx=rx-t*seg.sx,dz=rz-t*seg.sz,d2=dx*dx+dz*dz;
+      if(d2<bestD2){bestD2=d2;best=seg;bestT=t;}
     }
-    return result;
+    if(!best)return null;
+    const d=Math.sqrt(bestD2),{a,sx,sz,y0,y1,width}=best;
+    return {x:a.x+bestT*sx,z:a.z+bestT*sz,width,gap:d-width,height:y0+(y1-y0)*bestT-.012*Math.min(width,d)};
   }
   const ease=n=>{const t=Math.max(0,Math.min(1,n));return t*t*(3-2*t);};
-  for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+  for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){if(!i&&!(j%4))yield;
     const x=left+i*dx,z=top+j*dz,raw=gH(x,z),a=closest(upper,x,z),b=closest(lower,x,z);
     let y=raw;
     if(a&&b){
@@ -662,7 +675,7 @@ function mappedWidth(q,side){
     return a.h+a.ws;
 }
 
-function gradeCrossSections(){
+function* gradeCrossSections(){
   if(!PCELL)return null;
   const nx=GP.widthSegments,nz=GP.heightSegments,cw=(X1-X0)/nx,ch=(Z1-Z0)/nz,sub=LOW?9:8;
   const tiles=new Array(nx*nz),bins=new Array(nx*nz),steps=sub+1;
@@ -673,6 +686,7 @@ function gradeCrossSections(){
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)fn(i+j*nx,i,j);
   };
   for(const [chainId,chain] of CH.entries()){
+    yield;
     let prev;
     for(const q of chain.S){
       const n=Math.hypot(q.nx,q.nz)||1,ux=q.nx/n,uz=q.nz/n,h=baseGrade(q.x,q.z);
@@ -709,7 +723,9 @@ function gradeCrossSections(){
   const differences=new Float32Array(CH.length),active=[];let serial=0;
   const has=(i,j)=>i>=0&&j>=0&&i<nx&&j<nz&&!!tiles[j*nx+i];
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
-    const cell=i+j*nx;if(!tiles[cell])continue;
+    const cell=i+j*nx;
+    if(cell%64===0)yield;
+    if(!tiles[cell])continue;
     const levels=new Float32Array(steps*steps),segments=bins[cell];let changed=false;
     for(let v=0;v<=sub;v++)for(let u=0;u<=sub;u++){
       const x=X0+(i+u/sub)*cw,z=Z0+(j+v/sub)*ch,raw=baseGrade(x,z);
@@ -758,6 +774,7 @@ function gradeCrossSections(){
     return {stores,boundary};
   }
   for(let cell=0;cell<tiles.length;cell++){
+    if(cell%64===0)yield;
     const tile=tiles[cell];if(!tile?.changed)continue;
     const i=cell%nx,j=Math.floor(cell/nx);
     for(let v=0;v<=sub;v++)for(let u=0;u<=sub;u++){
@@ -782,11 +799,13 @@ function gradeCrossSections(){
       let found=false;eachCell(x0,z0,x1,z1,cell=>{if(tiles[cell]?.changed)found=true;});return found;
     }};
 }
-sections=gradeCrossSections();
+sections=yield* gradeCrossSections();
 const RUNS=[];// {c,side,pts:[{x,z,s,nx,nz,h,ws,top}]}
 const cwNear=(c,s,pad)=>{for(const o of c.cw)if(Math.abs(o.s-s)<o.w/2+pad)return o;return null;};
 const B=(x,z)=>G.buildingAt&&G.buildingAt(x,z,0.3);
-for(const c of CH){if(!c.S.some(q=>q.a.sw))continue;
+for(const c of CH){
+  yield;
+  if(!c.S.some(q=>q.a.sw))continue;
   for(const side of [1,-1]){const ci=side>0?0:1;const s0=c.trimS[ci],s1=c.len-c.trimE[ci];if(s1-s0<3)continue;
     let cur=null;const flush=()=>{if(cur&&cur.pts.length>=2&&cur.pts[cur.pts.length-1].s-cur.pts[0].s>=3)RUNS.push(cur);cur=null;};
     const n=Math.max(2,Math.ceil((s1-s0)/2.5));
@@ -812,13 +831,15 @@ for(const c of CH){if(!c.S.some(q=>q.a.sw))continue;
       if(!cur)cur={c,side,pts:[]};cur.pts.push({x:p.x,z:p.z,s,ux,uz,mit,h:a.h,ws,wallLimit,major:a.major});}
     flush();}}
 // 폭 다듬기(이웃 평균) + 경사로(횡단보도 자리)
-for(const R of RUNS){const P=R.pts;const w0=P.map(q=>q.ws);for(let k=0;k<P.length;k++){let s=0,n=0;for(let j=-2;j<=2;j++){const q=w0[k+j];if(q!==undefined){s+=q;n++;}}P[k].ws=Math.min(s/n,P[k].wallLimit);}
+for(const R of RUNS){
+  yield;
+  const P=R.pts;const w0=P.map(q=>q.ws);for(let k=0;k<P.length;k++){let s=0,n=0;for(let j=-2;j<=2;j++){const q=w0[k+j];if(q!==undefined){s+=q;n++;}}P[k].ws=Math.min(s/n,P[k].wallLimit);}
   for(const q of P){const o=R.c.cw.find(o=>Math.abs(o.s+R.side*o.h*o.skew-q.s)<o.w/2+1.2);q.top=CURB;if(o){const d=Math.abs(o.s+R.side*o.h*o.skew-q.s)-o.w/2;q.top=d<=0?0.03:0.03+(CURB-0.03)*Math.min(1,d/1.2);}}}
 
 // Two approaches can share a gate or tightly curved footway even after their
 // individual road grades have been fitted. Limit the crossfall of the surface
 // actually being rendered there, while anchoring the road axes at their grade.
-function settleCrossfalls(){
+function* settleCrossfalls(){
   if(!sections)return;
   const vertices=new Map(),constraints=[],carriageways=[],sidewalks=[],fixedAxes=[];
   function point(x,z){
@@ -857,6 +878,7 @@ function settleCrossfalls(){
     if(norm>.025)list.push({terms,norm,offset:a.fixed-b.fixed,limit});
   }
   for(const c of CH){
+    yield;
     const stations=[],original=new Set(c.S);
     for(let k=0;k<c.S.length;k++){
       const q=c.S[k];stations.push(q);
@@ -924,6 +946,7 @@ function settleCrossfalls(){
     for(const [v,w] of c.terms)v.h=Math.max(v.original-2.3,Math.min(v.original+2.3,v.h-move*w));
   }
   for(let n=0;n<24;n++){
+    yield;
     for(const c of constraints)solve(c,.72);
     for(const c of fixedAxes)solve(c,.5);
     for(const c of carriageways)solve(c,.98);
@@ -932,7 +955,7 @@ function settleCrossfalls(){
   }
   for(const v of vertices.values())if(v.h!==v.original)for(const [levels,index] of v.stores)levels[index]=v.h;
 }
-settleCrossfalls();
+yield* settleCrossfalls();
 if(falls?.resample){falls.resample(gradedHeight);basinHeight=falls.heightAt;}
 
 
@@ -955,7 +978,9 @@ const ASP=new Bld(),BRICK=new Bld(),SWK=new Bld(),CRB=new Bld(),MRK=new Bld(),DE
 const AU=1/2;
 // 아스팔트 얼룩(낮은 주파수 사인 합, 0.86~1.06): 새로 깐 곳, 바랜 곳이 섞여 보이게
 const anoise=(x,z)=>0.96+0.05*Math.sin(x*0.031+z*0.017)*Math.sin(z*0.027-x*0.011+1.3)+0.04*Math.sin(x*0.13+z*0.09)*Math.cos(z*0.11-x*0.05);
-for(const c of CH){const S=c.S;const cols=[[-1.03,1.07],[-0.55,0.96],[0,1.0],[0.55,0.96],[1.03,1.07]];let prev=null;
+for(const c of CH){
+  yield;
+  const S=c.S;const cols=[[-1.03,1.07],[-0.55,0.96],[0,1.0],[0.55,0.96],[1.03,1.07]];let prev=null;
   // The accesses between the natural-science buildings are paved curb-to-curb in brick.
   const bed=q=>q.a.i===351||q.a.i===352?BRICK:ASP;
   function rowAt(q,mesh){
@@ -1226,7 +1251,9 @@ function observedPaint(a,x,z){
   if(a.i===1018)return z>-468;
   return Boolean(a.finish||a.major);
 }
-for(const c of CH){const S=c.S;// 같은 속성 구간별로
+for(const c of CH){
+  yield;
+  const S=c.S;// 같은 속성 구간별로
   let k0=0;for(let k=1;k<=S.length;k++){if(k<S.length&&S[k].a===S[k0].a)continue;const a=S[k0].a;const s0=Math.max(S[k0].s,c.markS),s1=Math.min(S[k-1<S.length?Math.min(k,S.length-1):S.length-1].s,c.len-c.markE);k0=k;
     if(s1-s0<2)continue;
     if([221,302,791,1018].includes(a.i)){
@@ -1243,7 +1270,9 @@ for(const c of CH){const S=c.S;// 같은 속성 구간별로
     }else if(a.major||a.finish)photoPaint(c,s0,s1,a);
   }}
 // 정지선, 횡단보도 줄무늬, 예고 ◇, 글자
-for(const c of CH){for(const o of c.cw){const a=o.a,h=o.h,edge=(h-0.3)*(a.frontage ? .5 : 1);
+for(const c of CH){
+  yield;
+  for(const o of c.cw){const a=o.a,h=o.h,edge=(h-0.3)*(a.frontage ? .5 : 1);
     if(o.markings!=="marked")continue;
     const adjacent=CW.filter(p=>p!==o&&p.markings==="marked"&&(p.h>h||p.h===h&&p.id<o.id)&&
       Math.abs(p.tx*o.tx+p.tz*o.tz)<.85&&Math.hypot(p.x-o.x,p.z-o.z)<p.h+h+p.w+o.w);
@@ -1321,7 +1350,9 @@ for(const J of JUN.values()){if(J.nMajor<2)continue;for(const am of J.arms){if(!
 let sd2=9157;const rr=()=>{sd2=(sd2*16807)%2147483647;return sd2/2147483647;};
 const nCW=(c,s,p)=>!!cwNear(c,s,p);
 let nBump=0,nPatch=0,nPark=0,nBus=0;const BUMPS=[];
-for(const c of CH){const a0=c.S[0].a;if(c.len<12)continue;
+for(const c of CH){
+  yield;
+  const a0=c.S[0].a;if(c.len<12)continue;
   // 맨홀: 차로 가운데쯤 40~70m 간격
   for(let s=c.markS+15+rr()*30;s<c.len-c.markE-8;s+=40+rr()*30){if(nCW(c,s,2))continue;const a=at(c,s).a;const off=(rr()<0.5?-1:1)*(a.major?(a.h-0.3)*0.5:a.h*0.3);decals.push({c,s,off,d:1,cell:4,w:0.9,l:0.9,rot:rr()*6.28});}
   // 빗물받이: 주요 도로 연석 쪽 25m 간격(양쪽)
@@ -1577,7 +1608,7 @@ for(const t of TREES_){const tx=-t.uz,tz=t.ux;const pt=(a,b)=>[t.x+t.ux*a+tx*b,t
 // A paved face spanning a fold in the DEM can bridge a hollow or cut through
 // a crest. Keep faces on a single grade intact. Cut the others along the same
 // x, z and diagonal edges as the terrain, preserving surface offsets and UVs.
-function fitPavement(mesh,count=mesh.i.length,height=gH,tolerance=.024,start=0){
+function* fitPavement(mesh,count=mesh.i.length,height=gH,tolerance=.024,start=0){
   if(!GP)return;
   const P=mesh.p,indices=mesh.i.slice(0,start),ground=[],shared=new Map();
   const base=i=>ground[i]??(ground[i]=height(P[i*3],P[i*3+2]));
@@ -1595,6 +1626,7 @@ function fitPavement(mesh,count=mesh.i.length,height=gH,tolerance=.024,start=0){
   const cellX=(X1-X0)/GP.widthSegments,cellZ=(Z1-Z0)/GP.heightSegments;
   const field=practiceHeight&&practice.bounds;
   for(let k=start;k<count;k+=3){
+    if((k-start)%384===0)yield;
     const a=mesh.i[k],b=mesh.i[k+1],c=mesh.i[k+2],face=[a,b,c];
     const xmin=Math.min(P[a*3],P[b*3],P[c*3]),xmax=Math.max(P[a*3],P[b*3],P[c*3]);
     const zmin=Math.min(P[a*3+2],P[b*3+2],P[c*3+2]),zmax=Math.max(P[a*3+2],P[b*3+2],P[c*3+2]);
@@ -1606,52 +1638,68 @@ function fitPavement(mesh,count=mesh.i.length,height=gH,tolerance=.024,start=0){
     const grid=inTerrace?terrace.sub:inField?12:PN||1;
     const scale=refined?(inTerrace||inField?(LOW?grid*3:24):sections.sub):grid,cw=cellX/scale,ch=cellZ/scale;
     const u=i=>(P[i*3]-X0)/cw,v=i=>(P[i*3+2]-Z0)/ch,diagonal=i=>u(i)+v(i);
-    // Along a triangle edge the discrepancy is linear between grid crossings.
-    function bent(i,j){
-      const x=P[3*i],z=P[3*i+2],dx=P[3*j]-x,dz=P[3*j+2]-z,h=base(i),dh=base(j)-h;
-      for(const coord of [u,v,diagonal]){
-        const from=coord(i),to=coord(j);
-        for(let line=Math.ceil(Math.min(from,to)+1e-7);line<Math.max(from,to)-1e-7;line++){
-          const t=(line-from)/(to-from);
-          if(Math.abs(height(x+t*dx,z+t*dz)-h-t*dh)>tolerance)return true;
+    // Each terrain triangle is planar. The maximum height error of a candidate
+    // face occurs at a terrain vertex inside it or where its edges cross a
+    // grid line. Only split the part of the pavement that actually bends.
+    function fits(a,b,c,epsilon){
+      const ax=P[a*3],az=P[a*3+2],bx=P[b*3],bz=P[b*3+2],cx=P[c*3],cz=P[c*3+2];
+      const au=(ax-X0)/cw,av=(az-Z0)/ch,bu=(bx-X0)/cw,bv=(bz-Z0)/ch,cu=(cx-X0)/cw,cv=(cz-Z0)/ch;
+      const det=(bx-ax)*(cz-az)-(bz-az)*(cx-ax);
+      const ah=base(a),bh=base(b),chh=base(c);
+      if(Math.abs(det)>1e-7){
+        const u1=Math.floor(Math.max(au,bu,cu)),v1=Math.floor(Math.max(av,bv,cv)),u0=Math.ceil(Math.min(au,bu,cu));
+        for(let j=Math.ceil(Math.min(av,bv,cv));j<=v1;j++)for(let i=u0;i<=u1;i++){
+          const x=X0+i*cw,z=Z0+j*ch,wb=((x-ax)*(cz-az)-(z-az)*(cx-ax))/det;
+          const wc=((bx-ax)*(z-az)-(bz-az)*(x-ax))/det,wa=1-wb-wc;
+          if(wa>0&&wb>0&&wc>0&&Math.abs(height(x,z)-wa*ah-wb*bh-wc*chh)>epsilon)return false;
         }
       }
-      return false;
-    }
-    const ax=P[3*a],az=P[3*a+2],bx=P[3*b],bz=P[3*b+2],cx=P[3*c],cz=P[3*c+2];
-    const det=(bx-ax)*(cz-az)-(bz-az)*(cx-ax);
-    let interior=false;
-    if(Math.abs(det)>1e-7)for(let j=Math.ceil((zmin-Z0)/ch);!interior&&j<=(zmax-Z0)/ch;j++){
-      for(let i=Math.ceil((xmin-X0)/cw);i<=(xmax-X0)/cw;i++){
-        const x=X0+i*cw,z=Z0+j*ch,wb=((x-ax)*(cz-az)-(z-az)*(cx-ax))/det;
-        const wc=((bx-ax)*(z-az)-(bz-az)*(x-ax))/det,wa=1-wb-wc;
-        if(Math.min(wa,wb,wc)>0&&Math.abs(height(x,z)-wa*base(a)-wb*base(b)-wc*base(c))>tolerance){interior=true;break;}
-      }
-    }
-    if(!interior&&!bent(a,b)&&!bent(b,c)&&!bent(c,a)){indices.push(a,b,c);continue;}
-    let parts=[face];
-    for(const coord of [u,v,diagonal]){
-      const min=Math.min(coord(a),coord(b),coord(c)),max=Math.max(coord(a),coord(b),coord(c));
-      for(let line=Math.ceil(min+1e-7);line<max-1e-7;line++){
-        const next=[];
-        for(const poly of parts){
-          const ds=poly.map(i=>coord(i)-line);
-          if(Math.min(...ds)>=-1e-7||Math.max(...ds)<=1e-7){next.push(poly);continue;}
-          const low=[],high=[];
-          for(let n=0;n<poly.length;n++){
-            const prev=(n+poly.length-1)%poly.length,d=ds[prev],e=ds[n];
-            if((d>1e-7&&e< -1e-7)||(d< -1e-7&&e>1e-7)){
-              const cut=divide(poly[prev],poly[n],d/(d-e));low.push(cut);high.push(cut);
-            }
-            if(e<=1e-7)low.push(poly[n]);
-            if(e>=-1e-7)high.push(poly[n]);
+      function edge(x,z,dx,dz,fromY,dy,u,v,du,dv){
+        for(let axis=0;axis<3;axis++){
+          const from=axis===0?u:axis===1?v:u+v,delta=axis===0?du:axis===1?dv:du+dv;
+          const end=from+delta,max=Math.max(from,end)-1e-7;
+          for(let line=Math.ceil(Math.min(from,end)+1e-7);line<max;line++){
+            const t=(line-from)/delta;
+            if(Math.abs(height(x+t*dx,z+t*dz)-fromY-t*dy)>epsilon)return false;
           }
-          next.push(low,high);
         }
-        parts=next;
+        return true;
       }
+      return edge(ax,az,bx-ax,bz-az,ah,bh-ah,au,av,bu-au,bv-av)&&
+        edge(bx,bz,cx-bx,cz-bz,bh,chh-bh,bu,bv,cu-bu,cv-bv)&&
+        edge(cx,cz,ax-cx,az-cz,chh,ah-chh,cu,cv,au-cu,av-cv);
     }
-    for(const poly of parts)for(let j=1;j<poly.length-1;j++)indices.push(poly[0],poly[j],poly[j+1]);
+    if(fits(a,b,c,tolerance)){indices.push(a,b,c);continue;}
+    function refine(poly,check){
+      if(check){
+        let flat=true;
+        for(let j=1;j+1<poly.length;j++)if(!fits(poly[0],poly[j],poly[j+1],Math.min(.009,tolerance))){flat=false;break;}
+        if(flat){emit(poly);return;}
+      }
+      let best=0,cut=0,coord;
+      for(const axis of [u,v,diagonal]){
+        let lo=Infinity,hi=-Infinity;
+        for(const i of poly){const x=axis(i);lo=Math.min(x,lo);hi=Math.max(x,hi);}
+        const first=Math.ceil(lo+1e-7),last=Math.floor(hi-1e-7),lines=last-first+1;
+        if(lines>best){best=lines;coord=axis;cut=Math.floor((first+last)/2);}
+      }
+      if(!best){emit(poly);return;}
+      const left=[],right=[];
+      let previous=poly[poly.length-1],d=coord(previous)-cut;
+      for(const i of poly){
+        const e=coord(i)-cut;
+        if((d>1e-7&&e< -1e-7)||(d< -1e-7&&e>1e-7)){
+          const q=divide(previous,i,d/(d-e));left.push(q);right.push(q);
+        }
+        if(e<=1e-7)left.push(i);
+        if(e>=-1e-7)right.push(i);
+        previous=i;d=e;
+      }
+      if(left.length>=3)refine(left,true);
+      if(right.length>=3)refine(right,true);
+    }
+    function emit(poly){for(let j=1;j+1<poly.length;j++)indices.push(poly[0],poly[j],poly[j+1]);}
+    refine(face,false);
   }
   for(let k=count;k<mesh.i.length;k++)indices.push(mesh.i[k]);
   mesh.i=indices;
@@ -1659,7 +1707,7 @@ function fitPavement(mesh,count=mesh.i.length,height=gH,tolerance=.024,start=0){
 
 // Road widths and corner radii are estimates. Cut the surface at surveyed
 // walls, keeping mapped drive-throughs such as 302's ground-floor car park.
-function trimAtBuildings(meshes){
+function* trimAtBuildings(meshes){
   const through=new Map();
   for(const road of D.r){
     if(road.tu||!CAR.test(road.t))continue;
@@ -1676,6 +1724,7 @@ function trimAtBuildings(meshes){
   }
   const cell=20,bins=new Map(),key=(i,j)=>i+8192*j;
   for(const b of G.B){
+    yield;
     if(!b.p||b.collapsed||b.walkThrough||through.get(b)>4)continue;
     const p=b.p.map(([x,z])=>new T.Vector2(x,z));
     for(const face of T.ShapeUtils.triangulateShape(p,[])){
@@ -1717,6 +1766,7 @@ function trimAtBuildings(meshes){
       }return outside;
     }
     for(let k=0;k<src.length;k+=3){
+      if(k%3072===0)yield;
       const a=src[k],b=src[k+1],c=src[k+2],xmin=Math.min(P[3*a],P[3*b],P[3*c]),xmax=Math.max(P[3*a],P[3*b],P[3*c]),
         zmin=Math.min(P[3*a+2],P[3*b+2],P[3*c+2]),zmax=Math.max(P[3*a+2],P[3*b+2],P[3*c+2]);
       let pieces=null,seen;
@@ -1733,11 +1783,11 @@ function trimAtBuildings(meshes){
     mesh.i=indices;
   }
 }
-const fitStart=performance.now();
-for(const mesh of [ASP,BRICK,SWK,MRK,DEC])fitPavement(mesh);
-fitPavement(CRB,sidewalkCurbIndices);
-const pavementFitMs=Math.round(performance.now()-fitStart);
-trimAtBuildings([ASP,BRICK,SWK,CRB,MRK,DEC]);
+const fitStart=clock();
+for(const mesh of [ASP,BRICK,SWK,MRK,DEC])yield* fitPavement(mesh);
+yield* fitPavement(CRB,sidewalkCurbIndices);
+const pavementFitMs=Math.round(clock()-fitStart);
+yield* trimAtBuildings([ASP,BRICK,SWK,CRB,MRK,DEC]);
 
 const apronStart=ASP.i.length,paintStart=MRK.i.length;
 // Decorative aprons use the finished grade around each entrance.
@@ -1784,8 +1834,8 @@ for(const p of [[[268.1,620.3],[292,623.9],[293,617.7],[269,614.1]],
 }
 
 
-fitPavement(ASP,ASP.i.length,gH,.012,apronStart);
-fitPavement(MRK,MRK.i.length,gH,.012,paintStart);
+yield* fitPavement(ASP,ASP.i.length,gH,.012,apronStart);
+yield* fitPavement(MRK,MRK.i.length,gH,.012,paintStart);
 
 /* ── 바닥 텍스처에 도로 자리 칠하기: 3D 도로가 땅과 맞닿는 가장자리, 틈에서 잔디색 대신 아스팔트, 보도 무늬가 보이게.
    1m 래스터에서 한 칸 깎아(네 이웃이 모두 길일 때만) 칠하므로 3D 도로 밖으로 회색이 삐져나오지 않는다. textures.js 바닥 셰이더가
@@ -1795,7 +1845,7 @@ try{const map=gm&&gm.material&&gm.material.map,cv=map&&map.image;if(cv&&cv.getCo
   const W13=i=>RAS[i]&13;
   const cls=(i,j)=>{if(i<1||j<1||i>=RW_-1||j>=RH_-1)return 0;const k=j*RW_+i,r=RAS[k];if(!(r&13))return 0;if(!W13(k-1)||!W13(k+1)||!W13(k-RW_)||!W13(k+RW_))return 0;return (r&4)&&!(r&9)?2:1;};
   const COL=["","#d8d3c6","#eee5cc"];
-  for(let j=1;j<RH_-1;j++){let i=1;while(i<RW_-1){const c=cls(i,j);if(!c){i++;continue;}let e=i+1;while(e<RW_-1&&cls(e,j)===c)e++;ctx.fillStyle=COL[c];ctx.fillRect(i*kx,j*kz,(e-i)*kx+0.6,kz+0.6);painted+=e-i;i=e;}}
+  for(let j=1;j<RH_-1;j++){if(j%32===0)yield;let i=1;while(i<RW_-1){const c=cls(i,j);if(!c){i++;continue;}let e=i+1;while(e<RW_-1&&cls(e,j)===c)e++;ctx.fillStyle=COL[c];ctx.fillRect(i*kx,j*kz,(e-i)*kx+0.6,kz+0.6);painted+=e-i;i=e;}}
   map.needsUpdate=true;}}catch(e){console.warn("[ROADS] paint",e);}
 
 /* ── 장면에 붙이기 ── */
@@ -1907,30 +1957,92 @@ const add=(b,m,name,shadow)=>{if(!b.i.length)return null;const me=new T.Mesh(b.g
     const k=i/2*3;CRB.u[i]=CRB.p[k]*AU;CRB.u[i+1]=CRB.p[k+2]*AU+vOrigin;
   }
   for(let i=0;i<CRB.c.length;i+=3){CRB.c[i]*=cc.r;CRB.c[i+1]*=cc.g;CRB.c[i+2]*=cc.b;}
-  for(let k=0;k<CRB.p.length/3;k++)MRK.v(CRB.p[k*3],CRB.p[k*3+1],CRB.p[k*3+2],CRB.n[k*3],CRB.n[k*3+1],CRB.n[k*3+2],CRB.u[k*2],CRB.u[k*2+1],CRB.c[k*3],CRB.c[k*3+1],CRB.c[k*3+2]);for(const i of CRB.i)MRK.i.push(i+base);}
+  for(const name of ["p","n","u","c"]){MRK[name]=MRK[name].concat(CRB[name]);CRB[name]=[];yield;}
+  for(const i of CRB.i)MRK.i.push(i+base);CRB.i.length=0;}
 // 구역(청크) 나누기: 삼각형 무게중심으로 CHUNK m 칸에 나눠 담고, 칸마다 재질별 메시 하나(그리기 호출 = 보이는 칸 × 3)
 const CHUNK=320,FAR=LOW?520:800,chunks=new Map();
-function split(b,m,name){const P=b.p,I=b.i,per=new Map();
-  for(let t=0;t<I.length;t+=3){const a=I[t],bb=I[t+1],c=I[t+2];const cx=(P[a*3]+P[bb*3]+P[c*3])/3,cz=(P[a*3+2]+P[bb*3+2]+P[c*3+2])/3;const k=Math.floor(cx/CHUNK)+","+Math.floor(cz/CHUNK);let l=per.get(k);if(!l){l=[];per.set(k,l);}l.push(a,bb,c);}
-  for(const [k,tri] of per){const nb=new Bld(),map=new Map();for(const i of tri){let j=map.get(i);if(j===undefined){j=nb.v(P[i*3],P[i*3+1],P[i*3+2],b.n[i*3],b.n[i*3+1],b.n[i*3+2],b.u[i*2],b.u[i*2+1],b.c[i*3],b.c[i*3+1],b.c[i*3+2]);map.set(i,j);}nb.i.push(j);}
-    let g=chunks.get(k);if(!g){g=new T.Group();g.name="roads-chunk-"+k;const [cx,cz]=k.split(",").map(Number);g.userData.c=[(cx+0.5)*CHUNK,(cz+0.5)*CHUNK];g.visible=nearCamera(g,G.camera);chunks.set(k,g);root.add(g);}
-    const me=new T.Mesh(nb.geo(),m);me.name="roads-"+name;me.receiveShadow=true;me.matrixAutoUpdate=false;g.add(me);if(name==="plain")me.renderOrder=1;}}
-// Independent pedestrian paths share the roadway materials, wet/snow effects and chunk culling.
-// Their height follows the visible verge and passes below the kerb where a route joins the street.
-API.fitTrailGeometry=(fill)=>{
-  const batch=new Bld();fill(batch);
-  fitPavement(batch,batch.i.length,visibleGround,.025);
+function* split(b,material,name){
+  const p=b.p,index=b.i,bins=new Map();
+  // Cull only faces that collapse to zero area at GPU position precision.
+  for(let t=0;t<index.length;t+=3){
+    if(t%12288===0)yield;
+    const a=index[t]*3,bb=index[t+1]*3,c=index[t+2]*3;
+    const ux=Math.fround(p[bb])-Math.fround(p[a]),uy=Math.fround(p[bb+1])-Math.fround(p[a+1]),uz=Math.fround(p[bb+2])-Math.fround(p[a+2]);
+    const vx=Math.fround(p[c])-Math.fround(p[a]),vy=Math.fround(p[c+1])-Math.fround(p[a+1]),vz=Math.fround(p[c+2])-Math.fround(p[a+2]);
+    if(uy*vz===uz*vy && uz*vx===ux*vz && ux*vy===uy*vx)continue;
+    const cx=Math.floor((p[a]+p[bb]+p[c])/(3*CHUNK)),cz=Math.floor((p[a+2]+p[bb+2]+p[c+2])/(3*CHUNK));
+    const key=cx+65536*cz;
+    let bin=bins.get(key);
+    if(!bin){bin={cx,cz,triangles:[]};bins.set(key,bin);}
+    bin.triangles.push(t);
+  }
+  // Resolve shared corners directly into one typed array per attribute. Only
+  // vertices referenced by this material and tile get copied to its GPU buffer.
+  const owner=new Uint32Array(p.length/3),local=new Uint32Array(owner.length);
+  let serial=0;
+  for(const {cx,cz,triangles} of bins.values()){
+    yield;
+    serial++;
+    const source=[],count=triangles.length*3;
+    for(const t of triangles)for(let k=t;k<t+3;k++){
+      const i=index[k];
+      if(owner[i]!==serial){owner[i]=serial;local[i]=source.length;source.push(i);}
+    }
+    const size=source.length,order=size>65535?new Uint32Array(count):new Uint16Array(count);
+    let cursor=0;
+    for(const t of triangles)for(let k=t;k<t+3;k++)order[cursor++]=local[index[k]];
+    const position=new Float32Array(size*3),normal=new Int8Array(size*3),uv=new Float32Array(size*2),color=new Uint16Array(size*3);
+    for(let j=0;j<size;j++){
+      if(j%8192===0)yield;
+      const i=source[j];
+      for(let k=0;k<3;k++){
+        position[3*j+k]=p[3*i+k];
+        normal[3*j+k]=Math.round(b.n[3*i+k]*127);
+        color[3*j+k]=T.DataUtils.toHalfFloat(b.c[3*i+k]);
+      }
+      uv[2*j]=b.u[2*i];uv[2*j+1]=b.u[2*i+1];
+    }
+    const geo=new T.BufferGeometry();
+    geo.setAttribute("position",new T.BufferAttribute(position,3));
+    geo.setAttribute("normal",new T.BufferAttribute(normal,3,true));
+    geo.setAttribute("uv",new T.BufferAttribute(uv,2));
+    geo.setAttribute("color",new T.Float16BufferAttribute(color,3));
+    geo.setIndex(new T.BufferAttribute(order,1));geo.computeBoundingSphere();
+    const key=cx+","+cz;
+    let group=chunks.get(key);
+    if(!group){group=new T.Group();group.name="roads-chunk-"+key;group.userData.c=[(cx+.5)*CHUNK,(cz+.5)*CHUNK];group.visible=nearCamera(group,G.camera);chunks.set(key,group);root.add(group);}
+    const mesh=new T.Mesh(geo,material);mesh.name="roads-"+name;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;group.add(mesh);
+    if(name==="plain")mesh.renderOrder=1;
+  }
+}
+// Extensions can build in batches or consume the same generator synchronously.
+function finish(steps){
+  let result;
+  do{result=steps.next();}while(!result.done);
+  return result.value;
+}
+function* fillMesh(fill){
+  const batch=new Bld(),steps=fill(batch);
+  if(steps?.next)yield* steps;
+  return batch;
+}
+// The unlit soil atlas encodes raised and flat paths in the sign of the red channel.
+API.fitTrailGeometrySteps=function*(fill){
+  const batch=yield* fillMesh(fill);
+  yield* fitPavement(batch,batch.i.length,visibleGround,.025);
   return batch.geo();
 };
-function addGroundMesh(name,fill,material,fit){
-  const batch=new Bld();fill(batch);
-  if(fit)fitPavement(batch,batch.i.length,visibleGround,.009);
-  split(batch,material,name);
+API.fitTrailGeometry=fill=>finish(API.fitTrailGeometrySteps(fill));
+function* addGroundMesh(name,fill,material,fit){
+  const batch=yield* fillMesh(fill);
+  if(fit)yield* fitPavement(batch,batch.i.length,visibleGround,.009);
+  yield* split(batch,material,name);
 }
-API.addWalkwayMesh=(surface,fill,material,fit=true)=>addGroundMesh(fit?"walkway-"+surface:surface,
+API.addWalkwayMeshSteps=(surface,fill,material,fit=true)=>addGroundMesh(fit?"walkway-"+surface:surface,
   fill,material||(surface==="asphalt"?mAsp:mSwk),fit);
-API.addRoadDetailMesh=(name,fill,material)=>addGroundMesh(name,fill,material,true);
-split(ASP,mAsp,"asphalt");split(BRICK,mSwk,"asphalt");split(SWK,mSwk,"sidewalk");split(MRK,mMrk,"plain");const mkM=null;
+API.addWalkwayMesh=(...args)=>finish(API.addWalkwayMeshSteps(...args));
+API.addRoadDetailMesh=(name,fill,material)=>finish(addGroundMesh(name,fill,material,true));
+yield* split(ASP,mAsp,"asphalt");yield* split(BRICK,mSwk,"asphalt");yield* split(SWK,mSwk,"sidewalk");yield* split(MRK,mMrk,"plain");const mkM=null;
 add(DEC,mDec,"decal");add(POLE,mPole,"signal",!LOW);const lr=add(LR,mR,"lampR"),lg=add(LG,mG,"lampG");
 // 먼 칸은 렌더 직전 카메라를 기준으로 숨긴다.
 // 젖은 노면: Roads.setWet(0~1) 로 직접, setWet(null) 이면 비(__g.RAIN)를 보고 저절로 젖었다 마른다
@@ -2057,7 +2169,7 @@ if(TREES_.length&&qs.get("roadtrees")!=="0"){const tg=new T.CylinderGeometry(0.1
     tint();
     API.streetTreeTint=tint;setInterval(()=>{try{tint();}catch(e){}},2000);setTimeout(()=>{try{tint();}catch(e){}},600);}}
 root.traverse(o=>{if(o.isMesh)o.material.clippingPlanes=roadBounds;});
-G.scene.add(root);API.root=root;
+let installTerrain;
 /* ── 식생 마스크: 차도, 인도, 횡단보도, 주차장(래스터 1|4|8, 주차장은 1로 찍힘)과 그 둘레 pad m. 풀, 덤불, 꽃, 나무를 뿌리는 모든 코드가 이것 하나를 쓴다 ── */
 API.blocked=(x,z,pad)=>{if((ras(x,z)&45)||window.KYUJANGGAK?.inForecourt?.(x,z)||window.EastRoadDetails?.contains(x,z))return true;pad=pad||0;if(pad<=0)return false;const r=Math.ceil(pad),r2=(pad+0.5)*(pad+0.5);
   for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){if((i||j)&&i*i+j*j<=r2&&(ras(x+i,z+j)&45))return true;}return false;};
@@ -2089,7 +2201,7 @@ let hidden=0;
 }
 
 /* ── 2b 덮개: 바뀐 땅 칸을 원래 땅 메시에서 빼고(삼각형을 점으로) 같은 재질의 잘게 나눈 덮개로 바꾼다. 클릭 광선은 덮개도 땅으로 본다 ── */
-if(PCELL&&gm){const t2=performance.now();const GNX=GP.widthSegments,GNZ=GP.heightSegments,N=PN,cwx=SMS.cwx,cwz=SMS.cwz;
+if(PCELL&&gm){const t2=clock();const GNX=GP.widthSegments,GNZ=GP.heightSegments,N=PN,cwx=SMS.cwx,cwz=SMS.cwz;
   const VM=new Int32Array(PH.length).fill(-1),pos=[],uvs=[],idx=[],bnd=[];const GNm=gm.geometry.attributes.normal.array;
   const cellOn=(cx,cz)=>cx>=0&&cz>=0&&cx<GNX&&cz<GNZ&&PCELL[cz*GNX+cx];
   const nAt=(x,z,o)=>{let u=(x-X0)/(X1-X0)*GNX,v=(z-Z0)/(Z1-Z0)*GNZ;u=Math.max(0,Math.min(GNX-1e-4,u));v=Math.max(0,Math.min(GNZ-1e-4,v));const ix=Math.floor(u),iz=Math.floor(v),fu=u-ix,fv=v-iz,c1=GNX+1;const Y=i=>GNm[i*3+o];
@@ -2123,12 +2235,11 @@ if(PCELL&&gm){const t2=performance.now();const GNX=GP.widthSegments,GNZ=GP.heigh
         for(let j=0;j<size;j+=step)for(let i=0;i<size;i+=step)block(u+i,v+j,step);
       }
     }
-    const size=sub/PN;
-    for(let j=0;j<sub;j+=size)for(let i=0;i<sub;i+=size)block(i,j,size);
+    block(0,0,sub);
   }
   const gi=gm.geometry.index.array;
   const tileSpan=32,columns=Math.ceil(GNX/tileSpan),tiles=new Map();
-  for(let cz=0;cz<GNZ;cz++)for(let cx=0;cx<GNX;cx++){if(!PCELL[cz*GNX+cx])continue;const o=(cz*GNX+cx)*6;for(let q=0;q<6;q++)gi[o+q]=0;
+  for(let cz=0;cz<GNZ;cz++)for(let cx=0;cx<GNX;cx++){if(!cx)yield;if(!PCELL[cz*GNX+cx])continue;
     if(practice?.ownsCell?.(cx,cz)||falls?.ownsCell?.(cx,cz))continue;
     const key=Math.floor(cz/tileSpan)*columns+Math.floor(cx/tileSpan);
     let tile=tiles.get(key);
@@ -2146,22 +2257,38 @@ if(PCELL&&gm){const t2=performance.now();const GNX=GP.widthSegments,GNZ=GP.heigh
     if(ranges.length&&ranges[ranges.length-1]===start)ranges[ranges.length-1]=idx.length;
     else ranges.push(start,idx.length);
   }
-  gm.geometry.index.needsUpdate=true;
+
   const pg=new T.BufferGeometry();pg.setAttribute("position",new T.Float32BufferAttribute(pos,3));pg.setAttribute("uv",new T.Float32BufferAttribute(uvs,2));
-  pg.setIndex(pos.length/3>65535?new T.Uint32BufferAttribute(idx,1):new T.Uint16BufferAttribute(idx,1));pg.computeVertexNormals();
+  pg.setIndex(pos.length/3>65535?new T.Uint32BufferAttribute(idx,1):new T.Uint16BufferAttribute(idx,1));
+  // Accumulate the same area-weighted smooth normals as Three, in bounded batches.
+  const positions=pg.attributes.position.array,normals=new Float32Array(positions.length);
+  for(let i=0;i<idx.length;i+=3){
+    if(i%24576===0)yield;
+    const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3;
+    const dx=positions[c]-positions[b],dy=positions[c+1]-positions[b+1],dz=positions[c+2]-positions[b+2];
+    const ux=positions[a]-positions[b],uy=positions[a+1]-positions[b+1],uz=positions[a+2]-positions[b+2];
+    const x=dy*uz-dz*uy,y=dz*ux-dx*uz,z=dx*uy-dy*ux;
+    normals[a]+=x;normals[a+1]+=y;normals[a+2]+=z;
+    normals[b]+=x;normals[b+1]+=y;normals[b+2]+=z;
+    normals[c]+=x;normals[c+1]+=y;normals[c+2]+=z;
+  }
+  for(let i=0;i<normals.length;i+=3){
+    if(i%49152===0)yield;
+    const x=normals[i],y=normals[i+1],z=normals[i+2],unit=1/(Math.sqrt(x*x+y*y+z*z)||1);
+    normals[i]=x*unit;normals[i+1]=y*unit;normals[i+2]=z*unit;
+  }
+  pg.setAttribute("normal",new T.BufferAttribute(normals,3));
   {const na=pg.attributes.normal.array;for(const k of bnd){const x=pos[k*3],z=pos[k*3+2];let nx=nAt(x,z,0),ny=nAt(x,z,1),nz=nAt(x,z,2);const l=Math.hypot(nx,ny,nz)||1;na[k*3]=nx/l;na[k*3+1]=ny/l;na[k*3+2]=nz/l;}}
   // 위치, UV와 전체 표면에서 계산한 법선을 공유한다. 각 타일은 자기 삼각형 범위만 그린다.
   const index=pg.index.array,sourceRuns=[],pieces=[];
-  // Y 범위는 한 번만 읽고, X/Z 범위는 해당 타일에 실제로 있는 지형 칸으로 좁힌다.
-  let minY=Infinity,maxY=-Infinity;
-  for(let k=1;k<pos.length;k+=3){minY=Math.min(minY,pos[k]);maxY=Math.max(maxY,pos[k]);}
   let write=0;
   for(const tile of tiles.values()){
-    const first=write;
+    yield;
+    const first=write;let minY=Infinity,maxY=-Infinity;
     for(let r=0;r<tile.ranges.length;r+=2){
       const from=tile.ranges[r],end=tile.ranges[r+1];
       sourceRuns.push({start:write/3,original:from/3});
-      for(let i=from;i<end;i++)index[write++]=idx[i];
+      for(let i=from;i<end;i++){const v=idx[i],y=pos[v*3+1];index[write++]=v;minY=Math.min(minY,y);maxY=Math.max(maxY,y);}
     }
     const geo=pieces.length?new T.BufferGeometry():pg;
     if(geo!==pg){
@@ -2194,10 +2321,14 @@ if(PCELL&&gm){const t2=performance.now();const GNX=GP.widthSegments,GNZ=GP.heigh
         const run=sourceRuns[lo];h.object=this;h.faceIndex=run.original+face-run.start;
       }
     };
-    G.scene.add(pm);pm.updateMatrixWorld(true);API.terrain=pm;
-    const originalRay=gm.raycast;gm.raycast=function(rc,hits){originalRay.call(this,rc,hits);const n0=hits.length;pm.raycast(rc,hits);for(let i=n0;i<hits.length;i++)hits[i].object=gm;};
+    installTerrain=()=>{
+      for(let i=0;i<PCELL.length;i++)if(PCELL[i])gi.fill(0,6*i,6*i+6);
+      gm.geometry.index.needsUpdate=true;
+      G.scene.add(pm);pm.updateMatrixWorld(true);API.terrain=pm;
+      const originalRay=gm.raycast;gm.raycast=function(rc,hits){originalRay.call(this,rc,hits);const n0=hits.length;pm.raycast(rc,hits);for(let i=n0;i<hits.length;i++)hits[i].object=gm;};
+    };
   }
-  SMS.stats.meshVerts=pos.length/3;SMS.stats.meshMs=Math.round(performance.now()-t2);}
+  SMS.stats.meshVerts=pos.length/3;SMS.stats.meshMs=Math.round(clock()-t2);}
 
 /* ── 9. 보행 그래프: 인도 노드 추가, 주요 차도 간선은 보행 비용 ↑ ── */
 let gStat={};
@@ -2379,11 +2510,33 @@ for(const [cx,cz,stalls] of campusParking){
     });
   });
 }
+installTerrain?.();G.scene.add(root);API.root=root;
 API.stats={chains:CH.length,junctions:JUN.size,corners:corners.filter(c=>!c.straight).length,crossings:CW.length,osmCrossings:CW.filter(o=>o.src==="osm").length,signals:SIG.length,sidewalkRuns:RUNS.length,
   sidewalkKm:+(RUNS.reduce((s,R)=>s+R.pts[R.pts.length-1].s-R.pts[0].s,0)/1000).toFixed(1),decals:nDec,bumps:nBump,patches:nPatch,bridgeRailMeters:Math.round(railMeters),parkingLots:nPark,busStops:nBus,trees:TREES_.length,hiddenForestTrees:hidden,
-  smooth:SMS.stats||null,verts:{asphalt:(ASP.p.length+BRICK.p.length)/3,sidewalk:SWK.p.length/3,plain:MRK.p.length/3},chunks:chunks.size,graph:gStat,fitMs:pavementFitMs,paintedCells:painted,ms:Math.round(performance.now()-t0)};
-API.ready=true;
-while(RQ.length){const fn=RQ.shift();try{fn(API);}catch(e){console.warn("[ROADS] whenReady",e);}}
+  smooth:SMS.stats||null,verts:{asphalt:(ASP.p.length+BRICK.p.length)/3,sidewalk:SWK.p.length/3,plain:MRK.p.length/3},chunks:chunks.size,graph:gStat,fitMs:pavementFitMs,paintedCells:painted,ms:Math.round(clock()-t0)};
 }
-(function wait(n){const G=window.__g;if(G&&G.scene&&G.D&&G.NODES&&G.hAt){try{start(G);}catch(e){console.warn("[ROADS]",e);API.ready=true;API.error=String(e);}}else if(n<600)setTimeout(()=>wait(n+1),100);})(0);
+// Road grades and navigation initialize before dependent buildings. Yield to input and
+// painting between batches, then publish the full road network and terrain together.
+async function prepare(g){
+  let spent=0,resumed=performance.now(),peak=0,slices=0;
+  const began=resumed,clock=()=>spent+performance.now()-resumed;
+  const trace=window.Prof&&(Prof.on||qs.get("traceBuilds")==="1");
+  const work=start(g,clock),budget=window.BuildQueue?.off?Infinity:(LOW?6:8);
+  try{
+    for(;;){
+      resumed=performance.now();
+      let part;
+      do{part=work.next();}while(!part.done&&performance.now()-resumed<budget);
+      const duration=performance.now()-resumed;spent+=duration;peak=Math.max(peak,duration);slices++;
+      if(trace)Prof.spans.push(["bq:Roads",resumed,duration]);
+      if(part.done)break;
+      if(window.scheduler?.yield)await window.scheduler.yield();
+      else await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    Object.assign(API.stats,{slices,maxSliceMs:+peak.toFixed(1),wallMs:Math.round(performance.now()-began)});
+    API.ready=true;
+    while(RQ.length){const fn=RQ.shift();try{fn(API);}catch(e){console.warn("[ROADS] whenReady",e);}}
+  }catch(e){console.warn("[ROADS]",e);API.ready=true;API.error=String(e);}
+}
+(function wait(n){const G=window.__g;if(G&&G.scene&&G.D&&G.NODES&&G.hAt)prepare(G);else if(n<600)setTimeout(()=>wait(n+1),100);})(0);
 })();

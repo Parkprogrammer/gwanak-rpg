@@ -62,6 +62,7 @@ const num=n=>Math.round(n).toLocaleString();
 
 /* ───────── 카탈로그 ───────── */
 const CAT={
+  rover:{name:"관악 탐사 로봇 R-01",icon:"🤖",kind:"car",price:180000,rent:1500,code:7,len:2.8,wid:1.65,acc:9,brake:12,vFree:17,vRace:25,hill:.25,steer:.68,wb:1.65,upkeep:500,fuel:15,desc:"가상의 연구용 4륜 탑승 로봇. 언덕에 강하고 저렴하게 체험할 수 있어요."},
   sadalla:{name:"사딸라 스페셜",icon:"🛵",kind:"moto",price:5400,code:6,len:1.9,wid:0.8,acc:4.5,brake:9,vFree:15,vRace:21,hill:1.4,steer:0.6,wb:1.3,upkeep:300,fuel:20,hidden:true,
     desc:"정문 앞 중고 오토바이 아저씨에게 4달러에 산 전설의 고물. 느리고 시동이 가끔 꺼지고 연기가 퐁퐁 난다."},
   scooter:{name:"관악모터스 스쿠터 50",icon:"🛵",kind:"moto",price:320000,rent:3000,code:2,len:1.8,wid:0.75,acc:7,brake:10,vFree:21,vRace:27,hill:1.1,steer:0.62,wb:1.25,upkeep:1200,fuel:30,
@@ -72,7 +73,7 @@ const CAT={
     desc:"주인이 세 번 바뀐 민트색 경차. 주차가 쉽고 비 와도 안 젖는다."},
   sedan:{name:"교수님 세단",icon:"🚘",kind:"car",price:6500000,rent:39000,code:5,len:4.8,wid:1.85,acc:10,brake:13,vFree:25,vRace:42,hill:0.6,steer:0.46,wb:2.9,upkeep:9000,fuel:180,
     desc:"정년 퇴임하신 (가상의) 교수님이 내놓은 짙은 남색 세단. 조용하고 묵직하다."}};
-const ORDER=["scooter","classic","kei","sedan"];
+const ORDER=["rover","scooter","classic","kei","sedan"];
 const BY_CODE={};for(const [k,v] of Object.entries(CAT))BY_CODE[v.code]=k;
 
 /* ───────── 상태 ───────── */
@@ -282,7 +283,8 @@ function buildGeo(id){if(GEO[id])return GEO[id];const p=[],K="#1d2227",GL="#2f3e
     const side=Math.sign(x),hub=new THREE.CircleGeometry(r*.5,8);
     hub.rotateY(side*Math.PI/2);hub.translate(x+side*w*.53,r,z);p.push([hub,"#9aa3aa"]);
   }};
-  if(id==="kei"){const c="#7fd1c0";p.push(geoBox(c,0,0.62,0,1.58,0.62,3.5),geoBox(c,0,1.25,-0.25,1.5,0.7,2.3),geoBox(GL,0,1.28,-0.25,1.53,0.48,2.0),geoBox(GL,0,1.25,0.92,1.36,0.5,0.06,-0.35),
+  if(id==="rover"){const c="#e9eef3";p.push(geoBox(c,0,.55,0,1.52,.48,2.65),geoBox("#29445a",0,.93,-.25,1.12,.42,1.0),geoBox("#5ec2b7",0,1.15,.47,.78,.22,.54),geoBox("#21384b",0,1.30,.55,.62,.12,.04),geoBox("#78efff",0,1.30,.58,.44,.06,.035),geoBox("#34404b",0,1.65,-.64,.05,.62,.05),geoBall("#f2b956",0,1.99,-.64,.09));wheels([-.73,.73],[-.91,.91],.36,.26);rider(p,.94,-.24,"#e6edf4");}
+  else if(id==="kei"){const c="#7fd1c0";p.push(geoBox(c,0,0.62,0,1.58,0.62,3.5),geoBox(c,0,1.25,-0.25,1.5,0.7,2.3),geoBox(GL,0,1.28,-0.25,1.53,0.48,2.0),geoBox(GL,0,1.25,0.92,1.36,0.5,0.06,-0.35),
       geoBox("#e9ecef",0,0.36,0,1.62,0.14,3.56),geoBox(LT,0.55,0.72,1.76,0.3,0.16,0.03),geoBox(LT,-0.55,0.72,1.76,0.3,0.16,0.03),geoBox(RD,0.6,0.75,-1.76,0.22,0.2,0.03),geoBox(RD,-0.6,0.75,-1.76,0.22,0.2,0.03),
       geoBox("#f3f3f3",0,0.55,1.77,0.5,0.14,0.02));wheels([0.72,-0.72],[1.15,-1.15],0.3,0.22);}
   else if(id==="sedan"){const c="#1f2a44";p.push(geoBox(c,0,0.6,0,1.84,0.58,4.75),geoBox(c,0,1.12,-0.3,1.66,0.5,2.5),geoBox(GL,0,1.14,-0.3,1.69,0.36,2.2),geoBox(GL,0,1.1,0.98,1.5,0.42,0.06,-0.6),geoBox(GL,0,1.1,-1.58,1.5,0.4,0.06,0.6),
@@ -372,15 +374,15 @@ function nearby(){
   const P=G?.P;
   if(!P||!started()||D.on||P.inside||P.riding||G.SM?.on||window.Taxi?.riding()||
     window.Vitals?.fainting?.()||/^(cat|duck)$/.test(window.__rpg?.role)||!window.CampusCars)return null;
-  const foot=G.standingHeight(P.x,P.z);let best=null,dist=3.05;
+  const foot=G.standingHeight(P.x,P.z);let best=null,dist=4.8;
   const net=rides(),other=net?.enabled()&&net.nearby(P.x,P.z);
-  const candidates=CampusCars.candidates(P.x,P.z,6);
+  const candidates=CampusCars.candidates(P.x,P.z,7);
   for(const c of (other?[other,...candidates]:candidates)){
-    if(condition(c)<=0||Math.abs(c.v||0)>4&&c.driver)continue;
+    if(c.held||condition(c)<=0||Math.abs(c.v||0)>4&&c.driver||Math.hypot(c.x-P.x,c.z-P.z)>6.5)continue;
     const yaw=c.ry??c.yaw;
-    if(Math.abs((c.y??foot)-foot)>1.7)continue;
+    if(Math.abs((c.y??foot)-foot)>2.2||!Number.isFinite(yaw))continue;
     for(const side of [-1,1]){
-      const [x,z]=localPoint(c.x,c.z,yaw,side*1.10,.28),d=Math.hypot(x-P.x,z-P.z);
+      const [x,z]=localPoint(c.x,c.z,yaw,side*1.65,.28),d=Math.hypot(x-P.x,z-P.z);
       if(d>=dist||!doorPath(P.x,P.z,x,z,foot))continue;
       dist=d;best=c;
     }
@@ -411,7 +413,7 @@ function toggleNearby(passenger=false){
     const known=rides().get(c.id);
     if(passenger&&!known?.driver)return false;
     const car=known||{id:CampusCars.id(c),source,model:c.model,kind:CAT[type].kind,x:c.x,z:c.z,yaw:c.ry,hp:condition(c)};
-    rides().request(passenger?"ride":known?.driver?"take":"drive",car);return true;
+    if(rides().request(passenger?"ride":known?.driver?"take":"drive",car)){say1("seat-request",L("🚘 탑승 요청 중…","🚘 Requesting seat…"),1500);return true;}toast(L("차량 연결을 확인해 주세요.","Check the vehicle connection."));return true;
   }
   if(passenger)return false;
   if(!mount(type,c.x,c.z,c.ry,c))return false;

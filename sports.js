@@ -158,6 +158,11 @@ const PADS=(SP&&SP.pads&&SP.pads.length)?SP.pads:[];
 if(!PADS.length){console.warn("[SPORTS] sports-pad.js 결과 없음");return;}
 const FLAT=!!(SP&&SP.applied);
 const {obb,stadiumSurface}=SP;
+// Both stadium batches are ordinary meshes with RGB vertices. Their shader
+// variants are known before the sliced track and fence geometry is finished.
+if(G.renderer.extensions.has("KHR_parallel_shader_compile")&&PADS.some(p=>p.id==="track")){
+  API.stadiumPrograms=new T.Mesh(new T.BufferGeometry(),[PAINTMAT,wireMaterial()]);
+}
 /* 로컬 틀: u(긴 축)=로컬 x, v=로컬 z, y=바닥 위 */
 const visibleGround=(x,z)=>window.Roads?.groundHeight?.(x,z)??G.hAt(x,z);
 function frame(o,y0,ground=gH){const ca=Math.cos(o.ang),sa=Math.sin(o.ang);const M=new T.Matrix4().makeRotationY(-o.ang).setPosition(o.cx,y0,o.cz);

@@ -891,11 +891,11 @@ function nearbyShaderWarmup(g,r){
   // meshes, using their real geometry/instancing flags and the world's lights.
   batch.traverse=visit=>{for(const mesh of targets)visit(mesh);};
   r.domElement.addEventListener("webglcontextrestored",()=>{seen=new WeakMap();nextScan=0;});
-  function queue(mesh,facade){
+  function queue(mesh,facade,includeLambert=false){
     if(!mesh?.isMesh||targets.length>=4)return;
     const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
     const fillFacade=facade&&(mesh===window.SKHall?.mesh||mesh===window.Woosuk?.mesh);
-    if(!fillFacade&&!materials.some(m=>m?.isMeshStandardMaterial))return;
+    if(!includeLambert&&!fillFacade&&!materials.some(m=>m?.isMeshStandardMaterial))return;
     // Three r160 sets local clipping planes during the draw, not in compile().
     if(materials.some(m=>!m||m.clippingPlanes?.length||m.transparent&&m.side===T.DoubleSide&&!m.forceSinglePass))return;
     if(facade)window.GfxPlus?.prepareFacade?.(materials,mesh);
@@ -923,6 +923,7 @@ function nearbyShaderWarmup(g,r){
     // The gate, ponds and Kyujanggak use separate meshes outside the facade
     // list. Their first visible draw otherwise links several PBR programs at once.
     if(g.GATE&&Math.hypot(x-g.GATE[0],z-g.GATE[1])<radius){
+      queue(window.Sports?.stadiumPrograms,false,true);
       for(const root of [window.GatePlaza?.root,window.Garden?.root,window.KYUJANGGAK?.group]){
         if(targets.length>=4)break;
         root?.traverseVisible(queueLandmark);

@@ -126,17 +126,13 @@ function compact(force){const G=window.__g;if(!G||!G.camera)return;const cx=G.ca
     for(const it of L.items){const dx=it.x-cx,dz=it.z-cz;if(dx*dx+dz*dz>f2)continue;A.set(it.e,n*16);if(C){col.set(it.c==null?0xffffff:it.c);C[n*3]=col.r;C[n*3+1]=col.g;C[n*3+2]=col.b;}n++;}
     im.count=n;im.visible=n>0;im.instanceMatrix.needsUpdate=true;if(C)im.instanceColor.needsUpdate=true;im.boundingSphere=null;}}
 
-/* ───────── 본체 ───────── */
-function build(G){const t0=performance.now(),R=window.Roads,A=window.ASSETS||{};
-  if(window.Render&&Render.tier==="low")LOW=true;
-  const D=G.D,[X0,Z0,X1,Z1]=D.bounds;
-  const surf=(x,z)=>R.surfaceH?R.surfaceH(x,z):G.hAt(x,z);
-  const gnd=(x,z)=>R.groundHeight?R.groundHeight(x,z):G.hAt(x,z);
-  /* 공간 해시(1m 칸): 1 내 소품, 2 비워 둘 곳(출입구 앞), 4 이미 있는 소품, 8 보행로 가운데, 16 지상 보행로의 조사 폭(가로등 기초용) */
-  const OW=Math.ceil(X1-X0),OH=Math.ceil(Z1-Z0),OCC=new Uint8Array(OW*OH);
-  const oi=(x,z)=>{const i=Math.floor(x-X0),j=Math.floor(z-Z0);return i<0||j<0||i>=OW||j>=OH?-1:j*OW+i;};
-  const mark=(x,z,r,bit)=>{const R0=Math.ceil(r);for(let j=-R0;j<=R0;j++)for(let i=-R0;i<=R0;i++){if(i*i+j*j>(r+0.5)*(r+0.5))continue;const k=oi(x+i,z+j);if(k>=0)OCC[k]|=bit;}};
-  const busy=(x,z,r,bits)=>{const R0=Math.ceil(r);for(let j=-R0;j<=R0;j++)for(let i=-R0;i<=R0;i++){if(i*i+j*j>r*r+0.25)continue;const k=oi(x+i,z+j);if(k<0||(OCC[k]&bits))return true;}return false;};
+// Paths, signs and prop templates depend only on the loaded campus survey. Build
+// them while waiting for Roads/ASSETS. Placement still samples the live scene and
+// all collision/height hooks together, at its original BuildQueue turn.
+let preparation=null;
+function* prepareStatic(D,prepared){
+  const [X0,Z0,X1,Z1]=D.bounds,OW=Math.ceil(X1-X0),OH=Math.ceil(Z1-Z0);
+  const OCC=prepared.occupancy=new Uint8Array(OW*OH);
   /* 보행로: 보행로, 계단 가운데는 비움(건물 앞 소품용) */
   const stamp=(ax,az,bx,bz,middle,walk)=>{const r=Math.max(middle,walk),x0=Math.max(0,Math.floor(Math.min(ax,bx)-r-X0)),x1=Math.min(OW-1,Math.ceil(Math.max(ax,bx)+r-X0)),z0=Math.max(0,Math.floor(Math.min(az,bz)-r-Z0)),z1=Math.min(OH-1,Math.ceil(Math.max(az,bz)+r-Z0));
     const dx=bx-ax,dz=bz-az,L=dx*dx+dz*dz||1e-9;for(let j=z0;j<=z1;j++){const pz=Z0+j+0.5;for(let i=x0;i<=x1;i++){const px=X0+i+0.5;let t=((px-ax)*dx+(pz-az)*dz)/L;t=t<0?0:t>1?1:t;const ex=px-ax-dx*t,ez=pz-az-dz*t;const d2=ex*ex+ez*ez,k=j*OW+i;if(d2<=middle*middle)OCC[k]|=8;if(walk&&d2<=walk*walk)OCC[k]|=16;}}};
@@ -147,8 +143,60 @@ function build(G){const t0=performance.now(),R=window.Roads,A=window.ASSETS||{};
     // diagonal covers the difference between a candidate position and its cell centre.
     const ground=!r.tu&&(!tag.bridge||tag.bridge==="no")&&tag.area!=="yes";
     const walk=ground?window.CampusWalkways.width(r,i)/2+.16+Math.SQRT1_2:0;
-    for(let k=1;k<r.p.length;k++)stamp(...r.p[k-1],...r.p[k],r.t==="track"?0:r.t==="steps"?2.0:1.1,walk);
+    for(let k=1;k<r.p.length;k++){
+      yield;
+      stamp(...r.p[k-1],...r.p[k],r.t==="track"?0:r.t==="steps"?2.0:1.1,walk);
+    }
   }
+  for(const [name,shape] of Object.entries(SHAPES)){yield;prepared.shapes[name]=shape();}
+  yield;prepared.atlas=atlas();
+  prepared.done=true;
+}
+function prepare(D){
+  const prepared={shapes:{},done:false,ms:0};
+  const steps=prepareStatic(D,prepared);
+  prepared.step=deadline=>{
+    const start=performance.now();
+    do{if(steps.next().done)break;}while(performance.now()<deadline);
+    prepared.ms+=performance.now()-start;
+    return prepared.done;
+  };
+  return prepared;
+}
+
+/* ───────── 본체 ───────── */
+function build(G,prepared){const t0=performance.now(),R=window.Roads,A=window.ASSETS||{};
+  if(window.Render&&Render.tier==="low")LOW=true;
+  const D=G.D,[X0,Z0,X1,Z1]=D.bounds;
+  const surf=(x,z)=>R.surfaceH?R.surfaceH(x,z):G.hAt(x,z);
+  const gnd=(x,z)=>R.groundHeight?R.groundHeight(x,z):G.hAt(x,z);
+  /* 공간 해시(1m 칸): 1 내 소품, 2 비워 둘 곳(출입구 앞), 4 이미 있는 소품, 8 보행로 가운데, 16 지상 보행로의 조사 폭(가로등 기초용) */
+  const OW=Math.ceil(X1-X0),OH=Math.ceil(Z1-Z0),OCC=prepared.occupancy;
+  const oi=(x,z)=>{const i=Math.floor(x-X0),j=Math.floor(z-Z0);return i<0||j<0||i>=OW||j>=OH?-1:j*OW+i;};
+  const mark=(x,z,r,bit)=>{
+    const reach=Math.ceil(r),limit=(r+.5)*(r+.5);
+    for(let j=-reach;j<=reach;j++){
+      const row=Math.floor(z+j-Z0);if(row<0||row>=OH)continue;
+      for(let i=-reach;i<=reach;i++){
+        if(i*i+j*j>limit)continue;
+        const xCell=Math.floor(x+i-X0);
+        if(xCell>=0&&xCell<OW)OCC[row*OW+xCell]|=bit;
+      }
+    }
+  };
+  const busy=(x,z,r,bits)=>{
+    const reach=Math.ceil(r),limit=r*r+.25;
+    for(let j=-reach;j<=reach;j++){
+      if(j*j>limit)continue;
+      const row=Math.floor(z+j-Z0);if(row<0||row>=OH)return true;
+      for(let i=-reach;i<=reach;i++){
+        if(i*i+j*j>limit)continue;
+        const xCell=Math.floor(x+i-X0);
+        if(xCell<0||xCell>=OW||(OCC[row*OW+xCell]&bits))return true;
+      }
+    }
+    return false;
+  };
   const onPath=(x,z)=>{const k=oi(x,z);return k>=0&&(OCC[k]&8)>0;};
   /* 물(연못 등) */
   const WATER=D.a.filter(a=>/water|pond|reservoir/.test(a.t)&&a.p&&a.p.length>2).map(a=>{let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const q of a.p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);}return {p:a.p,bb:[x0-2,z0-2,x1+2,z1+2]};});
@@ -160,15 +208,18 @@ function build(G){const t0=performance.now(),R=window.Roads,A=window.ASSETS||{};
   const inSkip=(x,z)=>SKIPBOX.some(b=>x>b[0]&&x<b[2]&&z>b[1]&&z<b[3]);
   /* 이미 있는 소품을 해시에 찍기: InstancedMesh 인스턴스(움직이는 것 빼고), 작은 메시와 그룹 */
   const root=new T.Group();root.name="streetscape";root.userData.__pfDone=1;
-  {const skip=new Set();const markObj=o=>{if(o)o.traverse(c=>skip.add(c));};for(const n of G.npcs||[])markObj(n.obj);for(const b of G.buses||[])markObj(b.mesh);for(const b of G.B||[]){markObj(b.mesh);if(b.ch)markObj(b.ch.im);}
+  {const skip=new Set();const markObj=o=>{if(o)skip.add(o);};for(const n of G.npcs||[])markObj(n.obj);for(const b of G.buses||[])markObj(b.mesh);for(const b of G.B||[]){markObj(b.mesh);if(b.ch)markObj(b.ch.im);}
     if(R.root)markObj(R.root);for(const t of A.traffic||[])markObj(t.o);
-    const m4=new T.Matrix4(),v=new T.Vector3(),bx=new T.Box3();let n=0;
+    const v=new T.Vector3(),bx=new T.Box3();let n=0;
     const visit=o=>{if(skip.has(o)||!o.visible)return;
       if(o.isInstancedMesh){if(o.instanceMatrix.usage===T.DynamicDrawUsage||o.userData.gwGrass)return;const gb=o.geometry.boundingSphere||(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere);if(!gb||gb.radius>8)return;
         if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();const bb=o.geometry.boundingBox;if(bb.max.y-bb.min.y<0.2)return;// 납작한 것(노면 그림, 화단 흙)은 막지 않음
-        o.updateMatrixWorld();for(let i=0;i<o.count;i++){o.getMatrixAt(i,m4);const e=m4.elements;const sc=Math.hypot(e[0],e[1],e[2]);if(sc<1e-4)continue;m4.premultiply(o.matrixWorld);v.setFromMatrixPosition(m4);
-          const r=Math.min(3,Math.max(0.4,gb.radius*sc*0.6));mark(v.x,v.z,r,4);n++;}return;}
-      if(o.isMesh&&!o.children.length){if(!o.geometry)return;if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();const bs=o.geometry.boundingSphere;if(!bs)return;o.getWorldPosition(v);const sc=o.getWorldScale(_S).x;
+        const e=o.instanceMatrix.array,w=o.matrixWorld.elements;
+        for(let i=0;i<o.count;i++){const k=i*16,sc=Math.hypot(e[k],e[k+1],e[k+2]);if(sc<1e-4)continue;
+          const x=e[k+12],y=e[k+13],z=e[k+14],a=e[k+15];
+          const wx=w[0]*x+w[4]*y+w[8]*z+w[12]*a,wz=w[2]*x+w[6]*y+w[10]*z+w[14]*a;
+          const r=Math.min(3,Math.max(0.4,gb.radius*sc*0.6));mark(wx,wz,r,4);n++;}return;}
+      if(o.isMesh&&!o.children.length){if(!o.geometry)return;if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();const bs=o.geometry.boundingSphere;if(!bs)return;const sc=o.getWorldScale(_S).x;
         if(bs.radius*sc<6&&bs.radius*sc>0.15){v.copy(bs.center).applyMatrix4(o.matrixWorld);mark(v.x,v.z,Math.max(0.4,bs.radius*sc*0.6),4);n++;}return;}
       if((o.isGroup||o.type==="Object3D")&&o!==G.scene&&o.children.length&&o.children.length<40){bx.setFromObject(o);const w=bx.max.x-bx.min.x,d=bx.max.z-bx.min.z;if(isFinite(w)&&w<10&&d<10){mark((bx.min.x+bx.max.x)/2,(bx.min.z+bx.max.z)/2,Math.max(0.5,Math.hypot(w,d)*0.35),4);n++;return;}}
       for(const c of o.children)visit(c);};
@@ -190,15 +241,15 @@ function build(G){const t0=performance.now(),R=window.Roads,A=window.ASSETS||{};
 
   /* 재질, 층 */
   const MAT=new T.MeshLambertMaterial({vertexColors:true});
-  const SMAT=new T.MeshLambertMaterial({map:atlas(),alphaTest:0.5,side:T.FrontSide});
+  const SMAT=new T.MeshLambertMaterial({map:prepared.atlas,alphaTest:0.5,side:T.FrontSide});
   const FAR_S=LOW?150:260,FAR_L=LOW?420:600,FAR_C=LOW?280:420;
-  const L_lampT=layer("lampTall",SHAPES.lampTall(),MAT,{far:FAR_L,shadow:true}),L_lampS=layer("lampShort",SHAPES.lampShort(),MAT,{far:FAR_L,shadow:true});
-  const glowMat=A.lampGlow||new T.MeshBasicMaterial({color:0xfff1b8,transparent:true,opacity:0});const L_glow=layer("glow",SHAPES.glow(),glowMat,{keep:true});
-  const L_boll=layer("bollard",SHAPES.bollard(),MAT,{far:FAR_S}),L_pole=layer("pole",SHAPES.pole(),MAT,{far:FAR_S+60});
+  const L_lampT=layer("lampTall",prepared.shapes.lampTall,MAT,{far:FAR_L,shadow:true}),L_lampS=layer("lampShort",prepared.shapes.lampShort,MAT,{far:FAR_L,shadow:true});
+  const glowMat=A.lampGlow||new T.MeshBasicMaterial({color:0xfff1b8,transparent:true,opacity:0});const L_glow=layer("glow",prepared.shapes.glow,glowMat,{keep:true});
+  const L_boll=layer("bollard",prepared.shapes.bollard,MAT,{far:FAR_S}),L_pole=layer("pole",prepared.shapes.pole,MAT,{far:FAR_S+60});
   const L_sign={};for(const [k,i] of Object.entries(SIGN))L_sign[k]=layer("sign-"+k,signGeo(i,k==="nosmoke"?0.45:k==="bus"?0.55:0.72),SMAT,{far:FAR_S+60});
-  const L_rail=layer("rail",SHAPES.rail(),MAT,{far:FAR_S+140}),L_rack=layer("rack",SHAPES.rack(),MAT,{far:FAR_S}),L_bike=layer("bike",SHAPES.bike(),MAT,{far:FAR_S-40,colors:true});
-  const L_bins=layer("bins",SHAPES.bins(),MAT,{far:FAR_S}),L_bin=layer("bin",SHAPES.bin(),MAT,{far:FAR_S}),L_vend=layer("vend",SHAPES.vend(),MAT,{far:FAR_S,colors:true});
-  const L_board=layer("board",SHAPES.board(),MAT,{far:FAR_S}),L_moto=layer("moto",SHAPES.moto(),MAT,{far:FAR_S-40,colors:true}),L_af=layer("aframe",SHAPES.aframe(),MAT,{far:FAR_S-60});
+  const L_rail=layer("rail",prepared.shapes.rail,MAT,{far:FAR_S+140}),L_rack=layer("rack",prepared.shapes.rack,MAT,{far:FAR_S}),L_bike=layer("bike",prepared.shapes.bike,MAT,{far:FAR_S-40,colors:true});
+  const L_bins=layer("bins",prepared.shapes.bins,MAT,{far:FAR_S}),L_bin=layer("bin",prepared.shapes.bin,MAT,{far:FAR_S}),L_vend=layer("vend",prepared.shapes.vend,MAT,{far:FAR_S,colors:true});
+  const L_board=layer("board",prepared.shapes.board,MAT,{far:FAR_S}),L_moto=layer("moto",prepared.shapes.moto,MAT,{far:FAR_S-40,colors:true}),L_af=layer("aframe",prepared.shapes.aframe,MAT,{far:FAR_S-60});
   const ryOf=(dx,dz)=>Math.atan2(dx,dz);// 앞(+Z)을 (dx,dz)로
   const sign=(k,x,z,fx,fz,hp)=>{const y=surf(x,z);add(L_pole,x,y,z,0,1,null,hp+0.32);add(L_sign[k],x+fx*0.05,y+hp,z+fz*0.05,ryOf(fx,fz));mark(x,z,0.5,1);cnt("sign_"+k);};
 
@@ -222,7 +273,7 @@ function build(G){const t0=performance.now(),R=window.Roads,A=window.ASSETS||{};
         if(done)break;
       }
       if(!done)cnt("lampSkip");}}
-  function at2(P,s){if(s<P[0].s||s>P[P.length-1].s)return null;let k=0;while(k<P.length-2&&P[k+1].s<s)k++;const a=P[k],b=P[k+1],f=Math.max(0,Math.min(1,(s-a.s)/((b.s-a.s)||1)));
+  function at2(P,s){if(s<P[0].s||s>P[P.length-1].s)return null;let k=0,hi=P.length-1;while(hi-k>1){const mid=(k+hi)>>1;if(P[mid].s<s)k=mid;else hi=mid;}const a=P[k],b=P[k+1],f=Math.max(0,Math.min(1,(s-a.s)/((b.s-a.s)||1)));
     const ux=a.ux+(b.ux-a.ux)*f,uz=a.uz+(b.uz-a.uz)*f,ul=Math.hypot(ux,uz)||1;return {x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,ux:ux/ul,uz:uz/ul,h:a.h+(b.h-a.h)*f,ws:a.ws+(b.ws-a.ws)*f,mit:a.mit+(b.mit-a.mit)*f};}
   // 체인 위 거리 s 의 점
   const atC=(c,s)=>{const S=c.S;s=Math.max(0,Math.min(c.len,s));let lo=0,hi=S.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(S[m].s<=s)lo=m;else hi=m;}const a=S[lo],b=S[hi],f=b.s>a.s?(s-a.s)/(b.s-a.s):0;
@@ -252,7 +303,7 @@ function build(G){const t0=performance.now(),R=window.Roads,A=window.ASSETS||{};
   }
   // The east parking strip and the west edge of the zebra are both protected
   // by red flexible posts in the August 2026 drive-through (panoramas 3441/3443).
-  const posts=layer("delineator",SHAPES.delineator(),MAT,{far:FAR_S});
+  const posts=layer("delineator",prepared.shapes.delineator,MAT,{far:FAR_S});
   for(const [x,z] of [[129.1,-438.3],[133.1,-438.5],[137.1,-438.7],[141.1,-439.3],[145.1,-440.0]]){
     add(posts,x,R.vehH(x,z),z,0);mark(x,z,.14,1);
   }
@@ -291,7 +342,7 @@ function build(G){const t0=performance.now(),R=window.Roads,A=window.ASSETS||{};
 
   /* ── 4. 가드레일: 인도 없는 길, 길가 밖 땅이 꺼지는 곳 ── */
   for(const c of CH){if(c.len<20)continue;const a0=c.S[Math.floor(c.S.length/2)].a;if(a0.park)continue;
-    for(const side of [1,-1]){let run=0;for(let s=8;s<c.len-8;s+=4){const p=atC(c,s+2);if(covAt(c,s,4)){run=0;continue;}const h=p.a.h;
+    for(const side of [1,-1]){let run=0;for(let s=8;s<c.len-8;s+=4){if(covAt(c,s,4)){run=0;continue;}const p=atC(c,s+2),h=p.a.h;
       const ex=p.x+p.nx*side*(h+0.35),ez=p.z+p.nz*side*(h+0.35),road=R.vehH(p.x+p.nx*side*(h-0.3),p.z+p.nz*side*(h-0.3));
       const drop=road-gnd(p.x+p.nx*side*(h+3),p.z+p.nz*side*(h+3));
       if(drop<1.1||R.animalStair?.contains(ex,ez,2.1)||nearCW(ex,ez,3)||G.buildingAt(ex,ez,0.5)||R.isRoad(p.x+p.nx*side*(h+0.9),p.z+p.nz*side*(h+0.9))){run=0;continue;}
@@ -359,16 +410,25 @@ function build(G){const t0=performance.now(),R=window.Roads,A=window.ASSETS||{};
   // render.js 빛 웅덩이가 이 불빛 목록을 쓰게
   if(L_glow.mesh){L_glow.mesh.frustumCulled=false;try{if(window.ASSETS)ASSETS.lampGlowMesh=L_glow.mesh;}catch(e){}}
   setInterval(()=>{try{compact(false);if(L_glow.mesh)L_glow.mesh.visible=glowMat.opacity>0.01;}catch(e){}},500);
-  ST.ms=Math.round(performance.now()-t0);ST.low=LOW;ST.draw=LAYERS.filter(L=>L.mesh).length;API.ready=true;
+  ST.ms=Math.round(prepared.ms+performance.now()-t0);ST.low=LOW;ST.draw=LAYERS.filter(L=>L.mesh).length;API.ready=true;
   console.log("[STREET] ready",JSON.stringify(ST));}
 
 /* 기다리기: 본체, 에셋(정류장 쉼터, 불빛 재질), 도로, 랜드마크와 구역 소품(먼저 놓인 것을 피하려고, 최대 25초) */
 let waited=0;
 (function wait(){const G=window.__g,R=window.Roads,A=window.ASSETS;waited++;
+  if(!preparation&&G?.D&&window.CampusWalkways&&window.BuildQueue?.slices&&!BuildQueue.off){
+    preparation=prepare(G.D);
+    BuildQueue.slices("STREET.templates",preparation.step);
+  }
   if(!G||!G.scene||!G.D||!G.NODES||!A||!A.ready||!R||(!R.ready&&!R.off)){if(waited<1200)return setTimeout(wait,250);return;}
   if(R.off||R.error||!R.chains){API.error="roads";return;}
   const others=(!window.Landmarks||Landmarks.ready||Landmarks.off)&&(!window.ZoneAssets||ZoneAssets.ready||ZoneAssets.off);
   if(!others&&waited<100)return setTimeout(wait,250);
-  const go=()=>{try{build(G);}catch(e){console.warn("[STREET]",e);API.error=String(e);}};
+  const go=()=>{try{
+    const prepared=preparation||prepare(G.D);
+    if(!prepared.done)prepared.step(Infinity);
+    build(G,prepared);
+    preparation=null;
+  }catch(e){console.warn("[STREET]",e);API.error=String(e);}};
   if(window.BuildQueue&&BuildQueue.wrap)BuildQueue.wrap("STREET",go)();else go();})();
 })();

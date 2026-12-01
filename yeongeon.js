@@ -192,6 +192,7 @@ function buildReturnPortal(root,mats,point){
  const board=new T.Mesh(new T.BoxGeometry(2.1,1.0,.12),mats.hospital);board.position.set(x,y+2.95,z-.42);g.add(board);
  const accent=new T.Mesh(new T.BoxGeometry(1.72,.09,.04),mats.roof);accent.position.set(x,y+3.28,z-.34);g.add(accent);
  const label=window.__g.makeLabel("관악캠퍼스로 돌아가기 · E");label.scale.multiplyScalar(.62);label.position.set(x,y+3.75,z);g.add(label);
+ const credit=window.__g.makeLabel("지도 © OpenStreetMap contributors · ODbL");credit.scale.multiplyScalar(.34);credit.position.set(x,y+2.15,z+.9);g.add(credit);
  const ring=new T.Mesh(new T.TorusGeometry(1.18,.06,8,32),mats.frame);ring.rotation.x=Math.PI/2;ring.position.set(x,y+.12,z);g.add(ring);
  root.add(g);
 }
@@ -299,6 +300,7 @@ function init(){
  const sign=new T.Mesh(new T.BoxGeometry(2.25,1.15,.14),mat);sign.position.set(portal[0],G.standingHeight(...portal)+3.0,portal[1]-.48);root.add(sign);
  const strip=new T.Mesh(new T.BoxGeometry(1.85,.10,.035),gold);strip.position.set(portal[0],G.standingHeight(...portal)+3.36,portal[1]-.39);root.add(strip);
  const label=G.makeLabel("연건캠퍼스 셔틀 · E");label.scale.multiplyScalar(.68);label.position.set(portal[0],G.standingHeight(...portal)+4.0,portal[1]);root.add(label);
+ const credit=G.makeLabel("지도 © OpenStreetMap contributors · ODbL");credit.scale.multiplyScalar(.36);credit.position.set(portal[0],G.standingHeight(...portal)+2.15,portal[1]+.9);root.add(credit);
  const ring=new T.Mesh(new T.TorusGeometry(1.25,.065,8,36),gold);ring.rotation.x=Math.PI/2;ring.position.set(portal[0],G.standingHeight(...portal)+.12,portal[1]);root.add(ring);
  G.scene.add(root);API.portal=root;API.portalPoint=portal;API.ready=true;
 }

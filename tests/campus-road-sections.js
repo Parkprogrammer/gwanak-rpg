@@ -32,15 +32,26 @@ const { chromium } = require('playwright');
             }
         }
       });
-      function surface(x,z,walk) {
-        let y=-Infinity;
+      function surface(x,z,walk,countLayers=false) {
+        let y=-Infinity,layers=0;
         for(const f of bins.get(key(Math.floor(x/binSize),Math.floor(z/binSize)))||[]) {
           if(f.walk!==walk)continue;
           const b=((x-f.ax)*(f.cz-f.az)-(z-f.az)*(f.cx-f.ax))/f.det;
           const c=((f.bx-f.ax)*(z-f.az)-(f.bz-f.az)*(x-f.ax))/f.det,a=1-b-c;
-          if(Math.min(a,b,c)>=-1e-6)y=Math.max(y,a*f.pos[f.a+1]+b*f.pos[f.b+1]+c*f.pos[f.c+1]);
+          if(Math.min(a,b,c)>=-1e-6){
+            layers++;
+            y=Math.max(y,a*f.pos[f.a+1]+b*f.pos[f.b+1]+c*f.pos[f.c+1]);
+          }
         }
-        return y===-Infinity?null:y;
+        return countLayers?layers:y===-Infinity?null:y;
+      }
+      // These three-, four- and five-arm junctions around the main gate have
+      // plain carriageway at the centre. Test inside the faces, away from paint
+      // and buildings: a single top hit would hide stacked pavement sheets.
+      const junctionLayers=[];
+      for(const [cx,cz] of [[-220.2,-394.6],[-257.2,-527.3],[-261.8,-556.8]]){
+        for(let x=-2.8;x<3;x+=.83)for(let z=-2.8;z<3;z+=.69)
+          junctionLayers.push(surface(cx+x,cz+z,false,true));
       }
       const stats=()=>({sections:0,samples:0,footprintCuts:0,uncovered:0,over15:0,over30:0,worst:0,at:null});
       function section(attr,walk,x,z,nx,nz,start,end) {
@@ -87,10 +98,15 @@ const { chromium } = require('playwright');
           totals[type][field]+=row[type][field];
         if(row[type].worst>totals[type].worst){totals[type].worst=row[type].worst;totals[type].at=row[type].at;}
       }
-      return {ways:rows,totals};
+      // The curved return west of the five-arm gate junction was rendered as
+      // asphalt while the planting raster treated it as an enclosed flowerbed.
+      const fillet=[[-248.6,-548.1],[-249.5,-547.4],[-251.7,-548.8]];
+      return {ways:rows,totals,junctionLayers,plantedRoadCleared:fillet.every(([x,z])=>R.isRoad(x,z))};
     });
     console.log(gfx,JSON.stringify(result.totals));
     if(process.env.ROAD_AUDIT_JSON)fs.writeFileSync(process.env.ROAD_AUDIT_JSON,JSON.stringify(result,null,2)+'\n');
+    assert.ok(result.plantedRoadCleared,'flowerbed placement mask must cover the paved corner');
+    assert.ok(result.junctionLayers.every(n=>n===1),'gate junction centres must have exactly one carriageway surface');
     for(const s of Object.values(result.totals)){
       assert.ok(s.sections>0);
       assert.equal(s.uncovered,0,'missing pavement outside a building footprint');

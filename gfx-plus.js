@@ -39,7 +39,7 @@ const U={gpA:{value:new T.Vector4(0,0,0,0)},gpB:{value:new T.Vector4(0,0,1,1)},g
 const NOISE=`float gpH(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float gpN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gpH(i),gpH(i+vec2(1,0)),f.x),mix(gpH(i+vec2(0,1)),gpH(i+vec2(1,1)),f.x),f.y);}`;
 // 재질 종류: 1 땅(눈), 2 길(눈 조금 + 웅덩이 + 아스팔트 미세 질감/프레넬), 3 건물(눈 지붕 + 벽 밑 그늘 + 창문 하늘 반사), 4 수목/관목(잎 덩어리 질감 + 투과광 + 아래 그늘)
-function canPatch(m){return m&&!m.userData.gpKind&&!m.transparent&&
+function canPatch(m){return m&&!m.userData.sharedProp&&!m.userData.gpKind&&!m.transparent&&
   (m.isMeshLambertMaterial||m.isMeshStandardMaterial||m.isMeshPhongMaterial||m.isMeshToonMaterial);}
 function installEffect(m,kind){
   m.userData.gpKind=kind;const prev=m.onBeforeCompile,base=T.Material.prototype.onBeforeCompile;
@@ -52,7 +52,15 @@ function installEffect(m,kind){
     let fs=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform vec4 gpA;\nuniform vec4 gpB;\nuniform vec3 gpSkyT;\nuniform vec3 gpSkyH;\nuniform vec4 gpSun;\n"+(ao?"uniform sampler2D gpHM;\n":"")+"varying vec3 vGpW;\nvarying vec3 vGpN;\n"+NOISE);
     let body="float gpPud=0.0;\nfloat gpUp=vGpN.y;\n";
     if(ao)body+="if(gpA.z>0.0){float gpG=texture2D(gpHM,(vGpW.xz-gpB.xy)*gpB.zw).r;float gpHt=vGpW.y-gpG;float gpAo=mix(0.62,1.0,smoothstep(-0.2,2.8,gpHt));gpAo=mix(1.0,gpAo,gpA.z*step(abs(gpUp),0.6));diffuseColor.rgb*=gpAo;}\n";
-    if(kind===2)body+="{float gpW1=gpN(vGpW.xz*0.18),gpW2=gpN(vGpW.xz*0.95+4.1);diffuseColor.rgb*=0.94+0.12*(gpW1*0.65+gpW2*0.35);}\n"+"if(gpA.y>0.01){float gpP=gpN(vGpW.xz*0.42)*0.6+gpN(vGpW.xz*1.3+7.3)*0.3+gpN(vGpW.xz*4.1)*0.1;gpPud=smoothstep(0.66-0.06*gpA.y,0.74-0.04*gpA.y,gpP)*gpA.y;vec2 gpRc=floor(vGpW.xz*1.1),gpRf=fract(vGpW.xz*1.1)-0.5;float gpPh=fract(gpA.w*0.85+gpH(gpRc));float gpRr=length(gpRf);float gpRip=sin((gpRr-gpPh*0.42)*38.0)*smoothstep(0.42,0.0,gpRr)*(1.0-gpPh);diffuseColor.rgb*=1.0-0.3*gpPud+0.06*gpRip*gpPud;}\n";
+    if(kind===2)body+=`
+      float gpW1=gpN(vGpW.xz*0.18),gpW2=gpN(vGpW.xz*0.95+4.1);
+      diffuseColor.rgb*=0.94+0.12*(gpW1*0.65+gpW2*0.35);
+      if(gpA.y>0.01){
+        float basin=gpN(vGpW.xz*0.42)*0.6+gpN(vGpW.xz*1.3+7.3)*0.3+gpN(vGpW.xz*4.1)*0.1;
+        gpPud=smoothstep(0.66-0.06*gpA.y,0.74-0.04*gpA.y,basin)*gpA.y;
+        diffuseColor.rgb*=1.0-0.3*gpPud;
+      }
+    `;
     if(kind===4)body+="{float gpF1=gpN(vGpW.xz*2.1+vec2(vGpW.y*1.4,vGpW.y*0.8));float gpF2=gpN(vGpW.xz*5.8+vec2(-vGpW.y*3.2,vGpW.y*2.7));float gpLf=gpF1*0.58+gpF2*0.42;float gpRel=clamp((dFdx(gpLf)+dFdy(gpLf))*2.1,-0.14,0.14);float gpUpAo=mix(0.58,1.12,smoothstep(-0.45,0.82,gpUp));float gpSss=pow(clamp(dot(normalize(vGpN),gpSun.xyz)*0.5+0.5,0.0,1.0),1.6)*gpSun.w;float gpRim=pow(clamp(1.0-abs(gpUp),0.0,1.0),2.0)*smoothstep(-0.15,0.65,gpUp);vec3 gpTint=mix(vec3(0.90,0.95,1.03),vec3(1.10,1.06,0.88),smoothstep(0.28,0.84,gpLf)*smoothstep(-0.1,0.7,gpUp));diffuseColor.rgb*=gpTint*gpUpAo*(0.78+0.38*gpLf+gpRel)+vec3(0.11,0.11,0.05)*(gpRim*0.7+gpSss*0.45)*gpLf;}\n";
     body+="if(gpA.x>0.003){float gpU=smoothstep(0.5,0.92,gpUp);float gpS=gpN(vGpW.xz*0.23)*0.55+gpN(vGpW.xz*1.3+3.1)*0.3+gpN(vGpW.xz*5.1)*0.15;"+
       "float gpK=gpA.x*"+(kind===2?"0.62":kind===4?"0.75":"1.0")+";float gpC=smoothstep(1.05-gpK*1.25,1.2-gpK*1.25,gpU*0.62+gpS*0.5)*gpU;"+
@@ -63,19 +71,32 @@ function installEffect(m,kind){
     if(kind===2){fs=fs.replace("#include <color_fragment>\n{\nfloat gpPud=0.0;","float gpPud=0.0;\n#include <color_fragment>\n{\n");
       if(fs.indexOf("#include <roughnessmap_fragment>")>=0)fs=fs.replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.12,gpPud);");
       else if(fs.indexOf("#include <envmap_fragment>")>=0)fs=fs.replace("#include <envmap_fragment>",T.ShaderChunk.envmap_fragment.replace(/reflectivity/g,"clamp(reflectivity+gpPud*0.32,0.0,1.0)"));
-      if(fs.indexOf("#include <emissivemap_fragment>")>=0)fs=fs.replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n{vec3 gpTo=cameraPosition-vGpW;float gpD2=dot(gpTo,gpTo);vec3 gpV=gpTo*inversesqrt(max(gpD2,1e-5)),gpN0=normalize(vGpN);float gpFr=pow(1.0-max(dot(gpN0,gpV),0.0),4.0);float gpSp=0.0;if(gpD2<2025.0&&gpSun.w>0.15){float gpSg=step(0.945,gpH(floor(vGpW.xz*18.0)));float gpSpec=pow(max(dot(reflect(-gpV,gpN0),gpSun.xyz),0.0),20.0);gpSp=gpSg*gpSpec*0.24*(1.0-smoothstep(900.0,2025.0,gpD2))*gpSun.w;}totalEmissiveRadiance+=gpSkyH*gpFr*(0.045+0.12*gpPud)*gpSun.w+vec3(1.0,0.97,0.9)*gpSp;}\n");}
+      // The scanned albedo and normal maps already supply filtered aggregate.
+      // Keep only the continuous sky sheen; emissive hash cells tiled into dotted rows.
+      if(fs.includes("#include <emissivemap_fragment>"))fs=fs.replace("#include <emissivemap_fragment>",`
+        #include <emissivemap_fragment>
+        vec3 gpView=normalize(cameraPosition-vGpW);
+        float gpFresnel=pow(1.0-clamp(dot(normalize(vGpN),gpView),0.0,1.0),4.0);
+        totalEmissiveRadiance+=gpSkyH*gpFresnel*(0.045+0.12*gpPud)*gpSun.w;
+      `);
+    }
     // 건물 외벽 창문 유리 하늘 반사 + 햇빛 글린트 + 낮 실내 시차 깊이감 + 밤 창문 블라인드/실내 그라데이션(200m 이내)
     if(kind===3&&fs.indexOf("#include <emissivemap_fragment>")>=0){
       fs=fs.replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n{float gpWall=1.0-smoothstep(0.32,0.52,abs(vGpN.y));if(gpWall>0.01){vec3 gpN0=normalize(vGpN),gpTo=cameraPosition-vGpW;float gpD2=dot(gpTo,gpTo);if(gpD2<40000.0&&gpSun.w<0.55&&dot(totalEmissiveRadiance,vec3(0.333))>0.04){vec3 gpTgN=normalize(vec3(-gpN0.z,0.0,gpN0.x));float gpRuN=dot(vGpW.xz,gpTgN.xz)/3.2,gpRvN=vGpW.y/3.6;float gpRmN=gpH(floor(vec2(gpRuN,gpRvN)));float gpFy=fract(gpRvN);float gpGrad=0.72+0.38*smoothstep(0.08,0.88,gpFy);float gpSl=mix(1.0,0.74+0.26*sin(gpRvN*44.0),step(0.55,gpRmN)*smoothstep(0.38,0.48,gpFy));totalEmissiveRadiance*=mix(1.0,gpGrad*gpSl,(1.0-smoothstep(18000.0,40000.0,gpD2))*(1.0-gpSun.w*1.6));}float gpLu=dot(diffuseColor.rgb,vec3(0.299,0.587,0.114));float gpGlass=smoothstep(0.42,0.12,gpLu)*(1.0-smoothstep(0.12,0.26,diffuseColor.r-diffuseColor.b))*gpWall;if(gpGlass>0.01){vec3 gpV=gpTo*inversesqrt(max(gpD2,1e-5));vec3 gpR=reflect(-gpV,gpN0);float gpFr=0.05+0.55*pow(1.0-max(dot(gpN0,gpV),0.0),3.4);float gpCld=smoothstep(0.45,0.78,gpN(gpR.xz/(abs(gpR.y)+0.35)*1.6+gpA.w*0.008));vec3 gpSk=mix(gpSkyH*0.76,gpSkyT*1.12,pow(clamp(gpR.y,0.0,1.0),0.55));gpSk=mix(gpSk,gpSk*1.28+vec3(0.08),gpCld*0.35*smoothstep(0.0,0.4,gpR.y));gpSk=mix(gpSkyH*0.42,gpSk,smoothstep(-0.22,0.08,gpR.y));float gpGl=pow(max(dot(gpR,gpSun.xyz),0.0),38.0)*0.55*gpSun.w;vec3 gpInt=vec3(0.0);if(gpD2<40000.0&&gpSun.w>0.05){vec3 gpTg=normalize(vec3(-gpN0.z,0.0,gpN0.x));float gpRu=dot(vGpW.xz,gpTg.xz)/3.2,gpRv=vGpW.y/3.6;float gpRm=gpH(floor(vec2(gpRu,gpRv)));float gpDn=max(dot(gpV,gpN0),0.18);float gpBu=fract(gpRu)+dot(-gpV,gpTg)/gpDn*0.48,gpBv=fract(gpRv)+(-gpV.y)/gpDn*0.48;float gpCeil=smoothstep(0.64,0.92,gpBv)*smoothstep(0.02,0.18,gpBu)*smoothstep(0.98,0.82,gpBu);float gpBlind=step(0.62,gpRm)*smoothstep(0.42,0.52,fract(gpRv))*(0.85+0.15*sin(gpRv*38.0));gpInt=mix(vec3(0.04,0.05,0.06),vec3(0.16,0.17,0.18),gpCeil*0.7+gpBlind*0.45)*(1.0-gpFr)*gpSun.w*(1.0-smoothstep(18000.0,40000.0,gpD2));}totalEmissiveRadiance+=((gpSk*gpFr*0.58+vec3(1.0,0.95,0.86)*gpGl*gpFr)*(0.06+0.94*gpSun.w)+gpInt)*gpGlass;}}}\n");}
     sh.fragmentShader=fs;};
   m.onBeforeCompile.gwWraps=prev;// forest.js 등은 이 고리를 따라가 자기 함수가 이미 있는지 본다
   const pk=m.customProgramCacheKey,pkp=T.Material.prototype.customProgramCacheKey;
-  m.customProgramCacheKey=function(){return (pk&&pk!==pkp?pk.call(this):(prev&&prev!==base?String(prev):""))+"|gp"+kind+"v4"+(kind===3&&U.gpHM.value?"h":"");};
+  m.customProgramCacheKey=function(){return (pk&&pk!==pkp?pk.call(this):(prev&&prev!==base?String(prev):""))+"|gp"+kind+(kind===2?"v5":"v4")+(kind===3&&U.gpHM.value?"h":"");};
 }
 function patch(m,kind){
   if(!canPatch(m))return false;
   installEffect(m,kind);
   m.needsUpdate=true;ST.patched++;return true;}
+
+// The two shared road materials are constructed before their meshes appear on screen.
+API.prepareRoadMaterial=function(material){
+  if(API.on&&(FX().pud||season()==="winter"||SNOW.v>.01||SNOW.manual>0))patch(material,2);
+};
 
 /* ───────── 재질 모으기 (몇십 개씩 나눠서 붙인다) ───────── */
 const Q=[];const seen=new WeakMap();

@@ -2337,6 +2337,8 @@ function* build(){
   const MF=mk(),MFd=mk();
   const MT=new T.MeshLambertMaterial({color:"#ffffff",map:trimAtlas(MOBILE?128:256),vertexColors:true});
   if(window.NightLights&&NightLights.patch){try{NightLights.patch(MF,{kind:"lab",cells:[1,1],base:1,seed:31});NightLights.patch(MFd,{kind:"dorm",cells:[1,1],base:1,seed:57});}catch(e){}}
+  window.Render?.prepareProbeGlazing?.(MF);
+  window.Render?.prepareProbeGlazing?.(MFd);
   addEventListener("gwanak:env",e=>{const em=e&&e.detail&&e.detail.envMap;if(em){for(const m of [MF,MFd]){m.envMap=em;m.needsUpdate=true;}}});
   const done=[];const miss=[];
   const tick=()=>{try{windows.update(G,MOBILE);const e=nightK(G)*1.15;MF.emissiveIntensity=e;MFd.emissiveIntensity=e;}catch(err){console.warn("[ZoneSouth]",err);}};

@@ -10,6 +10,8 @@
 "use strict";
 const T=THREE;
 const MAT=new T.MeshLambertMaterial({vertexColors:true});
+// People, vehicles and static props all draw with this same material.
+MAT.userData.sharedProp=true;
 MAT.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n#ifndef FLAT_SHADED\n{vec3 aN=normalize(vNormal),aV=normalize(vViewPosition);float aRim=pow(1.0-clamp(abs(dot(aN,aV)),0.0,1.0),2.8);totalEmissiveRadiance+=diffuseColor.rgb*aRim*0.14;}\n#endif\n");};
 MAT.customProgramCacheKey=()=>"assets-rim-v1";
 const MAT_GLASS=new T.MeshLambertMaterial({color:0x2a3a48,emissive:0x0,transparent:true,opacity:0.85});

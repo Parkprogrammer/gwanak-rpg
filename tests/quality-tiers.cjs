@@ -1,0 +1,99 @@
+// Run with Node and Playwright. CHROME can point to an installed Chromium.
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+function makeWorld() {
+  const T = THREE;
+  const renderer = new T.WebGLRenderer();
+  renderer.setSize(32, 32);
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(45, 1, 0.1, 500);
+  camera.position.set(0, 2, 8);
+  camera.lookAt(0, 0, 0);
+  const sun = new T.DirectionalLight();
+  sun.castShadow = true;
+  scene.add(sun, sun.target, new T.HemisphereLight());
+  const uniforms = {top:{value:new T.Color()}, hor:{value:new T.Color()}, sunDir:{value:new T.Vector3()}, sunCol:{value:new T.Color()}};
+  const skyDome = new T.Mesh(new T.SphereGeometry(100, 8, 4), new T.ShaderMaterial({uniforms}));
+  const mat = new T.MeshStandardMaterial(), geometry = new T.BoxGeometry();
+  const box = new T.Mesh(geometry, mat), instanced = new T.InstancedMesh(geometry, mat, 1);
+  box.position.x = -1;
+  instanced.setMatrixAt(0, new T.Matrix4().makeTranslation(1, 0, 0));
+  scene.add(skyDome, box, instanced);
+  window.__g = {scene, camera, renderer, skyDome, B:[], P:{x:0,z:0}, D:{bounds:[-10,-10,10,10], a:[], b:[], r:[]},
+    dayIdx:()=>0, hourOf:()=>12, hAt:()=>0};
+  let clock = 100;
+  Object.defineProperty(performance, 'now', {value:()=>clock});
+  window.frame = ms => { clock += ms; renderer.render(scene, camera); };
+  window.snapshot = () => ({
+    tier: GFX.tier, type: renderer.shadowMap.type, version: mat.version,
+    snow: scene.children.find(o => o.isPoints).material.id,
+  });
+}
+
+async function check(browser, mobile) {
+  const page = await browser.newPage({viewport:{width:mobile ? 390 : 1000, height:800}});
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setContent('<div id="loading" hidden></div>');
+  await page.addScriptTag({path:path.join(__dirname, '../three.min.js')});
+  await page.evaluate(makeWorld);
+  await page.addScriptTag({path:path.join(__dirname, '../render.js')});
+  const {low,mid,manual,auto} = await page.evaluate(() => {
+    GFX.gov.set(2, 'test'); const low = snapshot();
+    GFX.gov.set(3, 'test'); const mid = snapshot();
+    GFX.set('low'); const manual = snapshot();
+    GFX.set('auto');
+    return {low, mid, manual, auto:snapshot()};
+  });
+  assert.equal(low.tier, 'low');
+  assert.equal(mid.tier, 'mid');
+  assert.equal(low.type, mid.type);
+  assert.equal(low.version, mid.version);
+  assert.equal(low.snow, mid.snow);
+  assert.equal(manual.type, 1); // THREE.PCFShadowMap
+  assert.equal(auto.type, mobile ? 1 : 2);
+  if (!mobile) {
+    const result = await page.evaluate(async () => {
+      const r = __g.renderer, draw = r.renderBufferDirect;
+      async function runUntil(done) {
+        for (let i = 0; i < 500 && !done(); i++) {
+          for (let j = 0; j < 4; j++) frame(16);
+          await new Promise(resolve=>setTimeout(resolve, 2));
+        }
+      }
+      await runUntil(()=>GFX.tier === 'high');
+      const promoted = GFX.tier === 'high' && GFX.stats().post && r.renderBufferDirect === draw && GFX.stats().errors === 0;
+      GFX.set('mid');
+      GFX.set('auto');
+      const compile = r.compile;
+      let injected = false;
+      r.compile = function(...args) {
+        if (!injected && r.getRenderTarget()?.width === 1) {
+          injected = true;
+          throw Error('injected tier warmup failure');
+        }
+        return compile.apply(this, args);
+      };
+      await runUntil(()=>injected);
+      frame(16);
+      return {promoted, injected, tier:GFX.tier, restored:r.renderBufferDirect === draw, errors:GFX.stats().errors};
+    });
+    assert.deepEqual(result, {promoted:true, injected:true, tier:'mid', restored:true, errors:1});
+  }
+  assert.deepEqual(errors, []);
+  await page.close();
+}
+
+(async () => {
+  const browser = await chromium.launch({executablePath:process.env.CHROME,
+    args:['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
+  try {
+    await check(browser, false);
+    await check(browser, true);
+    console.log('Automatic and manual tiers, staged HDR and recovery passed on desktop/mobile viewports.');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });

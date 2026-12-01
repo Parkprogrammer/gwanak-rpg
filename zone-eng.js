@@ -2272,6 +2272,7 @@ function* build(){
   MF.customProgramCacheKey=()=>"zeng1";
   const NL=window.NightLights&&!NightLights.off;if(NL){try{NightLights.patch(MF,{kind:"lab",cells:[8,4],base:1});}catch(e){}}
   const MT=new T.MeshLambertMaterial({color:"#ffffff",map:trimT,alphaTest:.22,vertexColors:true});
+  window.Render?.prepareProbeGlazing?.(MF);
   addEventListener("gwanak:env",e=>{const em=e&&e.detail&&e.detail.envMap;if(em){MF.envMap=em;MF.needsUpdate=true;}});
   const HIDE=new T.MeshBasicMaterial({visible:false});
   const CL=[0,1,2].map(()=>({F:Acc(),Tm:Acc(),members:[]}));

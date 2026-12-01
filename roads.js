@@ -1000,38 +1000,144 @@ const ASP=new Bld(),BRICK=new Bld(),SWK=new Bld(),CRB=new Bld(),MRK=new Bld(),DE
 const AU=1/2;
 // 아스팔트 얼룩(낮은 주파수 사인 합, 0.86~1.06): 새로 깐 곳, 바랜 곳이 섞여 보이게
 const anoise=(x,z)=>0.96+0.05*Math.sin(x*0.031+z*0.017)*Math.sin(z*0.027-x*0.011+1.3)+0.04*Math.sin(x*0.13+z*0.09)*Math.cos(z*0.11-x*0.05);
+function subtractFootprint(P,poly,clip,cutVertex){
+  // The clip outline is convex and counter-clockwise in X/Z. Reject on
+  // both sets of edge normals before allocating any cut vertices.
+  const dist=(id,a,b)=>(b.x-a.x)*(P[id*3+2]-a.y)-(b.y-a.y)*(P[id*3]-a.x);
+  for(let i=0;i<clip.length;i++)if(poly.every(v=>dist(v,clip[i],clip[(i+1)%clip.length])<=1e-7))return [poly];
+  const x0=P[3*poly[0]],z0=P[3*poly[0]+2];
+  let area=0;
+  for(let i=1;i+1<poly.length;i++){
+    const b=3*poly[i],c=3*poly[i+1];
+    area+=(P[b]-x0)*(P[c+2]-z0)-(P[b+2]-z0)*(P[c]-x0);
+  }
+  const winding=Math.abs(area)>1e-7?Math.sign(area):0;
+  for(let i=0;winding&&i<poly.length;i++){
+    const a=3*poly[i],b=3*poly[(i+1)%poly.length],dx=P[b]-P[a],dz=P[b+2]-P[a+2];
+    if((dx||dz)&&clip.every(p=>winding*(dx*(p.y-P[a+2])-dz*(p.x-P[a]))< -1e-7))return [poly];
+  }
+  const outside=[];
+  for(let i=0;i<clip.length&&poly.length;i++){
+    const a=clip[i],b=clip[(i+1)%clip.length],inside=[],rejected=[];
+    let last=poly[poly.length-1],d=dist(last,a,b);
+    for(const v of poly){
+      const e=dist(v,a,b);
+      if((d<0)!==(e<0)){const q=cutVertex(last,v,d/(d-e));inside.push(q);rejected.push(q);}
+      (e<0?rejected:inside).push(v);last=v;d=e;
+    }
+    if(rejected.length>=3)outside.push(rejected);
+    poly=inside;
+  }return outside;
+}
+// Clip only the overlapping portions of approaches and kerb returns. A disc
+// raised a few millimetres above every road used to cover the same area a
+// second or third time with a visibly different colour and depth.
+const junctionBeds=new Map();
+for(const j of JUN.values()){
+  const extent=Math.max(...j.arms.map(arm=>Math.max(arm.h*2,...(arm.e?arm.c.trimE:arm.c.trimS))));
+  junctionBeds.set(j.k,{extent,faces:[]});
+}
+// Flowerbeds, trees and the ground albedo use the metre raster too. The original
+// centreline capsules omit the paved fillet between two approaching roads.
+function stampPavement(P,a,b,c){
+  const ax=P[a*3],az=P[a*3+2],bx=P[b*3],bz=P[b*3+2],cx=P[c*3],cz=P[c*3+2];
+  const x0=Math.max(0,Math.ceil(Math.min(ax,bx,cx)-X0-.5)),x1=Math.min(RW_-1,Math.floor(Math.max(ax,bx,cx)-X0-.5));
+  const z0=Math.max(0,Math.ceil(Math.min(az,bz,cz)-Z0-.5)),z1=Math.min(RH_-1,Math.floor(Math.max(az,bz,cz)-Z0-.5));
+  const sign=Math.sign((bx-ax)*(cz-az)-(bz-az)*(cx-ax));
+  if(!sign)return;
+  for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++){
+    const x=X0+i+.5,z=Z0+j+.5;
+    if(sign*((bx-ax)*(z-az)-(bz-az)*(x-ax))>=-1e-7&&
+       sign*((cx-bx)*(z-bz)-(cz-bz)*(x-bx))>=-1e-7&&
+       sign*((ax-cx)*(z-cz)-(az-cz)*(x-cx))>=-1e-7)RAS[j*RW_+i]|=1;
+  }
+}
+function pavementFace(mesh,ids,joints,owner){
+  const P=mesh.p,pts=ids.map(i=>new T.Vector2(P[i*3],P[i*3+2]));
+  stampPavement(P,...ids);
+  if(T.ShapeUtils.isClockWise(pts))pts.reverse();
+  const box=new T.Box2().setFromPoints(pts),face={pts,box,owner};
+  const cutVertex=(a,b,t)=>{
+    const x=P[a*3]+(P[b*3]-P[a*3])*t,z=P[a*3+2]+(P[b*3+2]-P[a*3+2])*t;
+    const C=mesh.c,color=k=>C[a*3+k]+(C[b*3+k]-C[a*3+k])*t;
+    return mesh.v(x,gH(x,z)+LIFT,z,0,1,0,x*AU,z*AU,color(0),color(1),color(2));
+  };
+  let pieces=[ids];
+  for(const joint of joints){
+    for(const previous of joint.faces){
+      if(previous.owner===owner||!box.intersectsBox(previous.box))continue;
+      pieces=pieces.flatMap(poly=>subtractFootprint(P,poly,previous.pts,cutVertex));
+      if(!pieces.length)break;
+    }
+    joint.faces.push(face);
+  }
+  for(const poly of pieces)for(let i=1;i+1<poly.length;i++){
+    const a=poly[0],b=poly[i],c=poly[i+1];
+    const area=(P[3*b]-P[3*a])*(P[3*c+2]-P[3*a+2])-(P[3*c]-P[3*a])*(P[3*b+2]-P[3*a+2]);
+    if(Math.abs(area)<=1e-7)continue;
+    mesh.tri(a,b,c,UP);
+  }
+}
 for(const c of CH){
   yield;
-  const S=c.S;const cols=[[-1.03,1.07],[-0.55,0.96],[0,1.0],[0.55,0.96],[1.03,1.07]];let prev=null;
-  // The accesses between the natural-science buildings are paved curb-to-curb in brick.
+  const S=c.S,first=junctionBeds.get(c.ka),last=junctionBeds.get(c.kb);
   const bed=q=>q.a.i===351||q.a.i===352?BRICK:ASP;
   function rowAt(q,mesh){
     const red=q.a.finish?.red||(q.a.i===534&&q.z<73),brick=mesh===BRICK;
     const tint=brick?[1.15,.58,.46]:red?[2.35,.46,.39]:[1,1,1];
-    return cols.map(([f,shade])=>{
-      const off=(q.a.h+.25)*f,x=q.x+q.nx*off,z=q.z+q.nz*off;
-      const t=shade*anoise(x,z)*(Math.abs(Math.abs(f)-.55)<.01 ? .95 : 1);
+    return [-1,1].map(side=>{
+      const off=(q.a.h+.25)*1.03*side,x=q.x+q.nx*off,z=q.z+q.nz*off,t=anoise(x,z);
       return mesh.v(x,gH(x,z)+LIFT,z,0,1,0,x*AU,z*AU,t*tint[0],t*tint[1],t*tint[2]);
     });
   }
-  let prevMesh;
+  let prev,prevMesh;
   for(let k=1;k<S.length;k++){
-    const mesh=bed(S[k-1]),next=rowAt(S[k],mesh);
+    const q=S[k],mesh=bed(S[k-1]),next=rowAt(q,mesh),joints=[];
+    if(first&&S[k-1].s<=first.extent)joints.push(first);
+    if(last&&c.len-q.s<=last.extent&&!joints.includes(last))joints.push(last);
     if(mesh!==prevMesh)prev=rowAt(S[k-1],mesh);
-    for(let j=0;j<4;j++)mesh.quad(prev[j],prev[j+1],next[j+1],next[j],UP);
+    if(joints.length){
+      pavementFace(mesh,[prev[0],prev[1],next[1]],joints,c);
+      pavementFace(mesh,[prev[0],next[1],next[0]],joints,c);
+    }else mesh.quad(prev[0],prev[1],next[1],next[0],UP);
     prev=next;prevMesh=mesh;
   }
   // 막다른 끝은 반원으로 마감
-  for(const e of [0,1]){const k=e?c.kb:c.ka;if(deg.get(k)>=3)continue;const q=e?S[S.length-1]:S[0],h=q.a.h+0.25;const ctr=ASP.v(q.x,gH(q.x,q.z)+LIFT,q.z,0,1,0,q.x*AU,q.z*AU,1,1,1);let pv=null;
-    for(let j=0;j<=8;j++){const an=Math.PI*j/8,dir=e?1:-1;const ox=(q.nx*Math.cos(an)+q.tx*dir*Math.sin(an))*h,oz=(q.nz*Math.cos(an)+q.tz*dir*Math.sin(an))*h;const x=q.x+ox,z=q.z+oz;const vv=ASP.v(x,gH(x,z)+LIFT,z,0,1,0,x*AU,z*AU,1.05,1.05,1.05);if(pv!==null)ASP.tri(ctr,pv,vv,UP);pv=vv;}}}
-// 교차로 원판 + 모서리 부채꼴
-for(const J of JUN.values()){const h=Math.max(...J.arms.map(a=>a.h))+0.25;const ctr=ASP.v(J.x,gH(J.x,J.z)+LIFT+0.004,J.z,0,1,0,J.x*AU,J.z*AU,1,1,1);let pv=null,first=null;
-  for(let j=0;j<=16;j++){const an=Math.PI*2*j/16;const x=J.x+Math.cos(an)*h,z=J.z+Math.sin(an)*h;const vv=ASP.v(x,gH(x,z)+LIFT+0.004,z,0,1,0,x*AU,z*AU,1,1,1);if(pv!==null)ASP.tri(ctr,pv,vv,UP);pv=vv;}}
+  for(const e of [0,1]){const k=e?c.kb:c.ka;if(deg.get(k)>=3)continue;const q=e?S[S.length-1]:S[0],h=(q.a.h+0.25)*1.03;const ctr=ASP.v(q.x,gH(q.x,q.z)+LIFT,q.z,0,1,0,q.x*AU,q.z*AU,1,1,1);let pv=null;
+    for(let j=0;j<=8;j++){const an=Math.PI*j/8,dir=e?1:-1;const ox=(q.nx*Math.cos(an)+q.tx*dir*Math.sin(an))*h,oz=(q.nz*Math.cos(an)+q.tz*dir*Math.sin(an))*h;const x=q.x+ox,z=q.z+oz;const vv=ASP.v(x,gH(x,z)+LIFT,z,0,1,0,x*AU,z*AU,1,1,1);if(pv!==null)ASP.tri(ctr,pv,vv,UP);pv=vv;}}
+}
 function arcPts(cn,n){const out=[];const a0=Math.atan2(cn.TA[1]-cn.C[1],cn.TA[0]-cn.C[0]);let a1=Math.atan2(cn.TB[1]-cn.C[1],cn.TB[0]-cn.C[0]);let da=a1-a0;while(da>Math.PI)da-=Math.PI*2;while(da<-Math.PI)da+=Math.PI*2;
   for(let j=0;j<=n;j++){const an=a0+da*j/n;out.push([Math.cos(an),Math.sin(an),an]);}return out;}
-for(const cn of corners){if(cn.straight)continue;const J=cn.J,arc=arcPts(cn,10);const ctr=ASP.v(J.x,gH(J.x,J.z)+LIFT+0.002,J.z,0,1,0,J.x*AU,J.z*AU,1,1,1);let pv=null;
-  for(const [cx,sz] of arc){const x=cn.C[0]+cx*(cn.rc-curbOverlap),z=cn.C[1]+sz*(cn.rc-curbOverlap);const vv=ASP.v(x,gH(x,z)+LIFT+0.002,z,0,1,0,x*AU,z*AU,1.06,1.06,1.06);if(pv!==null)ASP.tri(ctr,pv,vv,UP);pv=vv;}
-  stamp(J.x,J.z,cn.C[0],cn.C[1],0,0);}
+for(const cn of corners){
+  if(cn.straight)continue;
+  const J=cn.J,joints=[junctionBeds.get(J.k)],arc=arcPts(cn,5);
+  const ctr=ASP.v(J.x,gH(J.x,J.z)+LIFT,J.z,0,1,0,J.x*AU,J.z*AU,1,1,1);
+  let previous;
+  for(const [cx,sz] of arc){
+    const x=cn.C[0]+cx*(cn.rc-curbOverlap),z=cn.C[1]+sz*(cn.rc-curbOverlap);
+    const v=ASP.v(x,gH(x,z)+LIFT,z,0,1,0,x*AU,z*AU,1,1,1);
+    if(previous!==undefined)pavementFace(ASP,[ctr,previous,v],joints,cn);
+    previous=v;
+  }
+}
+// On a hairpin all arms point into the same half-plane. Close just the
+// exposed outer bend between their two road edges, at the adjoining widths.
+for(const j of JUN.values())for(let i=0;i<j.arms.length;i++){
+  const a=j.arms[i],b=j.arms[(i+1)%j.arms.length];
+  const angle=b.ang-a.ang+(i===j.arms.length-1?2*Math.PI:0)-Math.PI;
+  if(angle<.001)continue;
+  const n=Math.ceil(angle/(Math.PI/8)),joints=[junctionBeds.get(j.k)];
+  const ctr=ASP.v(j.x,gH(j.x,j.z)+LIFT,j.z,0,1,0,j.x*AU,j.z*AU,1,1,1);
+  let prev;
+  for(let k=0;k<=n;k++){
+    const f=k/n,h=(a.h+(b.h-a.h)*f+.25)*1.03,theta=a.ang+Math.PI/2+f*angle;
+    const x=j.x+h*Math.cos(theta),z=j.z+h*Math.sin(theta);
+    const v=ASP.v(x,gH(x,z)+LIFT,z,0,1,0,x*AU,z*AU,1,1,1);
+    if(k)pavementFace(ASP,[ctr,prev,v],joints,j);
+    prev=v;
+  }
+}
+junctionBeds.clear();
 
 /* ── 6. 인도 ── */
 function sidewalkStrip(pts,corner=false){// 연석 앞면, 연석 윗면, 보도 윗면, 바깥 면
@@ -1771,23 +1877,6 @@ function* trimAtBuildings(meshes){
       for(const [arr,n] of [[P,3],[mesh.n,3],[mesh.u,2],[mesh.c,3]])for(let j=0;j<n;j++)arr.push(arr[n*a+j]+(arr[n*b+j]-arr[n*a+j])*t);
       return out;
     };
-    function subtract(poly,clip){
-      // earcut returns counter-clockwise triangles in the X/Z plane.
-      const dist=(id,a,b)=>(b.x-a.x)*(P[id*3+2]-a.y)-(b.y-a.y)*(P[id*3]-a.x);
-      for(let i=0;i<3;i++)if(poly.every(v=>dist(v,clip[i],clip[(i+1)%3])<=1e-7))return [poly];
-      const outside=[];
-      for(let i=0;i<3&&poly.length;i++){
-        const a=clip[i],b=clip[(i+1)%3],inside=[],rejected=[];
-        let last=poly[poly.length-1],d=dist(last,a,b);
-        for(const v of poly){
-          const e=dist(v,a,b);
-          if((d<0)!==(e<0)){const q=cutVertex(last,v,d/(d-e));inside.push(q);rejected.push(q);}
-          (e<0?rejected:inside).push(v);last=v;d=e;
-        }
-        if(rejected.length>=3)outside.push(rejected);
-        poly=inside;
-      }return outside;
-    }
     for(let k=0;k<src.length;k+=3){
       if(k%3072===0)yield;
       const a=src[k],b=src[k+1],c=src[k+2],xmin=Math.min(P[3*a],P[3*b],P[3*c]),xmax=Math.max(P[3*a],P[3*b],P[3*c]),
@@ -1797,7 +1886,7 @@ function* trimAtBuildings(meshes){
         for(const t of bins.get(key(i,j))||[]){
           if(t.xmax<xmin||t.xmin>xmax||t.zmax<zmin||t.zmin>zmax)continue;
           if(!pieces){pieces=[[a,b,c]];seen=new Set();}
-          if(!seen.has(t)){pieces=pieces.flatMap(p=>subtract(p,t.pts));seen.add(t);}
+          if(!seen.has(t)){pieces=pieces.flatMap(p=>subtractFootprint(P,p,t.pts,cutVertex));seen.add(t);}
         }
       }
       if(!pieces){indices.push(a,b,c);continue;}
@@ -1964,11 +2053,43 @@ const mPole=new T.MeshLambertMaterial({vertexColors:true});
   const hedge=new T.Mesh(crown.geo(),leaves);hedge.name="310-forecourt-hedge";hedge.castShadow=true;hedge.receiveShadow=true;root.add(hedge);
 }
 
-// Beyond this rectangle the mountain DEM takes over. Do not project the planar edge
-// road height into the surrounding valleys.
-const roadBounds=[new T.Plane(new T.Vector3(1,0,0),-X0),new T.Plane(new T.Vector3(-1,0,0),X1),
-  new T.Plane(new T.Vector3(0,0,1),-Z0),new T.Plane(new T.Vector3(0,0,-1),Z1)];
-G.renderer.localClippingEnabled=true;
+// Beyond this fixed campus rectangle the mountain DEM takes over. Clip in
+// world coordinates so a draw and Three's HDR compile pass use the same shader.
+const pavementBounds={value:new T.Vector4(X0,Z0,X1,Z1)},boundedMaterials=new WeakSet();
+function boundRoadMaterial(material){
+  if(boundedMaterials.has(material))return;
+  boundedMaterials.add(material);
+  const previous=material.onBeforeCompile,previousKey=material.customProgramCacheKey;
+  material.onBeforeCompile=function(shader,r){
+    previous.call(this,shader,r);
+    shader.uniforms.roadMapBounds=pavementBounds;
+    shader.vertexShader=shader.vertexShader
+      .replace("#include <common>","#include <common>\nvarying vec2 vRoadXZ;")
+      .replace("#include <project_vertex>",`#include <project_vertex>
+        vec4 roadPosition = vec4(transformed, 1.0);
+        #ifdef USE_BATCHING
+          roadPosition = batchingMatrix * roadPosition;
+        #endif
+        #ifdef USE_INSTANCING
+          roadPosition = instanceMatrix * roadPosition;
+        #endif
+        vRoadXZ = (modelMatrix * roadPosition).xz;`);
+    shader.fragmentShader=shader.fragmentShader
+      .replace("#include <common>","#include <common>\nvarying vec2 vRoadXZ;\nuniform vec4 roadMapBounds;")
+      .replace("#include <clipping_planes_fragment>",`#include <clipping_planes_fragment>
+        if(any(lessThan(vRoadXZ,roadMapBounds.xy)) || any(greaterThan(vRoadXZ,roadMapBounds.zw))) discard;`);
+  };
+  material.customProgramCacheKey=function(){
+    const key=previousKey===T.Material.prototype.customProgramCacheKey?String(previous):previousKey.call(this);
+    return key+"|road-bounds";
+  };
+  material.needsUpdate=true;
+}
+for(const material of [mAsp,mSwk]){
+  boundRoadMaterial(material);
+  window.Render?.prepareRoadMaterial?.(material,material===mAsp);
+  window.GfxPlus?.prepareRoadMaterial?.(material);
+}
 const mR=new T.MeshBasicMaterial({color:"#ff3b2f"}),mG=new T.MeshBasicMaterial({color:"#2fe06a"});
 const add=(b,m,name,shadow)=>{if(!b.i.length)return null;const me=new T.Mesh(b.geo(),m);me.name="roads-"+name;me.receiveShadow=true;me.castShadow=!!shadow;me.matrixAutoUpdate=false;root.add(me);return me;};
 // 연석+노면 표시는 같은 재질(정점색)로 합친다: 연석 색을 정점색에 굽는다
@@ -2157,7 +2278,7 @@ if(TREES_.length&&qs.get("roadtrees")!=="0"){const tg=new T.CylinderGeometry(0.1
         #endif`);
     };
     leafMaterial.customProgramCacheKey=()=>photo.customProgramCacheKey()+"-road-cherry";
-    leafMaterial.clippingPlanes=branchMaterial.clippingPlanes=roadBounds;
+    boundRoadMaterial(leafMaterial);boundRoadMaterial(branchMaterial);
     let winG=null;
     const mkWin=()=>{const parts=[];const add=(g)=>{const n=g.index?g.toNonIndexed():g;parts.push(n);};
       const limb=(ox,oy,oz,t,a,L,r0,r1)=>{
@@ -2191,7 +2312,7 @@ if(TREES_.length&&qs.get("roadtrees")!=="0"){const tg=new T.CylinderGeometry(0.1
         colors[i*3]=c.r;colors[i*3+1]=c.g;colors[i*3+2]=c.b;}updateStreetTreeCells(true);API.streetTreeSeason=s;};
     tint();
     API.streetTreeTint=tint;setInterval(()=>{try{tint();}catch(e){}},2000);setTimeout(()=>{try{tint();}catch(e){}},600);}}
-root.traverse(o=>{if(o.isMesh)o.material.clippingPlanes=roadBounds;});
+root.traverse(o=>{if(o.isMesh)boundRoadMaterial(o.material);});
 let installTerrain;
 /* ── 식생 마스크: 차도, 인도, 횡단보도, 주차장(래스터 1|4|8, 주차장은 1로 찍힘)과 그 둘레 pad m. 풀, 덤불, 꽃, 나무를 뿌리는 모든 코드가 이것 하나를 쓴다 ── */
 API.blocked=(x,z,pad)=>{if((ras(x,z)&45)||window.KYUJANGGAK?.inForecourt?.(x,z)||window.EastRoadDetails?.contains(x,z))return true;pad=pad||0;if(pad<=0)return false;const r=Math.ceil(pad),r2=(pad+0.5)*(pad+0.5);

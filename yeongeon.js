@@ -120,7 +120,7 @@ async function buildBuildings(data,root,mats){
  for(let bi=0;bi<items.length;bi++){
   const b0=items[bi];
   if(!b0.p||b0.p.length<3)continue;
-  const p=b0.p,bb=bounds(p),cx=b0.c?.[0]??(bb[0]+bb[2])*.5,cz=b0.c?.[1]??(bb[1]+bb[3])*.5;
+  const p=[];for(const q of b0.p)if(!p.length||dist(p[p.length-1],q)>.12)p.push(q);if(p.length>3&&dist(p[0],p[p.length-1])<.12)p.pop();if(p.length<3)continue;if(area(p)<0)p.reverse();const bb=bounds(p),cx=b0.c?.[0]??(bb[0]+bb[2])*.5,cz=b0.c?.[1]??(bb[1]+bb[3])*.5;
   const ground=heightAt(cx,cz),h=clamp(+b0.h||12,3,180),floors=clamp(+b0.fl||Math.round(h/3.8),1,40),fh=h/floors,style=styleOf(b0),wallMat=mats[style]||mats.campus;
   const shape=new T.Shape();p.forEach((q,i)=>i?shape.lineTo(q[0],-q[1]):shape.moveTo(q[0],-q[1]));shape.closePath();
   const geo=new T.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false,curveSegments:1});geo.rotateX(-Math.PI/2);

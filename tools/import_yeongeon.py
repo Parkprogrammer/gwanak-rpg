@@ -117,6 +117,52 @@ def centroid(poly):
     if abs(a)<1e-6:return [round(sum(p[0] for p in poly)/len(poly),2),round(sum(p[1] for p in poly)/len(poly),2)]
     return [round(cx/(3*a),2),round(cz/(3*a),2)]
 
+def clip_segment(a,b,rect):
+    x0,z0,x1,z1=rect;dx=b[0]-a[0];dz=b[1]-a[1];lo,hi=0.0,1.0
+    for p,q in ((-dx,a[0]-x0),(dx,x1-a[0]),(-dz,a[1]-z0),(dz,z1-a[1])):
+        if abs(p)<1e-12:
+            if q<0:return None
+            continue
+        t=q/p
+        if p<0:lo=max(lo,t)
+        else:hi=min(hi,t)
+        if lo>hi:return None
+    return ([a[0]+dx*lo,a[1]+dz*lo],[a[0]+dx*hi,a[1]+dz*hi])
+
+def clip_path(points,rect):
+    paths=[];current=[]
+    for a,b in zip(points,points[1:]):
+        clipped=clip_segment(a,b,rect)
+        if clipped is None:
+            if len(current)>1:paths.append(current)
+            current=[];continue
+        p,q=clipped
+        if not current or math.dist(current[-1],p)>.15:
+            if len(current)>1:paths.append(current)
+            current=[p]
+        if math.dist(current[-1],q)>.05:current.append(q)
+    if len(current)>1:paths.append(current)
+    return paths
+
+def clip_ring(points,rect):
+    x0,z0,x1,z1=rect
+    output=points
+    for axis,bound,keep_greater in ((0,x0,True),(0,x1,False),(1,z0,True),(1,z1,False)):
+        source=output;output=[]
+        if not source:break
+        prev=source[-1]
+        inside_prev=prev[axis]>=bound if keep_greater else prev[axis]<=bound
+        for cur in source:
+            inside_cur=cur[axis]>=bound if keep_greater else cur[axis]<=bound
+            if inside_cur!=inside_prev:
+                delta=cur[axis]-prev[axis]
+                if abs(delta)>1e-12:
+                    t=(bound-prev[axis])/delta
+                    output.append([prev[0]+(cur[0]-prev[0])*t,prev[1]+(cur[1]-prev[1])*t])
+            if inside_cur:output.append(cur)
+            prev=cur;inside_prev=inside_cur
+    return output if len(output)>=3 else []
+
 def official_id(tags):
     names=" ".join(str(tags.get(k,"")) for k in ("name","name:ko","name:en","official_name","ref"))
     low=names.lower()
@@ -161,13 +207,18 @@ def elevation_grid(bounds,n=17):
             values.extend(float(v) for v in got)
         except Exception as exc:
             print("Elevation batch unavailable; using tagged/local fallback:",str(exc))
-            values.extend([34.0]*len(batch))
+            values.extend([None]*len(batch))
         time.sleep(.15)
+    known=[v for v in values if isinstance(v,(int,float))]
+    fallback=sorted(known)[len(known)//2] if known else 34.0
+    values=[fallback if v is None else v for v in values]
     return {"n":n,"v":[round(v,2) for v in values]}
 
 def osm(output):
     south,west,north,east=BOUNDS_GEO
     bbox=",".join(map(str,(south,west,north,east)))
+    southwest=xy(west,south);northeast=xy(east,north)
+    rect=(southwest[0],northeast[1],northeast[0],southwest[1])
     query='[out:json][timeout:120];(way["building"]('+bbox+');way["highway"]('+bbox+');way["landuse"]('+bbox+');way["natural"]('+bbox+');way["leisure"]('+bbox+');way["water"]('+bbox+');node["natural"="tree"]('+bbox+');way["natural"="tree_row"]('+bbox+');node["amenity"]('+bbox+');node["public_transport"]('+bbox+'););out tags geom;'
     raw=None
     for endpoint in ("https://overpass.kumi.systems/api/interpreter","https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter"):
@@ -189,11 +240,14 @@ def osm(output):
         points=[xy(p["lon"],p["lat"]) for p in geometry if "lon" in p and "lat" in p]
         if len(points)<2:continue
         item={"id":element["id"],"p":points,"t":tags}
-        if "highway" in tags:roads.append({"t":tags["highway"],"n":tags.get("name") or tags.get("name:ko"),"p":points,"tu":int(tags.get("tunnel")=="yes"),"w":tags.get("width")})
-        if tags.get("natural")=="tree_row" and len(points)>1:tree_rows.append(item)
+        if "highway" in tags:
+            for path in clip_path(points,rect):
+                roads.append({"t":tags["highway"],"n":tags.get("name") or tags.get("name:ko"),"p":path,"tu":int(tags.get("tunnel")=="yes"),"w":tags.get("width")})
+        if tags.get("natural")=="tree_row" and len(points)>1:
+            for path in clip_path(points,rect):tree_rows.append({"id":element["id"],"p":path,"t":tags})
         closed=len(points)>=4 and math.dist(points[0],points[-1])<.05
-        ring=points[:-1] if closed else points
-        if closed and "building" in tags:
+        ring=clip_ring(points[:-1] if closed else points,rect) if closed else points
+        if closed and "building" in tags and len(ring)>=3:
             ident=official_id(tags); official=OFFICIAL.get(ident)
             name=tags.get("name:ko") or tags.get("name") or (official[0] if official else "")
             english=tags.get("name:en") or (official[1] if official else "")
@@ -208,12 +262,11 @@ def osm(output):
                               "p":ring,"c":centroid(ring),"k":kind(tags,ident),"in":True,
                               "mat":material,"col":None,"rcol":None,"osmId":element["id"],"tags":tags})
         area_keys={"landuse","natural","leisure","water"}
-        if closed and area_keys.intersection(tags) and "building" not in tags and tags.get("natural") not in {"tree","tree_row","coastline"}:
+        if closed and area_keys.intersection(tags) and "building" not in tags and tags.get("natural") not in {"tree","tree_row","coastline"} and len(ring)>=3:
             areas.append({"t":tags.get("landuse") or tags.get("leisure") or tags.get("natural") or tags.get("water"),
                           "n":tags.get("name") or tags.get("name:ko"),"p":ring,"osmId":element["id"]})
     if not buildings or not roads:raise SystemExit("OSM import returned no buildings or roads")
-    all_points=[p for b in buildings for p in b["p"]]+[p for road in roads for p in road["p"]]+[p for a in areas for p in a["p"]]+[o["p"] for o in trees+poi]+[p for row in tree_rows for p in row["p"]]
-    bounds=[min(p[0] for p in all_points)-60,min(p[1] for p in all_points)-60,max(p[0] for p in all_points)+60,max(p[1] for p in all_points)+60]
+    bounds=[rect[0]-80,rect[1]-80,rect[2]+80,rect[3]+80]
     data={"origin":list(WORLD_ORIGIN),"bounds":bounds,"hm":elevation_grid(bounds),
           "b":buildings,"r":roads,"a":areas,"trees":trees,"treeRows":tree_rows,"poi":poi,
           "campus":"yeongeon","entry":xy(*ENTRY_GEO),"entryGeo":[ENTRY_GEO[1],ENTRY_GEO[0]],

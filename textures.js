@@ -102,11 +102,19 @@ async function ground(G){
    c=mix(c,c*pineTint*canopy,mtn*0.78);
    float slope=1.0-clamp(vWN.y,0.0,1.0);
    float cragPatch=smoothstep(0.54,0.78,gdN(vWXZ/20.0+vec2(3.7,1.9))*0.7+crown*0.3);
-   float rockM=smoothstep(0.32,0.58,slope)*smoothstep(48.0,98.0,vWY)*cragPatch*gm2;
+   float rockM=smoothstep(0.28,0.56,slope)*smoothstep(44.0,92.0,vWY)*cragPatch*gm2;
    if(rockM>0.01){
-    float rk=gdN(vWXZ/4.5+vec2(vWY*0.25,0.0));
-    vec3 gran=mix(vec3(0.24,0.24,0.23),vec3(0.52,0.50,0.46),rk);
-    c=mix(c,gran,rockM*0.48);}}
+    vec2 rw=vec2(gdN(vWXZ*0.04+vec2(1.7,4.2)),gdN(vWXZ*0.04+vec2(8.3,2.9)))-0.5;
+    vec2 q1=mat2(0.82,-0.57,0.57,0.82)*(vWXZ*0.055+vec2(vWY*0.06,-vWY*0.04))+rw*1.2;
+    vec2 q2=mat2(0.62,0.78,-0.78,0.62)*(vWXZ*0.095+vec2(-vWY*0.05,vWY*0.07))-rw*1.0;
+    float rk=gdN(q1)*0.55+gdN(q2*1.6)*0.45;
+    float j1=abs(gdN(q1*1.45+rk*0.8)*2.0-1.0);
+    float j2=abs(gdN(q2*1.35-rk*0.7)*2.0-1.0);
+    float cr=smoothstep(0.025,0.21,min(j1,j2));
+    vec3 gran=mix(vec3(0.48,0.48,0.46),vec3(0.70,0.69,0.65),rk);
+    gran=mix(gran,vec3(0.60,0.54,0.46),smoothstep(0.54,0.85,gdN(vWXZ*0.035+3.1))*0.45);
+    gran*=mix(0.44,1.08,cr)*(1.0+clamp((dFdx(rk*cr)+dFdy(rk*cr))*2.6,-0.18,0.20));
+    c=mix(c,gran,rockM*0.74);}}
   // 근경 잔디·보도 미세 입체감(추가 텍스처 0): 화면 공간 휘도 미분으로 햇빛 요철 표현
   float mL=mix(dot(GrF,vec3(0.299,0.587,0.114)),dot(P,vec3(0.299,0.587,0.114)),walk);
   c*=1.0+clamp((dFdx(mL)+dFdy(mL))*1.35,-0.11,0.11)*(green+walk*0.9)*dAmt;}

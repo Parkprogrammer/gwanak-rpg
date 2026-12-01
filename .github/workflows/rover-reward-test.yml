@@ -3,6 +3,10 @@ on:
   pull_request:
     paths:
       - 'vehicles.js'
+      - 'server/vehicles.js'
+      - 'server/world.js'
+      - 'net.js'
+      - 'tests/quadruped-q02-*.*'
       - 'snupi.js'
       - 'tests/rover-512-reward-*.*'
       - '.github/workflows/rover-reward-test.yml'
@@ -23,6 +27,11 @@ jobs:
           node tests/rover-512-reward-unit.js
           node tests/rover-512-reward-server.mjs
           node tests/vehicle-async-session.mjs
+          node --check net.js
+          node --check server/vehicles.js
+          node --check server/world.js
+          node tests/quadruped-q02-unit.js
+          node tests/quadruped-q02-server.mjs
           node tests/servertest.mjs
           node tests/sleeptest.mjs
   browser:
@@ -36,3 +45,4 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install --with-deps chromium
       - run: node tests/run.js tests/rover-512-reward-browser.js
+      - run: node tests/run.js tests/quadruped-q02-browser.js

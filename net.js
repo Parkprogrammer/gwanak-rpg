@@ -393,7 +393,7 @@ const rideContext={G,send,hidden:()=>gpsHidden(),invalidate:()=>{lastP=null;},
     if(a){Object.assign(a,{x,z,tx:x,tz:z,r:0,mv:false,vx:0,vz:0});}
     return {x,z};
   }};
-let rideSupport=false,loadingRides=false,rideRetryMs=1500;
+let rideSupport=false,loadingRides=false,rideRetryMs=1500,quadrupedSupport=false;
 function syncRideSession(supported){
   rideSupport=supported&&!!me?.id;
   if(!rides.connect&&rideSupport&&window.createNetworkRides)Object.assign(rides,window.createNetworkRides(rideContext));
@@ -486,6 +486,7 @@ function handle(m) {
       prune();
       if (me) { removeAv(me.id); remember(me); setStatus("online"); closeLobby(); afterLogin(m); ghostFlush(); }
       else { setStatus("guest"); if (!ST.dismissed) lobbyWhenReady(); }
+      quadrupedSupport=m.cars===1&&m.quadruped===1;
       syncRideSession(m.cars===1);
       fire("players", players()); fire("board", board); fire("channels", { ch: myCh, list: chans }); renderEvent(); break;
     }
@@ -1426,7 +1427,7 @@ function makeMeetAv() {
 
 /* ───────── 공개 API ───────── */
 function players() { return [...AV.values()].filter(a => !isBlocked(a.id)).map(a => ({ id: a.id, name: a.c.name, label: dname(a.c), tag: a.c.tag, dup: !!a.c.dup, role: a.c.role, roleName: a.c.roleName, lv: a.c.lv, title: a.c.title, online: !!a.c.online, ch: a.c.online ? (a.c.ch || myCh) : 0, sameCh: !a.c.online || (a.c.ch || myCh) === myCh, x: a.x, z: a.z, inside: a.c.online ? a.c.inside || null : null, age: a.c.online && a.seen ? Math.round(performance.now() - a.seen) : null, what: a.st && a.st.what, lastSeen: a.c.lastSeen, likes: a.c.likes, look: a.c.look })); }
-window.__net = { on, rides, players, say, emote, openLobby, closeLobby, saveNow, reconnect: reconnectHere, worldMin, now: srvNow, serverVersion: () => SV, status: () => status, me: () => me, board: () => board, chat: () => chatLog.slice(), offlineState, place, defaultSched,
+window.__net = { on, rides, supportsQuadruped:()=>welcomed&&quadrupedSupport, players, say, emote, openLobby, closeLobby, saveNow, reconnect: reconnectHere, worldMin, now: srvNow, serverVersion: () => SV, status: () => status, me: () => me, board: () => board, chat: () => chatLog.slice(), offlineState, place, defaultSched,
   presidentAuth, presidentOk: () => presOk || !!(me && me.presOk),
   channels: () => chans.slice(), channel: () => myCh, switchChannel, block, blocked: isBlocked, report, notice: () => notice,
   get boss() { return boss; }, get meetup() { return meetup; }, _handle: handle, _send: send,

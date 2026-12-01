@@ -3,11 +3,11 @@
 import "../fleet-specs.js";
 import "../fleet-coast.js";
 // The research rover is an owned lab vehicle outside the campus traffic fleet.
-const fleet={...globalThis.FleetSpecs,rover:{kind:"car",seats:4,mass:1.48,length:2.8,width:1.65}};
+const fleet={...globalThis.FleetSpecs,rover:{kind:"car",seats:4,mass:1.48,length:2.8,width:1.65},quadruped:{kind:"car",seats:1,mass:1.15,length:2.9,width:1.72}};
 const LIMIT = 160, RANGE = 8, SLOW = 4, MAX_SPEED = 65;
 const MAX_PATROLS=3, DISPATCH_TTL=90000;
 const ID = /^[a-zA-Z0-9_.:,~-]{1,100}$/;
-const OWN_MODELS = new Map([["pcx","moto"],["ray","car"],["sl63","car"],["rover","car"]]);
+const OWN_MODELS = new Map([["pcx","moto"],["ray","car"],["sl63","car"],["rover","car"],["quadruped","car"]]);
 const legacyOwned={sadalla:"pcx",scooter:"pcx",classic:"pcx",kei:"ray",sedan:"sl63"};
 function migrate(row){
   if(Object.hasOwn(fleet,row.model)){
@@ -172,7 +172,7 @@ export class SharedVehicles {
     for (const k of occupants) {
       const s = k.st, moving = Math.abs(c.v) > .1;
       Object.assign(s, { x:c.x, z:c.z, y:c.yaw, inside:null, had:true, mv:moving ? 1 : 0,
-        r:c.driver===s.id ? (c.kind==="moto" ? 3 : 5) : 0, vx:c.v*Math.sin(c.yaw), vz:c.v*Math.cos(c.yaw) });
+        r:c.driver===s.id ? (c.model==="quadruped"?8:c.kind==="moto" ? 3 : 5) : 0, vx:c.v*Math.sin(c.yaw), vz:c.v*Math.cos(c.yaw) });
       s.pv = (s.pv || 0) + 1;
       this.world.queueP(k);
       // A driver's last accepted pose can be the final packet before hibernation. Other seat attachments

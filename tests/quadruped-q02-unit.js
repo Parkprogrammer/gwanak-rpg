@@ -1,0 +1,20 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
+const s=fs.readFileSync(require("node:path").join(__dirname,"..","vehicles.js"),"utf8");
+const take=(a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+1);assert(i>=0&&j>i);return s.slice(i,j);};
+const window={GwanakMode:{isMulti:()=>false}};
+const api=vm.runInNewContext(`(function(){const rides=()=>window.__net?.rides;const toast=()=>{},L=k=>k;
+${take("function quadAvailable()","const ownKey=")}
+${take("function quadStance(","let ghostMaterial;")}
+return {quadAvailable,checkQuad,quadGait};})()`,{window});
+assert.equal(api.quadAvailable(),true);
+window.GwanakMode.isMulti=()=>true;
+assert.equal(api.checkQuad("quadruped"),false);assert.equal(api.checkQuad("rover"),true);
+window.__net={rides:{enabled:()=>true},supportsQuadruped:()=>false};assert.equal(api.quadAvailable(),false);
+window.__net.supportsQuadruped=()=>true;assert.equal(api.quadAvailable(),true);
+const legs=[0,Math.PI,Math.PI,0].map(offset=>({hip:{rotation:{x:0}},knee:{rotation:{x:0}},offset}));
+const mesh={userData:{quad:{legs,phase:0,x:null,z:null}}};
+api.quadGait(mesh,0,0);api.quadGait(mesh,.3,0);
+assert.ok(legs[0].hip.rotation.x>0);assert.ok(legs[1].hip.rotation.x<0);assert.equal(legs[0].hip.rotation.x,legs[3].hip.rotation.x);
+api.quadGait(mesh,.3,0);assert.ok(legs.every(l=>l.hip.rotation.x===0&&l.knee.rotation.x===0));
+api.quadGait(mesh,500,0);assert.equal(mesh.userData.quad.phase,0);
+console.log("PASS: capability gate, diagonal gait, idle and teleport reset");

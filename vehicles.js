@@ -13,10 +13,11 @@ const L=(k,e,...a)=>{let s=window.I18N&&I18N.L?I18N.L(k,e):k;if(a.length){let i=
 const num=n=>Math.round(n).toLocaleString();
 
 /* ───────── 카탈로그 ───────── */
-const ORDER=["rover","pcx","ray","sl63"];
+const ORDER=["rover","quadruped","pcx","ray","sl63"];
 const rover={name:"관악 탐사 로봇 R-01",icon:"🤖",kind:"car",price:180000,rent:1500,code:7,len:2.8,wid:1.65,acc:9,brake:12,vFree:17,vRace:25,hill:.25,steer:.68,wb:1.65,upkeep:500,fuel:15,desc:"가상의 연구용 4륜 탑승 로봇. 언덕에 강하고 저렴하게 체험할 수 있어요.",seats:4,mass:1.48};
+const quadruped={name:L("관악 보행 로봇 Q-02","Gwanak Q-02 quadruped"),icon:"🤖",kind:"car",price:420000,rent:3200,code:8,len:2.9,wid:1.72,acc:6,brake:12,vFree:10,vRace:14,hill:.15,steer:.76,wb:1.65,upkeep:700,fuel:20,desc:L("가상의 1인승 4족 보행 연구 로봇. 저속 탐사와 언덕 주행용입니다.","A fictional single-seat walking research robot for slow exploration and hills."),seats:1,mass:1.15};
 const shop={
-  rover,
+  rover,quadruped,
   pcx:{price:320000,rent:3000,upkeep:1200,fuel:30,code:2},
   ray:{price:2000000,rent:15000,upkeep:4000,fuel:90,code:4},
   sl63:{price:6500000,rent:39000,upkeep:9000,fuel:180,code:5}
@@ -28,10 +29,10 @@ const CAT=Object.fromEntries(Object.entries(FleetSpecs).map(([id,f])=>{
     acc:bike?9:id==="roadster"?15:id==="shuttle"?5:10,brake:bike?10:13,hill:.7,steer:bike?.56:.46,
     code:bike?2:5,...shop[id],desc:id==="sl63"?"교수님의 2인승 소프트탑 로드스터":f.seats+"인승"}];
 }));
-CAT.rover=rover;
+CAT.rover=rover;CAT.quadruped=quadruped;
 const legacy={kei:"ray",sedan:"sl63",scooter:"pcx",classic:"pcx",sadalla:"pcx"};
 const modelId=id=>Object.hasOwn(CAT,id)?id:Object.hasOwn(legacy,id)?legacy[id]:"avante";
-const BY_CODE={7:"rover",2:"pcx",3:"pcx",4:"ray",5:"sl63",6:"pcx"};
+const BY_CODE={8:"quadruped",7:"rover",2:"pcx",3:"pcx",4:"ray",5:"sl63",6:"pcx"};
 
 /* ───────── 상태 ───────── */
 // 저장(ext.vehicles): own{id:{at,km,paid}}, sel, upDay, rec{course:{best,veh,at}}, rewDay{course:day}, rewAt, tickets
@@ -41,6 +42,9 @@ const saveGhost=()=>{try{localStorage.setItem(GH_KEY,JSON.stringify(GHOST));}cat
 let G=null;
 const D={on:false,id:null,source:null,campus:null,spec:null,x:0,z:0,yaw:0,v:0,steer:0,mesh:null,pitch:0,roll:0,alt:0,thrust:0,boost:false,fuelAcc:0,kmAcc:0,msg:{}};
 const rides=()=>window.__net?.rides;
+// Independent Pages/Workers deployments: don't charge for an unsupported online model.
+function quadAvailable(){return !(window.GwanakMode?.isMulti?.()||rides()?.enabled())||!!(rides()?.enabled()&&window.__net?.supportsQuadruped?.());}
+function checkQuad(id){if(id!=="quadruped"||quadAvailable())return true;toast(L("온라인 보행 로봇은 서버 업데이트 후 이용할 수 있어요.","Online quadrupeds require the server update."));return false;}
 const ownKey=id=>rides()?.ownId(id);
 const ownRide=()=>!D.campus&&(!D.shared||D.shared.id===ownKey(D.id));
 const carType=car=>modelId(car.model);
@@ -243,11 +247,46 @@ function makeRover(){
   const mesh=new THREE.Mesh(roverGeometry,roverMaterial);
   mesh.name="veh-rover";mesh.castShadow=true;mesh.rotation.order="YXZ";return mesh;
 }
+// Original low-poly Q-02: shared geometry; independent hip/knee transforms.
+let quadGeometry,quadMaterial;
+function makeQuadruped(){
+  if(!quadGeometry){
+    quadGeometry={
+      body:merge([geoBox("#d3dce4",0,1.03,0,1.31,.39,2.23),geoBox("#26394a",0,1.28,-.24,.83,.18,.82),geoBox("#253845",0,1.28,.65,.86,.32,.57),geoBox("#79e6d4",0,1.32,.944,.63,.09,.035),geoBox("#eead43",0,1.14,-1.14,.8,.12,.035)]),
+      upper:merge([geoCyl("#2d4352",0,0,0,.15,.28,12),geoBox("#c1cdd6",0,-.23,0,.22,.48,.26)]),
+      lower:merge([geoCyl("#344a57",0,0,0,.115,.25,10),geoBox("#728b99",0,-.22,0,.15,.44,.2),geoBox("#26353d",0,-.43,.045,.27,.14,.31)]),
+      rider:(()=>{const p=[];rider(p,1.37,-.23,"#e8bc63");return merge(p);})()
+    };
+    quadMaterial=new THREE.MeshLambertMaterial({vertexColors:true});
+  }
+  const root=new THREE.Group();root.name="veh-quadruped";root.rotation.order="YXZ";
+  const part=(g,parent)=>{const m=new THREE.Mesh(g,quadMaterial);m.castShadow=true;parent.add(m);return m;};
+  part(quadGeometry.body,root);
+  const seat=part(quadGeometry.rider,root);seat.name="quad-rider";seat.visible=false;
+  const legs=[];
+  for(const x of [-.68,.68])for(const z of [-.88,.88]){
+    const hip=new THREE.Group();hip.position.set(x,.98,z);root.add(hip);part(quadGeometry.upper,hip);
+    const knee=new THREE.Group();knee.position.y=-.46;hip.add(knee);part(quadGeometry.lower,knee);
+    hip.name="quad-hip";knee.name="quad-knee";legs.push({hip,knee,offset:x*z>0?0:Math.PI});
+  }
+  root.userData.quad={legs,seat,phase:0,x:null,z:null};
+  return root;
+}
+function quadStance(mesh){const q=mesh?.userData.quad;if(!q)return;for(const {hip,knee} of q.legs){hip.rotation.x=0;knee.rotation.x=0;}}
+function quadRider(mesh,on){const q=mesh?.userData.quad;if(q)q.seat.visible=!!on;}
+function quadGait(mesh,x,z){
+  const q=mesh.userData.quad;if(!q)return;
+  const distance=q.x===null?0:Math.hypot(x-q.x,z-q.z);q.x=x;q.z=z;
+  if(!Number.isFinite(distance)||distance<.0001||distance>4){quadStance(mesh);if(distance>4)q.phase=0;return;}
+  q.phase=(q.phase+distance*Math.PI*1.6)%(Math.PI*2);
+  for(const {hip,knee,offset} of q.legs){const swing=Math.sin(q.phase+offset);hip.rotation.x=.35*swing;knee.rotation.x=.25*Math.max(0,swing);}
+}
 let ghostMaterial;
 function makeMesh(id,ghost){
-  const mesh=id==="rover"?makeRover():FleetModels.create(modelId(id));
+  const mesh=id==="rover"?makeRover():id==="quadruped"?makeQuadruped():FleetModels.create(modelId(id));
   mesh.userData.vid=modelId(id);
   if(ghost){
+    quadRider(mesh,true);
     ghostMaterial ||=new THREE.MeshBasicMaterial({color:0x9bb8c4,transparent:true,opacity:.32,depthWrite:false});
     mesh.traverse(part=>{if(part.isMesh)part.material=ghostMaterial;});
   }
@@ -267,6 +306,7 @@ function canDrive(){const P=G.P;if(!started()){toast("게임을 시작한 뒤에
 function pickId(id){if(id&&S.own[id])return id;if(S.sel&&S.own[S.sel])return S.sel;const o=owned();if(!o.length)return null;return o.sort((a,b)=>CAT[b].price-CAT[a].price)[0];}
 function summon(id){if(!G)return false;if(D.on)return true;if(!canDrive())return false;id=pickId(id);
   if(!id){toast("탈것이 없어요. 🚗 메뉴의 '관악 중고 탈것 상회'에서 살 수 있어요");return false;}
+  if(!checkQuad(id))return false;
   const P=G.P;
   const online=rides()?.enabled(),existing=online&&rides().get(ownKey(id));
   if(existing&&(existing.driver||existing.passengers?.length)){toast(L("이미 사람이 타고 있어요.","Someone is already in this vehicle."));return false;}
@@ -294,6 +334,7 @@ function mount(id,x,z,yaw,car=null,shared=null,sharedMesh=null,role="driver"){co
   if(mesh.parent!==G.scene)G.scene.add(mesh);placeMesh(mesh,x,z,yaw,0);
   if(!shared&&role==="driver"&&car?.source==="traffic"&&id==="shuttle")reportWanted("shuttle");
   if(!shared){
+    quadRider(mesh,true);
     FleetModels.occupant(mesh,0,true);
     if(id==="sl63")VehicleEntry.seatAvatar(mesh,0,P.obj);
   }
@@ -381,6 +422,7 @@ function enterSharedWorld(){
 function sharedModel(car){return makeMesh(carType(car));}
 function sharedPillion(mesh,car){
   const model=carType(car||{model:mesh.userData.vid});
+  quadRider(mesh,!!car?.driver);if(!car?.v)quadStance(mesh);
   FleetModels.occupant(mesh,0,!!car?.driver&&!window.VehicleEntry?.seatBusy(mesh,0));
   const count=car?.passengers?.length||0,previous=mesh.userData.passengerCount||0;
   for(let seat=1;seat<=Math.max(count,previous);seat++)FleetModels.occupant(mesh,seat,seat<=count&&!window.VehicleEntry?.seatBusy(mesh,seat));
@@ -523,6 +565,7 @@ function finishExit(force,dest,exitSpeed){
   const [px,pz]=dest||G.freeSpot(D.x,D.z,D.x+1,D.z);
   if(D.id==="roadster"&&D.role==="driver"){FleetModels.thrust(D.mesh,0,false,1);if(D.alt)placeMesh(D.mesh,D.x,D.z,D.yaw,0);}
   if(!shared){
+    quadRider(D.mesh,false);quadStance(D.mesh);
     FleetModels.occupant(D.mesh,0,false);
     if(D.id==="sl63")VehicleEntry.seatAvatar(D.mesh,0,null);
   }
@@ -559,6 +602,7 @@ function poseSpec(id,walk){const k=id+(walk?"w":"");if(PSPEC[k])return PSPEC[k];
   return PSPEC[k]={wb:s.wb,tr:car?s.wid*0.85:0.2,y0:0,rate:car?8:9,rk:car?1:0,pmax:0.4,walk:!!walk};}
 // 언덕 자세: VehPose.pose(앞뒤, 좌우 바퀴 노면 높이로 pitch, roll, 연석 흡수). 오토바이는 그 위에 조향 기울기만 더한다
 function placeMesh(m,x,z,yaw,leanExtra){const id=m.userData.vid,s=CAT[id];const V=VP();
+  if(id==="quadruped")quadGait(m,x,z);
   if(V){const r=V.pose(m,x,z,yaw,poseSpec(id,onWalk(x,z)));if(leanExtra)m.rotation.z+=leanExtra;return r?-r.pitch:0;}
   const L=s.len*0.42,W=s.kind==="car"?s.wid*0.45:0.25;
   const fx=Math.sin(yaw),fz=Math.cos(yaw),lx=Math.cos(yaw),lz=-Math.sin(yaw);
@@ -609,7 +653,7 @@ function claimRoverReward(){
   saveSoon();
   return true;
 }
-function buy(id){const s=CAT[id];if(!Object.hasOwn(shop,id)||busy)return false;
+function buy(id){const s=CAT[id];if(!Object.hasOwn(shop,id)||busy||!checkQuad(id))return false;
   if(S.own[id]){toast("이미 가지고 있어요");return false;}
   if(!started()){toast("게임을 시작한 뒤에 살 수 있어요");return false;}
   busy=true;try{const P=G.P,price=isPres()?0:s.price,before=P.pay;
@@ -635,7 +679,7 @@ function sell(id,recalled=false){const s=CAT[id];if(!s||!S.own[id]||busy)return 
   try{G.markSide&&G.markSide();}catch(_){}toast(`${s.icon} ${s.name}을(를) ${won(v)}에 팔았어요`);saveSoon();return true;}finally{busy=false;}}
 
 /* ───────── 빌리기 ───────── */
-function rent(id){const s=CAT[id];if(!s||!s.rent||busy)return false;if(S.own[id]){toast(L("이미 가지고 있어요","You already have it"));return false;}
+function rent(id){const s=CAT[id];if(!s||!s.rent||busy||!checkQuad(id))return false;if(S.own[id]){toast(L("이미 가지고 있어요","You already have it"));return false;}
   if(rentId()){toast(L("한 번에 한 대만 빌릴 수 있어요","You can rent only one at a time"));return false;}
   if(!started()){toast(L("게임을 시작한 뒤에 빌릴 수 있어요","Start the game first to rent"));return false;}
   const fee=isPres()?0:s.rent;if(!payN(fee)){toast(L("관악페이가 모자라요 ({s}원 필요)","Not enough Gwanak Pay (₩{s} needed)",num(fee)));return false;}
@@ -761,7 +805,7 @@ function coastClearance(car,signedDistance){
   return clear;
 }
 function stopCoast(c){
-  c.v=c.parked.v=0;delete c.parked.coast;coasting.delete(c.mesh);
+  c.v=c.parked.v=0;delete c.parked.coast;coasting.delete(c.mesh);quadStance(c.mesh);
   if(!c.campus)c.parked.t0=G.t;
 }
 function stepCoasts(dt){
@@ -1027,7 +1071,7 @@ function lineMesh(){const c=document.createElement("canvas");c.width=64;c.height
   for(const sx of [-7,7]){const pole=new THREE.Mesh(new THREE.BoxGeometry(0.25,5.5,0.25),new THREE.MeshLambertMaterial({color:"#e8b04a"}));pole.position.set(sx,2.75,0);grp.add(pole);}G.scene.add(grp);return grp;}
 function placeRing(m,c,i,y){const p=c.pts[i],q=c.pts[Math.min(c.pts.length-1,i+1)],o=c.pts[Math.max(0,i-1)];const yaw=Math.atan2(q[0]-o[0],q[1]-o[1]);m.position.set(p[0],surfY(p[0],p[1])+(y||3.6),p[1]);m.rotation.set(0,yaw,0);m.visible=true;}
 function startRace(cid,recalled=false){if(!G)return false;if(D.role==="passenger"||!ownRide()){toast(L("레이스에는 내 차나 대여차로 참가해요.","Enter the race in an owned or rented vehicle."));return false;}const C=buildCourses();const c=C&&C[cid];if(!c){toast("코스를 만들 수 없어요");return false;}
-  if(!owned().length){toast("🏁 레이싱은 탈것을 가진 사람만 나갈 수 있어요");return false;}if(!recalled&&rides()?.enabled()){
+  if(!owned().length){toast("🏁 레이싱은 탈것을 가진 사람만 나갈 수 있어요");return false;}if(!checkQuad(D.on?D.id:pickId()))return false;if(!recalled&&rides()?.enabled()){
     const id=D.on?D.id:pickId();return recallEmpty(id,()=>startRace(cid,true));
   }
   if(R.on)stopRace(true);
@@ -1199,7 +1243,7 @@ function avatar(a,dt){
   let e=AVS.get(a.id);if(!e){e={mesh:null,code:0};AVS.set(a.id,e);}
   const code=a.r|0,id=BY_CODE[code];
   e.x=a.x;e.z=a.z;e.yaw=a.yaw;e.r=id?code:0;
-  if(e.code!==code){if(e.mesh)e.mesh.removeFromParent();e.code=code;e.mesh=id?makeMesh(id):null;if(e.mesh)a.root.add(e.mesh);}
+  if(e.code!==code){if(e.mesh)e.mesh.removeFromParent();e.code=code;e.mesh=id?makeMesh(id):null;if(e.mesh){quadRider(e.mesh,true);a.root.add(e.mesh);}}
   a.body.visible=!e.mesh;
   // 월드 기준 자세(VehPose)를 구한 뒤 아바타 root 기준으로 옮긴다
   if(e.mesh){placeMesh(e.mesh,a.x,a.z,a.yaw,0);const rp=a.root.position;e.mesh.position.x-=rp.x;e.mesh.position.y-=rp.y;e.mesh.position.z-=rp.z;

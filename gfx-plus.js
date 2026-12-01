@@ -110,7 +110,7 @@ function collect(winter){const fx=FX();
   const v=new T.Vector3();G.scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.geometry||!o.material||/^roads-/.test(o.name))return;
     const g=o.geometry;if(!g.attributes||!g.attributes.normal)return;if(!g.boundingSphere)g.computeBoundingSphere();o.getWorldScale(v);const r=g.boundingSphere.radius*Math.max(v.x,v.y,v.z);if(r<8)return;
     const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms)enqueue(m,1,o);});}
-let bootAt=0,nextEffectAt=0,pending=null,parallel=false;
+let bootAt=0,nextEffectAt=0,pending=null,retiring=null,parallel=false;
 const effectBatch=new T.Group();
 let compileMesh;
 effectBatch.traverse=visit=>visit(compileMesh);
@@ -131,13 +131,33 @@ function sourceDisposed(event){
   seen.delete(event.target);
   releasePending(false);
 }
+// ANGLE can still be finishing a link after the source mesh is gone. Keep at
+// most one cancelled GPU reference and let Three release it after completion.
+function finishRetiring(){
+  if(!retiring)return true;
+  if(!R.getContext().isContextLost()&&!retiring.program.isReady())return false;
+  const preview=retiring.preview;
+  retiring=null;
+  preview.dispose();
+  return true;
+}
 function releasePending(retry){
   if(!pending)return;
   const {job,preview}=pending;
+  // If compile threw after acquiring its program, Three still owns the reference.
+  const program=pending.program||R.properties.get(preview).programs?.values().next().value;
   pending=null;
   job.material.removeEventListener("dispose",sourceDisposed);
-  preview.dispose();
   if(retry&&!job.material.userData.gpKind)Q.push(job);
+  if(program&&!R.getContext().isContextLost()&&!program.isReady()){
+    // Only EventDispatcher/Material.dispose are needed by Three's release hook.
+    // Detach the compile-only view from the source, its textures and callbacks.
+    Object.setPrototypeOf(preview,T.Material.prototype);
+    delete preview.userData;
+    delete preview.onBeforeCompile;
+    delete preview.customProgramCacheKey;
+    retiring={preview,program};
+  }else preview.dispose();
 }
 function submitEffect(job){
   const {mesh,material,kind}=job;
@@ -161,6 +181,7 @@ function submitEffect(job){
   pending.program=R.properties.get(preview).currentProgram;
 }
 function advanceEffects(){
+  if(retiring&&!finishRetiring())return;
   if(!Q.length&&!pending)return;
   if(!API.on||R.getContext().isContextLost())return;
   if(pending){
@@ -338,11 +359,11 @@ setInterval(()=>{if(!document.hidden&&!document.getElementById("ui-gfxplus-row")
 /* ───────── 붙이기 ───────── */
 function install(g){G=g;R=g.renderer;bootAt=performance.now();
   parallel=R.extensions.has("KHR_parallel_shader_compile");
-  R.domElement.addEventListener("webglcontextlost",()=>releasePending(true));
+  R.domElement.addEventListener("webglcontextlost",()=>{releasePending(true);finishRetiring();});
   R.domElement.addEventListener("webglcontextrestored",()=>{parallel=R.extensions.has("KHR_parallel_shader_compile");});
   g.scene.traverse(o=>{if(o.isDirectionalLight&&!SUN)SUN=o;if(o.isHemisphereLight&&!HEMI)HEMI=o;});
   const prev=g.scene.onBeforeRender;g.scene.onBeforeRender=function(r,s,cam,rt){if(prev)try{prev.call(this,r,s,cam,rt);}catch(e){}if(cam!==G.camera)return;try{frame(cam);}catch(e){if(ST.errors++<5)console.warn("[gfx+] frame",e);}};
-  setInterval(()=>{if(document.hidden)return;try{tick();}catch(e){if(ST.errors++<5)console.warn("[gfx+] tick",e);}},500);
+  setInterval(()=>{try{if(retiring)finishRetiring();if(!document.hidden)tick();}catch(e){if(ST.errors++<5)console.warn("[gfx+] tick",e);}},500);
   API.stats=()=>Object.assign({on:API.on,tier:tierNow(),fx:FX(),season:season(),hmReady:!!U.gpHM.value,queue:Q.length+(pending?1:0)},ST);API.ready=true;}
 (function wait(n){const g=window.__g;if(g&&g.renderer&&g.scene&&g.camera&&g.skyDome&&g.P&&window.GFX&&(GFX.ready||GFX.off)){if(GFX.off){API.off=true;return;}try{install(g);}catch(e){console.warn("[gfx+] install",e);}}else if(n<2400)setTimeout(()=>wait(n+1),100);})(0);
 })();

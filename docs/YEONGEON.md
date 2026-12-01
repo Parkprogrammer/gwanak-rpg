@@ -16,6 +16,8 @@ The region follows the UW RPG production pattern:
 - SNU Medicine official campus map: https://medicine.snu.ac.kr/fnt/contactMap.do
 - SNU Yeongeon campus and access information: https://snu.ac.kr/about/multicampus/yongon
 - SNU Hospital campus guide: https://www.snuh.org/content/E003002001.do
+- SNU Hospital building map: https://www.snuh.org/e-map.pdf
+- VisitKorea description of the former Daehan Hospital: https://english.visitkorea.or.kr/svc/whereToGo/locIntrdn/rgnContentsView.do?vcontsId=81366
 - Former Daehan Hospital / Seoul Daehan Hospital heritage description: https://encykorea.aks.ac.kr/Article/E0005688
 - OpenStreetMap data and ODbL attribution: https://www.openstreetmap.org/copyright
 - Open-Meteo elevation API: https://open-meteo.com/en/docs/elevation-api
@@ -31,7 +33,7 @@ python tools/import_yeongeon.py --output campus-yeongeon.json
 python tools/mapillary_evidence.py --campus campus-yeongeon.json --all-buildings --max-queries 80 --output evidence/yeongeon-mapillary.json
 ```
 
-GitHub Actions workflow: `.github/workflows/yeongeon.yml`. It supports manual dispatch and a weekly refresh. The workflow publishes generated data only after schema checks. The Mapillary step runs only when `MAPILLARY_TOKEN` or `MAPILLARY_ACCESS_TOKEN` is configured as a repository Actions secret. Tokens are never written to the generated JSON or printed in logs.
+GitHub Actions workflow: `.github/workflows/yeongeon.yml`. It supports manual dispatch and a weekly refresh. It imports the OSM/elevation data, runs schema checks, builds the Daehan clock tower with `tools/blender/yeongeon_landmarks.py`, and publishes the generated map and GLB. The workflow publishes generated data only after schema checks. The Mapillary step runs only when `MAPILLARY_TOKEN` or `MAPILLARY_ACCESS_TOKEN` is configured as a repository Actions secret. Tokens are never written to the generated JSON or printed in logs.
 
 ## Building detail
 
@@ -41,11 +43,11 @@ The runtime generates:
 - Footprint-based extruded building shells with roof surfaces.
 - Floor-by-floor window bays, glazing, mullions, frames, concrete/stone bands and vertical piers.
 - Entrance canopies and rooftop mechanical units for named institutional buildings.
-- A special clock-tower treatment for the former Daehan Hospital (D), based on its historic two-storey brick building and four-storey clock tower profile.
+- A Blender-built, lazy-loaded GLB clock tower for the former Daehan Hospital (D), based on the historic two-storey brick building and Neo-Baroque clock tower; a procedural fallback remains if the GLB is unavailable.
 - OSM street and footway surfaces, green areas, mapped trees and an elevation-sampled terrain mesh.
 
 ## Accuracy and performance notes
 
 OSM building footprints and tags are source data, not a guarantee of survey accuracy. Height/floor defaults are estimates when OSM does not provide values. The official map is used for names and site context; detailed dimensions, materials and untagged building identities must be checked against Mapillary imagery or additional official plans before claiming survey-grade accuracy.
 
-Only the region's terrain, buildings, streets and mapped tree instances are constructed on first entry. The existing Gwanak map, save format, vehicle simulation and NPC population remain unchanged. On return to Gwanak, Yeongeon meshes and temporary building records are disposed.
+Only the region's terrain, buildings, streets and mapped tree instances are constructed on first entry. The Daehan clock-tower GLB is marked `lazy` in `models/manifest.json` and is not downloaded during Gwanak startup. The existing Gwanak map, save format, vehicle simulation and NPC population remain unchanged. On return to Gwanak, Yeongeon meshes and temporary building records are disposed.

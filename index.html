@@ -1205,7 +1205,15 @@ function simStep(dt,fast){ // dt: 게임 분
   const h=hourOf();for(const c of CATS){if(c.nap>0){c.nap-=dt;continue;}if(moveToward(c,c.tx,c.tz,20,dt)){if(rnd()<0.3&&h>11&&h<16)c.nap=20+rnd()*40;else{c.tx=c.home[0]+(rnd()-.5)*40;c.tz=c.home[1]+(rnd()-.5)*30;}}}
   if(!fast){chatCD-=dt;if(chatCD<=0){chatCD=0.4+rnd()*0.6;const near=npcs.filter(n=>n.vis&&Math.hypot(n.x-P.x,n.z-P.z)<70);if(near.length&&HK("chatter",near)!==true)say(pick(near),fill(pick(CHAT)));}}
 }
-function say(n,text){if(n.bubble){n.obj.remove(n.bubble);n.bubble.material.map.dispose();n.bubble.material.dispose();}const s=makeLabel(text);s.scale.multiplyScalar(0.5);s.position.y=3.2;n.obj.add(s);n.bubble=s;n.bubT=4;}
+function clearBubble(n){
+  const bubble=n.bubble;
+  if(!bubble)return;
+  n.obj.remove(bubble);
+  bubble.material.map.dispose();
+  bubble.material.dispose();
+  n.bubble=null;
+}
+function say(n,text){clearBubble(n);const s=makeLabel(text);s.scale.multiplyScalar(0.5);s.position.y=3.2;n.obj.add(s);n.bubble=s;n.bubT=4;}
 function attendCheck(){const h=hourOf();for(const c of P.classes){if(c.st!=="todo")continue;
   if(P.inside===c.b&&h>=c.h-0.25&&h<c.h+0.5){const late=h>c.h+0.1;c.st=late?"late":"done";P.gpa=Math.min(4.3,P.gpa+(late?0.01:0.03));toast(`${c.name} ${late?"지각":"출석"}${c.room?", "+c.room:""}`);if(c.prof)c.prof.rel++;sideDirty=true;}
   else if(h>=c.h+0.5){c.st="miss";P.gpa=Math.max(0,P.gpa-0.02);toast(c.name+" 결석. 교수님이 기억합니다");sideDirty=true;}}}
@@ -1464,7 +1472,7 @@ function frame(now){
   const r=activeRumor();
   for(const n of npcs){if(!n.vis)continue;const nx=n.path.length?n.path[0]:null;
     if(n._hx!==n.x||n._hz!==n.z||n._hy==null){n._hx=n.x;n._hz=n.z;n._hy=standingHeight(n.x,n.z);n.obj.position.set(n.x,n._hy,n.z);if(nx)n.obj.rotation.y=Math.atan2(nx[0]-n.x,nx[1]-n.z);}
-    n.dot.visible=!photo&&!!(r&&n.rum.has(r.id));n.ring.visible=!photo&&!!(n.quest&&!n.quest.done);if(n.bubT>0){n.bubT-=rdt;if(n.bubT<=0&&n.bubble){n.obj.remove(n.bubble);n.bubble=null;}}}
+    n.dot.visible=!photo&&!!(r&&n.rum.has(r.id));n.ring.visible=!photo&&!!(n.quest&&!n.quest.done);if(n.bubT>0){n.bubT-=rdt;if(n.bubT<=0)clearBubble(n);}}
   for(const c of CATS){if(c._hx!==c.x||c._hz!==c.z||c._hy==null){c._hx=c.x;c._hz=c.z;c._hy=standingHeight(c.x,c.z);c.obj.position.set(c.x,c._hy,c.z);c.obj.rotation.y=Math.atan2(c.tx-c.x,c.tz-c.z)-Math.PI/2;}}
   if(!MOBILE||hudT-rdt<=0||photo){const maxLD=MOBILE?Math.min(180,Math.max(110,camDist*2.2)):Math.max(120,camDist*4);for(const b of NAMED){const d=Math.hypot(b.c[0]-P.x,b.c[1]-P.z);b.labelS.visible=!photo&&!b.collapsed&&d<maxLD;}}
   let q=P.quests.find(q=>!q.done);if(!q){const c=P.classes.find(c=>c.st==="todo");if(c)q={type:"class",target:c.b};}if(q){let x,y,z;if(q.type==="cat"){const c=CATS.find(c=>c.name===q.target);x=c.x;z=c.z;y=hAt(x,z)+3.5;}else{x=q.target.c[0];z=q.target.c[1];y=q.target.top+11;}

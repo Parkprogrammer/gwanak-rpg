@@ -39,9 +39,9 @@ jobs:
           else
             status=$?
             cat "$log"
-            if grep -Fxq 'All Overpass mirrors failed' "$log" && grep -Eq 'Overpass mirror failed:.*(timed out|HTTP (429|502|503|504))' "$log"; then
-              echo "::warning::OSM mirrors unavailable. No new map was published."
-              echo "OSM refresh deferred because its providers were unavailable." >> "$GITHUB_STEP_SUMMARY"
+            if [ "$status" -eq 75 ]; then
+              echo "::warning::OSM providers are temporarily unavailable; retaining the previous map."
+              echo "OSM refresh deferred. Existing published campus data was not modified." >> "$GITHUB_STEP_SUMMARY"
               echo "updated=false" >> "$GITHUB_OUTPUT"
             else
               exit "$status"

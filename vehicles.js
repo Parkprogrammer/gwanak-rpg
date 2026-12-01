@@ -513,7 +513,7 @@ function stepWanted(dt){
     if(u.replan<=0){u.replan=2;const from=G.nearestNode(u.x,u.z),to=G.nearestNode(x,z);u.path=(G.astar(from,to,false)||[]).slice(1).map(i=>G.NODES[i]).filter(Boolean);}
     const d=Math.hypot(x-u.x,z-u.z);let direct=d<12&&patrolSight(u,P);
     if(!direct&&u.path.length){while(u.path.length&&Math.hypot(u.path[0][0]-u.x,u.path[0][1]-u.z)<1.2)u.path.shift();if(u.path.length)[x,z]=u.path[0];}
-    const dx=x-u.x,dz=z-u.z,dist=Math.hypot(dx,dz),step=Math.min(dist,dt*(window.__mclock?15:9));
+    const dx=x-u.x,dz=z-u.z,dist=Math.hypot(dx,dz),step=Math.min(dist,dt*9);
     if(dist>.9){const nx=u.x+dx/dist*step,nz=u.z+dz/dist*step;if(patrolClear(nx,nz)){u.x=nx;u.z=nz;u.mesh.rotation.y=Math.atan2(dx,dz);}else u.replan=0;}
     u.mesh.position.set(u.x,G.standingHeight(u.x,u.z),u.z);
     if(!P.inside&&!D.on&&seen&&Math.hypot(P.x-u.x,P.z-u.z)<1.6&&u.hit===0){u.hit=3;window.Vitals?.hurt?.(5,{src:"patrol",why:L("캠퍼스 지킴이에게 붙잡힘","Caught by campus patrol")});}
@@ -796,7 +796,7 @@ function collide(o,nx,nz,closing){
 }
 function drive(rdt){const P=G.P,s=D.spec;
   if(P.inside||P.riding||(window.Taxi&&Taxi.riding&&Taxi.riding())){dismount(true);return;}
-  const sp=G.speed||0;let dt=sp>0?rdt*(window.__mclock&&!R.on&&D.role!=="passenger"?2:1):0;
+  const sp=G.speed||0;let dt=sp>0?rdt:0;
   if(R.on&&R.phase==="count")dt=0;
   // 입력
   let th=0,st=0;if(KS.w||KS.arrowup)th+=1;if(KS.s||KS.arrowdown)th-=1;if(KS.a||KS.arrowleft)st-=1;if(KS.d||KS.arrowright)st+=1;const hb=!!KS[" "]||!!window.__mobBrake;

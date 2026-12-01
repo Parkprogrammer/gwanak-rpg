@@ -97,11 +97,29 @@ const ras=(x,z)=>{const i=Math.floor(x-X0),j=Math.floor(z-Z0);return i<0||j<0||i
 
 /* ── 1. 도로 분류, 폭 ── */
 const inCampus=(x,z)=>{if(!D.campus)return true;for(const ring of D.campus){let ins=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const xi=ring[i][0],zi=ring[i][1],xj=ring[j][0],zj=ring[j][1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))ins=!ins;}if(ins)return true;}return false;};
+// The way numbers below address campus.json, the same index used by CampusRoadSurvey.
+// Driving directions and surveyed one-way tags stay authoritative. A finish describes
+// the visible pavement, including which paint to keep on otherwise unmarked service lanes.
+const finishes=new Map([
+  [284,{centre:2,throughEdges:"yellow"}], [285,{centre:0,throughEdges:"white"}],
+  [288,{red:true,centre:0,throughEdges:"white"}], [297,{centre:0,throughEdges:"white"}],
+  [302,{centre:1}], [303,{centre:0,throughEdges:"white"}], [322,{centre:2}],
+  [353,{centre:0,throughEdges:"white"}], [354,{centre:2}], [358,{centre:1}],
+  [378,{red:true,centre:0}], [472,{lanes:2,throughEdges:"yellow"}],
+  [499,{centre:0,throughEdges:"white"}], [518,{lanes:2,throughEdges:"yellow"}],
+  [534,{lanes:2,throughEdges:"white"}], [582,{centre:1}], [584,{centre:1}],
+  [729,{red:true,throughEdges:"yellow"}], [743,{lanes:2,centre:1,throughEdges:"white",dashed:true}],
+  [815,{lanes:2,centre:1,throughEdges:"yellow"}], [873,{centre:1,throughEdges:"yellow"}],
+  [885,{lanes:4,centre:2,throughEdges:"yellow"}], [904,{lanes:2,centre:2,throughEdges:"yellow"}],
+  [934,{centre:1}], [935,{centre:1,throughEdges:"white"}], [1012,{centre:1,throughEdges:"white"}],
+  [1018,{centre:1}]
+]);
 function attrOf(r,i){
   const t=r.t,g=tags[i]||{};
   const park=g.service==="parking_aisle"||g.service==="driveway"||t==="living_street";
   const ow=g.oneway==="-1"?-1:g.oneway==="yes"?1:0,one=ow!==0;
-  const tagged=parseInt(g.lanes,10)||0;
+  const finish=finishes.get(i);
+  const tagged=finish?.lanes||parseInt(g.lanes,10)||0;
   const lanes=tagged||({trunk:one?2:4,trunk_link:1,primary:one?3:6,primary_link:one?1:2,
     secondary:one?2:4,secondary_link:one?1:2,tertiary:one?1:2})[t]||(one?1:2);
   const mid=r.p[Math.floor(r.p.length/2)],camp=inCampus(mid[0],mid[1]);
@@ -117,10 +135,12 @@ function attrOf(r,i){
   };
   const left=hasSide("left"),right=hasSide("right");
   return {t,lanes,ow,one,major,park,camp,h:w/2,left,right,sw:left||right,ws:/primary|secondary/.test(t)&&!camp?3.2:2.8,
-    i,id:g.id,parkingWidth,speed:Number(g.maxspeed)||0,frontage:engineeringFrontage.has(g.id)};
+    i,id:g.id,finish,parkingWidth,speed:Number(g.maxspeed)||0,frontage:engineeringFrontage.has(g.id)};
 }
 const WAYS=[];
-for(let i=0;i<D.r.length;i++){const source=D.r[i],r=source.displayPath?{...source,p:source.displayPath}:source;if(r.tu||!CAR.test(r.t)||r.t==="construction"||r.p.length<2)continue;WAYS.push({r,a:attrOf(r,i)});}
+for(let i=0;i<D.r.length;i++){const source=D.r[i],r=source.displayPath?{...source,p:source.displayPath}:source;if(r.tu||!CAR.test(r.t)||r.t==="construction"||r.p.length<2)continue;
+  const a=attrOf(r,i),pieces=window.EngineeringRoads?.sections(r,a);
+  if(pieces)WAYS.push(...pieces);else WAYS.push({r,a});}
 // OSM 보도선(footway=sidewalk)은 폭 넓히기 판단용으로 래스터에 찍는다
 for(let i=0;i<D.r.length;i++){if(tags[i]?.footway!=="sidewalk")continue;const p=D.r[i].p;for(let k=1;k<p.length;k++)stamp(p[k-1][0],p[k-1][1],p[k][0],p[k][1],0.9,16);}
 
@@ -145,6 +165,13 @@ for(let si=0;si<segs.length;si++){if(used[si])continue;used[si]=1;let pts=segs[s
 // 표본화: STEP 간격, 접선, 오른쪽 법선(진행방향 기준 오른쪽 = (-dz,dx)), 누적거리
 const CH=[];
 for(const pts of chains){const S=[];for(let k=0;k<pts.length;k++){const p=pts[k];if(k){const q=pts[k-1],L=Math.hypot(p[0]-q[0],p[1]-q[1]);if(L<0.05)continue;const n=Math.ceil(L/STEP);for(let j=1;j<n;j++){const f=j/n;S.push({x:q[0]+(p[0]-q[0])*f,z:q[1]+(p[1]-q[1])*f,a:q[2],v:false});}}S.push({x:p[0],z:p[1],a:k<pts.length-1?p[2]:(pts[k-1]?pts[k-1][2]:p[2]),v:true});}
+  // 129's access flares out across the mapped 18 m footway crossing, then
+  // narrows to the regular service lane. Both ends of the flare are visible
+  // in the ring-road and driveway panoramas (1213023105 / 1213022577).
+  for(const q of S)if(q.a.i===297&&q.x< -128){
+    const taper=Math.max(0,Math.min(1,(-128-q.x)/20));
+    q.a={...q.a,h:q.a.h+(7.9-q.a.h)*taper};
+  }
   if(S.length<2)continue;let s=0;
   for(let k=0;k<S.length;k++){if(k)s+=Math.hypot(S[k].x-S[k-1].x,S[k].z-S[k-1].z);S[k].s=s;}
   for(let k=0;k<S.length;k++){const A=S[Math.max(0,k-1)],B=S[Math.min(S.length-1,k+1)];let tx=B.x-A.x,tz=B.z-A.z;const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
@@ -237,7 +264,12 @@ function surveyPoint(rec){
 // At the 301 entrance the mapped service road has no crossing node. Street view shows a raised
 // zebra just south of the fork; the location is estimated from the road photograph and aerial.
 const engCrossing={site:"301",p:[86.4,1338.3],roads:[225],markings:"marked",tactile:true,dir:[1,.13],src:"photo"};
-for(const rec of [...survey.crossings,engCrossing]){
+// August 2026 panoramas 1213022577 and 1213023105 show white bars inside a
+// yellow raised crossing across 129's side drive at the mapped crossing node.
+const science129Node=14050337774;
+const observedCrossings=survey.crossings.map(c=>c.node===science129Node?
+  {...c,site:"science-129",markings:"marked",src:"photo"}:c);
+for(const rec of [...observedCrossings,engCrossing,...(window.EngineeringRoads?[EngineeringRoads.crossing]:[])]){
   const n=surveyPoint(rec);
   if(!n)continue;
   const q=at(n.c,n.s),len=Math.hypot(q.tx,q.tz)||1,tx=q.tx/len,tz=q.tz/len;
@@ -246,7 +278,7 @@ for(const rec of [...survey.crossings,engCrossing]){
     const [dx,dz]=rec.dir,normal=-tz*dx+tx*dz;
     if(Math.abs(normal)>0.35)skew=(tx*dx+tz*dz)/normal;
   }
-  const o={x:q.x,z:q.z,c:n.c,s:n.s,a:n.a,h:n.a.h,w:n.a.major&&n.a.lanes>=4?5:3.6,
+  const o={x:q.x,z:q.z,c:n.c,s:n.s,a:n.a,h:n.a.h,w:rec.width||(n.a.major&&n.a.lanes>=4?5:3.6),
     tx,tz,skew,site:rec.site,src:rec.src||"osm",id:rec.node||null,markings:rec.markings,tactile:rec.tactile,sig:!!rec.signal};
   n.c.cw.push(o);CW.push(o);
   const lo=across(o,-o.h-.3),hi=across(o,o.h+.3);
@@ -257,11 +289,30 @@ const bumps=new Map();
 // August 2026 panoramas 1213023441/3439 look across a separate striped hump
 // south of the zebra. There is exposed asphalt between the two installations.
 const engHump={site:"301-south",p:[86.6,1346.0],roads:[225],type:"hump"};
-for(const site of [...survey.calming,{...engCrossing,type:"table"},engHump]){
+// The 223 entrance has a striped hump beyond the zebra, visible from both ends of the lane.
+const wooseokHump={site:"223-south",p:[368.7,-397.8],roads:[905],type:"hump"};
+// The white zebra remains on a flat deck between alternating yellow and white ramps.
+const raisedZebras=new Set([14047967045,1789933622,8675989074,14047966960,14047967179,14047950323]);
+const markedTables=observedCrossings.filter(c=>raisedZebras.has(c.node)||c.node===science129Node).map(c=>({...c,type:"table",striped:true}));
+const shuttleHump={site:"shuttle-exit",p:[-114.2,30.6],roads:[729],type:"hump",striped:true};
+const northHump={site:"business-east",p:[263.2,-472.6],roads:[791],type:"hump",striped:true};
+// Opposite 2026 street views place both ring-road humps inside the two moving
+// lanes. The painted hump at the science entrance also appears in the 2014 view.
+const centralHumps=[
+  {site:"information-services",p:[-181.8,196.5],roads:[390],halfWidth:3.55},
+  {site:"science-labs",p:[-192.8,331.1],roads:[390],halfWidth:3.55},
+  {site:"science-side-entrance",p:[-169.2,404.4],roads:[433]}
+].map(site=>({...site,type:"hump",striped:true}));
+for(const site of [...survey.calming,...markedTables,...centralHumps,northHump,shuttleHump,{...engCrossing,type:"table"},engHump,wooseokHump,...(window.EngineeringRoads?.speedCushions||[])]){
   const n=surveyPoint(site);if(!n)continue;
   const table=site.type==="table";
   const crossing=table?n.c.cw.find(o=>Math.abs(o.s-n.s)<0.8&&o.markings==="marked"):null;
-  const feature={s:n.s,id:site.node||null,site:site.site,type:site.type,half:table?(crossing?.w||4)/2+.85:1.8,height:table ? .10 : .075,crossing};
+  const feature={s:n.s,id:site.node||null,site:site.site,type:site.type,halfWidth:site.halfWidth,half:table?(crossing?.w||4)/2+.85:1.8,height:table ? .10 : .075,crossing};
+  if(site.striped)feature.striped=true;
+  if(site.sideX){
+    const p=at(n.c,n.s),side=Math.sign(p.nx)*site.sideX;
+    feature.striped=true;feature.halfWidth=(p.a.h-.62)/2;feature.offset=side*(p.a.h/2+.02);
+  }
   if(crossing)crossing.table=feature;
   if(!bumps.has(n.c))bumps.set(n.c,[]);
   bumps.get(n.c).push(feature);
@@ -274,14 +325,14 @@ function humpProfile(b,d){
 const calmingSites=[];
 for(const [c,bumpList] of bumps)for(const b of bumpList){
   const p=at(c,b.s),len=Math.hypot(p.tx,p.tz)||1,tx=p.tx/len,tz=p.tz/len;
-  calmingSites.push({b,x:p.x,z:p.z,tx,tz,half:p.a.h-.25});
+  calmingSites.push({b,x:p.x,z:p.z,tx,tz,half:b.halfWidth??(p.a.h-.25)});
 }
 function calmingHeight(x,z){
   for(const p of calmingSites){
     const dx=x-p.x,dz=z-p.z;
     if(Math.abs(dx)>20||Math.abs(dz)>20)continue;
     const lat=-dx*p.tz+dz*p.tx;
-    if(Math.abs(lat)>p.half)continue;
+    if(Math.abs(lat-(p.b.offset||0))>p.half)continue;
     const d=dx*p.tx+dz*p.tz-lat*(p.b.crossing?.skew||0);
     const lift=humpProfile(p.b,d);
     if(lift)return lift;
@@ -489,6 +540,12 @@ if(SMS.on){const t1=performance.now();const GNX=GP.widthSegments,GNZ=GP.heightSe
   const north301=edgeHeight([124.5,1266.6]);
   const cross301=Math.max(-.035,Math.min(.035,(edgeHeight([144,1266.6])-edgeHeight([104,1266.6]))/40));
   gradeApron(124.5,1271.5,1,0,21.6,2.8,2.6,(x,z)=>north301+.46+(x-124.5)*cross301);
+  // The parking shoulder along 310's south driveway is flush with the aisle.
+  // Preserve the longitudinal grade to 302, then return to the rising forest
+  // behind the last bay. The step on the original DEM crossed the parking row.
+  const drive310=edgeHeight([23.8,1489.2]),end310=edgeHeight([58,1487.0]);
+  gradeApron(40.2,1498.2,1,-.028,17.6,10.1,6.5,(x,z)=>
+    drive310+(end310-drive310)*Math.max(0,Math.min(1,(x-23.8)/34.2))+.012*(z-1489.2));
   const south220=edgeHeight([230.9,-170.1]);
   gradeApron(241.4,-170.8,.878,.478,16.2,12.5,8.5,(x,z)=>south220+(x-230.9)*.025-(z+170.1)*.012);
   const skipK=(x,z)=>{let k=1;for(const b of SKIP){const dx=Math.max(b[0]-x,0,x-b[2]),dz=Math.max(b[1]-z,0,z-b[3]),d=Math.hypot(dx,dz);if(d<5)k=Math.min(k,d/5);}return k;};
@@ -888,7 +945,7 @@ Bld.prototype.quad=function(a,b,c,d,up){this.tri(a,b,c,up);this.tri(a,c,d,up);};
 Bld.prototype.geo=function(){const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(this.p,3));g.setAttribute("normal",new T.Float32BufferAttribute(this.n,3));g.setAttribute("uv",new T.Float32BufferAttribute(this.u,2));g.setAttribute("color",new T.Float32BufferAttribute(this.c,3));
   g.setIndex(this.p.length/3>65535?new T.Uint32BufferAttribute(this.i,1):new T.Uint16BufferAttribute(this.i,1));g.computeBoundingSphere();return g;};
 const UP=[0,1,0];
-const ASP=new Bld(),SWK=new Bld(),CRB=new Bld(),MRK=new Bld(),DEC=new Bld(),POLE=new Bld();
+const ASP=new Bld(),BRICK=new Bld(),SWK=new Bld(),CRB=new Bld(),MRK=new Bld(),DEC=new Bld(),POLE=new Bld();
 
 /* ── 5. 아스팔트 ── */
 // Both pavement scans cover a measured 2 × 2 m patch.
@@ -896,8 +953,24 @@ const AU=1/2;
 // 아스팔트 얼룩(낮은 주파수 사인 합, 0.86~1.06): 새로 깐 곳, 바랜 곳이 섞여 보이게
 const anoise=(x,z)=>0.96+0.05*Math.sin(x*0.031+z*0.017)*Math.sin(z*0.027-x*0.011+1.3)+0.04*Math.sin(x*0.13+z*0.09)*Math.cos(z*0.11-x*0.05);
 for(const c of CH){const S=c.S;const cols=[[-1.03,1.07],[-0.55,0.96],[0,1.0],[0.55,0.96],[1.03,1.07]];let prev=null;
-  for(let k=0;k<S.length;k++){const q=S[k],h=q.a.h+0.25;const row=cols.map(([f,sh])=>{const x=q.x+q.nx*h*f,z=q.z+q.nz*h*f;const t=anoise(x,z)*(Math.abs(Math.abs(f)-0.55)<0.01?0.95:1);return ASP.v(x,gH(x,z)+LIFT,z,0,1,0,x*AU,z*AU,sh*t,sh*t,sh*t);});
-    if(prev)for(let j=0;j<4;j++)ASP.quad(prev[j],prev[j+1],row[j+1],row[j],UP);prev=row;}
+  // The accesses between the natural-science buildings are paved curb-to-curb in brick.
+  const bed=q=>q.a.i===351||q.a.i===352?BRICK:ASP;
+  function rowAt(q,mesh){
+    const red=q.a.finish?.red||(q.a.i===534&&q.z<73),brick=mesh===BRICK;
+    const tint=brick?[1.15,.58,.46]:red?[2.35,.46,.39]:[1,1,1];
+    return cols.map(([f,shade])=>{
+      const off=(q.a.h+.25)*f,x=q.x+q.nx*off,z=q.z+q.nz*off;
+      const t=shade*anoise(x,z)*(Math.abs(Math.abs(f)-.55)<.01 ? .95 : 1);
+      return mesh.v(x,gH(x,z)+LIFT,z,0,1,0,x*AU,z*AU,t*tint[0],t*tint[1],t*tint[2]);
+    });
+  }
+  let prevMesh;
+  for(let k=1;k<S.length;k++){
+    const mesh=bed(S[k-1]),next=rowAt(S[k],mesh);
+    if(mesh!==prevMesh)prev=rowAt(S[k-1],mesh);
+    for(let j=0;j<4;j++)mesh.quad(prev[j],prev[j+1],next[j+1],next[j],UP);
+    prev=next;prevMesh=mesh;
+  }
   // 막다른 끝은 반원으로 마감
   for(const e of [0,1]){const k=e?c.kb:c.ka;if(deg.get(k)>=3)continue;const q=e?S[S.length-1]:S[0],h=q.a.h+0.25;const ctr=ASP.v(q.x,gH(q.x,q.z)+LIFT,q.z,0,1,0,q.x*AU,q.z*AU,1,1,1);let pv=null;
     for(let j=0;j<=8;j++){const an=Math.PI*j/8,dir=e?1:-1;const ox=(q.nx*Math.cos(an)+q.tx*dir*Math.sin(an))*h,oz=(q.nz*Math.cos(an)+q.tz*dir*Math.sin(an))*h;const x=q.x+ox,z=q.z+oz;const vv=ASP.v(x,gH(x,z)+LIFT,z,0,1,0,x*AU,z*AU,1.05,1.05,1.05);if(pv!==null)ASP.tri(ctr,pv,vv,UP);pv=vv;}}}
@@ -932,6 +1005,18 @@ for(const R of RUNS){const pts=R.pts.map(q=>({inX:q.x+q.ux*q.h*q.mit,inZ:q.z+q.u
     const ax=q.x+q.ux*q.h*q.mit,az=q.z+q.uz*q.h*q.mit,bx=q.x+q.ux*(q.h+q.ws)*q.mit,bz=q.z+q.uz*(q.h+q.ws)*q.mit;const ya=gH(ax,az)+LIFT,yb=gH(bx,bz)+LIFT;
     const p2=R.pts[first?1:R.pts.length-2];const ex=q.x-p2.x,ez=q.z-p2.z,el=Math.hypot(ex,ez)||1;const nrm=[ex/el,0,ez/el];
     const v1=CRB.v(ax,ya-0.25,az,...nrm,0,0,0.85,0.85,0.83),v2=CRB.v(ax,ya+q.top,az,...nrm,0,0,0.85,0.85,0.83),v3=CRB.v(bx,yb+q.top,bz,...nrm,0,0,0.85,0.85,0.83),v4=CRB.v(bx,yb-0.45,bz,...nrm,0,0,0.58,0.58,0.56);CRB.quad(v1,v2,v3,v4,nrm);}}
+// At 129 the sidewalk turns into the independent paved footway (OSM 389628251)
+// along the service drive. Keep the landing at the same height for rendering and walking.
+const corner129Faces=[];
+function corner129Offset(x,z){
+  if(x< -151||x> -128||z<505||z>515)return null;
+  for(const [a,b,c] of corner129Faces){
+    const dx=x-a[0],dz=z-a[1],bx=b[0]-a[0],bz=b[1]-a[1],cx=c[0]-a[0],cz=c[1]-a[1];
+    const det=bx*cz-bz*cx,u=(dx*cz-dz*cx)/det,v=(dz*bx-dx*bz)/det;
+    if(u>=0&&v>=0&&u+v<=1)return a[2]+u*(b[2]-a[2])+v*(c[2]-a[2]);
+  }
+  return null;
+}
 // A crossing can land on the corner of a driveway without a sidewalk of its own.
 for(const cn of corners){if(cn.straight)continue;
   const sides=[[cn.a,cn.sa,cn.TA],[cn.b,cn.sb,cn.TB]].map(([arm,s,tip])=>{
@@ -975,6 +1060,38 @@ for(const cn of corners){if(cn.straight)continue;
       stamp((a.inX+a.outX)/2,(a.inZ+a.outZ)/2,(b.inX+b.outX)/2,(b.inZ+b.outZ)/2,half+.1,4);
     }
   }
+  const at129=cn.a.attr.i===297&&cn.b.attr.i===347&&cn.a.e===0&&cn.C[1]>cn.J.z;
+  if(at129){
+    const run=RUNS.find(r=>r.c===cn.b.c&&r.side===sides[1].side);
+    const join=run?.pts.find(q=>Math.hypot(q.x+q.ux*q.h*q.mit-cn.TB[0],q.z+q.uz*q.h*q.mit-cn.TB[1])<.12);
+    if(join){
+      // Match the actual adjoining sidewalk width and its lowered crossing kerb.
+      const last=pts.at(-1),delta=join.top-last.top;
+      for(let i=0;i<pts.length;i++)pts[i].top+=delta*Math.max(0,(i-6)/(pts.length-7));
+      const a=pts[0],endTop=.012-LIFT;
+      const outerX=join.x+join.ux*(join.h+join.ws)*join.mit;
+      const outerZ=join.z+join.uz*(join.h+join.ws)*join.mit;
+      // Trace the surveyed side path out to its full width, tapering to its flush
+      // surface there. The arc's inside radius is too tight for a constant-width sweep.
+      const front=[[a.inX,a.inZ,a.top],[-142.8,508.9,.10],[-136.6,507.6,.045],[-129.1,506.3,endTop]];
+      const polygon=[...front,[-129.1,508.35,endTop],[-136.6,509.55,.045],[-142.8,511.45,.1],
+        [outerX,outerZ,join.top],
+        ...pts.slice().reverse().map(q=>[q.outX,q.outZ,q.top])];
+      const ids=polygon.map(([x,z,h])=>SWK.v(x,gH(x,z)+LIFT+h,z,0,1,0,x*AU,z*AU,1,1,1));
+      for(const face of T.ShapeUtils.triangulateShape(polygon.map(([x,z])=>new T.Vector2(x,z)),[])){
+        SWK.tri(ids[face[0]],ids[face[1]],ids[face[2]],UP);
+        corner129Faces.push(face.map(i=>polygon[i]));
+      }
+      // Register the same footprint in the one-metre walking raster.
+      for(let j=Math.floor(505-Z0);j<=Math.ceil(515-Z0);j++)for(let i=Math.floor(-151-X0);i<=Math.ceil(-128-X0);i++){
+        if(corner129Offset(X0+i+.5,Z0+j+.5)!=null)RAS[j*RW_+i]|=4;
+      }
+      // Continue the stone kerb along the front of the landing.
+      const rows=front.map(([x,z,h])=>({inX:x,inZ:z,outX:x+a.ux*.181,outZ:z+a.uz*.181,
+        ux:a.ux,uz:a.uz,top:h+.001}));
+      sidewalkStrip(rows,true);
+    }
+  }
   pave(pts);
   if(extension){
     const {arm,length}=extension,end=arm===cn.a?pts[0]:pts.at(-1),rows=[];
@@ -993,7 +1110,7 @@ const sidewalkCurbIndices=CRB.i.length;
 
 /* ── 7. 노면 표시 ── */
 const WH=[0.93,0.93,0.9],YE=[0.95,0.72,0.16];
-function strip(c,s0,s1,o0,o1,col){
+function strip(c,s0,s1,o0,o1,col,builder=MRK,lift=MLIFT){
   if(s1-s0<0.05)return;
   const n=Math.max(1,Math.ceil((s1-s0)/STEP)),acrossCount=Math.max(1,Math.ceil((o1-o0)/1.2));
   let prev=null;
@@ -1001,36 +1118,143 @@ function strip(c,s0,s1,o0,o1,col){
     const s=s0+(s1-s0)*j/n,p=at(c,s),row=[];
     for(let k=0;k<=acrossCount;k++){
       const off=o0+(o1-o0)*k/acrossCount,x=p.x+p.nx*off,z=p.z+p.nz*off;
-      row.push(MRK.v(x,gH(x,z)+MLIFT,z,0,1,0,0,0,...col));
+      row.push(builder.v(x,gH(x,z)+lift,z,0,1,0,builder===MRK?0:x*AU,builder===MRK?0:z*AU,...col));
     }
-    if(prev)for(let k=0;k<acrossCount;k++)MRK.quad(prev[k],prev[k+1],row[k+1],row[k],UP);
+    if(prev)for(let k=0;k<acrossCount;k++)builder.quad(prev[k],prev[k+1],row[k+1],row[k],UP);
     prev=row;
   }
 }
+// The two service lanes outside 903 have a warm fine-grained wearing course
+// and a separate, lighter block walk along each building-facing edge.
+for(const [way,x] of [[907,614.65],[911,609.16]]){
+  const n=surveyPoint({p:[x,112],roads:[way]});if(!n)continue;
+  const {c,s}=n,q=at(c,s),h=n.a.h+.20;
+  strip(c,s-11.5,s+11.5,-h,h,[1.42,.94,.82],ASP,LIFT+.009);
+  const side=Math.sign(q.nx)*(way===907?1:-1),start=side*h,end=side*(h+1.20);
+  strip(c,s-11.5,s+11.5,Math.min(start,end),Math.max(start,end),[1.31,1.17,1.00],BRICK,LIFT+.010);
+}
+// Mapillary 1674595319628601 and 2026 Kakao 1213023884 distinguish the
+// red junction from the continuing red lane on the economics-building side.
+const wooseokJunction=surveyPoint({p:[353.6,-421.4],roads:[905]});
+const wooseokCrossing=surveyPoint({p:[363.1,-408.2],roads:[905]});
+const redCourse=[2.12,.58,.51];
+// July 2026 views 1212892064/2066 and 1212892053/2055 show two
+// groups of thin red anti-skid bands. At the eastern bend only the south
+// lane is treated; at the western bend the two sets are offset from each other.
+for(const [x,z,southOnly] of [[169,966.7,true],[80.7,916.0,false]]){
+  const n=surveyPoint({p:[x,z],roads:[284]});
+  if(!n)continue;
+  const {c,s}=n,p=at(c,s),h=n.a.h-.28,south=Math.sign(p.nz)||1;
+  for(const side of (southOnly?[south]:[-1,1])){
+    for(const d of [-5,0,5]){
+      const station=s+d+(southOnly?0:side*.7);
+      strip(c,station-.71,station+.71,side<0?-h:.24,side<0?-.24:h,redCourse,ASP,LIFT+.010);
+    }
+  }
+}
+if(wooseokJunction&&wooseokCrossing){
+  const {c}=wooseokJunction,lower=wooseokCrossing.c,h=wooseokCrossing.a.h;
+  strip(c,0,wooseokJunction.s+8.5,-h,h,redCourse,ASP,LIFT+.010);
+  strip(lower,wooseokCrossing.s+2.55,lower.len,-h,h,redCourse,ASP,LIFT+.010);
+  strip(lower,wooseokCrossing.s-36,wooseokCrossing.s+2.55,.02,h,redCourse,ASP,LIFT+.010);
+  // The stop-side blue box ends before the red zone.
+  const blue=[.14,.60,.98],start=wooseokJunction.s+11.5,end=start+10.6;
+  strip(c,start,end,-h+.35,-h+.49,blue);
+  strip(c,start,end,-h+2.60,-h+2.74,blue);
+  for(const s of [start,end])strip(c,s-.07,s+.07,-h+.35,-h+2.74,blue);
+}
+
+// The library service entrance opens into a hatched apron before a row of posts
+// (Kakao 1213022560). The OSM centreline is west of the hatching's centre.
+const libraryArrival=surveyPoint({p:[73.4,424.0],roads:[286]});
+if(libraryArrival){
+  const {c,s}=libraryArrival,lo=-5.15,hi=2.05;
+  strip(c,s-13,s+8,lo-.14,hi+.14,[.91,.91,.91],ASP,LIFT+.009);
+  const far=s-5.9,near=s+6.5,slope=1.5,paint=[1,.70,.025];
+  strip(c,far,near,lo,lo+.14,paint);
+  strip(c,far,near,hi-.14,hi,paint);
+  for(const d of [far,near])strip(c,d,d+.14,lo,hi,paint);
+  function stripeEdge(origin,outer){
+    const lat=Math.max(lo,Math.min(hi,lo+((outer?near:far)-origin)/slope));
+    const p=at(c,origin+slope*(lat-lo)),x=p.x+p.nx*lat,z=p.z+p.nz*lat;
+    return MRK.v(x,gH(x,z)+MLIFT,z,0,1,0,0,0,...paint);
+  }
+  for(let d=far-slope*(hi-lo)+.18;d<near-.20;d+=.95)
+    MRK.quad(stripeEdge(d,false),stripeEdge(d,true),stripeEdge(d+.20,true),stripeEdge(d+.20,false),UP);
+  const bollardRow=at(c,s-10.7);
+  API.libraryArrivalBollards=[-4.76,-3.15,-1.55,.05,1.65].map(off=>
+    [bollardRow.x+bollardRow.nx*off,bollardRow.z+bollardRow.nz*off]);
+}
 function allowed(c,a0,a1,offset){// [a0,a1] 에서 횡단보도 구간을 뺀 구간들
   let out=[[a0,a1]];for(const o of c.cw){const center=o.s+offset*o.skew,pad=o.w/2+(o.a.major?3.2:.6),x0=center-pad,x1=center+(o.site==="301"?12:pad);out=out.flatMap(([p,q])=>q<=x0||p>=x1?[[p,q]]:[[p,Math.min(q,x0)],[Math.max(p,x1),q]].filter(([u,v])=>v-u>0.3));}return out;}
-function line(c,a0,a1,o,lw,col,dash,gap){for(const [p,q] of allowed(c,a0,a1,o)){if(!dash){strip(c,p,q,o-lw/2,o+lw/2,col);continue;}
+function line(c,a0,a1,o,lw,col,dash,gap){
+  // The short approach by 223 carries a double centre line and no lane divider at its bus stop.
+  if(dash&&Math.abs(o)>2&&wooseokJunction&&wooseokCrossing){
+    if(c===wooseokJunction.c)a0=Math.max(a0,wooseokJunction.s+25);
+    if(c===wooseokCrossing.c)a1=Math.min(a1,wooseokCrossing.s-36);
+  }
+  for(const [p,q] of allowed(c,a0,a1,o)){if(!dash){strip(c,p,q,o-lw/2,o+lw/2,col);continue;}
   for(let s=p+((Math.floor(p/(dash+gap))+1)*(dash+gap)-p)%(dash+gap);s<q;s+=dash+gap)strip(c,s,Math.min(q,s+dash),o-lw/2,o+lw/2,col);}}
 let nDec=0;const decals=[];// {x,z,tx,tz,cell,w,l}
+if(wooseokJunction){
+  const {c,s,a}=wooseokJunction;
+  decals.push({c,s:s+16.8,off:-a.h+1.54,d:1,cell:7,w:1.94,l:2.35});
+}
+
+// Between the business-school junctions the outer strips provide kerbside parking.
+function kerbsideParking(a,x){return a.i===791&&x>-42&&x<306;}
+function photoPaint(c,begin,end,a,parking=false){
+  const f=a.finish,edge=a.h-.3-a.parkingWidth;
+  const yellowEdges=f?.throughEdges==="yellow"||a.i===221||parking;
+  if(f?.throughEdges||yellowEdges||a.major){
+    for(const side of [-1,1])line(c,begin,end,side*edge,.13,yellowEdges?YE:WH);
+  }
+  if(!a.one){
+    const count=f?.centre??(a.parkingWidth||a.lanes>=4&&!a.frontage?2:1);
+    if(count===2){line(c,begin,end,.125,.15,YE);line(c,begin,end,-.125,.15,YE);}
+    else if(count===1)line(c,begin,end,0,.15,YE,f?.dashed?2.8:0,4);
+    const n=parking?1:Math.max(1,Math.floor(a.lanes/2));
+    for(let j=1;j<n;j++)for(const side of [-1,1])line(c,begin,end,side*(.2+(edge-.2)*j/n),.13,WH,a.frontage?0:3,5);
+  }else for(let j=1;j<a.lanes;j++)line(c,begin,end,-edge+2*edge*j/a.lanes,.13,WH,3,5);
+}
+function observedPaint(a,x,z){
+  if(a.i===221)return z>=888&&z<=932.5;
+  if(a.i===302)return x>=300;
+  if(a.i===1018)return z>-468;
+  return Boolean(a.finish||a.major);
+}
 for(const c of CH){const S=c.S;// 같은 속성 구간별로
   let k0=0;for(let k=1;k<=S.length;k++){if(k<S.length&&S[k].a===S[k0].a)continue;const a=S[k0].a;const s0=Math.max(S[k0].s,c.markS),s1=Math.min(S[k-1<S.length?Math.min(k,S.length-1):S.length-1].s,c.len-c.markE);k0=k;
-    if(s1-s0<2)continue;if(!a.major)continue;const h=a.h,edge=h-0.3-a.parkingWidth;
-    line(c,s0,s1,edge,0.15,WH);line(c,s0,s1,-edge,0.15,WH);
-    if(!a.one){const nd=Math.max(1,Math.floor(a.lanes/2)),lw=(edge-0.2)/nd;
-      if(a.parkingWidth||(a.lanes>=4&&!a.frontage)){
-        line(c,s0,s1,0.125,0.15,YE);line(c,s0,s1,-0.125,0.15,YE);
-      }else line(c,s0,s1,0,0.15,YE);
-      for(let j=1;j<nd;j++){
-        const dash=a.frontage?0:3;
-        line(c,s0,s1,0.2+lw*j,0.13,WH,dash,5);line(c,s0,s1,-(0.2+lw*j),0.13,WH,dash,5);
-      }}
-    else{const lw=(2*edge)/a.lanes;for(let j=1;j<a.lanes;j++)line(c,s0,s1,-edge+lw*j,0.13,WH,3,5);}}}
+    if(s1-s0<2)continue;
+    if([221,302,791,1018].includes(a.i)){
+      let start=s0,state;
+      for(let u=s0;u<s1;u=Math.min(s1,u+1)){
+        const p=at(c,(u+Math.min(s1,u+1))/2);
+        const next=!observedPaint(a,p.x,p.z)?0:kerbsideParking(a,p.x)?2:1;
+        if(next!==state){
+          if(state)photoPaint(c,start,u,a,state===2);
+          start=u;state=next;
+        }
+      }
+      if(state)photoPaint(c,start,s1,a,state===2);
+    }else if(a.major||a.finish)photoPaint(c,s0,s1,a);
+  }}
 // 정지선, 횡단보도 줄무늬, 예고 ◇, 글자
 for(const c of CH){for(const o of c.cw){const a=o.a,h=o.h,edge=(h-0.3)*(a.frontage ? .5 : 1);
     if(o.markings!=="marked")continue;
     const adjacent=CW.filter(p=>p!==o&&p.markings==="marked"&&(p.h>h||p.h===h&&p.id<o.id)&&
       Math.abs(p.tx*o.tx+p.tz*o.tz)<.85&&Math.hypot(p.x-o.x,p.z-o.z)<p.h+h+p.w+o.w);
-    if(!o.table)for(let off=-h+.45;off+.5<=h-.35;off+=1){
+    if(o.site==="science-approach"){
+      // The 130/131 crossing has two offset rows of zebra bars. The northern
+      // brick walk and the southern driveway meet the ends of both rows.
+      for(let row=0;row<2;row++)for(let off=-h+.15+row*.50;off<h-.25;off+=1){
+        const end=Math.min(h-.15,off+.49),a=(row-1)*o.w/2,b=row*o.w/2;
+        const v=[[off,a],[end,a],[end,b],[off,b]].map(([lat,d])=>{
+          const [x,z]=across(o,lat,d);return MRK.v(x,gH(x,z)+MLIFT,z,0,1,0,0,0,...WH);
+        });
+        MRK.quad(...v,UP);
+      }
+    }else if(!o.table)for(let off=-h+.45;off+.5<=h-.35;off+=1){
       // At a tight T-junction the tips of the side street's stripes can meet the
       // perpendicular zebra. Keep the full run of stripes but shorten those tips.
       const end=sign=>{
@@ -1106,14 +1330,14 @@ for(const c of CH){const a0=c.S[0].a;if(c.len<12)continue;
     for(const ss of [s,s+L]){const p=at(c,ss);const row=[o0-W/2,o0+W/2].map(o=>{const x=p.x+p.nx*o,z=p.z+p.nz*o;return ASP.v(x,gH(x,z)+LIFT+0.012,z,0,1,0,x*AU+0.37,z*AU+0.61,sh,sh,sh*1.01);});if(pv)ASP.quad(pv[0],pv[1],row[1],row[0],UP);pv=row;}nPatch++;}
   // Model only recorded bumps and tables. Leave the plateau clear for zebra paint.
   for(const b of bumps.get(c)||[]){
-    const hw=at(c,b.s).a.h-.25,cols=b.site==="301-south"?19:Math.max(5,2*Math.round(hw/.53)+1),rows=[];
+    const hw=b.halfWidth??(at(c,b.s).a.h-.25),cols=b.site==="301-south"?19:Math.max(5,2*Math.round(hw/.53)+1),rows=[];
     const plateau=b.half-.85;
     const along=b.type==="table"?[-b.half,-plateau,-plateau*.5,0,plateau*.5,plateau,b.half]:
       Array.from({length:9},(_,i)=>b.half*(i/4-1));
     for(const ahead of along){
       const p=at(c,b.s+ahead),row=[];
       for(let j=0;j<=cols;j++){
-        const off=hw*(2*j/cols-1);
+        const off=(b.offset||0)+hw*(2*j/cols-1);
         const [x,z]=b.crossing?across(b.crossing,off,ahead):[p.x+p.nx*off,p.z+p.nz*off];
         row.push([x,gH(x,z)+MLIFT+humpProfile(b,ahead),z]);
       }rows.push(row);
@@ -1124,14 +1348,15 @@ for(const c of CH){const a0=c.S[0].a;if(c.len<12)continue;
       // The 301 plateau has two staggered ranks of paint, with plain asphalt
       // ramps. On the west it ends at the posts before the outer shoulder.
       const engineering=b.site==="301",off=hw*(2*(j+.5)/cols-1);
-      const unpainted=engineering?(!top||off< -hw+2.0||off>hw-.2||(j+(along[i]<0?1:0))%2===0):
+      const yellowDeck=b.site==="science-129";
+      const unpainted=yellowDeck?false:engineering?(!top||off< -hw+2.0||off>hw-.2||(j+(along[i]<0?1:0))%2===0):
         top&&(!b.crossing||j%2===0);
       if(unpainted){
         // Exposed pavement on the raised deck keeps the adjoining asphalt's grain and wet response.
         const v=corners.map(([x,y,z])=>ASP.v(x,y,z,0,1,0,x*AU,z*AU,1,1,1));
         ASP.quad(...v,UP);
       }else{
-        const white=b.site==="301-south"?j%2===1:top||Math.floor(j/2+i/2)%2===0;
+        const white=yellowDeck?(top&&j%2===1):(b.striped||b.site==="301-south"||b.site==="223-south")?j%2===1:top||Math.floor(j/2+i/2)%2===0;
         const paint=white?WH:YE;
         const v=corners.map(p=>MRK.v(...p,0,1,0,0,0,...paint));
         MRK.quad(...v,UP);
@@ -1140,10 +1365,18 @@ for(const c of CH){const a0=c.S[0].a;if(c.len<12)continue;
   }}
 // 노면 화살표: 주요 교차로로 들어가는 차로마다(정지선 18m 앞)
 for(const J of JUN.values()){if(J.nMajor<2)continue;for(const am of J.arms){if(!am.major)continue;const c=am.c,a=am.e===0?c.S[0].a:c.S[c.S.length-1].a;const d=am.e===0?-1:1;if(a.one&&((a.ow>=0?1:-1)!==d))continue;
-  const s=am.e===0?c.markS+18:c.len-c.markE-18;if(s<4||s>c.len-4||nCW(c,s,5))continue;const edge=(a.h-0.3-a.parkingWidth)*(a.frontage ? .5 : 1),nl=a.frontage?1:a.one?a.lanes:Math.max(1,Math.floor(a.lanes/2)),lw=(a.one?2*edge:edge-0.2)/nl;
+  const s=am.e===0?c.markS+18:c.len-c.markE-18;if(s<4||s>c.len-4||nCW(c,s,5)||kerbsideParking(a,at(c,s).x))continue;const edge=(a.h-0.3-a.parkingWidth)*(a.frontage ? .5 : 1),nl=a.frontage?1:a.one?a.lanes:Math.max(1,Math.floor(a.lanes/2)),lw=(a.one?2*edge:edge-0.2)/nl;
   for(let j=0;j<nl;j++){const off=a.one?-edge+lw*(j+0.5):d*(edge-lw*(j+0.5));decals.push({c,s,off,d,cell:3,w:1.0,l:5.0});}}}
+// Westbound warning diamond between 130 and the bend, visible in both surveys.
+{
+  const n=nearestSample(17.5,898,5,(c,k)=>c.S[k].a.id===37929015);
+  if(n){
+    const q=at(n.c,n.s);
+    decals.push({c:n.c,s:n.s,off:-Math.sign(q.nz)*2.0,d:q.tx<0?1:-1,cell:0,w:1.3,l:3.3});
+  }
+}
 // 버스 정류장 앞: 노란 지그재그 정차 구역 + '버스'
-for(const p of D.poi){if(p.t!=="bus_stop")continue;const n=nearestSample(p.c[0],p.c[1],16);if(!n||n.c.len<30)continue;const c=n.c,a=n.a;const sd=n.side,o1=sd*(a.h-0.35),o0=sd*(a.h-2.9);
+for(const p of D.poi){if(p.t!=="bus_stop"||window.EastRoadDetails?.surveyedStop(p.c))continue;const n=nearestSample(p.c[0],p.c[1],16);if(!n||n.c.len<30)continue;const c=n.c,a=n.a;const sd=n.side,o1=sd*(a.h-0.35),o0=sd*(a.h-2.9);
   const s0=Math.max(2,n.s-10),s1=Math.min(c.len-2,n.s+10);if(s1-s0<8||cwNear(c,n.s,12)||n.s<c.markS||n.s>c.len-c.markE)continue;
   for(let s=s0,k=0;s<s1-0.01;s+=1.25,k++){const A=at(c,s),Bq=at(c,Math.min(s1,s+1.25));const oa=k%2?o0:o1,ob=k%2?o1:o0;const pa=[A.x+A.nx*oa,A.z+A.nz*oa],pb=[Bq.x+Bq.nx*ob,Bq.z+Bq.nz*ob];
     const dx=pb[0]-pa[0],dz=pb[1]-pa[1],L=Math.hypot(dx,dz)||1,ux=-dz/L*0.075,uz=dx/L*0.075;const q=[[pa[0]-ux,pa[1]-uz],[pa[0]+ux,pa[1]+uz],[pb[0]+ux,pb[1]+uz],[pb[0]-ux,pb[1]-uz]].map(v=>MRK.v(v[0],gH(v[0],v[1])+MLIFT,v[1],0,1,0,0,0,...YE));MRK.quad(q[0],q[1],q[2],q[3],UP);}
@@ -1236,6 +1469,25 @@ function box(Bd,x,y,z,sx,sy,sz,ry,col){const c=Math.cos(ry),s=Math.sin(ry);const
 const LR=new Bld(),LG=new Bld();
 for(const sg of SIG){const y=gH(sg.x,sg.z)+LIFT+CURB,ry=Math.atan2(sg.fx,sg.fz);box(POLE,sg.x,y+1.5,sg.z,0.12,3.0,0.12,ry,[0.42,0.44,0.45]);box(POLE,sg.x+sg.fx*0.12,y+2.45,sg.z+sg.fz*0.12,0.34,0.8,0.18,ry,[0.16,0.17,0.18]);
   box(LR,sg.x+sg.fx*0.22,y+2.64,sg.z+sg.fz*0.22,0.24,0.28,0.02,ry,[1,1,1]);box(LG,sg.x+sg.fx*0.22,y+2.27,sg.z+sg.fz*0.22,0.24,0.28,0.02,ry,[1,1,1]);}
+// Shared chunk batches keep the G6 payment island with the adjacent asphalt.
+if(window.EngineeringRoads){
+  const gate=nearestSample(94.55,908.9,4,(c,k)=>c.S[k].a.i===221);
+  if(gate){
+    const q=at(gate.c,gate.s),flip=q.tz<0?-1:1,ux=q.tx*flip,uz=q.tz*flip,ry=Math.atan2(ux,uz);
+    EngineeringRoads.gateFixtures((along,across,y,width,height,length,color)=>{
+      const x=q.x+ux*along+uz*across,z=q.z+uz*along-ux*across;
+      box(POLE,x,gH(x,z)+LIFT+y,z,width,height,length,ry,color);
+    });
+  }
+  // Reflector posts stand just inside the north curb; the marked crossing stays clear.
+  for(let x=-61;x<=88;x+=4.8){
+    const n=nearestSample(x,x<30?898:897.8+(x-25)*.31,14,(c,k)=>c.S[k].a.i===284);
+    if(!n||cwNear(n.c,n.s,4.2))continue;
+    const q=at(n.c,n.s),o=-Math.sign(q.nz)*(q.a.h-.18),bx=q.x+q.nx*o,bz=q.z+q.nz*o,y=gH(bx,bz)+LIFT;
+    box(POLE,bx,y+.29,bz,.086,.58,.086,0,[.71,.17,.046]);
+    for(const h of [.34,.47])box(POLE,bx,y+h,bz,.09,.055,.09,0,[.87,.85,.74]);
+  }
+}
 // West guardrail on the engineering bridge by building 75. World X decreases westward.
 const railColor=[.49,.51,.5];
 let railMeters=0;
@@ -1274,11 +1526,24 @@ const TREES_=[];
 for(const R of RUNS){if(!R.pts[0].major)continue;const c=R.c;const camp=R.pts[0]&&at(c,R.pts[0].s).a.camp;if(!camp&&MOBILE)continue;let last=-1e9;
   for(const q of R.pts){if(q.ws<2.3||q.s-last<10||at(c,q.s).a.parkingWidth)continue;if(cwNear(c,q.s,4)||q.s-R.pts[0].s<5||R.pts[R.pts.length-1].s-q.s<5)continue;const d=q.h+0.95;const x=q.x+q.ux*d*q.mit,z=q.z+q.uz*d*q.mit;if(B(x,z)||G.buildingAt&&G.buildingAt(x,z,2.2))continue;
     TREES_.push({x,z,y:gH(x,z)+LIFT+CURB,ux:q.ux,uz:q.uz});last=q.s;}}
-for(let i=TREES_.length-1;i>=0;i--)if(ras(TREES_[i].x,TREES_[i].z)&32)TREES_.splice(i,1);
+for(let i=TREES_.length-1;i>=0;i--)if((ras(TREES_[i].x,TREES_[i].z)&32)||window.EastRoadDetails?.contains(TREES_[i].x,TREES_[i].z))TREES_.splice(i,1);
 const MAXT=LOW?350:900;if(TREES_.length>MAXT){const k=TREES_.length/MAXT;const keep=[];for(let i=0;i<TREES_.length;i+=k)keep.push(TREES_[Math.floor(i)]);TREES_.length=0;TREES_.push(...keep);}
 // Keep the photographed gate plaza approach clear of the generic sidewalk trees and pits.
 if(window.GatePlaza?.onCurbApron)for(let i=TREES_.length-1;i>=0;i--){
   if(GatePlaza.onCurbApron(TREES_[i].x,TREES_[i].z))TREES_.splice(i,1);
+}
+// A mature planted verge follows the north walk and the south parking shoulder.
+if(window.EngineeringRoads){
+  for(const x of [-61,-49,-31,-12,4,18,32,45,57,70,82]){
+    const n=nearestSample(x,x<30?898:897.8+(x-25)*.31,14,(c,k)=>c.S[k].a.i===284);
+    if(!n)continue;
+    const p=at(n.c,n.s),south=Math.sign(p.nz);
+    for(const [d,scale] of [[-8.9,1.38],[7.4,1.49]]){
+      const xx=p.x+p.nx*south*d,zz=p.z+p.nz*south*d;
+      if((ras(xx,zz)&45)||B(xx,zz)||G.buildingAt?.(xx,zz,1))continue;
+      TREES_.push({x:xx,z:zz,y:gH(xx,zz),ux:1,uz:0,scale,cherry:d<0});
+    }
+  }
 }
 // The marked bays on the east side of 47 extend the full length of the building.
 // Both 2025 and 2026 street surveys show an unobstructed walk to the front doors.
@@ -1466,10 +1731,10 @@ function trimAtBuildings(meshes){
   }
 }
 const fitStart=performance.now();
-for(const mesh of [ASP,SWK,MRK,DEC])fitPavement(mesh);
+for(const mesh of [ASP,BRICK,SWK,MRK,DEC])fitPavement(mesh);
 fitPavement(CRB,sidewalkCurbIndices);
 const pavementFitMs=Math.round(performance.now()-fitStart);
-trimAtBuildings([ASP,SWK,CRB,MRK,DEC]);
+trimAtBuildings([ASP,BRICK,SWK,CRB,MRK,DEC]);
 
 const apronStart=ASP.i.length,paintStart=MRK.i.length;
 // Decorative aprons use the finished grade around each entrance.
@@ -1478,11 +1743,26 @@ drawParking(computerBays,true);
 // Unmarked asphalt around 310's drop-off island, bounded by the canopy,
 // northern parking bays and the planted median leading out to the east.
 drawParking({t:"parking",rowEdge:-1,p:[
-  [9.4,1454],[30.2,1454],[30.6,1482],[33,1484],[36,1484],[36,1482],
+  [9.4,1454],[9.6,1437.2],[34.8,1437.6],[35.3,1474.9],[30.5,1475.1],[30.6,1482],[33,1484],[36,1484],[36,1482],
   [53,1482],[54,1486],[61,1486],[61,1489],[32.4,1489],[30.8,1490.3],
   [30.8,1492.2],[32.5,1493.6],[52.8,1493.6],[53.2,1499.5],[25.6,1501.2],
   [19.2,1501.2],[19.2,1505],[11.7,1505],[11.7,1493],[12.4,1474.2],[8.4,1474.9]
 ]},true);
+// The through aisles at 310 enclose a parallel row and have perpendicular bays
+// along both outer edges. All paint follows the finished forecourt elevation.
+for(const mark of window.EngineeringRoads?.parkingLines||[]){
+  const [a,b]=mark,dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz),nx=-dz/length*.055,nz=dx/length*.055;
+  const steps=Math.ceil(length/1.25);let prev=null;
+  for(let j=0;j<=steps;j++){
+    const x=a[0]+dx*j/steps,z=a[1]+dz*j/steps;
+    const row=[-1,1].map(side=>{
+      const px=x+nx*side,pz=z+nz*side;
+      return MRK.v(px,Math.max(roadSurface(px,pz),gH(px,pz)+.030)+.022,pz,0,1,0,0,0,...WH);
+    });
+    if(prev)MRK.quad(prev[0],prev[1],row[1],row[0],UP);
+    prev=row;
+  }
+}
 // Parking bays outside the north practice-field gates.
 for(const p of [[[268.1,620.3],[292,623.9],[293,617.7],[269,614.1]],
   [[292,623.9],[305.1,630.7],[308.1,625],[295,618.2]]])
@@ -1626,11 +1906,11 @@ const add=(b,m,name,shadow)=>{if(!b.i.length)return null;const me=new T.Mesh(b.g
   for(let i=0;i<CRB.c.length;i+=3){CRB.c[i]*=cc.r;CRB.c[i+1]*=cc.g;CRB.c[i+2]*=cc.b;}
   for(let k=0;k<CRB.p.length/3;k++)MRK.v(CRB.p[k*3],CRB.p[k*3+1],CRB.p[k*3+2],CRB.n[k*3],CRB.n[k*3+1],CRB.n[k*3+2],CRB.u[k*2],CRB.u[k*2+1],CRB.c[k*3],CRB.c[k*3+1],CRB.c[k*3+2]);for(const i of CRB.i)MRK.i.push(i+base);}
 // 구역(청크) 나누기: 삼각형 무게중심으로 CHUNK m 칸에 나눠 담고, 칸마다 재질별 메시 하나(그리기 호출 = 보이는 칸 × 3)
-const CHUNK=320,chunks=new Map();
+const CHUNK=320,FAR=LOW?520:800,chunks=new Map();
 function split(b,m,name){const P=b.p,I=b.i,per=new Map();
   for(let t=0;t<I.length;t+=3){const a=I[t],bb=I[t+1],c=I[t+2];const cx=(P[a*3]+P[bb*3]+P[c*3])/3,cz=(P[a*3+2]+P[bb*3+2]+P[c*3+2])/3;const k=Math.floor(cx/CHUNK)+","+Math.floor(cz/CHUNK);let l=per.get(k);if(!l){l=[];per.set(k,l);}l.push(a,bb,c);}
   for(const [k,tri] of per){const nb=new Bld(),map=new Map();for(const i of tri){let j=map.get(i);if(j===undefined){j=nb.v(P[i*3],P[i*3+1],P[i*3+2],b.n[i*3],b.n[i*3+1],b.n[i*3+2],b.u[i*2],b.u[i*2+1],b.c[i*3],b.c[i*3+1],b.c[i*3+2]);map.set(i,j);}nb.i.push(j);}
-    let g=chunks.get(k);if(!g){g=new T.Group();g.name="roads-chunk-"+k;const [cx,cz]=k.split(",").map(Number);g.userData.c=[(cx+0.5)*CHUNK,(cz+0.5)*CHUNK];chunks.set(k,g);root.add(g);}
+    let g=chunks.get(k);if(!g){g=new T.Group();g.name="roads-chunk-"+k;const [cx,cz]=k.split(",").map(Number);g.userData.c=[(cx+0.5)*CHUNK,(cz+0.5)*CHUNK];g.visible=nearCamera(g,G.camera);chunks.set(k,g);root.add(g);}
     const me=new T.Mesh(nb.geo(),m);me.name="roads-"+name;me.receiveShadow=true;me.matrixAutoUpdate=false;g.add(me);if(name==="plain")me.renderOrder=1;}}
 // Independent pedestrian paths share the roadway materials, wet/snow effects and chunk culling.
 // Their height follows the visible verge and passes below the kerb where a route joins the street.
@@ -1639,14 +1919,17 @@ API.fitTrailGeometry=(fill)=>{
   fitPavement(batch,batch.i.length,visibleGround,.025);
   return batch.geo();
 };
-API.addWalkwayMesh=(surface,fill,material,fit=true)=>{
+function addGroundMesh(name,fill,material,fit){
   const batch=new Bld();fill(batch);
   if(fit)fitPavement(batch,batch.i.length,visibleGround,.009);
-  split(batch,material||(surface==="asphalt"?mAsp:mSwk),fit?"walkway-"+surface:surface);
-};
-split(ASP,mAsp,"asphalt");split(SWK,mSwk,"sidewalk");split(MRK,mMrk,"plain");const mkM=null;
+  split(batch,material,name);
+}
+API.addWalkwayMesh=(surface,fill,material,fit=true)=>addGroundMesh(fit?"walkway-"+surface:surface,
+  fill,material||(surface==="asphalt"?mAsp:mSwk),fit);
+API.addRoadDetailMesh=(name,fill,material)=>addGroundMesh(name,fill,material,true);
+split(ASP,mAsp,"asphalt");split(BRICK,mSwk,"asphalt");split(SWK,mSwk,"sidewalk");split(MRK,mMrk,"plain");const mkM=null;
 add(DEC,mDec,"decal");add(POLE,mPole,"signal",!LOW);const lr=add(LR,mR,"lampR"),lg=add(LG,mG,"lampG");
-// 먼 칸은 숨김(0.4초마다, 카메라 기준)
+// 먼 칸은 렌더 직전 카메라를 기준으로 숨긴다.
 // 젖은 노면: Roads.setWet(0~1) 로 직접, setWet(null) 이면 비(__g.RAIN)를 보고 저절로 젖었다 마른다
 const base={a:mAsp.color.clone(),s:mSwk.color.clone(),m:mMrk.color.clone()};let WET=0,manualWet=null;
 function applyWet(k){WET=Math.max(0,Math.min(1,k));mAsp.color.copy(base.a).multiplyScalar(1-0.38*WET);mSwk.color.copy(base.s).multiplyScalar(1-0.3*WET);mMrk.color.copy(base.m).multiplyScalar(1-0.15*WET);
@@ -1655,7 +1938,22 @@ API.setWet=k=>{manualWet=k==null?null:+k;if(manualWet!=null)applyWet(manualWet);
 API.wet=()=>WET;
 const wetTick=()=>{if(manualWet!=null)return;const R0=G.RAIN;const rain=R0&&R0.visible&&R0.material?Math.min(1,R0.material.opacity/0.6):0;const tgt=rain>0.05?Math.min(1,0.4+rain):0;
   const nk=tgt>WET?Math.min(tgt,WET+0.04):Math.max(tgt,WET-0.004);if(Math.abs(nk-WET)>1e-4||(PBR&&window.Render&&Render.envMap&&mAsp.envMap!==Render.envMap))applyWet(nk);};
-const FAR=LOW?520:800;const vis=()=>{wetTick();const cam=G.camera;if(!cam)return;const x=cam.position.x,z=cam.position.z;for(const g of chunks.values()){const c=g.userData.c;g.visible=Math.hypot(c[0]-x,c[1]-z)<FAR;}};vis();API._visTimer=setInterval(vis,400);
+// A map jump or camera cut can cross the entire campus between draws. Resolve
+// chunk visibility for the current camera before Three builds its render list.
+function nearCamera(group,camera){
+  if(!camera)return true;
+  const [x,z]=group.userData.c;
+  return (camera.position.x-x)**2+(camera.position.z-z)**2<FAR*FAR;
+}
+let viewX=Infinity,viewZ=Infinity;
+const beforeRoads=G.scene.onBeforeRender;
+G.scene.onBeforeRender=function(renderer,scene,camera){
+  beforeRoads?.apply(this,arguments);
+  if(camera!==G.camera||Math.abs(camera.position.x-viewX)+Math.abs(camera.position.z-viewZ)<8)return;
+  viewX=camera.position.x;viewZ=camera.position.z;
+  for(const group of chunks.values())group.visible=nearCamera(group,camera);
+};
+wetTick();API._visTimer=setInterval(wetTick,400);
 if(mkM)mkM.renderOrder=1;
 // 보행 신호: 게임 속 40초 주기로 초록/빨강
 if(lr&&lg){const dimR=new T.Color("#3a1512"),dimG=new T.Color("#123a1d"),onR=new T.Color("#ff3b2f"),onG=new T.Color("#2fe06a");lr.onBeforeRender=()=>{const t=(G.t||0)*60;const ph=(t%40)<18;const blink=(t%40)>14&&(t%40)<18&&(Math.floor(performance.now()/300)%2);mG.color.copy(ph&&!blink?onG:dimG);mR.color.copy(ph?dimR:onR);};}
@@ -1691,6 +1989,7 @@ if(TREES_.length&&qs.get("roadtrees")!=="0"){const tg=new T.CylinderGeometry(0.1
       for(let i=0;i<cn.count;i++){c.setRGB(orig[i*3],orig[i*3+1],orig[i*3+2]);const q=r();
         if(leafMaterial&&s!=="winter"){const tone=.82+.16*((i*73)%101)/100;c.setRGB(tone*.96,tone,tone*.92);}
         if(s==="autumn")c.lerp(c2.set(AUT[i%5]),q<0.85?0.75:0.3);else if(s==="winter")c.lerp(c2.set(q<0.3?"#b4b2ad":"#6b5d50"),0.88);else if(s==="spring")c.lerp(c2.set("#94c25e"),0.22);
+        if(s==="spring"&&TREES_[i].cherry)c.setRGB(leafMaterial?2:.94,leafMaterial?1:.79,leafMaterial?1:.84);
         a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b;}cn.instanceColor.needsUpdate=true;API.streetTreeSeason=s;};
     function installLeaves(){
       const broad=G.campusTrees?.broad;
@@ -1699,6 +1998,23 @@ if(TREES_.length&&qs.get("roadtrees")!=="0"){const tg=new T.CylinderGeometry(0.1
       const fallback=summerGeometry;
       summerGeometry=broad.geometry.clone().scale(4.2/7.3,5.8/8.1,4.2/7.3);
       leafMaterial=broad.material.clone();leafMaterial.clippingPlanes=roadBounds;
+      // The April survey shows a flowering cherry row along the north walk.
+      // Its instance tint selects blossoms on green crown texels. The lower
+      // atlas quarter contains the trunk and stays bark-coloured in every season.
+      leafMaterial.onBeforeCompile=shader=>{
+        shader.fragmentShader=shader.fragmentShader.replace("#include <color_fragment>",`
+          #include <color_fragment>
+          #if defined(USE_INSTANCING_COLOR) && defined(USE_MAP)
+          if(vColor.r>1.5){
+            diffuseColor.r*=.5;
+            float green=diffuseColor.g-max(diffuseColor.r,diffuseColor.b);
+            float flowers=smoothstep(.009,.046,green)*smoothstep(.25,.265,vMapUv.y);
+            vec3 petals=vec3(.94,.81,.83)*(.48+.49*smoothstep(.025,.45,diffuseColor.g));
+            diffuseColor.rgb=mix(diffuseColor.rgb,petals,flowers);
+          }
+          #endif
+        `);
+      };
       cur="";tint();fallback.dispose();
     }
     if(G.campusTrees?.broad.userData.woodlandReady)installLeaves();
@@ -1707,7 +2023,7 @@ if(TREES_.length&&qs.get("roadtrees")!=="0"){const tg=new T.CylinderGeometry(0.1
 root.traverse(o=>{if(o.isMesh)o.material.clippingPlanes=roadBounds;});
 G.scene.add(root);API.root=root;
 /* ── 식생 마스크: 차도, 인도, 횡단보도, 주차장(래스터 1|4|8, 주차장은 1로 찍힘)과 그 둘레 pad m. 풀, 덤불, 꽃, 나무를 뿌리는 모든 코드가 이것 하나를 쓴다 ── */
-API.blocked=(x,z,pad)=>{if(ras(x,z)&45)return true;pad=pad||0;if(pad<=0)return false;const r=Math.ceil(pad),r2=(pad+0.5)*(pad+0.5);
+API.blocked=(x,z,pad)=>{if((ras(x,z)&45)||window.KYUJANGGAK?.inForecourt?.(x,z)||window.EastRoadDetails?.contains(x,z))return true;pad=pad||0;if(pad<=0)return false;const r=Math.ceil(pad),r2=(pad+0.5)*(pad+0.5);
   for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){if((i||j)&&i*i+j*j<=r2&&(ras(x+i,z+j)&45))return true;}return false;};
 // InstancedMesh 에서 마스크에 걸린 인스턴스를 0 크기로(그리기 호출은 그대로). 이미 0 크기인 것은 건너뜀
 API.vegCleared=0;
@@ -1876,7 +2192,7 @@ function entranceFloor(x,z){
   if(!(ras(x,z)&(1|4)))return window.Landmarks?.stairFloor?.(x,z)??window.CampusWalkways?.groundDeckHeight?.(x,z);
   return window.CampusWalkways?.groundDeckHeight?.(x,z,roadSurface);
 }
-API.lift=(x,z)=>{if(x<X0||x>X1||z<Z0||z>Z1)return 0;const floor=entranceFloor(x,z);if(floor!=null)return floor-G.hAt(x,z);const r=ras(x,z);if(!(r&(1|4)))return visibleGround(x,z)-G.hAt(x,z);return gH(x,z)-G.hAt(x,z)+LIFT+calmingHeight(x,z)+((r&4)&&!(r&8)?CURB:0);};
+API.lift=(x,z)=>{if(x<X0||x>X1||z<Z0||z>Z1)return 0;const floor=entranceFloor(x,z);if(floor!=null)return floor-G.hAt(x,z);const landing=corner129Offset(x,z);if(landing!=null)return gH(x,z)+LIFT+landing-G.hAt(x,z);const r=ras(x,z);if(!(r&(1|4)))return visibleGround(x,z)-G.hAt(x,z);return gH(x,z)-G.hAt(x,z)+LIFT+calmingHeight(x,z)+((r&4)&&!(r&8)?CURB:0);};
 // 차가 밟는 높이: 도로 메시와 같은 식(땅 메시 삼각형 + LIFT). 연석은 넣지 않고(차도 위), 도로 밖도 끊김 없이 이어진다
 API.vehH=(x,z)=>gH(x,z)+LIFT+calmingHeight(x,z);
 {
@@ -1890,15 +2206,29 @@ API.vehH=(x,z)=>gH(x,z)+LIFT+calmingHeight(x,z);
     s.low+Math.min(n,Math.floor(t/s.plan.d)+1)*s.plan.rise;
 }
 // 사람, 킥보드가 밟는 높이: 도로, 인도면 그 윗면(인도는 연석 높이), 아니면 땅 메시
-function roadSurface(x,z){const r=ras(x,z);if(!(r&(1|4)))return visibleGround(x,z);return gH(x,z)+LIFT+calmingHeight(x,z)+((r&4)&&!(r&8)?CURB:0);}
-API.surfaceH=(x,z)=>x<X0||x>X1||z<Z0||z>Z1?G.hAt(x,z):entranceFloor(x,z)??roadSurface(x,z);
+function roadSurface(x,z){if(window.EastRoadDetails?.medianAt(x,z))return visibleGround(x,z)+.135;const landing=corner129Offset(x,z);if(landing!=null)return gH(x,z)+LIFT+landing;const r=ras(x,z);if(!(r&(1|4)))return visibleGround(x,z);return gH(x,z)+LIFT+calmingHeight(x,z)+((r&4)&&!(r&8)?CURB:0);}
+API.surfaceH=(x,z)=>x<X0||x>X1||z<Z0||z>Z1?G.hAt(x,z):window.EastRoadDetails?.rampHeight?.(x,z)??entranceFloor(x,z)??roadSurface(x,z);
 // Compatibility for consumers of the former blanket road-lift field.
 API.raise=()=>0;
 API.treeSpots=()=>TREES_.map(t=>[t.x,t.z]);
 // 길거리 소품(streetscape.js)용 읽기 전용 자료: 사슬(표본 x,z,s,tx,tz,nx,nz,a), 인도 줄(RUNS), 교차로, 과속방지턱 자리
 API.chains=()=>CH;API.runs=()=>RUNS;API.junctions=()=>[...JUN.values()];API.bumps=()=>BUMPS;
 API.groundHeight=visibleGround;API._dbg={RAS,RW_,RH_,X0,Z0,root};
-for(const [cx,cz,stalls] of [[138,358,libraryStalls],[239,-167,lectureStalls]]){
+const staticCarModels=new Map();
+const campusParking=[[138,358,libraryStalls],[239,-167,lectureStalls]];
+if(window.EngineeringRoads){
+  const roadside=[];
+  // The south shoulder beside 130/133 has parallel parking. Keep the crossing,
+  // traffic calming and the access from the lower car park clear.
+  for(const x of [-58,-51,-12,-5,3,10,19,30,42,51,61,72]){
+    const n=nearestSample(x,x<30?898:897.8+(x-25)*.31,12,(c,k)=>c.S[k].a.i===284);
+    if(!n||cwNear(n.c,n.s,6))continue;
+    const p=at(n.c,n.s),side=Math.sign(p.nz),o=(p.a.h-1.08)*side;
+    roadside.push({x:p.x+p.nx*o,z:p.z+p.nz*o,ry:Math.atan2(p.tx,p.tz)});
+  }
+  campusParking.push([16,899,roadside],[22,1456,EngineeringRoads.stalls310]);
+}
+for(const [cx,cz,stalls] of campusParking){
   if(!stalls.length||!window.AssetLib?.near)continue;
   AssetLib.near(cx,cz,190,()=>{
     const models=["car_sedan","car_wagon","car_hatchback"];
@@ -1910,30 +2240,34 @@ for(const [cx,cz,stalls] of [[138,358,libraryStalls],[239,-167,lectureStalls]]){
       });
       if(!cars.length)return;
       const name=["sedan","suv","hatchback-sports"][kind];
-      const traffic=stalls===lectureStalls&&window.ASSETS?.traffic?.find(t=>t.o.name===name);
+      const traffic=stalls!==libraryStalls&&window.ASSETS?.traffic?.find(t=>t.o.name===name);
       if(traffic&&ASSETS._lib?.glbInstanced){
-        const model=traffic.o.clone();
-        model.position.set(0,0,0);model.rotation.set(0,0,0);
-        model.traverse(part=>{
-          const original=part.material,source=original?.map;
-          if(!part.isMesh||!source?.image)return;
-          // The survey shows white/silver bodywork. Repaint the saturated panels
-          // of the existing detailed traffic model, retaining glazing and tyres.
-          const cv=document.createElement("canvas");cv.width=source.image.width;cv.height=source.image.height;
-          const ctx=cv.getContext("2d");ctx.drawImage(source.image,0,0);
-          const img=ctx.getImageData(0,0,cv.width,cv.height),d=img.data;
-          for(let i=0;i<d.length;i+=4){
-            const r=d[i],g=d[i+1],b=d[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);
-            if(b>r+12&&b>g+4&&r>108&&g>r&&b>169){
-              const tint=.55+.30*g/255;d[i]=48*tint;d[i+1]=69*tint;d[i+2]=79*tint;
-            }else if(mx-mn>=45&&mx>=90){
-              const light=154+mx*.35;d[i]=light*.987;d[i+1]=light;d[i+2]=light;
+        let model=staticCarModels.get(id);
+        if(!model){
+          model=traffic.o.clone();
+          model.position.set(0,0,0);model.rotation.set(0,0,0);
+          model.traverse(part=>{
+            const original=part.material,source=original?.map;
+            if(!part.isMesh||!source?.image)return;
+            // The survey shows white/silver bodywork. Repaint the saturated panels
+            // of the existing detailed traffic model, retaining glazing and tyres.
+            const cv=document.createElement("canvas");cv.width=source.image.width;cv.height=source.image.height;
+            const ctx=cv.getContext("2d");ctx.drawImage(source.image,0,0);
+            const img=ctx.getImageData(0,0,cv.width,cv.height),d=img.data;
+            for(let i=0;i<d.length;i+=4){
+              const r=d[i],g=d[i+1],b=d[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+              if(b>r+12&&b>g+4&&r>108&&g>r&&b>169){
+                const tint=.55+.30*g/255;d[i]=48*tint;d[i+1]=69*tint;d[i+2]=79*tint;
+              }else if(mx-mn>=45&&mx>=90){
+                const light=154+mx*.35;d[i]=light*.987;d[i+1]=light;d[i+2]=light;
+              }
             }
-          }
-          ctx.putImageData(img,0,0);const map=new T.CanvasTexture(cv);map.flipY=source.flipY;map.colorSpace=source.colorSpace;
-          map.magFilter=source.magFilter;map.minFilter=source.minFilter;map.anisotropy=source.anisotropy;
-          part.material=original.clone();part.material.map=map;
-        });
+            ctx.putImageData(img,0,0);const map=new T.CanvasTexture(cv);map.flipY=source.flipY;map.colorSpace=source.colorSpace;
+            map.magFilter=source.magFilter;map.minFilter=source.minFilter;map.anisotropy=source.anisotropy;
+            part.material=original.clone();part.material.map=map;
+          });
+          staticCarModels.set(id,model);
+        }
         ASSETS._lib.glbInstanced(root,model,cars.map(p=>[p.x,p.y,p.z,p.ry,1]),!LOW);
       }else AssetLib.instance(id,cars,{parent:root,far:250,shadow:!LOW})
         .catch(error=>console.warn("[Roads] parking cars",error));
@@ -1942,7 +2276,7 @@ for(const [cx,cz,stalls] of [[138,358,libraryStalls],[239,-167,lectureStalls]]){
 }
 API.stats={chains:CH.length,junctions:JUN.size,corners:corners.filter(c=>!c.straight).length,crossings:CW.length,osmCrossings:CW.filter(o=>o.src==="osm").length,signals:SIG.length,sidewalkRuns:RUNS.length,
   sidewalkKm:+(RUNS.reduce((s,R)=>s+R.pts[R.pts.length-1].s-R.pts[0].s,0)/1000).toFixed(1),decals:nDec,bumps:nBump,patches:nPatch,bridgeRailMeters:Math.round(railMeters),parkingLots:nPark,busStops:nBus,trees:TREES_.length,hiddenForestTrees:hidden,
-  smooth:SMS.stats||null,verts:{asphalt:ASP.p.length/3,sidewalk:SWK.p.length/3,plain:MRK.p.length/3},chunks:chunks.size,graph:gStat,fitMs:pavementFitMs,paintedCells:painted,ms:Math.round(performance.now()-t0)};
+  smooth:SMS.stats||null,verts:{asphalt:(ASP.p.length+BRICK.p.length)/3,sidewalk:SWK.p.length/3,plain:MRK.p.length/3},chunks:chunks.size,graph:gStat,fitMs:pavementFitMs,paintedCells:painted,ms:Math.round(performance.now()-t0)};
 API.ready=true;
 while(RQ.length){const fn=RQ.shift();try{fn(API);}catch(e){console.warn("[ROADS] whenReady",e);}}
 }

@@ -184,7 +184,7 @@ function build(G){const t0=performance.now(),R=window.Roads,A=window.ASSETS||{};
   const inside=(x,z)=>x>X0+2&&x<X1-2&&z>Z0+2&&z<Z1-2;
   // 일반 소품 자리: 차도, 횡단보도, 건물, 물, 보행로 가운데, 출입구 앞, 다른 소품이 아니고 비탈이 심하지 않은 곳
   const flatOK=(x,z,r)=>{const h=gnd(x,z);return Math.abs(gnd(x+r,z)-h)<0.45&&Math.abs(gnd(x-r,z)-h)<0.45&&Math.abs(gnd(x,z+r)-h)<0.45&&Math.abs(gnd(x,z-r)-h)<0.45;};
-  const ok=(x,z,r,o={})=>inside(x,z)&&notRoad(x,z,r)&&!G.buildingAt(x,z,r*0.5+0.15)&&!busy(x,z,r,1|(o.door?0:2)|(o.free?0:4))&&(o.path||!onPath(x,z))&&!inWater(x,z)&&(o.slope||flatOK(x,z,Math.max(0.5,r)));
+  const ok=(x,z,r,o={})=>inside(x,z)&&!window.KYUJANGGAK?.inForecourt?.(x,z)&&notRoad(x,z,r)&&!G.buildingAt(x,z,r*0.5+0.15)&&!busy(x,z,r,1|(o.door?0:2)|(o.free?0:4))&&(o.path||!onPath(x,z))&&!inWater(x,z)&&(o.slope||flatOK(x,z,Math.max(0.5,r)));
   API.ok=(x,z,r)=>ok(x,z,r||0.6);
   const ST=API.stats;const cnt=k=>{ST[k]=(ST[k]||0)+1;};
 
@@ -246,12 +246,19 @@ function build(G){const t0=performance.now(),R=window.Roads,A=window.ASSETS||{};
       const dirT=side;const sx=ex+nx*side*0.2-tx*dirT*(o.width/2+1.6),sz=ez+nz*side*0.2-tz*dirT*(o.width/2+1.6);
       if(!R.isRoad(sx,sz)&&!R.isCrosswalk(sx,sz)&&!G.buildingAt(sx,sz,0.3)&&!busy(sx,sz,0.6,1|4))sign("cross",sx,sz,-tx*dirT,-tz*dirT,2.45);}}
 
+  for(const [x,z] of R.libraryArrivalBollards||[]){
+    add(L_boll,x,R.vehH(x,z),z,0);
+    mark(x,z,.20,1);cnt("bollard");
+  }
   // The east parking strip and the west edge of the zebra are both protected
   // by red flexible posts in the August 2026 drive-through (panoramas 3441/3443).
+  const posts=layer("delineator",SHAPES.delineator(),MAT,{far:FAR_S});
+  for(const [x,z] of [[129.1,-438.3],[133.1,-438.5],[137.1,-438.7],[141.1,-439.3],[145.1,-440.0]]){
+    add(posts,x,R.vehH(x,z),z,0);mark(x,z,.14,1);
+  }
   const engineeringCrossing=CW.find(o=>o.site==="301");
   if(engineeringCrossing){
     const {banks,dir,x,z}=engineeringCrossing;
-    const posts=layer("delineator",SHAPES.delineator(),MAT,{far:FAR_S});
     for(const [bx,bz] of banks){
       const east=bx>x,bankDistance=Math.hypot(bx-x,bz-z);
       for(let i=0;i<8;i++){

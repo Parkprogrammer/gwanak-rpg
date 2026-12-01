@@ -82,11 +82,25 @@
       const width=c.width*Math.abs(dx*c.dir[1]-dz*c.dir[0])/Math.hypot(dx,dz);
       crossingWidths.set(site.p.join(","),width);
     }
-    const paved=[],plazas=[],bridges=[];
+    const paved=[],plazas=[...(window.EastRoadDetails?.aprons||[])],bridges=[];
     // The 906 campus-map photograph (F_BUILD_0000198) shows a grass island between
     // the entrance walk and the long wing. The OSM polygon contains the entire court.
     const lawn906=[[612.9,-42.35],[621.65,-46.15],[623.3,-45.75],[623.6,-40.25],
       [622.3,-39.55],[614.3,-36.65],[613.45,-36.9]];
+    if(window.KYUJANGGAK?.forecourt)plazas.push({ring:KYUJANGGAK.forecourt,surface:"forecourt-stone"});
+    // Three mapped sides of the student centre court. The 2011 interior panorama,
+    // 2025 approach and aerial show paving around separate planted beds.
+    const studentCourt=g.D.r[525]?.p;
+    if(studentCourt?.length===4&&studentCourt[0][0]===-89.4){
+      const [a,b,,d]=studentCourt;
+      const point=(u,v)=>[a[0]+(b[0]-a[0])*u+(d[0]-a[0])*v,a[1]+(b[1]-a[1])*u+(d[1]-a[1])*v];
+      const bed=(lo,hi)=>[[lo,.28],[hi,.28],[hi,.70],[lo,.70]].map(([u,v])=>point(u,v));
+      plazas.push({ring:studentCourt,holes:[bed(.08,.42),bed(.55,.90)],surface:"forecourt-stone"});
+    }
+    // The paved 25–26 passage meets the cross passage (way 539). Fit its
+    // edges to the two surveyed facades, including the offset at the north end.
+    plazas.push({ring:[[-66.2,327.8],[-68.1,341.6],[-75.7,360.1],[-80.4,358.3],
+      [-75.5,348.8],[-67.5,328.2]],surface:"asphalt"});
     let residenceCourt=false;
     for(const [i,road] of g.D.r.entries()){
       const tags=window.CampusRoadSurvey?.ways[i]||{};
@@ -109,14 +123,35 @@
       }
       const surface=walks.pavedSurface(road,i);
       if(!surface&&!walks.isDirtTrail(road,i))continue;
-      const frame=pathFrame(road.p);
+      // The law library film (2019, 09:55) looks from the service lane across a
+      // stone forecourt. Its right edge meets the existing atrium steps. The
+      // angled left verge narrows to the mapped path towards building 15.
+      let points=road.p;
+      if(tags.id===456487341){
+        const [a,b]=points,dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+        const station=(s,w)=>[a[0]+(s*dx-w*dz)/length,a[1]+(s*dz+w*dx)/length];
+        const half=walks.width(road,i)/2;
+        const outline=[[-3.86,-7.60],[-4.38,3],[-5.63,8.40],[-1.80,8.35],
+          [5.86,8.81],[5.97,1.22],[7.47,1.32],[7.56,.18],[25.51,1.47],
+          [25.43,2.61],[26.92,2.71],[30,half],[30,-half],[24,-2.8],
+          [19,-4.3],[11,-6.5],[5.5,-7.60]];
+        plazas.push({ring:outline.map(([s,w])=>station(s,w)),surface:"forecourt-stone"});
+        points=[station(30,0),b];
+      }else if(tags.id===456487339){
+        // The brick walk stops at the western edge of that stone court.
+        points=[points[0],[39.41,5.35]];
+      }
+      const frame=pathFrame(points);
       if(!frame)continue;
       const {pts,joins}=frame;
       if(surface){
         let width=walks.width(road,i);
         if(tags.footway==="crossing"&&!tags.width)
           for(const p of pts)width=Math.max(width,crossingWidths.get(p.join(","))||0);
-        paved.push({pts,joins,surface,width});
+        // Grey stone paths at 38, the law library, the shuttle plaza and 153.
+        // Keep mapped red-brick walks elsewhere, including the athletics frontage.
+        const stonePath=[359,465,588,720,826].includes(i);
+        paved.push({pts,joins,surface:stonePath?"forecourt-stone":surface,width});
         continue;
       }
       const half=walks.width(road,i)*.5;
@@ -183,8 +218,8 @@
           season==="spring"?Math.max(0,.87-.022*Math.max(0,g.dayIdx()-30)):0;
       };
     }
-    const materials={wood,"concrete:lanes":concrete,"residence-stone":concrete,"residence-lawn":lawn};
-    const surfaces=["paving_stones","asphalt","wood","concrete:lanes"];
+    const materials={wood,"forecourt-stone":concrete,"concrete:lanes":concrete,"residence-stone":concrete,"residence-lawn":lawn};
+    const surfaces=["forecourt-stone","paving_stones","asphalt","wood","concrete:lanes"];
     if(residenceCourt)surfaces.push("residence-stone","residence-lawn");
     for(const surface of surfaces){
       roads.addWalkwayMesh(surface,batch=>{

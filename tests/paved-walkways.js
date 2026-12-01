@@ -64,6 +64,31 @@ const {chromium} = require("playwright");
         ray.set(new THREE.Vector3(x,Roads.groundHeight(x,z)+30,z),down);
         return ray.intersectObjects(targets,false)[0]?.point.y;
       };
+      // The 129 service entrance joins a broad sidewalk to a narrower curb return.
+      // These camera-picked foreground points previously hit bare terrain.
+      const corner129=[[-145.5,511.05],[-145.4,511.63],[-144.55,510.66],[-144,510.35],[-142.8,509.75],
+        [-141.4,510.05],[-136.8,508.55],[-130,507.46],[-129.4,507.63]].map(([x,z])=>
+          Math.abs(top("roads-sidewalk",[x,z])-g.standingHeight(x,z)));
+      const oldGaps=[[-146.12,507.16],[-146.35,506.43],[-146.71,507.68],[-146.10,505.70],[-146.41,505.70]].map(p=>
+        ["roads-asphalt","roads-plain","roads-sidewalk"].some(name=>top(name,p)>Roads.groundHeight(...p)));
+      const drive=Roads.crossings().find(o=>o.id===14050337774),painted=[];
+      const [tx,tz]=drive.dir;
+      for(let off=-7;off<=7;off+=.21){
+        const x=drive.x-tz*off,z=drive.z+tx*off;
+        ray.set(new THREE.Vector3(x,Roads.groundHeight(x,z)+10,z),down);
+        const m=ray.intersectObjects(streets,false)[0],colors=m?.object.geometry.getAttribute("color");
+        if(m?.object.name==="roads-plain"&&colors&&m.point.y-Roads.groundHeight(x,z)>.12)
+          painted.push(colors.getX(m.face.a)/Math.max(.001,colors.getZ(m.face.a))>2?"yellow":"white");
+      }
+      // Never allow a stale chunk mask to suppress 138's road on the first frame after a map jump.
+      const east=g.scene.getObjectByName("roads-chunk-1,2"),saved=g.camera.position.clone(),cameraCut=[];
+      for(const [x,z] of [[-450,-920],[361.722,684.226]]){
+        g.camera.position.set(x,Roads.groundHeight(x,z)+3,z);
+        g.renderer.render(g.scene,g.camera);cameraCut.push(east.visible);
+      }
+      g.camera.position.copy(saved);g.renderer.render(g.scene,g.camera);
+      const road138=[[360,685],[358,688],[355.9,692.4],[354,695.7],[347.4,707],[342.8,715]].map(p=>
+        top("roads-asphalt",p)-Roads.groundHeight(...p));
       const wood=g.D.r[byId(1485374568)],concreteWay=byId(168003063),concrete=g.D.r[concreteWay];
       const timber=top("roads-walkway-wood",station(wood,.55))!=null;
       const lanes=[-.34,0,.34].map(offset=>top("roads-walkway-concrete:lanes",
@@ -118,11 +143,16 @@ const {chromium} = require("playwright");
           }
         }
       }
-      return {samples,min,max,lowPoint,highPoint,probes,timber,lanes,plazas,court906,underpass,deckErrors,creekUnderpass,kerbClearance,treads,lamps:lamps.length,lampClashes};
+      return {samples,min,max,lowPoint,highPoint,probes,corner129,oldGaps,painted:[...new Set(painted)].sort(),cameraCut,road138,timber,lanes,plazas,court906,underpass,deckErrors,creekUnderpass,kerbClearance,treads,lamps:lamps.length,lampClashes};
     });
     assert(result.samples>0 && result.min>=0 && result.max<.035, "Pavement crossed or bridged terrain "+JSON.stringify(result));
     assert(result.probes.every(h => h!==null && Math.abs(h)<.08), "Broken paving across a surveyed route "+JSON.stringify(result.probes));
 
+    assert(result.corner129.every(d=>Number.isFinite(d)&&d<.065),"129 landing failed to meet the walking surface: "+JSON.stringify(result.corner129));
+    assert(result.oldGaps.every(Boolean),"129 road edge opened onto bare terrain");
+    assert.deepEqual(result.painted,["white","yellow"],"129 raised crossing lost its paint or height");
+    assert.deepEqual(result.cameraCut,[false,true],"138 road chunk retained the previous camera position");
+    assert(result.road138.every(d=>d>.025&&d<.085),"138 roadway intersects terrain: "+result.road138);
     assert.equal(result.timber,true,"Missing surveyed timber path");
     assert.deepEqual(result.lanes,[true,false,true],"Two wheel tracks with an open centre");
     assert.deepEqual(result.court906,[[true,false,false],[false,true,false],[false,true,false]],"906 planting or either approach was paved over");

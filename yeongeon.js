@@ -123,7 +123,7 @@ async function buildBuildings(data,root,mats){
   const p=[];for(const q of b0.p)if(!p.length||dist(p[p.length-1],q)>.12)p.push(q);if(p.length>3&&dist(p[0],p[p.length-1])<.12)p.pop();if(p.length<3)continue;if(area(p)<0)p.reverse();const bb=bounds(p),cx=b0.c?.[0]??(bb[0]+bb[2])*.5,cz=b0.c?.[1]??(bb[1]+bb[3])*.5;
   const ground=heightAt(cx,cz),h=clamp(+b0.h||12,3,180),floors=clamp(+b0.fl||Math.round(h/3.8),1,40),fh=h/floors,style=styleOf(b0),wallMat=mats[style]||mats.campus;
   const shape=new T.Shape();p.forEach((q,i)=>i?shape.lineTo(q[0],-q[1]):shape.moveTo(q[0],-q[1]));shape.closePath();
-  const geo=new T.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false,curveSegments:1});geo.rotateX(-Math.PI/2);
+  let geo;try{geo=new T.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false,curveSegments:1});geo.rotateX(-Math.PI/2);}catch(error){console.warn("[Yeongeon] invalid OSM footprint",b0.osmId,error);continue;}
   const mesh=new T.Mesh(geo,[mats.roof,wallMat]);mesh.position.y=ground-.28;mesh.castShadow=true;mesh.receiveShadow=true;mesh.name="Yeongeon building "+(b0.d||b0.osmId||b0.n);
   root.add(mesh);
   const signed=area(p),orient=signed>=0?1:-1;

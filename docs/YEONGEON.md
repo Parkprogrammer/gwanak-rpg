@@ -52,3 +52,17 @@ The runtime generates:
 OSM building footprints and tags are source data, not a guarantee of survey accuracy. Height/floor defaults are estimates when OSM does not provide values. The official map is used for names and site context; detailed dimensions, materials and untagged building identities must be checked against Mapillary imagery or additional official plans before claiming survey-grade accuracy.
 
 Only the region's terrain, buildings, streets and mapped tree instances are constructed on first entry. The Daehan clock-tower GLB is marked `lazy` in `models/manifest.json` and is not downloaded during Gwanak startup. The existing Gwanak map, save format, vehicle simulation and NPC population remain unchanged. On return to Gwanak, Yeongeon meshes and temporary building records are disposed.
+
+
+## First successful production import (2026-12-02)
+
+The first successful GitHub Actions build produced and published `campus-yeongeon.json` and `models/yeongeon/daehan-clocktower.glb`.
+
+- 727 OSM building footprints, 263 road/footway ways, 46 land/green/water areas, 65 mapped tree nodes, and 235 tagged POIs.
+- 289 elevation samples (17 × 17 grid).
+- 13 of the 727 buildings matched to the official campus ID/name table. Unmatched OSM footprints still render, but must not be presented as officially identified buildings or given invented names/floor counts.
+- Mapillary metadata inventory: 80 sampled road positions, 73 unique image IDs, with candidates ranked by building-footprint distance and camera heading. This is a metadata/candidate inventory only: no Mapillary photographs were copied into the game, and no facade was claimed to have been photo-reconstructed in this pass.
+- The historic Clock Tower Building (D, OSM way 614138825) is matched and receives the dedicated Blender GLB. The exported GLB is 718,140 bytes.
+- GitHub Actions run: https://github.com/yj-yu/gwanak-rpg/actions/runs/46690509770 (all steps succeeded).
+
+The first Mapillary pass covers the full Yeongeon/Hyehwa import rectangle, so it includes neighboring streets and buildings outside SNU. Before using any candidate to alter a named campus building, visually verify the image's location, heading, building identity and license. The candidate list is not proof that a photo depicts the named building.

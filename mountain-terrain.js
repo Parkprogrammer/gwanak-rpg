@@ -406,7 +406,10 @@
       const box=new T.Box3(), v=new T.Vector3();
       for(const i of fine) box.expandByPoint(v.fromArray(positions,3*i));
       const center=box.getCenter(new T.Vector3()), sphere=box.getBoundingSphere(new T.Sphere());
+      // Tile centers and their inverse mesh offsets are fixed for the terrain's lifetime.
+      // LOD visibility and world transforms still follow the camera and the terrain parent.
       const lod=new T.LOD(); lod.position.copy(center);
+      lod.updateMatrix(); lod.matrixAutoUpdate=false;
       for(const [level,data] of [fine,coarse].entries()) {
         const geo=new T.BufferGeometry();
         for(const [key,attr] of Object.entries(geometry.attributes)) geo.setAttribute(key,attr);
@@ -414,6 +417,7 @@
         geo.boundingBox=box; geo.boundingSphere=sphere;
         const mesh=new T.Mesh(geo,material);
         mesh.position.copy(center).negate();
+        mesh.updateMatrix(); mesh.matrixAutoUpdate=false;
         mesh.name=level?"gwanak-distant-slope":"gwanak-walkable-slope";
         mesh.renderOrder=-5;
         mesh.receiveShadow=!level;

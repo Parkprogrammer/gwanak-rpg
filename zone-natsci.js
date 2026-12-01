@@ -1560,6 +1560,7 @@ function* build(){
       for(const key of ["p","n","u","w","c"])for(const value of A.flat[key])A[key].push(value);
       for(const i of A.flat.indices)A.indices.push(offset+i);
       const geo=toGeo(A);
+      yield* FacadeInstances.prepareSurface(geo,MAT);
       useMesh(b,geo,MAT);CampusInscriptions.mount(b.mesh,A);meshes.push(b.mesh);
       if(jobs.length){
         const radius=Math.hypot(b.bb[2]-b.bb[0],b.bb[3]-b.bb[1])/2;
@@ -1603,12 +1604,7 @@ function* build(){
 
 (function wait(n){const g=window.__g;if(g&&g.B&&g.scene&&g.hAt&&g.camera&&(window.BUILDINGS?BUILDINGS.ready||n>300:true)){G=g;
     const go=((f)=>window.BuildQueue?BuildQueue.wrap("NATSCI",f,{dong:"24"}):f)(()=>{
-      const parts=build();
-      function step(deadline){
-        try{do{if(parts.next().done)return true;}while(performance.now()<deadline);return false;}
-        catch(e){console.warn("[NATSCI]",e);API.error=String(e&&e.stack||e);API.ready=true;return true;}
-      }
-      if(window.BuildQueue?.slices)BuildQueue.slices("NATSCI-exteriors",step);else step(Infinity);
+      FacadeInstances.buildZone("NATSCI-exteriors",build(),API,true);
     }); /* 첫 화면 뒤 가까운 것부터 짓기(perf.js BuildQueue) */
     if(window.Roads&&Roads.whenReady&&!Roads.off){let done=false;Roads.whenReady(()=>{if(!done){done=true;go();}});setTimeout(()=>{if(!done){done=true;go();}},12000);}else go();}
   else if(n<1200)setTimeout(()=>wait(n+1),100);})(0);

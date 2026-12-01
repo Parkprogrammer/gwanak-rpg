@@ -1601,7 +1601,7 @@ function* buildOne(b,key,MF,MFd,MT){
     // CJ의 동쪽 현관은 서쪽 조경 기단보다 약 한 층 높다.
     const y=key==="152"?gh(55,-471)+.10:key==="152-1"?Math.min(gmax+.08,gmin+fh):gmin+.08;
     const {top,count}=S.exterior(F,Tm,P0,y,S);
-    return installSouth(b,key,S,F,Tm,MF,MFd,MT,gmin,top,key==="152-1"?-1:0,count);
+    return yield* installSouth(b,key,S,F,Tm,MF,MFd,MT,gmin,top,key==="152-1"?-1:0,count);
   }
   const lens=[];for(let i=0;i<P0.length;i++){const c=P0[(i+1)%P0.length];lens.push(Math.hypot(c[0]-P0[i][0],c[1]-P0[i][1]));}
   const med=lens.slice().sort((x,y)=>x-y)[Math.floor(lens.length/2)];
@@ -2352,13 +2352,14 @@ function* buildOne(b,key,MF,MFd,MT){
     const tk=at(-le.L*0.3,10);if(pip(tk[0],tk[1],PT))boxT(Tm,tk,yTop+0.3,3.6,1.8,2.2,ry,TR.W,1);
     API.stats.garden={beds:nG};top=Math.max(top,yTop+3.1);}
   yield;
-  return installSouth(b,key,S,F,Tm,MF,MFd,MT,gmin,top,FMIN,nW);
+  return yield* installSouth(b,key,S,F,Tm,MF,MFd,MT,gmin,top,FMIN,nW);
 }
-function installSouth(b,key,S,F,Tm,MF,MFd,MT,gmin,top,FMIN,nW){
+function* installSouth(b,key,S,F,Tm,MF,MFd,MT,gmin,top,FMIN,nW){
   const nf=S.fl,fh=S.fh;
   const groups=[[F,0],[Tm,1]],materials=[S.dorm?MFd:MF,MT];
   if(F.letters){groups.push([F.letters,2]);materials.push(labels.material);}
   const geo=toGeo(groups);
+  yield* FacadeInstances.prepareSurface(geo,materials[0]);
   const m=b.mesh;if(b.bldGeo){try{b.bldGeo.near&&b.bldGeo.near!==m.geometry&&b.bldGeo.near.dispose();b.bldGeo.far&&b.bldGeo.far!==m.geometry&&b.bldGeo.far.dispose();}catch(e){}b.bldGeo=null;}
   if(m.geometry&&m.geometry!==geo)m.geometry.dispose();m.geometry=geo;m.material=materials;m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);
   m.castShadow=true;m.receiveShadow=true;m.userData.zoneSouth=key;m.updateMatrixWorld(true);

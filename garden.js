@@ -118,9 +118,17 @@ const CC=new T.Color();
 const colArr=c=>[c.r,c.g,c.b];
 
 /* 2-1) 식물원 길: 면 안(+3m)에 점이 있는 보행로 */
-const xmin=Math.min(...GP.map(p=>p[0])),xmax=Math.max(...GP.map(p=>p[0]));
-const zmin=Math.min(...GP.map(p=>p[1])),zmax=Math.max(...GP.map(p=>p[1]));
-const near=(x,z,pad)=>x>=xmin-pad&&x<=xmax+pad&&z>=zmin-pad&&z<=zmax+pad&&(pip(x,z,GP)||K.polyDist(x,z,GP)<pad);
+function paddedPolygon(points){
+  const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
+  const xmin=Math.min(...xs),xmax=Math.max(...xs),zmin=Math.min(...zs),zmax=Math.max(...zs);
+  return (x,z,pad)=>{
+    // The interior is always included, even when the caller supplies a negative margin.
+    const reach=Math.max(0,pad);
+    if(x<xmin-reach||x>xmax+reach||z<zmin-reach||z>zmax+reach)return false;
+    return pip(x,z,points)||(pad>0&&K.polyDist(x,z,points)<pad);
+  };
+}
+const near=paddedPolygon(GP),nearLake=paddedPolygon(LAKE);
 const ways=[];for(const [ri,r] of (G.D.r||[]).entries()){if((ri&63)===0)yield;if(!r.p||r.p.length<2||!/footway|path|steps/.test(r.t))continue;if(!r.p.some(p=>near(p[0],p[1],0.5)))continue;
   // 면 밖으로 길게 나간 부분은 잘라 냄
   let run=[];const runs=[];for(const p of r.p){if(near(p[0],p[1],3)){run.push([p[0],p[1]]);}else{if(run.length>1)runs.push(run);run=[];}}if(run.length>1)runs.push(run);
@@ -345,7 +353,7 @@ const LK={};{
     const uv=atlas.draw(300,130,(g,X,Y,w,h)=>{g.fillStyle="#5a3d26";g.fillRect(X,Y,w,h);g.strokeStyle="#e8d2a6";g.lineWidth=4;g.strokeRect(X+5,Y+5,w-10,h-10);K.text(g,[tr("관악산 호수공원"),{t:tr("1997년 개장, 정자 자하정과 인공섬"),k:0.4,w:"500",c:"#f1e3c4"}],X+8,Y+8,w-16,h-16);});
     signBoard(x,z,Math.atan2(-p.oz,-p.ox)+Math.PI,1.3,0.56,uv,"#4a3220","#ffffff",1.45);LK.sign=[+x.toFixed(1),+z.toFixed(1)];}
 }
-API.inside=(x,z,pad)=>{pad=pad||0;return pip(x,z,GP)||(pad>0&&K.polyDist(x,z,GP)<pad)||pip(x,z,LAKE)||K.polyDist(x,z,LAKE)<4+pad;};
+API.inside=(x,z,pad)=>{pad=pad||0;return near(x,z,pad)||nearLake(x,z,4+pad);};
 
 /* 2-9) 메시 */
 yield;

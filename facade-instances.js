@@ -245,17 +245,35 @@
     const run=()=>{if(!step(performance.now()+3))requestAnimationFrame(run);};
     requestAnimationFrame(run);
   }
-  function buildZone(name,work,api){
-    let elapsed=0;
-    scheduleSlices(name,deadline=>{
+  // A building keeps its existing shell until the real replacement program is ready.
+  // These district builders share one static vertex layout for each facade material.
+  const warmedSurfaces=new WeakSet();
+  function* prepareSurface(geometry,material){
+    if(warmedSurfaces.has(material))return;
+    warmedSurfaces.add(material);
+    const mesh=new T.Mesh(geometry,material);
+    mesh.receiveShadow=mesh.castShadow=true;
+    yield mesh;
+  }
+  function buildZone(name,work,api,immediateFallback=false){
+    let elapsed=0,waiting=false;
+    function step(deadline){
+      if(waiting)return false;
       const start=performance.now();
       try{
         do{
-          if(work.next().done){api.stats.ms=Math.round(elapsed+performance.now()-start);return true;}
+          const part=work.next();
+          if(part.done){api.stats.ms=Math.round(elapsed+performance.now()-start);return true;}
+          if(part.value&&deadline!==Infinity){
+            waiting=window.Render?.prepareDetail?.(part.value,{keepVisible:true,onReady(){waiting=false;}});
+            if(waiting)break;
+          }
         }while(performance.now()<deadline);
       }catch(error){console.warn(name,error);api.error=String(error.stack||error);api.ready=true;return true;}
       elapsed+=performance.now()-start;return false;
-    });
+    }
+    if(immediateFallback&&!window.BuildQueue?.slices)step(Infinity);
+    else scheduleSlices(name,step);
   }
-  window.FacadeInstances={create,paintGlass,buildZone};
+  window.FacadeInstances={create,paintGlass,buildZone,prepareSurface};
 })();

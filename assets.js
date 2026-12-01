@@ -398,7 +398,12 @@ async function loadGLBs(only){
 }
 
 /* ───────── 게임에 붙이기 ───────── */
-const API=window.ASSETS={loadTaxiSource,looks:LOOKS,makePerson:buildPerson,buildBus,buildGate,buildCat,buildCar,buildScooter,buildShelter,props:{vendGeo,rackGeo,binGeo,benchGeo,lampGeo},ready:false,stats:{}};
+function makePerson(kind,opt,appearanceSeed){
+  if(appearanceSeed===undefined)return buildPerson(kind,opt);
+  const previous=seed;
+  try{seed=appearanceSeed;return buildPerson(kind,opt);}finally{seed=previous;}
+}
+const API=window.ASSETS={loadTaxiSource,looks:LOOKS,makePerson,buildBus,buildGate,buildCat,buildCar,buildScooter,buildShelter,props:{vendGeo,rackGeo,binGeo,benchGeo,lampGeo},ready:false,stats:{}};
 // 76동의 새 계단과 좌단은 통행 공간이다. 실외 가구는 같은 현관 왼편 마당을 사용한다.
 const renewedCafeteria=new URLSearchParams(location.search).get("zarts")!=="0";
 API.propDoor=(g,b)=>{

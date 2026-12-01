@@ -527,6 +527,7 @@ function* build(){
     }
     if(!records.length)continue;
     const geo=toGeo(records.map(r=>r.A)),material=MATS[cell.kind],nA=geo.index.count;
+    yield* FacadeInstances.prepareSurface(geo,material);
     let owner;
     if(merge){
       const mesh=new T.Mesh(geo,material);

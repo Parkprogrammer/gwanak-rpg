@@ -26,6 +26,21 @@ function session(reply) {
 function fingerprint(terrain) {
   const geometryWorld = {D:{bounds:[-1500,-1500,1500,1500]}, BASE:40, scene:new THREE.Scene()};
   const mesh = terrain.mount(geometryWorld);
+  // A tile's center selects its LOD, while both surfaces stay in the terrain's world space.
+  mesh.position.x=12;
+  geometryWorld.scene.updateMatrixWorld(true);
+  const tile=mesh.children[0], camera=new THREE.PerspectiveCamera();
+  const center=new THREE.Vector3().setFromMatrixPosition(tile.matrixWorld);
+  assert.ok(center.distanceTo(tile.position.clone().add(mesh.position))<1e-9);
+  for(const {object} of tile.levels) assert.ok(object.matrixWorld.equals(mesh.matrixWorld));
+  camera.position.copy(center);
+  camera.updateMatrixWorld();
+  tile.update(camera);
+  assert.equal(tile.getCurrentLevel(),0);
+  camera.position.x+=tile.levels[1].distance+1;
+  camera.updateMatrixWorld();
+  tile.update(camera);
+  assert.equal(tile.getCurrentLevel(),1);
   const hash = createHash("sha256");
   function add(array) {
     hash.update(Buffer.from(array.buffer, array.byteOffset, array.byteLength));

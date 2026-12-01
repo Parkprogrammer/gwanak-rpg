@@ -1002,7 +1002,7 @@ function flash(){const f=$("wl-flash");if(!f)return;f.style.animation="none";voi
 function act(i){if(!BT||BT.busy)return false;const bt=BT.keys[i];if(!bt||bt.disabled)return false;bt.click();return true;}
 const menuLabels=()=>BT?BT.keys.map(b=>b.textContent):[];
 /* ── 조우 판정과 매 프레임 ── */
-const STEP=55,PROB=[0,.14,.28,.48],COOL=[1e9,70,32,14];// 2026-11-30 몬스터 등장 빈도 개선(55m마다 판정, 기본 보통 28% / 32초, 자주 48% / 14초)
+const STEP=55,PROB=[0,.12,.23,.42],COOL=[1e9,78,40,18];// 2026-12-01 자연 출현 소폭 완화: 보통 23% / 40초, 자주 42% / 18초
 let walk=0,lx=null,lz=null,cd=performance.now()+12000,forceRoll=false,searchCd=0;
 const busy=()=>{const P=G.P;try{if(!window.__rpg.started)return true;}catch(e){return true;}return !!(P.inside||P.riding||(G.SM&&G.SM.on)||(window.QuestNav&&QuestNav.auto));};
 const vis=el=>el.getClientRects().length>0&&getComputedStyle(el).visibility!=="hidden";
@@ -1010,8 +1010,8 @@ function uiWhy(){const c=$("card");if(c&&!c.hidden)return "card";if(window.GameM
   if(document.body.classList.contains("ui-map")||document.querySelector("#ui-map:not([hidden])"))return "map";if(dexOpen())return "dex";try{if(X._.W.inFight)return "fight";}catch(e){}return "";}
 let uiT=0,uiV=false;const uiOpen=()=>{const t=now();if(t-uiT>200){uiT=t;uiV=!!uiWhy();}return uiV;};
 function calm(){if(busy()||uiOpen()||G.speed<=0)return false;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;return true;}
-function roll(){const p=S.n===0?.55:(PROB[S.freq]??PROB[2]);if(rr()>=p)return false;const w=pickWild();cd=now()+(COOL[S.freq]??32)*1000;const m=spawn(w);if(!m)return false;
-  if(w.tier===1&&!w.peace&&!w.fairy&&rr()<(S.freq>=2?.35:.2)){const w2=pickWild();if(w2&&w2.tier===1&&!w2.peace&&w2.id!==w.id)spawn(w2);}return true;}
+function roll(){const p=S.n===0?.45:(PROB[S.freq]??PROB[2]);if(rr()>=p)return false;const w=pickWild();cd=now()+(COOL[S.freq]??COOL[2])*1000;const m=spawn(w);if(!m)return false;
+  if(w.tier===1&&!w.peace&&!w.fairy&&rr()<(S.freq>=2?.25:.15)){const w2=pickWild();if(w2&&w2.tier===1&&!w2.peace&&w2.id!==w.id)spawn(w2);}return true;}
 function setLure(id,sec){if(!BY[id]){lure=null;return false;}lure={id,until:now()+(sec||300)*1000};return true;}
 const getLure=()=>lure&&now()<lure.until?lure:null;
 function searchHere(){if(!G||!G.P||BT||G.P.inside||G.P.riding||(G.SM&&G.SM.on)){try{G&&G.toast(_t.L("캠퍼스 바깥을 걸을 때 수색할 수 있어요","Step outside on foot to search for monsters"));}catch(e){}return null;}
@@ -1020,7 +1020,7 @@ function searchHere(){if(!G||!G.P||BT||G.P.inside||G.P.riding||(G.SM&&G.SM.on)){
   const L=here(),unreg=L.filter(w=>!S.reg[w.id]);
   const lu=getLure();let w=lu&&L.some(x=>x.id===lu.id)?BY[lu.id]:null;
   if(!w)w=unreg.length?pk(unreg):pickWild();
-  searchCd=now()+15000;cd=now()+(COOL[S.freq]??32)*500;
+  searchCd=now()+15000;cd=now()+(COOL[S.freq]??COOL[2])*500;
   return spawn(w,{near:true});}
 // 기척: 160m쯤 걸을 때마다, 지금 이 자리에서 나올 수 있는 '도감에 없는' 상대가 있으면 가끔 귀띔한다. 귀띔 받은 상대는 4분 동안 더 잘 나온다
 const band=h=>h<5?"새벽":h<11?"아침":h<17?"낮":h<20?"저녁":"밤";let walk2=0;
@@ -1124,7 +1124,7 @@ function openDex(){css();let d=$("wl-dex");if(!d){d=document.createElement("div"
    ${(()=>{const L=here(),nw=L.filter(w=>!S.reg[w.id]).length;return `<div class="wl-here">👣 지금 이 자리, 이 시간에 나올 수 있는 상대 <b>${L.length}종</b>${nw?`, 그중 도감에 없는 상대 <b>${nw}종</b>`:", 모두 도감에 있다"}. 장소와 시간을 바꾸면 달라진다.</div>`;})()}
    <div class="wl-tabs">${[["all","전체","📖"],...CATS].map(([k,n,e])=>{const L=k==="all"?WILD:WILD.filter(w=>catOf(w)===k);return `<button type="button" data-c="${k}" class="${dexCat===k?"on":""}">${e} ${n} ${L.filter(w=>S.reg[w.id]).length}/${L.length}</button>`;}).join("")}</div>
    ${CATS.filter(([k])=>dexCat==="all"||dexCat===k).map(([k,n,e])=>{const L=WILD.filter(w=>catOf(w)===k);const got=L.filter(w=>S.reg[w.id]).length;return `<h4 class="wl-cat">${e} ${n} <small>${got} / ${L.length}</small><i><u style="width:${Math.round(got/L.length*100)}%"></u></i></h4><div class="wl-grid">${L.map(ent).join("")}</div>`;}).join("")}</div>`;
-  d.hidden=false;$("wl-x").onclick=closeDex;d.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{dexCat=b.dataset.c;openDex();});d.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{S.freq=+b.dataset.f;save();cd=performance.now()+(COOL[S.freq]??32)*400;openDex();});}
+  d.hidden=false;$("wl-x").onclick=closeDex;d.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{dexCat=b.dataset.c;openDex();});d.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{S.freq=+b.dataset.f;save();cd=performance.now()+(COOL[S.freq]??COOL[2])*400;openDex();});}
 function closeDex(){const d=$("wl-dex");if(d)d.hidden=true;}
 const dexOpen=()=>{const d=$("wl-dex");return !!d&&!d.hidden;};
 // HUD 버튼: 처음부터 바로 몬스터 도감과 수색을 열 수 있다

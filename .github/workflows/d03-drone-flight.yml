@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'drone-flight.js'
+      - 'drone-model.js'
+      - 'tests/d03-drone-model-unit.js'
       - 'tests/d03-drone-flight-unit.js'
       - '.github/workflows/d03-drone-flight.yml'
 permissions:
@@ -20,3 +22,6 @@ jobs:
           node --check drone-flight.js
           node --check tests/d03-drone-flight-unit.js
           node tests/d03-drone-flight-unit.js
+          node --check drone-model.js
+          node --check tests/d03-drone-model-unit.js
+          node tests/d03-drone-model-unit.js

@@ -107,7 +107,7 @@ const worldMin = () => srvNow() / 5000;
 let clockOn = false, clockT = 0;
 function clockStart() {
   if (clockOn) return; clockOn = true;
-  window.__mclock = Object.freeze({ ms: 5000, speed: 2, night: false, solo: false, x: 2, boost: () => 2 });
+  window.__mclock = Object.seal(Object.defineProperties({st0:0},Object.fromEntries(Object.entries({ ms:5000,speed:2,night:false,solo:false,x:2,boost:()=>2 }).map(([k,v])=>[k,{value:v,enumerable:true,writable:false}]))));
   try {
     G.setSpeed(2);
     for (const id of ["sp0","spDn","spv","spUp"]) { const el = $(id); if (el) el.disabled = true; }

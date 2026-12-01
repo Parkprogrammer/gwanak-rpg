@@ -61,7 +61,13 @@ const ART=[
   d:L("벚꽃과 황금 은행나무가 어우러진 햇살 광장 위로 학부생, 대학원생, 사서, 등산객, 셔틀과 삼색 고양이가 함께 걸어가는 관악의 오후.","A golden campus plaza where students, researchers, librarians, hikers, shuttles, and a calico cat weave thirty-eight walks of life into one warm afternoon.")},
  {id:"festival",src:"art/gwanak-budeulgol-festival.jpg",
   t:L("버들골 가을 밤의 등불 앙코르","Autumn Lantern Encore at Budeulgol"),
-  d:L("붉은 단풍과 초승달 아래 노란 등불이 켜진 버들골 노천극장, 어쿠스틱 기타 선율에 맞춰 수백 개의 응원봉이 흔들리는 가을 축제 밤.","Under red maples and a crescent moon, warm amber lanterns and swaying lightsticks fill Budeulgol amphitheater for an acoustic autumn encore.")}
+  d:L("붉은 단풍과 초승달 아래 노란 등불이 켜진 버들골 노천극장, 어쿠스틱 기타 선율에 맞춰 수백 개의 응원봉이 흔들리는 가을 축제 밤.","Under red maples and a crescent moon, warm amber lanterns and swaying lightsticks fill Budeulgol amphitheater for an acoustic autumn encore.")},
+ {id:"winter_gate",src:"art/gwanak-winter-snow-gate.jpg",
+  t:L("눈 내리는 정문과 붕어빵 수레의 겨울 온기","Snowy Main Gate & Warm Bungeoppang Cart"),
+  d:L("함박눈이 흩날리는 겨울 저녁, 노란 가로등 불빛 아래 정문 옆 빨간 천막 붕어빵 수레 앞에서 따뜻한 봉투를 나누어 드는 관악의 겨울 풍경.","At snowy winter dusk beneath golden lamps beside the Main Gate, smiling students share piping-hot pastries from a cozy red-awning cart.")},
+ {id:"spring_lib",src:"art/gwanak-library-spring.jpg",
+  t:L("벚꽃 피는 도서관 옥상 정원의 봄 오후","Spring Afternoon at the Blossom Library Rooftop"),
+  d:L("연분홍 벚꽃잎이 흩날리는 사월의 햇살 아래, 도서관 유리 옥상 테라스 원목 벤치에 앉아 관악산 능선을 바라보며 책을 읽는 관악의 봄.","Beneath drifting cherry petals and golden April sunlight, students read and sketch on the wooden rooftop terrace overlooking Gwanaksan.")}
 ];
 API.ART=ART;
 

@@ -281,6 +281,8 @@
         varying vec3 gwTerrainP; varying vec3 gwTerrainN;
         uniform sampler2D gwCover,gwForestGround,gwStoneGround,gwCrownMap;
         uniform vec4 gwCoverMap,gwMountainTint;
+        float gwGH(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+        float gwGN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gwGH(i),gwGH(i+vec2(1,0)),f.x),mix(gwGH(i+vec2(0,1)),gwGH(i+vec2(1,1)),f.x),f.y);}
       `+shader.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
         vec2 groundUv=vec2(gwTerrainP.x-gwCoverMap.x,gwCoverMap.y-gwTerrainP.z)*gwCoverMap.zw;
         vec3 land=texture2D(gwCover,groundUv).rgb;
@@ -290,13 +292,14 @@
         // Use Sentinel's actual rock/vegetation colour only on the steep uplands.
         float greenness=(diffuseColor.g-max(diffuseColor.r,diffuseColor.b))/max(diffuseColor.g,0.01);
         float luminance=dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722));
-        float paleRock=smoothstep(0.10,0.37,luminance)*smoothstep(360.0,525.0,gwTerrainP.y);
-        float cliff=smoothstep(250.0,440.0,gwTerrainP.y)*(1.0-smoothstep(0.60,0.88,n.y));
-        float granite=max(bare,max(paleRock,cliff)*(1.0-smoothstep(0.12,0.37,greenness))*(1.0-land.b));
+        float paleRock=smoothstep(0.09,0.34,luminance)*smoothstep(320.0,490.0,gwTerrainP.y);
+        float ridgeOutcrop=smoothstep(0.36,0.72,gwGN(gwTerrainP.xz*0.018+vec2(2.4,6.1))*0.65+gwGN(gwTerrainP.xz*0.055+1.3)*0.35);
+        float cliff=smoothstep(190.0,370.0,gwTerrainP.y)*(1.0-smoothstep(0.60,0.89,n.y))*(0.55+0.45*ridgeOutcrop);
+        float granite=max(bare,max(paleRock,cliff)*(1.0-smoothstep(0.14,0.40,greenness))*(1.0-land.b));
         // The photographed Yeonjudae platform is exposed bedrock. At 10 m the
         // land-cover grid still labels part of this narrow N–S outcrop as trees.
         vec2 summitOffset=(gwTerrainP.xz-vec2(1170.5,1860.1))*vec2(1.12,0.92);
-        float summitRock=1.0-smoothstep(15.0,23.0,length(summitOffset)+2.0*(0.2-luminance));
+        float summitRock=1.0-smoothstep(16.0,26.0,length(summitOffset)+2.0*(0.2-luminance));
         granite=max(granite,summitRock);
         float distanceXZ=distance(gwTerrainP.xz,cameraPosition.xz);
         float nearGround=1.0-smoothstep(18.0,90.0,distanceXZ);
@@ -316,13 +319,44 @@
           vec3 litter=texture2D(gwForestGround,gwTerrainP.xz*0.26).rgb;
           diffuseColor.rgb=mix(diffuseColor.rgb,litter*vec3(0.82,0.85,0.72),forestMix*0.82);
         }
-        float rockMix=granite*(1.0-smoothstep(35.0,160.0,distanceXZ));
-        if (rockMix>0.001) {
-          vec3 weights=pow(n,vec3(4.0)); weights/=max(dot(weights,vec3(1.0)),0.001);
-          vec3 rock=texture2D(gwStoneGround,gwTerrainP.zy*0.21).rgb*weights.x+
-                    texture2D(gwStoneGround,gwTerrainP.xz*0.21).rgb*weights.y+
-                    texture2D(gwStoneGround,gwTerrainP.xy*0.21).rgb*weights.z;
-          diffuseColor.rgb=mix(diffuseColor.rgb,rock,rockMix*0.88);
+        // 관악산 화강암 암릉: 도메인 워핑 불규칙 화강암 절리 + 실사 화강암 텍스처(원경 1탭 / 근경 2중 트라이플래너) + 화면공간 암반 요철
+        float rockVis=granite*(1.0-smoothstep(1900.0,3800.0,distanceXZ));
+        if (rockVis>0.001) {
+          float rockNear=1.0-smoothstep(70.0,280.0,distanceXZ);
+          vec2 rw=vec2(gwGN(gwTerrainP.xz*0.028+vec2(1.7,4.2)),gwGN(gwTerrainP.xz*0.028+vec2(8.3,2.9)))-0.5;
+          vec2 q1=mat2(0.82,-0.57,0.57,0.82)*(gwTerrainP.xz*0.036+vec2(gwTerrainP.y*0.042,-gwTerrainP.y*0.028))+rw*1.35;
+          vec2 q2=mat2(0.62,0.78,-0.78,0.62)*(gwTerrainP.xz*0.068+vec2(-gwTerrainP.y*0.035,gwTerrainP.y*0.052))-rw*1.1;
+          float blockN=gwGN(q1)*0.55+gwGN(q2*1.7)*0.45;
+          float jA=abs(gwGN(q1*1.45+blockN*0.85)*2.0-1.0);
+          float jB=abs(gwGN(q2*1.35-blockN*0.75)*2.0-1.0);
+          float crack=smoothstep(0.025,0.22,min(jA,jB));
+          float streak=0.82+0.18*gwGN(vec2((gwTerrainP.x*0.7-gwTerrainP.z*0.7)*0.09+rw.x*0.6,gwTerrainP.y*0.022));
+          // 원경도 실제 화강암 사진 텍스처를 1탭 샘플링해 진짜 돌 입자감 확보
+          vec2 farUv=gwTerrainP.xz*0.024+vec2(gwTerrainP.y*0.019,-gwTerrainP.y*0.014)+rw*0.18;
+          vec3 photoFar=texture2D(gwStoneGround,farUv).rgb;
+          vec3 paleGran=mix(vec3(0.55,0.55,0.53),vec3(0.76,0.75,0.71),smoothstep(0.24,0.80,blockN));
+          vec3 warmGran=mix(paleGran,vec3(0.65,0.60,0.52),smoothstep(0.52,0.86,gwGN(gwTerrainP.xz*0.022+4.3))*0.48);
+          vec3 cragCol=mix(warmGran,photoFar*1.12,0.48)*mix(0.45,1.08,crack)*mix(1.0,streak,1.0-n.y);
+          float ledgeMoss=smoothstep(0.68,0.92,n.y)*smoothstep(0.46,0.82,gwGN(gwTerrainP.xz*0.065+1.7))*(1.0-smoothstep(410.0,540.0,gwTerrainP.y));
+          cragCol=mix(cragCol,vec3(0.25,0.31,0.21),ledgeMoss*0.42);
+          float relief=clamp((dFdx(blockN*crack)+dFdy(blockN*crack))*3.2,-0.20,0.22);
+          cragCol*=1.0+relief;
+          vec3 rockCol=mix(diffuseColor.rgb*0.42+cragCol*0.72,cragCol,0.68);
+          if (rockNear>0.001) {
+            vec3 weights=pow(n,vec3(4.0)); weights/=max(dot(weights,vec3(1.0)),0.001);
+            vec3 rFine=texture2D(gwStoneGround,gwTerrainP.zy*0.21).rgb*weights.x+
+                       texture2D(gwStoneGround,gwTerrainP.xz*0.21).rgb*weights.y+
+                       texture2D(gwStoneGround,gwTerrainP.xy*0.21).rgb*weights.z;
+            vec3 rBroad=texture2D(gwStoneGround,gwTerrainP.zy*0.055+vec2(0.31,0.17)).rgb*weights.x+
+                        texture2D(gwStoneGround,gwTerrainP.xz*0.055+vec2(0.31,0.17)).rgb*weights.y+
+                        texture2D(gwStoneGround,gwTerrainP.xy*0.055+vec2(0.31,0.17)).rgb*weights.z;
+            vec3 photoRock=mix(rFine,rBroad,0.40)*mix(0.52,1.12,crack)*mix(1.0,streak,1.0-n.y);
+            float microL=dot(rFine,vec3(0.299,0.587,0.114));
+            photoRock*=1.0+clamp((dFdx(microL)+dFdy(microL))*2.2,-0.16,0.18)+relief*0.50;
+            photoRock=mix(photoRock,photoRock*vec3(0.76,0.84,0.68),ledgeMoss*0.45);
+            rockCol=mix(rockCol,photoRock,rockNear);
+          }
+          diffuseColor.rgb=mix(diffuseColor.rgb,rockCol,rockVis*mix(0.74,0.94,rockNear));
         }
       `);
       window.Forest?.mountainAtmosphere?.(shader);

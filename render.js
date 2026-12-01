@@ -7,7 +7,7 @@
    - 후처리(높음만): HDR 렌더타깃(MSAA) → 블룸 2단 → ACES → 시간대 색보정(스플릿 토닝, 채도, 대비) → 비네팅, 디더
    - 나무: 바람 흔들림 + 나무마다 기울기, 수관 폭 다양화(정점 셰이더, 그림자도 같이), 근거리 풀(높음)
    - 날씨: "gwanak:weather" 비 → 하늘 흐림, 안개 짙게, 겨울이면 비 대신 눈, 폭우에 번개(흔들림 줄이기 설정이면 끔)
-   - 품질: 자동/낮음/보통/높음(localStorage gwanak.gfx.v1), 자동은 첫 몇 초 FPS로 단계 조절. ?gfx=low|mid|high 강제, ?gfx=0 이 모듈 끔
+   - 품질: 기본은 보통 고정. 선택한 품질은 localStorage gwanak.gfx.v1에 저장. ?gfx=low|mid|high|auto로 시작 모드 지정, ?gfx=0 이 모듈 끔
    API: window.GFX {mode, tier, set(mode), stats(), sunAt, moonAt, fogUniforms, wind}
    다른 스레드 주의: 물(자하연) 반사는 랜드마크 스레드 몫. GFX.sky() 로 현재 하늘, 안개 색을 줄 수 있다. */
 (function(){
@@ -16,7 +16,7 @@ const T=window.THREE;if(!T)return;
 const QS=new URLSearchParams(location.search);const QG=(QS.get("gfx")||"").toLowerCase();
 const MOBILE=!!window.__isMobile||Math.min(innerWidth,innerHeight)<760||/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"")||(()=>{try{return matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<820;}catch(e){return false;}})();
 const LS="gwanak.gfx.v1";
-const API=window.GFX={off:QG==="0"||QG==="off",ready:false,mode:"auto",tier:null,stats:()=>({off:true})};
+const API=window.GFX={off:QG==="0"||QG==="off",ready:false,mode:"mid",tier:null,stats:()=>({off:true})};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 
 /* ───────── 해, 달 위치 (서울 37.46N 126.95E, 게임 날짜 0 = 2026-03-02, 한국 표준시) ───────── */
@@ -82,8 +82,10 @@ const TIERS={
   high:{pr:Math.min(DPR,1.5), shadow:2048,soft:true, shadowR:140,shadowEvery:1,post:true, grass:1,  oct:4,snow:2600,treeRecv:true,cloudSh:0.55,ao:true,near:300,env:128}};
 const ORDER=["low","mid","high"];
 let saved={};try{saved=JSON.parse(localStorage.getItem(LS)||"{}")||{};}catch(e){}
-API.mode=TIERS[QG]?QG:(saved.mode&&(saved.mode==="auto"||TIERS[saved.mode])?saved.mode:"auto");
-const forced=!!TIERS[QG];
+const isQualityMode=mode=>mode==="auto"||ORDER.includes(mode);
+const bootQualitySource=isQualityMode(QG)?"url":isQualityMode(saved.mode)?"user":"default";
+if(bootQualitySource==="url")API.mode=QG;
+else if(bootQualitySource==="user")API.mode=saved.mode;
 
 let G=null,R=null,PREV=null,SUN=null,HEMI=null,SKY=null,SKYU=null;
 let tier=null,P=TIERS.mid;
@@ -794,7 +796,7 @@ function prepareTierChange(){
     if(ST.errors++<3)console.warn("[render] tier warmup",error);
   }
 }
-API.set=function(mode){if(mode!=="auto"&&!TIERS[mode])return;API.mode=mode;try{localStorage.setItem(LS,JSON.stringify({mode}));}catch(e){}
+API.set=function(mode){if(!isQualityMode(mode))return;API.mode=mode;try{localStorage.setItem(LS,JSON.stringify({mode}));}catch(e){}
   if(!R)return;cancelTierChange();autoPostFailed=false;if(mode==="auto"){AUTO.t0=performance.now();AUTO.win=AUTO.n=AUTO.slowT=0;AUTO.lastUp=null;AUTO.lock=false;AUTO.samples=[];if(GOV.on){GOV.block=0;GOV.blockDur=60000;setLevel(2,"auto");}else setTier(MOBILE?"low":"mid","auto");}else{applySub(0);setTier(mode,"user");}};
 // 자동: 처음 4초씩 재서 느리면 내리고 넉넉하면 올린다. 30초 뒤에는 아주 느릴 때만 내린다
 const AUTO={t0:0,win:0,n:0,lock:false,samples:[],slowT:0,lastUp:null};
@@ -985,7 +987,7 @@ function install(g){G=g;R=g.renderer;
     if(P.post&&postSupported()){try{t0=performance.now();renderPost(scene,cam,prepareNearby);ST.postMs=lerp(ST.postMs,performance.now()-t0,0.05);return;}catch(e){if(ST.errors++<3)console.warn("[render] post",e);PP.ok=false;R.setRenderTarget(null);}}
     prepareNearby();return inner.call(R,scene,cam);};
   AUTO.t0=performance.now();BOOT_AT=AUTO.t0;
-  const start=forced?QG:(API.mode==="auto"?(MOBILE?"low":"mid"):API.mode);setTier(start,forced?"url":API.mode==="auto"?"auto":"user");
+  const start=API.mode==="auto"?(MOBILE?"low":"mid"):API.mode;setTier(start,bootQualitySource);
   setInterval(()=>{if(document.hidden)return;try{const nw=performance.now(),age=nw-BOOT_AT;treeTick();pointsTick();if(age>250)aoTick();if(age>700){impInit();impTick(false);}if(age>1150)grassTick(false);const refGap=MOBILE&&tier==="low"?45000:12000;if(age>1700&&(!REF.n||nw-(REF._t||0)>refGap)){REF._t=nw;refTick();}}catch(e){if(ST.errors++<5)console.warn("[render] tick",e);}},500);treeTick();
   API.stats=()=>({mode:API.mode,tier,sub:SUBI,gov:GOV.on?GOV.i:null,dv:window.DistVis&&DistVis.scale,pr:R.getPixelRatio(),fps:ST.fps,shadow:P.shadow,post:!!(P.post&&PP.ok),postMs:Math.round(ST.postMs*10)/10,grass:GR.n,trees:TREES.meshes.length,lampPools:POOL.mesh?POOL.mesh.count:0,env:ENV.n,refl:REF.n,wet:+REF.wet.toFixed(2),ao:!!(AO.mesh&&AO.mesh.visible),nearTrees:IMP.list.map(L=>L.near.count),impostor:IMP.on,auto:AUTO.samples.slice(-5),why:ST.why,errors:ST.errors,sky:API._sky&&{deg:+API._sky.deg.toFixed(1),moon:+API._sky.mdeg.toFixed(1),rain:+API._sky.k.toFixed(2)}});
   API.sky=()=>({top:SKYU.top.value.clone(),horizon:SKYU.hor.value.clone(),sunHaze:SU.uSunHaze.value.clone(),sunDir:SKYU.sunDir.value.clone(),fog:FA});

@@ -40,7 +40,17 @@ async function check(browser, mobile) {
   await page.addScriptTag({path:path.join(__dirname, '../three.min.js')});
   await page.evaluate(makeWorld);
   await page.addScriptTag({path:path.join(__dirname, '../render.js')});
+  const defaultQuality = () => [GFX.mode, GFX.tier];
+  assert.deepEqual(await page.evaluate(defaultQuality), ['mid', 'mid']);
+  await page.evaluate(() => { for (let i = 0; i < 80; i++) frame(100); });
+  assert.deepEqual(await page.evaluate(defaultQuality), ['mid', 'mid'], 'slow frames must keep the default medium quality');
+  if (!mobile) {
+    await page.evaluate(() => { for (let i = 0; i < 300; i++) frame(16); });
+    assert.deepEqual(await page.evaluate(defaultQuality), ['mid', 'mid'], 'fast frames must keep the default medium quality');
+    assert.deepEqual(await page.evaluate(() => GFX.stats().auto), []);
+  }
   const {low,mid,manual,auto} = await page.evaluate(() => {
+    GFX.set('auto');
     GFX.gov.set(2, 'test'); const low = snapshot();
     GFX.gov.set(3, 'test'); const mid = snapshot();
     GFX.set('low'); const manual = snapshot();

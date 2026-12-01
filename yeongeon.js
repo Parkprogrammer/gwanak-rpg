@@ -42,12 +42,14 @@ function styleOf(b){
 }
 function materials(){
  const make=(color,rough=.82,metal=0)=>new T.MeshStandardMaterial({color,roughness:rough,metalness:metal});
- return {
+ const m={
   historic:make("#956653"),brick:make("#a17b68"),hospital:make("#b8c2c2"),institution:make("#c4c1b6"),
   dorm:make("#b69b84"),campus:make("#c4c0b6"),roof:make("#4d5961"),glass:make("#557b8a",.27,.18),
   frame:make("#e0ddd4"),stone:make("#d8d1c3"),road:make("#4d5152"),walk:make("#b6b2a7"),
   grass:make("#76966b"),park:make("#698b61"),water:make("#638f9e",.28,.05),trunk:make("#6e5947"),leaf:make("#567d52")
  };
+ m.glass.side=T.DoubleSide;m.frame.side=T.DoubleSide;m.stone.side=T.DoubleSide;
+ return m;
 }
 function samplePointOnRoad(data,p){
  let best=null,bd=1e9;
@@ -124,7 +126,7 @@ async function buildBuildings(data,root,mats){
   const ground=heightAt(cx,cz),h=clamp(+b0.h||12,3,180),floors=clamp(+b0.fl||Math.round(h/3.8),1,40),fh=h/floors,style=styleOf(b0),wallMat=mats[style]||mats.campus;
   const shape=new T.Shape();p.forEach((q,i)=>i?shape.lineTo(q[0],-q[1]):shape.moveTo(q[0],-q[1]));shape.closePath();
   let geo;try{geo=new T.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false,curveSegments:1});geo.rotateX(-Math.PI/2);}catch(error){console.warn("[Yeongeon] invalid OSM footprint",b0.osmId,error);continue;}
-  const mesh=new T.Mesh(geo,[mats.roof,wallMat]);mesh.position.y=ground-.28;mesh.castShadow=true;mesh.receiveShadow=true;mesh.name="Yeongeon building "+(b0.d||b0.osmId||b0.n);
+  const mesh=new T.Mesh(geo,[wallMat,mats.roof]);mesh.position.y=ground-.28;mesh.castShadow=true;mesh.receiveShadow=true;mesh.name="Yeongeon building "+(b0.d||b0.osmId||b0.n);
   root.add(mesh);
   const signed=area(p),orient=signed>=0?1:-1;
   for(let e=0;e<p.length;e++){

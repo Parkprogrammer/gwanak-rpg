@@ -160,9 +160,13 @@ function* applySweep(items,seen){
     if(ok){const ha=a._h,hb=b._h;if(hb>ha||(hb===ha&&j<i)){const cur=leader.get(a);if(!cur||cur._h<hb){leader.set(a,b);}}}}
   // 짝의 짝은 맨 위(가장 큰 것)로
   for(const [a] of leader){let r=leader.get(a),n=0;while(leader.has(r)&&n++<8)r=leader.get(r);leader.set(a,r);}
-  const deltas=new Map();
+  const deltas=new Map(),pairedLeaders=new Set(leader.values()),pairUploads=[];
+  const localSphere=new T.Sphere();
   const order=ims.filter(it=>!leader.has(it)).concat(ims.filter(it=>leader.has(it)));
   for(const it of order){const im=it.im,L=leader.get(it);let fixed=0;const mine=[];
+    const paired=!!L||pairedLeaders.has(it);
+    // Render the old pair until both instance buffers and their bounds are ready.
+    if(paired)it.snap.set(im.instanceMatrix.array);
     const scale=new T.Vector3().setFromMatrixScale(im.matrixWorld);
     const inverseRotation=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().extractRotation(im.matrixWorld)).invert();
     for(let i=0;i<it.list.length;i++){yield;const p=it.list[i];if(!p){mine.push(null);continue;}chk++;let dl=null;
@@ -174,8 +178,29 @@ function* applySweep(items,seen){
       if(dl==="hide"){M.makeScale(0,0,0);hid++;}else{const e=M.elements;// 월드 변위를 로컬로
         const lv=V.fromArray(dl).applyQuaternion(inverseRotation);lv.set(lv.x/(scale.x||1),lv.y/(scale.y||1),lv.z/(scale.z||1));
         e[12]+=lv.x;e[13]+=lv.y;e[14]+=lv.z;if(dl[0]||dl[2]){moved++;if(API.log.length<1500)API.log.push(['im',API.stats.passes,i,+p.x.toFixed(1),+p.z.toFixed(1),+(p.x+dl[0]).toFixed(1),+(p.z+dl[2]).toFixed(1),L?'f':'l'])}}
-      im.setMatrixAt(i,M);fixed++;}
-    deltas.set(im,mine);im.userData.__pf={pass:API.stats.passes,led:!!L,fixed};if(fixed){im.instanceMatrix.needsUpdate=true;im.computeBoundingSphere&&im.computeBoundingSphere();im.computeBoundingBox&&(im.boundingBox=null);}seen.set(im,im.count);}
+      if(paired)M.toArray(it.snap,i*16);else im.setMatrixAt(i,M);
+      fixed++;}
+    deltas.set(im,mine);im.userData.__pf={pass:API.stats.passes,led:!!L,fixed};
+    if(fixed&&paired){
+      if(!im.geometry.boundingSphere)im.geometry.computeBoundingSphere();
+      const bounds=new T.Sphere();
+      for(let i=0;i<im.count;i++){
+        if((i&31)===0)yield;
+        M.fromArray(it.snap,i*16);
+        bounds.union(localSphere.copy(im.geometry.boundingSphere).applyMatrix4(M));
+      }
+      pairUploads.push({im,matrices:it.snap,bounds});
+    }else if(fixed){
+      im.instanceMatrix.needsUpdate=true;im.computeBoundingSphere();im.boundingBox=null;
+    }
+    seen.set(im,im.count);
+  }
+  // No yield between members: the renderer and CPU readers see the same placement for the pole and lamp.
+  for(const {im,matrices,bounds} of pairUploads){
+    im.instanceMatrix.array.set(matrices);
+    im.instanceMatrix.needsUpdate=true;im.boundingBox=null;
+    if(im.boundingSphere)im.boundingSphere.copy(bounds);else im.boundingSphere=bounds;
+  }
   for(const it of still){if(it.im)continue;yield;if(it.o.getWorldPosition(V).distanceTo(it.p0)>=.02)continue;chk++;const o=it.o;o.userData.__pfDone=1;if(it.up>2.2)continue;const k=needFix(it.x,it.z,it.w,it.d,it.h,it.up);
     if(!k){const dy=flatOnRoad(it.x,it.z,it.w,it.d,it.h)?null:yFix(it.y0,it.x,it.z,it.h);if(dy===null){o.visible=false;o.userData.__pfHidden=1;hid++;continue;}if(Math.abs(dy)>0.005){o.position.y+=dy/((o.parent&&o.parent.getWorldScale(new T.Vector3()).y)||1);API.stats.lifted=(API.stats.lifted||0)+1;}continue;}const tg=yield* targetSteps(k,it.x,it.z,it.w,it.d);
     if(!tg){o.visible=false;o.userData.__pfHidden=1;hid++;continue;}

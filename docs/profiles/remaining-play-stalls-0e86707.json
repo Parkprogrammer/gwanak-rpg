@@ -761,5 +761,64 @@
         ]
       ]
     }
+  },
+  "materialVersionReplay": {
+    "scope": "Separate same gate walk. Instrument gfx-plus.js patch() to timestamp the updated material identity and version; remember each material’s last completed draw before its next getProgramInfoLog. Times are relative to the first patch in this batch.",
+    "gapMs": 50.6,
+    "positionXZ": [
+      -207.74,
+      -358.09
+    ],
+    "materials": [
+      {
+        "mesh": "campus-inscriptions",
+        "key": "|gp3v4h",
+        "previousVersion": 1,
+        "patchedVersion": 2,
+        "drawnVersion": 2,
+        "lastDrawMs": -11.3,
+        "patchMs": 0.0,
+        "queryStartMs": 6.2,
+        "linkAgeMs": 0,
+        "logMs": 10.7
+      },
+      {
+        "mesh": null,
+        "key": "nl1e||gp3v4h",
+        "previousVersion": 3,
+        "patchedVersion": 4,
+        "drawnVersion": 4,
+        "lastDrawMs": -10.7,
+        "patchMs": 0.0,
+        "queryStartMs": 18.3,
+        "linkAgeMs": 0,
+        "logMs": 9.4
+      },
+      {
+        "mesh": null,
+        "key": "clib2L|gp3v4h",
+        "previousVersion": 0,
+        "patchedVersion": 1,
+        "drawnVersion": 1,
+        "lastDrawMs": -10.7,
+        "patchMs": 0.0,
+        "queryStartMs": 29.4,
+        "linkAgeMs": 0,
+        "logMs": 11.7
+      },
+      {
+        "mesh": null,
+        "key": "b300-sky|gp3v4h",
+        "previousVersion": 2,
+        "patchedVersion": 3,
+        "drawnVersion": 3,
+        "lastDrawMs": -10.6,
+        "patchMs": 0.0,
+        "queryStartMs": 42.2,
+        "linkAgeMs": 0,
+        "logMs": 8.4
+      }
+    ],
+    "errors": []
   }
 }

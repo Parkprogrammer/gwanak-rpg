@@ -247,7 +247,7 @@ function disposeRoot(){
  const root=API.root;if(!root)return;
  root.traverse(o=>{if(o.isMesh&&!o.userData.sharedAsset){o.geometry?.dispose?.();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else if(o.material&&!Object.values(API.mats||{}).includes(o.material))o.material.dispose();}});
  root.parent?.remove(root);for(const m of Object.values(API.mats||{}))m.dispose();
- API.root=null;API.data=null;API.mats=null;API.loaded=false;API.ready=false;API.records=[];API.returnPoint=null;API.stats={};
+ API.root=null;API.data=null;API.mats=null;API.loaded=false;API.ready=false;API.records=[];API.returnPoint=null;API.daehanModel=null;API.fallbackLandmark=null;API.stats={};
 }
 function leave(){
  const G=window.__g;if(!G)return false;API.active=false;removeBuildings();if(API.root)API.root.visible=false;

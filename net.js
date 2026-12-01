@@ -101,24 +101,24 @@ function place(name) {
    서버가 쓰는 부재중 일기도 같은 시계라서 "지금 중앙도서관에 있다"가 모두에게 같다. */
 let skew = 0;   // 서버 시각 - 이 기기 시각(ms)
 const srvNow = () => Date.now() + skew;
-/* 온라인 공동 시계: 게임 1분 = 실제 5초 (고정 ×2, 낮과 밤 동일). */
-const CLOCK = { ms: 5000 };
-const worldMin = () => srvNow() / 5000;
+/* 온라인 공동 시계: 게임 1분 = 실제 10초 (고정 ×1, 낮과 밤 동일). */
+const CLOCK = { ms: 10000 };
+const worldMin = () => srvNow() / CLOCK.ms;
 let clockOn = false, clockT = 0;
 function clockStart() {
   if (clockOn) return; clockOn = true;
-  window.__mclock = Object.seal(Object.defineProperties({st0:0},Object.fromEntries(Object.entries({ ms:5000,speed:2,night:false,solo:false,x:2,boost:()=>2 }).map(([k,v])=>[k,{value:v,enumerable:true,writable:false}]))));
+  window.__mclock = Object.seal(Object.defineProperties({st0:0},Object.fromEntries(Object.entries({ ms:10000,speed:1,night:false,solo:false,x:1,boost:()=>1 }).map(([k,v])=>[k,{value:v,enumerable:true,writable:false}]))));
   try {
-    G.setSpeed(2);
+    G.setSpeed(1);
     for (const id of ["sp0","spDn","spv","spUp"]) { const el = $(id); if (el) el.disabled = true; }
-    const n = $("spNote"); if (n) n.textContent = IL.L("함께하기: ×2 고정. 게임 1분 = 실제 5초, 배속 조절 불가.", "Together: fixed x2. One game minute = 5 real seconds; speed adjustment disabled.");
+    const n = $("spNote"); if (n) n.textContent = IL.L("함께하기: ×1 고정. 게임 1분 = 실제 10초, 배속 조절 불가.", "Together: fixed x1. One game minute = 10 real seconds; speed adjustment disabled.");
   } catch (e) {}
   clockSync();
 }
 function clockSync() {
   if (!clockOn) return;
   try {
-    if (G.speed !== 2) G.setSpeed(2);
+    if (G.speed !== 1) G.setSpeed(1);
     const cur = G.t, tod = worldMin() % 1440; let nt = Math.floor(cur / 1440) * 1440 + tod, d = nt - cur;
     if (d > 720) { nt -= 1440; d -= 1440; } else if (d < -720) { nt += 1440; d += 1440; }     // 가까운 쪽 날짜로
     if (nt < 0) { nt += 1440; d += 1440; }
@@ -1023,7 +1023,7 @@ function idCard(c) {
 }
 function openLobby() {
   const url = serverURL();
-  if (!url && window.GwanakMode && window.GwanakMode.isSingle() && QS.get("server") !== "off") { pane(`<h2>🌐 함께하기</h2><p>지금은 <b>혼자 하기</b>예요. 함께하기로 바꾸면 다른 학생들과 같은 캠퍼스에서 같은 시각으로 지내요(×2 고정, 시간 건너뛰기 없음).</p><p>두 모드의 진행은 따로 저장돼요. 지금 하던 혼자 하기 진행은 그대로 남고, 다시 돌아오면 이어져요.</p><div class="acts"><button type="button" class="pri" id="net-tomulti">함께하기로 바꾸기</button><button type="button" id="net-close">닫기</button></div>`); $("net-tomulti").onclick = () => window.GwanakMode.switchTo("multi"); return; }
+  if (!url && window.GwanakMode && window.GwanakMode.isSingle() && QS.get("server") !== "off") { pane(`<h2>🌐 함께하기</h2><p>지금은 <b>혼자 하기</b>예요. 함께하기로 바꾸면 다른 학생들과 같은 캠퍼스에서 같은 시각으로 지내요(×1 고정, 시간 건너뛰기 없음).</p><p>두 모드의 진행은 따로 저장돼요. 지금 하던 혼자 하기 진행은 그대로 남고, 다시 돌아오면 이어져요.</p><div class="acts"><button type="button" class="pri" id="net-tomulti">함께하기로 바꾸기</button><button type="button" id="net-close">닫기</button></div>`); $("net-tomulti").onclick = () => window.GwanakMode.switchTo("multi"); return; }
   if (!url) return pane(`<h2>🌐 함께하기</h2><p>아직 연결할 서버가 없어서 혼자 하기로 진행 중이에요. 공개 주소에서 열면 다른 학생들과 같은 캠퍼스에서 만납니다.</p><div class="acts"><button type="button" id="net-close">닫기</button></div>`);
   if (status === "kicked") { pane(`<h2>🌐 함께하기</h2><p>같은 캐릭터가 다른 탭이나 기기에서 접속해서, 이 화면은 연결을 쉬고 있어요. 진행이 서로 덮어쓰이지 않게 한 곳에서만 접속돼요.</p><div class="acts"><button type="button" class="pri" id="net-here">여기서 다시 접속</button><button type="button" id="net-close">닫기</button></div>`); $("net-here").onclick = () => { closeLobby(); reconnectHere(); }; return; }
   if (status !== "online" && status !== "guest") return pane(`<h2>🌐 함께하기</h2><p>서버에 연결하는 중이에요… 연결되지 않아도 혼자 하기는 그대로 됩니다.</p><div class="acts"><button type="button" id="net-close">닫기</button></div>`);

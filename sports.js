@@ -158,6 +158,11 @@ const PADS=(SP&&SP.pads&&SP.pads.length)?SP.pads:[];
 if(!PADS.length){console.warn("[SPORTS] sports-pad.js 결과 없음");return;}
 const FLAT=!!(SP&&SP.applied);
 const {obb,stadiumSurface}=SP;
+// Both stadium batches are ordinary meshes with RGB vertices. Their shader
+// variants are known before the sliced track and fence geometry is finished.
+if(G.renderer.extensions.has("KHR_parallel_shader_compile")&&PADS.some(p=>p.id==="track")){
+  API.stadiumPrograms=new T.Mesh(new T.BufferGeometry(),[PAINTMAT,wireMaterial()]);
+}
 /* 로컬 틀: u(긴 축)=로컬 x, v=로컬 z, y=바닥 위 */
 const visibleGround=(x,z)=>window.Roads?.groundHeight?.(x,z)??G.hAt(x,z);
 function frame(o,y0,ground=gH){const ca=Math.cos(o.ang),sa=Math.sin(o.ang);const M=new T.Matrix4().makeRotationY(-o.ang).setPosition(o.cx,y0,o.cz);
@@ -195,12 +200,12 @@ function bench(P,x,z,ry,gy=0){P.push(box(COL.wood,x,gy+0.45,z,1.8,0.06,0.42,ry),
 
 // OSM way 1469808354, 2025-09 and 2026-08 views on the stadium-side path.
 const pergolaLods=[];
-function makePergola(b){
+function* makePergola(b){
   const ground=window.Roads?.groundHeight||gH;
   const site=obb(b.p),base=ground(site.cx,site.cz),f=frame(site,base),pieces=[],solid=[];
   const halfL=f.L/2,halfW=f.W/2,roofY=2.83;
   const groundAt=(u,v)=>ground(...f.w(u,v))-base;
-  const addBox=(color,u,y,v,w,h,d)=>pieces.push(box(color,u,y,v,w,h,d));
+  const addBox=(color,u,y,v,w,h,d)=>pieces.push([color,u,y,v,w,h,d]);
   const wood="#524333",rim="#645347",slat="#826b54";
   const bricks=[],brickUV=[],d=.359/2;
   // Four courses repeat on the exposed faces. Mortar joints are 8–9 mm wide.
@@ -271,24 +276,29 @@ function makePergola(b){
     const leaves=new T.BufferGeometry();leaves.setAttribute("position",new T.Float32BufferAttribute(pos,3));
     leaves.setAttribute("color",new T.Float16BufferAttribute(colors,3));leaves.applyMatrix4(f.M);leaves.computeVertexNormals();
     leaves.setAttribute("normal",new T.BufferAttribute(Int8Array.from(leaves.attributes.normal.array,x=>Math.round(x*127)),3,true));
-    const mesh=new T.Mesh(leaves,leafMat);mesh.name=name;return mesh;
+    const mesh=new T.Mesh(leaves,leafMat);mesh.name=name;
+    window.GfxPlus?.prepareFacade?.([leafMat],mesh);
+    window.Render?.prepareDetail?.(mesh);
+    return mesh;
   }
-  const farLeaves=vineMesh(390,Math.sqrt(4300/390),"pergola-vines-far");
-  let canopy;do{canopy=farLeaves.next();}while(!canopy.done);
-  const farVines=canopy.value;
-  const woodVerts=pieces.reduce((n,g)=>n+g.attributes.position.count,0);
-  const timber={p:new Float32Array(woodVerts*3),u:new Float32Array(woodVerts*2),c:new Float32Array(woodVerts*3)};
+  const farVines=yield* vineMesh(390,Math.sqrt(4300/390),"pergola-vines-far");
+  // The slats and benches are axis-aligned. Expand one cube directly into
+  // their shared buffer, in the same triangle order as BoxGeometry.toNonIndexed().
+  const verts=G_BOX.attributes.position,indices=G_BOX.index.array,n=pieces.length*indices.length;
+  const timber={p:new Float32Array(n*3),u:new Float32Array(n*2),c:new Float32Array(n*3)};
   let offset=0;
-  for(const g of pieces){
-    timber.p.set(g.attributes.position.array,offset);timber.c.set(g.attributes.color.array,offset);
-    offset+=g.attributes.position.array.length;g.dispose();
+  for(const [i,[color,x,y,z,w,h,d]] of pieces.entries()){
+    if(i%16===0)yield;
+    CC.set(color);
+    for(const v of indices){
+      timber.p[offset]=x+w*verts.getX(v);timber.p[offset+1]=y+h*verts.getY(v);timber.p[offset+2]=z+d*verts.getZ(v);
+      CC.toArray(timber.c,offset);offset+=3;
+    }
   }
+  yield;
   const woodGeom=BuildingGeometry.flatParts([timber,{p:bricks,u:brickUV,c:new Float32Array(bricks.length).fill(1)}]);
   woodGeom.applyMatrix4(f.M);
-  b.mesh.geometry.dispose();b.mesh.geometry=woodGeom;b.mesh.material=[MAT,new T.MeshLambertMaterial({map:masonry})];b.mesh.position.set(0,0,0);
-  const showVines=BuildingGeometry.nearObject("Sports/pergola-vines/"+b.i,b.mesh,b,G.camera,65,
-    ()=>vineMesh(4300,1,"pergola-vines-near"));
-  pergolaLods.push(()=>{farVines.visible=!showVines();});
+  yield;
   const noise=random();
   const tile=document.createElement("canvas");tile.width=tile.height=256;const ctx=tile.getContext("2d");
   ctx.fillStyle="#a79f8e";ctx.fillRect(0,0,256,256);
@@ -302,19 +312,31 @@ function makePergola(b){
   const pavingPos=[],pavingUV=[];const sideY=window.Roads?.surfaceH||ground;
   const tilesX=Math.ceil(f.L+1),tilesZ=Math.ceil(f.W+2.5),vMin=-halfW-(benchSide<0?2.2:.35);
   const pavingIndex=[];
-  for(let i=0;i<=tilesX;i++)for(let j=0;j<=tilesZ;j++){
+  for(let i=0;i<=tilesX;i++){yield;for(let j=0;j<=tilesZ;j++){
     const u=i/tilesX*(f.L+1)-halfL-.5,v=j/tilesZ*(f.W+2.55)+vMin,[x,z]=f.w(u,v);
     pavingPos.push(x,Math.max(ground(x,z),sideY(x,z))+.026,z);pavingUV.push(u/2,v/2);
     if(i<tilesX&&j<tilesZ){const a=i*(tilesZ+1)+j,c=a+tilesZ+1;pavingIndex.push(a,a+1,c,c,a+1,c+1);}
-  }
+  }}
   const pavingGeo=new T.BufferGeometry();pavingGeo.setAttribute("position",new T.Float32BufferAttribute(pavingPos,3));
   pavingGeo.setAttribute("uv",new T.Float32BufferAttribute(pavingUV,2));pavingGeo.setIndex(pavingIndex);pavingGeo.computeVertexNormals();
+  // Commit the roof, apron and walk-through footprint together after the last slice.
+  b.mesh.geometry.dispose();b.mesh.geometry=woodGeom;b.mesh.material=[MAT,new T.MeshLambertMaterial({map:masonry})];b.mesh.position.set(0,0,0);
+  const showVines=BuildingGeometry.nearObject("Sports/pergola-vines/"+b.i,b.mesh,b,G.camera,65,
+    ()=>vineMesh(4300,1,"pergola-vines-near"));
+  pergolaLods.push(()=>{farVines.visible=!showVines();});
   const apron=new T.Mesh(pavingGeo,new T.MeshLambertMaterial({map:paving}));apron.receiveShadow=true;b.mesh.add(apron);
   b.mesh.add(farVines);b.custom=true;b.ground=base;b.top=base+roofY+.43;
   b.walkThrough=(x,z,pad=0)=>{const [u,v]=f.l(x,z);return !solid.some(([a,c,w,d])=>Math.abs(u-a)<=w+pad&&Math.abs(v-c)<=d+pad);};
 }
 for(const b of G.B)if(b.shelterType==="gazebo"){
-  if(window.Roads?.whenReady&&!window.Roads.off&&!window.Roads.error)window.Roads.whenReady(()=>makePergola(b));else makePergola(b);
+  const roads=window.Roads;
+  if(!roads?.whenReady||roads.off||roads.error||roads.ready)yield* makePergola(b);
+  else roads.whenReady(()=>{
+    const work=makePergola(b);
+    const step=deadline=>{do{if(work.next().done)return true;}while(performance.now()<deadline);return false;};
+    if(window.BuildQueue?.slices)BuildQueue.slices("SPORTS.pergola",step);
+    else step(Infinity);
+  });
   yield;
 }
 

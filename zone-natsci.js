@@ -170,15 +170,23 @@ function signUV(name,fu,fv){const i=Math.max(0,SIGNS.indexOf(name)),t=SIGNT[i>>2
 /* ───────── 텍스처 ───────── */
 function cv(w,h){const c=document.createElement("canvas");c.translate=false;c.width=w;c.height=h||w;return [c,c.getContext("2d")];}
 function texOf(c,srgb,rep){const t=new T.CanvasTexture(c);if(srgb)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t;}
-function atlas(S){
+function* atlas(S){
   const [c,g]=cv(S,S),RS=S/4,[cr,gr]=cv(RS,RS);gr.fillStyle="rgb(0,236,0)";gr.fillRect(0,0,RS,RS);
   const TW=S/NC,mx=TW/BAYM;
   let X0=0,Y0=0;// 현재 칸의 왼쪽 위(px)
   const PX=x=>X0+x*mx,PY=y=>Y0+TW-y*mx;// 미터 → 칸 안 px(y 는 아래에서 위로)
   const rect=(x0,y0,x1,y1,col)=>{g.fillStyle=col;g.fillRect(PX(x0),PY(y1),(x1-x0)*mx,(y1-y0)*mx);};
   const rm=(x0,y0,x1,y1,rough,metal)=>{const k=RS/S;gr.fillStyle=`rgb(0,${rough},${metal})`;gr.fillRect(PX(x0)*k,PY(y1)*k,(x1-x0)*mx*k+0.5,(y1-y0)*mx*k+0.5);};
-  const grain=(n,a)=>{for(let i=0;i<n;i++){const v=rnd()<0.5?40:245;g.fillStyle=`rgba(${v},${v},${v},${a*(0.4+rnd())})`;g.fillRect(X0+rnd()*TW,Y0+rnd()*TW,1+rnd()*1.6,1+rnd()*1.6);}};
-  const at=(t,fn)=>{X0=(t%NC)*TW;Y0=((t/NC)|0)*TW;sd=1000+t*37;g.save();g.beginPath();g.rect(X0,Y0,TW,TW);g.clip();fn();g.restore();};
+  const grain=(n,a)=>{
+    g.save();
+    for(let i=0;i<n;i++){
+      g.fillStyle=rnd()<.5?"#282828":"#f5f5f5";g.globalAlpha=a*(.4+rnd());
+      g.fillRect(X0+rnd()*TW,Y0+rnd()*TW,1+rnd()*1.6,1+rnd()*1.6);
+    }
+    g.restore();
+  };
+  const painters=[];
+  const at=(tile,paint)=>painters.push([tile,paint]);
   // 벽돌: 줄눈 색, 벽돌 색 목록(rgb), 높이 범위
   const bricks=(y0,y1,mort,cols,cw,ch)=>{rect(0,y0,BAYM,y1,mort);cw=cw||0.23;ch=ch||0.075;
     for(let r=0,y=y0;y<y1;r++,y+=ch){for(let x=-(r%2)*cw/2;x<BAYM;x+=cw){const k=0.88+rnd()*0.24,cc=cols[(rnd()*cols.length)|0];
@@ -309,6 +317,11 @@ function atlas(S){
   // 42 갈색 벽돌 허리벽 + 짙은 유리 띠(65 교수회관 위층)
   at(TL.BRG,()=>{bricks(0,BAYM,"#9a8676",[[138,84,62],[124,74,56],[150,94,70]]);rect(0,2.8,BAYM,3.0,"#cfc8be");
     win(0,1.0,3.6,2.8,{frame:"#3e4246",mull:3,depth:0.05,g0:"#5d6d74",g1:"#2f3c42",g2:"#1c2428",blind:false});rect(0,1.5,BAYM,1.56,"#9aa0a4");});at(TL.BEIGE,()=>{plain("#d8c6aa",400,0.05);});
+  for(const [tile,paint] of painters){
+    yield;
+    X0=(tile%NC)*TW;Y0=Math.floor(tile/NC)*TW;sd=1000+tile*37;
+    g.save();g.beginPath();g.rect(X0,Y0,TW,TW);g.clip();paint();g.restore();
+  }
   return {map:texOf(c,true),rm:texOf(cr,false)};}
 // 밤 발광 마스크: NT 칸 가로 한 줄, 칸 = 한 칸 한 층(uv1 로 반복)
 function nightMask(){const CW=24,[c,g]=cv(CW*NT,CW);g.fillStyle="#000";g.fillRect(0,0,CW*NT,CW);const k=CW/BAYM;
@@ -1523,7 +1536,7 @@ function nightK(){return G.MATS&&G.MATS.brick&&G.MATS.brick[1]?G.MATS.brick[1].e
 
 function* build(){
   gh=(window.Roads&&Roads.groundHeight&&!Roads.off)?Roads.groundHeight:G.hAt;
-  const S=MOBILE?512:1024;const at=atlas(S);const mask=nightMask();
+  const S=MOBILE?512:1024;const at=yield* atlas(S);const mask=nightMask();
   const env=()=>(window.Render&&Render.envMap)||G.scene.environment||null;
   const MAT=new T.MeshStandardMaterial({color:"#ffffff",map:at.map,alphaTest:.22,roughness:1,metalness:1,roughnessMap:at.rm,metalnessMap:at.rm,vertexColors:true,
     emissive:0xffe2b8,emissiveMap:mask,emissiveIntensity:0,envMapIntensity:0.85});
@@ -1547,6 +1560,7 @@ function* build(){
       for(const key of ["p","n","u","w","c"])for(const value of A.flat[key])A[key].push(value);
       for(const i of A.flat.indices)A.indices.push(offset+i);
       const geo=toGeo(A);
+      yield* FacadeInstances.prepareSurface(geo,MAT);
       useMesh(b,geo,MAT);CampusInscriptions.mount(b.mesh,A);meshes.push(b.mesh);
       if(jobs.length){
         const radius=Math.hypot(b.bb[2]-b.bb[0],b.bb[3]-b.bb[1])/2;
@@ -1590,12 +1604,7 @@ function* build(){
 
 (function wait(n){const g=window.__g;if(g&&g.B&&g.scene&&g.hAt&&g.camera&&(window.BUILDINGS?BUILDINGS.ready||n>300:true)){G=g;
     const go=((f)=>window.BuildQueue?BuildQueue.wrap("NATSCI",f,{dong:"24"}):f)(()=>{
-      const parts=build();
-      function step(deadline){
-        try{do{if(parts.next().done)return true;}while(performance.now()<deadline);return false;}
-        catch(e){console.warn("[NATSCI]",e);API.error=String(e&&e.stack||e);API.ready=true;return true;}
-      }
-      if(window.BuildQueue?.slices)BuildQueue.slices("NATSCI-exteriors",step);else step(Infinity);
+      FacadeInstances.buildZone("NATSCI-exteriors",build(),API,true);
     }); /* 첫 화면 뒤 가까운 것부터 짓기(perf.js BuildQueue) */
     if(window.Roads&&Roads.whenReady&&!Roads.off){let done=false;Roads.whenReady(()=>{if(!done){done=true;go();}});setTimeout(()=>{if(!done){done=true;go();}},12000);}else go();}
   else if(n<1200)setTimeout(()=>wait(n+1),100);})(0);

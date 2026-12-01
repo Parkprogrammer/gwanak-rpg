@@ -7,7 +7,7 @@
    - 후처리(높음만): HDR 렌더타깃(MSAA) → 블룸 2단 → ACES → 시간대 색보정(스플릿 토닝, 채도, 대비) → 비네팅, 디더
    - 나무: 바람 흔들림 + 나무마다 기울기, 수관 폭 다양화(정점 셰이더, 그림자도 같이), 근거리 풀(높음)
    - 날씨: "gwanak:weather" 비 → 하늘 흐림, 안개 짙게, 겨울이면 비 대신 눈, 폭우에 번개(흔들림 줄이기 설정이면 끔)
-   - 품질: 자동/낮음/보통/높음(localStorage gwanak.gfx.v1), 자동은 첫 몇 초 FPS로 단계 조절. ?gfx=low|mid|high 강제, ?gfx=0 이 모듈 끔
+   - 품질: 기본은 보통 고정. 선택한 품질은 localStorage gwanak.gfx.v1에 저장. ?gfx=low|mid|high|auto로 시작 모드 지정, ?gfx=0 이 모듈 끔
    API: window.GFX {mode, tier, set(mode), stats(), sunAt, moonAt, fogUniforms, wind}
    다른 스레드 주의: 물(자하연) 반사는 랜드마크 스레드 몫. GFX.sky() 로 현재 하늘, 안개 색을 줄 수 있다. */
 (function(){
@@ -16,7 +16,7 @@ const T=window.THREE;if(!T)return;
 const QS=new URLSearchParams(location.search);const QG=(QS.get("gfx")||"").toLowerCase();
 const MOBILE=!!window.__isMobile||Math.min(innerWidth,innerHeight)<760||/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"")||(()=>{try{return matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<820;}catch(e){return false;}})();
 const LS="gwanak.gfx.v1";
-const API=window.GFX={off:QG==="0"||QG==="off",ready:false,mode:"auto",tier:null,stats:()=>({off:true})};
+const API=window.GFX={off:QG==="0"||QG==="off",ready:false,mode:"mid",tier:null,stats:()=>({off:true})};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 
 /* ───────── 해, 달 위치 (서울 37.46N 126.95E, 게임 날짜 0 = 2026-03-02, 한국 표준시) ───────── */
@@ -83,8 +83,10 @@ const TIERS={
   high:{pr:Math.min(DPR,1.5), shadow:2048,soft:true, shadowR:140,shadowEvery:1,post:true, grass:1,  oct:4,snow:2600,treeRecv:true,cloudSh:0.55,ao:true,near:300,env:128}};
 const ORDER=["ultralow","low","mid","high"];
 let saved={};try{saved=JSON.parse(localStorage.getItem(LS)||"{}")||{};}catch(e){}
-API.mode=TIERS[QG]?QG:(saved.mode&&(saved.mode==="auto"||TIERS[saved.mode])?saved.mode:"auto");
-const forced=!!TIERS[QG];
+const isQualityMode=mode=>mode==="auto"||ORDER.includes(mode);
+const bootQualitySource=isQualityMode(QG)?"url":isQualityMode(saved.mode)?"user":"default";
+if(bootQualitySource==="url")API.mode=QG;
+else if(bootQualitySource==="user")API.mode=saved.mode;
 
 let G=null,R=null,PREV=null,SUN=null,HEMI=null,SKY=null,SKYU=null;
 let tier=null,P=TIERS.mid;
@@ -321,13 +323,25 @@ function grassTick(force){if(!P.grass){if(GR.mesh)GR.mesh.visible=false;return;}
 /* ───────── 9) 눈(겨울 비), 가로등 빛 웅덩이 ───────── */
 let SNOW=null;
 function dotTex(){const c=document.createElement("canvas");c.width=c.height=32;const g=c.getContext("2d");const r=g.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,"rgba(255,255,255,1)");r.addColorStop(0.5,"rgba(255,255,255,0.7)");r.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=r;g.fillRect(0,0,32,32);const t=new T.CanvasTexture(c);return t;}
-function snowInit(n){if(SNOW&&SNOW.n===n)return;if(SNOW){G.scene.remove(SNOW.pts);SNOW.pts.geometry.dispose();}
-  const pos=new Float32Array(n*3),ph=new Float32Array(n);for(let i=0;i<n;i++){pos[i*3]=(Math.random()-.5)*80;pos[i*3+1]=Math.random()*34-4;pos[i*3+2]=(Math.random()-.5)*80;ph[i]=Math.random()*6.28;}
-  const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(pos,3));
-  const m=new T.PointsMaterial({color:0xffffff,size:0.22,map:dotTex(),transparent:true,depthWrite:false,opacity:0});const pts=new T.Points(g,m);pts.frustumCulled=false;pts.visible=false;G.scene.add(pts);SNOW={pts,ph,n};}
+function snowInit(n){
+  if(!SNOW){
+    const m=new T.PointsMaterial({color:0xffffff,size:0.22,map:dotTex(),transparent:true,depthWrite:false,opacity:0});
+    const pts=new T.Points(new T.BufferGeometry(),m);pts.frustumCulled=false;pts.visible=false;
+    G.scene.add(pts);SNOW={pts,ph:new Float32Array(0),n:0};
+  }
+  const {pts,ph}=SNOW;
+  if(n>ph.length){
+    const pos=new Float32Array(n*3),phases=new Float32Array(n);
+    if(ph.length){pos.set(pts.geometry.attributes.position.array);phases.set(ph);}
+    for(let i=ph.length;i<n;i++){pos[i*3]=(Math.random()-.5)*80;pos[i*3+1]=Math.random()*34-4;pos[i*3+2]=(Math.random()-.5)*80;phases[i]=Math.random()*6.28;}
+    pts.geometry.dispose();pts.geometry=new T.BufferGeometry();
+    pts.geometry.setAttribute("position",new T.BufferAttribute(pos,3));SNOW.ph=phases;
+  }
+  pts.geometry.setDrawRange(0,n);SNOW.n=n;
+}
 function snowStep(dt,k,camPos){if(!SNOW)return;const vis=k>0.03;SNOW.pts.visible=vis;if(!vis)return;SNOW.pts.material.opacity=Math.min(1,k*1.2);
   const a=SNOW.pts.geometry.attributes.position,arr=a.array,ph=SNOW.ph,t=WIND.gwTime.value,wx=WIND.gwWind.value.x,wz=WIND.gwWind.value.y;
-  for(let i=0,j=0;i<arr.length;i+=3,j++){arr[i+1]-=dt*(1.1+0.5*Math.sin(ph[j]));arr[i]+=dt*(Math.sin(t*0.9+ph[j])*0.6+wx*0.8);arr[i+2]+=dt*(Math.cos(t*0.7+ph[j])*0.5+wz*0.8);
+  for(let i=0,j=0;j<SNOW.n;i+=3,j++){arr[i+1]-=dt*(1.1+0.5*Math.sin(ph[j]));arr[i]+=dt*(Math.sin(t*0.9+ph[j])*0.6+wx*0.8);arr[i+2]+=dt*(Math.cos(t*0.7+ph[j])*0.5+wz*0.8);
     if(arr[i+1]<-4){arr[i+1]=28+Math.random()*3;arr[i]=(Math.random()-.5)*80;arr[i+2]=(Math.random()-.5)*80;}
     if(arr[i]>40)arr[i]-=80;else if(arr[i]<-40)arr[i]+=80;if(arr[i+2]>40)arr[i+2]-=80;else if(arr[i+2]<-40)arr[i+2]+=80;}
   a.needsUpdate=true;SNOW.pts.position.set(camPos.x,G.hAt(camPos.x,camPos.z),camPos.z);}
@@ -372,27 +386,21 @@ addEventListener("gwanak:galleryview",()=>{if(window.FieldLink?.view){ENV.t=-Inf
 // The engineering and south facade atlases encode panes with low roughness and
 // intermediate metalness. Preserve the front-surface dielectric reflection of
 // the outer sheet even when the tinted backing is almost black.
-const glazingMaterials=new Set();let coatedGlass=false;
-function updateProbeGlazing(high){
-  if(coatedGlass!==high){coatedGlass=high;for(const m of glazingMaterials)m.needsUpdate=true;}
-  if(!high)return;
-  const batches=window.ZoneEng?.meshes||[],materials=[...(window.ZoneSouth?.mats||[])];
-  for(const mesh of batches)materials.push(...[].concat(mesh.material));
-  for(const m of materials){
-    if(!m?.isMeshStandardMaterial||!m.roughnessMap||m.roughnessMap!==m.metalnessMap||glazingMaterials.has(m))continue;
-    glazingMaterials.add(m);
-    const compile=m.onBeforeCompile,cache=m.customProgramCacheKey;
-    m.onBeforeCompile=function(shader,renderer){
-      compile.call(this,shader,renderer);if(!coatedGlass)return;
-      shader.fragmentShader=shader.fragmentShader.replace("#include <lights_physical_fragment>",`#include <lights_physical_fragment>
+const paneCoating={value:0};
+function prepareProbeGlazing(m){
+  const compile=m.onBeforeCompile,cache=m.customProgramCacheKey;
+  m.onBeforeCompile=function(shader,renderer){
+    compile.call(this,shader,renderer);shader.uniforms.gwPaneCoating=paneCoating;
+    shader.fragmentShader="uniform float gwPaneCoating;\n"+shader.fragmentShader.replace("#include <lights_physical_fragment>",`#include <lights_physical_fragment>
+    if(gwPaneCoating>.5){
       float paneCoverage=(1.-smoothstep(.18,.32,roughnessFactor))*smoothstep(.22,.39,metalnessFactor)*(1.-smoothstep(.65,.86,metalnessFactor));
       float paneReflection=.075*paneCoverage;
       material.specularColor=mix(material.specularColor,vec3(1.),paneReflection);
       material.roughness=mix(material.roughness,max(.06,material.roughness*.68),min(1.,paneReflection*12.));
-      material.diffuseColor*=1.-paneReflection;`);
-    };
-    m.customProgramCacheKey=function(){return cache.call(this)+(coatedGlass?"|campus-pane-v1":"");};m.needsUpdate=true;
-  }
+      material.diffuseColor*=1.-paneReflection;
+    }`);
+  };
+  m.customProgramCacheKey=function(){return cache.call(this)+"|campus-pane-v2";};
 }
 const probeColors={brick:0xa78577,concrete:0xbcb9a9,glass:0x72939c,dorm:0xae927b,stone:0xc3bbaa,dark:0x747b7c};
 function reflectionProxy(x,y,z,ridge){
@@ -485,28 +493,34 @@ function envTick(now,deg,k){
   let ridge=ENV.ridge;
   if(high&&!ridge&&(!ENV.ridgeCheck||now-ENV.ridgeCheck>3000)){ENV.ridgeCheck=now;ridge=G.scene.getObjectByName("forest-ridge");}
   const moved=high&&(!ENV.anchor||Math.hypot(x-ENV.anchor[0],z-ENV.anchor[1])>75||ridge!==ENV.ridge);
-  const key=Math.round(deg/2)+"|"+Math.round(k*5)+"|"+tier;if(key===ENV.key&&!moved)return;ENV.key=key;ENV.t=now;
-  try{if(!ENV.pm){ENV.pm=new T.PMREMGenerator(R);ENV.scene=new T.Scene();ENV.sky=new T.Mesh(new T.SphereGeometry(100,32,16),SKY);ENV.scene.add(ENV.sky);
+  const size=probeSize();
+  const key=Math.round(deg/2)+"|"+Math.round(k*5)+"|"+size+"|"+high;if(key===ENV.key&&!moved)return;ENV.key=key;ENV.t=now;
+  try{if(!ENV.pm)ENV.pm=new T.PMREMGenerator(R);
+    if(!ENV.scene){ENV.scene=new T.Scene();ENV.sky=new T.Mesh(new T.SphereGeometry(100,32,16),SKY);ENV.scene.add(ENV.sky);
       ENV.gnd=new T.Mesh(new T.CircleGeometry(95,24),new T.MeshBasicMaterial({color:0x555348,side:T.DoubleSide,fog:false,toneMapped:false}));ENV.gnd.rotation.x=-Math.PI/2;ENV.scene.add(ENV.gnd);}
     const daylight=API._sky?.day??1;
     ENV.sky.scale.setScalar(high?9:1);ENV.gnd.scale.setScalar(high?8:1);
     ENV.gnd.position.y=high?-7:-3;
     ENV.gnd.material.color.set("#6a675a").multiplyScalar(.06+.5*daylight*(1-.4*k));
-    updateProbeGlazing(high);
     if(moved)reflectionProxy(x,(window.Roads?.groundHeight?.(x,z)??G.hAt(x,z))+7,z,ridge);
     if(ENV.local){
       ENV.local.visible=high;
       ENV.ambient.color.copy(HEMI.color);ENV.ambient.intensity=.045+daylight*(.84+.22*k);
       ENV.sun.color.copy(SUN.color);ENV.sun.position.copy(SKYU.sunDir.value);ENV.sun.intensity=daylight*(1-.85*k)*1.35;
     }
-    if(!ENV.cube||ENV.size!==P.env){if(ENV.cube)ENV.cube.dispose();ENV.size=P.env;
-      ENV.cube=new T.WebGLCubeRenderTarget(P.env,{type:postSupported()?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:false});ENV.cam=new T.CubeCamera(1,1000,ENV.cube);
-      RENDER.envCube=ENV.cube.texture;}
+    if(!ENV.cube||ENV.size!==size){if(ENV.cube)ENV.cube.dispose();ENV.size=size;
+      ENV.cube=new T.WebGLCubeRenderTarget(size,{type:postSupported()?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:false});ENV.cam=new T.CubeCamera(1,1000,ENV.cube);
+      RENDER.envCube=ENV.cube.texture;
+      for(const material of REF.mats){material.envMap=RENDER.envCube;material.needsUpdate=true;}
+    }
     ENV.cam.update(R,ENV.scene);
-    const old=ENV.rt;ENV.rt=ENV.pm.fromCubemap(ENV.cube.texture);
-    G.scene.environment=ENV.rt.texture;RENDER.envMap=ENV.rt.texture;if(old)old.dispose();ENV.n++;
+    const old=ENV.rt;
+    // r160 can rebake into the current PMREM atlas. Keep its identity for world
+    // materials as sunlight changes and replace it only when the dimensions change.
+    ENV.rt=ENV.pm.fromCubemap(ENV.cube.texture,old?.height===size*4?old:null);
+    G.scene.environment=ENV.rt.texture;RENDER.envMap=ENV.rt.texture;if(old&&old!==ENV.rt)old.dispose();ENV.n++;
     try{dispatchEvent(new CustomEvent("gwanak:env",{detail:{envMap:ENV.rt.texture}}));}catch(e){}}catch(e){if(ST.errors++<3)console.warn("[render] env",e);ENV.t=now+60000;}}
-const RENDER=window.Render={envMap:null,envCube:null,get tier(){return API.tier},sky:()=>API.sky&&API.sky()};
+const RENDER=window.Render={envMap:null,envCube:null,prepareProbeGlazing,get tier(){return API.tier},sky:()=>API.sky&&API.sky()};
 
 /* ───────── 2차(2026-11-29): 반사 연결, 젖은 길, 접지 AO, 먼 나무 임포스터 ───────── */
 // 반사: 다른 모듈 재질은 직접 고치지 않고 표식으로 찾아 환경맵만 연결한다(Lambert 는 큐브 텍스처만 받으므로 envCube)
@@ -518,8 +532,7 @@ function refTick(){const cube=RENDER.envCube;if(!cube)return;for(const m of REF.
     if(m.envMap&&m.envMap.isCanvasTexture&&m.envMap.mapping===T.EquirectangularReflectionMapping){link(m,null);continue;}
     // 자하연, 공대폭포 연못(landmarks.js 물 셰이더): 반사 방향의 하늘 그라데이션
     if(m.isShaderMaterial&&m.uniforms&&m.uniforms.uDeep&&m.uniforms.uSky&&!m.userData.gwWater)patchWater(m);
-    // 젖은 길(roads.js 아스팔트, 보도블록)
-    if(m.isMeshLambertMaterial&&!m.userData.gwRoad&&m.map&&m.map.image&&/asphalt|paver/.test(m.map.image.src||m.map.image.currentSrc||"")){m.userData.gwRoad=/asphalt/.test(m.map.image.src)?0.38:0.2;m.userData.gwBase=m.color.clone();REF.road.push(m);}}});
+  }});
   for(const m of REF.road)link(m,0);
   // 차량(assets.js traffic): 공유 재질은 복제본에만 반사를 준다(벤치, 가로등은 그대로)
   const A=window.ASSETS;if(A&&A.traffic)for(const t of A.traffic){const o=t&&t.o;if(!o||!o.traverse)continue;o.traverse(c=>{if(!c.isMesh||!c.material||Array.isArray(c.material))return;const m=c.material;
@@ -604,15 +617,36 @@ function impTick(force){if(!IMP.on)return;const c=G.camera.position,p=G.P;const 
 /* 노면 밝기(사용자 2026-11-29 "도로랑 맵이 좀 더 밝으면, 날씨 화창할 때 잘 드러나게"): roads.js 아스팔트(텍스처 평균 sRGB 72, 반사율 ~4.5%로 거의 검정)와
    보도블록 재질 색에 배율을 곱한다. 늘 1.5배(실제 낡은 아스팔트 반사율 ~7%), 맑은 낮(해 고도 8~25도 위, 비 없음)에는 2.9배(~13%, 밝은 회색)까지.
    roads.js 의 젖은 노면(Roads.wet)은 그대로 곱해 비 오면 어둡게. 재질 색만 바꾸므로 그리기 호출, 텍스처 추가 없음 */
-const RL={mats:new Set(),t:0,base:new Map(),g:1};
-function roadLift(deg,k){const now=performance.now();if(RL.mats.size<2&&now-RL.t>3000){RL.t=now;const s=new Set();G.scene.traverse(o=>{if(o.isMesh&&(o.name==="roads-asphalt"||o.name==="roads-sidewalk")&&o.material&&!Array.isArray(o.material))s.add(o.material);});RL.mats=s;}
-  for(const m of RL.mats)if(!m.userData.gwWear)patchWear(m);
-  if(!RL.mats.size)return;const clear=sstep(8,25,deg)*(1-clamp(k*1.5,0,1));const wet=window.Roads&&Roads.wet?Roads.wet():0;
-  for(const m of RL.mats){let b=RL.base.get(m);if(!b){b=m.color.clone().multiplyScalar(1/Math.max(0.2,1-0.38*wet));RL.base.set(m,b);}
-    const asph=b.r<0.8||/asph/.test(m.map&&m.map.image&&m.map.image.src||"");const g=(asph?1.85+1.15*clear:1.10+0.20*clear)*(1-(asph?0.38:0.3)*wet);RL.g=g;m.color.copy(b).multiplyScalar(g);}}
+const roadSurfaceColors=new Map();
+RENDER.prepareRoadMaterial=function(material,asphalt){
+  if(roadSurfaceColors.has(material))return;
+  const base=material.color.clone();
+  roadSurfaceColors.set(material,{base,asphalt});
+  patchWear(material,asphalt);
+  // Lane paint borrows the asphalt map for its grain. Only the two surfaces
+  // registered by Roads receive wet reflections.
+  if(material.isMeshLambertMaterial&&!material.userData.gwRoad){
+    material.userData.gwRoad=asphalt ? .38 : .2;
+    material.userData.gwBase=base;
+    REF.road.push(material);
+    if(RENDER.envCube){
+      material.envMap=RENDER.envCube;material.combine=T.MixOperation;material.reflectivity=0;
+      REF.mats.add(material);
+    }
+  }
+};
+function roadLift(deg,k){
+  const roads=window.Roads;
+  if(!roads?.ready)return;
+  const clear=sstep(8,25,deg)*(1-clamp(k*1.5,0,1)),wet=roads.wet();
+  for(const [material,{base,asphalt}] of roadSurfaceColors){
+    const light=asphalt?1.85+1.15*clear:1.10+0.20*clear;
+    material.color.copy(base).multiplyScalar(light*(1-(asphalt ? .38 : .3)*wet));
+  }
+}
 
 // 노면 낡음: 세계 좌표 잡음으로 10~40m 얼룩(±9%), 0.3m 알갱이(±4%). 텍스처 반복이 줄무늬로 보이던 것을 깬다. 계산만(텍스처 추가 없음)
-function patchWear(m){m.userData.gwWear=1;const asph=/asph/.test(m.map&&m.map.image&&m.map.image.src||"")||m.color.r<0.8;const prev=m.onBeforeCompile;
+function patchWear(m,asph){m.userData.gwWear=1;const prev=m.onBeforeCompile;
   m.onBeforeCompile=function(sh,r){if(prev&&prev!==T.Material.prototype.onBeforeCompile)prev.call(this,sh,r);
     sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec2 vGwWr;").replace("#include <begin_vertex>","#include <begin_vertex>\nvGwWr=(modelMatrix*vec4(transformed,1.0)).xz;");
     sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec2 vGwWr;\nfloat gwWH(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\nfloat gwWN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gwWH(i),gwWH(i+vec2(1,0)),f.x),mix(gwWH(i+vec2(0,1)),gwWH(i+vec2(1,1)),f.x),f.y);}")
@@ -620,11 +654,24 @@ function patchWear(m){m.userData.gwWear=1;const asph=/asph/.test(m.map&&m.map.im
   const pk=m.customProgramCacheKey,pkp=T.Material.prototype.customProgramCacheKey;m.customProgramCacheKey=function(){return (pk&&pk!==pkp?pk.call(this):"")+"|gwWear2"+(asph?1:0);};m.needsUpdate=true;}
 
 /* ───────── 10) 품질 적용 ───────── */
-function eachMat(fn){G.scene.traverse(o=>{const m=o.material;if(!m)return;if(Array.isArray(m))m.forEach(fn);else fn(m);});}
-function setTier(t,why){if(!TIERS[t]||t===tier)return;const old=tier?TIERS[tier]:null;tier=t;P=TIERS[t];API.tier=t;ST.why=why||"";SUBI=0;API.sub=0;
-  ENV.t=-Infinity;updateProbeGlazing(t==="high");
+// Both the shadow filter and PMREM atlas height are compiled into world materials.
+// Keep them at the device's starting tier while auto adjusts resolution, LOD and cadence.
+function pipelineTier(){return API.mode==="auto"?TIERS[MOBILE?"low":"mid"]:P;}
+function probeSize(){return pipelineTier().env;}
+let appliedMode=null;
+function setTier(t,why){if(!TIERS[t]||(t===tier&&appliedMode===API.mode))return;
+  const old=tier?TIERS[tier]:null,wasHigh=tier==="high";tier=t;P=TIERS[t];API.tier=t;appliedMode=API.mode;ST.why=why||"";SUBI=0;API.sub=0;
+  if(!old||wasHigh!==(t==="high")||ENV.size!==probeSize())ENV.t=-Infinity;
+  paneCoating.value=t==="high"?1:0;
   R.setPixelRatio(P.pr);const sun=SUN;
-  const type=P.soft?T.PCFSoftShadowMap:T.PCFShadowMap;if(R.shadowMap.type!==type){R.shadowMap.type=type;eachMat(m=>{m.needsUpdate=true;});}
+  const type=pipelineTier().soft?T.PCFSoftShadowMap:T.PCFShadowMap;
+  if(R.shadowMap.type!==type){
+    R.shadowMap.type=type;
+    const touched=new Set();
+    G.scene.traverse(o=>{if(o.material)for(const m of [].concat(o.material)){
+      if(m&&!touched.has(m)){touched.add(m);m.needsUpdate=true;}
+    }});
+  }
   if(sun.shadow.mapSize.x!==P.shadow){sun.shadow.mapSize.set(P.shadow,P.shadow);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
   R.shadowMap.autoUpdate=P.shadowEvery===1;R.shadowMap.needsUpdate=true;
   SU.uOct.value=P.oct;snowInit(P.snow);for(const m of TREES.meshes)m.receiveShadow=P.treeRecv;
@@ -647,7 +694,7 @@ function applySub(k){if(tier!=="low")k=0;if(k===SUBI)return;SUBI=k;API.sub=k;con
 const LEVELS=[["low",2],["low",1],["low",0],["mid",0]];
 const GOV={on:MOBILE&&QS.get("gov")!=="0"&&(!navigator.webdriver||QS.get("gov")==="1"),i:2,samples:[],acc:0,n:0,last:0,upAt:-1e9,block:0,blockDur:60000,log:[]};
 function setLevel(i,why){i=clamp(i,0,LEVELS.length-1);const [t,k]=LEVELS[i];GOV.i=i;GOV.samples.length=0;GOV.last=performance.now();GOV.log.push([Math.round(GOV.last/1000),i,why]);if(GOV.log.length>12)GOV.log.shift();
-  if(t!==tier)setTier(t,why);applySub(k);}
+  setTier(t,why);applySub(k);}
 function govStep(rdt,now){if(API.mode!=="auto"||document.hidden){GOV.samples.length=0;GOV.acc=0;GOV.n=0;return;}
   GOV.acc+=rdt;GOV.n++;if(GOV.acc<1)return;const fps=GOV.n/GOV.acc;GOV.acc=0;GOV.n=0;ST.fps=Math.round(fps*10)/10;GOV.samples.push(fps);if(GOV.samples.length>10)GOV.samples.shift();
   if(now-GOV.last<3000)return;const tail=k=>GOV.samples.length>=k&&GOV.samples.slice(-k);
@@ -660,15 +707,111 @@ API.gov={get on(){return GOV.on;},get level(){return GOV.i;},levels:LEVELS,stats
     if(lo&&lo.every(x=>x<28)&&GOV.i>0){if(now-GOV.upAt<20000){GOV.block=now+GOV.blockDur;GOV.blockDur=Math.min(600000,GOV.blockDur*2);}setLevel(GOV.i-1,"feed-down");}
     else if(hi&&hi.every(x=>x>50)&&GOV.i<LEVELS.length-1&&now>GOV.block){GOV.upAt=now;setLevel(GOV.i+1,"feed-up");}}return API.gov.stats();},
   set:setLevel};
-API.set=function(mode){if(mode!=="auto"&&!TIERS[mode])return;API.mode=mode;try{localStorage.setItem(LS,JSON.stringify({mode}));}catch(e){}
-  if(!R)return;if(mode==="auto"){AUTO.t0=performance.now();AUTO.lock=false;AUTO.samples=[];if(GOV.on){GOV.block=0;GOV.blockDur=60000;setLevel(2,"auto");}else setTier(MOBILE?"low":"mid","auto");}else{applySub(0);setTier(mode,"user");}};
+// Changing between the canvas and the HDR post target changes Three's tone mapping
+// and output color space defines on every world shader. Prepare just the programs
+// used by recent draws under the new target. A 1×1 probe has the same shader key
+// as the full HDR buffer and doesn't allocate a second full-size framebuffer.
+let tierChange=null,autoPostFailed=false;
+const tierBatch=new T.Group();
+let tierDraw=null;
+tierBatch.traverse=visit=>visit(tierDraw);
+function cancelTierChange(){
+  const job=tierChange;if(!job)return;
+  tierChange=null;
+  if(R.renderBufferDirect===job.capture)R.renderBufferDirect=job.draw;
+  job.probe.dispose();
+}
+function requestAutoTier(t,why){
+  if(tierChange?.tier===t)return;
+  cancelTierChange();
+  if(P.post===TIERS[t].post||!postSupported()){setTier(t,why);return;}
+  if(t==="high"&&autoPostFailed)return;
+  const job={tier:t,why,start:performance.now(),probe:new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false}),
+    seen:new Set(),queue:new Map(),ready:new Set(),waiting:new Set(),passes:t==="high"?[M_BRIGHT,M_BLUR,M_COPY,M_COMP]:[],
+    grass:t==="high",probeMeshes:t==="high"?[]:null,draw:R.renderBufferDirect};
+  // The same material can draw an ordinary mesh, instanced geometry and RGBA
+  // vertices in one frame. Read the actual program for each draw before the
+  // next one overwrites properties.currentProgram. Remove this hook on exit.
+  job.capture=function(camera,scene,geometry,material,object,group){
+    const result=job.draw.call(this,camera,scene,geometry,material,object,group);
+    if(tierChange===job&&scene===G.scene&&camera===G.camera&&R.getRenderTarget()===(P.post?PP.rt:null)&&!material.clippingPlanes?.length){
+      const p=R.properties.get(material).currentProgram;
+      if(p&&!job.seen.has(p)){job.seen.add(p);job.queue.set(p,{object,material});}
+    }
+    return result;
+  };
+  tierChange=job;R.renderBufferDirect=job.capture;
+}
+function advanceTierChange(job){
+  if(R.getContext().isContextLost())return;
+  if(performance.now()-job.start>20000)throw Error("shader warmup timed out");
+  // Without parallel compilation Three reports ready immediately. Reflect at
+  // most one program per frame even on those drivers.
+  for(const p of job.waiting){
+    if(p.program&&!p.isReady())return;
+    if(p.program){p.getUniforms();p.getAttributes();}
+    job.waiting.delete(p);job.ready.add(p);
+    return;
+  }
+  const pass=job.passes.pop();
+  let scene=pass?QS_:G.scene,camera=pass?QC:G.camera;
+  let target=pass===M_COMP?null:(TIERS[job.tier].post?job.probe:null);
+  let object=QM,material=pass;
+  if(!pass){
+    if(job.grass){
+      job.grass=false;grassInit();
+      if(!GR.mesh)return;
+      object=GR.mesh;material=object.material;object.visible=false;
+    }else if(job.probeMeshes&&ENV.scene&&ENV.cube){
+      if(!job.probeMeshes.length){
+        if(!ENV.local){
+          const eye=window.FieldLink?.view?.eye,x=eye?.[0]??G.P.x,z=eye?.[2]??G.P.z;
+          reflectionProxy(x,(window.Roads?.groundHeight?.(x,z)??G.hAt(x,z))+7,z,G.scene.getObjectByName("forest-ridge"));
+          ENV.local.visible=false;
+        }
+        job.probeMeshes.push(ENV.sky,ENV.gnd,ENV.local);
+      }
+      object=job.probeMeshes.pop();material=object.material;
+      scene=ENV.scene;camera=ENV.cam.children[0];target=ENV.cube;
+      if(!job.probeMeshes.length)job.probeMeshes=null;
+    }else{
+      const next=job.queue.entries().next();
+      if(next.done){cancelTierChange();setTier(job.tier,job.why);return;}
+      const [program,draw]=next.value;
+      job.queue.delete(program);
+      if(!program.program||!R.properties.get(draw.material).currentProgram)return;
+      object=draw.object;material=draw.material;
+    }
+  }
+  const previous=R.getRenderTarget();
+  tierDraw=Object.create(object);tierDraw.material=material;
+  try{
+    R.setRenderTarget(target);R.compile(tierBatch,camera,scene);
+    // Two-sided transparent materials generate separate front/back programs.
+    for(const p of R.properties.get(material).programs.values())if(!job.ready.has(p))job.waiting.add(p);
+  }finally{R.setRenderTarget(previous);tierDraw=null;}
+}
+function prepareTierChange(){
+  const job=tierChange;
+  try{advanceTierChange(job);}catch(error){
+    cancelTierChange();
+    if(job.tier==="high")autoPostFailed=true;
+    else setTier(job.tier,job.why);
+    if(ST.errors++<3)console.warn("[render] tier warmup",error);
+  }
+}
+API.set=function(mode){if(!isQualityMode(mode))return;API.mode=mode;try{localStorage.setItem(LS,JSON.stringify({mode}));}catch(e){}
+  if(!R)return;cancelTierChange();autoPostFailed=false;if(mode==="auto"){AUTO.t0=performance.now();AUTO.win=AUTO.n=AUTO.slowT=0;AUTO.lastUp=null;AUTO.lock=false;AUTO.samples=[];if(GOV.on){GOV.block=0;GOV.blockDur=60000;setLevel(2,"auto");}else setTier(MOBILE?"low":"mid","auto");}else{applySub(0);setTier(mode,"user");}};
 // 자동: 처음 4초씩 재서 느리면 내리고 넉넉하면 올린다. 30초 뒤에는 아주 느릴 때만 내린다
 const AUTO={t0:0,win:0,n:0,lock:false,samples:[],slowT:0,lastUp:null};
-function autoStep(rdt,now){if(API.mode!=="auto"||document.hidden)return;AUTO.win+=rdt;AUTO.n++;if(AUTO.win<4)return;const fps=AUTO.n/AUTO.win;AUTO.win=0;AUTO.n=0;ST.fps=Math.round(fps*10)/10;
-  const age=(now-AUTO.t0)/1000,i=ORDER.indexOf(tier),maxI=MOBILE?2:3;AUTO.samples.push([Math.round(age),tier,ST.fps]);if(AUTO.samples.length>12)AUTO.samples.shift();
-  if(age<32&&!AUTO.lock){if(fps<26&&i>0){if(AUTO.lastUp===tier)AUTO.lock=true;setTier(ORDER[i-1],"auto-down "+fps.toFixed(0));}
-    else if(fps>52&&i<maxI){AUTO.lastUp=ORDER[i+1];setTier(ORDER[i+1],"auto-up "+fps.toFixed(0));}}
-  else if(fps<17&&i>0){AUTO.slowT+=4;if(AUTO.slowT>=12){AUTO.slowT=0;setTier(ORDER[i-1],"auto-slow "+fps.toFixed(0));}}else AUTO.slowT=0;}
+function autoStep(rdt,now){if(API.mode!=="auto"||document.hidden)return;
+  if(document.getElementById("loading")?.hidden===false){AUTO.t0=now;AUTO.win=AUTO.n=0;return;}
+  AUTO.win+=rdt;AUTO.n++;if(AUTO.win<4)return;const fps=AUTO.n/AUTO.win;AUTO.win=0;AUTO.n=0;ST.fps=Math.round(fps*10)/10;
+  const age=(now-AUTO.t0)/1000,i=ORDER.indexOf(tier),maxI=ORDER.indexOf(MOBILE?"mid":"high");AUTO.samples.push([Math.round(age),tier,ST.fps]);if(AUTO.samples.length>12)AUTO.samples.shift();
+  if(tierChange?.tier==="high"&&fps<45)cancelTierChange();
+  if(age<32&&!AUTO.lock){if(fps<26&&i>0){if(AUTO.lastUp===tier)AUTO.lock=true;requestAutoTier(ORDER[i-1],"auto-down "+fps.toFixed(0));}
+    else if(fps>52&&i<maxI){AUTO.lastUp=ORDER[i+1];requestAutoTier(ORDER[i+1],"auto-up "+fps.toFixed(0));}}
+  else if(fps<17&&i>0){AUTO.slowT+=4;if(AUTO.slowT>=12){AUTO.slowT=0;requestAutoTier(ORDER[i-1],"auto-slow "+fps.toFixed(0));}}else AUTO.slowT=0;}
 
 /* ───────── 11) 매 프레임: index 의 lighting() 다음, 렌더 직전 ───────── */
 const V1=new T.Vector3(),V2=new T.Vector3(),V3=new T.Vector3(),V4=new T.Vector3(),UP=new T.Vector3(0,1,0);
@@ -742,39 +885,159 @@ function update(cam){const now=performance.now(),rdt=Math.min(0.1,(now-lastT)/10
   wetStep(rdt,k);roadLift(deg,k);
   API._sky={deg,mdeg,k,day,night};envTick(now,deg,k);}
 
+// Link new detail while the existing ground and building shells can still draw.
+// Builders register the real mesh once. No world search or synthetic preview mesh.
+function detailShaderWarmup(g,r){
+  const jobs=[],reflections=new Set();
+  let prepared=new WeakSet();
+  let parallel=r.extensions.has("KHR_parallel_shader_compile");
+  function release(job){
+    if(job.held)job.mesh.layers.enable(0);
+    for(const m of job.materials)m.removeEventListener("dispose",job.onDispose);
+    job.onReady?.();
+  }
+  function clear(){
+    for(const job of jobs)release(job);
+    jobs.length=0;reflections.clear();prepared=new WeakSet();
+  }
+  r.domElement.addEventListener("webglcontextlost",clear);
+  r.domElement.addEventListener("webglcontextrestored",()=>{parallel=r.extensions.has("KHR_parallel_shader_compile");});
+  RENDER.prepareDetail=(mesh,{keepVisible=false,onReady}={})=>{
+    const material=mesh.material;
+    const materials=Array.isArray(material)?material:[material];
+    if((!parallel&&keepVisible)||r.xr.isPresenting||r.getContext().isContextLost()||
+       !materials.length||materials.some(m=>!m||m.clippingPlanes?.length)||mesh.children.length||mesh.layers.mask!==1)return false;
+    const job={mesh,material,materials,held:!keepVisible,programs:null,onReady};
+    // Layers leave the builder's hierarchy, visibility/LOD and geometry available
+    // to placement tools while excluding this optional mesh from camera and shadow draws.
+    if(job.held)mesh.layers.disable(0);
+    job.onDispose=()=>{
+      const i=jobs.indexOf(job);
+      if(i>=0)jobs.splice(i,1);
+      release(job);
+    };
+    for(const m of materials)m.addEventListener("dispose",job.onDispose);
+    jobs.push(job);
+    return true;
+  };
+  function reflect(program){
+    if(!prepared.has(program)){
+      program.getUniforms();
+      prepared.add(program);
+    }
+  }
+  function remember(program){
+    if(program&&!prepared.has(program))reflections.add(program);
+  }
+  function reflectNext(){
+    if(!reflections.size)return false;
+    const program=reflections.values().next().value;
+    reflections.delete(program);
+    if(!program.program||prepared.has(program))return false;
+    if(!program.isReady()){reflections.add(program);return false;}
+    reflect(program);
+    return true;
+  }
+  function prepareDetail(){
+    if(!jobs.length)return false;
+    const job=jobs.shift(),{mesh,material}=job;
+    // Without KHR there is no nonblocking completion check. Space the first
+    // normal draws of optional layers out and leave required surfaces alone.
+    if(!parallel){release(job);return true;}
+    const target=r.getRenderTarget(),shadow=r.shadowMap.type,environment=g.scene.environment;
+    try{
+      if(mesh.material!==material){release(job);return false;}
+      if(!job.programs||job.materials.some((m,i)=>m.version!==job.versions[i])||target!==job.target||shadow!==job.shadow||environment!==job.environment){
+        r.compile(mesh,g.camera,g.scene);
+        // Three r160 links both faces of transparent double-sided materials.
+        // Its currentProgram only refers to the last face.
+        const programs=new Set();
+        for(const m of job.materials){
+          const props=r.properties.get(m);
+          if(m.transparent&&m.side===T.DoubleSide&&!m.forceSinglePass){
+            for(const program of props.programs.values())programs.add(program);
+          }else programs.add(props.currentProgram);
+        }
+        job.programs=Array.from(programs);
+        job.versions=job.materials.map(m=>m.version);job.target=target;job.shadow=shadow;job.environment=environment;
+      }else{
+        const program=job.programs[0];
+        if(program.isReady()){
+          // Reflect at most one completed program per frame, including diagnostics.
+          reflect(program);
+          job.programs.shift();
+          if(!job.programs.length){release(job);return true;}
+        }else{jobs.push(job);return false;}
+      }
+      jobs.push(job);return true;
+    }catch(error){
+      release(job);
+      console.warn("[render] detail shader warmup",error);
+    }
+  }
+  return {prepareDetail,remember,reflectNext,clear};
+}
+
 // Ask Three to link the actual nearby materials before a turn exposes them.
 // compile() submits links without reflecting uniforms. This path is useful only
 // with KHR_parallel_shader_compile; unsupported contexts use Three's usual draw.
-function nearbyShaderWarmup(g,r){
+function nearbyShaderWarmup(g,r,remember){
   if(!r.extensions.has("KHR_parallel_shader_compile"))return ()=>{};
-  const batch=new T.Group(), radius=230, targets=[],center=new T.Vector3();
+  const batch=new T.Group(), radius=230, targets=[], queued=new Set(), center=new T.Vector3();
+  let compileMesh;
   let seen=new WeakMap(), nextScan=0, lastX=Infinity,lastZ=Infinity;
   let previousTarget,previousShadow,previousEnvHeight;
   // A facade may own many label and detail children. Compile only the selected
   // meshes, using their real geometry/instancing flags and the world's lights.
-  batch.traverse=visit=>{for(const mesh of targets)visit(mesh);};
-  r.domElement.addEventListener("webglcontextrestored",()=>{seen=new WeakMap();nextScan=0;});
-  function queue(mesh,facade){
-    if(!mesh?.isMesh||targets.length>=4)return;
+  batch.traverse=visit=>visit(compileMesh);
+  function reset(){seen=new WeakMap();targets.length=0;queued.clear();nextScan=0;}
+  r.domElement.addEventListener("webglcontextrestored",reset);
+  function queue(mesh,facade,includeLambert=false){
+    if(!mesh?.isMesh||!mesh.layers.test(g.camera.layers)||targets.length>=4)return;
     const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
     const fillFacade=facade&&(mesh===window.SKHall?.mesh||mesh===window.Woosuk?.mesh);
-    if(!fillFacade&&!materials.some(m=>m?.isMeshStandardMaterial))return;
+    if(!includeLambert&&!fillFacade&&!materials.some(m=>m?.isMeshStandardMaterial))return;
     // Three r160 sets local clipping planes during the draw, not in compile().
     if(materials.some(m=>!m||m.clippingPlanes?.length||m.transparent&&m.side===T.DoubleSide&&!m.forceSinglePass))return;
     if(facade)window.GfxPlus?.prepareFacade?.(materials,mesh);
-    if(materials.every(m=>seen.get(m)===m.version))return;
-    for(const m of materials)seen.set(m,m.version);
-    targets.push(mesh);
+    if(materials.every(m=>seen.get(m)===m.version||queued.has(m)))return;
+    for(const m of materials)queued.add(m);
+    targets.push({mesh,materials,source:mesh.material});
+  }
+  function submitNext(){
+    while(targets.length){
+      const {mesh,materials,source}=targets[0];
+      const material=materials.find(m=>m&&seen.get(m)!==m.version);
+      if(!material||mesh.material!==source||!mesh.layers.test(g.camera.layers)||
+         material.clippingPlanes?.length||material.transparent&&material.side===T.DoubleSide&&!material.forceSinglePass){
+        targets.shift();
+        continue;
+      }
+      // Three compiles every slot on an array material synchronously. Preserve
+      // the real mesh flags while submitting just this slot, without changing a live draw.
+      compileMesh=mesh;
+      if(Array.isArray(source)){compileMesh=Object.create(mesh);compileMesh.material=material;}
+      try{
+        r.compile(batch,g.camera,g.scene);
+        seen.set(material,material.version);
+        remember(r.properties.get(material).currentProgram);
+      }finally{compileMesh=null;}
+      return true;
+    }
+    return false;
   }
   const queueLandmark=mesh=>queue(mesh,false);
   return function prepare(){
     const target=r.getRenderTarget(),envHeight=g.scene.environment?.image?.height;
     if(target!==previousTarget||r.shadowMap.type!==previousShadow||envHeight!==previousEnvHeight){
-      previousTarget=target;previousShadow=r.shadowMap.type;previousEnvHeight=envHeight;seen=new WeakMap();nextScan=0;
+      previousTarget=target;previousShadow=r.shadowMap.type;previousEnvHeight=envHeight;reset();
     }
     const x=g.P.x,z=g.P.z,now=performance.now();
-    if(now<nextScan&&Math.hypot(x-lastX,z-lastZ)<60)return;
+    const moved=Math.hypot(x-lastX,z-lastZ)>=60;
+    if(!moved&&submitNext())return true;
+    if(!moved&&now<nextScan)return false;
     nextScan=now+120;lastX=x;lastZ=z;
+    targets.length=0;queued.clear();
     const nearby=[];
     for(const b of g.B){
       if(!b.mesh||b.collapsed||!b.c)continue;
@@ -782,10 +1045,10 @@ function nearbyShaderWarmup(g,r){
       if(d2<radius*radius)nearby.push({b,d2});
     }
     nearby.sort((a,b)=>a.d2-b.d2);
-    targets.length=0;
     // The gate, ponds and Kyujanggak use separate meshes outside the facade
     // list. Their first visible draw otherwise links several PBR programs at once.
     if(g.GATE&&Math.hypot(x-g.GATE[0],z-g.GATE[1])<radius){
+      queue(window.Sports?.stadiumPrograms,false,true);
       for(const root of [window.GatePlaza?.root,window.Garden?.root,window.KYUJANGGAK?.group]){
         if(targets.length>=4)break;
         root?.traverseVisible(queueLandmark);
@@ -813,8 +1076,7 @@ function nearbyShaderWarmup(g,r){
       if(b.dong==="303")for(const mesh of window.B303?.meshes?.group.children||[])queue(mesh,false);
       if(targets.length>=4)break;
     }
-    if(targets.length)r.compile(batch,g.camera,g.scene);
-    targets.length=0;
+    return submitNext();
   };
 }
 
@@ -827,27 +1089,47 @@ function install(g){G=g;R=g.renderer;
   // 안개를 지수로 바꾸지 않고 선형 Fog 를 '비, 먼 끝' 용으로 남긴다
   if(!g.scene.fog)g.scene.fog=new T.Fog(0xcccccc,2600,4200);
   R.shadowMap.enabled=true;
-  let warmNearby=nearbyShaderWarmup(g,R);
+  R.domElement.addEventListener("webglcontextrestored",()=>{
+    cancelTierChange();autoPostFailed=false;AUTO.lock=false;AUTO.t0=performance.now();AUTO.win=AUTO.n=0;
+  });
+  const details=detailShaderWarmup(g,R);
+  const warmNearby=nearbyShaderWarmup(g,R,details.remember);
+  // Rotate priority between producers. A slow link may still be polled while
+  // other work progresses, but only one producer submits or reflects per frame.
+  const shaderWork=[details.prepareDetail,details.reflectNext,warmNearby,()=>window.GfxPlus?.prepareNextMaterial?.()];
+  let nextShaderWork=0;
   function prepareNearby(){
-    window.GfxPlus?.prepareNextMaterial?.();
-    try{warmNearby();}catch(error){
-      warmNearby=()=>{};
-      console.warn("[render] shader warmup",error);
+    for(let i=0;i<shaderWork.length;i++){
+      const index=nextShaderWork;nextShaderWork=(index+1)%shaderWork.length;
+      try{if(shaderWork[index]())break;}catch(error){
+        shaderWork[index]=()=>false;
+        console.warn("[render] shader warmup",error);
+      }
     }
   }
   PREV=R.render.bind(R);const inner=R.render;
   R.render=function(scene,cam){
     if(window.__gwCtxLost)return;
-    if(scene!==G.scene||cam!==G.camera||R.getRenderTarget()!==null||R.xr&&R.xr.isPresenting)return inner.call(R,scene,cam);
+    if(scene!==G.scene||cam!==G.camera||R.getRenderTarget()!==null)return inner.call(R,scene,cam);
+    if(R.xr?.isPresenting){details.clear();return inner.call(R,scene,cam);}
+    if(tierChange)prepareTierChange();
     let t0=0;try{update(cam);}catch(e){if(ST.errors++<3)console.warn("[render] update",e);}
     {const rdt=Math.min(0.25,(performance.now()-(R.__gwLast||performance.now()))/1000);if(GOV.on)govStep(rdt,performance.now());else autoStep(rdt,performance.now());}R.__gwLast=performance.now();
     if(P.post&&postSupported()){try{t0=performance.now();renderPost(scene,cam,prepareNearby);ST.postMs=lerp(ST.postMs,performance.now()-t0,0.05);return;}catch(e){if(ST.errors++<3)console.warn("[render] post",e);PP.ok=false;R.setRenderTarget(null);}}
     prepareNearby();return inner.call(R,scene,cam);};
   AUTO.t0=performance.now();BOOT_AT=AUTO.t0;
   const lowDev=!!(navigator.deviceMemory&&navigator.deviceMemory<=4);
-  const start=forced?QG:(API.mode==="auto"?(MOBILE||lowDev?"low":"mid"):API.mode);setTier(start,forced?"url":API.mode==="auto"?"auto":"user");
+  const start=API.mode==="auto"?(MOBILE||lowDev?"low":"mid"):API.mode;setTier(start,bootQualitySource);
   setInterval(()=>{if(document.hidden||window.__gwCtxLost)return;try{const nw=performance.now(),age=nw-BOOT_AT;treeTick();pointsTick();if(age>250&&P.ao)aoTick();if(age>700){impInit();impTick(false);}if(age>1150&&P.grass)grassTick(false);const refGap=tier==="ultralow"||(MOBILE&&tier==="low")?45000:12000;if(age>1700&&(!REF.n||nw-(REF._t||0)>refGap)){REF._t=nw;refTick();}}catch(e){if(ST.errors++<5)console.warn("[render] tick",e);}},500);treeTick();
-  API.releaseTargets=()=>{for(const k of ["rt","b1","b2","b3","b4"])if(PP[k]){try{PP[k].dispose();}catch(_){}PP[k]=null;}PP.w=0;if(ENV.rt){try{ENV.rt.dispose();}catch(_){}ENV.rt=null;}if(ENV.cube){try{ENV.cube.dispose();}catch(_){}ENV.cube=null;}ENV.t=-Infinity;ENV.key="";};
+  API.releaseTargets=()=>{
+    cancelTierChange();
+    for(const key of ["rt","b1","b2","b3","b4"]){PP[key]?.dispose();PP[key]=null;}
+    PP.w=PP.h=0;PP.ok=null;
+    if(g.scene.environment===RENDER.envMap)g.scene.environment=null;
+    RENDER.envMap=RENDER.envCube=null;
+    ENV.rt?.dispose();ENV.cube?.dispose();ENV.pm?.dispose();
+    ENV.rt=ENV.cube=ENV.cam=ENV.pm=null;ENV.t=-Infinity;ENV.key="";
+  };
   API.stepDown=(why)=>{const i=ORDER.indexOf(tier);if(i>0)setTier(ORDER[i-1],why||"recover");};
   API.stats=()=>({mode:API.mode,tier,sub:SUBI,gov:GOV.on?GOV.i:null,dv:window.DistVis&&DistVis.scale,pr:R.getPixelRatio(),fps:ST.fps,shadow:P.shadow,post:!!(P.post&&PP.ok),postMs:Math.round(ST.postMs*10)/10,grass:GR.n,trees:TREES.meshes.length,lampPools:POOL.mesh?POOL.mesh.count:0,env:ENV.n,refl:REF.n,wet:+REF.wet.toFixed(2),ao:!!(AO.mesh&&AO.mesh.visible),nearTrees:IMP.list.map(L=>L.near.count),impostor:IMP.on,auto:AUTO.samples.slice(-5),why:ST.why,errors:ST.errors,sky:API._sky&&{deg:+API._sky.deg.toFixed(1),moon:+API._sky.mdeg.toFixed(1),rain:+API._sky.k.toFixed(2)}});
   API.sky=()=>({top:SKYU.top.value.clone(),horizon:SKYU.hor.value.clone(),sunHaze:SU.uSunHaze.value.clone(),sunDir:SKYU.sunDir.value.clone(),fog:FA});

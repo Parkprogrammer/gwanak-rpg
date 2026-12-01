@@ -53,17 +53,30 @@ AL.instance=(id,list,o={})=>AL.get(id).then(a=>{const n=Math.max(1,list.length);
   list.forEach((t,i)=>{im.setMatrixAt(i,matOf(t));if(t&&t.color!=null)im.setColorAt(i,new T.Color(t.color));});
   if(im.instanceColor)for(let i=0;i<list.length;i++)if(list[i]&&list[i].color==null)im.setColorAt(i,new T.Color(1,1,1));
   im.computeBoundingSphere();im.castShadow=!!o.shadow;im.receiveShadow=false;
-  const par=o.parent||(G()&&G().scene);if(par)par.add(im);if(o.far)FAR.push({o:im,far:o.far});
+  const par=o.parent||(G()&&G().scene);if(par)par.add(im);
+  if(o.far){
+    const entry={o:im,far:o.far},cam=G()?.camera;
+    if(cam)updateDistance(entry,cam.position);
+    FAR.push(entry);
+  }
   AL.stats.inst++;AL.stats.instances+=list.length;return im;});
 AL.remove=obj=>{if(!obj)return;if(obj.parent)obj.parent.remove(obj);obj.traverse(o=>{if(o.isInstancedMesh){o.dispose();AL.stats.inst--;AL.stats.instances-=o.count;}});
   for(let i=FAR.length-1;i>=0;i--)if(FAR[i].o===obj)FAR.splice(i,1);};
 AL.unload=id=>{const p=cache.get(id);if(!p)return;cache.delete(id);p.then(a=>{a.geometry.dispose();AL.stats.loaded--;}).catch(()=>{});};
 // 근처에 가면 한 번 부르기 + 먼 것 숨기기 (0.7초마다 한 번, 매 프레임 일 없음)
+// Instanced bounds are in mesh space; a translated parent can move the whole batch.
+const farCenter=new T.Vector3();
+function updateDistance(entry,position){
+  const mesh=entry.o;
+  if(mesh.boundingSphere){farCenter.copy(mesh.boundingSphere.center);mesh.localToWorld(farCenter);}
+  else mesh.getWorldPosition(farCenter);
+  mesh.visible=Math.hypot(position.x-farCenter.x,position.z-farCenter.z)<entry.far;
+}
 const NEAR=[];
 AL.near=(x,z,r,fn)=>{const h={x,z,r,fn,done:false,cancel(){h.done=true;}};NEAR.push(h);return h;};
 setInterval(()=>{const g=G();if(!g||!g.camera)return;const c=g.camera.position,p=g.P||c;
   for(const h of NEAR){if(h.done)continue;if(Math.hypot(p.x-h.x,p.z-h.z)<h.r){h.done=true;try{h.fn();}catch(e){console.warn("AssetLib near",e);}}}
-  for(const f of FAR){const bs=f.o.geometry&&f.o.boundingSphere;const ctr=bs?bs.center:f.o.position;f.o.visible=Math.hypot(c.x-ctr.x,c.z-ctr.z)<f.far;}},700);
+  for(const f of FAR)updateDistance(f,c);},700);
 
 /* ═════════ 캠퍼스 꾸미기 ═════════ */
 if(/[?&]alib=0/.test(QS))return;

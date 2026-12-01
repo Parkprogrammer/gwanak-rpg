@@ -1544,7 +1544,7 @@ function portraitURL(target,artOverride){
 API.portraitURL=portraitURL;
 
 /* ───────── 3D 월드 NPC & 고양이 실제 외형 적용 ───────── */
-let G=null,origNpcLookOf=null,origNpcApply=null,origOpenTalk=null;
+let G=null,origNpcLookOf=null,origOpenTalk=null;
 
 function applyNPC(target,quiet){
   const A=window.ASSETS;
@@ -1553,14 +1553,10 @@ function applyNPC(target,quiet){
   if(target.isCat){
     if(target.obj&&A.buildCat){
       const old=target.model;
-      if(old){
-        target.obj.remove(old);
-        try{A.disposeCharacter&&A.disposeCharacter(old);}catch(_){}
-      }
-      try{A._lib&&A._lib.setSeed(31+(target.name||"cat").length*97);}catch(_){}
       const m=A.buildCat(art.fur||target.color||"#f3a64a",art.calico?"삼색":(target.name||"치즈"));/*i18n-skip*/
       applyCatArtTo(m,art);
       target.obj.add(m);target.model=m;
+      if(old){target.obj.remove(old);A.disposeCharacter?.(old);}
       target._art=art;
     }
   }else if(target.obj&&A.makePerson){
@@ -1569,15 +1565,10 @@ function applyNPC(target,quiet){
     const kind=obj.userData.kind||target.arch||"fresh";
     const rain=!!(window.NPCLooks&&NPCLooks.rain);
     const opt=artToOpt(art,{rain});
-    if(old){
-      obj.remove(old);
-      try{A.forget&&A.forget(old);}catch(_){}
-      try{old.traverse(c=>{if(c.isMesh&&c.geometry)c.geometry.dispose();});}catch(_){}
-    }
-    try{A._lib&&A._lib.setSeed(1000+(target.id||0)*7919);}catch(_){}
-    const m=A.makePerson(kind,opt||{});
+    const m=A.makePerson(kind,opt||{},1000+(target.id||0)*7919);
     m.scale.multiplyScalar(1/(obj.scale.x||1));
     obj.add(m);obj.userData.model=m;obj.userData.kind=kind;
+    if(old){obj.remove(old);A.disposeCharacter?.(old);}
     target._look=opt;
     target._art=art;
   }
@@ -1597,23 +1588,16 @@ function applyNPC(target,quiet){
 }
 API.applyNPC=applyNPC;
 
+function applyStyled(target){
+  return !!target?.obj&&(S().autoStyle||!!S().customs[targetKey(target)])&&applyNPC(target,true);
+}
+
 function applyAll(){
   if(!G)return 0;
-  let cnt=0;
-  for(const n of (G.npcs||[])){
-    if(!n.obj||n.fixed)continue;
-    const k=targetKey(n);
-    if(S().autoStyle||S().customs[k]){
-      if(applyNPC(n,true))cnt++;
-    }
-  }
-  for(const c of (G.CATS||[])){
-    const k=targetKey(c);
-    if(S().customs[k]||S().autoStyle){
-      if(applyNPC(c,true))cnt++;
-    }
-  }
-  return cnt;
+  let count=0;
+  for(const n of G.npcs||[])if(!n.fixed&&applyStyled(n))count++;
+  for(const c of G.CATS||[])if(applyStyled(c))count++;
+  return count;
 }
 API.applyAll=applyAll;
 
@@ -1663,10 +1647,10 @@ function resetNPC(target){
     if(A&&obj&&A.makePerson){
       const o=origNpcLookOf(target)||{};
       const old=obj.userData.model,kind=obj.userData.kind||target.arch||"fresh";
-      if(old){obj.remove(old);try{A.forget(old);}catch(_){}}
-      try{A._lib&&A._lib.setSeed(1000+(target.id||0)*7919);}catch(_){}
-      const m=A.makePerson(kind,o);m.scale.multiplyScalar(1/(obj.scale.x||1));
+      const m=A.makePerson(kind,o,1000+(target.id||0)*7919);m.scale.multiplyScalar(1/(obj.scale.x||1));
       obj.add(m);obj.userData.model=m;target._look=o;
+      if(old){obj.remove(old);A.disposeCharacter?.(old);}
+      window.NpcPossess?.refreshBody?.(target);
     }
   }else{
     applyNPC(target,true);
@@ -1872,15 +1856,13 @@ function redrawStudioPreviews(){
   }
   let m=null;
   if(curTarget.isCat&&A.buildCat){
-    try{A._lib&&A._lib.setSeed(31+(curTarget.name||"cat").length*97);}catch(_){}
     m=A.buildCat(art.fur||curTarget.color||"#f3a64a",art.calico?"삼색":(curTarget.name||"치즈"));/*i18n-skip*/
     applyCatArtTo(m,art);
     m.rotation.y=-Math.PI/2;
     m.scale.setScalar(1.9);
   }else if(A.makePerson){
     const kind=(curTarget.obj&&curTarget.obj.userData&&curTarget.obj.userData.kind)||curTarget.arch||"fresh";
-    try{A._lib&&A._lib.setSeed(1000+(curTarget.id||0)*7919);}catch(_){}
-    m=A.makePerson(kind,artToOpt(art,{rain:false})||{});
+    m=A.makePerson(kind,artToOpt(art,{rain:false})||{},1000+(curTarget.id||0)*7919);
     try{A.forget&&A.forget(m);}catch(_){}
     const rg=m.userData&&m.userData.rig;
     if(rg)for(const l of [rg.lL,rg.lR,rg.aL,rg.aR])if(l)l.visible=true;
@@ -2292,20 +2274,13 @@ function hookNPCLooks(){
   if(!NL||NL._npcartHooked)return !!(NL&&NL._npcartHooked);
   NL._npcartHooked=1;
   origNpcLookOf=NL.lookOf;
-  origNpcApply=NL.apply;
   NL.lookOf=function(n){
     if(n&&!n.fixed&&(S().autoStyle||S().customs[targetKey(n)])){
       const o=lookOf(n);if(o)return o;
     }
     return origNpcLookOf?origNpcLookOf.call(this,n):null;
   };
-  NL.apply=function(){
-    const r=origNpcApply?origNpcApply.call(this):0;
-    if(S().autoStyle||Object.keys(S().customs).length){
-      applyAll();
-    }
-    return r;
-  };
+  NL.installArt?.(applyStyled);
   return true;
 }
 
@@ -2316,7 +2291,16 @@ K.ready(g=>{
     const ok=hookAssets();
     hookNPCLooks();
     if(ok&&window.ASSETS&&ASSETS.ready){
-      setTimeout(()=>{try{applyAll();}catch(e){console.warn("NpcArt applyAll",e);}},450);
+      if(!window.NPCLooks?.installArt)setTimeout(()=>{
+        const targets=[...(G.npcs||[]).filter(n=>!n.fixed),...(G.CATS||[])];
+        let i=0;
+        function step(deadline){
+          while(i<targets.length){applyStyled(targets[i++]);if(performance.now()>=deadline)break;}
+          return i===targets.length;
+        }
+        if(window.BuildQueue?.slices)BuildQueue.slices("npc-art",step);
+        else {function advance(){if(!step(performance.now()+3))setTimeout(advance,0);}advance();}
+      },450);
       return;
     }
     if(n<240)setTimeout(()=>waitA(n+1),250);

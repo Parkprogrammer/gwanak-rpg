@@ -96,14 +96,17 @@ const G={
   walkTo:noop,closeCard:noop,sleep:noop,
   person:()=>new THREE.Group()
 };
+let sharedSeedWrites=0;const disposed=[];
 const ASSETS={
   stats:{player:"fresh"},
   NONHUMAN:{cat:{size:1.5,objScale:0.5,rotY:-Math.PI/2,build:()=>new THREE.Group()}},
-  _lib:{setSeed:noop},
-  makePerson:()=>{const g=new THREE.Group();g.userData.built=true;return g;},
+  _lib:{setSeed:()=>{sharedSeedWrites++;}},
+  makePerson:(kind,opt,seed)=>{const g=new THREE.Group();g.userData.built=true;g.userData.appearanceSeed=seed;return g;},
   buildCat:()=>{const g=new THREE.Group();g.userData.catBuilt=true;return g;},
-  forget:noop,
-  setPlayerLook(k){this.stats.player=k;pObj.scale.setScalar(k==="cat"?0.5:1);}
+  forget:noop,disposeCharacter:model=>disposed.push(model),
+  setPlayerLook(k){this.stats.player=k;pObj.scale.setScalar(k==="cat"?0.5:1);
+    if(pObj.userData.model)pObj.remove(pObj.userData.model);
+    const original=new THREE.Group();pObj.add(original);pObj.userData.model=original;}
 };
 const X={storyTalk:null};
 const PlayKit={
@@ -141,12 +144,16 @@ X.storyTalk(npcs[0]);
 ok("NPC 대화 카드에 빙의하기 버튼 자동 등록",acts.some(a=>/빙의하기/.test(a.l)),acts.map(a=>a.l));
 
 // 3) 인간 NPC 빙의 -> 외형/이름표/버프/원래 몸 껍질 생성/숙주 원본 숨김 확인
+const original=new THREE.Group();pObj.add(original);pObj.userData.model=original;
 const p1=NP.possess(npcs[0]);
 ok("새내기 NPC(김하늘) 빙의 성공, 숙주 원본 숨김, 버프 & 도감 기록",
   p1&&NP.isPossessing()&&NP.state().host.name==="김하늘"&&npcs[0].vis===false&&buffs.length>=1&&NP.S().archs.includes("fresh")&&!meTag.visible,
   {state:NP.state(),archs:NP.S().archs,vis:npcs[0].vis});
 
 // 4) 빙의 중 assets.js 1초 루프 setPlayerLook 보호 확인
+const firstHost=pObj.userData.model;NP.refreshBody(npcs[0]);
+const secondHost=pObj.userData.model;
+ok("빙의 갱신이 숙주의 외형 씨앗을 쓰고 공용 난수 순서를 보존",pObj.userData.model.userData.appearanceSeed===1000+npcs[0].id*7919&&sharedSeedWrites===0);
 ASSETS.setPlayerLook("fresh");
 ok("빙의 중 assets.js 1초 루프가 외형을 덮어쓰지 않도록 보호",NP.isPossessing()&&pObj.userData.kind==="fresh");
 
@@ -161,7 +168,9 @@ const spOk=NP.doSpecial();
 ok("빙의 신분 고유 행동(고양이 야옹 애교) 발동 성공",spOk);
 
 // 7) 원래 몸 복귀 -> 원래 스케일(1) 및 원래 위치 복귀, meTag 복원
+const catHost=pObj.userData.model;
 const relOk=NP.release();
+ok("빙의 갱신, 연쇄, 복귀가 임시 몸만 각 한 번 반환",disposed.length===3&&disposed[0]===firstHost&&disposed[1]===secondHost&&disposed[2]===catHost&&!disposed.includes(original));
 ok("원래 몸 복귀 시 스케일(1), meTag, 고양이 원본, 위치 모두 정상 복원",
   relOk&&!NP.isPossessing()&&pObj.scale.x===1&&meTag.visible&&CATS[0].obj.visible&&G.P.x===0&&G.P.z===0,
   {possessing:NP.isPossessing(),scale:pObj.scale.x,meTag:meTag.visible,pos:[G.P.x,G.P.z]});

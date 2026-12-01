@@ -34,8 +34,9 @@ const buildings={
   "132":["media","BGP"],"133":["automation","MTL"],"135":["energy","RED"],"137":["language","BRN"]
 };
 const glassColors=[["#c6d4d7","#899da0","#586c72"],["#b6d4c6","#779d91","#37585a"],["#aeb4ab","#717c75","#484e50"],["#c9d9da","#94afb3","#56717d"]];
-function paint({at,panel,brick,win}){
+function* paint({at,panel,brick,win}){
   for(const profile of Object.values(profiles)){
+    yield;
     at(profile.tile);
     if(profile.brick)brick(...profile.brick);else panel(...profile.panel);
     for(const [x0,y0,x1,y1,mull,tr] of profile.windows)

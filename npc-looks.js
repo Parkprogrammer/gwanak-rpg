@@ -72,20 +72,69 @@ function lookOf(n,season,rain){
   if(rain&&!ex.has("bike")){const k=r();if(k<0.74){ex.add("rainumb");o.accc=pk(UMB);ex.delete("phone");ex.delete("book");ex.delete("megaphone");ex.delete("flag");}else if(k<0.84){ex.add("raincoat");o.accc=pk(["#f2c94c","#9ad1ff","#e9776b","#f3efe6"]);}else ex.add("hood");}
   o.extra=[...ex];return o;}
 
-function redress(n,o){const obj=n.obj,old=obj.userData.model,kind=obj.userData.kind;
-  if(old){obj.remove(old);try{A.forget(old);}catch(e){}old.traverse(c=>{if(c.isMesh&&c.geometry)c.geometry.dispose();});}
-  try{A._lib.setSeed(1000+n.id*7919);}catch(e){} // 피부, 머리색은 assets.js 기본과 같은 씨앗
-  const m=A.makePerson(kind,o);m.scale.multiplyScalar(1/(obj.scale.x||1));obj.add(m);obj.userData.model=m;obj.userData.kind=kind;n._look=o;return m;}
+function redress(n,o){
+  const obj=n.obj,old=obj.userData.model;
+  const model=A.makePerson(obj.userData.kind,o,1000+n.id*7919);
+  model.scale.multiplyScalar(1/(obj.scale.x||1));
+  obj.add(model);obj.userData.model=model;n._look=o;
+  if(old){obj.remove(old);A.forget(old);old.traverse(c=>{if(c.isMesh&&c.geometry)c.geometry.dispose();});}
+  if(n._possessed)window.NpcPossess?.refreshBody?.(n);
+}
 
 API.lookOf=n=>lookOf(n,API.season,API.rain);
-API.apply=function(){if(!G||!A)return 0;const t0=performance.now();let k=0;const cnt={};
-  for(const n of G.npcs){if(!n.obj||!n.obj.userData.kind||n.fixed)continue;const o=lookOf(n,API.season,API.rain);if(!o)continue;redress(n,o);k++;for(const e of o.extra)cnt[e]=(cnt[e]||0)+1;}
-  API.stats={season:API.season,rain:API.rain,npcs:k,ms:Math.round(performance.now()-t0),count:cnt};return k;};
+let pending=null,queued=false,rainT=null,applyStyled=null;
+function newPass(){return {season:API.season,rain:API.rain,index:0,npcs:0,ms:0,count:{}};}
+function advance(pass,deadline){
+  const start=performance.now();
+  const cats=applyStyled&&G.CATS,people=G.npcs.length,total=people+(cats?cats.length:0);
+  while(pass.index<total){
+    const i=pass.index++,human=i<people,n=human?G.npcs[i]:cats[i-people];
+    const o=human&&!n.fixed&&lookOf(n,pass.season,pass.rain);
+    const styled=applyStyled&&(!human||!n.fixed)&&applyStyled(n);
+    if(o){
+      if(!styled)redress(n,o);
+      pass.npcs++;
+      for(const e of o.extra)pass.count[e]=(pass.count[e]||0)+1;
+    }
+    if(performance.now()>=deadline)break;
+  }
+  pass.ms+=performance.now()-start;
+  if(pass.index<total)return false;
+  API.stats={season:pass.season,rain:pass.rain,npcs:pass.npcs,ms:Math.round(pass.ms),count:pass.count};
+  return true;
+}
+API.apply=function(){
+  if(!G||!A)return 0;
+  clearTimeout(rainT);pending=null;
+  const pass=newPass();advance(pass,Infinity);
+  return pass.npcs;
+};
+function schedule(){
+  if(!G?.npcs||!A?.ready||(pending&&pending.season===API.season&&pending.rain===API.rain))return;
+  pending=newPass();
+  if(queued)return;
+  queued=true;
+  function step(deadline){
+    try{if(pending&&!advance(pending,deadline))return false;}
+    catch(error){console.warn("NPCLooks",error);}
+    pending=null;queued=false;return true;
+  }
+  if(window.BuildQueue?.slices){BuildQueue.slices("npc-outfits",step);return;}
+  function frame(){if(!step(performance.now()+3))requestAnimationFrame(frame);}
+  requestAnimationFrame(frame);
+}
 
-function check(){const s=seasonNow();if(s!==API.season){API.season=s;API.apply();}}
-let rainT=null;
-addEventListener("gwanak:weather",e=>{const on=!!(e.detail&&e.detail.rain);if(on===API.rain)return;API.rain=on;clearTimeout(rainT);rainT=setTimeout(()=>{try{API.apply();}catch(err){console.warn("NPCLooks",err);}},400);});
+// A studio loaded halfway through a pass must also own the already-visited models.
+API.installArt=function(apply){
+  applyStyled=apply;
+  if(API.season){pending=null;schedule();}
+};
+
+function check(){const s=seasonNow();if(s!==API.season){API.season=s;schedule();}}
+addEventListener("gwanak:weather",e=>{
+  const on=!!e.detail?.rain;if(on===API.rain)return;
+  API.rain=on;pending=null;clearTimeout(rainT);rainT=setTimeout(schedule,400);
+});
 (function wait(){A=window.ASSETS;G=window.__g;if(!A||!A.ready||!G||!G.npcs){setTimeout(wait,400);return;}
-  setTimeout(()=>{try{API.season=seasonNow();API.apply();console.log("[NPCLooks]",JSON.stringify({npcs:API.stats.npcs,ms:API.stats.ms,season:API.season}));}catch(e){console.warn("NPCLooks",e);}
-    setInterval(()=>{try{check();}catch(e){}},5000);},300);})();
+  setTimeout(()=>{API.season=seasonNow();schedule();setInterval(check,5000);},300);})();
 })();

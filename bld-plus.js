@@ -51,15 +51,23 @@ function signUV(name,fu,fv){const i=Math.max(0,SIGNS.indexOf(name)),t=SIGNT[i>>2
 /* ───────── 텍스처 ───────── */
 function cv(w,h){const c=document.createElement("canvas");c.width=w;c.height=h||w;return [c,c.getContext("2d")];}
 function texOf(c,srgb,rep){const t=new T.CanvasTexture(c);if(srgb)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t;}
-function atlas(S){
+function* atlas(S){
   const [c,g]=cv(S,S),RS=S/4,[cr,gr]=cv(RS,RS);gr.fillStyle="rgb(0,236,0)";gr.fillRect(0,0,RS,RS);
   const TW=S/NC,mx=TW/BAYM;
   let X0=0,Y0=0;// 현재 칸의 왼쪽 위(px)
   const PX=x=>X0+x*mx,PY=y=>Y0+TW-y*mx;// 미터 → 칸 안 px(y 는 아래에서 위로)
   const rect=(x0,y0,x1,y1,col)=>{g.fillStyle=col;g.fillRect(PX(x0),PY(y1),(x1-x0)*mx,(y1-y0)*mx);};
   const rm=(x0,y0,x1,y1,rough,metal)=>{const k=RS/S;gr.fillStyle=`rgb(0,${rough},${metal})`;gr.fillRect(PX(x0)*k,PY(y1)*k,(x1-x0)*mx*k+0.5,(y1-y0)*mx*k+0.5);};
-  const grain=(n,a)=>{for(let i=0;i<n;i++){const v=rnd()<0.5?40:245;g.fillStyle=`rgba(${v},${v},${v},${a*(0.4+rnd())})`;g.fillRect(X0+rnd()*TW,Y0+rnd()*TW,1+rnd()*1.6,1+rnd()*1.6);}};
-  const at=(t,fn)=>{X0=(t%NC)*TW;Y0=((t/NC)|0)*TW;sd=1000+t*37;g.save();g.beginPath();g.rect(X0,Y0,TW,TW);g.clip();fn();g.restore();};
+  const grain=(n,a)=>{
+    g.save();
+    for(let i=0;i<n;i++){
+      g.fillStyle=rnd()<.5?"#282828":"#f5f5f5";g.globalAlpha=a*(.4+rnd());
+      g.fillRect(X0+rnd()*TW,Y0+rnd()*TW,1+rnd()*1.6,1+rnd()*1.6);
+    }
+    g.restore();
+  };
+  const painters=[];
+  const at=(tile,paint)=>painters.push([tile,paint]);
   // 벽돌: 줄눈 색, 벽돌 색 목록(rgb), 높이 범위
   const bricks=(y0,y1,mort,cols,cw,ch)=>{rect(0,y0,BAYM,y1,mort);cw=cw||0.23;ch=ch||0.075;
     for(let r=0,y=y0;y<y1;r++,y+=ch){for(let x=-(r%2)*cw/2;x<BAYM;x+=cw){const k=0.88+rnd()*0.24,cc=cols[(rnd()*cols.length)|0];
@@ -163,6 +171,11 @@ function atlas(S){
   // 동 번호 사인: 칸마다 2 x 2(흰 판 짙은 글자)
   for(let t=0;t<SIGNT.length;t++)at(SIGNT[t],()=>{for(let s=0;s<4;s++){const i=t*4+s;if(i>=SIGNS.length)continue;const cx=(s&1)*1.8,cy=(s>>1)*1.8;rect(cx,cy,cx+1.8,cy+1.8,"#f3f2ee");
       g.fillStyle="#30343a";g.textAlign="center";g.textBaseline="middle";g.font=`700 ${0.72*mx|0}px Arial,sans-serif`;g.fillText(SIGNS[i],PX(cx+0.9),PY(cy+0.88));}rm(0,0,BAYM,BAYM,160,0);});
+  for(const [tile,paint] of painters){
+    yield;
+    X0=(tile%NC)*TW;Y0=Math.floor(tile/NC)*TW;sd=1000+tile*37;
+    g.save();g.beginPath();g.rect(X0,Y0,TW,TW);g.clip();paint();g.restore();
+  }
   return {map:texOf(c,true),rm:texOf(cr,false)};}
 function nightMask(){const CW=24,[c,g]=cv(CW*NT,CW);g.fillStyle="#000";g.fillRect(0,0,CW*NT,CW);const k=CW/BAYM;
   for(const t in WINR){for(const r of WINR[t]){g.fillStyle="#fff";g.fillRect(+t*CW+r[0]*k+0.5,CW-r[3]*k+0.5,(r[2]-r[0])*k-1,(r[3]-r[1])*k-1);}}
@@ -449,7 +462,7 @@ function nightK(){return G.MATS&&G.MATS.brick&&G.MATS.brick[1]?G.MATS.brick[1].e
 
 function* build(){
   gh=(window.Roads&&Roads.groundHeight&&!Roads.off)?Roads.groundHeight:G.hAt;
-  const S=MOBILE?512:1024;const at=atlas(S);yield;const mask=nightMask();
+  const S=MOBILE?512:1024;const at=yield* atlas(S);yield;const mask=nightMask();
   const env=()=>(window.Render&&Render.envMap)||G.scene.environment||null;
   const mk=(kind,seed)=>{const m=new T.MeshStandardMaterial({color:"#ffffff",map:at.map,roughness:1,metalness:1,roughnessMap:at.rm,metalnessMap:at.rm,vertexColors:true,emissive:0xffe2b8,emissiveMap:mask,emissiveIntensity:0,envMapIntensity:0.8});
     if(env())m.envMap=env();if(window.NightLights&&!NightLights.off){try{NightLights.patch(m,{kind,cells:[NT,1],base:1,seed});}catch(e){}}return m;};
@@ -514,6 +527,7 @@ function* build(){
     }
     if(!records.length)continue;
     const geo=toGeo(records.map(r=>r.A)),material=MATS[cell.kind],nA=geo.index.count;
+    yield* FacadeInstances.prepareSurface(geo,material);
     let owner;
     if(merge){
       const mesh=new T.Mesh(geo,material);

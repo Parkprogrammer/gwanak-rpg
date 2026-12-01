@@ -792,8 +792,8 @@ if(window.EngineeringFalls?.pool){
   st.d.x=Math.round(x);st.d.z=Math.round(z);st.c=[x,z];st.ry=ry;}
 
 /* ═════════ 13) 관악산공원 입구: 4면 기둥 시계 + 장식 분수 (OSM) ═════════ */
-const CLOCKS=[];
-{const st=L("mtgate",60);
+const CLOCKS=[],fountain=L("mtgate",60),pendingFountainSurfaces=[];
+{const st=fountain;
   // 시계: 기둥 + 네 면 문자판 + 시, 분침(게임 시각)
   {const x=-470.8,z=-703.9,y=gH(x,z);st.parts.push(cyl("#2f3b33",x,y+0.3,z,0.35,0.6,G_CYL16),cyl("#2f3b33",x,y+2.4,z,0.12,4),box("#2f3b33",x,y+4.85,z,1.15,1.15,1.15),cyl("#2f3b33",x,y+5.55,z,0.25,0.3),part(G_CONE,"#2f3b33",x,y+5.85,z,0,0,0,0.5,0.4,0.5));
     const [fc,fg]=canvas(128,128);fg.fillStyle="#f7f4ea";fg.beginPath();fg.arc(64,64,62,0,6.3);fg.fill();fg.fillStyle="#2a2a2a";for(let i=0;i<12;i++){fg.save();fg.translate(64,64);fg.rotate(i/12*6.283);fg.fillRect(-2,-58,4,i%3?8:14);fg.restore();}
@@ -806,6 +806,7 @@ const CLOCKS=[];
     const w=new T.Mesh(drape(circlePoly(x,z,R,28),{flatY:y+0.55,maxE:5}),WATER);st.g.add(w);
     jet(st,x,y+1.6,z,2.3,0.1);const pts=sprayPoints([{x,y:y+1.65,z,n:180,spread:0.35,up:6.8,period:1.4,size:0.32},{x,y:y+1.6,z,n:110,spread:2.2,up:3.0,period:1.0,size:0.24},
       ...[0,1,2,3,4,5].map(i=>({x:x+Math.cos(i*1.047)*3,y:y+0.6,z:z+Math.sin(i*1.047)*3,n:30,spread:0.15,up:3.2,period:0.7,size:0.2}))]);st.g.add(pts);st.spray=pts;
+    pendingFountainSurfaces.push(w,pts);
     overlay(st,circlePoly(x,z,9,32),"granite",{lift:0.06,maxE:2.5,uv:(x2,z2)=>[x2/5,z2/5]});
     for(let i=0;i<5;i++){const a=i/5*6.283+0.5;bench(st,x+Math.cos(a)*7.4,z+Math.sin(a)*7.4,Math.atan2(-Math.cos(a),-Math.sin(a)));}
     board(st,10,x+10.5,z-2,-Math.PI/2);st.cull=[{P:circlePoly(x,z,9.5,16),inset:0}];}
@@ -914,7 +915,7 @@ const FLOWER_C={spring:"#ffd84d",summer:"#ff7a9c",autumn:"#f0a830",winter:"#f2f5
 function applySeason(s){SEA=s;for(const m of OVL)m.map=tex(m.userData.kind,s);
   for(const im of SEASON_IMS){const {sp,list}=im.userData;const pal=TREEDEF[sp].pal[s];list.forEach((t,i)=>{const hide=pal==null;M4.compose(VV.set(t.x,gH(t.x,t.z)-0.1,t.z),QQ.setFromAxisAngle(UP,t.ry),hide?SV.set(0,0,0):SV.set(t.s,t.s,t.s));im.setMatrixAt(i,M4);
       if(!hide){CC.set(pickC(pal,t.j));CC.offsetHSL(0,0,(t.j-0.5)*0.08);im.setColorAt(i,WoodlandTrees.tint(CC));}});im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;}
-  FLOWER.color.set(FLOWER_C[s]||"#ffffff");BERMMAT.color.set({spring:"#7cab4c",summer:"#6f9446",autumn:"#8e984a",winter:"#e9eef2"}[s]||"#6f9446");const frozen=s==="winter";WU.uFrozen.value=frozen?1:0;PU.uOn.value=frozen?0:1;FU.uOn.value=frozen?0:1;JETMAT.visible=!frozen;
+  FLOWER.color.set(FLOWER_C[s]||"#ffffff");BERMMAT.color.set({spring:"#7cab4c",summer:"#6f9446",autumn:"#8e984a",winter:"#e9eef2"}[s]||"#6f9446");const frozen=s==="winter";WU.uFrozen.value=frozen?1:0;PU.uOn.value=frozen?0:1;FU.uOn.value=frozen?0:1;JETMAT.visible=SPRAY.visible=!frozen;
   for(const st of LMS)if(st.lily)st.lily.visible=s==="spring"||s==="summer";API.stats.season=s;}
 function checkSeason(){const s=document.body.dataset.season||monthSeason();if(s!==SEA)applySeason(s);}
 
@@ -924,6 +925,16 @@ let lodT=0,secT=0,seaT=0,last=performance.now(),tt=0;const camP=new T.Vector3();
 function lod(){const c=G.camera.position,P=G.P||{x:c.x,z:c.z};const inside=!!(G.P&&G.P.inside);
   for(const st of LMS){const dc=Math.hypot(c.x-st.c[0],c.z-st.c[1]),dp=Math.hypot(P.x-st.c[0],P.z-st.c[1]);const d=Math.min(dc,dp)-st.ext;
     st.g.visible=d<st.vis;st.det.visible=d<110;if(st.label)st.label.visible=!inside&&dp<st.ext*0.6+40;}
+  // Leave the stone basin in place while its two effects link. Frozen spray
+  // is fully transparent; first prepare it when a flowing season needs it.
+  if(fountain.g.visible&&pendingFountainSurfaces.length&&window.Render?.prepareDetail){
+    for(let i=pendingFountainSurfaces.length-1;i>=0;i--){
+      const mesh=pendingFountainSurfaces[i];
+      if(!mesh.material.visible)continue;
+      Render.prepareDetail(mesh);
+      pendingFountainSurfaces.splice(i,1);
+    }
+  }
   if(FALL_ST.stream&&FALL_ST.g.visible&&!FALL_ST.wall&&window.EngineeringFalls.buildBackdrop){
     FALL_ST.wall=window.EngineeringFalls.buildBackdrop(onRd,bAt);
     FALL_ST.g.add(FALL_ST.wall);

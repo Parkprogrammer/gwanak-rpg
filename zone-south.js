@@ -268,7 +268,7 @@ function labelAtlas(){
 const BAYM=3.6,FLM=3.8;// 칸 한 장의 실제 크기(m)
 function tileUV(t,fu,fv){const col=t&7,row=t>>3;return [(col+0.008+fu*0.984)/8,1-(row+1)/FACADE_ROWS+(0.008+fv*0.984)/FACADE_ROWS];}
 function trimUV(r,fu,fv){const col=r&3,row=r>>2;return [(col+0.03+fu*0.94)/4,1-(row+1)/4+(0.03+fv*0.94)/4];}
-function facadeAtlas(S){
+function* facadeAtlas(S){
   const W8=S/8,H4=S/4;const height=H4*FACADE_ROWS;
   const [c,g]=cv(S,height),[ce,ge]=cv(S/2,height/2),[cr,gr]=cv(S/4,height/4);
   ge.fillStyle="#000";ge.fillRect(0,0,ce.width,ce.height);gr.fillStyle="rgb(0,235,0)";gr.fillRect(0,0,cr.width,cr.height);
@@ -280,7 +280,14 @@ function facadeAtlas(S){
   const fill=(col,x0,y0,x1,y1)=>{g.fillStyle=col;const r=R(x0,y0,x1,y1);g.fillRect(r[0],r[1],r[2],r[3]);};
   const emi=(col,x0,y0,x1,y1)=>{ge.fillStyle=col;const r=R(x0,y0,x1,y1);ge.fillRect(r[0]/2,r[1]/2,r[2]/2,r[3]/2);};
   const rm=(rough,metal,x0,y0,x1,y1)=>{gr.fillStyle=`rgb(0,${rough},${metal})`;const r=R(x0,y0,x1,y1);gr.fillRect(r[0]/4,r[1]/4,r[2]/4,r[3]/4);};
-  const noise=(n,a)=>{for(let i=0;i<n;i++){const v=rnd()<0.5?40:245;g.fillStyle=`rgba(${v},${v},${v},${a*(0.4+rnd())})`;g.fillRect(X0+rnd()*W8,Y0+rnd()*H4,1+rnd()*2,1+rnd()*2);}};
+  const noise=(n,a)=>{
+    g.save();
+    for(let i=0;i<n;i++){
+      g.fillStyle=rnd()<.5?"#282828":"#f5f5f5";g.globalAlpha=a*(.4+rnd());
+      g.fillRect(X0+rnd()*W8,Y0+rnd()*H4,1+rnd()*2,1+rnd()*2);
+    }
+    g.restore();
+  };
   const streaks=()=>{for(let i=0;i<5;i++){const x=X0+rnd()*W8,y=Y0+rnd()*H4*0.6,l=H4*(0.15+rnd()*0.4);const gd=g.createLinearGradient(0,y,0,y+l);gd.addColorStop(0,"rgba(50,45,40,0.10)");gd.addColorStop(1,"rgba(50,45,40,0)");g.fillStyle=gd;g.fillRect(x,y,1.5,l);}};
   const brick=(rgb,joint,vr)=>{fill(joint,0,0,BAYM,FLM);const ch=0.075,cw=0.24;
     for(let r=0,y=0;y<FLM;r++,y+=ch)for(let x=-(r%2)*cw/2;x<BAYM;x+=cw){const k=1-vr/2+rnd()*vr,q=rnd();const m=q<0.1?0.8:q<0.2?1.12:1;
@@ -324,42 +331,62 @@ function facadeAtlas(S){
     for(let x=0;x<=BAYM+0.01;x+=mw)fill(frame,x-0.03,0,x+0.03,FLM);for(const y of trs)fill(frame,0,y-0.03,BAYM,y+0.03);
     const e0=o.spandrel?(o.sh||0.8)+0.05:0.1;for(let x=0;x<BAYM-0.05;x+=mw)emi(o.lit||"#f3f0e4",x+0.05,e0,Math.min(BAYM,x+mw)-0.05,FLM-0.08);};
   // 0~7 벽돌
+  // Return to the shared frame deadline between masonry tiles. Publish the maps only when complete.
+  yield;
   at(TL.BEI);brick([214,186,148],"#cfc3ae",0.16);win(1.05,1.0,2.55,2.7,{sill:"#ece8df"});
+  yield;
   at(TL.BEIb);brick([214,186,148],"#cfc3ae",0.16);
+  yield;
   at(TL.RED);brick([178,92,62],"#c9bba6",0.22);win(1.0,1.0,2.6,2.65,{sill:"#e4ded2"});
+  yield;
   at(TL.REDb);brick([178,92,62],"#c9bba6",0.22);
+  yield;
   at(TL.DRK);brick([109,72,62],"#928176",.17);fill("#d9d6ce",1.12,.28,2.48,.92);win(1.12,.92,2.48,2.99,{frame:"#665e52",fw:.055,mull:0,tr:.68});
+  yield;
   at(TL.DRKb);brick([112,64,54],"#9a8a80",0.24);
+  yield;
   at(TL.BRN);brick([150,98,72],"#b9aa98",0.2);win(0.55,0.95,3.05,2.6,{frame:"#4b4644",mull:2,sill:"#cfc8bc"});
+  yield;
   at(TL.BRNb);brick([150,98,72],"#b9aa98",0.2);
+  yield;
   at(TL.WELFARE);brick([128,83,67],"#a49785",.2);
   win(1.22,.18,2.34,3.05,{frame:"#524b42",mull:1,deep:true});
   // 8~13 석재, 금속, 베이지 패널
+  yield;
   at(TL.STN);panel("#dedcd6","#bdbab3",1.2,0.95);win(1.0,1.0,2.6,2.55,{frame:"#8d9296",deep:true});
   at(TL.STNb);panel("#dedcd6","#bdbab3",1.2,0.95);
+  yield;
   at(TL.MTL);panel("#e3e5e6","#c3c6c8",3.6,0.95);curtainBand(1.0,2.55,["#9bb2c4","#4c6478","#2c3e4e"],"#d6d9dc",1.2);
   at(TL.MTLb);panel("#e3e5e6","#c3c6c8",1.8,0.95);rm(120,90,0,0,BAYM,FLM);
+  yield;
   at(TL.BGP);panel("#d8c9a8","#bcae90",1.8,1.27);curtainBand(1.1,2.5,["#9cc4b2","#4f8a78","#2f5c50"],"#e8e3d6",0.9);
   at(TL.BGPb);panel("#d8c9a8","#bcae90",1.8,1.27);
   // 14~16 커튼월
+  yield;
   at(TL.GBL);curtain(["#a9c6e6","#4f7fb2","#264a7c"],1.2,[0.9],"#8aa0b6",{spandrel:"#2e4566",sh:0.85,metal:140});
   at(TL.GTE);curtain(["#a7d0cc","#4f9590","#2b5e5c"],1.2,[0.85,2.7],"#c8d4d2",{spandrel:"#36605d",sh:0.75});
+  yield;
   at(TL.LG_GLASS);curtain(["#789da8","#276578","#19475c"],1.23,[.29,.54,3.46],"#3c5155",{rough:30});
   at(TL.SK_GLASS);curtain(["#82a1ad","#39718a","#20445e"],1.78,[.31,3.46],"#465861",{rough:28});
   at(TL.GCL);curtain(["#c9d8de","#7d969f","#4b5e66"],1.5,[3.3],"#e9ecee",{interior:true,rough:24,metal:90,lit:"#fff4e0"});
   // 17~20
+  yield;
   at(TL.DGR);panel("#55585d","#45484c",1.2,1.9);win(0.45,0.5,1.05,3.3,{frame:"#3a3c3f",mull:0,blind:false});win(2.55,0.5,3.15,3.3,{frame:"#3a3c3f",mull:0,blind:false});rmOver(160,60);
   at(TL.DGRb);panel("#55585d","#45484c",1.2,1.9);rm(160,60,0,0,BAYM,FLM);
+  yield;
   at(TL.WTE);panel("#ecebe7","#cfcfcb",1.8,1.9);win(0.9,1.0,2.7,2.6,{frame:"#f2f2f0",glass:["#9fd2cc","#4d9d96","#2c6b66"],mull:1});
   at(TL.ORG);panel("#d68f55","#bd7a46",1.2,0.95);win(1.0,1.0,2.6,2.6,{frame:"#efe9df"});
   // 21 아파트(연어색 + 흰 기둥, 발코니 유리 난간) 22 흰 벽 + 연녹 띠
+  yield;
   at(TL.APS);panel("#dfad95","#c99682",BAYM,1);
     win(0.03,0.93,3.57,3.56,{frame:"#d4d8d5",mull:2,glass:["#9aafb2","#60747b","#47545a"]});
     for(let x=0.04;x<BAYM;x+=0.16)fill("#6e7474",x,0.35,x+0.026,1.07);
     fill("#dcded8",0,1.06,BAYM,1.13);
+  yield;
   at(TL.APW);fill("#f1f1ee",0,0,BAYM,FLM);noise(400,0.03);fill("#b8c7b2",0,0,BAYM,0.32);win(0.45,1.0,1.65,2.5,{frame:"#e6e6e2",mull:1});win(2.0,1.0,3.2,2.5,{frame:"#e6e6e2",mull:1});rmOver(220,0,true);
   // 23 1층 상가 유리 24 노란 패널 + 둥근 창
   at(TL.STO);fill("#3b3f43",0,0,BAYM,FLM);curtainSub(0.1,3.25,["#b9ccd4","#6b848e","#3f5058"],"#2f3336",1.2,[2.4]);fill("#d9d6cf",0,3.25,BAYM,FLM);rm(200,0,0,3.25,BAYM,FLM);
+  yield;
   at(TL.YEL);fill("#edc778",0,0,BAYM,FLM);
   for(let i=1;i<11;i++){
     const x=i*BAYM/11;
@@ -368,16 +395,22 @@ function facadeAtlas(S){
   }
   noise(500,.04);rm(140,30,0,0,BAYM,FLM);
   // 25 태양광 26 유리 지붕 격자
+  yield;
   at(TL.SOL);fill("#c7ccd2",0,0,BAYM,FLM);for(let x=0.05;x<BAYM;x+=1.0)for(let y=0.05;y<FLM;y+=1.65){fill("#23324a",x,y,x+0.95,y+1.6);for(let k=1;k<6;k++)fill("rgba(120,150,190,0.35)",x,y+k*0.27,x+0.95,y+k*0.27+0.01);}rm(60,160,0,0,BAYM,FLM);
   at(TL.PYR);curtain(["#d8e8f0","#9ebfd0","#6f93a6"],1.2,[1.2,2.4,3.6],"#f1f3f4",{rough:22,metal:120});
   // 27 황갈색 벽돌(관악사) 28 스테인리스 29 크림 석재 30 수위실 벽 31 청기와
+  yield;
   at(TL.TAN);brick([196,160,122],"#cdbfa8",0.14);win(1.15,1.05,2.45,2.35,{frame:"#f2f0ea",mull:1,tr:0.72,sill:"#eeeae2"});
+  yield;
   at(TL.STL);fill("#c3c9ce",0,0,BAYM,FLM);for(let x=0;x<BAYM;x+=0.6){const r=R(x,0,x+0.6,FLM);const gd=g.createLinearGradient(r[0],0,r[0]+r[2],0);gd.addColorStop(0,"#dfe4e8");gd.addColorStop(0.5,"#aab2b8");gd.addColorStop(1,"#d3d8dc");g.fillStyle=gd;g.fillRect(r[0],r[1],r[2],r[3]);}rm(70,220,0,0,BAYM,FLM);
+  yield;
   at(TL.CRM);panel("#e1d3b6","#c9bb9e",1.2,0.95);win(1.0,1.0,2.6,2.6,{frame:"#6d6458"});
   at(TL.HNK);fill("#efe9dc",0,0,BAYM,FLM);noise(300,0.03);brick0(0,0,BAYM,0.95);fill("#d8cfbf",0,0.95,BAYM,1.05);win(0.6,1.1,3.0,2.65,{frame:"#6b5240",mull:2,blind:false});rmOver(220,0,true);
+  yield;
   at(TL.GIW);fill("#3f7f78",0,0,BAYM,FLM);for(let y=0;y<FLM;y+=0.28){fill("rgba(20,55,52,0.55)",0,y,BAYM,y+0.06);for(let x=0;x<BAYM;x+=0.3)fill("rgba(150,210,200,0.22)",x,y+0.08,x+0.12,y+0.26);}rm(120,40,0,0,BAYM,FLM);
   // 가족생활관: 갈색 조적 사이 넓은 발코니 창과 둥근 계단참 창.
   for(const tile of [TL.FAMILY,TL.OCULUS,TL.FAMILY_END]){
+    yield;
     at(tile);brick([158,115,88],"#97795f",0.12);
     if(tile===TL.FAMILY){
       win(0.18,0.38,3.42,3.27,{frame:"#eae7d9",mull:2,glass:["#c4e2dc","#85b2b3","#507477"]});
@@ -392,12 +425,16 @@ function facadeAtlas(S){
       fill("#b5b4a8",0.9,1.82,2.7,1.90);fill("#bbb9ad",1.76,1.14,1.84,2.8);
     }
   }
+  yield;
   at(TL.GLOBAL_BLANK);panel("#af947e","#8d7967",1.2,0.65);
   at(TL.GLOBAL);panel("#aa9487","#8e7d71",BAYM,.95);
   win(.82,.95,2.78,2.97,{frame:"#534c45",fw:.096,mull:1,tr:0.27,glass:["#81969c","#52656c","#344044"],sill:"#9f9182"});
+  yield;
   at(TL.BTL_BLANK);brick([195,149,111],"#c7ad8b",.055);
+  yield;
   at(TL.BTL);brick([197,151,112],"#c9af8b",.055);
   win(.96,1.02,2.64,2.88,{mull:0,tr:.39,fw:.055,frame:"#c1bdaa",sill:"#d6caae"});
+  yield;
   at(TL.DORM_TILE);panel("#976b5e","#b39785",.29,.29);
   win(.76,1.0,2.91,2.87,{frame:"#67605a",fw:.065,mull:1,sill:"#baa896"});
   at(TL.DORM_WHITE);panel("#e7e6e2","#d7d7d0",.45,FLM);
@@ -407,6 +444,7 @@ function facadeAtlas(S){
   // 946's metal infill occupies one lower light, changing sides and floor.
   // The adjacent lower light and the full-height upper row are glazed.
   for(const tile of [TL.BK_LEFT,TL.BK_RIGHT]){
+    yield;
     at(tile);panel("#bd907f","#ac8273",1.2,FLM);
     fill("#e1ad93",.07,.12,BAYM-.07,1.28);
     const frame={frame:"#6d7570",fw:.043,mull:1,depth:.20,glassTone:1};
@@ -417,6 +455,7 @@ function facadeAtlas(S){
   }
   at(TL.DORM_STAIR);panel("#e8e7e3","#d8d8d3",.45,FLM);
   win(.98,.025,2.60,FLM-.035,{frame:"#a9b0ad",fw:.055,mull:1,tr:.54,depth:.20,glassTone:3});
+  yield;
   at(TL.WHITE_END);panel("#e1e0db","#cbc9c4",BAYM,FLM);
   function curtainBand(y0,y1,cols,frame,mw){glazing(y0,y1,mw,[],frame);const r=R(0,y0,BAYM,y1);const gd=g.createLinearGradient(0,r[1],0,r[1]+r[3]);gd.addColorStop(0,cols[0]);gd.addColorStop(0.5,cols[1]);gd.addColorStop(1,cols[2]);g.fillStyle=gd;g.fillRect(r[0],r[1],r[2],r[3]);
     g.fillStyle="rgba(255,255,255,0.12)";g.fillRect(r[0]+r[2]*0.2,r[1],r[2]*0.15,r[3]);for(let x=0;x<=BAYM+0.01;x+=mw)fill(frame,x-0.03,y0,x+0.03,y1);fill(frame,0,y0-0.04,BAYM,y0+0.02);fill(frame,0,y1-0.02,BAYM,y1+0.04);
@@ -427,12 +466,15 @@ function facadeAtlas(S){
     for(let x=0;x<BAYM-0.05;x+=mw)emi("#fff3dc",x+0.06,y0+0.05,Math.min(BAYM,x+mw)-0.06,y1-0.05);}
   function rmOver(r0,m0,keepWin){if(!keepWin)return;}
   function brick0(x0,y0,x1,y1){const ch=0.075,cw=0.24;fill("#a99a88",x0,y0,x1,y1);for(let r=0,y=y0;y<y1;r++,y+=ch)for(let x=x0-(r%2)*cw/2;x<x1;x+=cw){const k=0.85+rnd()*0.3;g.fillStyle=`rgb(${120*k|0},${58*k|0},${44*k|0})`;const q=R(Math.max(x0,x),y,Math.min(x1,x+cw),Math.min(y1,y+ch));g.fillRect(q[0]+0.5,q[1]+0.5,Math.max(0.5,q[2]-1),Math.max(0.5,q[3]-1));}}
+  yield;
   at(TL.ASIA);brick([156,120,92],"#ab917c",.13);
   win(1.16,.20,2.21,3.27,{glass:["#d8e0d5","#88a19e","#577776"],frame:"#777872",mull:0,tr:.70});
+  yield;
   at(TL.ASIA_SIGN);brick([156,120,92],"#ab917c",.13);
   g.fillStyle="#eeeee8";g.font="bold "+Math.round(H4*.69)+"px Arial";g.textAlign="center";
   g.fillText("101",X0+W8/2,Y0+H4*.78,W8*.96);
   for(const t of [TL.CJ_STONE,TL.CJ_SIGN]){
+    yield;
     at(t);fill("#a69986",0,0,BAYM,FLM);
     const rows=7,cols=11,pt=(i,j)=>[X0+(i+.31*Math.sin(i*19+j*27))*W8/cols,Y0+(j+.32*Math.cos(i*16+j*23))*H4/rows];
     g.save();g.beginPath();g.rect(X0,Y0,W8,H4);g.clip();
@@ -444,15 +486,18 @@ function facadeAtlas(S){
     }
     g.restore();
   }
+  yield;
   at(TL.LOTTE_SIGN);panel("#4d5053","#494b4e",1.8,.16);
-  window.CampusFacades60?.paint({at,panel,brick,win});
+  if(window.CampusFacades60)yield* CampusFacades60.paint({at,panel,brick,win});
   for(let i=0;i<8;i++){at(GLASS_START+i);window.FacadeInstances.paintGlass(g,X0,Y0,W8,H4,i);
     rm(35,103,0,0,BAYM,FLM);emi("#ffebc3",0,0,BAYM,FLM);}
   const map=tx(c,true),em=tx(ce,true),rmt=tx(cr,false);
   em.wrapS=em.wrapT=T.RepeatWrapping;em.channel=1;return {map,em,rmt};}
-function trimAtlas(S){const [c,g]=cv(S,S);const C=S/4;sd=77;
+function* trimAtlas(S){const [c,g]=cv(S,S);const C=S/4;sd=77;
   const cols=["#eceae4","#c3c5c4","#55585c","#8e8f8b","#6f8068","#6c8a46","#d8c7a6","#a55a40","#e9a93a","#9a7350","#5d4836","#d9a3a0","#5a3e32","#4f8f8c","#e8dcc4","#2c2e30"];
-  for(let i=0;i<16;i++){const x=(i&3)*C,y=(i>>2)*C;g.fillStyle=cols[i];g.fillRect(x,y,C,C);
+  for(let i=0;i<16;i++){
+    yield;
+    const x=(i&3)*C,y=(i>>2)*C;g.fillStyle=cols[i];g.fillRect(x,y,C,C);
     for(let k=0;k<C*C/12;k++){const v=rnd()<0.5?30:240;g.fillStyle=`rgba(${v},${v},${v},${0.03+rnd()*0.07})`;g.fillRect(x+rnd()*C,y+rnd()*C,1+rnd()*2,1+rnd()*2);}}
   // 잔디, 흙, 데크, 벽돌 결
   for(let k=0;k<500;k++){g.fillStyle=`rgba(${60+rnd()*60|0},${110+rnd()*60|0},${40+rnd()*30|0},0.5)`;g.beginPath();g.arc(C+rnd()*C,C+rnd()*C,0.5+rnd()*2,0,7);g.fill();}
@@ -675,15 +720,28 @@ function familyOculus(A,a,c,n,lo,hi,cx,cy){
   quad(A,sash(-.023,-rad*.38),sash(.023,-rad*.38),sash(.023,rad*.26),sash(-.023,rad*.26));
 }
 // 다각형 P 의 벽: 층 f0..f1-1, 층고 fh, 1층 바닥 Y0. tile(e,k,nb,f) → 칸 번호 또는 -1
-function walls(A,P,Y0,f0,f1,fh,tile,opt){opt=opt||{};let n=0;
+function* wallBays(A,P,Y0,f0,f1,fh,tile,opt){opt=opt||{};let n=0;
   for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length];const L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L<0.4)continue;const nn=outN(a,c,P);
     const nb=Math.max(1,Math.round(L/(opt.bay||BAYM)));const e={a,c,L,n:nn,i};
-    for(let k=0;k<nb;k++){const t0=k/nb,t1=(k+1)/nb;const pa=[a[0]+(c[0]-a[0])*t0,a[1]+(c[1]-a[1])*t0],pc=[a[0]+(c[0]-a[0])*t1,a[1]+(c[1]-a[1])*t1];
-      const ga=gh(pa[0]+nn[0]*0.8,pa[1]+nn[1]*0.8),gc=gh(pc[0]+nn[0]*0.8,pc[1]+nn[1]*0.8);const cx=(CELL++)%4000;
+    let pa=a,ga=gh(pa[0]+nn[0]*.8,pa[1]+nn[1]*.8);
+    for(let k=0;k<nb;k++){
+      if(k%4===0)yield;
+      const t1=(k+1)/nb,pc=[a[0]+(c[0]-a[0])*t1,a[1]+(c[1]-a[1])*t1];
+      const gc=gh(pc[0]+nn[0]*0.8,pc[1]+nn[1]*0.8);const cx=(CELL++)%4000;
       for(let f=f0;f<f1;f++){const y0=Y0+f*fh,y1=y0+fh;const ba=Math.max(y0,ga-0.6),bc=Math.max(y0,gc-0.6);if(ba>=y1-0.02&&bc>=y1-0.02)continue;
         const tl=tile(e,k,nb,f);if(tl<0)continue;
-        cellQuad(A,pa,pc,[Math.min(ba,y1),Math.min(bc,y1)],y1,nn,tl,cx,f+64,ga,gc,[clamp((ba-y0)/fh,0,1),clamp((bc-y0)/fh,0,1)],1);n++;}}}
+        cellQuad(A,pa,pc,[Math.min(ba,y1),Math.min(bc,y1)],y1,nn,tl,cx,f+64,ga,gc,[clamp((ba-y0)/fh,0,1),clamp((bc-y0)/fh,0,1)],1);n++;}
+      pa=pc;ga=gc;
+    }
+  }
   return n;}
+// Small annexes also use this wall builder synchronously.
+function walls(...args){
+  const bays=wallBays(...args);
+  let part;
+  do{part=bays.next();}while(!part.done);
+  return part.value;
+}
 // 둘레 띠(바깥으로 d, y0~y1). inner: 안쪽 파라펫 면까지(yr)
 function ring(A,P,d,y0,y1,r,inner){const Q=offsetRaw(P,-d);const I=inner?offsetRaw(P,0.3):null;
   for(let i=0;i<P.length;i++){const j=(i+1)%P.length;const a=P[i],c=P[j],qa=Q[i],qc=Q[j];const no=outN(a,c,P);
@@ -1498,7 +1556,7 @@ function companionHospital(F,Tm,P,base,top,fh){
   return roof+.17;
 }
 
-function buildOne(b,key,MF,MFd,MT){
+function* buildOne(b,key,MF,MFd,MT){
   const S=SPEC[key];let P0=clean(b.p);if(P0.length<3)return null;
   const daycareOutline=key==="941-1"&&P0.length===8?P0:null;
   if(daycareOutline)P0=daycareCourtyard(daycareOutline);
@@ -1543,7 +1601,7 @@ function buildOne(b,key,MF,MFd,MT){
     // CJ의 동쪽 현관은 서쪽 조경 기단보다 약 한 층 높다.
     const y=key==="152"?gh(55,-471)+.10:key==="152-1"?Math.min(gmax+.08,gmin+fh):gmin+.08;
     const {top,count}=S.exterior(F,Tm,P0,y,S);
-    return installSouth(b,key,S,F,Tm,MF,MFd,MT,gmin,top,key==="152-1"?-1:0,count);
+    return yield* installSouth(b,key,S,F,Tm,MF,MFd,MT,gmin,top,key==="152-1"?-1:0,count);
   }
   const lens=[];for(let i=0;i<P0.length;i++){const c=P0[(i+1)%P0.length];lens.push(Math.hypot(c[0]-P0[i][0],c[1]-P0[i][1]));}
   const med=lens.slice().sort((x,y)=>x-y)[Math.floor(lens.length/2)];
@@ -1717,13 +1775,13 @@ function buildOne(b,key,MF,MFd,MT){
     const f0=ti===0?FMIN:t.f0;
     if(ti===0&&S.base==="pil"){// 필로티: 1층은 2.2m 들인 유리벽, 기둥, 천장
       const I=inset(P,2.2)||inset(P,1.2);
-      if(I){nW+=walls(F,I,Y0,0,1,fh,()=>TL.STO);nW+=walls(F,P,Y0,f0,0,fh,tileFn(t.base));
+      if(I){nW+=yield* wallBays(F,I,Y0,0,1,fh,()=>TL.STO);nW+=yield* wallBays(F,P,Y0,f0,0,fh,tileFn(t.base));
         flat(Tm,P,Y0+fh-0.02,TR.W,0.75,[I],true);
         const pc=S.pilT!=null?S.pilT:TR.W;for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length];const L=Math.hypot(c[0]-a[0],c[1]-a[1]);const nb=Math.max(1,Math.round(L/7));const nn=outN(a,c,P);
           for(let k=0;k<nb;k++){const tt=k/nb;const q=[a[0]+(c[0]-a[0])*tt-nn[0]*0.45,a[1]+(c[1]-a[1])*tt-nn[1]*0.45];const g0=gh(q[0],q[1]);boxT(Tm,q,Math.min(g0,Y0)-0.4,0.7,Y0+fh-Math.min(g0,Y0)+0.4,0.7,Math.atan2(c[1]-a[1],c[0]-a[0]),pc,0.95);}}
-        nW+=walls(F,P,Y0,1,t.f1,fh,tileFn(t.base));}
-      else nW+=walls(F,P,Y0,f0,t.f1,fh,tileFn(t.base));}
-    else nW+=walls(F,P,Y0,f0,t.f1,fh,tileFn(t.base));
+        nW+=yield* wallBays(F,P,Y0,1,t.f1,fh,tileFn(t.base));}
+      else nW+=yield* wallBays(F,P,Y0,f0,t.f1,fh,tileFn(t.base));}
+    else nW+=yield* wallBays(F,P,Y0,f0,t.f1,fh,tileFn(t.base));
     // 다음 층 묶음과의 사이: 평평한 지붕 띠
     if(ti<tiers.length-1&&key!=="901"){const nx=tiers[ti+1];let Pn=P0;if(nx.d>0)Pn=inset(P0,nx.d)||inset(P0,nx.d*0.5)||P0;const yy=Y0+t.f1*fh;
       if(Pn!==P){if(S.podRoof==="glass"){// 940: 포디움 위 유리 경사 지붕(바깥에서 안으로 3m 오름)
@@ -2293,13 +2351,15 @@ function buildOne(b,key,MF,MFd,MT){
     const sh=at(-le.L*0.42,8);if(pip(sh[0],sh[1],PT)){boxT(Tm,sh,yTop+0.3,4,2.8,3,ry,TR.PK,0.95);boxT(Tm,sh,yTop+3.1,4.3,0.15,3.3,ry,TR.W,1);}
     const tk=at(-le.L*0.3,10);if(pip(tk[0],tk[1],PT))boxT(Tm,tk,yTop+0.3,3.6,1.8,2.2,ry,TR.W,1);
     API.stats.garden={beds:nG};top=Math.max(top,yTop+3.1);}
-  return installSouth(b,key,S,F,Tm,MF,MFd,MT,gmin,top,FMIN,nW);
+  yield;
+  return yield* installSouth(b,key,S,F,Tm,MF,MFd,MT,gmin,top,FMIN,nW);
 }
-function installSouth(b,key,S,F,Tm,MF,MFd,MT,gmin,top,FMIN,nW){
+function* installSouth(b,key,S,F,Tm,MF,MFd,MT,gmin,top,FMIN,nW){
   const nf=S.fl,fh=S.fh;
   const groups=[[F,0],[Tm,1]],materials=[S.dorm?MFd:MF,MT];
   if(F.letters){groups.push([F.letters,2]);materials.push(labels.material);}
   const geo=toGeo(groups);
+  yield* FacadeInstances.prepareSurface(geo,materials[0]);
   const m=b.mesh;if(b.bldGeo){try{b.bldGeo.near&&b.bldGeo.near!==m.geometry&&b.bldGeo.near.dispose();b.bldGeo.far&&b.bldGeo.far!==m.geometry&&b.bldGeo.far.dispose();}catch(e){}b.bldGeo=null;}
   if(m.geometry&&m.geometry!==geo)m.geometry.dispose();m.geometry=geo;m.material=materials;m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);
   m.castShadow=true;m.receiveShadow=true;m.userData.zoneSouth=key;m.updateMatrixWorld(true);
@@ -2331,12 +2391,14 @@ function guardHouse(MF,MT){const LM=window.Landmarks2,s=LM&&LM.guardSpot;if(!s)r
 
 function* build(){
   gh=(window.Roads&&Roads.groundHeight)?Roads.groundHeight:G.hAt;
-  const SZ=MOBILE?512:1024;const fa=facadeAtlas(SZ);yield;labels=labelAtlas();
+  const SZ=MOBILE?512:1024;const fa=yield* facadeAtlas(SZ);yield;labels=labelAtlas();
   const env=()=>(window.Render&&Render.envMap)||G.scene.environment||null;
   const mk=()=>{const m=new T.MeshStandardMaterial({color:"#ffffff",map:fa.map,roughness:1,metalness:1,roughnessMap:fa.rmt,metalnessMap:fa.rmt,vertexColors:true,emissive:0xffffff,emissiveMap:fa.em,emissiveIntensity:0,envMapIntensity:0.85});if(env())m.envMap=env();return m;};
   const MF=mk(),MFd=mk();
-  const MT=new T.MeshLambertMaterial({color:"#ffffff",map:trimAtlas(MOBILE?128:256),vertexColors:true});
+  const MT=new T.MeshLambertMaterial({color:"#ffffff",map:yield* trimAtlas(MOBILE?128:256),vertexColors:true});
   if(window.NightLights&&NightLights.patch){try{NightLights.patch(MF,{kind:"lab",cells:[1,1],base:1,seed:31});NightLights.patch(MFd,{kind:"dorm",cells:[1,1],base:1,seed:57});}catch(e){}}
+  window.Render?.prepareProbeGlazing?.(MF);
+  window.Render?.prepareProbeGlazing?.(MFd);
   addEventListener("gwanak:env",e=>{const em=e&&e.detail&&e.detail.envMap;if(em){for(const m of [MF,MFd]){m.envMap=em;m.needsUpdate=true;}}});
   const done=[];const miss=[];
   const tick=()=>{try{windows.update(G,MOBILE);const e=nightK(G)*1.15;MF.emissiveIntensity=e;MFd.emissiveIntensity=e;}catch(err){console.warn("[ZoneSouth]",err);}};
@@ -2345,7 +2407,7 @@ function* build(){
     Math.hypot(a.c[0]-G.P.x,a.c[1]-G.P.z)-Math.hypot(b.c[0]-G.P.x,b.c[1]-G.P.z));
   for(const b of targets){
     const key=keyOf(b);
-    try{const r=buildOne(b,key,MF,MFd,MT);if(r)done.push(r);else miss.push(key);}
+    try{const r=yield* buildOne(b,key,MF,MFd,MT);if(r)done.push(r);else miss.push(key);}
     catch(e){console.warn("[ZoneSouth]",key,e);miss.push(key+":"+e.message);}
     yield;
   }

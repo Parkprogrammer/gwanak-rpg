@@ -316,8 +316,7 @@ function createOriginalShell(x,z,yaw,kind,opt){
       const nh=A.NONHUMAN[kind];
       body=nh.build();body.rotation.y=nh.rotY||0;body.scale.setScalar(nh.size*(nh.objScale||0.5));
     }else if(A&&A.makePerson){
-      try{A._lib&&A._lib.setSeed(777);}catch(_){}
-      body=A.makePerson(kind||"fresh",opt||{});
+      body=A.makePerson(kind||"fresh",opt||{},777);
     }
   }catch(_){}
   if(!body&&G.person)body=G.person("#e9776b");
@@ -365,30 +364,35 @@ function applyPossessedBody(target){
   const A=window.ASSETS;
   if(!G||!G.P||!G.P.obj)return;
   const P=G.P;
+  function install(model,kind){
+    const obj=P.obj,previous=obj.userData.model;
+    obj.add(model);obj.userData.model=model;obj.userData.kind=kind;A.stats.player=kind;
+    if(previous){
+      obj.remove(previous);
+      if(previous===active.body&&A.disposeCharacter)A.disposeCharacter(previous);
+      else A.forget?.(previous);
+    }
+    active.body=model;
+  }
   if(target.isCat){
     if(A&&A.NONHUMAN&&A.NONHUMAN.cat){
       const catArt=T(()=>window.NpcArt&&NpcArt.artOf?NpcArt.artOf(target):null,null);
       P.obj.scale.setScalar(A.NONHUMAN.cat.objScale||0.5);
-      if(P.obj.userData.model){P.obj.remove(P.obj.userData.model);try{A.forget(P.obj.userData.model);}catch(_){}}
       const fur=(catArt&&catArt.fur)||target.color||"#f3a64a";
       const cname=(catArt&&catArt.calico)?"삼색":(target.name||"치즈");/*i18n-skip*/
       const m=A.buildCat?A.buildCat(fur,cname):A.NONHUMAN.cat.build();
       if(catArt&&window.NpcArt&&NpcArt.applyCatArtTo)NpcArt.applyCatArtTo(m,catArt);
       m.rotation.y=-Math.PI/2;
       m.scale.setScalar((A.NONHUMAN.cat.size||1.5)/(P.obj.scale.x||0.5));
-      P.obj.add(m);P.obj.userData.model=m;P.obj.userData.kind="cat";
-      A.stats.player="cat";
+      install(m,"cat");
     }
   }else{
     const kind=(target.obj&&target.obj.userData&&target.obj.userData.kind)||target.arch||"fresh";
     const look=(window.NpcArt&&NpcArt.lookOf?NpcArt.lookOf(target):null)||target._look||(window.NPCLooks&&NPCLooks.lookOf?NPCLooks.lookOf(target):null)||{};
     if(A&&A.makePerson){
       P.obj.scale.setScalar(1);
-      if(P.obj.userData.model){P.obj.remove(P.obj.userData.model);try{A.forget(P.obj.userData.model);}catch(_){}}
-      try{A._lib&&A._lib.setSeed(1000+(target.id||0)*7919);}catch(_){}
-      const m=A.makePerson(kind,look);
-      P.obj.add(m);P.obj.userData.model=m;P.obj.userData.kind=kind;
-      A.stats.player=kind;
+      const m=A.makePerson(kind,look,1000+(target.id||0)*7919);
+      install(m,kind);
     }
   }
   if(P.obj.userData.halo&&P.obj.userData.halo.material&&P.obj.userData.halo.material.color){
@@ -417,6 +421,7 @@ function restoreOriginalBody(st){
   }
   if(A&&origSetPlayerLook){
     try{origSetPlayerLook.call(A,st.origKind||"fresh");}catch(_){}
+    if(st.body&&P.obj.userData.model!==st.body)A.disposeCharacter?.(st.body);
   }else{
     P.obj.scale.setScalar(st.origScale||1);
   }

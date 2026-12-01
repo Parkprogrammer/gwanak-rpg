@@ -26,16 +26,66 @@ function session(reply) {
 function fingerprint(terrain) {
   const geometryWorld = {D:{bounds:[-1500,-1500,1500,1500]}, BASE:40, scene:new THREE.Scene()};
   const mesh = terrain.mount(geometryWorld);
+  const fine=mesh.getObjectsByProperty("name","gwanak-walkable-slope");
+  const coarse=mesh.getObjectsByProperty("name","gwanak-distant-slope");
+  const batches=mesh.getObjectsByProperty("name","gwanak-distant-slope-batch");
+  assert.equal(fine.length,coarse.length);
+  assert.ok(batches.length>0);
+  mesh.position.x=12;
+  mesh.rotation.y=.03;
+  geometryWorld.scene.updateMatrixWorld(true);
+  const camera=new THREE.PerspectiveCamera(55,1.68,.3,7000);
+  const lod=new THREE.LOD(), near=new THREE.Object3D(), far=new THREE.Object3D();
+  lod.addLevel(near,0); lod.addLevel(far,1);
+  const frustum=new THREE.Frustum(), projection=new THREE.Matrix4();
+  let savedCalls=0, sawNear=false, sawFar=false;
+  for(const [x,y,z] of [[-230,90,-424],[1190,550,1800],[-3800,170,-3800]]) {
+    for(let view=0;view<8;view++) {
+      camera.position.set(x,y,z);
+      camera.lookAt(x+Math.sin(view*Math.PI/4),y-.15,z+Math.cos(view*Math.PI/4));
+      camera.updateMatrixWorld();
+      frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+      const expected=[],rendered=[];
+      let visibleTiles=0,draws=0;
+      for(let i=0;i<fine.length;i++) {
+        const tile=fine[i],sphere=tile.geometry.boundingSphere;
+        assert.ok(tile.matrixWorld.equals(mesh.matrixWorld));
+        if(!frustum.intersectsObject(tile))continue;
+        // Legacy renderer put the LOD origin at the bounding sphere center.
+        lod.position.copy(sphere.center).applyMatrix4(mesh.matrixWorld);
+        lod.updateMatrixWorld(); lod.levels[1].distance=620+sphere.radius; lod.update(camera);
+        const range=(near.visible?tile:coarse[i]).geometry.drawRange;
+        for(let j=range.start;j<range.start+range.count;j+=3)expected.push(near.visible?j:~j);
+        visibleTiles++;
+      }
+      mesh.traverseVisible(o=>{
+        if(o.isLOD)o.update(camera);
+        if(o===mesh||!o.isMesh)return;
+        assert.ok(o.matrixWorld.equals(mesh.matrixWorld));
+        assert.equal(o.castShadow,false);
+        assert.equal(o.geometry.getAttribute("normal"),mesh.geometry.getAttribute("normal"));
+        assert.equal(o.geometry.getAttribute("uv"),mesh.geometry.getAttribute("uv"));
+        const r=o.geometry.drawRange;
+        for(let j=r.start;j<r.start+r.count;j+=3)rendered.push(o.receiveShadow?j:~j);
+        draws++;
+      });
+      assert.ok(draws<=visibleTiles);
+      savedCalls+=visibleTiles-draws;
+      sawNear||=rendered.some(i=>i>=0);sawFar||=rendered.some(i=>i<0);
+      assert.deepEqual(rendered.sort((a,b)=>a-b),expected.sort((a,b)=>a-b));
+    }
+  }
+  assert.ok(savedCalls>0&&sawNear&&sawFar);
   const hash = createHash("sha256");
   function add(array) {
     hash.update(Buffer.from(array.buffer, array.byteOffset, array.byteLength));
   }
   add(mesh.geometry.attributes.position.array);
   add(mesh.geometry.index.array);
-  for (const tile of mesh.children) for (const level of tile.levels) {
-    const indices = level.object.geometry.index.array;
-    add(Uint32Array.of(indices.length));
-    add(indices);
+  for (let i=0;i<fine.length;i++) for (const tile of [fine[i],coarse[i]]) {
+    const geo=tile.geometry,range=geo.drawRange;
+    add(Uint32Array.of(range.count));
+    add(geo.index.array.subarray(range.start,range.start+range.count));
   }
   const side = gunzipSync(files.get(previous)).readUInt32LE(20);
   const campus = {hm:{n:side,v:new Float64Array(side*side)}};

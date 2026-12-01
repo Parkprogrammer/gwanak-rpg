@@ -115,20 +115,45 @@ const LAYERS=[];
 function layer(name,geo,mat,o){const L={name,geo,mat,far:o.far||260,shadow:!!o.shadow,items:[],mesh:null,colors:!!o.colors,keep:!!o.keep};LAYERS.push(L);API.layers[name]=L;return L;}
 const _M=new T.Matrix4(),_Q=new T.Quaternion(),_V=new T.Vector3(),_S=new T.Vector3(),_E=new T.Euler(),UP=new T.Vector3(0,1,0);
 function add(L,x,y,z,ry,s,c,sy){_Q.setFromAxisAngle(UP,ry||0);_S.set(s||1,sy||s||1,s||1);_M.compose(_V.set(x,y,z),_Q,_S);L.items.push({x,z,e:_M.elements.slice(),c:c==null?null:c});}
-function finish(root){for(const L of LAYERS){if(!L.items.length)continue;const n=L.items.length,im=new T.InstancedMesh(L.geo,L.mat,n);im.name="street-"+L.name;
-    if(L.colors)im.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3),3);
-    L.items.forEach((it,i)=>{im.instanceMatrix.array.set(it.e,i*16);if(L.colors){col.set(it.c==null?0xffffff:it.c);im.instanceColor.setXYZ(i,col.r,col.g,col.b);}});
-    im.castShadow=L.shadow&&!LOW;im.receiveShadow=true;im.userData.__pfDone=1;L.mesh=im;root.add(im);}}
-// 거리 안의 것만 앞으로(가까운 것 그리기 순서는 신경 쓰지 않음). keep 층(가로등 불빛: render.js 빛 웅덩이가 전체 목록을 읽음)은 그대로
+// Upload the visible subset on first publication as well as after camera movement.
+function compactLayer(L,camera){
+  const im=L.mesh,matrices=im.instanceMatrix.array,colors=im.instanceColor?.array,far2=L.far*L.far;
+  let n=0;
+  for(const it of L.items){
+    if(it.taken)continue;
+    if(camera&&!L.keep){
+      const dx=it.x-camera.position.x,dz=it.z-camera.position.z;
+      if(dx*dx+dz*dz>far2)continue;
+    }
+    matrices.set(it.e,n*16);
+    if(colors){col.set(it.c==null?0xffffff:it.c);col.toArray(colors,n*3);}
+    n++;
+  }
+  im.count=n;im.visible=n>0;im.instanceMatrix.needsUpdate=true;
+  if(colors)im.instanceColor.needsUpdate=true;
+  im.boundingSphere=null;
+}
+function mountLayer(root,L,camera){
+  if(!L.items.length)return;
+  const n=L.items.length,im=L.mesh=new T.InstancedMesh(L.geo,L.mat,n);
+  im.name="street-"+L.name;im.castShadow=L.shadow&&!LOW;im.receiveShadow=true;im.userData.__pfDone=1;
+  if(L.colors)im.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3),3);
+  compactLayer(L,camera);root.add(im);
+  if(L.name.startsWith("car-")||L.name.startsWith("sign-"))window.Render?.prepareDetail?.(im);
+}
 let lastCX=1e9,lastCZ=1e9;
-function compact(force){const G=window.__g;if(!G||!G.camera)return;const cx=G.camera.position.x,cz=G.camera.position.z;if(!force&&Math.hypot(cx-lastCX,cz-lastCZ)<15)return;lastCX=cx;lastCZ=cz;
-  for(const L of LAYERS){const im=L.mesh;if(!im||L.keep)continue;const f2=L.far*L.far;let n=0;const A=im.instanceMatrix.array,C=im.instanceColor&&im.instanceColor.array;
-    for(const it of L.items){if(it.taken)continue;const dx=it.x-cx,dz=it.z-cz;if(dx*dx+dz*dz>f2)continue;A.set(it.e,n*16);if(C){col.set(it.c==null?0xffffff:it.c);C[n*3]=col.r;C[n*3+1]=col.g;C[n*3+2]=col.b;}n++;}
-    im.count=n;im.visible=n>0;im.instanceMatrix.needsUpdate=true;if(C)im.instanceColor.needsUpdate=true;im.boundingSphere=null;}}
+function compact(){
+  const camera=window.__g?.camera;if(!camera)return;
+  const {x,z}=camera.position;if(Math.hypot(x-lastCX,z-lastCZ)<15)return;
+  lastCX=x;lastCZ=z;
+  for(const L of LAYERS)if(L.mesh&&!L.keep)compactLayer(L,camera);
+}
+function advance(steps,deadline){
+  do{if(steps.next().done)return true;}while(performance.now()<deadline);
+  return false;
+}
 
-// Paths, signs and prop templates depend only on the loaded campus survey. Build
-// them while waiting for Roads/ASSETS. Placement still samples the live scene and
-// all collision/height hooks together, at its original BuildQueue turn.
+// Paths, signs and prop templates depend only on the loaded campus survey.
 let preparation=null;
 function* prepareStatic(D,prepared){
   const [X0,Z0,X1,Z1]=D.bounds,OW=Math.ceil(X1-X0),OH=Math.ceil(Z1-Z0);
@@ -157,7 +182,7 @@ function prepare(D){
   const steps=prepareStatic(D,prepared);
   prepared.step=deadline=>{
     const start=performance.now();
-    do{if(steps.next().done)break;}while(performance.now()<deadline);
+    advance(steps,deadline);
     prepared.ms+=performance.now()-start;
     return prepared.done;
   };
@@ -165,7 +190,7 @@ function prepare(D){
 }
 
 /* ───────── 본체 ───────── */
-function build(G,prepared){const t0=performance.now(),R=window.Roads,A=window.ASSETS||{};
+function* build(G,prepared){const R=window.Roads,A=window.ASSETS||{};
   if(window.Render&&Render.tier==="low")LOW=true;
   const D=G.D,[X0,Z0,X1,Z1]=D.bounds;
   const surf=(x,z)=>R.surfaceH?R.surfaceH(x,z):G.hAt(x,z);
@@ -211,22 +236,34 @@ function build(G,prepared){const t0=performance.now(),R=window.Roads,A=window.AS
   {const skip=new Set();const markObj=o=>{if(o)skip.add(o);};for(const n of G.npcs||[])markObj(n.obj);for(const b of G.buses||[])markObj(b.mesh);for(const b of G.B||[]){markObj(b.mesh);if(b.ch)markObj(b.ch.im);}
     if(R.root)markObj(R.root);for(const t of A.traffic||[])markObj(t.o);
     const v=new T.Vector3(),bx=new T.Box3();let n=0;
-    const visit=o=>{if(skip.has(o)||!o.visible)return;
+    let visited=0;
+    function* visit(o){
+      if(++visited%32===0)yield;
+      if(skip.has(o)||!o.visible)return;
+      o.updateWorldMatrix(false,false);
       if(o.isInstancedMesh){if(o.instanceMatrix.usage===T.DynamicDrawUsage||o.userData.gwGrass)return;const gb=o.geometry.boundingSphere||(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere);if(!gb||gb.radius>8)return;
         if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();const bb=o.geometry.boundingBox;if(bb.max.y-bb.min.y<0.2)return;// 납작한 것(노면 그림, 화단 흙)은 막지 않음
         const e=o.instanceMatrix.array,w=o.matrixWorld.elements;
-        for(let i=0;i<o.count;i++){const k=i*16,sc=Math.hypot(e[k],e[k+1],e[k+2]);if(sc<1e-4)continue;
+        for(let i=0;i<o.count;i++){if(i%64===0)yield;const k=i*16,sc=Math.hypot(e[k],e[k+1],e[k+2]);if(sc<1e-4)continue;
           const x=e[k+12],y=e[k+13],z=e[k+14],a=e[k+15];
           const wx=w[0]*x+w[4]*y+w[8]*z+w[12]*a,wz=w[2]*x+w[6]*y+w[10]*z+w[14]*a;
           const r=Math.min(3,Math.max(0.4,gb.radius*sc*0.6));mark(wx,wz,r,4);n++;}return;}
       if(o.isMesh&&!o.children.length){if(!o.geometry)return;if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();const bs=o.geometry.boundingSphere;if(!bs)return;const sc=o.getWorldScale(_S).x;
         if(bs.radius*sc<6&&bs.radius*sc>0.15){v.copy(bs.center).applyMatrix4(o.matrixWorld);mark(v.x,v.z,Math.max(0.4,bs.radius*sc*0.6),4);n++;}return;}
       if((o.isGroup||o.type==="Object3D")&&o!==G.scene&&o.children.length&&o.children.length<40){bx.setFromObject(o);const w=bx.max.x-bx.min.x,d=bx.max.z-bx.min.z;if(isFinite(w)&&w<10&&d<10){mark((bx.min.x+bx.max.x)/2,(bx.min.z+bx.max.z)/2,Math.max(0.5,Math.hypot(w,d)*0.35),4);n++;return;}}
-      for(const c of o.children)visit(c);};
-    G.scene.updateMatrixWorld(true);for(const c of G.scene.children)visit(c);API.stats.prescan=n;}
-  for(const [x,z] of (R.treeSpots?R.treeSpots():[]))mark(x,z,1.2,4);
+      for(const c of o.children.slice())yield* visit(c);
+    }
+    // Exclude large skipped roots before updating their descendants' transforms.
+    G.scene.updateWorldMatrix(false,false);
+    for(const c of G.scene.children.slice())yield* visit(c);
+    API.stats.prescan=n;}
+  let trees=0;
+  for(const [x,z] of (R.treeSpots?R.treeSpots():[])){
+    if(++trees%64===0)yield;
+    mark(x,z,1.2,4);
+  }
   /* 출입구: 건물 외벽에서 가장 가까운 변, 바깥 법선 */
-  const doors=[];for(const b of G.NAMED||[]){if(b.door==null||!G.NODES[b.door]||!b.p)continue;const d=G.NODES[b.door];let best=null,bd=1e9;
+  const doors=[];for(const b of G.NAMED||[]){yield;if(b.door==null||!G.NODES[b.door]||!b.p)continue;const d=G.NODES[b.door];let best=null,bd=1e9;
     for(let i=0;i<b.p.length;i++){const a=b.p[i],c=b.p[(i+1)%b.p.length];const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<3)continue;let t=((d[0]-a[0])*dx+(d[1]-a[1])*dz)/(L*L);t=Math.max(0.1,Math.min(0.9,t));
       const px=a[0]+dx*t,pz=a[1]+dz*t,dd=Math.hypot(px-d[0],pz-d[1]);if(dd<bd){bd=dd;best={px,pz,tx:dx/L,tz:dz/L,L};}}
     if(!best||bd>25)continue;let nx=-best.tz,nz=best.tx;if(pip(best.px+nx*0.8,best.pz+nz*0.8,b.p)){nx=-nx;nz=-nz;}
@@ -263,7 +300,7 @@ function build(G,prepared){const t0=performance.now(),R=window.Roads,A=window.AS
   for(const Rn of RUNS){const P=Rn.pts;if(!P||P.length<2)continue;const cid=Rn.c.id;(covered.get(cid)||covered.set(cid,[]).get(cid)).push([P[0].s,P[P.length-1].s]);
     const major=P.filter(q=>q.major).length>P.length/2,SP=major?30:26,ph=Rn.side>0?0:SP/2;
     let s=Math.ceil((P[0].s+3-ph)/SP)*SP+ph;
-    for(;s<=P[P.length-1].s-3;s+=SP){let done=false;
+    for(;s<=P[P.length-1].s-3;s+=SP){yield;let done=false;
       for(const ds of [0,3,-3,6,-6]){// 막히면 실제 보도의 반대 가장자리나 인접한 구간에 놓는다
         const q=at2(P,s+ds);if(!q)continue;
         for(const edge of [.5,q.ws+.35]){
@@ -280,12 +317,19 @@ function build(G,prepared){const t0=performance.now(),R=window.Roads,A=window.AS
     const nx=a.nx+(b.nx-a.nx)*f,nz=a.nz+(b.nz-a.nz)*f,nl=Math.hypot(nx,nz)||1;return {x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,nx:nx/nl,nz:nz/nl,tx:a.tx,tz:a.tz,a:a.a};};
   const covAt=(c,s,pad)=>(covered.get(c.id)||[]).some(([a,b])=>s>a-pad&&s<b+pad);
   for(const c of CH){if(c.len<25)continue;const a0=c.S[Math.floor(c.S.length/2)].a;if(a0.park||!a0.camp&&!a0.major)continue;
-    for(let s=10;s<c.len-8;s+=34){if(covAt(c,s,8))continue;const p=atC(c,s);if(p.a.park)continue;let done=false;
+    for(let s=10;s<c.len-8;s+=34){yield;if(covAt(c,s,8))continue;const p=atC(c,s);if(p.a.park)continue;let done=false;
       for(const side of [1,-1]){const d=p.a.h+0.75,x=p.x+p.nx*d*side,z=p.z+p.nz*d*side;if(lampOK(x,z)&&Math.abs(gnd(x,z)-R.vehH(p.x,p.z))<0.8){lamp(false,x,z,-p.nx*side,-p.nz*side);done=true;break;}}
       if(!done)cnt("lampSkip");}}
 
+  // The lamp positions are final. Show them while the smaller props are still being placed.
+  G.scene.add(root);API.root=root;
+  for(const L of [L_lampT,L_lampS,L_glow]){yield;mountLayer(root,L,G.camera);}
+  if(L_glow.mesh){L_glow.mesh.frustumCulled=false;A.lampGlowMesh=L_glow.mesh;}
+  setInterval(()=>{try{compact();if(L_glow.mesh)L_glow.mesh.visible=glowMat.opacity>0.01;}catch(e){}},500);
+
   /* ── 2. 횡단보도: 볼라드, 횡단보도 표지 ── */
   for(const o of CW){
+    yield;
     if(o.site==="301")continue; // Street-view posts are set out separately below.
     const tl=Math.hypot(o.dir[0],o.dir[1])||1,tx=o.dir[0]/tl,tz=o.dir[1]/tl,nx=-tz,nz=tx;
     for(const side of [1,-1]){
@@ -336,20 +380,20 @@ function build(G,prepared){const t0=performance.now(),R=window.Roads,A=window.AS
   const roadSign=(k,c0x,c0z,tx,tz,h,dirT,back)=>{// 진행 방향 dirT(+1/-1) 차로의 오른쪽 길가, 대상에서 back m 앞
     const nx=-tz,nz=tx;for(const extra of [0.7,1.4,2.2]){const x=c0x-tx*dirT*back+nx*dirT*(h+extra),z=c0z-tz*dirT*back+nz*dirT*(h+extra);
       if(inside(x,z)&&!R.isRoad(x,z)&&!R.isCrosswalk(x,z)&&!G.buildingAt(x,z,0.3)&&!busy(x,z,0.6,1|2|4)&&!inWater(x,z)){sign(k,x,z,-tx*dirT,-tz*dirT,2.3);return true;}}return false;};
-  for(const b of (R.bumps?R.bumps():[])){for(const d of [1,-1])roadSign("bump",b.x,b.z,b.tx,b.tz,b.h,d,25);}
+  for(const b of (R.bumps?R.bumps():[])){yield;for(const d of [1,-1])roadSign("bump",b.x,b.z,b.tx,b.tz,b.h,d,25);}
   for(const c of CH){const a0=c.S[Math.floor(c.S.length/2)].a;if(!a0.major||!a0.camp||c.len<120)continue;
-    for(let s=60,i=0;s<c.len-40;s+=350,i++){const p=atC(c,s);if(nearCW(p.x,p.z,10))continue;roadSign("limit",p.x,p.z,p.tx,p.tz,p.a.h,i%2?-1:1,0);}}
+    for(let s=60,i=0;s<c.len-40;s+=350,i++){yield;const p=atC(c,s);if(nearCW(p.x,p.z,10))continue;roadSign("limit",p.x,p.z,p.tx,p.tz,p.a.h,i%2?-1:1,0);}}
 
   /* ── 4. 가드레일: 인도 없는 길, 길가 밖 땅이 꺼지는 곳 ── */
   for(const c of CH){if(c.len<20)continue;const a0=c.S[Math.floor(c.S.length/2)].a;if(a0.park)continue;
-    for(const side of [1,-1]){let run=0;for(let s=8;s<c.len-8;s+=4){if(covAt(c,s,4)){run=0;continue;}const p=atC(c,s+2),h=p.a.h;
+    for(const side of [1,-1]){let run=0;for(let s=8;s<c.len-8;s+=4){yield;if(covAt(c,s,4)){run=0;continue;}const p=atC(c,s+2),h=p.a.h;
       const ex=p.x+p.nx*side*(h+0.35),ez=p.z+p.nz*side*(h+0.35),road=R.vehH(p.x+p.nx*side*(h-0.3),p.z+p.nz*side*(h-0.3));
       const drop=road-gnd(p.x+p.nx*side*(h+3),p.z+p.nz*side*(h+3));
       if(drop<1.1||R.animalStair?.contains(ex,ez,2.1)||nearCW(ex,ez,3)||G.buildingAt(ex,ez,0.5)||R.isRoad(p.x+p.nx*side*(h+0.9),p.z+p.nz*side*(h+0.9))){run=0;continue;}
       add(L_rail,ex,road,ez,Math.atan2(-p.tz,p.tx));mark(ex,ez,1.0,1);cnt("rail");run++;}}}
 
   /* ── 5. 정류장: 쉼터 옆 쓰레기통, 정류장 표지 ── */
-  for(const sh of A.shelters||[]){const ry=sh.rotation.y,fx=Math.sin(ry),fz=Math.cos(ry),tx=Math.cos(ry),tz=-Math.sin(ry),x0=sh.position.x,z0=sh.position.z;mark(x0,z0,2.2,1);
+  for(const sh of A.shelters||[]){yield;const ry=sh.rotation.y,fx=Math.sin(ry),fz=Math.cos(ry),tx=Math.cos(ry),tz=-Math.sin(ry),x0=sh.position.x,z0=sh.position.z;mark(x0,z0,2.2,1);
     {const x=x0-tx*2.5,z=z0-tz*2.5;if(ok(x,z,0.35,{path:true,slope:true,free:true})){add(L_bin,x,surf(x,z),z,ry);mark(x,z,0.4,1);cnt("stopBin");}}
     {const x=x0+tx*3.0+fx*0.6,z=z0+tz*3.0+fz*0.6;if(!R.isRoad(x,z)&&!G.buildingAt(x,z,0.2)&&!busy(x,z,0.4,1))sign("bus",x,z,tx,tz,2.6);}}
 
@@ -361,7 +405,7 @@ function build(G,prepared){const t0=performance.now(),R=window.Roads,A=window.AS
   const bikeCols=[0x2b2b2b,0xe8e8e8,0x2f5fa8,0xc0392b,0x7f8c8d,0x1e824c,0xf0c419,0x34495e];
   const at=(d,f,s)=>[d.x+d.nx*f+d.tx*s,d.z+d.nz*f+d.tz*s];
   const tryAt=(d,f,list,r,o,fn)=>{for(const s of list){const [x,z]=at(d,f,s);if(ok(x,z,r,o)){fn(x,z,s);return true;}}return false;};
-  for(const d of doors){const b=d.b,busyB=isSU(b)||LIB.has(b)||DORM.has(b)||bigLect.has(b),face=ryOf(d.nx,d.nz),along=ryOf(d.tx,d.tz);
+  for(const d of doors){yield;const b=d.b,busyB=isSU(b)||LIB.has(b)||DORM.has(b)||bigLect.has(b),face=ryOf(d.nx,d.nz),along=ryOf(d.tx,d.tz);
     // 쓰레기통 + 분리수거함: 출입구 옆 벽 가까이
     tryAt(d,1.0,[3.4,-3.4,4.6,-4.6],0.75,{door:false},(x,z)=>{add(L_bins,x,surf(x,z),z,face);mark(x,z,0.8,1);cnt("bins");});
     // 금연 표지(건물 출입구 앞 10m 금연 구역): 절반의 건물
@@ -383,7 +427,7 @@ function build(G,prepared){const t0=performance.now(),R=window.Roads,A=window.AS
     if(DORM.has(b)){const nm=2+Math.floor(hash(b.c[0],b.c[1])*3);tryAt(d,7.0,[8,-8,11,-11],1.8,{},(x,z)=>{for(let i=0;i<nm;i++){const o=(i-(nm-1)/2)*0.95,mx=x+d.tx*o,mz=z+d.tz*o;
         add(L_moto,mx,surf(mx,mz),mz,face+Math.PI+(hash(mx,mz)-0.5)*0.1,1,[0xc0392b,0xe8e8e8,0x2c3e50,0xf39c12][i%4]);cnt("moto");}mark(x,z,2.2,1);});}}
   // 카페 입간판: OSM 카페 노드에서 가장 가까운 건물 밖 1.5m
-  for(const p of D.poi){if(p.t!=="cafe")continue;const [px,pz]=p.c;if(!inside(px,pz))continue;const b=G.buildingAt(px,pz,2);let x=px,z=pz,fx=0,fz=1;
+  for(const p of D.poi){if(p.t!=="cafe")continue;yield;const [px,pz]=p.c;if(!inside(px,pz))continue;const b=G.buildingAt(px,pz,2);let x=px,z=pz,fx=0,fz=1;
     if(b){const dx=px-b.c[0],dz=pz-b.c[1],l=Math.hypot(dx,dz)||1;fx=dx/l;fz=dz/l;for(let k=0;k<30&&G.buildingAt(x,z,0.3);k++){x+=fx;z+=fz;}x+=fx*1.5;z+=fz*1.5;}
     for(const [ox,oz] of [[0,0],[1.5,0],[-1.5,0],[0,1.5],[0,-1.5]])if(ok(x+ox,z+oz,0.45,{path:true,door:true})){add(L_af,x+ox,surf(x+ox,z+oz),z+oz,ryOf(fx,fz)+0.3);mark(x+ox,z+oz,0.5,1);cnt("aframe");break;}}
 
@@ -393,35 +437,49 @@ function build(G,prepared){const t0=performance.now(),R=window.Roads,A=window.AS
     const ar2=P.reduce((s2,p,i)=>{const q=P[(i+1)%P.length];return s2+p[0]*q[1]-q[0]*p[1];},0),ccw=ar2>0?1:-1;
     for(let i=0;i<P.length;i++){const Aq=P[i],Bq=P[(i+1)%P.length];const L=Math.hypot(Bq[0]-Aq[0],Bq[1]-Aq[1]);if(L<10)continue;const tx=(Bq[0]-Aq[0])/L,tz=(Bq[1]-Aq[1])/L;let nx=-tz*ccw,nz=tx*ccw;
       if(!pip(Aq[0]+tx*L/2+nx*2,Aq[1]+tz*L/2+nz*2,P)){nx=-nx;nz=-nz;}
-      for(let s=1.2;s+2.5<=L-1.2+1e-6;s+=2.5){// 칸 = 주차선 s 와 s+2.5 사이(roads.js 와 같은 선)
+      for(let s=1.2;s+2.5<=L-1.2+1e-6;s+=2.5){yield;// 칸 = 주차선 s 와 s+2.5 사이(roads.js 와 같은 선)
         const cx=Aq[0]+tx*(s+1.25)+nx*2.75,cz=Aq[1]+tz*(s+1.25)+nz*2.75;const ex=Aq[0]+tx*(s+1.25)+nx*5.3,ez=Aq[1]+tz*(s+1.25)+nz*5.3;
         if(!pip(cx,cz,P)||!pip(ex,ez,P)||inSkip(cx,cz)||G.buildingAt(cx,cz,1.2))continue;
         const ra=R.roadAt&&R.roadAt(cx,cz);if(ra&&(ra.major||ra.half>2.9))continue;// 주차통로(폭 5m)가 아닌 차도 위 칸
         if(busy(cx,cz,1.3,1|2))continue;lots.push({x:cx,z:cz,ry:ryOf(nx,nz)+(hash(cx,cz)<0.5?0:Math.PI)});}}}
   const occK=LOW?0.4:0.65;const cars=lots.filter(q=>hash(q.x+0.5,q.z-0.5)<occK);for(const q of cars)mark(q.x,q.z,1.3,1);ST.stalls=lots.length;ST.cars=cars.length;
 
-  finish(root);G.scene.add(root);API.root=root;compact(true);
-  // 차는 AssetLib 모델(정점색, 바닥 y=0, 앞 +Z)을 받아서 같은 방식의 층으로
-  if(cars.length&&window.AssetLib){const ids=["car_sedan","car_hatchback","car_wagon"],CC=[0xf4f6f7,0x1c1f24,0xa5adb3,0x2c4f7c,0x8e2b2b,0xe8e8e8,0x4a4f55,0xd8d2c4];
-    Promise.all(ids.map(id=>AssetLib.get(id).catch(()=>null))).then(ms=>{ms.forEach((m,k)=>{if(!m)return;const L=layer("car-"+ids[k],m.geometry,m.material,{far:FAR_C,shadow:true,colors:true});
-        cars.forEach((q,i)=>{if(Math.floor(hash(q.x,q.z+3)*ids.length)%ids.length!==k)return;add(L,q.x,surf(q.x,q.z)+0.02,q.z,q.ry,1,CC[Math.floor(hash(q.z,q.x)*CC.length)]);});
-        const n=L.items.length,im=new T.InstancedMesh(L.geo,L.mat,Math.max(1,n));im.name="street-"+L.name;im.instanceColor=new T.InstancedBufferAttribute(new Float32Array(Math.max(1,n)*3),3);
-        im.castShadow=!LOW;im.receiveShadow=true;im.userData.__pfDone=1;L.mesh=im;root.add(im);ST["car_"+ids[k]]=n;
+  for(const L of LAYERS)if(!L.mesh){yield;mountLayer(root,L,G.camera);}
+  ST.low=LOW;ST.draw=LAYERS.filter(L=>L.mesh).length;
+
+  if(cars.length&&window.AssetLib){
+    const ids=["car_sedan","car_hatchback","car_wagon"],CC=[0xf4f6f7,0x1c1f24,0xa5adb3,0x2c4f7c,0x8e2b2b,0xe8e8e8,0x4a4f55,0xd8d2c4];
+    function* park(models){
+      for(let k=0;k<models.length;k++){
+        const m=models[k];if(!m)continue;
+        const L=layer("car-"+ids[k],m.geometry,m.material,{far:FAR_C,shadow:true,colors:true});
+        for(const [i,q] of cars.entries()){
+          if(i%16===0)yield;
+          if(Math.floor(hash(q.x,q.z+3)*ids.length)%ids.length===k)
+            add(L,q.x,surf(q.x,q.z)+0.02,q.z,q.ry,1,CC[Math.floor(hash(q.z,q.x)*CC.length)]);
+        }
+        mountLayer(root,L,G.camera);ST["car_"+ids[k]]=L.items.length;
+        const im=L.mesh;
+        if(!im)continue;
         const poses=L.items.map(it=>({x:it.x,y:it.e[13],z:it.z,ry:Math.atan2(it.e[8],it.e[10]),model:ids[k]}));
         window.CampusCars?.register(poses,i=>{
-          const cam=G.camera.position,p=poses[i];return im.visible&&Math.hypot(p.x-cam.x,p.z-cam.z)<L.far;
+          const cam=G.camera.position,p=poses[i];
+          return im.visible&&im.layers.test(G.camera.layers)&&Math.hypot(p.x-cam.x,p.z-cam.z)<L.far;
         },i=>{
           const it=L.items[i],mat=L.mat.clone();mat.color.multiply(new T.Color(it.c));
           const mesh=new T.Mesh(L.geo,mat);mesh.castShadow=im.castShadow;mesh.receiveShadow=im.receiveShadow;
-          it.taken=true;compact(true);
-          return {mesh,restore(){mesh.removeFromParent();mat.dispose();it.taken=false;compact(true);}};
+          it.taken=true;compactLayer(L,G.camera);
+          return {mesh,restore(){mesh.removeFromParent();mat.dispose();it.taken=false;compactLayer(L,G.camera);}};
         });
-      });compact(true);}).catch(e=>console.warn("[STREET] cars",e));}
-  // render.js 빛 웅덩이가 이 불빛 목록을 쓰게
-  if(L_glow.mesh){L_glow.mesh.frustumCulled=false;try{if(window.ASSETS)ASSETS.lampGlowMesh=L_glow.mesh;}catch(e){}}
-  setInterval(()=>{try{compact(false);if(L_glow.mesh)L_glow.mesh.visible=glowMat.opacity>0.01;}catch(e){}},500);
-  ST.ms=Math.round(prepared.ms+performance.now()-t0);ST.low=LOW;ST.draw=LAYERS.filter(L=>L.mesh).length;API.ready=true;
-  console.log("[STREET] ready",JSON.stringify(ST));}
+      }
+    }
+    Promise.all(ids.map(id=>AssetLib.get(id).catch(()=>null))).then(models=>{
+      const steps=park(models);
+      if(window.BuildQueue?.slices)BuildQueue.slices("STREET.cars",deadline=>advance(steps,deadline));
+      else advance(steps,Infinity);
+    }).catch(e=>console.warn("[STREET] cars",e));
+  }
+}
 
 /* 기다리기: 본체, 에셋(정류장 쉼터, 불빛 재질), 도로, 랜드마크와 구역 소품(먼저 놓인 것을 피하려고, 최대 25초) */
 let waited=0;
@@ -434,11 +492,21 @@ let waited=0;
   if(R.off||R.error||!R.chains){API.error="roads";return;}
   const others=(!window.Landmarks||Landmarks.ready||Landmarks.off)&&(!window.ZoneAssets||ZoneAssets.ready||ZoneAssets.off);
   if(!others&&waited<100)return setTimeout(wait,250);
-  const go=()=>{try{
-    const prepared=preparation||prepare(G.D);
-    if(!prepared.done)prepared.step(Infinity);
-    build(G,prepared);
-    preparation=null;
-  }catch(e){console.warn("[STREET]",e);API.error=String(e);}};
-  if(window.BuildQueue&&BuildQueue.wrap)BuildQueue.wrap("STREET",go)();else go();})();
+  const go=()=>{
+    const prepared=preparation||prepare(G.D),steps=build(G,prepared);
+    let placementMs=0;
+    const step=deadline=>{try{
+      if(!prepared.done&&(!prepared.step(deadline)||performance.now()>=deadline))return false;
+      const start=performance.now(),done=advance(steps,deadline);
+      placementMs+=performance.now()-start;
+      if(done){
+        preparation=null;API.stats.ms=Math.round(prepared.ms+placementMs);API.ready=true;
+        console.log("[STREET] ready",JSON.stringify(API.stats));
+      }
+      return done;
+    }catch(e){console.warn("[STREET]",e);API.error=String(e);return true;}};
+    if(window.BuildQueue?.slices)BuildQueue.slices("STREET.placement",step);
+    else step(Infinity);
+  };
+  if(window.BuildQueue?.wrap)BuildQueue.wrap("STREET",go)();else go();})();
 })();

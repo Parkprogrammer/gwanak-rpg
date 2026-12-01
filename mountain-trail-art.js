@@ -76,10 +76,10 @@
   function start() {
     const g=window.__g;
     if(state||!g?.D.hiking||!window.MountainTerrain?.mesh)return;
-    const build=()=>mount(g,g.D.hiking);
+    const build=()=>mount(g,g.D.hiking,true);
     if(window.Roads&&!Roads.off)Roads.whenReady(build);else build();
   }
-  function mount(g,data) {
+  function mount(g,data,progressive=false) {
     if(state)return api;
     const root=new T.Group();root.name="gwanak-mountain-trails";g.scene.add(root);
     const nodes=data.nodes,bounds=g.D.bounds;
@@ -102,7 +102,19 @@
       summit:summit?[nodes[summit.node][0]+.8,nodes[summit.node][1]-4.2]:null,
       cells:new Map(),cache:new Map(),segments:new Map(),trees:null,cx:NaN,cz:NaN,
       work:[],queued:false,stats:{ways:0,spans:0,visibleTiles:0,trees:0},lastTier:null};
+    const steps=indexTrails(data);
+    const advance=deadline=>{
+      do{if(steps.next().done)return true;}while(performance.now()<deadline);
+      return false;
+    };
+    if(progressive&&window.BuildQueue?.slices)BuildQueue.slices("mountain-trail-index",advance);
+    else advance(Infinity);
+    return api;
+  }
+  function* indexTrails(data){
+    const {nodes,inCampus,g}=state;
     for(const way of data.ways){
+      yield;
       if(!/^(path|footway|steps|pedestrian|track|service|cycleway|residential|via_ferrata)$/.test(way.type))continue;
       const pts=[];
       for(const index of way.p){
@@ -110,17 +122,17 @@
         if(!last||Math.hypot(p[0]-last[0],p[1]-last[1])>.08)pts.push(p);
       }
       if(pts.length<2)continue;
-      indexWay(way,pts);state.stats.ways++;
+      yield* indexWay(way,pts);state.stats.ways++;
     }
-    if(state.summit)makeSummit();
+    if(state.summit){yield;makeSummit();}
     for(const place of data.places){
       const node=nodes[place.node];
-      if(place.type==="bench"&&String(place.id).startsWith("ktc-")&&!inCampus(...node))makeBench(node);
+      if(place.type==="bench"&&String(place.id).startsWith("ktc-")&&!inCampus(...node)){yield;makeBench(node);}
     }
     api.stats=state.stats;
-    api.follow(g.P.x,g.P.z);return api;
+    api.follow(g.P.x,g.P.z);
   }
-  function indexWay(way,pts) {
+  function* indexWay(way,pts) {
     const campusWidth=Number.isInteger(way.campusRoad) &&
       window.CampusWalkways?.width(state.g.D.r[way.campusRoad],way.campusRoad);
     const width=clamp(parseFloat(way.width)||campusWidth||({steps:1.55,path:1.35,track:2.7,service:4.6,
@@ -141,6 +153,7 @@
     const taggedCount=parseInt(way.step_count,10),steps=way.type==="steps";
     let textureStation=0,lastY=g(...pts[0]);
     for(let j=0;j<pts.length-1;j++){
+      if(j%32===0)yield;
       const a=pts[j],b=pts[j+1],len=dist[j+1]-dist[j];
       const nextY=g(...b),rise=Math.abs(nextY-lastY),surfaceLength=Math.hypot(rise,len);
       lastY=nextY;
@@ -161,6 +174,7 @@
         nz:mix(joins[j][1],joins[j+1][1],t),d:dist[j]+len*t,textureStation:textureStation+surfaceLength*t});
       let from=section(0);
       for(let i=1;i<=n;i++){
+        if(i%64===0)yield;
         const to=section(i/n),x=(from.x+to.x)/2,z=(from.z+to.z)/2;
         // Campus roads and the three original Trails courses supply their own surfaces.
         if(state.inCampus(x,z)){from=to;continue;}
@@ -566,7 +580,7 @@
     return work.length===0;
   }
   function update(x,z,progressive=false){
-    if(!state||!Number.isFinite(x+z))return;
+    if(!api.stats||!Number.isFinite(x+z))return;
     const tier=window.GFX?.tier||"mid",cx=Math.floor(x/8),cz=Math.floor(z/8);
     const season=document.body.dataset.season,treeReady=!!state.g.campusTrees?.broad.userData.woodlandReady;
     if(cx!==state.cx||cz!==state.cz||tier!==state.lastTier||season!==state.season||treeReady!==state.treeReady){

@@ -7,6 +7,18 @@ function observeShaderMaterials(trackEffects = false) {
   if (trackEffects) probe.effectDraws = [];
   let currentMesh = null, currentMaterial = null;
 
+  // Facade builders often replace geometry and material on the existing, unnamed
+  // building mesh. Resolve the actual draw object (or its building ancestor).
+  const buildings = new WeakMap();
+  for (const b of __g.B) if (b.mesh) buildings.set(b.mesh, b);
+  function buildingFor(mesh) {
+    for (let obj = mesh; obj; obj = obj.parent) {
+      const b = buildings.get(obj);
+      if (b?.mesh === obj) return {dong:b.dong, name:b.name, index:b.i};
+    }
+    return null;
+  }
+
   function meshName(mesh) {
     const names = [];
     for (let obj = mesh; obj && names.length < 5; obj = obj.parent)
@@ -49,6 +61,7 @@ function observeShaderMaterials(trackEffects = false) {
       const linked = linkedAt.get(program);
       logs.push({
         atMs, stage: probe.stage, id: currentMaterial?.id ?? null, mesh: meshName(currentMesh),
+        building: buildingFor(currentMesh), objectId: currentMesh?.id ?? null,
         material: currentMaterial?.type ?? null, materialKey: currentMaterial?.customProgramCacheKey() ?? null,
         sinceLinkMs: linked === undefined ? null : +(atMs - linked).toFixed(2), logMs: +elapsed.toFixed(2),
       });

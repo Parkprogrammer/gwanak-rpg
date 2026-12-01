@@ -142,6 +142,7 @@ function quad(A,a,b,c,d,ua,ub,uc,ud,k,n,k2){
     const reverse=(dy*cz-dz*cy)*n[0]+(dz*cx-dx*cz)*n[1]+(dx*cy-dy*cx)*n[2]<0;
     const i=A.p.length/3;
     A.p.push(...a,...b,...c,...d);A.u.push(...ua,...ub,...uc,...ud);A.c.push(...kb,...kb,...k,...k);
+    A.faceNormals.push(...n);
     if(reverse)A.indices.push(i,i+2,i+1,i,i+3,i+2);else A.indices.push(i,i+1,i+2,i,i+2,i+3);
     return;
   }
@@ -149,6 +150,41 @@ function quad(A,a,b,c,d,ua,ub,uc,ud,k,n,k2){
 }
 function toGeo(A){const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(A.p,3));g.setAttribute("uv",new T.Float32BufferAttribute(A.u,2));
   g.setAttribute("color",new T.Float32BufferAttribute(A.c,3));if(A.indices)g.setIndex(A.indices);g.computeVertexNormals();g.computeBoundingSphere();return g;}
+// Precast jambs, sills and panes each own four vertices and already supply a
+// unit face normal. Pack them in slices while the distant wings are still drawn.
+function* precastGeometry(field){
+  const geometry=new T.BufferGeometry(),box=new T.Box3(),point=new T.Vector3();
+  const vertices=field.p.length/3;
+  for(const [key,name,width] of [["p","position",3],["u","uv",2],["c","color",3],["indices","index",1]]){
+    const source=field[key],Type=name==="index"?(vertices>65535?Uint32Array:Uint16Array):Float32Array;
+    const data=new Type(source.length);
+    for(let i=0;i<data.length;i+=8192){
+      const end=Math.min(i+8192,data.length);
+      for(let j=i;j<end;j++)data[j]=source[j];
+      yield;
+    }
+    const attribute=new T.BufferAttribute(data,width);
+    if(name==="index")geometry.setIndex(attribute);else geometry.setAttribute(name,attribute);
+    field[key]=null;
+  }
+  const positions=geometry.attributes.position.array,normals=new Float32Array(positions.length);
+  for(let i=0;i<vertices;i++){
+    if((i&2047)===0)yield;
+    const start=i*3,face=(i>>2)*3;
+    normals[start]=field.faceNormals[face];normals[start+1]=field.faceNormals[face+1];normals[start+2]=field.faceNormals[face+2];
+    box.expandByPoint(point.fromArray(positions,start));
+  }
+  geometry.setAttribute("normal",new T.BufferAttribute(normals,3));
+  geometry.boundingBox=box;
+  const sphere=new T.Sphere(box.getCenter(new T.Vector3()),0);
+  let radius2=0;
+  for(let i=0;i<vertices;i++){
+    if((i&2047)===0)yield;
+    radius2=Math.max(radius2,sphere.center.distanceToSquared(point.fromArray(positions,i*3)));
+  }
+  sphere.radius=Math.sqrt(radius2);geometry.boundingSphere=sphere;
+  return geometry;
+}
 function box(A,x,y0,z,w,d,h,ry,k,uv){const c=Math.cos(ry),s=Math.sin(ry);const P=(lx,lz,y)=>[x+lx*c+lz*s,y,z-lx*s+lz*c];const U=uv||PP;
   const hw=w/2,hd=d/2,y1=y0+h;const cs=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]];
   for(let i=0;i<4;i++){const a=cs[i],b=cs[(i+1)%4];const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;const n=[mx*c+mz*s,0,-mx*s+mz*c];
@@ -293,9 +329,9 @@ function* build(){
   const distantWings=toGeo(W);
   for(const key of Object.keys(W)){W[key].length=0;flatWings[key].length=0;}
   function* closeWings(){
-    const field=Acc();field.indices=[];
+    const field=Acc();field.indices=[];field.faceNormals=[];
     for(const side of wingSides)yield* precastFace(field,...side);
-    return toGeo(field);
+    return yield* precastGeometry(field);
   }
   const wingM=new T.MeshStandardMaterial({color:"#ffffff",map:FT,emissive:0xffcf73,emissiveMap:FE,emissiveIntensity:0,roughnessMap:FR,metalnessMap:FR,roughness:1,metalness:1,vertexColors:true,envMapIntensity:0.75});
   window.NightLights&&NightLights.patch(wingM,{kind:"lab",cells:[4,4],base:0.64});// 밤 창: 공통 밝기, 켜진 비율, 색(night-lights.js)
@@ -618,6 +654,7 @@ function* build(){
   G.scene.add(grp);
   for(const o of [glass,solar,timber,site,lights])o.userData.b303=1;
   const setEnv=em=>{if(!em)return;for(const mm of [wingM,glassM,solarM]){mm.envMap=em;mm.needsUpdate=true;}};setEnv(env());
+  for(const detail of [solar,glass,lights])window.Render?.prepareDetail?.(detail);
   addEventListener("gwanak:env",e=>setEnv(e&&e.detail&&e.detail.envMap));
   // 이름표, 높이 정보(다른 모듈이 b.bld.roofY 등을 읽는다)
   const TOP=BL.SE.top;b.h=TOP-Y0;b.H=TOP-b.ground;b.top=TOP;b.fl=7;b.floorSource="IDS 준공 자료 · 지상 7층";if(b.labelS)b.labelS.position.y=b.top+5;

@@ -28,7 +28,7 @@
          돌출 목재 핀(14), 슬래브에서 물린 띠창(16-1), 법학관의 벽돌 창과 핀 차양(17)은 개구부 단면과 새시로 모델링한다.
          출처 https://humanities.snu.ac.kr/fund/introduction 및 위 학교 자료. 사진에서 보이지 않는 면의 세부 배열·깊이는 추정.
    구조: 동마다 b.mesh 의 geometry, material 만 바꾼다(재질 하나, 그리기 호출 1). b.p(충돌, 길찾기), 문, 건물 카드, 실내 진입, 이름표는 그대로.
-         해방터와 아방궁은 같은 재질의 메시 하나(호출 1). 텍스처는 캔버스 아틀라스 한 장(데스크톱 1024, 휴대폰 512)과 발광, 거칠기 맵.
+         해방터와 아방궁은 같은 재질의 메시 하나(호출 1). 외벽 색상, 창 발광, 거칠기와 금속성은 기기별로 미리 구운 텍스처를 공유한다.
          가까운 거리에서는 벽 안쪽의 깊이와 창턱을 그리고, 멀리서는 같은 크기·재질의 유리와 창살을 사용하는 인덱스로 전환한다. 밤 창은 NightLights.patch(world 칸).
    ?humsoc=0 이면 아무것도 하지 않는다(buildings.js 가 일반 상자로 짓는다).
    API: window.ZoneHumSoc = { ready, off, owns(b), stats } */
@@ -40,7 +40,6 @@ const API=window.ZoneHumSoc={ready:false,off:QS.get("humsoc")==="0",stats:{},own
 if(API.off)return;
 const MOBILE=Math.min(innerWidth,innerHeight)<760||/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"");
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-let sd=1;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
 const hash=(a,b,c)=>{let h=(a*73856093)^(b*19349663)^(c*83492791);h=(h^(h>>>13))*1274126177;return ((h^(h>>>16))>>>0)/4294967296;};
 
 /* ───────── 동별 설정 ─────────
@@ -104,163 +103,66 @@ function clipX(P,X,keepLess){const inside=q=>keepLess?q[0]<=X:q[0]>=X;const out=
     if(ia)out.push(a);if(ia!==ic){const t=(X-a[0])/(c[0]-a[0]);out.push([X,a[1]+(c[1]-a[1])*t]);}}
   return clean(out);}
 
-/* ───────── 텍스처 아틀라스 4×4(한 칸 = 3.6m × 3.8m, 한 층 한 칸) ─────────
+/* ───────── 텍스처 아틀라스 4×7(한 칸 = 3.6m × 3.8m, 한 층 한 칸) ─────────
    0 인문 벽돌 띠 1 인문 1층 유리 2 유리 모자이크 3 황갈 벽돌 세로창 4 나무 루버 5 흰 네모창 6 흰 띠창 7 붉은 벽돌 창
    8 연회색 패널 세로창 9 짙은 반사 유리 10 베이지 석재 창 11 청록 유리 12 회색 핀 유리 13 석재 패널 14 1층 유리 15 마감 3×3 */
 const TL={HUM:0,HUMG:1,MOS:2,TAN:3,WOOD:4,PUNCH:5,RIB:6,RED:7,PANEL:8,DARK:9,BEIGE:10,GREEN:11,FIN:12,STONE:13,GLASS:14,TRIM:15,METAL:16,STRIPE:17,ORANGE:18,JAHA:19,BROWN:20,CLAY:21,RUST:22,CLAD:23,LITES:24,MEMBERS:25,SAND:26,ENTRY:27};
 const NR=7;// Two additional rows store material finishes and plain glass for the recessed facade.
 // 마감 3×3: 0 흰 콘크리트 1 옥상 회색 2 짙은 금속 3 주황 처마 4 게시판 5 나무 6 붉은 벽돌 포장 7 밝은 회색 포장 8 붉은 벽돌 기둥
 const TR={WHITE:0,ROOF:1,METAL:2,ORANGE:3,BOARD:4,WOOD:5,PAVR:6,PAVG:7,BRICK:8};
-const BAY=3.6,FHT=3.8;
+const BAY=3.6;
 // 8동 막힌 벽돌 베이는 같은 칸의 창 사이 재료를 샘플링한다.
 function tileUV(t,fu,fv){if(t&64)fu=0.39+fu*0.19;const flip=t&32;t&=31;if(flip)fu=1-fu;const col=t&3,row=t>>2;return [(col+0.004+fu*0.992)/4,1-(row+1)/NR+(0.004+fv*0.992)/NR];}
 function trimUV(r,fu,fv){const col=r%3,row=(r/3)|0;const u0=3/4,v0=0;// 칸 15 = 4열 4행 마지막
   return [u0+(col+0.06+fu*0.88)/12,1-(v0+3)/NR-(row+1)/(3*NR)+(0.06+fv*0.88)/(3*NR)];}
 function cv(w,h){const c=document.createElement("canvas");c.translate=false;c.width=w;c.height=h||w;return [c,c.getContext("2d")];}
-function tx(c,srgb){const t=new T.CanvasTexture(c);if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
-function atlas(S){
-  const SH=S*NR/4,[c,g]=cv(S,SH),[ce,ge]=cv(S/2,SH/2),[cr,gr]=cv(S/4,SH/4);
-  ge.fillStyle="#000";ge.fillRect(0,0,S/2,SH/2);gr.fillStyle="rgb(0,235,0)";gr.fillRect(0,0,S/4,SH/4);
-  const TW=S/4,TH=S/4,mx=TW/BAY,my=TH/FHT;
-  let x0=0,y0=0;
-  const at=t=>{x0=(t&3)*TW;y0=(t>>2)*TH;};
-  const Y=m=>y0+TH-m*my;
-  // 미터 단위 사각형(x: 칸 왼쪽부터, y: 바닥부터)
-  const R=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x0+x*mx,Y(y+h),w*mx,h*my);};
-  const RM=(x,y,w,h,rough,metal)=>{gr.fillStyle=`rgb(0,${rough},${metal})`;gr.fillRect((x0+x*mx)/4,Y(y+h)/4,w*mx/4+0.5,h*my/4+0.5);};
-  const EM=(x,y,w,h,col)=>{ge.fillStyle=col;ge.fillRect((x0+x*mx)/2,Y(y+h)/2,w*mx/2,h*my/2);};
-  const noise=(n,a)=>{for(let i=0;i<n;i++){const v=rnd()<0.5?40:240;g.fillStyle=`rgba(${v},${v},${v},${a*(0.4+rnd()*0.6)})`;g.fillRect(x0+rnd()*TW,y0+rnd()*TH,1+rnd()*2,1+rnd()*2);}};
-  const grad=(x,y,w,h,c0,c1,c2)=>{const gd=g.createLinearGradient(0,Y(y+h),0,Y(y));gd.addColorStop(0,c0);gd.addColorStop(0.5,c1);gd.addColorStop(1,c2);g.fillStyle=gd;g.fillRect(x0+x*mx,Y(y+h),w*mx,h*my);};
-  // 창: 들인 그늘, 유리, 블라인드, 틀, 밤 불빛
-  const win=(x,y,w,h,o)=>{o=o||{};R(x,y,w,h,o.frame||"#2f3134");const f=o.f==null?0.06:o.f;
-    grad(x+f,y+f,w-2*f,h-2*f,o.g0||"#8fa6b2",o.g1||"#4a5f6b",o.g2||"#26343c");
-    if(o.blind!==false&&rnd()<0.6){g.fillStyle=`rgba(${222+rnd()*30|0},${215+rnd()*25|0},${198+rnd()*20|0},0.75)`;g.fillRect(x0+(x+f)*mx,Y(y+h-f),(w-2*f)*mx,h*my*(0.1+rnd()*0.4));}
-    g.fillStyle="rgba(255,255,255,0.14)";g.fillRect(x0+(x+f+w*0.1)*mx,Y(y+h-f),w*0.15*mx,(h-2*f)*my*0.7);
-    if(o.mull)for(let k=1;k<o.mull;k++)R(x+w*k/o.mull-0.025,y,0.05,h,o.frame||"#2f3134");
-    if(o.tr)R(x,y+o.tr,w,0.05,o.frame||"#2f3134");
-    g.fillStyle="rgba(0,0,0,0.35)";g.fillRect(x0+x*mx,Y(y+h),w*mx,0.1*my);g.fillRect(x0+x*mx,Y(y+h),0.08*mx,h*my);
-    RM(x+f,y+f,w-2*f,h-2*f,34,110);if(o.lit!==false)EM(x+f,y+f,w-2*f,h-2*f,o.em||"#ffd9a0");};
-  const brick=(x,y,w,h,pal,ch,cw,mort)=>{g.fillStyle=mort;g.fillRect(x0+x*mx,Y(y+h),w*mx,h*my);const chp=ch*my,cwp=cw*mx;
-    for(let r=0,yy=Y(y)-chp;yy>Y(y+h)-chp;r++,yy-=chp)for(let xx=x0+x*mx-(r%2)*cwp/2;xx<x0+(x+w)*mx;xx+=cwp){const q=rnd(),k=0.85+rnd()*0.28,col=pal[q<0.12?0:q<0.3?1:2];
-      g.fillStyle=`rgb(${col[0]*k|0},${col[1]*k|0},${col[2]*k|0})`;const xa=Math.max(xx,x0+x*mx),xb=Math.min(xx+cwp-1,x0+(x+w)*mx);const ya=Math.max(yy+0.6,Y(y+h));if(xb>xa)g.fillRect(xa+0.4,ya,xb-xa-0.4,Math.min(chp-1,yy+chp-ya-0.5));}};
-  const lineJ=(xs,ys,col)=>{g.fillStyle=col;for(const x of xs)g.fillRect(x0+x*mx-0.5,y0,1.2,TH);for(const y of ys)g.fillRect(x0,Y(y)-0.5,TW,1.2);};
-  // 0 인문 벽돌 띠: 짙은 갈색 벽돌, 바닥 흰 슬래브 띠 0.5m, 창 1.8 × 1.45
-  const BR_HUM=[[70,46,36],[112,74,56],[92,60,46]];
-  sd=11;at(TL.HUM);brick(0,0,BAY,FHT,BR_HUM,0.075,0.23,"#9a8a7c");R(0,0,BAY,0.62,"#eceae4");R(0,0.62,BAY,0.04,"rgba(40,30,25,0.35)");RM(0,0,BAY,0.62,215,0);
-  R(0.85,1.0,1.9,0.08,"#e3ded4");win(0.9,1.08,1.8,1.45,{mull:2,tr:1.0});noise(250,0.06);
-  // 1 인문 1층 유리: 흰 슬래브 위 유리문 칸
-  sd=12;at(TL.HUMG);R(0,0,BAY,FHT,"#e7e3dc");win(0.15,0.2,3.3,2.9,{mull:3,tr:2.3,g0:"#a8bcc4",g1:"#5e7580",g2:"#34434b",blind:false});R(0,3.2,BAY,0.6,"#ebe8e1");RM(0,3.2,BAY,0.6,215,0);
-  // 신양인문학술정보관. 서울대 백서 사진의 큰 반투명 판과 작은 투명 창, 얇은 금속 이음.
-  sd=13;at(TL.MOS);
-  const glazing=["#8baba8","#aebbb5","#819c94","#598a8c","#b2c3be","#6a817d","#a1b0a5","#487b87"];
-  for(let row=0;row<3;row++){
-    const cuts=row===1?[0,0.85,1.8,3.6]:[0,1.8,2.7,3.6];
-    const y=row*FHT/3,h=FHT/3;
-    for(let k=0;k<cuts.length-1;k++){
-      const x=cuts[k],w=cuts[k+1]-x;
-      grad(x,y,w,h,glazing[(k+row*3)%8],glazing[(k+row*3)%8],glazing[(k+row*3+1)%8]);
-      RM(x,y,w,h,68,70);
-      if((k+row)%3===0)EM(x+0.04,y+0.03,w-0.08,h-0.06,"#d9d7b4");
-      R(x,y,0.024,h,"#495654");R(x,y,w,0.024,"#596360");
-    }
+// Generated by tools/bake_humsoc_atlases.cjs for an uncached, offline first visit.
+const fallbackAtlasImages=["data:image/webp;base64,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","data:image/webp;base64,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","data:image/webp;base64,UklGRrICAABXRUJQVlA4TKUCAAAvD8AGAAEzbds0exP+jMchov9JBexCbb7SgaJGkpR+r3+Re8x8QiL6H8QaY4x0i8bqr1xvYX9fo4ecbdtM21X/vt/M3ie2bTupXNno7Npmm8q2k0oVe9u27aWzZ+aLQops266tjHXeeXXfJ2c6EFXUoNA5ahw6Q0ewqODpQHAUfYgS3M/p3r8jPypN/HRt60dMUNsqJmxwfEofeWDfumtrrmd9zpd9w1VGY4P+AqgnVblV8A0z+WE0HPyQliuQlADAAIH6DkCqw6Jqgrg97QyoavkIKti3SYqZerLOQkW7N7cCjeRV/+a793EBV+VbvUP3GqpNtu29iFEmT4dl12bceB9H41RP8cHDRcNnlzxmUybPh4GPuz75mC7JJQhpdbhcCwCTBujZcOfgnYPPhkrrn+lOie0BX9+TlJrWvq28RZ+Had/SmLhybh16PWTSrkCy8dmxq9l82Pdf9YONgkABIUqy+tXye8mw7BMhLLKt/Vr9naLYXWK8HW9Lb6lkKJVyZFZob06cKaRT9t2MIpjN/143pnou1Zvx1MWJn+/1vTOT8ak4+7ZrIFvH50SVHDx0Yby0OHTBKlESW758BUipGYHm0KHTe3e3n+x0ny8bpDWoiO8CGiodTaHuelC3XXP0XYlRW0H5X3YKjWOzH3aUFrehH7Nmmvp6OhlDK+/Gzou1dsdauOvjnklJIb/YKJPijRArmr6OWRmf8niyrbK4fU8uKr9cE2KWexVHdjt2xYnxGcWFYP5TBWR2SQGLQLkCgBKbAAAKCADUFwoYAgAlAAIAlS8FQTyH0GW0kw9ADkGQdk9SNM557/ubM/V/9v5/taVKZGov31RqRfuVMhb3GOJnZrKlAAIFQZJYGsQEWCEmXSrXCpWnGJCYECgAhEpgQBr8DwA="];
+async function decodeAtlasImage(url){
+  const image=new Image();
+  image.decoding="async";
+  image.src=url;
+  await image.decode();
+  return image;
+}
+async function loadAtlasImage(url){
+  if(typeof createImageBitmap==="function"){
+    const response=await fetch(url);
+    if(!response.ok)throw new Error("HTTP "+response.status+" "+url);
+    const blob=await response.blob();
+    try{
+      // WebGL ignores UNPACK_FLIP_Y_WEBGL for ImageBitmap sources.
+      return await createImageBitmap(blob,{imageOrientation:"flipY",premultiplyAlpha:"none",colorSpaceConversion:"none"});
+    }catch{/* Older bitmap decoders may only support the image element path. */}
   }
-  // 두산인문관. 어두운 세로 창 안에 든 짙은 회갈색 벽돌 패널.
-  sd=14;at(TL.TAN);brick(0,0,BAY,FHT,[[118,103,91],[157,138,121],[144,126,110]],0.068,0.22,"#aaa092");
-  win(0.05,0.11,1.16,3.58,{frame:"#282a2a",f:0.06,tr:1.30,g0:"#859297",g1:"#525e63",g2:"#373e40",blind:false});
-  win(3.10,0.11,0.44,3.58,{frame:"#252628",g0:"#596467",g1:"#373e41",g2:"#26292a",blind:false});
-  R(0,0,BAY,0.09,"#353536");noise(240,0.05);
-  // 4 나무 루버: 유리 위 0.45m 간격 나무색 세로 루버, 바닥 슬래브 띠
-  sd=15;at(TL.WOOD);grad(0,0,BAY,FHT,"#6f8792","#33444d","#1e2a31");for(let k=0;k<8;k++)EM(k*0.45+0.12,0.7,0.24,2.8,"#ffe0b0");RM(0,0,BAY,FHT,30,110);
-  for(let k=0;k<8;k++){const x=k*0.45+0.02;R(x,0.55,0.2,3.25,"#b8743f");R(x,0.55,0.06,3.25,"#d79560");R(x+0.16,0.55,0.04,3.25,"#7a4628");RM(x,0.55,0.2,3.25,190,0);}
-  R(0,0,BAY,0.55,"#d9d6cf");R(0,0.55,BAY,0.04,"rgba(0,0,0,0.3)");RM(0,0,BAY,0.55,210,0);
-  // 16동 개축 구역의 밝은 회색 패널과 가로로 긴 창.
-  sd=16;at(TL.PUNCH);R(0,0,BAY,FHT,"#d9dae0");noise(260,0.05);
-  lineJ([0,1.8],[0.02,0.82,2.80],"rgba(104,109,119,0.34)");
-  R(0.35,0.96,2.90,0.12,"#a4a7ab");
-  win(0.39,1.08,2.82,1.36,{mull:2,blind:false,g0:"#6c7985",g1:"#46545e",g2:"#303b41"});
-  // 6 흰 띠창
-  sd=17;at(TL.RIB);R(0,0,BAY,FHT,"#ebe9e4");noise(200,0.04);win(0,1.0,BAY,1.95,{mull:4,f:0.04,g0:"#93a9b5",g1:"#4b6270",g2:"#2b3a43"});R(0,2.95,BAY,0.08,"#cfcbc4");
-  // 7 붉은 벽돌 창
-  sd=18;at(TL.RED);brick(0,0,BAY,FHT,[[120,52,38],[160,78,56],[142,64,46]],0.075,0.23,"#b7a596");R(0.9,2.62,1.8,0.18,"#cfc8bd");R(0.9,0.85,1.8,0.08,"#cfc8bd");win(1.0,0.93,1.6,1.68,{mull:2,tr:1.2});noise(200,0.05);
-  // 8 연분홍 회색 석재 패널, 세로창
-  sd=19;at(TL.PANEL);R(0,0,BAY,FHT,"#cdbfb5");for(let i=0;i<3;i++)for(let j=0;j<2;j++){const k=0.94+rnd()*0.1;g.fillStyle=`rgba(${205*k|0},${190*k|0},${180*k|0},1)`;g.fillRect(x0+i*1.2*mx+1,Y(j*1.9+1.9)+1,1.2*mx-2,1.9*my-2);}
-  lineJ([0,1.2,2.4],[0,1.9],"#9c8f87");RM(0,0,BAY,FHT,175,10);win(1.35,0.45,0.55,2.9,{frame:"#3a3b3d",tr:2.1,blind:false});
-  // 9 짙은 반사 유리
-  sd=20;at(TL.DARK);grad(0,0,BAY,FHT,"#5d7487","#26323d","#141b22");for(let k=0;k<4;k++){g.fillStyle=`rgba(190,215,235,${0.05+rnd()*0.1})`;g.fillRect(x0+rnd()*TW,y0,4+rnd()*14,TH);}
-  RM(0,0,BAY,FHT,18,160);for(let k=0;k<3;k++)EM(k*1.2+0.06,0.95,1.08,2.7,"#ffe7c4");lineJ([0,1.2,2.4],[0.9,0.02],"#202830");
-  // 10 베이지 석재 격자 + 창
-  sd=21;at(TL.BEIGE);R(0,0,BAY,FHT,"#dccfb6");for(let i=0;i<4;i++)for(let j=0;j<5;j++){const k=0.95+rnd()*0.08;g.fillStyle=`rgb(${220*k|0},${207*k|0},${182*k|0})`;g.fillRect(x0+i*0.9*mx+1,Y(j*0.76+0.76)+1,0.9*mx-2,0.76*my-2);}
-  RM(0,0,BAY,FHT,190,0);win(0.9,1.0,1.8,1.55,{mull:2,frame:"#3d4a48",g0:"#88a8a4",g1:"#3f6461",g2:"#22383a"});
-  // 11 청록 유리
-  sd=22;at(TL.GREEN);grad(0,0,BAY,FHT,"#86b7ae","#3f7a72","#244a46");RM(0,0,BAY,FHT,22,130);for(let k=0;k<3;k++)EM(k*1.2+0.06,0.95,1.08,2.75,"#f4f0dc");
-  R(0,0,BAY,0.85,"#3b5f5a");lineJ([0,1.2,2.4],[0.85,3.75],"#c9d6d2");
-  // 12 회색 핀 + 유리
-  sd=23;at(TL.FIN);R(0,0,BAY,FHT,"#c8c9c5");win(0.35,0.6,2.9,2.9,{mull:2,tr:2.2,frame:"#5a5e60",g0:"#9db1ba",g1:"#577080",g2:"#2f3e47"});R(0,0,0.3,FHT,"#dedfdb");R(3.3,0,0.3,FHT,"#dedfdb");R(0.3,0,0.06,FHT,"rgba(0,0,0,0.25)");noise(150,0.04);
-  // 13 석재 패널(창 없음)
-  sd=24;at(TL.STONE);for(let i=0;i<3;i++)for(let j=0;j<4;j++){const k=0.93+rnd()*0.1;g.fillStyle=`rgb(${200*k|0},${192*k|0},${176*k|0})`;g.fillRect(x0+i*1.2*mx,Y(j*0.95+0.95),1.2*mx,0.95*my);}lineJ([0,1.2,2.4],[0,0.95,1.9,2.85],"#8f877a");RM(0,0,BAY,FHT,200,0);noise(300,0.05);
-  // 14 1층 유리(밝은 상점 유리, 짙은 틀)
-  sd=25;at(TL.GLASS);R(0,0,BAY,FHT,"#d8d6d0");win(0.1,0.15,3.4,3.2,{mull:3,tr:2.6,frame:"#33373a",g0:"#b9ccd2",g1:"#6c8790",g2:"#3a4c54",blind:false,em:"#fff0d2"});R(0,3.35,BAY,0.45,"#dcd9d2");
-  // 15 마감 3×3
-  {at(TL.TRIM);const sw=TW/3,shh=TH/3;const sub=(r,fn)=>{const sx=x0+(r%3)*sw,sy=y0+((r/3)|0)*shh;g.save();g.beginPath();g.rect(sx,sy,sw,shh);g.clip();fn(sx,sy,sw,shh);g.restore();};
-    const RMs=(r,rough,metal)=>{gr.fillStyle=`rgb(0,${rough},${metal})`;gr.fillRect((x0+(r%3)*sw)/4,(y0+((r/3)|0)*shh)/4,sw/4+0.5,shh/4+0.5);};
-    sd=40;sub(TR.WHITE,(x,y,w,h)=>{g.fillStyle="#ecebe6";g.fillRect(x,y,w,h);for(let i=0;i<120;i++){g.fillStyle=`rgba(90,90,85,${0.03+rnd()*0.05})`;g.fillRect(x+rnd()*w,y+rnd()*h,1+rnd()*2,1+rnd()*2);}});RMs(TR.WHITE,215,0);
-    sub(TR.ROOF,(x,y,w,h)=>{g.fillStyle="#8d8f8b";g.fillRect(x,y,w,h);for(let i=0;i<300;i++){const v=110+rnd()*80|0;g.fillStyle=`rgb(${v},${v},${v-4})`;g.fillRect(x+rnd()*w,y+rnd()*h,1.5,1.5);}});RMs(TR.ROOF,240,0);
-    sub(TR.METAL,(x,y,w,h)=>{g.fillStyle="#404347";g.fillRect(x,y,w,h);g.fillStyle="rgba(255,255,255,0.08)";g.fillRect(x,y,w,h*0.3);});RMs(TR.METAL,110,150);
-    sub(TR.ORANGE,(x,y,w,h)=>{g.fillStyle="#cf6e3c";g.fillRect(x,y,w,h);g.fillStyle="rgba(0,0,0,0.12)";for(let k=0;k<6;k++)g.fillRect(x+k*w/6,y,1,h);});RMs(TR.ORANGE,150,40);
-    sub(TR.BOARD,(x,y,w,h)=>{g.fillStyle="#3f6a52";g.fillRect(x,y,w,h);for(let i=0;i<9;i++){const C=["#f4efe0","#f6d36b","#e9a0a0","#a7cbe8","#ffffff","#c9e3b0"];g.fillStyle=C[(rnd()*C.length)|0];g.fillRect(x+4+rnd()*(w-26),y+4+rnd()*(h-30),12+rnd()*12,16+rnd()*12);}});RMs(TR.BOARD,200,0);
-    sub(TR.WOOD,(x,y,w,h)=>{g.fillStyle="#8a5a36";g.fillRect(x,y,w,h);for(let k=0;k<8;k++){g.fillStyle=k%2?"#7a4d2e":"#94633e";g.fillRect(x,y+k*h/8,w,h/8-1);}});RMs(TR.WOOD,210,0);
-    sub(TR.PAVR,(x,y,w,h)=>{g.fillStyle="#7a4a3c";g.fillRect(x,y,w,h);const n=6;for(let i=0;i<n;i++)for(let j=0;j<n*2;j++){const k=0.85+rnd()*0.25;g.fillStyle=`rgb(${168*k|0},${90*k|0},${70*k|0})`;g.fillRect(x+i*w/n+((j%2)*w/n/2)%w+1,y+j*h/(n*2)+1,w/n-2,h/(n*2)-2);}});RMs(TR.PAVR,225,0);
-    sub(TR.PAVG,(x,y,w,h)=>{g.fillStyle="#9b9a95";g.fillRect(x,y,w,h);const n=4;for(let i=0;i<n;i++)for(let j=0;j<n;j++){const k=0.92+rnd()*0.12;g.fillStyle=`rgb(${196*k|0},${194*k|0},${188*k|0})`;g.fillRect(x+i*w/n+1,y+j*h/n+1,w/n-2,h/n-2);}});RMs(TR.PAVG,225,0);
-    sub(TR.BRICK,(x,y,w,h)=>{g.fillStyle="#b9a796";g.fillRect(x,y,w,h);for(let j=0;j<12;j++)for(let i=-1;i<4;i++){const k=0.85+rnd()*0.25;g.fillStyle=`rgb(${150*k|0},${66*k|0},${46*k|0})`;g.fillRect(x+i*w/3+(j%2)*w/6+1,y+j*h/12+1,w/3-2,h/12-2);}});RMs(TR.BRICK,220,0);}
-  // 16 회색 금속 가로 패널 + 작은 네모창(83동 곡면)
-  sd=26;at(TL.METAL);for(let j=0;j<5;j++){const k=0.94+rnd()*0.08;R(0,j*0.76,BAY,0.76,`rgb(${150*k|0},${156*k|0},${162*k|0})`);R(0,j*0.76,BAY,0.03,"#6f757b");}RM(0,0,BAY,FHT,90,170);
-  win(1.4,1.3,0.8,0.8,{frame:"#55595d",blind:false});
-  // 17 연회색 금속 패널 + 파란 띠 + 둥근 창(57동)
-  sd=27;at(TL.STRIPE);R(0,0,BAY,FHT,"#d3d6d8");lineJ([0,1.2,2.4],[1.27,2.54],"#a9aeb2");R(0,0.35,BAY,0.16,"#3d6fb0");RM(0,0,BAY,FHT,120,120);RM(0,0.35,BAY,0.16,150,60);
-  win(0.25,1.0,1.9,1.7,{mull:2,frame:"#4c5257"});g.fillStyle="#3a4a52";g.beginPath();g.arc(x0+3.0*mx,Y(1.9),0.36*mx,0,7);g.fill();g.fillStyle="#7aa0b4";g.beginPath();g.arc(x0+3.0*mx,Y(1.9),0.28*mx,0,7);g.fill();
-  // 18 주황 패널 + 네모창(57-1동)
-  sd=28;at(TL.ORANGE);R(0,0,BAY,FHT,"#d88e52");for(let i=0;i<3;i++){const k=0.94+rnd()*0.1;R(i*1.2,0,1.2,FHT,`rgba(${226*k|0},${150*k|0},${92*k|0},0.6)`);}lineJ([0,1.2,2.4],[0.02],"#a8683a");RM(0,0,BAY,FHT,160,30);
-  win(0.5,1.0,1.1,1.55,{frame:"#3c3e40"});win(2.0,1.0,1.1,1.55,{frame:"#3c3e40"});
-  // 19 흰 격자 틀 + 파란 유리(자하연식당 위층)
-  sd=29;at(TL.JAHA);grad(0,0,BAY,FHT,"#5a93d0","#2f6aa8","#1f4a7c");RM(0,0,BAY,FHT,22,130);EM(0.3,0.5,3.0,2.9,"#fff0d0");
-  for(let k=0;k<4;k++)R(0.15+k*0.75*1.25,0.4,0.05,3.1,"#cfd8e0");R(0,0,BAY,0.45,"#eeeeea");R(0,3.45,BAY,0.35,"#eeeeea");R(0,0,0.3,FHT,"#f1f1ed");R(3.3,0,0.3,FHT,"#f1f1ed");RM(0,0,BAY,0.45,215,0);
-  // Close views use surfaces, not pictures of windows. Each pane, reveal and rail has its own UVs.
-  for(const [t,pal,mortar] of [
-    [TL.BROWN,[[74,57,55],[102,78,68],[92,67,59]],"#a39986"],
-    [TL.CLAY,[[141,107,78],[159,126,93],[151,116,86]],"#b5a18c"],
-    [TL.RUST,[[133,64,44],[157,83,60],[152,71,50]],"#b39c86"]]){
-    at(t);brick(0,0,BAY,FHT,pal,.075,.226,mortar);RM(0,0,BAY,FHT,224,0);
+  return decodeAtlasImage(url);
+}
+async function loadAtlas(){
+  const channels=["color","emissive","roughness-metalness"];
+  let images;
+  // Mirror the 512px longest-side cap that perf.js applies to mobile canvases.
+  const capped=!!T.__mobGuarded;
+  const tiers=MOBILE||capped?["-small"]:["","-small"];
+  for(const suffix of tiers){
+    try{
+      images=await Promise.all(channels.map(channel=>{
+        const size=capped&&channel==="color"?"-capped":suffix;
+        return loadAtlasImage("tex/humsoc-"+channel+size+".webp");
+      }));
+      break;
+    }catch{/* Try the smaller atlas if a file is unavailable. */}
   }
-  at(TL.CLAD);R(0,0,BAY,FHT,"#d6d2c8");noise(430,.065);
-  lineJ([0,1.8],[0,1.28,2.54],"#a7a59f");RM(0,0,BAY,FHT,202,0);
-  at(TL.SAND);R(0,0,BAY,FHT,"#bba99a");noise(390,.07);
-  lineJ([0,1.8],[0,.95,1.90,2.85],"#978c82");RM(0,0,BAY,FHT,213,0);
-  at(TL.LITES);
-  const glassColors=[["#89999c","#425655","#2f3936"],["#7396a3","#43717c","#254451"],
-    ["#485761","#343e49","#202832"],["#9fbac1","#78979b","#5d7178"]];
-  for(let i=0;i<4;i++)for(let j=0;j<2;j++){
-    const x=i*BAY/4,y=j*FHT/2,w=BAY/4,h=FHT/2,colors=glassColors[i];
-    grad(x,y,w,h,...colors);RM(x,y,w,h,i===2?34:68,i===2?166:96);
-    if(j){const blind=h*(.20+.065*i);R(x,y+h-blind,w,blind,i===2?"#798184":"#b7b8aa");
-      for(let row=.04;row<blind;row+=.078)R(x,y+h-row,w,.011,"rgba(69,66,58,0.42)");
-      EM(x,y,w,h-blind,"#e8ca9a");
-    }else EM(x,y,w,h,"#edd8ba");
-  }
-  at(TL.MEMBERS);
-  const coatings=["#404344","#a3a5a2","#d7d7cd","#875c3c","#645649","#94b5ae","#587f80","#adc0b7"];
-  for(let i=0;i<coatings.length;i++){const x=(i%4)*BAY/4,y=(i>>2)*FHT/2;
-    R(x,y,BAY/4,FHT/2,coatings[i]);RM(x,y,BAY/4,FHT/2,i>4?88:155,i>4?65:35);}
-  at(TL.ENTRY);
-  grad(0,0,BAY*.5,FHT,"#45645f","#304a42","#243831");
-  grad(BAY*.5,0,BAY*.25,FHT,"#718e86","#497e77","#345a52");
-  R(BAY*.75,0,BAY*.25,FHT,"#e6b544");
-  for(let row=0;row<6;row++)for(let col=0;col<6;col++)
-    R(BAY*(.766+col*.038),FHT*(.052+row*.161),BAY*.014,FHT*.082,"#f9cd60");
-  RM(0,0,BAY*.75,FHT,68,88);RM(BAY*.75,0,BAY*.25,FHT,215,0);
-  const map=tx(c,true),entryX=x0,entryY=y0,crest=new Image();
-  crest.onload=()=>{g.drawImage(crest,entryX+TW*.19,entryY+TH*.425,TW*.12,TH*.15);map.needsUpdate=true;};
-  crest.src="tex/snu-emblem-96.png";
-  return {map,emi:tx(ce,true),rmt:tx(cr,false)};}
+  if(!images)images=await Promise.all(fallbackAtlasImages.map(decodeAtlasImage));
+  const textures=images.map((image,i)=>{
+    const texture=new T.Texture(image);
+    texture.flipY=!(typeof ImageBitmap!=="undefined"&&image instanceof ImageBitmap);
+    if(i<2)texture.colorSpace=T.SRGBColorSpace;
+    texture.anisotropy=4;
+    texture.needsUpdate=true;
+    return texture;
+  });
+  return {map:textures[0],emi:textures[1],rmt:textures[2]};
+}
 
 /* ───────── 짓기 ───────── */
 let G=null,gh=null;
@@ -1210,7 +1112,7 @@ function mass(A,P,c,Y0,gmin){const nf=c.nf,fh=c.fh;const FMIN=-Math.min(4,Math.m
   roof(A,P,YT+0.15,TR.ROOF,0.9);
   // 옥상: 계단실, 실외기
   const ip=inner(P),L0=longest(P);if(c.ty!=="stone"&&polyDist(ip[0],ip[1],P)>3.5){boxT(A,ip,YT+0.15,Math.min(7,polyDist(ip[0],ip[1],P)*1.4),3.1,4.5,L0.ry,TRM(TR.WHITE),TRM(TR.ROOF),0.97);
-    sd=Math.abs(ip[0]*13+ip[1]*7)|0+3;for(let k=0;k<4;k++){const p=[ip[0]+Math.cos(L0.ry)*(5+k*1.6),ip[1]+Math.sin(L0.ry)*(5+k*1.6)];if(pip(p[0],p[1],P)&&polyDist(p[0],p[1],P)>1.5)boxT(A,p,YT+0.15,1.2,1.0,0.8,L0.ry,TRM(TR.METAL),TRM(TR.METAL),0.85);}}
+    for(let k=0;k<4;k++){const p=[ip[0]+Math.cos(L0.ry)*(5+k*1.6),ip[1]+Math.sin(L0.ry)*(5+k*1.6)];if(pip(p[0],p[1],P)&&polyDist(p[0],p[1],P)>1.5)boxT(A,p,YT+0.15,1.2,1.0,0.8,L0.ry,TRM(TR.METAL),TRM(TR.METAL),0.85);}}
   return {top,FMIN,YT,nw};}
 
 // 113동. 도로에서 왼쪽은 완만히 휜 녹색 유리, 오른쪽은 깊게 물린 식당 띠창과 콘크리트 차양이다.
@@ -1419,9 +1321,8 @@ function* addWallLettering(built) {
   return meshes;
 }
 
-function* build(){
+function* build(at){
   gh=(window.Roads&&Roads.groundHeight)?Roads.groundHeight:G.hAt;
-  const S=MOBILE?512:1024;const at=atlas(S);
   const env=()=>(window.Render&&Render.envMap)||G.scene.environment||null;
   const MF=new T.MeshStandardMaterial({color:"#ffffff",map:at.map,roughness:1,metalness:1,roughnessMap:at.rmt,metalnessMap:at.rmt,vertexColors:true,emissive:0xffffff,emissiveMap:at.emi,emissiveIntensity:0,envMapIntensity:0.9});
   if(env())MF.envMap=env();
@@ -1511,6 +1412,13 @@ function* build(){
   for(const d in built){
     yield;
     const B=built[d],geo=toGeo(B.A),jobs=B.A.windowJobs;
+    if(!meshes.length){
+      // Keep the old facade on the live building mesh while its replacement
+      // program links. Every district facade uses this material and vertex layout.
+      const replacement=new T.Mesh(geo,MF);
+      replacement.castShadow=replacement.receiveShadow=true;
+      yield replacement;
+    }
     const m=useMesh(B.b,geo,[MF]);meshes.push(m);
     const radius=Math.hypot(B.b.bb[2]-B.b.bb[0],B.b.bb[3]-B.b.bb[1])/2;
     const distance=()=>Math.hypot(G.camera.position.x-B.b.c[0],G.camera.position.z-B.b.c[1])-radius;
@@ -1674,19 +1582,34 @@ function* build(){
       }
       API.stats.draws=meshes.filter(m=>m.visible).length+inscriptionMeshes.filter(m=>m.visible&&m.parent.visible).length+(extra&&extra.visible?1:0)+(fence&&fence.visible?1:0);}catch(err){}};
   setInterval(tick,300);tick();
-  API.material=MF;API.extra=extra;API.built=Object.keys(built);API.stats.openings=openingCount;API.stats.farTris=Math.round(farTris);API.stats.tris=Math.round(tris+extraDetail);API.stats.tex=S;
+  API.material=MF;API.extra=extra;API.built=Object.keys(built);API.stats.openings=openingCount;API.stats.farTris=Math.round(farTris);API.stats.tris=Math.round(tris+extraDetail);API.stats.tex=at.map.image.width;
   API.ready=true;console.log("[HUMSOC]",JSON.stringify(API.stats));
 }
 
 (function wait(n){const g=window.__g;if(g&&g.B&&g.scene&&g.hAt&&g.camera&&g.BYDONG){G=g;
-    const go=((f)=>window.BuildQueue?BuildQueue.wrap("HUMSOC",f,{dong:"58"}):f)(()=>{
-      const parts=build();
+    function fail(e){console.warn("[HUMSOC]",e);API.error=String(e&&e.stack||e);API.ready=true;}
+    function queueBuildings(at){
+      const parts=build(at);
+      let waiting=false;
       function step(deadline){
-        try{do{if(parts.next().done)return true;}while(performance.now()<deadline);return false;}
-        catch(e){console.warn("[HUMSOC]",e);API.error=String(e&&e.stack||e);API.ready=true;return true;}
+        if(waiting)return false;
+        try{
+          do{
+            const {value:replacement,done}=parts.next();
+            if(done)return true;
+            if(replacement&&deadline!==Infinity){
+              waiting=window.Render?.prepareDetail?.(replacement,{keepVisible:true,onReady(){waiting=false;}});
+              if(waiting)return false;
+            }
+          }while(performance.now()<deadline);
+          return false;
+        }
+        catch(e){fail(e);return true;}
       }
       if(window.BuildQueue?.slices)BuildQueue.slices("HUMSOC-exteriors",step);else step(Infinity);
-    }); /* 첫 화면 뒤 가까운 것부터 짓기(perf.js BuildQueue) */
+    }
+    const load=()=>loadAtlas().then(queueBuildings).catch(fail);
+    const go=window.BuildQueue?BuildQueue.wrap("HUMSOC",load,{dong:"58"}):load;
     if(window.Roads&&Roads.whenReady&&!Roads.off){let done=false;Roads.whenReady(()=>{if(!done){done=true;go();}});setTimeout(()=>{if(!done){done=true;go();}},12000);}else go();}
   else if(n<1200)setTimeout(()=>wait(n+1),100);})(0);
 })();

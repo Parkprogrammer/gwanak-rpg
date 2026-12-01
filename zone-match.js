@@ -30,12 +30,28 @@ function boot(){const G=window.__g,R=window.Roads,el=performance.now()-t0;
   if(!(R&&(R.ready||R.off))&&el<40000)return setTimeout(boot,500);
   const ZA=window.ZoneAssets,RD=window.RealDetails;
   if(!((ZA&&ZA.ready)&&(RD&&RD.ready))&&el<70000)return setTimeout(boot,600);
-  const run=()=>{try{build(G);}catch(e){console.warn("[ZONE-MATCH]",e);API.error=String(e&&e.stack||e);API.ready=true;}};
-  if(window.BuildQueue)BuildQueue.add("ZONE-MATCH",run,{x:95,z:150});else run();}
+  const work=build(G);
+  let cpu=0;
+  function advance(deadline){
+    const start=performance.now();
+    try{
+      let part;
+      do{part=work.next();}while(!part.done&&performance.now()<deadline);
+      cpu+=performance.now()-start;
+      if(part.done){
+        API.stats.ms=Math.round(cpu);
+        API.ready=true;
+        window.dispatchEvent(new Event("zonematch:ready"));
+      }
+      return part.done;
+    }catch(e){console.warn("[ZONE-MATCH]",e);API.error=String(e&&e.stack||e);API.ready=true;return true;}
+  }
+  if(window.BuildQueue?.slices)BuildQueue.slices("ZONE-MATCH",advance);
+  else advance(Infinity);}
 setTimeout(boot,1500);
 
-function build(G){
-const T=THREE,scene=G.scene,D=G.D,tb=performance.now();
+function* build(G){
+const T=THREE,scene=G.scene,D=G.D;
 const R=(window.Roads&&Roads.ready&&!Roads.off&&Roads.isRoad)?window.Roads:null;
 const PF=window.PlacementFix&&PlacementFix.okAt?window.PlacementFix:null;
 const MOBILE=!!window.__isMobile||Math.min(innerWidth,innerHeight)<760||/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"");
@@ -55,9 +71,18 @@ const Y=(x,z)=>R?.lift?G.standingHeight(x,z):gH(x,z);
 
 /* ───────── 자리 검사 ───────── */
 const WATER=D.a.filter(a=>a.t==="water"&&a.p&&a.p.length>2);
-const PATHS=[];for(const r of D.r){if(!/^(footway|path|pedestrian|steps|cycleway|living_street)$/.test(r.t))continue;const hw=r.t==="pedestrian"?2.5:r.t==="steps"?2:1.3;for(let i=1;i<r.p.length;i++)PATHS.push([r.p[i-1],r.p[i],hw]);}
+const PATHS=[];
+for(const r of D.r){
+  yield;
+  if(!/^(footway|path|pedestrian|steps|cycleway|living_street)$/.test(r.t))continue;
+  const hw=r.t==="pedestrian"?2.5:r.t==="steps"?2:1.3;
+  for(let i=1;i<r.p.length;i++)PATHS.push([r.p[i-1],r.p[i],hw]);
+}
 const PG=new Map(),pk=(x,z)=>(Math.floor(x/20))+","+(Math.floor(z/20));
-for(const s of PATHS){const x0=Math.min(s[0][0],s[1][0])-4,x1=Math.max(s[0][0],s[1][0])+4,z0=Math.min(s[0][1],s[1][1])-4,z1=Math.max(s[0][1],s[1][1])+4;
+for(let i=0;i<PATHS.length;i++){
+  if(i%64===0)yield;
+  const s=PATHS[i];
+  const x0=Math.min(s[0][0],s[1][0])-4,x1=Math.max(s[0][0],s[1][0])+4,z0=Math.min(s[0][1],s[1][1])-4,z1=Math.max(s[0][1],s[1][1])+4;
   for(let gx=Math.floor(x0/20);gx<=Math.floor(x1/20);gx++)for(let gz=Math.floor(z0/20);gz<=Math.floor(z1/20);gz++){const k=gx+","+gz;if(!PG.has(k))PG.set(k,[]);PG.get(k).push(s);}}
 function pathDist(x,z){const l=PG.get(pk(x,z));if(!l)return 99;let m=99;for(const s of l){const d=segD(x,z,s[0],s[1])-s[2];if(d<m)m=d;}return m;}
 function nearestPathPt(x,z,maxD){const l=PG.get(pk(x,z));if(!l)return null;let best=null,bd=maxD||12;for(const s of l){const a=s[0],b=s[1];const dx=b[0]-a[0],dz=b[1]-a[1],L2=dx*dx+dz*dz||1;const t=clamp(((x-a[0])*dx+(z-a[1])*dz)/L2,0,1);const px=a[0]+dx*t,pz=a[1]+dz*t;const d=Math.hypot(px-x,pz-z);if(d<bd){bd=d;best={x:px,z:pz,ux:dx/Math.sqrt(L2),uz:dz/Math.sqrt(L2),hw:s[2],d};}}return best;}
@@ -66,10 +91,45 @@ const OTHER=[];const addS=(S,m)=>{try{for(const k in S){const v=S[k];const l=Arr
 addS(window.ZoneAssets&&ZoneAssets.spots,1.2);addS(window.RealDetails&&RealDetails.spots,1.0);addS(window.ASSETS&&ASSETS.spots,1.0);
 try{for(const it of (window.RealDetails&&RealDetails.list?RealDetails.list():[]))if(it&&typeof it.x==="number")OTHER.push([it.x,it.z,2]);}catch(e){}
 // 이미 씬에 있는 나무, 소품(InstancedMesh 인스턴스와 작은 Mesh, Group) 1m 칸 표시
-const OCC=new Set(),ok1=(x,z)=>Math.round(x)+","+Math.round(z);
-{const m4=new T.Matrix4(),v=new T.Vector3();const mark=(x,z,r)=>{const R2=Math.ceil(r);for(let i=-R2;i<=R2;i++)for(let j=-R2;j<=R2;j++)if(i*i+j*j<=r*r+0.5)OCC.add(ok1(x+i,z+j));};
-  scene.traverse(o=>{if(o.isInstancedMesh&&o.count<20000&&o.visible){const big=/tree|pine|zel|cherry|crown|trunk|veg|bush/i.test(o.name||"");for(let i=0;i<o.count;i++){o.getMatrixAt(i,m4);const e=m4.elements;if(e[0]===0&&e[5]===0&&e[10]===0)continue;v.setFromMatrixPosition(m4);if(o.parent&&o.parent!==scene)v.applyMatrix4(o.parent.matrixWorld);mark(v.x,v.z,big?1.6:0.7);}}
-    else if((o.isMesh||o.isGroup)&&o.parent===scene&&!o.isInstancedMesh){if(o.geometry&&o.geometry.boundingSphere===null)try{o.geometry.computeBoundingSphere();}catch(e){}const bs=o.geometry&&o.geometry.boundingSphere;if(bs&&bs.radius>8)return;v.setFromMatrixPosition(o.matrixWorld);mark(v.x,v.z,0.8);}});}
+const OCC=new Set(),minZ=Math.floor(Z0),maxZ=Math.ceil(Z1),stride=maxZ-minZ+1;
+// Use one integer per 1m cell. Rows outside the map must not alias a neighbouring column.
+const cell=(x,z)=>Math.round(x)*stride+Math.round(z)-minZ;
+{
+  const candidates=[],m4=new T.Matrix4(),v=new T.Vector3();
+  // Snapshot object membership before yielding. Instance scans can then share frames with play.
+  scene.traverse(o=>{
+    if(o.isInstancedMesh ? o.count<20000&&o.visible : (o.isMesh||o.isGroup)&&o.parent===scene)candidates.push(o);
+  });
+  function mark(x,z,r){
+    const cx=Math.round(x),cz=Math.round(z),n=Math.ceil(r);
+    for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){
+      const row=cz+j;
+      if(i*i+j*j<=r*r+0.5&&row>=minZ&&row<=maxZ)OCC.add((cx+i)*stride+row-minZ);
+    }
+  }
+  for(const o of candidates){
+    yield;
+    if(o.isInstancedMesh){
+      const big=/tree|pine|zel|cherry|crown|trunk|veg|bush/i.test(o.name||"");
+      const count=o.count;
+      for(let i=0;i<count;i++){
+        if(i%64===0)yield;
+        o.getMatrixAt(i,m4);
+        const e=m4.elements;
+        if(e[0]===0&&e[5]===0&&e[10]===0)continue;
+        v.setFromMatrixPosition(m4);
+        if(o.parent&&o.parent!==scene)v.applyMatrix4(o.parent.matrixWorld);
+        mark(v.x,v.z,big?1.6:0.7);
+      }
+    }else{
+      if(o.geometry&&o.geometry.boundingSphere===null)try{o.geometry.computeBoundingSphere();}catch(e){}
+      const bs=o.geometry&&o.geometry.boundingSphere;
+      if(bs&&bs.radius>8)continue;
+      v.setFromMatrixPosition(o.matrixWorld);
+      mark(v.x,v.z,0.8);
+    }
+  }
+}
 const USED=[];const use=(x,z,r)=>USED.push([x,z,r]);
 function free(x,z,r,o){o=o||{};
   if(x<X0+3||x>X1-3||z<Z0+3||z>Z1-3)return false;
@@ -82,9 +142,21 @@ function free(x,z,r,o){o=o||{};
   if(!o.walkOk&&pathDist(x,z)<r+0.3)return false;
   for(const q of OTHER)if(Math.abs(q[0]-x)<r+q[2]&&Math.abs(q[1]-z)<r+q[2]&&Math.hypot(q[0]-x,q[1]-z)<r+q[2])return false;
   for(const q of USED)if(Math.abs(q[0]-x)<r+q[2]&&Math.hypot(q[0]-x,q[1]-z)<r+q[2])return false;
-  if(!o.occOk&&OCC.has(ok1(x,z)))return false;
+  if(!o.occOk&&OCC.has(cell(x,z)))return false;
   return true;}
-const near=(x,z,r,o)=>{if(free(x,z,r,o))return [x,z];const mx=(o&&o.max)||3;for(let rad=0.7;rad<=mx;rad+=0.7){const n=Math.max(6,Math.round(rad*6));for(let i=0;i<n;i++){const a=i/n*6.283+rad;const px=x+Math.cos(a)*rad,pz=z+Math.sin(a)*rad;if(free(px,pz,r,o))return [px,pz];}}return null;};
+function* near(x,z,r,o){
+  if(free(x,z,r,o))return [x,z];
+  const mx=(o&&o.max)||3;
+  for(let rad=0.7;rad<=mx;rad+=0.7){
+    yield;
+    const n=Math.max(6,Math.round(rad*6));
+    for(let i=0;i<n;i++){
+      const a=i/n*6.283+rad,px=x+Math.cos(a)*rad,pz=z+Math.sin(a)*rad;
+      if(free(px,pz,r,o))return [px,pz];
+    }
+  }
+  return null;
+}
 
 /* ───────── 계절 ───────── */
 const seasonNow=()=>{const s=document.body.dataset.season;if(s)return s;try{const m=new Date(2026,2,2+G.dayIdx()).getMonth()+1;return m>=3&&m<=5?"spring":m<=8?"summer":m<=11?"autumn":"winter";}catch(e){return "spring";}};
@@ -154,12 +226,18 @@ function tree(sp,x,z,h){const y=gH(x,z)-0.1;const tr=sp==="pine"?0.16:sp==="will
 function shrub(sp,x,z,s,y0){const y=(y0!=null?y0:Y(x,z))-0.05;add("shrub",x,y+s*0.28,z,s*(0.9+rnd()*0.3),s*0.62,s*(0.9+rnd()*0.3),rnd()*6.28,null,{sp});}
 function rock(x,z,s,y0){const y=y0!=null?y0:gH(x,z);const v=rnd();const c=v<0.35?"#8d877c":v<0.7?"#7a756b":"#9b9488";add("rock",x,y+s*0.18,z,s*(1+rnd()*0.4),s*(0.6+rnd()*0.3),s*(0.9+rnd()*0.4),rnd()*6.28,c,{rx:(rnd()-0.5)*0.4,rz:(rnd()-0.5)*0.4});}
 
-const ZONES=[];function zone(id,name,c,Rr,fn){const z={id,name,c,R:Rr,n:{},src:[]};curZ=z;try{fn(z);}catch(e){console.warn("[ZONE-MATCH] zone",id,e);z.err=String(e);}ZONES.push(z);return z;}
+const ZONES=[];
+function* zone(id,name,c,Rr,fn){
+  const z={id,name,c,R:Rr,n:{},src:[]};
+  curZ=z;
+  try{yield* fn(z);}catch(e){console.warn("[ZONE-MATCH] zone",id,e);z.err=String(e);}
+  ZONES.push(z);
+}
 
 /* ═════════ 1) 자하연 ═════════ */
 const JA=(D.a.find(a=>a.n==="자하연")||{p:[[76.3,144.6],[88.3,158],[109.2,165.5],[117,153],[86.4,131.4]]}).p;
 let DUCK=null;
-zone("jaha","자하연",[97,150],70,z=>{
+yield* zone("jaha","자하연",[97,150],70,function*(z){
   z.src=["2147","2891","2534","3121","2086","3715","3736"];
   const lm=window.Landmarks&&Landmarks._dbg&&Landmarks._dbg.LMS&&Landmarks._dbg.LMS.find(s=>s.id==="jaha");
   const cx=JA.reduce((s,p)=>s+p[0],0)/JA.length,cz=JA.reduce((s,p)=>s+p[1],0)/JA.length;const level=lm&&lm.level!=null?lm.level:gH(cx,cz)-0.03;
@@ -169,7 +247,7 @@ zone("jaha","자하연",[97,150],70,z=>{
   for(let i=0;i<JA.length;i++){const a=JA[i],b=JA[(i+1)%JA.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]);const ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L;let nx=-uz,nz=ux;
     if(pip((a[0]+b[0])/2+nx*1.2,(a[1]+b[1])/2+nz*1.2,JA)){nx=-nx;nz=-nz;}// nx 바깥(물 밖)
     const isDeck=(a===deckA&&b===deckB);if(isDeck){prevPost=null;continue;}
-    for(let t=0.4;t<L-0.2;t+=0.85){const x=a[0]+ux*t,zz=a[1]+uz*t;if(onDeck(x,zz))continue;
+    for(let t=0.4;t<L-0.2;t+=0.85){yield;const x=a[0]+ux*t,zz=a[1]+uz*t;if(onDeck(x,zz))continue;
       // 물가 자연석 호안: 물 쪽으로 반쯤 걸친 돌
       const s=0.55+rnd()*0.55;const rx=x-nx*0.15,rz=zz-nz*0.15;if(R&&R.blocked&&R.blocked(rx+nx*0.6,rz+nz*0.6,0))continue;
       rock(rx,rz,s,Math.min(gH(rx,rz),level+0.25)-0.05);nRock++;
@@ -186,7 +264,7 @@ zone("jaha","자하연",[97,150],70,z=>{
   }
   // 물가 나무: 벚나무(봄 꽃, 2147, 3121), 단풍나무(가을, 2086). 물가에서 3~10m, 보행로 밖
   let nT=0;const want=Math.round(11*DENS);
-  for(let i=0;i<260&&nT<want;i++){const e=Math.floor(rnd()*JA.length),a=JA[e],b=JA[(e+1)%JA.length];if(a===deckA&&b===deckB)continue;const t=rnd();const x0=a[0]+(b[0]-a[0])*t,z0=a[1]+(b[1]-a[1])*t;
+  for(let i=0;i<260&&nT<want;i++){if(i%8===0)yield;const e=Math.floor(rnd()*JA.length),a=JA[e],b=JA[(e+1)%JA.length];if(a===deckA&&b===deckB)continue;const t=rnd();const x0=a[0]+(b[0]-a[0])*t,z0=a[1]+(b[1]-a[1])*t;
     const ang=rnd()*6.283,d=3+rnd()*8;const x=x0+Math.cos(ang)*d,zz=z0+Math.sin(ang)*d;if(pip(x,zz,JA)||edgeD(x,zz,JA)<2.5)continue;if(!free(x,zz,1.4))continue;
     const sp=nT%3===2?"maple":"cherry";tree(sp,x,zz,sp==="cherry"?6.5+rnd()*2.5:5+rnd()*2);nT++;}
   // 일렬 분수 노즐(사진 2147, 3121: 연못 가운데 한 줄로 8~10개 물줄기)
@@ -194,27 +272,27 @@ zone("jaha","자하연",[97,150],70,z=>{
   for(let t=-0.15;t<=1.15;t+=0.13){const x=f1[0]+(f2[0]-f1[0])*t,zz=f1[1]+(f2[1]-f1[1])*t;if(!pip(x,zz,JA))continue;add("jet",x,level,zz,1,1.1+0.5*Math.sin(t*9),1,0);nJ++;}
   z.jet=nJ;z.level=level;
   // 흰 오리(2534 '자하연에 사는 오리')
-  const dm=new T.Mesh(duckGeo,MATL({vertexColors:true}));dm.visible=false;dm.userData.__pfDone=1;scene.add(dm);DUCK={m:dm,level,ph:rnd()*6};
+  const dm=new T.Mesh(duckGeo,MATL({vertexColors:true}));dm.visible=false;dm.userData.__pfDone=1;DUCK={m:dm,level,ph:rnd()*6};
   z.rocks=nRock;z.fence=nFence;z.slope=nSl;z.trees=nT;});
 
 /* ═════════ 2) 사회대, 경영대 거리 ═════════ */
-zone("socbiz","사회대 16동, 83동 앞",[30,-170],90,z=>{
+yield* zone("socbiz","사회대 16동, 83동 앞",[30,-170],90,function*(z){
   z.src=["2147"];const b16=G.BYDONG&&G.BYDONG.get("16"),b83=G.BYDONG&&G.BYDONG.get("83");let nS=0,nT=0;
   for(const b of [b16,b83]){if(!b)continue;const d=b.door!=null&&G.NODES[b.door]?G.NODES[b.door]:b.c;
     // 출입구 앞 보행로 가장자리를 따라 둥근 관목 무더기(사진 2147_0, 2147_1: 경사 화단의 둥근 회양목, 철쭉)
-    for(let i=0;i<120&&nS<Math.round(36*DENS);i++){const a=rnd()*6.283,r=6+rnd()*22;const x=d[0]+Math.cos(a)*r,zz=d[1]+Math.sin(a)*r;const pp=nearestPathPt(x,zz,5);if(!pp)continue;
+    for(let i=0;i<120&&nS<Math.round(36*DENS);i++){if(i%8===0)yield;const a=rnd()*6.283,r=6+rnd()*22;const x=d[0]+Math.cos(a)*r,zz=d[1]+Math.sin(a)*r;const pp=nearestPathPt(x,zz,5);if(!pp)continue;
       const side=((x-pp.x)*-pp.uz+(zz-pp.z)*pp.ux)>0?1:-1;const qx=pp.x-pp.uz*side*(pp.hw+0.9),qz=pp.z+pp.ux*side*(pp.hw+0.9);if(!free(qx,qz,0.6))continue;
       shrub(rnd()<0.6?"roundShrub":"azalea",qx,qz,1.0+rnd()*0.6);use(qx,qz,0.7);nS++;}
-    for(let i=0;i<80&&nT<Math.round(6*DENS);i++){const a=rnd()*6.283,r=10+rnd()*24;const x=d[0]+Math.cos(a)*r,zz=d[1]+Math.sin(a)*r;if(!free(x,zz,1.6))continue;tree("cherry",x,zz,6+rnd()*2);nT++;}}
+    for(let i=0;i<80&&nT<Math.round(6*DENS);i++){if(i%8===0)yield;const a=rnd()*6.283,r=10+rnd()*24;const x=d[0]+Math.cos(a)*r,zz=d[1]+Math.sin(a)*r;if(!free(x,zz,1.6))continue;tree("cherry",x,zz,6+rnd()*2);nT++;}}
   z.shrubs=nS;z.trees=nT;});
 // 223 우석경제관 앞 건널목 모서리 주황 차선규제봉(사진 3370_0)
-zone("ws223","우석경제관 앞",[400,-372],60,z=>{z.src=["3370"];const b=G.BYDONG&&G.BYDONG.get("223");if(!b||!R||!R.crossings)return;let best=null;
+yield* zone("ws223","우석경제관 앞",[400,-372],60,function*(z){z.src=["3370"];const b=G.BYDONG&&G.BYDONG.get("223");if(!b||!R||!R.crossings)return;let best=null;
   try{for(const c of R.crossings()){const cx=c.x!=null?c.x:c[0],cz=c.z!=null?c.z:c[1];const d=Math.hypot(cx-b.c[0],cz-b.c[1]);if(d<70&&(!best||d<best.d))best={x:cx,z:cz,d};}}catch(e){}
   // The August 2026 crossing view shows a wedge of box hedges around the
   // lecture-hall columns. The entrance stairs run along its left edge.
   const [a,c]=b.p.slice(4,6),w=Math.hypot(c[0]-a[0],c[1]-a[1]),ux=(c[0]-a[0])/w,uz=(c[1]-a[1])/w;
   const bed=(s,d)=>[a[0]+ux*s-uz*d,a[1]+uz*s+ux*d],limit=s=>5.05-.37*(s-5.25);
-  for(let s=5.65;s<15;s+=.85){
+  for(let s=5.65;s<15;s+=.85){yield;
     for(let d=.55;d<limit(s)-.28;d+=.91){
       const [x,z]=bed(s,d);
       if(R.isRoad(x,z)||R.isSidewalk?.(x,z))continue;
@@ -239,17 +317,24 @@ zone("ws223","우석경제관 앞",[400,-372],60,z=>{z.src=["3370"];const b=G.BY
 
 /* ═════════ 3) 버들골 둘레 ═════════ */
 const PUNG=[393.6,402.2];
-zone("budle","버들골",[446,420],180,z=>{
+yield* zone("budle","버들골",[446,420],180,function*(z){
   z.src=["3554","3143","2609","3136"];const BP=(D.a.find(a=>a.n==="버들골")||{}).p;if(!BP)return;
+  const minX=Math.min(...BP.map(p=>p[0]))-14,maxX=Math.max(...BP.map(p=>p[0]))+14;
+  const minZ=Math.min(...BP.map(p=>p[1]))-14,maxZ=Math.max(...BP.map(p=>p[1]))+14;
   const inP=(x,zz)=>pip(x,zz,BP)&&Math.hypot(x-PUNG[0],zz-PUNG[1])>38;
   // 잔디 비탈의 큰 활엽수 몇 그루(3554_0~3: 넓게 흩어진 느티나무, 플라타너스, 아래 벤치)
-  let nT=0;const wantT=Math.round(14*DENS);for(let i=0;i<500&&nT<wantT;i++){const x=345+rnd()*195,zz=205+rnd()*440;if(!inP(x,zz)||edgeD(x,zz,BP)<6)continue;if(!free(x,zz,3.2))continue;
+  let nT=0;const wantT=Math.round(14*DENS);for(let i=0;i<500&&nT<wantT;i++){if(i%8===0)yield;const x=345+rnd()*195,zz=205+rnd()*440;if(!inP(x,zz)||edgeD(x,zz,BP)<6)continue;if(!free(x,zz,3.2))continue;
     if(USED.some(q=>q[2]>1.5&&Math.hypot(q[0]-x,q[1]-zz)<16))continue;tree(rnd()<0.6?"zel":"plane",x,zz,10+rnd()*4);nT++;}
   // 길가: 능수버들(3554_5, 3554_6), 길 따라 벤치(3554_0~3, 3554_8), 볼라드 등(3554_8), 단풍 가로수 줄(3143_7, 3143_8)
   let nW=0,nB=0,nL=0,nR=0;const step=LOW?14:9;
-  for(const s of PATHS){const a=s[0],b=s[1];const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<4)continue;const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;if(!pip(mx,mz,BP)&&edgeD(mx,mz,BP)>14)continue;if(Math.hypot(mx-PUNG[0],mz-PUNG[1])<40)continue;
+  for(let i=0;i<PATHS.length;i++){
+    if(i%64===0)yield;
+    const s=PATHS[i],a=s[0],b=s[1],mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;
+    if(mx<minX||mx>maxX||mz<minZ||mz>maxZ)continue;
+    const L=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    if(L<4||(!pip(mx,mz,BP)&&edgeD(mx,mz,BP)>14)||Math.hypot(mx-PUNG[0],mz-PUNG[1])<40)continue;
     const ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L;
-    for(let t=step*rnd();t<L;t+=step){const x=a[0]+ux*t,zz=a[1]+uz*t;const sd=((Math.floor(t/step)+nL)%2)?1:-1;const nx=-uz*sd,nz=ux*sd;
+    for(let t=step*rnd();t<L;t+=step){yield;const x=a[0]+ux*t,zz=a[1]+uz*t;const sd=((Math.floor(t/step)+nL)%2)?1:-1;const nx=-uz*sd,nz=ux*sd;
       // 볼라드 등: 길 가장자리 0.5m
       {const qx=x+nx*(s[2]+0.45),qz=zz+nz*(s[2]+0.45);if(free(qx,qz,0.15,{occOk:true})){add("boll",qx,Y(qx,qz)-0.02,qz,1,1,1,0);use(qx,qz,0.25);nL++;}}
       const r=rnd();
@@ -262,14 +347,14 @@ zone("budle","버들골",[446,420],180,z=>{
   z.trees=nT;z.willow=nW;z.bench=nB;z.boll=nL;z.row=nR;});
 
 /* ═════════ 4) 관악사 삼거리, 단지 길 ═════════ */
-zone("dorm","관악사 삼거리, 단지",[590,0],260,z=>{
+yield* zone("dorm","관악사 삼거리, 단지",[590,0],260,function*(z){
   z.src=["snu.ac.kr dorm","2440","2073","3751"];
   // 단지 길 따라 어린 가로수(2440: 길가 은행나무 줄, 2073_1: 단지 보행로 가로수)와 낮은 회양목 띠
   let nT=0,nH=0;const BB=[470,-460,740,220];
-  for(const r of D.r){if(!/^(service|residential|tertiary|unclassified|secondary)$/.test(r.t))continue;
+  for(const r of D.r){yield;if(!/^(service|residential|tertiary|unclassified|secondary)$/.test(r.t))continue;
     for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i];const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<6)continue;const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;if(mx<BB[0]||mx>BB[2]||mz<BB[1]||mz>BB[3])continue;
       const ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L;
-      for(let t=4;t<L-3;t+=LOW?16:11){const x=a[0]+ux*t,zz=a[1]+uz*t;for(const sd of [1,-1]){
+      for(let t=4;t<L-3;t+=LOW?16:11){yield;const x=a[0]+ux*t,zz=a[1]+uz*t;for(const sd of [1,-1]){
         // 차도 가장자리에서 바깥으로 나가며 인도 바깥 첫 땅을 찾는다
         let q=null;for(let o=3;o<11;o+=0.5){const qx=x-uz*sd*o,qz=zz+ux*sd*o;if(R&&(R.isRoad(qx,qz)||(R.isSidewalk&&R.isSidewalk(qx,qz))))continue;q=[qx,qz];break;}
         if(!q||!free(q[0]+(-uz*sd)*0.9,q[1]+ux*sd*0.9,1.2))continue;const qx=q[0]-uz*sd*0.9,qz=q[1]+ux*sd*0.9;
@@ -283,21 +368,23 @@ zone("dorm","관악사 삼거리, 단지",[590,0],260,z=>{
   z.trees=nT+1;z.hedge=nH;});
 
 /* ═════════ 5) 데이터사이언스대학원(942, 943) 앞 회전 광장 ═════════ */
-zone("ds","데이터사이언스대학원 앞",[850,-445],90,z=>{
+yield* zone("ds","데이터사이언스대학원 앞",[850,-445],90,function*(z){
   z.src=["3035"];const a=G.BYDONG&&G.BYDONG.get("942"),b=G.BYDONG&&G.BYDONG.get("943");if(!a||!b)return;
   // 두 동 출입구 가운데 쪽 빈 땅 → 둥근 화단(경계석) + 다듬은 소나무 셋 + 유리 피라미드 둘
   const da=a.door!=null&&G.NODES[a.door]?G.NODES[a.door]:a.c,db=b.door!=null&&G.NODES[b.door]?G.NODES[b.door]:b.c;const c0=[(da[0]+db[0])/2,(da[1]+db[1])/2];
-  let ctr=null;for(let rr=0;rr<30&&!ctr;rr+=2)for(let k=0;k<12&&!ctr;k++){const x=c0[0]+Math.cos(k/12*6.283)*rr,zz=c0[1]+Math.sin(k/12*6.283)*rr;if(free(x,zz,4.6))ctr=[x,zz];}
+  let ctr=null;for(let rr=0;rr<30&&!ctr;rr+=2)for(let k=0;k<12&&!ctr;k++){if(k===0)yield;const x=c0[0]+Math.cos(k/12*6.283)*rr,zz=c0[1]+Math.sin(k/12*6.283)*rr;if(free(x,zz,4.6))ctr=[x,zz];}
   if(!ctr)return;const y=gH(ctr[0],ctr[1]);
   for(let k=0;k<24;k++){const t=k/24*6.283,x=ctr[0]+Math.cos(t)*4,zz=ctr[1]+Math.sin(t)*4;add("curb",x,y-0.1,zz,1.1,0.45,0.35,t+Math.PI/2);}
   tree("pine",ctr[0],ctr[1],4.2);tree("pine",ctr[0]+2,ctr[1]-1.5,3.2);tree("pine",ctr[0]-2.1,ctr[1]+1.2,3.4);
-  for(const s of [[1,0.6],[-1,-0.6]]){const p=near(ctr[0]+s[0]*8,ctr[1]+s[1]*8,1.5,{max:6});if(!p)continue;const yy=gH(p[0],p[1]);add("curb",p[0],yy-0.1,p[1],3,0.5,3,0.3);add("pyr",p[0],yy+0.4,p[1],2.6,1.6,2.6,0.3);use(p[0],p[1],1.8);}
+  for(const s of [[1,0.6],[-1,-0.6]]){const p=yield* near(ctr[0]+s[0]*8,ctr[1]+s[1]*8,1.5,{max:6});if(!p)continue;const yy=gH(p[0],p[1]);add("curb",p[0],yy-0.1,p[1],3,0.5,3,0.3);add("pyr",p[0],yy+0.4,p[1],2.6,1.6,2.6,0.3);use(p[0],p[1],1.8);}
   use(ctr[0],ctr[1],4.6);});
 
 /* ───────── InstancedMesh 만들기, 거리별 채우기, 계절 색 ───────── */
-const root=new T.Group();root.name="zone-match";root.userData.__pfDone=1;scene.add(root);
+const root=new T.Group();root.name="zone-match";root.userData.__pfDone=1;
 const col=new T.Color();let SEA=seasonNow();
-for(const k in K){const kd=K[k];if(!kd.inst.length)continue;const im=new T.InstancedMesh(kd.geo,kd.mat,kd.inst.length);im.name="zm-"+k;im.count=0;im.frustumCulled=false;im.castShadow=kd.shadow;im.receiveShadow=k!=="jet"&&k!=="pyr";
+for(const k in K){
+  yield;
+  const kd=K[k];if(!kd.inst.length)continue;const im=new T.InstancedMesh(kd.geo,kd.mat,kd.inst.length);im.name="zm-"+k;im.count=0;im.frustumCulled=false;im.castShadow=kd.shadow;im.receiveShadow=k!=="jet"&&k!=="pyr";
   im.instanceMatrix.setUsage(T.DynamicDrawUsage);if(kd.inst.some(q=>q.col||q.sp))im.instanceColor=new T.InstancedBufferAttribute(new Float32Array(kd.inst.length*3),3);im.userData.__pfDone=1;kd.im=im;root.add(im);}
 const HIDE=new T.Matrix4().makeScale(0,0,0);
 function fill(active){for(const k in K){const kd=K[k],im=kd.im;if(!im)continue;let n=0;
@@ -314,6 +401,8 @@ function lod(force){const c=G.camera.position;const act=new Set();for(const z of
   const k2=[...act].map(z=>z.id).join(",");if(k2!==key||force){key=k2;ACT=act;fill(act);}
   const h=hour();lampMat.emissiveIntensity=(h<6.3||h>=18.3)?1.1:0;}
 lod(true);
+if(DUCK)scene.add(DUCK.m);
+scene.add(root);
 let last=performance.now(),acc=0,accS=0;
 function tick(now){if(document.hidden){last=now;requestAnimationFrame(tick);return;}
   const dt=Math.min(0.1,(now-last)/1000);last=now;acc+=dt;accS+=dt;
@@ -328,8 +417,8 @@ requestAnimationFrame(tick);
 /* ───────── API ───────── */
 const counts={};for(const k in K)counts[k]=K[k].inst.length;
 API.zones=ZONES.map(z=>({id:z.id,name:z.name,c:z.c,R:z.R,n:z.n,src:z.src,err:z.err,info:Object.fromEntries(Object.entries(z).filter(([k,v])=>typeof v==="number"&&!["R"].includes(k)))}));
-API.stats={ms:Math.round(performance.now()-tb),counts,drawCalls:Object.values(K).filter(k=>k.im).length,season:SEA,low:LOW};
+API.stats={counts,drawCalls:Object.values(K).filter(k=>k.im).length,season:SEA,low:LOW};
 API.season=s=>{SEA=s||seasonNow();fill(ACT);API.stats.season=SEA;};
-API.ready=true;try{window.dispatchEvent(new Event("zonematch:ready"));}catch(e){}
+
 }
 })();

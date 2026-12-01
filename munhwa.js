@@ -338,7 +338,9 @@ function* buildConstructionSite(){
   yield;
   const mat=new T.MeshLambertMaterial({map:texture,vertexColors:true,side:T.DoubleSide});
   patchAtlas(mat,G.renderer.capabilities.isWebGL2);
-  const m=b.mesh;if(m.geometry)m.geometry.dispose();m.geometry=toGeo(shell);m.material=mat;
+  const geometry=toGeo(shell);
+  yield* FacadeInstances.prepareSurface(geometry,mat);
+  const m=b.mesh;if(m.geometry)m.geometry.dispose();m.geometry=geometry;m.material=mat;
   m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);m.castShadow=true;m.receiveShadow=true;m.userData.munhwa=1;
   b.constructionStatus=english?"Cultural Center renovation in progress":"문화관 리모델링 공사 중";
   b.fl=0;b.h=edge+3.5-F0;b.top=edge+3.5;b.H=b.top-b.ground;
@@ -605,16 +607,7 @@ function relabel(){if(!b)return;b.label=LABEL;
 /* ───────── 시작 ───────── */
 (function wait(n){const g=window.__g;if(g&&g.B&&g.scene&&g.hAt&&g.camera){G=g;
     if(API.off){b=G.B.find(o=>o.dong==="73");relabel();return;}
-    const start=()=>{
-      const steps=build();
-      const advance=deadline=>{
-        try{do{if(steps.next().done)return true;}while(performance.now()<deadline);}
-        catch(e){console.warn("[MUNHWA]",e);API.error=String(e&&e.stack||e);return true;}
-        return false;
-      };
-      if(window.BuildQueue?.slices)BuildQueue.slices("MUNHWA.model",advance);
-      else advance(Infinity);
-    };
+    const start=()=>FacadeInstances.buildZone("MUNHWA.model",build(),API,true);
     const go=window.BuildQueue?BuildQueue.wrap("MUNHWA",start,{dong:"73"}):start;
     if(window.Roads&&Roads.whenReady&&!Roads.off){let done=false;Roads.whenReady(()=>{if(!done){done=true;go();}});setTimeout(()=>{if(!done){done=true;go();}},12000);}else go();}
   else if(n<1200)setTimeout(()=>wait(n+1),100);})(0);

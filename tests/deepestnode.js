@@ -112,6 +112,34 @@ const pFront=DP.posters.find(p=>p.id==="front"),pWest=DP.posters.find(p=>p.id===
 ok("301동 정면 공고: 유리벽 북쪽(-z)을 정면으로 향함",pFront&&Math.cos(pFront.grp.rotation.y)<-0.99&&pFront.x>132&&pFront.x<135,pFront&&{x:pFront.x,z:pFront.z,ry:pFront.grp.rotation.y});
 ok("301동 서쪽 공고: 서쪽(-x)을 정면으로 향함",pWest&&Math.sin(pWest.grp.rotation.y)<-0.99&&pWest.x<106.9&&pWest.z>1370&&pWest.z<1378,pWest&&{x:pWest.x,z:pWest.z,ry:pWest.grp.rotation.y});
 
+// No poster drawing at the gate. Both wall and freestanding variants register their
+// interaction point before a single canvas command or geometry upload.
+for(const towers of [true,false]){
+  const test=mkCtx(),g=test.PlayKit.G();
+  let task,canvases=0;
+  const create=test.document.createElement;
+  test.document.createElement=tag=>{if(tag==="canvas")canvases++;return create(tag);};
+  test.EngTowers.off=!towers;
+  test.performance={now:()=>1};
+  test.BuildQueue={slices(name,step,distance){task={step,distance};}};
+  g.P.x=-230.2;g.P.z=-423.9;
+  vm.runInNewContext(dpSrc,test);
+  const posters=test.Deepest.posters;
+  const shape=towers?"외벽":"게시판";
+  ok(shape+" 위치 즉시 등록, 정문에서는 페인트 대기",posters.length===(towers?2:1)&&canvases===0&&task.distance()===Infinity);
+  const poster=posters[0];
+  g.P.x=poster.px;g.P.z=poster.pz;
+  ok(shape+" 접근 시 그림 생성 전부터 E 상호작용",spots[spots.length-1].t()&&task.distance()<6.5);
+  g.P.inside=true;
+  ok(shape+" 실내에서는 텍스처 생성 대기",task.distance()===Infinity);
+  g.P.inside=false;
+  let calls=1;
+  while(!task.step(0)&&calls<100)calls++;
+  const tex=poster.grp.children[1]?.m.map;
+  ok(shape+" 그림을 분할하고 표지마다 동일한 텍스처 사용",calls>2&&calls<100&&canvases===1&&!!tex&&
+    posters.every(p=>p.grp.children[1].m.map===tex&&p.lab)&&poster.grp.children.length===(towers?2:4));
+}
+
 // 스피드런 27개 조합 전체 경로 검증(바위 충돌 0, 맨해튼 거리 1, 단 워프 (4,1)->(4,4) 허용)
 let badPaths=[];
 for(const eps of ["low","mid","high"])for(const rew of ["grass","step","none"])for(const gpu of ["cpu","a100","a100x4"]){

@@ -12,7 +12,6 @@ function* build(G){
   const grade=window.Roads?.groundHeight||G.hAt;
   const buildings=G.B.filter(b=>!b.collapsed&&!b.layer&&!b.shelterType&&b.p?.length>=3&&b.dong!=="301"&&b.dong!=="302");
   const outlines=new Map(),grid=new Map(),cell=16,tolerance=.25;
-  const key=(x,z)=>Math.floor(x/cell)+","+Math.floor(z/cell);
   for(const b of buildings){
     yield;
     const edges=[];
@@ -28,38 +27,47 @@ function* build(G){
       edge.maxFoot=Math.max(b.ground,grade(...a),grade(...c),grade((a[0]+c[0])/2,(a[1]+c[1])/2))+0.55;
       edges.push(edge);
       for(let x=Math.floor((Math.min(a[0],c[0])-tolerance)/cell);x<=Math.floor((Math.max(a[0],c[0])+tolerance)/cell);x++){
+        let column=grid.get(x);
+        if(!column){column=new Map();grid.set(x,column);}
         for(let z=Math.floor((Math.min(a[1],c[1])-tolerance)/cell);z<=Math.floor((Math.max(a[1],c[1])+tolerance)/cell);z++){
-          const k=x+","+z;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(edge);
+          let bucket=column.get(z);
+          if(!bucket){bucket={edges:[],maxFoot:-Infinity};column.set(z,bucket);}
+          bucket.edges.push(edge);
+          bucket.maxFoot=Math.max(bucket.maxFoot,Number.isNaN(edge.maxFoot)?Infinity:edge.maxFoot);
         }
       }
     }
     outlines.set(b,edges);
   }
   let stamp=0,triangles=0,meshes=0;
+  function inspect(edges,a,c,minY,alignmentTolerance){
+    for(const e of edges){
+      if(e.stamp===stamp)continue;e.stamp=stamp;
+      if(minY>e.maxFoot)continue;
+      const oa=(a.x-e.x)*e.nx+(a.z-e.z)*e.nz,oc=(c.x-e.x)*e.nx+(c.z-e.z)*e.nz;
+      if(Math.abs(oa)>tolerance||Math.abs(oc)>tolerance||Math.abs(oa-oc)>alignmentTolerance)continue;
+      const sa=(a.x-e.x)*e.tx+(a.z-e.z)*e.tz,sc=(c.x-e.x)*e.tx+(c.z-e.z)*e.tz;
+      const lo=Math.max(0,Math.min(sa,sc)),hi=Math.min(e.len,Math.max(sa,sc));
+      if(hi-lo<.10)continue;
+      const slope=(c.y-a.y)/(sc-sa),pitch=(oc-oa)/(sc-sa);
+      e.runs.push({lo,hi,y:a.y-sa*slope,slope,offset:oa-sa*pitch,pitch});
+    }
+  }
   function register(a,c,other,owned){
     const dx=c.x-a.x,dz=c.z-a.z,span=dx*dx+dz*dz;
     if(span<.0144)return;
     const fraction=((other.x-a.x)*dx+(other.z-a.z)*dz)/span;
-    if(other.y<=a.y+(c.y-a.y)*fraction+.025)return; // lower edge of this vertical triangle
-    const inspect=edges=>{
-      for(const e of edges){
-        if(e.stamp===stamp)continue;e.stamp=stamp;
-        if(Math.min(a.y,c.y)>e.maxFoot)continue;
-        const oa=(a.x-e.x)*e.nx+(a.z-e.z)*e.nz,oc=(c.x-e.x)*e.nx+(c.z-e.z)*e.nz;
-        if(Math.abs(oa)>tolerance||Math.abs(oc)>tolerance||Math.abs(oa-oc)>.025*Math.sqrt(span))continue;
-        const sa=(a.x-e.x)*e.tx+(a.z-e.z)*e.tz,sc=(c.x-e.x)*e.tx+(c.z-e.z)*e.tz;
-        const lo=Math.max(0,Math.min(sa,sc)),hi=Math.min(e.len,Math.max(sa,sc));
-        if(hi-lo<.10)continue;
-        const slope=(c.y-a.y)/(sc-sa),pitch=(oc-oa)/(sc-sa);
-        e.runs.push({lo,hi,y:a.y-sa*slope,slope,offset:oa-sa*pitch,pitch});
-      }
-    };
+    if(other.y<=a.y+(c.y-a.y)*fraction+.025)return;
+    const minY=Math.min(a.y,c.y),length=Math.sqrt(span),alignmentTolerance=.025*length;
     stamp++;
-    if(owned){inspect(owned);return;}
-    // Districts batch many buildings into a single geometry. Query every cell
-    // crossed by this side, including collinear pieces of a longer facade.
-    const steps=Math.max(1,Math.ceil(Math.sqrt(span)/(cell*.5)));
-    for(let i=0;i<=steps;i++){const edges=grid.get(key(a.x+dx*i/steps,a.z+dz*i/steps));if(edges)inspect(edges);}
+    if(owned){inspect(owned,a,c,minY,alignmentTolerance);return;}
+    // Only wall feet in cells crossed by the projected side can match it.
+    const steps=Math.max(1,Math.ceil(length/(cell*.5)));
+    for(let i=0;i<=steps;i++){
+      const col=Math.floor((a.x+dx*i/steps)/cell),row=Math.floor((a.z+dz*i/steps)/cell);
+      const bucket=grid.get(col)?.get(row);
+      if(bucket&&minY<=bucket.maxFoot)inspect(bucket.edges,a,c,minY,alignmentTolerance);
+    }
   }
   const av=new T.Vector3(),bv=new T.Vector3(),cv=new T.Vector3();
   function* collect(mesh,owned,geometry=mesh?.geometry){
@@ -73,18 +81,33 @@ function* build(G){
     const mx=mesh.matrixWorld;
     const world=mx.elements.some((v,i)=>v!==(i%5===0?1:0));
     const maxY=owned?Math.max(...owned.map(e=>e.maxFoot)):Infinity;
-    for(let k=geometry.drawRange.start;k+2<end;k+=3){
-      if((k-geometry.drawRange.start)%3072===0)yield;
-      av.fromBufferAttribute(pos,indices?indices[k]:k);
-      bv.fromBufferAttribute(pos,indices?indices[k+1]:k+1);
-      cv.fromBufferAttribute(pos,indices?indices[k+2]:k+2);
-      if(world){av.applyMatrix4(mx);bv.applyMatrix4(mx);cv.applyMatrix4(mx);}
-      if(Math.min(av.y,bv.y,cv.y)>maxY||Math.max(av.y,bv.y,cv.y)-Math.min(av.y,bv.y,cv.y)<.12)continue;
-      const dx=bv.x-av.x,dz=bv.z-av.z,ex=cv.x-av.x,ez=cv.z-av.z;
-      // Vertical wall triangles project to a line; slabs, roads, ground and sloping roofs do not.
-      if(Math.abs(dx*ez-dz*ex)>.008*Math.max(1,Math.abs(dx),Math.abs(dz),Math.abs(ex),Math.abs(ez)))continue;
-      triangles++;
-      register(av,bv,cv,owned);register(bv,cv,av,owned);register(cv,av,bv,owned);
+    // Most exterior meshes store untransformed world coordinates. Read height
+    // before decoding the complete triangle so upper storeys never enter the
+    // wall-foot search. Other attribute formats retain Three's conversions.
+    const xyz=!world&&pos.array instanceof Float32Array&&pos.itemSize===3&&!pos.normalized&&!pos.isInterleavedBufferAttribute?pos.array:null;
+    function scan(start,limit){
+      for(let k=start;k+2<limit;k+=3){
+        const ia=indices?indices[k]:k,ib=indices?indices[k+1]:k+1,ic=indices?indices[k+2]:k+2;
+        if(xyz){
+          const a=ia*3,b=ib*3,c=ic*3,ay=xyz[a+1],by=xyz[b+1],cy=xyz[c+1],low=Math.min(ay,by,cy);
+          if(low>maxY||Math.max(ay,by,cy)-low<.12)continue;
+          av.set(xyz[a],ay,xyz[a+2]);bv.set(xyz[b],by,xyz[b+2]);cv.set(xyz[c],cy,xyz[c+2]);
+        }else{
+          av.fromBufferAttribute(pos,ia);bv.fromBufferAttribute(pos,ib);cv.fromBufferAttribute(pos,ic);
+          if(world){av.applyMatrix4(mx);bv.applyMatrix4(mx);cv.applyMatrix4(mx);}
+          const low=Math.min(av.y,bv.y,cv.y);
+          if(low>maxY||Math.max(av.y,bv.y,cv.y)-low<.12)continue;
+        }
+        const dx=bv.x-av.x,dz=bv.z-av.z,ex=cv.x-av.x,ez=cv.z-av.z;
+        // Vertical wall triangles project to a line; slabs and sloping roofs do not.
+        if(Math.abs(dx*ez-dz*ex)>.008*Math.max(1,Math.abs(dx),Math.abs(dz),Math.abs(ex),Math.abs(ez)))continue;
+        triangles++;
+        register(av,bv,cv,owned);register(bv,cv,av,owned);register(cv,av,bv,owned);
+      }
+    }
+    for(let start=geometry.drawRange.start;start+2<end;start+=3072){
+      yield;
+      scan(start,Math.min(start+3072,end));
     }
   }
   for(const b of buildings)yield* collect(b.mesh,outlines.get(b),b.bldGeo?.near||b.mesh?.geometry);
@@ -102,7 +125,9 @@ function* build(G){
     const first=vertices.length;let maxGap=0;
     for(const e of edges){
       if(!e.runs.length)continue;
-      const breaks=[...new Set(e.runs.flatMap(r=>[r.lo,r.hi]))].sort((a,c)=>a-c);
+      const limits=new Set();
+      for(const run of e.runs){limits.add(run.lo);limits.add(run.hi);}
+      const breaks=Array.from(limits).sort((a,c)=>a-c);
       for(let i=1;i<breaks.length;i++){
         const start=breaks[i-1],end=breaks[i],mid=(start+end)/2;
         if(end-start<.012)continue;
@@ -157,6 +182,8 @@ function* build(G){
         m.hidden=hidden;position.needsUpdate=true;
       }
     };
+    // The terrain and the solid walls are already visible underneath this thin skirt.
+    window.Render?.prepareDetail?.(mesh);
     G.scene.add(mesh);API.mesh=mesh;
   }
   API.stats={buildings:members.length,segments,worstM:+worst.toFixed(2),meshes,verts:triangles*3,list};

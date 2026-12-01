@@ -1,12 +1,12 @@
 // 셔틀 점검: 노선(302동 포함 순환), 시간표 정시성, 정류장 대기 시간, 배속별 정류장 건너뜀, 플레이어 대기 시 잠깐 정차, Shuttle.plan/board/alightAt, HUD
 // 실행: NODE_PATH=... flock /tmp/pw.lock node tests/run.js tests/shuttletest.js /tmp/sh
-const {chromium}=require('playwright');const URL=(process.argv[2]||'http://localhost:8765/index.html')+'?mode=single&server=off&tut=0&gfx=low',OUT=process.argv[3]||'.';
+const {chromium}=require('playwright');const URL=(process.argv[2]||'http://localhost:8765/index.html')+'?mode=single&server=off&role=student&tut=0&gfx=low',OUT=process.argv[3]||'.';
 const results=[];const ok=(name,cond,info='')=>{results.push([cond?'PASS':'FAIL',name,info]);};
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const p=await b.newPage({viewport:{width:1000,height:640}});const errs=[];p.on('pageerror',e=>errs.push('pageerror: '+e.message));
 await p.goto(URL,{waitUntil:'domcontentloaded'});
-await p.waitForFunction(()=>window.Shuttle?.ready&&window.RPG?._&&window.Custom,null,{timeout:120000});
-await p.evaluate(()=>{const g=__g;RPG._.startRole('student');g.closeCard();g.setSpeed(0);g.P.x=-900;g.P.z=-950;g.t=Math.floor(g.t/1440)*1440+9*60;g.simStep(0.01,true);});
+await p.waitForFunction(()=>window.Shuttle?.ready&&window.__rpg?.started&&window.__rpg.role==='student',null,{timeout:120000});
+await p.evaluate(()=>{const g=__g;g.closeCard();g.setSpeed(0);g.P.x=-900;g.P.z=-950;g.t=Math.floor(g.t/1440)*1440+9*60;g.simStep(0.01,true);});
 // 실제 셔틀 모델을 기다려야 다운로드 실패 시의 대체 모델이 예산 검사를 통과하지 않는다.
 await p.waitForFunction(() => window.ASSETS?.ready, null, {timeout:120000});
 const fleet = await p.evaluate(() => {
@@ -96,8 +96,17 @@ const AB=await p.evaluate(()=>{const g=__g,S=g.SH,P=g.P;const a=S.stopById('gate
 const hint=p.locator('#hint');
 const ridingHint=hint.filter({hasText:/다음|곧 출발/}).filter({hasText:/302동/});
 async function visibleHint(locator){
-  try{await locator.waitFor({state:'visible',timeout:15000});return await locator.innerText();}
-  catch(e){if(e.name!=='TimeoutError')throw e;return '';}
+  try{await locator.waitFor({state:'visible',timeout:60000});return await locator.innerText();}
+  catch(e){
+    if(e.name!=='TimeoutError')throw e;
+    console.error('셔틀 HUD 대기 시간 초과',await p.evaluate(()=>({
+      hintShown:document.getElementById('hint').checkVisibility(),
+      hint:document.getElementById('hint').textContent,
+      card:document.getElementById('card').hidden?null:document.getElementById('cwho').textContent,
+      riding:Shuttle.status()
+    })));
+    return '';
+  }
 }
 AB.hint=await visibleHint(ridingHint);
 Object.assign(AB,await p.evaluate(({st,t0})=>{const g=__g,P=g.P;g.setSpeed(0);

@@ -8,12 +8,13 @@ if(!T)return;
 const API=window.PlinthFix={ready:false,off:new URLSearchParams(location.search).get("plinth")==="0",stats:{}};
 if(API.off)return;
 
-function build(G){
-  const started=performance.now(),grade=window.Roads?.groundHeight||G.hAt;
+function* build(G){
+  const grade=window.Roads?.groundHeight||G.hAt;
   const buildings=G.B.filter(b=>!b.collapsed&&!b.layer&&!b.shelterType&&b.p?.length>=3&&b.dong!=="301"&&b.dong!=="302");
   const outlines=new Map(),grid=new Map(),cell=16,tolerance=.25;
   const key=(x,z)=>Math.floor(x/cell)+","+Math.floor(z/cell);
   for(const b of buildings){
+    yield;
     const edges=[];
     const area=b.p.reduce((s,a,i)=>{const c=b.p[(i+1)%b.p.length];return s+a[0]*c[1]-a[1]*c[0];},0);
     const sign=area>=0?1:-1;
@@ -61,7 +62,7 @@ function build(G){
     for(let i=0;i<=steps;i++){const edges=grid.get(key(a.x+dx*i/steps,a.z+dz*i/steps));if(edges)inspect(edges);}
   }
   const av=new T.Vector3(),bv=new T.Vector3(),cv=new T.Vector3();
-  function collect(mesh,owned,geometry=mesh?.geometry){
+  function* collect(mesh,owned,geometry=mesh?.geometry){
     if(!mesh||mesh.isInstancedMesh||!geometry?.attributes.position)return;
     const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];
     if(mats.every(m=>!m||m.visible===false))return;
@@ -73,6 +74,7 @@ function build(G){
     const world=mx.elements.some((v,i)=>v!==(i%5===0?1:0));
     const maxY=owned?Math.max(...owned.map(e=>e.maxFoot)):Infinity;
     for(let k=geometry.drawRange.start;k+2<end;k+=3){
+      if((k-geometry.drawRange.start)%3072===0)yield;
       av.fromBufferAttribute(pos,indices?indices[k]:k);
       bv.fromBufferAttribute(pos,indices?indices[k+1]:k+1);
       cv.fromBufferAttribute(pos,indices?indices[k+2]:k+2);
@@ -85,15 +87,18 @@ function build(G){
       register(av,bv,cv,owned);register(bv,cv,av,owned);register(cv,av,bv,owned);
     }
   }
-  for(const b of buildings)collect(b.mesh,outlines.get(b),b.bldGeo?.near||b.mesh?.geometry);
-  for(const mesh of window.ZoneEng?.meshes||[])collect(mesh,null);
-  for(const group of Object.values(window.ZoneArts?.meshes||{}))collect(group.m,null);
+  for(const b of buildings)yield* collect(b.mesh,outlines.get(b),b.bldGeo?.near||b.mesh?.geometry);
+  for(const mesh of window.ZoneEng?.meshes||[])yield* collect(mesh,null);
+  for(const group of Object.values(window.ZoneArts?.meshes||{}))yield* collect(group.m,null);
   const kyu=buildings.find(b=>b.dong==="103");
-  if(kyu)window.KYUJANGGAK?.group?.traverse(m=>{if(m.isMesh)collect(m,outlines.get(kyu));});
+  const templeMeshes=[];
+  if(kyu)window.KYUJANGGAK?.group?.traverse(m=>{if(m.isMesh)templeMeshes.push(m);});
+  for(const mesh of templeMeshes)yield* collect(mesh,outlines.get(kyu));
 
   const vertices=[],normals=[],members=[],list=[];
   let worst=0,segments=0;
   for(const [b,edges] of outlines){
+    yield;
     const first=vertices.length;let maxGap=0;
     for(const e of edges){
       if(!e.runs.length)continue;
@@ -154,16 +159,33 @@ function build(G){
     };
     G.scene.add(mesh);API.mesh=mesh;
   }
-  API.stats={buildings:members.length,segments,worstM:+worst.toFixed(2),meshes,verts:triangles*3,ms:Math.round(performance.now()-started),list};
+  API.stats={buildings:members.length,segments,worstM:+worst.toFixed(2),meshes,verts:triangles*3,list};
   API.ready=true;
 }
-API.rebuild=()=>{const g=window.__g;if(g?.scene)build(g);};
+let generation=0;
+function prepare(g,immediate){
+  const current=++generation,steps=build(g);let elapsed=0;
+  function advance(deadline){
+    if(current!==generation)return true;
+    const start=performance.now();
+    try{
+      let result;
+      do{result=steps.next();}while(!result.done&&performance.now()<deadline);
+      elapsed+=performance.now()-start;
+      if(result.done)API.stats.ms=Math.round(elapsed);
+      return result.done;
+    }catch(err){console.warn("[plinth-fix]",err);API.ready=true;API.error=String(err);return true;}
+  }
+  if(immediate||!window.BuildQueue?.slices)advance(Infinity);
+  else BuildQueue.slices("building-plinths",advance);
+}
+API.rebuild=()=>{const g=window.__g;if(g?.scene)prepare(g,true);};
 const started=performance.now();
 (function wait(){
   const g=window.__g;
   if(!g?.B||!g.scene){setTimeout(wait,300);return;}
-  const loading=[window.Roads,window.BUILDINGS,window.ZoneArts,window.ZoneEng,window.ZoneHumSoc,window.ZoneNatsci,window.ZoneSouth,window.KYUJANGGAK].some(api=>api&&!api.off&&!api.ready);
+  const loading=[window.Roads,window.BUILDINGS,window.BldPlus,window.ZoneArts,window.ZoneEng,window.ZoneHumSoc,window.ZoneNatsci,window.ZoneSouth,window.KYUJANGGAK].some(api=>api&&!api.off&&!api.ready);
   if(loading&&performance.now()-started<60000){setTimeout(wait,300);return;}
-  try{build(g);}catch(err){console.warn("[plinth-fix]",err);API.ready=true;API.error=String(err);}
+  prepare(g,false);
 })();
 })();

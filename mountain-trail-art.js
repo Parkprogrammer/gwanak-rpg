@@ -12,7 +12,7 @@
   };
   const pos = (x,y,z) => [x,y,z];
   let state;
-  const api=window.MountainTrailArt={mount,update,start};
+  const api=window.MountainTrailArt={mount,update,follow:(x,z)=>update(x,z,true),start};
 
   function material(g,source,tint,feather=false,smallStructure=false) {
     const map=typeof source==="string"?new T.TextureLoader().load(source):source;
@@ -24,6 +24,7 @@
     // The mountain changes from forest floor to its satellite canopy at 18–90 m.
     // An opaque ground-level footpath drawn on that distant canopy looks like
     // a dark wall on the hillside. The near surface fades into the same imagery.
+    if(feather)mat.forceSinglePass=true; // One draped surface with feathered edges.
     if(feather||smallStructure)mat.onBeforeCompile=shader=>{
       shader.vertexShader="varying float trailViewDistance;\n"+shader.vertexShader.replace(
         "#include <project_vertex>","#include <project_vertex>\ntrailViewDistance=length(mvPosition.xyz);");
@@ -45,19 +46,17 @@
   function quad(b,p,q,r,s,uv,colour=1,opacity=null) {
     const off=b.pos.length/3;
     for(const [i,v] of [p,q,r,s].entries()){
-      b.pos.push(...v);b.uv.push(...uv[i]);b.col.push(colour,colour,colour,opacity?opacity[i]:1);
+      b.pos.push(...v);b.uv.push(...uv[i]);const c=Math.round(colour*255);b.col.push(c,c,c,opacity?Math.round(opacity[i]*255):255);
     }
     b.idx.push(off,off+1,off+2,off+2,off+1,off+3);
   }
-  function bake(batches,into) {
-    for(const [type,b] of batches){
-      const geo=new T.BufferGeometry();
-      geo.setAttribute("position",new T.Float32BufferAttribute(b.pos,3));
-      geo.setAttribute("uv",new T.Float32BufferAttribute(b.uv,2));
-      geo.setAttribute("color",new T.Float32BufferAttribute(b.col,4));geo.setIndex(b.idx);
-      geo.computeVertexNormals();geo.computeBoundingSphere();
-      const mesh=new T.Mesh(geo,state.mat[type]);mesh.name="hiking-"+type;mesh.receiveShadow=true;into.add(mesh);
-    }
+  function bake(type,b,into) {
+    const geo=new T.BufferGeometry();
+    geo.setAttribute("position",new T.Float32BufferAttribute(b.pos,3));
+    geo.setAttribute("uv",new T.Float32BufferAttribute(b.uv,2));
+    geo.setAttribute("color",new T.Uint8BufferAttribute(b.col,4,true));geo.setIndex(b.idx);
+    geo.computeVertexNormals();geo.computeBoundingSphere();
+    const mesh=new T.Mesh(geo,state.mat[type]);mesh.name="hiking-"+type;mesh.receiveShadow=true;into.add(mesh);
   }
   const square=[[0,0],[1,0],[0,1],[1,1]];
   // Six sides suffice on a handrail only a few centimetres across. The post
@@ -102,7 +101,7 @@
     state={g,nodes,root,ground,mat,inCampus,// The mapped peak node is on the face below Seoul's surveyed 630 m contour.
       summit:summit?[nodes[summit.node][0]+.8,nodes[summit.node][1]-4.2]:null,
       cells:new Map(),cache:new Map(),segments:new Map(),trees:null,cx:NaN,cz:NaN,
-      stats:{ways:0,spans:0,visibleTiles:0,trees:0},lastTier:null};
+      work:[],queued:false,stats:{ways:0,spans:0,visibleTiles:0,trees:0},lastTier:null};
     for(const way of data.ways){
       if(!/^(path|footway|steps|pedestrian|track|service|cycleway|residential|via_ferrata)$/.test(way.type))continue;
       const pts=[];
@@ -119,7 +118,7 @@
       if(place.type==="bench"&&String(place.id).startsWith("ktc-")&&!inCampus(...node))makeBench(node);
     }
     api.stats=state.stats;
-    update(g.P.x,g.P.z);return api;
+    api.follow(g.P.x,g.P.z);return api;
   }
   function indexWay(way,pts) {
     const campusWidth=Number.isInteger(way.campusRoad) &&
@@ -138,12 +137,13 @@
     const bridge=way.bridge && way.bridge!=="no";
     const overall=dist[dist.length-1],g=state.ground;
     const deck=bridge && overall<=55 ? [g(...pts[0]),g(...pts[pts.length-1])] : null;
-    let textureStation=0;
+    const hasRail=(way.handrail&&way.handrail!=="no")||way["handrail:left"]==="yes"||way["handrail:right"]==="yes";
+    const taggedCount=parseInt(way.step_count,10),steps=way.type==="steps";
+    let textureStation=0,lastY=g(...pts[0]);
     for(let j=0;j<pts.length-1;j++){
       const a=pts[j],b=pts[j+1],len=dist[j+1]-dist[j];
-      const taggedCount=parseInt(way.step_count,10);
-      const steps=way.type==="steps";
-      const rise=Math.abs(g(...b)-g(...a)),surfaceLength=Math.hypot(rise,len);
+      const nextY=g(...b),rise=Math.abs(nextY-lastY),surfaceLength=Math.hypot(rise,len);
+      lastY=nextY;
       const spacing=steps ? (taggedCount>0?clamp(overall/taggedCount,.18,2.5):clamp(.17*len/Math.max(rise,.01),.27,.76)) : 1.8;
       const n=Math.ceil(len/spacing);
       // KTC recorded the material at an OSM node. Keep the observation on
@@ -156,6 +156,7 @@
         for(let ix=Math.floor((Math.min(a[0],b[0])-margin)/TILE);ix<=Math.floor((Math.max(a[0],b[0])+margin)/TILE);ix++){
           const k=key(ix,iz);if(!state.segments.has(k))state.segments.set(k,[]);state.segments.get(k).push(seg);
         }
+      if(state.inCampus(...a)&&state.inCampus(...b)){textureStation+=surfaceLength;continue;}
       const section=t=>({x:mix(a[0],b[0],t),z:mix(a[1],b[1],t),nx:mix(joins[j][0],joins[j+1][0],t),
         nz:mix(joins[j][1],joins[j+1][1],t),d:dist[j]+len*t,textureStation:textureStation+surfaceLength*t});
       let from=section(0);
@@ -166,7 +167,9 @@
         const ix=Math.floor(x/TILE),iz=Math.floor(z/TILE),k=key(ix,iz);
         let cell=state.cells.get(k);
         if(!cell){cell={ix,iz,spans:[]};state.cells.set(k,cell);}
-        cell.spans.push({from,to,width,way,steps,deck,overall,surveyed});
+        const span={from,to,width,way,steps,deck,overall,surveyed};
+        cell.spans.push(span);
+        if(hasRail)(cell.rails??=[]).push(span);
         from=to;state.stats.spans++;
       }
       textureStation+=surfaceLength;
@@ -191,7 +194,7 @@
   }
   function strip(s,batch,type) {
     const natural=type==="soil"||type==="granite"||type==="gravel";
-    const sides=natural?[-1,-.69,0,.69,1]:[-1,0,1];
+    const sides=natural?[-1,-.69,.69,1]:[-1,1]; // The opaque centre needs no extra strip.
     const span=type==="granite"?5:(natural?2.5:2);
     function sample(row,f) {
       const ripple=natural?1+.07*Math.sin(row.x*.81+row.z*.64+f*3):1;
@@ -208,11 +211,11 @@
   function groundFace(batch,poly,height,lift=.035){
     const start=batch.pos.length/3;
     for(const [x,z,u,v,alpha] of poly){
-      batch.pos.push(x,height(x,z)+lift,z);batch.uv.push(u,v);batch.col.push(1,1,1,alpha);
+      batch.pos.push(x,height(x,z)+lift,z);batch.uv.push(u,v);batch.col.push(255,255,255,Math.round(255*alpha));
     }
     for(let j=1;j+1<poly.length;j++)batch.idx.push(start,start+j,start+j+1);
   }
-  function tread(s,batch,type) {
+  function tread(s,batch,type,previous) {
     const half=s.width/2,ground=state.ground;
     // On a steep traverse the uphill stones sit deeper in the slope. Fit separate
     // level stones across the tread rather than propping the whole flight high above its downhill rim.
@@ -222,8 +225,32 @@
       const drop=Math.max(crossfall(s.from),crossfall(s.to));
       stones=Math.min(Math.max(1,Math.floor(s.width/.22)),Math.max(1,Math.ceil(drop/.24)));
     }
-    for(let i=0;i<stones;i++)
-      treadBlock(s,batch,type,-half+s.width*i/stones,-half+s.width*(i+1)/stones);
+    const blocks=[];
+    for(let i=0;i<stones;i++)blocks.push(treadBlock(s,batch,type,-half+s.width*i/stones,-half+s.width*(i+1)/stones));
+    const joined=previous&&previous.span.to===s.from&&previous.blocks.length===stones&&s.steps&&!s.deck&&previous.span.steps&&!previous.span.deck;
+    finishTread(previous,joined?blocks:null);
+    for(let i=0;i<stones;i++){
+      const block=blocks[i];
+      // Adjacent stones share vertical faces below the lower top. Only the
+      // taller block's exposed riser can be seen. Keep each open outside edge.
+      if(!s.deck||s.from.d<=.01)sideFace(block,1,0,joined?previous.blocks[i]:null);
+      sideFace(block,0,2,blocks[i-1]);
+      sideFace(block,3,1,blocks[i+1]);
+    }
+    return {span:s,blocks};
+  }
+  function finishTread(previous,next){
+    if(!previous||(previous.span.deck&&previous.span.to.d<previous.span.overall-.01))return;
+    previous.blocks.forEach((block,i)=>sideFace(block,2,3,next?.[i]));
+  }
+  function sideFace(block,a,b,neighbour){
+    const {top,low,batch,shade}=block;
+    const cutoff=neighbour?.top[0][1];
+    if(cutoff!=null&&cutoff>=top[a][1])return;
+    const foot=i=>cutoff==null?low[i]:[top[i][0],Math.max(low[i][1],cutoff),top[i][2]];
+    const ba=foot(a),bb=foot(b),run=Math.hypot(top[a][0]-top[b][0],top[a][2]-top[b][2]);
+    const uv=[[0,top[a][1]/2.4],[run/2.4,top[b][1]/2.4],[0,ba[1]/2.4],[run/2.4,bb[1]/2.4]];
+    quad(batch,top[a],top[b],ba,bb,uv,shade*.95);
   }
   function treadBlock(s,batch,type,left,right) {
     const {from,to,width}=s,ground=state.ground;
@@ -253,12 +280,7 @@
       corners.map(([x,z])=>[x*1.18,z*1.18]);
     const shade=s.steps?.88+.12*phase:1;
     quad(batch,...top,uv,shade);
-    for(const [a,b] of [[1,0],[0,2],[3,1],[2,3]]){
-      if(s.deck&&((a===1&&from.d>.01)||(a===2&&to.d<s.overall-.01)))continue;
-      const run=Math.hypot(top[a][0]-top[b][0],top[a][2]-top[b][2]);
-      const uvFace=[[0,top[a][1]/2.4],[run/2.4,top[b][1]/2.4],[0,low[a][1]/2.4],[run/2.4,low[b][1]/2.4]];
-      quad(batch,top[a],top[b],low[a],low[b],uvFace,shade*.95);
-    }
+    return {top,low,batch,shade};
   }
   function handrail(s,batch){
     const side=s.way.handrail;
@@ -378,7 +400,7 @@
     for(let j=0;j<count;j++){
       const k=(j+1)%count,pa=rings[0][j],pb=rings[0][k];
       const off=batch.pos.length/3;
-      for(const p of [centre,pa,pb]){batch.pos.push(...p);batch.uv.push(...uvTop(p));batch.col.push(1,.97,.88,1);}
+      for(const p of [centre,pa,pb]){batch.pos.push(...p);batch.uv.push(...uvTop(p));batch.col.push(255,247,224,255);}
       batch.idx.push(off,off+2,off+1);
       for(let r=0;r<rings.length-1;r++){
         const p=[rings[r][j],rings[r][k],rings[r+1][j],rings[r+1][k]];
@@ -389,19 +411,24 @@
       }
     }
   }
-  function buildCell(cell){
-    const group=new T.Group(),details=new T.Group(),batches=new Map(),fine=new Map();
-    group.name="trail-tile";details.name="trail-fittings";group.add(details);
-    for(const s of cell.spans){
-      const type=surface(s),structured=s.steps||type==="plank"||s.deck||type==="steel";
-      if(structured)tread(s,meshBatch(batches,type),type);
-      else strip(s,meshBatch(batches,type),type);
-      if(s.way.handrail&&s.way.handrail!=="no"||s.way["handrail:left"]==="yes"||s.way["handrail:right"]==="yes")
-        handrail(s,meshBatch(fine,"rail"));
+  function* buildCell(cell,group,fittings) {
+    const batches=new Map();
+    let previous=null;
+    for(const s of fittings?cell.rails:cell.spans){
+      if(fittings)handrail(s,meshBatch(batches,"rail"));
+      else{
+        const type=surface(s);
+        if(s.steps||type==="plank"||s.deck||type==="steel")previous=tread(s,meshBatch(batches,type),type,previous);
+        else{finishTread(previous);previous=null;strip(s,meshBatch(batches,type),type);}
+      }
+      yield;
     }
-    for(const rock of cell.outcrops||[])graniteShoulder(rock,meshBatch(batches,"ridge-rock"),meshBatch(batches,"granite"));
-    bake(batches,group);bake(fine,details);state.root.add(group);
-    return {group,details};
+    finishTread(previous);
+    if(!fittings)for(const rock of cell.outcrops||[]){
+      graniteShoulder(rock,meshBatch(batches,"ridge-rock"),meshBatch(batches,"granite"));
+      yield;
+    }
+    for(const [type,batch] of batches){bake(type,batch,group);yield;}
   }
   // Vertices around the photographed outline and fracture lines share an
   // orthographic UV projection. The inscription retains the source aspect ratio.
@@ -528,31 +555,65 @@
     trees.forEach((m,i)=>{m.count=count[i];m.visible=count[i]>0;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;});
     state.stats.trees=count[0]+count[1];
   }
-  function update(x,z){
+  function buildNearby(deadline){
+    const work=state.work;
+    while(work.length){
+      const job=work[work.length-1],entry=job.entry,part=job.fittings?"rail":"surface";
+      if(!entry[part])entry[part]=buildCell(entry.cell,job.fittings?entry.details:entry.group,job.fittings);
+      if(entry[part].next().done){entry[part]=null;entry[part+"Ready"]=true;work.pop();}
+      if(performance.now()>=deadline)break;
+    }
+    return work.length===0;
+  }
+  function update(x,z,progressive=false){
     if(!state||!Number.isFinite(x+z))return;
     const tier=window.GFX?.tier||"mid",cx=Math.floor(x/8),cz=Math.floor(z/8);
     const season=document.body.dataset.season,treeReady=!!state.g.campusTrees?.broad.userData.woodlandReady;
-    if(cx===state.cx&&cz===state.cz&&tier===state.lastTier&&season===state.season&&treeReady===state.treeReady)return;
-    Object.assign(state,{cx,cz,lastTier:tier,season,treeReady});
-    const radius=tier==="low"?120:tier==="high"?240:180;
-    const cells=state.cells,cache=state.cache;
-    let visible=0;
-    for(const [k,cell] of cells){
-      const dx=Math.max(0,Math.abs(x-(cell.ix+.5)*TILE)-TILE/2);
-      const dz=Math.max(0,Math.abs(z-(cell.iz+.5)*TILE)-TILE/2);
-      const distance=Math.hypot(dx,dz);let entry=cache.get(k);
-      if(distance>radius){
-        if(entry){
-          entry.group.visible=false;
-          if(distance>radius+TILE*2){entry.group.removeFromParent();entry.group.traverse(m=>m.geometry?.dispose());cache.delete(k);}
+    if(cx!==state.cx||cz!==state.cz||tier!==state.lastTier||season!==state.season||treeReady!==state.treeReady){
+      Object.assign(state,{cx,cz,lastTier:tier,season,treeReady});
+      const radius=tier==="low"?120:tier==="high"?240:180;
+      const {cells,cache}=state,work=[];
+      const distance=cell=>Math.hypot(Math.max(0,Math.abs(x-(cell.ix+.5)*TILE)-TILE/2),
+        Math.max(0,Math.abs(z-(cell.iz+.5)*TILE)-TILE/2));
+      for(const [k,entry] of cache){
+        const d=distance(entry.cell);
+        entry.group.visible=d<=radius;
+        if(d>radius+TILE*2){
+          entry.group.removeFromParent();entry.group.traverse(m=>m.geometry?.dispose());cache.delete(k);
         }
-        continue;
       }
-      if(!entry){entry=buildCell(cell);cache.set(k,entry);}
-      entry.group.visible=true;entry.details.visible=distance<(tier==="low"?55:110);visible++;
+      let visible=0;
+      for(let j=Math.floor((z-radius)/TILE);j<=Math.floor((z+radius)/TILE);j++){
+        for(let i=Math.floor((x-radius)/TILE);i<=Math.floor((x+radius)/TILE);i++){
+          const k=key(i,j),cell=cells.get(k);
+          if(!cell)continue;
+          const d=distance(cell);if(d>radius)continue;
+          let entry=cache.get(k);
+          if(!entry){
+            const group=new T.Group(),details=new T.Group();
+            group.name="trail-tile";details.name="trail-fittings";
+            group.add(details);state.root.add(group);entry={cell,group,details};cache.set(k,entry);
+          }
+          entry.group.visible=true;entry.details.visible=d<(tier==="low"?55:110);visible++;
+          if(!entry.surfaceReady)work.push({entry,fittings:false,priority:d});
+          if(cell.rails&&entry.details.visible&&!entry.railReady)work.push({entry,fittings:true,priority:d+TILE});
+        }
+      }
+      // Pop nearest first. An abandoned tile's partially built buffers are
+      // collected along with its iterator when the tile leaves the cache.
+      state.work=work.sort((a,b)=>b.priority-a.priority);
+      state.stats.visibleTiles=visible;
+      updateTrees(x,z,tier);
     }
-    state.stats.visibleTiles=visible;
-    updateTrees(x,z,tier);
+    if(!state.work.length)return;
+    if(!progressive||!window.BuildQueue?.slices){buildNearby(Infinity);return;}
+    if(!state.queued){
+      state.queued=true;
+      BuildQueue.slices("mountain-trail-tiles",deadline=>{
+        const done=buildNearby(deadline);if(done)state.queued=false;
+        return done;
+      },()=>state.work.at(-1)?.priority??0);
+    }
   }
   start();
 })();

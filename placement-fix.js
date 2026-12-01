@@ -24,7 +24,9 @@ const inBld=(x,z,p)=>{const G=G_();return !!(G&&G.buildingAt&&G.buildingAt(x,z,p
 function okAt(x,z,r,pad){r=Math.min(r||0,1.6);if(onRoad(x,z)||inBld(x,z,pad==null?0.3:pad))return false;if(r<0.25)return true;const k=r*0.75;
   for(const [dx,dz] of [[k,0],[-k,0],[0,k],[0,-k]])if(onRoad(x+dx,z+dz)||inBld(x+dx,z+dz,0))return false;return true;}
 // 나선 탐색: 가까운 빈자리
-function spiral(x,z,r,maxR,pad){for(let rad=1;rad<=(maxR||16);rad+=1){const n=Math.max(8,Math.round(rad*5));for(let i=0;i<n;i++){const a=i/n*Math.PI*2;const px=x+Math.cos(a)*rad,pz=z+Math.sin(a)*rad;if(okAt(px,pz,r,pad))return [px,pz];}}return null;}
+function* spiralSteps(x,z,r,maxR,pad){for(let rad=1;rad<=(maxR||16);rad+=1){const n=Math.max(8,Math.round(rad*5));for(let i=0;i<n;i++){if((i&15)===0)yield;const a=i/n*Math.PI*2;const px=x+Math.cos(a)*rad,pz=z+Math.sin(a)*rad;if(okAt(px,pz,r,pad))return [px,pz];}}return null;}
+function finish(steps){let next;do{next=steps.next();}while(!next.done);return next.value;}
+function spiral(...args){return finish(spiralSteps(...args));}
 // 차도 위 물체: 그 도로의 바깥 인도로(연석에서 0.5m + 반경). 횡단보도면 도로 방향으로 비켜선다.
 function curbSpot(x,z,r){const Rd=R();if(!Rd)return null;const ra=Rd.roadAt(x,z);if(!ra)return null;r=Math.min(r||0.3,1.6);
   const cx=x-ra.side*ra.dist*ra.nx,cz=z-ra.side*ra.dist*ra.nz,tl=Math.hypot(ra.tx,ra.tz)||1,tx=ra.tx/tl,tz=ra.tz/tl;
@@ -70,72 +72,184 @@ API.busOff=function(b,L,d,x,z){const Rd=R();if(!Rd||!L||!L.pts)return null;const
   if(!isFinite(off))return null;return [x-dz*off,z+dx*off];};
 
 /* ───────── 정적 물체 일괄 검사 ───────── */
-function skipSet(G){const s=new Set(),A=window.ASSETS||{};const mark=o=>{if(o&&o.traverse)o.traverse(c=>s.add(c));};
+function skipSet(G,rootsOnly=false){const s=new Set(),A=window.ASSETS||{};const mark=o=>{if(o&&o.traverse){if(rootsOnly)s.add(o);else o.traverse(c=>s.add(c));}};
   for(const n of G.npcs||[])mark(n.obj);for(const b of G.buses||[]){mark(b.mesh);if(b.label)mark(b.label);}for(const t of A.traffic||[])mark(t.o);for(const h of A.hikers||[])mark(h.o);for(const c of G.CATS||[])mark(c.obj);
   const r=window.Roads;if(r&&r.root)mark(r.root);for(const b of G.B||[]){mark(b.mesh);if(b.ch)mark(b.ch.im);}if(A.gate)mark(A.gate);
   try{if(G.P&&G.P.obj)mark(G.P.obj);}catch(e){}if(window.Taxi&&Taxi._car)mark(Taxi._car);
   for(const st of G.STOPS||[]){if(st.pole)mark(st.pole);if(st.label)mark(st.label);}for(const sh of A.shelters||[])mark(sh);try{if(window.Collect&&Collect.mesh)mark(Collect.mesh);}catch(e){}return s;}
 const box=()=>new THREE.Box3();
-function collect(G,skip,seen){const T=THREE,items=[],bb=box(),m4=new T.Matrix4();
-  const visit=o=>{if(skip.has(o)||o.isLight||o.isCamera||o.isSprite||o.isPoints||o.isLine||o.userData.__pfDone)return;
+function* collectSteps(G,skip,seen){const T=THREE,items=[],bb=box(),m4=new T.Matrix4();
+  // A large group cannot move as a whole. Stop its bounds walk once that is known.
+  const childBounds=box();
+  function* bounds(o){
+    o.updateWorldMatrix(false,false);
+    if(o.geometry){
+      const owner=o.boundingBox===undefined?o.geometry:o;
+      if(owner.boundingBox===null)owner.computeBoundingBox();
+      bb.union(childBounds.copy(owner.boundingBox).applyMatrix4(o.matrixWorld));
+    }
+    for(const child of o.children){
+      if(bb.max.x-bb.min.x>12||bb.max.z-bb.min.z>12)return;
+      yield;yield* bounds(child);
+    }
+  }
+  function* visit(o){yield;if(skip.has(o)||o.isLight||o.isCamera||o.isSprite||o.isPoints||o.isLine||o.userData.__pfDone)return;
+    o.updateWorldMatrix(true,false);
     if(o.isInstancedMesh){if(seen.has(o)&&seen.get(o)===o.count)return;if(o.count>=300&&o.castShadow)return;// 숲 나무(roads.js 몫)
-      if(o.instanceMatrix.usage===T.DynamicDrawUsage){o.userData.__pf={dyn:1};return;}if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();const gb=o.geometry.boundingBox;const list=[];
-      for(let i=0;i<o.count;i++){o.getMatrixAt(i,m4);const e=m4.elements;if(Math.abs(e[0])+Math.abs(e[5])+Math.abs(e[10])<1e-6){list.push(null);continue;}bb.copy(gb).applyMatrix4(m4).applyMatrix4(o.matrixWorld);const cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2;list.push({x:cx,z:cz,w:bb.max.x-bb.min.x,d:bb.max.z-bb.min.z,h:bb.max.y-bb.min.y,up:bb.min.y-surf(cx,cz),y0:bb.min.y});}
-      items.push({im:o,list,snap:o.instanceMatrix.array.slice()});return;}
-    if(o!==G.scene&&!o.isScene){bb.setFromObject(o);if(!isFinite(bb.min.x))return;const w=bb.max.x-bb.min.x,d=bb.max.z-bb.min.z,h=bb.max.y-bb.min.y;
-      if(w<=12&&d<=12&&!o.children.some(c=>c.isInstancedMesh)){if(h>25)return;const cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2;items.push({o,x:cx,z:cz,w,d,h,up:bb.min.y-surf(cx,cz),y0:bb.min.y,p0:o.getWorldPosition(new T.Vector3())});return;}
+      if(o.instanceMatrix.usage===T.DynamicDrawUsage){o.userData.__pf={dyn:1};return;}if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();const gb=o.geometry.boundingBox,list=[],count=o.count,snap=o.instanceMatrix.array.slice();
+      for(let i=0;i<count;i++){if((i&15)===0)yield;m4.fromArray(snap,i*16);const e=m4.elements;if(Math.abs(e[0])+Math.abs(e[5])+Math.abs(e[10])<1e-6){list.push(null);continue;}bb.copy(gb).applyMatrix4(m4).applyMatrix4(o.matrixWorld);const cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2;list.push({x:cx,z:cz,w:bb.max.x-bb.min.x,d:bb.max.z-bb.min.z,h:bb.max.y-bb.min.y,up:bb.min.y-surf(cx,cz),y0:bb.min.y});}
+      items.push({im:o,list,snap});return;}
+    if(o!==G.scene&&!o.isScene&&!o.children.some(c=>c.isInstancedMesh)){bb.makeEmpty();yield* bounds(o);if(!isFinite(bb.min.x))return;const w=bb.max.x-bb.min.x,d=bb.max.z-bb.min.z,h=bb.max.y-bb.min.y;
+      if(w<=12&&d<=12){if(h>25)return;const cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2;items.push({o,x:cx,z:cz,w,d,h,up:bb.min.y-surf(cx,cz),y0:bb.min.y,p0:o.getWorldPosition(new T.Vector3())});return;}
       if(o.isMesh&&!o.children.length)return;}// 합쳐진 큰 메시(랜드마크 등)는 못 옮긴다
-    for(const c of o.children)visit(c);};
-  G.scene.updateMatrixWorld(true);for(const c of G.scene.children)visit(c);return items;}
+    for(const c of o.children.slice())yield* visit(c);}
+  for(const c of G.scene.children.slice())yield* visit(c);return items;}
+function collect(G,skip,seen){return finish(collectSteps(G,skip,seen));}
 function needFix(x,z,w,d,h,up){if(h<0.25||up>2.2)return null;// 납작한 노면 표시, 머리 위(가로등 갓, 불빛)는 그대로
   const r=Math.hypot(w,d)/2;if(r>10)return null;const k=Math.min(w,d)<0.6?0:0.35;
-  const P=[[x,z],[x-w*k,z],[x+w*k,z],[x,z-d*k],[x,z+d*k]];let road=0;for(const [px,pz] of P)if(onRoad(px,pz))road++;
+  let road=onRoad(x,z)?1:0;
+  if(k===0){road*=5;}
+  else {if(onRoad(x-w*k,z))road++;if(onRoad(x+w*k,z))road++;if(onRoad(x,z-d*k))road++;if(onRoad(x,z+d*k))road++;}
   if(road>=2||(road&&r<1.2))return "road";if(h<30&&inBld(x,z,-0.3))return "bld";return null;}
-function target(kind,x,z,w,d){if(Math.hypot(w,d)/2>6)return null;// 큰 덤불, 바위 무더기는 옮기지 않고 숨긴다
-  const r=Math.min(1.6,Math.hypot(w,d)/2);return kind==="road"?(curbSpot(x,z,r)||spiral(x,z,r,14)):spiral(x,z,r,14,0.4);}
+function* targetSteps(kind,x,z,w,d){if(Math.hypot(w,d)/2>6)return null;// 큰 덤불, 바위 무더기는 옮기지 않고 숨긴다
+  const r=Math.min(1.6,Math.hypot(w,d)/2);if(kind==="road"){const q=curbSpot(x,z,r);if(q)return q;}return yield* spiralSteps(x,z,r,14,kind==="road"?undefined:0.4);}
+function target(...args){return finish(targetSteps(...args));}
 function lift(x,z){const r=window.Roads;try{return r&&r.lift?r.lift(x,z):0;}catch(e){return 0;}}
 // 실제로 보이는 바닥 높이: 차도, 인도면 roads.js 면(연석 15cm 포함), 아니면 그려진 땅 삼각형(Roads.groundHeight)
 function surf(x,z){return G_().standingHeight(x,z);}
 // 떠 있거나 묻힌 것: 인도, 차도 위에서 연석 높이만큼 묻힌 것은 올리고, 4~25cm 뜬 것은 내린다. 납작한 것(h<25cm)은 면 1.2cm 위로(z-fighting 방지)
-function yFix(bottom,x,z,h){const sf=surf(x,z),up=bottom-sf,l=lift(x,z);
+function yFix(bottom,x,z,h){const up=bottom-surf(x,z);
   if(h<0.25){if(up<0.008&&up>-0.35)return 0.012-up;return 0;}
-  if(l>0&&up<-0.03&&up>-(l+0.08))return -up;if(up>0.04&&up<0.25)return -up;return 0;}
+  if(up<-.03){const l=lift(x,z);if(l>0&&up>-(l+.08))return -up;}if(up>0.04&&up<0.25)return -up;return 0;}
 // 차도 위 납작한 소품(옛 맨홀 등): roads.js 2차가 맨홀, 균열을 직접 그리므로 숨긴다
 function flatOnRoad(x,z,w,d,h){return h<0.25&&Math.hypot(w,d)/2<0.75&&R()&&R().isRoad(x,z)&&!R().isCrosswalk(x,z);}
-async function sweep(){const G=G_(),T=THREE;if(!G||!R())return;API.stats.passes++;const ts=performance.now();const skip=skipSet(G);const seen=API._seen||(API._seen=new Map());
-  const items=collect(G,skip,seen);await new Promise(r=>setTimeout(r,900));
-  // 움직이는 것 빼기
-  const still=items.filter(it=>{if(it.im){const a=it.im.instanceMatrix.array,s=it.snap;for(let i=12;i<a.length;i+=16)if(Math.abs(a[i]-s[i])>0.01||Math.abs(a[i+2]-s[i+2])>0.01)return false;return true;}
-    return it.o.getWorldPosition(new T.Vector3()).distanceTo(it.p0)<0.02;});
-  for(const it of items)if(it.im&&!still.includes(it))it.im.userData.__pf={moving:1};
-  const V=new T.Vector3(),M=new T.Matrix4(),IM=new T.Matrix4();let moved=0,hid=0,chk=0;
+// Keep the motion observation window independent of the time spent scanning/rendering.
+function runPhase(name,steps){
+  return new Promise((resolve,reject)=>{
+    const advance=deadline=>{
+      const start=performance.now();
+      try{
+        do{const next=steps.next();if(next.done){resolve(next.value);return true;}}while(performance.now()<deadline);
+      }catch(error){reject(error);return true;}
+      finally{API.stats.sweepMs=(API.stats.sweepMs||0)+(performance.now()-start);}
+      return false;
+    };
+    if(window.BuildQueue?.slices)BuildQueue.slices(name,advance);else advance(Infinity);
+  });
+}
+function* applySweep(items,seen){
+  const T=THREE,still=[],V=new T.Vector3(),M=new T.Matrix4();let moved=0,hid=0,chk=0;
+  for(const it of items){
+    yield;
+    if(it.im){
+      const a=it.im.instanceMatrix.array,s=it.snap;
+      let stationary=a.length===s.length&&it.im.count===it.list.length;
+      for(let i=12;stationary&&i<a.length;i+=16){
+        if((i&511)===12)yield;
+        if(Math.abs(a[i]-s[i])>.01||Math.abs(a[i+2]-s[i+2])>.01)stationary=false;
+      }
+      if(!stationary){it.im.userData.__pf={moving:1};continue;}
+    }else if(it.o.getWorldPosition(V).distanceTo(it.p0)>=.02)continue;
+    still.push(it);
+  }
   // InstancedMesh 짝: 개수, 부모가 같고 인스턴스 위치가 1.5m 안이면 같은 만큼 옮긴다
   const ims=still.filter(it=>it.im);const leader=new Map();
-  for(let i=0;i<ims.length;i++)for(let j=0;j<ims.length;j++){if(i===j)continue;const a=ims[i],b=ims[j];if(a.im.count!==b.im.count||a.im.parent!==b.im.parent||a.im.count===0)continue;
+  for(const it of ims)it._h=it.list.reduce((sum,p)=>sum+(p?p.h:0),0);
+  for(let i=0;i<ims.length;i++)for(let j=0;j<ims.length;j++){if((j&15)===0)yield;if(i===j)continue;const a=ims[i],b=ims[j];if(a.im.count!==b.im.count||a.im.parent!==b.im.parent||a.im.count===0)continue;
     let ok=true;for(let k=0;k<a.list.length;k+=Math.max(1,a.list.length>>4)){const p=a.list[k],q=b.list[k];if(!p||!q){if(p!==q){ok=false;break;}continue;}if(Math.hypot(p.x-q.x,p.z-q.z)>1.5){ok=false;break;}}
-    if(ok){const ha=a.list.reduce((s,p)=>s+(p?p.h:0),0),hb=b.list.reduce((s,p)=>s+(p?p.h:0),0);if(hb>ha||(hb===ha&&j<i)){const cur=leader.get(a);if(!cur||cur._h<hb){b._h=hb;leader.set(a,b);}}}}
+    if(ok){const ha=a._h,hb=b._h;if(hb>ha||(hb===ha&&j<i)){const cur=leader.get(a);if(!cur||cur._h<hb){leader.set(a,b);}}}}
   // 짝의 짝은 맨 위(가장 큰 것)로
   for(const [a] of leader){let r=leader.get(a),n=0;while(leader.has(r)&&n++<8)r=leader.get(r);leader.set(a,r);}
-  const deltas=new Map();
+  const deltas=new Map(),pairedLeaders=new Set(leader.values()),pairUploads=new Map();
+  const localSphere=new T.Sphere();
   const order=ims.filter(it=>!leader.has(it)).concat(ims.filter(it=>leader.has(it)));
-  for(const it of order){const im=it.im,L=leader.get(it);let ch=false;const mine=[];IM.copy(im.matrixWorld).invert();
-    for(let i=0;i<it.list.length;i++){const p=it.list[i];if(!p){mine.push(null);continue;}chk++;let dl=null;
+  for(const it of order){const im=it.im,L=leader.get(it);let fixed=0;const mine=[];
+    const paired=!!L||pairedLeaders.has(it);
+    // Render the old pair until both instance buffers and their bounds are ready.
+    const batchKey=L||it;
+    if(paired&&!pairUploads.has(batchKey))pairUploads.set(batchKey,[]);
+    if(paired)pairUploads.get(batchKey).push(it);
+    let nextMatrices=null;
+    const result=it.result={moved:0,hidden:0,flat:0,lifted:0,logs:[],fixed:0};
+    const scale=new T.Vector3().setFromMatrixScale(im.matrixWorld);
+    const inverseRotation=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().extractRotation(im.matrixWorld)).invert();
+    for(let i=0;i<it.list.length;i++){yield;const p=it.list[i];if(!p){mine.push(null);continue;}chk++;let dl=null;
       if(L){const ld=deltas.get(L.im);dl=ld?ld[i]:null;}
-      else if(p.up<=2.2){const k=needFix(p.x,p.z,p.w,p.d,p.h,p.up);if(k){const tg=target(k,p.x,p.z,p.w,p.d);if(tg){const keep=p.up>=0.25?p.up:0;dl=[tg[0]-p.x,surf(tg[0],tg[1])+keep-p.y0,tg[1]-p.z];}else dl="hide";}
-        else if(flatOnRoad(p.x,p.z,p.w,p.d,p.h)){dl="hide";API.stats.hiddenFlat=(API.stats.hiddenFlat||0)+1;}else{const dy=yFix(p.y0,p.x,p.z,p.h);if(Math.abs(dy)>0.005){dl=[0,dy,0];API.stats.lifted=(API.stats.lifted||0)+1;}}}
+      else if(p.up<=2.2){const k=needFix(p.x,p.z,p.w,p.d,p.h,p.up);if(k){const tg=yield* targetSteps(k,p.x,p.z,p.w,p.d);if(tg){const keep=p.up>=0.25?p.up:0;dl=[tg[0]-p.x,surf(tg[0],tg[1])+keep-p.y0,tg[1]-p.z];}else dl="hide";}
+        else if(flatOnRoad(p.x,p.z,p.w,p.d,p.h)){dl="hide";result.flat++;}else{const dy=yFix(p.y0,p.x,p.z,p.h);if(Math.abs(dy)>0.005){dl=[0,dy,0];result.lifted++;}}}
       if(API.trace&&Math.hypot(p.x-API.trace[0],p.z-API.trace[1])<1.5)API.log.push(['trace',API.stats.passes,i,im.count,p.x,p.z,p.w,p.d,p.h,p.up,L?'follow':'lead',JSON.stringify(dl),needFix(p.x,p.z,p.w,p.d,p.h,p.up)]);
-      mine.push(dl);if(!dl)continue;im.getMatrixAt(i,M);
-      if(dl==="hide"){M.makeScale(0,0,0);hid++;}else{const e=M.elements;// 월드 변위를 로컬로
-        const lv=new T.Vector3(dl[0],dl[1],dl[2]);const s=new T.Vector3().setFromMatrixScale(im.matrixWorld);const q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().extractRotation(im.matrixWorld)).invert();lv.applyQuaternion(q);lv.set(lv.x/(s.x||1),lv.y/(s.y||1),lv.z/(s.z||1));
-        e[12]+=lv.x;e[13]+=lv.y;e[14]+=lv.z;if(dl[0]||dl[2]){moved++;if(API.log.length<1500)API.log.push(['im',API.stats.passes,i,+p.x.toFixed(1),+p.z.toFixed(1),+(p.x+dl[0]).toFixed(1),+(p.z+dl[2]).toFixed(1),L?'f':'l'])}}
-      im.setMatrixAt(i,M);ch=true;}
-    deltas.set(im,mine);im.userData.__pf={pass:API.stats.passes,led:!!L,fixed:mine.filter(Boolean).length};if(ch){im.instanceMatrix.needsUpdate=true;im.computeBoundingSphere&&im.computeBoundingSphere();im.computeBoundingBox&&(im.boundingBox=null);}seen.set(im,im.count);}
-  for(const it of still){if(it.im)continue;chk++;const o=it.o;o.userData.__pfDone=1;if(it.up>2.2)continue;const k=needFix(it.x,it.z,it.w,it.d,it.h,it.up);
-    if(!k){const dy=flatOnRoad(it.x,it.z,it.w,it.d,it.h)?null:yFix(it.y0,it.x,it.z,it.h);if(dy===null){o.visible=false;o.userData.__pfHidden=1;hid++;continue;}if(Math.abs(dy)>0.005){o.position.y+=dy/((o.parent&&o.parent.getWorldScale(new T.Vector3()).y)||1);API.stats.lifted=(API.stats.lifted||0)+1;}continue;}const tg=target(k,it.x,it.z,it.w,it.d);
+      mine.push(dl);if(!dl)continue;if(paired)M.fromArray(it.snap,i*16);else im.getMatrixAt(i,M);
+      if(dl==="hide"){M.makeScale(0,0,0);result.hidden++;}else{const e=M.elements;// 월드 변위를 로컬로
+        const lv=V.fromArray(dl).applyQuaternion(inverseRotation);lv.set(lv.x/(scale.x||1),lv.y/(scale.y||1),lv.z/(scale.z||1));
+        e[12]+=lv.x;e[13]+=lv.y;e[14]+=lv.z;if(dl[0]||dl[2]){result.moved++;if(API.log.length+result.logs.length<1500)result.logs.push(['im',API.stats.passes,i,+p.x.toFixed(1),+p.z.toFixed(1),+(p.x+dl[0]).toFixed(1),+(p.z+dl[2]).toFixed(1),L?'f':'l'])}}
+      if(paired){nextMatrices??=it.snap.slice();M.toArray(nextMatrices,i*16);}else im.setMatrixAt(i,M);
+      fixed++;}
+    deltas.set(im,mine);result.fixed=fixed;
+    if(fixed&&paired){
+      if(!im.geometry.boundingSphere)im.geometry.computeBoundingSphere();
+      const bounds=new T.Sphere();
+      for(let i=0;i<it.list.length;i++){
+        if((i&31)===0)yield;
+        M.fromArray(nextMatrices,i*16);
+        bounds.union(localSphere.copy(im.geometry.boundingSphere).applyMatrix4(M));
+      }
+      it.upload={matrices:nextMatrices,bounds};
+    }else if(fixed){
+      im.instanceMatrix.needsUpdate=true;im.computeBoundingSphere();im.boundingBox=null;
+    }
+  }
+  // Other sliced editors may write a matrix before they mark its buffer dirty.
+  // Validate the entire pair against its observed matrices, then publish without yielding.
+  for(const group of pairUploads.values()){
+    yield;
+    if(group.some(it=>{
+      const live=it.im.instanceMatrix.array,snap=it.snap;
+      if(it.im.count!==it.list.length||live.length!==snap.length)return true;
+      for(let i=0;i<snap.length;i++)if(live[i]!==snap[i])return true;
+      return false;
+    })){
+      for(const it of group){it.result=null;seen.delete(it.im);}
+      continue;
+    }
+    for(const {im,upload} of group){
+      if(!upload)continue;
+      im.instanceMatrix.array.set(upload.matrices);
+      im.instanceMatrix.needsUpdate=true;im.boundingBox=null;
+      if(im.boundingSphere)im.boundingSphere.copy(upload.bounds);else im.boundingSphere=upload.bounds;
+    }
+  }
+  for(const it of order){
+    const result=it.result;if(!result)continue;
+    const im=it.im;
+    im.userData.__pf={pass:API.stats.passes,led:leader.has(it),fixed:result.fixed};
+    seen.set(im,im.count);moved+=result.moved;hid+=result.hidden;
+    if(result.flat)API.stats.hiddenFlat=(API.stats.hiddenFlat||0)+result.flat;
+    if(result.lifted)API.stats.lifted=(API.stats.lifted||0)+result.lifted;
+    for(const log of result.logs)if(API.log.length<1500)API.log.push(log);
+  }
+  for(const it of still){if(it.im)continue;yield;if(it.o.getWorldPosition(V).distanceTo(it.p0)>=.02)continue;chk++;const o=it.o;o.userData.__pfDone=1;if(it.up>2.2)continue;const k=needFix(it.x,it.z,it.w,it.d,it.h,it.up);
+    if(!k){const dy=flatOnRoad(it.x,it.z,it.w,it.d,it.h)?null:yFix(it.y0,it.x,it.z,it.h);if(dy===null){o.visible=false;o.userData.__pfHidden=1;hid++;continue;}if(Math.abs(dy)>0.005){o.position.y+=dy/((o.parent&&o.parent.getWorldScale(new T.Vector3()).y)||1);API.stats.lifted=(API.stats.lifted||0)+1;}continue;}const tg=yield* targetSteps(k,it.x,it.z,it.w,it.d);
     if(!tg){o.visible=false;o.userData.__pfHidden=1;hid++;continue;}
     const wp=o.getWorldPosition(new T.Vector3());wp.x+=tg[0]-it.x;wp.z+=tg[1]-it.z;wp.y+=surf(tg[0],tg[1])+(it.up>=0.25?it.up:0)-it.y0;
-    if(o.parent){o.parent.updateMatrixWorld(true);o.position.copy(o.parent.worldToLocal(wp));}moved++;API.log.length<1500&&API.log.push([k,o.name||o.type,+it.x.toFixed(1),+it.z.toFixed(1),+tg[0].toFixed(1),+tg[1].toFixed(1)]);}
-  API.stats.moved+=moved;API.stats.hidden+=hid;API.stats.checked+=chk;API.stats.ms=Math.round(performance.now()-t0);API.stats.sweepMs=(API.stats.sweepMs||0)+Math.round(performance.now()-ts-900);}
+    if(o.parent)o.position.copy(o.parent.worldToLocal(wp));moved++;API.log.length<1500&&API.log.push([k,o.name||o.type,+it.x.toFixed(1),+it.z.toFixed(1),+tg[0].toFixed(1),+tg[1].toFixed(1)]);}
+  API.stats.moved+=moved;API.stats.hidden+=hid;API.stats.checked+=chk;}
+let running=null;
+async function runSweep(){
+  const G=G_();if(!G||!R())return;
+  API.stats.passes++;
+  const seen=API._seen||(API._seen=new Map());
+  const items=await runPhase("PFIX.collect",collectSteps(G,skipSet(G,true),seen));
+  await new Promise(resolve=>setTimeout(resolve,900));
+  await runPhase("PFIX.apply",applySweep(items,seen));
+  API.stats.ms=Math.round(performance.now()-t0);
+  API.stats.sweepMs=Math.round(API.stats.sweepMs);
+}
+function sweep(){
+  // Another requested pass must also see objects that appeared during the first one.
+  const result=running?running.then(runSweep,runSweep):runSweep();running=result;
+  const clear=()=>{if(running===result)running=null;};result.then(clear,clear);
+  return result;
+}
 // 매 프레임 자기 자료로 다시 그리는 모듈(빛알 collect.js, 관악어 상징 lexicon.js)은 자료 좌표를 옮긴다
 function fixData(){let n=0;const mv=(get,set,r)=>{const p=get();if(!p||!onRoad(p[0],p[1]))return;const q=spot(p[0],p[1],r);if(q&&(q[0]!==p[0]||q[1]!==p[1])){set(q);n++;}};
   try{const C=window.Collect;if(C&&C.SEEDS)for(const s of C.SEEDS)if(s&&typeof s.x==="number")mv(()=>[s.x,s.z],q=>{s.x=q[0];s.z=q[1];},0.4);}catch(e){}

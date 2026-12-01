@@ -11,11 +11,12 @@ async function run() {
     await page.waitForFunction(() => window.ZoneNatsci?.ready && window.Roads?.ready, null, { timeout: 120000 });
     // Move close enough for the renderer to use the facade with modeled window recesses.
     await page.evaluate(() => {
+      window.startingScienceFacade = __g.BYDONG.get('139').mesh.geometry;
       __g.P.x = 268.18;
       __g.P.z = 693.30;
       __g.camera.position.set(268.18, Roads.surfaceH(268.18, 693.30) + 2.55, 693.30);
     });
-    await page.waitForFunction(() => !__g.BYDONG.get('139').mesh.geometry.index, null, { timeout: 15000 });
+    await page.waitForFunction(() => __g.BYDONG.get('139').mesh.geometry !== window.startingScienceFacade, null, { timeout: 15000 });
     const result = await page.evaluate(() => {
       const b = __g.BYDONG.get('139'), mesh = b.mesh;
       mesh.updateMatrixWorld(true);

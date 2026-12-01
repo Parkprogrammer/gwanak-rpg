@@ -24,6 +24,7 @@
 "use strict";
 const QS=new URLSearchParams(location.search);const now=()=>performance.now();
 const ON=QS.get("prof")==="1";
+const traceBuilds=ON||QS.get("traceBuilds")==="1";
 
 /* ───────── Prof ───────── */
 const marks=[],spans=[],scripts=[],ready={};
@@ -68,8 +69,17 @@ function posOf(t){const o=t.at;if(!o)return null;if(typeof o==="function"){try{r
   if(Array.isArray(o))return o;if(o.dong!=null){const g=window.__g;const b=g&&g.BYDONG&&g.BYDONG.get(String(o.dong));if(b&&b.c)return b.c;}if(o.x!=null)return [o.x,o.z];return null;}
 function nextTask(){const g=window.__g,P=g&&g.P;let bi=-1,bd=Infinity;for(let i=0;i<Q.length;i++){const t=Q[i];let d=t.prio!=null?-1e9+t.prio:1e8+i;
     const p=P&&posOf(t);if(p&&t.prio==null)d=Math.hypot(p[0]-P.x,p[1]-P.z);if(d<bd){bd=d;bi=i;}}return bi<0?null:Q.splice(bi,1)[0];}
+function recordBuild(name,start,elapsed,trace,completed){
+  if(completed)st.done++;
+  st.ms+=elapsed;
+  if(elapsed>st.max[1])st.max=[name,Math.round(elapsed)];
+  st.log.push([name,Math.round(start),Math.round(elapsed)]);
+  if(st.log.length>80)st.log.splice(0,40);
+  if(trace)Prof.spans.push(["bq:"+name,start,elapsed]);
+}
 function step(){pending=false;const t0=now();let ran=0;while(Q.length&&now()-t0<BUDGET&&(!MOBILE||ran<1)){const t=nextTask();if(!t)break;const s=now();
-    try{t.fn();}catch(e){console.warn("[BuildQueue] "+t.name,e);}const d=now()-s;ran++;st.done++;st.ms+=d;if(d>st.max[1])st.max=[t.name,Math.round(d)];st.log.push([t.name,Math.round(s),Math.round(d)]);Prof.spans.push(["bq:"+t.name,s,d]);}
+    try{t.fn();}catch(e){console.warn("[BuildQueue] "+t.name,e);}
+    ran++;recordBuild(t.name,s,now()-s,true,true);}
   if(Q.length)schedule();}
 function schedule(){if(pending)return;pending=true;let fired=false;const run=()=>{if(fired)return;fired=true;step();};
   if(MOBILE){setTimeout(()=>requestAnimationFrame(run),160);setTimeout(run,420);}
@@ -77,11 +87,65 @@ function schedule(){if(pending)return;pending=true;let fired=false;const run=()=
 function kick(){if(started)return;started=true;
   // 첫 화면이 그려진 뒤 시작: __g가 생기고 rAF 두 번 (휴대폰은 초기 지형 업로드 뒤 메모리가 안정되도록 600ms 여유)
   (function w(n){if(window.__g||n>600){requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{firstFrame=true;Prof.mark("firstFrame");schedule();},MOBILE?600:0)));setTimeout(()=>{if(!firstFrame){firstFrame=true;schedule();}},3500);}else setTimeout(()=>w(n+1),100);})(0);}
+// One frame budget for cooperative building work across all districts. A distance
+// of Infinity leaves a detail job dormant until the camera approaches.
+const slices=new Set();
+let sliceFrame=0,sliceTimer=0;
+function distanceToJob(job){return job.distance?job.distance():Number.MAX_VALUE;}
+function requestSlices(){
+  if(sliceTimer){clearTimeout(sliceTimer);sliceTimer=0;}
+  if(sliceFrame)return;
+  if(document.hidden)sliceTimer=setTimeout(runSlices,250);
+  else sliceFrame=requestAnimationFrame(runSlices);
+}
+function advanceSlice(job,deadline){
+  const start=now();
+  try{
+    let done=job.step(deadline);
+    while(OFF&&!done)done=job.step(Infinity);
+    if(done)slices.delete(job);
+  }catch(error){slices.delete(job);console.warn("[BuildQueue] "+job.name,error);}
+  const elapsed=now()-start;
+  recordBuild(job.name,start,elapsed,traceBuilds,!slices.has(job));
+}
+function runSlices(){
+  sliceFrame=sliceTimer=0;
+  const deadline=OFF?Infinity:now()+3,eligible=[];
+  for(const job of slices){
+    const distance=distanceToJob(job);
+    if(Number.isFinite(distance))eligible.push({job,distance});
+  }
+  eligible.sort((a,b)=>a.distance-b.distance);
+  for(const {job} of eligible){
+    advanceSlice(job,deadline);
+    if(now()>=deadline)break;
+  }
+  if(!slices.size)return;
+  if(eligible.length)requestSlices();
+  else sliceTimer=setTimeout(requestSlices,250);
+}
+document.addEventListener("visibilitychange",()=>{
+  if(sliceFrame)cancelAnimationFrame(sliceFrame);
+  sliceFrame=0;
+  if(slices.size)requestSlices();
+});
+function pendingBuilds(){
+  let count=Q.length;
+  for(const job of slices)if(Number.isFinite(distanceToJob(job)))count++;
+  return count;
+}
 const BQ=window.BuildQueue={budget:BUDGET,off:OFF,mobile:MOBILE,
   add(name,fn,at,prio){if(typeof fn!=="function"&&typeof at==="function"){const tmp=fn;fn=at;at=tmp;}if(OFF){try{fn();}catch(e){console.warn("[BuildQueue] "+name,e);}return;}Q.push({name,fn,at,prio});if(firstFrame)schedule();else kick();},
   wrap(name,fn,at,prio){if(typeof fn!=="function"&&typeof at==="function"){const tmp=fn;fn=at;at=tmp;}return function(){BQ.add(name,fn,at,prio);};},
-  get pending(){return Q.length;},
-  stats(){return {done:st.done,ms:Math.round(st.ms),max:st.max,pending:Q.length,log:st.log.slice(-40)};}};
+  slices(name,step,distance){
+    const job={name,step,distance};slices.add(job);
+    // Disable time slicing for the comparison mode, but build near assets only
+    // once their owner is installed and the camera is within range.
+    if(OFF&&!distance){advanceSlice(job,Infinity);return;}
+    requestSlices();
+  },
+  get pending(){return pendingBuilds();},
+  stats(){return {done:st.done,ms:Math.round(st.ms),max:st.max,pending:pendingBuilds(),log:st.log.slice(-40)};}};
 
 /* ───────── 휴대폰 WebGL 메모리 보호 (iOS Safari / Android Chrome 탭 강제 리로드 방지) ─────────
    휴대폰에서 수십 개의 1024~2048 캔버스 텍스처가 원본 2D Canvas 비트맵과 WebGL GPU 텍스처 양쪽에 동시에 남으면

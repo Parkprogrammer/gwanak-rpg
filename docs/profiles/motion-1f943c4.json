@@ -1,0 +1,4275 @@
+{
+  "revision": "1f943c43bb68bcea2ca44a33b855977ad05904c8",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Pro, Unspecified Version)",
+  "chrome": "158.0.8127.88",
+  "alignment": {
+    "markOffsetDifferenceMs": -0.018999934196472168,
+    "samplePeriodUs": 700,
+    "thresholdGlMs": 0.2
+  },
+  "detail": {
+    "gate-first-right": {
+      "n": 86,
+      "p50": 16.799999952316284,
+      "p95": 147.5,
+      "max": 318.7000000476837,
+      "over33ms": 9,
+      "over50ms": 9,
+      "worldCameraAngleDeg": -360.27586157826215,
+      "rawYawDeltaDeg": -360.2758615782621,
+      "playerDistance": 0.0,
+      "worst": {
+        "stage": "gate-first-right",
+        "start": 5646.299999952316,
+        "end": 5965,
+        "gapMs": 318.7000000476837,
+        "exclusive": {
+          "shader": {
+            "ms": 273.0000002384186,
+            "pct": 85.66049582603466
+          },
+          "upload": {
+            "ms": 36.5,
+            "pct": 11.452776904467804
+          },
+          "renderer": {
+            "ms": 6.399999737739563,
+            "pct": 2.0081580598625663
+          },
+          "browserRender": {
+            "ms": 1.0349999999998545,
+            "pct": 0.32475682455130167
+          },
+          "simulation": {
+            "ms": 0.6000000238418579,
+            "pct": 0.18826483330784005
+          },
+          "otherCallback": {
+            "ms": 0.5989999914181681,
+            "pct": 0.18795104842439472
+          },
+          "otherTask": {
+            "ms": 0.5119993858370435,
+            "pct": 0.16065245866345731
+          },
+          "noMainTask": {
+            "ms": 0.054000670428649755,
+            "pct": 0.01694404468797308
+          }
+        },
+        "inclusiveRenderMs": 315.89999997615814,
+        "mostRecentInputEdgeAtFrameEntry": "pointerdown",
+        "labels": [
+          [
+            "shader",
+            "getProgramInfoLog",
+            266.0
+          ],
+          [
+            "upload",
+            "texSubImage2D",
+            36.5
+          ],
+          [
+            "shader",
+            "getShaderInfoLog",
+            6.8
+          ],
+          [
+            "renderer",
+            "renderer.render residual",
+            6.4
+          ],
+          [
+            "simulation",
+            "simStep/playerStep/frame hooks",
+            0.6
+          ],
+          [
+            "otherTask",
+            "RunTask",
+            0.512
+          ],
+          [
+            "browserRender",
+            "UpdateLayoutTree",
+            0.45
+          ],
+          [
+            "browserRender",
+            "Layout",
+            0.256
+          ],
+          [
+            "shader",
+            "getProgramParameter",
+            0.2
+          ],
+          [
+            "browserRender",
+            "Commit",
+            0.127
+          ],
+          [
+            "otherCallback",
+            "vitals.js:loop",
+            0.117
+          ],
+          [
+            "otherCallback",
+            "quest-nav.js:loop",
+            0.107
+          ]
+        ],
+        "sampledCpu": {
+          "n": 406,
+          "leaf": [
+            [
+              "getProgramInfoLog",
+              302
+            ],
+            [
+              "(program)",
+              43
+            ],
+            [
+              "texSubImage2D",
+              42
+            ],
+            [
+              "getShaderInfoLog",
+              9
+            ],
+            [
+              "three.min.js:fa",
+              2
+            ],
+            [
+              "index.html:frame",
+              1
+            ],
+            [
+              "createBuffer",
+              1
+            ],
+            [
+              "three.min.js:(anonymous)",
+              1
+            ]
+          ],
+          "stacks": [
+            [
+              "getProgramInfoLog < ctx.<computed> < three.min.js:D < three.min.js:Ea.getUniforms < three.min.js:(anonymous)",
+              302
+            ],
+            [
+              "(program)",
+              43
+            ],
+            [
+              "texSubImage2D < ctx.<computed> < three.min.js:texSubImage2D < three.min.js:J < three.min.js:w",
+              42
+            ],
+            [
+              "getShaderInfoLog < ctx.<computed> < three.min.js:D < three.min.js:Ea.getUniforms < three.min.js:(anonymous)",
+              9
+            ],
+            [
+              "three.min.js:fa < three.min.js:Ea < three.min.js:acquireProgram < three.min.js:Qt < three.min.js:(anonymous)",
+              2
+            ],
+            [
+              "index.html:frame",
+              1
+            ]
+          ]
+        },
+        "resourceActivity": {
+          "trackedRequestsAtFrameStart": 0,
+          "eventsInFrame": 0,
+          "eventsByType": {}
+        }
+      },
+      "medianFrame": {
+        "stage": "gate-first-right",
+        "start": 6362.899999976158,
+        "end": 6379.699999928474,
+        "gapMs": 16.799999952316284,
+        "exclusive": {
+          "noMainTask": {
+            "ms": 5.9180002889615935,
+            "pct": 35.226192296183044
+          },
+          "otherTask": {
+            "ms": 5.794999706267845,
+            "pct": 34.49404596854695
+          },
+          "renderer": {
+            "ms": 2.399999976158142,
+            "pct": 14.285714184345842
+          },
+          "otherCallback": {
+            "ms": 1.082999957086031,
+            "pct": 6.446428334285283
+          },
+          "simulation": {
+            "ms": 0.6000000238418579,
+            "pct": 3.571428723481237
+          },
+          "browserRender": {
+            "ms": 0.5879999999997381,
+            "pct": 3.5000000099325486
+          },
+          "gc": {
+            "ms": 0.41600000000107684,
+            "pct": 2.476190483225098
+          }
+        },
+        "inclusiveRenderMs": 2.399999976158142,
+        "mostRecentInputEdgeAtFrameEntry": "pointerdown",
+        "labels": [
+          [
+            "noMainTask",
+            "no renderer-main task",
+            5.918
+          ],
+          [
+            "otherTask",
+            "RunTask",
+            5.795
+          ],
+          [
+            "renderer",
+            "renderer.render residual",
+            2.4
+          ],
+          [
+            "simulation",
+            "simStep/playerStep/frame hooks",
+            0.6
+          ],
+          [
+            "gc",
+            "V8 GC",
+            0.416
+          ],
+          [
+            "otherCallback",
+            "core-loop.js:tick",
+            0.334
+          ],
+          [
+            "browserRender",
+            "Layout",
+            0.206
+          ],
+          [
+            "browserRender",
+            "UpdateLayoutTree",
+            0.191
+          ],
+          [
+            "otherCallback",
+            "assets.js:tick",
+            0.067
+          ],
+          [
+            "otherCallback",
+            "brag.js:",
+            0.067
+          ],
+          [
+            "browserRender",
+            "Paint",
+            0.059
+          ],
+          [
+            "otherCallback",
+            "jobquests.js:",
+            0.052
+          ]
+        ],
+        "sampledCpu": {
+          "n": 109,
+          "leaf": [
+            [
+              "(program)",
+              97
+            ],
+            [
+              "(idle)",
+              8
+            ],
+            [
+              "three.min.js:updateMatrixWorld",
+              1
+            ],
+            [
+              "three.min.js:Zt",
+              1
+            ],
+            [
+              "three.min.js:setValue",
+              1
+            ],
+            [
+              "(garbage collector)",
+              1
+            ]
+          ],
+          "stacks": [
+            [
+              "(program)",
+              97
+            ],
+            [
+              "(idle)",
+              8
+            ],
+            [
+              "three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:render < render.js:R.render < movement.js:r.render",
+              1
+            ],
+            [
+              "three.min.js:Zt < three.min.js:Zt < three.min.js:Zt < three.min.js:render < render.js:R.render",
+              1
+            ],
+            [
+              "three.min.js:setValue < three.min.js:upload < three.min.js:(anonymous) < three.min.js:renderBufferDirect < three.min.js:$t",
+              1
+            ],
+            [
+              "(garbage collector)",
+              1
+            ]
+          ]
+        }
+      },
+      "combinedMs": {
+        "simulation": 54.99999975872015,
+        "gameSceneHud": 10.299999594688416,
+        "renderer": 266.8589995326993,
+        "otherTask": 85.52398335651196,
+        "otherCallback": 225.0120007487203,
+        "browserRender": 72.3079998149824,
+        "build": 381.14500023173787,
+        "noMainTask": 638.0700165833232,
+        "gc": 17.681999758728125,
+        "shader": 789.9000006914139,
+        "upload": 37.09999990463257
+      }
+    },
+    "gate-first-left": {
+      "n": 77,
+      "p50": 16.699999928474426,
+      "p95": 71.89999997615814,
+      "max": 108.39999997615814,
+      "over33ms": 6,
+      "over50ms": 4,
+      "worldCameraAngleDeg": 360.2758615782622,
+      "rawYawDeltaDeg": 360.27586157826215,
+      "playerDistance": 0.0,
+      "worst": {
+        "stage": "gate-first-left",
+        "start": 7847.100000023842,
+        "end": 7955.5,
+        "gapMs": 108.39999997615814,
+        "exclusive": {
+          "build": {
+            "ms": 100.95699992847403,
+            "pct": 93.13376379213916
+          },
+          "renderer": {
+            "ms": 2.5,
+            "pct": 2.3062730632378767
+          },
+          "gc": {
+            "ms": 1.743000000000393,
+            "pct": 1.60793357968981
+          },
+          "browserRender": {
+            "ms": 1.4290000000009968,
+            "pct": 1.31826568294769
+          },
+          "simulation": {
+            "ms": 0.5,
+            "pct": 0.46125461264757533
+          },
+          "otherCallback": {
+            "ms": 0.45200000858221756,
+            "pct": 0.416974177750583
+          },
+          "otherTask": {
+            "ms": 0.42599976825749764,
+            "pct": 0.39298871619113784
+          },
+          "gameSceneHud": {
+            "ms": 0.2999999523162842,
+            "pct": 0.27675272359987746
+          },
+          "noMainTask": {
+            "ms": 0.09300031852671964,
+            "pct": 0.08579365179628638
+          }
+        },
+        "inclusiveRenderMs": 2.5,
+        "mostRecentInputEdgeAtFrameEntry": "pointerdown",
+        "labels": [
+          [
+            "build",
+            "bq:ZONE-ARTS",
+            100.957
+          ],
+          [
+            "renderer",
+            "renderer.render residual",
+            2.5
+          ],
+          [
+            "gc",
+            "V8 GC",
+            1.743
+          ],
+          [
+            "browserRender",
+            "UpdateLayoutTree",
+            0.632
+          ],
+          [
+            "simulation",
+            "simStep/playerStep/frame hooks",
+            0.5
+          ],
+          [
+            "otherTask",
+            "RunTask",
+            0.426
+          ],
+          [
+            "browserRender",
+            "Layout",
+            0.393
+          ],
+          [
+            "gameSceneHud",
+            "HUD, minimap",
+            0.3
+          ],
+          [
+            "browserRender",
+            "Commit",
+            0.145
+          ],
+          [
+            "browserRender",
+            "Layerize",
+            0.1
+          ],
+          [
+            "noMainTask",
+            "no renderer-main task",
+            0.093
+          ],
+          [
+            "browserRender",
+            "Paint",
+            0.08
+          ]
+        ],
+        "sampledCpu": {
+          "n": 211,
+          "leaf": [
+            [
+              "(program)",
+              53
+            ],
+            [
+              "facade-instances.js:compactMesh",
+              44
+            ],
+            [
+              "zone-arts.js:build",
+              27
+            ],
+            [
+              "zone-arts.js:vtx",
+              21
+            ],
+            [
+              "measureText",
+              6
+            ],
+            [
+              "zone-arts.js:brick",
+              3
+            ],
+            [
+              "zone-arts.js:rnd",
+              3
+            ],
+            [
+              "zone-arts.js:s2.tile",
+              3
+            ]
+          ],
+          "stacks": [
+            [
+              "(program)",
+              53
+            ],
+            [
+              "facade-instances.js:compactMesh < zone-arts.js:build < zone-arts.js:(anonymous) < perf.js:step < perf.js:run",
+              44
+            ],
+            [
+              "zone-arts.js:build < zone-arts.js:(anonymous) < perf.js:step < perf.js:run",
+              27
+            ],
+            [
+              "zone-arts.js:vtx < zone-arts.js:tri < zone-arts.js:quad < zone-arts.js:(anonymous) < facade-instances.js:write",
+              8
+            ],
+            [
+              "zone-arts.js:vtx < zone-arts.js:tri < zone-arts.js:quad < zone-arts.js:wallQ < zone-arts.js:drawWalls",
+              7
+            ],
+            [
+              "measureText < sign-lettering.js:line < zone-arts.js:(anonymous) < zone-arts.js:atlas < zone-arts.js:build",
+              6
+            ]
+          ]
+        },
+        "resourceActivity": {
+          "trackedRequestsAtFrameStart": 0,
+          "eventsInFrame": 0,
+          "eventsByType": {}
+        }
+      },
+      "medianFrame": {
+        "stage": "gate-first-left",
+        "start": 7597,
+        "end": 7613.699999928474,
+        "gapMs": 16.699999928474426,
+        "exclusive": {
+          "noMainTask": {
+            "ms": 8.870999980924353,
+            "pct": 53.11976059232674
+          },
+          "gc": {
+            "ms": 2.8299999999999272,
+            "pct": 16.946107857010347
+          },
+          "renderer": {
+            "ms": 2.799999952316284,
+            "pct": 16.766466852147282
+          },
+          "browserRender": {
+            "ms": 0.6570000143046855,
+            "pct": 3.934131839033508
+          },
+          "simulation": {
+            "ms": 0.6000000238418579,
+            "pct": 3.5928145294110125
+          },
+          "otherTask": {
+            "ms": 0.4390000667581262,
+            "pct": 2.6287429259781416
+          },
+          "otherCallback": {
+            "ms": 0.40299986648733466,
+            "pct": 2.413172863553116
+          },
+          "gameSceneHud": {
+            "ms": 0.10000002384185791,
+            "pct": 0.5988025405398495
+          }
+        },
+        "inclusiveRenderMs": 2.799999952316284,
+        "mostRecentInputEdgeAtFrameEntry": "pointerdown",
+        "labels": [
+          [
+            "noMainTask",
+            "no renderer-main task",
+            8.871
+          ],
+          [
+            "gc",
+            "V8 GC",
+            2.83
+          ],
+          [
+            "renderer",
+            "renderer.render residual",
+            2.8
+          ],
+          [
+            "simulation",
+            "simStep/playerStep/frame hooks",
+            0.6
+          ],
+          [
+            "otherTask",
+            "RunTask",
+            0.439
+          ],
+          [
+            "browserRender",
+            "UpdateLayoutTree",
+            0.197
+          ],
+          [
+            "browserRender",
+            "Commit",
+            0.188
+          ],
+          [
+            "browserRender",
+            "Layout",
+            0.182
+          ],
+          [
+            "gameSceneHud",
+            "HUD, minimap",
+            0.1
+          ],
+          [
+            "otherCallback",
+            "quest-nav.js:loop",
+            0.075
+          ],
+          [
+            "otherCallback",
+            "index.html:frame",
+            0.058
+          ],
+          [
+            "otherCallback",
+            "assets.js:tick",
+            0.054
+          ]
+        ],
+        "sampledCpu": {
+          "n": 75,
+          "leaf": [
+            [
+              "(program)",
+              57
+            ],
+            [
+              "(idle)",
+              11
+            ],
+            [
+              "(garbage collector)",
+              3
+            ],
+            [
+              "render.js:update",
+              1
+            ],
+            [
+              "three.min.js:Zt",
+              1
+            ],
+            [
+              "three.min.js:fs",
+              1
+            ],
+            [
+              "three.min.js:ms",
+              1
+            ]
+          ],
+          "stacks": [
+            [
+              "(program)",
+              57
+            ],
+            [
+              "(idle)",
+              11
+            ],
+            [
+              "(garbage collector)",
+              3
+            ],
+            [
+              "render.js:update < render.js:R.render < movement.js:r.render < taxi.js:r.render < vehicles.js:r.render",
+              1
+            ],
+            [
+              "three.min.js:Zt < three.min.js:Zt < three.min.js:render < render.js:R.render < movement.js:r.render",
+              1
+            ],
+            [
+              "three.min.js:fs < three.min.js:bs < three.min.js:setValue < three.min.js:(anonymous) < three.min.js:renderBufferDirect",
+              1
+            ]
+          ]
+        }
+      },
+      "combinedMs": {
+        "simulation": 46.40000021457672,
+        "renderer": 229.22699944400756,
+        "otherCallback": 48.90400074876652,
+        "otherTask": 36.45699202244123,
+        "browserRender": 60.782999898920934,
+        "noMainTask": 678.1930076159733,
+        "gameSceneHud": 6.700000047683716,
+        "build": 352.9010000696089,
+        "gc": 17.034999842653633,
+        "shader": 89.90000009536743
+      }
+    },
+    "gate-first-walk": {
+      "n": 95,
+      "p50": 16.699999928474426,
+      "p95": 33.700000047683716,
+      "max": 162.10000002384186,
+      "over33ms": 5,
+      "over50ms": 3,
+      "worldCameraAngleDeg": 0.0,
+      "rawYawDeltaDeg": 0.0,
+      "playerDistance": 14.266763691006389,
+      "worst": {
+        "stage": "gate-first-walk",
+        "start": 9846.899999976158,
+        "end": 10009,
+        "gapMs": 162.10000002384186,
+        "exclusive": {
+          "build": {
+            "ms": 124.67599235393936,
+            "pct": 76.91301192819363
+          },
+          "gc": {
+            "ms": 29.324007646060636,
+            "pct": 18.090072573564235
+          },
+          "renderer": {
+            "ms": 3.5,
+            "pct": 2.159161011403588
+          },
+          "otherCallback": {
+            "ms": 1.3490001277914416,
+            "pct": 0.8322024229444966
+          },
+          "otherTask": {
+            "ms": 1.2789989500179217,
+            "pct": 0.789018476144235
+          },
+          "browserRender": {
+            "ms": 1.1229999999995925,
+            "pct": 0.6927822330872427
+          },
+          "simulation": {
+            "ms": 0.7999999523162842,
+            "pct": 0.49352248747601435
+          },
+          "noMainTask": {
+            "ms": 0.04900099371661781,
+            "pct": 0.030228867186558105
+          }
+        },
+        "inclusiveRenderMs": 3.5,
+        "mostRecentInputEdgeAtFrameEntry": "keydown",
+        "labels": [
+          [
+            "build",
+            "bq:ZoneEng",
+            124.676
+          ],
+          [
+            "gc",
+            "V8 GC",
+            29.324
+          ],
+          [
+            "renderer",
+            "renderer.render residual",
+            3.5
+          ],
+          [
+            "otherTask",
+            "RunTask",
+            1.279
+          ],
+          [
+            "simulation",
+            "simStep/playerStep/frame hooks",
+            0.8
+          ],
+          [
+            "otherCallback",
+            "quest-nav.js:loop",
+            0.796
+          ],
+          [
+            "browserRender",
+            "UpdateLayoutTree",
+            0.35
+          ],
+          [
+            "browserRender",
+            "Layout",
+            0.328
+          ],
+          [
+            "browserRender",
+            "Commit",
+            0.212
+          ],
+          [
+            "otherCallback",
+            "cosmetics.js:frame",
+            0.13
+          ],
+          [
+            "browserRender",
+            "Layerize",
+            0.094
+          ],
+          [
+            "otherCallback",
+            "index.html:frame",
+            0.083
+          ]
+        ],
+        "sampledCpu": {
+          "n": 268,
+          "leaf": [
+            [
+              "(program)",
+              47
+            ],
+            [
+              "zone-eng.js:vtx",
+              35
+            ],
+            [
+              "(garbage collector)",
+              32
+            ],
+            [
+              "zone-eng.js:(anonymous)",
+              22
+            ],
+            [
+              "zone-eng.js:toGeo",
+              22
+            ],
+            [
+              "zone-eng.js:emit",
+              12
+            ],
+            [
+              "zone-eng.js:buildOne",
+              9
+            ],
+            [
+              "zone-eng.js:walls",
+              7
+            ]
+          ],
+          "stacks": [
+            [
+              "(program)",
+              47
+            ],
+            [
+              "(garbage collector)",
+              32
+            ],
+            [
+              "zone-eng.js:toGeo < zone-eng.js:(anonymous) < zone-eng.js:build < zone-eng.js:(anonymous) < perf.js:step",
+              22
+            ],
+            [
+              "zone-eng.js:buildOne < zone-eng.js:build < zone-eng.js:(anonymous) < perf.js:step < perf.js:run",
+              9
+            ],
+            [
+              "zone-eng.js:vtx < zone-eng.js:tri < zone-eng.js:quad < zone-eng.js:emit < facade-opening.js:ledge",
+              8
+            ],
+            [
+              "zone-eng.js:vtx < zone-eng.js:tri < zone-eng.js:quad < zone-eng.js:emit < facade-opening.js:jamb",
+              7
+            ]
+          ]
+        },
+        "resourceActivity": {
+          "trackedRequestsAtFrameStart": 0,
+          "eventsInFrame": 1,
+          "eventsByType": {
+            "ResourceSendRequest": 1
+          }
+        }
+      },
+      "medianFrame": {
+        "stage": "gate-first-walk",
+        "start": 10113.600000023842,
+        "end": 10130.299999952316,
+        "gapMs": 16.699999928474426,
+        "exclusive": {
+          "noMainTask": {
+            "ms": 10.398000169750958,
+            "pct": 62.263474337037515
+          },
+          "renderer": {
+            "ms": 3.700000047683716,
+            "pct": 22.15568900317784
+          },
+          "browserRender": {
+            "ms": 0.7599999628073419,
+            "pct": 4.55089800037364
+          },
+          "otherCallback": {
+            "ms": 0.7499999876090442,
+            "pct": 4.491017909109404
+          },
+          "simulation": {
+            "ms": 0.5999999046325684,
+            "pct": 3.5928138155829283
+          },
+          "otherTask": {
+            "ms": 0.3919998321489402,
+            "pct": 2.347304394178821
+          },
+          "gameSceneHud": {
+            "ms": 0.10000002384185791,
+            "pct": 0.5988025405398495
+          }
+        },
+        "inclusiveRenderMs": 3.700000047683716,
+        "mostRecentInputEdgeAtFrameEntry": "keydown",
+        "labels": [
+          [
+            "noMainTask",
+            "no renderer-main task",
+            10.398
+          ],
+          [
+            "renderer",
+            "renderer.render residual",
+            3.7
+          ],
+          [
+            "simulation",
+            "simStep/playerStep/frame hooks",
+            0.6
+          ],
+          [
+            "otherTask",
+            "RunTask",
+            0.392
+          ],
+          [
+            "browserRender",
+            "UpdateLayoutTree",
+            0.283
+          ],
+          [
+            "browserRender",
+            "Layout",
+            0.185
+          ],
+          [
+            "otherCallback",
+            "quest-nav.js:loop",
+            0.161
+          ],
+          [
+            "browserRender",
+            "Commit",
+            0.132
+          ],
+          [
+            "otherCallback",
+            "core-loop.js:tick",
+            0.132
+          ],
+          [
+            "otherCallback",
+            "audio.js:tick",
+            0.102
+          ],
+          [
+            "gameSceneHud",
+            "poses, camera, effects, lighting",
+            0.1
+          ],
+          [
+            "otherCallback",
+            "index.html:frame",
+            0.09
+          ]
+        ],
+        "sampledCpu": {
+          "n": 75,
+          "leaf": [
+            [
+              "(program)",
+              57
+            ],
+            [
+              "(idle)",
+              12
+            ],
+            [
+              "three.min.js:update",
+              2
+            ],
+            [
+              "legends.js:(anonymous)",
+              1
+            ],
+            [
+              "three.min.js:setValue",
+              1
+            ],
+            [
+              "now",
+              1
+            ],
+            [
+              "three.min.js:setFromEuler",
+              1
+            ]
+          ],
+          "stacks": [
+            [
+              "(program)",
+              57
+            ],
+            [
+              "(idle)",
+              12
+            ],
+            [
+              "legends.js:(anonymous) < movement.js:(anonymous) < taxi.js:(anonymous) < vehicles.js:(anonymous) < gate-fence.js:(anonymous)",
+              1
+            ],
+            [
+              "three.min.js:update < three.min.js:Zt < three.min.js:Zt < three.min.js:render < render.js:R.render",
+              1
+            ],
+            [
+              "three.min.js:update < three.min.js:update < three.min.js:update < three.min.js:T < three.min.js:T",
+              1
+            ],
+            [
+              "three.min.js:setValue < three.min.js:upload < three.min.js:(anonymous) < three.min.js:renderBufferDirect < three.min.js:$t",
+              1
+            ]
+          ]
+        }
+      },
+      "combinedMs": {
+        "simulation": 57.99999976158142,
+        "renderer": 354.499999165535,
+        "otherCallback": 111.50000051036477,
+        "otherTask": 50.3049882878222,
+        "browserRender": 75.40799961952507,
+        "noMainTask": 733.5470112923667,
+        "gameSceneHud": 9.900001168251038,
+        "build": 329.2719925418023,
+        "gc": 43.76800734280732,
+        "shader": 113.50000011920929,
+        "upload": 3.6000001430511475
+      }
+    },
+    "gate-repeat-right": {
+      "n": 80,
+      "p50": 16.699999928474426,
+      "p95": 26.899999976158142,
+      "max": 188.10000002384186,
+      "over33ms": 2,
+      "over50ms": 2,
+      "worldCameraAngleDeg": -360.27586157826215,
+      "rawYawDeltaDeg": -360.2758615782621,
+      "playerDistance": 0.0,
+      "worst": {
+        "stage": "gate-repeat-right",
+        "start": 11146.799999952316,
+        "end": 11334.899999976158,
+        "gapMs": 188.10000002384186,
+        "exclusive": {
+          "build": {
+            "ms": 174.34300011634332,
+            "pct": 92.68633710486186
+          },
+          "gc": {
+            "ms": 6.756999907498539,
+            "pct": 3.592238121553473
+          },
+          "renderer": {
+            "ms": 2.600000023841858,
+            "pct": 1.3822435000065418
+          },
+          "otherTask": {
+            "ms": 2.170999827387277,
+            "pct": 1.1541732201552901
+          },
+          "browserRender": {
+            "ms": 1.112999937056884,
+            "pct": 0.5917065055373791
+          },
+          "simulation": {
+            "ms": 0.6000000238418579,
+            "pct": 0.31897927898235373
+          },
+          "otherCallback": {
+            "ms": 0.4760000190744904,
+            "pct": 0.2530568947443684
+          },
+          "noMainTask": {
+            "ms": 0.040000168797632796,
+            "pct": 0.021265374158725536
+          }
+        },
+        "inclusiveRenderMs": 2.600000023841858,
+        "mostRecentInputEdgeAtFrameEntry": "pointerdown",
+        "labels": [
+          [
+            "build",
+            "bq:ZoneSouth",
+            174.343
+          ],
+          [
+            "gc",
+            "V8 GC",
+            6.757
+          ],
+          [
+            "renderer",
+            "renderer.render residual",
+            2.6
+          ],
+          [
+            "otherTask",
+            "RunTask",
+            2.171
+          ],
+          [
+            "simulation",
+            "simStep/playerStep/frame hooks",
+            0.6
+          ],
+          [
+            "browserRender",
+            "UpdateLayoutTree",
+            0.514
+          ],
+          [
+            "browserRender",
+            "Layout",
+            0.318
+          ],
+          [
+            "browserRender",
+            "Commit",
+            0.101
+          ],
+          [
+            "browserRender",
+            "Layerize",
+            0.091
+          ],
+          [
+            "otherCallback",
+            "index.html:frame",
+            0.084
+          ],
+          [
+            "otherCallback",
+            "perf.js:run",
+            0.077
+          ],
+          [
+            "otherCallback",
+            "assets.js:tick",
+            0.07
+          ]
+        ],
+        "sampledCpu": {
+          "n": 334,
+          "leaf": [
+            [
+              "facade-instances.js:compactMesh",
+              65
+            ],
+            [
+              "(program)",
+              49
+            ],
+            [
+              "zone-south.js:vtx",
+              47
+            ],
+            [
+              "zone-south.js:(anonymous)",
+              21
+            ],
+            [
+              "zone-south.js:brick",
+              14
+            ],
+            [
+              "zone-south.js:toGeo",
+              14
+            ],
+            [
+              "facade-instances.js:finish",
+              11
+            ],
+            [
+              "(garbage collector)",
+              9
+            ]
+          ],
+          "stacks": [
+            [
+              "facade-instances.js:compactMesh < zone-south.js:toGeo < zone-south.js:installSouth < zone-south.js:buildOne < zone-south.js:build",
+              65
+            ],
+            [
+              "(program)",
+              49
+            ],
+            [
+              "zone-south.js:vtx < zone-south.js:tri < zone-south.js:quad < zone-south.js:(anonymous) < facade-instances.js:write",
+              26
+            ],
+            [
+              "zone-south.js:toGeo < zone-south.js:installSouth < zone-south.js:buildOne < zone-south.js:build < zone-south.js:(anonymous)",
+              14
+            ],
+            [
+              "zone-south.js:brick < zone-south.js:facadeAtlas < zone-south.js:build < zone-south.js:(anonymous) < perf.js:step",
+              13
+            ],
+            [
+              "zone-south.js:(anonymous) < zone-south.js:walls < zone-south.js:buildOne < zone-south.js:build < zone-south.js:(anonymous)",
+              12
+            ]
+          ]
+        },
+        "resourceActivity": {
+          "trackedRequestsAtFrameStart": 0,
+          "eventsInFrame": 0,
+          "eventsByType": {}
+        }
+      },
+      "medianFrame": {
+        "stage": "gate-repeat-right",
+        "start": 12130,
+        "end": 12146.699999928474,
+        "gapMs": 16.699999928474426,
+        "exclusive": {
+          "noMainTask": {
+            "ms": 11.052000164032506,
+            "pct": 66.17964198423877
+          },
+          "renderer": {
+            "ms": 3.5,
+            "pct": 20.958083922098144
+          },
+          "simulation": {
+            "ms": 0.6000000238418579,
+            "pct": 3.5928145294110125
+          },
+          "browserRender": {
+            "ms": 0.5460000000020955,
+            "pct": 3.269461091859858
+          },
+          "otherTask": {
+            "ms": 0.47199984549843066,
+            "pct": 2.8263463923352763
+          },
+          "otherCallback": {
+            "ms": 0.4299999904669676,
+            "pct": 2.574850253345174
+          },
+          "gameSceneHud": {
+            "ms": 0.09999990463256836,
+            "pct": 0.5988018267117653
+          }
+        },
+        "inclusiveRenderMs": 3.5,
+        "mostRecentInputEdgeAtFrameEntry": "pointerdown",
+        "labels": [
+          [
+            "noMainTask",
+            "no renderer-main task",
+            11.052
+          ],
+          [
+            "renderer",
+            "renderer.render residual",
+            3.5
+          ],
+          [
+            "simulation",
+            "simStep/playerStep/frame hooks",
+            0.6
+          ],
+          [
+            "otherTask",
+            "RunTask",
+            0.472
+          ],
+          [
+            "browserRender",
+            "Layout",
+            0.198
+          ],
+          [
+            "browserRender",
+            "UpdateLayoutTree",
+            0.189
+          ],
+          [
+            "gameSceneHud",
+            "poses, camera, effects, lighting",
+            0.1
+          ],
+          [
+            "otherCallback",
+            "assets.js:tick",
+            0.095
+          ],
+          [
+            "browserRender",
+            "Commit",
+            0.05
+          ],
+          [
+            "browserRender",
+            "Paint",
+            0.04
+          ],
+          [
+            "otherCallback",
+            "quest-nav.js:loop",
+            0.039
+          ],
+          [
+            "browserRender",
+            "PrePaint",
+            0.039
+          ]
+        ],
+        "sampledCpu": {
+          "n": 83,
+          "leaf": [
+            [
+              "(program)",
+              65
+            ],
+            [
+              "(idle)",
+              13
+            ],
+            [
+              "legends.js:place",
+              1
+            ],
+            [
+              "three.min.js:updateMatrixWorld",
+              1
+            ],
+            [
+              "three.min.js:T",
+              1
+            ],
+            [
+              "three.min.js:renderBufferDirect",
+              1
+            ],
+            [
+              "bindVertexArray",
+              1
+            ]
+          ],
+          "stacks": [
+            [
+              "(program)",
+              65
+            ],
+            [
+              "(idle)",
+              13
+            ],
+            [
+              "legends.js:place < legends.js:eggStep < legends.js:frame < legends.js:(anonymous) < movement.js:(anonymous)",
+              1
+            ],
+            [
+              "three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:render < render.js:R.render",
+              1
+            ],
+            [
+              "three.min.js:T < three.min.js:T < three.min.js:T < three.min.js:render < three.min.js:render",
+              1
+            ],
+            [
+              "three.min.js:renderBufferDirect < three.min.js:$t < three.min.js:Kt < three.min.js:Jt < three.min.js:render",
+              1
+            ]
+          ]
+        }
+      },
+      "combinedMs": {
+        "simulation": 47.39999985694885,
+        "gameSceneHud": 11.500000357627869,
+        "renderer": 262.6999989748001,
+        "otherCallback": 146.17000048848786,
+        "otherTask": 41.08599031055019,
+        "browserRender": 61.56099997235469,
+        "noMainTask": 666.1700094193366,
+        "build": 214.04300016402703,
+        "gc": 12.569999907504098,
+        "shader": 119.00000047683716
+      }
+    },
+    "gate-repeat-left": {
+      "n": 68,
+      "p50": 16.69999998807907,
+      "p95": 17.700000047683716,
+      "max": 21.100000023841858,
+      "over33ms": 0,
+      "over50ms": 0,
+      "worldCameraAngleDeg": 360.2758615782622,
+      "rawYawDeltaDeg": 360.27586157826215,
+      "playerDistance": 0.0,
+      "worst": {
+        "stage": "gate-repeat-left",
+        "start": 13096.699999928474,
+        "end": 13117.799999952316,
+        "gapMs": 21.100000023841858,
+        "exclusive": {
+          "otherCallback": {
+            "ms": 8.869000001915992,
+            "pct": 42.03317531703556
+          },
+          "noMainTask": {
+            "ms": 7.125999941823466,
+            "pct": 33.77251153446195
+          },
+          "renderer": {
+            "ms": 2.600000023841858,
+            "pct": 12.322274980587672
+          },
+          "otherTask": {
+            "ms": 1.1440000085767679,
+            "pct": 5.421800982389146
+          },
+          "browserRender": {
+            "ms": 0.6610000000000582,
+            "pct": 3.1327014182614406
+          },
+          "simulation": {
+            "ms": 0.5,
+            "pct": 2.369668243767901
+          },
+          "gameSceneHud": {
+            "ms": 0.20000004768371582,
+            "pct": 0.9478675234963345
+          }
+        },
+        "inclusiveRenderMs": 2.600000023841858,
+        "mostRecentInputEdgeAtFrameEntry": "pointerdown",
+        "labels": [
+          [
+            "otherCallback",
+            "deepest.js:(script)",
+            8.082
+          ],
+          [
+            "noMainTask",
+            "no renderer-main task",
+            7.126
+          ],
+          [
+            "renderer",
+            "renderer.render residual",
+            2.6
+          ],
+          [
+            "otherTask",
+            "RunTask",
+            1.144
+          ],
+          [
+            "simulation",
+            "simStep/playerStep/frame hooks",
+            0.5
+          ],
+          [
+            "browserRender",
+            "UpdateLayoutTree",
+            0.226
+          ],
+          [
+            "otherCallback",
+            "idle-mods.js:step",
+            0.204
+          ],
+          [
+            "gameSceneHud",
+            "poses, camera, effects, lighting",
+            0.2
+          ],
+          [
+            "otherCallback",
+            "quest-nav.js:loop",
+            0.181
+          ],
+          [
+            "browserRender",
+            "Layout",
+            0.172
+          ],
+          [
+            "browserRender",
+            "Commit",
+            0.171
+          ],
+          [
+            "otherCallback",
+            "orbs.js:frame",
+            0.07
+          ]
+        ],
+        "sampledCpu": {
+          "n": 96,
+          "leaf": [
+            [
+              "(program)",
+              72
+            ],
+            [
+              "(idle)",
+              10
+            ],
+            [
+              "drawImage",
+              4
+            ],
+            [
+              "fillText",
+              2
+            ],
+            [
+              "three.min.js:set",
+              1
+            ],
+            [
+              "three.min.js:updateMatrixWorld",
+              1
+            ],
+            [
+              "three.min.js:finish",
+              1
+            ],
+            [
+              "three.min.js:ms",
+              1
+            ]
+          ],
+          "stacks": [
+            [
+              "(program)",
+              72
+            ],
+            [
+              "(idle)",
+              10
+            ],
+            [
+              "drawImage < perf.js:MobileCanvasTexture < deepest.js:makePosterTexture < deepest.js:placePosters < deepest.js:tryPlace",
+              4
+            ],
+            [
+              "fillText < deepest.js:makePosterTexture < deepest.js:placePosters < deepest.js:tryPlace < deepest.js:(anonymous)",
+              2
+            ],
+            [
+              "three.min.js:set < tour.js:beaconStep < tour.js:frame < tour.js:(anonymous) < legends.js:(anonymous)",
+              1
+            ],
+            [
+              "three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:render < render.js:R.render",
+              1
+            ]
+          ]
+        },
+        "resourceActivity": {
+          "trackedRequestsAtFrameStart": 0,
+          "eventsInFrame": 4,
+          "eventsByType": {
+            "ResourceSendRequest": 1,
+            "ResourceReceiveResponse": 1,
+            "ResourceReceivedData": 1,
+            "ResourceFinish": 1
+          }
+        }
+      },
+      "medianFrame": {
+        "stage": "gate-repeat-left",
+        "start": 12513.399999976158,
+        "end": 12530.100000023842,
+        "gapMs": 16.700000047683716,
+        "exclusive": {
+          "noMainTask": {
+            "ms": 8.93400026512063,
+            "pct": 53.49700742282197
+          },
+          "renderer": {
+            "ms": 4.0,
+            "pct": 23.95209573999252
+          },
+          "otherCallback": {
+            "ms": 1.886000008584233,
+            "pct": 11.293413192809066
+          },
+          "browserRender": {
+            "ms": 0.8220000000001164,
+            "pct": 4.92215567456916
+          },
+          "otherTask": {
+            "ms": 0.5579997739787359,
+            "pct": 3.341316002308217
+          },
+          "simulation": {
+            "ms": 0.3999999761581421,
+            "pct": 2.3952094312336363
+          },
+          "gameSceneHud": {
+            "ms": 0.10000002384185791,
+            "pct": 0.5988025362654288
+          }
+        },
+        "inclusiveRenderMs": 4.0,
+        "mostRecentInputEdgeAtFrameEntry": "pointerdown",
+        "labels": [
+          [
+            "noMainTask",
+            "no renderer-main task",
+            8.934
+          ],
+          [
+            "renderer",
+            "renderer.render residual",
+            4.0
+          ],
+          [
+            "otherCallback",
+            "job-acts.js:(script)",
+            1.33
+          ],
+          [
+            "otherTask",
+            "RunTask",
+            0.558
+          ],
+          [
+            "simulation",
+            "simStep/playerStep/frame hooks",
+            0.4
+          ],
+          [
+            "browserRender",
+            "UpdateLayoutTree",
+            0.307
+          ],
+          [
+            "browserRender",
+            "Layout",
+            0.201
+          ],
+          [
+            "browserRender",
+            "Commit",
+            0.142
+          ],
+          [
+            "gameSceneHud",
+            "poses, camera, effects, lighting",
+            0.1
+          ],
+          [
+            "otherCallback",
+            "index.html:frame",
+            0.085
+          ],
+          [
+            "otherCallback",
+            "orbs.js:frame",
+            0.085
+          ],
+          [
+            "browserRender",
+            "Layerize",
+            0.084
+          ]
+        ],
+        "sampledCpu": {
+          "n": 81,
+          "leaf": [
+            [
+              "(program)",
+              64
+            ],
+            [
+              "(idle)",
+              10
+            ],
+            [
+              "three.min.js:renderBufferDirect",
+              2
+            ],
+            [
+              "three.min.js:invert",
+              1
+            ],
+            [
+              "three.min.js:updateMatrixWorld",
+              1
+            ],
+            [
+              "three.min.js:Kt",
+              1
+            ],
+            [
+              "quest-nav.js:drawPin",
+              1
+            ],
+            [
+              "querySelector",
+              1
+            ]
+          ],
+          "stacks": [
+            [
+              "(program)",
+              64
+            ],
+            [
+              "(idle)",
+              10
+            ],
+            [
+              "three.min.js:renderBufferDirect < three.min.js:$t < three.min.js:Kt < three.min.js:Jt < three.min.js:render",
+              2
+            ],
+            [
+              "three.min.js:invert < three.min.js:updateWorldMatrix < three.min.js:lookAt < index.html:frame",
+              1
+            ],
+            [
+              "three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:render < render.js:R.render < movement.js:r.render",
+              1
+            ],
+            [
+              "three.min.js:Kt < three.min.js:Jt < three.min.js:render < render.js:R.render < movement.js:r.render",
+              1
+            ]
+          ]
+        }
+      },
+      "combinedMs": {
+        "simulation": 39.299999713897705,
+        "renderer": 212.40000021457672,
+        "otherCallback": 68.21400090634415,
+        "otherTask": 33.06299442258933,
+        "browserRender": 53.0099999933318,
+        "noMainTask": 682.0090052976211,
+        "gameSceneHud": 7.0999995470047,
+        "gc": 1.3040000000019063,
+        "shader": 36.799999833106995
+      }
+    },
+    "gate-repeat-walk": {
+      "n": 112,
+      "p50": 16.69999998807907,
+      "p95": 17.800000071525574,
+      "max": 31.799999952316284,
+      "over33ms": 0,
+      "over50ms": 0,
+      "worldCameraAngleDeg": 0.0,
+      "rawYawDeltaDeg": 0.0,
+      "playerDistance": 14.646820137635642,
+      "worst": {
+        "stage": "gate-repeat-walk",
+        "start": 14230.100000023842,
+        "end": 14261.899999976158,
+        "gapMs": 31.799999952316284,
+        "exclusive": {
+          "shader": {
+            "ms": 23.399999976158142,
+            "pct": 73.58490569574263
+          },
+          "renderer": {
+            "ms": 5.900000095367432,
+            "pct": 18.55345944721513
+          },
+          "browserRender": {
+            "ms": 0.8389999999999418,
+            "pct": 2.638364783830227
+          },
+          "otherCallback": {
+            "ms": 0.6849999494588701,
+            "pct": 2.1540878946101234
+          },
+          "simulation": {
+            "ms": 0.5999999046325684,
+            "pct": 1.886792155761827
+          },
+          "otherTask": {
+            "ms": 0.3609999895106739,
+            "pct": 1.1352200945031101
+          },
+          "noMainTask": {
+            "ms": 0.015000037188656279,
+            "pct": 0.04716992833694545
+          }
+        },
+        "inclusiveRenderMs": 29.300000071525574,
+        "mostRecentInputEdgeAtFrameEntry": "keydown",
+        "labels": [
+          [
+            "shader",
+            "getProgramInfoLog",
+            22.8
+          ],
+          [
+            "renderer",
+            "renderer.render residual",
+            5.9
+          ],
+          [
+            "shader",
+            "getShaderInfoLog",
+            0.6
+          ],
+          [
+            "simulation",
+            "simStep/playerStep/frame hooks",
+            0.6
+          ],
+          [
+            "otherTask",
+            "RunTask",
+            0.361
+          ],
+          [
+            "browserRender",
+            "UpdateLayoutTree",
+            0.34
+          ],
+          [
+            "browserRender",
+            "Layout",
+            0.196
+          ],
+          [
+            "browserRender",
+            "Commit",
+            0.132
+          ],
+          [
+            "otherCallback",
+            "index.html:frame",
+            0.103
+          ],
+          [
+            "otherCallback",
+            "assets.js:tick",
+            0.093
+          ],
+          [
+            "otherCallback",
+            "orbs.js:frame",
+            0.083
+          ],
+          [
+            "otherCallback",
+            "audio.js:tick",
+            0.082
+          ]
+        ],
+        "sampledCpu": {
+          "n": 92,
+          "leaf": [
+            [
+              "(program)",
+              57
+            ],
+            [
+              "getProgramInfoLog",
+              27
+            ],
+            [
+              "three.min.js:updateMatrixWorld",
+              1
+            ],
+            [
+              "three.min.js:update",
+              1
+            ],
+            [
+              "three.min.js:xs",
+              1
+            ],
+            [
+              "ctx.<computed>",
+              1
+            ],
+            [
+              "three.min.js:ga",
+              1
+            ],
+            [
+              "three.min.js:renderBufferDirect",
+              1
+            ]
+          ],
+          "stacks": [
+            [
+              "(program)",
+              57
+            ],
+            [
+              "getProgramInfoLog < ctx.<computed> < three.min.js:D < three.min.js:Ea.getUniforms < three.min.js:(anonymous)",
+              27
+            ],
+            [
+              "three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:render",
+              1
+            ],
+            [
+              "three.min.js:update < three.min.js:update < three.min.js:update < three.min.js:Zt < three.min.js:Zt",
+              1
+            ],
+            [
+              "three.min.js:xs < three.min.js:upload < three.min.js:(anonymous) < three.min.js:renderBufferDirect < three.min.js:$t",
+              1
+            ],
+            [
+              "ctx.<computed> < three.min.js:Jr.render < three.min.js:renderBufferDirect < three.min.js:$t < three.min.js:Kt",
+              1
+            ]
+          ]
+        },
+        "resourceActivity": {
+          "trackedRequestsAtFrameStart": 0,
+          "eventsInFrame": 0,
+          "eventsByType": {}
+        }
+      },
+      "medianFrame": {
+        "stage": "gate-repeat-walk",
+        "start": 13645.699999928474,
+        "end": 13662.399999976158,
+        "gapMs": 16.700000047683716,
+        "exclusive": {
+          "noMainTask": {
+            "ms": 10.331000029564166,
+            "pct": 61.862275449496614
+          },
+          "renderer": {
+            "ms": 3.8000000715255737,
+            "pct": 22.75449138128974
+          },
+          "browserRender": {
+            "ms": 0.6909999999970751,
+            "pct": 4.137724539066193
+          },
+          "simulation": {
+            "ms": 0.6000000238418579,
+            "pct": 3.592814503764494
+          },
+          "otherCallback": {
+            "ms": 0.5049999828352156,
+            "pct": 3.0239519843909157
+          },
+          "otherTask": {
+            "ms": 0.47299998760354356,
+            "pct": 2.8323352470238374
+          },
+          "gameSceneHud": {
+            "ms": 0.2999999523162842,
+            "pct": 1.7964068949682073
+          }
+        },
+        "inclusiveRenderMs": 3.8000000715255737,
+        "mostRecentInputEdgeAtFrameEntry": "keydown",
+        "labels": [
+          [
+            "noMainTask",
+            "no renderer-main task",
+            10.331
+          ],
+          [
+            "renderer",
+            "renderer.render residual",
+            3.8
+          ],
+          [
+            "simulation",
+            "simStep/playerStep/frame hooks",
+            0.6
+          ],
+          [
+            "otherTask",
+            "RunTask",
+            0.473
+          ],
+          [
+            "gameSceneHud",
+            "HUD, minimap",
+            0.3
+          ],
+          [
+            "browserRender",
+            "Layout",
+            0.249
+          ],
+          [
+            "browserRender",
+            "Commit",
+            0.132
+          ],
+          [
+            "browserRender",
+            "UpdateLayoutTree",
+            0.097
+          ],
+          [
+            "browserRender",
+            "Layerize",
+            0.094
+          ],
+          [
+            "otherCallback",
+            "assets.js:tick",
+            0.081
+          ],
+          [
+            "otherCallback",
+            "zone-arts.js:tick",
+            0.07
+          ],
+          [
+            "browserRender",
+            "Paint",
+            0.059
+          ]
+        ],
+        "sampledCpu": {
+          "n": 79,
+          "leaf": [
+            [
+              "(program)",
+              61
+            ],
+            [
+              "(idle)",
+              12
+            ],
+            [
+              "legends.js:(anonymous)",
+              1
+            ],
+            [
+              "three.min.js:updateMatrixWorld",
+              1
+            ],
+            [
+              "three.min.js:setValue",
+              1
+            ],
+            [
+              "three.min.js:refreshMaterialUniforms",
+              1
+            ],
+            [
+              "three.min.js:xs",
+              1
+            ],
+            [
+              "three.min.js:compose",
+              1
+            ]
+          ],
+          "stacks": [
+            [
+              "(program)",
+              61
+            ],
+            [
+              "(idle)",
+              12
+            ],
+            [
+              "legends.js:(anonymous) < movement.js:(anonymous) < taxi.js:(anonymous) < vehicles.js:(anonymous) < gate-fence.js:(anonymous)",
+              1
+            ],
+            [
+              "three.min.js:updateMatrixWorld < three.min.js:render < render.js:R.render < movement.js:r.render < taxi.js:r.render",
+              1
+            ],
+            [
+              "three.min.js:setValue < three.min.js:upload < three.min.js:(anonymous) < three.min.js:renderBufferDirect < three.min.js:$t",
+              1
+            ],
+            [
+              "three.min.js:refreshMaterialUniforms < three.min.js:(anonymous) < three.min.js:renderBufferDirect < three.min.js:$t < three.min.js:Kt",
+              1
+            ]
+          ]
+        }
+      },
+      "combinedMs": {
+        "simulation": 65.99999976158142,
+        "renderer": 433.3000000715256,
+        "gameSceneHud": 9.699999928474426,
+        "otherTask": 44.0469915547219,
+        "otherCallback": 82.30500105430474,
+        "browserRender": 86.28999995522827,
+        "noMainTask": 1108.057007651274,
+        "shader": 52.300000071525574,
+        "gc": 2.200999999047781
+      }
+    },
+    "301-first-right": {
+      "n": 73,
+      "p50": 16.699999928474426,
+      "p95": 21.90000009536743,
+      "max": 29.0,
+      "over33ms": 0,
+      "over50ms": 0,
+      "worldCameraAngleDeg": -360.27586157826227,
+      "rawYawDeltaDeg": -360.27586157826215,
+      "playerDistance": 0.0,
+      "worst": {
+        "stage": "301-first-right",
+        "start": 15912.5,
+        "end": 15941.5,
+        "gapMs": 29.0,
+        "exclusive": {
+          "shader": {
+            "ms": 21.100000023841858,
+            "pct": 72.75862077186848
+          },
+          "renderer": {
+            "ms": 5.5,
+            "pct": 18.96551724137931
+          },
+          "browserRender": {
+            "ms": 0.9329999303790828,
+            "pct": 3.2172411392382165
+          },
+          "otherCallback": {
+            "ms": 0.7319999847441068,
+            "pct": 2.5241378784279545
+          },
+          "simulation": {
+            "ms": 0.3999999761581421,
+            "pct": 1.379310262614283
+          },
+          "otherTask": {
+            "ms": 0.32700008583196905,
+            "pct": 1.1275865028688588
+          },
+          "noMainTask": {
+            "ms": 0.007999999044841388,
+            "pct": 0.02758620360290134
+          }
+        },
+        "inclusiveRenderMs": 26.600000023841858,
+        "mostRecentInputEdgeAtFrameEntry": "pointerdown",
+        "labels": [
+          [
+            "shader",
+            "getProgramInfoLog",
+            20.7
+          ],
+          [
+            "renderer",
+            "renderer.render residual",
+            5.5
+          ],
+          [
+            "simulation",
+            "simStep/playerStep/frame hooks",
+            0.4
+          ],
+          [
+            "shader",
+            "getShaderInfoLog",
+            0.4
+          ],
+          [
+            "browserRender",
+            "UpdateLayoutTree",
+            0.367
+          ],
+          [
+            "otherTask",
+            "RunTask",
+            0.327
+          ],
+          [
+            "otherCallback",
+            "quest-nav.js:loop",
+            0.198
+          ],
+          [
+            "otherCallback",
+            "critters.js:tick",
+            0.176
+          ],
+          [
+            "browserRender",
+            "Layout",
+            0.156
+          ],
+          [
+            "browserRender",
+            "Commit",
+            0.149
+          ],
+          [
+            "browserRender",
+            "Layerize",
+            0.128
+          ],
+          [
+            "otherCallback",
+            "index.html:frame",
+            0.092
+          ]
+        ],
+        "sampledCpu": {
+          "n": 80,
+          "leaf": [
+            [
+              "(program)",
+              48
+            ],
+            [
+              "getProgramInfoLog",
+              24
+            ],
+            [
+              "critters.js:roeTick",
+              2
+            ],
+            [
+              "three.min.js:updateMatrixWorld",
+              1
+            ],
+            [
+              "three.min.js:update",
+              1
+            ],
+            [
+              "three.min.js:renderBufferDirect",
+              1
+            ],
+            [
+              "three.min.js:render",
+              1
+            ],
+            [
+              "getShaderInfoLog",
+              1
+            ]
+          ],
+          "stacks": [
+            [
+              "(program)",
+              48
+            ],
+            [
+              "getProgramInfoLog < ctx.<computed> < three.min.js:D < three.min.js:Ea.getUniforms < three.min.js:(anonymous)",
+              24
+            ],
+            [
+              "critters.js:roeTick < critters.js:tick",
+              2
+            ],
+            [
+              "three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:render",
+              1
+            ],
+            [
+              "three.min.js:update < three.min.js:Zt < three.min.js:Zt < three.min.js:render < render.js:R.render",
+              1
+            ],
+            [
+              "three.min.js:renderBufferDirect < three.min.js:$t < three.min.js:Kt < three.min.js:Jt < three.min.js:render",
+              1
+            ]
+          ]
+        },
+        "resourceActivity": {
+          "trackedRequestsAtFrameStart": 0,
+          "eventsInFrame": 0,
+          "eventsByType": {}
+        }
+      },
+      "medianFrame": {
+        "stage": "301-first-right",
+        "start": 16080.100000023842,
+        "end": 16096.799999952316,
+        "gapMs": 16.699999928474426,
+        "exclusive": {
+          "noMainTask": {
+            "ms": 9.236000101089303,
+            "pct": 55.30539006375329
+          },
+          "renderer": {
+            "ms": 4.899999976158142,
+            "pct": 29.34131734817178
+          },
+          "browserRender": {
+            "ms": 1.0869999999995343,
+            "pct": 6.508982063803121
+          },
+          "otherTask": {
+            "ms": 0.5799998884212982,
+            "pct": 3.473053238954608
+          },
+          "otherCallback": {
+            "ms": 0.4969999866480066,
+            "pct": 2.9760478369858796
+          },
+          "simulation": {
+            "ms": 0.3999999761581421,
+            "pct": 2.3952094483313138
+          }
+        },
+        "inclusiveRenderMs": 4.899999976158142,
+        "mostRecentInputEdgeAtFrameEntry": "pointerdown",
+        "labels": [
+          [
+            "noMainTask",
+            "no renderer-main task",
+            9.236
+          ],
+          [
+            "renderer",
+            "renderer.render residual",
+            4.9
+          ],
+          [
+            "otherTask",
+            "RunTask",
+            0.58
+          ],
+          [
+            "simulation",
+            "simStep/playerStep/frame hooks",
+            0.4
+          ],
+          [
+            "browserRender",
+            "UpdateLayoutTree",
+            0.386
+          ],
+          [
+            "browserRender",
+            "Commit",
+            0.215
+          ],
+          [
+            "browserRender",
+            "Layerize",
+            0.176
+          ],
+          [
+            "browserRender",
+            "Layout",
+            0.129
+          ],
+          [
+            "otherCallback",
+            "index.html:frame",
+            0.107
+          ],
+          [
+            "browserRender",
+            "PrePaint",
+            0.08
+          ],
+          [
+            "otherCallback",
+            "orbs.js:frame",
+            0.075
+          ],
+          [
+            "otherCallback",
+            "assets.js:tick",
+            0.074
+          ]
+        ],
+        "sampledCpu": {
+          "n": 73,
+          "leaf": [
+            [
+              "(program)",
+              56
+            ],
+            [
+              "(idle)",
+              10
+            ],
+            [
+              "three.min.js:renderBufferDirect",
+              2
+            ],
+            [
+              "three.min.js:updateMatrixWorld",
+              1
+            ],
+            [
+              "three.min.js:update",
+              1
+            ],
+            [
+              "three.min.js:fs",
+              1
+            ],
+            [
+              "three.min.js:$t",
+              1
+            ],
+            [
+              "three.min.js:setFromEuler",
+              1
+            ]
+          ],
+          "stacks": [
+            [
+              "(program)",
+              56
+            ],
+            [
+              "(idle)",
+              10
+            ],
+            [
+              "three.min.js:renderBufferDirect < three.min.js:$t < three.min.js:Kt < three.min.js:Jt < three.min.js:render",
+              2
+            ],
+            [
+              "three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:render < render.js:R.render < movement.js:r.render",
+              1
+            ],
+            [
+              "three.min.js:update < three.min.js:Zt < three.min.js:Zt < three.min.js:render < render.js:R.render",
+              1
+            ],
+            [
+              "three.min.js:fs < three.min.js:bs < three.min.js:setValue < three.min.js:(anonymous) < three.min.js:renderBufferDirect",
+              1
+            ]
+          ]
+        }
+      },
+      "combinedMs": {
+        "simulation": 27.899999976158142,
+        "renderer": 245.0,
+        "shader": 80.00000011920929,
+        "otherTask": 46.96799152535823,
+        "otherCallback": 58.89300077480766,
+        "browserRender": 67.66999984358881,
+        "noMainTask": 680.0290079992938,
+        "gameSceneHud": 7.399999737739563,
+        "gc": 2.040000000002692,
+        "upload": 0.30000007152557373
+      }
+    },
+    "301-first-left": {
+      "n": 69,
+      "p50": 16.699999928474426,
+      "p95": 17.700000047683716,
+      "max": 27.5,
+      "over33ms": 0,
+      "over50ms": 0,
+      "worldCameraAngleDeg": 360.2758615782622,
+      "rawYawDeltaDeg": 360.27586157826215,
+      "playerDistance": 0.0,
+      "worst": {
+        "stage": "301-first-left",
+        "start": 17130,
+        "end": 17157.5,
+        "gapMs": 27.5,
+        "exclusive": {
+          "shader": {
+            "ms": 20.40000009536743,
+            "pct": 74.18181852860884
+          },
+          "renderer": {
+            "ms": 5.199999928474426,
+            "pct": 18.909090648997914
+          },
+          "browserRender": {
+            "ms": 0.9400000000023283,
+            "pct": 3.4181818181902845
+          },
+          "otherCallback": {
+            "ms": 0.45300002956719254,
+            "pct": 1.6472728347897911
+          },
+          "otherTask": {
+            "ms": 0.2980000419593125,
+            "pct": 1.0836365162156818
+          },
+          "simulation": {
+            "ms": 0.19999992847442627,
+            "pct": 0.7272724671797319
+          },
+          "noMainTask": {
+            "ms": 0.00899997615488246,
+            "pct": 0.0327271860177544
+          }
+        },
+        "inclusiveRenderMs": 25.600000023841858,
+        "mostRecentInputEdgeAtFrameEntry": "pointerdown",
+        "labels": [
+          [
+            "shader",
+            "getProgramInfoLog",
+            19.8
+          ],
+          [
+            "renderer",
+            "renderer.render residual",
+            5.2
+          ],
+          [
+            "browserRender",
+            "UpdateLayoutTree",
+            0.427
+          ],
+          [
+            "shader",
+            "getShaderInfoLog",
+            0.4
+          ],
+          [
+            "otherTask",
+            "RunTask",
+            0.298
+          ],
+          [
+            "shader",
+            "getProgramParameter",
+            0.2
+          ],
+          [
+            "simulation",
+            "simStep/playerStep/frame hooks",
+            0.2
+          ],
+          [
+            "browserRender",
+            "Commit",
+            0.143
+          ],
+          [
+            "browserRender",
+            "Layerize",
+            0.131
+          ],
+          [
+            "browserRender",
+            "Layout",
+            0.113
+          ],
+          [
+            "otherCallback",
+            "orbs.js:frame",
+            0.087
+          ],
+          [
+            "otherCallback",
+            "assets.js:tick",
+            0.086
+          ]
+        ],
+        "sampledCpu": {
+          "n": 77,
+          "leaf": [
+            [
+              "(program)",
+              47
+            ],
+            [
+              "getProgramInfoLog",
+              22
+            ],
+            [
+              "three.min.js:updateMatrixWorld",
+              1
+            ],
+            [
+              "three.min.js:update",
+              1
+            ],
+            [
+              "three.min.js:upload",
+              1
+            ],
+            [
+              "three.min.js:Sa",
+              1
+            ],
+            [
+              "three.min.js:aa",
+              1
+            ],
+            [
+              "getShaderInfoLog",
+              1
+            ]
+          ],
+          "stacks": [
+            [
+              "(program)",
+              47
+            ],
+            [
+              "getProgramInfoLog < ctx.<computed> < three.min.js:D < three.min.js:Ea.getUniforms < three.min.js:(anonymous)",
+              22
+            ],
+            [
+              "three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:render",
+              1
+            ],
+            [
+              "three.min.js:update < three.min.js:Zt < three.min.js:Zt < three.min.js:Zt < three.min.js:Zt",
+              1
+            ],
+            [
+              "three.min.js:upload < three.min.js:(anonymous) < three.min.js:renderBufferDirect < three.min.js:$t < three.min.js:Kt",
+              1
+            ],
+            [
+              "three.min.js:Sa < three.min.js:Ea < three.min.js:acquireProgram < three.min.js:Qt < three.min.js:(anonymous)",
+              1
+            ]
+          ]
+        },
+        "resourceActivity": {
+          "trackedRequestsAtFrameStart": 0,
+          "eventsInFrame": 0,
+          "eventsByType": {}
+        }
+      },
+      "medianFrame": {
+        "stage": "301-first-left",
+        "start": 17745.600000023842,
+        "end": 17762.299999952316,
+        "gapMs": 16.699999928474426,
+        "exclusive": {
+          "noMainTask": {
+            "ms": 11.43499999809137,
+            "pct": 68.47305417405458
+          },
+          "renderer": {
+            "ms": 3.100000023841858,
+            "pct": 18.56287447376683
+          },
+          "otherCallback": {
+            "ms": 0.6349999618578295,
+            "pct": 3.8023949974701456
+          },
+          "otherTask": {
+            "ms": 0.5759999685287767,
+            "pct": 3.44910162272914
+          },
+          "browserRender": {
+            "ms": 0.5539999999964493,
+            "pct": 3.3173652836479874
+          },
+          "simulation": {
+            "ms": 0.3999999761581421,
+            "pct": 2.3952094483313138
+          }
+        },
+        "inclusiveRenderMs": 3.100000023841858,
+        "mostRecentInputEdgeAtFrameEntry": "pointerdown",
+        "labels": [
+          [
+            "noMainTask",
+            "no renderer-main task",
+            11.435
+          ],
+          [
+            "renderer",
+            "renderer.render residual",
+            3.1
+          ],
+          [
+            "otherTask",
+            "RunTask",
+            0.576
+          ],
+          [
+            "simulation",
+            "simStep/playerStep/frame hooks",
+            0.4
+          ],
+          [
+            "browserRender",
+            "UpdateLayoutTree",
+            0.21
+          ],
+          [
+            "otherCallback",
+            "quest-nav.js:loop",
+            0.189
+          ],
+          [
+            "browserRender",
+            "Layout",
+            0.134
+          ],
+          [
+            "browserRender",
+            "Commit",
+            0.1
+          ],
+          [
+            "otherCallback",
+            "assets.js:tick",
+            0.078
+          ],
+          [
+            "otherCallback",
+            "index.html:frame",
+            0.069
+          ],
+          [
+            "otherCallback",
+            "car-lights.js:tick",
+            0.039
+          ],
+          [
+            "browserRender",
+            "PrePaint",
+            0.038
+          ]
+        ],
+        "sampledCpu": {
+          "n": 89,
+          "leaf": [
+            [
+              "(program)",
+              71
+            ],
+            [
+              "(idle)",
+              13
+            ],
+            [
+              "memes.js:profFrame",
+              1
+            ],
+            [
+              "three.min.js:updateMatrixWorld",
+              1
+            ],
+            [
+              "uniformMatrix4fv",
+              1
+            ],
+            [
+              "bindVertexArray",
+              1
+            ],
+            [
+              "quest-nav.js:refresh",
+              1
+            ]
+          ],
+          "stacks": [
+            [
+              "(program)",
+              71
+            ],
+            [
+              "(idle)",
+              13
+            ],
+            [
+              "memes.js:profFrame < memes.js:X.frame < jobs-ext.js:X.<computed> < wild.js:X.frame < lexicon.js:X.frame",
+              1
+            ],
+            [
+              "three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld",
+              1
+            ],
+            [
+              "uniformMatrix4fv < three.min.js:bs < three.min.js:setValue < three.min.js:(anonymous) < three.min.js:renderBufferDirect",
+              1
+            ],
+            [
+              "bindVertexArray < three.min.js:u < three.min.js:setup < three.min.js:renderBufferDirect < three.min.js:$t",
+              1
+            ]
+          ]
+        }
+      },
+      "combinedMs": {
+        "simulation": 25.09999942779541,
+        "gameSceneHud": 5.599999785423279,
+        "renderer": 224.20000052452087,
+        "otherTask": 37.62399501370237,
+        "otherCallback": 40.08700100574424,
+        "browserRender": 56.08599994566248,
+        "noMainTask": 726.4200042494667,
+        "shader": 34.700000047683716,
+        "gc": 0.6830000000009022
+      }
+    },
+    "301-first-walk": {
+      "n": 113,
+      "p50": 16.700000047683716,
+      "p95": 17.5,
+      "max": 17.799999952316284,
+      "over33ms": 0,
+      "over50ms": 0,
+      "worldCameraAngleDeg": 0.0,
+      "rawYawDeltaDeg": 0.0,
+      "playerDistance": 12.239078394478467,
+      "worst": {
+        "stage": "301-first-walk",
+        "start": 18712.399999976158,
+        "end": 18730.199999928474,
+        "gapMs": 17.799999952316284,
+        "exclusive": {
+          "noMainTask": {
+            "ms": 12.692000150676904,
+            "pct": 71.30337182402809
+          },
+          "renderer": {
+            "ms": 2.600000023841858,
+            "pct": 14.606741746106152
+          },
+          "browserRender": {
+            "ms": 0.8539999999993597,
+            "pct": 4.797752821837677
+          },
+          "otherCallback": {
+            "ms": 0.7979999923882133,
+            "pct": 4.483146036662606
+          },
+          "otherTask": {
+            "ms": 0.45599980925180716,
+            "pct": 2.5617966880526235
+          },
+          "simulation": {
+            "ms": 0.3999999761581421,
+            "pct": 2.247190883312844
+          }
+        },
+        "inclusiveRenderMs": 2.600000023841858,
+        "mostRecentInputEdgeAtFrameEntry": "keydown",
+        "labels": [
+          [
+            "noMainTask",
+            "no renderer-main task",
+            12.692
+          ],
+          [
+            "renderer",
+            "renderer.render residual",
+            2.6
+          ],
+          [
+            "otherTask",
+            "RunTask",
+            0.456
+          ],
+          [
+            "simulation",
+            "simStep/playerStep/frame hooks",
+            0.4
+          ],
+          [
+            "browserRender",
+            "UpdateLayoutTree",
+            0.339
+          ],
+          [
+            "browserRender",
+            "Layout",
+            0.267
+          ],
+          [
+            "otherCallback",
+            "quest-nav.js:loop",
+            0.176
+          ],
+          [
+            "otherCallback",
+            "balance.js:",
+            0.119
+          ],
+          [
+            "browserRender",
+            "Layerize",
+            0.108
+          ],
+          [
+            "otherCallback",
+            "index.html:frame",
+            0.095
+          ],
+          [
+            "otherCallback",
+            "assets.js:tick",
+            0.06
+          ],
+          [
+            "otherCallback",
+            "render.js:",
+            0.06
+          ]
+        ],
+        "sampledCpu": {
+          "n": 90,
+          "leaf": [
+            [
+              "(program)",
+              72
+            ],
+            [
+              "(idle)",
+              15
+            ],
+            [
+              "three.min.js:updateMatrixWorld",
+              1
+            ],
+            [
+              "three.min.js:intersectsSphere",
+              1
+            ],
+            [
+              "three.min.js:fromWorkingColorSpace",
+              1
+            ]
+          ],
+          "stacks": [
+            [
+              "(program)",
+              72
+            ],
+            [
+              "(idle)",
+              15
+            ],
+            [
+              "three.min.js:updateMatrixWorld < three.min.js:render < render.js:R.render < movement.js:r.render < taxi.js:r.render",
+              1
+            ],
+            [
+              "three.min.js:intersectsSphere < three.min.js:intersectsObject < three.min.js:Zt < three.min.js:Zt < three.min.js:Zt",
+              1
+            ],
+            [
+              "three.min.js:fromWorkingColorSpace < three.min.js:getRGB < three.min.js:refreshFogUniforms < three.min.js:(anonymous) < three.min.js:renderBufferDirect",
+              1
+            ]
+          ]
+        },
+        "resourceActivity": {
+          "trackedRequestsAtFrameStart": 0,
+          "eventsInFrame": 0,
+          "eventsByType": {}
+        }
+      },
+      "medianFrame": {
+        "stage": "301-first-walk",
+        "start": 19162.399999976158,
+        "end": 19179.100000023842,
+        "gapMs": 16.700000047683716,
+        "exclusive": {
+          "noMainTask": {
+            "ms": 12.472999919886206,
+            "pct": 74.68862206150835
+          },
+          "renderer": {
+            "ms": 2.399999976158142,
+            "pct": 14.371257301229896
+          },
+          "browserRender": {
+            "ms": 0.5469999999986612,
+            "pct": 3.2754490924359603
+          },
+          "otherCallback": {
+            "ms": 0.4780000982391357,
+            "pct": 2.862276029187402
+          },
+          "otherTask": {
+            "ms": 0.4020000772434287,
+            "pct": 2.407186084404748
+          },
+          "simulation": {
+            "ms": 0.3999999761581421,
+            "pct": 2.3952094312336363
+          }
+        },
+        "inclusiveRenderMs": 2.399999976158142,
+        "mostRecentInputEdgeAtFrameEntry": "keydown",
+        "labels": [
+          [
+            "noMainTask",
+            "no renderer-main task",
+            12.473
+          ],
+          [
+            "renderer",
+            "renderer.render residual",
+            2.4
+          ],
+          [
+            "otherTask",
+            "RunTask",
+            0.402
+          ],
+          [
+            "simulation",
+            "simStep/playerStep/frame hooks",
+            0.4
+          ],
+          [
+            "browserRender",
+            "UpdateLayoutTree",
+            0.212
+          ],
+          [
+            "otherCallback",
+            "index.html:frame",
+            0.144
+          ],
+          [
+            "browserRender",
+            "Layout",
+            0.114
+          ],
+          [
+            "browserRender",
+            "Layerize",
+            0.099
+          ],
+          [
+            "otherCallback",
+            "assets.js:tick",
+            0.062
+          ],
+          [
+            "otherCallback",
+            "quest-nav.js:loop",
+            0.05
+          ],
+          [
+            "browserRender",
+            "Commit",
+            0.045
+          ],
+          [
+            "browserRender",
+            "PrePaint",
+            0.04
+          ]
+        ],
+        "sampledCpu": {
+          "n": 75,
+          "leaf": [
+            [
+              "(program)",
+              57
+            ],
+            [
+              "(idle)",
+              15
+            ],
+            [
+              "three.min.js:updateMatrixWorld",
+              1
+            ],
+            [
+              "three.min.js:Zt",
+              1
+            ],
+            [
+              "three.min.js:(anonymous)",
+              1
+            ]
+          ],
+          "stacks": [
+            [
+              "(program)",
+              57
+            ],
+            [
+              "(idle)",
+              15
+            ],
+            [
+              "three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:render < render.js:R.render < movement.js:r.render",
+              1
+            ],
+            [
+              "three.min.js:Zt < three.min.js:Zt < three.min.js:render < render.js:R.render < movement.js:r.render",
+              1
+            ],
+            [
+              "three.min.js:(anonymous) < three.min.js:setup < three.min.js:renderBufferDirect < three.min.js:$t < three.min.js:Kt",
+              1
+            ]
+          ]
+        }
+      },
+      "combinedMs": {
+        "simulation": 44.899999022483826,
+        "gameSceneHud": 8.199999928474426,
+        "renderer": 298.60000109672546,
+        "otherCallback": 62.04800106699622,
+        "otherTask": 44.89999273707144,
+        "browserRender": 72.18699984273553,
+        "noMainTask": 1342.29500640088,
+        "gc": 1.2700000000004366,
+        "shader": 9.49999988079071
+      }
+    },
+    "301-repeat-right": {
+      "n": 67,
+      "p50": 16.600000023841858,
+      "p95": 17.399999976158142,
+      "max": 23.399999976158142,
+      "over33ms": 0,
+      "over50ms": 0,
+      "worldCameraAngleDeg": -360.27586157826227,
+      "rawYawDeltaDeg": -360.27586157826215,
+      "playerDistance": 0.0,
+      "worst": {
+        "stage": "301-repeat-right",
+        "start": 20912.299999952316,
+        "end": 20935.699999928474,
+        "gapMs": 23.399999976158142,
+        "exclusive": {
+          "otherTask": {
+            "ms": 10.462000040053681,
+            "pct": 44.709401926124926
+          },
+          "noMainTask": {
+            "ms": 8.84699997043208,
+            "pct": 37.807692219855284
+          },
+          "renderer": {
+            "ms": 2.700000047683716,
+            "pct": 11.538461753994442
+          },
+          "browserRender": {
+            "ms": 0.6550000000024738,
+            "pct": 2.7991453020078723
+          },
+          "simulation": {
+            "ms": 0.3999999761581421,
+            "pct": 1.7094016092551076
+          },
+          "otherCallback": {
+            "ms": 0.3359999418280495,
+            "pct": 1.4358971887623677
+          }
+        },
+        "inclusiveRenderMs": 2.700000047683716,
+        "mostRecentInputEdgeAtFrameEntry": "pointerdown",
+        "labels": [
+          [
+            "otherTask",
+            "RunTask",
+            10.462
+          ],
+          [
+            "noMainTask",
+            "no renderer-main task",
+            8.847
+          ],
+          [
+            "renderer",
+            "renderer.render residual",
+            2.7
+          ],
+          [
+            "simulation",
+            "simStep/playerStep/frame hooks",
+            0.4
+          ],
+          [
+            "browserRender",
+            "UpdateLayoutTree",
+            0.358
+          ],
+          [
+            "browserRender",
+            "Layerize",
+            0.105
+          ],
+          [
+            "browserRender",
+            "Layout",
+            0.094
+          ],
+          [
+            "otherCallback",
+            "assets.js:tick",
+            0.081
+          ],
+          [
+            "otherCallback",
+            "vitals.js:loop",
+            0.062
+          ],
+          [
+            "browserRender",
+            "Commit",
+            0.039
+          ],
+          [
+            "otherCallback",
+            "quest-nav.js:loop",
+            0.033
+          ],
+          [
+            "browserRender",
+            "PrePaint",
+            0.031
+          ]
+        ],
+        "sampledCpu": {
+          "n": 88,
+          "leaf": [
+            [
+              "(program)",
+              56
+            ],
+            [
+              "(idle)",
+              11
+            ],
+            [
+              "roads.js:nearestSample",
+              4
+            ],
+            [
+              "three.min.js:updateMatrixWorld",
+              2
+            ],
+            [
+              "three.min.js:intersectsObject",
+              1
+            ],
+            [
+              "three.min.js:i",
+              1
+            ],
+            [
+              "quest-nav.js:drawPin",
+              1
+            ],
+            [
+              "placement-fix.js:yFix",
+              1
+            ]
+          ],
+          "stacks": [
+            [
+              "(program)",
+              56
+            ],
+            [
+              "(idle)",
+              11
+            ],
+            [
+              "roads.js:nearestSample < roads.js:API.roadAt < placement-fix.js:curbSpot < placement-fix.js:target < placement-fix.js:sweep",
+              4
+            ],
+            [
+              "three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:render < render.js:R.render < movement.js:r.render",
+              1
+            ],
+            [
+              "three.min.js:intersectsObject < three.min.js:Zt < three.min.js:Zt < three.min.js:Zt < three.min.js:render",
+              1
+            ],
+            [
+              "three.min.js:i < three.min.js:refreshMaterialUniforms < three.min.js:(anonymous) < three.min.js:renderBufferDirect < three.min.js:$t",
+              1
+            ]
+          ]
+        },
+        "resourceActivity": {
+          "trackedRequestsAtFrameStart": 0,
+          "eventsInFrame": 0,
+          "eventsByType": {}
+        }
+      },
+      "medianFrame": {
+        "stage": "301-repeat-right",
+        "start": 20895.699999928474,
+        "end": 20912.299999952316,
+        "gapMs": 16.600000023841858,
+        "exclusive": {
+          "noMainTask": {
+            "ms": 12.504000039098173,
+            "pct": 75.32530133216399
+          },
+          "renderer": {
+            "ms": 2.299999952316284,
+            "pct": 13.855421379595748
+          },
+          "browserRender": {
+            "ms": 0.5909999999967113,
+            "pct": 3.560240958722191
+          },
+          "otherTask": {
+            "ms": 0.4829999675748695,
+            "pct": 2.909638354705769
+          },
+          "otherCallback": {
+            "ms": 0.42199999333024607,
+            "pct": 2.5421686308683484
+          },
+          "simulation": {
+            "ms": 0.20000004768371582,
+            "pct": 1.204819562629304
+          },
+          "gameSceneHud": {
+            "ms": 0.10000002384185791,
+            "pct": 0.602409781314652
+          }
+        },
+        "inclusiveRenderMs": 2.299999952316284,
+        "mostRecentInputEdgeAtFrameEntry": "pointerdown",
+        "labels": [
+          [
+            "noMainTask",
+            "no renderer-main task",
+            12.504
+          ],
+          [
+            "renderer",
+            "renderer.render residual",
+            2.3
+          ],
+          [
+            "otherTask",
+            "RunTask",
+            0.483
+          ],
+          [
+            "browserRender",
+            "UpdateLayoutTree",
+            0.212
+          ],
+          [
+            "simulation",
+            "simStep/playerStep/frame hooks",
+            0.2
+          ],
+          [
+            "browserRender",
+            "Commit",
+            0.189
+          ],
+          [
+            "browserRender",
+            "Layout",
+            0.104
+          ],
+          [
+            "gameSceneHud",
+            "poses, camera, effects, lighting",
+            0.1
+          ],
+          [
+            "otherCallback",
+            "assets.js:tick",
+            0.059
+          ],
+          [
+            "otherCallback",
+            "orbs.js:frame",
+            0.042
+          ],
+          [
+            "otherCallback",
+            "quest-nav.js:loop",
+            0.039
+          ],
+          [
+            "browserRender",
+            "PrePaint",
+            0.035
+          ]
+        ],
+        "sampledCpu": {
+          "n": 91,
+          "leaf": [
+            [
+              "(program)",
+              74
+            ],
+            [
+              "(idle)",
+              14
+            ],
+            [
+              "three.min.js:multiplyMatrices",
+              1
+            ],
+            [
+              "three.min.js:sort",
+              1
+            ],
+            [
+              "three.min.js:renderBufferDirect",
+              1
+            ]
+          ],
+          "stacks": [
+            [
+              "(program)",
+              74
+            ],
+            [
+              "(idle)",
+              14
+            ],
+            [
+              "three.min.js:multiplyMatrices < three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld",
+              1
+            ],
+            [
+              "three.min.js:sort < three.min.js:render < render.js:R.render < movement.js:r.render < taxi.js:r.render",
+              1
+            ],
+            [
+              "three.min.js:renderBufferDirect < three.min.js:$t < three.min.js:Kt < three.min.js:Jt < three.min.js:render",
+              1
+            ]
+          ]
+        }
+      },
+      "combinedMs": {
+        "simulation": 24.40000033378601,
+        "renderer": 209.5999995470047,
+        "otherCallback": 50.97599995186465,
+        "otherTask": 41.81599485638071,
+        "browserRender": 44.00599987506939,
+        "noMainTask": 723.8100051497895,
+        "gameSceneHud": 5.300000190734863,
+        "shader": 14.300000071525574,
+        "gc": 1.6920000000027358
+      }
+    },
+    "301-repeat-left": {
+      "n": 66,
+      "p50": 16.650000035762787,
+      "p95": 17.399999976158142,
+      "max": 17.600000023841858,
+      "over33ms": 0,
+      "over50ms": 0,
+      "worldCameraAngleDeg": 360.2758615782622,
+      "rawYawDeltaDeg": 360.27586157826215,
+      "playerDistance": 0.0,
+      "worst": {
+        "stage": "301-repeat-left",
+        "start": 21279,
+        "end": 21296.600000023842,
+        "gapMs": 17.600000023841858,
+        "exclusive": {
+          "noMainTask": {
+            "ms": 12.533000123981765,
+            "pct": 71.21022788070411
+          },
+          "renderer": {
+            "ms": 2.6999999284744263,
+            "pct": 15.340908663732208
+          },
+          "otherCallback": {
+            "ms": 0.8310001382924384,
+            "pct": 4.72159168844729
+          },
+          "browserRender": {
+            "ms": 0.6370000000024447,
+            "pct": 3.619318176929159
+          },
+          "simulation": {
+            "ms": 0.5,
+            "pct": 2.8409090870606506
+          },
+          "otherTask": {
+            "ms": 0.3989998330907838,
+            "pct": 2.267044503126581
+          }
+        },
+        "inclusiveRenderMs": 2.6999999284744263,
+        "mostRecentInputEdgeAtFrameEntry": "pointerdown",
+        "labels": [
+          [
+            "noMainTask",
+            "no renderer-main task",
+            12.533
+          ],
+          [
+            "renderer",
+            "renderer.render residual",
+            2.7
+          ],
+          [
+            "simulation",
+            "simStep/playerStep/frame hooks",
+            0.5
+          ],
+          [
+            "otherTask",
+            "RunTask",
+            0.399
+          ],
+          [
+            "browserRender",
+            "UpdateLayoutTree",
+            0.273
+          ],
+          [
+            "otherCallback",
+            "quest-nav.js:loop",
+            0.266
+          ],
+          [
+            "otherCallback",
+            "cosmetics.js:frame",
+            0.239
+          ],
+          [
+            "browserRender",
+            "Layout",
+            0.128
+          ],
+          [
+            "otherCallback",
+            "index.html:frame",
+            0.117
+          ],
+          [
+            "browserRender",
+            "Layerize",
+            0.102
+          ],
+          [
+            "otherCallback",
+            "assets.js:tick",
+            0.068
+          ],
+          [
+            "browserRender",
+            "Commit",
+            0.052
+          ]
+        ],
+        "sampledCpu": {
+          "n": 74,
+          "leaf": [
+            [
+              "(program)",
+              55
+            ],
+            [
+              "(idle)",
+              14
+            ],
+            [
+              "three.min.js:updateMatrixWorld",
+              1
+            ],
+            [
+              "three.min.js:Zt",
+              1
+            ],
+            [
+              "three.min.js:getParameters",
+              1
+            ],
+            [
+              "crowd.js:API.setGhosts",
+              1
+            ],
+            [
+              "cosmetics.js:frame",
+              1
+            ]
+          ],
+          "stacks": [
+            [
+              "(program)",
+              55
+            ],
+            [
+              "(idle)",
+              14
+            ],
+            [
+              "three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:render < render.js:R.render",
+              1
+            ],
+            [
+              "three.min.js:Zt < three.min.js:Zt < three.min.js:Zt < three.min.js:render < render.js:R.render",
+              1
+            ],
+            [
+              "three.min.js:getParameters < three.min.js:Qt < three.min.js:(anonymous) < three.min.js:renderBufferDirect < three.min.js:$t",
+              1
+            ],
+            [
+              "crowd.js:API.setGhosts",
+              1
+            ]
+          ]
+        },
+        "resourceActivity": {
+          "trackedRequestsAtFrameStart": 0,
+          "eventsInFrame": 0,
+          "eventsByType": {}
+        }
+      },
+      "medianFrame": {
+        "stage": "301-repeat-left",
+        "start": 21162.299999952316,
+        "end": 21179,
+        "gapMs": 16.700000047683716,
+        "exclusive": {
+          "noMainTask": {
+            "ms": 12.758000064844964,
+            "pct": 76.39520975099934
+          },
+          "renderer": {
+            "ms": 2.299999952316284,
+            "pct": 13.772454764964467
+          },
+          "otherTask": {
+            "ms": 0.4929998569423333,
+            "pct": 2.9520949433213457
+          },
+          "browserRender": {
+            "ms": 0.455999999998312,
+            "pct": 2.7305389143490393
+          },
+          "otherCallback": {
+            "ms": 0.3930001020562486,
+            "pct": 2.353294017569524
+          },
+          "simulation": {
+            "ms": 0.20000004768371582,
+            "pct": 1.1976050725308576
+          },
+          "gameSceneHud": {
+            "ms": 0.10000002384185791,
+            "pct": 0.5988025362654288
+          }
+        },
+        "inclusiveRenderMs": 2.299999952316284,
+        "mostRecentInputEdgeAtFrameEntry": "pointerdown",
+        "labels": [
+          [
+            "noMainTask",
+            "no renderer-main task",
+            12.758
+          ],
+          [
+            "renderer",
+            "renderer.render residual",
+            2.3
+          ],
+          [
+            "otherTask",
+            "RunTask",
+            0.493
+          ],
+          [
+            "simulation",
+            "simStep/playerStep/frame hooks",
+            0.2
+          ],
+          [
+            "browserRender",
+            "UpdateLayoutTree",
+            0.175
+          ],
+          [
+            "browserRender",
+            "Commit",
+            0.102
+          ],
+          [
+            "gameSceneHud",
+            "poses, camera, effects, lighting",
+            0.1
+          ],
+          [
+            "browserRender",
+            "Layout",
+            0.093
+          ],
+          [
+            "otherCallback",
+            "assets.js:tick",
+            0.065
+          ],
+          [
+            "otherCallback",
+            "index.html:frame",
+            0.05
+          ],
+          [
+            "otherCallback",
+            "quest-nav.js:loop",
+            0.04
+          ],
+          [
+            "browserRender",
+            "Paint",
+            0.031
+          ]
+        ],
+        "sampledCpu": {
+          "n": 93,
+          "leaf": [
+            [
+              "(program)",
+              75
+            ],
+            [
+              "(idle)",
+              15
+            ],
+            [
+              "three.min.js:updateMatrixWorld",
+              1
+            ],
+            [
+              "three.min.js:intersectsObject",
+              1
+            ],
+            [
+              "three.min.js:renderBufferDirect",
+              1
+            ]
+          ],
+          "stacks": [
+            [
+              "(program)",
+              75
+            ],
+            [
+              "(idle)",
+              15
+            ],
+            [
+              "three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:render < render.js:R.render",
+              1
+            ],
+            [
+              "three.min.js:intersectsObject < three.min.js:Zt < three.min.js:Zt < three.min.js:Zt < three.min.js:render",
+              1
+            ],
+            [
+              "three.min.js:renderBufferDirect < three.min.js:$t < three.min.js:Kt < three.min.js:Jt < three.min.js:render",
+              1
+            ]
+          ]
+        }
+      },
+      "combinedMs": {
+        "simulation": 24.100000143051147,
+        "gameSceneHud": 5.299999833106995,
+        "renderer": 202.0999994277954,
+        "otherCallback": 42.20900153499679,
+        "otherTask": 30.59699449115942,
+        "browserRender": 40.48599989694412,
+        "noMainTask": 754.4560046252627,
+        "gc": 0.5519999999996799
+      }
+    },
+    "301-repeat-walk": {
+      "n": 113,
+      "p50": 16.699999928474426,
+      "p95": 17.399999976158142,
+      "max": 18.399999976158142,
+      "over33ms": 0,
+      "over50ms": 0,
+      "worldCameraAngleDeg": 0.0,
+      "rawYawDeltaDeg": 0.0,
+      "playerDistance": 12.239731802958659,
+      "worst": {
+        "stage": "301-repeat-walk",
+        "start": 23362.899999976158,
+        "end": 23381.299999952316,
+        "gapMs": 18.399999976158142,
+        "exclusive": {
+          "noMainTask": {
+            "ms": 11.27800027847843,
+            "pct": 61.293479853760516
+          },
+          "otherCallback": {
+            "ms": 3.473999982834357,
+            "pct": 18.88043471378154
+          },
+          "renderer": {
+            "ms": 2.5,
+            "pct": 13.586956539344472
+          },
+          "otherTask": {
+            "ms": 0.438999762522144,
+            "pct": 2.385868277668366
+          },
+          "browserRender": {
+            "ms": 0.4090000000069267,
+            "pct": 2.222826089874401
+          },
+          "simulation": {
+            "ms": 0.2999999523162842,
+            "pct": 1.630434525570707
+          }
+        },
+        "inclusiveRenderMs": 2.5,
+        "mostRecentInputEdgeAtFrameEntry": "keydown",
+        "labels": [
+          [
+            "noMainTask",
+            "no renderer-main task",
+            11.278
+          ],
+          [
+            "otherCallback",
+            "brag.js:",
+            2.86
+          ],
+          [
+            "renderer",
+            "renderer.render residual",
+            2.5
+          ],
+          [
+            "otherTask",
+            "RunTask",
+            0.439
+          ],
+          [
+            "simulation",
+            "simStep/playerStep/frame hooks",
+            0.3
+          ],
+          [
+            "browserRender",
+            "UpdateLayoutTree",
+            0.15
+          ],
+          [
+            "otherCallback",
+            "quest-nav.js:loop",
+            0.132
+          ],
+          [
+            "otherCallback",
+            "index.html:frame",
+            0.101
+          ],
+          [
+            "browserRender",
+            "Layout",
+            0.093
+          ],
+          [
+            "browserRender",
+            "Layerize",
+            0.074
+          ],
+          [
+            "otherCallback",
+            "assets.js:tick",
+            0.053
+          ],
+          [
+            "otherCallback",
+            "core-loop.js:tick",
+            0.05
+          ]
+        ],
+        "sampledCpu": {
+          "n": 108,
+          "leaf": [
+            [
+              "(program)",
+              87
+            ],
+            [
+              "(idle)",
+              14
+            ],
+            [
+              "quirks.js:(anonymous)",
+              4
+            ],
+            [
+              "three.min.js:updateMatrixWorld",
+              1
+            ],
+            [
+              "three.min.js:Zt",
+              1
+            ],
+            [
+              "three.min.js:i",
+              1
+            ]
+          ],
+          "stacks": [
+            [
+              "(program)",
+              87
+            ],
+            [
+              "(idle)",
+              14
+            ],
+            [
+              "quirks.js:(anonymous) < quirks.js:count < brag.js:(anonymous) < brag.js:T < brag.js:quirk",
+              4
+            ],
+            [
+              "three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:render < render.js:R.render",
+              1
+            ],
+            [
+              "three.min.js:Zt < three.min.js:Zt < three.min.js:render < render.js:R.render < movement.js:r.render",
+              1
+            ],
+            [
+              "three.min.js:i < three.min.js:refreshMaterialUniforms < three.min.js:(anonymous) < three.min.js:renderBufferDirect < three.min.js:$t",
+              1
+            ]
+          ]
+        },
+        "resourceActivity": {
+          "trackedRequestsAtFrameStart": 0,
+          "eventsInFrame": 0,
+          "eventsByType": {}
+        }
+      },
+      "medianFrame": {
+        "stage": "301-repeat-walk",
+        "start": 22379,
+        "end": 22395.699999928474,
+        "gapMs": 16.699999928474426,
+        "exclusive": {
+          "noMainTask": {
+            "ms": 11.714000142099394,
+            "pct": 70.14371372616819
+          },
+          "renderer": {
+            "ms": 2.5999999046325684,
+            "pct": 15.568861771067581
+          },
+          "browserRender": {
+            "ms": 0.6719999999950232,
+            "pct": 4.023952113013042
+          },
+          "simulation": {
+            "ms": 0.6000000238418579,
+            "pct": 3.5928145294110125
+          },
+          "otherCallback": {
+            "ms": 0.41399997044572956,
+            "pct": 2.4790417498136432
+          },
+          "otherTask": {
+            "ms": 0.39999981593427947,
+            "pct": 2.3952084889069827
+          },
+          "gameSceneHud": {
+            "ms": 0.30000007152557373,
+            "pct": 1.7964076216195484
+          }
+        },
+        "inclusiveRenderMs": 2.5999999046325684,
+        "mostRecentInputEdgeAtFrameEntry": "keydown",
+        "labels": [
+          [
+            "noMainTask",
+            "no renderer-main task",
+            11.714
+          ],
+          [
+            "renderer",
+            "renderer.render residual",
+            2.6
+          ],
+          [
+            "simulation",
+            "simStep/playerStep/frame hooks",
+            0.6
+          ],
+          [
+            "otherTask",
+            "RunTask",
+            0.4
+          ],
+          [
+            "gameSceneHud",
+            "HUD, minimap",
+            0.3
+          ],
+          [
+            "browserRender",
+            "Layout",
+            0.189
+          ],
+          [
+            "browserRender",
+            "UpdateLayoutTree",
+            0.141
+          ],
+          [
+            "browserRender",
+            "Commit",
+            0.129
+          ],
+          [
+            "browserRender",
+            "Layerize",
+            0.101
+          ],
+          [
+            "otherCallback",
+            "index.html:frame",
+            0.084
+          ],
+          [
+            "otherCallback",
+            "assets.js:tick",
+            0.074
+          ],
+          [
+            "browserRender",
+            "Paint",
+            0.054
+          ]
+        ],
+        "sampledCpu": {
+          "n": 81,
+          "leaf": [
+            [
+              "(program)",
+              63
+            ],
+            [
+              "(idle)",
+              14
+            ],
+            [
+              "three.min.js:upload",
+              2
+            ],
+            [
+              "legends.js:inH",
+              1
+            ],
+            [
+              "three.min.js:updateMatrixWorld",
+              1
+            ]
+          ],
+          "stacks": [
+            [
+              "(program)",
+              63
+            ],
+            [
+              "(idle)",
+              14
+            ],
+            [
+              "three.min.js:upload < three.min.js:(anonymous) < three.min.js:renderBufferDirect < three.min.js:$t < three.min.js:Kt",
+              2
+            ],
+            [
+              "legends.js:inH < legends.js:cond < legends.js:apStep < legends.js:frame < legends.js:(anonymous)",
+              1
+            ],
+            [
+              "three.min.js:updateMatrixWorld < three.min.js:updateMatrixWorld < three.min.js:render < render.js:R.render < movement.js:r.render",
+              1
+            ]
+          ]
+        }
+      },
+      "combinedMs": {
+        "simulation": 40.20000159740448,
+        "renderer": 284.299999833107,
+        "otherCallback": 57.67899857113298,
+        "otherTask": 40.02299298697835,
+        "browserRender": 64.53299966727718,
+        "noMainTask": 1387.0020068911035,
+        "gameSceneHud": 8.500000476837158,
+        "gc": 1.3630000000011933
+      }
+    }
+  },
+  "control": {
+    "gate-first-right": {
+      "n": 81,
+      "p50": 16.699999928474426,
+      "p95": 29.800000071525574,
+      "max": 129.5,
+      "over33ms": 4,
+      "over50ms": 4,
+      "worldCameraAngleDeg": -360.27586157826215,
+      "rawYawDeltaDeg": -360.2758615782621,
+      "playerDistance": 0.0
+    },
+    "gate-first-left": {
+      "n": 77,
+      "p50": 16.699999928474426,
+      "p95": 67.69999992847443,
+      "max": 176.39999997615814,
+      "over33ms": 5,
+      "over50ms": 4,
+      "worldCameraAngleDeg": 360.2758615782622,
+      "rawYawDeltaDeg": 360.27586157826215,
+      "playerDistance": 0.0
+    },
+    "gate-first-walk": {
+      "n": 94,
+      "p50": 16.699999928474426,
+      "p95": 44.89999997615814,
+      "max": 165.30000007152557,
+      "over33ms": 6,
+      "over50ms": 4,
+      "worldCameraAngleDeg": 0.0,
+      "rawYawDeltaDeg": 0.0,
+      "playerDistance": 13.8855773482376
+    },
+    "gate-repeat-right": {
+      "n": 75,
+      "p50": 16.699999928474426,
+      "p95": 31.5,
+      "max": 191.70000004768372,
+      "over33ms": 3,
+      "over50ms": 2,
+      "worldCameraAngleDeg": -360.27586157826215,
+      "rawYawDeltaDeg": -360.2758615782621,
+      "playerDistance": 0.0
+    },
+    "gate-repeat-left": {
+      "n": 68,
+      "p50": 16.649999976158142,
+      "p95": 17.399999976158142,
+      "max": 18.700000047683716,
+      "over33ms": 0,
+      "over50ms": 0,
+      "worldCameraAngleDeg": 360.2758615782622,
+      "rawYawDeltaDeg": 360.27586157826215,
+      "playerDistance": 0.0
+    },
+    "gate-repeat-walk": {
+      "n": 113,
+      "p50": 16.699999928474426,
+      "p95": 17.5,
+      "max": 24.899999976158142,
+      "over33ms": 0,
+      "over50ms": 0,
+      "worldCameraAngleDeg": 0.0,
+      "rawYawDeltaDeg": 0.0,
+      "playerDistance": 14.646863960088492
+    },
+    "301-first-right": {
+      "n": 70,
+      "p50": 16.699999928474426,
+      "p95": 17.5,
+      "max": 23.699999928474426,
+      "over33ms": 0,
+      "over50ms": 0,
+      "worldCameraAngleDeg": -360.27586157826227,
+      "rawYawDeltaDeg": -360.27586157826215,
+      "playerDistance": 0.0
+    },
+    "301-first-left": {
+      "n": 67,
+      "p50": 16.699999928474426,
+      "p95": 17.5,
+      "max": 37.5,
+      "over33ms": 1,
+      "over50ms": 0,
+      "worldCameraAngleDeg": 360.2758615782622,
+      "rawYawDeltaDeg": 360.27586157826215,
+      "playerDistance": 0.0
+    },
+    "301-first-walk": {
+      "n": 113,
+      "p50": 16.699999928474426,
+      "p95": 17.399999976158142,
+      "max": 17.600000023841858,
+      "over33ms": 0,
+      "over50ms": 0,
+      "worldCameraAngleDeg": 0.0,
+      "rawYawDeltaDeg": 0.0,
+      "playerDistance": 12.239767442150228
+    },
+    "301-repeat-right": {
+      "n": 68,
+      "p50": 16.699999928474426,
+      "p95": 17.5,
+      "max": 35.39999997615814,
+      "over33ms": 1,
+      "over50ms": 0,
+      "worldCameraAngleDeg": -360.27586157826227,
+      "rawYawDeltaDeg": -360.27586157826215,
+      "playerDistance": 0.0
+    },
+    "301-repeat-left": {
+      "n": 66,
+      "p50": 16.600000023841858,
+      "p95": 17.399999976158142,
+      "max": 17.699999928474426,
+      "over33ms": 0,
+      "over50ms": 0,
+      "worldCameraAngleDeg": 360.2758615782622,
+      "rawYawDeltaDeg": 360.27586157826215,
+      "playerDistance": 0.0
+    },
+    "301-repeat-walk": {
+      "n": 113,
+      "p50": 16.699999928474426,
+      "p95": 17.5,
+      "max": 19.899999976158142,
+      "over33ms": 0,
+      "over50ms": 0,
+      "worldCameraAngleDeg": 0.0,
+      "rawYawDeltaDeg": 0.0,
+      "playerDistance": 12.23969488849339
+    }
+  },
+  "errors": []
+}

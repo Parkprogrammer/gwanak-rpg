@@ -21,6 +21,8 @@
 const QS=new URLSearchParams(location.search);
 const API=window.GatePlaza={ready:false,off:QS.get("gplaza")==="0",stats:{},hidden:[]};
 if(API.off)return;
+let finishBuild;
+API.completion=new Promise(resolve=>{finishBuild=resolve;});
 
 // OSM highway=pedestrian 796 (정문 광장 보행 면) = landmarks.js GP
 const GP=[[-247.5,-510.6],[-247.4,-506.7],[-245.5,-484.5],[-244.7,-476.7],[-223.6,-428.8],[-221.0,-424.5],[-218.2,-419.6],[-213.8,-415.4],[-205.2,-410.7],[-205.6,-414.7],[-206.1,-419.2],[-213.4,-494.3],[-213.2,-505.9],[-212.7,-509.9],[-212.2,-514.1],[-216.8,-514.6],[-218.3,-520.0],[-218.8,-526.8],[-237.9,-521.9],[-242.7,-520.1],[-245.3,-517.4],[-247.0,-514.3]];
@@ -66,7 +68,11 @@ function boot(){const G=window.__g,T=window.THREE,el=performance.now()-t0;
   if(!(window.Roads&&(Roads.ready||Roads.off))&&el<40000)return setTimeout(boot,400);
   if(!(window.Landmarks&&(Landmarks.ready||Landmarks.off))&&el<45000)return setTimeout(boot,400);
   if(!(window.ASSETS&&ASSETS.ready)&&el<45000)return setTimeout(boot,400);
-  const run=()=>{try{build(G,T);}catch(e){console.warn("[GATE-PLAZA]",e);API.error=String(e&&e.stack||e);API.ready=true;}};
+  const run=()=>{
+    try{build(G,T);finishBuild(true);}
+    catch(e){console.warn("[GATE-PLAZA]",e);API.error=String(e&&e.stack||e);API.ready=true;
+      if(API.root)API.root.visible=false;finishBuild(false);}
+  };
   if(window.BuildQueue)BuildQueue.add("GATE-PLAZA",run,{x:-230,z:-485});else run();}
 setTimeout(boot,600);
 
@@ -129,7 +135,8 @@ const ruv=(r,s,t)=>[(r[0]+s*r[2])/AS,1-(r[1]+(1-t)*r[3])/AS];// s 오른쪽, t �
 
 /* ── 재질 5개 ── */
 const mDeck=new T.MeshStandardMaterial({map:PAVE,color:0xf3f2ef,roughness:0.86,metalness:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
-const mDecal=new T.MeshStandardMaterial({map:ATL,side:T.DoubleSide,transparent:true,depthWrite:false,roughness:0.8,metalness:0,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8});
+// Road markings and plaza inlays are ground sheets; overlapping paint keeps its triangle order.
+const mDecal=new T.MeshStandardMaterial({map:ATL,side:T.DoubleSide,forceSinglePass:true,transparent:true,depthWrite:false,roughness:0.8,metalness:0,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8});
 const gateUplightU={uNight:{value:0}};
 const mSteel=new T.MeshStandardMaterial({map:RIVET,vertexColors:true,roughness:0.46,metalness:0.32,emissive:0x101215});
 mSteel.onBeforeCompile=sh=>{sh.uniforms.uNight=gateUplightU.uNight;
@@ -140,14 +147,45 @@ mSteel.onBeforeCompile=sh=>{sh.uniforms.uNight=gateUplightU.uNight;
 const mProp=new T.MeshStandardMaterial({vertexColors:true,roughness:0.72,metalness:0.08});
 const mGlass=new T.MeshStandardMaterial({color:0x34444f,side:T.DoubleSide,roughness:0.06,metalness:0.85});
 // 교표: 사용자가 준 공식 교표(사용 허락)를 알파 마스크로, 바닥 인레이 회색으로 칠함
-const EMB=new T.TextureLoader().load("tex/snu-emblem.png");EMB.colorSpace=T.SRGBColorSpace||EMB.colorSpace;try{EMB.anisotropy=G.renderer.capabilities.getMaxAnisotropy();}catch(e){EMB.anisotropy=8;}
-const mEmb=new T.MeshStandardMaterial({map:EMB,color:0x505358,transparent:true,alphaTest:0.04,depthWrite:false,roughness:0.75,metalness:0.05,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-10,side:T.DoubleSide});
+const mEmb=new T.MeshStandardMaterial({color:0x505358,transparent:true,alphaTest:0.04,depthWrite:false,roughness:0.75,metalness:0.05,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-10,side:T.DoubleSide,forceSinglePass:true});
+mEmb.customProgramCacheKey=()=>mEmb.alphaMap?"gplaza-emblem-r8":"gplaza-emblem-png";
+const emblemAniso=G.renderer.capabilities.getMaxAnisotropy();
+function loadEmblemPng(){
+  const texture=new T.TextureLoader().load("tex/snu-emblem.png");
+  texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=emblemAniso;
+  mEmb.map=texture;mEmb.needsUpdate=true;
+}
+if(G.renderer.capabilities.isWebGL2&&window.DecompressionStream){
+  // The official PNG has white RGB at every texel. The packed file is its exact
+  // 8-bit alpha plane in bottom-up WebGL row order, including the fine lettering.
+  const size=2048;
+  const mask=new T.DataTexture(null,size,size,T.RedFormat);
+  mask.minFilter=T.LinearMipmapLinearFilter;mask.magFilter=T.LinearFilter;
+  mask.generateMipmaps=true;mask.anisotropy=emblemAniso;
+  mEmb.alphaMap=mask;
+  mEmb.onBeforeCompile=shader=>{
+    const redAlpha=T.ShaderChunk.alphamap_fragment.replace(").g;",").r;");
+    shader.fragmentShader=shader.fragmentShader.replace("#include <alphamap_fragment>",redAlpha);
+  };
+  async function loadEmblemMask(){
+    const response=await fetch("tex/snu-emblem-alpha.bin.gz");
+    if(!response.ok)throw Error("Emblem texture HTTP "+response.status);
+    const blob=await response.blob();
+    // Static hosts may already decode a Content-Encoding: gzip response.
+    const source=blob.size===size*size?blob:new Response(blob.stream().pipeThrough(new DecompressionStream("gzip")));
+    const bytes=new Uint8Array(await source.arrayBuffer());
+    if(bytes.length!==size*size)throw Error("Invalid emblem texture size");
+    mask.image.data=bytes;mask.needsUpdate=true;
+    G.renderer.initTexture(mask);
+  }
+  loadEmblemMask().catch(()=>{mEmb.alphaMap=null;mask.dispose();loadEmblemPng();});
+}else loadEmblemPng();
 // 삼각 연못 수면: 짙은 반사, 잔물결 노멀맵(캔버스 256, 천천히 흐름)
 const RIP=(()=>{const N=256,[c,g]=cv(N,N),im=g.createImageData(N,N),h=(x,y)=>Math.sin(x*0.098+Math.sin(y*0.05)*1.3)*0.6+Math.sin((x+y)*0.074)*0.5+Math.sin((x*0.6-y)*0.123)*0.35;
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=h(x+1,y)-h(x-1,y),dy=h(x,y+1)-h(x,y-1);const l=Math.hypot(dx,dy,1.6);const i=(y*N+x)*4;im.data[i]=128+127*(-dx/l);im.data[i+1]=128+127*(-dy/l);im.data[i+2]=128+127*(1.6/l);im.data[i+3]=255;}
   g.putImageData(im,0,0);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;return t;})();
 const mWater=new T.MeshStandardMaterial({side:T.DoubleSide,color:0x182023,roughness:0.32,metalness:0.12,envMapIntensity:.20,normalMap:RIP,normalScale:new T.Vector2(0.22,0.22),emissive:0x1c1710,emissiveIntensity:0});
-for(const m of [mDeck,mDecal,mSteel,mProp,mGlass,mEmb,mWater])m.customProgramCacheKey=(k=>()=>k)("gplaza-"+m.type+(m.map?"m":"")+(m.vertexColors?"v":"")+(m===mSteel?"up":""));
+for(const m of [mDeck,mDecal,mSteel,mProp,mGlass,mWater])m.customProgramCacheKey=(k=>()=>k)("gplaza-"+m.type+(m.map?"m":"")+(m.vertexColors?"v":"")+(m===mSteel?"up":""));
 
 /* ── 버퍼 도우미 ── */
 function Buf(){return {p:[],n:[],u:[],c:[]};}
@@ -369,12 +407,12 @@ for(let it=0;it<2;it++){const o=[WALL[0]];for(let i=0;i<WALL.length-1;i++){const
 {let k=0;for(let i=0;i<WALL.length-1;i++){const a=WALL[i],c=WALL[i+1],L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L<0.05)continue;const tx=(c[0]-a[0])/L,tz=(c[1]-a[1])/L;
     let nx=-tz,nz=tx;const mx=(a[0]+c[0])/2,mz=(a[1]+c[1])/2;if(!pip(mx+nx*0.8,mz+nz*0.8,GP)){nx=-nx;nz=-nz;}// 안쪽
     if(mx<-226)continue;const W=1.7;box(pb,"#6c9a45",mx+nx*W/2,deckY(mx,mz)+0.02,mz+nz*W/2,L+0.05,0.12,W,Math.atan2(tx,tz)+Math.PI/2);}
-  const pts=along(WALL,1,null);let acc=0,lastT=-1e9,lastL=-1e9;
+  const saplings=[],pts=along(WALL,1,null);let acc=0,lastT=-1e9,lastL=-1e9;
   for(let i=1;i<pts.length;i++){acc+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);const [x,z,tx,tz]=pts[i];if(x<-226)continue;
     if(acc-lastT>=8.5){lastT=acc;const [px,pz]=inward(x,z,tx,tz,0.85);const y=deckY(px,pz);const s=0.85+rnd()*0.3;
-      cyl(pb,"#6a5a48",px,y+1.25*s,pz,0.055,2.5*s,G_CYL6);for(let q=0;q<4;q++)blob(pb,["#6f9b48","#7aa652","#5f8c3e"][q%3],px+(rnd()-0.5)*0.9,y+(2.3+rnd()*0.9)*s,pz+(rnd()-0.5)*0.9,0.9*s,0.75*s,0.9*s);k++;}
+      saplings.push({x:px,y,z:pz,width:2.4*s,height:3.9*s,yaw:k*2.4});k++;}
     if(acc-lastL>=12&&acc>4){lastL=acc;const [px,pz]=inward(x,z,tx,tz,2.6);if(inDeck(px,pz,0.5))tLamp(px,pz,Math.atan2(tz,-tx)+Math.PI/2);}}
-  ST.youngTrees=k;}
+  const saplingMesh=WoodlandTrees.instances("broad",saplings);saplingMesh.name="gate-saplings";root.add(saplingMesh);ST.youngTrees=k;}
 // 서쪽(진입로 쪽) 가로등 줄과 가운데 하나
 {const west=[[-247.4,-512],[-247.4,-506.7],[-245.5,-484.5],[-244.7,-476.7],[-223.6,-428.8]];let acc=0,last=-1e9;const pts=along(west,1,null);
   for(let i=1;i<pts.length;i++){acc+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);if(acc-last<17)continue;const [x,z,tx,tz]=pts[i];const [px,pz]=inward(x,z,tx,tz,0.9);if(!inDeck(px,pz,0.4))continue;last=acc;tLamp(px,pz,Math.atan2(tz,-tx)+Math.PI/2);}
@@ -515,7 +553,7 @@ ST.drawCalls=root.children.length;ST.verts=root.children.reduce((a,m)=>a+m.geome
 
 /* ═════ 3) 정리: 옛 정문, 랜드마크 광장 묶음, 광장 안 작은 고정 소품 ═════ */
 // 옛 정문 모델(assets.js, GLB 또는 코드 모델): ASSETS.gate, 없으면 정문 25m 안의 높은(8~45m) 최상위 물체. 늦게 붙을 수 있어 정리 때마다 다시 본다
-function hideOldGate(list){try{const og=[];if(window.ASSETS&&ASSETS.gate)og.push(ASSETS.gate);const bx=new T.Box3();
+function hideOldGate(list){if(API.error)return;try{const og=[];if(window.ASSETS&&ASSETS.gate)og.push(ASSETS.gate);const bx=new T.Box3();
   for(const o of (list||scene.children)){if(o===root||og.includes(o)||/^(roads|landmarks)/.test(o.name||"")||o.isLight||o.isCamera||o.isSprite||o.userData.gplazaHidden)continue;if(!o.isGroup&&!o.isMesh&&o.type!=="Object3D")continue;
     bx.setFromObject(o);if(bx.isEmpty())continue;const h=bx.max.y-bx.min.y,w=Math.max(bx.max.x-bx.min.x,bx.max.z-bx.min.z);const cx=(bx.min.x+bx.max.x)/2,cz=(bx.min.z+bx.max.z)/2;
     if(h>8&&h<45&&w<45&&Math.hypot(cx-GATE[0],cz-GATE[1])<25)og.push(o);}
@@ -536,7 +574,7 @@ function filterTris(mesh,yTop){const g=mesh.geometry,P=g.attributes.position;if(
   else{for(let t=0;t<P.count;t+=3){const c=cen(t,t+1,t+2);if(inDeck(c.x,c.z,0.25)&&c.y<yTop){for(let k=1;k<3;k++)P.setXYZ(t+k,P.getX(t),P.getY(t),P.getZ(t));n++;}}if(n)P.needsUpdate=true;}
   return n;}
 let sweepN=0;
-function sweep(list){sweepN++;hideOldGate(list);scene.updateMatrixWorld(true);let hid=0,zer=0,tri=0;const tops=new Map();
+function sweep(list){if(API.error)return;sweepN++;hideOldGate(list);scene.updateMatrixWorld(true);let hid=0,zer=0,tri=0;const tops=new Map();
   const smallTop=t=>{if(!tops.has(t)){box3.setFromObject(t);tops.set(t,!box3.isEmpty()&&box3.max.y-box3.min.y<2.3&&box3.max.y-box3.min.y>0.3&&Math.max(box3.max.x-box3.min.x,box3.max.z-box3.min.z)<1.3);}return tops.get(t);};
   for(const top of (list||scene.children)){if(SKIPTOP(top))continue;
     top.traverse(o=>{if(!o.isMesh||o===groundMesh||o.isSkinnedMesh||!o.visible)return;const g=o.geometry;if(!g||!g.attributes||!g.attributes.position)return;
@@ -587,7 +625,9 @@ function loadFinishes(){
     });
   }
   // 4m 바닥 UV 한 칸에 돌 다섯 장. 보행 방향으로 짧은 판석 비례.
-  attach(mDeck,"map","gate-granite.jpg",1,1.6);
+  window.TEXTURES.pavingGranite(G.renderer).plazaReady.then(texture=>{
+    if(texture){mDeck.map=texture;mDeck.needsUpdate=true;} // PAVE is still used at the gatehouse.
+  });
   attach(mSteel,"map","gate-steel.jpg",1,1);
   if(!LOWQ){
     mDeck.normalScale.set(0.38,0.38);
@@ -609,4 +649,4 @@ try{dispatchEvent(new CustomEvent("gateplaza:ready",{detail:ST}));}catch(e){}
 }
 })();
 ;/* 옛 정문 모델이 늦게 붙는 경우(assets.js attach가 이 파일 정리보다 늦음)까지 막기: 3분 동안 2초마다 ASSETS.gate를 찾아 숨긴다 */
-(function(){if(/[?&]gplaza=0/.test(location.search))return;let n=0;const iv=setInterval(()=>{n++;try{const g=window.ASSETS&&ASSETS.gate;if(g&&g.visible){g.visible=false;}}catch(_){}if(n>90)clearInterval(iv);},2000);})();
+(function(){if(/[?&]gplaza=0/.test(location.search))return;let n=0;const iv=setInterval(()=>{n++;try{const plaza=window.GatePlaza,g=window.ASSETS&&ASSETS.gate;if(plaza?.ready&&!plaza.error&&g&&g.visible){g.visible=false;}}catch(_){}if(n>90)clearInterval(iv);},2000);})();

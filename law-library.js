@@ -33,15 +33,9 @@ const R_FAC=[0,0,0.5,1],R_PED=[0.5,0.5,1,1],R_PLQ=[0.5,0.25,0.75,0.5],R_SKY=[0.7
 const M_UV=[0.25,0.05,0.75,0.15];// 커튼월 텍스처의 금속 띠 부분(금속 부품용)
 
 /* ───────── 지오메트리 도우미 ───────── */
-function Acc(){return {p:[],n:[],u:[],c:[]};}
-function vtx(A,q){A.p.push(q[0],q[1],q[2]);A.n.push(q[3],q[4],q[5]);A.u.push(q[6],q[7]);A.c.push(q[8],q[8],q[8]);}
-function tri(A,a,b,c){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
-  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(nx*a[3]+ny*a[4]+nz*a[5]<0){vtx(A,a);vtx(A,c);vtx(A,b);}else{vtx(A,a);vtx(A,b);vtx(A,c);}}
-function quad(A,a,b,c,d){tri(A,a,b,c);tri(A,a,c,d);}
-function toGeo(list){const P=[],N=[],U=[],K=[];const g=new T.BufferGeometry();let off=0;
-  for(const [A,mi] of list){const n=A.p.length/3;if(!n)continue;P.push(...A.p);N.push(...A.n);U.push(...A.u);K.push(...A.c);g.addGroup(off,n,mi);off+=n;}
-  g.setAttribute("position",new T.Float32BufferAttribute(P,3));g.setAttribute("normal",new T.Float32BufferAttribute(N,3));
-  g.setAttribute("uv",new T.Float32BufferAttribute(U,2));g.setAttribute("color",new T.Float32BufferAttribute(K,3));g.computeBoundingSphere();g.computeBoundingBox();return g;}
+const {acc:Acc,tri,quad,addFillLight}=BuildingGeometry;
+const toGeo=FacadeOpening.geometry;
+
 function pip(x,z,pts){let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i][0],zi=pts[i][1],xj=pts[j][0],zj=pts[j][1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))ins=!ins;}return ins;}
 function area(p){let a=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length];a+=q[0]*r[1]-r[0]*q[1];}return a/2;}
 
@@ -126,9 +120,6 @@ function atlasTex(W){const H=W/2,[c,g]=cv(W,H);sd=7204;const hw=W/2;
     for(let i=0;i<w*h/5;i++){const v=rnd()<0.5?90:250;g.fillStyle=`rgba(${v},${v},${v-5},${0.08+rnd()*0.08})`;g.fillRect(x0+rnd()*w,y0+rnd()*h,1.3,1.3);}}
   return tx(c,false);}
 const U_FILL={value:new T.Color(0,0,0)};
-function addFill(m,key){m.onBeforeCompile=s=>{s.uniforms.llFill=U_FILL;
-    s.fragmentShader="uniform vec3 llFill;\n"+s.fragmentShader.replace("#include <lights_fragment_end>","#include <lights_fragment_end>\n{float sk=1.0;\n#if NUM_DIR_LIGHTS > 0\nsk=1.0-0.75*max(dot(normal,directionalLights[0].direction),0.0);\n#endif\nreflectedLight.indirectDiffuse+=llFill*sk*BRDF_Lambert(material.diffuseColor);}");};
-  m.customProgramCacheKey=()=>"ll-fill-"+key;return m;}
 
 /* ───────── 짓기 ───────── */
 let G=null,b=null;
@@ -269,10 +260,10 @@ function build(){
   /* 재질, 메시 */
   const GS=MOBILE?128:256,AS=MOBILE?512:1024;
   const MC=new T.MeshPhongMaterial({color:"#ffffff",map:curtainTex(false),vertexColors:true,specular:0x7f8f8c,shininess:80,emissive:0xffd9a0,emissiveMap:curtainTex(true),emissiveIntensity:0});
-  const MG=addFill(new T.MeshLambertMaterial({color:"#ffffff",map:graniteTex(GS),vertexColors:true}),"g");
+  const MG=addFillLight(new T.MeshLambertMaterial({color:"#ffffff",map:graniteTex(GS),vertexColors:true}),U_FILL);
   const MX=new T.MeshPhongMaterial({color:0xd7ebe6,transparent:true,opacity:0.2,specular:0xffffff,shininess:110,depthWrite:false,emissive:0xffe2b8,emissiveIntensity:0});
   const atl=atlasTex(AS);
-  const MA=addFill(new T.MeshLambertMaterial({color:"#ffffff",map:atl,vertexColors:true,emissive:0xffe6c4,emissiveMap:atl,emissiveIntensity:0}),"a");
+  const MA=addFillLight(new T.MeshLambertMaterial({color:"#ffffff",map:atl,vertexColors:true,emissive:0xffe6c4,emissiveMap:atl,emissiveIntensity:0}),U_FILL);
   const geo=toGeo([[BC,0],[BG,1],[BX,2]]);
   if(b.bldGeo){try{b.bldGeo.near&&b.bldGeo.near.dispose();b.bldGeo.far&&b.bldGeo.far.dispose();}catch(e){}b.bldGeo=null;}
   const m=b.mesh;if(m.geometry&&m.geometry!==geo)m.geometry.dispose();m.geometry=geo;m.material=[MC,MG,MX];m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);
@@ -295,7 +286,7 @@ function build(){
   API.mesh=m;API.detail=det;
   const fw=W(0,-0.05);
   API.stats=Object.assign(API.stats,{Y0:+Y0.toFixed(2),ground:[+gmin.toFixed(2),+gmax.toFixed(2)],front:FE,atrium:[+fw[0].toFixed(1),+fw[1].toFixed(1)],normal:[+nx.toFixed(2),+nz.toFixed(2)],AD,
-    walls:nWall,roofKit:kit,tris:(geo.attributes.position.count+det.geometry.attributes.position.count)/3,tex:AS});
+    walls:nWall,roofKit:kit,tris:(geo.index.count+det.geometry.index.count)/3,tex:AS});
   API.ready=true;console.log("[LAWLIB]",JSON.stringify(API.stats));
 }
 

@@ -6,9 +6,13 @@
 - facade-glass: GPT Image 2.6, 참조 = 국제백신연구소 사진(CC BY-SA 4.0, Mccannc)
 - facade-stone: GPT Image 2.6, 참조 = 규장각 사진(CC BY-SA 4.0, Ismoon)
 - facade-dorm, facade-dark, roof-green, roof-grey, grass, forest: GPT Image 2.6 (텍스트만)
-- models/hf/gate.json: 정문 사진(CC0, H. Y. Shin 000) → GPT Image 2.6 정리 렌더 → Meshy 7 image-to-3D (1만 삼각형)
-- models/hf/bus.json, cat.json: GPT Image 2.6 → Meshy 7 image-to-3D
+- models/hf/campus-gate.json: 정문 사진(CC0, H. Y. Shin 000) → GPT Image 2.6 정리 렌더 → Meshy 7 image-to-3D. 광장 모듈이 꺼져 있거나 실패했을 때 쓰는 2,849삼각형 모델. 원래 강판 모서리의 법선과 1024 × 1024 표면 무늬를 보존했다.
+- models/hf/campus-cat.json: GPT Image 2.6 → Meshy 7 image-to-3D. 원본 표면을 다시 구성하고 털 무늬를 256 × 256 텍스처에 투영한 560삼각형 모델.
 변환: gltf-transform (텍스처 1024/512 JPEG, quantize) → glTF JSON(base64 내장).
+
+## 교내 셔틀버스
+
+- `models/shuttle.json`의 차체와 바퀴, 외장 도색과 표기는 게임용으로 직접 제작했다. 전면 유리와 등화 배치는 2025년 2월 운행 영상에서, 측면 창문과 승차문 배치는 서울대 셔틀 이용 안내 사진에서 확인했다. [셔틀 전면 영상](https://www.youtube.com/watch?v=eJzyrnCxeTg) · [셔틀 측면 사진](https://snumall.tistory.com/entry/이용-정보-서울대-무료-셔틀-이용-방법)
 
 # buildings.js 랜드마크 외벽 (2026-11-29, 건물 그래픽 스레드)
 파일 없이 코드(캔버스)로 그리는 절차 텍스처. 색, 창 배치, 재질은 아래 위키미디어 공용 사진을 보고 맞췄다(사진 자체는 잘라 쓰지 않음).
@@ -33,7 +37,28 @@ Higgsfield 안 씀. 원본 사진을 잘라 색을 고르고(노을빛 금색 �
 파일 없음. 외벽 아틀라스와 밤 창 마스크 모두 캔버스 절차 생성. 나무위키 시설 목록 사진은 색, 층수, 창 배치 참고만 하고 잘라 쓰지 않음.
 # 정문 광장 교표 (gate-plaza.js, 2026-11-29)
 - snu-emblem.png: 사용자 제공, 학교 교표(서울대학교 공식 교표 원본), 사용 허락(저장소 주인, 교수, 2026-11-29). 원본 색은 버리고 알파만 남긴 흰색 마스크(2048², 회색 인레이 색은 재질에서 칠함).
+- `snu-emblem-alpha.bin.gz`는 같은 원본의 2048×2048 알파 값을 한 픽셀당 1바이트로 저장한다. 첫 줄은 WebGL 텍스처의 아래쪽이다. `snu-emblem-96.png`는 200동의 96×96 도장과 인문사회동 출입구의 최대 31×38픽셀 표식이 공유한다.
 - 광장 바닥 월계수 잎 인레이: 캔버스로 직접 그림(Higgsfield 생성은 이번 세션 권한 거부로 쓰지 않음).
+
+저장소 루트에서 Pillow로 두 파생 파일을 다시 만들 수 있다.
+
+```sh
+python3 - <<'PY'
+import gzip
+from pathlib import Path
+from PIL import Image
+
+tex = Path("tex")
+src = Image.open(tex / "snu-emblem.png").convert("RGBA")
+assert src.size == (2048, 2048) and src.getextrema()[:3] == ((255, 255),) * 3
+alpha = src.getchannel("A")
+packed = alpha.transpose(Image.Transpose.FLIP_TOP_BOTTOM).tobytes()
+(tex / "snu-emblem-alpha.bin.gz").write_bytes(gzip.compress(packed, compresslevel=9, mtime=0))
+small = alpha.resize((96, 96), Image.Resampling.LANCZOS)
+Image.merge("LA", (Image.new("L", small.size, 255), small)).save(tex / "snu-emblem-96.png", optimize=True)
+PY
+```
+
 ## zone-humsoc.js (2026-11-29)
 - 외벽, 마감, 포장 텍스처는 모두 코드 캔버스 생성(내려받는 파일 없음). 나무위키 시설 목록 사진은 색과 창 배치 참고만 했다.
 - gate-leaf.png: 정문 광장 바닥 월계수 잎 인레이 모양. Higgsfield gpt_image_2_6 생성(사용자 계정, 사용자 허락), 흰색+알파 마스크 256px로 바꿈(위쪽이 잎끝, 가운데 잎맥 틈). 원래 쓰던 캔버스 잎은 불러오기 전 임시로만 씀.

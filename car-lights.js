@@ -14,15 +14,29 @@ const API=window.CarLights={off:QS.get("carlights")==="0",ready:false,stats:()=>
 const MOBILE=!!window.__isMobile||Math.min(innerWidth,innerHeight)<760||/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"");
 const MAXV=28,clamp=(v,a,b)=>v<a?a:v>b?b:v;
 let G=null,LAMP=null,POOL=null,SPOT=null,lit=0;const ST={cars:0,lamps:0,pools:0,lit:0,spot:false};
-const BOX=new WeakMap(),PREV=new WeakMap();
-const _m=new T.Matrix4(),_m2=new T.Matrix4(),_v=new T.Vector3(),_q=new T.Quaternion(),_s=new T.Vector3(),_e=new T.Euler(),_c=new T.Color(),_b=new T.Box3();
-// 차 모양 상자(차 자신의 좌표, 앞 = +z). 처음 한 번만 잰다
-function boxOf(o){let b=BOX.get(o);if(b)return b;const p=o.position.clone(),q=o.quaternion.clone(),s=o.scale.clone(),par=o.parent;
-  o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrixWorld(true);
-  let pm=null;if(par){pm=par.matrixWorld.clone();par.matrixWorld.identity();o.updateMatrixWorld(true);}
-  _b.makeEmpty();o.traverse(c=>{if(c.isMesh&&!c.isSprite&&c.geometry){c.geometry.computeBoundingBox&&!c.geometry.boundingBox&&c.geometry.computeBoundingBox();if(c.geometry.boundingBox){const bb=c.geometry.boundingBox.clone().applyMatrix4(c.matrixWorld);_b.union(bb);}}});
-  if(par&&pm)par.matrixWorld.copy(pm);o.position.copy(p);o.quaternion.copy(q);o.scale.copy(s);o.updateMatrixWorld(true);
-  if(_b.isEmpty())_b.set(new T.Vector3(-0.9,0,-2.2),new T.Vector3(0.9,1.5,2.2));b={min:_b.min.clone(),max:_b.max.clone()};BOX.set(o,b);return b;}
+const LAYOUT=new WeakMap(),PREV=new WeakMap();
+const _m=new T.Matrix4(),_m2=new T.Matrix4(),_v=new T.Vector3(),_q=new T.Quaternion(),_s=new T.Vector3(),_e=new T.Euler(),_c=new T.Color();
+// 앞은 +z. 셔틀은 임시 차체가 교체되면 새 모델의 범퍼를 기준으로 다시 잰다.
+function lampLayout(vehicle){
+  const o=vehicle.o,model=vehicle.bus&&o.userData.model||o;
+  const cached=LAYOUT.get(model);if(cached)return cached;
+  o.updateWorldMatrix(true,true);
+  const box=new T.Box3(),inverse=o.matrixWorld.clone().invert(),local=new T.Matrix4();
+  model.traverseVisible(c=>{
+    if(!c.isMesh||!c.geometry)return;
+    if(!c.geometry.boundingBox)c.geometry.computeBoundingBox();
+    local.multiplyMatrices(inverse,c.matrixWorld);
+    box.union(c.geometry.boundingBox.clone().applyMatrix4(local));
+  });
+  if(box.isEmpty())box.set(new T.Vector3(-0.9,0,-2.2),new T.Vector3(0.9,1.5,2.2));
+  const width=box.max.x-box.min.x,height=box.max.y-box.min.y;
+  const x=width*0.33,y=Math.min(0.75,height*0.38),w=vehicle.bus?0.35:vehicle.moto?0.16:0.24,h=vehicle.bus?0.2:0.12;
+  // 셔틀 도색에 표시한 좌우 등 중심(x는 중앙에서, y는 바퀴 밑에서 잰 m).
+  const lamps=model.userData.lamps;
+  const front=lamps?.front||{x,y,w,h};
+  const rear=lamps?.rear||{x:x*1.05,y:y+(vehicle.bus?0.1:0.05),w:w*0.9,h:h*0.85};
+  const layout={front,rear,fz:box.max.z,rz:box.min.z,ground:box.min.y};
+  LAYOUT.set(model,layout);return layout;}
 function shown(o){for(let q=o;q;q=q.parent){if(!q.visible)return false;if(q===G.scene)return true;}return false;}
 function vehicles(){const out=[];const A=window.ASSETS;
   if(A&&A.traffic)for(const t of A.traffic)if(t&&t.o)out.push({o:t.o,moto:t.lane>3});
@@ -56,19 +70,18 @@ function tick(){if(document.hidden||!G||!LAMP)return;const now=performance.now()
   wasDayOff=false;
   const cam=G.camera.position;let nl=0,np=0,nc=0,mine=null;
   for(const V of vehicles()){if(nc>=MAXV)break;const o=V.o;if(!shown(o))continue;o.updateMatrixWorld();const W=o.matrixWorld;_v.setFromMatrixPosition(W);if(_v.distanceTo(cam)>320)continue;nc++;
-    const b=boxOf(o);const w=b.max.x-b.min.x,h=b.max.y-b.min.y,len=b.max.z-b.min.z;
+    const {front,rear,fz,rz,ground}=lampLayout(V);
     // 브레이크: 앞으로 가는 속도가 줄면
     const pv=PREV.get(o);const pos=_v.clone();let sp=0,brake=0;if(pv){sp=pos.distanceTo(pv.p)/dt;brake=(pv.sp-sp)/dt>3?1:Math.max(0,pv.brake-dt*2);}
     if(V.me&&V.v!=null){sp=Math.abs(V.v);brake=pv&&Math.abs(pv.v||0)-sp>0.15?1:Math.max(0,(pv?pv.brake:0)-dt*2);}
     PREV.set(o,{p:pos,sp,brake,v:V.v});
-    const ly=b.min.y+Math.min(0.75,h*0.38),fz=b.max.z+0.03,rz=b.min.z-0.03,xs=V.moto?[0]:[-w*0.33,w*0.33];
-    const lw=V.bus?0.35:V.moto?0.16:0.24,lh=V.bus?0.2:0.12;
-    for(const x of xs){// 전조등
-      _m.compose(_v.set(x,ly,fz),_q.identity(),_s.set(lw,lh,0.05));_m2.multiplyMatrices(W,_m);LAMP.setMatrixAt(nl,_m2);_c.setRGB(1,0.95,0.84).multiplyScalar((0.6+3.2*lit)*br);LAMP.setColorAt(nl,_c);nl++;
-      _m.compose(_v.set(x*1.05,ly+(V.bus?0.1:0.05),rz),_q.identity(),_s.set(lw*0.9,lh*0.85,0.05));_m2.multiplyMatrices(W,_m);LAMP.setMatrixAt(nl,_m2);_c.setRGB(1,0.06,0.04).multiplyScalar((0.35+0.9*lit+2.2*brake)*br);LAMP.setColorAt(nl,_c);nl++;}
+    const ly=ground+front.y;
+    for(const side of V.moto?[0]:[-1,1]){// 전조등
+      _m.compose(_v.set(side*front.x,ly,fz+0.03),_q.identity(),_s.set(front.w,front.h,0.05));_m2.multiplyMatrices(W,_m);LAMP.setMatrixAt(nl,_m2);_c.setRGB(1,0.95,0.84).multiplyScalar((0.6+3.2*lit)*br);LAMP.setColorAt(nl,_c);nl++;
+      _m.compose(_v.set(side*rear.x,ground+rear.y,rz-0.03),_q.identity(),_s.set(rear.w,rear.h,0.05));_m2.multiplyMatrices(W,_m);LAMP.setMatrixAt(nl,_m2);_c.setRGB(1,0.06,0.04).multiplyScalar((0.35+0.9*lit+2.2*brake)*br);LAMP.setColorAt(nl,_c);nl++;}
     // 도로 빛 웅덩이: 차 앞 끝에서 앞으로 길이 L
-    W.decompose(_s,_q,_v);const fwd=new T.Vector3(0,0,1).applyQuaternion(_q);fwd.y=0;if(fwd.lengthSq()<1e-6)continue;fwd.normalize();
-    const L=V.moto?9:V.bus?16:13,PW=V.moto?3.2:V.bus?6:5;const fx=_v.x+fwd.x*(b.max.z*_s.z),fz2=_v.z+fwd.z*(b.max.z*_s.z);
+    W.decompose(_v,_q,_s);const fwd=new T.Vector3(0,0,1).applyQuaternion(_q);fwd.y=0;if(fwd.lengthSq()<1e-6)continue;fwd.normalize();
+    const L=V.moto?9:V.bus?16:13,PW=V.moto?3.2:V.bus?6:5;const fx=_v.x+fwd.x*(fz*_s.z),fz2=_v.z+fwd.z*(fz*_s.z);
     const h0=hAt(fx,fz2),h1=hAt(fx+fwd.x*L,fz2+fwd.z*L);const yaw=Math.atan2(fwd.x,fwd.z),pitch=-Math.atan2(h1-h0,L);
     _e.set(pitch,yaw,0,"YXZ");_q.setFromEuler(_e);_m.compose(_v.set(fx,h0+0.18,fz2),_q,_s.set(PW,1,L));POOL.setMatrixAt(np,_m);
     _c.setRGB(1,1,1).multiplyScalar(0.55*lit*br);POOL.setColorAt(np,_c);np++;

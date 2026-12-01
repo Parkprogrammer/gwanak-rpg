@@ -113,6 +113,7 @@ body.touch button{min-height:36px}
 body.touch #hint kbd,body.touch .keys{display:none}
 </style>
 <!-- 큰 JSON은 스크립트 100여 개를 다 읽기 전에 미리 받아 둔다(본체 fetch가 이 응답을 그대로 쓴다) -->
+<link rel="preload" href="terrain/gwanak-mountain-v3.bin.gz" as="fetch" crossorigin="anonymous">
 <link rel="preload" href="campus.json" as="fetch" crossorigin="anonymous">
 <link rel="preload" href="courses.json" as="fetch" crossorigin="anonymous">
 <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="menus.css"><!-- UI 보강: ui.css / ui.js, 사운드: audio.js -->
@@ -157,6 +158,7 @@ body.touch #hint kbd,body.touch .keys{display:none}
 <div id="card" class="panel" hidden role="dialog" aria-live="polite"><div class="who" id="cwho"></div><div id="cbody"></div><div class="acts" id="cacts"></div></div>
 
 <script src="three.min.js"></script>
+<script src="building-geometry.js"></script>
 <script src="render.js"></script><script src="gfx-plus.js"></script><!-- 그래픽 덧효과: 계절 햇빛, 겨울 눈 덮임, 물웅덩이, 벽 밑 그늘, 햇빛 눈부심, 새 떼. 설정 > 화면 > 추가 효과, ?gfxplus=0 끄기 (gfx-plus.js) --><script src="night-lights.js"></script><!-- 밤 창 불빛 공통 조절: 밝기 배율, 켜진 비율 시간 곡선, 색 섞기, 블라인드, window.NightLights, ?nl=0 끄기 (night-lights.js) --><!-- 렌더 품질: 하늘, 구름, 별, 달, 높이 안개, 대기 원근, 시간대 조명, 노출, 그림자 범위, 후처리(높음), 나무 바람, 풀, 눈, 번개, 그래픽 품질 자동/낮음/보통/높음. 안개 셰이더 조각 때문에 재질 컴파일 전(여기)에 붙는다, ?gfx=0 끄기 (render.js) -->
 <script src="audio.js"></script>
 <script src="campus-register.js"></script>
@@ -165,6 +167,112 @@ body.touch #hint kbd,body.touch .keys{display:none}
 <script src="engineering-falls.js"></script>
 <script src="mountain-summit.js"></script>
 <script src="mountain-streams.js"></script>
+<script>
+// Tree photographs share two atlases across campus, including the lightweight
+// rendering modes. A cached low-resolution silhouette also works offline.
+(function () {
+  "use strict";
+  const T = window.THREE;
+  if (!T) return;
+  const mobile = window.__isMobile ?? (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || Math.min(screen.width, screen.height)<760);
+  const small = mobile || new URLSearchParams(location.search).get("gfx")==="low";
+  const materials = new Map(), templates = new Map();
+  // 48 px copies of the same WebP atlases retain the silhouettes if the image request fails.
+  const reduced = {pine: "UklGRtQCAABXRUJQVlA4WAoAAAAQAAAALwAALwAAQUxQSOkBAAARV6CgbRsWF8XdiYiA25TpB3KtbW8U5/s14FpiBtulhlRnljJDm4M7cig3DnWGC9gw3IH3NiXNcekyov8TAAAcgA09hRCwTLxg6eTQDsAnFlZMx49FMlW7UfkA42SXIMNjvtj5aeLeKZI1NEcZy4TutV4lTee6TDCDDMmr5+rK12EI5lz10mTQ8mHWCSALqxD0TibmgDONrLj1sEHEYgyzkCY9FDYZEHPZ0+2HwnEch6DvJnndno+YUhY9P2zY+5sCgz7tDv7+NsjzrkgAKcjuzhYho+DsF+OxlxJTROXSHPdTmsXuZbx+K5IC/rLxx1kCKm7VmTidpgWt6FrvqRgBHc9b1aJxAoCMaIwXuWWNAPCXN98rsBoBvLb2x73eh8cA4Li7+62KAyBd9/1t9yX3QABqn993v8QBQJ5un7eLV9/kAcyHo9ZpVGdKPtFfDAevl5ENSJvE+/VesqHKXpY93j63BEDWT+driwCe73X/pK3yOpcAwJ9Hs3WNAMje+jWRTQzqUPnAflrHoeRXQ1skBykNyvlutaBAZJINGQbpgHY6qgEqjnQQcMqZQSCI684pw3RAumnpKs3IDDPLVF5lLV0CU2o3TJ1ffGkrGcKUeI4MmTCqGgBTBJVhqEJ1RVA3IlT/n3//NwQAVlA4IMQAAAAQBQCdASowADAAPu1oqk2ppiQiLjv7MTAdiWdq5lp/rb5mNUBCG8O14z6fq9M0Fmm2AP7ugRVHh+A7B6dyPjkVVKoIvPgUzVvzPmUKfgeWmBz7+D4JT0GODJTH/cAiNBfT6GTlzDrtNVq0G2iB9lLmK2ltc4K+rmUBF3fCpXoLm5v7y+b0Vtszwnu7j6FDrX1c9I9W2/9Hcp5Xff0Hvw7EtaWmiwG0nK2YWiz8hsc2hz23VvJoCpSAvYMdLT+yKpWhm6QA", broad: "UklGRtQCAABXRUJQVlA4WAoAAAAQAAAALwAAKgAAQUxQSLEBAAARV6CgbRs2VRLt/omIgL1rts0IubZtq25zBOnvC9VitWHozHbJT/oBTGkStOB3n8rQu/t8QIbO/k2PmKGN6P8EyJVLBVeRa7+La2sb/bP21VxUXj0DF8Emh3nJXaHkM9BSBCxQX2n9x+XcH1IBKBGQ9A9br0TErfXjvySpAMcnWJD6VkRKftgykhoQFBmpYUeciKtVTkimgNclqUTvqNvLyV6vdhiMY5jRyDHpvX8jIse6HIcl1Xg59aBu50XcqWmyCAZbkkqkRqItq8mF0aixjS8CaDQa+CO3530CkCn6Fz74gL9qinZeSptD80ZCLV1OMjBNEJri5kP2vBHUMDhXow6RtvJS6m59WrUuAmAaSCqoo3ZOcpWjv3Fi6CV+kJEYJwhcFKWUDUIPPsVm+w+gUPY/zeO87B9lxhRIN8d/DSSDtis5EZH32QW+VU675keGXjdk/C6X9zEcdTc30yxowJdX087FTk5Edv2oNt8+34p/Tjrd4afe+5cvcyIi7mO015BcNPv3vRodf43kqk5EZIVFEYnk+g45ueFw55Z3L39jhRty4cWVhlf1o+FV+ewGAFZQOCD8AAAAMAcAnQEqMAArAD7taK1OqaYkoiq6rAEwHYlAGWP+CHWQcBkBhX8hhKol9NT8HF1+1g059xyH3pOycLCP53343CP8APpz8y0WEoX1vyOg+veOfZ7NaccUGr4ImnsCbll+GL/7NsUigPN6TY9InDh35F4lQmj0LJIQRrId/W6Q5jIClt9gSbG9Jujl4KVE4PFb6HCYXL33PUSa3eB6khfuIc5mzZU6tr+bTtecF4YqFz4wZ5KVMxlVTZ2o8FBOPw5PM0+qb+XvzRfPpkjqZNeZHKkDqHeSBdUi+tkMXEFqX0vpaxR0XIa7Iiw6WHWPwt/cLu992aJNGufAAAAA"};
+  function atlas(species) {
+    const map = new T.Texture();
+    map.colorSpace = T.SRGBColorSpace;
+    map.anisotropy = 4;
+    const loader = new T.ImageLoader();
+    const update = image => { map.image = image; map.needsUpdate = true; };
+    loader.load("tex/woodland-" + species + "-atlas" + (small ? "-small" : "") + ".webp", update, undefined,
+      () => loader.load("data:image/webp;base64," + reduced[species], update));
+    return map;
+  }
+  function material(kind) {
+    const species = kind === "pine" ? "pine" : "broad";
+    if (materials.has(species)) return materials.get(species);
+    const mat = new T.MeshLambertMaterial({map: atlas(species), alphaTest: .26, vertexColors: true, side: T.DoubleSide});
+    mat.name = "woodland-" + species;
+    // Both faces represent the same sunlit leaves. Three flips normals on
+    // the back of a two-sided sheet, which otherwise blacks out half a tree.
+    mat.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal *= faceDirection;")
+        .replace("#include <map_fragment>", `#include <map_fragment>
+#ifdef USE_COLOR_ALPHA
+  // Keep the photograph's branch detail when leaves turn red or blossom.
+  float warm = smoothstep(0.025, 0.30, vColor.r-vColor.g);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.22,.67,.11))*1.65), warm);
+#endif`);
+    };
+    mat.customProgramCacheKey = () => "woodland-leaves-v1";
+    materials.set(species, mat);
+    return mat;
+  }
+  function geometry(kind, height=1, width=1, crownOnly=false) {
+    const key = [kind,height,width,crownOnly].join("/");
+    if (templates.has(key)) return templates.get(key);
+    const pine = kind === "pine", stemTop = pine ? .14 : .22, center = pine ? .478 : .480;
+    const pos = [], normals = [], uv = [], colors = [], indices = [];
+    function vertex(x,y,z,nx,ny,nz,u,v,alpha) {
+      pos.push(x,y,z); normals.push(nx,ny,nz); uv.push(u,v); colors.push(1,1,1,alpha);
+    }
+    function quad(a,b,c,d) { indices.push(a,b,c,b,d,c); }
+    // A tapered, open pentagon goes below ground on slopes and meets the
+    // photographed bark well above the crown's short alpha transition.
+    if (!crownOnly) {
+      for (let row=0;row<2;row++) for (let i=0;i<=5;i++) {
+        const a=i/5*Math.PI*2, c=Math.cos(a), s=Math.sin(a);
+        const r=width*(pine ? .015 : .022)*(row ? .8 : 1.1);
+        vertex(c*r, height*(row ? stemTop+.055 : -.085),s*r,c*.55,.83,s*.55,i/5,row ? .23 : .01,1);
+        if (row && i) {const j=6+i; quad(j-1,j,j-7,j-6);}
+      }
+    }
+    const views = pine ? 2 : 1, planes = pine ? 2 : 3;
+    const rows = crownOnly ? [.25,.35,.54,1] : [stemTop-.055,stemTop+.035,.54,1];
+    for (let plane=0;plane<planes;plane++) {
+      const angle=plane*Math.PI/planes, dx=Math.cos(angle), dz=Math.sin(angle), start=pos.length/3;
+      for (const v of rows) for (const u of [0,.5,1]) {
+        const offset=(u-center)*width*(plane===2 ? .91 : 1);
+        const bow = u===.5 && v===.54 ? width*.10 : 0;
+        let y=crownOnly ? (v-.25)/.75-.5 : v;
+        if (kind==="willow") y-=Math.abs(2*u-1)*Math.sin(v*Math.PI)*.23;
+        vertex(dx*offset-dz*bow,height*y,dz*offset+dx*bow,0,1,0,(plane%views+u)/views,.25+v*.75,v===rows[0]?0:1);
+      }
+      for (let row=0;row<3;row++) for (let column=0;column<2;column++) {
+        const a=start+row*3+column; quad(a,a+1,a+3,a+4);
+      }
+    }
+    const g=new T.BufferGeometry();
+    for (const [name,data,size] of [["position",pos,3],["normal",normals,3],["uv",uv,2],["color",colors,4]]) {
+      g.setAttribute(name,new T.Float32BufferAttribute(data,size));
+    }
+    g.setIndex(indices); g.computeBoundingSphere();
+    templates.set(key,g);
+    return g;
+  }
+  const pale=new T.Color(0xffffff);
+  // Palettes used by geometry-only canopies already contain the green of a
+  // summer leaf. Only apply the seasonal difference to a photograph.
+  function tint(color) {
+    return color.lerp(pale, color.r>color.g*1.1 ? .18 : .75);
+  }
+  function instances(kind, placements, crownOnly=false) {
+    const mesh=new T.InstancedMesh(geometry(kind,1,1,crownOnly),material(kind),placements.length);
+    const obj=new T.Object3D(),color=new T.Color();
+    placements.forEach(({x,y,z,width,height,yaw,color: paint},i)=>{
+      obj.position.set(x,y,z); obj.rotation.y=yaw ?? i*2.39996; obj.scale.set(width,height,width);
+      obj.updateMatrix(); mesh.setMatrixAt(i,obj.matrix);
+      const tone=.83+.17*((i*53)%97)/96;
+      mesh.setColorAt(i,paint==null ? color.setRGB(.98*tone,tone,.97*tone) : tint(color.set(paint)));
+    });
+    mesh.computeBoundingSphere();
+    return mesh;
+  }
+  window.WoodlandTrees = {material,geometry,instances,tint};
+})();
+</script>
 <script src="forest.js"></script><!-- 숲: 산과 숲은 지형 셰이더 숲 지붕(나무 오브젝트 대신), 3D 나무는 길가 띠만, 지도 밖 산 능선 띠. 본문보다 먼저(나무 솎기), ?forest=0 끄기 (forest.js) -->
 <script src="fill.js"></script><!-- 빈터 채우기: 25m 넘게 빈 잔디 공터를 숲 나무 목록에 덧붙여 채움(그리기 호출 0), 102동 정보화본부 옆 주차장(주차선, 차, 관목), forest.js 다음, 본문보다 먼저, ?fill=0 끄기 (fill.js) -->
 <script src="rpg.js"></script>
@@ -495,12 +603,11 @@ D.b.forEach((b,idx)=>{
   if(b.p.length<3)return;
   const k=(b.n&&/학생회관/.test(b.n))?"food":b.k;
   let minG=1e9,maxG=-1e9;for(const p of b.p){const h=hAt(p[0],p[1]);minG=Math.min(minG,h);maxG=Math.max(maxG,h);}
-  const sh=new THREE.Shape(b.p.map(p=>new THREE.Vector2(p[0],-p[1])));
   const gazebo=b.shelterType==="gazebo";
   const clearance=gazebo?b.h-.2:b.layer>0?3.3*b.layer:0;
   const H=gazebo ? .2 : clearance?Math.max(2.9,b.h-clearance):b.h+(maxG-minG);
   const baseY=clearance?maxG+clearance:minG-.3;
-  const geo=new THREE.ExtrudeGeometry(sh,{depth:H,bevelEnabled:false});geo.rotateX(-Math.PI/2);
+  const geo=BuildingGeometry.shell(b.p,H,clearance>0);
   const style=styleOf(k,b.n,idx,b.d);const m=new THREE.Mesh(geo,MATS[style]);m.position.y=baseY;m.castShadow=true;m.receiveShadow=true;scene.add(m);
   let label=(b.n||"").replace(/\(\d+(-\d+)?\)$/,"");if(b.d&&!label.startsWith(b.d+"동"))label=b.d+"동 "+label;if(!label&&/^\d/.test(b.n))label=b.n;
   const obj={i:idx,name:b.n,label,dong:b.d,al:b.al||[],en:b.en,fl:b.fl,k,p:b.p,c:b.c,h:b.h,H,top:minG+H,ground:minG,inCampus:b.in,mesh:m,occ:0,door:null,hs:b.hs,style};
@@ -557,14 +664,20 @@ let TREES=null;
     }else{const e=hAt(x,z)+BASE;if(e>125)pr=Math.max(pr,clamp((e-125)/80,0,0.85));}
     if(pr&&rnd()<pr&&!onRoad(x,z)&&!buildingAt(x,z,0))pts.push([x,z]);}
   const PTS0=pts.length;if(window.Forest&&Forest.thin){pts=Forest.thin(pts,{hAt,BASE,D});}const SEED0=seed;// forest.js: 숲 안쪽 나무는 솎고 가장자리만(아래에서 난수 소비를 원래대로 맞춤)
-  const tg=new THREE.CylinderGeometry(0.25,0.35,2.4,5);tg.translate(0,1.2,0);const cg=new THREE.ConeGeometry(2.4,6,7);cg.translate(0,5,0);const sg=new THREE.SphereGeometry(2.6,7,5);sg.translate(0,4.6,0);
-  const trunk=new THREE.InstancedMesh(tg,new THREE.MeshLambertMaterial({color:"#6b4f36"}),pts.length);
-  const half=Math.ceil(pts.length/2);const pine=new THREE.InstancedMesh(cg,new THREE.MeshLambertMaterial({color:"#ffffff"}),half),broad=new THREE.InstancedMesh(sg,new THREE.MeshLambertMaterial({color:"#ffffff"}),pts.length-half);
+  const half=Math.ceil(pts.length/2);
+  const pine=new THREE.InstancedMesh(WoodlandTrees.geometry("pine",9.2,6.13),WoodlandTrees.material("pine"),half);
+  const broad=new THREE.InstancedMesh(WoodlandTrees.geometry("broad",8.1,7.3),WoodlandTrees.material("broad"),pts.length-half);
   const o3=new THREE.Object3D(),col=new THREE.Color();
-  pts.forEach((q,i)=>{const sc=0.7+rnd()*0.7;o3.position.set(q[0],hAt(q[0],q[1])-0.2,q[1]);o3.rotation.y=rnd()*6;o3.scale.set(sc,sc*(0.8+rnd()*0.5),sc);o3.updateMatrix();trunk.setMatrixAt(i,o3.matrix);
-    const m=i<half?pine:broad,j=i<half?i:i-half;m.setMatrixAt(j,o3.matrix);col.setHSL(0.27+rnd()*0.08,0.35+rnd()*0.2,0.25+rnd()*0.12);m.setColorAt(j,col);});
+  pts.forEach(([x,z],i)=>{
+    const sc=.7+rnd()*.7;
+    o3.position.set(x,hAt(x,z)-.2,z);o3.rotation.y=rnd()*6;o3.scale.set(sc,sc*(.8+rnd()*.5),sc);o3.updateMatrix();
+    const m=i<half?pine:broad,j=i<half?i:i-half;
+    m.setMatrixAt(j,o3.matrix);
+    col.setRGB(.81+rnd()*.17,.82+rnd()*.18,.80+rnd()*.18);m.setColorAt(j,col);
+  });
   if(window.Forest&&Forest.thin){seed=SEED0;for(let i=0;i<PTS0*6;i++)rnd();}
-  for(const m of [trunk,pine,broad]){m.castShadow=true;m.receiveShadow=false;scene.add(m);}TREES={trunk,pine,broad};
+  for(const m of [pine,broad]){m.castShadow=true;m.receiveShadow=false;scene.add(m);}TREES={pine,broad};
+  broad.userData.woodlandReady=true;
 }
 // Information sprites use a separate material per label. Keep the visibility that
 // gameplay assigned to each object so moving NPCs and buses resume their normal labels.
@@ -597,14 +710,60 @@ const comp=new Int32Array(NODES.length).fill(-1);let best=-1,bestN=0;
 for(let s=0,cid=0;s<NODES.length;s++){if(comp[s]>=0)continue;let n=0;const st=[s];comp[s]=cid;while(st.length){const u=st.pop();n++;for(const [v] of ADJ[u])if(comp[v]<0){comp[v]=cid;st.push(v);}}if(n>bestN){bestN=n;best=cid;}cid++;}
 const ngrid=new Map();NODES.forEach((n,i)=>{if(comp[i]!==best)return;const k=gkey(n[0],n[1]);if(!ngrid.has(k))ngrid.set(k,[]);ngrid.get(k).push(i);});
 function nearestNode(x,z){let bi=-1,bd=1e9;for(let r=0;r<6&&bi<0;r++){const gx=Math.floor(x/GRID),gz=Math.floor(z/GRID);for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){const l=ngrid.get((gx+i)+","+(gz+j));if(l)for(const n of l){const d=Math.hypot(NODES[n][0]-x,NODES[n][1]-z);if(d<bd){bd=d;bi=n;}}}}return bi;}
+// Searches run synchronously. Reuse the workspace, but read the live graph for every route.
+let routeCost=new Float64Array(0),routeParent=new Int32Array(0),routeClosed=new Uint8Array(0);
+const heapNodes=[],heapScores=[];
 function astar(s,t,carOnly){
-  if(s<0||t<0)return null;const g=new Map([[s,0]]),prev=new Map(),T=NODES[t];const h=i=>Math.hypot(NODES[i][0]-T[0],NODES[i][1]-T[1]);
-  const heap=[[h(s),s]];const push=it=>{heap.push(it);let i=heap.length-1;while(i>0){const p=(i-1)>>1;if(heap[p][0]<=heap[i][0])break;[heap[p],heap[i]]=[heap[i],heap[p]];i=p;}};
-  const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m;}}return top;};
-  const closed=new Set();let it=0;
-  while(heap.length&&it++<60000){const [,u]=pop();if(u===t)break;if(closed.has(u))continue;closed.add(u);
-    for(const [v,w,car,pw] of ADJ[u]){if(carOnly&&!car)continue;const ng=g.get(u)+(carOnly||pw===undefined?w:pw);if(ng<(g.has(v)?g.get(v):1e18)){g.set(v,ng);prev.set(v,u);push([ng+h(v),v]);}}}
-  if(!g.has(t))return null;const path=[];let c=t;while(c!==undefined){path.push(c);c=prev.get(c);}return path.reverse();
+  if(!NODES[s]||!NODES[t])return null;
+  if(s===t)return [s];
+  if(routeCost.length<NODES.length){
+    routeCost=new Float64Array(NODES.length);
+    routeParent=new Int32Array(NODES.length);
+    routeClosed=new Uint8Array(NODES.length);
+  }
+  routeCost.fill(Infinity);
+  routeClosed.fill(0);
+  routeCost[s]=0;
+  const target=NODES[t];
+  let size=1;
+  heapNodes[0]=s;
+  heapScores[0]=0;
+  for(let iterations=0;size&&iterations<60000;iterations++){
+    const u=heapNodes[0];
+    if(u===t)break;
+    const lastNode=heapNodes[--size],lastScore=heapScores[size];
+    let i=0,child=1;
+    while(child<size){
+      if(child+1<size&&heapScores[child+1]<heapScores[child])child++;
+      if(heapScores[child]>=lastScore)break;
+      heapNodes[i]=heapNodes[child];heapScores[i]=heapScores[child];
+      i=child;child=2*i+1;
+    }
+    heapNodes[i]=lastNode;heapScores[i]=lastScore;
+    if(routeClosed[u])continue;
+    routeClosed[u]=1;
+    const edges=ADJ[u],base=routeCost[u];
+    for(let j=0;j<edges.length;j++){
+      const edge=edges[j],v=edge[0];
+      if(carOnly&&!edge[2])continue;
+      const cost=base+(carOnly||edge[3]===undefined?edge[1]:edge[3]);
+      if(!(cost<routeCost[v]))continue;
+      routeCost[v]=cost;routeParent[v]=u;
+      const node=NODES[v],score=cost+Math.hypot(node[0]-target[0],node[1]-target[1]);
+      let slot=size++;
+      while(slot){
+        const parent=(slot-1)>>1;
+        if(heapScores[parent]<=score)break;
+        heapNodes[slot]=heapNodes[parent];heapScores[slot]=heapScores[parent];
+        slot=parent;
+      }
+      heapNodes[slot]=v;heapScores[slot]=score;
+    }
+  }
+  if(routeCost[t]===Infinity)return null;
+  const path=[t];
+  for(let v=t;v!==s;){v=routeParent[v];path.push(v);}
+  return path.reverse();
 }
 for(const b of B)b.door=nearestNode(b.c[0],b.c[1]);
 
@@ -1020,11 +1179,17 @@ function sleep(wake,msg){if(window.__mclock)window.__mclock.st0=P.st;const h=hou
 /* ───────── 시뮬레이션 ───────── */
 let lastMin=Math.floor(tmin),chatCD=0;
 function npcLeave(n){const b=n.loc;if(b&&b!=="WANDER"){const d=NODES[b.door]||[b.c[0],b.c[1]];n.x=d[0];n.z=d[1];if(b.occ)b.occ--;}n.loc=null;n.vis=true;n.obj.visible=true;}
-function npcGo(n,target){
-  const from=nearestNode(n.x,n.z);
-  if(target==="WANDER"){const goal=pick(NAMED).door;const p=astar(from,goal)||[];n.dest="WANDER";n.path=p.map(i=>[NODES[i][0]+(rnd()-.5)*2,NODES[i][1]+(rnd()-.5)*2]);return;}
-  n.dest=target;const p=astar(from,target.door)||[];n.path=p.map(i=>[NODES[i][0]+(rnd()-.5)*1.6,NODES[i][1]+(rnd()-.5)*1.6]);if(!target.hidden)n.path.push([target.c[0],target.c[1]]);}
-function npcMinute(n){if(n.panic>0){n.panic-=1;if(n.path.length)return;}const t=slotTarget(n);if(n.loc===t||n.dest===t)return;if(n.loc)npcLeave(n);npcGo(n,t);}
+function npcGo(n,target,routes){
+  const from=nearestNode(n.x,n.z),wander=target==="WANDER",goal=wander?pick(NAMED).door:target.door;
+  const key=from<0||goal<0?-1:from*NODES.length+goal;
+  let nodes=routes?.get(key);
+  if(!nodes){nodes=astar(from,goal)||[];routes?.set(key,nodes);}
+  n.dest=target;
+  const spread=wander?2:1.6;
+  n.path=nodes.map(i=>[NODES[i][0]+(rnd()-.5)*spread,NODES[i][1]+(rnd()-.5)*spread]);
+  if(!wander&&!target.hidden)n.path.push([target.c[0],target.c[1]]);
+}
+function npcMinute(n,routes){if(n.panic>0){n.panic-=1;if(n.path.length)return;}const t=slotTarget(n);if(n.loc===t||n.dest===t)return;if(n.loc)npcLeave(n);npcGo(n,t,routes);}
 function moveToward(o,tx,tz,spd,dt){const dx=tx-o.x,dz=tz-o.z,d=Math.hypot(dx,dz);if(d<1e-3)return true;const s=spd*dt;if(s>=d){o.x=tx;o.z=tz;return true;}o.x+=dx/d*s;o.z+=dz/d*s;return false;}
 function simStep(dt,fast){ // dt: 게임 분
   tmin+=dt;const m=Math.floor(tmin);while(lastMin<m){lastMin++;onMinute(lastMin);}
@@ -1040,12 +1205,21 @@ function simStep(dt,fast){ // dt: 게임 분
   const h=hourOf();for(const c of CATS){if(c.nap>0){c.nap-=dt;continue;}if(moveToward(c,c.tx,c.tz,20,dt)){if(rnd()<0.3&&h>11&&h<16)c.nap=20+rnd()*40;else{c.tx=c.home[0]+(rnd()-.5)*40;c.tz=c.home[1]+(rnd()-.5)*30;}}}
   if(!fast){chatCD-=dt;if(chatCD<=0){chatCD=0.4+rnd()*0.6;const near=npcs.filter(n=>n.vis&&Math.hypot(n.x-P.x,n.z-P.z)<70);if(near.length&&HK("chatter",near)!==true)say(pick(near),fill(pick(CHAT)));}}
 }
-function say(n,text){if(n.bubble){n.obj.remove(n.bubble);n.bubble.material.map.dispose();n.bubble.material.dispose();}const s=makeLabel(text);s.scale.multiplyScalar(0.5);s.position.y=3.2;n.obj.add(s);n.bubble=s;n.bubT=4;}
+function clearBubble(n){
+  const bubble=n.bubble;
+  if(!bubble)return;
+  n.obj.remove(bubble);
+  bubble.material.map.dispose();
+  bubble.material.dispose();
+  n.bubble=null;
+}
+function say(n,text){clearBubble(n);const s=makeLabel(text);s.scale.multiplyScalar(0.5);s.position.y=3.2;n.obj.add(s);n.bubble=s;n.bubT=4;}
 function attendCheck(){const h=hourOf();for(const c of P.classes){if(c.st!=="todo")continue;
   if(P.inside===c.b&&h>=c.h-0.25&&h<c.h+0.5){const late=h>c.h+0.1;c.st=late?"late":"done";P.gpa=Math.min(4.3,P.gpa+(late?0.01:0.03));toast(`${c.name} ${late?"지각":"출석"}${c.room?", "+c.room:""}`);if(c.prof)c.prof.rel++;sideDirty=true;}
   else if(h>=c.h+0.5){c.st="miss";P.gpa=Math.max(0,P.gpa-0.02);toast(c.name+" 결석. 교수님이 기억합니다");sideDirty=true;}}}
 function onMinute(m){const h=(m%1440)/60;
-  for(const n of npcs)npcMinute(n);
+  const routes=new Map(); // Share node IDs only within this synchronous batch; each NPC owns its waypoints.
+  for(const n of npcs)npcMinute(n,routes);
   if(m%1440===8*60)seedRumor();
   if(m%1440===0){for(const n of npcs)n.sched=mkSched(n.arch,n);newDayClasses();P.ateMeal={};post("관악당봇",`${dateOf(dayIdx())}. ${P.classes.length?"오늘 수업: "+P.classes.map(c=>c.name+"("+(c.room||c.b.label)+")").join(", "):"오늘은 수업 없는 날"}`);}
   attendCheck();HK("minute",m);if(m%120===0)autoPost(h);if(m%10===0)sideDirty=true;}
@@ -1231,7 +1405,7 @@ function shotStep(rdt){for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.t+=
   if(t>=1){scene.remove(s.m);shots.splice(i,1);hitAt(s.to,2);}}}
 // 소리 (첫 클릭 뒤에만 켜진다)
 let actx=null;const soundOn={v:true};
-function sound(w){if(!soundOn.v)return;if(window.__audio&&__audio.ctx){__audio.smash(w);return;}try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const dur=[0.18,0.5,0.7,1.4][w],len=Math.floor(actx.sampleRate*dur);const buf=actx.createBuffer(1,len,actx.sampleRate),d=buf.getChannelData(0);
+function sound(w){if(!soundOn.v||window.__audio?.S.mute)return;if(window.__audio&&__audio.ctx){__audio.smash(w);return;}try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const dur=[0.18,0.5,0.7,1.4][w],len=Math.floor(actx.sampleRate*dur);const buf=actx.createBuffer(1,len,actx.sampleRate),d=buf.getChannelData(0);
   for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,w===3?1:2.5);const src=actx.createBufferSource();src.buffer=buf;const f=actx.createBiquadFilter();f.type="lowpass";f.frequency.value=[2400,1400,900,220][w];const g=actx.createGain();g.gain.value=[0.25,0.45,0.5,0.6][w];src.connect(f);f.connect(g);g.connect(actx.destination);src.start();}catch(e){}}
 // 조작
 function smashRay(cx,cy){mv.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(mv,camera);
@@ -1298,7 +1472,7 @@ function frame(now){
   const r=activeRumor();
   for(const n of npcs){if(!n.vis)continue;const nx=n.path.length?n.path[0]:null;
     if(n._hx!==n.x||n._hz!==n.z||n._hy==null){n._hx=n.x;n._hz=n.z;n._hy=standingHeight(n.x,n.z);n.obj.position.set(n.x,n._hy,n.z);if(nx)n.obj.rotation.y=Math.atan2(nx[0]-n.x,nx[1]-n.z);}
-    n.dot.visible=!photo&&!!(r&&n.rum.has(r.id));n.ring.visible=!photo&&!!(n.quest&&!n.quest.done);if(n.bubT>0){n.bubT-=rdt;if(n.bubT<=0&&n.bubble){n.obj.remove(n.bubble);n.bubble=null;}}}
+    n.dot.visible=!photo&&!!(r&&n.rum.has(r.id));n.ring.visible=!photo&&!!(n.quest&&!n.quest.done);if(n.bubT>0){n.bubT-=rdt;if(n.bubT<=0)clearBubble(n);}}
   for(const c of CATS){if(c._hx!==c.x||c._hz!==c.z||c._hy==null){c._hx=c.x;c._hz=c.z;c._hy=standingHeight(c.x,c.z);c.obj.position.set(c.x,c._hy,c.z);c.obj.rotation.y=Math.atan2(c.tx-c.x,c.tz-c.z)-Math.PI/2;}}
   if(!MOBILE||hudT-rdt<=0||photo){const maxLD=MOBILE?Math.min(180,Math.max(110,camDist*2.2)):Math.max(120,camDist*4);for(const b of NAMED){const d=Math.hypot(b.c[0]-P.x,b.c[1]-P.z);b.labelS.visible=!photo&&!b.collapsed&&d<maxLD;}}
   let q=P.quests.find(q=>!q.done);if(!q){const c=P.classes.find(c=>c.st==="todo");if(c)q={type:"class",target:c.b};}if(q){let x,y,z;if(q.type==="cat"){const c=CATS.find(c=>c.name===q.target);x=c.x;z=c.z;y=hAt(x,z)+3.5;}else{x=q.target.c[0];z=q.target.c[1];y=q.target.top+11;}
@@ -1336,7 +1510,7 @@ function frame(now){
     camera.position.fromArray(photo.eye);camera.lookAt(...photo.lookAt);
   }
   lastRainDt=rdt;lighting();renderer.render(scene,camera);
-  hudT-=rdt;if(hudT<=0){hudT=0.15;window.MountainTrailArt?.update(photo?photo.lookAt[0]:P.x,photo?photo.lookAt[2]:P.z);flushHud();flushSide();}
+  hudT-=rdt;if(hudT<=0){hudT=0.15;window.MountainTrailArt?.follow(photo?photo.lookAt[0]:P.x,photo?photo.lookAt[2]:P.z);flushHud();flushSide();}
   miniT-=rdt;if(miniT<=0){miniT=MOBILE?0.3:0.2;drawMini();}
   requestAnimationFrame(frame);
 }
@@ -1351,36 +1525,8 @@ function welcome(){const g=PHOTOS.find(p=>p.match==="__GATE__");
  cardOpen("정문 도착",dateOf(0)+" "+fmt(tmin),(g?`<figure><img src="${esc(g.file)}" alt="정문"><figcaption>${esc(g.title)}, ${esc(g.artist)}, ${esc(g.lic)}, 위키미디어 공용</figcaption></figure>`:"")+
   `<p>OpenStreetMap의 실제 건물 ${B.length}동과 길, 실제 고도로 만든 관악캠퍼스예요. ${COURSES.length?`서울대 캠퍼스맵의 동 번호와 층 정보, ${esc(CRS.sem)} 실제 강좌 ${COURSES.length.toLocaleString()}개가 들어 있어요. 학생들은 각자 실제 시간표대로 강의실을 오갑니다. `:""}${P.classes[0]?`첫 수업은 ${fmt(P.classes[0].h*60)} <b>${esc(P.classes[0].name)}</b>, ${esc(P.classes[0].room||P.classes[0].b.label)}입니다.`:""} 노란 화살표를 따라가거나, 정문 정류장에서 셔틀을 타 보세요.</p><p class="note">이동 WASD(달리기 Shift), 말 걸기, 입장, 셔틀 E, 드래그로 시점 회전. 휴대폰은 화면을 눌러 이동.</p>`);
  act("출발하기",()=>{$("card").hidden=true;},true);if(COURSES.length){act("단과대 고르고 시간표 짜기",()=>pickMajor(true));act("내 시간표 보기",showTT);}}
-/* 나무 모델 교체: Kenney Nature Kit(CC0) glTF를 읽어 정점색 한 덩어리로 굽고 기존 인스턴스 나무의 모양만 바꾼다. 실패하면 원래 원뿔, 공 나무 유지 */
-(async function upgradeTrees(){try{
-  if(!TREES)return;
-  if(await window.Forest?.loadWoodlandTrees?.(TREES))return;
-  if(!THREE.GLTFLoader){await new Promise(res=>{const s=document.createElement("script");s.src="gltf-loader.js";s.onload=res;s.onerror=res;document.head.appendChild(s);});}
-  if(!THREE.GLTFLoader)return;const ld=new THREE.GLTFLoader();
-  const load=f=>new Promise(res=>ld.load("models/kenney/nature/"+f,g=>res(g.scene),undefined,()=>res(null)));
-  const leaf=new THREE.Color(),hsl={};
-  function bake(root,height){if(!root)return null;root.updateMatrixWorld(true);const parts=[];
-    root.traverse(m=>{if(!m.isMesh)return;const sg=m.geometry,pa=sg.attributes.position,ix=sg.index,n=ix?ix.count:pa.count,v=new THREE.Vector3();
-      // 양자화(Int16 정규화) 좌표를 실수로 먼저 푼 뒤 변환 (정규화 배열에 직접 변환하면 ±1로 잘림)
-      const P0=new Float32Array(n*3);for(let i=0;i<n;i++){const k=ix?ix.getX(i):i;v.set(pa.getX(k),pa.getY(k),pa.getZ(k)).applyMatrix4(m.matrixWorld);P0[i*3]=v.x;P0[i*3+1]=v.y;P0[i*3+2]=v.z;}
-      const c=(m.material&&m.material.color?m.material.color.clone():new THREE.Color(1,1,1));c.getHSL(hsl);
-      if(hsl.h>0.2&&hsl.h<0.55&&hsl.s>0.15){leaf.setHSL(0.27,0.42,0.30+hsl.l*0.25);c.copy(leaf);}// 청록 잎을 관악산 초록으로
-      else{c.multiplyScalar(0.62);}// 원본 나무껍질이 분홍빛으로 밝아서 어둡게
-      const col=new Float32Array(n*3);for(let i=0;i<n;i++){col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;}
-      const out=new THREE.BufferGeometry();out.setAttribute("position",new THREE.BufferAttribute(P0,3));out.setAttribute("normal",new THREE.BufferAttribute(new Float32Array(n*3),3));out.setAttribute("color",new THREE.BufferAttribute(col,3));parts.push(out);});
-    if(!parts.length)return null;let tot=0;for(const p of parts)tot+=p.attributes.position.count;
-    const P=new Float32Array(tot*3),N=new Float32Array(tot*3),C=new Float32Array(tot*3);let o=0;
-    for(const p of parts){P.set(p.attributes.position.array,o*3);N.set(p.attributes.normal.array,o*3);C.set(p.attributes.color.array,o*3);o+=p.attributes.position.count;}
-    const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(P,3));g.setAttribute("normal",new THREE.BufferAttribute(N,3));g.setAttribute("color",new THREE.BufferAttribute(C,3));
-    g.computeVertexNormals();g.computeBoundingBox();const bb=g.boundingBox,sc=height/((bb.max.y-bb.min.y)||1);g.translate(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2);g.scale(sc,sc,sc);g.computeBoundingSphere();return g;}
-  const [pi,oa]=await Promise.all([load("tree_pineTallA_detailed.json"),load("tree_oak.json")]);
-  const gp=bake(pi,8.5),go=bake(oa,7);if(!gp||!go)return;
-  const mat=new THREE.MeshLambertMaterial({vertexColors:true});const col=new THREE.Color();
-  for(const [m,g] of [[TREES.pine,gp],[TREES.broad,go]]){m.geometry.dispose();m.geometry=g;m.material=mat;for(let i=0;i<m.count;i++){col.setHSL(0.25+Math.random()*0.06,0.2,0.85+Math.random()*0.15);m.setColorAt(i,col);}if(m.instanceColor)m.instanceColor.needsUpdate=true;}
-  TREES.trunk.visible=false;TREES.kenney=true;
-}catch(e){console.warn("나무 모델 교체 실패",e);}})();
 requestAnimationFrame(frame);
-window.__g={campusTrees:TREES,ADJ,astar,renderer,skyDome,RAIN,MATS,HK,say,nearestNode,makeQuest,OUT_GATE,OUT_E,npcLeave,welcome,cardOpen,act,toast,post,badge,renderBuildingCard,skipMinutes,closeCard,newDayClasses,mkSched,sleep,walkTo,makeLabel,person,scene,D,BASE,LECTS,LABS,LIBS,DORMS,CLUBS,LIB,SU,ADMIN,ARCH,LINES,buildTT,isUG,isGrad,roomName,dateOf,hourOf,dayIdx,poiBy,GATE,BUDLE,JAHA,checkQuests,attendCheck,get speed(){return speed},markSide:()=>{sideDirty=true},COURSES,LECT_AT,BYDONG,setMajor,showTT,pickMajor,nowLectures,wday,pick:(x,y)=>{mv.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(mv,camera);const objs=[ground];for(const b of B)if(!b.collapsed)objs.push(b.ch?b.ch.im:b.mesh);const h=ray.intersectObjects(objs,false)[0];if(!h||h.object===ground)return null;return B.find(b=>b.mesh===h.object||(b.ch&&b.ch.im===h.object))||null;},joy,enableTouch,get camDist(){return camDist},set camDist(v){if(+v<=0)setFpv(true);else{if(fpv)setFpv(false);camDist=clamp(+v||65,8,220);}},get camYaw(){return camYaw},set camYaw(v){if(isFinite(v))camYaw=+v;},get camPitch(){return camPitch},set camPitch(v){if(isFinite(v))camPitch=clamp(+v,fpv?-1.15:0.15,fpv?1.15:1.35);},get fpv(){return fpv},set fpv(v){setFpv(!!v);},setFpv,camera,freeSpot,buildingAt,P,npcs,B,NAMED,STOPS,buses,get t(){return tmin},set t(v){tmin=v;lastMin=Math.floor(v);},simStep,enterBuilding,exitBuilding,openTalk,busPts,NODES,interact,nearStop,boardableBus,busEta,SH,nearbyBuilding,SM,setSmash,hitAt,smashRay,restoreAll,smashResult,selectWeapon,FOODS,activeRumor,CATS,setSpeed,get facing(){return facing},hAt,campusHeight,standingHeight,walkable,faceTrail(dx,dz,distance=19){
+window.__g={campusTrees:TREES,ADJ,astar,renderer,skyDome,RAIN,MATS,HK,say,nearestNode,makeQuest,OUT_GATE,OUT_E,npcLeave,welcome,cardOpen,act,toast,post,badge,renderBuildingCard,skipMinutes,closeCard,newDayClasses,mkSched,sleep,walkTo,makeLabel,updatePhotoLabel,person,scene,D,BASE,LECTS,LABS,LIBS,DORMS,CLUBS,LIB,SU,ADMIN,ARCH,LINES,buildTT,isUG,isGrad,roomName,dateOf,hourOf,dayIdx,poiBy,GATE,BUDLE,JAHA,checkQuests,attendCheck,get speed(){return speed},markSide:()=>{sideDirty=true},COURSES,LECT_AT,BYDONG,setMajor,showTT,pickMajor,nowLectures,wday,pick:(x,y)=>{mv.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(mv,camera);const objs=[ground];for(const b of B)if(!b.collapsed)objs.push(b.ch?b.ch.im:b.mesh);const h=ray.intersectObjects(objs,false)[0];if(!h||h.object===ground)return null;return B.find(b=>b.mesh===h.object||(b.ch&&b.ch.im===h.object))||null;},joy,enableTouch,get camDist(){return camDist},set camDist(v){if(+v<=0)setFpv(true);else{if(fpv)setFpv(false);camDist=clamp(+v||65,8,220);}},get camYaw(){return camYaw},set camYaw(v){if(isFinite(v))camYaw=+v;},get camPitch(){return camPitch},set camPitch(v){if(isFinite(v))camPitch=clamp(+v,fpv?-1.15:0.15,fpv?1.15:1.35);},get fpv(){return fpv},set fpv(v){setFpv(!!v);},setFpv,camera,freeSpot,buildingAt,P,npcs,B,NAMED,STOPS,buses,get t(){return tmin},set t(v){tmin=v;lastMin=Math.floor(v);},simStep,enterBuilding,exitBuilding,openTalk,busPts,NODES,interact,nearStop,boardableBus,busEta,SH,nearbyBuilding,SM,setSmash,hitAt,smashRay,restoreAll,smashResult,selectWeapon,FOODS,activeRumor,CATS,setSpeed,get facing(){return facing},hAt,campusHeight,standingHeight,walkable,faceTrail(dx,dz,distance=19){
   camYaw=Math.atan2(-dx,-dz);camPitch=fpv?0.05:.43;if(!fpv)camDist=distance;P.yaw=Math.atan2(dx,dz);
 },keys};
 if(D.hiking&&mountainGround){
@@ -1409,7 +1555,7 @@ if(HK("init",window.__g)!==true)welcome();
 <script src="snu-bear.js"></script>
 <script src="icons.js"></script><!-- 아이템, UI 아이콘 SVG 약 100종, window.Icons.get(id) (icons.js, icons/) -->
 <script src="shuttle.js"></script><!-- 셔틀 길찾기 API: 걷기, 셔틀 비교, 자동 탑승/하차, window.Shuttle (shuttle.js) -->
-<script src="road-east-details.js"></script><script src="road-engineering-details.js"></script><script src="roads.js"></script><script src="campus-footbridges.js"></script><script src="trail-surfaces.js"></script><!-- 도로, 보도: 차선, 연석 인도, 횡단보도, 보행 신호, 가로수 자리, NPC는 인도로, window.Roads, ?roads=0 끄기 (roads.js) -->
+<script src="road-east-details.js"></script><script src="road-engineering-details.js"></script><script src="roads.js"></script><script src="campus-footbridges.js"></script><!-- 도로, 보도: 차선, 연석 인도, 횡단보도, 보행 신호, 가로수 자리, NPC는 인도로, window.Roads, ?roads=0 끄기 (roads.js) -->
 <script src="vehicle-pose.js"></script><!-- 차량 자세: 언덕에서 셔틀, 택시, 배경 차량, 킥보드 앞뒤, 좌우 기울기와 노면 높이(Roads.vehH), window.VehPose (vehicle-pose.js) -->
 <script src="memes.js"></script><!-- 관악 밈 대잔치: 2024~2026 유행어, 고전 밈, 아재개그, 아재 교수 퀴즈, 밈 사건, 이스터에그 (memes.js) -->
 <script src="movement.js"></script><!-- 이동 편의: 달리기 고정, 자동 달리기, 공유 킥보드(B), 경사 보정, 조이스틱 설정, Move.walkTo, window.Move (movement.js) -->
@@ -1431,7 +1577,7 @@ if(HK("init",window.__g)!==true)welcome();
 <script src="ibk-center.js"></script><!-- IBK커뮤니케이션센터(64동): 나무 세로 루버, 지그재그 콘크리트 계단 띠, 기운 흰 측벽, 유리 로비, 테라스, 벽 글자 (ibk-center.js) -->
 <script src="b303.js"></script><!-- 303동 해동첨단공학관: 흰 모듈 패널 날개동, 경사 유리 아트리움과 낙엽송 목구조, 태양광 지붕, 광장과 데크 계단, 도로 위 다리와 엘리베이터 타워, 312동 트러스 다리, 서쪽 주차장, window.B303, ?b303=0 끄기 (b303.js) -->
 <script src="eng-towers.js"></script><!-- 공대 301동, 302동 랜드마크: 유리 커튼월 탑, 패널 띠 동, 빨간 X(엑박), 초록 옥상, 원경 LOD, ?eng=0 끄기 (eng-towers.js) -->
-<script src="student-hall.js"></script><!-- 학생회관(63동): 1층 필로티와 유리 상가, 벽돌 허리벽과 띠창, 콘크리트 층 띠, 아크로폴리스 쪽 현수막, ?shall=0 끄기 (student-hall.js) -->
+<script src="student-hall-loader.js"></script><!-- 학생회관(63동): 1층 필로티와 유리 상가, 벽돌 허리벽과 띠창, 콘크리트 층 띠, 아크로폴리스 쪽 현수막, ?shall=0 끄기 (student-hall.js) -->
 <script src="moa.js"></script><!-- 서울대학교미술관 MoA(151동) 절차 모델: 경사에 뜬 U글라스 상자, 가운데 코어, 유리 로비, 경사로, ?moa=0 끄기 (moa.js) -->
 <script src="admin-hall.js"></script><!-- 행정관(60동) 절차 모델: 가로 보와 세로 루버, 두꺼운 처마, 화강석 열주와 필로티, 앞 계단, 국기 게양대, ?admin=0 끄기 (admin-hall.js) -->
 <script src="zone-match.js"></script><!-- 구역 사진 대조 디테일: 자하연 호안석, 바위 비탈 꽃 관목, 밧줄 울타리, 분수 물줄기, 오리, 사회대 앞 관목, 버들골 버드나무, 벤치, 볼라드 등, 관악사 가로수, 데이터사이언스 앞 소나무 화단, window.ZoneMatch, ?zm=0 끄기 (zone-match.js) -->
@@ -1507,7 +1653,7 @@ if(HK("init",window.__g)!==true)welcome();
 <!-- (idle-mods.js가 쉬는 틈에 읽음) gwanak-brew.js: 자하연 3D 원목 약수 다실, 8종 캠퍼스 특제 음료 온도 우려내기 미니게임, 어디서나 마시는 휴대용 버프 보온병, window.GwanakBrew (gwanak-brew.js) -->
 <!-- (idle-mods.js가 쉬는 틈에 읽음) job-specs.js: 38개 전 신분 1차, 2차, 3차 전직 갈래(29개 신분 58개 트랙 확장)와 전문 기술, 동물과 기사 야외 전용 전직 시험, window.JobSpecs (job-specs.js) -->
 <!-- (idle-mods.js가 쉬는 틈에 읽음) snupi-lab.js: 138동 컴퓨터연구소 3D 실내 공간(5층 SNUPI 연구실 512호 & 6층 민상렬 홀, 270도 통유리 관악산 파노라마 전망, 4가지 날씨 분위기, 야외 옥상 정원, 3인칭/1인칭 산책), window.SnupiLab (snupi-lab.js) -->
-<script src="idle-mods.js" data-idle="engineering-falls-details.js streetscape.js road-north-details.js mountain-trail-art.js residence-courtyard.js road-east-fixtures.js farm.js ensemble.js busker.js sportsday.js radio.js photocontest.js roe-jump.js cluehunt.js pets.js sitcom.js booth.js robo-duck.js job-acts.js chat-quiz.js job-coop.js job-specs.js skills-fun.js deepest.js chuno.js stargaze.js cafe-barista.js art-atelier.js club-skills.js codex-plus.js job-depth.js campus-daily.js monster-arena.js gwanak-brew.js snupi-lab.js"></script><!-- 첫 화면에 필요 없는 놀이 모듈(텃밭, 합주실, 버스킹, 체육대회, 라디오, 사진 콘테스트, 노루 점핑, 보물찾기, 동반자, 시트콤, 축제 부스, 로봇 오리, 직업 몸짓 줄, 단톡 퀴즈, 상생 의뢰판, 전 신분 1/2/3차 전직 갈래, 현장 고유기, Deepest, 관악 추노 화첩, 천문대 관측소, 카페 바리스타, 미대 규장각 작업실, 동아리 특수 스킬과 시너지, 통합 도감과 몬스터 수색, 38직업 심화 현장 시프트, 오늘의 관악 챌린지 보드와 셔틀 대시, 관악 몬스터 아레나와 파트너 응원대, 관악 약수 다실과 특제 보온병, 138동 3D SNUPI 512호와 6층 민상렬 홀)은 게임이 뜬 뒤 쉬는 틈에 차례로 읽는다 (idle-mods.js, tools/loadsize.js) -->
+<script src="idle-mods.js" data-idle="trail-surfaces.js engineering-falls-details.js streetscape.js road-north-details.js mountain-trail-art.js residence-courtyard.js road-east-fixtures.js farm.js ensemble.js busker.js sportsday.js radio.js photocontest.js roe-jump.js cluehunt.js pets.js sitcom.js booth.js robo-duck.js job-acts.js chat-quiz.js job-coop.js job-specs.js skills-fun.js deepest.js chuno.js stargaze.js cafe-barista.js art-atelier.js club-skills.js codex-plus.js job-depth.js campus-daily.js monster-arena.js gwanak-brew.js snupi-lab.js"></script><!-- 첫 화면에 필요 없는 놀이 모듈(텃밭, 합주실, 버스킹, 체육대회, 라디오, 사진 콘테스트, 노루 점핑, 보물찾기, 동반자, 시트콤, 축제 부스, 로봇 오리, 직업 몸짓 줄, 단톡 퀴즈, 상생 의뢰판, 전 신분 1/2/3차 전직 갈래, 현장 고유기, Deepest, 관악 추노 화첩, 천문대 관측소, 카페 바리스타, 미대 규장각 작업실, 동아리 특수 스킬과 시너지, 통합 도감과 몬스터 수색, 38직업 심화 현장 시프트, 오늘의 관악 챌린지 보드와 셔틀 대시, 관악 몬스터 아레나와 파트너 응원대, 관악 약수 다실과 특제 보온병, 138동 3D SNUPI 512호와 6층 민상렬 홀)은 게임이 뜬 뒤 쉬는 틈에 차례로 읽는다 (idle-mods.js, tools/loadsize.js) -->
 <script src="rpg-grow.js"></script><!-- 성장 심화: 행동으로 오르는 솜씨 5가지, 잠과 컨디션, 인연 약속과 ♥5 혜택, 주간 시험과 회고, 사건 카드 솜씨 선택지 (rpg-grow.js, window.Grow) -->
 <script src="rpg-peak.js"></script><!-- 고레벨 성장과 엔드게임: 전문화(Lv 15), 명성(Lv 20, 상한 Lv 40 뒤에도), 주간 도전, 기말 주간 연쇄 보스, 숨은 탐험 기록, 탈것 도장, 명예의 벽, 새 학기 (rpg-peak.js) -->
 <script src="rpg-tree.js"></script><script src="skills-ext.js"></script><!-- 월드 기술(MP, 대기 시간, 빠른 칸 1~5), 직업 고유 기술, 스킬 상시 효과 연결 (skills-ext.js) --><script src="vitals.js"></script><script src="mishaps.js"></script><script src="orbs.js"></script><!-- 구슬 게이지(HP, MP, 기력 유리 구슬, 설정에서 구슬/바)와 월드 회복 구슬(전투, 사건, 채집 때 떨어짐, 회복 샘), window.Orbs (orbs.js) --><!-- HP, MP, 기력 세 줄 바와 초상, 쓰러짐과 랜덤 리스폰, 보건진료소, 상태 이상 아이콘, 피해 숫자, 레벨업 연출, 캐릭터 정보 창, window.Vitals (vitals.js) --><!-- 통합 스킬트리: 공통 5갈래 80노드, 전직별 직업 트리, 전투 기술, 생활 기술, 노드 그래프 화면 (rpg-tree.js) -->

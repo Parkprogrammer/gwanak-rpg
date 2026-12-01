@@ -1,0 +1,409 @@
+{
+  "runtime": "f859921dfa950c3e051cc54deeda786a3c4f967c",
+  "allocationAfterRuntime": "4357f03bbbd01c6a27c72cf1890a8aac4d129f51",
+  "upstreamBase": "dcd1b22fdeea96f81fcb4ca91033a3fb650700df",
+  "environment": "Apple M5 Pro, Chrome 158.0.8127.88 Metal, 1280x720 DPR1, mid preset, local single student, audio on, no multiplayer. Each condition one session. Diagnostic executions are separate from ordinary frame timing.",
+  "methods": {
+    "ordinary": "tools/profile/route.cjs. Four alternating gate and 301 visits with 11s physical key holds out/back and two camera orbits. Excludes forced placement and its 1s arrival window. Gate physical walk intervals wholly inside W-down/up. Previous retained run from d7a7538 branch history.",
+    "cold": "tools/profile/motion.cjs control detail and tools/profile/motion_breakdown.py --inertia. Immediate input at first interactive frame. Before flowerbed/Munhwa fixes = 38dd10f runtime. Includes ordinary asset startup, separate browser contexts.",
+    "allocation": "CDP HeapProfiler.startSampling with interval 65,536 bytes, objects collected by minor/major GC included. Estimated cumulative JavaScript allocations from 4 visits (~103s), including arrivals. Not live memory or an attribution of any single GC. Before = branch after main sync and NPC/303 fixes, before road and transparent surface fixes. After memory measurements use 4357f03 before the final STREET and PFIX startup changes."
+  },
+  "ordinary": {
+    "previousPR": {
+      "play": {
+        "n": 5939,
+        "seconds": 99,
+        "p95": 17.5,
+        "p99": 17.7,
+        "max": 71.6,
+        "over33": 4,
+        "over50": 2,
+        "over100": 0
+      },
+      "gatePhysicalWalk": {
+        "n": 658,
+        "p95": 17.3,
+        "p99": 17.7,
+        "max": 33.2,
+        "over33": 1,
+        "over50": 0
+      },
+      "301RepeatReturn": {
+        "n": 656,
+        "seconds": 11,
+        "p95": 17.4,
+        "p99": 17.6,
+        "max": 71.6,
+        "over33": 2,
+        "over50": 2,
+        "over100": 0
+      }
+    },
+    "afterAssetAndMemoryFixes": {
+      "play": {
+        "n": 5935,
+        "seconds": 99,
+        "p95": 17.3,
+        "p99": 17.7,
+        "max": 64.2,
+        "over33": 3,
+        "over50": 2,
+        "over100": 0
+      },
+      "gatePhysicalWalk": {
+        "n": 660,
+        "p95": 17.4,
+        "p99": 17.7,
+        "max": 20.8,
+        "over33": 0,
+        "over50": 0
+      },
+      "301RepeatReturn": {
+        "n": 655,
+        "seconds": 11,
+        "p95": 17.5,
+        "p99": 17.9,
+        "max": 64.2,
+        "over33": 2,
+        "over50": 2,
+        "over100": 0
+      }
+    },
+    "after": {
+      "play": {
+        "n": 5939,
+        "seconds": 99,
+        "p95": 17.4,
+        "p99": 17.6,
+        "max": 46.5,
+        "over33": 3,
+        "over50": 0,
+        "over100": 0
+      },
+      "gatePhysicalWalk": {
+        "n": 658,
+        "p95": 17.5,
+        "p99": 17.9,
+        "max": 37.1,
+        "over33": 2,
+        "over50": 0
+      },
+      "301RepeatReturn": {
+        "n": 659,
+        "seconds": 11,
+        "p95": 17.4,
+        "p99": 17.6,
+        "max": 17.7,
+        "over33": 0,
+        "over50": 0,
+        "over100": 0
+      }
+    }
+  },
+  "cold": {
+    "beforeFlowerbedsMunhwa": {
+      "coldFrameMaxMs": {
+        "control": {
+          "gate-first-right": 40.9,
+          "gate-first-left": 28.7,
+          "gate-first-walk": 41,
+          "gate-repeat-right": 17.5,
+          "gate-repeat-left": 17.4,
+          "gate-repeat-walk": 19.6,
+          "301-first-right": 18.1,
+          "301-first-left": 17.4,
+          "301-first-walk": 17.7,
+          "301-repeat-right": 20.6,
+          "301-repeat-left": 17.6,
+          "301-repeat-walk": 24.5
+        },
+        "detail": {
+          "gate-first-right": 40.8,
+          "gate-first-left": 33.6,
+          "gate-first-walk": 66.1,
+          "gate-repeat-right": 17.8,
+          "gate-repeat-left": 17.6,
+          "gate-repeat-walk": 17.6,
+          "301-first-right": 20.3,
+          "301-first-left": 17.3,
+          "301-first-walk": 17.3,
+          "301-repeat-right": 18.7,
+          "301-repeat-left": 17.4,
+          "301-repeat-walk": 18.9
+        }
+      },
+      "longestWorkMs": {
+        "bq:B303.model": 5,
+        "bq:B303.clearSite": 2.3,
+        "bq:HUMSOC-exteriors": 8,
+        "bq:MUNHWA": 31,
+        "bq:FLOWERBEDS": 32.3,
+        "bq:STREET": 36
+      }
+    },
+    "afterFlowerbedsMunhwa": {
+      "coldFrameMaxMs": {
+        "control": {
+          "gate-first-right": 47.1,
+          "gate-first-left": 49.5,
+          "gate-first-walk": 38.1,
+          "gate-repeat-right": 17.2,
+          "gate-repeat-left": 17.5,
+          "gate-repeat-walk": 17.5,
+          "301-first-right": 17.8,
+          "301-first-left": 17.6,
+          "301-first-walk": 17.6,
+          "301-repeat-right": 18.7,
+          "301-repeat-left": 17.6,
+          "301-repeat-walk": 20.4
+        },
+        "detail": {
+          "gate-first-right": 46.7,
+          "gate-first-left": 38.7,
+          "gate-first-walk": 45.4,
+          "gate-repeat-right": 17.6,
+          "gate-repeat-left": 17.5,
+          "gate-repeat-walk": 18.4,
+          "301-first-right": 22.8,
+          "301-first-left": 17.3,
+          "301-first-walk": 17.4,
+          "301-repeat-right": 19.0,
+          "301-repeat-left": 20.0,
+          "301-repeat-walk": 18.4
+        }
+      },
+      "longestWorkMs": {
+        "bq:B303.model": 4.9,
+        "bq:B303.clearSite": 2.4,
+        "bq:HUMSOC-exteriors": 7.6,
+        "bq:MUNHWA": 0.8,
+        "bq:MUNHWA.model": 5.9,
+        "bq:FLOWERBEDS": 0,
+        "bq:FLOWERBEDS.plant": 3,
+        "bq:STREET": 34.4,
+        "bq:FLOWERBEDS.sweep": 3
+      }
+    },
+    "after": {
+      "coldFrameMaxMs": {
+        "control": {
+          "gate-first-right": 31.7,
+          "gate-first-left": 41.4,
+          "gate-first-walk": 30.2,
+          "gate-repeat-right": 17.7,
+          "gate-repeat-left": 17.7,
+          "gate-repeat-walk": 17.5,
+          "301-first-right": 18.7,
+          "301-first-left": 17.5,
+          "301-first-walk": 17.2,
+          "301-repeat-right": 20.1,
+          "301-repeat-left": 23.7,
+          "301-repeat-walk": 18.0
+        },
+        "detail": {
+          "gate-first-right": 33.6,
+          "gate-first-left": 30.3,
+          "gate-first-walk": 28.2,
+          "gate-repeat-right": 17.8,
+          "gate-repeat-left": 18.7,
+          "gate-repeat-walk": 21.1,
+          "301-first-right": 17.7,
+          "301-first-left": 17.7,
+          "301-first-walk": 17.7,
+          "301-repeat-right": 19.4,
+          "301-repeat-left": 17.7,
+          "301-repeat-walk": 17.7
+        }
+      },
+      "longestWorkMs": {
+        "bq:B303.model": 4.4,
+        "bq:B303.clearSite": 2.9,
+        "bq:HUMSOC-exteriors": 8.7,
+        "bq:MUNHWA": 0.8,
+        "bq:MUNHWA.model": 3.7,
+        "bq:FLOWERBEDS": 0,
+        "bq:FLOWERBEDS.plant": 3,
+        "bq:STREET": 20.2,
+        "bq:STREET.templates": 3,
+        "bq:PFIX.apply": 3,
+        "bq:PFIX.collect": 3,
+        "bq:FLOWERBEDS.sweep": 2.9
+      }
+    }
+  },
+  "focusedShaderTrace": {
+    "beforeNPCAndTower": {
+      "gateWalkMaxMs": 30.4,
+      "programLogTotalMs": 40.5,
+      "walkMetres": 82.1
+    },
+    "afterNPCAndTower": {
+      "gateWalkMaxMs": 19.5,
+      "programLogTotalMs": 25.2,
+      "walkMetres": 82.1
+    }
+  },
+  "allocations": {
+    "before": {
+      "nearestSampleEstimatedMiB": 93.39,
+      "getParametersEstimatedMiB": 646.67,
+      "seconds": 103.1,
+      "estimatedMiBps": 36.54,
+      "sampleCount": 58828,
+      "heapMeasuredChangeMiB": -150.8,
+      "topSites": [
+        {
+          "name": "getParameters @ three.min.js:7:341557",
+          "bytes": 678082652,
+          "percent": 17.17
+        },
+        {
+          "name": "xs @ three.min.js:7:315465",
+          "bytes": 465807000,
+          "percent": 11.8
+        },
+        {
+          "name": "bs @ three.min.js:7:316437",
+          "bytes": 340228624,
+          "percent": 8.62
+        },
+        {
+          "name": "setup @ three.min.js:7:285594",
+          "bytes": 226322896,
+          "percent": 5.73
+        },
+        {
+          "name": "(anonymous) @ three.min.js:7:347831",
+          "bytes": 110995140,
+          "percent": 2.81
+        },
+        {
+          "name": "join",
+          "bytes": 109404572,
+          "percent": 2.77
+        },
+        {
+          "name": "renderBufferDirect @ three.min.js:7:432752",
+          "bytes": 103506640,
+          "percent": 2.62
+        },
+        {
+          "name": "nearestSample @ roads.js:200:23",
+          "bytes": 97927372,
+          "percent": 2.48
+        }
+      ]
+    },
+    "after": {
+      "nearestSampleEstimatedMiB": 5.25,
+      "getParametersEstimatedMiB": 438.91,
+      "seconds": 103.1,
+      "estimatedMiBps": 32.29,
+      "sampleCount": 51878,
+      "heapMeasuredChangeMiB": -157.0,
+      "topSites": [
+        {
+          "name": "xs @ three.min.js:7:315465",
+          "bytes": 471312516,
+          "percent": 13.51
+        },
+        {
+          "name": "getParameters @ three.min.js:7:341557",
+          "bytes": 460232644,
+          "percent": 13.19
+        },
+        {
+          "name": "bs @ three.min.js:7:316437",
+          "bytes": 321877376,
+          "percent": 9.22
+        },
+        {
+          "name": "setup @ three.min.js:7:285594",
+          "bytes": 219605128,
+          "percent": 6.29
+        },
+        {
+          "name": "renderBufferDirect @ three.min.js:7:432752",
+          "bytes": 105997584,
+          "percent": 3.04
+        },
+        {
+          "name": "Pa @ three.min.js:7:351074",
+          "bytes": 77863896,
+          "percent": 2.23
+        },
+        {
+          "name": "(anonymous) @ three.min.js:7:347831",
+          "bytes": 77299560,
+          "percent": 2.22
+        },
+        {
+          "name": "ys @ three.min.js:7:315796",
+          "bytes": 75897648,
+          "percent": 2.17
+        }
+      ]
+    }
+  },
+  "isolatedCPU": {
+    "npc32RoutesMedianMs": [
+      4.17,
+      1.7
+    ],
+    "npcIdenticalRoutePairs": 450,
+    "b303BuildMaxMedianMs": [
+      14.4,
+      4.5
+    ],
+    "b303SiteMaxMedianMs": [
+      5.2,
+      2.0
+    ],
+    "humanitiesOpenSiteMaxMs": [
+      28.9,
+      4.1
+    ],
+    "flowerbedBuildMaxMedianMs": [
+      32.6,
+      3.1
+    ],
+    "flowerbedSweepMaxMedianMs": [
+      10.8,
+      3.0
+    ],
+    "bus201216LookupsEstimatedAllocationMiB": [
+      699.5,
+      146.5
+    ]
+  },
+  "diagnosed301Return": {
+    "gameIntervalMs": 86.5,
+    "rendererMainMajorGCMs": 81.18,
+    "heapBeforeBytes": 328399676,
+    "heapAfterBytes": 249828216,
+    "reason": "V8 memory reducer, finalization on CrRendererMain. Trace was a separate pre-final native Chrome capture."
+  },
+  "pairedPropsValidation": {
+    "runtime": "ae2875a5cc844173fc3a4b2eca3a17b47a547ef9",
+    "hardwareColdPathDebugRun": {
+      "collectAndApplySlices": 17,
+      "maxCollectMs": 3.0,
+      "maxApplyMs": 3.0,
+      "pageErrors": 0
+    },
+    "cpuStressFixture": {
+      "pairs": 8000,
+      "framesWithSplitPairs": 0,
+      "longestSliceMs": 3.01
+    },
+    "concurrentEditValidation": {
+      "runtime": "d3435b235abe4add41262b60b9cc98041d348519",
+      "scenarios": [
+        "zero-scale hide before marking GPU buffer dirty",
+        "external scale change after GPU version change",
+        "other pair successfully published during same pass",
+        "deferred pair reevaluated on next pass"
+      ]
+    }
+  }
+}

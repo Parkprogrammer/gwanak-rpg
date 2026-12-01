@@ -2,9 +2,9 @@
 (function () {
   "use strict";
   const T = window.THREE;
-  const binSize = 64;
+  const binSize = 32;
   let positions, indices, coarseIndices, tileSizes, campusDelta, campusSize, bounds, material;
-  let binCols, binRows, buckets, cover, campusHeight, loadPromise;
+  let binCols, binRows, bucketOffsets, bucketFaces, cover, campusHeight, loadPromise;
   let base = 40;
   let originalCampusHeights;
   const adjusted = new WeakSet();
@@ -15,43 +15,115 @@
   const col = x => Math.max(0, Math.min(binCols-1, Math.floor((x-bounds[0])/binSize)));
   const row = z => Math.max(0, Math.min(binRows-1, Math.floor((z-bounds[1])/binSize)));
 
-  function decode(buffer) {
-    const head = new DataView(buffer);
-    if (head.getUint32(0) !== 0x47574d32) throw Error("Invalid GWM2 terrain header");
+  // Each tag either introduces three vertices, or reuses a reversed edge of
+  // one of the preceding triangles. The slot retains the exact winding/order.
+  function readFaces(bytes, cursor, length, vertexCount) {
+    const out=new Uint32Array(length);
+    const tags=cursor.offset;
+    cursor.offset+=length/3;
+    if (cursor.offset>bytes.length) throw Error("Truncated mountain face tags");
+    let nextVertex=0;
+    function literal() {
+      let value=0, scale=1;
+      for (;;) {
+        if (cursor.offset>=bytes.length || scale>2**28) throw Error("Invalid mountain vertex code");
+        const byte=bytes[cursor.offset++];
+        value+=(byte&127)*scale;
+        if (byte<128) break;
+        scale*=128;
+      }
+      const vertex=nextVertex-((value&1)?-(value+1)/2:value/2);
+      if (vertex<0 || vertex>=vertexCount) throw Error("Invalid mountain vertex index");
+      nextVertex=Math.max(nextVertex,vertex+1);
+      return vertex;
+    }
+    for (let i=0;i<length;i+=3) {
+      const tag=bytes[tags+i/3];
+      if (!tag) {
+        out[i]=literal(); out[i+1]=literal(); out[i+2]=literal();
+        continue;
+      }
+      const edge=i-1-Math.floor((tag-1)/3), slot=(tag-1)%3;
+      if (tag>192 || edge<0) throw Error("Invalid mountain edge reference");
+      out[i+slot]=out[edge%3===2?edge-2:edge+1];
+      out[i+(slot+1)%3]=out[edge];
+      out[i+(slot+2)%3]=literal();
+    }
+    return out;
+  }
+
+  function unpackTerrain(buffer) {
+    let positions, indices, coarseIndices, tileSizes, campusDelta;
+    const head=new DataView(buffer), format=head.getUint32(0);
+    if (format!==0x47574d33 && format!==0x47574d32) throw Error("Invalid mountain terrain header");
     const count=head.getUint32(4,true), fine=head.getUint32(8,true), coarse=head.getUint32(12,true);
     const tiles=head.getUint32(16,true);
-    campusSize=head.getUint32(20,true);
-    const posOffset=40+tiles*8, faceOffset=posOffset+12*count, lowOffset=faceOffset+4*fine;
-    const deltaOffset=lowOffset+4*coarse;
-    if (!count || !tiles || fine%3 || coarse%3 || deltaOffset+2*campusSize*campusSize!==buffer.byteLength)
+    const campusSize=head.getUint32(20,true);
+    const posOffset=40+tiles*8, posEnd=posOffset+12*count, deltaBytes=2*campusSize*campusSize;
+    if (!count || !tiles || fine%3 || coarse%3 || posEnd+deltaBytes+(fine+coarse)/3>buffer.byteLength)
       throw Error("Truncated mountain terrain");
-    bounds=Array.from(new Float32Array(buffer,24,4));
+    const bounds=Array.from(new Float32Array(buffer,24,4));
     tileSizes=new Uint32Array(buffer,40,2*tiles);
-    positions=new Float32Array(buffer,posOffset,3*count);
-    indices=new Uint32Array(buffer,faceOffset,fine);
-    coarseIndices=new Uint32Array(buffer,lowOffset,coarse);
-    for(const data of [indices,coarseIndices]) for(let i=1;i<data.length;i++) data[i]+=data[i-1];
-    campusDelta=new Int16Array(buffer,deltaOffset);
+    if (format===0x47574d33) {
+      const bytes=new Uint8Array(buffer);
+      positions=new Float32Array(3*count);
+      const unpacked=new Uint8Array(positions.buffer);
+      for (let plane=0;plane<12;plane++) {
+        const start=posOffset+plane*count;
+        for (let i=0;i<count;i++) unpacked[plane+12*i]=bytes[start+i];
+      }
+      // Release the inflated wire buffer once both index streams are decoded.
+      tileSizes=tileSizes.slice();
+      campusDelta=new Int16Array(buffer,posEnd,campusSize*campusSize).slice();
+      const cursor={offset:posEnd+deltaBytes};
+      indices=readFaces(bytes,cursor,fine,count);
+      coarseIndices=readFaces(bytes,cursor,coarse,count);
+      if (cursor.offset!==buffer.byteLength) throw Error("Invalid mountain terrain length");
+    } else {
+      // Offline installations can still have just the previous terrain in the runtime cache.
+      const lowOffset=posEnd+4*fine, deltaOffset=lowOffset+4*coarse;
+      if (deltaOffset+deltaBytes!==buffer.byteLength) throw Error("Truncated mountain terrain");
+      positions=new Float32Array(buffer,posOffset,3*count);
+      indices=new Uint32Array(buffer,posEnd,fine);
+      coarseIndices=new Uint32Array(buffer,lowOffset,coarse);
+      for(const data of [indices,coarseIndices]) for(let i=1;i<data.length;i++) data[i]+=data[i-1];
+      campusDelta=new Int16Array(buffer,deltaOffset);
+    }
+    return {positions,indices,coarseIndices,tileSizes,campusDelta,campusSize,bounds};
+  }
+
+  function decode(buffer) {
+    ({positions,indices,coarseIndices,tileSizes,campusDelta,campusSize,bounds}=unpackTerrain(buffer));
     binCols = Math.ceil((bounds[2]-bounds[0])/binSize);
     binRows = Math.ceil((bounds[3]-bounds[1])/binSize);
-    buckets = new Array(binCols*binRows);
-    for (let k = 0; k < indices.length; k+=3) {
-      const a = indices[k]*3, b = indices[k+1]*3, c = indices[k+2]*3;
-      const left = col(Math.min(positions[a],positions[b],positions[c]));
-      const right = col(Math.max(positions[a],positions[b],positions[c]));
-      const top = row(Math.min(positions[a+2],positions[b+2],positions[c+2]));
-      const bottom = row(Math.max(positions[a+2],positions[b+2],positions[c+2]));
-      for (let j=top; j<=bottom; j++) for (let i=left; i<=right; i++) {
-        const cell = j*binCols+i;
-        (buckets[cell] ||= []).push(k);
+    // Packed bin ranges keep small trail footprints from scanning hundreds of
+    // unrelated faces. Fill in survey order to retain shared-edge tie breaking.
+    const cells = binCols*binRows, cursor = new Uint32Array(cells);
+    function visitFaces(write) {
+      for (let k=0;k<indices.length;k+=3) {
+        const a=indices[k]*3,b=indices[k+1]*3,c=indices[k+2]*3;
+        const left=col(Math.min(positions[a],positions[b],positions[c]));
+        const right=col(Math.max(positions[a],positions[b],positions[c]));
+        const top=row(Math.min(positions[a+2],positions[b+2],positions[c+2]));
+        const bottom=row(Math.max(positions[a+2],positions[b+2],positions[c+2]));
+        for(let j=top;j<=bottom;j++)for(let cell=j*binCols+left;cell<=j*binCols+right;cell++){
+          if(write)bucketFaces[cursor[cell]++]=k;
+          else cursor[cell]++;
+        }
       }
     }
+    visitFaces(false);
+    bucketOffsets=new Uint32Array(cells+1);
+    for(let cell=0;cell<cells;cell++)bucketOffsets[cell+1]=bucketOffsets[cell]+cursor[cell];
+    bucketFaces=new Uint32Array(bucketOffsets[cells]);
+    cursor.set(bucketOffsets.subarray(0,cells));visitFaces(true);
   }
 
   function heightAt(x, z) {
     if (!contains(x,z)) return NaN;
-    const faces = buckets[row(z)*binCols+col(x)];
-    if (faces) for (const k of faces) {
+    const cell=row(z)*binCols+col(x);
+    for(let i=bucketOffsets[cell];i<bucketOffsets[cell+1];i++){
+      const k=bucketFaces[i];
       const a=indices[k]*3, b=indices[k+1]*3, c=indices[k+2]*3;
       const abx=positions[b]-positions[a], abz=positions[b+2]-positions[a+2];
       const acx=positions[c]-positions[a], acz=positions[c+2]-positions[a+2];
@@ -69,37 +141,43 @@
   // Intersect a trail footprint with the surveyed ground faces. At the clipped
   // vertices the height and the trail attributes both interpolate linearly.
   function drapePolygon(vertices, emit) {
-    const xs=vertices.map(p=>p[0]),zs=vertices.map(p=>p[1]);
-    const xmin=Math.min(...xs),xmax=Math.max(...xs),zmin=Math.min(...zs),zmax=Math.max(...zs);
+    let xmin=Infinity,xmax=-Infinity,zmin=Infinity,zmax=-Infinity;
+    for(const p of vertices){
+      xmin=Math.min(xmin,p[0]);xmax=Math.max(xmax,p[0]);zmin=Math.min(zmin,p[1]);zmax=Math.max(zmax,p[1]);
+    }
     const i0=col(xmin),i1=col(xmax),j0=row(zmin),j1=row(zmax);
     const seen=i0===i1&&j0===j1?null:new Set();
-    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)for(const k of buckets[j*binCols+i]||[]){
-      if(seen){if(seen.has(k))continue;seen.add(k);}
-      const a=indices[k]*3,b=indices[k+1]*3,c=indices[k+2]*3;
-      const ax=positions[a],az=positions[a+2],bx=positions[b],bz=positions[b+2],cx=positions[c],cz=positions[c+2];
-      if(Math.max(ax,bx,cx)<xmin||Math.min(ax,bx,cx)>xmax||Math.max(az,bz,cz)<zmin||Math.min(az,bz,cz)>zmax)continue;
-      const dx=bx-ax,dz=bz-az,ex=cx-ax,ez=cz-az,det=dx*ez-dz*ex;
-      if(Math.abs(det)<1e-9)continue;
-      const winding=Math.sign(det);
-      let poly=vertices;
-      for(const [x,z,x1,z1] of [[ax,az,bx,bz],[bx,bz,cx,cz],[cx,cz,ax,az]]){
-        const sx=(x1-x)*winding,sz=(z1-z)*winding;
-        const distances=poly.map(p=>sx*(p[1]-z)-sz*(p[0]-x));
-        if(distances.every(d=>d>=0))continue;
-        if(distances.every(d=>d<=0)){poly=[];break;}
-        const clipped=[];
-        for(let q=0;q<poly.length;q++){
-          const r=(q+1)%poly.length,d0=distances[q],d1=distances[r];
-          if(d0>=0)clipped.push(poly[q]);
-          if(d0*d1<0){const t=d0/(d0-d1);clipped.push(poly[q].map((v,h)=>v+(poly[r][h]-v)*t));}
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
+      const cell=j*binCols+i;
+      for(let fi=bucketOffsets[cell];fi<bucketOffsets[cell+1];fi++){
+        const k=bucketFaces[fi];
+        if(seen){if(seen.has(k))continue;seen.add(k);}
+        const a=indices[k]*3,b=indices[k+1]*3,c=indices[k+2]*3;
+        const ax=positions[a],az=positions[a+2],bx=positions[b],bz=positions[b+2],cx=positions[c],cz=positions[c+2];
+        if(Math.max(ax,bx,cx)<xmin||Math.min(ax,bx,cx)>xmax||Math.max(az,bz,cz)<zmin||Math.min(az,bz,cz)>zmax)continue;
+        const dx=bx-ax,dz=bz-az,ex=cx-ax,ez=cz-az,det=dx*ez-dz*ex;
+        if(Math.abs(det)<1e-9)continue;
+        const winding=Math.sign(det);
+        let poly=vertices;
+        for(const [x,z,x1,z1] of [[ax,az,bx,bz],[bx,bz,cx,cz],[cx,cz,ax,az]]){
+          const sx=(x1-x)*winding,sz=(z1-z)*winding;
+          const distances=poly.map(p=>sx*(p[1]-z)-sz*(p[0]-x));
+          if(distances.every(d=>d>=0))continue;
+          if(distances.every(d=>d<=0)){poly=[];break;}
+          const clipped=[];
+          for(let q=0;q<poly.length;q++){
+            const r=(q+1)%poly.length,d0=distances[q],d1=distances[r];
+            if(d0>=0)clipped.push(poly[q]);
+            if(d0*d1<0){const t=d0/(d0-d1);clipped.push(poly[q].map((v,h)=>v+(poly[r][h]-v)*t));}
+          }
+          if(clipped.length<3){poly=[];break;}
+          poly=clipped;
         }
-        if(clipped.length<3){poly=[];break;}
-        poly=clipped;
+        if(poly.length<3)continue;
+        const y=positions[a+1]-base,dy=positions[b+1]-positions[a+1],ey=positions[c+1]-positions[a+1];
+        emit(poly,(x,z)=>y+dy*((x-ax)*ez-(z-az)*ex)/det+ey*(dx*(z-az)-dz*(x-ax))/det);
+        if(poly===vertices)return;
       }
-      if(poly.length<3)continue;
-      const y=positions[a+1]-base,dy=positions[b+1]-positions[a+1],ey=positions[c+1]-positions[a+1];
-      emit(poly,(x,z)=>y+dy*((x-ax)*ez-(z-az)*ex)/det+ey*(dx*(z-az)-dz*(x-ax))/det);
-      if(poly===vertices)return;
     }
   }
 
@@ -139,7 +217,8 @@
 
   function load() {
     if (!loadPromise) loadPromise = Promise.all([
-      fetch("terrain/gwanak-mountain.bin.gz").then(inflateTerrain).then(decode),
+      fetch("terrain/gwanak-mountain-v3.bin.gz").then(inflateTerrain).then(decode)
+        .catch(()=>fetch("terrain/gwanak-mountain.bin.gz").then(inflateTerrain).then(decode)),
       loadCover().catch(error=>console.warn("Mountain WorldCover", error))
     ]);
     return loadPromise;

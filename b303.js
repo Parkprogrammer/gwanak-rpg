@@ -118,9 +118,9 @@ function solarTex(){const [c,g]=cv(512),[cr,gr]=cv(512);
   g.fillStyle="#2a2e33";g.fillRect(256,256,256,256);gr.fillStyle="rgb(0,160,40)";gr.fillRect(256,256,256,256);
   return [mkT(c,true,false),mkT(cr,false,false)];}
 const uvMod=(s,t)=>[s*0.5,1-t*416/512],uvSeam=s=>[0.5+s*0.5,0.75],UVD=[0.75,0.25],UVP=[0.25,0.094];
-function paveTex(){const [c,g]=cv(256);g.fillStyle="#fff";g.fillRect(0,0,256,256);
+function* paveTex(){const [c,g]=cv(256);g.fillStyle="#fff";g.fillRect(0,0,256,256);
   for(let y=0;y<8;y++)for(let x=0;x<4;x++){const k=232+rnd()*20;g.fillStyle=`rgb(${k|0},${(k-2)|0},${(k-6)|0})`;g.fillRect(x*64+((y%2)*32),y*32,64,32);g.fillRect(x*64+((y%2)*32)-256,y*32,64,32);}
-  for(let i=0;i<6000;i++){g.fillStyle=rnd()<0.5?`rgba(40,40,40,${0.05+rnd()*0.07})`:`rgba(255,255,255,${0.2*rnd()})`;g.fillRect(rnd()*256,rnd()*256,1+rnd()*2,1+rnd()*2);}
+  for(let i=0;i<6000;i++){if(i%128===0)yield;g.fillStyle=rnd()<0.5?`rgba(40,40,40,${0.05+rnd()*0.07})`:`rgba(255,255,255,${0.2*rnd()})`;g.fillRect(rnd()*256,rnd()*256,1+rnd()*2,1+rnd()*2);}
   g.fillStyle="rgba(70,70,70,0.45)";for(let y=0;y<8;y++){g.fillRect(0,y*32,256,1);for(let x=0;x<5;x++)g.fillRect(x*64+((y%2)*32),y*32,1,32);}
   return mkT(c,true,true);}
 const PP=[20/256,1-20/256];// 판석 텍스처의 줄눈 없는 점
@@ -132,9 +132,21 @@ const sc=(k,f)=>[k[0]*f,k[1]*f,k[2]*f];
 function tri(A,a,b,c,ua,ub,uc,ka,kb,kc,n){if(n){const e1=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],e2=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
     const cx=e1[1]*e2[2]-e1[2]*e2[1],cy=e1[2]*e2[0]-e1[0]*e2[2],cz=e1[0]*e2[1]-e1[1]*e2[0];if(cx*n[0]+cy*n[1]+cz*n[2]<0){[b,c]=[c,b];[ub,uc]=[uc,ub];[kb,kc]=[kc,kb];}}
   A.p.push(...a,...b,...c);A.u.push(...ua,...ub,...uc);A.c.push(...ka,...kb,...kc);}
-function quad(A,a,b,c,d,ua,ub,uc,ud,k,n,k2){const kb=k2||k;tri(A,a,b,c,ua,ub,uc,kb,kb,k,n);tri(A,a,c,d,ua,uc,ud,kb,k,k,n);}
+function quad(A,a,b,c,d,ua,ub,uc,ud,k,n,k2){
+  const kb=k2||k;
+  // The precast panels are planar. Share their diagonal while keeping each mitre's own normals.
+  if(A.indices){
+    const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],cx=c[0]-a[0],cy=c[1]-a[1],cz=c[2]-a[2];
+    const reverse=(dy*cz-dz*cy)*n[0]+(dz*cx-dx*cz)*n[1]+(dx*cy-dy*cx)*n[2]<0;
+    const i=A.p.length/3;
+    A.p.push(...a,...b,...c,...d);A.u.push(...ua,...ub,...uc,...ud);A.c.push(...kb,...kb,...k,...k);
+    if(reverse)A.indices.push(i,i+2,i+1,i,i+3,i+2);else A.indices.push(i,i+1,i+2,i,i+2,i+3);
+    return;
+  }
+  tri(A,a,b,c,ua,ub,uc,kb,kb,k,n);tri(A,a,c,d,ua,uc,ud,kb,k,k,n);
+}
 function toGeo(A){const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(A.p,3));g.setAttribute("uv",new T.Float32BufferAttribute(A.u,2));
-  g.setAttribute("color",new T.Float32BufferAttribute(A.c,3));g.computeVertexNormals();g.computeBoundingSphere();return g;}
+  g.setAttribute("color",new T.Float32BufferAttribute(A.c,3));if(A.indices)g.setIndex(A.indices);g.computeVertexNormals();g.computeBoundingSphere();return g;}
 function box(A,x,y0,z,w,d,h,ry,k,uv){const c=Math.cos(ry),s=Math.sin(ry);const P=(lx,lz,y)=>[x+lx*c+lz*s,y,z-lx*s+lz*c];const U=uv||PP;
   const hw=w/2,hd=d/2,y1=y0+h;const cs=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]];
   for(let i=0;i<4;i++){const a=cs[i],b=cs[(i+1)%4];const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;const n=[mx*c+mz*s,0,-mx*s+mz*c];
@@ -159,14 +171,24 @@ function drape(A,P,cell,yf,k,uvf,kf){const [x0,z0,x1,z1]=bb(P);const U=uvf||(()=
 let G=null,b=null,gh=null,Y0=0;
 const inBld=(x,z)=>pip(x,z,UNION);
 const FLIGHTS=[],LANDS=[],STICKY=[];let ELEVR=null;
-function surf(x,z){if(!gh||!API.ready&&!API._building)return null;
+function surf(x,z){if(!API.ready)return null;
   for(const f of FLIGHTS){const dx=x-f.o[0],dz=z-f.o[1];const t=dx*f.u[0]+dz*f.u[1],s=dx*f.u[1]*-1+dz*f.u[0];if(t>=0&&t<=f.len&&Math.abs(s)<=f.w/2){const k=Math.min(f.n-1,Math.floor(t/f.len*f.n));return f.yT-(f.yT-f.yB)*(k+1)/f.n;}}
   for(const l of LANDS)if(pip(x,z,l.p))return l.y;
   if(pip(x,z,PLZ)||pip(x,z,TERR)){if(pip(x,z,LAWN))return Y0+0.45;return Y0;}
   return null;}
 API.surf=surf;
 
-function build(){
+// Keep the original shell and walkable surface active until every part is ready.
+function scheduleSteps(name,steps,onError){
+  const advance=deadline=>{
+    try{do{if(steps.next().done)return true;}while(performance.now()<deadline);}
+    catch(err){if(!onError)throw err;onError(err);return true;}
+    return false;
+  };
+  if(window.BuildQueue?.slices)BuildQueue.slices(name,advance);
+  else advance(Infinity);
+}
+function* build(){
   b=G.B.find(o=>o.dong==="303");if(!b){console.warn("[B303] 건물 없음");return;}
   API._building=true;
   gh=(window.Roads&&Roads.groundHeight)?Roads.groundHeight:G.hAt;
@@ -178,7 +200,7 @@ function build(){
   const env=()=>(window.Render&&Render.envMap)||G.scene.environment||null;
 
   /* ── 1) 날개동(외벽, 파라펫, 옥상, 설비, 아트리움 안쪽 벽) ── */
-  const W=Acc(),field=Acc(),flatWings=Acc();const KW=[1,1,1],KAO=[0.84,0.84,0.83],KCAP=col("#f2f3f1"),KIN=col("#d9dbd8"),KAC=col("#9fa4a6"),KACD=col("#7c8184");
+  const W=Acc(),wingSides=[],flatWings=Acc();const KW=[1,1,1],KAO=[0.84,0.84,0.83],KCAP=col("#f2f3f1"),KIN=col("#d9dbd8"),KAC=col("#9fa4a6"),KACD=col("#7c8184");
   let hs=7;const hsh=()=>{hs=(hs*48271)%2147483647;return hs/2147483647;};
   const groundMin=(a,c)=>{let m=1e9;for(let t=0;t<=1.001;t+=0.25)m=Math.min(m,gh(lerp(a[0],c[0],t),lerp(a[1],c[1],t)));return m-0.6;};
   // 변 하나의 외벽: 층마다 무늬 줄과 가로 위치를 바꿔 불규칙한 창
@@ -191,7 +213,7 @@ function build(){
         quad(A,[pa[0],y0,pa[1]],[pc[0],y0,pc[1]],[pc[0],yc,pc[1]],[pa[0],ya,pa[1]],[u0,V(y0)],[u1,V(y0)],[u1,V(yc)],[u0,V(ya)],KW,N,k===kLo?KAO:KW);}}}
   // Storey-height OSC panels on the two research wings. The short elevations
   // bracketing the glass atrium have different sets of openings in the completion photo.
-  function precastFace(A,a,c,N,ground,block,edge){
+  function* precastFace(A,a,c,N,ground,block,edge){
     const length=Math.hypot(c[0]-a[0],c[1]-a[1]);
     const axis=[(c[0]-a[0])/length,(c[1]-a[1])/length];
     const northEnd=block===BL.NE&&edge===1,southEnd=block===BL.SE&&edge===1;
@@ -232,6 +254,7 @@ function build(){
         // Narrow joint between individual off-site wall units. Do not cut through glazing.
         front("joint",0,.017,0,FH,.006);
         front("joint",0,width,0,.016,.006);
+        yield;
       }
     }
   }
@@ -242,12 +265,12 @@ function build(){
     for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n];const [nx,nz]=nrm(a,c,s);const N=[nx,0,nz];
       const floor=groundMin(a,c);
       wall(flatWings,a,c,floor,WT,WT,N,{store:B.store});
-      precastFace(field,a,c,N,floor,B,i);
+      wingSides.push([a,c,N,floor,B,i]);
       quad(W,[a[0],WT,a[1]],[c[0],WT,c[1]],[c[0],TOP,c[1]],[a[0],TOP,a[1]],PLAIN,PLAIN,PLAIN,PLAIN,KCAP,N);
       const ia=I[i],ic=I[(i+1)%n];quad(W,[ia[0],ROOF,ia[1]],[ic[0],ROOF,ic[1]],[ic[0],TOP,ic[1]],[ia[0],TOP,ia[1]],PLAIN,PLAIN,PLAIN,PLAIN,KIN,[-nx,0,-nz]);
       quad(W,[a[0],TOP,a[1]],[c[0],TOP,c[1]],[ic[0],TOP,ic[1]],[ia[0],TOP,ia[1]],PLAIN,PLAIN,PLAIN,PLAIN,KCAP,[0,1,0]);}
     flat(W,I,ROOF,col("#ffffff"),()=>ROOFG);}
-  for(const k in BL)block(BL[k]);
+  for(const k in BL){yield;block(BL[k]);}
   // 가운데 C: 유리 아트리움 변을 뺀 외벽(위는 지붕면을 따라 비스듬)
   for(let i=0;i<CP.length;i++){if(FACADE_E.includes(i))continue;const a=CP[i],c=CP[(i+1)%CP.length];const [nx,nz]=nrm(a,c,Math.sign(area(CP))||1);
     wall(W,a,c,groundMin(a,c),roofH(a[0],a[1]),roofH(c[0],c[1]),[nx,0,nz],{});}
@@ -263,15 +286,18 @@ function build(){
   {const B=BL.SW;let p=loc(B,0.08,0.5);box(W,p[0],B.roof,p[1],3.4,4.0,2.6,-B.ang,KCAP,PLAIN);}
   // 1층 일부: 북쪽 아래층 주차장 진입구(어두운 필로티 구멍)
   {const a=[33,1269.7],c=[40,1269.7],y=Math.min(gh(33,1269.7),gh(40,1269.7));quad(W,[a[0],y-0.2,a[1]-0.06],[c[0],y-0.2,c[1]-0.06],[c[0],y+3.0,c[1]-0.06],[a[0],y+3.0,a[1]-0.06],DARKS,DARKS,DARKS,DARKS,col("#ffffff"),[0,0,-1]);}
-  const withShell=facade=>{
-    const A=Acc();
-    for(const key of Object.keys(A))A[key]=W[key].concat(facade[key]);
-    return toGeo(A);
-  };
-  const wingGeo=withShell(field),distantWings=withShell(flatWings);
+  const permanent=W.p.length/3;
+  for(const key of Object.keys(W))W[key]=W[key].concat(flatWings[key]);
+  const distantWings=toGeo(W);
+  for(const key of Object.keys(W)){W[key].length=0;flatWings[key].length=0;}
+  function* closeWings(){
+    const field=Acc();field.indices=[];
+    for(const side of wingSides)yield* precastFace(field,...side);
+    return toGeo(field);
+  }
   const wingM=new T.MeshStandardMaterial({color:"#ffffff",map:FT,emissive:0xffcf73,emissiveMap:FE,emissiveIntensity:0,roughnessMap:FR,metalnessMap:FR,roughness:1,metalness:1,vertexColors:true,envMapIntensity:0.75});
   window.NightLights&&NightLights.patch(wingM,{kind:"lab",cells:[4,4],base:0.64});// 밤 창: 공통 밝기, 켜진 비율, 색(night-lights.js)
-  const m=b.mesh;if(m.geometry)m.geometry.dispose();m.geometry=wingGeo;m.material=wingM;m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);m.castShadow=true;m.receiveShadow=true;m.userData.b303=1;
+  yield;
 
   /* ── 2) 유리(아트리움 동쪽 면, 유리 지붕, 트러스 옆면과 지붕, 엘리베이터 타워) ── */
   const GA=Acc(),gw=[1,1,1];const GV=y=>(y-Y0)/FH;
@@ -281,6 +307,7 @@ function build(){
     quad(GA,[x,roofH(x,r0[0]),r0[0]],[x1,roofH(x1,r1[0]),r1[0]],[x1,roofH(x1,r1[1]),r1[1]],[x,roofH(x,r0[1]),r0[1]],[x/3,r0[0]/3],[x1/3,r1[0]/3],[x1/3,r1[1]/3],[x/3,r0[1]/3],gw,[0,1,0]);}
   const glassM=new T.MeshStandardMaterial({color:"#ffffff",map:glassTex(),transparent:true,depthWrite:false,side:T.DoubleSide,metalness:0.6,roughness:0.08,envMapIntensity:1.25,emissive:"#ffb366",emissiveIntensity:0});
 
+  yield;
   /* ── 3) 태양광과 금속 지붕 ── */
   const SA=Acc(),sw=[1,1,1],SDK=[0.9,0.9,0.9];let nMod=0;
   const seamBand=(P,xa,xb,off)=>{for(let x=xa;x<xb-1e-6;x+=0.6){const x1=Math.min(xb,x+0.6);const r0=zRange(P,x+1e-4),r1=zRange(P,x1-1e-4);if(!r0||!r1)continue;
@@ -308,6 +335,7 @@ function build(){
   const solarM=new T.MeshStandardMaterial({color:"#ffffff",map:ST1,roughnessMap:ST2,metalnessMap:ST2,roughness:1,metalness:1,vertexColors:true,envMapIntensity:1.0});
   const solar=new T.Mesh(toGeo(SA),solarM);solar.name="b303-solar";solar.receiveShadow=true;
 
+  yield;
   /* ── 4) 낙엽송 글루램 격자(InstancedMesh) ── */
   const inst=[];const WOOD=new T.Color("#c98d50"),SLAB=new T.Color("#dcd8cf"),DARKW=new T.Color("#a4703f");
   const put=(x,y,z,sx,sy,sz,rx,c)=>inst.push({x,y,z,sx,sy,sz,rx:rx||0,c});
@@ -325,10 +353,11 @@ function build(){
     inst.forEach((o,i)=>{E.set(o.rx,0,0);Q.setFromEuler(E);M.compose(V.set(o.x,o.y,o.z),Q,S.set(o.sx,o.sy,o.sz));timber.setMatrixAt(i,M);timber.setColorAt(i,o.c);});
     timber.instanceMatrix.needsUpdate=true;if(timber.instanceColor)timber.instanceColor.needsUpdate=true;timber.computeBoundingSphere();}
 
+  yield;
   /* ── 5) 대지: 광장, 옹벽, 난간, 화단, 계단, 데크 다리, 착지, 엘리베이터, 트러스, 주차장 ── */
   const ST=Acc(),LH=Acc();
   const K={pave:[1,1,1],pave2:[0.94,0.94,0.93],conc:col("#d4cfc6"),cort:col("#8a4a2a"),cort2:col("#7a4024"),grass:col("#7fa75a"),grass2:col("#6f9a4c"),curb:col("#bdb7ab"),
-    rail:col("#2c3135"),steel:col("#1f2326"),wood:col("#b07a45"),wood2:col("#9c6a3a"),asph:col("#55585a"),asph2:col("#4d5052"),line:col("#f2f2ee"),led:col("#ffd9a0"),trunk:col("#5a4634"),
+    rail:col("#2c3135"),steel:col("#1f2326"),wood:col("#b07a45"),wood2:col("#9c6a3a"),asph:col("#55585a"),asph2:col("#4d5052"),line:col("#f2f2ee"),led:col("#ffd9a0"),
     leaf:col("#5f8f45"),leaf2:col("#77a656"),cyp:col("#3f6a3a"),deckG:col("#c9c6bf"),soff:col("#6e6c68")};
   const PU=(x,z)=>[x/4,z/4];
   const railSeg=(p0,y0,p1,y1,glass)=>{const L=Math.hypot(p1[0]-p0[0],p1[1]-p0[1]);if(L<0.05)return;
@@ -339,6 +368,7 @@ function build(){
   // caps, angled steel footings, half-storey links and the laminated AI Wave.
   const mullion=col("#4b5050"),laminate=col("#b98752"),railSteel=col("#575c5c");
   for(const edge of FACADE_E){
+    yield;
     const a=CP[edge],b=CP[edge+1],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
     const [nx,nz]=nrm(a,b,Math.sign(area(CP)));
     const at=(t,y)=>[lerp(a[0],b[0],t)+nx*.07,y,lerp(a[1],b[1],t)+nz*.07];
@@ -409,6 +439,7 @@ function build(){
     beam(ST,joint,[66.5,Y0+8.1,z],.33,.46,laminate);
   }
   for(let j=0;j<14;j++){
+    yield;
     const z=1281.15+j*.96;
     const r=xRange(AG,z);if(!r)continue;
     const loft=t=>{
@@ -429,6 +460,7 @@ function build(){
     }
   }
   for(let level=2;level<6;level++){
+    yield;
     const x=level%2?58.9:63.3,range=zRange(AG,x);if(!range)continue;
     const z0=range[0]+.18,z1=range[1]-.20,low=Y0+level*FH,high=low+FH*.5;
     if(high>Math.min(roofH(x,z0),roofH(x,z1))-.9)continue;
@@ -466,6 +498,7 @@ function build(){
     for(const sg of [-1,1]){if(f.noRail===sg)continue;const q0=[o[0]+sg*px*(w/2-0.1),o[1]+sg*pz*(w/2-0.1)],q1=[o[0]+u[0]*len+sg*px*(w/2-0.1),o[1]+u[1]*len+sg*pz*(w/2-0.1)];railSeg(q0,yT,q1,yB,false);}
     return f;};
   const landing=(P,y)=>{LANDS.push({p:P,y});};
+  yield;
   // 광장 + 테라스
   const faceN=(nx,nz)=>nz<-0.6?K.cort:K.conc;
   // 북쪽 지그재그 데크 계단(먼저 등록해야 광장 난간이 열린다)
@@ -477,20 +510,15 @@ function build(){
   function terraceSolid(P,y){flat(ST,P,y,K.wood,()=>PP);const s=Math.sign(area(P))||1;for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length];const [nx,nz]=nrm(a,c,s);const g0=gh(a[0],a[1])-0.4,g1=gh(c[0],c[1])-0.4;
       quad(ST,[a[0],Math.min(g0,y),a[1]],[c[0],Math.min(g1,y),c[1]],[c[0],y+0.12,c[1]],[a[0],y+0.12,a[1]],PP,PP,PP,PP,K.cort2,[nx,0,nz]);}}
   terrace(PLZ,Y0,faceN,otherDeck(PLZ));terrace(TERR,Y0,faceN,otherDeck(TERR));
+  yield;
   // 잔디 화단(45cm, 화강석 테두리) + 나무 한 그루
   {const P=LAWN,s=Math.sign(area(P))||1;flat(ST,P,Y0+0.45,K.grass,()=>PP);for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length];const [nx,nz]=nrm(a,c,s);quad(ST,[a[0],Y0-0.05,a[1]],[c[0],Y0-0.05,c[1]],[c[0],Y0+0.5,c[1]],[a[0],Y0+0.5,a[1]],PP,PP,PP,PP,K.curb,[nx,0,nz]);}
-    const tx=78,tz=1261,ty=Y0+0.45;box(ST,tx,ty,tz,0.25,0.25,2.4,0,K.trunk);box(ST,tx,ty+2.1,tz,2.4,2.4,2.2,0.5,K.leaf);box(ST,tx,ty+2.6,tz,1.8,1.8,1.6,1.2,K.leaf2);}
-  // 광장 가장자리의 어린 나무. 정면 출입문에서 데크까지는 통로를 비운다.
+  }
+  const plazaTrees=[{x:78,y:Y0+.45,z:1261,width:2.8,height:4.5}];
   for(const [x,z,turn] of [[77.4,1278.2,.45],[77.4,1285.3,2.2],[77.4,1300.0,1.1]]){
     box(ST,x,Y0+.015,z,1.25,1.25,.04,0,K.curb);
-    beam(ST,[x,Y0+.04,z],[x+.08,Y0+3.65,z-.11],.12,.13,K.trunk);
-    for(let j=0;j<6;j++){
-      const a=turn+j*2.4,dx=Math.cos(a),dz=Math.sin(a),y=Y0+1.7+j*.27;
-      const joint=[x+.54*dx,y+.72,z+.54*dz];
-      beam(ST,[x+.05,y,z-.05],joint,.067,.071,K.trunk);
-      beam(ST,joint,[x+.91*dx,y+1.48,z+1.02*dz],.032,.036,K.trunk);
-      beam(ST,joint,[joint[0]-.32*dz,y+1.21,joint[2]+.32*dx],.026,.029,K.trunk);
-    }
+    plazaTrees.push({x,y:Y0+.035,z,height:4.5,width:2.4,yaw:turn});
+    // Short tripod stakes remain at the bases of the newly planted trees.
     for(let j=0;j<3;j++){
       const a=turn+j*Math.PI*2/3;
       beam(ST,[x+.57*Math.cos(a),Y0+.05,z+.57*Math.sin(a)],[x+.07*Math.cos(a),Y0+1.30,z+.07*Math.sin(a)],.047,.05,K.wood2);
@@ -516,6 +544,7 @@ function build(){
     flat(ST,P,Y0-1.0,K.soff,()=>PP,[0,-1,0]);
     for(let x=91;x<103;x+=3)box(LH,x,Y0-1.03,1256.5,0.6,0.25,0.02,0,col("#fff2d6"));
     STICKY.push({p:P,y:Y0,x0:88.9,x1:103.4});}
+  yield;
   // 동쪽 착지, 엘리베이터 타워, 계단
   {landing(LAND,Y0);
     const e=ELEV,gb=gh(e.x,e.z)-0.3,top=Y0+4.2,hw=e.w/2;
@@ -530,6 +559,7 @@ function build(){
     let foot=gh(ESTAIR.x0+5,(ESTAIR.z0+ESTAIR.z1)/2);for(let it=0;it<3;it++){const n=Math.max(1,Math.round((Y0-foot)/0.165));const run=n*0.31;foot=gh(ESTAIR.x0+run+0.3,(ESTAIR.z0+ESTAIR.z1)/2);}
     if(Y0-foot>0.3){const n=Math.round((Y0-foot)/0.165);flight([ESTAIR.x0,(ESTAIR.z0+ESTAIR.z1)/2],[1,0],n*0.31,ESTAIR.z1-ESTAIR.z0,Y0,foot+0.03,K.conc);}
     terrace(LAND,Y0,()=>K.conc,(x,z)=>otherDeck(LAND)(x,z)||(x>ELEVR.x0-0.4&&x<ELEVR.x1+0.4&&z>ELEVR.z0-0.4&&z<ELEVR.z1+0.4));}
+  yield;
   // 312동으로 가는 검은 철골 트러스 다리(유리 지붕, 유리 옆면)
   {const [sx,sz]=TRUSS.s,[ex,ez]=TRUSS.e;const L0=Math.hypot(ex-sx,ez-sz),ux=(ex-sx)/L0,uz=(ez-sz)/L0,px=-uz,pz=ux;let tEnd=L0;
     for(let t=0;t<=L0;t+=0.2){if(pip(sx+ux*t,sz+uz*t,TERR)||pip(sx+ux*t,sz+uz*t,PLZ)){tEnd=t+0.5;break;}}
@@ -548,6 +578,7 @@ function build(){
     const SP=[at(0.2,-w,0),at(tEnd-0.6,-w,0),at(tEnd-0.6,w,0),at(0.2,w,0)].map(q=>[q[0],q[2]]);STICKY.push({p:SP,y:Y0});
     API.truss={len:+L0.toFixed(1),tEnd:+tEnd.toFixed(1),deck:+Y0.toFixed(2),under:+(Y0-gh(P(tEnd/2)[0],P(tEnd/2)[1])).toFixed(1)};
     void deck;}
+  yield;
   // 주차장: 아스팔트, 주차선, 화단 띠, 가로등, 출입 차단기
   const lotY=(x,z)=>Math.max(gh(x,z),G.hAt(x,z))+0.1;const stalls=[];
   drape(ST,LOT,3,lotY,K.asph,()=>PP,(x,z)=>((Math.floor(x/3)+Math.floor(z/3))%2)?K.asph:K.asph2);
@@ -569,14 +600,20 @@ function build(){
       beam(ST,[x-1.2,y+0.95,z],[x+3.4,y+0.95,z-2.3],0.08,0.08,col("#e6e6e0"));box(LH,x-2.6+0.92,y+1.2,z,0.04,1.0,0.6,0.5,col("#ffe3b0"));}
     API.lot={stalls:stalls.length};}
   /* ── 재질, 메시 ── */
-  const PT=paveTex();
+  const PT=yield* paveTex();
   const STM=new T.MeshLambertMaterial({color:"#ffffff",map:PT,vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
   const LHM=new T.MeshBasicMaterial({color:"#8a8e91",vertexColors:true});
-  const grp=new T.Group();grp.name="b303";G.scene.add(grp);
+  const grp=new T.Group();grp.name="b303";
   const glass=new T.Mesh(toGeo(GA),glassM);glass.renderOrder=2;glass.name="b303-glass";
+  yield;
   const site=new T.Mesh(toGeo(ST),STM);site.receiveShadow=true;site.castShadow=!MOBILE;site.name="b303-site";
+  yield;
   const lights=new T.Mesh(toGeo(LH),LHM);lights.name="b303-lights";
-  const near=new T.Group();near.name="b303-near";near.add(timber,site,lights);grp.add(glass,solar,near);
+  const near=new T.Group();near.name="b303-near";near.add(timber,site,lights);
+  const trees=WoodlandTrees.instances("broad",plazaTrees);trees.castShadow=!MOBILE;trees.receiveShadow=true;near.add(trees);
+  grp.add(glass,solar,near);
+  const m=b.mesh;if(m.geometry)m.geometry.dispose();m.geometry=distantWings;m.material=wingM;m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);m.castShadow=true;m.receiveShadow=true;m.userData.b303=1;
+  G.scene.add(grp);
   for(const o of [glass,solar,timber,site,lights])o.userData.b303=1;
   const setEnv=em=>{if(!em)return;for(const mm of [wingM,glassM,solarM]){mm.envMap=em;mm.needsUpdate=true;}};setEnv(env());
   addEventListener("gwanak:env",e=>setEnv(e&&e.detail&&e.detail.envMap));
@@ -585,11 +622,11 @@ function build(){
   b.bld={roofY:BL.SE.roof,wallTop:Y0+7*FH,floorH:FH,anchor:Y0};
   API.meshes={wings:m,glass,solar,timber,site,lights,cars:null,group:grp};
   API.stats={Y0:+Y0.toFixed(2),roadTop:+roadTop.toFixed(2),clear:+(Y0-1.0-roadTop).toFixed(2),modules:nMod,timber:inst.length,stalls:stalls.length,
-    tris:{wings:wingGeo.attributes.position.count/3,glass:GA.p.length/9,solar:SA.p.length/9,site:ST.p.length/9,lights:LH.p.length/9},draws:6};
+    tris:{wings:distantWings.attributes.position.count/3,glass:GA.p.length/9,solar:SA.p.length/9,site:ST.p.length/9,lights:LH.p.length/9},draws:7};
   /* ── 주차된 차: AssetLib car_* 를 한 메시로 합친다(없으면 절차 모델) ── */
   {sd=909;const fill=MOBILE?0.45:0.62;const picks=stalls.filter(()=>rnd()<fill);const COLS=["#f4f4f2","#1d1f22","#9aa0a6","#c9ccd0","#2b3a55","#7a1f24","#e8e6df","#3c4a3e"];
     const place=picks.map(s=>({x:s.x,z:s.z+(rnd()-0.5)*0.25,ry:(s.face>0?Math.PI:0)+(rnd()-0.5)*0.06,c:new T.Color(COLS[Math.floor(rnd()*COLS.length)]),k:Math.floor(rnd()*3)}));
-    const finish=(geo,mat)=>{const cars=new T.Mesh(geo,mat);cars.name="b303-cars";cars.userData.b303=1;cars.castShadow=!MOBILE;near.add(cars);API.meshes.cars=cars;API.stats.cars=place.length;API.stats.draws=7;};
+    const finish=(geo,mat)=>{const cars=new T.Mesh(geo,mat);cars.name="b303-cars";cars.userData.b303=1;cars.castShadow=!MOBILE;near.add(cars);API.meshes.cars=cars;API.stats.cars=place.length;API.stats.draws=8;};
     const merge=(parts)=>{let nv=0;for(const p of place)nv+=parts[p.k].getAttribute("position").count*(parts[p.k].index?0:1)+(parts[p.k].index?parts[p.k].index.count:0);
       const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),cl=new Float32Array(nv*3);let o=0;const M=new T.Matrix4(),NM=new T.Matrix3(),V=new T.Vector3(),Q=new T.Quaternion(),E=new T.Euler();
       for(const p of place){const g=parts[p.k];const P=g.getAttribute("position"),N=g.getAttribute("normal"),C=g.getAttribute("color");const idx=g.index?g.index.array:null;
@@ -616,39 +653,109 @@ function build(){
     f._b303=1;Roads.lift=f;}
   /* 매 0.3초: 시야 밖 숨김, 밤 불빛 */
   const FAR=MOBILE?450:700;const C0=[60,1295];let lastE=-1;const dayC=new T.Color("#8a8e91"),nightC=new T.Color("#ffffff");
-  setInterval(()=>{try{const c=G.camera.position,d=Math.hypot(c.x-C0[0],c.z-C0[1]);const v=b.mesh.visible;if(!b.collapsed&&!b.ch)m.geometry=d<(MOBILE?180:300)?wingGeo:distantWings;grp.visible=v;near.visible=v&&d<FAR;
+  const updateWings=FacadeOpening.streamFacade(b,distantWings,permanent,MOBILE?180:300,
+    ()=>Math.hypot(G.camera.position.x-C0[0],G.camera.position.z-C0[1]),closeWings,
+    count=>{API.stats.tris.wings=count;});
+  setInterval(()=>{try{const c=G.camera.position,d=Math.hypot(c.x-C0[0],c.z-C0[1]);const v=b.mesh.visible;updateWings();grp.visible=v;near.visible=v&&d<FAR;
     const e=G.MATS&&G.MATS.brick?G.MATS.brick[1].emissiveIntensity:0;if(Math.abs(e-lastE)>0.01){lastE=e;const k=clamp(e/0.8,0,1);
       const nb=window.NightLights&&!NightLights.off?Math.min(1,NightLights.bright*1.3):1;wingM.emissiveIntensity=e*1.05;woodM.emissiveIntensity=(0.015+k*0.1)*nb;/* 목재 틀이 밤에 통째로 주황으로 빛나던 것: 은은한 반사광만(렌더 2차) */glassM.emissiveIntensity=k*0.45*nb;LHM.color.copy(dayC).lerp(nightC,k);}}catch(err){}},300);
   API.ready=true;API._building=false;
-  [0,4000,15000,45000].forEach(t=>setTimeout(clearSite,t));
+  [0,4000,15000,45000].forEach(t=>setTimeout(scheduleClear,t));
   console.log("[B303]",JSON.stringify(API.stats));
 }
 
 /* ───────── 다른 모듈이 둔 것 정리: 광장, 다리 밑, 주차장, 건물 자리 ───────── */
-function clearSite(){if(!G||!API.ready)return;const C=[];const add=(P,ymax)=>C.push({p:P,b:bb(P),ymax});
+function* clearSite(){if(!G||!API.ready)return;const C=[];const add=(P,ymax)=>C.push({p:P,b:bb(P),ymax});
   add(PLZ,Y0-0.3);add(TERR,Y0-0.3);add(CROSS,Y0-0.6);add(LAND,Y0-0.3);add(LOT,1e9);add(UNION,1e9);add([[77.5,1246.3],[89.3,1246.3],[89.3,1254.3],[77.5,1254.3]],Y0);
   {const [sx,sz]=TRUSS.s,[ex,ez]=TRUSS.e,L=Math.hypot(ex-sx,ez-sz),px=-(ez-sz)/L*2.6,pz=(ex-sx)/L*2.6;add([[sx-px,sz-pz],[ex-px,ez-pz],[ex+px,ez+pz],[sx+px,sz+pz]],Y0-0.3);}
-  const hit=(x,y,z)=>{for(const c of C){if(y>c.ymax)continue;if(x<c.b[0]||x>c.b[2]||z<c.b[1]||z>c.b[3])continue;if(pip(x,z,c.p))return true;}return false;};
-  const mine=new Set();G.scene.traverse(o=>{if(o.userData&&o.userData.b303)mine.add(o);});for(const bq of G.B)if(bq.ch&&bq.ch.im)mine.add(bq.ch.im);
-  const steps=G.scene.getObjectByName("lm-steps"),rd=G.scene.getObjectByName("real-details");const merged=new Set();
-  for(const r of [steps,rd])if(r)r.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh)merged.add(o);});
-  let ni=0,nt=0;const M=new T.Matrix4(),V=new T.Vector3(),Z=new T.Matrix4().makeScale(0,0,0);
-  G.scene.traverse(o=>{if(mine.has(o)||o===b.mesh)return;
-    if(o.isInstancedMesh){if(o.instanceMatrix.usage===T.DynamicDrawUsage||o.userData.sports)return;let ch=false;o.updateMatrixWorld();
-      for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);if(M.elements[0]===0&&M.elements[5]===0)continue;V.setFromMatrixPosition(M).applyMatrix4(o.matrixWorld);if(hit(V.x,V.y,V.z)){o.setMatrixAt(i,Z);ch=true;ni++;}}
-      if(ch)o.instanceMatrix.needsUpdate=true;}
-    else if(merged.has(o)){const g=o.geometry,P=g.getAttribute("position");if(!P)return;o.updateMatrixWorld();const W=o.matrixWorld;const idx=g.index;let ch=false;const A=new T.Vector3(),B2=new T.Vector3(),Cc=new T.Vector3();
-      const n=idx?idx.count:P.count;for(let i=0;i<n;i+=3){const a=idx?idx.getX(i):i,b1=idx?idx.getX(i+1):i+1,c=idx?idx.getX(i+2):i+2;if(a===b1&&b1===c)continue;
-        A.fromBufferAttribute(P,a).applyMatrix4(W);B2.fromBufferAttribute(P,b1).applyMatrix4(W);Cc.fromBufferAttribute(P,c).applyMatrix4(W);
-        if(!hit((A.x+B2.x+Cc.x)/3,(A.y+B2.y+Cc.y)/3,(A.z+B2.z+Cc.z)/3))continue;ch=true;nt++;
-        if(idx){idx.setX(i+1,a);idx.setX(i+2,a);}else{P.setXYZ(b1,P.getX(a),P.getY(a),P.getZ(a));P.setXYZ(c,P.getX(a),P.getY(a),P.getZ(a));}}
-      if(ch){if(idx)idx.needsUpdate=true;else P.needsUpdate=true;}}});
-  API.cleared={inst:(API.cleared?API.cleared.inst:0)+ni,tris:(API.cleared?API.cleared.tris:0)+nt};}
-API.clearSite=clearSite;
+  const bounds=bb(C.flatMap(c=>c.p));
+  const hit=(x,y,z)=>{
+    if(x<bounds[0]||z<bounds[1]||x>bounds[2]||z>bounds[3])return false;
+    for(const c of C)if(y<=c.ymax&&x>=c.b[0]&&x<=c.b[2]&&z>=c.b[1]&&z<=c.b[3]&&pip(x,z,c.p))return true;
+    return false;
+  };
+  const buildings=new Set(G.B.map(building=>building.ch?.im));
+  const selectedRoots=new Set(),merged=new Set(),targets=[];
+  G.scene.traverse(o=>{
+    if(merged.has(o.parent))merged.add(o);
+    if((o.name==="lm-steps"||o.name==="real-details")&&!selectedRoots.has(o.name)){
+      selectedRoots.add(o.name);merged.add(o);
+    }
+    if(o.userData.b303||o===b.mesh||buildings.has(o))return;
+    if(o.isInstancedMesh){
+      if(o.instanceMatrix.usage!==T.DynamicDrawUsage&&!o.userData.sports)targets.push(o);
+    }else if(o.isMesh&&merged.has(o))targets.push(o);
+  });
+
+  const A=new T.Vector3(),B=new T.Vector3(),D=new T.Vector3(),zero=new T.Matrix4().makeScale(0,0,0);
+  let ni=0,nt=0;
+  for(const o of targets){
+    yield;
+    o.updateMatrixWorld();
+    if(o.isInstancedMesh){
+      const matrices=o.instanceMatrix.array;
+      let dirty=false;
+      for(let start=0;start<o.count;start+=256){
+        for(let i=start,end=Math.min(o.count,start+256);i<end;i++){
+          const k=i*16;
+          if(matrices[k]===0&&matrices[k+5]===0)continue;
+          A.fromArray(matrices,k+12).applyMatrix4(o.matrixWorld);
+          if(hit(A.x,A.y,A.z)){o.setMatrixAt(i,zero);ni++;dirty=true;}
+        }
+        yield;
+      }
+      if(dirty)o.instanceMatrix.needsUpdate=true;
+      continue;
+    }
+    const g=o.geometry,P=g.getAttribute("position"),idx=g.index;
+    if(!P)continue;
+    // Merged campus chunks already carry a geometry sphere. A triangle centroid
+    // is inside it. Row norms also cover rotated, non-uniform parent scales.
+    const sphere=g.boundingSphere;
+    if(sphere&&P.version===0){
+      const m=o.matrixWorld.elements,r=sphere.radius;
+      A.copy(sphere.center).applyMatrix4(o.matrixWorld);
+      const rx=r*Math.hypot(m[0],m[4],m[8]),rz=r*Math.hypot(m[2],m[6],m[10]);
+      if(A.x+rx<bounds[0]||A.z+rz<bounds[1]||A.x-rx>bounds[2]||A.z-rz>bounds[3])continue;
+    }
+    const n=idx?idx.count:P.count;
+    let dirty=false;
+    for(let start=0;start<n;start+=3*256){
+      for(let i=start,end=Math.min(n,start+3*256);i<end;i+=3){
+        const a=idx?idx.getX(i):i,b1=idx?idx.getX(i+1):i+1,c=idx?idx.getX(i+2):i+2;
+        if(a===b1&&b1===c)continue;
+        A.fromBufferAttribute(P,a).applyMatrix4(o.matrixWorld);
+        B.fromBufferAttribute(P,b1).applyMatrix4(o.matrixWorld);
+        D.fromBufferAttribute(P,c).applyMatrix4(o.matrixWorld);
+        if(!hit((A.x+B.x+D.x)/3,(A.y+B.y+D.y)/3,(A.z+B.z+D.z)/3))continue;
+        if(idx){idx.setX(i+1,a);idx.setX(i+2,a);}
+        else{P.setXYZ(b1,P.getX(a),P.getY(a),P.getZ(a));P.setXYZ(c,P.getX(a),P.getY(a),P.getZ(a));}
+        dirty=true;nt++;
+      }
+      yield;
+    }
+    if(dirty)(idx||P).needsUpdate=true;
+  }
+  API.cleared={inst:(API.cleared?.inst||0)+ni,tris:(API.cleared?.tris||0)+nt};
+}
+let activeClear=null,clearAgain=false;
+function scheduleClear(){
+  if(activeClear){clearAgain=true;return;}
+  function* passes(){
+    try{do{clearAgain=false;yield* clearSite();}while(clearAgain);}
+    finally{activeClear=null;}
+  }
+  activeClear=passes();
+  scheduleSteps("B303.clearSite",activeClear);
+}
+API.clearSite=()=>{
+  if(activeClear){clearAgain=true;while(!activeClear.next().done){}}
+  else{const pass=clearSite();while(!pass.next().done){}}
+};
 
 /* ───────── 시작 ───────── */
 (function wait(n){const g=window.__g;if(g&&g.B&&g.scene&&g.hAt&&g.camera){G=g;
-    const go=((f)=>window.BuildQueue?BuildQueue.wrap("B303",f,{dong:"303"}):f)(()=>{try{build();}catch(e){console.warn("[B303]",e);API.error=String(e&&e.stack||e);API._building=false;}}); /* 첫 화면 뒤 가까운 것부터 짓기(perf.js BuildQueue) */
+    const go=((f)=>window.BuildQueue?BuildQueue.wrap("B303",f,{dong:"303"}):f)(()=>scheduleSteps("B303.model",build(),e=>{console.warn("[B303]",e);API.error=String(e&&e.stack||e);API._building=false;})); /* 첫 화면 뒤 가까운 것부터 짓기(perf.js BuildQueue) */
     if(window.Roads&&Roads.whenReady&&!Roads.off){let done=false;Roads.whenReady(()=>{if(!done){done=true;go();}});setTimeout(()=>{if(!done){done=true;go();}},12000);}else go();}
   else if(n<1200)setTimeout(()=>wait(n+1),100);})(0);
 })();

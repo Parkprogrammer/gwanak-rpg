@@ -1,0 +1,443 @@
+{
+  "comparison": "pr/game-performance",
+  "renderer": "ANGLE Metal on Apple M5 Pro",
+  "renderSample": "One live frame for each fixed game pose. Draw counts include render passes triggered during that frame.",
+  "coldNetwork": {
+    "downloadMbps": 20,
+    "uploadMbps": 10,
+    "latencyMs": 40,
+    "serviceWorker": false,
+    "externalFonts": false,
+    "viewport": [
+      390,
+      844
+    ],
+    "dpr": 2
+  },
+  "before": {
+    "revision": "178cc96c0397309fe0f5edcc9f309dc4f92f6de2",
+    "browser": "158.0.8127.88",
+    "mid": {
+      "quality": "mid",
+      "drawBuffer": [
+        1280,
+        720
+      ],
+      "geometryTriangles": {
+        "pine": 176,
+        "broadleaf": 240,
+        "roadTree": 240
+      },
+      "textureEncodedBodyBytes": {
+        "/tex/woodland-pine.webp": 330004,
+        "/tex/gate-zelkova.webp": 131568,
+        "/tex/woodland-bark.jpg": 17483
+      },
+      "scenes": {
+        "gate": {
+          "road": {
+            "drawCalls": 1,
+            "triangles": 87360
+          },
+          "ridge": {
+            "drawCalls": 1,
+            "triangles": 145440
+          },
+          "all": {
+            "drawCalls": 697,
+            "triangles": 1967968
+          }
+        },
+        "engineering": {
+          "road": {
+            "drawCalls": 1,
+            "triangles": 87360
+          },
+          "ridge": {
+            "drawCalls": 1,
+            "triangles": 145440
+          },
+          "all": {
+            "drawCalls": 255,
+            "triangles": 1235809
+          }
+        }
+      },
+      "startupRenderErrors": 13,
+      "uncaughtPageErrors": []
+    },
+    "low": {
+      "quality": "low",
+      "drawBuffer": [
+        390,
+        844
+      ],
+      "geometryTriangles": {
+        "pine": 176,
+        "broadleaf": 240,
+        "roadTree": 240
+      },
+      "textureEncodedBodyBytes": {
+        "/tex/gate-zelkova.webp": 131568,
+        "/tex/woodland-pine.webp": 330004,
+        "/tex/woodland-bark.jpg": 17483
+      },
+      "scenes": {
+        "gate": {
+          "road": {
+            "drawCalls": 1,
+            "triangles": 87360
+          },
+          "ridge": {
+            "drawCalls": 1,
+            "triangles": 37080
+          },
+          "all": {
+            "drawCalls": 486,
+            "triangles": 1766113
+          }
+        },
+        "engineering": {
+          "road": {
+            "drawCalls": 1,
+            "triangles": 87360
+          },
+          "ridge": {
+            "drawCalls": 1,
+            "triangles": 37080
+          },
+          "all": {
+            "drawCalls": 180,
+            "triangles": 1035049
+          }
+        }
+      },
+      "startupRenderErrors": 13,
+      "uncaughtPageErrors": [],
+      "shadowMatchedScenes": {
+        "gate": {
+          "withoutShadowUpdate": {
+            "road": {
+              "drawCalls": 1,
+              "triangles": 87360
+            },
+            "ridge": {
+              "drawCalls": 1,
+              "triangles": 37080
+            },
+            "all": {
+              "drawCalls": 389,
+              "triangles": 1544021
+            },
+            "shadow": {
+              "drawCalls": 0,
+              "triangles": 0
+            }
+          },
+          "withShadowUpdate": {
+            "road": {
+              "drawCalls": 1,
+              "triangles": 87360
+            },
+            "ridge": {
+              "drawCalls": 1,
+              "triangles": 37080
+            },
+            "all": {
+              "drawCalls": 442,
+              "triangles": 1762738
+            },
+            "shadow": {
+              "drawCalls": 53,
+              "triangles": 218717
+            }
+          }
+        },
+        "engineering": {
+          "withShadowUpdate": {
+            "road": {
+              "drawCalls": 1,
+              "triangles": 87360
+            },
+            "ridge": {
+              "drawCalls": 1,
+              "triangles": 37080
+            },
+            "all": {
+              "drawCalls": 224,
+              "triangles": 1345943
+            },
+            "shadow": {
+              "drawCalls": 44,
+              "triangles": 310900
+            }
+          },
+          "withoutShadowUpdate": {
+            "road": {
+              "drawCalls": 1,
+              "triangles": 87360
+            },
+            "ridge": {
+              "drawCalls": 1,
+              "triangles": 37080
+            },
+            "all": {
+              "drawCalls": 180,
+              "triangles": 1035043
+            },
+            "shadow": {
+              "drawCalls": 0,
+              "triangles": 0
+            }
+          }
+        }
+      }
+    },
+    "mobileColdRuns": [
+      {
+        "treeTextureEncodedBodyBytes": 479055,
+        "treeTextureFirstRequestToLastResponseMs": 634.2,
+        "woodlandReadyFromNavigationMs": 5035.7
+      },
+      {
+        "treeTextureEncodedBodyBytes": 479055,
+        "treeTextureFirstRequestToLastResponseMs": 414.8,
+        "woodlandReadyFromNavigationMs": 5084.4
+      },
+      {
+        "treeTextureEncodedBodyBytes": 479055,
+        "treeTextureFirstRequestToLastResponseMs": 415.1,
+        "woodlandReadyFromNavigationMs": 5749.7
+      }
+    ]
+  },
+  "after": {
+    "revision": "a4a81b640d21389cd1524431b01939626ad4b547",
+    "browser": "158.0.8127.88",
+    "mid": {
+      "quality": "mid",
+      "drawBuffer": [
+        1280,
+        720
+      ],
+      "geometryTriangles": {
+        "pine": 84,
+        "broadleaf": 108,
+        "roadTree": 108
+      },
+      "textureEncodedBodyBytes": {
+        "/tex/woodland-pine-atlas.webp": 198428,
+        "/tex/woodland-broad-atlas.webp": 97858
+      },
+      "scenes": {
+        "gate": {
+          "road": {
+            "drawCalls": 1,
+            "triangles": 10476
+          },
+          "ridge": {
+            "drawCalls": 9,
+            "triangles": 54540
+          },
+          "all": {
+            "drawCalls": 696,
+            "triangles": 1780723
+          }
+        },
+        "engineering": {
+          "road": {
+            "drawCalls": 1,
+            "triangles": 11988
+          },
+          "ridge": {
+            "drawCalls": 12,
+            "triangles": 72720
+          },
+          "all": {
+            "drawCalls": 266,
+            "triangles": 1064604
+          }
+        }
+      },
+      "startupRenderErrors": 0,
+      "uncaughtPageErrors": []
+    },
+    "low": {
+      "quality": "low",
+      "drawBuffer": [
+        390,
+        844
+      ],
+      "geometryTriangles": {
+        "pine": 84,
+        "broadleaf": 108,
+        "roadTree": 108
+      },
+      "textureEncodedBodyBytes": {
+        "/tex/woodland-pine-atlas-small.webp": 58708,
+        "/tex/woodland-broad-atlas-small.webp": 40832
+      },
+      "scenes": {
+        "gate": {
+          "road": {
+            "drawCalls": 1,
+            "triangles": 10476
+          },
+          "ridge": {
+            "drawCalls": 6,
+            "triangles": 9270
+          },
+          "all": {
+            "drawCalls": 402,
+            "triangles": 1433097
+          }
+        },
+        "engineering": {
+          "road": {
+            "drawCalls": 1,
+            "triangles": 11988
+          },
+          "ridge": {
+            "drawCalls": 6,
+            "triangles": 9270
+          },
+          "all": {
+            "drawCalls": 229,
+            "triangles": 1231660
+          }
+        }
+      },
+      "startupRenderErrors": 0,
+      "uncaughtPageErrors": [],
+      "shadowMatchedScenes": {
+        "gate": {
+          "withShadowUpdate": {
+            "road": {
+              "drawCalls": 1,
+              "triangles": 10476
+            },
+            "ridge": {
+              "drawCalls": 6,
+              "triangles": 9270
+            },
+            "all": {
+              "drawCalls": 463,
+              "triangles": 1645829
+            },
+            "shadow": {
+              "drawCalls": 63,
+              "triangles": 212897
+            }
+          },
+          "withoutShadowUpdate": {
+            "road": {
+              "drawCalls": 1,
+              "triangles": 10476
+            },
+            "ridge": {
+              "drawCalls": 6,
+              "triangles": 9270
+            },
+            "all": {
+              "drawCalls": 400,
+              "triangles": 1432932
+            },
+            "shadow": {
+              "drawCalls": 0,
+              "triangles": 0
+            }
+          }
+        },
+        "engineering": {
+          "withoutShadowUpdate": {
+            "road": {
+              "drawCalls": 1,
+              "triangles": 11988
+            },
+            "ridge": {
+              "drawCalls": 6,
+              "triangles": 9270
+            },
+            "all": {
+              "drawCalls": 185,
+              "triangles": 926315
+            },
+            "shadow": {
+              "drawCalls": 0,
+              "triangles": 0
+            }
+          },
+          "withShadowUpdate": {
+            "road": {
+              "drawCalls": 1,
+              "triangles": 11988
+            },
+            "ridge": {
+              "drawCalls": 6,
+              "triangles": 9270
+            },
+            "all": {
+              "drawCalls": 229,
+              "triangles": 1231663
+            },
+            "shadow": {
+              "drawCalls": 44,
+              "triangles": 305348
+            }
+          }
+        }
+      }
+    },
+    "mobileColdRuns": [
+      {
+        "treeTextureEncodedBodyBytes": 99540,
+        "treeTextureFirstRequestToLastResponseMs": 136.7,
+        "woodlandReadyFromNavigationMs": 5132.1
+      },
+      {
+        "treeTextureEncodedBodyBytes": 99540,
+        "treeTextureFirstRequestToLastResponseMs": 137.4,
+        "woodlandReadyFromNavigationMs": 4975.3
+      },
+      {
+        "treeTextureEncodedBodyBytes": 99540,
+        "treeTextureFirstRequestToLastResponseMs": 137.6,
+        "woodlandReadyFromNavigationMs": 5106.3
+      }
+    ]
+  },
+  "localWebSocketMovement": {
+    "server": "same local Node world, two separate channels",
+    "clientOrder": [
+      "178cc96",
+      "1eacfec"
+    ],
+    "sessions": 4,
+    "browserPlayers": 2,
+    "ordinaryWebSocketNeighbors": 2,
+    "speedMps": 2,
+    "nearDistanceM": 120,
+    "farDistanceM": 850,
+    "nearWindowMs": 12001,
+    "farWindowMs": 11999,
+    "returnWindowMs": 12000,
+    "near": [
+      19,
+      19
+    ],
+    "far": [
+      20,
+      5
+    ],
+    "back": [
+      19,
+      20
+    ],
+    "stops": [
+      1,
+      1
+    ],
+    "pageErrors": []
+  },
+  "passMatchedNote": "Mobile low quality updates its shadow map every other frame. Compare whole scenes within the same update phase."
+}

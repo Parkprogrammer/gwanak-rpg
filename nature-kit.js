@@ -1,6 +1,6 @@
 /* nature-kit.js — 야외식물원(garden.js)과 등산로(trails.js)가 같이 쓰는 도구 (2026-11-29, 식물원, 등산로 스레드)
    - 정점 버퍼 도우미(B): three 도형을 행렬, 정점색, uv(아틀라스 칸), leaf 값과 함께 하나의 버퍼로 모음 → 메시 하나 = 그리기 호출 하나
-   - 나무꼴: 활엽수(느티, 단풍, 참나무 느낌의 수관 덩이 여럿), 소나무(붉은 줄기, 납작한 층 수관), 버드나무(늘어진 가지 커튼), 관목 덩이(꽃 점), 바위
+   - 관목(꽃 점), 바위, 공유 나무 아틀라스용 계절색
    - leaf 속성: 1 이면 인스턴스 색을 받고(수관, 꽃), 0 이면 정점색 그대로(줄기). 줄기가 단풍색으로 물들지 않게 하는 셰이더 고리
    - 아틀라스: 안내판 글자를 캔버스 한 장에 그려 소품 메시와 같은 재질로(호출 수 늘리지 않음). 왼쪽 위 8px 은 흰 칸(글자 없는 면)
    - 거리 인스턴서: 위치가 많고 넓게 퍼진 인스턴스(등산로 나무, 바위)를 64m 칸으로 나눠, 카메라 둘레 칸만 InstancedMesh 앞쪽에 채운다
@@ -51,10 +51,10 @@ K.add=function(b,geo,m,col,uv,leaf){const g=geo.index?geo.toNonIndexed():geo;if(
     if(uv&&UV){b.u.push(uv[0]+(uv[2]-uv[0])*UV.getX(i),uv[1]+(uv[3]-uv[1])*UV.getY(i));}else b.u.push(K.WHITE_UV[0],K.WHITE_UV[1]);b.l.push(lf);}
   if(g!==geo)g.dispose();return b;};
 // 상자(축 정렬, 회전 ry) 빠르게
-const BOX=new T.BoxGeometry(1,1,1);
+const BOX=new T.BoxGeometry(1,1,1).toNonIndexed();
 K.box=function(b,cx,cy,cz,sx,sy,sz,ry,col,rx,rz){M4.makeRotationFromEuler(new T.Euler(rx||0,ry||0,rz||0,"YXZ"));M4.scale(V.set(sx,sy,sz));M4.setPosition(cx,cy,cz);return K.add(b,BOX,M4,col);};
 // 두 점 사이 막대(원기둥 n 각 또는 상자)
-const CYL6=new T.CylinderGeometry(1,1,1,6,1,false);
+const CYL6=new T.CylinderGeometry(1,1,1,6,1,false).toNonIndexed();
 K.rod=function(b,a,c,r,col,box){const dx=c[0]-a[0],dy=c[1]-a[1],dz=c[2]-a[2],L=Math.hypot(dx,dy,dz)||1e-4;V.set(dx/L,dy/L,dz/L);const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),V);
   M4.compose(new T.Vector3((a[0]+c[0])/2,(a[1]+c[1])/2,(a[2]+c[2])/2),q,new T.Vector3(r,L,r));return K.add(b,box?BOX:CYL6,M4,col);};
 // 사각 면(네 점, 반시계) — 리본, 데크 판
@@ -73,10 +73,30 @@ K.leafMat=function(opt){const m=new T.MeshLambertMaterial(Object.assign({color:0
   m.customProgramCacheKey=()=>"natkit-leaf"+(m.flatShading?"f":"");return m;};
 K.propsMat=function(atlasTex){const m=new T.MeshStandardMaterial({vertexColors:true,map:atlasTex||null,roughness:0.82,metalness:0.04});m.customProgramCacheKey=()=>"natkit-props";return m;};
 // 잔물결 노멀맵(캔버스 256)
-let RIP=null;K.ripple=()=>{if(RIP)return RIP;const N=256,c=document.createElement("canvas");c.width=c.height=N;const g=c.getContext("2d"),im=g.createImageData(N,N);
+let RIP=null,rippleWork=null;
+function* makeRipple(){const N=256,c=document.createElement("canvas");c.width=c.height=N;const g=c.getContext("2d"),im=g.createImageData(N,N);
   const h=(x,y)=>Math.sin(x*0.098+Math.sin(y*0.05)*1.3)*0.6+Math.sin((x+y)*0.074)*0.5+Math.sin((x*0.6-y)*0.123)*0.35+Math.sin(y*0.196+Math.sin(x*0.049)*2)*0.3;
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=h(x+1,y)-h(x-1,y),dy=h(x,y+1)-h(x,y-1);const l=Math.hypot(dx,dy,1.6);const i=(y*N+x)*4;im.data[i]=128+127*(-dx/l);im.data[i+1]=128+127*(-dy/l);im.data[i+2]=128+127*(1.6/l);im.data[i+3]=255;}
-  g.putImageData(im,0,0);RIP=new T.CanvasTexture(c);RIP.wrapS=RIP.wrapT=T.RepeatWrapping;return RIP;};
+  // Adjacent normal samples share heights. Keep one real-valued scanline on each side.
+  const fill=(row,y)=>{for(let i=0;i<N+2;i++)row[i]=h(i-1,y);};
+  let prev=new Float64Array(N+2),row=new Float64Array(N+2),next=new Float64Array(N+2);
+  fill(prev,-1);fill(row,0);
+  for(let y=0;y<N;y++){fill(next,y+1);
+    for(let x=0;x<N;x++){const dx=row[x+2]-row[x],dy=next[x+1]-prev[x+1];const l=Math.hypot(dx,dy,1.6);const i=(y*N+x)*4;im.data[i]=128+127*(-dx/l);im.data[i+1]=128+127*(-dy/l);im.data[i+2]=128+127*(1.6/l);im.data[i+3]=255;}
+    const old=prev;prev=row;row=next;next=old;
+    if((y&7)===7)yield;
+  }
+  g.putImageData(im,0,0);
+  const texture=new T.CanvasTexture(c);texture.wrapS=texture.wrapT=T.RepeatWrapping;return texture;
+}
+K.rippleSteps=function*(){
+  while(!RIP){
+    if(!rippleWork)rippleWork=makeRipple();
+    let row;try{row=rippleWork.next();}catch(e){rippleWork=null;throw e;}
+    if(row.done){RIP=row.value;rippleWork=null;}else yield;
+  }
+  return RIP;
+};
+K.ripple=()=>{if(RIP)return RIP;const work=K.rippleSteps();let step;do{step=work.next();}while(!step.done);return step.value;};
 K.pondMat=function(){const r=K.ripple().clone();r.needsUpdate=true;r.repeat.set(0.08,0.08);
   const m=new T.MeshStandardMaterial({color:0x2a3a30,roughness:0.06,metalness:0.6,normalMap:r,normalScale:new T.Vector2(0.18,0.18),polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
   m.customProgramCacheKey=()=>"natkit-pond";m.userData.rip=r;return m;};
@@ -100,28 +120,7 @@ K.text=function(g,lines,x,y,w,h,o){o=o||{};g.textAlign=o.align||"center";g.textB
 
 /* ───────── 나무, 덤불 도형 ───────── */
 const jit=(g,amt,seed)=>{const r=K.rng(seed),P=g.attributes.position,map=new Map();for(let i=0;i<P.count;i++){const k=P.getX(i).toFixed(3)+","+P.getY(i).toFixed(3)+","+P.getZ(i).toFixed(3);let d=map.get(k);if(!d){d=[(r()-.5)*amt,(r()-.5)*amt,(r()-.5)*amt];map.set(k,d);}P.setXYZ(i,P.getX(i)+d[0],P.getY(i)+d[1],P.getZ(i)+d[2]);}g.computeVertexNormals();return g;};
-// 수관 덩이 정점색: 아래쪽 어둡게(가짜 AO), 위 밝게
-function blobCol(cy,r,dark,light){return (lx,ly,lz,x,y,z)=>{const t=Math.max(0,Math.min(1,(y-(cy-r))/(2*r)));const k=dark+(light-dark)*t;return [k,k,k];};}
 const ico=(r,d)=>new T.IcosahedronGeometry(r,d);
-K.broadleafGeo=function(detail,variant){const b=K.Buf(),d=detail==null?1:detail,v=variant||0;
-  // 줄기: 살짝 굽은 두 마디 + 굵은 가지 둘
-  const TR="#5b4634";K.rod(b,[0,-0.3,0],[0.12,2.0,0.05],0.2,TR);K.rod(b,[0.12,1.9,0.05],[0.05,3.4,-0.08],0.14,TR);
-  K.rod(b,[0.1,2.3,0.03],[0.9,3.5,0.4],0.08,TR);K.rod(b,[0.08,2.6,0],[-0.8,3.7,-0.3],0.08,TR);
-  const blobs=v===1?[[0,4.3,0,2.3,1,0.8],[1.3,4.0,0.6,1.5,1,0.85],[-1.2,4.1,-0.5,1.6,1,0.85],[0.2,5.4,0.1,1.6,0.9,0.9]]// 넓게 퍼짐(느티)
-    :[[0,4.0,0,2.0,1.05,0.9],[0.9,4.6,0.5,1.4,1,0.9],[-0.8,4.8,-0.4,1.35,1,0.9],[0.1,5.6,0,1.2,1.1,0.95],[0.6,3.5,-0.9,1.2,0.8,0.9]];
-  blobs.forEach(([x,y,z,r,sy,sz],i)=>{const g=jit(ico(r,d),r*0.22,17+i*7+v*31);M4.makeScale(1,sy,sz||1);M4.setPosition(x,y,z);K.add(b,g,M4,blobCol(y,r*sy,0.62,1.08),null,1);g.dispose();});
-  return K.geo(b);};
-K.pineGeo=function(detail){const b=K.Buf(),d=detail==null?1:detail;const TR="#8a4a32";
-  K.rod(b,[0,-0.3,0],[0.35,2.6,0.1],0.2,TR);K.rod(b,[0.35,2.5,0.1],[0.2,4.8,-0.2],0.15,TR);K.rod(b,[0.3,3.2,0.05],[1.6,4.2,0.6],0.07,TR);K.rod(b,[0.25,3.8,-0.1],[-1.4,4.6,-0.5],0.07,TR);
-  [[0.2,5.2,-0.2,2.1,0.42],[1.6,4.4,0.6,1.3,0.4],[-1.4,4.8,-0.5,1.3,0.42],[0.3,6.0,0,1.4,0.45],[0.9,5.0,-0.9,1.0,0.4]].forEach(([x,y,z,r,sy],i)=>{const g=jit(ico(r,d),r*0.3,91+i*13);M4.makeScale(1,sy,1);M4.setPosition(x,y,z);K.add(b,g,M4,blobCol(y,r*sy,0.6,1.1),null,1);g.dispose();});
-  return K.geo(b);};
-K.willowGeo=function(detail){const b=K.Buf(),d=detail==null?1:detail;const TR="#5f5140";
-  K.rod(b,[0,-0.3,0],[0.2,2.6,0],0.24,TR);K.rod(b,[0.2,2.5,0],[1.2,3.8,0.3],0.1,TR);K.rod(b,[0.2,2.5,0],[-1.0,3.9,-0.4],0.1,TR);K.rod(b,[0.2,2.5,0],[0.1,4.3,0.2],0.12,TR);
-  {const g=jit(ico(2.4,d),0.5,301);M4.makeScale(1,0.55,1);M4.setPosition(0.1,4.6,0);K.add(b,g,M4,blobCol(4.6,1.3,0.75,1.1),null,1);g.dispose();}
-  // 늘어진 가지 커튼: 끝이 가는 원뿔을 거꾸로, 둘레에 엇갈려
-  const n=11;for(let i=0;i<n;i++){const a=i/n*Math.PI*2+(i%2)*0.2,R=1.7+(i%3)*0.35,len=2.6+(i%4)*0.45;const g=new T.ConeGeometry(0.62,len,5,1,true);g.rotateX(Math.PI);
-    M4.makeRotationY(a);M4.setPosition(Math.cos(a)*R,4.4-len/2,Math.sin(a)*R);K.add(b,g,M4,(lx,ly)=>{const k=0.7+0.4*(ly/len+0.5);return [k,k,k];},null,1);g.dispose();}
-  return K.geo(b);};
 // 관목 덩이: 덩이(leaf 0.25, 녹색 고정 + 인스턴스 색 조금) + 꽃 점(leaf 1). flowers=0 이면 점 없음
 K.shrubGeo=function(detail,flowers){const b=K.Buf(),d=detail==null?1:detail;
   {const g=jit(ico(0.6,d),0.14,511);M4.makeScale(1,0.72,1);M4.setPosition(0,0.36,0);K.add(b,g,M4,(lx,ly,lz,x,y)=>{const k=0.55+0.5*Math.max(0,Math.min(1,y/0.8));return [0.30*k,0.48*k,0.22*k];},null,0.25);g.dispose();}
@@ -145,7 +144,7 @@ const PAL={
   willow:[[0.22,0.52,0.44],[0.24,0.42,0.32],[0.15,0.55,0.45],[0.12,0.15,0.4]],
   shrub:[[0.27,0.45,0.34],[0.29,0.42,0.26],[0.12,0.5,0.32],[0.15,0.15,0.3]]};
 const SI={spring:0,summer:1,autumn:2,fall:2,winter:3};
-K.treeColor=function(kind,r,out){const s=SI[K.season()]??1,p=(PAL[kind]||PAL.zelkova)[s];return (out||new T.Color()).setHSL((p[0]+(r()-0.5)*0.035+1)%1,Math.max(0,Math.min(1,p[1]+(r()-0.5)*0.12)),Math.max(0,Math.min(1,p[2]+(r()-0.5)*0.08)));};
+K.treeColor=function(kind,r,out){const s=SI[K.season()]??1,p=(PAL[kind]||PAL.zelkova)[s];return WoodlandTrees.tint((out||new T.Color()).setHSL((p[0]+(r()-0.5)*0.035+1)%1,Math.max(0,Math.min(1,p[1]+(r()-0.5)*0.12)),Math.max(0,Math.min(1,p[2]+(r()-0.5)*0.08))));};
 K.seasonIdx=()=>SI[K.season()]??1;
 
 /* ───────── 거리 인스턴서 ─────────
@@ -164,13 +163,18 @@ const O3=new T.Object3D();K.mat=(x,y,z,ry,sx,sy,sz,rx,rz)=>{O3.position.set(x,y,
 /* ───────── 물줄기 찾기 ─────────
    guide(폴리라인)를 4m 마다 가로질러 ±maxOff 안에서 '땅 높이 + 거리 비용 + 벌점'이 가장 낮은 곳(골짜기 바닥)을 고르고,
    옆을 자주 바꾸지 않게 같은 쪽을 조금 우대한 뒤 중앙값, 평균으로 다듬는다. minOff 안은 비움(길 위로 흐르지 않게, 건너는 곳은 다리). */
-K.traceStream=function(guide,o){const S=K.resample(guide,o.step||4);const off=[];let prev=0;
+K.traceStreamSteps=function*(guide,o){const S=K.resample(guide,o.step||4);const off=[];let prev=0;
   for(const s of S){const nx=-s.tz,nz=s.tx;let best=null;
     for(let d=-o.maxOff;d<=o.maxOff;d+=1){if(Math.abs(d)<(o.minOff||0))continue;const x=s.x+nx*d,z=s.z+nz*d;let c=o.gH(x,z)+(o.wDist||0.035)*Math.abs(d)+(o.cost?o.cost(x,z):0);if(prev&&Math.sign(d)!==Math.sign(prev))c+=o.flip==null?1.6:o.flip;if(!best||c<best[0])best=[c,d];}
-    const d=best?best[1]:(o.minOff||0);off.push(d);prev=d;}
+    const d=best?best[1]:(o.minOff||0);off.push(d);prev=d;if((off.length&7)===0)yield;}
   let a=off.map((_,i)=>{const w=off.slice(Math.max(0,i-2),i+3).sort((p,q)=>p-q);return w[w.length>>1];});
   for(let k=0;k<3;k++)a=a.map((_,i)=>{let s=0,n=0;for(let j=-3;j<=3;j++){const v=a[i+j];if(v!=null){s+=v;n++;}}return s/n;});
   const pts=S.map((s,i)=>[s.x-s.tz*a[i],s.z+s.tx*a[i]]);return K.chaikin(pts,2,false);};
+K.traceStream=function(guide,o){
+  const steps=K.traceStreamSteps(guide,o);let row;
+  do{row=steps.next();}while(!row.done);
+  return row.value;
+};
 // 두 폴리라인 교차점들 [{x,z,ia,ib,ta,tb}]
 K.crossings=function(A,B){const out=[];for(let i=0;i<A.length-1;i++){const a=A[i],b=A[i+1];const minx=Math.min(a[0],b[0]),maxx=Math.max(a[0],b[0]),minz=Math.min(a[1],b[1]),maxz=Math.max(a[1],b[1]);
     for(let j=0;j<B.length-1;j++){const c=B[j],d=B[j+1];if(Math.max(c[0],d[0])<minx||Math.min(c[0],d[0])>maxx||Math.max(c[1],d[1])<minz||Math.min(c[1],d[1])>maxz)continue;

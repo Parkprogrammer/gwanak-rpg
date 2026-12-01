@@ -11,6 +11,36 @@ const p=await b.newPage({viewport:{width:1000,height:640}});const errs=[];p.on('
 await p.goto(URL+'?server=off&gfx='+(process.env.GFX||'high'),{waitUntil:'commit'});
 await p.waitForFunction(()=>window.__g&&window.Roads&&(Roads.ready||Roads.off)&&window.B303&&(B303.ready||B303.off),null,{timeout:300000});
 await p.keyboard.press('Escape');await p.waitForTimeout(3000);
+await p.evaluate(()=>{
+  const patch=Roads.terrain,{attributes,index}=patch.geometry;
+  const ground=__g.scene.children.find(m=>m.geometry?.type==='PlaneGeometry'&&m.geometry.parameters.width>800&&m.geometry.parameters.height>800);
+  const tiles=[];patch.traverse(m=>{if(m.isMesh)tiles.push(m.geometry);});
+  if(tiles.length<2)throw Error('Road grading has no independently culled tiles');
+  tiles.sort((a,b)=>a.drawRange.start-b.drawRange.start);
+  let end=0;
+  for(const tile of tiles){
+    const {start,count}=tile.drawRange;
+    if(start!==end||count<=0||count%3!==0)throw Error('Gap, overlap or incomplete triangle in road grading tiles');
+    end+=count;
+    if(tile.index!==index||['position','normal','uv'].some(name=>tile.attributes[name]!==attributes[name]))
+      throw Error('Road grading tiles must share geometry buffers');
+    // 타일 첫 삼각형의 무게중심은 변이나 꼭짓점을 공유하는 인접 면에 걸치지 않는다.
+    const face=[index.getX(start),index.getX(start+1),index.getX(start+2)];
+    const center=new THREE.Vector3(),v=new THREE.Vector3();
+    for(const i of face)center.add(v.fromBufferAttribute(attributes.position,i));
+    center.multiplyScalar(1/3);
+    const ray=new THREE.Raycaster(center.clone().add(new THREE.Vector3(0,1000,0)),new THREE.Vector3(0,-1,0));
+    let faceIndex;
+    for(const [target,recursive] of [[patch,false],[patch,true],[ground,false]]){
+      const hits=ray.intersectObject(target,recursive),hit=hits[0];
+      if(hits.length!==1||hit.object!==target||hit.point.distanceTo(center)>1e-5||
+        hit.face.a!==face[0]||hit.face.b!==face[1]||hit.face.c!==face[2]||
+        (faceIndex!==undefined&&faceIndex!==hit.faceIndex))throw Error('Inconsistent road grading pick at index '+start);
+      faceIndex=hit.faceIndex;
+    }
+  }
+  if(end!==index.count)throw Error('Road grading tile ranges do not cover the full surface');
+});
 const st=await p.evaluate(()=>{const g=__g,R=Roads,D=g.D;const CAR=/trunk|primary|secondary|tertiary|residential|living|unclassified|service/;
   const prof=(r)=>{const out=[];const P=r.p;for(let k=1;k<P.length;k++){const L=Math.hypot(P[k][0]-P[k-1][0],P[k][1]-P[k-1][1]);const n=Math.max(1,Math.round(L));for(let j=0;j<n;j++){const f=j/n,x=P[k-1][0]+(P[k][0]-P[k-1][0])*f,z=P[k-1][1]+(P[k][1]-P[k-1][1])*f;out.push(R.isRoad(x,z)?R.vehH(x,z):null);}}return out;};
   const measure=(h)=>{const bump=[],kink=[];for(let i=12;i<h.length-12;i++){if(h[i]==null)continue;let s=0,n=0,ok=true;for(let j=-12;j<=12;j++){if(h[i+j]==null){ok=false;break;}s+=h[i+j];n++;}if(!ok)continue;bump.push(Math.abs(h[i]-s/n));

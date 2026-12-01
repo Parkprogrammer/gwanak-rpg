@@ -86,10 +86,7 @@ function tri(A,a,b,c,ua,ub,uc,k,n){if(n){const e1=[b[0]-a[0],b[1]-a[1],b[2]-a[2]
     const cx=e1[1]*e2[2]-e1[2]*e2[1],cy=e1[2]*e2[0]-e1[0]*e2[2],cz=e1[0]*e2[1]-e1[1]*e2[0];if(cx*n[0]+cy*n[1]+cz*n[2]<0){let t=b;b=c;c=t;t=ub;ub=uc;uc=t;}}
   A.p.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);A.u.push(ua[0],ua[1],ub[0],ub[1],uc[0],uc[1]);for(let i=0;i<3;i++)A.c.push(k[0],k[1],k[2]);}
 function quad(A,a,b,c,d,ua,ub,uc,ud,k,n){tri(A,a,b,c,ua,ub,uc,k,n);tri(A,a,c,d,ua,uc,ud,k,n);}
-function geoOf(parts){const g=new T.BufferGeometry();const P=[],U=[],C=[];let s=0;
-  parts.forEach((A,i)=>{for(const v of A.p)P.push(v);for(const v of A.u)U.push(v);for(const v of A.c)C.push(v);const n=A.p.length/3;g.addGroup(s,n,i);s+=n;});
-  g.setAttribute("position",new T.Float32BufferAttribute(P,3));g.setAttribute("uv",new T.Float32BufferAttribute(U,2));g.setAttribute("color",new T.Float32BufferAttribute(C,3));
-  g.computeVertexNormals();g.computeBoundingSphere();g.computeBoundingBox();return g;}
+const geoOf=parts=>BuildingGeometry.flatParts(parts);
 
 /* ───────── 짓기 ───────── */
 let G=null;
@@ -312,6 +309,9 @@ function build(){
 
   /* 9. 나무 루버: InstancedMesh 1개. 사진처럼 폭 0.3~0.55m 판을 0.5~0.8m 간격으로, 한 줄을 1~4토막(1~2개 층 높이)으로 끊어
         토막마다 각도를 엇갈려(서쪽 앞면은 더 크게) 톱니 리듬. 저사양도 같은 수(1회 호출), 그림자만 끔 */
+  const OFF=.46,detailRadius=MOBILE?95:150;
+  let lou=null,louverSteps;
+  function* buildLouvers(){
   const LV=[];sd=6464;
   const put=(u,v,y0,y1,w,t,ry)=>{if(y1-y0>0.3)LV.push([u,v,y0,y1,w,t,ry]);};
   const face=(len,at,ya,yb,tang,minS,maxS,twMax)=>{let s=0.18,col=0;const t0=Math.atan2(-tang[1],tang[0]);
@@ -319,11 +319,13 @@ function build(){
         const ph=rnd()*0.5;for(let i=1;i<nseg;i++)cuts.push(y0+span*clamp((i+ph-0.25)/nseg,0.12,0.92));cuts.push(y1);
         for(let i=0;i<nseg;i++){const sg=((col+i)%2?1:-1);const tw=.98+sg*(.12+rnd()*twMax);const w=.38+rnd()*.13;const pq=at(s);put(pq[0],pq[1],cuts[i]+(i?.035:0),cuts[i+1],w,.085,t0+tw);}}
       s+=lerp(minS,maxS,rnd());col++;}};
-  const OFF=.46;
   face(L,s=>[s,-OFF],s=>B(s)+0.65,()=>YT+0.02,eu,0.43,0.57,0.45);// 앞면(서쪽 햇빛, 각도 크게)
+  yield;
   face(D,s=>[-OFF,s],()=>LB+0.05,()=>YT+0.02,ev,0.47,0.60,0.3);// 왼쪽 옆
+  yield;
   face(L,s=>[s,D+OFF],s=>Math.max(LB+0.05,gL(s,D)+0.1),()=>YT+0.02,eu,0.47,0.60,0.3);// 뒤
   // 기운 남서 측면: 루버도 면을 따라 기울여(사진 2) 끝 콘크리트 띠 사이에. 행렬을 직접 만든다
+  yield;
   const LVX=[];{const H=YT-LB,sl=Math.hypot(LEAN,H),up=new T.Vector3(NU[0]*LEAN/sl,H/sl,NU[2]*LEAN/sl),nO=new T.Vector3(NU[0]*H/sl,-LEAN/sl,NU[2]*H/sl),tv=new T.Vector3(NV[0],0,NV[2]);
     let s=1.2+0.3,col=0;const x=new T.Vector3(),z=new T.Vector3(),p0=new T.Vector3();
     while(s<D-0.6-0.25){const a0=0.15,a1=sl+0.02,nseg=clamp(Math.round((a1-a0)/(3.4+rnd()*2.4)),1,4),cuts=[a0];const ph=rnd()*0.5;for(let i=1;i<nseg;i++)cuts.push(a0+(a1-a0)*clamp((i+ph-0.25)/nseg,0.12,0.92));cuts.push(a1);
@@ -334,21 +336,34 @@ function build(){
       s+=lerp(.47,.60,rnd());col++;}}
   {const t0=Math.atan2(-eu[1],eu[0]);let s=uS0+0.3;// 계단, 테라스 아래 나무 살
     while(s<L-0.2){const yb=gL(s,-1.47)-0.15,yt=s<uS1?S(s)-0.45:YTR-0.35;const sw=0.16+rnd()*0.06;put(s,-1.47,yb,yt,sw,0.08,t0);s+=0.4;}}
+  yield;
   const LG=new T.BoxGeometry(1,1,1);LG.translate(0,0.5,0);
-  const lou=new T.InstancedMesh(LG,WOOD,LV.length+LVX.length);lou.name="ibk-louvers";
+  lou=new T.InstancedMesh(LG,WOOD,LV.length+LVX.length);lou.name="ibk-louvers";
   {const o=new T.Object3D(),col=new T.Color();LV.forEach((q,i)=>{const [u,v,y0,y1,w,t,ry]=q;const p=W2(u,v);o.position.set(p[0],y0,p[1]);o.rotation.set(0,ry,0);o.scale.set(w,y1-y0,t);o.updateMatrix();lou.setMatrixAt(i,o.matrix);
       // 레드시더: 주황 갈색이 대부분, 일부는 비바람에 바랜 황갈색
       const k=0.82+rnd()*0.26,wx=rnd()<0.22;if(wx)col.setRGB(k*.89,k*.95,k*1.03);else col.setRGB(k,k*(.91+rnd()*.07),k*(.86+rnd()*.11));lou.setColorAt(i,col);});
     LVX.forEach((M,j)=>{const i=LV.length+j;lou.setMatrixAt(i,M);const k=0.82+rnd()*0.26;col.setRGB(k,k*(.92+rnd()*.07),k*(.87+rnd()*.11));lou.setColorAt(i,col);});
     lou.instanceMatrix.needsUpdate=true;if(lou.instanceColor)lou.instanceColor.needsUpdate=true;}
   lou.castShadow=!LOW;lou.receiveShadow=true;lou.computeBoundingSphere();
-  grp.add(lou);
+  grp.add(lou);API.meshes.louvers=lou;
+  API.stats.louvers=lou.count;API.stats.tris.louvers=lou.count*12;
+  }
+  function stepLouvers(deadline){
+    louverSteps??=buildLouvers();
+    do{if(louverSteps.next().done){louverSteps=null;tick();return true;}}while(performance.now()<deadline);
+    return false;
+  }
   /* 10. 먼 거리용 루버 무늬 면(같은 자리, 1장) */
-  {const yf=YT+0.02;const sk=(n,pa,len,ybf)=>{const m2=Math.ceil(len/1.5);for(let i=0;i<m2;i++){const s0=i/m2*len,s1=(i+1)/m2*len;const a=pa(s0),c=pa(s1);
+  {const yf=YT+0.02;const sk=(n,pa,cuts,ybf)=>{for(let i=1;i<cuts.length;i++){const s0=cuts[i-1],s1=cuts[i],a=pa(s0),c=pa(s1);
         quad(SK,P(a[0],ybf(s0),a[1]),P(c[0],ybf(s1),c[1]),P(c[0],yf,c[1]),P(a[0],yf,a[1]),[s0/6,0],[s1/6,0],[s1/6,1],[s0/6,1],W,n);}};
-    sk(neg(NV),s=>[s,-OFF],L,s=>B(s)+0.65);sk(neg(NU),s=>[-OFF,s],D,()=>LB+0.05);sk(NV,s=>[s,D+OFF],L,s=>Math.max(LB+0.05,gL(s,D)+0.1));
-    const H=YT-LB,sl=Math.hypot(LEAN,H),ox=OFF*H/sl,oy=-OFF*LEAN/sl,m2=Math.ceil((D-1.8)/1.5);const nl2=[NU[0]*H/sl,-LEAN/sl,NU[2]*H/sl];
-    for(let i=0;i<m2;i++){const a=lerp(1.2,D-0.6,i/m2),c=lerp(1.2,D-0.6,(i+1)/m2);quad(SK,P(L+ox,LB+oy,a),P(L+ox,LB+oy,c),P(L+LEAN+ox,YT+oy,c),P(L+LEAN+ox,YT+oy,a),[a/6,0],[c/6,0],[c/6,1],[a/6,1],W,nl2);}}
+    // Keep the two corners of the access ramp; flat side walls interpolate the repeating UV directly.
+    sk(neg(NV),s=>[s,-OFF],[0,uB1,uB2,L],s=>B(s)+0.65);
+    sk(neg(NU),s=>[-OFF,s],[0,D],()=>LB+0.05);
+    const segments=Math.ceil(L/1.5),back=Array.from({length:segments+1},(_,i)=>i*L/segments);
+    sk(NV,s=>[s,D+OFF],back,s=>Math.max(LB+0.05,gL(s,D)+0.1));
+    const H=YT-LB,sl=Math.hypot(LEAN,H),ox=OFF*H/sl,oy=-OFF*LEAN/sl,nl2=[NU[0]*H/sl,-LEAN/sl,NU[2]*H/sl];
+    const a=1.2,c=D-.6;
+    quad(SK,P(L+ox,LB+oy,a),P(L+ox,LB+oy,c),P(L+LEAN+ox,YT+oy,c),P(L+LEAN+ox,YT+oy,a),[a/6,0],[c/6,0],[c/6,1],[a/6,1],W,nl2);}
   const skin=new T.Mesh(geoOf([SK]),SKM);skin.name="ibk-louver-skin";skin.visible=false;grp.add(skin);
 
   /* 포장, 계단, 테라스 자리를 '포장된 곳'으로: 풀(render.js), 꽃밭, 소품이 뚫고 나오지 않게 */
@@ -362,13 +377,17 @@ function build(){
   b.ibk={Y0,YT,terrace:YTR};
   const CX=b.c[0],CZ=b.c[1],FARV=MOBILE?450:700;
   API.frame={O,EU:eu,EV:ev,L,D,Y0,YT};API.P=P;API.meshes={body:m,louvers:lou,skin,rail,sign,pave,group:grp};
-  API.stats={upperUnits,lobbyUnits,louvers:LV.length+LVX.length,low:LOW,Y0:+Y0.toFixed(2),L:+L.toFixed(1),D:+D.toFixed(1),far:FARV,tris:{body:body.attributes.position.count/3,louvers:(LV.length+LVX.length)*12,rail:RL.p.length/9,sign:SG.p.length/9,pave:PV.p.length/9,skin:SK.p.length/9},draws:6};
+  API.stats={upperUnits,lobbyUnits,louvers:0,low:LOW,Y0:+Y0.toFixed(2),L:+L.toFixed(1),D:+D.toFixed(1),far:FARV,tris:{body:body.index.count/3,louvers:0,rail:RL.p.length/9,sign:SG.p.length/9,pave:PV.p.length/9,skin:SK.p.length/9},draws:6};
   /* 매 0.3초: 거리 단순화(먼 곳만), 밤 불빛, 반사 */
-  const tick=()=>{try{const c=G.camera.position,d=Math.hypot(c.x-CX,c.z-CZ);const on=m.visible&&!b.collapsed,near=d<FARV;
-    lou.visible=on&&near;skin.visible=on&&!near;rail.visible=sign.visible=on&&near;pave.visible=near;
+  const distance=()=>Math.hypot(G.camera.position.x-CX,G.camera.position.z-CZ);
+  const tick=()=>{try{const d=distance();const on=m.visible&&!b.collapsed,near=d<FARV;
+    if(!lou&&on&&d<detailRadius&&!window.BuildQueue?.slices)stepLouvers(Infinity);
+    if(lou)lou.visible=on&&d<detailRadius;
+    skin.visible=on&&!lou?.visible;rail.visible=sign.visible=on&&near;pave.visible=near;
     const e=G.MATS&&G.MATS.brick?G.MATS.brick[1].emissiveIntensity:0;GLM.emissiveIntensity=e*0.9;GLM.envMapIntensity=0.3+0.8*clamp(1-e/0.8,0,1);
     const re=window.Render&&Render.envMap;if(re&&GLM.envMap!==re){GLM.envMap=re;GLM.metalness=0.3;GLM.needsUpdate=true;}
-    API.stats.draws=(m.visible?2:0)+(lou.visible?1:0)+(skin.visible?1:0)+(rail.visible?1:0)+(sign.visible?1:0)+(pave.visible?1:0);}catch(e){}};
+    API.stats.draws=(m.visible?2:0)+(lou?.visible?1:0)+(skin.visible?1:0)+(rail.visible?1:0)+(sign.visible?1:0)+(pave.visible?1:0);}catch(e){}};
+  window.BuildQueue?.slices?.("IBK/detail/64",stepLouvers,()=>m.visible&&!b.collapsed&&distance()<detailRadius?distance():Infinity);
   tick();setInterval(tick,300);
   API.ready=true;console.log("[IBK]",JSON.stringify(API.stats));
 }

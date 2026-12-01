@@ -27,17 +27,22 @@ async function run(World, policy, N, spread, label, ver) {
       const one = (id, x, z, mv, vx, vz) => { const k = c.know.get(id) || {}; let v = [0, 0];
         if (mv && typeof vx === "number") v = [vx, vz || 0]; else if (mv && k.mv && k.t) { const dt = (t - k.t) / 1000; if (dt > 0.08 && dt < 3) v = [(x - k.x) / dt, (z - k.z) / dt]; }
         c.know.set(id, { x, z, mv: !!mv, vx: v[0], vz: v[1], t }); };
+      if (m.t === "welcome") c.view = m.view === 1;
       if (m.t === "p") one(m.id, m.x, m.z, m.mv, m.vx, m.vz);
-      else if (m.t === "ps") for (const q of m.a) one(q[0], q[1], q[2], q[4], q[7], q[8]);
+      else if (m.t === "ps") {
+        if (c.view && m.sync) c.know.clear();
+        if (c.view && m.out) for (const id of m.out) c.know.delete(id);
+        for (const q of m.a) one(q[0], q[1], q[2], q[4], q[7], q[8]);
+      }
     };
     w.open(c);
     c.x = (rnd() - 0.5) * spread; c.z = (rnd() - 0.5) * spread; c.yaw = rnd() * 6.28; c.walk = rnd() < 0.7; c.seg = 1 + rnd() * 6; c.spd = 8; c.turn = 0;
     c.say = async o => { inN++; if (o.t === "p") pIn++; const t0 = hr(); await w.message(c, JSON.stringify(o)); cpu += hr() - t0; };
-    await c.say({ t: "hello", v: ver });
+    await c.say({ t: "hello", v: ver, view: ver >= 4 ? 1 : undefined });
     T += 50; await c.say({ t: "create", name: "걷기" + i, pin: "2468", x: c.x, z: c.z });
     c.id = c.st.id; cl.push(c);
   }
-  for (const c of cl) for (const o of cl) if (o !== c) c.know.set(o.id, { x: o.x, z: o.z, mv: false, vx: 0, vz: 0, t: T });
+  for (const c of cl) if (!c.view) for (const o of cl) if (o !== c) c.know.set(o.id, { x: o.x, z: o.z, mv: false, vx: 0, vz: 0, t: T });
   T += 4000; inN = 0; outN = 0; pIn = 0; cpu = 0; rcpu = 0; outB = 0; w.pstat && Object.assign(w.pstat, { in: 0, out: 0, fl: 0, ms: 0 });
   const DT = 1000 / 30, END = T + 60000; let errSum = 0, errN = 0, nextErr = T + 500;
   for (const c of cl) { c.last = null; c.lastSendP = -1e9; c.sentMv = 0; c.sv = { vx: 0, vz: 0, px: c.x, pz: c.z, still: 0 }; c.aloneAt = -1e9; }

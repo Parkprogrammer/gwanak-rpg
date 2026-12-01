@@ -323,9 +323,9 @@ const FLORA={
  fors:(s,v)=>{FR=401+v*7;const P=PAL[s],p=[];for(let i=0;i<7;i++){const a=i/7*6.28+frnd()*0.5,lean=0.5+frnd()*0.45,l=1.3+frnd()*0.5;const ex=Math.sin(a)*Math.sin(lean)*l*0.5,ez=Math.cos(a)*Math.sin(lean)*l*0.5,ey=Math.cos(lean)*l*0.5;
      p.push(part(BOX,"#7a6a4a",ex,ey,ez,Math.cos(a)*lean,0,-Math.sin(a)*lean,0.04,l,0.04));if(P.fors.length)for(let k=1;k<=3;k++){const t=k/3.3;p.push(ico(fpick(P.fors),ex*2*t,ey*2*t+0.05,ez*2*t,0.3,0.22,0.3));}}
    if(s==="winter")p.push(ico(SNOW,0,0.25,0,1.4,0.1,1.4));return merge(p);},
- cherry:(s,v)=>{FR=503+v*19;const P=PAL[s];if(!P.cherry.length)return merge([ico(SNOW,0.45,3.15,0,0.25,0.06,0.18),ico(SNOW,-0.4,3.2,0.2,0.22,0.06,0.18)]);const p=[];
-   for(let i=0;i<5;i++){const a=i/5*6.28+frnd(),r=i?0.9+frnd()*0.5:0;p.push(ico(fpick(P.cherry),Math.cos(a)*r,3.3+frnd()*0.7+(i?0:0.5),Math.sin(a)*r,1.6+frnd()*0.7,1.2+frnd()*0.4,1.6+frnd()*0.7));}
-   if(s==="spring")for(let i=0;i<10;i++)p.push(box("#f7c6d9",(frnd()-0.5)*4,0.02,(frnd()-0.5)*4,0.25,0.01,0.25,0,frnd()*3,0));return merge(p);},
+ cherry:(s,v)=>{const p=[];FR=503+v*19;
+   if(s==="spring")for(let i=0;i<10;i++)p.push(box("#f7c6d9",(frnd()-0.5)*4,0.02,(frnd()-0.5)*4,0.25,0.01,0.25,0,frnd()*3,0));
+   if(s==="winter")p.push(ico(SNOW,0.45,3.15,0,0.25,0.06,0.18),ico(SNOW,-0.4,3.2,0.2,0.22,0.06,0.18));return merge(p);},
  wist:(s,v)=>{const P=PAL[s];if(!P.wist.length)return merge([box(SNOW,0,2.7,0,4.4,0.04,3.0)]);FR=601;const p=[];for(let i=0;i<7;i++)p.push(ico(s==="autumn"?fpick(P.wist):"#4f8a3f",-1.9+i*0.63,2.82,(frnd()-0.5)*1.5,0.9,0.3,1.6));
    if(s==="spring")for(let i=0;i<26;i++)p.push(part(CONE,fpick(P.wist),-1.9+frnd()*3.8,2.35,-1.2+frnd()*2.4,Math.PI,0,0,0.22,0.6,0.22));return merge(p);},
  plot:(s,v)=>{FR=701+v*5;const p=[];for(const x of [-1.15,0,1.15])for(let i=0;i<7;i++){const z=-1.8+i*0.6+(frnd()-0.5)*0.1;
@@ -417,13 +417,22 @@ scene.add(root);
 const signMat=new T.MeshLambertMaterial({map:null,side:T.FrontSide});
 const glassMat=new T.MeshLambertMaterial({color:0xeef6f2,transparent:true,opacity:0.38,depthWrite:false,side:T.DoubleSide,emissive:0x182018});
 const SEA0=seasonNow();
+function cherrySeason(zone,s){
+  const leaves=zone.cherryLeaves;if(!leaves)return;
+  const palette=PAL[s].cherry;
+  leaves.count=palette.length?leaves.instanceMatrix.count:0;
+  const color=new T.Color();
+  for(let i=0;i<leaves.count;i++)leaves.setColorAt(i,WoodlandTrees.tint(color.set(palette[i%palette.length])));
+  if(leaves.instanceColor)leaves.instanceColor.needsUpdate=true;
+}
 function floraMesh(z,s){const L=[];
   for(const f of z.fl){
     // Surveyed paved landing of the 43-2 exterior stair from the upper lane.
     if(f[0]==="azalea"&&Math.hypot(f[1]-29.0,f[3]-536.2)<3.2)continue;
+    if(f[0]==="cherry"&&s!=="spring"&&s!=="winter")continue;
     bake(L,floraGeo(f[0],s,f[5]),f[1],f[2],f[3],f[4]);
   }
-  return L.length?merge(L):null;
+  return L.length?merge(L):new T.BufferGeometry();
 }
 const dc=()=>{let n=0;root.traverse(o=>{if(o.isMesh)n++;});return n;};
 for(const z of ZONES){await yieldF();const rn=mkR(z.id);const P=pools(z,rn);
@@ -455,7 +464,14 @@ for(const z of ZONES){await yieldF();const rn=mkR(z.id);const P=pools(z,rn);
   if(z.st.length){const m=new T.Mesh(merge(z.st),MAT);m.castShadow=!LOW;m.receiveShadow=true;m.name="za-static";g.add(m);z.mSt=m;}
   if(z.sm.length){const m=new T.Mesh(merge(z.sm),MAT);m.castShadow=false;m.receiveShadow=true;m.name="za-small";g.add(m);z.mSm=m;}
   if(z.gl.length){const m=new T.Mesh(merge(z.gl),glassMat);m.renderOrder=2;m.name="za-glass";g.add(m);z.mGl=m;}
-  if(z.fl.length){const geo=floraMesh(z,SEA0);if(geo){const m=new T.Mesh(geo,MAT);m.castShadow=false;m.receiveShadow=true;m.name="za-flora";g.add(m);z.mFl=m;}}
+  const cherries=z.fl.filter(f=>f[0]==="cherry");
+  if(cherries.length){
+    const mesh=WoodlandTrees.instances("cherry",cherries.map(([,x,y,z,yaw])=>({
+      x,y:y+3.85,z,yaw,width:5.3,height:3.3
+    })),true);
+    mesh.name="zone-cherry-crowns";mesh.receiveShadow=true;g.add(mesh);z.cherryLeaves=mesh;cherrySeason(z,SEA0);
+  }
+  if(z.fl.length){const m=new T.Mesh(floraMesh(z,SEA0),MAT);m.castShadow=false;m.receiveShadow=true;m.name="za-flora";g.add(m);z.mFl=m;}
   if(z.sg.p.length){const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(z.sg.p,3));geo.setAttribute("normal",new T.Float32BufferAttribute(z.sg.n,3));geo.setAttribute("uv",new T.Float32BufferAttribute(z.sg.uv,2));geo.computeBoundingSphere();
     const m=new T.Mesh(geo,signMat);m.name="za-signs";g.add(m);z.mSg=m;}
   z.st=z.sm=z.gl=null;z.sg=null;
@@ -497,7 +513,7 @@ function loadStatue(z){if(HF.state||/[?&]zglb=0/.test(QS))return;HF.state=1;
    .catch(()=>{HF.state=3;API.stats.statueGLB=false;});}
 
 /* ───────── 계절 바꾸기 ───────── */
-let SEA=SEA0;function rebuild(s){SEA=s||seasonNow();for(const z of ZONES){if(!z.mFl)continue;const geo=floraMesh(z,SEA);if(geo){z.mFl.geometry.dispose();z.mFl.geometry=geo;}}API.stats.season=SEA;}
+let SEA=SEA0;function rebuild(s){SEA=s||seasonNow();for(const z of ZONES){cherrySeason(z,SEA);if(!z.mFl)continue;z.mFl.geometry.dispose();z.mFl.geometry=floraMesh(z,SEA);}API.stats.season=SEA;}
 
 /* ───────── 매 프레임 ───────── */
 const mA=new T.Matrix4(),mB=new T.Matrix4(),mT=new T.Matrix4(),E=new T.Euler();
@@ -505,7 +521,7 @@ let last=performance.now(),acc=0,accS=0;
 function lod(){const c=G.camera.position;const night=(()=>{const h=hour();return h<6.2||h>=18.4;})();glowIM.visible=night;
   const inside=!!(G.P&&G.P.inside);
   for(const z of ZONES){const d=Math.max(0,Math.hypot(c.x-z.c[0],c.z-z.c[1])-z.R);z.d=d;z.group.visible=!inside&&d<VIS;if(!z.group.visible){z.active=false;continue;}
-    if(z.mSm)z.mSm.visible=d<VIS_SM;if(z.mSg)z.mSg.visible=d<VIS_SM+40;if(z.mFl)z.mFl.visible=d<VIS_FL;if(z.mGl)z.mGl.visible=d<VIS_SM+70;
+    if(z.mSm)z.mSm.visible=d<VIS_SM;if(z.mSg)z.mSg.visible=d<VIS_SM+40;if(z.mFl)z.mFl.visible=d<VIS_FL;if(z.cherryLeaves)z.cherryLeaves.visible=d<VIS_FL;if(z.mGl)z.mGl.visible=d<VIS_SM+70;
     z.active=d<DYN;for(const k of ["robotIM","droneIM","armA","armB"])if(z.dyn[k])z.dyn[k].visible=z.active;
     if(z.statue&&d<260)loadStatue(z);}}
 function stepRobot(z,r,run){const N=G.NODES;if(r.wait>0){r.wait-=run;return;}r.t+=run*1.05/r.len;

@@ -51,12 +51,30 @@ function inset(p,d){const o=offsetRaw(p,d);const s=Math.sign(area(p));for(const 
   if(Math.sign(area(o))!==s||Math.abs(area(o))<Math.abs(area(p))*0.3)return null;return o;}
 
 /* ───────── 지오메트리 누적기: position, normal, fuv(벽 가로 m, 높이 m), ck(재질 종류) ───────── */
-function Acc(){return {p:[],n:[],f:[],k:[]};}
-function tri(A,P,N,F,k){for(let i=0;i<3;i++){A.p.push(P[i][0],P[i][1],P[i][2]);A.n.push(N[0],N[1],N[2]);A.f.push(F[i][0],F[i][1]);A.k.push(k);}}
-function face4(A,P,N,F,k){const e1=[P[1][0]-P[0][0],P[1][1]-P[0][1],P[1][2]-P[0][2]],e2=[P[2][0]-P[0][0],P[2][1]-P[0][1],P[2][2]-P[0][2]];
-  const c=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];
-  if(c[0]*N[0]+c[1]*N[1]+c[2]*N[2]>=0){tri(A,[P[0],P[1],P[2]],N,[F[0],F[1],F[2]],k);tri(A,[P[0],P[2],P[3]],N,[F[0],F[2],F[3]],k);}
-  else{tri(A,[P[0],P[2],P[1]],N,[F[0],F[2],F[1]],k);tri(A,[P[0],P[3],P[2]],N,[F[0],F[3],F[2]],k);}}
+function Acc(){return {p:[],n:[],f:[],k:[],indices:[]};}
+function vertex(A,p,n,f,k){A.p.push(...p);A.n.push(...n);A.f.push(...f);A.k.push(k);}
+function cross(a,b,c){
+  const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],u=c[0]-a[0],v=c[1]-a[1],w=c[2]-a[2];
+  return [y*w-z*v,z*u-x*w,x*v-y*u];
+}
+function tri(A,P,N,F,k){
+  if(!cross(...P).some(Boolean))return;
+  const start=A.k.length;for(let i=0;i<3;i++)vertex(A,P[i],N,F[i],k);
+  A.indices.push(start,start+1,start+2);
+}
+function face4(A,P,N,F,k){
+  const first=cross(P[0],P[1],P[2]),second=cross(P[0],P[2],P[3]);
+  const f=first.some(Boolean),s=second.some(Boolean);
+  if(!f&&!s)return;
+  const c=f?first:second,forward=c[0]*N[0]+c[1]*N[1]+c[2]*N[2]>=0;
+  if(!f||!s){
+    const corners=f?[0,1,2]:[0,2,3];
+    if(!forward)corners.reverse();
+    tri(A,corners.map(i=>P[i]),N,corners.map(i=>F[i]),k);return;
+  }
+  const i=A.k.length;for(let j=0;j<4;j++)vertex(A,P[j],N,F[j],k);
+  if(forward)A.indices.push(i,i+1,i+2,i,i+2,i+3);else A.indices.push(i,i+2,i+1,i,i+3,i+2);
+}
 // 벽: a,c=[x,z], 아래 ya0,yc0 위 ya1,yc1, n=[nx,nz] 바깥 법선. 가로 좌표 s 는 접선 (nz,-nx) 방향 투영(셰이더 시차와 같은 방향)
 function wall(A,a,c,ya0,yc0,ya1,yc1,n,k,fy,off){if(ya1-ya0<0.02&&yc1-yc0<0.02)return;const Tx=n[1],Tz=-n[0];off=off||0;const sa=a[0]*Tx+a[1]*Tz+off,sc=c[0]*Tx+c[1]*Tz+off;
   face4(A,[[a[0],ya0,a[1]],[c[0],yc0,c[1]],[c[0],yc1,c[1]],[a[0],ya1,a[1]]],[n[0],0,n[1]],[[sa,fy(ya0)],[sc,fy(yc0)],[sc,fy(yc1)],[sa,fy(ya1)]],k);}
@@ -72,15 +90,24 @@ function cap(A,contour,holes,y,up,k){const yF=typeof y==="function"?y:()=>y;cons
     const cr=(b.y-a.y)*(c.x-a.x)-(b.x-a.x)*(c.y-a.y);
     if((cr>0)===up)tri(A,[P(a),P(b),P(c)],N,[U(a),U(b),U(c)],k);else tri(A,[P(a),P(c),P(b)],N,[U(a),U(c),U(b)],k);}}
 function toGeo(A,base,facade){
-  if(facade){
-    const merged=Acc();
-    for(const key of Object.keys(merged))merged[key]=A[key].concat(facade[key]);
-    A=merged;
-  }const n=A.p.length/3;const pos=new Float32Array(A.p);for(let i=1;i<pos.length;i+=3)pos[i]-=base;
-  const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(pos,3));g.setAttribute("normal",new T.BufferAttribute(Int8Array.from(A.n,v=>Math.round(127*v)),3,true));
-  g.setAttribute("fuv",new T.BufferAttribute(new Float32Array(A.f),2));g.setAttribute("ck",new T.BufferAttribute(new Float32Array(A.k),1));
-  // 다른 모듈(투어 계절, 부수기)이 uv 를 기대해도 깨지지 않게 fuv 를 uv 로도
-  g.setAttribute("uv",g.getAttribute("fuv"));g.computeBoundingBox();g.computeBoundingSphere();API.stats.tris=(API.stats.tris||0)+n/3;return g;}
+  const parts=facade?[A,facade]:[A],count=parts.reduce((sum,p)=>sum+p.k.length,0);
+  const draw=parts.reduce((sum,p)=>sum+p.indices.length,0);
+  const pos=new Float32Array(count*3),normal=new Int8Array(count*3),fuv=new Float32Array(count*2);
+  const ck=new Uint8Array(count),indices=count>65535?new Uint32Array(draw):new Uint16Array(draw);
+  let vertexOffset=0,indexOffset=0;
+  for(const p of parts){
+    pos.set(p.p,vertexOffset*3);fuv.set(p.f,vertexOffset*2);ck.set(p.k,vertexOffset);
+    for(let i=0;i<p.n.length;i++)normal[vertexOffset*3+i]=Math.round(127*p.n[i]);
+    for(let i=0;i<p.indices.length;i++)indices[indexOffset+i]=vertexOffset+p.indices[i];
+    vertexOffset+=p.k.length;indexOffset+=p.indices.length;
+  }
+  for(let i=1;i<pos.length;i+=3)pos[i]-=base;
+  const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(pos,3));
+  g.setAttribute("normal",new T.BufferAttribute(normal,3,true));g.setAttribute("ck",new T.BufferAttribute(ck,1));
+  g.setAttribute("fuv",new T.BufferAttribute(fuv,2));g.setAttribute("uv",g.getAttribute("fuv"));
+  g.setIndex(new T.BufferAttribute(indices,1));g.computeBoundingBox();g.computeBoundingSphere();
+  API.stats.tris=(API.stats.tris||0)+draw/3;return g;
+}
 
 /* ───────── 공유 재질: MeshStandard + 셰이더 무늬 (텍스처 0장) ─────────
    ck: 0 관정관 외벽(패널+파란 유리 픽셀), 1 짙은 유리층, 2 포털, 상자 밑면, 3 옥상, 4 두겁(샴페인 금속), 5 어두운 석재, 6 옥상 정원
@@ -286,7 +313,7 @@ function boxInto(S,cx,cz,ry,w,d,y0,y1){const ca=Math.cos(ry),sa=Math.sin(ry);con
 
 // The Gwanjeong curtain wall has projecting triangular pivot units. Its
 // aluminium faces are inclined 16 degrees (POSCO, Korean Institute of Architects).
-function foldedWall(A,a,c,n,yB,yT){
+function* foldedWall(A,a,c,n,yB,yT){
   const length=Math.hypot(c[0]-a[0],c[1]-a[1]);
   const axis=[(c[0]-a[0])/length,(c[1]-a[1])/length];
   const P=(x,y,d)=>[a[0]+axis[0]*x+n[0]*d,y,a[1]+axis[1]*x+n[1]*d];
@@ -294,6 +321,7 @@ function foldedWall(A,a,c,n,yB,yT){
   const course=(yT-yB)/Math.max(1,Math.round((yT-yB)/2.25));
   wall(A,a,c,yB,yB,yT,yT,n,20,y=>y-yB);
   for(let i=0;i<columns;i++){
+    if(i%4===0)yield;
     const left=i*pitch+.021,right=(i+1)*pitch-.021;
     const peak=left+(right-left)*.66,rise=(peak-left)*Math.tan(16*Math.PI/180);
     // Neighbouring vertical stacks are half a panel high out of phase.
@@ -326,11 +354,12 @@ function foldedWall(A,a,c,n,yB,yT){
   }
 }
 
-function mainLibraryWindows(A,a,c,n,baseAt,wallTop,T0,story,louver){
+function* mainLibraryWindows(A,a,c,n,baseAt,wallTop,T0,story,louver){
   const length=Math.hypot(c[0]-a[0],c[1]-a[1]),axis=[(c[0]-a[0])/length,(c[1]-a[1])/length];
   const count=Math.max(1,Math.round(length/(louver?1.24:3.06))),pitch=length/count;
   wall(A,a,c,wallTop,wallTop,T0,T0,n,12,y=>y);
   for(let bay=0;bay<count;bay++){
+    if(bay%3===0)yield;
     const s=bay*pitch,x=a[0]+axis[0]*s,z=a[1]+axis[1]*s;
     const g0=baseAt(x,z),g1=baseAt(x+axis[0]*pitch,z+axis[1]*pitch);
     for(let top=wallTop;top>Math.min(g0,g1)+.01;top-=story){
@@ -362,6 +391,17 @@ function run(G){
   const B62=G.B.find(b=>b.dong==="62"),B621=G.B.find(b=>b.dong==="62-1");if(!B62||!B621){API.error="no 62/62-1";API.ready=true;return;}
   LOW=MOBILE||(window.Render&&Render.tier==="low");const MAT=makeMat();if(LOW)MAT.defines={CL_LOW:""};
   const facadeLods=[];
+  function installFacade(b,body,panels,edges,detail){
+    const base=b.mesh.position.y,permanent=body.indices.length,far=toGeo(body,base,panels);
+    b.mesh.geometry.dispose();b.mesh.geometry=far;b.mesh.material=MAT;
+    const distance=()=>{const [x0,z0,x1,z1]=b.bb,{x,z}=G.camera.position;
+      return Math.hypot(Math.max(x0-x,0,x-x1),Math.max(z0-z,0,z-z1));};
+    facadeLods.push(FacadeOpening.streamFacade(b,far,permanent,MOBILE?180:260,distance,function*(){
+      const street=Acc();
+      for(const args of edges)yield* detail(street,...args);
+      return toGeo(street,base);
+    }));
+  }
   const COLS=[],ROOFI=[];// [x,y0,z,sx,sy,sz,ry,(color)]
   const STEP={p:[],n:[],u:[],c:[]};
   /* 걷는 높이 목록: 회전 사각형(계단 디딤판, 통로 바닥, 데크). 위 높이는 수 또는 함수(lz). 8m 격자로 찾는다. Roads.lift 감싸기로 사람, NPC 높이에 더한다 */
@@ -410,11 +450,11 @@ function run(G){
   // bottom and the set-back ribbon were checked from both sides of the car park.
   const yT=gMinStrip+42.75,yB=yT-16,yR=yT-.9;
   U.uBoxH.value=yT-yB;
-  {const A=Acc(),street=Acc(),distant=Acc();const g=(x,z)=>hAt(x,z)-0.8;
+  {const A=Acc(),edges=[],distant=Acc();const g=(x,z)=>hAt(x,z)-0.8;
     const box=[PU(U0,V0),PU(U1,V0),PU(U1,V1),PU(U0,V1)];const s=Math.sign(area(box))||1;
     const nOf=(a,c)=>{const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);return [s*dz/L,-s*dx/L];};
     const fyB=y=>y-yB;
-    for(let i=0;i<4;i++){const a=box[i],c=box[(i+1)%4];const n=nOf(a,c);wall(distant,a,c,yB,yB,yT,yT,n,0,fyB,i*37.5);foldedWall(street,a,c,n,yB,yT);}
+    for(let i=0;i<4;i++){const a=box[i],c=box[(i+1)%4];const n=nOf(a,c);wall(distant,a,c,yB,yB,yT,yT,n,0,fyB,i*37.5);edges.push([a,c,n,yB,yT]);}
     // 상자 밑면(포털 천장 포함), 옥상, 안쪽 파라펫, 두겁
     cap(A,box,null,yB,false,2);
     const ib=offsetRaw(box,0.35);cap(A,ib,null,yR,true,3);cap(A,box,[ib],yT,true,4);
@@ -459,9 +499,7 @@ function run(G){
       const u=1+(i%7)*1.4,v=V0+21+Math.floor(i/7)*2.2;
       rb(u,u+1.05,v,v+.8,.95,0xd4d6d4);
     }
-    const geo=toGeo(A,B621.mesh.position.y,street);
-    facadeLods.push({building:B621,near:geo,far:toGeo(A,B621.mesh.position.y,distant)});
-    const old=B621.mesh.geometry;B621.mesh.geometry=geo;B621.mesh.material=MAT;old.dispose();
+    installFacade(B621,A,distant,edges,foldedWall);
     // 높이, 이름표
     B621.fl=8;B621.floorSource="서울대 중앙도서관 층별안내 8층";B621.ground=gMinStrip;B621.h=B621.H=yT-gMinStrip;B621.top=yT;if(B621.labelS)B621.labelS.position.y=yT+5;
     // 충돌: 포털 부분을 비우고(지나갈 수 있게) 띠의 북동쪽만 b.p, 남서쪽 코어는 buildingAt 감싸기로
@@ -478,14 +516,14 @@ function run(G){
   {const p=clean(B62.p);const s=Math.sign(area(p))||1;const gs=p.map(q=>hAt(q[0],q[1])).sort((a,b)=>a-b);
     const g25=gs[Math.floor(gs.length*0.25)];const FLR=3.8;
     const T0=Math.max(g25+6*FLR+1.2,gs[gs.length-1]+7);const wallTop=T0-1.1,yRf=T0-1.0;U.uTop.value=wallTop;U.uFloor.value=FLR;
-    const A=Acc(),street=Acc(),distant=Acc();const g=(x,z)=>hAt(x,z)-0.8;const pil=(x,z)=>Math.min(hAt(x,z)+4.2,wallTop-3);
+    const A=Acc(),edges=[],distant=Acc();const g=(x,z)=>hAt(x,z)-0.8;const pil=(x,z)=>Math.min(hAt(x,z)+4.2,wallTop-3);
     const nOf=(a,c)=>{const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);return [s*dz/L,-s*dx/L];};
     let inner=null;for(const d of [3.2,2.6,2.0])if(!inner)inner=inset(p,d);
     const fyA=y=>y;
     for(let i=0;i<p.length;i++){const a=p[i],c=p[(i+1)%p.length];const L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L<0.05)continue;const n=nOf(a,c);
       const louv=L<10.5;const k=louv?11:10;
       wallG(distant,a,c,inner?pil:g,()=>T0,n,k,fyA,6,i*7.3);
-      mainLibraryWindows(street,a,c,n,inner?pil:g,wallTop,T0,FLR,louv);
+      edges.push([a,c,n,inner?pil:g,wallTop,T0,FLR,louv]);
       // 차양 띠(실제 압출 0.6m): 층 줄마다, 필로티 위에서만
       for(let f=1;f<12;f++){const y=wallTop-f*FLR;if(y<Math.max(pil(a[0],a[1]),pil(c[0],c[1]))+1.0)break;
         const o=0.6;const a2=[a[0]+n[0]*o,a[1]+n[1]*o],c2=[c[0]+n[0]*o,c[1]+n[1]*o];
@@ -540,9 +578,7 @@ function run(G){
       for(const [s,sg] of [[sA,-1],[sB,1]]){const c=ceilAt(s),q=TN.at(s,0),top=Math.max(c+0.4,Math.min(hAt(q[0],q[1])+4.5,wallTop-3)+0.3);const p0=TN.at(s,-TN.hw-0.3),p1=TN.at(s,TN.hw+0.3);
         face4(A,[[p0[0],c,p0[1]],[p1[0],c,p1[1]],[p1[0],top,p1[1]],[p0[0],top,p0[1]]],[sg*TN.t[0],0,sg*TN.t[1]],[[-TN.hw,0],[TN.hw,0],[TN.hw,top-c],[-TN.hw,top-c]],5);}
       API.stats.tunnelTreads=nT;API.stats.tunnelLen=+(sB-sA).toFixed(1);API.stats.tunnelRise=+(tops[NS-1]-tops[0]).toFixed(2);}
-    const geo=toGeo(A,B62.mesh.position.y,street);
-    facadeLods.push({building:B62,near:geo,far:toGeo(A,B62.mesh.position.y,distant)});
-    const old=B62.mesh.geometry;B62.mesh.geometry=geo;B62.mesh.material=MAT;old.dispose();
+    installFacade(B62,A,distant,edges,mainLibraryWindows);
     B62.fl=6;B62.floorSource="서울대 62동 공간 도면 · 본관 6층";
     B62.ground=gs[0];B62.h=B62.H=T0-gs[0];B62.top=T0;if(B62.labelS)B62.labelS.position.y=T0+5;
     // 출입 디딤 계단: 문(길 노드)에서 가장 가까운 8m 이상 변 앞에 3단
@@ -670,11 +706,13 @@ function run(G){
       const inR=new T.CylinderGeometry(2.05,2.05,0.55,28,1,true);inR.scale(-1,1,1);{const nA=inR.attributes.normal;for(let i=0;i<nA.array.length;i++)nA.array[i]*=-1;}addGeo(DA,inR,mat4(x,g+0.2,z,0,1,1,1),0xb5afa3,R_WHITE);inR.dispose();
       const cap=new T.RingGeometry(2.05,2.3,28);cap.rotateX(-Math.PI/2);addGeo(DA,cap,mat4(x,g+0.475,z,0,1,1,1),0xd8d2c5,R_WHITE);cap.dispose();
       const soil=new T.CircleGeometry(2.05,24);soil.rotateX(-Math.PI/2);addGeo(DA,soil,mat4(x,g+0.38,z,0,1,1,1),winter?0x6d6252:0x4e7a38,R_WHITE);soil.dispose();
-      const tr=new T.CylinderGeometry(0.15,0.24,7.2,8);tr.translate(0,3.6,0);addGeo(DA,tr,mat4(x,g+0.3,z,0,1,1,1),0x6b5a48,R_WHITE);tr.dispose();
-      // 은행나무: 위로 길쭉한 원뿔꼴, 덩어리 다섯(가을 노랑, 겨울은 가지만)
-      if(!winter){const ico=new T.IcosahedronGeometry(1,1);const cc=autumn?[0xe2bd2c,0xd7ad25,0xeccb45]:[0x7fa43f,0x8fb24a,0x739a38];
-        [[0,3.4,0,2.3,1.5],[0.6,4.6,-0.3,1.9,1.4],[-0.5,5.6,0.4,1.6,1.3],[0.2,6.6,0,1.2,1.2],[0,7.5,0.1,0.8,0.9]].forEach((q,i)=>addGeo(DA,ico,mat4(x+q[0],g+q[1],z+q[2],i,q[3],q[4],q[3]),cc[i%3],R_WHITE));ico.dispose();}
-      else{const br=new T.CylinderGeometry(0.03,0.07,2.6,5);for(let i=0;i<7;i++){const a=i*0.9;M4.compose(VV.set(x+Math.sin(a)*0.5,g+3+i*0.55,z+Math.cos(a)*0.5),QQ.setFromEuler(new T.Euler(0.7*Math.cos(a),0,-0.7*Math.sin(a))),SS.set(1,1,1));addGeo(DA,br,M4,0x5d4e3e,R_WHITE);}br.dispose();}
+      if(!winter){
+        const canopy=WoodlandTrees.instances("broad",[{x,y:g+.3,z,height:8.4,width:4.7,color:autumn?0xffd14b:0xf3f8da}]);
+        canopy.name="library-ginkgo";canopy.castShadow=true;canopy.receiveShadow=true;scene.add(canopy);EX2.push(canopy);
+      }else{
+        const tr=new T.CylinderGeometry(.15,.24,7.2,6,1,true);tr.translate(0,3.6,0);
+        addGeo(DA,tr,mat4(x,g+.3,z,0,1,1,1),0x6b5a48,R_WHITE);tr.dispose();
+        const br=new T.CylinderGeometry(0.03,0.07,2.6,5);for(let i=0;i<7;i++){const a=i*0.9;M4.compose(VV.set(x+Math.sin(a)*0.5,g+3+i*0.55,z+Math.cos(a)*0.5),QQ.setFromEuler(new T.Euler(0.7*Math.cos(a),0,-0.7*Math.sin(a))),SS.set(1,1,1));addGeo(DA,br,M4,0x5d4e3e,R_WHITE);}br.dispose();}
       API.ginkgo=[+x.toFixed(1),+z.toFixed(1)];}}
 
   /* ── 도라지(도서관 라운지): 위치 추정. 서울대 '서울대의 명소를 사진과 함께'(snu.ac.kr bbsidx=79835): 통로 난간에 걸터앉거나 계단 주변을 서성이던 학생들을 위해
@@ -796,10 +834,7 @@ function run(G){
   const FAR=MOBILE?450:700;// 일반 시야 거리 안에서는 숨기지 않는다(사용자 결정 2026-11-29)
   const C0=[(B62.c[0]+B621.c[0])/2,(B62.c[1]+B621.c[1])/2];
   const tick=()=>{try{const cp=G.camera.position;const d=Math.hypot(cp.x-C0[0],cp.z-C0[1]);const near=d<FAR;for(const o of extras)o.visible=near;
-      for(const lod of facadeLods){
-        const b=lod.building;
-        if(!b.collapsed&&!b.ch)b.mesh.geometry=d<(MOBILE?220:350)?lod.near:lod.far;
-      }
+      for(const update of facadeLods)update();
       let e=0;const bm=G.MATS&&G.MATS.brick&&G.MATS.brick[1];if(bm)e=bm.emissiveIntensity;else if(G.hourOf){const h=G.hourOf();e=(h>=19||h<6)?0.8:0;}
       U.uNight.value=clamp(e/0.75,0,1)*(window.NightLights?NightLights.level("library",0.62):1);
       const low=MOBILE||(window.Render&&Render.tier==="low");if(low!==LOW){LOW=low;MAT.defines=low?{CL_LOW:""}:{};MAT.needsUpdate=true;}

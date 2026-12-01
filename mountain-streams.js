@@ -7,7 +7,9 @@ window.MountainStreams={
     const [west,north,east,south]=g.D.bounds;
     const ground=g.hAt;
     const gravel=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1});
-    const water=new T.MeshPhongMaterial({color:0x688d84,specular:0x758c88,shininess:45,transparent:true,opacity:.7,depthWrite:false,side:T.DoubleSide});
+    const front=new T.MeshPhongMaterial({color:0x688d84,specular:0x758c88,shininess:45,transparent:true,opacity:.7,depthWrite:false});
+    const back=front.clone();back.side=T.BackSide;
+    const water=[back,front];
     const rock=new T.MeshLambertMaterial({color:0xffffff,flatShading:true});
     const stoneGeo=new T.DodecahedronGeometry(1),color=new T.Color(),pose=new T.Object3D();
     function tile(x,z){
@@ -61,6 +63,12 @@ window.MountainStreams={
       for(const [verts,mat] of [[area.bed,gravel],[area.wet,water]]){
         const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(verts,3));
         if(mat===gravel)geo.setAttribute("color",new T.Float32BufferAttribute(area.colors,3));
+        else{
+          // At bends, opposing slopes overlap in a low camera view. Draw the
+          // back faces first, with fixed materials so Three can reuse each program.
+          geo.addGroup(0,verts.length/3,0);
+          geo.addGroup(0,verts.length/3,1);
+        }
         geo.computeVertexNormals();const mesh=new T.Mesh(geo,mat);mesh.receiveShadow=true;root.add(mesh);
       }
       if(area.stones.length){

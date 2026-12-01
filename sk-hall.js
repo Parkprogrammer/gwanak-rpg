@@ -18,26 +18,9 @@ let sd=58;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
 const FL=6,FH=(17.42-.9)/6,PAR=0.9,BAY=3.6;
 
 /* ───────── 지오메트리 도우미 ───────── */
-function Acc(){return {p:[],n:[],u:[],c:[]};}
-function vtx(A,q){A.p.push(q[0],q[1],q[2]);A.n.push(q[3],q[4],q[5]);A.u.push(q[6],q[7]);A.c.push(q[8],q[8],q[8]);}
-function tri(A,a,b,c){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
-  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(nx*a[3]+ny*a[4]+nz*a[5]<0){vtx(A,a);vtx(A,c);vtx(A,b);}else{vtx(A,a);vtx(A,b);vtx(A,c);}}
-function quad(A,a,b,c,d){tri(A,a,b,c);tri(A,a,c,d);}
-function toGeo(list){
-  const total=list.reduce((n,[a])=>n+a.p.length/3,0),g=new T.BufferGeometry();
-  const pos=new Float32Array(total*3),uv=new Float32Array(total*2),norm=new Int8Array(total*3);
-  const color=new T.Float16BufferAttribute(total*3,3);let base=0;
-  for(const [a,mi] of list){
-    const count=a.p.length/3;if(!count)continue;
-    pos.set(a.p,base*3);uv.set(a.u,base*2);
-    for(let j=0;j<a.n.length;j++){
-      norm[base*3+j]=Math.round(a.n[j]*127);color.array[base*3+j]=T.DataUtils.toHalfFloat(a.c[j]);
-    }
-    g.addGroup(base,count,mi);base+=count;
-  }
-  g.setAttribute("position",new T.BufferAttribute(pos,3));g.setAttribute("uv",new T.BufferAttribute(uv,2));
-  g.setAttribute("normal",new T.BufferAttribute(norm,3,true));g.setAttribute("color",color);
-  g.computeBoundingSphere();g.computeBoundingBox();return g;}
+const {acc:Acc,tri,quad,addFillLight}=BuildingGeometry;
+const toGeo=FacadeOpening.geometry;
+
 function pip(x,z,pts){let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i][0],zi=pts[i][1],xj=pts[j][0],zj=pts[j][1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))ins=!ins;}return ins;}
 function area(p){let a=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length];a+=q[0]*r[1]-r[0]*q[1];}return a/2;}
 // 원본 외곽선에서 신관 접합부와 구관의 높이가 바뀌는 선을 잘라낸다.
@@ -125,13 +108,11 @@ function glassTex(lit){const W=128,H=256,[c,g]=cv(W,H);sd=lit?77:7;
   g.fillStyle="#2b2e31";g.fillRect(0,0,6,H);g.fillRect(W-6,0,6,H);g.fillRect(W/2-2,0,4,H);g.fillRect(0,0,W,4);
   return tx(c);}
 const U_FILL={value:new T.Color(0,0,0)};
-function addFill(m,key){m.onBeforeCompile=s=>{s.uniforms.shFill=U_FILL;
-    s.fragmentShader="uniform vec3 shFill;\n"+s.fragmentShader.replace("#include <lights_fragment_end>","#include <lights_fragment_end>\n{float sk=1.0;\n#if NUM_DIR_LIGHTS > 0\nsk=1.0-0.75*max(dot(normal,directionalLights[0].direction),0.0);\n#endif\nreflectedLight.indirectDiffuse+=shFill*sk*BRDF_Lambert(material.diffuseColor);}");};
-  m.customProgramCacheKey=()=>"skh-fill-"+key;return m;}
 
 /* ───────── 짓기 ───────── */
 let G=null,b=null;
 function build(){
+  const windowBays=BuildingGeometry.openings();
   b=G.BYDONG&&G.BYDONG.get(DONG)||G.B.find(o=>o.dong===DONG);if(!b){console.warn("[SKH] 58동 없음");return;}
   const gh=(window.Roads&&Roads.groundHeight)?Roads.groundHeight:G.hAt;
   const jointZ=-368.9, towerX=94.5;
@@ -194,7 +175,7 @@ function build(){
       quad(group,...v);
     };
     FacadeOpening.surround(emit,len,h,opening);
-    FacadeOpening.write(emit,opening);
+    windowBays.add(emit,opening);
     if(brick)brickWindows++;else hallWindows++;
   }
   // 구관은 6층 교수동과 그 옆의 낮은 벽돌 동으로 중정을 둘러싼다.
@@ -375,15 +356,17 @@ function build(){
 
   /* 재질, 메시 */
   const S=MOBILE?256:512;
-  const MW=addFill(new T.MeshLambertMaterial({color:"#c5b8b3",map:facadeAtlas(S,false),vertexColors:true,emissive:0xffd59a,emissiveMap:facadeAtlas(128,true),emissiveIntensity:0}),"w");
-  const MC=addFill(new T.MeshLambertMaterial({color:"#ffffff",map:stoneTex(),vertexColors:true}),"c");
+  const MW=addFillLight(new T.MeshLambertMaterial({color:"#c5b8b3",map:facadeAtlas(S,false),vertexColors:true,emissive:0xffd59a,emissiveMap:facadeAtlas(128,true),emissiveIntensity:0}),U_FILL);
+  const MC=addFillLight(new T.MeshLambertMaterial({color:"#ffffff",map:stoneTex(),vertexColors:true}),U_FILL);
   const gT=glassTex(false),gL=glassTex(true);
   const MG=new T.MeshPhongMaterial({color:"#ffffff",map:gT,vertexColors:true,specular:0x667788,shininess:60,emissive:0xffd59a,emissiveMap:gL,emissiveIntensity:0});
-  const MP=addFill(new T.MeshLambertMaterial({color:0x9298a7,map:MC.map,vertexColors:true}),"p");
-  const geo=toGeo([[CW,0],[CC,1],[CG,2],[CP,3]]);
+  const MP=addFillLight(new T.MeshLambertMaterial({color:0x9298a7,map:MC.map,vertexColors:true}),U_FILL);
+  const {far:geo,permanent,detailed}=windowBays.models([[CW,0],[CC,1],[CG,2],[CP,3]]);
   if(b.bldGeo){try{b.bldGeo.near&&b.bldGeo.near.dispose();b.bldGeo.far&&b.bldGeo.far.dispose();}catch(e){}b.bldGeo=null;}
   const m=b.mesh;if(m.geometry&&m.geometry!==geo)m.geometry.dispose();m.geometry=geo;m.material=[MW,MC,MG,MP];m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);
   m.castShadow=true;m.receiveShadow=true;m.userData.skHall=1;m.updateMatrixWorld(true);
+  const updateFacade=FacadeOpening.streamFacade(b,geo,permanent,MOBILE?110:170,
+    ()=>BuildingGeometry.distanceToBuilding(b),detailed,count=>{API.stats.nearBodyTriangles=count;});
   // Cast numerals on the old, tall brick wing, on the entry-facing wall.
   const lettering={};
   window.CampusInscriptions?.place(lettering,"58-tower",[97.35,-409.66],[.064,-.998],YT0+FL*FH-2.13,1.40,.91);
@@ -396,7 +379,7 @@ function build(){
 
   /* 매 0.3초: 세부 거리 숨김, 밤 창문, 채움빛 */
   const NEAR=MOBILE?450:700,CX=b.c[0],CZ=b.c[1];let hemi=null;
-  const tick=()=>{try{const c=G.camera.position,d=Math.hypot(c.x-CX,c.z-CZ);det.visible=d<NEAR&&m.visible&&!b.collapsed;
+  const tick=()=>{try{updateFacade();const c=G.camera.position,d=Math.hypot(c.x-CX,c.z-CZ);det.visible=d<NEAR&&m.visible&&!b.collapsed;
     const e=G.MATS&&G.MATS.brick?G.MATS.brick[1].emissiveIntensity:0;MW.emissiveIntensity=e*1.1;MG.emissiveIntensity=e*0.9;
     if(!hemi)G.scene.traverse(o=>{if(o.isHemisphereLight&&!hemi)hemi=o;});
     if(hemi){const fk=(window.BUILDINGS&&BUILDINGS.fillK)||1.4;U_FILL.value.copy(hemi.color).lerp(hemi.groundColor,0.35).multiplyScalar(hemi.intensity*fk);}
@@ -404,7 +387,7 @@ function build(){
   setInterval(tick,300);tick();
   API.mesh=m;API.detail=det;
   API.stats=Object.assign(API.stats,{YT0:+YT0.toFixed(2),lower:-FMIN,YR:+YR.toFixed(2),ground:[+gmin.toFixed(2),+gmax.toFixed(2)],bays:nBay,drum:[+DC[0].toFixed(1),+DC[1].toFixed(1),+DO[0].toFixed(2),+DO[1].toFixed(2)],
-    hallBays:segments,brickWindows,hallWindows,roofKit:roofSpots.length,tris:(geo.attributes.position.count+det.geometry.attributes.position.count)/3,tex:S});
+    hallBays:segments,brickWindows,hallWindows,roofKit:roofSpots.length,tris:(geo.index.count+det.geometry.index.count)/3,tex:S});
   API.ready=true;console.log("[SKH]",JSON.stringify(API.stats));
 }
 

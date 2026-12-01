@@ -220,10 +220,31 @@ function altSpot(name, role, r) {
 }
 const ACRO = [45, 262];   // 아크로폴리스 광장 가운데(landmarks.js)
 const WANDER = ["산책", "구경", "친구 기다리는 중", "사진 찍는 중", "쉬는 중", "길 찾는 중", "간식 먹는 중"];
+let routeNodes = G.NODES, routeNodeCount = routeNodes?.length, roadsReady = window.Roads?.ready, routeMap = 0;
+function wanderPoint(c, day, i, j, at) {
+  if (j <= 0) return at;
+  const q = hash(c.id + ":" + day + ":" + i + ":" + j);
+  const angle = (q % 628) / 100, dist = 30 + (q >>> 10) % 80;
+  let x = at[0] + Math.cos(angle) * dist, z = at[1] + Math.sin(angle) * dist;
+  try {
+    if (G.nearestNode) {
+      const node = G.NODES[G.nearestNode(x, z)];
+      if (node) [x, z] = node;
+    }
+  } catch (e) {}
+  return Math.hypot(x - ACRO[0], z - ACRO[1]) < 60 ? at : [x, z];
+}
 function offlineState(c, tmin) {
-  const day = Math.floor(tmin / 1440), base = c.sched && c.sched.length ? c.sched : (c._ds || (c._ds = defaultSched(c)));
-  if (c._sday !== day) {   // 하루에 한 번 그날의 흩어진 일정을 만든다
-    c._sday = day;
+  // roads.js가 부팅 중 인도와 횡단보도를 추가하면 새 그래프의 출입구와 보행로를 쓴다.
+  if (routeNodes !== G.NODES || routeNodeCount !== G.NODES?.length || roadsReady !== window.Roads?.ready) {
+    routeNodes = G.NODES; routeNodeCount = routeNodes?.length; roadsReady = window.Roads?.ready; routeMap++;
+    pathCache.clear(); placeCache.clear(); spotPool = altPools = null;
+  }
+  const day = Math.floor(tmin / 1440);
+  if (c._sday !== day || c._map !== routeMap || c._scheduleSource !== c.sched || c._scheduleRole !== c.role) {
+    const base = c.sched && c.sched.length ? c.sched : defaultSched(c);
+    c._sday = day; c._map = routeMap; c._scheduleSource = c.sched; c._scheduleRole = c.role;
+    c._route = null;
     c._sch = base.map((s, i) => { const r = hash(c.id + ":" + day + ":" + i), jit = (r % 41) - 20;
       let at = place(s.b), b = s.b, what = s.what;
       // 학생회관, 중앙도서관, 행정관(아크로폴리스 둘레)으로 몰리지 않게: 같은 종류의 다른 건물로 날마다 흩는다
@@ -236,21 +257,29 @@ function offlineState(c, tmin) {
   }
   const sched = c._sch;
   if (!sched.length) { const sp = randomSpot(hash(c.id + "/" + day)); return { x: sp.at[0], z: sp.at[1], yaw: 0, mv: false, what: "산책" }; }
-  const now = ((tmin % 1440) + 1440) % 1440, hh = hash(c.id + ":" + day);
+  const now = ((tmin % 1440) + 1440) % 1440;
   let i = -1; for (let k = 0; k < sched.length; k++) if (sched[k].t <= now) i = k;
   if (i < 0) i = sched.length - 1;
-  const cur = sched[i], prev = sched[(i - 1 + sched.length) % sched.length];
-  const el = ((now - cur.t) + 1440) % 1440;
-  const p = pathBetween(prev.at, cur.at), travel = clamp(p.len / 75, 2, 25);   // 분당 75m
+  const cur = sched[i];
+  let route = c._route;
+  if (!route || route.stop !== cur) {
+    const prev = sched[(i - 1 + sched.length) % sched.length];
+    route = c._route = { stop: cur, approach: pathBetween(prev.at, cur.at), seed: hash(c.id + ":" + day) };
+  }
+  const hh = route.seed, el = ((now - cur.t) + 1440) % 1440;
+  const p = route.approach, travel = clamp(p.len / 75, 2, 25);   // 분당 75m
   if (el < travel && p.len > 8) { const [x, z, yaw] = along(p, el / travel); return { x, z, yaw, mv: true, what: cur.b + "로 가는 중" }; }
   const sleep = i === sched.length - 1 && (now >= 24 * 60 - 30 || now < sched[0].t) && /귀가|퇴근/.test(cur.what || "");
   if (sleep) { const ang = (hh % 628) / 100, r = 6 + (hh % 27); return { x: cur.at[0] + Math.cos(ang) * r, z: cur.at[1] + Math.sin(ang) * r, yaw: ang, mv: false, what: "💤 자는 중", sleep }; }
   // 머무는 동안에도 NPC처럼 돌아다닌다: 8~14분마다 근처(30~110m) 길 위의 다른 자리로 걸어갔다 잠깐 서 있다를 되풀이(모든 화면에서 같은 결정적 경로)
   const seg = 8 + (hh % 7), k = Math.floor(el / seg), into = el - k * seg;
-  const wp = j => { if (j <= 0) return cur.at; const q = hash(c.id + ":" + day + ":" + i + ":" + j), a = (q % 628) / 100, d = 30 + (q >>> 10) % 80; let x = cur.at[0] + Math.cos(a) * d, z = cur.at[1] + Math.sin(a) * d;
-    try { if (G.nearestNode) { const n = G.NODES[G.nearestNode(x, z)]; if (n) { x = n[0]; z = n[1]; } } } catch (e) {}
-    if (Math.hypot(x - ACRO[0], z - ACRO[1]) < 60) return cur.at; return [x, z]; };
-  const A = wp(k), B = wp(k + 1), pw = pathBetween(A, B), walkT = clamp(pw.len / 60, 0.5, seg * 0.7);
+  if (route.step !== k) {
+    const from = route.step === k - 1 ? route.end : wanderPoint(c, day, i, k, cur.at);
+    route.end = wanderPoint(c, day, i, k + 1, cur.at);
+    route.walk = pathBetween(from, route.end);
+    route.step = k;
+  }
+  const pw = route.walk, B = route.end, walkT = clamp(pw.len / 60, 0.5, seg * 0.7);
   if (into < walkT && pw.len > 3) { const [x, z, yaw] = along(pw, into / walkT); return { x, z, yaw, mv: true, what: `${cur.b} 근처에서 ${cur.what || "산책"}` }; }
   const ang = (hh % 628) / 100 + k;
   return { x: B[0] + Math.cos(ang) * 2, z: B[1] + Math.sin(ang) * 2, yaw: ang, mv: false, what: `${cur.b}에서 ${cur.what || "시간 보내는 중"}` };
@@ -258,6 +287,8 @@ function offlineState(c, tmin) {
 
 /* ───────── 아바타 ───────── */
 const AV = new Map();   // id -> avatar
+const frameAvatars = new Set(), speakingAvatars = new Set();
+const PEER_BODY_GRACE_MS = 30000;
 let me = null;          // 내 공개 정보
 const RING = new THREE.RingGeometry(0.55, 0.8, 24); RING.rotateX(-Math.PI / 2);
 const RING_ON = new THREE.MeshBasicMaterial({ color: "#5ed37a", transparent: true, opacity: 0.85, depthWrite: false });
@@ -272,43 +303,91 @@ const lookKey = l => JSON.stringify(l || null);
 function mkBody(c) {
   const A = window.ASSETS, nh = A && A.NONHUMAN && A.NONHUMAN[c.role];
   let g = null;
-  if (nh) { g = new THREE.Group(); const m = nh.build(); m.rotation.y = nh.rotY || 0; m.scale.setScalar(nh.size); g.add(m); }
-  else { try { g = window.Custom && Custom.avatar(c.look); } catch (e) {} if (!g) g = G.person((c.look && c.look.body) || "#3f6fb5"); }
+  if (nh) { g = new THREE.Group(); const m = nh.build(); m.rotation.y = nh.rotY || 0; m.scale.setScalar(nh.size); g.add(m); g.userData.disposePeer = nh.dispose; }
+  else { try { g = window.Custom && Custom.avatar(c.look); } catch (e) {}
+    if (!g) { g = G.person((c.look && c.look.body) || "#3f6fb5"); g.userData.basicPeer = true; } }
   g.userData.role = c.role; g.userData.lk = lookKey(c.look); return g;
 }
 function mkAvatar(c) {
   const root = new THREE.Group();
-  const body = mkBody(c); root.add(body);
   const ring = new THREE.Mesh(RING, c.online ? RING_ON : RING_OFF); ring.position.y = 0.05; root.add(ring);
-  root.visible = false; G.scene.add(root);
-  const a = { id: c.id, c, root, body, ring, label: null, labelKey: "", bub: null, bubT: 0, x: c.pos ? c.pos.x : 0, z: c.pos ? c.pos.z : 0, tx: 0, tz: 0, yaw: 0, ty: 0, mv: false, seen: 0, st: null };
+  root.visible = false;
+  const a = { id: c.id, c, root, body: null, ring, label: null, labelKey: "", hideAt: 0, bub: null, bubText: "", bubUntil: 0, x: c.pos ? c.pos.x : 0, z: c.pos ? c.pos.z : 0, tx: 0, tz: 0, yaw: 0, ty: 0, mv: false, seen: 0, st: null };
   a.tx = a.x; a.tz = a.z; AV.set(c.id, a); return a;
+}
+function discardBody(body) {
+  body.removeFromParent();
+  if (body.userData.basicPeer) {
+    // person()의 지오메트리는 전역에서 공유하고 재질만 이 사람 소유다.
+    body.children.forEach(o => o.material.dispose());
+  } else if (body.userData.rig) window.ASSETS.disposeCharacter(body);
+  else body.userData.disposePeer?.(body);
+}
+function syncBody(a) {
+  if (a.body && a.body.userData.role === a.c.role && a.body.userData.lk === lookKey(a.c.look)) return;
+  if (a.body) discardBody(a.body);
+  a.body = mkBody(a.c); a.body.rotation.y = a.yaw; a.root.add(a.body);
+}
+// 목록과 지도에는 모두 남긴다. 상세 모델은 가까이 왔을 때 만들고, 시야 밖에서는 장면 순회에서도 뺀다.
+function releaseModel(a) {
+  if (a.body) { discardBody(a.body); a.body = null; }
+  if (a.label) { disposeLabel(a.label); a.label = null; a.labelKey = ""; }
+}
+function showAvatar(a, visible) {
+  if (a.root.visible === visible) {
+    if (!visible && a.body && performance.now() - a.hideAt >= PEER_BODY_GRACE_MS) releaseModel(a);
+    return;
+  }
+  a.root.visible = visible;
+  if (visible) {
+    syncBody(a); G.scene.add(a.root); window.ASSETS?.resumePerson?.(a.body);
+    if (a.label) G.updatePhotoLabel?.(a.label);
+    if (a.bub) G.updatePhotoLabel?.(a.bub);
+    if (a.bubText && a.bubUntil > performance.now() && !a.bub) drawBubble(a);
+  } else {
+    a.hideAt = performance.now(); window.Vehicles?.forgetAvatar?.(a);
+    G.scene.remove(a.root); window.ASSETS?.forget?.(a.body);
+  }
+}
+function disposeLabel(label) {
+  window.Labels?.unregister?.("player",label);
+  // 칭호 스프라이트의 재질과 텍스처는 Titles의 캐시가 소유한다.
+  label.removeFromParent(); label.clear(); label.material.map.dispose(); label.material.dispose();
 }
 // 칭호는 titles.js가 등급 색 패로 이름표 위나 아래(look.acc의 칭호 자리)에 따로 단다(이름표의 자식이라 함께 숨고 보인다)
 function setLabel(a) {
   const TT = window.Titles, tt = TT && TT.attach && a.c.online && a.c.title && !(window.UIOpt && !UIOpt.titleOn()) ? a.c.title : "", tp = tt ? TT.posOf(a.c.look) : "";
   const key = dname(a.c) + "|" + subOf(a.c, a.st) + "|" + tp + "|" + (tt ? 1 : 0); if (key === a.labelKey) return; a.labelKey = key;
-  if (a.label) { a.root.remove(a.label); a.label.material.map.dispose(); a.label.material.dispose(); }
+  if (a.label) disposeLabel(a.label);
   const s = G.makeLabel(dname(a.c), tt ? subOf({ ...a.c, title: "" }, a.st) : subOf(a.c, a.st)); s.scale.multiplyScalar(0.42); s.position.y = 3.0; a.root.add(s); a.label = s;
   if (tt) try { TT.attach(s, tt, tp, true); } catch (e) {}
   window.Labels && Labels.register("player", s);
 }
+function drawBubble(a) {
+  const s = G.makeLabel(a.bubText); s.scale.multiplyScalar(0.5); s.position.y = 4.4; a.root.add(s); a.bub = s;
+}
 function bubble(a, text, sec = 5) {
-  if (!a) return; if (a.bub) { a.root.remove(a.bub); a.bub.material.map.dispose(); a.bub.material.dispose(); }
-  const s = G.makeLabel(String(text).slice(0, 40)); s.scale.multiplyScalar(0.5); s.position.y = 4.4; a.root.add(s); a.bub = s; a.bubT = sec;
+  if (!a) return;
+  if (a.bub) { disposeLabel(a.bub); a.bub = null; }
+  a.bubText = String(text).slice(0, 40); a.bubUntil = performance.now() + sec * 1000;
+  speakingAvatars.add(a);
+  if (a.root.visible) drawBubble(a);
 }
 function upsert(c) {
   if (!c || !c.id || (me && c.id === me.id)) return null;
   if (isBadName(c.name)) { removeAv(c.id); ghostForget(c.id); return null; }
-  let a = AV.get(c.id); if (!a) a = mkAvatar(c); else { a.c = { ...a.c, ...c }; if (c.sched) { a.c._sday = null; a.c._ds = null; } }
-  if (a.body.userData.role !== a.c.role || a.body.userData.lk !== lookKey(a.c.look)) { const y = a.body.rotation.y; a.root.remove(a.body); a.body = mkBody(a.c); a.body.rotation.y = y; a.root.add(a.body); } // 역할이나 차림이 바뀌면 몸도 바꾼다
+  let a = AV.get(c.id); if (!a) a = mkAvatar(c); else a.c = { ...a.c, ...c };
+  if (a.c.online) a.c._route = null;
+  if (a.root.visible) syncBody(a);
   a.ring.material = a.c.online ? RING_ON : RING_OFF;
-  if (c.pos && a.c.online) { a.tx = c.pos.x; a.tz = c.pos.z; }
+  if (c.pos && a.c.online) { a.tx = c.pos.x; a.tz = c.pos.z; if (!a.root.visible) { a.x = a.tx; a.z = a.tz; } }
   return a;
 }
 function removeAv(id) {
   const a = AV.get(id); if (!a) return; G.scene.remove(a.root); AV.delete(id);
-  for (const k of ["label", "bub"]) if (a[k]) { try { a[k].material.map.dispose(); a[k].material.dispose(); } catch (e) {} }
+  frameAvatars.delete(a); speakingAvatars.delete(a);
+  window.Vehicles?.forgetAvatar?.(a); releaseModel(a);
+  if (a.bub) disposeLabel(a.bub);
 }
 // 오래 켜 두면 다녀간 사람이 계속 쌓인다: 500명을 넘으면 오래전에 다녀간 부재중 캐릭터부터 지운다
 function prune() {
@@ -320,6 +399,7 @@ function prune() {
 /* ───────── 연결 ───────── */
 let ws = null, status = "off", backoff = 1500, retryT = 0, connT = 0, wakeT = 0, welcomed = false, lastSendP = 0, lastP = null, boss = null, meetup = null, board = [], total = 0;
 let myCh = 0, chans = [], notice = null, switching = false, presOk = false, presWait = null;
+let viewUpdates = false, requestedSaveId = null;
 let SV = 1, lastRecv = 0, pingAt = 0, reauthAt = 0, sentMv = 0, holdSave = false, wantToast = false, pendingDiary = null;
 const chatLog = [], asked = new Map();
 function setStatus(s) { status = s; fire("status", s); renderChip(); }
@@ -334,7 +414,7 @@ function connect() {
   ws = sock;
   clearTimeout(connT);
   connT = setTimeout(() => { if (ws === sock && !welcomed) lost(sock); }, 10000);   // 10초 안에 welcome이 안 오면 끊고 다시 시도(모바일 먹통 소켓 방지)
-  sock.onopen = () => { if (ws !== sock) return; lastRecv = performance.now(); pingAt = 0; send({ t: "hello", v: 4, tok: ST.tok || null, ch: ST.ch || 0 }); };
+  sock.onopen = () => { if (ws !== sock) return; lastRecv = performance.now(); pingAt = 0; send({ t: "hello", v: 4, view: 1, tok: ST.tok || null, ch: ST.ch || 0 }); };
   sock.onmessage = ev => { if (ws !== sock) return; lastRecv = performance.now(); if (ev.data === "pong") return; let m; try { m = JSON.parse(ev.data); } catch (e) { return; } try { handle(m); } catch (e) { console.warn("net", m && m.t, e); } fire("msg", m); };   // "msg": 덧붙인 모듈(net-fun.js)이 서버 메시지를 같이 받는다
   sock.onclose = () => lost(sock);
   sock.onerror = () => {};
@@ -379,22 +459,35 @@ function reconnectHere() { if (ws) return; backoff = 1500; status = "retry"; con
 function handle(m) {
   switch (m.t) {
     case "welcome": {
-      clearTimeout(connT); welcomed = true; backoff = 1500; SV = m.v || 1; if (m.now) skew = m.now - Date.now();
+      clearTimeout(connT); welcomed = true; backoff = 1500; viewUpdates = m.view === 1;
+      for (const a of AV.values()) a.outOfView = false;
+      SV = m.v || 1; if (m.now) skew = m.now - Date.now();
       if (m.clock && m.clock.ms >= 250 && m.clock.ms <= 60000) CLOCK.ms = m.clock.ms; clockSync();
+      const changedIdentity = me && me.id !== m.you?.id;
+      if (changedIdentity || (myCh && myCh !== (m.ch || 1))) { chatLog.length = 0; renderChat(); }
+      if (changedIdentity) { presOk = false; requestedSaveId = null; }
+      me = m.you || null; // 명단을 갱신할 때 방금 떠난 캐릭터도 분신으로 등록한다.
       total = m.total; board = m.top || []; boss = m.boss; meetup = m.meetup; myCh = m.ch || 1; chans = m.chans || []; setNotice(m.notice); lastP = null; sentMv = 0;
       if (m.you) { if (m.you.presOk) presOk = true; blocks = new Set(m.you.blocks || []); for (const id of ST.muted) if (!blocks.has(id)) { blocks.add(id); send({ t: "block", id }); } ST.muted = []; saveST(); }
       for (const c of m.chars || []) upsert(c);
       ghostSync(m.chars || []);
       for (const x of m.chat || []) if (!chatLog.some(y => !y.sys && y.id === x.id && y.at === x.at)) pushChat(x, true);
       prune();
-      if (m.you) { me = m.you; removeAv(me.id); remember(me); setStatus("online"); closeLobby(); afterLogin(m); ghostFlush(); }
-      else { me = null; setStatus("guest"); if (!ST.dismissed) lobbyWhenReady(); }
+      if (me) { removeAv(me.id); remember(me); setStatus("online"); closeLobby(); afterLogin(m); ghostFlush(); }
+      else { setStatus("guest"); if (!ST.dismissed) lobbyWhenReady(); }
       fire("players", players()); fire("board", board); fire("channels", { ch: myCh, list: chans }); renderEvent(); break;
     }
     case "login": ST.tok = m.tok; ST.lastUp = 0; ST.dismissed = 0; saveST(); G.toast(`${m.name}(${m.sid}) 불러오는 중…`);
-      if (!send({ t: "hello", v: 4, tok: m.tok, ch: ST.ch || myCh || 0 })) setTimeout(() => location.reload(), 500);
+      if (!send({ t: "hello", v: 4, view: 1, tok: m.tok, ch: ST.ch || myCh || 0 })) setTimeout(() => location.reload(), 500);
       break;
-    case "created": ST.tok = m.tok; ST.name = m.you.name; ST.lastUp = 0; ST.cur = m.you.id; saveST(); me = m.you; holdSave = false; if (m.boss) boss = m.boss; remember(me, m.tok);
+    case "created": ST.tok = m.tok; ST.name = m.you.name; ST.lastUp = 0; ST.cur = m.you.id; saveST(); me = m.you; holdSave = false;
+      if (m.ch && m.ch !== myCh) {
+        myCh = m.ch; boss = m.boss || null; chatLog.length = 0; renderChat();
+        for (const line of m.chat || []) pushChat(line, true);
+        renderEvent();
+      } else if (m.boss) boss = m.boss;
+      if (m.chans) { chans = m.chans; fire("channels", { ch: myCh, list: chans }); }
+      remember(me, m.tok);
       for (const c of m.chars || []) upsert(c); if (m.total) total = m.total;
       setStatus("online"); closeLobby(); G.toast(`${me.name}(으)로 관악 월드에 들어왔어요`); saveNow(true); recoveryCard(true); fire("players", players()); break;
     case "kicked": setStatus("kicked"); G.toast("다른 탭이나 기기에서 접속해서 이 화면의 연결을 쉬어요. 🌐를 누르면 여기서 다시 접속해요."); break;
@@ -403,15 +496,20 @@ function handle(m) {
     case "names": { const el = $("net-namehint"); if (el && m.name === ($("net-name") || {}).value) { el.textContent = m.ok ? (m.dup ? `같은 이름이 ${m.dup}명 있어요. 학번으로 구분되니 써도 돼요` : "쓸 수 있는 이름이에요") : (m.err || "쓸 수 없는 이름이에요"); el.className = m.ok ? "ok" : "bad"; } break; }
     case "err":
       if (m.code === "bad_token" || m.code === "banned") { ST.chars = (ST.chars || []).filter(x => x.tok !== ST.tok); delete ST.tok; saveST(); }
-      if (m.code === "no_char" && ST.tok && Date.now() - reauthAt > 5000) { reauthAt = Date.now(); send({ t: "hello", v: 4, tok: ST.tok, ch: ST.ch || myCh || 0 }); break; }
+      if (m.code === "no_char" && ST.tok && Date.now() - reauthAt > 5000) { reauthAt = Date.now(); send({ t: "hello", v: 4, view: 1, tok: ST.tok, ch: ST.ch || myCh || 0 }); break; }
       if (m.code === "bye" || m.code === "full") backoff = Math.max(backoff, 20000);
       { const sh = /sid/.test(m.code) && $("net-sidhint"), el = sh || $("net-namehint") || $("net-mehint"); if (el && $("net-lobby") && !$("net-lobby").hidden) { el.textContent = m.msg; el.className = "bad"; } else if (m.code !== "slow" && m.code !== "no_char") G.toast(m.msg); else if (wantToast) { wantToast = false; G.toast(m.msg); } }
       break;
-    case "join": { fire("event", { t: "join", name: m.char.name, fresh: !!m.fresh, sameCh: (m.char.ch || 1) === myCh, at: Date.now() }); const a = upsert(m.char); if (a) { a.c.online = true; a.ring.material = RING_ON; } if (m.char.id !== (me && me.id) && (m.char.ch || 1) === myCh && !isBlocked(m.char.id)) sys(`${m.char.name}님이 ${m.fresh ? "처음 " : ""}접속했어요`); bumpChan(m); fire("players", players()); break; }
+    case "join": { fire("event", { t: "join", name: m.char.name, fresh: !!m.fresh, sameCh: (m.char.ch || 1) === myCh, at: Date.now() }); const a = upsert(m.char); if (a) { a.c.online = true; a.outOfView = viewUpdates; a.ring.material = RING_ON; } if (m.char.id !== (me && me.id) && (m.char.ch || 1) === myCh && !isBlocked(m.char.id)) sys(`${m.char.name}님이 ${m.fresh ? "처음 " : ""}접속했어요`); bumpChan(m); fire("players", players()); break; }
     case "leave": { const a = upsert(m.char); if (a) { a.c.online = false; a.c.ch = 0; a.ring.material = RING_OFF; } bumpChan(m); fire("players", players()); break; }
     case "char": upsert(m.char); fire("players", players()); break;
     case "p": onPos(m.id, m.x, m.z, m.y, m.mv, m.r, m.in, m.vx, m.vz); break;
-    case "ps": for (const q of m.a || []) if (Array.isArray(q)) onPos(q[0], q[1], q[2], q[3], q[4], q[5], q[6] || null, q[7], q[8]); break;   // 서버 v4: 150ms마다 모은 위치 묶음
+    case "ps":
+      // 휴면 복귀 때는 근처 목록을 다시 맞춘다. 시야를 떠나도 접속 상태와 마지막 위치는 명단에 남긴다.
+      if (viewUpdates && m.sync) for (const a of AV.values()) if (a.c.online) a.outOfView = true;
+      if (viewUpdates && m.out) for (const id of m.out) { const a = AV.get(id); if (a) a.outOfView = true; }
+      for (const q of m.a || []) if (Array.isArray(q)) onPos(q[0], q[1], q[2], q[3], q[4], q[5], q[6] || null, q[7], q[8]);
+      break;
     case "chat": if (isBlocked(m.id)) return; pushChat(m); bubble(AV.get(m.id), m.m); break;
     case "emote": onEmote(m); break;
     case "visit": if (m.k === "note") G.toast(`✉️ ${m.by}님의 쪽지: ${m.m}`); else if (m.k === "like") G.toast(`♥ ${m.by}님이 하트를 보냈어요`); else if (m.k === "hi") G.toast(`👋 ${m.by}님이 인사했어요`); break;
@@ -444,13 +542,15 @@ function onPos(id, x, z, y, mv, r, inside, vx, vz) {
     if (me && id !== me.id && t - (asked.get(id) || -1e9) > 10000) { if (asked.size > 200) asked.clear(); asked.set(id, t); send({ t: "who", id }); }
     return; }
   if (typeof x !== "number" || typeof z !== "number") return;
-  if (!a.c.online) { a.c.online = true; a.ring.material = RING_ON; fire("players", players()); }
+  if (!a.c.online) { a.c.online = true; a.c._route = null; a.ring.material = RING_ON; fire("players", players()); }
+  a.outOfView = false;
   mv = !!mv;
   if (mv && typeof vx === "number") { a.vx = vx; a.vz = vz || 0; }
   else if (mv && a.mv && a.pAt) { const dt = (t - a.pAt) / 1000; if (dt > 0.08 && dt < 3) { a.vx = clamp((x - a.tx) / dt, -40, 40); a.vz = clamp((z - a.tz) / dt, -40, 40); } }
   else { a.vx = 0; a.vz = 0; }
   if (!mv) { a.vx = 0; a.vz = 0; }
   a.tx = x; a.tz = z; a.pAt = t; a.mv = mv; a.r = r | 0; if (y != null) a.ty = y; a.c.inside = inside || null; a.seen = t; a.c.pos = { x, z };
+  if (!a.root.visible) { a.x = x; a.z = z; }
 }
 
 /* ───────── 로그인 뒤: 세이브 동기화, 부재중 일기 ───────── */
@@ -559,6 +659,10 @@ function whenPlaying(fn, wait = 2500) {
 let loginN = 0;
 function afterLogin(m) {
   const you = m.you; pendingDiary = m.diary || null; loginN++;
+  if (requestedSaveId === you.id) {
+    requestedSaveId = null;
+    if (you.save) { applyBlob(you.save, you.saveAt); return; }
+  }
   const diarySoon = () => whenPlaying(() => { const d = pendingDiary; pendingDiary = null; showDiary(d); });
   // 서버 세이브와 이 기기의 진행 중 어느 쪽을 쓸지 정한다.
   //  - 이 기기가 올린 세이브면(탭을 닫으며 올린 마지막 저장 포함) 그대로 이어 간다. 묻지 않는다.
@@ -587,7 +691,11 @@ function afterLogin(m) {
 function onConflict(m) {
   if (holdSave) return; holdSave = true;
   G.cardOpen("☁️ 서버 세이브", me && me.name, `<p>다른 기기에서 더 새로 저장한 진행이 서버에 있어요. 어느 쪽을 남길까요?</p>`);
-  G.act("서버 것 불러오기", () => { G.closeCard(); ST.lastUp = 0; saveST(); if (!send({ t: "hello", v: 4, tok: ST.tok, ch: ST.ch || myCh || 0 })) location.reload(); }, true);
+  G.act("서버 것 불러오기", () => {
+    G.closeCard(); requestedSaveId = me?.id;
+    if (viewUpdates && send({ t: "hello", v: 4, view: 1, tok: ST.tok, ch: ST.ch || myCh || 0 })) return;
+    if (ws) lost(ws); else reconnectHere();
+  }, true);
   G.act("이 기기 진행으로 덮어쓰기", () => { G.closeCard(); ST.lastUp = m.saveAt || ST.lastUp; saveST(); const wait = Math.max(200, 8200 - (Date.now() - lastSaveAt)); setTimeout(() => saveNow(true), wait); });
 }
 function showDiary(d) {
@@ -654,7 +762,7 @@ function emote(e, to) {
   showMyBubble(e);
 }
 let myBub = null, myBubT = 0;
-function showMyBubble(t) { if (myBub) { G.P.obj.remove(myBub); } myBub = G.makeLabel(String(t).slice(0, 40)); myBub.scale.multiplyScalar(0.5 / 1.25); myBub.position.y = 3.6; G.P.obj.add(myBub); myBubT = 4; }
+function showMyBubble(t) { if (myBub) disposeLabel(myBub); myBub = G.makeLabel(String(t).slice(0, 40)); myBub.scale.multiplyScalar(0.5 / 1.25); myBub.position.y = 3.6; G.P.obj.add(myBub); myBubT = 4; }
 function onEmote(m) {
   if (me && m.id === me.id) return;
   const a = AV.get(m.id); bubble(a, m.e, 3);
@@ -851,16 +959,22 @@ function renderChip() {
     const host = document.querySelector("#hud .ui-quick") && matchMedia("(max-width:720px)").matches ? document.querySelector("#hud .ui-quick") : document.querySelector("#hud .btns");
     if (host) host.appendChild(b); else return;
   }
-  const n = players().filter(p => p.online && p.sameCh).length + (me ? 1 : 0);
+  let n = me ? 1 : 0;
+  if (status === "online") for (const a of AV.values()) if (a.c.online && (a.c.ch || myCh) === myCh && !isBlocked(a.id)) n++;
   b.textContent = status === "online" ? `🌐 ${n}${chans.length > 1 ? ", " + myCh + "ch" : ""}` : status === "guest" ? "🌐 입장" : status === "off" ? "🌐" : status === "kicked" ? "🌐 쉬는 중" : "🌐 …";
   b.style.opacity = status === "off" ? .5 : 1;
   const on = status === "online"; $("net-input").hidden = !on; box.querySelector(".net-emote").hidden = !on;
 }
+let eventHTML = "";
 function renderEvent() {
   const parts = [];
   if (boss && boss.hp > 0) { const near = nearBoss(); parts.push(`⚔️ <b>${E(boss.name)}</b> @ ${E(boss.spot)} <span class="bar"><i style="width:${Math.round(100 * boss.hp / boss.max)}%"></i></span>${near ? `<button type="button" id="net-hit">공격 (F)</button>` : ""}`); }
   if (meetup && !meetup.done && meetup.until > srvNow()) { const left = Math.max(0, Math.ceil((meetup.until - srvNow()) / 60000)); parts.push(`⚡ 번개 모임 @ ${E(meetup.spot)}, ${left}분`); }
-  ev.hidden = !parts.length || status !== "online"; ev.innerHTML = parts.join(" &nbsp;|&nbsp; ");
+  const hidden = !parts.length || status !== "online";
+  if (ev.hidden !== hidden) ev.hidden = hidden;
+  const html = parts.join(" &nbsp;|&nbsp; ");
+  if (html === eventHTML) return;
+  ev.innerHTML = eventHTML = html;
   const h = $("net-hit"); if (h) h.onclick = hitBoss;
 }
 
@@ -962,12 +1076,12 @@ ${jobsHTML(role, rn, dept)}
       try { const JB = window.RPGJobs; if (JB && pickRole && (!JB.started() || JB.current() !== pickRole)) JB.begin(pickRole, { quiet: true }); } catch (e) { console.warn("net jobs", e); }
       let pr = {}; try { pr = (RS() && RS().presence()) || {}; } catch (e) {}
       const own = oc.checked ? os.value.trim() : ""; if (oc.checked && !/^\d{4}-\d{5}$/.test(own)) { const h = $("net-sidhint"); h.textContent = "학번은 2023-12345 모양으로 넣어 주세요"; h.className = "bad"; return; }
-      send({ t: "create", name: nm.value, pin, sid: own || undefined, role: pr.role || pickRole || role, roleName: pr.roleName, rank: pr.rank, dept, look: ST.look, sched: pr.sched, x: G.P.x, z: G.P.z }); };
+      send({ t: "create", channelAck: 1, name: nm.value, pin, sid: own || undefined, role: pr.role || pickRole || role, roleName: pr.roleName, rank: pr.rank, dept, look: ST.look, sched: pr.sched, x: G.P.x, z: G.P.z }); };
     $("net-make").onclick = make; $("net-pin").onkeydown = e => { if (e.key === "Enter") make(); };
     $("net-later").onclick = () => { ST.dismissed = 1; saveST(); closeLobby(); };
   }
   lob.querySelector(".tabs").onclick = e => { const b = e.target.closest("button[data-t]"); if (b) { lobTab = b.dataset.t; openLobby(); } };
-  lob.querySelectorAll("button[data-q]").forEach(b => b.onclick = () => { const x = mine[+b.dataset.q]; ST.tok = x.tok; ST.lastUp = 0; saveST(); if (!send({ t: "hello", v: 4, tok: x.tok, ch: ST.ch || myCh || 0 })) location.reload(); });
+  lob.querySelectorAll("button[data-q]").forEach(b => b.onclick = () => { const x = mine[+b.dataset.q]; ST.tok = x.tok; ST.lastUp = 0; saveST(); if (!send({ t: "hello", v: 4, view: 1, tok: x.tok, ch: ST.ch || myCh || 0 })) location.reload(); });
 }
 /* 입학 화면의 신분 고르기: RPGJobs가 있으면 열린 신분을 칩으로 보여 준다 */
 function jobsHTML(role, rn, dept) {
@@ -1050,7 +1164,7 @@ const metToday = new Map();
 function nearPanel() {
   const el = $("net-near"); if (!me && !ghostSolo) { el.hidden = true; return; }
   let best = null, bd = 6;
-  for (const a of AV.values()) { if (!a.root.visible) continue; const d = Math.hypot(a.x - G.P.x, a.z - G.P.z); if (d < bd) { bd = d; best = a; } }
+  for (const a of frameAvatars) { if (!a.root.visible) continue; const d = Math.hypot(a.x - G.P.x, a.z - G.P.z); if (d < bd) { bd = d; best = a; } }
   const key = best ? best.id + (best.c.online ? "1" : "0") : "";
   if (key === nearKey) return; nearKey = key; nearOnline = best && best.c.online ? best : null; nearOff = best && !best.c.online ? best : null;
   if (!best) { el.hidden = true; return; }
@@ -1137,7 +1251,13 @@ function sendPos(now, dt, P) {
   sv.px = P.x; sv.pz = P.z;
   const moving = sv.still < SEND.stopMs && Math.hypot(sv.vx, sv.vz) > 0.3;
   // 근처에 같은 채널 접속자가 있는지(1초에 한 번 다시 본다)
-  if (now - aloneAt > 1000) { aloneAt = now; alone = true; for (const a of AV.values()) if (a.c.online && (a.c.ch || myCh) === myCh && Math.hypot(a.x - P.x, a.z - P.z) < SEND.near) { alone = false; break; } }
+  if (now - aloneAt > 1000) {
+    aloneAt = now; alone = true;
+    for (const a of AV.values()) {
+      if (!a.c.online || (a.c.ch || myCh) !== myCh || (viewUpdates && a.outOfView)) continue;
+      if (Math.hypot(a.x - P.x, a.z - P.z) < SEND.near) { alone = false; break; }
+    }
+  }
   let go = false;
   if (!lastP || SV < 3 && gap > 3000) go = true;                                     // 처음 / 옛 서버(v1, v2)는 3초마다
   else if (lastP.in !== inside || lastP.r !== riding) go = gap > 100;
@@ -1165,16 +1285,37 @@ function loop(now) {
   if (slow <= 0) {
     slow = 0.4;
     const offs = [], ons = [], wm = ghostSolo && !clockOn ? G.t : worldMin();   // 혼자 하기의 분신은 내 게임 시계를 따른다(화면 시각과 일정이 맞게)
-    for (const a of AV.values()) {
-      if (!a.c.online) { a.st = offlineState(a.c, wm); a.tx = a.st.x; a.tz = a.st.z; a.mv = a.st.mv; const d = Math.hypot(a.tx - P.x, a.tz - P.z); a.dist = d; offs.push(a); if (Math.abs(a.x - a.tx) + Math.abs(a.z - a.tz) > 60) { a.x = a.tx; a.z = a.tz; } }
-      else { a.st = null; a.lod = false; a.dist = Math.hypot(a.x - P.x, a.z - P.z); a.root.visible = false; if (!a.c.inside && a.dist < 320 && (a.c.ch || myCh) === myCh && !isBlocked(a.id)) ons.push(a); }
-    }
-    // 그리는 수를 묶는다: 접속자는 가까운 60명, 부재중은 가까운 40명. 이름표는 보이는 사람 것만 만든다(안 보이는 수백 명 것까지 만들지 않는다)
-    ons.sort((p, q) => p.dist - q.dist); ons.forEach((a, i) => { a.root.visible = i < 60; if (a.root.visible) setLabel(a); });
-    // 부재중(분신): 가까운 몇 명만 꾸미기 전체 모습과 이름표, 그 밖은 crowd.js가 인스턴스 메시로 옷 색만 싸게 그린다(Crowd.ghostCaps)
     const GC = CR() ? CR().ghostCaps() : { full: 40, fullR: 300, lod: 0, r: 300 }, NH = window.ASSETS && window.ASSETS.NONHUMAN;
-    offs.sort((p, q) => p.dist - q.dist); offs.forEach((a, i) => { const ok = i < GC.full + GC.lod && a.dist < GC.r && !isBlocked(a.id), full = ok && i < GC.full && a.dist < GC.fullR;
-      a.root.visible = full; a.lod = ok && !full && !(NH && NH[a.c.role]); if (full) setLabel(a); });
+    frameAvatars.clear();
+    for (const a of AV.values()) {
+      a.lod = false;
+      if (!a.c.online) {
+        a.st = offlineState(a.c, wm); a.tx = a.st.x; a.tz = a.st.z; a.mv = a.st.mv;
+        if (Math.abs(a.x - a.tx) + Math.abs(a.z - a.tz) > 60) { a.x = a.tx; a.z = a.tz; }
+        a.dist = Math.hypot(a.tx - P.x, a.tz - P.z);
+        if (a.dist < GC.r) { offs.push(a); frameAvatars.add(a); } else showAvatar(a, false);
+      } else {
+        a.st = null;
+        if (!(viewUpdates && a.outOfView) && !a.c.inside && (a.c.ch || myCh) === myCh && !isBlocked(a.id)) {
+          a.dist = Math.hypot(a.tx - P.x, a.tz - P.z);
+          if (a.dist < 320) { ons.push(a); frameAvatars.add(a); continue; }
+        }
+        showAvatar(a, false);
+      }
+    }
+    // 상세 모델과 인스턴스로 그리는 분신만 다음 거리 검사까지 매 프레임 움직인다.
+    ons.sort((p, q) => p.dist - q.dist);
+    ons.forEach((a, i) => {
+      showAvatar(a, i < 60);
+      if (a.root.visible) setLabel(a); else frameAvatars.delete(a);
+    });
+    offs.sort((p, q) => p.dist - q.dist);
+    offs.forEach((a, i) => {
+      const ok = i < GC.full + GC.lod && !isBlocked(a.id), full = ok && i < GC.full && a.dist < GC.fullR;
+      showAvatar(a, full);
+      a.lod = ok && !full && !(NH && NH[a.c.role]);
+      if (full) setLabel(a); else if (!a.lod) frameAvatars.delete(a);
+    });
     nearPanel(); renderEvent();
     if (clockOn && now - clockT > 2000) { clockT = now; clockSync(); }
   }
@@ -1193,7 +1334,12 @@ function loop(now) {
     if (sentMv > 0 && lastP) { sentMv = 0; lastSendP = now; lastP = { ...lastP, mv: 0, vx: 0, vz: 0, t: now }; send({ t: "p", x: Math.round(lastP.x * 10) / 10, z: Math.round(lastP.z * 10) / 10, y: Math.round(lastP.yaw * 100) / 100, mv: 0, in: lastP.in, r: 0 }); } }   // 걷던 모습으로 남지 않게 "멈췄다"만 한 번
   else if (me && welcomed) sendPos(now, dt, P);
   LODS.length = 0;
-  for (const a of AV.values()) {
+  for (const a of speakingAvatars) {
+    if (now < a.bubUntil) continue;
+    if (a.bub) disposeLabel(a.bub);
+    a.bub = null; a.bubText = ""; a.bubUntil = 0; speakingAvatars.delete(a);
+  }
+  for (const a of frameAvatars) {
     if (!a.root.visible && !a.lod) continue;
     const k = Math.min(1, dt * (a.c.online ? 8 : 3)), ox = a.x, oz = a.z;
     // 접속자가 걷는 중이면 받은 속도로 앞을 내다본 자리를 따라간다(최대 1초, 1초 넘게 소식이 없으면 받은 자리에 선다)
@@ -1207,11 +1353,10 @@ function loop(now) {
     const bob = (a.r >= 2) ? 0 : (a.mv || sp > 0.01) ? Math.abs(Math.sin(now / 130 + a.id.length)) * 0.12 : 0;
     a.root.position.set(a.x, G.hAt(a.x, a.z) + bob, a.z); a.body.rotation.y = a.yaw;
     if (a.st && a.st.sleep) a.body.rotation.z = 0;
-    if (window.Vehicles && Vehicles.avatar && (a.r || a.c.online)) { try { Vehicles.avatar(a, dt); } catch (e) {} }   // 다른 사람의 탈것 모습
-    if (a.bub) { a.bubT -= dt; if (a.bubT <= 0) { a.root.remove(a.bub); a.bub = null; } }
+    if (window.Vehicles) Vehicles.avatar(a, dt);   // 다른 사람의 탈것 모습
   }
   if (CR()) CR().setGhosts(LODS);
-  if (myBub) { myBubT -= dt; if (myBubT <= 0) { G.P.obj.remove(myBub); myBub = null; } }
+  if (myBub) { myBubT -= dt; if (myBubT <= 0) { disposeLabel(myBub); myBub = null; } }
   // 공동 보스 모형
   if (boss && boss.hp > 0) {
     const p = bossSpot();

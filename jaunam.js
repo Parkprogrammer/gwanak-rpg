@@ -343,17 +343,15 @@ function build(G,K){const tb=performance.now();const P=plan(G.D);API.P=P;API.O=P
   for(const [x,z,r] of P.rocks){const rg=rockGeo(r,1,Math.round(x*13+z*7),1.25,0.8,1.05);const gy=Math.min(gH(x-r,z),gH(x+r,z),gH(x,z-r),gH(x,z+r));rg.translate(x,gy+r*0.25,z);
     K.add(b,rg,new T.Matrix4(),(lx,ly,lz)=>{const t=0.8+0.2*hash(lx*2,lz*2),m=ly>gy+r*0.7&&hash(lx,lz)>0.6;return m?[0.3*t,0.36*t,0.24*t]:[0.48*t,0.46*t,0.42*t];});rg.dispose();}
 
-  /* 소나무: 붉은 줄기가 굽고 납작한 수관 층 */
-  {const season=K.season?K.season():"summer";const NEED=season==="winter"?"#3d5a3a":"#2f5a32";const pines=LOW?P.pines.filter((_,i)=>i%3!==2):P.pines;
-    pines.forEach(([x,z],i)=>{const R=rnd(400+i),gy=gH(x,z)-0.3,ht=7+R()*4,lean=(R()-0.5)*0.5,ang=R()*6.28;const tx=x+Math.cos(ang)*lean*ht*0.25,tz=z+Math.sin(ang)*lean*ht*0.25;
-      K.rod(b,[x,gy,z],[(x+tx)/2+(R()-0.5)*0.6,gy+ht*0.55,(z+tz)/2+(R()-0.5)*0.6],0.24,colOf("#8a4a32"));K.rod(b,[(x+tx)/2,gy+ht*0.5,(z+tz)/2],[tx,gy+ht,tz],0.17,colOf("#93523a"));
-      const lay=4+Math.floor(R()*2);for(let k=0;k<lay;k++){const yy=gy+ht*(0.58+k*0.1),r=(2.2-k*0.3)*(0.85+R()*0.3),a=R()*6.28,ox=Math.cos(a)*r*0.4,oz=Math.sin(a)*r*0.4;
-        K.rod(b,[tx*0.6+x*0.4,yy-0.3,tz*0.6+z*0.4],[tx+ox,yy,tz+oz],0.06,colOf("#7a4030"));
-        const cg=rockGeo(1,1,500+i*10+k,r,0.42,r*0.9);cg.translate(tx+ox,yy+0.1,tz+oz);K.add(b,cg,new T.Matrix4(),(lx,ly,lz)=>{const c=colOf(NEED),t=0.8+0.35*hash(lx*3,lz*3)+(ly>yy+0.15?0.12:0);return [c[0]*t,c[1]*t,c[2]*t];});cg.dispose();}});}
-
+  const pineSpots=LOW?P.pines.filter((_,i)=>i%3!==2):P.pines;
+  const grove=WoodlandTrees.instances("pine",pineSpots.map(([x,z],i)=>{
+    const R=rnd(400+i);
+    return {x,y:gH(x,z)-.3,z,height:7+R()*4,width:4+R()*2,yaw:R()*Math.PI*2};
+  }));
+  grove.name="jaunam-pines";grove.castShadow=!LOW;grove.receiveShadow=true;
   /* 본체 메시 */
   const atlasTex=A.finish();const mat=new T.MeshStandardMaterial({vertexColors:true,map:atlasTex,roughness:0.86,metalness:0.02,side:T.DoubleSide});mat.customProgramCacheKey=()=>"jaunam-ds";
-  const mesh=new T.Mesh(K.geo(b),mat);mesh.name="jaunam";mesh.castShadow=!LOW;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;mesh.updateMatrix();G.scene.add(mesh);API.mesh=mesh;
+  const mesh=new T.Mesh(K.geo(b),mat);mesh.name="jaunam";mesh.castShadow=!LOW;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;mesh.updateMatrix();mesh.add(grove);G.scene.add(mesh);API.mesh=mesh;
 
   /* 촛불, 불빛 번짐(가산 혼합, 둥근 번짐 텍스처) */
   const glowTex=(()=>{const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(0.35,"rgba(255,255,255,0.55)");gr.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=gr;g.fillRect(0,0,64,64);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace||t.colorSpace;return t;})();

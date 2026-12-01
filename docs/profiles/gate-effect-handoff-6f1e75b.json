@@ -1,0 +1,1310 @@
+{
+  "method": {
+    "beforeGameCode": "4e8122c263c568c111df55c3995ec019359478ae",
+    "afterGameCode": "6f1e75b02c660f67a02bb6c8cd5e2e299a4a0256",
+    "afterCheckout": "158b20c27ae660b4de6866393350f90ff53097ef",
+    "platform": "Apple M5 Pro Chrome 158 Metal, 1280x720 DPR1 mid, one local student, local server for assets, multiplayer off.",
+    "focused": "Same gate-first W 11 s input after initial queue drains, mounted audio and identical route seed. Include only game frame entry intervals wholly within physical W down/up. Separate trace and ordinary sessions, one per version. Shader GL calls at least 0.2ms timed on the CPU. Named material records use the outer timing hook, totals use the nested GL timing hook. The night-light program key is shared; its nearest call to the inscription change is reported.",
+    "ordinary": "Full route.cjs without profiling shader materials. Four visits in one session; excludes the one-second forced placement/arrival windows.",
+    "optionalTool": "PROFILE_SHADER_MATERIALS=1 adds per-draw material transition and first-log evidence to route-frames.json. Omit it to run the ordinary timings.",
+    "lifetimeCheckout": "c069eb632edcf1e88cb85e830a407d3a979ae1d2"
+  },
+  "gateWalk": {
+    "before": {
+      "gapMs": {
+        "n": 658,
+        "p95": 17.4,
+        "p99": 23.2,
+        "max": 45.1,
+        "over33": 1,
+        "over50": 0
+      },
+      "slowestFrames": [
+        {
+          "gapMs": 45.1,
+          "x": -208.59,
+          "z": -360.6,
+          "renderMs": 42.7,
+          "shaderLogMs": 33.7,
+          "shaderQueries": 4,
+          "owners": [
+            {
+              "ms": 6.1,
+              "key": "|gp3v4h",
+              "mesh": "campus-inscriptions"
+            },
+            {
+              "ms": 8.9,
+              "key": "nl1e||gp3v4h",
+              "mesh": ""
+            },
+            {
+              "ms": 11.1,
+              "key": "clib2L|gp3v4h",
+              "mesh": ""
+            },
+            {
+              "ms": 7.6,
+              "key": "b300-sky|gp3v4h",
+              "mesh": ""
+            }
+          ]
+        },
+        {
+          "gapMs": 31.4,
+          "x": -209.0,
+          "z": -361.79,
+          "renderMs": 4.4,
+          "shaderLogMs": 0,
+          "shaderQueries": 0,
+          "owners": []
+        },
+        {
+          "gapMs": 30.8,
+          "x": -203.92,
+          "z": -346.9,
+          "renderMs": 29.0,
+          "shaderLogMs": 22.2,
+          "shaderQueries": 3,
+          "owners": [
+            {
+              "ms": 8.6,
+              "key": "nl1w||gp3v4h",
+              "mesh": ""
+            },
+            {
+              "ms": 8.5,
+              "key": "nl1e||gp3v4h",
+              "mesh": ""
+            },
+            {
+              "ms": 5.1,
+              "key": "|gp3v4h",
+              "mesh": ""
+            }
+          ]
+        }
+      ],
+      "original5mArea": {
+        "worstGapMs": 45.1,
+        "worstLogMsPerFrame": 33.7,
+        "n": 82
+      },
+      "wholeWalkLogMs": 115.8,
+      "wholeWalkWorstLogFrame": {
+        "gapMs": 45.1,
+        "x": -208.59,
+        "z": -360.6,
+        "renderMs": 42.7,
+        "shaderLogMs": 33.7,
+        "shaderQueries": 4,
+        "owners": [
+          {
+            "ms": 6.1,
+            "key": "|gp3v4h",
+            "mesh": "campus-inscriptions"
+          },
+          {
+            "ms": 8.9,
+            "key": "nl1e||gp3v4h",
+            "mesh": ""
+          },
+          {
+            "ms": 11.1,
+            "key": "clib2L|gp3v4h",
+            "mesh": ""
+          },
+          {
+            "ms": 7.6,
+            "key": "b300-sky|gp3v4h",
+            "mesh": ""
+          }
+        ]
+      },
+      "wholeWalkMaxQueriesPerFrame": 4,
+      "walkKeyMs": 11001.8,
+      "distanceM": 82.1,
+      "observedErrors": [],
+      "allMeasuredCalls": {
+        "texSubImage2D": {
+          "n": 1,
+          "maxMs": 0.2,
+          "sumMs": 0.2
+        },
+        "getProgramInfoLog": {
+          "n": 17,
+          "maxMs": 11.1,
+          "sumMs": 115.8
+        },
+        "getShaderInfoLog": {
+          "n": 7,
+          "maxMs": 0.4,
+          "sumMs": 2.2
+        },
+        "getProgramParameter": {
+          "n": 1,
+          "maxMs": 0.2,
+          "sumMs": 0.2
+        }
+      },
+      "peakFrames": [
+        {
+          "gapMs": 45.1,
+          "cause": [
+            [
+              "shader",
+              "getProgramInfoLog",
+              33.7
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              8.4
+            ],
+            [
+              "shader",
+              "getShaderInfoLog",
+              0.6
+            ]
+          ],
+          "cpuLeafSamples": [
+            [
+              "(program)",
+              64
+            ],
+            [
+              "getProgramInfoLog",
+              39
+            ],
+            [
+              "three.min.js:fa",
+              3
+            ],
+            [
+              "three.min.js:updateMatrixWorld",
+              1
+            ]
+          ]
+        },
+        {
+          "gapMs": 31.4,
+          "cause": [
+            [
+              "simulation",
+              "simStep/playerStep/frame hooks",
+              24.147
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              4.4
+            ],
+            [
+              "gc",
+              "V8 GC",
+              0.753
+            ]
+          ],
+          "cpuLeafSamples": [
+            [
+              "(program)",
+              63
+            ],
+            [
+              "index.html:astar",
+              15
+            ],
+            [
+              "index.html:npcGo",
+              10
+            ],
+            [
+              "index.html:simStep",
+              1
+            ]
+          ]
+        },
+        {
+          "gapMs": 30.8,
+          "cause": [
+            [
+              "shader",
+              "getProgramInfoLog",
+              22.2
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              6.3
+            ],
+            [
+              "simulation",
+              "simStep/playerStep/frame hooks",
+              0.4
+            ]
+          ],
+          "cpuLeafSamples": [
+            [
+              "(program)",
+              49
+            ],
+            [
+              "getProgramInfoLog",
+              26
+            ],
+            [
+              "roads.js:API.laneOffset",
+              1
+            ],
+            [
+              "three.min.js:updateMatrixWorld",
+              1
+            ]
+          ]
+        }
+      ],
+      "caseProgramLogCalls": [
+        {
+          "owner": "campus-inscriptions",
+          "programKey": "|gp3v4h",
+          "msAfterKeyDown": 8913.2,
+          "frameStartMsAfterKeyDown": 8909.4,
+          "frameGapMs": 45.1,
+          "logCallMs": 6.1,
+          "linkToLogStartMs": 0
+        },
+        {
+          "owner": "night-lit facade (shared cache key)",
+          "programKey": "nl1e||gp3v4h",
+          "msAfterKeyDown": 8921.0,
+          "frameStartMsAfterKeyDown": 8909.4,
+          "frameGapMs": 45.1,
+          "logCallMs": 8.9,
+          "linkToLogStartMs": 0
+        },
+        {
+          "owner": "central library",
+          "programKey": "clib2L|gp3v4h",
+          "msAfterKeyDown": 8931.5,
+          "frameStartMsAfterKeyDown": 8909.4,
+          "frameGapMs": 45.1,
+          "logCallMs": 11.1,
+          "linkToLogStartMs": 0
+        },
+        {
+          "owner": "building 300",
+          "programKey": "b300-sky|gp3v4h",
+          "msAfterKeyDown": 8943.9,
+          "frameStartMsAfterKeyDown": 8909.4,
+          "frameGapMs": 45.1,
+          "logCallMs": 7.6,
+          "linkToLogStartMs": 0
+        }
+      ]
+    },
+    "after": {
+      "gapMs": {
+        "n": 659,
+        "p95": 17.4,
+        "p99": 17.7,
+        "max": 30.4,
+        "over33": 0,
+        "over50": 0
+      },
+      "slowestFrames": [
+        {
+          "gapMs": 30.4,
+          "x": -208.92,
+          "z": -361.55,
+          "renderMs": 4.5,
+          "shaderLogMs": 0,
+          "shaderQueries": 0,
+          "owners": []
+        },
+        {
+          "gapMs": 27.7,
+          "x": -212.01,
+          "z": -370.61,
+          "renderMs": 25.3,
+          "shaderLogMs": 18.7,
+          "shaderQueries": 2,
+          "owners": [
+            {
+              "ms": 10.7,
+              "key": "nl1e|engtowers-sky-silver",
+              "mesh": ""
+            },
+            {
+              "ms": 8,
+              "key": "onBeforeCompile(){}",
+              "mesh": ""
+            }
+          ]
+        },
+        {
+          "gapMs": 23.7,
+          "x": -208.23,
+          "z": -359.52,
+          "renderMs": 3.6,
+          "shaderLogMs": 0,
+          "shaderQueries": 0,
+          "owners": []
+        }
+      ],
+      "original5mArea": {
+        "worstGapMs": 30.4,
+        "worstLogMsPerFrame": 1.6,
+        "n": 83
+      },
+      "wholeWalkLogMs": 40.5,
+      "wholeWalkWorstLogFrame": {
+        "gapMs": 27.7,
+        "x": -212.01,
+        "z": -370.61,
+        "renderMs": 25.3,
+        "shaderLogMs": 18.7,
+        "shaderQueries": 2,
+        "owners": [
+          {
+            "ms": 10.7,
+            "key": "nl1e|engtowers-sky-silver",
+            "mesh": ""
+          },
+          {
+            "ms": 8,
+            "key": "onBeforeCompile(){}",
+            "mesh": ""
+          }
+        ]
+      },
+      "wholeWalkMaxQueriesPerFrame": 2,
+      "walkKeyMs": 11001.7,
+      "distanceM": 82.1,
+      "observedErrors": [],
+      "allMeasuredCalls": {
+        "texSubImage2D": {
+          "n": 1,
+          "maxMs": 0.2,
+          "sumMs": 0.2
+        },
+        "getProgramInfoLog": {
+          "n": 15,
+          "maxMs": 10.7,
+          "sumMs": 40.5
+        }
+      },
+      "peakFrames": [
+        {
+          "gapMs": 30.4,
+          "cause": [
+            [
+              "simulation",
+              "simStep/playerStep/frame hooks",
+              23.229
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              4.5
+            ],
+            [
+              "gc",
+              "V8 GC",
+              0.571
+            ]
+          ],
+          "cpuLeafSamples": [
+            [
+              "(program)",
+              83
+            ],
+            [
+              "index.html:astar",
+              13
+            ],
+            [
+              "index.html:npcGo",
+              11
+            ],
+            [
+              "index.html:simStep",
+              2
+            ]
+          ]
+        },
+        {
+          "gapMs": 27.7,
+          "cause": [
+            [
+              "shader",
+              "getProgramInfoLog",
+              18.7
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              6.6
+            ],
+            [
+              "simulation",
+              "simStep/playerStep/frame hooks",
+              0.5
+            ]
+          ],
+          "cpuLeafSamples": [
+            [
+              "(program)",
+              61
+            ],
+            [
+              "getProgramInfoLog",
+              21
+            ],
+            [
+              "tour.js:segHud",
+              1
+            ],
+            [
+              "three.min.js:updateMatrixWorld",
+              1
+            ]
+          ]
+        },
+        {
+          "gapMs": 23.7,
+          "cause": [
+            [
+              "otherTask",
+              "RunTask",
+              9.209
+            ],
+            [
+              "noMainTask",
+              "no renderer-main task",
+              9.177
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              3.6
+            ]
+          ],
+          "cpuLeafSamples": [
+            [
+              "(program)",
+              72
+            ],
+            [
+              "(idle)",
+              11
+            ],
+            [
+              "central-library.js:walkHit",
+              2
+            ],
+            [
+              "index.html:buildingAt",
+              2
+            ]
+          ]
+        }
+      ],
+      "caseProgramLogCalls": [
+        {
+          "owner": "campus-inscriptions",
+          "programKey": "|gp3v4h",
+          "msAfterKeyDown": 9089.2,
+          "frameStartMsAfterKeyDown": 9086.2,
+          "frameGapMs": 16.7,
+          "logCallMs": 0.7,
+          "linkToLogStartMs": 12.1
+        },
+        {
+          "owner": "night-lit facade (shared cache key)",
+          "programKey": "nl1e||gp3v4h",
+          "msAfterKeyDown": 8955.9,
+          "frameStartMsAfterKeyDown": 8952.5,
+          "frameGapMs": 17.0,
+          "logCallMs": 1.3,
+          "linkToLogStartMs": 18.1
+        },
+        {
+          "owner": "central library",
+          "programKey": "clib2L|gp3v4h",
+          "msAfterKeyDown": 8840.2,
+          "frameStartMsAfterKeyDown": 8836.2,
+          "frameGapMs": 16.6,
+          "logCallMs": 1.1,
+          "linkToLogStartMs": 38.5
+        },
+        {
+          "owner": "building 300",
+          "programKey": "b300-sky|gp3v4h",
+          "msAfterKeyDown": 8689.7,
+          "frameStartMsAfterKeyDown": 8686.2,
+          "frameGapMs": 16.7,
+          "logCallMs": 1.4,
+          "linkToLogStartMs": 18.6
+        }
+      ]
+    }
+  },
+  "ordinary": {
+    "before": {
+      "gateWalk": {
+        "n": 657,
+        "seconds": 11,
+        "p95": 17.5,
+        "p99": 22.6,
+        "max": 48.2,
+        "over33": 1,
+        "over50": 0,
+        "over100": 0
+      },
+      "activePlay": {
+        "n": 5940,
+        "seconds": 99.1,
+        "p95": 17.2,
+        "p99": 17.6,
+        "max": 79.7,
+        "over33": 5,
+        "over50": 1,
+        "over100": 0
+      },
+      "visits": [
+        {
+          "gate-first": 82.11
+        },
+        {
+          "301-first": 72.3
+        },
+        {
+          "gate-repeat": 82.24
+        },
+        {
+          "301-repeat": 72.3
+        }
+      ],
+      "over50Active": [
+        {
+          "action": "301-repeat/walk-back",
+          "ms": 79.7,
+          "scripts": [
+            {
+              "start": 111181.39999997616,
+              "ms": 81,
+              "scripts": []
+            }
+          ]
+        }
+      ],
+      "forcedArrivals": {
+        "n": 227,
+        "seconds": 4,
+        "p95": 17.6,
+        "p99": 23.3,
+        "max": 233.6,
+        "over33": 1,
+        "over50": 1,
+        "over100": 1
+      },
+      "errors": []
+    },
+    "after": {
+      "gateWalk": {
+        "n": 659,
+        "seconds": 11,
+        "p95": 17.3,
+        "p99": 17.7,
+        "max": 37.9,
+        "over33": 2,
+        "over50": 0,
+        "over100": 0
+      },
+      "activePlay": {
+        "n": 5939,
+        "seconds": 99,
+        "p95": 17.5,
+        "p99": 17.7,
+        "max": 71.6,
+        "over33": 4,
+        "over50": 2,
+        "over100": 0
+      },
+      "visits": [
+        {
+          "gate-first": 82.11
+        },
+        {
+          "301-first": 72.3
+        },
+        {
+          "gate-repeat": 82.11
+        },
+        {
+          "301-repeat": 72.41
+        }
+      ],
+      "over50Active": [
+        {
+          "action": "301-repeat/walk-back",
+          "ms": 50.7,
+          "scripts": [
+            {
+              "start": 111112.70000004768,
+              "ms": 52.60000002384186,
+              "scripts": []
+            }
+          ]
+        },
+        {
+          "action": "301-repeat/walk-back",
+          "ms": 71.6,
+          "scripts": [
+            {
+              "start": 111181.39999997616,
+              "ms": 74.80000007152557,
+              "scripts": []
+            }
+          ]
+        }
+      ],
+      "forcedArrivals": {
+        "n": 226,
+        "seconds": 4,
+        "p95": 17.5,
+        "p99": 21.3,
+        "max": 235.5,
+        "over33": 2,
+        "over50": 1,
+        "over100": 1
+      },
+      "errors": []
+    }
+  },
+  "pixelVerification": {
+    "method": "512x160 RGBA8 target in a new WebGLRenderer using four completed real campus material hook chains; normalized inputs and fixed daylight, snow, and nighttime conditions. The angled roof swatch exercises snow coverage.",
+    "cases": [
+      {
+        "name": "after",
+        "extension": true,
+        "glError": 0,
+        "pageErrors": [],
+        "programs": 4,
+        "differingPixels": {
+          "day": 0,
+          "snow": 0,
+          "night": 0
+        },
+        "matchedShaderFamilies": [
+          "inscription",
+          "library",
+          "300",
+          "night"
+        ]
+      },
+      {
+        "name": "fallback",
+        "extension": false,
+        "glError": 0,
+        "pageErrors": [],
+        "programs": 4,
+        "differingPixels": {
+          "day": 0,
+          "snow": 0,
+          "night": 0
+        },
+        "matchedShaderFamilies": [
+          "inscription",
+          "library",
+          "300",
+          "night"
+        ]
+      }
+    ],
+    "palette": [
+      835,
+      497,
+      741,
+      763
+    ],
+    "daySnowChangedPixels": 20640,
+    "dayNightChangedPixels": 67444
+  },
+  "lifetimeVerification": [
+    {
+      "mode": "handoff",
+      "releases": [
+        {
+          "afterKHR": true,
+          "contextLost": false,
+          "held": false,
+          "at": 188.79999995231628
+        }
+      ],
+      "flags": [
+        [
+          "fullyRetired",
+          true,
+          "waitMs",
+          125
+        ]
+      ],
+      "draws": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "switched": {
+        "version": 1,
+        "program": 1,
+        "key": "probe-base|gp3v4"
+      },
+      "previewDispose": 1,
+      "errors": 0,
+      "glError": 0,
+      "pageErrors": []
+    },
+    {
+      "mode": "invalidated",
+      "releases": [
+        {
+          "afterKHR": true,
+          "contextLost": false,
+          "held": false,
+          "at": 108.19999992847443
+        },
+        {
+          "afterKHR": true,
+          "contextLost": false,
+          "held": false,
+          "at": 374.89999997615814
+        }
+      ],
+      "flags": [
+        [
+          "fullyRetired",
+          true,
+          "waitMs",
+          376
+        ]
+      ],
+      "draws": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "switched": {
+        "version": 2,
+        "program": 3,
+        "key": "new-base|gp3v4"
+      },
+      "previewDispose": 2,
+      "errors": 0,
+      "glError": 0,
+      "pageErrors": []
+    },
+    {
+      "mode": "geometry",
+      "releases": [
+        {
+          "afterKHR": true,
+          "contextLost": false,
+          "held": false,
+          "at": 113.5
+        },
+        {
+          "afterKHR": true,
+          "contextLost": false,
+          "held": false,
+          "at": 363.59999990463257
+        }
+      ],
+      "flags": [
+        [
+          "fullyRetired",
+          true,
+          "waitMs",
+          368
+        ]
+      ],
+      "draws": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "switched": {
+        "version": 1,
+        "program": 2,
+        "key": "probe-base|gp3v4"
+      },
+      "previewDispose": 2,
+      "errors": 0,
+      "glError": 0,
+      "pageErrors": []
+    },
+    {
+      "mode": "live-dispose",
+      "releases": [
+        {
+          "afterKHR": true,
+          "contextLost": false,
+          "held": false,
+          "at": 108.89999997615814
+        }
+      ],
+      "flags": [
+        [
+          "fullyRetired",
+          true,
+          "waitMs",
+          115
+        ]
+      ],
+      "draws": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "switched": null,
+      "previewDispose": 1,
+      "errors": 0,
+      "glError": 0,
+      "pageErrors": []
+    },
+    {
+      "mode": "replaced",
+      "releases": [
+        {
+          "afterKHR": true,
+          "contextLost": false,
+          "held": false,
+          "at": 109.79999995231628
+        }
+      ],
+      "flags": [
+        [
+          "fullyRetired",
+          true,
+          "waitMs",
+          113
+        ]
+      ],
+      "draws": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "switched": null,
+      "previewDispose": 1,
+      "errors": 0,
+      "glError": 0,
+      "pageErrors": []
+    },
+    {
+      "mode": "disable",
+      "releases": [
+        {
+          "afterKHR": true,
+          "contextLost": false,
+          "held": false,
+          "at": 108.29999995231628
+        }
+      ],
+      "flags": [
+        [
+          "off",
+          0,
+          0
+        ],
+        [
+          "fullyRetired",
+          true,
+          "waitMs",
+          108
+        ]
+      ],
+      "draws": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "switched": null,
+      "previewDispose": 1,
+      "errors": 0,
+      "glError": 0,
+      "pageErrors": []
+    },
+    {
+      "mode": "toggle",
+      "releases": [
+        {
+          "afterKHR": true,
+          "contextLost": false,
+          "held": false,
+          "at": 109.39999997615814
+        },
+        {
+          "afterKHR": true,
+          "contextLost": false,
+          "held": false,
+          "at": 376.09999990463257
+        }
+      ],
+      "flags": [
+        [
+          "off",
+          0,
+          0
+        ],
+        [
+          "fullyRetired",
+          true,
+          "waitMs",
+          382
+        ]
+      ],
+      "draws": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "switched": {
+        "version": 1,
+        "program": 2,
+        "key": "probe-base|gp3v4"
+      },
+      "previewDispose": 2,
+      "errors": 0,
+      "glError": 0,
+      "pageErrors": []
+    },
+    {
+      "mode": "context",
+      "releases": [
+        {
+          "afterKHR": false,
+          "contextLost": true,
+          "held": true,
+          "at": 100.79999995231628
+        },
+        {
+          "afterKHR": true,
+          "contextLost": false,
+          "held": false,
+          "at": 375.39999997615814
+        }
+      ],
+      "flags": [
+        [
+          "lost",
+          true,
+          1,
+          0
+        ],
+        [
+          "restored",
+          false
+        ],
+        [
+          "fullyRetired",
+          true,
+          "waitMs",
+          268
+        ]
+      ],
+      "draws": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "switched": {
+        "version": 1,
+        "program": 3,
+        "key": "probe-base|gp3v4"
+      },
+      "previewDispose": 2,
+      "errors": 0,
+      "glError": 0,
+      "pageErrors": []
+    },
+    {
+      "mode": "live-dispose",
+      "releases": [
+        {
+          "afterKHR": true,
+          "contextLost": false,
+          "held": false,
+          "at": 108.20000004768372
+        }
+      ],
+      "flags": [
+        [
+          "fullyRetired",
+          true,
+          "waitMs",
+          112
+        ]
+      ],
+      "draws": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "switched": null,
+      "previewDispose": 1,
+      "errors": 0,
+      "glError": 0,
+      "pageErrors": []
+    },
+    {
+      "mode": "disable",
+      "releases": [
+        {
+          "afterKHR": true,
+          "contextLost": false,
+          "held": false,
+          "at": 109.20000004768372
+        }
+      ],
+      "flags": [
+        [
+          "off",
+          0,
+          0
+        ],
+        [
+          "fullyRetired",
+          true,
+          "waitMs",
+          112
+        ]
+      ],
+      "draws": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "switched": null,
+      "previewDispose": 1,
+      "errors": 0,
+      "glError": 0,
+      "pageErrors": []
+    }
+  ],
+  "releaseMaterialVersionReplay": {
+    "method": "Same separate HTML/WebGL version observation probe and gate route. Verify last live draw, effect publication and first effect log on the same material. One run per version.",
+    "before": {
+      "checkout": "2e087391c20f6184d7c10ae5213d169306cf50f9",
+      "gameEntryMaxMs": 50.6,
+      "affectedFrames": 1,
+      "fourCallsSumMs": 40.2,
+      "owners": [
+        {
+          "mesh": null,
+          "key": "b300-sky|gp3v4h",
+          "beforeVersion": 2,
+          "afterVersion": 3,
+          "previousDrawMsSinceW": 9242.3,
+          "patchMsSinceW": 9252.9,
+          "queryMsSinceW": 9295.1,
+          "logCallMs": 8.4,
+          "frameStartMsSinceW": 9255.2,
+          "frameGapMs": 50.6,
+          "sinceLinkMs": 0
+        },
+        {
+          "mesh": null,
+          "key": "clib2L|gp3v4h",
+          "beforeVersion": 0,
+          "afterVersion": 1,
+          "previousDrawMsSinceW": 9242.2,
+          "patchMsSinceW": 9252.9,
+          "queryMsSinceW": 9282.3,
+          "logCallMs": 11.7,
+          "frameStartMsSinceW": 9255.2,
+          "frameGapMs": 50.6,
+          "sinceLinkMs": 0
+        },
+        {
+          "mesh": null,
+          "key": "nl1e||gp3v4h",
+          "beforeVersion": 3,
+          "afterVersion": 4,
+          "previousDrawMsSinceW": 9242.2,
+          "patchMsSinceW": 9252.9,
+          "queryMsSinceW": 9271.2,
+          "logCallMs": 9.4,
+          "frameStartMsSinceW": 9255.2,
+          "frameGapMs": 50.6,
+          "sinceLinkMs": 0
+        },
+        {
+          "mesh": "campus-inscriptions",
+          "key": "|gp3v4h",
+          "beforeVersion": 1,
+          "afterVersion": 2,
+          "previousDrawMsSinceW": 9241.6,
+          "patchMsSinceW": 9252.9,
+          "queryMsSinceW": 9259.1,
+          "logCallMs": 10.7,
+          "frameStartMsSinceW": 9255.2,
+          "frameGapMs": 50.6,
+          "sinceLinkMs": 0
+        }
+      ],
+      "errors": []
+    },
+    "after": {
+      "checkout": "c069eb632edcf1e88cb85e830a407d3a979ae1d2",
+      "gameEntryMaxMs": 30.1,
+      "affectedFrames": 4,
+      "fourCallsSumMs": 4.7,
+      "owners": [
+        {
+          "mesh": null,
+          "key": "b300-sky|gp3v4h",
+          "beforeVersion": 2,
+          "afterVersion": 3,
+          "previousDrawMsSinceW": 8986.9,
+          "patchMsSinceW": 9000.6,
+          "queryMsSinceW": 9004.2,
+          "logCallMs": 1.3,
+          "frameStartMsSinceW": 9000.1,
+          "frameGapMs": 16.5,
+          "sinceLinkMs": 20.2
+        },
+        {
+          "mesh": null,
+          "key": "clib2L|gp3v4h",
+          "beforeVersion": 0,
+          "afterVersion": 1,
+          "previousDrawMsSinceW": 9121.0,
+          "patchMsSinceW": 9134.0,
+          "queryMsSinceW": 9137.3,
+          "logCallMs": 1.4,
+          "frameStartMsSinceW": 9133.4,
+          "frameGapMs": 16.7,
+          "sinceLinkMs": 18.9
+        },
+        {
+          "mesh": null,
+          "key": "nl1e||gp3v4h",
+          "beforeVersion": 3,
+          "afterVersion": 4,
+          "previousDrawMsSinceW": 9254.4,
+          "patchMsSinceW": 9266.6,
+          "queryMsSinceW": 9270.2,
+          "logCallMs": 1.3,
+          "frameStartMsSinceW": 9266.0,
+          "frameGapMs": 17.5,
+          "sinceLinkMs": 18.6
+        },
+        {
+          "mesh": "campus-inscriptions",
+          "key": "|gp3v4h",
+          "beforeVersion": 1,
+          "afterVersion": 2,
+          "previousDrawMsSinceW": 9387.1,
+          "patchMsSinceW": 9399.9,
+          "queryMsSinceW": 9403.1,
+          "logCallMs": 0.7,
+          "frameStartMsSinceW": 9399.4,
+          "frameGapMs": 17.4,
+          "sinceLinkMs": 18.3
+        }
+      ],
+      "errors": []
+    }
+  }
+}

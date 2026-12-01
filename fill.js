@@ -133,7 +133,7 @@ F.thin=function(pts,o){let out=orig.call(F,pts,o);try{const t0=performance.now()
   return out;};
 
 /* ───────── 2) 표시 칸 숨기기, 늦게 생긴 것(인도, 주차장, 건물)과 겹친 채우기 나무 숨기기 ───────── */
-function treeMeshes(G){const a=[];G.scene.traverse(m=>{if(m.isInstancedMesh&&m.count>=300&&!m.userData.gwImp&&!m.userData.gwGrass)a.push(m);});return a;}
+function treeMeshes(G){return G.campusTrees?[G.campusTrees.pine,G.campusTrees.broad]:[];}
 function hideSentinels(G){const Z=new T.Matrix4().makeScale(0,0,0),m4=new T.Matrix4();let n=0;
   for(const m of treeMeshes(G)){let ch=false;for(let i=0;i<m.count;i++){m.getMatrixAt(i,m4);const e=m4.elements;if(e[12]<SENT+1e3&&e[14]<SENT+1e3&&(e[0]||e[5])){m.setMatrixAt(i,Z);ch=true;n++;}}if(ch)m.instanceMatrix.needsUpdate=true;}ST.hiddenSent=(ST.hiddenSent||0)+n;}
 function sweep(G){if(!API.trees)return;const R=window.Roads,keys=new Set(API.trees.map(t=>Math.round(t[0]*4)+","+Math.round(t[1]*4)));const Z=new T.Matrix4().makeScale(0,0,0),m4=new T.Matrix4();let n=0;

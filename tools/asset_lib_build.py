@@ -3,7 +3,13 @@
 
 사용: python3 -I tools/asset_lib_build.py SRC_ROOT OUT_DIR
   SRC_ROOT: 내려받은 원본을 풀어 둔 폴더(저장소 밖). 아래 SPEC의 src는 이 폴더 기준 경로.
+  주차 차량(car_hatchback, car_sedan, car_wagon)을 생성할 때는 tools/simplify-car.mjs의 Node 의존성을 설치한다.
   OUT_DIR : 저장소의 models/cc0 (lib/ 폴더와 library.json을 쓴다)
+
+주차 3종만 다시 만들기 (KayKit City Builder Bits 1.0, 원본 커밋 63976910):
+  git clone https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0 /tmp/gwanak-original/City-Builder-Bits
+  git -C /tmp/gwanak-original/City-Builder-Bits checkout 63976910ca04d16f0fc531b9c614244be8128713
+  ONLY=car_hatchback,car_sedan,car_wagon python3 -I tools/asset_lib_build.py /tmp/gwanak-original models/cc0
 
 하는 일
   - glTF/GLB(KayKit, Kenney)와 OBJ+MTL(Quaternius 등)을 읽어 장면 계층을 펼치고 메시 하나로 합친다.
@@ -13,7 +19,7 @@
   - 직접 만든 도형(파라솔, 천막, 현수막 틀, 자전거 거치대)도 같은 형식으로 쓴다.
   - library.json에 id, 파일, 크기, 삼각형 수, 출처, 라이선스, 분류, 한국어 이름을 적는다.
 """
-import io, json, math, os, struct, sys
+import io, json, math, os, struct, subprocess, sys
 import numpy as np
 from PIL import Image
 
@@ -422,6 +428,18 @@ def build(e):
     idx = inv.astype(np.uint16 if len(uk) < 65536 else np.uint32)
     return vpos, vnrm, vcol4, idx, T
 
+def simplify_parked_car(pos, normal, color, idx):
+    helper = os.path.join(os.path.dirname(__file__), "simplify-car.mjs")
+    data = dict(positions=pos.tolist(), normals=normal.tolist(), colors=color[:, :3].tolist(),
+                indices=idx.tolist())
+    result = subprocess.run(["node", helper], input=json.dumps(data), text=True,
+                            stdout=subprocess.PIPE, check=True)
+    faces = json.loads(result.stdout)
+    used = list(dict.fromkeys(faces))
+    remap = {old: new for new, old in enumerate(used)}
+    indices = np.array([remap[i] for i in faces], dtype=idx.dtype)
+    return pos[used], normal[used], color[used], indices
+
 def write_glb(path, vpos, vnrm, vcol, idx, name):
     blobs = []; views = []; accs = []
     def add(arr, target, comp, typ, norm=False, minmax=False):
@@ -454,6 +472,8 @@ items = old.get("items", {})
 for e in SPEC:
     if ONLY and e["id"] not in ONLY: continue
     vpos, vnrm, vcol, idx, T = build(e)
+    if e["id"] in ("car_hatchback", "car_sedan", "car_wagon"):
+        vpos, vnrm, vcol, idx = simplify_parked_car(vpos, vnrm, vcol, idx)
     fn = "lib/" + e["id"] + ".glb"
     nbytes = write_glb(D(OUT, fn), vpos, vnrm, vcol, idx, e["id"])
     mn, mx = vpos.min(0), vpos.max(0)

@@ -29,12 +29,10 @@ const E_NB=0,E_EAST=1,E_TOWER=2,E_FRONT=3,E_SIDE=4;
 const NF=5,FH=3.9,REC=0.7;
 
 /* ───────── 지오메트리 도우미 ───────── */
-function Acc(){return {p:[],n:[],u:[],c:[]};}
-function vtx(A,q){A.p.push(q[0],q[1],q[2]);A.n.push(q[3],q[4],q[5]);A.u.push(q[6],q[7]);A.c.push(q[8],q[9]??q[8],q[10]??q[8]);}
-function tri(A,a,b,c){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
-  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(nx*a[3]+ny*a[4]+nz*a[5]<0){vtx(A,a);vtx(A,c);vtx(A,b);}else{vtx(A,a);vtx(A,b);vtx(A,c);}}
-function quad(A,a,b,c,d){tri(A,a,b,c);tri(A,a,c,d);}
+function Acc(){return BuildingGeometry.acc(true);}
+const {tri,quad}=BuildingGeometry;
 const toGeo=FacadeOpening.geometry;
+
 function pip(x,z,pts){let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i][0],zi=pts[i][1],xj=pts[j][0],zj=pts[j][1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))ins=!ins;}return ins;}
 function segDist(px,pz,a,c){const dx=c[0]-a[0],dz=c[1]-a[1],L2=dx*dx+dz*dz||1;const t=clamp(((px-a[0])*dx+(pz-a[1])*dz)/L2,0,1);return Math.hypot(a[0]+dx*t-px,a[1]+dz*t-pz);}
 function polyDist(x,z,Q){let d=1e9;for(let i=0;i<Q.length;i++)d=Math.min(d,segDist(x,z,Q[i],Q[(i+1)%Q.length]));return d;}
@@ -118,7 +116,7 @@ function towerTex(S){const [c,g]=cv(S,S),[ce,ge]=cv(S/2,S/2);sd=1390;ge.fillStyl
   ge.fillStyle="#000";for(let f=0;f<2;f++)ge.fillRect(0,(f*fh)/2,S/2,12);
   return {map:tx(c,true,true),emi:tx(ce,true,true)};}
 /* 마감 아틀라스 4 × 2: 0 석재, 1 짙은 회색, 2 흰 철골, 3 옥상, 4 솔잎, 5 소나무 껍질, 6 '138', 7 안내판 */
-const TR={STONE:0,DARK:1,WHITE:2,ROOF:3,PINE:4,BARK:5,SIGN:6,BOARD:7};
+const TR={STONE:0,DARK:1,WHITE:2,ROOF:3,PINE:4,SIGN:6,BOARD:7};
 function trimUV(r,fu,fv){const col=r&3,row=r>>2;return [(col+0.02+fu*0.96)/4,1-(row+1)/2+(0.02+fv*0.96)/2];}
 function trimAtlas(S){const [c,g]=cv(S,S/2);const H=S/4;sd=1395;
   const fill=(r,col)=>{g.fillStyle=col;g.fillRect((r&3)*H,(r>>2)*H,H,H);};
@@ -129,8 +127,6 @@ function trimAtlas(S){const [c,g]=cv(S,S/2);const H=S/4;sd=1395;
   g.save();g.beginPath();g.rect(0,H,H,H);g.clip();
   for(let i=0;i<500;i++){g.fillStyle=`rgba(${40+rnd()*40|0},${70+rnd()*50|0},${30+rnd()*30|0},0.7)`;g.beginPath();g.arc(rnd()*H,H+rnd()*H,1+rnd()*5,0,7);g.fill();}
   g.restore();
-  // 소나무 껍질: 붉은 갈색 비늘
-  for(let i=0;i<220;i++){g.fillStyle=`rgba(${90+rnd()*70|0},${50+rnd()*30|0},${35+rnd()*20|0},0.8)`;g.fillRect(H+rnd()*H,H+rnd()*H,4+rnd()*10,2+rnd()*4);}
   // '138' 짙은 금속 글자
   g.fillStyle="#555a5e";g.textAlign="center";g.textBaseline="middle";g.font=`700 ${H*0.48|0}px Arial,sans-serif`;SignLettering.line(g,"138",H*2.5,H*1.5,H*.83,(1.7/.75)/(.97/.50));
   // 안내판: 파란 판, 흰 글줄, 위 흰 띠
@@ -202,11 +198,10 @@ function band(A,Q,o){let n=0;
       const ba=o.noclip?o.y0:Math.max(o.y0,ga-0.6),bc=o.noclip?o.y0:Math.max(o.y0,gc-0.6);if(ba>=o.y1-0.02&&bc>=o.y1-0.02)continue;
       const tl=o.tile(i,k,nb);if(tl<0)continue;const base=o.base!=null?o.base:o.y0;
       const shade=(o.k||1)*(0.86+0.14*Math.abs(nn[0]));
-      if(tl!==TILE.STONE&&tl!==TILE.PLINTH&&ba<=o.y0+.01&&bc<=o.y0+.01){
-        windowBay(A,pa,pc,nn,tl,base,shade,o.y1-o.y0,o.detail?.(i,k,nb));n++;continue;
-      }
+      const hasWindow=tl!==TILE.STONE&&tl!==TILE.PLINTH&&ba<=o.y0+.01&&bc<=o.y0+.01;
+      if(hasWindow)A.windowJobs.push([pa,pc,nn,tl,base,shade,o.y1-o.y0,o.detail?.(i,k,nb)]);
       const V=(p,y,fu)=>{const uv=tileUV(tl,fu,clamp((y-base)/FH,0,1));return [p[0],y,p[1],nn[0],0,nn[1],uv[0],uv[1],shade*clamp(0.75+0.25*(y-Math.min(ga,gc))/3,0.75,1)];};
-      quad(A,V(pa,Math.min(ba,o.y1),0),V(pc,Math.min(bc,o.y1),1),V(pc,o.y1,1),V(pa,o.y1,0));n++;}}
+      quad(hasWindow?A.flat:A,V(pa,Math.min(ba,o.y1),0),V(pc,Math.min(bc,o.y1),1),V(pc,o.y1,1),V(pa,o.y1,0));n++;}}
   return n;}
 // 수평 다각형 면(삼각분할), 마감 칸 r
 function flat(A,Q,y,r,k,down){const ix=T.ShapeUtils.triangulateShape(Q.map(v=>new T.Vector2(v[0],v[1])),[]);
@@ -222,7 +217,7 @@ function build(){
   gh=(window.Roads&&Roads.groundHeight)?Roads.groundHeight:G.hAt;
   const b=G.BYDONG&&G.BYDONG.get("138")||G.B.find(o=>o.dong==="138");if(!b){console.warn("[B138] 138동 없음");return;}
   const isRoad=(x,z)=>{try{return !!(window.Roads&&Roads.isRoad&&Roads.isRoad(x,z));}catch(e){return false;}};
-  const F=Acc(),GL=Acc(),Tm=Acc();// 0 외벽, 1 유리탑, 2 마감
+  const F=Acc(),GL=Acc(),Tm=Acc();F.windowJobs=[];F.flat=Acc();// 0 외벽, 1 유리탑, 2 마감
   const N=P.map((a,i)=>outN(a,P[(i+1)%P.length],P));
   const eDir=i=>{const a=P[i],c=P[(i+1)%P.length],L=Math.hypot(c[0]-a[0],c[1]-a[1]);return [(c[0]-a[0])/L,(c[1]-a[1])/L,L];};
   const nE=N[E_EAST],dE=eDir(E_EAST),nF=N[E_FRONT],dF0=eDir(E_FRONT),dF=[-dF0[0],-dF0[1],dF0[2]];// dF: P4(남서 끝) → P3(유리탑 쪽)
@@ -462,15 +457,11 @@ function build(){
   for(let k=0;k<4;k++){const q=add2(add2(P[5],[(P[6][0]-P[5][0])/19,(P[6][1]-P[5][1])/19],4+k*2.6),[-N[5][0],-N[5][1]],2.2);box(Tm,q,YR,1.6,1.2,1.2,ryF,TR.ROOF,0.75);}
   /* 8. 앞 정원: 소나무(줄기 + 납작한 잎 층), 키 낮은 회양목, 안내판 2개 */
   const okG=(x,z,r)=>!isRoad(x,z)&&!pip(x,z,P)&&polyDist(x,z,P)>r&&!(G.buildingAt&&G.buildingAt(x,z,0));
-  sd=13800;let nPine=0;
-  const pine=(c,s)=>{const g0=gh(c[0],c[1])-0.2;const H=(6.5+rnd()*2.5)*s;const lean=[(rnd()-0.5)*1.6,(rnd()-0.5)*1.6];
-    const segs=3;let prev=c,py=g0;for(let k=1;k<=segs;k++){const t=k/segs;const q=[c[0]+lean[0]*t*t,c[1]+lean[1]*t*t];const y=g0+H*0.72*t;
-      // 기운 줄기 마디(짧은 기둥들)
-      prism(Tm,lerp2(prev,q,0.5),py,y-py+0.1,0.24*s*(1.15-t*0.5),0.2*s*(1.1-t*0.5),TR.BARK,0.9,6);prev=q;py=y;}
-    const pads=4+(rnd()*2|0);for(let k=0;k<pads;k++){const t=0.45+k/pads*0.55;const ang=rnd()*Math.PI*2,off=(1-t)*2.2*s+rnd()*0.6;
-      const q=[c[0]+lean[0]*t*t+Math.cos(ang)*off,c[1]+lean[1]*t*t+Math.sin(ang)*off];const r=(2.4-t*1.3+rnd()*0.4)*s;const y=g0+H*t;
-      prism(Tm,q,y-0.35*s,0.35*s,r*0.85,r,TR.PINE,0.82+rnd()*0.15,9);prism(Tm,q,y,0.45*s,r,r*0.55,TR.PINE,0.95+rnd()*0.1,9);}
-    nPine++;};
+  sd=13800;
+  const gardenPines=[];
+  const pine=([x,z],s)=>gardenPines.push({
+    x,y:gh(x,z)-.2,z,height:(6.5+rnd()*2.5)*s,width:4.7*s,yaw:rnd()*Math.PI*2
+  });
   const fpt=(u,o)=>add2(add2(P[4],dF,u),nF,o);
   // The stone edging wraps the pines along the street; seat its short runs
   // in the existing slope without changing the walking surface or entrance.
@@ -502,16 +493,31 @@ function build(){
   const MT=new T.MeshLambertMaterial({color:"#ffffff",map:trimAtlas(MOBILE?256:512),vertexColors:true});
   if(window.NightLights){try{NightLights.patch(MF,{kind:"lab",cells:[4,2],base:1,seed:138});NightLights.patch(MG,{kind:"general",cells:[4,2],base:1,seed:1381});}catch(e){}}
   addEventListener("gwanak:env",e=>{const em=e&&e.detail&&e.detail.envMap;if(em){MF.envMap=em;MG.envMap=em;MG.metalness=0.4;MF.needsUpdate=MG.needsUpdate=true;}});
-  const geo=toGeo([[F,0],[GL,1],[Tm,2]]);const m=useMesh(b,geo,[MF,MG,MT]);
+  const geo=toGeo([[GL,1],[Tm,2],[F,0],[F.flat,0]]);
+  geo.groups[2].count+=geo.groups.pop().count;
+  const m=useMesh(b,geo,[MF,MG,MT]);
+  const permanent=geo.index.count-F.flat.indices.length;
+  const jobs=F.windowJobs;
+  function* windows(){
+    const A=Acc();
+    for(const args of jobs){windowBay(A,...args);yield;}
+    jobs.length=0;
+    return toGeo([[A,0]]);
+  }
+  const updateWindows=FacadeOpening.streamFacade(b,geo,permanent,MOBILE?140:240,
+    ()=>Math.hypot(G.camera.position.x-b.c[0],G.camera.position.z-b.c[1]),windows,
+    count=>{API.stats.tris=count;});
+  const pines=WoodlandTrees.instances("pine",gardenPines);
+  pines.name="b138-garden-pines";pines.castShadow=!MOBILE;pines.receiveShadow=true;m.add(pines);
   b.fl=NF+1;b.h=YTT+.45-YF;b.ground=gmin;b.top=YTT+0.45;b.H=b.top-gmin;if(b.labelS)b.labelS.position.y=b.top+5;
-  const tick=()=>{try{const e=G.MATS&&G.MATS.brick&&G.MATS.brick[1]?G.MATS.brick[1].emissiveIntensity:0;MF.emissiveIntensity=e;MG.emissiveIntensity=e*0.8;
+  const tick=()=>{try{updateWindows();const e=G.MATS&&G.MATS.brick&&G.MATS.brick[1]?G.MATS.brick[1].emissiveIntensity:0;MF.emissiveIntensity=e;MG.emissiveIntensity=e*0.8;
       MF.envMapIntensity=0.25+0.65*clamp(1-e/0.8,0,1);MG.envMapIntensity=0.35+0.8*clamp(1-e/0.8,0,1);
       const re=window.Render&&Render.envMap;if(re&&MG.envMap!==re){MG.envMap=MF.envMap=re;MG.metalness=0.4;MG.needsUpdate=MF.needsUpdate=true;}
-      API.stats.draws=m.visible?3:0;}catch(err){}};
+      API.stats.draws=m.visible?3+Number(gardenPines.length>0):0;}catch(err){}};
   setInterval(tick,300);tick();
   API.mesh=m;
-  API.stats={YF:+YF.toFixed(2),lower:-FMIN,top:+b.top.toFixed(2),walls:nWall,piers:nPier,steps:nStep,pergola:nPerg,pines:nPine,shrubs:nShrub,boards:nBoard,towerR:+R.toFixed(2),
-    tris:geo.attributes.position.count/3,tex:SW,draws:3,front:[+(lerp2(P[3],P[4],0.5)[0]).toFixed(1),+(lerp2(P[3],P[4],0.5)[1]).toFixed(1)],nF:nF.map(v=>+v.toFixed(3)),nE:nE.map(v=>+v.toFixed(3))};
+  API.stats={YF:+YF.toFixed(2),lower:-FMIN,top:+b.top.toFixed(2),walls:nWall,piers:nPier,steps:nStep,pergola:nPerg,pines:gardenPines.length,shrubs:nShrub,boards:nBoard,towerR:+R.toFixed(2),
+    tris:geo.index.count/3,tex:SW,draws:3+Number(gardenPines.length>0),front:[+(lerp2(P[3],P[4],0.5)[0]).toFixed(1),+(lerp2(P[3],P[4],0.5)[1]).toFixed(1)],nF:nF.map(v=>+v.toFixed(3)),nE:nE.map(v=>+v.toFixed(3))};
   API.ready=true;console.log("[B138]",JSON.stringify(API.stats));
 }
 

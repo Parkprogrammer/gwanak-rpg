@@ -18,12 +18,30 @@ const t0=performance.now();
 function boot(){const G=window.__g,A=window.ASSETS;
   if(!G||!G.scene||!G.D||!G.camera||!G.P)return setTimeout(boot,300);
   if(!(A&&A.ready)&&performance.now()-t0<15000)return setTimeout(boot,300);
-  const run=()=>{try{build(G,A);}catch(e){console.warn("SPORTS",e);API.ready=true;}};
-  if(window.BuildQueue)BuildQueue.add("SPORTS",run,{x:135,z:-560});else run();}
+  const work=build(G,A);let cpu=0;
+  function advance(deadline){
+    const start=performance.now();
+    try{
+      let part;do{part=work.next();}while(!part.done&&performance.now()<deadline);
+      cpu+=performance.now()-start;
+      if(part.done){
+        API.ready=true;
+        if(part.value){
+          API.stats.ms=Math.round(cpu);
+          dispatchEvent(new CustomEvent("sports:ready",{detail:API.list()}));
+          console.log("[SPORTS] ready",JSON.stringify(API.stats));
+        }
+      }
+      return part.done;
+    }catch(e){console.warn("SPORTS",e);API.ready=true;return true;}
+  }
+  if(window.BuildQueue?.slices)BuildQueue.slices("SPORTS",advance);
+  else if(window.BuildQueue)BuildQueue.add("SPORTS",()=>advance(Infinity),{x:135,z:-560});
+  else advance(Infinity);}
 setTimeout(boot,400);
 
-function build(G,A){
-const T=THREE,scene=G.scene,D=G.D,tb=performance.now();
+function* build(G,A){
+const T=THREE,scene=G.scene,D=G.D;
 const [X0,Z0,X1,Z1]=D.bounds,GN=D.hm.n,HV=D.hm.v,BASE=G.BASE||40;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const MOBILE=!!window.__isMobile||Math.min(innerWidth,innerHeight)<760||/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"")||(navigator.hardwareConcurrency||8)<=4;
@@ -81,7 +99,7 @@ function loadNet(){if(netLoaded||netLoading)return;netLoading=true;new T.Texture
 /* ───────── 시설 자리: sports-pad.js 의 다각형과 높이 ───────── */
 const SP=window.SportsPads;
 const PADS=(SP&&SP.pads&&SP.pads.length)?SP.pads:[];
-if(!PADS.length){console.warn("[SPORTS] sports-pad.js 결과 없음");API.ready=true;return;}
+if(!PADS.length){console.warn("[SPORTS] sports-pad.js 결과 없음");return;}
 const FLAT=!!(SP&&SP.applied);
 function obb(P){let best=null;for(let i=0;i<P.length;i++){const a=P[(i+P.length-1)%P.length],b=P[i];const ang=Math.atan2(b[1]-a[1],b[0]-a[0]);const ca=Math.cos(ang),sa=Math.sin(ang);
     let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(const p of P){const u=p[0]*ca+p[1]*sa,v=-p[0]*sa+p[1]*ca;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v);}
@@ -93,7 +111,7 @@ function frame(o,y0){const ca=Math.cos(o.ang),sa=Math.sin(o.ang);const M=new T.M
 const padY=p=>{if(FLAT)return p.level-BASE;let s=0;for(const q of p.P)s+=gH(q[0],q[1]);return s/p.P.length;};
 
 /* ───────── 묶음(사이트) ───────── */
-const root=new T.Group();root.name="sports";scene.add(root);
+const root=new T.Group();root.name="sports";
 const SITES=[];
 function site(id,name,pads){const s={id,name,pads,parts:[],lines:[],nets:[],glow:[],g:new T.Group(),det:new T.Group(),hoops:[],play:[],lit:false,c:[0,0],ext:30,vis:460};
   s.g.name="sports-"+id;s.g.add(s.det);root.add(s.g);SITES.push(s);return s;}
@@ -122,6 +140,7 @@ function bench(P,x,z,ry,gy=0){P.push(box(COL.wood,x,gy+0.45,z,1.8,0.06,0.42,ry),
   box(COL.dark,x+Math.cos(ry)*0.75,gy+0.22,z-Math.sin(ry)*0.75,0.06,0.44,0.4,ry),box(COL.dark,x-Math.cos(ry)*0.75,gy+0.22,z+Math.sin(ry)*0.75,0.06,0.44,0.4,ry));}
 
 // OSM way 1469808354, 2025-09 and 2026-08 views on the stadium-side path.
+const pergolaLods=[];
 function makePergola(b){
   const ground=window.Roads?.groundHeight||gH;
   const site=obb(b.p),base=ground(site.cx,site.cz),f=frame(site,base),pieces=[],solid=[];
@@ -129,20 +148,31 @@ function makePergola(b){
   const groundAt=(u,v)=>ground(...f.w(u,v))-base;
   const addBox=(color,u,y,v,w,h,d)=>pieces.push(box(color,u,y,v,w,h,d));
   const wood="#524333",rim="#645347",slat="#826b54";
+  const bricks=[],brickUV=[],d=.359/2;
+  // Four courses repeat on the exposed faces. Mortar joints are 8–9 mm wide.
+  const swatch=document.createElement("canvas");swatch.width=swatch.height=128;
+  const brickPaint=swatch.getContext("2d"),brickColors=["#825e4b","#926b54","#79594b","#9d745a"];
+  brickPaint.fillStyle="#ad9382";brickPaint.fillRect(0,0,128,128);
+  for(let row=0;row<4;row++){
+    const y=128-(row+1)*32;
+    brickPaint.fillStyle=brickColors[row];brickPaint.fillRect(0,y+1.5,128,29);
+    brickPaint.fillStyle="#a88a78";brickPaint.fillRect(row%2?88:38,y+1,3,30);
+  }
+  const masonry=new T.CanvasTexture(swatch);masonry.wrapS=masonry.wrapT=T.RepeatWrapping;
+  masonry.colorSpace=T.SRGBColorSpace;masonry.anisotropy=4;
+  const corners=[[-d,-d],[-d,d],[d,d],[d,-d]];
   for(const side of [-1,1]){
     const v=side*(halfW-.28);
     addBox(wood,0,roofY-.09,v,f.L,.19,.16);
     for(let i=0;i<4;i++){
       const u=(i/3-.5)*(f.L-.9),foot=groundAt(u,v)-.08;
-      addBox("#ad9382",u,(roofY+foot)/2,v,.35,roofY-foot,.35);
-      // Staggered red and brown brick faces on the four pergola piers per side.
-      const courses=Math.ceil((roofY-foot)/.088),pitch=(roofY-foot)/courses;
-      for(let row=0;row<courses;row++){
-        const y=foot+(row+.5)*pitch,cl=["#825e4b","#926b54","#79594b","#9d745a"];
-        addBox(cl[(row+i)%4],u,y,v,.359,pitch-.008,.359);
-        const offset=(row%2-.5)*.145;
-        addBox("#a88a78",u+offset,y,v,.009,pitch-.006,.363);
-        addBox("#a88a78",u,y,v+offset,.363,pitch-.006,.009);
+      const courses=Math.ceil((roofY-foot)/.088);
+      for(let side=0;side<4;side++){
+        const a=corners[side],b=corners[(side+1)%4];
+        for(const [end,height] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+          const [x,z]=end?b:a;bricks.push(u+x,height?roofY:foot,v+z);
+          brickUV.push(side<2?end:1-end,(i+height*courses)/4);
+        }
       }
       addBox("#857c6f",u,roofY-.06,v,.43,.12,.43);
       solid.push([u,v,.18,.18]);
@@ -167,22 +197,45 @@ function makePergola(b){
   }
   // Each vine leaf is a pair of sloped triangles. Vary coverage across the slats
   // and drape a few short tendrils over the edges, as in the street photographs.
-  let localSeed=1469808354;const noise=()=>((localSeed=Math.imul(localSeed,1664525)+1013904223|0)>>>0)/4294967296;
-  const pos=[],colors=[],greens=["#536b39","#536e3b","#778b4c","#819558","#465d34"],c=new T.Color();
-  for(let i=0;i<4300;i++){
-    const u=(noise()-.5)*(f.L+.62),v=(noise()-.5)*(f.W+.42);
-    if(Math.sin(u*1.4+v*1.9)*.4+Math.cos(v*.98-u*.85)*.45+noise()<.02)continue;
-    const spill=Math.max(0,Math.abs(v)-halfW+.17,Math.abs(u)-halfL+.14);
-    const y=roofY+.22+Math.sin(u+v)*.075+noise()*.12-spill*(1+noise()*2.4);
-    const angle=noise()*Math.PI*2,dx=Math.cos(angle),dz=Math.sin(angle),r=.09+noise()*.13,w=r*.48,tip=y-.035-noise()*.10;
-    const tipA=[u-dx*r,y,v-dz*r],tipB=[u+dx*r,tip,v+dz*r],left=[u-dz*w,y+.025,v+dx*w],right=[u+dz*w,y+.018,v-dx*w];
-    pos.push(...tipA,...left,...tipB,...tipA,...tipB,...right);
-    c.set(greens[Math.floor(noise()*greens.length)]);for(let n=0;n<6;n++)colors.push(c.r,c.g,c.b);
+  function random(){let seed=1469808354;return ()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;}
+  const leafMat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  function* vineMesh(candidates,scale,name){
+    const noise=random();
+    const pos=[],colors=[],greens=["#536b39","#536e3b","#778b4c","#819558","#465d34"].map(hex=>
+      new T.Color(hex).toArray().map(channel=>T.DataUtils.toHalfFloat(channel)));
+    for(let i=0;i<candidates;i++){
+      if(i%96===95)yield;
+      const u=(noise()-.5)*(f.L+.62),v=(noise()-.5)*(f.W+.42);
+      if(Math.sin(u*1.4+v*1.9)*.4+Math.cos(v*.98-u*.85)*.45+noise()<.02)continue;
+      const spill=Math.max(0,Math.abs(v)-halfW+.17,Math.abs(u)-halfL+.14);
+      const y=roofY+.22+Math.sin(u+v)*.075+noise()*.12-spill*(1+noise()*2.4);
+      const angle=noise()*Math.PI*2,dx=Math.cos(angle),dz=Math.sin(angle),r=scale*(.09+noise()*.13),w=r*.48,tip=y-.035-noise()*.10;
+      const tipA=[u-dx*r,y,v-dz*r],tipB=[u+dx*r,tip,v+dz*r],left=[u-dz*w,y+.025,v+dx*w],right=[u+dz*w,y+.018,v-dx*w];
+      pos.push(...tipA,...left,...tipB,...tipA,...tipB,...right);
+      const color=greens[Math.floor(noise()*greens.length)];for(let n=0;n<6;n++)colors.push(...color);
+    }
+    const leaves=new T.BufferGeometry();leaves.setAttribute("position",new T.Float32BufferAttribute(pos,3));
+    leaves.setAttribute("color",new T.Float16BufferAttribute(colors,3));leaves.applyMatrix4(f.M);leaves.computeVertexNormals();
+    leaves.setAttribute("normal",new T.BufferAttribute(Int8Array.from(leaves.attributes.normal.array,x=>Math.round(x*127)),3,true));
+    const mesh=new T.Mesh(leaves,leafMat);mesh.name=name;return mesh;
   }
-  const leaves=new T.BufferGeometry();leaves.setAttribute("position",new T.Float32BufferAttribute(pos,3));leaves.setAttribute("color",new T.Float32BufferAttribute(colors,3));leaves.computeVertexNormals();
-  const woodGeom=merge(pieces),leafMesh=new T.Mesh(leaves,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
-  woodGeom.applyMatrix4(f.M);leaves.applyMatrix4(f.M);
-  b.mesh.geometry.dispose();b.mesh.geometry=woodGeom;b.mesh.material=MAT;b.mesh.position.set(0,0,0);
+  const farLeaves=vineMesh(390,Math.sqrt(4300/390),"pergola-vines-far");
+  let canopy;do{canopy=farLeaves.next();}while(!canopy.done);
+  const farVines=canopy.value;
+  const woodVerts=pieces.reduce((n,g)=>n+g.attributes.position.count,0);
+  const timber={p:new Float32Array(woodVerts*3),u:new Float32Array(woodVerts*2),c:new Float32Array(woodVerts*3)};
+  let offset=0;
+  for(const g of pieces){
+    timber.p.set(g.attributes.position.array,offset);timber.c.set(g.attributes.color.array,offset);
+    offset+=g.attributes.position.array.length;g.dispose();
+  }
+  const woodGeom=BuildingGeometry.flatParts([timber,{p:bricks,u:brickUV,c:new Float32Array(bricks.length).fill(1)}]);
+  woodGeom.applyMatrix4(f.M);
+  b.mesh.geometry.dispose();b.mesh.geometry=woodGeom;b.mesh.material=[MAT,new T.MeshLambertMaterial({map:masonry})];b.mesh.position.set(0,0,0);
+  const showVines=BuildingGeometry.nearObject("Sports/pergola-vines/"+b.i,b.mesh,b,G.camera,65,
+    ()=>vineMesh(4300,1,"pergola-vines-near"));
+  pergolaLods.push(()=>{farVines.visible=!showVines();});
+  const noise=random();
   const tile=document.createElement("canvas");tile.width=tile.height=256;const ctx=tile.getContext("2d");
   ctx.fillStyle="#a79f8e";ctx.fillRect(0,0,256,256);
   const pavers=["#b4a28a","#a9937c","#ad9881","#bbac99","#b7a58e"];
@@ -194,21 +247,21 @@ function makePergola(b){
   // The paved apron reaches the public sidewalk. Subdivide to match the local graded terrain.
   const pavingPos=[],pavingUV=[];const sideY=window.Roads?.surfaceH||ground;
   const tilesX=Math.ceil(f.L+1),tilesZ=Math.ceil(f.W+2.5),vMin=-halfW-(benchSide<0?2.2:.35);
-  for(let i=0;i<tilesX;i++)for(let j=0;j<tilesZ;j++){
-    const cell=[];
-    for(const [du,dv] of [[0,0],[0,1],[1,0],[1,1]]){
-      const u=(i+du)/tilesX*(f.L+1)-halfL-.5,v=(j+dv)/tilesZ*(f.W+2.55)+vMin,[x,z]=f.w(u,v);
-      cell.push([x,Math.max(ground(x,z),sideY(x,z))+.026,z,u/2.0,v/2.0]);
-    }
-    for(const k of [0,1,2,2,1,3]){const [x,y,z,u,v]=cell[k];pavingPos.push(x,y,z);pavingUV.push(u,v);}
+  const pavingIndex=[];
+  for(let i=0;i<=tilesX;i++)for(let j=0;j<=tilesZ;j++){
+    const u=i/tilesX*(f.L+1)-halfL-.5,v=j/tilesZ*(f.W+2.55)+vMin,[x,z]=f.w(u,v);
+    pavingPos.push(x,Math.max(ground(x,z),sideY(x,z))+.026,z);pavingUV.push(u/2,v/2);
+    if(i<tilesX&&j<tilesZ){const a=i*(tilesZ+1)+j,c=a+tilesZ+1;pavingIndex.push(a,a+1,c,c,a+1,c+1);}
   }
-  const pavingGeo=new T.BufferGeometry();pavingGeo.setAttribute("position",new T.Float32BufferAttribute(pavingPos,3));pavingGeo.setAttribute("uv",new T.Float32BufferAttribute(pavingUV,2));pavingGeo.computeVertexNormals();
+  const pavingGeo=new T.BufferGeometry();pavingGeo.setAttribute("position",new T.Float32BufferAttribute(pavingPos,3));
+  pavingGeo.setAttribute("uv",new T.Float32BufferAttribute(pavingUV,2));pavingGeo.setIndex(pavingIndex);pavingGeo.computeVertexNormals();
   const apron=new T.Mesh(pavingGeo,new T.MeshLambertMaterial({map:paving}));apron.receiveShadow=true;b.mesh.add(apron);
-  b.mesh.add(leafMesh);b.custom=true;b.ground=base;b.top=base+roofY+.43;
+  b.mesh.add(farVines);b.custom=true;b.ground=base;b.top=base+roofY+.43;
   b.walkThrough=(x,z,pad=0)=>{const [u,v]=f.l(x,z);return !solid.some(([a,c,w,d])=>Math.abs(u-a)<=w+pad&&Math.abs(v-c)<=d+pad);};
 }
 for(const b of G.B)if(b.shelterType==="gazebo"){
   if(window.Roads?.whenReady&&!window.Roads.off&&!window.Roads.error)window.Roads.whenReady(()=>makePergola(b));else makePergola(b);
+  yield;
 }
 
 /* ═════════ 농구 코트(로컬: x=길이 28, z=폭 15) → 코트 하나의 목록 ═════════ */
@@ -372,10 +425,11 @@ const DONE=new Set();
   {const s2=stadiumPath(R0-0.3,new T.Shape());const g=new T.ShapeGeometry(s2,24);g.rotateX(-Math.PI/2);g.translate(0,0.06,0);P.push(part(g,"#5c9a46"));}
   // 연석(안쪽 흰 턱)과 레인 선
   const lane=(r,w=0.05,c=COL.white)=>{seg(Ln,-S/2,-r,S/2,-r,0.1,c,w);seg(Ln,-S/2,r,S/2,r,0.1,c,w);arc(Ln,S/2,0,r,-Math.PI/2,Math.PI/2,0.1,c,w,28);arc(Ln,-S/2,0,r,Math.PI/2,Math.PI*1.5,0.1,c,w,28);};
-  lane(R0-0.15,0.2,"#e8e8e8");for(let i=1;i<=LN;i++)lane(R0+i*LWID);
+  lane(R0-0.15,0.2,"#e8e8e8");for(let i=1;i<=LN;i++){lane(R0+i*LWID);yield;}
   seg(Ln,S/2,R0,S/2,R1,0.1,COL.white,0.12);seg(Ln,-S/2,-R0,-S/2,-R1,0.1,COL.white,0.08);// 결승선, 출발선
   for(let i=0;i<LN;i++){const r=R0+(i+0.5)*LWID;Ln.push(box("#f4f4ef",S/2-6,0.1,r,0.5,0.012,0.5));}// 레인 번호 자리 표시
   soccerField(P,Ln,N,105,68);
+  yield;
   // 서울대 스포츠진흥원 전경과 서울대뉴스 항공사진. 흰 지붕은 본부석 중앙에만 있다.
   // https://athletics.snu.ac.kr/facility/list?facility_idx=1&mode=view
   // https://www.snu.ac.kr/snunow/snu_story?bbsidx=132067&md=v
@@ -484,6 +538,7 @@ const DONE=new Set();
       canopy.top=b149.top;canopy.fl=b149.fl;canopy.H=b149.H;
     }
     st.stands=true;
+    yield;
   }
   // 선수 대기석(투명 지붕 쉼터) 둘: 관중석 쪽 트랙 바깥
   for(const u of [-14,14]){const v=vb*(R1+1.6);P.push(box("#d9dde0",u,2.3,v,6,0.06,1.8),box(COL.steel,u-2.9,1.15,v,0.08,2.3,0.08),box(COL.steel,u+2.9,1.15,v,0.08,2.3,0.08),box("#2b5d8a",u,0.45,v+vb*0.4,5.6,0.08,0.5));}
@@ -493,7 +548,7 @@ const DONE=new Set();
   st.play.push({kind:"soccer",F,hl:52.5,hw:34,goal:7.32});
   DONE.add("track");DONE.add("field");
   // 같은 단의 농구장 둘
-  for(const p of st.pads){if(DONE.has(p.id))continue;if(p.kind==="basketball"){basketballPad(st,p,frame(obb(p.P),padY(p)),{light:true});DONE.add(p.id);}}}}
+  for(const p of st.pads){if(DONE.has(p.id))continue;if(p.kind==="basketball"){basketballPad(st,p,frame(obb(p.P),padY(p)),{light:true});DONE.add(p.id);yield;}}}}
 
 /* ═════════ 2) 야구장 ═════════ */
 {const p=byId("baseball");if(p){const st=site("baseball","야구장",[p]);const o=obb(p.P);const F=frame(o,padY(p));const P=[],Ln=[],N=[],Gl=[];const L=F.L,W=F.W;
@@ -517,7 +572,7 @@ const DONE=new Set();
     for(const sv of [-1,1]){const x0=bx,z0=sv*9,x1=hx+dir*4,z1=sv*15;netQuad(N,x0,F.gy(x0,z0),z0,x1,F.gy(x1,z1),z1,5,1.0);P.push(cyl(COL.post,x1,F.gy(x1,z1)+2.5,z1,0.07,5,G_CYL6));}}
   fence(F,P,N,-L/2+0.3,-W/2+0.3,L/2-0.3,W/2-0.3,3.0,2.4);
   for(const sv of [-1,1]){const x=hx+dir*12,z=sv*(W/2-3.2);P.push(box(COL.concD,x,1.1,z-sv*0.9,9,2.2,0.2),box("#2b5d8a",x,2.25,z,9.4,0.1,2.2),box(COL.concD,x-4.6,1.1,z,0.2,2.2,2),box(COL.concD,x+4.6,1.1,z,0.2,2.2,2),box(COL.wood,x,0.45,z-sv*0.45,8.4,0.08,0.45));}
-  emit(F,st.parts,P);emit(F,st.lines,Ln);emit(F,st.nets,N);DONE.add("baseball");}}
+  emit(F,st.parts,P);emit(F,st.lines,Ln);emit(F,st.nets,N);DONE.add("baseball");yield;}}
 
 /* ═════════ 3) 테니스장들, 농구장들, 관악사 운동장 ═════════ */
 for(const [cid,list] of clusters){if(list.every(p=>DONE.has(p.id)))continue;
@@ -533,7 +588,7 @@ for(const [cid,list] of clusters){if(list.every(p=>DONE.has(p.id)))continue;
       for(const [su,sv] of [[-1,-1],[1,-1],[1,1],[-1,1]])floodlight(F,P,Gl,su*(L/2-0.8),sv*(W/2-0.8),14,0,0);st.lit=true;
       for(const t of [-0.25,0.25])bench(P,L*t,W/2-1.6,Math.PI);
       emit(F,st.parts,P);emit(F,st.lines,Ln);emit(F,st.nets,N);emit(F,st.glow,Gl);st.play.push({kind:"soccer",F,hl:fl/2,hw:fw/2,goal:5,small:true});}
-    DONE.add(p.id);}}
+    DONE.add(p.id);yield;}}
 
 /* ═════════ 4) 체육관(71동) 앞 야외 운동기구 (게임 속 배치) ═════════ */
 {const b=G.BYDONG&&G.BYDONG.get("71");if(b&&b.door!=null&&G.NODES&&G.NODES[b.door]){const d=G.NODES[b.door];const dx=d[0]-b.c[0],dz=d[1]-b.c[1],l=Math.hypot(dx,dz)||1,nx=dx/l,nz=dz/l;
@@ -567,7 +622,8 @@ for(const st of SITES){let sx=0,sz=0,n=0,mx=0;const pts=[];for(const p of st.pad
   if(st.nets.length){const m=new T.Mesh(merge(st.nets,true),NETMAT);m.visible=netLoaded;st.det.add(m);st.net=m;}
   if(st.glow.length){const m=new T.Mesh(merge(st.glow),GLOW);st.g.add(m);st.glowM=m;}
   try{if(G.makeLabel){const s=G.makeLabel(st.name,"체육시설");s.scale.multiplyScalar(0.6);s.position.set(st.c[0],gH(st.c[0],st.c[1])+7,st.c[1]);s.visible=false;root.add(s);st.label=s;window.Labels&&Labels.register("landmark",s);}}catch(e){}
-  st.parts=st.lines=st.nets=st.glow=null;}
+  st.parts=st.lines=st.nets=st.glow=null;yield;}
+scene.add(root);
 API.hoops=SITES.flatMap(s=>s.hoops);API.sites=SITES;
 
 /* 다른 스레드 나무(InstancedMesh)가 코트 안에 서 있으면 숨긴다(행렬 0, 화면만) */
@@ -667,7 +723,7 @@ API.startShoot=startMG;API.endShoot=endMG;API.mg=MG;
 /* ───────── 거리별 숨김 + 하루 일정 ───────── */
 let WXrain=false;addEventListener("gwanak:weather",e=>{WXrain=!!(e.detail&&e.detail.rain);});
 let lodT=0,last=performance.now(),simCheck=0;
-function lod(){const c=G.camera.position,P=G.P||{x:c.x,z:c.z};const inside=!!(G.P&&G.P.inside);let near=null,nd=1e9;
+function lod(){for(const update of pergolaLods)update();const c=G.camera.position,P=G.P||{x:c.x,z:c.z};const inside=!!(G.P&&G.P.inside);let near=null,nd=1e9;
   for(const st of SITES){const dc=Math.hypot(c.x-st.c[0],c.z-st.c[1]),dp=Math.hypot(P.x-st.c[0],P.z-st.c[1]);const d=Math.min(dc,dp)-st.ext;
     st.g.visible=d<st.vis;st.det.visible=d<200;if(d<220)loadNet();if(st.label)st.label.visible=!inside&&dp<st.ext+25;if(dp-st.ext<nd){nd=dp-st.ext;near=st;}}
   return {near,nd};}
@@ -685,9 +741,8 @@ lod();requestAnimationFrame(tick);
 API.list=()=>SITES.map(s=>({id:s.id,name:s.name,kind:s.pads[0]?s.pads[0].kind:"gym",x:Math.round(s.c[0]),z:Math.round(s.c[1])}));
 API.stats={sites:SITES.length,pads:PADS.length,hoops:API.hoops.length,flat:FLAT,stands:!!(SITES[0]&&SITES[0].stands),gym:!!SITES.find(s=>s.gym),culledForeign:culled,
   tris:SITES.reduce((a,s)=>{let n=0;s.g.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.attributes.position)n+=o.geometry.attributes.position.count/3;});return a+n;},0)|0,
-  meshes:SITES.reduce((a,s)=>{let n=0;s.g.traverse(o=>{if(o.isMesh)n++;});return a+n;},0),ms:Math.round(performance.now()-tb)};
-API._dbg={SITES,gH,simStart,simStop,get SIM(){return SIM;},PADS};API.ready=true;
-try{dispatchEvent(new CustomEvent("sports:ready",{detail:API.list()}));}catch(e){}
-console.log("[SPORTS] ready",JSON.stringify(API.stats));
+  meshes:SITES.reduce((a,s)=>{let n=0;s.g.traverse(o=>{if(o.isMesh)n++;});return a+n;},0)};
+API._dbg={SITES,gH,simStart,simStop,get SIM(){return SIM;},PADS};
+return true;
 }
 })();

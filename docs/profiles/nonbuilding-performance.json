@@ -1,0 +1,695 @@
+{
+  "platform": "Apple M5 Pro, Chrome 158, ANGLE Metal",
+  "coldProfile": {
+    "viewport": [
+      1280,
+      720
+    ],
+    "mobilePolicy": true,
+    "network": {
+      "downloadMbps": 20,
+      "uploadMbps": 10,
+      "latencyMs": 40
+    },
+    "repeats": 3,
+    "cache": "empty new browser; service workers and external fonts blocked"
+  },
+  "units": "Browser milestone and callback times in milliseconds. Network sizes are encoded response body bytes.",
+  "before": {
+    "revision": "adff1db7b108f60dffb601d8eba44c22f0648b7c",
+    "coldRuns": [
+      {
+        "first3dMs": 4916.7,
+        "worldMs": 4277.9,
+        "titleMs": 8529,
+        "terrainRequestStartMs": 746.2,
+        "terrainResponseEndMs": 3821.9,
+        "terrainTransferMs": 3075.7,
+        "terrainBytes": 2509104,
+        "flowerbedsMs": 253,
+        "responseBytesThroughTitle": 11655620
+      },
+      {
+        "first3dMs": 4858.9,
+        "worldMs": 4210.4,
+        "titleMs": 8276.7,
+        "terrainRequestStartMs": 731,
+        "terrainResponseEndMs": 3808.5,
+        "terrainTransferMs": 3077.5,
+        "terrainBytes": 2509104,
+        "flowerbedsMs": 158,
+        "responseBytesThroughTitle": 11552374
+      },
+      {
+        "first3dMs": 4814.4,
+        "worldMs": 4228.4,
+        "titleMs": 8348.2,
+        "terrainRequestStartMs": 729.9,
+        "terrainResponseEndMs": 3818.4,
+        "terrainTransferMs": 3088.5,
+        "terrainBytes": 2509104,
+        "flowerbedsMs": 192,
+        "responseBytesThroughTitle": 11655620
+      }
+    ],
+    "mobileFrames": {
+      "gate": {
+        "withoutShadowUpdate": {
+          "road": [
+            1,
+            10476
+          ],
+          "ridge": [
+            6,
+            9270
+          ],
+          "grade": [
+            1,
+            127980
+          ],
+          "trailProps": [
+            0,
+            0
+          ],
+          "all": [
+            398,
+            1429531
+          ],
+          "shadow": [
+            0,
+            0
+          ]
+        },
+        "withShadowUpdate": {
+          "road": [
+            1,
+            10476
+          ],
+          "ridge": [
+            6,
+            9270
+          ],
+          "grade": [
+            1,
+            127980
+          ],
+          "trailProps": [
+            0,
+            0
+          ],
+          "all": [
+            460,
+            1623835
+          ],
+          "shadow": [
+            62,
+            194304
+          ]
+        }
+      },
+      "engineering": {
+        "withoutShadowUpdate": {
+          "road": [
+            1,
+            11988
+          ],
+          "ridge": [
+            6,
+            9270
+          ],
+          "grade": [
+            1,
+            127980
+          ],
+          "trailProps": [
+            1,
+            84554
+          ],
+          "all": [
+            185,
+            924596
+          ],
+          "shadow": [
+            0,
+            0
+          ]
+        },
+        "withShadowUpdate": {
+          "road": [
+            1,
+            11988
+          ],
+          "ridge": [
+            6,
+            9270
+          ],
+          "grade": [
+            1,
+            127980
+          ],
+          "trailProps": [
+            1,
+            84554
+          ],
+          "all": [
+            229,
+            1228228
+          ],
+          "shadow": [
+            44,
+            303632
+          ]
+        }
+      }
+    },
+    "roadPreparationMsSingleObservation": {
+      "low": 13,
+      "mid": 12
+    },
+    "assetTriangles": {
+      "cat": 5602,
+      "bus": 8765
+    },
+    "modelTransferBytes": {
+      "cat": 264252,
+      "bus": 593996
+    },
+    "coldMedian": {
+      "first3dMs": 4858.9,
+      "worldMs": 4228.4,
+      "titleMs": 8348.2,
+      "terrainRequestStartMs": 731,
+      "terrainResponseEndMs": 3818.4,
+      "terrainTransferMs": 3077.5,
+      "terrainBytes": 2509104,
+      "flowerbedsMs": 192,
+      "responseBytesThroughTitle": 11655620
+    },
+    "mediumRoadTriangles": {
+      "gate": [
+        1,
+        127980
+      ],
+      "engineering": [
+        1,
+        127980
+      ]
+    }
+  },
+  "after": {
+    "revision": "1ccb4e4c099ab901100b664850d78628c7078754",
+    "coldRuns": [
+      {
+        "first3dMs": 3801.8,
+        "worldMs": 3212.3,
+        "titleMs": 7344.7,
+        "terrainRequestStartMs": 51.4,
+        "terrainResponseEndMs": 1842.7,
+        "terrainTransferMs": 1791.3,
+        "terrainBytes": 1649913,
+        "flowerbedsMs": 33,
+        "responseBytesThroughTitle": 10616365
+      },
+      {
+        "first3dMs": 3769.1,
+        "worldMs": 3053.3,
+        "titleMs": 7608.4,
+        "terrainRequestStartMs": 51.1,
+        "terrainResponseEndMs": 1837.1,
+        "terrainTransferMs": 1786.0,
+        "terrainBytes": 1649913,
+        "flowerbedsMs": 31,
+        "responseBytesThroughTitle": 10513119
+      },
+      {
+        "first3dMs": 3829.8,
+        "worldMs": 3227.8,
+        "titleMs": 7336.9,
+        "terrainRequestStartMs": 54.1,
+        "terrainResponseEndMs": 1870.4,
+        "terrainTransferMs": 1816.3,
+        "terrainBytes": 1649913,
+        "flowerbedsMs": 39,
+        "responseBytesThroughTitle": 10616365
+      }
+    ],
+    "mobileFrames": {
+      "gate": {
+        "withoutShadowUpdate": {
+          "road": [
+            1,
+            10476
+          ],
+          "ridge": [
+            6,
+            9270
+          ],
+          "grade": [
+            11,
+            65880
+          ],
+          "trailProps": [
+            0,
+            0
+          ],
+          "all": [
+            399,
+            1359920
+          ],
+          "shadow": [
+            0,
+            0
+          ]
+        },
+        "withShadowUpdate": {
+          "road": [
+            1,
+            10476
+          ],
+          "ridge": [
+            6,
+            9270
+          ],
+          "grade": [
+            11,
+            65880
+          ],
+          "trailProps": [
+            0,
+            0
+          ],
+          "all": [
+            501,
+            1555298
+          ],
+          "shadow": [
+            102,
+            195378
+          ]
+        }
+      },
+      "engineering": {
+        "withoutShadowUpdate": {
+          "road": [
+            1,
+            11988
+          ],
+          "ridge": [
+            6,
+            9270
+          ],
+          "grade": [
+            4,
+            13590
+          ],
+          "trailProps": [
+            2,
+            17046
+          ],
+          "all": [
+            189,
+            740857
+          ],
+          "shadow": [
+            0,
+            0
+          ]
+        },
+        "withShadowUpdate": {
+          "road": [
+            1,
+            11988
+          ],
+          "ridge": [
+            6,
+            9270
+          ],
+          "grade": [
+            4,
+            13590
+          ],
+          "trailProps": [
+            2,
+            17046
+          ],
+          "all": [
+            233,
+            1042651
+          ],
+          "shadow": [
+            44,
+            301794
+          ]
+        }
+      }
+    },
+    "roadPreparationMsSingleObservation": {
+      "low": 18,
+      "mid": 16
+    },
+    "assetTriangles": {
+      "cat": 4273,
+      "bus": 6927
+    },
+    "modelTransferBytes": {
+      "cat": 192850,
+      "bus": 482858
+    },
+    "coldMedian": {
+      "first3dMs": 3801.8,
+      "worldMs": 3212.3,
+      "titleMs": 7344.7,
+      "terrainRequestStartMs": 51.4,
+      "terrainResponseEndMs": 1842.7,
+      "terrainTransferMs": 1791.3,
+      "terrainBytes": 1649913,
+      "flowerbedsMs": 33,
+      "responseBytesThroughTitle": 10616365
+    },
+    "mediumRoadTriangles": {
+      "gate": [
+        15,
+        80478
+      ],
+      "engineering": [
+        4,
+        13590
+      ]
+    }
+  },
+  "drawCountUnits": [
+    "draw calls",
+    "submitted triangles"
+  ],
+  "assetViewComparison": {
+    "bus": {
+      "silhouetteIntersectionOverUnionPercent": [
+        99.673,
+        99.586,
+        99.751,
+        99.578,
+        99.716,
+        99.48,
+        99.691,
+        99.681
+      ],
+      "meanRGBErrorOnOverlapOf255": [
+        1.465,
+        1.471,
+        0.949,
+        1.557,
+        1.593,
+        1.882,
+        2.397,
+        1.836
+      ]
+    },
+    "cat": {
+      "silhouetteIntersectionOverUnionPercent": [
+        99.51,
+        98.747,
+        98.404,
+        98.762,
+        99.493,
+        98.974,
+        98.16,
+        98.552
+      ],
+      "meanRGBErrorOnOverlapOf255": [
+        3.718,
+        4.126,
+        4.532,
+        3.218,
+        1.75,
+        2.025,
+        4.153,
+        5.12
+      ]
+    }
+  },
+  "trailCameraSamples": [
+    {
+      "name": "engineering",
+      "calls": 2,
+      "tri": 17046,
+      "before": 84554
+    },
+    {
+      "name": "gate",
+      "calls": 0,
+      "tri": 0,
+      "before": 0
+    },
+    {
+      "name": "stream",
+      "calls": 2,
+      "tri": 9878,
+      "before": 84554
+    },
+    {
+      "name": "ridge-east",
+      "calls": 1,
+      "tri": 4040,
+      "before": 84554
+    },
+    {
+      "name": "ridge-west",
+      "calls": 3,
+      "tri": 13918,
+      "before": 84554
+    },
+    {
+      "name": "valley-north",
+      "calls": 8,
+      "tri": 20626,
+      "before": 84554
+    },
+    {
+      "name": "valley-south",
+      "calls": 4,
+      "tri": 17720,
+      "before": 84554
+    }
+  ],
+  "flowerbedFixture": {
+    "raster": [
+      2121,
+      2931
+    ],
+    "isolatedRebuildMs": {
+      "before": [
+        161.3,
+        112.4,
+        72.8
+      ],
+      "after": [
+        30.5,
+        22,
+        21.6
+      ]
+    },
+    "identical": true,
+    "plantedIslands": 7,
+    "plants": 797,
+    "curbs": 556
+  },
+  "terrainParity": {
+    "vertexCoordinates": 540213,
+    "fineIndices": 1067598,
+    "coarseIndices": 205392,
+    "tileCounts": 680,
+    "campusHeightDeltas": 32761,
+    "identicalDecodedArrays": true
+  },
+  "shuttleRebuild": {
+    "revision": "44b47ff",
+    "asset": "models/shuttle.json",
+    "sha256": "5c2f5839d1f03ad9057d39c47b972ee16023b3d83ca462a11bd27659a42e4896",
+    "comparison": {
+      "main": {
+        "revision": "3edf7a5",
+        "triangles": 8765,
+        "gzipBodyBytes": 593996
+      },
+      "previousBranch": {
+        "revision": "fae5b6a",
+        "triangles": 6927,
+        "gzipBodyBytes": 482858
+      }
+    },
+    "triangles": 734,
+    "bodyTrianglesIncludingMirrorsAndRoof": 366,
+    "wheelCount": 4,
+    "radialSegmentsPerWheel": 12,
+    "trianglesPerWheel": 92,
+    "gltfPrimitives": 1,
+    "materials": 1,
+    "fleetInstances": 7,
+    "uniqueFleetGeometries": 1,
+    "decodedBytes": 150308,
+    "gzipBodyBytes": 71638,
+    "catAndShuttleGzipBodyBytes": 264488,
+    "cameraComparisons": [
+      "front",
+      "rear",
+      "driver side",
+      "door side",
+      "front and door side",
+      "in-game stop"
+    ]
+  },
+  "campusAssets": {
+    "previousBranch": "4781b5c",
+    "units": "Pairs are [previous, current]. Triangles per model unless identified as a placed scene or district draw.",
+    "cat": {
+      "triangles": [
+        4273,
+        560
+      ],
+      "gzipBodyBytes": [
+        192850,
+        26308
+      ],
+      "sharedGameInstances": 3,
+      "minimumSilhouetteIoUAcrossEightViews": 0.9707
+    },
+    "traffic": {
+      "trianglesByModel": {
+        "sedan": [
+          2032,
+          914
+        ],
+        "suv": [
+          2474,
+          1164
+        ],
+        "taxi": [
+          2072,
+          948
+        ],
+        "van": [
+          2082,
+          919
+        ],
+        "delivery": [
+          2476,
+          1092
+        ],
+        "garbageTruck": [
+          3124,
+          1338
+        ],
+        "hatchback": [
+          2088,
+          994
+        ]
+      },
+      "trianglesAcrossSevenModels": [
+        16348,
+        7369
+      ],
+      "gzipBytesAcrossSevenFiles": [
+        341722,
+        104878
+      ],
+      "movingCarsInTest": 8,
+      "scootersInTest": 2
+    },
+    "parkedCars": {
+      "trianglesAcrossThreeModels": [
+        3650,
+        2250
+      ],
+      "gzipBytesAcrossThreeFiles": [
+        69216,
+        48137
+      ]
+    },
+    "playerCars": {
+      "economy": [
+        440,
+        344
+      ],
+      "sedan": [
+        464,
+        368
+      ]
+    },
+    "garden": {
+      "instances": {
+        "broad": 227,
+        "pine": 8,
+        "willow": 27
+      },
+      "trianglesPerTree": {
+        "broad": [
+          196,
+          46
+        ],
+        "pine": [
+          196,
+          34
+        ],
+        "willow": [
+          226,
+          46
+        ]
+      },
+      "trianglesAcross262Trees": [
+        52162,
+        11956
+      ]
+    },
+    "distantForestTree": {
+      "triangles": [
+        4,
+        2
+      ]
+    },
+    "engineering": {
+      "method": "Triangle indices in the material groups submitted for one district draw pass, same camera and geometry detail distance on both revisions.",
+      "lowerDistrict": {
+        "gate": [
+          43454,
+          43454
+        ],
+        "building33": [
+          151880,
+          83004
+        ],
+        "building36": [
+          151880,
+          85266
+        ],
+        "building43": [
+          151880,
+          63736
+        ]
+      },
+      "upperDistrict": {
+        "building310": [
+          50906,
+          27146
+        ]
+      },
+      "materialDrawsPerDistrict": [
+        2,
+        2
+      ]
+    },
+    "gate": {
+      "trianglesFallback": [
+        10156,
+        2849
+      ],
+      "gzipBytesIfFetched": [
+        530729,
+        206496
+      ],
+      "fallbackRequestsWithWorkingPlaza": [
+        1,
+        0
+      ]
+    }
+  }
+}

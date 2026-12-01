@@ -118,7 +118,12 @@ function rider(p,y,z,helm){const sk="#f1d2b3",cl="#3f6fb5",dk="#2b3036";
     geoBox(cl,0.24,y+0.45,z+0.25,0.1,0.1,0.45,0.3),geoBox(cl,-0.24,y+0.45,z+0.25,0.1,0.1,0.45,0.3),geoBox(sk,0,y+0.8,z+0.05,0.2,0.1,0.2),geoBall(helm,0,y+0.95,z+0.03,0.19));}
 const GEO={};
 function buildGeo(id){if(GEO[id])return GEO[id];const p=[],K="#1d2227",GL="#2f3e4c",LT="#fff4c4",RD="#c0392b",CH="#c8d0d6";
-  const wheels=(xs,zs,r,w)=>{for(const z of zs)for(const x of xs){p.push(geoCyl("#151515",x,r,z,r,w,12),geoCyl("#9aa3aa",x+(x>0?w*0.02:-w*0.02),r,z,r*0.5,w*1.02,8));}};
+  const wheels=(xs,zs,r,w)=>{for(const z of zs)for(const x of xs){
+    p.push(geoCyl("#151515",x,r,z,r,w,12));
+    // 허브의 안쪽 면과 둘레는 타이어 속에 있다. 바깥 면만 남긴다.
+    const side=Math.sign(x),hub=new THREE.CircleGeometry(r*.5,8);
+    hub.rotateY(side*Math.PI/2);hub.translate(x+side*w*.53,r,z);p.push([hub,"#9aa3aa"]);
+  }};
   if(id==="kei"){const c="#7fd1c0";p.push(geoBox(c,0,0.62,0,1.58,0.62,3.5),geoBox(c,0,1.25,-0.25,1.5,0.7,2.3),geoBox(GL,0,1.28,-0.25,1.53,0.48,2.0),geoBox(GL,0,1.25,0.92,1.36,0.5,0.06,-0.35),
       geoBox("#e9ecef",0,0.36,0,1.62,0.14,3.56),geoBox(LT,0.55,0.72,1.76,0.3,0.16,0.03),geoBox(LT,-0.55,0.72,1.76,0.3,0.16,0.03),geoBox(RD,0.6,0.75,-1.76,0.22,0.2,0.03),geoBox(RD,-0.6,0.75,-1.76,0.22,0.2,0.03),
       geoBox("#f3f3f3",0,0.55,1.77,0.5,0.14,0.02));wheels([0.72,-0.72],[1.15,-1.15],0.3,0.22);}
@@ -262,12 +267,12 @@ function people(){const out=[];const P=G.P;const near=(x,z)=>Math.abs(x-D.x)<16&
   for(const n of G.npcs){if(!n.vis||(n.obj&&n.obj.visible===false)||n.inside)continue;if(near(n.x,n.z)&&!(R.on&&R.near(n.x,n.z)))out.push([n.x,n.z,n]);}
   for(const c of G.CATS||[])if(near(c.x,c.z)&&!(R.on&&R.near(c.x,c.z)))out.push([c.x,c.z,null,"cat"]);
   try{for(const k of (window.ASSETS&&ASSETS.hikers)||[])if(k.o.visible&&near(k.o.position.x,k.o.position.z)&&!(R.on&&R.near(k.o.position.x,k.o.position.z)))out.push([k.o.position.x,k.o.position.z]);}catch(_){}
-  for(const a of AVS.values())if(!a.r&&a.vis&&near(a.x,a.z))out.push([a.x,a.z,null,"pl"]);return out;}
+  for(const a of AVS.values())if(!a.r&&near(a.x,a.z))out.push([a.x,a.z,null,"pl"]);return out;}
 function obstacles(){const out=[];const near=(x,z)=>Math.abs(x-D.x)<25&&Math.abs(z-D.z)<25;
   for(const b of G.buses||[]){if(!b.mesh||b.mesh.visible===false||!near(b.x,b.z)||(R.on&&R.near(b.x,b.z)))continue;out.push({x:b.x,z:b.z,yaw:b.mesh.rotation.y,h:4.2,r:1.45,k:"bus"});}
   try{for(const t of (window.ASSETS&&ASSETS.traffic)||[]){const o=t.o;if(!o.visible||!near(o.position.x,o.position.z)||(R.on&&R.near(o.position.x,o.position.z)))continue;out.push({x:o.position.x,z:o.position.z,yaw:o.rotation.y,h:1.4,r:1.0,k:"car"});}}catch(_){}
   try{if(window.Taxi){const s=Taxi.state();if(s.st!=="idle"&&s.st!=="riding"&&near(s.x,s.z))out.push({x:s.x,z:s.z,yaw:0,h:0,r:2.3,k:"taxi"});}}catch(_){}
-  for(const a of AVS.values())if(a.r&&a.vis&&near(a.x,a.z)){const s=CAT[BY_CODE[a.r]];if(s)out.push({x:a.x,z:a.z,yaw:a.yaw,h:Math.max(0,s.len/2-s.wid/2),r:s.wid/2+0.1,k:"pl"});}
+  for(const a of AVS.values())if(a.r&&near(a.x,a.z)){const s=CAT[BY_CODE[a.r]];if(s)out.push({x:a.x,z:a.z,yaw:a.yaw,h:Math.max(0,s.len/2-s.wid/2),r:s.wid/2+0.1,k:"pl"});}
   return out;}
 function circles(x,z,yaw,h,r){const fx=Math.sin(yaw),fz=Math.cos(yaw);return h>0.05?[[x+fx*h,z+fz*h,r],[x,z,r],[x-fx*h,z-fz*h,r]]:[[x,z,r]];}
 function gap(A,B){let m=1e9;for(const a of A)for(const b of B){const d=Math.hypot(a[0]-b[0],a[1]-b[1])-a[2]-b[2];if(d<m)m=d;}return m;}
@@ -483,14 +488,24 @@ function hud(){let el=$("vh-hud");if(!D.on&&!R.on){if(el)el.hidden=true;return;}
 
 /* ───────── 멀티: 다른 플레이어 아바타에 탈것 붙이기 (net.js 루프에서 부름) ───────── */
 const AVS=new Map();
-function avatar(a,dt){if(!a||!a.root)return;let e=AVS.get(a.id);if(!e){e={id:a.id,mesh:null,code:0};AVS.set(a.id,e);}
-  const code=a.c&&a.c.online&&!a.c.inside?(a.r|0):0;const id=code>=2?BY_CODE[code]:null;
-  e.x=a.x;e.z=a.z;e.yaw=a.yaw;e.r=id?code:0;e.vis=!!a.root.visible&&!!(a.c&&a.c.online);e.seen=performance.now();
-  if(e.code!==code){if(e.mesh){a.root.remove(e.mesh);e.mesh=null;}e.code=code;a.body.visible=!id;if(id){e.mesh=makeMesh(id);a.root.add(e.mesh);}}
+function forgetAvatar(a){
+  const e=AVS.get(a.id);if(!e)return;
+  // 탈것 지오메트리와 재질은 makeMesh의 캐시가 소유한다.
+  if(e.mesh)e.mesh.removeFromParent();
+  if(a.body)a.body.visible=true;
+  AVS.delete(a.id);
+}
+function avatar(a,dt){
+  if(!a||!a.body)return;
+  if(!a.root.visible||!a.c.online||a.c.inside){forgetAvatar(a);return;}
+  let e=AVS.get(a.id);if(!e){e={mesh:null,code:0};AVS.set(a.id,e);}
+  const code=a.r|0,id=BY_CODE[code];
+  e.x=a.x;e.z=a.z;e.yaw=a.yaw;e.r=id?code:0;
+  if(e.code!==code){if(e.mesh)e.mesh.removeFromParent();e.code=code;e.mesh=id?makeMesh(id):null;if(e.mesh)a.root.add(e.mesh);}
+  a.body.visible=!e.mesh;
   // 월드 기준 자세(VehPose)를 구한 뒤 아바타 root 기준으로 옮긴다
-  if(e.mesh){a.body.visible=false;placeMesh(e.mesh,a.x,a.z,a.yaw,0);const rp=a.root.position;e.mesh.position.x-=rp.x;e.mesh.position.y-=rp.y;e.mesh.position.z-=rp.z;
+  if(e.mesh){placeMesh(e.mesh,a.x,a.z,a.yaw,0);const rp=a.root.position;e.mesh.position.x-=rp.x;e.mesh.position.y-=rp.y;e.mesh.position.z-=rp.z;
     if(a.root.rotation.y)e.mesh.rotation.y-=a.root.rotation.y;}}
-function pruneAv(){const t=performance.now();for(const [k,e] of AVS)if(t-e.seen>8000)AVS.delete(k);}
 function netCode(){return D.on&&D.spec?D.spec.code:0;}
 
 /* ───────── 저장 ───────── */
@@ -521,10 +536,10 @@ function init(g){G=g;buildUI();
     r.render=function(sc,cam){const now=performance.now(),dt=Math.min(0.1,(now-lt)/1000);lt=now;let hid=false;
       if(cam===G.camera){if(D.on){if(G.P.obj)G.P.obj.visible=false;camStep(cam,dt);}else CAM.init=false;if(R.on){hideForRace();hid=true;}}
       try{return orig(sc,cam);}finally{if(hid)unhide();}};}
-  setInterval(()=>{if(!G)return;try{upkeepTick();rentTick();parkTick();uncleTick();pruneAv();syncBtns();}catch(e){console.warn("Vehicles tick",e);}},1000);}
+  setInterval(()=>{if(!G)return;try{upkeepTick();rentTick();parkTick();uncleTick();syncBtns();}catch(e){console.warn("Vehicles tick",e);}},1000);}
 const wait=setInterval(()=>{const g=window.__g;if(g&&g.P&&g.D&&g.scene&&g.renderer&&window.THREE){clearInterval(wait);init(g);}},250);
 
-window.Vehicles={CAT,open,openRace,toggle,summon,dismount,driving:()=>D.on,buy,sell,rent,giveBack,rentLeft,owned,startRace,stopRace,courses,records,netCode,avatar,wantsV,haggle,
+window.Vehicles={CAT,open,openRace,toggle,summon,dismount,driving:()=>D.on,buy,sell,rent,giveBack,rentLeft,owned,startRace,stopRace,courses,records,netCode,avatar,forgetAvatar,wantsV,haggle,
   uncle:()=>({present:unclePresent(),x:U.x,z:U.z,shown:!!U.obj}),resale,
   state:()=>({on:D.on,id:D.id,x:D.x,z:D.z,yaw:D.yaw,v:D.v,kmh:Math.round(Math.abs(D.v)*KMH),pitch:D.pitch,onRoad:D.on?onRoad(D.x,D.z):null,park:PARK&&{id:PARK.id,x:PARK.x,z:PARK.z,ticket:PARK.ticket},
     race:R.on?{course:R.c.id,phase:R.phase,t:R.t,cp:R.cp,n:R.c.cps.length}:null,own:owned(),sadalla:S.sadalla}),

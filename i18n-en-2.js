@@ -3,6 +3,7 @@
    키는 화면에 나오는 한국어, 숫자는 {#}, 아무 글자는 {s}. 새 콘텐츠는 가능하면 여기보다 I18N.L(ko,en)이나 데이터 en 필드로. */
 /* Campus building references, physical signs, and photo views. */
 I18N.add({
+  "교내셔틀": "Campus Shuttle",
   "신림동": "Sillim-dong",
   "입구역": "Entrance Station",
   "액체질소": "Liquid nitrogen",

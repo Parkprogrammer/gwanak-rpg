@@ -9,7 +9,7 @@
    - 햇빛 눈부심(보통, 높음): 해 둘레 빛무리 스프라이트(건물, 산이 가리면 가려짐). 높음은 렌즈 고스트 4개(해가 보일 때만, 0.25초마다 광선 검사)
    - 새 떼(모든 단계, 낮음은 작게): 맑은 낮에 가끔 V자나 흩어진 무리가 하늘을 지나간다. 날갯짓은 정점 셰이더, 그리기 호출 1
    성능: 그리기 호출 최대 +3(새, 빛무리, 고스트 4장은 한 메시), 텍스처 캔버스 2장(64, 128px) + 높이 지도 1장. 셰이더 덧붙임은 재질마다 한 번(재질 수 만큼 다시 컴파일,
-   500ms 마다 몇십 개씩 나눠서), 겨울이 아니면 눈 덮임 셰이더는 붙이지 않는다.
+   이미 그린 재질은 새 프로그램을 준비한 뒤 하나씩 적용), 겨울이 아니면 눈 덮임 셰이더는 붙이지 않는다.
    설정 > 화면 > 추가 효과(켬/끔, localStorage gwanak.gfxplus.v1), ?gfxplus=0 끔, ?gfx=0 이면 같이 꺼짐.
    API: window.GfxPlus = { on, set(bool), stats(), snow(v?), birds(), tierFx() } */
 (function(){
@@ -24,7 +24,7 @@ try{const s=JSON.parse(localStorage.getItem(LS)||"{}");if(s&&s.on===false)API.on
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 const MOBILE=!!window.__isMobile||Math.min(innerWidth,innerHeight)<760||/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"");
 let G=null,R=null,SUN=null,HEMI=null;
-const ST={patched:0,queue:0,birds:0,flocks:0,glare:0,ghost:0,snow:0,wet:0,errors:0,hm:false};
+const ST={patched:0,birds:0,flocks:0,glare:0,ghost:0,snow:0,wet:0,errors:0,hm:false};
 const tierNow=()=>(window.GFX&&GFX.tier)||(MOBILE?"low":"mid");
 const FX=()=>{const t=tierNow();return {ao:t!=="low",pud:t!=="low",glare:t!=="low",ghost:t==="high",birds:t==="low"?1:2};};
 API.tierFx=FX;
@@ -39,8 +39,9 @@ const U={gpA:{value:new T.Vector4(0,0,0,0)},gpB:{value:new T.Vector4(0,0,1,1)},g
 const NOISE=`float gpH(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float gpN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gpH(i),gpH(i+vec2(1,0)),f.x),mix(gpH(i+vec2(0,1)),gpH(i+vec2(1,1)),f.x),f.y);}`;
 // 재질 종류: 1 땅(눈), 2 길(눈 조금 + 웅덩이 + 아스팔트 미세 질감/프레넬), 3 건물(눈 지붕 + 벽 밑 그늘 + 창문 하늘 반사), 4 수목/관목(잎 덩어리 질감 + 투과광 + 아래 그늘)
-function patch(m,kind){if(!m||m.userData.gpKind)return false;if(m.isShaderMaterial||m.isRawShaderMaterial||m.transparent||m.isMeshBasicMaterial||m.isMeshDepthMaterial||m.isPointsMaterial||m.isLineBasicMaterial||m.isSpriteMaterial)return false;
-  if(!(m.isMeshLambertMaterial||m.isMeshStandardMaterial||m.isMeshPhongMaterial||m.isMeshToonMaterial))return false;
+function canPatch(m){return m&&!m.userData.gpKind&&!m.transparent&&
+  (m.isMeshLambertMaterial||m.isMeshStandardMaterial||m.isMeshPhongMaterial||m.isMeshToonMaterial);}
+function installEffect(m,kind){
   m.userData.gpKind=kind;const prev=m.onBeforeCompile,base=T.Material.prototype.onBeforeCompile;
   m.onBeforeCompile=function(sh,r){if(prev&&prev!==base)prev.call(this,sh,r);
     sh.uniforms.gpA=U.gpA;sh.uniforms.gpB=U.gpB;sh.uniforms.gpSkyT=U.gpSkyT;sh.uniforms.gpSkyH=U.gpSkyH;sh.uniforms.gpSun=U.gpSun;
@@ -70,30 +71,154 @@ function patch(m,kind){if(!m||m.userData.gpKind)return false;if(m.isShaderMateri
   m.onBeforeCompile.gwWraps=prev;// forest.js 등은 이 고리를 따라가 자기 함수가 이미 있는지 본다
   const pk=m.customProgramCacheKey,pkp=T.Material.prototype.customProgramCacheKey;
   m.customProgramCacheKey=function(){return (pk&&pk!==pkp?pk.call(this):(prev&&prev!==base?String(prev):""))+"|gp"+kind+"v4"+(kind===3&&U.gpHM.value?"h":"");};
+}
+function patch(m,kind){
+  if(!canPatch(m))return false;
+  installEffect(m,kind);
   m.needsUpdate=true;ST.patched++;return true;}
 
 /* ───────── 재질 모으기 (몇십 개씩 나눠서 붙인다) ───────── */
-const Q=[];const seen=new WeakSet();
-function enqueue(m,kind){if(!m||seen.has(m))return;seen.add(m);Q.push([m,kind]);}
+const Q=[];const seen=new WeakMap();
+function enqueue(m,kind,mesh){
+  if(!canPatch(m)||seen.has(m))return;
+  seen.set(m,kind);Q.push({material:m,kind,mesh});}
+// Publish the same final facade shader before a nearby mesh is prelinked.
+// An effect already claimed by another surface keeps its original kind.
+API.prepareFacade=function(materials,mesh){
+  if(!G||!API.on||!(U.gpHM.value&&tierNow()!=="low"||season()==="winter"||SNOW.v>.01||SNOW.manual>0))return;
+  for(const m of materials){
+    if(!canPatch(m)||(seen.has(m)&&seen.get(m)!==3))continue;
+    // A previously submitted material may still be drawing its old program.
+    if(R.properties.get(m).currentProgram)enqueue(m,3,mesh);
+    else if(patch(m,3))seen.set(m,3);
+  }
+};
 function collect(winter){const fx=FX();
   // 길: 웅덩이(보통, 높음) 또는 눈(겨울)
-  if(fx.pud||winter)G.scene.traverse(o=>{if(o.isMesh&&/^roads-(asphalt|sidewalk)$/.test(o.name)&&o.material&&!Array.isArray(o.material))enqueue(o.material,2);});
+  if(fx.pud||winter)G.scene.traverse(o=>{if(o.isMesh&&/^roads-(asphalt|sidewalk)$/.test(o.name)&&o.material&&!Array.isArray(o.material))enqueue(o.material,2,o);});
   // 건물: 벽 밑 그늘 + 창문 유리 반사(보통, 높음) 또는 지붕 눈(겨울)
-  if((fx.ao&&U.gpHM.value)||winter)for(const b of G.B||[]){const root=b.mesh;if(!root)continue;root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh)return;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms)enqueue(m,3);});}
+  if((fx.ao&&U.gpHM.value)||winter)for(const b of G.B||[]){const root=b.mesh;if(!root)continue;root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh)return;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms)enqueue(m,3,o);});}
   // 수목/관목(벚나무, 가로수, 철쭉, 개나리 + 랜드마크 CANOPY): 잎 덩어리 질감과 투과광, 아래쪽 그늘
   if(fx.ao)G.scene.traverse(o=>{const m=o.material;if(!m||Array.isArray(m)||m.map||!m.isMeshLambertMaterial||m.userData.gwTree||m.userData.gpKind)return;
-    if(m.userData.gpFoliage){enqueue(m,4);return;}
+    if(m.userData.gpFoliage){enqueue(m,4,o);return;}
     if(!o.isInstancedMesh||!o.instanceColor||o.userData.gwGrass||o.userData.gwImp)return;
     const g=o.geometry;if(!g||!g.attributes||!g.attributes.position)return;
     const c=g.attributes.position.count;if(c<20||c>600)return;
-    enqueue(m,4);});
+    enqueue(m,4,o);});
   if(!winter)return;
   // 겨울: 땅, 산, 그 밖의 큰 고정 메시(반지름 8m 넘는 것: 광장, 계단, 데크, 운동장)
   const v=new T.Vector3();G.scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.geometry||!o.material||/^roads-/.test(o.name))return;
     const g=o.geometry;if(!g.attributes||!g.attributes.normal)return;if(!g.boundingSphere)g.computeBoundingSphere();o.getWorldScale(v);const r=g.boundingSphere.radius*Math.max(v.x,v.y,v.z);if(r<8)return;
-    const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms)enqueue(m,1);});}
-let bootAt=0;
-function drain(){let n=0;const t0=performance.now(),early=bootAt&&t0-bootAt<10000,lim=early?2:4,ms=early?2.5:4;while(Q.length&&n<lim&&performance.now()-t0<ms){const [m,k]=Q.shift();try{if(patch(m,k))n++;}catch(e){if(ST.errors++<3)console.warn("[gfx+] patch",e);}}ST.queue=Q.length;}
+    const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms)enqueue(m,1,o);});}
+let bootAt=0,nextEffectAt=0,pending=null,retiring=null,parallel=false;
+const effectBatch=new T.Group();
+let compileMesh;
+effectBatch.traverse=visit=>visit(compileMesh);
+function compileEffect(mesh,material){
+  // r160 compile reads object/geometry flags and material. Do not reparent a live
+  // mesh, compile its children, or change a material slot that the player sees.
+  compileMesh=Object.create(mesh);
+  compileMesh.material=material;
+  try{R.compile(effectBatch,G.camera,G.scene);}finally{compileMesh=null;}
+}
+function ownsInScene(mesh,material){
+  if(Array.isArray(mesh.material)?!mesh.material.includes(material):mesh.material!==material)return false;
+  for(let o=mesh;o;o=o.parent)if(o===G.scene)return true;
+  return false;
+}
+function sourceDisposed(event){
+  if(pending?.job.material!==event.target)return;
+  seen.delete(event.target);
+  releasePending(false);
+}
+// ANGLE can still be finishing a link after the source mesh is gone. Keep at
+// most one cancelled GPU reference and let Three release it after completion.
+function finishRetiring(){
+  if(!retiring)return true;
+  if(!R.getContext().isContextLost()&&!retiring.program.isReady())return false;
+  const preview=retiring.preview;
+  retiring=null;
+  preview.dispose();
+  return true;
+}
+function releasePending(retry){
+  if(!pending)return;
+  const {job,preview}=pending;
+  // If compile threw after acquiring its program, Three still owns the reference.
+  const program=pending.program||R.properties.get(preview).programs?.values().next().value;
+  pending=null;
+  job.material.removeEventListener("dispose",sourceDisposed);
+  if(retry&&!job.material.userData.gpKind)Q.push(job);
+  if(program&&!R.getContext().isContextLost()&&!program.isReady()){
+    // Only EventDispatcher/Material.dispose are needed by Three's release hook.
+    // Detach the compile-only view from the source, its textures and callbacks.
+    Object.setPrototypeOf(preview,T.Material.prototype);
+    delete preview.userData;
+    delete preview.onBeforeCompile;
+    delete preview.customProgramCacheKey;
+    retiring={preview,program};
+  }else preview.dispose();
+}
+function submitEffect(job){
+  const {mesh,material,kind}=job;
+  if(!ownsInScene(mesh,material)){seen.delete(material);return;}
+  if(!parallel||!R.properties.get(material).currentProgram||material.clippingPlanes?.length){
+    patch(material,kind);
+    return;
+  }
+  // A compile-only view inherits textures, custom shader callbacks and flags.
+  // Keep Three's dispose listeners and our effect metadata off the live material.
+  // Material.clone() would drop callbacks and serialize texture-bearing userData.
+  const preview=Object.create(material);
+  preview._listeners=undefined;
+  preview.userData={...material.userData};
+  installEffect(preview,kind);
+  pending={job,preview,version:material.version,geometry:mesh.geometry,target:R.getRenderTarget(),
+    shadow:R.shadowMap.type,envHeight:G.scene.environment?.image?.height,heightMap:U.gpHM.value,
+    compileHook:material.onBeforeCompile,sourceKey:material.customProgramCacheKey(),program:null};
+  material.addEventListener("dispose",sourceDisposed);
+  compileEffect(mesh,preview);
+  pending.program=R.properties.get(preview).currentProgram;
+}
+function advanceEffects(){
+  if(retiring&&!finishRetiring())return;
+  if(!Q.length&&!pending)return;
+  if(!API.on||R.getContext().isContextLost())return;
+  if(pending){
+    const {job,version,geometry,target,shadow,envHeight,heightMap,compileHook,sourceKey,program}=pending;
+    const {material,mesh,kind}=job;
+    if(!ownsInScene(mesh,material)||!R.properties.get(material).currentProgram){
+      seen.delete(material);releasePending(false);return;
+    }
+    if(!canPatch(material)){releasePending(false);return;}
+    if(version!==material.version||geometry!==mesh.geometry||target!==R.getRenderTarget()||
+       shadow!==R.shadowMap.type||envHeight!==G.scene.environment?.image?.height||heightMap!==U.gpHM.value||
+       compileHook!==material.onBeforeCompile||sourceKey!==material.customProgramCacheKey()){
+      releasePending(true);return;
+    }
+    if(!program.isReady())return;
+    patch(material,kind);
+    // Acquire the prepared program on the original material before releasing its
+    // staging reference. The material keeps its identity and live lighting uniforms.
+    try{compileEffect(mesh,material);}finally{releasePending(false);}
+    return;
+  }
+  const now=performance.now();
+  if(now<nextEffectAt)return;
+  nextEffectAt=now+(now-bootAt<10000?250:125);
+  let job;
+  while(Q.length&&!job){const entry=Q.shift();if(canPatch(entry.material))job=entry;}
+  if(job)submitEffect(job);
+}
+API.prepareNextMaterial=function(){
+  try{advanceEffects();}
+  catch(e){
+    const job=pending?.job;
+    releasePending(false);
+    if(job&&ownsInScene(job.mesh,job.material))patch(job.material,job.kind);
+    if(ST.errors++<3)console.warn("[gfx+] prepare material",e);
+  }
+};
 
 /* ───────── 땅 높이 지도 (벽 밑 그늘) ───────── */
 function buildHM(){if(U.gpHM.value||ST.hm)return;if(!R.capabilities.isWebGL2)return;ST.hm=true;
@@ -215,10 +340,10 @@ function tick(){if(!G||document.hidden)return;const now=performance.now();const 
   const needCollect=fx.pud||fx.ao||winter;
   const gap=(U.gpHM.value&&ST.patched>10&&!Q.length)?20000:6000;
   if(API.on&&needCollect&&now-bootAt>1800&&(now-lastCollect>gap||winter!==wintered)){lastCollect=now;wintered=winter;try{collect(winter);}catch(e){if(ST.errors++<3)console.warn("[gfx+] collect",e);}}
-  drain();}
+}
 
 /* ───────── 설정 > 화면 > 추가 효과 ───────── */
-API.set=function(v){API.on=!!v;try{localStorage.setItem(LS,JSON.stringify({on:API.on}));}catch(e){}if(!API.on){if(GL.halo)GL.halo.visible=false;if(GL.ghosts)GL.ghosts.visible=false;}syncUI();};
+API.set=function(v){API.on=!!v;try{localStorage.setItem(LS,JSON.stringify({on:API.on}));}catch(e){}if(!API.on){releasePending(true);if(GL.halo)GL.halo.visible=false;if(GL.ghosts)GL.ghosts.visible=false;}syncUI();};
 API.snow=v=>{SNOW.manual=v==null?null:clamp(+v,0,1);if(v!=null)SNOW.v=SNOW.manual;return SNOW.v;};
 API.birds=()=>{if(!G)return 0;birdInit();spawnFlock(true);return BD.flocks.length;};
 function syncUI(){const seg=document.getElementById("ui-gfxplus-seg");if(!seg)return;seg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",(b.dataset.v==="1")===API.on));}
@@ -232,9 +357,13 @@ function injectUI(){const row=document.getElementById("ui-gfx-row");if(!row||doc
 setInterval(()=>{if(!document.hidden&&!document.getElementById("ui-gfxplus-row"))injectUI();},1500);
 
 /* ───────── 붙이기 ───────── */
-function install(g){G=g;R=g.renderer;bootAt=performance.now();g.scene.traverse(o=>{if(o.isDirectionalLight&&!SUN)SUN=o;if(o.isHemisphereLight&&!HEMI)HEMI=o;});
+function install(g){G=g;R=g.renderer;bootAt=performance.now();
+  parallel=R.extensions.has("KHR_parallel_shader_compile");
+  R.domElement.addEventListener("webglcontextlost",()=>{releasePending(true);finishRetiring();});
+  R.domElement.addEventListener("webglcontextrestored",()=>{parallel=R.extensions.has("KHR_parallel_shader_compile");});
+  g.scene.traverse(o=>{if(o.isDirectionalLight&&!SUN)SUN=o;if(o.isHemisphereLight&&!HEMI)HEMI=o;});
   const prev=g.scene.onBeforeRender;g.scene.onBeforeRender=function(r,s,cam,rt){if(prev)try{prev.call(this,r,s,cam,rt);}catch(e){}if(cam!==G.camera)return;try{frame(cam);}catch(e){if(ST.errors++<5)console.warn("[gfx+] frame",e);}};
-  setInterval(()=>{if(document.hidden)return;try{tick();}catch(e){if(ST.errors++<5)console.warn("[gfx+] tick",e);}},500);
-  API.stats=()=>Object.assign({on:API.on,tier:tierNow(),fx:FX(),season:season(),hmReady:!!U.gpHM.value},ST);API.ready=true;}
+  setInterval(()=>{try{if(retiring)finishRetiring();if(!document.hidden)tick();}catch(e){if(ST.errors++<5)console.warn("[gfx+] tick",e);}},500);
+  API.stats=()=>Object.assign({on:API.on,tier:tierNow(),fx:FX(),season:season(),hmReady:!!U.gpHM.value,queue:Q.length+(pending?1:0)},ST);API.ready=true;}
 (function wait(n){const g=window.__g;if(g&&g.renderer&&g.scene&&g.camera&&g.skyDome&&g.P&&window.GFX&&(GFX.ready||GFX.off)){if(GFX.off){API.off=true;return;}try{install(g);}catch(e){console.warn("[gfx+] install",e);}}else if(n<2400)setTimeout(()=>wait(n+1),100);})(0);
 })();

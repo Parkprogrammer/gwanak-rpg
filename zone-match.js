@@ -124,8 +124,9 @@ const K={};const MATL=(o)=>new T.MeshLambertMaterial(o);
 const lampMat=MATL({vertexColors:true,emissive:0xffe7b0,emissiveIntensity:0});
 function kind(name,geo,mat,shadow){K[name]={name,geo,mat,shadow:!!shadow&&!LOW,inst:[],im:null};return K[name];}
 kind("trunk",new T.CylinderGeometry(0.42,0.55,1,7).translate(0,0.5,0),MATL({color:"#ffffff"}),true);
-kind("crown",ICO1,MATL({color:"#ffffff"}),true);
-kind("skirt",new T.CylinderGeometry(0.42,0.62,1,10,1,true).translate(0,-0.5,0),MATL({color:"#ffffff",side:T.DoubleSide}),false);
+kind("crown",WoodlandTrees.geometry("broad",1,1,true),WoodlandTrees.material("broad"),true);
+kind("pineCrown",WoodlandTrees.geometry("pine",1,1,true),WoodlandTrees.material("pine"),true);
+kind("skirt",WoodlandTrees.geometry("willow",1,1,true).clone().translate(0,-.5,0),WoodlandTrees.material("willow"),false);
 kind("shrub",ICO1,MATL({color:"#ffffff"}),false);
 kind("rock",ICO0,MATL({color:"#ffffff",flatShading:true}),false);
 kind("post",new T.CylinderGeometry(0.09,0.1,1,6).translate(0,0.5,0),MATL({color:"#6b4a30"}),false);
@@ -147,7 +148,7 @@ function tree(sp,x,z,h){const y=gH(x,z)-0.1;const tr=sp==="pine"?0.16:sp==="will
   if(sp==="willow"){add("crown",x,y+h*0.82,z,cw,h*0.42,cw,0,null,{sp});add("skirt",x,y+h*0.86,z,cw*0.95,h*0.62,cw*0.95,rnd()*6.28,null,{sp});}
   else if(sp==="ginkgo"){add("crown",x,y+h*0.62,z,cw,h*0.7,cw,0,null,{sp});}
   else if(sp==="pine"){// 층층이 납작한 잎 덩이
-    for(let i=0;i<3;i++){const a=rnd()*6.28,o=i?h*0.18:0;add("crown",x+Math.cos(a)*o,y+h*(0.55+i*0.16),z+Math.sin(a)*o,h*(0.6-i*0.14),h*0.2,h*(0.55-i*0.13),rnd()*3,null,{sp});}}
+    for(let i=0;i<3;i++){const a=rnd()*6.28,o=i?h*0.18:0;add("pineCrown",x+Math.cos(a)*o,y+h*(0.55+i*0.16),z+Math.sin(a)*o,h*(0.6-i*0.14),h*0.2,h*(0.55-i*0.13),rnd()*3,null,{sp});}}
   else{add("crown",x,y+th+cw*0.32,z,cw,cw*0.72,cw,rnd()*6.28,null,{sp});if(h>7){const a=rnd()*6.28;add("crown",x+Math.cos(a)*cw*0.3,y+th+cw*0.5,z+Math.sin(a)*cw*0.3,cw*0.6,cw*0.5,cw*0.6,0,null,{sp});}}
   use(x,z,Math.max(1.2,cw*0.35));}
 function shrub(sp,x,z,s,y0){const y=(y0!=null?y0:Y(x,z))-0.05;add("shrub",x,y+s*0.28,z,s*(0.9+rnd()*0.3),s*0.62,s*(0.9+rnd()*0.3),rnd()*6.28,null,{sp});}
@@ -305,29 +306,10 @@ function fill(active){for(const k in K){const kd=K[k],im=kd.im;if(!im)continue;l
       if(SEA==="winter"&&q.sp==="pine")col.lerp(new T.Color("#e9eef2"),0.25);}
     else if(q.col)col.set(q.col);else col.set("#ffffff");
     if(k==="crown"&&q.sp&&SEA==="autumn"&&rnd()<0.3)col.offsetHSL(0.02,0,0.04);
-    if(kd.photoCrown)col.lerp(parkWhite,SEA==="summer"?.92:SEA==="autumn"?.38:.66);
+    if(k==="crown"||k==="skirt"||k==="pineCrown")WoodlandTrees.tint(col);
     im.setMatrixAt(n,m);if(im.instanceColor)im.setColorAt(n,col);n++;}
   im.count=n;im.visible=n>0;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;}}
 let ACT=new Set(),key="";
-const parkWhite=new T.Color(0xffffff);
-// Preserve each planted tree's species, crown dimensions and winter visibility.
-// Crown and willow skirt reuse the street-tree photographic atlas and the
-// existing instanced draws. The separate trunks stay at their measured scale.
-function plantPhotoCrowns(){
-  const broad=G.campusTrees?.broad;
-  if(!broad?.userData.woodlandReady||!window.Forest?.makeParkCrown)return;
-  for(const name of ["crown","skirt"]){
-    const kd=K[name];if(!kd.im)continue;
-    const geometry=Forest.makeParkCrown();
-    if(name==="skirt")geometry.translate(0,-.5,0);
-    kd.mat.dispose();kd.geo=kd.im.geometry=geometry;
-    kd.mat=kd.im.material=broad.material;
-    kd.photoCrown=true;
-  }
-  fill(ACT);
-}
-if(G.campusTrees?.broad?.userData.woodlandReady)plantPhotoCrowns();
-else window.addEventListener("gwanak:woodland-ready",plantPhotoCrowns,{once:true});
 function lod(force){const c=G.camera.position;const act=new Set();for(const z of ZONES){const d=Math.hypot(c.x-z.c[0],c.z-z.c[1])-z.R;if(d<VIS)act.add(z);}
   const k2=[...act].map(z=>z.id).join(",");if(k2!==key||force){key=k2;ACT=act;fill(act);}
   const h=hour();lampMat.emissiveIntensity=(h<6.3||h>=18.3)?1.1:0;}

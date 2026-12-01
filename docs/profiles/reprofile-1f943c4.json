@@ -1,0 +1,660 @@
+{
+  "revisions": {
+    "previous": "4781b5c83b2a69d66fbd7edb603b729631aac92a",
+    "current": "1f943c43bb68bcea2ca44a33b855977ad05904c8"
+  },
+  "environment": {
+    "platform": "Apple M5 Pro 24 GB, Chrome 158.0.8127.88, ANGLE Metal, 60 Hz, Playwright 1.62.1",
+    "scheduling": "Startup, gameplay and Node server measurements ran serially. Mobile is a viewport and quality setting on the Mac."
+  },
+  "startup": {
+    "conditions": "Mac Apple M5 Pro, PW 1.62.1, Chrome 158.0.8127.88 Metal, desktop 1280x720, fresh browser/profile each, no SW/Google Fonts/cache, same-origin local gzip text, 20/10 Mbps and 40ms CDP RTT, server=off and normal unskipped title. Network sequence B A A B B A; separate CPU samples unrestricted loopback.",
+    "cutoff": "Summary includes same-origin HTTP 200 response bodies completed by title button hit-test; HTTP headers and partial inflight bodies excluded. MB = 1,000,000 bytes.",
+    "cpuMeasurement": "Chrome 1 ms JavaScript main-thread sampling, clipped to nav to title. Inclusive function/file time includes child calls and may overlap other rows. Approximate chronology, not GPU. One sample per revision; separate from median.",
+    "before": {
+      "coldRuns": [
+        {
+          "worldMs": 2896.1,
+          "firstRenderMs": 3562.9,
+          "titleMs": 6590.9,
+          "encodedBodyBytes": 10102517,
+          "requests": 309,
+          "longTaskCount": 9,
+          "longTaskSumMs": 1538,
+          "longestTaskMs": 497,
+          "pageErrors": 0,
+          "renderErrors": 0
+        },
+        {
+          "worldMs": 3170,
+          "firstRenderMs": 3777.6,
+          "titleMs": 7238.3,
+          "encodedBodyBytes": 10205763,
+          "requests": 310,
+          "longTaskCount": 9,
+          "longTaskSumMs": 1467,
+          "longestTaskMs": 493,
+          "pageErrors": 0,
+          "renderErrors": 0
+        },
+        {
+          "worldMs": 3165.6,
+          "firstRenderMs": 3786.6,
+          "titleMs": 7302.5,
+          "encodedBodyBytes": 10205763,
+          "requests": 310,
+          "longTaskCount": 10,
+          "longTaskSumMs": 1574,
+          "longestTaskMs": 495,
+          "pageErrors": 0,
+          "renderErrors": 0
+        }
+      ],
+      "inclusiveCpuProfileMs": {
+        "roadsStartMs": 347.3,
+        "shaderUniformLookupMs": 412.0,
+        "landmarksBuildMs": 161.8,
+        "humSocBuildMs": 118.0,
+        "bearLetterPlacementMs": 84.8
+      }
+    },
+    "after": {
+      "coldRuns": [
+        {
+          "worldMs": 2873.3,
+          "firstRenderMs": 3464.8,
+          "titleMs": 6672.3,
+          "encodedBodyBytes": 9165382,
+          "requests": 308,
+          "longTaskCount": 8,
+          "longTaskSumMs": 1359,
+          "longestTaskMs": 479,
+          "pageErrors": 0,
+          "renderErrors": 0
+        },
+        {
+          "worldMs": 2862.9,
+          "firstRenderMs": 3444.3,
+          "titleMs": 6366.2,
+          "encodedBodyBytes": 9165382,
+          "requests": 308,
+          "longTaskCount": 9,
+          "longTaskSumMs": 1380,
+          "longestTaskMs": 468,
+          "pageErrors": 0,
+          "renderErrors": 0
+        },
+        {
+          "worldMs": 2854.8,
+          "firstRenderMs": 3449.6,
+          "titleMs": 6384.5,
+          "encodedBodyBytes": 9165382,
+          "requests": 308,
+          "longTaskCount": 9,
+          "longTaskSumMs": 1431,
+          "longestTaskMs": 482,
+          "pageErrors": 0,
+          "renderErrors": 0
+        }
+      ],
+      "inclusiveCpuProfileMs": {
+        "roadsStartMs": 322.9,
+        "shaderUniformLookupMs": 388.1,
+        "landmarksBuildMs": 160.1,
+        "humSocBuildMs": 130.1,
+        "bearLetterPlacementMs": 84.5
+      }
+    },
+    "largestModelResponseReductionsBytes": {
+      "defaultGate": 530729,
+      "cat": 166542,
+      "sevenTrafficFiles": 236844
+    },
+    "mountainPayloadBytes": 1649913,
+    "afterMobileTreeReadySmokeMs": 3614.899999976158,
+    "cpuRoadReadyCallbackLongestTaskMs": {
+      "currentUnthrottledSample": {
+        "longestTaskMs": 480,
+        "inclusiveReadyCallbackMs": 465
+      }
+    }
+  },
+  "gameplay": {
+    "method": "Previous/current pairs. Warm up four identical views, then two 2.4s fixed-camera windows per scene and 3.8s of forward input at the gate and 301. Timer query every 12 frames. Includes normal shadow refresh frames. Frame p95 is wall-clock requestAnimationFrame interval; GPU timers measure actual GPU duration independently. Low emulates a mobile viewport on the Mac.",
+    "desktop": {
+      "gate": {
+        "playerXZ": [-230.2, -423.9],
+        "cameraXYZ": [-239.00795284075423, 33.87992791593815, -449.70730182340986],
+        "direction": [0.2935984280299382, -0.416870802429211, 0.8602433941277172],
+        "framebuffer": [1280, 720],
+        "tier": "mid",
+        "static": {
+          "frames": [289, 248],
+          "frameP95ms": [16.7, 16.8],
+          "frameP99ms": [16.8, 183.3],
+          "trianglesP50": [1863669, 1531144],
+          "callsP50": [709, 671],
+          "submitP50ms": [3.7, 3.5],
+          "gpu": {
+            "samples": [24, 20],
+            "p50ms": [4.6, 4.82],
+            "p95ms": [6.93, 5.15]
+          }
+        },
+        "walking": {
+          "frames": [228, 229],
+          "frameP95ms": [16.7, 16.7],
+          "frameP99ms": [16.8, 16.8],
+          "trianglesP50": [1858282, 1531830],
+          "callsP50": [687, 670],
+          "submitP50ms": [3.7, 3.6],
+          "gpu": {
+            "samples": [19, 19],
+            "p50ms": [4.42, 4.93],
+            "p95ms": [6.63, 7.76]
+          },
+          "distanceM": [29.6, 29.6]
+        },
+        "noRender": {
+          "frames": [103, 102],
+          "frameP95ms": [16.8, 16.7],
+          "frameP99ms": [16.8, 16.8],
+          "trianglesP50": [0, 0],
+          "callsP50": [0, 0],
+          "submitP50ms": [0, 0]
+        },
+        "renderPassExample": {
+          "shadow": {
+            "calls": [714, 740],
+            "triangles": [1864897, 1742376]
+          },
+          "plain": {
+            "calls": [656, 670],
+            "triangles": [1641983, 1532306]
+          }
+        }
+      },
+      "engineering": {
+        "playerXZ": [86.3, 1329.9],
+        "cameraXYZ": [85.83998522705566, 163.48067006624038, 1302.7016265496666],
+        "direction": [0.015371429480302363, -0.4168708024292109, 0.9088357680228909],
+        "framebuffer": [1280, 720],
+        "tier": "mid",
+        "static": {
+          "frames": [290, 290],
+          "frameP95ms": [16.7, 16.7],
+          "frameP99ms": [16.8, 16.8],
+          "trianglesP50": [856872, 742180],
+          "callsP50": [271, 271],
+          "submitP50ms": [2.7, 2.6],
+          "gpu": {
+            "samples": [24, 24],
+            "p50ms": [3, 4.95],
+            "p95ms": [6.81, 5.35]
+          }
+        },
+        "walking": {
+          "frames": [229, 229],
+          "frameP95ms": [16.7, 16.8],
+          "frameP99ms": [16.8, 16.8],
+          "trianglesP50": [857486, 742302],
+          "callsP50": [276, 275],
+          "submitP50ms": [2.7, 2.6],
+          "gpu": {
+            "samples": [19, 19],
+            "p50ms": [5.56, 5.07],
+            "p95ms": [8.14, 10.5]
+          },
+          "distanceM": [24.2, 24.2]
+        },
+        "renderPassExample": {
+          "shadow": {
+            "calls": [339, 337],
+            "triangles": [1166097, 1015151]
+          },
+          "plain": {
+            "calls": [271, 270],
+            "triangles": [857412, 741680]
+          }
+        }
+      },
+      "lower": {
+        "playerXZ": [33.1, 547.9],
+        "cameraXYZ": [31.515106538866725, 88.76268825694166, 575.1228759206422],
+        "direction": [0.05282978203777589, -0.4168708024292106, -0.9074291973547399],
+        "framebuffer": [1280, 720],
+        "tier": "mid",
+        "static": {
+          "frames": [289, 290],
+          "frameP95ms": [16.7, 16.7],
+          "frameP99ms": [16.8, 16.8],
+          "trianglesP50": [2600815, 1993561],
+          "callsP50": [848, 775],
+          "submitP50ms": [4, 3.8],
+          "gpu": {
+            "samples": [24, 24],
+            "p50ms": [5.05, 5.92],
+            "p95ms": [7.88, 7.53]
+          }
+        },
+        "noRender": {
+          "frames": [102, 103],
+          "frameP95ms": [16.8, 16.8],
+          "frameP99ms": [16.8, 16.8],
+          "trianglesP50": [0, 0],
+          "callsP50": [0, 0],
+          "submitP50ms": [0, 0]
+        },
+        "renderPassExample": {
+          "shadow": {
+            "calls": [848, 845],
+            "triangles": [2600823, 2329882]
+          },
+          "plain": {
+            "calls": [776, 775],
+            "triangles": [2168291, 1993561]
+          }
+        }
+      },
+      "forest": {
+        "playerXZ": [-196, 318],
+        "cameraXYZ": [-196, 47.4, 318],
+        "direction": [-0.9315588153535092, -0.03893081616402726, 0.361500435808824],
+        "framebuffer": [1280, 720],
+        "tier": "mid",
+        "static": {
+          "frames": [290, 289],
+          "frameP95ms": [16.8, 16.7],
+          "frameP99ms": [16.8, 16.8],
+          "trianglesP50": [1141865, 1040887],
+          "callsP50": [281, 283],
+          "submitP50ms": [2.5, 2.7],
+          "gpu": {
+            "samples": [24, 24],
+            "p50ms": [4.71, 6.05],
+            "p95ms": [6.71, 7.07]
+          }
+        },
+        "renderPassExample": {
+          "shadow": {
+            "calls": [339, 341],
+            "triangles": [1572015, 1463281]
+          },
+          "plain": {
+            "calls": [281, 283],
+            "triangles": [1141865, 1040905]
+          }
+        }
+      }
+    },
+    "mobile": {
+      "gate": {
+        "playerXZ": [-230.2, -423.9],
+        "cameraXYZ": [-239.00795284077358, 33.87992791593592, -449.7073018234666],
+        "direction": [0.2935984280299382, -0.416870802429211, 0.8602433941277172],
+        "framebuffer": [390, 844],
+        "tier": "low",
+        "static": {
+          "frames": [290, 289],
+          "frameP95ms": [16.7, 16.7],
+          "frameP99ms": [16.8, 16.8],
+          "trianglesP50": [1348203, 1250728],
+          "callsP50": [404, 410],
+          "submitP50ms": [3, 3.1],
+          "gpu": {
+            "samples": [24, 24],
+            "p50ms": [3.88, 3.44],
+            "p95ms": [4.92, 4.25]
+          }
+        },
+        "walking": {
+          "frames": [229, 229],
+          "frameP95ms": [16.8, 16.8],
+          "frameP99ms": [16.8, 16.8],
+          "trianglesP50": [1343485, 1245828],
+          "callsP50": [396, 401],
+          "submitP50ms": [3, 2.8],
+          "gpu": {
+            "samples": [19, 19],
+            "p50ms": [2.57, 3.71],
+            "p95ms": [4.69, 4.19]
+          },
+          "distanceM": [29.6, 29.6]
+        },
+        "noRender": {
+          "frames": [102, 102],
+          "frameP95ms": [16.7, 16.8],
+          "frameP99ms": [16.8, 16.8],
+          "trianglesP50": [0, 0],
+          "callsP50": [0, 0],
+          "submitP50ms": [0, 0]
+        },
+        "renderPassExample": {
+          "plain": {
+            "calls": [405, 410],
+            "triangles": [1348205, 1249414]
+          },
+          "shadow": {
+            "calls": [466, 470],
+            "triangles": [1532470, 1423161]
+          }
+        }
+      },
+      "engineering": {
+        "playerXZ": [86.3, 1329.9],
+        "cameraXYZ": [85.83983943839497, 163.4797085036518, 1302.6930067951025],
+        "direction": [0.015371429480302363, -0.4168708024292109, 0.9088357680228909],
+        "framebuffer": [390, 844],
+        "tier": "low",
+        "static": {
+          "frames": [289, 290],
+          "frameP95ms": [16.8, 16.7],
+          "frameP99ms": [16.8, 16.8],
+          "trianglesP50": [734667, 625732],
+          "callsP50": [189, 188],
+          "submitP50ms": [2.4, 2.3],
+          "gpu": {
+            "samples": [24, 24],
+            "p50ms": [2.67, 0.68],
+            "p95ms": [2.99, 2.08]
+          }
+        },
+        "walking": {
+          "frames": [229, 228],
+          "frameP95ms": [16.7, 16.7],
+          "frameP99ms": [16.8, 16.8],
+          "trianglesP50": [733005, 623924],
+          "callsP50": [192, 191],
+          "submitP50ms": [2.4, 3.1],
+          "gpu": {
+            "samples": [19, 19],
+            "p50ms": [2.51, 0.89],
+            "p95ms": [3.1, 2.06]
+          },
+          "distanceM": [24.2, 24.1]
+        },
+        "renderPassExample": {
+          "shadow": {
+            "calls": [233, 231],
+            "triangles": [1030004, 894107]
+          },
+          "plain": {
+            "calls": [189, 188],
+            "triangles": [734403, 625468]
+          }
+        }
+      },
+      "lower": {
+        "playerXZ": [33.1, 547.9],
+        "cameraXYZ": [31.515106538866725, 88.76268825694166, 575.1228759206422],
+        "direction": [0.05282978203777589, -0.4168708024292106, -0.9074291973547399],
+        "framebuffer": [390, 844],
+        "tier": "low",
+        "static": {
+          "frames": [289, 289],
+          "frameP95ms": [16.8, 16.8],
+          "frameP99ms": [16.8, 16.8],
+          "trianglesP50": [1479277, 1330638],
+          "callsP50": [386, 384],
+          "submitP50ms": [2.9, 3.2],
+          "gpu": {
+            "samples": [24, 24],
+            "p50ms": [5.99, 2.41],
+            "p95ms": [6.23, 4.25]
+          }
+        },
+        "noRender": {
+          "frames": [103, 103],
+          "frameP95ms": [16.8, 16.7],
+          "frameP99ms": [16.8, 16.7],
+          "trianglesP50": [0, 0],
+          "callsP50": [0, 0],
+          "submitP50ms": [0, 0]
+        },
+        "renderPassExample": {
+          "plain": {
+            "calls": [386, 384],
+            "triangles": [1479277, 1330638]
+          },
+          "shadow": {
+            "calls": [430, 427],
+            "triangles": [1822114, 1594033]
+          }
+        }
+      },
+      "forest": {
+        "playerXZ": [-196, 318],
+        "cameraXYZ": [-196, 47.4, 318],
+        "direction": [-0.9315588153535092, -0.03893081616402726, 0.361500435808824],
+        "framebuffer": [390, 844],
+        "tier": "low",
+        "static": {
+          "frames": [290, 289],
+          "frameP95ms": [16.8, 16.7],
+          "frameP99ms": [16.8, 16.8],
+          "trianglesP50": [911956, 814119],
+          "callsP50": [165, 167],
+          "submitP50ms": [2.1, 2.3],
+          "gpu": {
+            "samples": [24, 24],
+            "p50ms": [2.49, 2.55],
+            "p95ms": [4.12, 3.85]
+          }
+        },
+        "renderPassExample": {
+          "plain": {
+            "calls": [165, 167],
+            "triangles": [911948, 814119]
+          },
+          "shadow": {
+            "calls": [213, 215],
+            "triangles": [1325798, 1225049]
+          }
+        }
+      }
+    },
+    "validation": {
+      "cameraMaxDistanceM": 0.00029153167169696187,
+      "disjointGpuQueryCounts": [0, 0, 0, 0],
+      "uncollectedGpuQueryCounts": [0, 0, 0, 0],
+      "pageAndShaderErrors": []
+    },
+    "desktopGateHitch": {
+      "frameGapsMs": [183.3, 300, 333.4],
+      "currentFirstWindow": true,
+      "repeatWithDiagnosticsRun": {
+        "seconds": 5.8,
+        "longerThan50ms": 0,
+        "maxFrameGapMs": 33.3
+      },
+      "warmUpSlowestGetProgramInfoLogMs": [156, 47],
+      "note": "The 3 outlier frames did not recur in the instrumented repeat. The synchronous GL calls were observed during warm-up in the separate run."
+    },
+    "currentGateCPU": {
+      "sampleMs": 3879.11,
+      "topSelfMs": [
+        [
+          2173,
+          "(idle)",
+          "",
+          0
+        ],
+        [
+          552,
+          "(program)",
+          "",
+          0
+        ],
+        [
+          93,
+          "renderBufferDirect",
+          "three.min.js",
+          7
+        ],
+        [
+          55,
+          "updateMatrixWorld",
+          "three.min.js",
+          7
+        ],
+        [
+          42,
+          "updateMatrixWorld",
+          "three.min.js",
+          7
+        ],
+        [
+          33,
+          "Zt",
+          "three.min.js",
+          7
+        ],
+        [
+          32,
+          "updateMatrixWorld",
+          "three.min.js",
+          7
+        ],
+        [
+          31,
+          "bindVertexArray",
+          "",
+          0
+        ],
+        [
+          22,
+          "nearestSample",
+          "roads.js",
+          168
+        ],
+        [
+          20,
+          "",
+          "three.min.js",
+          7
+        ]
+      ]
+    },
+    "mobileGeometryHotspots": {
+      "unit": "[draw calls, triangles] selected from one frame without a shadow refresh. These counters do not attribute GPU time to individual objects.",
+      "gate": {
+        "gardenProps": [1, 88294],
+        "gardenPlants": [1, 62720],
+        "distantSlope": [43, 13445]
+      },
+      "forest": {
+        "gardenProps": [1, 88294],
+        "gardenPlants": [1, 62720],
+        "distantSlope": [31, 5700]
+      }
+    }
+  },
+  "server": {
+    "firstRun": {
+      "status": "failed delivery check before official timing output",
+      "delivered": 339760,
+      "expected": 372000,
+      "hostLoadAverage1mObservedAfterFailure": 75.16,
+      "logicalCpuCount": 15,
+      "note": "No timings identifying the missed updates survived the initial assertion. Load was observed after failure."
+    },
+    "loadAverage1mBeforeRetry": 2.01,
+    "retryDiagnostics": {
+      "submitted": 12000,
+      "accepted": 12000,
+      "allSeenStoppingRows": 1488,
+      "expectedStoppingRows": 1488,
+      "pendingOverwriteCount": 0,
+      "partialRecipientStates": 0,
+      "phaseLagMs": {
+        "p95": 1.3424999999988358,
+        "max": 6.535875000001397,
+        "phasesOver150ms": 0,
+        "phasesOver600ms": 0
+      }
+    },
+    "conditions": "One local 150-second run per version. Ninety-six sessions in 3 channels, 48 moving. Same server code (hashes below). Historical comparison from multiplayer-mixed96.json 2026-12-01. Time to receive movement includes the 150 ms position batching interval.",
+    "sameServerFiles": {
+      "node.js": "7cecbefa6f0cd59c510b269087e9870f3bd1e3074e84a07bbaef3d3e3daacae6",
+      "world.js": "18f7b77c7a8a7ea2e3408a49f6ca4c9ce34ef9165174fbf23eb99f08cce9839e"
+    },
+    "environment": "Apple M5 Pro, 24 GiB unified memory, macOS; Node 20.14.0 & ws 8.23.1; independent loopback load driver and server.",
+    "command": "node tools/profile/multiplayer.mjs OUT --soak --view",
+    "previous": {
+      "seconds": 150.39880424999998,
+      "cpuMsPerSecond": 20.797964555625782,
+      "oneCorePercent": 2.0797964555625783,
+      "ingressUpdates": 12000,
+      "deliveries": 372000,
+      "expected": 372000,
+      "receiveP95Ms": 152.401457999993,
+      "heartbeatP95Ms": 3.03058400000009,
+      "reconnectP95Ms": 3.247540999989724,
+      "loopP99Ms": 11.616255,
+      "loopMaxMs": 13.844479,
+      "rssAtStopMiB": 81.1875,
+      "sampledRssRangeMiB": [76.046875, 90.25],
+      "sampledRssCount": 11,
+      "cpuSampleCount": 11,
+      "deliveredUpdatesPerSecond": 2473.4239201905093,
+      "receivedAppKiBPerSecond": 157.22218297033103,
+      "receivedAppFramesPerSecond": 678.5758737174269,
+      "batchHandlerMsPerSecond": 9.415554359367208,
+      "tickMsPerSecond": 0.009773189403472389,
+      "lifecycle": {
+        "saveSent": 160,
+        "saved": 160,
+        "saveMinBytes": 14269,
+        "saveMaxBytes": 14272,
+        "restored": 12,
+        "rosterRequests": 39,
+        "rosterReplies": 39,
+        "chats": 15,
+        "chatReceipts": 480,
+        "diskSnapshots": 59,
+        "persisted": 96,
+        "databaseBytes": 1880099
+      },
+      "reconnects": 12,
+      "pingCount": 480
+    },
+    "current": {
+      "seconds": 150.402606667,
+      "cpuMsPerSecond": 18.937484283807542,
+      "oneCorePercent": 1.8937484283807542,
+      "ingressUpdates": 12000,
+      "deliveries": 372000,
+      "expected": 372000,
+      "receiveP95Ms": 152.3113330000051,
+      "heartbeatP95Ms": 2.640957999996317,
+      "reconnectP95Ms": 3.650832999992417,
+      "loopP99Ms": 11.591679,
+      "loopMaxMs": 19.529727,
+      "rssAtStopMiB": 85.375,
+      "sampledRssRangeMiB": [74.15625, 95.6875],
+      "sampledRssCount": 11,
+      "cpuSampleCount": 11,
+      "deliveredUpdatesPerSecond": 2473.3613881016663,
+      "receivedAppKiBPerSecond": 157.20636493130883,
+      "receivedAppFramesPerSecond": 677.8007526538929,
+      "batchHandlerMsPerSecond": 8.29446089163919,
+      "tickMsPerSecond": 0.011396664180376197,
+      "lifecycle": {
+        "saveSent": 160,
+        "saved": 160,
+        "saveMinBytes": 14269,
+        "saveMaxBytes": 14272,
+        "restored": 12,
+        "rosterRequests": 39,
+        "rosterReplies": 39,
+        "chats": 15,
+        "chatReceipts": 480,
+        "diskSnapshots": 60,
+        "persisted": 96,
+        "databaseBytes": 1880230
+      },
+      "reconnects": 12,
+      "pingCount": 480
+    }
+  }
+}

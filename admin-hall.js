@@ -26,12 +26,9 @@ const MOBILE=!!window.__isMobile||Math.min(innerWidth,innerHeight)<760||/Mobi|An
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let sd=60;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
 
-function Acc(){return {p:[],n:[],u:[],c:[]};}
-function vtx(A,q){A.p.push(q[0],q[1],q[2]);A.n.push(q[3],q[4],q[5]);A.u.push(q[6],q[7]);A.c.push(q[8],q[8],q[8]);}
-function tri(A,a,b,c){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
-  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(nx*a[3]+ny*a[4]+nz*a[5]<0){vtx(A,a);vtx(A,c);vtx(A,b);}else{vtx(A,a);vtx(A,b);vtx(A,c);}}
-function quad(A,a,b,c,d){tri(A,a,b,c);tri(A,a,c,d);}
+const {acc:Acc,tri,quad}=BuildingGeometry;
 const toGeo=FacadeOpening.geometry;
+
 function cv(w,h){const c=document.createElement("canvas");c.translate=false;c.width=w;c.height=h;return [c,c.getContext("2d")];}
 function canvasTex(c){const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.wrapS=t.wrapT=T.RepeatWrapping;return t;}
 
@@ -123,7 +120,7 @@ function build(){
 
   // Junglim's lawn façade: deep pale concrete bays above the recessed,
   // double-height bronze screen. Retain the old atlas only on the far mesh.
-  function curtain(u0,u1,w,sign,ground,lobby){
+  function* curtain(u0,u1,w,sign,ground,lobby){
     const N=[sign*eW[0],0,sign*eW[1]];
     const count=lobby?Math.max(1,Math.round((u1-u0)/1.63)):34;
     const pitch=(u1-u0)/count,stories=lobby?2:3;
@@ -155,10 +152,10 @@ function build(){
       };
       window.FacadeOpening.surround(emit,pitch,FH,opening);
       window.FacadeOpening.write(emit,opening);
+      yield;
     }
   }
-  curtain(0,LU,-.76,-1,YL,false);
-  curtain(0,LU,LW+.76,1,YL,false);
+
   /* 위 3개 층: 유리 뒷면(외곽선 그대로) */
   for(const A of [GAf]){wall(A,[0,0],[LU,0],YL,YW,NF0,GT_W,GT_H,YL,0.95,1);wall(A,[LU,LW],[0,LW],YL,YW,NBK,GT_W,GT_H,YL,0.95,1);}
   for(const w of [-.76,LW]){
@@ -182,8 +179,7 @@ function build(){
   for(const A of [BA,BAf]){
     for(const [ua,ub] of [[0.0,UC-PIL],[UC+PIL,LU]]){
       if(A===BA){
-        curtain(ua,ub,RECESS,-1,Y0,true);
-        curtain(ua,ub,LW,1,Y0,true);
+
         wall(A,[ub,LW],[ua,LW],lowGround,Y0,NBK,BT_W,BT_H,Y0,.84,.90);
         continue;
       }
@@ -241,9 +237,18 @@ function build(){
   const MB=new T.MeshLambertMaterial({color:"#ffffff",map:bT,vertexColors:true,emissive:0xffd8a0,emissiveMap:bE,emissiveIntensity:0});
   if(window.NightLights&&!NightLights.off){try{NightLights.patch(MG,{kind:"general",cells:[12,3],base:0.42,seed:60});}catch(e){}}
   const MS=new T.MeshLambertMaterial({color:"#ffffff",map:sT,vertexColors:true});
-  const near=toGeo([[CA,0],[GA,1],[BA,2],[SA,3]]),far=toGeo([[CAf,0],[GAf,1],[BAf,2]]);
+  const far=toGeo([[CAf,0],[GAf,1],[BAf,2]]);
+  function* detailed(){
+    yield* curtain(0,LU,-.76,-1,YL,false);
+    yield* curtain(0,LU,LW+.76,1,YL,false);
+    for(const [l,r] of [[0,UC-PIL],[UC+PIL,LU]]){
+      yield* curtain(l,r,RECESS,-1,Y0,true);
+      yield* curtain(l,r,LW,1,Y0,true);
+    }
+    return toGeo([[CA,0],[GA,1],[BA,2],[SA,3]]);
+  }
   if(b.bldGeo){try{b.bldGeo.near&&b.bldGeo.near.dispose();b.bldGeo.far&&b.bldGeo.far.dispose();}catch(e){}b.bldGeo=null;}
-  const m=b.mesh;if(m.geometry)m.geometry.dispose();m.geometry=near;m.material=[MC,MG,MB,MS];m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);
+  const m=b.mesh;if(m.geometry)m.geometry.dispose();m.geometry=far;m.material=[MC,MG,MB,MS];m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);
   m.castShadow=true;m.receiveShadow=true;m.userData.adminHall=1;m.updateMatrixWorld(true);
 
   /* 국기 게양대 3개: 정면 가운데에서 잔디 쪽으로, 계단 앞 마당. 길(차도) 위면 건물 쪽으로 당긴다 */
@@ -276,15 +281,14 @@ function build(){
   if(b.labelS)b.labelS.position.set(b.c[0],b.top+5,b.c[1]);
 
   /* 0.3초마다: 거리 LOD(루버, 보, 기둥, 기단, 계단, 국기는 가까이만), 밤 불빛(행정동이라 일찍 꺼지는 편) */
-  const NEAR=MOBILE?450:700;/* 일반 시야 거리 안에서는 부품을 숨기지 않는다(사용자 지시 2026-11-29) */const MBk=G.MATS&&G.MATS.brick&&G.MATS.brick[1];const cx=b.c[0],cz=b.c[1];let cur="near";
-  const tick=()=>{try{const c=G.camera.position,d=Math.hypot(c.x-cx,c.z-cz)-45;const want=d<NEAR?"near":"far";
-      if(want!==cur&&!b.ch){cur=want;m.geometry=want==="near"?near:far;}flags.visible=cur==="near";
+  const NEAR=MOBILE?450:700;/* 일반 시야 거리 안에서는 부품을 숨기지 않는다(사용자 지시 2026-11-29) */const MBk=G.MATS&&G.MATS.brick&&G.MATS.brick[1];const cx=b.c[0],cz=b.c[1];const updateFacade=BuildingGeometry.nearModel(b,far,NEAR,detailed,m=>{API.stats.tris=m.index.count/3;});let cur="far";
+  const tick=()=>{try{cur=updateFacade()?"near":"far";flags.visible=cur==="near";
       const e=MBk?MBk.emissiveIntensity:0;const nl=window.NightLights&&!NightLights.off?NightLights.level("general",0.5):0.5;MG.emissiveIntensity=e*0.85;MB.emissiveIntensity=e*0.48*nl;const re=window.Render&&Render.envMap;if(re&&MG.envMap!==re){MG.envMap=re;MG.needsUpdate=true;}
       MG.envMapIntensity=0.25+0.75*clamp(1-e/0.8,0,1);API.stats.draws=cur==="near"?5:3;}catch(err){}};
   setInterval(tick,300);tick();
   API.mesh=m;API.flags=flags;
   API.stats=Object.assign(API.stats,{LU:+LU.toFixed(1),LW:+LW.toFixed(1),Y0:+Y0.toFixed(2),YE:+YE.toFixed(2),gMin:+gMin.toFixed(2),bays:nB,
-    tris:near.attributes.position.count/3,trisFar:far.attributes.position.count/3,center:[cx,cz],axis:eU,front:[-eW[0],-eW[1]]});
+    tris:far.index.count/3,trisFar:far.index.count/3,center:[cx,cz],axis:eU,front:[-eW[0],-eW[1]]});
   API.ready=true;console.log("[AdminHall]",JSON.stringify(API.stats));
 }
 

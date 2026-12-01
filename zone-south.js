@@ -24,7 +24,7 @@ const ZS=QS.get("zs");
 const API=window.ZoneSouth={ready:false,off:ZS==="0",stats:{},built:[],owns:()=>false};
 if(API.off)return;
 const ONLY=ZS&&ZS!=="1"?new Set(ZS.split(",")):null;
-const windows=window.FacadeInstances.create();
+const windows=window.FacadeInstances.create(tileUV,true);
 let windowBuilding=null;
 const MOBILE=Math.min(innerWidth,innerHeight)<760||/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"");
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -144,29 +144,9 @@ API.owns=b=>{const k=keyOf(b);return !!k&&(!ONLY||ONLY.has(k))&&!OTHER(b);};
 API.spec=SPEC;
 
 /* ───────── 기하 도우미 ───────── */
-function Acc(){return {p:[],n:[],u:[],u1:[],c:[]};}
-// q = [x,y,z, nx,ny,nz, u,v, shade, u1,v1]
-function vtx(A,q){A.p.push(q[0],q[1],q[2]);A.n.push(q[3],q[4],q[5]);A.u.push(q[6],q[7]);A.u1.push(q[9]||0,q[10]||0);A.c.push(q[8],q[8],q[8]);}
-function tri(A,a,b,c){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
-  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(nx*a[3]+ny*a[4]+nz*a[5]<0){vtx(A,a);vtx(A,c);vtx(A,b);}else{vtx(A,a);vtx(A,b);vtx(A,c);}}
-function quad(A,a,b,c,d){tri(A,a,b,c);tri(A,a,c,d);}
-function toGeo(list){
-  const g=new T.BufferGeometry();
-  let count=0;
-  for(const [a,material] of list){
-    const n=a.p.length/3;
-    if(n)g.addGroup(count,n,material);
-    count+=n;
-  }
-  for(const [key,name,size] of [["p","position",3],["n","normal",3],["u","uv",2],["u1","uv1",2],["c","color",3]]){
-    const values=new Float32Array(count*size);
-    let offset=0;
-    for(const [a] of list){values.set(a[key],offset);offset+=a[key].length;}
-    g.setAttribute(name,new T.BufferAttribute(values,size));
-  }
-  window.FacadeInstances.attachOffsets(g,list[0][0]);
-  window.FacadeInstances.compactMesh(g);g.computeBoundingSphere();g.computeBoundingBox();return g;
-}
+const {tri,quad}=window.BuildingGeometry;
+function Acc(){const walls=BuildingGeometry.acc();walls.u1=[];return walls;}
+function toGeo(groups){return FacadeOpening.geometry(groups,true);}
 function pip(x,z,pts){let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i][0],zi=pts[i][1],xj=pts[j][0],zj=pts[j][1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))ins=!ins;}return ins;}
 const area=p=>{let a=0;for(let i=0,j=p.length-1;i<p.length;j=i++)a+=p[j][0]*p[i][1]-p[i][0]*p[j][1];return a/2;};
 function segDist(px,pz,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],L2=dx*dx+dz*dz||1;const t=clamp(((px-a[0])*dx+(pz-a[1])*dz)/L2,0,1);return Math.hypot(a[0]+dx*t-px,a[1]+dz*t-pz);}
@@ -648,20 +628,19 @@ function nightK(G){return G.MATS&&G.MATS.brick&&G.MATS.brick[1]?G.MATS.brick[1].
 /* ───────── 짓기 ───────── */
 let G=null,gh=null,CELL=0;
 // 마감 상자(바닥 중심 c, 바닥 y0)
-function boxT(A,c,y0,w,h,d,ry,r,k){const cs=Math.cos(ry),sn=Math.sin(ry);const P=(lx,ly,lz)=>[c[0]+lx*cs-lz*sn,y0+ly,c[1]+lx*sn+lz*cs];
+function boxT(A,c,y0,w,h,d,ry,r,k,openEnds=false){const cs=Math.cos(ry),sn=Math.sin(ry);const P=(lx,ly,lz)=>[c[0]+lx*cs-lz*sn,y0+ly,c[1]+lx*sn+lz*cs];
   const F=[[[1,0,0],[[w/2,0,-d/2],[w/2,0,d/2],[w/2,h,d/2],[w/2,h,-d/2]]],[[-1,0,0],[[-w/2,0,d/2],[-w/2,0,-d/2],[-w/2,h,-d/2],[-w/2,h,d/2]]],
     [[0,0,1],[[w/2,0,d/2],[-w/2,0,d/2],[-w/2,h,d/2],[w/2,h,d/2]]],[[0,0,-1],[[-w/2,0,-d/2],[w/2,0,-d/2],[w/2,h,-d/2],[-w/2,h,-d/2]]],
     [[0,1,0],[[-w/2,h,-d/2],[w/2,h,-d/2],[w/2,h,d/2],[-w/2,h,d/2]]],[[0,-1,0],[[-w/2,0,d/2],[w/2,0,d/2],[w/2,0,-d/2],[-w/2,0,-d/2]]]];
   const UVQ=[[0,0],[1,0],[1,1],[0,1]];
-  for(const [n,vs] of F){const nw=[n[0]*cs-n[2]*sn,n[1],n[0]*sn+n[2]*cs];
+  for(const [n,vs] of F){if(openEnds&&n[1])continue;const nw=[n[0]*cs-n[2]*sn,n[1],n[0]*sn+n[2]*cs];
     const L=vs.map((v,i)=>{const p=P(v[0],v[1],v[2]);const t=trimUV(r,UVQ[i][0],UVQ[i][1]);return [p[0],p[1],p[2],nw[0],nw[1],nw[2],t[0],t[1],(k||1)*(n[1]>0?1:n[1]<0?0.62:0.92)];});quad(A,L[0],L[1],L[2],L[3]);}}
 // 외벽 칸 한 장(pa→pc 아래 ya, yc 위 y1), 칸 번호 cx, cy
 function cellQuad(A,pa,pc,yb,yt,n,tile,cx,cy,ga,gc,fv0,fv1){
   const V=(p,y,fu,fv,g0,face=tile)=>{const uv=tileUV(face,fu,fv);const sh=clamp(0.8+0.2*(y-g0)/3,0.8,1);return [p[0],y,p[1],n[0],0,n[1],uv[0],uv[1],sh,cx+uv[0],cy+uv[1]];};
   if(tile===TL.OCULUS&&fv1===1&&Math.max(...fv0)<.015){familyOculus(A,pa,pc,n,(yb[0]+yb[1])*.5,yt,cx,cy);return;}
-  if(fv1===1&&Math.max(...fv0)<.015&&
-     windows.write(windowBuilding,tile,pa,pc,n,(yb[0]+yb[1])*.5,yt,(a,c,lo,hi,l,r,bt,tp,face,depth)=>{
-       window.FacadeInstances.markPane(A,depth);quad(A,V(a,lo,l,bt,ga,face),V(c,lo,r,bt,gc,face),V(c,hi,r,tp,gc,face),V(a,hi,l,tp,ga,face));}))return;
+  if(fv1===1&&Math.max(...fv0)<.015)
+    windows.record(windowBuilding,A,tile,pa,pc,n,(yb[0]+yb[1])*.5,yt,1,ga,gc,cx,cy);
   quad(A,V(pa,yb[0],0,fv0[0],ga),V(pc,yb[1],1,fv0[1],gc),V(pc,yt,1,fv1,gc),V(pa,yt,0,fv1,ga));}
 // In the five family halls, the central stair openings are circular, including on
 // short end bays. Build each radius in metres, preserving it when the bay width changes.
@@ -870,7 +849,8 @@ function graduateHall906(F,Tm,P,unused,S){
     const {at,ry}=frame(edge),length=end-start;
     boxT(Tm,at((start+end)/2,depth),y+.89,length,.055,.058,ry,TR.DG);
     const posts=Math.max(2,Math.round(length/.40));
-    for(let j=0;j<=posts;j++)boxT(Tm,at(start+length*j/posts,depth),y+.015,.032,.88,.035,ry,TR.LG);
+    // The slab and top rail enclose both ends of every interior post.
+    for(let j=0;j<=posts;j++)boxT(Tm,at(start+length*j/posts,depth),y+.015,.032,.88,.035,ry,TR.LG,1,j>0&&j<posts);
   };
   const flankBalcony=(e,f,u)=>{
     const {at,ry}=frame(e),span=Math.min(3.25,e.L*.27),y=base+f*fh;
@@ -997,7 +977,7 @@ function graduateHall906(F,Tm,P,unused,S){
     if(f===0)continue;
     for(const h of [.49,.96])boxT(Tm,galleryPoint(galleryWidth/2,-.05),y+h,galleryWidth,.049,.048,galleryYaw,TR.DG);
     const posts=Math.ceil(galleryWidth/.86);
-    for(let j=0;j<=posts;j++)boxT(Tm,galleryPoint(galleryWidth*j/posts,-.05),y+.06,.033,.90,.04,galleryYaw,TR.DG);
+    for(let j=0;j<=posts;j++)boxT(Tm,galleryPoint(galleryWidth*j/posts,-.05),y+.06,.033,.90,.04,galleryYaw,TR.DG,1,j>0&&j<posts);
   }
   // The side reveals and the roof soffit enclose the recess right down to grade.
   for(const u of [0,galleryWidth])
@@ -1533,8 +1513,7 @@ function buildOne(b,key,MF,MFd,MT){
     P0=[first[0],first[1],second[0],second[1],second[2],second[3],first[2],first[3]];
     familyHalves=[first,second];
   }
-  windowBuilding=b;windows.begin(b);
-  const F=Acc(),Tm=Acc();sd=Math.floor(hashS(key)*1e6)+3;CELL=Math.floor(hashS(key+"c")*3000);
+  const F=Acc(),Tm=Acc();windowBuilding=b;windows.begin(b,F);sd=Math.floor(hashS(key)*1e6)+3;CELL=Math.floor(hashS(key+"c")*3000);
   let gmax=-1e9,gmin=1e9;for(const v of P0){const h=gh(v[0],v[1]);gmax=Math.max(gmax,h);gmin=Math.min(gmin,h);}
   // 외곽선 안쪽 몇 점도
   const cc=b.c;{const h=gh(cc[0],cc[1]);if(pip(cc[0],cc[1],P0))gmax=Math.max(gmax,h);}
@@ -2326,7 +2305,7 @@ function installSouth(b,key,S,F,Tm,MF,MFd,MT,gmin,top,FMIN,nW){
   m.castShadow=true;m.receiveShadow=true;m.userData.zoneSouth=key;m.updateMatrixWorld(true);
   if(S.floorSource)b.floorSource=S.floorSource;
   b.fl=nf;b.h=S.registeredHeight??nf*fh;b.ground=gmin;b.top=top;b.H=top-gmin;if(b.labelS)b.labelS.position.y=b.top+5;
-  windows.finish(b,G.scene);windowBuilding=null;
+  windows.bind(m,[b],G.scene,m);windowBuilding=null;
   return {key,dong:b.dong||"",fl:nf,low:-FMIN,walls:nW,tris:geo.index.count/3};}
 
 /* ───────── 후문 수위실(144): 청기와 팔작지붕, 흰 기둥 넷, 아래 붉은 벽돌 + 창, '안내' 띠 ───────── */
@@ -2350,29 +2329,36 @@ function guardHouse(MF,MT){const LM=window.Landmarks2,s=LM&&LM.guardSpot;if(!s)r
   boxT(Tm,c,yR-0.1,rw*2+0.3,0.3,0.4,ry,TR.TE,0.9);boxT(Tm,c,yR+0.2,0.35,0.5,0.35,ry,TR.TE,1);boxT(Tm,c,yR+0.7,0.18,0.35,0.18,ry,TR.TE,1);
   const mesh=new T.Mesh(toGeo([[F,0],[Tm,1]]),[MF,MT]);mesh.name="zs-guard144";mesh.castShadow=true;mesh.receiveShadow=true;G.scene.add(mesh);return mesh;}
 
-function build(){
-  gh=(window.Roads&&Roads.groundHeight)?Roads.groundHeight:G.hAt;const t0=performance.now();
-  const SZ=MOBILE?512:1024;const fa=facadeAtlas(SZ);labels=labelAtlas();
+function* build(){
+  gh=(window.Roads&&Roads.groundHeight)?Roads.groundHeight:G.hAt;
+  const SZ=MOBILE?512:1024;const fa=facadeAtlas(SZ);yield;labels=labelAtlas();
   const env=()=>(window.Render&&Render.envMap)||G.scene.environment||null;
   const mk=()=>{const m=new T.MeshStandardMaterial({color:"#ffffff",map:fa.map,roughness:1,metalness:1,roughnessMap:fa.rmt,metalnessMap:fa.rmt,vertexColors:true,emissive:0xffffff,emissiveMap:fa.em,emissiveIntensity:0,envMapIntensity:0.85});if(env())m.envMap=env();return m;};
   const MF=mk(),MFd=mk();
   const MT=new T.MeshLambertMaterial({color:"#ffffff",map:trimAtlas(MOBILE?128:256),vertexColors:true});
   if(window.NightLights&&NightLights.patch){try{NightLights.patch(MF,{kind:"lab",cells:[1,1],base:1,seed:31});NightLights.patch(MFd,{kind:"dorm",cells:[1,1],base:1,seed:57});}catch(e){}}
-  window.FacadeInstances.glazeLod(MF,MOBILE);window.FacadeInstances.glazeLod(MFd,MOBILE);
   addEventListener("gwanak:env",e=>{const em=e&&e.detail&&e.detail.envMap;if(em){for(const m of [MF,MFd]){m.envMap=em;m.needsUpdate=true;}}});
   const done=[];const miss=[];
-  for(const b of G.B){if(!API.owns(b))continue;const key=keyOf(b);try{const r=buildOne(b,key,MF,MFd,MT);if(r)done.push(r);else miss.push(key);}catch(e){console.warn("[ZoneSouth]",key,e);miss.push(key+":"+e.message);}}
+  const tick=()=>{try{windows.update(G,MOBILE);const e=nightK(G)*1.15;MF.emissiveIntensity=e;MFd.emissiveIntensity=e;}catch(err){console.warn("[ZoneSouth]",err);}};
+  setInterval(tick,300);API.windows=windows.stats;
+  const targets=G.B.filter(b=>API.owns(b)).sort((a,b)=>
+    Math.hypot(a.c[0]-G.P.x,a.c[1]-G.P.z)-Math.hypot(b.c[0]-G.P.x,b.c[1]-G.P.z));
+  for(const b of targets){
+    const key=keyOf(b);
+    try{const r=buildOne(b,key,MF,MFd,MT);if(r)done.push(r);else miss.push(key);}
+    catch(e){console.warn("[ZoneSouth]",key,e);miss.push(key+":"+e.message);}
+    yield;
+  }
   let guard=null;const tryGuard=(n)=>{if(guard||ONLY&&!ONLY.has("144"))return;const LM=window.Landmarks2;if(LM&&LM.guardSpot){try{guard=guardHouse(MF,MT);API.guard=guard;API.stats.guard=!!guard;}catch(e){console.warn("[ZoneSouth] 수위실",e);}}
     else if(n<120&&!(LM&&(LM.off||LM.ready&&!LM.guardSpot)))setTimeout(()=>tryGuard(n+1),500);};tryGuard(0);
-  API.built=done;API.stats.n=done.length;API.stats.miss=miss;API.stats.tris=done.reduce((s,r)=>s+r.tris,0);API.stats.ms=Math.round(performance.now()-t0);API.stats.tex=SZ;
-  API.windows=windows.stats;
-  const tick=()=>{try{windows.update(G,MOBILE);const e=nightK(G)*1.15;MF.emissiveIntensity=e;MFd.emissiveIntensity=e;}catch(err){}};setInterval(tick,300);tick();
+  API.built=done;API.stats.n=done.length;API.stats.miss=miss;API.stats.tris=done.reduce((s,r)=>s+r.tris,0);API.stats.tex=SZ;
+  tick();
   API.mats=[MF,MFd,MT];API.ready=true;console.log("[ZoneSouth]",JSON.stringify({n:done.length,miss,tris:API.stats.tris,ms:API.stats.ms}));
   try{dispatchEvent(new CustomEvent("zonesouth:ready"));}catch(e){}}
 
 (function wait(n){const g=window.__g;const BL=window.BUILDINGS;
   if(g&&g.B&&g.scene&&g.hAt&&g.camera&&(!BL||BL.off||BL.ready||n>300)){G=g;
-    const go=((f)=>window.BuildQueue?BuildQueue.wrap("ZoneSouth",f,{dong:"950"}):f)(()=>{try{build();}catch(e){console.warn("[ZoneSouth]",e);API.error=String(e&&e.stack||e);API.ready=true;}}); /* 첫 화면 뒤 가까운 것부터 짓기(perf.js BuildQueue) */
+    const go=()=>window.FacadeInstances.buildZone("ZoneSouth",build(),API);
     if(window.Roads&&!Roads.ready&&n<400)return setTimeout(()=>wait(n+1),100);go();}
   else if(n<1500)setTimeout(()=>wait(n+1),100);})(0);
 })();

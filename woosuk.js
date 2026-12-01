@@ -27,12 +27,9 @@ let sd=223;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
 const FL=5,FH=3.85,PAR=.45,BAY=3.0,EXT=1.40;
 
 /* ───────── 지오메트리 도우미 ───────── */
-function Acc(){return {p:[],n:[],u:[],c:[]};}
-function vtx(A,q){A.p.push(q[0],q[1],q[2]);A.n.push(q[3],q[4],q[5]);A.u.push(q[6],q[7]);A.c.push(q[8],q[8],q[8]);}
-function tri(A,a,b,c){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
-  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(nx*a[3]+ny*a[4]+nz*a[5]<0){vtx(A,a);vtx(A,c);vtx(A,b);}else{vtx(A,a);vtx(A,b);vtx(A,c);}}
-function quad(A,a,b,c,d){tri(A,a,b,c);tri(A,a,c,d);}
+const {acc:Acc,tri,quad,addFillLight}=BuildingGeometry;
 const toGeo=FacadeOpening.geometry;
+
 function pip(x,z,pts){let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i][0],zi=pts[i][1],xj=pts[j][0],zj=pts[j][1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))ins=!ins;}return ins;}
 function area(p){let a=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length];a+=q[0]*r[1]-r[0]*q[1];}return a/2;}
 /* 반평면 자르기(Sutherland-Hodgman): f(v) <= 0 인 쪽만 남김 */
@@ -105,9 +102,6 @@ function signTex(){
   g.fillStyle="#538bbb";g.fillText("223",numberX,42);
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
 const U_FILL={value:new T.Color(0,0,0)};
-function addFill(m,key){m.onBeforeCompile=s=>{s.uniforms.wsFill=U_FILL;
-    s.fragmentShader="uniform vec3 wsFill;\n"+s.fragmentShader.replace("#include <lights_fragment_end>","#include <lights_fragment_end>\n{float sk=1.0;\n#if NUM_DIR_LIGHTS > 0\nsk=1.0-0.75*max(dot(normal,directionalLights[0].direction),0.0);\n#endif\nreflectedLight.indirectDiffuse+=wsFill*sk*BRDF_Lambert(material.diffuseColor);}");};
-  m.customProgramCacheKey=()=>"ws-fill-"+key;return m;}
 
 /* ───────── 짓기 ───────── */
 let G=null,b=null;
@@ -155,7 +149,7 @@ function build(){
   const roofAt=(s,d)=>s<linkS?YP:s<0?(d<-linkDepth?YP:linkRoof):
     d>=-hallDepth?YB:d>=-plantDepth?terrace:plantRoof;
 
-  const CW=Acc(),CC=Acc(),CG=Acc();// 본체: 0 석재 외벽 아틀라스, 1 석재 마감, 2 유리
+  const CW=Acc(),CC=Acc(),CG=Acc(),windowJobs=[];// 본체: 0 석재 외벽 아틀라스, 1 석재 마감, 2 유리
   const aoK=(y,g)=>clamp(0.74+0.26*(y-g)/2.2,0.74,1);
   const vGr=y0=>y=>clamp((y-y0)/FH*0.5,0.002,0.498);
   // 한 변 조각(a..c)을 높이 ya..yb 로. uf(점) = u
@@ -197,7 +191,7 @@ function build(){
       for(let k=0;k<count;k++){
         const ySet=f===0?(street&&!link?-2.65:glazed?-1.75:-.5):link?-1.05:louver?-.32:0;
         const left=x0+k*pitch;
-        const emit=(kind,points,normal)=>{
+        const emit=(kind,points,normal,target)=>{
           const glass=kind==="glass",frame=kind==="frame";
           const normalX=ux*normal[0]+nx*normal[2],normalZ=uz*normal[0]+nz*normal[2];
           const v=points.map(([x,y,z])=>{
@@ -208,7 +202,7 @@ function build(){
               link&&kind==="wall"?.22:1;
             return [wx,y+y0,wz,normalX,normal[1],normalZ,u,tv,color];
           });
-          quad(glass?CG:CC,...v);
+          quad(target||(glass?CG:CC),...v);
         };
         if(blind||pitch<.4||fh<1.2){
           emit("wall",[[0,0,0],[pitch,0,0],[pitch,fh,0],[0,fh,0]],[0,0,1]);continue;
@@ -219,7 +213,9 @@ function build(){
           depth:louver?.47:glazed?.20:.31,frame:glazed?.05:.067,
           verticals:glazed?[]:[.49],horizontals:!glazed?[.38]:[],sillProjection:glazed?0:.07};
         FacadeOpening.surround(emit,pitch,fh,o);
-        FacadeOpening.write(emit,o);physicalWindows++;
+        FacadeOpening.write(emit,o,"inset");
+        windowJobs.push(A=>FacadeOpening.write((kind,points,normal)=>emit(kind,points,normal,A),o,"frame"));
+        physicalWindows++;
         if(louver){
           const q=[a[0]+ux*(left+.03)+nx*.02,a[1]+uz*(left+.03)+nz*.02];
           box(CC,q,y0,.09,fh,.52,Math.atan2(uz,ux),.9);
@@ -412,9 +408,9 @@ function build(){
 
   /* 재질, 메시 */
   const S=MOBILE?256:512;
-  const MW=addFill(new T.MeshLambertMaterial({color:"#ffffff",map:facadeAtlas(S,false),vertexColors:true,emissive:0xffd59a,emissiveMap:facadeAtlas(128,true),emissiveIntensity:0}),"w");
-  const MC=addFill(new T.MeshLambertMaterial({color:"#ffffff",map:stoneTex(),vertexColors:true}),"c");
-  const MG=addFill(new T.MeshPhongMaterial({color:"#ffffff",map:glassTex(false),vertexColors:true,specular:0x6a7a88,shininess:70,emissive:0xffd59a,emissiveMap:glassTex(true),emissiveIntensity:0}),"g");
+  const MW=addFillLight(new T.MeshLambertMaterial({color:"#ffffff",map:facadeAtlas(S,false),vertexColors:true,emissive:0xffd59a,emissiveMap:facadeAtlas(128,true),emissiveIntensity:0}),U_FILL);
+  const MC=addFillLight(new T.MeshLambertMaterial({color:"#ffffff",map:stoneTex(),vertexColors:true}),U_FILL);
+  const MG=addFillLight(new T.MeshPhongMaterial({color:"#ffffff",map:glassTex(false),vertexColors:true,specular:0x6a7a88,shininess:70,emissive:0xffd59a,emissiveMap:glassTex(true),emissiveIntensity:0}),U_FILL);
   const MS=new T.MeshLambertMaterial({map:signTex(),transparent:true,alphaTest:0.25,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
   const geo=toGeo([[CW,0],[CC,1],[CG,2]]);
   if(b.bldGeo){try{b.bldGeo.near&&b.bldGeo.near.dispose();b.bldGeo.far&&b.bldGeo.far.dispose();}catch(e){}b.bldGeo=null;}
@@ -426,8 +422,16 @@ function build(){
   b.woosuk={YT0,YR};
 
   /* 매 0.3초: 세부 거리 숨김, 밤 창문, 채움빛 */
+  function* frames(){
+    const A=Acc();
+    for(const add of windowJobs){add(A);yield;}
+    windowJobs.length=0;return toGeo([[A,1]]);
+  }
+  const updateWindows=FacadeOpening.streamFacade(b,geo,geo.index.count,MOBILE?140:240,
+    ()=>Math.hypot(G.camera.position.x-CX,G.camera.position.z-CZ),frames,
+    count=>{API.stats.tris=count+det.geometry.index.count/3;});
   const NEAR=MOBILE?450:700;let hemi=null;
-  const tick=()=>{try{const c=G.camera.position,d=Math.hypot(c.x-CX,c.z-CZ);det.visible=d<NEAR&&m.visible&&!b.collapsed;
+  const tick=()=>{try{updateWindows();const c=G.camera.position,d=Math.hypot(c.x-CX,c.z-CZ);det.visible=d<NEAR&&m.visible&&!b.collapsed;
     const e=G.MATS&&G.MATS.brick?G.MATS.brick[1].emissiveIntensity:0;MW.emissiveIntensity=e*1.1;MG.emissiveIntensity=e*0.85;
     if(!hemi)G.scene.traverse(o=>{if(o.isHemisphereLight&&!hemi)hemi=o;});
     if(hemi){const fk=(window.BUILDINGS&&BUILDINGS.fillK)||1.4;U_FILL.value.copy(hemi.color).lerp(hemi.groundColor,0.35).multiplyScalar(hemi.intensity*fk);}
@@ -435,7 +439,7 @@ function build(){
   setInterval(tick,300);tick();
   API.mesh=m;API.detail=det;
   API.stats=Object.assign(API.stats,{YT0:+YT0.toFixed(2),lower:-FMIN,YR:+YR.toFixed(2),ground:[+gmin.toFixed(2),+gmax.toFixed(2)],ent,entMid:[+EM[0].toFixed(1),+EM[1].toFixed(1)],
-    axis:[+AX[0].toFixed(2),+AX[1].toFixed(2)],glassLen:+hallWidth.toFixed(2),windows:physicalWindows,roofKit:roofSpots.length,tris:(geo.attributes.position.count+det.geometry.attributes.position.count)/3,tex:S});
+    axis:[+AX[0].toFixed(2),+AX[1].toFixed(2)],glassLen:+hallWidth.toFixed(2),windows:physicalWindows,roofKit:roofSpots.length,tris:(geo.index.count+det.geometry.index.count)/3,tex:S});
   API.ready=true;console.log("[WS]",JSON.stringify(API.stats));
 }
 

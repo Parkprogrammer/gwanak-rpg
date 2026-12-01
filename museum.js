@@ -32,15 +32,9 @@ const CUTZ=-287,CUTX=77,CUTE=-272;// 날개 경계(z), 입구동 동쪽 경계(x
 const zoneH=(x,z)=>z<CUTZ?HW:(x<CUTX&&z<CUTE)?HE:HT;
 
 /* ───────── 지오메트리 도우미 ───────── */
-function Acc(){return {p:[],n:[],u:[],c:[]};}
-function vtx(A,q){A.p.push(q[0],q[1],q[2]);A.n.push(q[3],q[4],q[5]);A.u.push(q[6],q[7]);A.c.push(q[8],q[8],q[8]);}
-function tri(A,a,b,c){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
-  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(nx*a[3]+ny*a[4]+nz*a[5]<0){vtx(A,a);vtx(A,c);vtx(A,b);}else{vtx(A,a);vtx(A,b);vtx(A,c);}}
-function quad(A,a,b,c,d){tri(A,a,b,c);tri(A,a,c,d);}
-function toGeo(list){const P=[],N=[],U=[],K=[];const g=new T.BufferGeometry();let off=0;
-  for(const [A,mi] of list){const n=A.p.length/3;if(!n)continue;P.push(...A.p);N.push(...A.n);U.push(...A.u);K.push(...A.c);g.addGroup(off,n,mi);off+=n;}
-  g.setAttribute("position",new T.Float32BufferAttribute(P,3));g.setAttribute("normal",new T.Float32BufferAttribute(N,3));
-  g.setAttribute("uv",new T.Float32BufferAttribute(U,2));g.setAttribute("color",new T.Float32BufferAttribute(K,3));g.computeBoundingSphere();g.computeBoundingBox();return g;}
+const {acc:Acc,tri,quad,addFillLight}=BuildingGeometry;
+const toGeo=FacadeOpening.geometry;
+
 function pip(x,z,pts){let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i][0],zi=pts[i][1],xj=pts[j][0],zj=pts[j][1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))ins=!ins;}return ins;}
 function area(p){let a=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length];a+=q[0]*r[1]-r[0]*q[1];}return a/2;}
 function clipPoly(p,f){const out=[];for(let i=0;i<p.length;i++){const a=p[i],c=p[(i+1)%p.length],fa=f(a),fc=f(c);
@@ -83,9 +77,6 @@ function signTex(){const [c,g]=cv(512,128);g.clearRect(0,0,512,128);g.textAlign=
   g.fillStyle="#2c3550";g.font="bold 64px sans-serif";g.fillText("70",448,96);
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
 const U_FILL={value:new T.Color(0,0,0)};
-function addFill(m,key){m.onBeforeCompile=s=>{s.uniforms.muFill=U_FILL;
-    s.fragmentShader="uniform vec3 muFill;\n"+s.fragmentShader.replace("#include <lights_fragment_end>","#include <lights_fragment_end>\n{float sk=1.0;\n#if NUM_DIR_LIGHTS > 0\nsk=1.0-0.75*max(dot(normal,directionalLights[0].direction),0.0);\n#endif\nreflectedLight.indirectDiffuse+=muFill*sk*BRDF_Lambert(material.diffuseColor);}");};
-  m.customProgramCacheKey=()=>"mu-fill-"+key;return m;}
 
 /* ───────── 짓기 ───────── */
 let G=null,b=null;
@@ -214,8 +205,8 @@ function build(){
 
   /* 재질, 메시 */
   const S=MOBILE?256:512;
-  const MS=addFill(new T.MeshLambertMaterial({color:"#ffffff",map:stoneTex(S),vertexColors:true}),"s");
-  const MK=addFill(new T.MeshLambertMaterial({color:"#ffffff",map:capTex(),vertexColors:true}),"k");
+  const MS=addFillLight(new T.MeshLambertMaterial({color:"#ffffff",map:stoneTex(S),vertexColors:true}),U_FILL);
+  const MK=addFillLight(new T.MeshLambertMaterial({color:"#ffffff",map:capTex(),vertexColors:true}),U_FILL);
   const MG=new T.MeshPhongMaterial({color:"#ffffff",map:glassTex(false),vertexColors:true,specular:0x6f7c86,shininess:70,emissive:0xffd59a,emissiveMap:glassTex(true),emissiveIntensity:0});
   const MT=new T.MeshLambertMaterial({map:signTex(),transparent:true,alphaTest:0.25,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
   const geo=toGeo([[CS,0],[CK,1],[CG,2]]);
@@ -237,7 +228,7 @@ function build(){
   setInterval(tick,300);tick();
   API.mesh=m;API.detail=det;
   API.stats=Object.assign(API.stats,{Y0:+Y0.toFixed(2),ground:[+gmin.toFixed(2),+gmax.toFixed(2)],drum:DR&&{x:+DR.x.toFixed(1),z:+DR.z.toFixed(1),r:+DR.r.toFixed(2)},
-    zones:zones.length,walls:nWall,glass:nGlass,entMid:EM&&[+EM[0].toFixed(1),+EM[1].toFixed(1)],clere:!!clere,roofKit:kit,tris:(geo.attributes.position.count+det.geometry.attributes.position.count)/3,tex:S});
+    zones:zones.length,walls:nWall,glass:nGlass,entMid:EM&&[+EM[0].toFixed(1),+EM[1].toFixed(1)],clere:!!clere,roofKit:kit,tris:(geo.index.count+det.geometry.index.count)/3,tex:S});
   API.ready=true;console.log("[MU]",JSON.stringify(API.stats));
 }
 

@@ -1,0 +1,278 @@
+{
+  "2026-11-30": {
+    "node": "v20.14.0",
+    "capabilities": {
+      "view": 1
+    },
+    "variants": [
+      {
+        "ws": "8.23.1",
+        "files": {
+          "node.js": "d7d5e14b89662ca35e32d20908e9a9d897b5e8a1beb055071556642271ac5756",
+          "world.js": "7c1cb889503cefe129ee95f43e36a51b33007eb7880a8f1f3384a8ba481bc370"
+        }
+      }
+    ],
+    "results": [
+      {
+        "round": 1,
+        "variant": 0,
+        "scenario": "mixed96",
+        "players": 96,
+        "seconds": 150.407121,
+        "serverCpuMs": 3330.32,
+        "serverCpuMsPerSecond": 22.142036745720308,
+        "driverCpuMs": 2709.22,
+        "eventLoopP99Ms": 11.689983,
+        "eventLoopMaxMs": 46.858239,
+        "eventLoopUtilization": 0.021082935965584578,
+        "serverRssMiB": 93.671875,
+        "positionsIn": 12000,
+        "rxBytes": 24213725,
+        "rxFrames": 102069,
+        "expected": 372000,
+        "delivered": 372000,
+        "pingCount": 480,
+        "viewWelcomes": 108,
+        "syncPackets": 108,
+        "syncRows": 1860,
+        "exitRows": 0,
+        "spans": {
+          "tick": {
+            "calls": 30,
+            "ms": 1.58020600000782
+          },
+          "flushP": {
+            "calls": 2843,
+            "ms": 1336.4527530006735
+          }
+        },
+        "receiveP95Ms": 152.35841600000276,
+        "pingP95Ms": 2.493332999998529,
+        "helloP95Ms": 26.894208000000006,
+        "lifecycle": {
+          "saveSent": 160,
+          "saved": 160,
+          "saveMinBytes": 14269,
+          "saveMaxBytes": 14272,
+          "restored": 12,
+          "rosterRequests": 39,
+          "rosterReplies": 39,
+          "chats": 15,
+          "chatReceipts": 480,
+          "diskSnapshots": 61,
+          "persisted": 96,
+          "databaseBytes": 1880057
+        },
+        "usageSamples": [
+          {
+            "seconds": 4.624999999987267e-05,
+            "rssMiB": 83.8125,
+            "cumulativeCpuMs": 0.182,
+            "snapshotRenames": 0
+          },
+          {
+            "seconds": 15.000415958,
+            "rssMiB": 107.71875,
+            "cumulativeCpuMs": 526.806,
+            "snapshotRenames": 6
+          },
+          {
+            "seconds": 30.002766708,
+            "rssMiB": 111.125,
+            "cumulativeCpuMs": 905.052,
+            "snapshotRenames": 12
+          },
+          {
+            "seconds": 45.002600333,
+            "rssMiB": 113.46875,
+            "cumulativeCpuMs": 1262.46,
+            "snapshotRenames": 18
+          },
+          {
+            "seconds": 60.002377958,
+            "rssMiB": 130.4375,
+            "cumulativeCpuMs": 1574.086,
+            "snapshotRenames": 24
+          },
+          {
+            "seconds": 75.003247041,
+            "rssMiB": 103.84375,
+            "cumulativeCpuMs": 1847.238,
+            "snapshotRenames": 30
+          },
+          {
+            "seconds": 90.00413325,
+            "rssMiB": 116.8125,
+            "cumulativeCpuMs": 2206.595,
+            "snapshotRenames": 36
+          },
+          {
+            "seconds": 105.004292166,
+            "rssMiB": 120.5,
+            "cumulativeCpuMs": 2507.283,
+            "snapshotRenames": 42
+          },
+          {
+            "seconds": 120.005286708,
+            "rssMiB": 93.078125,
+            "cumulativeCpuMs": 2791.262,
+            "snapshotRenames": 48
+          },
+          {
+            "seconds": 135.005535458,
+            "rssMiB": 102.078125,
+            "cumulativeCpuMs": 3040.476,
+            "snapshotRenames": 55
+          },
+          {
+            "seconds": 150.006796208,
+            "rssMiB": 93.34375,
+            "cumulativeCpuMs": 3326.666,
+            "snapshotRenames": 61
+          }
+        ],
+        "reconnects": 12,
+        "reconnectP95Ms": 5.957499999989523
+      }
+    ]
+  },
+  "2026-12-01": {
+    "node": "v20.14.0",
+    "capabilities": {
+      "view": 1
+    },
+    "variants": [
+      {
+        "ws": "8.23.1",
+        "files": {
+          "node.js": "7cecbefa6f0cd59c510b269087e9870f3bd1e3074e84a07bbaef3d3e3daacae6",
+          "world.js": "18f7b77c7a8a7ea2e3408a49f6ca4c9ce34ef9165174fbf23eb99f08cce9839e"
+        }
+      }
+    ],
+    "results": [
+      {
+        "round": 1,
+        "variant": 0,
+        "scenario": "mixed96",
+        "players": 96,
+        "seconds": 150.39880424999998,
+        "serverCpuMs": 3127.989,
+        "serverCpuMsPerSecond": 20.797964555625782,
+        "driverCpuMs": 3176.462,
+        "eventLoopP99Ms": 11.616255,
+        "eventLoopMaxMs": 13.844479,
+        "eventLoopUtilization": 0.01803856000595734,
+        "serverRssMiB": 81.1875,
+        "positionsIn": 12000,
+        "rxBytes": 24213533,
+        "rxFrames": 102057,
+        "expected": 372000,
+        "delivered": 372000,
+        "pingCount": 480,
+        "viewWelcomes": 108,
+        "syncPackets": 108,
+        "syncRows": 1860,
+        "exitRows": 0,
+        "spans": {
+          "tick": {
+            "calls": 30,
+            "ms": 1.469875999991018
+          },
+          "flushP": {
+            "calls": 2843,
+            "ms": 1416.0881169997028
+          }
+        },
+        "receiveP95Ms": 152.401457999993,
+        "pingP95Ms": 3.03058400000009,
+        "helloP95Ms": 8.715374999999995,
+        "lifecycle": {
+          "saveSent": 160,
+          "saved": 160,
+          "saveMinBytes": 14269,
+          "saveMaxBytes": 14272,
+          "restored": 12,
+          "rosterRequests": 39,
+          "rosterReplies": 39,
+          "chats": 15,
+          "chatReceipts": 480,
+          "diskSnapshots": 59,
+          "persisted": 96,
+          "databaseBytes": 1880099
+        },
+        "usageSamples": [
+          {
+            "seconds": 2.7708000000075118e-05,
+            "rssMiB": 78.359375,
+            "cumulativeCpuMs": 0.123,
+            "snapshotRenames": 0
+          },
+          {
+            "seconds": 15.000353291000001,
+            "rssMiB": 80.421875,
+            "cumulativeCpuMs": 549.648,
+            "snapshotRenames": 6
+          },
+          {
+            "seconds": 30.000756791,
+            "rssMiB": 89.125,
+            "cumulativeCpuMs": 948.837,
+            "snapshotRenames": 11
+          },
+          {
+            "seconds": 45.001198375,
+            "rssMiB": 89.625,
+            "cumulativeCpuMs": 1247.978,
+            "snapshotRenames": 17
+          },
+          {
+            "seconds": 60.001758041,
+            "rssMiB": 89.75,
+            "cumulativeCpuMs": 1516.048,
+            "snapshotRenames": 23
+          },
+          {
+            "seconds": 75.0023995,
+            "rssMiB": 90.25,
+            "cumulativeCpuMs": 1811.524,
+            "snapshotRenames": 29
+          },
+          {
+            "seconds": 90.002989166,
+            "rssMiB": 78.703125,
+            "cumulativeCpuMs": 2138.337,
+            "snapshotRenames": 35
+          },
+          {
+            "seconds": 105.003306708,
+            "rssMiB": 76.046875,
+            "cumulativeCpuMs": 2396.503,
+            "snapshotRenames": 41
+          },
+          {
+            "seconds": 120.004285583,
+            "rssMiB": 76.203125,
+            "cumulativeCpuMs": 2644.001,
+            "snapshotRenames": 47
+          },
+          {
+            "seconds": 135.00585779099998,
+            "rssMiB": 79.890625,
+            "cumulativeCpuMs": 2882.954,
+            "snapshotRenames": 53
+          },
+          {
+            "seconds": 150.006012791,
+            "rssMiB": 81.0625,
+            "cumulativeCpuMs": 3123.251,
+            "snapshotRenames": 59
+          }
+        ],
+        "reconnects": 12,
+        "reconnectP95Ms": 3.247540999989724
+      }
+    ]
+  }
+}

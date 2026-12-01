@@ -4,7 +4,7 @@
 
    요청별 처리(route 함수, tests/pwatest.js가 Node에서 검사한다)
      pass        캐시에 손대지 않음: GET이 아닌 것, 다른 주소(멀티플레이 서버 API, 웹소켓 등), 범위 밖
-     net         네트워크 먼저, 실패하면 캐시: 페이지(index.html, field.html), ?v= 없는 js/css(섞이면 깨지므로)
+     net         네트워크 먼저, 실패하면 캐시: 페이지(index.html, field.html), 모델 파일 목록, ?v= 없는 js/css(섞이면 깨지므로)
      cache       캐시 먼저: ?v= 가 붙은 파일(그 버전에선 안 바뀜). shell-<BUILD> 캐시
      swr         캐시를 바로 주고 뒤에서 새로 받아 둠: campus.json 같은 큰 JSON, 텍스처, 모델, 사진, 아이콘. rt 캐시(버전과 상관없이 유지)
      font        Google Fonts(css, 글꼴 파일)도 swr, fonts 캐시
@@ -34,6 +34,8 @@ function route(url, req) {
   if (DEV) return "net";
   if (url.searchParams.has("v")) return "cache";
   if (/\.(?:js|mjs|css)$/.test(url.pathname)) return "net";
+  // 모델 이름이 바뀌면 새 목록을 받고, 오프라인에서는 마지막으로 받은 목록을 쓴다.
+  if (url.pathname === SCOPE.pathname + "models/manifest.json") return "net";
   if (STATIC_RE.test(url.pathname)) return "swr";
   return "net";
 }

@@ -1,11 +1,31 @@
 // 셔틀 점검: 노선(302동 포함 순환), 시간표 정시성, 정류장 대기 시간, 배속별 정류장 건너뜀, 플레이어 대기 시 잠깐 정차, Shuttle.plan/board/alightAt, HUD
 // 실행: NODE_PATH=... flock /tmp/pw.lock node tests/run.js tests/shuttletest.js /tmp/sh
-const {chromium}=require('playwright');const URL=(process.argv[2]||'http://localhost:8765/index.html')+'?server=off',OUT=process.argv[3]||'.';
+const {chromium}=require('playwright');const URL=(process.argv[2]||'http://localhost:8765/index.html')+'?mode=single&server=off&role=student&tut=0&gfx=low',OUT=process.argv[3]||'.';
 const results=[];const ok=(name,cond,info='')=>{results.push([cond?'PASS':'FAIL',name,info]);};
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const p=await b.newPage({viewport:{width:1000,height:640}});const errs=[];p.on('pageerror',e=>errs.push('pageerror: '+e.message));
-await p.goto(URL,{waitUntil:'commit'});await p.waitForFunction(()=>window.__g&&window.Shuttle&&window.Shuttle.ready,null,{timeout:120000});await p.waitForTimeout(2500);
-await p.evaluate(()=>{const g=__g;g.setSpeed(0);document.getElementById('card').hidden=true;g.P.x=-900;g.P.z=-950;g.t=Math.floor(g.t/1440)*1440+9*60;g.simStep(0.01,true);});
+await p.goto(URL,{waitUntil:'domcontentloaded'});
+await p.waitForFunction(()=>window.Shuttle?.ready&&window.__rpg?.started&&window.__rpg.role==='student',null,{timeout:120000});
+await p.evaluate(()=>{const g=__g;g.closeCard();g.setSpeed(0);g.P.x=-900;g.P.z=-950;g.t=Math.floor(g.t/1440)*1440+9*60;g.simStep(0.01,true);});
+// 실제 셔틀 모델을 기다려야 다운로드 실패 시의 대체 모델이 예산 검사를 통과하지 않는다.
+await p.waitForFunction(() => window.ASSETS?.ready, null, {timeout:120000});
+const fleet = await p.evaluate(() => {
+  const geometries = new Set();
+  const triangles = __g.buses.map(bus => {
+    let count = 0;
+    bus.mesh.userData.model.traverseVisible(part => {
+      if (!part.isMesh) return;
+      const g = part.geometry;
+      geometries.add(g);
+      count += (g.index?.count ?? g.attributes.position.count) / 3;
+    });
+    return count;
+  });
+  return {loaded: ASSETS.stats.glb.includes("bus"), shared: geometries.size, triangles};
+});
+ok('운행 셔틀은 지오메트리 하나를 공유하고 한 대당 1,000삼각형 미만',
+   fleet.loaded && fleet.shared === 1 && fleet.triangles.length > 0 && fleet.triangles.every(n => n > 0 && n < 1000),
+   fleet.triangles.join(', '));
 // 1) 노선
 const R=await p.evaluate(()=>{const L=Shuttle.lines(),S=__g.SH;return {L,closed:S.LINES.map(l=>Math.hypot(l.pts[0][0]-l.pts[l.pts.length-1][0],l.pts[0][1]-l.pts[l.pts.length-1][1])),
   v:S.LINES.map(l=>Math.round(l.v)),stops:Shuttle.stops().length,buses:__g.buses.length,g302:Math.round(S.LINES[0].arr[S.LINES[0].stops.findIndex(s=>s.id==='d302')]*10)/10,
@@ -70,19 +90,40 @@ ok('plan: 302동→호암 결과',PL.hoam&&PL.hoam.walkMin>0,PL.hoam&&`${PL.hoam
 const AB=await p.evaluate(()=>{const g=__g,S=g.SH,P=g.P;const a=S.stopById('gate').c,z=S.stopById('d302').c;const pl=Shuttle.plan(a[0],a[1],z[0]+30,z[1]+20);
   P.x=pl.board.x;P.z=pl.board.z;const t0=g.t;let k=0,ok1=false;while(!P.riding&&k<4000){g.simStep(0.05,true);k++;if(g.boardableBus())ok1=Shuttle.board()||ok1;}
   const line=P.riding&&P.riding.line.id,al=Shuttle.alightAt(pl.alight.stop),st=Shuttle.status();
-  // HUD 문구
-  g.setSpeed(1);return new Promise(res=>setTimeout(()=>{const hint=document.getElementById('hint').innerText;g.setSpeed(0);
-    let j=0;while(P.riding&&j<20000){g.simStep(0.05,true);j++;}const s=S.stopById(pl.alight.stop);
-    res({boarded:ok1,line,plannedLine:pl.line,al,st,hint,arrive:Math.round(Math.hypot(P.x-s.c[0],P.z-s.c[1])),took:+(g.t-t0).toFixed(1),planned:pl.busMin-pl.legs[0].min-pl.legs[pl.legs.length-1].min});},700));});
+  g.closeCard();g.setSpeed(1);
+  return {boarded:ok1,line,plannedLine:pl.line,al,st,t0,planned:pl.busMin-pl.legs[0].min-pl.legs[pl.legs.length-1].min};});
+// HUD는 게임 프레임에서 갱신되므로 고정 시간 대신 실제 탑승 안내가 나타날 때까지 기다린다.
+const hint=p.locator('#hint');
+const ridingHint=hint.filter({hasText:/다음|곧 출발/}).filter({hasText:/302동/});
+async function visibleHint(locator){
+  try{await locator.waitFor({state:'visible',timeout:60000});return await locator.innerText();}
+  catch(e){
+    if(e.name!=='TimeoutError')throw e;
+    console.error('셔틀 HUD 대기 시간 초과',await p.evaluate(()=>({
+      hintShown:document.getElementById('hint').checkVisibility(),
+      hint:document.getElementById('hint').textContent,
+      card:document.getElementById('card').hidden?null:document.getElementById('cwho').textContent,
+      riding:Shuttle.status()
+    })));
+    return '';
+  }
+}
+AB.hint=await visibleHint(ridingHint);
+Object.assign(AB,await p.evaluate(({st,t0})=>{const g=__g,P=g.P;g.setSpeed(0);
+  let j=0;while(P.riding&&j<20000){g.simStep(0.05,true);j++;}const s=g.SH.stopById(st.dest);
+  return {arrive:Math.round(Math.hypot(P.x-s.c[0],P.z-s.c[1])),took:+(g.t-t0).toFixed(1)};},AB));
 ok('Shuttle.board(): 계획한 노선 탑승',AB.boarded&&AB.line===AB.plannedLine,`${AB.line} / 계획 ${AB.plannedLine}`);
 ok('Shuttle.alightAt(), status()',AB.al&&AB.al.ok&&AB.st&&AB.st.dest===('d302'),JSON.stringify(AB.st));
 ok('탑승 중 HUD: 다음 정류장, 도착 예정',/다음|곧 출발/.test(AB.hint)&&/302동/.test(AB.hint),AB.hint);
 ok('목적지 도착 후 하차, 걸린 시간 ≈ 계획',AB.arrive<12&&Math.abs(AB.took-AB.planned)<2.5,`${AB.arrive}m, 대기+탑승 ${AB.took}분 (계획 ${AB.planned.toFixed(1)}분)`);
 // 9) 정류장 HUD
-const SH=await p.evaluate(()=>new Promise(res=>{const g=__g,s=g.SH.stopById('pp2');g.P.x=s.c[0]+3;g.P.z=s.c[1]+3;g.setSpeed(1);document.getElementById('card').hidden=true;
-  setTimeout(()=>{res(document.getElementById('hint').innerText);g.setSpeed(0);},800);}));
+await p.evaluate(()=>{const g=__g,s=g.SH.stopById('pp2');g.P.x=s.c[0]+3;g.P.z=s.c[1]+3;g.closeCard();g.setSpeed(1);});
+const stopHint=hint.filter({hasText:/제2파워플랜트/}).filter({hasText:/교내순환/});
+const SH=await visibleHint(stopHint);
+await p.evaluate(()=>__g.setSpeed(0));
 ok('정류장 HUD: 노선별 다음 셔틀',/교내순환/.test(SH)&&/정류장|셔틀 타기/.test(SH),SH);
 await p.screenshot({path:OUT+'/shuttle.png'});
 ok('페이지 오류 없음',errs.length===0,errs.slice(0,4).join(' | '));
 for(const r of results)console.log(r[0],r[1],r[2]?', '+r[2]:'');
-console.log(results.filter(r=>r[0]==='FAIL').length?'SOME FAILED':'ALL PASS');await b.close();})();
+const failed=results.some(r=>r[0]==='FAIL');
+console.log(failed?'SOME FAILED':'ALL PASS');if(failed)process.exitCode=1;await b.close();})();

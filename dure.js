@@ -73,11 +73,7 @@ function tri(A,a,b,c,ua,ub,uc,k,n,wk){if(n){const e1=[b[0]-a[0],b[1]-a[1],b[2]-a
     const cx=e1[1]*e2[2]-e1[2]*e2[1],cy=e1[2]*e2[0]-e1[0]*e2[2],cz=e1[0]*e2[1]-e1[1]*e2[0];if(cx*n[0]+cy*n[1]+cz*n[2]<0){let t=b;b=c;c=t;t=ub;ub=uc;uc=t;}}
   A.p.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);A.u.push(ua[0],ua[1],ub[0],ub[1],uc[0],uc[1]);for(let i=0;i<3;i++){A.c.push(k[0],k[1],k[2]);A.w.push(wk||0);}}
 function quad(A,a,b,c,d,ua,ub,uc,ud,k,n,wk){tri(A,a,b,c,ua,ub,uc,k,n,wk);tri(A,a,c,d,ua,uc,ud,k,n,wk);}
-function geoOf(parts,withW){const g=new T.BufferGeometry();const P=[],U=[],C=[],W=[];let s=0;
-  parts.forEach((A,i)=>{for(const v of A.p)P.push(v);for(const v of A.u)U.push(v);for(const v of A.c)C.push(v);for(const v of A.w)W.push(v);const n=A.p.length/3;if(parts.length>1)g.addGroup(s,n,i);s+=n;});
-  g.setAttribute("position",new T.Float32BufferAttribute(P,3));g.setAttribute("uv",new T.Float32BufferAttribute(U,2));g.setAttribute("color",new T.Float32BufferAttribute(C,3));
-  if(withW)g.setAttribute("wk",new T.Float32BufferAttribute(W,1));
-  g.computeVertexNormals();g.computeBoundingSphere();g.computeBoundingBox();return g;}
+const geoOf=(parts,withW)=>BuildingGeometry.flatParts(parts,{windowKey:withW});
 const area=p=>{let s=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];s+=a[0]*b[1]-b[0]*a[1];}return s/2;};
 function pip(x,z,P){let ins=false;for(let i=0,j=P.length-1;i<P.length;j=i++){if((P[i][1]>z)!==(P[j][1]>z)&&x<(P[j][0]-P[i][0])*(z-P[i][1])/(P[j][1]-P[i][1])+P[i][0])ins=!ins;}return ins;}
 function nrm(a,b,s){const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1;return [dz/L*s,-dx/L*s];}
@@ -158,6 +154,7 @@ function build(){
   // broad punched openings between pale stone piers (SNU reopening photo, 2020).
   // https://www.snu.ac.kr/snunow/snu_story?bbsidx=130405&md=v
   let modeledOpenings=0;
+  const galleryFrames=[];
   function galleryBand(pl,nOut,B,total){
     if(B.y0==null||(!B.g&&!(B.wk===1||B.wk===4)))return false;
     const spans=[];let length=0;
@@ -179,16 +176,19 @@ function build(){
         const o={left,right:width-left,bottom:B.g?0:.70,top:B.g?h:Math.min(3.48,h-.24),
           depth:B.g?.14:.30,frame:B.g?.082:.075,frameDepth:.092,
           verticals:B.g?[]:[.50],horizontals:B.g?[.50]:B.wk===4?[.72]:[]};
-        const emit=(kind,corners,normal)=>{
-          const v=corners.map(c=>pos(c,lo)),norm=[normal[0]*tangent[0]+normal[2]*n[0],normal[1],normal[0]*tangent[1]+normal[2]*n[2]];
-          const t=kind==='glass'?corners.map(c=>[.024+((bay%4)+.78*c[0]/width)*.25,.028+(((Math.abs(Math.round((lo-Y0)/FH))+bay)%4)+.76*c[1]/h)*.25]):
-            corners.map(c=>sUV(total*bay/count+c[0],lo+c[1]));
+        const floor=lo;
+        const emit=(target,kind,corners,normal)=>{
+          const v=corners.map(c=>pos(c,floor)),norm=[normal[0]*tangent[0]+normal[2]*n[0],normal[1],normal[0]*tangent[1]+normal[2]*n[2]];
+          const t=kind==='glass'?corners.map(c=>[.024+((bay%4)+.78*c[0]/width)*.25,.028+(((Math.abs(Math.round((floor-Y0)/FH))+bay)%4)+.76*c[1]/h)*.25]):
+            corners.map(c=>sUV(total*bay/count+c[0],floor+c[1]));
           const stone=kind==='wall',color=stone?WH:kind==='reveal'?AO:kind==='frame'?(B.g?[.72,.76,.72]:[.50,.54,.53]):WH;
-          quad(kind==='glass'?GZ:S,...v,...t,color,norm,stone?0:3);
+          quad(target,...v,...t,color,norm,stone?0:3);
         };
         if(h>1&&o.top>o.bottom+.1){
-          window.FacadeOpening.surround(emit,width,h,o);window.FacadeOpening.write(emit,o);modeledOpenings++;
-        }else emit('wall',[[0,0,0],[width,0,0],[width,h,0],[0,h,0]],[0,0,1]);
+          const fixed=(kind,c,n)=>emit(kind==='glass'?GZ:S,kind,c,n);
+          FacadeOpening.surround(fixed,width,h,o);FacadeOpening.write(fixed,o,"inset");
+          galleryFrames.push([o,emit]);modeledOpenings++;
+        }else emit(S,'wall',[[0,0,0],[width,0,0],[width,h,0],[0,h,0]],[0,0,1]);
         lo=hi;
       }
     }
@@ -336,7 +336,7 @@ function build(){
   for(const [u,v] of LAMPS){const w=W2(u,v);if(ibkPave(w[0],w[1])||otherB(w[0],w[1])||inBldL(u,v)||carRoad(w[0],w[1]))continue;const y=sY(u,v);
     boxL(PZ,u-0.16,u+0.16,v-0.16,v+0.16,y-0.1,y+0.45,POLE,0,PPLAIN);boxL(PZ,u-0.07,u+0.07,v-0.07,v+0.07,y+0.45,y+3.55,POLE,0,PPLAIN);boxL(PZ,u-0.11,u+0.11,v-0.11,v+0.11,y+3.55,y+3.7,POLE,0,PPLAIN);
     lampTop.push(P(u,y+3.98,v));}
-  /* 낙엽수(앙상한 가지는 광장 메시, 잎은 등 메시라 겨울엔 잎만 빠짐) */
+  /* 낙엽수: 겨울에도 보이는 가지는 광장 메시, 수관은 사진 인스턴스 */
   const TREES=[[-18.5,6],[-18.5,24],[-18,37],[-13.2,0.3],[-9,46.2],[36,8],[36.5,21],[17,-5.5]];const crowns=[];
   const BARK=[0.33,0.29,0.25];
   const beam=(p0,p1,w)=>{const d=[p1[0]-p0[0],p1[1]-p0[1],p1[2]-p0[2]],L=Math.hypot(d[0],d[1],d[2])||1;const dn=[d[0]/L,d[1]/L,d[2]/L];
@@ -353,8 +353,8 @@ function build(){
       const e=[top[0]+Math.cos(a)*Math.cos(el)*len,top[1]+Math.sin(el)*len,top[2]+Math.sin(a)*Math.cos(el)*len];beam(top,e,0.16);
       for(let j=0;j<2;j++){const t=0.55+rnd()*0.3,s0=[lerp(top[0],e[0],t),lerp(top[1],e[1],t),lerp(top[2],e[2],t)],a2=a+(j?0.7:-0.7)+(rnd()-0.5)*0.4,l2=1.4+rnd()*1.0;
         beam(s0,[s0[0]+Math.cos(a2)*l2*0.7,s0[1]+l2*0.75,s0[2]+Math.sin(a2)*l2*0.7],0.07);}
-      crowns.push([e[0],e[1]+0.3,e[2],1.5+rnd()*0.6]);}
-    crowns.push([top[0],top[1]+3.1,top[2],2.2+rnd()*0.5]);nTree++;}
+    }
+    crowns.push({x:top[0],y:top[1]+2.85,z:top[2],yaw:ph,width:5.5+rnd(),height:4.9});nTree++;}
 
   /* 재질 */
   const env=()=>(window.Render&&Render.envMap)||G.scene.environment||null;
@@ -370,24 +370,24 @@ function build(){
   const grp=new T.Group();grp.name="dure";G.scene.add(grp);
   const plaza=new T.Mesh(geoOf([PZ]),PZM);plaza.name="dure-plaza";plaza.receiveShadow=true;plaza.castShadow=!LOW;
   const sign=new T.Mesh(geoOf([SG]),SGM);sign.name="dure-sign";
-  /* 등 갓 + 나무 잎: 법선 있는 구, 겨울엔 drawRange 로 잎만 뺌 */
-  const LP=[],LN=[],LC=[],LU=[];const sphere=(cx,cy,cz,r,col,uvx,detail)=>{const g0=(detail?new T.IcosahedronGeometry(r,1):new T.SphereGeometry(r,10,7)).toNonIndexed();const pa=g0.attributes.position.array;
-    for(let i=0;i<pa.length;i+=3){const x=pa[i],y=pa[i+1],z=pa[i+2],l=Math.hypot(x,y,z)||1;const sq=detail?0.8:1;LP.push(cx+x,cy+y*sq,cz+z);LN.push(x/l,y/l,z/l);LC.push(col[0],col[1],col[2]);LU.push(uvx,0.5);}g0.dispose();};
-  for(const q of lampTop)sphere(q[0],q[1],q[2],0.3,[0.97,0.97,0.95],0.2,0);
-  const nGlobe=LP.length/3;sd=777;
-  for(const c of crowns)sphere(c[0],c[1],c[2],c[3],[1,1,1],0.8,1);
-  const lg=new T.BufferGeometry();lg.setAttribute("position",new T.Float32BufferAttribute(LP,3));lg.setAttribute("normal",new T.Float32BufferAttribute(LN,3));
-  lg.setAttribute("color",new T.Float32BufferAttribute(LC,3));lg.setAttribute("uv",new T.Float32BufferAttribute(LU,2));lg.computeBoundingSphere();
-  const [ec,eg]=cv(4,1);eg.fillStyle="#fff";eg.fillRect(0,0,2,1);eg.fillStyle="#000";eg.fillRect(2,0,2,1);const EMT=new T.CanvasTexture(ec);EMT.magFilter=EMT.minFilter=T.NearestFilter;EMT.generateMipmaps=false;
-  const LMM=new T.MeshLambertMaterial({color:"#ffffff",vertexColors:true,emissive:"#fff0cc",emissiveMap:EMT,emissiveIntensity:0});
-  const lamps=new T.Mesh(lg,LMM);lamps.name="dure-lamps-leaves";lamps.castShadow=!LOW;
+  const lg=new T.SphereGeometry(.3,8,5);
+  const LMM=new T.MeshLambertMaterial({color:"#fbfbf9",emissive:"#fff0cc",emissiveIntensity:0});
+  const lamps=new T.InstancedMesh(lg,LMM,lampTop.length);
+  lamps.name="dure-lamps";lamps.castShadow=!LOW;
+  const transform=new T.Object3D();
+  lampTop.forEach(([x,y,z],i)=>{transform.position.set(x,y,z);transform.updateMatrix();lamps.setMatrixAt(i,transform.matrix);});
+  const leaves=WoodlandTrees.instances("broad",crowns,true);
+  leaves.name="dure-crowns";leaves.castShadow=!LOW;leaves.receiveShadow=true;
   const SEAC={spring:[[0.55,0.75,0.35],[0.62,0.8,0.4]],summer:[[0.3,0.5,0.2],[0.36,0.56,0.24]],autumn:[[0.85,0.52,0.18],[0.78,0.36,0.14]],winter:null};
   const season=()=>{const s=document.body&&document.body.dataset.season;if(s&&s in SEAC)return s;try{if(window.ASSETS&&ASSETS.season&&ASSETS.season.cur in SEAC)return ASSETS.season.cur;}catch(e){}return "spring";};
   let seaNow="";const applySeason=()=>{const s=season();if(s===seaNow)return;seaNow=s;const cs=SEAC[s];
-    if(!cs){lg.setDrawRange(0,nGlobe);return;}lg.setDrawRange(0,Infinity);const ca=lg.attributes.color;sd=4242;
-    for(let i=nGlobe,k=0;i<ca.count;i+=1){if((i-nGlobe)%240===0)k=rnd();const c=k<0.5?cs[0]:cs[1];const j=0.9+((i*7919)%13)/13*0.15;ca.setXYZ(i,c[0]*j,c[1]*j,c[2]*j);}ca.needsUpdate=true;};
+    leaves.count=cs?crowns.length:0;
+    if(cs){const color=new T.Color();for(let i=0;i<crowns.length;i++){
+      leaves.setColorAt(i,WoodlandTrees.tint(color.fromArray(cs[i%cs.length])));
+    }if(leaves.instanceColor)leaves.instanceColor.needsUpdate=true;}
+  };
   applySeason();
-  grp.add(plaza,sign,lamps);
+  grp.add(plaza,sign,lamps,leaves);
 
   /* 걷는 높이, 포장된 곳 */
   const inZoneW=(x,z,pd)=>{const q=L2(x,z);return zoneBox(q[0],q[1],pd)&&!inBldL(q[0],q[1]);};
@@ -402,15 +402,26 @@ function build(){
   const CX=b.c[0],CZ=b.c[1],FARV=MOBILE?450:700;
   API.frame={O,EU:eu,EV:ev,Y0,YP1,YP2};API.P=P;API.local=L2;API.meshes={body:m,plaza,sign,lamps,group:grp};
   API.stats={modeledOpenings,low:LOW,Y0:+Y0.toFixed(2),YP1:+YP1.toFixed(2),YP2:+YP2.toFixed(2),top:+YCP.toFixed(2),arc:API._arc,ent:API._ent,lamps:lampTop.length,trees:nTree,beds:bedsUsed.length,
-    skip:{ibk:skipIbk,other:skipOther,road:skipRoad},tris:{body:body.attributes.position.count/3,plaza:PZ.p.length/9,sign:SG.p.length/9,lamps:LP.length/9},far:FARV,draws:5};
+    skip:{ibk:skipIbk,other:skipOther,road:skipRoad},tris:{body:body.index.count/3,frames:0,plaza:PZ.p.length/9,sign:SG.p.length/9,lamps:lg.index.count/3*lampTop.length,crowns:leaves.geometry.index.count/3*crowns.length},far:FARV,draws:5};
   /* 밤 세기: NightLights 가 있으면 따르고 없으면 buildings.js 기준 */
   const night=()=>(G.MATS?.brick?.[1]?.emissiveIntensity||0)*(window.NightLights?.level?.('general',.6)??1);
+  const showFrames=BuildingGeometry.nearObject("Dure/frames/67",m,b,G.camera,MOBILE?85:145,function*(){
+    const a=Acc();
+    for(let i=0;i<galleryFrames.length;i++){
+      const [opening,emit]=galleryFrames[i];
+      FacadeOpening.write((kind,p,n)=>emit(a,kind,p,n),opening,"frame");
+      if(i%6===5)yield;
+    }
+    const mesh=new T.Mesh(geoOf([a],true),STM);mesh.name="dure-gallery-frames";mesh.castShadow=mesh.receiveShadow=true;
+    API.stats.tris.frames=mesh.geometry.index.count/3;
+    galleryFrames.length=0;return mesh;
+  });
   const tick=()=>{try{const c=G.camera.position,d=Math.hypot(c.x-CX,c.z-CZ);const on=m.visible&&!b.collapsed,nearV=d<FARV;
-    plaza.visible=nearV;sign.visible=lamps.visible=on&&nearV;
+    plaza.visible=nearV;sign.visible=lamps.visible=leaves.visible=on&&nearV;
     const e=night(),k=clamp(e/0.8,0,1);UNI.uNight.value=e*1.1;GLM.emissiveIntensity=e*0.9;GLM.envMapIntensity=0.35+0.8*(1-k);SGM.emissiveIntensity=k*0.5;LMM.emissiveIntensity=k*1.3;
     const re=window.Render&&Render.envMap;if(re&&GLM.envMap!==re){GLM.envMap=re;GLM.metalness=0.35;GLM.needsUpdate=true;}
     applySeason();
-    API.stats.draws=(m.visible?2:0)+(plaza.visible?1:0)+(sign.visible?1:0)+(lamps.visible?1:0);}catch(err){}};
+    API.stats.draws=(showFrames()?1:0)+(m.visible?2:0)+(plaza.visible?1:0)+(sign.visible?1:0)+(lamps.visible?1:0)+(leaves.visible&&leaves.count?1:0);}catch(err){}};
   tick();setInterval(tick,300);
   try{const NL=window.NightLights;if(NL&&typeof NL.register==="function")NL.register("dure",{mats:[STM,GLM,SGM,LMM]});}catch(e){}
   API.ready=true;console.log("[DURE]",JSON.stringify(API.stats));

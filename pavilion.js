@@ -168,7 +168,8 @@ function build(G,T,K){const tb=performance.now();
   if(!SITES.length){API.ready=true;API.stats.ms=Math.round(performance.now()-tb);return;}
   /* 메시 하나 */
   const atlasTex=atlas.finish();const mat=K.propsMat(atlasTex);mat.side=T.DoubleSide;mat.customProgramCacheKey=()=>"natkit-props-ds";
-  const mesh=new T.Mesh(K.geo(P),mat);mesh.name="pavilions";mesh.castShadow=!LOW;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;mesh.updateMatrix();G.scene.add(mesh);API.mesh=mesh;
+  // The pavilion material uses atlas UVs and vertex colour. Its geometry has no animated foliage.
+  const mesh=new T.Mesh(FacadeOpening.geometry([[P,0]],true),mat);mesh.name="pavilions";mesh.castShadow=!LOW;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;mesh.updateMatrix();G.scene.add(mesh);API.mesh=mesh;
   const FAR=(MOBILE?450:700)+40;const vis=()=>{const c=G.camera&&G.camera.position;if(!c)return;let on=false;for(const s of SITES)if(Math.hypot(c.x-s.cx,c.z-s.cz)<FAR){on=true;break;}mesh.visible=on;};vis();API._vis=setInterval(vis,700);
   /* 걷는 높이 */
   if(R&&Roads.lift&&!Roads.lift._pav){const orig=Roads.lift;const f=function(x,z){const s=API.surf(x,z);if(s==null)return orig.apply(this,arguments);return s-G.hAt(x,z);};for(const k in orig)if(!(k in f))f[k]=orig[k];f._pav=1;Roads.lift=f;}

@@ -226,8 +226,8 @@ function ensureRT(){const v=R.getDrawingBufferSize(_rtSz);const w=Math.max(2,v.x
   PP.b1=new T.WebGLRenderTarget(w4,h4,o);PP.b2=new T.WebGLRenderTarget(w4,h4,o);PP.b3=new T.WebGLRenderTarget(w8,h8,o);PP.b4=new T.WebGLRenderTarget(w8,h8,o);PP.w=w;PP.h=h;}
 function pass(mat,target){QM.material=mat;R.setRenderTarget(target);PREV(QS_,QC);}
 function blur(a,b){const w=a.width,h=a.height;M_BLUR.uniforms.tSrc.value=a.texture;M_BLUR.uniforms.uDir.value.set(1/w,0);pass(M_BLUR,b);M_BLUR.uniforms.tSrc.value=b.texture;M_BLUR.uniforms.uDir.value.set(0,1/h);pass(M_BLUR,a);}
-function renderPost(scene,cam){ensureRT();const ac=R.autoClear;
-  R.setRenderTarget(PP.rt);PREV(scene,cam);
+function renderPost(scene,cam,prepareNearby){ensureRT();const ac=R.autoClear;
+  R.setRenderTarget(PP.rt);prepareNearby();PREV(scene,cam);
   const U=M_BRIGHT.uniforms;U.tSrc.value=PP.rt.texture;U.uTx.value.set(1/PP.w,1/PP.h);U.uExp.value=M_COMP.uniforms.uExp.value;U.uThr.value=0.95;pass(M_BRIGHT,PP.b1);
   blur(PP.b1,PP.b2);
   M_COPY.uniforms.tSrc.value=PP.b1.texture;M_COPY.uniforms.uTx.value.set(1/PP.b1.width,1/PP.b1.height);pass(M_COPY,PP.b3);blur(PP.b3,PP.b4);
@@ -259,30 +259,11 @@ const TREE_INJ=`#include <begin_vertex>
 #endif`;
 function patchTreeMat(m){if(!m||m.userData.gwTree)return;m.userData.gwTree=1;const prev=m.onBeforeCompile;
   m.onBeforeCompile=function(sh,r){if(prev&&prev!==T.Material.prototype.onBeforeCompile)prev.call(this,sh,r);sh.uniforms.gwTime=WIND.gwTime;sh.uniforms.gwWind=WIND.gwWind;
-    sh.vertexShader="uniform float gwTime;\nuniform vec4 gwWind;\nvarying vec4 vGwTr;\n"+sh.vertexShader.replace("#include <begin_vertex>",TREE_INJ+"\n#ifdef USE_INSTANCING\nvGwTr=vec4(transformed.y,instanceMatrix[3].x+transformed.x,instanceMatrix[3].z+transformed.z,fract(sin(dot(instanceMatrix[3].xz,vec2(7.13,3.71)))*917.3));\n#else\nvGwTr=vec4(transformed.y,transformed.xz,0.5);\n#endif");
-    if(sh.fragmentShader.indexOf("#include <color_fragment>")>=0)sh.fragmentShader="varying vec4 vGwTr;\n"+sh.fragmentShader.replace("#include <color_fragment>","#include <color_fragment>\n"+TREE_FRAG);};
-  const pk=m.customProgramCacheKey;m.customProgramCacheKey=function(){return (pk?pk.call(this):"")+"|gwTree3";};m.needsUpdate=true;}
-/* 나무 수관 사실감(렌더 3차, 다중 스케일 잎 덩어리 + 수피 결 + 수관 자기 그늘 + 상부 햇살/색조 변주) */
-const TREE_FRAG=`{ float gwY=vGwTr.x; float gwCr=smoothstep(1.5,3.1,gwY);
-  vec2 gwP1=vGwTr.yz*1.35+vec2(gwY*0.7,gwY*0.43);
-  vec2 gwI1=floor(gwP1),gwF1=fract(gwP1);gwF1=gwF1*gwF1*(3.0-2.0*gwF1);
-  float gwN1=mix(mix(fract(sin(dot(gwI1,vec2(12.9898,78.233)))*43758.5),fract(sin(dot(gwI1+vec2(1,0),vec2(12.9898,78.233)))*43758.5),gwF1.x),
-                 mix(fract(sin(dot(gwI1+vec2(0,1),vec2(12.9898,78.233)))*43758.5),fract(sin(dot(gwI1+vec2(1,1),vec2(12.9898,78.233)))*43758.5),gwF1.x),gwF1.y);
-  vec2 gwP2=vGwTr.yz*3.8+vec2(gwY*2.1,-gwY*1.6);
-  vec2 gwI2=floor(gwP2),gwF2=fract(gwP2);gwF2=gwF2*gwF2*(3.0-2.0*gwF2);
-  float gwN2=mix(mix(fract(sin(dot(gwI2,vec2(12.9898,78.233)))*43758.5),fract(sin(dot(gwI2+vec2(1,0),vec2(12.9898,78.233)))*43758.5),gwF2.x),
-                 mix(fract(sin(dot(gwI2+vec2(0,1),vec2(12.9898,78.233)))*43758.5),fract(sin(dot(gwI2+vec2(1,1),vec2(12.9898,78.233)))*43758.5),gwF2.x),gwF2.y);
-  float gwLeaf=gwN1*0.60+gwN2*0.40;
-  float gwRelief=clamp((dFdx(gwLeaf)+dFdy(gwLeaf))*1.85,-0.13,0.13);
-  float gwAo=mix(0.62,1.12,smoothstep(1.5,7.2,gwY));
-  // 수피(줄기): 세로 결 + 땅 근처 어둡게
-  float gwBark=0.84+0.28*fract(sin(dot(floor(vec2(vGwTr.y*9.0+vGwTr.z*9.0,gwY*1.5)),vec2(12.9898,78.233)))*43758.5);
-  float gwTrunkAo=mix(0.70,1.0,smoothstep(0.0,1.4,gwY));
-  vec3 gwCrownTint=mix(vec3(0.91,0.97,0.99),vec3(1.12,1.07,0.86),smoothstep(0.32,0.84,gwLeaf)*smoothstep(2.4,6.5,gwY));
-  diffuseColor.rgb*=mix(vec3(gwBark*gwTrunkAo),gwCrownTint*gwAo*(0.82+0.36*gwLeaf+gwRelief)*(0.90+0.22*vGwTr.w),gwCr); }`;
+    sh.vertexShader="uniform float gwTime;\nuniform vec4 gwWind;\n"+sh.vertexShader.replace("#include <begin_vertex>",TREE_INJ);};
+  const pk=m.customProgramCacheKey;m.customProgramCacheKey=function(){return (pk?pk.call(this):"")+"|woodland-wind";};m.needsUpdate=true;}
 const TREE_DEPTH=new WeakMap();
 function treeDepth(mat){let depth=TREE_DEPTH.get(mat);if(!depth){
-  depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:mat.map,alphaTest:mat.alphaTest});
+  depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:mat.map,alphaTest:mat.alphaTest,side:mat.side});
   patchTreeMat(depth);TREE_DEPTH.set(mat,depth);}return depth;}
 const TREES={meshes:[],geo:""};
 function findTrees(){const trees=G.campusTrees;return trees?[trees.pine,trees.broad]:[];}
@@ -569,27 +550,33 @@ function aoTick(){const on=P.ao&&G.B;if(!on){if(AO.mesh)AO.mesh.visible=false;re
   AO.mesh.visible=!(G.P&&G.P.inside);}
 
 // 먼 나무 임포스터: 원래 나무 InstancedMesh 둘은 숨기고(계절 색, 도로가 숨긴 나무는 원본에서 계속 읽음),
-// 가까운 나무만 원래 모양으로(복사본), 먼 나무는 한 번 구운 그림을 붙인 십자 판 두 장(정점 8개)으로 그린다
+// 가까운 나무만 원래 모양으로(복사본), 먼 나무는 카메라를 향하는 사진 한 장(삼각형 2개)으로 그린다
 const IMP={on:false,list:[],cx:1e9,cz:1e9,R:0,uNear:{value:new T.Vector4(0,0,0,0)},tried:0};
 // 두 나무 모양을 아틀라스 한 장(왼쪽 반, 오른쪽 반)에 굽는다 → 먼 나무 전부를 그리기 호출 하나로
 function bakeAtlas(trees){const S=128,H=256,rt=new T.WebGLRenderTarget(S*trees.length,H,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});rt.texture.colorSpace=T.SRGBColorSpace;
   const cc=R.getClearColor(new T.Color()),ca=R.getClearAlpha();R.setRenderTarget(rt);R.setClearColor(0x2c3a24,0);R.clear();const out=[];
   trees.forEach((tree,i)=>{const geo=tree.geometry;geo.computeBoundingBox();const bb=geo.boundingBox;const w=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z),h=bb.max.y-bb.min.y;
-    const sc=new T.Scene(),mat=new T.MeshLambertMaterial({vertexColors:!!geo.attributes.color,map:tree.material.map,alphaTest:tree.material.alphaTest}),dl=new T.DirectionalLight(0xffffff,1.2);dl.position.set(0.4,1,1);sc.add(new T.Mesh(geo,mat),new T.AmbientLight(0xffffff,2.2),dl);
+    const sc=new T.Scene(),mat=tree.material,dl=new T.DirectionalLight(0xffffff,1.2);dl.position.set(0.4,1,1);sc.add(new T.Mesh(geo,mat),new T.AmbientLight(0xffffff,2.2),dl);
     const cam=new T.OrthographicCamera(-w/2,w/2,h,0,-100,100);cam.position.set(0,0,10);cam.lookAt(0,0,0);
-    rt.viewport.set(i*S,0,S,H);rt.scissor.set(i*S,0,S,H);rt.scissorTest=true;R.setRenderTarget(rt);PREV(sc,cam);mat.dispose();out.push({w,h,u:i/trees.length});});
+    rt.viewport.set(i*S,0,S,H);rt.scissor.set(i*S,0,S,H);rt.scissorTest=true;R.setRenderTarget(rt);PREV(sc,cam);out.push({w,h,u:i/trees.length});});
   rt.scissorTest=false;rt.viewport.set(0,0,S*trees.length,H);R.setRenderTarget(null);R.setClearColor(cc,ca);return {tex:rt.texture,rt,cells:out,du:1/trees.length};}
-function crossGeo(){const g=new T.BufferGeometry();const P_=[-.5,0,0,.5,0,0,.5,1,0,-.5,1,0, 0,0,-.5,0,0,.5,0,1,.5,0,1,-.5];const UV=[0,0,1,0,1,1,0,1,0,0,1,0,1,1,0,1];
-  g.setAttribute("position",new T.Float32BufferAttribute(P_,3));g.setAttribute("uv",new T.Float32BufferAttribute(UV,2));g.setAttribute("normal",new T.Float32BufferAttribute(new Array(24).fill(0).map((_,i)=>i%3===1?1:0),3));g.setIndex([0,1,2,0,2,3,4,5,6,4,6,7]);return g;}
-function impInit(){if(IMP.on||IMP.tried>60)return;IMP.tried++;const t=findTrees();if(t.length<2)return;for(const o of t)if(!o.geometry.attributes.color&&!o.material.map)return;
+// The root keeps its world elevation when viewed over a hill. Only the width
+// faces the current camera, so reflections and gallery views need no CPU update.
+const IMPOSTOR_PROJECT=`vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(0.0, transformed.y, 0.0, 1.0);
+mvPosition.x += transformed.x * length(instanceMatrix[0].xyz);
+gl_Position = projectionMatrix * mvPosition;`;
+function impInit(){if(IMP.on)return;IMP.tried++;const t=findTrees();if(t.length<2)return;for(const o of t)if(!o.material.map?.image)return;
   if(window.Roads&&!Roads.ready&&!Roads.off&&IMP.tried<40)return;
   const at=bakeAtlas(t);IMP.atlas=at;const fm=new T.MeshLambertMaterial({map:at.tex,alphaTest:0.45,side:T.DoubleSide});
   fm.onBeforeCompile=sh=>{sh.uniforms.gwNear=IMP.uNear;sh.uniforms.gwDU={value:at.du};
-    sh.vertexShader="uniform vec4 gwNear;\nuniform float gwDU;\nattribute vec4 gwC;\nvarying vec3 vGwC;\nvarying float vGwH;\n"+sh.vertexShader.replace("#include <uv_vertex>","#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv.x = vMapUv.x * gwDU + gwC.w;\n#endif").replace("#include <begin_vertex>","#include <begin_vertex>\nvGwC = gwC.rgb;\n#ifdef USE_INSTANCING\nvGwH = fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453);\nif ( distance( instanceMatrix[3].xz, gwNear.xz ) < gwNear.w ) transformed *= 0.0;\n#else\nvGwH = 0.5;\n#endif");
+    sh.vertexShader="uniform vec4 gwNear;\nuniform float gwDU;\nattribute vec4 gwC;\nvarying vec3 vGwC;\nvarying float vGwH;\n"+sh.vertexShader.replace("#include <uv_vertex>","#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv.x = vMapUv.x * gwDU + gwC.w;\n#endif").replace("#include <begin_vertex>","#include <begin_vertex>\nvGwC = gwC.rgb;\n#ifdef USE_INSTANCING\nvGwH = fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453);\nif ( distance( instanceMatrix[3].xz, gwNear.xz ) < gwNear.w ) transformed *= 0.0;\n#else\nvGwH = 0.5;\n#endif").replace("#include <project_vertex>",IMPOSTOR_PROJECT);
     sh.fragmentShader="varying vec3 vGwC;\nvarying float vGwH;\n"+sh.fragmentShader.replace("#include <color_fragment>","#include <color_fragment>\n{float gwTop=smoothstep(0.22,0.88,vMapUv.y);vec3 gwTint=mix(vec3(0.90,0.96,0.99),vec3(1.10,1.06,0.88),gwTop*(0.55+0.45*vGwH));diffuseColor.rgb *= vGwC * gwTint * mix(0.62, 1.10, gwTop);}");};fm.customProgramCacheKey=()=>"gwImp2";
-  let N=0;for(const o of t)N+=o.count;const far=new T.InstancedMesh(crossGeo(),fm,N);far.geometry.setAttribute("gwC",new T.InstancedBufferAttribute(new Float32Array(N*4).fill(1),4));
+  let N=0;for(const o of t)N+=o.count;const card=new T.PlaneGeometry(1,1).translate(0,.5,0);
+  for(let i=0;i<4;i++)card.attributes.normal.setXYZ(i,0,1,0);
+  const far=new T.InstancedMesh(card,fm,N);far.geometry.setAttribute("gwC",new T.InstancedBufferAttribute(new Float32Array(N*4).fill(1),4));
   far.frustumCulled=false;far.castShadow=false;far.receiveShadow=false;far.userData.gwImp=1;G.scene.add(far);IMP.far=far;
   let off=0;t.forEach((o,i)=>{const near=new T.InstancedMesh(o.geometry,o.material,Math.min(o.count,window.Forest&&Forest.nearCap?Forest.nearCap(MOBILE):(MOBILE?900:2600)));near.count=0;near.instanceColor=new T.InstancedBufferAttribute(new Float32Array(near.instanceMatrix.count*3),3);
+    near.instanceMatrix.setUsage(T.DynamicDrawUsage);near.instanceColor.setUsage(T.DynamicDrawUsage);
     near.castShadow=true;near.receiveShadow=P.treeRecv;near.customDepthMaterial=treeDepth(o.material);near.frustumCulled=false;near.userData.gwImp=1;
     o.visible=false;G.scene.add(near);const c=at.cells[i];IMP.list.push({o,far,near,off,cell:c,size:new T.Matrix4().makeScale(c.w,c.h,c.w),mv:-1,cv:-1});off+=o.count;});
   IMP.on=true;IMP.R=0;}
@@ -754,6 +741,82 @@ function update(cam){const now=performance.now(),rdt=Math.min(0.1,(now-lastT)/10
   wetStep(rdt,k);roadLift(deg,k);
   API._sky={deg,mdeg,k,day,night};envTick(now,deg,k);}
 
+// Ask Three to link the actual nearby materials before a turn exposes them.
+// compile() submits links without reflecting uniforms. This path is useful only
+// with KHR_parallel_shader_compile; unsupported contexts use Three's usual draw.
+function nearbyShaderWarmup(g,r){
+  if(!r.extensions.has("KHR_parallel_shader_compile"))return ()=>{};
+  const batch=new T.Group(), radius=230, targets=[],center=new T.Vector3();
+  let seen=new WeakMap(), nextScan=0, lastX=Infinity,lastZ=Infinity;
+  let previousTarget,previousShadow,previousEnvHeight;
+  // A facade may own many label and detail children. Compile only the selected
+  // meshes, using their real geometry/instancing flags and the world's lights.
+  batch.traverse=visit=>{for(const mesh of targets)visit(mesh);};
+  r.domElement.addEventListener("webglcontextrestored",()=>{seen=new WeakMap();nextScan=0;});
+  function queue(mesh,facade){
+    if(!mesh?.isMesh||targets.length>=4)return;
+    const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+    const fillFacade=facade&&(mesh===window.SKHall?.mesh||mesh===window.Woosuk?.mesh);
+    if(!fillFacade&&!materials.some(m=>m?.isMeshStandardMaterial))return;
+    // Three r160 sets local clipping planes during the draw, not in compile().
+    if(materials.some(m=>!m||m.clippingPlanes?.length||m.transparent&&m.side===T.DoubleSide&&!m.forceSinglePass))return;
+    if(facade)window.GfxPlus?.prepareFacade?.(materials,mesh);
+    if(materials.every(m=>seen.get(m)===m.version))return;
+    for(const m of materials)seen.set(m,m.version);
+    targets.push(mesh);
+  }
+  const queueLandmark=mesh=>queue(mesh,false);
+  return function prepare(){
+    const target=r.getRenderTarget(),envHeight=g.scene.environment?.image?.height;
+    if(target!==previousTarget||r.shadowMap.type!==previousShadow||envHeight!==previousEnvHeight){
+      previousTarget=target;previousShadow=r.shadowMap.type;previousEnvHeight=envHeight;seen=new WeakMap();nextScan=0;
+    }
+    const x=g.P.x,z=g.P.z,now=performance.now();
+    if(now<nextScan&&Math.hypot(x-lastX,z-lastZ)<60)return;
+    nextScan=now+120;lastX=x;lastZ=z;
+    const nearby=[];
+    for(const b of g.B){
+      if(!b.mesh||b.collapsed||!b.c)continue;
+      const dx=x-b.c[0],dz=z-b.c[1],d2=dx*dx+dz*dz;
+      if(d2<radius*radius)nearby.push({b,d2});
+    }
+    nearby.sort((a,b)=>a.d2-b.d2);
+    targets.length=0;
+    // The gate, ponds and Kyujanggak use separate meshes outside the facade
+    // list. Their first visible draw otherwise links several PBR programs at once.
+    if(g.GATE&&Math.hypot(x-g.GATE[0],z-g.GATE[1])<radius){
+      for(const root of [window.GatePlaza?.root,window.Garden?.root,window.KYUJANGGAK?.group]){
+        if(targets.length>=4)break;
+        root?.traverseVisible(queueLandmark);
+      }
+      // These two facade meshes cover the mapped/emissive Lambert and Phong
+      // programs also used by the museum and law library in the gate sightline.
+      for(const mesh of [window.SKHall?.mesh,window.Woosuk?.mesh]){
+        if(mesh?.visible)queue(mesh,true);
+      }
+      // Both engineering towers share the silver facade and glass programs. They
+      // enter the gate sightline well outside the normal 230 m facade radius.
+      const tower=g.BYDONG?.get("301")?.mesh;
+      if(tower?.userData.engTowers==="301")queue(tower,false);
+    }
+    // Campus parking batches are attached directly to Roads and share PBR paint.
+    for(const mesh of window.Roads?.root?.children||[]){
+      if(!mesh.isInstancedMesh||!mesh.material?.isMeshStandardMaterial||!mesh.count)continue;
+      if(!mesh.boundingSphere)mesh.computeBoundingSphere();
+      const sphere=mesh.boundingSphere;center.copy(sphere.center).applyMatrix4(mesh.matrixWorld);
+      if(Math.hypot(center.x-x,center.z-z)<=radius+sphere.radius)queue(mesh,false);
+    }
+    for(const {b} of nearby){
+      queue(b.mesh,true);
+      // 303 registers its glass and solar panels as siblings of the main facade.
+      if(b.dong==="303")for(const mesh of window.B303?.meshes?.group.children||[])queue(mesh,false);
+      if(targets.length>=4)break;
+    }
+    if(targets.length)r.compile(batch,g.camera,g.scene);
+    targets.length=0;
+  };
+}
+
 /* ───────── 12) 붙이기 ───────── */
 function install(g){G=g;R=g.renderer;
   g.scene.traverse(o=>{if(o.isDirectionalLight&&!SUN)SUN=o;if(o.isHemisphereLight&&!HEMI)HEMI=o;});if(!SUN||!HEMI||!g.skyDome){console.warn("[render] 조명을 못 찾음");return;}
@@ -763,13 +826,21 @@ function install(g){G=g;R=g.renderer;
   // 안개를 지수로 바꾸지 않고 선형 Fog 를 '비, 먼 끝' 용으로 남긴다
   if(!g.scene.fog)g.scene.fog=new T.Fog(0xcccccc,2600,4200);
   R.shadowMap.enabled=true;
+  let warmNearby=nearbyShaderWarmup(g,R);
+  function prepareNearby(){
+    window.GfxPlus?.prepareNextMaterial?.();
+    try{warmNearby();}catch(error){
+      warmNearby=()=>{};
+      console.warn("[render] shader warmup",error);
+    }
+  }
   PREV=R.render.bind(R);const inner=R.render;
   R.render=function(scene,cam){
     if(scene!==G.scene||cam!==G.camera||R.getRenderTarget()!==null||R.xr&&R.xr.isPresenting)return inner.call(R,scene,cam);
     let t0=0;try{update(cam);}catch(e){if(ST.errors++<3)console.warn("[render] update",e);}
     {const rdt=Math.min(0.25,(performance.now()-(R.__gwLast||performance.now()))/1000);if(GOV.on)govStep(rdt,performance.now());else autoStep(rdt,performance.now());}R.__gwLast=performance.now();
-    if(P.post&&postSupported()){try{t0=performance.now();renderPost(scene,cam);ST.postMs=lerp(ST.postMs,performance.now()-t0,0.05);return;}catch(e){if(ST.errors++<3)console.warn("[render] post",e);PP.ok=false;R.setRenderTarget(null);}}
-    return inner.call(R,scene,cam);};
+    if(P.post&&postSupported()){try{t0=performance.now();renderPost(scene,cam,prepareNearby);ST.postMs=lerp(ST.postMs,performance.now()-t0,0.05);return;}catch(e){if(ST.errors++<3)console.warn("[render] post",e);PP.ok=false;R.setRenderTarget(null);}}
+    prepareNearby();return inner.call(R,scene,cam);};
   AUTO.t0=performance.now();BOOT_AT=AUTO.t0;
   const start=forced?QG:(API.mode==="auto"?(MOBILE?"low":"mid"):API.mode);setTier(start,forced?"url":API.mode==="auto"?"auto":"user");
   setInterval(()=>{if(document.hidden)return;try{const nw=performance.now(),age=nw-BOOT_AT;treeTick();pointsTick();if(age>250)aoTick();if(age>700){impInit();impTick(false);}if(age>1150)grassTick(false);const refGap=MOBILE&&tier==="low"?45000:12000;if(age>1700&&(!REF.n||nw-(REF._t||0)>refGap)){REF._t=nw;refTick();}}catch(e){if(ST.errors++<5)console.warn("[render] tick",e);}},500);treeTick();

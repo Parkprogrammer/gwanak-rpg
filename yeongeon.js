@@ -115,9 +115,10 @@ function addSpecialLandmark(b,root,mats){
  const sign=window.__g.makeLabel(label);sign.scale.multiplyScalar(.68);sign.position.set(x,base+11.8,z);fallback.add(sign);
  root.add(fallback);API.fallbackLandmark=fallback;
 }
-function buildBuildings(data,root,mats){
- const glass=[],frames=[],bands=[],records=[],equipment=[],doorLabels=[];
- for(const b0 of data.b||[]){
+async function buildBuildings(data,root,mats){
+ const glass=[],frames=[],bands=[],records=[],equipment=[],doorLabels=[],items=data.b||[];
+ for(let bi=0;bi<items.length;bi++){
+  const b0=items[bi];
   if(!b0.p||b0.p.length<3)continue;
   const p=b0.p,bb=bounds(p),cx=b0.c?.[0]??(bb[0]+bb[2])*.5,cz=b0.c?.[1]??(bb[1]+bb[3])*.5;
   const ground=heightAt(cx,cz),h=clamp(+b0.h||12,3,180),floors=clamp(+b0.fl||Math.round(h/3.8),1,40),fh=h/floors,style=styleOf(b0),wallMat=mats[style]||mats.campus;
@@ -171,6 +172,7 @@ function buildBuildings(data,root,mats){
   records.push(rec);
   if(label){const tag=window.__g.makeLabel(label);tag.scale.multiplyScalar(.54);tag.position.set(cx,ground+h+1.6,cz);root.add(tag);}
   addSpecialLandmark({...b0,c:[cx,cz],ground,h,name:label},root,mats);
+  if(bi%6===5)await new Promise(resolve=>requestAnimationFrame(resolve));
  }
  meshFrom(glass,mats.glass,"Yeongeon detailed glazing",root);
  meshFrom(frames,mats.frame,"Yeongeon window frames and mullions",root);
@@ -205,9 +207,9 @@ async function attachDaehanModel(){
   API.daehanModel=model;
  }catch(error){console.warn("[Yeongeon] Daehan landmark GLB",error);}
 }
-function buildWorld(data){
+async function buildWorld(data){
  const root=new T.Group();root.name="Yeongeon campus (lazy-loaded region)";root.visible=false;
- const mats=materials();buildTerrain(data,root,mats);buildAreas(data,root,mats);buildRoads(data,root,mats);buildBuildings(data,root,mats);buildTrees(data,root,mats);
+ const mats=materials();buildTerrain(data,root,mats);buildAreas(data,root,mats);buildRoads(data,root,mats);await buildBuildings(data,root,mats);buildTrees(data,root,mats);
  const entry=samplePointOnRoad(data,data.entry||ENTRY);
  API.returnPoint=[entry[0]+7,entry[1]+5];buildReturnPortal(root,mats,API.returnPoint);API.data=data;API.root=root;API.mats=mats;
  window.__g.scene.add(root);API.stats={buildings:API.records.length,roads:data.r.length,areas:data.a.length,trees:data.trees?.length||0,official:API.records.filter(b=>b.dong).length};
@@ -217,7 +219,7 @@ async function load(){
  try{
   const response=await fetch("campus-yeongeon.json",{cache:"no-cache"});if(!response.ok)throw Error("지도 데이터 HTTP "+response.status);
   const data=await response.json();if(data.campus!=="yeongeon"||!data.b?.length||!data.hm?.v?.length)throw Error("연건 지도 데이터 형식 오류");
-  buildWorld(data);await attachDaehanModel();API.loaded=true;API.ready=true;return true;
+  await buildWorld(data);await attachDaehanModel();API.loaded=true;API.ready=true;return true;
  }catch(error){console.warn("[Yeongeon]",error);window.__g?.toast?.("연건 지도 준비 중이에요. 잠시 뒤 다시 시도해 주세요.");return false;}
  finally{API.loading=false;}
 }

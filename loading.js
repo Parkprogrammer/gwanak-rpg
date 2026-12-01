@@ -132,6 +132,9 @@ const css=document.createElement("style");css.textContent=`
 .ll-key b{display:grid;place-items:center;width:100%;height:100%;font:400 104px/1 var(--display);color:var(--amber);text-shadow:0 0 22px #f0b33a88,0 6px 0 #8f6414;animation:llSpin 3.2s infinite linear}
 @keyframes llSpin{to{transform:rotateY(360deg)}}
 #loading.ll h1{font-size:30px;color:var(--ink)}
+#loading.ll .ll-mission{margin:10px 0 2px;max-width:36em;padding:0 14px;color:#d9e5e8;font:400 clamp(12px,2.5vw,15px)/1.55 system-ui,sans-serif;text-align:center;word-break:keep-all}
+#loading.ll .ll-mission strong{display:block;color:var(--ink);font-weight:650;margin-bottom:4px}
+@media(max-height:520px){#loading.ll .ll-mission{margin:4px 0;font-size:12px}#loading #loadgag{margin-top:8px;font-size:18px;min-height:2em}.ll-bar{margin-top:8px}}
 #loading.ll #loadmsg{display:none}
 #loading.ll-err #loadmsg{display:block;color:var(--rose)}
 #loading #loadgag{font:400 clamp(20px,3.4vw,27px)/1.3 var(--display);color:var(--ink);margin:18px 0 0;min-height:2.6em;max-width:24em;text-wrap:balance;word-break:keep-all;transition:opacity .25s,transform .25s}
@@ -158,6 +161,10 @@ box.insertBefore(bg,box.firstChild);
 
 const key=document.createElement("div");key.className="ll-key";key.setAttribute("aria-hidden","true");key.innerHTML="<b>샤</b>";
 inner.insertBefore(key,inner.firstChild);
+const mission=document.createElement("p");mission.className="ll-mission";
+const missionTitle=document.createElement("strong");missionTitle.textContent="모두가 만드는 SNU Online";
+mission.append(missionTitle,document.createTextNode("누구나 참여할 수 있는 오픈소스 온라인 게임입니다. AI가 개발과 운영을 돕고, 여러분의 아이디어와 추억으로 관악을 만들어 갑니다. 건의함에 하고 싶은 이야기를 남겨 주세요."));
+const heading=inner.querySelector("h1");if(heading)heading.after(mission);else inner.appendChild(mission);
 const g=document.createElement("p");g.id="loadgag";g.setAttribute("aria-live","polite");
 const bar=document.createElement("div");bar.className="ll-bar";
 bar.innerHTML=`<div class="ll-track" role="progressbar" aria-label="불러오는 중" aria-valuemin="0" aria-valuemax="100"><div id="loadfill"></div></div><div class="ll-row"><span id="loadstage">캠퍼스 지도 받는 중</span><span id="loadpct">0%</span></div>`;

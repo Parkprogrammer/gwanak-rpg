@@ -1,0 +1,704 @@
+{
+  "runtime": {
+    "revision": "3260f21ebffe766db17f13778fa52e094ee424ad",
+    "lastGameCodeChange": "50a89d257d415f1403f8986e37c7a804b6a2b1d5",
+    "browser": "158.0.8127.88",
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Pro, Unspecified Version)",
+    "viewport": [
+      1280,
+      720
+    ],
+    "dpr": 1,
+    "quality": "mid",
+    "server": "off, one student on localhost"
+  },
+  "play": {
+    "procedure": "One continuous session. Initial audio activated and initial BuildQueue drained. Teleport to start of each route, hold 1 s, move W 11 s, orbit 360° right and left, move S 11 s. Movement and mouse use normal game inputs.",
+    "sampling": "starts = performance.now() at successive entries to the game loop. raf = timestamps supplied to requestAnimationFrame. Times in ms unless marked seconds. Group by earlier frame, omit cross-visit gaps, exclude arrival stages from play. over33 uses >33ms.",
+    "startedAfterNavigationMs": 10808.4,
+    "pendingBuilds": 0,
+    "audioContext": "running",
+    "visits": [
+      {
+        "visit": "gate-first",
+        "startXZ": [
+          -230.2,
+          -423.9
+        ],
+        "outwardMeters": 82.11,
+        "returnMeters": 87.69,
+        "turnDegrees": [
+          -360.28,
+          360.28
+        ]
+      },
+      {
+        "visit": "301-first",
+        "startXZ": [
+          86.3,
+          1329.9
+        ],
+        "outwardMeters": 72.31,
+        "returnMeters": 88.0,
+        "turnDegrees": [
+          -360.28,
+          360.28
+        ]
+      },
+      {
+        "visit": "gate-repeat",
+        "startXZ": [
+          -230.2,
+          -423.9
+        ],
+        "outwardMeters": 82.24,
+        "returnMeters": 87.8,
+        "turnDegrees": [
+          -360.28,
+          360.28
+        ]
+      },
+      {
+        "visit": "301-repeat",
+        "startXZ": [
+          86.3,
+          1329.9
+        ],
+        "outwardMeters": 72.31,
+        "returnMeters": 88.0,
+        "turnDegrees": [
+          -360.28,
+          360.28
+        ]
+      }
+    ],
+    "groups": {
+      "arrivals": {
+        "starts": {
+          "n": 227,
+          "seconds": 4.1,
+          "p95": 17.8,
+          "p99": 31.7,
+          "max": 264.7,
+          "over33": 2,
+          "over50": 1,
+          "over100": 1
+        },
+        "raf": {
+          "n": 227,
+          "seconds": 4,
+          "p95": 16.8,
+          "p99": 33.3,
+          "max": 249.9,
+          "over33": 3,
+          "over50": 1,
+          "over100": 1
+        }
+      },
+      "gate-first": {
+        "starts": {
+          "n": 1489,
+          "seconds": 24.9,
+          "p95": 17.9,
+          "p99": 18.7,
+          "max": 80.3,
+          "over33": 5,
+          "over50": 1,
+          "over100": 0
+        },
+        "raf": {
+          "n": 1489,
+          "seconds": 24.9,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 66.7,
+          "over33": 4,
+          "over50": 1,
+          "over100": 0
+        }
+      },
+      "first": {
+        "starts": {
+          "n": 2972,
+          "seconds": 49.6,
+          "p95": 17.6,
+          "p99": 18.5,
+          "max": 80.3,
+          "over33": 5,
+          "over50": 1,
+          "over100": 0
+        },
+        "raf": {
+          "n": 2972,
+          "seconds": 49.6,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 66.7,
+          "over33": 4,
+          "over50": 1,
+          "over100": 0
+        }
+      },
+      "play": {
+        "starts": {
+          "n": 5941,
+          "seconds": 99.2,
+          "p95": 17.6,
+          "p99": 18.5,
+          "max": 130.2,
+          "over33": 7,
+          "over50": 2,
+          "over100": 1
+        },
+        "raf": {
+          "n": 5941,
+          "seconds": 99.2,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 116.6,
+          "over33": 5,
+          "over50": 2,
+          "over100": 1
+        }
+      },
+      "301-first": {
+        "starts": {
+          "n": 1483,
+          "seconds": 24.7,
+          "p95": 17.1,
+          "p99": 18.4,
+          "max": 23.6,
+          "over33": 0,
+          "over50": 0,
+          "over100": 0
+        },
+        "raf": {
+          "n": 1483,
+          "seconds": 24.7,
+          "p95": 16.7,
+          "p99": 16.8,
+          "max": 16.8,
+          "over33": 0,
+          "over50": 0,
+          "over100": 0
+        }
+      },
+      "gate-repeat": {
+        "starts": {
+          "n": 1486,
+          "seconds": 24.9,
+          "p95": 16.9,
+          "p99": 17.2,
+          "max": 130.2,
+          "over33": 1,
+          "over50": 1,
+          "over100": 1
+        },
+        "raf": {
+          "n": 1486,
+          "seconds": 24.9,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 116.6,
+          "over33": 1,
+          "over50": 1,
+          "over100": 1
+        }
+      },
+      "repeat": {
+        "starts": {
+          "n": 2969,
+          "seconds": 49.6,
+          "p95": 17.4,
+          "p99": 18.4,
+          "max": 130.2,
+          "over33": 2,
+          "over50": 1,
+          "over100": 1
+        },
+        "raf": {
+          "n": 2969,
+          "seconds": 49.6,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 116.6,
+          "over33": 1,
+          "over50": 1,
+          "over100": 1
+        }
+      },
+      "301-repeat": {
+        "starts": {
+          "n": 1483,
+          "seconds": 24.7,
+          "p95": 18,
+          "p99": 18.6,
+          "max": 35.8,
+          "over33": 1,
+          "over50": 0,
+          "over100": 0
+        },
+        "raf": {
+          "n": 1483,
+          "seconds": 24.7,
+          "p95": 16.7,
+          "p99": 16.8,
+          "max": 16.8,
+          "over33": 0,
+          "over50": 0,
+          "over100": 0
+        }
+      }
+    },
+    "gapsOver50ms": [
+      {
+        "label": "gate-first/arrival",
+        "afterNavigationMs": 10812.1,
+        "ms": 264.7,
+        "xz": [
+          -230.2,
+          -423.9
+        ],
+        "overlappingLoaf": [
+          {
+            "durationMs": 275.8,
+            "scripts": [
+              {
+                "source": "index.html",
+                "function": "frame",
+                "ms": 260
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "gate-first/turn-right",
+        "afterNavigationMs": 23261.6,
+        "ms": 80.3,
+        "xz": [
+          -203.68,
+          -346.19
+        ],
+        "overlappingLoaf": [
+          {
+            "durationMs": 92.2,
+            "scripts": [
+              {
+                "source": "index.html",
+                "function": "frame",
+                "ms": 79.1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "gate-repeat/turn-right",
+        "afterNavigationMs": 75558.9,
+        "ms": 130.2,
+        "xz": [
+          -203.64,
+          -346.07
+        ],
+        "overlappingLoaf": [
+          {
+            "durationMs": 142,
+            "scripts": [
+              {
+                "source": "index.html",
+                "function": "frame",
+                "ms": 128.9
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "pageErrors": [],
+    "command": "node tools/profile/route.cjs /tmp/gwanak-route",
+    "turnReplay": {
+      "scope": "Separate diagnostic run of the same route through the second gate visit. Use only right-turn intervals between trace markers. Does not attribute the 130.2 ms ordinary revisit frame.",
+      "visits": {
+        "gate-first": {
+          "intervalsWithinTraceMarks": 88,
+          "over50ms": 1,
+          "maxMs": 78.2,
+          "renderInclusiveMs": 76.0,
+          "exclusiveMs": {
+            "upload": 38.1,
+            "shader": 30.4,
+            "renderer": 7.5,
+            "browserRender": 0.756,
+            "otherCallback": 0.529,
+            "otherTask": 0.501,
+            "simulation": 0.4,
+            "noMainTask": 0.014
+          },
+          "topOperations": [
+            [
+              "upload",
+              "texSubImage2D",
+              38.1
+            ],
+            [
+              "shader",
+              "getProgramInfoLog",
+              30.4
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              7.5
+            ],
+            [
+              "otherTask",
+              "RunTask",
+              0.501
+            ]
+          ]
+        },
+        "gate-repeat": {
+          "intervalsWithinTraceMarks": 82,
+          "over50ms": 0,
+          "maxMs": 17.7,
+          "renderInclusiveMs": 2.7,
+          "exclusiveMs": {
+            "noMainTask": 12.568,
+            "renderer": 2.7,
+            "otherTask": 0.692,
+            "browserRender": 0.626,
+            "otherCallback": 0.614,
+            "simulation": 0.5
+          },
+          "topOperations": [
+            [
+              "noMainTask",
+              "no renderer-main task",
+              12.568
+            ],
+            [
+              "renderer",
+              "renderer.render residual",
+              2.7
+            ],
+            [
+              "otherTask",
+              "RunTask",
+              0.692
+            ],
+            [
+              "simulation",
+              "simStep/playerStep/frame hooks",
+              0.5
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "texture": {
+    "procedure": "Original trace: older motion profile with >=0.2 ms GL events. Owner replay: same short course (stationary turn at the gate, before walking); capture HTML/Canvas/Bitmap source, mesh, sampler and GL texture identity for pixel uploads. GL wall times include browser/driver work.",
+    "originalGateTurn": {
+      "frameMs": 80.7,
+      "singleTexSubImage2Dms": 44.4,
+      "withinCallMainThreadPngDecodeMs": 8.381,
+      "overlappingGpuProcessTaskMs": 28.294,
+      "driverTaskMethod": "GPU process task with matching renderer_pid; no per-texture label."
+    },
+    "gateEmblemOwnerReplay": {
+      "frameMs": 68.1,
+      "emblemPngBytes": 213031,
+      "turnAngleRadians": 1.31049324
+    },
+    "identifiedUploads": [
+      {
+        "stage": "boot",
+        "url": "/tex/gate-granite.jpg",
+        "owner": "gplaza-deck/gate-plaza",
+        "size": [
+          1024,
+          1024
+        ],
+        "api": "texSubImage2D",
+        "sourceId": 145,
+        "glTextureId": 144,
+        "elapsedMs": 3.4
+      },
+      {
+        "stage": "gate-first-right",
+        "url": "/tex/snu-emblem.png",
+        "owner": "gplaza-emblem/gate-plaza",
+        "size": [
+          2048,
+          2048
+        ],
+        "api": "texSubImage2D",
+        "sourceId": 322,
+        "glTextureId": 321,
+        "elapsedMs": 35.2
+      },
+      {
+        "stage": "gate-first-walk",
+        "url": "/tex/gate-granite.jpg",
+        "owner": "roads-bridge-concrete/roads-chunk--1,-1/roads",
+        "size": [
+          1024,
+          1024
+        ],
+        "api": "texSubImage2D",
+        "sourceId": 460,
+        "glTextureId": 459,
+        "elapsedMs": 4.4
+      },
+      {
+        "stage": "gate-repeat-right",
+        "url": "/tex/gate-granite.jpg",
+        "owner": "roads-business-granite/roads-chunk-0,-2/roads",
+        "size": [
+          1024,
+          1024
+        ],
+        "api": "texSubImage2D",
+        "sourceId": 477,
+        "glTextureId": 476,
+        "elapsedMs": 4.8
+      }
+    ],
+    "pixelSourceUploadsByStage": {
+      "boot": {
+        "count": 97,
+        "sumMs": 43.5,
+        "maxMs": 11.8
+      },
+      "gate-first-arrival": {
+        "count": 58,
+        "sumMs": 3.0,
+        "maxMs": 2
+      },
+      "gate-first-right": {
+        "count": 59,
+        "sumMs": 37.4,
+        "maxMs": 35.2
+      },
+      "gate-first-left": {
+        "count": 13,
+        "sumMs": 0,
+        "maxMs": 0
+      },
+      "gate-first-walk": {
+        "count": 15,
+        "sumMs": 4.5,
+        "maxMs": 4.4
+      },
+      "gate-repeat-arrival": {
+        "count": 1,
+        "sumMs": 0,
+        "maxMs": 0
+      },
+      "gate-repeat-right": {
+        "count": 5,
+        "sumMs": 4.8,
+        "maxMs": 4.8
+      },
+      "gate-repeat-left": {
+        "count": 0,
+        "sumMs": 0,
+        "maxMs": 0
+      },
+      "gate-repeat-walk": {
+        "count": 4,
+        "sumMs": 0,
+        "maxMs": 0
+      },
+      "301-first-arrival": {
+        "count": 6,
+        "sumMs": 0.2,
+        "maxMs": 0.2
+      },
+      "301-first-right": {
+        "count": 30,
+        "sumMs": 0.4,
+        "maxMs": 0.3
+      },
+      "301-first-left": {
+        "count": 1,
+        "sumMs": 0,
+        "maxMs": 0
+      },
+      "301-first-walk": {
+        "count": 0,
+        "sumMs": 0,
+        "maxMs": 0
+      },
+      "301-repeat-arrival": {
+        "count": 0,
+        "sumMs": 0,
+        "maxMs": 0
+      },
+      "301-repeat-right": {
+        "count": 0,
+        "sumMs": 0,
+        "maxMs": 0
+      },
+      "301-repeat-left": {
+        "count": 0,
+        "sumMs": 0,
+        "maxMs": 0
+      },
+      "301-repeat-walk": {
+        "count": 0,
+        "sumMs": 0,
+        "maxMs": 0
+      }
+    },
+    "pageErrors": []
+  },
+  "shader": {
+    "scope": "Only building 301 exterior drawn with its geometry/materials to a 1280x720 offscreen target without shadows. Alternate the order of stock and disabled gpGlass block (gfx-plus.js) each pair after warmup. Eight draws of the building per time measurement. GPU timer is EXT_disjoint_timer_query_webgl2.",
+    "drawCallsPerBuilding": 3,
+    "trianglesPerBuilding": 16376,
+    "materialsWithGlassBlock": 2,
+    "pixelsChanged": 168504,
+    "gpuDisjoint": [
+      false,
+      false
+    ],
+    "columns": [
+      "effectOnMs",
+      "effectOffMs"
+    ],
+    "msPerBuildingPairs": [
+      [
+        0.26377075,
+        0.363953
+      ],
+      [
+        0.698802,
+        0.474442625
+      ],
+      [
+        0.88905725,
+        1.00678125
+      ],
+      [
+        1.30839575,
+        1.12478125
+      ],
+      [
+        1.399218625,
+        1.3932395
+      ],
+      [
+        1.396203,
+        1.431781125
+      ],
+      [
+        1.371031125,
+        1.3600625
+      ],
+      [
+        1.523906125,
+        1.46684375
+      ],
+      [
+        1.503526,
+        1.41903125
+      ],
+      [
+        1.434651,
+        1.423078
+      ],
+      [
+        1.411937375,
+        1.358255125
+      ],
+      [
+        1.534062375,
+        1.465390625
+      ],
+      [
+        1.5865,
+        1.52725
+      ],
+      [
+        1.6452395,
+        1.46880725
+      ],
+      [
+        1.714062375,
+        1.77275
+      ],
+      [
+        1.77968225,
+        1.714786375
+      ],
+      [
+        1.8546145,
+        1.855531125
+      ],
+      [
+        1.8718905,
+        1.861510375
+      ],
+      [
+        2.09299475,
+        2.10314575
+      ],
+      [
+        2.091562375,
+        2.104447875
+      ],
+      [
+        2.035718625,
+        2.03527075
+      ],
+      [
+        1.9832395,
+        2.05228125
+      ],
+      [
+        1.9656875,
+        1.973911375
+      ],
+      [
+        2.07393225,
+        1.908781125
+      ],
+      [
+        1.85259375,
+        1.84911975
+      ],
+      [
+        1.848791625,
+        1.8468385
+      ],
+      [
+        1.84230725,
+        1.8417395
+      ],
+      [
+        1.89433325,
+        1.883692625
+      ],
+      [
+        1.897010375,
+        1.898442625
+      ],
+      [
+        1.28429675,
+        1.28903125
+      ],
+      [
+        1.286890625,
+        1.332427
+      ],
+      [
+        1.2827135,
+        1.2872655
+      ]
+    ],
+    "medianPairedSavingMs": 0.00271,
+    "positiveSavingPairs": 19
+  }
+}

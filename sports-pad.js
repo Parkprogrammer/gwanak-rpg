@@ -23,6 +23,27 @@ const DEFS=[
  {id:"tS",t:"pitch",c:[-10,1350],kind:"tennis",name:"301동 옆 테니스장",courts:1}
 ];
 const API=window.SportsPads={defs:DEFS,pads:[],applied:false,off:QS.get("sports")==="0",stats:{}};
+// Both the terrain atlas and the sports meshes use the same field axes and surface finishes.
+API.stadiumSurface={straight:84.39,innerRadius:36.3,courtLength:28,courtWidth:15,
+  track:"#b86455",end:"#6ea493",turf:"#446b42",stripe:"#4b7548",court:"#497f78",apron:"#844d51"};
+API.obb=function(P){
+  let best=null;
+  for(let i=0;i<P.length;i++){
+    const a=P[(i+1)%P.length],b=P[i],ang=Math.atan2(b[1]-a[1],b[0]-a[0]),ca=Math.cos(ang),sa=Math.sin(ang);
+    let u0=Infinity,u1=-Infinity,v0=Infinity,v1=-Infinity;
+    for(const [x,z] of P){
+      const u=x*ca+z*sa,v=z*ca-x*sa;
+      u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v);
+    }
+    const L=u1-u0,W=v1-v0,ar=L*W;
+    if(!best||ar<best.ar){
+      const u=(u0+u1)/2,v=(v0+v1)/2;
+      best={ar,ang,L,W,cx:u*ca-v*sa,cz:u*sa+v*ca};
+    }
+  }
+  if(best.L<best.W){[best.L,best.W]=[best.W,best.L];best.ang+=Math.PI/2;}
+  return best;
+};
 if(API.off)return;
 const FLAT=QS.get("sportpad")!=="0";
 
@@ -73,32 +94,117 @@ API.preparePracticeGround=D=>{
   const [x0,z0,x1,z1]=D.bounds,{n,v}=D.hm,cw=(x1-x0)/(n-1),ch=(z1-z0)/(n-1);
   pad.level=v[Math.round((cz-z0)/ch)*n+Math.round((cx-x0)/cw)];
   if(!FLAT)return;
-  // Subdivide only the few coarse DEM cells here. Twelve shares vertices and
-  // triangle diagonals with both the desktop (4) and mobile (3) road meshes.
-  const margin=7;
+  const northApron=point(-L-7,0),eastApron=point(-L+14.1,-W-7);
+  gradeTerrain(D,pad,12,7,4,raw=>(raw(...northApron)+raw(...eastApron))/2);
+};
+
+// The campus DEM correction arrives after the sports survey. OSM way
+// 1469947541 meets the northwest perimeter. Use its field-side endpoint as
+// the common level for the track, pitch and two courts shown by SNU Athletics.
+API.prepareStadium=D=>{
+  if(API.stadium||!FLAT)return;
+  const grounds=API.pads.filter(p=>["track","field","bbW1","bbW2"].includes(p.id));
+  const site=D.a.find(a=>a.t==="stadium"&&a.n==="대운동장");
+  if(!site||grounds.length!==4)return;
+  const rings=[site.p,...grounds.filter(p=>p.kind==="basketball").map(p=>p.P)];
+  const lower=[-188.6,-267.7],upper=[-160.6,-272.7],access=[lower,upper];
+  const flights=[];
+  for(const r of D.r){
+    if(r.t!=="steps"||r.p.length<2||!r.p.every(([x,z])=>x>-187&&x<-171&&z>-272&&z<-267))continue;
+    const xs=r.p.map(p=>p[0]),lo=Math.min(...xs),hi=Math.max(...xs),span=hi-lo;
+    if(span<=0)continue;
+    // Leave each landing flat across the interpolation cells at its ends.
+    const inset=Math.min(.83,span*.27);
+    flights.push([lo+inset,hi-inset]);
+  }
+  const pts=rings.flat().concat(access),xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1]);
+  const bounds=[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)];
+  const pad=API.stadium={id:"stadium",bounds,edge(x,z){
+    if(rings.some(p=>pip(x,z,p)))return 0;
+    const edge=Math.min(...rings.map(p=>edgeDist(x,z,p)));
+    // Closely follow the narrow west staircase and upper passage. The parking
+    // aisle lies beyond this strip and keeps its existing road grade.
+    if(x< -196||x> -153||z< -280||z> -260)return edge;
+    return Math.min(edge,3*Math.max(0,edgeDist(x,z,access)-1.7));
+  }};
+  const mobile=window.__isMobile??(Math.min(innerWidth,innerHeight)<760||/Android|iPhone|iPad/i.test(navigator.userAgent));
+  pad.sub=mobile||QS.get("gfx")==="low"?9:8;
+  let fieldY;
+  // Three mapped flights (OSM ways 1469947535/37/39) alternate with level
+  // landings. Split the measured rise between the lower path and the field.
+  pad.dropFraction=(x,z)=>{
+    if(!flights.length||x>=-171.9||z< -280||z> -260)return 0;
+    let remaining=0;
+    for(const [lo,hi] of flights)remaining+=Math.max(0,Math.min(1,(hi-x)/(hi-lo)));
+    return remaining/flights.length;
+  };
+  gradeTerrain(D,pad,pad.sub,16,11,(raw,base)=>{
+    // Keep the model, player and soil on the same plane even when the sports
+    // assets build before the adjacent road terrain in the startup queue.
+    if(fieldY==null)fieldY=raw(-90.9,-388.6);
+    pad.drop=fieldY-raw(...lower);
+    for(const p of grounds)p.level=fieldY+base;
+    return fieldY;
+  },true);
+};
+
+// Replace only the local DEM triangles. Heights, picking and the render mesh
+// share their diagonals, including where a field meets a higher path or bank.
+function gradeTerrain(D,pad,sub,margin,blend,levelAt,sparse=false){
+  const {bounds}=pad,[x0,z0,x1,z1]=D.bounds,n=D.hm.n,cw=(x1-x0)/(n-1),ch=(z1-z0)/(n-1);
   const i0=Math.floor((bounds[0]-margin-x0)/cw),i1=Math.ceil((bounds[2]+margin-x0)/cw);
   const j0=Math.floor((bounds[1]-margin-z0)/ch),j1=Math.ceil((bounds[3]+margin-z0)/ch);
-  pad.ownsCell=(i,j)=>i>=i0&&i<i1&&j>=j0&&j<j1;
+  const nx=i1-i0,nz=j1-j0,nearCell=new Uint8Array(nx*nz);
+  for(let j=j0;j<j1;j++)for(let i=i0;i<i1;i++){
+    const x=x0+(i+.5)*cw,z=z0+(j+.5)*ch;
+    nearCell[(j-j0)*nx+i-i0]=!sparse||pad.edge(x,z)<=margin+Math.hypot(cw,ch)/2;
+  }
+  pad.ownsCell=(i,j)=>i>=i0&&i<i1&&j>=j0&&j<j1&&nearCell[(j-j0)*nx+i-i0]!==0;
   pad.mount=(ground,rawHeight,base)=>{
-    const cols=(i1-i0)*12,rows=(j1-j0)*12,left=x0+i0*cw,top=z0+j0*ch;
-    const sx=cw/12,sz=ch/12,geo=new THREE.PlaneGeometry(cols*sx,rows*sz,cols,rows);
+    const cols=nx*sub,rows=nz*sub,left=x0+i0*cw,top=z0+j0*ch;
+    const sx=cw/sub,sz=ch/sub,geo=new THREE.PlaneGeometry(cols*sx,rows*sz,cols,rows);
     geo.rotateX(-Math.PI/2);geo.translate(left+cols*sx/2,0,top+rows*sz/2);
     const pos=geo.attributes.position,uv=geo.attributes.uv,idx=ground.geometry.index;
-    for(let j=j0;j<j1;j++)for(let i=i0;i<i1;i++)idx.array.fill(0,(j*(n-1)+i)*6,(j*(n-1)+i+1)*6);
+    for(let j=j0;j<j1;j++)for(let i=i0;i<i1;i++){
+      if(pad.ownsCell(i,j))idx.array.fill(0,(j*(n-1)+i)*6,(j*(n-1)+i+1)*6);
+    }
     idx.needsUpdate=true;
     for(let k=0;k<pos.count;k++)uv.setXY(k,(pos.getX(k)-x0)/(x1-x0),1-(pos.getZ(k)-z0)/(z1-z0));
     const buffer=Math.hypot(sx,sz);
-    const northApron=point(-L-7,0),eastApron=point(-L+14.1,-W-7);
+    // Static weights are reused after roads finish grading the adjacent approaches.
+    const weights=new Float32Array(pos.count),drops=pad.dropFraction?new Float32Array(pos.count):null;
+    for(let k=0;k<pos.count;k++){
+      const x=pos.getX(k),z=pos.getZ(k),t=Math.max(0,Math.min(1,(pad.edge(x,z)-buffer)/blend));
+      weights[k]=t*t*(3-2*t);
+      if(drops)drops[k]=pad.dropFraction(x,z);
+    }
+    if(sparse){
+      const faces=[],row=cols+1,index=geo.index.array;
+      for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
+        if(!nearCell[j*nx+i])continue;
+        const start=sub*(j*row+i);
+        let flat=true;
+        for(let r=0;flat&&r<=sub;r++)for(let c=0;c<=sub;c++){
+          const v=start+r*row+c;
+          if(weights[v]||drops?.[v]){flat=false;break;}
+        }
+        if(flat){
+          // One pair of triangles covers the cell under a level playing field.
+          const west=start+sub*row,east=start+sub;
+          faces.push(start,west,east,west,west+sub,east);
+        }else for(let k=0;k<sub;k++){
+          const first=(sub*j*cols+sub*i+k*cols)*6;
+          for(let n=first;n<first+sub*6;n++)faces.push(index[n]);
+        }
+      }
+      geo.setIndex(faces);
+    }
     pad.resample=raw=>{
-      // Use the parking approaches on both sides, including any road grading.
-      const level=(raw(...northApron)+raw(...eastApron))/2;
-      pad.level=level+base;
+      const level=levelAt(raw,base);pad.level=level+base;
       for(let k=0;k<pos.count;k++){
-        const x=pos.getX(k),z=pos.getZ(k);
-        // Keep every triangle touched by the field horizontal. Beyond its
-        // fence, blend back to the original terrain over four metres.
-        const t=Math.max(0,Math.min(1,(edge(x,z)-buffer)/4));
-        pos.setY(k,level+(raw(x,z)-level)*t*t*(3-2*t));
+        const w=weights[k],x=pos.getX(k),z=pos.getZ(k);
+        const target=drops?level-pad.drop*drops[k]:level;
+        pos.setY(k,w?target+(raw(x,z)-target)*w:target);
       }
       pos.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere();
     };
@@ -107,11 +213,13 @@ API.preparePracticeGround=D=>{
     pad.heightAt=(x,z)=>{
       if(x<left||x>=right||z<top||z>=bottom)return;
       const u=(x-left)/sx,v=(z-top)/sz;
-      const i=Math.floor(u),j=Math.floor(v),a=j*(cols+1)+i,b=a+cols+1,f=u-i,g=v-j,Y=k=>pos.getY(k);
+      const i=Math.floor(u),j=Math.floor(v);
+      if(sparse&&!pad.ownsCell(i0+Math.floor(i/sub),j0+Math.floor(j/sub)))return;
+      const a=j*(cols+1)+i,b=a+cols+1,f=u-i,g=v-j,Y=k=>pos.getY(k);
       return f+g<=1?Y(a)+(Y(a+1)-Y(a))*f+(Y(b)-Y(a))*g:
         Y(b+1)+(Y(b)-Y(b+1))*(1-f)+(Y(a+1)-Y(b+1))*(1-g);
     };
-    const mesh=new THREE.Mesh(geo,ground.material);mesh.name="rotc-terrain";mesh.receiveShadow=true;ground.add(mesh);
+    const mesh=new THREE.Mesh(geo,ground.material);mesh.name=pad.id+"-terrain";mesh.receiveShadow=true;ground.add(mesh);
     // Campus picking passes the parent mesh with recursive=false. Delegate
     // both recursive and direct picks to this same public terrain target.
     const castGround=ground.raycast,castField=mesh.raycast.bind(mesh);
@@ -122,7 +230,7 @@ API.preparePracticeGround=D=>{
       for(let i=start;i<hits.length;i++)hits[i].object=this;
     };
   };
-};
+}
 let firstHV=null;
 // The full-screen map uses a second copy.
 function reuse(d){if(firstHV&&d.hm&&d.hm.v&&d.hm.v.length===firstHV.length&&d.hm.v!==firstHV){for(let i=0;i<firstHV.length;i++)d.hm.v[i]=firstHV[i];}}

@@ -364,7 +364,7 @@ const LP=(v,s)=>{try{window.LoadingLines&&LoadingLines.progress&&LoadingLines.pr
         delete path.nodeSteps;
       }
     }
-    D=campus;MountainTerrain.applyCampus(D);window.SportsPads?.preparePracticeGround?.(D);window.EngTowers?.prepareGround(D);D.hiking=hiking;D.landCover=landCover;D.canopyImage=canopyImage;LP(40,"사진첩 펴는 중");
+    D=campus;MountainTerrain.applyCampus(D);window.SportsPads?.prepareStadium?.(D);window.SportsPads?.preparePracticeGround?.(D);window.EngTowers?.prepareGround(D);D.hiking=hiking;D.landCover=landCover;D.canopyImage=canopyImage;LP(40,"사진첩 펴는 중");
     PM.mark("campus.json");
     if(document.readyState==="loading")await new Promise(done=>document.addEventListener("DOMContentLoaded",done,{once:true}));
     [PHOTOS,CRS]=await Promise.all([jf("photos/photos.json").catch(()=>[]),jf("courses.json").catch(()=>null)]);
@@ -377,10 +377,11 @@ const LP=(v,s)=>{try{window.LoadingLines&&LoadingLines.progress&&LoadingLines.pr
 function start(){
 /* ───────── 지형 ───────── */
 const [X0,Z0,X1,Z1]=D.bounds,GN=D.hm.n,HV=D.hm.v,BASE=40;
-const practice=window.SportsPads?.rotc,falls=window.EngineeringFalls;
+const practice=window.SportsPads?.rotc,stadium=window.SportsPads?.stadium,falls=window.EngineeringFalls;
 function campusHeight(x,z,heights=HV,triangles=false){const u=clamp((x-X0)/(X1-X0),0,1)*(GN-1),v=clamp((z-Z0)/(Z1-Z0),0,1)*(GN-1);
   const c=Math.min(GN-2,Math.floor(u)),r=Math.min(GN-2,Math.floor(v)),fu=u-c,fv=v-r;
   const k=r*GN+c,a=heights[k],b=heights[k+GN],d=heights[k+1],e=heights[k+GN+1];
+  if(heights===HV&&stadium?.heightAt){const y=stadium.heightAt(x,z);if(y!=null)return y;}
   if(heights===HV&&practice){
     const y=practice.heightAt?.(x,z);if(y!=null)return y;
     if(!practice.mount)triangles=triangles||practice.edge(x,z)<=0;
@@ -420,9 +421,14 @@ const TX=x=>(x-X0)*sx,TZ=z=>(z-Z0)*sz;
 /* 잔디밭(grass, park, garden)은 바탕 땅(158,176,130)보다 밝은 연두(#a3c47f)라 정문 예술 공원, 버들골, 수목원이 넓게 형광빛이었다(매시간 17회차). 바탕보다 조금 더 푸르되 밝기는 비슷하게 */
 const ACOL={wood:"#5d7d4c",forest:"#5d7d4c",scrub:"#7c9660",shrubbery:"#7f9e62",grass:"#8fae72",park:"#8cab70",garden:"#91b075",pitch:"#7fae6a",stadium:"#c9b48a",water:"#6aa6c8",swimming_pool:"#77c0dc",parking:"#bdb9b0",residential:null,school:null,industrial:"#b9b2a6",university:null};
 function poly(pts){tc.beginPath();pts.forEach((p,i)=>i?tc.lineTo(TX(p[0]),TZ(p[1])):tc.moveTo(TX(p[0]),TZ(p[1])));tc.closePath();}
+const stadiumPads=window.SportsPads?.pads.filter(p=>p.cluster==="track")||[];
+const stadiumPolygons=new Set(stadiumPads.map(p=>p.P));
 let fallsMapWater;
-for(const a of D.a){const col=ACOL[a.t];if(!col||!a.p.some(inBounds))continue;
+for(const a of D.a){const col=ACOL[a.t];if(!col||!a.p.some(inBounds)||stadiumPolygons.has(a.p))continue;
   if(D.landCover&&/^(wood|forest|scrub|shrubbery|park|garden)$/.test(a.t))continue;
+  if(a.t==="stadium"&&a.n==="대운동장"){
+    tc.fillStyle="#a2988c";poly(a.p);tc.fill();continue;
+  }
   // The pool has its own water surface. Exposed ground along the edge is stream gravel.
   if(falls&&a.t==="water"&&a.n==="공대폭포"){
     tc.fillStyle="#948875";poly(a.p);tc.fill();
@@ -432,6 +438,24 @@ for(const a of D.a){const col=ACOL[a.t];if(!col||!a.p.some(inBounds))continue;
   }
   tc.fillStyle=col;poly(a.p);tc.fill();
   if(a.t==="pitch"||a.t==="stadium"){tc.strokeStyle="#f2eee0aa";tc.lineWidth=1.2;tc.stroke();}}
+// Bake the surveyed outlines into the minimap and the ground seen beyond sports LOD.
+if(stadiumPads.length){
+  const paint=SportsPads.stadiumSurface;
+  for(const pad of stadiumPads){
+    if(pad.id==="track"){tc.fillStyle=paint.track;poly(pad.P);tc.fill();continue;}
+    if(pad.kind==="basketball"){tc.fillStyle=paint.apron;poly(pad.P);tc.fill();}
+    const frame=SportsPads.obb(pad.P);
+    tc.save();tc.translate(TX(frame.cx),TZ(frame.cz));tc.scale(sx,sz);tc.rotate(frame.ang);
+    if(pad.id==="field"){
+      tc.lineCap="round";tc.lineWidth=2*paint.innerRadius;tc.strokeStyle=paint.end;
+      tc.beginPath();tc.moveTo(-paint.straight/2,0);tc.lineTo(paint.straight/2,0);tc.stroke();
+    }else{
+      tc.fillStyle=paint.court;tc.fillRect(-paint.courtLength/2,-paint.courtWidth/2,paint.courtLength,paint.courtWidth);
+    }
+    tc.restore();
+    if(pad.id==="field"){tc.fillStyle=paint.turf;poly(pad.P);tc.fill();}
+  }
+}
 // The practice ground behind 138 has worn grass in loose patches over pale soil.
 if(practice){
   const [left,north,right,south]=practice.bounds,width=right-left,height=south-north;
@@ -551,6 +575,7 @@ const gg=new THREE.PlaneGeometry(X1-X0,Z1-Z0,GN-1,GN-1);gg.rotateX(-Math.PI/2);
 {const pos=gg.attributes.position;for(let i=0;i<pos.count;i++){pos.setY(i,HV[i]-BASE);}pos.needsUpdate=true;gg.computeVertexNormals();}
 gg.translate((X0+X1)/2,0,(Z0+Z1)/2);
 const ground=new THREE.Mesh(gg,new THREE.MeshLambertMaterial({map:groundTex}));ground.receiveShadow=true;scene.add(ground);practice?.mount?.(ground,(x,z)=>campusHeight(x,z,HV,true),BASE);
+stadium?.mount(ground,(x,z)=>campusHeight(x,z,HV,true),BASE);
 falls?.mount(D,ground,(x,z)=>campusHeight(x,z,HV,true));
 const mountainGround=MountainTerrain.mount({scene,renderer,D,hAt,campusHeight,BASE});
 

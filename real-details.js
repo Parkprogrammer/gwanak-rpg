@@ -60,7 +60,9 @@ function* build(G,A){
 const T=THREE,scene=G.scene,D=G.D,tb=performance.now();
 const [X0,Z0,X1,Z1]=D.bounds,GN=D.hm.n,HV=D.hm.v,BASE=G.BASE||40;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function gH(x,z){if(R?.groundHeight)return R.groundHeight(x,z);const u=clamp((x-X0)/(X1-X0),0,1)*(GN-1),v=clamp((z-Z0)/(Z1-Z0),0,1)*(GN-1);const c=Math.min(GN-2,Math.floor(u)),r=Math.min(GN-2,Math.floor(v)),fu=u-c,fv=v-r;
+function gH(x,z){if(R?.groundHeight)return R.groundHeight(x,z);
+  const stadiumY=window.SportsPads?.stadium?.heightAt?.(x,z);if(stadiumY!=null)return stadiumY;
+  const u=clamp((x-X0)/(X1-X0),0,1)*(GN-1),v=clamp((z-Z0)/(Z1-Z0),0,1)*(GN-1);const c=Math.min(GN-2,Math.floor(u)),r=Math.min(GN-2,Math.floor(v)),fu=u-c,fv=v-r;
   const a=HV[r*GN+c],d=HV[r*GN+c+1],b=HV[(r+1)*GN+c],cc=HV[(r+1)*GN+c+1];return (fu+fv<=1?a+(d-a)*fu+(b-a)*fv:cc+(b-cc)*(1-fu)+(d-cc)*(1-fv))-BASE;}
 const R=(window.Roads&&Roads.ready&&!Roads.off&&Roads.isRoad)?Roads:null;
 const Y=(x,z)=>R?.lift?G.standingHeight(x,z):gH(x,z);
@@ -292,7 +294,10 @@ const DEF={
 };
 function roadFace(x,z){try{const ra=R&&R.roadAt&&R.roadAt(x,z);if(ra&&ra.nx!=null)return Math.atan2(-ra.side*ra.nx,-ra.side*ra.nz);}catch(e){}return facePath(x,z,0);}
 const mappedShelters=new Set(window.Sports?.off?[]:G.D.b.filter(b=>b.shelterType==="gazebo").map(b=>"w"+b.osmWay));
+const mappedGateNodes=new Set(OSMW.filter(([kind])=>kind==="gatew").flatMap(([, ,points])=>points.map(([x,z])=>x+","+z)));
 for(const [ty,ox,oz,id,e] of OSM){yield;if(mappedShelters.has(id)){skip(ty,"전용 쉼터");continue;}const d=DEF[ty];if(!d){skip(ty,"종류 없음");continue;}/*i18n-skip*/
+  // The gate ways below supply the jambs. Their centre nodes sit in the open passage.
+  if(ty==="gate"&&mappedGateNodes.has(ox+","+oz))continue;
   if(d.dup&&SPOTS.some(q=>d.dup.test(q.k)&&Math.hypot(q.x-ox,q.z-oz)<3)){skip(ty,"중복");continue;}/*i18n-skip*/
   if(d.indoor&&bAt(ox,oz,0)){skip(ty,"실내");continue;}
   if(ty==="manhole"&&onRoad(ox,oz)){skip(ty,"차도(roads 데칼)");continue;}/*i18n-skip*/
@@ -303,15 +308,24 @@ for(const [ty,ox,oz,id,e] of OSM){yield;if(mappedShelters.has(id)){skip(ty,"전�
 // OSM 거울(campus.json poi traffic_mirror)
 for(const q of D.poi){if(q.t!=="traffic_mirror")continue;yield;const p=near(q.c[0],q.c[1],.3,{max:4});if(!p)continue;put("mirror",P.mirror,p[0],p[1],roadFace(q.c[0],q.c[1]));use(p[0],p[1],.4);cnt("osm:mirror");item("mirror","도로 반사경",p[0],p[1],"OSM highway=traffic_mirror");}/*i18n-skip*/
 // OSM 선 울타리, 담: 금속 철망(철망 텍스처), 담(콘크리트), 철문(기둥만)
-const LINK=(()=>{const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");g.clearRect(0,0,64,64);g.strokeStyle="#ffffff";g.lineWidth=3;
+// A greyscale coverage map keeps distant wire see-through as its diamonds shrink below a pixel.
+const LINK=(()=>{const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");g.fillStyle="#000";g.fillRect(0,0,64,64);g.strokeStyle="#fff";g.lineWidth=1.1;
   for(let i=-64;i<128;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+64,64);g.stroke();g.beginPath();g.moveTo(i+64,0);g.lineTo(i,64);g.stroke();}const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t;})();
-const FMAT=new T.MeshLambertMaterial({map:LINK,color:0x55635a,alphaTest:.45,side:T.DoubleSide});
+const FMAT=new T.MeshLambertMaterial({alphaMap:LINK,color:0x667169,transparent:true,depthWrite:false,side:T.DoubleSide});
+FMAT.forceSinglePass=true;
 function fenceQuad(c,x0,z0,x1,z1,y0,y1,h){const L=Math.hypot(x1-x0,z1-z0);const g=new T.BufferGeometry();
   g.setAttribute("position",new T.Float32BufferAttribute([x0,y0,z0,x1,y1,z1,x1,y1+h,z1,x0,y0,z0,x1,y1+h,z1,x0,y0+h,z0],3));
-  g.setAttribute("uv",new T.Float32BufferAttribute([0,0,L/0.9,0,L/0.9,h/0.9,0,0,L/0.9,h/0.9,0,h/0.9],2));g.computeVertexNormals();c.fence.push(g);}
+  const u=L/.45,v=h/.45;g.setAttribute("uv",new T.Float32BufferAttribute([0,0,u,0,u,v,0,0,u,v,0,v],2));g.computeVertexNormals();c.fence.push(g);}
 let fenceM=0,wallM=0;
-for(const [kind,id,pts] of OSMW){for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.5)continue;
-    if(kind==="gatew"){for(const q of [a,b])if(free(q[0],q[1],.15,{max:0,spotOk:true,padOk:true}))put("gpost",()=>[box(C.dg,0,.95,0,.16,1.9,.16),box(C.dg2,0,1.92,0,.2,.05,.2)],q[0],q[1],0);cnt("osm:gate-way");continue;}
+const stadiumCourts=PADS.filter(p=>p.cluster==="track"&&p.kind==="basketball");
+for(const [kind,id,pts] of OSMW){
+  if(kind==="gatew"){
+    for(const q of [pts[0],pts[pts.length-1]])if(free(q[0],q[1],.15,{max:0,spotOk:true,padOk:true}))put("gpost",()=>[box(C.dg,0,.95,0,.16,1.9,.16),box(C.dg2,0,1.92,0,.2,.05,.2)],q[0],q[1],0);
+    cnt("osm:gate-way");continue;
+  }
+  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.5)continue;
+    // The two court sidelines share this mapped fence with the running track. Sports owns the net there.
+    if(id==="w1469808349"&&stadiumCourts.some(p=>edgeDist(...a,p.P)<.05&&edgeDist(...b,p.P)<.05))continue;
     const n=Math.max(1,Math.ceil(L/2.5)),ang=Math.atan2(b[0]-a[0],b[1]-a[1]);let prev=null;
     for(let j=0;j<=n;j++){if(j%8===0)yield;const x=a[0]+(b[0]-a[0])*j/n,z=a[1]+(b[1]-a[1])*j/n;const ok=inB(x,z)&&!onRoad(x,z)&&!bAt(x,z,0)&&!inPad(x,z);const y=gH(x,z);
       if(ok&&prev){const c=chunk(x,z);if(kind==="fence"){fenceQuad(c,prev[0],prev[1],x,z,prev[2]+.05,y+.05,1.75);c.parts.push(box(C.dg,x,y+.9,z,.06,1.8,.06),box(C.dg,(x+prev[0])/2,(y+prev[2])/2+1.8,(z+prev[1])/2,.04,.04,Math.hypot(x-prev[0],z-prev[1]),ang,-Math.atan2(y-prev[2],Math.hypot(x-prev[0],z-prev[1]))));fenceM++;}

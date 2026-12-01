@@ -66,14 +66,14 @@ const computerBays={t:"parking",rowEdge:0,p:[[321,658.3],[341.3,660.3],[342,648.
   [317.7,651.6],[312.5,673.2],[317.9,674.3]]};
 /* ── 땅 메시 높이(삼각형 보간이 실제 그려진 땅과 같다) ── */
 let gm=null;G.scene.traverse(o=>{if(gm||!o.isMesh||!o.geometry||o.geometry.type!=="PlaneGeometry")return;const p=o.geometry.parameters;if(p.width>800&&p.height>800)gm=o;});
-const practice=window.SportsPads?.rotc,falls=window.EngineeringFalls;
+const practice=window.SportsPads?.rotc,stadium=window.SportsPads?.stadium,falls=window.EngineeringFalls;
 const GP=gm?gm.geometry.parameters:null,GPOS=gm?gm.geometry.attributes.position:null,GA=GPOS?GPOS.array:null;
 // 노면 고르기(2b)가 켜지면 PCELL 칸은 잘게 나눈 땅(PH)을 쓰고, 나머지는 원래 땅 메시 삼각형(gH0)
 let PCELL=null,PH=null,PN=0,PNX=0;
 let vetApronHeight=null,terrace=null,practiceHeight=null,sections=null;
 const aprons=[];
-let basinHeight;
-function gH(x,z){return basinHeight?.(x,z)??gradedHeight(x,z);}
+let basinHeight,stadiumHeight;
+function gH(x,z){return stadiumHeight?.(x,z)??basinHeight?.(x,z)??gradedHeight(x,z);}
 function gradedHeight(x,z){return sections?.heightAt(x,z)??baseGrade(x,z);}
 function baseGrade(x,z){
   const local=terrace?.heightAt(x,z)??practiceHeight?.(x,z);
@@ -978,6 +978,7 @@ function* settleCrossfalls(){
 }
 yield* settleCrossfalls();
 if(falls?.resample){falls.resample(gradedHeight);basinHeight=falls.heightAt;}
+if(stadium?.resample){stadium.resample(gradedHeight);stadiumHeight=stadium.heightAt;}
 
 
 const visibleGround=gH;
@@ -1645,7 +1646,7 @@ function* fitPavement(mesh,count=mesh.i.length,height=gH,tolerance=.024,start=0)
     return i;
   }
   const cellX=(X1-X0)/GP.widthSegments,cellZ=(Z1-Z0)/GP.heightSegments;
-  const field=practiceHeight&&practice.bounds;
+  const field=practiceHeight&&practice.bounds,stad=stadiumHeight&&stadium.bounds;
   for(let k=start;k<count;k+=3){
     if((k-start)%384===0)yield;
     const a=mesh.i[k],b=mesh.i[k+1],c=mesh.i[k+2],face=[a,b,c];
@@ -1656,7 +1657,8 @@ function* fitPavement(mesh,count=mesh.i.length,height=gH,tolerance=.024,start=0)
       zmax>=terrace.top&&zmin<=terrace.top+terrace.rows*terrace.dz;
     const inField=field&&xmax>=field[0]-cellX*2&&xmin<=field[2]+cellX*2&&zmax>=field[1]-cellZ*2&&zmin<=field[3]+cellZ*2;
     const refined=sections?.overlaps(xmin,zmin,xmax,zmax);
-    const grid=inTerrace?terrace.sub:inField?12:PN||1;
+    const inStadium=stad&&xmax>=stad[0]-2*cellX&&xmin<=stad[2]+2*cellX&&zmax>=stad[1]-2*cellZ&&zmin<=stad[3]+2*cellZ;
+    const grid=inTerrace?terrace.sub:inField?12:inStadium?stadium.sub:PN||1;
     const scale=refined?(inTerrace||inField?(LOW?grid*3:24):sections.sub):grid,cw=cellX/scale,ch=cellZ/scale;
     const u=i=>(P[i*3]-X0)/cw,v=i=>(P[i*3+2]-Z0)/ch,diagonal=i=>u(i)+v(i);
     // Each terrain triangle is planar. The maximum height error of a candidate
@@ -2263,7 +2265,7 @@ if(PCELL&&gm){const t2=clock();const GNX=GP.widthSegments,GNZ=GP.heightSegments,
   const gi=gm.geometry.index.array;
   const tileSpan=32,columns=Math.ceil(GNX/tileSpan),tiles=new Map();
   for(let cz=0;cz<GNZ;cz++)for(let cx=0;cx<GNX;cx++){if(!cx)yield;if(!PCELL[cz*GNX+cx])continue;
-    if(practice?.ownsCell?.(cx,cz)||falls?.ownsCell?.(cx,cz))continue;
+    if(practice?.ownsCell?.(cx,cz)||falls?.ownsCell?.(cx,cz)||stadium?.ownsCell(cx,cz))continue;
     const key=Math.floor(cz/tileSpan)*columns+Math.floor(cx/tileSpan);
     let tile=tiles.get(key);
     if(!tile){tile={ranges:[],left:cx,right:cx,back:cz,front:cz};tiles.set(key,tile);}

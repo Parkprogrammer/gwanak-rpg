@@ -1550,7 +1550,7 @@ function frame(now){
   const rdt=Math.min(0.1,(now-last)/1000);last=now;if(document.hidden){requestAnimationFrame(frame);return;}const dt=rdt*speed/TSCALE;
   if(dt>0)simStep(dt,false,rdt/TSCALE);
   // Clock speed changes schedules. Walking, running and their collision substeps use real seconds.
-  const motionSeconds=speed>0?rdt*(window.__mclock?2:1):0,steps=Math.max(1,Math.ceil(motionSeconds*14));
+  const motionSeconds=speed>0?rdt:0,steps=Math.max(1,Math.ceil(motionSeconds*14));
   for(let i=0;i<steps;i++)playerStep(motionSeconds/steps);
   HK("frame",rdt,dt);
   const photo=window.FieldLink?.view;

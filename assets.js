@@ -506,7 +506,7 @@ function attach(G){
   if(NAT){const L=route.len,s0=L*0.72;const bag={rock:[],rockS:[],bush:[],bushL:[],grass:[],fr:[],fy:[],fp:[],stump:[],log:[]};
     // 식생은 도로 마스크(roads.js Roads.blocked)를 피한다. 도로가 아직 준비 전이면 만든 뒤 Roads.whenReady 로 걸러 낸다
     const RD=window.Roads,VPAD=1.2,offRoad=(x,z)=>!(RD&&RD.ready&&RD.blocked(x,z,VPAD));
-    for(let s=s0;s<L;s+=3.2){const p=route.at(s);for(const side of [-1,1]){const off=side*(8+rng()*12),x=p.x-p.dz*off,z=p.z+p.dx*off;if(!free(x,z)||!offRoad(x,z))continue;const y=G.hAt(x,z),r=rng()*6.28,k=rng();
+    for(let s=s0;s<L;s+=3.2){const p=route.at(s);for(const side of [-1,1]){const off=side*(8+rng()*12),x=p.x-p.dz*off,z=p.z+p.dx*off;if(!free(x,z)||!offRoad(x,z))continue;if(x>=-252&&x<=-201&&z>=-530&&z<=-406)continue;const y=G.hAt(x,z),r=rng()*6.28,k=rng();
       const pt=[x,y,z,r,0.8+rng()*0.6];
       if(k<0.12)bag.rock.push([x,y-0.2,z,r,1.5+rng()*1.5]);else if(k<0.25)bag.rockS.push([x,y,z,r,1.5+rng()]);else if(k<0.42)bag.bush.push([x,y,z,r,1.4+rng()]);else if(k<0.5)bag.bushL.push([x,y,z,r,1.3+rng()*0.6]);
       else if(k<0.68)bag.grass.push([x,y,z,r,1.6]);else if(k<0.76)bag.fr.push(pt);else if(k<0.84)bag.fy.push(pt);else if(k<0.92)bag.fp.push(pt);else if(k<0.96)bag.stump.push([x,y,z,r,1.4]);else bag.log.push([x,y,z,r,1.4]);}}

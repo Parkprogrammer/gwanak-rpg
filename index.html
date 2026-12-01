@@ -931,7 +931,7 @@ for(const L of BUS_LINES)for(let v=0;v<L.n;v++){
   buses.push({line:L,v,off:v*L.h-L.D,delay:0,sPrev:null,x:0,z:0,mesh:m,wait:0,stop:null,next:null,extra:false,holding:false,holdKey:null,holdUsed:0,holdReq:0,_w:0,label:null,labelTxt:""});}
 // 정류장 표지
 const stopM=new THREE.MeshLambertMaterial({color:"#f0b33a"});
-for(const s of STOPS){const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,3,6),stopM);pole.position.set(s.c[0],hAt(...s.c)+1.5,s.c[1]);scene.add(pole);const l=makeLabel("셔틀 "+s.name);l.scale.multiplyScalar(0.7);l.position.set(s.c[0],hAt(...s.c)+4.2,s.c[1]);scene.add(l);s.label=l;s.pole=pole;}
+for(const s of STOPS){const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,3,6),stopM);pole.position.set(s.c[0],hAt(...s.c)+1.5,s.c[1]);scene.add(pole);const l=makeLabel("셔틀 "+s.name);l.scale.multiplyScalar(0.48);l.position.set(s.c[0],hAt(...s.c)+3.5,s.c[1]);scene.add(l);s.label=l;s.pole=pole;}
 const BUS_CATCH=0.3; // 늦으면 이만큼 빨리 달려 따라잡는다
 // A passenger or driver rides one continuous trip while the rest of the fleet follows the timetable.
 const playerBus=b=>P.riding===b||(b===buses[0]&&window.__rpg?.role==="driver");
@@ -1015,7 +1015,7 @@ function seedRumor(){const f=pick(FOODS);const r={id:rid++,food:f,text:`오늘 �
 const activeRumor=()=>{for(let i=rumors.length-1;i>=0;i--)if(rumors[i].day===dayIdx())return rumors[i];return null;};
 
 /* ───────── 플레이어 ───────── */
-const P={x:GATE[0]+14,z:GATE[1]-10,yaw:0,st:100,gpa:3.0,rep:0,pay:20000,inside:null,riding:null,mt:null,walkFlag:true,dexB:new Set(),dexF:new Set(),dexC:new Set(),badges:new Set(),rum:new Set(),quests:[],classes:[],ateMeal:{},outPos:null};
+const P={x:-219.0,z:-438.0,yaw:0,st:100,gpa:3.0,rep:0,pay:20000,inside:null,riding:null,mt:null,walkFlag:true,dexB:new Set(),dexF:new Set(),dexC:new Set(),badges:new Set(),rum:new Set(),quests:[],classes:[],ateMeal:{},outPos:null};
 P.obj=person("#ffffff");P.obj.children[0].material=new THREE.MeshLambertMaterial({color:"#e9776b"});scene.add(P.obj);
 const meTag=makeLabel("나");meTag.scale.multiplyScalar(0.4);meTag.position.y=3.0;P.obj.add(meTag);window.Labels&&Labels.register("me",meTag);
 function newDayClassesRandom(){const a=pick(LECTS);let b=pick(LECTS);while(b===a)b=pick(LECTS);const subj=["일반화학","공학수학","대학글쓰기","경제원론","미술의 이해","물리학","경영학원론","철학개론","통계학","한국사"];

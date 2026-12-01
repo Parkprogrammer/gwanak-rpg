@@ -4,10 +4,12 @@
 (function(){
 "use strict";
 const T=window.THREE;if(!T)return;
+const QS=new URLSearchParams(location.search);
+const API=window.Yeongeon={ready:false,active:false,loading:false,loaded:false,off:QS.get("yeongeon")!=="1",stats:{},data:null,root:null,records:[],labels:[],portal:null,returnPoint:null,contains:()=>false,heightAt:()=>0,buildingAt:()=>null,nearbyBuilding:()=>null,interact:()=>false};
+if(API.off)return;
 const WORLD_ORIGIN=[126.951,37.462],BASE=40;
 const STATIC_BOUNDS=[3976.24,-13545.32,4904.05,-12660.71];
 const ENTRY=[4494.82,-13100.45];
-const API=window.Yeongeon={ready:false,active:false,loading:false,loaded:false,stats:{},data:null,root:null,records:[],labels:[],portal:null,returnPoint:null};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 function contains(x,z){const b=API.data?.bounds||STATIC_BOUNDS;return x>=b[0]&&x<=b[2]&&z>=b[1]&&z<=b[3];}

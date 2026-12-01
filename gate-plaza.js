@@ -135,7 +135,8 @@ const ruv=(r,s,t)=>[(r[0]+s*r[2])/AS,1-(r[1]+(1-t)*r[3])/AS];// s 오른쪽, t �
 
 /* ── 재질 5개 ── */
 const mDeck=new T.MeshStandardMaterial({map:PAVE,color:0xf3f2ef,roughness:0.86,metalness:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
-const mDecal=new T.MeshStandardMaterial({map:ATL,side:T.DoubleSide,transparent:true,depthWrite:false,roughness:0.8,metalness:0,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8});
+// Road markings and plaza inlays are ground sheets; overlapping paint keeps its triangle order.
+const mDecal=new T.MeshStandardMaterial({map:ATL,side:T.DoubleSide,forceSinglePass:true,transparent:true,depthWrite:false,roughness:0.8,metalness:0,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8});
 const gateUplightU={uNight:{value:0}};
 const mSteel=new T.MeshStandardMaterial({map:RIVET,vertexColors:true,roughness:0.46,metalness:0.32,emissive:0x101215});
 mSteel.onBeforeCompile=sh=>{sh.uniforms.uNight=gateUplightU.uNight;

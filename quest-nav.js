@@ -299,15 +299,20 @@ let lastDraw=-Infinity;
 function build3D(){const sc=G.scene;
   const sh=new THREE.Shape();sh.moveTo(0,0.75);sh.lineTo(1.05,-0.25);sh.lineTo(1.05,-0.75);sh.lineTo(0,0.22);sh.lineTo(-1.05,-0.75);sh.lineTo(-1.05,-0.25);sh.closePath();
   const geo=new THREE.ShapeGeometry(sh);geo.rotateX(Math.PI/2);// +Y 방향 화살표를 바닥(+Z 방향)에 눕힌다
-  const mat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.95,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false,toneMapped:false});
+  // Arrows and the terrain-following ring each have one layer of triangles.
+  const mat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.95,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,fog:false,toneMapped:false});
   trail=new THREE.InstancedMesh(geo,mat,TR_N);trail.name="quest-navigation-trail";trail.instanceMatrix.setUsage(THREE.DynamicDrawUsage);trail.frustumCulled=false;trail.renderOrder=3;
   for(let i=0;i<TR_N;i++){trail.setColorAt(i,tmpC.set(0,0,0));}trail.count=0;sc.add(trail);
   marker=new THREE.Group();marker.name="quest-navigation-marker";marker.visible=false;
   const cv=document.createElement("canvas");cv.width=4;cv.height=64;const cx=cv.getContext("2d");const gr=cx.createLinearGradient(0,0,0,64);gr.addColorStop(0,"rgba(255,255,255,0)");gr.addColorStop(0.6,"rgba(255,255,255,0.35)");gr.addColorStop(1,"rgba(255,255,255,0.9)");cx.fillStyle=gr;cx.fillRect(0,0,4,64);
   const bt=new THREE.CanvasTexture(cv);
-  const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.9,0.9,70,14,1,true),new THREE.MeshBasicMaterial({map:bt,color:0xffffff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false,toneMapped:false}));beam.position.y=35;
+  // Keep the gradient's back-then-front blend order without changing a material's side on every draw.
+  const beamBack=new THREE.MeshBasicMaterial({map:bt,color:0xffffff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.BackSide,fog:false,toneMapped:false});
+  const beamFront=beamBack.clone();beamFront.side=THREE.FrontSide;beamFront.color=beamBack.color;
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.9,0.9,70,14,1,true),beamBack);
+  beam.add(new THREE.Mesh(beam.geometry,beamFront));beam.position.y=35;
   const gem=new THREE.Mesh(new THREE.OctahedronGeometry(1.7,0),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.95,fog:false,toneMapped:false}));
-  const ring=new THREE.Mesh(new THREE.RingGeometry(2.6,3.4,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.8,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false,toneMapped:false}));ring.geometry.attributes.position.setUsage(THREE.DynamicDrawUsage);ring.frustumCulled=false;
+  const ring=new THREE.Mesh(new THREE.RingGeometry(2.6,3.4,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.8,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,fog:false,toneMapped:false}));ring.geometry.attributes.position.setUsage(THREE.DynamicDrawUsage);ring.frustumCulled=false;
   marker.add(beam,gem,ring);marker.userData={beam,gem,ring};sc.add(marker);window.Labels&&Labels.register("marker",marker);}
 window.addEventListener("gwanak:galleryview",()=>draw3D(performance.now(),true));
 function draw3D(now,force=false){if(!trail||(!force&&now-lastDraw<50))return;lastDraw=now;const P=G.P,it=current();

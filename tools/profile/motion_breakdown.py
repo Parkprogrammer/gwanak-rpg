@@ -63,6 +63,10 @@ def span(a, b, kind, label):
         spans.append((a, b, kind, label))
 
 
+def shader_call(name):
+    return any(k in name for k in ("Program", "Shader", "Uniform", "AttribLocation", "ActiveAttrib"))
+
+
 for f in detail["frames"]:
     if not all(k in f for k in ("sim", "renderStart", "renderEnd", "end")):
         continue
@@ -73,10 +77,7 @@ for f in detail["frames"]:
 for name, a, duration in detail["buildSpans"]:
     span(a, a + duration, "build", name)
 for a, b, name in detail["gl"]:
-    if any(
-        k in name
-        for k in ("Program", "Shader", "Uniform", "AttribLocation", "ActiveAttrib")
-    ):
+    if shader_call(name):
         kind = "shader"
     elif any(
         k in name.lower() for k in ("tex", "bufferdata", "buffersubdata", "mipmap")
@@ -251,10 +252,42 @@ def dist(values):
     }
 
 
+def is_audio_unlock(event):
+    data = event.get("args", {}).get("data", {})
+    return (event["name"] == "FunctionCall" and data.get("functionName") == "unlock"
+            and urlparse(data.get("url", "")).path.endswith("/audio.js"))
+
+
+audio_unlocks = sorted((e for e in main if is_audio_unlock(e)), key=lambda e: e["ts"])
+
+
+def turn_calls(start, end):
+    # Use stage marks so queries on a frame straddling a stage change are visible.
+    # motion.cjs records individual GL calls lasting at least 0.2 ms.
+    queries = collections.defaultdict(list)
+    for a, b, name in detail["gl"]:
+        if start <= a < end and shader_call(name):
+            queries[name].append(b - a)
+
+    unlocks = [e for e in audio_unlocks if start <= e["ts"] / 1000 - offset < end]
+    first = unlocks[0] if unlocks else None
+    return {
+        "shaderCalls": {
+            name: {"count": len(times), "sumMs": round(sum(times), 3), "longestMs": round(max(times), 3)}
+            for name, times in sorted(queries.items())
+        },
+        "audioUnlockCalls": len(unlocks),
+        "firstAudioUnlock": {
+            "wallMs": first["dur"] / 1000,
+            "threadMs": first["tdur"] / 1000 if "tdur" in first else None,
+        } if first else None,
+    }
+
+
 def phase_summary(run):
     frames = run["frames"]
     summary = {}
-    for phase, _ in run["points"]:
+    for (phase, start), (_, end) in zip(run["points"], run["points"][1:]):
         if not any(phase.endswith(x) for x in ["-right", "-left", "-walk"]):
             continue
         entries = [
@@ -291,6 +324,7 @@ def phase_summary(run):
             else:
                 assert abs(rotation - 360) < 5
         if run is detail:
+            summary[phase]["calls"] = turn_calls(start, end)
             ordered = sorted(
                 entries, key=lambda pair: pair[1]["start"] - pair[0]["start"]
             )

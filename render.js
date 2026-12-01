@@ -226,8 +226,8 @@ function ensureRT(){const v=R.getDrawingBufferSize(_rtSz);const w=Math.max(2,v.x
   PP.b1=new T.WebGLRenderTarget(w4,h4,o);PP.b2=new T.WebGLRenderTarget(w4,h4,o);PP.b3=new T.WebGLRenderTarget(w8,h8,o);PP.b4=new T.WebGLRenderTarget(w8,h8,o);PP.w=w;PP.h=h;}
 function pass(mat,target){QM.material=mat;R.setRenderTarget(target);PREV(QS_,QC);}
 function blur(a,b){const w=a.width,h=a.height;M_BLUR.uniforms.tSrc.value=a.texture;M_BLUR.uniforms.uDir.value.set(1/w,0);pass(M_BLUR,b);M_BLUR.uniforms.tSrc.value=b.texture;M_BLUR.uniforms.uDir.value.set(0,1/h);pass(M_BLUR,a);}
-function renderPost(scene,cam){ensureRT();const ac=R.autoClear;
-  R.setRenderTarget(PP.rt);PREV(scene,cam);
+function renderPost(scene,cam,prepareNearby){ensureRT();const ac=R.autoClear;
+  R.setRenderTarget(PP.rt);prepareNearby();PREV(scene,cam);
   const U=M_BRIGHT.uniforms;U.tSrc.value=PP.rt.texture;U.uTx.value.set(1/PP.w,1/PP.h);U.uExp.value=M_COMP.uniforms.uExp.value;U.uThr.value=0.95;pass(M_BRIGHT,PP.b1);
   blur(PP.b1,PP.b2);
   M_COPY.uniforms.tSrc.value=PP.b1.texture;M_COPY.uniforms.uTx.value.set(1/PP.b1.width,1/PP.b1.height);pass(M_COPY,PP.b3);blur(PP.b3,PP.b4);
@@ -741,6 +741,63 @@ function update(cam){const now=performance.now(),rdt=Math.min(0.1,(now-lastT)/10
   wetStep(rdt,k);roadLift(deg,k);
   API._sky={deg,mdeg,k,day,night};envTick(now,deg,k);}
 
+// Ask Three to link the actual nearby facade materials before a turn exposes them.
+// compile() submits links without reflecting uniforms. This path is useful only
+// with KHR_parallel_shader_compile; unsupported contexts use Three's usual draw.
+function nearbyShaderWarmup(g,r){
+  if(!r.extensions.has("KHR_parallel_shader_compile"))return ()=>{};
+  const batch=new T.Group(), radius=230, targets=[],center=new T.Vector3();
+  let seen=new WeakMap(), nextScan=0, lastX=Infinity,lastZ=Infinity;
+  let previousTarget,previousShadow,previousEnvHeight;
+  // A facade may own many label and detail children. Compile only the selected
+  // meshes, using their real geometry/instancing flags and the world's lights.
+  batch.traverse=visit=>{for(const mesh of targets)visit(mesh);};
+  r.domElement.addEventListener("webglcontextrestored",()=>{seen=new WeakMap();nextScan=0;});
+  function queue(mesh,facade){
+    if(!mesh?.isMesh||targets.length>=4)return;
+    const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+    if(!materials.some(m=>m?.isMeshStandardMaterial))return;
+    // Three r160 sets local clipping planes during the draw, not in compile().
+    if(materials.some(m=>!m||m.clippingPlanes?.length||m.transparent&&m.side===T.DoubleSide&&!m.forceSinglePass))return;
+    if(facade)window.GfxPlus?.prepareFacade?.(materials);
+    if(materials.every(m=>seen.get(m)===m.version))return;
+    for(const m of materials)seen.set(m,m.version);
+    targets.push(mesh);
+  }
+  return function prepare(){
+    const target=r.getRenderTarget(),envHeight=g.scene.environment?.image?.height;
+    if(target!==previousTarget||r.shadowMap.type!==previousShadow||envHeight!==previousEnvHeight){
+      previousTarget=target;previousShadow=r.shadowMap.type;previousEnvHeight=envHeight;seen=new WeakMap();nextScan=0;
+    }
+    const x=g.P.x,z=g.P.z,now=performance.now();
+    if(now<nextScan&&Math.hypot(x-lastX,z-lastZ)<60)return;
+    nextScan=now+120;lastX=x;lastZ=z;
+    const nearby=[];
+    for(const b of g.B){
+      if(!b.mesh||b.collapsed||!b.c)continue;
+      const dx=x-b.c[0],dz=z-b.c[1],d2=dx*dx+dz*dz;
+      if(d2<radius*radius)nearby.push({b,d2});
+    }
+    nearby.sort((a,b)=>a.d2-b.d2);
+    targets.length=0;
+    // Campus parking batches are attached directly to Roads and share PBR paint.
+    for(const mesh of window.Roads?.root?.children||[]){
+      if(!mesh.isInstancedMesh||!mesh.material?.isMeshStandardMaterial||!mesh.count)continue;
+      if(!mesh.boundingSphere)mesh.computeBoundingSphere();
+      const sphere=mesh.boundingSphere;center.copy(sphere.center).applyMatrix4(mesh.matrixWorld);
+      if(Math.hypot(center.x-x,center.z-z)<=radius+sphere.radius)queue(mesh,false);
+    }
+    for(const {b} of nearby){
+      queue(b.mesh,true);
+      // 303 registers its glass and solar panels as siblings of the main facade.
+      if(b.dong==="303")for(const mesh of window.B303?.meshes?.group.children||[])queue(mesh,false);
+      if(targets.length>=4)break;
+    }
+    if(targets.length)r.compile(batch,g.camera,g.scene);
+    targets.length=0;
+  };
+}
+
 /* ───────── 12) 붙이기 ───────── */
 function install(g){G=g;R=g.renderer;
   g.scene.traverse(o=>{if(o.isDirectionalLight&&!SUN)SUN=o;if(o.isHemisphereLight&&!HEMI)HEMI=o;});if(!SUN||!HEMI||!g.skyDome){console.warn("[render] 조명을 못 찾음");return;}
@@ -750,13 +807,20 @@ function install(g){G=g;R=g.renderer;
   // 안개를 지수로 바꾸지 않고 선형 Fog 를 '비, 먼 끝' 용으로 남긴다
   if(!g.scene.fog)g.scene.fog=new T.Fog(0xcccccc,2600,4200);
   R.shadowMap.enabled=true;
+  let warmNearby=nearbyShaderWarmup(g,R);
+  function prepareNearby(){
+    try{warmNearby();}catch(error){
+      warmNearby=()=>{};
+      console.warn("[render] shader warmup",error);
+    }
+  }
   PREV=R.render.bind(R);const inner=R.render;
   R.render=function(scene,cam){
     if(scene!==G.scene||cam!==G.camera||R.getRenderTarget()!==null||R.xr&&R.xr.isPresenting)return inner.call(R,scene,cam);
     let t0=0;try{update(cam);}catch(e){if(ST.errors++<3)console.warn("[render] update",e);}
     {const rdt=Math.min(0.25,(performance.now()-(R.__gwLast||performance.now()))/1000);if(GOV.on)govStep(rdt,performance.now());else autoStep(rdt,performance.now());}R.__gwLast=performance.now();
-    if(P.post&&postSupported()){try{t0=performance.now();renderPost(scene,cam);ST.postMs=lerp(ST.postMs,performance.now()-t0,0.05);return;}catch(e){if(ST.errors++<3)console.warn("[render] post",e);PP.ok=false;R.setRenderTarget(null);}}
-    return inner.call(R,scene,cam);};
+    if(P.post&&postSupported()){try{t0=performance.now();renderPost(scene,cam,prepareNearby);ST.postMs=lerp(ST.postMs,performance.now()-t0,0.05);return;}catch(e){if(ST.errors++<3)console.warn("[render] post",e);PP.ok=false;R.setRenderTarget(null);}}
+    prepareNearby();return inner.call(R,scene,cam);};
   AUTO.t0=performance.now();BOOT_AT=AUTO.t0;
   const start=forced?QG:(API.mode==="auto"?(MOBILE?"low":"mid"):API.mode);setTier(start,forced?"url":API.mode==="auto"?"auto":"user");
   setInterval(()=>{if(document.hidden)return;try{const nw=performance.now(),age=nw-BOOT_AT;treeTick();pointsTick();if(age>250)aoTick();if(age>700){impInit();impTick(false);}if(age>1150)grassTick(false);const refGap=MOBILE&&tier==="low"?45000:12000;if(age>1700&&(!REF.n||nw-(REF._t||0)>refGap)){REF._t=nw;refTick();}}catch(e){if(ST.errors++<5)console.warn("[render] tick",e);}},500);treeTick();

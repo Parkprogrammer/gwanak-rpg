@@ -73,8 +73,14 @@ function patch(m,kind){if(!m||m.userData.gpKind)return false;if(m.isShaderMateri
   m.needsUpdate=true;ST.patched++;return true;}
 
 /* ───────── 재질 모으기 (몇십 개씩 나눠서 붙인다) ───────── */
-const Q=[];const seen=new WeakSet();
-function enqueue(m,kind){if(!m||seen.has(m))return;seen.add(m);Q.push([m,kind]);}
+const Q=[];const seen=new WeakMap();
+function enqueue(m,kind){if(!m||seen.has(m))return;seen.set(m,kind);Q.push([m,kind]);}
+// Publish the same final facade shader before a nearby mesh is prelinked.
+// An effect already claimed by another surface keeps its original kind.
+API.prepareFacade=function(materials){
+  if(!G||!API.on||!(U.gpHM.value&&tierNow()!=="low"||season()==="winter"||SNOW.v>.01||SNOW.manual>0))return;
+  for(const m of materials)if(!m.userData.gpKind&&(!seen.has(m)||seen.get(m)===3)&&patch(m,3))seen.set(m,3);
+};
 function collect(winter){const fx=FX();
   // 길: 웅덩이(보통, 높음) 또는 눈(겨울)
   if(fx.pud||winter)G.scene.traverse(o=>{if(o.isMesh&&/^roads-(asphalt|sidewalk)$/.test(o.name)&&o.material&&!Array.isArray(o.material))enqueue(o.material,2);});

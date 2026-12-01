@@ -13,13 +13,13 @@ const device = process.argv[3] || "desktop";
 if (!["desktop", "mobile"].includes(device))
   throw new Error("Expected desktop or mobile");
 const mode = process.argv[4] || "walk";
-if (!["walk", "first-walk", "trees"].includes(mode))
-  throw new Error("Expected walk, first-walk or trees");
+if (!["walk", "first-walk", "trees", "scenes"].includes(mode))
+  throw new Error("Expected walk, first-walk, trees or scenes");
 const mobile = device === "mobile";
 const save = (name, data) => writeJSON(out, name, data);
 
 // This function is evaluated in the game page.
-function install() {
+function install(includeDistricts) {
   const g = window.__g,
     R = g.renderer,
     gl = R.getContext(),
@@ -78,6 +78,18 @@ function install() {
     }
     return ret;
   }
+  perf.capturePasses = async (limit) => {
+    const passes = {};
+    for (let i = 0; i < limit && !(passes.plain && passes.shadow); i++) {
+      perf.census = {};
+      perf.shadowDraws = [0, 0];
+      while (perf.census) await new Promise(requestAnimationFrame);
+      const phase = perf.shadowDraws[0] ? "shadow" : "plain";
+      passes[phase] ??= { objects: perf.lastCensus, shadow: perf.shadowDraws };
+      perf.shadowDraws = null;
+    }
+    return passes;
+  };
   function collect() {
     if (!gpu) return;
     if (gl.getParameter(gpu.GPU_DISJOINT_EXT)) {
@@ -98,6 +110,11 @@ function install() {
   R.render = function (scene, cam) {
     if (scene !== g.scene || cam !== g.camera || R.getRenderTarget() !== null)
       return original.apply(this, arguments);
+    if (perf.fixedForest) {
+      // Same viewshed as the western forest edge in tests/forestshots.js.
+      cam.position.set(-196, g.hAt(-196, 318) + 2.4, 318);
+      cam.lookAt(-330, g.hAt(-330, 370) + 10, 370);
+    }
     const measuring = perf.on;
     if (!measuring && perf.mode === "normal" && !perf.census)
       return original.apply(this, arguments);
@@ -173,6 +190,11 @@ function install() {
     gate: getRoute(g.GATE),
     engineering: getRoute(g.BYDONG.get("301").c),
   };
+  if (includeDistricts) {
+    perf.routes.lower = getRoute(g.BYDONG.get("43").c);
+    const length = Math.hypot(134, 52);
+    perf.routes.forest = { start: [-196, 318], heading: [-134/length, 52/length], target: [-330, 370] };
+  }
   perf.pose = (region) => {
     const route = perf.routes[region];
     g.P.mt = null;
@@ -326,30 +348,88 @@ async function firstWalk(page, cdp, prep, data) {
   );
 }
 
+// Fixed views preserve camera and viewport between revisions. The walk and
+// no-render windows distinguish gameplay motion from the GPU submission cost.
+async function profileScenes(page, cdp, prep, data) {
+  const regions = ["gate", "engineering", "lower", "forest"];
+  const sample = (label, duration) => page.evaluate(
+    ([name, ms]) => __walkPerf.measure(name, ms), [label, duration],
+  );
+  for (const region of regions) await prep(region, "normal", 950);
+  data.regions = {};
+  for (const region of regions) {
+    const samples = [];
+    for (let i = 0; i < 2; i++) {
+      await prep(region, "normal", 750);
+      samples.push(await sample(region + "-fixed-" + i, 2400));
+    }
+    if (region === "gate" || region === "engineering") {
+      await prep(region, "normal", 650);
+      await page.keyboard.down("w");
+      try { samples.push(await sample(region + "-walking", 3800)); }
+      finally { await page.keyboard.up("w"); }
+    }
+    if (region === "gate" || region === "lower") {
+      await prep(region, "no-render", 500);
+      samples.push(await sample(region + "-no-render", 1700));
+    }
+    await prep(region, "normal", 650);
+    const view = await page.evaluate(async () => {
+      const passes = await __walkPerf.capturePasses(14);
+      const g = __g;
+      return { passes, camera: g.camera.position.toArray(),
+        direction: g.camera.getWorldDirection(new THREE.Vector3()).toArray(),
+        player: [g.P.x, g.P.z], time: g.t, gfx: GFX.stats() };
+    });
+    data.regions[region] = { ...view, samples };
+  }
+  data.gpu = await page.evaluate(async () => {
+    for (let i = 0; i < 60 && __walkPerf.queries.length; i++) {
+      await new Promise(requestAnimationFrame);
+      __walkPerf.collect();
+    }
+    return { samples: __walkPerf.gpuResults, invalid: __walkPerf.gpuDisjoint,
+      pending: __walkPerf.queries.length };
+  });
+  save("scenes.json", data);
+  if (!mobile) {
+    await prep("gate", "normal", 650);
+    await cdp.send("Profiler.enable");
+    await cdp.send("Profiler.setSamplingInterval", { interval: 1000 });
+    await cdp.send("Profiler.start");
+    await page.waitForTimeout(3500);
+    save("gate.cpuprofile", (await cdp.send("Profiler.stop")).profile);
+  }
+}
+
 async function main() {
   const server = await startServer(root);
   let browser;
   try {
     browser = await launchBrowser({ runtime: true });
-    const context = await browser.newContext(
-      mobile
-        ? {
-            viewport: { width: 390, height: 844 },
-            deviceScaleFactor: 2,
-            isMobile: true,
-            hasTouch: true,
-            userAgent:
-              "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36",
-          }
-        : { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 },
-    );
+    const sceneProfile = mode === "scenes";
+    const deviceOptions = mobile
+      ? {
+          viewport: { width: 390, height: 844 },
+          deviceScaleFactor: 2,
+          isMobile: true,
+          hasTouch: true,
+          userAgent:
+            "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36",
+        }
+      : { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 };
+    if (sceneProfile) deviceOptions.serviceWorkers = "block";
+    const context = await browser.newContext(deviceOptions);
+    if (sceneProfile) {
+      await context.route(/fonts\.(googleapis|gstatic)\.com/, route => route.abort());
+    }
     await context.routeWebSocket(/workers\.dev/, (route) => route.close());
     const p = await context.newPage(),
       cdp = await context.newCDPSession(p),
       errors = [],
       renderWarnings = [];
     p.on("console", (msg) => {
-      if (/\[render\]/.test(msg.text()) && renderWarnings.length < 15)
+      if (/\[render\]|Shader Error|GL_INVALID|VALIDATE_STATUS/.test(msg.text()) && renderWarnings.length < 15)
         renderWarnings.push(msg.text());
     });
     p.on("pageerror", (e) => errors.push(e.message));
@@ -361,7 +441,8 @@ async function main() {
       };
     });
     await p.goto(
-      server.origin + "/?server=off&tut=0&gfx=" + (mobile ? "low" : "mid"),
+      server.origin + "/?server=off&tut=0&gfx=" + (mobile ? "low" : "mid") +
+        (sceneProfile ? "&mode=single&role=student&sw=0" : ""),
       { waitUntil: "domcontentloaded", timeout: 150000 },
     );
     await p.waitForFunction(
@@ -379,7 +460,7 @@ async function main() {
       null,
       { timeout: 120000 },
     );
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; !sceneProfile && i < 5; i++) {
       const b = p.locator('#gm-title [data-a="new"]');
       if (await b.isVisible()) await b.press("Enter");
       const s = p.getByRole("button", { name: /합격통지서를 내민다/ });
@@ -389,7 +470,10 @@ async function main() {
     await p.waitForFunction(() => window.__rpg?.started, null, {
       timeout: 20000,
     });
-    const state = await p.evaluate(install);
+    if (mode === "scenes") {
+      await p.waitForFunction(() => window.ASSETS?.ready);
+    }
+    const state = await p.evaluate(install, sceneProfile);
     const data = {
       commit: revision(root),
       device,
@@ -403,43 +487,39 @@ async function main() {
     };
     console.log("READY", JSON.stringify(state));
     save("runtime-raw.json", data);
-    const prep = async (region, mode) => {
+    const prep = async (region, mode, waitMs = 1200) => {
       await p.evaluate(
-        ({ region, mode }) => {
+        ({ region, mode, sceneProfile }) => {
+          if (sceneProfile) __g.closeCard();
           __walkPerf.mode = mode;
+          __walkPerf.fixedForest = region === "forest";
           __walkPerf.pose(region);
         },
-        { region, mode },
+        { region, mode, sceneProfile },
       );
-      await p.waitForTimeout(1200);
+      await p.waitForTimeout(waitMs);
     };
+    if (sceneProfile) return await profileScenes(p, cdp, prep, data);
     if (mode === "trees") {
       await p.waitForFunction(() => __g.campusTrees?.broad.userData.woodlandReady && Roads.streetTrees && __g.scene.getObjectByName("forest-ridge"));
       const samples = {}, samplesByPass = {};
       for (const region of ["gate", "engineering"]) {
         await prep(region, "normal");
         const sample = await p.evaluate(async () => {
-          const perf = __walkPerf, passes = {};
+          const passes = {};
           let first;
-          // Low and mid tiers skip shadow updates on some frames. Record both kinds
-          // at the same pose; tiers rendering only one kind still finish after eight frames.
-          for (let i = 0; i < 8; i++) {
-            perf.census = {};
-            perf.shadowDraws = [0, 0];
-            while (perf.census) await new Promise(requestAnimationFrame);
+          for (const [phase, draw] of Object.entries(await __walkPerf.capturePasses(8))) {
             const groups = { road: [0, 0], ridge: [0, 0], grade: [0, 0], trailProps: [0, 0], all: [0, 0] };
             const tags = { road: "roads-tree", ridge: "forest-ridge", grade: "roads-terrain", trailProps: "trails-props" };
-            for (const [name, [calls, triangles]] of Object.entries(perf.lastCensus)) {
+            for (const [name, [calls, triangles]] of Object.entries(draw.objects)) {
               for (const [key, tag] of Object.entries(tags)) {
                 if (name.includes(tag)) { groups[key][0] += calls; groups[key][1] += triangles; }
               }
               groups.all[0] += calls; groups.all[1] += triangles;
             }
             if (!first) first = groups;
-            const phase = perf.shadowDraws[0] ? "withShadowUpdate" : "withoutShadowUpdate";
-            if (!passes[phase]) passes[phase] = { ...groups, shadow: perf.shadowDraws };
-            perf.shadowDraws = null;
-            if (passes.withShadowUpdate && passes.withoutShadowUpdate) break;
+            const key = phase === "shadow" ? "withShadowUpdate" : "withoutShadowUpdate";
+            passes[key] = { ...groups, shadow: draw.shadow };
           }
           return { first, passes };
         });

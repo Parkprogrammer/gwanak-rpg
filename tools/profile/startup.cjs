@@ -12,7 +12,7 @@ const simulatedNetwork = { offline: false, latency: 40, downloadThroughput: 20e6
 
 // Runs in the document before any game JS. Milestones are observed at rAF
 // boundaries. firstRender records submitted draw calls, not GPU completion.
-function observeStartup() {
+function observeStartup(target) {
   performance.setResourceTimingBufferSize(5000);
   const milestones = {};
   window.addEventListener("gwanak:woodland-ready", () => { milestones.woodland = performance.now(); }, { once: true });
@@ -26,6 +26,13 @@ function observeStartup() {
 
   function poll() {
     const game = window.__g;
+    // Newer tree models exist before their two photographs have decoded.
+    // Older clients dispatch the ready event when they attach the textured models.
+    const trees = game?.campusTrees;
+    if (target === 'woodland' && !milestones.woodland && trees?.broad.userData.woodlandReady &&
+        trees.pine.material.map?.image?.width && trees.broad.material.map?.image?.width) {
+      milestones.woodland = performance.now();
+    }
     if (!milestones.world && game) milestones.world = performance.now();
     if (!milestones.firstRender && game?.renderer?.info?.render?.calls > 0) {
       milestones.firstRender = performance.now();
@@ -41,7 +48,7 @@ function observeStartup() {
         if (button.contains(hit)) milestones.title = performance.now();
       }
     }
-    if (!milestones.title || !milestones.firstRender) requestAnimationFrame(poll);
+    if (!milestones[target] || !milestones.firstRender) requestAnimationFrame(poll);
   }
   requestAnimationFrame(poll);
 }
@@ -128,7 +135,7 @@ async function runCold(origin, out, number, sampleCPU, network) {
       await session.send('Profiler.setSamplingInterval', { interval: 1000 });
       await session.send('Profiler.start');
     }
-    await page.addInitScript(observeStartup);
+    await page.addInitScript(observeStartup, milestone);
     await page.goto(origin + gamePath, { waitUntil: 'commit', timeout: 90000 });
     await page.waitForFunction(key => window.startupProbe.milestones[key], milestone, { timeout: 90000 });
     if (sampleCPU) {

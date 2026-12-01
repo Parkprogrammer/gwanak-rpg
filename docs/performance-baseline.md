@@ -4,6 +4,25 @@
 
 같은 월드에서 여러 채널이 이동하고 자동 저장할 때의 서버 부하와 원격 캐릭터 표시 비용은 [멀티플레이 프로파일](multiplayer-performance.md)에서 확인할 수 있다.
 
+## 12월 1일 에셋 경량화 후 재측정
+
+직전 브랜치 `4781b5c`와 에셋 변경 후 `1f943c4`를 비교했다. M5 Pro에서 다운로드 20Mbps로 제한한 첫 진입 3회의 중앙값은 7.24초에서 6.38초로 줄었다. 같은 카메라에서 43동 앞 모바일 화면의 GPU 시간 p95는 6.23ms에서 4.25ms로 줄었고, 데스크톱 301동 보행은 8.14ms에서 10.50ms로 늘었다. [PR의 병목 분석과 멀티플레이 결과](https://github.com/yj-yu/gwanak-rpg/pull/8) · [회차별 수치와 측정 조건](profiles/reprofile-1f943c4.json)
+
+로딩 화면이 닫힌 직후 정문에서 실제 마우스로 회전하고 W키로 걷는 실험도 별도로 진행했다. 첫 오른쪽 회전의 최장 318.7ms 중 셰이더·프로그램 조회가 273.0ms(85.7%), 텍스처 업로드가 36.5ms(11.5%)였다. 첫 보행의 162.1ms에서는 대기 중이던 공대 건물 생성이 124.7ms(76.9%), 가비지 컬렉션이 29.3ms(18.1%)였다. 추적을 끈 별도 실행에서도 각각 129.5ms, 165.3ms 프레임이 관찰됐다. 비율은 진단 실행의 메인 스레드 경과 시간이며 GPU 시간과 겹치는 부분이 있다. [정문·301동의 회전과 보행 12구간 상세](profiles/motion-1f943c4.json)
+
+저장소 루트에서 각 명령을 따로 실행한다. 실행 간 CPU·GPU 간섭을 피하도록 첫 진입, 장면, 서버 순으로 측정했다. 브라우저 도구의 `PROFILE_ROOT`를 비교할 체크아웃의 절대 경로로 지정하면 같은 계측기로 다른 커밋을 실행할 수 있다. 서버 비교는 해당 버전의 서버 디렉터리에서 설치한 의존성을 사용한다.
+
+```sh
+node tools/profile/startup.cjs /tmp/gwanak-cold network
+node tools/profile/startup.cjs /tmp/gwanak-cpu cpu
+node tools/profile/play.cjs /tmp/gwanak-scenes-mobile mobile scenes
+node tools/profile/play.cjs /tmp/gwanak-scenes-desktop desktop scenes
+node tools/profile/motion.cjs /tmp/gwanak-motion
+python3 tools/profile/motion_breakdown.py /tmp/gwanak-motion
+npm ci --prefix server
+node tools/profile/multiplayer.mjs /tmp/gwanak-mixed96 --soak --view
+```
+
 ## 12월 1일 산악 지형, 도로와 생활 에셋
 
 최신 main을 반영한 작업 브랜치 `adff1db`와 수정본 `1ccb4e4`를 비교했다. M5 Pro의 Chrome 158에서 빈 캐시로 각 버전의 첫 진입을 세 번 측정했다. 다운로드 20 Mbps, 업로드 10 Mbps, 지연 40 ms, 화면 1280×720 조건이다. 이 창 크기에는 게임의 모바일 메모리 정책이 적용된다.

@@ -382,5 +382,28 @@
     "heapBeforeBytes": 328399676,
     "heapAfterBytes": 249828216,
     "reason": "V8 memory reducer, finalization on CrRendererMain. Trace was a separate pre-final native Chrome capture."
+  },
+  "pairedPropsValidation": {
+    "runtime": "ae2875a5cc844173fc3a4b2eca3a17b47a547ef9",
+    "hardwareColdPathDebugRun": {
+      "collectAndApplySlices": 17,
+      "maxCollectMs": 3.0,
+      "maxApplyMs": 3.0,
+      "pageErrors": 0
+    },
+    "cpuStressFixture": {
+      "pairs": 8000,
+      "framesWithSplitPairs": 0,
+      "longestSliceMs": 3.01
+    },
+    "concurrentEditValidation": {
+      "runtime": "d3435b235abe4add41262b60b9cc98041d348519",
+      "scenarios": [
+        "zero-scale hide before marking GPU buffer dirty",
+        "external scale change after GPU version change",
+        "other pair successfully published during same pass",
+        "deferred pair reevaluated on next pass"
+      ]
+    }
   }
 }

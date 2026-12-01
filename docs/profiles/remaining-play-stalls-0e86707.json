@@ -1,0 +1,765 @@
+{
+  "runtimeRevision": "4e8122c263c568c111df55c3995ec019359478ae",
+  "browser": "158.0.8127.88",
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Pro, Unspecified Version)",
+  "initialControls": {
+    "gate-first-right": {
+      "gapMs": 41.8,
+      "exclusiveTopMs": [
+        [
+          "bq:HUMSOC-exteriors",
+          27.4
+        ],
+        [
+          "getProgramInfoLog",
+          7.0
+        ],
+        [
+          "renderer.render residual",
+          4.4
+        ],
+        [
+          "V8 GC",
+          0.9
+        ],
+        [
+          "simStep/playerStep/frame hooks",
+          0.4
+        ],
+        [
+          "RunTask",
+          0.3
+        ]
+      ],
+      "sampledLeaf": [
+        [
+          "(program)",
+          41
+        ],
+        [
+          "zone-humsoc.js:segDist",
+          10
+        ],
+        [
+          "getProgramInfoLog",
+          8
+        ],
+        [
+          "drawImage",
+          7
+        ],
+        [
+          "zone-humsoc.js:build",
+          4
+        ],
+        [
+          "zone-humsoc.js:clear",
+          3
+        ],
+        [
+          "measureText",
+          2
+        ],
+        [
+          "zone-humsoc.js:pip",
+          2
+        ]
+      ]
+    },
+    "gate-first-left": {
+      "gapMs": 37.6,
+      "exclusiveTopMs": [
+        [
+          "getProgramInfoLog",
+          24.9
+        ],
+        [
+          "renderer.render residual",
+          7.1
+        ],
+        [
+          "bq:TRAIL-SURFACES",
+          3.0
+        ],
+        [
+          "getShaderInfoLog",
+          0.6
+        ],
+        [
+          "simStep/playerStep/frame hooks",
+          0.4
+        ],
+        [
+          "UpdateLayoutTree",
+          0.3
+        ]
+      ],
+      "sampledLeaf": [
+        [
+          "(program)",
+          41
+        ],
+        [
+          "getProgramInfoLog",
+          28
+        ],
+        [
+          "legends.js:cond",
+          1
+        ],
+        [
+          "roads.js:updateStreetTreeCells",
+          1
+        ],
+        [
+          "three.min.js:renderBufferDirect",
+          1
+        ],
+        [
+          "three.min.js:getRenderTarget",
+          1
+        ],
+        [
+          "three.min.js:la",
+          1
+        ],
+        [
+          "three.min.js:va",
+          1
+        ]
+      ]
+    },
+    "gate-first-walk": {
+      "gapMs": 42.7,
+      "exclusiveTopMs": [
+        [
+          "bq:B303",
+          18.4
+        ],
+        [
+          "b303.js:clearSite",
+          13.3
+        ],
+        [
+          "renderer.render residual",
+          3.5
+        ],
+        [
+          "bq:REALDETAILS crossings",
+          3.3
+        ],
+        [
+          "V8 GC",
+          1.6
+        ],
+        [
+          "RunTask",
+          0.8
+        ]
+      ],
+      "sampledLeaf": [
+        [
+          "real-details.js:(anonymous)",
+          255
+        ],
+        [
+          "(program)",
+          54
+        ],
+        [
+          "b303.js:(anonymous)",
+          12
+        ],
+        [
+          "b303.js:hit",
+          12
+        ],
+        [
+          "Request",
+          8
+        ],
+        [
+          "b303.js:tri",
+          7
+        ],
+        [
+          "b303.js:paveTex",
+          5
+        ],
+        [
+          "real-details.js:landingFloor",
+          3
+        ]
+      ]
+    },
+    "gate-repeat-walk": {
+      "gapMs": 24.2,
+      "exclusiveTopMs": [
+        [
+          "b303.js:clearSite",
+          12.4
+        ],
+        [
+          "no renderer-main task",
+          6.1
+        ],
+        [
+          "renderer.render residual",
+          3.3
+        ],
+        [
+          "V8 GC",
+          0.6
+        ],
+        [
+          "simStep/playerStep/frame hooks",
+          0.4
+        ],
+        [
+          "RunTask",
+          0.4
+        ]
+      ],
+      "sampledLeaf": [
+        [
+          "(program)",
+          57
+        ],
+        [
+          "(idle)",
+          7
+        ],
+        [
+          "b303.js:(anonymous)",
+          7
+        ],
+        [
+          "b303.js:hit",
+          4
+        ],
+        [
+          "three.min.js:getX",
+          2
+        ],
+        [
+          "three.min.js:multiplyMatrices",
+          1
+        ],
+        [
+          "three.min.js:Zt",
+          1
+        ],
+        [
+          "three.min.js:getProgramCacheKey",
+          1
+        ]
+      ]
+    }
+  },
+  "originalReturn": {
+    "history": "Ordinary route, no DevTools CPU/GPU tracing. Elapsed from keydown and positions are at previous game frame start.",
+    "stage": "301-repeat/walk-back",
+    "stageKeyTimeMs": [
+      102362.7,
+      113365.7
+    ],
+    "elapsedFromKeyDownSec": 8.815,
+    "positionXZ": [
+      86.33,
+      1331.81
+    ],
+    "frameSequence": [
+      {
+        "entryMs": 111172,
+        "rafMs": 111156.1,
+        "entryLagMs": 15.9
+      },
+      {
+        "entryMs": 111177.3,
+        "rafMs": 111172.7,
+        "entryLagMs": 4.6
+      },
+      {
+        "entryMs": 111257,
+        "rafMs": 111189.4,
+        "entryLagMs": 67.6
+      },
+      {
+        "entryMs": 111268.1,
+        "rafMs": 111256,
+        "entryLagMs": 12.1
+      },
+      {
+        "entryMs": 111278.8,
+        "rafMs": 111272.7,
+        "entryLagMs": 6.1
+      }
+    ],
+    "overlappingLongAnimationFrames": [
+      {
+        "ms": 81,
+        "offsetFromFrameEntryMs": 4.1,
+        "scripts": []
+      }
+    ],
+    "sameLocationSameSessionFirstVisit": {
+      "radiusM": 3,
+      "frameGaps": 45,
+      "maxMs": 17.2
+    }
+  },
+  "method": {
+    "checkout": "0e86707819256ee71856e82a2f91b07ba08dbffc",
+    "gameplayLastChangedAt": "4e8122c263c568c111df55c3995ec019359478ae",
+    "host": "Apple M5 Pro, Chrome/Metal, 1280x720 DPR1 mid, local single student, backend disabled.",
+    "frameMetric": "Wall-clock interval between two entries to the game frame function. Renderer call and exclusive categories measure elapsed wall time, not hardware GPU counters. Only intervals fully enclosed by physical (automated keyboard) keydown/up in the trace are used.",
+    "replays": [
+      "Same route.cjs seed, movement and camera sequence. Captured a CDP trace and sampled CPU only around the second 301 return. Tracing setup and teardown are excluded.",
+      "Fresh gate-first W 11 s after audio running, initial builders drained, with WebGL shader owner tags, GL timers (0.2 ms threshold), build spans, Chrome Trace and CPU samples.",
+      "Separate immediate-turn material owner capture using motion.cjs with PROFILE_SHADER_MATERIALS=1. Compare owners within each frame, not absolute performance between traced and ordinary sessions."
+    ]
+  },
+  "warmGateWalk": {
+    "gatePositionXZ": [
+      -230.2,
+      -423.9
+    ],
+    "stats": {
+      "gameEntryGap": {
+        "n": 658,
+        "p50": 16.7,
+        "p95": 17.4,
+        "p99": 23.2,
+        "max": 45.1,
+        "over33": 1,
+        "over50": 0
+      },
+      "browserRafGap": {
+        "n": 658,
+        "p50": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 33.4,
+        "over33": 1,
+        "over50": 0
+      },
+      "gameFunction": {
+        "n": 658,
+        "p50": 4.2,
+        "p95": 4.9,
+        "p99": 14.8,
+        "max": 43.2,
+        "over33": 1,
+        "over50": 0
+      },
+      "renderInclusive": {
+        "n": 658,
+        "p50": 3.6,
+        "p95": 4.1,
+        "p99": 12.1,
+        "max": 42.7,
+        "over33": 1,
+        "over50": 0
+      }
+    },
+    "allCallsAtOrAbove02Ms": {
+      "texSubImage2D": {
+        "n": 1,
+        "maxMs": 0.2,
+        "sumMs": 0.2
+      },
+      "getProgramInfoLog": {
+        "n": 17,
+        "maxMs": 11.1,
+        "sumMs": 115.8
+      },
+      "getShaderInfoLog": {
+        "n": 7,
+        "maxMs": 0.4,
+        "sumMs": 2.2
+      },
+      "getProgramParameter": {
+        "n": 1,
+        "maxMs": 0.2,
+        "sumMs": 0.2
+      }
+    },
+    "worst": {
+      "gapMs": 45.1,
+      "gameFunction": 43.2,
+      "inclusiveRenderMs": 42.7,
+      "sinceKeyDown": 8909.4,
+      "positionXZ": [
+        -208.59,
+        -360.6
+      ],
+      "exclusiveMainLabelsMs": [
+        [
+          "getProgramInfoLog",
+          33.7
+        ],
+        [
+          "renderer.render residual",
+          8.4
+        ],
+        [
+          "getShaderInfoLog",
+          0.6
+        ],
+        [
+          "simStep/playerStep/frame hooks",
+          0.5
+        ],
+        [
+          "RunTask",
+          0.4
+        ],
+        [
+          "UpdateLayoutTree",
+          0.4
+        ]
+      ],
+      "programOwners": [
+        {
+          "elapsedMs": 6.1,
+          "mesh": "campus-inscriptions",
+          "cacheKey": "|gp3v4h",
+          "linkAgeMs": 0
+        },
+        {
+          "elapsedMs": 8.9,
+          "mesh": null,
+          "cacheKey": "nl1e||gp3v4h",
+          "linkAgeMs": 0
+        },
+        {
+          "elapsedMs": 11.1,
+          "mesh": null,
+          "cacheKey": "clib2L|gp3v4h",
+          "linkAgeMs": 0
+        },
+        {
+          "elapsedMs": 7.6,
+          "mesh": null,
+          "cacheKey": "b300-sky|gp3v4h",
+          "linkAgeMs": 0
+        }
+      ]
+    },
+    "secondWorst": {
+      "gapMs": 31.4,
+      "gameFunction": 29.4,
+      "inclusiveRenderMs": 4.4,
+      "sinceKeyDown": 8742.7,
+      "positionXZ": [
+        -209.0,
+        -361.79
+      ],
+      "exclusiveMainLabelsMs": [
+        [
+          "simStep/playerStep/frame hooks",
+          24.1
+        ],
+        [
+          "renderer.render residual",
+          4.4
+        ],
+        [
+          "V8 GC",
+          0.8
+        ],
+        [
+          "UpdateLayoutTree",
+          0.3
+        ],
+        [
+          "RunTask",
+          0.3
+        ],
+        [
+          "Layout",
+          0.3
+        ]
+      ]
+    },
+    "secondWorstSampledStacks": [
+      [
+        "(program)",
+        63
+      ],
+      [
+        "index.html:astar < index.html:npcGo < index.html:npcMinute < index.html:onMinute < index.html:simStep",
+        15
+      ],
+      [
+        "index.html:npcGo < index.html:npcMinute < index.html:onMinute < index.html:simStep < index.html:frame",
+        10
+      ],
+      [
+        "index.html:simStep < index.html:frame",
+        1
+      ]
+    ],
+    "later303Cleanup": {
+      "gapMs": 23.3,
+      "gameFunction": 4.2,
+      "inclusiveRenderMs": 3.7,
+      "sinceKeyDown": 275.9,
+      "positionXZ": [
+        -229.56,
+        -422.02
+      ],
+      "exclusiveMainLabelsMs": [
+        [
+          "b303.js:clearSite",
+          13.2
+        ],
+        [
+          "no renderer-main task",
+          4.2
+        ],
+        [
+          "renderer.render residual",
+          3.7
+        ],
+        [
+          "V8 GC",
+          0.5
+        ],
+        [
+          "simStep/playerStep/frame hooks",
+          0.5
+        ],
+        [
+          "RunTask",
+          0.2
+        ]
+      ]
+    },
+    "referenceFrames": [
+      {
+        "description": "Prior ordinary run",
+        "gapMs": 48.2,
+        "positionXZ": [
+          -207.49,
+          -357.36
+        ]
+      },
+      {
+        "description": "Untargeted first pass in second 301 return replay (before tracing started)",
+        "gapMs": 51.8,
+        "positionXZ": [
+          -207.98,
+          -358.81
+        ]
+      }
+    ],
+    "errors": []
+  },
+  "traced301Return": {
+    "stats": {
+      "gameEntryGap": {
+        "n": 659,
+        "p50": 16.7,
+        "p95": 16.9,
+        "p99": 17.2,
+        "max": 19.6,
+        "over33": 0,
+        "over50": 0
+      },
+      "browserRafGap": {
+        "n": 659,
+        "p50": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over33": 0,
+        "over50": 0
+      },
+      "gameFunction": {
+        "n": 659,
+        "p50": 3.2,
+        "p95": 3.8,
+        "p99": 4.1,
+        "max": 4.5,
+        "over33": 0,
+        "over50": 0
+      },
+      "renderInclusive": {
+        "n": 659,
+        "p50": 2.7,
+        "p95": 3.0,
+        "p99": 3.2,
+        "max": 3.3,
+        "over33": 0,
+        "over50": 0
+      }
+    },
+    "sameLocation": {
+      "gapMs": 16.7,
+      "gameFunction": 3.3,
+      "inclusiveRenderMs": 2.8,
+      "sinceKeyDown": 8827.7,
+      "positionXZ": [
+        86.33,
+        1331.78
+      ],
+      "exclusiveMainLabelsMs": [
+        [
+          "no renderer-main task",
+          11.9
+        ],
+        [
+          "renderer.render residual",
+          2.8
+        ],
+        [
+          "simStep/playerStep/frame hooks",
+          0.5
+        ],
+        [
+          "RunTask",
+          0.4
+        ],
+        [
+          "ibk-center.js:tick",
+          0.3
+        ],
+        [
+          "UpdateLayoutTree",
+          0.2
+        ]
+      ]
+    },
+    "worst": {
+      "gapMs": 19.6,
+      "gameFunction": 3.1,
+      "inclusiveRenderMs": 2.7,
+      "sinceKeyDown": 1977.8,
+      "positionXZ": [
+        87.26,
+        1386.57
+      ],
+      "exclusiveMainLabelsMs": [
+        [
+          "no renderer-main task",
+          12.3
+        ],
+        [
+          "UpdateLayoutTree",
+          3.1
+        ],
+        [
+          "renderer.render residual",
+          2.7
+        ],
+        [
+          "RunTask",
+          0.4
+        ],
+        [
+          "simStep/playerStep/frame hooks",
+          0.3
+        ],
+        [
+          "core-loop.js:tick",
+          0.2
+        ]
+      ]
+    },
+    "sameRouteGlAtOrAbove02Ms": {},
+    "peakExclusiveMs": {
+      "shader": 0,
+      "upload": 0,
+      "gc": 0.649,
+      "build": 2.518,
+      "otherCallback": 1.799,
+      "simulation": 1.3,
+      "renderer": 3.3
+    },
+    "errors": []
+  },
+  "separateInitialTurnMaterialReplay": {
+    "gate-first-left": {
+      "startMs": 8093.7,
+      "gapMs": 55.1,
+      "elapsedInfoLogMs": 42.1,
+      "elapsedShaderAllMs": 42.8,
+      "elapsedTexUploadMs": 0,
+      "owners": [
+        {
+          "mesh": null,
+          "type": "MeshStandardMaterial",
+          "key": "onBeforeCompile(){}",
+          "atMs": 8098.2,
+          "ms": 8,
+          "linkAgeMs": 0
+        },
+        {
+          "mesh": null,
+          "type": "MeshStandardMaterial",
+          "key": "onBeforeCompile(){}",
+          "atMs": 8108.6,
+          "ms": 9.2,
+          "linkAgeMs": 0
+        },
+        {
+          "mesh": "pungsan-stone/pungsan",
+          "type": "MeshLambertMaterial",
+          "key": "onBeforeCompile(){}",
+          "atMs": 8118.9,
+          "ms": 5.3,
+          "linkAgeMs": 0
+        },
+        {
+          "mesh": "pungsan-lamps/pungsan",
+          "type": "MeshBasicMaterial",
+          "key": "onBeforeCompile(){}",
+          "atMs": 8124.8,
+          "ms": 2.6,
+          "linkAgeMs": 0
+        },
+        {
+          "mesh": null,
+          "type": "MeshStandardMaterial",
+          "key": "onBeforeCompile(){}",
+          "atMs": 8128.9,
+          "ms": 17,
+          "linkAgeMs": 0
+        }
+      ],
+      "builds": []
+    },
+    "gate-first-right": {
+      "startMs": 5396.3,
+      "gapMs": 32.0,
+      "elapsedInfoLogMs": 15.5,
+      "elapsedShaderAllMs": 15.9,
+      "elapsedTexUploadMs": 0,
+      "owners": [
+        {
+          "mesh": "kyujanggak",
+          "type": "MeshStandardMaterial",
+          "key": "onBeforeCompile(){}",
+          "atMs": 5400.9,
+          "ms": 6.2,
+          "linkAgeMs": 0
+        },
+        {
+          "mesh": "kyujanggak",
+          "type": "MeshStandardMaterial",
+          "key": "nl1e|",
+          "atMs": 5408.2,
+          "ms": 9.3,
+          "linkAgeMs": 0
+        }
+      ],
+      "builds": [
+        [
+          "bq:TRAILS",
+          3.1
+        ]
+      ]
+    }
+  }
+}

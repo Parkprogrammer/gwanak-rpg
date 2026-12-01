@@ -69,7 +69,8 @@ const GL_FRAG=`
   // The procedural per-window hash is not mipmapped like the facade texture.
   // Fade to its expected radiance as individual cells approach pixel size.
   float nlFoot=max(length(dFdx(nc)),length(dFdy(nc)));
-  float nlDetail=1.0-smoothstep(0.18,0.85,nlFoot);
+  // Begin aggregating window patterns before a single window falls below a few pixels.
+  float nlDetail=1.0-smoothstep(0.10,0.55,nlFoot);
   vec2 id=floor(nc+1e-4),fc=fract(nc);
   float kind=nlOpt.x,sd=nlOpt.y;
   #ifdef NL_BLIT
@@ -87,7 +88,9 @@ const GL_FRAG=`
   else if(hb<nlMix.z+nlMix.w){k*=0.40;col=mix(col,nlP0*vec3(1.08,0.95,0.8),0.6);}
   float nlM=max(totalEmissiveRadiance.r,max(totalEmissiveRadiance.g,totalEmissiveRadiance.b));
   float nlE=max(max(emissive.r,emissive.g),max(emissive.b,1e-4));
-  float nlWin=smoothstep(0.07,0.16,nlM/nlE);
+  float nlMask=clamp(nlM/nlE,0.0,1.0);
+  float nlMaskAA=max(fwidth(nlMask)*0.5,0.004);
+  float nlWin=smoothstep(0.07-nlMaskAA,0.16+nlMaskAA,nlMask);
   // Preserve average brightness and palette instead of extinguishing distant windows.
   vec3 nlAverage=(nlP0*nlMix.x+nlP1*(nlMix.y-nlMix.x)+nlP2*(1.0-nlMix.y));
   float nlMean=0.81*(1.0-0.4*nlMix.z-0.6*nlMix.w);
@@ -113,7 +116,7 @@ function patch(m,o){if(OFF||!m||!m.isMaterial)return m;if(m.userData.nlU)return 
     if(world){sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vNLW;varying vec3 vNLN;")
       .replace("#include <begin_vertex>","#include <begin_vertex>\n{vec4 nlw=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\nnlw=instanceMatrix*nlw;\n#endif\nvNLW=(modelMatrix*nlw).xyz;vNLN=normalize(mat3(modelMatrix)*objectNormal);}");}};
   const pk=m.customProgramCacheKey,pkp=T.Material.prototype.customProgramCacheKey;
-  m.customProgramCacheKey=function(){return "nl2"+(world?"w":"e")+"|"+(pk&&pk!==pkp?pk.call(this):"");};
+  m.customProgramCacheKey=function(){return "nl3"+(world?"w":"e")+"|"+(pk&&pk!==pkp?pk.call(this):"");};
   m.needsUpdate=true;return m;}
 API.patch=patch;
 

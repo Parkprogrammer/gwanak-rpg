@@ -1,18 +1,4 @@
 {
- "traffic": {
-  "dir": "kenney/cars/",
-  "files": [
-   "sedan.json",
-   "suv.json",
-   "taxi.json",
-   "van.json",
-   "delivery.json",
-   "garbage-truck.json",
-   "hatchback-sports.json"
-  ],
-  "length": 4.4,
-  "source": "Kenney Car Kit 3.1, CC0 (kenney.nl, via opengameart.org/content/car-kit)"
- },
  "nature": {
   "dir": "kenney/nature/",
   "files": [
@@ -69,17 +55,6 @@
   "height": 21,
   "rotY": 0,
   "source": "Higgsfield (Meshy 7 image-to-3D) from CC0 Commons photo of the SNU main gate"
- },
- "bus": {
-  "file": "shuttle.json",
-  "height": 3.1,
-  "rotY": 0,
-  "y": -1.4,
-  "lamps": {
-   "front": {"x": 1.02, "y": 0.80, "w": 0.14, "h": 0.11},
-   "rear": {"x": 1.07, "y": 0.78, "w": 0.14, "h": 0.08}
-  },
-  "source": "관악 RPG 교내 셔틀버스"
  },
  "cat": {
   "file": "hf/campus-cat.json",

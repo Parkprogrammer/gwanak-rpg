@@ -195,7 +195,7 @@ function pathNodes(G,a,b){const k=a+">"+b;let p=pathCache.get(k);if(p)return p;l
   p=ids&&ids.length>1?ids.map(i=>G.NODES[i]):null;if(pathCache.size>900)pathCache.clear();pathCache.set(k,p||[]);return p||[];}
 
 /* ───────── 행인 ───────── */
-const W=[];let G=null,frame=0,budget=1,lastFps=60;
+const W=[];API.walkers=W;let G=null,frame=0,budget=1,lastFps=60;
 function makeWalker(i){let r=rnd()*100,arch="fresh";for(const [a,w] of ARCHS){if(r<w){arch=a;break;}r-=w;}
   const lk=makeLook(arch);return {i,arch,lk,st:0,x:0,z:0,y:0,yaw:rnd()*6.28,path:null,pi:0,lane:(rnd()-0.5)*2.4,v:72+rnd()*16,t:0,ph:rnd()*6.28,amp:0,dest:null,acc:0,dist:1e9,vis:false,want:false};}
 function chooseDest(w,fx,fz,doorOnly){const h=G.hourOf(),wk=(G.wday?G.wday():0)>=5,f=festNow();const want=wantAt(w.arch,h,wk,!!f);
@@ -260,7 +260,7 @@ function tick(now){requestAnimationFrame(tick);if(!G||!R.near)return;
     const mv=Math.hypot(a.x-g.x,a.z-g.z);g.x=a.x;g.z=a.z;g.ph+=Math.min(mv,1.2)*3.2;g.amp+=((mv>0.01||a.mv?0.7:0)-g.amp)*Math.min(1,rdt*8);
     if(d<NEAR_R&&nN<nearCap)writeInst(N,nN++,a.x,y,a.z,a.yaw||0,lk,g.ph,g.amp);else writeInst(F,nF++,a.x,y,a.z,a.yaw||0,lk,g.ph,g.amp);}
   // 행인: 가까운 사람은 매 프레임, 먼 사람은 4프레임, 화면 밖이나 시야 밖은 16프레임에 한 번 움직인다(밀린 시간은 모아서)
-  for(const w of W){if(!w.st)continue;w.acc+=gdt0;const b=w.dist<NEAR_R*1.6&&w.vis?1:w.dist<VIEW_R&&w.vis?4:16;
+  for(const w of W){if(!w.st||w.contactActive)continue;w.acc+=gdt0;const b=w.dist<NEAR_R*1.6&&w.vis?1:w.dist<VIEW_R&&w.vis?4:16;
     if((frame+w.i)%b===0){w.moved=false;stepWalker(w,w.acc,activeN,target);w.acc=0;if(!w.st)continue;w.dist=Math.hypot(w.x-cx,w.z-cz);}
     if(w.dist>VIEW_R||nN+nF>=drawCap){w.vis=false;continue;}
     const y=(w.st===1||w.y===0||frame%8===w.i%8)?(w.y=yAt(w.x,w.z)):w.y;sp.center.set(w.x,y+1,w.z);w.vis=fr.intersectsSphere(sp);if(!w.vis)continue;

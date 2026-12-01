@@ -94,13 +94,14 @@ const SETS={stage:[[10,1,6,"#3a3f4a",0,-6],[0.6,4,0.6,"#222",-4.6,-8.6],[0.6,4,0
   bikes:[[0.1,0.9,1.6,"#2b5f8a",-3,0,1.2],[0.1,0.9,1.6,"#b5322a",-2,0,1.2],[0.1,0.9,1.6,"#222",-1,0,1.25],[0.1,0.9,1.6,"#f0b33a",0,0,1.3],[0.1,0.9,1.6,"#5ec2b0",1,0,1.3],[0.1,0.9,1.6,"#eee",2,0,1.35]],
   mat:[[3.4,0.03,2.6,"#5ec2b0",0,0],[0.4,0.3,0.3,"#f0b33a",0.6,0.3],[0.5,0.2,0.3,"#e9776b",-0.5,-0.4]],
   boxes:[[0.8,0.6,0.6,"#c9a06b",0,0],[0.6,0.5,0.6,"#b88d5a",0.9,0.1],[0.7,0.5,0.5,"#c9a06b",0.3,0.8],[0.5,0.4,0.5,"#d8b27c",0.2,0.1,0,0.6],[1,0.7,0.7,"#b88d5a",-0.9,0.4],[0.6,0.4,0.4,"#c9a06b",-0.7,0.3,0,0.7]],
-  truck:[[2.4,2.2,5,"#f0b33a",0,-3],[2.45,0.6,1.6,"#2b2f3a",0,-1.2,0,1.1],[0.8,0.4,0.6,"#e9776b",1.4,-3,0,1.2]],
   table:[[2.4,0.08,0.9,"#f3f1ea",0,0,0,0.75],[0.08,0.75,0.08,"#888",-1.1,-0.35],[0.08,0.75,0.08,"#888",1.1,0.35],[0.4,0.2,0.3,"#e9776b",-0.5,0,0,0.9],[0.4,0.2,0.3,"#5ec2b0",0.4,0,0,0.9]],
   umbrellas:[[0.6,0.9,0.6,"#555",0,0],[0.04,1.1,0.04,"#cfe8ff",-0.15,0.1],[0.04,1.1,0.04,"#cfe8ff",0.1,-0.1],[0.04,1.1,0.04,"#cfe8ff",0.2,0.15],[0.04,1.1,0.04,"#2b2f3a",-0.05,-0.2]],
   chairs:[[0.5,0.5,0.5,"#2b2f3a",-2,0],[0.5,0.5,0.5,"#2b2f3a",-0.8,0.2],[0.5,0.5,0.5,"#2b2f3a",0.4,-0.1],[0.4,0.3,0.1,"#111",-2,0,0,0.75],[0.3,0.4,0.3,"#3f8a4a",0.4,-0.1,0,0.75]],
   openumb:[]};
 (function(){const cs=["#e9776b","#f0b33a","#5ec2b0","#3b5b8a","#d62839","#8a6fd1","#ffffff","#ff9ec7"];for(let i=0;i<10;i++){const a=i/10*6.28;SETS.openumb.push(["U",0,0,cs[i%cs.length],Math.cos(a)*3+(i%2),Math.sin(a)*2.2]);}})();
-function mkProps(p,g){const set=SETS[p.set]||[];const T3=THREE;const geos=[];
+function mkProps(p,g){
+  if(p.set==="truck"){const truck=FleetModels.parked("bongo");truck.position.z=-3;g.add(truck);return null;}
+  const set=SETS[p.set]||[];const T3=THREE;const geos=[];
   for(const s of set){let mesh;if(s[0]==="U"){const ge=new T3.ConeGeometry(0.75,0.45,8,1,true);geos.push(ge);mesh=new T3.Mesh(ge,new T3.MeshLambertMaterial({color:s[3],side:T3.DoubleSide}));mesh.position.set(s[4],0.25,s[5]);mesh.rotation.set(1.1,0,(rr()-0.5)*0.6);}
     else{mesh=new T3.Mesh(mats().box,new T3.MeshLambertMaterial({color:s[3]}));mesh.scale.set(s[0],s[1],s[2]);mesh.position.set(s[4],(s[7]||0)+s[1]/2,s[5]);mesh.rotation.y=s[6]||0;}
     mesh.userData.own=true;g.add(mesh);}

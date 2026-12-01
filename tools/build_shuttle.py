@@ -1,4 +1,4 @@
-"""Build the campus shuttle as a single indexed, textured glTF primitive (metres, +Z forward)."""
+"""Build the campus shuttle as an articulated, atlas-mapped glTF (metres, +Z forward)."""
 
 import base64
 import io
@@ -89,6 +89,16 @@ class Mesh:
                 self.face(points, out, tint=tint)
 
 
+# Door bounds come from passenger_door() in shuttle_livery.py. Both use the original UV atlas.
+def longitudinal(u):
+    return ((u - 1) / 1022 - 0.5) * (2 * HALF_LENGTH)
+
+
+DOORS = [(longitudinal(a), longitudinal(b)) for a, b in [(910, 989), (442, 551)]]
+DOOR_TOP = ROOF - (39 - 1) / 254 * (ROOF - SILL)
+DOOR_BOTTOM = ROOF - (251 - 1) / 254 * (ROOF - SILL)
+
+
 def body(mesh):
     # Arch openings are part of the side outline. The liner extends inboard
     # to the floor, so no painted side panel passes through a wheel.
@@ -110,7 +120,14 @@ def body(mesh):
     roof_tip = 4.75
     for side in (-1, 1):
         x = side * w
-        for (za, ya), (zb, yb) in zip(outline, outline[1:]):
+        side_outline = sorted(outline + ([(z, SILL) for bounds in DOORS for z in bounds] if side == -1 else []))
+        for (za, ya), (zb, yb) in zip(side_outline, side_outline[1:]):
+            door_strip = side == -1 and any(a <= za and zb <= b for a, b in DOORS)
+            if door_strip:
+                for low, high in ((SILL, DOOR_BOTTOM), (DOOR_TOP, EAVE)):
+                    jamb = [(x, low, za), (x, low, zb), (x, high, zb), (x, high, za)]
+                    mesh.face(jamb, (side, 0, 0), [side_uv(side, p) for p in jamb])
+                continue
             face = [
                 side_point(x, ya, za),
                 side_point(x, yb, zb),
@@ -266,6 +283,25 @@ def wheel(mesh, side, axle):
     mesh.face(rings[0], (-side, 0, 0), tint=11)
 
 
+def door_leaves():
+    for gate, (a, b) in enumerate(DOORS):
+        center = (a + b) / 2
+        for side, pivot in [(-1, a), (1, b)]:
+            name = f"bus-door-{gate}-{side}"
+            leaf = Mesh()
+            # Pivot-local geometry and unchanged absolute UVs reproduce the original closed livery.
+            corners = [(-HALF_WIDTH, y, z) for z, y in (
+                (pivot, DOOR_BOTTOM), (center, DOOR_BOTTOM), (center, DOOR_TOP), (pivot, DOOR_TOP))]
+            local = [(0, p[1] - DOOR_BOTTOM, p[2] - pivot) for p in corners]
+            leaf.face(local, (-1, 0, 0), [side_uv(-1,p) for p in corners])
+            inside = [(0.045, y, z) for _, y, z in local]
+            leaf.face(inside, (1, 0, 0), [side_uv(-1,p) for p in corners], tint=192)
+            for i, out in enumerate([(0,-1,0), (0,0,-side), (0,1,0), (0,0,side)]):
+                j = (i+1)%4
+                leaf.face([local[i], local[j], inside[j], inside[i]], out, tint=46)
+            yield name, leaf, [-HALF_WIDTH, DOOR_BOTTOM, pivot]
+
+
 def write_gltf(mesh, atlas):
     data = bytearray()
     views, accessors = [], []
@@ -283,24 +319,28 @@ def write_gltf(mesh, atlas):
         )
         return len(accessors) - 1
 
-    pos, norm, tex, tint = zip(*mesh.vertices)
-    xyz = list(zip(*pos))
-    attributes = {
-        "POSITION": attribute(
-            pos, "3f", 5126, "VEC3", 34962, min=list(map(min, xyz)), max=list(map(max, xyz))
-        ),
-        "NORMAL": attribute(norm, "3f", 5126, "VEC3", 34962),
-        "TEXCOORD_0": attribute(tex, "2f", 5126, "VEC2", 34962),
-        "COLOR_0": attribute([(v, v, v, 255) for v in tint], "4B", 5121, "VEC4", 34962, normalized=True),
-    }
-    idx = attribute([(v,) for v in mesh.indices], "H", 5123, "SCALAR", 34963)
+    meshes, nodes = [], []
+    for name, piece, pivot in [("body", mesh, [0,0,0]), *door_leaves()]:
+        pos, norm, tex, tint = zip(*piece.vertices)
+        xyz = list(zip(*pos))
+        attributes = {
+            "POSITION": attribute(
+                pos, "3f", 5126, "VEC3", 34962, min=list(map(min, xyz)), max=list(map(max, xyz))
+            ),
+            "NORMAL": attribute(norm, "3f", 5126, "VEC3", 34962),
+            "TEXCOORD_0": attribute(tex, "2f", 5126, "VEC2", 34962),
+            "COLOR_0": attribute([(v, v, v, 255) for v in tint], "4B", 5121, "VEC4", 34962, normalized=True),
+        }
+        idx = attribute([(v,) for v in piece.indices], "H", 5123, "SCALAR", 34963)
+
+        nodes.append(dict(name=name, mesh=len(meshes), translation=pivot))
+        meshes.append(dict(name=name, primitives=[dict(attributes=attributes,indices=idx,material=0)]))
 
     def encoded(data):
         return base64.b64encode(data).decode("ascii")
 
     image = io.BytesIO()
     atlas.save(image, "PNG", optimize=True)
-    primitive = dict(attributes=attributes, indices=idx, material=0)
     gltf = dict(
         asset=dict(version="2.0", generator="tools/build_shuttle.py"),
         buffers=[dict(byteLength=len(data), uri="data:application/octet-stream;base64," + encoded(data))],
@@ -316,9 +356,9 @@ def write_gltf(mesh, atlas):
                 )
             )
         ],
-        meshes=[dict(name="Campus shuttle", primitives=[primitive])],
-        nodes=[dict(mesh=0)],
-        scenes=[dict(nodes=[0])],
+        meshes=meshes,
+        nodes=nodes,
+        scenes=[dict(nodes=list(range(len(nodes))))],
         scene=0,
     )
     OUTPUT.write_text(json.dumps(gltf, separators=(",", ":")) + "\n")
@@ -330,7 +370,7 @@ if __name__ == "__main__":
     for axle in AXLES:
         for side in (-1, 1):
             wheel(mesh, side, axle)
-    triangles = len(mesh.indices) // 3
+    triangles = (len(mesh.indices) + sum(len(leaf.indices) for _,leaf,_ in door_leaves())) // 3
     if triangles >= 1000:
         raise ValueError(f"Shuttle exceeds its 999-triangle budget: {triangles}")
     atlas = build_atlas()

@@ -418,13 +418,13 @@ function hallHTML(){let dev=[];try{dev=JSON.parse(localStorage.getItem(HALL_LS)|
   return `<p class="note">이 캐릭터: 명성 ${Z.rn.rank}등급, 주간 도전 ${Z.wkTotal}개, 연쇄 보스 완주 ${Z.raid.clears}번, ${Z.sem.n}학기째</p>${mine?`<ul class="note">${mine}</ul>`:""}${devs?`<h4 style="margin:6px 0 2px">이 기기 최고 기록</h4><ul class="note">${devs}</ul>`:""}`;}
 
 /* ───────── 위신: 꾸미기 해금, 탈것 도장 ───────── */
-const ownsCar=()=>T(()=>Vehicles.owned().some(id=>id==="kei"||id==="sedan"),false);
-const ownsSedan=()=>T(()=>Vehicles.owned().includes("sedan"),false);
+const ownsCar=()=>T(()=>Vehicles.owned().some(id=>id==="ray"||id==="sl63"),false);
+const ownsSedan=()=>T(()=>Vehicles.owned().includes("sl63"),false);
 const SKINS={
  gold:{n:"금박 도장",c:"#ffe3a3",em:"#3a2a06",need:"명성 10등급, 경차나 세단",ok:()=>Z.rn.rank>=10&&ownsCar()},
  dawn:{n:"새벽 남색 광택",c:"#b9c6ff",em:"#0d1430",need:"숨은 탐험 두 코스 완주, 경차나 세단",ok:()=>Object.keys(Z.exp.clears).length>=2&&ownsCar()},
  gold100:{n:"백 번째 금빛",c:"#fff1b8",em:"#5a4210",need:"Lv 100, 탈것 아무거나",ok:()=>R.lv>=100&&T(()=>Vehicles.owned().length>0,false)},
- ember:{n:"기말 붉은 줄",c:"#ffb3a6",em:"#3a0d08",need:"연쇄 보스 악몽 완주, 세단",ok:()=>Z.raid.tier>=3&&ownsSedan()}};
+ ember:{n:"기말 붉은 줄",c:"#ffb3a6",em:"#3a0d08",need:"연쇄 보스 악몽 완주, AMG SL 63",ok:()=>Z.raid.tier>=3&&ownsSedan()}};
 const skinMats={};
 function skinTick(){const D=T(()=>Vehicles._D,null);if(!D||!D.on||!D.mesh)return;const want=Z.skin&&SKINS[Z.skin]&&SKINS[Z.skin].ok()?Z.skin:null;const m=D.mesh;
   if((m.__peak||null)===want)return;if(!m.__mat0)m.__mat0=m.material;

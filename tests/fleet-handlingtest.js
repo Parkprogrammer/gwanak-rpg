@@ -1,0 +1,72 @@
+// Exercise the same terrain, damage, boarding and repair paths for every campus body.
+const assert = require("node:assert/strict");
+const {chromium} = require("playwright");
+
+(async () => {
+  const browser = await chromium.launch({args:["--use-angle=" + (process.env.CHROME_ANGLE || "swiftshader"), "--enable-unsafe-swiftshader"]});
+  try {
+    const page = await browser.newPage({viewport:{width:825,height:580}});
+    const pageErrors = [];
+    page.on("pageerror", e => pageErrors.push(e.message));
+    await page.goto(process.argv[2] + "?role=student&server=off&gfx=low&tut=0", {waitUntil:"commit"});
+    await page.waitForFunction(() => window.Vehicles?.CAT && window.__rpg?.started && !document.querySelector("#loading:not([hidden])"));
+    // First dispatch has its own cold-load test. Exercise damage on the finished livery here.
+    await page.evaluate(() => { FleetModels.create("ioniq5police"); });
+    await page.waitForFunction(() => !!window.FleetPoliceModel);
+    const rows = await page.evaluate(async () => {
+      await FleetShuttle.ready;
+      const g=__g,results=[];
+      const check=(ok,detail)=>{if(!ok)throw Error(detail);};
+      const near=(a,b,eps=.00001)=>Math.abs(a-b)<eps;
+      for(const [id,spec] of Object.entries(FleetSpecs)){
+        const m=Vehicles.sharedModel({model:id,kind:spec.kind}), other=FleetModels.create(id);
+        const wheels=m.userData.wheelContact;
+        check(wheels?.front>0&&wheels.rear<0&&wheels.track>=0,id+" wheel contact");
+        const y=Roads.vehH;let samples=[];
+        try{
+          Roads.vehH=(x,z)=>{samples.push([x,z]);return .11*x+.19*z+20;};
+          // The two wheels of the PCX meet at the centreline. Trucks and buses span both lanes of the fixture.
+          for(const yaw of [0,Math.PI/2,-Math.PI*.60]){
+            samples=[];VehPose.reset(m);VehPose.pose(m,0,0,yaw,spec.kind==="moto"?VehPose.MOTO:VehPose.CAR);
+            check(near(m.position.y,20),id+" floats on a planar grade");
+            check(near(m.rotation.x,-Math.atan(.11*Math.sin(yaw)+.19*Math.cos(yaw))),id+" axle pitch");
+            check(samples.length===(wheels.track?5:3),id+" terrain samples");
+            for(const [x,z] of samples.slice(0,-1)){
+              const side=x*Math.cos(yaw)-z*Math.sin(yaw),along=x*Math.sin(yaw)+z*Math.cos(yaw);
+              check(near(Math.abs(side),wheels.track/2)&&(near(along,wheels.front)||near(along,wheels.rear)),id+" sample outside tyre");
+            }
+          }
+        }finally{Roads.vehH=y;}
+        const body=m.getObjectByName("body"),base=body.geometry,material=body.material;
+        for(const hp of [66,31,0]){
+          Vehicles.paintCondition(m,hp);
+          check(body.geometry!==base&&other.getObjectByName("body").geometry===base,id+" shared damage geometry");
+          check(body.geometry.boundingSphere&&Number.isFinite(body.geometry.boundingSphere.radius),id+" invalid damaged mesh");
+        }
+        Vehicles.paintCondition(m,100);
+        check(body.geometry===base&&body.material===material&&!m.getObjectByName("vehicle-engine-smoke"),id+" repair did not restore the car");
+        // Two people can use a single gate. When one animation finishes, the other still holds it open.
+        const byDoor=new Map();
+        for(let i=0;i<spec.seats;i++){
+          const key=FleetModels.doorKey(m,i);
+          if(key!==null){if(!byDoor.has(key))byDoor.set(key,[]);byDoor.get(key).push(i);}
+        }
+        const shared=[...byDoor.values()].find(group=>group.length>1);
+        if(shared){
+          const p1=g.person("#34455a"),p2=g.person("#768993");
+          const key=FleetModels.doorKey(m,shared[0]),name=id==="shuttle"?"bus-door-"+key+"--1":"door-"+key;
+          const panel=m.getObjectByName(name);panel.updateMatrix();const closed=panel.matrix.clone();
+          const car={x:m.position.x,z:m.position.z,yaw:m.rotation.y};
+          VehicleEntry.transition(g,car,m,p1,shared[0]);VehicleEntry.step(.44);
+          VehicleEntry.transition(g,car,m,p2,shared[1]);VehicleEntry.step(.27);VehicleEntry.step(.17);
+          panel.updateMatrix();check(!panel.matrix.equals(closed),id+" gate closed on second passenger");
+          VehicleEntry.step(.65);panel.updateMatrix();check(panel.matrix.equals(closed),id+" gate left open");
+        }
+        results.push(id);
+      }
+      return results;
+    });
+    assert.deepEqual(pageErrors,[]);
+    console.log("PASS tyre contacts, independent damage and repair, simultaneous boarding",rows.join(", "));
+  } finally {await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

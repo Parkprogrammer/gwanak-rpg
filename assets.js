@@ -231,7 +231,7 @@ function animate(dt,cam){
     if(r.lL.visible!==near){r.lL.visible=r.lR.visible=r.aL.visible=r.aR.visible=near;}
     r.torso.castShadow=d<shFar;
     if(r.acc)r.acc.visible=d<accFar;
-    if(!near)continue;
+    if(!near||g.userData.contactPose)continue;
     const mv=r.lx===null?0:Math.hypot(wp.x-r.lx,wp.z-r.lz);r.lx=wp.x;r.lz=wp.z;
     const spd=dt>0?mv/dt:0;const target=spd>0.3&&spd<400?Math.min(1,spd/2.2):0;r.amp+=(target-r.amp)*Math.min(1,dt*8);
     if(r.amp<0.005&&target===0)continue;
@@ -244,39 +244,11 @@ const tmpV=new T.Vector3();
 const ACC_FAR={get v(){try{return window.GFX&&GFX.tier==="low"?35:70;}catch(e){return 70;}}};
 
 /* ───────── 셔틀버스 ───────── */
-function busSignTex(text){const c=document.createElement("canvas");c.width=256;c.height=48;const x=c.getContext("2d");x.fillStyle="#111";x.fillRect(0,0,256,48);x.fillStyle="#ffb347";x.font="bold 30px 'IBM Plex Sans KR',sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(text,128,25);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace||t.colorSpace;return t;}
-let BUS_GEO=null;const SIGN_MAT=new T.MeshBasicMaterial({map:null});
-// 기본 피벗은 기존 미리보기 API와 같다. 게임에서는 노면 위의 실제 피벗 높이를 넘긴다.
-const BUS_PIVOT=1.4;
-function buildBus(pivot=BUS_PIVOT){
-  const g=new T.Group();
-  if(GLB.bus){
-    const model=GLB.bus.obj.clone();
-    model.position.y+=BUS_PIVOT-pivot;
-    g.add(model);
-    g.userData.lamps=GLB.bus.v.lamps;
-    return g;
-  }
-  if(!BUS_GEO){const blue="#2d478d",white="#e8e9e5",glass="#26333a",trim="#34383a";const p=[];
-    p.push(box(blue,0,1.05,-2.5,2.5,1.3,4),box(white,0,1.05,2,2.5,1.3,5)); // 뒤 4m는 파란색, 앞 5m는 흰색
-    p.push(box(blue,0,2.52,-2.5,2.48,0.40,4),box(white,0,2.52,2,2.48,0.40,5));
-    p.push(box("#dfe3e6",0,2.82,-1.5,1.4,0.20,2.4)); // 에어컨
-    p.push(box(glass,0,1.95,0,2.52,0.76,8.98));      // 옆 유리 띠
-    p.push(box(glass,0,1.85,4.49,2.3,1.2,0.04));     // 앞 유리
-    p.push(box(glass,0,1.95,-4.49,2.1,0.7,0.04));    // 뒷 유리
-    p.push(box(trim,0,0.5,0,2.52,0.22,9.02));        // 범퍼 라인
-    p.push(box("#f1ebc7",0.85,0.75,4.51,0.3,0.12,0.02),box("#f1ebc7",-0.85,0.75,4.51,0.3,0.12,0.02));
-    p.push(box("#b33538",0.95,0.8,-4.51,0.2,0.3,0.02),box("#b33538",-0.95,0.8,-4.51,0.2,0.3,0.02));
-    // +Z가 앞인 차체의 보도 쪽(-X)에 중문과 앞문을 둔다.
-    for(const [z,width] of [[-0.15,1.02],[3.87,0.76]]){
-      p.push(box(glass,-1.264,1.38,z,0.018,1.84,width),box("#718083",-1.278,1.38,z,0.012,1.84,0.035));
-    }
-    for(const z of [-3,3])for(const x of [-1.15,1.15])p.push(cyl("#1a1a1a",x,0.48,z,0.48,0.32,0,0,Math.PI/2),cyl("#9aa0a6",x+(x>0?0.17:-0.17),0.48,z,0.22,0.02,0,0,Math.PI/2));
-    BUS_GEO=merge(p);SIGN_MAT.map=busSignTex("교내셔틀");}
-  const m=new T.Mesh(BUS_GEO,MAT);m.castShadow=true;m.position.y=-pivot;g.add(m);
-  const s=new T.Mesh(new T.PlaneGeometry(1.6,0.3),SIGN_MAT);s.position.set(0,2.52-pivot,4.53);g.add(s);
-  g.userData.lamps={front:{x:0.85,y:0.75,w:0.15,h:0.08},rear:{x:0.95,y:0.8,w:0.10,h:0.12}};
-  return g;}
+function buildBus(pivot=0){
+  const body=FleetModels.create("shuttle");
+  body.position.y=-pivot;
+  return body;
+}
 
 /* ───────── 정문 조형물 (사진 기준 근사: ㅅ자 쌍보 아치 + 두 기둥 탑) ───────── */
 function buildGate(){
@@ -328,19 +300,8 @@ function buildCat(color,name){const base=color,dark=new T.Color(color).multiplyS
   const g=new T.Group();const a=new T.Mesh(merge(body),MAT),b=new T.Mesh(merge(sleep),MAT);a.castShadow=b.castShadow=true;b.visible=false;g.add(a,b);g.scale.setScalar(1.4);g.userData.awake=a;g.userData.sleep=b;return g;}
 
 /* ───────── 승용차, 배달 오토바이 (앞이 +z) ───────── */
-function buildCar(c){const p=[],K="#1d2731";
-  p.push(box(c,0,0.55,0,1.8,0.6,4.3),box(c,0,1.05,-0.2,1.62,0.5,2.3),box(K,0,1.05,-0.2,1.66,0.36,2.0),box(K,0,1.02,0.97,1.5,0.4,0.05),box(K,0,1.02,-1.37,1.5,0.36,0.05));
-  p.push(box("#fff7d0",0.6,0.62,2.16,0.3,0.12,0.02),box("#fff7d0",-0.6,0.62,2.16,0.3,0.12,0.02),box("#c0392b",0.65,0.65,-2.16,0.28,0.12,0.02),box("#c0392b",-0.65,0.65,-2.16,0.28,0.12,0.02),box("#30363b",0,0.35,0,1.84,0.12,4.36));
-  for(const z of [-1.35,1.35])for(const x of [-0.82,0.82])p.push(cyl("#151515",x,0.33,z,0.33,0.24,0,0,Math.PI/2));
-  const m=new T.Mesh(merge(p),MAT);m.castShadow=true;return m;}
-function buildScooter(){const p=[],sk=pick(SKIN);
-  p.push(box("#d7dde2",0,0.55,0.1,0.32,0.35,1.1),box("#d7dde2",0,0.95,0.6,0.3,0.6,0.12),box("#222",0,1.25,0.62,0.7,0.04,0.04));
-  for(const z of [-0.55,0.7])p.push(cyl("#151515",0,0.25,z,0.25,0.12,0,0,Math.PI/2));
-  p.push(box(pick(["#e74c3c","#2ecc71","#3498db","#f1c40f"]),0,1.05,-0.45,0.5,0.45,0.45)); // 배달통
-  p.push(box("#2c3e50",0,1.15,0.05,0.4,0.6,0.28),box("#2c3e50",0.12,0.75,0.25,0.13,0.45,0.13),box("#2c3e50",-0.12,0.75,0.25,0.13,0.45,0.13));
-  p.push(box("#2c3e50",0.2,1.2,0.35,0.1,0.1,0.4),box("#2c3e50",-0.2,1.2,0.35,0.1,0.1,0.4),box(sk,0,1.55,0.05,0.2,0.1,0.2));
-  p.push(part(ICO,pick(["#f5f5f5","#e74c3c","#111"]),0,1.67,0.05,0,0,0,0.3,0.3,0.32),box("#222",0,1.66,0.2,0.24,0.1,0.04));
-  const m=new T.Mesh(merge(p),MAT);m.castShadow=true;return m;}
+function buildCar(color){return FleetModels.create("avante",color);}
+function buildScooter(){return FleetModels.create("pcx");}
 
 /* ───────── 소품: 자판기, 자전거 거치대, 쓰레기통 ───────── */
 function vendGeo(){return merge([box("#c0392b",0,0.95,0,0.9,1.9,0.75),box("#dfe9f1",0,1.25,0.38,0.7,0.9,0.02),box("#1d2731",0.28,0.55,0.38,0.12,0.3,0.02),box("#222",0,0.25,0.38,0.6,0.2,0.02),box("#f1c40f",0,1.8,0.38,0.8,0.12,0.02)]);}
@@ -362,27 +323,18 @@ function glbInstanced(scene,obj,pl,shadow=true,instances){if(!obj||!pl.length)re
 /* ───────── GLB 교체 (선택) ───────── */
 let GLB={};
 let pendingGatePlaza;
-// 호출 택시와 도로 교통이 같은 원본을 파싱하고, 배치할 때 변환만 따로 가진다.
-let taxiSource;
-function loadTaxiSource(loader,url){
-  if(!taxiSource){
-    taxiSource=loader.loadAsync(url).then(gl=>gl.scene).catch(error=>{taxiSource=null;throw error;});
-  }
-  return taxiSource.then(scene=>scene.clone());
-}
 async function loadGLBs(only){
   let man;try{const r=await fetch("models/manifest.json",{cache:"no-cache"});if(!r.ok)return;man=await r.json();}catch(e){return;}
   if(!T.GLTFLoader){await new Promise(res=>{const s=document.createElement("script");s.src="gltf-loader.js";s.onload=res;s.onerror=res;document.head.appendChild(s);});}
   if(!T.GLTFLoader)return;const ld=new T.GLTFLoader();
   const fit=(o,v)=>{const bb=new T.Box3().setFromObject(o),sz=bb.getSize(new T.Vector3());const nm=(o.userData&&o.userData.fname)||"";const hh=v.heights&&v.heights[nm];const s=hh?hh/(sz.y||1):v.scale?v.scale:v.length?v.length/(Math.max(sz.x,sz.z)||1):(v.height||sz.y)/(sz.y||1);o.scale.setScalar(s);bb.setFromObject(o);o.position.y-=bb.min.y;o.rotation.y=v.rotY||0;o.traverse(c=>{if(c.isMesh){c.castShadow=true;const ms=Array.isArray(c.material)?c.material:[c.material];for(const m of ms)if(m&&m.metalness!==undefined){m.metalness=0;m.roughness=Math.max(0.7,m.roughness||1);if(v.tintTeal&&m.color){const c=m.color;if(c.g>0.5&&c.b>0.4&&c.r<0.3)c.set(c.b>0.6?"#6f9a4f":"#5d8a45");}}}});const w=new T.Group();w.add(o);return w;};
   const ents=Object.entries(man).filter(([key])=>!only||key===only);
-  // 여러 파일 묶음: {"traffic":{"dir":"kenney/cars/","files":[..],"length":4.4}}
+  // Load the model families from the asset manifest.
   await Promise.all(ents.filter(([,v])=>v.files).map(async([key,v])=>{
     const list=await Promise.all(v.files.map(async file=>{
       const url="models/"+(v.dir||"")+file;
       try{
-        const scene=key==="traffic"&&file==="taxi.json"
-          ?await loadTaxiSource(ld,url):(await ld.loadAsync(url)).scene;
+        const scene=(await ld.loadAsync(url)).scene;
         const name=file.replace(/\.(glb|json)$/,"");scene.userData.fname=name;
         const model=fit(scene,v);model.name=name;return model;
       }catch(e){return null;}
@@ -403,7 +355,7 @@ function makePerson(kind,opt,appearanceSeed){
   const previous=seed;
   try{seed=appearanceSeed;return buildPerson(kind,opt);}finally{seed=previous;}
 }
-const API=window.ASSETS={loadTaxiSource,looks:LOOKS,makePerson,buildBus,buildGate,buildCat,buildCar,buildScooter,buildShelter,props:{vendGeo,rackGeo,binGeo,benchGeo,lampGeo},ready:false,stats:{}};
+const API=window.ASSETS={looks:LOOKS,makePerson,buildBus,buildGate,buildCat,buildCar,buildScooter,buildShelter,props:{vendGeo,rackGeo,binGeo,benchGeo,lampGeo},ready:false,stats:{}};
 // 76동의 새 계단과 좌단은 통행 공간이다. 실외 가구는 같은 현관 왼편 마당을 사용한다.
 const renewedCafeteria=new URLSearchParams(location.search).get("zarts")!=="0";
 API.propDoor=(g,b)=>{
@@ -463,14 +415,6 @@ function attach(G){
   for(const n of G.npcs){seed=1000+n.id*7919;swapBody(n.obj,map[n.arch]||"fresh");}
   // 등산객 NPC: 관악산 입구(남쪽 끝)와 버들골, 정문 사이를 오가는 사람들 (게임 로직과 별개인 장식 군중)
   API.setPlayerLook(playerKind(G));
-  // 버스
-  for(const b of G.buses){
-    const m=b.mesh;
-    m.material=m.material.clone();m.material.visible=false;
-    for(const c of m.children)c.visible=false;
-    const bus=buildBus((window.VehPose?.BUS.y0??1.5)/m.scale.y);
-    m.add(bus);m.userData.model=bus;
-  }
   // 정문
   // 정문 '샤': OSM man_made=portal way/419542255 '서울대학교 정문' 자리(바닥 다각형 가운데 -230.2,-484.6, 긴 축 18m가 동서로 약 6.6° 기울어짐).
   // 예전엔 셔틀 정류장(서울대정문 버스 정류장, 약 90m 남쪽) 옆 노선 위에 세웠다. 아치는 진입로(4차로) 동쪽 보행 광장을 가로지르고 탑은 동쪽 끝(사진: 위키미디어 공용 CC0 H. Y. Shin 2017).
@@ -519,8 +463,15 @@ function attach(G){
   // ── 2차: 고양이, 차량, 등산객, 소품 ──
   if(!GLB.cat&&G.CATS)for(const c of G.CATS){for(const ch of c.obj.children)ch.visible=false;seed=31+c.name.length*97;const m=buildCat(c.color,c.name);c.obj.add(m);c.model=m;}
   const route=polyline(G.busPts);const traffic=[];
-  const CARC=["#f4f6f7","#1c1f24","#a5adb3","#2c4f7c","#8e2b2b","#e8e8e8","#4a4f55"];
-  const NCAR=18;for(let i=0;i<NCAR+2;i++){seed=500+i*13;const sc=i>=NCAR;const o=sc?buildScooter():GLB.traffic?.list?.length?GLB.traffic.list[i%GLB.traffic.list.length].clone():buildCar(pick(CARC));scene.add(o);traffic.push({o,s:route.len*(i/(NCAR+2)),dir:i%2?1:-1,v:sc?7:9+rnd()*3,lane:sc?3.4:2.2});}
+  const models=window.CampusCars.trafficModels();
+  models.forEach((model,i)=>{
+    const o=FleetModels.create(model);
+    o.name=model;
+    if(model!=="cybercab")FleetModels.occupant(o,0,true);
+    scene.add(o);
+    traffic.push({o,s:route.len*i/models.length,dir:i%2?1:-1,
+      v:model==="pcx"?7:9+(i%4),lane:model==="pcx"?3.4:2.2});
+  });
   const hikers=[];const hstart=route.len*0.05;
   for(let gidx=0;gidx<2;gidx++){const dir=gidx?-1:1,s0=gidx?route.len*0.9:hstart;for(let i=0;i<(gidx?4:5);i++){seed=900+gidx*50+i*7;const m=buildPerson("hiker");scene.add(m);hikers.push({o:m,s:s0-dir*i*2.6,dir,side:5+(i%2)*0.9,v:1.15+gidx*0.1});}}
   API.traffic=traffic;API.hikers=hikers;
@@ -539,13 +490,13 @@ function attach(G){
   API.stats={...API.stats,cats:G.CATS?G.CATS.length:0,traffic:traffic.length,hikers:hikers.length,vend,racks,bins};
   API.ambient=function(dt){const sp=G.speed;const h=G.hourOf();const run=sp>0?Math.min(dt,0.1)*sp:0; // 게임 배속 반영 (NPC, 셔틀과 같은 기준)
     const VP=window.VehPose;
-    for(const t of traffic){if(t.taken||t.skidding)continue;const nearPlayer=Math.hypot(t.o.position.x-G.P.x,t.o.position.z-G.P.z)<7&&!G.P.inside&&!G.P.riding&&!window.Vehicles?.riding();t.s+=t.dir*t.v*(nearPlayer?.18:1)*(sp>0?Math.min(dt,.1):0)*(VP?VP.mul(t.o):1);if(t.s>route.len){t.s=route.len;t.dir=-1;}if(t.s<0){t.s=0;t.dir=1;}
+    for(const t of traffic){if(t.taken||t.skidding)continue;const nearPlayer=Math.hypot(t.o.position.x-G.P.x,t.o.position.z-G.P.z)<7&&!G.P.inside&&!G.P.riding&&!window.Vehicles?.riding();t.s+=t.dir*t.v*(nearPlayer?.70:1)*(sp>0?Math.min(dt,.1):0)*(VP?VP.mul(t.o):1);if(t.s>route.len){t.s=route.len;t.dir=-1;}if(t.s<0){t.s=0;t.dir=1;}
       const p=route.at(t.s);const fx=p.dx*t.dir,fz=p.dz*t.dir;const x=p.x-fz*t.lane,z=p.z+fx*t.lane;
       // 언덕 자세: 앞뒤, 좌우 바퀴 높이로 기울기, 경사 따라 속도 조금(VehPose, 도로 메시와 같은 높이 함수)
       if(VP){let yaw=Math.atan2(fx,fz);if(t.yaw!=null){let d=yaw-t.yaw;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;yaw=t.yaw+d*Math.min(1,dt*6);}t.yaw=yaw;VP.pose(t.o,x,z,yaw,t.lane>3?VP.MOTO:VP.CAR);}
       else{t.o.position.set(x,G.hAt(x,z),z);t.o.rotation.y=Math.atan2(fx,fz);}t.o.visible=!(h>=1&&h<5)||traffic.indexOf(t)%3===0;}
     const day=h>=6.5&&h<18;
-    for(const k of hikers){k.o.visible=day;if(!day)continue;k.s+=k.dir*k.v*run;if(k.s>route.len-5){k.dir=-1;}if(k.s<5){k.dir=1;}
+    for(const k of hikers){if(k.contactActive)continue;k.o.visible=day;if(!day)continue;k.s+=k.dir*k.v*run;if(k.s>route.len-5){k.dir=-1;}if(k.s<5){k.dir=1;}
       const p=route.at(k.s);const fx=p.dx*k.dir,fz=p.dz*k.dir;const x=p.x-fz*k.side,z=p.z+fx*k.side;k.o.position.set(x,G.standingHeight(x,z),z);k.o.rotation.y=Math.atan2(fx,fz);}
     if(G.CATS)for(const c of G.CATS)if(c.model){const nap=c.nap>0;c.model.userData.awake.visible=!nap;c.model.userData.sleep.visible=nap;}};
 
@@ -607,7 +558,7 @@ function attach(G){
   console.log("[ASSETS] ready",API.stats);
 }
 if(document.currentScript?.hasAttribute("data-preview")){
-  API.loadPreviewBus=async()=>{await loadGLBs("bus");return buildBus(0);};
+  API.loadPreviewBus=async()=>buildBus(0);
   API.loadPreviewGate=async()=>{await loadGLBs("gate");return GLB.gate?GLB.gate.obj.clone():buildGate();};
   return;
 }

@@ -14,7 +14,7 @@ const {chromium}=require("playwright");
     let page=await browser.newPage({viewport:{width:1100,height:800}});
     const errors=[];
     async function start(){
-      page.on("pageerror",e=>errors.push(e.message));
+      page.on("pageerror",e=>errors.push(e.stack||e.message));
       await page.goto(process.argv[2]+"?role=student&server=off&gfx=low&tut=0",{waitUntil:"commit"});
       await page.waitForFunction(()=>document.getElementById("loading")?.hidden&&window.__rpg?.started&&window.Roads?.ready&&document.getElementById("vh-btn")&&window.Move,null,{timeout:180000});
       if(!output)await page.evaluate(()=>__g.renderer.setPixelRatio(.5));
@@ -126,6 +126,7 @@ const {chromium}=require("playwright");
     }
     await page.keyboard.press("e");
     await page.waitForFunction(()=>Vehicles.driving()&&Vehicles.state().source==="parked");
+    await page.waitForFunction(()=>!VehicleEntry.boarding(__g.P.obj));
     const trials=[];
     for(const speed of [1,8]){
       await setClock(speed);
@@ -146,7 +147,7 @@ const {chromium}=require("playwright");
     assert.ok(Math.abs(acceleration(trials[1])/acceleration(trials[0])-1)<.2&&Math.abs(fromRest(trials[1])/fromRest(trials[0])-1)<.25,
       "Car speed or distance scales with clock "+JSON.stringify(trials));
     await page.keyboard.press("e");
-    await page.waitForFunction(()=>!Vehicles.driving());
+    await page.waitForFunction(()=>!Vehicles.driving()&&!VehicleEntry.pulling(__g.P.obj));
     assert.deepEqual(await page.evaluate(()=>Vehicles.owned()),owned,"Boarding a campus car must preserve inventory");
 
     // Stand at a real traffic car's door and take that same vehicle with E.
@@ -169,7 +170,7 @@ const {chromium}=require("playwright");
       await page.keyboard.press("h");
     }
     await page.keyboard.press("v");
-    await page.waitForFunction(()=>!Vehicles.driving());
+    await page.waitForFunction(()=>!Vehicles.driving()&&!VehicleEntry.pulling(__g.P.obj));
     await page.close();
     page=await browser.newPage({viewport:{width:412,height:846},hasTouch:true,isMobile:true});
     await start();await approachParked(true);
@@ -191,7 +192,7 @@ const {chromium}=require("playwright");
     }finally{await touch.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});}
     assert.ok(await page.evaluate(()=>Vehicles.driving()),"Mobile handbrake must not exit the car");
     await page.locator("#hx-main").tap();
-    await page.waitForFunction(()=>!Vehicles.driving());
+    await page.waitForFunction(()=>!Vehicles.driving()&&!VehicleEntry.pulling(__g.P.obj));
     assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

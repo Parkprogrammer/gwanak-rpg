@@ -446,39 +446,8 @@ function* build(G,prepared){const R=window.Roads,A=window.ASSETS||{};
 
   for(const L of LAYERS)if(!L.mesh){yield;mountLayer(root,L,G.camera);}
   ST.low=LOW;ST.draw=LAYERS.filter(L=>L.mesh).length;
-
-  if(cars.length&&window.AssetLib){
-    const ids=["car_sedan","car_hatchback","car_wagon"],CC=[0xf4f6f7,0x1c1f24,0xa5adb3,0x2c4f7c,0x8e2b2b,0xe8e8e8,0x4a4f55,0xd8d2c4];
-    function* park(models){
-      for(let k=0;k<models.length;k++){
-        const m=models[k];if(!m)continue;
-        const L=layer("car-"+ids[k],m.geometry,m.material,{far:FAR_C,shadow:true,colors:true});
-        for(const [i,q] of cars.entries()){
-          if(i%16===0)yield;
-          if(Math.floor(hash(q.x,q.z+3)*ids.length)%ids.length===k)
-            add(L,q.x,surf(q.x,q.z)+0.02,q.z,q.ry,1,CC[Math.floor(hash(q.z,q.x)*CC.length)]);
-        }
-        mountLayer(root,L,G.camera);ST["car_"+ids[k]]=L.items.length;
-        const im=L.mesh;
-        if(!im)continue;
-        const poses=L.items.map(it=>({x:it.x,y:it.e[13],z:it.z,ry:Math.atan2(it.e[8],it.e[10]),model:ids[k]}));
-        window.CampusCars?.register(poses,i=>{
-          const cam=G.camera.position,p=poses[i];
-          return im.visible&&im.layers.test(G.camera.layers)&&Math.hypot(p.x-cam.x,p.z-cam.z)<L.far;
-        },i=>{
-          const it=L.items[i],mat=L.mat.clone();mat.color.multiply(new T.Color(it.c));
-          const mesh=new T.Mesh(L.geo,mat);mesh.castShadow=im.castShadow;mesh.receiveShadow=im.receiveShadow;
-          it.taken=true;compactLayer(L,G.camera);
-          return {mesh,restore(){mesh.removeFromParent();mat.dispose();it.taken=false;compactLayer(L,G.camera);}};
-        });
-      }
-    }
-    Promise.all(ids.map(id=>AssetLib.get(id).catch(()=>null))).then(models=>{
-      const steps=park(models);
-      if(window.BuildQueue?.slices)BuildQueue.slices("STREET.cars",deadline=>advance(steps,deadline));
-      else advance(steps,Infinity);
-    }).catch(e=>console.warn("[STREET] cars",e));
-  }
+  for(const p of cars){yield;p.y=surf(p.x,p.z)+.02;}
+  yield* CampusCars.placeSteps(root,cars,!LOW,FAR_C);
 }
 
 /* 기다리기: 본체, 에셋(정류장 쉼터, 불빛 재질), 도로, 랜드마크와 구역 소품(먼저 놓인 것을 피하려고, 최대 25초) */

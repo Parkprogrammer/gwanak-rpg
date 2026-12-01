@@ -3,13 +3,7 @@
 
 사용: python3 -I tools/asset_lib_build.py SRC_ROOT OUT_DIR
   SRC_ROOT: 내려받은 원본을 풀어 둔 폴더(저장소 밖). 아래 SPEC의 src는 이 폴더 기준 경로.
-  주차 차량(car_hatchback, car_sedan, car_wagon)을 생성할 때는 tools/simplify-car.mjs의 Node 의존성을 설치한다.
   OUT_DIR : 저장소의 models/cc0 (lib/ 폴더와 library.json을 쓴다)
-
-주차 3종만 다시 만들기 (KayKit City Builder Bits 1.0, 원본 커밋 63976910):
-  git clone https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0 /tmp/gwanak-original/City-Builder-Bits
-  git -C /tmp/gwanak-original/City-Builder-Bits checkout 63976910ca04d16f0fc531b9c614244be8128713
-  ONLY=car_hatchback,car_sedan,car_wagon python3 -I tools/asset_lib_build.py /tmp/gwanak-original models/cc0
 
 하는 일
   - glTF/GLB(KayKit, Kenney)와 OBJ+MTL(Quaternius 등)을 읽어 장면 계층을 펼치고 메시 하나로 합친다.
@@ -19,7 +13,7 @@
   - 직접 만든 도형(파라솔, 천막, 현수막 틀, 자전거 거치대)도 같은 형식으로 쓴다.
   - library.json에 id, 파일, 크기, 삼각형 수, 출처, 라이선스, 분류, 한국어 이름을 적는다.
 """
-import io, json, math, os, struct, subprocess, sys
+import io, json, math, os, struct, sys
 import numpy as np
 from PIL import Image
 
@@ -36,7 +30,6 @@ SOURCES = {
     "kk-rest": ("KayKit Restaurant Bits 1.0", KK, "https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0"),
     "kn-furn": ("Kenney Furniture Kit 1.0", KN, "https://opengameart.org/content/furniture-kit"),
     "kn-food": ("Kenney Food Kit", KN, "https://opengameart.org/content/food-kit"),
-    "kn-car": ("Kenney Car Kit 3.1", KN, "https://opengameart.org/content/car-kit"),
     "kn-town": ("Kenney Fantasy Town Kit 2.0", KN, "https://opengameart.org/content/fantasy-town-kit"),
     "kn-shop": ("Kenney Mini Shop 2.1", KN, "https://opengameart.org/content/mini-shop"),
     "kn-sub": ("Kenney City Kit Suburban 2.0", KN, "https://opengameart.org/content/city-kit-suburban"),
@@ -44,7 +37,6 @@ SOURCES = {
     "qt-anim2": ("Quaternius Animal Pack Vol.2", QT, "https://opengameart.org/content/animated-animales-low-poly"),
     "qt-anim1": ("Quaternius Animals Pack", QT, "https://opengameart.org/content/5-low-poly-animals"),
     "qt-trans": ("Quaternius LowPoly Public Transport", QT, "https://opengameart.org/content/lowpoly-public-transport"),
-    "moto": ("fancy motorcycle (Teh_Bucket)", "Teh_Bucket, CC0 1.0", "https://opengameart.org/content/fancy-motorcycle"),
     "camp": ("Low Poly Camping Assets (Saraskau)", "Saraskau, CC0 1.0", "https://opengameart.org/content/low-poly-camping-assets"),
     "own": ("관악 RPG 직접 제작(코드 도형)", "이 저장소, CC0 1.0", ""),
 }
@@ -55,7 +47,6 @@ KKC = "City-Builder-Bits/addons/kaykit_city_builder_bits/Assets/gltf/"
 KKR = "Restaurant-Bits/addons/kaykit_restaurant_bits/Assets/gltf/"
 KNF = "oga/x_kenney_furniturePack/Models/"
 KNFOOD = "oga/x_kenney_food-kit/Models/GLB format/"
-KNCAR = "oga/x_carkit/Models/GLB format/"
 KNTOWN = "oga/x_kenney_fantasy-town-kit_2.0/Models/GLB format/"
 KNSHOP = "oga/x_kenney_mini-shop_2.1/Models/GLB format/"
 KNSUB = "oga/x_kenney_city-kit-suburban_2.0/Models/GLB format/"
@@ -76,12 +67,6 @@ SPEC = [
        colors={"Bike": "#2f6fb0", "Handle": "#2a2a2a", "Material.003": "#3a3a3a", "Wheel": "#222222"}),
   dict(id="bicycle_b", cat="vehicle", name="자전거(각진 틀)", src=QPT+"SquareFrameBicycle.obj", s="qt-trans", len=1.72, ry=0,
        colors={"Material.001": "#c0392b", "Material.002": "#262626", "Material.003": "#cfcfcf", "Material.005": "#262626"}),
-  dict(id="motorcycle", cat="vehicle", name="오토바이", src="oga/moto.obj", s="moto", len=2.0, ry=90, colors={"neta": "#c9ced6", "tire": "#1e1e1e"}),
-  dict(id="car_hatchback", cat="vehicle", name="소형차(해치백)", src=KKC+"car_hatchback.gltf", s="kk-city", len=3.9, ry=0),
-  dict(id="car_sedan", cat="vehicle", name="승용차", src=KKC+"car_sedan.gltf", s="kk-city", len=4.6, ry=0),
-  dict(id="car_wagon", cat="vehicle", name="승합 겸 왜건", src=KKC+"car_stationwagon.gltf", s="kk-city", len=4.7, ry=0),
-  dict(id="truck", cat="vehicle", name="트럭(탑차)", src=KNCAR+"truck.glb", s="kn-car", len=6.2, ry=0),
-  dict(id="truck_flat", cat="vehicle", name="트럭(짐칸)", src=KNCAR+"truck-flat.glb", s="kn-car", len=6.0, ry=0),
   # 가구 (기숙사 방)
   dict(id="bed_single", cat="furniture", name="1인 침대", src=KKF+"bed_single_A.gltf", s="kk-furn", len=2.05, ry=0),
   dict(id="bed_bunk", cat="furniture", name="2층 침대", src=KNF+"bedBunk.obj", s="kn-furn", h=1.75, ry=0),
@@ -428,18 +413,6 @@ def build(e):
     idx = inv.astype(np.uint16 if len(uk) < 65536 else np.uint32)
     return vpos, vnrm, vcol4, idx, T
 
-def simplify_parked_car(pos, normal, color, idx):
-    helper = os.path.join(os.path.dirname(__file__), "simplify-car.mjs")
-    data = dict(positions=pos.tolist(), normals=normal.tolist(), colors=color[:, :3].tolist(),
-                indices=idx.tolist())
-    result = subprocess.run(["node", helper], input=json.dumps(data), text=True,
-                            stdout=subprocess.PIPE, check=True)
-    faces = json.loads(result.stdout)
-    used = list(dict.fromkeys(faces))
-    remap = {old: new for new, old in enumerate(used)}
-    indices = np.array([remap[i] for i in faces], dtype=idx.dtype)
-    return pos[used], normal[used], color[used], indices
-
 def write_glb(path, vpos, vnrm, vcol, idx, name):
     blobs = []; views = []; accs = []
     def add(arr, target, comp, typ, norm=False, minmax=False):
@@ -472,8 +445,6 @@ items = old.get("items", {})
 for e in SPEC:
     if ONLY and e["id"] not in ONLY: continue
     vpos, vnrm, vcol, idx, T = build(e)
-    if e["id"] in ("car_hatchback", "car_sedan", "car_wagon"):
-        vpos, vnrm, vcol, idx = simplify_parked_car(vpos, vnrm, vcol, idx)
     fn = "lib/" + e["id"] + ".glb"
     nbytes = write_glb(D(OUT, fn), vpos, vnrm, vcol, idx, e["id"])
     mn, mx = vpos.min(0), vpos.max(0)

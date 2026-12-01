@@ -382,13 +382,38 @@ let SV = 1, lastRecv = 0, pingAt = 0, reauthAt = 0, sentMv = 0, holdSave = false
 const chatLog = [], asked = new Map();
 function setStatus(s) { status = s; fire("status", s); renderChip(); }
 function send(o) { if (ws && ws.readyState === 1) { try { ws.send(JSON.stringify(o)); return true; } catch (e) {} } return false; }
-const rides=window.createNetworkRides?.({G,send,hidden:()=>gpsHidden(),invalidate:()=>{lastP=null;},
+// The rest of the game can query shared seats before a supported multiplayer login.
+const noRide=()=>null,noAction=()=>false;
+const rides={enabled:noAction,cars:()=>[],get:noRide,mine:noRide,ownId:noRide,seatOf:noRide,meshOf:noRide,nearby:noRide,
+  request:noAction,hit:noAction,reportCrime:noAction,patrolSpawn:noRide,patrolPose:noAction,patrolRemove:noAction,patrolHit:noAction};
+const rideContext={G,send,hidden:()=>gpsHidden(),invalidate:()=>{lastP=null;},
   actor:id=>id&&(id===me?.id?G.P.obj:AV.get(id)?.body),
   exitAvatar(id,car,side){
     const a=AV.get(id),x=car.x+side*2*Math.cos(car.yaw),z=car.z-side*2*Math.sin(car.yaw);
     if(a){Object.assign(a,{x,z,tx:x,tz:z,r:0,mv:false,vx:0,vz:0});}
     return {x,z};
-  }});
+  }};
+let rideSupport=false,loadingRides=false,rideRetryMs=1500;
+function syncRideSession(supported){
+  rideSupport=supported&&!!me?.id;
+  if(!rides.connect&&rideSupport&&window.createNetworkRides)Object.assign(rides,window.createNetworkRides(rideContext));
+  if(rides.connect){rides.connect(rideSupport,me?.id,myCh);return;}
+  if(!rideSupport||loadingRides)return;
+  loadingRides=true;
+  const script=document.createElement("script");
+  script.src="net-rides.js";
+  // A cold download may finish after a reconnect or channel switch. Sync the current session.
+  script.onload=()=>{
+    if(!window.createNetworkRides){script.onerror();return;}
+    script.remove();loadingRides=false;rideRetryMs=1500;syncRideSession(rideSupport);
+  };
+  script.onerror=()=>{
+    script.remove();
+    setTimeout(()=>{loadingRides=false;syncRideSession(rideSupport);},rideRetryMs);
+    rideRetryMs=Math.min(30000,rideRetryMs*2);
+  };
+  document.head.append(script);
+}
 function connect() {
   clearTimeout(retryT);
   if (ws) return;
@@ -407,7 +432,7 @@ function connect() {
 function lost(sock) {
   if (ws !== sock) return;
   clearTimeout(connT); clearTimeout(wakeT);
-  ws = null; welcomed = false; rides?.reset(); sock.onclose = sock.onmessage = null; try { sock.close(); } catch (e) {}
+  ws = null; welcomed = false; syncRideSession(false); sock.onclose = sock.onmessage = null; try { sock.close(); } catch (e) {}
   for (const a of AV.values()) if (a.c.online) { a.c.online = false; a.ring.material = RING_OFF; }
   fire("players", players());
   if (switching) { switching = false; clearTimeout(retryT); retryT = setTimeout(connect, 200); return; }   // 채널을 옮기는 중
@@ -443,7 +468,7 @@ function reconnectHere() { if (ws) return; backoff = 1500; status = "retry"; con
 
 function handle(m) {
   switch (m.t) {
-    case "car": rides?.receive(m); break;
+    case "car": rides.receive?.(m); break;
     case "welcome": {
       clearTimeout(connT); welcomed = true; backoff = 1500; viewUpdates = m.view === 1;
       for (const a of AV.values()) a.outOfView = false;
@@ -461,7 +486,7 @@ function handle(m) {
       prune();
       if (me) { removeAv(me.id); remember(me); setStatus("online"); closeLobby(); afterLogin(m); ghostFlush(); }
       else { setStatus("guest"); if (!ST.dismissed) lobbyWhenReady(); }
-      rides?.connect(m.cars===1,me?.id,myCh);
+      syncRideSession(m.cars===1);
       fire("players", players()); fire("board", board); fire("channels", { ch: myCh, list: chans }); renderEvent(); break;
     }
     case "login": ST.tok = m.tok; ST.lastUp = 0; ST.dismissed = 0; saveST(); G.toast(`${m.name}(${m.sid}) 불러오는 중…`);
@@ -474,11 +499,11 @@ function handle(m) {
         renderEvent();
       } else if (m.boss) boss = m.boss;
       if (m.chans) { chans = m.chans; fire("channels", { ch: myCh, list: chans }); }
-      rides?.connect(m.cars===1,me?.id,myCh);
+      syncRideSession(m.cars===1);
       remember(me, m.tok);
       for (const c of m.chars || []) upsert(c); if (m.total) total = m.total;
       setStatus("online"); closeLobby(); G.toast(`${me.name}(으)로 관악 월드에 들어왔어요`); saveNow(true); recoveryCard(true); fire("players", players()); break;
-    case "kicked": rides?.reset(); setStatus("kicked"); G.toast("다른 탭이나 기기에서 접속해서 이 화면의 연결을 쉬어요. 🌐를 누르면 여기서 다시 접속해요."); break;
+    case "kicked": syncRideSession(false); setStatus("kicked"); G.toast("다른 탭이나 기기에서 접속해서 이 화면의 연결을 쉬어요. 🌐를 누르면 여기서 다시 접속해요."); break;
     case "conflict": onConflict(m); break;
     case "sidCheck": { const el = $("net-sidhint"); if (el && m.sid === ($("net-ownsid") || {}).value) { el.textContent = m.ok ? "쓸 수 있는 학번이에요" : (m.err || "쓸 수 없는 학번이에요"); el.className = m.ok ? "ok" : "bad"; } break; }
     case "names": { const el = $("net-namehint"); if (el && m.name === ($("net-name") || {}).value) { el.textContent = m.ok ? (m.dup ? `같은 이름이 ${m.dup}명 있어요. 학번으로 구분되니 써도 돼요` : "쓸 수 있는 이름이에요") : (m.err || "쓸 수 없는 이름이에요"); el.className = m.ok ? "ok" : "bad"; } break; }
@@ -939,7 +964,7 @@ box.querySelector(".net-emote").onclick = e => { const b = e.target.closest("but
 addEventListener("keydown", e => {
   if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   if (e.key === "Enter" && !e.defaultPrevented && me && $("card").hidden) { e.preventDefault(); msg.focus(); }
-  if ((e.key === "f" || e.key === "F") && boss && nearBoss()) hitBoss();
+  if ((e.key === "f" || e.key === "F") && boss && nearBoss()) { e.preventDefault(); hitBoss(); }
 });
 
 function renderChat() {
@@ -1276,7 +1301,7 @@ function loop(now) {
   if (!AV.size && !me && !boss && !meetup && !myBub) { last = now; requestAnimationFrame(loop); return; }
   const dt = Math.min(0.1, (now - last) / 1000); last = now; slow -= dt;
   const P = G.P;
-  rides?.tick(now,dt);
+  rides.tick?.(now,dt);
   // 보이는 아바타 고르기: 접속자 전부 + 부재중 가까운 40명
   if (slow <= 0) {
     slow = 0.4;

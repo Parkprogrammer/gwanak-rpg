@@ -20,10 +20,18 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 function pose(o,x,z,yaw,S){if(!o)return null;S=S||CAR;const now=performance.now();let u=o.userData.vp;
   if(!u)u=o.userData.vp={t:now,x,z,ty:null,off:0,p:0,r:0,s:0};
   const dt=Math.min(0.25,Math.max(0,(now-u.t)/1000));u.t=now;
-  const H=S.walk?hs:h,fx=Math.sin(yaw),fz=Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw),a=S.wb/2,b=S.tr/2;
-  const hf=H(x+fx*a,z+fz*a),hb=H(x-fx*a,z-fz*a),hl=H(x-rx*b,z-rz*b),hr=H(x+rx*b,z+rz*b),hc=H(x,z);
-  const ty=Math.max((hf+hb+hl+hr)/4,hc-(S.clear||0.08));
-  const pitch=-Math.atan2(hf-hb,S.wb),roll=Math.atan2(hr-hl,S.tr),slope=(hf-hb)/S.wb;
+  const H=S.walk?hs:h,fx=Math.sin(yaw),fz=Math.cos(yaw);
+  const contact=o.userData.wheelContact||o.userData.fleetBody?.userData.wheelContact||o.userData.body?.userData.wheelContact;
+  const front=contact?.front??S.wb/2,rear=contact?.rear??-S.wb/2,track=contact?.track??S.tr;
+  const dx=fz*track/2,dz=-fx*track/2;
+  const xf=x+fx*front,zf=z+fz*front,xb=x+fx*rear,zb=z+fz*rear;
+  const fl=H(xf-dx,zf-dz),fr=track?H(xf+dx,zf+dz):fl;
+  const bl=H(xb-dx,zb-dz),br=track?H(xb+dx,zb+dz):bl;
+  const hf=(fl+fr)/2,hb=(bl+br)/2,slope=(hf-hb)/(front-rear);
+  // The origin is not always halfway between the axles. Keep the tyre contact
+  // plane continuous when a traffic or timetable vehicle becomes player-driven.
+  const ty=Math.max(hb-rear*slope,H(x,z)-(S.clear??.08));
+  const pitch=-Math.atan(slope),roll=track?Math.atan2(fr+br-fl-bl,2*track*Math.hypot(1,slope)):0;
   const mv=Math.hypot(x-u.x,z-u.z);
   if(u.ty==null||mv>25){u.off=0;u.p=pitch;u.r=roll;u.s=slope;}
   else{const dy=ty-u.ty;// 높이 함수가 한 번에 껑충 뛰면(연석, 도로 끝) 그만큼 흡수했다가 서서히 따라간다. 이어진 경사는 그대로 따라가 늦지 않는다

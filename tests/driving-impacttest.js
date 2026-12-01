@@ -13,8 +13,8 @@ const {chromium}=require("playwright");
     await page.evaluate(()=>{
       const g=__g,V=Vehicles;
       GameMenu.hideTitle?.();GameMenu.close();g.closeCard();g.setSpeed(1);g.renderer.setPixelRatio(.5);
-      Balance.pass(()=>{g.P.pay=7500000;});if(!V.buy("sedan"))throw Error("Could not buy sedan");
-      [g.P.x,g.P.z]=g.GATE;if(!V.summon("sedan"))throw Error("Could not summon sedan");
+      Balance.pass(()=>{g.P.pay=7500000;});if(!V.buy("sl63"))throw Error("Could not buy sedan");
+      [g.P.x,g.P.z]=g.GATE;if(!V.summon("sl63"))throw Error("Could not summon sedan");
       // Stage a parked car on an existing empty straight. Both cars subsequently
       // run through the same registry, frame hook and tyre solver used in play.
       let test;
@@ -30,20 +30,21 @@ const {chromium}=require("playwright");
       }
       if(!test)throw Error("No clear road found for the trial");
       const {x,z,yaw}=test,y=Roads.vehH(x,z),d=V._D;
-      const model=V.sharedModel({model:"sedan"});model.position.set(x,y,z);model.rotation.y=yaw;g.scene.add(model);
-      CampusCars.register([{x,y,z,ry:yaw,model:"sedan"}],()=>model.visible,()=>({mesh:model,restore(){model.removeFromParent();}}));
+      const model=V.sharedModel({model:"sl63"});model.position.set(x,y,z);model.rotation.y=yaw;g.scene.add(model);
+      CampusCars.register([{x,y,z,ry:yaw,model:"sl63"}],()=>model.visible,()=>({mesh:model,restore(){model.removeFromParent();}}));
       const target=[...CampusCars.parked(x,z,.1)][0];
       if(!target)throw Error("Parked target missing");
       const fx=Math.sin(yaw),fz=Math.cos(yaw);
       d.x=g.P.x=x-fx*6;d.z=g.P.z=z-fz*6;d.yaw=yaw;d.v=0;g.setSpeed(0);
-      V.sharedPlace(d.mesh,{x:d.x,z:d.z,yaw,model:"sedan"});
+      V.sharedPlace(d.mesh,{x:d.x,z:d.z,yaw,model:"sl63"});
       const injuries=[],hurt=Vitals.hurt;
       Vitals.hurt=(n,options)=>{const result=hurt(n,options);if(options.src==="crash")injuries.push(result.dmg);return result;};
       // Sample the actual matrices immediately before each body is drawn.
       function watch(mesh){
         const motion={height:0,pitch:0,landed:false};
-        const previous=mesh.onBeforeRender;
-        mesh.onBeforeRender=function(...args){
+        const root=mesh;let rendered;root.traverse(o=>{if(!rendered&&o.isMesh)rendered=o;});
+        const previous=rendered.onBeforeRender;
+        rendered.onBeforeRender=function(...args){
           previous.apply(this,args);
           const pose=mesh.userData.vp;if(!pose)return;
           const offset=mesh.position.y-pose.ty-pose.off,tilt=Math.abs(mesh.rotation.x-Math.max(-.4,Math.min(.4,pose.p)));
@@ -69,14 +70,14 @@ const {chromium}=require("playwright");
     await page.waitForFunction(()=>trial.motion.every(m=>m.landed),null,{timeout:20000});
     const motion=await page.evaluate(()=>trial.motion);
     assert.ok(motion.every(m=>m.height>.09&&m.pitch>.05),JSON.stringify(motion));
-    const stored=await page.evaluate(()=>{__g.setSpeed(1);Vehicles.dismount(true);return RPGSave.collect().ext.vehicles.own.sedan.hp;});
+    const stored=await page.evaluate(()=>{__g.setSpeed(1);Vehicles.dismount(true);return RPGSave.collect().ext.vehicles.own.sl63.hp;});
     assert.equal(stored,hit.car);
-    assert.ok(await page.evaluate(()=>Vehicles.repair("sedan")));
-    assert.equal(await page.evaluate(()=>RPGSave.collect().ext.vehicles.own.sedan.hp),100);
+    assert.ok(await page.evaluate(()=>Vehicles.repair("sl63")));
+    assert.equal(await page.evaluate(()=>RPGSave.collect().ext.vehicles.own.sl63.hp),100);
     // Start at the same car's garage after repair, then run head-on into a real
     // building wall. A wreck must release the driver and use the existing faint path.
     await page.evaluate(()=>{
-      const {g,V}=trial;if(!V.summon("sedan"))throw Error("Could not re-enter repaired car");
+      const {g,V}=trial;if(!V.summon("sl63"))throw Error("Could not re-enter repaired car");
       let wall;
       for(const b of g.NAMED){
         for(let i=0;i<b.p.length;i++){
@@ -93,10 +94,10 @@ const {chromium}=require("playwright");
       }
       if(!wall)throw Error("No solid wall found");
       V.setCondition(4);Object.assign(V._D,wall,{v:22});g.P.x=wall.x;g.P.z=wall.z;
-      V.sharedPlace(V._D.mesh,{...wall,model:"sedan"});
+      V.sharedPlace(V._D.mesh,{...wall,model:"sl63"});
     });
     await page.waitForFunction(()=>Vitals.fainting()&&!Vehicles.driving(),null,{timeout:20000});
-    const wreck=await page.evaluate(()=>({hp:Vehicles._S.own.sedan.hp,canDrive:Vehicles.summon("sedan"),faints:Vitals.Z.faints}));
+    const wreck=await page.evaluate(()=>({hp:Vehicles._S.own.sl63.hp,canDrive:Vehicles.summon("sl63"),faints:Vitals.Z.faints}));
     assert.equal(wreck.hp,0);assert.equal(wreck.canDrive,false);assert.ok(wreck.faints>0);assert.deepEqual(errors,[]);
     console.log("PASS impact, displacement, player injury, pause, saved condition, garage repair and wreck",JSON.stringify({hit,motion,wreck}));
   }finally{await browser.close();}

@@ -16,34 +16,81 @@ const MAXV=28,clamp=(v,a,b)=>v<a?a:v>b?b:v;
 let G=null,LAMP=null,POOL=null,SPOT=null,lit=0;const ST={cars:0,lamps:0,pools:0,lit:0,spot:false};
 const LAYOUT=new WeakMap(),PREV=new WeakMap();
 const _m=new T.Matrix4(),_m2=new T.Matrix4(),_v=new T.Vector3(),_q=new T.Quaternion(),_s=new T.Vector3(),_e=new T.Euler(),_c=new T.Color();
-// 앞은 +z. 셔틀은 임시 차체가 교체되면 새 모델의 범퍼를 기준으로 다시 잰다.
+// Endpoints on the right-hand lenses, in body-local metres. Mirror for the left lens.
+// Each row is [inner X, Y, Z, outer X, Y, Z, lens height]. Closed/open doors, wings,
+// riders, labels and thrust effects do not change these fixed mounting points.
+const lenses={
+  avante:[[.40,.64,2.43,.64,.64,2.38,.026],[.57,.78,-2.38,.70,.76,-2.31,.038]],
+  tucson:[[.12,.89,2.42,.60,.89,2.38,.029],[.63,.94,-2.36,.75,.92,-2.32,.039]],
+  grandeur:[[0,.70,2.61,.76,.72,2.47,.024],[0,.67,-2.60,.76,.70,-2.47,.029]],
+  ray:[[.62,.57,1.84,.64,.70,1.82,.033],[.62,.58,-1.82,.62,.80,-1.82,.033]],
+  sorento:[[.41,.93,2.50,.75,.94,2.44,.033],[.77,.64,-2.43,.77,.93,-2.43,.036]],
+  sonata:[[0,.63,2.55,.77,.67,2.41,.022],[0,.69,-2.54,.77,.72,-2.40,.028]],
+  bongo:[[.55,.76,2.61,.64,.90,2.57,.067],[.56,.65,-2.568,.72,.65,-2.568,.080]],
+  modely:[[.58,.58,2.39,.70,.58,2.32,.025],[0,.90,-2.44,.67,.92,-2.36,.027]],
+  cybertruck:[[0,1.02,2.88,.96,1.04,2.82,.031],[0,1.10,-2.89,.94,1.12,-2.83,.030]],
+  cybercab:[[0,.58,2.24,.68,.60,2.16,.021],[0,.71,-2.25,.68,.73,-2.17,.028]],
+  roadster:[[0,.465,2.323,.736,.467,2.289,.016],[0,.732,-2.327,.795,.736,-2.288,.020]],
+  sl63:[[.37,.55,2.37,.60,.59,2.31,.025],[.26,.62,-2.39,.64,.67,-2.30,.024]],
+  ioniq5police:[[.55,.794,2.337,.77,.789,2.291,.032],[.57,.913,-2.330,.81,.911,-2.299,.035]],
+  shuttle:[[.82,.93,5.006,1.01,.94,4.982,.10],[.98,1.08,-5.012,1.12,1.08,-5.012,.088]],
+  pcx:[[.06,.84,.832,.16,.88,.767,.024],[.016,.63,-.91,.14,.64,-.84,.036]]
+};
+const X_AXIS=new T.Vector3(1,0,0);
+function fixtures(front,rear){
+  const matrices=[];
+  for(const [a,b,c,d,e,f,h] of [front,rear]){
+    for(const side of [-1,1]){
+      const dir=new T.Vector3(side*(d-a),e-b,f-c);
+      const size=new T.Vector3(dir.length(),h,.016);
+      const q=new T.Quaternion().setFromUnitVectors(X_AXIS,dir.normalize());
+      matrices.push(new T.Matrix4().compose(new T.Vector3(side*(a+d)/2,(b+e)/2,(c+f)/2),q,size));
+    }
+  }
+  return {matrices,y:(front[1]+front[4])/2,z:(front[2]+front[5])/2};
+}
+const fixed=new Map(Object.entries(lenses).map(([id,pair])=>[id,fixtures(...pair)]));
 function lampLayout(vehicle){
-  const o=vehicle.o,model=vehicle.bus&&o.userData.model||o;
-  const cached=LAYOUT.get(model);if(cached)return cached;
+  const {o,id}=vehicle;
+  if(fixed.has(id))return fixed.get(id);
+  if(LAYOUT.has(o))return LAYOUT.get(o);
+  // Accessories on a legacy vehicle must be measured in its own local frame.
   o.updateWorldMatrix(true,true);
   const box=new T.Box3(),inverse=o.matrixWorld.clone().invert(),local=new T.Matrix4();
-  model.traverseVisible(c=>{
+  o.traverseVisible(c=>{
     if(!c.isMesh||!c.geometry)return;
     if(!c.geometry.boundingBox)c.geometry.computeBoundingBox();
     local.multiplyMatrices(inverse,c.matrixWorld);
     box.union(c.geometry.boundingBox.clone().applyMatrix4(local));
   });
   if(box.isEmpty())box.set(new T.Vector3(-0.9,0,-2.2),new T.Vector3(0.9,1.5,2.2));
-  const width=box.max.x-box.min.x,height=box.max.y-box.min.y;
-  const x=width*0.33,y=Math.min(0.75,height*0.38),w=vehicle.bus?0.35:vehicle.moto?0.16:0.24,h=vehicle.bus?0.2:0.12;
-  // 셔틀 도색에 표시한 좌우 등 중심(x는 중앙에서, y는 바퀴 밑에서 잰 m).
-  const lamps=model.userData.lamps;
-  const front=lamps?.front||{x,y,w,h};
-  const rear=lamps?.rear||{x:x*1.05,y:y+(vehicle.bus?0.1:0.05),w:w*0.9,h:h*0.85};
-  const layout={front,rear,fz:box.max.z,rz:box.min.z,ground:box.min.y};
-  LAYOUT.set(model,layout);return layout;}
+  const x=(box.max.x-box.min.x)*.33,y=box.min.y+Math.min(.75,(box.max.y-box.min.y)*.38);
+  const legacyEnd=(z,h)=>[x-.12,y,z,x+.12,y,z,h];
+  const result=fixtures(legacyEnd(box.max.z+.02,.12),legacyEnd(box.min.z-.02,.10));
+  LAYOUT.set(o,result);return result;
+}
 function shown(o){for(let q=o;q;q=q.parent){if(!q.visible)return false;if(q===G.scene)return true;}return false;}
-function vehicles(){const out=[];const A=window.ASSETS;
-  try{const D=window.Vehicles&&Vehicles._D;if(D&&D.on&&D.mesh)out.push({o:D.mesh,moto:D.spec&&D.spec.kind==="moto",me:true,v:D.v});}catch(e){}
-  if(A&&A.traffic)for(const t of A.traffic)if(t&&t.o&&!t.taken)out.push({o:t.o,moto:t.lane>3});
-  if(G.buses)for(const b of G.buses)if(b&&b.mesh)out.push({o:b.mesh,bus:true});
-  try{const o=window.Taxi&&Taxi.obj&&Taxi.obj();if(o)out.push({o});}catch(e){}
-  return out;}
+function vehicles(){
+  const out=[],seen=new Set();
+  function add(root,driver=null){
+    if(!root)return;
+    const data=root.userData;
+    const o=data.fleetBody||data.body||(data.model?.isObject3D?data.model:root);
+    if(!o.isObject3D||seen.has(o))return;
+    const id=o.userData.fleetId||o.userData.vid||(typeof data.model==="string"?data.model:driver?.id);
+    seen.add(o);
+    out.push({o,id,me:!!driver&&driver.role!=="passenger",v:driver?.v,moto:id==="pcx",bus:id==="shuttle"});
+  }
+  const D=window.Vehicles?._D;
+  if(D?.on)add(D.mesh,D);
+  for(const car of window.FleetTransit?.patrolCars()||[])if(car.npcDriver)add(car.mesh);
+  const rides=window.__net?.rides;
+  if(rides?.enabled())for(const car of rides.cars())if(car.driver||car.npcDriver)add(rides.meshOf(car.id));
+  for(const t of window.ASSETS?.traffic||[])if(t&&!t.taken)add(t.o);
+  for(const b of G.buses||[])if(b&&!b.taken)add(b.mesh);
+  add(window.Taxi?.obj?.());
+  return out;
+}
 function poolTex(){const c=document.createElement("canvas");c.width=64;c.height=128;const g=c.getContext("2d");const im=g.createImageData(64,128),d=im.data;
   // 아래(v=0)가 차 쪽: 좁고 밝게 시작해 앞으로 넓어지며 옅어지는 부채꼴
   for(let j=0;j<128;j++)for(let i=0;i<64;i++){const v=j/127,u=(i/63-0.5)*2;const w=0.28+0.72*Math.sqrt(v);const a=Math.max(0,1-Math.abs(u)/w);
@@ -76,24 +123,33 @@ function tick(){if(document.hidden||!G||!LAMP)return;const now=performance.now()
   wasDayOff=false;
   const cam=G.camera.position;let nl=0,np=0,nc=0,mine=null;
   for(const V of vehicles()){if(nc>=MAXV)break;const o=V.o;if(!shown(o))continue;o.updateWorldMatrix(true,false);const W=o.matrixWorld;_v.setFromMatrixPosition(W);if(_v.distanceTo(cam)>320)continue;nc++;
-    const {front,rear,fz,rz,ground}=lampLayout(V);
+    const layout=lampLayout(V);
     // 브레이크: 앞으로 가는 속도가 줄면
-    const pv=PREV.get(o);const pos=_v.clone();let sp=0,brake=0;if(pv){sp=pos.distanceTo(pv.p)/dt;brake=(pv.sp-sp)/dt>3?1:Math.max(0,pv.brake-dt*2);}
-    if(V.me&&V.v!=null){sp=Math.abs(V.v);const keys=window.Vehicles?._keys||{},pressed=!!(keys[" "]||keys.s||keys.arrowdown||window.__mobBrake);const decel=pv?(Math.abs(pv.v||0)-sp)/dt:0;const target=pressed&&sp>.2?1:clamp((decel-1.5)/4,0,1);brake=(pv?.brake||0)+(target-(pv?.brake||0))*(1-Math.exp(-dt*9));}
+    const pv=PREV.get(o);const pos=_v.clone();let sp=0,brake=0;if(pv){sp=Math.hypot(pos.x-pv.p.x,pos.z-pv.p.z)/dt;brake=(pv.sp-sp)/dt>3?1:Math.max(0,pv.brake-dt*2);}
+    if(V.me&&V.v!=null){sp=Math.abs(V.v);const keys=window.Vehicles?._keys||{},pressed=!!((V.id!=="roadster"&&keys[" "])||keys.s||keys.arrowdown||window.__mobBrake);const decel=pv?(Math.abs(pv.v||0)-sp)/dt:0;const target=pressed&&sp>.2?1:clamp((decel-1.5)/4,0,1);brake=(pv?.brake||0)+(target-(pv?.brake||0))*(1-Math.exp(-dt*9));}
     PREV.set(o,{p:pos,sp,brake,v:V.v});
-    const ly=ground+front.y;
-    for(const side of V.moto?[0]:[-1,1]){// 전조등
-      _m.compose(_v.set(side*front.x,ly,fz+0.065),_q.identity(),_s.set(front.w,front.h,0.05));_m2.multiplyMatrices(W,_m);LAMP.setMatrixAt(nl,_m2);_c.setRGB(1,0.95,0.84).multiplyScalar((0.6+3.2*lit)*br);LAMP.setColorAt(nl,_c);nl++;
-      _m.compose(_v.set(side*rear.x,ground+rear.y,rz-0.065),_q.identity(),_s.set(rear.w,rear.h,0.05));_m2.multiplyMatrices(W,_m);LAMP.setMatrixAt(nl,_m2);_c.setRGB(1,0.06,0.04).multiplyScalar((0.35+0.9*lit+2.2*brake)*br);LAMP.setColorAt(nl,_c);nl++;}
-    // 도로 빛 웅덩이: 차 앞 끝에서 앞으로 길이 L
-    W.decompose(_v,_q,_s);const fwd=new T.Vector3(0,0,1).applyQuaternion(_q);fwd.y=0;if(fwd.lengthSq()<1e-6)continue;fwd.normalize();
-    const L=V.moto?9:V.bus?16:13,PW=V.moto?3.2:V.bus?6:5;const fx=_v.x+fwd.x*(fz*_s.z),fz2=_v.z+fwd.z*(fz*_s.z);
-    const h0=hAt(fx,fz2),h1=hAt(fx+fwd.x*L,fz2+fwd.z*L);const yaw=Math.atan2(fwd.x,fwd.z),pitch=-Math.atan2(h1-h0,L);
+    for(let i=0;i<layout.matrices.length;i++){
+      _m2.multiplyMatrices(W,layout.matrices[i]);LAMP.setMatrixAt(nl,_m2);
+      if(i<2)_c.setRGB(1,.95,.84).multiplyScalar((.6+3.2*lit)*br);
+      else _c.setRGB(1,.06,.04).multiplyScalar((.35+.9*lit+2.2*brake)*br);
+      LAMP.setColorAt(nl++,_c);
+    }
+    const nose=new T.Vector3(0,layout.y,layout.z).applyMatrix4(W);
+    if(V.me&&SPOT){
+      const target=new T.Vector3(0,layout.y-1.2,layout.z+14).applyMatrix4(W);
+      mine={nose,target};
+    }
+    const fwd=new T.Vector3().setFromMatrixColumn(W,2);fwd.y=0;
+    if(fwd.lengthSq()<1e-6)continue;fwd.normalize();
+    const L=V.moto?9:V.bus?16:13,PW=V.moto?3.2:V.bus?6:5,fx=nose.x,fz2=nose.z;
+    const h0=hAt(fx,fz2),h1=hAt(fx+fwd.x*L,fz2+fwd.z*L);
+    const poolStrength=clamp(1-Math.max(0,nose.y-h0-1.5)/4,0,1);
+    if(!poolStrength)continue;
+    const yaw=Math.atan2(fwd.x,fwd.z),pitch=-Math.atan2(h1-h0,L);
     _e.set(pitch,yaw,0,"YXZ");_q.setFromEuler(_e);_m.compose(_v.set(fx,h0+0.18,fz2),_q,_s.set(PW,1,L));POOL.setMatrixAt(np,_m);
-    _c.setRGB(1,1,1).multiplyScalar(0.55*lit*br);POOL.setColorAt(np,_c);np++;
-    if(V.me)mine={x:fx,y:h0+ly,z:fz2,fwd,L};}
+    _c.setRGB(1,1,1).multiplyScalar(0.55*lit*br*poolStrength);POOL.setColorAt(np,_c);np++;}
   LAMP.count=nl;POOL.count=np;LAMP.instanceMatrix.needsUpdate=true;LAMP.instanceColor.needsUpdate=true;POOL.instanceMatrix.needsUpdate=true;if(POOL.instanceColor)POOL.instanceColor.needsUpdate=true;
-  if(SPOT){const on=mine&&(!window.GFX||GFX.tier!=="low");SPOT.intensity=on?18*lit*br:0;if(on){SPOT.position.set(mine.x,mine.y+0.2,mine.z);SPOT.target.position.set(mine.x+mine.fwd.x*14,mine.y-1.2,mine.z+mine.fwd.z*14);SPOT.target.updateMatrixWorld();}ST.spot=!!on;}
+  if(SPOT){const on=mine&&(!window.GFX||GFX.tier!=="low");SPOT.intensity=on?18*lit*br:0;if(on){SPOT.position.copy(mine.nose);SPOT.target.position.copy(mine.target);SPOT.updateMatrixWorld();SPOT.target.updateMatrixWorld();}ST.spot=!!on;}
   ST.cars=nc;ST.lamps=nl;ST.pools=np;}
 API.stats=()=>Object.assign({mobile:MOBILE,drawCalls:ST.lamps?2:0},ST);
 (function wait(n){const g=window.__g;if(g&&g.scene&&g.camera&&g.hAt){G=g;try{init();}catch(e){console.warn("[car-lights]",e);}}else if(n<2400)setTimeout(()=>wait(n+1),100);})(0);

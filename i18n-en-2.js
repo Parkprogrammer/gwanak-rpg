@@ -9123,3 +9123,38 @@ I18N.add({
 });
 
 
+
+I18N.add({
+  "현대 아반떼": "Hyundai Avante",
+  "현대 디 올 뉴 투싼": "Hyundai All-New Tucson",
+  "현대 그랜저": "Hyundai Grandeur",
+  "기아 레이": "Kia Ray",
+  "기아 쏘렌토": "Kia Sorento",
+  "테슬라 모델 Y": "Tesla Model Y",
+  "테슬라 사이버트럭": "Tesla Cybertruck",
+  "테슬라 로드스터 2세대 Rocket": "Tesla Roadster Rocket (second generation)",
+  "기아 봉고 III 탑차": "Kia Bongo III Box Truck",
+  "경찰": "Police",
+  "현대 아이오닉 5 순찰차": "Hyundai IONIQ 5 Patrol Car",
+  "현대 쏘나타 택시": "Hyundai Sonata Taxi",
+  "테슬라 사이버캡": "Tesla Cybercab",
+  "교내 셔틀버스": "Campus Shuttle",
+  "메르세데스-AMG SL 63": "Mercedes-AMG SL 63",
+  "혼다 PCX 125": "Honda PCX 125",
+  "연쇄 보스 악몽 완주, AMG SL 63": "Finish the Nightmare boss chain and own an AMG SL 63",
+  "교수님의 2인승 소프트탑 로드스터": "The professor’s two-seat soft-top roadster",
+  "{s} {s}을(를) {s}에 팔았어요": "Sold {s} {s} for {s}",
+  "탈 것: {s}, 순위판은 이 기기의 내 기록이에요, Esc로 포기": "Vehicle: {s}. Records are stored on this device. Esc to withdraw.",
+  "지붕 닫기": "Close roof",
+  "지붕 열기": "Open roof"
+});
+
+I18N.add({"관악 탐사 로봇 R-01":"Gwanak Research Rover R-01","가상의 연구용 4륜 탑승 로봇. 언덕에 강하고 저렴하게 체험할 수 있어요.":"A fictional four-wheel research rover that climbs hills and costs little to try."});
+
+I18N.add({
+  "301동 지름길 다 알면 캠퍼스 고인물이래":"They say you’re a campus veteran once you know every shortcut to Bldg 301.",
+  "월요일 아침 1교시에 '학교 왔어' 대신 하는 말은?":"What do you say instead of ‘I came to school’ before your first class on Monday?",
+  "연구실 커피 향과 세미나 자료 불러오는 중...":"Loading the smell of lab coffee and the seminar readings...",
+  "새내기에서 캠퍼스 길잡이로 성장하는 중...":"Growing from a first-year into a campus guide...",
+  "연구실의 나날":"Days in the Lab"
+});

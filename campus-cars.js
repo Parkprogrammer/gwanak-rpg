@@ -3,6 +3,7 @@
 (function(){
 "use strict";
 const T=window.THREE,cells=new Map(),byId=new Map(),moved=new Set(),traffic=new WeakMap();
+const providers=new Set();
 const cell=v=>Math.floor(v/32);
 const close=(x,z,p,r)=>Math.abs(p.x-x)<=r&&Math.abs(p.z-z)<=r;
 function shown(mesh){for(let o=mesh;o;o=o.parent){if(!o.visible)return false;if(o.isScene)return true;}return false;}
@@ -11,7 +12,7 @@ function register(poses,visible,take){
     const key=cell(p.x)+","+cell(p.z);
     if(!cells.has(key))cells.set(key,[]);
     const id="p:"+p.x.toFixed(1)+":"+p.z.toFixed(1);
-    const car={id,x:p.x,y:p.y,z:p.z,ry:p.ry,model:p.model||"sedan",visible:()=>visible(i),take:()=>take(i),source:"parked"};
+    const car={id,x:p.x,y:p.y,z:p.z,ry:p.ry,model:p.model,visible:()=>visible(i),take:()=>take(i),source:"parked"};
     cells.get(key).push(car);byId.set(id,car);
   });
 }
@@ -26,13 +27,13 @@ function* parked(x=0,z=0,r=Infinity){
 }
 function trafficCar(t,index){
   const mesh=t.o;
-  if(t.lane>3||/taxi|garbage|delivery/i.test(mesh.name))return null;
   let c=traffic.get(t);
   if(!c){
-    c={id:"t:"+index,t,model:mesh.name||"sedan",source:"traffic",take(){
+    c={id:"t:"+index,t,model:mesh.name,source:"traffic",take(){
       const pos=mesh.position.clone(),rotation=mesh.quaternion.clone(),parent=mesh.parent,visible=mesh.visible;
       t.taken=true;
       return {mesh,restore(){
+        FleetModels.occupant(mesh,0,c.model!=="cybercab");
         t.taken=false;t.yaw=null;mesh.position.copy(pos);mesh.quaternion.copy(rotation);mesh.visible=visible;
         if(parent&&mesh.parent!==parent)parent.add(mesh);
         delete mesh.userData.vp;delete mesh.userData.vid;
@@ -45,12 +46,15 @@ function trafficCar(t,index){
 }
 function resolve(id){
   if(byId.has(id))return byId.get(id);
+  for(const c of moved)if(c.id===id)return c;
+  for(const entries of providers)for(const c of entries())if(c.id===id)return c;
   if(typeof id!=="string"||!/^t:\d+$/.test(id))return null;
   const i=Number(id.slice(2)),t=window.ASSETS?.traffic?.[i];
   return t?trafficCar(t,i):null;
 }
 function* candidates(x,z,r){
   yield* parked(x,z,r);
+  for(const entries of providers)for(const c of entries())if(!c.lease&&close(x,z,c,r)&&c.visible())yield c;
   for(const [i,t] of (window.ASSETS?.traffic||[]).entries()){
     if(t.taken||!close(x,z,t.o.position,r)||!shown(t.o))continue;
     const c=trafficCar(t,i);if(c)yield c;
@@ -74,59 +78,86 @@ function release(c){
   c.lease.restore();Object.assign(c,c.home);c.lease=null;c.held=false;c.network=false;c.home=null;moved.delete(c);
 }
 function reset(){for(const c of moved)if(!c.network)release(c);}
-// Each instance can have several submeshes with different materials and local
-// transforms. Keep those and the per-instance body paint when lifting a car out.
-function fromInstances(meshes,poses,model){
-  if(!meshes.length)return;
-  if(!poses){
-    // AssetLib accepts local matrices as well as poses. Read the final batch
-    // transforms so the source scene graph determines position and orientation.
-    const im=meshes[0],world=new T.Matrix4(),v=new T.Vector3(),q=new T.Quaternion(),scale=new T.Vector3(),angles=new T.Euler();
-    im.updateWorldMatrix(true,false);poses=[];
-    for(let i=0;i<im.count;i++){
-      im.getMatrixAt(i,world);world.premultiply(im.matrixWorld);world.decompose(v,q,scale);angles.setFromQuaternion(q,"YXZ");
-      poses.push({x:v.x,y:v.y,z:v.z,rx:angles.x,ry:angles.y,rz:angles.z});
+// Use the same coordinate hash for parking in every district and on every client.
+let fleetHour=Math.floor(Date.now()/3600000),pendingTraffic=false;
+const trafficModels=(hour=fleetHour)=>FleetSpawn.trafficModels(hour);
+function syncTraffic(hour){
+  if(!Number.isSafeInteger(hour))return;
+  fleetHour=hour;
+  const slot=FleetSpawn.rareSlot,t=window.ASSETS?.traffic?.[slot],desired=trafficModels()[slot];
+  pendingTraffic=false;
+  if(!t||t.o.name===desired)return;
+  if(t.taken||t.skidding){pendingTraffic=true;return;}
+  const old=t.o,mesh=FleetModels.create(desired);mesh.name=desired;
+  mesh.position.copy(old.position);mesh.quaternion.copy(old.quaternion);mesh.visible=old.visible;
+  FleetModels.occupant(mesh,0,true);old.parent?.add(mesh);old.removeFromParent();
+  t.o=mesh;traffic.delete(t);
+}
+const patches=[],distant=new Map();
+let indexRequest;
+function loadDistanceModels(){
+  if(indexRequest)return;
+  indexRequest=fetch("models/fleet-distance.json").then(r=>r.ok?r.json():{}).then(rows=>{
+    for(const [id,row] of Object.entries(rows)){
+      const full=FleetModels.parkedGeometry(id);
+      if(full.attributes.position.count!==row.vertices)continue;
+      const bytes=Uint8Array.from(atob(row.indices),c=>c.charCodeAt(0));
+      const geo=new T.BufferGeometry();
+      for(const [key,attribute] of Object.entries(full.attributes))geo.setAttribute(key,attribute);
+      geo.setIndex(new T.BufferAttribute(new Uint16Array(bytes.buffer),1));
+      geo.boundingSphere=full.boundingSphere;distant.set(id,geo);
     }
+  }).catch(()=>{}); // The full model is already available offline.
+}
+setInterval(()=>{
+  if(pendingTraffic)syncTraffic(fleetHour);
+  const camera=window.__g?.camera;if(!camera)return;
+  for(const b of patches){
+    const distance=Math.hypot(camera.position.x-b.x,camera.position.z-b.z)-b.radius;
+    b.mesh.visible=distance<b.far;
+    b.mesh.geometry=(distance>45&&distant.get(b.model))||b.full;
   }
-  register(poses.map(p=>({...p,model})),()=>shown(meshes[0]),i=>{
-    const group=new T.Group(),p=poses[i],states=[];
-    const rootPose=new T.Matrix4().compose(new T.Vector3(p.x,p.y,p.z),new T.Quaternion().setFromEuler(new T.Euler(p.rx||0,p.ry||0,p.rz||0,"YXZ")),new T.Vector3(1,1,1));
-    const inverse=rootPose.clone().invert(),zero=new T.Matrix4().makeScale(0,0,0);
-    for(const im of meshes){
-      const m=new T.Matrix4();im.getMatrixAt(i,m);
-      let material=im.material,tint;
-      if(im.instanceColor){
-        const color=new T.Color();im.getColorAt(i,color);
-        if(color.getHex()!==0xffffff){tint=material.clone();tint.color.multiply(color);material=tint;}
-      }
-      const body=new T.Mesh(im.geometry,material);
-      body.castShadow=im.castShadow;body.receiveShadow=im.receiveShadow;
-      im.updateWorldMatrix(true,false);body.applyMatrix4(inverse.clone().multiply(im.matrixWorld).multiply(m));group.add(body);
-      states.push({im,m,tint});im.setMatrixAt(i,zero);im.instanceMatrix.needsUpdate=true;
-    }
-    return {mesh:group,restore(){
-      group.removeFromParent();for(const {im,m,tint} of states){im.setMatrixAt(i,m);im.instanceMatrix.needsUpdate=true;tint?.dispose();}
-    }};
-  });
+},700);
+function* placeSteps(parent,poses,shadow=true,far=420){
+  loadDistanceModels();
+  const root=new T.Group(),batches=new Map();
+  root.userData.__pfDone=true;parent.add(root);
+  for(const [i,p] of poses.entries()){
+    if(i%64===0)yield;
+    const model=FleetSpawn.parkedModel(p.x,p.z),cx=Math.floor(p.x/160),cz=Math.floor(p.z/160);
+    const key=cx+","+cz+":"+model;
+    if(!batches.has(key))batches.set(key,{model,items:[]});
+    batches.get(key).items.push({...p,model});
+  }
+  const dummy=new T.Object3D(),zero=new T.Matrix4().makeScale(0,0,0);
+  for(const {model,items} of batches.values()){
+    yield;
+    const rest=FleetModels.parked(model);
+    const im=new T.InstancedMesh(rest.geometry,rest.material,items.length);
+    im.name="parked-"+model;im.userData.__pfDone=true;
+    im.castShadow=shadow;im.receiveShadow=true;
+    items.forEach((p,i)=>{
+      dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(p.rx||0,p.ry||0,p.rz||0,"YXZ");
+      dummy.updateMatrix();im.setMatrixAt(i,dummy.matrix);
+    });
+    im.computeBoundingSphere();root.add(im);
+    const {center,radius}=im.boundingSphere;
+    patches.push({mesh:im,x:center.x,z:center.z,far,radius,model,full:rest.geometry});
+    register(items,()=>shown(im),i=>{
+      const matrix=new T.Matrix4();im.getMatrixAt(i,matrix);
+      const mesh=FleetModels.create(model);
+      im.setMatrixAt(i,zero);im.instanceMatrix.needsUpdate=true;
+      return {mesh,restore(){
+        mesh.removeFromParent();im.setMatrixAt(i,matrix);im.instanceMatrix.needsUpdate=true;
+      }};
+    });
+  }
+  return root;
 }
-// fill.js and the 303 car park share one coloured mesh with other geometry.
-// Only the selected triangles leave that batch; retain the unmodified attributes.
-function fromMerged(mesh,poses){
-  register(poses,()=>shown(mesh),i=>{
-    const p=poses[i],src=mesh.geometry,geo=new T.BufferGeometry();
-    const attr=src.getAttribute("position"),start=p.first*3,end=(p.first+p.count)*3;
-    const original=attr.array.slice(start,end);
-    for(const [key,a] of Object.entries(src.attributes)){
-      const data=a.array.slice(p.first*a.itemSize,(p.first+p.count)*a.itemSize);
-      geo.setAttribute(key,new T.BufferAttribute(data,a.itemSize,a.normalized));
-    }
-    const pose=new T.Matrix4().compose(new T.Vector3(p.x,p.y,p.z),new T.Quaternion().setFromEuler(new T.Euler(p.rx||0,p.ry,p.rz||0,"YXZ")),new T.Vector3(1,1,1));
-    geo.applyMatrix4(pose.invert());
-    for(let j=start;j<end;j+=3){attr.array[j]=p.x;attr.array[j+1]=p.y;attr.array[j+2]=p.z;}
-    attr.needsUpdate=true;
-    const body=new T.Mesh(geo,mesh.material);body.castShadow=mesh.castShadow;body.receiveShadow=mesh.receiveShadow;
-    return {mesh:body,restore(){body.removeFromParent();attr.array.set(original,start);attr.needsUpdate=true;geo.dispose();}};
-  });
+function place(parent,poses,shadow,far){
+  const steps=placeSteps(parent,poses,shadow,far);
+  let result;do{result=steps.next();}while(!result.done);
+  return result.value;
 }
-window.CampusCars={register,fromInstances,fromMerged,parked,candidates,id:c=>c?.id,resolve,claim,leave,release,reset};
+window.CampusCars={placeSteps,register,registerDynamic:provider=>providers.add(provider),place,syncTraffic,trafficModels,parked,candidates,id:c=>c?.id,resolve,claim,leave,release,reset};
 })();

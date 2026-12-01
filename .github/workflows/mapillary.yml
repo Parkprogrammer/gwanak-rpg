@@ -1,0 +1,53 @@
+name: Mapillary campus evidence
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/mapillary.yml'
+      - 'tools/mapillary_evidence.py'
+  schedule:
+    - cron: '23 19 * * 1'
+permissions:
+  contents: read
+concurrency:
+  group: mapillary-evidence
+  cancel-in-progress: false
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate and sample campus
+        run: |
+          python -m py_compile tools/mapillary_evidence.py
+          python tools/mapillary_evidence.py --dry-run
+      - name: Collect photo evidence
+        env:
+          MAPILLARY_TOKEN: ${{ secrets.MAPILLARY_TOKEN }}
+        run: |
+          mkdir -p evidence
+          python tools/mapillary_evidence.py --buildings 60 63 103 138 301 --max-queries 60 --output evidence/mapillary-evidence.json
+      - name: Summarize coverage
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          d=json.load(open('evidence/mapillary-evidence.json'))
+          print('# Mapillary photo candidates')
+          print(f"Queries: {d['query_count']}; unique images: {d['unique_images']}")
+          print('| Building | Candidates | Review |')
+          print('|---|---:|---|')
+          for b in d['buildings']:
+              print(f"| {b['building']} | {len(b['candidates'])} | Unreviewed |")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mapillary-evidence
+          path: evidence/mapillary-evidence.json
+          retention-days: 30

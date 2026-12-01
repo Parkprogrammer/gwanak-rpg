@@ -228,10 +228,16 @@ async function load(){
 }
 function registerBuildings(){
  const G=window.__g;if(!G||!API.records.length)return;
- for(const b of API.records){if(G.B.includes(b))continue;b.i=G.B.length;G.B.push(b);}
+ for(const b of API.records){
+  if(!G.B.includes(b)){b.i=G.B.length;G.B.push(b);}
+  // Keep the existing map/search index in step with the temporarily loaded region.
+  if(Array.isArray(G.NAMED)&&!G.NAMED.includes(b))G.NAMED.push(b);
+ }
 }
 function removeBuildings(){
- const G=window.__g;if(!G)return;const ids=new Set(API.records);for(let i=G.B.length-1;i>=0;i--)if(ids.has(G.B[i]))G.B.splice(i,1);
+ const G=window.__g;if(!G)return;const ids=new Set(API.records);
+ for(let i=G.B.length-1;i>=0;i--)if(ids.has(G.B[i]))G.B.splice(i,1);
+ if(Array.isArray(G.NAMED))for(let i=G.NAMED.length-1;i>=0;i--)if(ids.has(G.NAMED[i]))G.NAMED.splice(i,1);
 }
 function teleport(point,yaw){
  const G=window.__g,P=G.P;P.mt=null;P.route=[];P.mtB=null;P.inside=null;P.outPos=null;P.riding=null;

@@ -1040,7 +1040,10 @@ function setFpv(on){const nv=on===undefined?!fpv:!!on;if(nv===fpv||SM.on)return 
   camVelY=0;camVelP=0;try{window.Move&&Move.onFpv&&Move.onFpv(fpv);}catch(_){}return fpv;}
 let drag=null;const ptrs=new Map();let pinch=null;
 // 한 손가락: 끌면 시점 회전(손을 떼면 부드러운 관성 감속), 탭하면 이동, 대화, 타격. 두 손가락: 벌리고 오므려 확대, 축소, 같이 끌면 회전
-canvas.addEventListener("pointerdown",e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY]);try{canvas.setPointerCapture(e.pointerId);}catch(_){}
+canvas.addEventListener("pointerdown",e=>{
+  if(e.pointerType!=="mouse"&&document.body.classList.contains("touch")&&!joy.on&&ptrs.size===0&&!SM.on&&!document.body.classList.contains("ph-sheet")&&e.clientX<innerWidth*0.46&&e.clientY>innerHeight*0.36&&e.clientY<innerHeight-62){
+    joyStart(e,true);return;}
+  ptrs.set(e.pointerId,[e.clientX,e.clientY]);try{canvas.setPointerCapture(e.pointerId);}catch(_){}
   camVelY=0;camVelP=0;
   if(ptrs.size===1)drag={x:e.clientX,y:e.clientY,moved:0,id:e.pointerId,t:performance.now()};
   else if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),cx:(a[0]+b[0])/2,cd:fpv?6:camDist};if(drag)drag.moved=99;}});
@@ -1075,24 +1078,32 @@ function setSpeed(s){if(window.__mclock&&s!==window.__mclock.speed)return;/* 함
   const sec=TSCALE/lastSpeed;$("spNote").textContent=s===0?"일시정지 중.":`게임 1분 = 실제 ${sec>=1?sec:sec.toFixed(sec<0.1?3:2).replace(/0+$/,"")}초.`;}
 function stepSpeed(d){if(window.__mclock&&window.__mclock.boost){window.__mclock.boost(d);return;}const i=SPEEDS.indexOf(lastSpeed);setSpeed(SPEEDS[clamp((i<0?2:i)+d,0,SPEEDS.length-1)]);toast("게임 속도 "+spLabel(speed));}
 $("sp0").onclick=()=>setSpeed(speed===0?lastSpeed:0);$("spv").onclick=()=>{if(window.__mclock&&window.__mclock.boost){window.__mclock.boost(0);return;}setSpeed(1);};$("spDn").onclick=()=>stepSpeed(-1);$("spUp").onclick=()=>stepSpeed(1);
-const joy={on:false,x:0,y:0,id:null,ox:0,oy:0,rx:0,ry:0};let runToggle=false,mobMoveT=0;
-{const J=$("joy"),K=$("knob");
-  const set=(e)=>{const r=J.getBoundingClientRect(),R=Math.max(36,r.width/2);
-    let dx=(e.clientX-joy.ox)/R,dy=(e.clientY-joy.oy)/R;const L=Math.hypot(dx,dy);
-    if(L>1){dx/=L;dy/=L;}
-    const mag=L<=0.10?0:Math.pow(Math.min(1,(L-0.10)/0.90),1.35);
-    const ux=L>1e-4?dx/Math.max(L,1e-4):0,uy=L>1e-4?dy/Math.max(L,1e-4):0;
-    joy.x=ux*mag;joy.y=uy*mag;K.style.transform=`translate(${(dx*38).toFixed(1)}px,${(dy*38).toFixed(1)}px)`;};
-  J.addEventListener("pointerdown",e=>{const r=J.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
-    const ox=clamp(e.clientX-cx,-28,28),oy=clamp(e.clientY-cy,-28,28);
-    joy.on=true;joy.id=e.pointerId;joy.ox=cx+ox;joy.oy=cy+oy;joy.rx=ox;joy.ry=oy;
-    J.style.transform=`translate(${ox.toFixed(1)}px,${oy.toFixed(1)}px)`;
+const joy={on:false,x:0,y:0,id:null,ox:0,oy:0,bx:0,by:0,flt:false,maxD:0,t0:0};let runToggle=false,mobMoveT=0;
+function joyStart(){}
+{const J=$("joy"),K=$("knob"),R=46;
+  const syncBase=()=>{J.style.transform="";const r=J.getBoundingClientRect();joy.bx=r.left+r.width/2;joy.by=r.top+r.height/2;};
+  const applyPos=()=>{J.style.transform=`translate(${(joy.ox-joy.bx).toFixed(1)}px,${(joy.oy-joy.by).toFixed(1)}px)`;};
+  const set=(e)=>{let dx=e.clientX-joy.ox,dy=e.clientY-joy.oy,dist=Math.hypot(dx,dy);
+    if(dist>joy.maxD)joy.maxD=dist;
+    // 최신 모바일 게임 방식: 엄지가 반경 밖으로 나가면 조이스틱 중심이 부드럽게 따라와 즉시 방향 전환 가능
+    const lim=R*1.18;
+    if(dist>lim){const pull=dist-lim;joy.ox=clamp(joy.ox+(dx/dist)*pull,44,innerWidth*0.48);joy.oy=clamp(joy.oy+(dy/dist)*pull,innerHeight*0.36,innerHeight-84);
+      dx=e.clientX-joy.ox;dy=e.clientY-joy.oy;dist=Math.hypot(dx,dy);applyPos();}
+    const norm=Math.min(1,dist/R);
+    const mag=norm<=0.06?0:Math.pow((norm-0.06)/0.94,1.12);
+    const ux=dist>1e-3?dx/dist:0,uy=dist>1e-3?dy/dist:0;
+    joy.x=ux*mag;joy.y=uy*mag;
+    const kd=Math.min(dist,R*0.86);K.style.transform=`translate(${(ux*kd).toFixed(1)}px,${(uy*kd).toFixed(1)}px)`;};
+  joyStart=(e,flt)=>{syncBase();joy.on=true;joy.id=e.pointerId;joy.flt=!!flt;joy.maxD=0;joy.t0=performance.now();
+    joy.ox=clamp(e.clientX,44,innerWidth*0.48);joy.oy=clamp(e.clientY,innerHeight*0.36,innerHeight-84);
+    applyPos();J.classList.add("joy-active");
     clearTimeout(mobMoveT);document.body.classList.add("mob-moving");
-    try{J.setPointerCapture(e.pointerId);}catch(_){}P.mt=null;set(e);e.preventDefault();});
-  J.addEventListener("pointermove",e=>{if(joy.on&&e.pointerId===joy.id)set(e);});
-  const end=e=>{if(e.pointerId!==joy.id)return;joy.on=false;joy.x=joy.y=0;K.style.transform="";J.style.transform="";
+    P.mt=null;set(e);e.preventDefault();};
+  J.addEventListener("pointerdown",e=>{if(joy.on)return;joyStart(e,false);});
+  addEventListener("pointermove",e=>{if(joy.on&&e.pointerId===joy.id){set(e);e.preventDefault();}},{passive:false});
+  const end=e=>{if(!joy.on||e.pointerId!==joy.id)return;joy.on=false;joy.id=null;joy.x=joy.y=0;K.style.transform="";J.style.transform="";J.classList.remove("joy-active");
     clearTimeout(mobMoveT);mobMoveT=setTimeout(()=>document.body.classList.remove("mob-moving"),750);};
-  J.addEventListener("pointerup",end);J.addEventListener("pointercancel",end);}
+  addEventListener("pointerup",end);addEventListener("pointercancel",end);}
 $("runBtn").onclick=()=>{runToggle=!runToggle;$("runBtn").classList.toggle("on",runToggle);};
 function enableTouch(){if(document.body.classList.contains("touch"))return;document.body.classList.add("touch");$("runBtn").hidden=false;}
 if(matchMedia("(pointer: coarse)").matches||navigator.maxTouchPoints>0)enableTouch();

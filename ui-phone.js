@@ -33,8 +33,10 @@ body.phone{--hud-suggest-bottom:calc(var(--ph-cb) + 196px + env(safe-area-inset-
 body.phone.ph-land{--ph-cb:12px}
 body.phone button,body.phone #joy,body.phone .hx-r,body.phone #mob-brake{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 body.phone #hx-bar,body.phone #hx-move,body.phone #hx-main,body.phone #mob-brake,body.phone #ph-chatbtn,body.phone #joy{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-/* 조이스틱: 넉넉한 터치 판정 영역 + 동적 플로팅 중심 */
-html body.phone.touch #joy{left:calc(var(--ph-sl) + 12px);bottom:calc(var(--ph-cb) + var(--ph-sb));z-index:6;transition:transform .08s ease-out}
+/* 조이스틱: 좌하단 전역 플로팅 + 엄지 따라오기(최신 모바일 게임 방식) */
+html body.phone.touch #joy{left:calc(var(--ph-sl) + 12px);bottom:calc(var(--ph-cb) + var(--ph-sb));z-index:6;transition:transform .12s ease-out,opacity .15s;opacity:.78}
+html body.phone.touch #joy.joy-active{transition:none!important;opacity:1}
+html body.phone.touch #joy.joy-active::after{box-shadow:inset 0 0 0 2px #f0b33acc,0 0 16px #f0b33a44}
 body.phone #joy::before{content:"";position:absolute;inset:-34px -38px -22px -22px;border-radius:50%}
 body.phone #joy::after{content:"";position:absolute;inset:-1px;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff26;pointer-events:none}
 html body.phone #hx-main{bottom:calc(var(--ph-cb) + var(--ph-sb))}

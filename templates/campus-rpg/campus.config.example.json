@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "new-campus",
+  "name": "New Campus",
+  "map": {
+    "file": "campus.json",
+    "coordinateSystem": "local-meters-x-east-z-south",
+    "origin": [
+      null,
+      null
+    ]
+  },
+  "imagery": {
+    "provider": "mapillary",
+    "secret": "MAPILLARY_TOKEN",
+    "pilotBuildings": [],
+    "maxQueries": 60
+  },
+  "game": {
+    "onlineSpeed": 1,
+    "lockOnlineSpeed": true
+  },
+  "review": {
+    "preserveExistingAssets": true,
+    "requireEvidence": true,
+    "requireRegressionTests": true
+  }
+}

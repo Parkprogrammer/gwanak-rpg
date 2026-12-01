@@ -26,7 +26,7 @@ const MOBILE=!!window.__isMobile||Math.min(innerWidth,innerHeight)<760||/Mobi|An
 let G=null,R=null,SUN=null,HEMI=null;
 const ST={patched:0,birds:0,flocks:0,glare:0,ghost:0,snow:0,wet:0,errors:0,hm:false};
 const tierNow=()=>(window.GFX&&GFX.tier)||(MOBILE?"low":"mid");
-const FX=()=>{const t=tierNow();return {ao:t!=="low",pud:t!=="low",glare:t!=="low",ghost:t==="high",birds:t==="low"?1:2};};
+const FX=()=>{const t=tierNow();if(t==="ultralow")return {ao:false,pud:false,glare:false,ghost:false,birds:0};return {ao:t!=="low",pud:t!=="low",glare:t!=="low",ghost:t==="high",birds:t==="low"?1:2};};
 API.tierFx=FX;
 function season(){const s=document.body&&document.body.dataset.season;if(s)return s;try{if(window.ASSETS&&ASSETS.season&&ASSETS.season.cur)return ASSETS.season.cur;}catch(e){}return "spring";}
 

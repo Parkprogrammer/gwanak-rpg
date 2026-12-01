@@ -478,7 +478,7 @@ function handle(m) {
       fire("players", players()); fire("board", board); fire("channels", { ch: myCh, list: chans }); renderEvent(); break;
     }
     case "login": ST.tok = m.tok; ST.lastUp = 0; ST.dismissed = 0; saveST(); G.toast(`${m.name}(${m.sid}) 불러오는 중…`);
-      if (!send({ t: "hello", v: 4, view: 1, tok: m.tok, ch: ST.ch || myCh || 0 })) setTimeout(() => location.reload(), 500);
+      if (!send({ t: "hello", v: 4, view: 1, tok: m.tok, ch: ST.ch || myCh || 0 })) setTimeout(() => { if (!send({ t: "hello", v: 4, view: 1, tok: m.tok, ch: ST.ch || myCh || 0 })) connect(); }, 800);
       break;
     case "created": ST.tok = m.tok; ST.name = m.you.name; ST.lastUp = 0; ST.cur = m.you.id; saveST(); me = m.you; holdSave = false;
       if (m.ch && m.ch !== myCh) {
@@ -623,16 +623,23 @@ function applyBlob(str, at) {
   } catch (e) {}
   holdSave = true;              // 새로 고침 전에 옛 진행을 다시 올리지 않게
   ST.lastUp = at || ST.lastUp || Date.now(); if (me) ST.cur = me.id; saveST();
-  // 페이지 전체 새로 고침 없이 바로 적용할 수 있으면 그 자리에서 불러온다(모바일에서 새로 고침 반복 방지)
-  if (b.rpg && RS() && RS().apply) {
-    try {
-      if (RS().apply(b.rpg, { keepTime: true }) === true) {
-        try { localStorage.removeItem(PENDING); } catch (e) {}
-        holdSave = false; G.toast("☁️ 서버 세이브를 불러왔어요"); return;
+  // 페이지 전체 새로 고침 없이 바로 적용할 수 있으면 그 자리에서 불러온다(로딩 화면 튕김 방지)
+  if (b.rpg) {
+    const tryApply = (n) => {
+      if (RS() && RS().apply) {
+        try {
+          if (RS().apply(b.rpg, { keepTime: true }) === true) {
+            try { localStorage.removeItem(PENDING); } catch (e) {}
+            holdSave = false; G.toast("☁️ 서버 세이브를 불러왔어요"); return;
+          }
+        } catch (e) {}
       }
-    } catch (e) {}
+      if (n < 12) { setTimeout(() => tryApply(n + 1), 250); return; }
+      holdSave = false; G.toast("☁️ 서버 세이브를 로컬에 저장했어요 (불러오기에서 이어할 수 있어요)");
+    };
+    tryApply(0); return;
   }
-  location.reload();
+  holdSave = false;
 }
 /* 새로 고침 뒤, 서버에서 받아 둔 진행을 게임에 넣는다.
    RPG 모듈이 준비되기 전에는 apply가 실패하므로(예외) 될 때까지 다시 해 본다. 실패했다고 받아 둔 진행을 버리지 않는다.

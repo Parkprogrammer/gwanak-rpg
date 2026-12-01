@@ -77,10 +77,11 @@ API.fogUniforms={gwFogA:FA,gwFogB:FB,gwHaze:FH,gwSunHaze:FS,gwCloudA:CA};
 /* ───────── 2) 품질 단계 ───────── */
 const DPR=window.devicePixelRatio||1;
 const TIERS={
+  ultralow:{pr:Math.min(DPR,0.75),shadow:512,soft:false,shadowR:55,shadowEvery:4,post:false,grass:0,oct:1,snow:250,treeRecv:false,cloudSh:0,ao:false,near:95,env:32},
   low: {pr:Math.min(DPR,1),   shadow:MOBILE?512:1024,soft:false,shadowR:MOBILE?72:80, shadowEvery:MOBILE?3:2,post:false,grass:0,  oct:2,snow:700, treeRecv:false,cloudSh:0,  ao:false,near:MOBILE?135:160,env:64},
   mid: {pr:Math.min(DPR,1.25),shadow:2048,soft:true, shadowR:110,shadowEvery:2,post:false,grass:0,  oct:3,snow:1500,treeRecv:true,cloudSh:0.5,ao:true, near:220,env:128},
   high:{pr:Math.min(DPR,1.5), shadow:2048,soft:true, shadowR:140,shadowEvery:1,post:true, grass:1,  oct:4,snow:2600,treeRecv:true,cloudSh:0.55,ao:true,near:300,env:128}};
-const ORDER=["low","mid","high"];
+const ORDER=["ultralow","low","mid","high"];
 let saved={};try{saved=JSON.parse(localStorage.getItem(LS)||"{}")||{};}catch(e){}
 API.mode=TIERS[QG]?QG:(saved.mode&&(saved.mode==="auto"||TIERS[saved.mode])?saved.mode:"auto");
 const forced=!!TIERS[QG];
@@ -638,7 +639,7 @@ function setTier(t,why){if(!TIERS[t]||t===tier)return;const old=tier?TIERS[tier]
 const SUB=[null,{pr:Math.min(DPR,0.85),shadow:512,shadowR:64,shadowEvery:3,near:120},{pr:Math.min(DPR,0.7),shadow:512,shadowR:52,shadowEvery:6,near:90}];
 const DVK=[MOBILE?0.9:1,0.8,0.7];
 let SUBI=0;
-function dvScale(){try{if(window.DistVis&&"scale" in DistVis)DistVis.scale=MOBILE&&tier==="low"?DVK[SUBI]:1;}catch(e){}}
+function dvScale(){try{if(window.DistVis&&"scale" in DistVis)DistVis.scale=tier==="ultralow"?0.65:(MOBILE&&tier==="low"?DVK[SUBI]:1);}catch(e){}}
 function applySub(k){if(tier!=="low")k=0;if(k===SUBI)return;SUBI=k;API.sub=k;const base=TIERS[tier];P=k?Object.assign({},base,SUB[k]):base;
   R.setPixelRatio(P.pr);if(SUN.shadow.mapSize.x!==P.shadow){SUN.shadow.mapSize.set(P.shadow,P.shadow);if(SUN.shadow.map){SUN.shadow.map.dispose();SUN.shadow.map=null;}}
   R.shadowMap.autoUpdate=P.shadowEvery===1;R.shadowMap.needsUpdate=true;try{impTick(true);}catch(e){}dvScale();
@@ -664,7 +665,7 @@ API.set=function(mode){if(mode!=="auto"&&!TIERS[mode])return;API.mode=mode;try{l
 // 자동: 처음 4초씩 재서 느리면 내리고 넉넉하면 올린다. 30초 뒤에는 아주 느릴 때만 내린다
 const AUTO={t0:0,win:0,n:0,lock:false,samples:[],slowT:0,lastUp:null};
 function autoStep(rdt,now){if(API.mode!=="auto"||document.hidden)return;AUTO.win+=rdt;AUTO.n++;if(AUTO.win<4)return;const fps=AUTO.n/AUTO.win;AUTO.win=0;AUTO.n=0;ST.fps=Math.round(fps*10)/10;
-  const age=(now-AUTO.t0)/1000,i=ORDER.indexOf(tier),maxI=MOBILE?1:2;AUTO.samples.push([Math.round(age),tier,ST.fps]);if(AUTO.samples.length>12)AUTO.samples.shift();
+  const age=(now-AUTO.t0)/1000,i=ORDER.indexOf(tier),maxI=MOBILE?2:3;AUTO.samples.push([Math.round(age),tier,ST.fps]);if(AUTO.samples.length>12)AUTO.samples.shift();
   if(age<32&&!AUTO.lock){if(fps<26&&i>0){if(AUTO.lastUp===tier)AUTO.lock=true;setTier(ORDER[i-1],"auto-down "+fps.toFixed(0));}
     else if(fps>52&&i<maxI){AUTO.lastUp=ORDER[i+1];setTier(ORDER[i+1],"auto-up "+fps.toFixed(0));}}
   else if(fps<17&&i>0){AUTO.slowT+=4;if(AUTO.slowT>=12){AUTO.slowT=0;setTier(ORDER[i-1],"auto-slow "+fps.toFixed(0));}}else AUTO.slowT=0;}
@@ -836,14 +837,18 @@ function install(g){G=g;R=g.renderer;
   }
   PREV=R.render.bind(R);const inner=R.render;
   R.render=function(scene,cam){
+    if(window.__gwCtxLost)return;
     if(scene!==G.scene||cam!==G.camera||R.getRenderTarget()!==null||R.xr&&R.xr.isPresenting)return inner.call(R,scene,cam);
     let t0=0;try{update(cam);}catch(e){if(ST.errors++<3)console.warn("[render] update",e);}
     {const rdt=Math.min(0.25,(performance.now()-(R.__gwLast||performance.now()))/1000);if(GOV.on)govStep(rdt,performance.now());else autoStep(rdt,performance.now());}R.__gwLast=performance.now();
     if(P.post&&postSupported()){try{t0=performance.now();renderPost(scene,cam,prepareNearby);ST.postMs=lerp(ST.postMs,performance.now()-t0,0.05);return;}catch(e){if(ST.errors++<3)console.warn("[render] post",e);PP.ok=false;R.setRenderTarget(null);}}
     prepareNearby();return inner.call(R,scene,cam);};
   AUTO.t0=performance.now();BOOT_AT=AUTO.t0;
-  const start=forced?QG:(API.mode==="auto"?(MOBILE?"low":"mid"):API.mode);setTier(start,forced?"url":API.mode==="auto"?"auto":"user");
-  setInterval(()=>{if(document.hidden)return;try{const nw=performance.now(),age=nw-BOOT_AT;treeTick();pointsTick();if(age>250)aoTick();if(age>700){impInit();impTick(false);}if(age>1150)grassTick(false);const refGap=MOBILE&&tier==="low"?45000:12000;if(age>1700&&(!REF.n||nw-(REF._t||0)>refGap)){REF._t=nw;refTick();}}catch(e){if(ST.errors++<5)console.warn("[render] tick",e);}},500);treeTick();
+  const lowDev=!!(navigator.deviceMemory&&navigator.deviceMemory<=4);
+  const start=forced?QG:(API.mode==="auto"?(MOBILE||lowDev?"low":"mid"):API.mode);setTier(start,forced?"url":API.mode==="auto"?"auto":"user");
+  setInterval(()=>{if(document.hidden||window.__gwCtxLost)return;try{const nw=performance.now(),age=nw-BOOT_AT;treeTick();pointsTick();if(age>250&&P.ao)aoTick();if(age>700){impInit();impTick(false);}if(age>1150&&P.grass)grassTick(false);const refGap=tier==="ultralow"||(MOBILE&&tier==="low")?45000:12000;if(age>1700&&(!REF.n||nw-(REF._t||0)>refGap)){REF._t=nw;refTick();}}catch(e){if(ST.errors++<5)console.warn("[render] tick",e);}},500);treeTick();
+  API.releaseTargets=()=>{for(const k of ["rt","b1","b2","b3","b4"])if(PP[k]){try{PP[k].dispose();}catch(_){}PP[k]=null;}PP.w=0;if(ENV.rt){try{ENV.rt.dispose();}catch(_){}ENV.rt=null;}if(ENV.cube){try{ENV.cube.dispose();}catch(_){}ENV.cube=null;}ENV.t=-Infinity;ENV.key="";};
+  API.stepDown=(why)=>{const i=ORDER.indexOf(tier);if(i>0)setTier(ORDER[i-1],why||"recover");};
   API.stats=()=>({mode:API.mode,tier,sub:SUBI,gov:GOV.on?GOV.i:null,dv:window.DistVis&&DistVis.scale,pr:R.getPixelRatio(),fps:ST.fps,shadow:P.shadow,post:!!(P.post&&PP.ok),postMs:Math.round(ST.postMs*10)/10,grass:GR.n,trees:TREES.meshes.length,lampPools:POOL.mesh?POOL.mesh.count:0,env:ENV.n,refl:REF.n,wet:+REF.wet.toFixed(2),ao:!!(AO.mesh&&AO.mesh.visible),nearTrees:IMP.list.map(L=>L.near.count),impostor:IMP.on,auto:AUTO.samples.slice(-5),why:ST.why,errors:ST.errors,sky:API._sky&&{deg:+API._sky.deg.toFixed(1),moon:+API._sky.mdeg.toFixed(1),rain:+API._sky.k.toFixed(2)}});
   API.sky=()=>({top:SKYU.top.value.clone(),horizon:SKYU.hor.value.clone(),sunHaze:SU.uSunHaze.value.clone(),sunDir:SKYU.sunDir.value.clone(),fog:FA});
   API.TIERS=TIERS;API.ready=true;}

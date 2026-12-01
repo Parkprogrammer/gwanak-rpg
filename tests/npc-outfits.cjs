@@ -67,3 +67,48 @@ const untouched=setup().env.ASSETS;
 // The seeded rebuilds interleaved above must leave the next ordinary appearance intact.
 for(let i=0;i<2;i++)assert.equal(meshHash(seq.env.ASSETS.makePerson('fresh')),meshHash(untouched.makePerson('fresh')));
 console.log('NPC outfit scheduling, deterministic models and shared RNG passed');
+
+// The idle-loaded art studio can arrive while the ordinary spring pass is running.
+const joined=setup(),j=joined.env,n=j.__g.npcs;
+n.forEach(person=>{person.name='NPC '+person.id;person.arch=person.obj.userData.kind;});
+const fixed=n[7].obj.userData.model;
+const cat={name:'Cheese',isCat:true,obj:new THREE.Group(),color:'#f3a64a'};
+j.__g.CATS=[cat];
+const refreshed=[];
+j.NpcPossess={refreshBody(target){if(target===n[1])refreshed.push(JSON.stringify(target._look));}};
+const noop=()=>{};
+j.PlayKit={L:a=>a,E:a=>a,T:(f,fallback)=>{try{return f();}catch{return fallback;}},
+  store:(name,init)=>({S:init(),save:noop}),ready:fn=>fn(j.__g),X:()=>null,entry:noop,cap:noop};
+joined.fire(300);joined.slice();
+vm.runInContext(script('npc-art.js'),j);
+assert.equal(joined.jobs.length,1);
+const art=j.NpcArt;
+art.setArt(n[1],{top:'#123456',hand:'none'},{quiet:true});
+joined.drain();
+assert.equal(n[1]._look.top,'#123456');
+assert.ok(n[0]._art&&n[6]._art&&cat.model,'idle handoff updates visited people, uniforms and cats');
+assert.equal(n[7].obj.userData.model,fixed);
+const made=j.ASSETS.makePerson;let rebuilds=0;
+j.ASSETS.makePerson=(...args)=>{rebuilds++;return made(...args);};
+joined.rain(true);joined.fire(400);joined.slice();
+assert.equal(rebuilds,1);
+art.setArt(n[1],{top:'#abcdef'},{quiet:true});
+joined.season('winter');joined.drain();
+assert.equal(n[1]._look.top,'#abcdef');assert.ok(n[1]._look.extra.includes('rainumb'));
+assert.equal(refreshed.at(-1),JSON.stringify(n[1]._look));
+const dryCat=cat.model;
+assert.equal(j.NPCLooks.apply(),6);
+assert.notEqual(cat.model,dryCat);
+assert.equal(n[1]._look.top,'#abcdef');
+art.S().autoStyle=false;
+const untouchedUniform=n[6].obj.userData.model,untouchedCat=cat.model;
+joined.rain(false);joined.fire(400);joined.drain();
+assert.equal(n[1]._look.top,'#abcdef');assert.ok(!n[1]._look.extra.includes('rainumb'));
+assert.equal(n[6].obj.userData.model,untouchedUniform);assert.equal(cat.model,untouchedCat);
+assert.equal(JSON.stringify(n[0]._look),JSON.stringify(j.NPCLooks.lookOf(n[0])));
+assert.equal(meshHash(j.ASSETS.makePerson('fresh')),meshHash(setup().env.ASSETS.makePerson('fresh')));
+const restored=n[1].obj.userData.model;
+j.ASSETS.makePerson=()=>{throw Error('art build failed');};
+assert.throws(()=>art.applyNPC(n[1],true),/art build failed/);
+assert.equal(n[1].obj.userData.model,restored);assert.ok(n[1].obj.children.includes(restored));
+console.log('NPC studio, rain, possession refresh and outfit queue integration passed');

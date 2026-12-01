@@ -418,7 +418,10 @@ function grid(el,onPick){const groups=[["학내","캠퍼스 사람들"],["외부
       if(open){b.dataset.role=c.id;b.innerHTML=`<span class="hd">${c.hi} ${E(c.hand)}</span><b>${ro.icon} ${E(ro.name)}</b>${lv?` <small>Lv ${lv}${lv>=3?" ◉":""}${window.RPGGoals?", "+window.RPGGoals.rank(c.id):""}</small>`:""}<br><small>${E(c.from)}에서 시작</small>`;b.onclick=()=>onPick(c.id);}
       else{b.disabled=true;b.dataset.lock=c.id;b.innerHTML=`<span class="hd">🔒 ${g==="히든"?"???":E(c.hand)}</span><b>${g==="히든"?"❔ 숨은 신분":ro.icon+" "+E(ro.name)}</b><br><small>${E(c.lock)}, ${E(c.prog())}</small>`;}
       el.appendChild(b);}}}
-function gate(){if(R.started)return wallet();
+function gate(){
+  // The initial role picker can open before the first role's start hook has run.
+  G=window.__g;if(!G)return;
+  if(R.started)return wallet();
   G.cardOpen("관악 정문 앞","2026년 3월 2일 개강, 풍수 할아버지",
    `<p>'샤' 모양 정문 아래, 지팡이를 짚은 할아버지가 길을 막고 묻는다.</p><p class="jq">"자네는 뭐 하러 관악에 왔나?"</p>
     <p class="note">손에 든 물건을 내미세요. 그 물건이 신분이 됩니다. 신분마다 시작하는 곳, 할 수 있는 일, 약점이 다르고, 나중에 정문에서 다른 신분증으로 갈아 끼울 수 있어요.</p>

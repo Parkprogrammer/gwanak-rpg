@@ -78,24 +78,28 @@ function redress(n,o){
   model.scale.multiplyScalar(1/(obj.scale.x||1));
   obj.add(model);obj.userData.model=model;n._look=o;
   if(old){obj.remove(old);A.forget(old);old.traverse(c=>{if(c.isMesh&&c.geometry)c.geometry.dispose();});}
+  if(n._possessed)window.NpcPossess?.refreshBody?.(n);
 }
 
 API.lookOf=n=>lookOf(n,API.season,API.rain);
-let pending=null,queued=false,rainT=null;
+let pending=null,queued=false,rainT=null,applyStyled=null;
 function newPass(){return {season:API.season,rain:API.rain,index:0,npcs:0,ms:0,count:{}};}
 function advance(pass,deadline){
   const start=performance.now();
-  while(pass.index<G.npcs.length){
-    const n=G.npcs[pass.index++];
-    const o=!n.fixed&&lookOf(n,pass.season,pass.rain);
+  const cats=applyStyled&&G.CATS,people=G.npcs.length,total=people+(cats?cats.length:0);
+  while(pass.index<total){
+    const i=pass.index++,human=i<people,n=human?G.npcs[i]:cats[i-people];
+    const o=human&&!n.fixed&&lookOf(n,pass.season,pass.rain);
+    const styled=applyStyled&&(!human||!n.fixed)&&applyStyled(n);
     if(o){
-      redress(n,o);pass.npcs++;
+      if(!styled)redress(n,o);
+      pass.npcs++;
       for(const e of o.extra)pass.count[e]=(pass.count[e]||0)+1;
     }
     if(performance.now()>=deadline)break;
   }
   pass.ms+=performance.now()-start;
-  if(pass.index<G.npcs.length)return false;
+  if(pass.index<total)return false;
   API.stats={season:pass.season,rain:pass.rain,npcs:pass.npcs,ms:Math.round(pass.ms),count:pass.count};
   return true;
 }
@@ -119,6 +123,12 @@ function schedule(){
   function frame(){if(!step(performance.now()+3))requestAnimationFrame(frame);}
   requestAnimationFrame(frame);
 }
+
+// A studio loaded halfway through a pass must also own the already-visited models.
+API.installArt=function(apply){
+  applyStyled=apply;
+  if(API.season){pending=null;schedule();}
+};
 
 function check(){const s=seasonNow();if(s!==API.season){API.season=s;schedule();}}
 addEventListener("gwanak:weather",e=>{

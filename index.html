@@ -1041,7 +1041,10 @@ function setFpv(on){const nv=on===undefined?!fpv:!!on;if(nv===fpv||SM.on)return 
   camVelY=0;camVelP=0;try{window.Move&&Move.onFpv&&Move.onFpv(fpv);}catch(_){}return fpv;}
 let drag=null;const ptrs=new Map();let pinch=null;
 // 한 손가락: 끌면 시점 회전(손을 떼면 부드러운 관성 감속), 탭하면 이동, 대화, 타격. 두 손가락: 벌리고 오므려 확대, 축소, 같이 끌면 회전
-canvas.addEventListener("pointerdown",e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY]);try{canvas.setPointerCapture(e.pointerId);}catch(_){}
+canvas.addEventListener("pointerdown",e=>{
+  if(e.pointerType!=="mouse"&&document.body.classList.contains("touch")&&!joy.on&&ptrs.size===0&&!SM.on&&!document.body.classList.contains("ph-sheet")&&e.clientX<innerWidth*0.46&&e.clientY>innerHeight*0.36&&e.clientY<innerHeight-62){
+    joyStart(e,true);return;}
+  ptrs.set(e.pointerId,[e.clientX,e.clientY]);try{canvas.setPointerCapture(e.pointerId);}catch(_){}
   camVelY=0;camVelP=0;
   if(ptrs.size===1)drag={x:e.clientX,y:e.clientY,moved:0,id:e.pointerId,t:performance.now()};
   else if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),cx:(a[0]+b[0])/2,cd:fpv?6:camDist};if(drag)drag.moved=99;}});
@@ -1076,12 +1079,32 @@ function setSpeed(s){if(window.__mclock&&s!==window.__mclock.speed)return;/* 함
   const sec=TSCALE/lastSpeed;$("spNote").textContent=s===0?"일시정지 중.":`게임 1분 = 실제 ${sec>=1?sec:sec.toFixed(sec<0.1?3:2).replace(/0+$/,"")}초.`;}
 function stepSpeed(d){if(window.__mclock&&window.__mclock.boost){window.__mclock.boost(d);return;}const i=SPEEDS.indexOf(lastSpeed);setSpeed(SPEEDS[clamp((i<0?2:i)+d,0,SPEEDS.length-1)]);toast("게임 속도 "+spLabel(speed));}
 $("sp0").onclick=()=>setSpeed(speed===0?lastSpeed:0);$("spv").onclick=()=>{if(window.__mclock&&window.__mclock.boost){window.__mclock.boost(0);return;}setSpeed(1);};$("spDn").onclick=()=>stepSpeed(-1);$("spUp").onclick=()=>stepSpeed(1);
-const joy={on:false,x:0,y:0,id:null};let runToggle=false;
-{const J=$("joy"),K=$("knob");const set=(e)=>{const r=J.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=(e.clientX-cx)/(r.width/2),dy=(e.clientY-cy)/(r.height/2);const L=Math.hypot(dx,dy);if(L>1){dx/=L;dy/=L;}
-    joy.x=Math.abs(dx)<0.12?0:dx;joy.y=Math.abs(dy)<0.12?0:dy;K.style.transform=`translate(${dx*36}px,${dy*36}px)`;};
-  J.addEventListener("pointerdown",e=>{joy.on=true;joy.id=e.pointerId;try{J.setPointerCapture(e.pointerId);}catch(_){}P.mt=null;set(e);e.preventDefault();});
-  J.addEventListener("pointermove",e=>{if(joy.on&&e.pointerId===joy.id)set(e);});
-  const end=e=>{if(e.pointerId!==joy.id)return;joy.on=false;joy.x=joy.y=0;K.style.transform="";};J.addEventListener("pointerup",end);J.addEventListener("pointercancel",end);}
+const joy={on:false,x:0,y:0,id:null,ox:0,oy:0,bx:0,by:0,flt:false,maxD:0,t0:0};let runToggle=false,mobMoveT=0;
+function joyStart(){}
+{const J=$("joy"),K=$("knob"),R=46;
+  const syncBase=()=>{J.style.transform="";const r=J.getBoundingClientRect();joy.bx=r.left+r.width/2;joy.by=r.top+r.height/2;};
+  const applyPos=()=>{J.style.transform=`translate(${(joy.ox-joy.bx).toFixed(1)}px,${(joy.oy-joy.by).toFixed(1)}px)`;};
+  const set=(e)=>{let dx=e.clientX-joy.ox,dy=e.clientY-joy.oy,dist=Math.hypot(dx,dy);
+    if(dist>joy.maxD)joy.maxD=dist;
+    // 최신 모바일 게임 방식: 엄지가 반경 밖으로 나가면 조이스틱 중심이 부드럽게 따라와 즉시 방향 전환 가능
+    const lim=R*1.18;
+    if(dist>lim){const pull=dist-lim;joy.ox=clamp(joy.ox+(dx/dist)*pull,44,innerWidth*0.48);joy.oy=clamp(joy.oy+(dy/dist)*pull,innerHeight*0.36,innerHeight-84);
+      dx=e.clientX-joy.ox;dy=e.clientY-joy.oy;dist=Math.hypot(dx,dy);applyPos();}
+    const norm=Math.min(1,dist/R);
+    const mag=norm<=0.06?0:Math.pow((norm-0.06)/0.94,1.12);
+    const ux=dist>1e-3?dx/dist:0,uy=dist>1e-3?dy/dist:0;
+    joy.x=ux*mag;joy.y=uy*mag;
+    const kd=Math.min(dist,R*0.86);K.style.transform=`translate(${(ux*kd).toFixed(1)}px,${(uy*kd).toFixed(1)}px)`;};
+  joyStart=(e,flt)=>{syncBase();joy.on=true;joy.id=e.pointerId;joy.flt=!!flt;joy.maxD=0;joy.t0=performance.now();
+    joy.ox=clamp(e.clientX,44,innerWidth*0.48);joy.oy=clamp(e.clientY,innerHeight*0.36,innerHeight-84);
+    applyPos();J.classList.add("joy-active");
+    clearTimeout(mobMoveT);document.body.classList.add("mob-moving");
+    P.mt=null;set(e);e.preventDefault();};
+  J.addEventListener("pointerdown",e=>{if(joy.on)return;joyStart(e,false);});
+  addEventListener("pointermove",e=>{if(joy.on&&e.pointerId===joy.id){set(e);e.preventDefault();}},{passive:false});
+  const end=e=>{if(!joy.on||e.pointerId!==joy.id)return;joy.on=false;joy.id=null;joy.x=joy.y=0;K.style.transform="";J.style.transform="";J.classList.remove("joy-active");
+    clearTimeout(mobMoveT);mobMoveT=setTimeout(()=>document.body.classList.remove("mob-moving"),750);};
+  addEventListener("pointerup",end);addEventListener("pointercancel",end);}
 $("runBtn").onclick=()=>{runToggle=!runToggle;$("runBtn").classList.toggle("on",runToggle);};
 function enableTouch(){if(document.body.classList.contains("touch"))return;document.body.classList.add("touch");$("runBtn").hidden=false;}
 if(matchMedia("(pointer: coarse)").matches||navigator.maxTouchPoints>0)enableTouch();
@@ -1192,11 +1215,11 @@ function exitBuilding(){const b=P.inside;P.inside=null;$("card").hidden=true;P.o
 function eat(b,meal){P.ateMeal[meal]=true;const r=activeRumor();const special=r&&r.food===b&&meal==="점심";const cost=special?6000:5000;P.pay-=cost;P.st=Math.min(STMAX(),P.st+(special?70:50));
   P.dexF.add(b.label+(special?" 특식":""));toast(`${b.label}에서 ${meal}${special?" (특식이 진짜였다!)":""} −${cost.toLocaleString()}원`);badge("meal","첫 학식");if(meal==="점심")checkQuests("food",b);if(special)post("익명","특식 진짜 나옴. 소문 믿길 잘했다");renderBuildingCard(b);sideDirty=true;}
 function skipMinutes(m){if(window.__mclock){P.st=Math.max(0,P.st-Math.min(8,m/20));return;}/* 함께하기: 공동 시계라 시간을 건너뛰지 않는다. 대신 걸린 시간만큼 체력이 조금 든다(1시간에 3) */const end=tmin+m;while(tmin<end){simStep(Math.min(2,end-tmin),true);}}
-function sleep(wake,msg){if(window.__mclock)window.__mclock.st0=P.st;const h=hourOf();const W=(typeof wake==="number"&&wake>=0&&wake<24)?wake:null;/* wake: 깰 시각(예: 자운암 새벽 4시), 없으면 늘 하던 대로 08:00 */
+function sleep(wake,msg){const staminaBeforeSleep=P.st,h=hourOf();const W=(typeof wake==="number"&&wake>=0&&wake<24)?wake:null;/* wake: 깰 시각(예: 자운암 새벽 4시), 없으면 늘 하던 대로 08:00 */
   const next=W==null?(dayIdx()+(h>=21?1:0))*1440+8*60:(()=>{let n=dayIdx()*1440+Math.round(W*60);while(n<=tmin+10)n+=1440;return n;})();const out=()=>{if(P.inside)exitBuilding();else $("card").hidden=true;};P.st=STMAX();
   if(window.__mclock){const night=Math.floor((tmin+180)/1440);/* 함께하기: 시간은 건너뛰지 않고 체력만 채운다. 하룻밤에 한 번 */
-    let was=-1;try{was=+localStorage.getItem("gwanak.net.slept");}catch(_){}
-    if(was===night){P.st=Math.min(STMAX(),(window.__mclock.st0||0)+15);toast("오늘 밤은 이미 한 번 잤다. 잠깐 눈만 붙였다");out();return;}
+    let was=-1;try{was=Number(localStorage.getItem("gwanak.net.slept")??-1);}catch(_){}
+    if(was===night){P.st=Math.min(STMAX(),staminaBeforeSleep+15);toast("오늘 밤은 이미 한 번 잤다. 잠깐 눈만 붙였다");out();return;}
     try{localStorage.setItem("gwanak.net.slept",night);}catch(_){}toast("푹 잤다. 체력이 가득 찼어요 (함께하기에서는 시간이 건너뛰지 않아요)");out();return;}
   for(const n of npcs){if(n.loc&&!n.loc.hidden)n.loc.occ=Math.max(0,n.loc.occ-1);n.loc=null;n.path=[];n.dest=null;}
   tmin=next-1;lastMin=Math.floor(tmin);simStep(1.01,true);
@@ -1697,7 +1720,9 @@ if(HK("init",window.__g)!==true)welcome();
 <!-- (idle-mods.js가 쉬는 틈에 읽음) gwanak-brew.js: 자하연 3D 원목 약수 다실, 8종 캠퍼스 특제 음료 온도 우려내기 미니게임, 어디서나 마시는 휴대용 버프 보온병, window.GwanakBrew (gwanak-brew.js) -->
 <!-- (idle-mods.js가 쉬는 틈에 읽음) job-specs.js: 38개 전 신분 1차, 2차, 3차 전직 갈래(29개 신분 58개 트랙 확장)와 전문 기술, 동물과 기사 야외 전용 전직 시험, window.JobSpecs (job-specs.js) -->
 <!-- (idle-mods.js가 쉬는 틈에 읽음) snupi-lab.js: 138동 컴퓨터연구소 3D 실내 공간(5층 SNUPI 연구실 512호 & 6층 민상렬 홀, 270도 통유리 관악산 파노라마 전망, 4가지 날씨 분위기, 야외 옥상 정원, 3인칭/1인칭 산책), window.SnupiLab (snupi-lab.js) -->
-<script src="idle-mods.js" data-idle="trail-surfaces.js engineering-falls-details.js streetscape.js road-north-details.js mountain-trail-art.js residence-courtyard.js road-east-fixtures.js farm.js ensemble.js busker.js sportsday.js radio.js photocontest.js roe-jump.js cluehunt.js pets.js sitcom.js booth.js robo-duck.js job-acts.js chat-quiz.js job-coop.js job-specs.js skills-fun.js deepest.js chuno.js stargaze.js cafe-barista.js art-atelier.js club-skills.js codex-plus.js job-depth.js campus-daily.js monster-arena.js gwanak-brew.js snupi-lab.js"></script><!-- 첫 화면에 필요 없는 놀이 모듈(텃밭, 합주실, 버스킹, 체육대회, 라디오, 사진 콘테스트, 노루 점핑, 보물찾기, 동반자, 시트콤, 축제 부스, 로봇 오리, 직업 몸짓 줄, 단톡 퀴즈, 상생 의뢰판, 전 신분 1/2/3차 전직 갈래, 현장 고유기, Deepest, 관악 추노 화첩, 천문대 관측소, 카페 바리스타, 미대 규장각 작업실, 동아리 특수 스킬과 시너지, 통합 도감과 몬스터 수색, 38직업 심화 현장 시프트, 오늘의 관악 챌린지 보드와 셔틀 대시, 관악 몬스터 아레나와 파트너 응원대, 관악 약수 다실과 특제 보온병, 138동 3D SNUPI 512호와 6층 민상렬 홀)은 게임이 뜬 뒤 쉬는 틈에 차례로 읽는다 (idle-mods.js, tools/loadsize.js) -->
+<!-- (idle-mods.js가 쉬는 틈에 읽음) npc-possess.js: 유저형 로밍 NPC(2줄 이름표, 발밑 링, 이모트, 활발한 산책) & 영혼 빙의(Soul Shift, 원래 몸 자율 대기, 연쇄 빙의, 8대 신분 고유 행동/버프/속마음/도감, 단축키 G), window.NpcPossess (npc-possess.js) -->
+<!-- (idle-mods.js가 쉬는 틈에 읽음) npc-art.js: NPC 개성 아트웍(24종 3D 헤어/표정/소품 + 고양이 스타일링) & 실시간 2D 일러스트 초상화 & 3D/2D NPC 아트웍 스튜디오(Shift+C), window.NpcArt (npc-art.js) -->
+<script src="idle-mods.js" data-idle="trail-surfaces.js engineering-falls-details.js streetscape.js road-north-details.js mountain-trail-art.js residence-courtyard.js road-east-fixtures.js farm.js ensemble.js busker.js sportsday.js radio.js photocontest.js roe-jump.js cluehunt.js pets.js sitcom.js booth.js robo-duck.js job-acts.js chat-quiz.js job-coop.js job-specs.js skills-fun.js deepest.js chuno.js stargaze.js cafe-barista.js art-atelier.js club-skills.js codex-plus.js job-depth.js campus-daily.js monster-arena.js gwanak-brew.js snupi-lab.js npc-possess.js npc-art.js"></script><!-- 첫 화면에 필요 없는 놀이 모듈(텃밭, 합주실, 버스킹, 체육대회, 라디오, 사진 콘테스트, 노루 점핑, 보물찾기, 동반자, 시트콤, 축제 부스, 로봇 오리, 직업 몸짓 줄, 단톡 퀴즈, 상생 의뢰판, 전 신분 1/2/3차 전직 갈래, 현장 고유기, Deepest, 관악 추노 화첩, 천문대 관측소, 카페 바리스타, 미대 규장각 작업실, 동아리 특수 스킬과 시너지, 통합 도감과 몬스터 수색, 38직업 심화 현장 시프트, 오늘의 관악 챌린지 보드와 셔틀 대시, 관악 몬스터 아레나와 파트너 응원대, 관악 약수 다실과 특제 보온병, 138동 3D SNUPI 512호와 6층 민상렬 홀, 유저형 NPC와 영혼 빙의, NPC 개성 아트웍과 스타일링 스튜디오)은 게임이 뜬 뒤 쉬는 틈에 차례로 읽는다 (idle-mods.js, tools/loadsize.js) -->
 <script src="rpg-grow.js"></script><!-- 성장 심화: 행동으로 오르는 솜씨 5가지, 잠과 컨디션, 인연 약속과 ♥5 혜택, 주간 시험과 회고, 사건 카드 솜씨 선택지 (rpg-grow.js, window.Grow) -->
 <script src="rpg-peak.js"></script><!-- 고레벨 성장과 엔드게임: 전문화(Lv 15), 명성(Lv 20, 상한 Lv 40 뒤에도), 주간 도전, 기말 주간 연쇄 보스, 숨은 탐험 기록, 탈것 도장, 명예의 벽, 새 학기 (rpg-peak.js) -->
 <script src="rpg-tree.js"></script><script src="skills-ext.js"></script><!-- 월드 기술(MP, 대기 시간, 빠른 칸 1~5), 직업 고유 기술, 스킬 상시 효과 연결 (skills-ext.js) --><script src="vitals.js"></script><script src="mishaps.js"></script><script src="orbs.js"></script><!-- 구슬 게이지(HP, MP, 기력 유리 구슬, 설정에서 구슬/바)와 월드 회복 구슬(전투, 사건, 채집 때 떨어짐, 회복 샘), window.Orbs (orbs.js) --><!-- HP, MP, 기력 세 줄 바와 초상, 쓰러짐과 랜덤 리스폰, 보건진료소, 상태 이상 아이콘, 피해 숫자, 레벨업 연출, 캐릭터 정보 창, window.Vitals (vitals.js) --><!-- 통합 스킬트리: 공통 5갈래 80노드, 전직별 직업 트리, 전투 기술, 생활 기술, 노드 그래프 화면 (rpg-tree.js) -->

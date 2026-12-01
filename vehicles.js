@@ -282,8 +282,8 @@ function drive(rdt){const P=G.P,s=D.spec;
   const sp=G.speed||0;let dt=sp>0?rdt*(R.on?1:clamp(sp,1,3)):0;
   if(R.on&&R.phase==="count")dt=0;
   // 입력
-  let th=0,st=0;if(KS.w||KS.arrowup)th+=1;if(KS.s||KS.arrowdown)th-=1;if(KS.a||KS.arrowleft)st-=1;if(KS.d||KS.arrowright)st+=1;const hb=!!KS[" "];
-  if(G.joy&&G.joy.on){th+=clamp(-G.joy.y*1.4,-1,1);st+=clamp(G.joy.x*1.3,-1,1);}th=clamp(th,-1,1);st=clamp(st,-1,1);
+  let th=0,st=0;if(KS.w||KS.arrowup)th+=1;if(KS.s||KS.arrowdown)th-=1;if(KS.a||KS.arrowleft)st-=1;if(KS.d||KS.arrowright)st+=1;const hb=!!KS[" "]||!!window.__mobBrake;
+  if(G.joy&&G.joy.on){const jy=-G.joy.y,jx=G.joy.x;th+=clamp(Math.sign(jy)*Math.pow(Math.abs(jy),1.08)*1.2,-1,1);st+=clamp(Math.sign(jx)*Math.pow(Math.abs(jx),1.18)*1.2,-1,1);}th=clamp(th,-1,1);st=clamp(st,-1,1);
   if(D.stallT>0){D.stallT-=dt;th=Math.min(th,0);}
   if(D.id==="sadalla"&&dt>0&&Math.abs(D.v)>2){D.nextStall-=dt;if(D.nextStall<=0){D.nextStall=(R.on?22:35)+Math.random()*40;D.stallT=1.6+Math.random()*0.8;
       toast(pk(["🛵 푸드득… 시동 꺼짐! 발로 툭 차서 다시 건다","🛵 사딸라의 한계… 잠깐 숨 고르는 중","🛵 퐁! 연기 한 번 뿜고 다시 출발","🛵 털털털… 엔진이 잠깐 낮잠을 잔대요"]));}}
@@ -520,7 +520,7 @@ function regSave(){const RS=window.RPGSave;if(!RS||!RS.register){setTimeout(regS
 
 /* ───────── 훅: 프레임, 힌트, 그리기 ───────── */
 const MINE={frame(rdt){if(!G)return;try{if(D.on)drive(rdt);if(R.on)raceTick(rdt);else{hudAcc+=rdt;if(hudAcc>0.25){hudAcc=0;hud();}}}catch(e){console.warn("Vehicles frame",e);}},
-  hint(h){if(D.on)return R.on?`🏁 ${R.c.name}, <kbd>W</kbd>/<kbd>S</kbd> 가속, 브레이크, <kbd>A</kbd>/<kbd>D</kbd> 조향, <kbd>Esc</kbd> 포기`:`${D.spec.icon} 운전 중, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, <kbd>Space</kbd> 핸드브레이크, <kbd>V</kbd> 내리기`;
+  hint(h){if(D.on){if(document.body.classList.contains("phone"))return undefined;return R.on?`🏁 ${R.c.name}, <kbd>W</kbd>/<kbd>S</kbd> 가속, 브레이크, <kbd>A</kbd>/<kbd>D</kbd> 조향, <kbd>Esc</kbd> 포기`:`${D.spec.icon} 운전 중, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, <kbd>Space</kbd> 핸드브레이크, <kbd>V</kbd> 내리기`;}
     if(PARK&&G&&Math.hypot(PARK.x-G.P.x,PARK.z-G.P.z)<8&&!G.P.inside)return h||`${CAT[PARK.id].icon} 내 탈것, <kbd>V</kbd>로 타기`;return undefined;}};
 const prevD=Object.getOwnPropertyDescriptor(window,"RPG");let baseVal=window.RPG||{};
 const getBase=()=>prevD&&prevD.get?prevD.get():baseVal;

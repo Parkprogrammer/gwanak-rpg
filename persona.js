@@ -287,7 +287,7 @@ function talkEffect(n){const o=of(n);if(!o||!G)return;const d=G.dayIdx();n.__psD
 
 /* ═════════ 8. 화면 ═════════ */
 function injectCSS(){if(!HAS_DOM||$("psStyle"))return;const st=document.createElement("style");st.id="psStyle";st.textContent=`
-#psChip{cursor:pointer;font-size:13px;white-space:nowrap;letter-spacing:1px;padding:0 2px;border-radius:6px}
+#psChip{cursor:pointer;font-size:12.5px;white-space:nowrap;letter-spacing:0.5px;padding:0 2px;border-radius:6px;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #psChip:hover{background:#ffffff14}#psChip .s{font-size:11px;color:var(--muted,#9aa);letter-spacing:0;margin-left:3px}
 .ps-npc{font-size:12.5px;line-height:1.3;margin:0 0 6px;padding:3px 8px;border-radius:8px;background:#ffffff0d;display:flex;gap:8px;align-items:center;flex-wrap:wrap;cursor:pointer;user-select:none}
 .ps-npc .em{font-size:15px;letter-spacing:2px}.ps-npc .cp{color:var(--muted,#9aa)}.ps-npc .nm{display:none;width:100%;color:var(--muted,#9aa);font-size:12px}.ps-npc.open .nm{display:block}
@@ -298,7 +298,7 @@ function injectCSS(){if(!HAS_DOM||$("psStyle"))return;const st=document.createEl
 .ps-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:6px 0}.ps-pick button{text-align:left;padding:6px 8px;line-height:1.3}
 .ps-pick button.on{outline:2px solid var(--amber,#f0b33a)}.ps-pick button:disabled{opacity:.35}
 .ps-any{border-style:dashed!important}
-@media (max-width:760px){#psChip{font-size:11px;letter-spacing:0}#psChip .s{display:none}.ps-npc{font-size:11.5px;padding:2px 6px;margin-bottom:4px}.ps-npc .em{font-size:13px}.ps-kv{font-size:12px}.ps-pick{grid-template-columns:1fr 1fr}}`;document.head.appendChild(st);}
+@media (max-width:760px){#psChip{font-size:11px;letter-spacing:0;flex-shrink:1;max-width:96px}#psChip .s{display:none}.ps-npc{font-size:11.5px;padding:2px 6px;margin-bottom:4px}.ps-npc .em{font-size:13px}.ps-kv{font-size:12px}.ps-pick{grid-template-columns:1fr 1fr}}`;document.head.appendChild(st);}
 function hudChip(){if(!HAS_DOM||!ready)return;const rl=document.querySelector("#rpgHud .rl");if(!rl)return;let c=$("psChip");
   if(!c){c=document.createElement("span");c.id="psChip";c.setAttribute("role","button");c.tabIndex=0;c.title="페르소나 (성격 특성, 스트레스)";c.onclick=e=>{e.stopPropagation();card();};c.onkeydown=e=>{if(e.key==="Enter")card();};
     const lv=$("rpgLv");rl.insertBefore(c,lv||null);}

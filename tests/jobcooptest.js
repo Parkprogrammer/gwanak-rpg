@@ -33,12 +33,12 @@ const ctx={
   localStorage:{getItem:k=>store[k]||null,setItem:(k,v)=>{store[k]=v;}},
   document:{addEventListener(){},getElementById:()=>({hidden:true}),querySelectorAll:()=>[]},
   __g:G,__rpg:R,RPG:{_:A},
-  RPGX:{_:{ITEMS:{}},_more:{TITLES:[]},_story:{giveTitle(){},S:{titles:[]}},_ids:{CAT:[],JOB:{},J:{unlocked:new Set(),meta:{}}},_deep:{SIG:{}}},
+  RPGX:{_:{ITEMS:{}},_more:{TITLES:[]},_story:{giveTitle(){},S:{titles:[],done:new Set()},STORIES:{},ITEMS_ADD:{},STORY_CHAIN:{},startStory(){}},_ids:{CAT:[],JOB:{},J:{unlocked:new Set(),meta:{}}},_deep:{SIG:{}}},
   RPGSave:{register(){}},
   QuestNav:{register(fn,name){navProviders.push({fn,name});},track(){},autoTo(){}},
   HUD:{register(){}},
   JobQuests:{D:{jobs:{prof:{n:"첫 강의의 분필",steps:[{d:"강의동 방문",at:"lect"}]}}},Z:{r:{prof:{i:0}}},cur:()=>({d:"강의동 방문",at:"lect"}),place:()=>({pred:b=>G.LECTS.includes(b),label:"강의동"}),jxAdd:(r,n)=>{jxMap[r]=(jxMap[r]||0)+n;},open(){}},
-  Peak:{Z:{spec:{},adv:{},adv3:{},deep:{boss:0},raid:{clears:0},exp:{clears:{}},walk:0},SPECS:{},JOBX:{},addBon(){},_ext:{
+  Peak:{Z:{spec:{},adv:{},adv3:{},deep:{boss:0},raid:{clears:0},exp:{clears:{}},walk:0},SPECS:{},JOBX:{},CAREER:[],addBon(){},_ext:{
     tgP:{lib:()=>G.LIB,su:()=>G.SU,admin:()=>G.ADMIN,dorm:()=>G.DORMS[0],jaha:()=>({c:[75,145],label:"자하연",r:40,point:true}),gate:()=>({c:[0,-100],label:"정문",r:30,point:true}),budle:()=>({c:[105,205],label:"버들골",r:50,point:true}),yaksu:()=>({c:[-342,1446],label:"약수정",r:30,point:true}),
       lect:()=>({pred:b=>G.LECTS.includes(b),label:"강의동 아무 곳"}),food:()=>({pred:b=>G.FOODS.includes(b),label:"식당 아무 곳"})},
     cV:{},
@@ -53,6 +53,8 @@ vm.runInContext(fs.readFileSync(path.join(ROOT,"job-coop.js"),"utf8"),ctx);
 
 const JX=ctx.JobsExt,JC=ctx.JobCoop;
 ok("JobCoop 로드 및 기본 의뢰판 3건 생성",JC&&JC.ready&&JC.S.board.length>=3,JSON.stringify(JC&&JC.S));
+ok("확장 신분 21종의 역할 이야기(STORIES)와 기념 장신구(ITEMS), 진로 전직(CAREER)이 정상 등록됨",
+  Object.keys(ctx.RPGX._story.STORIES).length===21&&ctx.RPGX._story.STORIES.monk&&ctx.RPGX._story.STORIES.president&&ctx.Peak.CAREER.length>=20);
 
 // 1) 교수로 품앗이 의뢰 발행 → 새내기로 갈아 끼워 수락 및 완수 → 양쪽 숙련도 상승 및 상생 인장 획득
 R.role="prof";

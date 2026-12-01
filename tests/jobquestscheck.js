@@ -11,8 +11,8 @@ const campus = JSON.parse(rd("campus.json"));
 const errs = [];
 const bad = (r, m) => errs.push(r + ": " + m);
 
-// 신분 목록: rpg.js, rpg-jobs.js, rpg-ids.js NEWROLES, jobs-ext ROLES + fun()
-const roles = new Set(["student", "grad", "prof", "staff", "hiker", "rider", "guard", "duck", "cook", "exchange", "gosi", "alum", "visitor", "resident", "pungsu", "cat", "driver", "rotc"]);
+// 신분 목록: rpg.js, rpg-jobs.js, rpg-ids.js NEWROLES, jobs-ext ROLES + fun(), president.js
+const roles = new Set(["student", "grad", "prof", "staff", "hiker", "rider", "guard", "duck", "cook", "exchange", "gosi", "alum", "visitor", "resident", "pungsu", "cat", "driver", "rotc", "president"]);
 for (const m of jx.matchAll(/^ ([a-z]+):\{name:L\(/gm)) roles.add(m[1]);
 for (const m of jx.matchAll(/^fun\("([a-z]+)"/gm)) roles.add(m[1]);
 // 자리 키
@@ -23,7 +23,7 @@ const dongs = new Set(campus.b.filter(b => b.d).map(b => String(b.d)));
 const cv = new Set(["study", "paper", "prop", "met", "gig", "lect", "desk", "fix", "guide", "climb", "walk", "serve", "board", "still",
   "pt", "mil", "lead", "dawn", "sweep", "tea", "calm", "listen", "counsel", "club", "kind", "feed", "check", "shelve", "seat", "help", "arch", "stash", "refuse", "videos", "subs", "consent"]);
 for (const m of jx.matchAll(/R_\("[a-z]+","[a-z0-9]+","([a-z]+)"/g)) cv.add(m[1]);
-const gv = new Set([...jx.matchAll(/C\.gv\("([a-z]+)"/g)].map(m => m[1]));
+const gv = new Set([...[...jx.matchAll(/C\.gv\("([a-z]+)"/g)].map(m => m[1]), "prTp", "prPatrol", "prGreet", "prLm"]);
 const jj = new Set([...jx.matchAll(/C\.jj\("([a-z]+)"/g)].map(m => m[1]));
 const cosIds = new Set([...cos.matchAll(/^ \["([a-z0-9_]+)","[a-z]+"/gm)].map(m => m[1]));
 const keep = new Set([...js.matchAll(/^ ?(?: )?([a-z]+):\["/gm)].map(m => m[1]));

@@ -179,7 +179,11 @@ function bossLabel(text, bi) {
 /* ───────── 패널티 ───────── */
 function push(dx, dz, dist) {   // 건물 벽을 뚫지 않게 1m씩
   const P = G.P, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
-  for (let i = 0; i < dist; i++) { const nx = P.x + ux, nz = P.z + uz; if (G.buildingAt(nx, nz)) break; P.x = nx; P.z = nz; }
+  for (let i = 0; i < dist; i++) {
+    const nx = P.x + ux, nz = P.z + uz;
+    if (G.buildingAt(nx, nz) || window.EngineeringFalls?.crossesFace?.(P.x, P.z, nx, nz)) break;
+    P.x = nx; P.z = nz;
+  }
   P.mt = null; if (P.route) P.route = [];
   if (lock) { lock.x = P.x; lock.z = P.z; }
 }
@@ -278,11 +282,12 @@ function immune(on) {
 let lastT = performance.now(), hudT = 0;
 function loop(now) {
   const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
-  try { frame(now, dt); } catch (e) { console.warn("[boss-skills]", e); }
+  if (!document.hidden) { try { frame(now, dt); } catch (e) { console.warn("[boss-skills]", e); } }
   requestAnimationFrame(loop);
 }
 function frame(now, dt) {
   const P = G.P, bi = bossInfo();
+  if (!bi && !cur && !proj.visible && !boltM.visible && !label && st.stun <= now && st.slow <= now && st.confuse <= now && st.down <= now && !wasConf && !lock && edgeT <= 0 && shakeT <= 0 && !hudKey) return;
   if (immuneOn && !isPres()) immuneOn = false;
   // 슬롯, 예고
   if (bi) {

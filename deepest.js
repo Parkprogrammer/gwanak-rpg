@@ -278,7 +278,7 @@ function openPaper(backBld){
   const joined=isJoined();
   const title=L("📄 301동 벽면 공고 (NeurIPS 스타일)","📄 Bldg 301 Wall Paper (NeurIPS Style)");
   const sub=L("컴퓨터공학부 딥러닝 연구 학회 Deepest","SNU CSE Deep Learning Research Society Deepest");
-  const html=`<div class="dp-paper">
+  const html=`<figure style="margin:0 0 8px"><img src="art/deepest-poster-wall.jpg" alt="" loading="lazy" style="width:100%;border-radius:8px;display:block;box-shadow:0 2px 10px rgba(0,0,0,.28)"></figure><div class="dp-paper">
     <div class="dp-rule-top"></div>
     <div class="dp-title">Deepest Is All You Need:<br>${E(L("서울대 컴퓨터공학부 딥러닝 연구 학회 신입 모집","Recruiting Curious Minds at SNU CSE"))}</div>
     <div class="dp-rule-bot"></div>
@@ -346,13 +346,22 @@ function openHub(backBld){
   const st=S();
   const trackN=Object.keys(st.aiTracks||{}).length;
   const spdTxt=st.spdBest<99?L("최고 {#}스텝","Best {#} steps",st.spdBest):L("미도전","Not tried");
-  const html=`<p>${E(L("서울대 컴퓨터공학부 기반 딥러닝 연구 학회 Deepest(deepest.ai)의 정기 활동과 특별 챌린지에 참여해 보세요.","Join weekly activities and special challenges hosted by Deepest (deepest.ai), the SNU CSE deep learning research society."))}</p>
-    <p class="note">${E(L("소속 상태: {s} / 세미나 완주 {#}회 / 스피드런 AI: {s} / AI Day 트랙 {#}/3","Membership: {s} / Seminars: {#} / Speedrun AI: {s} / AI Day tracks: {#}/3",isJoined()?L("Deepest 학회원","Deepest Member"):L("방문자(체험 가능)","Visitor (open to try)"),st.semDone,spdTxt,trackN))}</p>`;
+  const accTxt=st.bestAcc?L("최고 {#}%","Best {#}%",st.bestAcc):L("미도전","Not tried");
+  const html=`<figure style="margin:0 0 8px"><img src="art/deepest-seminar.jpg" alt="" loading="lazy" style="width:100%;border-radius:8px;display:block;box-shadow:0 2px 10px rgba(0,0,0,.28)"></figure>
+    <p>${E(L("서울대 컴퓨터공학부 기반 딥러닝 연구 학회 Deepest(deepest.ai)의 정기 활동과 특별 챌린지에 참여해 보세요.","Join weekly activities and special challenges hosted by Deepest (deepest.ai), the SNU CSE deep learning research society."))}</p>
+    <p class="note">${E(L("소속: {s} / 세미나 {#}회 / 스피드런: {s} / 학습 관제: {s} / AI Day {#}/3","Status: {s} / Seminars: {#} / Speedrun: {s} / Loss Lab: {s} / AI Day {#}/3",isJoined()?L("Deepest 학회원","Deepest Member"):L("방문자(체험 가능)","Visitor (open to try)"),st.semDone,spdTxt,accTxt,trackN))}</p>`;
   G.cardOpen("🧠 "+clubNm()+" "+L("이벤트","Events"),L("301동 컴퓨터공학부 딥러닝 연구 학회","Bldg 301 SNU CSE Deep Learning Society"),html);
   G.act(L("📄 301동 NeurIPS 스타일 공고 읽기","📄 Read Bldg 301 NeurIPS Poster"),()=>openPaper(backBld),!st.read);
   G.act(L("🎤 Deepest 주간 세미나 Q&A","🎤 Weekly Deepest Seminar Q&A"),()=>startSeminar(backBld),!!st.read);
+  G.act(L("📉 A100 실시간 학습 관제 (로스를 살려라!)","📉 A100 Live Loss Monitor"),()=>startLossLab(backBld));
   G.act(L("🎮 관악 몬스터 스피드런 AI 챌린지","🎮 Gwanak Monster Speedrun AI Challenge"),()=>startSpeedrun(backBld));
   G.act(L("🚀 Deepest AI Day 운영 이벤트","🚀 Host Deepest AI Day"),()=>startAIDay(backBld));
+  if(isJoined()&&window.ClubSkills&&ClubSkills.cast){
+    G.act(L("⚡ 🧠 A100 풀로드 추론 발동","⚡ 🧠 Cast A100 Full-Load Inference"),()=>{G.closeCard();ClubSkills.cast("deepest");});
+  }
+  if(window.Chuno&&Chuno.openGallery){
+    G.act(L("🖼️ Deepest 명장면 일러스트 보기","🖼️ View Deepest Artworks"),()=>Chuno.openGallery(0,backBld));
+  }
   if(!isJoined()&&window.Clubs&&Clubs.join&&Clubs.C.joined.length<Clubs.MAXJOIN){
     G.act(L("✍️ Deepest 바로 가입하기","✍️ Join Deepest Now"),()=>{if(Clubs.join("deepest"))openHub(backBld);});
   }
@@ -708,6 +717,116 @@ function runAIDayTrack(trk,backBld){
     G.act(L("닫기","Close"),backBld?()=>G.renderBuildingCard(backBld):G.closeCard);
   }
 }
+
+/* ───────── 이벤트 4: A100 실시간 학습 관제 (로스를 살려라!) ───────── */
+let lossIv=null,lossKeyOff=null;
+function stopLoss(){if(lossIv){clearInterval(lossIv);lossIv=null;}if(lossKeyOff){lossKeyOff();lossKeyOff=null;}}
+const LOSS_CRISES=[
+ {id:"spike",msg:L("📈 기울기 폭발! Loss가 치솟는다!","📈 Gradient Exploding! Loss is spiking!"),fix:0},
+ {id:"overfit",msg:L("🎢 과적합 경고! 검증 손실이 벌어졌다!","🎢 Overfitting Alert! Val loss is diverging!"),fix:1},
+ {id:"plateau",msg:L("🐢 손실 정체! 학습률(LR)이 막혔다!","🐢 Loss Plateau! Learning rate stalled!"),fix:2},
+ {id:"oom",msg:L("🔥 CUDA OOM 직전! VRAM이 99%!","🔥 CUDA OOM Imminent! VRAM at 99%!"),fix:3}
+];
+const LOSS_FIXES=[
+ L("1 ✂️ Grad Clip","1 ✂️ Grad Clip"),
+ L("2 💧 Dropout + 증강","2 💧 Dropout + Aug"),
+ L("3 📉 LR 코사인 감쇠","3 📉 Cosine LR Decay"),
+ L("4 📦 BF16 배치 축소","4 📦 BF16 Shrink Batch")
+];
+
+function startLossLab(backBld){
+  const G=K.G();if(!G)return;css();stopLoss();
+  const MAX_EP=60;
+  let ep=0,trL=2.2,vaL=2.3,trHist=[2.2],vaHist=[2.3],crisis=null,cTick=0,fixed=0,missed=0,done=false;
+  const html=`<p class="note">${E(L("A100 클러스터 60에폭 학습 중 돌발 이상이 뜨면 맞는 처방(1~4 키 또는 단추)을 바로 누르자! 검증 정확도 92% 이상이면 SOTA 달성!","Watch 60 epochs on the A100 cluster! When a training anomaly strikes, tap the matching fix (keys 1-4 or buttons). Hit 92%+ Val Acc for SOTA!"))}</p>
+    <canvas id="dpLossCv" class="dp-cv" width="320" height="170"></canvas>
+    <div class="dp-log" id="dpLossLog">${E(L("Epoch 0/60 — 워밍업 중... 순조롭게 내려간다.","Epoch 0/60 — Warming up... descending smoothly."))}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0" id="dpLossBtns">${LOSS_FIXES.map((lbl,i)=>`<button type="button" data-f="${i}" style="padding:7px 6px;border-radius:7px;font-size:12px">${E(lbl)}</button>`).join("")}</div>`;
+  G.cardOpen("📉 "+L("A100 실시간 학습 관제","A100 Live Loss Monitor"),L("Deepest 무료 A100 클러스터","Deepest Free A100 Cluster"),html);
+  G.act(L("🔁 다시 학습하기","🔁 Train Again"),()=>startLossLab(backBld));
+  G.act(L("🧠 Deepest 허브","🧠 Deepest Hub"),()=>{stopLoss();openHub(backBld);});
+  G.act(L("닫기","Close"),()=>{stopLoss();backBld?G.renderBuildingCard(backBld):G.closeCard();});
+
+  const draw=()=>{
+    const cv=$("dpLossCv");if(!cv)return;const c=cv.getContext("2d"),W=cv.width,H=cv.height;
+    c.fillStyle="#0d1620";c.fillRect(0,0,W,H);
+    c.strokeStyle="#203142";c.lineWidth=1;
+    for(let k=1;k<4;k++){const y=18+k*(H-38)/4;c.beginPath();c.moveTo(28,y);c.lineTo(W-10,y);c.stroke();}
+    c.strokeStyle="#546c85";c.beginPath();c.moveTo(28,14);c.lineTo(28,H-20);c.lineTo(W-10,H-20);c.stroke();
+    const plot=(arr,col)=>{
+      c.strokeStyle=col;c.lineWidth=2.3;c.beginPath();
+      arr.forEach((v,i)=>{const x=28+(W-40)*(i/MAX_EP);const y=(H-20)-Math.min(2.6,Math.max(0,v))/2.6*(H-38);if(i===0)c.moveTo(x,y);else c.lineTo(x,y);});
+      c.stroke();
+    };
+    plot(trHist,"#58b8ff");plot(vaHist,"#ffb84d");
+    c.font="11px monospace";c.fillStyle="#58b8ff";c.fillText("Train "+trL.toFixed(2),36,24);
+    c.fillStyle="#ffb84d";c.fillText("Val "+vaL.toFixed(2),124,24);
+    c.fillStyle="#d7e4f2";c.fillText("Ep "+ep+"/"+MAX_EP,W-82,24);
+    if(crisis){c.fillStyle="rgba(235,68,68,0.18)";c.fillRect(0,0,W,H);}
+  };
+
+  const applyFix=i=>{
+    if(done)return;const log=$("dpLossLog");
+    if(!crisis){K.snd("click");if(log)log.textContent=L("지금은 안정적으로 학습 중! 경고가 뜰 때 누르자.","Training is stable right now! Wait for an anomaly alert.");return;}
+    if(i===crisis.fix){
+      fixed++;crisis=null;cTick=0;trL=Math.max(0.12,trL-0.22);vaL=Math.max(0.15,vaL-0.28);
+      K.snd("good");if(log)log.textContent=L("✅ 처방 적중! 로스 곡선이 다시 매끈하게 수렴한다!","✅ Spot-on fix! The loss curve is converging cleanly again!");
+    }else{
+      missed++;vaL=Math.min(2.5,vaL+0.18);K.snd("error");
+      if(log)log.textContent=L("❌ 엉뚱한 처방! 검증 손실이 살짝 튀었다. 다시 확인!","❌ Wrong fix! Val loss bumped up. Check the alert!");
+    }
+    draw();
+  };
+
+  const btns=$("dpLossBtns");
+  if(btns)btns.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>applyFix(+b.dataset.f));
+  lossKeyOff=K.keys(e=>{if(/^[1-4]$/.test(e.key)){applyFix(+e.key-1);return true;}});
+
+  const finish=()=>{
+    stopLoss();done=true;
+    const acc=Math.max(55,Math.min(99,Math.round(97-vaL*18+fixed*1.5-missed*3)));
+    const sota=acc>=92;
+    const st=S();st.totalEvents++;st.bestAcc=Math.max(st.bestAcc||0,acc);
+    const firstToday=st.lossDay!==K.day();let bonus="";
+    if(firstToday){
+      st.lossDay=K.day();
+      const r=K.grant("deepest","losslab",{xp:sota?45:22,rep:sota?2:1,why:L("A100 학습 관제","A100 Loss Monitor")});
+      bonus=K.gotTxt(r);addClubPts(sota?14:7,sota?4:2);
+    }
+    ST.save();
+    K.score("dp_train",acc,{better:"high",unit:"%"});
+    if(sota)giveTitle(L("로스 곡선의 마술사","Loss Curve Whisperer"));
+    K.snd(sota?"levelup":"good");
+    const msg=sota?L("🏆 SOTA 달성! 최종 검증 정확도 {#}% (처방 {#}회 적중)! '을마나 좋아~'","🏆 New SOTA! Final Val Acc {#}% ({#} fixes nailed)!",acc,fixed):L("학습 완료! 최종 검증 정확도 {#}% (처방 {#}회 적중, SOTA 기준 92%)","Training complete! Final Val Acc {#}% ({#} fixes nailed, SOTA goal 92%)",acc,fixed);
+    const log=$("dpLossLog");if(log)log.textContent=msg+(bonus?" ("+bonus+")":"");
+    K.toast(msg);
+  };
+
+  draw();
+  lossIv=setInterval(()=>{
+    if(!$("dpLossCv")||done){stopLoss();return;}
+    ep++;
+    if(!crisis&&ep%13===8&&ep<56){
+      crisis=LOSS_CRISES[Math.floor(Math.random()*LOSS_CRISES.length)];cTick=0;K.snd("click");
+      const log=$("dpLossLog");if(log)log.textContent=crisis.msg;
+    }
+    if(crisis){
+      cTick++;
+      if(crisis.id==="spike"){trL=Math.min(2.5,trL+0.14);vaL=Math.min(2.5,vaL+0.16);}
+      else if(crisis.id==="overfit"){trL=Math.max(0.1,trL-0.02);vaL=Math.min(2.5,vaL+0.13);}
+      else if(crisis.id==="plateau"){trL+=0.01;vaL+=0.02;}
+      else{vaL=Math.min(2.5,vaL+0.11);}
+      if(cTick>=8){missed++;crisis=null;const log=$("dpLossLog");if(log)log.textContent=L("⏱️ 대응이 늦어 손실이 흔들렸다! 다음 구간을 노리자.","⏱️ Too late! Loss wobbled. Watch the next epochs.");}
+    }else{
+      trL=Math.max(0.11,trL*0.955+(Math.random()-0.5)*0.02);
+      vaL=Math.max(0.14,vaL*0.96+(Math.random()-0.5)*0.025);
+    }
+    trHist.push(trL);vaHist.push(vaL);
+    draw();
+    if(ep>=MAX_EP)finish();
+  },260);
+}
+API.startLossLab=startLossLab;
 
 /* ───────── 301동 건물 카드, E 상호작용, 놀거리 묶음 연결 ───────── */
 function nearPoster(){

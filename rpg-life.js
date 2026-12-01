@@ -98,7 +98,14 @@ function menuFor(b,meal,d){const L0=MENU[meal]||MENU.점심;return L0[(hs(bn(b))
 function addDish(name,how){if(!name||L.dish.includes(name))return false;L.dish.push(name);G.toast(`학식 도감 +1: ${name}${how?" ("+how+")":""}`);return true;}
 
 /* ───────── 진행 측정(의뢰, 체인 공용) ───────── */
-function roleActs(){const c=R.cnt;return (c.attend||0)+(c.lect||0)+(c.desk||0)+(c.fix||0)+(c.exp||0)+(c.guide||0)+(c.meet||0)+(M.stopsServed||0)+(M.snack||0)+(M.turf?M.turf.size:0)+L.cook.rush*2+Math.floor(L.cook.serve/4);}
+function roleActs(){const c=R.cnt;let n=(c.attend||0)+(c.lect||0)+(c.desk||0)+(c.fix||0)+(c.exp||0)+(c.guide||0)+(c.meet||0)+(M.stopsServed||0)+(M.snack||0)+(M.turf?M.turf.size:0)+L.cook.rush*2+Math.floor(L.cook.serve/4);
+  try{const j=window.__rpgj;if(j)n+=(j.deliv||0)+(j.patrol||0)+(j.guide||0)+(j.calm||0);}catch(_){}
+  try{const all=window.__rpgid&&window.__rpgid.s;if(all)for(const rk in all){const is=all[rk];if(!is||typeof is!=="object")continue;for(const k in is){if(typeof is[k]==="number"&&is[k]>0&&!/Day$|T$|D$/i.test(k))n+=Math.floor(is[k]);else if(Array.isArray(is[k]))n+=is[k].length;}}}catch(_){}
+  try{const zr=window.JobsExt&&JobsExt.Z&&JobsExt.Z.r;if(zr)for(const rk in zr){const jx=zr[rk];if(!jx||typeof jx!=="object")continue;for(const k in jx){if(!/^_|^d_|D$|T$/.test(k)){if(typeof jx[k]==="number"&&jx[k]>0)n+=Math.floor(jx[k]);else if(Array.isArray(jx[k]))n+=jx[k].length;}}}}catch(_){}
+  try{const jd=window.JobDepth&&JobDepth.S&&JobDepth.S();if(jd&&jd.shifts)n+=jd.shifts;}catch(_){}
+  try{const jq=window.JobQuests&&JobQuests.Z&&JobQuests.Z.r;if(jq)for(const rk in jq){const s=jq[rk];if(s){if(s.dd)n+=Object.keys(s.dd).length;if(s.actN)n+=s.actN;}}}catch(_){}
+  try{if(A&&A.goalVal)n+=(A.goalVal("prTp")||0)+(A.goalVal("prGreet")||0);}catch(_){}
+  return n;}
 function snap(){const c=L.cnt;const isCk=(((window.__rpgid||{}).s||{}).cook||{}).served||0;const o={talk:c.talk,meals:R.cnt.meals,study:Math.floor(R.cnt.study),walk:Math.floor(c.walk),climb:Math.floor(R.climb),catpet:c.catpet,mats:c.mats,rides:c.rides,
   roleAct:roleActs()+isCk,wins:D.wins,quiz:L.quizOk,visits:c.visits,gifts:L.gifts,dish:L.dish.length,serve:Math.max(L.cook.serve,isCk)};for(const k in c.talkA)o["talk_"+k]=c.talkA[k];return o;}
 const sv=k=>snap()[k]||0;
@@ -198,11 +205,13 @@ const CHAINS={
   {at:bld(/^박물관$/),btn:"상설 전시 보기",title:"박물관 상설전",txt:"토기 하나 앞에서 10분을 서 있었다."},
   {at:poi(/^관악산입구 \/ 관악산역$/,"관악산 입구",25),title:"관악산 입구까지 산책",txt:"방학의 관악산은 등산객 차지. 다람쥐도 여유롭다."},
   {at:area("자하연"),title:"자하연 고양이에게 방학 인사",txt:"치즈가 하품을 한다. 개강까지 잘 지내."}]}};
-function adapt(sp){if(!sp)return sp;const r=R.role;
-  if(r==="driver"&&(sp.at||sp.talk||sp.do==="study"||sp.do==="meals"||sp.do==="talk"))return {...sp,at:null,talk:null,btn:null,quiz:sp.quiz,do:sp.quiz?null:"roleAct",n:sp.quiz?0:2,title:sp.quiz?sp.title:sp.title+" → 셔틀 운행으로 대신 (정차 2번)"};
-  if(r==="cat"){if(sp.quiz)return {...sp,at:null,btn:null,quiz:0,do:"walk",n:100,title:"고양이는 시험이 없다 (산책 100m)"};
-    if(sp.talk||sp.do==="study"||sp.do==="meals"||sp.do==="talk")return {...sp,talk:null,do:"walk",n:sp.do==="study"?sp.n*5:250,title:sp.title+" → 고양이 산책으로 대신"};
+function adapt(sp){if(!sp)return sp;const r=R.role;const L0=(k,e)=>(window.I18N&&I18N.L)?I18N.L(k,e):k;
+  if(r==="driver"&&(sp.at||sp.talk||sp.quiz||sp.do==="study"||sp.do==="meals"||sp.do==="talk"))return {...sp,at:null,talk:null,btn:null,quiz:0,do:"roleAct",n:2,title:sp.title+" → "+((window.I18N&&I18N.L)?I18N.L("셔틀 운행으로 대신 (정차 2번)","Substitute with shuttle driving (2 stops)"):"셔틀 운행으로 대신 (정차 2번)")};
+  if(r==="cat"||r==="duck"||r==="squirrel"){const nm=r==="duck"?L0("오리","Duck"):r==="squirrel"?L0("다람쥐","Squirrel"):L0("고양이","Cat");
+    if(sp.quiz)return {...sp,at:null,btn:null,quiz:0,do:"walk",n:100,title:nm+" "+((window.I18N&&I18N.L)?I18N.L("산책으로 대신 (100m)","Substitute with a walk (100m)"):"산책으로 대신 (100m)")};
+    if(sp.talk||sp.do==="study"||sp.do==="meals"||sp.do==="talk")return {...sp,talk:null,do:"walk",n:sp.do==="study"?sp.n*5:250,title:sp.title+" → "+nm+" "+((window.I18N&&I18N.L)?I18N.L("산책으로 대신","walk instead"):"산책으로 대신")};
     if(sp.at){const t=sp.at();if(t&&!t.point)return {...sp,at:()=>doorPt(t),btn:null,title:sp.title+" (문 앞까지)"};}}
+  if((r==="hiker"||r==="rider"||r==="visitor")&&sp.do==="study")return {...sp,do:"walk",n:sp.n*5,title:sp.title+" → "+((window.I18N&&I18N.L)?I18N.L("캠퍼스 산책으로 대신","Substitute with campus walk"):"캠퍼스 산책으로 대신")};
   return sp;}
 const semChain=()=>L.sem.cur?CHAINS[L.sem.cur]:null;
 const semStep=()=>{const c=semChain();return c?adapt(c.steps[L.sem.step]):null;};
@@ -544,10 +553,11 @@ function boot(){X=window.RPGX;if(!X||!X._deep||!X._more||!X._story||!window.RPG|
   const bsr=base.statRows;X.statRows=()=>{const a=(bsr?bsr():null)||[];if(R.role!=="cook")return a;const C=L.cook;return [["배식",C.serve+"명"],["정확도",C.tot?Math.round(100*C.ok/C.tot)+"%":"-"],["단골",Object.keys(C.regs).length+"명"],["특식",C.special||"없음"],...a];};
   const bsh=base.sideHTML;X.sideHTML=()=>{const prev=bsh?bsh()||"":"";const act=L.board.active.filter(r=>!r.done);const c=semChain(),sp=semStep();
     return prev+(c&&sp?`<div class="note">📅 ${E(c.name)} ${L.sem.step+1}/${c.steps.length}: ${E(sp.title)}${sp.do?` ${Math.max(0,sv(sp.do)-(L.sem.base||0))}/${sp.n}`:""}</div>`:"")+(act.length?`<div class="note">📌 ${act.map(r=>`${E(r.title)} ${Math.round(reqProg(r)*100)}%`).join(", ")}</div>`:"");};
-  chain("bcard",b=>{const P=G.P,h=H(),w=wd(),role=R.role;if(role==="cat")return;
-    // 이벤트 주간 버튼 단계
+  chain("bcard",b=>{const P=G.P,h=H(),w=wd(),role=R.role;if(role==="cat"||role==="duck"||role==="squirrel")return;
+    // 이벤트 주간 버튼 단계 및 실내 대화 폴백
     const sp=semStep();if(sp&&sp.btn&&stepTarget(sp)===b)G.act("📅 "+sp.btn,()=>{if(sp.quiz){quizCard(sp.quiz,"📝 "+sp.title,(ok,n)=>{if(ok>=Math.ceil(n*2/3)){const html=semAdvance();semShow(`<p>${ok}/${n} 정답!</p>`+html);}else{G.skipMinutes(30);card("📝 아쉽게 탈락",`${ok}/${n}`,"<p>30분 복습하고 다시 도전하세요.</p>");G.act("다시",()=>G.renderBuildingCard(b),true);}});return;}
       const html=semAdvance();semShow(html);},true);
+    else if(sp&&sp.talk&&(b===G.SU||b===G.LIB||(G.npcs||[]).some(n=>n.loc===b&&n.arch===sp.talk)))G.act("📅 "+sp.title,()=>{const html=semAdvance();semShow(html);},true);
     // 의뢰 게시판, 꾸러미
     if(b===G.SU){G.act("📌 의뢰 게시판",boardCard);G.act("🧺 공동체 꾸러미",bundleCard);}
     // 조리사

@@ -402,7 +402,12 @@ function placeItem(z,P,kind,n,mode){const it=ITEM[kind];if(!it)return 0;let got=
 function lamps(z,P){if(!z.lamp)return 0;const geo=proto("lamp_"+z.lamp,G_["lamp_"+z.lamp]),g=GLOW[z.lamp];let n=0,last=[];const max=Math.round((LOW?14:26));
   const cand=P.path.filter(s=>!s.used).slice();cand.sort((a,b)=>a.px-b.px||a.pz-b.pz);
   for(const s of shuffle(cand,mkR(z.id+"L"))){if(n>=max)break;if(last.some(q=>Math.hypot(q[0]-s.x,q[1]-s.z)<20))continue;if(!ok(s.x,s.z,0.3,{bpad:0.5,tries:1}))continue;
-    claim(s.x,s.z,0.3);const y=groundY(s.x,s.z);bake(z.st,geo,s.x,y,s.z,s.yaw);const q=lw(s.x,y,s.z,s.yaw,g[0],g[1],g[2]);z.glow.push(q);last.push([s.x,s.z]);n++;}
+    // A path-side light needs a level footing on the shoulder, including beside terraced roads.
+    const y=groundY(s.x,s.z);
+    const feet=[[.16,.16],[.16,-.16],[-.16,.16],[-.16,-.16]]
+      .map(([dx,dz])=>groundY(s.x+dx,s.z+dz));
+    if(Math.max(...feet)-Math.min(...feet)>.12)continue;
+    claim(s.x,s.z,0.3);bake(z.st,geo,s.x,y,s.z,s.yaw);const q=lw(s.x,y,s.z,s.yaw,g[0],g[1],g[2]);z.glow.push(q);last.push([s.x,s.z]);n++;}
   z.n.lamp=n;return n;}
 function mkR(seed){let s=0;for(const ch of String(seed))s=(s*31+ch.charCodeAt(0))%2147483647;s=s||7;return ()=>{s=(s*16807)%2147483647;return (s-1)/2147483646;};}
 
@@ -532,7 +537,8 @@ function animate(dt,tn){const sp=G.speed||0,run=Math.min(dt*Math.max(0,sp),0.5);
     if(dy.armA){const k=sp>0?tn:0;dy.arms.forEach((a,i)=>{const th=0.9*Math.sin(k*0.55+a.ph),ph=-0.45+0.5*Math.sin(k*0.8+a.ph*1.3),ps=1.1+0.6*Math.sin(k*1.2+a.ph*0.7);
       mA.makeTranslation(a.x,a.y,a.z);mT.makeRotationY(a.yaw+th);mA.multiply(mT);mT.makeRotationX(ph);mA.multiply(mT);dy.armA.setMatrixAt(i,mA);
       mB.copy(mA);mT.makeTranslation(0,1.1,0);mB.multiply(mT);mT.makeRotationX(ps);mB.multiply(mT);dy.armB.setMatrixAt(i,mB);});dy.armA.instanceMatrix.needsUpdate=true;dy.armB.instanceMatrix.needsUpdate=true;}}}
-function tick(now){const dt=Math.min(0.1,(now-last)/1000);last=now;acc+=dt;accS+=dt;
+function tick(now){if(document.hidden){last=now;requestAnimationFrame(tick);return;}
+  const dt=Math.min(0.1,(now-last)/1000);last=now;acc+=dt;accS+=dt;
   try{if(acc>0.4){acc=0;lod();}if(accS>3){accS=0;const s=seasonNow();if(s!==SEA)rebuild(s);}animate(dt,now/1000);}catch(e){if(!API._err){API._err=String(e);console.warn("[ZONE-ASSETS] tick",e);}}
   requestAnimationFrame(tick);}
 lod();requestAnimationFrame(tick);

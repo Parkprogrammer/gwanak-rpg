@@ -117,7 +117,7 @@ function boot(){B=window.Brag;G=window.__g;if(!B||!G||!G.P||!G.B){setTimeout(boo
   B.TOT.vars=Object.keys(VAR).length;B.TOT.combos=Object.keys(COMBO).length;roofsInit();
   B.rareItems=()=>Object.keys(B.S.vars).map(id=>[VAR[id][1],VAR[id][0]]).concat(Object.keys(B.S.combo).length?[["🌕",B.F(L("때와 곳 {#}개","{#} combos"),Object.keys(B.S.combo).length)]]:[]);
   B.tab("rare",L("🌈 극악 수집","🌈 Extreme collecting"),rareTab,30);
-  setInterval(()=>{try{watchWild();}catch(e){console.warn("BragRare wild",e);}},250);
+  setInterval(()=>{if(document.hidden)return;try{watchWild();}catch(e){console.warn("BragRare wild",e);}},250);
   B.on("tick",()=>{try{watchCombo();watchTime();}catch(e){console.warn("BragRare tick",e);}});
   let n=0;(function wait(){if(!hookCard()&&n++<40)setTimeout(wait,1000);})();}
 boot();

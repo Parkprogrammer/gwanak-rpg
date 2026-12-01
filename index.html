@@ -164,9 +164,9 @@ body.touch #hint kbd,body.touch .keys{display:none}
 <script src="campus-register.js"></script>
 <script src="sports-pad.js"></script><!-- 체육시설 바닥 다듬기: campus.json 고도에서 운동장, 코트 자리만 평평하게(본문 스크립트보다 먼저), ?sports=0 끄기 (sports-pad.js) -->
 <script src="mountain-terrain.js"></script>
+<script src="engineering-falls.js"></script>
 <script src="mountain-summit.js"></script>
 <script src="mountain-streams.js"></script>
-<script src="mountain-trail-art.js"></script>
 <script>
 // Tree photographs share two atlases across campus, including the lightweight
 // rendering modes. A cached low-resolution silhouette also works offline.
@@ -377,7 +377,7 @@ const LP=(v,s)=>{try{window.LoadingLines&&LoadingLines.progress&&LoadingLines.pr
 function start(){
 /* ───────── 지형 ───────── */
 const [X0,Z0,X1,Z1]=D.bounds,GN=D.hm.n,HV=D.hm.v,BASE=40;
-const practice=window.SportsPads?.rotc;
+const practice=window.SportsPads?.rotc,falls=window.EngineeringFalls;
 function campusHeight(x,z,heights=HV,triangles=false){const u=clamp((x-X0)/(X1-X0),0,1)*(GN-1),v=clamp((z-Z0)/(Z1-Z0),0,1)*(GN-1);
   const c=Math.min(GN-2,Math.floor(u)),r=Math.min(GN-2,Math.floor(v)),fu=u-c,fv=v-r;
   const k=r*GN+c,a=heights[k],b=heights[k+GN],d=heights[k+1],e=heights[k+GN+1];
@@ -389,11 +389,13 @@ function campusHeight(x,z,heights=HV,triangles=false){const u=clamp((x-X0)/(X1-X
   return a*(1-fu)*(1-fv)+d*fu*(1-fv)+b*(1-fu)*fv+e*fu*fv-BASE;}
 window.ZoneEng?.gradeEngineerHouse?.(D,campusHeight(12,1483.9)+BASE);
 const onCampus=(x,z)=>x>=X0&&x<=X1&&z>=Z0&&z<=Z1;
-function hAt(x,z){return !onCampus(x,z)&&MountainTerrain.contains(x,z)?MountainTerrain.heightAt(x,z):campusHeight(x,z);}
+function hAt(x,z){const basin=falls?.heightAt?.(x,z);if(basin!=null)return basin;return !onCampus(x,z)&&MountainTerrain.contains(x,z)?MountainTerrain.heightAt(x,z):campusHeight(x,z);}
 function walkable(x,z){return onCampus(x,z)||MountainTerrain.contains(x,z);}
 function standingHeight(x,z){
-  if(!window.Roads?.lift&&x>7&&x<16&&z>1469&&z<1494)return window.ZoneEng?.entry310Floor?.(x,z)??hAt(x,z);
-  return hAt(x,z)+(onCampus(x,z)&&window.Roads?.lift?Roads.lift(x,z):0);
+  if(window.Roads?.surfaceH)return Roads.surfaceH(x,z);
+  const water=falls?.walkHeight?.(x,z);if(water!=null)return water;
+  if(x>7&&x<16&&z>1469&&z<1494)return window.ZoneEng?.entry310Floor?.(x,z)??hAt(x,z);
+  return hAt(x,z);
 }
 const inBounds=p=>p[0]>X0&&p[0]<X1&&p[1]>Z0&&p[1]<Z1;
 
@@ -418,8 +420,16 @@ const TX=x=>(x-X0)*sx,TZ=z=>(z-Z0)*sz;
 /* 잔디밭(grass, park, garden)은 바탕 땅(158,176,130)보다 밝은 연두(#a3c47f)라 정문 예술 공원, 버들골, 수목원이 넓게 형광빛이었다(매시간 17회차). 바탕보다 조금 더 푸르되 밝기는 비슷하게 */
 const ACOL={wood:"#5d7d4c",forest:"#5d7d4c",scrub:"#7c9660",shrubbery:"#7f9e62",grass:"#8fae72",park:"#8cab70",garden:"#91b075",pitch:"#7fae6a",stadium:"#c9b48a",water:"#6aa6c8",swimming_pool:"#77c0dc",parking:"#bdb9b0",residential:null,school:null,industrial:"#b9b2a6",university:null};
 function poly(pts){tc.beginPath();pts.forEach((p,i)=>i?tc.lineTo(TX(p[0]),TZ(p[1])):tc.moveTo(TX(p[0]),TZ(p[1])));tc.closePath();}
+let fallsMapWater;
 for(const a of D.a){const col=ACOL[a.t];if(!col||!a.p.some(inBounds))continue;
   if(D.landCover&&/^(wood|forest|scrub|shrubbery|park|garden)$/.test(a.t))continue;
+  // The pool has its own water surface. Exposed ground along the edge is stream gravel.
+  if(falls&&a.t==="water"&&a.n==="공대폭포"){
+    tc.fillStyle="#948875";poly(a.p);tc.fill();
+    fallsMapWater=new Path2D();
+    a.p.forEach(([x,z],i)=>i?fallsMapWater.lineTo(x,z):fallsMapWater.moveTo(x,z));fallsMapWater.closePath();
+    continue;
+  }
   tc.fillStyle=col;poly(a.p);tc.fill();
   if(a.t==="pitch"||a.t==="stadium"){tc.strokeStyle="#f2eee0aa";tc.lineWidth=1.2;tc.stroke();}}
 // The practice ground behind 138 has worn grass in loose patches over pale soil.
@@ -466,22 +476,31 @@ const surveyWays=window.CampusRoadSurvey?.ways||{};
 const walkwayWidth=(r,i)=>parseFloat(surveyWays[i]?.width)||walkwayWidths[r.t]||RW[r.t]||3;
 const walkwaySurface=(r,i)=>surveyWays[i]?.surface||(/^(path|track)$/.test(r.t)?"earth":r.t==="steps"?"concrete":r.t==="cycleway"?"asphalt":"paving_stones");
 const trailSurfaces=new Set(["earth","dirt","ground","unpaved","compacted","gravel","fine_gravel","sand"]);
-function isDirtTrail(road,i){
+function groundWalkway(road,i){
   const tag=surveyWays[i]||{};
-  return !road.tu&&/^(footway|path|track|pedestrian)$/.test(road.t)
-    &&(!tag.bridge||tag.bridge==="no")&&tag.area!=="yes"&&tag.footway!=="crossing"&&trailSurfaces.has(walkwaySurface(road,i));
+  // A mapped crossing also includes the approach between the carriageway and the sidewalk.
+  // Its ground-level paving sits under the raised street, paint and kerbs.
+  return !road.tu&&(!tag.bridge||tag.bridge==="no")&&tag.area!=="yes";
 }
-window.CampusWalkways={width:walkwayWidth,surface:walkwaySurface,isDirtTrail};
+function isDirtTrail(road,i){
+  return groundWalkway(road,i)&&/^(footway|path|track|pedestrian)$/.test(road.t)&&trailSurfaces.has(walkwaySurface(road,i));
+}
+function pavedSurface(road,i){
+  if(!groundWalkway(road,i)||!/^(footway|path|track|pedestrian|cycleway)$/.test(road.t))return null;
+  const surface=walkwaySurface(road,i);
+  return ["paving_stones","asphalt","wood","concrete:lanes"].includes(surface)?surface:null;
+}
+window.CampusWalkways={width:walkwayWidth,surface:walkwaySurface,isDirtTrail,pavedSurface};
 const modelTrails=new URLSearchParams(location.search).get("roads")!=="0",miniTrails=new Map();
 for(let i=0;i<D.r.length;i++){
   const r=D.r[i],tag=surveyWays[i]||{};
   if(r.tu||!walkwayWidths[r.t]||tag.footway==="crossing")continue;
-  const surface=walkwaySurface(r,i);
-  if(modelTrails&&isDirtTrail(r,i)){
-    // The 3D strip supplies the world surface; keep the centreline legible on the minimap.
-    const width=walkwayWidth(r,i);
-    if(!miniTrails.has(width))miniTrails.set(width,new Path2D());
-    const path=miniTrails.get(width);r.p.forEach(([x,z],n)=>n?path.lineTo(x,z):path.moveTo(x,z));
+  const surface=walkwaySurface(r,i),paving=pavedSurface(r,i),plaza=tag.area==="yes"&&r.t==="pedestrian"&&!tag.bridge;
+  if(modelTrails&&(isDirtTrail(r,i)||paving||plaza)){
+    // Draw modelled paths on the minimap without baking a blurry fringe onto the terrain.
+    const width=walkwayWidth(r,i),color=plaza?walkwayColors.paving_stones:paving?(walkwayColors[paving]||walkwayColors.concrete):"#b3a082",key=[width,color,plaza].join(",");
+    if(!miniTrails.has(key))miniTrails.set(key,{width,color,plaza,path:new Path2D()});
+    const {path}=miniTrails.get(key);r.p.forEach(([x,z],n)=>n?path.lineTo(x,z):path.moveTo(x,z));if(plaza)path.closePath();
     continue;
   }
   tc.strokeStyle=tc.fillStyle=walkwayColors[surface]||walkwayColors.paving_stones;
@@ -527,11 +546,12 @@ skyDome.renderOrder=-10;skyDome.frustumCulled=false;scene.add(skyDome);
 const sun=new THREE.DirectionalLight(0xfff2dd,1.4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-140,right:140,top:140,bottom:-140,near:10,far:800});sun.shadow.bias=-0.0008;scene.add(sun);scene.add(sun.target);
 
-const groundTex=new THREE.CanvasTexture(tex);groundTex.anisotropy=8;groundTex.colorSpace=THREE.SRGBColorSpace;
+const groundTex=new THREE.CanvasTexture(tex);groundTex.userData.keep=1;groundTex.anisotropy=MOBILE?4:8;groundTex.colorSpace=THREE.SRGBColorSpace;
 const gg=new THREE.PlaneGeometry(X1-X0,Z1-Z0,GN-1,GN-1);gg.rotateX(-Math.PI/2);
 {const pos=gg.attributes.position;for(let i=0;i<pos.count;i++){pos.setY(i,HV[i]-BASE);}pos.needsUpdate=true;gg.computeVertexNormals();}
 gg.translate((X0+X1)/2,0,(Z0+Z1)/2);
 const ground=new THREE.Mesh(gg,new THREE.MeshLambertMaterial({map:groundTex}));ground.receiveShadow=true;scene.add(ground);practice?.mount?.(ground,(x,z)=>campusHeight(x,z,HV,true),BASE);
+falls?.mount(D,ground,(x,z)=>campusHeight(x,z,HV,true));
 const mountainGround=MountainTerrain.mount({scene,renderer,D,hAt,campusHeight,BASE});
 
 /* ───────── 건물 ───────── */
@@ -941,18 +961,26 @@ const fill=s=>s.replace("{bld}",pick(LECTS).label).replace("{food}",pick(FOODS).
 const keys={};
 addEventListener("keydown",e=>{const k=e.key.toLowerCase();keys[k]=true;if(SM.on&&/^[1-4]$/.test(e.key))selectWeapon(+e.key-1);if(SM.on&&k==="r")restoreAll();if((k==="e"||e.key===" ")&&!e.repeat){interact();e.preventDefault();}else if(k==="e"||e.key===" ")e.preventDefault();if(e.key==="Escape")closeCard();if(e.key==="Shift")keys.shift=true;if(!e.repeat&&!/^(INPUT|TEXTAREA)$/.test(document.activeElement&&document.activeElement.tagName||"")){if(e.key==="["||e.key==="-")stepSpeed(-1);else if(e.key==="]"||e.key==="="||e.key==="+")stepSpeed(1);else if(e.key==="0")setSpeed(speed===0?lastSpeed:0);}});
 addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false;if(e.key==="Shift")keys.shift=false;});
-let camYaw=Math.PI*0.85,camPitch=0.7,camDist=MOBILE?80:65;
+let camYaw=Math.PI*0.85,camPitch=0.7,camDist=MOBILE?80:65,camVelY=0,camVelP=0,fpv=false,savedDist=65,savedPitch=0.7;
+function setFpv(on){const nv=on===undefined?!fpv:!!on;if(nv===fpv||SM.on)return fpv;
+  if(nv){savedDist=Math.max(12,camDist||65);savedPitch=clamp(camPitch||0.7,0.18,1.35);fpv=true;camPitch=0.05;camYaw=Math.PI+P.yaw;}
+  else{fpv=false;camDist=savedDist||65;camPitch=savedPitch||0.7;if(camera.fov!==55){camera.fov=55;camera.updateProjectionMatrix();}}
+  camVelY=0;camVelP=0;try{window.Move&&Move.onFpv&&Move.onFpv(fpv);}catch(_){}return fpv;}
 let drag=null;const ptrs=new Map();let pinch=null;
-// 한 손가락: 끌면 시점 회전, 탭하면 이동, 대화, 타격. 두 손가락: 벌리고 오므려 확대, 축소, 같이 끌면 회전
+// 한 손가락: 끌면 시점 회전(손을 떼면 부드러운 관성 감속), 탭하면 이동, 대화, 타격. 두 손가락: 벌리고 오므려 확대, 축소, 같이 끌면 회전
 canvas.addEventListener("pointerdown",e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY]);try{canvas.setPointerCapture(e.pointerId);}catch(_){}
-  if(ptrs.size===1)drag={x:e.clientX,y:e.clientY,moved:0,id:e.pointerId};
-  else if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),cx:(a[0]+b[0])/2,cd:camDist};if(drag)drag.moved=99;}});
+  camVelY=0;camVelP=0;
+  if(ptrs.size===1)drag={x:e.clientX,y:e.clientY,moved:0,id:e.pointerId,t:performance.now()};
+  else if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),cx:(a[0]+b[0])/2,cd:fpv?6:camDist};if(drag)drag.moved=99;}});
 canvas.addEventListener("pointermove",e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);
-  if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]),cx=(a[0]+b[0])/2;camDist=clamp(pinch.cd*pinch.d/Math.max(20,d),8,220);camYaw-=(cx-pinch.cx)*0.006;pinch.cx=cx;return;}
-  if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;
-  if(drag.moved>8){const ck=window.UIOpt?UIOpt.camK():[1,1];camYaw-=dx*0.006*ck[0];camPitch=clamp(camPitch+dy*0.004*ck[1],0.15,1.35);}});
+  if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]),cx=(a[0]+b[0])/2,nd=pinch.cd*pinch.d/Math.max(20,d);
+    if(!fpv&&nd<6.5)setFpv(true);else if(fpv&&nd>9){setFpv(false);camDist=clamp(nd,10,220);}else if(!fpv)camDist=clamp(nd,8,220);
+    camYaw-=(cx-pinch.cx)*0.006;pinch.cx=cx;return;}
+  if(!drag||drag.id!==e.pointerId)return;const now=performance.now(),dt=Math.max(4,now-(drag.t||now))/1000;drag.t=now;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;
+  if(drag.moved>8){const ck=window.UIOpt?UIOpt.camK():[1,1];const vy=-dx*0.006*ck[0],vp=dy*0.004*ck[1];camYaw+=vy;camPitch=clamp(camPitch+vp,fpv?-1.15:0.15,fpv?1.15:1.35);camVelY=clamp(vy/dt,-7,7);camVelP=clamp(vp/dt,-4,4);}});
 const ray=new THREE.Raycaster(),mv=new THREE.Vector2(),_rayPt=new THREE.Vector3();
-function endPtr(e){ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(drag&&drag.id===e.pointerId)drag=null;}
+function endPtr(e){ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(drag&&drag.id===e.pointerId){if(performance.now()-(drag.t||0)>90){camVelY=0;camVelP=0;}drag=null;}}
 canvas.addEventListener("pointercancel",endPtr);
 canvas.addEventListener("pointerup",e=>{if(drag&&drag.id===e.pointerId&&drag.moved<=8&&!pinch){mv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mv,camera);
     // NPC나 고양이를 눌렀으면 대화
@@ -966,8 +994,8 @@ canvas.addEventListener("pointerup",e=>{if(drag&&drag.id===e.pointerId&&drag.mov
           let bd=5;for(const b of B){if(b.collapsed||hit.point.x<b.bb[0]-5||hit.point.x>b.bb[2]+5||hit.point.z<b.bb[1]-5||hit.point.z>b.bb[3]+5)continue;for(let k=0,m=b.p.length-1;k<b.p.length;m=k++){const d=segDist(hit.point.x,hit.point.z,b.p[m],b.p[k]);if(d<bd){bd=d;tb=entranceBuilding(b);}}}}
         if(tb){walkTo(NODES[tb.door][0],NODES[tb.door][1],tb);}else{walkTo(hit.point.x,hit.point.z,null);}}}}
   endPtr(e);});
-canvas.addEventListener("wheel",e=>{camDist=clamp(camDist*(e.deltaY<0?0.9:1.1),8,220);e.preventDefault();},{passive:false});
-$("zin").onclick=()=>camDist=clamp(camDist/1.25,8,220);$("zout").onclick=()=>camDist=clamp(camDist*1.25,8,220);
+canvas.addEventListener("wheel",e=>{if(e.deltaY<0&&!fpv&&camDist<=9.5){setFpv(true);}else if(e.deltaY>0&&fpv){setFpv(false);camDist=14;}else if(!fpv){camDist=clamp(camDist*(e.deltaY<0?0.9:1.1),8,220);}e.preventDefault();},{passive:false});
+$("zin").onclick=()=>{if(!fpv&&camDist<=10)setFpv(true);else if(!fpv)camDist=clamp(camDist/1.25,8,220);};$("zout").onclick=()=>{if(fpv){setFpv(false);camDist=16;}else camDist=clamp(camDist*1.25,8,220);};
 // 게임 속도: ¼배부터 16배까지 단계 조절, 정지는 따로
 const SPEEDS=[0.25,0.5,1,2,4,8,16,32,60];let lastSpeed=1;
 const spLabel=s=>s===0.25?"×¼":s===0.5?"×½":"×"+s;
@@ -1153,11 +1181,12 @@ function playerStep(rdt){ // rdt: 배속이 곱해진 시간(초). 정지 중이
   else if(P.mt){const dx=P.mt[0]-P.x,dz=P.mt[1]-P.z,d=Math.hypot(dx,dz);if(d<1.2){P.mt=P.route&&P.route.length?P.route.shift():null;}else{vx=dx/d;vz=dz/d;}}
   const L=Math.hypot(vx,vz);
   if(L&&speed>0){vx/=L;vz/=L;const run=(keys.shift||runToggle)&&P.st>5;const tired=P.st<=0?0.45:1;let spd=(run?14:8)*tired*(P.spdMul||1);
-    const e0=hAt(P.x,P.z),nx=P.x+vx*spd*rdt,nz=P.z+vz*spd*rdt;const slope=(hAt(nx,nz)-e0)/Math.max(0.001,spd*rdt);
+    const e0=standingHeight(P.x,P.z),nx=P.x+vx*spd*rdt,nz=P.z+vz*spd*rdt;const slope=(standingHeight(nx,nz)-e0)/Math.max(0.001,spd*rdt);
     spd*=1/(1+Math.max(0,slope)*4*(P.slopeMul==null?1:P.slopeMul));const sx=P.x+vx*spd*rdt,sz=P.z+vz*spd*rdt;
+    if(falls?.crossesFace?.(P.x,P.z,sx,sz)){if(P.mt){P.mt=null;P.mtB=null;P.route=[];}return;}
     const hitB=buildingAt(sx,sz);
     if(hitB){facing=entranceBuilding(hitB);if(P.mt){if(P.route&&P.route.length)P.mt=P.route.shift();else P.mt=null;}}
-    else{if(!inBounds([sx,sz]))return;const dh=hAt(sx,sz)-e0;P.x=sx;P.z=sz;P.st=Math.max(0,P.st-(Math.max(0,dh)*0.35+spd/(P.spdMul||1)*rdt*0.006*(run?3:1)));}
+    else{if(!inBounds([sx,sz]))return;const dh=standingHeight(sx,sz)-e0;P.x=sx;P.z=sz;P.st=Math.max(0,P.st-(Math.max(0,dh)*0.35+spd/(P.spdMul||1)*rdt*0.006*(run?3:1)));}
     P.yaw=Math.atan2(vx,vz);}
   else{const ahead=buildingAt(P.x+Math.sin(P.yaw)*1.6,P.z+Math.cos(P.yaw)*1.6);if(ahead)facing=entranceBuilding(ahead);}
   if(BUDLE&&pip(P.x,P.z,BUDLE.p)&&!L)P.st=Math.min(STMAX(),P.st+rdt*0.5);
@@ -1181,13 +1210,20 @@ function flushSide(){if(!sideDirty)return;sideDirty=false;const h=hourOf();const
   $("feed").innerHTML=feed.slice(0,7).map(p=>`<div class="post"><b>${esc(p.who)}</b><span class="t">${p.t}</span><div>${esc(p.txt)}</div></div>`).join("")||`<div class="note">아직 글이 없어요.</div>`;
   $("dex").innerHTML=[`<div class="${P.dexB.size?"got":""}">건물 ${P.dexB.size}/${NAMED.length}</div>`,`<div class="${P.dexC.size?"got":""}">고양이 ${P.dexC.size}/3</div>`,`<div class="${P.dexF.size?"got":""}">학식 ${P.dexF.size}</div>`,`<div class="${P.badges.size?"got":""}">배지 ${P.badges.size}</div>`,`<div class="${P.rep?"got":""}">아는 사람 ${npcs.filter(n=>n.met).length}</div>`,`<div class="${P.quests.some(q=>q.done)?"got":""}">부탁 ${P.quests.filter(q=>q.done).length}</div>`].join("");
 }
+const _hudPrev={};let _whereX=1e9,_whereZ=1e9,_whereStr="";
+function setTxt(id,v){const s=String(v);if(_hudPrev[id]===s)return;_hudPrev[id]=s;const el=$(id);if(el)el.textContent=s;}
 function flushHud(){
-  $("clock").textContent=fmt(tmin);const d=dayIdx();$("day").textContent=dateOf(d);
-  $("stv").textContent=Math.round(P.st);$("stb").style.width=Math.min(100,P.st/STMAX()*100)+"%";$("stb").style.background=P.st<STMAX()*0.25?"var(--rose)":"var(--teal)";
-  $("gpa").textContent=P.gpa.toFixed(2);$("rep").textContent=P.rep;$("pay").textContent=P.pay.toLocaleString()+"원";
+  setTxt("clock",fmt(tmin));const d=dayIdx();setTxt("day",dateOf(d));
+  const stR=Math.round(P.st),stM=STMAX();setTxt("stv",stR);
+  const stW=Math.min(100,P.st/stM*100).toFixed(1)+"%",stC=P.st<stM*0.25?"var(--rose)":"var(--teal)";
+  if(_hudPrev.stbW!==stW){_hudPrev.stbW=stW;$("stb").style.width=stW;}
+  if(_hudPrev.stbC!==stC){_hudPrev.stbC=stC;$("stb").style.background=stC;}
+  setTxt("gpa",P.gpa.toFixed(2));setTxt("rep",P.rep);setTxt("pay",P.pay.toLocaleString()+"원");
   let where=P.riding?"셔틀 안, "+P.riding.line.name:P.inside?P.inside.label:null;
-  if(!where){if(BUDLE&&pip(P.x,P.z,BUDLE.p))where="버들골 (쉬면 체력 회복)";else{let nb=null,nd=60;for(const b of NAMED){const dd=Math.hypot(b.c[0]-P.x,b.c[1]-P.z);if(dd<nd){nd=dd;nb=b;}}where=(nb?nb.label+" 근처, ":"")+"해발 "+Math.round(hAt(P.x,P.z)+BASE)+"m";}}
-  $("where").textContent=where;
+  if(!where){if(Math.hypot(P.x-_whereX,P.z-_whereZ)>2.5||!_whereStr){_whereX=P.x;_whereZ=P.z;
+    if(BUDLE&&pip(P.x,P.z,BUDLE.p))_whereStr="버들골 (쉬면 체력 회복)";else{let nb=null,nd=60;for(const b of NAMED){const dd=Math.hypot(b.c[0]-P.x,b.c[1]-P.z);if(dd<nd){nd=dd;nb=b;}}_whereStr=(nb?nb.label+" 근처, ":"")+"해발 "+Math.round(hAt(P.x,P.z)+BASE)+"m";}}
+    where=_whereStr;}
+  setTxt("where",where);
   let hint=null;const s=nearStop();
   if(SM.on)hint=null;
   else if(P.inside)hint=`<kbd>E</kbd> ${esc(P.inside.label)}에서 나가기`;
@@ -1200,22 +1236,30 @@ function flushHud(){
     else if(facing)hint=`<kbd>E</kbd> ${esc(facing.label||"이름 없는 건물")} 들어가기`;
     else if(s)hint=`${esc(s.name)} 정류장, `+s.lines.map(L=>{const r=nextBusAt(s,L.id);return r?`${esc(L.name)} ${r.wait<0.5?"곧 도착":"약 "+Math.round(r.wait)+"분"}${r.extra?"(증편)":""}`:"";}).filter(Boolean).join(", ")+`, <kbd>E</kbd> 기다리기`;}
   {const h2=HK("hint",hint);if(h2!==undefined)hint=h2;}
-  const he=$("hint");if(hint&&($("card").hidden||P.inside)&&!(P.inside&&!$("card").hidden)){he.innerHTML=hint;he.hidden=false;}else he.hidden=true;
+  const he=$("hint"),showH=!!(hint&&($("card").hidden||P.inside)&&!(P.inside&&!$("card").hidden));
+  if(showH){if(_hudPrev.hint!==hint){_hudPrev.hint=hint;he.innerHTML=hint;}if(he.hidden)he.hidden=false;}else if(!he.hidden)he.hidden=true;
 }
 // 미니맵
-const mini=$("mini"),mc=mini.getContext("2d");
-function drawMini(){if(getComputedStyle(mini).display==="none")return;const W=mini.width,H=mini.height,s=2.2;// 화면 1px = 약 2.2m
+const mini=$("mini"),mc=mini.getContext("2d");let _miniCampusPath=null,_miniBldPath=null;
+function ensureMiniPaths(){
+  if(!_miniCampusPath&&D.campus){const p=new Path2D();for(const ring of D.campus){ring.forEach((q,i)=>{i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]);});p.closePath();}_miniCampusPath=p;}
+  if(!_miniBldPath&&B&&B.length){const p=new Path2D();for(const b of B){if(!b.p||b.p.length<3)continue;b.p.forEach((q,i)=>{i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]);});p.closePath();}_miniBldPath=p;}
+}
+function drawMini(){if(!mini.offsetParent)return;const W=mini.width,H=mini.height,s=2.2;// 화면 1px = 약 2.2m
   mc.fillStyle="#22313d";mc.fillRect(0,0,W,H);const cx=TX(P.x),cz=TZ(P.z),span=W*s*sx/2;
   mc.drawImage(tex,cx-span,cz-span*H/W,span*2,span*2*H/W,0,0,W,H);
   const toM=(x,z)=>[(TX(x)-cx)/(span*2)*W+W/2,(TZ(z)-cz)/(span*2*H/W)*H+H/2];
+  const kx=W*sx/(2*span),kz=W*sz/(2*span);
+  ensureMiniPaths();
+  mc.save();mc.setTransform(kx,0,0,kz,W/2-P.x*kx,H/2-P.z*kz);
+  if(fallsMapWater){mc.fillStyle=ACOL.water;mc.fill(fallsMapWater);}
   if(miniTrails.size){
-    const kx=W*sx/(2*span),kz=W*sz/(2*span);
-    mc.save();mc.setTransform(kx,0,0,kz,W/2-P.x*kx,H/2-P.z*kz);
-    mc.strokeStyle="#b3a082";mc.lineJoin=mc.lineCap="round";
-    for(const [w,path] of miniTrails){mc.lineWidth=Math.max(1.6,w);mc.stroke(path);}mc.restore();
+    mc.lineJoin=mc.lineCap="round";
+    for(const {width,color,plaza,path} of miniTrails.values()){if(plaza){mc.fillStyle=color;mc.fill(path);}else{mc.strokeStyle=color;mc.lineWidth=Math.max(1.6,width);mc.stroke(path);}}
   }
-  if(D.campus){mc.strokeStyle="#f0b33a99";mc.lineWidth=1.5;mc.setLineDash([6,4]);for(const ring of D.campus){mc.beginPath();ring.forEach((p,i)=>{const q=toM(p[0],p[1]);i?mc.lineTo(q[0],q[1]):mc.moveTo(q[0],q[1]);});mc.closePath();mc.stroke();}mc.setLineDash([]);}
-  mc.fillStyle="#6b5a40";for(const b of B){const [mx,mz]=toM(b.c[0],b.c[1]);if(mx<-20||mx>W+20||mz<-20||mz>H+20)continue;mc.beginPath();b.p.forEach((p,i)=>{const q=toM(p[0],p[1]);i?mc.lineTo(q[0],q[1]):mc.moveTo(q[0],q[1]);});mc.fill();}
+  if(_miniCampusPath){mc.strokeStyle="#f0b33a99";mc.lineWidth=1.5/Math.max(0.1,kx);mc.setLineDash([6/Math.max(0.1,kx),4/Math.max(0.1,kx)]);mc.stroke(_miniCampusPath);mc.setLineDash([]);}
+  if(_miniBldPath){mc.fillStyle="#6b5a40";mc.fill(_miniBldPath);}
+  mc.restore();
   mc.fillStyle="#1b2733";for(const n of npcs)if(n.vis){const [mx,mz]=toM(n.x,n.z);mc.fillRect(mx-1.5,mz-1.5,3,3);}
   for(const q of P.quests)if(!q.done){const t=q.type==="cat"?CATS.find(c=>c.name===q.target):null;const [mx,mz]=t?toM(t.x,t.z):toM(q.target.c[0],q.target.c[1]);mc.fillStyle="#f0b33a";mc.beginPath();mc.arc(clamp(mx,6,W-6),clamp(mz,6,H-6),5,0,7);mc.fill();}
   mc.fillStyle="#2e8b57";for(const b of buses){const [mx,mz]=toM(b.x,b.z);mc.fillRect(mx-4,mz-4,8,8);}
@@ -1304,13 +1348,13 @@ function sound(w){if(!soundOn.v)return;if(window.__audio&&__audio.ctx){__audio.s
   for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,w===3?1:2.5);const src=actx.createBufferSource();src.buffer=buf;const f=actx.createBiquadFilter();f.type="lowpass";f.frequency.value=[2400,1400,900,220][w];const g=actx.createGain();g.gain.value=[0.25,0.45,0.5,0.6][w];src.connect(f);f.connect(g);g.connect(actx.destination);src.start();}catch(e){}}
 // 조작
 function smashRay(cx,cy){mv.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(mv,camera);
-  const objs=[ground];for(const b of B)if(!b.collapsed)objs.push(b.ch?b.ch.im:b.mesh);
+  const objs=[ground];for(const b of B){if(b.collapsed)continue;const r=Math.max(b.bb[2]-b.bb[0],b.bb[3]-b.bb[1],b.H||20)*0.85+15;_rayPt.set(b.c[0],b.ground+(b.H||10)*0.5,b.c[1]);if(ray.ray.distanceSqToPoint(_rayPt)<=r*r)objs.push(b.ch?b.ch.im:b.mesh);}
   const hit=ray.intersectObjects(objs,false)[0];return hit?hit.point:null;}
 function smashClick(e){const pt=smashRay(e.clientX,e.clientY);if(!pt)return;if(SM.w===2)fireTray(pt);else hitAt(pt,SM.w);}
 function selectWeapon(i){SM.w=i;document.querySelectorAll("#weapons button").forEach((b,k)=>{if(k<4)b.classList.toggle("on",k===i);});}
 function updateSmHud(){if(!SM.on)return;const g=gradeOf(SM.gauge);$("smScore").textContent=SM.score.toLocaleString();$("smGrade").textContent=g[0];$("smGauge").style.width=Math.min(100,SM.gauge/9)+"%";
   $("smInfo").textContent=`무너진 건물 ${SM.collapsed.size}, 놀란 사람 ${SM.witness.size}${SM.combo?", 콤보 ×"+SM.combo:""}`;}
-function setSmash(on){SM.on=on;document.body.classList.toggle("smash",on);$("smhud").hidden=!on;$("weapons").hidden=!on;$("smBtn").classList.toggle("on",on);$("smBtn").textContent=on?"캠퍼스 생활로":"부수기 모드";
+function setSmash(on){if(on&&fpv)setFpv(false);SM.on=on;document.body.classList.toggle("smash",on);$("smhud").hidden=!on;$("weapons").hidden=!on;$("smBtn").classList.toggle("on",on);$("smBtn").textContent=on?"캠퍼스 생활로":"부수기 모드";
   if(on){if(P.inside)exitBuilding();P.mt=null;camDist=Math.max(camDist,95);camPitch=Math.max(camPitch,0.85);$("card").hidden=true;toast("부수기 모드. 건물을 눌러 보세요 (1~4 무기, R 복구)");updateSmHud();}
   else{camDist=Math.min(camDist,65);}}
 function smashResult(){const g=gradeOf(SM.gauge);
@@ -1336,18 +1380,19 @@ const C_SUN_W=new THREE.Color("#fff4e2"),C_SUN_K=new THREE.Color("#ff9a55"),tmpC
 let SUN={el:0,az:0,x:0,y:1,z:0};
 function lighting(){const h=hourOf();SUN=sunAt(dayIdx(),h);const deg=SUN.el*180/Math.PI;
   const day=clamp((deg+5)/15,0,1),dusk=clamp(1-Math.abs(deg-2)/9,0,1);
-  skyU.top.value.copy(C_TOP_N).lerp(C_TOP_D,day).lerp(C_TOP_K,dusk*0.35);skyU.hor.value.copy(C_HOR_N).lerp(C_HOR_D,day).lerp(C_HOR_K,dusk*0.6);
-  skyU.sunDir.value.set(SUN.x,SUN.y,SUN.z);skyU.sunCol.value.copy(C_SUN_W).lerp(C_SUN_K,dusk).multiplyScalar(day);
-  sky.copy(skyU.hor.value);scene.fog.color.copy(skyU.hor.value);
-  hemi.intensity=0.4+0.7*day;hemi.color.copy(tmpC.set("#dfeeff").lerp(C_HOR_K,dusk*0.3));
-  sun.intensity=deg>-1?(0.2+2.0*clamp(deg/25,0,1))*day:0.0;sun.color.copy(C_SUN_W).lerp(C_SUN_K,dusk*0.8);
-  const L=300,el=Math.max(SUN.y,0.06);sun.position.set(P.x+SUN.x*L,hAt(P.x,P.z)+el*L,P.z+SUN.z*L);sun.target.position.set(P.x,hAt(P.x,P.z),P.z);
-  skyDome.position.copy(camera.position);
-  // 비: NPC 대화 스레드의 날씨 이벤트(gwanak:weather)에 맞춰 하늘을 흐리게 하고 빗줄기를 그린다
   WX.k+=((WX.rain?(WX.heavy?1:0.65):0)-WX.k)*0.02;const k=WX.k;
-  if(k>0.01){const gray=tmpC.set("#7d868d").multiplyScalar(0.35+0.65*day);skyU.top.value.lerp(gray,k*0.85);skyU.hor.value.lerp(gray,k*0.8);skyU.sunCol.value.multiplyScalar(1-k);
-    sky.copy(skyU.hor.value);scene.fog.color.copy(skyU.hor.value);sun.intensity*=1-0.8*k;hemi.intensity*=1-0.25*k;}
-  scene.fog.near=350-250*k;scene.fog.far=1400-900*k;
+  if(!(window.GFX&&GFX.ready&&!GFX.off)){
+    skyU.top.value.copy(C_TOP_N).lerp(C_TOP_D,day).lerp(C_TOP_K,dusk*0.35);skyU.hor.value.copy(C_HOR_N).lerp(C_HOR_D,day).lerp(C_HOR_K,dusk*0.6);
+    skyU.sunDir.value.set(SUN.x,SUN.y,SUN.z);skyU.sunCol.value.copy(C_SUN_W).lerp(C_SUN_K,dusk).multiplyScalar(day);
+    sky.copy(skyU.hor.value);scene.fog.color.copy(skyU.hor.value);
+    hemi.intensity=0.4+0.7*day;hemi.color.copy(tmpC.set("#dfeeff").lerp(C_HOR_K,dusk*0.3));
+    sun.intensity=deg>-1?(0.2+2.0*clamp(deg/25,0,1))*day:0.0;sun.color.copy(C_SUN_W).lerp(C_SUN_K,dusk*0.8);
+    const L=300,el=Math.max(SUN.y,0.06);sun.position.set(P.x+SUN.x*L,hAt(P.x,P.z)+el*L,P.z+SUN.z*L);sun.target.position.set(P.x,hAt(P.x,P.z),P.z);
+    if(k>0.01){const gray=tmpC.set("#7d868d").multiplyScalar(0.35+0.65*day);skyU.top.value.lerp(gray,k*0.85);skyU.hor.value.lerp(gray,k*0.8);skyU.sunCol.value.multiplyScalar(1-k);
+      sky.copy(skyU.hor.value);scene.fog.color.copy(skyU.hor.value);sun.intensity*=1-0.8*k;hemi.intensity*=1-0.25*k;}
+    scene.fog.near=350-250*k;scene.fog.far=1400-900*k;
+  }
+  skyDome.position.copy(camera.position);
   RAIN.visible=k>0.05;if(RAIN.visible){RAIN.material.opacity=0.6*k;const a=RAIN.geometry.attributes.position;const dt=Math.min(0.05,lastRainDt);for(let i=0;i<a.count;i+=2){let y=a.getY(i)-38*dt;if(y<-4){y=26+Math.random()*4;const x=(Math.random()-.5)*90,z=(Math.random()-.5)*90;a.setX(i,x);a.setZ(i,z);a.setX(i+1,x+0.15);a.setZ(i+1,z);}a.setY(i,y);a.setY(i+1,y+1.1);}a.needsUpdate=true;RAIN.position.set(camera.position.x,hAt(camera.position.x,camera.position.z),camera.position.z);}
   const lit=clamp(1-day*1.3+k*0.25,0,1);for(const k2 in MATS)MATS[k2][1].emissiveIntensity=lit*0.8;}
 const WX={rain:false,heavy:false,k:0};let lastRainDt=0.016;
@@ -1355,26 +1400,44 @@ addEventListener("gwanak:weather",e=>{const d=e.detail||{};WX.rain=!!d.rain;WX.h
 const RAIN=(()=>{const n=MOBILE?700:1600,pos=new Float32Array(n*2*3);for(let i=0;i<n;i++){const x=(Math.random()-.5)*90,y=Math.random()*30-4,z=(Math.random()-.5)*90;pos.set([x,y,z,x+0.15,y+1.1,z],i*6);}
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(pos,3));const m=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:"#c9d6e2",transparent:true,opacity:0,depthWrite:false}));m.frustumCulled=false;m.visible=false;scene.add(m);return m;})();
 function frame(now){
-  const rdt=Math.min(0.1,(now-last)/1000);last=now;const dt=rdt*speed/TSCALE;
+  const rdt=Math.min(0.1,(now-last)/1000);last=now;if(document.hidden){requestAnimationFrame(frame);return;}const dt=rdt*speed/TSCALE;
   if(dt>0)simStep(dt,false);
   // 배속에 맞춰 내 걸음도 빨라진다. 한 번에 1m 넘게 움직이지 않게 잘게 나눠 건물 벽을 뚫지 않게 한다
   {const tot=rdt*speed,n=Math.min(80,Math.max(1,Math.ceil(tot*14)));if(tot>0)for(let i=0;i<n;i++)playerStep(tot/n);else playerStep(0);}HK("frame",rdt,dt);
   const photo=window.FieldLink?.view;
   // 객체 위치
   const footY=standingHeight(P.x,P.z);
-  P.obj.position.set(P.x,footY,P.z);P.obj.rotation.y=P.yaw;P.obj.visible=!P.inside&&!P.riding&&!photo;
+  P.obj.position.set(P.x,footY,P.z);P.obj.rotation.y=P.yaw;P.obj.visible=!P.inside&&!P.riding&&!photo&&!fpv;
   const r=activeRumor();
-  for(const n of npcs){if(!n.vis)continue;const nx=n.path.length?n.path[0]:null;n.obj.position.set(n.x,standingHeight(n.x,n.z),n.z);if(nx)n.obj.rotation.y=Math.atan2(nx[0]-n.x,nx[1]-n.z);
+  for(const n of npcs){if(!n.vis)continue;const nx=n.path.length?n.path[0]:null;
+    if(n._hx!==n.x||n._hz!==n.z||n._hy==null){n._hx=n.x;n._hz=n.z;n._hy=standingHeight(n.x,n.z);n.obj.position.set(n.x,n._hy,n.z);if(nx)n.obj.rotation.y=Math.atan2(nx[0]-n.x,nx[1]-n.z);}
     n.dot.visible=!photo&&!!(r&&n.rum.has(r.id));n.ring.visible=!photo&&!!(n.quest&&!n.quest.done);if(n.bubT>0){n.bubT-=rdt;if(n.bubT<=0&&n.bubble){n.obj.remove(n.bubble);n.bubble=null;}}}
-  for(const c of CATS){c.obj.position.set(c.x,standingHeight(c.x,c.z),c.z);c.obj.rotation.y=Math.atan2(c.tx-c.x,c.tz-c.z)-Math.PI/2;}
+  for(const c of CATS){if(c._hx!==c.x||c._hz!==c.z||c._hy==null){c._hx=c.x;c._hz=c.z;c._hy=standingHeight(c.x,c.z);c.obj.position.set(c.x,c._hy,c.z);c.obj.rotation.y=Math.atan2(c.tx-c.x,c.tz-c.z)-Math.PI/2;}}
   if(!MOBILE||hudT-rdt<=0||photo){const maxLD=MOBILE?Math.min(180,Math.max(110,camDist*2.2)):Math.max(120,camDist*4);for(const b of NAMED){const d=Math.hypot(b.c[0]-P.x,b.c[1]-P.z);b.labelS.visible=!photo&&!b.collapsed&&d<maxLD;}}
   let q=P.quests.find(q=>!q.done);if(!q){const c=P.classes.find(c=>c.st==="todo");if(c)q={type:"class",target:c.b};}if(q){let x,y,z;if(q.type==="cat"){const c=CATS.find(c=>c.name===q.target);x=c.x;z=c.z;y=hAt(x,z)+3.5;}else{x=q.target.c[0];z=q.target.c[1];y=q.target.top+11;}
     qMark.position.set(x,y+Math.sin(now/300)*0.8,z);qMark.rotation.y=now/600;qMark.visible=true;}else qMark.visible=false;
   // 카메라
-  const py=(P.inside||P.riding?hAt(P.x,P.z):footY)+1.6;_camGoal.set(P.x,py,P.z);if(camTarget.distanceToSquared(_camGoal)>1600)camTarget.copy(_camGoal);else camTarget.lerp(_camGoal,Math.min(1,rdt*8));// 순간이동(40m 넘게 떨어짐)은 카메라를 바로 옮긴다. 예전엔 캠퍼스를 가로질러 미끄러지며 지나가는 칸까지 불러와 이동이 굼떠 보였다(건의함)
-  const cy=Math.sin(camPitch)*camDist,ch=Math.cos(camPitch)*camDist;
-  let cxp=camTarget.x+Math.sin(camYaw)*ch,czp=camTarget.z+Math.cos(camYaw)*ch,cyp=camTarget.y+cy;cyp=Math.max(cyp,hAt(cxp,czp)+2);
-  camera.position.set(cxp,cyp,czp);camera.lookAt(camTarget);
+  if(!drag&&!pinch&&(Math.abs(camVelY)>0.01||Math.abs(camVelP)>0.01)){
+    camYaw+=camVelY*rdt;camPitch=clamp(camPitch+camVelP*rdt,fpv?-1.15:0.15,fpv?1.15:1.35);
+    const dec=Math.exp(-rdt*10);camVelY*=dec;camVelP*=dec;if(Math.abs(camVelY)<0.01)camVelY=0;if(Math.abs(camVelP)<0.01)camVelP=0;
+  }
+  const roleKey=window.__rpg&&window.__rpg.role;const eyeH=P.riding?2.35:(roleKey==="cat"||roleKey==="duck"||roleKey==="squirrel"?0.55:1.65);
+  const py=(P.inside||P.riding?hAt(P.x,P.z):footY)+eyeH;
+  if(fpv){
+    if(!photo&&camera.fov!==68){camera.fov=68;camera.updateProjectionMatrix();}
+    const moving=!!(keys.w||keys.a||keys.s||keys.d||keys.arrowup||keys.arrowdown||keys.arrowleft||keys.arrowright||joy.on||P.mt)&&!P.inside&&!P.riding&&speed>0;
+    const bob=moving?Math.sin(now/115)*0.038:0;
+    camTarget.set(P.x,py+bob,P.z);camera.position.copy(camTarget);
+    const ch=Math.cos(camPitch),cy=Math.sin(camPitch);
+    _camGoal.set(camTarget.x-Math.sin(camYaw)*ch*10,camTarget.y-cy*10,camTarget.z-Math.cos(camYaw)*ch*10);
+    camera.lookAt(_camGoal);
+  }else{
+    if(!photo&&camera.fov!==55){camera.fov=55;camera.updateProjectionMatrix();}
+    _camGoal.set(P.x,py,P.z);if(camTarget.distanceToSquared(_camGoal)>1600)camTarget.copy(_camGoal);else camTarget.lerp(_camGoal,Math.min(1,rdt*8));// 순간이동(40m 넘게 떨어짐)은 카메라를 바로 옮긴다. 예전엔 캠퍼스를 가로질러 미끄러지며 지나가는 칸까지 불러와 이동이 굼떠 보였다(건의함)
+    const cy=Math.sin(camPitch)*camDist,ch=Math.cos(camPitch)*camDist;
+    let cxp=camTarget.x+Math.sin(camYaw)*ch,czp=camTarget.z+Math.cos(camYaw)*ch,cyp=camTarget.y+cy;cyp=Math.max(cyp,hAt(cxp,czp)+2);
+    camera.position.set(cxp,cyp,czp);camera.lookAt(camTarget);
+  }
   smashPhysics(rdt);fxStep(rdt);shotStep(rdt);if(shake>0){shake=Math.max(0,shake-rdt);camera.position.x+=(Math.random()-.5)*shake*2;camera.position.y+=(Math.random()-.5)*shake*2;}
   if(SM.on){SM.idle+=rdt;if(SM.idle>1.5&&SM.gauge>0){SM.gauge=Math.max(0,SM.gauge-rdt*(40+SM.gauge*0.08));}if(Math.random()<0.1)updateSmHud();}
   for(const k in chunkMats)chunkMats[k].emissiveIntensity=MATS.brick[1].emissiveIntensity;
@@ -1402,14 +1465,13 @@ function welcome(){const g=PHOTOS.find(p=>p.match==="__GATE__");
   `<p>OpenStreetMap의 실제 건물 ${B.length}동과 길, 실제 고도로 만든 관악캠퍼스예요. ${COURSES.length?`서울대 캠퍼스맵의 동 번호와 층 정보, ${esc(CRS.sem)} 실제 강좌 ${COURSES.length.toLocaleString()}개가 들어 있어요. 학생들은 각자 실제 시간표대로 강의실을 오갑니다. `:""}${P.classes[0]?`첫 수업은 ${fmt(P.classes[0].h*60)} <b>${esc(P.classes[0].name)}</b>, ${esc(P.classes[0].room||P.classes[0].b.label)}입니다.`:""} 노란 화살표를 따라가거나, 정문 정류장에서 셔틀을 타 보세요.</p><p class="note">이동 WASD(달리기 Shift), 말 걸기, 입장, 셔틀 E, 드래그로 시점 회전. 휴대폰은 화면을 눌러 이동.</p>`);
  act("출발하기",()=>{$("card").hidden=true;},true);if(COURSES.length){act("단과대 고르고 시간표 짜기",()=>pickMajor(true));act("내 시간표 보기",showTT);}}
 requestAnimationFrame(frame);
-window.__g={campusTrees:TREES,ADJ,astar,renderer,skyDome,RAIN,MATS,HK,say,nearestNode,makeQuest,OUT_GATE,OUT_E,npcLeave,welcome,cardOpen,act,toast,post,badge,renderBuildingCard,skipMinutes,closeCard,newDayClasses,mkSched,sleep,walkTo,makeLabel,updatePhotoLabel,person,scene,D,BASE,LECTS,LABS,LIBS,DORMS,CLUBS,LIB,SU,ADMIN,ARCH,LINES,buildTT,isUG,isGrad,roomName,dateOf,hourOf,dayIdx,poiBy,GATE,BUDLE,JAHA,checkQuests,attendCheck,get speed(){return speed},markSide:()=>{sideDirty=true},COURSES,LECT_AT,BYDONG,setMajor,showTT,pickMajor,nowLectures,wday,pick:(x,y)=>{mv.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(mv,camera);const objs=[ground];for(const b of B)if(!b.collapsed)objs.push(b.ch?b.ch.im:b.mesh);const h=ray.intersectObjects(objs,false)[0];if(!h||h.object===ground)return null;return B.find(b=>b.mesh===h.object||(b.ch&&b.ch.im===h.object))||null;},joy,enableTouch,get camDist(){return camDist},set camDist(v){camDist=clamp(+v||65,8,220);},camera,freeSpot,buildingAt,P,npcs,B,NAMED,STOPS,buses,get t(){return tmin},set t(v){tmin=v;lastMin=Math.floor(v);},simStep,enterBuilding,exitBuilding,openTalk,busPts,NODES,interact,nearStop,boardableBus,busEta,SH,nearbyBuilding,SM,setSmash,hitAt,smashRay,restoreAll,smashResult,selectWeapon,FOODS,activeRumor,CATS,setSpeed,get facing(){return facing},hAt,campusHeight,standingHeight,walkable,faceTrail(dx,dz,distance=19){
-  camYaw=Math.atan2(-dx,-dz);camPitch=.43;camDist=distance;P.yaw=Math.atan2(dx,dz);
+window.__g={campusTrees:TREES,ADJ,astar,renderer,skyDome,RAIN,MATS,HK,say,nearestNode,makeQuest,OUT_GATE,OUT_E,npcLeave,welcome,cardOpen,act,toast,post,badge,renderBuildingCard,skipMinutes,closeCard,newDayClasses,mkSched,sleep,walkTo,makeLabel,updatePhotoLabel,person,scene,D,BASE,LECTS,LABS,LIBS,DORMS,CLUBS,LIB,SU,ADMIN,ARCH,LINES,buildTT,isUG,isGrad,roomName,dateOf,hourOf,dayIdx,poiBy,GATE,BUDLE,JAHA,checkQuests,attendCheck,get speed(){return speed},markSide:()=>{sideDirty=true},COURSES,LECT_AT,BYDONG,setMajor,showTT,pickMajor,nowLectures,wday,pick:(x,y)=>{mv.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(mv,camera);const objs=[ground];for(const b of B)if(!b.collapsed)objs.push(b.ch?b.ch.im:b.mesh);const h=ray.intersectObjects(objs,false)[0];if(!h||h.object===ground)return null;return B.find(b=>b.mesh===h.object||(b.ch&&b.ch.im===h.object))||null;},joy,enableTouch,get camDist(){return camDist},set camDist(v){if(+v<=0)setFpv(true);else{if(fpv)setFpv(false);camDist=clamp(+v||65,8,220);}},get camYaw(){return camYaw},set camYaw(v){if(isFinite(v))camYaw=+v;},get camPitch(){return camPitch},set camPitch(v){if(isFinite(v))camPitch=clamp(+v,fpv?-1.15:0.15,fpv?1.15:1.35);},get fpv(){return fpv},set fpv(v){setFpv(!!v);},setFpv,camera,freeSpot,buildingAt,P,npcs,B,NAMED,STOPS,buses,get t(){return tmin},set t(v){tmin=v;lastMin=Math.floor(v);},simStep,enterBuilding,exitBuilding,openTalk,busPts,NODES,interact,nearStop,boardableBus,busEta,SH,nearbyBuilding,SM,setSmash,hitAt,smashRay,restoreAll,smashResult,selectWeapon,FOODS,activeRumor,CATS,setSpeed,get facing(){return facing},hAt,campusHeight,standingHeight,walkable,faceTrail(dx,dz,distance=19){
+  camYaw=Math.atan2(-dx,-dz);camPitch=fpv?0.05:.43;if(!fpv)camDist=distance;P.yaw=Math.atan2(dx,dz);
 },keys};
 if(D.hiking&&mountainGround){
   MountainStreams.mount(window.__g,D.hiking.streams);
   MountainSummit.mount(window.__g,D.hiking);
-  const buildTrails=()=>MountainTrailArt.mount(window.__g,D.hiking);
-  if(window.Roads&&!Roads.off)Roads.whenReady(buildTrails);else buildTrails();}
+  window.MountainTrailArt?.start();}
 if(HK("init",window.__g)!==true)welcome();
 }
 </script>
@@ -1432,7 +1494,7 @@ if(HK("init",window.__g)!==true)welcome();
 <script src="snu-bear.js"></script>
 <script src="icons.js"></script><!-- 아이템, UI 아이콘 SVG 약 100종, window.Icons.get(id) (icons.js, icons/) -->
 <script src="shuttle.js"></script><!-- 셔틀 길찾기 API: 걷기, 셔틀 비교, 자동 탑승/하차, window.Shuttle (shuttle.js) -->
-<script src="roads.js"></script><script src="trail-surfaces.js"></script><!-- 도로, 보도: 차선, 연석 인도, 횡단보도, 보행 신호, 가로수 자리, NPC는 인도로, window.Roads, ?roads=0 끄기 (roads.js) -->
+<script src="road-east-details.js"></script><script src="road-engineering-details.js"></script><script src="roads.js"></script><script src="campus-footbridges.js"></script><script src="trail-surfaces.js"></script><!-- 도로, 보도: 차선, 연석 인도, 횡단보도, 보행 신호, 가로수 자리, NPC는 인도로, window.Roads, ?roads=0 끄기 (roads.js) -->
 <script src="vehicle-pose.js"></script><!-- 차량 자세: 언덕에서 셔틀, 택시, 배경 차량, 킥보드 앞뒤, 좌우 기울기와 노면 높이(Roads.vehH), window.VehPose (vehicle-pose.js) -->
 <script src="memes.js"></script><!-- 관악 밈 대잔치: 2024~2026 유행어, 고전 밈, 아재개그, 아재 교수 퀴즈, 밈 사건, 이스터에그 (memes.js) -->
 <script src="movement.js"></script><!-- 이동 편의: 달리기 고정, 자동 달리기, 공유 킥보드(B), 경사 보정, 조이스틱 설정, Move.walkTo, window.Move (movement.js) -->
@@ -1454,7 +1516,7 @@ if(HK("init",window.__g)!==true)welcome();
 <script src="ibk-center.js"></script><!-- IBK커뮤니케이션센터(64동): 나무 세로 루버, 지그재그 콘크리트 계단 띠, 기운 흰 측벽, 유리 로비, 테라스, 벽 글자 (ibk-center.js) -->
 <script src="b303.js"></script><!-- 303동 해동첨단공학관: 흰 모듈 패널 날개동, 경사 유리 아트리움과 낙엽송 목구조, 태양광 지붕, 광장과 데크 계단, 도로 위 다리와 엘리베이터 타워, 312동 트러스 다리, 서쪽 주차장, window.B303, ?b303=0 끄기 (b303.js) -->
 <script src="eng-towers.js"></script><!-- 공대 301동, 302동 랜드마크: 유리 커튼월 탑, 패널 띠 동, 빨간 X(엑박), 초록 옥상, 원경 LOD, ?eng=0 끄기 (eng-towers.js) -->
-<script src="student-hall.js"></script><!-- 학생회관(63동): 1층 필로티와 유리 상가, 벽돌 허리벽과 띠창, 콘크리트 층 띠, 아크로폴리스 쪽 현수막, ?shall=0 끄기 (student-hall.js) -->
+<script src="student-hall-loader.js"></script><!-- 학생회관(63동): 1층 필로티와 유리 상가, 벽돌 허리벽과 띠창, 콘크리트 층 띠, 아크로폴리스 쪽 현수막, ?shall=0 끄기 (student-hall.js) -->
 <script src="moa.js"></script><!-- 서울대학교미술관 MoA(151동) 절차 모델: 경사에 뜬 U글라스 상자, 가운데 코어, 유리 로비, 경사로, ?moa=0 끄기 (moa.js) -->
 <script src="admin-hall.js"></script><!-- 행정관(60동) 절차 모델: 가로 보와 세로 루버, 두꺼운 처마, 화강석 열주와 필로티, 앞 계단, 국기 게양대, ?admin=0 끄기 (admin-hall.js) -->
 <script src="zone-match.js"></script><!-- 구역 사진 대조 디테일: 자하연 호안석, 바위 비탈 꽃 관목, 밧줄 울타리, 분수 물줄기, 오리, 사회대 앞 관목, 버들골 버드나무, 벤치, 볼라드 등, 관악사 가로수, 데이터사이언스 앞 소나무 화단, window.ZoneMatch, ?zm=0 끄기 (zone-match.js) -->
@@ -1476,7 +1538,7 @@ if(HK("init",window.__g)!==true)welcome();
 <script src="zone-arts.js"></script><!-- 미대, 음대, 사범대, 생활과학대, 박물관, 체육관, 학생회관, 교수회관 동 절차 모델(사진 참고): 벽돌, 석재, 사범대 흰 격자, 유리 커튼월, 옥상 정원, 74동 유리 프리즘, 76-1 주차건물, 인공암벽, 숫자 표지, window.ZoneArts, ?zarts=0 끄기 (zone-arts.js) -->
 <script src="zone-humsoc.js"></script><!-- 인문대, 사회대, 경영대, 법대 구역 건물: 흰 슬래브 띠와 갈색 벽돌, 유리 모자이크, 나무 루버, 반사 유리, 연결 통로, 해방터 광장, 아방궁 퍼걸러, window.ZoneHumSoc, ?humsoc=0 끄기 (zone-humsoc.js) -->
 <script src="b138.js"></script><!-- 컴퓨터연구소 138동: 연회색 석재 패널과 청록 가로 띠창, 둥근 파란 반사유리 계단탑, 얇은 캔틸레버 캐노피와 계단, 옥상 흰 퍼골라, 소나무 정원, window.B138, ?b138=0 끄기 (b138.js) -->
-<script src="zone-eng.js"></script><!-- 공대 구역: 30~39동, 43, 44-1, 공대간이식당, 실험동 40~48, 310~316동 절차 모델, 붉은광장 판석, 하유재 정자, 공대폭포 석축과 물줄기, window.ZoneEng, ?zeng=0 끄기 (zone-eng.js) -->
+<script src="zone-eng.js"></script><!-- 공대 구역: 30~39동, 43, 44-1, 공대간이식당, 실험동 40~48, 310~316동 절차 모델, 붉은광장 판석, 하유재 정자, window.ZoneEng, ?zeng=0 끄기 (zone-eng.js) -->
 <script src="campus-facades-60-149.js"></script>
 <script src="zone-south.js"></script><!-- 남쪽, 동쪽 구역 건물 묶음(수의대, 행정대학원, 환경대학원 하늘마당, 호암교수회관, 관악사, 연구공원, 130번대, 어린이집, 후문 수위실 등) 절차 모델, window.ZoneSouth, ?zs=0 끄기 (zone-south.js) -->
 <script src="campus-passages.js"></script>
@@ -1517,8 +1579,19 @@ if(HK("init",window.__g)!==true)welcome();
 <!-- (idle-mods.js가 쉬는 틈에 읽음) booth.js: 축제 부스 타이쿤: 학생회관 카드의 놀이, 철판 세 칸에 파전, 떡볶이, 어묵, 보온판 자동 서빙, 축제 주간 매출 1.5배, 동아리 부스, window.Booth (booth.js) -->
 <!-- (idle-mods.js가 쉬는 틈에 읽음) job-coop.js: 직업 상생 의뢰판(품앗이)과 1분 나침반(지금 뭐 하지?), window.JobCoop (job-coop.js) -->
 <!-- (idle-mods.js가 쉬는 틈에 읽음) skills-fun.js: 38개 신분 단계 0 현장 즉발 고유기와 관악 연쇄 공명 콤보, window.SkillsFun (skills-fun.js) -->
-<!-- (idle-mods.js가 쉬는 틈에 읽음) deepest.js: 컴퓨터공학부 딥러닝 학회 Deepest(deepest.ai): 301동 외벽 NeurIPS 스타일 리크루팅 공고 페이퍼, 주간 세미나 Q&A, 스피드런 AI 챌린지, AI Day 이벤트, window.Deepest (deepest.js) -->
-<script src="idle-mods.js" data-idle="farm.js ensemble.js busker.js sportsday.js radio.js photocontest.js roe-jump.js cluehunt.js pets.js sitcom.js booth.js robo-duck.js job-acts.js chat-quiz.js job-coop.js skills-fun.js deepest.js"></script><!-- 첫 화면에 필요 없는 놀이 모듈(텃밭, 합주실, 버스킹, 체육대회, 라디오, 사진 콘테스트, 노루 점핑, 보물찾기, 동반자, 시트콤, 축제 부스, 로봇 오리, 직업 몸짓 줄, 단톡 퀴즈, 상생 의뢰판, 현장 고유기, Deepest)은 게임이 뜬 뒤 쉬는 틈에 차례로 읽는다 (idle-mods.js, tools/loadsize.js) -->
+<!-- (idle-mods.js가 쉬는 틈에 읽음) deepest.js: 컴퓨터공학부 딥러닝 학회 Deepest(deepest.ai): 301동 외벽 NeurIPS 스타일 리크루팅 공고 페이퍼, 주간 세미나 Q&A, 스피드런 AI 챌린지, A100 실시간 학습 관제, AI Day 이벤트, window.Deepest (deepest.js) -->
+<!-- (idle-mods.js가 쉬는 틈에 읽음) chuno.js: 3D 대길 선배 NPC(펄럭이는 붉은 머플러), 관악 추노 런 3레인 달리기, 녹두거리 눈물의 국밥 끓이기, 관악 명장면 일러스트 화첩(11장), window.Chuno (chuno.js) -->
+<!-- (idle-mods.js가 쉬는 틈에 읽음) stargaze.js: 46동 천문대 3D 황동 망원경, 별자리 잇기 관측 8종(관악 샤자리 포함), 유성우 소원 캐치 20초 아케이드, 별자리 도감, window.Stargaze (stargaze.js) -->
+<!-- (idle-mods.js가 쉬는 틈에 읽음) cafe-barista.js: 학생회관 앞 3D 커피 카트, 관악 라떼 아트 그리기 5종, 천원의 아침밥 학식 러시, 캠퍼스 미식 도장판 6곳, window.CafeBarista (cafe-barista.js) -->
+<!-- (idle-mods.js가 쉬는 틈에 읽음) art-atelier.js: 미술관(151동) 3D 야외 이젤, 8x8 캠퍼스 도트 스케치북과 명작 모작 챌린지 5종, 내 작품 전시회, 규장각 고문서 복원 퍼즐 3권, window.ArtAtelier (art-atelier.js) -->
+<!-- (idle-mods.js가 쉬는 틈에 읽음) club-skills.js: 35개 전 동아리 가입 즉시 해금 현장 특수 스킬(직급 Lv.1~4 성장, 20% 대성공 반전, 3D 오라, NPC 반응), 8종 겸업 시너지 필살기, 단축키 6~9 동아리 스킬 바(#cs-bar), 동방 길 안내 등 동아리 UX 개선, window.ClubSkills (club-skills.js) -->
+<!-- (idle-mods.js가 쉬는 틈에 읽음) codex-plus.js: 몬스터 도감(#wl-dex) 실시간 검색, 상태 필터, 지금 자리 수색 버튼, 5분 유인 및 서식지 자동 이동, 6단계 도감 달성 보상 상자, 6대 도감 통합 백과사전 허브, window.CodexPlus (codex-plus.js) -->
+<!-- (idle-mods.js가 쉬는 틈에 읽음) job-depth.js: 38개 전 신분 3라운드 본업 현장 시프트(딜레마 + 타이밍 캔버스 + 피날레), 신분별 2갈래 전문화 특성 76종(Lv.1~3 집중 오라), 10대 교차 커리어 시너지 및 38직업 마스터리 명함 도감, window.JobDepth (job-depth.js) -->
+<!-- (idle-mods.js가 쉬는 틈에 읽음) campus-daily.js: 오늘의 관악 챌린지 4종 스탬프 보물상자, 4계절 훈풍 축복 오라, 1교시 셔틀 테트리스 대시 3레인 아케이드, window.CampusDaily (campus-daily.js) -->
+<!-- (idle-mods.js가 쉬는 틈에 읽음) monster-arena.js: 6대 캠퍼스 시련 보스 턴제 전략 배틀(JobDepth 특성 필살기 + ClubSkills 협공), 도감 몬스터 파트너 응원 오라, window.MonsterArena (monster-arena.js) -->
+<!-- (idle-mods.js가 쉬는 틈에 읽음) gwanak-brew.js: 자하연 3D 원목 약수 다실, 8종 캠퍼스 특제 음료 온도 우려내기 미니게임, 어디서나 마시는 휴대용 버프 보온병, window.GwanakBrew (gwanak-brew.js) -->
+<!-- (idle-mods.js가 쉬는 틈에 읽음) job-specs.js: 38개 전 신분 1차, 2차, 3차 전직 갈래(29개 신분 58개 트랙 확장)와 전문 기술, 동물과 기사 야외 전용 전직 시험, window.JobSpecs (job-specs.js) -->
+<script src="idle-mods.js" data-idle="engineering-falls-details.js streetscape.js road-north-details.js mountain-trail-art.js residence-courtyard.js road-east-fixtures.js farm.js ensemble.js busker.js sportsday.js radio.js photocontest.js roe-jump.js cluehunt.js pets.js sitcom.js booth.js robo-duck.js job-acts.js chat-quiz.js job-coop.js job-specs.js skills-fun.js deepest.js chuno.js stargaze.js cafe-barista.js art-atelier.js club-skills.js codex-plus.js job-depth.js campus-daily.js monster-arena.js gwanak-brew.js"></script><!-- 첫 화면에 필요 없는 놀이 모듈(텃밭, 합주실, 버스킹, 체육대회, 라디오, 사진 콘테스트, 노루 점핑, 보물찾기, 동반자, 시트콤, 축제 부스, 로봇 오리, 직업 몸짓 줄, 단톡 퀴즈, 상생 의뢰판, 전 신분 1/2/3차 전직 갈래, 현장 고유기, Deepest, 관악 추노 화첩, 천문대 관측소, 카페 바리스타, 미대 규장각 작업실, 동아리 특수 스킬과 시너지, 통합 도감과 몬스터 수색, 38직업 심화 현장 시프트, 오늘의 관악 챌린지 보드와 셔틀 대시, 관악 몬스터 아레나와 파트너 응원대, 관악 약수 다실과 특제 보온병)은 게임이 뜬 뒤 쉬는 틈에 차례로 읽는다 (idle-mods.js, tools/loadsize.js) -->
 <script src="rpg-grow.js"></script><!-- 성장 심화: 행동으로 오르는 솜씨 5가지, 잠과 컨디션, 인연 약속과 ♥5 혜택, 주간 시험과 회고, 사건 카드 솜씨 선택지 (rpg-grow.js, window.Grow) -->
 <script src="rpg-peak.js"></script><!-- 고레벨 성장과 엔드게임: 전문화(Lv 15), 명성(Lv 20, 상한 Lv 40 뒤에도), 주간 도전, 기말 주간 연쇄 보스, 숨은 탐험 기록, 탈것 도장, 명예의 벽, 새 학기 (rpg-peak.js) -->
 <script src="rpg-tree.js"></script><script src="skills-ext.js"></script><!-- 월드 기술(MP, 대기 시간, 빠른 칸 1~5), 직업 고유 기술, 스킬 상시 효과 연결 (skills-ext.js) --><script src="vitals.js"></script><script src="mishaps.js"></script><script src="orbs.js"></script><!-- 구슬 게이지(HP, MP, 기력 유리 구슬, 설정에서 구슬/바)와 월드 회복 구슬(전투, 사건, 채집 때 떨어짐, 회복 샘), window.Orbs (orbs.js) --><!-- HP, MP, 기력 세 줄 바와 초상, 쓰러짐과 랜덤 리스폰, 보건진료소, 상태 이상 아이콘, 피해 숫자, 레벨업 연출, 캐릭터 정보 창, window.Vitals (vitals.js) --><!-- 통합 스킬트리: 공통 5갈래 80노드, 전직별 직업 트리, 전투 기술, 생활 기술, 노드 그래프 화면 (rpg-tree.js) -->
@@ -1536,5 +1609,5 @@ if(HK("init",window.__g)!==true)welcome();
 <script src="lecture-fun.js"></script><!-- 수업 듣는 재미: 실제 과목 45개의 오늘의 수업 카드 360장(lectures.json), 출석하면 강의 장면, 필기와 고개 들기 집중 놀이, 확인 문제, 질문하기, 청강, 배운 것 노트, 쪽지시험과 중간, 기말의 배운 것 문제. window.LectureFun -->
 <script src="flowerbeds.js"></script><!-- 초록 둔덕 정리(차도, 인도, 광장 위는 숨기고 잔디 위는 낮게), 교통섬, 분리대 계절 꽃 화단, window.FlowerBeds, ?beds=0 끄기 (flowerbeds.js) -->
 <script src="plinth-fix.js"></script><!-- 뜬 건물 밑 기단 치마: 도로 고르기, 땅 삼각형 때문에 바닥과 땅 사이가 뜬 구간에 외곽선 따라 석재 띠(그리기 호출 1), 301, 302 제외, window.PlinthFix, ?plinth=0 끔 (plinth-fix.js) -->
-<script src="streetscape.js"></script><!-- 길거리 풍경: 연석 따라 가로등(엇갈림), 횡단보도 볼라드와 표지, 과속방지턱, 제한속도 표지, 산비탈 가드레일, 정류장 표지, 출입구 쓰레기통, 금연 표지, 자전거 거치대, 자판기, 게시판, 배달 오토바이, 카페 입간판, 주차장 차, window.Streetscape, ?street=0 끄기 (streetscape.js) -->
+
 <script src="ui-phone.js"></script><!-- 휴대폰 화면 정리: 구역 배치, 가운데 기둥 우선순위, 💬 채팅 하단 시트, 창은 키보드 위 시트, 길게 누르기 말풍선 (ui-phone.js) -->

@@ -220,17 +220,19 @@ function buildPerson(kind,opt={}){
 /* ───────── 걷기 애니메이션 + LOD ───────── */
 const RIGS=new Set();
 function animate(dt,cam){
+  const low=!!(window.GFX&&GFX.tier==="low"),limbFar=low?85:140,shFar=low?45:90,accFar=low?35:70;
   for(const g of RIGS){const r=g.userData.rig;if(!g.parent){continue;}
+    if(!g.visible||g.parent.visible===false)continue;
     const wp=g.parent.isScene?g.position:g.getWorldPosition(tmpV);
-    const vis=g.visible&&(!g.parent.visible===false);
-    if(!g.visible)continue;
     const d=cam?wp.distanceTo(cam.position):0;
-    const near=d<140;const limbs=[r.lL,r.lR,r.aL,r.aR];
-    for(const l of limbs)l.visible=near;r.torso.castShadow=d<90;
-    if(r.acc)r.acc.visible=d<(ACC_FAR.v);
+    const near=d<limbFar;
+    if(r.lL.visible!==near){r.lL.visible=r.lR.visible=r.aL.visible=r.aR.visible=near;}
+    r.torso.castShadow=d<shFar;
+    if(r.acc)r.acc.visible=d<accFar;
     if(!near)continue;
     const mv=r.lx===null?0:Math.hypot(wp.x-r.lx,wp.z-r.lz);r.lx=wp.x;r.lz=wp.z;
     const spd=dt>0?mv/dt:0;const target=spd>0.3&&spd<400?Math.min(1,spd/2.2):0;r.amp+=(target-r.amp)*Math.min(1,dt*8);
+    if(r.amp<0.005&&target===0)continue;
     r.ph+=Math.min(mv,1.2)*3.2;const s=Math.sin(r.ph)*0.7*r.amp;
     r.lL.rotation.x=s;r.lR.rotation.x=-s;r.aL.rotation.x=-s*0.8;r.aR.rotation.x=s*0.8;
     r.torso.position.y=Math.abs(Math.cos(r.ph))*0.04*r.amp;}
@@ -588,7 +590,8 @@ function attach(G){
   try{const ds=document.createElement("script");ds.src="details.js";ds.onerror=()=>{};document.body.appendChild(ds);}catch(e){}
   // 루프: 애니메이션, 플레이어 역할 변경 감지, 밤 조명
   let last=performance.now(),chk=0;
-  (function tick(now){const dt=Math.min(0.1,(now-last)/1000);last=now;
+  (function tick(now){if(document.hidden){last=now;requestAnimationFrame(tick);return;}
+    const dt=Math.min(0.1,(now-last)/1000);last=now;
     try{animate(dt,G.camera);if(API.ambient)API.ambient(dt);
       chk-=dt;if(chk<=0){chk=1;const k=playerKind(G);if(k!==API.stats.player)API.setPlayerLook(k);
         const h=G.hourOf();glowM.opacity=(h>=18.5||h<6)?0.95:0;}

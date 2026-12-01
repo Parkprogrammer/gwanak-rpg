@@ -175,8 +175,11 @@ function buildFlag(){const TH=window.THREE;if(!TH||!G||!G.scene)return;const f=f
   const cloth=new TH.Mesh(new TH.PlaneGeometry(2.4,1.5,6,1),new TH.MeshBasicMaterial({map:tex,side:TH.DoubleSide}));cloth.position.set(1.25,6.1,0);cloth.name="cupCloth";
   const top=new TH.Mesh(new TH.SphereGeometry(0.18,8,6),new TH.MeshBasicMaterial({color:0xffd36b}));top.position.y=7.1;
   g.add(pole,cloth,top);g.position.set(x,T(()=>G.hAt(x,z),0),z);g.rotation.y=Math.atan2(vx,vz)+Math.PI/2;g.name="cupFlag";g.userData.col=f.c;G.scene.add(g);flag=g;flagCol=f.c+f.lead;}
-function flagFrame(){if(!flag||!G||!G.P)return;const v=Math.hypot(flag.position.x-G.P.x,flag.position.z-G.P.z)<600;flag.visible=v;if(!v)return;
-  const cl=flag.children[1];const p=cl.geometry.attributes.position;const t=performance.now()/600;for(let i=0;i<p.count;i++){const px=p.getX(i);p.setZ(i,Math.sin(t+px*2.2)*0.12*(px+1.2)/2.4);}p.needsUpdate=true;}
+let flagCullT=0;
+function flagFrame(){if(document.hidden||!flag||!G||!G.P)return;const now=performance.now();
+  if(!flag.visible&&now-flagCullT<250)return;flagCullT=now;
+  const v=Math.hypot(flag.position.x-G.P.x,flag.position.z-G.P.z)<420;flag.visible=v;if(!v)return;
+  const cl=flag.children[1];const p=cl.geometry.attributes.position;const t=now/600;for(let i=0;i<p.count;i++){const px=p.getX(i);p.setZ(i,Math.sin(t+px*2.2)*0.12*(px+1.2)/2.4);}p.needsUpdate=true;}
 
 /* ── 휴식 안내 (끌 수 있음) ── */
 function restTick(dt){if(document.hidden)return;S.playMs+=dt;if(!S.rest)return;const per=window.UIOpt?UIOpt.restMs():3600e3;/* 설정 › 휴식 안내 주기 */if(!per)return;if(S.playMs-S.restAt>=per){S.restAt=S.playMs;save();

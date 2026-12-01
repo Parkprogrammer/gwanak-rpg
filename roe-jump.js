@@ -235,18 +235,19 @@ K.spot(()=>!G.P.inside&&Math.hypot(G.P.x-NOTE[0],G.P.z-NOTE[1])<3.5,()=>{try{if(
 K.spot(()=>R.state==="idle"&&unlocked()&&!G.P.inside&&Math.hypot(G.P.x-START[0],G.P.z-START[1])<7,start,()=>lstep()===ST_COURSE?L("🦌 노루 따라 점프 코스 시작","🦌 Start the jump course with the deer"):L("🦌 노루 점핑 타임 어택 (최고 {s})","🦌 Roe deer jumping time attack (best {s})",S().best?S().best.toFixed(1)+"s":"-"));
 
 /* ───────── 매 프레임 ───────── */
-let slow2=0,last=performance.now(),pv=0,px0=G.P.x,pz0=G.P.z,slow=0;
+let slow2=0,last=performance.now(),pv=0,px0=G.P.x,pz0=G.P.z,slow=0,farMountain=false;
 function frame(now){const rdt=Math.min(0.1,(now-last)/1000);last=now;
+  if(document.hidden){requestAnimationFrame(frame);return;}
   try{const P=G.P,sp=Math.max(0.0001,G.speed||1);const mv=Math.hypot(P.x-px0,P.z-pz0)/Math.max(0.001,rdt)/sp;px0=P.x;pz0=P.z;pv+=(mv-pv)*Math.min(1,rdt*6);
-    raceTick(rdt);
-    if(R.state==="idle"){const k=lstep();
+    if(R.state!=="idle")raceTick(rdt);
+    else if(!farMountain){const k=lstep();
       if(k===ST_TRUST&&!P.inside)trustTick(rdt,pv);
       else if(TR.on&&k!==ST_TRUST){TR.on=false;}
       // 출발점의 안내 노루(4단계, 다 푼 뒤 타임 어택)
       if(k>=ST_COURSE&&!TR.on){const C=CR();const dS=Math.hypot(P.x-START[0],P.z-START[1]);if(C){if(dS<120&&!C.guide.active){const q=at(6);C.guideOn(q.x,q.z,-Math.atan2(q.dz,q.dx));}else if(dS>160&&C.guide.active)C.guideOff();}}}
-    if((slow+=rdt)>0.5){slow=0;const dc=Math.hypot(P.x-146,P.z-1630);const k=lstep();showProps(dc<450&&k>=ST_TRUST,k>=ST_COURSE||R.state!=="idle");}
+    if((slow+=rdt)>0.5){slow=0;const dc=Math.hypot(P.x-146,P.z-1630);farMountain=dc>480&&R.state==="idle"&&!TR.on;const k=lstep();showProps(dc<450&&k>=ST_TRUST,k>=ST_COURSE||R.state!=="idle");}
     if(props&&props.hm.visible)props.hm.material.opacity=0.55+Math.sin(now/380)*0.25;
-    bubTick(rdt);if((slow2+=rdt)>0.5){slow2=0;poetTick();poemWatch();}}catch(e){if(!API._err){API._err=1;console.warn("[roe-jump]",e);}}
+    if(BUB.s)bubTick(rdt);if((slow2+=rdt)>0.5){slow2=0;poetTick();poemWatch();}}catch(e){if(!API._err){API._err=1;console.warn("[roe-jump]",e);}}
   requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 Object.assign(API,{start,stop,jump,cheer,deerSay,NOTE,POET,poemCard,build,get J(){return J;},trust:()=>TR,ready:true});

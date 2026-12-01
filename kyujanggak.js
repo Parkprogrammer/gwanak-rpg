@@ -37,6 +37,10 @@ function toGeo(A){const g=new T.BufferGeometry();g.setAttribute("position",new T
 function addGeo(A,geo,m,k,uv){const g=geo.index?geo.toNonIndexed():geo;g.computeVertexNormals();const P=g.attributes.position,N=g.attributes.normal;const v=new T.Vector3(),nv=new T.Vector3();const nm=new T.Matrix3().getNormalMatrix(m);
   for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(m);nv.fromBufferAttribute(N,i).applyMatrix3(nm).normalize();A.p.push(v.x,v.y,v.z);A.n.push(nv.x,nv.y,nv.z);A.u.push(uv[0],uv[1]);
     const kk=typeof k==="function"?k(v,i):k;A.c.push(kk[0],kk[1],kk[2]);}if(g!==geo)g.dispose();}
+// Ismoon, Kyujanggak Institute for Korean Studies 2019 (CC BY-SA 4.0), and SNU campus-map F_BUILD_0000112.
+API.forecourt=[[-94.2,-65.0],[-89.9,-72.0],[-83,-74.2],[-64,-73.8],[-61.8,-67.3],
+  [-65.9,-55.3],[-74.3,-63.9],[-82.8,-56.1],[-87.5,-61.2]];
+API.inForecourt=(x,z)=>x>=-94.2&&x<=-61.8&&z>=-74.2&&z<=-55.3&&pip(x,z,API.forecourt);
 function pip(x,z,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
 function segD(x,z,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],L2=dx*dx+dz*dz||1;const t=clamp(((x-a[0])*dx+(z-a[1])*dz)/L2,0,1);return Math.hypot(a[0]+dx*t-x,a[1]+dz*t-z);}
 let sd=103;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
@@ -112,7 +116,7 @@ function run(G){
 
   const K={roof:col("#e6eaee"),ridge:col("#8d939a"),fascia:col("#e2e0da"),soffit:col("#c9c7c1"),gable:col("#6e6a66"),gableTrim:col("#d8d4cb"),
     brick:col("#8f9195"),brickDark:col("#7c7f84"),stone:col("#c9c6be"),stoneW:col("#b8b4ab"),pave:col("#d5d1c8"),panel:col("#5d6168"),fasciaDark:col("#4a4e54"),
-    core:col("#bdbbb5"),rail:col("#eef0f0"),tower:col("#66696d"),canopy:col("#d0cec8"),
+    core:col("#bdbbb5"),rail:col("#eef0f0"),tower:col("#66696d"),canopy:col("#d0cec8"),trunk:col("#6a4b35"),
     juniper:col("#4f7a32"),shrub:col("#48663a"),soil:col("#5d4a3a"),rock:col("#c0b6a4"),metal:col("#9aa0a6")};
   const UVS=2.4;// 텍스처 한 장 = 2.4m
 
@@ -380,10 +384,22 @@ function run(G){
         box2(Wl,P,la-0.46,la+0.46,lo-0.46,lo+0.46,lg+1.84,lg+2.0,K.pave);
         box2(Wl,P,la-0.26,la+0.26,lo-0.26,lo+0.26,lg+2.0,lg+2.14,K.pave);
         box2(Wl,P,la-0.09,la+0.09,lo-0.09,lo+0.09,lg+2.14,lg+2.3,K.canopy);}}
-    // 앞 판석 마당(땅 위 얇은 판)
-    {
-      for(let k=0;k<4;k++){const o0=0.1+k*2.4,o1=o0+2.4;const pts=[P(-cw/2-1,o0,0),P(cw/2+1,o0,0),P(cw/2+1,o1,0),P(-cw/2-1,o1,0)];if(pts.some(q=>nearRoad(q[0],q[2],0)))break;
-        for(const q of pts)q[1]=hAt(q[0],q[2])+0.05;quad(Wl,pts[0],pts[1],pts[2],pts[3],[0,0],[cw/1.2,0],[cw/1.2,2],[0,2],K.pave,[0,1,0]);}}
+    // Four slatted square planters separate the stone forecourt from the walk.
+    // The central pedestrian approach and the existing exhibition entrance remain open.
+    const finish=window.Roads?.groundHeight||hAt;
+    for(const [i,x] of [-89.2,-84.6,-80.0,-75.4].entries()){
+      const z=-70.4-(x+89.2)*.13,ground=finish(x,z);
+      const place=(u,v,y)=>[x+u*.992+v*.129,y,z-u*.129+v*.992];
+      box2(Wl,place,-.46,.46,-.46,.46,ground-.04,ground+.67,K.trunk);
+      for(const h of [.15,.31,.47,.63])box2(Wl,place,-.475,.475,-.475,.475,ground+h,ground+h+.035,K.soil);
+      box2(Wl,place,-.42,.42,-.42,.42,ground+.67,ground+.69,K.soil);
+      for(let j=0;j<3;j++){
+        const pos=place((j-1)*.19,.08*(j%2),ground+.80);
+        const transform=new T.Matrix4().compose(new T.Vector3(...pos),new T.Quaternion(),new T.Vector3(.25,.22,.26));
+        addGeo(Wl,ICO,transform,i===0?K.juniper:j===1?col("#d2a533"):K.shrub,PLAIN);
+      }
+    }
+    API.stats.forecourtPlanters=4;
     // 표지석: 입구 옆 바깥, 길에서 비켜 놓는다
     let rp=null;for(const [al,ou] of [[-(cw/2+5),7],[cw/2+5,7],[-(cw/2+4),11],[cw/2+4,11],[-(cw/2+8),5],[cw/2+8,5],[-(cw/2+3),4.5]]){const q=P(al,ou,0);if(freeAt(q[0],q[2],2.5)){rp=[q[0],q[2]];break;}}
     if(rp){const ry=Math.atan2(e.nx,e.nz);const gy=hAt(rp[0],rp[1]);const rg=new T.IcosahedronGeometry(1,tierLow?1:2);const pa=rg.attributes.position;
@@ -410,7 +426,7 @@ function run(G){
     const e=G0.edges[Math.floor(rnd()*G0.edges.length)];
     if(ent&&e===ent&&rnd()<.7)continue;
     const f=rnd(),o=4+rnd()*6,x=e.a[0]+(e.c[0]-e.a[0])*f+e.nx*o,z=e.a[1]+(e.c[1]-e.a[1])*f+e.nz*o;
-    if(freeAt(x,z,2)&&pines.every(t=>Math.hypot(t.x-x,t.z-z)>3))pines.push({x,y:hAt(x,z)-.3,z,height:7+rnd()*4,width:5+rnd()});
+    if(!API.inForecourt(x,z)&&freeAt(x,z,2)&&pines.every(t=>Math.hypot(t.x-x,t.z-z)>3))pines.push({x,y:hAt(x,z)-.3,z,height:7+rnd()*4,width:5+rnd()});
   }
   API.stats.trees=pines.length;
   const meshes=[mkMesh(G0.R,M.roof,true),mkMesh(G0.Wl,M.wall,true),mkMesh(G0.Gl,M.glass,false),mkMesh(G0.Tx,M.text,false)].filter(Boolean);meshes.forEach(m=>near.add(m));

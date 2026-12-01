@@ -1,0 +1,105 @@
+// 관악 몬스터 아레나 & 파트너 응원대(monster-arena.js) Node 검증: node tests/monsterarenanode.js
+"use strict";
+const fs=require("fs"),path=require("path"),vm=require("vm");
+const root=path.join(__dirname,"..");
+const rd=f=>fs.readFileSync(path.join(root,f),"utf8");
+let fail=0;
+const ok=(n,c,i)=>{console.log((c?"PASS ":"FAIL ")+n+(c?"":" "+JSON.stringify(i||"").slice(0,300)));if(!c)fail++;};
+
+const src=rd("monster-arena.js");
+const html=rd("index.html");
+
+ok("index.html data-idle에 monster-arena.js 등록",/data-idle="[^"]*\bmonster-arena\.js\b/.test(html));
+ok("monster-arena.js 문법 정상",(()=>{try{new Function(src);return true;}catch(_){return false;}})());
+ok("가운뎃점(·) 없음",!src.includes("·"));
+ok("밤샘 소재 없음",!/밤샘|철야|새벽까지/.test(src));
+
+const cards=[],toasts=[],entries=[],buffs=[],signs=[],spots=[],dormGiven=[];
+let activeKeyFn=null,btnMap={};
+const fakeNode=(tag)=>({
+  tagName:(tag||"div").toUpperCase(),className:"",id:"",textContent:"",innerHTML:"",dataset:{},style:{},children:[],hidden:false,
+  appendChild(x){this.children.push(x);return x;},
+  querySelector(){return null;},
+  querySelectorAll:()=>[]
+});
+const doc={
+  head:fakeNode("head"),body:fakeNode("body"),hidden:false,
+  getElementById:id=>id==="ma-css"?null:fakeNode("div"),
+  createElement:tag=>fakeNode(tag),
+  querySelectorAll:sel=>{
+    if(sel==="#cbody [data-mv]"){
+      btnMap={};
+      return ["STA","INT","CHA","LUK","guard","ult","club","tea"].map(mv=>{
+        const b={dataset:{mv},onclick:null};btnMap[mv]=b;return b;
+      });
+    }
+    return [];
+  }
+};
+const G={P:{x:0,z:0,st:60,pay:0,rep:0},ADMIN:{c:[120,180]},freeSpot:(x,z)=>[x,z],cardOpen:(t,s,h)=>cards.push({t,s,h}),act(){},closeCard(){}};
+const jdState={pts:1,roles:{student:{mxp:50,perk:"st_note",plv:{st_note:2}}}};
+let thermosCups=[{id:"yaksu_yuja",grade:"S"}];
+const PlayKit={
+  L:(ko,en,...a)=>{let i=0;return ko.replace(/\{[s#]\}/g,()=>String(a[i++]));},
+  E:s=>String(s),T:(f,d)=>{try{const v=f();return v===undefined?d:v;}catch(_){return d;}},
+  G:()=>G,day:()=>2,
+  snd:()=>{},toast:m=>toasts.push(m),
+  store:(_,f)=>({S:f(),save(){}}),
+  cap:()=>{},grant:(_,__,o)=>({xp:o.xp||0,money:o.money||0,rep:o.rep||0}),gotTxt:r=>`+${r.money}원, +${r.xp} XP`,
+  card:(t,s,h)=>cards.push({t,s,h}),act(){},
+  keys:fn=>{activeKeyFn=fn;return ()=>{if(activeKeyFn===fn)activeKeyFn=null;};},
+  sign:(x,z,l)=>signs.push({x,z,l}),
+  spot:(t,fn,h)=>spots.push({t,fn,h}),
+  entry:(id,o)=>entries.push({id,o}),
+  ready:fn=>fn(G)
+};
+const ctx={
+  window:null,document:doc,location:{search:""},console,PlayKit,Date,Math,
+  __rpg:{lv:12,role:"student"},
+  RPGX:{_:{stat:()=>10},_story:{S:{titles:[]}}},
+  Peak:{Z:{spec:{student:"acad"},adv:{student:true},adv3:{}},SPECS:{student:[{id:"acad",n:"학부 연구생"}]},JOBX:{acad:{n2:"수석 장학생",n3:"관악의 석학"}}},
+  GwanakBrew:{S:()=>({thermos:thermosCups}),drinkThermos:()=>{if(!thermosCups.length)return false;thermosCups.shift();return true;}},
+  JobDepth:{S:()=>jdState,DEPTH:{student:{perks:[{id:"st_note",i:"📒",n:"시험 족보 정독가",shiftFx:"zone"}]}},getRoleState:()=>jdState.roles.student},
+  Clubs:{C:{joined:["deepest"]},rankIdx:()=>2,nm:()=>"Deepest"},
+  ClubSkills:{CLUB_SK:{deepest:{i:"🧠",n:"딥러닝 어텐션"}}},
+  Wild:{S:{reg:{duck:1}},BY:{duck:{id:"duck",n:"선배 오리",e:"🦆",weak:"CHA"},hill:{id:"hill",n:"공대 오르막",e:"⛰️",weak:"STA"}}},
+  DormRoom:{has:()=>false,give:(id,why)=>dormGiven.push({id,why})},
+  Skills:{addBuff:(src,b,dur)=>buffs.push({src,b,dur})},
+  Vitals:{stMax:100}
+};
+ctx.window=ctx;
+vm.runInNewContext(src,ctx);
+const MA=ctx.window.MonsterArena;
+
+ok("MonsterArena 초기화, 6대 시련 보스, 3D 표지판, E 스팟, FunHub 입구 등록",
+  !!(MA&&MA.ready&&MA.BOSSES.length===6&&signs.length===1&&spots.length===1&&entries.some(e=>e.id==="monsterarena")));
+
+// 파트너 몬스터 지정: 미등록 거부, 등록 수락 + 10분 응원 오라 발동 & 재충전 쿨타임
+const badP=MA.setPartner("hill");
+const goodP=MA.setPartner("duck");
+const bf1=MA.activatePartnerBuff();
+const bf2=MA.activatePartnerBuff();
+ok("파트너 몬스터 지정(등록 검증) 및 10분 응원 오라 + 쿨타임 보호",
+  !badP&&goodP&&bf1&&!bf2&&buffs.some(b=>b.src==="arena:partner"),{badP,goodP,bf1,bf2});
+
+// 허브 열림 + 턴제 보스 배틀 완주(동아리 협공 + 보온병 무료 회복 + 전직 증폭 필살기 + 약점 공격)
+cards.length=0;
+MA.openHub(null);
+ok("아레나 로비 정상 열림(전직 단계 및 보온병 표시)",cards.length===1&&/몬스터 아레나/.test(cards[0].t)&&/수석 장학생/.test(cards[0].h));
+
+MA.startBattle("monday_lord");
+if(btnMap.tea&&btnMap.tea.onclick)btnMap.tea.onclick(); // 보온병 턴 소모 없는 회복
+ok("전투 중 보온병 특제 차 무료 마시기 연동",thermosCups.length===0);
+if(btnMap.club&&btnMap.club.onclick)btnMap.club.onclick(); // 동아리 1회 협공 소환
+for(let i=0;i<15&&MA.S().wins===0;i++){
+  if(activeKeyFn){
+    activeKeyFn({key:"6"}); // 필살기 가능하면 발동
+    if(MA.S().wins>0)break;
+    activeKeyFn({key:"3"}); // CHA 약점 공략
+  }
+}
+ok("보스 시련 턴제 승리, 최초 돌파 보너스 & JobDepth 특성 포인트 +1 연동",
+  MA.S().wins===1&&MA.S().cleared.monday_lord===1&&jdState.pts===2,{wins:MA.S().wins,cleared:MA.S().cleared,pts:jdState.pts});
+
+console.log(fail?`\n${fail} FAIL`:"\nALL OK");
+process.exit(fail?1:0);

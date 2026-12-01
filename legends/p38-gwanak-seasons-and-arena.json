@@ -1,0 +1,382 @@
+{
+ "id": "p38",
+ "name": "관악의 설경과 벚꽃: 정문 붕어빵에서 도서관 옥상 정원까지",
+ "about": "눈 내리는 정문 앞 따뜻한 붕어빵 수레의 겨울 이야기와, 벚꽃이 흩날리는 도서관 옥상 정원의 봄 스케치북 이야기를 담은 전용 일러스트 창작 팩.",
+ "en": {
+  "name": "Snow and Blossoms of Gwanak: Winter Gate to Spring Library",
+  "about": "An illustrated original story pack pairing a cozy winter bungeoppang cart at the snowy Main Gate with a sunlit spring sketchbook on the Central Library rooftop garden."
+ },
+ "items": {
+  "winter_mitten_charm": {
+   "n": "정문 첫눈 붕어빵 키링",
+   "slot": "acc",
+   "fx": {"STA": 2, "CHA": 2},
+   "d": "노릇하게 구워진 미니 붕어빵과 빨간 털장갑이 달린 따뜻한 겨울 키링. 체력 +2, 매력 +2",
+   "en": {
+    "n": "Snowy Gate Bungeoppang Charm",
+    "d": "A cozy winter charm shaped like a golden bungeoppang and tiny red mittens. STA +2, CHA +2"
+   }
+  },
+  "blossom_bookmark_pin": {
+   "n": "도서관 옥상 벚꽃 책갈피 핀",
+   "slot": "acc",
+   "fx": {"INT": 2, "LCK": 2},
+   "d": "봄 햇살 아래 벚꽃잎 한 장을 투명하게 눌러 담은 황동 책갈피 핀. 지능 +2, 행운 +2",
+   "en": {
+    "n": "Spring Rooftop Blossom Bookmark Pin",
+    "d": "A translucent brass bookmark pin preserving a single spring cherry petal. INT +2, LCK +2"
+   }
+  }
+ },
+ "legends": [
+  {
+   "id": "winter_gate_bungeoppang",
+   "name": "눈 내리는 정문, 붕어빵 할머니의 온기",
+   "cat": "마음에 남는 이야기",
+   "emoji": "❄️",
+   "teaser": "눈발이 날리는 정문 옆 빨간 천막 수레에 팥 붕어빵과 슈크림 붕어빵이 막 구워졌대. 학생회관 앞까지 따뜻한 봉투를 전해 줄 손길이 필요하대!",
+   "lore": "(지어낸 이야기) 관악산 위로 함박눈이 흩날리는 겨울 해 질 녘, 정문 가로등 불빛 아래 김이 모락모락 오르는 작은 붕어빵 수레는 하교하는 모든 관악인의 손을 녹여 주는 따뜻한 등대다.",
+   "src": "관악 정문의 겨울 설경과 따뜻한 붕어빵 나눔을 담아 지어낸 창작 이야기.",
+   "when": {"h": [8, 22]},
+   "en": {
+    "name": "Snowy Main Gate and Warm Bungeoppang",
+    "cat": "Stories that stay",
+    "teaser": "A fresh batch of red-bean and custard bungeoppang just came off the iron by the snowy Main Gate—someone needs a hand delivering warm bags to the Student Center!",
+    "lore": "(Fictional story) At snowy winter dusk beneath the glowing lamps of the Main Gate, a steaming red-awning pastry cart warms cold hands and tired smiles on the walk home.",
+    "src": "An original winter slice-of-life story set at Gwanak's Main Gate."
+   },
+   "steps": [
+    {
+     "at": {"poi": "^(서울대정문|서울대학교 정문)$", "r": 45, "label": "정문 앞 눈 내리는 붕어빵 수레"},
+     "img": "art/gwanak-winter-snow-gate.jpg",
+     "title": "가로등 아래 김이 오르는 빨간 천막",
+     "txt": "하얀 눈발이 가로등 불빛에 반짝이는 정문 앞. 빨간 천막 아래서 붕어빵 할머니가 인자하게 웃으며 종이봉투를 내민다. \"학생, 마침 잘 왔네! 학생회관 앞 셔틀 안내하는 친구들이 추울 텐데, 이 따끈한 붕어빵 봉투 좀 전해 줄 수 있겠수?\"",
+     "en": {
+      "title": "Steaming Red Awning Beneath Streetlamps",
+      "txt": "Snowflakes sparkle under golden streetlamps beside the Main Gate. Under a cozy red awning, the bungeoppang grandmother smiles warmly with a paper bag: \"Just in time, dear! Could you bring these hot pastries to the volunteers helping by the Student Center shuttle stop?\""
+     },
+     "choices": [
+      {
+       "label": "\"식기 전에 얼른 전해 드릴게요!\" 두 손으로 종이봉투를 감싼다",
+       "txt": "고소한 팥 향기와 따스한 온기가 손끝에서 마음까지 스르르 퍼진다.",
+       "memo": "눈 내리는 정문 앞 붕어빵 수레에서 따끈한 봉투를 맡았다.",
+       "fx": {"xp": 20, "st": 15, "rep": 1},
+       "en": {
+        "label": "\"I'll deliver them while they're piping hot!\" Cup the warm bag in both hands",
+        "txt": "Sweet roasted-batter warmth spreads straight from your mittens to your heart.",
+        "memo": "Picked up a warm bag of bungeoppang at the snowy Main Gate cart."
+       }
+      }
+     ]
+    },
+    {
+     "at": {"dong": "63", "r": 55, "label": "학생회관(63동) 앞 셔틀 정류장"},
+     "img": "art/gwanak-winter-snow-gate.jpg",
+     "title": "눈길 위 나누어 먹는 바삭한 한 입",
+     "txt": "학생회관 앞에서 눈을 쓸며 셔틀 동선을 안내하던 학생들과 미화원 어르신이 반갑게 웃는다. \"우와, 아직도 김이 폴폴 나네요! 정말 고마워요! 이 보온병 생강차 한 컵 할머니께 꼭 전해 주세요!\"",
+     "en": {
+      "title": "Crisp Warm Bites on the Snowy Path",
+      "txt": "Outside the Student Center, students and staff sweeping the snowy walkway beam with gratitude: \"Whoa, they're still steaming! Please bring this thermos cup of hot ginger tea back to the grandmother!\""
+     },
+     "choices": [
+      {
+       "label": "향긋한 생강차 보온병을 품에 안고 정문으로 돌아간다",
+       "txt": "추운 겨울바람 속에서도 캠퍼스 전체가 한 식구처럼 포근하게 느껴진다.",
+       "memo": "학생회관 앞에서 붕어빵을 나누고 따뜻한 생강차를 받아 정문으로 향했다.",
+       "fx": {"xp": 24, "st": 18, "rep": 1},
+       "en": {
+        "label": "Tuck the fragrant ginger tea close and head back to the Main Gate",
+        "txt": "Even in crisp winter wind, the whole campus feels warm like one family.",
+        "memo": "Shared the pastries at the Student Center and carried ginger tea back to the Gate."
+       }
+      }
+     ]
+    },
+    {
+     "at": {"poi": "^(서울대정문|서울대학교 정문)$", "r": 45, "label": "정문 앞 겨울 불빛 수레"},
+     "img": "art/gwanak-winter-snow-gate.jpg",
+     "title": "첫눈과 함께 남은 겨울 선물",
+     "txt": "생강차를 받아 든 할머니가 환하게 웃으며 꼬리까지 속이 꽉 찬 특제 슈크림 붕어빵과 귀여운 붕어빵 키링을 건넨다. \"올겨울에도 관악의 눈길 위에서 늘 따뜻하게 걸어 다니렴!\"",
+     "en": {
+      "title": "A Winter Keepsake Beneath First Snow",
+      "txt": "Sipping the warm ginger tea, the grandmother laughs softly and hands you a freshly baked custard bungeoppang plus a cute Bungeoppang Charm: \"Stay warm on every snowy campus path this winter!\""
+     },
+     "choices": [
+      {
+       "label": "따끈한 붕어빵을 한 입 베어 물며 환하게 인사한다",
+       "txt": "정문 아치 너머 눈 덮인 관악산 위로 별빛 같은 눈송이가 부드럽게 흩날렸다!",
+       "memo": "정문 붕어빵 수레의 겨울 온기를 나누고 붕어빵 키링을 선물받았다.",
+       "fx": {"xp": 30, "st": 25, "rep": 2},
+       "en": {
+        "label": "Take a happy bite of warm pastry and wave goodbye",
+        "txt": "Gentle snowflakes drift like starlight above the snowy Gwanaksan peaks!",
+        "memo": "Shared winter warmth at the Main Gate cart and received the Bungeoppang Charm."
+       }
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "xp": 185,
+    "money": 12000,
+    "rep": 3,
+    "item": "winter_mitten_charm",
+    "title": "정문 첫눈의 온기",
+    "en": {
+     "title": "Warmth of First Snow at the Gate"
+    }
+   },
+   "recall": {
+    "img": "art/gwanak-winter-snow-gate.jpg",
+    "txt": "가로등 불빛과 붕어빵 수레의 김이 겨울 눈송이를 노랗게 물들이던 정문 앞. 작은 온기 하나가 캠퍼스의 긴 겨울을 환하게 밝혀 준다.",
+    "en": {
+     "txt": "Warm lantern light and pastry steam turning winter snow to gold by the Main Gate—proof that small kindnesses brighten the coldest evening."
+    }
+   }
+  },
+  {
+   "id": "spring_library_rooftop",
+   "name": "도서관 옥상 정원의 벚꽃 스케치북",
+   "cat": "마음에 남는 이야기",
+   "emoji": "🌸",
+   "teaser": "중앙도서관 유리 옥상 정원 벤치에 분홍 벚꽃잎이 끼워진 수채화 스케치북이 놓여 있대. 주인이 자하연 쪽에서 그림을 마저 그리고 있나 봐!",
+   "lore": "(지어낸 이야기) 연분홍 벚꽃이 유리창 너머로 만개하는 사월의 오후, 도서관 옥상 나무 데크에 앉아 책장을 넘기며 관악산 능선을 바라보는 시간은 관악 봄날 최고의 쉼표다.",
+   "src": "중앙도서관 봄 옥상 정원의 따스한 햇살과 벚꽃 스케치북 이야기를 담아 지어낸 창작 이야기.",
+   "when": {"h": [8, 20]},
+   "en": {
+    "name": "Cherry Blossom Sketchbook on the Library Rooftop",
+    "cat": "Stories that stay",
+    "teaser": "A watercolor sketchbook pressed with cherry petals was left on a sunlit wooden bench at the Central Library rooftop garden—the artist may be sketching down by Jahayeon!",
+    "lore": "(Fictional story) In April afternoon sunlight, reading on the wooden rooftop terrace surrounded by blooming pink cherry blossoms with Gwanaksan on the horizon is campus spring at its finest.",
+    "src": "An original spring story inspired by Gwanak's sunlit library terrace."
+   },
+   "steps": [
+    {
+     "at": {"dong": "62", "r": 55, "label": "중앙도서관(62동) 봄빛 옥상 정원"},
+     "img": "art/gwanak-library-spring.jpg",
+     "title": "둥근 나무 벤치 위의 수채화 스케치북",
+     "txt": "유리 천장 너머로 봄 햇살이 쏟아지는 도서관 옥상 정원. 둥근 원목 벤치 위 펼쳐진 스케치북에는 방금 그린 듯한 관악산과 벚꽃길 수채화가 담겨 있다. 첫 장 구석에 '자하연 버드나무 벤치에서 2부 스케치 중!'이라고 적혀 있다.",
+     "en": {
+      "title": "Watercolor Sketchbook on the Circular Bench",
+      "txt": "Warm spring light pours across the airy glass rooftop garden. Open on the circular wooden bench sits a fresh watercolor of Gwanaksan framed by cherry blossoms, with a tidy note in the corner: 'Finishing Part 2 down by the Jahayeon willows!'"
+     },
+     "choices": [
+      {
+       "label": "벚꽃잎이 날리지 않게 살짝 덮어 자하연으로 찾아간다",
+       "txt": "봄바람에 연분홍 꽃잎이 춤추는 오솔길을 따라 상쾌하게 발걸음을 옮긴다.",
+       "memo": "중앙도서관 옥상 정원에서 벚꽃 수채화 스케치북을 발견했다.",
+       "fx": {"xp": 20, "st": 15, "rep": 1},
+       "en": {
+        "label": "Gently close the sketchbook so the petals stay safe and stroll to Jahayeon",
+        "txt": "Pink blossoms dance down the sunny walkway as you head toward the pond.",
+        "memo": "Found the cherry blossom watercolor sketchbook on the Library rooftop garden."
+       }
+      }
+     ]
+    },
+    {
+     "at": {"area": "자하연", "r": 55, "label": "자하연 벚꽃 연못가"},
+     "img": "art/gwanak-library-spring.jpg",
+     "title": "물빛을 그리던 미대 친구와의 반가운 재회",
+     "txt": "자하연 물가에서 수채화 물감을 개던 학생이 스케치북을 보자 눈이 반짝인다. \"헉, 아까 옥상 정원에서 바람 쐬다가 두고 왔나 봐요! 찾아 주셔서 정말 감사해요! 같이 옥상 정원으로 올라가서 오늘 마지막 장을 완성할래요?\"",
+     "en": {
+      "title": "Happy Reunion by the Blossom Pond",
+      "txt": "Mixing watercolors beside Jahayeon Pond, the art student lights up at the sight of the sketchbook: \"Oh! I must have left it on the sunny terrace! Thank you so much—want to walk back up and paint the final spring page together?\""
+     },
+     "choices": [
+      {
+       "label": "\"좋아요! 봄빛 관악산 능선까지 같이 담아요!\"",
+       "txt": "붓과 팔레트, 그리고 봄날의 웃음소리가 중앙도서관 쪽으로 경쾌하게 이어진다.",
+       "memo": "자하연에서 스케치북 주인을 만나 다시 도서관 옥상 정원으로 향했다.",
+       "fx": {"xp": 24, "st": 15, "rep": 2},
+       "en": {
+        "label": "\"Count me in! Let's capture Gwanaksan in spring light together!\"",
+        "txt": "Brushes, laughter, and drifting petals follow you back up to the sunlit library.",
+        "memo": "Reunited the sketchbook with its artist at Jahayeon and returned to the rooftop."
+       }
+      }
+     ]
+    },
+    {
+     "at": {"dong": "62", "r": 55, "label": "중앙도서관(62동) 햇살 테라스"},
+     "img": "art/gwanak-library-spring.jpg",
+     "title": "벚꽃잎으로 완성된 봄의 한 페이지",
+     "txt": "따뜻한 오후 햇살 아래 옥상 정원에 둘러앉아 마지막 하늘빛을 칠하자, 마침 봄바람이 벚꽃잎 한 장을 그림 위에 사뿐히 올려놓았다. 친구가 고마운 마음을 담아 벚꽃잎이 담긴 황동 책갈피 핀을 건넨다.",
+     "en": {
+      "title": "A Spring Page Finished by a Drifting Petal",
+      "txt": "As you brush the final wash of sky blue on the sunlit terrace, a gentle breeze lands one pale pink petal right onto the page. Grinning brightly, the artist gifts you a preserved Blossom Bookmark Pin."
+     },
+     "choices": [
+      {
+       "label": "완성된 봄 풍경을 오래오래 눈에 담는다",
+       "txt": "책 냄새와 꽃향기가 어우러진 도서관 옥상의 오후가 가슴속 책갈피처럼 남았다!",
+       "memo": "도서관 옥상 정원에서 봄 수채화를 함께 완성하고 벚꽃 책갈피 핀을 받았다.",
+       "fx": {"xp": 32, "st": 20, "rep": 2},
+       "en": {
+        "label": "Take in the sunlit spring panorama and savor the moment",
+        "txt": "Sunlight, crisp pages, and cherry blossoms stay pressed in memory like a bookmark!",
+        "memo": "Completed the spring rooftop watercolor and received the Blossom Bookmark Pin."
+       }
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "xp": 190,
+    "money": 12000,
+    "rep": 3,
+    "item": "blossom_bookmark_pin",
+    "title": "봄빛 도서관의 낭만가",
+    "en": {
+     "title": "Romantic of the Spring Library"
+    }
+   },
+   "recall": {
+    "img": "art/gwanak-library-spring.jpg",
+    "txt": "유리창 너머 벚꽃이 흐드러진 도서관 옥상 정원. 둥근 나무 벤치에 앉아 나눈 봄 햇살과 수채화 한 장이 학기의 피로를 말끔히 씻어 주었다.",
+    "en": {
+     "txt": "Pink cherry blossoms framing the sunlit glass library terrace—one shared watercolor afternoon washed away every ounce of semester fatigue."
+    }
+   }
+  }
+ ],
+ "events": [
+  {
+   "id": "ev_arena_spectator",
+   "t": "아크로폴리스 광장의 뜨거운 몬스터 아레나 응원전",
+   "b": "행정관 앞 광장을 지나는데 몬스터 아레나 표지판 주위로 학생들이 모여 박수를 치고 있다. \"방금 파트너 오리가 응원해서 심사위원 2번 골렘 약점을 딱 찔렀대!\"",
+   "roles": ["student", "grad", "prof", "clubpres", "creator", "visitor"],
+   "when": {"h": [10, 21], "chance": 0.28},
+   "en": {
+    "t": "Cheering Crowd at Acropolis Monster Arena",
+    "b": "Passing Admin Plaza, students applaud around the Monster Arena banner: \"Their Partner Duck cheered just in time to hit Reviewer #2 Golem's weakness!\""
+   },
+   "ch": [
+    {
+     "label": "함께 박수를 치며 다음 도전자에게 파이팅을 외친다",
+     "en": {"label": "Clap along and cheer on the next challenger"},
+     "out": [
+      {
+       "txt": "광장에 활기찬 응원 기운이 맴돈다! 나도 아레나 시련에 도전해 볼 의욕이 솟았다!",
+       "fx": {"xp": 22, "st": 18, "rep": 1},
+       "en": {"txt": "Electric energy fills the plaza—you feel pumped to challenge the Arena too!"}
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ev_winter_bungeoppang_share",
+   "t": "정문 앞 반반 붕어빵 논쟁의 평화 협정",
+   "b": "정문 앞 붕어빵 수레 앞에서 두 학생이 진지하게 고민 중이다. \"팥이 근본이냐 슈크림이 대세냐...\" 마침 한 마리가 더 서비스로 나왔다!",
+   "roles": ["student", "grad", "hiker", "driver", "guard", "resident"],
+   "when": {"h": [12, 21], "chance": 0.25},
+   "en": {
+    "t": "Peace Treaty in the Great Bungeoppang Debate",
+    "b": "Beside the Main Gate pastry cart, two students solemnly debate red bean versus custard—just as an extra pastry comes off the griddle!"
+   },
+   "ch": [
+    {
+     "label": "\"둘 다 맛있으니 반반 나눠 먹으면 완벽하죠!\" 웃으며 제안한다",
+     "en": {"label": "\"Why pick one when half-and-half is perfection!\" Offer a warm grin"},
+     "out": [
+      {
+       "txt": "만장일치 평화 협정 체결! 고소한 붕어빵 한 마리를 나눠 먹으며 기력이 쑥 올랐다!",
+       "fx": {"xp": 18, "st": 25, "rep": 1},
+       "en": {"txt": "Unanimous peace treaty! Sharing a crispy hot pastry refills your stamina right away!"}
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ev_spring_rooftop_breeze",
+   "t": "중앙도서관 옥상 테라스의 봄바람 책갈피",
+   "b": "도서관 옥상 정원에서 잠시 기지개를 켜는데, 봄바람이 연분홍 벚꽃잎 두 장을 펼쳐 둔 공책 위에 나란히 내려놓았다.",
+   "roles": ["student", "grad", "gosi", "librarian", "tutor", "exchange"],
+   "when": {"h": [9, 19], "chance": 0.26},
+   "en": {
+    "t": "Spring Breeze Bookmarks on the Library Terrace",
+    "b": "Stretching on the sunlit library rooftop, a gentle breeze sets two pale pink cherry petals side by side atop your open notebook."
+   },
+   "ch": [
+    {
+     "label": "꽃잎을 소중히 끼워 두고 맑은 산바람을 깊게 들이마신다",
+     "en": {"label": "Press the petals gently inside and take a refreshing breath of mountain air"},
+     "out": [
+      {
+       "txt": "머릿속이 맑게 개어 다음 공부와 현장 시프트도 거뜬할 것 같다!",
+       "fx": {"xp": 20, "st": 20, "rep": 1},
+       "en": {"txt": "Your head clears right up—ready for both studies and the next field shift!"}
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "eggs": [
+  {
+   "id": "winter_egg_gate",
+   "name": "정문 가로등 아래 겨울 약속",
+   "at": {"poi": "^(서울대정문|서울대학교 정문)$", "r": 45},
+   "stay": 5,
+   "hint": "정문 앞 길가에서 5초간 멈춰 따뜻한 가로등과 관악산 풍경을 올려다보자.",
+   "txt": "눈발이 스치는 듯한 고요한 정문 앞에서, 어디선가 고소한 붕어빵 향기가 바람에 실려 온 것 같다!",
+   "fx": {"xp": 24, "st": 20},
+   "en": {
+    "name": "Winter Promise Under Gate Lamps",
+    "hint": "Pause for 5 seconds beside the Main Gate and gaze up toward Gwanaksan.",
+    "txt": "Standing beneath the quiet Main Gate lamps, you almost catch the warm scent of sweet bungeoppang on the breeze!"
+   }
+  },
+  {
+   "id": "spring_egg_library",
+   "name": "도서관 봄 햇살 테라스의 쉼표",
+   "at": {"dong": "62", "r": 55},
+   "stay": 5,
+   "hint": "중앙도서관(62동) 앞 햇살 아래에서 5초간 가만히 서서 봄바람을 느껴 보자.",
+   "txt": "유리창에 반사된 벚꽃빛 햇살이 어깨 위로 포근히 내려앉아 마음을 다독여 준다!",
+   "fx": {"xp": 24, "st": 18},
+   "en": {
+    "name": "Spring Pause at the Library Terrace",
+    "hint": "Stand peacefully by the Central Library (Bldg 62) for 5 seconds in the sunshine.",
+    "txt": "Blossom-tinted afternoon sunlight rests warmly across your shoulders!"
+   }
+  },
+  {
+   "id": "arena_egg_acropolis",
+   "name": "아크로폴리스 수호자의 함성",
+   "at": {"dong": "60", "r": 60},
+   "code": "arena",
+   "hint": "행정관(60동) 앞 아크로폴리스 광장에서 결투장을 뜻하는 영어 다섯 글자(a로 시작)를 쳐 보자.",
+   "txt": "광장 한가운데서 arena를 외치자 관악 몬스터 아레나의 6대 시련 보스들이 경의를 표하는 듯한 바람이 불었다!",
+   "fx": {"xp": 28, "rep": 2},
+   "en": {
+    "name": "Acropolis Guardian's Call",
+    "hint": "Stand on Admin Plaza (Bldg 60) and type the five-letter word for a battleground starting with 'a'.",
+    "txt": "Typing 'arena' on Acropolis Plaza sends a heroic breeze echoing from the six Trial Bosses!"
+   }
+  }
+ ],
+ "chatter": [
+  {
+   "when": {"chance": 0.30},
+   "lines": [
+    "행정관 앞 아크로폴리스 광장에 몬스터 아레나 생긴 거 봤어? 직업 특성이랑 동아리 스킬까지 총동원해서 보스 잡는 맛 끝내주더라!",
+    "도감에 등록한 몬스터를 파트너로 지정하면 10분 응원 오라가 켜져! 나는 선배 오리 데리고 다니는 중이야.",
+    "직업 심화 허브에 커리어 연쇄 캠페인 6종이 열렸대! 3개 신분 시프트 깨면 기숙사 기념품 가구까지 주더라.",
+    "눈 오는 날 정문 앞 붕어빵 수레는 진짜 관악의 힐링 스팟이지. 팥이랑 슈크림 반반이 국룰!",
+    "봄에는 중앙도서관 옥상 정원에서 벚꽃 보면서 책 읽는 게 최고야. 관악산 능선까지 한눈에 보이거든!"
+   ],
+   "en": {
+    "lines": [
+     "Seen the new Monster Arena on Acropolis Plaza? Combining job-perk ultimates and club assists against campus bosses feels awesome!",
+     "Setting a registered codex monster as your Partner activates a 10-minute cheer aura—I've got Senior Duck cheering me on!",
+     "Job Depth now has 6 Career Chain Campaigns! Finishing shifts in 3 themed roles even gifts keepsakes to your Dorm Room.",
+     "On snowy evenings, the bungeoppang cart by the Main Gate is pure magic—half red bean, half custard is the golden rule!",
+     "In spring, nothing beats reading on the sunlit Central Library rooftop terrace while cherry blossoms drift by!"
+    ]
+   }
+  }
+ ]
+}

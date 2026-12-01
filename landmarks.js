@@ -54,8 +54,8 @@ const DEFS=[
   desc:"캠퍼스 동쪽의 넓은 잔디 언덕. 날 좋은 날엔 돗자리가 깔리고 축제 때는 풍산마당에 무대가 선다.",
   src:"OSM leisure=park name=버들골"},
  {id:"fall",name:"공대폭포",x:172,z:918,tour:"fall",vis:360,
-  desc:"공대 쪽 숲 가장자리의 폭포와 웅덩이. 평소에는 물이 거의 말라 바위와 젖은 물자국만 남고, 비가 올 때만 관악산 계곡물이 쏟아져 진짜 폭포가 된다.",
-  src:"OSM natural=water name=공대폭포, 평소 건천(비 올 때만 물줄기) 설정"},
+  desc:"공대 뒤편에서 관악산 계곡물이 돌로 쌓은 벽을 타고 웅덩이로 떨어진다. 비가 오면 물줄기가 굵어진다.",
+  src:"물가 윤곽은 OpenStreetMap, 석축과 낙수구는 서울대 총동창신문 2017년 7월 현장 사진 참고"},
  {id:"park615",name:"6·15 남북공동선언 기념공원",x:-141,z:713,vis:300,
   desc:"공대 입구 쪽의 작은 기념공원. 표지석은 게임용 안내 표지다.",
   src:"OSM leisure=park name=615 남북공동선언 기념공원"},
@@ -90,6 +90,65 @@ API.lectureStair=(a,b)=>{
   if(Math.hypot(a[0]-225.4,a[1]+161.4)>.25||Math.hypot(b[0]-261.4,b[1]+157.4)>.25)return null;
   return {start:[250.7,-158.59],width:2.1};
 };
+// A mapped flight can continue through a building. At a façade retain the
+// approach on each outdoor end instead of dropping the entire segment.
+API.exteriorStairRuns=(points,buildingAt)=>{
+  const runs=[];
+  for(let k=1;k<points.length;k++){
+    const a=points[k-1],b=points[k],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    if(!buildingAt(...mid,0)){runs.push([a,b]);continue;}
+    if(window.EngTowers?.ownsStair?.(a,b)||window.LibStair?.owns?.(a,b))continue;
+    for(const end of [a,b]){
+      if(buildingAt(...end,0))continue;
+      let open=end,inside=mid;
+      for(let j=0;j<12;j++){
+        const m=[(open[0]+inside[0])/2,(open[1]+inside[1])/2];
+        if(buildingAt(...m,0))inside=m;else open=m;
+      }
+      runs.push(end===a?[end,open]:[open,end]);
+    }
+  }
+  return runs;
+};
+// Ordinary mapped steps follow the local ground including intermediate ridges. Both the tread
+// builder and its railings consume this profile. Do not extrapolate one end-to-end rise.
+const stairCells=new Map();
+API.stairFloor=(x,z)=>{
+  const nearby=stairCells.get(Math.floor(x/16)+","+Math.floor(z/16));if(!nearby)return;
+  let floor;
+  for(const f of nearby){
+    const dx=x-f.ax,dz=z-f.az,t=dx*f.ux+dz*f.uz,across=-dx*f.uz+dz*f.ux;
+    if(t<0||t>f.length||Math.abs(across)>f.half)continue;
+    const h=f.height(t,across);
+    floor=floor==null?h:Math.max(floor,h);
+  }
+  return floor;
+};
+API.profileForSteps=(a,b,width,count,ground)=>{
+  const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz),ux=dx/length,uz=dz/length,half=width/2;
+  // The DEM does not resolve each riser. Use the mapped count when present, otherwise
+  // limit the typical run on steeper flights and let shallow paths have wider landings.
+  let climb=0,last=ground(...a);
+  for(let k=1,n=Math.ceil(length/1.5);k<=n;k++){
+    const h=ground(a[0]+dx*k/n,a[1]+dz*k/n);climb+=Math.abs(h-last);last=h;
+  }
+  const n=count||Math.max(2,Math.min(Math.ceil(length/.28),Math.max(Math.ceil(length/1.3),Math.round(climb/.15))));
+  const d=length/n,rows=[];
+  const level=(t,w)=>ground(a[0]+t*ux-w*uz,a[1]+t*uz+w*ux);
+  for(let k=0;k<n;k++)rows.push([-half,0,half].map(w=>
+    Math.max(level(k*d,w),level((k+.5)*d,w),level((k+1)*d,w))+.025));
+  const height=(t,w=0)=>{
+    const row=rows[Math.min(n-1,Math.max(0,Math.floor(t/d)))];
+    return row[1]+(row[w<0?0:2]-row[1])*Math.min(1,Math.abs(w)/half);
+  };
+  return {n,d,half,rows,length,ux,uz,ax:a[0],az:a[1],height};
+};
+function registerStair(f,b){
+  for(let x=Math.floor((Math.min(f.ax,b[0])-f.half)/16);x<=Math.floor((Math.max(f.ax,b[0])+f.half)/16);x++)
+    for(let z=Math.floor((Math.min(f.az,b[1])-f.half)/16);z<=Math.floor((Math.max(f.az,b[1])+f.half)/16);z++){
+      const key=x+","+z;if(!stairCells.has(key))stairCells.set(key,[]);stairCells.get(key).push(f);
+    }
+}
 const t0=performance.now();
 function boot(){const G=window.__g,A=window.ASSETS;
   if(!G||!G.scene||!G.D||!G.camera)return setTimeout(boot,300);
@@ -165,7 +224,7 @@ drawBoard(3,"오작교 터","2000년대 초까지 작은 다리가 있던 연못
 drawBoard(4,"4·19 학생혁명 기념탑","민주화의 길 1.2km가 여기서 시작합니다");
 drawVertical(5,"서울大學校博物館",{size:66,fg:"#2b2724"});
 drawBoard(6,"버들골","돗자리 펴기 좋은 언덕, 쉬면 체력이 찹니다",{bg:"#7a5a3a",bar:"#e8d3a2",fg:"#fff6df",sf:"#f1dfb8",ts:54});
-drawBoard(7,"공대폭포","평소엔 마른 바위, 비가 오면 깨어나는 폭포");
+drawBoard(7,"공대폭포","관악산 계곡물이 쉬어 가는 곳");
 drawBoard(8,"6·15 남북공동선언 기념공원","",{bg:"#8e8a82",fg:"#2c2a27",plain:true,center:true,ts:40});
 drawBoard(9,"조형물, 무제","스테인리스, 화강석, 청동",{bg:"#2b2b2b",bar:"#bbbbbb",ts:40});
 drawBoard(10,"관악산공원 입구","서울둘레길, 관악산역, 계곡 물놀이장");
@@ -231,8 +290,8 @@ function drape(P,o={}){const lift=o.lift==null?0.06:o.lift,maxE=o.maxE||3.2,flat
 /* ───────── 물: 공유 셰이더 (잔물결 + 하늘 반사 흉내 + 햇빛 반짝임 + 얼음 + 빗방울 고리) ───────── */
 const WU={uT:{value:0},uReflection:{value:1},uSky:{value:new T.Color("#a9cbe0")},uDeep:{value:new T.Color("#1f4a52")},uSun:{value:new T.Vector3(0.4,0.8,0.3)},uSunI:{value:1},uFrozen:{value:0},uRain:{value:0}};
 const WATER=new T.ShaderMaterial({uniforms:T.UniformsUtils.merge([T.UniformsLib.fog,{}]),fog:true,
-  vertexShader:`varying vec3 vW;\n#include <fog_pars_vertex>\nvoid main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}`,
-  fragmentShader:`uniform float uT,uSunI,uFrozen,uRain,uReflection;uniform vec3 uSky,uDeep,uSun;varying vec3 vW;\n#include <fog_pars_fragment>\n
+  vertexShader:`varying vec3 vW;\n#ifdef FALL_POOL\nattribute float basinDepth;varying float depth;\n#endif\n#include <fog_pars_vertex>\nvoid main(){\n#ifdef FALL_POOL\ndepth=basinDepth;\n#endif\nvec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}`,
+  fragmentShader:`uniform float uT,uSunI,uFrozen,uRain,uReflection;uniform vec3 uSky,uDeep,uSun;varying vec3 vW;\n#ifdef FALL_POOL\nuniform vec3 uImpact;varying float depth;\n#endif\n#include <fog_pars_fragment>\n
   float h21(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
   void main(){vec2 p=vW.xz;float t=uT;vec2 g=vec2(cos(p.x*0.9+t*1.3)+0.6*cos(dot(p,vec2(0.7,-0.5))*1.9+t*1.9),sin(p.y*0.8+t*1.1)+0.6*sin(dot(p,vec2(-0.4,0.9))*2.3-t*1.6))*0.22;
     vec2 q=p*1.7;g+=vec2(sin(q.x*3.1+t*3.0)+0.5*cos(q.y*4.7-t*2.4),cos(q.y*2.7-t*2.6)+0.5*sin(q.x*4.3+t*2.8))*0.055;
@@ -245,6 +304,17 @@ const WATER=new T.ShaderMaterial({uniforms:T.UniformsUtils.merge([T.UniformsLib.
     col+=vec3(0.09,0.17,0.16)*cs*(1.-fr)*(1.-uFrozen)*uSunI;
     vec3 hv=normalize(v+uSun);float ndh=max(dot(n,hv),0.);col+=vec3(1.0,0.96,0.86)*(pow(ndh,320.)*1.9+pow(ndh,46.)*0.26)*uSunI;
     float crack=smoothstep(0.992,1.,abs(sin(p.x*0.9+sin(p.y*0.7)*1.5)))*0.08+h21(floor(p*3.))*0.04;vec3 ice=mix(vec3(0.78,0.86,0.92),vec3(0.95,0.97,0.99),fr)*(0.45+0.55*uSunI)-crack;
+    #ifdef FALL_POOL
+    float deep=smoothstep(.06,1.04,depth),grain=h21(floor(p*13.))*.065;
+    vec3 gravel=mix(vec3(.31,.24,.11),vec3(.41,.31,.15),.5+.5*sin(p.x*.47+p.y*.84))+grain;
+    vec3 bed=mix(gravel,vec3(.025,.078,.057),deep);
+    col=mix(bed,col,.13+.23*fr)+vec3(.06,.10,.085)*cs*(1.-uFrozen)*uSunI;
+    vec2 d=(p-uImpact.xy)*vec2(1.,1.18);float dist=length(d);
+    float eddy=.24*sin(p.y*4.+p.x*2.6-t*2.)+.09*sin(p.x*6.1+t);
+    float foam=(1.-smoothstep(.13,.4+uImpact.z*1.4,dist+eddy))*(.56+.4*cs)
+      +(1.-smoothstep(.65,4.7,dist))*(.5+.5*cos((dist+eddy)*12.-t*4.))*.14;
+    col=mix(col,vec3(.72,.85,.78),foam*uImpact.z);
+    #endif
     col=mix(col,ice,uFrozen);gl_FragColor=vec4(col,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}`});
 Object.assign(WATER.uniforms,WU);
 /* 분수, 물보라 점: 위치는 GPU에서 포물선 계산 */
@@ -263,15 +333,34 @@ function sprayPoints(list){// list: [{x,y,z,n,spread,up,period,size}]
 const FU={uT:{value:0},uOn:{value:1}};
 const FALLMAT=new T.ShaderMaterial({uniforms:FU,transparent:true,depthWrite:false,side:T.DoubleSide,
   vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`uniform float uT,uOn;varying vec2 vU;float h(float x){return fract(sin(x*127.1)*43758.5);}
-  float sh(float u,float v){float c=floor(u);float f=fract(u);float s0=fract(v*(1.3+h(c)*0.9)+h(c+3.));float s1=fract(v*(1.3+h(c+1.)*0.9)+h(c+4.));float a=smoothstep(0.,0.4,s0)*smoothstep(1.,0.55,s0),b=smoothstep(0.,0.4,s1)*smoothstep(1.,0.55,s1);return mix(a,b,smoothstep(0.,1.,f));}
-  void main(){float streak=sh(vU.x*70.,vU.y*5.+uT*2.2)*0.65+sh(vU.x*23.+7.,vU.y*3.+uT*1.6)*0.35;float foam=smoothstep(0.25,0.,vU.y);
-    vec3 c=mix(vec3(0.6,0.76,0.85),vec3(0.97,0.99,1.),clamp(streak*0.85+foam,0.,1.));float a=(0.5+0.45*streak+0.3*foam)*smoothstep(0.,0.06,vU.x)*smoothstep(1.,0.94,vU.x);
-    vec3 ice=vec3(0.86,0.93,0.97);c=mix(ice,c,uOn);a=mix(0.85,a,uOn);gl_FragColor=vec4(c,a);}`});
-function fallSheet(ax,az,bx,bz,yTop,yBot,off=0.18){// a→b 가로, 바깥(법선 쪽)으로 off만큼 띄움
-  const dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz)||1,nx=dz/l,nz=-dx/l;const g=new T.BufferGeometry();
-  const P=[ax+nx*off,yTop,az+nz*off, bx+nx*off,yTop,bz+nz*off, ax+nx*(off+0.35),yBot,az+nz*(off+0.35), bx+nx*(off+0.35),yBot,bz+nz*(off+0.35)];
-  g.setAttribute("position",new T.BufferAttribute(new Float32Array(P),3));g.setAttribute("uv",new T.BufferAttribute(new Float32Array([0,1,1,1,0,0,1,0]),2));g.setIndex([0,2,1,1,2,3]);g.computeBoundingSphere();return new T.Mesh(g,FALLMAT);}
+  fragmentShader:`uniform float uT,uOn;varying vec2 vU;
+  float h(vec2 p){return fract(sin(dot(p,vec2(13.1,67.7)))*43141.3);}
+  float noise(vec2 p){vec2 k=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+    return mix(mix(h(k),h(k+vec2(1.,0.)),f.x),mix(h(k+vec2(0.,1.)),h(k+1.),f.x),f.y);}
+  void main(){float v=vU.y,t=uT*uOn;
+    float u=vU.x+.043*sin(v*13.+t*1.2)+.023*sin(v*24.-t);
+    float edge=min(u,1.-u);float turbulence=noise(vec2(u*10.+v*2.,v*16.+t*4.));
+    float threads=noise(vec2(u*28.+turbulence*1.6,v*4.+t*2.5));
+    float core=smoothstep(.025,.21,edge+.10*(turbulence-.6));
+    float mist=smoothstep(.26,.65,threads+.16*turbulence);
+    float opacity=core*(.16+.79*mist)*mix(.83,1.,v);
+    vec3 c=mix(vec3(.39,.51,.51),vec3(.93,.97,.95),.34+.64*threads);
+    gl_FragColor=vec4(mix(vec3(.68,.79,.81),c,uOn),mix(core*.8,opacity,uOn));}`});
+function fallSheet(lip,toe){
+  // Thin at the outlet, broken into a broader fan at the pool. The upper
+  // ribbon peels out in front of the stone while its lower edge meets the pool.
+  const pos=[],uv=[],index=[],rows=12,cols=8;
+  for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+    const t=j/rows,u=i/cols,half=.85+.92*Math.pow(t,1.7)+.08*Math.sin(t*14);
+    pos.push((toe[0]-lip[0])*t-.40*Math.sin(Math.PI*t)-.10*Math.sin(u*19+t*6),
+      (toe[1]-lip[1])*t,(toe[2]-lip[2])*t+(u*2-1)*half);
+    uv.push(u,1-t);
+    if(i&&j){const k=j*(cols+1)+i;index.push(k-cols-2,k-1,k-cols-1,k-1,k,k-cols-1);}
+  }
+  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));g.setIndex(index);
+  const mesh=new T.Mesh(g,FALLMAT);mesh.position.set(lip[0]-.45,lip[1]+.025,lip[2]);mesh.renderOrder=2;
+  mesh.scale.z=.31;return mesh;
+}
 
 const JETMAT=new T.MeshBasicMaterial({color:0xeef6ff,transparent:true,opacity:0.55,depthWrite:false});
 function jet(st,x,y,z,h,r){const m=new T.Mesh(new T.CylinderGeometry(r*0.5,r,h,8,1,true),JETMAT);m.position.set(x,y+h/2,z);st.g.add(m);
@@ -613,46 +702,75 @@ const AP=[[-101.7,-430.1],[-148.6,-418.1],[-153.6,-418.5],[-190.4,-411.0],[-194.
       const m=new T.Mesh(merge(pm),MAT);m.visible=false;st.det.add(m);st.picnic=m;}
     for(let i=0,n=0;i<80&&n<8;i++){const x=355+rnd()*170,z=300+rnd()*330;if(okIn(x,z,6)){rock(st,x,z,0.8+rnd()*0.6,0,true);n++;}}}}
 
-/* ═════════ 10) 공대폭포: 평소에는 물이 마른 건천 바위와 아랫단 얕은 고인 물, 비 올 때만 세 단 연못 + 물줄기 ═════════ */
-const FP=[[140.1,917.1],[139.9,911.8],[168.7,909.9],[180.6,907.8],[185.2,909.4],[192.4,905.8],[197.5,906.9],[199.1,909.2],[201.6,914.5],[196.7,920.4],[195.5,924.9],[192.4,928.3],[188.8,930.4],[166.6,927.4],[151.1,920.8]];
-function clipX(P,x0,x1){let out=P;const clip=(inp,keep,xx)=>{const o=[];for(let i=0;i<inp.length;i++){const a=inp[i],b=inp[(i+1)%inp.length];const ka=keep(a[0]),kb=keep(b[0]);if(ka)o.push(a);if(ka!==kb){const t=(xx-a[0])/(b[0]-a[0]);o.push([xx,a[1]+(b[1]-a[1])*t]);}}return o;};
-  out=clip(out,x=>x>=x0,x0);out=clip(out,x=>x<=x1,x1);return out;}
-let FALL_ST=null;
-{const st=FALL_ST=L("fall",40);const cuts=[139,161,181,203];const lv=[];const pools=[];st.fallMeshes=[];st.rainPools=[];
-  for(let i=0;i<3;i++){const S=clipX(FP,cuts[i],cuts[i+1]);let lo=1e9,hi=-1e9;for(const p of S){const g=gH(p[0],p[1]);lo=Math.min(lo,g);hi=Math.max(hi,g);}lv.push(hi-0.12);pools.push(S);}
-  for(let i=1;i<3;i++)lv[i]=Math.max(lv[i],lv[i-1]+0.8);// 아래 단보다 최소 0.9m 높게
-  overlay(st,FP,"bank",{lift:0.04,maxE:2.5,uv:(x,z)=>[x/7,z/7]});
-  // 평소에는 마른 자갈/바위 바닥이 드러나고, 비 올 때만 연못 수면이 차오른다
-  pools.forEach((S,i)=>{const b0=st.g.children.length;pond(st,S,lv[i],{noBank:true,skip:(a,b)=>Math.abs(a[0]-b[0])<0.01&&cuts.includes(Math.round(a[0]))});
-    for(let c=b0;c<st.g.children.length;c++){const m=st.g.children[c];if(m&&m.material===WATER){m.visible=false;st.rainPools.push(m);}}
-    for(let k=0;k<6;k++){const p=S[k%S.length];rock(st,p[0]+(rnd()-.5)*2.5,p[1]+(rnd()-.5)*2.2,0.55+rnd()*0.5,0);}});
-  const sp=[];
-  for(let i=1;i<3;i++){const x=cuts[i];const S=pools[i];const zs=S.filter(p=>Math.abs(p[0]-x)<0.01).map(p=>p[1]);if(zs.length<2)continue;const z0=Math.min(...zs),z1=Math.max(...zs);
-    st.parts.push(box("#8f8a80",x,(lv[i]+0.3+lv[i-1]-0.4)/2,(z0+z1)/2,0.7,lv[i]+0.3-(lv[i-1]-0.4),z1-z0+0.6));
-    const zm=(z0+z1)/2,hw=(z1-z0)*0.36;
-    // 평소 보이는 짙은 물자국(이끼 낀 젖은 바위 흔적)
-    st.parts.push(box("#4b5249",x-0.32,(lv[i]+lv[i-1])/2,zm,0.12,lv[i]-lv[i-1]+0.1,hw*1.1));
-    const fs=fallSheet(x,zm+hw,x,zm-hw,lv[i]+0.05,lv[i-1]+0.02,0.4);fs.visible=false;st.g.add(fs);st.fallMeshes.push(fs);
-    sp.push({x:x-0.9,y:lv[i-1]+0.05,z:zm,jz:hw*2,n:90,spread:0.9,up:1.6,period:0.7,size:0.3});
-    for(let k=0;k<5;k++)rock(st,x+(rnd()-.5)*1.2,z0+(z1-z0)*(k%2?0.08:0.92)+(rnd()-.5),0.7+rnd()*0.5,0);}
-  // 동쪽 끝 바위 절벽: 평소에는 마른 암벽과 물자국만 있고 비 올 때만 물줄기가 쏟아진다
-  {const x=200.2,zm=913.8,top=lv[2]+3.4;for(let k=0;k<9;k++){const a=k/8*Math.PI-Math.PI/2;st.parts.push(xf(PROTO.rockTall,x+1.6+Math.cos(a)*1.4,lv[2]-0.6+rnd()*0.8,zm+Math.sin(a)*3.4,rnd()*6.28,1.3+rnd()*0.6,1.3+rnd()*0.4));}
-    st.parts.push(box("#827d74",x+1.3,(top+lv[2]-1)/2,zm,1.4,top-lv[2]+1,5.4));
-    st.parts.push(box("#464d45",x+0.56,(top+lv[2])/2,zm,0.12,top-lv[2],2.2));// 마른 폭포 물길 자국
-    const fs=fallSheet(x+0.6,zm+1.8,x+0.6,zm-1.8,top,lv[2]+0.02,0.0);fs.visible=false;st.g.add(fs);st.fallMeshes.push(fs);
-    sp.push({x:x-1.2,y:lv[2]+0.05,z:zm,jz:3.2,n:150,spread:1.2,up:2.2,period:0.8,size:0.34});}
-  const pts=sprayPoints(sp);pts.visible=false;st.g.add(pts);st.spray=pts;st.fallSpray=pts;
-  ring(FP,9,-4.5).forEach((p,i)=>{if(i%2===0)tree(st,i%4===0?"pine":"zel",p.x,p.z,0.95);else rock(st,p.x,p.z,0.7+rnd()*0.6,0,true);});
-  ring(FP,22,-2.2).forEach((p,i)=>{if(i%2)bench(st,p.x,p.z,Math.atan2(-p.nx,-p.nz)+Math.PI);});
-  // 공대폭포 남쪽 물가 목재 전망 데크 + 난간 (추가 그리기 호출 0)
-  {const dx=169,dz=928.5,dy=lv[1]+0.38,ang=Math.atan2(192-dx,914-dz);
-    const dk=[box(C.woodD,0,-0.08,0,4.6,0.14,2.8)];
-    for(let i=-8;i<=8;i++)dk.push(box(i%2?C.wood:"#a8764c",i*0.26,0.02,0,0.22,0.05,2.65));
-    for(const x0 of [-2.05,0,2.05])for(const z0 of [-1.15,1.15])dk.push(cyl(C.woodD,x0,-0.75,z0,0.09,1.35,G_CYL6));
-    for(const x0 of [-2.1,0,2.1])dk.push(box(C.woodD,x0,0.52,1.25,0.09,0.98,0.09));
-    dk.push(box(C.wood,0,0.98,1.25,4.4,0.08,0.11),box(C.woodD,0,0.52,1.25,4.3,0.06,0.06));
-    st.parts.push(xf(merge(dk),dx,dy,dz,ang));}
-  board(st,7,160,932.5,Math.PI);st.cull=[{P:FP,inset:0}];st.levels=lv;}
+/* 공대상상 2012년 가을호 p.20, 총동창신문 2017년 7월. 돌 사이 방류구 하나와 남쪽 관람 테라스. */
+const FALL_ST=L("fall",40);
+if(window.EngineeringFalls?.pool){
+  const st=FALL_ST,site=window.EngineeringFalls;
+  const {pool,waterY,lip,toe,bankHeight}=site;
+  const wet=new T.Vector3(toe[0]-.45,toe[2],0);
+  const water=WATER.clone();water.defines={FALL_POOL:1};
+  Object.assign(water.uniforms,WU,{uImpact:{value:wet}});
+  const surface=drape(pool,{flatY:waterY,maxE:1.6}),pos=surface.attributes.position;
+  const depth=Float32Array.from({length:pos.count},(_,i)=>Math.max(0,waterY-bankHeight(pos.getX(i),pos.getZ(i))));
+  surface.setAttribute("basinDepth",new T.BufferAttribute(depth,1));
+  const pondMesh=new T.Mesh(surface,water);pondMesh.name="lm-fall-pool";st.g.add(pondMesh);
+  st.level=waterY;
+
+  // The dark inlet and low stone lintel sit behind the white lip in both SNU photographs.
+  st.parts.push(box("#373a32",lip[0]-.16,lip[1]+.19,lip[2],.34,.40,1.68),
+    box("#77766a",lip[0]-.13,lip[1]+.46,lip[2],.74,.17,2.05));
+  for(const sign of [-1,1])st.parts.push(box("#777369",lip[0]-.17,lip[1]+.21,lip[2]+sign*.93,.72,.45,.21));
+  // The stone-lined feeder can be seen from above, ending in a dark culvert.
+  const feed=[];
+  for(let i=0;i<4;i++){
+    const x=lip[0]+i*.70,y=Math.max(lip[1],bankHeight(x,lip[2]))+.035;
+    feed.push(box("#3e514c",x,y,lip[2],.73,.09,1.56));
+    for(const sign of [-1,1])feed.push(box(i%2?"#8c897a":"#a09a89",x,y+.10,lip[2]+sign*.87,.74,.24,.20));
+  }
+  st.parts.push(...feed);
+  st.stream=fallSheet(lip,toe);st.stream.name="lm-fall-stream";st.g.add(st.stream);
+  const spray=sprayPoints([{x:toe[0]-.28,y:waterY+.03,z:toe[2],jz:2.8,n:82,spread:.92,up:1.03,period:.56,size:.21}]);
+  spray.name="lm-fall-spray";spray.visible=false;st.g.add(spray);st.fallSpray=spray;st.impact=wet;
+
+  // The planted north bank is denser at the inlet. Place rocks with their
+  // lower section embedded in the actual bank, outside the open viewing side.
+  const shore=[[146,911.7],[153.7,910.8],[161,909.9],[172,909.1],[181.2,907.8],[187.2,908.4],
+    [192.2,906.1],[194.2,906.2],[194.8,923.4],[193.5,925.8],[187.4,929.1],[154,922.3]];
+  shore.forEach(([x,z],i)=>{const s=.57+rnd()*1.05;st.parts.push(xf(PROTO.rocks[i%3],x,bankHeight(x,z)-s*.12,z,i*.91,s,s*.78));});
+  // Longitudinal floor and level cross-sections reach the land on the south.
+  // Each timber pier terminates below its individual ground contact.
+  const a=[167.2,928.45],b=[186.1,931.0],dx=b[0]-a[0],dz=b[1]-a[1];
+  const len=Math.hypot(dx,dz),ux=dx/len,uz=dz/len,angle=Math.atan2(ux,uz),half=1.44;
+  const at=(s,w)=>[a[0]+ux*s+uz*w,a[1]+uz*s-ux*w];
+  site.deckCenter=at(len/2,0);
+  const sections=8,tops=[];
+  for(let i=0;i<=sections;i++){const s=len*i/sections;
+    tops.push(Math.max(waterY+.62,bankHeight(...at(s,-half))+.045,bankHeight(...at(s,half))+.045));}
+  function floor(s){const u=clamp(s/len*sections,0,sections),i=Math.min(sections-1,Math.floor(u));return tops[i]+(tops[i+1]-tops[i])*(u-i);}
+  site.deckHeight=(x,z)=>{const px=x-a[0],pz=z-a[1],s=px*ux+pz*uz,w=px*uz-pz*ux;
+    return s>=0&&s<=len&&Math.abs(w)<=half?floor(s):undefined;};
+  const timber=[],boards=Math.ceil(len/.205);
+  const plank=(color,x,y,z,w,h,d,tilt)=>part(G_BOX,color,x,y,z,tilt,angle,0,w,h,d,"YXZ");
+  for(let i=0;i<boards;i++){const s0=len*i/boards,s1=len*(i+1)/boards,p=at((s0+s1)/2,0);
+    const rise=floor(s1)-floor(s0);timber.push(plank(i%4===0?"#92765b":"#a48968",p[0],(floor(s0)+floor(s1))/2-.058,p[1],
+      half*2,.115,Math.hypot(s1-s0,rise)-.008,-Math.atan2(rise,s1-s0)));}
+  const beam=(s0,s1,w,up,h,width)=>{const p=at((s0+s1)/2,w),dy=floor(s1)-floor(s0);
+    timber.push(plank("#77634f",p[0],(floor(s1)+floor(s0))/2+up,p[1],width,h,Math.hypot(s1-s0,dy),-Math.atan2(dy,s1-s0)));};
+  for(let i=0;i<=sections;i++){const s=len*i/sections,y=floor(s);
+    for(const w of [-half+.17,half-.13]){const [x,z]=at(s,w),ground=bankHeight(x,z)-.14,top=w>0?y+1:y-.06;
+      timber.push(box("#745b45",x,(top+ground)/2,z,.14,top-ground,.14,angle));}
+    if(i){const prev=len*(i-1)/sections;for(const h of [.47,.98])beam(prev,s,half-.13,h,h>.6?.12:.075,.12);
+      for(const w of [-half+.17,half-.13])beam(prev,s,w,-.17,.19,.12);}
+  }
+  const deck=new T.Mesh(merge(timber),MAT);deck.name="lm-fall-deck";deck.receiveShadow=true;st.g.add(deck);
+  const benches=[];
+  for(const s of [len*.29,len*.73]){const [x,z]=at(s,-.94);
+    const seat=xf(PROTO.bench,x,floor(s),z,Math.atan2(uz,-ux)),p=seat.attributes.position;
+    for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)+floor(s+(p.getX(i)-x)*ux+(p.getZ(i)-z)*uz)-floor(s));
+    benches.push(seat);}
+  const seats=new T.Mesh(merge(benches),MAT);seats.name="lm-fall-benches";seats.castShadow=true;st.g.add(seats);
+  board(st,7,160,932.5,Math.PI);st.cull=[{P:pool,inset:0}];
+}
 
 /* ═════════ 11) 6·15 기념공원 ═════════ */
 {const st=L("park615",30);const P=[[-149.8,684.6],[-141.3,718.0],[-124.1,715.0],[-116.2,746.7],[-123.0,747.4],[-160.5,723.9],[-165.9,689.1]];const cx=-145,cz=712;
@@ -697,23 +815,57 @@ function MAT_K(){return MAT_K.m||(MAT_K.m=new T.MeshLambertMaterial({color:0x1d1
 /* ═════════ 14) 캠퍼스 전체 OSM 계단 → 실제 계단 (200m 덩어리별 LOD) ═════════ */
 const STEP_CH=new Map();let stepCount=0;
 {const col=(c,k)=>{CC.set(c);return [CC.r*k,CC.g*k,CC.b*k];};const cT=col("#d6cdbd",1),cT2=col("#cbc2b2",1),cR=col("#a39b8e",1),cS=col("#a8a195",1),cN=col("#8d867b",1);
-  for(const r of D.r){if(r.t!=="steps"||r.tu)continue;const pts=r.p;if(!pts.every(inB))continue;
-    for(let i=1;i<pts.length;i++){let a=pts[i-1],b=pts[i];
-      if(window.EngTowers?.ownsStair?.(a,b))continue;
+  for(const [wi,r] of D.r.entries()){if(r.t!=="steps"||r.tu)continue;const pts=r.p;
+    const count=Number(window.CampusRoadSurvey?.ways[wi]?.step_count)||0;
+    const total=pts.reduce((m,p,j)=>m+(j?Math.hypot(p[0]-pts[j-1][0],p[1]-pts[j-1][1]):0),0);
+    for(let [a,b] of API.exteriorStairRuns(pts,bAt)){
+      if(!inB(a)||!inB(b)||window.EngTowers?.ownsStair?.(a,b))continue;
       const animal=window.Roads?.animalStairFor?.(a,b),lectureLot=API.lectureStair(a,b);
       if(animal){a=animal.start;b=animal.end;}else if(lectureLot)a=lectureLot.start;
       const stairGround=lectureLot&&window.Roads?.surfaceH?Roads.surfaceH:window.Roads?.groundHeight||gH;
       const L2=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L2<1.2)continue;const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;if(bAt(mx,mz,0))continue;if(window.LibStair&&LibStair.owns&&LibStair.owns(a,b))continue;// 중도 대계단: lib-stairs.js
-      let ya=animal?.low??stairGround(...a),yb=animal?.high??stairGround(...b);if(ya>yb){[a,b]=[b,a];[ya,yb]=[yb,ya];}const S=animal?.plan||stairPlan(L2,yb-ya),lift=animal?0:STEP_LIFT;const W=animal?.width??lectureLot?.width??API.lawnStairWidth(a,b)??(L2>30?10:L2>18?5:2.8);if(!W)continue;
-      const ux=(b[0]-a[0])/L2,uz=(b[1]-a[1])/L2,px=-uz*W/2,pz=ux*W/2;const key=Math.floor(mx/200)+","+Math.floor(mz/200);
-      let ch=STEP_CH.get(key);if(!ch){ch={pos:[],nor:[],col:[],idx:[],cx:(Math.floor(mx/200)+0.5)*200,cz:(Math.floor(mz/200)+0.5)*200};STEP_CH.set(key,ch);}
-      const quad=(v,n,c)=>{const o=ch.pos.length/3;for(const p of v){ch.pos.push(p[0],p[1],p[2]);ch.nor.push(n[0],n[1],n[2]);ch.col.push(c[0],c[1],c[2]);}ch.idx.push(o,o+1,o+2,o,o+2,o+3);};
+      let ya=animal?.low??stairGround(...a),yb=animal?.high??stairGround(...b);if(ya>yb){[a,b]=[b,a];[ya,yb]=[yb,ya];}const special=animal||lectureLot||API.lawnStairWidth(a,b)!=null||wi===521;
+      const W=animal?.width??lectureLot?.width??API.lawnStairWidth(a,b)??(wi===521?10:window.CampusWalkways.width(r,wi));if(!W)continue;
+      const profile=special?null:API.profileForSteps(a,b,W,count?Math.max(1,Math.round(count*L2/total)):0,stairGround);
+      const S=animal?.plan||profile||stairPlan(L2,yb-ya),lift=animal?0:STEP_LIFT;
+      if(profile)registerStair(profile,b);
+      const ux=(b[0]-a[0])/L2,uz=(b[1]-a[1])/L2,px=-uz*W/2,pz=ux*W/2;const wood=!!(profile&&window.Roads?.plankMaterial&&window.CampusRoadSurvey?.ways[wi]?.surface==="wood");
+      const key=Math.floor(mx/200)+","+Math.floor(mz/200)+(wood?",wood":"");
+      let ch=STEP_CH.get(key);if(!ch){ch={pos:[],nor:[],col:[],idx:[],uv:wood?[]:null,cx:(Math.floor(mx/200)+0.5)*200,cz:(Math.floor(mz/200)+0.5)*200};STEP_CH.set(key,ch);}
+      const quad=(v,n,c)=>{const o=ch.pos.length/3;for(const p of v){ch.pos.push(p[0],p[1],p[2]);ch.nor.push(n[0],n[1],n[2]);ch.col.push(c[0],c[1],c[2]);
+        if(ch.uv){const x=p[0]-a[0],z=p[2]-a[1];ch.uv.push((-uz*x+ux*z)/2,ux*x+uz*z+(n[1]===0?p[1]:0));}
+      }ch.idx.push(o,o+1,o+2,o,o+2,o+3);};
       if(animal){
-        // Equal-height granite landings close the gutter on either side.
-        for(const [lo,hi,y] of [[-1,0,ya],[L2,L2+1,yb]]){
-          const point=(t,side)=>[a[0]+ux*t+px*side,y,a[1]+uz*t+pz*side];
+        // Short granite approaches follow the crowned road all the way to the flight.
+        const point=(t,side)=>[a[0]+ux*t+px*side,Roads.vehH(...animal.point(t)),a[1]+uz*t+pz*side];
+        for(const from of [-1,L2])for(let j=0;j<4;j++){
+          const lo=from+j*.25,hi=lo+.25;
           quad([point(lo,-1),point(lo,1),point(hi,1),point(hi,-1)],[0,1,0],cT);
         }
+      }
+      if(profile){
+        const rock=window.CampusRoadSurvey?.ways[wi]?.surface==="rock";
+        const surface=wood?[1,1,1]:rock?col("#b0a99f",1):cT,nose=wood?[.68,.66,.63]:cN;
+        const point=(t,side,y)=>[a[0]+ux*t-uz*side,y,a[1]+uz*t+ux*side];
+        for(let k=0;k<profile.n;k++){
+          const lo=k*profile.d,hi=(k+1)*profile.d,lip=lo+Math.min(.045,profile.d*.15);
+          for(let j=0;j<2;j++){
+            const l=(j-1)*profile.half,r=j*profile.half,h=profile.rows[k];
+            const prev=profile.rows[Math.max(0,k-1)];
+            quad([point(lo,l,h[j]),point(lo,r,h[j+1]),point(lip,r,h[j+1]),point(lip,l,h[j])],[0,1,0],nose);
+            quad([point(lip,l,h[j]),point(lip,r,h[j+1]),point(hi,r,h[j+1]),point(hi,l,h[j])],[0,1,0],surface);
+            if(k){const face=[point(lo,l,prev[j]),point(lo,r,prev[j+1]),point(lo,r,h[j+1]),point(lo,l,h[j])];
+              const up=h[j]+h[j+1]>=prev[j]+prev[j+1];quad(up?face:face.reverse(),up?[-ux,0,-uz]:[ux,0,uz],cR);}
+          }
+          for(const sign of [-1,1]){
+            const side=sign*profile.half,top=profile.rows[k][sign<0?0:2];
+            const v0=point(lo,side,top),v1=point(hi,side,top);
+            const face=[[v0[0],stairGround(v0[0],v0[2])-.06,v0[2]],[v1[0],stairGround(v1[0],v1[2])-.06,v1[2]],v1,v0];
+            quad(sign>0?face:face.reverse(),[-uz*sign,0,ux*sign],cS);
+          }
+          stepCount++;
+        }
+        continue;
       }
       for(let k=0;k<S.n;k++){const t0=k*S.d,t1=(k+1)*S.d,top=ya+lift+(k+1)*S.rise,prev=k?ya+lift+k*S.rise:Math.min(ya,stairGround(a[0]+ux*t0,a[1]+uz*t0))-0.25;
         const x0=a[0]+ux*t0,z0=a[1]+uz*t0,x1=a[0]+ux*t1,z1=a[1]+uz*t1;const lo=Math.min(stairGround(x0,z0),stairGround(x1,z1))-0.3;
@@ -724,7 +876,8 @@ const STEP_CH=new Map();let stepCount=0;
         quad([[x0-px,lo,z0-pz],[x1-px,lo,z1-pz],[x1-px,top,z1-pz],[x0-px,top,z0-pz]].reverse(),[uz,0,-ux],cS);stepCount++;}}}
   const sg=new T.Group();sg.name="lm-steps";root.add(sg);
   for(const ch of STEP_CH.values()){const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(ch.pos,3));g.setAttribute("normal",new T.Float32BufferAttribute(ch.nor,3));g.setAttribute("color",new T.Float32BufferAttribute(ch.col,3));
-    g.setIndex(ch.pos.length/3>65535?new T.Uint32BufferAttribute(ch.idx,1):new T.Uint16BufferAttribute(ch.idx,1));g.computeBoundingSphere();const m=new T.Mesh(g,MAT);m.receiveShadow=true;m.castShadow=false;sg.add(m);ch.mesh=m;ch.pos=ch.nor=ch.col=ch.idx=null;}}
+    if(ch.uv)g.setAttribute("uv",new T.Float32BufferAttribute(ch.uv,2));
+    g.setIndex(ch.pos.length/3>65535?new T.Uint32BufferAttribute(ch.idx,1):new T.Uint16BufferAttribute(ch.idx,1));g.computeBoundingSphere();const m=new T.Mesh(g,ch.uv?Roads.plankMaterial:MAT);m.receiveShadow=true;m.castShadow=false;sg.add(m);ch.mesh=m;ch.pos=ch.nor=ch.col=ch.idx=ch.uv=null;}}
 
 /* ───────── 마무리: 랜드마크별 메시 합치기, 나무 인스턴스, 이름표 ───────── */
 const SEASON_IMS=[];
@@ -771,8 +924,13 @@ let lodT=0,secT=0,seaT=0,last=performance.now(),tt=0;const camP=new T.Vector3();
 function lod(){const c=G.camera.position,P=G.P||{x:c.x,z:c.z};const inside=!!(G.P&&G.P.inside);
   for(const st of LMS){const dc=Math.hypot(c.x-st.c[0],c.z-st.c[1]),dp=Math.hypot(P.x-st.c[0],P.z-st.c[1]);const d=Math.min(dc,dp)-st.ext;
     st.g.visible=d<st.vis;st.det.visible=d<110;if(st.label)st.label.visible=!inside&&dp<st.ext*0.6+40;}
+  if(FALL_ST.stream&&FALL_ST.g.visible&&!FALL_ST.wall&&window.EngineeringFalls.buildBackdrop){
+    FALL_ST.wall=window.EngineeringFalls.buildBackdrop(onRd,bAt);
+    FALL_ST.g.add(FALL_ST.wall);
+  }
   for(const ch of STEP_CH.values()){const d=Math.min(Math.hypot(c.x-ch.cx,c.z-ch.cz),Math.hypot(P.x-ch.cx,P.z-ch.cz));ch.mesh.visible=d<330;}}
-function tick(now){const dt=Math.min(0.1,(now-last)/1000);last=now;
+function tick(now){if(document.hidden){last=now;requestAnimationFrame(tick);return;}
+  const dt=Math.min(0.1,(now-last)/1000);last=now;
   try{const sp=G.speed;tt+=dt*(sp>0?1:0.2);WU.uT.value=tt;PU.uT.value=tt;FU.uT.value=tt;PU.uScale.value=innerHeight/2;
     if(scene.background&&scene.background.isColor)WU.uSky.value.copy(scene.background);
     if(sunL){const day=clamp(sunL.intensity/2,0,1);WU.uSunI.value=day;camP.copy(sunL.position).sub(sunL.target.position).normalize();WU.uSun.value.copy(camP);}
@@ -781,7 +939,10 @@ function tick(now){const dt=Math.min(0.1,(now-last)/1000);last=now;
     secT-=dt;if(secT<=0){secT=1;const h=G.hourOf?G.hourOf():12;const night=h>=18.5||h<6;GLOW.color.set(night?"#fff1b8":"#d9d6cb");
       const ang=(h%12)/12*6.2832,mng=(h*60%60)/60*6.2832;for(const hands of CLOCKS)for(const [hp,mp] of hands){hp.rotation.z=-ang;mp.rotation.z=-mng;}
       const raining=WXrain||document.body.classList.contains("mind-rain");
-      if(FALL_ST){const flow=raining&&SEA!=="winter";for(const m of FALL_ST.fallMeshes)m.visible=flow;if(FALL_ST.fallSpray)FALL_ST.fallSpray.visible=flow;for(const m of FALL_ST.rainPools)m.visible=raining;}
+      if(FALL_ST.stream){
+        FALL_ST.stream.scale.z=SEA==="winter"?.21:raining?1:.31;FALL_ST.fallSpray.visible=raining&&SEA!=="winter";
+        FALL_ST.impact.z=SEA==="winter"?0:raining?1:.25;
+      }
       const ok=!raining&&h>=11&&h<17&&SEA!=="winter";for(const st of LMS)if(st.picnic)st.picnic.visible=ok;}
     seaT-=dt;if(seaT<=0){seaT=2;checkSeason();}
   }catch(e){if(!tick.warned){tick.warned=1;console.warn("LANDMARKS tick",e);}}

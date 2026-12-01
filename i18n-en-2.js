@@ -4,6 +4,8 @@
 /* Campus building references, physical signs, and photo views. */
 I18N.add({
   "교내셔틀": "Campus Shuttle",
+  "신림동": "Sillim-dong",
+  "입구역": "Entrance Station",
   "액체질소": "Liquid nitrogen",
   "정림건축 준공기록 · 지상 5층, 지하 1층": "Junglim Architecture’s completion record lists five aboveground floors and one basement level.",
   "2020 대한건축사협회 건축사 작품 기록, 서울시 건축물대장 표제부(지상 6·지하 1층, 28.5m)": "The 2020 Korean Institute of Registered Architects project record and Seoul’s building register list six aboveground floors, one basement level, and a height of 28.5 m.",
@@ -8911,17 +8913,17 @@ I18N.add({
 "학생회관이나 301동에서 활동할 수 있어요":"You can do club activities at Student Center or Bldg 301"
 });
 
-/* 공대폭포 평소 건천(물이 없음) 설정 (landmarks.js, tour.js, wild.js, legends/p01) */
+/* 공대폭포 안내, 전설 (landmarks.js, tour.js, wild.js, legends/p01) */
 I18N.add({
-"공대 쪽 숲 가장자리의 폭포와 웅덩이. 평소에는 물이 거의 말라 바위와 젖은 물자국만 남고, 비가 올 때만 관악산 계곡물이 쏟아져 진짜 폭포가 된다.":"A waterfall and basin at the edge of the Engineering woods. Normally it is almost dry, leaving only rock and dark water stains, and only becomes a real waterfall when rain sends Gwanaksan stream water rushing down.",
-"OSM natural=water name=공대폭포, 평소 건천(비 올 때만 물줄기) 설정":"OSM natural=water name=Engineering Waterfall, dry bed by default (flows only when it rains)",
-"평소엔 마른 바위, 비가 오면 깨어나는 폭포":"Normally dry rock, a waterfall that wakes when it rains",
-"이름은 폭포지만 평소에는 물이 거의 말라 바위와 물자국만 남아 있다. 비가 오는 날에만 관악산 물줄기가 쏟아져 진짜 폭포가 된다.":"Named a waterfall, yet on ordinary days it is almost completely dry with only rocks and water stains. Only on rainy days does Gwanaksan water pour down into a real waterfall.",
-"공과대학 뒤편에는 관악산 물줄기가 순환도로를 건너며 떨어지는 높이 7m쯤의 '공대 폭포'가 실제로 있다. 하지만 평소에는 물이 거의 말라 그냥 바위 절벽처럼 보이고, 비가 온 뒤에야 비로소 폭포가 된다. 물방울 요정도 평소엔 바위 틈에 숨어 있다가 비 오는 날에만 나타난다.":"Behind the College of Engineering is a real 7 m 'Engineering Waterfall' where a Gwanaksan stream drops across the ring road. On most days it is almost completely dry and looks like a bare rock cliff, becoming a waterfall only after rain. The droplet fairy likewise hides in the rock crevices and appears only on rainy days.",
-"공대 뒤에 폭포가 있다는데 평소엔 물이 없대. 비 오는 날 가 보면 안다고.":"They say there's a waterfall behind Engineering, though it has no water on normal days. Go on a rainy day and you'll see.",
-"공과대학 뒤편에는 관악산 물줄기가 순환도로를 건너며 떨어지는 높이 7m쯤 되는 '공대 폭포'가 있다. 하지만 평소에는 물이 거의 말라 그냥 바위 절벽과 물자국만 남아 있어서, 4년 내내 폭포인 줄도 모르고 지나치는 학생이 많다. 비가 온 뒤에야 비로소 물줄기가 쏟아지는 진짜 폭포가 된다. 근처에는 건축학과 학생들이 나무를 직접 깎아 지은 작은 한옥 쉼터도 있다고 소개된다.":"Behind the College of Engineering is a 7-meter 'Engineering Waterfall' where a Gwanaksan stream crosses the ring road. Yet on ordinary days it is almost completely dry, leaving only a bare rock cliff and water stains, so many students walk past for four years without knowing it is a waterfall. Only after rain does it pour down as a real waterfall. Nearby sits a small hanok shelter hand-built of wood by architecture students.",
-"바위 절벽에 물줄기가 흘렀던 검은 자국만 길게 나 있고 평소에는 물이 한 방울도 없다. '이게 폭포라고?' 싶지만 비가 오면 완전히 달라진다는데?":"Only a long dark streak where water once ran marks the rock cliff, with not a drop of water on normal days. 'This is a waterfall?' you wonder, but they say rain transforms it completely.",
-"쏴아아! 평소엔 바짝 말라 있던 바위 절벽에서 관악산 물이 한꺼번에 쏟아진다. 진짜 폭포다! 물보라 너머로 노트북 가방을 머리에 인 공대생이 감탄하고 있다. \"4년 다니면서 물 흐르는 거 처음 봐요.\"":"Swoosh! Gwanaksan water pours all at once down the rock cliff that is normally bone-dry. It's a real waterfall! Through the spray, an engineering student holding a laptop bag over their head marvels, \"Four years here and this is the first time I've seen water flowing.\"",
+"공대 뒤편에서 관악산 계곡물이 돌로 쌓은 벽을 타고 웅덩이로 떨어진다. 비가 오면 물줄기가 굵어진다.":"Behind the College of Engineering, water from Gwanaksan drops over a stone wall into a pool. The stream widens when it rains.",
+"물가 윤곽은 OpenStreetMap, 석축과 낙수구는 서울대 총동창신문 2017년 7월 현장 사진 참고":"Shoreline from OpenStreetMap. Stonework and spillway based on the July 2017 SNU Alumni News photograph.",
+"관악산 계곡물이 쉬어 가는 곳":"A pool fed by the streams of Gwanaksan",
+"물가에 서면 석축 위로 관악산 계곡물이 떨어지는 게 보인다. 맑은 날 가늘게 흐르던 물줄기도 비가 오면 제법 굵어진다.":"From the shallows you can see the mountain stream spill over the stone wall. The thin stream you see in clear weather grows much wider in the rain.",
+"공대 뒤 순환도로를 지난 관악산 계곡물이 약 7m 아래 웅덩이로 떨어진다. 물방울 요정은 물살이 세질 때 석축 틈에서 나와 물보라 사이를 뛰어다닌다.":"Behind Engineering, a Gwanaksan stream passes under the ring road and drops about seven metres into a pool. When the current picks up, the droplet fairy leaves its crevice in the stone wall to skip through the spray.",
+"공대 뒤에 폭포가 있대. 비 오고 나면 물소리만 듣고도 찾을 수 있다던데.":"There’s a waterfall behind Engineering. After it rains, they say you can find it just by listening.",
+"공대 39동 뒤편에서는 관악산 계곡물이 순환도로를 지나 약 7m 아래로 떨어진다. 비 온 뒤에는 물소리부터 들린다. 근처의 작은 한옥 하유재는 건축학과 학생들이 손수 지은 쉼터다.":"Behind Engineering Building 39, a Gwanaksan stream passes under the ring road and drops about seven metres. After rain, you can hear it before you see it. Architecture students built Hayujae, the little wooden hanok nearby.",
+"석축에 짙은 물자국이 나 있다. 물줄기가 떨어지는 자리에서 잔물결이 퍼져 발끝까지 밀려온다.":"The stone wall is dark where the water runs down it. Ripples spread from the foot of the falls and reach your toes.",
+"쏴아아! 관악산에서 내려온 물이 석축 위로 쏟아진다. 노트북 가방을 머리에 인 공대생이 물보라를 피해 물러난다. \"여기까지 튈 줄은 몰랐어요!\"":"Water from Gwanaksan thunders over the stone wall. An engineering student steps back, shielding their head with a laptop bag. \"I didn’t think the spray would reach this far!\"",
 "학생들이 손수 지었다는 작은 한옥 툇마루에 앉아 바람 소리를 듣는다. 과제 마감도, 리포트도 잠시 잊었다.":"Sitting on the small hanok porch students built by hand, you listen to the wind. Deadlines and reports are forgotten for a while.",
 /* campus-dining.js & explore.js */
 "학생회관 식당":"Student Center Cafeteria",

@@ -59,13 +59,15 @@ function init(){
   setInterval(tick,50);API.ready=true;}
 const hAt=(x,z)=>{const R=window.Roads;return R&&R.ready&&!R.error&&R.groundHeight?R.groundHeight(x,z):G.hAt(x,z);};
 function nightK(){const s=window.GFX&&GFX._sky;if(s){return clamp(1-s.day*1.5,0,1)+clamp(s.k*0.35*s.day,0,0.35);}const h=G.hourOf?G.hourOf():12;return h<6.2||h>18.6?1:0;}
-let lastT=performance.now();
-function tick(){if(!G||!LAMP)return;const now=performance.now(),dt=Math.max(0.016,(now-lastT)/1000);lastT=now;
+let lastT=performance.now(),wasDayOff=false;
+function tick(){if(document.hidden||!G||!LAMP)return;const now=performance.now(),dt=Math.max(0.016,(now-lastT)/1000);lastT=now;
   const tgt=clamp(nightK(),0,1);lit+=(tgt-lit)*Math.min(1,dt*1.5);ST.lit=+lit.toFixed(2);
+  if(lit<0.02&&tgt<0.02&&wasDayOff)return;
   const NL=window.NightLights,br=NL&&!NL.off&&NL.bright?NL.bright/0.55:1;
   // 셔틀 실내등
-  if(G.buses)for(const b of G.buses){const m=b.mesh;if(!m)continue;for(const c of m.children){const mt=c.material;if(!mt||!mt.emissive||Array.isArray(mt))continue;if(mt.userData.clBus==null){_c.copy(mt.color);mt.userData.clBus=_c.g>0.8&&_c.r>0.6?1:0;}if(mt.userData.clBus)mt.emissive.setRGB(1,0.82,0.55).multiplyScalar(0.32*lit*br);}}
-  if(lit<0.02){LAMP.count=0;POOL.count=0;if(SPOT)SPOT.intensity=0;ST.cars=ST.lamps=ST.pools=0;ST.spot=false;return;}
+  if(G.buses)for(const b of G.buses){const m=b.mesh;if(!m)continue;for(const c of m.children){const mt=c.material;if(!mt||!mt.emissive||Array.isArray(mt))continue;if(mt.userData.clBus==null){_c.copy(mt.color);mt.userData.clBus=_c.g>0.8&&_c.r>0.6?1:0;}if(mt.userData.clBus)mt.emissive.setRGB(1,0.82,0.55).multiplyScalar(0.32*(lit<0.02?0:lit)*br);}}
+  if(lit<0.02){wasDayOff=true;LAMP.count=0;POOL.count=0;if(SPOT)SPOT.intensity=0;ST.cars=ST.lamps=ST.pools=0;ST.spot=false;return;}
+  wasDayOff=false;
   const cam=G.camera.position;let nl=0,np=0,nc=0,mine=null;
   for(const V of vehicles()){if(nc>=MAXV)break;const o=V.o;if(!shown(o))continue;o.updateMatrixWorld();const W=o.matrixWorld;_v.setFromMatrixPosition(W);if(_v.distanceTo(cam)>320)continue;nc++;
     const {front,rear,fz,rz,ground}=lampLayout(V);

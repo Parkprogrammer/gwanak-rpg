@@ -1277,6 +1277,8 @@ function sendPos(now, dt, P) {
   send(o);
 }
 function loop(now) {
+  if (document.hidden) { last = now; requestAnimationFrame(loop); return; }
+  if (!AV.size && !me && !boss && !meetup && !myBub) { last = now; requestAnimationFrame(loop); return; }
   const dt = Math.min(0.1, (now - last) / 1000); last = now; slow -= dt;
   const P = G.P;
   // 보이는 아바타 고르기: 접속자 전부 + 부재중 가까운 40명

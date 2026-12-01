@@ -37,7 +37,8 @@ async function ground(G){
   let gm=null;G.scene.traverse(o=>{if(gm||!o.isMesh||!o.geometry||!o.geometry.parameters)return;const p=o.geometry.parameters;if(o.geometry.type==="PlaneGeometry"&&p.width>800&&p.height>800&&o.material&&o.material.map)gm=o;});
   if(!gm)return;
   const ims=await Promise.all(["asphalt","paver","grass","forest"].map(n=>load("tex/"+n+".jpg")));if(ims.some(x=>!x))return;
-  const tx=ims.map(im=>{const t=new T.Texture(im);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;return t;});
+  const anisotropy=Math.max(1,Math.min(8,G.renderer.capabilities.getMaxAnisotropy()));
+  const tx=ims.map(im=>{const t=new T.Texture(im);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=anisotropy;t.needsUpdate=true;return t;});
   const mat=gm.material;const U={dAsph:{value:tx[0]},dPave:{value:tx[1]},dGrass:{value:tx[2]},dForest:{value:tx[3]},dAmt:{value:1},dDry:{value:API.dry||0}};API.groundUniforms=U;
   // 사진을 기다리는 동안 설치된 숲 지붕과 겨울 눈 셰이더도 함께 적용한다.
   const prev=mat.onBeforeCompile,prevKey=mat.customProgramCacheKey,base=T.Material.prototype;
@@ -48,7 +49,7 @@ async function ground(G){
      .replace("#include <map_fragment>",`#include <map_fragment>
 {vec3 lin=sampledDiffuseColor.rgb;vec3 s=pow(max(lin,vec3(0.0)),vec3(1.0/2.2));
  float mx=max(s.r,max(s.g,s.b)),mn=min(s.r,min(s.g,s.b)),sat=mx-mn,lum=dot(s,vec3(0.299,0.587,0.114));
- vec3 A=texture2D(dAsph,vWXZ/9.0).rgb,P=texture2D(dPave,vWXZ/2.6).rgb,Gr=texture2D(dGrass,vWXZ/5.0).rgb,F=texture2D(dForest,vWXZ/7.0).rgb;
+ vec3 A=texture2D(dAsph,vWXZ/2.0).rgb,P=texture2D(dPave,vWXZ/2.0).rgb,Gr=texture2D(dGrass,vWXZ/5.0).rgb,F=texture2D(dForest,vWXZ/7.0).rgb;
  vec3 GrF=texture2D(dGrass,vWXZ/1.85+vec2(0.19,0.43)).rgb;
  float walk=(1.0-smoothstep(0.035,0.095,distance(s,vec3(0.933,0.898,0.8))))*smoothstep(0.085,0.118,s.r-s.b);
  float road=(1.0-smoothstep(0.035,0.095,distance(s,vec3(0.847,0.827,0.776))))*(1.0-walk)*(1.0-smoothstep(0.075,0.095,sat))*(1.0-smoothstep(-0.005,0.012,s.g-s.r));

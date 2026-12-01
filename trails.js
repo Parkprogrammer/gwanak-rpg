@@ -11,7 +11,7 @@
    - 숲: 길 양옆 2.4~11m 에 네 줄 엇갈림 활엽수(참나무, 느티, 단풍, 벚 조금), 길가 바위, 덤불. forest.js 텍스처 숲 지붕은 길과 물길을 따라 파낸다(Forest.carve).
    - 계곡물: 골짜기 바닥을 따라(K.traceStream: 길 옆을 가로질러 가장 낮은 곳) 얕은 물줄기(흐르는 잔물결), 물길 바닥 자갈, 물가 바위, 물속 돌,
      완만한 곳마다 작은 소(웅덩이), 길과 엇갈리는 곳은 돌다리(식물원 안은 나무다리). 식물원 옆 도림천 상류 물줄기(garden.js 가 길을 정함)도 여기서 그린다.
-   - 길, 계단, 다리, 이정표와 물길 바닥은 구역별로 같은 아틀라스를 쓴다. 물, 나무, 바위와 덤불은 각 한 묶음이다.
+   - 흙길은 지형을 따르는 노면 텍스처를 쓰고, 계단·다리·이정표·물길 바닥은 구역별로 같은 아틀라스를 쓴다.
      나무, 바위는 64m 칸으로 나눠 카메라 둘레(데스크톱 320m, 휴대폰 170m)만 채운다. 휴대폰은 줄 수, 상한을 줄이고 나무 그림자 끔.
    ?trails=0 끄기. API: window.Trails = {ready, off, stats, courses, streams, root} */
 (function(){
@@ -93,13 +93,22 @@ const SH=K.segHash(STREAMS.map(s=>s.pts),8);const streamDist=(x,z)=>SH.dist(x,z)
 API.streams=STREAMS.map(s=>({id:s.id,ko:s.ko,len:Math.round(s.len),drop:s.drop,start:s.pts[0].map(v=>+v.toFixed(1)),end:s.pts[s.pts.length-1].map(v=>+v.toFixed(1))}));
 
 /* 3) 길 리본, 계단, 로프 난간 */
-const DIRT=[[0.66,0.55,0.40],[0.58,0.48,0.35],[0.72,0.62,0.47]];
+const soil={positions:[],uv:[],indices:[]};
 let nSteps=0,nRope=0;
 for(const C of COURSES){C.lines.forEach((Ln,li)=>{const S=K.resample(Ln.p,1.0);if(S.length<2)return;const h=Ln.branch?1.0:1.18,lift=0.06+(li%5)*0.004;
   const Y=S.map(s=>gH(s.x,s.z));
   for(let i=0;i<S.length-1;i++){const a=S[i],b=S[i+1];if(paved(a.x,a.z)&&paved(b.x,b.z))continue;const ja=1+0.14*Math.sin(a.s*0.5+li),jb=1+0.14*Math.sin(b.s*0.5+li);
     const A=[a.x-a.tz*h*ja,0,a.z+a.tx*h*ja],B=[a.x+a.tz*h*ja,0,a.z-a.tx*h*ja],Cq=[b.x+b.tz*h*jb,0,b.z-b.tx*h*jb],Dq=[b.x-b.tz*h*jb,0,b.z+b.tx*h*jb];for(const q of [A,B,Cq,Dq])q[1]=gH(q[0],q[2])+lift;
-    const k=0.9+0.12*Math.sin(a.s*1.3+li*2)*Math.sin(a.s*0.31);const c0=DIRT[(i+li)%3].map(v=>v*k),c1=DIRT[(i+li+1)%3].map(v=>v*k*0.95);quad(propsAt(a.x,a.z),A,B,Cq,Dq,[c1,c0,c0,c1]);}
+    const first=soil.positions.length/3;
+    soil.positions.push(...A,...Dq,...Cq,...B);
+    soil.uv.push(-h*ja/3.2,a.s/3.2,-h*jb/3.2,b.s/3.2,h*jb/3.2,b.s/3.2,h*ja/3.2,a.s/3.2);
+    // At a tight hairpin an inside edge can fold back across the next section.
+    const ring=[A,Dq,Cq,B];
+    for(let j=1;j<=2;j++){
+      const mid=ring[j],end=ring[j+1],up=(mid[2]-A[2])*(end[0]-A[0])-(mid[0]-A[0])*(end[2]-A[2]);
+      if(up<0)soil.indices.push(first,first+j+1,first+j);
+      else soil.indices.push(first,first+j,first+j+1);
+    }}
   // 계단: 4m 창 기울기 > 0.16 이면 0.22m 오를 때마다 한 칸
   let acc=0,lastY=Y[0],ropePrev=null,ropeLast=-9;
   for(let i=1;i<S.length;i++){const s=S[i];const i0=Math.max(0,i-2),i1=Math.min(S.length-1,i+2);const gr=Math.abs(Y[i1]-Y[i0])/Math.max(0.5,S[i1].s-S[i0].s);
@@ -199,6 +208,23 @@ for(const st of STREAMS){if(st.garden)continue;for(const s of K.resample(st.pts,
 
 /* 7) 메시 */
 const root=new T.Group();root.name="trails";
+let soilGeo;
+if(R?.fitTrailGeometry){
+  soilGeo=R.fitTrailGeometry(batch=>{
+    for(let i=0;i<soil.uv.length/2;i++)batch.v(soil.positions[3*i],soil.positions[3*i+1],soil.positions[3*i+2],
+      0,1,0,soil.uv[2*i],soil.uv[2*i+1],1,1,1);
+    batch.i=soil.indices;
+  });
+  soilGeo.deleteAttribute("color");
+}else{
+  soilGeo=new T.BufferGeometry();
+  soilGeo.setAttribute("position",new T.Float32BufferAttribute(soil.positions,3));
+  soilGeo.setAttribute("uv",new T.Float32BufferAttribute(soil.uv,2));
+  soilGeo.setIndex(soil.indices);
+}
+soilGeo.computeVertexNormals();
+const earth=new T.Mesh(soilGeo,new T.MeshLambertMaterial({map:K.trailSoilTexture(G.renderer)}));
+earth.name="trails-soil";earth.receiveShadow=true;earth.matrixAutoUpdate=false;root.add(earth);
 const mProps=K.propsMat(atlas.finish());
 let propsVerts=0;
 for(const buffer of propTiles.values()){

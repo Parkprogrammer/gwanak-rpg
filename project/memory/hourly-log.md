@@ -3,6 +3,57 @@
 매시간 도는 예약 작업이 회차마다 몇 줄 덧붙인다. 같은 일을 반복하지 않도록 먼저 읽을 것.
 측정 도구: `tests/bldgshots.js`(swiftshader 1100×700, 기본 `?gfx=low`, 장면별 renderer.info.render.calls, 삼각형, `Q=bld=0`, `HOUR=21`, `VIEWS=gate,lib,...`, `MOBILE=1`).
 
+## 2026-11-30 18:10 KST, 33회차
+- 한 일:
+  - **38개 전 신분 고유 1~3차 전직 트랙 76종 완비 및 전설, 학기 사건, 단계 시험, 주간 챌린지 소프트락 전면 수정**(`job-specs.js`, `legends.js`, `rpg-life.js`, `rpg-peak.js`, `jobs-ext.js`, `index.html`, `tests/jobspecstest.js`):
+    1. `job-specs.js` & `index.html`: 초기 부팅 예산(3385K)을 늘리지 않는 `data-idle` 모듈로 `job-specs.js`를 추가해, 기존 공통 트랙(`SPECS._`)만 쓰던 나머지 29개 신분에 고유 2갈래 1~3차 전직 트랙 58종(38개 전 신분 총 76트랙)을 등록. `cat`, `duck`, `squirrel`, `driver`는 모든 단계를 100% 야외에서 완료 가능하도록 구성.
+    2. `legends.js`: 폴리곤 구역(`BUDLE`, `JAHA`)에 `.c`가 없어 7개 전설/이스터에그/환영이 깨지던 `place(a)` 버그와 `a.rpg`(`lab`/`office`) 폴백, `curStep` null 가드를 수정. 전설 도감(`tab==="legend"`, `tab==="today"`)에 `🧭 길 안내` 단추와 건물 카드 내 시간대 대기(`waitForWhen`) 단추를 추가.
+    3. `rpg-life.js`: `roleActs()`를 38개 전 신분 활동 합산으로 고쳐 30개 신분의 `개강 주간` 4단계 진행 불가를 해결. `adapt(sp)`에서 `driver` 시험 퀴즈 소프트락, `duck`/`squirrel` 동물 치환 누락, `hiker`/`rider`/`visitor`의 `do:"study"` 소프트락을 수정하고 `sp.talk` 건물 카드 폴백 추가.
+    4. `rpg-peak.js`: 기존 `field`/`people` 세이브 호환을 위해 `findSpec(role, id)`를 도입하고, 주간 챌린지(`CH`)에 `NONHUM`(`cat`/`duck`/`squirrel`)과 `NOSTUDY` 필터를 추가. 비인간 신분의 `k==="do"` 전직 단계에 야외 `E` 폴백 제공.
+    5. `jobs-ext.js`: `DAWN`/`NIGHT` 시간대 조건 단계 시험에 `waitTrial` 대기 단추와 야외 `<kbd>E</kbd>` 힌트/실행 추가.
+    6. `tests/jobspecstest.js`: 29개 신분 58개 트랙 무결성, 동물/기사 야외 전용, `legends.js` 폴리곤 중심 및 `lab` 폴백 회귀 테스트 추가.
+  - 검증: `tests/jobspecstest.js` 통과, `tests/jobquestscheck.js`(38신분 158걸음 114할 일) 통과, `tests/jobsext-node.js` 통과, `tests/jobcooptest.js` 통과, `tests/jobdepthnode.js` 통과, `tests/skillsfuntest.js` 통과, `tests/servertest.mjs` 113/113 통과, `tests/i18ncheck.js` 새 누락 0, `tools/loadsize.js` 예산 통과(한국어 3371K/3385K), `tests/sweep.js --static` 8/8 통과.
+
+## 2026-11-30 17:40 KST, 32회차
+- 한 일:
+  - **38개 전 신분 역할 이야기(📖), 직업 수첩 이야기(📒), 진로 전직(🛤️) 완비 및 퀘스트 중단/대기 병목 전면 수정**(`rpg-story.js`, `job-coop.js`, `jobquests.js`, `jobquests.json`, `rpg-peak.js`, `tests/jobquestscheck.js`, `tests/jobcooptest.js`):
+    1. `rpg-story.js` & `job-coop.js`: 기존 17종 신분 외에 `jobs-ext.js` 확장 신분 20종(`monk`, `pastor`, `rotc`, `butler`, `librarian`, `squirrel`, `creator`, `clicker`, `clubpres`, `gardener`, `catphoto`, `stargazer`, `menuchef`, `tourguide`, `tutor`, `reporter`, `cheer`, `lostfound`, `busker`, `yaksuman`)과 `president`까지 38개 모든 신분에 3단계 캠퍼스 역할 이야기(`STORIES`), 칭호, 전용 장신구 21종(`ITEMS_ADD`), 연계 공명(`STORY_CHAIN`)과 후속 전설(`Legends`) 해금을 완비(초기 부팅 예산 3385K를 지키기 위해 `idle-mods.js`로 읽히는 `job-coop.js`의 `regExtStories()`에서 등록하고 현재 신분 이야기가 미진행 상태면 자동 시작).
+    2. `rpg-story.js`: `grad`/`prof` 이야기에서 신분 전환이나 세이브 로드 시 `window.__rpg.lab` / `window.__rpg.office`가 비어 있으면 목표가 `null`이 되어 막히던 문제를 `G.LABS[0]` / `G.LECTS[0]` 폴백으로 해결하고, `sp.talk` 단계에서 해당 유형 NPC가 모두 건물 안에 있을 때 좌표가 `[P.x, P.z]`로 빠지던 문제를 해당 NPC가 있는 건물 좌표 안내 및 건물 카드 내 `📖` 대화 단추 추가로 해결. 또한 버튼 없는 건물 목표(`!sp.btn`)도 건물 반경 28m 안에서 완료되도록 완화.
+    3. `jobquests.js` & `jobquests.json`: 이야기 카드를 닫은 뒤 걸리던 45초 대기(`cool = Date.now() + 45000`)를 1.5초(`1500ms`)로 단축하고, 목표 장소에서 `<kbd>E</kbd>` 힌트/상호작용, 건물 카드 단추, 수첩 내 즉시 진행 및 시간대 조건(`WIN`) 미충족 시 `⏰ 기다려서 진행`(`waitToWin`) 단추를 추가. `president`(총장)의 직업 수첩 이야기(「총장의 하루 순시」)와 기념품(`👑 총장실 만년필`), 일일/주간 과제를 추가해 38개 전 신분 직업 수첩 완비.
+    4. `rpg-peak.js` & `job-coop.js`: `atTg(tg)`에서 `tg.pred`(`lect`, `food`, `any`) 조건형 건물 목표가 건물 밖 30m 이내에서도 판정되도록 개선하고, `Peak.CAREER` 진로 전직 경로를 기존 6개에서 27개로 확장.
+  - 검증: `tests/jobquestscheck.js`(38신분 158걸음 114할 일) 통과, `tests/jobsext-node.js`(38신분 단계) 통과, `tests/jobcooptest.js` 통과, `tests/skillsfuntest.js` 통과, `tests/servertest.mjs` 113/113 통과, `tests/i18ncheck.js` 새 누락 0, `tools/loadsize.js` 예산 통과(한국어 3369K/3385K), `tests/sweep.js --static` 8/8 통과.
+
+## 2026-11-30 17:15 KST, 31회차
+- 한 일:
+  - **원경 나무 임포스터 셰이더 햇빛 품질 개선, 모바일 미니맵 선명도 보호, 미니맵 `Path2D` 베이킹, 상태 바 강제 리플로우 제거, 메인/보조 프레임 루프 추가 최적화**(`render.js`, `index.html`, `vitals.js`, `brag-show.js`, `asset-lib.js`, `details.js`, `cosmetics.js`, `boss-skills.js`, `cup.js`, `pets.js`, `roe-jump.js`, `robo-duck.js`, `car-lights.js`, `audio.js`, `core-loop.js`, `brag.js`, `brag-rare.js`, `gfx-plus.js`, `crowd.js`):
+    1. `render.js`: 원경 나무 빌보드 임포스터 셰이더(`impInit`, `gwImp2`)에 나무별 해시(`vGwH`)와 수관 상단 햇빛 틴트(`mix(vec3(0.90,0.96,0.99), vec3(1.10,1.06,0.88), gwTop*(0.55+0.45*vGwH))`)를 넣어 추가 드로우콜 없이 근경 3D 나무와 원경 숲의 색감 일체감을 높이고, `grassMask()`의 `1024×H` 임시 2D 캔버스를 `getImageData` 직후 해제(`c.width = c.height = 0`).
+    2. `index.html`:
+       - `groundTex` 생성 즉시 `groundTex.userData.keep = 1`을 지정해 휴대폰에서 미니맵을 열기 전에 `perf.js`가 바닥 지도 캔버스(`1024px`)를 `1×1`로 비워 미니맵이 흐려지던 현상 방지.
+       - `drawMini()`에서 매번 `getComputedStyle(mini)`를 부르고 건물 250여 동 꼭짓점을 루프 돌며 `beginPath/lineTo/fill`하던 것을 `mini.offsetParent` 확인과 사전 베이킹된 단일 `Path2D`(`_miniBldPath`, `_miniCampusPath`) + `mc.setTransform` 단일 `fill/stroke`로 최적화.
+       - 가시 상태 NPC와 고양이의 `standingHeight(x, z)`를 좌표(`_hx`, `_hz`)가 실제로 바뀌었을 때만 재계산하도록 캐시하고 `frame(now)`에도 `document.hidden` 가드 추가.
+       - `GFX`(`render.js`)가 활성화된 상태에서는 `index.html` `lighting()`의 중복 하늘 유니폼(`skyU`), 반구광(`hemi`), 태양 위치(`hAt` 2회), 안개(`scene.fog`) 연산을 건너뛰도록 정리.
+       - `flushHud()`에 DOM 더티 체킹(`_hudPrev`, `setTxt`)을 도입해 매 프레임 `#clock`, `#day`, `#stv`, `#stb`, `#gpa`, `#rep`, `#pay`, `#where`, `#hint`의 텍스트나 스타일이 실제로 바뀌었을 때만 DOM을 건드리고, 230여 동 `NAMED`를 도는 `#where` 판정도 2.5m 이상 이동했을 때만 재계산.
+    3. `vitals.js`: `setBar()`에서 0.15초마다 HP, MP, 기력이 그대로거나 조금씩 회복 중일 때도 `void gh.offsetWidth`로 초당 20회 강제 동기 레이아웃 리플로우를 발생시키던 것을 제거하고, 값과 비율이 같으면 DOM 접근 자체를 생략하도록 더티 체킹 적용.
+    4. `details.js`, `asset-lib.js`, `brag-show.js`, `gfx-plus.js`, `crowd.js`:
+       - `details.js` 비둘기(`birds`, `160m`)와 자하연 오리(`ducks`, `180m`) 카메라 거리 컬링(`bim.visible`, `dim.visible`, GPU 버퍼 업로드 생략) 및 셔틀 대기줄 40여 명 가시성 검사 250ms 스로틀링.
+       - `asset-lib.js` 강아지 산책 주민 원거리(`160m` 밖) 250ms 스로틀링 및 앉아 있는 새 무리 지형 높이(`b.gy`) 캐시.
+       - `brag-show.js` 활성 오라/발자국이 없을 때(`!live.size && !FP.im`) 매 프레임 64개 발자국 순회 생략, `gfx-plus.js` 하늘 새 떼가 없을 때(`!BD.flocks.length`) `birdStep` 즉시 반환.
+    5. `cosmetics.js`, `boss-skills.js`, `cup.js`, `pets.js`, `roe-jump.js`, `robo-duck.js`, `car-lights.js`, `audio.js`, `core-loop.js`, `brag.js`, `brag-rare.js`: `document.hidden` 가드와 유휴/원거리 빠른 종료 적용.
+  - 검증: `tests/servertest.mjs` 113/113 통과, `tests/i18ncheck.js` 새 누락 0, `tools/loadsize.js` 예산 통과(한국어 3367K/3385K), `tests/sweep.js --static` 8/8 통과.
+
+## 2026-11-30 16:40 KST, 30회차
+- 한 일:
+  - **런타임 프레임 루프(CPU, GPU, 2D 캔버스) 최적화 및 시점 회전 관성 개선**(`tour.js`, `critters.js`, `assets.js`, `orbs.js`, `quest-nav.js`, `collect.js`, `explore.js`, `net.js`, `landmarks.js`, `zone-assets.js`, `zone-match.js`, `sports.js`, `index.html`):
+    1. `tour.js`: 비컨 고리(`ring`) 재질을 카테고리 색상별(`RING_MATS`)로 공유하고, 부팅 시 42개 명소 전체에 대해 즉시 생성하던 3D 이름표(`G.makeLabel`)를 플레이어가 반경(180m, 다음 코스는 400m) 안에 다가갔을 때만 지연 생성(`ensureBeacLab`)하도록 변경해 초기 캔버스/텍스처 42개 할당 제거. 매 프레임 돌던 42개 명소 스탬프 판정과 먼 비컨/쪽지 거리 검사를 120~140ms 주기로 스로틀링하고 쪽지 높이(`gy`) 캐시.
+    2. `critters.js`: 까치(`magIM`), 물까치(`blueIM`), 청설모(`sqIM`), 잉어(`carpIM`, `eyeIM`), 고라니(`gorIM`)가 반경 밖에 있을 때도 매 프레임 `instanceMatrix.needsUpdate = true`로 GPU 버퍼를 업로드하던 것을, 반경 내 개체가 없으면 `im.visible = false`로 숨기고 GPU 버퍼 업로드를 생략하도록 개선.
+    3. `assets.js`: 모바일/저사양(`GFX.tier === "low"`)에서 NPC 팔다리 표시 거리(`140m → 85m`)와 그림자 거리(`90m → 45m`)를 단축하고, 정지 상태(`amp < 0.005`)인 NPC의 관절 회전 계산 생략.
+    4. `quest-nav.js`: 3D 목표 마커 바닥 고리(`u.ring`)의 정점 33개에 대해 매 프레임 `G.standingHeight`를 호출해 정점 버퍼를 재업로드하던 것을 목표 좌표별 캐시(`u.ringKey`)로 바꿔 프레임당 34회 지형 높이 계산 제거.
+    5. `orbs.js`: HP, MP, 기력과 잔상 값이 변하지 않았을 때 2D 캔버스 재드로잉을 건너뛰고(`lastSig`), 먼 회복 샘 거리 검사를 160ms 주기로 스로틀링.
+    6. `collect.js`, `explore.js`: 빛알 250개와 시간의 조각 14개의 지형 높이(`gy`)를 배치 시 캐시해 매 프레임 반복되던 `G.hAt` 및 `FR.find` 호출 제거.
+    7. 탭이 숨겨졌을 때(`document.hidden`)나 오프라인 솔로 유휴 상태(`net.js`)일 때 보조 `requestAnimationFrame` 루프들이 즉시 쉬도록 가드 추가.
+    8. `index.html`: 시점 드래그 회전 뒤 손을 떼면 부드럽게 감속(`camVelY`, `camVelP`)하는 카메라 관성을 추가하고, 부수기 모드 `smashRay`도 광선 주변 건물만 교차 검사하도록 최적화.
+  - 검증: `tests/servertest.mjs` 113/113 통과, `tests/i18ncheck.js` 새 누락 0, `tools/loadsize.js` 예산 통과(한국어 3354K/3385K), `tests/sweep.js --static` 8/8 통과.
+
 ## 2026-11-30 16:00 KST, 29회차
 - 한 일:
   - **휴대폰 환경 쾌적성(프레임 유지, 탭 반응성, 초기 부팅 속도) 및 가로 모드 안정성 전면 강화**(`perf.js`, `index.html`, `render.js`, `gfx-plus.js`, 외 32개 건물/조경 모듈):

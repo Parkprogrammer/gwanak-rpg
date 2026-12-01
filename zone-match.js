@@ -315,7 +315,8 @@ function lod(force){const c=G.camera.position;const act=new Set();for(const z of
   const h=hour();lampMat.emissiveIntensity=(h<6.3||h>=18.3)?1.1:0;}
 lod(true);
 let last=performance.now(),acc=0,accS=0;
-function tick(now){const dt=Math.min(0.1,(now-last)/1000);last=now;acc+=dt;accS+=dt;
+function tick(now){if(document.hidden){last=now;requestAnimationFrame(tick);return;}
+  const dt=Math.min(0.1,(now-last)/1000);last=now;acc+=dt;accS+=dt;
   try{if(acc>0.5){acc=0;lod(false);}if(accS>3){accS=0;const s=seasonNow();if(s!==SEA){SEA=s;fill(ACT);API.stats.season=SEA;}}
     if(DUCK){const c=G.camera.position;const vis=Math.hypot(c.x-97,c.z-150)<170;DUCK.m.visible=vis;if(vis){const sp=Math.max(0,G.speed||0);DUCK.ph+=dt*0.06*Math.min(sp,3);const t=DUCK.ph;
       const x=97+Math.cos(t)*6.5,zz=148+Math.sin(t*1.3)*3.5;DUCK.m.position.set(x,DUCK.level-0.02+Math.sin(now/700)*0.01,zz);DUCK.m.rotation.y=Math.atan2(-Math.sin(t)*6.5,Math.cos(t*1.3)*3.5*1.3);}}

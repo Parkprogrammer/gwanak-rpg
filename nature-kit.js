@@ -31,6 +31,15 @@ K.resample=(P,step)=>{const out=[];let s=0,next=0;for(let i=0;i<P.length-1;i++){
 
 /* ───────── 버퍼 ───────── */
 const M4=new T.Matrix4(),N3=new T.Matrix3(),V=new T.Vector3(),VN=new T.Vector3(),CC=new T.Color();
+let trailSoil;
+K.trailSoilTexture=renderer=>{
+  if(!trailSoil){
+    trailSoil=new T.TextureLoader().load("terrain/trail-ground.jpg");
+    trailSoil.colorSpace=T.SRGBColorSpace;trailSoil.wrapS=trailSoil.wrapT=T.RepeatWrapping;
+    trailSoil.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  }
+  return trailSoil;
+};
 K.WHITE_UV=[2/1024,1-2/1024];// 아틀라스(1024) 왼쪽 위 흰 칸
 K.Buf=function(){return {p:[],n:[],c:[],u:[],l:[]};};
 // geo 를 버퍼에: m 행렬, col 색(문자열/Color/함수(x,y,z)→[r,g,b]), uv: null(흰 칸) | [u0,v0,u1,v1] 면 평면 투영(geo 로컬 xy 를 0..1 로), leaf 값

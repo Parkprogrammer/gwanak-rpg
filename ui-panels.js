@@ -183,7 +183,8 @@ function winCss(){if(document.getElementById("pn-wincss"))return;const s=documen
 .pn-win-drag{transition:none!important;will-change:transform;outline:1.5px solid #f0b33a88!important;cursor:grabbing!important}
 .pn-winx{position:absolute;top:8px;right:8px;z-index:20;min-width:32px;min-height:32px;padding:0;border-radius:8px;background:#17222cd9;border:1px solid #ffffff30;color:var(--ink,#f3ecd9);font-size:15px;line-height:1;display:grid;place-items:center;cursor:pointer}
 .pn-winx:hover{background:#f0b33a33;border-color:#f0b33a}
-@media (min-width:761px){html body #card{z-index:56!important;max-height:calc(100vh - 118px)!important;overflow:auto!important}}
+#loading{z-index:90!important}.ui-ov{z-index:35}
+@media (min-width:761px){html body #card{z-index:18!important;max-height:calc(100vh - 118px)!important;overflow:auto!important}}
 `;document.head.appendChild(s);}
 function hideOv(ov){if(!ov)return;if(ov.classList.contains("open")||ov.classList.contains("on")||ov.classList.contains("show"))ov.classList.remove("open","on","show");if(!ov.hidden&&getComputedStyle(ov).display!=="none")ov.hidden=true;}
 function closeWin(sh){if(!sh)return false;

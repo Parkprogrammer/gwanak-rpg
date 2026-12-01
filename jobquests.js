@@ -79,7 +79,7 @@ const KEEP={
  tourguide:["🚩",L("투어 깃발 배지","Tour flag pin"),{CHA:2}],tutor:["✏️",L("빨간 동그라미 연필","Red-circle pencil"),{INT:1,CHA:1}],
  reporter:["📰",L("1면 기사 스크랩","Front-page clipping"),{INT:1,CHA:1}],cheer:["📣",L("작은 응원 메가폰","Mini cheer megaphone"),{CHA:1,STA:1}],
  lostfound:["🏷️",L("주인 찾은 물건 꼬리표","Returned-item tag"),{LUK:1,CHA:1}],busker:["🎸",L("기타 피크 목걸이","Guitar pick necklace"),{CHA:2}],
- yaksuman:["🫗",L("약수 바가지","Spring water dipper"),{STA:2}]};
+ yaksuman:["🫗",L("약수 바가지","Spring water dipper"),{STA:2}],president:["👑",L("총장실 만년필","President's Office Fountain Pen"),{CHA:2,INT:1}]};
 const SN={STA:L("체력","STA"),INT:L("지능","INT"),CHA:L("매력","CHA"),LUK:L("운","LUK")};
 function regItems(){const I=T(()=>X._.ITEMS,null);if(!I)return false;
   for(const r in KEEP){const id="jq_"+r;if(I[id])continue;const [ic,n,fx]=KEEP[r];
@@ -100,8 +100,9 @@ const stName=(r,s)=>T(()=>JX.name(r,s),"");
 function cur(r){r=r||role();const j=job(r);if(!j)return null;const s=my(r);return s.done?null:j.steps[s.i]||null;}
 const avail=(r,st)=>!!st&&stage(r)>=(st.st||0);
 let busy=0,cool=0;
+function waitToWin(w){const a=w&&WIN[w];if(!a||inWin(w))return false;const h=H();let dh=a[0]-h;if(dh<=0)dh+=24;G.skipMinutes(Math.min(720,Math.ceil(dh*60)+5));return inWin(w);}
 function tick(){if(!D||!role())return;const r=role(),j=job(r);if(!j)return;const s=my(r);
-  if(busy){if(cardFree()){busy=0;cool=Date.now()+45000;}return;}
+  if(busy){if(cardFree()){busy=0;cool=Date.now()+1500;}return;}
   daily(r);growTick(r);rpTick(r);if(hudAct.r!==r){hudAct.r=r;hudAct();}
   const st=cur(r);if(!st||!avail(r,st))return;
   if(st.k==="cnt"){if(s.b==null)s.b=val(st.c);if(val(st.c)-s.b>=st.g)complete(r);return;}
@@ -230,7 +231,12 @@ function open(){if(!G)return;const r=role();if(!r){G.toast(L("먼저 신분을 �
     h+=`</ul>`;}
   if(j.cos){const cn=T(()=>Cosmetics.info(j.cos).n,"");if(cn)h+=`<p class="note">👕 ${E(L("추천 복장","Suggested outfit"))}: ${E(cn)} ${T(()=>Cosmetics.owned(j.cos),false)?"✅":"("+E(L("이야기를 끝내면 받아요","earned by finishing the story"))+")"}</p>`;}
   G.cardOpen(L("📒 직업 수첩","📒 Job notebook"),`${ro.icon} ${ro.name}: ${tr(j.n)}`,h);
-  if(cs&&avail(r,cs)&&cs.k!=="cnt"&&window.QuestNav)G.act(L("🧭 길 안내","🧭 Guide me"),()=>{T(()=>QuestNav.track("jq:"+r+":"+s.i));G.closeCard();},true);
+  if(cs&&avail(r,cs)&&cs.k!=="cnt"){
+    const here=atTg(place(cs.at));
+    if(here&&inWin(cs.w))G.act("📒 "+tr(cs.d),()=>complete(r),true);
+    else if(here&&cs.w&&WIN[cs.w])G.act("⏰ "+WIN[cs.w][2]+" "+L("기다려서 진행","Wait & continue"),()=>{if(waitToWin(cs.w))complete(r);},true);
+    else if(window.QuestNav)G.act(L("🧭 길 안내","🧭 Guide me"),()=>{T(()=>QuestNav.track("jq:"+r+":"+s.i));G.closeCard();},true);
+  }
   const jd=T(()=>JX.JOB[r],null);const spotAct=jd&&jd.act&&!G.P.inside?T(()=>jd.act(),null):null;
   if(spotAct)G.act(spotAct[0],()=>{G.closeCard();spotAct[1]();},true);
   if(jd&&jd.abil)G.act(jd.abil[0],()=>{G.closeCard();jd.abil[1]();});
@@ -253,6 +259,14 @@ function boot(){X=window.RPGX;if(!X||!X._||!X._.ITEMS||!window.RPG||!window.RPG.
   const later=()=>load();if(window.requestIdleCallback)requestIdleCallback(later,{timeout:6000});else setTimeout(later,2500);
   setInterval(()=>{try{tick();}catch(e){console.warn("jobquests tick",e);}},1000);
   try{window.HUD&&HUD.register("jobquests",{icon:"📒",name:L("직업 수첩","Job notebook"),fn:open,title:L("직업 이야기, 오늘 할 일","Job story, today's tasks")});}catch(_){}
+  const bb=X.bcard,bi=X.interact,bh=X.hint;
+  X.bcard=(b,...a)=>{const res=bb?bb(b,...a):undefined;try{const r=role(),st=r&&D&&cur(r);if(st&&avail(r,st)&&st.k!=="cnt"){const tg=place(st.at);
+    if(tg&&(tg.pred?tg.pred(b):tg===b)){if(inWin(st.w))G.act("📒 "+tr(st.d),()=>complete(r),true);
+      else if(st.w&&WIN[st.w])G.act("⏰ "+WIN[st.w][2]+" "+L("기다려서 진행","Wait & continue")+": "+tr(st.d),()=>{if(waitToWin(st.w))complete(r);},true);}}}catch(_){}return res;};
+  X.interact=(...a)=>{try{const r=role(),st=r&&D&&cur(r);if(st&&avail(r,st)&&st.k!=="cnt"&&!G.P.inside&&!G.P.riding&&cardFree()&&atTg(place(st.at))){
+    if(inWin(st.w)){complete(r);return true;}if(st.w&&WIN[st.w]&&waitToWin(st.w)){complete(r);return true;}}}catch(_){}return bi?bi(...a):undefined;};
+  X.hint=(h,...a)=>{try{if(!h&&!G.P.inside&&!G.P.riding){const r=role(),st=r&&D&&cur(r);if(st&&avail(r,st)&&st.k!=="cnt"&&atTg(place(st.at))){
+    return inWin(st.w)?`<kbd>E</kbd> 📒 ${E(tr(st.d))}`:`<kbd>E</kbd> ⏰ ${E(WIN[st.w][2])} (${E(tr(st.d))})`;}}}catch(_){}return bh?bh(h,...a):undefined;};
   const bsh=X.sideHTML;X.sideHTML=()=>{const prev=bsh?bsh()||"":"";const r=role();if(!r||!D)return prev;const st=cur(r);if(!st)return prev;const j=job(r);
     return prev+`<div class="note jq-line" style="cursor:pointer">📒 ${E(tr(j.n))} ${my(r).i+1}/${j.steps.length}${avail(r,st)?"":" 🔒"}</div>`;};
   const bst=X.statusHTML;X.statusHTML=()=>(bst?bst()||"":"")+(role()?`<p><button type="button" class="jq-open">${E(L("📒 직업 수첩","📒 Job notebook"))}</button></p>`:"");

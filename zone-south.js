@@ -1181,6 +1181,7 @@ function welfareHall(F,Tm,P,base,S){
   const u=[(c[0]-a[0])/l,(c[1]-a[1])/l],n=[-u[1],u[0]];
   const at=(t,v)=>[a[0]+u[0]*l*t+n[0]*v,a[1]+u[1]*l*t+n[1]*v];
   const y=Math.max(base,gh(...at(.50,1.35))+.14),top=y+2*S.fh+.70;
+  if(window.EastRoadDetails)EastRoadDetails.welfare={a,u,n,l,y};
   const polygon=[at(1,.05),at(.94,.36),at(.72,.56),at(.68,-1.85),at(.34,-1.85),
     at(.30,.56),at(.06,.36),at(0,.05), ...P.filter(p=>Math.hypot(p[0]-a[0],p[1]-a[1])>.3&&Math.hypot(p[0]-c[0],p[1]-c[1])>.3)];
   let count=walls(F,polygon,y,-2,2,S.fh,(e,k,nb,f)=>{

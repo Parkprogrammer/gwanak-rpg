@@ -1,6 +1,6 @@
 /* 공과대학 구역 (zone-eng.js), 2026-11-29
    아랫공대 30~39동, 43, 43-1, 43-2, 44-1, 30-2(공대간이식당), 실험동 40~48(40, 41, 42, 42-1, 44, 45, 46, 47, 48, 48-1),
-   윗공대 310(엔지니어하우스), 311, 312, 313, 314, 316, 그리고 붉은광장 바닥, 하유재 정자, 공대폭포 뒤 석축과 큰 물줄기를
+   윗공대 310(엔지니어하우스), 311, 312, 313, 314, 316, 그리고 붉은광장 바닥과 하유재 정자를
    한 파일의 절차 모델로 다시 짓는다. 301, 302(eng-towers.js), 303(b303.js), 300(b300.js)은 건드리지 않는다.
    - 근거: 나무위키 '서울대학교/관악캠퍼스/시설 목록' 건물 사진(참고만, 텍스처로 쓰지 않음). 층수, 외장 색, 창 패턴, 필로티,
      계단탑, 번호 글자, 지붕(태양광, 돔)을 사진에서 읽었다. 43동 일대는 아래의 대학원 사진, 본인증 사진, 건축가 입면도를 사용했다.
@@ -315,7 +315,7 @@ function districtWindows(geo,C,faces,flat){
     for(const q of C.members)if(!q.hidden)face=copy(face,q.start[0],q.end[0]);
     for(const q of C.members)if(!q.hidden&&!q.near)face=copy(face,faces+q.start[1],faces+q.end[1]);
     for(const q of C.members)if(!q.hidden)trim=copy(trim,trimStart+q.start[2],trimStart+q.end[2]);
-    // Plaza, pavilion and waterfall masonry follow the last building's trim.
+    // Plaza and pavilion geometry follows the last building's trim.
     trim=copy(trim,trimStart+(C.members.at(-1)?.end[2]||0),backup.length);
     geo.groups[0].count=face;geo.groups[1].count=trim-trimStart;
     geo.index.needsUpdate=true;
@@ -2233,38 +2233,6 @@ function pavilion(Tm,b39){let best=null;const c=b39?b39.c:[43,797];
   box(Tm,at(0,0),yR-0.1,rw*2+0.6,0.32,0.4,ry,TR.GIWA,0.9);// 용마루
   return {x:+x.toFixed(1),z:+z.toFixed(1)};}
 
-/* ───────── 공대폭포 뒤 막돌 석축과 높은 물줄기(사진) ───────── */
-const FP=[[140.1,917.1],[139.9,911.8],[168.7,909.9],[180.6,907.8],[185.2,909.4],[192.4,905.8],[197.5,906.9],[199.1,909.2],[201.6,914.5],[196.7,920.4],[195.5,924.9],[192.4,928.3],[188.8,930.4],[166.6,927.4],[151.1,920.8]];
-function fallWall(Tm){let hi=-1e9;for(const p of FP)if(p[0]>=181)hi=Math.max(hi,gh(p[0],p[1]));const lvTop=hi-0.12;
-  const HW=9.5,cx=205.5,cz=914.2,R=13,a0=Math.PI*0.62,a1=Math.PI*1.38,N=16;const pts=[];
-  for(let i=0;i<=N;i++){const s=i/N,a=a0+(a1-a0)*s;const x=cx+Math.cos(a)*R*-1,z=cz+Math.sin(a)*R;// 서쪽(연못 쪽)으로 오목
-    const g=gh(x,z);const top=Math.max(g+0.5,lvTop+HW*Math.pow(Math.sin(s*Math.PI),0.6));pts.push({x,z,g,top});}
-  for(let i=0;i<N;i++){const p=pts[i],q=pts[i+1];const nx=-(q[1]===undefined?0:0);
-    const dx=q.x-p.x,dz=q.z-p.z,L=Math.hypot(dx,dz);let n=[dz/L,-dx/L];if((n[0]*(cx-p.x)+n[1]*(cz-p.z))>0)n=[-n[0],-n[1]];// 바깥(연못 쪽) 법선
-    const yb0=Math.min(p.g,lvTop)-0.8,yb1=Math.min(q.g,lvTop)-0.8;const rows=Math.ceil(Math.max(p.top-yb0,q.top-yb1)/3);
-    for(let r=0;r<rows;r++){const f0=r/rows,f1=(r+1)/rows;const V=(o,f,fu,fv)=>{const yb=o===p?yb0:yb1;const y=yb+(o.top-yb)*f;const t=trimUV(TR.RUBBLE,fu,fv);return [o.x,y,o.z,n[0],0.15,n[1],t[0],t[1],0.9];};
-      quad(Tm,V(p,f0,0,0),V(q,f0,1,0),V(q,f1,1,1),V(p,f1,0,1));}
-    // 석축 위 흙 비탈(풀): 뒤쪽 지면까지
-    const back=(o)=>{const bx=o.x-n[0]*10,bz=o.z-n[1]*10;return [bx,gh(bx,bz)+0.05,bz];};const bp=back(p),bq=back(q);
-    const V3=(a,fu,fv,k)=>{const t=trimUV(TR.GRASS,fu,fv);return [a[0],a[1],a[2],0,1,0,t[0],t[1],k];};
-    quad(Tm,V3([p.x,p.top,p.z],0,0,0.95),V3([q.x,q.top,q.z],1,0,0.95),V3(bq,1,1,0.9),V3(bp,0,1,0.9));
-    // 위 갓돌
-    box(Tm,[(p.x+q.x)/2,(p.z+q.z)/2],Math.min(p.top,q.top)-0.1,L+0.3,0.35,0.9,Math.atan2(dz,dx),TR.RUBBLE,0.8);}
-  const mid=pts[N>>1];return {lvTop,top:mid.top,x:mid.x,z:mid.z,pts};}
-function fallSheet(info){const U={uT:{value:0}};
-  const M=new T.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:T.DoubleSide,
-    vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`uniform float uT;varying vec2 vU;float h(float x){return fract(sin(x*127.1)*43758.5);}
-    float sh(float u,float v){float c=floor(u);float f=fract(u);float s0=fract(v*(1.3+h(c)*0.9)+h(c+3.));float s1=fract(v*(1.3+h(c+1.)*0.9)+h(c+4.));float a=smoothstep(0.,0.4,s0)*smoothstep(1.,0.55,s0),b=smoothstep(0.,0.4,s1)*smoothstep(1.,0.55,s1);return mix(a,b,smoothstep(0.,1.,f));}
-    void main(){float st=sh(vU.x*40.,vU.y*7.+uT*2.6)*0.65+sh(vU.x*14.+7.,vU.y*4.+uT*1.9)*0.35;float foam=smoothstep(0.2,0.,vU.y);
-      vec3 c=mix(vec3(0.62,0.76,0.84),vec3(0.97,0.99,1.),clamp(st*0.85+foam,0.,1.));float a=(0.45+0.5*st+0.3*foam)*smoothstep(0.,0.12,vU.x)*smoothstep(1.,0.88,vU.x);gl_FragColor=vec4(c,a);}`});
-  // 석축 가운데 꼭대기에서 맨 위 연못까지, 돌 표면을 따라 조금 떨어져서
-  const p=info.pts,N=p.length-1,i0=(N>>1)-1,i1=(N>>1)+1;const a=p[i0],c=p[i1];const dx=c.x-a.x,dz=c.z-a.z,L=Math.hypot(dx,dz);let n=[dz/L,-dx/L];if((n[0]*(205.5-a.x)+n[1]*(914.2-a.z))>0)n=[-n[0],-n[1]];
-  const yT=Math.min(a.top,c.top)+0.1,yB=info.lvTop+0.02;const o1=0.35,o2=1.4;
-  const P=[a.x+n[0]*o1,yT,a.z+n[1]*o1, c.x+n[0]*o1,yT,c.z+n[1]*o1, a.x+n[0]*o2,yB,a.z+n[1]*o2, c.x+n[0]*o2,yB,c.z+n[1]*o2];
-  const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(new Float32Array(P),3));g.setAttribute("uv",new T.BufferAttribute(new Float32Array([0,1,1,1,0,0,1,0]),2));g.setIndex([0,2,1,1,2,3]);g.computeBoundingSphere();
-  const m=new T.Mesh(g,M);m.name="zeng-fall";m.renderOrder=3;m.visible=false;G.scene.add(m);return {mesh:m,U};}
-
 /* ───────── 소유 ───────── */
 const KEY=b=>{if(b.dong)return String(b.dong);if(b.name==="공과대학")return "30";if(b.name==="공대간이식당")return "30-2";if(b.name==="제2파워플랜트")return "PP2";return null;};
 const BYID=new Map(SPEC.map(s=>[s.id,s]));
@@ -2331,7 +2299,6 @@ function* build(){
   // Preserve the plaza and terrain-dependent walk surfaces irrespective of detail range.
   API.stats.plaza=plaza(CL[0].Tm);yield;
   API.stats.hayu=pavilion(CL[0].Tm,G.B.find(b=>b.dong==="39"));yield;
-  const fw=fallWall(CL[1].Tm),fall=fallSheet(fw);API.stats.fall={lv:+fw.lvTop.toFixed(1),top:+fw.top.toFixed(1)};
   const meshes=[],levels=[],range=MOBILE?75:125;
   for(const [i,C] of CL.entries()){
     if(!C.members.length)continue;
@@ -2358,9 +2325,6 @@ function* build(){
   // it after the engineering geometry exists, regardless of road callback order.
   if(per["46"]?.domes&&window.ZoneNatsci?.list)ZoneNatsci.list=ZoneNatsci.list.filter(id=>id!=="46");
   API.stats.per=per;API.stats.tex=SW;API.stats.nl=!!NL;
-  const t0=performance.now();let wxRain=false;
-  addEventListener("gwanak:weather",e=>{wxRain=!!(e.detail&&e.detail.rain);});
-  const isRain=()=>wxRain||!!(document.body&&document.body.classList.contains("mind-rain"))||!!(window.Mind&&Mind.W&&Mind.W.rain);
   function refresh(lod){
     lod.select();
     let visible=0,triangles=lod.m.geometry.groups.reduce((sum,g)=>sum+g.count/3,0);
@@ -2416,11 +2380,9 @@ function* build(){
       }
       if(changed)refresh(lod);
     }
-    if(fall){const on=isRain()&&(!document.body||document.body.dataset.season!=="winter");fall.mesh.visible=on;if(on)fall.U.uT.value=(performance.now()-t0)/1000;}
     API.stats.draws=levels.reduce((sum,lod)=>sum+(lod.m.visible?lod.m.geometry.groups.length+
-      lod.members.reduce((n,q)=>n+(q.detail?.visible?q.detail.geometry.groups.length:0),0):0),0)+(fall&&fall.mesh.visible?1:0);};
+      lod.members.reduce((n,q)=>n+(q.detail?.visible?q.detail.geometry.groups.length:0),0):0),0);};
   setInterval(tick,300);tick();
-  if(fall){const loop=()=>{if(fall.mesh.visible)fall.U.uT.value=(performance.now()-t0)/1000;requestAnimationFrame(loop);};requestAnimationFrame(loop);}
   API.meshes=meshes;API.ready=true;console.log("[ZoneEng]",JSON.stringify({draws:API.stats.draws,tris:[API.stats.tris_0,API.stats.tris_1,API.stats.tris_2],n:Object.keys(per).length}));
 }
 

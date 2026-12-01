@@ -61,8 +61,10 @@ API.fogUniforms={gwFogA:FA,gwFogB:FB,gwHaze:FH,gwSunHaze:FS,gwCloudA:CA};
 		float gwHf = exp( - max( cameraPosition.y - gwFogA.w, 0.0 ) * gwB ) * ( abs( gwDy ) > 0.0001 ? ( 1.0 - exp( - gwDy ) ) / gwDy : 1.0 );
 		float gwEf = 1.0 - exp( - gwFogA.y * gwD * gwHf );
 		float gwS = max( dot( gwDir, gwFogB.xyz ), 0.0 );
-		gwFC = mix( gwHaze, gwSunHaze, gwFogB.w * pow( gwS, 6.0 ) );
-		fogFactor = max( fogFactor, gwEf );
+		float gwMie = gwFogB.w * ( pow( gwS, 2.5 ) * 0.32 + pow( gwS, 10.0 ) * 0.68 );
+		gwFC = mix( gwHaze, gwSunHaze, clamp( gwMie, 0.0, 1.0 ) );
+		float gwVal = smoothstep( 52.0, -4.0, cameraPosition.y + vFogW.y ) * smoothstep( 85.0, 420.0, gwD ) * ( 0.05 + 0.11 * gwFogB.w );
+		fogFactor = clamp( max( fogFactor, gwEf ) + gwVal * ( 1.0 - fogFactor ), 0.0, 1.0 );
 	}
 	float gwLum = dot( gl_FragColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
 	gl_FragColor.rgb = mix( gl_FragColor.rgb, vec3( gwLum ), fogFactor * 0.22 );
@@ -184,7 +186,7 @@ const M_BLUR=mkPass(`uniform sampler2D tSrc;uniform vec2 uDir;varying vec2 vUv;
   void main(){vec3 c=texture2D(tSrc,vUv).rgb*0.227027;c+=(texture2D(tSrc,vUv+uDir*1.384615).rgb+texture2D(tSrc,vUv-uDir*1.384615).rgb)*0.316216;
   c+=(texture2D(tSrc,vUv+uDir*3.230769).rgb+texture2D(tSrc,vUv-uDir*3.230769).rgb)*0.070270;gl_FragColor=vec4(c,1.0);}`,{tSrc:{value:null},uDir:{value:new T.Vector2()}});
 const M_COPY=mkPass(`uniform sampler2D tSrc;uniform vec2 uTx;varying vec2 vUv;void main(){gl_FragColor=vec4((texture2D(tSrc,vUv+uTx).rgb+texture2D(tSrc,vUv-uTx).rgb+texture2D(tSrc,vUv+vec2(uTx.x,-uTx.y)).rgb+texture2D(tSrc,vUv-vec2(uTx.x,-uTx.y)).rgb)*0.25,1.0);}`,{tSrc:{value:null},uTx:{value:new T.Vector2()}});
-const M_COMP=mkPass(`uniform sampler2D tScene,tB1,tB2;uniform vec2 uTx;uniform float uExp,uBloom,uVig,uSat,uCon,uFlash;uniform vec3 uShTint,uHiTint;
+const M_COMP=mkPass(`uniform sampler2D tScene,tB1,tB2;uniform vec2 uTx,uSunUV;uniform float uExp,uBloom,uVig,uSat,uCon,uFlash,uShaft;uniform vec3 uShTint,uHiTint;
   varying vec2 vUv;
   // AgX 필름 톤매핑(Troy Sobotka, ACES와 같은 비용으로 노을/벚꽃/조명 색 번짐이 훨씬 자연스러움)
   vec3 agxCurve(vec3 x){vec3 x2=x*x,x4=x2*x2;return 15.5*x4*x2-40.14*x4*x+31.96*x4-6.868*x2*x+0.4298*x2+0.1191*x-0.00232;}
@@ -203,12 +205,16 @@ const M_COMP=mkPass(`uniform sampler2D tScene,tB1,tB2;uniform vec2 uTx;uniform f
     vec3 mn=min(c,min(min(n,s_),min(e,w))),mx=max(c,max(max(n,s_),max(e,w)));
     vec3 avg=(n+s_+e+w)*0.25;float amp=clamp(min(dot(mn,vec3(0.333)),1.0-dot(mx,vec3(0.333)))/max(dot(mx,vec3(0.333)),0.001),0.0,1.0);
     c=clamp(c+(c-avg)*(0.18*sqrt(amp)),mn,mx);
-    vec3 b=texture2D(tB1,vUv).rgb*0.55+texture2D(tB2,vUv).rgb*0.45;c+=b*uBloom;c*=1.0+uFlash;
+    vec3 b=texture2D(tB1,vUv).rgb*0.55+texture2D(tB2,vUv).rgb*0.45;c+=b*uBloom;
+    if(uShaft>0.005){vec2 sd=(uSunUV-vUv)*0.115;vec3 sh=vec3(0.0);float sw=1.0;vec2 su=vUv;
+      for(int i=0;i<6;i++){su+=sd;sh+=texture2D(tB1,clamp(su,0.002,0.998)).rgb*sw;sw*=0.78;}
+      float rD=length((vUv-uSunUV)*vec2(1.77,1.0));c+=sh*uShaft*0.11*smoothstep(1.35,0.05,rD);}
+    c*=1.0+uFlash;
     c=agx(c);float l=dot(c,vec3(0.2126,0.7152,0.0722));c=mix(vec3(l),c,uSat);c*=mix(uShTint,uHiTint,smoothstep(0.04,0.55,l));
     c+=vec3(0.0035,0.0042,0.0062)*(1.0-smoothstep(0.0,0.14,l));
     c=srgb(clamp(c,0.0,1.0));c=clamp((c-0.5)*uCon+0.5,0.0,1.0);vec2 q=vUv-0.5;c*=1.0-uVig*dot(q,q)*2.0;
     c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5)/255.0;gl_FragColor=vec4(c,1.0);}`,
-  {tScene:{value:null},tB1:{value:null},tB2:{value:null},uTx:{value:new T.Vector2(1/1280,1/720)},uExp:{value:1},uBloom:{value:0.2},uVig:{value:0.28},uSat:{value:1},uCon:{value:1},uFlash:{value:0},uShTint:{value:new T.Color(1,1,1)},uHiTint:{value:new T.Color(1,1,1)}});
+  {tScene:{value:null},tB1:{value:null},tB2:{value:null},uTx:{value:new T.Vector2(1/1280,1/720)},uSunUV:{value:new T.Vector2(0.5,0.5)},uExp:{value:1},uBloom:{value:0.2},uVig:{value:0.28},uSat:{value:1},uCon:{value:1},uFlash:{value:0},uShaft:{value:0},uShTint:{value:new T.Color(1,1,1)},uHiTint:{value:new T.Color(1,1,1)}});
 const QS_=new T.Scene(),QM=new T.Mesh(FSQ,M_COPY),QC=new T.OrthographicCamera(-1,1,1,-1,0,1);QM.frustumCulled=false;QS_.add(QM);
 function postSupported(){if(PP.ok!==null)return PP.ok;const c=R.capabilities;PP.ok=!!(c.isWebGL2&&(R.extensions.has("EXT_color_buffer_float")||R.extensions.has("EXT_color_buffer_half_float")));return PP.ok;}
 const _rtSz=new T.Vector2();
@@ -276,7 +282,7 @@ function grassMask(){const D=G.D,bd=D.bounds||[-1150,-1110,975,1830];const RM=10
   for(const b of D.b)poly(b.p);
   const RW={trunk:12,trunk_link:8,primary:11,primary_link:7,secondary:10,secondary_link:7,tertiary:9,residential:7,living_street:6,unclassified:6,service:5,pedestrian:5,footway:2.6,path:2.2,track:3,cycleway:2.4,steps:3,construction:4};
   g.strokeStyle="#000";g.lineCap="round";for(const [i,r] of D.r.entries()){if(r.tu)continue;g.lineWidth=((window.CampusWalkways?.width(r,i)||RW[r.t]||3)+1.2)*k;g.beginPath();(r.displayPath||r.p).forEach((q,i)=>i?g.lineTo(X(q[0]),Z(q[1])):g.moveTo(X(q[0]),Z(q[1])));g.stroke();}
-  const data=g.getImageData(0,0,RM,H).data;return (x,z)=>{const i=Math.floor(Z(z)),j=Math.floor(X(x));if(i<0||j<0||i>=H||j>=RM)return 0;return data[(i*RM+j)*4]/255;};}
+  const data=g.getImageData(0,0,RM,H).data;c.width=c.height=0;return (x,z)=>{const i=Math.floor(Z(z)),j=Math.floor(X(x));if(i<0||j<0||i>=H||j>=RM)return 0;return data[(i*RM+j)*4]/255;};}
 function grassGeo(){const pos=[],col=[],nrm=[];const base=new T.Color("#667048"),tip=new T.Color("#a0ad74");let s=7;const r=()=>{s=(s*16807)%2147483647;return s/2147483647;};
   for(let i=0;i<9;i++){const a=r()*Math.PI*2,rad=r()*0.32,h=0.16+r()*0.21,w=0.012+r()*0.013,lean=(r()-0.5)*0.20;const cx=Math.cos(a)*rad,cz=Math.sin(a)*rad,ra=r()*Math.PI;const dx=Math.cos(ra)*w,dz=Math.sin(ra)*w;
     pos.push(cx-dx,0,cz-dz, cx+dx,0,cz+dz, cx+Math.cos(a)*lean,h,cz+Math.sin(a)*lean);for(let j=0;j<3;j++){nrm.push(0,1,0);}const b=base,t=tip;col.push(b.r,b.g,b.b,b.r,b.g,b.b,t.r,t.g,t.b);}
@@ -563,8 +569,8 @@ function impInit(){if(IMP.on)return;IMP.tried++;const t=findTrees();if(t.length<
   if(window.Roads&&!Roads.ready&&!Roads.off&&IMP.tried<40)return;
   const at=bakeAtlas(t);IMP.atlas=at;const fm=new T.MeshLambertMaterial({map:at.tex,alphaTest:0.45,side:T.DoubleSide});
   fm.onBeforeCompile=sh=>{sh.uniforms.gwNear=IMP.uNear;sh.uniforms.gwDU={value:at.du};
-    sh.vertexShader="uniform vec4 gwNear;\nuniform float gwDU;\nattribute vec4 gwC;\nvarying vec3 vGwC;\n"+sh.vertexShader.replace("#include <uv_vertex>","#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv.x = vMapUv.x * gwDU + gwC.w;\n#endif").replace("#include <begin_vertex>","#include <begin_vertex>\nvGwC = gwC.rgb;\n#ifdef USE_INSTANCING\nif ( distance( instanceMatrix[3].xz, gwNear.xz ) < gwNear.w ) transformed *= 0.0;\n#endif").replace("#include <project_vertex>",IMPOSTOR_PROJECT);
-    sh.fragmentShader="varying vec3 vGwC;\n"+sh.fragmentShader.replace("#include <color_fragment>","#include <color_fragment>\ndiffuseColor.rgb *= vGwC * mix(0.66, 1.04, smoothstep(0.25, 0.8, vMapUv.y));");};fm.customProgramCacheKey=()=>"gwImp";
+    sh.vertexShader="uniform vec4 gwNear;\nuniform float gwDU;\nattribute vec4 gwC;\nvarying vec3 vGwC;\nvarying float vGwH;\n"+sh.vertexShader.replace("#include <uv_vertex>","#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv.x = vMapUv.x * gwDU + gwC.w;\n#endif").replace("#include <begin_vertex>","#include <begin_vertex>\nvGwC = gwC.rgb;\n#ifdef USE_INSTANCING\nvGwH = fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453);\nif ( distance( instanceMatrix[3].xz, gwNear.xz ) < gwNear.w ) transformed *= 0.0;\n#else\nvGwH = 0.5;\n#endif").replace("#include <project_vertex>",IMPOSTOR_PROJECT);
+    sh.fragmentShader="varying vec3 vGwC;\nvarying float vGwH;\n"+sh.fragmentShader.replace("#include <color_fragment>","#include <color_fragment>\n{float gwTop=smoothstep(0.22,0.88,vMapUv.y);vec3 gwTint=mix(vec3(0.90,0.96,0.99),vec3(1.10,1.06,0.88),gwTop*(0.55+0.45*vGwH));diffuseColor.rgb *= vGwC * gwTint * mix(0.62, 1.10, gwTop);}");};fm.customProgramCacheKey=()=>"gwImp2";
   let N=0;for(const o of t)N+=o.count;const card=new T.PlaneGeometry(1,1).translate(0,.5,0);
   for(let i=0;i<4;i++)card.attributes.normal.setXYZ(i,0,1,0);
   const far=new T.InstancedMesh(card,fm,N);far.geometry.setAttribute("gwC",new T.InstancedBufferAttribute(new Float32Array(N*4).fill(1),4));
@@ -727,6 +733,9 @@ function update(cam){const now=performance.now(),rdt=Math.min(0.1,(now-lastT)/10
   const ex=expo*(1+0.25*k*day);R.toneMappingExposure=ex;
   const C=M_COMP.uniforms;C.uExp.value=ex;sample(GC,deg,1,C.uShTint.value);sample(GC,deg,2,C.uHiTint.value);C.uSat.value=sample(GC,deg,3)*(1-0.22*k);C.uCon.value=sample(GC,deg,4);
   C.uBloom.value=sample(GC,deg,5)+0.15*k*night;C.uFlash.value=fl*0.8;C.uVig.value=0.3;
+  {V4.copy(camP).addScaledVector(S,1000).project(cam);const inF=V4.z<1&&!(G.P&&G.P.inside);
+    C.uSunUV.value.set(V4.x*0.5+0.5,V4.y*0.5+0.5);
+    C.uShaft.value=inF?sstep(0.5,5,deg)*(1-0.52*sstep(16,38,deg))*(1-k)*sstep(1.45,0.3,Math.hypot(V4.x,V4.y))*0.82:0;}
   if(k>0.01){C.uShTint.value.lerp(cA.set("#e4ecf4"),k*0.6);C.uHiTint.value.lerp(cA.set("#eef2f6"),k*0.6);}
   CA.x=P.cloudSh*sstep(2,12,deg)*(1-k)*sstep(0.05,0.25,cov);CA.y=cloudOff[0];CA.z=cloudOff[1];CA.w=cov;
   wetStep(rdt,k);roadLift(deg,k);

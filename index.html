@@ -1152,8 +1152,8 @@ function chooseDest(b){const L=b.line,here=b.stop;cardOpen("셔틀 탑승",L.nam
   for(let k=0;k<N;k++){const j=(i0+k)%N,st=L.stops[j];if(seen.has(st))continue;seen.add(st);let d=L.arr[j]-tau;if(d<=1e-6)d+=L.T;const m=busDt(b,d);
     act(st.name+" (약 "+Math.max(1,Math.round(m))+"분)",()=>{P.busDest=st;$("card").hidden=true;toast(st.name+"에서 내려요");},st===STOPS[STOPS.length-1]||st===STOPS[0]);}}
 function interact(){
-  if(window.Yeongeon?.interact?.())return;
   if(SM.on||P.contactActive)return;
+  if(window.Yeongeon?.interact?.())return;
   if(!$("card").hidden&&!P.inside){closeCard();return;}
   if(P.inside){exitBuilding();return;}
   if(P.riding){const b=P.riding;if(b.wait>0&&b.stop){alight(b,b.stop.name+" 하차",b.stop);}else{P.busDest="next";toast("다음 정류장에서 내려요");}return;}

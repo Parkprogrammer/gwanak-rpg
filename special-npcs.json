@@ -4035,6 +4035,405 @@
      "en": "The library man tastes chairs instead of erasers. Different genre, same spirit. Nobody asked either of us to."
     }
    }
+  },
+  {
+   "id": "seopyeong",
+   "name": {
+    "n": "서평외상",
+    "en": "Seopyeong"
+   },
+   "tag": {
+    "n": "오늘 클럽 갈 사람?",
+    "en": "Anyone up for a club?"
+   },
+   "hintE": {
+    "n": "관정의 삼각관계",
+    "en": "Library love triangle"
+   },
+   "emoji": "💬",
+   "anim": "bob",
+   "look": {
+    "kind": "senior",
+    "skin": "#f5e6da",
+    "hair": "#151419",
+    "top": "#e7a3d4",
+    "bot": "#303143",
+    "shoe": "#eeeeee",
+    "h": 1.08,
+    "extra": [
+     "glasses",
+     "smile",
+     "bag"
+    ]
+   },
+   "haunts": [
+    {
+     "at": "b:62-1",
+     "h": [
+      9,
+      22
+     ],
+     "off": [
+      3,
+      5
+     ]
+    }
+   ],
+   "hint": {
+    "n": "관정도서관 앞, 오전 9시부터 밤 10시까지.",
+    "en": "Outside Kwanjeong Library, 9 AM to 10 PM."
+   },
+   "intro": {
+    "n": "오늘 클럽 갈 사람? 독서 클럽 말고. …아니, 그것도 좋아.",
+    "en": "Anyone up for a club? Not a book club. Actually, that works too."
+   },
+   "calls": [
+    {
+     "n": "오늘 클럽 갈 사람?",
+     "en": "Anyone up for a club?"
+    }
+   ],
+   "greet": [
+    [
+     {
+      "n": "갈색 머리면 잘생긴 거라고? 연구가 더 필요합니다.",
+      "en": "Brown hair makes you handsome? More research is needed."
+     }
+    ]
+   ],
+   "about": {
+    "shasoon": {
+     "n": "샤순이한테 같이 밥 먹자고 했는데 과제부터 하래.",
+     "en": "I asked Shasoon to eat together. She told me to finish my assignment."
+    },
+    "seopyeong_handsome": {
+     "n": "염색만 하면 다른 캐릭터인가요?",
+     "en": "Does dyeing your hair make you a different character?"
+    }
+   }
+  },
+  {
+   "id": "shasoon",
+   "name": {
+    "n": "샤순이",
+    "en": "Shasoon"
+   },
+   "tag": {
+    "n": "관정의 평화주의자",
+    "en": "Library peacekeeper"
+   },
+   "hintE": {
+    "n": "관정의 삼각관계",
+    "en": "Library love triangle"
+   },
+   "emoji": "💬",
+   "anim": "bob",
+   "look": {
+    "kind": "senior",
+    "skin": "#f5e6da",
+    "hair": "#151419",
+    "top": "#e7a3d4",
+    "bot": "#303143",
+    "shoe": "#eeeeee",
+    "h": 1.08,
+    "extra": [
+     "glasses",
+     "smile",
+     "bag",
+     "long",
+     "blush"
+    ]
+   },
+   "haunts": [
+    {
+     "at": "b:62-1",
+     "h": [
+      9,
+      22
+     ],
+     "off": [
+      7,
+      5
+     ]
+    }
+   ],
+   "hint": {
+    "n": "관정도서관 앞, 오전 9시부터 밤 10시까지.",
+    "en": "Outside Kwanjeong Library, 9 AM to 10 PM."
+   },
+   "intro": {
+    "n": "오늘 소개팅 나가는데 잘 꾸몄나? 둘이 또 왜 저러지?",
+    "en": "Do I look ready for my date? Why are those two at it again?"
+   },
+   "calls": [
+    {
+     "n": "오늘 소개팅 나가는데 잘 꾸몄나?",
+     "en": "Do I look ready for my date?"
+    }
+   ],
+   "greet": [
+    [
+     {
+      "n": "둘 다 재밌지만 오늘은 내가 하고 싶은 걸 할래.",
+      "en": "They're both funny, but today I'll do what I want."
+     }
+    ]
+   ],
+   "about": {
+    "seopyeong": {
+     "n": "둘 다 자기소개가 너무 길어.",
+     "en": "Both take too long to introduce themselves."
+    },
+    "seopyeong_handsome": {
+     "n": "갈색 머리도 좋지만 조용한 열람실이 더 좋아.",
+     "en": "Brown hair is nice, but a quiet reading room is nicer."
+    }
+   },
+   "quest": {
+    "kind": "pick",
+    "emoji": "💌",
+    "per": 3,
+    "pass": 2,
+    "offer": {
+     "n": "관정의 삼각관계",
+     "en": "Library love triangle"
+    },
+    "again": {
+     "n": "오늘도 연애 상담",
+     "en": "More dating advice"
+    },
+    "fail": {
+     "n": "두 사람의 신경전이 계속된다. 다시 중재해 보자.",
+     "en": "The rivalry continues. Try mediating again."
+    },
+    "rounds": [
+     {
+      "q": {
+       "n": "두 서평외상이 동시에 묻는다. 누가 더 잘생겼나요?",
+       "en": "Both Seopyeongs ask: who is more handsome?"
+      },
+      "opts": [
+       {
+        "t": {
+         "n": "둘 다 안경이 잘 어울려요",
+         "en": "Both suit their glasses"
+        },
+        "ok": true,
+        "say": {
+         "n": "샤순이: 오, 외교적이네.",
+         "en": "Shasoon: Diplomatic!"
+        }
+       },
+       {
+        "t": {
+         "n": "머리색으로 논문을 써 보세요",
+         "en": "Write a paper on hair color"
+        },
+        "ok": true,
+        "say": {
+         "n": "둘이 공동 저자를 협의하기 시작했다.",
+         "en": "They start negotiating coauthorship."
+        }
+       },
+       {
+        "t": {
+         "n": "큰 소리로 인기 투표",
+         "en": "Hold a loud popularity vote"
+        },
+        "ok": false,
+        "say": {
+         "n": "사서의 눈빛이 날아왔다.",
+         "en": "The librarian gives them a look."
+        }
+       }
+      ]
+     },
+     {
+      "q": {
+       "n": "두 사람이 샤순이 옆자리를 두고 눈치 싸움을 한다.",
+       "en": "Both want the seat next to Shasoon."
+      },
+      "opts": [
+       {
+        "t": {
+         "n": "샤순이에게 어디 앉고 싶은지 묻기",
+         "en": "Ask Shasoon where she wants to sit"
+        },
+        "ok": true,
+        "say": {
+         "n": "샤순이: 창가 혼자 앉을래. 고마워!",
+         "en": "Shasoon: I'll take a window seat alone, thanks!"
+        }
+       },
+       {
+        "t": {
+         "n": "각자 빈자리 찾아 공부하기",
+         "en": "Find separate seats and study"
+        },
+        "ok": true,
+        "say": {
+         "n": "평화가 찾아왔다. 3분 동안.",
+         "en": "Peace returns. For three minutes."
+        }
+       },
+       {
+        "t": {
+         "n": "가방으로 자리 맡기",
+         "en": "Reserve seats with bags"
+        },
+        "ok": false,
+        "say": {
+         "n": "자리 요정 아저씨가 고개를 젓는다.",
+         "en": "The Seat Whisperer shakes his head."
+        }
+       }
+      ]
+     },
+     {
+      "q": {
+       "n": "샤순이에게 동시에 데이트 신청이 들어왔다. 그녀는 배가 고프다.",
+       "en": "Both ask Shasoon out. She's hungry."
+      },
+      "opts": [
+       {
+        "t": {
+         "n": "샤순이가 결정하게 두기",
+         "en": "Let Shasoon decide"
+        },
+        "ok": true,
+        "say": {
+         "n": "샤순이: 난 학식 먹으러 갈게. 같이 밥 먹을 사람?",
+         "en": "Shasoon: I'm off to the cafeteria. Anyone hungry?"
+        }
+       },
+       {
+        "t": {
+         "n": "셋이 스터디 모임 제안",
+         "en": "Suggest a study group"
+        },
+        "ok": true,
+        "say": {
+         "n": "둘이 동시에 전공책을 펼쳤다.",
+         "en": "Both open their textbooks at once."
+        }
+       },
+       {
+        "t": {
+         "n": "승자독식 외모 대결",
+         "en": "Winner-takes-all beauty contest"
+        },
+        "ok": false,
+        "say": {
+         "n": "샤순이: 나는 상품이 아니거든.",
+         "en": "Shasoon: I'm not a prize."
+        }
+       }
+      ]
+     }
+    ],
+    "end": {
+     "n": "결국 셋은 학식을 먹고 스터디를 만들었다. 오늘의 결론: 연애도 과제도 팀플이 어렵다.",
+     "en": "They end up eating together and forming a study group. Today's lesson: dating and assignments both make teamwork hard."
+    },
+    "reward": {
+     "xp": 90,
+     "pay": 1000,
+     "title": {
+      "n": "관정 연애 상담사",
+      "en": "Library Dating Counselor"
+     },
+     "keep": {
+      "n": {
+       "n": "삼각관계 스터디 쪽지",
+       "en": "Love Triangle Study Note"
+      },
+      "d": {
+       "n": "외모 대결 대신 같이 공부하기로 한 날.",
+       "en": "The day they chose studying over a beauty contest."
+      }
+     }
+    },
+    "daily": {
+     "xp": 15
+    }
+   }
+  },
+  {
+   "id": "seopyeong_handsome",
+   "name": {
+    "n": "잘생긴 서평외상",
+    "en": "Handsome Seopyeong"
+   },
+   "tag": {
+    "n": "자칭 관정 비주얼",
+    "en": "Self-appointed library heartthrob"
+   },
+   "hintE": {
+    "n": "관정의 삼각관계",
+    "en": "Library love triangle"
+   },
+   "emoji": "💬",
+   "anim": "bob",
+   "look": {
+    "kind": "senior",
+    "skin": "#f5e6da",
+    "hair": "#92602e",
+    "top": "#e7a3d4",
+    "bot": "#303143",
+    "shoe": "#eeeeee",
+    "h": 1.08,
+    "extra": [
+     "glasses",
+     "smile",
+     "bag",
+     "messy"
+    ]
+   },
+   "haunts": [
+    {
+     "at": "b:62-1",
+     "h": [
+      9,
+      22
+     ],
+     "off": [
+      11,
+      5
+     ]
+    }
+   ],
+   "hint": {
+    "n": "관정도서관 앞, 오전 9시부터 밤 10시까지.",
+    "en": "Outside Kwanjeong Library, 9 AM to 10 PM."
+   },
+   "intro": {
+    "n": "안녕하세요. 잘생긴 서평외상입니다. 이름에 이미 결론이 나 있습니다.",
+    "en": "Hello. I'm Handsome Seopyeong. My name has already settled the question."
+   },
+   "calls": [
+    {
+     "n": "오늘도 잘생김 정상 작동 중.",
+     "en": "Handsome status: operational."
+    }
+   ],
+   "greet": [
+    [
+     {
+      "n": "차이는 머리색뿐이라니요. 자신감도 다릅니다.",
+      "en": "Only the hair color? The confidence is different too."
+     }
+    ]
+   ],
+   "about": {
+    "seopyeong": {
+     "n": "저 친구와 저는 헤어 컬러부터 다릅니다.",
+     "en": "Our hair colors are entirely different."
+    },
+    "shasoon": {
+     "n": "샤순이의 선택을 존중합니다. 그래도 머리는 예쁘죠?",
+     "en": "I respect Shasoon's choice. Nice hair though, right?"
+    }
+   }
   }
  ]
 }

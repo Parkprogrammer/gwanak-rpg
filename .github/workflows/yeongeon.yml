@@ -51,7 +51,7 @@ jobs:
           MAPILLARY_TOKEN: ${{ secrets.MAPILLARY_TOKEN || secrets.MAPILLARY_ACCESS_TOKEN }}
         run: |
           mkdir -p evidence
-          python tools/mapillary_evidence.py --campus campus-yeongeon.json --buildings 1 1-1 4 5 6 8 9 12 13 14 16 17 18 20 21 22 23 25 26 32 34 35 A B C D E F G H I J L M N R S T --max-queries 80 --output evidence/yeongeon-mapillary.json
+          python tools/mapillary_evidence.py --campus campus-yeongeon.json --all-buildings --max-queries 80 --output evidence/yeongeon-mapillary.json
       - name: Summarize photo evidence
         if: always()
         run: |

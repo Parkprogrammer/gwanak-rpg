@@ -983,13 +983,15 @@ function detailShaderWarmup(g,r){
 // with KHR_parallel_shader_compile; unsupported contexts use Three's usual draw.
 function nearbyShaderWarmup(g,r,remember){
   if(!r.extensions.has("KHR_parallel_shader_compile"))return ()=>{};
-  const batch=new T.Group(), radius=230, targets=[],center=new T.Vector3();
+  const batch=new T.Group(), radius=230, targets=[], queued=new Set(), center=new T.Vector3();
+  let compileMesh;
   let seen=new WeakMap(), nextScan=0, lastX=Infinity,lastZ=Infinity;
   let previousTarget,previousShadow,previousEnvHeight;
   // A facade may own many label and detail children. Compile only the selected
   // meshes, using their real geometry/instancing flags and the world's lights.
-  batch.traverse=visit=>{for(const mesh of targets)visit(mesh);};
-  r.domElement.addEventListener("webglcontextrestored",()=>{seen=new WeakMap();nextScan=0;});
+  batch.traverse=visit=>visit(compileMesh);
+  function reset(){seen=new WeakMap();targets.length=0;queued.clear();nextScan=0;}
+  r.domElement.addEventListener("webglcontextrestored",reset);
   function queue(mesh,facade,includeLambert=false){
     if(!mesh?.isMesh||!mesh.layers.test(g.camera.layers)||targets.length>=4)return;
     const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
@@ -998,19 +1000,44 @@ function nearbyShaderWarmup(g,r,remember){
     // Three r160 sets local clipping planes during the draw, not in compile().
     if(materials.some(m=>!m||m.clippingPlanes?.length||m.transparent&&m.side===T.DoubleSide&&!m.forceSinglePass))return;
     if(facade)window.GfxPlus?.prepareFacade?.(materials,mesh);
-    if(materials.every(m=>seen.get(m)===m.version))return;
-    for(const m of materials)seen.set(m,m.version);
-    targets.push(mesh);
+    if(materials.every(m=>seen.get(m)===m.version||queued.has(m)))return;
+    for(const m of materials)queued.add(m);
+    targets.push({mesh,materials,source:mesh.material});
+  }
+  function submitNext(){
+    while(targets.length){
+      const {mesh,materials,source}=targets[0];
+      const material=materials.find(m=>m&&seen.get(m)!==m.version);
+      if(!material||mesh.material!==source||!mesh.layers.test(g.camera.layers)||
+         material.clippingPlanes?.length||material.transparent&&material.side===T.DoubleSide&&!material.forceSinglePass){
+        targets.shift();
+        continue;
+      }
+      // Three compiles every slot on an array material synchronously. Preserve
+      // the real mesh flags while submitting just this slot, without changing a live draw.
+      compileMesh=mesh;
+      if(Array.isArray(source)){compileMesh=Object.create(mesh);compileMesh.material=material;}
+      try{
+        r.compile(batch,g.camera,g.scene);
+        seen.set(material,material.version);
+        remember(r.properties.get(material).currentProgram);
+      }finally{compileMesh=null;}
+      return true;
+    }
+    return false;
   }
   const queueLandmark=mesh=>queue(mesh,false);
   return function prepare(){
     const target=r.getRenderTarget(),envHeight=g.scene.environment?.image?.height;
     if(target!==previousTarget||r.shadowMap.type!==previousShadow||envHeight!==previousEnvHeight){
-      previousTarget=target;previousShadow=r.shadowMap.type;previousEnvHeight=envHeight;seen=new WeakMap();nextScan=0;
+      previousTarget=target;previousShadow=r.shadowMap.type;previousEnvHeight=envHeight;reset();
     }
     const x=g.P.x,z=g.P.z,now=performance.now();
-    if(now<nextScan&&Math.hypot(x-lastX,z-lastZ)<60)return;
+    const moved=Math.hypot(x-lastX,z-lastZ)>=60;
+    if(!moved&&submitNext())return true;
+    if(!moved&&now<nextScan)return false;
     nextScan=now+120;lastX=x;lastZ=z;
+    targets.length=0;queued.clear();
     const nearby=[];
     for(const b of g.B){
       if(!b.mesh||b.collapsed||!b.c)continue;
@@ -1018,7 +1045,6 @@ function nearbyShaderWarmup(g,r,remember){
       if(d2<radius*radius)nearby.push({b,d2});
     }
     nearby.sort((a,b)=>a.d2-b.d2);
-    targets.length=0;
     // The gate, ponds and Kyujanggak use separate meshes outside the facade
     // list. Their first visible draw otherwise links several PBR programs at once.
     if(g.GATE&&Math.hypot(x-g.GATE[0],z-g.GATE[1])<radius){
@@ -1050,11 +1076,7 @@ function nearbyShaderWarmup(g,r,remember){
       if(b.dong==="303")for(const mesh of window.B303?.meshes?.group.children||[])queue(mesh,false);
       if(targets.length>=4)break;
     }
-    if(!targets.length)return false;
-    const materials=r.compile(batch,g.camera,g.scene);
-    for(const material of materials)remember(r.properties.get(material).currentProgram);
-    targets.length=0;
-    return true;
+    return submitNext();
   };
 }
 

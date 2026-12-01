@@ -150,6 +150,43 @@ async function check(browser, mobile) {
     });
     if (detail.parallel) assert.deepEqual(detail, {parallel:true, held:true, waitingForBoth:true, variants:2, layer:1});
     else assert.deepEqual(detail.masks, [[1,0,0], [1,1,0], [1,1,1]]);
+    if (detail.parallel) {
+      const submitted = await page.evaluate(() => {
+        const {renderer, B} = __g, original = renderer.compile;
+        const geometry = new THREE.BoxGeometry();
+        const materials = Array.from({length:3}, () => new THREE.MeshStandardMaterial());
+        const slots = [materials[0], materials[1], materials[0]];
+        const mesh = new THREE.InstancedMesh(geometry, slots, 1);
+        const building = {mesh, c:[0,0]};
+        B.push(building);
+        const batches = [];
+        renderer.compile = function(object, ...args) {
+          const batch = [];
+          object.traverse(candidate => {
+            if (candidate.geometry === geometry) {
+              const index = materials.indexOf(candidate.material);
+              batch.push(index);
+              if (!candidate.isInstancedMesh || mesh.material !== slots) throw Error('changed live facade');
+            }
+          });
+          if (batch.length) batches.push(batch);
+          return original.call(this, object, ...args);
+        };
+        try {
+          for (let i = 0; i < 40; i++) {
+            frame(16);
+            if (batches.length === 1) slots[1] = materials[2];
+          }
+          return batches;
+        } finally {
+          renderer.compile = original;
+          B.splice(B.indexOf(building), 1);
+          for (const m of materials) m.dispose();
+          mesh.dispose(); geometry.dispose();
+        }
+      });
+      assert.deepEqual(submitted, [[0], [2]], 'warm one current material per frame, skipping shared and replaced slots');
+    }
     const replacement = await page.evaluate(async () => {
       const {renderer} = __g;
       const materials = [new THREE.MeshStandardMaterial(), new THREE.MeshLambertMaterial()];

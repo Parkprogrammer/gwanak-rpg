@@ -1511,6 +1511,13 @@ function* build(){
   for(const d in built){
     yield;
     const B=built[d],geo=toGeo(B.A),jobs=B.A.windowJobs;
+    if(!meshes.length){
+      // Keep the old facade on the live building mesh while its replacement
+      // program links. Every district facade uses this material and vertex layout.
+      const replacement=new T.Mesh(geo,MF);
+      replacement.castShadow=replacement.receiveShadow=true;
+      yield replacement;
+    }
     const m=useMesh(B.b,geo,[MF]);meshes.push(m);
     const radius=Math.hypot(B.b.bb[2]-B.b.bb[0],B.b.bb[3]-B.b.bb[1])/2;
     const distance=()=>Math.hypot(G.camera.position.x-B.b.c[0],G.camera.position.z-B.b.c[1])-radius;
@@ -1681,8 +1688,20 @@ function* build(){
 (function wait(n){const g=window.__g;if(g&&g.B&&g.scene&&g.hAt&&g.camera&&g.BYDONG){G=g;
     const go=((f)=>window.BuildQueue?BuildQueue.wrap("HUMSOC",f,{dong:"58"}):f)(()=>{
       const parts=build();
+      let waiting=false;
       function step(deadline){
-        try{do{if(parts.next().done)return true;}while(performance.now()<deadline);return false;}
+        if(waiting)return false;
+        try{
+          do{
+            const {value:replacement,done}=parts.next();
+            if(done)return true;
+            if(replacement&&deadline!==Infinity){
+              waiting=window.Render?.prepareDetail?.(replacement,{keepVisible:true,onReady(){waiting=false;}});
+              if(waiting)return false;
+            }
+          }while(performance.now()<deadline);
+          return false;
+        }
         catch(e){console.warn("[HUMSOC]",e);API.error=String(e&&e.stack||e);API.ready=true;return true;}
       }
       if(window.BuildQueue?.slices)BuildQueue.slices("HUMSOC-exteriors",step);else step(Infinity);

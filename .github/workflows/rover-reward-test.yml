@@ -5,6 +5,9 @@ on:
       - 'vehicles.js'
       - 'server/vehicles.js'
       - 'server/world.js'
+      - 'server/worker.js'
+      - 'server/package*.json'
+      - 'server/wrangler.toml'
       - 'net.js'
       - 'tests/quadruped-q02-*.*'
       - 'snupi.js'
@@ -34,6 +37,23 @@ jobs:
           node tests/quadruped-q02-server.mjs
           node tests/servertest.mjs
           node tests/sleeptest.mjs
+  worker-bundle:
+    # Separate local bundle verification from the external Workers Builds status.
+    # No Cloudflare token, no remote resources, and no deployment.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx --no-install wrangler deploy --dry-run --outdir "${{ runner.temp }}/q02-worker"
+        env:
+          WRANGLER_SEND_METRICS: 'false'
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 20

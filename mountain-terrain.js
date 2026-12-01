@@ -307,13 +307,19 @@
         ${window.Forest?.mountainImageGrade||""}
         diffuseColor.rgb*=mix(vec3(1.0),gwMountainTint.rgb,woodland*(1.0-granite));
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.38,0.41,0.40),woodland*gwMountainTint.a);
-        float canopy=woodland*(1.0-granite)*smoothstep(15.0,65.0,distanceXZ)*(1.0-smoothstep(700.0,2700.0,distanceXZ));
+        float canopy=woodland*(1.0-granite)*smoothstep(15.0,60.0,distanceXZ)*(1.0-smoothstep(1400.0,3800.0,distanceXZ));
         if(canopy>0.001) {
           vec2 ground=gwTerrainP.xz;
-          float crowns=texture2D(gwCrownMap,ground/52.0).g;
-          float rotated=texture2D(gwCrownMap,mat2(0.8,-0.6,0.6,0.8)*ground/75.0).g;
-          float shade=clamp(sqrt(mix(crowns,rotated,0.28))*3.0,0.48,1.65);
-          diffuseColor.rgb*=mix(1.0,shade,canopy);
+          // 52~75m 큰 얼룩 대신 14~24m 실제 수관 알갱이 + 소나무(암녹)/참나무(온녹) 군락 색차 + 화면공간 수관 요철
+          float cFine=texture2D(gwCrownMap,ground/14.5).g;
+          float cMid=texture2D(gwCrownMap,mat2(0.8,-0.6,0.6,0.8)*ground/25.0+vec2(0.37,0.19)).g;
+          float cMix=mix(cFine,cMid,0.42);
+          float stipple=0.82+0.36*smoothstep(0.04,0.34,cMix);
+          float crownRel=clamp((dFdx(cMix)+dFdy(cMix))*3.2,-0.15,0.17);
+          float stand=gwGN(ground*0.014+vec2(3.1,7.4))*0.65+gwGN(ground*0.035+1.2)*0.35;
+          vec3 species=mix(vec3(0.84,0.93,0.89),vec3(1.07,1.04,0.88),smoothstep(0.28,0.78,stand));
+          float ridgeLit=mix(0.88,1.06,smoothstep(0.55,0.92,n.y));
+          diffuseColor.rgb*=mix(vec3(1.0),species*stipple*ridgeLit*(1.0+crownRel),canopy);
         }
         if (forestMix>0.001) {
           vec3 litter=texture2D(gwForestGround,gwTerrainP.xz*0.26).rgb;

@@ -548,7 +548,8 @@ async function buildRidge(G){
     const light={value:new T.Vector4(1,1,1,0)};
     mat.onBeforeCompile=sh=>{
       sh.uniforms.gwLeaf=light;
-      sh.fragmentShader="uniform vec4 gwLeaf;\n"+
+      sh.vertexShader="varying vec3 vGwRN;\n"+sh.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nvGwRN=normalize(mat3(modelMatrix)*objectNormal);");
+      sh.fragmentShader="uniform vec4 gwLeaf;varying vec3 vGwRN;\n"+
         sh.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
 #ifdef USE_MAP
   float leaf=smoothstep(0.05,0.30,(diffuseColor.g-max(diffuseColor.r,diffuseColor.b))/max(diffuseColor.g,0.01));
@@ -558,6 +559,24 @@ async function buildRidge(G){
   diffuseColor.rgb = mix(vec3(0.08,0.13,0.10),diffuseColor.rgb,smoothstep(0.0,0.04,edge));
   diffuseColor.rgb *= mix(vec3(1.0),gwLeaf.rgb,leaf);
   diffuseColor.rgb = mix(diffuseColor.rgb,vec3(0.38,0.41,0.40),leaf*gwLeaf.a);
+  // 원경 능선: 미세 수관 알갱이 + 소나무/참나무 군락 톤 + 급경사 화강암 암반
+  float rDist=distance(vGwRW.xz,cameraPosition.xz);
+  float rDet=1.0-smoothstep(2600.0,9500.0,rDist);
+  if(rDet>0.01){
+    float f1=gwFVN(vGwRW.xz*0.075),f2=gwFVN(vGwRW.xz*0.18+vec2(4.1,2.7));
+    float grain=f1*0.58+f2*0.42;
+    float gRel=clamp((dFdx(grain)+dFdy(grain))*2.6,-0.12,0.13);
+    float stnd=gwFVN(vGwRW.xz*0.012+vec2(1.9,6.3));
+    vec3 spTint=mix(vec3(0.86,0.94,0.90),vec3(1.07,1.03,0.88),smoothstep(0.28,0.78,stnd));
+    diffuseColor.rgb*=mix(vec3(1.0),spTint*(0.88+0.24*grain+gRel),leaf*rDet);
+    float rSlope=1.0-abs(vGwRN.y);
+    float rRock=smoothstep(0.22,0.48,rSlope)*smoothstep(200.0,380.0,vGwRW.y)*(1.0-leaf*0.75)*rDet;
+    if(rRock>0.01){
+      float rj=abs(gwFVN(vGwRW.xz*0.045+vec2(vGwRW.y*0.04,-vGwRW.y*0.03))*2.0-1.0);
+      vec3 gCol=mix(vec3(0.46,0.46,0.45),vec3(0.68,0.66,0.62),grain)*mix(0.62,1.08,smoothstep(0.04,0.28,rj))*(1.0+gRel);
+      diffuseColor.rgb=mix(diffuseColor.rgb,gCol,rRock*0.62);
+    }
+  }
 #endif`);
       sh.fragmentShader=sh.fragmentShader.replace("#include <color_fragment>","#include <color_fragment>\n"+API.mountainImageGrade);
       API.mountainAtmosphere(sh);

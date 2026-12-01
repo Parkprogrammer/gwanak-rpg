@@ -29,7 +29,7 @@ const doc={
   querySelectorAll:sel=>{
     if(sel==="#cbody [data-mv]"){
       btnMap={};
-      return ["STA","INT","CHA","LUK","guard","ult","club"].map(mv=>{
+      return ["STA","INT","CHA","LUK","guard","ult","club","tea"].map(mv=>{
         const b={dataset:{mv},onclick:null};btnMap[mv]=b;return b;
       });
     }
@@ -38,6 +38,7 @@ const doc={
 };
 const G={P:{x:0,z:0,st:60,pay:0,rep:0},ADMIN:{c:[120,180]},freeSpot:(x,z)=>[x,z],cardOpen:(t,s,h)=>cards.push({t,s,h}),act(){},closeCard(){}};
 const jdState={pts:1,roles:{student:{mxp:50,perk:"st_note",plv:{st_note:2}}}};
+let thermosCups=[{id:"yaksu_yuja",grade:"S"}];
 const PlayKit={
   L:(ko,en,...a)=>{let i=0;return ko.replace(/\{[s#]\}/g,()=>String(a[i++]));},
   E:s=>String(s),T:(f,d)=>{try{const v=f();return v===undefined?d:v;}catch(_){return d;}},
@@ -56,6 +57,8 @@ const ctx={
   window:null,document:doc,location:{search:""},console,PlayKit,Date,Math,
   __rpg:{lv:12,role:"student"},
   RPGX:{_:{stat:()=>10},_story:{S:{titles:[]}}},
+  Peak:{Z:{spec:{student:"acad"},adv:{student:true},adv3:{}},SPECS:{student:[{id:"acad",n:"학부 연구생"}]},JOBX:{acad:{n2:"수석 장학생",n3:"관악의 석학"}}},
+  GwanakBrew:{S:()=>({thermos:thermosCups}),drinkThermos:()=>{if(!thermosCups.length)return false;thermosCups.shift();return true;}},
   JobDepth:{S:()=>jdState,DEPTH:{student:{perks:[{id:"st_note",i:"📒",n:"시험 족보 정독가",shiftFx:"zone"}]}},getRoleState:()=>jdState.roles.student},
   Clubs:{C:{joined:["deepest"]},rankIdx:()=>2,nm:()=>"Deepest"},
   ClubSkills:{CLUB_SK:{deepest:{i:"🧠",n:"딥러닝 어텐션"}}},
@@ -79,12 +82,14 @@ const bf2=MA.activatePartnerBuff();
 ok("파트너 몬스터 지정(등록 검증) 및 10분 응원 오라 + 쿨타임 보호",
   !badP&&goodP&&bf1&&!bf2&&buffs.some(b=>b.src==="arena:partner"),{badP,goodP,bf1,bf2});
 
-// 허브 열림 + 턴제 보스 배틀 완주(동아리 협공 + 직업 특성 필살기 + 약점 공격)
+// 허브 열림 + 턴제 보스 배틀 완주(동아리 협공 + 보온병 무료 회복 + 전직 증폭 필살기 + 약점 공격)
 cards.length=0;
 MA.openHub(null);
-ok("아레나 로비 정상 열림",cards.length===1&&/몬스터 아레나/.test(cards[0].t));
+ok("아레나 로비 정상 열림(전직 단계 및 보온병 표시)",cards.length===1&&/몬스터 아레나/.test(cards[0].t)&&/수석 장학생/.test(cards[0].h));
 
 MA.startBattle("monday_lord");
+if(btnMap.tea&&btnMap.tea.onclick)btnMap.tea.onclick(); // 보온병 턴 소모 없는 회복
+ok("전투 중 보온병 특제 차 무료 마시기 연동",thermosCups.length===0);
 if(btnMap.club&&btnMap.club.onclick)btnMap.club.onclick(); // 동아리 1회 협공 소환
 for(let i=0;i<15&&MA.S().wins===0;i++){
   if(activeKeyFn){

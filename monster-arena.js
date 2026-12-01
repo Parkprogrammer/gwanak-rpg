@@ -169,6 +169,17 @@ function getActiveJobPerk(){
   return perk&&lv>0?{role:r,perk,lv,mxp:rs.mxp||0}:null;
 }
 
+function getPeakAdv(){
+  const PK=window.Peak;if(!PK||!PK.Z)return {stage:0,name:""};
+  const r=curRole(),sid=PK.Z.spec&&PK.Z.spec[r];
+  if(!sid)return {stage:0,name:""};
+  const s3=!!(PK.Z.adv3&&PK.Z.adv3[r]),s2=!!(PK.Z.adv&&PK.Z.adv[r]);
+  const stage=s3?3:s2?2:1;
+  const sp=((PK.SPECS&&PK.SPECS[r])||[]).find(x=>x.id===sid);
+  const jx=(PK.JOBX&&PK.JOBX[sid])||{};
+  return {stage,name:tr((s3&&jx.n3)||(s2&&jx.n2)||(sp&&sp.n)||sid)};
+}
+
 function getBestClubSkill(){
   const CS=window.ClubSkills,CL=window.Clubs;
   if(!CS||!CS.CLUB_SK||!CL||!CL.C||!Array.isArray(CL.C.joined)||!CL.C.joined.length)return null;
@@ -459,14 +470,17 @@ function startBattle(bossId,backFn){
     }else if(kind==="ult"){
       if(bt.focus<100){K.toast(L("집중 게이지 100%에서 필살기를 쓸 수 있어요!","Fill Focus to 100% to unleash Ultimate!"));return;}
       bt.focus=0;
+      const adv=getPeakAdv();
+      const advMul=adv.stage>=3?1.35:adv.stage===2?1.2:adv.stage===1?1.1:1;
       const topStat=Math.max(pStat("STA"),pStat("INT"),pStat("CHA"),pStat("LUK"));
-      let dmg=Math.round((28+topStat*2.4+lv*1.2)*(jobPerk?1+0.12*jobPerk.lv:1));
+      let dmg=Math.round((28+topStat*2.4+lv*1.2)*(jobPerk?1+0.12*jobPerk.lv:1)*advMul);
       let fxNote="";
       if(jobPerk){
         if(jobPerk.perk.shiftFx==="zone"){bt.stun=1;fxNote=L(" [특성: 1턴 기절 브레이크!]"," [Perk: 1-Turn Break Stun!]");}
         else if(jobPerk.perk.shiftFx==="pay"){bt.php=Math.min(bt.pmax,bt.php+24);fxNote=L(" [특성: 체력 +24 회복!]"," [Perk: +24 HP Recovery!]");}
         else{dmg=Math.round(dmg*1.35);fxNote=L(" [특성: 장인의 초강력 치명타!]"," [Perk: Artisan Mega-Crit!]");}
       }
+      if(adv.stage)fxNote+=L(" [🏔️{#}차 전직 증폭]"," [🏔️Tier {#} Boost]",adv.stage);
       bt.bhp=Math.max(0,bt.bhp-dmg);
       const uName=jobPerk?`${jobPerk.perk.i} ${tr(jobPerk.perk.n)}`:L("관악 필살 연격","Gwanak Signature Burst");
       bt.log=`⚡ ${uName} -> -${dmg} HP!${tr(fxNote)}`;
@@ -480,6 +494,16 @@ function startBattle(bossId,backFn){
       bt.focus=Math.min(100,bt.focus+25);
       bt.log=`🎪 ${clubAid.sk.i} ${tr(L("{s} 동아리 협공! '{s}' -> -{#} HP, 체력 +16","{s} Club Assist! '{s}' -> -{#} HP, +16 HP",tr(clubAid.name),tr(clubAid.sk.n),dmg))}`;
       K.snd("badge");
+    }else if(kind==="tea"){
+      const GB=window.GwanakBrew;
+      if(!GB||!GB.drinkThermos||!(GB.S().thermos||[]).length)return;
+      if(GB.drinkThermos(0)){
+        bt.php=Math.min(bt.pmax,bt.php+26);
+        bt.focus=Math.min(100,bt.focus+20);
+        bt.log=`🧴 ${tr(L("보온병 특제 차 한 모금! 체력 +26, 집중 +20% (턴 소모 없음!)","Sipped Campus Thermos! +26 HP, +20% Focus (Free Action!)"))}`;
+        render();
+      }
+      return;
     }
     bossTurn(guarded);
   }
@@ -490,8 +514,11 @@ function startBattle(bossId,backFn){
     const warn=bossCharging();
     const wk=STAT_META[b.weak],rs=STAT_META[b.res];
     const ultReady=bt.focus>=100;
+    const adv=getPeakAdv();
+    const teaN=T(()=>window.GwanakBrew&&GwanakBrew.S().thermos.length,0)||0;
 
     const tags=[
+      adv.stage?`🏔️ ${E(L("{#}차 {s}","Tier {#} {s}",adv.stage,adv.name))}`:"",
       jobPerk?`💼 ${jobPerk.perk.i} ${E(tr(jobPerk.perk.n))} Lv.${jobPerk.lv}`:"",
       clubAid?`🎪 ${clubAid.sk.i} ${E(tr(clubAid.name))}${bt.clubUsed?E(L(" (사용)"," (Used)")):""}`:"",
       partner?`${partner.w.e} ${E(L("파트너 {s}","Partner {s}",tr(partner.w.n)))}`:""
@@ -518,7 +545,10 @@ function startBattle(bossId,backFn){
         <button type="button" data-mv="guard" class="${warn?"pri":""}">[5] 🛡️ ${E(L("호흡 가다듬기 (+18HP, 집중 +40%)","Steady Guard (+18HP, +40% Focus)"))}</button>
         <button type="button" data-mv="ult" class="${ultReady?"pri":""}" ${ultReady?"":"disabled"}>[6] ⚡ ${E(jobPerk?L("특성 필살기 ({s})","Perk Ult ({s})",tr(jobPerk.perk.n)):L("관악 필살 연격","Gwanak Burst"))} (${bt.focus}%)</button>
       </div>
-      ${clubAid&&!bt.clubUsed?`<button type="button" class="pri" style="width:100%;padding:8px" data-mv="club">🎪 ${E(L("동아리 1회 협공 소환: {s} {s}","Summon Club Assist (1x): {s} {s}",clubAid.sk.i,tr(clubAid.sk.n)))}</button>`:""}`
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        ${clubAid&&!bt.clubUsed?`<button type="button" class="pri" style="flex:1;padding:8px" data-mv="club">🎪 ${E(L("동아리 협공: {s} {s}","Club Assist: {s} {s}",clubAid.sk.i,tr(clubAid.sk.n)))}</button>`:""}
+        ${teaN>0?`<button type="button" style="padding:8px" data-mv="tea">🧴 ${E(L("보온병 ({#}) +26HP","Thermos ({#}) +26HP",teaN))}</button>`:""}
+      </div>`
     );
 
     document.querySelectorAll("#cbody [data-mv]").forEach(btn=>btn.onclick=()=>actMove(btn.dataset.mv));
@@ -546,7 +576,8 @@ function openHub(backFn,tab){
   css();stopKeys();
   tab=tab||"bosses";
   const st=S(),gs=getStats(),daily=gs.daily;
-  const jobPerk=getActiveJobPerk(),clubAid=getBestClubSkill(),partner=gs.partner;
+  const jobPerk=getActiveJobPerk(),clubAid=getBestClubSkill(),partner=gs.partner,adv=getPeakAdv();
+  const teaN=T(()=>window.GwanakBrew&&GwanakBrew.S().thermos.length,0)||0;
 
   let body=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
     <button type="button" class="${tab==="bosses"?"pri":""}" data-tab="bosses">🏟️ ${E(L("6대 시련 보스 ({#}/6)","6 Trial Bosses ({#}/6)",gs.cleared))}</button>
@@ -557,9 +588,11 @@ function openHub(backFn,tab){
     body+=`<div class="ma-box">
       <b>⚡ ${E(L("내 현재 전투 시너지 세팅","Active Combat Synergy Loadout"))}</b><br>
       <small class="note">
+        🏔️ ${E(L("전직 단계","Job Advancement"))}: ${adv.stage?`${E(L("{#}차 {s} (필살기 +{#}%)","Tier {#} {s} (Ult +{#}%)",adv.stage,adv.name,adv.stage>=3?35:adv.stage*10))}`:E(L("전직 전 (Lv.10 전직 시 필살기 증폭)","Not advanced yet (Lv.10+ boosts Ult)"))}<br>
         💼 ${E(L("직업 특성","Job Perk"))}: ${jobPerk?`${jobPerk.perk.i} ${E(tr(jobPerk.perk.n))} Lv.${jobPerk.lv}`:E(L("미장착 (직업 심화에서 해금)","None (unlock in Job Depth)"))}<br>
         🎪 ${E(L("동아리 협공","Club Assist"))}: ${clubAid?`${clubAid.sk.i} ${E(tr(clubAid.name))} Lv.${clubAid.lv}`:E(L("미가입 (동아리 가입 시 해금)","None (join any club)"))}<br>
         ⭐ ${E(L("파트너 몬스터","Partner Monster"))}: ${partner?`${partner.w.e} ${E(tr(partner.w.n))} (+15% ${partner.statKey}, +5 HP/턴)`:E(L("미지정 (파트너 탭에서 선택)","None (pick in Partner tab)"))}
+        ${teaN?`<br>🧴 ${E(L("휴대 보온병","Thermos Ready"))}: ${E(L("{#}잔 대기 (전투 중 무료 회복!)","{#} cup(s) ready (free heal in battle!)",teaN))}`:""}
       </small>
     </div>`;
 

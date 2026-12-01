@@ -129,9 +129,15 @@ function getStats(){
   const jdSt=T(()=>window.JobDepth&&JobDepth.getMasteryStats(),null);
   const jobDone=jdSt?jdSt.played:0;
   const jobTot=jdSt?jdSt.total:38;
+  const maSt=T(()=>window.MonsterArena&&MonsterArena.getStats(),null);
+  const arenaDone=maSt?maSt.cleared:0;
+  const arenaTot=maSt?maSt.total:6;
+  const gbSt=T(()=>window.GwanakBrew&&GwanakBrew.getStats(),null);
+  const brewDone=gbSt?gbSt.unique:0;
+  const brewTot=gbSt?gbSt.maxUnique:8;
   const artTot=T(()=>window.Chuno.ART.length,15);
-  const got=wildReg+lgDone+eggDone+starDone+stampDone+csDone+jobDone;
-  const tot=Math.max(1,wildTot+lgTot+eggTot+starTot+stampTot+csTot+jobTot);
+  const got=wildReg+lgDone+eggDone+starDone+stampDone+csDone+jobDone+arenaDone+brewDone;
+  const tot=Math.max(1,wildTot+lgTot+eggTot+starTot+stampTot+csTot+jobTot+arenaTot+brewTot);
   return {
     pct:Math.round(got/tot*100),
     wild:[wildReg,wildTot],
@@ -140,6 +146,8 @@ function getStats(){
     stamps:[stampDone,stampTot],
     clubs:[csDone,csTot],
     jobs:[jobDone,jobTot],
+    arena:[arenaDone,arenaTot],
+    brew:[brewDone,brewTot],
     art:[artTot,artTot]
   };
 }
@@ -196,6 +204,7 @@ function enhanceDex(){
     if(window.ClubSkills&&ClubSkills.openGuide)mkNav(L("⚡ 동아리 스킬","⚡ Club Skills"),()=>{W.closeDex();ClubSkills.openGuide("mine",null);});
     if(window.Chuno&&Chuno.openGallery)mkNav(L("🖼️ 명장면 화첩","🖼️ Gallery"),()=>{W.closeDex();Chuno.openGallery(null,null);});
     if(window.MonsterArena&&MonsterArena.openHub)mkNav(L("🏟️ 보스 아레나","🏟️ Boss Arena"),()=>{W.closeDex();MonsterArena.openHub(null);});
+    if(window.GwanakBrew&&GwanakBrew.openHub)mkNav(L("🫖 약수 다실","🫖 Tea House"),()=>{W.closeDex();GwanakBrew.openHub(null);});
     mkNav(L("📊 통합 현황","📊 Overview"),()=>{W.closeDex();openHub();});
     const h3=book.querySelector("h3");
     if(h3)book.insertBefore(nav,h3);else book.prepend(nav);
@@ -327,7 +336,7 @@ if(typeof addEventListener==="function"){
   });
 }
 
-/* ───────── 관악 통합 도감 허브 카드 (7대 도감) ───────── */
+/* ───────── 관악 통합 도감 허브 카드 (9대 도감) ───────── */
 function openHub(){
   const G=K.G(),W=window.Wild;if(!G)return;css();
   const s=getStats();
@@ -335,10 +344,12 @@ function openHub(){
     const pct=Math.min(100,Math.round(a/Math.max(1,b)*100));
     return `<button type="button" class="cp-hcard" data-open="${k}"><b>${ic} ${E(t)}</b> <small>(${a}/${b})</small><div class="cp-hbar"><i style="width:${pct}%"></i></div><small>${pct}%</small></button>`;
   };
-  const html=`<p class="note">${E(L("캠퍼스의 7대 수집 도감을 한곳에서 확인하고, 지금 서 있는 자리에서 바로 몬스터를 수색해 보세요!","Track all 7 collections across Gwanak Campus in one place, and scan your current spot for wild monsters!"))}</p>
+  const html=`<p class="note">${E(L("캠퍼스의 9대 수집 도감을 한곳에서 확인하고, 지금 서 있는 자리에서 바로 몬스터를 수색해 보세요!","Track all 9 collections across Gwanak Campus in one place, and scan your current spot for wild monsters!"))}</p>
     <div class="cp-hub">
       ${card("🌿",L("관악 몬스터 도감","Gwanak Monster Codex"),s.wild[0],s.wild[1],"wild")}
       ${card("💼",L("38직업 마스터리 도감","38-Job Mastery Codex"),s.jobs[0],s.jobs[1],"jobs")}
+      ${card("🏟️",L("몬스터 아레나 시련","Monster Arena Trials"),s.arena[0],s.arena[1],"arena")}
+      ${card("🫖",L("관악 약수 다실 레시피","Gwanak Tea Recipes"),s.brew[0],s.brew[1],"brew")}
       ${card("🌙",L("전설 & 이스터에그","Legends & Easter Eggs"),s.legends[0],s.legends[1],"legends")}
       ${card("🔭",L("별자리 관측 도감","Star Atlas"),s.stars[0],s.stars[1],"stars")}
       ${card("🗺️",L("관악 미식 도장판","Gourmet Stamp Book"),s.stamps[0],s.stamps[1],"stamps")}
@@ -351,6 +362,8 @@ function openHub(){
     const k=b.dataset.open;G.closeCard();
     if(k==="wild"&&W)W.openDex();
     else if(k==="jobs"&&window.JobDepth&&JobDepth.openDossier)JobDepth.openDossier();
+    else if(k==="arena"&&window.MonsterArena&&MonsterArena.openHub)MonsterArena.openHub(null);
+    else if(k==="brew"&&window.GwanakBrew&&GwanakBrew.openHub)GwanakBrew.openHub(null);
     else if(k==="legends"&&window.Legends&&Legends.open)Legends.open();
     else if(k==="stars"&&window.Stargaze&&Stargaze.openCodex)Stargaze.openCodex(null);
     else if(k==="stamps"&&window.CafeBarista&&CafeBarista.openStampBook)CafeBarista.openStampBook(null);
@@ -391,7 +404,7 @@ K.ready(()=>{
   K.entry("codexplus",{
     icon:"📚",
     label:L("통합 도감 & 몬스터 수색","Master Codex & Radar"),
-    sub:L("전체 7대 도감 현황, 지금 자리 몬스터 수색, 도감 보상 상자","All 7 codexes, instant monster search & codex rewards"),
+    sub:L("전체 9대 도감 현황, 지금 자리 몬스터 수색, 도감 보상 상자","All 9 codexes, instant monster search & codex rewards"),
     fn:()=>openHub(),
     badge:()=>`${getStats().pct}%`
   });

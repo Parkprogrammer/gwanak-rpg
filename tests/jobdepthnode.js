@@ -77,8 +77,9 @@ const PlayKit={
 };
 const dormGiven=[];
 const DormRoom={has:id=>dormGiven.some(x=>x.id===id),give:(id,why)=>{dormGiven.push({id,why});return true;}};
+const Peak={Z:{spec:{student:"acad"},adv:{student:true},adv3:{}},SPECS:{student:[{id:"acad",n:"학부 연구생"}]},JOBX:{acad:{n2:"수석 장학생",n3:"관악의 석학"}},card:()=>{}};
 const ctx={
-  window:null,document:doc,location:{search:""},console,PlayKit,RPG,RPGX,Skills,JobQuests,DormRoom,
+  window:null,document:doc,location:{search:""},console,PlayKit,RPG,RPGX,Skills,JobQuests,DormRoom,Peak,
   performance:{now:()=>1000},Math,
   requestAnimationFrame:()=>1,cancelAnimationFrame:()=>{},
   setTimeout:fn=>{pendingTimers.push(fn);return 1;},clearTimeout:()=>{}
@@ -193,6 +194,8 @@ ok("1일 1회 선배 노하우 특강(+25 숙련, 15분 오라) 및 당일 중�
   mBoost1&&!mBoost2&&buffs.some(b=>b.src==="jobdepth:mentor"),{mBoost1,mBoost2});
 
 ok("숙련 승급 시 기숙사 승급 기념품(DormRoom.give) 자동 지급",dormGiven.some(x=>x.id==="k_knot"),dormGiven);
+const pki=JD.peakInfo("student");
+ok("Peak 1~3차 전직 연동(peakInfo 단계 및 전직 트랙 로드맵)",pki.stage===2&&pki.name==="수석 장학생"&&pki.tracks.length===1,pki);
 
 console.log(fail?`\n${fail} FAIL`:"\nALL OK");
 process.exit(fail?1:0);

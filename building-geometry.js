@@ -210,17 +210,15 @@
   // The program is shared across facades. Each building updates its own light color.
   function addFillLight(material, fillColor) {
     material.onBeforeCompile = shader => {
-      shader.uniforms.buildingFill = fillColor;
-      shader.fragmentShader = 'uniform vec3 buildingFill;\n' + shader.fragmentShader.replace(
+      shader.uniforms.shFill = fillColor;
+      shader.fragmentShader = 'uniform vec3 shFill;\n' + shader.fragmentShader.replace(
         '#include <lights_fragment_end>',
         `#include <lights_fragment_end>
-{
-  float sk = 1.0;
-  #if NUM_DIR_LIGHTS > 0
-    sk = 1.0 - 0.75 * max(dot(normal, directionalLights[0].direction), 0.0);
-  #endif
-  reflectedLight.indirectDiffuse += buildingFill * sk * BRDF_Lambert(material.diffuseColor);
-}`
+{float sk=1.0;
+#if NUM_DIR_LIGHTS > 0
+sk=1.0-0.75*max(dot(normal,directionalLights[0].direction),0.0);
+#endif
+reflectedLight.indirectDiffuse+=shFill*sk*BRDF_Lambert(material.diffuseColor);}`
       );
     };
     material.customProgramCacheKey = () => 'building-fill-light';

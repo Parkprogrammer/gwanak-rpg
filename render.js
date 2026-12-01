@@ -756,7 +756,8 @@ function nearbyShaderWarmup(g,r){
   function queue(mesh,facade){
     if(!mesh?.isMesh||targets.length>=4)return;
     const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
-    if(!materials.some(m=>m?.isMeshStandardMaterial))return;
+    const fillFacade=facade&&(mesh===window.SKHall?.mesh||mesh===window.Woosuk?.mesh);
+    if(!fillFacade&&!materials.some(m=>m?.isMeshStandardMaterial))return;
     // Three r160 sets local clipping planes during the draw, not in compile().
     if(materials.some(m=>!m||m.clippingPlanes?.length||m.transparent&&m.side===T.DoubleSide&&!m.forceSinglePass))return;
     if(facade)window.GfxPlus?.prepareFacade?.(materials);
@@ -787,6 +788,11 @@ function nearbyShaderWarmup(g,r){
       for(const root of [window.GatePlaza?.root,window.Garden?.root,window.KYUJANGGAK?.group]){
         if(targets.length>=4)break;
         root?.traverseVisible(queueLandmark);
+      }
+      // These two facade meshes cover the mapped/emissive Lambert and Phong
+      // programs also used by the museum and law library in the gate sightline.
+      for(const mesh of [window.SKHall?.mesh,window.Woosuk?.mesh]){
+        if(mesh?.visible)queue(mesh,true);
       }
     }
     // Campus parking batches are attached directly to Roads and share PBR paint.

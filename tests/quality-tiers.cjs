@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 
 function makeWorld() {
   const T = THREE;
-  const renderer = new T.WebGLRenderer();
+  const renderer = new T.WebGLRenderer({canvas:document.getElementById('c')});
   renderer.setSize(32, 32);
   renderer.toneMapping = T.ACESFilmicToneMapping;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(45, 1, 0.1, 500);
@@ -32,12 +32,54 @@ function makeWorld() {
   });
 }
 
+async function checkContextRecovery(page) {
+  for (const [start, recovered] of [['high','mid'], ['low','ultralow']]) {
+    const before = await page.evaluate(start => {
+      GFX.set(start); frame(1000);
+      const gl = __g.renderer.getContext();
+      window.lossExtension = gl.getExtension('WEBGL_lose_context');
+      if (!lossExtension) throw Error('WEBGL_lose_context is unavailable');
+      const state = {env:Render.envMap.uuid, cube:Render.envCube.uuid, errors:GFX.stats().errors, post:GFX.stats().post};
+      lossExtension.loseContext();
+      return state;
+    }, start);
+    assert.equal(before.post, start === 'high');
+    await page.waitForFunction(() => window.__gwCtxLost === true);
+    assert.equal(await page.evaluate(() => {
+      frame(16);
+      return __g.renderer.getContext().isContextLost() && !Render.envMap && !Render.envCube && !__g.scene.environment;
+    }), true);
+    await page.evaluate(() => lossExtension.restoreContext());
+    await page.waitForFunction(() => window.__gwCtxLost === false);
+    const after = await page.evaluate(() => {
+      frame(16);
+      const r = __g.renderer, gl = r.getContext();
+      const box = __g.scene.children.find(o => o.material?.isMeshStandardMaterial);
+      return {tier:GFX.tier, why:GFX.stats().why, errors:GFX.stats().errors, env:Render.envMap.uuid, cube:Render.envCube.uuid,
+        envBound:__g.scene.environment === Render.envMap, roadBound:roadPair.surface.envMap === Render.envCube,
+        program:gl.isProgram(r.properties.get(box.material).currentProgram.program)};
+    });
+    assert.equal(after.tier, recovered);
+    assert.equal(after.why, 'ctx-restore');
+    assert.equal(after.errors, before.errors);
+    assert.ok(after.program && after.envBound && after.roadBound);
+    assert.notEqual(after.env, before.env); assert.notEqual(after.cube, before.cube);
+  }
+  assert.deepEqual(await page.evaluate(() => {
+    GFX.set('high'); frame(1000);
+    const hdr = GFX.stats().post;
+    GFX.set('mid'); frame(1000);
+    return [hdr, GFX.tier, GFX.stats().post];
+  }), [true, 'mid', false]);
+}
+
 async function check(browser, mobile) {
   const page = await browser.newPage({viewport:{width:mobile ? 390 : 1000, height:800}});
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.setContent('<div id="loading" hidden></div>');
+  await page.setContent('<div id="loading" hidden></div><canvas id="c"></canvas>');
   await page.addScriptTag({path:path.join(__dirname, '../three.min.js')});
+  await page.addScriptTag({path:path.join(__dirname, '../perf.js')});
   await page.evaluate(makeWorld);
   await page.addScriptTag({path:path.join(__dirname, '../render.js')});
   const defaultQuality = () => [GFX.mode, GFX.tier];
@@ -186,6 +228,7 @@ async function check(browser, mobile) {
   });
   await page.waitForFunction(()=>GFX.stats().refl > 0);
   assert.equal(await page.evaluate(()=>roadPair.surface.envMap === Render.envCube && roadPair.paint.envMap === null), true);
+  if (!mobile) await checkContextRecovery(page);
   assert.deepEqual(errors, []);
   await page.close();
 }
@@ -196,7 +239,7 @@ async function check(browser, mobile) {
   try {
     await check(browser, false);
     await check(browser, true);
-    console.log('Automatic and manual tiers, staged HDR and recovery passed on desktop/mobile viewports.');
+    console.log('Quality tiers and staged HDR passed on desktop/mobile viewports. WebGL context loss and recovery passed.');
   } finally {
     await browser.close();
   }

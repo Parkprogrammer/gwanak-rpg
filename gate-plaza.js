@@ -553,57 +553,165 @@ ST.drawCalls=root.children.length;ST.verts=root.children.reduce((a,m)=>a+m.geome
 
 /* ═════ 3) 정리: 옛 정문, 랜드마크 광장 묶음, 광장 안 작은 고정 소품 ═════ */
 // 옛 정문 모델(assets.js, GLB 또는 코드 모델): ASSETS.gate, 없으면 정문 25m 안의 높은(8~45m) 최상위 물체. 늦게 붙을 수 있어 정리 때마다 다시 본다
-function hideOldGate(list){if(API.error)return;try{const og=[];if(window.ASSETS&&ASSETS.gate)og.push(ASSETS.gate);const bx=new T.Box3();
-  for(const o of (list||scene.children)){if(o===root||og.includes(o)||/^(roads|landmarks)/.test(o.name||"")||o.isLight||o.isCamera||o.isSprite||o.userData.gplazaHidden)continue;if(!o.isGroup&&!o.isMesh&&o.type!=="Object3D")continue;
-    bx.setFromObject(o);if(bx.isEmpty())continue;const h=bx.max.y-bx.min.y,w=Math.max(bx.max.x-bx.min.x,bx.max.z-bx.min.z);const cx=(bx.min.x+bx.max.x)/2,cz=(bx.min.z+bx.max.z)/2;
-    if(h>8&&h<45&&w<45&&Math.hypot(cx-GATE[0],cz-GATE[1])<25)og.push(o);}
-  let n=0;for(const o of og){if(!o.userData.gplazaHidden){o.visible=false;o.userData.gplazaHidden=1;n++;}}ST.oldGate=(ST.oldGate||0)+n;}catch(e){ST.oldGateErr=String(e);}}
-hideOldGate();
+function hideGate(o){
+  if(!o||o.userData.gplazaHidden)return;
+  o.visible=false;o.userData.gplazaHidden=1;ST.oldGate=(ST.oldGate||0)+1;
+}
+hideGate(window.ASSETS?.gate);
 try{const LMS=window.Landmarks&&Landmarks._dbg&&Landmarks._dbg.LMS;const st=LMS&&LMS.find(s=>s.id==="gateplaza");if(st&&st.g&&st.g.parent){st.g.parent.remove(st.g);ST.landmarkGroup="removed";}}catch(e){}
 const PROT=new Set();try{for(const n of G.npcs||[])if(n.obj)PROT.add(n.obj);for(const c of G.CATS||[])if(c.obj)PROT.add(c.obj);for(const b of G.buses||[])if(b.mesh)PROT.add(b.mesh);}catch(e){}
 const COLLAPSE=/^(real-details|landmarks2|zone-assets|asset-lib|za-|zone-|clubFairTents)/;
 const SKIPTOP=o=>o===root||/^(roads|landmarks|gate-plaza)$/.test(o.name||"")||o.isLight||o.isCamera;
-const lastPos=new Map();const box3=new T.Box3(),m4=new T.Matrix4(),pv=new T.Vector3(),ZERO=new T.Matrix4().makeScale(0,0,0);let groundMesh=null;
+const lastPos=new Map();const box3=new T.Box3(),m4=new T.Matrix4(),ZERO=new T.Matrix4().makeScale(0,0,0);let groundMesh=null;
 scene.traverse(o=>{if(!groundMesh&&o.isMesh&&o.geometry&&o.geometry.type==="PlaneGeometry"&&o.geometry.parameters.width>800)groundMesh=o;});
 function protectedObj(o){let p=o;while(p&&p!==scene){if(PROT.has(p))return true;p=p.parent;}return false;}
-function topOf(o){let p=o;while(p.parent&&p.parent!==scene)p=p.parent;return p;}
-function filterTris(mesh,yTop){const g=mesh.geometry,P=g.attributes.position;if(!P)return 0;const mw=mesh.matrixWorld;let n=0;const v=new T.Vector3();
+// Large batches arrive after play starts. Calculate missing static bounds in pieces and
+// publish them only once complete. Keep Three's specialized GPU/morph bounds handling.
+function* geometryBounds(g){
+  const p=g.attributes.position;
+  if(!g.boundingBox&&p&&p.count>1024&&!p.isGLBufferAttribute&&!g.morphAttributes.position){
+    const bounds=new T.Box3(),v=new T.Vector3(),version=p.version;
+    for(let i=0;i<p.count;i++){
+      if(i%512===0)yield;
+      bounds.expandByPoint(v.fromBufferAttribute(p,i));
+    }
+    if(!g.boundingBox&&p===g.attributes.position&&p.version===version)g.boundingBox=bounds;
+  }
+  if(!g.boundingBox)g.computeBoundingBox();
+  return g.boundingBox;
+}
+function* boundsUntil(objects,reject){
+  const bounds=new T.Box3();
+  for(const o of objects){
+    if(!o.geometry)continue;
+    yield;
+    o.updateWorldMatrix(true,false);
+    if(o.boundingBox!==undefined){
+      if(!o.boundingBox){
+        const g=yield* geometryBounds(o.geometry);
+        if(o.isInstancedMesh){
+          const instanceBounds=new T.Box3(),count=o.count,version=o.instanceMatrix.version;
+          for(let i=0;i<count;i++){
+            if(i%64===0)yield;
+            o.getMatrixAt(i,m4);
+            instanceBounds.union(box3.copy(g).applyMatrix4(m4));
+          }
+          if(o.count!==count||o.instanceMatrix.version!==version)return;
+          if(!o.boundingBox)o.boundingBox=instanceBounds;
+        }else o.computeBoundingBox();
+      }
+      box3.copy(o.boundingBox);
+    }else box3.copy(yield* geometryBounds(o.geometry));
+    bounds.union(box3.applyMatrix4(o.matrixWorld));
+    if(reject(bounds))return;
+  }
+  if(!bounds.isEmpty())return bounds;
+}
+function* checkGate(top,objects){
+  if(top.userData.gplazaHidden||top.isSprite||/^(roads|landmarks)/.test(top.name||""))return;
+  if(!top.isGroup&&!top.isMesh&&top.type!=="Object3D")return;
+  // A candidate is <45m wide with its centre <25m from the gate. Once any part
+  // is outside this square, visiting the rest of that subtree cannot make it fit.
+  const bounds=yield* boundsUntil(objects,b=>b.min.x<GATE[0]-47.5||b.max.x>GATE[0]+47.5||
+    b.min.z<GATE[1]-47.5||b.max.z>GATE[1]+47.5||b.max.y-b.min.y>=45);
+  if(!bounds)return;
+  const h=bounds.max.y-bounds.min.y,w=Math.max(bounds.max.x-bounds.min.x,bounds.max.z-bounds.min.z);
+  const cx=(bounds.min.x+bounds.max.x)/2,cz=(bounds.min.z+bounds.max.z)/2;
+  if(h>8&&h<45&&w<45&&Math.hypot(cx-GATE[0],cz-GATE[1])<25)hideGate(top);
+}
+function* filterTris(mesh,yTop){const g=mesh.geometry,P=g.attributes.position;if(!P)return 0;const mw=mesh.matrixWorld.clone();let n=0;const v=new T.Vector3();
   const cen=(a,b,c)=>{v.set((P.getX(a)+P.getX(b)+P.getX(c))/3,(P.getY(a)+P.getY(b)+P.getY(c))/3,(P.getZ(a)+P.getZ(b)+P.getZ(c))/3).applyMatrix4(mw);return v;};
-  if(g.index){const I=g.index.array,keep=[];for(let t=0;t<I.length;t+=3){const c=cen(I[t],I[t+1],I[t+2]);if(inDeck(c.x,c.z,0.6)&&c.y<yTop){n++;continue;}keep.push(I[t],I[t+1],I[t+2]);}
-    if(n){g.setIndex(keep);}}
-  else{for(let t=0;t<P.count;t+=3){const c=cen(t,t+1,t+2);if(inDeck(c.x,c.z,0.25)&&c.y<yTop){for(let k=1;k<3;k++)P.setXYZ(t+k,P.getX(t),P.getY(t),P.getZ(t));n++;}}if(n)P.needsUpdate=true;}
+  if(g.index){
+    const index=g.index,I=index.array,version=index.version,removed=[];
+    for(let t=0;t<I.length;t+=3){
+      if(t%768===0)yield;
+      const c=cen(I[t],I[t+1],I[t+2]);
+      if(inDeck(c.x,c.z,0.6)&&c.y<yTop)removed.push(t);
+    }
+    n=removed.length;
+    if(n){
+      const keep=new I.constructor(I.length-3*n);
+      let src=0,dst=0;
+      for(let i=0;i<n;i++){
+        if(i%512===0)yield;
+        const end=removed[i];
+        keep.set(I.subarray(src,end),dst);dst+=end-src;src=end+3;
+      }
+      keep.set(I.subarray(src),dst);
+      if(g.index!==index||index.version!==version||mesh.geometry!==g)return 0;
+      g.setIndex(new T.BufferAttribute(keep,1));
+    }
+  }
+  else{for(let t=0;t<P.count;t+=3){
+    if(t%768===0)yield;
+    const c=cen(t,t+1,t+2);if(inDeck(c.x,c.z,0.25)&&c.y<yTop){for(let k=1;k<3;k++)P.setXYZ(t+k,P.getX(t),P.getY(t),P.getZ(t));n++;}}if(n)P.needsUpdate=true;}
   return n;}
 let sweepN=0;
-function sweep(list){if(API.error)return;sweepN++;hideOldGate(list);scene.updateMatrixWorld(true);let hid=0,zer=0,tri=0;const tops=new Map();
-  const smallTop=t=>{if(!tops.has(t)){box3.setFromObject(t);tops.set(t,!box3.isEmpty()&&box3.max.y-box3.min.y<2.3&&box3.max.y-box3.min.y>0.3&&Math.max(box3.max.x-box3.min.x,box3.max.z-box3.min.z)<1.3);}return tops.get(t);};
-  for(const top of (list||scene.children)){if(SKIPTOP(top))continue;
-    top.traverse(o=>{if(!o.isMesh||o===groundMesh||o.isSkinnedMesh||!o.visible)return;const g=o.geometry;if(!g||!g.attributes||!g.attributes.position)return;
-      if(!g.boundingBox)g.computeBoundingBox();
-      if(o.isInstancedMesh){if(o.instanceMatrix.usage===T.DynamicDrawUsage||protectedObj(o))return;const bb=g.boundingBox;let ch=false;
-        for(let i=0;i<o.count;i++){o.getMatrixAt(i,m4);const e=m4.elements;if(Math.abs(e[0])+Math.abs(e[5])+Math.abs(e[10])<1e-6)continue;m4.premultiply(o.matrixWorld);box3.copy(bb).applyMatrix4(m4);
+function* sweep(list){if(API.error)return;sweepN++;let hid=0,zer=0,tri=0;
+  for(const top of list){
+    if(top.parent!==scene||SKIPTOP(top))continue;
+    yield;
+    const objects=[];top.traverse(o=>objects.push(o));
+    yield* checkGate(top,objects);
+    let small;
+    for(const o of objects){
+      if(!o.isMesh||o===groundMesh||o.isSkinnedMesh||!o.visible)continue;
+      const g=o.geometry;if(!g?.attributes.position)continue;
+      yield;
+      o.updateWorldMatrix(true,false);
+      const bb=yield* geometryBounds(g);
+      if(o.geometry!==g||!o.visible)continue;
+      if(o.isInstancedMesh){if(o.instanceMatrix.usage===T.DynamicDrawUsage||protectedObj(o))continue;let ch=false;
+        for(let i=0;i<o.count;i++){
+          if(i%64===0)yield;
+          o.getMatrixAt(i,m4);const e=m4.elements;if(Math.abs(e[0])+Math.abs(e[5])+Math.abs(e[10])<1e-6)continue;m4.premultiply(o.matrixWorld);box3.copy(bb).applyMatrix4(m4);
           const x=(box3.min.x+box3.max.x)/2,z=(box3.min.z+box3.max.z)/2;if(box3.max.x-box3.min.x>12||box3.max.z-box3.min.z>12||box3.max.y-box3.min.y>16)continue;if(!inDeck(x,z,0.15))continue;
           o.setMatrixAt(i,ZERO);ch=true;zer++;}
-        if(ch){o.instanceMatrix.needsUpdate=true;}return;}
-      box3.copy(g.boundingBox).applyMatrix4(o.matrixWorld);const w=box3.max.x-box3.min.x,d=box3.max.z-box3.min.z,h=box3.max.y-box3.min.y;
-      if(w<10&&d<10&&h<16){const x=(box3.min.x+box3.max.x)/2,z=(box3.min.z+box3.max.z)/2;if(!inDeck(x,z,0.15)||protectedObj(o))return;const tp=topOf(o);if(tp!==o&&tp.children.length>=3&&smallTop(tp))return;// 사람, 동물꼴 묶음은 건드리지 않음
-        const k=x.toFixed(2)+","+z.toFixed(2),prev=lastPos.get(o);lastPos.set(o,k);if(prev!==k)return;// 두 번 연속 같은 자리일 때만(움직이는 것 제외)
-        o.visible=false;o.userData.gplazaHidden=1;hid++;if(API.hidden.length<80)API.hidden.push((topOf(o).name||"?")+"/"+(o.name||o.geometry.type)+"@"+k);return;}
-      // 크게 합친 메시: 고정 소품 모듈과 roads 인도 면만 삼각형 단위로
-      if(box3.max.x<BB[0]||box3.min.x>BB[2]||box3.max.z<BB[1]||box3.min.z>BB[3])return;
-      const tn=topOf(o).name||"";if(COLLAPSE.test(tn)||COLLAPSE.test(o.name||"")||(o.parent&&COLLAPSE.test(o.parent.name||""))){tri+=filterTris(o,Y0+14);}});}
-  // roads.js 인도 면: 광장 안쪽(가장자리 0.6m 안)은 판석이 덮으므로 숨김
-  if(R&&R._dbg&&R._dbg.root&&!API._swk){API._swk=1;R._dbg.root.traverse(o=>{if(o.isMesh&&o.name==="roads-sidewalk"){o.updateMatrixWorld(true);tri+=filterTris(o,Y0+3);}});}
-  // flowerbeds 가 이미 지었다면 광장 안 꽃 인스턴스는 위 InstancedMesh 규칙이 지움
-  ST.sweeps=sweepN;ST.hiddenMeshes=(ST.hiddenMeshes||0)+hid;ST.zeroedInstances=(ST.zeroedInstances||0)+zer;ST.collapsedTris=(ST.collapsedTris||0)+tri;}
-const safe=f=>()=>{try{f();}catch(e){console.warn("[GATE-PLAZA] sweep",e);}};
-safe(sweep)();for(const ms of [3000,10000,24000,50000,120000])setTimeout(safe(sweep),ms);
+        if(ch)o.instanceMatrix.needsUpdate=true;
+        continue;}
+      box3.copy(bb).applyMatrix4(o.matrixWorld);const w=box3.max.x-box3.min.x,d=box3.max.z-box3.min.z,h=box3.max.y-box3.min.y;
+      if(w<10&&d<10&&h<16){const x=(box3.min.x+box3.max.x)/2,z=(box3.min.z+box3.max.z)/2;if(!inDeck(x,z,0.15)||protectedObj(o))continue;
+        if(top!==o&&top.children.length>=3){
+          if(small===undefined){
+            const bounds=yield* boundsUntil(objects,b=>b.max.y-b.min.y>=2.3||b.max.x-b.min.x>=1.3||b.max.z-b.min.z>=1.3);
+            small=!!bounds&&bounds.max.y-bounds.min.y>0.3;
+          }
+          if(small)continue;
+        }
+        const k=x.toFixed(2)+","+z.toFixed(2),prev=lastPos.get(o);lastPos.set(o,k);if(prev!==k)continue;
+        o.visible=false;o.userData.gplazaHidden=1;hid++;if(API.hidden.length<80)API.hidden.push((top.name||"?")+"/"+(o.name||o.geometry.type)+"@"+k);continue;}
+      if(box3.max.x<BB[0]||box3.min.x>BB[2]||box3.max.z<BB[1]||box3.min.z>BB[3])continue;
+      if(COLLAPSE.test(top.name)||COLLAPSE.test(o.name)||(o.parent&&COLLAPSE.test(o.parent.name)))tri+=yield* filterTris(o,Y0+14);
+    }
+  }
+  if(R?._dbg?.root&&!API._swk){API._swk=1;const sidewalks=[];R._dbg.root.traverse(o=>{if(o.isMesh&&o.name==="roads-sidewalk")sidewalks.push(o);});
+    for(const o of sidewalks){o.updateWorldMatrix(true,false);tri+=yield* filterTris(o,Y0+3);}}
+  ST.sweeps=sweepN;ST.hiddenMeshes=(ST.hiddenMeshes||0)+hid;ST.zeroedInstances=(ST.zeroedInstances||0)+zer;ST.collapsedTris=(ST.collapsedTris||0)+tri;
+}
+// Keep sweeps in order: hiding a small prop requires observing it stationary twice.
+const pendingSweeps=[];let currentSweep=null;
+function scheduleSweep(list){
+  hideGate(window.ASSETS?.gate);
+  pendingSweeps.push(list||scene.children.slice());
+  if(currentSweep)return;
+  currentSweep=sweep(pendingSweeps.shift());
+  function advance(deadline){
+    do{
+      try{if(!currentSweep.next().done)continue;}catch(e){console.warn("[GATE-PLAZA] sweep",e);}
+      currentSweep=pendingSweeps.length?sweep(pendingSweeps.shift()):null;
+      if(!currentSweep)return true;
+    }while(performance.now()<deadline);
+    return false;
+  }
+  if(window.BuildQueue?.slices)BuildQueue.slices("GATE-PLAZA.cleanup",advance);else advance(Infinity);
+}
+scheduleSweep();for(const ms of [3000,10000,24000,50000,120000])setTimeout(()=>scheduleSweep(),ms);
 // 늦게 붙는 것(정문 GLB, details.js 안내도 등 ASSETS.gate 를 기다리는 소품): 새 최상위 물체만 1초마다 보고, 두 번 연속 같은 자리면 숨김. 5분까지
 {const seen=new Set(scene.children);let pend=[];const t1=performance.now();const iv=setInterval(()=>{try{
   const fresh=scene.children.filter(o=>!seen.has(o));for(const o of fresh)seen.add(o);const list=pend.concat(fresh);pend=fresh;
-  if(list.length)sweep(list);else if(window.ASSETS&&ASSETS.gate&&!ASSETS.gate.userData.gplazaHidden)hideOldGate([]);
+  if(list.length)scheduleSweep(list);else hideGate(window.ASSETS?.gate);
   if(performance.now()-t1>300000)clearInterval(iv);}catch(e){}},1000);}
-// 계절이 바뀌면 flowerbeds 가 행렬을 다시 쓰므로 그때 한 번 더
-let beSea=null;setInterval(()=>{const s=window.FlowerBeds&&FlowerBeds.stats&&FlowerBeds.stats.season;if(s&&s!==beSea){beSea=s;if(sweepN>1)safe(sweep)();}},3000);
+let beSea=null;setInterval(()=>{const s=window.FlowerBeds?.stats?.season;if(s&&s!==beSea){beSea=s;if(sweepN>1)scheduleSweep();}},3000);
 
 /* ═════ 4) 거리별 숨김: 일반 시야 거리(데스크톱 700m, 휴대폰, 저사양 450m) 안에서는 아무 부품도 숨기지 않는다 ═════ */
 const C0=[-228,-475];const LOWQ=/[?&]gfx=low/.test(location.search)||Math.min(innerWidth,innerHeight)<760;const FAR=LOWQ?450:700;

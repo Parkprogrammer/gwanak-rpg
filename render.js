@@ -881,10 +881,95 @@ function update(cam){const now=performance.now(),rdt=Math.min(0.1,(now-lastT)/10
   wetStep(rdt,k);roadLift(deg,k);
   API._sky={deg,mdeg,k,day,night};envTick(now,deg,k);}
 
+// Link new detail while the existing ground and building shells can still draw.
+// Builders register the real mesh once. No world search or synthetic preview mesh.
+function detailShaderWarmup(g,r){
+  const jobs=[],reflections=new Set();
+  let prepared=new WeakSet();
+  let parallel=r.extensions.has("KHR_parallel_shader_compile");
+  function release(job){
+    if(job.held)job.mesh.layers.enable(0);
+    job.material.removeEventListener("dispose",job.onDispose);
+  }
+  function clear(){
+    for(const job of jobs)release(job);
+    jobs.length=0;reflections.clear();prepared=new WeakSet();
+  }
+  r.domElement.addEventListener("webglcontextlost",clear);
+  r.domElement.addEventListener("webglcontextrestored",()=>{parallel=r.extensions.has("KHR_parallel_shader_compile");});
+  RENDER.prepareDetail=(mesh,{keepVisible=false}={})=>{
+    const material=mesh.material;
+    if((!parallel&&keepVisible)||r.xr.isPresenting||r.getContext().isContextLost()||Array.isArray(material)||
+       material.clippingPlanes?.length||mesh.children.length||mesh.layers.mask!==1)return;
+    const job={mesh,material,held:!keepVisible,programs:null};
+    // Layers leave the builder's hierarchy, visibility/LOD and geometry available
+    // to placement tools while excluding this optional mesh from camera and shadow draws.
+    if(job.held)mesh.layers.disable(0);
+    job.onDispose=()=>{
+      const i=jobs.indexOf(job);
+      if(i>=0)jobs.splice(i,1);
+      release(job);
+    };
+    material.addEventListener("dispose",job.onDispose);
+    jobs.push(job);
+  };
+  function reflect(program){
+    if(!prepared.has(program)){
+      program.getUniforms();
+      prepared.add(program);
+    }
+  }
+  function remember(program){
+    if(program&&!prepared.has(program))reflections.add(program);
+  }
+  function reflectNext(){
+    if(!reflections.size)return false;
+    const program=reflections.values().next().value;
+    reflections.delete(program);
+    if(!program.program||prepared.has(program))return false;
+    if(!program.isReady()){reflections.add(program);return false;}
+    reflect(program);
+    return true;
+  }
+  function prepareDetail(){
+    if(!jobs.length)return false;
+    const job=jobs.shift(),{mesh,material}=job;
+    // Without KHR there is no nonblocking completion check. Space the first
+    // normal draws of optional layers out and leave required surfaces alone.
+    if(!parallel){release(job);return true;}
+    const target=r.getRenderTarget(),shadow=r.shadowMap.type,environment=g.scene.environment;
+    try{
+      if(mesh.material!==material){release(job);return false;}
+      if(!job.programs||job.version!==material.version||target!==job.target||shadow!==job.shadow||environment!==job.environment){
+        r.compile(mesh,g.camera,g.scene);
+        // Three r160 links both faces of transparent double-sided materials.
+        // Its currentProgram only refers to the last face.
+        const props=r.properties.get(material);
+        job.programs=material.transparent&&material.side===T.DoubleSide&&!material.forceSinglePass
+          ?Array.from(props.programs.values()):[props.currentProgram];
+        job.version=material.version;job.target=target;job.shadow=shadow;job.environment=environment;
+      }else{
+        const program=job.programs[0];
+        if(program.isReady()){
+          // Reflect at most one completed program per frame, including diagnostics.
+          reflect(program);
+          job.programs.shift();
+          if(!job.programs.length){release(job);return true;}
+        }else{jobs.push(job);return false;}
+      }
+      jobs.push(job);return true;
+    }catch(error){
+      release(job);
+      console.warn("[render] detail shader warmup",error);
+    }
+  }
+  return {prepareDetail,remember,reflectNext,clear};
+}
+
 // Ask Three to link the actual nearby materials before a turn exposes them.
 // compile() submits links without reflecting uniforms. This path is useful only
 // with KHR_parallel_shader_compile; unsupported contexts use Three's usual draw.
-function nearbyShaderWarmup(g,r){
+function nearbyShaderWarmup(g,r,remember){
   if(!r.extensions.has("KHR_parallel_shader_compile"))return ()=>{};
   const batch=new T.Group(), radius=230, targets=[],center=new T.Vector3();
   let seen=new WeakMap(), nextScan=0, lastX=Infinity,lastZ=Infinity;
@@ -894,7 +979,7 @@ function nearbyShaderWarmup(g,r){
   batch.traverse=visit=>{for(const mesh of targets)visit(mesh);};
   r.domElement.addEventListener("webglcontextrestored",()=>{seen=new WeakMap();nextScan=0;});
   function queue(mesh,facade,includeLambert=false){
-    if(!mesh?.isMesh||targets.length>=4)return;
+    if(!mesh?.isMesh||!mesh.layers.test(g.camera.layers)||targets.length>=4)return;
     const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
     const fillFacade=facade&&(mesh===window.SKHall?.mesh||mesh===window.Woosuk?.mesh);
     if(!includeLambert&&!fillFacade&&!materials.some(m=>m?.isMeshStandardMaterial))return;
@@ -953,8 +1038,11 @@ function nearbyShaderWarmup(g,r){
       if(b.dong==="303")for(const mesh of window.B303?.meshes?.group.children||[])queue(mesh,false);
       if(targets.length>=4)break;
     }
-    if(targets.length)r.compile(batch,g.camera,g.scene);
+    if(!targets.length)return false;
+    const materials=r.compile(batch,g.camera,g.scene);
+    for(const material of materials)remember(r.properties.get(material).currentProgram);
     targets.length=0;
+    return true;
   };
 }
 
@@ -970,17 +1058,25 @@ function install(g){G=g;R=g.renderer;
   R.domElement.addEventListener("webglcontextrestored",()=>{
     cancelTierChange();autoPostFailed=false;AUTO.lock=false;AUTO.t0=performance.now();AUTO.win=AUTO.n=0;
   });
-  let warmNearby=nearbyShaderWarmup(g,R);
+  const details=detailShaderWarmup(g,R);
+  const warmNearby=nearbyShaderWarmup(g,R,details.remember);
+  // Rotate priority between producers. A slow link may still be polled while
+  // other work progresses, but only one producer submits or reflects per frame.
+  const shaderWork=[details.prepareDetail,details.reflectNext,warmNearby,()=>window.GfxPlus?.prepareNextMaterial?.()];
+  let nextShaderWork=0;
   function prepareNearby(){
-    window.GfxPlus?.prepareNextMaterial?.();
-    try{warmNearby();}catch(error){
-      warmNearby=()=>{};
-      console.warn("[render] shader warmup",error);
+    for(let i=0;i<shaderWork.length;i++){
+      const index=nextShaderWork;nextShaderWork=(index+1)%shaderWork.length;
+      try{if(shaderWork[index]())break;}catch(error){
+        shaderWork[index]=()=>false;
+        console.warn("[render] shader warmup",error);
+      }
     }
   }
   PREV=R.render.bind(R);const inner=R.render;
   R.render=function(scene,cam){
-    if(scene!==G.scene||cam!==G.camera||R.getRenderTarget()!==null||R.xr&&R.xr.isPresenting)return inner.call(R,scene,cam);
+    if(scene!==G.scene||cam!==G.camera||R.getRenderTarget()!==null)return inner.call(R,scene,cam);
+    if(R.xr?.isPresenting){details.clear();return inner.call(R,scene,cam);}
     if(tierChange)prepareTierChange();
     let t0=0;try{update(cam);}catch(e){if(ST.errors++<3)console.warn("[render] update",e);}
     {const rdt=Math.min(0.25,(performance.now()-(R.__gwLast||performance.now()))/1000);if(GOV.on)govStep(rdt,performance.now());else autoStep(rdt,performance.now());}R.__gwLast=performance.now();

@@ -49,6 +49,66 @@ async function check(browser, mobile) {
     assert.deepEqual(await page.evaluate(defaultQuality), ['mid', 'mid'], 'fast frames must keep the default medium quality');
     assert.deepEqual(await page.evaluate(() => GFX.stats().auto), []);
   }
+  if (!mobile) {
+    const detail = await page.evaluate(async () => {
+      const {scene, renderer} = __g;
+      if (!renderer.extensions.has('KHR_parallel_shader_compile')) {
+        const meshes = Array.from({length:3}, () => new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshLambertMaterial()));
+        for (const mesh of meshes) scene.add(mesh);
+        const [ground, one, two] = meshes;
+        Render.prepareDetail(ground, {keepVisible:true});
+        Render.prepareDetail(one); Render.prepareDetail(two);
+        const visible = () => meshes.map(m => m.layers.mask);
+        const masks = [visible()];
+        frame(16); masks.push(visible());
+        frame(16); masks.push(visible());
+        for (const mesh of meshes) {scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();}
+        return {parallel:false, masks};
+      }
+      const material = new THREE.MeshStandardMaterial({transparent:true, side:THREE.DoubleSide});
+      material.customProgramCacheKey = () => 'staged-glass-test';
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(), material);
+      scene.add(mesh);
+      const compile = renderer.compile, programs = [];
+      let allowed = 0;
+      renderer.compile = function(object, ...args) {
+        const result = compile.call(this, object, ...args);
+        if (object === mesh && !programs.length) {
+          for (const p of this.properties.get(material).programs.values()) {
+            const index = programs.length;
+            const ready = p.isReady;
+            programs.push({p, ready});
+            p.isReady = () => index < allowed && ready.call(p);
+          }
+        }
+        return result;
+      };
+      try {
+        Render.prepareDetail(mesh);
+        frame(16);
+        const held = mesh.layers.mask === 0 && mesh.visible && mesh.parent === scene;
+        for (let i = 0; i < 30; i++) frame(16);
+        allowed = 1;
+        for (let i = 0; i < 15; i++) {
+          frame(16);
+          await new Promise(resolve => setTimeout(resolve, 2));
+        }
+        const waitingForBoth = mesh.layers.mask === 0;
+        allowed = 2;
+        for (let i = 0; i < 100 && !mesh.layers.mask; i++) {
+          frame(16);
+          await new Promise(resolve => setTimeout(resolve, 2));
+        }
+        return {parallel:true, held, waitingForBoth, variants:programs.length, layer:mesh.layers.mask};
+      } finally {
+        renderer.compile = compile;
+        for (const {p, ready} of programs) p.isReady = ready;
+        scene.remove(mesh); mesh.geometry.dispose(); material.dispose();
+      }
+    });
+    if (detail.parallel) assert.deepEqual(detail, {parallel:true, held:true, waitingForBoth:true, variants:2, layer:1});
+    else assert.deepEqual(detail.masks, [[1,0,0], [1,1,0], [1,1,1]]);
+  }
   const {low,mid,manual,auto} = await page.evaluate(() => {
     GFX.set('auto');
     GFX.gov.set(2, 'test'); const low = snapshot();
@@ -132,7 +192,7 @@ async function check(browser, mobile) {
 
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROME,
-    args:['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
+    args:['--use-gl=angle', `--use-angle=${process.env.ANGLE || 'swiftshader'}`, '--enable-unsafe-swiftshader']});
   try {
     await check(browser, false);
     await check(browser, true);

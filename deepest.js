@@ -74,7 +74,7 @@ function css(){
 }
 
 /* ───────── 3D NeurIPS 스타일 공고 텍스처 (768x1024, 1장 공유) ───────── */
-function makePosterTexture(){
+function* makePosterTexture(){
   const TH=window.THREE;
   const c=document.createElement("canvas");c.width=768;c.height=1024;
   const g=c.getContext("2d");
@@ -86,8 +86,11 @@ function makePosterTexture(){
   g.strokeStyle="#cfc7b4";g.lineWidth=2;g.strokeRect(18,18,732,988);
   // 미세한 종이 질감
   let sd=20161215;const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
-  for(let i=0;i<1400;i++){g.fillStyle=rn()<0.5?"rgba(120,105,80,0.035)":"rgba(255,255,255,0.05)";g.fillRect(20+rn()*728,20+rn()*984,2,2);}
+  for(let i=0;i<1400;i++){
+    if(i%128===0)yield;
+    g.fillStyle=rn()<0.5?"rgba(120,105,80,0.035)":"rgba(255,255,255,0.05)";g.fillRect(20+rn()*728,20+rn()*984,2,2);}
 
+  yield;
   // NeurIPS 상단 굵은 줄 & 제목 & 얇은 줄
   g.fillStyle="#111111";g.fillRect(62,64,644,6);
   g.textAlign="center";g.fillStyle="#111111";
@@ -97,6 +100,7 @@ function makePosterTexture(){
   g.fillText("SNU CSE Deep Learning Society",384,152);
   g.fillRect(62,168,644,2);
 
+  yield;
   // 저자 블록
   g.font="bold 21px Georgia,'Times New Roman',serif";g.fillStyle="#1a1a1a";
   g.fillText("Deepest Research Society",384,202);
@@ -105,6 +109,7 @@ function makePosterTexture(){
   g.font="bold 16px Georgia,'Times New Roman',serif";g.fillStyle="#1c4d9c";
   g.fillText("Est. Dec 2016   |   120+ Alumni   |   https://deepest.ai",384,254);
 
+  yield;
   // Abstract
   g.font="bold 19px Georgia,'Times New Roman',serif";g.fillStyle="#111";
   g.fillText("Abstract",384,292);
@@ -117,6 +122,7 @@ function makePosterTexture(){
   ];
   absLines.forEach((ln,i)=>g.fillText(ln,102,318+i*22));
 
+  yield;
   // Section 1
   g.font="bold 20px Georgia,'Times New Roman',serif";g.fillStyle="#111";
   g.fillText("1   Introduction",62,424);
@@ -124,6 +130,7 @@ function makePosterTexture(){
   g.fillText("Studying deep learning alone often hits local minima and CUDA OOM.",62,450);
   g.fillText("We propose Deepest: a collaborative CSE community at Bldg 301.",62,472);
 
+  yield;
   // Figure 1 (왼쪽: 학습 곡선 플롯)
   g.fillStyle="#ffffff";g.fillRect(62,498,308,218);
   g.strokeStyle="#c9c4b8";g.lineWidth=1.5;g.strokeRect(62,498,308,218);
@@ -142,6 +149,7 @@ function makePosterTexture(){
   // Loss 빨간 곡선 (매끈한 수렴)
   g.strokeStyle="#c9362b";g.lineWidth=2.5;
   g.beginPath();g.moveTo(98,538);g.bezierCurveTo(165,610,235,660,346,672);g.stroke();
+  yield;
   // 범례
   g.font="bold 12px sans-serif";
   g.fillStyle="#1f58c9";g.fillText("— Impact (Ours)",236,544);
@@ -151,6 +159,7 @@ function makePosterTexture(){
   g.fillText("Weeks in Semester",224,704);
   g.font="italic 14px Georgia,serif";g.fillText("Figure 1: Real-world impact vs. loss.",216,736);
 
+  yield;
   // Table 1 (오른쪽: LaTeX booktabs 표)
   g.textAlign="left";g.font="bold 14.5px Georgia,serif";g.fillStyle="#111";
   g.fillText("Table 1: Ablation study at Bldg 301.",392,512);
@@ -166,6 +175,7 @@ function makePosterTexture(){
   g.font="bold 14.5px Georgia,serif";g.fillStyle="#0d2c6b";
   g.fillText("Deepest (Ours)",tx+8,652);g.fillText("Free",tx+140,652);g.fillText("Yes",tx+208,652);g.fillText("Yes",tx+264,652);
 
+  yield;
   // Section 2 (오른쪽 표 아래)
   g.font="bold 18px Georgia,serif";g.fillStyle="#111";
   g.fillText("2   How to Join",392,704);
@@ -173,6 +183,7 @@ function makePosterTexture(){
   g.fillText("Spring (Feb-Mar) / Fall (Aug-Sep)",392,728);
   g.fillStyle="#1c4d9c";g.fillText("Contact: team@deepest.ai",392,748);
 
+  yield;
   // Section 3 (하단)
   g.font="bold 20px Georgia,serif";g.fillStyle="#111";
   g.fillText("3   Core Activities & Highlights",62,792);
@@ -181,12 +192,14 @@ function makePosterTexture(){
   g.fillText("• Deepest AI Day (Robotics, RecSys, Drug Discovery) & Alumni",62,844);
   g.fillText("• Venues: ECCV, CVPRW, NeurIPS Speedrun Judge's Award",62,868);
 
+  yield;
   // 하단 NeurIPS 각주 줄
   g.fillStyle="#444";g.fillRect(62,906,644,1.5);
   g.font="13.5px Georgia,serif";g.fillStyle="#444";
   g.fillText("39th Conference on Neural Information Processing Systems (NeurIPS 2026) — Bldg 301 Wall Track.",62,930);
   g.fillText("All majors, years, and researchers welcome. Free A100+ GPUs provided for members.",62,950);
 
+  yield;
   // 오른쪽 아래 노란 포스트잇 (손글씨 느낌)
   g.save();g.translate(606,864);g.rotate(-0.07);
   g.fillStyle="rgba(0,0,0,0.16)";g.fillRect(-100,-34,206,78);
@@ -198,6 +211,7 @@ function makePosterTexture(){
   g.fillText(tr(L("[E] 눌러서 공고 읽기","Press [E] to Read")),0,22);
   g.restore();
 
+  yield;
   // 네 귀퉁이 마스킹 테이프
   const tape=(x,y,ang)=>{g.save();g.translate(x,y);g.rotate(ang);g.fillStyle="rgba(232,214,152,0.85)";g.fillRect(-48,-13,96,26);g.strokeStyle="rgba(180,160,105,0.45)";g.lineWidth=1;g.strokeRect(-48,-13,96,26);g.restore();};
   tape(52,44,-0.58);tape(716,44,0.58);tape(52,980,0.58);tape(716,980,-0.58);
@@ -212,12 +226,6 @@ function makePosterTexture(){
 function placePosters(G){
   const TH=window.THREE;if(!TH||!G||!G.scene)return;
   const b301=(G.BYDONG&&G.BYDONG.get("301"))||G.B.find(b=>b.dong==="301");
-  const tex=makePosterTexture();
-  const matFront=new TH.MeshBasicMaterial({map:tex});
-  const matBack=new TH.MeshLambertMaterial({color:0x3a4048});
-  const PW=1.50,PH=2.00;
-  const geoF=new TH.PlaneGeometry(PW,PH);
-  const geoB=new TH.BoxGeometry(PW+0.04,PH+0.04,0.03);
   const spots=[];
 
   const engOn=window.EngTowers&&!window.EngTowers.off;
@@ -241,18 +249,55 @@ function placePosters(G){
 
   for(const sp of spots){
     const grp=new TH.Group();grp.name="deepest-neurips-poster-"+sp.id;
-    const back=new TH.Mesh(geoB,matBack);back.position.z=-0.02;grp.add(back);
-    const front=new TH.Mesh(geoF,matFront);front.position.z=0.002;grp.add(front);
-    if(sp.stand){
-      const legG=new TH.BoxGeometry(0.08,1.5,0.08);
-      for(const s of [-0.65,0.65]){const lg=new TH.Mesh(legG,matBack);lg.position.set(s,-1.1,-0.02);grp.add(lg);}
-    }
     grp.position.set(sp.x,sp.y,sp.z);grp.rotation.y=sp.ry;
+    grp.visible=!G.P.inside&&Math.hypot(G.P.x-sp.x,G.P.z-sp.z)<220;
     G.scene.add(grp);
-    let lab=null;
-    try{lab=G.makeLabel(tr(L("📄 NeurIPS 공고?","📄 NeurIPS Paper?")),tr(L("301동 Deepest 모집","Bldg 301 Deepest")));lab.scale.multiplyScalar(0.46);lab.position.set(sp.x,sp.y+1.36,sp.z);G.scene.add(lab);}catch(_){}
-    API.posters.push({id:sp.id,x:sp.x,y:sp.y,z:sp.z,px:sp.px,pz:sp.pz,grp,lab});
+    API.posters.push({...sp,grp,lab:null});
   }
+  if(!spots.length)return;
+  function* makeDisplays(){
+    const tex=yield* makePosterTexture();
+    const matFront=new TH.MeshBasicMaterial({map:tex});
+    const matBack=new TH.MeshLambertMaterial({color:0x3a4048});
+    const PW=1.50,PH=2.00;
+    const geoF=new TH.PlaneGeometry(PW,PH);
+    const geoB=new TH.BoxGeometry(PW+0.04,PH+0.04,0.03);
+    for(const sp of API.posters){
+      yield;
+      const back=new TH.Mesh(geoB,matBack);back.position.z=-0.02;sp.grp.add(back);
+      const front=new TH.Mesh(geoF,matFront);front.position.z=0.002;sp.grp.add(front);
+      sp.grp.visible=!G.P.inside&&Math.hypot(G.P.x-sp.x,G.P.z-sp.z)<220;
+      if(sp.stand){
+        const legG=new TH.BoxGeometry(0.08,1.5,0.08);
+        for(const s of [-0.65,0.65]){const lg=new TH.Mesh(legG,matBack);lg.position.set(s,-1.1,-0.02);sp.grp.add(lg);}
+      }
+      yield;
+      try{
+        const lab=G.makeLabel(tr(L("📄 NeurIPS 공고?","📄 NeurIPS Paper?")),tr(L("301동 Deepest 모집","Bldg 301 Deepest")));
+        lab.scale.multiplyScalar(0.46);lab.position.set(sp.x,sp.y+1.36,sp.z);
+        lab.visible=!G.P.inside&&Math.hypot(G.P.x-sp.x,G.P.z-sp.z)<28;
+        G.scene.add(lab);sp.lab=lab;
+      }catch(_){}
+    }
+  }
+  const display=makeDisplays();
+  if(!window.BuildQueue?.slices){
+    while(!display.next().done){}
+    return;
+  }
+  // Interaction and walk-to coordinates are already live. Prepare the shared print
+  // just outside the 220m visibility radius, even when entering via teleport.
+  function distance(){
+    if(!G.P||G.P.inside)return Infinity;
+    let nearest=Infinity;
+    for(const p of API.posters)nearest=Math.min(nearest,Math.hypot(G.P.x-p.x,G.P.z-p.z));
+    return nearest<=260?nearest:Infinity;
+  }
+  BuildQueue.slices("DEEPEST.poster",deadline=>{
+    let part;
+    do{part=display.next();}while(!part.done&&performance.now()<deadline);
+    return part.done;
+  },distance);
 }
 
 /* ───────── 카드 1: NeurIPS 스타일 공고 페이퍼 뷰어 ───────── */

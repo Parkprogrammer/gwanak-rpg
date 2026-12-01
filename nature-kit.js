@@ -52,11 +52,13 @@ K.add=function(b,geo,m,col,uv,leaf){const g=geo.index?geo.toNonIndexed():geo;if(
   if(g!==geo)g.dispose();return b;};
 // 상자(축 정렬, 회전 ry) 빠르게
 const BOX=new T.BoxGeometry(1,1,1).toNonIndexed();
-K.box=function(b,cx,cy,cz,sx,sy,sz,ry,col,rx,rz){M4.makeRotationFromEuler(new T.Euler(rx||0,ry||0,rz||0,"YXZ"));M4.scale(V.set(sx,sy,sz));M4.setPosition(cx,cy,cz);return K.add(b,BOX,M4,col);};
+const boxRotation=new T.Euler();
+K.box=function(b,cx,cy,cz,sx,sy,sz,ry,col,rx,rz){M4.makeRotationFromEuler(boxRotation.set(rx||0,ry||0,rz||0,"YXZ"));M4.scale(V.set(sx,sy,sz));M4.setPosition(cx,cy,cz);return K.add(b,BOX,M4,col);};
 // 두 점 사이 막대(원기둥 n 각 또는 상자)
 const CYL6=new T.CylinderGeometry(1,1,1,6,1,false).toNonIndexed();
-K.rod=function(b,a,c,r,col,box){const dx=c[0]-a[0],dy=c[1]-a[1],dz=c[2]-a[2],L=Math.hypot(dx,dy,dz)||1e-4;V.set(dx/L,dy/L,dz/L);const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),V);
-  M4.compose(new T.Vector3((a[0]+c[0])/2,(a[1]+c[1])/2,(a[2]+c[2])/2),q,new T.Vector3(r,L,r));return K.add(b,box?BOX:CYL6,M4,col);};
+const rodRotation=new T.Quaternion(),rodUp=new T.Vector3(0,1,0),rodCenter=new T.Vector3(),rodScale=new T.Vector3();
+K.rod=function(b,a,c,r,col,box){const dx=c[0]-a[0],dy=c[1]-a[1],dz=c[2]-a[2],L=Math.hypot(dx,dy,dz)||1e-4;V.set(dx/L,dy/L,dz/L);rodRotation.setFromUnitVectors(rodUp,V);
+  M4.compose(rodCenter.set((a[0]+c[0])/2,(a[1]+c[1])/2,(a[2]+c[2])/2),rodRotation,rodScale.set(r,L,r));return K.add(b,box?BOX:CYL6,M4,col);};
 // 사각 면(네 점, 반시계) — 리본, 데크 판
 K.quad=function(b,A,Bp,C,D,col,uv,leaf){const p=[A,Bp,C,A,C,D];const ux=uv?[[uv[0],uv[1]],[uv[2],uv[1]],[uv[2],uv[3]],[uv[0],uv[1]],[uv[2],uv[3]],[uv[0],uv[3]]]:null;
   const e1=[Bp[0]-A[0],Bp[1]-A[1],Bp[2]-A[2]],e2=[D[0]-A[0],D[1]-A[1],D[2]-A[2]];let nx=e2[1]*e1[2]-e2[2]*e1[1],ny=e2[2]*e1[0]-e2[0]*e1[2],nz=e2[0]*e1[1]-e2[1]*e1[0];const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;if(ny<0&&!uv){nx=-nx;ny=-ny;nz=-nz;}
@@ -181,10 +183,35 @@ K.crossings=function(A,B){const out=[];for(let i=0;i<A.length-1;i++){const a=A[i
       const rx=b[0]-a[0],rz=b[1]-a[1],sx=d[0]-c[0],sz=d[1]-c[1],den=rx*sz-rz*sx;if(Math.abs(den)<1e-9)continue;const qx=c[0]-a[0],qz=c[1]-a[1],t=(qx*sz-qz*sx)/den,u=(qx*rz-qz*rx)/den;
       if(t>=0&&t<=1&&u>=0&&u<=1){const L=Math.hypot(sx,sz)||1;out.push({x:a[0]+rx*t,z:a[1]+rz*t,ia:i,ib:j,btx:sx/L,btz:sz/L});}}}return out;};
 // 선분 공간 해시(가까운 길 찾기)
-K.segHash=function(lines,cell){cell=cell||10;const H=new Map();const key=(i,j)=>i+","+j;
-  lines.forEach((P,li)=>{for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];const i0=Math.floor(Math.min(a[0],b[0])/cell),i1=Math.floor(Math.max(a[0],b[0])/cell),j0=Math.floor(Math.min(a[1],b[1])/cell),j1=Math.floor(Math.max(a[1],b[1])/cell);
-    for(let jj=j0;jj<=j1;jj++)for(let ii=i0;ii<=i1;ii++){const k=key(ii,jj);let l=H.get(k);if(!l){l=[];H.set(k,l);}l.push([a,b,li]);}}});
-  return {dist(x,z,skip){const ci=Math.floor(x/cell),cj=Math.floor(z/cell);let m=1e9;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const l=H.get(key(ci+i,cj+j));if(!l)continue;for(const s of l){if(skip!=null&&s[2]===skip)continue;const d=K.segDist(x,z,s[0],s[1]);if(d<m)m=d;}}return m;}};};
+K.segHash=function(lines,cell){
+  cell=cell||10;
+  const rows=new Map();
+  // Include the eight neighbouring cells at construction. Each point query then
+  // visits each candidate once, even when the segment crosses a grid boundary.
+  lines.forEach((points,line)=>{
+    for(let i=1;i<points.length;i++){
+      const a=points[i-1],b=points[i],segment={a,b,line};
+      const x0=Math.floor(Math.min(a[0],b[0])/cell)-1,x1=Math.floor(Math.max(a[0],b[0])/cell)+1;
+      const z0=Math.floor(Math.min(a[1],b[1])/cell)-1,z1=Math.floor(Math.max(a[1],b[1])/cell)+1;
+      for(let z=z0;z<=z1;z++){
+        let row=rows.get(z);
+        if(!row){row=new Map();rows.set(z,row);}
+        for(let x=x0;x<=x1;x++){
+          let bucket=row.get(x);
+          if(!bucket){bucket=[];row.set(x,bucket);}
+          bucket.push(segment);
+        }
+      }
+    }
+  });
+  return {dist(x,z,skip){
+    const bucket=rows.get(Math.floor(z/cell))?.get(Math.floor(x/cell));
+    let nearest=1e9;
+    if(bucket)for(const s of bucket)if(s.line!==skip)
+      nearest=Math.min(nearest,K.segDist(x,z,s.a,s.b));
+    return nearest;
+  }};
+};
 /* ───────── 정자 ─────────
    호수공원 육각정 자하정(garden.js)을 뽑아 낸 공통 모델. 버퍼 b 에 기둥, 마루, 난간, 창방(초록, 붉은 띠), 기와 지붕, 추녀, 현판, 계단을 넣는다.
    다각정(n 6, 8): 자하정과 같은 두 겹 기와 원뿔 지붕, 절병통. 사각정(rect): 기왓골 띠가 있는 우진각 지붕(정사각이면 모임지붕 + 절병통),

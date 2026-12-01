@@ -223,7 +223,9 @@
       geo.setAttribute("verge",new T.BufferAttribute(edge,1,true));geo.deleteAttribute("color");
       geo.computeVertexNormals();
       geo.setAttribute("normal",new T.BufferAttribute(Int8Array.from(geo.attributes.normal.array,v=>Math.round(v*127)),3,true));
-      const mesh=new T.Mesh(geo,material);mesh.receiveShadow=true;group.add(mesh);yield;
+      const mesh=new T.Mesh(geo,material);mesh.receiveShadow=true;
+      if(!group.children.length)window.Render?.prepareDetail?.(mesh,{keepVisible:true});
+      group.add(mesh);yield;
     }
     chunks.clear();g.scene.add(group);
     yield;

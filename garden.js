@@ -64,15 +64,27 @@ function boot(){const G=window.__g,T=window.THREE,K=window.NatureKit,el=performa
 }
 setTimeout(boot,900);
 
-// Convert the large merged prop mesh incrementally, retaining its original
-// attributes and Three's box-centred bounding sphere.
-function* propsGeometry(T,buffer){
-  const geometry=new T.BufferGeometry();
+// Paths, railings and signs share one merged mesh. Fixed-size pages avoid
+// growing and copying five large JS arrays while the player is moving.
+function propAttribute(width){
+  const chunks=[],capacity=4096*width;
+  let chunk,offset=capacity;
+  return {chunks,length:0,push(x,y,z){
+    if(offset===capacity){chunk=new Float32Array(capacity);chunks.push(chunk);offset=0;}
+    chunk[offset++]=x;
+    if(width>=2)chunk[offset++]=y;
+    if(width===3)chunk[offset++]=z;
+    this.length+=width;
+  }};
+}
+
+function* propsGeometry(T,buffer,geometry){
   for(const [key,name,width] of [["p","position",3],["n","normal",3],["c","color",3],["u","uv",2],["l","leaf",1]]){
     const source=buffer[key],data=new Float32Array(source.length);
-    for(let i=0;i<source.length;i+=32768){
-      const end=Math.min(i+32768,source.length);
-      for(let j=i;j<end;j++)data[j]=source[j];
+    let offset=0;
+    for(let i=0;i<source.chunks.length;i++){
+      const chunk=source.chunks[i],count=Math.min(chunk.length,data.length-offset);
+      data.set(chunk.subarray(0,count),offset);offset+=count;source.chunks[i]=null;
       yield;
     }
     geometry.setAttribute(name,new T.BufferAttribute(data,width));
@@ -85,7 +97,6 @@ function* propsGeometry(T,buffer){
   for(let i=0;i<positions.count;i++){if((i&8191)===0)yield;radius2=Math.max(radius2,sphere.center.distanceToSquared(point.fromBufferAttribute(positions,i)));}
   sphere.radius=Math.sqrt(radius2);
   geometry.boundingSphere=sphere;
-  return geometry;
 }
 
 function* build(G,T,K){
@@ -97,7 +108,7 @@ const bld=(x,z,p)=>!!(G.buildingAt&&G.buildingAt(x,z,p||0));
 const paved=(x,z)=>!!R&&(R.isRoad(x,z)||R.isSidewalk(x,z)||R.isCrosswalk(x,z));
 const inGP=(x,z)=>pip(x,z,GP);
 const atlas=K.atlas(1024,1024);
-const P=K.Buf();// 소품
+const P={p:propAttribute(3),n:propAttribute(3),c:propAttribute(3),u:propAttribute(2),l:propAttribute(1)};
 const W=K.Buf();// 수면
 const add=K.add,box=K.box,rod=K.rod,quad=K.quad;
 const M4=new T.Matrix4();
@@ -154,7 +165,7 @@ for(const [wi,w] of ways.entries()){const S=K.resample(w.p,1.2);if(S.length<2)co
       quad(P,[a.x+nx*h,Ys[i]-0.22,a.z+nz*h],[b.x+nbx*h,Ys[i+1]-0.22,b.z+nbz*h],[b.x+nbx*h,Ys[i+1]+0.02,b.z+nbz*h],[a.x+nx*h,Ys[i]+0.02,a.z+nz*h],[0.45,0.33,0.22],null);}
     quad(P,[a.x-a.tz*h,Ys[i]-0.22,a.z+a.tx*h],[a.x+a.tz*h,Ys[i]-0.22,a.z-a.tx*h],[b.x+b.tz*h,Ys[i+1]-0.22,b.z-b.tx*h],[b.x-b.tz*h,Ys[i+1]-0.22,b.z+b.tx*h],[0.18,0.15,0.12]);}
   // 기둥 + 로프 난간(한쪽, 화단 쪽): 2.4m 마다
-  let last=-9,prevTop=null;for(let i=0;i<S.length;i++){if((i&15)===0)yield;const s=S[i];if(s.s-last<2.4)continue;last=s.s;const sd=1,nx=-s.tz*sd,nz=s.tx*sd;const x=s.x+nx*(h-0.08),z=s.z+nz*(h-0.08),y=Ys[i];
+  let last=-9,prevTop=null;for(let i=0;i<S.length;i++){if(i%4===0)yield;const s=S[i];if(s.s-last<2.4)continue;last=s.s;const sd=1,nx=-s.tz*sd,nz=s.tx*sd;const x=s.x+nx*(h-0.08),z=s.z+nz*(h-0.08),y=Ys[i];
     box(P,x,y+0.38,z,0.1,0.8,0.1,Math.atan2(-s.tz,s.tx),"#7a5a3c");rod(P,[s.x,gH(s.x,s.z)-0.2,s.z],[s.x,y-0.2,s.z],0.07,"#4e3b2a");
     const top=[x,y+0.72,z];if(prevTop&&Math.hypot(top[0]-prevTop[0],top[2]-prevTop[2])<4)rod(P,prevTop,top,0.018,"#d9d2c0");prevTop=top;}
   w.Ys=Ys;w.S=S;}
@@ -162,7 +173,7 @@ for(const [wi,w] of ways.entries()){const S=K.resample(w.p,1.2);if(S.length<2)co
 /* 2-3) 로프 울타리: 흙길 양옆, 다른 길과 만나는 곳은 비움 */
 const FEN=[];
 for(const [wi,w] of ways.entries()){if(w.deck||w.len<12)continue;const S=K.resample(w.p,2.5),h=HALF(w)+0.45;
-  for(const sd of [1,-1]){let prev=null;for(const [i,s] of S.entries()){if((i&15)===0)yield;const x=s.x-s.tz*h*sd,z=s.z+s.tx*h*sd;const ok=inGP(x,z)&&!paved(x,z)&&!bld(x,z,0.5)&&sDist(x,z)>1.8&&pathDist(x,z,wi)>=1.6;
+  for(const sd of [1,-1]){let prev=null;for(const [i,s] of S.entries()){if(i%4===0)yield;const x=s.x-s.tz*h*sd,z=s.z+s.tx*h*sd;const ok=inGP(x,z)&&!paved(x,z)&&!bld(x,z,0.5)&&sDist(x,z)>1.8&&pathDist(x,z,wi)>=1.6;
       if(!ok){prev=null;continue;}const y=gH(x,z);box(P,x,y+0.3,z,0.07,0.65,0.07,0,"#8a6a48");const top=[x,y+0.55,z];
       if(prev&&Math.hypot(prev[0]-x,prev[2]-z)<3.2){const mid=[(prev[0]+x)/2,(prev[1]+top[1])/2-0.06,(prev[2]+z)/2];rod(P,prev,mid,0.014,"#e4ddcc");rod(P,mid,top,0.014,"#e4ddcc");}prev=top;FEN.push([x,z]);}}}
 
@@ -339,17 +350,22 @@ API.inside=(x,z,pad)=>{pad=pad||0;return pip(x,z,GP)||(pad>0&&K.polyDist(x,z,GP)
 /* 2-9) 메시 */
 yield;
 const root=new T.Group();root.name="garden";
-const atlasTex=atlas.finish();
+// Mobile snapshots and releases large atlas canvases inside CanvasTexture.
+// Finish all lettering before creating the texture. Prelink while the merged
+// path/deck geometry is being packed; neither requires hiding the ground.
+const props=new T.Mesh(new T.BufferGeometry(),K.propsMat(atlas.finish()));
+props.name="garden-props";props.receiveShadow=true;props.castShadow=!LOW;props.matrixAutoUpdate=false;
+window.Render?.prepareDetail?.(props,{keepVisible:true});
 const propsVerts=P.p.length/3;
-const mProps=K.propsMat(atlasTex);const props=new T.Mesh(yield* propsGeometry(T,P),mProps);props.name="garden-props";props.receiveShadow=true;props.castShadow=!LOW;props.matrixAutoUpdate=false;root.add(props);
+yield* propsGeometry(T,P,props.geometry);root.add(props);
 yield* K.rippleSteps();
-const mPond=K.pondMat();const water=new T.Mesh(K.geo(W),mPond);water.name="garden-water";water.receiveShadow=true;water.matrixAutoUpdate=false;root.add(water);
+const mPond=K.pondMat();const water=new T.Mesh(K.geo(W),mPond);water.name="garden-water";water.receiveShadow=true;water.matrixAutoUpdate=false;window.Render?.prepareDetail?.(water);root.add(water);
 {let lt=performance.now();water.onBeforeRender=()=>{const n=performance.now(),dt=Math.min(0.1,(n-lt)/1000);lt=n;const r=mPond.userData.rip;r.offset.x+=dt*0.006;r.offset.y+=dt*0.004;};}
 const mLeaf=K.leafMat({flatShading:true});
 const O=new T.Object3D();
 function* inst(geo,list,name,colorFn,shadow,material=mLeaf){const im=new T.InstancedMesh(geo,material,Math.max(1,list.length));im.count=list.length;
   for(const [i,t] of list.entries()){if((i&127)===0)yield;const y=t.y!=null?t.y:gH(t.x,t.z)-0.05;O.position.set(t.x,y,t.z);O.rotation.set(0,t.r||0,0);if(Array.isArray(t.s))O.scale.set(t.s[0],t.s[1],t.s[2]);else O.scale.set(t.s,t.s*(0.92+((i*37)%10)/40),t.s);O.updateMatrix();im.setMatrixAt(i,O.matrix);im.setColorAt(i,colorFn(t,i));}
-  im.instanceMatrix.setUsage(T.DynamicDrawUsage);im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.computeBoundingSphere();im.name=name;im.castShadow=!!shadow&&!LOW;im.receiveShadow=true;im.userData.garden=1;root.add(im);return im;}
+  im.instanceMatrix.setUsage(T.DynamicDrawUsage);im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.computeBoundingSphere();im.name=name;im.castShadow=!!shadow&&!LOW;im.receiveShadow=true;im.userData.garden=1;window.Render?.prepareDetail?.(im);root.add(im);return im;}
 const tc=K.rng(77);const C1=new T.Color();
 const colTree=t=>K.treeColor(t.kind,tc,C1);
 const imT=yield* inst(WoodlandTrees.geometry("broad",6.8,5),TREES,"garden-trees",colTree,true,WoodlandTrees.material("broad"));

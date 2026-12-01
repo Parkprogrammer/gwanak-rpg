@@ -122,7 +122,8 @@ function collect(winter){const fx=FX();
   // 수목/관목(벚나무, 가로수, 철쭉, 개나리 + 랜드마크 CANOPY): 잎 덩어리 질감과 투과광, 아래쪽 그늘
   if(fx.ao)G.scene.traverse(o=>{const m=o.material;if(!m||Array.isArray(m)||m.map||!m.isMeshLambertMaterial||m.userData.gwTree||m.userData.gpKind)return;
     if(m.userData.gpFoliage){enqueue(m,4,o);return;}
-    if(!o.isInstancedMesh||!o.instanceColor||o.userData.gwGrass||o.userData.gwImp)return;
+    // Street furniture shares one Lambert material across its bikes, bins and lamps.
+    if(!o.isInstancedMesh||!o.instanceColor||o.parent?.name==="streetscape"||o.userData.gwGrass||o.userData.gwImp)return;
     const g=o.geometry;if(!g||!g.attributes||!g.attributes.position)return;
     const c=g.attributes.position.count;if(c<20||c>600)return;
     enqueue(m,4,o);});
@@ -218,21 +219,22 @@ function advanceEffects(){
       releasePending(true);return;
     }
     if(!program.isReady())return;
+    program.getUniforms();
     patch(material,kind);
     // Acquire the prepared program on the original material before releasing its
     // staging reference. The material keeps its identity and live lighting uniforms.
     try{compileEffect(mesh,material);}finally{releasePending(false);}
-    return;
+    return true;
   }
   const now=performance.now();
   if(now<nextEffectAt)return;
   nextEffectAt=now+(now-bootAt<10000?250:125);
   let job;
   while(Q.length&&!job){const entry=Q.shift();if(canPatch(entry.material))job=entry;}
-  if(job)submitEffect(job);
+  if(job){submitEffect(job);return true;}
 }
 API.prepareNextMaterial=function(){
-  try{advanceEffects();}
+  try{return advanceEffects();}
   catch(e){
     const job=pending?.job;
     releasePending(false);

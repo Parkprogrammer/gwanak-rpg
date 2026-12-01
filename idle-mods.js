@@ -12,20 +12,40 @@ var V=(function(){try{var m=me&&/[?&]v=([^&#]+)/.exec(me.src);return m?"?v="+m[1
 var done=[],waiters=[],started=false,finished=false;
 function idle(fn,t){if(window.requestIdleCallback)requestIdleCallback(fn,{timeout:t||3000});else setTimeout(fn,200);}
 function finish(){finished=true;var w=waiters;waiters=[];w.forEach(function(f){try{f();}catch(e){console.warn("IdleMods ready",e);}});}
-/* 한 번에 모두 붙이면 휴대폰에서 BuildQueue 3D 빌드와 겹쳐 메모리가 급등하므로, 휴대폰에서는 하나씩 간격을 두고 순서대로 읽는다 */
+// Pace script evaluation even when every response is already in the service worker cache.
+// Desktop can fetch a few upcoming scripts while the current module is evaluated.
 var MOB=Math.min(window.innerWidth||9999,window.innerHeight||9999)<760||/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"");
-function next(){if(!list.length){finish();return;}
-  if(MOB){var idx=0;(function step(){if(idx>=list.length){finish();return;}
-    var bq=window.BuildQueue;if(bq&&bq.pending>6&&idx===0){setTimeout(step,600);return;}
-    var f=list[idx++],s=document.createElement("script");s.src=f+V;s.async=false;
-    s.onload=function(){done.push(f);setTimeout(step,140);};
-    s.onerror=function(){console.warn("IdleMods load fail",f);setTimeout(step,140);};
-    document.head.appendChild(s);})();return;}
-  var left=list.length;
-  list.forEach(function(f){var s=document.createElement("script");s.src=f+V;s.async=false;
-    s.onload=function(){done.push(f);if(--left===0)finish();};
-    s.onerror=function(){console.warn("IdleMods load fail",f);if(--left===0)finish();};
-    document.head.appendChild(s);});}
+function next(){
+  var idx=0,hints=[];
+  function preload(i){
+    if(i>=list.length)return;
+    var link=document.createElement("link");link.rel="preload";link.as="script";link.href=list[i]+V;
+    hints[i]=link;document.head.appendChild(link);
+  }
+  function schedule(){
+    if(idx>=list.length){finish();return;}
+    if(MOB||document.hidden){setTimeout(step,140);return;}
+    // Leave a paint opportunity between even two cached classic scripts. A hidden
+    // tab may suspend an already scheduled animation frame, so retain a timer.
+    var frame=requestAnimationFrame(function(){clearTimeout(timer);setTimeout(step,0);});
+    var timer=setTimeout(function(){cancelAnimationFrame(frame);step();},250);
+  }
+  function step(){
+    if(idx>=list.length){finish();return;}
+    if(MOB&&idx===0&&window.BuildQueue?.pending>6){setTimeout(step,600);return;}
+    var i=idx++,f=list[i],s=document.createElement("script");s.src=f+V;s.async=false;
+    if(!MOB)preload(i+3);
+    function loaded(ok){
+      if(hints[i]){hints[i].remove();hints[i]=null;}
+      if(ok)done.push(f);else console.warn("IdleMods load fail",f);
+      schedule();
+    }
+    s.onload=function(){loaded(true);};s.onerror=function(){loaded(false);};
+    document.head.appendChild(s);
+  }
+  if(!MOB){preload(1);preload(2);}
+  step();
+}
 function start(){if(started)return;started=true;idle(next,4000);}
 /* 게임이 뜨면 데스크톱은 1.5초, 휴대폰은 3.2초 뒤부터. 혹시 안 떠도 40초 뒤에는 읽는다 */
 (function wait(n){if(window.__g){setTimeout(start,MOB?3200:1500);return;}if(n>80){start();return;}setTimeout(function(){wait(n+1);},500);})(0);

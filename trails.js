@@ -413,7 +413,7 @@ const mWater=K.streamMat(),waterGeo=surface(W.p,W.u,W.i);
 const waterNormals=new Int8Array(W.p.length);
 for(let i=1;i<waterNormals.length;i+=3)waterNormals[i]=127;
 waterGeo.setAttribute("normal",new T.BufferAttribute(waterNormals,3,true));
-const water=new T.Mesh(waterGeo,mWater);water.name="trails-water";water.matrixAutoUpdate=false;water.renderOrder=2;root.add(water);
+const water=new T.Mesh(waterGeo,mWater);water.name="trails-water";water.matrixAutoUpdate=false;water.renderOrder=2;window.Render?.prepareDetail?.(water);root.add(water);
 {let lt=performance.now();water.onBeforeRender=()=>{const n=performance.now(),dt=Math.min(0.1,(n-lt)/1000);lt=n;mWater.userData.rip.offset.y-=dt*0.35;mWater.userData.rip.offset.x+=dt*0.01;};}
 yield;
 

@@ -157,6 +157,8 @@ function* build(G){
         m.hidden=hidden;position.needsUpdate=true;
       }
     };
+    // The terrain and the solid walls are already visible underneath this thin skirt.
+    window.Render?.prepareDetail?.(mesh);
     G.scene.add(mesh);API.mesh=mesh;
   }
   API.stats={buildings:members.length,segments,worstM:+worst.toFixed(2),meshes,verts:triangles*3,list};

@@ -210,10 +210,16 @@ function guardWebGLContext(){
   cv.__ctxGuarded=true;
   cv.addEventListener("webglcontextlost",function(e){
     e.preventDefault();
+    window.__gwCtxLost=true;
     emergencySave();
-    console.warn("[perf] WebGL context lost — prevented default tab reload & saved progress");
+    try{window.GFX&&GFX.releaseTargets&&GFX.releaseTargets();}catch(_){}
+    try{window.__g&&__g.toast&&__g.toast("그래픽 메모리를 정리하고 복구 중이에요…");}catch(_){}
+    console.warn("[perf] WebGL context lost — paused render, freed targets & saved progress");
   },false);
   cv.addEventListener("webglcontextrestored",function(){
+    window.__gwCtxLost=false;
+    try{window.GFX&&GFX.stepDown&&GFX.stepDown("ctx-restore");}catch(_){}
+    try{window.__g&&__g.toast&&__g.toast("화면을 복구했어요 (안정화 모드)");}catch(_){}
     console.info("[perf] WebGL context restored");
   },false);
   return true;

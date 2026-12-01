@@ -239,6 +239,47 @@ def kind(tags,ident):
     if "university" in tags.get("building","") or "school" in tags.get("building",""):return "lecture"
     return "other"
 
+def retain_campus_and_nearest_context(buildings, limit_per_sector=1, max_distance=140.0, campus_padding=55.0):
+    """Keep every campus footprint plus a tiny nearest-building context around it.
+
+    OSM names are incomplete on the hospital campus, so proximity to the mapped
+    campus core is more reliable than requiring an official name/ref tag. The
+    off-campus International Building (23) is retained but does not enlarge the
+    campus core. Unmatched footprints outside that core are limited to one per
+    cardinal direction.
+    """
+    official=[b for b in buildings if b.get("d")]
+    if not official:
+        return buildings
+    core=[b for b in official if b.get("d")!="23"] or official
+    x0=min(b["c"][0] for b in core)-campus_padding
+    x1=max(b["c"][0] for b in core)+campus_padding
+    z0=min(b["c"][1] for b in core)-campus_padding
+    z1=max(b["c"][1] for b in core)+campus_padding
+    cx=(x0+x1)/2;cz=(z0+z1)/2
+    kept=[b for b in buildings if b.get("d") or
+          (x0<=b["c"][0]<=x1 and z0<=b["c"][1]<=z1)]
+    sectors={"north":[],"south":[],"east":[],"west":[]}
+    for building in buildings:
+        if building.get("d") or building in kept:
+            continue
+        x,z=building["c"]
+        outside_x=max(x0-x,0.0,x-x1)
+        outside_z=max(z0-z,0.0,z-z1)
+        distance=math.hypot(outside_x,outside_z)
+        if distance>max_distance:
+            continue
+        dx=x-cx;dz=z-cz
+        if abs(dx)>=abs(dz):
+            sector="east" if dx>=0 else "west"
+        else:
+            sector="north" if dz<0 else "south"
+        sectors[sector].append((distance,building))
+    for candidates in sectors.values():
+        candidates.sort(key=lambda item:item[0])
+        kept.extend(building for _,building in candidates[:limit_per_sector])
+    return kept
+
 def elevation_grid(bounds,n=17):
     x0,z0,x1,z1=bounds
     points=[]
@@ -359,6 +400,10 @@ def osm(output):
             areas.append({"t":tags.get("landuse") or tags.get("leisure") or tags.get("natural") or tags.get("water"),
                           "n":tags.get("name") or tags.get("name:ko"),"p":ring,"osmId":element["id"]})
     if not buildings or not roads:raise SystemExit("OSM import returned no buildings or roads")
+    before_context=len(buildings)
+    buildings=retain_campus_and_nearest_context(buildings,limit_per_sector=1,max_distance=140.0)
+    print("Context buildings retained:",len(buildings)-sum(1 for b in buildings if b.get("d")),
+          "(from",before_context-sum(1 for b in buildings if b.get("d")),"nearby OSM footprints)")
     # The historic Clock Tower Building (former Daehan Hospital) is a landmark anchor
     # when OSM has no name tag. Coordinates are from the mapped heritage-site location.
     anchor=xy(126.998976,37.578486)

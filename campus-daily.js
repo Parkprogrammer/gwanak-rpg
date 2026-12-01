@@ -115,7 +115,7 @@ function snapNow(){
   return {
     shifts:T(()=>window.JobDepth.S().shifts,0),
     clubUses:T(()=>window.ClubSkills.S().uses,0)+T(()=>window.ClubSkills.S().synUses,0),
-    wildWin:T(()=>window.Wild.S.win,0),
+    wildWin:T(()=>window.Wild.S.win,0)+T(()=>window.MonsterArena.S().wins,0),
     searches:T(()=>window.CodexPlus.S().searches,0),
     mini
   };

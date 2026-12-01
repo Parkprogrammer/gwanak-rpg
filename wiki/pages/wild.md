@@ -1,8 +1,15 @@
 # 관악 몬스터
 
-> 마지막 갱신: 2026-11-30, 관련 파일: `wild.js`(window.Wild), `codex-plus.js`(window.CodexPlus), `tests/wildtest.js`, `tests/codexplusnode.js`, 저장: localStorage `gwanak-wild-v1`, `gwanak-codexplus-v1`
+> 마지막 갱신: 2026-11-30, 관련 파일: `wild.js`(window.Wild), `codex-plus.js`(window.CodexPlus), `monster-arena.js`(window.MonsterArena), `tests/wildtest.js`, `tests/codexplusnode.js`, `tests/monsterarenanode.js`, 저장: localStorage `gwanak-wild-v1`, `gwanak-codexplus-v1`, `gwanak-monsterarena-v1`
 
 캠퍼스를 걷다 보면 근처 길가에 **관악 몬스터**가 나타납니다. 9시 수업, 조별과제, 공대 오르막처럼 제도와 상황과 사물이 눈알 달린 3D 몬스터가 되어 걸어 다니거나 떠다닙니다. 화면이 바뀌지 않고 그 자리에서 **기세**를 겨루고, 기세가 꺾였을 때 📸를 누르면 **도감**에 실립니다.
+
+## 🏟️ 관악 몬스터 아레나 & 파트너 응원대 (`monster-arena.js`)
+
+- **6대 캠퍼스 시련 보스 전략 배틀**: 행정관 앞 아크로폴리스 광장 3D 표지판, 몬스터 도감 상단 `🏟️ 보스 아레나` 버튼, 또는 놀거리 묶음에서 도전할 수 있습니다.
+  - 보스 6종: **월요일 아침의 군주**, **조별과제 분신 히드라**, **301동 무한 계단 골렘**, **수강신청 대기열 드래곤**, **자하연 안개 잉어 군주**, **최종 시련: 심사위원 2번 골렘**
+  - 근성(STA), 논리(INT), 친화(CHA), 재치(LUK) 상성 공격과 강공격 예고 턴 `🛡️ 호흡 가다듬기`(피해 70% 경감 + 집중 +40%)로 싸우며, **내 직업 심화 특성(`JobDepth`) 필살기**와 **가입 동아리(`ClubSkills`) 1회 협공 소환**, **파트너 몬스터 패시브**가 실전 전투에 모두 합류합니다.
+- **⭐ 도감 몬스터 파트너 응원 오라**: 도감(`Y`)에 등록한 몬스터를 `⭐ 파트너 지정`해 두면 **10분 실전 월드 버프**(`Skills.addBuff`)와 체력 +15, 그리고 아레나 매 턴 체력 회복(+5 HP)과 약점 보너스(+15%)를 받습니다.
 
 ## 플레이 방법
 

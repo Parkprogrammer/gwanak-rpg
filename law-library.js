@@ -33,15 +33,9 @@ const R_FAC=[0,0,0.5,1],R_PED=[0.5,0.5,1,1],R_PLQ=[0.5,0.25,0.75,0.5],R_SKY=[0.7
 const M_UV=[0.25,0.05,0.75,0.15];// 커튼월 텍스처의 금속 띠 부분(금속 부품용)
 
 /* ───────── 지오메트리 도우미 ───────── */
-function Acc(){return {p:[],n:[],u:[],c:[]};}
-function vtx(A,q){A.p.push(q[0],q[1],q[2]);A.n.push(q[3],q[4],q[5]);A.u.push(q[6],q[7]);A.c.push(q[8],q[8],q[8]);}
-function tri(A,a,b,c){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
-  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(nx*a[3]+ny*a[4]+nz*a[5]<0){vtx(A,a);vtx(A,c);vtx(A,b);}else{vtx(A,a);vtx(A,b);vtx(A,c);}}
-function quad(A,a,b,c,d){tri(A,a,b,c);tri(A,a,c,d);}
-function toGeo(list){const P=[],N=[],U=[],K=[];const g=new T.BufferGeometry();let off=0;
-  for(const [A,mi] of list){const n=A.p.length/3;if(!n)continue;P.push(...A.p);N.push(...A.n);U.push(...A.u);K.push(...A.c);g.addGroup(off,n,mi);off+=n;}
-  g.setAttribute("position",new T.Float32BufferAttribute(P,3));g.setAttribute("normal",new T.Float32BufferAttribute(N,3));
-  g.setAttribute("uv",new T.Float32BufferAttribute(U,2));g.setAttribute("color",new T.Float32BufferAttribute(K,3));g.computeBoundingSphere();g.computeBoundingBox();return g;}
+const {acc:Acc,tri,quad}=BuildingGeometry;
+const toGeo=FacadeOpening.geometry;
+
 function pip(x,z,pts){let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i][0],zi=pts[i][1],xj=pts[j][0],zj=pts[j][1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))ins=!ins;}return ins;}
 function area(p){let a=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length];a+=q[0]*r[1]-r[0]*q[1];}return a/2;}
 
@@ -295,7 +289,7 @@ function build(){
   API.mesh=m;API.detail=det;
   const fw=W(0,-0.05);
   API.stats=Object.assign(API.stats,{Y0:+Y0.toFixed(2),ground:[+gmin.toFixed(2),+gmax.toFixed(2)],front:FE,atrium:[+fw[0].toFixed(1),+fw[1].toFixed(1)],normal:[+nx.toFixed(2),+nz.toFixed(2)],AD,
-    walls:nWall,roofKit:kit,tris:(geo.attributes.position.count+det.geometry.attributes.position.count)/3,tex:AS});
+    walls:nWall,roofKit:kit,tris:(geo.index.count+det.geometry.index.count)/3,tex:AS});
   API.ready=true;console.log("[LAWLIB]",JSON.stringify(API.stats));
 }
 

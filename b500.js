@@ -95,13 +95,7 @@ function tri(A,a,b,c,ua,ub,uc,k,n){if(n){const e1=[b[0]-a[0],b[1]-a[1],b[2]-a[2]
     const x=e1[1]*e2[2]-e1[2]*e2[1],y=e1[2]*e2[0]-e1[0]*e2[2],z=e1[0]*e2[1]-e1[1]*e2[0];if(x*n[0]+y*n[1]+z*n[2]<0){let t=b;b=c;c=t;t=ub;ub=uc;uc=t;}}
   A.p.push(...a,...b,...c);A.u.push(ua[0],ua[1],ub[0],ub[1],uc[0],uc[1]);for(let i=0;i<3;i++)A.c.push(k[0],k[1],k[2]);}
 function quad(A,a,b,c,d,ua,ub,uc,ud,k,n){tri(A,a,b,c,ua,ub,uc,k,n);tri(A,a,c,d,ua,uc,ud,k,n);}
-function geoOf(parts){const g=new T.BufferGeometry();const P=[],U=[],C=[];let s=0;
-  parts.forEach((A,i)=>{for(const v of A.p)P.push(v);for(const v of A.u)U.push(v);for(const v of A.c)C.push(v);const n=A.p.length/3;g.addGroup(s,n,i);s+=n;});
-  g.setAttribute("position",new T.Float32BufferAttribute(P,3));g.setAttribute("uv",new T.Float32BufferAttribute(U,2));
-  g.setAttribute("color",new T.BufferAttribute(Uint8Array.from(C,v=>Math.round(v*255)),3,true));
-  g.computeVertexNormals();
-  g.setAttribute("normal",new T.BufferAttribute(Int8Array.from(g.attributes.normal.array,v=>Math.round(v*127)),3,true));
-  g.computeBoundingSphere();g.computeBoundingBox();return g;}
+const geoOf=parts=>BuildingGeometry.flatParts(parts);
 const hex=h=>{const c=new T.Color(h);return [c.r,c.g,c.b];};
 const UP=[0,1,0],DN=[0,-1,0];
 
@@ -182,6 +176,7 @@ function build(){
   }
   const cols500=[],darkFrame=hex("#465457"),aluminum=hex("#a9b6b5"),stone=hex("#c8c9c5");
   let windows500=0;
+  const framesByBuilding=new Map();
   function researchElevation(M,start,end,nx,nz,length,entrance){
     // Local x grows to the viewer's right on the road. The facade is open whenever
     // it is stepped back, with side returns and a ledge at the change of plane.
@@ -238,16 +233,20 @@ function build(){
         panel(x0,left,bot,top,back,brick,brick?W:TRIM);
         panel(right,x1,bot,top,back,brick,brick?W:TRIM);
         const depth=brick?.32:balcony?.18:core?.12:.16;
-        const emit=(kind,points,normal)=>{
+        const storey=fl;
+        const emit=(target,kind,points,normal)=>{
           const glass=kind==="glass",frame=kind==="frame";
-          const uv=glass?points.map(([x,yy])=>[j%4*.25+.035+.145*(x-left)/(right-left),fl%2*.5+.038+.097*(yy-bot)/(top-bot)]):neutral;
+          const uv=glass?points.map(([x,yy])=>[j%4*.25+.035+.145*(x-left)/(right-left),storey%2*.5+.038+.097*(yy-bot)/(top-bot)]):neutral;
           const color=glass?W:frame?(core||tall?aluminum:darkFrame):kind==="sill"?TRIM:stone;
-          face(glass?GL:WH,points.map(([x,yy,z])=>[x,yy,back+z]),normal,color,uv);
+          face(target,points.map(([x,yy,z])=>[x,yy,back+z]),normal,color,uv);
         };
-        FacadeOpening.write(emit,{left,right,bottom:bot,top,depth,frame:core?.066:.092,
+        const opening={left,right,bottom:bot,top,depth,frame:core?.066:.092,
           verticals:tall&&balcony?[.17,.50,.83]:tall||brick?[.31,.67]:[.50],
           horizontals:tall&&balcony?[.28,.50,.67,.83]:tall?[.16,.33,.50,.67,.83]:brick?[.73]:[.38],
-          sillProjection:brick?.13:0,sillThickness:.07});
+          sillProjection:brick?.13:0,sillThickness:.07};
+        FacadeOpening.write((kind,p,n)=>emit(kind==="glass"?GL:WH,kind,p,n),opening,"inset");
+        if(!framesByBuilding.has(M.b))framesByBuilding.set(M.b,[]);
+        framesByBuilding.get(M.b).push([opening,emit]);
         windows500++;
         fl+=tall?2:1;
       }
@@ -512,14 +511,29 @@ function build(){
   API.court=court&&{cu:court.cu,cv:court.cv,L:court.L,W:court.W,Y:+court.Y.toFixed(2)};API.plaza=plazaBox;API.wings=WINGS.map(M=>({O:M.F.O,U:M.F.U,V:M.F.V,L:M.F.L,W:M.F.W,top:M.top,g0:+M.g0.toFixed(1)}));
   API.meshes={body:m,glass,site,sign,cols,leaves,group:grp};
   API.stats={members:MEM.map(b=>b.dong||b.name),masses:MASS.map(M=>({k:M.kind,top:M.top,g0:+M.g0.toFixed(1),g1:+M.g1.toFixed(1)})),towers:nTower,openings:windows500,cols:COLS.length,plazaCells:nCells,walk:+walkLen.toFixed(1),
-    tris:{body:body.attributes.position.count/3,glass:GL.p.length/9,site:SI.p.length/9,sign:SG.p.length/9},low:LOW,draws:8};
+    tris:{body:body.index.count/3,frames:0,glass:GL.p.length/9,site:SI.p.length/9,sign:SG.p.length/9},low:LOW,draws:8};
+  const updateFrames=[];
+  for(const [building,frames] of framesByBuilding){
+    const name="B500/frames/"+(building.dong||building.i);
+    updateFrames.push(BuildingGeometry.nearObject(name,m,building,G.camera,MOBILE?85:145,function*(){
+      const a=Acc();
+      for(let i=0;i<frames.length;i++){
+        const [opening,emit]=frames[i];FacadeOpening.write((kind,p,n)=>emit(a,kind,p,n),opening,"frame");
+        if(i%6===5)yield;
+      }
+      const mesh=new T.Mesh(geoOf([a]),whiteM);mesh.name=name;mesh.castShadow=mesh.receiveShadow=true;
+      API.stats.tris.frames+=mesh.geometry.index.count/3;
+      frames.length=0;return mesh;
+    }));
+  }
   const tick=()=>{try{const c=G.camera.position,d=Math.hypot(c.x-CX,c.z-CZ),near=d<FARV,on=m.visible&&!root.collapsed;
     glass.visible=on;site.visible=near;cols.visible=near;sign.visible=near;
     plazaPines.visible=near;leaves.visible=near&&document.body.dataset.season!=="winter";
     const e=G.MATS&&G.MATS.brick?G.MATS.brick[1].emissiveIntensity:0;wallM.emissiveIntensity=e;glassM.emissiveIntensity=e*0.8;
     wallM.envMapIntensity=0.25+0.7*clamp(1-e/0.8,0,1);glassM.envMapIntensity=0.3+0.8*clamp(1-e/0.8,0,1);
     const re=window.Render&&Render.envMap;if(re&&glassM.envMap!==re){glassM.envMap=re;wallM.envMap=re;glassM.metalness=0.45;glassM.needsUpdate=wallM.needsUpdate=true;}
-    API.stats.draws=(m.visible?2:0)+(glass.visible?1:0)+(site.visible?1:0)+(cols.visible?1:0)+(sign.visible?1:0)+(leaves.visible?1:0)+(plazaPines.visible&&pines.length?1:0);}catch(e){}};
+    let details=0;for(const update of updateFrames)if(update())details++;
+    API.stats.draws=details+(m.visible?2:0)+(glass.visible?1:0)+(site.visible?1:0)+(cols.visible?1:0)+(sign.visible?1:0)+(leaves.visible?1:0)+(plazaPines.visible&&pines.length?1:0);}catch(e){}};
   tick();setInterval(tick,300);
   API.ready=true;console.log("[B500]",JSON.stringify(API.stats));
 }

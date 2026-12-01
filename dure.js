@@ -73,11 +73,7 @@ function tri(A,a,b,c,ua,ub,uc,k,n,wk){if(n){const e1=[b[0]-a[0],b[1]-a[1],b[2]-a
     const cx=e1[1]*e2[2]-e1[2]*e2[1],cy=e1[2]*e2[0]-e1[0]*e2[2],cz=e1[0]*e2[1]-e1[1]*e2[0];if(cx*n[0]+cy*n[1]+cz*n[2]<0){let t=b;b=c;c=t;t=ub;ub=uc;uc=t;}}
   A.p.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);A.u.push(ua[0],ua[1],ub[0],ub[1],uc[0],uc[1]);for(let i=0;i<3;i++){A.c.push(k[0],k[1],k[2]);A.w.push(wk||0);}}
 function quad(A,a,b,c,d,ua,ub,uc,ud,k,n,wk){tri(A,a,b,c,ua,ub,uc,k,n,wk);tri(A,a,c,d,ua,uc,ud,k,n,wk);}
-function geoOf(parts,withW){const g=new T.BufferGeometry();const P=[],U=[],C=[],W=[];let s=0;
-  parts.forEach((A,i)=>{for(const v of A.p)P.push(v);for(const v of A.u)U.push(v);for(const v of A.c)C.push(v);for(const v of A.w)W.push(v);const n=A.p.length/3;if(parts.length>1)g.addGroup(s,n,i);s+=n;});
-  g.setAttribute("position",new T.Float32BufferAttribute(P,3));g.setAttribute("uv",new T.Float32BufferAttribute(U,2));g.setAttribute("color",new T.Float32BufferAttribute(C,3));
-  if(withW)g.setAttribute("wk",new T.Float32BufferAttribute(W,1));
-  g.computeVertexNormals();g.computeBoundingSphere();g.computeBoundingBox();return g;}
+const geoOf=(parts,withW)=>BuildingGeometry.flatParts(parts,{windowKey:withW});
 const area=p=>{let s=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];s+=a[0]*b[1]-b[0]*a[1];}return s/2;};
 function pip(x,z,P){let ins=false;for(let i=0,j=P.length-1;i<P.length;j=i++){if((P[i][1]>z)!==(P[j][1]>z)&&x<(P[j][0]-P[i][0])*(z-P[i][1])/(P[j][1]-P[i][1])+P[i][0])ins=!ins;}return ins;}
 function nrm(a,b,s){const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1;return [dz/L*s,-dx/L*s];}
@@ -158,6 +154,7 @@ function build(){
   // broad punched openings between pale stone piers (SNU reopening photo, 2020).
   // https://www.snu.ac.kr/snunow/snu_story?bbsidx=130405&md=v
   let modeledOpenings=0;
+  const galleryFrames=[];
   function galleryBand(pl,nOut,B,total){
     if(B.y0==null||(!B.g&&!(B.wk===1||B.wk===4)))return false;
     const spans=[];let length=0;
@@ -179,16 +176,19 @@ function build(){
         const o={left,right:width-left,bottom:B.g?0:.70,top:B.g?h:Math.min(3.48,h-.24),
           depth:B.g?.14:.30,frame:B.g?.082:.075,frameDepth:.092,
           verticals:B.g?[]:[.50],horizontals:B.g?[.50]:B.wk===4?[.72]:[]};
-        const emit=(kind,corners,normal)=>{
-          const v=corners.map(c=>pos(c,lo)),norm=[normal[0]*tangent[0]+normal[2]*n[0],normal[1],normal[0]*tangent[1]+normal[2]*n[2]];
-          const t=kind==='glass'?corners.map(c=>[.024+((bay%4)+.78*c[0]/width)*.25,.028+(((Math.abs(Math.round((lo-Y0)/FH))+bay)%4)+.76*c[1]/h)*.25]):
-            corners.map(c=>sUV(total*bay/count+c[0],lo+c[1]));
+        const floor=lo;
+        const emit=(target,kind,corners,normal)=>{
+          const v=corners.map(c=>pos(c,floor)),norm=[normal[0]*tangent[0]+normal[2]*n[0],normal[1],normal[0]*tangent[1]+normal[2]*n[2]];
+          const t=kind==='glass'?corners.map(c=>[.024+((bay%4)+.78*c[0]/width)*.25,.028+(((Math.abs(Math.round((floor-Y0)/FH))+bay)%4)+.76*c[1]/h)*.25]):
+            corners.map(c=>sUV(total*bay/count+c[0],floor+c[1]));
           const stone=kind==='wall',color=stone?WH:kind==='reveal'?AO:kind==='frame'?(B.g?[.72,.76,.72]:[.50,.54,.53]):WH;
-          quad(kind==='glass'?GZ:S,...v,...t,color,norm,stone?0:3);
+          quad(target,...v,...t,color,norm,stone?0:3);
         };
         if(h>1&&o.top>o.bottom+.1){
-          window.FacadeOpening.surround(emit,width,h,o);window.FacadeOpening.write(emit,o);modeledOpenings++;
-        }else emit('wall',[[0,0,0],[width,0,0],[width,h,0],[0,h,0]],[0,0,1]);
+          const fixed=(kind,c,n)=>emit(kind==='glass'?GZ:S,kind,c,n);
+          FacadeOpening.surround(fixed,width,h,o);FacadeOpening.write(fixed,o,"inset");
+          galleryFrames.push([o,emit]);modeledOpenings++;
+        }else emit(S,'wall',[[0,0,0],[width,0,0],[width,h,0],[0,h,0]],[0,0,1]);
         lo=hi;
       }
     }
@@ -402,15 +402,26 @@ function build(){
   const CX=b.c[0],CZ=b.c[1],FARV=MOBILE?450:700;
   API.frame={O,EU:eu,EV:ev,Y0,YP1,YP2};API.P=P;API.local=L2;API.meshes={body:m,plaza,sign,lamps,group:grp};
   API.stats={modeledOpenings,low:LOW,Y0:+Y0.toFixed(2),YP1:+YP1.toFixed(2),YP2:+YP2.toFixed(2),top:+YCP.toFixed(2),arc:API._arc,ent:API._ent,lamps:lampTop.length,trees:nTree,beds:bedsUsed.length,
-    skip:{ibk:skipIbk,other:skipOther,road:skipRoad},tris:{body:body.attributes.position.count/3,plaza:PZ.p.length/9,sign:SG.p.length/9,lamps:lg.index.count/3*lampTop.length,crowns:leaves.geometry.index.count/3*crowns.length},far:FARV,draws:5};
+    skip:{ibk:skipIbk,other:skipOther,road:skipRoad},tris:{body:body.index.count/3,frames:0,plaza:PZ.p.length/9,sign:SG.p.length/9,lamps:lg.index.count/3*lampTop.length,crowns:leaves.geometry.index.count/3*crowns.length},far:FARV,draws:5};
   /* 밤 세기: NightLights 가 있으면 따르고 없으면 buildings.js 기준 */
   const night=()=>(G.MATS?.brick?.[1]?.emissiveIntensity||0)*(window.NightLights?.level?.('general',.6)??1);
+  const showFrames=BuildingGeometry.nearObject("Dure/frames/67",m,b,G.camera,MOBILE?85:145,function*(){
+    const a=Acc();
+    for(let i=0;i<galleryFrames.length;i++){
+      const [opening,emit]=galleryFrames[i];
+      FacadeOpening.write((kind,p,n)=>emit(a,kind,p,n),opening,"frame");
+      if(i%6===5)yield;
+    }
+    const mesh=new T.Mesh(geoOf([a],true),STM);mesh.name="dure-gallery-frames";mesh.castShadow=mesh.receiveShadow=true;
+    API.stats.tris.frames=mesh.geometry.index.count/3;
+    galleryFrames.length=0;return mesh;
+  });
   const tick=()=>{try{const c=G.camera.position,d=Math.hypot(c.x-CX,c.z-CZ);const on=m.visible&&!b.collapsed,nearV=d<FARV;
     plaza.visible=nearV;sign.visible=lamps.visible=leaves.visible=on&&nearV;
     const e=night(),k=clamp(e/0.8,0,1);UNI.uNight.value=e*1.1;GLM.emissiveIntensity=e*0.9;GLM.envMapIntensity=0.35+0.8*(1-k);SGM.emissiveIntensity=k*0.5;LMM.emissiveIntensity=k*1.3;
     const re=window.Render&&Render.envMap;if(re&&GLM.envMap!==re){GLM.envMap=re;GLM.metalness=0.35;GLM.needsUpdate=true;}
     applySeason();
-    API.stats.draws=(m.visible?2:0)+(plaza.visible?1:0)+(sign.visible?1:0)+(lamps.visible?1:0)+(leaves.visible&&leaves.count?1:0);}catch(err){}};
+    API.stats.draws=(showFrames()?1:0)+(m.visible?2:0)+(plaza.visible?1:0)+(sign.visible?1:0)+(lamps.visible?1:0)+(leaves.visible&&leaves.count?1:0);}catch(err){}};
   tick();setInterval(tick,300);
   try{const NL=window.NightLights;if(NL&&typeof NL.register==="function")NL.register("dure",{mats:[STM,GLM,SGM,LMM]});}catch(e){}
   API.ready=true;console.log("[DURE]",JSON.stringify(API.stats));

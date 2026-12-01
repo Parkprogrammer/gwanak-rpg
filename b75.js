@@ -82,17 +82,13 @@ function tri(A,a,b,c,ua,ub,uc,k,n){const e1=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],e2=[
   const cx=e1[1]*e2[2]-e1[2]*e2[1],cy=e1[2]*e2[0]-e1[0]*e2[2],cz=e1[0]*e2[1]-e1[1]*e2[0];if(cx*n[0]+cy*n[1]+cz*n[2]<0){let t=b;b=c;c=t;t=ub;ub=uc;uc=t;}
   A.p.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);A.u.push(ua[0],ua[1],ub[0],ub[1],uc[0],uc[1]);for(let i=0;i<3;i++)A.c.push(k[0],k[1],k[2]);}
 function quad(A,a,b,c,d,ua,ub,uc,ud,k,n){tri(A,a,b,c,ua,ub,uc,k,n);tri(A,a,c,d,ua,uc,ud,k,n);}
-function geoOf(parts){const g=new T.BufferGeometry();const P=[],U=[],C=[];let s=0;
-  parts.forEach((A,i)=>{for(const v of A.p)P.push(v);for(const v of A.u)U.push(v);for(const v of A.c)C.push(v);const n=A.p.length/3;g.addGroup(s,n,i);s+=n;});
-  g.setAttribute("position",new T.Float32BufferAttribute(P,3));g.setAttribute("uv",new T.Float32BufferAttribute(U,2));g.setAttribute("color",new T.Float32BufferAttribute(C,3));
-  g.computeVertexNormals();g.computeBoundingSphere();g.computeBoundingBox();return g;}
+const geoOf=parts=>BuildingGeometry.flatParts(parts);
 const UP=[0,1,0],DN=[0,-1,0];
 
 /* ───────── 장식 인스턴스(상자 1종, 밑면 중심 기준, 축 벡터로 크기와 방향) ───────── */
-const INST=[];// [m(16), r,g,b]
-const _m=new T.Matrix4(),_x=new T.Vector3(),_y=new T.Vector3(),_z=new T.Vector3();
+const INST=[];
 function ibox(px,py,pz,ax,ay,az,col){// ax, ay, az = 크기를 곱한 축 벡터 [x,y,z]
-  _x.set(ax[0],ax[1],ax[2]);_y.set(ay[0],ay[1],ay[2]);_z.set(az[0],az[1],az[2]);_m.makeBasis(_x,_y,_z);_m.setPosition(px,py,pz);INST.push([_m.clone(),col]);}
+  INST.push({px,py,pz,ax,ay,az,col});}
 
 /* ───────── 벽 프레임: 직선 벽 a→b, 바깥 법선 n(수평). pos(s, y, d) ───────── */
 function frame(a,b,nOut){const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);const t=[dx/L,dz/L];let n=[t[1],-t[0]];if(nOut&&n[0]*nOut[0]+n[1]*nOut[1]<0)n=[-n[0],-n[1]];
@@ -530,9 +526,36 @@ function build(){
   const pave=new T.Mesh(geoOf([PV]),PVM);pave.name="b75-pave";pave.receiveShadow=true;pave.castShadow=!LOW;
   const sign=new T.Mesh(geoOf([SG]),SGM);sign.name="b75-sign";
   const UB_=new T.BoxGeometry(1,1,1);UB_.translate(0,0.5,0);
-  const trim=new T.InstancedMesh(UB_,TRM,INST.length);trim.name="b75-trim";
-  {const col=new T.Color();INST.forEach((q,i)=>{trim.setMatrixAt(i,q[0]);col.setRGB(q[1][0],q[1][1],q[1][2]);trim.setColorAt(i,col);});trim.instanceMatrix.needsUpdate=true;if(trim.instanceColor)trim.instanceColor.needsUpdate=true;}
-  trim.castShadow=!LOW;trim.receiveShadow=true;trim.computeBoundingSphere();
+  const trim=new T.Group();trim.name="b75-trim";
+  const details=[],owners=[],trimCount=INST.length;
+  let allocatedTrim=0;
+  function* instances(records,name){
+    const mesh=new T.InstancedMesh(UB_,TRM,records.length);mesh.name=name;
+    const m=new T.Matrix4(),x=new T.Vector3(),y=new T.Vector3(),z=new T.Vector3(),t=new T.Color();
+    for(let i=0;i<records.length;i++){
+      const {px,py,pz,ax,ay,az,col}=records[i];
+      m.makeBasis(x.fromArray(ax),y.fromArray(ay),z.fromArray(az));m.setPosition(px,py,pz);
+      mesh.setMatrixAt(i,m);mesh.setColorAt(i,t.fromArray(col));
+      if(i%128===127)yield;
+    }
+    mesh.castShadow=!LOW;mesh.receiveShadow=true;mesh.computeBoundingSphere();allocatedTrim+=mesh.count;return mesh;
+  }
+  for(const [building,start,end] of [[b1,0,trimEnd751],[b5,trimEnd751,trimCount]]){
+    const fine=[],structure=[];
+    for(let i=start;i<end;i++){
+      const v=INST[i],lengths=[v.ax,v.ay,v.az].map(a=>Math.hypot(...a)).sort((a,b)=>a-b);
+      (lengths[1]<.16?fine:structure).push(v);
+    }
+    if(structure.length){
+      const batch=instances(structure,"b75-structure-"+building.dong);let part;
+      do{part=batch.next();}while(!part.done);
+      trim.add(part.value);owners.push([building,part.value]);
+    }
+    if(fine.length)details.push(BuildingGeometry.nearObject("B75/trim/"+building.dong,trim,building,G.camera,MOBILE?85:145,function*(){
+      const part=yield* instances(fine,"b75-trim-"+building.dong);fine.length=0;return part;
+    }));
+  }
+  INST.length=0;
   const crowns=WoodlandTrees.instances("broad",deckTrees,true);
   crowns.name="b75-deck-crowns";crowns.castShadow=!LOW;crowns.receiveShadow=true;
   grp.add(pave,sign,trim,crowns);
@@ -549,28 +572,23 @@ function build(){
   API.f75={O,EU:eu,EV:ev,L:L5,D:D5,Y0,uN0,uN1,vN,vW,UB,GB,tv,n5};API.P75=P5;
   API.f751={EA,EB,t:F1.t,n:F1.n,Y1,sEnt,DS0,DS1,DW,zc,HA,HB};API.P751=(s,y,d)=>F1.pos(s,y,d);
   API.meshes={m1,m5,pave,sign,trim,group:grp};
-  API.stats={Y0:+Y0.toFixed(2),Y1:+Y1.toFixed(2),DW:+DW.toFixed(1),steps75:n5,steps751:stepsN1,inst:INST.length,low:LOW,far:FARV,
-    tris:{b751:g1.attributes.position.count/3,b75:g5g.attributes.position.count/3,pave:PV.p.length/9,sign:SG.p.length/9,trim:INST.length*12},draws:8};
+  API.stats={Y0:+Y0.toFixed(2),Y1:+Y1.toFixed(2),DW:+DW.toFixed(1),steps75:n5,steps751:stepsN1,inst:trimCount,low:LOW,far:FARV,
+    tris:{b751:g1.index.count/3,b75:g5g.index.count/3,pave:PV.p.length/9,sign:SG.p.length/9,trim:allocatedTrim*12},draws:8};
   /* 매 0.3초: 먼 곳 숨김(보이는 거리 밖만), 밤 불빛, 반사 */
   const night=()=>{
     const dusk=clamp((G.MATS?.brick?.[1]?.emissiveIntensity||0)/.8,0,1);
     return dusk*(window.NightLights?.level?.('general',.6)??1);
   };
-  const trimOwners=[{body:m1,first:0,last:trimEnd751,on:true},{body:m5,first:trimEnd751,last:INST.length,on:true}];
-  const empty=new T.Matrix4().makeScale(0,0,0);
   let lastK=-1;
   const tick=()=>{try{const c=G.camera.position,d=Math.hypot(c.x-C[0],c.z-C[1]);const near=d<FARV;
-    for(const owner of trimOwners){
-      if(owner.body.visible===owner.on)continue;
-      owner.on=owner.body.visible;
-      for(let i=owner.first;i<owner.last;i++)trim.setMatrixAt(i,owner.on?INST[i][0]:empty);
-      trim.instanceMatrix.needsUpdate=true;
-    }
+    for(const [building,mesh] of owners)mesh.visible=building.mesh.visible&&!building.collapsed;
     crowns.visible=near&&m1.visible&&document.body.dataset.season!=="winter";
     trim.visible=near&&(m1.visible||m5.visible);pave.visible=near;sign.visible=near&&(m1.visible||m5.visible);
+    for(const update of details)update();
+    API.stats.tris.trim=allocatedTrim*12;
     const k=night();if(Math.abs(k-lastK)>0.005){lastK=k;GLM.emissiveIntensity=k*0.85;GLM.envMapIntensity=0.35+0.75*(1-k);}
     const re=window.Render&&Render.envMap;if(re&&GLM.envMap!==re){GLM.envMap=re;GLM.metalness=0.35;GLM.needsUpdate=true;}
-    API.stats.draws=(m1.visible?2:0)+(m5.visible?3:0)+(trim.visible?1:0)+(pave.visible?1:0)+(sign.visible?1:0)+(crowns.visible&&deckTrees.length?1:0);}catch(e){}};
+    API.stats.draws=(m1.visible?2:0)+(m5.visible?3:0)+(trim.visible?trim.children.filter(o=>o.visible).length:0)+(pave.visible?1:0)+(sign.visible?1:0)+(crowns.visible&&deckTrees.length?1:0);}catch(e){}};
   tick();setInterval(tick,300);
   API.ready=true;console.log("[B75]",JSON.stringify(API.stats));
 }

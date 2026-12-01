@@ -25,12 +25,9 @@ const WING_SPANS=[[0,32.8],[62.6,93.7]];
 const NF=9,FH=4.0,BAY=3.6,PODF=2,EAVE=0.7;
 
 /* ───────── 지오메트리 도우미 ───────── */
-function Acc(){return {p:[],n:[],u:[],c:[]};}
-function vtx(A,q){A.p.push(q[0],q[1],q[2]);A.n.push(q[3],q[4],q[5]);A.u.push(q[6],q[7]);A.c.push(q[8],q[8],q[8]);}
-function tri(A,a,b,c){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
-  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(nx*a[3]+ny*a[4]+nz*a[5]<0){vtx(A,a);vtx(A,c);vtx(A,b);}else{vtx(A,a);vtx(A,b);vtx(A,c);}}
-function quad(A,a,b,c,d){tri(A,a,b,c);tri(A,a,c,d);}
+const {acc:Acc,tri,quad}=BuildingGeometry;
 const toGeo=FacadeOpening.geometry;
+
 function pip(x,z,pts){let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i][0],zi=pts[i][1],xj=pts[j][0],zj=pts[j][1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))ins=!ins;}return ins;}
 function segDist(px,pz,a,c){const dx=c[0]-a[0],dz=c[1]-a[1],L2=dx*dx+dz*dz||1;const t=clamp(((px-a[0])*dx+(pz-a[1])*dz)/L2,0,1);return Math.hypot(a[0]+dx*t-px,a[1]+dz*t-pz);}
 function polyDist(x,z,P){let d=1e9;for(let i=0;i<P.length;i++)d=Math.min(d,segDist(x,z,P[i],P[(i+1)%P.length]));return d;}
@@ -276,7 +273,7 @@ function walls(A,P,opt){let n=0;const floorHeight=opt.floorHeight||FH;
         const single=opt.singlePane?.(i)??false;
         const V=(p,y)=>{const u=p===pa?0:1;const uv=tileUV(tl===TILE.LOGGIA?TILE.GRd:tl,single ? .04+.42*u : u,clamp((y-y0)/floorHeight,0,1));return [p[0],y,p[1],nn[0],0,nn[1],uv[0],uv[1],shade*clamp(0.72+0.28*(y-Math.min(ga,gc))/3,0.72,1)];};
         quad(A.far,V(pa,Math.min(ba,y1)),V(pc,Math.min(bc,y1)),V(pc,y1),V(pa,y1));
-        detailedBay(A,pa,pc,nn,y0,tl,shade,hash(i+7,k+2,f+20),floorHeight,single,opt.aluminium);n++;}}}
+        A.windowJobs.push([pa,pc,nn,y0,tl,shade,hash(i+7,k+2,f+20),floorHeight,single,opt.aluminium]);n++;}}}
   return n;}
 // 처마(흰 테두리): 다각형 바깥으로 d 내민 판 y0~y1, 안쪽은 옥상(yr)까지 파라펫
 function eaveRing(A,P,d,y0,y1,yr){const Q=offsetPoly(P,d);
@@ -313,12 +310,13 @@ function spcNumber(A,center,n,baseY){
   const scale=.72,uv=trimUV(0,.42,.4);
   [two,zero,three].forEach((shape,i)=>{
     const geo=new T.ExtrudeGeometry(shape,{depth:.075,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:1,curveSegments:8});
-    const pos=geo.attributes.position,norm=geo.attributes.normal;
+    const pos=geo.attributes.position,norm=geo.attributes.normal,face=[];
     for(let j=0;j<pos.count;j++){
       const dx=(i*.79+pos.getX(j)-1.13)*scale,dy=pos.getY(j)*scale,dz=pos.getZ(j)*scale;
       const h=norm.getZ(j);
-      vtx(A,[center[0]+n[1]*dx+n[0]*dz,baseY+dy,center[1]-n[0]*dx+n[1]*dz,
+      face.push([center[0]+n[1]*dx+n[0]*dz,baseY+dy,center[1]-n[0]*dx+n[1]*dz,
         n[1]*norm.getX(j)+n[0]*h,norm.getY(j),-n[0]*norm.getX(j)+n[1]*h,...uv,h>.8?1.0:.56]);
+      if(face.length===3){tri(A,...face);face.length=0;}
     }
     geo.dispose();
   });
@@ -437,7 +435,7 @@ function build(){
   let gmin=1e9;for(const v of OUT)gmin=Math.min(gmin,gh(v[0],v[1]));
   const FMIN=-Math.max(0,Math.ceil((YF1-(gmin-0.6))/FH-0.02));
   const YPOD=YF1+PODF*FH,YTOP=YF1+NF*FH;
-  const F=Acc(),Tm=Acc();F.far=Acc();F.panes=Acc();// 0 외벽 아틀라스, 1 흰 마감
+  const F=Acc(),Tm=Acc();F.far=Acc();F.panes=Acc();F.windowJobs=[];// 0 외벽 아틀라스, 1 흰 마감
   const lit=(f,k,i)=>hash(f+20,k,i)<0.55;
   const pane=(f,k,edge)=>lit(f,k,edge)?TILE.GR:TILE.GRd;
   const towTile=(e,md,f,k,nb)=>{
@@ -555,7 +553,6 @@ function build(){
   const isRoad=(x,z)=>{try{return !!(window.Roads&&Roads.isRoad&&Roads.isRoad(x,z));}catch(e){return false;}};
   let sv=5;while(sv<20){const p=W(4.2,sv);if(!isRoad(p[0],p[1])&&!isRoad(p[0]+UX*1.5,p[1]+UZ*1.5))break;sv+=1;}
   const sc=W(4.2,sv);const sculpture=Acc();crescent(sculpture,Tm,sc,ryU+0.35,gh(sc[0],sc[1])+0.05);
-  for(const target of [F,F.far])for(const key of ["p","n","c","u"])target[key].push(...sculpture[key]);
   /* 자전거 거치대: 캐노피 남쪽 앞, 1.1m 간격 역U자 */
   let nBike=0;for(let k=0;k<12;k++){const p=W(4.6,57+k*1.1);if(isRoad(p[0],p[1]))continue;const g0=gh(p[0],p[1]);
     box(Tm,W(4.6,57+k*1.1-0.3),g0,0.05,0.85,0.05,ryU,1,0.7);box(Tm,W(4.6,57+k*1.1+0.3),g0,0.05,0.85,0.05,ryU,1,0.7);box(Tm,p,g0+0.8,0.05,0.05,0.65,ryU,1,0.7);nBike++;}
@@ -568,18 +565,37 @@ function build(){
     transparent:true,opacity:.28,depthWrite:false,envMap:env(),envMapIntensity:.65});
   const MT=new T.MeshLambertMaterial({color:"#ffffff",map:trimAtlas(MOBILE?512:1024),vertexColors:true});
   addEventListener("gwanak:env",e=>{const em=e&&e.detail&&e.detail.envMap;if(em){MF.envMap=glazing.envMap=em;MF.needsUpdate=glazing.needsUpdate=true;}});
-  const geo=toGeo([[F,0],[Tm,1],[F.panes,2]]),far=toGeo([[F.far,0],[Tm,1]]);const m=useMesh(b,geo,[MF,MT,glazing]);
+  function installWindows(b,F,Tm,decoration,center,range){
+    const far=toGeo(decoration?[[Tm,1],[decoration,0],[F.far,0]]:[[Tm,1],[F.far,0]]);
+    if(decoration){far.groups[1].count+=far.groups.pop().count;}
+    const permanent=Tm.indices.length+(decoration?.indices.length||0);
+    const m=useMesh(b,far,[MF,MT,glazing]);
+    F.far=null;
+    function* windows(){
+      for(const args of F.windowJobs){detailedBay(F,...args);yield;}
+      F.windowJobs.length=0;
+      const geo=toGeo([[F,0],[F.panes,2]]);
+      F=null;return geo;
+    }
+    const update=FacadeOpening.streamFacade(b,far,permanent,range,
+      ()=>Math.hypot(G.camera.position.x-center[0],G.camera.position.z-center[1]),windows,
+      count=>{API.stats["b"+b.dong].tris=count;});
+    return {m,update};
+  }
+  const CC=W(-34,47);
+  const {m,update:update200}=installWindows(b,F,Tm,sculpture,CC,MOBILE?185:320);
   b.fl=NF;b.h=40.85;b.ground=gmin;b.top=YF1+b.h;b.H=b.top-gmin;if(b.labelS)b.labelS.position.y=b.top+5;
-  API.stats.b200={YF1:+YF1.toFixed(2),lower:-FMIN,top:+b.top.toFixed(2),walls:nWall,bikes:nBike,sculpture:sv,tris:geo.attributes.position.count/3};
+  API.stats.b200={YF1:+YF1.toFixed(2),lower:-FMIN,top:+b.top.toFixed(2),walls:nWall,bikes:nBike,sculpture:sv,tris:m.geometry.index.count/3};
 
   /* ───────── 203동: 붉은 벽돌 + 모서리 유리 커튼월, 지상 5층, 흰 처마 ───────── */
-  const b3=G.BYDONG&&G.BYDONG.get("203");let m3=null,geo3=null,far3=null;
+  const b3=G.BYDONG&&G.BYDONG.get("203");let m3=null,update203=null;
   if(b3){const P=b3.p.map(q=>[q[0],q[1]]);let gmx=-1e9,gmn=1e9;for(const v of P){const h=gh(v[0],v[1]);gmx=Math.max(gmx,h);gmn=Math.min(gmn,h);}
-    const N3=5,Y3=gmx+0.1,FM3=-Math.max(0,Math.ceil((Y3-(gmn-0.6))/FH-0.02));const F3=Acc(),T3=Acc();F3.far=Acc();F3.panes=Acc();
+    const N3=5,Y3=gmx+0.1,FM3=-Math.max(0,Math.ceil((Y3-(gmn-0.6))/FH-0.02));const F3=Acc(),T3=Acc();F3.far=Acc();F3.panes=Acc();F3.windowJobs=[];
     const w3=buildSpc(F3,T3,P,Y3,FM3);
-    geo3=toGeo([[F3,0],[T3,1],[F3.panes,2]]);far3=toGeo([[F3.far,0],[T3,1]]);m3=useMesh(b3,geo3,[MF,MT,glazing]);
+    const installed=installWindows(b3,F3,T3,null,b3.c,MOBILE?150:270);
+    m3=installed.m;update203=installed.update;
     b3.fl=N3;b3.h=22.2;b3.ground=gmn;b3.top=Y3+b3.h;b3.H=b3.top-gmn;if(b3.labelS)b3.labelS.position.y=b3.top+5;
-    API.stats.b203={Y:+Y3.toFixed(2),lower:-FM3,walls:w3,tris:geo3.attributes.position.count/3};}
+    API.stats.b203={Y:+Y3.toFixed(2),lower:-FM3,walls:w3,tris:m3.geometry.index.count/3};}
 
   /* ───────── 벽돌 포장 광장: 외곽선 둘레 10m 안, 차도, 다른 건물 위는 건너뜀 ───────── */
   const PV=Acc();const cell=2;const paved=new Set();const others=(x,z)=>{const o=G.buildingAt&&G.buildingAt(x,z,0);return !!o;};
@@ -592,10 +608,9 @@ function build(){
   if(window.Roads&&Roads.blocked&&!Roads.blocked._b200){const orig=Roads.blocked;const f=function(x,z,pad){const q=L2U(x,z);if(paved.has(Math.floor(q[0]/cell)+","+Math.floor(q[1]/cell)))return true;return orig.apply(this,arguments);};f._b200=1;Roads.blocked=f;}
 
   /* 매 0.3초: 밤 창문, 먼 거리(시야 밖)에서만 포장 숨김 */
-  const NEAR=MOBILE?450:700;const CC=W(-34,47);
+  const NEAR=MOBILE?450:700;
   const tick=()=>{try{const c=G.camera.position,d=Math.hypot(c.x-CC[0],c.z-CC[1]);pave.visible=d<NEAR+150;
-    if(!b.collapsed&&!b.ch)m.geometry=d<(MOBILE?185:320)?geo:far;
-    if(m3&&!b3.collapsed&&!b3.ch)m3.geometry=Math.hypot(c.x-b3.c[0],c.z-b3.c[1])<(MOBILE?150:270)?geo3:far3;
+    update200();update203?.();
     MF.emissiveIntensity=nightK(G)*1.15;
     API.stats.draws=(m.visible?m.geometry.groups.length:0)+(m3&&m3.visible?m3.geometry.groups.length:0)+(pave.visible?1:0);}catch(err){}};
   setInterval(tick,300);tick();

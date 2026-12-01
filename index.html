@@ -158,6 +158,7 @@ body.touch #hint kbd,body.touch .keys{display:none}
 <div id="card" class="panel" hidden role="dialog" aria-live="polite"><div class="who" id="cwho"></div><div id="cbody"></div><div class="acts" id="cacts"></div></div>
 
 <script src="three.min.js"></script>
+<script src="building-geometry.js"></script>
 <script src="render.js"></script><script src="gfx-plus.js"></script><!-- 그래픽 덧효과: 계절 햇빛, 겨울 눈 덮임, 물웅덩이, 벽 밑 그늘, 햇빛 눈부심, 새 떼. 설정 > 화면 > 추가 효과, ?gfxplus=0 끄기 (gfx-plus.js) --><script src="night-lights.js"></script><!-- 밤 창 불빛 공통 조절: 밝기 배율, 켜진 비율 시간 곡선, 색 섞기, 블라인드, window.NightLights, ?nl=0 끄기 (night-lights.js) --><!-- 렌더 품질: 하늘, 구름, 별, 달, 높이 안개, 대기 원근, 시간대 조명, 노출, 그림자 범위, 후처리(높음), 나무 바람, 풀, 눈, 번개, 그래픽 품질 자동/낮음/보통/높음. 안개 셰이더 조각 때문에 재질 컴파일 전(여기)에 붙는다, ?gfx=0 끄기 (render.js) -->
 <script src="audio.js"></script>
 <script src="campus-register.js"></script>
@@ -582,12 +583,11 @@ D.b.forEach((b,idx)=>{
   if(b.p.length<3)return;
   const k=(b.n&&/학생회관/.test(b.n))?"food":b.k;
   let minG=1e9,maxG=-1e9;for(const p of b.p){const h=hAt(p[0],p[1]);minG=Math.min(minG,h);maxG=Math.max(maxG,h);}
-  const sh=new THREE.Shape(b.p.map(p=>new THREE.Vector2(p[0],-p[1])));
   const gazebo=b.shelterType==="gazebo";
   const clearance=gazebo?b.h-.2:b.layer>0?3.3*b.layer:0;
   const H=gazebo ? .2 : clearance?Math.max(2.9,b.h-clearance):b.h+(maxG-minG);
   const baseY=clearance?maxG+clearance:minG-.3;
-  const geo=new THREE.ExtrudeGeometry(sh,{depth:H,bevelEnabled:false});geo.rotateX(-Math.PI/2);
+  const geo=BuildingGeometry.shell(b.p,H,clearance>0);
   const style=styleOf(k,b.n,idx,b.d);const m=new THREE.Mesh(geo,MATS[style]);m.position.y=baseY;m.castShadow=true;m.receiveShadow=true;scene.add(m);
   let label=(b.n||"").replace(/\(\d+(-\d+)?\)$/,"");if(b.d&&!label.startsWith(b.d+"동"))label=b.d+"동 "+label;if(!label&&/^\d/.test(b.n))label=b.n;
   const obj={i:idx,name:b.n,label,dong:b.d,al:b.al||[],en:b.en,fl:b.fl,k,p:b.p,c:b.c,h:b.h,H,top:minG+H,ground:minG,inCampus:b.in,mesh:m,occ:0,door:null,hs:b.hs,style};

@@ -116,7 +116,7 @@ function run(G){
     juniper:col("#4f7a32"),shrub:col("#48663a"),soil:col("#5d4a3a"),rock:col("#c0b6a4"),metal:col("#9aa0a6")};
   const UVS=2.4;// 텍스처 한 장 = 2.4m
 
-  function build(far){
+  function* build(far){
     const R=Acc(),Wl=Acc(),Gl=Acc(),Tx=Acc();
     const NSEG=far?4:(tierLow?8:14),MROW=far?1:(tierLow?2:4);
     const up=[0,1,0],down=[0,-1,0];
@@ -129,6 +129,7 @@ function run(G){
     const at=(sl,y)=>W3(cs+sl[0],y,ct+sl[1]);
     const outward=side=>side===0?dirW(0,0,1):side===2?dirW(0,0,-1):side===1?dirW(1,0,0):dirW(-1,0,0);
     for(let side=0;side<4;side++){
+      if(!far)yield;
       const hO=outward(side);const hUp=[hO[0]*0.5,1,hO[2]*0.5];const H2=half(side);
       for(let i=0;i<NSEG;i++){const u0=-1+2*i/NSEG,u1=-1+2*(i+1)/NSEG;
         const e0=eaveL(side,u0),e1=eaveL(side,u1),r0=ringL(side,u0),r1=ringL(side,u1),w0=wallL(side,u0),w1=wallL(side,u1);
@@ -183,7 +184,8 @@ function run(G){
       if(!far)for(const ss of [1,-1]){const s2=ss*(s_-0.2);box(R,at([s2,0],yb),0.9,h+1.0,1.15,K.ridge,[0.2,0.2],ang);}}
 
     // 위층: 짙은 난간 패널 띠 + 띠창 + 짙은 처마 아래 띠
-    for(let side=0;side<4;side++){const hO=outward(side);const a=wallL(side,-1),c=wallL(side,1);const L=(side%2===0?Lh:Wh);
+    for(let side=0;side<4;side++){
+      if(!far)yield;const hO=outward(side);const a=wallL(side,-1),c=wallL(side,1);const L=(side%2===0?Lh:Wh);
       const yb=y2,ym=y2+1.75,yw=y3-0.6;
       if(far){
         quad(Wl,at(a,yb-0.5),at(c,yb-0.5),at(c,ym),at(a,ym),PLAIN,PLAIN,PLAIN,PLAIN,K.panel,hO);
@@ -260,7 +262,7 @@ function run(G){
       const mL=toL(mx,mz);const fd=(mL[0]-sc)*dL[0]+(mL[1]-tc)*dL[1];// 입구 쪽이면 +
       edges.push({a,c,L,nx,nz,dx:dx/L,dz:dz/L,front:fd>0});}
     let uRun=0;
-    for(const e of edges){const ns=Math.max(1,Math.ceil(e.L/(far?40:6)));const hn=[e.nx,0,e.nz];
+    for(const e of edges){if(!far)yield;const ns=Math.max(1,Math.ceil(e.L/(far?40:6)));const hn=[e.nx,0,e.nz];
       for(let k=0;k<ns;k++){const f0=k/ns,f1=(k+1)/ns;const x0=e.a[0]+(e.c[0]-e.a[0])*f0,z0=e.a[1]+(e.c[1]-e.a[1])*f0,x1=e.a[0]+(e.c[0]-e.a[0])*f1,z1=e.a[1]+(e.c[1]-e.a[1])*f1;
         const g0=hAt(x0+e.nx*0.8,z0+e.nz*0.8),g1=hAt(x1+e.nx*0.8,z1+e.nz*0.8),gm=hAt((x0+x1)/2+e.nx*0.8,(z0+z1)/2+e.nz*0.8);
         const yb0=Math.min(g0,gm)-0.7,yb1=Math.min(g1,gm)-0.7;const top=e.front&&!far?yT+1.25:yT+0.35;
@@ -277,7 +279,7 @@ function run(G){
       for(const [i,j,k] of tris){const a=p[i],c=p[j],d=p[k];tri(Wl,[a[0],yT,a[1]],[c[0],yT,c[1]],[d[0],yT,d[1]],uvp(a),uvp(c),uvp(d),K.pave,up);}}
     if(!far){
       // 가장자리: 입구 쪽은 기와 얹은 전돌 담(안쪽 면 + 기와 갓), 나머지는 흰 금속 난간
-      for(const e of edges){const hn=[e.nx,0,e.nz],hi=[-e.nx,0,-e.nz];const ix=-e.nx*0.45,iz=-e.nz*0.45;
+      for(const e of edges){if(!far)yield;const hn=[e.nx,0,e.nz],hi=[-e.nx,0,-e.nz];const ix=-e.nx*0.45,iz=-e.nz*0.45;
         const A=[e.a[0],e.a[1]],C=[e.c[0],e.c[1]];
         if(e.front){const top=yT+1.25;
           quad(Wl,[A[0]+ix,yT,A[1]+iz],[C[0]+ix,yT,C[1]+iz],[C[0]+ix,top,C[1]+iz],[A[0]+ix,top,A[1]+iz],[0,yT/UVS],[e.L/UVS,yT/UVS],[e.L/UVS,top/UVS],[0,top/UVS],K.brickDark,hi);
@@ -340,10 +342,15 @@ function run(G){
     glass:new T.MeshStandardMaterial({map:gT,vertexColors:true,roughness:0.18,metalness:0.25,envMap:env(),envMapIntensity:1,emissive:0xffd08a,emissiveMap:gE,emissiveIntensity:0}),
     text:new T.MeshStandardMaterial({map:textTex(),roughness:0.55,metalness:0.35,alphaTest:0.45,envMap:env(),envMapIntensity:0.5,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})};
   window.NightLights&&NightLights.patch(M.glass,{cells:[4,1],base:0.75});// 밤 창 공통 조절(night-lights.js)
-  const G0=build(false);
+  const grp=new T.Group();grp.name="kyujanggak";
+  const mkMesh=(A,m,cast)=>{if(!A.p.length)return null;const me=new T.Mesh(toGeo(A),m);me.castShadow=!!cast;me.receiveShadow=true;me.matrixAutoUpdate=false;me.updateMatrix();return me;};
+  const near=new T.Group();near.visible=false;
+  function* createDetail(){
+    const G0=yield* build(false);
   // 입구: 길 노드 쪽 6m 이상 벽 중 가장 가까운 것 → 평지붕 캐노피, 유리문 벽, 현판, 표지석, 향나무
   let ent=null;
   if(dn){let bd=1e9;for(const e of G0.edges){if(e.L<8)continue;const d=segD(dn[0],dn[1],e.a,e.c);if(d<bd){bd=d;ent=e;}}}
+  yield;
   const roadSegs=[];for(const r of (G.D&&G.D.r)||[]){if(!r.p)continue;for(let i=0;i+1<r.p.length;i++){const a=r.p[i],c=r.p[i+1];if(Math.min(a[0],c[0])>b.bb[2]+60||Math.max(a[0],c[0])<b.bb[0]-60||Math.min(a[1],c[1])>b.bb[3]+60||Math.max(a[1],c[1])<b.bb[1]-60)continue;roadSegs.push([a,c,r.t]);}}
   const nearRoad=(x,z,m)=>roadSegs.some(([a,c,t])=>segD(x,z,a,c)<m+(/footway|path|steps|pedestrian/.test(t||"")?1.2:4));
   const freeAt=(x,z,m)=>!nearRoad(x,z,m)&&!pip(x,z,P0)&&!(G.buildingAt&&G.buildingAt(x,z,1.5));
@@ -396,6 +403,7 @@ function run(G){
     quad(A,[c[0][0],y1,c[0][2]],[c[1][0],y1,c[1][2]],[c[2][0],y1,c[2][2]],[c[3][0],y1,c[3][2]],PLAIN,PLAIN,PLAIN,PLAIN,k,[0,1,0]);
     quad(A,[c[0][0],y0,c[0][2]],[c[1][0],y0,c[1][2]],[c[2][0],y0,c[2][2]],[c[3][0],y0,c[3][2]],PLAIN,PLAIN,PLAIN,PLAIN,k,[0,-1,0]);}
   // Stone paths and entrances keep their original clearance from the pines.
+  yield;
   const pines=[];
   const quota=tierLow?4:12;
   for(let k=0;k<160&&pines.length<quota;k++){
@@ -405,9 +413,8 @@ function run(G){
     if(freeAt(x,z,2)&&pines.every(t=>Math.hypot(t.x-x,t.z-z)>3))pines.push({x,y:hAt(x,z)-.3,z,height:7+rnd()*4,width:5+rnd()});
   }
   API.stats.trees=pines.length;
-  const grp=new T.Group();grp.name="kyujanggak";
-  const mkMesh=(A,m,cast)=>{if(!A.p.length)return null;const me=new T.Mesh(toGeo(A),m);me.castShadow=!!cast;me.receiveShadow=true;me.matrixAutoUpdate=false;me.updateMatrix();return me;};
-  const near=new T.Group();const meshes=[mkMesh(G0.R,M.roof,true),mkMesh(G0.Wl,M.wall,true),mkMesh(G0.Gl,M.glass,false),mkMesh(G0.Tx,M.text,false)].filter(Boolean);meshes.forEach(m=>near.add(m));
+  const meshes=[mkMesh(G0.R,M.roof,true),mkMesh(G0.Wl,M.wall,true),mkMesh(G0.Gl,M.glass,false),mkMesh(G0.Tx,M.text,false)].filter(Boolean);meshes.forEach(m=>near.add(m));
+  yield;
   const grove=WoodlandTrees.instances("pine",pines);grove.castShadow=!tierLow;grove.receiveShadow=true;
   near.add(grove);
   // 열주: 굵은 원기둥 InstancedMesh 1개(벽 재질 공유)
@@ -417,8 +424,14 @@ function run(G){
   {const n=cg.attributes.position.count;cg.setAttribute("color",new T.Float32BufferAttribute(new Array(n).fill(0).flatMap(()=>K.core),3));const uv=cg.attributes.uv;for(let i=0;i<n;i++)uv.setXY(i,PLAIN[0],PLAIN[1]);}
   const cols=new T.InstancedMesh(cg,M.wall,colPos.length);{const m=new T.Matrix4();colPos.forEach(([s,t],i)=>{const w=W(cs+s,ct+t);m.compose(new T.Vector3(w[0],yP,w[1]),new T.Quaternion(),new T.Vector3(1,y2-0.5-yP,1));cols.setMatrixAt(i,m);});}
   cols.castShadow=true;cols.receiveShadow=true;cols.computeBoundingSphere&&cols.computeBoundingSphere();near.add(cols);
+  API.stats.columns=colPos.length;
+  API.stats.draws.near=near.children.length;
+  let triangles=0;
+  near.traverse(o=>{if(o.isMesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);});
+  API.stats.tris=triangles;
+  }
   // 먼 거리용(그리기 호출 3)
-  const G1=build(true);const farG=new T.Group();[mkMesh(G1.R,M.roof,false),mkMesh(G1.Wl,M.wall,false),mkMesh(G1.Gl,M.glass,false)].filter(Boolean).forEach(m=>farG.add(m));
+  const G1=build(true).next().value;const farG=new T.Group();[mkMesh(G1.R,M.roof,false),mkMesh(G1.Wl,M.wall,false),mkMesh(G1.Gl,M.glass,false)].filter(Boolean).forEach(m=>farG.add(m));
   farG.visible=false;grp.add(near,farG);G.scene.add(grp);
 
   // 원래 돌출 상자는 안 보이게(클릭, 카드, 부수기 판정은 그대로)
@@ -426,19 +439,27 @@ function run(G){
   if(b.labelS)b.labelS.position.y=Math.max(b.labelS.position.y,yG+5);
 
   // 거리 LOD, 밤 불빛, 환경맵 따라가기 (0.3초마다)
-  const NEAR=MOBILE||tierLow?200:340,FAR=1500;const cam=G.camera;let cur="";
+  const NEAR=MOBILE||tierLow?200:340,FAR=1500;const cam=G.camera;let detailReady=false,job;
+  const distance=()=>Math.hypot(W(cs,ct)[0]-cam.position.x,W(cs,ct)[1]-cam.position.z);
+  const eligible=()=>!b.ch&&!b.collapsed&&distance()<NEAR;
+  function step(deadline){
+    job??=createDetail();
+    do{if(job.next().done){job=null;detailReady=true;tick();return true;}}while(performance.now()<deadline);
+    return false;
+  }
   function tick(){try{
     const cp=cam.position;const w=W(cs,ct);const d=Math.hypot(w[0]-cp.x,w[1]-cp.z);
     const gone=!!(b.collapsed||b.ch);const want=gone||d>FAR?"none":d<NEAR?"near":"far";
-    if(want!==cur){cur=want;near.visible=want==="near";farG.visible=want==="far";}
+    near.visible=want==="near"&&detailReady;farG.visible=want!=="none"&&!near.visible;
+    if(want==="near"&&!detailReady&&!window.BuildQueue?.slices)step(Infinity);
     const re=env();for(const k in M){const m=M[k];if(m.envMap!==re){m.envMap=re;m.needsUpdate=true;}}
     const mb=G.MATS&&G.MATS.brick?G.MATS.brick[1]:null;const e=mb?mb.emissiveIntensity:0;M.glass.emissiveIntensity=e*0.9;
     const winter=document.body&&document.body.dataset.season==="winter";if(winter!==API._winter){API._winter=winter;M.roof.emissive.set(winter?"#6f767d":"#000000");}
   }catch(err){console.warn("[kyujanggak] tick",err);}}
+  API.stats={...API.stats,ms:Math.round(performance.now()-t0),draws:{near:0,far:farG.children.length},tris:0,columns:0,low:tierLow,
+    yTerrace:+yT.toFixed(1),ridge:+yG.toFixed(1),ground:[+gLo.toFixed(1),+gHi.toFixed(1)],center:W(cs,ct).map(v=>+v.toFixed(1))};
+  window.BuildQueue?.slices?.("Kyujanggak/detail/103",step,()=>eligible()?distance():Infinity);
   setInterval(tick,300);tick();
-  let tris=0;near.traverse(o=>{if(o.isMesh&&o.geometry.attributes.position)tris+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);});
-  API.stats={ms:Math.round(performance.now()-t0),draws:{near:near.children.length,far:farG.children.length},tris:Math.round(tris),columns:colPos.length,low:tierLow,
-    yTerrace:+yT.toFixed(1),ridge:+yG.toFixed(1),ground:[+gLo.toFixed(1),+gHi.toFixed(1)],center:W(cs,ct).map(v=>+v.toFixed(1)),...API.stats};
   API.group=grp;API.ready=true;
 }
 (function wait(n){const G=window.__g;if(G&&G.B&&G.scene&&G.camera&&G.hAt){const f=()=>{try{run(G);}catch(e){console.warn("[kyujanggak]",e);API.ready=true;API.error=String(e);}};if(window.BuildQueue)BuildQueue.add("kyujanggak",f,{dong:"103"});else f(); /* 첫 화면 뒤 가까운 것부터(perf.js BuildQueue) */}else if(n<400)setTimeout(()=>wait(n+1),100);})(0);

@@ -316,13 +316,28 @@ function nightMask(){const CW=24,[c,g]=cv(CW*NT,CW);g.fillStyle="#000";g.fillRec
   const tx=texOf(c,true,true);tx.channel=1;tx.anisotropy=1;return tx;}
 
 /* ───────── 지오메트리 누적기(위치, 법선, uv, uv1, 색) ───────── */
-function Acc(){return {p:[],n:[],u:[],w:[],c:[]};}
+function Acc(){return {p:[],n:[],u:[],w:[],c:[],indices:[]};}
 let NID=0;
 function vtx(A,v){A.p.push(v[0],v[1],v[2]);A.n.push(v[3],v[4],v[5]);A.u.push(v[6],v[7]);A.w.push(v[8],v[9]);A.c.push(v[10],v[11],v[12]);}
-function tri(A,a,b,c){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
-  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(nx*a[3]+ny*a[4]+nz*a[5]<0){vtx(A,a);vtx(A,c);vtx(A,b);}else{vtx(A,a);vtx(A,b);vtx(A,c);}}
-function quad(A,a,b,c,d){tri(A,a,b,c);tri(A,a,c,d);}
-function toGeo(A){const g=new T.BufferGeometry();
+function tri(A,a,b,c){
+  const sign=BuildingGeometry.winding(a,b,c);
+  if(!sign)return;
+  const first=A.p.length/3;
+  vtx(A,a);vtx(A,b);vtx(A,c);
+  A.indices.push(first,first+(sign>0?1:2),first+(sign>0?2:1));
+}
+function quad(A,a,b,c,d){
+  const left=BuildingGeometry.winding(a,b,c),right=BuildingGeometry.winding(a,c,d);
+  if(!left||!right){
+    if(left)tri(A,a,b,c);
+    if(right)tri(A,a,c,d);
+    return;
+  }
+  const i=A.p.length/3;
+  vtx(A,a);vtx(A,b);vtx(A,c);vtx(A,d);
+  A.indices.push(i,i+(left>0?1:2),i+(left>0?2:1),i,i+(right>0?2:3),i+(right>0?3:2));
+}
+function toGeo(A){const g=new T.BufferGeometry();g.setIndex(A.indices);
   // Atlas UVs are bounded. The emissive UV contains a per-bay seed up to 1800
   // and must retain float precision to keep the small window masks aligned.
   g.setAttribute("position",new T.Float32BufferAttribute(A.p,3));
@@ -391,6 +406,11 @@ function sculptScienceCell(A,pa,pc,n,yb,yTop,y0,FH,t,nid,f,tint,shade,layout) {
   const ax=dx/width,az=dz/width,lo=Math.max(0,yb-y0),hi=yTop-y0;
   const bottom=Math.max(lo,rects[0][1]*FH/BAYM),top=Math.min(hi,rects[0][3]*FH/BAYM);
   if(top-bottom<.6)return false;
+  if(A.windowJobs&&!layout){
+    A.windowJobs.push([pa,pc,n,yb,yTop,y0,FH,t,nid,f,tint,shade]);
+    A.openings+=rects.length;
+    return true;
+  }
   const frameMat=profile.metal;
   const glassShade=.88+.20*hash(nid,f+7,27);
   const vertex=(x,y,z,normal,tile,fu,fv,nightU,nightV,light)=>{
@@ -516,13 +536,12 @@ function scienceDoorLeaves(A,d){
 }
 function cell(A,pa,pc,n,yb0,yb1,y0,FH,t,nid,f,tint,shade){
   if(A.accessDoor&&cutScienceDoor(A,pa,pc,n,yb0,yb1,y0,FH,t,nid,tint,shade))return;
-  const first=A.p.length/3;
   const detailed=sculptScienceCell(A,pa,pc,n,yb0,yb1,y0,FH,t,nid,f,tint,shade);
-  if(detailed)A.cuts.push([first,A.p.length/3]);
+  if(detailed&&!A.windowJobs)return;
   const fv=y=>(y-y0)/FH;
   const V=(p,y,fu)=>{const uv=tileUV(t,fu,fv(y));const k=shade*clamp(0.74+0.26*(y-yb0+0.4)/2.5,0.74,1);
     return [p[0],y,p[1],n[0],0,n[1],uv[0],uv[1],(nid*NT+t+clamp(fu,0.01,0.99))/NT,f+clamp(fv(y),0.002,0.998),tint[0]*k,tint[1]*k,tint[2]*k];};
-  quad(detailed?A.flat:A,V(pa,yb0,0),V(pc,yb0,1),V(pc,yb1,1),V(pa,yb1,0));}
+  quad(detailed&&A.windowJobs?A.flat:A,V(pa,yb0,0),V(pc,yb0,1),V(pc,yb1,1),V(pa,yb1,0));}
 /* 벽: 다각형 P 의 변마다 칸 × 층. o = {Y0, FH, f0(e), f1, tile(c), skip(e,md), tint, bay}
    tile 이 받는 c = {f, k, nb, e:{L,n,i,a,c}, md, s(긴 축 좌표), side(긴 축 수직 좌표 부호)} */
 function walls(A,P,o,M){let n=0;const FH=o.FH||FHM,bay=o.bay||BAYM,tint=o.tint||[1,1,1];
@@ -1502,7 +1521,7 @@ function useMesh(b,geo,mat){if(b.bldGeo){try{b.bldGeo.near&&b.bldGeo.near.dispos
   m.castShadow=true;m.receiveShadow=true;m.userData.natsci=1;m.updateMatrixWorld(true);return m;}
 function nightK(){return G.MATS&&G.MATS.brick&&G.MATS.brick[1]?G.MATS.brick[1].emissiveIntensity:0;}
 
-function build(){
+function* build(){
   gh=(window.Roads&&Roads.groundHeight&&!Roads.off)?Roads.groundHeight:G.hAt;
   const S=MOBILE?512:1024;const at=atlas(S);const mask=nightMask();
   const env=()=>(window.Render&&Render.envMap)||G.scene.environment||null;
@@ -1511,32 +1530,39 @@ function build(){
   if(env())MAT.envMap=env();
   addEventListener("gwanak:env",e=>{const em=e&&e.detail&&e.detail.envMap;if(em){MAT.envMap=em;MAT.needsUpdate=true;}});
   let patched=false;if(window.NightLights&&!NightLights.off){try{NightLights.patch(MAT,{kind:"lab",cells:[NT,1],base:1,seed:18});patched=!!MAT.userData.nlU;}catch(e){}}
-  const meshes=[],levels=[];let tris=0;
-  for(const d of API.list){const b=G.BYDONG&&G.BYDONG.get(d)||G.B.find(o=>o.dong===d);if(!b||!b.mesh||!b.p||b.p.length<3){API.stats[d]="없음";continue;}
+  const meshes=[],levels=[];let tris=0,extraDetail=0;
+  for(const d of API.list.slice()){
+    yield;
+    const b=G.BYDONG&&G.BYDONG.get(d)||G.B.find(o=>o.dong===d);if(!b||!b.mesh||!b.p||b.p.length<3){API.stats[d]="없음";continue;}
     try{const P=clean(b.p);const A=Acc();
+      if(d==="46"&&window.ZoneEng?.owns(b))continue;
       const footprint=frame(P),side=lowSide(footprint);
       const surveyed=d==="26"||d==="28"?[0,1]:d==="20"?[-.7,-.7]:null;
       const toward=surveyed||footprint.ay.map(v=>v*side);
       A.approach=d!=="46"&&window.FacadeOpening?streetFace(P,toward).n:null;
       A.accessDoor=surveyedScienceDoor(d,P);
-      A.openings=0;A.cuts=[];A.flat=Acc();NID=hash(+d.replace("-","")||7,3,5)*1000|0;const res=SPEC[d](A,b,P);
+      A.openings=0;A.windowJobs=[];A.flat=Acc();NID=hash(+d.replace("-","")||7,3,5)*1000|0;const res=SPEC[d](A,b,P);
       if(A.accessDoor)scienceDoorLeaves(A,A.accessDoor);
-      const nearCount=A.p.length/3;
-      for(const key of Object.keys(A.flat))for(const value of A.flat[key])A[key].push(value);
-      const geo=toGeo(A);geo.setDrawRange(0,nearCount);
-      if(A.cuts.length){
-        const far=new T.BufferGeometry(),indices=[];
-        for(const [key,attr] of Object.entries(geo.attributes))far.setAttribute(key,attr);
-        let end=0;
-        for(const [from,to] of A.cuts){for(let i=end;i<from;i++)indices.push(i);end=to;}
-        for(let i=end;i<geo.attributes.position.count;i++)indices.push(i);
-        far.setIndex(indices);far.boundingSphere=geo.boundingSphere;far.boundingBox=geo.boundingBox;
-        levels.push({b,near:geo,far,radius:Math.hypot(b.bb[2]-b.bb[0],b.bb[3]-b.bb[1])/2});
-      }
+      const permanent=A.indices.length,offset=A.p.length/3,jobs=A.windowJobs;
+      for(const key of ["p","n","u","w","c"])for(const value of A.flat[key])A[key].push(value);
+      for(const i of A.flat.indices)A.indices.push(offset+i);
+      const geo=toGeo(A);
       useMesh(b,geo,MAT);CampusInscriptions.mount(b.mesh,A);meshes.push(b.mesh);
+      if(jobs.length){
+        const radius=Math.hypot(b.bb[2]-b.bb[0],b.bb[3]-b.bb[1])/2;
+        const distance=()=>Math.hypot(b.c[0]-G.camera.position.x,b.c[1]-G.camera.position.z)-radius;
+        function* closeWindows(){
+          const detail=Acc();detail.openings=0;
+          for(const job of jobs){detail.approach=job[2];sculptScienceCell(detail,...job);yield;}
+          jobs.length=0;
+          return toGeo(detail);
+        }
+        levels.push(FacadeOpening.streamFacade(b,geo,permanent,MOBILE?75:125,distance,closeWindows,
+          count=>{extraDetail+=count-API.stats[d].tris;API.stats[d].tris=count;API.stats.tris=tris+extraDetail;}));
+      }
       b.fl=res.fl;b.ground=res.r.gmin;b.top=res.top;b.H=b.top-b.ground;b.h=b.top-res.r.Y;
       if(register[d]){b.fl=register[d][0];b.h=register[d][1]||b.h;b.floorSource="서울시 건축물대장 표제부";}if(b.labelS)b.labelS.position.y=b.top+5;
-      const n=nearCount/3;tris+=n;API.stats[d]={Y:+res.r.Y.toFixed(1),fl:res.fl,top:+res.top.toFixed(1),tris:n,openings:A.openings,approach:A.approach};}
+      const n=geo.index.count/3;tris+=n;API.stats[d]={Y:+res.r.Y.toFixed(1),fl:res.fl,top:+res.top.toFixed(1),tris:n,openings:A.openings,approach:A.approach};}
     catch(e){console.warn("[NATSCI]",d,e);API.stats[d]="오류 "+String(e&&e.message||e);}}
   // The ROTC wings share the ends of this elevated OSM footprint (way 436516329).
   // The flat roof is present in the aerial. The brick and window spacing follow
@@ -1547,26 +1573,30 @@ function build(){
     const [minGrade,maxGrade]=groundRange(P);
     const firstFloor=API.stats["66"]?.Y;
     const floor=Math.max(maxGrade+3.3,Number.isFinite(firstFloor)?firstFloor+3.7:0);
-    A.approach=window.FacadeOpening?M.ay:null;A.back=M.ay.map(t=>-t);A.cuts=[];A.flat=Acc();A.openings=0;
+    A.approach=window.FacadeOpening?M.ay:null;A.back=M.ay.map(t=>-t);A.openings=0;
     walls(A,P,{Y0:floor,FH:fh,fmin:0,f1:1,tile:c=>c.e.L>8?TL.RB:TL.RBX,
       tint:[.86,.82,.80],bay:3.55,seed:66},M);
     box(A,M.c,floor-.23,M.len+.12,.23,M.wid+.12,M.ry,TL.CONC);
     capParapet(A,P,floor+fh,.20,TL.RBX,[.86,.82,.80],TL.CPX);
-    useMesh(link,toGeo(A),MAT);meshes.push(link.mesh);tris+=A.p.length/9;
+    useMesh(link,toGeo(A),MAT);meshes.push(link.mesh);tris+=A.indices.length/3;
     link.ground=minGrade;link.top=floor+fh+.34;link.h=fh+.57;link.H=link.top-minGrade;
     API.stats.rotcPassage={underside:floor-.23,windows:A.openings};
   }
-  API.stats.tris=tris;API.stats.tex=S;API.stats.night=patched?"NightLights":"emissive";API.stats.draws=meshes.length;
+  API.stats.tris=tris+extraDetail;API.stats.tex=S;API.stats.night=patched?"NightLights":"emissive";API.stats.draws=meshes.length;
   const tick=()=>{try{MAT.emissiveIntensity=nightK()*1.1;
-    for(const {b,near,far,radius} of levels){
-      if(b.mesh.material!==MAT||b.collapsed||(b.mesh.geometry!==near&&b.mesh.geometry!==far))continue;
-      const distance=Math.hypot(b.c[0]-G.camera.position.x,b.c[1]-G.camera.position.z)-radius;
-      b.mesh.geometry=distance<(MOBILE?75:125)?near:far;
-    }}catch(err){}};setInterval(tick,300);tick();
+    for(const update of levels)update();
+  }catch(err){}};setInterval(tick,300);tick();
   API.material=MAT;API.ready=true;console.log("[NATSCI]",JSON.stringify(API.stats));}
 
 (function wait(n){const g=window.__g;if(g&&g.B&&g.scene&&g.hAt&&g.camera&&(window.BUILDINGS?BUILDINGS.ready||n>300:true)){G=g;
-    const go=((f)=>window.BuildQueue?BuildQueue.wrap("NATSCI",f,{dong:"24"}):f)(()=>{try{build();}catch(e){console.warn("[NATSCI]",e);API.error=String(e&&e.stack||e);API.ready=true;}}); /* 첫 화면 뒤 가까운 것부터 짓기(perf.js BuildQueue) */
+    const go=((f)=>window.BuildQueue?BuildQueue.wrap("NATSCI",f,{dong:"24"}):f)(()=>{
+      const parts=build();
+      function step(deadline){
+        try{do{if(parts.next().done)return true;}while(performance.now()<deadline);return false;}
+        catch(e){console.warn("[NATSCI]",e);API.error=String(e&&e.stack||e);API.ready=true;return true;}
+      }
+      if(window.BuildQueue?.slices)BuildQueue.slices("NATSCI-exteriors",step);else step(Infinity);
+    }); /* 첫 화면 뒤 가까운 것부터 짓기(perf.js BuildQueue) */
     if(window.Roads&&Roads.whenReady&&!Roads.off){let done=false;Roads.whenReady(()=>{if(!done){done=true;go();}});setTimeout(()=>{if(!done){done=true;go();}},12000);}else go();}
   else if(n<1200)setTimeout(()=>wait(n+1),100);})(0);
 })();

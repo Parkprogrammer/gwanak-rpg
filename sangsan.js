@@ -33,17 +33,9 @@ const SEG=MOBILE?36:44;                 // 원통 세그먼트
 const WING=[[-124.5,482.5],[-127.5,477.1],[-129.1,474.8],[-124.9,472.4],[-129.1,444.7],[-137.2,445.6],[-145.3,445.6],[-145.7,453.6],[-142.9,477.6],[-138.6,478.1],[-138.1,484.2],[-136.5,486.0],[-134.8,488.0],[-129.6,488.0]];
 
 /* ───────── 지오메트리 도우미 ───────── */
-function Acc(){return {p:[],n:[],u:[],c:[]};}
-function vtx(A,q){A.p.push(q[0],q[1],q[2]);A.n.push(q[3],q[4],q[5]);A.u.push(q[6],q[7]);A.c.push(q[8],q[8],q[8]);}
-// 삼각형: 면 법선이 첫 꼭짓점 법선과 반대면 뒤집는다(감김 방향 실수 방지)
-function tri(A,a,b,c){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
-  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(nx*a[3]+ny*a[4]+nz*a[5]<0){vtx(A,a);vtx(A,c);vtx(A,b);}else{vtx(A,a);vtx(A,b);vtx(A,c);}}
-function quad(A,a,b,c,d){tri(A,a,b,c);tri(A,a,c,d);}
-function toGeo(list){// list: [Acc, 재질 번호][] → 그룹 있는 BufferGeometry
-  const P=[],N=[],U=[],K=[];const g=new T.BufferGeometry();let off=0;
-  for(const [A,mi] of list){const n=A.p.length/3;if(!n)continue;P.push(...A.p);N.push(...A.n);U.push(...A.u);K.push(...A.c);g.addGroup(off,n,mi);off+=n;}
-  g.setAttribute("position",new T.Float32BufferAttribute(P,3));g.setAttribute("normal",new T.Float32BufferAttribute(N,3));
-  g.setAttribute("uv",new T.Float32BufferAttribute(U,2));g.setAttribute("color",new T.Float32BufferAttribute(K,3));g.computeBoundingSphere();g.computeBoundingBox();return g;}
+const {acc:Acc,tri,quad}=BuildingGeometry;
+const toGeo=FacadeOpening.geometry;
+
 function pip(x,z,pts){let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i][0],zi=pts[i][1],xj=pts[j][0],zj=pts[j][1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))ins=!ins;}return ins;}
 const at=(t,r)=>[C[0]+Math.cos(t)*r,C[1]+Math.sin(t)*r];
 const wrap2=a=>{a%=2*PI;return a<0?a+2*PI:a;};
@@ -64,6 +56,7 @@ function stoneFill(g,W,H,pxm,pym,jh,jw){const rows=Math.ceil(H/(jh*pym))+1;
 /* ───────── 짓기 ───────── */
 let G=null,b=null;
 function build(){
+  const windowBays=BuildingGeometry.openings();
   b=G.BYDONG&&G.BYDONG.get(DONG)||G.B.find(o=>o.dong===DONG);if(!b){console.warn("[SANGSAN] 129동 없음");return;}
   const gh=(window.Roads&&Roads.groundHeight)?Roads.groundHeight:G.hAt;
   // 이름표(기존 이름표 스프라이트의 그림만 바꿔 polish.js 처리 유지)
@@ -181,7 +174,7 @@ function build(){
       const finish=piece==="glass"?(isStair?"stair":idx%4===0?"lit":"glass"):piece==="frame"?"frame":"dark";
       quad(TA,...qs.map(([x,y,d])=>point(x,y,d,n,finish,1,.84-.64*(y-bottom)/height)));
     };
-    FacadeOpening.write(emit,{left,right,bottom,top,depth:isStair?.29:.24,frame:isStair?.075:.055,frameDepth:.08,
+    windowBays.add(emit,{left,right,bottom,top,depth:isStair?.29:.24,frame:isStair?.075:.055,frameDepth:.08,
       verticals:door?[.25,.5,.75]:[],horizontals:isStair?[.2,.4,.6,.8]:door?[.82]:kind==="square"?[.67]:[],sillProjection:kind==="square"?.072:0});
   }
   for(let k=0;k<SEG;k++){const t0=k/SEG*2*PI,t1=(k+1)/SEG*2*PI;const q0=at(t0,R),q1=at(t1,R);const n0=[Math.cos(t0),0,Math.sin(t0)],n1=[Math.cos(t1),0,Math.sin(t1)];
@@ -232,7 +225,7 @@ function build(){
           const o=opening;
           surface(l,r,lo,o.bottom,0,"stone");surface(l,r,o.top,hi,0,"stone");
           surface(l,o.left,o.bottom,o.top,0,"stone");surface(o.right,r,o.bottom,o.top,0,"stone");
-          FacadeOpening.write(emit,{...o,depth:gallery?.94:.25,frame:.066,frameDepth:.08,verticals:gallery?[.49]:[],horizontals:[.68]});
+          windowBays.add(emit,{...o,depth:gallery?.94:.25,frame:.066,frameDepth:.08,verticals:gallery?[.49]:[],horizontals:[.68]});
           if(gallery){
             for(const dy of [.33,.52])surface(o.left,o.right,o.bottom+dy,o.bottom+dy+.046,-.095,"metal");
             surface(l+pitch*.5-.026,l+pitch*.5+.026,o.bottom,o.bottom+.55,-.09,"metal");
@@ -273,7 +266,7 @@ function build(){
     basePatch(l,r,lY,rY,YL);
   }
   for(const [i,o] of baseOpen.entries()){
-    FacadeOpening.write((kind,ps,n)=>{
+    windowBays.add((kind,ps,n)=>{
       const finish=kind==="glass"?(i%3===0?"lit":"glass"):kind==="frame"?"frame":"dark";
       quad(TA,...ps.map(([x,y,d])=>basePt(x,y,d,n,finish)));
     },{...o,depth:.23,frame:.045,frameDepth:.067,horizontals:[.64]});
@@ -303,11 +296,13 @@ function build(){
   /* 재질, 메시 */
   const MT=new T.MeshStandardMaterial({color:"#ffffff",map:tTex,vertexColors:true,roughness:1,metalness:1,roughnessMap:tRm,metalnessMap:tRm,envMap:window.Render?.envMap||null,emissive:0xffcf73,emissiveMap:tEm,emissiveIntensity:0});
   const ML=new T.MeshLambertMaterial({color:"#ffffff",map:lTex,vertexColors:true,emissive:0x000000});
-  const geo=toGeo([[TA,0],[LA,1]]);
+  const {far:geo,permanent,detailed}=windowBays.models([[TA,0],[LA,1]]);
   // buildings.js 가 먼저 일반 건물로 지었으면 그 LOD 지오메트리를 버린다(tick 이 b.bldGeo 없는 건물은 건너뜀)
   if(b.bldGeo){try{b.bldGeo.near&&b.bldGeo.near.dispose();b.bldGeo.far&&b.bldGeo.far.dispose();}catch(e){}b.bldGeo=null;}
   const m=b.mesh;if(m.geometry&&m.geometry!==geo)m.geometry.dispose();m.geometry=geo;m.material=[MT,ML];m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);
   m.castShadow=true;m.receiveShadow=true;m.userData.sangsan=1;m.updateMatrixWorld(true);
+  const updateFacade=FacadeOpening.streamFacade(b,geo,permanent,MOBILE?110:170,
+    ()=>BuildingGeometry.distanceToBuilding(b),detailed,count=>{API.stats.nearBodyTriangles=count;});
 
   /* 현판: 곡면 벽 위쪽, 입구 옆(입구 위 벽). 캔버스 글자, 금속 느낌 */
   const plaque=(()=>{const W=1024,H=200,[c,g]=cv(W,H);g.clearRect(0,0,W,H);
@@ -343,13 +338,13 @@ function build(){
 
   /* 매 0.3초: 거리 숨김, 밤 창문 */
   const NEAR=MOBILE?170:300;const MB=G.MATS&&G.MATS.brick&&G.MATS.brick[1];
-  const tick=()=>{try{const c=G.camera.position,d=Math.hypot(c.x-C[0],c.z-C[1])-RO;const near=d<NEAR;plaque.visible=near;pines.visible=near&&spots.length>0;
+  const tick=()=>{try{updateFacade();const c=G.camera.position,d=Math.hypot(c.x-C[0],c.z-C[1])-RO;const near=d<NEAR;plaque.visible=near;pines.visible=near&&spots.length>0;
     const env=window.Render?.envMap;if(env&&env!==MT.envMap){MT.envMap=env;MT.needsUpdate=true;}
     const e=MB?MB.emissiveIntensity:0,nl=window.NightLights?NightLights.level("lab",0.6):1;MT.emissiveIntensity=e*nl;API.stats.draws=2+(near?1+(pines.visible?1:0):0);}catch(e){}};
   setInterval(tick,300);tick();
   API.C=C;API.R=R;API.mesh=m;API.plaque=plaque;API.pines=pines;
   API.stats=Object.assign(API.stats,{YT0:+YT0.toFixed(2),YW:+YW.toFixed(2),YL:+YL.toFixed(2),wingTop:+wingTop.toFixed(2),entranceDeg:Math.round(wrap2(te)/D2R),wrapDeg:[Math.round(a0/D2R),Math.round(a1/D2R)],
-    windows:WINS.length,pines:spots.length,tris:geo.attributes.position.count/3,tex:TW});
+    windows:WINS.length,pines:spots.length,tris:geo.index.count/3,tex:TW});
   API.ready=true;console.log("[SANGSAN]",JSON.stringify(API.stats));
 }
 // 상자(축 정렬 후 ry 회전): 아랫면 중심 q, 바닥 y0, 크기 w×h×d. uvf(x,y)→[u,v]

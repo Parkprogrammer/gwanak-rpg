@@ -61,7 +61,7 @@ const col=h=>{const c=new T.Color(h);return [c.r,c.g,c.b];};
 function tri(A,a,b,c,ua,ub,uc,k){A.p.push(...a,...b,...c);A.u.push(...ua,...ub,...uc);for(let n=0;n<3;n++)A.c.push(...(Array.isArray(k[0])?k[n]:k));}
 // 사각형 a-b-c-d(둘레 순서). 뒤집힌 면도 DoubleSide 라 보인다
 function quad(A,a,b,c,d,ua,ub,uc,ud,k){tri(A,a,b,c,ua,ub,uc,k);tri(A,a,c,d,ua,uc,ud,k);}
-function toGeo(A,flat){const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(A.p,3));g.setAttribute("uv",new T.Float32BufferAttribute(A.u,2));g.setAttribute("color",new T.Float32BufferAttribute(A.c,3));
+function toGeo(A){if(!A.i)return BuildingGeometry.flatParts([A]);const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(A.p,3));g.setAttribute("uv",new T.Float32BufferAttribute(A.u,2));g.setAttribute("color",new T.Float32BufferAttribute(A.c,3));
   if(A.i)g.setIndex(A.i);g.computeVertexNormals();g.computeBoundingSphere();return g;}
 // 상자(바닥 없음): 중심 x,z, 아래 y0, 크기 w(가로), d(깊이), h, 회전 ry
 function box(A,x,y0,z,w,d,h,ry,k,us){const c=Math.cos(ry),s=Math.sin(ry);const P=(lx,lz,y)=>[x+lx*c+lz*s,y,z-lx*s+lz*c];us=us||1.6;

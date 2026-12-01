@@ -363,47 +363,6 @@ function facMat(dong,fe){const m=new T.MeshLambertMaterial({color:"#ffffff",map:
 
 async function run(G){
   let t0=performance.now();const B=G.B,MATS=G.MATS,scene=G.scene,hAt=window.Roads?.groundHeight||G.hAt;
-  GRIME_T=grimeTex();API._env=envTex();
-  const TRIM={light:new T.MeshLambertMaterial({color:"#ffffff",map:concreteTex("#d6d0c4","rgba(0,0,0,.12)"),vertexColors:true}),
-    dark:new T.MeshLambertMaterial({color:"#ffffff",map:concreteTex("#5d6266","rgba(0,0,0,.25)"),vertexColors:true}),
-    warm:new T.MeshLambertMaterial({color:"#ffffff",map:concreteTex("#cbbfa9","rgba(0,0,0,.14)"),vertexColors:true}),
-    brown:new T.MeshLambertMaterial({color:"#ffffff",map:concreteTex("#5e4b40","rgba(0,0,0,.2)"),vertexColors:true})};
-  const PLINTH=new T.MeshLambertMaterial({color:"#ffffff",map:graniteTex(),vertexColors:true});
-  const SOFFIT=new T.MeshLambertMaterial({color:"#e9e4da",vertexColors:true});
-  const trimOf=st=>st==="glass"||st==="dark"?TRIM.dark:st==="brick"?TRIM.warm:TRIM.light;
-  // 랜드마크 외벽 재질(사진 기반 절차 텍스처)
-  const LMATS={};
-  for(const st in MATS){patchWall(MATS[st][1],GRIME[st]||0.5);if(NL)NL.patch(MATS[st][1],{cells:"auto",seed:0});}
-  const doorM=new T.MeshLambertMaterial({color:"#ffffff",map:doorTex(false),emissive:0xffd9a0,emissiveMap:doorTex(true),emissiveIntensity:0});
-  const ITEM_MATS={canopy:TRIM.light,door:doorM,col:TRIM.light,ac:new T.MeshLambertMaterial({map:acTex()}),tank:new T.MeshLambertMaterial({map:tankTex()}),
-    stair:new T.MeshLambertMaterial({map:stairTex()}),mast:new T.MeshLambertMaterial({color:"#9ea4a8"}),step:PLINTH};
-  const ITEM_GEO={canopy:new T.BoxGeometry(1,1,1),door:new T.BoxGeometry(1,1,1),col:new T.BoxGeometry(1,1,1),ac:new T.BoxGeometry(1,1,1),tank:new T.BoxGeometry(1,1,1),stair:new T.BoxGeometry(1,1,1),
-    mast:new T.CylinderGeometry(0.5,0.5,1,6),step:new T.BoxGeometry(1,1,1)};
-  for(const k in ITEM_GEO)ITEM_GEO[k].translate(0,0.5,0);// 바닥 기준
-  // 박스 소품(정점색 없는 재질)에 정점색이 필요한 TRIM 을 쓰므로, 소품용 TRIM 은 정점색 끈 복제본
-  ITEM_MATS.canopy=ITEM_MATS.col=TRIM.light.clone();ITEM_MATS.canopy.vertexColors=false;ITEM_MATS.step=PLINTH.clone();ITEM_MATS.step.vertexColors=false;
-  // 기둥 재질: 검은 화강석(행정관), 어두운 회색 석재(관정관), 밝은 콘크리트(중앙도서관)
-  {const gt=PLINTH.map.clone();gt.repeat.set(1,1);ITEM_MATS.colgranite=new T.MeshLambertMaterial({color:"#4a505a",map:gt});
-   ITEM_MATS.colstoneDark=new T.MeshLambertMaterial({color:"#ffffff",map:concreteTex("#858389","rgba(0,0,0,.3)")});ITEM_MATS.collight=ITEM_MATS.col;
-   ITEM_MATS.louver=new T.MeshLambertMaterial({color:"#a4513a"});
-   for(const k of ["colgranite","colstoneDark","collight","louver"])ITEM_GEO[k]=ITEM_GEO.col;}
-
-  // 옥상 마감 재질(공유): 동 번호 해시로 고른다
-  const ROOFM={};
-  const roofKind=(b,st,lm)=>{if(lm&&lm.garden)return "garden";const h=hashS("roof"+(b.dong||b.name||b.i))%100;
-    if(st==="glass"||st==="dark")return h<45?"dark":h<80?"grey":"gravel";if(b.k==="dorm")return h<45?"tile":h<75?"grey":"green";
-    return h<26?"green":h<54?"grey":h<70?"gravel":h<88?"tile":"dark";};
-  const roofUse={};
-  // 유리 커튼월: PBR(MeshStandard) — 창은 매끈한 반사, 틀은 거칠게. 환경맵은 렌더 스레드의 window.Render.envMap(없으면 하늘 그림)
-  const GL0=MATS.glass&&MATS.glass[1];let GLASS_STD=null;
-  if(GL0){const [c,g]=cv(64);const w=WIN.glass;g.fillStyle="rgb(0,150,50)";g.fillRect(0,0,64,64);g.fillStyle="rgb(0,40,105)";g.fillRect(w[0]*64,w[1]*64,(w[2]-w[0])*64,(w[3]-w[1])*64);
-    const rm=tex(c,1/BAY,1/FLOOR,false);rm.flipY=false;
-    GLASS_STD=new T.MeshStandardMaterial({color:"#ffffff",map:GL0.map,emissive:0xffcf73,emissiveMap:GL0.emissiveMap,emissiveIntensity:0,roughness:1,metalness:1,roughnessMap:rm,metalnessMap:rm,envMap:(window.Render&&Render.envMap)||API._env,envMapIntensity:1});
-    patchWall(GLASS_STD,GRIME.glass);setInterior(GLASS_STD,WIN.glass,BAY,0.35);if(NL)NL.patch(GLASS_STD,{cells:"auto",seed:0});}
-  // 사진 외벽(textures.js)에도 창 안쪽 방 흉내(가까운 건물만)
-  for(const st in MATS)if(WIN[st])setInterior(MATS[st][1],WIN[st],BAY,st==="glass"?0.35:0.5);
-  const FMATS={};let nFac=0;
-  const NODES=G.NODES||[];let nEnt=0,nRoof=0,nFix=0,nLow=0,nLm=0,nFail=0;const fixed=[];
   const fallbackBuildings=[];
   for(const b of B){
     if(G.D.b[b.i].osmWay===1138174384&&window.GatePlaza&&!GatePlaza.off){b.custom=true;continue;}
@@ -440,6 +399,51 @@ async function run(G){
     if(b.dong==="103"&&QS.get("kyu")!=="0"){b.custom=true;continue;}// 규장각은 kyujanggak.js 가 따로 짓는다(충돌, 길찾기, 클릭은 b.p, b.mesh 그대로)
     fallbackBuildings.push(b);
   }
+  GRIME_T=grimeTex();API._env=envTex();
+  const hasGeneric=fallbackBuildings.length>0;
+  const TRIM=hasGeneric?{light:new T.MeshLambertMaterial({color:"#ffffff",map:concreteTex("#d6d0c4","rgba(0,0,0,.12)"),vertexColors:true}),
+    dark:new T.MeshLambertMaterial({color:"#ffffff",map:concreteTex("#5d6266","rgba(0,0,0,.25)"),vertexColors:true}),
+    warm:new T.MeshLambertMaterial({color:"#ffffff",map:concreteTex("#cbbfa9","rgba(0,0,0,.14)"),vertexColors:true}),
+    brown:new T.MeshLambertMaterial({color:"#ffffff",map:concreteTex("#5e4b40","rgba(0,0,0,.2)"),vertexColors:true})}:{};
+  const PLINTH=hasGeneric&&new T.MeshLambertMaterial({color:"#ffffff",map:graniteTex(),vertexColors:true});
+  const SOFFIT=hasGeneric&&new T.MeshLambertMaterial({color:"#e9e4da",vertexColors:true});
+  const trimOf=st=>st==="glass"||st==="dark"?TRIM.dark:st==="brick"?TRIM.warm:TRIM.light;
+  // 랜드마크 외벽 재질(사진 기반 절차 텍스처)
+  const LMATS={};
+  for(const st in MATS){patchWall(MATS[st][1],GRIME[st]||0.5);if(NL)NL.patch(MATS[st][1],{cells:"auto",seed:0});}
+  const doorM=hasGeneric&&new T.MeshLambertMaterial({color:"#ffffff",map:doorTex(false),emissive:0xffd9a0,emissiveMap:doorTex(true),emissiveIntensity:0});
+  const ITEM_MATS=hasGeneric?{canopy:TRIM.light,door:doorM,col:TRIM.light,ac:new T.MeshLambertMaterial({map:acTex()}),tank:new T.MeshLambertMaterial({map:tankTex()}),
+    stair:new T.MeshLambertMaterial({map:stairTex()}),mast:new T.MeshLambertMaterial({color:"#9ea4a8"}),step:PLINTH}:{};
+  let ITEM_GEO;
+  if(hasGeneric){
+    const cube=new T.BoxGeometry(1,1,1).translate(0,.5,0);
+    ITEM_GEO={canopy:cube,door:cube,col:cube,ac:cube,tank:cube,stair:cube,
+      mast:new T.CylinderGeometry(.5,.5,1,6).translate(0,.5,0),step:cube};// 바닥 기준
+    // 박스 소품(정점색 없는 재질)에 정점색이 필요한 TRIM 을 쓰므로, 소품용 TRIM 은 정점색 끈 복제본
+    ITEM_MATS.canopy=ITEM_MATS.col=TRIM.light.clone();ITEM_MATS.canopy.vertexColors=false;ITEM_MATS.step=PLINTH.clone();ITEM_MATS.step.vertexColors=false;
+    // 기둥 재질: 검은 화강석(행정관), 어두운 회색 석재(관정관), 밝은 콘크리트(중앙도서관)
+    {const gt=PLINTH.map.clone();gt.repeat.set(1,1);ITEM_MATS.colgranite=new T.MeshLambertMaterial({color:"#4a505a",map:gt});
+     ITEM_MATS.colstoneDark=new T.MeshLambertMaterial({color:"#ffffff",map:concreteTex("#858389","rgba(0,0,0,.3)")});ITEM_MATS.collight=ITEM_MATS.col;
+     ITEM_MATS.louver=new T.MeshLambertMaterial({color:"#a4513a"});
+     for(const k of ["colgranite","colstoneDark","collight","louver"])ITEM_GEO[k]=ITEM_GEO.col;}
+  }
+
+  // 옥상 마감 재질(공유): 동 번호 해시로 고른다
+  const ROOFM={};
+  const roofKind=(b,st,lm)=>{if(lm&&lm.garden)return "garden";const h=hashS("roof"+(b.dong||b.name||b.i))%100;
+    if(st==="glass"||st==="dark")return h<45?"dark":h<80?"grey":"gravel";if(b.k==="dorm")return h<45?"tile":h<75?"grey":"green";
+    return h<26?"green":h<54?"grey":h<70?"gravel":h<88?"tile":"dark";};
+  const roofUse={};
+  // 유리 커튼월: PBR(MeshStandard) — 창은 매끈한 반사, 틀은 거칠게. 환경맵은 렌더 스레드의 window.Render.envMap(없으면 하늘 그림)
+  const GL0=MATS.glass&&MATS.glass[1];let GLASS_STD=null;
+  if(hasGeneric&&GL0){const [c,g]=cv(64);const w=WIN.glass;g.fillStyle="rgb(0,150,50)";g.fillRect(0,0,64,64);g.fillStyle="rgb(0,40,105)";g.fillRect(w[0]*64,w[1]*64,(w[2]-w[0])*64,(w[3]-w[1])*64);
+    const rm=tex(c,1/BAY,1/FLOOR,false);rm.flipY=false;
+    GLASS_STD=new T.MeshStandardMaterial({color:"#ffffff",map:GL0.map,emissive:0xffcf73,emissiveMap:GL0.emissiveMap,emissiveIntensity:0,roughness:1,metalness:1,roughnessMap:rm,metalnessMap:rm,envMap:(window.Render&&Render.envMap)||API._env,envMapIntensity:1});
+    patchWall(GLASS_STD,GRIME.glass);setInterior(GLASS_STD,WIN.glass,BAY,0.35);if(NL)NL.patch(GLASS_STD,{cells:"auto",seed:0});}
+  // 사진 외벽(textures.js)에도 창 안쪽 방 흉내(가까운 건물만)
+  for(const st in MATS)if(WIN[st])setInterior(MATS[st][1],WIN[st],BAY,st==="glass"?0.35:0.5);
+  const FMATS={};let nFac=0;
+  const NODES=G.NODES||[];let nEnt=0,nRoof=0,nFix=0,nLow=0,nLm=0,nFail=0;const fixed=[];
   // 번호가 있는 일반 건물이 사진 외벽을 쓸 때만 목록을 받는다.
   const hasDong=b=>b.dong&&!/^_/.test(b.dong);
   let FAC={};
@@ -513,45 +517,19 @@ async function run(G){
       }
       sd=1+(b.i*7919)%2147483646;
       const s=Math.sign(area(p))||1;
-      const W=Acc(),TR=Acc(),PL=Acc(),RF=Acc(),RC=Acc(),SO=Acc();
+      const TR=Acc(),RF=Acc();
       const gl=q=>floorRise?Math.max(anchor,ground(q[0],q[1])-base):hAt(q[0],q[1])-base;// 꼭짓점 지면(로컬)
       const vOff=Math.floor(rnd()*8)*FLOOR;// 밤 창문, 사진 반복이 건물마다 다르게(층 단위 이동)
       const bayW=fe?(+fe.tileWidthM||12)/Math.max(1,Math.round(fe.baysPerTile||(+fe.tileWidthM||12)/3)):BAY;
       const rec=lm&&lm.recess?lm.recess:null;let inner=null,recTop=0;
       const recH=rec?rec.fl*floorH:0;const recAt=g=>Math.min(Math.max(g,0.3)+recH,wallTop-2);
       if(rec){inner=inset(rec.fromOrig?pO:p,rec.d);recTop=anchor+recH;if(!inner||anchor+recH>wallTop-2)inner=null;}
-      const walls=(poly,y0f,y1f,acc,isRec)=>{const n=poly.length;const top=typeof y1f==="function"?y1f:()=>y1f;
-        for(let i=0;i<n;i++){const a=poly[i],c=poly[(i+1)%n];const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<0.05)continue;
-          // 바깥 법선: 면적 부호 +이면 오른쪽(dz,-dx)
-          const nx=dz/L*s,nz=-dx/L*s;
-          const nb=Math.max(1,Math.round(L/bayW));const us=L<2.5?1:nb*bayW/L;const u0=((b.i*31+i*7)%4)*bayW;
-          const ua=u0,ub=u0+L*us;const f=0.94+((b.i*13+i*29)%10)/110;// 벽면별 밝기 차(가까이, 멀리 지오메트리가 같게 결정적)
-          const ga=gl(a),gc=gl(c);
-          const yA0=y0f(ga),yC0=y0f(gc),yA1=top(ga),yC1=top(gc);
-          // AO 가 들어갈 중간 줄: 지면+3.2m
-          const mA=Math.min(yA1,Math.max(yA0,ga+3.2)),mC=Math.min(yC1,Math.max(yC0,gc+3.2));
-          const V=y=>-(y-anchor)*vs+vOff;
-          const kb=0.8*f,km=0.97*f,kt=1.0*f;
-          quad(acc,a,c,yA0,yC0,mA,mC,[nx,nz],ua,ub,V(yA0),V(yC0),V(mA),V(mC),kb,kb,km,km,lit);
-          quad(acc,a,c,mA,mC,yA1,yC1,[nx,nz],ua,ub,V(mA),V(mC),V(yA1),V(yC1),km,km,kt,kt,lit);
-          if(!isRec){// 1층 화강석 띠
-            quad(PL,a,c,0,0,Math.max(0.1,ga+0.55),Math.max(0.1,gc+0.55),[nx,nz],0,L,0,0,-Math.max(0.1,ga+0.55),-Math.max(0.1,gc+0.55),0.8*f,0.8*f,0.95*f,0.95*f,1);}
-        }};
-      if(inner){
-        walls(inner,()=>0,recAt,RC,true);
-        // 안쪽 벽 아래 화강석 띠
-        for(let i=0;i<inner.length;i++){const a=inner[i],c=inner[(i+1)%inner.length];const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<0.05)continue;const ga=gl(a),gc=gl(c);
-          quad(PL,a,c,0,0,Math.max(0.1,ga+0.4),Math.max(0.1,gc+0.4),[dz/L*s,-dx/L*s],0,L,0,0,-ga-0.4,-gc-0.4,0.75,0.75,0.9,0.9,1);}
-        walls(p,recAt,wallTop,W,true);
-        cap(SO,p,[inner],(x,z)=>recAt(hAt(x,z)-base),false,1,0.78);
-        // 열주
+      if(inner){ // 열주
         const cs=rec.col;for(let i=0;i<p.length;i++){const a=p[i],c=p[(i+1)%p.length];const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<cs*0.8)continue;
           const nx=dz/L*s,nz=-dx/L*s;const n=Math.max(1,Math.round(L/cs));for(let j=0;j<=n;j++){const t=j/n;const x=a[0]+dx*t-nx*((rec.colW||0.75)*0.5+0.15),z=a[1]+dz*t-nz*((rec.colW||0.75)*0.5+0.15);const g=hAt(x,z);
             const cw=rec.colW||0.75;addItem("col"+(rec.colMat||"light"),x,g-0.3,z,cw,recAt(g-base)+base-g+0.3,cw,Math.atan2(-dz,dx),b);}}
         nLm++;
-      }else walls(p,g=>Math.max(0.1,g+0.55),wallTop,W,false);
-      // 파라펫(바깥, 안쪽) + 옥상
-      const corn=lm&&lm.cornice?lm.cornice:0;
+      }
       if(hip){// 전통 기와 모임지붕(우진각): 처마 1m 내밀고, 2.2m 들일 때마다 1.2m 오르는 고리를 쌓고 위는 평평한 용마루 면
         const rings=[offsetRaw(p,-1.0)],ys=[wallTop-0.25];
         for(let k=1;k<=6;k++){const q=inset(p,k*2.2);if(!q)break;rings.push(q);ys.push(wallTop+k*1.2);}
@@ -565,26 +543,60 @@ async function run(G){
             else{tri(RF,A3,C3,B3,n,[u,v0],[u+L,v1],[u+L,v0],1,1,1,1);tri(RF,A3,D3,C3,n,[u,v0],[u,v1],[u+L,v1],1,1,1,1);}u+=L;}}
         cap(RF,rings[rings.length-1],null,ys[ys.length-1],true,1,1);
         cap(TR,rings[0],[p],wallTop-0.25,false,1,0.7);// 처마 밑
-      }else{
-      for(let i=0;i<p.length;i++){const a=p[i],c=p[(i+1)%p.length];const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<0.05)continue;const nx=dz/L*s,nz=-dx/L*s;
-        quad(TR,a,c,wallTop-corn,wallTop-corn,H,H,[nx,nz],0,L,0,0,-(PARA+corn),-(PARA+corn),0.92,0.92,1,1,1);
-        const ia=[a[0]-nx*0.02,a[1]-nz*0.02],ic=[c[0]-nx*0.02,c[1]-nz*0.02];// 안쪽 면(살짝 안으로)
-        quad(TR,ia,ic,roofY,roofY,H,H,[-nx,-nz],0,L,0,0,-(H-roofY),-(H-roofY),0.7,0.7,0.9,0.9,1);}
-      cap(RF,p,null,roofY,true,1,1);}
+      }
+      function makeNear(){
+        const W=Acc(),PL=Acc(),RC=Acc(),SO=Acc();
+        const walls=(poly,y0f,y1f,acc,isRec)=>{const n=poly.length;const top=typeof y1f==="function"?y1f:()=>y1f;
+          for(let i=0;i<n;i++){const a=poly[i],c=poly[(i+1)%n];const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<0.05)continue;
+            // 바깥 법선: 면적 부호 +이면 오른쪽(dz,-dx)
+            const nx=dz/L*s,nz=-dx/L*s;
+            const nb=Math.max(1,Math.round(L/bayW));const us=L<2.5?1:nb*bayW/L;const u0=((b.i*31+i*7)%4)*bayW;
+            const ua=u0,ub=u0+L*us;const f=0.94+((b.i*13+i*29)%10)/110;// 벽면별 밝기 차(가까이, 멀리 지오메트리가 같게 결정적)
+            const ga=gl(a),gc=gl(c);
+            const yA0=y0f(ga),yC0=y0f(gc),yA1=top(ga),yC1=top(gc);
+            // AO 가 들어갈 중간 줄: 지면+3.2m
+            const mA=Math.min(yA1,Math.max(yA0,ga+3.2)),mC=Math.min(yC1,Math.max(yC0,gc+3.2));
+            const V=y=>-(y-anchor)*vs+vOff;
+            const kb=0.8*f,km=0.97*f,kt=1.0*f;
+            quad(acc,a,c,yA0,yC0,mA,mC,[nx,nz],ua,ub,V(yA0),V(yC0),V(mA),V(mC),kb,kb,km,km,lit);
+            quad(acc,a,c,mA,mC,yA1,yC1,[nx,nz],ua,ub,V(mA),V(mC),V(yA1),V(yC1),km,km,kt,kt,lit);
+            if(!isRec){// 1층 화강석 띠
+              quad(PL,a,c,0,0,Math.max(0.1,ga+0.55),Math.max(0.1,gc+0.55),[nx,nz],0,L,0,0,-Math.max(0.1,ga+0.55),-Math.max(0.1,gc+0.55),0.8*f,0.8*f,0.95*f,0.95*f,1);}
+          }};
+        if(inner){
+          walls(inner,()=>0,recAt,RC,true);
+          // 안쪽 벽 아래 화강석 띠
+          for(let i=0;i<inner.length;i++){const a=inner[i],c=inner[(i+1)%inner.length];const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<0.05)continue;const ga=gl(a),gc=gl(c);
+            quad(PL,a,c,0,0,Math.max(0.1,ga+0.4),Math.max(0.1,gc+0.4),[dz/L*s,-dx/L*s],0,L,0,0,-ga-0.4,-gc-0.4,0.75,0.75,0.9,0.9,1);}
+          walls(p,recAt,wallTop,W,true);
+          cap(SO,p,[inner],(x,z)=>recAt(hAt(x,z)-base),false,1,0.78);
+        }else walls(p,g=>Math.max(0.1,g+0.55),wallTop,W,false);
+        // 파라펫(바깥, 안쪽) + 옥상
+        const corn=lm&&lm.cornice?lm.cornice:0;
+        if(!hip){
+        for(let i=0;i<p.length;i++){const a=p[i],c=p[(i+1)%p.length];const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<0.05)continue;const nx=dz/L*s,nz=-dx/L*s;
+          quad(TR,a,c,wallTop-corn,wallTop-corn,H,H,[nx,nz],0,L,0,0,-(PARA+corn),-(PARA+corn),0.92,0.92,1,1,1);
+          const ia=[a[0]-nx*0.02,a[1]-nz*0.02],ic=[c[0]-nx*0.02,c[1]-nz*0.02];// 안쪽 면(살짝 안으로)
+          quad(TR,ia,ic,roofY,roofY,H,H,[-nx,-nz],0,L,0,0,-(H-roofY),-(H-roofY),0.7,0.7,0.9,0.9,1);}
+        cap(RF,p,null,roofY,true,1,1);}
+        const groups=[[RF,0],[W,1],[TR,2],[PL,3]];
+        if(inner)groups.push([RC,4],[SO,5]);
+        return toGeo(groups);
+      }
       // 실사 외벽(facades.json)이 있으면 우선, 다음 랜드마크 절차 외벽, 없으면 기존 재질
       let wallM=LMATS[wall]||(st==="glass"&&GLASS_STD)||MATS[st][1];
       if(fe){if(!FMATS[b.dong]){FMATS[b.dong]=facMat(b.dong,fe);patchWall(FMATS[b.dong],GRIME[st]||0.4);if(NL){const fpt=Math.max(1,Math.round(fe.floorsPerTile||1)),tw=+fe.tileWidthM||BAY*2;NL.patch(FMATS[b.dong],{cells:[Math.max(1,Math.round(fe.baysPerTile||tw/3)),fpt],base:1});}}wallM=FMATS[b.dong];nFac++;}
       const recM=rec?(rec.mat==="glass"&&GLASS_STD?GLASS_STD:MATS[rec.mat]?MATS[rec.mat][1]:MATS.glass[1]):null;
-      const list=[[RF,0],[W,1],[TR,2],[PL,3]];roofUse[rk]=(roofUse[rk]||0)+1;let roofM=ROOFM[rk];if(fe&&/^#/.test(fe.roof||"")){roofM=roofM.clone();roofM.color.set(fe.roof);}const mats=[roofM,wallM,lm&&lm.trim?TRIM[lm.trim]:trimOf(st),PLINTH];
-      if(inner){list.push([RC,4],[SO,5]);mats.push(recM,SOFFIT);}
+      roofUse[rk]=(roofUse[rk]||0)+1;let roofM=ROOFM[rk];if(fe&&/^#/.test(fe.roof||"")){roofM=roofM.clone();roofM.color.set(fe.roof);}const mats=[roofM,wallM,lm&&lm.trim?TRIM[lm.trim]:trimOf(st),PLINTH];
+      if(inner)mats.push(recM,SOFFIT);
       // 먼 거리용: 벽 한 덩어리(0~H) + 지붕, 그룹 2개(그리기 호출 2) — 같은 재질, 같은 UV
       const FW=Acc(),FR=Acc();
       for(let i=0;i<p.length;i++){const a=p[i],c=p[(i+1)%p.length];const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<0.05)continue;const nx=dz/L*s,nz=-dx/L*s;
         const nb=Math.max(1,Math.round(L/bayW)),us=L<2.5?1:nb*bayW/L,u0=((b.i*31+i*7)%4)*bayW,f=0.94+((b.i*13+i*29)%10)/110;const V=y=>-(y-anchor)*vs+vOff;
         const top=hip?wallTop:H;quad(FW,a,c,0,0,top,top,[nx,nz],u0,u0+L*us,V(0),V(0),V(top),V(top),0.85*f,0.85*f,f,f,lit);}
       if(!hip)cap(FR,p,null,H,true,1,1);
-      const old=b.mesh.geometry;const gNear=toGeo(list),gFar=toGeo([[hip?RF:FR,0],[FW,1]],true);b.mesh.geometry=gFar;b.mesh.material=mats;old.dispose();
-      b.bldGeo={near:gNear,far:gFar,cur:"far",r:Math.hypot(b.bb[2]-b.bb[0],b.bb[3]-b.bb[1])/2};
+      const old=b.mesh.geometry;const gFar=toGeo([[hip?RF:FR,0],[FW,1]],true);b.mesh.geometry=gFar;b.mesh.material=mats;old.dispose();
+      b.bldGeo={near:null,makeNear,far:gFar,cur:"far",r:Math.hypot(b.bb[2]-b.bb[0],b.bb[3]-b.bb[1])/2};
       b.bld={roofY:base+roofY,wallTop:base+wallTop,floorH,anchor:base+anchor};
 
       // 출입구: 이름 있는 캠퍼스 건물, 문(길 노드)에서 가장 가까운 6m 이상 벽
@@ -622,14 +634,21 @@ async function run(G){
       // 실패한 건물: 원래 돌출 지오메트리에 정점색, 밝기 속성만 채워 검게 나오지 않게
       const g=b.mesh.geometry;if(g&&!g.attributes.color){const n=g.attributes.position.count;g.setAttribute("color",new T.BufferAttribute(new Float32Array(n*3).fill(1),3));g.setAttribute("blit",new T.BufferAttribute(new Float32Array(n).fill(1),1));}}
   }
-  // 종류별 InstancedMesh 하나씩(처음엔 모두 0 크기, tick 이 가까운 건물 것만 채움)
-  let nInst=0;const IMS={};const ZERO=new T.Matrix4().makeScale(0,0,0);const SHADOW=new Set(["stair","tank","canopy","colgranite","colstoneDark","collight","mast"]);
-  for(const type in ITEMS){const L=ITEMS[type];const im=new T.InstancedMesh(ITEM_GEO[type],ITEM_MATS[type],L.length);
-    for(let i=0;i<L.length;i++)im.setMatrixAt(i,ZERO);im.instanceMatrix.setUsage(T.DynamicDrawUsage);im.instanceMatrix.needsUpdate=true;im.castShadow=SHADOW.has(type);im.receiveShadow=true;im.frustumCulled=false;
-    im.userData.bld=type;scene.add(im);IMS[type]=im;nInst+=L.length;}
-  // 건물별 소품 인덱스
-  const byB=new Map();for(const type in ITEMS)ITEMS[type].forEach((it,i)=>{if(!it.b)return;if(!byB.has(it.b))byB.set(it.b,[]);byB.get(it.b).push([IMS[type],i,it.m]);});
-  const shownB=new Set();
+  // Pack only nearby props at the front of each instance buffer. Mesh.count
+  // prevents far or destroyed buildings' props from being submitted to WebGL.
+  let nInst=0;
+  const IMS={},byB=new Map(),shownB=new Set();
+  const SHADOW=new Set(["stair","tank","canopy","colgranite","colstoneDark","collight","mast"]);
+  for(const [type,items] of Object.entries(ITEMS)){
+    const im=new T.InstancedMesh(ITEM_GEO[type],ITEM_MATS[type],items.length);
+    im.count=0;im.instanceMatrix.setUsage(T.DynamicDrawUsage);im.castShadow=SHADOW.has(type);
+    im.receiveShadow=true;im.frustumCulled=false;im.userData.bld=type;im.userData.__pfDone=1;
+    scene.add(im);IMS[type]=im;nInst+=items.length;
+    for(const {b} of items){
+      if(!byB.has(b))byB.set(b,new Set());
+      byB.get(b).add(type);
+    }
+  }
 
   // 창 하늘 반사: 사진 외벽(textures.js)이 붙은 뒤 창 위치 마스크로
   const ENV=API._env;const REFL={glass:0.5,brick:0.32,concrete:0.32,dorm:0.28,stone:0.3,dark:0.35};
@@ -644,16 +663,30 @@ async function run(G){
   const NEAR=MOBILE?170:300;const cam=G.camera;
   function tick(){try{
     const cp=cam.position;const dirty=new Set();let nNear=0;
-    for(const b of B){const bg=b.bldGeo;if(!bg)continue;
+    for(const b of fallbackBuildings){const bg=b.bldGeo;if(!bg)continue;
       // 전용 모듈이 나중에 b.mesh 지오메트리를 바꿨으면(b.custom 또는 지오메트리가 우리 것이 아님) 다시 덮어쓰지 않고 손을 뗀다. 우리 소품도 치운다
-      if(b.custom||(b.mesh.geometry!==bg.near&&b.mesh.geometry!==bg.far)){b.bldGeo=null;const l=byB.get(b);if(l){for(const [im,i] of l){im.setMatrixAt(i,ZERO);dirty.add(im);}byB.delete(b);}shownB.delete(b);continue;}
-      const d=Math.hypot(b.c[0]-cp.x,b.c[1]-cp.z)-bg.r;const near=d<NEAR&&b.mesh.visible;
+      if(b.custom||(b.mesh.geometry!==bg.near&&b.mesh.geometry!==bg.far)){b.bldGeo=null;const l=byB.get(b);if(l){for(const type of l)dirty.add(type);byB.delete(b);}shownB.delete(b);continue;}
+      const d=Math.hypot(b.c[0]-cp.x,b.c[1]-cp.z)-bg.r;const near=d<NEAR&&b.mesh.visible&&!b.collapsed;
       const want=near?"near":"far";if(near)nNear++;
-      if(bg.cur!==want){bg.cur=want;b.mesh.geometry=near?bg.near:bg.far;}
+      if(near&&!bg.near&&!bg.queued){
+        bg.queued=true;
+        BuildQueue.slices("building-"+b.i,()=>{
+          bg.queued=false;
+          if(b.bldGeo!==bg||b.custom||b.collapsed||!b.mesh.visible||b.mesh.geometry!==bg.far)return true;
+          if(Math.hypot(b.c[0]-cam.position.x,b.c[1]-cam.position.z)-bg.r>=NEAR)return true;
+          bg.near=bg.makeNear();bg.makeNear=null;bg.cur="near";b.mesh.geometry=bg.near;
+          return true;
+        });
+      }
+      if(bg.cur!==want&&(!near||bg.near)){bg.cur=want;b.mesh.geometry=near?bg.near:bg.far;}
       const list=byB.get(b);if(!list)continue;if(near===shownB.has(b))continue;if(near)shownB.add(b);else shownB.delete(b);
-      for(const [im,i,m] of list){im.setMatrixAt(i,near?m:ZERO);dirty.add(im);}}
-    for(const im of dirty)im.instanceMatrix.needsUpdate=true;API.stats.near=nNear;
-    const e=MATS.brick?MATS.brick[1].emissiveIntensity:0;for(const k in LMATS)LMATS[k].emissiveIntensity=e;for(const k in FMATS){const m=FMATS[k];m.emissiveIntensity=e;if(m.envMap&&m.userData.refl!=null)m.reflectivity=m.userData.refl*(0.15+0.85*clamp(1-e/0.8,0,1));}doorM.emissiveIntensity=e*1.4*(NL?Math.min(1,NL.bright*1.4):1);const dayK=clamp(1-e/0.8,0,1);
+      for(const type of list)dirty.add(type);}
+    for(const type of dirty){
+      const im=IMS[type];let count=0;
+      for(const item of ITEMS[type])if(shownB.has(item.b))im.setMatrixAt(count++,item.m);
+      im.count=count;im.instanceMatrix.needsUpdate=true;
+    }API.stats.near=nNear;
+    const e=MATS.brick?MATS.brick[1].emissiveIntensity:0;for(const k in LMATS)LMATS[k].emissiveIntensity=e;for(const k in FMATS){const m=FMATS[k];m.emissiveIntensity=e;if(m.envMap&&m.userData.refl!=null)m.reflectivity=m.userData.refl*(0.15+0.85*clamp(1-e/0.8,0,1));}if(doorM)doorM.emissiveIntensity=e*1.4*(NL?Math.min(1,NL.bright*1.4):1);const dayK=clamp(1-e/0.8,0,1);
     for(const st in MATS){const m=MATS[st][1];if(m.envMap&&m.userData.refl!=null)m.reflectivity=m.userData.refl*(0.15+0.85*dayK);}
     for(const k in LMATS){const m=LMATS[k];if(m.envMap)m.reflectivity=m.userData.refl*(0.15+0.85*dayK);}
     U_DAY.value=dayK;

@@ -61,12 +61,14 @@ function atlas(){const S=MOBILE?512:1024;const [mc,mg]=cv(S),[rc,rg]=cv(256),[ec
   A.redraw({});return A;}
 
 /* ───────── 지오메트리 ───────── */
-function Acc(){return {pos:[],nor:[],uv:[],col:[]};}
-function vtx(A,p,n,u,c){A.pos.push(p[0],p[1],p[2]);A.nor.push(n[0],n[1],n[2]);A.uv.push(u[0],u[1]);A.col.push(c[0],c[1],c[2]);}
-function quad4(A,P,n,U,K){const e1=[P[1][0]-P[0][0],P[1][1]-P[0][1],P[1][2]-P[0][2]],e2=[P[2][0]-P[0][0],P[2][1]-P[0][1],P[2][2]-P[0][2]];
+function Acc(){return {pos:[],nor:[],uv:[],col:[],indices:[]};}
+function vtx(A,p,n,u,c){A.indices.push(A.pos.length/3);A.pos.push(p[0],p[1],p[2]);A.nor.push(n[0],n[1],n[2]);A.uv.push(u[0],u[1]);A.col.push(c[0],c[1],c[2]);}
+function quad4(A,P,n,U,K){if(!A)return;const e1=[P[1][0]-P[0][0],P[1][1]-P[0][1],P[1][2]-P[0][2]],e2=[P[2][0]-P[0][0],P[2][1]-P[0][1],P[2][2]-P[0][2]];
   const cx=e1[1]*e2[2]-e1[2]*e2[1],cy=e1[2]*e2[0]-e1[0]*e2[2],cz=e1[0]*e2[1]-e1[1]*e2[0];
   if(cx*n[0]+cy*n[1]+cz*n[2]<0){P=[P[0],P[3],P[2],P[1]];U=[U[0],U[3],U[2],U[1]];K=[K[0],K[3],K[2],K[1]];}
-  vtx(A,P[0],n,U[0],K[0]);vtx(A,P[1],n,U[1],K[1]);vtx(A,P[2],n,U[2],K[2]);vtx(A,P[0],n,U[0],K[0]);vtx(A,P[2],n,U[2],K[2]);vtx(A,P[3],n,U[3],K[3]);}
+  const first=A.pos.length/3;
+  vtx(A,P[0],n,U[0],K[0]);vtx(A,P[1],n,U[1],K[1]);vtx(A,P[2],n,U[2],K[2]);
+  A.indices.push(first,first+2);vtx(A,P[3],n,U[3],K[3]);}
 const W=[1,1,1];const K4=k=>[k,k,k,k];
 // 칸 uv: r 영역의 가로 0~fu, 세로 아래 fv 만큼(위 기준)
 const cellUV=(r,fu,fv,mir)=>{const u0=r[0]+0.002,u1=r[0]+(r[2]-r[0])*fu-0.002,vt=r[1]+0.002,vb=r[1]+(r[3]-r[1])*fv-0.002;return mir?[[u1,vb],[u0,vb],[u0,vt],[u1,vt]]:[[u0,vb],[u1,vb],[u1,vt],[u0,vt]];};
@@ -77,15 +79,27 @@ function box8(A,c,k,r){const ctr=[0,0,0];for(const p of c){ctr[0]+=p[0]/8;ctr[1]
     let n=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];const fc=[0,0,0];for(const p of P){fc[0]+=p[0]/4;fc[1]+=p[1]/4;fc[2]+=p[2]/4;}
     if(n[0]*(fc[0]-ctr[0])+n[1]*(fc[1]-ctr[1])+n[2]*(fc[2]-ctr[2])<0){P=[P[0],P[3],P[2],P[1]];n=n.map(v=>-v);}const L=Math.hypot(...n)||1;n=n.map(v=>v/L);
     quad4(A,P,n,typeof r==="function"?r(fi):midUV(r),fi===0?K4(k):K4(k.map(v=>v*0.85)));});}
-function boxR(A,x,y0,z,sx,sy,sz,ry,k,r){const cs=Math.cos(ry||0),sn=Math.sin(ry||0);const c=[];
+function boxR(A,x,y0,z,sx,sy,sz,ry,k,r){if(!A)return;const cs=Math.cos(ry||0),sn=Math.sin(ry||0);const c=[];
   for(const yy of [y0,y0+sy])for(const [lx,lz] of [[-sx/2,-sz/2],[sx/2,-sz/2],[sx/2,sz/2],[-sx/2,sz/2]])c.push([x+lx*cs+lz*sn,yy,z-lx*sn+lz*cs]);box8(A,c,k,r||R.plain);}
-function capUp(A,poly,y,r,k){const V=poly.map(p=>new T.Vector2(p[0],p[1]));if(T.ShapeUtils.isClockWise(V))V.reverse();
+function capUp(A,poly,y,r,k){if(!A)return;const V=poly.map(p=>new T.Vector2(p[0],p[1]));if(T.ShapeUtils.isClockWise(V))V.reverse();
   const f=T.ShapeUtils.triangulateShape(V,[]);const u=(r[0]+r[2])/2,v=(r[1]+r[3])/2;
   for(const t of f){const a=V[t[0]],b=V[t[1]],c=V[t[2]];const cr=(b.y-a.y)*(c.x-a.x)-(b.x-a.x)*(c.y-a.y);const tri=cr>0?[a,b,c]:[a,c,b];
     for(const q of tri)vtx(A,[q.x,y,q.y],[0,1,0],[u,v],k||W);}}
-function toGeo(list){let n=0;for(const A of list)n+=A.pos.length/3;const pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2),cl=new Float32Array(n*3);let o=0;
-  for(const A of list){const k=A.pos.length/3;pos.set(A.pos,o*3);nor.set(A.nor,o*3);uv.set(A.uv,o*2);cl.set(A.col,o*3);o+=k;}
-  const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(pos,3));g.setAttribute("normal",new T.BufferAttribute(nor,3));g.setAttribute("uv",new T.BufferAttribute(uv,2));g.setAttribute("color",new T.BufferAttribute(cl,3));
+function toGeo(list){
+  let vertices=0,faces=0;
+  for(const [a] of list){vertices+=a.pos.length/3;faces+=a.indices.length;}
+  const pos=new Float32Array(vertices*3),nor=new Float32Array(vertices*3),uv=new Float32Array(vertices*2),cl=new Float32Array(vertices*3);
+  const indices=vertices>65535?new Uint32Array(faces):new Uint16Array(faces),g=new T.BufferGeometry();
+  let v=0,i=0;
+  for(const [a,material] of list){
+    if(!a.indices.length)continue;
+    pos.set(a.pos,v*3);nor.set(a.nor,v*3);uv.set(a.uv,v*2);cl.set(a.col,v*3);
+    for(let j=0;j<a.indices.length;j++)indices[i+j]=v+a.indices[j];
+    if(material!=null)g.addGroup(i,a.indices.length,material);
+    v+=a.pos.length/3;i+=a.indices.length;
+  }
+  g.setIndex(new T.BufferAttribute(indices,1));
+  g.setAttribute("position",new T.BufferAttribute(pos,3));g.setAttribute("normal",new T.BufferAttribute(nor,3));g.setAttribute("uv",new T.BufferAttribute(uv,2));g.setAttribute("color",new T.BufferAttribute(cl,3));
   g.computeBoundingBox();g.computeBoundingSphere();return g;}
 const cen=p=>{let x=0,z=0;for(const q of p){x+=q[0];z+=q[1];}return [x/p.length,z/p.length];};
 const lerp2=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
@@ -99,7 +113,7 @@ function groundRange(p,hAt){let lo=1e9,hi=-1e9;const pts=p.slice();for(let i=0;i
 function edges(p){const c0=cen(p),out=[];for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<0.3)continue;
     let n=[dz/L,0,-dx/L];const mid=lerp2(a,b,0.5);if(n[0]*(mid[0]-c0[0])+n[2]*(mid[1]-c0[1])<0)n=n.map(v=>-v);let A0=a,B0=b;if(dx*n[2]+dz*(-n[0])<0){A0=b;B0=a;}out.push({i,A0,B0,n,L});}return out;}
 
-function build(hAt){const F=Acc(),N=Acc();// F: 공통(멀리도), N: 가까이 전용 잔 소품
+function* build(hAt,detail){const F=detail?null:Acc(),N=detail?Acc():null;// F: 공통(멀리도), N: 가까이 전용 잔 소품
   const [mLo,mHi]=groundRange(MAIN,hAt),[pLo,pHi]=groundRange(POD,hAt);
   const mTop=mLo+28.29,pTop=Math.max(pLo+3*FL+0.6,pHi+4.4);
   const DK=col("#2f3336"),COP=col("#4a4f53"),WH=col("#eeeeea"),GR=col("#9da2a5");
@@ -112,14 +126,14 @@ function build(hAt){const F=Acc(),N=Acc();// F: 공통(멀리도), N: 가까이 
     const {A0,B0,n,L}=e,tx=(B0[0]-A0[0])/L,tz=(B0[1]-A0[1])/L;
     const pt=(x,y,d)=>[A0[0]+tx*x+n[0]*d,y,A0[1]+tz*x+n[2]*d];
     const along=[tx,0,tz],up=[0,1,0];
-    const emit=(A,qs,norm,rect,tint)=>quad4(A,qs.map(q=>pt(...q)),norm,cellUV(rect,1,1),K4(tint||W));
-    function face(A,x0,x1,y0,y1,d,rect,tint){
+    const emit=(A,qs,norm,rect,tint)=>A&&quad4(A,qs.map(q=>pt(...q)),norm,cellUV(rect,1,1),K4(tint||W));
+    function face(A,x0,x1,y0,y1,d,rect,tint){if(!A)return;
       emit(A,[[x0,y0,d],[x1,y0,d],[x1,y1,d],[x0,y1,d]],n,rect,tint);
     }
-    function jamb(x,y0,y1,d0,d1,sign,rect,tint){
+    function jamb(x,y0,y1,d0,d1,sign,rect,tint){if(!N)return;
       emit(N,[[x,y0,d0],[x,y0,d1],[x,y1,d1],[x,y1,d0]],along.map(v=>v*sign),rect,tint);
     }
-    function ledge(x0,x1,y,d0,d1,sign,rect,tint){
+    function ledge(x0,x1,y,d0,d1,sign,rect,tint){if(!N)return;
       emit(N,[[x0,y,d0],[x1,y,d0],[x1,y,d1],[x0,y,d1]],up.map(v=>v*sign),rect,tint);
     }
     function baseGlass(low,top,setback){
@@ -139,6 +153,7 @@ function build(hAt){const F=Acc(),N=Acc();// F: 공통(멀리도), N: 가까이 
     function ipe(low,top){
       const count=Math.max(2,Math.round(L/.15)),pitch=L/count;
       face(F,0,L,low,top,-.075,R.wood);
+      if(!N){slats+=count;return;}
       // Projected fronts and shaded side faces form the spaced vertical screen.
       // The procedural/wood JPEG is sampled inside one board, never tiled across a front.
       const wood=[.559,.042,.564,.222];
@@ -152,6 +167,7 @@ function build(hAt){const F=Acc(),N=Acc();// F: 공통(멀리도), N: 가까이 
     return {face,jamb,ledge,baseGlass,ipe,pt};
   }
   for(const e of edges(MAIN)){
+    if(detail)yield;
     const {A0,B0,n,L}=e,{face,jamb,ledge,baseGlass,pt}=elevation(e);
     let lowest=Infinity;for(let j=0;j<=4;j++){const q=pt(L*j/4,0,0);lowest=Math.min(lowest,hAt(q[0],q[2]),lowG([q[0],q[2]],n));}
     const wTop=mLo+1.65*FL,low=lowest-1.1;
@@ -205,6 +221,7 @@ function build(hAt){const F=Acc(),N=Acc();// F: 공통(멀리도), N: 가까이 
   // Street facade of the podium: recessed glazed lower level and a continuous
   // IPE terrace parapet. The two long ramp-side elevations show a second timber fascia.
   for(const e of edges(POD)){
+    if(detail)yield;
     const {A0,B0,n,L}=e,{face,ledge,baseGlass,ipe}=elevation(e);
     const mins=[A0,B0].map(q=>Math.min(hAt(q[0],q[1]),lowG(q,n))),bottom=Math.min(...mins)-1.1;
     const woodHeight=2.15;
@@ -234,7 +251,8 @@ function build(hAt){const F=Acc(),N=Acc();// F: 공통(멀리도), N: 가까이 
     const ry=Math.atan2(n[0],n[2]);boxR(F,m[0]+n[0]*2.2,g+3.6,m[1]+n[2]*2.2,9,0.35,4.4,ry,DK,R.dark);
     for(const s of [-1,1]){const q=lerp2(a,b,0.5+s*0.22);boxR(F,q[0]+n[0]*4,g-0.5,q[1]+n[2]*4,0.22,4.1,0.22,ry,GR);}}
   {const x=141.9,z=1200,g=(GH||hAt)(x-2,z);boxR(F,x-2,g+4.4,z,4,0.3,10,0,DK,R.dark);}
-  return {geo:toGeo([F]),far:null,nearOnly:N,F,panes,slats,mTop,pTop,mLo,pLo};}
+  if(detail)return toGeo([[N]]);
+  return {geo:toGeo([[F]]),panes,slats,mTop,pTop,mLo,pLo};}
 
 function run(G){const t0=performance.now();const b=(G.BYDONG&&G.BYDONG.get("300"))||G.B.find(o=>o.dong==="300");if(!b||!b.mesh){console.warn("[b300] 300동 없음");API.ready=true;return;}
   const A=atlas();const env=()=>(window.Render&&Render.envMap)||null;
@@ -245,16 +263,19 @@ function run(G){const t0=performance.now();const b=(G.BYDONG&&G.BYDONG.get("300"
       .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n{float gm=1.0-smoothstep(0.15,0.4,roughnessFactor);vec3 vd=normalize(vViewPosition);float fr=pow(1.0-clamp(abs(dot(normal,vd)),0.0,1.0),2.5);\n totalEmissiveRadiance+=uSky*gm*uDay*(0.08+0.6*fr)*(0.3+diffuseColor.rgb);}");};
   MAT.customProgramCacheKey=()=>"b300-sky";MAT.userData.b300=1;
   GH=(window.Roads&&Roads.ready&&!Roads.off&&!Roads.error&&Roads.groundHeight)?Roads.groundHeight:null;
-  const B=build(G.hAt);const far=B.geo;const near=toGeo([B.F,B.nearOnly]);
+  const B=build(G.hAt,false).next().value;const far=B.geo;
   const m=b.mesh,old=m.geometry;m.geometry=far;m.material=MAT;m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);m.castShadow=false;m.receiveShadow=true;m.userData.b300=1;if(old&&old!==far)old.dispose();
   b.fl=6;b.floorSource="2020 대한건축사협회 건축사 작품 기록, 서울시 건축물대장 표제부(지상 6·지하 1층, 28.5m)";
   b.h=B.mTop+.21-B.mLo;b.top=Math.max(B.mTop+.21,B.pTop+1.1);b.H=b.top-b.ground;if(b.labelS)b.labelS.position.y=b.top+5;
-  API.stats={ms:Math.round(performance.now()-t0),panes:B.panes,slats:B.slats,trisNear:near.attributes.position.count/3,trisFar:far.attributes.position.count/3,mainTop:Math.round(B.mTop-B.mLo)+"m",podTop:Math.round(B.pTop-B.pLo)+"m",tex:"procedural"};
+  API.stats={ms:Math.round(performance.now()-t0),panes:B.panes,slats:B.slats,trisNear:far.index.count/3,trisFar:far.index.count/3,mainTop:Math.round(B.mTop-B.mLo)+"m",podTop:Math.round(B.pTop-B.pLo)+"m",tex:"procedural"};
   let cur="far",loaded=false;const cam=G.camera,c=b.c,rad=Math.max(...b.p.map(q=>Math.hypot(q[0]-c[0],q[1]-c[1]))),SKYB=new T.Color(0.55,0.72,0.9);
+  const update=FacadeOpening.streamFacade(b,far,far.index.count,NEAR,
+    ()=>Math.hypot(c[0]-cam.position.x,c[1]-cam.position.z)-rad,()=>build(G.hAt,true),
+    count=>{API.stats.trisNear=count;});
   const load=()=>{loaded=true;const imgs={};let n=0;const done=()=>{if(++n<2)return;A.redraw(imgs);API.stats.tex=(imgs.tile?"tile ":"")+(imgs.wood?"wood":"");};
     for(const [k,f] of [["tile","tex/b300-tile.jpg"],["wood","tex/b300-wood.jpg"]]){const im=new Image();im.onload=()=>{imgs[k]=im;done();};im.onerror=done;im.src=f;}};
-  function tick(){try{const cp=cam.position;const dd=Math.hypot(c[0]-cp.x,c[1]-cp.z)-rad;const want=dd<NEAR?"near":"far";
-      if(want!==cur){cur=want;m.geometry=want==="near"?near:far;}m.castShadow=dd<300;if(!b.ch&&!b.collapsed)m.visible=dd<HIDE;
+  function tick(){try{const cp=cam.position;const dd=Math.hypot(c[0]-cp.x,c[1]-cp.z)-rad;update();cur=m.geometry===far?"far":"near";
+      m.castShadow=dd<300;if(!b.ch&&!b.collapsed)m.visible=dd<HIDE;
       if(!loaded&&dd<LOADR)load();
       API.stats.lod=cur+(m.visible?"":"(숨김)");API.stats.draws=m.visible?1:0;/*i18n-skip*/
       const e=G.MATS&&G.MATS.brick?G.MATS.brick[1].emissiveIntensity:0;const dayK=clamp(1-e/0.8,0,1);

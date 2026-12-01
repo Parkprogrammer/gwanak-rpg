@@ -159,8 +159,7 @@ function tri(A,a,b,c,ra,rb,rc,ti,ka,kb,kc,n){if(n){const e1=[b[0]-a[0],b[1]-a[1]
     const cx=e1[1]*e2[2]-e1[2]*e2[1],cy=e1[2]*e2[0]-e1[0]*e2[2],cz=e1[0]*e2[1]-e1[1]*e2[0];if(cx*n[0]+cy*n[1]+cz*n[2]<0){[b,c]=[c,b];[rb,rc]=[rc,rb];[kb,kc]=[kc,kb];}}
   const t=TILE(ti);A.p.push(...a,...b,...c);A.r.push(...ra,...rb,...rc);A.t.push(...t,...t,...t);A.c.push(...ka,...kb,...kc);}
 function quad(A,a,b,c,d,ra,rb,rc,rd,ti,k,n,k2){const kb=k2||k;tri(A,a,b,c,ra,rb,rc,ti,kb,kb,k,n);tri(A,a,c,d,ra,rc,rd,ti,kb,k,k,n);}
-function toGeo(A){const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(A.p,3));g.setAttribute("uv",new T.Float32BufferAttribute(A.r,2));
-  g.setAttribute("tile",new T.Float32BufferAttribute(A.t,4));g.setAttribute("color",new T.Float32BufferAttribute(A.c,3));g.computeVertexNormals();g.computeBoundingSphere();return g;}
+const toGeo=A=>BuildingGeometry.flatParts([A],{tile:true});
 // 로컬 세로 벽 (u,v)a→b, 아래 ya(끝마다 다를 수 있음) 위 yt. 반복 좌표는 칸 크기로, y 기준 y0
 function wall(A,a,b,ya0,yb0,yt0,yt1,ti,k,nrm,y0,kLow){const L=Math.hypot(b[0]-a[0],b[1]-a[1]);const s=TS[ti];const Y0=y0||0;
   quad(A,P3(a[0],a[1],ya0),P3(b[0],b[1],yb0),P3(b[0],b[1],yt1),P3(a[0],a[1],yt0),[0,(ya0-Y0)/s[1]],[L/s[0],(yb0-Y0)/s[1]],[L/s[0],(yt1-Y0)/s[1]],[0,(yt0-Y0)/s[1]],ti,k,NL(nrm[0],0,nrm[1]),kLow);}

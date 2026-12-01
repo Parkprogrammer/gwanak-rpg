@@ -132,9 +132,21 @@ const sc=(k,f)=>[k[0]*f,k[1]*f,k[2]*f];
 function tri(A,a,b,c,ua,ub,uc,ka,kb,kc,n){if(n){const e1=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],e2=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
     const cx=e1[1]*e2[2]-e1[2]*e2[1],cy=e1[2]*e2[0]-e1[0]*e2[2],cz=e1[0]*e2[1]-e1[1]*e2[0];if(cx*n[0]+cy*n[1]+cz*n[2]<0){[b,c]=[c,b];[ub,uc]=[uc,ub];[kb,kc]=[kc,kb];}}
   A.p.push(...a,...b,...c);A.u.push(...ua,...ub,...uc);A.c.push(...ka,...kb,...kc);}
-function quad(A,a,b,c,d,ua,ub,uc,ud,k,n,k2){const kb=k2||k;tri(A,a,b,c,ua,ub,uc,kb,kb,k,n);tri(A,a,c,d,ua,uc,ud,kb,k,k,n);}
+function quad(A,a,b,c,d,ua,ub,uc,ud,k,n,k2){
+  const kb=k2||k;
+  // The precast panels are planar. Share their diagonal while keeping each mitre's own normals.
+  if(A.indices){
+    const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],cx=c[0]-a[0],cy=c[1]-a[1],cz=c[2]-a[2];
+    const reverse=(dy*cz-dz*cy)*n[0]+(dz*cx-dx*cz)*n[1]+(dx*cy-dy*cx)*n[2]<0;
+    const i=A.p.length/3;
+    A.p.push(...a,...b,...c,...d);A.u.push(...ua,...ub,...uc,...ud);A.c.push(...kb,...kb,...k,...k);
+    if(reverse)A.indices.push(i,i+2,i+1,i,i+3,i+2);else A.indices.push(i,i+1,i+2,i,i+2,i+3);
+    return;
+  }
+  tri(A,a,b,c,ua,ub,uc,kb,kb,k,n);tri(A,a,c,d,ua,uc,ud,kb,k,k,n);
+}
 function toGeo(A){const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(A.p,3));g.setAttribute("uv",new T.Float32BufferAttribute(A.u,2));
-  g.setAttribute("color",new T.Float32BufferAttribute(A.c,3));g.computeVertexNormals();g.computeBoundingSphere();return g;}
+  g.setAttribute("color",new T.Float32BufferAttribute(A.c,3));if(A.indices)g.setIndex(A.indices);g.computeVertexNormals();g.computeBoundingSphere();return g;}
 function box(A,x,y0,z,w,d,h,ry,k,uv){const c=Math.cos(ry),s=Math.sin(ry);const P=(lx,lz,y)=>[x+lx*c+lz*s,y,z-lx*s+lz*c];const U=uv||PP;
   const hw=w/2,hd=d/2,y1=y0+h;const cs=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]];
   for(let i=0;i<4;i++){const a=cs[i],b=cs[(i+1)%4];const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;const n=[mx*c+mz*s,0,-mx*s+mz*c];
@@ -178,7 +190,7 @@ function build(){
   const env=()=>(window.Render&&Render.envMap)||G.scene.environment||null;
 
   /* ── 1) 날개동(외벽, 파라펫, 옥상, 설비, 아트리움 안쪽 벽) ── */
-  const W=Acc(),field=Acc(),flatWings=Acc();const KW=[1,1,1],KAO=[0.84,0.84,0.83],KCAP=col("#f2f3f1"),KIN=col("#d9dbd8"),KAC=col("#9fa4a6"),KACD=col("#7c8184");
+  const W=Acc(),wingSides=[],flatWings=Acc();const KW=[1,1,1],KAO=[0.84,0.84,0.83],KCAP=col("#f2f3f1"),KIN=col("#d9dbd8"),KAC=col("#9fa4a6"),KACD=col("#7c8184");
   let hs=7;const hsh=()=>{hs=(hs*48271)%2147483647;return hs/2147483647;};
   const groundMin=(a,c)=>{let m=1e9;for(let t=0;t<=1.001;t+=0.25)m=Math.min(m,gh(lerp(a[0],c[0],t),lerp(a[1],c[1],t)));return m-0.6;};
   // 변 하나의 외벽: 층마다 무늬 줄과 가로 위치를 바꿔 불규칙한 창
@@ -191,7 +203,7 @@ function build(){
         quad(A,[pa[0],y0,pa[1]],[pc[0],y0,pc[1]],[pc[0],yc,pc[1]],[pa[0],ya,pa[1]],[u0,V(y0)],[u1,V(y0)],[u1,V(yc)],[u0,V(ya)],KW,N,k===kLo?KAO:KW);}}}
   // Storey-height OSC panels on the two research wings. The short elevations
   // bracketing the glass atrium have different sets of openings in the completion photo.
-  function precastFace(A,a,c,N,ground,block,edge){
+  function* precastFace(A,a,c,N,ground,block,edge){
     const length=Math.hypot(c[0]-a[0],c[1]-a[1]);
     const axis=[(c[0]-a[0])/length,(c[1]-a[1])/length];
     const northEnd=block===BL.NE&&edge===1,southEnd=block===BL.SE&&edge===1;
@@ -232,6 +244,7 @@ function build(){
         // Narrow joint between individual off-site wall units. Do not cut through glazing.
         front("joint",0,.017,0,FH,.006);
         front("joint",0,width,0,.016,.006);
+        yield;
       }
     }
   }
@@ -242,7 +255,7 @@ function build(){
     for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n];const [nx,nz]=nrm(a,c,s);const N=[nx,0,nz];
       const floor=groundMin(a,c);
       wall(flatWings,a,c,floor,WT,WT,N,{store:B.store});
-      precastFace(field,a,c,N,floor,B,i);
+      wingSides.push([a,c,N,floor,B,i]);
       quad(W,[a[0],WT,a[1]],[c[0],WT,c[1]],[c[0],TOP,c[1]],[a[0],TOP,a[1]],PLAIN,PLAIN,PLAIN,PLAIN,KCAP,N);
       const ia=I[i],ic=I[(i+1)%n];quad(W,[ia[0],ROOF,ia[1]],[ic[0],ROOF,ic[1]],[ic[0],TOP,ic[1]],[ia[0],TOP,ia[1]],PLAIN,PLAIN,PLAIN,PLAIN,KIN,[-nx,0,-nz]);
       quad(W,[a[0],TOP,a[1]],[c[0],TOP,c[1]],[ic[0],TOP,ic[1]],[ia[0],TOP,ia[1]],PLAIN,PLAIN,PLAIN,PLAIN,KCAP,[0,1,0]);}
@@ -263,15 +276,18 @@ function build(){
   {const B=BL.SW;let p=loc(B,0.08,0.5);box(W,p[0],B.roof,p[1],3.4,4.0,2.6,-B.ang,KCAP,PLAIN);}
   // 1층 일부: 북쪽 아래층 주차장 진입구(어두운 필로티 구멍)
   {const a=[33,1269.7],c=[40,1269.7],y=Math.min(gh(33,1269.7),gh(40,1269.7));quad(W,[a[0],y-0.2,a[1]-0.06],[c[0],y-0.2,c[1]-0.06],[c[0],y+3.0,c[1]-0.06],[a[0],y+3.0,a[1]-0.06],DARKS,DARKS,DARKS,DARKS,col("#ffffff"),[0,0,-1]);}
-  const withShell=facade=>{
-    const A=Acc();
-    for(const key of Object.keys(A))A[key]=W[key].concat(facade[key]);
-    return toGeo(A);
-  };
-  const wingGeo=withShell(field),distantWings=withShell(flatWings);
+  const permanent=W.p.length/3;
+  for(const key of Object.keys(W))W[key]=W[key].concat(flatWings[key]);
+  const distantWings=toGeo(W);
+  for(const key of Object.keys(W)){W[key].length=0;flatWings[key].length=0;}
+  function* closeWings(){
+    const field=Acc();field.indices=[];
+    for(const side of wingSides)yield* precastFace(field,...side);
+    return toGeo(field);
+  }
   const wingM=new T.MeshStandardMaterial({color:"#ffffff",map:FT,emissive:0xffcf73,emissiveMap:FE,emissiveIntensity:0,roughnessMap:FR,metalnessMap:FR,roughness:1,metalness:1,vertexColors:true,envMapIntensity:0.75});
   window.NightLights&&NightLights.patch(wingM,{kind:"lab",cells:[4,4],base:0.64});// 밤 창: 공통 밝기, 켜진 비율, 색(night-lights.js)
-  const m=b.mesh;if(m.geometry)m.geometry.dispose();m.geometry=wingGeo;m.material=wingM;m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);m.castShadow=true;m.receiveShadow=true;m.userData.b303=1;
+  const m=b.mesh;if(m.geometry)m.geometry.dispose();m.geometry=distantWings;m.material=wingM;m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);m.castShadow=true;m.receiveShadow=true;m.userData.b303=1;
 
   /* ── 2) 유리(아트리움 동쪽 면, 유리 지붕, 트러스 옆면과 지붕, 엘리베이터 타워) ── */
   const GA=Acc(),gw=[1,1,1];const GV=y=>(y-Y0)/FH;
@@ -581,7 +597,7 @@ function build(){
   b.bld={roofY:BL.SE.roof,wallTop:Y0+7*FH,floorH:FH,anchor:Y0};
   API.meshes={wings:m,glass,solar,timber,site,lights,cars:null,group:grp};
   API.stats={Y0:+Y0.toFixed(2),roadTop:+roadTop.toFixed(2),clear:+(Y0-1.0-roadTop).toFixed(2),modules:nMod,timber:inst.length,stalls:stalls.length,
-    tris:{wings:wingGeo.attributes.position.count/3,glass:GA.p.length/9,solar:SA.p.length/9,site:ST.p.length/9,lights:LH.p.length/9},draws:7};
+    tris:{wings:distantWings.attributes.position.count/3,glass:GA.p.length/9,solar:SA.p.length/9,site:ST.p.length/9,lights:LH.p.length/9},draws:7};
   /* ── 주차된 차: AssetLib car_* 를 한 메시로 합친다(없으면 절차 모델) ── */
   {sd=909;const fill=MOBILE?0.45:0.62;const picks=stalls.filter(()=>rnd()<fill);const COLS=["#f4f4f2","#1d1f22","#9aa0a6","#c9ccd0","#2b3a55","#7a1f24","#e8e6df","#3c4a3e"];
     const place=picks.map(s=>({x:s.x,z:s.z+(rnd()-0.5)*0.25,ry:(s.face>0?Math.PI:0)+(rnd()-0.5)*0.06,c:new T.Color(COLS[Math.floor(rnd()*COLS.length)]),k:Math.floor(rnd()*3)}));
@@ -612,7 +628,10 @@ function build(){
     f._b303=1;Roads.lift=f;}
   /* 매 0.3초: 시야 밖 숨김, 밤 불빛 */
   const FAR=MOBILE?450:700;const C0=[60,1295];let lastE=-1;const dayC=new T.Color("#8a8e91"),nightC=new T.Color("#ffffff");
-  setInterval(()=>{try{const c=G.camera.position,d=Math.hypot(c.x-C0[0],c.z-C0[1]);const v=b.mesh.visible;if(!b.collapsed&&!b.ch)m.geometry=d<(MOBILE?180:300)?wingGeo:distantWings;grp.visible=v;near.visible=v&&d<FAR;
+  const updateWings=FacadeOpening.streamFacade(b,distantWings,permanent,MOBILE?180:300,
+    ()=>Math.hypot(G.camera.position.x-C0[0],G.camera.position.z-C0[1]),closeWings,
+    count=>{API.stats.tris.wings=count;});
+  setInterval(()=>{try{const c=G.camera.position,d=Math.hypot(c.x-C0[0],c.z-C0[1]);const v=b.mesh.visible;updateWings();grp.visible=v;near.visible=v&&d<FAR;
     const e=G.MATS&&G.MATS.brick?G.MATS.brick[1].emissiveIntensity:0;if(Math.abs(e-lastE)>0.01){lastE=e;const k=clamp(e/0.8,0,1);
       const nb=window.NightLights&&!NightLights.off?Math.min(1,NightLights.bright*1.3):1;wingM.emissiveIntensity=e*1.05;woodM.emissiveIntensity=(0.015+k*0.1)*nb;/* 목재 틀이 밤에 통째로 주황으로 빛나던 것: 은은한 반사광만(렌더 2차) */glassM.emissiveIntensity=k*0.45*nb;LHM.color.copy(dayC).lerp(nightC,k);}}catch(err){}},300);
   API.ready=true;API._building=false;

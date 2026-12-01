@@ -12,7 +12,12 @@ async function main() {
     page.on("pageerror", e => errors.push(e.message));
     await page.goto(process.argv[2] + "?server=off&gfx=low&tut=0", { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.ZoneEng?.ready && window.Roads?.ready, null, { timeout: 120000 });
-    for (const near of [true, false]) {
+    const atGate = await page.evaluate(() => ({
+      ready: ZoneEng.stats.per["310"].nearDetail,
+      allocated: ZoneEng.meshes.flatMap(m => m.children).filter(c => c.name.startsWith("zone-eng-detail-")).length
+    }));
+    assert.deepEqual(atGate, {ready:false,allocated:0}, "distant detail is not allocated on entry");
+    for (const near of [true, false, true]) {
       await page.evaluate(near => {
         // Keep the normal scene camera in this district (or at the gate) through a LOD tick.
         const g = window.__g;
@@ -27,7 +32,7 @@ async function main() {
         const ray = new THREE.Raycaster();
         function hit(x, y, z, dx, dy, dz) {
           ray.set(new THREE.Vector3(x, grade+y, z), new THREE.Vector3(dx, dy, dz));
-          return ray.intersectObject(mesh, false)[0];
+          return ray.intersectObject(mesh, true)[0];
         }
         const roof = (x,z) => hit(x, 30, z, 0, -1, 0)?.point.y - grade;
         const walk = (x,z) => {
@@ -41,8 +46,11 @@ async function main() {
           return r?.face.materialIndex===0 ? Math.floor(r.uv.x*8) + 8*(3-Math.floor(r.uv.y*4)) : null;
         }
         return {
-          submitted:mesh.geometry.groups.reduce((sum,group)=>sum+group.count/3,0),
-          allNear:ZoneEng.stats.tris_2, allFar:ZoneEng.stats.farTris_2,
+          submitted: [mesh, ...mesh.children.filter(c => c.visible && c.name.startsWith("zone-eng-detail-"))]
+            .reduce((sum,m) => sum + m.geometry.groups.reduce((n,group)=>n+group.count/3,0), 0),
+          allocated: mesh.children.some(c => c.name==="zone-eng-detail-310"),
+          visibleDetail: mesh.children.some(c => c.name==="zone-eng-detail-310" && c.visible),
+          districtTris:ZoneEng.stats.tris_2, allFar:ZoneEng.stats.farTris_2,
           doors:door, floors:b.fl, height:b.h, ridge:roof(-3.60,1484), wing:roof(10.07,1464.1),
           canopy:roof(11.36,1484.90), west:[-4.8,-1.43,2.88].map(wall),
           cliff:grade-Roads.groundHeight(-20,1484.48), north:gableTile(1448,1), south:gableTile(1523,-1),
@@ -53,7 +61,10 @@ async function main() {
         };
       });
       console.log(near ? "near" : "far", JSON.stringify(model));
-      if(near)assert(model.submitted < model.allNear && model.submitted >= model.allFar, "detail stays local to the building");
+      assert.equal(model.submitted,model.districtTris);
+      assert.equal(model.visibleDetail,near);
+      assert.equal(model.allocated,near,"distant detail is released and can be recreated");
+      if(near)assert(model.submitted>model.allFar);
       else assert.equal(model.submitted,model.allFar);
       assert.deepEqual(model.doors,[12,1483.9]);
       assert.equal(model.floors,2);

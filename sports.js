@@ -122,6 +122,7 @@ function bench(P,x,z,ry,gy=0){P.push(box(COL.wood,x,gy+0.45,z,1.8,0.06,0.42,ry),
   box(COL.dark,x+Math.cos(ry)*0.75,gy+0.22,z-Math.sin(ry)*0.75,0.06,0.44,0.4,ry),box(COL.dark,x-Math.cos(ry)*0.75,gy+0.22,z+Math.sin(ry)*0.75,0.06,0.44,0.4,ry));}
 
 // OSM way 1469808354, 2025-09 and 2026-08 views on the stadium-side path.
+const pergolaLods=[];
 function makePergola(b){
   const ground=window.Roads?.groundHeight||gH;
   const site=obb(b.p),base=ground(site.cx,site.cz),f=frame(site,base),pieces=[],solid=[];
@@ -129,20 +130,31 @@ function makePergola(b){
   const groundAt=(u,v)=>ground(...f.w(u,v))-base;
   const addBox=(color,u,y,v,w,h,d)=>pieces.push(box(color,u,y,v,w,h,d));
   const wood="#524333",rim="#645347",slat="#826b54";
+  const bricks=[],brickUV=[],d=.359/2;
+  // Four courses repeat on the exposed faces. Mortar joints are 8–9 mm wide.
+  const swatch=document.createElement("canvas");swatch.width=swatch.height=128;
+  const brickPaint=swatch.getContext("2d"),brickColors=["#825e4b","#926b54","#79594b","#9d745a"];
+  brickPaint.fillStyle="#ad9382";brickPaint.fillRect(0,0,128,128);
+  for(let row=0;row<4;row++){
+    const y=128-(row+1)*32;
+    brickPaint.fillStyle=brickColors[row];brickPaint.fillRect(0,y+1.5,128,29);
+    brickPaint.fillStyle="#a88a78";brickPaint.fillRect(row%2?88:38,y+1,3,30);
+  }
+  const masonry=new T.CanvasTexture(swatch);masonry.wrapS=masonry.wrapT=T.RepeatWrapping;
+  masonry.colorSpace=T.SRGBColorSpace;masonry.anisotropy=4;
+  const corners=[[-d,-d],[-d,d],[d,d],[d,-d]];
   for(const side of [-1,1]){
     const v=side*(halfW-.28);
     addBox(wood,0,roofY-.09,v,f.L,.19,.16);
     for(let i=0;i<4;i++){
       const u=(i/3-.5)*(f.L-.9),foot=groundAt(u,v)-.08;
-      addBox("#ad9382",u,(roofY+foot)/2,v,.35,roofY-foot,.35);
-      // Staggered red and brown brick faces on the four pergola piers per side.
-      const courses=Math.ceil((roofY-foot)/.088),pitch=(roofY-foot)/courses;
-      for(let row=0;row<courses;row++){
-        const y=foot+(row+.5)*pitch,cl=["#825e4b","#926b54","#79594b","#9d745a"];
-        addBox(cl[(row+i)%4],u,y,v,.359,pitch-.008,.359);
-        const offset=(row%2-.5)*.145;
-        addBox("#a88a78",u+offset,y,v,.009,pitch-.006,.363);
-        addBox("#a88a78",u,y,v+offset,.363,pitch-.006,.009);
+      const courses=Math.ceil((roofY-foot)/.088);
+      for(let side=0;side<4;side++){
+        const a=corners[side],b=corners[(side+1)%4];
+        for(const [end,height] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+          const [x,z]=end?b:a;bricks.push(u+x,height?roofY:foot,v+z);
+          brickUV.push(side<2?end:1-end,(i+height*courses)/4);
+        }
       }
       addBox("#857c6f",u,roofY-.06,v,.43,.12,.43);
       solid.push([u,v,.18,.18]);
@@ -167,22 +179,45 @@ function makePergola(b){
   }
   // Each vine leaf is a pair of sloped triangles. Vary coverage across the slats
   // and drape a few short tendrils over the edges, as in the street photographs.
-  let localSeed=1469808354;const noise=()=>((localSeed=Math.imul(localSeed,1664525)+1013904223|0)>>>0)/4294967296;
-  const pos=[],colors=[],greens=["#536b39","#536e3b","#778b4c","#819558","#465d34"],c=new T.Color();
-  for(let i=0;i<4300;i++){
-    const u=(noise()-.5)*(f.L+.62),v=(noise()-.5)*(f.W+.42);
-    if(Math.sin(u*1.4+v*1.9)*.4+Math.cos(v*.98-u*.85)*.45+noise()<.02)continue;
-    const spill=Math.max(0,Math.abs(v)-halfW+.17,Math.abs(u)-halfL+.14);
-    const y=roofY+.22+Math.sin(u+v)*.075+noise()*.12-spill*(1+noise()*2.4);
-    const angle=noise()*Math.PI*2,dx=Math.cos(angle),dz=Math.sin(angle),r=.09+noise()*.13,w=r*.48,tip=y-.035-noise()*.10;
-    const tipA=[u-dx*r,y,v-dz*r],tipB=[u+dx*r,tip,v+dz*r],left=[u-dz*w,y+.025,v+dx*w],right=[u+dz*w,y+.018,v-dx*w];
-    pos.push(...tipA,...left,...tipB,...tipA,...tipB,...right);
-    c.set(greens[Math.floor(noise()*greens.length)]);for(let n=0;n<6;n++)colors.push(c.r,c.g,c.b);
+  function random(){let seed=1469808354;return ()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;}
+  const leafMat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  function* vineMesh(candidates,scale,name){
+    const noise=random();
+    const pos=[],colors=[],greens=["#536b39","#536e3b","#778b4c","#819558","#465d34"].map(hex=>
+      new T.Color(hex).toArray().map(channel=>T.DataUtils.toHalfFloat(channel)));
+    for(let i=0;i<candidates;i++){
+      if(i%96===95)yield;
+      const u=(noise()-.5)*(f.L+.62),v=(noise()-.5)*(f.W+.42);
+      if(Math.sin(u*1.4+v*1.9)*.4+Math.cos(v*.98-u*.85)*.45+noise()<.02)continue;
+      const spill=Math.max(0,Math.abs(v)-halfW+.17,Math.abs(u)-halfL+.14);
+      const y=roofY+.22+Math.sin(u+v)*.075+noise()*.12-spill*(1+noise()*2.4);
+      const angle=noise()*Math.PI*2,dx=Math.cos(angle),dz=Math.sin(angle),r=scale*(.09+noise()*.13),w=r*.48,tip=y-.035-noise()*.10;
+      const tipA=[u-dx*r,y,v-dz*r],tipB=[u+dx*r,tip,v+dz*r],left=[u-dz*w,y+.025,v+dx*w],right=[u+dz*w,y+.018,v-dx*w];
+      pos.push(...tipA,...left,...tipB,...tipA,...tipB,...right);
+      const color=greens[Math.floor(noise()*greens.length)];for(let n=0;n<6;n++)colors.push(...color);
+    }
+    const leaves=new T.BufferGeometry();leaves.setAttribute("position",new T.Float32BufferAttribute(pos,3));
+    leaves.setAttribute("color",new T.Float16BufferAttribute(colors,3));leaves.applyMatrix4(f.M);leaves.computeVertexNormals();
+    leaves.setAttribute("normal",new T.BufferAttribute(Int8Array.from(leaves.attributes.normal.array,x=>Math.round(x*127)),3,true));
+    const mesh=new T.Mesh(leaves,leafMat);mesh.name=name;return mesh;
   }
-  const leaves=new T.BufferGeometry();leaves.setAttribute("position",new T.Float32BufferAttribute(pos,3));leaves.setAttribute("color",new T.Float32BufferAttribute(colors,3));leaves.computeVertexNormals();
-  const woodGeom=merge(pieces),leafMesh=new T.Mesh(leaves,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
-  woodGeom.applyMatrix4(f.M);leaves.applyMatrix4(f.M);
-  b.mesh.geometry.dispose();b.mesh.geometry=woodGeom;b.mesh.material=MAT;b.mesh.position.set(0,0,0);
+  const farLeaves=vineMesh(390,Math.sqrt(4300/390),"pergola-vines-far");
+  let canopy;do{canopy=farLeaves.next();}while(!canopy.done);
+  const farVines=canopy.value;
+  const woodVerts=pieces.reduce((n,g)=>n+g.attributes.position.count,0);
+  const timber={p:new Float32Array(woodVerts*3),u:new Float32Array(woodVerts*2),c:new Float32Array(woodVerts*3)};
+  let offset=0;
+  for(const g of pieces){
+    timber.p.set(g.attributes.position.array,offset);timber.c.set(g.attributes.color.array,offset);
+    offset+=g.attributes.position.array.length;g.dispose();
+  }
+  const woodGeom=BuildingGeometry.flatParts([timber,{p:bricks,u:brickUV,c:new Float32Array(bricks.length).fill(1)}]);
+  woodGeom.applyMatrix4(f.M);
+  b.mesh.geometry.dispose();b.mesh.geometry=woodGeom;b.mesh.material=[MAT,new T.MeshLambertMaterial({map:masonry})];b.mesh.position.set(0,0,0);
+  const showVines=BuildingGeometry.nearObject("Sports/pergola-vines/"+b.i,b.mesh,b,G.camera,65,
+    ()=>vineMesh(4300,1,"pergola-vines-near"));
+  pergolaLods.push(()=>{farVines.visible=!showVines();});
+  const noise=random();
   const tile=document.createElement("canvas");tile.width=tile.height=256;const ctx=tile.getContext("2d");
   ctx.fillStyle="#a79f8e";ctx.fillRect(0,0,256,256);
   const pavers=["#b4a28a","#a9937c","#ad9881","#bbac99","#b7a58e"];
@@ -194,17 +229,16 @@ function makePergola(b){
   // The paved apron reaches the public sidewalk. Subdivide to match the local graded terrain.
   const pavingPos=[],pavingUV=[];const sideY=window.Roads?.surfaceH||ground;
   const tilesX=Math.ceil(f.L+1),tilesZ=Math.ceil(f.W+2.5),vMin=-halfW-(benchSide<0?2.2:.35);
-  for(let i=0;i<tilesX;i++)for(let j=0;j<tilesZ;j++){
-    const cell=[];
-    for(const [du,dv] of [[0,0],[0,1],[1,0],[1,1]]){
-      const u=(i+du)/tilesX*(f.L+1)-halfL-.5,v=(j+dv)/tilesZ*(f.W+2.55)+vMin,[x,z]=f.w(u,v);
-      cell.push([x,Math.max(ground(x,z),sideY(x,z))+.026,z,u/2.0,v/2.0]);
-    }
-    for(const k of [0,1,2,2,1,3]){const [x,y,z,u,v]=cell[k];pavingPos.push(x,y,z);pavingUV.push(u,v);}
+  const pavingIndex=[];
+  for(let i=0;i<=tilesX;i++)for(let j=0;j<=tilesZ;j++){
+    const u=i/tilesX*(f.L+1)-halfL-.5,v=j/tilesZ*(f.W+2.55)+vMin,[x,z]=f.w(u,v);
+    pavingPos.push(x,Math.max(ground(x,z),sideY(x,z))+.026,z);pavingUV.push(u/2,v/2);
+    if(i<tilesX&&j<tilesZ){const a=i*(tilesZ+1)+j,c=a+tilesZ+1;pavingIndex.push(a,a+1,c,c,a+1,c+1);}
   }
-  const pavingGeo=new T.BufferGeometry();pavingGeo.setAttribute("position",new T.Float32BufferAttribute(pavingPos,3));pavingGeo.setAttribute("uv",new T.Float32BufferAttribute(pavingUV,2));pavingGeo.computeVertexNormals();
+  const pavingGeo=new T.BufferGeometry();pavingGeo.setAttribute("position",new T.Float32BufferAttribute(pavingPos,3));
+  pavingGeo.setAttribute("uv",new T.Float32BufferAttribute(pavingUV,2));pavingGeo.setIndex(pavingIndex);pavingGeo.computeVertexNormals();
   const apron=new T.Mesh(pavingGeo,new T.MeshLambertMaterial({map:paving}));apron.receiveShadow=true;b.mesh.add(apron);
-  b.mesh.add(leafMesh);b.custom=true;b.ground=base;b.top=base+roofY+.43;
+  b.mesh.add(farVines);b.custom=true;b.ground=base;b.top=base+roofY+.43;
   b.walkThrough=(x,z,pad=0)=>{const [u,v]=f.l(x,z);return !solid.some(([a,c,w,d])=>Math.abs(u-a)<=w+pad&&Math.abs(v-c)<=d+pad);};
 }
 for(const b of G.B)if(b.shelterType==="gazebo"){
@@ -667,7 +701,7 @@ API.startShoot=startMG;API.endShoot=endMG;API.mg=MG;
 /* ───────── 거리별 숨김 + 하루 일정 ───────── */
 let WXrain=false;addEventListener("gwanak:weather",e=>{WXrain=!!(e.detail&&e.detail.rain);});
 let lodT=0,last=performance.now(),simCheck=0;
-function lod(){const c=G.camera.position,P=G.P||{x:c.x,z:c.z};const inside=!!(G.P&&G.P.inside);let near=null,nd=1e9;
+function lod(){for(const update of pergolaLods)update();const c=G.camera.position,P=G.P||{x:c.x,z:c.z};const inside=!!(G.P&&G.P.inside);let near=null,nd=1e9;
   for(const st of SITES){const dc=Math.hypot(c.x-st.c[0],c.z-st.c[1]),dp=Math.hypot(P.x-st.c[0],P.z-st.c[1]);const d=Math.min(dc,dp)-st.ext;
     st.g.visible=d<st.vis;st.det.visible=d<200;if(d<220)loadNet();if(st.label)st.label.visible=!inside&&dp<st.ext+25;if(dp-st.ext<nd){nd=dp-st.ext;near=st;}}
   return {near,nd};}

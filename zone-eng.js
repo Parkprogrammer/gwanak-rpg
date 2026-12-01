@@ -8,9 +8,8 @@
      섬유광장 이름, 하유재(건축학과 학생들이 2008~2009년 수업으로 지은 정자, 39동이 건축학과)는 같은 문서 설명.
    - 배치: campus.json 외곽선(b.p) 그대로. 1층 바닥은 높은 쪽 지면 근처, 비탈 낮은 쪽은 아래층이 드러난다.
      32동은 2025년 철거 후 재건축 현장이다. 대학 가설펜스 계획도에 맞춰 32-1동 필로티 바깥에 펜스를 세운다.
-   - 그리기 호출: 세 묶음(아랫공대, 실험동, 윗공대) 마다 외벽 아틀라스 1 + 마감 아틀라스 1 = 6, 폭포 물줄기 1. 합계 7.
-     묶음의 첫 건물 b.mesh 에 합친 지오메트리를 싣고, 나머지 동 b.mesh 는 보이지 않는 재질(클릭, 카드, 충돌은 그대로).
-     시야 거리(데스크톱 700m, 휴대폰 450m) 안에서는 아무 부품도 숨기지 않는다.
+   - 세 구역에 원거리 외장을 배치하고, 카메라가 접근한 동의 입체 창호만 작은 단위로 생성한다.
+     원래 b.mesh는 클릭·충돌에 쓰며, 완성된 구역을 설치할 때 시각 재질을 숨긴다.
    - 텍스처: 모두 캔버스 절차 생성(외벽 아틀라스 8 x 4 칸, 마감 아틀라스 4 x 4 칸). 내려받는 파일 없음.
    - 밤 창: 발광 맵에 모든 창을 켜 그리고 NightLights.patch 가 칸(한 층 한 칸)마다 끈다. 칸마다 정점 속성 blit 로 씨앗을 달리 줌.
    - ?zeng=0 이면 아무것도 안 한다(buildings.js 가 일반 상자로 짓는다).
@@ -111,28 +110,54 @@ const CLN=["아랫공대","실험동","윗공대"];
 for(const s of SPEC)if(s.sign)s.si=SIGNS.push(s.sign)-1;
 
 /* ───────── 지오메트리 도우미 ───────── */
-function Acc(){return {p:[],n:[],u:[],c:[],l:[]};}
+function Acc(){return {p:[],n:[],u:[],c:[],l:[],indices:[]};}
 function vtx(A,q,l){A.p.push(q[0],q[1],q[2]);A.n.push(q[3],q[4],q[5]);A.u.push(q[6],q[7]);A.c.push(q[8],q[8],q[8]);A.l.push(l||0);}
-function tri(A,a,b,c,l){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
-  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(nx*a[3]+ny*a[4]+nz*a[5]<0){vtx(A,a,l);vtx(A,c,l);vtx(A,b,l);}else{vtx(A,a,l);vtx(A,b,l);vtx(A,c,l);}}
-function quad(A,a,b,c,d,l){tri(A,a,b,c,l);tri(A,a,c,d,l);}
-function toGeo(list){let n=0;for(const [A] of list)n+=A.p.length/3;
+// A quad has four independent attribute tuples; its two triangles share the diagonal.
+// Cross products also discard zero-area triangles at dome poles and clipped wall edges.
+function winding(a,b,c){
+  const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+  if(nx*nx+ny*ny+nz*nz<1e-16)return 0;
+  return nx*a[3]+ny*a[4]+nz*a[5]<0?-1:1;
+}
+function tri(A,a,b,c,l){
+  const side=winding(a,b,c);if(!side)return;
+  const i=A.l.length;vtx(A,a,l);vtx(A,b,l);vtx(A,c,l);
+  if(side>0)A.indices.push(i,i+1,i+2);else A.indices.push(i,i+2,i+1);
+}
+function quad(A,a,b,c,d,l){
+  const first=winding(a,b,c),second=winding(a,c,d);
+  if(!first){tri(A,a,c,d,l);return;}if(!second){tri(A,a,b,c,l);return;}
+  const i=A.l.length;vtx(A,a,l);vtx(A,b,l);vtx(A,c,l);vtx(A,d,l);
+  if(first>0)A.indices.push(i,i+1,i+2);else A.indices.push(i,i+2,i+1);
+  if(second>0)A.indices.push(i,i+2,i+3);else A.indices.push(i,i+3,i+2);
+}
+function* packGeometry(list){
+  let n=0,count=0;for(const [A] of list){n+=A.l.length;count+=A.indices.length;}
   const P=new Float32Array(n*3),N=new Int8Array(n*3),U=new Uint16Array(n*2);
   const K=new T.Float16BufferAttribute(n*3,3),L=new Float32Array(n);
-  const g=new T.BufferGeometry();let off=0;
+  const idx=n>65535?new Uint32Array(count):new Uint16Array(count);
+  const g=new T.BufferGeometry();let off=0,first=0;
+  const bounds=new T.Box3(),point=new T.Vector3();
   for(const [A,mi] of list){
-    const count=A.p.length/3;if(!count)continue;
+    if(!A.indices.length)continue;
     P.set(A.p,off*3);L.set(A.l,off);
-    for(let j=0;j<A.n.length;j++){
-      N[off*3+j]=Math.round(A.n[j]*127);
-      K.array[off*3+j]=T.DataUtils.toHalfFloat(A.c[j]);
+    for(let i=0;i<A.l.length;i++){
+      const at=off+i;
+      for(let k=0;k<3;k++)N[at*3+k]=Math.round(A.n[i*3+k]*127);
+      for(let k=0;k<3;k++)K.array[at*3+k]=T.DataUtils.toHalfFloat(A.c[i*3+k]);
+      U[at*2]=Math.round(A.u[i*2]*65535);U[at*2+1]=Math.round(A.u[i*2+1]*65535);
+      bounds.expandByPoint(point.fromArray(P,at*3));
+      if(i%4096===4095)yield;
     }
-    for(let j=0;j<A.u.length;j++)U[off*2+j]=Math.round(A.u[j]*65535);
-    g.addGroup(off,count,mi);off+=count;
+    for(let j=0;j<A.indices.length;j++)idx[first+j]=off+A.indices[j];
+    g.addGroup(first,A.indices.length,mi);off+=A.l.length;first+=A.indices.length;
   }
+  g.setIndex(new T.BufferAttribute(idx,1));
   g.setAttribute("position",new T.BufferAttribute(P,3));g.setAttribute("normal",new T.BufferAttribute(N,3,true));
-  g.setAttribute("uv",new T.BufferAttribute(U,2,true));g.setAttribute("color",K);
-  g.setAttribute("blit",new T.BufferAttribute(L,1));g.computeBoundingSphere();g.computeBoundingBox();return g;}
+  g.setAttribute("uv",new T.BufferAttribute(U,2,true));g.setAttribute("color",K);g.setAttribute("blit",new T.BufferAttribute(L,1));
+  g.boundingBox=bounds;g.boundingSphere=bounds.getBoundingSphere(new T.Sphere());return g;
+}
 function pip(x,z,pts){let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i][0],zi=pts[i][1],xj=pts[j][0],zj=pts[j][1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))ins=!ins;}return ins;}
 function segDist(px,pz,a,c){const dx=c[0]-a[0],dz=c[1]-a[1],L2=dx*dx+dz*dz||1;const t=clamp(((px-a[0])*dx+(pz-a[1])*dz)/L2,0,1);return Math.hypot(a[0]+dx*t-px,a[1]+dz*t-pz);}
 function polyDist(x,z,P){let d=1e9;for(let i=0;i<P.length;i++)d=Math.min(d,segDist(x,z,P[i],P[(i+1)%P.length]));return d;}
@@ -154,7 +179,7 @@ function area(P){let s=0;for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.le
 /* ───────── 텍스처(모두 절차 캔버스) ───────── */
 function cv(w,h){const c=document.createElement("canvas");c.translate=false;c.width=w;c.height=h||w;return [c,c.getContext("2d")];}
 function tx(c,srgb){const t=new T.CanvasTexture(c);if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
-function facadeAtlas(SW){
+function* facadeAtlas(SW){
   const SH=SW/2,TW=SW/8,TH=SH/4,ES=0.25;// 발광, 거칠기 맵은 1/4 크기
   const [c,g]=cv(SW,SH),[ce,ge]=cv(SW*ES,SH*ES),[cr,gr]=cv(SW*ES,SH*ES);
   ge.fillStyle="#000";ge.fillRect(0,0,SW*ES,SH*ES);gr.fillStyle="rgb(0,230,0)";gr.fillRect(0,0,SW*ES,SH*ES);
@@ -187,7 +212,7 @@ function facadeAtlas(SW){
     RM(o.rough||40,o.metal||110,gx,gy,gw,gh);
     if(o.lit!==false)E(o.lc||"#ffe2b4",gx+0.05,gy+0.05,gw-0.1,gh-0.1);};
   const louvV=(x,y,w,h,sp,sw,col,sh)=>{for(let xx=x+sp/2;xx<x+w;xx+=sp){g.fillStyle=sh||"rgba(0,0,0,0.3)";g.fillRect(RX(xx)+sw*mx*0.5,RY(y+h),Math.max(1,sw*mx*0.4),h*my);g.fillStyle=col;g.fillRect(RX(xx)-sw*mx/2,RY(y+h),sw*mx,h*my);RM(180,30,xx-sw/2,y,sw,h);}};
-  const at=(t,fn)=>{X0=(t&7)*TW;Y0=(t>>3)*TH;sd=1000+t*37;fn();};
+  const tiles=[],at=(t,paint)=>tiles.push([t,paint]);
   /* 1970년대 공대: 흰 콘크리트 테 + 띠창 + 허리벽(주황 벽돌, 짙은 벽돌, 회색) */
   const band70=(t,spand)=>at(t,()=>{conc("#e9e7e1",0,0,BW,FHH);noise(TW*TH/80,0.06);
     spand(0.02,0.0,BW-0.04,1.05);F("#f4f3ef",0,1.05,BW,0.1);// 창대
@@ -237,9 +262,10 @@ function facadeAtlas(SW){
   at(TL.DGREY,()=>{brick(GBR,"#5a5b5c",0,0,BW,FHH);});
   at(TL.STAIRG,()=>{F("#cfd5d8",0,0,BW,FHH);win(0,0,BW,FHH,{glass:"clear",frame:"#d8dcde",mull:0.9,depth:0,tr:0.5,blind:false});g.strokeStyle="rgba(40,45,50,0.6)";g.lineWidth=3;g.beginPath();g.moveTo(RX(0.2),RY(0.3));g.lineTo(RX(3.4),RY(1.9));g.moveTo(RX(3.4),RY(2.0));g.lineTo(RX(0.2),RY(3.6));g.stroke();});
   at(TL.SHED,()=>{F("#b7bcc0",0,0,BW,FHH);g.fillStyle="rgba(0,0,0,0.16)";for(let x=0.05;x<BW;x+=0.15)g.fillRect(RX(x),RY(FHH),1.5,TH);RM(90,200,0,0,BW,FHH);});
+  for(const [t,paint] of tiles){X0=(t&7)*TW;Y0=(t>>3)*TH;sd=1000+t*37;paint();yield;}
   const map=tx(c,true),emi=tx(ce,true),rmt=tx(cr,false);return {map,emi,rmt};}
-function trimAtlas(S){const [c,g]=cv(S,S);const C=S/4;sd=77;
-  const cell=(r,fn)=>{const x=(r&3)*C,y=(r>>2)*C;g.save();g.beginPath();g.rect(x,y,C,C);g.clip();g.translate(x,y);fn();g.restore();};
+function* trimAtlas(S){const [c,g]=cv(S,S);const C=S/4;sd=77;
+  const tiles=[],cell=(r,paint)=>tiles.push([r,paint]);
   const speck=(n,a)=>{for(let i=0;i<n;i++){const v=rnd()<0.5?40:250;g.fillStyle=`rgba(${v},${v},${v},${a*(0.4+rnd())})`;g.fillRect(rnd()*C,rnd()*C,1+rnd()*2,1+rnd()*2);}};
   cell(TR.W,()=>{g.fillStyle="#ecebe6";g.fillRect(0,0,C,C);speck(C*C/30,0.05);});
   cell(TR.ROOF,()=>{g.fillStyle="#9fa09b";g.fillRect(0,0,C,C);speck(C*C/8,0.09);g.fillStyle="rgba(0,0,0,0.08)";for(let i=0;i<C;i+=C/8)g.fillRect(0,i,C,1);});
@@ -260,6 +286,10 @@ function trimAtlas(S){const [c,g]=cv(S,S);const C=S/4;sd=77;
     const gd=g.createLinearGradient(0,0,C,C);gd.addColorStop(0,"rgba(255,255,255,0.18)");gd.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=gd;g.fillRect(0,0,C,C);});
   cell(TR.SILVER,()=>{const gd=g.createLinearGradient(0,0,0,C);gd.addColorStop(0,"#f2f4f6");gd.addColorStop(1,"#b5bcc3");g.fillStyle=gd;g.fillRect(0,0,C,C);g.fillStyle="rgba(0,0,0,0.12)";for(let x=0;x<C;x+=C/12)g.fillRect(x,0,1.5,C);});
   cell(TR.TEAL,()=>{g.fillStyle="#3f8f86";g.fillRect(0,0,C,C);g.fillStyle="rgba(255,255,255,0.12)";for(let x=0;x<C;x+=C/10)g.fillRect(x,0,2,C);});
+  for(const [r,paint] of tiles){
+    const x=(r&3)*C,y=(r>>2)*C;
+    g.save();g.beginPath();g.rect(x,y,C,C);g.clip();g.translate(x,y);paint();g.restore();yield;
+  }
   // 번호판: 칸 하나 = 가로 2 x 세로 4 자리, 흰 바탕에 짙은 회색 숫자(사진의 꼭대기 번호 글자)
   for(let i=0;i<SIGNS.length&&i<32;i++){const cellI=12+(i>>3),s=i&7;const x=(cellI&3)*C+(s&1)*C/2,y=(cellI>>2)*C+(s>>1)*C/4;
     g.clearRect(x,y,C/2,C/4);g.fillStyle=numeralInk[SIGNS[i]]||"#82898b";g.textAlign="center";g.textBaseline="middle";
@@ -269,65 +299,43 @@ function trimAtlas(S){const [c,g]=cv(S,S);const C=S/4;sd=77;
 /* ───────── 밤 ───────── */
 function nightK(G){return G.MATS&&G.MATS.brick&&G.MATS.brick[1]?G.MATS.brick[1].emissiveIntensity:0;}
 
-// Keep the district in two material draws. Its fixed walls, roofs and plaza stay
-// in the index buffer. Only window profiles and their atlas replacements change
-// when the camera crosses the detail radius of an individual building.
-function districtWindows(geo,C,faceCount,trimCount){
-  const flatStart=faceCount+trimCount, flatCount=C.F.flat.p.length/3;
-  const Index=geo.attributes.position.count>65535?Uint32Array:Uint16Array;
-  const spanSize=spans=>spans.reduce((n,[lo,hi])=>n+hi-lo,0);
-  const members=C.members;
-  for(const q of members){
-    q.faceCuts=C.F.cuts.filter(([lo,hi])=>lo>=q.start[0]/3&&hi<=q.end[0]/3);
-    q.trimCuts=C.Tm.cuts.filter(([lo,hi])=>lo>=q.start[1]/3&&hi<=q.end[1]/3);
-  }
-  const fixedFaces=faceCount-spanSize(C.F.cuts),fixedTrim=trimCount-spanSize(C.Tm.cuts);
-  const trimStart=fixedFaces+members.reduce((n,q)=>n+Math.max(spanSize(q.faceCuts),(q.end[2]-q.start[2])/3),0);
-  const indices=new Index(trimStart+trimCount);
-  function span(at,lo,hi,offset=0){
-    for(let i=lo;i<hi;i++)indices[at++]=offset+i;
-    return at;
-  }
-  function fixed(at,count,cuts,offset){
-    let i=0;
-    for(const [lo,hi] of cuts){at=span(at,i,lo,offset);i=hi;}
-    span(at,i,count,offset);
-  }
-  fixed(0,faceCount,C.F.cuts,0);
-  fixed(trimStart,trimCount,C.Tm.cuts,faceCount);
-  const index=new T.BufferAttribute(indices,1).setUsage(T.DynamicDrawUsage);
-  geo.setIndex(index);geo.clearGroups();
-  geo.addGroup(0,fixedFaces,0);geo.addGroup(trimStart,fixedTrim,1);
+// Keep the fixed buildings in two shared draws. On a LOD change the original
+// indices are copied by building range, omitting the flat panes replaced by detail.
+function districtWindows(geo,C,faces,flat){
+  const backup=geo.index.array.slice(),indices=geo.index.array;
+  const trimStart=faces+flat;
+  geo.index.setUsage(T.DynamicDrawUsage);geo.clearGroups();
+  geo.addGroup(0,trimStart,0);geo.addGroup(trimStart,indices.length-trimStart,1);
   function select(){
-    let face=fixedFaces,trim=trimStart+fixedTrim;
-    for(const q of members){
-      if(q.near){
-        for(const [lo,hi] of q.faceCuts)face=span(face,lo,hi);
-        for(const [lo,hi] of q.trimCuts)trim=span(trim,lo,hi,faceCount);
-      }else{
-        face=span(face,q.start[2]/3,q.end[2]/3,flatStart);
-      }
+    let face=0,trim=trimStart;
+    function copy(to,lo,hi){
+      if(hi>lo)indices.set(backup.subarray(lo,hi),to);
+      return to+hi-lo;
     }
+    for(const q of C.members)if(!q.hidden)face=copy(face,q.start[0],q.end[0]);
+    for(const q of C.members)if(!q.hidden&&!q.near)face=copy(face,faces+q.start[1],faces+q.end[1]);
+    for(const q of C.members)if(!q.hidden)trim=copy(trim,trimStart+q.start[2],trimStart+q.end[2]);
+    // Plaza, pavilion and waterfall masonry follow the last building's trim.
+    trim=copy(trim,trimStart+(C.members.at(-1)?.end[2]||0),backup.length);
     geo.groups[0].count=face;geo.groups[1].count=trim-trimStart;
-    // The next upload only needs the two variable tails. Stale values beyond
-    // the new group counts can stay allocated when a building switches to far.
-    index.clearUpdateRanges();
-    if(face>fixedFaces)index.addUpdateRange(fixedFaces,face-fixedFaces);
-    if(trim>trimStart+fixedTrim)index.addUpdateRange(trimStart+fixedTrim,trim-trimStart-fixedTrim);
-    if(index.updateRanges.length)index.needsUpdate=true;
+    geo.index.needsUpdate=true;
   }
-  select();
-  return {select,farTris:(fixedFaces+fixedTrim+flatCount)/3};
+  return select;
 }
 
 /* ───────── 짓기 도우미 ───────── */
 let G=null,gh=null;
-function box(A,q,y0,w,h,d,ry,r,k){const cs=Math.cos(ry),sn=Math.sin(ry);const P=(lx,ly,lz)=>[q[0]+lx*cs-lz*sn,y0+ly,q[1]+lx*sn+lz*cs];
+function box(A,q,y0,w,h,d,ry,r,k,bottom=true){
+  // Thin glazing bars, railings and sign supports are below a pixel at the far radius.
+  if(A.panes&&Math.max(w,h,d)>.35&&((w<.15&&h<.15)||(h<.15&&d<.15)||(w<.15&&d<.15))){
+    A.panes.push({bar:[q,y0,w,h,d,ry,r,k,bottom]});return;
+  }
+  const cs=Math.cos(ry),sn=Math.sin(ry);const P=(lx,ly,lz)=>[q[0]+lx*cs-lz*sn,y0+ly,q[1]+lx*sn+lz*cs];
   const F=[[[1,0,0],[[w/2,0,-d/2],[w/2,0,d/2],[w/2,h,d/2],[w/2,h,-d/2]]],[[-1,0,0],[[-w/2,0,d/2],[-w/2,0,-d/2],[-w/2,h,-d/2],[-w/2,h,d/2]]],
     [[0,0,1],[[w/2,0,d/2],[-w/2,0,d/2],[-w/2,h,d/2],[w/2,h,d/2]]],[[0,0,-1],[[-w/2,0,-d/2],[w/2,0,-d/2],[w/2,h,-d/2],[-w/2,h,-d/2]]],
     [[0,1,0],[[-w/2,h,-d/2],[w/2,h,-d/2],[w/2,h,d/2],[-w/2,h,d/2]]],[[0,-1,0],[[-w/2,0,d/2],[w/2,0,d/2],[w/2,0,-d/2],[-w/2,0,-d/2]]]];
   const UVQ=[[0,0],[1,0],[1,1],[0,1]];
-  for(const [n,vs] of F){const nw=[n[0]*cs-n[2]*sn,n[1],n[0]*sn+n[2]*cs];
+  for(const [n,vs] of F){if(!bottom&&n[1]===-1)continue;const nw=[n[0]*cs-n[2]*sn,n[1],n[0]*sn+n[2]*cs];
     const L=vs.map((v,i)=>{const p=P(v[0],v[1],v[2]);const t=trimUV(r,UVQ[i][0],UVQ[i][1]);return [p[0],p[1],p[2],nw[0],nw[1],nw[2],t[0],t[1],(k||1)*(n[1]>0?1:n[1]<0?0.6:0.9)];});quad(A,L[0],L[1],L[2],L[3]);}}
 // 외벽 칸 상자(아틀라스 칸으로 네 옆면)
 function fbox(A,q,y0,w,h,d,ry,t,fh,bay,kind){const cs=Math.cos(ry),sn=Math.sin(ry);const P=(lx,lz)=>[q[0]+lx*cs-lz*sn,q[1]+lx*sn+lz*cs];
@@ -375,15 +383,16 @@ const researchSashes={
   "135":{tile:TL.BRICKW,profile:opening([.31,.87,3.27,2.89],.25,.072,[.5],[.73],TR.SILVER,TL.GDARK,.12,TL.BRICK)}
 };
 const glassSlats=new Set([TL.SLAT,TL.LOUV]);
-function sculptEngineeringCell(A,pa,pc,n,y0,fh,ba,bc,t,bl,shade) {
-  const site=A.site,sash=site?.sash,profile=sash&&sash.tile===t?sash.profile:engineeringGlass[t];
-  if(!site||!profile||!site.allFaces&&site.n[0]*n[0]+site.n[1]*n[1]<.80&&!(site.other&&site.other[0]*n[0]+site.other[1]*n[1]>.78))return false;
-  const dx=pc[0]-pa[0],dz=pc[1]-pa[1],width=Math.hypot(dx,dz);
-  if(width<1.4)return false;
-  const ax=dx/width,az=dz/width;
+function windowProfile(site,t,n){
+  if(!site||(!site.allFaces&&site.n[0]*n[0]+site.n[1]*n[1]<.80&&
+      !(site.other&&site.other[0]*n[0]+site.other[1]*n[1]>.78)))return null;
+  return site.sash?.tile===t?site.sash.profile:engineeringGlass[t];
+}
+function sculptEngineeringCell(A,trim,cell) {
+  const {profile,reveal,pa,pc,n,y0,fh,ba,bc,t,bl,shade}=cell;
+  const dx=pc[0]-pa[0],dz=pc[1]-pa[1],width=Math.hypot(dx,dz),ax=dx/width,az=dz/width;
   const [l,bot,r,cap]=profile.bounds;
   const left=l*width/3.6,right=r*width/3.6,bottom=bot*fh/3.8,top=cap*fh/3.8;
-  if(Math.max(ba,bc)>y0+bottom)return false;
   const world=(x,y,z)=>[pa[0]+ax*x+n[0]*z,y0+y,pa[1]+az*x+n[1]*z];
   const front=(u,y)=>[...world(u*width,y,0),n[0],0,n[1],...tileUV(profile.wall??t,u,y/fh),shade];
   const cover=(a,b,yb0,yb1,yt)=>{
@@ -392,8 +401,8 @@ function sculptEngineeringCell(A,pa,pc,n,y0,fh,ba,bc,t,bl,shade) {
   cover(0,1,ba-y0,bc-y0,bottom);cover(0,1,top,top,fh);
   cover(0,left/width,bottom,bottom,top);cover(right/width,1,bottom,bottom,top);
   const emit=(kind,points,normal)=>{
-    const glass=kind==="glass", target=glass?A:site.trim;
-    const metal=kind==="sill"?TR.SILVER:kind==="reveal"?site.reveal:profile.metal;
+    const glass=kind==="glass", target=glass?A:trim;
+    const metal=kind==="sill"?TR.SILVER:kind==="reveal"?reveal:profile.metal;
     const color=shade*(glass?.86+.15*(bl%1):kind==="reveal"?.74:.95);
     const N=[ax*normal[0]+n[0]*normal[2],normal[1],az*normal[0]+n[1]*normal[2]];
     const face=points.map(([x,y,z])=>{
@@ -410,7 +419,7 @@ function sculptEngineeringCell(A,pa,pc,n,y0,fh,ba,bc,t,bl,shade) {
     const a=left+(right-left)*divisions[j]+.025,b=left+(right-left)*divisions[j+1]-.025;
     const high=top-.045,low=high-(top-bottom)*(.2+.65*blind);
     const face=[[a,low],[b,low],[b,high],[a,high]].map(([x,y])=>[...world(x,y,-profile.depth+.008),n[0],0,n[1],...trimUV(TR.W,.36,.42),.58+.24*blind]);
-    quad(site.trim,...face);
+    quad(trim,...face);
   }
   if(glassSlats.has(t)){
     // 35: pivoting aluminium screens cover one part of each lab bay. 39: narrower
@@ -418,19 +427,19 @@ function sculptEngineeringCell(A,pa,pc,n,y0,fh,ba,bc,t,bl,shade) {
     const lab=t===TL.LOUV, a=lab?width*.59:width*.10,b=lab?width*.94:width*.47;
     const angle=Math.atan2(az,ax), offset=lab?.20:.16,mat=lab?TR.SILVER:TR.WOOD;
     const place=(x,z)=>[pa[0]+ax*x+n[0]*z,pa[1]+az*x+n[1]*z];
-    for(const x of [a,b])box(site.trim,place(x,offset),y0+bottom,.055,top-bottom,.09,angle,mat,.92);
+    for(const x of [a,b])box(trim,place(x,offset),y0+bottom,.055,top-bottom,.09,angle,mat,.92);
     const rows=lab?14:12;
     for(let j=0;j<rows;j++){
       const y=bottom+(j+.5)*(top-bottom)/rows;
       const blade=(v,dy,depth,normal,k)=>[...world(v,y+dy,depth),...normal,...trimUV(mat,.5,.45),k];
       const faceN=[n[0],0,n[1]],upper=[n[0]*.32,.948,n[1]*.32];
-      quad(site.trim,blade(a,-.03,offset+.055,faceN,.75),blade(b,-.03,offset+.055,faceN,.75),
+      quad(trim,blade(a,-.03,offset+.055,faceN,.75),blade(b,-.03,offset+.055,faceN,.75),
         blade(b,.03,offset+.055,faceN,.93),blade(a,.03,offset+.055,faceN,.93));
-      quad(site.trim,blade(a,.03,offset+.055,upper,.96),blade(b,.03,offset+.055,upper,.96),
+      quad(trim,blade(a,.03,offset+.055,upper,.96),blade(b,.03,offset+.055,upper,.96),
         blade(b,.07,offset-.055,upper,.96),blade(a,.07,offset-.055,upper,.96));
     }
   }
-  site.count++;return true;
+
 }
 
 /* 벽: 변마다 칸 x 층. 칸 아래는 지면 - 0.6m 까지만 */
@@ -442,20 +451,23 @@ function walls(A,P,o){let n=0;const BAY=o.BAY||3.6,FH=o.FH,groundAt=o.groundAt||
       for(let f=f0;f<o.f1;f++){const y0=o.Y0+f*FH,y1=y0+FH;const ba=Math.max(y0,ga-0.6),bc=Math.max(y0,gc-0.6);if(ba>=y1-0.02&&bc>=y1-0.02)continue;
         const tl=o.tile(e,md,f,k,nb);if(tl<0)continue;
         const shade=(0.84+0.16*Math.abs(nn[0]))*(f<=0?0.93:1);const bl=(o.kind!=null?o.kind:1)+0.05+0.9*hash(i*31+k,f+50,(o.seed*1e4)|0);
-        const initial=A.p.length/3,trim=A.site?.trim,initialTrim=trim?trim.p.length/3:0;
-        const detailed=sculptEngineeringCell(A,pa,pc,nn,y0,FH,ba,bc,tl,bl,shade);
-        if(detailed){A.cuts.push([initial,A.p.length/3]);trim.cuts.push([initialTrim,trim.p.length/3]);}
+        const profile=windowProfile(A.site,tl,nn);
+        const detailed=profile&&L/nb>=1.4&&Math.max(ba,bc)<=y0+profile.bounds[1]*FH/3.8;
+        if(detailed){
+          A.panes.push({profile,reveal:A.site.reveal,pa,pc,n:nn,y0,fh:FH,ba,bc,t:tl,bl,shade});
+          A.site.count++;
+        }
         const V=(p,y)=>{const uv=tileUV(tl,(p===pa?0:1),clamp((y-y0)/FH,0,1));return [p[0],y,p[1],nn[0],0,nn[1],uv[0],uv[1],shade*clamp(0.74+0.26*(y-Math.min(ga,gc))/3,0.74,1)];};
         quad(detailed?A.flat:A,V(pa,Math.min(ba,y1)),V(pc,Math.min(bc,y1)),V(pc,y1),V(pa,y1),bl);n++;}}}
   return n;}
 // 처마 띠: 바깥으로 d 내민 판 y0~y1, 안쪽은 yr 까지 파라펫(yr<y1 일 때)
-function eaveRing(A,P,d,y0,y1,yr,r){const Q=offsetPoly(P,d);r=r||0;
+function eaveRing(A,P,d,y0,y1,yr,r){const Q=offsetPoly(P,d),ii=yr<y1-.05?offsetPoly(P,-.3):null;r=r||0;
   for(let i=0;i<P.length;i++){const j=(i+1)%P.length;const a=P[i],c=P[j],qa=Q[i],qc=Q[j];const no=outN(a,c,P);
     const TV=(p,y,nx,ny,nz,fu,fv,k)=>{const t=trimUV(r,fu,fv);return [p[0],y,p[1],nx,ny,nz,t[0],t[1],k];};
     quad(A,TV(qa,y0,no[0],0,no[1],0,0,0.95),TV(qc,y0,no[0],0,no[1],1,0,0.95),TV(qc,y1,no[0],0,no[1],1,1,0.95),TV(qa,y1,no[0],0,no[1],0,1,0.95));
     quad(A,TV(a,y1,0,1,0,0,0,1),TV(c,y1,0,1,0,1,0,1),TV(qc,y1,0,1,0,1,1,1),TV(qa,y1,0,1,0,0,1,1));
     if(d>0.05)quad(A,TV(a,y0,0,-1,0,0,0,0.55),TV(qa,y0,0,-1,0,0,1,0.55),TV(qc,y0,0,-1,0,1,1,0.55),TV(c,y0,0,-1,0,1,0,0.55));
-    if(yr<y1-0.05){const ii=offsetPoly(P,-0.3);quad(A,TV(ii[i],yr,-no[0],0,-no[1],0,0,0.78),TV(ii[j],yr,-no[0],0,-no[1],1,0,0.78),TV(ii[j],y1,-no[0],0,-no[1],1,1,0.78),TV(ii[i],y1,-no[0],0,-no[1],0,1,0.78));
+    if(yr<y1-0.05){quad(A,TV(ii[i],yr,-no[0],0,-no[1],0,0,0.78),TV(ii[j],yr,-no[0],0,-no[1],1,0,0.78),TV(ii[j],y1,-no[0],0,-no[1],1,1,0.78),TV(ii[i],y1,-no[0],0,-no[1],0,1,0.78));
       quad(A,TV(ii[i],y1,0,1,0,0,0,1),TV(ii[j],y1,0,1,0,1,0,1),TV(c,y1,0,1,0,1,1,1),TV(a,y1,0,1,0,0,1,1));}}}
 function roof(A,P,y,r,k){let ix;try{ix=T.ShapeUtils.triangulateShape(P.map(v=>new T.Vector2(v[0],v[1])),[]);}catch(e){ix=[];}
   for(const [i,j,l] of ix){const V=v=>{const t=trimUV(r,((v[0]%8)+8)%8/8,((v[1]%8)+8)%8/8);return [v[0],y,v[1],0,1,0,t[0],t[1],k||0.9];};tri(A,V(P[i]),V(P[j]),V(P[l]));}}
@@ -626,10 +638,18 @@ function architectureWings(podium){
   }
   return upper;
 }
-function inside(P,c,r){// c 근처에서 외곽선 안쪽으로 r 떨어진 점
-  if(pip(c[0],c[1],P)&&polyDist(c[0],c[1],P)>r)return c;let best=null;
-  for(let x=-40;x<=40;x+=2)for(let z=-40;z<=40;z+=2){const q=[c[0]+x,c[1]+z];if(!pip(q[0],q[1],P))continue;const d=polyDist(q[0],q[1],P);if(d<r)continue;const s=Math.hypot(x,z);if(!best||s<best.s)best={q,s};}
-  return best?best.q:c;}
+// Reuse the same nearest-first lattice when locating rooftop equipment. A stable
+// sort preserves the old x/z tie order without scanning every point of the roof.
+const roofOffsets=[];
+for(let x=-40;x<=40;x+=2)for(let z=-40;z<=40;z+=2)roofOffsets.push([x,z]);
+roofOffsets.sort((a,b)=>a[0]*a[0]+a[1]*a[1]-b[0]*b[0]-b[1]*b[1]);
+function inside(P,c,r){
+  if(pip(c[0],c[1],P)&&polyDist(c[0],c[1],P)>r)return c;
+  for(const [x,z] of roofOffsets){
+    const q=[c[0]+x,c[1]+z];if(pip(q[0],q[1],P)&&polyDist(q[0],q[1],P)>=r)return q;
+  }
+  return c;
+}
 const isRoad=(x,z)=>{try{return !!(window.Roads&&Roads.isRoad&&Roads.isRoad(x,z));}catch(e){return false;}};
 
 // One planar elevation bay, including the cladding left around its aperture.
@@ -653,6 +673,16 @@ function workshopBay(F,Tm,e,from,to,y0,y1,cladding,opening,wallShade=.94){
   };
   if(!opening){rect(0,width,0,height);return;}
   FacadeOpening.surround((kind,vs)=>rect(vs[0][0],vs[1][0],vs[0][1],vs[2][1]),width,height,opening);
+  // These openings use surveyed positions rather than an atlas bay. Retain the actual
+  // outline in the far wall and close its aperture with one drawn pane until approached.
+  const cover=(x,y,u,v)=>[...at(x,y,0),e.n[0],0,e.n[1],...tileUV(opening.shutter?TL.ROLL:(opening.glassTile??TL.GDARK),u,v),wallShade];
+  const {left,right,bottom,top}=opening;
+  quad(F.flat,cover(left,bottom,0,0),cover(right,bottom,1,0),cover(right,top,1,1),cover(left,top,0,1));
+  F.panes.push({workshop:[e,from,y0,opening,cladding]});
+}
+function workshopPane(F,Tm,e,from,y0,opening,cladding){
+  const ux=(e.c[0]-e.a[0])/e.L,uz=(e.c[1]-e.a[1])/e.L;
+  const at=(x,y,z)=>[e.a[0]+ux*(from+x)+e.n[0]*z,y0+y,e.a[1]+uz*(from+x)+e.n[1]*z];
   const emit=(kind,vs,normal)=>{
     const xN=ux*normal[0]+e.n[0]*normal[2],zN=uz*normal[0]+e.n[1]*normal[2];
     const glass=kind==="glass"&&!opening.shutter,mat=kind==="frame"?(opening.metal??TR.SILVER):
@@ -928,7 +958,7 @@ function observatory46(b,S,F,Tm,P){
   }
   roof(Tm,deck,roofY,TR.W,1.12);
   const dome=(q,R,angle)=>{
-    const N=40,M=12,base=roofY+.12,eq=base+R*.12;
+    const N=40,M=8,base=roofY+.12,eq=base+R*.12;
     const vertex=(pt,n,t,shade)=>{
       const uv=trimUV(t,.47,.63);return [...pt,...n,...uv,shade];
     };
@@ -1655,8 +1685,8 @@ function buildOne(b,S,F,Tm){
     box(Tm,[(a[0]+c[0])/2,(a[1]+c[1])/2],YT+par+0.9,L,0.06,0.06,ry,TR.DARK,0.9);const n=Math.max(1,Math.round(L/2));for(let k=0;k<=n;k++)box(Tm,[a[0]+(c[0]-a[0])*k/n,a[1]+(c[1]-a[1])*k/n],YT+par,0.05,0.92,0.05,ry,TR.DARK,0.9);}}
   const LG=longest(P);const ar=area(P);
   // 옥상 계단실, 설비
-  if(S.fl>=2&&!["42-1","316"].includes(S.id)){const c0=inside(P,b.c,5);const w=clamp(Math.sqrt(ar)*0.22,4,9);box(Tm,c0,YT+0.2,w,3.0,w*0.7,LG.ry,TR.W,1);
-    sd=(seed*1e6|0)+11;for(let k=0;k<4;k++){const q=inside(P,[c0[0]+(rnd()-0.5)*16,c0[1]+(rnd()-0.5)*16],2.5);box(Tm,q,YT+0.2,1.3,1.1,1.0,LG.ry,TR.ROOF,0.75);}}
+  if(S.fl>=2&&!["42-1","316"].includes(S.id)){const c0=inside(P,b.c,5);const w=clamp(Math.sqrt(ar)*0.22,4,9);box(Tm,c0,YT+0.2,w,3.0,w*0.7,LG.ry,TR.W,1,false);
+    sd=(seed*1e6|0)+11;for(let k=0;k<4;k++){const q=inside(P,[c0[0]+(rnd()-0.5)*16,c0[1]+(rnd()-0.5)*16],2.5);box(Tm,q,YT+0.2,1.3,1.1,1.0,LG.ry,TR.ROOF,0.75,false);}}
   // 태양광 줄(남향, +z)
   let nsol=0;if(S.solar){const Q=P;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const v of Q){x0=Math.min(x0,v[0]);x1=Math.max(x1,v[0]);z0=Math.min(z0,v[1]);z1=Math.max(z1,v[1]);}
     for(let z=z0+3;z<z1-3;z+=4.6)for(let x=x0+2;x<x1-2;x+=2.2){if(nsol>=(S.solar>1?S.solar:70))break;if(!pip(x,z,Q)||polyDist(x,z,Q)<3)continue;panelTilt(Tm,[x,z],YT+1.0,2.0,1.7,0,0.28,TR.SOLAR);nsol++;}}
@@ -2246,9 +2276,25 @@ API.owns=b=>{const k=KEY(b);if(!k||!BYID.has(k))return false;const s=BYID.get(k)
   return true;};
 
 /* ───────── 짓기 ───────── */
-function build(){
+function runSlices(name,iterator,distance){
+  function step(deadline){
+    try{
+      do{if(iterator.next().done)return true;}while(performance.now()<deadline);
+    }catch(e){API.error=String(e);console.warn("[ZoneEng]",name,e);return true;}
+    return false;
+  }
+  if(window.BuildQueue?.slices){BuildQueue.slices(name,step,distance);return;}
+  function next(){if(!step(performance.now()+3))requestAnimationFrame(next);}
+  requestAnimationFrame(next);
+}
+function cameraDistance(b){
+  const [x0,z0,x1,z1]=b.bb,{x,z}=G.camera.position;
+  return Math.hypot(Math.max(x0-x,0,x-x1),Math.max(z0-z,0,z-z1));
+}
+function* build(){
   gh=(window.Roads&&Roads.groundHeight)?Roads.groundHeight:G.hAt;
-  const SW=MOBILE?512:2048;const fa=facadeAtlas(SW);const trimT=trimAtlas(MOBILE?256:1024);
+  const SW=MOBILE?512:2048,fa=yield* facadeAtlas(SW);
+  const trimT=yield* trimAtlas(MOBILE?256:1024);
   const env=()=>(window.Render&&Render.envMap)||G.scene.environment||null;
   const MF=new T.MeshStandardMaterial({color:"#ffffff",map:fa.map,roughness:1,metalness:1,roughnessMap:fa.rmt,metalnessMap:fa.rmt,vertexColors:true,emissive:0xffffff,emissiveMap:fa.emi,emissiveIntensity:0,envMapIntensity:0.85});
   if(env())MF.envMap=env();
@@ -2262,36 +2308,52 @@ function build(){
   const HIDE=new T.MeshBasicMaterial({visible:false});
   const CL=[0,1,2].map(()=>({F:Acc(),Tm:Acc(),members:[]}));
   const per={};
-  for(const {F,Tm} of CL){F.cuts=[];Tm.cuts=[];F.flat=Acc();}
-  for(const b of G.B){if(!API.owns(b))continue;const S=BYID.get(KEY(b));const C=CL[S.cl];
-    const coords=()=>[C.F.p.length,C.Tm.p.length,C.F.flat.p.length],start=coords();
-    C.Tm.inscriptions=[];
-    try{const result=buildOne(b,S,C.F,C.Tm);
-      if(result){per[S.id]=result;C.members.push({b,start,end:coords(),inscriptions:C.Tm.inscriptions});}
-    }catch(e){console.warn("[ZoneEng]",S.id,e);per[S.id]={err:String(e)};}}
-  // 붉은광장, 하유재(아랫공대 묶음), 폭포 석축(실험동 묶음)
-  try{API.stats.plaza=plaza(CL[0].Tm);}catch(e){API.stats.plazaErr=String(e);}
-  try{API.stats.hayu=pavilion(CL[0].Tm,G.B.find(b=>b.dong==="39"));}catch(e){API.stats.hayuErr=String(e);}
-  let fall=null;try{const fw=fallWall(CL[1].Tm);fall=fallSheet(fw);API.stats.fall={lv:+fw.lvTop.toFixed(1),top:+fw.top.toFixed(1)};}catch(e){API.stats.fallErr=String(e);}
-  const meshes=[],levels=[];
-  CL.forEach((C,i)=>{if(!C.members.length)return;const faceCount=C.F.p.length/3,trimCount=C.Tm.p.length/3;
-    const total=faceCount+trimCount,geo=toGeo([[C.F,0],[C.Tm,1],[C.F.flat,0]]);
-    const panes=districtWindows(geo,C,faceCount,trimCount);
-    // Draw the district together, but keep the game's original, independently pickable buildings.
-    const m=new T.Mesh(geo,[MF,MT]);
-    m.name="zone-eng-"+CLN[i];m.castShadow=true;m.receiveShadow=true;m.userData.zeng=CLN[i];m.userData.__pfDone=1;
-    G.scene.add(m);meshes.push(m);
-    for(const member of C.members){
-      const b=member.b;b.mesh.material=HIDE;b.mesh.castShadow=false;b.mesh.receiveShadow=false;
-      const offsets=[0,faceCount*3,total*3];
-      member.ranges=offsets.map((offset,j)=>[offset+member.start[j],offset+member.end[j]]).filter(([lo,hi])=>lo<hi);
-      if(member.inscriptions.length){
-        window.CampusInscriptions.mount(m,member);
-        member.sign=m.children[m.children.length-1];
+  for(const C of CL)C.F.flat=Acc();
+  const bodies=G.B.filter(b=>API.owns(b)).sort((a,b)=>cameraDistance(a)-cameraDistance(b));
+  for(const b of bodies){
+    const S=BYID.get(KEY(b)),C=CL[S.cl],{F,Tm}=C;
+    const offsets=()=>[F.indices.length,F.flat.indices.length,Tm.indices.length];
+    const start=offsets(),panes=[],accs=[F,F.flat,Tm],vertices=accs.map(a=>a.l.length);
+    F.panes=Tm.panes=panes;Tm.inscriptions=[];
+    try{
+      const result=buildOne(b,S,F,Tm);
+      if(result){per[S.id]=result;C.members.push({b,panes,start,end:offsets(),inscriptions:Tm.inscriptions});}
+    }catch(error){
+      // Keep this building's original visible shell, and discard its unfinished batch.
+      for(const [j,a] of accs.entries()){
+        a.indices.length=start[j];a.l.length=vertices[j];a.u.length=vertices[j]*2;
+        a.p.length=a.n.length=a.c.length=vertices[j]*3;
       }
+      per[S.id]={err:String(error)};console.warn("[ZoneEng]",S.id,error);
     }
-    levels.push({m,geo,panes,members:C.members});
-    API.stats["tris_"+i]=total/3;API.stats["farTris_"+i]=panes.farTris;});
+    F.panes=Tm.panes=null;yield;
+  }
+  // Preserve the plaza and terrain-dependent walk surfaces irrespective of detail range.
+  API.stats.plaza=plaza(CL[0].Tm);yield;
+  API.stats.hayu=pavilion(CL[0].Tm,G.B.find(b=>b.dong==="39"));yield;
+  const fw=fallWall(CL[1].Tm),fall=fallSheet(fw);API.stats.fall={lv:+fw.lvTop.toFixed(1),top:+fw.top.toFixed(1)};
+  const meshes=[],levels=[],range=MOBILE?75:125;
+  for(const [i,C] of CL.entries()){
+    if(!C.members.length)continue;
+    const {F,Tm}=C,faces=F.indices.length,flat=F.flat.indices.length;
+    const geo=yield* packGeometry([[F,0],[F.flat,0],[Tm,1]]);
+    const select=districtWindows(geo,C,faces,flat);
+    const m=new T.Mesh(geo,[MF,MT]);m.name="zone-eng-"+CLN[i];m.castShadow=m.receiveShadow=true;
+    m.userData.zeng=CLN[i];m.userData.__pfDone=1;
+    for(const q of C.members){
+      const b=q.b;b.mesh.material=HIDE;b.mesh.castShadow=b.mesh.receiveShadow=false;
+      q.hidden=!!b.collapsed||!b.mesh.visible;q.near=false;
+      per[KEY(b)].nearDetail=false;
+      if(q.inscriptions.length){window.CampusInscriptions.mount(m,q);q.sign=m.children.at(-1);q.sign.visible=!q.hidden;}
+    }
+    if(C.members.some(q=>q.hidden))select();
+    G.scene.add(m);meshes[i]=m;
+    levels.push({i,m,members:C.members,select});
+    API.stats["farTris_"+i]=geo.index.count/3;
+    API.stats["tris_"+i]=geo.index.count/3;
+    // Members retain their compact pane records. Drop the temporary host arrays.
+    C.F=C.Tm=null;yield;
+  }
   // This same dong has a standalone fallback in the natural-science zone. Claim
   // it after the engineering geometry exists, regardless of road callback order.
   if(per["46"]?.domes&&window.ZoneNatsci?.list)ZoneNatsci.list=ZoneNatsci.list.filter(id=>id!=="46");
@@ -2299,44 +2361,71 @@ function build(){
   const t0=performance.now();let wxRain=false;
   addEventListener("gwanak:weather",e=>{wxRain=!!(e.detail&&e.detail.rain);});
   const isRain=()=>wxRain||!!(document.body&&document.body.classList.contains("mind-rain"))||!!(window.Mind&&Mind.W&&Mind.W.rain);
-  const tick=()=>{try{const k=nightK(G);MF.emissiveIntensity=k*(NL?1.15:0.55);
-    const camera=G.camera.position,range=MOBILE?75:125;
+  function refresh(lod){
+    lod.select();
+    let visible=0,triangles=lod.m.geometry.groups.reduce((sum,g)=>sum+g.count/3,0);
+    for(const q of lod.members)if(q.detail){
+      q.detail.visible=q.near&&!q.hidden;
+      if(q.detail.visible){visible++;triangles+=q.detail.geometry.index.count/3;}
+    }
+    API.stats["nearBuildings_"+lod.i]=visible;
+    API.stats["tris_"+lod.i]=triangles;
+  }
+  function* makeDetail(lod,q,job){
+    const F=Acc(),Tm=Acc();
+    for(let i=0;i<q.panes.length;i++){
+      if(q.job!==job)return;
+      const cell=q.panes[i];
+      if(cell.bar)box(Tm,...cell.bar);
+      else if(cell.workshop)workshopPane(F,Tm,...cell.workshop);
+      else sculptEngineeringCell(F,Tm,cell);
+      if(i%4===3)yield;
+    }
+    const packing=packGeometry([[F,0],[Tm,1]]);let item;
+    do{
+      if(q.job!==job)return;
+      item=packing.next();
+      if(!item.done)yield;
+    }while(!item.done);
+    const detail=new T.Mesh(item.value,[MF,MT]);
+    detail.name="zone-eng-detail-"+KEY(q.b);detail.castShadow=detail.receiveShadow=true;detail.userData.__pfDone=1;
+    lod.m.add(detail);q.job=null;q.detail=detail;
+    q.near=cameraDistance(q.b)<range&&!q.b.collapsed&&q.b.mesh.visible;
+    per[KEY(q.b)].nearDetail=q.near;refresh(lod);
+  }
+  const tick=()=>{const k=nightK(G);MF.emissiveIntensity=k*(NL?1.15:0.55);
     for(const lod of levels){
-      if(!lod.m.visible||lod.m.geometry!==lod.geo)continue;
-      const position=lod.geo.attributes.position;
       let changed=false;
       for(const q of lod.members){
-        const [x0,z0,x1,z1]=q.b.bb;
-        const dx=Math.max(x0-camera.x,0,camera.x-x1),dz=Math.max(z0-camera.z,0,camera.z-z1);
-        const near=dx*dx+dz*dz<range*range;
-        if(near!==q.near){
-          q.near=near;
-          per[KEY(q.b)].nearDetail=near;
-          if(q.faceCuts.length||q.trimCuts.length)changed=true;
+        const d=cameraDistance(q.b),hidden=!!q.b.collapsed||!q.b.mesh.visible;
+        const wantsDetail=!hidden&&lod.m.visible&&d<range;
+        if(wantsDetail&&q.panes.length&&!q.detail&&!q.job){
+          const job={};q.job=job;
+          runSlices("ZoneEng/detail/"+KEY(q.b),makeDetail(lod,q,job),()=>q.job===job?cameraDistance(q.b):0);
         }
-        const hidden=!!q.b.collapsed||!q.b.mesh.visible;
-        if(hidden===!!q.saved)continue;
-        if(q.sign)q.sign.visible=!hidden;
-        if(hidden){
-          q.saved=q.ranges.map(([lo,hi])=>position.array.slice(lo,hi));
-          for(const [lo,hi] of q.ranges)position.array.fill(0,lo,hi);
-        }else{
-          q.ranges.forEach(([lo],j)=>position.array.set(q.saved[j],lo));
-          q.saved=null;
+        if(!wantsDetail&&q.job)q.job=null;
+        const near=wantsDetail&&(!q.panes.length||!!q.detail);
+        if(near!==q.near||hidden!==q.hidden){
+          q.near=near;q.hidden=hidden;per[KEY(q.b)].nearDetail=near;
+          if(q.sign)q.sign.visible=!hidden;
+          changed=true;
         }
-        position.needsUpdate=true;
+        if(q.detail&&d>range*1.75){
+          lod.m.remove(q.detail);q.detail.geometry.dispose();q.detail=null;
+        }
       }
-      if(changed)lod.panes.select();
+      if(changed)refresh(lod);
     }
     if(fall){const on=isRain()&&(!document.body||document.body.dataset.season!=="winter");fall.mesh.visible=on;if(on)fall.U.uT.value=(performance.now()-t0)/1000;}
-    API.stats.draws=meshes.reduce((s,m)=>s+(m.visible?2:0),0)+(fall&&fall.mesh.visible?1:0);}catch(err){}};
+    API.stats.draws=levels.reduce((sum,lod)=>sum+(lod.m.visible?lod.m.geometry.groups.length+
+      lod.members.reduce((n,q)=>n+(q.detail?.visible?q.detail.geometry.groups.length:0),0):0),0)+(fall&&fall.mesh.visible?1:0);};
   setInterval(tick,300);tick();
   if(fall){const loop=()=>{if(fall.mesh.visible)fall.U.uT.value=(performance.now()-t0)/1000;requestAnimationFrame(loop);};requestAnimationFrame(loop);}
   API.meshes=meshes;API.ready=true;console.log("[ZoneEng]",JSON.stringify({draws:API.stats.draws,tris:[API.stats.tris_0,API.stats.tris_1,API.stats.tris_2],n:Object.keys(per).length}));
 }
 
 (function wait(n){const g=window.__g;if(g&&g.B&&g.scene&&g.hAt&&g.camera){G=g;
-    const go=((f)=>window.BuildQueue?BuildQueue.wrap("ZoneEng",f,{dong:"39"}):f)(()=>{try{build();}catch(e){console.warn("[ZoneEng]",e);API.error=String(e);}}); /* 첫 화면 뒤 가까운 것부터 짓기(perf.js BuildQueue) */
+    const go=()=>runSlices("ZoneEng",build());
     if(window.Roads&&Roads.whenReady&&!Roads.off){let done=false;Roads.whenReady(()=>{if(!done){done=true;go();}});setTimeout(()=>{if(!done){done=true;go();}},12000);}else go();}
   else if(n<1200)setTimeout(()=>wait(n+1),100);})(0);
 })();

@@ -9,6 +9,17 @@ async function run() {
     const page = await browser.newPage({ viewport: { width: 900, height: 600 } });
     await page.goto(process.argv[2] + '?server=off&gfx=low&zs=906', { waitUntil: 'commit' });
     await page.waitForFunction(() => window.ZoneSouth?.ready && window.Roads?.ready && window.PlacementFix?.sweep, null, { timeout: 120000 });
+    const far = await page.evaluate(() => {
+      const g = __g, b = g.BYDONG.get('906');
+      const flat = b.mesh.geometry.groups[0].count;
+      const allocated = !!g.scene.getObjectByName('facade-profiles-906');
+      g.P.x = 630; g.P.z = -62; g.camDist = 13;
+      return { flat, allocated };
+    });
+    assert.equal(far.allocated, false, 'Detailed 906 windows remain unallocated at the gate');
+    await page.waitForFunction(() => !!__g.scene.getObjectByName('facade-profiles-906'));
+    const flatCount = await page.evaluate(() => __g.BYDONG.get('906').mesh.geometry.groups[0].count);
+    assert.ok(flatCount < far.flat, 'Flat bays are removed from the draw when recessed windows appear');
     const { floors, frames, stacks, entranceOffsets, branch, recessedFoot } = await page.evaluate(async () => {
       await PlacementFix.sweep();
       const mesh = __g.BYDONG.get('906').mesh;
@@ -83,6 +94,31 @@ async function run() {
     assert(entranceOffsets.every(proudOfBrick), 'Both offsets land on the entrance piers: ' + entranceOffsets);
     assert(branch.every(proudOfBrick), 'Stair window branch meets the vertical pipe: ' + branch);
     assert(recessedFoot > .85 && recessedFoot < 1.1, 'Pipe follows the recessed ground floor: ' + recessedFoot);
+    // Non-recursive game picks must still hit the recessed wall and belong to the original building.
+    const picked = await page.evaluate(() => {
+      const g = __g, b = g.BYDONG.get('906'), glazing = g.scene.getObjectByName('facade-glazing-906');
+      const ray = new THREE.Raycaster();
+      const corner = new THREE.Vector2(635.1, -55.9);
+      const along = new THREE.Vector2(615.7, -52.7).sub(corner).normalize();
+      const normal = new THREE.Vector2(along.y, -along.x);
+      const from = corner.clone().addScaledVector(along, 10).addScaledVector(normal, 3);
+      ray.set(new THREE.Vector3(from.x, Roads.groundHeight(634, -53) + 9.9, from.y),
+        new THREE.Vector3(-normal.x, 0, -normal.y));
+      const body = ray.intersectObject(b.mesh, false)[0], pane = ray.intersectObject(glazing, false)[0];
+      return !!pane && body?.object === b.mesh && Math.abs(body.distance - pane.distance) < 1e-4
+        && glazing.geometry.getAttribute('uv1').count === glazing.geometry.getAttribute('position').count;
+    });
+    assert.ok(picked, 'Recessed pane remains clickable with night lighting coordinates');
+    const goToGate = await page.evaluate(() => {
+      const g = __g;
+      g.P.x = g.GATE[0]; g.P.z = g.GATE[1];
+      return ZoneSouth.windows.builtDetails;
+    });
+    await page.waitForFunction(() => ZoneSouth.windows.residentDetails === 0);
+    assert.equal(await page.evaluate(() => __g.BYDONG.get('906').mesh.geometry.groups[0].count), far.flat);
+    await page.evaluate(() => { __g.P.x = 630; __g.P.z = -62; });
+    await page.waitForFunction(previous => ZoneSouth.windows.builtDetails > previous
+      && !!__g.scene.getObjectByName('facade-profiles-906'), goToGate);
     console.log('906 courtyard windows, gallery, five downspouts and both pipe offsets verified');
   } finally {
     await browser.close();

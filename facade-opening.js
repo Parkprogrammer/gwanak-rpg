@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  function write(emit, options) {
+  function write(emit, options, part="all") {
     const {left, right, bottom, top, depth = 0.24, frame = 0.06, frameDepth = 0.075,
       verticals = [], horizontals = [], sillProjection = 0, sillThickness = 0.065} = options;
     const w = right - left, h = top - bottom;
@@ -25,11 +25,17 @@
       emit(kind, sign > 0 ? face : face.reverse(), [0,sign,0]);
     }
 
-    jamb("reveal", left, bottom, top, nose, 0, 1);
-    jamb("reveal", right, bottom, top, nose, 0, -1);
-    ledge("reveal", top, left, right, nose, 0, -1);
-    ledge("reveal", bottom, left, right, nose, 0, 1);
-    front("glass", x0, x1, y0, y1, glass);
+    if(part!=="frame"){
+      // A distant aperture must stay closed until the sash arrives. Its front
+      // hides the extra glass margin and the extended returns at close range.
+      const distant=part==="inset",back=distant?glass:nose;
+      jamb("reveal", left, bottom, top, back, 0, 1);
+      jamb("reveal", right, bottom, top, back, 0, -1);
+      ledge("reveal", top, left, right, back, 0, -1);
+      ledge("reveal", bottom, left, right, back, 0, 1);
+      front("glass", distant?left:x0, distant?right:x1, distant?bottom:y0, distant?top:y1, glass);
+      if(part==="inset")return;
+    }
     if (rim > 0) {
       front("frame", left, x0, bottom, top, nose);
       front("frame", x1, right, bottom, top, nose);
@@ -100,32 +106,141 @@
   // the final arrays so constructing a detailed elevation doesn't keep a second
   // expanded set of JS numbers alive. Linear colours may exceed 1 in shaded
   // porticos, so store them as half floats instead of clamping highlights.
-  function geometry(groups) {
+  function geometry(groups, compactAtlas=false) {
     const T=window.THREE, g=new T.BufferGeometry();
     const size=groups.reduce((sum,[a])=>sum+a.p.length/3,0);
+    const indexed=groups.some(([a])=>a.indices);
+    const length=groups.reduce((sum,[a])=>sum+(a.indices?.length??a.p.length/3),0);
+    const indices=indexed?(size>65535?new Uint32Array(length):new Uint16Array(length)):null;
     const position=new Float32Array(3*size),normal=new Int8Array(3*size);
-    const uv=new Float32Array(2*size),color=new Uint16Array(3*size);
-    let offset=0;
+    const uv=compactAtlas?new Uint16Array(2*size):new Float32Array(2*size);
+    const uv1=groups.some(([a])=>a.u1)?new Float32Array(2*size):null;
+    const color=new Uint16Array(3*size);
+    let offset=0,draw=0;
     for(const [a,material] of groups){
-      const count=a.p.length/3;
-      if(!count)continue;
+      const vertices=a.p.length/3;
+      if(!vertices)continue;
       position.set(a.p,offset*3);
-      uv.set(a.u,offset*2);
+      if(compactAtlas){
+        for(let i=0;i<a.u.length;i++)uv[offset*2+i]=Math.round(65535*Math.max(0,Math.min(1,a.u[i])));
+      }else uv.set(a.u,offset*2);
+      if(uv1&&a.u1)uv1.set(a.u1,offset*2);
       for(let i=0;i<a.p.length;i++){
         normal[offset*3+i]=Math.round(127*Math.max(-1,Math.min(1,a.n[i])));
         color[offset*3+i]=T.DataUtils.toHalfFloat(a.c[i]);
       }
-      g.addGroup(offset,count,material);
-      offset+=count;
+      const count=a.indices?.length??vertices;
+      if(indices)for(let i=0;i<count;i++)indices[draw+i]=offset+(a.indices?a.indices[i]:i);
+      g.addGroup(draw,count,material);
+      offset+=vertices;
+      draw+=count;
     }
+    if(indices)g.setIndex(new T.BufferAttribute(indices,1));
     g.setAttribute("position",new T.BufferAttribute(position,3));
     g.setAttribute("normal",new T.BufferAttribute(normal,3,true));
-    g.setAttribute("uv",new T.BufferAttribute(uv,2));
+    g.setAttribute("uv",new T.BufferAttribute(uv,2,compactAtlas));
+    if(uv1)g.setAttribute("uv1",new T.BufferAttribute(uv1,2));
     g.setAttribute("color",new T.Float16BufferAttribute(color,3));
     g.computeBoundingSphere();g.computeBoundingBox();
     return g;
   }
 
 
-  window.FacadeOpening = {write, surround, geometry};
+  // The distant mesh is pickable immediately. Keep one copy of its permanent surfaces
+  // when a building first needs recessed glass. Its far-only panels remain in the far index.
+  function* joinFacade(far, permanentCount, detail) {
+    const T=window.THREE, near=new T.BufferGeometry(), farVertices=far.attributes.position.count;
+    const farCount=far.index?.count??farVertices, detailCount=detail.index?.count??detail.attributes.position.count;
+    const attributes={},buffers=new Map();
+    for(const [name,base] of Object.entries(far.attributes)){
+      const extra=detail.getAttribute(name),shared=buffers.get(base);
+      if(shared?.source===extra){attributes[name]=shared.attr;near.setAttribute(name,shared.attr);continue;}
+      const values=new base.array.constructor(base.array.length+extra.array.length);
+      values.set(base.array); values.set(extra.array,base.array.length);
+      const attr=new base.constructor(values,base.itemSize,base.normalized);
+      buffers.set(base,{source:extra,attr});attributes[name]=attr;near.setAttribute(name,attr);
+      yield;
+    }
+    // Some models append their distant glass after one global shell, others
+    // append it separately to each material's batch before packing.
+    const perMaterial=typeof permanentCount!=="number";
+    const shellCount=perMaterial?[...permanentCount.values()].reduce((sum,n)=>sum+n,0):permanentCount;
+    const size=near.attributes.position.count;
+    const indices=size>65535?new Uint32Array(shellCount+detailCount):new Uint16Array(shellCount+detailCount);
+    let offset=0;
+    const append=(source,start,count,baseVertex)=>{
+      const src=source.index?.array;
+      for(let i=start;i<start+count;i++)indices[offset++]=baseVertex+(src?src[i]:i);
+    };
+    if(far.groups.length){
+      const detailGroups=detail.groups.length?detail.groups:[{start:0,count:detailCount,materialIndex:0}];
+      const materials=new Set([...far.groups,...detailGroups].map(g=>g.materialIndex));
+      for(const material of materials){
+        const start=offset;
+        let remaining=perMaterial?(permanentCount.get(material)??0):0;
+        for(const g of far.groups)if(g.materialIndex===material){
+          const count=Math.max(0,Math.min(g.count,perMaterial?remaining:shellCount-g.start));
+          append(far,g.start,count,0);
+          if(perMaterial)remaining-=count;
+        }
+        for(const g of detailGroups)if(g.materialIndex===material)append(detail,g.start,g.count,farVertices);
+        if(offset>start)near.addGroup(start,offset-start,material);
+      }
+    }else{
+      append(far,0,shellCount,0);
+      append(detail,0,detailCount,farVertices);
+    }
+    near.setIndex(new T.BufferAttribute(indices,1));
+    if(!far.boundingBox)far.computeBoundingBox();
+    if(!detail.boundingBox)detail.computeBoundingBox();
+    near.boundingBox=far.boundingBox.clone().union(detail.boundingBox);
+    if(!far.boundingSphere)far.computeBoundingSphere();
+    if(!detail.boundingSphere)detail.computeBoundingSphere();
+    near.boundingSphere=far.boundingSphere.clone().union(detail.boundingSphere);
+    far.dispose();
+    for(const [name,attr] of Object.entries(attributes))far.setAttribute(name,attr);
+    far.setDrawRange(0,farCount);
+    detail.dispose();
+    return near;
+  }
+
+  // Jobs yield between window bays (or between sides of a wing). Keep the old façade
+  // installed until every bay is complete, including after teleporting out of range.
+  function streamFacade(b,far,permanentCount,range,distance,generate,onReady) {
+    let near=null,steps=null,retired=false;
+    const replaced=()=>!b.ch&&!b.collapsed&&b.mesh.geometry!==far&&b.mesh.geometry!==near;
+    const active=()=>!b.ch&&!b.collapsed&&b.mesh.visible&&b.mesh.geometry===far;
+    function* build() {
+      const detail=yield* generate();
+      generate=null;
+      yield;
+      near=yield* joinFacade(far,permanentCount,detail);
+      onReady?.(near.index.count/3);
+      onReady=null;
+    }
+    function step(deadline){
+      if(near||retired)return true;
+      if(replaced()){
+        steps?.return();steps=null;generate=null;onReady=null;retired=true;return true;
+      }
+      steps??=build();
+      do { if(steps.next().done){steps=null;update();return true;} } while(performance.now()<deadline);
+      return false;
+    }
+    function update(){
+      if(retired||b.ch||b.collapsed||replaced())return;
+      const close=distance()<range;
+      if(!window.BuildQueue?.slices&&!near&&active()&&close)step(Infinity);
+      b.mesh.geometry=near&&close?near:far;
+    }
+    update.finish=()=>{step(Infinity);return near;};
+    window.BuildQueue?.slices?.('facade-'+(b.dong||b.name),step,()=>{
+      if(near||replaced())return 0;
+      if(!active())return Infinity;
+      const d=distance();return d<range?Math.max(0,d):Infinity;
+    });
+    return update;
+  }
+
+  window.FacadeOpening = {write, surround, geometry, streamFacade};
 })();

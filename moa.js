@@ -28,15 +28,9 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let sd=151;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
 
 /* ───────── 지오메트리 도우미(sangsan.js 와 같은 방식) ───────── */
-function Acc(){return {p:[],n:[],u:[],c:[]};}
-function vtx(A,q){A.p.push(q[0],q[1],q[2]);A.n.push(q[3],q[4],q[5]);A.u.push(q[6],q[7]);A.c.push(q[8],q[8],q[8]);}
-function tri(A,a,b,c){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
-  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(nx*a[3]+ny*a[4]+nz*a[5]<0){vtx(A,a);vtx(A,c);vtx(A,b);}else{vtx(A,a);vtx(A,b);vtx(A,c);}}
-function quad(A,a,b,c,d){tri(A,a,b,c);tri(A,a,c,d);}
-function toGeo(list){const P=[],N=[],U=[],K=[];const g=new T.BufferGeometry();let off=0;
-  for(const [A,mi] of list){const n=A.p.length/3;if(!n)continue;P.push(...A.p);N.push(...A.n);U.push(...A.u);K.push(...A.c);g.addGroup(off,n,mi);off+=n;}
-  g.setAttribute("position",new T.Float32BufferAttribute(P,3));g.setAttribute("normal",new T.Float32BufferAttribute(N,3));
-  g.setAttribute("uv",new T.Float32BufferAttribute(U,2));g.setAttribute("color",new T.Float32BufferAttribute(K,3));g.computeBoundingSphere();g.computeBoundingBox();return g;}
+const {acc:Acc,tri,quad}=BuildingGeometry;
+const toGeo=FacadeOpening.geometry;
+
 function cv(w,h){const c=document.createElement("canvas");c.translate=false;c.width=w;c.height=h;return [c,c.getContext("2d")];}
 function canvasTex(c){const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.wrapS=t.wrapT=T.RepeatWrapping;return t;}
 
@@ -142,7 +136,7 @@ function build(){
   const cuts={w0:[[10,14,5.6,1.5],[40,45,3.8,1.7]],w1:[[9,17,5.4,2.4],[38,48,1.6,2.2]],
     u0:[[.75,4.15,3.0,1.9,1.62]],u1:[[8,16,1.4,2.2]]};
   let channels=0,clearWindows=0;
-  function channelWall(side,length,n,at,bottom){
+  function* channelWall(side,length,n,at,bottom){
     const origin=at(0,0),end=at(length,0);
     const tangent=[(end[0]-origin[0])/length,0,(end[2]-origin[2])/length];
     const vertex=(s,y,d,norm,k,uv)=>{
@@ -164,6 +158,7 @@ function build(){
     for(const o of windows){stops.add(o.a);stops.add(o.b);if(o.lean)stops.add(o.a+o.lean);}
     const sorted=[...stops].sort((a,b)=>a-b);
     for(let i=0;i<sorted.length-1;i++){
+      yield;
       const l=sorted[i],r=sorted[i+1],mid=(l+r)*.5;
       const hole=windows.find(o=>mid>o.a&&mid<o.b);
       const segments=hole?[[bottom(l),bottom(r),hole.low,hole.low],[hole.top(l),hole.top(r),YT,YT]]:[[bottom(l),bottom(r),YT,YT]];
@@ -235,10 +230,6 @@ function build(){
       }
     }
   }
-  channelWall('w0',LU,NW,(s,y)=>P3(s,0,y),s=>yb(s,0));
-  channelWall('w1',LU,NE,(s,y)=>P3(s,LW,y),s=>yb(s,LW));
-  channelWall('u0',LW,NU0,(s,y)=>P3(0,s,y),s=>yb(0,s));
-  channelWall('u1',LW,NU1,(s,y)=>P3(LU,s,y),s=>yb(LU,s));
   // 아랫면(비스듬한 천장, 어두운 금속): 법선은 아래쪽
   const cross=-crossRise/LW,nl=Math.hypot(slope,cross,1);
   const NS=[(eU[0]*slope+eW[0]*cross)/nl,-1/nl,(eU[1]*slope+eW[1]*cross)/nl];
@@ -302,9 +293,16 @@ function build(){
   const channelsMat=new T.MeshStandardMaterial({color:0xbbd3d7,vertexColors:true,roughness:.40,metalness:.14,
     transparent:true,opacity:.59,depthWrite:false,envMap:env,envMapIntensity:.62,emissive:0xbdcacc,emissiveIntensity:0});
   channelsMat.onBeforeCompile=MF.onBeforeCompile;
-  const near=toGeo([[FA,3],[GA,1],[CA,2]]),far=toGeo([[FAfar,0],[CAfar,2]]);
+  const far=toGeo([[FAfar,0],[CAfar,2]]);
+  function* detailed(){
+    yield* channelWall('w0',LU,NW,(s,y)=>P3(s,0,y),s=>yb(s,0));
+    yield* channelWall('w1',LU,NE,(s,y)=>P3(s,LW,y),s=>yb(s,LW));
+    yield* channelWall('u0',LW,NU0,(s,y)=>P3(0,s,y),s=>yb(0,s));
+    yield* channelWall('u1',LW,NU1,(s,y)=>P3(LU,s,y),s=>yb(LU,s));
+    return toGeo([[FA,3],[GA,1],[CA,2]]);
+  }
   if(b.bldGeo){try{b.bldGeo.near&&b.bldGeo.near.dispose();b.bldGeo.far&&b.bldGeo.far.dispose();}catch(e){}b.bldGeo=null;}
-  const m=b.mesh;if(m.geometry)m.geometry.dispose();m.geometry=near;m.material=[MF,MG,MC,channelsMat];m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);
+  const m=b.mesh;if(m.geometry)m.geometry.dispose();m.geometry=far;m.material=[MF,MG,MC,channelsMat];m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);
   m.castShadow=true;m.receiveShadow=true;m.userData.moa=1;m.updateMatrixWorld(true);
 
   /* 이름 글자: 코어 끝 벽(길 노드에 가까운 쪽)에 짙은 금속 글자 */
@@ -328,15 +326,16 @@ function build(){
   if(b.labelS)b.labelS.position.set(b.c[0],b.top+5,b.c[1]);
 
   /* 0.3초마다: 거리 LOD(700m/450m 밖은 창, 로비, 경사로, 글자 없는 2호출 지오메트리), 밤 불빛 */
-  const NEAR=MOBILE?450:700;/* 일반 시야 거리 안에서는 부품을 숨기지 않는다(사용자 지시 2026-11-29) */const MB=G.MATS&&G.MATS.brick&&G.MATS.brick[1];const cx=b.c[0],cz=b.c[1];let cur="near";
-  const tick=()=>{try{const c=G.camera.position,d=Math.hypot(c.x-cx,c.z-cz)-32;const want=d<NEAR?"near":"far";
-      if(want!==cur&&!b.ch){cur=want;m.geometry=want==="near"?near:far;}sign.visible=cur==="near";
+  const NEAR=MOBILE?450:700;/* 일반 시야 거리 안에서는 부품을 숨기지 않는다(사용자 지시 2026-11-29) */const MB=G.MATS&&G.MATS.brick&&G.MATS.brick[1];const cx=b.c[0],cz=b.c[1];const updateFacade=BuildingGeometry.nearModel(b,far,NEAR,detailed,m=>{
+    Object.assign(API.stats,{channels,clearWindows,tris:m.index.count/3});
+  });let cur="far";
+  const tick=()=>{try{cur=updateFacade()?"near":"far";sign.visible=cur==="near";
       const e=MB?MB.emissiveIntensity:0;MF.emissiveIntensity=e*0.55;MG.emissiveIntensity=e*1.1;const re=window.Render&&Render.envMap;if(re&&MG.envMap!==re){MF.envMap=MG.envMap=channelsMat.envMap=re;MF.needsUpdate=MG.needsUpdate=channelsMat.needsUpdate=true;}
       daylight.value=clamp(1-e/0.8,0,1);channelsMat.emissiveIntensity=.16+.20*e;MG.envMapIntensity=0.25+0.7*daylight.value;API.stats.draws=cur==="near"?4:2;}catch(err){}};
   setInterval(tick,300);tick();
   API.mesh=m;API.sign=sign;
   API.stats=Object.assign(API.stats,{LU:+LU.toFixed(1),LW:+LW.toFixed(1),YD:+YD.toFixed(2),YU:+YU.toFixed(2),YT:+YT.toFixed(2),gMin:+gMin.toFixed(2),
-    height:+(YT-gMin).toFixed(1),core:[UC,CU,CW1-CW0],channels,clearWindows,tris:near.attributes.position.count/3,trisFar:far.attributes.position.count/3,center:[cx,cz],axis:eU,side:eW});
+    height:+(YT-gMin).toFixed(1),core:[UC,CU,CW1-CW0],channels,clearWindows,tris:far.index.count/3,trisFar:far.index.count/3,center:[cx,cz],axis:eU,side:eW});
   API.ready=true;console.log("[MoA]",JSON.stringify(API.stats));
 }
 

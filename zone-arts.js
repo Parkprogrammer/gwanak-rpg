@@ -27,7 +27,7 @@
 const T=window.THREE;if(!T)return;
 const QS=new URLSearchParams(location.search);
 const OWN=new Set(["49","50","51","52","52-1","53","54","55","74","9","10","10-1","11","12","13","76","222","220","221","70","71","63","71-2","140"]);// 65 교수회관은 zone-natsci.js 몫
-const windows=window.FacadeInstances.create();
+const windows=window.FacadeInstances.create(tileUV);
 let windowBuilding=null;
 const PASC="Caffè Pascucci";
 const NAMES=new Set([PASC,"체육문화교육연구동","미술대학"]);// 동 번호 없는 외곽선(이름으로)
@@ -243,11 +243,7 @@ function atlas(S){
   return {map:tx(c,true),emi:tx(ce,true),rm:tx(cr,false)};}
 
 /* ═════════ 지오메트리 도우미 ═════════ */
-function Acc(){return {p:[],n:[],u:[],c:[]};}
-function vtx(A,q){A.p.push(q[0],q[1],q[2]);A.n.push(q[3],q[4],q[5]);A.u.push(q[6],q[7]);A.c.push(q[8],q[8],q[8]);}
-function tri(A,a,b,c){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
-  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(nx*a[3]+ny*a[4]+nz*a[5]<0){vtx(A,a);vtx(A,c);vtx(A,b);}else{vtx(A,a);vtx(A,b);vtx(A,c);}}
-function quad(A,a,b,c,d){tri(A,a,b,c);tri(A,a,c,d);}
+const {acc:Acc,tri,quad}=window.BuildingGeometry;
 function pip(x,z,pts){let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i][0],zi=pts[i][1],xj=pts[j][0],zj=pts[j][1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))ins=!ins;}return ins;}
 function segDist(px,pz,a,c){const dx=c[0]-a[0],dz=c[1]-a[1],L2=dx*dx+dz*dz||1;const t=clamp(((px-a[0])*dx+(pz-a[1])*dz)/L2,0,1);return Math.hypot(a[0]+dx*t-px,a[1]+dz*t-pz);}
 function area(P){let s=0;for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length];s+=a[0]*c[1]-c[0]*a[1];}return s/2;}
@@ -267,9 +263,8 @@ let G=null,gh=null;
 function shadeK(n){return 0.84+0.16*Math.abs(n[0]);}// 동서 면 조금 밝게(굽는 빛)
 // 칸 하나: 벽 면 사각(a→c 가로, y0~y1), 칸 t 의 fu 범위
 function wallQ(A,a,c,n,ya0,yc0,y1,t,fu0,fu1,fv0,k){const V=(p,y,fu,fv,tile=t)=>{const uv=tileUV(tile,fu,fv);return [p[0],y,p[1],n[0],0,n[1],uv[0],uv[1],k];};
-  if(fu0===0&&fu1===1&&fv0===0&&Math.abs(ya0-yc0)<.08&&
-     windows.write(windowBuilding,t,a,c,n,(ya0+yc0)*.5,y1,(pa,pc,lo,hi,l,r,bt,tp,tile,depth)=>{
-       window.FacadeInstances.markPane(A,depth);quad(A,V(pa,lo,l,bt,tile),V(pc,lo,r,bt,tile),V(pc,hi,r,tp,tile),V(pa,hi,l,tp,tile));}))return;
+  if(fu0===0&&fu1===1&&fv0===0&&Math.abs(ya0-yc0)<.08)
+    windows.record(windowBuilding,A,t,a,c,n,(ya0+yc0)*.5,y1,k);
   quad(A,V(a,ya0,fu0,fv0),V(c,yc0,fu1,fv0),V(c,y1,fu1,1),V(a,y1,fu0,1));}
 // 상자: 바닥 중심 q, y0, 크기 w(가로, ry 방향) h d, 면마다 칸 t
 function box(A,q,y0,w,h,d,ry,t,k,tTop){const cs=Math.cos(ry),sn=Math.sin(ry);const P=(lx,ly,lz)=>[q[0]+lx*cs-lz*sn,y0+ly,q[1]+lx*sn+lz*cs];
@@ -1426,28 +1421,28 @@ function findSpot(cx,cz,w,d,r0,r1,ry){const isRoad=(x,z)=>{try{return !!(window.
   return null;}
 
 /* ═════════ 짓기 ═════════ */
-function build(){
+function* build(){
   gh=(window.Roads&&Roads.groundHeight)?Roads.groundHeight:G.hAt;
-  const S=MOBILE?512:1024;const at=atlas(S);
+  const S=MOBILE?512:1024;const at=atlas(S);yield;
   const env=()=>(window.Render&&Render.envMap)||G.scene.environment||null;
   const MAT=new T.MeshStandardMaterial({color:"#ffffff",map:at.map,vertexColors:true,roughness:1,metalness:1,roughnessMap:at.rm,metalnessMap:at.rm,emissive:0xffffff,emissiveMap:at.emi,emissiveIntensity:0,envMapIntensity:0.85});
   if(env())MAT.envMap=env();
   addEventListener("gwanak:env",e=>{const m=e&&e.detail&&e.detail.envMap;if(m){MAT.envMap=m;MAT.needsUpdate=true;}});
   try{window.NightLights&&NightLights.patch(MAT,{kind:"general",cells:[8,ATLAS_ROWS],base:1,seed:74});}catch(e){}
-  window.FacadeInstances.glazeLod(MAT,MOBILE);
   const HIDE=new T.MeshBasicMaterial({visible:false});
   const CL={};const per=[];const st={};
   const targets=G.B.filter(b=>API.owns(b));
   for(const b of targets){const key=b.dong&&SPEC[b.dong]?b.dong:b.name;const s=SPEC[key];if(!s)continue;
     const cl=CL[s.cl]||(CL[s.cl]={A:Acc(),members:[]});const A=cl.A;const v0=A.p.length/3;
-    try{windowBuilding=b;windows.begin(b);const P=clean(b.p);const ax=axisOf(P);const s2=Object.assign({},s);const t0=s.tile;s2.tile=c=>{c.axis=ax;c.i=c.e.i;if(c.e.inner&&s.wallInner!=null)return s.wallInner;return t0(c);};
+    try{windowBuilding=b;windows.begin(b,A);const P=clean(b.p);const ax=axisOf(P);const s2=Object.assign({},s);const t0=s.tile;s2.tile=c=>{c.axis=ax;c.i=c.e.i;if(c.e.inner&&s.wallInner!=null)return s.wallInner;return t0(c);};
       const r=buildOne(A,b,s2);if(!r)continue;
       // 표지: [번호, 변("front"), 변 위치 t, "top"|"par"|"door", 폭]
       if(s.sign){const [si,,t,where,wd]=s.sign;const e=edgeAt(P,r.front);const ph=s.par?s.par.h:0.9;let w=wd||2.6;let h=w/aspect(si);if(where==="par"&&h>ph-0.15){h=ph-0.15;w=h*aspect(si);}
         const y=where==="par"?r.YT+0.05:where==="door"?r.Y0+3.0:r.YT-h-0.6;const c0=along(e,clamp(t,0.08,0.92),where==="par"?(s.par?s.par.d:0):0);sign(A,c0,e.n,y,w,h,si);}
-      b.mesh.material=HIDE;b.mesh.castShadow=false;b.mesh.receiveShadow=false;
-      windows.finish(b,G.scene);cl.members.push({b,v0,v1:A.p.length/3});{const fe=edgeAt(P,r.front),fm=along(fe,0.5);st[key]={Y0:+r.Y0.toFixed(1),top:+b.top.toFixed(1),q:r.quads,low:-r.FMIN,fm:[+fm[0].toFixed(1),+fm[1].toFixed(1)],fn:[+fe.n[0].toFixed(2),+fe.n[1].toFixed(2)]};}
-    }catch(e){console.warn("[ZONE-ARTS]",key,e);st[key]={err:String(e)};}}
+      cl.members.push({b,v0,v1:A.p.length/3});{const fe=edgeAt(P,r.front),fm=along(fe,0.5);st[key]={Y0:+r.Y0.toFixed(1),top:+b.top.toFixed(1),q:r.quads,low:-r.FMIN,fm:[+fm[0].toFixed(1),+fm[1].toFixed(1)],fn:[+fe.n[0].toFixed(2),+fe.n[1].toFixed(2)]};}
+    }catch(e){console.warn("[ZONE-ARTS]",key,e);st[key]={err:String(e)};}
+    windowBuilding=null;yield;
+  }
   windowBuilding=null;
   // 76-1 주차건물: 76동 옆 빈 땅(34 x 18m, 3개 층 열린 데크)
   const b76=G.BYDONG&&G.BYDONG.get("76");
@@ -1472,6 +1467,7 @@ function build(){
       const poly=C;API.park=poly.map(q=>[+q[0].toFixed(1),+q[1].toFixed(1)]);st["76-1"]={x:+sp.x.toFixed(1),z:+sp.z.toFixed(1)};
       if(!G.buildingAt._zarts76){const orig=G.buildingAt;const f=function(x,z,pad){const r=orig.apply(this,arguments);if(r)return r;if(Math.abs(x-sp.x)>30||Math.abs(z-sp.z)>30)return null;return pip(x,z,poly)?b76:null;};f._zarts76=1;G.buildingAt=f;}}
     else st["76-1"]={err:"자리 없음"};}
+  yield;
   // 인공암벽: 체육관 옆 빈 땅, 노란 판 두 장 꺾인 면 + 회색 지붕(사진 109)
   const b71=G.BYDONG&&G.BYDONG.get("71");
   if(b71&&CL.gym){const A=CL.gym.A;const P=clean(b71.p);const e=edgeAt(P,longest(P));const sp=findSpot(b71.c[0],b71.c[1],7,4,55,110,e.ry);
@@ -1488,6 +1484,7 @@ function build(){
       const pw=[Q(-3.6,-1.8),Q(3.6,-1.8),Q(3.6,2.1),Q(-3.6,2.1)];
       if(!G.buildingAt._zartsW){const orig=G.buildingAt;const f=function(x,z,pad){const r=orig.apply(this,arguments);if(r)return r;if(Math.abs(x-sp.x)>8||Math.abs(z-sp.z)>8)return null;return pip(x,z,pw)?b71:null;};f._zartsW=1;G.buildingAt=f;}}
     else st.wall={err:"자리 없음"};}
+  yield;
   // 미대 야외조각실습장 '조각동산': 52동/52-1동 옆 잔디 중정에 석조/철재/테라코타 야외 조형물과 작업대 (추가 그리기 호출 0, 경사면 개별 접지)
   const b52=G.BYDONG&&G.BYDONG.get("52");
   if(b52&&CL.art){const A=CL.art.A;const P=clean(b52.p);const e=edgeAt(P,longest(P));const sp=findSpot(b52.c[0],b52.c[1],12,8,16,70,e.ry);
@@ -1514,14 +1511,16 @@ function build(){
         box(A,Q(-3.6,1.9),yy,0.65,0.7,0.6,e.ry+0.2,K.STONE,1);box(A,Q(-2.6,1.9),yy,0.48,0.45,0.48,e.ry-0.1,K.T_WHITE,0.98);}
       CL.art.members.push({b:b52,v0,v1:A.p.length/3,extra:true});st.sculpt={x:+sp.x.toFixed(1),z:+sp.z.toFixed(1)};}}
 
+  yield;
   /* 묶음마다 메시 하나 */
   const meshes={};let tris=0;
-  for(const k in CL){const A=CL[k].A;if(!A.p.length)continue;const g=new T.BufferGeometry();
-    const pos=new Float32Array(A.p);g.setAttribute("position",new T.BufferAttribute(pos,3));g.setAttribute("normal",new T.Float32BufferAttribute(A.n,3));window.FacadeInstances.attachOffsets(g,A);
-    g.setAttribute("uv",new T.Float32BufferAttribute(A.u,2));g.setAttribute("color",new T.Float32BufferAttribute(A.c,3));g.computeBoundingSphere();g.computeBoundingBox();
-    window.FacadeInstances.compactMesh(g,CL[k].members);
+  for(const k in CL){const A=CL[k].A;if(!A.p.length)continue;
+    const g=FacadeOpening.geometry([[A,0]],true);g.clearGroups();
     const m=new T.Mesh(g,MAT);m.name="zone-arts-"+k;m.castShadow=true;m.receiveShadow=true;m.userData.__pfDone=1;G.scene.add(m);
-    meshes[k]={m,members:CL[k].members,hidden:new Map()};tris+=A.p.length/9;}
+    const members=CL[k].members.filter(member=>!member.extra).map(member=>member.b);
+    windows.bind(m,members,G.scene);
+    for(const b of members){b.mesh.material=HIDE;b.mesh.castShadow=false;b.mesh.receiveShadow=false;}
+    meshes[k]={m,members:CL[k].members,hidden:new Map()};tris+=A.indices.length/3;yield;}
   /* 부서짐: 그 동 정점 접기 / 되살리기, 밤 창 */
   const tick=()=>{try{windows.update(G,MOBILE);for(const k in meshes){const M=meshes[k];let dirty=false;const pa=M.m.geometry.attributes.position;
       for(const q of M.members){const gone=q.b.collapsed||q.b.mesh.visible===false;const was=M.hidden.has(q);if(gone===was)continue;
@@ -1537,7 +1536,7 @@ function build(){
 }
 
 (function wait(n){const g=window.__g;if(g&&g.B&&g.scene&&g.hAt&&g.camera&&g.buildingAt){G=g;
-    const go=((f)=>window.BuildQueue?BuildQueue.wrap("ZONE-ARTS",f,{dong:"76"}):f)(()=>{try{build();}catch(e){console.warn("[ZONE-ARTS]",e);API.error=String(e&&e.stack||e);API.ready=true;}}); /* 첫 화면 뒤 가까운 것부터 짓기(perf.js BuildQueue) */
+    const go=()=>window.FacadeInstances.buildZone("ZONE-ARTS",build(),API);
     if(window.Roads&&Roads.whenReady&&!Roads.off){let done=false;Roads.whenReady(()=>{if(!done){done=true;go();}});setTimeout(()=>{if(!done){done=true;go();}},12000);}else go();}
   else if(n<1200)setTimeout(()=>wait(n+1),100);})(0);
 })();

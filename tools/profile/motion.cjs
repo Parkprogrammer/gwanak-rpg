@@ -146,7 +146,7 @@ async function one(mode) {
     await p.addInitScript(install);
     await p.goto(
       site.origin +
-        "/index.html?mode=single&role=student&server=off&tut=0&sw=0&gfx=mid",
+        "/index.html?mode=single&role=student&server=off&tut=0&sw=0&gfx=mid"+(detailed?"&traceBuilds=1":""),
       { waitUntil: "domcontentloaded", timeout: 120000 },
     );
     const marks = {};

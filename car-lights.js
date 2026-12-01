@@ -39,9 +39,9 @@ function lampLayout(vehicle){
   LAYOUT.set(model,layout);return layout;}
 function shown(o){for(let q=o;q;q=q.parent){if(!q.visible)return false;if(q===G.scene)return true;}return false;}
 function vehicles(){const out=[];const A=window.ASSETS;
+  try{const D=window.Vehicles&&Vehicles._D;if(D&&D.on&&D.mesh)out.push({o:D.mesh,moto:D.spec&&D.spec.kind==="moto",me:true,v:D.v});}catch(e){}
   if(A&&A.traffic)for(const t of A.traffic)if(t&&t.o&&!t.taken)out.push({o:t.o,moto:t.lane>3});
   if(G.buses)for(const b of G.buses)if(b&&b.mesh)out.push({o:b.mesh,bus:true});
-  try{const D=window.Vehicles&&Vehicles._D;if(D&&D.on&&D.mesh)out.push({o:D.mesh,moto:D.spec&&D.spec.kind==="moto",me:true,v:D.v});}catch(e){}
   try{const o=window.Taxi&&Taxi.obj&&Taxi.obj();if(o)out.push({o});}catch(e){}
   return out;}
 function poolTex(){const c=document.createElement("canvas");c.width=64;c.height=128;const g=c.getContext("2d");const im=g.createImageData(64,128),d=im.data;
@@ -56,7 +56,13 @@ function init(){
   const pm=new T.MeshBasicMaterial({map:poolTex(),color:0xfff1d6,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:1,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8,fog:true});
   POOL=new T.InstancedMesh(pg,pm,MAXV);POOL.count=0;POOL.instanceColor=new T.InstancedBufferAttribute(new Float32Array(MAXV*3),3);POOL.frustumCulled=false;POOL.renderOrder=3;POOL.name="car-light-pools";G.scene.add(POOL);
   if(!MOBILE){SPOT=new T.SpotLight(0xfff0d8,0,45,0.5,0.6,1.2);SPOT.castShadow=false;G.scene.add(SPOT);G.scene.add(SPOT.target);}
-  setInterval(tick,50);API.ready=true;}
+  // Sample the exact pose used for this render, including temporary suspension bounce.
+  const previous=G.scene.onBeforeRender;
+  G.scene.onBeforeRender=function(renderer,scene,camera,...args){
+    if(previous)previous.call(this,renderer,scene,camera,...args);
+    if(camera===G.camera)tick();
+  };
+  API.ready=true;}
 const hAt=(x,z)=>{const R=window.Roads;return R&&R.ready&&!R.error&&R.groundHeight?R.groundHeight(x,z):G.hAt(x,z);};
 function nightK(){const s=window.GFX&&GFX._sky;if(s){return clamp(1-s.day*1.5,0,1)+clamp(s.k*0.35*s.day,0,0.35);}const h=G.hourOf?G.hourOf():12;return h<6.2||h>18.6?1:0;}
 let lastT=performance.now(),wasDayOff=false;
@@ -69,16 +75,16 @@ function tick(){if(document.hidden||!G||!LAMP)return;const now=performance.now()
   if(lit<0.02){wasDayOff=true;LAMP.count=0;POOL.count=0;if(SPOT)SPOT.intensity=0;ST.cars=ST.lamps=ST.pools=0;ST.spot=false;return;}
   wasDayOff=false;
   const cam=G.camera.position;let nl=0,np=0,nc=0,mine=null;
-  for(const V of vehicles()){if(nc>=MAXV)break;const o=V.o;if(!shown(o))continue;o.updateMatrixWorld();const W=o.matrixWorld;_v.setFromMatrixPosition(W);if(_v.distanceTo(cam)>320)continue;nc++;
+  for(const V of vehicles()){if(nc>=MAXV)break;const o=V.o;if(!shown(o))continue;o.updateWorldMatrix(true,false);const W=o.matrixWorld;_v.setFromMatrixPosition(W);if(_v.distanceTo(cam)>320)continue;nc++;
     const {front,rear,fz,rz,ground}=lampLayout(V);
     // 브레이크: 앞으로 가는 속도가 줄면
     const pv=PREV.get(o);const pos=_v.clone();let sp=0,brake=0;if(pv){sp=pos.distanceTo(pv.p)/dt;brake=(pv.sp-sp)/dt>3?1:Math.max(0,pv.brake-dt*2);}
-    if(V.me&&V.v!=null){sp=Math.abs(V.v);brake=pv&&Math.abs(pv.v||0)-sp>0.15?1:Math.max(0,(pv?pv.brake:0)-dt*2);}
+    if(V.me&&V.v!=null){sp=Math.abs(V.v);const keys=window.Vehicles?._keys||{},pressed=!!(keys[" "]||keys.s||keys.arrowdown||window.__mobBrake);const decel=pv?(Math.abs(pv.v||0)-sp)/dt:0;const target=pressed&&sp>.2?1:clamp((decel-1.5)/4,0,1);brake=(pv?.brake||0)+(target-(pv?.brake||0))*(1-Math.exp(-dt*9));}
     PREV.set(o,{p:pos,sp,brake,v:V.v});
     const ly=ground+front.y;
     for(const side of V.moto?[0]:[-1,1]){// 전조등
-      _m.compose(_v.set(side*front.x,ly,fz+0.03),_q.identity(),_s.set(front.w,front.h,0.05));_m2.multiplyMatrices(W,_m);LAMP.setMatrixAt(nl,_m2);_c.setRGB(1,0.95,0.84).multiplyScalar((0.6+3.2*lit)*br);LAMP.setColorAt(nl,_c);nl++;
-      _m.compose(_v.set(side*rear.x,ground+rear.y,rz-0.03),_q.identity(),_s.set(rear.w,rear.h,0.05));_m2.multiplyMatrices(W,_m);LAMP.setMatrixAt(nl,_m2);_c.setRGB(1,0.06,0.04).multiplyScalar((0.35+0.9*lit+2.2*brake)*br);LAMP.setColorAt(nl,_c);nl++;}
+      _m.compose(_v.set(side*front.x,ly,fz+0.065),_q.identity(),_s.set(front.w,front.h,0.05));_m2.multiplyMatrices(W,_m);LAMP.setMatrixAt(nl,_m2);_c.setRGB(1,0.95,0.84).multiplyScalar((0.6+3.2*lit)*br);LAMP.setColorAt(nl,_c);nl++;
+      _m.compose(_v.set(side*rear.x,ground+rear.y,rz-0.065),_q.identity(),_s.set(rear.w,rear.h,0.05));_m2.multiplyMatrices(W,_m);LAMP.setMatrixAt(nl,_m2);_c.setRGB(1,0.06,0.04).multiplyScalar((0.35+0.9*lit+2.2*brake)*br);LAMP.setColorAt(nl,_c);nl++;}
     // 도로 빛 웅덩이: 차 앞 끝에서 앞으로 길이 L
     W.decompose(_v,_q,_s);const fwd=new T.Vector3(0,0,1).applyQuaternion(_q);fwd.y=0;if(fwd.lengthSq()<1e-6)continue;fwd.normalize();
     const L=V.moto?9:V.bus?16:13,PW=V.moto?3.2:V.bus?6:5;const fx=_v.x+fwd.x*(fz*_s.z),fz2=_v.z+fwd.z*(fz*_s.z);

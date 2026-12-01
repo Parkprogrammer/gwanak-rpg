@@ -1344,7 +1344,7 @@ function shotStep(rdt){for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.t+=
   if(t>=1){scene.remove(s.m);shots.splice(i,1);hitAt(s.to,2);}}}
 // 소리 (첫 클릭 뒤에만 켜진다)
 let actx=null;const soundOn={v:true};
-function sound(w){if(!soundOn.v)return;if(window.__audio&&__audio.ctx){__audio.smash(w);return;}try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const dur=[0.18,0.5,0.7,1.4][w],len=Math.floor(actx.sampleRate*dur);const buf=actx.createBuffer(1,len,actx.sampleRate),d=buf.getChannelData(0);
+function sound(w){if(!soundOn.v||window.__audio?.S.mute)return;if(window.__audio&&__audio.ctx){__audio.smash(w);return;}try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const dur=[0.18,0.5,0.7,1.4][w],len=Math.floor(actx.sampleRate*dur);const buf=actx.createBuffer(1,len,actx.sampleRate),d=buf.getChannelData(0);
   for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,w===3?1:2.5);const src=actx.createBufferSource();src.buffer=buf;const f=actx.createBiquadFilter();f.type="lowpass";f.frequency.value=[2400,1400,900,220][w];const g=actx.createGain();g.gain.value=[0.25,0.45,0.5,0.6][w];src.connect(f);f.connect(g);g.connect(actx.destination);src.start();}catch(e){}}
 // 조작
 function smashRay(cx,cy){mv.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(mv,camera);

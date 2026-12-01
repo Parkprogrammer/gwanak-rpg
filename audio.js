@@ -20,19 +20,36 @@ const LS="gwanak.audio.v1";
 const S=Object.assign({master:0.8,music:0.27,engine:"rec",sfx:0.8,amb:0.7,mute:false,chatSnd:true,college:true},(()=>{try{return JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){return {}}})());
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
 let ctx=null,out,bus={},noiseBuf,muffle,lastT=0;
+let preparedOutput=null,outputStarted=false,interacted=false;
 const R=Math.random,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const mtof=m=>440*Math.pow(2,(m-69)/12);
 
+// Opening the default device in the constructor can synchronously wait for the
+// audio service. Where supported, select that same device asynchronously while
+// the context is suspended. Only a gesture starts the graph or primes the decks.
+async function prepareOutput(){
+  const AC=window.AudioContext;
+  if(outputStarted||ctx||document.hidden||S.mute||!AC?.prototype.setSinkId)return;
+  outputStarted=true;
+  let pending;
+  try{
+    pending=new AC({sinkId:{type:"none"}});
+    await pending.suspend();
+    await pending.setSinkId("");
+    if(!ctx&&!S.mute){preparedOutput=pending;return;}
+  }catch(_){}
+  if(pending)pending.close().catch(()=>{});
+}
 function init(){
   if(ctx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-  try{ctx=new AC();}catch(e){return;}
+  try{ctx=preparedOutput||new AC();preparedOutput=null;}catch(e){return;}
   const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.connect(ctx.destination);
   out=ctx.createGain();out.connect(comp);
   muffle=ctx.createBiquadFilter();muffle.type="lowpass";muffle.frequency.value=18000;muffle.connect(out);// 건물 안에 들어가면 바깥 소리가 먹먹해진다
   for(const k of ["music","sfx","amb"]){bus[k]=ctx.createGain();bus[k].connect(k==="amb"?muffle:out);}// 음악은 배경 음악이라 건물 안에서도 먹먹하게 만들지 않는다(살짝만 어둡게)
   // 2초 분량 흰 소음과 분홍 소음
   const n=ctx.sampleRate*2;noiseBuf=ctx.createBuffer(1,n,ctx.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=R()*2-1;
-  applyVol();startAmbient();startMusic();recInit();requestAnimationFrame(tick);
+  applyVol();startAmbient();recInit();requestAnimationFrame(tick);
 }
 function applyVol(){if(!ctx)return;const t=ctx.currentTime;out.gain.setTargetAtTime(S.mute?0:S.master,t,0.05);for(const k in bus)bus[k].gain.setTargetAtTime(k==="music"?S[k]*duckF:S[k],t,k==="music"?0.35:0.05);}
 /* 배경 음악 줄이기(덕킹): 버스킹, 합주처럼 자기 음악을 트는 모듈이 duck(id,true)로 줄이고 끝나면 duck(id,false). 저장된 볼륨은 건드리지 않는다.
@@ -40,9 +57,9 @@ function applyVol(){if(!ctx)return;const t=ctx.currentTime;out.gain.setTargetAtT
 const DUCK=new Map();let duckF=1;
 function duck(id,on,o){o=o||{};if(on)DUCK.set(id,{lv:o.level==null?0.2:o.level,until:o.ms?performance.now()+o.ms:Infinity});else DUCK.delete(id);duckCalc();}
 function duckCalc(){const now=performance.now();let f=1;for(const [k,d] of DUCK){if(d.until<now){DUCK.delete(k);continue;}f=Math.min(f,d.lv);}if(f!==duckF){duckF=f;applyVol();}}
-function unlock(){init();if(ctx&&ctx.state!=="running")ctx.resume().catch(()=>{});recUnlock();}
+function unlock(){interacted=true;if(S.mute)return;init();if(ctx&&ctx.state!=="running")ctx.resume().catch(()=>{});recUnlock();}
 addEventListener("pointerdown",unlock,{capture:true});addEventListener("keydown",unlock,{capture:true});
-document.addEventListener("visibilitychange",()=>{if(!ctx)return;if(document.hidden){ctx.suspend();recTick();}else ctx.resume();});// 녹음 음악 덱도 숨으면 멈추고 돌아오면 이어서(recTick)
+document.addEventListener("visibilitychange",()=>{if(!ctx){prepareOutput();return;}if(document.hidden){ctx.suspend();recTick();}else ctx.resume();});// 녹음 음악 덱도 숨으면 멈추고 돌아오면 이어서(recTick)
 
 /* ───── 기본 소리 재료 ───── */
 function env(g,t,a,peak,dec,sus=0.0001){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(peak,0.0002),t+a);g.gain.exponentialRampToValueAtTime(sus,t+a+dec);}
@@ -486,10 +503,11 @@ function run(p,until){const M=MOODS[p.mood];if(!M)return;const boss=p.mood==="bo
 // 분위기 바꾸기: 옛 재생기는 줄이고 새 재생기를 키운다. 보스 2.2초, 부수기 0.7초, 레이싱 1.5초, 그 밖에는 3초
 function fadeOut(p,t,f){p.dying=t+f;for(const x of [p.g,p.gd])if(x){x.gain.cancelScheduledValues(t);x.gain.setValueAtTime(Math.max(0.0001,x.gain.value),t);x.gain.linearRampToValueAtTime(0.0001,t+f);}}
 // 첫 곡은 5초 동안 천천히 키운다. 녹음 음악의 분위기 전환은 2~3초 크로스페이드
-function setMood(m,force){if((!force&&m===mood)||!(MOODS2[m]||MOODS[m]))return;const old=mood;mood=m;if(!ctx||!MC)return;
+function setMood(m,force){if((!force&&m===mood)||!(MOODS2[m]||MOODS[m]))return;const old=mood;mood=m;if(!ctx)return;
   const first=!recCur&&!players.some(p=>!p.dying),f=old==null||first?5:(FADE[m]||FADE[old]||3),t=ctx.currentTime;
   for(const p of players)if(!p.dying)fadeOut(p,t,f);
-  const rk=recFor(m);if(rk){MC.crk.gain.setTargetAtTime(0,t,0.5);recStart(rk,first?5:clamp(f,2,3),force);return;}// 녹음 곡일 때는 즉석 음악 재생기(players)를 모두 줄여 없애고 레코드 잡음도 끈다
+  const rk=recFor(m);if(rk){MC?.crk.gain.setTargetAtTime(0,t,0.5);recStart(rk,first?5:clamp(f,2,3),force);return;}// 녹음 곡일 때는 즉석 음악 재생기(players)를 모두 줄여 없애고 레코드 잡음도 끈다
+  if(!MC)startMusic();
   recStop(Math.min(f,3));
   while(players.length>3){const p=players.shift();try{p.g.disconnect();if(p.gd)p.gd.disconnect();}catch(_){}}
   players.push(mkPlayer(m,f));}// 새 분위기는 박자 처음부터
@@ -640,7 +658,7 @@ function tick(now){requestAnimationFrame(tick);if(document.hidden)return;const g
   netT-=dt;if(netT<=0){netT=0.5;watchNet(g);}
   moodT-=dt;if(moodT<=0){moodT=1;duckCalc();decide(pickMood(g,h));showNow();}
   // 건물 안이면 바깥 소리를 먹먹하게
-  const inside=!!P.inside;muffle.frequency.setTargetAtTime(inside?700:18000,t,0.2);lpMusic.frequency.setTargetAtTime(inside?7000:16000,t,0.3);if(recLp)recLp.frequency.setTargetAtTime(inside?7000:18000,t,0.3);
+  const inside=!!P.inside;muffle.frequency.setTargetAtTime(inside?700:18000,t,0.2);lpMusic?.frequency.setTargetAtTime(inside?7000:16000,t,0.3);if(recLp)recLp.frequency.setTargetAtTime(inside?7000:18000,t,0.3);
   if(inside!==prev.inside){if(prev.inside!==undefined)play("door");prev.inside=inside;}
   if(!!(g.SM&&g.SM.on)!==prev.smash){prev.smash=!!(g.SM&&g.SM.on);if(prev.smash)play("smashMode");}
   // 바람: 높을수록, 카메라가 멀수록
@@ -666,9 +684,10 @@ function tick(now){requestAnimationFrame(tick);if(document.hidden)return;const g
 function surface(g,P){if(!g.hAt)return "road";const s=Math.abs(g.hAt(P.x+1,P.z)-g.hAt(P.x-1,P.z))+Math.abs(g.hAt(P.x,P.z+1)-g.hAt(P.x,P.z-1));if(s>0.9)return "stairs";
   const w=document.getElementById("where");if(w&&/버들골|잔디|숲/.test(w.textContent))return "grass";return "road";}
 
-window.__audio={S,cnt,set(k,v){S[k]=v;save();applyVol();if(k==="engine"&&mood)setMood(mood,true);recTick();},
+window.__audio={S,cnt,set(k,v){S[k]=v;save();if(k==="mute"&&!v&&interacted&&!ctx)unlock();applyVol();if(k==="engine"&&mood)setMood(mood,true);recTick();},
   tracks:Object.keys(BGM).map(id=>Object.assign({id,file:BGM_DIR+id},BGM[id])),get track(){return recNow();},get engine(){return recCur&&recCur.on?"rec":"gen";},_rec:{RLIST,RMAP,recFor:m=>recFor(m),get ext(){return EXT},get decks(){return decks.map(d=>({id:d.id,on:d.on,src:d.a.currentSrc,paused:d.a.paused,t:d.a.currentTime,g:d.g.gain.value}))},
     // 겹침 점검: 지금 소리 내는 배경 음악 수(재생 중이고 크기가 있는 덱 + 사라지는 중이 아닌 즉석 음악 재생기)
     live(){const ds=decks.filter(d=>!d.a.paused&&d.g.gain.value>0.02).map(d=>d.id);const gen=players.filter(p=>!p.dying).map(p=>p.mood);return {decks:ds,gen,genAll:players.length,crk:MC?MC.crk.gain.value:0,duck:duckF,music:bus.music?bus.music.gain.value:0};}},play,smash,unlock,duck,get ducks(){return [...DUCK.keys()];},next:nextSong,renderMood,moods:Object.keys(MOODS2).concat(["smash","boss"]),moodName,_M:MOODS2,collegeOf,_pick:(g,h)=>pickMood(g,h),
   get ctx(){return ctx},get mood(){return mood},get song(){const p=players[players.length-1];return p&&p.song?{mood:p.mood,no:p.song.no,key:p.song.key,bpm:p.song.bpm,section:(p.song.bars[Math.floor(p.step/p.song.spb)]||{}).n}:null},get voices(){return voices.length},get net(){return {bossId,bossNear,bossHot,meetKey,players:players.length}}};
+prepareOutput();
 })();

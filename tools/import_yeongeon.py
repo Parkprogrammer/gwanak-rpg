@@ -85,7 +85,7 @@ ALIASES={
  "A":(r"서울대학교병원.*본관|hospital main",),
  "B":(r"어린이병원(?! 별관)|children.?s hospital(?! annex)",),
  "C":(r"어린이병원 별관|children.?s hospital annex",),
- "D":(r"대한의원|구본관|daehan hospital|former main building",),
+ "D":(r"대한의원|구본관|구대한의원|의학박물관|clock tower building|daehan hospital|medical museum|former main building",),
  "E":(r"대한외래|daehan outpatient",),
  "F":(r"서울대학교치과병원|dental hospital",),
  "G":(r"의생명연구원(?! 별관)|biomedical research institute",),
@@ -266,6 +266,13 @@ def osm(output):
             areas.append({"t":tags.get("landuse") or tags.get("leisure") or tags.get("natural") or tags.get("water"),
                           "n":tags.get("name") or tags.get("name:ko"),"p":ring,"osmId":element["id"]})
     if not buildings or not roads:raise SystemExit("OSM import returned no buildings or roads")
+    # The historic Clock Tower Building (former Daehan Hospital) is a landmark anchor
+    # when OSM has no name tag. Coordinates are from the mapped heritage-site location.
+    anchor=xy(126.998976,37.578486)
+    if not any(b["d"]=="D" for b in buildings):
+        candidate=min(buildings,key=lambda b:math.dist(b["c"],anchor))
+        if math.dist(candidate["c"],anchor)<75:
+            candidate["d"]="D";candidate["n"]="구본관(대한의원)";candidate["en"]="Clock Tower Building (Old Hospital)";candidate["k"]="admin"
     bounds=[rect[0]-80,rect[1]-80,rect[2]+80,rect[3]+80]
     data={"origin":list(WORLD_ORIGIN),"bounds":bounds,"hm":elevation_grid(bounds),
           "b":buildings,"r":roads,"a":areas,"trees":trees,"treeRows":tree_rows,"poi":poi,

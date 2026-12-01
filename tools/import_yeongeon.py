@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""Import a separate, georeferenced Yeongeon campus world from OSM and Open-Meteo elevation."""
+import argparse
+import json
+import math
+import re
+import time
+from pathlib import Path
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
+
+# Covers SNU colleges, the hospital campus, Hyehwa edge streets and Changgyeonggung-ro.
+BOUNDS_GEO=(37.5765,126.9960,37.5845,127.0065)  # south, west, north, east
+WORLD_ORIGIN=(126.951,37.462)  # exactly the same local projection as Gwanak campus.json
+ENTRY_GEO=(127.00186876119,37.580476766497)  # SNU Medicine, 103 Daehak-ro
+OFFICIAL={
+ "1":("행정관","Administrative Building",3),
+ "1-1":("연구관","Research Building",5),
+ "2":("수위실","Gatehouse",1),
+ "4":("의학도서관","Medical Library",5),
+ "5":("학생관","Student Hall",4),
+ "6":("교육관","Education Building",5),
+ "7":("시약창고","Reagent Storehouse",1),
+ "8":("융합관","Convergence Building",6),
+ "9":("의과학관","Biomedical Science Building",7),
+ "12":("간호대학 본관","College of Nursing Main Building",5),
+ "13":("간호대학 제2연구동","Nursing Research Building II",5),
+ "14":("연구지원동","Research Support Building",5),
+ "16":("간연구소","Liver Research Institute",6),
+ "17":("의약연구동","Pharmaceutical Research Building",6),
+ "18":("함춘학생생활관","Hamchun Student Residence",6),
+ "20":("치의학대학원 본관","Graduate School of Dentistry Main Building",6),
+ "21":("치과생체재료연구동","Dental Biomaterials Research Building",5),
+ "22":("치의학대학원 교육동","Dental Education Building",6),
+ "23":("국제관","International Building",4),
+ "25":("연건학생생활관(학부)","Yeongeon Undergraduate Residence",6),
+ "26":("연건학생생활관(대학원)","Yeongeon Graduate Residence",6),
+ "32":("암정복연구동","Cancer Research Building",6),
+ "33":("테니스장관리동","Tennis Facility",1),
+ "34":("함춘회관","Hamchun Hall",4),
+ "35":("의생명동물자원연구동","Biomedical Animal Resource Building",4),
+ "00":("장례식장","Funeral Hall",4),
+ "A":("서울대학교병원 본관","SNU Hospital Main Building",15),
+ "B":("어린이병원","Children's Hospital",9),
+ "C":("어린이병원 별관","Children's Hospital Annex",6),
+ "D":("구본관(대한의원)","Former Main Building (Daehan Hospital)",2),
+ "E":("대한외래","Daehan Outpatient Center",8),
+ "F":("서울대학교치과병원","SNU Dental Hospital",9),
+ "G":("의생명연구원","Biomedical Research Institute",10),
+ "H":("간호기숙사","Nursing Residence",7),
+ "I":("뇌심혈관센터(미관동)","Cerebrovascular Center",8),
+ "J":("구 간호대학 본관","Former College of Nursing",4),
+ "L":("서비스빌딩","Service Building",4),
+ "M":("원남변전소","Wonnam Substation",1),
+ "N":("치과병원 임상교육연구동","Dental Clinical Research Building",7),
+ "R":("암병원","Cancer Hospital",10),
+ "S":("의생명연구원 별관","Biomedical Research Annex",7),
+ "T":("의학연구혁신센터","Medical Research Innovation Center",10),
+}
+ALIASES={
+ "1":(r"행정관|administrative building|college of medicine.*administration",),
+ "1-1":(r"연구관|research building",),
+ "4":(r"의학도서관|medical library",),
+ "5":(r"학생관|student hall",),
+ "6":(r"교육관|education building",),
+ "8":(r"융합관|convergence building",),
+ "9":(r"의과학관|biomedical science",),
+ "12":(r"간호대학 본관|college of nursing",),
+ "13":(r"간호대학 제2연구동|nursing research",),
+ "14":(r"연구지원동|research support",),
+ "16":(r"간연구소|liver research",),
+ "17":(r"의약연구동|pharmaceutical research",),
+ "18":(r"함춘학생생활관|hamchun.*residence",),
+ "20":(r"치의학대학원 본관|graduate school of dentistry",),
+ "21":(r"치과생체재료|dental biomaterials",),
+ "22":(r"치의학대학원 교육동|dental education",),
+ "23":(r"국제관|international building",),
+ "25":(r"연건학생생활관.*학부|undergraduate residence",),
+ "26":(r"연건학생생활관.*대학원|graduate residence",),
+ "32":(r"암정복연구동|암연구소|cancer research",),
+ "34":(r"함춘회관|hamchun hall",),
+ "35":(r"의생명동물자원|biomedical animal resource",),
+ "00":(r"장례식장|funeral hall",),
+ "A":(r"서울대학교병원.*본관|hospital main",),
+ "B":(r"어린이병원(?! 별관)|children.?s hospital(?! annex)",),
+ "C":(r"어린이병원 별관|children.?s hospital annex",),
+ "D":(r"대한의원|구본관|daehan hospital|former main building",),
+ "E":(r"대한외래|daehan outpatient",),
+ "F":(r"서울대학교치과병원|dental hospital",),
+ "G":(r"의생명연구원(?! 별관)|biomedical research institute",),
+ "H":(r"간호기숙사|nursing residence",),
+ "I":(r"뇌심혈관센터|cerebrovascular",),
+ "J":(r"구 간호동|구 간호대학 본관|former nursing",),
+ "L":(r"서비스빌딩|service building",),
+ "M":(r"원남변전소|substation",),
+ "N":(r"치과병원 임상교육연구동|dental clinical research",),
+ "R":(r"암병원|cancer hospital",),
+ "S":(r"의생명연구원 별관|biomedical research annex",),
+ "T":(r"의학연구혁신센터|medical research innovation",),
+}
+def request_json(url,data=None,headers=None,timeout=100):
+    req=Request(url,data=data,headers={"User-Agent":"SNU-Online-Yeongeon-Map-Importer/1.0 (open campus project)",**(headers or {})})
+    try:
+        with urlopen(req,timeout=timeout) as response:return json.load(response)
+    except HTTPError as exc:raise RuntimeError("Provider HTTP "+str(exc.code)) from None
+    except URLError:raise RuntimeError("Provider network error") from None
+
+def xy(lon,lat):
+    return [round((lon-WORLD_ORIGIN[0])*111320*math.cos(math.radians(WORLD_ORIGIN[1])),2),
+            round((WORLD_ORIGIN[1]-lat)*110574,2)]
+
+def centroid(poly):
+    a=0.0;cx=0.0;cz=0.0
+    for p,q in zip(poly,poly[1:]+poly[:1]):
+        cross=p[0]*q[1]-q[0]*p[1];a+=cross;cx+=(p[0]+q[0])*cross;cz+=(p[1]+q[1])*cross
+    if abs(a)<1e-6:return [round(sum(p[0] for p in poly)/len(poly),2),round(sum(p[1] for p in poly)/len(poly),2)]
+    return [round(cx/(3*a),2),round(cz/(3*a),2)]
+
+def official_id(tags):
+    names=" ".join(str(tags.get(k,"")) for k in ("name","name:ko","name:en","official_name","ref"))
+    low=names.lower()
+    for ident,patterns in ALIASES.items():
+        if any(re.search(pattern,low,re.I) for pattern in patterns):return ident
+    ref=str(tags.get("ref","")).strip()
+    return ref if ref in OFFICIAL else None
+
+def kind(tags,ident):
+    text=" ".join(str(tags.get(k,"")) for k in ("name","name:ko","name:en","building","amenity")).lower()
+    if ident in {"4"} or "library" in text:return "library"
+    if ident in {"18","25","26","H"} or "dorm" in text or "residential" in tags.get("building",""):return "dorm"
+    if ident in {"1","2","D"} or "administrative" in text:return "admin"
+    if ident in {"A","B","C","E","F","G","I","N","R","S","T"} or "hospital" in text or "clinic" in text:return "lab"
+    if "restaurant" in text or "cafeteria" in text:return "food"
+    if "university" in tags.get("building","") or "school" in tags.get("building",""):return "lecture"
+    return "other"
+
+def elevation_grid(bounds,n=17):
+    x0,z0,x1,z1=bounds
+    points=[]
+    for j in range(n):
+        for i in range(n):
+            x=x0+(x1-x0)*i/(n-1);z=z0+(z1-z0)*j/(n-1)
+            lon=WORLD_ORIGIN[0]+x/(111320*math.cos(math.radians(WORLD_ORIGIN[1])))
+            lat=WORLD_ORIGIN[1]-z/110574
+            points.append((lat,lon))
+    values=[]
+    for start in range(0,len(points),80):
+        batch=points[start:start+80]
+        params=urlencode({"latitude":",".join(f"{p[0]:.7f}" for p in batch),
+                          "longitude":",".join(f"{p[1]:.7f}" for p in batch)})
+        try:
+            raw=request_json("https://api.open-meteo.com/v1/elevation?"+params,timeout=45)
+            rows=raw if isinstance(raw,list) else [raw]
+            got=[]
+            for row in rows:
+                e=row.get("elevation")
+                got.extend(e if isinstance(e,list) else [e])
+            if len(got)!=len(batch) or not all(isinstance(v,(int,float)) and math.isfinite(v) for v in got):
+                raise RuntimeError("Elevation response shape mismatch")
+            values.extend(float(v) for v in got)
+        except Exception as exc:
+            print("Elevation batch unavailable; using tagged/local fallback:",str(exc))
+            values.extend([34.0]*len(batch))
+        time.sleep(.15)
+    return {"n":n,"v":[round(v,2) for v in values]}
+
+def osm(output):
+    south,west,north,east=BOUNDS_GEO
+    bbox=",".join(map(str,(south,west,north,east)))
+    query='[out:json][timeout:120];(way["building"]('+bbox+');way["highway"]('+bbox+');way["landuse"]('+bbox+');way["natural"]('+bbox+');way["leisure"]('+bbox+');way["water"]('+bbox+');node["natural"="tree"]('+bbox+');way["natural"="tree_row"]('+bbox+');node["amenity"]('+bbox+');node["public_transport"]('+bbox+'););out tags geom;'
+    raw=None
+    for endpoint in ("https://overpass.kumi.systems/api/interpreter","https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter"):
+        try:
+            candidate=request_json(endpoint,urlencode({"data":query}).encode(),{"Content-Type":"application/x-www-form-urlencoded"},150)
+            if candidate.get("elements") and not candidate.get("remark"):raw=candidate;break
+        except Exception as exc:print("Overpass mirror failed:",str(exc))
+    if raw is None:raise SystemExit("All Overpass mirrors failed")
+    buildings=[];roads=[];areas=[];trees=[];tree_rows=[];poi=[]
+    for element in raw.get("elements",[]):
+        tags=element.get("tags",{})
+        if element.get("type")=="node":
+            if "lon" not in element or "lat" not in element:continue
+            point=xy(element["lon"],element["lat"])
+            if tags.get("natural")=="tree":trees.append({"id":element["id"],"p":point,"t":tags})
+            elif "amenity" in tags or "public_transport" in tags:poi.append({"id":element["id"],"p":point,"n":tags.get("name") or tags.get("name:ko"),"t":tags})
+            continue
+        geometry=element.get("geometry",[])
+        points=[xy(p["lon"],p["lat"]) for p in geometry if "lon" in p and "lat" in p]
+        if len(points)<2:continue
+        item={"id":element["id"],"p":points,"t":tags}
+        if "highway" in tags:roads.append({"t":tags["highway"],"n":tags.get("name") or tags.get("name:ko"),"p":points,"tu":int(tags.get("tunnel")=="yes"),"w":tags.get("width")})
+        if tags.get("natural")=="tree_row" and len(points)>1:tree_rows.append(item)
+        closed=len(points)>=4 and math.dist(points[0],points[-1])<.05
+        ring=points[:-1] if closed else points
+        if closed and "building" in tags:
+            ident=official_id(tags); official=OFFICIAL.get(ident)
+            name=tags.get("name:ko") or tags.get("name") or (official[0] if official else "")
+            english=tags.get("name:en") or (official[1] if official else "")
+            level_value=tags.get("building:levels") or tags.get("levels")
+            try:floors=max(1,min(40,int(round(float(level_value))))) if level_value else (official[2] if official else 3)
+            except (TypeError,ValueError):floors=official[2] if official else 3
+            try:height=max(2.8,min(180,float(str(tags.get("height","")).replace(" m","")))) if tags.get("height") else floors*3.8
+            except (TypeError,ValueError):height=floors*3.8
+            material=tags.get("building:material") or tags.get("material")
+            buildings.append({"n":name,"d":ident,"al":[],"en":english,"fl":floors,"h":round(height,2),
+                              "hs":"height" if tags.get("height") else "levels" if level_value else "default",
+                              "p":ring,"c":centroid(ring),"k":kind(tags,ident),"in":True,
+                              "mat":material,"col":None,"rcol":None,"osmId":element["id"],"tags":tags})
+        area_keys={"landuse","natural","leisure","water"}
+        if closed and area_keys.intersection(tags) and "building" not in tags and tags.get("natural") not in {"tree","tree_row","coastline"}:
+            areas.append({"t":tags.get("landuse") or tags.get("leisure") or tags.get("natural") or tags.get("water"),
+                          "n":tags.get("name") or tags.get("name:ko"),"p":ring,"osmId":element["id"]})
+    if not buildings or not roads:raise SystemExit("OSM import returned no buildings or roads")
+    bounds_points=[xy(west,south),xy(east,north)]
+    bounds=[bounds_points[0][0],bounds_points[0][1],bounds_points[1][0],bounds_points[1][1]]
+    data={"origin":list(WORLD_ORIGIN),"bounds":bounds,"hm":elevation_grid(bounds),
+          "b":buildings,"r":roads,"a":areas,"trees":trees,"treeRows":tree_rows,"poi":poi,
+          "campus":"yeongeon","entry":xy(*ENTRY_GEO),"entryGeo":[ENTRY_GEO[1],ENTRY_GEO[0]],
+          "attr":"© OpenStreetMap contributors, ODbL","source":"https://www.openstreetmap.org/copyright",
+          "officialMap":"https://medicine.snu.ac.kr/fnt/contactMap.do"}
+    path=Path(output);path.parent.mkdir(parents=True,exist_ok=True)
+    path.write_text(json.dumps(data,ensure_ascii=False,separators=(",",":"))+"\n")
+    print("Yeongeon import:",len(buildings),"buildings,",len(roads),"roads,",len(areas),"areas,",len(trees),"trees,",len(poi),"POIs")
+    print("Officially matched buildings:",sum(1 for b in buildings if b["d"]),"of",len(buildings))
+    print("Map bounds (Gwanak world coordinates):",bounds)
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output",default="campus-yeongeon.json")
+    args=parser.parse_args()
+    osm(args.output)

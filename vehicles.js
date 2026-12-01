@@ -748,7 +748,7 @@ function collide(o,nx,nz,closing){
 }
 function drive(rdt){const P=G.P,s=D.spec;
   if(P.inside||P.riding||(window.Taxi&&Taxi.riding&&Taxi.riding())){dismount(true);return;}
-  const sp=G.speed||0;let dt=sp>0?rdt:0;
+  const sp=G.speed||0;let dt=sp>0?rdt*(window.__mclock&&!R.on&&D.role!=="passenger"?2:1):0;
   if(R.on&&R.phase==="count")dt=0;
   // 입력
   let th=0,st=0;if(KS.w||KS.arrowup)th+=1;if(KS.s||KS.arrowdown)th-=1;if(KS.a||KS.arrowleft)st-=1;if(KS.d||KS.arrowright)st+=1;const hb=!!KS[" "]||!!window.__mobBrake;

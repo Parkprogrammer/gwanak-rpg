@@ -27,7 +27,9 @@ jobs:
         with:
           python-version: '3.12'
       - name: Validate importer
-        run: python -m py_compile tools/import_yeongeon.py tools/mapillary_evidence.py
+        run: |
+          python -m py_compile tools/import_yeongeon.py tools/mapillary_evidence.py tools/test_import_yeongeon.py
+          python tools/test_import_yeongeon.py
       - name: Import OSM buildings, roads, landcover and elevation
         id: osm
         shell: bash

@@ -114,7 +114,7 @@ export class SharedVehicles {
   occupants(room, c) {
     return seats(c).map(id => this.world.byId.get(id)).filter(k => k && k.st.ch === room.ch && k.st.carId === c.id);
   }
-  update(room, c, pose = false) {
+  update(room, c, pose = false, exit) {
     c.rev = Math.max(Date.now(), c.rev + 1);
     const occupants = this.occupants(room, c);
     for (const k of occupants) {
@@ -131,7 +131,7 @@ export class SharedVehicles {
     // including the last stop, so a car moved across campus never stays stranded at its old parking space.
     const now = Date.now(), all = !pose || !c.v || now - (c.farAt || 0) >= 2000;
     if (all) c.farAt = now;
-    this.emit(room, { op:"state", car:copy(c) }, all ? null : k => dist(k.st,c) <= 270);
+    this.emit(room, { op:"state", car:copy(c), exit }, all ? null : k => dist(k.st,c) <= 270);
   }
   freeSeat(c, id) {
     if (c.driver === id) { c.driver = null; c.v = 0;c.alt=0;c.thrust=0;c.boost=false; }
@@ -320,11 +320,14 @@ export class SharedVehicles {
     if (!["drive","summon","take","ride","leave","repair","despawn"].includes(m.op))return ack(false,"invalid");
     if (m.op==="leave") {
       if (c && !c.hp && !st.carId) return ack(true);
-      if (!c || st.carId!==c.id) return ack(false,"seat");
+      if (!c || st.carId!==c.id || !seats(c).includes(who)) return ack(false,"seat");
       const wasDriver=c.driver===who;
       if (wasDriver && m.x!=null) this.acceptPose(c,m);
+      if (c.hp && m.voluntary===true && c.alt>.4) return ack(false,"airborne");
+      // freeSeat stops an unpiloted car. Capture its accepted velocity before releasing the seat.
+      const exit=c.hp && m.voluntary===true ? {id:who,speed:c.v} : undefined;
       if (!c.hp)this.wreck(room,c);else this.exit(conn,c);
-      this.update(room,c);ack(true);
+      this.update(room,c,false,exit);ack(true);
       if (wasDriver) return this.persist(room);
       return;
     }

@@ -12,8 +12,9 @@ function local(car,side,forward){
 }
 function actor(body){
   const original=body?.userData.model||body;
-  if(!original){
-    const model=ASSETS.makePerson("staff",{top:"#43647c",lite:true});
+  if(!original||original.userData.basicPeer){
+    const colour=original?.children[0]?.material?.color?.getHexString();
+    const model=ASSETS.makePerson(original?"fresh":"staff",{top:colour?"#"+colour:"#43647c",lite:true,h:1});
     ASSETS.forget(model);
     return {model,rig:model.userData.rig,dispose:()=>ASSETS.disposeCharacter(model)};
   }
@@ -72,13 +73,7 @@ function seatAvatar(mesh,index,body){
     old.model.removeFromParent();old.dispose?.();point.geometry=old.geometry;seatedModels.delete(point);
   }
   if(!original?.userData.rig&&!original?.userData.basicPeer)return;
-  let person;
-  if(original.userData.basicPeer){
-    // The distant peer mesh is just a capsule and head. Retain its registered shirt colour on a seated rig.
-    const colour=original.children[0]?.material.color?.getHexString();
-    const model=ASSETS.makePerson("fresh",{top:colour?"#"+colour:"#48678e",lite:true,h:1});
-    ASSETS.forget(model);person={model,rig:model.userData.rig,dispose:()=>ASSETS.disposeCharacter(model)};
-  }else person=actor(body);
+  const person=actor(body);
   const m=person.model;
   m.position.set(0,-.68,-.04);m.scale.setScalar(.83);m.rotation.set(0,0,0);
   pose(person,-.04,index===0?.91:.46,1.07);
@@ -95,13 +90,87 @@ function transition(g,car,mesh,body,index,leaving=false,dest=null){
   setBoardingSeat(mesh,index,true);g.scene.add(person.model);transitions.add(seq);hidden.add(body);if(!leaving)entering.add(body);
   stepTransition(seq,0);
 }
-function endTransition(s){
-  doorMotion(s,s.index,0);setBoardingSeat(s.mesh,s.index,false);
+// The leave snapshot is fixed in world coordinates: a passenger's driver can keep moving.
+function bail(g,car,mesh,index,body,dest,kmh,land){
+  if(!g||!mesh||!body||!dest||!Number.isFinite(kmh)||!window.ASSETS?.makePerson)return false;
+  cancelBoarding(body);
+  for(const other of scenes)if(other.body===body)finish(other);
+  const person=actor(body);
+  const nearSide=Math.sign((dest.x-car.x)*Math.cos(car.yaw)-(dest.z-car.z)*Math.sin(car.yaw))||1;
+  const sill=FleetModels.entry(mesh,index)||new THREE.Vector3(nearSide,0,0);
+  const side=Math.sign(sill.x)||nearSide;
+  const seat=FleetModels.seat(mesh,index)||new THREE.Vector3(0,.87,0);
+  mesh.localToWorld(seat);mesh.localToWorld(sill);seat.y-=.6;
+  const impact=unit((Math.abs(kmh)-12)/88),yaw=car.yaw+(kmh<0?Math.PI:0);
+  const seq={g,car,mesh,index,body,person,seat,sill,outside:{x:dest.x,z:dest.z},leaving:true,time:0,
+    jump:{land,landed:false,fatal:false,kmh,yaw,impact,flight:.34+.16*impact,local:body===g.P.obj,
+      x:dest.x,z:dest.z,travel:0,side}};
+  person.model.name="vehicle-bail-actor";person.model.rotation.order="YXZ";
+  g.scene.add(person.model);transitions.add(seq);hidden.add(body);FleetModels.occupant(mesh,index,false);
+  stepBail(seq,0);return true;
+}
+function touchdown(s){
+  const b=s.jump;
+  if(b.landed)return;
+  b.landed=true;
+  if(b.local){s.g.P.x=b.x;s.g.P.z=b.z;s.g.P.yaw=b.yaw;}
+  b.fatal=typeof b.land==="function"?!!b.land():!!b.land;
+}
+function slide(s,distance){
+  const b=s.jump,g=s.g;
+  const steps=Math.ceil(distance/.23);
+  for(let i=0;i<steps;i++){
+    const x=b.x+Math.sin(b.yaw)*distance/steps,z=b.z+Math.cos(b.yaw)*distance/steps;
+    if(!g.walkable(x,z)||g.buildingAt(x,z,.24)||window.EngineeringFalls?.crossesFace?.(b.x,b.z,x,z)||
+      Math.abs(g.standingHeight(x,z)-g.standingHeight(b.x,b.z))>.55){b.blocked=true;break;}
+    b.x=x;b.z=z;
+  }
+}
+function stepBail(s,dt){
+  s.time+=dt;
+  const b=s.jump,p=s.g.P,m=s.person.model;
+  if(b.local&&(p.inside||p.riding||Math.hypot(p.x-b.x,p.z-b.z)>8)){endTransition(s,true);return;}
+  const t=unit((s.time-.18)/b.flight);
+  doorMotion(s,s.index,smooth(s.time/.18)*(1-smooth((t-.40)/.60)));
+  if(t<1){
+    // Clear the sill before extending the legs. The landing point was checked by the exit planner.
+    const across=smooth(t/.55),out=smooth((t-.25)/.75),floor=s.g.standingHeight(b.x,b.z);
+    m.position.copy(s.seat).lerp(s.sill,across);m.position.x=mix(m.position.x,b.x,out);m.position.z=mix(m.position.z,b.z,out);
+    m.position.y=mix(m.position.y,floor,out)+4*t*(1-t)*(.42+.30*b.impact);
+    m.visible=s.time>=.12;m.rotation.y=s.car.yaw+(b.yaw-s.car.yaw)*smooth(t);m.rotation.z=-b.side*.32*Math.sin(Math.PI*t);
+    pose(s.person,.26*(1-out),.55*(1-t)+.6*Math.sin(Math.PI*t),.92*(1-out)+.55*Math.sin(Math.PI*t));
+    return;
+  }
+  touchdown(s);
+  if(!transitions.has(s))return;
+  const age=s.time-.18-b.flight;
+  if(!b.fatal&&Math.abs(b.kmh)<27){endTransition(s);return;}
+  const duration=b.fatal ? .32 : .80+.72*b.impact;
+  const u=unit(age/duration),progress=smooth(u),tuck=Math.sin(Math.PI*u);
+  const travel=(b.fatal ? .55 : .80+1.75*b.impact)*u*(2-u);
+  if(!b.blocked)slide(s,travel-b.travel);
+  b.travel=travel;
+  if(b.local&&!b.fatal){p.x=b.x;p.z=b.z;}
+  const turn=2*Math.PI*progress,sin=Math.sin(turn),scale=m.scale.y;
+  // Keep the turning body's centre above its ground track and its lowest point on the terrain.
+  const pivot=b.fatal?0:(.90+.18*tuck)*scale*sin;
+  m.position.set(b.x-Math.sin(b.yaw)*pivot,0,b.z-Math.cos(b.yaw)*pivot);
+  m.rotation.set(0,b.yaw,b.fatal?-b.side*1.52*progress:b.side*.21*tuck,"YXZ");
+  if(b.fatal)pose(s.person,.12*progress,.26,.12);
+  else pose(s.person,turn,1.65*tuck,1.37*tuck,.1*tuck);
+  (b.bounds||=new THREE.Box3()).setFromObject(m);
+  m.position.y=s.g.standingHeight(b.x,b.z)-b.bounds.min.y;m.visible=true;
+  if(u===1&&(!b.fatal||age>=2.7||b.local&&!window.Vitals?.fainting()))endTransition(s);
+}
+function endTransition(s,discardBail=false){
+  if(s.jump&&!discardBail)touchdown(s);
+  doorMotion(s,s.index,0);if(!s.jump)setBoardingSeat(s.mesh,s.index,false);
   if(!s.leaving)FleetModels.occupant(s.mesh,s.index,true);
   s.person.model.removeFromParent();s.person.dispose?.();
   hidden.delete(s.body);entering.delete(s.body);transitions.delete(s);
 }
 function stepTransition(s,dt){
+  if(s.jump){stepBail(s,dt);return;}
   s.time+=dt;const t=s.time/.86;
   if(t>=1){endTransition(s);return;}
   const f=smooth((t-.18)/.56),blend=s.leaving?1-f:f;
@@ -203,7 +272,11 @@ function finish(s){
   if(!s.seated)setBoardingSeat(s.mesh,0,false);
   hidden.delete(s.body);hidden.delete(s.newBody);entering.delete(s.newBody);scenes.delete(s);
 }
-window.VehicleEntry={start,transition,seatAvatar,camera,seatBusy(mesh,index){const seats=movingSeats.get(mesh);return index==null?!!seats?.size:!!seats?.has(index);},step(dt){if(!window.__g?.speed)return;for(const a of transitions)stepTransition(a,dt);for(const s of scenes){s.elapsed+=dt;animate(s);}},
-  cancelBoarding(body){for(const a of [...transitions])if(a.body===body)endTransition(a);for(const s of scenes)if(s.newBody===body)finish(s);},
+function cancelBoarding(body,discardBail=false){
+  for(const a of [...transitions])if(a.body===body)endTransition(a,discardBail);
+  for(const s of scenes)if(s.newBody===body)finish(s);
+}
+window.VehicleEntry={start,transition,bail,seatAvatar,camera,seatBusy(mesh,index){const seats=movingSeats.get(mesh);return index==null?!!seats?.size:!!seats?.has(index);},step(dt){if(!window.__g?.speed)return;for(const a of transitions)stepTransition(a,dt);for(const s of scenes){s.elapsed+=dt;animate(s);}},
+  cancelBoarding,
   pulling:body=>hidden.has(body),boarding:body=>entering.has(body)};
 })();

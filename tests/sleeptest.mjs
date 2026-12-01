@@ -322,6 +322,31 @@ test("one driver reservation per channel, independent passengers and explicit ne
   await d.say({t:"p",x:1,z:1});
   await carMsg(d,"drive",roadCar.id,roadCar);assert.equal(lastCar(d,"state").car.driver,d.st.id);
 });
+test("a voluntary dismount carries only the departing occupant's accepted speed, once",async()=>{
+  const w=new World(mkStore()),[driver,passenger]=await carClients(w,["운전하차","동승하차"]);
+  const id=roadCar.id;
+  await carMsg(driver,"drive",id,roadCar);
+  await carMsg(passenger,"ride",id);
+  await carMsg(driver,"pose",id,{x:1,z:1,yaw:0,v:32});
+  await carMsg(passenger,"leave",id,{voluntary:true,x:1,z:1,yaw:0,v:0});
+  const first=lastCar(driver,"state");
+  assert.deepEqual(first.exit,{id:passenger.id,speed:32});
+  assert.equal(first.car.v,32);assert.equal(first.car.driver,driver.id);
+  await carMsg(passenger,"leave",id,{voluntary:true});
+  assert.equal(lastCar(passenger,"ack").reason,"seat");assert.equal(lastCar(driver,"state"),first);
+  await carMsg(driver,"leave",id,{voluntary:true,x:1,z:1,yaw:0,v:-18});
+  const last=lastCar(passenger,"state");
+  assert.deepEqual(last.exit,{id:driver.id,speed:-18});
+  assert.equal(last.car.v,0);assert.equal(last.car.driver,null);
+  adv(1000);await carMsg(driver,"sync");assert.equal(lastCar(driver,"sync").cars[0].exit,undefined);
+
+  await carMsg(driver,"drive",id);await carMsg(passenger,"ride",id);
+  await carMsg(driver,"pose",id,{x:1,z:1,yaw:0,v:32});
+  await carMsg(passenger,"leave",id);assert.equal(lastCar(driver,"state").exit,undefined);
+  await carMsg(driver,"leave",id,{voluntary:true,x:1,z:1,yaw:0,v:32,hp:0});
+  assert.equal(lastCar(passenger,"state").exit,undefined);
+  assert.equal(lastCar(passenger,"state").car.hp,0);
+});
 test("capacity, proximity and authenticated personal vehicle creation are enforced independently",async()=>{
   const w=new World(mkStore()),[driver,...others]=await carClients(w,["야간기사","학생하나","학생둘","학생셋","학생넷"]);
   const carId=roadCar.id,moto={id:"t:18",source:"traffic",model:"pcx",kind:"moto",x:1,z:1,yaw:0};
@@ -444,6 +469,10 @@ test("fleet capabilities are authoritative across passengers and sessions",async
   await carMsg(c,"ride",car.id);assert.equal(lastCar(c,"ack").reason,"full");
   adv(1000);await carMsg(a,"pose",car.id,{x:1,z:12,yaw:0,v:84,alt:7,thrust:1,boost:true});
   const flying=lastCar(c,"state").car;assert.equal(flying.alt,7);assert.equal(flying.thrust,1);assert.equal(flying.v,84);assert.equal(flying.boost,true);
+  for (const occupant of [a,b]) {
+    await carMsg(occupant,"leave",car.id,{voluntary:true});
+    assert.equal(lastCar(occupant,"ack").reason,"airborne");assert.equal(occupant.st.carId,car.id);
+  }
   await c.say({t:"p",x:1,z:12});
   await carMsg(c,"take",car.id,{from:a.id});assert.equal(lastCar(c,"ack").reason,"unavailable");
   await carMsg(c,"ride",car.id);assert.equal(lastCar(c,"ack").reason,"unavailable");

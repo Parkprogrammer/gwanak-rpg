@@ -260,6 +260,7 @@ function findRoadSpot(x,z){if(!hasRoads())return G.buildingAt(x,z)?null:[x,z];
     if(Roads.isRoad(px,pz)&&!Roads.isSidewalk(px,pz)&&!G.buildingAt(px,pz)&&!G.buildingAt(px+2,pz)&&!G.buildingAt(px-2,pz)&&!G.buildingAt(px,pz+2)&&!G.buildingAt(px,pz-2))return [px,pz];}}return null;}
 function roadYaw(x,z,pref){let yaw=pref;try{const r=hasRoads()&&Roads.roadAt(x,z);if(r){yaw=Math.atan2(r.tx,r.tz);let d=yaw-pref;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;if(Math.abs(d)>Math.PI/2)yaw+=Math.PI;}}catch(_){}return yaw;}
 function canDrive(){const P=G.P;if(!started()){toast("게임을 시작한 뒤에 탈 수 있어요");return false;}
+  if(window.VehicleEntry?.pulling(P.obj)||window.Vitals?.fainting())return false;
   if(P.role==="cat"||(window.__rpg&&/^(cat|duck)$/.test(__rpg.role))){toast("앞발로는 운전대가 안 잡혀요. 냥.");return false;}
   if(P.inside){toast("건물 안에서는 탈것을 부를 수 없어요");return false;}if(P.riding){toast("셔틀에서 내린 뒤에 불러 주세요");return false;}
   if(window.Taxi&&Taxi.riding&&Taxi.riding()){toast("택시에서 내린 뒤에 불러 주세요");return false;}if(G.SM&&G.SM.on)return false;return true;}
@@ -372,6 +373,7 @@ function toggleNearby(passenger=false){
 }
 function enterSharedWorld(){
   clearWanted();
+  window.VehicleEntry?.cancelBoarding(G.P.obj,true);
   if(D.on&&!D.shared)dismount(true);
   dropPark();stopSkids();window.CampusCars?.reset();
 }
@@ -385,9 +387,22 @@ function sharedPillion(mesh,car){
   if(model==="sl63"&&(mesh!==D.mesh||D.role!=="driver"))FleetModels.roof(mesh,Number(!!car?.roof));
   if(model==="roadster"&&(mesh!==D.mesh||D.role!=="driver"))FleetModels.thrust(mesh,car?.thrust||0,!!car?.boost,car?undefined:1);
 }
-function transition(mesh,car,body,seat,leaving=false,dest=null){
+function transition(mesh,car,body,seat,leaving=false,dest=null,exitSpeed){
   if(!mesh||!body)return;
-  window.VehicleEntry?.transition(G,{...car,yaw:car.yaw??car.ry},mesh,body,seat,leaving,dest);
+  const pose={...car,yaw:car.yaw??car.ry};
+  const kmh=Math.round(Math.abs(exitSpeed)*KMH);
+  if(leaving&&dest&&Number.isFinite(kmh)&&kmh>12){
+    const land=()=>{
+      if(body!==G.P.obj)return kmh>=100;
+      const vitals=window.Vitals;if(!vitals)return false;
+      const max=vitals.max;
+      const damage=kmh>=100?max:clamp(Math.round(max*((kmh-12)/88)**2),1,max-1);
+      return vitals.hurt(damage,{src:"vehicle-exit",why:L("주행 중 하차","Jumped from a moving vehicle")}).fainted;
+    };
+    if(!window.VehicleEntry?.bail?.(G,pose,mesh,seat,body,dest,Math.sign(exitSpeed)*kmh,land))land();
+    return;
+  }
+  window.VehicleEntry?.transition(G,pose,mesh,body,seat,leaving,dest);
 }
 function sharedPlace(mesh,car){
   mesh.userData.vid=carType(car);placeMesh(mesh,car.x,car.z,car.yaw,0);
@@ -401,13 +416,13 @@ function sharedCorrection(car){
   D.x=G.P.x=car.x;D.z=G.P.z=car.z;D.yaw=G.P.yaw=car.yaw;D.v=car.v;
   D.alt=car.alt||0;D.roofOpen=!!car.roof;D.sideV=0;D.spin=0;D.steer=0;sharedPlace(D.mesh,car);CAM.init=false;
 }
-function sharedSeat(role,car,mesh,reason,newBody,seatIndex=0){
+function sharedSeat(role,car,mesh,reason,newBody,seatIndex=0,exitSpeed){
   if(!G)return;
   if(!role){
     if(!D.on||!D.shared||D.shared.id!==car.id)return;
     const expelled=reason==="take"&&D.role==="driver";
     const dest=landing(expelled?-1:1);
-    finishExit(true,dest);
+    finishExit(true,dest,reason==="leave"?exitSpeed:undefined);
     if(expelled){
       showPull(car,G.P.obj,-1,{x:G.P.x,z:G.P.z},newBody);
       toast(L("운전석에서 끌려 나왔어요.","You were pulled out of the driver's seat."));
@@ -494,12 +509,12 @@ function dismount(force){if(!D.on)return false;
   const dest=landing();
   if(!dest&&!force){toast(L("차 옆에 내릴 공간이 필요해요.","Leave room beside the vehicle to get out."));return true;}
   if(D.shared){
-    rides()?.request("leave",D.shared);
+    rides()?.request("leave",D.shared,undefined,!force);
     if(!force)return true;
   }
-  return finishExit(force,dest);
+  return finishExit(force,dest,force?undefined:D.v);
 }
-function finishExit(force,dest){
+function finishExit(force,dest,exitSpeed){
   window.VehicleEntry?.cancelBoarding(G.P.obj);
   const P=G.P,s=D.spec,car=D.campus,shared=D.shared;
   if(R.on)stopRace(true);
@@ -509,14 +524,15 @@ function finishExit(force,dest){
     FleetModels.occupant(D.mesh,0,false);
     if(D.id==="sl63")VehicleEntry.seatAvatar(D.mesh,0,null);
   }
-  if(!force||shared)transition(D.mesh,{x:D.x,z:D.z,yaw:D.yaw,model:D.id},P.obj,D.seatIndex,true,{x:px,z:pz});
+  const exitMesh=D.mesh,exitPose={x:D.x,z:D.z,yaw:D.yaw,model:D.id};
   D.alt=0;D.thrust=0;
   if(!shared&&car)CampusCars.leave(car,D.x,D.z,D.yaw);
   else if(!shared)PARK={id:D.id,x:D.x,z:D.z,yaw:D.yaw,t0:G.t,ticket:false,mesh:D.mesh};
   D.on=false;D.shared=null;D.role=null;D.mesh=null;D.source=null;D.campus=null;D.v=0;D.steer=0;
   if(!P.inside&&!P.riding&&(!force||Math.hypot(P.x-D.x,P.z-D.z)<5)){P.x=px;P.z=pz;P.mt=null;P.route=[];P.mtB=null;}
   if(P.obj&&!P.inside&&!P.riding)P.obj.visible=true;
-  if(!force&&!shared)toast(car?L("🚘 내렸어요. 이 자리에서 다시 탈 수 있어요.","🚘 You got out. The car will stay here."):`${s.icon} 내렸어요, 세워 둔 곳 근처에서 V로 다시 타요${inParking(PARK.x,PARK.z)?" (주차장 ✓)":", 주차장이 아니면 단속될 수 있어요"}`);
+  if(!force||shared)transition(exitMesh,exitPose,P.obj,D.seatIndex,true,{x:px,z:pz},exitSpeed);
+  if(!force&&!shared&&Math.round(Math.abs(exitSpeed)*KMH)<=12)toast(car?L("🚘 내렸어요. 이 자리에서 다시 탈 수 있어요.","🚘 You got out. The car will stay here."):`${s.icon} 내렸어요, 세워 둔 곳 근처에서 V로 다시 타요${inParking(PARK.x,PARK.z)?" (주차장 ✓)":", 주차장이 아니면 단속될 수 있어요"}`);
   hud();syncBtns();return true;
 }
 function dropPark(){if(PARK&&PARK.mesh){paintCondition(PARK.mesh,100);G.scene.remove(PARK.mesh);}PARK=null;}
@@ -1095,7 +1111,7 @@ function netCode(){return D.on&&D.role==="driver"&&D.spec?D.spec.code:0;}
 
 /* ───────── 저장 ───────── */
 function collect(){return {v:2,own:JSON.parse(JSON.stringify(S.own)),sel:S.sel,upDay:S.upDay,rec:JSON.parse(JSON.stringify(S.rec)),rewDay:{...S.rewDay},rewAt:S.rewAt||0,tickets:S.tickets||0,tried:S.tried.slice()};}
-function applyExt(o){clearWanted();const fin=(v,d)=>typeof v==="number"&&isFinite(v)?v:d;if(D.on)dismount(true);if(PARK&&G)dropPark();stopSkids();window.CampusCars?.reset();
+function applyExt(o){clearWanted();if(G)window.VehicleEntry?.cancelBoarding(G.P.obj,true);const fin=(v,d)=>typeof v==="number"&&isFinite(v)?v:d;if(D.on)dismount(true);if(PARK&&G)dropPark();stopSkids();window.CampusCars?.reset();
   S.own={};S.sel=null;S.upDay=-1;S.rec={};S.rewDay={};S.rewAt=0;S.tickets=0;S.tried=[];
   if(o&&(o.v===1||o.v===2)){for(const [old,v] of Object.entries(o.own||{})){
     const k=modelId(old);if(!Object.hasOwn(shop,k)||!v||typeof v!=="object")continue;

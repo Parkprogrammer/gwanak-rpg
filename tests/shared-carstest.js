@@ -1,4 +1,4 @@
-// Run against an isolated local server: node tests/shared-carstest.js http://localhost:8787 [--mobile-passenger]
+// Run against an isolated local server: node tests/shared-carstest.js http://localhost:8787 [--mobile-passenger | --moving-exit]
 const path=require("node:path"),fs=require("node:fs");
 const assert=require("node:assert/strict");
 const {chromium}=require("playwright");
@@ -191,6 +191,51 @@ const ws=base.replace(/^http/,"ws"),url=base+"/index.html?role=student&mode=mult
     await wait(b,()=>Vehicles.state().role==="passenger");
     await wait(a,id=>__net.rides.mine().car.passengers.includes(id),idB);
     console.log("Both clients see the same driver and passenger");
+    if(process.argv.includes("--moving-exit")){
+      for(const p of [a,b]){
+        await wait(p,()=>!VehicleEntry.boarding(__g.P.obj));
+        await p.evaluate(()=>{
+          window.exitProbe={departures:[],observed:[],hits:[]};
+          const receive=__net.rides.receive,transition=Vehicles.transition,hurt=Vitals.hurt;
+          __net.rides.receive=function(m){
+            receive(m);
+            if(m.exit)exitProbe.departures.push(m.exit);
+            if(m.op==="state"&&m.car.v>25&&Vehicles.state().role==="passenger")Vehicles.dismount();
+          };
+          Vehicles.transition=function(...args){
+            const result=transition(...args);
+            if(args[4]&&args[2]&&Number.isFinite(args[6])&&__g.scene.getObjectByName("vehicle-bail-actor"))exitProbe.observed.push(args[6]);
+            return result;
+          };
+          Vitals.hurt=function(...args){
+            const before=Vitals.hp,result=hurt(...args);
+            if(args[1]?.src==="vehicle-exit"&&result.dmg)exitProbe.hits.push({before,after:Vitals.hp,max:Vitals.max});
+            return result;
+          };
+        });
+      }
+      // Set a repeatable speed on the actual driver's simulation, then use its normal pose stream.
+      // Both clients keep rendering and the passenger uses the same exit action as the E key.
+      await a.evaluate(()=>{Vehicles._D.v=38;__net.rides.tick(performance.now()+250,0);});
+      await wait(b,()=>!Vehicles.riding()&&exitProbe.hits.length>0);
+      await wait(a,()=>Vehicles.driving()&&exitProbe.observed.length===1);
+      assert.equal(await a.evaluate(()=>exitProbe.hits.length),0,"Only the passenger takes landing damage");
+      await a.evaluate(()=>{Vehicles._D.v=-32;Vehicles.dismount();});
+      await wait(a,()=>!Vehicles.riding()&&exitProbe.hits.length>0);
+      await wait(b,()=>exitProbe.observed.length===1);
+      for(const [p,id] of [[a,idA],[b,idB]]){
+        const {departures,observed,hits}=await p.evaluate(()=>exitProbe);
+        assert.equal(hits.length,1);
+        assert.equal(departures.length,2);
+        const kmh=Math.round(Math.abs(departures.find(e=>e.id===id).speed)*1.2);
+        const {before,after,max}=hits[0],damage=Math.round(max*((kmh-12)/88)**2);
+        assert(kmh>12&&kmh<100);
+        assert.equal(before-after,damage);
+        assert.deepEqual(observed,[departures.find(e=>e.id!==id).speed]);
+        console.log(id===idA?"Driver":"Passenger",kmh+" km/h",before+" → "+after+" HP");
+      }
+      assert.deepEqual(errors,[]);return;
+    }
     if(mobilePassenger){
       await b.locator("#hx-main").filter({hasText:"내리기"}).waitFor({state:"visible"});
       assert.equal(await b.locator("#mob-brake").isVisible(),false,"Passengers cannot brake the driver's car");

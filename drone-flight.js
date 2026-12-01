@@ -12,14 +12,37 @@ globalThis.DroneFlight=(function droneFlight(){
   }
   // The adapter supplies the active region bounds, standing ground height,
   // absolute building top (null for no building), and legal landing predicate.
+  function validEnv(env){
+    return !!env&&typeof env.ground==="function"&&typeof env.roof==="function"&&typeof env.landing==="function";
+  }
+  // Bridge to the active campus without retaining a stale region or duplicating
+  // terrain logic. surface is the existing vehicle surfY; landingAllowed is
+  // supplied by the vehicle adapter (roads, pedestrians, parked vehicles).
+  // The existing buildingAt API returns null for an empty footprint.
+  function campusEnvironment(game,surface,landingAllowed){
+    if(!game||typeof game.buildingAt!=="function"||typeof surface!=="function"||typeof landingAllowed!=="function")return null;
+    return Object.freeze({
+      get bounds(){return game.D?.bounds;},
+      ground:(x,z)=>surface(x,z),
+      roof:(x,z)=>{
+        const b=game.buildingAt(x,z);
+        return b===null?null:finite(b?.top)?b.top:undefined;
+      },
+      landing:(x,z)=>landingAllowed(x,z)===true
+    });
+  }
   function footprint(x,z,env){
+    if(!validEnv(env))return null;
     const b=env.bounds,r=spec.radius;
     if(!Array.isArray(b)||b.length!==4||!b.every(finite)||x-r<b[0]||z-r<b[1]||x+r>b[2]||z+r>b[3])return null;
     const ground=env.ground(x,z);
     if(!finite(ground))return null;
     let lo=ground,hi=ground,roof=-Infinity,pad=true;
-    for(let i=-1;i<8;i++){
-      const a=i*Math.PI/4,px=i<0?x:x+r*Math.cos(a),pz=i<0?z:z+r*Math.sin(a);
+    // Include the interior ring: a small obstacle between the center and
+    // outer rotor tips must not be ignored. Still a sampled approximation.
+    for(let i=-1;i<16;i++){
+      const a=(i%8)*Math.PI/4,rr=i<8?r:r*.5,
+        px=i<0?x:x+rr*Math.cos(a),pz=i<0?z:z+rr*Math.sin(a);
       const g=env.ground(px,pz),top=env.roof(px,pz);
       if(!finite(g)||(top!==null&&!finite(top)))return null;
       lo=Math.min(lo,g);hi=Math.max(hi,g);
@@ -30,7 +53,7 @@ globalThis.DroneFlight=(function droneFlight(){
     return {ground,land,floor:Math.max(hi,roof)+spec.clearance};
   }
   function step(p,input,seconds,env){
-    if(!valid(p)||!finite(seconds)||seconds<0||!env||typeof env.ground!=="function"||typeof env.roof!=="function"||typeof env.landing!=="function")return null;
+    if(!valid(p)||!finite(seconds)||seconds<0||!validEnv(env))return null;
     const initial=footprint(p.x,p.z,env);
     if(!initial)return null;
     const command=k=>finite(input?.[k])?clamp(input[k],-1,1):0;
@@ -77,5 +100,5 @@ globalThis.DroneFlight=(function droneFlight(){
       Math.abs(angle(next.yaw-previous.yaw))<=.25+spec.turn*dt&&
       Math.abs(next.v-previous.v)<=.75+spec.accel*dt+(previous.v>next.v?spec.maxSpeed:0);
   }
-  return Object.freeze({spec,step,canExit,acceptsPose});
+  return Object.freeze({spec,step,canExit,acceptsPose,campusEnvironment});
 })();

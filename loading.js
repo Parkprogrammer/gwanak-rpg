@@ -163,7 +163,7 @@ const key=document.createElement("div");key.className="ll-key";key.setAttribute(
 inner.insertBefore(key,inner.firstChild);
 const mission=document.createElement("p");mission.className="ll-mission";
 const missionTitle=document.createElement("strong");missionTitle.textContent="모두가 만드는 SNU Online";
-mission.append(missionTitle,document.createTextNode("누구나 참여할 수 있는 오픈소스 온라인 게임입니다. AI가 개발과 운영을 돕고, 여러분의 아이디어와 추억으로 관악을 만들어 갑니다. 건의함에 하고 싶은 이야기를 남겨 주세요."));
+mission.append(missionTitle,document.createTextNode("누구나 참여할 수 있는 오픈소스 온라인 게임입니다. AI가 운영을 돕고, 여러분의 아이디어와 추억으로 관악을 만들어 갑니다. 건의함에 하고 싶은 이야기를 남겨 주세요."));
 const heading=inner.querySelector("h1");if(heading)heading.after(mission);else inner.appendChild(mission);
 const g=document.createElement("p");g.id="loadgag";g.setAttribute("aria-live","polite");
 const bar=document.createElement("div");bar.className="ll-bar";

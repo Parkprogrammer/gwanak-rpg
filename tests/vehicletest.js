@@ -2,8 +2,8 @@
 // 실행: NODE_PATH=/opt/node22/lib/node_modules flock /tmp/pw.lock node tests/run.js tests/vehicletest.js /tmp/veh
 const {chromium}=require('playwright');const fs=require('fs');
 const URL=process.argv[2]+'?rpg=1&server=off&role=student',OUT=process.argv[3]||'.';
-const ok=(n,c,i='')=>console.log(c?'PASS':'FAIL',n,i);
-(async()=>{fs.mkdirSync(OUT,{recursive:true});const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const ok=(n,c,i='')=>{console.log(c?'PASS':'FAIL',n,i);if(!c)process.exitCode=1;};
+(async()=>{fs.mkdirSync(OUT,{recursive:true});const b=await chromium.launch({args:['--use-gl=angle','--use-angle='+(process.env.CHROME_ANGLE||'swiftshader'),'--enable-unsafe-swiftshader']});
 try{const p=await b.newPage({viewport:{width:1280,height:760}});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{const t=m.text();if(/Vehicles|RPG frame|RPG hint/.test(t))console.log('CONSOLE',t.slice(0,300));});
 await p.goto(URL,{waitUntil:'commit'});
 await p.waitForFunction(()=>window.__g&&window.Vehicles&&window.Roads&&Roads.ready&&window.RPG&&RPG._&&RPG._.R.started,null,{timeout:300000});await p.waitForTimeout(2500);
@@ -21,23 +21,19 @@ const fps=await p.evaluate(async()=>{let n=0;const t0=performance.now();await ne
 await p.keyboard.down('w');await p.waitForTimeout(8000);
 const dr=await p.evaluate(()=>Vehicles.state());await p.screenshot({path:OUT+'/veh_drive.png'});await p.keyboard.up('w');
 ok('운전: 앞으로 달림, 제한속도',dr.kmh>5&&dr.kmh<=33,JSON.stringify({kmh:dr.kmh,x:dr.x,z:dr.z,pitch:dr.pitch}));
-// 사람 앞 자동 정지: NPC 하나를 차 앞 6m에 세운다
-const ped=await p.evaluate(async()=>{
-  const g=__g,S=Vehicles._D,n=g.npcs.find(n=>n.vis)||g.npcs[0];
-  const original={x:n.x,z:n.z,loc:n.loc,dest:n.dest,path:n.path,sched:n.sched,vis:n.vis};
-  const visible=n.obj.visible;
+// 고양이 앞에서는 속도와 관계없이 양보한다. 시민의 충돌 피해는 campus-contacttest에서 확인한다.
+const catStop=await p.evaluate(()=>{
+  const g=__g,car=Vehicles._D,cat=g.CATS[0],saved={x:cat.x,z:cat.z,nap:cat.nap};
   try{
-    // Keep the pedestrian on the street throughout the trial, including minute boundaries.
-    Object.assign(n,{x:S.x+Math.sin(S.yaw)*7,z:S.z+Math.cos(S.yaw)*7,vis:true,
-      loc:"WANDER",dest:null,path:[],sched:[{h0:0,h1:24,b:"WANDER"}]});
-    n.obj.visible=true;S.v=20;Vehicles._keys.w=true;
-    await new Promise(r=>setTimeout(r,5000));
-    return {v:S.v,d:Math.hypot(n.x-S.x,n.z-S.z)};
+    Object.assign(cat,{x:car.x+Math.sin(car.yaw)*5,z:car.z+Math.cos(car.yaw)*5,nap:100});
+    car.v=20;Vehicles._keys.w=true;
+    for(let i=0;i<60;i++)RPG.frame(.04,0);
+    return {v:car.v,d:Math.hypot(cat.x-car.x,cat.z-car.z)};
   }finally{
-    Vehicles._keys.w=false;Object.assign(n,original);n.obj.visible=visible;
+    Vehicles._keys.w=false;Object.assign(cat,saved);
   }
 });
-ok('보행자 앞 자동 정지(다치지 않음)',Math.abs(ped.v)<1&&ped.d>1.5,JSON.stringify(ped));
+ok('차도 위 고양이 앞에서 정지',Math.abs(catStop.v)<1&&catStop.d>1.5,JSON.stringify(catStop));
 // 내리기, 저장 왕복
 const sv=await p.evaluate(()=>{Vehicles.dismount();const o=RPGSave.collect();const e=o.ext.vehicles;RPGSave.ext?0:0;const h=RPGSave;return {own:Object.keys(e.own),on:Vehicles.driving(),ext:!!e};});
 ok('내리기, RPGSave ext.vehicles에 실림',!sv.on&&sv.own.includes('sl63'),JSON.stringify(sv));
@@ -45,8 +41,22 @@ ok('내리기, RPGSave ext.vehicles에 실림',!sv.on&&sv.own.includes('sl63'),J
 const rc=await p.evaluate(()=>{Vehicles._S.sel='sl63';const ok=Vehicles.startRace('hill');return {ok,st:Vehicles.state().race,courses:Vehicles.courses()};});
 await p.waitForTimeout(1500);await close();await p.screenshot({path:OUT+'/veh_race_start.png'});
 ok('레이싱 시작(힐클라임)',rc.ok&&rc.st&&rc.st.phase==='count',JSON.stringify({st:rc.st,courses:rc.courses.map(c=>c.name+' '+c.len+'m')}));
-await p.waitForFunction(()=>Vehicles.state().race&&Vehicles.state().race.phase==='run',null,{timeout:90000}).catch(()=>{});await p.keyboard.down('w');await p.waitForTimeout(6000);const rr=await p.evaluate(()=>Vehicles.state());await p.keyboard.up('w');
-ok('레이스 진행: 타이머, 속도',rr.race&&rr.race.phase==='run'&&rr.race.t>1&&rr.kmh>10,JSON.stringify({race:rr.race,kmh:rr.kmh}));
+await p.waitForFunction(()=>Vehicles.state().race?.phase==='run',null,{timeout:90000});
+await p.keyboard.down('w');
+const rr=await p.evaluate(async()=>{
+  const start=Vehicles.state();let peak=0;
+  await new Promise(resolve=>{
+    function sample(){
+      const s=Vehicles.state();peak=Math.max(peak,s.kmh);
+      if(!s.race||s.race.t-start.race.t>=6)resolve();else requestAnimationFrame(sample);
+    }
+    sample();
+  });
+  const s=Vehicles.state();
+  return {race:s.race,peak,distance:Math.hypot(start.x-s.x,start.z-s.z)};
+});
+await p.keyboard.up('w');
+ok('레이스 진행: 타이머, 가속, 주행 거리',rr.race?.phase==='run'&&rr.race.t>1&&rr.peak>10&&rr.distance>5,JSON.stringify(rr));
 await p.screenshot({path:OUT+'/veh_race_run.png'});
 await p.evaluate(()=>Vehicles.stopRace());
 // 빌리기: 경차 2시간, 한 대만, 팔 수 없음, 유지비 없음, 시간 지나면 반납
@@ -55,4 +65,4 @@ const rt=await p.evaluate(()=>{const g=__g;Vehicles.dismount(true);const p0=g.P.
 await p.waitForTimeout(1500);const rt2=await p.evaluate(()=>Vehicles.owned());
 ok('빌리기: 요금, 한 대만, 감가 0, 시간 지나면 반납',rt.a&&!rt.b&&rt.fee===15000&&rt.own.includes('ray')&&rt.res===0&&rt.left>=119&&!rt2.includes('ray'),JSON.stringify({rt,rt2}));
 ok('페이지 오류 없음',!errs.length,errs.slice(0,4).join(' | '));
-}catch(e){console.log('ERROR',e.message);}finally{await b.close();}})();
+}catch(e){console.error(e);process.exitCode=1;}finally{await b.close();}})();

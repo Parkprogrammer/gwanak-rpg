@@ -27,7 +27,7 @@ const ownedBy = (c, id) => c.source === "owned" && OWN_MODELS.get(c.model)===c.k
 const seats = c => c.driver ? [c.driver, ...c.passengers] : c.passengers;
 const copy = c => ({ id:c.id, source:c.source, model:c.model, kind:c.kind, x:c.x, z:c.z, yaw:c.yaw,
   v:c.v, hp:c.hp, alt:c.alt||0, roof:!!c.roof, thrust:c.thrust||0, boost:!!c.boost, driver:c.driver, passengers:c.passengers.slice(), rev:c.rev,
-  ...(c.pursuit?{pursuit:c.pursuit,npcDriver:!!c.npcDriver}:{}) });
+  ...(c.pursuit?{pursuit:c.pursuit,npcDriver:!!c.npcDriver,officer:c.officer||undefined}:{}) });
 function campusOrigin(m,hour) {
   if (m.source==="traffic") {
     if(/^t:(?:0|[1-9]\d?)$/.test(m.id))return FleetSpawn.trafficModels(hour)[Number(m.id.slice(2))]===m.model;
@@ -255,6 +255,23 @@ export class SharedVehicles {
     await this.load(room);
     if (this.world.byId.get(who)!==conn || st.id!==who || st.ch!==room.ch || st.busy) return;
     let c=room.cars.get(m.id);
+    if(m.op==="incident"){
+      // Civilian reactions run locally; reports can only summon pursuit against the reporter.
+      const car=this.car(conn),onFoot=m.id==="assault"&&!st.carId;
+      const driving=m.id==="pedestrian"&&car?.driver===who&&Math.abs(car.v)>=2&&car.alt<2.4;
+      if((onFoot||driving)&&!st.inside&&bounded(m.x,3000)&&bounded(m.z,3000)&&
+         dist(onFoot?st:car,m)<=(onFoot?3.2:9)&&this.world.rate(conn,"civilianIncident",2400))this.authorizePatrol(conn);
+      return;
+    }
+    if(m.op==="patrolHit"){
+      const target=this.car(conn);
+      if(!c||c.pursuit!==who||!c.npcDriver||!target||target.driver!==who||!target.hp||
+         !position(m)||!bounded(m.v,36)||!this.world.rate(conn,"patrolHit",180))return;
+      const dt=Math.min(5,Math.max(0,(Date.now()-(c.poseAt??c.rev))/1000));
+      if(dist(c,m)>3+36*dt||dist(m,target)>8)return;
+      Object.assign(c,{x:m.x,z:m.z,yaw:angle(m.yaw),v:m.v,poseAt:Date.now()});
+      return this.hit(room,c,target,false);
+    }
     if(m.op==="patrolSpawn"){
       const ticket=st.dispatch?.find(t=>t.id===m.id&&Date.now()<t.until);
       if(!ticket||c||!position(m)||dist(m,st)>120||!this.trim(room))return ack(false,"dispatch");
@@ -273,6 +290,10 @@ export class SharedVehicles {
       if(!position(m)||!bounded(m.v,36)||now-(c.poseAt||0)<180)return;
       const dt=Math.max(0,Math.min(5,(now-(c.poseAt??c.rev))/1000));
       if(dist(c,m)>3+36*dt)return;
+      const foot=m.officer;
+      if(foot&&(m.npcDriver||!position(foot)||dist(foot,m)>300||!bounded(foot.swing,.7)||
+        dist(foot,c.officer||c)>4+10*dt))return;
+      c.officer=foot?{x:foot.x,z:foot.z,yaw:angle(foot.yaw),swing:foot.swing}:null;
       Object.assign(c,{x:m.x,z:m.z,yaw:angle(m.yaw),v:m.v,poseAt:now,npcDriver:!!m.npcDriver});
       this.update(room,c,true);this.world.keep(conn);return;
     }

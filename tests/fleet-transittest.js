@@ -49,18 +49,29 @@ const {chromium}=require("playwright");
       const g=__g;Vehicles.dismount(true);CampusCars.reset();
       if(!g.buses[0].mesh.visible||g.buses[0].taken)throw Error("service did not resume");
       const t=ASSETS.traffic.find(t=>t.o.name==="cybercab");const c=CampusCars.resolve("t:"+ASSETS.traffic.indexOf(t));
-      g.P.x=c.x;g.P.z=c.z;g.closeCard();
+      const entrance=t.o.localToWorld(FleetModels.entry(t.o,0));
+      g.P.x=entrance.x;g.P.z=entrance.z;g.closeCard();
       return {hailed:Taxi.hailAmbient(c),model:Taxi.state().model,driving:Vehicles.driving(),st:Taxi.state().st,autonomous:t.taken};
     });
     assert(taxi.hailed&&taxi.autonomous&&!taxi.driving&&taxi.st==="waiting"&&taxi.model==="cybercab",JSON.stringify(taxi));
     const dest=await page.evaluate(()=>{
       const g=__g,n=g.NODES[g.LIB.door];g.P.pay=Math.max(30000,g.P.pay);
-      return Taxi.go(n[0],n[1],"Central Library");
+      const cab=Taxi.obj().userData.body,stop=cab.getWorldPosition(new THREE.Vector3());
+      const ok=Taxi.go(n[0],n[1],"Central Library");
+      for(let i=0;i<8;i++)RPG.frame(.04,0);
+      const angle=cab.getObjectByName("door-0").quaternion.angleTo(new THREE.Quaternion());
+      return {ok,angle,otherClosed:cab.getObjectByName("door-1").quaternion.w===1,moved:stop.distanceTo(cab.getWorldPosition(new THREE.Vector3()))};
     });
-    assert(dest);
+    assert(dest.ok&&dest.angle>1.2&&dest.otherClosed&&dest.moved<.1,JSON.stringify(dest));
     await page.waitForFunction(()=>Taxi.riding()&&Taxi.state().rideDist>2,null,{timeout:20000});
-    await page.evaluate(()=>Taxi.fastForward());
-    assert(await page.evaluate(()=>!Taxi.riding()&&!Vehicles.driving()));
+    const exit=await page.evaluate(()=>{
+      Taxi.fastForward();
+      const cab=Taxi.obj().userData.body,p=__g.P;
+      const outside=cab.worldToLocal(new THREE.Vector3(p.x,__g.standingHeight(p.x,p.z),p.z));
+      for(let i=0;i<8;i++)RPG.frame(.04,0);
+      return {stopped:!Taxi.riding()&&!Vehicles.driving(),side:outside.x,angle:cab.getObjectByName("door-0").quaternion.angleTo(new THREE.Quaternion())};
+    });
+    assert(exit.stopped&&exit.side>0&&exit.angle>1.2,JSON.stringify(exit));
     const called=[];
     for(let i=0;i<2;i++){
       called.push(await page.evaluate(()=>{Taxi.call();const model=Taxi.state().model;Taxi.cancel();__g.closeCard();return model;}));

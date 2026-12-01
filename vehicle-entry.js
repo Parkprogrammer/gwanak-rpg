@@ -90,8 +90,8 @@ function transition(g,car,mesh,body,index,leaving=false,dest=null){
   for(const a of [...transitions])if(a.body===body)endTransition(a);
   const person=actor(body),entry=FleetModels.entry(mesh,index),seat=FleetModels.seat(mesh,index);
   if(!entry||!seat){person.dispose?.();return;}
-  const outside=dest||local(car,entry.x,entry.z);
-  const seq={g,car,mesh,body,index,person,seat,outside,leaving,time:0};
+  const outside=dest||mesh.localToWorld(entry.clone());
+  const seq={g,car,mesh,body,index,person,seat,entry,outside,leaving,time:0};
   setBoardingSeat(mesh,index,true);g.scene.add(person.model);transitions.add(seq);hidden.add(body);if(!leaving)entering.add(body);
   stepTransition(seq,0);
 }
@@ -105,10 +105,13 @@ function stepTransition(s,dt){
   s.time+=dt;const t=s.time/.86;
   if(t>=1){endTransition(s);return;}
   const f=smooth((t-.18)/.56),blend=s.leaving?1-f:f;
-  const inner=s.mesh.localToWorld(s.seat.clone()),m=s.person.model;
+  const inner=s.mesh.localToWorld(s.seat.clone()),sill=s.mesh.localToWorld(s.entry.clone()),m=s.person.model;
   const floor=s.g.standingHeight(s.outside.x,s.outside.z);
-  m.position.set(mix(s.outside.x,inner.x,blend),mix(floor,inner.y-.6,blend),mix(s.outside.z,inner.z,blend));
-  m.rotation.y=s.mesh.rotation.y;
+  // Step through the actual doorway before crossing the cabin to the seat.
+  m.position.set(s.outside.x,floor,s.outside.z).lerp(sill,smooth(blend/.4));
+  inner.y-=.6;
+  m.position.lerp(inner,smooth((blend-.4)/.6));
+  m.rotation.y=s.car.yaw;
   pose(s.person,.25*blend,.83*blend,.95*blend,Math.sin(t*Math.PI)*.22);
   m.visible=blend<.94;
   doorMotion(s,s.index,smooth(t/.24)*(1-smooth((t-.7)/.30)));
@@ -134,9 +137,12 @@ function start(g,car,body,side,drop,newBody,mesh){
   if(body)hidden.add(body);
   const inside=mesh&&FleetModels.seat(mesh,0),opening=mesh&&FleetModels.entry(mesh,0);
   side=opening?Math.sign(opening.x)||side:side;
-  const seat=local(car,inside?.x??side*half*.48,inside?.z??.23);
+  const seat=inside?mesh.localToWorld(inside):local(car,side*half*.48,.23);
+  seat.y=(seat.y??g.standingHeight(car.x,car.z))-.6;
   const forward=opening?.z??.37;
-  const beside=local(car,side*(half+.75),forward+.2),contact=local(car,side*(half+.12),forward);
+  const beside=local(car,side*(half+.75),forward+.2);
+  const contact=opening?mesh.localToWorld(opening):local(car,side*(half+.12),forward);
+  contact.y??=g.standingHeight(contact.x,contact.z);
   const back=local(car,side*(half+1.12),forward+.55);
   const seq={g,car:{...car},body,newBody,victim,entrant,mesh,side,seat,beside,contact,back,
     drop:{x:drop.x,z:drop.z},walk:{x:drop.x,z:drop.z},elapsed:0};
@@ -157,18 +163,21 @@ function animate(s){
   if(mesh&&t<=1.72)doorMotion(s,0,smooth(t/.32)*(1-close));
   const rise=smooth((t-1.08)/.55),stumble=Math.sin(pull*Math.PI*.5)*(1-rise);
   const walking=s.body?0:smooth((t-1.72)/1.85);
-  const vx=mix(mix(seat.x,drop.x,pull),walk.x,walking),vz=mix(mix(seat.z,drop.z,pull),walk.z,walking);
+  const across=smooth(pull/.52),out=smooth((pull-.52)/.48);
+  const vx=mix(mix(mix(seat.x,contact.x,across),drop.x,out),walk.x,walking);
+  const vz=mix(mix(mix(seat.z,contact.z,across),drop.z,out),walk.z,walking);
   const vm=victim.model;vm.visible=t>.23;
-  vm.position.set(vx,mix(ground(car.x,car.z)-.37,ground(vx,vz),pull)+stumble*.32,vz);
+  vm.position.set(vx,mix(mix(seat.y,contact.y,across),ground(vx,vz),out)+stumble*.25,vz);
   vm.rotation.order="YXZ";vm.rotation.y=car.yaw+(walk.x!==drop.x||walk.z!==drop.z?
     Math.atan2(Math.sin(Math.atan2(walk.x-drop.x,walk.z-drop.z)-car.yaw),Math.cos(Math.atan2(walk.x-drop.x,walk.z-drop.z)-car.yaw))*rise:0);
   vm.rotation.z=-side*1.12*stumble;
   pose(victim,-.13*stumble,.55*(1-rise),.93*(1-pull),walking>0&&walking<1?Math.sin(t*10)*.48:0);
   if(entrant){
-    const ex=mix(mix(mix(beside.x,contact.x,reach),back.x,pull),seat.x,board);
-    const ez=mix(mix(mix(beside.z,contact.z,reach),back.z,pull),seat.z,board);
+    const step=smooth(board/.42),sit=smooth((board-.42)/.58);
+    const ex=mix(mix(mix(mix(beside.x,contact.x,reach),back.x,pull),contact.x,step),seat.x,sit);
+    const ez=mix(mix(mix(mix(beside.z,contact.z,reach),back.z,pull),contact.z,step),seat.z,sit);
     const m=entrant.model;m.visible=board<.95;m.rotation.order="YXZ";
-    m.position.set(ex,ground(ex,ez)-.4*board,ez);const inside=car.yaw-side*Math.PI/2;
+    m.position.set(ex,mix(mix(ground(ex,ez),contact.y,step),seat.y,sit),ez);const inside=car.yaw-side*Math.PI/2;
     const faceVictim=Math.atan2(vx-ex,vz-ez),turn=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
     const heading=inside+turn(inside,faceVictim)*smooth((t-.42)/.3);
     m.rotation.y=heading+turn(heading,car.yaw)*board;
@@ -194,7 +203,7 @@ function finish(s){
   if(!s.seated)setBoardingSeat(s.mesh,0,false);
   hidden.delete(s.body);hidden.delete(s.newBody);entering.delete(s.newBody);scenes.delete(s);
 }
-window.VehicleEntry={start,transition,seatAvatar,camera,seatBusy:(mesh,index)=>!!movingSeats.get(mesh)?.has(index),step(dt){if(!window.__g?.speed)return;for(const a of transitions)stepTransition(a,dt);for(const s of scenes){s.elapsed+=dt;animate(s);}},
+window.VehicleEntry={start,transition,seatAvatar,camera,seatBusy(mesh,index){const seats=movingSeats.get(mesh);return index==null?!!seats?.size:!!seats?.has(index);},step(dt){if(!window.__g?.speed)return;for(const a of transitions)stepTransition(a,dt);for(const s of scenes){s.elapsed+=dt;animate(s);}},
   cancelBoarding(body){for(const a of [...transitions])if(a.body===body)endTransition(a);for(const s of scenes)if(s.newBody===body)finish(s);},
   pulling:body=>hidden.has(body),boarding:body=>entering.has(body)};
 })();

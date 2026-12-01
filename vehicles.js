@@ -164,6 +164,7 @@ function setCondition(hp){
   if(ownRide()&&S.own[D.id])S.own[D.id].hp=D.hp;
   paintCondition(D.mesh,D.hp);
   if(D.hp===0&&before>0){
+    window.FleetTransit?.wreckEffect(D.mesh);
     driverInjury(0,true);
     toast(L("🚧 차가 파손되어 운행을 멈췄어요.","🚧 The vehicle is wrecked and can no longer be driven."));
     dismount(true);
@@ -314,7 +315,7 @@ function doorPath(x,z,ex,ez,height){
 }
 function nearby(){
   const P=G?.P;
-  if(!P||!started()||D.on||P.inside||P.riding||G.SM?.on||window.Taxi?.riding()||
+  if(!P||!started()||D.on||P.contactActive||P.inside||P.riding||G.SM?.on||window.Taxi?.riding()||
     window.Vitals?.fainting?.()||/^(cat|duck)$/.test(window.__rpg?.role)||!window.CampusCars)return null;
   const foot=G.standingHeight(P.x,P.z);let best=null,dist=4.8;
   const net=rides(),other=net?.enabled()&&net.nearby(P.x,P.z);
@@ -447,11 +448,12 @@ function dispatchWanted(){
   const {cars,units}=patrol.status(),needed=Math.min(3,wanted.level);
   if(cars<needed&&(units<3||cars===0))wanted.dispatch=patrol.dispatch(wanted)?3:.8;
 }
-function reportWanted(kind){
+function reportWanted(kind,point){
   if(!G||R.on||window.Vitals?.fainting?.())return;
   const now=performance.now();if(now-(wanted.reported[kind]??-Infinity)<2500)return;
   wanted.reported[kind]=now;wanted.level=Math.min(5,wanted.level+1);wanted.unseen=0;wanted.searching=false;
   wanted.x=G.P.x;wanted.z=G.P.z;wanted.yaw=D.on?D.yaw:G.P.yaw;wanted.sightClock=0;
+  if(point)rides()?.reportCrime(kind,point);
   dispatchWanted();
   toast(kind==="shuttle"?L("셔틀 탈취 신고가 접수되어 경찰이 출동합니다.","Police have been dispatched for the stolen shuttle."):
     kind==="patrol"?L("🚨 순찰차 탈취 신고가 접수됐어요.","🚨 The stolen police car has been reported."):
@@ -618,11 +620,17 @@ function wantsV(e){if(!G||!started())return false;if(e&&(e.shiftKey||e.ctrlKey||
   if(D.on)return true;return owned().length>0&&!G.P.inside&&!G.P.riding;}
 
 /* ───────── 운전 물리 ───────── */
-function people(){const out=[];const P=G.P;const near=(x,z)=>Math.abs(x-D.x)<16&&Math.abs(z-D.z)<16;
-  for(const n of G.npcs){if(!n.vis||(n.obj&&n.obj.visible===false)||n.inside)continue;if(near(n.x,n.z)&&!(R.on&&R.near(n.x,n.z)))out.push([n.x,n.z,n]);}
-  for(const c of G.CATS||[])if(near(c.x,c.z)&&!(R.on&&R.near(c.x,c.z)))out.push([c.x,c.z,null,"cat"]);
-  try{for(const k of (window.ASSETS&&ASSETS.hikers)||[])if(k.o.visible&&near(k.o.position.x,k.o.position.z)&&!(R.on&&R.near(k.o.position.x,k.o.position.z)))out.push([k.o.position.x,k.o.position.z]);}catch(_){}
-  for(const a of AVS.values())if(!a.r&&near(a.x,a.z))out.push([a.x,a.z,null,"pl"]);return out;}
+function people(){
+  const out=[];
+  function add(x,z,person,kind){
+    if(Math.abs(x-D.x)<16&&Math.abs(z-D.z)<16&&(kind==="pl"||!R.on||!R.near(x,z)))out.push([x,z,person,kind]);
+  }
+  for(const n of G.npcs)if(n.vis&&n.obj?.visible!==false&&!n.inside)add(n.x,n.z,n);
+  for(const c of G.CATS||[])add(c.x,c.z,null,"cat");
+  for(const k of window.ASSETS?.hikers||[])if(k.o.visible)add(k.o.position.x,k.o.position.z);
+  for(const a of AVS.values())if(!a.r)add(a.x,a.z,null,"pl");
+  return out;
+}
 const skids=new Map(),contacts=new Map(),damagedTraffic=new Map();
 function obstacles(){
   const out=[],near=(x,z)=>Math.abs(x-D.x)<27&&Math.abs(z-D.z)<27,traffic=new Set();
@@ -678,7 +686,8 @@ function pushCar(o,vx,vz,spin,loss){
     placeMesh(mesh,o.x,o.z,o.yaw,0);CampusCars.leave(c,o.x,o.z,o.yaw);
   }
   if(!mesh)return;
-  const record=c||o.owner||t, hp=Math.max(0,condition(record)-loss);record.hp=hp;
+  const record=c||o.owner||t,before=condition(record),hp=Math.max(0,before-loss);record.hp=hp;
+  if(before>0&&!hp)window.FleetTransit?.wreckEffect(mesh);
   if(t){t.hp=hp;damagedTraffic.set(t,c);}
   paintCondition(mesh,hp);
   bumpBody(mesh,o.yaw,vx-o.vx,vz-o.vz);
@@ -749,7 +758,7 @@ function moveSkids(dt){
 }
 function collide(o,nx,nz,closing){
   const incoming=closing+o.vx*nx+o.vz*nz;
-  if(closing>=6&&incoming>=4.5&&!R.on)reportWanted("collision");
+  if(closing>=6&&incoming>=4.5&&!o.shared?.pursuit&&o.c?.source!=="patrol"&&!R.on)reportWanted("collision");
   if(D.shared&&(o.shared||o.c?.id)){
     const id=o.shared?.id||o.c.id,source=o.c?.home?.source||o.c?.source;
     const row=o.shared?undefined:{id,source,kind:CAT[carType(o.c)].kind,model:o.c.model,x:o.x,z:o.z,yaw:o.yaw,v:o.t?.v||0};
@@ -763,6 +772,23 @@ function collide(o,nx,nz,closing){
   if(!o.fixed&&!o.shared){const kick=j/n;if(o.c?.patrolImpact&&!o.c.lease)o.c.patrolImpact(severity(kick));
     else pushCar(o,o.vx+nx*kick,o.vz+nz*kick,side*kick*.18,severity(kick));}
   loseCondition(severity(dv));return Infinity;
+}
+// The NPC moves before the player's driving substeps. Use the same tyre-to-bumper
+// colliders and impulse solver even when the suspect has stopped accelerating.
+function patrolContact(c,x,z,yaw,v){
+  if(!D.on||D.role!=="driver"||D.alt>2.4||Math.abs(c.y-D.mesh.position.y)>3)return false;
+  const spec=CAT.ioniq5police,target=D.spec;
+  const shape=(px,pz,a,s)=>circles(px,pz,a,(s.len-s.wid)*.5,s.wid*.5+.08);
+  const touch=contact(shape(D.x,D.z,D.yaw,target),shape(x,z,yaw,spec));
+  if(touch.gap>0)return false;
+  const vx=Math.sin(yaw)*v,vz=Math.cos(yaw)*v;
+  const forward=Math.sin(D.yaw)*touch.nx+Math.cos(D.yaw)*touch.nz;
+  const side=Math.cos(D.yaw)*touch.nx-Math.sin(D.yaw)*touch.nz;
+  const closing=D.v*forward+(D.sideV||0)*side-vx*touch.nx-vz*touch.nz;
+  if(closing<1.5)return true;
+  if(D.shared){rides()?.patrolHit(c.id,{x,z,yaw,v});return true;}
+  const other={key:c.id,c,x,z,yaw,vx,vz,mass:mass(c.model),h:(spec.len-spec.wid)*.5,r:spec.wid*.5};
+  contacts.set(c.id,collide(other,touch.nx,touch.nz,closing));return true;
 }
 function blocksVehicle(x,z){
   const building=G.buildingAt(x,z);
@@ -807,9 +833,9 @@ function drive(rdt){const P=G.P,s=D.spec;
     let nv=D.v+a*h;if(D.v>0&&nv<0&&th>=0)nv=0;if(D.v<0&&nv>0&&th<=0)nv=0;// Tyres limit powered reverse to 5 m/s, but a head-on impulse can
     // send the car backwards faster until friction (or the brake) slows it.
     D.v=clamp(nv,Math.min(-5,D.v),Math.max(s.vRace*1.05*gearing,D.v));
-    // 보행자 우선: 앞에 사람이 있으면 자동 정지
+    // 서행 중에는 사람에게 양보한다. 고양이 앞에서는 속도에 관계없이 정지한다.
     let stopAt=1e9,who=null;const look=2.4+Math.abs(D.v)*0.35;
-    for(const q of ppl){const dx=q[0]-D.x,dz=q[1]-D.z;const f=(dx*fx+dz*fz)*Math.sign(D.v||1),lat=Math.abs(-dx*fz+dz*fx);if(f>-0.5&&f<look+s.len/2&&lat<s.wid/2+0.9){if(f<stopAt){stopAt=f;who=q;}}}
+    for(const q of ppl){if(window.CampusContact&&q[3]!=="cat"&&Math.abs(D.v)>2.5)continue;const dx=q[0]-D.x,dz=q[1]-D.z;const f=(dx*fx+dz*fz)*Math.sign(D.v||1),lat=Math.abs(-dx*fz+dz*fx);if(f>-0.5&&f<look+s.len/2&&lat<s.wid/2+0.9){if(f<stopAt){stopAt=f;who=q;}}}
     if(who&&Math.abs(D.v)>0.01){let allow=Math.max(0,(stopAt-s.len/2-1.4)*2.4);if(allow<1.2)allow=0;if(Math.abs(D.v)>allow){D.v=Math.sign(D.v)*allow;
         if(performance.now()-(D.msg.ped||0)>5000){D.msg.ped=performance.now();toast(pk(["🚶 보행자 우선! 사람이 지나갈 때까지 멈췄어요","🚸 자동 브레이크: 사람을 먼저 보내요","🐾 사람, 고양이가 먼저예요. 천천히!"]));
           try{if(who[2])G.say(who[2],pk(["고마워요!","양보 감사해요 🙇","천천히 가 주셔서 고마워요"]));}catch(_){}}}}
@@ -1081,7 +1107,7 @@ function applyExt(o){clearWanted();const fin=(v,d)=>typeof v==="number"&&isFinit
 function regSave(){const RS=window.RPGSave;if(!RS||!RS.register){setTimeout(regSave,500);return;}RS.register("vehicles",{collect,apply:applyExt});}regSave();
 
 /* ───────── 훅: 프레임, 힌트, 그리기 ───────── */
-const MINE={frame(rdt){if(!G)return;try{stepWanted(rdt);if(G.speed>0){stepBounce(rdt);moveSkids(rdt);}window.VehicleEntry?.step(rdt);if(D.on){if(D.role==="passenger")followPassenger();else if(!window.VehicleEntry?.boarding(G.P.obj))drive(rdt);}if(R.on)raceTick(rdt);else{hudAcc+=rdt;if(hudAcc>0.25){hudAcc=0;hud();}}}catch(e){console.warn("Vehicles frame",e);}},
+const MINE={frame(rdt){if(!G)return;try{stepWanted(rdt);if(G.speed>0){stepBounce(rdt);moveSkids(rdt);}window.VehicleEntry?.step(rdt);if(D.on){if(D.role==="passenger")followPassenger();else if(!window.VehicleEntry?.boarding(G.P.obj)&&!window.VehicleEntry?.seatBusy(D.mesh))drive(rdt);}if(R.on)raceTick(rdt);else{hudAcc+=rdt;if(hudAcc>0.25){hudAcc=0;hud();}}}catch(e){console.warn("Vehicles frame",e);}},
   hint(h){if(R.on&&document.body.classList.contains("phone"))return undefined;if(R.on)return `🏁 ${R.c.name}, <kbd>W</kbd>/<kbd>S</kbd> 가속, 브레이크, <kbd>A</kbd>/<kbd>D</kbd> 조향, <kbd>Esc</kbd> 포기`;
     if(PARK&&G&&Math.hypot(PARK.x-G.P.x,PARK.z-G.P.z)<8&&!G.P.inside)return h||`${CAT[PARK.id].icon} 내 탈것, <kbd>V</kbd>로 타기`;return undefined;}};
 const prevD=Object.getOwnPropertyDescriptor(window,"RPG");let baseVal=window.RPG||{};
@@ -1107,7 +1133,7 @@ function init(g){G=g;buildUI();
   setInterval(()=>{if(!G)return;try{upkeepTick();rentTick();parkTick();syncBtns();}catch(e){console.warn("Vehicles tick",e);}},1000);}
 const wait=setInterval(()=>{const g=window.__g;if(g&&g.P&&g.D&&g.scene&&g.renderer&&window.THREE){clearInterval(wait);init(g);}},250);
 
-window.Vehicles={wanted:()=>({level:wanted.level,searching:wanted.searching,units:window.FleetTransit?.status().units||0}),CAT,condition,paintCondition,bumpBody,repair,networkImpact,setCondition,open,openRace,actionLabel,seatLabel,enterSharedWorld,sharedModel,sharedPillion,transition,sharedPlace,rememberCondition,sharedCorrection,sharedSeat,showPull,ejectNPC,pulling:body=>!!window.VehicleEntry?.pulling(body),nearby,toggleNearby,toggle,summon,dismount,driving:()=>D.on&&D.role==="driver",riding:()=>D.on,buy,sell,rent,giveBack,rentLeft,owned,startRace,stopRace,courses,records,netCode,avatar,forgetAvatar,wantsV,resale,
+window.Vehicles={reportWanted,patrolContact,wanted:()=>({level:wanted.level,searching:wanted.searching,units:window.FleetTransit?.status().units||0}),CAT,condition,paintCondition,bumpBody,repair,networkImpact,setCondition,open,openRace,actionLabel,seatLabel,enterSharedWorld,sharedModel,sharedPillion,transition,sharedPlace,rememberCondition,sharedCorrection,sharedSeat,showPull,ejectNPC,pulling:body=>!!window.VehicleEntry?.pulling(body),nearby,toggleNearby,toggle,summon,dismount,driving:()=>D.on&&D.role==="driver",riding:()=>D.on,buy,sell,rent,giveBack,rentLeft,owned,startRace,stopRace,courses,records,netCode,avatar,forgetAvatar,wantsV,resale,
   state:()=>({on:D.on,hp:D.on?condition(D):null,role:D.role||null,id:D.id,alt:D.alt||0,thrust:D.thrust||0,boost:!!D.boost,roof:!!D.roofOpen,source:D.source,x:D.x,z:D.z,yaw:D.yaw,v:D.v,kmh:Math.round(Math.abs(D.v)*KMH),pitch:D.pitch,onRoad:D.on?onRoad(D.x,D.z):null,park:PARK&&{id:PARK.id,x:PARK.x,z:PARK.z,ticket:PARK.ticket},
     race:R.on?{course:R.c.id,phase:R.phase,t:R.t,cp:R.cp,n:R.c.cps.length}:null,own:owned()}),
   setGhost:(cid,g)=>{GOV=cid&&g?{cid,g}:null;},ghostOf:cid=>GHOST[cid]||null,

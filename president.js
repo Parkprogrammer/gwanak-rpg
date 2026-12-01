@@ -259,7 +259,7 @@ addEventListener("keydown",e=>{if(!G||!PS.on)return;const t=e.target;if(t&&/INPU
   else if(e.key==="F7"&&M){e.preventDefault();act("fly");}
   else if(e.key==="F6"&&M){e.preventDefault();act("noclip");}
   else if(e.altKey&&/^Digit[1-5]$/.test(e.code)){e.preventDefault();const i=+e.code.slice(5)-1;if(e.shiftKey)favSet(i);else act("favgo:"+i);}
-  else if((e.key==="f"||e.key==="F")&&BP.g&&!e.repeat){const p=BP.g.position;if(Math.hypot(p.x-G.P.x,p.z-G.P.z)<40)bossHit(15+Math.round(Math.random()*15),Math.random()<0.15);}});
+  else if((e.key==="f"||e.key==="F")&&BP.g&&!e.repeat){const p=BP.g.position;if(Math.hypot(p.x-G.P.x,p.z-G.P.z)<40){e.preventDefault();bossHit(15+Math.round(Math.random()*15),Math.random()<0.15);}}});
 
 /* 큰 지도: 건물, 빈 곳, 이벤트 고른 패널에 '✨ 순간이동' 붙이기 ('여기로 걷기' 버튼을 가로채서 그 자리로) */
 function mapWatch(){const add=()=>{const pk2=$("ui-pick");if(!pk2||!PS.on)return;const go=pk2.querySelector("#ui-go");const acts=go&&go.parentNode;if(!acts||acts.querySelector("#pr-tp"))return;

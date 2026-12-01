@@ -801,6 +801,11 @@ function doorKey(root,index){
   const r=rig(root);if(!r||r.id==="pcx")return null;
   return r.id==="shuttle"?Number(index>=10):doorIndex(r.id,index);
 }
+// A dihedral hinge rotates about a fixed, tilted pin at the foot of the A-pillar.
+const wingAxes={
+  cybercab:[1,-1].map(side=>new T.Vector3(.71,-side*.58,side*.13).normalize()),
+  roadster:[1,-1].map(side=>new T.Vector3(.91,-side*.46,side*.15).normalize())
+};
 function door(root,index,fraction){
   const r=rig(root);if(!r)return;const f=clamp(fraction);
   if(r.id==="shuttle"){
@@ -816,7 +821,7 @@ function door(root,index,fraction){
     p.userData.rest??=p.position.toArray();p.position.x=p.userData.rest[0]+side*Math.min(1,f*5)*.077;
     p.position.z=p.userData.rest[2]-.83*f;
   }else if(p.userData.mode==="butterfly"){
-    p.rotation.order="YXZ";p.rotation.y=-side*f*.42;p.rotation.x=f*1.08;
+    p.quaternion.setFromAxisAngle(wingAxes[r.id][side>0?0:1],f*(r.id==="cybercab"?1.30:1.36));
   }else p.rotation.y=-side*f*1.12;
 }
 function seat(root,index=0){
@@ -828,6 +833,7 @@ function entry(root,index=0){
   if(r.id==="shuttle"){const [a,b]=FleetShuttle.gates[index>=10?1:0];return new T.Vector3(-1.47,.29,(a+b)/2);}
   if(r.id==="pcx")return new T.Vector3(w+.21,0,index?-.30:.11);
   const p=r.parts.get("door-"+doorIndex(r.id,index));if(!p)return null;
+  if(p.userData.mode==="butterfly")return new T.Vector3(p.userData.side*(w+.33),0,seat(root,index).z);
   const hinge=p.userData.rest||template(r.id).getObjectByName(p.name).position.toArray();
   return new T.Vector3(p.userData.side*(w+.24),0,hinge[2]-(r.id==="bongo"?.52:.61));
 }

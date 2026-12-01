@@ -110,23 +110,51 @@ function approach(target){
 function syncPose(u){
   const car=u.record,p=u.body.position;
   Object.assign(car,{x:p.x,y:p.y,z:p.z,ry:u.yaw,v:u.speed,npcDriver:!u.officer&&car.hp>0});
-  if(u.online)window.__net?.rides?.patrolPose(car.id,{x:car.x,z:car.z,yaw:car.ry,v:car.v,npcDriver:car.npcDriver});
+  if(u.online){
+    const o=u.officer,officer=o?{x:o.position.x,z:o.position.z,yaw:o.rotation.y,swing:(u.left?-1:1)*(u.swing||0)}:null;
+    window.__net?.rides?.patrolPose(car.id,{x:car.x,z:car.z,yaw:car.ry,v:car.v,npcDriver:car.npcDriver,officer});
+  }
 }
 function driverDoor(u){
   const p=FleetModels.entry(u.body,0);
   return u.body.localToWorld(p);
 }
+function makeOfficer(){
+  return window.ASSETS?.makePerson?.("staff",{top:"#243d59",bot:"#172739",extra:["cap"],hatc:"#172739"})||window.__g.person("#243d59");
+}
 function officerOut(u){
   if(u.officer)return;
-  const g=window.__g,p=driverDoor(u),o=window.ASSETS?.makePerson?.("staff",{top:"#243d59",bot:"#172739",extra:["cap"],hatc:"#172739"})||g.person("#243d59");
+  const g=window.__g,p=driverDoor(u),o=makeOfficer();
   const [x,z]=g.freeSpot(p.x,p.z,u.body.position.x,u.body.position.z);
   o.name="patrol-officer";o.position.set(x,g.standingHeight(x,z),z);g.scene.add(o);
-  u.officer=o;u.footPath=[];u.walkClock=0;u.speed=0;u.doorTime=.9;
+  u.officer=o;u.swing=0;u.footPath=[];u.walkClock=0;u.speed=0;u.doorTime=.9;
   FleetModels.occupant(u.body,0,false);FleetModels.door(u.body,0,1);
 }
 function unseat(u){
   if(!u.officer)return;
   u.officer.removeFromParent();window.ASSETS?.disposeCharacter?.(u.officer);u.officer=null;
+}
+let combatRequest=0;
+const pendingBursts=[],lastBurst=new WeakMap();
+function wreckEffect(body){
+  if(!body?.parent)return;
+  const now=performance.now();if(now-(lastBurst.get(body)??-Infinity)<1400)return;
+  lastBurst.set(body,now);
+  const point=body.localToWorld(new THREE.Vector3(0,.65,1));
+  if(window.FleetIntercept){FleetIntercept.burst(point);return;}
+  if(pendingBursts.length>=8)pendingBursts.shift();
+  pendingBursts.push({point,now});loadIntercept();
+}
+function loadIntercept(){
+  if(window.FleetIntercept||performance.now()<combatRequest)return;
+  combatRequest=Infinity;
+  const script=document.createElement("script");script.src="fleet-intercept.js";
+  script.onerror=()=>{pendingBursts.length=0;combatRequest=performance.now()+3000;script.remove();};
+  script.onload=()=>{
+    for(const b of pendingBursts)if(performance.now()-b.now<1200)window.FleetIntercept?.burst(b.point);
+    pendingBursts.length=0;script.remove();
+  };
+  document.head.append(script);
 }
 function dispatch(target){
   const g=window.__g,path=approach(target);if(!path)return false;
@@ -139,6 +167,7 @@ function dispatch(target){
     const retired=[...units.values()].find(u=>u.record.taken||!u.record.hp);
     if(retired)dropUnit(retired.record.id,true);
   }
+  loadIntercept();
   const body=FleetModels.create("ioniq5police");body.name="patrol-car";
   FleetModels.occupant(body,0,true);g.scene.add(body);VehPose.pose(body,x,z,yaw,VehPose.CAR);
   const u={body,yaw,online,path:path.slice(1),speed:0,refresh:1,flash:0,doorTime:0,contact:0,hit:0,
@@ -157,7 +186,7 @@ function dispatch(target){
       if(c.taken||!c.hp)return;
       c.hp=Math.max(0,c.hp-loss);u.speed=0;u.contact=1.45;
       window.Vehicles?.paintCondition(body,c.hp);
-      if(c.hp===0)officerOut(u);
+      if(c.hp===0){wreckEffect(body);officerOut(u);}
     }};
   units.set(id,u);syncPose(u);return true;
 }
@@ -205,7 +234,10 @@ function pursue(u,dt,target,seen,level,ride){
     if(u.doorTime>0){u.doorTime=Math.max(0,u.doorTime-dt);FleetModels.door(body,0,Math.min(1,u.doorTime*3));}
   }
   if(u.officer){
-    const pos=u.officer.position,returning=ride.moving&&!c.taken&&c.hp>0&&seen;
+    // The entry sequence animates a dressed double while the original is off screen.
+    u.officer.visible=!window.VehicleEntry?.pulling(u.officer);
+    if(!u.officer.visible)return;
+    const pos=u.officer.position,returning=(ride.moving||ride.body)&&!c.taken&&c.hp>0&&seen;
     // Approach the nearest side of a stopped car instead of walking through its cabin.
     let goal=returning?driverDoor(u):target;
     if(!returning&&seen&&ride.body){
@@ -220,10 +252,9 @@ function pursue(u,dt,target,seen,level,ride){
     if(returning&&gap(pos,goal)<1.45){
       unseat(u);FleetModels.occupant(body,0,true);u.doorTime=.9;u.refresh=0;syncPose(u);
     }else{
-      moveOfficer(u,goal,dt);
-      if(!ride.on&&seen&&!u.hit&&gap(pos,P)<1.65&&sight(g,pos,P)){
-        u.hit=2.4;window.Vitals?.hurt?.(6+Math.min(3,level),{src:"patrol",why:L("순찰 경찰에게 붙잡힘","Caught by campus police")});
-      }
+      const canHit=!ride.on&&seen&&gap(pos,P)<1.14&&Math.abs(pos.y-g.standingHeight(P.x,P.z))<1.4&&sight(g,pos,P);
+      if(!canHit&&!u.swing)moveOfficer(u,goal,dt);
+      window.FleetIntercept?.strike(u,dt,canHit,level);
       if(!c.taken)syncPose(u);
       return;
     }
@@ -236,7 +267,8 @@ function pursue(u,dt,target,seen,level,ride){
     const road=window.Roads?.drivingRoute?.(p.x,p.z,target.x,target.z);
     if(road)u.path=road.points.slice(1);
   }
-  if(!ride.moving&&(d<12||(!u.path.length&&d<150))){
+  if(seen&&ride.body&&window.FleetIntercept?.intercept(u,ride,dt,level)){syncPose(u);return;}
+  if(!ride.moving&&!ride.body&&(d<12||(!u.path.length&&d<150))){
     officerOut(u);syncPose(u);return;
   }
   // Keep the nose behind a stopped or slowly moving suspect. A fast target can be intercepted on its lane.
@@ -262,11 +294,12 @@ function seen(target){
   for(const u of units.values())if(sight(g,(u.officer||u.body).position,target))return true;
   return false;
 }
-function update(dt,target,visible,level,ride){for(const u of units.values())pursue(u,dt,target,visible,level,ride);}
+function update(dt,target,visible,level,ride){loadIntercept();for(const u of units.values())pursue(u,dt,target,visible,level,ride);}
 function frame(dt,visible){
+  window.FleetIntercept?.effects(dt);
   const g=window.__g;if(!g||!g.speed)return;
   for(const b of g.buses)doors(b,dt);
   walking(dt,visible);
 }
-window.FleetTransit={passenger,frame,patrolCars,dispatch,seen,update,status,clearPatrol,officerOf,patrolHealth,netPatrolEnded:id=>dropUnit(id,false)};
+window.FleetTransit={wreckEffect,makeOfficer,loadIntercept,passenger,frame,patrolCars,dispatch,seen,update,status,clearPatrol,officerOf,patrolHealth,netPatrolEnded:id=>dropUnit(id,false)};
 })();

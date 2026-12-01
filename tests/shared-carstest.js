@@ -21,13 +21,39 @@ const ws=base.replace(/^http/,"ws"),url=base+"/index.html?role=student&mode=mult
         });
       }
       const p=await ctx.newPage();
+      const cold=process.argv.includes("--cold-rides")&&label==="A";
+      let attempts=0,release;
+      if(cold){
+        const gate=new Promise(resolve=>{release=resolve;});
+        await ctx.route("**/net-rides.js",async route=>{
+          if(++attempts===1)return route.abort("failed");
+          await gate;await route.continue();
+        });
+      }
       p.on("pageerror",e=>errors.push(label+": "+e.message));
       p.on("console",m=>{if(m.type()==="warning"&&m.text().startsWith("net "))errors.push(m.text());});
       await p.goto(url,{waitUntil:"commit"});
       await p.waitForFunction(()=>window.__net?.status()==="guest"&&window.Vehicles&&window.Roads?.ready&&window.__rpg?.started,null,{timeout:180000});
+      if(cold){
+        assert.equal(attempts,0,"The guest screen must not fetch the shared vehicle implementation");
+        assert(await p.evaluate(()=>!__net.rides.enabled()&&!__net.rides.mine()&&!__net.rides.cars().length));
+      }
       await p.evaluate(()=>{__g.renderer.setPixelRatio(.75);__g.closeCard();__net.openLobby();});
       await p.locator("#net-name").fill(label+suffix);
       await p.locator("#net-pin").fill("3579");await p.locator("#net-make").click();
+      if(cold){
+        const original=await p.evaluate(()=>__net.channel());
+        const second=original===1?2:1;
+        await p.waitForFunction(()=>__net.status()==="online"&&!__net.rides.enabled());
+        await p.evaluate(ch=>__net.switchChannel(ch),second);
+        await p.waitForFunction(ch=>__net.channel()===ch&&__net.status()==="online"&&!__net.rides.enabled(),second);
+        release();
+        await p.waitForFunction(()=>__net.rides.enabled(),null,{timeout:45000});
+        assert.equal(attempts,2,"One retry loaded the channel after switching sockets");
+        await p.evaluate(ch=>__net.switchChannel(ch),original);
+        await p.waitForFunction(ch=>__net.channel()===ch&&__net.rides.enabled(),original);
+        assert.equal(attempts,2,"Reconnect must reuse the downloaded module");
+      }
       await p.waitForFunction(()=>__net.rides.enabled(),null,{timeout:45000});
       await p.evaluate(()=>{__g.closeCard();__g.P.x=138;__g.P.z=358;});
       console.log(label,"connected");
@@ -123,6 +149,7 @@ const ws=base.replace(/^http/,"ws"),url=base+"/index.html?role=student&mode=mult
       await wait(a,()=>__net.rides.cars().some(c=>c.pursuit&&c.model==="ioniq5police"));
       const patrol=await a.evaluate(()=>__net.rides.cars().find(c=>c.pursuit).id);
       await wait(b,id=>__net.rides.get(id)?.pursuit&&__net.rides.get(id)?.npcDriver===false&&!VehicleEntry.pulling(__g.P.obj),patrol);
+      await wait(b,()=>!!__g.scene.getObjectByName("remote-patrol-officer"));
       await door(b,patrol);await b.evaluate(id=>{if(Vehicles.nearby()?.id===id)Vehicles.toggleNearby();},patrol);
       await wait(b,()=>Vehicles.driving()&&Vehicles.state().id==="ioniq5police");
       await wait(a,id=>__net.rides.get(id)?.driver&&!__net.rides.get(id)?.pursuit,patrol);

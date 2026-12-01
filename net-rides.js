@@ -71,6 +71,7 @@ window.createNetworkRides=function({G,send,hidden,actor,exitAvatar,invalidate}){
     const entry=records.get(id);if(!entry)return;
     if(entry.car.pursuit===user)window.FleetTransit?.netPatrolEnded?.(id);
     reported.delete(id);
+    if(entry.officer)window.FleetIntercept?.remoteOfficer(entry,null,0);
     if(entry.mesh){
       window.Vehicles?.sharedPillion?.(entry.mesh,null);
       if(entry.car.model==="sl63"){
@@ -109,11 +110,12 @@ window.createNetworkRides=function({G,send,hidden,actor,exitAvatar,invalidate}){
       e={car:{...row},mesh:null,original:null};records.set(row.id,e);
     }else{
       const c=e.car;
-      Object.assign(c,{pursuit:row.pursuit||null,npcDriver:!!row.npcDriver,driver:row.driver,passengers:row.passengers,hp:row.hp,rev:row.rev,v:row.v,alt:row.alt||0,thrust:row.thrust||0,boost:!!row.boost,roof:!!row.roof});
+      Object.assign(c,{pursuit:row.pursuit||null,npcDriver:!!row.npcDriver,officer:row.officer||null,driver:row.driver,passengers:row.passengers,hp:row.hp,rev:row.rev,v:row.v,alt:row.alt||0,thrust:row.thrust||0,boost:!!row.boost,roof:!!row.roof});
       if(row.pursuit===user||oldDriver!==row.driver||Math.hypot(c.x-row.x,c.z-row.z)>20)Object.assign(c,{x:row.x,z:row.z,yaw:row.yaw});
     }
     const c=e.car;
     if(row.hp===0&&old?.car.id===row.id&&oldHealth!==0)window.Vehicles?.setCondition?.(0);
+    if(live&&oldHealth>0&&!row.hp&&old?.car.id!==c.id&&near(c,200))window.FleetTransit?.wreckEffect(e.mesh);
     if(oldHealth!==row.hp){
       window.Vehicles?.rememberCondition?.(c);
       if(c.pursuit===user||previousAuthority===user)window.FleetTransit?.patrolHealth?.(c.id,c.hp);
@@ -122,6 +124,7 @@ window.createNetworkRides=function({G,send,hidden,actor,exitAvatar,invalidate}){
     const taken=oldDriver&&row.driver&&oldDriver!==row.driver;
     const firstTheft=(wasNew&&c.source==="traffic"||wasPatrol&&!c.pursuit&&hadOfficer)&&!!c.driver;
     if(wasPatrol&&!c.pursuit){
+      if(e.officer)window.FleetIntercept?.remoteOfficer(e,null,0);
       reported.delete(c.id);
       for(const light of e.lights||[])if(light)light.visible=false;
     }
@@ -232,6 +235,17 @@ window.createNetworkRides=function({G,send,hidden,actor,exitAvatar,invalidate}){
     if(!send(msg))return false;
     requests.set(req,{id:msg.id,op,done,at:now});return true;
   }
+  function reportCrime(kind,p){
+    if(!enabled()||!["assault","pedestrian"].includes(kind))return;
+    if(mine())pose(performance.now(),true);
+    else send({t:"p",x:G.P.x,z:G.P.z,y:G.P.yaw,mv:0,r:0,in:null});
+    send({t:"car",op:"incident",id:kind,x:p.x,z:p.z});
+  }
+  function patrolHit(id,point){
+    if(!enabled()||!reported.has(id)||mine()?.role!=="driver")return;
+    pose(performance.now(),true);
+    send({t:"car",op:"patrolHit",id,...point});
+  }
   function patrolSpawn(point){
     if(!enabled()||!dispatch.length)return null;
     const id=dispatch.shift(),req=++seq;
@@ -242,8 +256,10 @@ window.createNetworkRides=function({G,send,hidden,actor,exitAvatar,invalidate}){
   function patrolPose(id,point){
     const last=reported.get(id),now=performance.now();
     if(!enabled()||!last||now-last.time<235)return;
-    if(last.npcDriver===point.npcDriver&&Math.abs((last.x??0)-point.x)+Math.abs((last.z??0)-point.z)<.04&&Math.abs(wrap((last.yaw??0)-point.yaw))<.01&&Math.abs((last.v??0)-point.v)<.1)return;
-    if(send({t:"car",op:"patrolPose",id,x:point.x,z:point.z,yaw:point.yaw,v:point.v,npcDriver:point.npcDriver}))reported.set(id,{...point,time:now});
+    const a=last.officer,b=point.officer;
+    const sameOfficer=(!a&&!b)||(a&&b&&Math.hypot(a.x-b.x,a.z-b.z)<.035&&Math.abs(wrap(a.yaw-b.yaw))<.04&&Math.abs(a.swing-b.swing)<.02);
+    if(sameOfficer&&last.npcDriver===point.npcDriver&&Math.abs((last.x??0)-point.x)+Math.abs((last.z??0)-point.z)<.04&&Math.abs(wrap((last.yaw??0)-point.yaw))<.01&&Math.abs((last.v??0)-point.v)<.1)return;
+    if(send({t:"car",op:"patrolPose",id,x:point.x,z:point.z,yaw:point.yaw,v:point.v,npcDriver:point.npcDriver,officer:point.officer}))reported.set(id,{...point,time:now});
   }
   function patrolRemove(id){
     if(!reported.delete(id)||!enabled())return;
@@ -286,6 +302,11 @@ window.createNetworkRides=function({G,send,hidden,actor,exitAvatar,invalidate}){
         if(!e.original&&c.source!=="owned"&&now>=(e.nextFind||0)){e.nextFind=now+1000;body(e);}
         continue;
       }
+      const foot=c.pursuit&&c.officer&&near(c.officer,300)?c.officer:null;
+      if(foot||e.officer){
+        if(window.FleetIntercept)FleetIntercept.remoteOfficer(e,foot,dt);
+        else window.FleetTransit?.loadIntercept();
+      }
       const t=e.target,look=Math.min(.28,(now-e.received)/1000);
       const k=Math.min(1,dt*13);
       c.x+=(t.x+Math.sin(t.yaw)*t.v*look-c.x)*k;
@@ -305,6 +326,6 @@ window.createNetworkRides=function({G,send,hidden,actor,exitAvatar,invalidate}){
       }
     }
   }
-  return {connect,reset,receive,tick,enabled,patrolSpawn,patrolPose,patrolRemove,mine,get,cars,ownId,nearby,request,hit,meshOf:id=>records.get(id)?.mesh,seatOf:id=>seats.get(id)};
+  return {connect,reset,receive,tick,enabled,reportCrime,patrolHit,patrolSpawn,patrolPose,patrolRemove,mine,get,cars,ownId,nearby,request,hit,meshOf:id=>records.get(id)?.mesh,seatOf:id=>seats.get(id)};
 };
 })();

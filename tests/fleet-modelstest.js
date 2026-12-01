@@ -53,6 +53,15 @@ const {chromium} = require("playwright");
             check(doors.some((p, i) => !p.matrix.equals(closed[i])), id + " seat has no opening door " + slot);
             check(doorsOnOther.every((p, i) => p.matrix.equals(closed[i])), id + " shared door pose");
           }
+          if(id==="roadster"||id==="cybercab"){
+            const panel=model.getObjectByName("door-"+slot),sibling=model.getObjectByName("door-"+(1-slot));
+            const rest=other.getObjectByName(panel.name);
+            check(panel.position.equals(rest.position)&&sibling.quaternion.equals(rest.quaternion),id+" wing hinge or opposite door moved");
+            // Follow a point near the rear seam in body space as each door swings out and up.
+            const tip=new THREE.Vector3(0,0,-1.6),before=rest.localToWorld(tip.clone()),after=panel.localToWorld(tip.clone());
+            check(after.y>before.y+1.1&&Math.sign(seat.x)*(after.x-before.x)>.37,id+" wing failed to lift clear of the seat");
+            check(Math.sign(entry.x)===Math.sign(seat.x)&&Math.abs(entry.x)>spec.width/2,id+" entrance on wrong side");
+          }
           fleet.door(model, slot, 0);
           model.updateMatrixWorld();
           check(doors.every((p, i) => p.matrix.equals(closed[i])), id + " door cannot close " + slot);

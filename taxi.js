@@ -58,7 +58,7 @@ function dropObj(){
   if(actor){
     body.removeFromParent();G.scene.add(body);
     body.position.copy(actor.position);body.quaternion.copy(actor.rotation);
-    delete body.userData.vp;actor.t.taken=false;T.ambient=null;FleetModels.occupant(body,1,false);FleetModels.door(body,1,0);
+    delete body.userData.vp;actor.t.taken=false;T.ambient=null;for(const seat of [0,1]){FleetModels.occupant(body,seat,false);FleetModels.door(body,seat,0);}
   }
   T.obj.removeFromParent();lab.material.map?.dispose();lab.material.dispose();T.obj=null;
 }
@@ -100,7 +100,7 @@ function call(){if(!G)return false;const P=G.P;
   const eta=Math.max(1,Math.round(plen(path)/V));
   toast(`🚕 택시를 불렀어요. 약 ${eta}초 뒤 도착, 목적지를 골라 주세요`);try{window.__audio&&__audio.play("open");}catch(_){}
   if(!T.dest)pickDest();hud();return true;}
-function startPath(p){T.path=laneOff(p);T.seg=0;T.u=0;T.x=T.path[0][0];T.z=T.path[0][1];}
+function startPath(p,fromStop=false){const start=[T.x,T.z];T.path=laneOff(p);if(fromStop)T.path[0]=start;T.seg=0;T.u=0;T.x=T.path[0][0];T.z=T.path[0][1];}
 function go(x,z,label){if(!G)return false;T.dest={x,z,label:label||"고른 곳"};SV.recent=[T.dest,...SV.recent.filter(r=>r.label!==T.dest.label)].slice(0,5);saveSV();
   if(T.st==="idle"||T.st==="leaving")call();else if(T.st==="riding")rideTo(T.dest);
   if(T.st==="waiting"||T.st==="coming"){const pl=plan(T.pickup[0],T.pickup[1],x,z);toast(`🚕 목적지: ${T.dest.label}${pl.ok?`, 예상 ${won(pl.fare)}, 약 ${Math.ceil(pl.min)}분`:""}`);}
@@ -133,19 +133,25 @@ function board(){const P=G.P;if(T.st!=="waiting"||P.riding||window.Vehicles?.rid
   if(Cheat.need(pl.fare)>P.pay){toast(`관악페이가 모자라요 (예상 ${won(pl.fare)}, 가진 돈 ${won(P.pay)})`);G.cardOpen("🚕 요금이 모자라요","관악페이 "+won(P.pay),`<p>예상 요금은 ${won(pl.fare)}이에요. 가까운 곳으로 바꾸거나 셔틀을 타 보세요.</p>`);G.act("목적지 바꾸기",pickDest,true);G.act("택시 보내기",()=>{G.closeCard();cancel();});return;}
   if(P.mt){P.mt=null;P.route=[];}
   T.rideDist=0;T.fareNow=0;P.mtB=null;
+  const side=(P.x-T.x)*Math.cos(T.yaw)-(P.z-T.z)*Math.sin(T.yaw);
+  T.seat=T.model==="cybercab"?Number(side<=0):3;
   T.st="riding";T.doorWait=1.35;
   taxicabTransition(false);
   rideTo(T.dest);say("hello");hud();}
-function rideTo(d){const p=route(nearCarNode(T.x,T.z),nearCarNode(d.x,d.z));if(!p){toast("길을 못 찾았어요");exitHere();return;}p.unshift([T.x,T.z]);startPath(p);T.lineT=8;}
+function rideTo(d){const p=route(nearCarNode(T.x,T.z),nearCarNode(d.x,d.z));if(!p){toast("길을 못 찾았어요");exitHere();return;}startPath([[T.x,T.z],...p],true);T.lineT=8;}
 function taxicabTransition(leaving,dest){
-  const index=T.model==="cybercab"?1:3,body=T.obj?.userData.body;
+  const index=T.seat,body=T.obj?.userData.body;
   if(!body)return;
   const car={x:T.x,z:T.z,yaw:T.yaw,model:T.model,kind:"car"};
-  window.VehicleEntry?.transition?.(G,car,body,G.P.obj,index,leaving,dest);
-  FleetModels.occupant(body,index,!leaving);
+  if(leaving)FleetModels.occupant(body,index,false);
+  if(window.VehicleEntry)VehicleEntry.transition(G,car,body,G.P.obj,index,leaving,dest);
+  else FleetModels.occupant(body,index,!leaving);
 }
 function exitHere(arrived){const P=G.P;if(T.st!=="riding")return;T.st="exiting";
-  const dx=Math.cos(T.yaw)*1.9,dz=-Math.sin(T.yaw)*1.9;const f=G.freeSpot(T.x+dx,T.z+dz,T.x,T.z);P.x=f[0];P.z=f[1];taxicabTransition(true,{x:P.x,z:P.z});T.doorWait=1.35;
+  place();const body=T.obj.userData.body;
+  const outside=FleetModels.entry(body,T.seat);outside.x+=Math.sign(outside.x)*.36;
+  body.localToWorld(outside);
+  const f=G.freeSpot(outside.x,outside.z,T.x,T.z);P.x=f[0];P.z=f[1];taxicabTransition(true,{x:P.x,z:P.z});T.doorWait=1.35;
   const fare=fareOf(T.rideDist);if(fare>0){try{if(window.RPG&&RPG._&&RPG._.pay)RPG._.pay(-fare);else P.pay-=fare;}catch(_){P.pay-=fare;}}
   G.markSide&&G.markSide();
   toast(arrived?`🚕 ${T.dest?T.dest.label:""} 도착, ${fare?won(fare):"👑 무료"} (${(T.rideDist/1000).toFixed(1)}km)`:`🚕 여기서 내렸어요, ${fare?won(fare):"👑 무료"}`);setTimeout(()=>say("bye"),900);

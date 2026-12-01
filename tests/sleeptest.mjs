@@ -490,6 +490,32 @@ test("dispatch tickets bind a patrol NPC to one owner until it becomes a shared 
   adv(750);await carMsg(passengers[0],"drive",ticket);assert.equal(lastCar(passengers[0],"ack").ok,1);
 });
 
+test("nearby civilian incidents dispatch patrols and intercepts damage the suspect's occupied vehicle",async()=>{
+  const w=new World(mkStore()),[driver,passenger]=await carClients(w,["시민신고","추격동승"]);
+  await carMsg(driver,"incident","assault",{x:250,z:300});assert.equal(lastCar(driver,"dispatch"),undefined);
+  await carMsg(driver,"incident","assault",{x:1,z:1});
+  const id=lastCar(driver,"dispatch").ticket;
+  await carMsg(driver,"patrolSpawn",id,{x:1,z:-5,yaw:0});
+  const foot={x:2,z:-5,yaw:1,swing:.27};
+  adv(300);await carMsg(driver,"patrolPose",id,{x:1,z:-5,yaw:0,v:0,npcDriver:false,officer:foot});
+  assert.deepEqual(lastCar(passenger,"state").car.officer,foot);
+  adv(300);await carMsg(driver,"patrolPose",id,{x:1,z:-5,yaw:0,v:0,npcDriver:true});
+  assert.equal(lastCar(passenger,"state").car.officer,undefined);
+  await carMsg(driver,"drive",roadCar.id,roadCar);
+  await carMsg(passenger,"ride",roadCar.id);
+  adv(500);await carMsg(driver,"patrolHit",id,{x:1,z:-2.9,yaw:0,v:16});
+  const car=w.vehicles.car(driver),officer=w.vehicles.room(driver.st.ch).cars.get(id);
+  assert(car.hp>0&&car.hp<100&&officer.hp<100);
+  assert.equal(lastCar(passenger,"impact").hp,car.hp);
+  assert.equal(lastCar(driver,"impact").hp,car.hp);
+  const policeHP=officer.hp;
+  await carMsg(driver,"patrolHit",id,{x:1,z:-2.9,yaw:0,v:16});
+  assert.equal(officer.hp,policeHP,"continuous bumper contact applies one impulse");
+  adv(3000);await carMsg(driver,"pose",roadCar.id,{x:car.x,z:car.z,yaw:0,v:6,hp:car.hp});
+  await carMsg(driver,"incident","pedestrian",{x:car.x,z:car.z+1});
+  assert.notEqual(lastCar(driver,"dispatch").ticket,id);
+});
+
 let fail = 0;
 for (const [n, f] of tests) { try { await f(); console.log("ok   " + n); } catch (e) { fail++; console.log("FAIL " + n + "\n     " + (e.stack || e).split("\n").slice(0, 4).join("\n     ")); } }
 Date.now = realNow;

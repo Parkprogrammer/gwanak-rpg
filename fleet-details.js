@@ -12,7 +12,7 @@ const models={
   // leading edge, raised front fenders, an uninterrupted visor and a high, squared-off tail.
   roadster:{paint:0xe7e9e8,axles:[-.64,.61],tire:.355,sill:.13,glass:[-.68,.51],doors:[-.56,0,.42],
     sections:[[-1,.85,.77,.78,.72],[-.93,.97,.82,.82,.77],[-.74,1,.85,.88,.73],[-.55,.995,.84,.99,.70],[-.36,.97,.82,1.115,.66],[-.19,.95,.80,1.16,.65],[.025,.94,.79,1.14,.66],[.23,.96,.765,1.04,.71],[.51,1,.775,.82,.83],[.66,1,.79,.74,.73],[.81,.975,.685,.65,.75],[.94,.91,.555,.55,.76],[1,.795,.49,.49,.76]]},
-  cybercab:{paint:0xc29b60,axles:[-.61,.61],tire:.34,sill:.19,glass:[-.73,.58],doors:[-.63,0,.48],
+  cybercab:{paint:0xc29b60,axles:[-.61,.61],tire:.34,sill:.19,glass:[-.73,.58],doors:[-.50,0,.45],
     sections:[[-1,.80,.75,.79,.76],[-.89,.95,.86,.91,.74],[-.70,.99,.98,1.025,.72],[-.48,.995,1,1.20,.73],[-.23,.99,.98,1.37,.73],[-.01,.98,.94,1.405,.72],[.16,.98,.90,1.33,.75],[.38,1,.84,1.08,.78],[.60,1,.77,.83,.84],[.78,.96,.71,.75,.80],[.94,.86,.65,.67,.76],[1,.77,.635,.64,.72]]},
   sl63:{paint:0xa5adb2,axles:[-.64,.59],tire:.348,sill:.145,glass:[-.65,.26],doors:[-.49,0,.26],
     sections:[[-1,.76,.71,.74,.69],[-.90,.94,.84,.86,.68],[-.72,1,.885,.89,.65],[-.59,.99,.87,1.01,.63],[-.44,.96,.85,1.205,.65],[-.23,.94,.82,1.35,.67],[-.07,.94,.80,1.36,.71],[.045,.95,.805,1.27,.73],[.26,.98,.82,.885,.81],[.46,1,.845,.86,.70],[.63,1,.83,.79,.73],[.81,.93,.74,.73,.75],[.94,.83,.66,.65,.73],[1,.72,.605,.62,.70]]}
@@ -109,7 +109,7 @@ function build(id,root,spec,finish,tools){
    stroke(body,sl?rim:ct?0x899298:coat,rail,ct?.032:.047);
    const rv=zz.filter(z=>z>=p.glass[0]&&z<=backlightTop).map(z=>ring(z,side)[5]);
    if(!sl)stroke(body,ct?0x8a9498:coat,rv,ct?.028:.047);
-   const rearSide=ring(p.glass[0]+(ct?.13:.08),side),b=ring(backlightTop,side);
+   const rearSide=ring(p.glass[0]+(ct?.13:.08),side),b=ring(cab||sports?p.doors[0]:backlightTop,side);
    if(!sl)quad(body,ct?coat:shade(coat,.87),rearSide[4],rearSide[5],b[5],[b[4][0],b[4][1],b[4][2]-.19]);
  }
  const glassRow=(z,k)=>{const left=ring(z,-1),right=ring(z,1);return [left[k],left[6],left[7],right[6],right[k]];};
@@ -164,6 +164,29 @@ function build(id,root,spec,finish,tools){
      beam(q.s,trim,[hinge[0],hinge[1]+.015,z],[x,h,z],.044);
      const a=[x-side*.105,h+.044,z+.044],b=[x+side*.11,h+.025,z+.031],c=[x+side*.095,h-.034,z-.07],e=[x-side*.09,h-.043,z-.065];
      quad(q.s,shade(coat,1.04),a,b,c,e);quad(q.s,0x71838c,c,e,[e[0],e[1]+.05,e[2]-.01],[c[0],c[1]+.05,c[2]-.01]);
+   }
+   if(cab||sports){
+     // The inner card, weather seal and armrest are visible from the pavement when the wing lifts.
+     const lining=cab?0xcec8bd:0x34363b;
+     const inset=(v,d)=>[v[0]-side*d,v[1],v[2]];
+     const card=z=>{
+       const r=ring(z,side);
+       return [inset(r[0],.075),inset(r[1],.088),inset(r[2],.099),inset(r[4],.062)];
+     };
+     const stations=[q.tail,q.tail+.13,(q.nose+q.tail)/2,q.nose-.12,q.nose];
+     for(let j=1;j<stations.length;j++){
+       const a=card(stations[j-1]),b=card(stations[j]);
+       for(let k=0;k<3;k++)strip(q.s,k===0?trim:lining,-side,a,b,k);
+       quad(q.s,trim,ring(stations[j-1],side)[0],a[0],b[0],ring(stations[j],side)[0]);
+     }
+     for(const z of [q.tail,q.nose]){
+       const r=ring(z,side),c=card(z);
+       quad(q.s,trim,r[0],r[4],c[3],c[0]);
+       beam(q.s,trim,r[4],r[5],.022);
+     }
+     const grip=card((q.nose+q.tail)/2)[2];
+     box(q.s,cab?0xb4ac9c:0x56565a,grip[0]-side*.044,grip[1],grip[2],.085,.063,.36);
+     beam(body,trim,ring(q.tail+.075,side)[0],ring(q.nose-.10,side)[0],.062);
    }
    const obj=part(root,"door-"+q.index,q.s,hinge);obj.userData.side=side;obj.userData.mode=cab||sports?"butterfly":"swing";
  }

@@ -18,7 +18,7 @@ let sd=58;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
 const FL=6,FH=(17.42-.9)/6,PAR=0.9,BAY=3.6;
 
 /* ───────── 지오메트리 도우미 ───────── */
-const {acc:Acc,tri,quad}=BuildingGeometry;
+const {acc:Acc,tri,quad,addFillLight}=BuildingGeometry;
 const toGeo=FacadeOpening.geometry;
 
 function pip(x,z,pts){let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i][0],zi=pts[i][1],xj=pts[j][0],zj=pts[j][1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))ins=!ins;}return ins;}
@@ -108,9 +108,6 @@ function glassTex(lit){const W=128,H=256,[c,g]=cv(W,H);sd=lit?77:7;
   g.fillStyle="#2b2e31";g.fillRect(0,0,6,H);g.fillRect(W-6,0,6,H);g.fillRect(W/2-2,0,4,H);g.fillRect(0,0,W,4);
   return tx(c);}
 const U_FILL={value:new T.Color(0,0,0)};
-function addFill(m,key){m.onBeforeCompile=s=>{s.uniforms.shFill=U_FILL;
-    s.fragmentShader="uniform vec3 shFill;\n"+s.fragmentShader.replace("#include <lights_fragment_end>","#include <lights_fragment_end>\n{float sk=1.0;\n#if NUM_DIR_LIGHTS > 0\nsk=1.0-0.75*max(dot(normal,directionalLights[0].direction),0.0);\n#endif\nreflectedLight.indirectDiffuse+=shFill*sk*BRDF_Lambert(material.diffuseColor);}");};
-  m.customProgramCacheKey=()=>"skh-fill-"+key;return m;}
 
 /* ───────── 짓기 ───────── */
 let G=null,b=null;
@@ -359,11 +356,11 @@ function build(){
 
   /* 재질, 메시 */
   const S=MOBILE?256:512;
-  const MW=addFill(new T.MeshLambertMaterial({color:"#c5b8b3",map:facadeAtlas(S,false),vertexColors:true,emissive:0xffd59a,emissiveMap:facadeAtlas(128,true),emissiveIntensity:0}),"w");
-  const MC=addFill(new T.MeshLambertMaterial({color:"#ffffff",map:stoneTex(),vertexColors:true}),"c");
+  const MW=addFillLight(new T.MeshLambertMaterial({color:"#c5b8b3",map:facadeAtlas(S,false),vertexColors:true,emissive:0xffd59a,emissiveMap:facadeAtlas(128,true),emissiveIntensity:0}),U_FILL);
+  const MC=addFillLight(new T.MeshLambertMaterial({color:"#ffffff",map:stoneTex(),vertexColors:true}),U_FILL);
   const gT=glassTex(false),gL=glassTex(true);
   const MG=new T.MeshPhongMaterial({color:"#ffffff",map:gT,vertexColors:true,specular:0x667788,shininess:60,emissive:0xffd59a,emissiveMap:gL,emissiveIntensity:0});
-  const MP=addFill(new T.MeshLambertMaterial({color:0x9298a7,map:MC.map,vertexColors:true}),"p");
+  const MP=addFillLight(new T.MeshLambertMaterial({color:0x9298a7,map:MC.map,vertexColors:true}),U_FILL);
   const {far:geo,permanent,detailed}=windowBays.models([[CW,0],[CC,1],[CG,2],[CP,3]]);
   if(b.bldGeo){try{b.bldGeo.near&&b.bldGeo.near.dispose();b.bldGeo.far&&b.bldGeo.far.dispose();}catch(e){}b.bldGeo=null;}
   const m=b.mesh;if(m.geometry&&m.geometry!==geo)m.geometry.dispose();m.geometry=geo;m.material=[MW,MC,MG,MP];m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);

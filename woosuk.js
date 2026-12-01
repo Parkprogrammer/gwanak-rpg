@@ -27,7 +27,7 @@ let sd=223;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
 const FL=5,FH=3.85,PAR=.45,BAY=3.0,EXT=1.40;
 
 /* ───────── 지오메트리 도우미 ───────── */
-const {acc:Acc,tri,quad}=BuildingGeometry;
+const {acc:Acc,tri,quad,addFillLight}=BuildingGeometry;
 const toGeo=FacadeOpening.geometry;
 
 function pip(x,z,pts){let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i][0],zi=pts[i][1],xj=pts[j][0],zj=pts[j][1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))ins=!ins;}return ins;}
@@ -102,9 +102,6 @@ function signTex(){
   g.fillStyle="#538bbb";g.fillText("223",numberX,42);
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
 const U_FILL={value:new T.Color(0,0,0)};
-function addFill(m,key){m.onBeforeCompile=s=>{s.uniforms.wsFill=U_FILL;
-    s.fragmentShader="uniform vec3 wsFill;\n"+s.fragmentShader.replace("#include <lights_fragment_end>","#include <lights_fragment_end>\n{float sk=1.0;\n#if NUM_DIR_LIGHTS > 0\nsk=1.0-0.75*max(dot(normal,directionalLights[0].direction),0.0);\n#endif\nreflectedLight.indirectDiffuse+=wsFill*sk*BRDF_Lambert(material.diffuseColor);}");};
-  m.customProgramCacheKey=()=>"ws-fill-"+key;return m;}
 
 /* ───────── 짓기 ───────── */
 let G=null,b=null;
@@ -411,9 +408,9 @@ function build(){
 
   /* 재질, 메시 */
   const S=MOBILE?256:512;
-  const MW=addFill(new T.MeshLambertMaterial({color:"#ffffff",map:facadeAtlas(S,false),vertexColors:true,emissive:0xffd59a,emissiveMap:facadeAtlas(128,true),emissiveIntensity:0}),"w");
-  const MC=addFill(new T.MeshLambertMaterial({color:"#ffffff",map:stoneTex(),vertexColors:true}),"c");
-  const MG=addFill(new T.MeshPhongMaterial({color:"#ffffff",map:glassTex(false),vertexColors:true,specular:0x6a7a88,shininess:70,emissive:0xffd59a,emissiveMap:glassTex(true),emissiveIntensity:0}),"g");
+  const MW=addFillLight(new T.MeshLambertMaterial({color:"#ffffff",map:facadeAtlas(S,false),vertexColors:true,emissive:0xffd59a,emissiveMap:facadeAtlas(128,true),emissiveIntensity:0}),U_FILL);
+  const MC=addFillLight(new T.MeshLambertMaterial({color:"#ffffff",map:stoneTex(),vertexColors:true}),U_FILL);
+  const MG=addFillLight(new T.MeshPhongMaterial({color:"#ffffff",map:glassTex(false),vertexColors:true,specular:0x6a7a88,shininess:70,emissive:0xffd59a,emissiveMap:glassTex(true),emissiveIntensity:0}),U_FILL);
   const MS=new T.MeshLambertMaterial({map:signTex(),transparent:true,alphaTest:0.25,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
   const geo=toGeo([[CW,0],[CC,1],[CG,2]]);
   if(b.bldGeo){try{b.bldGeo.near&&b.bldGeo.near.dispose();b.bldGeo.far&&b.bldGeo.far.dispose();}catch(e){}b.bldGeo=null;}

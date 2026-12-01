@@ -32,7 +32,7 @@ const CUTZ=-287,CUTX=77,CUTE=-272;// 날개 경계(z), 입구동 동쪽 경계(x
 const zoneH=(x,z)=>z<CUTZ?HW:(x<CUTX&&z<CUTE)?HE:HT;
 
 /* ───────── 지오메트리 도우미 ───────── */
-const {acc:Acc,tri,quad}=BuildingGeometry;
+const {acc:Acc,tri,quad,addFillLight}=BuildingGeometry;
 const toGeo=FacadeOpening.geometry;
 
 function pip(x,z,pts){let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i][0],zi=pts[i][1],xj=pts[j][0],zj=pts[j][1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))ins=!ins;}return ins;}
@@ -77,9 +77,6 @@ function signTex(){const [c,g]=cv(512,128);g.clearRect(0,0,512,128);g.textAlign=
   g.fillStyle="#2c3550";g.font="bold 64px sans-serif";g.fillText("70",448,96);
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
 const U_FILL={value:new T.Color(0,0,0)};
-function addFill(m,key){m.onBeforeCompile=s=>{s.uniforms.muFill=U_FILL;
-    s.fragmentShader="uniform vec3 muFill;\n"+s.fragmentShader.replace("#include <lights_fragment_end>","#include <lights_fragment_end>\n{float sk=1.0;\n#if NUM_DIR_LIGHTS > 0\nsk=1.0-0.75*max(dot(normal,directionalLights[0].direction),0.0);\n#endif\nreflectedLight.indirectDiffuse+=muFill*sk*BRDF_Lambert(material.diffuseColor);}");};
-  m.customProgramCacheKey=()=>"mu-fill-"+key;return m;}
 
 /* ───────── 짓기 ───────── */
 let G=null,b=null;
@@ -208,8 +205,8 @@ function build(){
 
   /* 재질, 메시 */
   const S=MOBILE?256:512;
-  const MS=addFill(new T.MeshLambertMaterial({color:"#ffffff",map:stoneTex(S),vertexColors:true}),"s");
-  const MK=addFill(new T.MeshLambertMaterial({color:"#ffffff",map:capTex(),vertexColors:true}),"k");
+  const MS=addFillLight(new T.MeshLambertMaterial({color:"#ffffff",map:stoneTex(S),vertexColors:true}),U_FILL);
+  const MK=addFillLight(new T.MeshLambertMaterial({color:"#ffffff",map:capTex(),vertexColors:true}),U_FILL);
   const MG=new T.MeshPhongMaterial({color:"#ffffff",map:glassTex(false),vertexColors:true,specular:0x6f7c86,shininess:70,emissive:0xffd59a,emissiveMap:glassTex(true),emissiveIntensity:0});
   const MT=new T.MeshLambertMaterial({map:signTex(),transparent:true,alphaTest:0.25,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
   const geo=toGeo([[CS,0],[CK,1],[CG,2]]);

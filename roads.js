@@ -2231,7 +2231,9 @@ if(PCELL&&gm){const t2=clock();const GNX=GP.widthSegments,GNZ=GP.heightSegments,
         const ia=vertex(u,v),ib=vertex(u,v+size),ic=vertex(u+size,v+size),id=vertex(u+size,v);
         idx.push(ia,ib,id,ib,ic,id);
       }else{
-        const step=size%2===0?size/2:size/3;
+        // The 24-sample terrace uses three base cells on smaller screens.
+        // Keep their 8-sample boundaries if the whole terrace cell is not planar.
+        const step=size===sub && PN===3 ? size/PN : (size%2===0?size/2:size/3);
         for(let j=0;j<size;j+=step)for(let i=0;i<size;i+=step)block(u+i,v+j,step);
       }
     }

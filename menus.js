@@ -45,6 +45,7 @@ function anyOpen(){
 let titleEl=null,speedBefore=1;
 function hasContinue(){const S=SAVE();if(S&&S.list){try{return S.list().some(s=>s&&s.role);}catch(_){}}try{return !!localStorage.getItem("gwanak.rpg.v1");}catch(_){return false;}}
 function showTitle(){if(titleEl)return;speedBefore=(G.speed!=null?G.speed:1)||1;try{G.setSpeed(0);}catch(_){}
+  if($("card")&&!$("card").hidden&&$("roleGrid")){try{G.closeCard?G.closeCard():($("card").hidden=true);}catch(_){$("card").hidden=true;}}
   titleEl=document.createElement("div");titleEl.id="gm-title";titleEl.setAttribute("role","dialog");titleEl.setAttribute("aria-label","시작 화면");
   const cont=hasContinue();
   titleEl.innerHTML=`<h1 class="brand">SNU<span class="sub">Online</span></h1><div class="stripe" aria-hidden="true"></div>
@@ -62,8 +63,8 @@ function showTitle(){if(titleEl)return;speedBefore=(G.speed!=null?G.speed:1)||1;
   setTimeout(()=>{const f=titleEl&&titleEl.querySelector(".gm-big");f&&f.focus();},50);}
 function hideTitle(){if(!titleEl)return;titleEl.remove();titleEl=null;try{G.setSpeed(speedBefore||1);}catch(_){}}
 function titleAct(a){
-  if(a==="new"){hideTitle();// 역할 선택 카드가 이미 떠 있다. 없으면 RPG에 부탁
-    if($("card").hidden){const a2=A();if(a2&&a2.rolePicker)try{a2.rolePicker();}catch(_){}}}
+  if(a==="new"){hideTitle();
+    if($("card").hidden||!$("roleGrid")){const a2=A();if(window.RPGJobs&&RPGJobs.gate)try{RPGJobs.gate();}catch(_){}else if(a2&&a2.rolePicker)try{a2.rolePicker();}catch(_){}}}
   else if(a==="continue"){hideTitle();continueLast();}
   else if(a==="load"){hideTitle();open("save");}
   else if(a==="lobby"){hideTitle();open("lobby");}

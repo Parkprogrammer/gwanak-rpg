@@ -1,11 +1,11 @@
 # tex/ 와 models/hf/ 출처 (2026-11-29)
-모두 Higgsfield로 생성 (유료 플랜, 사용자 계정). 참조 사진은 위키미디어 공용 CC0 / CC BY-SA (photos/photos.json).
+아래 초기 에셋은 Higgsfield로 생성 (유료 플랜, 사용자 계정). 참조 사진은 위키미디어 공용 CC0 / CC BY-SA (photos/photos.json).
 - tex/facades/ (동별 실제 외벽, 2026-11-29 외벽 텍스처 스레드): Higgsfield 안 씀. tools/facades/gen.py 절차 생성 + CC0 사진 결(70, 84). 동별 출처, 라이선스는 tex/facades/facades.json 의 src, license, 표는 project/memory/gwanak-facades.md
 - facade-brick: GPT Image 2.6, 참조 = 법학도서관 사진(CC0)
 - facade-concrete: GPT Image 2.6, 참조 = 박물관 사진(CC0)
 - facade-glass: GPT Image 2.6, 참조 = 국제백신연구소 사진(CC BY-SA 4.0, Mccannc)
 - facade-stone: GPT Image 2.6, 참조 = 규장각 사진(CC BY-SA 4.0, Ismoon)
-- facade-dorm, facade-dark, roof-green, roof-grey, asphalt, paver, grass, forest: GPT Image 2.6 (텍스트만)
+- facade-dorm, facade-dark, roof-green, roof-grey, grass, forest: GPT Image 2.6 (텍스트만)
 - models/hf/gate.json: 정문 사진(CC0, H. Y. Shin 000) → GPT Image 2.6 정리 렌더 → Meshy 7 image-to-3D (1만 삼각형)
 - models/hf/bus.json, cat.json: GPT Image 2.6 → Meshy 7 image-to-3D
 변환: gltf-transform (텍스처 1024/512 JPEG, quantize) → glTF JSON(base64 내장).
@@ -52,3 +52,9 @@ Higgsfield 안 씀. 원본 사진을 잘라 색을 고르고(노을빛 금색 �
 - `woodland-pine.webp`는 Rico Cilliers·Rob Tuytel의 CC0 **Pine Sapling Medium** 중 B형을 Blender에 불러와 직교하는 두 방향에서 투명 배경으로 렌더링한 1024×768 아틀라스다. 발밑을 기준으로 좌우 사진을 맞췄다. [Poly Haven 원본 모델](https://polyhaven.com/a/pine_sapling_medium) · [CC0](https://polyhaven.com/license)
 - `woodland-bark.jpg`는 Rico Cilliers의 CC0 **Tree Small 02**에서 가지 껍질의 확산색 이미지 `tree_small_02_branch_diff_1k`를 256×256으로 축소한 것이다. [Poly Haven 원본 재질](https://polyhaven.com/a/tree_small_02) · [CC0](https://polyhaven.com/license)
 - 활엽수는 위에 표기된 `gate-zelkova.webp`의 잎과 가지를 공유한다. 산책로의 개별 수종과 나무 위치는 수림 분류 및 탐방로 폭을 바탕으로 배치한 시각적 표현이다.
+
+## 캠퍼스 차도와 보도
+
+- `asphalt.jpg`, `asphalt-1k.webp`, `asphalt-normal.jpg` — Amal Kumar의 2 m 아스팔트 스캔. 관악캠퍼스 공대 도로 사진에 맞춰 갈색 바인더를 회색으로 조정하고 골재 명암을 유지했다. [Poly Haven · Asphalt 05](https://polyhaven.com/a/asphalt_05)
+- `paver.jpg`, `paver-1k.webp`, `paver-normal.jpg` — Charlotte Baglioni의 2 m 헤링본 포장 스캔. 벽돌별로 회갈색·적갈색을 입히고 줄눈과 마모 형상은 원본을 사용했다. [Poly Haven · Herringbone Pavement](https://polyhaven.com/a/herringbone_pavement)
+- 두 스캔의 라이선스는 [CC0](https://polyhaven.com/license)다.

@@ -3,6 +3,8 @@
    키는 화면에 나오는 한국어, 숫자는 {#}, 아무 글자는 {s}. 새 콘텐츠는 가능하면 여기보다 I18N.L(ko,en)이나 데이터 en 필드로. */
 /* Campus building references, physical signs, and photo views. */
 I18N.add({
+  "신림동": "Sillim-dong",
+  "입구역": "Entrance Station",
   "액체질소": "Liquid nitrogen",
   "정림건축 준공기록 · 지상 5층, 지하 1층": "Junglim Architecture’s completion record lists five aboveground floors and one basement level.",
   "2020 대한건축사협회 건축사 작품 기록, 서울시 건축물대장 표제부(지상 6·지하 1층, 28.5m)": "The 2020 Korean Institute of Registered Architects project record and Seoul’s building register list six aboveground floors, one basement level, and a height of 28.5 m.",

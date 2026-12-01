@@ -616,8 +616,8 @@ function impTick(force){if(!IMP.on)return;const c=G.camera.position,p=G.P;const 
 /* 노면 밝기(사용자 2026-11-29 "도로랑 맵이 좀 더 밝으면, 날씨 화창할 때 잘 드러나게"): roads.js 아스팔트(텍스처 평균 sRGB 72, 반사율 ~4.5%로 거의 검정)와
    보도블록 재질 색에 배율을 곱한다. 늘 1.5배(실제 낡은 아스팔트 반사율 ~7%), 맑은 낮(해 고도 8~25도 위, 비 없음)에는 2.9배(~13%, 밝은 회색)까지.
    roads.js 의 젖은 노면(Roads.wet)은 그대로 곱해 비 오면 어둡게. 재질 색만 바꾸므로 그리기 호출, 텍스처 추가 없음 */
-const RL={mats:null,t:0,base:new Map(),g:1};
-function roadLift(deg,k){const now=performance.now();if((!RL.mats||RL.mats.size<2)&&now-RL.t>3000){RL.t=now;const s=new Set();G.scene.traverse(o=>{if(o.isMesh&&(o.name==="roads-asphalt"||o.name==="roads-sidewalk")&&o.material&&!Array.isArray(o.material))s.add(o.material);});RL.mats=s;}
+const RL={mats:new Set(),t:0,base:new Map(),g:1};
+function roadLift(deg,k){const now=performance.now();if(RL.mats.size<2&&now-RL.t>3000){RL.t=now;const s=new Set();G.scene.traverse(o=>{if(o.isMesh&&(o.name==="roads-asphalt"||o.name==="roads-sidewalk")&&o.material&&!Array.isArray(o.material))s.add(o.material);});RL.mats=s;}
   for(const m of RL.mats)if(!m.userData.gwWear)patchWear(m);
   if(!RL.mats.size)return;const clear=sstep(8,25,deg)*(1-clamp(k*1.5,0,1));const wet=window.Roads&&Roads.wet?Roads.wet():0;
   for(const m of RL.mats){let b=RL.base.get(m);if(!b){b=m.color.clone().multiplyScalar(1/Math.max(0.2,1-0.38*wet));RL.base.set(m,b);}

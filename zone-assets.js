@@ -402,7 +402,12 @@ function placeItem(z,P,kind,n,mode){const it=ITEM[kind];if(!it)return 0;let got=
 function lamps(z,P){if(!z.lamp)return 0;const geo=proto("lamp_"+z.lamp,G_["lamp_"+z.lamp]),g=GLOW[z.lamp];let n=0,last=[];const max=Math.round((LOW?14:26));
   const cand=P.path.filter(s=>!s.used).slice();cand.sort((a,b)=>a.px-b.px||a.pz-b.pz);
   for(const s of shuffle(cand,mkR(z.id+"L"))){if(n>=max)break;if(last.some(q=>Math.hypot(q[0]-s.x,q[1]-s.z)<20))continue;if(!ok(s.x,s.z,0.3,{bpad:0.5,tries:1}))continue;
-    claim(s.x,s.z,0.3);const y=groundY(s.x,s.z);bake(z.st,geo,s.x,y,s.z,s.yaw);const q=lw(s.x,y,s.z,s.yaw,g[0],g[1],g[2]);z.glow.push(q);last.push([s.x,s.z]);n++;}
+    // A path-side light needs a level footing on the shoulder, including beside terraced roads.
+    const y=groundY(s.x,s.z);
+    const feet=[[.16,.16],[.16,-.16],[-.16,.16],[-.16,-.16]]
+      .map(([dx,dz])=>groundY(s.x+dx,s.z+dz));
+    if(Math.max(...feet)-Math.min(...feet)>.12)continue;
+    claim(s.x,s.z,0.3);bake(z.st,geo,s.x,y,s.z,s.yaw);const q=lw(s.x,y,s.z,s.yaw,g[0],g[1],g[2]);z.glow.push(q);last.push([s.x,s.z]);n++;}
   z.n.lamp=n;return n;}
 function mkR(seed){let s=0;for(const ch of String(seed))s=(s*31+ch.charCodeAt(0))%2147483647;s=s||7;return ()=>{s=(s*16807)%2147483647;return (s-1)/2147483646;};}
 

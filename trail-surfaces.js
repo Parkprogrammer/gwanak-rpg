@@ -1,12 +1,11 @@
-/* The 10 m land-cover grid cannot resolve the width of a footpath at walking distance.
-   Drape each unpaved OSM centreline over the same ground surface the player stands on. */
+/* Map pedestrian surfaces at their surveyed widths on the ground the player stands on. */
 (function () {
   "use strict";
   const roads = window.Roads;
   if (!roads || roads.off) return;
   function build() {
     const owners=[window.Trails,window.Garden].filter(Boolean);
-    if(owners.some(owner=>!owner.ready&&!owner.off&&!owner.error)){
+    if([...owners,window.B75].some(owner=>owner&&!owner.ready&&!owner.off&&!owner.error)){
       setTimeout(build,250);return;
     }
     // Both campus landscapers cut their paths at existing OSM vertices. Skip
@@ -22,8 +21,9 @@
     if (!g || !walks) return;
     const [xmin, zmin, xmax, zmax] = g.D.bounds;
     const chunks = new Map();
+    const texture=window.NatureKit.trailSoilTexture(g.renderer);
     const material = new T.MeshLambertMaterial({
-      color: 0xa58c6c, transparent: true, depthWrite: false, polygonOffset: true,
+      map: texture, transparent: true, depthWrite: false, polygonOffset: true,
       polygonOffsetFactor: -2, polygonOffsetUnits: -2, alphaTest: 0.015
     });
     // A ragged transition within the outer few cm avoids two perfectly straight kerbs of soil.
@@ -38,11 +38,6 @@
 #endif
         #include <alphatest_fragment>`);
     };
-    const texture = new T.TextureLoader().load("terrain/trail-ground.jpg", () => {
-      material.map=texture;material.color.set(0xffffff);material.needsUpdate=true;
-    });
-    texture.colorSpace=T.SRGBColorSpace;texture.wrapS=texture.wrapT=T.RepeatWrapping;
-    texture.anisotropy=Math.min(8,g.renderer.capabilities.getMaxAnisotropy());
 
     function section(x,z,nx,nz,half,travel) {
       return [-1,0,1].map(sign => {
@@ -52,8 +47,8 @@
       });
     }
     function strip(prev,next) {
-      const [x,,z]=next[1];
-      if(x<xmin||x>xmax||z<zmin||z>zmax)return;
+      const [x,,z]=next[1],[ax,,az]=prev[1];
+      if(Math.max(ax,x)<xmin||Math.min(ax,x)>xmax||Math.max(az,z)<zmin||Math.min(az,z)>zmax)return;
       const key=Math.floor(x/175)+","+Math.floor(z/175);
       if(!chunks.has(key))chunks.set(key,{pos:[],uv:[],verge:[],indices:[]});
       const batch=chunks.get(key),offset=batch.verge.length;
@@ -63,10 +58,9 @@
       batch.indices.push(offset,offset+1,offset+3,offset+1,offset+4,offset+3,
                          offset+1,offset+2,offset+4,offset+2,offset+5,offset+4);
     }
-    for(const [i,road] of g.D.r.entries()){
-      if(!walks.isDirtTrail(road,i))continue;
-      const pts=road.p.filter((p,j,a)=>!j||Math.hypot(p[0]-a[j-1][0],p[1]-a[j-1][1])>.05);
-      if(pts.length<2)continue;
+    function pathFrame(points) {
+      const pts=points.filter((p,j,a)=>!j||Math.hypot(p[0]-a[j-1][0],p[1]-a[j-1][1])>.05);
+      if(pts.length<2)return null;
       const normals=pts.slice(1).map(([x,z],j)=>{
         const dx=x-pts[j][0],dz=z-pts[j][1],len=Math.hypot(dx,dz);
         return [-dz/len,dx/len];
@@ -76,6 +70,90 @@
         const denom=Math.max(.6,1+a[0]*b[0]+a[1]*b[1]);
         return [(a[0]+b[0])/denom,(a[1]+b[1])/denom];
       });
+      return {pts,joins};
+    }
+    // An unmeasured crossing approach spans the painted zebra. Its width across
+    // the walking direction is the road-aligned stripe width projected onto it.
+    const marked=new Map(roads.crossings().filter(c=>c.markings==="marked").map(c=>[c.id,c]));
+    const crossingWidths=new Map();
+    for(const site of window.CampusRoadSurvey?.crossings||[]){
+      const c=marked.get(site.node);if(!c)continue;
+      const dx=c.banks[1][0]-c.banks[0][0],dz=c.banks[1][1]-c.banks[0][1];
+      const width=c.width*Math.abs(dx*c.dir[1]-dz*c.dir[0])/Math.hypot(dx,dz);
+      crossingWidths.set(site.p.join(","),width);
+    }
+    const paved=[],plazas=[...(window.EastRoadDetails?.aprons||[])],bridges=[];
+    // The 906 campus-map photograph (F_BUILD_0000198) shows a grass island between
+    // the entrance walk and the long wing. The OSM polygon contains the entire court.
+    const lawn906=[[612.9,-42.35],[621.65,-46.15],[623.3,-45.75],[623.6,-40.25],
+      [622.3,-39.55],[614.3,-36.65],[613.45,-36.9]];
+    if(window.KYUJANGGAK?.forecourt)plazas.push({ring:KYUJANGGAK.forecourt,surface:"forecourt-stone"});
+    // Three mapped sides of the student centre court. The 2011 interior panorama,
+    // 2025 approach and aerial show paving around separate planted beds.
+    const studentCourt=g.D.r[525]?.p;
+    if(studentCourt?.length===4&&studentCourt[0][0]===-89.4){
+      const [a,b,,d]=studentCourt;
+      const point=(u,v)=>[a[0]+(b[0]-a[0])*u+(d[0]-a[0])*v,a[1]+(b[1]-a[1])*u+(d[1]-a[1])*v];
+      const bed=(lo,hi)=>[[lo,.28],[hi,.28],[hi,.70],[lo,.70]].map(([u,v])=>point(u,v));
+      plazas.push({ring:studentCourt,holes:[bed(.08,.42),bed(.55,.90)],surface:"forecourt-stone"});
+    }
+    // The paved 25–26 passage meets the cross passage (way 539). Fit its
+    // edges to the two surveyed facades, including the offset at the north end.
+    plazas.push({ring:[[-66.2,327.8],[-68.1,341.6],[-75.7,360.1],[-80.4,358.3],
+      [-75.5,348.8],[-67.5,328.2]],surface:"asphalt"});
+    let residenceCourt=false;
+    for(const [i,road] of g.D.r.entries()){
+      const tags=window.CampusRoadSurvey?.ways[i]||{};
+      if(!road.tu&&tags.bridge&&tags.bridge!=="no"&&/^(footway|path|pedestrian)$/.test(road.t)){
+        bridges.push({road,tags,index:i});continue;
+      }
+      if(!road.tu&&road.t==="pedestrian"&&tags.area==="yes"&&!tags.bridge){
+        if(tags.id===482456391){
+          // Continue to both real wall faces: the surveyed outer margin stops short
+          // of the colonnade. The western part keeps the campus square's brick bond.
+          const [west,corner,left,,right,north,outer1,outer2]=road.p;
+          const seam=[609.75,-22.41];
+          plazas.push({ring:[west,corner,left,seam,north,outer1,outer2],surface:"paving_stones"});
+          plazas.push({ring:[left,[615.7,-52.7],[630,-55],[635.1,-55.9],[639.4,-30.8],right,seam],
+            holes:[lawn906],surface:"residence-stone"});
+          plazas.push({ring:lawn906,surface:"residence-lawn"});
+          residenceCourt=true;
+        }else plazas.push({ring:road.p,surface:"paving_stones"});
+        continue;
+      }
+      const surface=walks.pavedSurface(road,i);
+      if(!surface&&!walks.isDirtTrail(road,i))continue;
+      // The law library film (2019, 09:55) looks from the service lane across a
+      // stone forecourt. Its right edge meets the existing atrium steps. The
+      // angled left verge narrows to the mapped path towards building 15.
+      let points=road.p;
+      if(tags.id===456487341){
+        const [a,b]=points,dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+        const station=(s,w)=>[a[0]+(s*dx-w*dz)/length,a[1]+(s*dz+w*dx)/length];
+        const half=walks.width(road,i)/2;
+        const outline=[[-3.86,-7.60],[-4.38,3],[-5.63,8.40],[-1.80,8.35],
+          [5.86,8.81],[5.97,1.22],[7.47,1.32],[7.56,.18],[25.51,1.47],
+          [25.43,2.61],[26.92,2.71],[30,half],[30,-half],[24,-2.8],
+          [19,-4.3],[11,-6.5],[5.5,-7.60]];
+        plazas.push({ring:outline.map(([s,w])=>station(s,w)),surface:"forecourt-stone"});
+        points=[station(30,0),b];
+      }else if(tags.id===456487339){
+        // The brick walk stops at the western edge of that stone court.
+        points=[points[0],[39.41,5.35]];
+      }
+      const frame=pathFrame(points);
+      if(!frame)continue;
+      const {pts,joins}=frame;
+      if(surface){
+        let width=walks.width(road,i);
+        if(tags.footway==="crossing"&&!tags.width)
+          for(const p of pts)width=Math.max(width,crossingWidths.get(p.join(","))||0);
+        // Grey stone paths at 38, the law library, the shuttle plaza and 153.
+        // Keep mapped red-brick walks elsewhere, including the athletics frontage.
+        const stonePath=[359,465,588,720,826].includes(i);
+        paved.push({pts,joins,surface:stonePath?"forecourt-stone":surface,width});
+        continue;
+      }
       const half=walks.width(road,i)*.5;
       let travel=(i%11)*.73,previous=section(...pts[0],...joins[0],half,travel);
       for(let j=1;j<pts.length;j++){
@@ -94,14 +172,127 @@
     }
     const group=new T.Group();group.name="campus-unpaved-trails";
     for(const batch of chunks.values()){
-      const geo=new T.BufferGeometry();
-      geo.setAttribute("position",new T.Float32BufferAttribute(batch.pos,3));
-      geo.setAttribute("uv",new T.Float32BufferAttribute(batch.uv,2));
-      geo.setAttribute("verge",new T.Float32BufferAttribute(batch.verge,1));
-      geo.setIndex(batch.indices);geo.computeVertexNormals();geo.computeBoundingSphere();
+      const geo=roads.fitTrailGeometry(out=>{
+        for(let k=0;k<batch.verge.length;k++){
+          out.v(batch.pos[k*3],batch.pos[k*3+1],batch.pos[k*3+2],0,1,0,
+            batch.uv[k*2],batch.uv[k*2+1],batch.verge[k],0,0);
+        }
+        out.i=batch.indices;
+      });
+      // The surface fitter interpolates the signed edge coordinate across DEM cuts.
+      // Reuse its red component for the feather and drop the temporary colour attribute.
+      const colors=geo.getAttribute("color");
+      const edge=Float32Array.from({length:colors.count},(_,k)=>colors.getX(k));
+      geo.setAttribute("verge",new T.BufferAttribute(edge,1));geo.deleteAttribute("color");
+      geo.computeVertexNormals();
       const mesh=new T.Mesh(geo,material);mesh.receiveShadow=true;group.add(mesh);
     }
     g.scene.add(group);
+
+    const textureMaterial=(path,tint)=>{
+      const map=new T.TextureLoader().load(path);map.colorSpace=T.SRGBColorSpace;
+      map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=Math.min(8,g.renderer.capabilities.getMaxAnisotropy());
+      return new T.MeshLambertMaterial({color:tint,map,vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
+    };
+    const wood=roads.plankMaterial;
+    const concrete=textureMaterial("tex/gate-granite.jpg",0xdad7d0);
+    const earth=new T.MeshLambertMaterial({map:texture,color:0xeee3d5,vertexColors:true});
+    const sidewalks=window.CampusFootbridges.build(g,roads,walks,bridges,owned,segmentKey,{wood,concrete,earth});
+    // Existing road bridges own their raised kerb and sidewalk. Continue the survey
+    // at terrain level beneath them so the banks meet the sidewalk at each end.
+    for(const {points,width} of sidewalks){
+      const frame=pathFrame(points);if(frame)paved.push({...frame,surface:"paving_stones",width});
+    }
+    const lawn=residenceCourt?textureMaterial("tex/grass.jpg",0xffffff):null;
+    if(lawn){
+      const dry={value:0};
+      lawn.onBeforeCompile=shader=>{
+        shader.uniforms.dryGrass=dry;
+        shader.fragmentShader="uniform float dryGrass;\n"+shader.fragmentShader.replace("#include <map_fragment>",`#include <map_fragment>
+          float blades=dot(diffuseColor.rgb,vec3(.21,.72,.07));
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.29,.15)*(.65+3.5*blades),dryGrass);`);
+      };
+      lawn.onBeforeRender=()=>{
+        const season=document.body.dataset.season||"spring";
+        dry.value=season==="winter"?.92:season==="autumn"?.53:
+          season==="spring"?Math.max(0,.87-.022*Math.max(0,g.dayIdx()-30)):0;
+      };
+    }
+    const materials={wood,"forecourt-stone":concrete,"concrete:lanes":concrete,"residence-stone":concrete,"residence-lawn":lawn};
+    const surfaces=["forecourt-stone","paving_stones","asphalt","wood","concrete:lanes"];
+    if(residenceCourt)surfaces.push("residence-stone","residence-lawn");
+    for(const surface of surfaces){
+      roads.addWalkwayMesh(surface,batch=>{
+        const ends=new Map(),tile=2;
+        function vertex(x,z,u,v,lift){
+          const height=roads.groundHeight;
+          const nx=height(x-.5,z)-height(x+.5,z),nz=height(x,z-.5)-height(x,z+.5);
+          const n=Math.hypot(nx,1,nz);
+          return batch.v(x,height(x,z)+lift,z,nx/n,1/n,nz/n,u/tile,v/tile,1,1,1);
+        }
+        for(const plaza of plazas){
+          if(plaza.surface!==surface)continue;
+          const pts=plaza.ring.slice(),holes=plaza.holes||[];
+          if(pts.length>1&&pts[0][0]===pts.at(-1)[0]&&pts[0][1]===pts.at(-1)[1])pts.pop();
+          if(pts.length<3)continue;
+          // Rotate the common bond along the long edge of each court; the concave
+          // corners follow the surveyed OSM perimeter.
+          let dx=1,dz=0,length=0;
+          for(let j=0;j<pts.length;j++){
+            const a=pts[j],b=pts[(j+1)%pts.length],d=Math.hypot(b[0]-a[0],b[1]-a[1]);
+            if(d>length){length=d;dx=(b[0]-a[0])/d;dz=(b[1]-a[1])/d;}
+          }
+          const ids=pts.concat(...holes).map(([x,z])=>vertex(x,z,x*dx+z*dz,-x*dz+z*dx,.010));
+          const shape=ring=>ring.map(([x,z])=>new T.Vector2(x,z));
+          for(const [a,b,c] of T.ShapeUtils.triangulateShape(shape(pts),holes.map(shape)))
+            batch.tri(ids[a],ids[b],ids[c],[0,1,0]);
+        }
+        for(const way of paved){
+          if(way.surface!==surface)continue;
+          const {pts,joins,width}=way,half=width/2;
+          let travel=0;
+          for(let j=1;j<pts.length;j++){
+            const a=pts[j-1],b=pts[j],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
+            const outside=Math.max(a[0],b[0])+width<xmin||Math.min(a[0],b[0])-width>xmax||
+              Math.max(a[1],b[1])+width<zmin||Math.min(a[1],b[1])-width>zmax;
+            if(!outside&&!owned.has(segmentKey(a,b))){
+              const sections=Math.ceil(len/5);
+              let previous=null;
+              for(let k=0;k<=sections;k++){
+                const t=k/sections,x=a[0]+t*dx,z=a[1]+t*dz;
+                const nx=joins[j-1][0]+t*(joins[j][0]-joins[j-1][0]);
+                const nz=joins[j-1][1]+t*(joins[j][1]-joins[j-1][1]);
+                const offsets=surface==="concrete:lanes"?[-half,-.24*half,.24*half,half]:[-half,half];
+                const row=offsets.map(w=>surface==="wood"?vertex(x+w*nx,z+w*nz,w,2*(travel+t*len),.012):
+                  vertex(x+w*nx,z+w*nz,travel+t*len,w,.012));
+                if(previous)for(let l=0;l<row.length;l+=2)batch.quad(previous[l],previous[l+1],row[l+1],row[l],[0,1,0]);
+                previous=row;
+              }
+              for(const [k,p] of [[j-1,a],[j,b]]){
+                const key=p.join(",");
+                const join=ends.get(key)||{x:p[0],z:p[1],half,degree:0,terminal:false};
+                join.degree++;join.half=Math.min(join.half,half);
+                join.terminal ||= k===0||k===pts.length-1;
+                ends.set(key,join);
+              }
+            }
+            travel+=len;
+          }
+        }
+        // Separate OSM ways can meet at an angle. Fill the wedge between their end cuts.
+        for(const {x,z,half,degree,terminal} of ends.values()){
+          if(!terminal||degree<2)continue;
+          const center=vertex(x,z,0,0,.009),rim=[];
+          for(let j=0;j<12;j++){
+            const a=-j*Math.PI/6,dx=Math.cos(a)*half,dz=Math.sin(a)*half;
+            rim.push(vertex(x+dx,z+dz,dx,dz,.009));
+          }
+          for(let j=0;j<rim.length;j++)batch.tri(center,rim[j],rim[(j+1)%rim.length],[0,1,0]);
+        }
+      },materials[surface]);
+    }
+    walks.surfacesReady=true;
+    dispatchEvent(new Event("gwanak:pavedwalkways"));
   }
   const start=()=>roads.whenReady(build);
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});

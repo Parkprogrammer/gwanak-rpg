@@ -42,7 +42,7 @@ console.log(PRE+'hill',JSON.stringify(hp));
 await p.evaluate(()=>{const g=__g,h=window.__hill;if(!h)return;const nx=-h.dz,nz=h.dx,y=g.hAt(h.x,h.z);g.P.x=h.x+nx*16;g.P.z=h.z+nz*16;window.__cam=[h.x+nx*30-h.dx*4,y+7,h.z+nz*30-h.dz*4,h.x,y+1,h.z];});
 await p.waitForTimeout(3500);await p.screenshot({path:`${OUT}/${PRE}hill.png`});
 const pose=await p.evaluate(()=>{const out=[];const f=o=>({pitch:+(o.rotation.x*57.3).toFixed(1),roll:+(o.rotation.z*57.3).toFixed(1),order:o.rotation.order});
-  for(const b of __g.buses)if(Math.hypot(b.x-window.__hill.x,b.z-window.__hill.z)<40)out.push({bus:1,...f(b.mesh)});for(const t of ASSETS.traffic.slice(0,2))out.push({car:1,x:Math.round(t.o.position.x),z:Math.round(t.o.position.z),...f(t.o)});out.push({roads:window.Roads&&{pen:Roads.stats.pen,painted:Roads.stats.paintedCells,ms:Roads.stats.ms,verts:Roads.stats.verts,veg:Roads.vegCleared,hiddenForest:Roads.stats.hiddenForestTrees}});return out;});
+  for(const b of __g.buses)if(Math.hypot(b.x-window.__hill.x,b.z-window.__hill.z)<40)out.push({bus:1,...f(b.mesh)});for(const t of ASSETS.traffic.slice(0,2))out.push({car:1,x:Math.round(t.o.position.x),z:Math.round(t.o.position.z),...f(t.o)});out.push({roads:window.Roads&&{fitMs:Roads.stats.fitMs,painted:Roads.stats.paintedCells,ms:Roads.stats.ms,verts:Roads.stats.verts,veg:Roads.vegCleared,hiddenForest:Roads.stats.hiddenForestTrees}});return out;});
 console.log(PRE+'pose',JSON.stringify(pose));
 // 3) 정문 앞 도로
 await p.evaluate(()=>{const g=__g;const [x,z,dx,dy,dz]=[-205,-345,-10,9,-34];const y=g.hAt(x,z);g.P.x=x+dx*0.3;g.P.z=z+dz*0.3;window.__cam=[x+dx,y+dy,z+dz,x,y+1.5,z];});

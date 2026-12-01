@@ -12,11 +12,11 @@
   };
   const pos = (x,y,z) => [x,y,z];
   let state;
-  const api=window.MountainTrailArt={mount,update};
+  const api=window.MountainTrailArt={mount,update,start};
 
-  function material(g,file,tint,feather=false,smallStructure=false) {
-    const map=file && new T.TextureLoader().load(file);
-    if(map){map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;
+  function material(g,source,tint,feather=false,smallStructure=false) {
+    const map=typeof source==="string"?new T.TextureLoader().load(source):source;
+    if(typeof source==="string"){map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;
       map.anisotropy=Math.min(6,g.renderer.capabilities.getMaxAnisotropy());}
     const mat=new T.MeshLambertMaterial({map:map||null,color:tint,vertexColors:true,
       transparent:feather,depthWrite:!feather,alphaTest:feather?.01:0,
@@ -74,21 +74,30 @@
       if(last)quad(batch,last[0],last[1],pair[0],pair[1],square);last=pair;
     }
   }
+  function start() {
+    const g=window.__g;
+    if(state||!g?.D.hiking||!window.MountainTerrain?.mesh)return;
+    const build=()=>mount(g,g.D.hiking);
+    if(window.Roads&&!Roads.off)Roads.whenReady(build);else build();
+  }
   function mount(g,data) {
     if(state)return api;
     const root=new T.Group();root.name="gwanak-mountain-trails";g.scene.add(root);
     const nodes=data.nodes,bounds=g.D.bounds;
     const inCampus=(x,z)=>x>=bounds[0]&&x<=bounds[2]&&z>=bounds[1]&&z<=bounds[3];
-    const ground=g.hAt;
+    const ground=g.hAt,roadMaterials=window.Roads?.surfaceMaterials;
+    const soilMap=window.NatureKit?.trailSoilTexture?.(g.renderer)||"terrain/trail-ground.jpg";
     const mat={
-      soil:material(g,"terrain/trail-ground.jpg",0xeee5d8,true),
+      soil:material(g,soilMap,0xeee5d8,true),
       granite:material(g,"terrain/trail-bedrock.jpg",0xfff7e9,true),
       stone:material(g,"terrain/trail-bedrock.jpg",0xe1d5c1,false,true),
-      gravel:material(g,"terrain/trail-ground.jpg",0xcac3b5,true),
-      asphalt:material(g,"tex/asphalt.jpg",0xc3c3bf), paving:material(g,"tex/paver.jpg",0xd0c7b6),
+      gravel:material(g,soilMap,0xcac3b5,true),
+      asphalt:roadMaterials?.asphalt||material(g,"tex/asphalt.jpg",0xc3c3bf),
+      paving:roadMaterials?.paving||material(g,"tex/paver.jpg",0xd0c7b6),
       plank:material(g,"terrain/trail-planks.jpg",0xffe2bc,false,true),
       steel:material(g,null,0x797a72,false,true),rail:material(g,null,0x79695a)
     };
+    mat["ridge-rock"]=material(g,mat.stone.map,0xf2ecdc,false,true);
     const summit=data.places.find(p=>p.id===442878166);
     state={g,nodes,root,ground,mat,inCampus,// The mapped peak node is on the face below Seoul's surveyed 630 m contour.
       summit:summit?[nodes[summit.node][0]+.8,nodes[summit.node][1]-4.2]:null,
@@ -129,11 +138,12 @@
     const bridge=way.bridge && way.bridge!=="no";
     const overall=dist[dist.length-1],g=state.ground;
     const deck=bridge && overall<=55 ? [g(...pts[0]),g(...pts[pts.length-1])] : null;
+    let textureStation=0;
     for(let j=0;j<pts.length-1;j++){
       const a=pts[j],b=pts[j+1],len=dist[j+1]-dist[j];
       const taggedCount=parseInt(way.step_count,10);
       const steps=way.type==="steps";
-      const rise=Math.abs(g(...b)-g(...a));
+      const rise=Math.abs(g(...b)-g(...a)),surfaceLength=Math.hypot(rise,len);
       const spacing=steps ? (taggedCount>0?clamp(overall/taggedCount,.18,2.5):clamp(.17*len/Math.max(rise,.01),.27,.76)) : 1.8;
       const n=Math.ceil(len/spacing);
       // KTC recorded the material at an OSM node. Keep the observation on
@@ -147,7 +157,7 @@
           const k=key(ix,iz);if(!state.segments.has(k))state.segments.set(k,[]);state.segments.get(k).push(seg);
         }
       const section=t=>({x:mix(a[0],b[0],t),z:mix(a[1],b[1],t),nx:mix(joins[j][0],joins[j+1][0],t),
-        nz:mix(joins[j][1],joins[j+1][1],t),d:dist[j]+len*t});
+        nz:mix(joins[j][1],joins[j+1][1],t),d:dist[j]+len*t,textureStation:textureStation+surfaceLength*t});
       let from=section(0);
       for(let i=1;i<=n;i++){
         const to=section(i/n),x=(from.x+to.x)/2,z=(from.z+to.z)/2;
@@ -159,7 +169,9 @@
         cell.spans.push({from,to,width,way,steps,deck,overall,surveyed});
         from=to;state.stats.spans++;
       }
+      textureStation+=surfaceLength;
     }
+    if(way.id===337498790)indexRadarApproach(pts);
   }
   function edge(row,w) {return [row.x+row.nx*w,row.z+row.nz*w];}
   function surface(s) {
@@ -169,7 +181,7 @@
     if(/metal|steel|metal_grid/.test(r))return "steel";
     if(s.steps)return "stone";
     if(/asphalt/.test(r)||!r&&/^(service|residential|cycleway)$/.test(w.type))return "asphalt";
-    if(/paving|concrete|paved|cobblestone/.test(r))return "paving";
+    if(/^(paving_stones|concrete|paved|cobblestone)(:|$)/.test(r))return "paving";
     if(/rock|stone/.test(r))return "granite";
     if(/gravel|sand/.test(r))return "gravel";
     const p=state.summit;
@@ -178,55 +190,73 @@
     return "soil";
   }
   function strip(s,batch,type) {
-    const natural=["soil","granite","gravel"].includes(type);
+    const natural=type==="soil"||type==="granite"||type==="gravel";
     const sides=natural?[-1,-.69,0,.69,1]:[-1,0,1];
-    const sample=row=>sides.map(f=>{
+    const span=type==="granite"?5:(natural?2.5:2);
+    function sample(row,f) {
       const ripple=natural?1+.07*Math.sin(row.x*.81+row.z*.64+f*3):1;
-      const [x,z]=edge(row,s.width*f*.5*ripple);
-      return {p:pos(x,state.ground(x,z)+.042,z),uv:[x/(type==="granite"?5:2.5),z/(type==="granite"?5:2.5)]};
-    });
-    function drape(from,to,left,right,depth){
-      const middle={x:(from.x+to.x)/2,z:(from.z+to.z)/2,nx:(from.nx+to.nx)/2,nz:(from.nz+to.nz)/2};
-      if(depth<3){
-        const mid=sample(middle);
-        // At a contour break the straight chord between samples can pierce
-        // the bedrock or hover. Refine just those strips, including their rims.
-        if(mid.some((v,i)=>Math.abs(v.p[1]-(left[i].p[1]+right[i].p[1])/2)>.065)){
-          drape(from,middle,left,mid,depth+1);drape(middle,to,mid,right,depth+1);return;
-        }
-      }
-      for(let i=0;i<sides.length-1;i++){
-        const p=[left[i],left[i+1],right[i],right[i+1]];
-        const alpha=natural?p.map((_,k)=>Math.abs(sides[i+(k%2)])===1?0:1):null;
-        quad(batch,...p.map(v=>v.p),p.map(v=>v.uv),1,alpha);
-      }
+      const off=s.width*f*.5*ripple,[x,z]=edge(row,off);
+      return [x,z,row.textureStation/span,off/span,natural&&Math.abs(f)===1?0:1];
     }
-    drape(s.from,s.to,sample(s.from),sample(s.to),0);
+    const left=sides.map(f=>sample(s.from,f)),right=sides.map(f=>sample(s.to,f));
+    const write=(poly,height)=>groundFace(batch,poly,height);
+    for(let i=0;i<sides.length-1;i++){
+      MountainTerrain.drapePolygon([left[i],left[i+1],right[i]],write);
+      MountainTerrain.drapePolygon([right[i],left[i+1],right[i+1]],write);
+    }
+  }
+  function groundFace(batch,poly,height,lift=.035){
+    const start=batch.pos.length/3;
+    for(const [x,z,u,v,alpha] of poly){
+      batch.pos.push(x,height(x,z)+lift,z);batch.uv.push(u,v);batch.col.push(1,1,1,alpha);
+    }
+    for(let j=1;j+1<poly.length;j++)batch.idx.push(start,start+j,start+j+1);
   }
   function tread(s,batch,type) {
+    const half=s.width/2,ground=state.ground;
+    // On a steep traverse the uphill stones sit deeper in the slope. Fit separate
+    // level stones across the tread rather than propping the whole flight high above its downhill rim.
+    let stones=1;
+    if(s.steps&&type==="stone"){
+      const crossfall=row=>Math.abs(ground(...edge(row,-half))-ground(...edge(row,half)));
+      const drop=Math.max(crossfall(s.from),crossfall(s.to));
+      stones=Math.min(Math.max(1,Math.floor(s.width/.22)),Math.max(1,Math.ceil(drop/.24)));
+    }
+    for(let i=0;i<stones;i++)
+      treadBlock(s,batch,type,-half+s.width*i/stones,-half+s.width*(i+1)/stones);
+  }
+  function treadBlock(s,batch,type,left,right) {
     const {from,to,width}=s,ground=state.ground;
-    const corners=[edge(from,-width/2),edge(from,width/2),edge(to,-width/2),edge(to,width/2)];
+    const corners=[edge(from,left),edge(from,right),edge(to,left),edge(to,right)];
     const feet=corners.map(([x,z])=>ground(x,z));
     const level=row=>{
       const y=ground(row.x,row.z);
       if(!s.deck)return y;
       return Math.max(y,mix(s.deck[0],s.deck[1],row.d/s.overall));
     };
-    const high=Math.max(level(from),level(to))+.07;
-    // Natural bank meets the uphill edge. Raising a whole flight to the
-    // higher verge on a traverse produces a long, unsupported retaining wall.
+    // A stone tread has a level top and a retaining face on the downhill side.
+    // Include interior summits of the TIN, not only the four corners of a step.
+    let high=Math.max(...feet)+.055;
+    if(s.deck)high=Math.max(high,level(from)+.055,level(to)+.055);
+    if(s.steps){
+      MountainTerrain.drapePolygon([corners[0],corners[1],corners[3],corners[2]],(poly,height)=>{
+        for(const [x,z] of poly)high=Math.max(high,height(x,z)+.055);
+      });
+    }
     const y0=s.steps?high:Math.max(feet[0],feet[1],level(from))+.075;
     const y1=s.steps?high:Math.max(feet[2],feet[3],level(to))+.075;
     const top=corners.map(([x,z],i)=>pos(x,i<2?y0:y1,z));
-    const low=corners.map(([x,z],i)=>pos(x,Math.min(feet[i]-.025,top[i][1]-.07),z));
+    // Open the space below a mapped bridge instead of extending each panel to the stream bed.
+    const low=top.map(([x,y,z],i)=>pos(x,s.deck?y-.18:Math.min(feet[i]-.025,y-.07),z));
     const d=from.d,span=to.d-d,phase=noise(s.way.id,Math.floor(d*11),13);
     const uv=type==="plank" ? [[0,d],[width/2.4,d],[0,d+span],[width/2.4,d+span]] :
       corners.map(([x,z])=>[x*1.18,z*1.18]);
     const shade=s.steps?.88+.12*phase:1;
     quad(batch,...top,uv,shade);
     for(const [a,b] of [[1,0],[0,2],[3,1],[2,3]]){
-      const run=Math.hypot(top[a][0]-top[b][0],top[a][2]-top[b][2]),v=(Math.floor(phase*5)+.1)/6;
-      const uvFace=[[0,v],[run/2.4,v],[0,v+.12],[run/2.4,v+.12]];
+      if(s.deck&&((a===1&&from.d>.01)||(a===2&&to.d<s.overall-.01)))continue;
+      const run=Math.hypot(top[a][0]-top[b][0],top[a][2]-top[b][2]);
+      const uvFace=[[0,top[a][1]/2.4],[run/2.4,top[b][1]/2.4],[0,low[a][1]/2.4],[run/2.4,low[b][1]/2.4]];
       quad(batch,top[a],top[b],low[a],low[b],uvFace,shade*.95);
     }
   }
@@ -248,6 +278,117 @@
       }
     }
   }
+  // The radar photograph looks north between weathered granite shoulders. Sample
+  // their placement from the mapped tread, keeping the earth centre open on bends.
+  function indexRadarApproach(points){
+    // Game z (positive south), side (+east), gap from centre, half width, half length, relief (m).
+    const blocks=[
+      [2155.0,-1,.80,.92,1.3,.46],[2153.6,1,.75,1.12,1.5,.87],
+      [2153.0,-1,.82,.85,1.15,.36],[2151.5,1,.73,.95,1.45,.76],
+      [2149.0,-1,.73,.9,1.2,.38],[2147.3,1,.79,.95,1.55,.88],
+      [2145.5,-1,.88,1.45,1.55,.76],[2146.3,1,.66,1.15,1.28,.82],[2143.7,-1,1.34,.9,1.05,.98],
+      [2142.9,1,.87,1.18,1.48,.58],[2140.0,-1,.82,1.35,1.82,.56],
+      [2137.4,1,.78,1.39,1.46,.83],[2134.8,-1,.92,1.15,1.42,.71],
+      [2132.0,1,1.14,.82,1.24,.55],[2129.7,-1,1.05,1.22,1.4,.76],
+      [2150.3,-1,-.08,.42,.43,.074],[2148.3,1,.05,.46,.58,.11],
+      [2145.0,-1,.08,.37,.47,.07],[2141.4,1,-.11,.49,.65,.10],[2136.4,-1,.05,.42,.52,.09],
+      // The near bank drops out of view before the next exposed crest. Broad,
+      // low shelves interlock on its flanks, leaving pockets of soil and scrub.
+      [2127,-1,1.4,2.5,3.8,.85],[2125,1,2.7,2.1,3.4,.55],
+      [2122,-1,3.3,3.4,4.2,1.1],[2119,1,2.8,2.8,3.8,.95],
+      [2116,-1,1.8,2.8,3.6,.78],[2111,1,2.6,2.4,3.3,.72],
+      [2109,-1,2.3,3.7,4.3,1.32],[2105,-1,7.2,3.6,4.6,.84],
+      [2104,1,1.9,2.8,3.7,.83],[2100,-1,1.7,2.6,3.2,1.07],
+      [2098,1,3.7,3.1,4.2,.99],[2094,-1,3.2,3.5,4.5,1.1],
+      [2090,1,4.3,3.1,4.4,1.2],[2088,-1,1.9,3.3,4.0,1.05],
+      [2084,1,3.0,2.7,3.5,.77],[2081,-1,3.4,2.9,4.5,.8],
+      [2077,1,2.5,3.4,4.8,1.28],[2075,-1,5.0,3.4,4.7,1.04],
+      [2072,-1,1.9,2.1,3.0,.67],[2069,1,2.1,3.3,4.6,.77],
+      [2065,-1,2.6,2.6,3.2,.78],[2062,1,2.0,1.7,2.5,.45]
+    ];
+    for(const [z,side,gap,width,length,rise] of blocks){
+      const i=points.findIndex((b,i)=>i>0&&points[i-1][1]>=z&&b[1]<z&&Math.abs(b[0]-1166)<22);
+      if(i<0)continue;
+      const a=points[i-1],b=points[i],t=(z-a[1])/(b[1]-a[1]);
+      const dx=b[0]-a[0],dz=b[1]-a[1],run=Math.hypot(dx,dz),nx=-dz/run,nz=dx/run;
+      const centre=mix(a[0],b[0],t);
+      let cx=centre+side*(gap+width)*nx,cz=z+side*(gap+width)*nz;
+      const crest=z<2129;
+      if(crest){
+        const segments=state.segments.get(key(Math.floor(cx/TILE),Math.floor(cz/TILE)))||[];
+        // A second segment on the inside of a sharp bend can be closer than the
+        // station used to place the slab. Leave the full tread clear there too.
+        const blocked=()=>segments.some(s=>dist2ToSegment(cx,cz,s)<(Math.max(width,length)+s.width/2+.18)**2);
+        for(let shift=0;shift<5&&blocked();shift++){cx+=side*nx;cz+=side*nz;}
+        if(blocked())continue;
+      }
+      // Blocks on the downslope edge expose a taller face as the hillside drops away.
+      const drop=rise>.15?clamp(state.ground(centre,z)-state.ground(cx,cz)-.23,0,1.06):0;
+      const cell=state.cells.get(key(Math.floor(cx/TILE),Math.floor(cz/TILE)));
+      if(cell)(cell.outcrops??=[]).push({cx,cz,nx,nz,width,length,crest,rise:rise+drop});
+    }
+    // Sparse wind-pruned pines root in the clefts between the exposed slabs.
+    // Keep every root outside both the mapped tread and the rock crowns.
+    const pockets=[[1155,2068],[1164,2072],[1168,2077],[1154,2080],[1164,2086],
+      [1171,2089],[1160,2095],[1174,2097],[1162,2103],[1172,2108],[1164,2113],
+      [1177,2118],[1167,2123],[1177,2127]];
+    state.crestPines=[];
+    const rocks=Array.from(state.cells.values()).flatMap(cell=>cell.outcrops||[]);
+    for(const [cx,cz] of pockets){
+      for(let i=0;i<12;i++){
+        const a=i*2.4,px=cx+Math.cos(a)*.95*Math.sqrt(i),pz=cz+Math.sin(a)*.95*Math.sqrt(i);
+        const segments=state.segments.get(key(Math.floor(px/TILE),Math.floor(pz/TILE)))||[];
+        if(segments.some(s=>dist2ToSegment(px,pz,s)<(s.width/2+1.1)**2))continue;
+        if(rocks.some(r=>{
+          const dx=px-r.cx,dz=pz-r.cz;
+          return ((dx*r.nx+dz*r.nz)/r.width)**2+((dz*r.nx-dx*r.nz)/r.length)**2<1.05;
+        }))continue;
+        state.crestPines.push([px,pz]);break;
+      }
+    }
+  }
+  function graniteShoulder(block,batch,apron){
+    const {cx,cz,nx,nz,width,length,rise}=block,base=state.ground(cx,cz);
+    const radii=[.38,.73,.96,1,.88],levels=[1,.87,.61,.23,0],count=11;
+    const rings=radii.map(()=>[]),phase=noise(cx|0,cz|0,31)*Math.PI*2;
+    for(let j=0;j<count;j++){
+      const a=j*Math.PI*2/count+.18,cs=Math.cos(a),sn=Math.sin(a);
+      const jitter=.86+.14*noise(cx|0,cz|0,j),dx=Math.sign(cs)*Math.pow(Math.abs(cs),.72)*width*jitter;
+      const dz=Math.sign(sn)*Math.pow(Math.abs(sn),.74)*length*jitter;
+      for(let r=0;r<rings.length;r++){
+        const f=radii[r],relief=levels[r],lean=(1-f)*.28;
+        const x=cx+(dx*nx-dz*nz)*f+width*lean*Math.cos(phase);
+        const z=cz+(dx*nz+dz*nx)*f+length*lean*Math.sin(phase),ground=state.ground(x,z);
+        const crown=rise*relief*(1+.22*Math.cos(a-phase)+.13*Math.sin(3*a+phase));
+        rings[r].push([x,r===rings.length-1?ground-.14:mix(ground,base,rise>.15?.31*relief:0)+crown,z]);
+      }
+    }
+    if(rise>.15){
+      const rim=rings[2],point=(p,scale,alpha)=>{
+        const x=cx+(p[0]-cx)*scale,z=cz+(p[2]-cz)*scale;
+        return [x,z,x/2.5,z/2.5,alpha];
+      };
+      for(let j=0;j<count;j++){
+        const k=(j+1)%count,outer=i=>point(rim[i],1.7+.26*noise(cx|0,cz|0,i),0);
+        const band=[point(rim[j],.78,1),point(rim[k],.78,1),outer(k),outer(j)];
+        MountainTerrain.drapePolygon(band,(poly,height)=>groundFace(apron,poly,height,.047));
+      }
+    }
+    const centre=[cx,base+rise,cz],uvTop=([x,,z])=>[x/1.28,z/1.28];
+    for(let j=0;j<count;j++){
+      const k=(j+1)%count,pa=rings[0][j],pb=rings[0][k];
+      const off=batch.pos.length/3;
+      for(const p of [centre,pa,pb]){batch.pos.push(...p);batch.uv.push(...uvTop(p));batch.col.push(1,.97,.88,1);}
+      batch.idx.push(off,off+2,off+1);
+      for(let r=0;r<rings.length-1;r++){
+        const p=[rings[r][j],rings[r][k],rings[r+1][j],rings[r+1][k]];
+        // Project the upper fracture onto the plan and the steep face onto its vertical plane.
+        const dx=p[1][0]-p[0][0],dz=p[1][2]-p[0][2],run=Math.hypot(dx,dz)||1;
+        const uv=r===0?p.map(uvTop):p.map(([x,y,z])=>[(x*dx+z*dz)/(run*1.28),y/1.28]);
+        quad(batch,...p,uv,.89+.09*noise(cx|0,cz|0,j));
+      }
+    }
+  }
   function buildCell(cell){
     const group=new T.Group(),details=new T.Group(),batches=new Map(),fine=new Map();
     group.name="trail-tile";details.name="trail-fittings";group.add(details);
@@ -258,6 +399,7 @@
       if(s.way.handrail&&s.way.handrail!=="no"||s.way["handrail:left"]==="yes"||s.way["handrail:right"]==="yes")
         handrail(s,meshBatch(fine,"rail"));
     }
+    for(const rock of cell.outcrops||[])graniteShoulder(rock,meshBatch(batches,"ridge-rock"),meshBatch(batches,"granite"));
     bake(batches,group);bake(fine,details);state.root.add(group);
     return {group,details};
   }
@@ -351,15 +493,20 @@
           if((x-px)**2+(z-pz)**2>radius*radius||state.inCampus(px,pz)||land(px,pz)!==10)continue;
           // Existing in-campus forest owns both sides of its walking routes.
           // Outside it, open a real-width gap for *all* mapped paths at junctions.
-          const segments=state.segments.get(key(Math.floor(px/TILE),Math.floor(pz/TILE)))||[];
+          const cellKey=key(Math.floor(px/TILE),Math.floor(pz/TILE));
+          const segments=state.segments.get(cellKey)||[];
           if(segments.some(s=>dist2ToSegment(px,pz,s)<(s.width/2+1.65)**2))continue;
           if(state.summit&&Math.hypot(px-state.summit[0],pz-state.summit[1])<23)continue;
           // Eungjinjeon sits on an exposed cliff. The weather radar and the
           // surveyed lookout just east of it occupy small clearings.
           if(Math.hypot(px-1207.4,pz-1899.65)<7 || Math.hypot(px-1211,pz-1904)<16 ||
              Math.hypot(px-1145.71,pz-1975.76)<8 || Math.hypot(px-1187.1,pz-1973.4)<8)continue;
-          const variant=noise(i,j,3)<.31?0:1;if(count[variant]>=420)continue;
-          const scale=.57+.6*noise(i,j,4);
+          const rocks=state.cells.get(cellKey)?.outcrops;
+          if(rocks?.some(r=>Math.hypot(px-r.cx,pz-r.cz)<Math.max(r.width,r.length)+1.2))continue;
+          const crest=rocks?.some(r=>Math.hypot(px-r.cx,pz-r.cz)<8);
+          const variant=crest||noise(i,j,3)<.31?0:1;if(count[variant]>=420)continue;
+          const scrub=crest&&rocks.some(r=>r.crest&&Math.hypot(px-r.cx,pz-r.cz)<8);
+          const scale=scrub?.21+.18*noise(i,j,4):crest?.43+.32*noise(i,j,4):.57+.6*noise(i,j,4);
           o.position.set(px,ground(px,pz)-.14,pz);o.rotation.set(0,noise(i,j,5)*Math.PI*2,0);
           o.scale.set(scale,scale*(.92+.30*noise(i,j,6)),scale);o.updateMatrix();
           trees[variant].setMatrixAt(count[variant],o.matrix);
@@ -369,6 +516,14 @@
           trees[variant].setColorAt(count[variant]++,color);
         }
       }
+    }
+    for(const [px,pz] of state.crestPines||[]){
+      if(count[0]>=420||(x-px)**2+(z-pz)**2>radius*radius)continue;
+      const k=noise(Math.floor(px),Math.floor(pz),18);
+      o.position.set(px,ground(px,pz)-.12,pz);o.rotation.set(0,k*Math.PI*2,0);
+      o.scale.set(.30+k*.24,.22+k*.16,.32+k*.24);o.updateMatrix();
+      trees[0].setMatrixAt(count[0],o.matrix);
+      color.setRGB(.66+k*.12,.75+k*.12,.59+k*.12);trees[0].setColorAt(count[0]++,color);
     }
     trees.forEach((m,i)=>{m.count=count[i];m.visible=count[i]>0;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;});
     state.stats.trees=count[0]+count[1];
@@ -399,4 +554,5 @@
     state.stats.visibleTiles=visible;
     updateTrees(x,z,tier);
   }
+  start();
 })();

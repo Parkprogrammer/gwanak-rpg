@@ -90,6 +90,65 @@ API.lectureStair=(a,b)=>{
   if(Math.hypot(a[0]-225.4,a[1]+161.4)>.25||Math.hypot(b[0]-261.4,b[1]+157.4)>.25)return null;
   return {start:[250.7,-158.59],width:2.1};
 };
+// A mapped flight can continue through a building. At a façade retain the
+// approach on each outdoor end instead of dropping the entire segment.
+API.exteriorStairRuns=(points,buildingAt)=>{
+  const runs=[];
+  for(let k=1;k<points.length;k++){
+    const a=points[k-1],b=points[k],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    if(!buildingAt(...mid,0)){runs.push([a,b]);continue;}
+    if(window.EngTowers?.ownsStair?.(a,b)||window.LibStair?.owns?.(a,b))continue;
+    for(const end of [a,b]){
+      if(buildingAt(...end,0))continue;
+      let open=end,inside=mid;
+      for(let j=0;j<12;j++){
+        const m=[(open[0]+inside[0])/2,(open[1]+inside[1])/2];
+        if(buildingAt(...m,0))inside=m;else open=m;
+      }
+      runs.push(end===a?[end,open]:[open,end]);
+    }
+  }
+  return runs;
+};
+// Ordinary mapped steps follow the local ground including intermediate ridges. Both the tread
+// builder and its railings consume this profile. Do not extrapolate one end-to-end rise.
+const stairCells=new Map();
+API.stairFloor=(x,z)=>{
+  const nearby=stairCells.get(Math.floor(x/16)+","+Math.floor(z/16));if(!nearby)return;
+  let floor;
+  for(const f of nearby){
+    const dx=x-f.ax,dz=z-f.az,t=dx*f.ux+dz*f.uz,across=-dx*f.uz+dz*f.ux;
+    if(t<0||t>f.length||Math.abs(across)>f.half)continue;
+    const h=f.height(t,across);
+    floor=floor==null?h:Math.max(floor,h);
+  }
+  return floor;
+};
+API.profileForSteps=(a,b,width,count,ground)=>{
+  const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz),ux=dx/length,uz=dz/length,half=width/2;
+  // The DEM does not resolve each riser. Use the mapped count when present, otherwise
+  // limit the typical run on steeper flights and let shallow paths have wider landings.
+  let climb=0,last=ground(...a);
+  for(let k=1,n=Math.ceil(length/1.5);k<=n;k++){
+    const h=ground(a[0]+dx*k/n,a[1]+dz*k/n);climb+=Math.abs(h-last);last=h;
+  }
+  const n=count||Math.max(2,Math.min(Math.ceil(length/.28),Math.max(Math.ceil(length/1.3),Math.round(climb/.15))));
+  const d=length/n,rows=[];
+  const level=(t,w)=>ground(a[0]+t*ux-w*uz,a[1]+t*uz+w*ux);
+  for(let k=0;k<n;k++)rows.push([-half,0,half].map(w=>
+    Math.max(level(k*d,w),level((k+.5)*d,w),level((k+1)*d,w))+.025));
+  const height=(t,w=0)=>{
+    const row=rows[Math.min(n-1,Math.max(0,Math.floor(t/d)))];
+    return row[1]+(row[w<0?0:2]-row[1])*Math.min(1,Math.abs(w)/half);
+  };
+  return {n,d,half,rows,length,ux,uz,ax:a[0],az:a[1],height};
+};
+function registerStair(f,b){
+  for(let x=Math.floor((Math.min(f.ax,b[0])-f.half)/16);x<=Math.floor((Math.max(f.ax,b[0])+f.half)/16);x++)
+    for(let z=Math.floor((Math.min(f.az,b[1])-f.half)/16);z<=Math.floor((Math.max(f.az,b[1])+f.half)/16);z++){
+      const key=x+","+z;if(!stairCells.has(key))stairCells.set(key,[]);stairCells.get(key).push(f);
+    }
+}
 const t0=performance.now();
 function boot(){const G=window.__g,A=window.ASSETS;
   if(!G||!G.scene||!G.D||!G.camera)return setTimeout(boot,300);
@@ -705,23 +764,57 @@ function MAT_K(){return MAT_K.m||(MAT_K.m=new T.MeshLambertMaterial({color:0x1d1
 /* ═════════ 14) 캠퍼스 전체 OSM 계단 → 실제 계단 (200m 덩어리별 LOD) ═════════ */
 const STEP_CH=new Map();let stepCount=0;
 {const col=(c,k)=>{CC.set(c);return [CC.r*k,CC.g*k,CC.b*k];};const cT=col("#d6cdbd",1),cT2=col("#cbc2b2",1),cR=col("#a39b8e",1),cS=col("#a8a195",1),cN=col("#8d867b",1);
-  for(const r of D.r){if(r.t!=="steps"||r.tu)continue;const pts=r.p;if(!pts.every(inB))continue;
-    for(let i=1;i<pts.length;i++){let a=pts[i-1],b=pts[i];
-      if(window.EngTowers?.ownsStair?.(a,b))continue;
+  for(const [wi,r] of D.r.entries()){if(r.t!=="steps"||r.tu)continue;const pts=r.p;
+    const count=Number(window.CampusRoadSurvey?.ways[wi]?.step_count)||0;
+    const total=pts.reduce((m,p,j)=>m+(j?Math.hypot(p[0]-pts[j-1][0],p[1]-pts[j-1][1]):0),0);
+    for(let [a,b] of API.exteriorStairRuns(pts,bAt)){
+      if(!inB(a)||!inB(b)||window.EngTowers?.ownsStair?.(a,b))continue;
       const animal=window.Roads?.animalStairFor?.(a,b),lectureLot=API.lectureStair(a,b);
       if(animal){a=animal.start;b=animal.end;}else if(lectureLot)a=lectureLot.start;
       const stairGround=lectureLot&&window.Roads?.surfaceH?Roads.surfaceH:window.Roads?.groundHeight||gH;
       const L2=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L2<1.2)continue;const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;if(bAt(mx,mz,0))continue;if(window.LibStair&&LibStair.owns&&LibStair.owns(a,b))continue;// 중도 대계단: lib-stairs.js
-      let ya=animal?.low??stairGround(...a),yb=animal?.high??stairGround(...b);if(ya>yb){[a,b]=[b,a];[ya,yb]=[yb,ya];}const S=animal?.plan||stairPlan(L2,yb-ya),lift=animal?0:STEP_LIFT;const W=animal?.width??lectureLot?.width??API.lawnStairWidth(a,b)??(L2>30?10:L2>18?5:2.8);if(!W)continue;
-      const ux=(b[0]-a[0])/L2,uz=(b[1]-a[1])/L2,px=-uz*W/2,pz=ux*W/2;const key=Math.floor(mx/200)+","+Math.floor(mz/200);
-      let ch=STEP_CH.get(key);if(!ch){ch={pos:[],nor:[],col:[],idx:[],cx:(Math.floor(mx/200)+0.5)*200,cz:(Math.floor(mz/200)+0.5)*200};STEP_CH.set(key,ch);}
-      const quad=(v,n,c)=>{const o=ch.pos.length/3;for(const p of v){ch.pos.push(p[0],p[1],p[2]);ch.nor.push(n[0],n[1],n[2]);ch.col.push(c[0],c[1],c[2]);}ch.idx.push(o,o+1,o+2,o,o+2,o+3);};
+      let ya=animal?.low??stairGround(...a),yb=animal?.high??stairGround(...b);if(ya>yb){[a,b]=[b,a];[ya,yb]=[yb,ya];}const special=animal||lectureLot||API.lawnStairWidth(a,b)!=null||wi===521;
+      const W=animal?.width??lectureLot?.width??API.lawnStairWidth(a,b)??(wi===521?10:window.CampusWalkways.width(r,wi));if(!W)continue;
+      const profile=special?null:API.profileForSteps(a,b,W,count?Math.max(1,Math.round(count*L2/total)):0,stairGround);
+      const S=animal?.plan||profile||stairPlan(L2,yb-ya),lift=animal?0:STEP_LIFT;
+      if(profile)registerStair(profile,b);
+      const ux=(b[0]-a[0])/L2,uz=(b[1]-a[1])/L2,px=-uz*W/2,pz=ux*W/2;const wood=!!(profile&&window.Roads?.plankMaterial&&window.CampusRoadSurvey?.ways[wi]?.surface==="wood");
+      const key=Math.floor(mx/200)+","+Math.floor(mz/200)+(wood?",wood":"");
+      let ch=STEP_CH.get(key);if(!ch){ch={pos:[],nor:[],col:[],idx:[],uv:wood?[]:null,cx:(Math.floor(mx/200)+0.5)*200,cz:(Math.floor(mz/200)+0.5)*200};STEP_CH.set(key,ch);}
+      const quad=(v,n,c)=>{const o=ch.pos.length/3;for(const p of v){ch.pos.push(p[0],p[1],p[2]);ch.nor.push(n[0],n[1],n[2]);ch.col.push(c[0],c[1],c[2]);
+        if(ch.uv){const x=p[0]-a[0],z=p[2]-a[1];ch.uv.push((-uz*x+ux*z)/2,ux*x+uz*z+(n[1]===0?p[1]:0));}
+      }ch.idx.push(o,o+1,o+2,o,o+2,o+3);};
       if(animal){
-        // Equal-height granite landings close the gutter on either side.
-        for(const [lo,hi,y] of [[-1,0,ya],[L2,L2+1,yb]]){
-          const point=(t,side)=>[a[0]+ux*t+px*side,y,a[1]+uz*t+pz*side];
+        // Short granite approaches follow the crowned road all the way to the flight.
+        const point=(t,side)=>[a[0]+ux*t+px*side,Roads.vehH(...animal.point(t)),a[1]+uz*t+pz*side];
+        for(const from of [-1,L2])for(let j=0;j<4;j++){
+          const lo=from+j*.25,hi=lo+.25;
           quad([point(lo,-1),point(lo,1),point(hi,1),point(hi,-1)],[0,1,0],cT);
         }
+      }
+      if(profile){
+        const rock=window.CampusRoadSurvey?.ways[wi]?.surface==="rock";
+        const surface=wood?[1,1,1]:rock?col("#b0a99f",1):cT,nose=wood?[.68,.66,.63]:cN;
+        const point=(t,side,y)=>[a[0]+ux*t-uz*side,y,a[1]+uz*t+ux*side];
+        for(let k=0;k<profile.n;k++){
+          const lo=k*profile.d,hi=(k+1)*profile.d,lip=lo+Math.min(.045,profile.d*.15);
+          for(let j=0;j<2;j++){
+            const l=(j-1)*profile.half,r=j*profile.half,h=profile.rows[k];
+            const prev=profile.rows[Math.max(0,k-1)];
+            quad([point(lo,l,h[j]),point(lo,r,h[j+1]),point(lip,r,h[j+1]),point(lip,l,h[j])],[0,1,0],nose);
+            quad([point(lip,l,h[j]),point(lip,r,h[j+1]),point(hi,r,h[j+1]),point(hi,l,h[j])],[0,1,0],surface);
+            if(k){const face=[point(lo,l,prev[j]),point(lo,r,prev[j+1]),point(lo,r,h[j+1]),point(lo,l,h[j])];
+              const up=h[j]+h[j+1]>=prev[j]+prev[j+1];quad(up?face:face.reverse(),up?[-ux,0,-uz]:[ux,0,uz],cR);}
+          }
+          for(const sign of [-1,1]){
+            const side=sign*profile.half,top=profile.rows[k][sign<0?0:2];
+            const v0=point(lo,side,top),v1=point(hi,side,top);
+            const face=[[v0[0],stairGround(v0[0],v0[2])-.06,v0[2]],[v1[0],stairGround(v1[0],v1[2])-.06,v1[2]],v1,v0];
+            quad(sign>0?face:face.reverse(),[-uz*sign,0,ux*sign],cS);
+          }
+          stepCount++;
+        }
+        continue;
       }
       for(let k=0;k<S.n;k++){const t0=k*S.d,t1=(k+1)*S.d,top=ya+lift+(k+1)*S.rise,prev=k?ya+lift+k*S.rise:Math.min(ya,stairGround(a[0]+ux*t0,a[1]+uz*t0))-0.25;
         const x0=a[0]+ux*t0,z0=a[1]+uz*t0,x1=a[0]+ux*t1,z1=a[1]+uz*t1;const lo=Math.min(stairGround(x0,z0),stairGround(x1,z1))-0.3;
@@ -732,7 +825,8 @@ const STEP_CH=new Map();let stepCount=0;
         quad([[x0-px,lo,z0-pz],[x1-px,lo,z1-pz],[x1-px,top,z1-pz],[x0-px,top,z0-pz]].reverse(),[uz,0,-ux],cS);stepCount++;}}}
   const sg=new T.Group();sg.name="lm-steps";root.add(sg);
   for(const ch of STEP_CH.values()){const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(ch.pos,3));g.setAttribute("normal",new T.Float32BufferAttribute(ch.nor,3));g.setAttribute("color",new T.Float32BufferAttribute(ch.col,3));
-    g.setIndex(ch.pos.length/3>65535?new T.Uint32BufferAttribute(ch.idx,1):new T.Uint16BufferAttribute(ch.idx,1));g.computeBoundingSphere();const m=new T.Mesh(g,MAT);m.receiveShadow=true;m.castShadow=false;sg.add(m);ch.mesh=m;ch.pos=ch.nor=ch.col=ch.idx=null;}}
+    if(ch.uv)g.setAttribute("uv",new T.Float32BufferAttribute(ch.uv,2));
+    g.setIndex(ch.pos.length/3>65535?new T.Uint32BufferAttribute(ch.idx,1):new T.Uint16BufferAttribute(ch.idx,1));g.computeBoundingSphere();const m=new T.Mesh(g,ch.uv?Roads.plankMaterial:MAT);m.receiveShadow=true;m.castShadow=false;sg.add(m);ch.mesh=m;ch.pos=ch.nor=ch.col=ch.idx=ch.uv=null;}}
 
 /* ───────── 마무리: 랜드마크별 메시 합치기, 나무 인스턴스, 이름표 ───────── */
 const SEASON_IMS=[];

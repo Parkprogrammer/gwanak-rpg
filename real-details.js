@@ -138,7 +138,6 @@ function flagCell(){return cell("flag",(g,w,h)=>{// 태극기(국기, 로고 아
   tri(Math.PI+ang,[1,1,1]);tri(-ang,[0,1,0]);tri(ang,[0,0,0]);tri(Math.PI-ang,[1,0,1]);});}
 function face(k,w,h){const g=new T.PlaneGeometry(w,h);const x=(k%4)*256,y=Math.floor(k/4)*128;const u0=x/1024,u1=(x+256)/1024,v1=1-y/1024,v0=1-(y+128)/1024;const uv=g.attributes.uv;uv.setXY(0,u0,v1);uv.setXY(1,u1,v1);uv.setXY(2,u0,v0);uv.setXY(3,u1,v0);const n=g.toNonIndexed();g.dispose();return n;}
 function addFace(k,w,h,x,y,z,ry,off=0.02,both=false){if(k<0)return;for(const r of both?[ry,ry+Math.PI]:[ry]){const f=face(k,w,h);M4.compose(VV.set(x+Math.sin(r)*off,y,z+Math.cos(r)*off),QQ.setFromAxisAngle(UP,r),SV.set(1,1,1));f.applyMatrix4(M4);chunk(x,z).faces.push(f);}}
-const STEX=srgb(new T.CanvasTexture(SC));const SMAT=new T.MeshLambertMaterial({map:STEX});
 
 /* ───── 나무(계절 색): 줄기는 정적 병합, 수관은 덩어리별 메시 하나(정점색을 계절마다 다시 칠함) ───── */
 const TREE={
@@ -349,19 +348,29 @@ function stairPlan(L2,dh){let n;if(L2<12)n=Math.max(2,Math.round(L2/.42));else n
   const rise=clamp(dh/n,L2>18?.1:.07,Math.max(dh+.5,L2>18?n*.1:0)/n);return {n,rise,d:L2/n};}
 let railRuns=0,railPosts=0;
 place("rails",()=>{const inBp=p=>p[0]>X0+2&&p[0]<X1-2&&p[1]>Z0+2&&p[1]<Z1-2;const PS=LOW?4:2.6;const sGH=(R&&R.groundHeight)?R.groundHeight:gH;
-  for(const r of D.r){if(r.t!=="steps"||r.tu||!r.p.every(inBp))continue;
-    for(let i=1;i<r.p.length;i++){let a=r.p[i-1],b=r.p[i];if(window.EngTowers?.ownsStair?.(a,b))continue;
+  for(const [wi,r] of D.r.entries()){if(r.t!=="steps"||r.tu)continue;
+    const count=Number(window.CampusRoadSurvey?.ways[wi]?.step_count)||0;
+    const total=r.p.reduce((m,p,j)=>m+(j?Math.hypot(p[0]-r.p[j-1][0],p[1]-r.p[j-1][1]):0),0);
+    const runs=window.Landmarks?.exteriorStairRuns?.(r.p,bAt)||r.p.slice(1).map((b,i)=>[r.p[i],b]);
+    for(let [a,b] of runs){if(!inBp(a)||!inBp(b))continue;if(window.EngTowers?.ownsStair?.(a,b))continue;
       const animal=window.Roads?.animalStairFor?.(a,b),lectureLot=window.Landmarks?.lectureStair?.(a,b);
       if(animal){a=animal.start;b=animal.end;}else if(lectureLot)a=lectureLot.start;
       const stairGround=lectureLot&&R?.surfaceH?R.surfaceH:sGH;
       const L2=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L2<2.4)continue;const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;if(bAt(mx,mz,0))continue;if(window.LibStair&&LibStair.owns&&LibStair.owns(a,b))continue;// 중도 대계단은 lib-stairs.js(난간벽)
-      let ya=animal?.low??stairGround(...a),yb=animal?.high??stairGround(...b);if(ya>yb){[a,b]=[b,a];[ya,yb]=[yb,ya];}const S=animal?.plan||stairPlan(L2,yb-ya),lift=animal?0:STEP_LIFT;const W=animal?.width??lectureLot?.width??window.Landmarks?.lawnStairWidth?.(a,b)??(L2>30?10:L2>18?5:2.8);if(!W)continue;
+      let ya=animal?.low??stairGround(...a),yb=animal?.high??stairGround(...b);if(ya>yb){[a,b]=[b,a];[ya,yb]=[yb,ya];}const S=animal?.plan||stairPlan(L2,yb-ya),lift=animal?0:STEP_LIFT;const W=animal?.width??lectureLot?.width??window.Landmarks?.lawnStairWidth?.(a,b)??(wi===521?10:window.CampusWalkways.width(r,wi));if(!W)continue;
       const ux=(b[0]-a[0])/L2,uz=(b[1]-a[1])/L2,ry=Math.atan2(ux,uz);const stepTop=t=>ya+lift+Math.min(S.n,Math.floor(t/S.d)+1)*S.rise;const nose=t=>ya+lift+clamp(t/S.d,0,S.n)*S.rise+S.rise*.5;
       const offs=animal?[[0,C.steel]]:W>=10?[[-(W/2-.3),C.dg],[0,C.steel],[W/2-.3,C.dg]]:W>=5?[[-(W/2-.25),C.dg],[W/2-.25,C.dg]]:[[W/2-.2,C.dg]];const c=chunk(mx,mz);
       for(const [o,col] of offs){const px=-uz*o,pz=ux*o;const ts=[];for(let t=.35;t<L2-.3;t+=PS)ts.push(t);ts.push(L2-.35);
-        for(const t of ts){const x=a[0]+ux*t+px,z=a[1]+uz*t+pz,y0=Math.max(stepTop(t),sGH(x,z)),y1=nose(t)+.9;c.parts.push(box(col,x,(y0+y1)/2,z,.05,Math.max(.3,y1-y0),.05));railPosts++;}
-        const t0=ts[0],t1=ts[ts.length-1],y0=nose(t0)+.9,y1=nose(t1)+.9,hl=Math.hypot(t1-t0,y1-y0);
-        c.parts.push(box(col,a[0]+ux*(t0+t1)/2+px,(y0+y1)/2,a[1]+uz*(t0+t1)/2+pz,.055,.055,hl,ry,-Math.atan2(y1-y0,t1-t0)));}
+        const special=animal||lectureLot||window.Landmarks?.lawnStairWidth(a,b)!=null||wi===521;
+        const profile=!special&&window.Landmarks?.profileForSteps(a,b,W,count?Math.max(1,Math.round(count*L2/total)):0,stairGround);
+        const rail=t=>profile?profile.height(t,o)+.90:nose(t)+.90;
+        let last=null;
+        for(const t of ts){const x=a[0]+ux*t+px,z=a[1]+uz*t+pz,y0=profile?profile.height(t,o):Math.max(stepTop(t),sGH(x,z)),y1=rail(t);
+          c.parts.push(box(col,x,(y0+y1)/2,z,.05,Math.max(.05,y1-y0),.05));railPosts++;
+          if(last){const run=t-last.t,dy=y1-last.y;
+            c.parts.push(box(col,(x+last.x)/2,(y1+last.y)/2,(z+last.z)/2,.055,.055,Math.hypot(run,dy),ry,-Math.atan2(dy,run)));}
+          last={t,x,z,y:y1};
+        }}
       railRuns++;}}
   CNT["계단 손잡이 줄"]=railRuns;CNT["손잡이 기둥"]=railPosts;});
 
@@ -433,11 +442,96 @@ let nDir=0;for(const [dg,nm] of DIRS){const b=G.B.find(q=>q.dong===dg);if(!b||b.
   use(p[0],p[1],.9);nDir++;item("dirsign",dg+"동 "+nm+" 안내판",p[0],p[1],"kyujanggak.jpg 파란 안내판 색");}/*i18n-skip*/
 CNT["파란 건물 안내판"]=nDir;
 
-// 3-2) 횡단보도 양끝 노란 점자블록(장애인 편의시설 기준의 일반형)
-let nTac=0;if(R&&R.crossings){for(const cw of R.crossings()){const tl=Math.hypot(cw.dir[0],cw.dir[1])||1,tx=cw.dir[0]/tl,tz=cw.dir[1]/tl,nx=-tz,nz=tx,ry=Math.atan2(tx,tz);
-  for(const s of [-1,1]){const off=cw.length/2+.55;const x=cw.x+nx*s*off,z=cw.z+nz*s*off;if(onRoad(x,z)||bAt(x,z,0)||(R.isSidewalk&&!R.isSidewalk(x,z)))continue;const y=Y(x,z)+.008;const w=Math.min(cw.width,5);
-    const c=chunk(x,z);c.parts.push(box(C.yel,x,y,z,.42,.024,w,ry));if(!LOW)for(let k=-1;k<=1;k++)c.parts.push(box("#d4a514",x+nx*k*.12,y+.014,z+nz*k*.12,.035,.008,w-.1,ry));nTac++;}}}
-CNT["점자블록"]=nTac;
+// 3-2) 경고용 점형 블록. 실제 보도 표면에서 네 모서리가 모두 지지되는 타일만 깐다.
+const tile=R?.root?cell("warning-tile",(g,w,h)=>{
+  g.scale(w/128,h/128);g.fillStyle="#ae903b";g.fillRect(0,0,128,128);
+  g.fillStyle="#e9c548";g.fillRect(2,2,124,124);
+  for(let j=0;j<4;j++)for(let i=0;i<4;i++){
+    const x=16+32*i,y=16+32*j;
+    g.fillStyle="#b38f35";g.beginPath();g.arc(x+1,y+2,6,0,Math.PI*2);g.fill();
+    g.fillStyle="#f3d35d";g.beginPath();g.arc(x,y,5,0,Math.PI*2);g.fill();
+  }
+}):-1;
+function layWarningTiles(){
+  let nTac=0;
+  const rows=new Map();
+  const surfaces=[];
+  R.root.traverse(o=>{if(o.isMesh&&/^roads-(sidewalk|asphalt|walkway-.*)$/.test(o.name))surfaces.push(o);});
+  function landingFloor(x,z){
+    const triangles=[];
+    for(const mesh of surfaces){
+      const g=mesh.geometry,bs=g.boundingSphere;
+      if(bs&&Math.hypot(bs.center.x-x,bs.center.z-z)>bs.radius+5)continue;
+      const p=g.attributes.position.array,ix=g.index.array,walk=mesh.name!=="roads-asphalt";
+      for(let t=0;t<ix.length;t+=3){
+        const a=ix[t]*3,b=ix[t+1]*3,c=ix[t+2]*3,ax=p[a],az=p[a+2];
+        if(Math.min(ax,p[b],p[c])>x+5||Math.max(ax,p[b],p[c])<x-5||
+           Math.min(az,p[b+2],p[c+2])>z+5||Math.max(az,p[b+2],p[c+2])<z-5)continue;
+        const ux=p[b]-ax,uz=p[b+2]-az,vx=p[c]-ax,vz=p[c+2]-az,area=ux*vz-uz*vx;
+        if(Math.abs(area)>1e-7)triangles.push({ax,az,ux,uz,vx,vz,area,y:p[a+1],uy:p[b+1]-p[a+1],vy:p[c+1]-p[a+1],walk});
+      }
+    }
+    return (px,pz)=>{
+      let walk=-Infinity,road=-Infinity;
+      for(const f of triangles){
+        const dx=px-f.ax,dz=pz-f.az,u=(dx*f.vz-dz*f.vx)/f.area,v=(f.ux*dz-f.uz*dx)/f.area;
+        if(u<-.00001||v<-.00001||u+v>1.00001)continue;
+        const y=f.y+f.uy*u+f.vy*v;
+        if(f.walk)walk=Math.max(walk,y);else road=Math.max(road,y);
+      }
+      return walk>road&&walk>=R.groundHeight(px,pz)-.005?walk:null;
+    };
+  }
+  for(const cw of R.crossings()){
+    if(cw.tactile===false||tile<0)continue;
+    const [tx,tz]=cw.dir;
+    for(let i=0;i<2;i++){
+      const s=i?1:-1,legacy=cw.length/2+.55,oldX=cw.x-tz*s*legacy,oldZ=cw.z+tx*s*legacy;
+      if(!cw.tactile&&(onRoad(oldX,oldZ)||!R.isSidewalk(oldX,oldZ)||bAt(oldX,oldZ)))continue;
+      const [bx,bz]=cw.banks[i],len=Math.hypot(bx-cw.x,bz-cw.z),ux=(bx-cw.x)/len,uz=(bz-cw.z)/len;
+      const floor=landingFloor(bx,bz),count=Math.floor(Math.min(cw.width,3)/.3);
+      // At a change in road width the bank can fall one parking bay short of the paved kerb.
+      for(let setback=.45;setback<=(cw.tactile?3.75:1.65)+.001;setback+=.3){
+        const cx=bx+ux*setback,cz=bz+uz*setback,tiles=[];
+        for(let j=0;j<count;j++){
+          const d=(j-(count-1)/2)*.3,x=cx+tx*d,z=cz+tz*d;
+          const corners=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([i,k])=>{
+            const px=x+.15*(i*tx+k*tz),pz=z+.15*(i*tz-k*tx),y=floor(px,pz);
+            return y===null?null:[px,y+.009,pz];
+          });
+          tiles.push(corners.every(Boolean)?corners:null);
+        }
+        // A row ends at the edge of the paved landing, including on a curved return.
+        const center=Math.floor(count/2);if(!tiles[center])continue;
+        let lo=center,hi=center;
+        while(lo&&tiles[lo-1])lo--;while(hi+1<count&&tiles[hi+1])hi++;
+        if(hi-lo<1)continue;
+        const c=chunk(cx,cz);
+        if(!rows.has(c))rows.set(c,[]);
+        for(let j=lo;j<=hi;j++){
+          const f=face(tile,.3,.3),pos=f.attributes.position;
+          for(const [k,at] of [0,2,1,2,3,1].entries())pos.setXYZ(k,...tiles[j][at]);
+          rows.get(c).push(f);
+        }
+        nTac++;break;
+      }
+    }
+  }
+  for(const [c,tiles] of rows){
+    if(!API.ready)c.faces.push(...tiles);
+    else{
+      if(!c.f)API.stats.meshes++;
+      appendFaces(c,tiles);
+    }
+  }
+  CNT["점자블록"]=nTac;
+  if(API.ready){API.stats.chunks=CH.size;lod();}
+}
+if(R?.root){
+  if(window.CampusWalkways&&!CampusWalkways.surfacesReady){
+    addEventListener("gwanak:pavedwalkways",layWarningTiles,{once:true});
+  }else layWarningTiles();
+}
 
 // 3-3) 건물 벽 남색 동 번호(museum.jpg: 70동 벽 위 모서리) — InstancedMesh 1개, 번호 아틀라스 칸을 인스턴스 속성으로
 const NC=document.createElement("canvas");NC.width=NC.height=1024;const ng=NC.getContext("2d");const NCOL=12,NROW=32,NW=1024/NCOL,NH=1024/NROW;let nK=0;const NSLOT=new Map();ng.clearRect(0,0,1024,1024);
@@ -497,9 +591,16 @@ if(INST)setInterval(()=>{try{syncInst();}catch(e){}},1000);API.stopInst=IMS;
 CNT["쉼터 교체"]=shelSwap;CNT["정류장 묶음"]=stopInst;/*i18n-skip*/
 
 /* ───── 덩어리 메시 ───── */
+// Low-tier CanvasTexture takes a reduced copy of the atlas at construction.
+const STEX=srgb(new T.CanvasTexture(SC));const SMAT=new T.MeshLambertMaterial({map:STEX});
+function appendFaces(c,faces){
+  const parts=faces.map(f=>{f.computeVertexNormals();return f;});
+  if(c.f){parts.unshift(c.f.geometry);c.f.geometry=merge(parts,true);}
+  else{c.f=new T.Mesh(merge(parts,true),SMAT);c.f.matrixAutoUpdate=false;root.add(c.f);}
+}
 STEX.needsUpdate=true;const CANS=[];
 for(const c of CH.values()){if(c.parts.length){const m=new T.Mesh(merge(c.parts),MAT);m.receiveShadow=true;m.castShadow=false;m.matrixAutoUpdate=false;root.add(m);c.m=m;}
-  if(c.faces.length){const g=merge(c.faces.map(f=>{f.computeVertexNormals();return f;}),true);const m=new T.Mesh(g,SMAT);m.matrixAutoUpdate=false;root.add(m);c.f=m;}
+  if(c.faces.length)appendFaces(c,c.faces);
   if(c.fence.length){let n=0;for(const g of c.fence)n+=g.attributes.position.count;const pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2);let o=0;
     for(const g of c.fence){pos.set(g.attributes.position.array,o*3);nor.set(g.attributes.normal.array,o*3);uv.set(g.attributes.uv.array,o*2);o+=g.attributes.position.count;g.dispose();}
     const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(pos,3));g.setAttribute("normal",new T.BufferAttribute(nor,3));g.setAttribute("uv",new T.BufferAttribute(uv,2));g.computeBoundingSphere();

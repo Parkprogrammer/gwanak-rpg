@@ -14,6 +14,7 @@ The region follows the UW RPG production pattern:
 ## Sources
 
 - SNU Medicine official campus map: https://medicine.snu.ac.kr/fnt/contactMap.do
+- SNU Medicine official building list and map labels: https://medicine.snu.ac.kr/en/bbm/bbs/selectBoardArticleView.do?lang=en&nttId=629
 - SNU Yeongeon campus and access information: https://snu.ac.kr/about/multicampus/yongon
 - SNU Hospital campus guide: https://www.snuh.org/content/E003002001.do
 - SNU Hospital building map: https://www.snuh.org/e-map.pdf

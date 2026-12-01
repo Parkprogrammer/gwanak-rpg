@@ -31,7 +31,8 @@ const L=(ko,en)=>{try{return window.I18N&&I18N.L?I18N.L(ko,en):ko;}catch(_){retu
 const CSS=`
 body.phone{--hud-suggest-bottom:calc(var(--ph-cb) + 196px + env(safe-area-inset-bottom,0px));--ph-sl:max(8px,env(safe-area-inset-left,0px));--ph-sr:max(8px,env(safe-area-inset-right,0px));--ph-st:env(safe-area-inset-top,0px);--ph-sb:env(safe-area-inset-bottom,0px);--ph-cb:calc(var(--hud-bar-h) + 18px);--ph-joyw:124px}
 body.phone.ph-land{--ph-cb:12px}
-body.phone button,body.phone #joy,body.phone .hx-r,body.phone #mob-brake{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body.phone button,body.phone .hx-r{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body.touch #joy,body.touch #mob-brake{touch-action:none}
 body.phone #hx-bar,body.phone #hx-move,body.phone #hx-main,body.phone #mob-brake,body.phone #ph-chatbtn,body.phone #joy{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* 조이스틱: 좌하단 전역 플로팅 + 엄지 따라오기(최신 모바일 게임 방식) */
 html body.phone.touch #joy{left:calc(var(--ph-sl) + 12px);bottom:calc(var(--ph-cb) + var(--ph-sb));z-index:6;transition:transform .12s ease-out,opacity .15s;opacity:.78}
@@ -189,9 +190,9 @@ html body.phone.mob-driving #hx-ctx,html body.phone.mob-driving #hx-now,html bod
 html body.phone.mob-moving #hx-ctx,html body.phone.mob-moving #hx-now,html body.phone.mob-moving #hx-sug,html body.phone.mob-moving #coChip,html body.phone.mob-moving #exDet,html body.phone.mob-moving #hint,html body.phone.mob-moving .pn.pn-min:not(#pn-mini){opacity:0!important;pointer-events:none!important}
 /* 우하단 엄지 브레이크/핸드브레이크 버튼 (운전 중만 표시) */
 #mob-brake{display:none}
-html body.phone.mob-driving #mob-brake{display:grid;position:fixed;z-index:8;right:calc(var(--ph-sr) + 104px);bottom:calc(var(--ph-cb) + var(--ph-sb) + 4px);width:66px;height:66px;border-radius:50%;place-items:center;padding:4px;background:#2a181ae8;border:2px solid #e06c65;color:#ffdcd9;font:700 12px/1.15 var(--body,system-ui);text-align:center;box-shadow:0 6px 18px #0008;cursor:pointer}
-html body.phone.mob-driving #mob-brake.on{background:#e06c65;color:#1b2733;transform:scale(.94)}
-body.phone.ph-sheet #mob-brake,body.ui-clean #mob-brake{display:none!important}
+html body.touch.mob-driving #mob-brake{display:grid;position:fixed;z-index:8;right:calc(var(--ph-sr,8px) + 104px);bottom:calc(var(--ph-cb,var(--hud-bar-h,62px)) + var(--ph-sb,0px) + 4px);width:66px;height:66px;border-radius:50%;place-items:center;padding:4px;background:#2a181ae8;border:2px solid #e06c65;color:#ffdcd9;font:700 12px/1.15 var(--body,system-ui);text-align:center;box-shadow:0 6px 18px #0008;cursor:pointer}
+html body.touch.mob-driving #mob-brake.on{background:#e06c65;color:#1b2733;transform:scale(.94)}
+body.phone.ph-sheet #mob-brake,body.smash #mob-brake,body.ui-clean #mob-brake{display:none!important}
 `;
 function css(){if($("ph-css"))return;const s=document.createElement("style");s.id="ph-css";s.textContent=CSS;document.head.appendChild(s);}
 
@@ -240,8 +241,10 @@ const PROPS=["left","right","top","bottom","transform","max-width","width"];
 const stackCache=new Map();
 let brakeBtn=null;
 function ensureBrake(){if(brakeBtn)return;brakeBtn=document.createElement("button");brakeBtn.type="button";brakeBtn.id="mob-brake";brakeBtn.innerHTML=`<span>🛑<br>${L("브레이크","Brake")}</span>`;brakeBtn.setAttribute("aria-label",L("브레이크 및 핸드브레이크","Brake and handbrake"));
-  const on=e=>{window.__mobBrake=true;brakeBtn.classList.add("on");try{brakeBtn.setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();};
-  const off=()=>{window.__mobBrake=false;brakeBtn.classList.remove("on");};
+  let pointer=null;
+  const on=e=>{if(e.button!==0||pointer!==null)return;pointer=e.pointerId;window.__mobBrake=true;brakeBtn.classList.add("on");brakeBtn.setPointerCapture(pointer);e.preventDefault();};
+  const off=e=>{if(e&&e.pointerId!==pointer)return;pointer=null;window.__mobBrake=false;brakeBtn.classList.remove("on");};
+  addEventListener("blur",()=>off());
   brakeBtn.addEventListener("pointerdown",on);brakeBtn.addEventListener("pointerup",off);brakeBtn.addEventListener("pointercancel",off);brakeBtn.addEventListener("lostpointercapture",off);
   document.body.appendChild(brakeBtn);}
 function clearStack(){for(const id of STACK){const el=$(id);if(!el)continue;for(const p of PROPS)el.style.removeProperty(p);el.classList.remove("ph-over");}stackCache.clear();
@@ -251,9 +254,12 @@ const zoomOf=el=>parseFloat(getComputedStyle(el).zoom)||1;
 function setS(el,o){const key=JSON.stringify(o);if(stackCache.get(el)===key)return;stackCache.set(el,key);const z=zoomOf(el);
   for(const p of PROPS){if(p in o){const v=o[p];el.style.setProperty(p,typeof v==="number"?(v/z).toFixed(1)+"px":v,"important");}else el.style.removeProperty(p);}}
 function rectOf(id){const el=typeof id==="string"?$(id):id;return shown(el)?el.getBoundingClientRect():null;}
-function tick(){mode();if(!isOn()||document.hidden)return;const b=B(),W=innerWidth,H=innerHeight,land=b.classList.contains("ph-land");try{rideBtn();ensureBrake();}catch(_){}
-  const driving=!!(window.Vehicles&&Vehicles.driving&&Vehicles.driving());
-  b.classList.toggle("mob-driving",driving);if(!driving&&window.__mobBrake){window.__mobBrake=false;if(brakeBtn)brakeBtn.classList.remove("on");}
+function tick(){mode();if(document.hidden)return;const b=B(),driving=touchish()&&!!window.Vehicles?.driving();
+  b.classList.toggle("mob-driving",driving);
+  if(driving)ensureBrake();
+  if(!driving&&window.__mobBrake){window.__mobBrake=false;brakeBtn?.classList.remove("on");}
+  if(!isOn())return;
+  const W=innerWidth,H=innerHeight,land=b.classList.contains("ph-land");rideBtn();
   const hm=$("hx-main");if(hm){if(driving){hm.innerHTML=`<span>🚗<br>${L("내리기","Exit")}</span>`;if(!hm.__mobDrv){hm.__mobDrv=true;hm.addEventListener("click",e=>{if(b.classList.contains("mob-driving")&&window.Vehicles&&Vehicles.dismount){e.stopImmediatePropagation();e.preventDefault();Vehicles.dismount();}},true);}}}
   const sh=sheetState();b.classList.toggle("ph-sheet",sh.open);b.classList.toggle("ph-sheet-full",sh.full);
   const joy=rectOf("joy");if(joy)b.style.setProperty("--ph-joyw",Math.round(joy.width)+"px");

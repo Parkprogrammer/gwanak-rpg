@@ -120,6 +120,7 @@ function compactLayer(L,camera){
   const im=L.mesh,matrices=im.instanceMatrix.array,colors=im.instanceColor?.array,far2=L.far*L.far;
   let n=0;
   for(const it of L.items){
+    if(it.taken)continue;
     if(camera&&!L.keep){
       const dx=it.x-camera.position.x,dz=it.z-camera.position.z;
       if(dx*dx+dz*dz>far2)continue;
@@ -458,6 +459,18 @@ function* build(G,prepared){const R=window.Roads,A=window.ASSETS||{};
             add(L,q.x,surf(q.x,q.z)+0.02,q.z,q.ry,1,CC[Math.floor(hash(q.z,q.x)*CC.length)]);
         }
         mountLayer(root,L,G.camera);ST["car_"+ids[k]]=L.items.length;
+        const im=L.mesh;
+        if(!im)continue;
+        const poses=L.items.map(it=>({x:it.x,y:it.e[13],z:it.z,ry:Math.atan2(it.e[8],it.e[10]),model:ids[k]}));
+        window.CampusCars?.register(poses,i=>{
+          const cam=G.camera.position,p=poses[i];
+          return im.visible&&im.layers.test(G.camera.layers)&&Math.hypot(p.x-cam.x,p.z-cam.z)<L.far;
+        },i=>{
+          const it=L.items[i],mat=L.mat.clone();mat.color.multiply(new T.Color(it.c));
+          const mesh=new T.Mesh(L.geo,mat);mesh.castShadow=im.castShadow;mesh.receiveShadow=im.receiveShadow;
+          it.taken=true;compactLayer(L,G.camera);
+          return {mesh,restore(){mesh.removeFromParent();mat.dispose();it.taken=false;compactLayer(L,G.camera);}};
+        });
       }
     }
     Promise.all(ids.map(id=>AssetLib.get(id).catch(()=>null))).then(models=>{

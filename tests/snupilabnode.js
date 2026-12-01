@@ -1,0 +1,163 @@
+// 138동 컴퓨터연구소 3D 실내 공간(snupi-lab.js: 5F SNUPI 512호 & 6F 민상렬 홀) Node 검증: node tests/snupilabnode.js
+"use strict";
+const fs=require("fs"),path=require("path"),vm=require("vm");
+const root=path.join(__dirname,"..");
+const rd=f=>fs.readFileSync(path.join(root,f),"utf8");
+let fail=0;
+const ok=(n,c,i)=>{console.log((c?"PASS ":"FAIL ")+n+(c?"":" "+JSON.stringify(i||"").slice(0,300)));if(!c)fail++;};
+
+const src=rd("snupi-lab.js");
+const html=rd("index.html");
+
+ok("index.html data-idle에 snupi-lab.js 등록",/data-idle="[^"]*\bsnupi-lab\.js\b/.test(html));
+ok("snupi-lab.js 문법 정상",(()=>{try{new Function(src);return true;}catch(e){console.error(e);return false;}})());
+ok("가운뎃점 없음",!src.includes("\u00b7"));
+ok("밤샘/철야/새벽까지 소재 없음",!/밤샘|철야|새벽까지/.test(src));
+
+// 3D 씬 생성까지 VM에서 실제 실행 검증 (THREE 목업)
+const signs=[],spots=[],entries=[],acts=[],toasts=[],scenesRendered=[];
+const noop=()=>{};
+const ctx2d={
+  fillStyle:"",strokeStyle:"",lineWidth:1,font:"",
+  fillRect:noop,strokeRect:noop,fillText:noop,beginPath:noop,moveTo:noop,lineTo:noop,
+  quadraticCurveTo:noop,arc:noop,ellipse:noop,stroke:noop,fill:noop,
+  createLinearGradient:()=>({addColorStop:noop})
+};
+const elById={};
+const mkEl=(tag,id)=>{
+  const el={
+    tagName:(tag||"div").toUpperCase(),id:id||"",className:"",innerHTML:"",textContent:"",hidden:false,
+    width:512,height:512,dataset:{},style:{},children:[],
+    classList:{add:noop,remove:noop,toggle:noop},
+    getContext:()=>ctx2d,
+    addEventListener:noop,setPointerCapture:noop,
+    getBoundingClientRect:()=>({left:0,top:0,width:800,height:600}),
+    appendChild(c){this.children.push(c);if(c.id)elById[c.id]=c;return c;},
+    querySelectorAll:()=>[]
+  };
+  if(id)elById[id]=el;
+  return el;
+};
+const doc={
+  head:mkEl("head"),body:mkEl("body"),hidden:false,
+  createElement:t=>mkEl(t),
+  getElementById:id=>{
+    if(id==="snupi-css")return null;
+    return elById[id]||mkEl("div",id);
+  }
+};
+class Vec3{
+  constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;}
+  set(x,y,z){this.x=x;this.y=y;this.z=z;return this;}
+  lerp(v,a){this.x+=(v.x-this.x)*a;this.y+=(v.y-this.y)*a;this.z+=(v.z-this.z)*a;return this;}
+}
+class Color{
+  constructor(c){this.c=c||0;}
+  setHex(c){this.c=c;return this;}
+  copy(o){this.c=o.c;return this;}
+  lerp(){return this;}
+  get r(){return 0.5;}get g(){return 0.6;}get b(){return 0.4;}
+}
+class Obj3{
+  constructor(){
+    this.children=[];this.visible=true;this.name="";
+    this.position=new Vec3();this.rotation=new Vec3();this.scale={set:noop,setScalar:noop};
+  }
+  add(...a){this.children.push(...a);return this;}
+  translateX(x){this.position.x+=x;return this;}
+  translateZ(z){this.position.z+=z;return this;}
+  lookAt(){return this;}
+}
+class Geo{
+  constructor(n=36){
+    const arr=new Float32Array(n*3);
+    this.attributes={position:{count:n,array:arr,getX:i=>arr[i*3],getY:i=>arr[i*3+1],getZ:i=>arr[i*3+2],setY:(i,v)=>{arr[i*3+1]=v;},needsUpdate:false}};
+  }
+  rotateX(){return this;}
+  setAttribute(k,v){this.attributes[k]=v;}
+  computeVertexNormals(){}
+}
+const THREE={
+  BackSide:1,DoubleSide:2,RepeatWrapping:1000,PCFSoftShadowMap:2,ACESFilmicToneMapping:4,
+  Color,Vector2:function(){this.set=noop;},Vector3:Vec3,
+  Raycaster:function(){this.setFromCamera=noop;this.intersectObjects=()=>[];},
+  Scene:class extends Obj3{constructor(){super();this.fog=null;}},
+  Group:class extends Obj3{},
+  Mesh:class extends Obj3{constructor(g,m){super();this.geometry=g;this.material=m;}},
+  Points:class extends Obj3{constructor(g,m){super();this.geometry=g;this.material=m;}},
+  LineSegments:class extends Obj3{constructor(g,m){super();this.geometry=g;this.material=m;}},
+  Fog:function(c,n,f){this.color=new Color(c);this.near=n;this.far=f;},
+  BufferGeometry:Geo,BufferAttribute:function(arr,s){this.array=arr;this.count=arr.length/s;this.getY=i=>arr[i*3+1];this.setY=(i,v)=>{arr[i*3+1]=v;};},
+  PlaneGeometry:class extends Geo{},BoxGeometry:class extends Geo{},CylinderGeometry:class extends Geo{},
+  SphereGeometry:class extends Geo{},DodecahedronGeometry:class extends Geo{},ConeGeometry:class extends Geo{},TorusGeometry:class extends Geo{},
+  MeshStandardMaterial:function(o){Object.assign(this,o);},MeshLambertMaterial:function(o){Object.assign(this,o);},
+  MeshBasicMaterial:function(o){Object.assign(this,o);this.color=new Color(o&&o.color);},
+  MeshPhysicalMaterial:function(o){Object.assign(this,o);},
+  PointsMaterial:function(o){Object.assign(this,o);},LineBasicMaterial:function(o){Object.assign(this,o);},
+  ShaderMaterial:function(o){Object.assign(this,o);},
+  CanvasTexture:function(){this.repeat={set:noop};this.dispose=noop;},
+  HemisphereLight:class extends Obj3{constructor(s,g,i){super();this.color=new Color(s);this.groundColor=new Color(g);this.intensity=i;}},
+  DirectionalLight:class extends Obj3{constructor(c,i){super();this.color=new Color(c);this.intensity=i;this.shadow={mapSize:{set:noop},camera:{}};}},
+  PointLight:class extends Obj3{constructor(c,i){super();this.color=new Color(c);this.intensity=i;}},
+  PerspectiveCamera:class extends Obj3{constructor(){super();this.aspect=1.6;this.updateProjectionMatrix=noop;}},
+  WebGLRenderer:function(){this.setPixelRatio=noop;this.setSize=noop;this.shadowMap={};this.capabilities={getMaxAnisotropy:()=>4};this.render=s=>scenesRendered.push(s);}
+};
+const G={
+  P:{x:0,z:0,inside:null,riding:false},
+  BYDONG:new Map([["138",{dong:"138",c:[323,686]}],["302",{dong:"302",c:[126,1489]}]]),
+  freeSpot:(x,z)=>[x,z],closeCard:noop
+};
+const X={bcard:null};
+const PlayKit={
+  L:(ko,en,...a)=>{let i=0;return ko.replace(/\{[s#]\}/g,()=>String(a[i++]));},
+  E:s=>String(s),T:(f,d)=>{try{const v=f();return v===undefined?d:v;}catch(_){return d;}},
+  G:()=>G,X:()=>X,hour:()=>14,rain:()=>false,
+  snd:noop,toast:m=>toasts.push(m),
+  store:(_,f)=>({S:f(),save:noop}),
+  sign:(x,z,l)=>signs.push({x,z,l}),
+  spot:(t,fn,h)=>spots.push({t,fn,h}),
+  entry:(id,o)=>entries.push({id,o}),
+  act:(l,f,p)=>acts.push({l,f,p}),
+  ready:fn=>fn(G)
+};
+let rafCb=null;
+const ctx={
+  window:null,document:doc,location:{search:""},console,PlayKit,THREE,Math,
+  innerWidth:1280,innerHeight:720,devicePixelRatio:1,
+  performance:{now:()=>1000},
+  requestAnimationFrame:fn=>{rafCb=fn;return 1;},cancelAnimationFrame:()=>{rafCb=null;},
+  addEventListener:noop,removeEventListener:noop,setTimeout:()=>1,clearTimeout:noop
+};
+ctx.window=ctx;
+vm.runInNewContext(src,ctx);
+const SL=ctx.window.SnupiLab;
+
+ok("SnupiLab 초기화, 138동 표지판, E 스팟, FunHub 입구 등록",
+  !!(SL&&SL.ready&&signs.length===1&&spots.length===1&&entries.some(e=>e.id==="snupilab")));
+
+// 138동 & 302동 건물 카드 훅 확인
+X.bcard({dong:"138"});
+X.bcard({dong:"302"});
+ok("138동(512호 & 6층 민상렬 홀) 및 302동 건물 카드 진입 버튼 등록",
+  acts.some(a=>/512호/.test(a.l))&&acts.some(a=>/민상렬 홀/.test(a.l))&&acts.length>=3,acts.map(a=>a.l));
+
+// 5층 512호 3D 씬 생성 & 렌더 프레임 검증
+const opened=SL.open("512","day");
+if(rafCb)rafCb(1016);
+ok("5층 SNUPI 연구실 512호 3D 씬 빌드 & 렌더링 성공",
+  opened&&SL.isOpen()&&SL.state().room==="512"&&scenesRendered.length>=1&&SL.S().visits512===1);
+
+// 6층 민상렬 홀 층 전환 + 4가지 분위기 전환 + 카메라 프리셋 + 1인칭 전환 + 닫기
+SL.switchRoom("hall");
+for(const m of ["mist","sunset","night","day"])SL.setMood(m);
+SL.setCam("terrace");
+SL.setViewMode("first");
+if(rafCb)rafCb(1050);
+ok("6층 민상렬 홀 전환, 4가지 창밖 분위기, 옥상 정원 카메라 프리셋, 1인칭 전환 성공",
+  SL.state().room==="hall"&&SL.state().mood==="day"&&SL.state().viewMode==="first"&&SL.S().visitsHall===1&&scenesRendered.length>=2);
+
+SL.close();
+ok("실내 공간 나가기 시 상태 정리 및 rAF 중지",!SL.isOpen()&&rafCb===null);
+
+console.log(fail?`\n${fail} FAIL`:"\nALL OK");
+process.exit(fail?1:0);

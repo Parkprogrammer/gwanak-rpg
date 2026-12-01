@@ -2245,9 +2245,21 @@ API.owns=b=>{const k=KEY(b);if(!k||!BYID.has(k))return false;const s=BYID.get(k)
 
 /* ───────── 짓기 ───────── */
 function runSlices(name,iterator,distance){
+  let waiting=false;
   function step(deadline){
+    if(waiting)return false;
     try{
-      do{if(iterator.next().done)return true;}while(performance.now()<deadline);
+      do{
+        const part=iterator.next();
+        if(part.done)return true;
+        // An unpublished replacement may wait for its shaders. Resume in the
+        // build queue when ready, leaving the original district visible meanwhile.
+        if(part.value&&deadline!==Infinity){
+          waiting=true;
+          if(part.value(()=>{waiting=false;}))return false;
+          waiting=false;
+        }
+      }while(performance.now()<deadline);
     }catch(e){API.error=String(e);console.warn("[ZoneEng]",name,e);return true;}
     return false;
   }
@@ -2308,6 +2320,10 @@ function* build(){
     const select=districtWindows(geo,C,faces,flat);
     const m=new T.Mesh(geo,[MF,MT]);m.name="zone-eng-"+CLN[i];m.castShadow=m.receiveShadow=true;
     m.userData.zeng=CLN[i];m.userData.__pfDone=1;
+    if(!meshes.length){
+      // All three districts share these two materials and the same vertex layout.
+      yield resume=>window.Render?.prepareDetail?.(m,{keepVisible:true,onReady:resume});
+    }
     for(const q of C.members){
       const b=q.b;b.mesh.material=HIDE;b.mesh.castShadow=b.mesh.receiveShadow=false;
       q.hidden=!!b.collapsed||!b.mesh.visible;q.near=false;

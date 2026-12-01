@@ -150,6 +150,27 @@ async function check(browser, mobile) {
     });
     if (detail.parallel) assert.deepEqual(detail, {parallel:true, held:true, waitingForBoth:true, variants:2, layer:1});
     else assert.deepEqual(detail.masks, [[1,0,0], [1,1,0], [1,1,1]]);
+    const replacement = await page.evaluate(async () => {
+      const {renderer} = __g;
+      const materials = [new THREE.MeshStandardMaterial(), new THREE.MeshLambertMaterial()];
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(), materials);
+      let callbacks = 0, reflected = 0;
+      const accepted = Render.prepareDetail(mesh, {keepVisible:true, onReady(){
+        callbacks++;
+        // Both programs must exist on the real materials before publishing.
+        reflected = materials.filter(m => renderer.properties.get(m).currentProgram?.isReady()).length;
+      }});
+      for (let i = 0; accepted && !callbacks && i < 150; i++) {
+        frame(16);
+        await new Promise(resolve => setTimeout(resolve, 2));
+      }
+      mesh.geometry.dispose();
+      for (const m of materials) m.dispose();
+      return {accepted, callbacks, reflected};
+    });
+    assert.deepEqual(replacement, detail.parallel
+      ? {accepted:true, callbacks:1, reflected:2}
+      : {accepted:false, callbacks:0, reflected:0});
   }
   const {low,mid,manual,auto} = await page.evaluate(() => {
     GFX.set('auto');

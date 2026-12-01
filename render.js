@@ -893,7 +893,8 @@ function detailShaderWarmup(g,r){
   let parallel=r.extensions.has("KHR_parallel_shader_compile");
   function release(job){
     if(job.held)job.mesh.layers.enable(0);
-    job.material.removeEventListener("dispose",job.onDispose);
+    for(const m of job.materials)m.removeEventListener("dispose",job.onDispose);
+    job.onReady?.();
   }
   function clear(){
     for(const job of jobs)release(job);
@@ -901,11 +902,12 @@ function detailShaderWarmup(g,r){
   }
   r.domElement.addEventListener("webglcontextlost",clear);
   r.domElement.addEventListener("webglcontextrestored",()=>{parallel=r.extensions.has("KHR_parallel_shader_compile");});
-  RENDER.prepareDetail=(mesh,{keepVisible=false}={})=>{
+  RENDER.prepareDetail=(mesh,{keepVisible=false,onReady}={})=>{
     const material=mesh.material;
-    if((!parallel&&keepVisible)||r.xr.isPresenting||r.getContext().isContextLost()||Array.isArray(material)||
-       material.clippingPlanes?.length||mesh.children.length||mesh.layers.mask!==1)return;
-    const job={mesh,material,held:!keepVisible,programs:null};
+    const materials=Array.isArray(material)?material:[material];
+    if((!parallel&&keepVisible)||r.xr.isPresenting||r.getContext().isContextLost()||
+       !materials.length||materials.some(m=>!m||m.clippingPlanes?.length)||mesh.children.length||mesh.layers.mask!==1)return false;
+    const job={mesh,material,materials,held:!keepVisible,programs:null,onReady};
     // Layers leave the builder's hierarchy, visibility/LOD and geometry available
     // to placement tools while excluding this optional mesh from camera and shadow draws.
     if(job.held)mesh.layers.disable(0);
@@ -914,8 +916,9 @@ function detailShaderWarmup(g,r){
       if(i>=0)jobs.splice(i,1);
       release(job);
     };
-    material.addEventListener("dispose",job.onDispose);
+    for(const m of materials)m.addEventListener("dispose",job.onDispose);
     jobs.push(job);
+    return true;
   };
   function reflect(program){
     if(!prepared.has(program)){
@@ -944,14 +947,19 @@ function detailShaderWarmup(g,r){
     const target=r.getRenderTarget(),shadow=r.shadowMap.type,environment=g.scene.environment;
     try{
       if(mesh.material!==material){release(job);return false;}
-      if(!job.programs||job.version!==material.version||target!==job.target||shadow!==job.shadow||environment!==job.environment){
+      if(!job.programs||job.materials.some((m,i)=>m.version!==job.versions[i])||target!==job.target||shadow!==job.shadow||environment!==job.environment){
         r.compile(mesh,g.camera,g.scene);
         // Three r160 links both faces of transparent double-sided materials.
         // Its currentProgram only refers to the last face.
-        const props=r.properties.get(material);
-        job.programs=material.transparent&&material.side===T.DoubleSide&&!material.forceSinglePass
-          ?Array.from(props.programs.values()):[props.currentProgram];
-        job.version=material.version;job.target=target;job.shadow=shadow;job.environment=environment;
+        const programs=new Set();
+        for(const m of job.materials){
+          const props=r.properties.get(m);
+          if(m.transparent&&m.side===T.DoubleSide&&!m.forceSinglePass){
+            for(const program of props.programs.values())programs.add(program);
+          }else programs.add(props.currentProgram);
+        }
+        job.programs=Array.from(programs);
+        job.versions=job.materials.map(m=>m.version);job.target=target;job.shadow=shadow;job.environment=environment;
       }else{
         const program=job.programs[0];
         if(program.isReady()){

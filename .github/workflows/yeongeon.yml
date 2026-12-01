@@ -1,11 +1,6 @@
 name: Build Yeongeon campus map and photo evidence
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/import_yeongeon.py'
-      - '.github/workflows/yeongeon.yml'
   schedule:
     - cron: '37 18 * * 2'
 permissions:

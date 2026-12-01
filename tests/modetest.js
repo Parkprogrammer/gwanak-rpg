@@ -11,9 +11,9 @@ const out=[];const ok=(c,m,x)=>{out.push((c?'PASS ':'FAIL ')+m+(c?'':' '+JSON.st
 await p.goto(URL,{waitUntil:'commit'});await ready();
 await p.evaluate(()=>localStorage.setItem('gwanak-field-v1','{"v":1,"m":123}'));
 const lv=await start(400);let i=await info();ok(i.mode==='single'&&lv>1&&!i.mclock,'혼자 하기로 시작, 진행 만들기',i);
-await sw('multi');i=await info();ok(i.mode==='multi'&&i.saves.length===0&&i.mclock&&i.speed===2,'함께하기: 빈 진행으로 시작, 공동 시계 ×2',i);
+await sw('multi');i=await info();ok(i.mode==='multi'&&i.saves.length===0&&i.mclock&&i.speed===1,'함께하기: 빈 진행으로 시작, 공동 시계 ×1',i);
 const r=await p.evaluate(()=>{const g=__g,t=g.t,st=g.P.st;g.setSpeed(0);const s0=g.speed;g.setSpeed(16);g.skipMinutes(60);return {s0,s1:g.speed,dt:Math.round(g.t-t),dst:+(st-g.P.st).toFixed(1),toasts:document.querySelectorAll('#toasts .toast').length};});
-ok(r.s0===2&&r.s1===2&&r.dt===0&&r.dst>0&&r.dst<=8,'함께하기: 정지, 배속, 건너뛰기 안 됨, 대신 체력이 조금 든다',r);
+ok(r.s0===1&&r.s1===1&&r.dt===0&&r.dst>0&&r.dst<=8,'함께하기: 정지, 배속, 건너뛰기 안 됨, 대신 체력이 조금 든다',r);
 await start(0);
 const rests=await p.evaluate(()=>{
   const g=__g, dorm=g.DORMS[0];

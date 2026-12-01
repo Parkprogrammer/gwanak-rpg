@@ -215,6 +215,7 @@ function setCondition(hp){
 }
 function loseCondition(loss){
   if(!loss)return;
+  if(loss>=12&&wanted.level&&!R.on)reportWanted("collision");
   const hp=Math.max(0,condition(D)-loss);
   if(hp>0)driverInjury(loss,false);
   setCondition(hp);
@@ -472,9 +473,54 @@ function showPull(car,body,side,target,newBody){
   const offset=(target.x-car.x)*Math.cos(car.yaw)-(target.z-car.z)*Math.sin(car.yaw);
   window.VehicleEntry?.start(G,car,body,Math.sign(offset)||side,target,newBody);
 }
-let wantedUntil=0;
+// Local campus pursuit: shared vehicle ownership remains server-authoritative.
+const wanted={level:0,unseen:0,searching:false,lastReport:-Infinity,units:[],dispatch:0,lastX:0,lastZ:0};
+function clearWanted(){
+  for(const u of wanted.units){u.mesh.removeFromParent();u.mesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});}
+  Object.assign(wanted,{level:0,unseen:0,searching:false,lastReport:-Infinity,units:[],dispatch:0});
+}
+function reportWanted(kind){
+  if(!G||R.on||window.Vitals?.fainting?.())return;
+  const now=performance.now();if(now-wanted.lastReport<2500)return;
+  wanted.lastReport=now;wanted.level=Math.min(5,wanted.level+1);wanted.unseen=0;wanted.searching=false;wanted.lastX=G.P.x;wanted.lastZ=G.P.z;
+  toast(L("🚨 캠퍼스 지킴이 출동!","🚨 Campus patrol dispatched!"));
+}
+function patrolClear(x,z){return G.walkable(x,z)&&!G.buildingAt(x,z,.35);}
+function patrolSight(u,P){
+  const d=Math.hypot(P.x-u.x,P.z-u.z);if(d>34||P.inside)return false;
+  const n=Math.ceil(d/2);for(let i=1;i<n;i++){const f=i/n;if(G.buildingAt(u.x+(P.x-u.x)*f,u.z+(P.z-u.z)*f,.1))return false;}return true;
+}
+function dispatchPatrol(){
+  const P=G.P;
+  for(let i=0;i<16;i++){
+    const a=P.yaw+Math.PI+i*Math.PI/8,x=P.x+Math.sin(a)*34,z=P.z+Math.cos(a)*34;
+    if(!patrolClear(x,z)||wanted.units.some(u=>Math.hypot(x-u.x,z-u.z)<10))continue;
+    const mesh=G.person("#24445c");mesh.name="campus-patrol";G.scene.add(mesh);mesh.position.set(x,G.standingHeight(x,z),z);
+    wanted.units.push({x,z,mesh,path:[],replan:0,hit:0});return;
+  }
+}
+function stepWanted(dt){
+  if(!wanted.level||!G||G.speed<=0)return;
+  dt=Math.min(.1,Math.max(0,dt));const P=G.P;
+  if(window.Vitals?.fainting?.()){clearWanted();return;}
+  wanted.dispatch-=dt;if(wanted.dispatch<=0&&wanted.units.length<Math.min(3,wanted.level)){wanted.dispatch=4;dispatchPatrol();}
+  const seen=wanted.units.some(u=>patrolSight(u,P));
+  if(seen){wanted.unseen=0;wanted.searching=false;wanted.lastX=P.x;wanted.lastZ=P.z;}
+  else{wanted.unseen+=dt;wanted.searching=wanted.unseen>=5;if(wanted.unseen>=25){clearWanted();toast(L("수배 해제","Wanted cleared"));return;}}
+  for(const u of wanted.units){
+    u.hit=Math.max(0,u.hit-dt);u.replan-=dt;
+    let x=wanted.lastX,z=wanted.lastZ;
+    if(u.replan<=0){u.replan=2;const from=G.nearestNode(u.x,u.z),to=G.nearestNode(x,z);u.path=(G.astar(from,to,false)||[]).slice(1).map(i=>G.NODES[i]).filter(Boolean);}
+    const d=Math.hypot(x-u.x,z-u.z);let direct=d<12&&patrolSight(u,P);
+    if(!direct&&u.path.length){while(u.path.length&&Math.hypot(u.path[0][0]-u.x,u.path[0][1]-u.z)<1.2)u.path.shift();if(u.path.length)[x,z]=u.path[0];}
+    const dx=x-u.x,dz=z-u.z,dist=Math.hypot(dx,dz),step=Math.min(dist,dt*9);
+    if(dist>.9){const nx=u.x+dx/dist*step,nz=u.z+dz/dist*step;if(patrolClear(nx,nz)){u.x=nx;u.z=nz;u.mesh.rotation.y=Math.atan2(dx,dz);}else u.replan=0;}
+    u.mesh.position.set(u.x,G.standingHeight(u.x,u.z),u.z);
+    if(!P.inside&&!D.on&&seen&&Math.hypot(P.x-u.x,P.z-u.z)<1.6&&u.hit===0){u.hit=3;window.Vitals?.hurt?.(5,{src:"patrol",why:L("캠퍼스 지킴이에게 붙잡힘","Caught by campus patrol")});}
+  }
+}
 function ejectNPC(car,mesh,newBody){
-  if(G&&newBody===G.P.obj)wantedUntil=performance.now()+30000;
+  if(G&&newBody===G.P.obj)reportWanted("theft");
   if(!G||!mesh)return;
   const width=CAT[carType(car)].wid/2+1.1;
   for(const side of [-1,1]){
@@ -750,7 +796,7 @@ function collide(o,nx,nz,closing){
 }
 function drive(rdt){const P=G.P,s=D.spec;
   if(P.inside||P.riding||(window.Taxi&&Taxi.riding&&Taxi.riding())){dismount(true);return;}
-  const sp=G.speed||0;let dt=sp>0?rdt*(window.__mclock&&!R.on&&D.role!=="passenger"?2:1):0;
+  const sp=G.speed||0;let dt=sp>0?rdt:0;
   if(R.on&&R.phase==="count")dt=0;
   // 입력
   let th=0,st=0;if(KS.w||KS.arrowup)th+=1;if(KS.s||KS.arrowdown)th-=1;if(KS.a||KS.arrowleft)st-=1;if(KS.d||KS.arrowright)st+=1;const hb=!!KS[" "]||!!window.__mobBrake;
@@ -1005,7 +1051,7 @@ function actionLabel(){
   if(!car)return "";
   return car.driver||(!rides()?.get(car.id)&&car.source==="traffic")?takeAction:enterAction;
 }
-function hud(){let el=$("vh-hud");if(!D.on&&!R.on&&performance.now()>=wantedUntil){if(el)el.hidden=true;return;}css();
+function hud(){let el=$("vh-hud");if(!D.on&&!R.on&&!wanted.level){if(el)el.hidden=true;return;}css();
   if(!el){el=document.createElement("div");el.id="vh-hud";el.className="panel";
     document.body.append(el);el.addEventListener("click",e=>{const a=e.target.closest("[data-h]");if(!a)return;const k=a.dataset.h;if(k==="off")dismount();else if(k==="stop")stopRace();else if(k==="menu")open();else if(k==="race")openRace();});}
   el.classList.toggle("passenger",D.role==="passenger");
@@ -1018,7 +1064,7 @@ function hud(){let el=$("vh-hud");if(!D.on&&!R.on&&performance.now()>=wantedUnti
   if(D.role==="passenger")h+=`<span>${L("동승석","Passenger")}</span><button type="button" data-h="off">${exitButton} (E)</button>`;
   else if(R.on){const c=R.c;const best=S.rec[c.id];h+=R.phase==="count"?`<span class="race">🏁 ${Math.max(1,Math.ceil(R.countT))}</span>`:`<span class="race">⏱ <b>${fmtT(R.t)}</b></span><span>체크 ${R.cp}/${c.cps.length}</span>${best?`<span>🏆 ${fmtT(best.best)}</span>`:""}`;h+=`<button type="button" data-h="stop">포기</button>`;}
   else{if(D.stallT>0)h+=`<span>💨 시동 거는 중…</span>`;else if(!onRoad(D.x,D.z))h+=`<span>🌱 차도 밖</span>`;if(D.role==="driver"&&ownRide()&&owned().length)h+='<button type="button" data-h="race">🏁</button>';h+=`<button type="button" data-h="off">${exitButton} (E)</button>`;}
-  if(!D.on)h="";if(performance.now()<wantedUntil)h+=`<span>🚨 ★ ${L("수배","Wanted")} ${Math.ceil((wantedUntil-performance.now())/1000)}s</span>`;
+  if(!D.on)h="";if(wanted.level)h+=`<span>🚨 ${"★".repeat(wanted.level)}${"☆".repeat(5-wanted.level)} ${wanted.searching?L("수색 중","Searching"):L("수배","Wanted")}</span>`;
   if(h!==hudKey){hudKey=h;el.innerHTML=h;}el.hidden=false;}
 
 /* ───────── 멀티: 다른 플레이어 아바타에 탈것 붙이기 (net.js 루프에서 부름) ───────── */
@@ -1045,7 +1091,7 @@ function netCode(){return D.on&&D.role==="driver"&&D.spec?D.spec.code:0;}
 
 /* ───────── 저장 ───────── */
 function collect(){return {v:1,own:JSON.parse(JSON.stringify(S.own)),sel:S.sel,sadalla:!!S.sadalla,upDay:S.upDay,rec:JSON.parse(JSON.stringify(S.rec)),rewDay:{...S.rewDay},rewAt:S.rewAt||0,tickets:S.tickets||0,tried:S.tried.slice()};}
-function applyExt(o){wantedUntil=0;const fin=(v,d)=>typeof v==="number"&&isFinite(v)?v:d;if(D.on)dismount(true);if(PARK&&G)dropPark();stopSkids();window.CampusCars?.reset();
+function applyExt(o){clearWanted();const fin=(v,d)=>typeof v==="number"&&isFinite(v)?v:d;if(D.on)dismount(true);if(PARK&&G)dropPark();stopSkids();window.CampusCars?.reset();
   S.own={};S.sel=null;S.sadalla=false;S.upDay=-1;S.rec={};S.rewDay={};S.rewAt=0;S.tickets=0;S.tried=[];
   if(o&&o.v===1){for(const [k,v] of Object.entries(o.own||{})){if(!CAT[k]||!v||typeof v!=="object")continue;S.own[k]={at:fin(v.at,0)|0,km:Math.max(0,fin(v.km,0)),paid:Math.max(0,fin(v.paid,0)),hp:condition(v)};if(fin(v.rent,0)>0)S.own[k].rent=fin(v.rent,0);}
     S.sel=CAT[o.sel]&&S.own[o.sel]?o.sel:null;S.sadalla=!!o.sadalla||!!S.own.sadalla;S.upDay=fin(o.upDay,-1)|0;S.rewAt=Math.min(Date.now(),fin(o.rewAt,0));S.tickets=Math.max(0,fin(o.tickets,0)|0);if(Array.isArray(o.tried))S.tried=o.tried.filter(k=>ORDER.includes(k));
@@ -1054,7 +1100,7 @@ function applyExt(o){wantedUntil=0;const fin=(v,d)=>typeof v==="number"&&isFinit
 function regSave(){const RS=window.RPGSave;if(!RS||!RS.register){setTimeout(regSave,500);return;}RS.register("vehicles",{collect,apply:applyExt});}regSave();
 
 /* ───────── 훅: 프레임, 힌트, 그리기 ───────── */
-const MINE={frame(rdt){if(!G)return;try{if(G.speed>0){stepBounce(rdt);moveSkids(rdt);}window.VehicleEntry?.step(rdt);if(D.on){if(D.role==="passenger")followPassenger();else if(!window.VehicleEntry?.boarding(G.P.obj))drive(rdt);}if(R.on)raceTick(rdt);else{hudAcc+=rdt;if(hudAcc>0.25){hudAcc=0;hud();}}}catch(e){console.warn("Vehicles frame",e);}},
+const MINE={frame(rdt){if(!G)return;try{stepWanted(rdt);if(G.speed>0){stepBounce(rdt);moveSkids(rdt);}window.VehicleEntry?.step(rdt);if(D.on){if(D.role==="passenger")followPassenger();else if(!window.VehicleEntry?.boarding(G.P.obj))drive(rdt);}if(R.on)raceTick(rdt);else{hudAcc+=rdt;if(hudAcc>0.25){hudAcc=0;hud();}}}catch(e){console.warn("Vehicles frame",e);}},
   hint(h){if(R.on&&document.body.classList.contains("phone"))return undefined;if(R.on)return `🏁 ${R.c.name}, <kbd>W</kbd>/<kbd>S</kbd> 가속, 브레이크, <kbd>A</kbd>/<kbd>D</kbd> 조향, <kbd>Esc</kbd> 포기`;
     if(PARK&&G&&Math.hypot(PARK.x-G.P.x,PARK.z-G.P.z)<8&&!G.P.inside)return h||`${CAT[PARK.id].icon} 내 탈것, <kbd>V</kbd>로 타기`;return undefined;}};
 const prevD=Object.getOwnPropertyDescriptor(window,"RPG");let baseVal=window.RPG||{};
@@ -1080,7 +1126,7 @@ function init(g){G=g;buildUI();
   setInterval(()=>{if(!G)return;try{upkeepTick();rentTick();parkTick();uncleTick();syncBtns();}catch(e){console.warn("Vehicles tick",e);}},1000);}
 const wait=setInterval(()=>{const g=window.__g;if(g&&g.P&&g.D&&g.scene&&g.renderer&&window.THREE){clearInterval(wait);init(g);}},250);
 
-window.Vehicles={CAT,condition,paintCondition,bumpBody,repair,networkImpact,setCondition,open,openRace,actionLabel,seatLabel,enterSharedWorld,sharedModel,sharedPillion,sharedPlace,rememberCondition,sharedCorrection,sharedSeat,showPull,ejectNPC,pulling:body=>!!window.VehicleEntry?.pulling(body),nearby,toggleNearby,toggle,summon,dismount,driving:()=>D.on&&D.role==="driver",riding:()=>D.on,buy,sell,rent,giveBack,rentLeft,owned,startRace,stopRace,courses,records,netCode,avatar,forgetAvatar,wantsV,haggle,
+window.Vehicles={wanted:()=>({level:wanted.level,searching:wanted.searching,units:wanted.units.length}),CAT,condition,paintCondition,bumpBody,repair,networkImpact,setCondition,open,openRace,actionLabel,seatLabel,enterSharedWorld,sharedModel,sharedPillion,sharedPlace,rememberCondition,sharedCorrection,sharedSeat,showPull,ejectNPC,pulling:body=>!!window.VehicleEntry?.pulling(body),nearby,toggleNearby,toggle,summon,dismount,driving:()=>D.on&&D.role==="driver",riding:()=>D.on,buy,sell,rent,giveBack,rentLeft,owned,startRace,stopRace,courses,records,netCode,avatar,forgetAvatar,wantsV,haggle,
   uncle:()=>({present:unclePresent(),x:U.x,z:U.z,shown:!!U.obj}),resale,
   state:()=>({on:D.on,hp:D.on?condition(D):null,role:D.role||null,id:D.id,source:D.source,x:D.x,z:D.z,yaw:D.yaw,v:D.v,kmh:Math.round(Math.abs(D.v)*KMH),pitch:D.pitch,onRoad:D.on?onRoad(D.x,D.z):null,park:PARK&&{id:PARK.id,x:PARK.x,z:PARK.z,ticket:PARK.ticket},
     race:R.on?{course:R.c.id,phase:R.phase,t:R.t,cp:R.cp,n:R.c.cps.length}:null,own:owned(),sadalla:S.sadalla}),

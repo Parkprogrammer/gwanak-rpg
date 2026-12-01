@@ -279,12 +279,45 @@ def osm(output):
     rect=(southwest[0],northeast[1],northeast[0],southwest[1])
     query='[out:json][timeout:180];(way["building"]('+bbox+');way["highway"]('+bbox+');way["landuse"]('+bbox+');way["natural"]('+bbox+');way["leisure"]('+bbox+');way["water"]('+bbox+');node["natural"="tree"]('+bbox+');way["natural"="tree_row"]('+bbox+');node["amenity"]('+bbox+');node["public_transport"]('+bbox+'););out tags geom;'
     raw=None
-    for endpoint in ("https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://ovp.dresel.systems/api-as/interpreter","https://overpass.private.coffee/api/interpreter","https://overpass-api.de/api/interpreter"):
-        try:
-            candidate=request_json(endpoint,urlencode({"data":query}).encode(),{"Content-Type":"application/x-www-form-urlencoded"},210)
-            if candidate.get("elements") and not candidate.get("remark"):raw=candidate;break
-        except Exception as exc:print("Overpass mirror failed:",str(exc))
-    if raw is None:raise SystemExit("All Overpass mirrors failed")
+    temporary_only=True
+    # Prefer the standard OSM map API for this compact campus bbox. It does not
+    # depend on Overpass interpreter capacity and returns the original way nodes.
+    try:
+        raw=request_osm_map(south,west,north,east)
+    except TemporaryProviderError as exc:
+        print("OSM map API temporarily unavailable:",str(exc))
+    except Exception as exc:
+        temporary_only=False
+        print("OSM map API fallback failed:",str(exc))
+    # Use Overpass only if the standard map endpoint is unavailable.
+    if raw is None:
+        for endpoint in ("https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+                         "https://ovp.dresel.systems/api-as/interpreter",
+                         "https://overpass.private.coffee/api/interpreter",
+                         "https://overpass-api.de/api/interpreter"):
+            try:
+                candidate=request_json(endpoint,urlencode({"data":query}).encode(),
+                                       {"Content-Type":"application/x-www-form-urlencoded"},65)
+                if candidate.get("elements") and not candidate.get("remark"):
+                    raw=candidate
+                    break
+                temporary_only=False
+                print("Overpass mirror returned an empty or invalid response")
+            except HTTPError as exc:
+                temporary = exc.code in (429,502,503,504)
+                temporary_only = temporary_only and temporary
+                print("Overpass mirror failed: HTTP",exc.code)
+            except URLError as exc:
+                reason=getattr(exc,"reason",exc)
+                temporary=isinstance(reason,TimeoutError)
+                temporary_only=temporary_only and temporary
+                print("Overpass mirror failed:", "timed out" if temporary else "network error")
+            except Exception as exc:
+                temporary_only=False
+                print("Overpass mirror failed:",str(exc))
+    if raw is None:
+        if temporary_only:raise SystemExit(75)
+        raise SystemExit("All OSM data sources failed or returned invalid data")
     buildings=[];roads=[];areas=[];trees=[];tree_rows=[];poi=[]
     for element in raw.get("elements",[]):
         tags=element.get("tags",{})

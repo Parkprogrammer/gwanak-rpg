@@ -212,8 +212,8 @@ def osm(output):
             areas.append({"t":tags.get("landuse") or tags.get("leisure") or tags.get("natural") or tags.get("water"),
                           "n":tags.get("name") or tags.get("name:ko"),"p":ring,"osmId":element["id"]})
     if not buildings or not roads:raise SystemExit("OSM import returned no buildings or roads")
-    southwest=xy(west,south);northeast=xy(east,north)
-    bounds=[southwest[0],northeast[1],northeast[0],southwest[1]]
+    all_points=[p for b in buildings for p in b["p"]]+[p for road in roads for p in road["p"]]+[p for a in areas for p in a["p"]]+[o["p"] for o in trees+poi]+[p for row in tree_rows for p in row["p"]]
+    bounds=[min(p[0] for p in all_points)-60,min(p[1] for p in all_points)-60,max(p[0] for p in all_points)+60,max(p[1] for p in all_points)+60]
     data={"origin":list(WORLD_ORIGIN),"bounds":bounds,"hm":elevation_grid(bounds),
           "b":buildings,"r":roads,"a":areas,"trees":trees,"treeRows":tree_rows,"poi":poi,
           "campus":"yeongeon","entry":xy(*ENTRY_GEO),"entryGeo":[ENTRY_GEO[1],ENTRY_GEO[0]],

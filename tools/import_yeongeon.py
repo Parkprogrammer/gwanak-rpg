@@ -5,6 +5,7 @@ import json
 import math
 import re
 import time
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -105,6 +106,63 @@ def request_json(url,data=None,headers=None,timeout=100):
         with urlopen(req,timeout=timeout) as response:return json.load(response)
     except HTTPError as exc:raise RuntimeError("Provider HTTP "+str(exc.code)) from None
     except URLError:raise RuntimeError("Provider network error") from None
+
+class TemporaryProviderError(RuntimeError):
+    """A provider explicitly signalled overload or a timeout."""
+
+
+def request_osm_map(south, west, north, east):
+    """Fetch a small bbox directly from the OSM API as an Overpass-independent fallback."""
+    url = "https://api.openstreetmap.org/api/0.6/map?" + urlencode(
+        {"bbox": f"{west},{south},{east},{north}"})
+    req = Request(url, headers={
+        "User-Agent": "SNU-Online-Yeongeon-Map-Importer/1.0 (open campus project)",
+        "Accept": "application/xml",
+    })
+    last_error = None
+    for attempt in range(3):
+        try:
+            with urlopen(req, timeout=70) as response:
+                root = ET.fromstring(response.read())
+            nodes = {}
+            elements = []
+            for node in root.findall("node"):
+                ident = int(node.attrib["id"])
+                tags = {t.attrib["k"]: t.attrib["v"] for t in node.findall("tag")}
+                row = {"type": "node", "id": ident, "lat": float(node.attrib["lat"]),
+                       "lon": float(node.attrib["lon"]), "tags": tags}
+                nodes[ident] = row
+                if tags:
+                    elements.append(row)
+            for way in root.findall("way"):
+                refs = [int(nd.attrib["ref"]) for nd in way.findall("nd")]
+                geometry = [nodes[ref] for ref in refs if ref in nodes]
+                if len(geometry) < 2:
+                    continue
+                tags = {t.attrib["k"]: t.attrib["v"] for t in way.findall("tag")}
+                elements.append({
+                    "type": "way", "id": int(way.attrib["id"]), "tags": tags,
+                    "geometry": [{"lat": n["lat"], "lon": n["lon"]} for n in geometry],
+                })
+            if not elements:
+                raise RuntimeError("OSM API map returned no tagged objects")
+            print("OSM API map fallback:", len(elements), "tagged objects")
+            return {"elements": elements}
+        except HTTPError as exc:
+            last_error = (TemporaryProviderError("OSM API HTTP " + str(exc.code))
+                          if exc.code in (429, 502, 503, 504)
+                          else RuntimeError("OSM API HTTP " + str(exc.code)))
+        except (URLError, TimeoutError) as exc:
+            reason = getattr(exc, "reason", exc)
+            last_error = (TemporaryProviderError("OSM API timed out")
+                          if isinstance(reason, TimeoutError)
+                          else RuntimeError("OSM API network error"))
+        except ET.ParseError:
+            last_error = RuntimeError("OSM API returned invalid XML")
+        if attempt < 2:
+            time.sleep(2 ** (attempt + 1))
+    raise last_error or RuntimeError("OSM API map unavailable")
+
 
 def xy(lon,lat):
     return [round((lon-WORLD_ORIGIN[0])*111320*math.cos(math.radians(WORLD_ORIGIN[1])),2),

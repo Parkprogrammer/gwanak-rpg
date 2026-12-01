@@ -328,7 +328,7 @@ async function loadGLBs(only){
   if(!T.GLTFLoader){await new Promise(res=>{const s=document.createElement("script");s.src="gltf-loader.js";s.onload=res;s.onerror=res;document.head.appendChild(s);});}
   if(!T.GLTFLoader)return;const ld=new T.GLTFLoader();
   const fit=(o,v)=>{const bb=new T.Box3().setFromObject(o),sz=bb.getSize(new T.Vector3());const nm=(o.userData&&o.userData.fname)||"";const hh=v.heights&&v.heights[nm];const s=hh?hh/(sz.y||1):v.scale?v.scale:v.length?v.length/(Math.max(sz.x,sz.z)||1):(v.height||sz.y)/(sz.y||1);o.scale.setScalar(s);bb.setFromObject(o);o.position.y-=bb.min.y;o.rotation.y=v.rotY||0;o.traverse(c=>{if(c.isMesh){c.castShadow=true;const ms=Array.isArray(c.material)?c.material:[c.material];for(const m of ms)if(m&&m.metalness!==undefined){m.metalness=0;m.roughness=Math.max(0.7,m.roughness||1);if(v.tintTeal&&m.color){const c=m.color;if(c.g>0.5&&c.b>0.4&&c.r<0.3)c.set(c.b>0.6?"#6f9a4f":"#5d8a45");}}}});const w=new T.Group();w.add(o);return w;};
-  const ents=Object.entries(man).filter(([key])=>!only||key===only);
+  const ents=Object.entries(man).filter(([key,v])=>(!only||key===only)&&(!v.lazy||only===key));
   // Load the model families from the asset manifest.
   await Promise.all(ents.filter(([,v])=>v.files).map(async([key,v])=>{
     const list=await Promise.all(v.files.map(async file=>{
@@ -355,7 +355,7 @@ function makePerson(kind,opt,appearanceSeed){
   const previous=seed;
   try{seed=appearanceSeed;return buildPerson(kind,opt);}finally{seed=previous;}
 }
-const API=window.ASSETS={looks:LOOKS,makePerson,buildBus,buildGate,buildCat,buildCar,buildScooter,buildShelter,props:{vendGeo,rackGeo,binGeo,benchGeo,lampGeo},ready:false,stats:{}};
+const API=window.ASSETS={looks:LOOKS,makePerson,buildBus,buildGate,buildCat,buildCar,buildScooter,buildShelter,props:{vendGeo,rackGeo,binGeo,benchGeo,lampGeo},loadModel:async key=>{await loadGLBs(key);return GLB[key]?.obj?.clone?.()||null;},ready:false,stats:{}};
 // 76동의 새 계단과 좌단은 통행 공간이다. 실외 가구는 같은 현관 왼편 마당을 사용한다.
 const renewedCafeteria=new URLSearchParams(location.search).get("zarts")!=="0";
 API.propDoor=(g,b)=>{

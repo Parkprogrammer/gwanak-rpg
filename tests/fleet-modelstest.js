@@ -17,7 +17,7 @@ const {chromium} = require("playwright");
       if (!(await FleetShuttle.ready)) throw Error("The shuttle livery failed to load");
       const seats = {
         avante:5, tucson:5, grandeur:5, ray:4, sorento:6, modely:5, cybertruck:5,
-        roadster:1, bongo:3, sonata:5, cybercab:2, shuttle:21, sl63:2, pcx:2
+        roadster:2, ioniq5police:5, bongo:3, sonata:5, cybercab:2, shuttle:21, sl63:2, pcx:2
       };
       function check(ok, message) { if (!ok) throw Error(message); }
       const models = Object.keys(seats);

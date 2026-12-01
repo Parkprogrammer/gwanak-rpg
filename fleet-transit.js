@@ -4,7 +4,7 @@
 const L=(ko,en)=>window.I18N?.L(ko,en)??ko;
 const records=new Map();
 const bodyOf=b=>b.mesh.userData.fleetBody;
-let motion=null,patrol=null;
+let motion=null;
 function driverSide(b){
   const g=window.__g,body=bodyOf(b);
   if(!body?.parent||b.taken||g.P.riding||b.wait<=0)return false;
@@ -77,112 +77,196 @@ function doors(b,dt){
   const next=old+Math.sign(target-old)*Math.min(Math.abs(target-old),dt*2.8);
   if(next!==old){FleetModels.door(body,1,next);FleetModels.door(body,10,next);b.doorFraction=next;}
 }
-function makePatrol(){
-  const T=THREE,g=window.__g,car=FleetModels.create("avante",0xf2f4f4);
-  car.name="shuttle-police";FleetModels.occupant(car,0,true);
-  const bar=new T.BoxGeometry(.39,.115,.20);
-  const lights=[0xe72e35,0x3986ff].map((color,i)=>{
-    const lamp=new T.Mesh(bar,new T.MeshBasicMaterial({color}));
-    lamp.position.set(i?.22:-.22,1.49,.10);car.add(lamp);return lamp;
-  });
-  // Roof strobes and quarter-panel markings identify the existing Avante body as a patrol car.
-  const blue=new T.MeshBasicMaterial({color:0x1e5aab}),yellow=new T.MeshBasicMaterial({color:0xe9bc43});
-  const marking=new T.BoxGeometry(.012,.135,1.30),accent=new T.BoxGeometry(.014,.055,.80);
-  for(const side of [-1,1]){
-    const stripe=new T.Mesh(marking,blue),chevron=new T.Mesh(accent,yellow);
-    stripe.position.set(side*.916,.75,-.11);chevron.position.set(side*.922,.84,-.28);
-    car.add(stripe,chevron);
-  }
-  const badge=g.makeLabel(L("경찰","Police"));badge.position.y=2.5;badge.scale.multiplyScalar(.32);car.add(badge);g.scene.add(car);
-  return {car,lights,badge,marking,accent,blue,yellow,age:0,refresh:0,route:[],officer:null,arrived:false};
-}
-function approachOnBusLine(car){
-  const g=window.__g,b=g.buses.find(b=>records.get(b)?.id===car.id);
-  if(!b)return null;
-  const line=b.line;
-  let nearest=Infinity,along=0;
-  for(let i=1;i<line.pts.length;i++){
-    const [ax,az]=line.pts[i-1],[bx,bz]=line.pts[i],dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz;
-    if(!len2)continue;
-    const t=Math.max(0,Math.min(1,((car.x-ax)*dx+(car.z-az)*dz)/len2));
-    const d=Math.hypot(ax+dx*t-car.x,az+dz*t-car.z);
-    if(d<nearest){nearest=d;along=line.cum[i-1]+Math.sqrt(len2)*t;}
-  }
-  if(nearest>20)return null;
-  return Array.from({length:13},(_,i)=>g.SH.linePt(line,along-45+i*3));
-}
-function onTheft(car){
-  if(car?.model!=="shuttle")return;
-  const g=window.__g;if(!g)return;
-  if(!patrol){
-    patrol=makePatrol();
-    // Pick an approach from the shuttle's own route, even when its current stop is on a one-way road.
-    const offsets=[46,-46,34,-34];
-    let road=null;
-    for(const offset of offsets){
-      const x=car.x+Math.sin(car.yaw??car.ry??0)*offset,z=car.z+Math.cos(car.yaw??car.ry??0)*offset;
-      const path=window.Roads?.drivingRoute?.(x,z,car.x,car.z);
-      if(path?.points?.length>1&&path.distance>12&&path.distance<180){road=path.points;break;}
+const units=new Map();
+let serial=0;
+const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const patrolCars=()=>Array.from(units.values(),u=>u.record).filter(c=>!c.taken);
+window.CampusCars.registerDynamic(patrolCars);
+function nearestStreet(g,target){
+  let best=null,distance=Infinity;
+  for(const r of g.D.r){
+    if(!/^(primary|secondary|tertiary|residential|unclassified|living_street|service)(?:_link)?$/.test(r.t)||r.tu)continue;
+    for(let i=1;i<r.p.length;i++){
+      const [x,z]=r.p[i-1],dx=r.p[i][0]-x,dz=r.p[i][1]-z;
+      const t=Math.max(0,Math.min(1,((target.x-x)*dx+(target.z-z)*dz)/(dx*dx+dz*dz||1)));
+      const nx=x+dx*t,nz=z+dz*t,d=(target.x-nx)**2+(target.z-nz)**2;
+      if(d<distance){distance=d;best={x:nx,z:nz,yaw:Math.atan2(dx,dz)};}
     }
-    road??=approachOnBusLine(car);
-    const yaw=car.yaw??car.ry??0;
-    const p=road?.[0]??[car.x-Math.sin(yaw)*10,car.z-Math.cos(yaw)*10];
-    const ahead=road?.[1];patrol.car.rotation.y=ahead?Math.atan2(ahead[0]-p[0],ahead[1]-p[1]):yaw;
-    patrol.car.position.set(p[0],g.standingHeight(...p),p[1]);patrol.route=road?.slice(1)??[];patrol.refresh=2;
   }
-  patrol.id=car.id;patrol.age=0;
-  g.toast(L("셔틀 탈취 신고가 접수되어 경찰이 출동합니다.","Police have been dispatched for the stolen shuttle."));
+  return best;
 }
-function clearPatrol(){
-  const p=patrol;if(!p)return;
-  p.car.removeFromParent();
-  p.badge.material.map?.dispose();p.badge.material.dispose();
-  for(const part of [p.marking,p.accent,p.blue,p.yellow])part.dispose();
-  p.lights[0].geometry.dispose();for(const lamp of p.lights)lamp.material.dispose();
-  if(p.officer){window.ASSETS?.disposeCharacter?.(p.officer);p.officer.removeFromParent();}
-  patrol=null;
+function approach(target){
+  const g=window.__g,street=nearestStreet(g,target);if(!street)return null;
+  const behind=street.yaw+(Math.cos(street.yaw-target.yaw)>0?Math.PI:0);
+  for(let i=0;i<12;i++){
+    const a=behind+Math.PI*(i%2+.17*Math.floor(i/2)+units.size*.33);
+    const r=i<8?45:75,x=street.x+Math.sin(a)*r,z=street.z+Math.cos(a)*r;
+    const path=window.Roads?.drivingRoute?.(x,z,street.x,street.z),p=path?.points[0];
+    if(path&&path.distance>=22&&path.distance<270&&Math.hypot(p[0]-target.x,p[1]-target.z)>16&&
+       ![...units.values()].some(u=>!u.record.taken&&Math.hypot(p[0]-u.record.x,p[1]-u.record.z)<12))return path.points;
+  }
+  return null;
 }
-function patrolUnit(){
-  if(!patrol)return null;
-  const {x,z}=(patrol.officer||patrol.car).position;
-  return {x,z,onFoot:!!patrol.officer};
+function syncPose(u){
+  const car=u.record,p=u.body.position;
+  Object.assign(car,{x:p.x,y:p.y,z:p.z,ry:u.yaw,v:u.speed,npcDriver:!u.officer&&car.hp>0});
+  if(u.online)window.__net?.rides?.patrolPose(car.id,{x:car.x,z:car.z,yaw:car.ry,v:car.v,npcDriver:car.npcDriver});
 }
-function pursue(dt,target){
-  if(!patrol)return;
-  const p=patrol,g=window.__g,P=target,pos=p.car.position;
-  p.age+=dt;p.refresh-=dt;
-  p.lights.forEach((l,i)=>{l.visible=((Math.floor(p.age*6)+i)%2)===0;});
-  const gap=Math.hypot(P.x-pos.x,P.z-pos.z);
-  if(gap<=12&&!p.arrived){
-    p.arrived=true;p.officer=ASSETS.makePerson("staff",{top:"#33496b",bot:"#19283e",extra:["cap"],hatc:"#19283e"});
-    p.officer.name="shuttle-police-officer";g.scene.add(p.officer);
-    p.officer.position.set(pos.x+1.5,g.standingHeight(pos.x+1.5,pos.z),pos.z);
-    FleetModels.occupant(p.car,0,false);
-    g.toast(L("경찰이 도착했습니다. 셔틀을 세워 주세요.","Police have arrived. Pull the shuttle over."));
-  }
-  if(p.officer){
-    const o=p.officer.position,dx=P.x-o.x,dz=P.z-o.z,d=Math.hypot(dx,dz);
-    if(d>2.6&&d<15){const step=Math.min(d-2.6,dt*2.9);o.x+=dx/d*step;o.z+=dz/d*step;o.y=g.standingHeight(o.x,o.z);p.officer.rotation.y=Math.atan2(dx,dz);}
-    if(gap<18)return;
-    window.ASSETS?.disposeCharacter?.(p.officer);p.officer.removeFromParent();p.officer=null;p.arrived=false;
-    FleetModels.occupant(p.car,0,true);
-  }
-  if(p.refresh<=0){
-    const path=window.Roads?.drivingRoute?.(pos.x,pos.z,P.x,P.z);
-    if(path)p.route=path.points.slice(1);p.refresh=2;
-  }
-  let travel=dt*29;
-  while(p.route.length&&travel>0){
-    const [x,z]=p.route[0],dx=x-pos.x,dz=z-pos.z,d=Math.hypot(dx,dz);
-    const step=Math.min(d,travel);if(d>.001){pos.x+=dx/d*step;pos.z+=dz/d*step;p.car.rotation.y=Math.atan2(dx,dz);}
-    travel-=step;if(step>=d)p.route.shift();
-  }
-  VehPose.pose(p.car,pos.x,pos.z,p.car.rotation.y,VehPose.CAR);
+function driverDoor(u){
+  const p=FleetModels.entry(u.body,0);
+  return u.body.localToWorld(p);
 }
+function officerOut(u){
+  if(u.officer)return;
+  const g=window.__g,p=driverDoor(u),o=window.ASSETS?.makePerson?.("staff",{top:"#243d59",bot:"#172739",extra:["cap"],hatc:"#172739"})||g.person("#243d59");
+  const [x,z]=g.freeSpot(p.x,p.z,u.body.position.x,u.body.position.z);
+  o.name="patrol-officer";o.position.set(x,g.standingHeight(x,z),z);g.scene.add(o);
+  u.officer=o;u.footPath=[];u.walkClock=0;u.speed=0;u.doorTime=.9;
+  FleetModels.occupant(u.body,0,false);FleetModels.door(u.body,0,1);
+}
+function unseat(u){
+  if(!u.officer)return;
+  u.officer.removeFromParent();window.ASSETS?.disposeCharacter?.(u.officer);u.officer=null;
+}
+function dispatch(target){
+  const g=window.__g,path=approach(target);if(!path)return false;
+  const [x,z]=path[0],next=path[1],yaw=Math.atan2(next[0]-x,next[1]-z);
+  const net=window.__net?.rides,online=!!net?.enabled();
+  const id=online?net.patrolSpawn({x,z,yaw,npcDriver:true}):"p:local:"+(++serial);
+  if(!id)return false;
+  // Replace the oldest dismounted unit only when every response car has been lost.
+  if(units.size>=3){
+    const retired=[...units.values()].find(u=>u.record.taken||!u.record.hp);
+    if(retired)dropUnit(retired.record.id,true);
+  }
+  const body=FleetModels.create("ioniq5police");body.name="patrol-car";
+  FleetModels.occupant(body,0,true);g.scene.add(body);VehPose.pose(body,x,z,yaw,VehPose.CAR);
+  const u={body,yaw,online,path:path.slice(1),speed:0,refresh:1,flash:0,doorTime:0,contact:0,hit:0,
+    lights:[body.getObjectByName("patrol-red"),body.getObjectByName("patrol-blue")]};
+  const c=u.record={id,model:"ioniq5police",source:"patrol",mesh:body,hp:100,npcDriver:true,taken:false,
+    visible:()=>!c.taken&&body.visible,
+    take(){
+      if(c.taken)return null;
+      const driven=!u.officer;
+      officerOut(u);c.taken=true;u.doorTime=0;FleetModels.door(body,0,0);
+      u.lights.forEach(l=>{if(l)l.visible=false;});
+      if(driven)u.hit=2;
+      return {mesh:body,restore(){body.removeFromParent();}};
+    },
+    patrolImpact(loss){
+      if(c.taken||!c.hp)return;
+      c.hp=Math.max(0,c.hp-loss);u.speed=0;u.contact=1.45;
+      window.Vehicles?.paintCondition(body,c.hp);
+      if(c.hp===0)officerOut(u);
+    }};
+  units.set(id,u);syncPose(u);return true;
+}
+function dropUnit(id,notify){
+  const u=units.get(id);if(!u)return;
+  units.delete(id);unseat(u);
+  if(!u.record.taken){
+    if(notify&&u.online)window.__net?.rides?.patrolRemove(id);
+    window.Vehicles?.paintCondition(u.body,100);u.body.removeFromParent();
+  }
+}
+function clearPatrol(){for(const id of units.keys())dropUnit(id,true);}
+function sight(g,p,target){
+  const d=gap(p,target);if(target.inside||d>64)return false;
+  for(let t=2;t<d;t+=2)if(g.buildingAt(p.x+(target.x-p.x)*t/d,p.z+(target.z-p.z)*t/d,.12))return false;
+  return true;
+}
+function moveOfficer(u,goal,dt){
+  const g=window.__g,p=u.officer.position;
+  u.walkClock-=dt;
+  // Sample each short step for walls and steep drops; use the walking graph around buildings.
+  const clear=(a,b)=>{
+    const d=gap(a,b),n=Math.max(1,Math.ceil(d/1.0));let y=p.y;
+    for(let i=1;i<=n;i++){const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n,h=g.standingHeight(x,z);
+      if(!g.walkable(x,z)||g.buildingAt(x,z,.20)||Math.abs(h-y)>.80)return false;y=h;}
+    return true;
+  };
+  const direct=gap(p,goal)<16&&clear(p,goal);
+  if(!direct&&u.walkClock<=0){
+    u.walkClock=1;const nodes=g.astar(g.nearestNode(p.x,p.z),g.nearestNode(goal.x,goal.z),false)||[];
+    u.footPath=nodes.map(i=>g.NODES[i]).filter(Boolean);
+  }
+  while(u.footPath.length&&Math.hypot(u.footPath[0][0]-p.x,u.footPath[0][1]-p.z)<1.1)u.footPath.shift();
+  const next=!direct&&u.footPath[0],dx=(next?next[0]:goal.x)-p.x,dz=(next?next[1]:goal.z)-p.z,d=Math.hypot(dx,dz);
+  if(d<.75)return;
+  const speed=Math.min(d,dt*7.2),b={x:p.x+dx/d*speed,z:p.z+dz/d*speed};
+  if(clear(p,b)){p.set(b.x,g.standingHeight(b.x,b.z),b.z);u.officer.rotation.y=Math.atan2(dx,dz);}
+  else u.walkClock=0;
+}
+function pursue(u,dt,target,seen,level,ride){
+  const g=window.__g,P=g.P,c=u.record,body=u.body;
+  u.hit=Math.max(0,u.hit-dt);
+  if(!c.taken){
+    u.flash+=dt;u.lights.forEach((l,i)=>{if(l)l.visible=(Math.floor(u.flash*6)+i)%2===0;});
+    if(u.doorTime>0){u.doorTime=Math.max(0,u.doorTime-dt);FleetModels.door(body,0,Math.min(1,u.doorTime*3));}
+  }
+  if(u.officer){
+    const pos=u.officer.position,returning=ride.moving&&!c.taken&&c.hp>0&&seen;
+    // Approach the nearest side of a stopped car instead of walking through its cabin.
+    let goal=returning?driverDoor(u):target;
+    if(!returning&&seen&&ride.body){
+      const spec=FleetSpecs[ride.body.userData.fleetId];
+      if(spec){
+        const local=ride.body.worldToLocal(pos.clone());
+        local.x=(Math.sign(local.x)||1)*(spec.width/2+.51);local.y=0;
+        local.z=Math.max(-spec.length*.43,Math.min(spec.length*.43,local.z));
+        goal=ride.body.localToWorld(local);
+      }
+    }
+    if(returning&&gap(pos,goal)<1.45){
+      unseat(u);FleetModels.occupant(body,0,true);u.doorTime=.9;u.refresh=0;syncPose(u);
+    }else{
+      moveOfficer(u,goal,dt);
+      if(!ride.on&&seen&&!u.hit&&gap(pos,P)<1.65&&sight(g,pos,P)){
+        u.hit=2.4;window.Vitals?.hurt?.(6+Math.min(3,level),{src:"patrol",why:L("순찰 경찰에게 붙잡힘","Caught by campus police")});
+      }
+      if(!c.taken)syncPose(u);
+      return;
+    }
+  }
+  if(c.taken)return;
+  const p=body.position,d=gap(p,target);
+  u.refresh-=dt;u.contact=Math.max(0,u.contact-dt);
+  if(u.refresh<=0){
+    u.refresh=1.35;
+    const road=window.Roads?.drivingRoute?.(p.x,p.z,target.x,target.z);
+    if(road)u.path=road.points.slice(1);
+  }
+  if(!ride.moving&&(d<12||(!u.path.length&&d<150))){
+    officerOut(u);syncPose(u);return;
+  }
+  // Keep the nose behind a stopped or slowly moving suspect. A fast target can be intercepted on its lane.
+  const lead=ride.on?3.5:.75;
+  const wantedSpeed=u.contact||!u.path.length||d<lead?0:Math.min(28+level,Math.max(4,(d-lead)*1.25));
+  u.speed+=Math.max(-dt*14,Math.min(dt*7.8,wantedSpeed-u.speed));
+  let travel=Math.min(dt*u.speed,Math.max(0,d-lead));
+  while(u.path.length&&travel>0){
+    const [x,z]=u.path[0],dx=x-p.x,dz=z-p.z,dist=Math.hypot(dx,dz),step=Math.min(dist,travel);
+    if(dist>.001){p.x+=dx/dist*step;p.z+=dz/dist*step;u.yaw=Math.atan2(dx,dz);}
+    travel-=step;if(step>=dist)u.path.shift();
+  }
+  VehPose.pose(body,p.x,p.z,u.yaw,VehPose.CAR);syncPose(u);
+}
+function status(){
+  let cars=0;for(const u of units.values())if(!u.record.taken&&u.record.hp>0)cars++;
+  return {units:units.size,cars};
+}
+function officerOf(id){return units.get(id)?.officer||null;}
+function patrolHealth(id,hp){const u=units.get(id);if(u&&!u.record.taken&&hp<u.record.hp)u.record.patrolImpact(u.record.hp-hp);}
+function seen(target){
+  const g=window.__g;
+  for(const u of units.values())if(sight(g,(u.officer||u.body).position,target))return true;
+  return false;
+}
+function update(dt,target,visible,level,ride){for(const u of units.values())pursue(u,dt,target,visible,level,ride);}
 function frame(dt,visible){
   const g=window.__g;if(!g||!g.speed)return;
   for(const b of g.buses)doors(b,dt);
   walking(dt,visible);
 }
-window.FleetTransit={passenger,frame,onTheft,patrolUnit,pursue,clearPatrol};
+window.FleetTransit={passenger,frame,patrolCars,dispatch,seen,update,status,clearPatrol,officerOf,patrolHealth,netPatrolEnded:id=>dropUnit(id,false)};
 })();

@@ -32,6 +32,7 @@ const lenses={
   cybercab:[[0,.58,2.24,.68,.60,2.16,.021],[0,.71,-2.25,.68,.73,-2.17,.028]],
   roadster:[[0,.465,2.323,.736,.467,2.289,.016],[0,.732,-2.327,.795,.736,-2.288,.020]],
   sl63:[[.37,.55,2.37,.60,.59,2.31,.025],[.26,.62,-2.39,.64,.67,-2.30,.024]],
+  ioniq5police:[[.55,.794,2.337,.77,.789,2.291,.032],[.57,.913,-2.330,.81,.911,-2.299,.035]],
   shuttle:[[.82,.93,5.006,1.01,.94,4.982,.10],[.98,1.08,-5.012,1.12,1.08,-5.012,.088]],
   pcx:[[.06,.84,.832,.16,.88,.767,.024],[.016,.63,-.91,.14,.64,-.84,.036]]
 };
@@ -82,6 +83,9 @@ function vehicles(){
   }
   const D=window.Vehicles?._D;
   if(D?.on)add(D.mesh,D);
+  for(const car of window.FleetTransit?.patrolCars()||[])if(car.npcDriver)add(car.mesh);
+  const rides=window.__net?.rides;
+  if(rides?.enabled())for(const car of rides.cars())if(car.driver||car.npcDriver)add(rides.meshOf(car.id));
   for(const t of window.ASSETS?.traffic||[])if(t&&!t.taken)add(t.o);
   for(const b of G.buses||[])if(b&&!b.taken)add(b.mesh);
   add(window.Taxi?.obj?.());

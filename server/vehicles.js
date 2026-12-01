@@ -4,11 +4,15 @@ import "../fleet-specs.js";
 // The research rover is an owned lab vehicle outside the campus traffic fleet.
 const fleet={...globalThis.FleetSpecs,rover:{kind:"car",seats:4,mass:1.48}};
 const LIMIT = 160, RANGE = 8, SLOW = 4, MAX_SPEED = 65;
+const MAX_PATROLS=3, DISPATCH_TTL=90000;
 const ID = /^[a-zA-Z0-9_.:,~-]{1,100}$/;
 const OWN_MODELS = new Map([["pcx","moto"],["ray","car"],["sl63","car"],["rover","car"]]);
 const legacyOwned={sadalla:"pcx",scooter:"pcx",classic:"pcx",kei:"ray",sedan:"sl63"};
 function migrate(row){
-  if(Object.hasOwn(fleet,row.model))return row;
+  if(Object.hasOwn(fleet,row.model)){
+    const maximum=fleet[row.model].seats-1;
+    return row.passengers.length>maximum?{...row,passengers:row.passengers.slice(0,maximum)}:row;
+  }
   const owned=row.source==="owned",model=owned?legacyOwned[row.model]:
     ({sedan:"avante",suv:"tucson",van:"sorento","hatchback-sports":"ray",car_hatchback:"ray",car_sedan:"avante",car_wagon:"sorento"})[row.model];
   if(!model||!Object.hasOwn(fleet,model))return null;
@@ -22,7 +26,8 @@ const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const ownedBy = (c, id) => c.source === "owned" && OWN_MODELS.get(c.model)===c.kind && c.id === "own:" + id + ":" + c.model;
 const seats = c => c.driver ? [c.driver, ...c.passengers] : c.passengers;
 const copy = c => ({ id:c.id, source:c.source, model:c.model, kind:c.kind, x:c.x, z:c.z, yaw:c.yaw,
-  v:c.v, hp:c.hp, alt:c.alt||0, roof:!!c.roof, thrust:c.thrust||0, boost:!!c.boost, driver:c.driver, passengers:c.passengers.slice(), rev:c.rev });
+  v:c.v, hp:c.hp, alt:c.alt||0, roof:!!c.roof, thrust:c.thrust||0, boost:!!c.boost, driver:c.driver, passengers:c.passengers.slice(), rev:c.rev,
+  ...(c.pursuit?{pursuit:c.pursuit,npcDriver:!!c.npcDriver}:{}) });
 function campusOrigin(m,hour) {
   if (m.source==="traffic") {
     if(/^t:(?:0|[1-9]\d?)$/.test(m.id))return FleetSpawn.trafficModels(hour)[Number(m.id.slice(2))]===m.model;
@@ -68,7 +73,7 @@ export class SharedVehicles {
     // Serialize writes in mutation order. Room contents come from both restored attachments and the parked cache.
     const write = (room.write || Promise.resolve()).catch(() => {}).then(async () => {
       await this.load(room);
-      const rows = [...room.cars.values()].map(c => ({ ...copy(c), driver:null, passengers:[], v:0, alt:0, thrust:0, boost:false }));
+      const rows = [...room.cars.values()].filter(c=>!c.pursuit).map(c => ({ ...copy(c), driver:null, passengers:[], v:0, alt:0, thrust:0, boost:false }));
       const signature=parkingSignature(rows);
       if (room.saved===signature) return;
       await this.world.store.put("cars:" + room.ch, rows);
@@ -80,6 +85,16 @@ export class SharedVehicles {
   restore(conn, attachment) {
     const c = attachment.car&&migrate(attachment.car);
     conn.st.cars = attachment.cars === 1;conn.st.fleetHour=attachment.fleetHour??Math.floor(Date.now()/3600000);
+    if(conn.st.id){
+      conn.st.dispatch=(attachment.dispatch||[]).filter(t=>Date.now()<t.until);
+      conn.st.patrolIds=new Set();
+      const room=this.room(conn.st.ch);
+      for(const row of attachment.patrols||[]){
+        if(row.pursuit!==conn.st.id||row.model!=="ioniq5police")continue;
+        if(!room.cars.has(row.id)||room.cars.get(row.id).rev<row.rev)room.cars.set(row.id,row);
+        conn.st.patrolIds.add(row.id);
+      }
+    }
     if (!conn.st.id || !c || !ID.test(c.id) || !seats(c).includes(conn.st.id)) return;
     const room = this.room(conn.st.ch), existing = room.cars.get(c.id);
     if (!existing || c.rev > existing.rev) room.cars.set(c.id, c);
@@ -88,7 +103,9 @@ export class SharedVehicles {
   car(conn) { return this.rooms.get(conn.st.ch)?.cars.get(conn.st.carId); }
   attachment(conn) {
     const c = this.car(conn);
-    return { cars:conn.st.cars ? 1 : undefined, fleetHour:conn.st.fleetHour, car:c && seats(c).includes(conn.st.id) ? copy(c) : undefined };
+    const st=conn.st,room=this.rooms.get(st.ch);
+    const active=st.patrolIds?.size?[...st.patrolIds].map(id=>room?.cars.get(id)).filter(c=>c?.pursuit===st.id).map(copy):null;
+    return {patrols:active?.length?active:undefined,dispatch:st.dispatch?.length?st.dispatch:undefined,cars:conn.st.cars ? 1 : undefined, fleetHour:conn.st.fleetHour, car:c && seats(c).includes(conn.st.id) ? copy(c) : undefined };
   }
   send(conn, message) { try { conn.send(JSON.stringify({ t:"car", ...message })); } catch (_) {} }
   emit(room, message, filter) {
@@ -128,8 +145,25 @@ export class SharedVehicles {
     if (this.world.conns.has(conn)) this.world.queueP(conn);
     this.world.keep(conn);
   }
+  authorizePatrol(conn){
+    if(!conn?.st.cars)return;
+    const st=conn.st,now=Date.now();
+    const active=st.patrolIds?.size||0;
+    const tickets=(st.dispatch||[]).filter(t=>now<t.until);
+    if(active+tickets.length>=MAX_PATROLS)return;
+    // IDs are issued only after a server-observed theft, collision, or loss of durability.
+    const ticket={id:"p:"+st.id+":"+crypto.randomUUID(),until:now+DISPATCH_TTL};
+    tickets.push(ticket);st.dispatch=tickets;this.world.keep(conn);
+    this.send(conn,{op:"dispatch",ticket:ticket.id});
+  }
+  withdraw(room,c){
+    this.world.byId.get(c.pursuit)?.st.patrolIds?.delete(c.id);
+    room.cars.delete(c.id);this.emit(room,{op:"gone",id:c.id});
+  }
   disconnect(conn) {
-    conn.st.cars=false;delete conn.st.fleetHour;
+    const current=this.rooms.get(conn.st.ch);
+    if(current)for(const c of current.cars.values())if(c.pursuit===conn.st.id)this.withdraw(current,c);
+    conn.st.cars=false;delete conn.st.fleetHour;delete conn.st.dispatch;delete conn.st.patrolIds;
     const c = this.car(conn);
     if (!c || !seats(c).includes(conn.st.id)) return;
     const room = this.room(conn.st.ch), wasDriver = c.driver===conn.st.id;
@@ -139,7 +173,7 @@ export class SharedVehicles {
   trim(room) {
     if (room.cars.size < LIMIT) return true;
     let oldest = null;
-    for (const c of room.cars.values()) if (!seats(c).length && (!oldest || c.rev < oldest.rev)) oldest = c;
+    for (const c of room.cars.values()) if (!c.pursuit && !seats(c).length && (!oldest || c.rev < oldest.rev)) oldest = c;
     if (!oldest) return false;
     room.cars.delete(oldest.id); room.evicted=true;
     this.emit(room, { op:"gone", id:oldest.id });
@@ -178,11 +212,13 @@ export class SharedVehicles {
       this.update(room,c);
       this.emit(room,{op:"bump",id:c.id,vx,vz},k=>dist(k.st,c)<=270);
     }
+    if(a.driver)this.authorizePatrol(this.world.byId.get(a.driver));
     if (!a.driver || !b.driver) return this.persist(room);
   }
   wreck(room, c) {
     for (const k of this.occupants(room,c)) this.exit(k,c);
     c.driver = null; c.passengers = []; c.v = 0;
+    if(c.pursuit){const controller=this.world.byId.get(c.pursuit);delete c.pursuit;delete c.npcDriver;if(controller){controller.st.patrolIds?.delete(c.id);this.world.keep(controller);}}
   }
   acceptPose(c,m) {
     const now=Date.now(), dt=Math.min(3,Math.max(0,(now-(c.poseAt??c.rev))/1000));
@@ -213,15 +249,38 @@ export class SharedVehicles {
       const peer=[...peers].find(k=>k!==conn&&k.st.cars&&Number.isSafeInteger(k.st.fleetHour));
       st.fleetHour=peer?.st.fleetHour??st.fleetHour??Math.floor(Date.now()/3600000);
       st.cars=true;this.world.keep(conn);
-      return this.send(conn,{op:"sync",fleetHour:st.fleetHour,cars:[...room.cars.values()].map(copy)});
+      return this.send(conn,{op:"sync",fleetHour:st.fleetHour,dispatch:(st.dispatch||[]).filter(t=>Date.now()<t.until).map(t=>t.id),cars:[...room.cars.values()].map(copy)});
     }
     if (!st.cars || typeof m.id!=="string" || !ID.test(m.id)) return ack(false,"invalid");
     await this.load(room);
     if (this.world.byId.get(who)!==conn || st.id!==who || st.ch!==room.ch || st.busy) return;
     let c=room.cars.get(m.id);
+    if(m.op==="patrolSpawn"){
+      const ticket=st.dispatch?.find(t=>t.id===m.id&&Date.now()<t.until);
+      if(!ticket||c||!position(m)||dist(m,st)>120||!this.trim(room))return ack(false,"dispatch");
+      st.dispatch=st.dispatch.filter(t=>t.id!==m.id);
+      c=vehicle({id:m.id,source:"patrol",model:"ioniq5police",kind:"car",x:m.x,z:m.z,yaw:m.yaw});
+      c.pursuit=who;c.npcDriver=true;
+      (st.patrolIds??=new Set()).add(c.id);
+      room.cars.set(c.id,c);this.update(room,c);this.world.keep(conn);ack(true);
+      if(room.evicted){room.evicted=false;return this.persist(room);}
+      return;
+    }
+    if(m.op==="patrolPose"||m.op==="patrolRemove"){
+      if(!c||c.pursuit!==who)return;
+      if(m.op==="patrolRemove"){this.withdraw(room,c);this.world.keep(conn);return;}
+      const now=Date.now();
+      if(!position(m)||!bounded(m.v,36)||now-(c.poseAt||0)<180)return;
+      const dt=Math.max(0,Math.min(5,(now-(c.poseAt??c.rev))/1000));
+      if(dist(c,m)>3+36*dt)return;
+      Object.assign(c,{x:m.x,z:m.z,yaw:angle(m.yaw),v:m.v,poseAt:now,npcDriver:!!m.npcDriver});
+      this.update(room,c,true);this.world.keep(conn);return;
+    }
     if (m.op==="pose") {
       if (!c || c.driver!==who || st.carId!==c.id || !this.world.rate(conn,"carPose",105)) return;
+      const previousHP=c.hp;
       if (!this.acceptPose(c,m)) return this.send(conn,{op:"correct",car:copy(c)});
+      if(previousHP-c.hp>=5)this.authorizePatrol(conn);
       if (!c.hp) {this.wreck(room,c);this.update(room,c);return this.persist(room);}
       this.update(room,c,true);return;
     }
@@ -259,6 +318,8 @@ export class SharedVehicles {
       c.hp=100;this.update(room,c);ack(true);return this.persist(room);
     }
     if (st.carId && st.carId!==m.id) return ack(false,"seated");
+    const wasNPC=!!c?.pursuit;
+    const crime=wasNPC||m.op==="take"&&c?.driver&&c.driver!==who||(!c&&m.source==="traffic")||c?.model==="shuttle"&&c.driver!==who;
     if (!c) {
       if (m.op!=="drive" && m.op!=="summon") return ack(false,"missing");
       if (m.model==="cybercab" || !validModel(m) || (m.source!=="owned" && !campusOrigin(m,st.fleetHour)) || dist(st,m)>(m.source==="owned"?17:RANGE)) return ack(false,"invalid");
@@ -277,6 +338,7 @@ export class SharedVehicles {
     if (Math.abs(c.v)>SLOW) return ack(false,"moving");
     if (c.driver && this.world.blocked(c.driver,who)) return ack(false,"blocked");
     if (m.op==="ride") {
+      if(c.pursuit)return ack(false,"unavailable");
       if (c.driver===who) return ack(false,"seated");
       if (!c.passengers.includes(who)) {
         if (c.passengers.length >= (fleet[c.model].seats-1)) return ack(false,"full");
@@ -290,6 +352,12 @@ export class SharedVehicles {
         const old=this.world.byId.get(c.driver);
         if (old && old.st.carId===c.id && old.st.ch===room.ch) this.exit(old,c);
       }
+      if(c.pursuit){
+        const controller=this.world.byId.get(c.pursuit);
+        delete c.pursuit;delete c.npcDriver;
+        if(controller){controller.st.patrolIds?.delete(c.id);this.world.keep(controller);}
+      }
+      if(crime)this.authorizePatrol(conn);
       c.passengers=c.passengers.filter(id=>id!==who);c.driver=who;c.v=0;c.poseAt=Date.now();
     }
     st.carId=c.id;this.update(room,c);ack(true);

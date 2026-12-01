@@ -13,6 +13,13 @@ const ws=base.replace(/^http/,"ws"),url=base+"/index.html?role=student&mode=mult
       const phone=mobilePassenger&&label==="B";
       const ctx=await browser.newContext(phone?{viewport:{width:412,height:846},isMobile:true,hasTouch:true}:{viewport:{width:1280,height:800}});
       await ctx.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.fulfill({status:200,body:""}));
+      if(process.env.SHOTS&&process.argv.includes("--pursuit")){
+        // Keep photography on the same daylight clock on both independent accounts.
+        await ctx.route("**/net.js*",async route=>{
+          const res=await route.fetch();
+          await route.fulfill({response:res,body:(await res.text()).replace("tod = worldMin() % 1440","tod = 720")});
+        });
+      }
       const p=await ctx.newPage();
       p.on("pageerror",e=>errors.push(label+": "+e.message));
       p.on("console",m=>{if(m.type()==="warning"&&m.text().startsWith("net "))errors.push(m.text());});
@@ -29,8 +36,109 @@ const ws=base.replace(/^http/,"ws"),url=base+"/index.html?role=student&mode=mult
     const [a,b]=await Promise.all([player("A"),player("B")]);
     const wait=async(p,fn,arg)=>{
       try{await p.waitForFunction(fn,arg,{timeout:35000,polling:100});}
-      catch(error){console.error(String(fn),arg,await p.evaluate(()=>({state:Vehicles.state(),near:Vehicles.nearby()?.id,rpg:__rpg.role,p:[__g.P.x,__g.P.z],inside:__g.P.inside?.label,paused:__g.paused,card:document.getElementById("cttl")?.textContent,visible:[...document.querySelectorAll("#card,#net-lobby")].map(x=>[x.id,x.hidden]),shared:__net.rides.cars()})));throw error;}
+      catch(error){console.error(String(fn),arg,await p.evaluate(()=>({status:__net.status(),net:__net.rides.enabled(),state:Vehicles.state(),near:Vehicles.nearby()?.id,rpg:__rpg.role,p:[__g.P.x,__g.P.z],inside:__g.P.inside?.label,paused:__g.paused,card:document.getElementById("cttl")?.textContent,visible:[...document.querySelectorAll("#card,#net-lobby")].map(x=>[x.id,x.hidden]),shared:__net.rides.cars()})));throw error;}
     };
+    if(process.argv.includes("--pursuit")){
+      // A test server on a rare fleet hour can also exercise the flying two-seater.
+      await wait(a,()=>ASSETS.traffic.length>=20);
+      const chosen=await a.evaluate(()=>ASSETS.traffic.findIndex(t=>t.o.name==="roadster"));
+      const id="t:"+Math.max(0,chosen);
+      // Stop the selected traffic car at a visible roadside. The ambient simulation otherwise
+      // withdraws this slot at night and may advance it between keydown and seat reservation.
+      await a.evaluate(id=>{
+        const car=CampusCars.resolve(id),t=car.t,g=__g;
+        const base=ASSETS.traffic.find(k=>k!==t&&k.o.visible&&g.walkable(k.o.position.x-2,k.o.position.z));
+        if(!base)throw Error("No open roadside staging point");
+        t.skidding=true;t.o.position.copy(base.o.position);t.o.quaternion.copy(base.o.quaternion);
+        t.o.translateZ(5);t.o.position.y=g.standingHeight(t.o.position.x,t.o.position.z);t.o.visible=true;
+      },id);
+      async function door(page,id){
+        await wait(page,id=>{
+          const net=__net.rides,c=net.get(id)||CampusCars.resolve(id);
+          if(!c||!net.enabled())return false;
+          const yaw=c.yaw??c.ry,g=__g;
+          g.P.mt=null;g.P.route=[];
+          for(const forward of [.28,-.4,1,0])for(const offset of [1.3,-1.3,1.8,-1.8]){
+            g.P.x=c.x+Math.cos(yaw)*offset+Math.sin(yaw)*forward;
+            g.P.z=c.z-Math.sin(yaw)*offset+Math.cos(yaw)*forward;
+            if(Vehicles.nearby()?.id===id)return true;
+          }
+          return false;
+        },id);
+      }
+      await door(a,id);await a.evaluate(id=>{if(__net.rides.enabled()&&Vehicles.nearby()?.id===id)Vehicles.toggleNearby();},id);await wait(a,id=>__net.rides.mine()?.car.id===id,id);
+      await a.evaluate(id=>{CampusCars.resolve(id).t.skidding=false;},id);
+      await wait(b,id=>!!__net.rides.get(id)?.driver,id);
+      await wait(a,()=>!VehicleEntry.boarding(__g.P.obj));
+      if(chosen>=0){
+        await door(b,id);await a.keyboard.down("Space");
+        await wait(b,id=>__net.rides.get(id)?.alt>3,id);
+        assert(await b.evaluate(id=>Vehicles.nearby()?.id!==id,id),"Airborne car must not show a boarding prompt");
+        for(const op of ["ride","take"]){
+          const denial=await b.evaluate(({id,op})=>new Promise(resolve=>{
+            const off=__net.on("msg",msg=>{if(msg.t==="car"&&msg.op==="ack"&&msg.id===id){off();resolve(msg.reason);}});
+            __net.rides.request(op,__net.rides.get(id));
+          }),{id,op});
+          assert.equal(denial,"unavailable");
+        }
+        await a.keyboard.up("Space");await wait(b,id=>__net.rides.get(id)?.alt===0,id);
+      }
+      await door(b,id);await b.keyboard.press("Shift+e");await wait(b,()=>Vehicles.state().role==="passenger");
+      await wait(a,()=>__net.rides.mine().car.passengers.length===1);
+      await wait(a,()=>!VehicleEntry.boarding(__g.P.obj));
+      if(chosen>=0){
+        await a.keyboard.down("Space");await wait(b,()=>Vehicles.state().alt>3);
+        await a.keyboard.down("Control");await wait(b,()=>Vehicles.state().boost);
+        await a.keyboard.up("Control");
+        assert.equal(await b.evaluate(()=>__net.rides.mine().car.passengers.length),1);
+        if(process.env.SHOTS){
+          await wait(b,()=>Vehicles.state().alt>7);
+          await b.evaluate(()=>{
+            const g=__g,renderer=g.renderer,render=renderer.render.bind(renderer);
+            g.closeCard();renderer.setPixelRatio(1);
+            window.captureNormal=renderer.render;
+            renderer.render=function(scene,camera){
+              if(camera!==g.camera)return render(scene,camera);
+              render(scene,camera);
+              const m=Vehicles._D.mesh,pos=m.position,yaw=m.rotation.y;
+              const cam=new THREE.PerspectiveCamera(34,camera.aspect,.1,2800);
+              const side=5.9,front=-5.6;
+              cam.position.set(pos.x+side*Math.cos(yaw)+front*Math.sin(yaw),pos.y+1.9,pos.z-side*Math.sin(yaw)+front*Math.cos(yaw));
+              cam.lookAt(pos.x,pos.y-.25,pos.z);
+              const labels=[];scene.traverseVisible(o=>{if(o.isSprite){labels.push(o);o.visible=false;}});
+              render(scene,cam);for(const o of labels)o.visible=true;
+            };
+          });
+          await a.keyboard.down("w");await wait(b,()=>Vehicles.state().kmh>=6);
+          fs.mkdirSync(process.env.SHOTS,{recursive:true});
+          await b.screenshot({path:path.join(process.env.SHOTS,"rocket-passenger.png"),style:"body > :not(#c):not(#vh-hud) { visibility:hidden !important; }"});
+          await a.keyboard.up("w");
+          await b.evaluate(()=>{__g.renderer.render=window.captureNormal;});
+        }
+        await a.keyboard.up("Space");await wait(b,()=>Vehicles.state().alt===0);
+        console.log("Airborne ride and takeover denied by the server. Rocket passenger receives takeoff, boost and touchdown.");
+      }
+      await b.keyboard.press("e");await wait(b,()=>!Vehicles.riding());
+      await a.keyboard.press("e");await wait(a,()=>!Vehicles.riding());
+      await wait(a,()=>__net.rides.cars().some(c=>c.pursuit&&c.model==="ioniq5police"));
+      const patrol=await a.evaluate(()=>__net.rides.cars().find(c=>c.pursuit).id);
+      await wait(b,id=>__net.rides.get(id)?.pursuit&&__net.rides.get(id)?.npcDriver===false&&!VehicleEntry.pulling(__g.P.obj),patrol);
+      await door(b,patrol);await b.evaluate(id=>{if(Vehicles.nearby()?.id===id)Vehicles.toggleNearby();},patrol);
+      await wait(b,()=>Vehicles.driving()&&Vehicles.state().id==="ioniq5police");
+      await wait(a,id=>__net.rides.get(id)?.driver&&!__net.rides.get(id)?.pursuit,patrol);
+      assert.equal(await a.evaluate(id=>{
+        const original=CampusCars.resolve(id),mesh=__net.rides.meshOf(id);
+        return !!(original?.taken&&original.lease?.mesh===mesh&&mesh?.parent===__g.scene);
+      },patrol),true,"Shared ownership uses the original pursuing body");
+      await wait(a,()=>!VehicleEntry.pulling(__g.P.obj));
+      await door(a,patrol);
+      await a.evaluate(id=>{if(Vehicles.nearby()?.id===id)Vehicles.toggleNearby(true);},patrol);
+      await wait(a,()=>Vehicles.state().role==="passenger");
+      await wait(b,()=>__net.rides.mine()?.car.passengers.length===1);
+      if(process.env.SHOTS){fs.mkdirSync(process.env.SHOTS,{recursive:true});await a.screenshot({path:path.join(process.env.SHOTS,"patrol-passenger.png")});}
+      console.log("The other player took the dispatched IONIQ 5 and its original pursuit target joined as passenger");
+      assert.deepEqual(errors,[]);return;
+    }
     const idA=await a.evaluate(()=>__net.me().id),idB=await b.evaluate(()=>__net.me().id);
     await wait(a,()=>[...CampusCars.parked(138,358,65)].length>0);
     const target=await a.evaluate(()=>{

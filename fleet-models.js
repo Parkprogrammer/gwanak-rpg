@@ -13,6 +13,7 @@ const profiles={
   ray:[0x97b5aa,.57,-.96,-.88,-.20,.42,.74,.67,-.62,.276,.90,.49],
   sorento:[0x637078,.67,-.96,-.78,-.19,.22,.55,.63,-.61,.39,.83,.62],
   sonata:[0xb0bbc4,.655,-.83,-.43,-.14,.17,.59,.60,-.57,.35,.77,.50],
+  ioniq5police:[0xedeeed,.647,-.932,-.650,-.090,.188,.554,.6472,-.6472,.371,.784,.524],
   bongo:[0xe1e4e2,.60,.22,.25,.47,.70,.93,.63,-.58,.325,.85,.51]
 };
 const white=0xe5e9ec;
@@ -68,6 +69,7 @@ function wheel(s,x,y,z,r,thick,side,style){
     quad(s,0xb6bec3,ring(rx+side*.002,r*.675,i),ring(rx+side*.002,r*.675,j),ring(rx+side*.002,r*.63,j),ring(rx+side*.002,r*.63,i));
     const disk=style==="cybercab"?0xb99a65:style==="cybertruck"?0x30363b:style==="modely"?0x343b41:0x40484e;
     tri(s,disk,[rx,y,z],ring(rx,r*.63,i),ring(rx,r*.63,j));
+    if(style==="ioniq5police")continue; // The cut aero spokes are part of its dedicated wheel face.
     if(style==="roadster"){
       if(i%4===0){
         const face=rx+side*.013;
@@ -116,7 +118,7 @@ function seatList(id,spec,H,W,L){
   const n=spec.seats;
   return Array.from({length:n},(_,i)=>{
     const [side,row]=seatOrder(id,n,i);
-    if(id==="roadster")return [W*.46,.29,-.005*L]; // The Rocket replaces the passenger seat with an air tank.
+    if(id==="roadster")return [side*W*.46,.29,-.005*L];
     if(id==="pcx")return [0,i?.83:.77,row];
     if(id==="shuttle")return [side*.56,.89, i===0?L-.8:i===1?L-2.15:L-1.62-row*.73];
     const front=id==="bongo"?.52:id==="sl63"?-.09:.135;
@@ -128,6 +130,7 @@ function shell(id,g,finish,spec){
   const [base,belt,tail,back,crown,front,hood,frontAxle,rearAxle,R,roofWidth,tip]=profiles[id];
   const L=spec.length/2,W=spec.width/2,H=id==="bongo"?2.0:spec.height,B=H*belt;
   const col=finish??base,s=shape(),windscreen=shape(),slots=seatList(id,spec,H,W,L);
+  g.userData.wheelContact={front:frontAxle*L,rear:rearAxle*L,track:2*(W-.091)};
   const style={truck:id==="bongo",boxy:["ray","sorento","tucson"].includes(id)};
   const rocker=Math.max(.18,R*.64),frontDoor=hood-.025,rearDoor=id==="bongo"?tail+.025:Math.max(tail+.12,-.62);
   const split=id==="ray"?-.12:id==="sorento"?-.04:-.035;
@@ -222,7 +225,8 @@ function shell(id,g,finish,spec){
       const v=coords(a),u=coords(b);
       if(style.truck&&mid<tail)continue;
       for(let k=0;k<v.length-1;k++){
-        quad(panel,col,v[k],v[k+1],u[k+1],u[k]);
+        quad(panel,id===policeID&&k===3?0x235bbe:col,v[k],v[k+1],u[k+1],u[k]);
+        if(id===policeID&&k===2)beam(panel,0xffcc29,v[3],u[3],.029);
         const light=[.68,.83,1.02,1.12][k];
         for(let c=panel.c.length-18;c<panel.c.length;c++)panel.c[c]*=light;
       }
@@ -353,7 +357,14 @@ function shell(id,g,finish,spec){
       quad(s,colors,p(a,0),p(b,0),p(b,1),p(a,1));
     }
   }
-  koreanFascia(id,s,W,L,top(1),top(-1),col);
+  if(id===policeID){
+    for(const side of [-1,1]){
+      const lens=shape(),color=side>0?0xde333d:0x2363c5;
+      box(s,color,side*.35,1.735,.04,.68,.10,.26);
+      box(lens,color,side*.35,1.735,.04,.684,.103,.264);
+      part(g,side>0?"patrol-red":"patrol-blue",lens).visible=false;
+    }
+  }else koreanFascia(id,s,W,L,top(1),top(-1),col);
   for(const side of [-1,1]){
     // Lamp lenses turn the corner onto the fender. The side surface bows out over the tyre.
     const tailZ=-.90;
@@ -589,6 +600,7 @@ function cargo(s,W,L,H){
 }
 function shuttle(g,spec){
   const W=1.25,L=5,H=3.10,slots=seatList("shuttle",spec,H,W,L);
+  g.userData.wheelContact={front:2.9,rear:-2.8,track:2.16};
   const {gates,sill,lintel,share}=FleetShuttle;
   // If the atlas is still downloading, these inexpensive buffers preserve the body, glass and door openings.
   // FleetShuttle fills the same five GPU geometries from the original textured mesh when it is ready.
@@ -628,6 +640,7 @@ function shuttle(g,spec){
   return slots;
 }
 function scooter(g,spec,finish){
+  g.userData.wheelContact={front:.655,rear:-.66,track:0};
   const s=shape(),col=finish??0xe6e8e6;
   const pod=(paint,rows)=>{
     const sections=rows.map(([z,w,y,h])=>[[-w*.64,y,z],[-w,y+h*.44,z],[-w*.8,y+h*.85,z],[0,y+h,z],[w*.8,y+h*.85,z],[w,y+h*.44,z],[w*.64,y,z]]);
@@ -704,22 +717,51 @@ function paintNormals(model){
     g.setAttribute("normal",new T.BufferAttribute(dst,3));
   }
 }
+// Keep the patrol, doors and beacons usable while the detailed exterior downloads.
+const policeID="ioniq5police",pendingPolice=new Set(),fleetScript=globalThis.document?.currentScript?.src;
+let loadingPolice=false,retryDelay=1000;
+function loadPolice(model){
+  if(model)pendingPolice.add(new WeakRef(model));
+  if(loadingPolice)return;
+  loadingPolice=true;
+  const script=document.createElement("script"),url=new URL(fleetScript||document.baseURI);
+  script.src=new URL("fleet-police-model.js"+url.search,url);
+  script.onload=()=>{
+    const key=policeID+":default",parked=parkedCache.get(key);
+    cache.delete(key);parkedCache.delete(key);
+    FleetPoliceModel.upgradeAll(pendingPolice,template(policeID),parked,()=>parkedGeometry(policeID));
+    if(parked)parkedCache.set(key,parked);
+    script.remove();
+  };
+  script.onerror=()=>{
+    script.remove();loadingPolice=false;
+    if(navigator.onLine)setTimeout(()=>{if(!window.FleetPoliceModel)loadPolice();},retryDelay=Math.min(60000,retryDelay*2));
+    else addEventListener("online",()=>{if(!window.FleetPoliceModel)loadPolice();},{once:true});
+  };
+  document.head.append(script);
+}
 function template(id,finish){
   const spec=specs[id];if(!spec)throw new RangeError("Unknown campus vehicle "+id);
-  const key=id+":"+(finish??"default");let root=cache.get(key);if(root)return root;
+  const key=id+":"+(id===policeID?"default":finish??"default");let root=cache.get(key);if(root)return root;
   root=new T.Group();root.name=id;root.userData.fleetId=id;
   let slots;
   if(id==="shuttle")slots=shuttle(root,spec,finish);
   else if(id==="pcx")slots=scooter(root,spec,finish);
+  else if(id===policeID)slots=window.FleetPoliceModel?FleetPoliceModel.build(root,spec,{shape,tri,quad,beam,box,part,wheel,cushion,seatList}):shell(id,root,undefined,spec);
   else if(koreanCars.has(id))slots=shell(id,root,finish,spec);
   else slots=FleetDetails.build(id,root,spec,finish,{shape,tri,quad,beam,box,part,wheel,cushion,seatList});
   root.userData.seats=slots;
   if(id!=="shuttle"&&id!=="cybertruck")paintNormals(root);
   cache.set(key,root);return root;
 }
-function create(id,finish){return template(id,finish).clone(true);}
+function create(id,finish){
+  const model=template(id,finish).clone(true);
+  if(id===policeID&&!window.FleetPoliceModel)loadPolice(model);
+  return model;
+}
 function parkedGeometry(id,finish){
-  const key=id+":"+(finish??"default");if(parkedCache.has(key))return parkedCache.get(key);
+  if(id===policeID&&!window.FleetPoliceModel)loadPolice();
+  const key=id+":"+(id===policeID?"default":finish??"default");if(parkedCache.has(key))return parkedCache.get(key);
   const model=template(id,finish),out=shape(),normals=[],v=new T.Vector3(),rotation=new T.Matrix3();
   model.updateMatrixWorld();
   model.traverseVisible(o=>{
@@ -753,6 +795,11 @@ function doorIndex(id,index){
   if(id==="sl63"||id==="roadster"||id==="cybercab")return index%2;
   if(id==="sorento"&&index>=4)return 2+index%2;
   return index>3?3:index;
+}
+// Different seats can share a physical door, particularly in the shuttle and the Bongo.
+function doorKey(root,index){
+  const r=rig(root);if(!r||r.id==="pcx")return null;
+  return r.id==="shuttle"?Number(index>=10):doorIndex(r.id,index);
 }
 function door(root,index,fraction){
   const r=rig(root);if(!r)return;const f=clamp(fraction);
@@ -822,5 +869,5 @@ function occupant(root,index,visible){
   }
   if(m)m.visible=!!visible;
 }
-window.FleetModels={specs,create,parked,parkedGeometry,door,roof,thrust,occupant,seat,entry};
+window.FleetModels={specs,create,parked,parkedGeometry,door,doorKey,roof,thrust,occupant,seat,entry};
 })();

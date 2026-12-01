@@ -35,7 +35,25 @@ function actor(body){
   return {model,rig};
 }
 // Use exactly the hinge (or sliding track) attached to the vehicle being entered.
-const transitions=new Set(),movingSeats=new WeakMap();
+const transitions=new Set(),movingSeats=new WeakMap(),movingDoors=new WeakMap();
+// A centre passenger can board through the same opening as a window passenger.
+// Releasing one animation must not shut the door on the other one.
+function doorMotion(scene,index,fraction){
+  const mesh=scene.mesh,key=FleetModels.doorKey(mesh,index);
+  if(key===null)return;
+  let doors=movingDoors.get(mesh),users=doors?.get(key);
+  if(fraction>0){
+    if(!doors)movingDoors.set(mesh,doors=new Map());
+    if(!users)doors.set(key,users=new Map());
+    users.set(scene,fraction);
+  }else{
+    if(!users||!users.delete(scene))return;
+    if(!users.size)doors.delete(key);
+  }
+  let open=0;
+  for(const f of users.values())open=Math.max(open,f);
+  FleetModels.door(mesh,index,open);
+}
 function setBoardingSeat(mesh,index,busy){
   if(!mesh)return;
   let seats=movingSeats.get(mesh);if(!seats){seats=new Set();movingSeats.set(mesh,seats);}
@@ -78,7 +96,7 @@ function transition(g,car,mesh,body,index,leaving=false,dest=null){
   stepTransition(seq,0);
 }
 function endTransition(s){
-  FleetModels.door(s.mesh,s.index,0);setBoardingSeat(s.mesh,s.index,false);
+  doorMotion(s,s.index,0);setBoardingSeat(s.mesh,s.index,false);
   if(!s.leaving)FleetModels.occupant(s.mesh,s.index,true);
   s.person.model.removeFromParent();s.person.dispose?.();
   hidden.delete(s.body);entering.delete(s.body);transitions.delete(s);
@@ -93,7 +111,7 @@ function stepTransition(s,dt){
   m.rotation.y=s.mesh.rotation.y;
   pose(s.person,.25*blend,.83*blend,.95*blend,Math.sin(t*Math.PI)*.22);
   m.visible=blend<.94;
-  FleetModels.door(s.mesh,s.index,smooth(t/.24)*(1-smooth((t-.7)/.30)));
+  doorMotion(s,s.index,smooth(t/.24)*(1-smooth((t-.7)/.30)));
 }
 function pose(actor,lean,reach,knee,stride=0){
   if(!actor)return;
@@ -136,7 +154,7 @@ function animate(s){
   const {g,car,side,victim,entrant,mesh,seat,beside,contact,back,drop,walk,elapsed:t}=s;
   const reach=smooth((t-.15)/.36),pull=smooth((t-.5)/.52),board=smooth((t-1.02)/.43),close=smooth((t-1.39)/.29);
   const ground=(x,z)=>g.standingHeight(x,z);
-  if(mesh&&t<=1.72)FleetModels.door(mesh,0,smooth(t/.32)*(1-close));
+  if(mesh&&t<=1.72)doorMotion(s,0,smooth(t/.32)*(1-close));
   const rise=smooth((t-1.08)/.55),stumble=Math.sin(pull*Math.PI*.5)*(1-rise);
   const walking=s.body?0:smooth((t-1.72)/1.85);
   const vx=mix(mix(seat.x,drop.x,pull),walk.x,walking),vz=mix(mix(seat.z,drop.z,pull),walk.z,walking);
@@ -172,7 +190,7 @@ function camera(cam,g,body){
 }
 function finish(s){
   for(const a of [s.entrant,s.victim])if(a){a.model.removeFromParent();a.dispose?.();}
-  if(s.mesh)FleetModels.door(s.mesh,0,0);
+  if(s.mesh)doorMotion(s,0,0);
   if(!s.seated)setBoardingSeat(s.mesh,0,false);
   hidden.delete(s.body);hidden.delete(s.newBody);entering.delete(s.newBody);scenes.delete(s);
 }

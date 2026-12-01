@@ -438,13 +438,56 @@ test("fleet capabilities are authoritative across passengers and sessions",async
   await carMsg(a,"leave",owned.id);
   const car={...roadCar,source:"traffic",id:"t:7",model:"roadster"};
   adv(8*3600000); // An existing session keeps the fleet it saw at login.
+  await carMsg(b,"leave",owned.id);
   adv(600);await carMsg(a,"drive",car.id,car);
+  await carMsg(b,"ride",car.id);assert.equal(lastCar(b,"ack").ok,1);
   await carMsg(c,"ride",car.id);assert.equal(lastCar(c,"ack").reason,"full");
   adv(1000);await carMsg(a,"pose",car.id,{x:1,z:12,yaw:0,v:84,alt:7,thrust:1,boost:true});
   const flying=lastCar(c,"state").car;assert.equal(flying.alt,7);assert.equal(flying.thrust,1);assert.equal(flying.v,84);assert.equal(flying.boost,true);
+  await c.say({t:"p",x:1,z:12});
+  await carMsg(c,"take",car.id,{from:a.id});assert.equal(lastCar(c,"ack").reason,"unavailable");
+  await carMsg(c,"ride",car.id);assert.equal(lastCar(c,"ack").reason,"unavailable");
+  assert.equal(lastCar(b,"state").car.alt,7);assert.equal(lastCar(b,"state").car.boost,true);
   adv(1000);await carMsg(a,"pose",car.id,{x:1,z:13,yaw:0,v:8,alt:2,thrust:.33,boost:false});
   const landing=lastCar(c,"state").car;assert.equal(landing.thrust,.33);assert.equal(landing.boost,false);
+  assert.equal(lastCar(b,"state").car.alt,2);
+  adv(500);await carMsg(a,"pose",car.id,{x:1,z:13,yaw:0,v:0,alt:0,thrust:0});
+  assert.deepEqual(lastCar(b,"state").car.passengers,[b.id]);assert.equal(lastCar(b,"state").car.alt,0);
   await w.close(a);assert.equal(lastCar(c,"state").car.alt,0);
+});
+test("dispatch tickets bind a patrol NPC to one owner until it becomes a shared five-seat vehicle",async()=>{
+  const store=mkStore(),w=new World(store),[a,b,c,d,e,f]=await carClients(w,["출동신고","순찰탈취","동승첫째","동승둘째","동승셋째","동승넷째"]);
+  const city={...roadCar,id:"t:0",model:"avante",source:"traffic"},pose={x:1,z:2,yaw:0};
+  await carMsg(a,"patrolSpawn","p:"+a.id+":fake",pose);assert.equal(lastCar(a,"ack").reason,"dispatch");
+  await carMsg(a,"drive",city.id,city);
+  const ticket=lastCar(a,"dispatch").ticket;
+  await carMsg(b,"patrolSpawn",ticket,pose);assert.equal(lastCar(b,"ack").reason,"dispatch");
+  await carMsg(a,"patrolSpawn",ticket,{...pose,x:599});assert.equal(lastCar(a,"ack").ok,0);
+  await carMsg(a,"patrolSpawn",ticket,pose);assert.equal(lastCar(a,"ack").ok,1);
+  let row=lastCar(b,"state").car;assert.equal(row.pursuit,a.id);assert.equal(row.npcDriver,true);assert.equal(row.model,"ioniq5police");
+  await carMsg(a,"patrolSpawn",ticket,pose);assert.equal(lastCar(a,"ack").ok,0);
+  await carMsg(c,"patrolRemove",ticket);assert(w.vehicles.room(a.st.ch).cars.has(ticket));
+  adv(500);await carMsg(a,"patrolPose",ticket,{...pose,z:3,v:0,npcDriver:false});
+  assert.equal(lastCar(b,"state").car.npcDriver,false);
+  await carMsg(c,"patrolPose",ticket,{...pose,z:4,v:1,npcDriver:true});
+  assert.equal(w.vehicles.room(a.st.ch).cars.get(ticket).z,3);
+  await carMsg(c,"ride",ticket);assert.equal(lastCar(c,"ack").reason,"unavailable");
+  // The owner can be on foot and the Worker can hibernate without losing the responding car.
+  await carMsg(a,"leave",city.id);
+  const again=new World(store),restore=k=>{const q=mkConn(again,k.kept);q.id=q.kept.id;return q;};
+  const [host,driver,...passengers]=[a,b,c,d,e,f].map(restore);
+  await carMsg(driver,"sync");row=lastCar(driver,"sync").cars.find(c=>c.id===ticket);assert.equal(row.pursuit,host.id);
+  await carMsg(driver,"drive",ticket);assert.equal(lastCar(driver,"ack").ok,1);
+  assert.equal(lastCar(host,"state").car.pursuit,undefined);
+  adv(250);await carMsg(host,"patrolPose",ticket,{...pose,z:20,v:2,npcDriver:true});
+  await carMsg(host,"patrolRemove",ticket);
+  for(const p of passengers)await carMsg(p,"ride",ticket);
+  assert.equal(lastCar(driver,"state").car.passengers.length,4);
+  await carMsg(host,"ride",ticket);assert.equal(lastCar(host,"ack").reason,"full");
+  await again.close(host);assert.equal(again.vehicles.car(driver).z,3);
+  await carMsg(driver,"leave",ticket);
+  assert.equal(store.db.get("cars:"+driver.st.ch).find(c=>c.id===ticket).model,"ioniq5police");
+  adv(750);await carMsg(passengers[0],"drive",ticket);assert.equal(lastCar(passengers[0],"ack").ok,1);
 });
 
 let fail = 0;

@@ -26,6 +26,7 @@ const trim=0x21262a,shadow=0x14191d,rim=0xb4bcc1,glass=0x263c49,led=0xe5faff,red
 function build(id,root,spec,finish,tools){
  const {shape,quad,tri,beam,box,part,wheel,cushion,seatList}=tools,p=models[id],L=spec.length/2,W=spec.width/2;
  const ct=id==="cybertruck",cab=id==="cybercab",sl=id==="sl63",sports=id==="roadster",ycar=id==="modely";
+ root.userData.wheelContact={front:p.axles[1]*L,rear:p.axles[0]*L,track:2*(W-.063)};
  const angular=ct,body=shape(),top=shape(),screen=shape(),coat=finish??p.paint,R=p.tire;
  const limit=(x,l,h)=>Math.max(l,Math.min(h,x)),two=!(ct||ycar);
  const doors=[];
@@ -288,10 +289,11 @@ function build(id,root,spec,finish,tools){
  }
  const slots=seatList(id,spec,spec.height,W,L);
  if(sports){
-   const [x,y,z]=slots[0];
-   box(body,0xd8d9d8,x,y,z,.46,.10,.45);
-   box(body,0xd8d9d8,x,y+.21,z-.17,.41,.39,.11);
-   box(body,0xbec1c3,x,y+.43,z-.18,.25,.13,.10);
+   for(const [x,y,z] of slots){
+     box(body,0xd8d9d8,x,y,z,.46,.10,.45);
+     box(body,0xd8d9d8,x,y+.21,z-.17,.41,.39,.11);
+     box(body,0xbec1c3,x,y+.43,z-.18,.25,.13,.10);
+   }
  }else slots.forEach(([x,y,z])=>cushion(body,x,y,z,W*.45));
  box(body,shadow,0,p.sill+.024,(p.doors[2]+p.doors[0])*L/2,W*1.78,.055,(p.doors[2]-p.doors[0])*L);
  if(!cab){

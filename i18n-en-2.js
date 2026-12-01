@@ -9134,6 +9134,8 @@ I18N.add({
   "테슬라 사이버트럭": "Tesla Cybertruck",
   "테슬라 로드스터 2세대 Rocket": "Tesla Roadster Rocket (second generation)",
   "기아 봉고 III 탑차": "Kia Bongo III Box Truck",
+  "경찰": "Police",
+  "현대 아이오닉 5 순찰차": "Hyundai IONIQ 5 Patrol Car",
   "현대 쏘나타 택시": "Hyundai Sonata Taxi",
   "테슬라 사이버캡": "Tesla Cybercab",
   "교내 셔틀버스": "Campus Shuttle",
@@ -9148,3 +9150,11 @@ I18N.add({
 });
 
 I18N.add({"관악 탐사 로봇 R-01":"Gwanak Research Rover R-01","가상의 연구용 4륜 탑승 로봇. 언덕에 강하고 저렴하게 체험할 수 있어요.":"A fictional four-wheel research rover that climbs hills and costs little to try."});
+
+I18N.add({
+  "301동 지름길 다 알면 캠퍼스 고인물이래":"They say you’re a campus veteran once you know every shortcut to Bldg 301.",
+  "월요일 아침 1교시에 '학교 왔어' 대신 하는 말은?":"What do you say instead of ‘I came to school’ before your first class on Monday?",
+  "연구실 커피 향과 세미나 자료 불러오는 중...":"Loading the smell of lab coffee and the seminar readings...",
+  "새내기에서 캠퍼스 길잡이로 성장하는 중...":"Growing from a first-year into a campus guide...",
+  "연구실의 나날":"Days in the Lab"
+});

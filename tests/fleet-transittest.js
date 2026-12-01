@@ -38,12 +38,12 @@ const {chromium}=require("playwright");
       g.P.x=near.x;g.P.z=near.z;g.closeCard();
       const c=Vehicles.nearby();
       const mounted=Vehicles.toggleNearby();
-      return {id:c?.id,mounted,wanted:Vehicles.wanted(),model:Vehicles.state().id,outOfService:b.taken,police:!!g.scene.getObjectByName("shuttle-police"),mesh:Vehicles._D.mesh===body,scheduled:g.SH.busNextAt(b,b.line.stops[0],0)};
+      return {id:c?.id,mounted,wanted:Vehicles.wanted(),model:Vehicles.state().id,outOfService:b.taken,police:!!g.scene.getObjectByName("patrol-car"),mesh:Vehicles._D.mesh===body,scheduled:g.SH.busNextAt(b,b.line.stops[0],0)};
     });
     assert.equal(theft.id,"s:0",JSON.stringify(theft));
     assert(theft.wanted.level===1&&theft.wanted.units===1,JSON.stringify(theft.wanted));
     assert(theft.mounted&&theft.outOfService&&theft.police&&theft.mesh&&!theft.scheduled&&theft.model==="shuttle",JSON.stringify(theft));
-    await page.waitForFunction(()=>__g.scene.getObjectByName("shuttle-police-officer"),null,{timeout:30000});
+    await page.waitForFunction(()=>__g.scene.getObjectByName("patrol-officer"),null,{timeout:30000});
     assert(await page.evaluate(()=>Vehicles.wanted().units===1&&!__g.scene.getObjectByName("campus-patrol")));
     const taxi=await page.evaluate(()=>{
       const g=__g;Vehicles.dismount(true);CampusCars.reset();

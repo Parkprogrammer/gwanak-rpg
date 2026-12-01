@@ -90,7 +90,7 @@ function transition(g,car,mesh,body,index,leaving=false,dest=null){
   setBoardingSeat(mesh,index,true);g.scene.add(person.model);transitions.add(seq);hidden.add(body);if(!leaving)entering.add(body);
   stepTransition(seq,0);
 }
-// The leave snapshot is fixed in world coordinates: a passenger's driver can keep moving.
+// Follow the moving door until the character clears its sill, then land independently.
 function bail(g,car,mesh,index,body,dest,kmh,land){
   if(!g||!mesh||!body||!dest||!Number.isFinite(kmh)||!window.ASSETS?.makePerson)return false;
   cancelBoarding(body);
@@ -104,7 +104,8 @@ function bail(g,car,mesh,index,body,dest,kmh,land){
   const impact=unit((Math.abs(kmh)-12)/88),yaw=car.yaw+(kmh<0?Math.PI:0);
   const seq={g,car,mesh,index,body,person,seat,sill,outside:{x:dest.x,z:dest.z},leaving:true,time:0,
     jump:{land,landed:false,fatal:false,kmh,yaw,impact,flight:.34+.16*impact,local:body===g.P.obj,
-      x:dest.x,z:dest.z,travel:0,side}};
+      x:dest.x,z:dest.z,travel:0,side,lastX:mesh.position.x,lastZ:mesh.position.z,
+      floor:g.standingHeight(dest.x,dest.z)}};
   person.model.name="vehicle-bail-actor";person.model.rotation.order="YXZ";
   g.scene.add(person.model);transitions.add(seq);hidden.add(body);FleetModels.occupant(mesh,index,false);
   stepBail(seq,0);return true;
@@ -132,11 +133,23 @@ function stepBail(s,dt){
   if(b.local&&(p.inside||p.riding||Math.hypot(p.x-b.x,p.z-b.z)>8)){endTransition(s,true);return;}
   const t=unit((s.time-.18)/b.flight);
   doorMotion(s,s.index,smooth(s.time/.18)*(1-smooth((t-.40)/.60)));
+  if(!b.landed){
+    const dx=s.mesh.position.x-b.lastX,dz=s.mesh.position.z-b.lastZ;
+    const along=dx*Math.sin(b.yaw)+dz*Math.cos(b.yaw);
+    b.lastX=s.mesh.position.x;b.lastZ=s.mesh.position.z;
+    // Network corrections and teleports do not carry a jumping character across the map.
+    if(!b.blocked&&along>0&&Math.hypot(dx,dz)<(Math.abs(b.kmh)/1.2+8)*dt+1){
+      slide(s,along*(1-smooth((t-.15)/.85)));
+      if(b.local){p.x=b.x;p.z=b.z;}
+    }
+  }
   if(t<1){
-    // Clear the sill before extending the legs. The landing point was checked by the exit planner.
     const across=smooth(t/.55),out=smooth((t-.25)/.75),floor=s.g.standingHeight(b.x,b.z);
-    m.position.copy(s.seat).lerp(s.sill,across);m.position.x=mix(m.position.x,b.x,out);m.position.z=mix(m.position.z,b.z,out);
-    m.position.y=mix(m.position.y,floor,out)+4*t*(1-t)*(.42+.30*b.impact);
+    m.position.copy(s.seat).lerp(s.sill,across);
+    m.position.x=mix(m.position.x+b.x-s.outside.x,b.x,out);
+    m.position.z=mix(m.position.z+b.z-s.outside.z,b.z,out);
+    const lift=.42*unit(Math.abs(b.kmh)/12)+.30*b.impact;
+    m.position.y=mix(m.position.y+floor-b.floor,floor,out)+4*t*(1-t)*lift;
     m.visible=s.time>=.12;m.rotation.y=s.car.yaw+(b.yaw-s.car.yaw)*smooth(t);m.rotation.z=-b.side*.32*Math.sin(Math.PI*t);
     pose(s.person,.26*(1-out),.55*(1-t)+.6*Math.sin(Math.PI*t),.92*(1-out)+.55*Math.sin(Math.PI*t));
     return;

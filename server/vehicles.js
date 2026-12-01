@@ -1,8 +1,9 @@
 // Shared vehicles belong to one campus channel. Seat changes are synchronous after the first room read.
 // Occupied poses survive Worker hibernation in socket attachments. Only parked/lifecycle changes write storage.
 import "../fleet-specs.js";
+import "../fleet-coast.js";
 // The research rover is an owned lab vehicle outside the campus traffic fleet.
-const fleet={...globalThis.FleetSpecs,rover:{kind:"car",seats:4,mass:1.48}};
+const fleet={...globalThis.FleetSpecs,rover:{kind:"car",seats:4,mass:1.48,length:2.8,width:1.65}};
 const LIMIT = 160, RANGE = 8, SLOW = 4, MAX_SPEED = 65;
 const MAX_PATROLS=3, DISPATCH_TTL=90000;
 const ID = /^[a-zA-Z0-9_.:,~-]{1,100}$/;
@@ -27,6 +28,7 @@ const ownedBy = (c, id) => c.source === "owned" && OWN_MODELS.get(c.model)===c.k
 const seats = c => c.driver ? [c.driver, ...c.passengers] : c.passengers;
 const copy = c => ({ id:c.id, source:c.source, model:c.model, kind:c.kind, x:c.x, z:c.z, yaw:c.yaw,
   v:c.v, hp:c.hp, alt:c.alt||0, roof:!!c.roof, thrust:c.thrust||0, boost:!!c.boost, driver:c.driver, passengers:c.passengers.slice(), rev:c.rev,
+  ...(c.coast?{coast:{...c.coast}}:{}),
   ...(c.pursuit?{pursuit:c.pursuit,npcDriver:!!c.npcDriver,officer:c.officer||undefined}:{}) });
 function campusOrigin(m,hour) {
   if (m.source==="traffic") {
@@ -47,8 +49,13 @@ function vehicle(m) {
     roof:m.model==="sl63"&&m.roof===true,alt:0,thrust:0,boost:false,hp:Math.max(1,Math.round(m.hp??100)),driver:null,passengers:[],rev:0};
 }
 // Occupants are saved on their sockets. Changing seats in a stationary car should not incur a database write.
-const parkingSignature = rows => JSON.stringify(rows.map(c=>[c.id,c.x,c.z,c.yaw,c.hp,c.model,c.kind,c.source,!!c.roof]));
+const parkingSignature = rows => JSON.stringify(rows.map(c=>[c.id,c.x,c.z,c.yaw,c.hp,c.model,c.kind,c.source,!!c.roof,c.coast?.at]));
 const mass=c=>fleet[c.model].mass;
+
+function coastPosition(c,distance){
+  const travel=Math.sign(c.coast.v)*distance;
+  return {x:c.coast.x+Math.sin(c.yaw)*travel,z:c.coast.z+Math.cos(c.yaw)*travel};
+}
 
 export class SharedVehicles {
   constructor(world) { this.world = world; this.rooms = new Map(); }
@@ -63,7 +70,7 @@ export class SharedVehicles {
         for (const row of rows || []) {
           const c=migrate(row);if(!c)continue;
           const live = room.cars.get(c.id);
-          if (!live || c.rev > live.rev) room.cars.set(c.id, c);
+          if (!live || c.rev > live.rev) { room.cars.set(c.id,c);this.advanceCoast(room,c); }
         }
       }).catch(error => { room.ready = null; throw error; });
     }
@@ -73,7 +80,8 @@ export class SharedVehicles {
     // Serialize writes in mutation order. Room contents come from both restored attachments and the parked cache.
     const write = (room.write || Promise.resolve()).catch(() => {}).then(async () => {
       await this.load(room);
-      const rows = [...room.cars.values()].filter(c=>!c.pursuit).map(c => ({ ...copy(c), driver:null, passengers:[], v:0, alt:0, thrust:0, boost:false }));
+      const rows = [...room.cars.values()].filter(c=>!c.pursuit).map(c => ({ ...copy(c),
+        ...(c.coast?coastPosition(c,c.coast.limit):{}), driver:null, passengers:[], v:0, alt:0, thrust:0, boost:false }));
       const signature=parkingSignature(rows);
       if (room.saved===signature) return;
       await this.world.store.put("cars:" + room.ch, rows);
@@ -97,8 +105,12 @@ export class SharedVehicles {
     }
     if (!conn.st.id || !c || !ID.test(c.id) || !seats(c).includes(conn.st.id)) return;
     const room = this.room(conn.st.ch), existing = room.cars.get(c.id);
-    if (!existing || c.rev > existing.rev) room.cars.set(c.id, c);
     conn.st.carId = c.id;
+    if (!existing || c.rev > existing.rev)room.cars.set(c.id,c);
+    if(c.coast){
+      const seated=room.cars.get(c.id);this.advanceCoast(room,seated);
+      Object.assign(conn.st,{x:seated.x,z:seated.z});
+    }
   }
   car(conn) { return this.rooms.get(conn.st.ch)?.cars.get(conn.st.carId); }
   attachment(conn) {
@@ -113,6 +125,46 @@ export class SharedVehicles {
   }
   occupants(room, c) {
     return seats(c).map(id => this.world.byId.get(id)).filter(k => k && k.st.ch === room.ch && k.st.carId === c.id);
+  }
+  startCoast(room,c,speed,clear){
+    if(Math.abs(speed)<=.1)return;
+    const max=Math.abs(FleetCoast.sample(speed,Infinity).distance),dx=Math.sign(speed)*Math.sin(c.yaw),dz=Math.sign(speed)*Math.cos(c.yaw);
+    let limit=Number.isFinite(clear)?Math.max(0,Math.min(max,clear)):max;
+    for(const [start,dir] of [[c.x,dx],[c.z,dz]])if(dir)limit=Math.min(limit,(3000*Math.sign(dir)-start)/dir);
+    // The departing client sweeps campus geometry. Also bound travel against authoritative vehicle footprints.
+    const car=fleet[c.model];
+    for(const other of room.cars.values()){
+      if(other===c||other.alt>2.4)continue;
+      this.advanceCoast(room,other);
+      const x=other.x-c.x,z=other.z-c.z,along=x*dx+z*dz;
+      if(along<=0)continue;
+      const spec=fleet[other.model],cos=Math.abs(Math.cos(other.yaw-c.yaw)),sin=Math.abs(Math.sin(other.yaw-c.yaw));
+      if(Math.abs(x*dz-z*dx)>=(car.width+spec.width*cos+spec.length*sin)/2)continue;
+      limit=Math.min(limit,Math.max(0,along-(car.length+spec.length*cos+spec.width*sin)/2-.05));
+    }
+    if(limit<=.01)return;
+    c.coast={x:c.x,z:c.z,at:Date.now(),v:speed,limit};c.v=speed;
+    this.advanceCoast(room,c);
+  }
+  advanceCoast(room,c){
+    const q=c?.coast;if(!q)return;
+    const now=Date.now(),age=Math.max(0,(now-q.at)/1000),sample=FleetCoast.sample(q.v,age);
+    const remaining=q.at+FleetCoast.duration(q.v,q.limit)*1000-now;
+    const done=remaining<=0;
+    Object.assign(c,coastPosition(c,done?q.limit:Math.min(q.limit,Math.abs(sample.distance))));
+    c.v=done?0:sample.speed;
+    if(done){
+      delete c.coast;delete c.coastTimer;
+      this.update(room,c);
+      this.persist(room).catch(e=>this.world.log("vehicle coast settlement "+e));
+    }else{
+      for(const k of this.occupants(room,c)){k.st.x=c.x;k.st.z=c.z;}
+      if(c.coastTimer!==q){
+        c.coastTimer=q;
+        // One expiry notification; clients and late joiners evaluate the same trajectory without a tick stream.
+        this.world.defer(()=>{if(room.cars.get(c.id)===c&&c.coast===q)this.advanceCoast(room,c);},Math.ceil(remaining)+1);
+      }
+    }
   }
   update(room, c, pose = false, exit) {
     c.rev = Math.max(Date.now(), c.rev + 1);
@@ -167,13 +219,14 @@ export class SharedVehicles {
     const c = this.car(conn);
     if (!c || !seats(c).includes(conn.st.id)) return;
     const room = this.room(conn.st.ch), wasDriver = c.driver===conn.st.id;
+    this.advanceCoast(room,c);
     this.exit(conn, c); this.update(room, c);
     if (wasDriver) return this.persist(room);
   }
   trim(room) {
     if (room.cars.size < LIMIT) return true;
     let oldest = null;
-    for (const c of room.cars.values()) if (!c.pursuit && !seats(c).length && (!oldest || c.rev < oldest.rev)) oldest = c;
+    for (const c of room.cars.values()) if (!c.pursuit && !c.coast && !seats(c).length && (!oldest || c.rev < oldest.rev)) oldest = c;
     if (!oldest) return false;
     room.cars.delete(oldest.id); room.evicted=true;
     this.emit(room, { op:"gone", id:oldest.id });
@@ -199,6 +252,7 @@ export class SharedVehicles {
       const dv = sign*impulse/mass(c), vx = nx*dv, vz = nz*dv;
       const damage = Math.round(Math.max(0,Math.abs(dv)-1.2)**1.28*1.45);
       c.hp = Math.max(0,c.hp-damage);
+      delete c.coast;delete c.coastTimer;
       c.v = c.driver ? Math.max(-MAX_SPEED, Math.min(MAX_SPEED,c.v+vx*Math.sin(c.yaw)+vz*Math.cos(c.yaw))) : 0;
       if (!c.driver) {
         const skid=Math.min(4, dv*dv/18)*Math.sign(dv);
@@ -216,6 +270,7 @@ export class SharedVehicles {
     if (!a.driver || !b.driver) return this.persist(room);
   }
   wreck(room, c) {
+    delete c.coast;delete c.coastTimer;
     for (const k of this.occupants(room,c)) this.exit(k,c);
     c.driver = null; c.passengers = []; c.v = 0;
     if(c.pursuit){const controller=this.world.byId.get(c.pursuit);delete c.pursuit;delete c.npcDriver;if(controller){controller.st.patrolIds?.delete(c.id);this.world.keep(controller);}}
@@ -248,6 +303,7 @@ export class SharedVehicles {
       const peers=this.world.members.get(room.ch)||[];
       const peer=[...peers].find(k=>k!==conn&&k.st.cars&&Number.isSafeInteger(k.st.fleetHour));
       st.fleetHour=peer?.st.fleetHour??st.fleetHour??Math.floor(Date.now()/3600000);
+      for(const car of room.cars.values())this.advanceCoast(room,car);
       st.cars=true;this.world.keep(conn);
       return this.send(conn,{op:"sync",fleetHour:st.fleetHour,dispatch:(st.dispatch||[]).filter(t=>Date.now()<t.until).map(t=>t.id),cars:[...room.cars.values()].map(copy)});
     }
@@ -255,6 +311,7 @@ export class SharedVehicles {
     await this.load(room);
     if (this.world.byId.get(who)!==conn || st.id!==who || st.ch!==room.ch || st.busy) return;
     let c=room.cars.get(m.id);
+    this.advanceCoast(room,c);
     if(m.op==="incident"){
       // Civilian reactions run locally; reports can only summon pursuit against the reporter.
       const car=this.car(conn),onFoot=m.id==="assault"&&!st.carId;
@@ -308,6 +365,7 @@ export class SharedVehicles {
     if (m.op==="hit") {
       if (!c || c.driver!==who || st.carId!==c.id || !this.world.rate(conn,"carHit",100)) return;
       let other=room.cars.get(m.other);
+      this.advanceCoast(room,other);
       const isNew=!other;
       if (isNew) {
         const o=m.otherVehicle;
@@ -324,15 +382,16 @@ export class SharedVehicles {
       const wasDriver=c.driver===who;
       if (wasDriver && m.x!=null) this.acceptPose(c,m);
       if (c.hp && m.voluntary===true && c.alt>.4) return ack(false,"airborne");
-      // freeSeat stops an unpiloted car. Capture its accepted velocity before releasing the seat.
       const exit=c.hp && m.voluntary===true ? {id:who,speed:c.v} : undefined;
       if (!c.hp)this.wreck(room,c);else this.exit(conn,c);
+      if(wasDriver && exit)this.startCoast(room,c,exit.speed,m.coastLimit);
       this.update(room,c,false,exit);ack(true);
       if (wasDriver) return this.persist(room);
       return;
     }
     if (st.inside) return ack(false,"inside");
     if (!this.world.rate(conn,"car:"+m.op,200)) return ack(false,"busy");
+    if(c?.coast)return ack(false,"moving");
     if (m.op==="despawn") {
       if (!c || !ownedBy(c,who) || seats(c).length) return ack(false,"occupied");
       room.cars.delete(c.id);this.emit(room,{op:"gone",id:c.id});ack(true);return this.persist(room);

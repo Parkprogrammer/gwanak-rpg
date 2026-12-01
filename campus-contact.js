@@ -195,8 +195,9 @@ function traffic(dt){
   }
   const d=window.Vehicles?._D;
   if(d?.on)check(d.mesh,d.id,d.role==="driver",d.alt);
+  for(const car of window.Vehicles?.coastingCars?.()||[])check(car.mesh,car.model);
   const rides=window.__net?.rides;
-  if(rides?.enabled())for(const c of rides.cars())if(c.driver||c.npcDriver)check(rides.meshOf(c.id),c.model,false,c.alt);
+  if(rides?.enabled())for(const c of rides.cars())if(c.driver||c.npcDriver||c.coast)check(rides.meshOf(c.id),c.model,false,c.alt);
   for(const c of window.FleetTransit?.patrolCars()||[])check(c.mesh,c.model);
   for(const t of window.ASSETS?.traffic||[])if(!t.taken)check(t.o,t.o.name);
   for(const b of g.buses)if(!b.taken)check(b.mesh,"shuttle");

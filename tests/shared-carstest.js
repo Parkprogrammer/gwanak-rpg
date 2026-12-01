@@ -1,4 +1,4 @@
-// Run against an isolated local server: node tests/shared-carstest.js http://localhost:8787 [--mobile-passenger | --moving-exit]
+// Run against an isolated local server: node tests/shared-carstest.js http://localhost:8787 [--mobile-passenger | --moving-exit | --coast]
 const path=require("node:path"),fs=require("node:fs");
 const assert=require("node:assert/strict");
 const {chromium}=require("playwright");
@@ -191,6 +191,54 @@ const ws=base.replace(/^http/,"ws"),url=base+"/index.html?role=student&mode=mult
     await wait(b,()=>Vehicles.state().role==="passenger");
     await wait(a,id=>__net.rides.mine().car.passengers.includes(id),idB);
     console.log("Both clients see the same driver and passenger");
+    if(process.argv.includes("--coast")){
+      for(const p of [a,b]){
+        await wait(p,()=>!VehicleEntry.boarding(__g.P.obj));
+        await p.evaluate(id=>{
+          const trace=window.coastTrace={samples:[],origin:null};
+          const receive=__net.rides.receive;
+          __net.rides.receive=function(m){
+            receive(m);
+            if(m.car?.id===id&&m.car.coast)trace.origin=m.car.coast;
+          };
+          function capture(){
+            const car=__net.rides.get(id),mesh=__net.rides.meshOf(id);
+            if(trace.origin&&mesh){
+              const {x,z}=mesh.position;
+              trace.samples.push({x,z,v:car.v,seat:Vehicles.state().role,playerDistance:Math.hypot(x-__g.P.x,z-__g.P.z)});
+              if(!car.coast){trace.stopped=true;return;}
+            }
+            requestAnimationFrame(capture);
+          }capture();
+        },target.id);
+      }
+      await a.evaluate(()=>{
+        const d=Vehicles._D,c=__net.rides.mine().car;
+        const speed=24,distance=FleetCoast.sample(speed,1000).distance;
+        let best=0,yaw=d.yaw;
+        // Aim into an unobstructed part of this parking area.
+        for(let i=0;i<24;i++){
+          const heading=i*Math.PI/12,free=Vehicles.coastClearance({...c,x:d.x,z:d.z,yaw:heading},distance);
+          if(free>best){best=free;yaw=heading;}
+        }
+        if(best<9)throw Error("Coasting fixture needs nine metres of clear ground, found "+best);
+        d.yaw=yaw;d.v=speed;Vehicles.dismount();
+      });
+      for(const p of [a,b])await wait(p,()=>coastTrace.stopped);
+      const traces=await Promise.all([a,b].map(p=>p.evaluate(()=>coastTrace)));
+      for(const [i,{origin,samples}] of traces.entries()){
+        const stop=samples.at(-1),distance=Math.hypot(stop.x-origin.x,stop.z-origin.z);
+        assert(Math.abs(distance-origin.limit)<.05&&distance>=9,"The mesh stops at the authoritative endpoint");
+        assert(samples.some(s=>s.v>1&&s.v<origin.v-1&&Math.hypot(s.x-origin.x,s.z-origin.z)>1),"Visible mesh moves as its speed decays");
+        assert.equal(stop.v,0);
+        assert.equal(stop.seat,i===0?null:"passenger");
+        if(i===1)assert(stop.playerDistance<1,"The remaining passenger follows the unoccupied driver's seat to rest");
+      }
+      const [first,second]=traces.map(t=>t.samples.at(-1));
+      assert(Math.hypot(first.x-second.x,first.z-second.z)<.05);
+      console.log("Both browsers parked at the same endpoint after",traces[0].origin.limit.toFixed(2),"m; the passenger stayed aboard.");
+      assert.deepEqual(errors,[]);return;
+    }
     if(process.argv.includes("--moving-exit")){
       for(const p of [a,b]){
         await wait(p,()=>!VehicleEntry.boarding(__g.P.obj));

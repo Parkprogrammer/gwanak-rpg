@@ -200,9 +200,25 @@ function poemStart(){G.cardOpen("풍수 할아버지","정문 옆",`<div class="
 const NPCS=[];
 function nodeNear(pt,lo,hi,id){let best=null,bd=1e9;for(const n of G.NODES){const d=Math.hypot(n[0]-pt[0],n[1]-pt[1]);if(d<lo||d>hi)continue;const s=Math.abs(d-(lo+hi)/2)+(hsh(id+n[0])%7);if(s<bd){bd=s;best=n;}}
   const n=best||[pt[0]+lo,pt[1]];const f=G.freeSpot(n[0]+2,n[1]+2,n[0],n[1]);return [f[0],f[1]];}
-function mkNpc(o){const p=G.person(o.col);try{const AS=window.ASSETS;if(AS&&AS.ready&&AS.makePerson){const old=p.children.filter(c=>c.isMesh&&c.position.y>0.3&&c.position.y<1.6);for(const c of old)p.remove(c);const m=AS.makePerson(o.look);m.scale.multiplyScalar(1/p.scale.x);p.add(m);}}catch(_){}
+// Fixed quest NPCs can be created before asynchronous assets finish loading.
+// Upgrade once, when visible and the shared humanoid builder is ready.
+const NPC_STYLE={
+ grandpa:{hair:"#d7d5ce",skin:"#ddba98",top:"#65725a",bot:"#403d35",shoe:"#725b3e",h:.94,extra:["glasses","cardigan","beard","book"],accc:"#a69b79"},
+ hiker:{hair:"#282420",top:"#ed7941",bot:"#334d40",shoe:"#73513b",h:1.06,extra:["hikerhat","bigpack"],hatc:"#d9c7a0",packc:"#47664a"},
+ phd:{hair:"#252127",top:"#8989c5",bot:"#303647",shoe:"#eee8df",h:1.02,extra:["messy","glasses","backpack","book"],packc:"#354767"},
+ photog:{hair:"#4b3930",top:"#4f6970",bot:"#373d43",shoe:"#444444",h:1.04,extra:["cap","camera","bag"],hatc:"#8e6543"},
+ recruiter:{hair:"#382b29",top:"#f29848",bot:"#354566",shoe:"#ffffff",h:1.01,extra:["varsity","lanyard","ecobag","smile"]}
+};
+function upgradeNpc(n){if(n.model)return true;const AS=window.ASSETS;if(!AS?.ready||!AS.makePerson)return false;
+  const p=n.obj;try{let seed=2166136261;for(const c of n.id)seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
+    const m=AS.makePerson(n.look||"senior",{top:n.col,...NPC_STYLE[n.id],...n.appearance},seed);
+    if(!m)return false;m.scale.multiplyScalar(1/p.scale.x);p.add(m);
+    for(const c of n.simple){p.remove(c);if(c.material&&!Array.isArray(c.material))c.material.dispose();}
+    n.simple=[];n.model=m;return true;
+  }catch(e){return false;}}
+function mkNpc(o){const p=G.person(o.col),simple=p.children.slice();
   if(G.makeLabel){const t=G.makeLabel(o.label);t.scale.multiplyScalar(0.32/p.scale.x);t.position.y=2.9/p.scale.y;p.add(t);window.Labels&&Labels.register("npc",t);}
-  p.position.set(o.c[0],G.hAt(o.c[0],o.c[1]),o.c[1]);p.visible=false;G.scene.add(p);const n={...o,obj:p,next:0,bubEnd:0,nn:{obj:p}};NPCS.push(n);return n;}
+  p.position.set(o.c[0],G.hAt(o.c[0],o.c[1]),o.c[1]);p.visible=false;G.scene.add(p);const n={...o,obj:p,simple,next:0,bubEnd:0,nn:{obj:p}};NPCS.push(n);return n;}
 function buildNpcs(){const door=b=>b?(G.NODES[b.door]?[G.NODES[b.door][0],G.NODES[b.door][1]]:[b.c[0],b.c[1]]):null;
   mkNpc({id:"grandpa",label:"풍수 할아버지 (E)",look:"prof",col:"#8d8d86",c:nodeNear([G.GATE[0],G.GATE[1]],18,34,"gp"),h:[6,22],calls:["삼행시 한 수 어떤가?","저 정문이 '샤'로 보이나?","ㄱ, ㅅ, ㄷ… 허허"],run:poemStart,hint:"풍수 할아버지: ㄱㅅㄷ 삼행시"});
   const a=door(G.LIB),b=G.BYDONG.get("301");const t=b?door(b):[a[0],a[1]+600];const mid=[a[0]+(t[0]-a[0])*0.42,a[1]+(t[1]-a[1])*0.42];
@@ -212,7 +228,7 @@ function buildNpcs(){const door=b=>b?(G.NODES[b.door]?[G.NODES[b.door][0],G.NODE
 const nearNpc=r=>NPCS.find(n=>n.obj.visible&&Math.hypot(G.P.x-n.c[0],G.P.z-n.c[1])<r);
 let tickT=0,ready=false;
 function frame(){if(!ready||!R.started)return;const now=performance.now();if(now-tickT<600)return;tickT=now;const P=G.P,h=G.hourOf();
-  for(const n of NPCS){const d=Math.hypot(P.x-n.c[0],P.z-n.c[1]);let vis=h>=n.h[0]&&h<n.h[1]&&d<320;if(vis&&n.when){try{vis=!!n.when();}catch(_){vis=false;}}n.obj.visible=vis;if(!vis)continue;n.obj.rotation.y=Math.atan2(P.x-n.c[0],P.z-n.c[1]);
+  for(const n of NPCS){const d=Math.hypot(P.x-n.c[0],P.z-n.c[1]);let vis=h>=n.h[0]&&h<n.h[1]&&d<320;if(vis&&n.when){try{vis=!!n.when();}catch(_){vis=false;}}n.obj.visible=vis;if(!vis)continue;if(!n.model&&now>(n.nextModelTry||0)){n.nextModelTry=now+3000;upgradeNpc(n);}n.obj.rotation.y=Math.atan2(P.x-n.c[0],P.z-n.c[1]);
     if(!M&&!P.inside&&d<38&&now>n.next&&$("card").hidden){n.next=now+50000;try{G.say(n.nn,pk(n.calls));n.bubEnd=now+4500;}catch(_){}}
     if(n.nn.bubble&&now>n.bubEnd){n.obj.remove(n.nn.bubble);try{n.nn.bubble.material.map.dispose();n.nn.bubble.material.dispose();}catch(_){}n.nn.bubble=null;}}}
 /* ═════════ 건물 놀이 모음: 건물 카드 단추가 넘치지 않게, 놀이가 둘 이상이면 단추 하나로 묶는다 ═════════

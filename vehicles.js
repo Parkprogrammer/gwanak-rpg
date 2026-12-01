@@ -472,7 +472,9 @@ function showPull(car,body,side,target,newBody){
   const offset=(target.x-car.x)*Math.cos(car.yaw)-(target.z-car.z)*Math.sin(car.yaw);
   window.VehicleEntry?.start(G,car,body,Math.sign(offset)||side,target,newBody);
 }
+let wantedUntil=0;
 function ejectNPC(car,mesh,newBody){
+  if(G&&newBody===G.P.obj)wantedUntil=performance.now()+30000;
   if(!G||!mesh)return;
   const width=CAT[carType(car)].wid/2+1.1;
   for(const side of [-1,1]){
@@ -1003,7 +1005,7 @@ function actionLabel(){
   if(!car)return "";
   return car.driver||(!rides()?.get(car.id)&&car.source==="traffic")?takeAction:enterAction;
 }
-function hud(){let el=$("vh-hud");if(!D.on&&!R.on){if(el)el.hidden=true;return;}css();
+function hud(){let el=$("vh-hud");if(!D.on&&!R.on&&performance.now()>=wantedUntil){if(el)el.hidden=true;return;}css();
   if(!el){el=document.createElement("div");el.id="vh-hud";el.className="panel";
     document.body.append(el);el.addEventListener("click",e=>{const a=e.target.closest("[data-h]");if(!a)return;const k=a.dataset.h;if(k==="off")dismount();else if(k==="stop")stopRace();else if(k==="menu")open();else if(k==="race")openRace();});}
   el.classList.toggle("passenger",D.role==="passenger");
@@ -1016,6 +1018,7 @@ function hud(){let el=$("vh-hud");if(!D.on&&!R.on){if(el)el.hidden=true;return;}
   if(D.role==="passenger")h+=`<span>${L("동승석","Passenger")}</span><button type="button" data-h="off">${exitButton} (E)</button>`;
   else if(R.on){const c=R.c;const best=S.rec[c.id];h+=R.phase==="count"?`<span class="race">🏁 ${Math.max(1,Math.ceil(R.countT))}</span>`:`<span class="race">⏱ <b>${fmtT(R.t)}</b></span><span>체크 ${R.cp}/${c.cps.length}</span>${best?`<span>🏆 ${fmtT(best.best)}</span>`:""}`;h+=`<button type="button" data-h="stop">포기</button>`;}
   else{if(D.stallT>0)h+=`<span>💨 시동 거는 중…</span>`;else if(!onRoad(D.x,D.z))h+=`<span>🌱 차도 밖</span>`;if(D.role==="driver"&&ownRide()&&owned().length)h+='<button type="button" data-h="race">🏁</button>';h+=`<button type="button" data-h="off">${exitButton} (E)</button>`;}
+  if(!D.on)h="";if(performance.now()<wantedUntil)h+=`<span>🚨 ★ ${L("수배","Wanted")} ${Math.ceil((wantedUntil-performance.now())/1000)}s</span>`;
   if(h!==hudKey){hudKey=h;el.innerHTML=h;}el.hidden=false;}
 
 /* ───────── 멀티: 다른 플레이어 아바타에 탈것 붙이기 (net.js 루프에서 부름) ───────── */
@@ -1042,7 +1045,7 @@ function netCode(){return D.on&&D.role==="driver"&&D.spec?D.spec.code:0;}
 
 /* ───────── 저장 ───────── */
 function collect(){return {v:1,own:JSON.parse(JSON.stringify(S.own)),sel:S.sel,sadalla:!!S.sadalla,upDay:S.upDay,rec:JSON.parse(JSON.stringify(S.rec)),rewDay:{...S.rewDay},rewAt:S.rewAt||0,tickets:S.tickets||0,tried:S.tried.slice()};}
-function applyExt(o){const fin=(v,d)=>typeof v==="number"&&isFinite(v)?v:d;if(D.on)dismount(true);if(PARK&&G)dropPark();stopSkids();window.CampusCars?.reset();
+function applyExt(o){wantedUntil=0;const fin=(v,d)=>typeof v==="number"&&isFinite(v)?v:d;if(D.on)dismount(true);if(PARK&&G)dropPark();stopSkids();window.CampusCars?.reset();
   S.own={};S.sel=null;S.sadalla=false;S.upDay=-1;S.rec={};S.rewDay={};S.rewAt=0;S.tickets=0;S.tried=[];
   if(o&&o.v===1){for(const [k,v] of Object.entries(o.own||{})){if(!CAT[k]||!v||typeof v!=="object")continue;S.own[k]={at:fin(v.at,0)|0,km:Math.max(0,fin(v.km,0)),paid:Math.max(0,fin(v.paid,0)),hp:condition(v)};if(fin(v.rent,0)>0)S.own[k].rent=fin(v.rent,0);}
     S.sel=CAT[o.sel]&&S.own[o.sel]?o.sel:null;S.sadalla=!!o.sadalla||!!S.own.sadalla;S.upDay=fin(o.upDay,-1)|0;S.rewAt=Math.min(Date.now(),fin(o.rewAt,0));S.tickets=Math.max(0,fin(o.tickets,0)|0);if(Array.isArray(o.tried))S.tried=o.tried.filter(k=>ORDER.includes(k));

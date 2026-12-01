@@ -102,16 +102,18 @@ function addSpecialLandmark(b,root,mats){
  const id=String(b.d||"").toUpperCase(),s=(b.n+" "+(b.en||"")).toLowerCase();
  if(id!=="D"&&!/대한의원|daehan hospital|구본관/.test(s))return;
  const x=b.c[0],z=b.c[1],base=b.ground+b.h;
- const tower=new T.Mesh(new T.BoxGeometry(7.2,7.5,7.2),mats.stone);tower.position.set(x,base+3.6,z);tower.castShadow=true;root.add(tower);
- const roof=new T.Mesh(new T.ConeGeometry(5.4,4.2,4),mats.roof);roof.position.set(x,base+9.2,z);roof.rotation.y=Math.PI/4;root.add(roof);
+ const fallback=new T.Group();fallback.name="Daehan clock tower procedural fallback";
+ const tower=new T.Mesh(new T.BoxGeometry(7.2,7.5,7.2),mats.stone);tower.position.set(x,base+3.6,z);tower.castShadow=true;fallback.add(tower);
+ const roof=new T.Mesh(new T.ConeGeometry(5.4,4.2,4),mats.roof);roof.position.set(x,base+9.2,z);roof.rotation.y=Math.PI/4;fallback.add(roof);
  const clockMat=new T.MeshStandardMaterial({color:"#f1ead8",roughness:.7}),dark=new T.MeshStandardMaterial({color:"#262b2e",roughness:.8});
  for(const side of [-1,1]){
-  const face=new T.Mesh(new T.CircleGeometry(1.28,32),clockMat);face.position.set(x,base+4.0,z+side*3.66);face.rotation.y=side<0?Math.PI:0;root.add(face);
-  const hand=new T.Mesh(new T.BoxGeometry(.08,1.55,.035),dark);hand.position.set(x,base+4.0,z+side*3.72);root.add(hand);
-  const minute=new T.Mesh(new T.BoxGeometry(.06,.95,.035),dark);minute.position.set(x+.28,base+4.05,z+side*3.73);minute.rotation.z=-.7;root.add(minute);
+  const face=new T.Mesh(new T.CircleGeometry(1.28,32),clockMat);face.position.set(x,base+4.0,z+side*3.66);face.rotation.y=side<0?Math.PI:0;fallback.add(face);
+  const hand=new T.Mesh(new T.BoxGeometry(.08,1.55,.035),dark);hand.position.set(x,base+4.0,z+side*3.72);fallback.add(hand);
+  const minute=new T.Mesh(new T.BoxGeometry(.06,.95,.035),dark);minute.position.set(x+.28,base+4.05,z+side*3.73);minute.rotation.z=-.7;fallback.add(minute);
  }
  const label=b.name||"대한의원";
- const sign=window.__g.makeLabel(label);sign.scale.multiplyScalar(.68);sign.position.set(x,base+11.8,z);root.add(sign);
+ const sign=window.__g.makeLabel(label);sign.scale.multiplyScalar(.68);sign.position.set(x,base+11.8,z);fallback.add(sign);
+ root.add(fallback);API.fallbackLandmark=fallback;
 }
 function buildBuildings(data,root,mats){
  const glass=[],frames=[],bands=[],records=[],equipment=[],doorLabels=[];
@@ -189,6 +191,20 @@ function buildReturnPortal(root,mats,point){
  const ring=new T.Mesh(new T.TorusGeometry(1.18,.06,8,32),mats.frame);ring.rotation.x=Math.PI/2;ring.position.set(x,y+.12,z);g.add(ring);
  root.add(g);
 }
+async function attachDaehanModel(){
+ const landmark=API.records.find(b=>String(b.dong||"").toUpperCase()==="D");
+ if(!landmark||!window.ASSETS?.loadModel)return;
+ try{
+  const model=await window.ASSETS.loadModel("yeongeon-daehan");
+  if(!model||!API.root)return;
+  model.traverse(o=>{o.userData.sharedAsset=true;});
+  model.position.set(landmark.c[0],landmark.ground+landmark.h,landmark.c[1]);
+  model.name="Blender Daehan Hospital clock tower";
+  API.root.add(model);
+  if(API.fallbackLandmark)API.fallbackLandmark.visible=false;
+  API.daehanModel=model;
+ }catch(error){console.warn("[Yeongeon] Daehan landmark GLB",error);}
+}
 function buildWorld(data){
  const root=new T.Group();root.name="Yeongeon campus (lazy-loaded region)";root.visible=false;
  const mats=materials();buildTerrain(data,root,mats);buildAreas(data,root,mats);buildRoads(data,root,mats);buildBuildings(data,root,mats);buildTrees(data,root,mats);
@@ -201,7 +217,7 @@ async function load(){
  try{
   const response=await fetch("campus-yeongeon.json",{cache:"no-cache"});if(!response.ok)throw Error("지도 데이터 HTTP "+response.status);
   const data=await response.json();if(data.campus!=="yeongeon"||!data.b?.length||!data.hm?.v?.length)throw Error("연건 지도 데이터 형식 오류");
-  buildWorld(data);API.loaded=true;API.ready=true;return true;
+  buildWorld(data);await attachDaehanModel();API.loaded=true;API.ready=true;return true;
  }catch(error){console.warn("[Yeongeon]",error);window.__g?.toast?.("연건 지도 준비 중이에요. 잠시 뒤 다시 시도해 주세요.");return false;}
  finally{API.loading=false;}
 }
@@ -226,7 +242,7 @@ async function enter(){
 }
 function disposeRoot(){
  const root=API.root;if(!root)return;
- root.traverse(o=>{if(o.isMesh){o.geometry?.dispose?.();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else if(o.material&&!Object.values(API.mats||{}).includes(o.material))o.material.dispose();}});
+ root.traverse(o=>{if(o.isMesh&&!o.userData.sharedAsset){o.geometry?.dispose?.();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else if(o.material&&!Object.values(API.mats||{}).includes(o.material))o.material.dispose();}});
  root.parent?.remove(root);for(const m of Object.values(API.mats||{}))m.dispose();
  API.root=null;API.data=null;API.mats=null;API.loaded=false;API.ready=false;API.records=[];API.returnPoint=null;API.stats={};
 }

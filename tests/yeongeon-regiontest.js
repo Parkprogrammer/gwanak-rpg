@@ -4,14 +4,33 @@ const { chromium } = require('playwright');
 (async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
+    const base = process.argv[2] + '?role=student&server=off&gfx=low&tut=0';
+    const disabled = await browser.newPage();
+    const disabledRequests = [];
+    const isHeavy = url => /campus-yeongeon\.json|\/models\/yeongeon\//.test(url);
+    disabled.on('request', req => { if (isHeavy(req.url())) disabledRequests.push(req.url()); });
+    await disabled.goto(base, { waitUntil: 'commit', timeout: 120000 });
+    await disabled.waitForFunction(() => window.__g?.P && window.Yeongeon?.off &&
+      document.querySelector('#loading')?.hidden, null, { timeout: 300000 });
+    assert.equal(await disabled.evaluate(() => !!window.Yeongeon.root || !!window.Yeongeon.portal), false);
+    assert.deepEqual(disabledRequests, [], 'default Gwanak must not fetch Yeongeon map or models');
+    await disabled.close();
+
     const page = await browser.newPage({ viewport: { width: 960, height: 720 } });
     const mapRequests = [];
     const pageErrors = [];
+    const disposalErrors = [];
+    const heavyRequests = [];
     page.on('request', req => {
       if (req.url().includes('campus-yeongeon.json')) mapRequests.push(req.url());
+      if (isHeavy(req.url())) heavyRequests.push(req.url());
     });
-    page.on('pageerror', error => pageErrors.push(error.message));
-    await page.goto(process.argv[2] + '?role=student&server=off&gfx=low&tut=0', {
+    page.on('pageerror', error => {pageErrors.push(error.message);console.error('Browser error:',error.stack||error.message);});
+    page.on('console', msg => {
+      if(msg.text().includes('[Yeongeon]')) console.log('Region log:',msg.text());
+      if(msg.text().includes('[Yeongeon] resource disposal failed')) disposalErrors.push(msg.text());
+    });
+    await page.goto(base + '&yeongeon=1', {
       waitUntil: 'commit', timeout: 120000
     });
     await page.waitForFunction(() =>
@@ -34,7 +53,41 @@ const { chromium } = require('playwright');
       g.P.obj.visible = true;
       g.P.obj.position.set(x, g.standingHeight(x, z) + .05, z);
     }, { x: portal[0], z: portal[1] });
-    await page.keyboard.press('e');
+    await page.waitForTimeout(500);
+    assert.deepEqual(heavyRequests, [], 'approaching the shuttle must not load region assets');
+    const departure = await page.evaluate(() => {window.__g.P.yaw=0.73;return [window.__g.P.x, window.__g.P.z];});
+    const board = page.locator('[data-key="yeongeon-board"]');
+    const openBoard = async () => {
+      await page.evaluate(() => document.activeElement?.blur?.());
+      await page.keyboard.press('e');
+      await board.waitFor({state:'visible',timeout:15000});
+    };
+    const assertStillGwanak = async () => {
+      await page.waitForFunction(() => !window.Yeongeon.loading && !window.Yeongeon.active && !window.Yeongeon.root, null, {timeout:30000});
+      const pos=await page.evaluate(()=>[window.__g.P.x,window.__g.P.z]);
+      assert.ok(Math.hypot(pos[0]-departure[0],pos[1]-departure[1])<1);
+    };
+    await openBoard();
+    assert.deepEqual(heavyRequests, [], 'opening the destination selection must not fetch assets');
+    // Keep the request pending while the player cancels. The route is released
+    // afterwards, even if browser abort has already terminated the request.
+    let pending;
+    const hold = route => { pending=route; };
+    await page.route('**/campus-yeongeon.json',hold);
+    await board.click();
+    await page.locator('[data-key="yeongeon-cancel"]').click();
+    await assertStillGwanak();
+    if(pending)await pending.abort().catch(()=>{});
+    await page.unroute('**/campus-yeongeon.json',hold);
+    await openBoard();
+    const fail=route=>route.fulfill({status:503,body:'Unavailable'});
+    await page.route('**/campus-yeongeon.json',fail);
+    await board.click();
+    await assertStillGwanak();
+    await page.unroute('**/campus-yeongeon.json',fail);
+    await openBoard();
+    const beforeSuccess=mapRequests.length;
+    await board.click();
     await page.waitForFunction(() =>
       window.Yeongeon?.active && window.Yeongeon.stats.buildings > 20,
       null, { timeout: 180000 });
@@ -42,7 +95,17 @@ const { chromium } = require('playwright');
     const state = await page.evaluate(() => {
       const y = window.Yeongeon, g = window.__g;
       const b = y.records.find(v => v.dong === 'D') || y.records[0];
+      const invalidMaterials=[];
+      y.root.traverse(o=>{
+        if(!o.isMesh && !o.isSprite)return;
+        for(const m of Array.isArray(o.material)?o.material:[o.material]){
+          if(!m?.isMaterial)invalidMaterials.push(o.name || o.type);
+        }
+      });
+      const terrain=y.root.getObjectByName('Yeongeon OSM-ground and Open-Meteo elevation');
       return {
+        invalidMaterials,
+        terrainUsesVertexColors:terrain?.material?.vertexColors === true,
         stats: { ...y.stats },
         rootVisible: y.root?.visible,
         recordCount: y.records.length,
@@ -54,12 +117,14 @@ const { chromium } = require('playwright');
       };
     });
     assert.equal(state.rootVisible, true);
+    assert.deepEqual(state.invalidMaterials, [], 'every regional mesh and sprite must use a Three.js material');
+    assert.equal(state.terrainUsesVertexColors, true, 'terrain must render its generated vertex colors');
     assert.ok(state.recordCount > 20);
     assert.equal(state.sampleMesh, true);
     assert.equal(state.collision, true);
     assert.equal(state.groundFinite, true);
     assert.equal(state.daehanLandmark, true);
-    assert.equal(mapRequests.length, 1, 'map should load exactly once');
+    assert.equal(mapRequests.length, beforeSuccess+1, 'successful boarding fetches the map exactly once');
 
     await page.evaluate(() => {
       const y = window.Yeongeon, g = window.__g;
@@ -75,13 +140,33 @@ const { chromium } = require('playwright');
     await page.evaluate(() => {
       const y = window.Yeongeon, g = window.__g;
       g.P.x = y.returnPoint[0];g.P.z = y.returnPoint[1];
-      g.P.mt = null;g.P.route = [];
+      g.P.mt = null;g.P.route = [];g.P.mtB=null;
       g.P.obj.position.set(g.P.x, g.standingHeight(g.P.x,g.P.z)+.05,g.P.z);
+      document.activeElement?.blur?.();
     });
+    const returnState=await page.evaluate(()=>({inside:!!window.__g.P.inside,contactActive:!!window.__g.P.contactActive,smash:!!window.__g.SM.on,riding:!!window.__g.P.riding,vehicle:!!window.Vehicles?.riding?.(),taxi:!!window.Taxi?.riding?.(),pos:[window.__g.P.x,window.__g.P.z],returnPoint:window.Yeongeon.returnPoint}));
+    console.log('Return kiosk before interaction',JSON.stringify(returnState));
     await page.keyboard.press('e');
-    await page.waitForFunction(() =>
-      !window.Yeongeon.active && !window.Yeongeon.root && !window.Yeongeon.loaded,
-      null, { timeout: 30000 });
+    await page.locator('[data-key="yeongeon-return"]').click({timeout:15000});
+    try {
+      await page.waitForFunction(() =>
+        !window.Yeongeon.active && !window.Yeongeon.root && !window.Yeongeon.loaded,
+        null, { timeout: 30000 });
+    } catch(error) {
+      console.error('Return after click',JSON.stringify(await page.evaluate(()=>({
+        active:window.Yeongeon.active,loaded:window.Yeongeon.loaded,root:!!window.Yeongeon.root,
+        pos:[window.__g.P.x,window.__g.P.z],returnPoint:window.Yeongeon.returnPoint,
+        cardHidden:document.querySelector('#card').hidden,card:document.querySelector('#cwho').textContent,
+        inside:!!window.__g.P.inside,riding:!!window.__g.P.riding
+      }))),pageErrors);
+      throw error;
+    }
+    const returned = await page.evaluate(() => [window.__g.P.x, window.__g.P.z]);
+    assert.ok(Math.hypot(returned[0]-departure[0],returned[1]-departure[1]) < 1,
+      'return to the recorded Gwanak departure location');
+    assert.equal(await page.evaluate(() => window.__g.B.some(b => b.yeongeon)), false);
+    assert.ok(Math.abs(await page.evaluate(()=>window.__g.P.yaw)-0.73)<0.001,'restore departure facing');
+    assert.deepEqual(disposalErrors, [], 'no regional GPU resource disposal errors');
     assert.deepEqual(pageErrors, [], 'no uncaught browser errors');
     console.log('Yeongeon region smoke test passed', JSON.stringify(state));
   } finally {

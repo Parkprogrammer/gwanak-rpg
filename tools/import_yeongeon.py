@@ -219,11 +219,11 @@ def osm(output):
     bbox=",".join(map(str,(south,west,north,east)))
     southwest=xy(west,south);northeast=xy(east,north)
     rect=(southwest[0],northeast[1],northeast[0],southwest[1])
-    query='[out:json][timeout:120];(way["building"]('+bbox+');way["highway"]('+bbox+');way["landuse"]('+bbox+');way["natural"]('+bbox+');way["leisure"]('+bbox+');way["water"]('+bbox+');node["natural"="tree"]('+bbox+');way["natural"="tree_row"]('+bbox+');node["amenity"]('+bbox+');node["public_transport"]('+bbox+'););out tags geom;'
+    query='[out:json][timeout:180];(way["building"]('+bbox+');way["highway"]('+bbox+');way["landuse"]('+bbox+');way["natural"]('+bbox+');way["leisure"]('+bbox+');way["water"]('+bbox+');node["natural"="tree"]('+bbox+');way["natural"="tree_row"]('+bbox+');node["amenity"]('+bbox+');node["public_transport"]('+bbox+'););out tags geom;'
     raw=None
-    for endpoint in ("https://overpass.kumi.systems/api/interpreter","https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter"):
+    for endpoint in ("https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://ovp.dresel.systems/api-as/interpreter","https://overpass.private.coffee/api/interpreter","https://overpass-api.de/api/interpreter"):
         try:
-            candidate=request_json(endpoint,urlencode({"data":query}).encode(),{"Content-Type":"application/x-www-form-urlencoded"},150)
+            candidate=request_json(endpoint,urlencode({"data":query}).encode(),{"Content-Type":"application/x-www-form-urlencoded"},210)
             if candidate.get("elements") and not candidate.get("remark"):raw=candidate;break
         except Exception as exc:print("Overpass mirror failed:",str(exc))
     if raw is None:raise SystemExit("All Overpass mirrors failed")

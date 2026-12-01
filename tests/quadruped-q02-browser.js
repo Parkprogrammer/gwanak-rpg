@@ -8,6 +8,17 @@ const {chromium}=require("playwright");
  const result=await p.evaluate(()=>{
    if(!RPG._.R.started)RPG._.startRole("grad");
    window.GameMenu?.hideTitle?.();window.GameMenu?.close?.();__g.closeCard();
+   // Simulate an old online server without contacting production.
+   const originalMode=GwanakMode.isMulti,originalPay=__g.P.pay;
+   const before=JSON.stringify(RPGSave.collect().ext.vehicles);
+   try{
+     GwanakMode.isMulti=()=>true;
+     __g.P.pay=Vehicles.CAT.quadruped.price+Vehicles.CAT.quadruped.rent+1000;
+     const funds=__g.P.pay;
+     if(Vehicles.buy("quadruped")!==false||Vehicles.rent("quadruped")!==false||
+        __g.P.pay!==funds||JSON.stringify(RPGSave.collect().ext.vehicles)!==before)
+       throw Error("Unsupported online Q-02 purchase or rental mutated progress");
+   }finally{GwanakMode.isMulti=originalMode;__g.P.pay=originalPay;}
    const save=RPGSave.collect();save.ext.vehicles={v:2,sel:"quadruped",roverReward:true,own:{quadruped:{at:1,km:3,paid:420000,hp:84},rover:{at:1,km:1,paid:0,hp:100}}};
    localStorage.setItem("gwanak.rpg.v2.1",JSON.stringify(save));
    if(!RPGSave.load("1"))throw Error("garage restore");
@@ -40,6 +51,14 @@ const {chromium}=require("playwright");
    }
    if(!spot)throw Error("No legal road near gate for Q-02 fixture");
    [P.x,P.z]=spot;
+   const originalMode=GwanakMode.isMulti;
+   const before=JSON.stringify(RPGSave.collect().ext.vehicles),funds=P.pay;
+   try{
+     GwanakMode.isMulti=()=>true;
+     if(Vehicles.summon("quadruped")!==false||Vehicles.riding()||
+        P.pay!==funds||JSON.stringify(RPGSave.collect().ext.vehicles)!==before)
+       throw Error("Unsupported online Q-02 summon mutated progress");
+   }finally{GwanakMode.isMulti=originalMode;}
    document.activeElement?.blur?.();
    return {selected:RPGSave.collect().ext.vehicles.sel,mode:GwanakMode.mode,
      canKey:Vehicles.wantsV(),riding:!!P.riding,spot};
@@ -60,5 +79,12 @@ const {chromium}=require("playwright");
  await pressV(()=>Vehicles.driving()&&Vehicles.state().id==="quadruped");
  assert.equal(await p.evaluate(()=>Vehicles.netCode()),8);
  await pressV(()=>!Vehicles.riding());
- console.log("PASS: real Q-02 mesh, gait, independent instances, garage and mount/dismount");
+ assert.equal(await p.evaluate(()=>RPGSave.save("2",true)),true);
+ assert.equal(await p.evaluate(()=>RPGSave.load("2")),true);
+ const roundtrip=await p.evaluate(()=>{
+   const s=RPGSave.collect().ext.vehicles;
+   return {sel:s.sel,q02:!!s.own.quadruped,rover:!!s.own.rover,reward:s.roverReward,paid:s.own.quadruped?.paid};
+ });
+ assert.deepEqual(roundtrip,{sel:"quadruped",q02:true,rover:true,reward:true,paid:420000});
+ console.log("PASS: Q-02 mesh, gait, garage, mount/dismount, old-server no-charge gate and save roundtrip");
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

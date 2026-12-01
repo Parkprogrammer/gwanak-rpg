@@ -83,9 +83,10 @@ function vehicles(){
   }
   const D=window.Vehicles?._D;
   if(D?.on)add(D.mesh,D);
+  for(const car of window.Vehicles?.coastingCars?.()||[])add(car.mesh);
   for(const car of window.FleetTransit?.patrolCars()||[])if(car.npcDriver)add(car.mesh);
   const rides=window.__net?.rides;
-  if(rides?.enabled())for(const car of rides.cars())if(car.driver||car.npcDriver)add(rides.meshOf(car.id));
+  if(rides?.enabled())for(const car of rides.cars())if(car.driver||car.npcDriver||car.coast)add(rides.meshOf(car.id));
   for(const t of window.ASSETS?.traffic||[])if(t&&!t.taken)add(t.o);
   for(const b of G.buses||[])if(b&&!b.taken)add(b.mesh);
   add(window.Taxi?.obj?.());

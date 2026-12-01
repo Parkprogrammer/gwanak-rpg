@@ -15,17 +15,22 @@ const {chromium}=require("playwright");
       P.x=g.GATE[0]+10;P.z=g.GATE[1]+15;
       Balance.pass(()=>{P.pay=2500000;});Vehicles.buy("ray");Vitals.grace=0;
       for(const kmh of [0,12,13,26,27,50,-80,99,100]){
+        P.x=g.GATE[0]+10;P.z=g.GATE[1]+15;
         if(!Vehicles.summon("ray"))throw Error("Could not mount at "+kmh);
         VehicleEntry.step(1);
         Vitals.hp=Vitals.max;
-        const hp=Vitals.hp,D=Vehicles._D,yaw=D.yaw;
+        const hp=Vitals.hp,D=Vehicles._D,yaw=D.yaw,mesh=D.mesh,start=mesh.position.clone();
         D.v=kmh/1.2;
         Vehicles.toggleNearby();
         if(Vehicles.riding())throw Error("Door blocked at "+kmh);
         const initialHP=Vitals.hp,landingX=P.x,landingZ=P.z;
-        let lastHP=initialHP,hits=0,roll=0,tilt=0,locked=false;
-        for(let i=0;i<100;i++){
-          VehicleEntry.step(.04);
+        let lastHP=initialHP,hits=0,roll=0,tilt=0,locked=false,speed=Math.abs(kmh)/1.2;
+        for(let i=0;i<340;i++){
+          RPG.frame(.04);
+          const park=Vehicles.state().park;
+          if(!park||Math.hypot(mesh.position.x-park.x,mesh.position.z-park.z)>.001)throw Error("Parking position differs from car mesh");
+          if(Math.abs(park.v)>speed+.001)throw Error("Driverless car accelerated");
+          speed=Math.abs(park.v);
           const actor=g.scene.getObjectByName("vehicle-bail-actor");
           if(actor){
             roll=Math.max(roll,Math.abs(actor.rotation.x));
@@ -34,16 +39,21 @@ const {chromium}=require("playwright");
           }
           if(Vitals.hp<lastHP)hits++;
           lastHP=Vitals.hp;
+          if(i>=5&&!speed&&!VehicleEntry.pulling(P.obj))break;
         }
         const along=(P.x-landingX)*Math.sin(yaw)+(P.z-landingZ)*Math.cos(yaw);
-        results.push({kmh,hp,initialHP,end:Vitals.hp,hits,roll,tilt,locked,along,
+        const carAlong=(mesh.position.x-start.x)*Math.sin(yaw)+(mesh.position.z-start.z)*Math.cos(yaw);
+        results.push({kmh,hp,initialHP,end:Vitals.hp,hits,roll,tilt,locked,along,carAlong,speed,
           released:!VehicleEntry.pulling(P.obj),fainted:Vitals.fainting()});
       }
       return results;
     });
     for(const row of rows){
-      const {kmh,hp,initialHP,end,hits,roll,tilt,locked,along,released,fainted}=row;
+      const {kmh,hp,initialHP,end,hits,roll,tilt,locked,along,carAlong,speed,released,fainted}=row;
       const v=Math.abs(kmh);
+      assert.equal(speed,0,"vehicle eventually stops");
+      if(v)assert.ok(carAlong*Math.sign(kmh)>.3,"vehicle rolls in its original direction at "+kmh);
+      else assert.equal(carAlong,0);
       const damage=v<=12?0:v>=100?hp:Math.max(1,Math.min(hp-1,Math.round(hp*((v-12)/88)**2)));
       assert.equal(initialHP,hp,"HP stays unchanged before touchdown at "+kmh);
       assert.equal(end,hp-damage,"HP after landing at "+kmh);

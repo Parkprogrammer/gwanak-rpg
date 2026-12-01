@@ -111,7 +111,8 @@ window.createNetworkRides=function({G,send,hidden,actor,exitAvatar,invalidate}){
     }else{
       const c=e.car;
       Object.assign(c,{pursuit:row.pursuit||null,npcDriver:!!row.npcDriver,officer:row.officer||null,driver:row.driver,passengers:row.passengers,hp:row.hp,rev:row.rev,v:row.v,alt:row.alt||0,thrust:row.thrust||0,boost:!!row.boost,roof:!!row.roof});
-      if(row.pursuit===user||oldDriver!==row.driver||Math.hypot(c.x-row.x,c.z-row.z)>20)Object.assign(c,{x:row.x,z:row.z,yaw:row.yaw});
+      if(c.coast||row.coast||row.pursuit===user||oldDriver!==row.driver||Math.hypot(c.x-row.x,c.z-row.z)>20)Object.assign(c,{x:row.x,z:row.z,yaw:row.yaw});
+      c.coast=row.coast;
     }
     const c=e.car;
     if(row.hp===0&&old?.car.id===row.id&&oldHealth!==0)window.Vehicles?.setCondition?.(0);
@@ -227,7 +228,10 @@ window.createNetworkRides=function({G,send,hidden,actor,exitAvatar,invalidate}){
     if(op==="take")msg.from=car.driver;
     if(op==="leave"&&mine()?.role==="driver"){
       const v=window.Vehicles?.state();
-      if(v?.on)Object.assign(msg,{x:v.x,z:v.z,yaw:v.yaw,v:v.v,hp:v.hp,alt:v.alt,thrust:v.thrust,boost:v.boost,roof:v.roof});
+      if(v?.on){
+        Object.assign(msg,{x:v.x,z:v.z,yaw:v.yaw,v:v.v,hp:v.hp,alt:v.alt,thrust:v.thrust,boost:v.boost,roof:v.roof});
+        if(voluntary&&Math.abs(v.v)>.1&&window.FleetCoast)msg.coastLimit=window.Vehicles.coastClearance?.({...car,x:v.x,z:v.z,yaw:v.yaw},FleetCoast.sample(v.v,Infinity).distance);
+      }
     }
     if(op==="drive"||op==="summon"){
       for(const key of ["source","kind","model","x","z","yaw","hp","roof"])msg[key]=car[key];
@@ -276,7 +280,7 @@ window.createNetworkRides=function({G,send,hidden,actor,exitAvatar,invalidate}){
     if(!enabled())return null;
     let best=null,r=8;
     for(const {car:c} of records.values()){
-      if(c.hp<=0||c.alt>.4||c.pursuit===user||c.id===mine()?.car.id)continue;
+      if(c.hp<=0||c.coast||c.alt>.4||c.pursuit===user||c.id===mine()?.car.id)continue;
       const d=Math.hypot(c.x-x,c.z-z);if(d<r&&d<(c.model==="shuttle"?8:4.3)){best=c;r=d;}
     }
     return best;
@@ -308,12 +312,19 @@ window.createNetworkRides=function({G,send,hidden,actor,exitAvatar,invalidate}){
         if(window.FleetIntercept)FleetIntercept.remoteOfficer(e,foot,dt);
         else window.FleetTransit?.loadIntercept();
       }
-      const t=e.target,look=Math.min(.28,(now-e.received)/1000);
-      const k=Math.min(1,dt*13);
-      c.x+=(t.x+Math.sin(t.yaw)*t.v*look-c.x)*k;
-      c.z+=(t.z+Math.cos(t.yaw)*t.v*look-c.z)*k;c.yaw+=wrap(t.yaw-c.yaw)*k;
-      if(!t.v&&Math.abs(c.x-t.x)+Math.abs(c.z-t.z)+Math.abs(wrap(c.yaw-t.yaw))<.001){
-        c.x=t.x;c.z=t.z;c.yaw=t.yaw;
+      const t=e.target,q=t.coast;
+      if(q&&window.FleetCoast){
+        const sample=FleetCoast.sample(q.v,Math.max(0,(window.__net.now()-q.at)/1000));
+        const distance=Math.sign(q.v)*Math.min(q.limit,Math.abs(sample.distance));
+        c.x=q.x+Math.sin(t.yaw)*distance;c.z=q.z+Math.cos(t.yaw)*distance;
+        c.yaw=t.yaw;c.v=Math.abs(sample.distance)>=q.limit?0:sample.speed;
+      }else{
+        const look=Math.min(.28,(now-e.received)/1000),k=Math.min(1,dt*13);
+        c.x+=(t.x+Math.sin(t.yaw)*t.v*look-c.x)*k;
+        c.z+=(t.z+Math.cos(t.yaw)*t.v*look-c.z)*k;c.yaw+=wrap(t.yaw-c.yaw)*k;
+        if(!t.v&&Math.abs(c.x-t.x)+Math.abs(c.z-t.z)+Math.abs(wrap(c.yaw-t.yaw))<.001){
+          c.x=t.x;c.z=t.z;c.yaw=t.yaw;
+        }
       }
       if(near(c,320)||c===mine()?.car)place(e);
       else if(e.mesh)e.mesh.visible=false;

@@ -61,20 +61,20 @@ function* candidates(x,z,r){
   }
 }
 function claim(c,network=false){
-  if(c.held)return;
+  if(c.held||c.coast)return;
   if(!c.lease){
     const lease=c.take();if(!lease?.mesh)return;
-    c.home={x:c.x,y:c.y,z:c.z,ry:c.ry,source:c.source};
+    c.home={x:c.x,y:c.y,z:c.z,ry:c.ry,source:c.source,v:c.v};
     c.lease=lease;moved.add(c);
   }
   c.network=network;c.held=true;return c.lease.mesh;
 }
 function leave(c,x,z,yaw){
-  Object.assign(c,{held:false,source:"parked",x,z,y:c.lease.mesh.position.y,ry:yaw});
+  Object.assign(c,{held:false,source:"parked",v:0,x,z,y:c.lease.mesh.position.y,ry:yaw});
 }
 function release(c){
   if(!c?.lease)return;
-  window.Vehicles?.paintCondition?.(c.lease.mesh,100);delete c.hp;
+  window.Vehicles?.paintCondition?.(c.lease.mesh,100);delete c.hp;delete c.coast;
   c.lease.restore();Object.assign(c,c.home);c.lease=null;c.held=false;c.network=false;c.home=null;moved.delete(c);
 }
 function reset(){for(const c of moved)if(!c.network)release(c);}

@@ -4,7 +4,7 @@ function run(source){
  let pass=0,fail=[];
  function assert(ok,label){if(ok)pass++;else fail.push(label);}
  function setup(ready=true,available=true){
-   let now=100, hidden=false, entered=0, attempts=0, mounts=0, exits=0, invalidates=0;
+   let now=100, hidden=false, entered=0, attempts=0, mounts=0, exits=0, invalidates=0, conditionWrites=0;
    const sent=[], w={}, P={x:0,z:0,yaw:0}, scene={add(m){m.parent=this;}};
    const mk=()=>({position:{y:0},parent:null,visible:true,removeFromParent(){this.parent=null;}});
    const D={on:false,shared:null,role:null};
@@ -12,10 +12,10 @@ function run(source){
      sharedPlace(m,c){m.position.y=c.alt||0;},sharedSeat(role,c,m){
        if(!role){if(D.shared?.id===c.id){exits++;Object.assign(D,{on:false,shared:null,role:null});}return;}
        attempts++;if(!ready)return;mounts++;Object.assign(D,{on:true,shared:c,role});
-     },state:()=>({on:D.on,role:D.role,hp:100,x:0,z:0,yaw:0,v:0,alt:0,thrust:0,boost:false,roof:false})};
+     },setCondition(hp){conditionWrites++;if(D.shared)D.shared.hp=hp;},state:()=>({on:D.on,role:D.role,hp:100,x:0,z:0,yaw:0,v:0,alt:0,thrust:0,boost:false,roof:false})};
    new Function("window","performance",source)(w,{now:()=>now});
    const api=w.createNetworkRides({G:{P,scene},send:m=>(sent.push(m),true),hidden:()=>hidden,actor:()=>null,exitAvatar:()=>({x:0,z:0}),invalidate:()=>invalidates++});
-   return {api,w,V,D,sent,setReady:v=>ready=v,setMesh:v=>available=v,setHidden:v=>hidden=v,tick(){now+=300;api.tick(now,.03);},stats:()=>({entered,attempts,mounts,exits,invalidates})};
+   return {api,w,V,D,sent,setReady:v=>ready=v,setMesh:v=>available=v,setHidden:v=>hidden=v,tick(){now+=300;api.tick(now,.03);},stats:()=>({entered,attempts,mounts,exits,invalidates,conditionWrites})};
  }
  const row=(rev=1,driver="me",passengers=[],hp=100,id="own:me:rover",model="rover")=>({id,model,source:"owned",driver,passengers,hp,rev,v:0,x:0,z:0,yaw:0,alt:0});
  const sync=(s,c)=>s.api.receive({op:"sync",cars:[c]});
@@ -70,6 +70,36 @@ function run(source){
    assert(s.stats().mounts===0,"hidden tick does not mount");
    state(s,row(2,null));s.setHidden(false);s.tick();
    assert(s.stats().mounts===0,"hidden leave acknowledgment cancels restore");
+ }
+ {
+   const s=setup();s.w.Vehicles=s.V;s.api.connect(true,"me",1);s.setHidden(true);sync(s,row());
+   assert(s.stats().mounts===0,"GPS-hidden sync must not move local avatar");
+   s.tick();state(s,row(2,null));s.setHidden(false);s.tick();
+   assert(s.stats().mounts===0,"GPS-hidden seat release stays released");
+ }
+ {
+   const s=setup(true,false);s.w.Vehicles=s.V;s.api.connect(true,"me",1);
+   const oldCar={id:"own:me:roadster",hp:100};
+   Object.assign(s.D,{on:true,role:"driver",shared:oldCar});
+   sync(s,row(1,"me",[],70));
+   assert(oldCar.hp===100&&s.stats().conditionWrites===0,"pending seat health never changes previous car");
+   state(s,row(2,"me",[],0));
+   assert(oldCar.hp===100&&s.stats().conditionWrites===0,"pending wreck never damages previous car");
+ }
+ {
+   const s=setup(true,false);s.w.Vehicles=s.V;s.api.connect(true,"me",1);
+   Object.assign(s.D,{on:true,role:"driver",shared:{id:"old",hp:100}});
+   sync(s,row());
+   s.api.request("leave");
+   const leave=s.sent.find(m=>m.op==="leave");
+   assert(leave&&!Object.hasOwn(leave,"x"),"pending leave never sends previous vehicle pose");
+ }
+ {
+   const s=setup();s.w.Vehicles=s.V;s.api.connect(true,"me",1);sync(s,row());
+   state(s,row(2,"me",[],55));
+   assert(s.stats().conditionWrites>=1&&s.D.shared.hp===55,"mounted driver's condition still updated");
+   s.api.request("leave");
+   assert(s.sent.some(m=>m.op==="leave"&&Object.hasOwn(m,"x")),"mounted driver leave retains pose");
  }
  return {pass,fail};
 }

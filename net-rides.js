@@ -22,8 +22,9 @@ window.createNetworkRides=function({G,send,hidden,actor,exitAvatar,invalidate}){
   }
   // A sync can arrive before the vehicle module or its mesh is ready. Keep only
   // the latest authoritative local seat, and never replay a completed mount.
+  const mounted=id=>{const d=window.Vehicles?._D;return !!(d?.on&&d.shared?.id===id);};
   function mountPendingSeat(){
-    if(!pendingSeat)return;
+    if(!pendingSeat||hidden())return;
     const seat=mine(),p=pendingSeat;
     if(!seat||seat.car.id!==p.id||seat.role!==p.role||seat.car.hp<=0){pendingSeat=null;return;}
     if(!ensureVehicleWorld())return;
@@ -137,7 +138,7 @@ window.createNetworkRides=function({G,send,hidden,actor,exitAvatar,invalidate}){
       c.coast=row.coast;
     }
     const c=e.car;
-    if(row.hp===0&&old?.car.id===row.id&&oldHealth!==0)window.Vehicles?.setCondition?.(0);
+    if(row.hp===0&&old?.car.id===row.id&&oldHealth!==0&&mounted(row.id))window.Vehicles?.setCondition?.(0);
     if(live&&oldHealth>0&&!row.hp&&old?.car.id!==c.id&&near(c,200))window.FleetTransit?.wreckEffect(e.mesh);
     if(oldHealth!==row.hp){
       window.Vehicles?.rememberCondition?.(c);
@@ -183,7 +184,7 @@ window.createNetworkRides=function({G,send,hidden,actor,exitAvatar,invalidate}){
         const mesh=e.mesh||place(e);if(mesh)V?.ejectNPC(c,mesh,newBody);
       }
     }
-    if(oldHealth!==row.hp&&seat?.role==="driver"&&seat.car.id===c.id)V?.setCondition?.(row.hp);
+    if(oldHealth!==row.hp&&seat?.role==="driver"&&seat.car.id===c.id&&mounted(c.id))V?.setCondition?.(row.hp);
     if(e.mesh&&!c.pursuit)V?.sharedPillion?.(e.mesh,c);
     if(e.mesh&&e.paint!==row.hp){V?.paintCondition?.(e.mesh,row.hp);e.paint=row.hp;}
   }
@@ -246,7 +247,7 @@ window.createNetworkRides=function({G,send,hidden,actor,exitAvatar,invalidate}){
     }
   }
   function pose(now,force=false){
-    const seat=mine();if(seat?.role!=="driver"||hidden()||pendingSeat)return;
+    const seat=mine();if(seat?.role!=="driver"||hidden()||pendingSeat||!mounted(seat.car.id))return;
     const v=window.Vehicles?.state();if(!v?.on||v.role!=="driver")return;
     const {x,z,yaw,alt,thrust,boost,roof}=v,hp=Math.round(v.hp),speed=v.v;
     Object.assign(seat.car,{x,z,yaw,v:speed,hp,alt,thrust,boost,roof});
@@ -266,7 +267,7 @@ window.createNetworkRides=function({G,send,hidden,actor,exitAvatar,invalidate}){
     const req=++seq,msg={t:"car",op,id:car.id,req};
     if(op==="leave"&&voluntary)msg.voluntary=true;
     if(op==="take")msg.from=car.driver;
-    if(op==="leave"&&mine()?.role==="driver"){
+    if(op==="leave"&&mine()?.role==="driver"&&mine().car.id===car.id&&mounted(car.id)){
       const v=window.Vehicles?.state();
       if(v?.on){
         Object.assign(msg,{x:v.x,z:v.z,yaw:v.yaw,v:v.v,hp:v.hp,alt:v.alt,thrust:v.thrust,boost:v.boost,roof:v.roof});

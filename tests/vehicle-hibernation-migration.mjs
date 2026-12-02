@@ -34,4 +34,16 @@ eq([saved.x,saved.z,saved.hp],[12,16,80],"parked cache preserves latest pose and
 const remote=conn("a",2);
 await cars.handle(remote,{op:"sync"});
 eq(remote.out.at(-1).cars,[],"another channel does not inherit vehicles");
+// An old occupied attachment with an impossible passenger must not seat that guest.
+const qOwner=conn("q"),qGuest=conn("stale");
+const qLive=row("own:q:quadruped","quadruped","owned",{driver:"q",passengers:["stale"],rev:30});
+const waking=new SharedVehicles(world);
+waking.restore(qGuest,{cars:1,car:qLive});
+eq(waking.car(qGuest),undefined,"Q-02 rejects stale guest attachment");
+waking.restore(qOwner,{cars:1,car:qLive});
+await waking.load(waking.room(1));
+eq(waking.car(qOwner).driver,"q","Q-02 retains legitimate driver on wake");
+eq(waking.car(qOwner).passengers,[],"Q-02 truncates occupied legacy passenger list");
+eq(waking.attachment(qGuest).car,undefined,"invalid passenger is not serialized again");
+eq(waking.attachment(qOwner).car.rev,30,"occupied Q-02 wins over older parked revision");
 console.log("PASS: "+count+" vehicle migration and hibernation checks");

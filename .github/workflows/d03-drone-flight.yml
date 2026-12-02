@@ -7,6 +7,11 @@ on:
       - 'drone-flight.js'
       - 'drone-model.js'
       - 'drone-client.js'
+      - 'vehicles.js'
+      - 'index.html'
+      - 'net.js'
+      - 'net-rides.js'
+      - 'server/world.js'
       - 'tests/d03-drone-client-unit.js'
       - 'tests/d03-drone-model-unit.js'
       - 'tests/d03-drone-flight-unit.js'
@@ -23,6 +28,10 @@ jobs:
         with:
           node-version: '22'
       - run: |
+          node --check vehicles.js
+          node --check net.js
+          node --check net-rides.js
+          node --check server/world.js
           node --check drone-client.js
           node --check tests/d03-drone-client-unit.js
           node tests/d03-drone-client-unit.js

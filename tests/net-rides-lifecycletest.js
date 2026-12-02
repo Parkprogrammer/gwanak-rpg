@@ -13,9 +13,11 @@ function run(source){
        if(!role){if(D.shared?.id===c.id){exits++;Object.assign(D,{on:false,shared:null,role:null});}return;}
        attempts++;if(!ready)return;mounts++;Object.assign(D,{on:true,shared:c,role,seatIndex:index});
      },setCondition(hp){conditionWrites++;if(D.shared)D.shared.hp=hp;},state:()=>({on:D.on,role:D.role,hp:100,x:0,z:0,yaw:0,v:0,alt:0,thrust:0,boost:false,roof:false})};
-   new Function("window","performance",source)(w,{now:()=>now});
+   const maps=[];
+   class TrackedMap extends Map{constructor(...args){super(...args);maps.push(this);}}
+   new Function("window","performance","Map",source)(w,{now:()=>now},TrackedMap);
    const api=w.createNetworkRides({G:{P,scene},send:m=>(sent.push(m),true),hidden:()=>hidden,actor:()=>null,exitAvatar:()=>({x:0,z:0}),invalidate:()=>invalidates++});
-   return {api,w,V,D,sent,setReady:v=>ready=v,setMesh:v=>available=v,setHidden:v=>hidden=v,tick(){now+=300;api.tick(now,.03);},stats:()=>({entered,attempts,mounts,exits,invalidates,conditionWrites})};
+   return {api,w,V,D,sent,hasHit:id=>maps.some(m=>m.has(id)),setReady:v=>ready=v,setMesh:v=>available=v,setHidden:v=>hidden=v,tick(){now+=300;api.tick(now,.03);},stats:()=>({entered,attempts,mounts,exits,invalidates,conditionWrites})};
  }
  const row=(rev=1,driver="me",passengers=[],hp=100,id="own:me:rover",model="rover")=>({id,model,source:"owned",driver,passengers,hp,rev,v:0,x:0,z:0,yaw:0,alt:0});
  const sync=(s,c)=>s.api.receive({op:"sync",cars:[c]});
@@ -125,6 +127,21 @@ function run(source){
    assert(s.D.shared?.id===next.id&&s.D.role==="passenger"&&s.D.seatIndex===1,"new passenger gets correct index");
    state(s,row(2,"other",[],100,row().id));
    assert(s.D.shared?.id===next.id&&s.D.on,"revoking old row never exits new mount");
+ }
+ {
+   const s=setup();s.w.Vehicles=s.V;s.api.connect(true,"me",1);sync(s,row());
+   const id=row().id,other="departed-player";
+   assert(s.api.hit(id,other,false),"first contact sent");
+   s.tick();
+   assert(s.hasHit(other)&&!s.api.hit(id,other,false),"collision throttled for first 300 ms");
+   s.tick();
+   assert(!s.hasHit(other),"expired collision key removed");
+   assert(s.api.hit(id,other,false),"collision allowed after cooldown");
+   for(let i=0;i<1000;i++)s.api.hit(id,"departed-"+i,false);
+   s.tick();s.tick();
+   assert(!s.hasHit("departed-0")&&!s.hasHit("departed-999"),"departed targets not retained in long session");
+   s.api.reset();
+   assert(!s.hasHit(other),"disconnect clears cooldowns");
  }
  return {pass,fail};
 }

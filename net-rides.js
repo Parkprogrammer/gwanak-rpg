@@ -337,6 +337,8 @@ window.createNetworkRides=function({G,send,hidden,actor,exitAvatar,invalidate}){
     suspended=false;
     ensureVehicleWorld();mountPendingSeat();
     for(const [id,p] of requests)if(now-p.at>12000)requests.delete(id);
+    // Collision throttles are only useful for 450 ms; do not retain departed player/vehicle ids.
+    for(const [id,at] of hits)if(now-at>=450)hits.delete(id);
     if(!records.size)return;
     pose(now);
     const driver=mine()?.role==="driver"?mine().car:null;

@@ -35,3 +35,68 @@
 - main 418e57c, HANDOFF, 이전 로그, 건의함 기존 7건 및 #48/#49/#53/#54 변경 파일, manifest와 assets.js 확인. Pages 46720804105 성공. #54 Actions 46719201904 실제 Node 아레나 27/27 및 직업 26/26 성공, Chromium에서 준비 대기 240초 초과. 브라우저 통과 전 병합하지 않음.
 - #54의 아레나 로비 버튼도 닫힘/교체/대련 시작 시 무효화하도록 렌더 식별자 검사 추가. IME 조합 중 숫자 입력 차단, 연습 결과 닫기 추가. 기존 보상/저장/PK 정책 유지. 기존 브라우저 테스트의 없는 ctitle 대신 실제 cwho 사용, 테스트에서만 관련 idle 모듈을 우선 로드하여 전체 월드 DOM 스모크 및 오류 진단, 직업 포인트 새로고침 검사 추가. 전체 idle 순서 및 실제 멀티는 별도 검증 필요.
 - 다음 시작점: 새 #54 CI의 Node 30개/직업 26개 및 실제 Chromium 결과 확인; 성공 시 현재 main과 충돌 여부 및 변경 파일 재확인 후 병합. 실패 시 boot diagnostic과 실제 카드 결과를 확인. 서린이/서평외 공개 권리 미확인으로 미배포. 이전 에셋 팩 유지, 실기기 FPS 미검증. 로봇/차량, 종민, 다른 저장소 미수정.
+
+## 2026-12-02 05:41 KST
+- main 7b7544f와 HANDOFF, 열린 #48/#49/#53/#54, 건의함 기존 7건, 이전 로그 확인. #54 Actions 46730850335 실제 Node 아레나/직업과 Chromium 전체 작업 성공(관련 idle 모듈만 우선 로드한 집중형 DOM 스모크, 실서버 미포함). 이후 main과 파일 충돌 없음 확인 후 #54 squash 병합 6acd223. 병합 전 최신 Pages 46732053814 성공; 새 SHA 배포는 별도 확인.
+- 다음 개선: 결과 카드에 식별자와 액션 유효성 검사 추가, 이전 결과 버튼이 닫힘/교체/새 대련 중 재실행되지 않도록 보호. 모의 DOM 및 V8 어댑터로 변경 전 5 실패, 변경 후 36 통과. 실제 Node 및 Chromium CI 성공 전 별도 브랜치 유지.
+- 다음 시작점: 이 브랜치 PR의 CI 결과와 #54 main Pages 배포 확인, 최신 main 및 열린 PR 파일 재확인 후 안전한 병합. 마스코트 공개 사용 권한 미확인, 기존 에셋/거리/저장/시계/로봇/종민 및 다른 저장소 미수정. 모바일 실기기 성능 미검증.
+
+## 2026-12-02 06:42 KST
+- main 92ef8ce, HANDOFF, 열린 #48/#49/#53/#57/#59 변경 파일과 건의함 기존 7건, manifest/ASSETS 소품과 GLB 인스턴싱 재확인. Pages 46744059943 성공. #57 CI 46740923484 실제 Node 아레나/직업 성공, Chromium은 닫은 카드 후 키 3 입력 뒤 카드 hidden 검사에서 실패. 다른 UI 개입 여부 미확인.
+- #57 결과 버튼은 모든 전환 전에 렌더 식별자를 폐기하도록 보강(닫기가 DOM을 남겨도 재실행 금지). 명시적 닫기 이후 이전 DOM 노출 회귀 1개 추가. 실제 브라우저 테스트에 결과 버튼 재시작/로비/닫기, 분리된 버튼 클릭, 닫힌 아레나의 키 입력을 추가하고 관련 없는 카드와 아레나 재개를 구분하는 표식/제목 진단 추가. 실제 Chromium 결과 확인 전 병합 보류.
+- 다음 시작점: #57 최신 SHA의 Node/Chromium 결과, 닫힌 아레나 진단 및 최신 main과 PR 충돌 확인 후 검증 성공 시 병합. 실패 시 원인 분석(아레나가 다시 나타나는지 구별). 마스코트 권리 미확인, 이미 검증·병합한 공용 소품 유지, 실기기 FPS 미검증. 로봇/차량, 종민, 다른 저장소, 지형/거리/시계/저장 구조 미수정.
+
+## 2026-12-02 07:43 KST
+- #57 SHA d5623d3 Actions 46752191631 실제 Node 아레나/직업 및 Chromium 성공 확인. 열린 #48/#49/#53/#59/#60 파일과 main 차이 검토 후 squash 병합 1a8a201. 이전 main Pages 46744059943 성공, 새 배포는 미확인.
+- HANDOFF, 건의함 기존 7건, manifest/ASSETS 기존 공용 소품, KAIST combat.js 읽기 참고 확인. 새로운 거리 디테일이나 GLB는 제작하지 않음. 기존 #50 유지.
+- 다음 독립 개선: explore.js 보물 쪽지 하루 1회 발급/진행 보호, 이미 닫힌·교체된 카드의 힌트/버리기/닫기 버튼 무효화, 현재 쪽지를 보는 중 도착하면 새 단계 또는 결과를 즉시 표시. 기존 보상액과 저장 구조 유지. 실제 소스 V8 모의 카드 검사 수정 전 0/11 passed, 수정 후 11/11 passed. 실제 Node CI 및 브라우저 검증 미완료. CI 통과 및 최신 main/열린 PR 충돌 확인 후 병합 여부 결정. 탐험 브라우저 스모크도 확인할 것.
+- 다음 시작점: 새 탐험 PR 검사 결과 및 #57 Pages 배포, 이후 탐험형 PvE 콘텐츠. 마스코트 권리 미확인으로 공개 배포 보류. 로봇/차량/종민, 다른 저장소, 지형/거리/시계/저장 형식 미수정.
+
+## 2026-12-02 08:46 KST
+- HANDOFF, CLAUDE, MEMORY, coordination, 최신 main 1a8a20181c, 건의함 state(seq 7)/기존 7건/LOG, 열린 #48/#49/#59/#60/#61/#62 파일과 manifest 및 assets.js 공용 소품 확인. 새 건의 inbox 12/01 및 12/02는 조회 404. #61 이전 SHA 354ef48의 실제 Node CI 46763062210 성공, 브라우저 검사는 포함되지 않았으므로 병합하지 않음.
+- 같은 #61에서 닫히거나 교체된 탐험 수첩의 발급/다시 보기/연대기/닫기 버튼과 보물 결과 확인 버튼을 현재 DOM 식별자로 보호. 새 회귀 6개 포함, 실제 소스 V8 모의 DOM에서 기존 12/17, 수정 후 17/17 통과. 실제 Node 및 Chromium 집중형 월드 DOM 검사 추가. 전체 기본 idle 큐, 실기기 FPS, 서버 저장, 최신 Pages는 미검증.
+- 다음 시작점: #61 최종 head의 실제 Node/Chromium CI 확인 후 최신 main 및 열린 PR 파일 충돌 재확인, 성공하면 병합. 실패 시 부팅 진단 또는 실제 DOM 검사 원인 수정. 다음 독립 작업은 탐험형 PvE. 이미 병합한 공용 소품 유지, 마스코트 공개 권리 미확인으로 모델 배포 보류. 이번 신규 3D 제작 없음. 차량/로봇/종민, 다른 저장소, 거리/지형/시계/저장 형식 미수정.
+
+## 2026-12-02 09:42 KST
+- #61 head 371de1e Actions 46773266573 실제 Node 및 Chromium 집중형 DOM 성공; 최신 main 11a7ce6 및 열린 #48/#49/#59/#60/#62 변경 경로 충돌 없음 확인 후 squash 병합 b06e969. 신규 Pages 배포 미확인.
+- HANDOFF, 건의함 state/LOG 및 11/30 기존 7건, manifest/ASSETS 공용 소품, KAIST combat.js 읽기 확인. 새 거리/GLB 제작 없음. 마스코트 공개 권한 미확인.
+- 다음 독립 변경: explore.js 돌탑/클로버 카드 소유권과 타이머 세션 검사, 닫힌/분리된 버튼의 보상 및 다른 카드 덮어쓰기 차단, 클로버 당일 완료 중복 방지. 기존 보상과 저장 형식 유지. V8 모의 DOM 회귀 3/14 passed → 14/14 passed. Node 및 기존 Chromium CI 확인 후 병합. 실제 미니게임 브라우저 및 실기기 미검증.
+- 다음 시작점: 새 PR CI와 #61 Pages 확인, 미니게임 실제 브라우저 검증 및 병합, 탐험형 PvE 확장. 로봇/차량/종민, 다른 저장소, 거리/지형/시계/저장 형식 미수정.
+
+## 2026-12-02 10:47 KST
+- 최신 main 20cf932, HANDOFF, 건의함 state(seq 7)/LOG 및 기존 7건, manifest/ASSETS, 열린 #49/#59/#60/#65/#66/#67 변경 파일 확인. #65 head 20899ce Actions 46781552979 실제 Node 탐험/미니게임 및 Chromium 집중형 DOM 전부 성공. main 변경과 파일 충돌 없음 확인 후 squash 병합 5336c26. 최신 Pages 배포 미확인.
+- 독립 브랜치 fix/wild-battle-session-guard-1202: 야생 PvE 메뉴 세션/버튼 배열 소유권, 같은 틱 중복 입력 차단, 전투 종료/교체 시 애니메이션 대기와 이전 콜백 취소. 실제 소스 V8 모의 DOM 및 타이머 회귀 수정 전 2/9, 수정 후 9/9 성공. Node CLI 및 Chromium 실제 CI 미완료. 기존 보상·성장·도감·저장 정책 유지.
+- 다음 시작점: 이 브랜치 PR의 wild-session CI 결과, 최신 main 및 열린 PR 변경 경로 확인 후 성공 시 병합. 실패 시 브라우저/Node 진단 후 수정. 다음 탐험형 PvE 개선 또는 협동 의뢰 검토. 마스코트 권리 미확인으로 공개 배포 보류, 기존 공용 에셋 유지, 신규 Blender/Mapillary 작업 및 실기기 성능 측정 없음. 로봇/차량/종민·다른 저장소·거리/지형/시계/저장 형식 미수정.
+
+## 2026-12-02 11:50 KST
+- 최신 main 5acb8dd, HANDOFF, 건의함 state(seq 7)/LOG 및 11/30 기존 7건, manifest와 ASSETS 공용 소품, KAIST combat.js 읽기 전용 확인. 열린 #49/#59/#60/#66/#67/#68/#69/#71 변경 경로 확인. #68 head 5f80186 Actions 46790845860 실제 Node 및 집중형 Chromium 테스트 성공. main과 wild.js 및 로그/테스트 경로 충돌 없음 확인 후 squash 병합 14f0927. 최신 Pages 배포 미확인.
+- 별도 브랜치 fix/life-requests-pve-1202: 생활 의뢰 게시판에 야생 PvE 승리 횟수 전용 탐험 의뢰 템플릿 추가(수락 이후 1~2승, 주간은 기존 3배 규칙). 기존 던전/보스 승리 수와 구분, Wild.S 및 기존 저장 키 재사용. 의뢰 중복 수락/날짜 만료/복원된 이전 상태의 보상 차단, 게시판/코인 상점/공동체 꾸러미의 분리된 버튼 보호, 기존 완료 꾸러미 재납품 금지, 모듈 부팅 시 같은 날 의뢰 강제 교체 제거. 기존 저장 형식/기존 의뢰 보상은 그대로.
+- 실제 소스 V8 모의 DOM 회귀 수정 전 1/14, 수정 후 14/14 성공. Node CLI 및 집중형 Chromium CI 추가(실제 DOM에서 수락/이전 버튼 차단, 시험용 야생 승리 수 증가 후 실제 게임 tick의 의뢰 완료 검사; 실제 전투 자체는 #68 브라우저에서 세션 검증). 새 PR CI 확인 전 main 병합 금지.
+- 다음 시작점: life-requests CI와 현재 main/열린 PR 충돌 및 배포 상태 재확인, 성공 시 병합. 실패 시 브라우저 부팅 및 의뢰 tick 진단. 이후 NPC 협동 의뢰 확장. 마스코트 공개 권리 미확인, 기존 검증된 에셋 유지. 신규 Blender/Mapillary 거리 작업, 실기기 FPS 및 온라인 서버 저장은 미검증. 차량/로봇/종민, 다른 저장소, 지형/시계/저장 형식 미수정.
+
+## 2026-12-02 12:42 KST
+- 최신 main 07ee93a, HANDOFF, coordination, CLAUDE, MEMORY, 건의함 기존 7건(새 inbox 파일 없음), 열린 #49/#59/#60/#66/#67/#71/#72 변경 파일, manifest/ASSETS/AssetLib 및 KAIST combat.js 읽기 확인. Pages 46803546570 성공. #72 head 63dee9e Actions 46798607116 실제 Node 14개 및 집중형 Chromium DOM 검사 성공. 전투 승리 카운터는 브라우저에서 직접 증가시킨 통제 fixture이며 실제 전투/실서버는 미검증. 다른 변경 파일과 충돌 없음 확인 후 squash 병합 b12d737. 새 배포 미확인.
+- 독립 브랜치 fix/life-npc-card-guards-1202: NPC 대화와 선물 창의 이전 버튼을 현재 DOM/저장 상태로 보호하고, 우정 이야기 보상 중복, 배달 의뢰 물건 중복 수령/사라진 의뢰 변경, 지난 학기 대화 단계의 콜백으로 다음 단계 건너뛰기 방지. 보상 및 저장 형식 유지. 실제 소스 V8 모의 DOM으로 신규 회귀 수정 전 0/10, 수정 후 10/10, 기존 14/14 유지. 브라우저에 실제 선물 아이템 소비/닫힌 버튼/화면 교체 검사 추가. 신규 Node/Chromium 결과는 미확인, 병합 금지.
+- 다음 시작점: 새 PR의 최신 head CI 확인, 현재 main/열린 PR 변경 경로 재확인 후 성공 시 병합. 실패하면 실제 브라우저 진단 수정. 이후 탐험 협동 의뢰 및 NPC 콘텐츠. 이미 다른 작업에서 main에 서평외상 초상/특수 NPC 항목이 들어와 있어 중복 수정하지 않음. 이번 작업은 해당 초상 공개 사용 권리를 확인하지 않았고 요청된 신규 저폴리 마스코트는 제작하지 않음. 기존 검증된 공용 소품 유지, 이번 신규 Blender/Mapillary 작업, 모바일 실기기 FPS 검증 없음. 차량/로봇/종민, 다른 저장소, 거리/지형/시계/저장 구조 미수정.
+
+## 2026-12-02 13:47 KST
+- 최신 main b12d737, HANDOFF, coordination/MEMORY, 건의함 seq 7 및 기존 7건, 열린 #49/#59/#60/#66/#67/#71/#73 변경 경로 확인. #73 head 763cb1b의 실제 Node 14/14 및 NPC 10/10, 집중형 Chromium CI 46804801173 성공 확인. 경로 충돌 없음 및 mergeable 확인 후 squash 병합 eeaec7c. 신규 Pages 배포 미확인.
+- 독립 브랜치 feat/campus-checklist-relay-1202: NPC에게 점검표 수령, 지정 건물 방문, 같은 역할의 NPC에게 보고하는 3단계 캠퍼스 의뢰(routecheck, relay) 추가. 기존 phase, 보상, 저장 키 재사용, 기존 배달 유지. 보상 55 XP, 4000원, 코인 1(주간 기존 배수). 길찾기 표시는 가장 가까운 보이는 해당 역할 NPC로 개선. 이전 카드와 단계의 재실행 및 조기 보상 차단. 한영 문구 동시 작성.
+- 실제 소스 V8 모의 DOM 검사 신규 5개 포함 수정 전 14/19 life request regressions passed, 10/10 NPC card regressions passed, 수정 후 19/19 life request regressions passed, 10/10 NPC card regressions passed. 실제 Node/Chromium 회귀 검사 추가(실제 NPC 버튼 및 통제된 건물 위치 fixture와 live tick). 브라우저 전체 플레이/실서버/실기기 FPS 미검증. CI 통과 전 병합 금지.
+- 다음 시작점: relay PR의 최신 head CI, 최신 main과 열린 PR 변경 경로 및 배포 재확인, 실패 시 브라우저 원인 수정. manifest, assets.js 공용 props, AssetLib CC0 라이브러리 및 KAIST combat.js 읽기 확인. 기존 검증된 소품 유지, 이번 신규 Blender/GLB/Mapillary 작업 미수행, 서린이/서평외 공개 사용 권리 미확인. 차량/로봇/종민, 다른 저장소, 거리/지형/온라인 시계 및 기존 저장 형식 미수정.
+
+## 2026-12-02 14:51 KST
+- main 3db0067, HANDOFF, 건의 inbox 7건, 열린 #77/#75/#71/#67/#66/#60/#59/#49 변경 경로, manifest와 ASSETS 공용 props 확인. #75 head 007db3a 실제 Node 및 집중형 Chromium CI 46812931943 성공. 최신 main과 변경 경로 충돌 없음, squash 병합 814162e. 이전 main Pages 46814020234 성공; 신규 배포 미확인. Workers Builds는 기존 main과 PR 모두 실패, 서버 코드는 변경하지 않았으며 원인/실서버 미검증.
+- 독립 브랜치 feat/life-request-abandon-1202: 진행 중 의뢰의 명시적인 포기 확인/계속 진행 기능 추가. 포기 시 해당 의뢰만 제거, 퀘스트 안내 갱신, 보상 및 재수락 방지. 닫힌 카드/저장 교체/이전 버튼의 실행 차단. 기존 저장 구조 유지. 실제 소스 V8 모의 DOM 19/24 life request regressions passed, 10/10 NPC card regressions passed → 24/24 life request regressions passed, 10/10 NPC card regressions passed. 실제 브라우저 회귀 검사 추가, 실제 Node/Chromium CI 전 병합 금지.
+- 다음 시작점: 의뢰 포기 PR 최신 head CI 및 열린 PR 충돌, 최신 Pages 확인; 성공 시 병합. 실패 시 검사 진단. 마스코트 권리 미확인, 신규 Blender/Mapillary 거리/실기기 FPS 미수행. 로봇/차량/종민, 다른 저장소, 지형/시계/저장 형식 미수정.
+
+
+## 2026-12-02 15:50 KST
+- main b5c8627, HANDOFF, 건의 inbox 7건, 열린 #81/#80/#78/#67/#66/#60/#59/#49 경로, manifest 및 기존 공용 props 확인. #78 실제 Node 및 Chromium CI 46820672387 성공, 경로 충돌 없음, squash 병합 cfc7f49; 해당 main Pages 46827968256 성공.
+- 독립 브랜치 fix/life-quiz-session-1202: 관악 사실 퀴즈의 이전 답변/다음/결과 버튼 중복 실행 및 닫힌 화면/캐릭터 교체 시 잘못된 XP·완료 처리 방지, 한 퀴즈 내 동일 문항 반복 제거. 기존 저장/보상 유지. 실제 코드 V8 모의 DOM 수정 전후 검사: 24/24 life request regressions passed; 10/10 NPC card regressions passed; 0/8 quiz regressions passed → 24/24 life request regressions passed; 10/10 NPC card regressions passed; 8/8 quiz regressions passed. Chromium 신규 회귀 추가, 실제 CI 성공 전 병합 금지.
+- 다음 시작점: 퀴즈 PR 최신 head CI 확인, 실패 시 브라우저 진단, 성공 시 충돌 확인 후 병합. 서린이/서평외 공개 권리 미확인, 신규 Blender/Mapillary/실기기 FPS 미수행. 차량/로봇/종민/타 저장소 및 지형/시계/저장 형식 미수정.
+
+## 2026-12-02 16:49 KST
+- main eebd908, HANDOFF, 열린 PR #84/#82/#81/#80/#67/#66/#60/#59/#49 경로, 건의 inbox 및 manifest/ASSETS 공용 props와 기존 CC0 제작·압축 도구 확인. #82 실제 Node 및 집중형 Chromium CI 46828242403 성공, main 추가 변경은 차량 저장 테스트뿐이고 열린 PR 경로 중복 없음. squash 병합 e7c57c1. 이전 main Pages 46829535057 성공.
+- 독립 브랜치 fix/kitchen-rush-session-1202: 배식 러시 고객별 카드·타이머 소유권, 중복 배식/중단/남은 음식 보상 차단, 저장 교체 시 이전 타이머 정리. 기존 자동 완벽 배식 지원 및 저장 형식 유지. 실제 소스 V8 모의 DOM/타이머 회귀: 신규 1/8 → 8/8, 기존 의뢰 24/24, NPC 10/10, 퀴즈 8/8 통과. 실제 Chromium 회귀 추가; 신규 Node/Chromium CI 전 병합 금지.
+- 다음 시작점: 러시 PR 최신 head CI 및 열린 PR 충돌 확인 후 병합, 실패 시 진단. 이전 병합 이후 Pages 확인. 기존 공용 벤치/거치대/쓰레기통 GLB 압축 및 지연 로딩 구조 유지, 신규 Blender/Mapillary/실기기 FPS 미수행, 마스코트 권리 미확인. 로봇/차량/종민/타 저장소 및 지형/시계/저장 형식 미수정.

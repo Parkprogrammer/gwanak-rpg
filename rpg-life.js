@@ -106,8 +106,10 @@ function roleActs(){const c=R.cnt;let n=(c.attend||0)+(c.lect||0)+(c.desk||0)+(c
   try{const jq=window.JobQuests&&JobQuests.Z&&JobQuests.Z.r;if(jq)for(const rk in jq){const s=jq[rk];if(s){if(s.dd)n+=Object.keys(s.dd).length;if(s.actN)n+=s.actN;}}}catch(_){}
   try{if(A&&A.goalVal)n+=(A.goalVal("prTp")||0)+(A.goalVal("prGreet")||0);}catch(_){}
   return n;}
+// Wild has its own persisted PvE win counter, separate from dungeon/boss wins.
+function wildWins(){try{const live=window.Wild&&window.Wild.S;const state=live||JSON.parse(localStorage.getItem("gwanak-wild-v1")||"null");const n=state&&state.win;return Number.isSafeInteger(n)&&n>=0?n:0;}catch(_){return 0;}}
 function snap(){const c=L.cnt;const isCk=(((window.__rpgid||{}).s||{}).cook||{}).served||0;const o={talk:c.talk,meals:R.cnt.meals,study:Math.floor(R.cnt.study),walk:Math.floor(c.walk),climb:Math.floor(R.climb),catpet:c.catpet,mats:c.mats,rides:c.rides,
-  roleAct:roleActs()+isCk,wins:D.wins,quiz:L.quizOk,visits:c.visits,gifts:L.gifts,dish:L.dish.length,serve:Math.max(L.cook.serve,isCk)};for(const k in c.talkA)o["talk_"+k]=c.talkA[k];return o;}
+  roleAct:roleActs()+isCk,wins:D.wins,wildWins:wildWins(),quiz:L.quizOk,visits:c.visits,gifts:L.gifts,dish:L.dish.length,serve:Math.max(L.cook.serve,isCk)};for(const k in c.talkA)o["talk_"+k]=c.talkA[k];return o;}
 const sv=k=>snap()[k]||0;
 
 /* ───────── 인연(역할 사이 사건) ───────── */
@@ -153,15 +155,16 @@ function heartStr(n){const h=hearts(n);return "♥".repeat(h)+"♡".repeat(Math.
 function giftable(){const ids=[...new Set(W.bag.filter(id=>X._.ITEMS[id]))];const mats=Object.entries(D.mat).filter(([k,v])=>v>0).map(([k])=>"m:"+k);return [...ids,...mats];}
 function giftName(g){return g.startsWith("m:")?(X._deep.MATS[g.slice(2)]||g):(X._.ITEMS[g]||{n:g}).n;}
 function giftCard(n){const list=giftable();card("🎁 선물하기",`${n.name} (${archL(n.arch)}), ${heartStr(n)}${isBday(n)?", 🎂 오늘 생일!":""}`,`<p class="note">하루에 한 번 선물할 수 있어요. 좋아하는 걸 주면 크게 친해져요${isBday(n)?" (생일엔 두 배)":""}.</p><div class="perks" id="giftGrid"></div>${list.length?"":'<p>가방이 비었어요. 재료나 소모품을 모아 오세요.</p>'}`);
-  for(const g of list.slice(0,14)){const b=document.createElement("button");b.type="button";b.textContent=giftName(g);b.onclick=()=>gift(n,g);$("giftGrid").appendChild(b);}
-  G.act("닫기",G.closeCard,true);}
+  const current=lifeCardGuard("giftGrid");
+  for(const g of list.slice(0,14)){const b=document.createElement("button");b.type="button";b.textContent=giftName(g);b.onclick=()=>{if(current())gift(n,g);};$("giftGrid").appendChild(b);}
+  G.act("닫기",()=>{if(current())G.closeCard();},true);}
 function gift(n,g){const f=frOf(n);if(f.g===day()){G.toast("오늘은 이미 선물했어요");return false;}
   if(g.startsWith("m:")){const k=g.slice(2);if(!(D.mat[k]>0))return false;D.mat[k]--;}else{const i=W.bag.indexOf(g);if(i<0)return false;W.bag.splice(i,1);}
   const id=g.replace(/^m:/,"");const p=PREF[n.arch]||PREF.fresh;let pts=20,re="고마워요.",face="🙂";
   if(id==="goldtray"||id==="ladle"){pts=90;re="이, 이걸 저한테요?!";face="😍";}else if(p.love.includes(id)){pts=80;re=pk(["완전 제 취향이에요!","어떻게 알았어요? 최고!","이거 진짜 갖고 싶었어요!"]);face="😍";}
   else if(p.like.includes(id)){pts=45;re=pk(["오, 좋네요. 잘 쓸게요.","센스 있다!"]);face="😊";}else if(p.hate.includes(id)){pts=-20;re=pk(["음... 이건 좀...","아, 네... 감사해요(?)"]);face="😕";}
   if(isBday(n))pts*=2;f.g=day();L.gifts++;addFr(n,pts);n.met=true;
-  card("🎁 "+n.name,face+" "+heartStr(n),`<p>${E(n.name)}: "${E(re)}"</p><p class="note">${E(giftName(g))}, 우정 ${pts>0?"+":""}${pts}${isBday(n)?" (생일 두 배)":""}</p>`);G.act("닫기",G.closeCard,true);xp(5);return true;}
+  card("🎁 "+n.name,face+" "+heartStr(n),`<p>${E(n.name)}: "${E(re)}"</p><p class="note" id="lifeGiftResult">${E(giftName(g))}, 우정 ${pts>0?"+":""}${pts}${isBday(n)?" (생일 두 배)":""}</p>`);const current=lifeCardGuard("lifeGiftResult");G.act("닫기",()=>{if(current())G.closeCard();},true);xp(5);return true;}
 function heartEvent(n){const evs=HEART_EV[n.arch]||[];const f=frOf(n);return evs.find(e=>hearts(n)>=e[0]&&!f.ev.includes(e[0]))||null;}
 
 /* ───────── 학기 달력과 이벤트 주간 체인 ─────────
@@ -234,10 +237,15 @@ function semShow(html){card("📅 "+(CHAINS[(semNow()||{}).id]||{name:"이벤트
 /* ───────── 퀴즈 (사실 카드) ───────── */
 function quizPool(){const old=(X._more&&X._more.HIST||[]).map((h,i)=>({id:h.id||("h"+i),...h}));return [...FACTS,...old.filter(h=>!FACTS.some(f=>f.q===h.q))];}
 function learn(id){if(id&&!L.facts.includes(id)){L.facts.push(id);G.toast(`관악 사실 카드 +1 (${L.facts.length}/${quizPool().length})`);}}
-function quizCard(n,title,onDone){const pool=quizPool();const un=shuf(pool.filter(f=>!L.facts.includes(f.id)));const qs=[...un,...shuf(pool)].slice(0,n);let i=0,ok=0;
-  const next=()=>{if(i>=qs.length){onDone&&onDone(ok,qs.length);return;}const f=qs[i];const opts=shuf([f.a,...f.w]);
-    card(title||"관악 퀴즈",`${i+1}/${qs.length}`,`<p>${E(f.q)}</p>`);
-    opts.forEach((o,k)=>G.act(o,()=>{const right=o===f.a;if(right){ok++;L.quizOk++;learn(f.id);xp(12,"정답");}i++;$("cbody").innerHTML=`<p>${right?"⭕ 정답!":"❌ 아쉽!"} ${E(f.x)}</p>`;$("cacts").innerHTML="";G.act(i<qs.length?"다음 문제":"결과 보기",next,true);},k===0));};
+// Select unseen facts first, then previously learned facts, without repeating a question.
+function quizCard(n,title,onDone){const pool=quizPool();const un=shuf(pool.filter(f=>!L.facts.includes(f.id))),known=shuf(pool.filter(f=>L.facts.includes(f.id)));const qs=[...un,...known].filter((f,i,a)=>a.findIndex(x=>x.q===f.q)===i).slice(0,n);
+  const owner=L;let i=0,ok=0,finished=false;
+  const next=()=>{if(L!==owner||finished)return;if(i>=qs.length){finished=true;onDone&&onDone(ok,qs.length);return;}const f=qs[i],opts=shuf([f.a,...f.w]);
+    card(title||"관악 퀴즈",`${i+1}/${qs.length}`,`<p id="lifeQuizQuestion">${E(f.q)}</p>`);
+    const current=lifeCardGuard("lifeQuizQuestion");let answered=false;
+    opts.forEach((o,k)=>G.act(o,()=>{if(answered||!current())return;answered=true;const right=o===f.a;if(right){ok++;L.quizOk++;learn(f.id);xp(12,"정답");}i++;$("cbody").innerHTML=`<p id="lifeQuizFeedback">${right?"⭕ 정답!":"❌ 아쉽!"} ${E(f.x)}</p>`;$("cacts").innerHTML="";
+      const feedback=lifeCardGuard("lifeQuizFeedback");let advanced=false;
+      G.act(i<qs.length?"다음 문제":"결과 보기",()=>{if(advanced||!feedback())return;advanced=true;next();},true);},k===0));};
   next();}
 
 /* ───────── 의뢰 게시판 (템플릿 36종) ─────────
@@ -270,6 +278,7 @@ const TPL=[
  T("ride","cnt","셔틀 {n}번 타 보기","셔틀 노선 앱 베타 테스트 중이에요. {n}번 타 주세요.",{key:"rides",n:[1,2],xp:25,money:3000}),
  T("work","cnt","본업 {n}번 해내기","관악당 '오늘도 일하는 사람들' 연재 취재 협조: 본업 {n}번.",{key:"roleAct",n:[2,4],xp:40,money:4000}),
  T("battle","cnt","전투 1번 이기기","보스든 지하 실험실이든, 이긴 무용담을 들려주세요.",{key:"wins",n:[1,1],xp:45,money:3000}),
+ T("wildpatrol","cnt","관악 몬스터 겨루기 {n}승","탐험 동아리의 가상 몬스터 관찰 일지예요. 캠퍼스를 돌아다니며 몬스터 겨루기에서 {n}번 이겨 주세요.",{key:"wildWins",n:[1,2],xp:40,money:3000}),
  T("quiz","cnt","관악 퀴즈 {n}개 맞히기","교양 수업 발표 준비 중이에요. 관악 상식 {n}개만!",{key:"quiz",n:[1,2],xp:30,money:2000}),
  T("jaha","area","자하연 연못 사진 찍기","학보 표지 사진이 필요해요. 자하연 연못 한 장!",{area:"자하연",xp:30,money:3000}),
  T("budle","area","버들골 잔디 상태 보고","주말 동아리 행사 전에 버들골 잔디가 괜찮은지 봐 주세요.",{area:"버들골",xp:30,money:3000}),
@@ -280,15 +289,16 @@ const TPL=[
  T("note","deliver","고학번의 노트를 {b}에 전달","고학번에게 노트를 받아 {b}에 갖다 주세요.",{arch:"senior",xp:45,money:4000}),
  T("lunchbox","deliver","조리사의 도시락을 {b}에 배달","식당 조리사가 {b}에서 점심을 놓친 분께 도시락을 보낸대요.",{arch:"staff",xp:45,money:3000,items:["riceball"]}),
  T("report","deliver","대학원생의 보고서를 {b}에 제출","대학원생이 마감에 쫓겨요. 보고서를 받아 {b}에 내 주세요.",{arch:"grad",xp:45,money:5000}),
+ T("routecheck","relay",I18N.L("{b} 길 안내 점검","Check directions to {b}"),I18N.L("탐험 동아리에서 안내도를 확인해요. 고학번에게 점검표를 받아 {b}에 들른 뒤 고학번에게 결과를 알려 주세요.","The exploration club is checking its map. Collect a checklist from a senior, visit {b}, then report back to a senior."),{arch:"senior",xp:55,money:4000}),
  T("gift","cnt","누군가에게 선물하기","관악 친절 캠페인: 오늘 한 명에게 작은 선물을.",{key:"gifts",n:[1,1],xp:30,money:2000}),
  T("dish","cnt","학식 도감 새 메뉴 {n}개","학식 지도 앱에 넣을 메뉴를 모아요. 새 메뉴 {n}개!",{key:"dish",n:[1,2],xp:35,money:3000}),
  T("serve","cnt","배식 {n}명 해내기","(조리사 전용) 영양사 선생님 부탁: 오늘 {n}명 배식!",{key:"serve",n:[10,16],xp:40,money:5000})];
-const tplOk=t=>{const k=t.kind==="cnt"?"cnt_"+t.key.replace(/_.*/,""):t.kind;return !(NOT[k]||[]).includes(R.role)&&!(t.key==="serve"&&R.role!=="cook");};
+const tplOk=t=>{const k=t.kind==="cnt"?"cnt_"+t.key.replace(/_.*/,""):t.kind==="relay"?"deliver":t.kind;return !(NOT[k]||[]).includes(R.role)&&!(t.key==="serve"&&R.role!=="cook");};
 const areaT=n=>n==="정문"?gate():n==="관악산 입구"?poi(/^관악산입구 \/ 관악산역$/,"관악산 입구",25)():n==="도서관"?(G.LIB?doorPt(G.LIB):null):area(n)();
 const CLIENTS=["관악당 익명","동아리 연합회","학생회관 게시판","고학번 선배","대학원 총학생회","생협","관악 산악부","학보사"];
 function mkReq(weekly){const pool=TPL.filter(tplOk);const t=pk(pool);const r={uid:++L.board.seq,tpl:t.id,kind:t.kind,weekly:!!weekly,client:pk(CLIENTS),done:false,phase:0};
   const mul=weekly?3:1;
-  if(t.kind==="visit"||t.kind==="deliver"){const b=randB();r.b=b.i;r.bl=bn(b);}
+  if(t.kind==="visit"||t.kind==="deliver"||t.kind==="relay"){const b=randB();r.b=b.i;r.bl=bn(b);}
   if(t.kind==="cnt"){r.key=t.key;const [a,b]=t.n;r.n=Math.round((a+Math.floor(rr()*(b-a+1)))*mul);if(t.key==="walk")r.n=Math.round(r.n/50)*50;}
   if(t.area)r.area=t.area;if(t.arch)r.arch=t.arch;
   const fill=s=>s.replace("{b}",r.bl||"").replace("{n}",r.n);r.title=(weekly?"⭐ ":"")+fill(t.title);r.ask=fill(t.ask);
@@ -297,26 +307,48 @@ function boardRefresh(force){const B=L.board,d=day(),w=Math.floor(d/7);let ch=fa
   if(B.day!==d||force){B.day=d;B.offers=[mkReq(),mkReq(),mkReq()];ch=true;}
   if(B.week!==w||force){B.week=w;B.weekly=[mkReq(true),mkReq(true)];ch=true;}
   if(ch&&R.started&&!force)G.toast("📌 의뢰 게시판에 새 의뢰가 올라왔어요");}
-function reqTarget(r){if(r.kind==="visit"||(r.kind==="deliver"&&r.phase===1))return G.B[r.b]||null;if(r.kind==="area"||r.kind==="night")return areaT(r.area);
-  if(r.kind==="deliver"&&r.phase===0)return {get c(){const n=G.npcs.find(n=>n.vis&&n.arch===r.arch);return n?[n.x,n.z]:[G.P.x,G.P.z];},get top(){const n=G.npcs.find(n=>n.vis&&n.arch===r.arch);return n?G.hAt(n.x,n.z)-8:-999;},label:archL(r.arch)};return null;}
-function reqProg(r){if(r.done)return 1;if(r.kind==="cnt")return cl((sv(r.key)-r.base)/r.n,0,1);if(r.kind==="deliver")return r.phase*0.5;return 0;}
-function accept(r){const B=L.board;if(B.active.filter(x=>!x.done).length>=4){G.toast("진행 중인 의뢰는 최대 4개");return false;}
+// Resolve the closest currently visible NPC, not the first NPC in spawn order.
+function nearestRequestNpc(arch){const P=G.P;let best=null,d=Infinity;
+  for(const n of G.npcs){if(!n.vis||n.arch!==arch||!Number.isFinite(n.x)||!Number.isFinite(n.z))continue;const dx=n.x-P.x,dz=n.z-P.z,dd=dx*dx+dz*dz;if(dd<d){best=n;d=dd;}}return best;}
+function reqTarget(r){if(r.kind==="visit"||((r.kind==="deliver"||r.kind==="relay")&&r.phase===1))return G.B[r.b]||null;if(r.kind==="area"||r.kind==="night")return areaT(r.area);
+  if((r.kind==="deliver"&&r.phase===0)||(r.kind==="relay"&&(r.phase===0||r.phase===2)))return {get c(){const n=nearestRequestNpc(r.arch);return n?[n.x,n.z]:[G.P.x,G.P.z];},get top(){const n=nearestRequestNpc(r.arch);return n?G.hAt(n.x,n.z)-8:-999;},label:archL(r.arch)};return null;}
+function relayActive(r,phase){return !!r&&r.kind==="relay"&&!r.done&&r.phase===phase&&L.board.active.includes(r);}
+function relayNpc(r,t,phase){if(!relayActive(r,phase)||!t||t.arch!==r.arch)return false;
+  if(phase===0){r.phase=1;syncQuests();G.toast(I18N.L("점검표를 받았어요. 안내된 건물에 들러 주세요.","Checklist collected. Visit the indicated building."));}
+  else if(phase===2)reqDone(r);else return false;return true;}
+function relayVisit(r,b){if(!b||!relayActive(r,1)||G.B[r.b]!==b)return false;r.phase=2;syncQuests();G.toast(I18N.L("건물 점검 완료! 고학번에게 결과를 알려 주세요.","Building checked! Report back to a senior."));return true;}
+function relayQuestTitle(r){const t=r.phase===0?I18N.L("📌 {s} (점검표 받기)","📌 {s} (Collect checklist)"):r.phase===1?I18N.L("📌 {s} (건물 점검)","📌 {s} (Inspect building)"):I18N.L("📌 {s} (결과 전달)","📌 {s} (Report findings)");return t.replace("{s}",()=>r.title);}
+function reqProg(r){if(r.done)return 1;if(r.kind==="cnt")return cl((sv(r.key)-r.base)/r.n,0,1);if(r.kind==="deliver")return r.phase*0.5;if(r.kind==="relay")return cl(r.phase/3,0,1);return 0;}
+function accept(r){boardRefresh();const B=L.board;if(!r||r.done||B.active.some(x=>x.uid===r.uid)||(!B.offers.includes(r)&&!B.weekly.includes(r)))return false;if(B.active.filter(x=>!x.done).length>=4){G.toast("진행 중인 의뢰는 최대 4개");return false;}
   B.offers=B.offers.filter(x=>x!==r);B.weekly=B.weekly.filter(x=>x!==r);if(r.kind==="cnt")r.base=sv(r.key);B.active.push(r);syncQuests();G.toast("의뢰 수락: "+r.title);return true;}
-function reqDone(r){if(r.done)return;r.done=true;const B=L.board,rw=r.rw,P=G.P;if(rw.money)P.pay+=rw.money;if(rw.rep)P.rep+=rw.rep;for(const [k,n] of Object.entries(rw.mats||{}))X._deep.addMat(k,n);for(const it of rw.items||[])give(it);
+function reqDone(r){const B=L.board;if(!r||r.done||!B.active.includes(r)||(r.kind==="relay"&&r.phase!==2))return;r.done=true;const rw=r.rw,P=G.P;if(rw.money)P.pay+=rw.money;if(rw.rep)P.rep+=rw.rep;for(const [k,n] of Object.entries(rw.mats||{}))X._deep.addMat(k,n);for(const it of rw.items||[])give(it);
   B.coin+=rw.coin;B.doneN++;xp(rw.xp,"의뢰");if(B.lastDay!==day()){B.streak=B.lastDay===day()-1?B.streak+1:1;B.lastDay=day();if(B.streak>1&&B.streak%3===0){B.coin+=2;G.toast(`의뢰 연속 ${B.streak}일! 관악 코인 +2`);}}
   G.toast(`의뢰 완료: ${r.title}, 경험치 ${rw.xp}${rw.money?", "+rw.money.toLocaleString()+"원":""}, 코인 +${rw.coin}`);try{window.__audio&&__audio.play("badge");}catch(_){}
   B.active=B.active.filter(x=>!x.done);syncQuests();}
 const SHOP=[["americano",1],["kimbap",1],["seat",2],["riceball",1],["dosirak",2],["hoodie",6],["sneakers",6],["catbell",8],["armband",12]];
+// A replaced/closed card or restored character state must not retain live actions.
+function lifeCardGuard(id){const marker=$(id),owner=L;return ()=>!!marker&&L===owner&&!!$("card")&&!$("card").hidden&&$(id)===marker;}
+// A cancelled request leaves the board without granting rewards or reopening an expired offer.
+function abandonRequest(r){const B=L.board;if(!r||r.done||!B.active.includes(r))return false;
+  B.active=B.active.filter(x=>x!==r);syncQuests();G.toast(I18N.L("의뢰를 포기했어요. 보상은 지급되지 않아요.","Request abandoned. No reward was granted."));return true;}
+function confirmAbandon(r){if(!r||r.done||!L.board.active.includes(r))return;
+  card(I18N.L("의뢰 포기","Abandon request"),r.title,`<p id="lifeDropMarker">${E(I18N.L("진행 상황을 잃고 보상을 받지 못합니다. 이 의뢰는 다시 수락할 수 없어요.","Progress will be lost and no reward granted. This request cannot be accepted again."))}</p>`);
+  const current=lifeCardGuard("lifeDropMarker");
+  G.act(I18N.L("의뢰 포기 확정","Confirm abandonment"),()=>{if(!current())return;abandonRequest(r);boardCard();},true);
+  G.act(I18N.L("계속 진행","Keep request"),()=>{if(current())boardCard();},true);}
 function boardCard(){boardRefresh();const B=L.board;const back=boardCard;
-  const row=(r,act)=>`<div class="doc" style="margin:4px 0"><h4>${E(r.title)}</h4><div style="display:block"><small>${E(r.client)}: "${E(r.ask)}"</small></div><div><small class="note">보상: 경험치 ${r.rw.xp}${r.rw.money?`, ${r.rw.money.toLocaleString()}원`:""}${r.rw.mats?", 재료":""}${r.rw.items?", 아이템":""}, 코인 ${r.rw.coin}</small>${act?`<button type="button" data-acc="${r.uid}">수락</button>`:`<small><b>${Math.round(reqProg(r)*100)}%</b></small>`}</div></div>`;
+  const row=(r,act)=>`<div class="doc" style="margin:4px 0"><h4>${E(r.title)}</h4><div style="display:block"><small>${E(r.client)}: "${E(r.ask)}"</small></div><div><small class="note">보상: 경험치 ${r.rw.xp}${r.rw.money?`, ${r.rw.money.toLocaleString()}원`:""}${r.rw.mats?", 재료":""}${r.rw.items?", 아이템":""}, 코인 ${r.rw.coin}</small>${act?`<button type="button" data-acc="${r.uid}">수락</button>`:`<small><b>${Math.round(reqProg(r)*100)}%</b></small> <button type="button" data-drop="${r.uid}">${E(I18N.L("포기","Abandon"))}</button>`}</div></div>`;
   card("📌 의뢰 게시판",`관악 코인 ${B.coin}, 완료 ${B.doneN}건, 연속 ${B.streak}일, 오늘 ${G.dateOf(day())}`,
    `${B.active.length?`<h4 style="margin:4px 0">진행 중</h4>${B.active.map(r=>row(r,false)).join("")}`:""}<h4 style="margin:6px 0 2px">오늘의 의뢰</h4>${B.offers.map(r=>row(r,true)).join("")||'<p class="note">오늘 의뢰는 다 받았어요. 내일 새로 올라와요.</p>'}
-    <h4 style="margin:6px 0 2px">이번 주 특별 의뢰</h4>${B.weekly.map(r=>row(r,true)).join("")||'<p class="note">다음 주에 새로 올라와요.</p>'}<p class="note">완료하면 자동으로 보상을 받아요. 사흘 연속 완료마다 코인 보너스.</p>`);
-  document.querySelectorAll("#cbody [data-acc]").forEach(b=>b.onclick=()=>{const r=[...B.offers,...B.weekly].find(x=>x.uid===+b.dataset.acc);if(r)accept(r);back();});
-  G.act("🪙 코인 상점",coinShop);G.act("닫기",G.closeCard,true);}
+    <h4 style="margin:6px 0 2px">이번 주 특별 의뢰</h4>${B.weekly.map(r=>row(r,true)).join("")||'<p class="note">다음 주에 새로 올라와요.</p>'}<p class="note" id="lifeBoardMarker">완료하면 자동으로 보상을 받아요. 사흘 연속 완료마다 코인 보너스.</p>`);
+  const current=lifeCardGuard("lifeBoardMarker");
+  document.querySelectorAll("#cbody [data-acc]").forEach(b=>b.onclick=()=>{if(!current())return;const r=[...B.offers,...B.weekly].find(x=>x.uid===+b.dataset.acc);if(r)accept(r);back();});
+  document.querySelectorAll("#cbody [data-drop]").forEach(b=>b.onclick=()=>{if(!current())return;const r=B.active.find(x=>x.uid===+b.dataset.drop);if(r)confirmAbandon(r);});
+  G.act("🪙 코인 상점",()=>{if(current())coinShop();});G.act("닫기",()=>{if(current())G.closeCard();},true);}
 function coinShop(){const B=L.board;card("🪙 관악 코인 상점",`코인 ${B.coin}`,`<div class="perks" id="coinGrid"></div>`);
-  for(const [id,c] of SHOP){const it=X._.ITEMS[id];if(!it)continue;const b=document.createElement("button");b.type="button";b.disabled=B.coin<c;b.innerHTML=`<b>${E(it.n)}</b>, 🪙${c}<br><small>${E(it.d)}</small>`;b.onclick=()=>{if(B.coin<c)return;B.coin-=c;give(id);G.toast("교환: "+it.n);coinShop();};$("coinGrid").appendChild(b);}
-  G.act("게시판으로",boardCard,true);}
+  const current=lifeCardGuard("coinGrid");
+  for(const [id,c] of SHOP){const it=X._.ITEMS[id];if(!it)continue;const b=document.createElement("button");b.type="button";b.disabled=B.coin<c;b.innerHTML=`<b>${E(it.n)}</b>, 🪙${c}<br><small>${E(it.d)}</small>`;b.onclick=()=>{if(!current()||B.coin<c)return;B.coin-=c;give(id);G.toast("교환: "+it.n);coinShop();};$("coinGrid").appendChild(b);}
+  G.act("게시판으로",()=>{if(current())boardCard();},true);}
 
 /* ───────── 공동체 꾸러미 (수집 납품) ───────── */
 const BUNDLES=[
@@ -328,12 +360,13 @@ const BUNDLES=[
  {id:"kitchen",n:"학식 꾸러미",need:{bean:2},cnt:{dish:5},rw:{items:["apron","dosirak"]},d:"학생회관 주방 응원"}];
 const bundleOk=b=>Object.entries(b.need).every(([k,n])=>(D.mat[k]||0)>=n)&&Object.entries(b.cnt||{}).every(([k,n])=>sv(k)>=n);
 function bundleCard(){const MATS=X._deep.MATS;card("🧺 공동체 꾸러미",`${L.bundles.length}/${BUNDLES.length} 완성, 학생회관 게시판`,`<p class="note">재료를 모아 납품하면 캠퍼스가 조금 좋아지고 보상을 받아요. 모두 채우면 칭호 「관악 공동체의 영웅」.</p><div class="perks" id="bunGrid"></div>`);
+  const current=lifeCardGuard("bunGrid");
   for(const b of BUNDLES){const done=L.bundles.includes(b.id);const bt=document.createElement("button");bt.type="button";bt.disabled=done||!bundleOk(b);
     const need=[...Object.entries(b.need).map(([k,n])=>`${MATS[k]} ${Math.min(D.mat[k]||0,n)}/${n}`),...Object.entries(b.cnt||{}).map(([k,n])=>`${{meals:"학식",catpet:"고양이 쓰다듬기",study:"공부(분)",dish:"학식 도감"}[k]} ${Math.min(sv(k),n)}/${n}`)].join(", ");
     bt.innerHTML=`<b>${done?"✅ ":""}${E(b.n)}</b>, ${E(need)}<br><small>${E(b.d)}, 보상 ${E((b.rw.items||[]).map(i=>(X._.ITEMS[i]||{n:i}).n).join(", "))}${b.rw.money?", "+b.rw.money.toLocaleString()+"원":""}</small>`;
-    bt.onclick=()=>{if(!bundleOk(b))return;for(const [k,n] of Object.entries(b.need))D.mat[k]-=n;L.bundles.push(b.id);for(const it of b.rw.items||[])give(it);if(b.rw.money)G.P.pay+=b.rw.money;xp(60,"꾸러미");G.toast("꾸러미 완성: "+b.n);
+    bt.onclick=()=>{if(!current()||L.bundles.includes(b.id)||!bundleOk(b))return;for(const [k,n] of Object.entries(b.need))D.mat[k]-=n;L.bundles.push(b.id);for(const it of b.rw.items||[])give(it);if(b.rw.money)G.P.pay+=b.rw.money;xp(60,"꾸러미");G.toast("꾸러미 완성: "+b.n);
       if(L.bundles.length===BUNDLES.length){try{X._story.giveTitle("관악 공동체의 영웅");}catch(_){}G.post("관악당봇","누군가 공동체 꾸러미를 모두 채웠습니다. 캠퍼스가 반짝인다");}bundleCard();};$("bunGrid").appendChild(bt);}
-  G.act("닫기",G.closeCard,true);}
+  G.act("닫기",()=>{if(current())G.closeCard();},true);}
 
 /* ───────── 도감 ───────── */
 function dexCard(tab){tab=tab||"dish";const pool=quizPool();const tabs={dish:"🍱 학식",facts:"📖 사실",links:"🤝 인연",friends:"💗 관계",weeks:"📅 주간"};
@@ -363,40 +396,48 @@ function todayMenu(meal){const L0=MENU[meal];const o=day()*3;const m=[L0[o%L0.le
 function lineFor(b,N){const inB=G.npcs.filter(n=>n.loc===b&&n.arch!=="staff");const others=shuf(G.npcs.filter(n=>n.arch!=="staff"&&n.arch!=="tour"&&!inB.includes(n)));const L0=[...shuf(inB),...others].slice(0,N);
   if(!L0.some(n=>n.arch==="prof")){const pr=G.npcs.find(n=>n.arch==="prof");if(pr&&L0.length>3)L0[2+Math.floor(rr()*(L0.length-2))]=pr;}return L0;}
 function rush(b,opt){opt=opt||{};const meal=opt.meal||mealNow()||"점심";const C=L.cook;if(C.rushDone.includes(rushKey(meal))&&!opt.force){G.toast("이번 끼니 배식은 끝났어요");return null;}
+  if(L._rush?.active?.()){G.toast("진행 중인 배식을 먼저 마쳐 주세요");return null;}
   C.rushDone.push(rushKey(meal));C.rushDone=C.rushDone.slice(-12);
   const menu=todayMenu(meal);const sp=C.special;if(sp)menu.push(sp);const N=(meal==="아침"?6:8)+(sp?2:0);const line=lineFor(b,N);while(line.length<N)line.push({id:900+line.length,name:pk(["익명의 새내기","급한 고학번","배고픈 대학원생"]),arch:pk(["fresh","senior","grad"]),fake:true});
   const kitchenSk=(D.skills.kitchen||0)?2:0;const st={i:0,ok:0,miss:0,combo:0,maxC:0,tips:0,line,menu,meal,b,sel:[null,null,null],t0:0,lim:0};
   const order=n=>{const reg=C.regs[npcKey(n)];const p=prefOf(n);let main=menu[(n.id+day())%menu.length];if(sp&&rr()<0.45)main=sp;return {main,size:p.size,extra:p.extra,reg:!!reg&&rr()<0.6};};
-  const stop=()=>{if(L._tm){clearInterval(L._tm);L._tm=null;}};
-  const finish=()=>{stop();C.rush++;C.prep=0;C.lastRush={ok:st.ok,n:N,maxC:st.maxC,day:day(),meal};if(st.ok===N){C.perfect++;}
+  const owner=L;let timer=null,phase="start",guard=()=>true,finished=false;
+  const active=()=>L===owner&&owner._rush===st&&!finished;
+  const live=()=>active()&&guard();
+  const stop=()=>{if(timer!==null){clearInterval(timer);if(owner._tm===timer)owner._tm=null;timer=null;}};
+  const finish=()=>{if(!live()||phase!=="feedback"||st.i<N)return;finished=true;stop();C.rush++;C.prep=0;C.lastRush={ok:st.ok,n:N,maxC:st.maxC,day:day(),meal};if(st.ok===N){C.perfect++;}
     const acc=st.ok/N;const grade=acc>=1?"S":acc>=0.85?"A":acc>=0.65?"B":"C";const gx=st.ok*6+st.maxC*3+(grade==="S"?30:0);xp(gx,"배식");G.P.pay+=st.tips;A.st(-10);G.skipMinutes(40);
     if(sp&&acc>=0.65){C.special=null;}
     if(st.line.some(n=>n.arch==="prof"&&!n.fake))link("rushprof");
     G.post("익명",pk([`오늘 ${bn(b)} ${meal} 배식 엄청 빨랐다`,`${bn(b)} ${meal} 줄이 금방 줄었음. 조리사님 무슨 일`,`${bn(b)} ${meal}에 ${sp||menu[0]} 맛있었다`]));
-    card(`🍱 ${meal} 배식 끝, 등급 ${grade}`,bn(b),`<p>배식 ${N}명, 정확 ${st.ok}명, 최고 콤보 ${st.maxC}, 팁 ${st.tips.toLocaleString()}원, 경험치 ${gx}</p><p>남은 반찬은 어떻게 할까요?</p>`);
-    G.act("푸드뱅크에 기부 (인맥 +2)",()=>{G.P.rep+=2;xp(10);G.toast("지역 푸드뱅크로 보냈다");G.renderBuildingCard(b);},true);
-    G.act("고양이 급식소 채우기",()=>{for(const c of G.CATS)c.aff++;link("leftcat");X._deep.addMat("fur");G.toast("고양이들이 줄을 섰다. 고양이 털 주움");G.renderBuildingCard(b);});
-    G.act("직원 식사 (체력 +30)",()=>{A.st(30);if(rr()<0.5)give("riceball");G.toast("배식 끝의 밥이 제일 맛있다");G.renderBuildingCard(b);});
+    card(`🍱 ${meal} 배식 끝, 등급 ${grade}`,bn(b),`<p>배식 ${N}명, 정확 ${st.ok}명, 최고 콤보 ${st.maxC}, 팁 ${st.tips.toLocaleString()}원, 경험치 ${gx}</p><p id="rushResult">남은 반찬은 어떻게 할까요?</p>`);
+    const resultGuard=lifeCardGuard("rushResult");let claimed=false;
+    const claim=fn=>()=>{if(claimed||!resultGuard())return;claimed=true;fn();};
+    G.act("푸드뱅크에 기부 (인맥 +2)",claim(()=>{G.P.rep+=2;xp(10);G.toast("지역 푸드뱅크로 보냈다");G.renderBuildingCard(b);}),true);
+    G.act("고양이 급식소 채우기",claim(()=>{for(const c of G.CATS)c.aff++;link("leftcat");X._deep.addMat("fur");G.toast("고양이들이 줄을 섰다. 고양이 털 주움");G.renderBuildingCard(b);}));
+    G.act("직원 식사 (체력 +30)",claim(()=>{A.st(30);if(rr()<0.5)give("riceball");G.toast("배식 끝의 밥이 제일 맛있다");G.renderBuildingCard(b);}));
     A.renderUI();return st;};
-  const serve=(sel,timeout)=>{stop();const n=st.line[st.i];const o=st.ord;const right=!timeout&&sel[0]===o.main&&sel[1]===o.size&&sel[2]===o.extra;C.tot++;C.serve++;
+  const serve=(sel,timeout)=>{if(!live()||phase!=="order")return;phase="feedback";stop();const n=st.line[st.i];const o=st.ord;const right=!timeout&&sel[0]===o.main&&sel[1]===o.size&&sel[2]===o.extra;C.tot++;C.serve++;
     let msg;if(right){st.ok++;C.ok++;st.combo++;st.maxC=Math.max(st.maxC,st.combo);const left=st.lim?Math.max(0,1-(performance.now()-st.t0)/1000/st.lim):0.5;const tip=Math.round(left*8)*100+(st.combo>=3?200:0);st.tips+=tip;
       msg=`⭕ ${pk(["감사합니다!","잘 먹겠습니다!","딱 원하던 거예요!","역시 학관!"])}${tip?` 팁 ${tip}원`:""}${st.combo>=3?`, 콤보 ${st.combo}`:""}`;
       if(!n.fake){n.rel=(n.rel||0)+1;n.met=true;addFr(n,8);const k=npcKey(n);C.seen[k]=(C.seen[k]||0)+1;if(C.seen[k]>=2&&!C.regs[k]){C.regs[k]={name:n.name,arch:n.arch};msg+=`, 📒 단골 등록: ${n.name}`;}}}
     else{st.miss++;st.combo=0;msg=timeout?"⌛ 너무 오래 걸려서 손님이 다른 줄로 갔다.":`❌ "${pk(["어... 이거 제가 시킨 거 아닌데요.","저 계란 안 먹어요...","밥 많이 달라고 했는데!"])}"`;}
-    st.i++;$("cbody").innerHTML=`<p>${E(msg)}</p>`;$("cacts").innerHTML="";if(st.i>=N)G.act("배식 마치기",finish,true);else G.act("다음 손님",next,true);if(opt.auto)(st.i>=N?finish:next)();};
-  const next=()=>{const n=st.line[st.i];const o=order(n);st.ord=o;st.sel=[null,null,null];
+    st.i++;$("cbody").innerHTML=`<p id="rushFeedback">${E(msg)}</p>`;$("cacts").innerHTML="";guard=lifeCardGuard("rushFeedback");const current=guard;
+    const advance=()=>{if(current())(st.i>=N?finish:next)();};G.act(st.i>=N?"배식 마치기":"다음 손님",advance,true);if(opt.auto)advance();};
+  const next=()=>{if(!live()||(phase!=="start"&&phase!=="feedback")||st.i>=N)return;phase="order";const n=st.line[st.i];const o=order(n);st.ord=o;st.sel=[null,null,null];
     const say=o.reg?"늘 먹던 걸로요!":`${o.main}, 밥 ${SIZES[o.size]}${o.extra?`, ${EXTRAS[o.extra]}`:""} 주세요.`;
     const prof=n.arch==="prof"?" <small class=\"note\">(교수님도 식판을 들고 줄을 서셨다)</small>":"";
     const regTip=o.reg?`<details><summary class="note">📒 단골 수첩 보기</summary><p class="note">${E(n.name)}: 밥 ${SIZES[o.size]}, ${EXTRAS[o.extra]}</p></details>`:"";
     const grp=(lab,arr,k)=>`<div style="margin:4px 0"><small class="note">${lab}</small><div class="btns" style="display:flex;flex-wrap:wrap;gap:4px">${arr.map((v,i)=>`<button type="button" data-g="${k}" data-v="${E(k===0?v:i)}">${E(v)}</button>`).join("")}</div></div>`;
     card(`🍱 ${meal} 배식 러시 ${st.i+1}/${N}`,`${bn(b)}, 정확 ${st.ok}, 콤보 ${st.combo}${sp?", 특식 "+sp:""}`,
       `<p><b>${E(n.name)}</b> (${E(archL(n.arch))}): "${E(say)}"${prof}</p>${regTip}<div class="bar"><i id="rushBar" style="width:100%;background:var(--amber)"></i></div>${grp("메뉴",menu,0)}${grp("밥 양",SIZES,1)}${grp("추가",EXTRAS,2)}`);
-    document.querySelectorAll("#cbody [data-g]").forEach(bt=>bt.onclick=()=>{const g=+bt.dataset.g;st.sel[g]=g===0?bt.dataset.v:+bt.dataset.v;document.querySelectorAll(`#cbody [data-g="${g}"]`).forEach(x=>x.className=x===bt?"pri":"");});
-    G.act("내보내기 ▶",()=>serve(st.sel),true);G.act("러시 중단",()=>{stop();st.i=N;finish();});
+    guard=lifeCardGuard("rushBar");const current=guard;
+    document.querySelectorAll("#cbody [data-g]").forEach(bt=>bt.onclick=()=>{if(!active()||!current()||phase!=="order")return;const g=+bt.dataset.g;st.sel[g]=g===0?bt.dataset.v:+bt.dataset.v;document.querySelectorAll(`#cbody [data-g="${g}"]`).forEach(x=>x.className=x===bt?"pri":"");});
+    G.act("내보내기 ▶",()=>{if(current())serve(st.sel);},true);G.act("러시 중단",()=>{if(!active()||!current()||phase!=="order")return;stop();phase="feedback";st.i=N;finish();});
     st.lim=QUIET||opt.auto?0:Math.max(6,11+C.prep*2+kitchenSk-Math.min(4,st.i*0.4));st.t0=performance.now();
-    if(st.lim)L._tm=setInterval(()=>{const bar=$("rushBar");if(!bar){stop();return;}const f=1-(performance.now()-st.t0)/1000/st.lim;bar.style.width=Math.max(0,f*100)+"%";if(f<=0)serve(st.sel,true);},100);
+    if(st.lim){const handle=setInterval(()=>{if(!active()||!current()||phase!=="order"){clearInterval(handle);if(owner._tm===handle)owner._tm=null;if(timer===handle)timer=null;return;}const bar=$("rushBar");const f=1-(performance.now()-st.t0)/1000/st.lim;bar.style.width=Math.max(0,f*100)+"%";if(f<=0)serve(st.sel,true);},100);timer=handle;owner._tm=handle;}
     if(opt.auto){const right=opt.auto==="perfect"||rr()<0.7;serve(right?[o.main,o.size,o.extra]:[o.main,(o.size+1)%3,o.extra]);}};
-  st.api={serve,next,st,finish};L._rush=st;next();return st;}
+  st.api={serve,next,st,finish};st.active=live;L._rush=st;next();return st;}
 function prepCard(b){const C=L.cook;if(C.prep>=3){G.toast("손질해 둔 재료가 충분해요");return;}G.skipMinutes(30);C.prep++;A.st(-4);xp(8,"손질");X._deep.addMat(pk(["bean","herb"]));G.toast(`재료 손질 ${C.prep}/3, 다음 배식 제한 시간 +2초`);G.renderBuildingCard(b);}
 function devCard(b){const sel=new Set();const draw=()=>{card("🧪 신메뉴 개발","재료 두 가지를 고르세요 (재료비 3,000원, 1시간)",`<div class="roles" id="ingGrid"></div><p class="note">개발한 메뉴는 다음 배식의 '오늘의 특식'이 되고 학식 도감에 올라가요. 개발 ${L.cook.menus.length}/${Object.keys(COMBO).length}</p>`);
     for(const g of ING){const bt=document.createElement("button");bt.type="button";bt.textContent=(sel.has(g)?"✅ ":"")+g;bt.onclick=()=>{if(sel.has(g))sel.delete(g);else if(sel.size<2)sel.add(g);draw();};$("ingGrid").appendChild(bt);}
@@ -482,7 +523,7 @@ function syncQuests(){if(!G||!R.started)return;const P=G.P;P.quests=P.quests.fil
   if(c&&sp){const t=stepTarget(sp);let tg=t;if(sp.talk)tg={get c(){const n=G.npcs.find(n=>n.vis&&n.arch===sp.talk);return n?[n.x,n.z]:[P.x,P.z];},get top(){const n=G.npcs.find(n=>n.vis&&n.arch===sp.talk);return n?G.hAt(n.x,n.z)-8:-999;},label:sp.talk};
     if(!tg)tg={get c(){return [G.P.x,G.P.z];},top:-999,label:""};
     const prog=sp.do?` (${Math.max(0,sv(sp.do)-(L.sem.base||0))}/${sp.n})`:"";P.quests.push({rpg:true,kind:"sem",type:"rpg",target:tg,title:`📅 ${c.name} ${L.sem.step+1}/${c.steps.length}: ${sp.title}${prog}`,from:{name:"이벤트 주간",rel:0},done:false});}
-  for(const r of L.board.active){if(r.done)continue;const t=reqTarget(r);if(!t)continue;P.quests.push({rpg:true,kind:"board",type:"rpg",target:t,title:`📌 ${r.title}${r.kind==="deliver"?(r.phase?" (전달하러 가기)":` (${archL(r.arch)} 찾기)`):""}`,from:{name:"의뢰 게시판",rel:0},done:false,uid:r.uid});}
+  for(const r of L.board.active){if(r.done)continue;const t=reqTarget(r);if(!t)continue;P.quests.push({rpg:true,kind:"board",type:"rpg",target:t,title:r.kind==="relay"?relayQuestTitle(r):`📌 ${r.title}${r.kind==="deliver"?(r.phase?" (전달하러 가기)":` (${archL(r.arch)} 찾기)`):""}`,from:{name:"의뢰 게시판",rel:0},done:false,uid:r.uid});}
   if(L.ohReq){const pr=G.npcs.find(n=>n.id===L.ohReq.id);const b=G.B[L.ohReq.b];if(b)P.quests.push({rpg:true,kind:"link",type:"rpg",target:b,title:`🚪 ${pr?pr.name:"교수님"} 연구실 면담 (평일 13~18시, ${bn(b)})`,from:{name:"면담 신청",rel:0},done:false});}
   if(L.errand&&G.ADMIN)P.quests.push({rpg:true,kind:"link",type:"rpg",target:G.ADMIN,title:"📎 지도교수님 부탁: 행정관에 연구비 서류 내기",from:{name:"지도교수",rel:0},done:false});
   if(L.lostId&&G.ADMIN)P.quests.push({rpg:true,kind:"link",type:"rpg",target:G.ADMIN,title:"🪪 주운 학생증을 행정관 분실물 센터에",from:{name:"관악산",rel:0},done:false});
@@ -512,6 +553,7 @@ function tick(){const P=G.P;
     if(r.kind==="cnt"&&sv(r.key)-r.base>=r.n)reqDone(r);
     else if(r.kind==="visit"&&P.inside&&P.inside===G.B[r.b])reqDone(r);
     else if(r.kind==="deliver"&&r.phase===1&&P.inside&&P.inside===G.B[r.b])reqDone(r);
+    else if(r.kind==="relay"&&r.phase===1&&P.inside)relayVisit(r,P.inside);
     else if((r.kind==="area"||(r.kind==="night"&&(H()>=22||H()<4)))&&!P.inside){const t=areaT(r.area);if(t&&Math.hypot(P.x-t.c[0],P.z-t.c[1])<(t.r||25))reqDone(r);}}
   // 등산객: 바위틈의 학생증
   if(R.role==="hiker"&&!L.lostId&&L.day.lost!==day()&&!P.inside&&G.hAt(P.x,P.z)+G.BASE>170&&rr()<0.004){L.day.lost=day();L.lostId=true;G.toast("🪪 바위틈에서 학생증을 주웠다. 행정관 분실물 센터에 맡기자");syncQuests();}
@@ -524,7 +566,7 @@ function minuteTick(){const m=Math.floor(G.t%1440);if(m===T0.min)return;T0.min=m
 
 /* ───────── 저장 ───────── */
 function collectLife(){const o=JSON.parse(JSON.stringify({...L,_tm:undefined,_rush:undefined}));delete o._tm;delete o._rush;return o;}
-function applyLife(o){const f=fresh();L=o&&o.v===1?{...f,...o,cook:{...f.cook,...(o.cook||{})},sem:{...f.sem,...(o.sem||{})},board:{...f.board,...(o.board||{})},cnt:{...f.cnt,...(o.cnt||{}),talkA:{...((o.cnt||{}).talkA||{})}},day:{...f.day,...(o.day||{})}}:f;
+function applyLife(o){if(L._tm!=null)clearInterval(L._tm);const f=fresh();L=o&&o.v===1?{...f,...o,cook:{...f.cook,...(o.cook||{})},sem:{...f.sem,...(o.sem||{})},board:{...f.board,...(o.board||{})},cnt:{...f.cnt,...(o.cnt||{}),talkA:{...((o.cnt||{}).talkA||{})}},day:{...f.day,...(o.day||{})}}:f;
   for(const k of Object.keys(T0))if(k!=="tick")T0[k]=k==="riding"?false:k==="min"?-1:null;if(G&&R&&R.started)syncQuests();}
 
 /* ───────── 연결 ───────── */
@@ -577,13 +619,16 @@ function boot(){X=window.RPGX;if(!X||!X._deep||!X._more||!X._story||!window.RPG|
   chain("storyTalk",t=>{const P=G.P,role=R.role;
     if(t._lifeTalk!==day()){t._lifeTalk=day();L.cnt.talk++;L.cnt.talkA[t.arch]=(L.cnt.talkA[t.arch]||0)+1;const f=frOf(t);if(f.t!==day()){f.t=day();addFr(t,10);}}
     // 관계 줄
-    const body=$("cbody");if(body)body.insertAdjacentHTML("beforeend",`<p class="note">${heartStr(t)}${isBday(t)?", 🎂 오늘 생일!":""}</p>`);
-    if(frOf(t).g!==day())G.act("🎁 선물",()=>giftCard(t));
-    const ev=heartEvent(t);if(ev)G.act(`💗 이야기 (♥${ev[0]})`,()=>{frOf(t).ev.push(ev[0]);xp(30,"우정");if(ev[0]>=6)give(pk(["postcard","choco","americano"]));card("💗 "+ev[1],`${t.name}, ${heartStr(t)}`,`<p>${E(ev[2])}</p>`);G.act("닫기",G.closeCard,true);},true);
+    const body=$("cbody");if(body)body.insertAdjacentHTML("beforeend",`<p class="note" id="lifeTalkMarker">${heartStr(t)}${isBday(t)?", 🎂 오늘 생일!":""}</p>`);
+    const current=lifeCardGuard("lifeTalkMarker");
+    if(frOf(t).g!==day())G.act("🎁 선물",()=>{if(current()&&frOf(t).g!==day())giftCard(t);});
+    const ev=heartEvent(t);if(ev)G.act(`💗 이야기 (♥${ev[0]})`,()=>{if(!current()||heartEvent(t)!==ev)return;frOf(t).ev.push(ev[0]);xp(30,"우정");if(ev[0]>=6)give(pk(["postcard","choco","americano"]));card("💗 "+ev[1],`${t.name}, ${heartStr(t)}`,`<p id="lifeHeartResult">${E(ev[2])}</p>`);const result=lifeCardGuard("lifeHeartResult");G.act("닫기",()=>{if(result())G.closeCard();},true);},true);
     // 의뢰: 전달 받기
-    for(const r of L.board.active)if(!r.done&&r.kind==="deliver"&&r.phase===0&&t.arch===r.arch){G.act("📌 의뢰 물건 받기",()=>{r.phase=1;syncQuests();G.toast(`받았다! ${r.bl}로 가져가세요`);G.closeCard();},true);break;}
+    for(const r of L.board.active)if(!r.done&&r.kind==="deliver"&&r.phase===0&&t.arch===r.arch){G.act("📌 의뢰 물건 받기",()=>{if(!current()||!L.board.active.includes(r)||r.done||r.phase!==0)return;r.phase=1;syncQuests();G.toast(`받았다! ${r.bl}로 가져가세요`);G.closeCard();},true);break;}
+    // Relay: collect a checklist, inspect a building, then return to an NPC of the same team.
+    for(const r of L.board.active)if(r.kind==="relay"&&!r.done&&t.arch===r.arch&&(r.phase===0||r.phase===2)){const phase=r.phase;G.act(phase===0?I18N.L("📌 점검표 받기","📌 Collect checklist"):I18N.L("📌 점검 결과 전달","📌 Report findings"),()=>{if(current()&&relayNpc(r,t,phase))G.closeCard();},true);break;}
     // 이벤트 주간: 대화 단계
-    const sp=semStep();if(sp&&sp.talk&&sp.talk===t.arch)G.act("📅 "+sp.title,()=>{const html=semAdvance();semShow(html);},true);
+    const sp=semStep();if(sp&&sp.talk&&sp.talk===t.arch){const occurrence=L.sem.occ,step=L.sem.step;G.act("📅 "+sp.title,()=>{if(!current()||L.sem.occ!==occurrence||L.sem.step!==step||semStep()!==sp)return;const html=semAdvance();semShow(html);},true);}
     // 인연
     if(role==="student"&&t.arch==="prof"&&!L.ohReq&&L.day.oh!==day())G.act("📅 면담 신청",()=>{const c=t.tt&&t.tt.find(c=>c.slots&&c.slots[0]);const b=c?c.slots[0].b:pk(G.LECTS);L.ohReq={id:t.id,b:b.i};L.day.oh=day();syncQuests();G.toast(`면담 약속: ${bn(b)} (평일 13~18시)`);G.closeCard();});
     if(role==="grad"&&t.arch==="prof"&&!L.errand&&L.day.errand!==day())G.act("📎 교수님 부탁 받기",()=>{L.errand=true;L.day.errand=day();syncQuests();G.toast("행정관에 연구비 서류를 내 달래요");G.closeCard();});
@@ -602,7 +647,7 @@ function boot(){X=window.RPGX;if(!X||!X._deep||!X._more||!X._story||!window.RPG|
   const add=()=>{const btns=document.querySelector("#hud .btns");if(!btns){setTimeout(add,300);return;}if($("lifeBtn"))return;const b=document.createElement("button");b.type="button";b.id="lifeBtn";b.textContent="생활";b.title="의뢰 게시판, 학기 달력, 도감, 꾸러미";b.onclick=lifeHub;btns.appendChild(b);};add();
   // 늦게 붙었을 때: 이미 열린 역할 고르기 카드에 조리사 버튼, 이미 시작한 조리사 위치
   const grid=$("roleGrid");if(grid&&!grid.classList.contains("jgate")&&!grid.querySelector('[data-role="cook"]')&&A.ROLES.cook){const ro=A.ROLES.cook;const bt=document.createElement("button");bt.type="button";bt.dataset.role="cook";bt.innerHTML=`<b>${ro.icon} ${E(ro.name)}</b><br><small>${E(ro.pitch)}</small>`;bt.onclick=()=>{A.startRole("cook");A.intro();};grid.appendChild(bt);}
-  if(R.started){boardRefresh(true);syncQuests();lookFix();}
+  if(R.started){boardRefresh();syncQuests();lookFix();}
   window.RPGLife={L:()=>L,open:t=>({board:boardCard,calendar:calendarCard,dex:dexCard,bundles:bundleCard,regs:regCard,hub:lifeHub}[t]||lifeHub)(),
     boardCard,calendarCard,dexCard,bundleCard,lifeHub,regCard,coinShop,rush,develop,prepCard,devCard,gift,giftCard,hearts,heartStr,addFr,quizCard,learn,link,semNow,semAdvance,semStep,syncQuests,boardRefresh,accept,reqDone,mkReq,
     snap,menuFor,todayMenu,collect:collectLife,apply:applyLife,LINKS,TPL,FACTS,CHAINS,SEM,BUNDLES,COMBO,MENU,PREF,COOK_EVENTS,VIP,rollCall,vipDesk,docDesk,lineUp,ohProf,ohStu};

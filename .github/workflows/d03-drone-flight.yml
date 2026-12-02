@@ -2,6 +2,8 @@ name: D-03 flight core regression
 on:
   pull_request:
     paths:
+      - 'server/vehicles.js'
+      - 'tests/d03-drone-server-unit.mjs'
       - 'drone-flight.js'
       - 'drone-model.js'
       - 'tests/d03-drone-model-unit.js'
@@ -25,3 +27,6 @@ jobs:
           node --check drone-model.js
           node --check tests/d03-drone-model-unit.js
           node tests/d03-drone-model-unit.js
+          node --check server/vehicles.js
+          node --check tests/d03-drone-server-unit.mjs
+          node tests/d03-drone-server-unit.mjs

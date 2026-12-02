@@ -1,4 +1,9 @@
+import io
+import json
 import unittest
+from unittest.mock import patch
+from urllib.error import HTTPError, URLError
+from mapillary_evidence import query
 from mapillary_report import validate, summarize, validate_inventory
 
 class ReportTest(unittest.TestCase):
@@ -88,6 +93,40 @@ class ReportTest(unittest.TestCase):
         del data["campus_sha256"]
         with self.assertRaises(ValueError):
             validate_inventory(campus, dry, data, "yeongeon", "a"*64)
+
+class QueryTest(unittest.TestCase):
+    def response(self, data):
+        return patch("mapillary_evidence.urlopen", return_value=io.BytesIO(json.dumps(data).encode()))
+
+    def test_valid_empty_response_is_not_api_failure(self):
+        with self.response({"data": []}):
+            self.assertEqual(query("test-token", 127, 37.58), [])
+
+    def test_valid_ids(self):
+        with self.response({"data": [{"id": "123"}, {"id": 456}]}):
+            self.assertEqual(len(query("test-token", 127, 37.58)), 2)
+
+    def test_invalid_response_shapes(self):
+        for payload in [None, [], {}, {"data": {}}, {"data": [], "error": {}},
+                        {"data": [None]}, {"data": [{}]}, {"data": [{"id": "bad"}]},
+                        {"data": [{"id": 0}]}, {"data": [{"id": True}]}]:
+            with self.subTest(payload=payload), self.response(payload):
+                with self.assertRaises(RuntimeError):
+                    query("test-token", 127, 37.58)
+
+    def test_malformed_json_is_redacted(self):
+        with patch("mapillary_evidence.urlopen", return_value=io.BytesIO(b"test-token")):
+            with self.assertRaisesRegex(RuntimeError, "^Mapillary response is not valid JSON$"):
+                query("test-token", 127, 37.58)
+
+    def test_http_auth_and_network_errors_are_distinct_and_redacted(self):
+        for exc, message in [(HTTPError("https://example.invalid/test-token", 401, "test-token", {}, None), "Mapillary HTTP 401"),
+                             (URLError("test-token"), "Mapillary network error"),
+                             (TimeoutError("test-token"), "Mapillary network error")]:
+            with self.subTest(message=message), patch("mapillary_evidence.urlopen", side_effect=exc):
+                with self.assertRaises(RuntimeError) as ctx:
+                    query("test-token", 127, 37.58)
+                self.assertEqual(str(ctx.exception), message)
 
 if __name__ == "__main__":
     unittest.main()

@@ -264,10 +264,15 @@ function teleport(point,yaw){
 async function enter(departure){
  const G=window.__g,P=G.P;
  departure=departure||{point:[P.x,P.z],yaw:P.yaw};
+ // The current server has no region isolation. Do not send Yeongeon coordinates
+ // or activities to a Gwanak channel, even when multiplayer is disconnected.
+ if(!window.GwanakMode?.isSingle?.()){G.toast("연건 체험은 현재 혼자 하기에서만 이용할 수 있어요.");return false;}
+ if(!Array.isArray(departure.point)||departure.point.length!==2||!departure.point.every(Number.isFinite)||!Number.isFinite(departure.yaw))return false;
+ departure={point:departure.point.slice(),yaw:departure.yaw};
  if(API.loading||API.active||P.inside||P.riding||window.Vehicles?.riding?.()||window.Taxi?.riding?.()||dist(departure.point,API.portalPoint)>=10||dist([P.x,P.z],API.portalPoint)>=10)return false;
  if(!await load())return false;
  // A player who walks away while the asynchronous build runs has not boarded.
- if(P.inside||P.riding||window.Vehicles?.riding?.()||window.Taxi?.riding?.()||dist([P.x,P.z],API.portalPoint)>=10){disposeRoot();return false;}
+ if(!window.GwanakMode?.isSingle?.()||P.inside||P.riding||window.Vehicles?.riding?.()||window.Taxi?.riding?.()||dist([P.x,P.z],API.portalPoint)>=10){disposeRoot();return false;}
  API.departure=departure;
  registerBuildings();API.root.visible=true;API.active=true;
  const p=API.returnPoint||ENTRY;teleport(p,Math.PI);

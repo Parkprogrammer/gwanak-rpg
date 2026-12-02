@@ -9197,3 +9197,15 @@ I18N.add({
   "관악 복귀 위치를 확인할 수 없어요. 다시 시도해 주세요.": "Couldn't find your return stop on Gwanak Campus. Try again.",
   "관악캠퍼스로 돌아왔어요.": "You're back on Gwanak Campus."
 });
+
+I18N.add({
+  "GPS 모드":"GPS mode",
+  "GPS 모드로 이동":"Open GPS mode",
+  "실제 캠퍼스":"Real campus",
+  "GPS 모드(2D 지도)로":"Open GPS mode (2D map)",
+  "실제 위치 연동, GPS 모드":"Real location sync, GPS mode",
+  "📍 GPS 모드 기록 반영: 현장 도장 {s}개":"📍 GPS mode records applied: {s} field stamps",
+  "관악 RPG GPS 모드, 지도 © OpenStreetMap 기여자":"Gwanak RPG GPS mode, map © OpenStreetMap contributors",
+  "지도 © OpenStreetMap 기여자 · 등장인물은 가상 인물입니다":"Map © OpenStreetMap contributors · All characters are fictional",
+  "실제 위치 연동(📍 GPS)을 켰을 때, 내 아바타 위치(진짜 내 위치)를 다른 사람에게 보일지 정해요. 끄면 연동을 켜기 전 자리에 서 있는 것으로 보여요":"Choose whether others can see your real location when GPS sync is on. If off, your avatar appears where it was before sync."
+});

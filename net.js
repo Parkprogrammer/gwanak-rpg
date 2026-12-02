@@ -649,7 +649,7 @@ function applyBlob(str, at) {
         } catch (e) {}
       }
       if (n < 12) { setTimeout(() => tryApply(n + 1), 250); return; }
-      holdSave = false; G.toast("☁️ 서버 세이브를 로컬에 저장했어요 (불러오기에서 이어할 수 있어요)");
+      G.toast("☁️ 서버 세이브 적용 실패: 자동 서버 저장을 멈췄어요. 관악에서 다시 불러와 주세요.");
     };
     tryApply(0); return;
   }
@@ -666,7 +666,7 @@ function applyPending() {
   const tryIt = (n) => {
     let r; try { r = RS() && RS().apply ? RS().apply(p, { keepTime: true }) : undefined; } catch (e) { r = undefined; if (n === 0 || n === 239) console.warn("net: 세이브 적용 대기", e && e.message); }
     if (r === true) { done(); G.toast("☁️ 서버 세이브를 불러왔어요"); return release(); }
-    if (r === false || n >= 240) { done(); return release(); }     // false = 형식이 맞지 않음(안내는 apply가 했다)
+    if (r === false || n >= 240) { G.toast("☁️ 서버 세이브 적용 실패: 자동 서버 저장을 멈췄어요. 관악에서 다시 불러와 주세요."); return; }
     setTimeout(() => tryIt(n + 1), 500);
   };
   tryIt(0);

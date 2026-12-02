@@ -4,7 +4,7 @@ import { SharedVehicles } from "../server/vehicles.js";
 let count=0;
 const eq=(a,b,label)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(label+": "+JSON.stringify(a)+" != "+JSON.stringify(b));count++;};
 const row=(id,model,source="owned",extra={})=>({id,model,source,kind:"car",x:2,z:3,yaw:0,v:0,hp:80,driver:null,passengers:[],rev:10,...extra});
-const db=new Map([["cars:1",[row("own:a:kei","kei"),row("own:b:scooter","scooter"),row("p:1.0:2.0","sedan","parked"),row("own:c:unknown","unknown")]]]);
+const db=new Map([["cars:1",[row("own:q:quadruped","quadruped","owned",{passengers:["stale"]}),row("own:a:kei","kei"),row("own:b:scooter","scooter"),row("p:1.0:2.0","sedan","parked"),row("own:c:unknown","unknown")]]]);
 const world={store:{async get(k){return structuredClone(db.get(k))},async put(k,v){db.set(k,structuredClone(v))}},byId:new Map(),members:new Map(),conns:new Set(),rate:()=>true,blocked:()=>false,bcastCh(){},queueP(){},keep(){},log(){},defer(){}};
 const cars=new SharedVehicles(world),room=cars.room(1);
 const conn=(id,ch=1)=>{const c={st:{id,ch,x:0,z:0},out:[],send(s){this.out.push(JSON.parse(s))}};world.byId.set(id,c);world.conns.add(c);return c;};
@@ -23,8 +23,10 @@ eq(cars.attachment(b).car.passengers,["b"],"passenger identity survives hibernat
 eq(room.cars.get("own:b:pcx").kind,"moto","legacy scooter becomes motorcycle");
 eq(room.cars.get("p:1.0:2.0").model,"avante","legacy parked sedan model migrated");
 eq(room.cars.has("own:c:unknown"),false,"unknown model excluded");
+eq(room.cars.get("own:q:quadruped").model,"quadruped","Q-02 model survives legacy migration");
+eq(room.cars.get("own:q:quadruped").passengers,[],"Q-02 drops invalid legacy passenger");
 const snap=spectator.out.at(-1);
-eq(snap.cars.map(c=>c.id).sort(),["own:a:ray","own:b:pcx","p:1.0:2.0"].sort(),"sync contains canonical IDs only");
+eq(snap.cars.map(c=>c.id).sort(),["own:a:ray","own:b:pcx","own:q:quadruped","p:1.0:2.0"].sort(),"sync contains canonical IDs only");
 await cars.persist(room);
 const saved=db.get("cars:1").find(c=>c.id==="own:a:ray");
 eq([saved.driver,saved.passengers,saved.v],[null,[],0],"parked cache strips occupants and motion");
@@ -32,4 +34,16 @@ eq([saved.x,saved.z,saved.hp],[12,16,80],"parked cache preserves latest pose and
 const remote=conn("a",2);
 await cars.handle(remote,{op:"sync"});
 eq(remote.out.at(-1).cars,[],"another channel does not inherit vehicles");
+// An old occupied attachment with an impossible passenger must not seat that guest.
+const qOwner=conn("q"),qGuest=conn("stale");
+const qLive=row("own:q:quadruped","quadruped","owned",{driver:"q",passengers:["stale"],rev:30});
+const waking=new SharedVehicles(world);
+waking.restore(qGuest,{cars:1,car:qLive});
+eq(waking.car(qGuest),undefined,"Q-02 rejects stale guest attachment");
+waking.restore(qOwner,{cars:1,car:qLive});
+await waking.load(waking.room(1));
+eq(waking.car(qOwner).driver,"q","Q-02 retains legitimate driver on wake");
+eq(waking.car(qOwner).passengers,[],"Q-02 truncates occupied legacy passenger list");
+eq(waking.attachment(qGuest).car,undefined,"invalid passenger is not serialized again");
+eq(waking.attachment(qOwner).car.rev,30,"occupied Q-02 wins over older parked revision");
 console.log("PASS: "+count+" vehicle migration and hibernation checks");

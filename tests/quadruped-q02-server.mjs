@@ -71,3 +71,39 @@ await cars.disconnect(a);assert.equal(q.driver,null);assert.equal(db.get("cars:1
 cars=new SharedVehicles(world);await cars.load(cars.room(1));const restored=cars.room(1).cars.get(id);
 assert.equal(restored.hp,87);assert.equal(restored.driver,null);assert.deepEqual(restored.passengers,[]);
 console.log("PASS: Q-02 owner, seat limit, ground altitude, hibernation, stale session, disconnect, parked reload, ride code, compact and legacy motion, channel isolation");
+
+// Overlapping parked writes and a failed write must not roll back Q-02 identity.
+const room=cars.room(1);
+let unblock,entered=0,hold=true,fail=false;
+world.store.put=async(k,rows)=>{
+  entered++;
+  if(hold){hold=false;await new Promise(resolve=>{unblock=resolve;});}
+  if(fail){fail=false;throw Error("temporary storage failure");}
+  db.set(k,copy(rows));
+};
+const drain=async()=>{for(let i=0;i<32;i++)await Promise.resolve();};
+restored.x=2;restored.rev++;
+const first=cars.persist(room);
+await drain();
+assert.equal(typeof unblock,"function");
+restored.x=3;restored.hp=71;restored.rev++;
+const second=cars.persist(room);
+await drain();
+assert.equal(entered,1,"later Q-02 snapshot must wait");
+unblock();await Promise.all([first,second]);
+assert.equal(entered,2);
+let parked=db.get("cars:1").find(row=>row.id===id);
+assert.equal(parked.x,3);assert.equal(parked.hp,71);assert.equal(parked.model,"quadruped");
+assert.deepEqual(parked.passengers,[]);assert.equal(parked.driver,null);
+restored.x=4;restored.rev++;fail=true;
+let rejected=false;
+try{await cars.persist(room);}catch(_){rejected=true;}
+assert.equal(rejected,true);
+assert.equal(db.get("cars:1").find(row=>row.id===id).x,3);
+restored.x=5;restored.rev++;
+await cars.persist(room);
+cars=new SharedVehicles(world);await cars.load(cars.room(1));
+const recovered=cars.room(1).cars.get(id);
+assert.equal(recovered.x,5);assert.equal(recovered.hp,71);assert.equal(recovered.model,"quadruped");
+assert.equal(recovered.driver,null);assert.deepEqual(recovered.passengers,[]);
+console.log("PASS: Q-02 serialized parked writes, failure recovery and reload");

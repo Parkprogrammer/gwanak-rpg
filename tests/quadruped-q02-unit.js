@@ -19,12 +19,13 @@ api.quadGait(mesh,.3,0);assert.ok(legs.every(l=>l.hip.rotation.x===0&&l.knee.rot
 api.quadGait(mesh,500,0);assert.equal(mesh.userData.quad.phase,0);
 console.log("PASS: capability gate, diagonal gait, idle and teleport reset");
 
-// Reserve Roadster's existing 8 and D-03's planned 9; Q-02 uses 10.
+// Reserve Roadster's existing 8 and D-03's assigned 9; Q-02 uses 10.
 const roadster=s.match(/roadster:\{price:[^\n]+code:(\d+)\}/);
 const quadruped=s.match(/const quadruped=\{[^\n]+code:(\d+),/);
 assert.equal(roadster?.[1],"8");assert.equal(quadruped?.[1],"10");
 const byCode=vm.runInNewContext(take("const BY_CODE=",";")+"; BY_CODE");
-assert.equal(byCode[8],"roadster");assert.equal(byCode[10],"quadruped");assert.equal(byCode[9],undefined);
+assert.equal(byCode[8],"roadster");assert.equal(byCode[10],"quadruped");assert.equal(byCode[9],"drone");
+assert.equal(new Set([byCode[7],byCode[8],byCode[9],byCode[10]]).size,4,"distinct ride identities");
 assert.ok(s.includes("const flightFloorAlt=roadster&&D.alt>0?flightFloor("));
 assert.ok(s.includes("building.top-ground+.12"));
-console.log("PASS: distinct Roadster/Q-02 ride codes and Roadster flight floor preserved");
+console.log("PASS: distinct R-01/Roadster/D-03/Q-02 ride codes and Roadster flight floor preserved");

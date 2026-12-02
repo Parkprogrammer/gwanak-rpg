@@ -45,9 +45,17 @@ def query(token, lon, lat):
         with urlopen(req,timeout=25) as f: result=json.load(f)
     except HTTPError as exc:
         raise RuntimeError("Mapillary HTTP "+str(exc.code)) from None
-    except URLError:
+    except (URLError, TimeoutError):
         raise RuntimeError("Mapillary network error") from None
-    if "data" not in result: raise RuntimeError("Mapillary response missing data")
+    except (ValueError, UnicodeError):
+        raise RuntimeError("Mapillary response is not valid JSON") from None
+    # A successful HTTP status alone does not establish that image metadata was returned.
+    if not isinstance(result, dict) or "error" in result or not isinstance(result.get("data"), list):
+        raise RuntimeError("Mapillary response missing valid data list") from None
+    for row in result["data"]:
+        ident = str(row.get("id", "")) if isinstance(row, dict) else ""
+        if not ident.isascii() or not ident.isdigit() or not int(ident):
+            raise RuntimeError("Mapillary response contains invalid image ID") from None
     return result["data"]
 
 def rank(row, building, origin):

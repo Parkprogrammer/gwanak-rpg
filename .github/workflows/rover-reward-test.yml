@@ -11,6 +11,7 @@ on:
       - 'net.js'
       - 'tests/quadruped-q02-*.*'
       - 'tests/vehicle-async-session.mjs'
+      - 'tests/vehicle-hibernation-migration.mjs'
       - 'snupi.js'
       - 'tests/rover-512-reward-*.*'
       - '.github/workflows/rover-reward-test.yml'
@@ -31,6 +32,7 @@ jobs:
           node tests/rover-512-reward-unit.js
           node tests/rover-512-reward-server.mjs
           node tests/vehicle-async-session.mjs
+          node tests/vehicle-hibernation-migration.mjs
           node --check net.js
           node --check server/vehicles.js
           node --check server/world.js

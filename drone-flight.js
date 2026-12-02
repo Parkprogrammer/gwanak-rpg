@@ -52,10 +52,25 @@ globalThis.DroneFlight=(function droneFlight(){
     const land=pad&&roof===-Infinity&&hi-lo<=spec.landingSlope;
     return {ground,land,floor:Math.max(hi,roof)+spec.clearance};
   }
+  // Translate the existing vehicle keyboard/joystick axes to the D-03
+  // controls. W/up moves forward; A/left turns left (negative yaw).
+  // Space ascends, Ctrl descends, opposing vertical commands hold altitude.
+  // Touch axes use the same normalized throttle/steer values.
+  function pilotInput(controls){
+    const axis=k=>finite(controls?.[k])?clamp(controls[k],-1,1):0;
+    const ascend=controls?.ascend===true,descend=controls?.descend===true;
+    return {forward:controls?.brake===true?0:Math.max(0,axis("throttle")),
+      turn:-axis("steer"),lift:Number(ascend)-Number(descend)};
+  }
+  function stepPilot(p,controls,seconds,env){
+    return step(p,pilotInput(controls),seconds,env);
+  }
   function step(p,input,seconds,env){
     if(!valid(p)||!finite(seconds)||seconds<0||!validEnv(env))return null;
     const initial=footprint(p.x,p.z,env);
     if(!initial)return null;
+    // A paused frame must not modify velocity or altitude, even below clearance.
+    if(seconds===0)return {x:p.x,z:p.z,yaw:p.yaw,alt:p.alt,v:p.v,blocked:false};
     const command=k=>finite(input?.[k])?clamp(input[k],-1,1):0;
     const lift=command("lift"),forward=clamp(command("forward"),0,1),turn=command("turn");
     const t=Math.min(.25,seconds),n=Math.max(1,Math.ceil(t/.02)),h=t/n;
@@ -100,5 +115,5 @@ globalThis.DroneFlight=(function droneFlight(){
       Math.abs(angle(next.yaw-previous.yaw))<=.25+spec.turn*dt&&
       Math.abs(next.v-previous.v)<=.75+spec.accel*dt+(previous.v>next.v?spec.maxSpeed:0);
   }
-  return Object.freeze({spec,step,canExit,acceptsPose,campusEnvironment});
+  return Object.freeze({spec,step,stepPilot,pilotInput,canExit,acceptsPose,campusEnvironment});
 })();

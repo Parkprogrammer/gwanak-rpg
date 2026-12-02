@@ -67,6 +67,23 @@ function regress(api){
   ok(!api.canExit(start,interior),"inner rotor footprint detects small obstacle");
   p=run({...start,alt:12},{lift:-1},3,interior);
   ok(near(p.alt,10.4),"inner obstacle prevents descent through its top");
+  const cmd=api.pilotInput({throttle:2,steer:1,ascend:true});
+  ok(cmd.forward===1&&cmd.turn===-1&&cmd.lift===1,"keyboard left and ascent mapping");
+  const touch=api.pilotInput({throttle:.4,steer:-.5,descend:true});
+  ok(touch.forward===.4&&touch.turn===.5&&touch.lift===-1,"analog touch axes and descent");
+  const neutral=api.pilotInput({throttle:-1,steer:NaN,ascend:true,descend:true});
+  ok(neutral.forward===0&&neutral.turn===0&&neutral.lift===0,"no reverse or opposing vertical movement");
+  ok(api.pilotInput({throttle:1,brake:true}).forward===0,"brake overrides throttle");
+  ok(api.pilotInput(null).lift===0&&api.pilotInput({ascend:1}).lift===0,"absent or malformed button state");
+  const flying={...start,alt:10,v:2};
+  const pilot=api.stepPilot(flying,{throttle:1,steer:1,ascend:true},.1,env);
+  ok(pilot.yaw<0&&pilot.alt>10&&pilot.z>0,"pilot feeds actual flight step");
+  const lower=api.stepPilot(flying,{descend:true,brake:true},.1,env);
+  ok(lower.alt<10&&lower.v<2,"descent and braking feed flight step");
+  const paused={...start,alt:1,v:2};
+  const frozen=api.stepPilot(paused,{ascend:true,throttle:1},0,env);
+  ok(frozen.x===paused.x&&frozen.z===paused.z&&frozen.alt===paused.alt&&frozen.v===paused.v&&frozen.yaw===paused.yaw,"paused frame does not change a low pose");
+  ok(api.stepPilot(paused,{},0,{...env,roof:()=>undefined})===null,"paused frame still validates environment");
   return count;
 }
 console.log("PASS: "+regress(globalThis.DroneFlight)+" D-03 flight assertions");

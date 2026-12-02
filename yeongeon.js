@@ -73,6 +73,16 @@ function samplePointOnRoad(data,p){
  }
  return best&&bd<90?best:p;
 }
+// A finite coordinate is not necessarily a walkable arrival. Check the
+// actual offset kiosk position before allocating any regional resources.
+function arrivalFor(data){
+ const entry=data.entry||ENTRY,b=data.bounds;
+ const within=p=>point(p)&&p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3];
+ if(!within(entry))return null;
+ const road=samplePointOnRoad(data,entry),arrival=[road[0]+7,road[1]+5];
+ if(!within(arrival)||data.b.some(row=>inside(arrival[0],arrival[1],row.p)))return null;
+ return arrival;
+}
 function buildTerrain(data,root,mat){
  const n=data.hm.n,b=data.bounds,positions=[],colors=[],indices=[],c=new T.Color();
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
@@ -236,12 +246,11 @@ async function attachDaehanModel(signal){
   console.warn("[Yeongeon] Daehan landmark GLB",error);
  }finally{signal.removeEventListener("abort",onAbort);}
 }
-async function buildWorld(data,signal){
+async function buildWorld(data,signal,arrival){
  API.data=data;
  const root=new T.Group();root.name="Yeongeon campus (lazy-loaded region)";root.visible=false;
  const mats=materials();API.root=root;API.mats=mats;buildTerrain(data,root,mats.terrain);buildAreas(data,root,mats);buildRoads(data,root,mats);await buildBuildings(data,root,mats,signal);signal.throwIfAborted();buildTrees(data,root,mats);
- const entry=samplePointOnRoad(data,data.entry||ENTRY);
- API.returnPoint=[entry[0]+7,entry[1]+5];buildReturnPortal(root,mats,API.returnPoint);API.data=data;API.root=root;API.mats=mats;
+ API.returnPoint=arrival;buildReturnPortal(root,mats,API.returnPoint);API.data=data;API.root=root;API.mats=mats;
  window.__g.scene.add(root);API.stats={buildings:API.records.length,roads:data.r.length,areas:data.a.length,trees:data.trees?.length||0,official:API.records.filter(b=>b.dong).length};
 }
 let controller=null;
@@ -264,8 +273,9 @@ async function load(){
   setProgress(5,"지도 요청 중");
   const response=await fetch("campus-yeongeon.json",{cache:"no-cache",signal});if(!response.ok)throw Error("지도 데이터 HTTP "+response.status);
   const data=await response.json();signal.throwIfAborted();if(!validateMap(data))throw Error("연건 지도 데이터 형식 오류");
+  const arrival=arrivalFor(data);if(!arrival)throw Error("Unsafe Yeongeon arrival");
   setProgress(25,"지형 구성 중");
-  await buildWorld(data,signal);signal.throwIfAborted();
+  await buildWorld(data,signal,arrival);signal.throwIfAborted();
   setProgress(90,"랜드마크 준비 중");await attachDaehanModel(signal);signal.throwIfAborted();
   setProgress(100,"준비 완료");API.loaded=true;API.ready=true;return true;
  }catch(error){disposeRoot();if(!signal.aborted)console.warn("[Yeongeon]",error);G.toast(signal.aborted?"연건 이동을 취소했어요.":"연건 지도 로딩에 실패했어요. 관악에서 다시 시도해 주세요.");return false;}

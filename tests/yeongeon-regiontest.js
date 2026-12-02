@@ -125,7 +125,12 @@ const { chromium } = require('playwright');
       r:[{p:[[4400,-13100],[4600,-13100]]}],a:[],trees:[],entry:[4494,-13100]};
     const badMaps=[
       {...validFixture,hm:{n:2,v:[34]}},
-      {...validFixture,r:[{p:[[4400,-13100],[null,-13100]]}]}
+      {...validFixture,r:[{p:[[4400,-13100],[null,-13100]]}]},
+      // Finite but unsafe coordinates: outside the map, an offset kiosk
+      // past the map boundary, and an arrival inside a building.
+      {...validFixture,entry:[0,0]},
+      {...validFixture,entry:[4599,-13100]},
+      {...validFixture,b:[{p:[[4498,-13100],[4510,-13100],[4510,-13090],[4498,-13090]]}]}
     ];
     const beforeInvalid=await page.evaluate(()=>({count:window.__g.B.length,money:window.__g.P.pay}));
     for(const bad of badMaps){

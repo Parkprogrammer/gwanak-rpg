@@ -5,7 +5,7 @@ function run(source){
  function assert(ok,label){if(ok)pass++;else fail.push(label);}
  function setup(ready=true,available=true){
    let now=100, hidden=false, entered=0, attempts=0, mounts=0, exits=0, invalidates=0, conditionWrites=0;
-   let failLeave=false;
+   let failLeave=false,failSync=false;
    const sent=[], w={}, P={x:0,z:0,yaw:0}, scene={add(m){m.parent=this;}};
    const mk=()=>({position:{y:0},parent:null,visible:true,removeFromParent(){this.parent=null;}});
    const D={on:false,shared:null,role:null};
@@ -17,8 +17,8 @@ function run(source){
    const maps=[];
    class TrackedMap extends Map{constructor(...args){super(...args);maps.push(this);}}
    new Function("window","performance","Map",source)(w,{now:()=>now},TrackedMap);
-   const api=w.createNetworkRides({G:{P,scene},send:m=>{sent.push(m);if(m.op==="leave"&&failLeave){failLeave=false;return false;}return true;},hidden:()=>hidden,actor:()=>null,exitAvatar:()=>({x:0,z:0}),invalidate:()=>invalidates++});
-   return {api,w,V,D,sent,failNextLeave:()=>failLeave=true,hasHit:id=>maps.some(m=>m.has(id)),setReady:v=>ready=v,setMesh:v=>available=v,setHidden:v=>hidden=v,tick(){now+=300;api.tick(now,.03);},stats:()=>({entered,attempts,mounts,exits,invalidates,conditionWrites})};
+   const api=w.createNetworkRides({G:{P,scene},send:m=>{sent.push(m);if(m.op==="sync"&&failSync){failSync=false;return false;}if(m.op==="leave"&&failLeave){failLeave=false;return false;}return true;},hidden:()=>hidden,actor:()=>null,exitAvatar:()=>({x:0,z:0}),invalidate:()=>invalidates++});
+   return {api,w,V,D,sent,failNextLeave:()=>failLeave=true,failNextSync:()=>failSync=true,hasHit:id=>maps.some(m=>m.has(id)),setReady:v=>ready=v,setMesh:v=>available=v,setHidden:v=>hidden=v,tick(){now+=300;api.tick(now,.03);},stats:()=>({entered,attempts,mounts,exits,invalidates,conditionWrites})};
  }
  const row=(rev=1,driver="me",passengers=[],hp=100,id="own:me:rover",model="rover")=>({id,model,source:"owned",driver,passengers,hp,rev,v:0,x:0,z:0,yaw:0,alt:0});
  const sync=(s,c)=>s.api.receive({op:"sync",cars:[c]});
@@ -167,6 +167,35 @@ function run(source){
    assert(s.sent.filter(m=>m.op==="leave").length===2,"successful hidden leave not repeated");
    state(s,row(2,null));s.setHidden(false);s.tick();
    assert(!s.D.on,"acknowledged hidden release never restores seat");
+ }
+ // A locally rejected initial sync must not leave the session permanently disabled.
+ for(const hidden of [false,true]){
+   const s=setup();s.w.Vehicles=s.V;s.setHidden(hidden);s.failNextSync();
+   s.api.connect(true,"me",1);s.api.connect(true,"me",1);
+   const count=()=>s.sent.filter(m=>m.op==="sync").length;
+   s.tick();s.tick();s.tick();assert(count()===1,"sync retry paced, hidden="+hidden);
+   s.tick();assert(count()===2,"rejected initial sync retried, hidden="+hidden);
+   for(let i=0;i<8;i++)s.tick();
+   assert(count()===2,"queued sync not repeated, hidden="+hidden);
+   sync(s,row(1,null));s.setHidden(false);s.tick();
+   assert(s.api.enabled(),"sync response enables session, hidden="+hidden);
+ }
+ {
+   const s=setup();s.failNextSync();s.api.connect(true,"me",1);s.api.reset();
+   for(let i=0;i<8;i++)s.tick();
+   assert(s.sent.filter(m=>m.op==="sync").length===1,"reset cancels rejected sync retry");
+ }
+ {
+   const s=setup();s.failNextSync();s.api.connect(true,"me",1);
+   s.api.connect(true,"me",2);
+   for(let i=0;i<8;i++)s.tick();
+   assert(s.sent.filter(m=>m.op==="sync").length===2,"channel switch cancels old retry");
+ }
+ {
+   const s=setup();s.failNextSync();s.api.connect(true,"me",1);
+   sync(s,row(1,null));
+   for(let i=0;i<8;i++)s.tick();
+   assert(s.sent.filter(m=>m.op==="sync").length===1,"received snapshot cancels retry");
  }
  return {pass,fail};
 }

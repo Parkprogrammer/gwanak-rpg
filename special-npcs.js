@@ -97,7 +97,7 @@ function fpAdd(n,k){const s=st(n.id),l0=lvOf(n.id);s.fp+=k;save();const l1=lvOf(
 const LVN=()=>[L("처음 본 사이","Strangers"),L("아는 사이","Acquaintances"),L("친한 사이","Friends"),L("절친","Best friends")];
 const hearts=id=>{const l=lvOf(id);return "♥".repeat(l+1)+"♡".repeat(3-l);};
 function para(t,cls){return `<p class="${cls||"snq"}">${E(t)}</p>`;}
-function portraitHTML(n){return n&&n.portrait?`<figure class="sn-art" style="margin:0 0 8px"><img src="${E(n.portrait)}" alt="${E(tx(n.name))}" loading="lazy" style="width:100%;max-height:220px;object-fit:cover;object-position:center 22%;border-radius:10px;display:block;box-shadow:0 2px 10px rgba(0,0,0,.28)"></figure>`:"";}
+function portraitHTML(n){return n&&n.portrait?`<figure class="sn-art" style="margin:0 0 10px;text-align:center"><img src="${E(n.portrait)}" alt="${E(tx(n.name))}" loading="lazy" style="max-width:100%;max-height:240px;width:auto;height:auto;object-fit:contain;border-radius:10px;display:inline-block;box-shadow:0 2px 10px rgba(0,0,0,.32)"></figure>`:"";}
 function open(n,html){const s=st(n.id);G.cardOpen((n.emoji||"⭐")+" "+tx(n.name),hearts(n.id)+" "+LVN()[lvOf(n.id)],portraitHTML(n)+html);}
 function talk(n){if(typeof n==="string")n=byId(n);if(!n)return;const s=st(n.id),r=RT[n.id];if(r)r.hop=1;
   const first=!s.met;s.met=true;if(s.day!==day()){s.day=day();s.visits++;if(!first)fpAdd(n,1);}save();

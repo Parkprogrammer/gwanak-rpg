@@ -172,7 +172,7 @@ export class SharedVehicles {
     for (const k of occupants) {
       const s = k.st, moving = Math.abs(c.v) > .1;
       Object.assign(s, { x:c.x, z:c.z, y:c.yaw, inside:null, had:true, mv:moving ? 1 : 0,
-        r:c.driver===s.id ? (c.model==="quadruped"?8:c.kind==="moto" ? 3 : 5) : 0, vx:c.v*Math.sin(c.yaw), vz:c.v*Math.cos(c.yaw) });
+        r:c.driver===s.id ? (c.model==="quadruped"?10:c.kind==="moto" ? 3 : 5) : 0, vx:c.v*Math.sin(c.yaw), vz:c.v*Math.cos(c.yaw) });
       s.pv = (s.pv || 0) + 1;
       this.world.queueP(k);
       // A driver's last accepted pose can be the final packet before hibernation. Other seat attachments

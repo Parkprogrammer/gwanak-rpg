@@ -18,3 +18,13 @@ assert.ok(legs[0].hip.rotation.x>0);assert.ok(legs[1].hip.rotation.x<0);assert.e
 api.quadGait(mesh,.3,0);assert.ok(legs.every(l=>l.hip.rotation.x===0&&l.knee.rotation.x===0));
 api.quadGait(mesh,500,0);assert.equal(mesh.userData.quad.phase,0);
 console.log("PASS: capability gate, diagonal gait, idle and teleport reset");
+
+// Reserve Roadster's existing 8 and D-03's planned 9; Q-02 uses 10.
+const roadster=s.match(/roadster:\{price:[^\n]+code:(\d+)\}/);
+const quadruped=s.match(/const quadruped=\{[^\n]+code:(\d+),/);
+assert.equal(roadster?.[1],"8");assert.equal(quadruped?.[1],"10");
+const byCode=vm.runInNewContext(take("const BY_CODE=",";")+"; BY_CODE");
+assert.equal(byCode[8],"roadster");assert.equal(byCode[10],"quadruped");assert.equal(byCode[9],undefined);
+assert.ok(s.includes("const flightFloorAlt=roadster&&D.alt>0?flightFloor("));
+assert.ok(s.includes("building.top-ground+.12"));
+console.log("PASS: distinct Roadster/Q-02 ride codes and Roadster flight floor preserved");

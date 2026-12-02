@@ -8,7 +8,7 @@ const connect=id=>{const c={st:{id,ch:1,cars:true,x:1,z:1},out:[],send(s){this.o
 const a=connect("q-owner"),b=connect("q-guest"),id="own:q-owner:quadruped";
 const spawn={op:"summon",id,source:"owned",model:"quadruped",kind:"car",x:1,z:1,yaw:0,hp:87};
 await cars.handle(b,spawn);assert.equal(b.out.at(-1).reason,"owner");
-await cars.handle(a,spawn);assert.equal(a.out.at(-1).ok,1);assert.equal(a.st.r,8);
+await cars.handle(a,spawn);assert.equal(a.out.at(-1).ok,1);assert.equal(a.st.r,10);
 let q=cars.car(a);assert.equal(q.model,"quadruped");assert.equal(q.hp,87);
 await cars.handle(b,{op:"ride",id});assert.equal(b.out.at(-1).reason,"full");assert.deepEqual(q.passengers,[]);
 assert.equal(cars.acceptPose(q,{x:1,z:1,yaw:0,v:0,alt:1}),false,"ground vehicle cannot fly");

@@ -1264,7 +1264,7 @@ let last = performance.now(), slow = 0, bossT = 0;
 const SEND = { beat: 600, fix: 200, err: 1.2, alone: 2500, turn: 1000, near: 350, stopMs: 120 };
 let sv = { vx: 0, vz: 0, px: 0, pz: 0, still: 0, init: false }, aloneAt = 0, alone = false;
 function sendPos(now, dt, P) {
-  const inside = P.inside ? P.inside.label || P.inside.name || "안" : null, riding = P.riding ? 1 : (window.Vehicles && Vehicles.netCode ? Vehicles.netCode() : 0), gap = now - lastSendP;   // r: 0 걷기, 1 셔틀, 2~9 내 탈것(vehicles.js)
+  const inside = P.inside ? P.inside.label || P.inside.name || "안" : null, riding = P.riding ? 1 : (window.Vehicles && Vehicles.netCode ? Vehicles.netCode() : 0), gap = now - lastSendP;   // r: 0 걷기, 1 셔틀, 2~10 내 탈것(vehicles.js)
   // 내 속도(프레임 차이, 부드럽게). 순간이동(택시, 빠른 이동)은 큰 오차로 잡혀 바로 보낸다
   if (!sv.init) { sv.px = P.x; sv.pz = P.z; sv.init = true; }
   if (dt > 0) { const ix = clamp((P.x - sv.px) / dt, -60, 60), iz = clamp((P.z - sv.pz) / dt, -60, 60), k = Math.min(1, dt * 8); sv.vx += (ix - sv.vx) * k; sv.vz += (iz - sv.vz) * k;

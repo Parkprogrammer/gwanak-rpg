@@ -77,7 +77,7 @@ const {chromium}=require("playwright");
    catch(e){console.error("Q-02 keyboard state",JSON.stringify(await diagnostic()));throw e;}
  };
  await pressV(()=>Vehicles.driving()&&Vehicles.state().id==="quadruped");
- assert.equal(await p.evaluate(()=>Vehicles.netCode()),8);
+ assert.equal(await p.evaluate(()=>Vehicles.netCode()),10);
  await pressV(()=>!Vehicles.riding());
  assert.equal(await p.evaluate(()=>RPGSave.save("2",true)),true);
  assert.equal(await p.evaluate(()=>RPGSave.load("2")),true);

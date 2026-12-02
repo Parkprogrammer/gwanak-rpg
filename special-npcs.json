@@ -4051,6 +4051,7 @@
     "en": "Library love triangle"
    },
    "emoji": "💬",
+   "portrait": "art/npc-seopyeong.jpg",
    "anim": "bob",
    "look": {
     "kind": "senior",
@@ -4373,6 +4374,7 @@
     "en": "Library love triangle"
    },
    "emoji": "💬",
+   "portrait": "art/npc-seopyeong-handsome.jpg",
    "anim": "bob",
    "look": {
     "kind": "senior",

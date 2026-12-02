@@ -9,9 +9,9 @@ function run(source){
    const mk=()=>({position:{y:0},parent:null,visible:true,removeFromParent(){this.parent=null;}});
    const D={on:false,shared:null,role:null};
    const V={_D:D,sharedReady:()=>ready,enterSharedWorld(){entered++;},sharedModel:()=>available?mk():null,
-     sharedPlace(m,c){m.position.y=c.alt||0;},sharedSeat(role,c,m){
+     sharedPlace(m,c){m.position.y=c.alt||0;},transition(){},sharedSeat(role,c,m,reason,body,index){
        if(!role){if(D.shared?.id===c.id){exits++;Object.assign(D,{on:false,shared:null,role:null});}return;}
-       attempts++;if(!ready)return;mounts++;Object.assign(D,{on:true,shared:c,role});
+       attempts++;if(!ready)return;mounts++;Object.assign(D,{on:true,shared:c,role,seatIndex:index});
      },setCondition(hp){conditionWrites++;if(D.shared)D.shared.hp=hp;},state:()=>({on:D.on,role:D.role,hp:100,x:0,z:0,yaw:0,v:0,alt:0,thrust:0,boost:false,roof:false})};
    new Function("window","performance",source)(w,{now:()=>now});
    const api=w.createNetworkRides({G:{P,scene},send:m=>(sent.push(m),true),hidden:()=>hidden,actor:()=>null,exitAvatar:()=>({x:0,z:0}),invalidate:()=>invalidates++});
@@ -100,6 +100,31 @@ function run(source){
    assert(s.stats().conditionWrites>=1&&s.D.shared.hp===55,"mounted driver's condition still updated");
    s.api.request("leave");
    assert(s.sent.some(m=>m.op==="leave"&&Object.hasOwn(m,"x")),"mounted driver leave retains pose");
+ }
+ // Force the next car to load late while the previously rendered mount still exists.
+ for(const action of ["reset","channel","gone","revoked"]){
+   const s=setup();s.w.Vehicles=s.V;s.api.connect(true,"me",1);sync(s,row());
+   s.setMesh(false);const next=row(1,"me",[],100,"own:me:drone","drone");
+   state(s,next);
+   assert(s.D.shared?.id===row().id&&s.api.mine()?.car.id===next.id,action+" pending swap");
+   if(action==="reset")s.api.reset();
+   if(action==="channel")s.api.connect(true,"me",2);
+   if(action==="gone")s.api.receive({op:"gone",id:row().id});
+   if(action==="revoked")state(s,row(2,null));
+   assert(!s.D.on&&s.stats().exits===1,action+" stale rendered mount released");
+   s.setMesh(true);s.tick();
+   if(action==="gone"||action==="revoked")assert(s.D.shared?.id===next.id&&s.stats().mounts===2,action+" new seat still restored");
+   else assert(!s.D.on&&s.stats().mounts===1,action+" no mount after disconnect");
+ }
+ {
+   const s=setup();s.w.Vehicles=s.V;s.api.connect(true,"me",1);sync(s,row());
+   s.setMesh(false);const next=row(1,"other",["me"],100,"own:other:roadster","roadster");
+   state(s,next);
+   assert(s.D.shared?.id===row().id&&s.D.seatIndex===0,"pending passenger never changes previous driver seat index");
+   s.setMesh(true);s.tick();
+   assert(s.D.shared?.id===next.id&&s.D.role==="passenger"&&s.D.seatIndex===1,"new passenger gets correct index");
+   state(s,row(2,"other",[],100,row().id));
+   assert(s.D.shared?.id===next.id&&s.D.on,"revoking old row never exits new mount");
  }
  return {pass,fail};
 }

@@ -103,7 +103,7 @@ window.createNetworkRides=function({G,send,hidden,actor,exitAvatar,invalidate}){
       }
     }
     const seat=mine();
-    if(seat?.car.id===id)window.Vehicles?.sharedSeat(null,entry.car,entry.mesh,reason);
+    if(seat?.car.id===id||mounted(id))window.Vehicles?.sharedSeat(null,entry.car,entry.mesh,reason);
     for(const [who,s] of seats)if(s.car.id===id)seats.delete(who);
     if(entry.mesh&&entry.mesh!==entry.original?.lease?.mesh){
       window.Vehicles?.paintCondition?.(entry.mesh,100);entry.mesh.removeFromParent();
@@ -165,15 +165,17 @@ window.createNetworkRides=function({G,send,hidden,actor,exitAvatar,invalidate}){
       if(live&&id!==user&&!oldPassengers.includes(id)&&near(c,110))window.Vehicles?.transition(place(e),c,actor(id),i+1);
     }
     const seat=mine(),newBody=actor(row.driver),V=window.Vehicles;
-    if(old?.car.id===c.id&&!seat){
+    // The rendered seat can lag behind the server roster during a vehicle swap.
+    // Revoke the old mount even when the new seat is already pending.
+    if((old?.car.id===c.id&&seat?.car.id!==c.id)||(mounted(c.id)&&row.driver!==user&&!row.passengers.includes(user))){
       if(pendingSeat?.id===c.id)pendingSeat=null;
-      V?.sharedSeat(null,c,e.mesh,reason,newBody,old.index,exit?.id===user?exit.speed:undefined);invalidate();lastPose=null;
+      V?.sharedSeat(null,c,e.mesh,reason,newBody,old?.car.id===c.id?old.index:V?._D?.seatIndex,exit?.id===user?exit.speed:undefined);invalidate();lastPose=null;
     }
     if(seat?.car.id===c.id&&(!old||old.role!==seat.role||old.car.id!==seat.car.id)){
       pendingSeat={id:c.id,role:seat.role,reason:taken?"take":firstTheft?"npc":wasPatrol&&!c.pursuit?"patrol":"enter"};
       mountPendingSeat();invalidate();lastPose=null;poseAt=-Infinity;
     }
-    if(seat?.role==="passenger"&&seat.car.id===c.id&&V?._D)V._D.seatIndex=seat.index;
+    if(seat?.role==="passenger"&&seat.car.id===c.id&&mounted(c.id)&&V._D.role==="passenger")V._D.seatIndex=seat.index;
     if(live&&near(c,110)){
       if(c.driver&&c.driver!==user&&oldDriver!==c.driver&&!taken&&!firstTheft)
         V?.transition(place(e),c,newBody,0);

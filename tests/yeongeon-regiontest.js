@@ -91,6 +91,14 @@ const { chromium } = require('playwright');
     }
     assert.equal(mapRequests.length,0,'cancelled module download must not start a map request');
     assert.equal(await page.evaluate(()=>!!window.Yeongeon.root||window.Yeongeon.loading||window.Yeongeon.active),false);
+    // A disconnected multiplayer session is still multiplayer: no region map request.
+    const modeBlocked=await page.evaluate(async()=>{
+      const mode=window.GwanakMode, original=mode.isSingle;
+      mode.isSingle=()=>false;
+      try{return await window.Yeongeon.enter();}finally{mode.isSingle=original;}
+    });
+    assert.equal(modeBlocked,false,'multiplayer visits must be blocked until channel isolation exists');
+    assert.equal(mapRequests.length,0);
     await openBoard();
     // Keep the request pending while the player cancels. The route is released
     // afterwards, even if browser abort has already terminated the request.
@@ -149,6 +157,18 @@ const { chromium } = require('playwright');
     assert.equal(state.daehanLandmark, true);
     assert.equal(mapRequests.length, beforeSuccess+1, 'successful boarding fetches the map exactly once');
 
+    const saveState=await page.evaluate(()=>{
+      const g=window.__g, save=window.RPGSave;
+      const actual=[g.P.x,g.P.z];
+      const snapshot=save.collect();
+      return {actual,pos:snapshot.character.pos,version:snapshot.version,
+        money:snapshot.character.money,liveMoney:g.P.pay,active:window.Yeongeon.active};
+    });
+    assert.equal(saveState.version,2);
+    assert.equal(saveState.active,true);
+    assert.ok(Math.hypot(saveState.actual[0]-departure[0],saveState.actual[1]-departure[1])>1000);
+    assert.ok(Math.hypot(saveState.pos.x-departure[0],saveState.pos.z-departure[1])<0.15,'v2 save must resume at Gwanak departure, not an unloaded region');
+    assert.equal(saveState.money,saveState.liveMoney,'keep current progression in save');
     await page.evaluate(() => {
       const y = window.Yeongeon, g = window.__g;
       const b = y.records.find(v => v.dong === 'D') || y.records[0];

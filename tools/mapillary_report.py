@@ -29,6 +29,22 @@ def validate(campus, dry, region):
             raise ValueError("Sample outside campus coordinate frame")
     return len(samples)
 
+def validate_inventory(campus, dry, data, region):
+    """Bind a fresh inventory to the exact map and query plan used in this job."""
+    validate(campus, dry, region)
+    if data.get("query_count") != dry["queries"]:
+        raise ValueError("Fresh inventory query count differs from dry run")
+    selected = set(dry["buildings"])
+    expected = [(b.get("d"), b.get("n"), b["c"]) for b in campus["b"]
+                if b.get("c") and (region == "yeongeon" or b.get("d") in selected)]
+    actual = [(b.get("building"), b.get("name"), b.get("center"))
+              for b in data["buildings"]]
+    if len(expected) != len(dry["buildings"]) or [b[0] for b in expected] != dry["buildings"]:
+        raise ValueError("Dry run building list differs from campus selection")
+    if actual != expected:
+        raise ValueError("Fresh inventory building list differs from current campus map")
+    return len(actual)
+
 def summarize(data, region):
     queries, images = data["query_count"], data["unique_images"]
     if data.get("provider") != "Mapillary" or type(queries) is not int or type(images) is not int or queries <= 0 or images < 0:
@@ -54,7 +70,12 @@ def main():
     if mode == "validate":
         print("Validated road samples:", validate(load(sys.argv[2]), load(sys.argv[3]), sys.argv[4]))
     elif mode == "report":
-        print(summarize(load(sys.argv[2]), sys.argv[3]))
+        data = load(sys.argv[2])
+        if len(sys.argv) == 6:
+            validate_inventory(load(sys.argv[4]), load(sys.argv[5]), data, sys.argv[3])
+        elif len(sys.argv) != 4:
+            raise SystemExit("report requires both campus and dry-run paths, or neither")
+        print(summarize(data, sys.argv[3]))
     else:
         raise SystemExit("Unknown report mode")
 

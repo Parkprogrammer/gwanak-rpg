@@ -5,6 +5,7 @@ function run(source){
  function assert(ok,label){if(ok)pass++;else fail.push(label);}
  function setup(ready=true,available=true){
    let now=100, hidden=false, entered=0, attempts=0, mounts=0, exits=0, invalidates=0, conditionWrites=0;
+   let failLeave=false;
    const sent=[], w={}, P={x:0,z:0,yaw:0}, scene={add(m){m.parent=this;}};
    const mk=()=>({position:{y:0},parent:null,visible:true,removeFromParent(){this.parent=null;}});
    const D={on:false,shared:null,role:null};
@@ -16,8 +17,8 @@ function run(source){
    const maps=[];
    class TrackedMap extends Map{constructor(...args){super(...args);maps.push(this);}}
    new Function("window","performance","Map",source)(w,{now:()=>now},TrackedMap);
-   const api=w.createNetworkRides({G:{P,scene},send:m=>(sent.push(m),true),hidden:()=>hidden,actor:()=>null,exitAvatar:()=>({x:0,z:0}),invalidate:()=>invalidates++});
-   return {api,w,V,D,sent,hasHit:id=>maps.some(m=>m.has(id)),setReady:v=>ready=v,setMesh:v=>available=v,setHidden:v=>hidden=v,tick(){now+=300;api.tick(now,.03);},stats:()=>({entered,attempts,mounts,exits,invalidates,conditionWrites})};
+   const api=w.createNetworkRides({G:{P,scene},send:m=>{sent.push(m);if(m.op==="leave"&&failLeave){failLeave=false;return false;}return true;},hidden:()=>hidden,actor:()=>null,exitAvatar:()=>({x:0,z:0}),invalidate:()=>invalidates++});
+   return {api,w,V,D,sent,failNextLeave:()=>failLeave=true,hasHit:id=>maps.some(m=>m.has(id)),setReady:v=>ready=v,setMesh:v=>available=v,setHidden:v=>hidden=v,tick(){now+=300;api.tick(now,.03);},stats:()=>({entered,attempts,mounts,exits,invalidates,conditionWrites})};
  }
  const row=(rev=1,driver="me",passengers=[],hp=100,id="own:me:rover",model="rover")=>({id,model,source:"owned",driver,passengers,hp,rev,v:0,x:0,z:0,yaw:0,alt:0});
  const sync=(s,c)=>s.api.receive({op:"sync",cars:[c]});
@@ -142,6 +143,30 @@ function run(source){
    assert(!s.hasHit("departed-0")&&!s.hasHit("departed-999"),"departed targets not retained in long session");
    s.api.reset();
    assert(!s.hasHit(other),"disconnect clears cooldowns");
+ }
+
+ // GPS can hide the avatar before the first server seat arrives, or while the
+ // socket temporarily rejects a leave packet. Do not mount or spam retries.
+ {
+   const s=setup();s.w.Vehicles=s.V;s.api.connect(true,"me",1);
+   s.setHidden(true);s.tick();sync(s,row());s.tick();s.tick();
+   assert(s.sent.filter(m=>m.op==="leave").length===1,"late hidden seat released exactly once");
+   assert(s.stats().mounts===0,"late hidden seat never mounts");
+   const next=row(1,"me",[],100,"own:me:drone","drone");
+   state(s,next);s.tick();s.tick();s.tick();s.tick();
+   assert(s.sent.filter(m=>m.op==="leave"&&m.id===next.id).length===1,"changed hidden seat released");
+ }
+ {
+   const s=setup();s.w.Vehicles=s.V;s.api.connect(true,"me",1);
+   s.setHidden(true);sync(s,row());s.failNextLeave();s.tick();
+   s.tick();s.tick();s.tick();
+   assert(s.sent.filter(m=>m.op==="leave").length===1,"failed hidden leave retries paced");
+   s.tick();
+   assert(s.sent.filter(m=>m.op==="leave").length===2,"failed hidden leave retried");
+   s.tick();s.tick();s.tick();s.tick();
+   assert(s.sent.filter(m=>m.op==="leave").length===2,"successful hidden leave not repeated");
+   state(s,row(2,null));s.setHidden(false);s.tick();
+   assert(!s.D.on,"acknowledged hidden release never restores seat");
  }
  return {pass,fail};
 }

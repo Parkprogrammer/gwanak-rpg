@@ -4,7 +4,7 @@
 window.createNetworkRides=function({G,send,hidden,actor,exitAvatar,invalidate}){
   const records=new Map(),seats=new Map(),requests=new Map(),hits=new Map();
   const dispatch=[],reported=new Map();
-  let user=null,channel=0,active=false,synced=false,seq=0,suspended=false,lastPose=null,poseAt=-Infinity;
+  let user=null,channel=0,active=false,synced=false,seq=0,suspendedSeat=null,hiddenLeaveAt=-Infinity,lastPose=null,poseAt=-Infinity;
   let pendingSeat=null,worldEntered=false;
   const L=(ko,en)=>window.I18N?.L(ko,en)||ko;
   const get=id=>records.get(id)?.car||null;
@@ -114,7 +114,7 @@ window.createNetworkRides=function({G,send,hidden,actor,exitAvatar,invalidate}){
   function reset(){
     for(const id of records.keys())drop(id,"disconnect");
     requests.clear();hits.clear();seats.clear();dispatch.length=0;reported.clear();
-    user=null;channel=0;active=false;synced=false;suspended=false;lastPose=null;poseAt=-Infinity;pendingSeat=null;worldEntered=false;
+    user=null;channel=0;active=false;synced=false;suspendedSeat=null;hiddenLeaveAt=-Infinity;lastPose=null;poseAt=-Infinity;pendingSeat=null;worldEntered=false;
   }
   function connect(cap,id,ch){
     if(!id||!cap){reset();return;}
@@ -331,10 +331,16 @@ window.createNetworkRides=function({G,send,hidden,actor,exitAvatar,invalidate}){
   function tick(now,dt){
     if(!active)return;
     if(hidden()){
-      if(!suspended&&mine())send({t:"car",op:"leave",id:mine().car.id});
-      suspended=true;return;
+      const id=mine()?.car.id;
+      if(!id){suspendedSeat=null;hiddenLeaveAt=-Infinity;}
+      else if(suspendedSeat!==id&&now>=hiddenLeaveAt){
+        // GPS privacy can precede a late seat sync. Retry failed sends at most once a second.
+        hiddenLeaveAt=now+1000;
+        if(send({t:"car",op:"leave",id}))suspendedSeat=id;
+      }
+      return;
     }
-    suspended=false;
+    suspendedSeat=null;hiddenLeaveAt=-Infinity;
     ensureVehicleWorld();mountPendingSeat();
     for(const [id,p] of requests)if(now-p.at>12000)requests.delete(id);
     // Collision throttles are only useful for 450 ms; do not retain departed player/vehicle ids.

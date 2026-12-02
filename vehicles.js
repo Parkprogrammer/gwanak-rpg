@@ -328,10 +328,11 @@ function summon(id){if(!G)return false;if(D.on)return true;if(!canDrive())return
   const close=parked&&Math.hypot(parked.x-P.x,parked.z-P.z)<(online?7:10);
   const env=id==="drone"?droneEnvironment(P,online?ownKey(id):id):null;
   const accept=(x,z)=>id!=="drone"||DroneClient.canSpawn(x,z,P.yaw,env);
-  const sp=close&&accept(parked.x,parked.z)?[parked.x,parked.z]:findRoadSpot(P.x,P.z,accept);
+  const usePark=close&&accept(parked.x,parked.z);
+  const sp=usePark?[parked.x,parked.z]:findRoadSpot(P.x,P.z,accept);
   if(!sp){toast(id==="drone"?L("드론을 띄울 평평하고 비어 있는 장소가 필요해요.","Find a clear, level launch area."): "🚗 차도 가까이(15m 안)에서만 부를 수 있어요, 인도, 건물 안, 잔디에는 세울 수 없어요");return false;}
-  const yaw=close?parked.yaw:roadYaw(sp[0],sp[1],P.yaw);
-  if(online)return rides().request(existing&&!close?"summon":"drive",{id:ownKey(id),source:"owned",roof:!!S.own[id]?.roof,kind:CAT[id].kind,model:id,x:sp[0],z:sp[1],yaw,hp:condition(existing||S.own[id])});
+  const yaw=usePark?parked.yaw:roadYaw(sp[0],sp[1],P.yaw);
+  if(online)return rides().request(existing&&!usePark?"summon":"drive",{id:ownKey(id),source:"owned",roof:!!S.own[id]?.roof,kind:CAT[id].kind,model:id,x:sp[0],z:sp[1],yaw,hp:condition(existing||S.own[id])});
   const mounted=mount(id,sp[0],sp[1],yaw);
   if(mounted)transition(D.mesh,{x:D.x,z:D.z,yaw:D.yaw,model:id},P.obj,0);
   return mounted;}

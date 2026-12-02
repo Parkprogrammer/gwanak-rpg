@@ -161,5 +161,36 @@ class CandidateTest(unittest.TestCase):
         self.assertEqual(result["sequence"], "abc")
         self.assertIsNone(result["captured_at"])
 
+
+    def test_invalid_computed_geometry_falls_back_to_original(self):
+        b = {"c":[0,0], "p":[[-1,-1],[1,-1],[1,1],[-1,1]]}
+        for bad in ["not an object", {"coordinates":[float("nan"),37.58]},
+                    {"coordinates":[True,37.58]}, {"coordinates":[181,37.58]},
+                    {"type":"LineString","coordinates":[127,37.58]}]:
+            with self.subTest(bad=bad):
+                row = {"id":"123", "computed_geometry":bad,
+                       "geometry":{"type":"Point","coordinates":[127,37.58]}}
+                self.assertEqual(rank(row,b,[127,37.58])["position"], [0,0])
+
+    def test_no_valid_geometry_is_not_a_candidate(self):
+        b = {"c":[0,0], "p":[[-1,-1],[1,-1],[1,1],[-1,1]]}
+        for bad in [None, [], {"coordinates":"ab"}, {"coordinates":[127,91]},
+                    {"coordinates":[127,float("inf")]}]:
+            with self.subTest(bad=bad):
+                self.assertIsNone(rank({"id":"123","geometry":bad},b,[127,37.58]))
+
+    def test_optional_metadata_invalid_values_do_not_poison_score(self):
+        b = {"c":[0,0], "p":[[-1,-1],[1,-1],[1,1],[-1,1]]}
+        row = {"id":"123", "geometry":{"coordinates":[127,37.57999]},
+               "computed_compass_angle":float("nan"), "compass_angle":0,
+               "creator":"unknown", "camera_type":[]}
+        result = rank(row,b,[127,37.58])
+        self.assertIsNotNone(result)
+        self.assertIsNone(result["creator"])
+        self.assertIsNone(result["camera_type"])
+        self.assertEqual(result["heading_error_deg"],0)
+        row["compass_angle"] = float("inf")
+        self.assertIsNone(rank(row,b,[127,37.58])["heading_error_deg"])
+
 if __name__ == "__main__":
     unittest.main()

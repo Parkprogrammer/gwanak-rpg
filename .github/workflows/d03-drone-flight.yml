@@ -13,6 +13,7 @@ on:
       - 'net-rides.js'
       - 'server/world.js'
       - 'tests/d03-drone-client-unit.js'
+      - 'tests/d03-drone-browser.js'
       - 'tests/d03-drone-model-unit.js'
       - 'tests/d03-drone-flight-unit.js'
       - '.github/workflows/d03-drone-flight.yml'
@@ -44,3 +45,15 @@ jobs:
           node --check server/vehicles.js
           node --check tests/d03-drone-server-unit.mjs
           node tests/d03-drone-server-unit.mjs
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/run.js tests/d03-drone-browser.js

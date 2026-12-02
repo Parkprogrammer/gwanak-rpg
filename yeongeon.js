@@ -295,6 +295,17 @@ function teleport(point,yaw){
  const heading=Number.isFinite(yaw)?yaw:0;
  G.faceTrail(Math.sin(heading),Math.cos(heading),38);P.yaw=heading;
 }
+// Roll back without calling teleport again: the same camera/height hook
+// may still be throwing. Keep route references and the pre-transfer pose.
+function captureTravel(G){
+ const P=G.P,state={};
+ for(const key of ['x','z','yaw','mt','route','mtB','inside','outPos','riding','walkFlag'])state[key]=P[key];
+ return {state,position:P.obj.position.clone(),visible:P.obj.visible,camYaw:G.camYaw,camPitch:G.camPitch,camDist:G.camDist,fpv:G.fpv};
+}
+function restoreTravel(G,s){
+ Object.assign(G.P,s.state);G.P.obj.position.copy(s.position);G.P.obj.visible=s.visible;
+ G.camYaw=s.camYaw;G.camPitch=s.camPitch;if(!s.fpv)G.camDist=s.camDist;
+}
 async function enter(departure){
  const G=window.__g,P=G.P;
  departure=departure||{point:[P.x,P.z],yaw:P.yaw};
@@ -307,9 +318,16 @@ async function enter(departure){
  if(!await load())return false;
  // A player who walks away while the asynchronous build runs has not boarded.
  if(!window.GwanakMode?.isSingle?.()||P.inside||P.riding||window.Vehicles?.riding?.()||window.Taxi?.riding?.()||dist([P.x,P.z],API.portalPoint)>=10){disposeRoot();return false;}
- API.departure=departure;
- registerBuildings();API.root.visible=true;API.active=true;
- const p=API.returnPoint||ENTRY;teleport(p,Math.PI);
+ const before=captureTravel(G);
+ try{
+  API.departure=departure;
+  registerBuildings();API.root.visible=true;API.active=true;
+  teleport(API.returnPoint||ENTRY,Math.PI);
+ }catch(error){
+  API.active=false;API.departure=null;removeBuildings();
+  try{restoreTravel(G,before);}finally{disposeRoot();}
+  console.warn("[Yeongeon] arrival failed",error);G.toast("연건 이동에 실패했어요. 다시 시도해 주세요.");return false;
+ }
  window.__g.toast("연건캠퍼스에 도착했어요. 의대와 병원 사이를 둘러보세요.");
  return true;
 }
@@ -333,14 +351,14 @@ function disposeRoot(){
 }
 function leave(){
  const G=window.__g;if(!G||!API.active)return false;
- const P=G.P,back=API.departure,point=back?.point||[G.GATE[0]+14,G.GATE[1]-10];
+ const back=API.departure,point=back?.point||[G.GATE[0]+14,G.GATE[1]-10];
  // Validate while the region is still intact. A failed transfer keeps it usable.
  if(!point.every(Number.isFinite)||!Number.isFinite(G.standingHeight(...point))){
   G.toast("관악 복귀 위치를 확인할 수 없어요. 다시 시도해 주세요.");return false;
  }
- const prior=[P.x,P.z],yaw=P.yaw;API.active=false;
+ const before=captureTravel(G);API.active=false;
  try{teleport(point,back?.yaw??0);}
- catch(error){API.active=true;teleport(prior,yaw);console.warn("[Yeongeon] return failed",error);G.toast("관악 복귀에 실패했어요. 다시 시도해 주세요.");return false;}
+ catch(error){API.active=true;restoreTravel(G,before);console.warn("[Yeongeon] return failed",error);G.toast("관악 복귀에 실패했어요. 다시 시도해 주세요.");return false;}
  removeBuildings();API.departure=null;disposeRoot();
  G.closeCard();G.toast("관악캠퍼스로 돌아왔어요.");return true;
 }

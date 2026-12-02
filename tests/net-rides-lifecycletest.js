@@ -1,0 +1,93 @@
+// Isolated actual net-rides.js; simulated vehicle adapter and transport, no live account.
+// node tests/net-rides-lifecycletest.js [--browser] (Playwright for optional browser cases).
+function run(source){
+ let pass=0,fail=[];
+ function assert(ok,label){if(ok)pass++;else fail.push(label);}
+ function setup(ready=true,available=true){
+   let now=100, hidden=false, entered=0, attempts=0, mounts=0, exits=0, invalidates=0;
+   const sent=[], w={}, P={x:0,z:0,yaw:0}, scene={add(m){m.parent=this;}};
+   const mk=()=>({position:{y:0},parent:null,visible:true,removeFromParent(){this.parent=null;}});
+   const D={on:false,shared:null,role:null};
+   const V={_D:D,sharedReady:()=>ready,enterSharedWorld(){entered++;},sharedModel:()=>available?mk():null,
+     sharedPlace(m,c){m.position.y=c.alt||0;},sharedSeat(role,c,m){
+       if(!role){if(D.shared?.id===c.id){exits++;Object.assign(D,{on:false,shared:null,role:null});}return;}
+       attempts++;if(!ready)return;mounts++;Object.assign(D,{on:true,shared:c,role});
+     },state:()=>({on:D.on,role:D.role,hp:100,x:0,z:0,yaw:0,v:0,alt:0,thrust:0,boost:false,roof:false})};
+   new Function("window","performance",source)(w,{now:()=>now});
+   const api=w.createNetworkRides({G:{P,scene},send:m=>(sent.push(m),true),hidden:()=>hidden,actor:()=>null,exitAvatar:()=>({x:0,z:0}),invalidate:()=>invalidates++});
+   return {api,w,V,D,sent,setReady:v=>ready=v,setMesh:v=>available=v,setHidden:v=>hidden=v,tick(){now+=300;api.tick(now,.03);},stats:()=>({entered,attempts,mounts,exits,invalidates})};
+ }
+ const row=(rev=1,driver="me",passengers=[],hp=100,id="own:me:rover",model="rover")=>({id,model,source:"owned",driver,passengers,hp,rev,v:0,x:0,z:0,yaw:0,alt:0});
+ const sync=(s,c)=>s.api.receive({op:"sync",cars:[c]});
+ const state=(s,c)=>s.api.receive({op:"state",car:c});
+ for(const model of ["rover","quadruped","drone","roadster"]){
+   const s=setup();s.api.connect(true,"me",1);sync(s,row(1,"me",[],100,"own:me:"+model,model));
+   assert(s.stats().mounts===0,model+" before module");
+   s.w.Vehicles=s.V;s.tick();
+   assert(s.stats().mounts===1&&s.D.on,model+" late module restored");
+   s.tick();s.tick();assert(s.stats().mounts===1,model+" no duplicate mount");
+   assert(s.stats().entered===1,model+" enter shared world exactly once");
+ }
+ {
+   const s=setup(false);s.w.Vehicles=s.V;s.api.connect(true,"me",1);sync(s,row());
+   assert(s.stats().entered===0&&s.stats().attempts===0,"not initialized");
+   s.setReady(true);s.tick();assert(s.stats().mounts===1&&s.stats().entered===1,"late init restored");
+ }
+ {
+   const s=setup(true,false);s.w.Vehicles=s.V;s.api.connect(true,"me",1);sync(s,row());
+   s.tick();assert(s.stats().mounts===0,"missing mesh not mounted");
+   s.setMesh(true);s.tick();assert(s.stats().mounts===1,"late mesh restored");
+   s.tick();assert(s.stats().mounts===1,"mesh mount not repeated");
+ }
+ {
+   const s=setup();s.api.connect(true,"me",1);sync(s,row());
+   state(s,row(2,"other",["me"]));s.w.Vehicles=s.V;s.tick();
+   assert(s.stats().mounts===1&&s.D.role==="passenger","latest role restored");
+ }
+ for(const action of ["leave","gone","reset","channel","destroyed"]){
+   const s=setup();s.api.connect(true,"me",1);sync(s,row());
+   if(action==="leave")state(s,row(2,null));
+   if(action==="gone")s.api.receive({op:"gone",id:row().id});
+   if(action==="reset")s.api.reset();
+   if(action==="channel")s.api.connect(true,"me",2);
+   if(action==="destroyed")state(s,row(2,"me",[],0));
+   s.w.Vehicles=s.V;s.tick();assert(s.stats().mounts===0,action+" cancels pending mount");
+ }
+ {
+   const s=setup();s.w.Vehicles=s.V;s.api.connect(true,"me",1);sync(s,row());
+   assert(s.stats().mounts===1,"normal immediate mount");
+   s.D.on=false;s.D.shared=null;s.D.role=null;s.tick();
+   assert(s.stats().mounts===1,"completed mount not replayed after local forced exit");
+ }
+ {
+   const s=setup(true,false);s.w.Vehicles=s.V;s.api.connect(true,"me",1);sync(s,row());
+   Object.assign(s.D,{on:true,role:"driver",shared:{id:"old"}});
+   s.tick();assert(!s.sent.some(m=>m.op==="pose"),"no pose from old vehicle while pending");
+ }
+ {
+   const s=setup();s.api.connect(true,"me",1);sync(s,row());
+   s.w.Vehicles=s.V;s.setHidden(true);s.tick();
+   assert(s.stats().mounts===0,"hidden tick does not mount");
+   state(s,row(2,null));s.setHidden(false);s.tick();
+   assert(s.stats().mounts===0,"hidden leave acknowledgment cancels restore");
+ }
+ return {pass,fail};
+}
+async function main(){
+ const fs=require("node:fs"),path=require("node:path");
+ const source=fs.readFileSync(path.join(__dirname,"..","net-rides.js"),"utf8");
+ function check(label,res){console.log(label,res.pass+" passed",res.fail);if(res.fail.length)process.exitCode=1;}
+ check("V8",run(source));
+ if(process.argv.includes("--browser")){
+   const {chromium}=require("playwright");
+   const browser=await chromium.launch({headless:true});
+   try{
+     for(const options of [{viewport:{width:1280,height:720}},{viewport:{width:390,height:844},isMobile:true,hasTouch:true}]){
+       const page=await browser.newPage(options);
+       try{check(options.isMobile?"mobile Chromium":"desktop Chromium",await page.evaluate(({src,fn})=>new Function("source",fn+";return run(source);")(src),{src:source,fn:run.toString()}));}
+       finally{await page.close();}
+     }
+   }finally{await browser.close();}
+ }
+}
+if(typeof module!=="undefined"&&require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});

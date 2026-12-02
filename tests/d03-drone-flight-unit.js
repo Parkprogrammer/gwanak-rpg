@@ -84,6 +84,17 @@ function regress(api){
   const frozen=api.stepPilot(paused,{ascend:true,throttle:1},0,env);
   ok(frozen.x===paused.x&&frozen.z===paused.z&&frozen.alt===paused.alt&&frozen.v===paused.v&&frozen.yaw===paused.yaw,"paused frame does not change a low pose");
   ok(api.stepPilot(paused,{},0,{...env,roof:()=>undefined})===null,"paused frame still validates environment");
+  const unavailable={...env,ground:()=>{throw Error("region unloaded");}};
+  ok(api.step(start,{lift:1},.1,unavailable)===null,"throwing surface fails closed");
+  ok(!api.canExit(start,unavailable),"throwing surface forbids exit");
+  const unavailableRoof={...env,roof:()=>{throw Error("region unloaded");}};
+  ok(api.step(start,{},.1,unavailableRoof)===null&&!api.canExit(start,unavailableRoof),"throwing roof fails closed");
+  const unavailablePad={...env,landing:()=>{throw Error("region unloaded");}};
+  ok(api.step(start,{},.1,unavailablePad)===null&&!api.canExit(start,unavailablePad),"throwing landing provider fails closed");
+  const tooLow=api.step(start,{forward:1},.1,env);
+  ok(tooLow.blocked&&tooLow.z===0&&tooLow.v===0,"low throttle reports clearance block");
+  const climbing=api.step(start,{lift:1},.1,env);
+  ok(!climbing.blocked&&climbing.alt>0,"unobstructed vertical launch is not blocked");
   return count;
 }
 console.log("PASS: "+regress(globalThis.DroneFlight)+" D-03 flight assertions");

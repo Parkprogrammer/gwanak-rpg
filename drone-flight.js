@@ -32,6 +32,11 @@ globalThis.DroneFlight=(function droneFlight(){
     });
   }
   function footprint(x,z,env){
+    // Region teardown or a transient unavailable terrain provider must not
+    // crash the game frame or authorize a landing on an unknown surface.
+    try{return sampleFootprint(x,z,env);}catch(_){return null;}
+  }
+  function sampleFootprint(x,z,env){
     if(!validEnv(env))return null;
     const b=env.bounds,r=spec.radius;
     if(!Array.isArray(b)||b.length!==4||!b.every(finite)||x-r<b[0]||z-r<b[1]||x+r>b[2]||z+r>b[3])return null;
@@ -85,7 +90,7 @@ globalThis.DroneFlight=(function droneFlight(){
       const minAlt=f.land?0:f.floor-f.ground;
       alt=clamp(lift<0?Math.max(desired,Math.min(alt,minAlt)):desired,0,spec.maxAlt);
       const y=f.ground+alt;
-      if(y<f.floor){v=0;continue;}
+      if(y<f.floor){if(forward>0||v>0)blocked=true;v=0;continue;}
       v=approach(v,forward*spec.maxSpeed,spec.accel*h);
       const nx=x+Math.sin(yaw)*v*h,nz=z+Math.cos(yaw)*v*h;
       const next=footprint(nx,nz,env);

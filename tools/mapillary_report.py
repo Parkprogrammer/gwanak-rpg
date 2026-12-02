@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Validate per-campus dry runs and summarize fresh metadata, not photo reviews."""
+import hashlib
 import json
 import math
 import sys
@@ -29,9 +30,13 @@ def validate(campus, dry, region):
             raise ValueError("Sample outside campus coordinate frame")
     return len(samples)
 
-def validate_inventory(campus, dry, data, region):
+def validate_inventory(campus, dry, data, region, campus_sha256):
     """Bind a fresh inventory to the exact map and query plan used in this job."""
     validate(campus, dry, region)
+    if dry.get("campus_sha256") != campus_sha256 or data.get("campus_sha256") != campus_sha256:
+        raise ValueError("Fresh inventory or dry run differs from campus file hash")
+    if data.get("samples") != dry["samples"]:
+        raise ValueError("Fresh inventory sample coordinates differ from dry run")
     if data.get("query_count") != dry["queries"]:
         raise ValueError("Fresh inventory query count differs from dry run")
     selected = set(dry["buildings"])
@@ -72,7 +77,9 @@ def main():
     elif mode == "report":
         data = load(sys.argv[2])
         if len(sys.argv) == 6:
-            validate_inventory(load(sys.argv[4]), load(sys.argv[5]), data, sys.argv[3])
+            campus_bytes = Path(sys.argv[4]).read_bytes()
+            validate_inventory(json.loads(campus_bytes), load(sys.argv[5]), data, sys.argv[3],
+                               hashlib.sha256(campus_bytes).hexdigest())
         elif len(sys.argv) != 4:
             raise SystemExit("report requires both campus and dry-run paths, or neither")
         print(summarize(data, sys.argv[3]))

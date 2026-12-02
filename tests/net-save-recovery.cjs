@@ -27,3 +27,30 @@ function scenario(mode){
 }
 for(const mode of ["fail","startup-fail","startup-timeout","success","startup-success","delayed"])scenario(mode);
 console.log("PASS: 6 net save recovery scenarios");
+
+/* A routine manual save must not bypass pending recovery; a failed collect
+   must never replace the server blob with rpg:null. Keep ordinary explicit
+   conflict resolution and pre-start public-only saves working. */
+function sendScenario(mode) {
+  const PENDING="gwanak.net.pending", writes=[], messages=[], ST={dev:"qa",lastUp:100};
+  const store=new Map();
+  const localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
+  if(mode.startsWith("pending"))localStorage.setItem(PENDING,JSON.stringify({character:{level:50}}));
+  const held=mode.startsWith("pending")||mode==="conflict-force";
+  const started=mode!=="not-started-force";
+  const RS=()=>({collect(){if(mode.startsWith("throw"))throw Error("test");if(mode.startsWith("null"))return null;return {character:{level:1}};}});
+  const api=new Function("RS","G","localStorage","PENDING","ST","me","saveST","window","gpsHidden","lsBundle","hash","send","myPub","srvNow","Date","held",
+    "let holdSave=held,welcomed=true,wantToast=false,saveSig='',lastSaveAt=0;"+extract("function saveNow(force)","function autoSave()")+";return {saveNow,held:()=>holdSave};")
+    (RS,{toast:m=>messages.push(m)},localStorage,PENDING,ST,{id:"qa"},()=>{},{__rpg:{started}},()=>false,()=>({o:{},full:true}),()=>42,o=>{writes.push(o);return true;},()=>({}),()=>100000,{now:()=>100000},held);
+  const sent=api.saveNow(mode.endsWith("force"));
+  if(mode.startsWith("pending")||mode.startsWith("throw")||mode.startsWith("null")){
+    assert.equal(sent,false,mode);assert.equal(writes.length,0,mode);assert.equal(ST.lastUp,100,mode);
+    if(mode.startsWith("pending")){assert.equal(api.held(),true);assert.equal(JSON.parse(localStorage.getItem(PENDING)).character.level,50);}
+  }else{
+    assert.equal(sent,true,mode);assert.equal(writes.length,1,mode);
+    if(started)assert.equal(JSON.parse(writes[0].blob).rpg.character.level,1);
+    else assert.equal(writes[0].blob,undefined);
+  }
+}
+for(const mode of ["pending-auto","pending-force","throw-auto","throw-force","null-auto","null-force","normal-auto","normal-force","conflict-force","not-started-force"])sendScenario(mode);
+console.log("PASS: 10 net save send guard scenarios");

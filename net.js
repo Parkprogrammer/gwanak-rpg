@@ -602,9 +602,11 @@ for (const t of ["keydown", "pointerdown", "touchstart"]) addEventListener(t, ()
 function saveNow(force) {
   if (!me || !welcomed) return false;
   if (holdSave && !force) return false;
+  if (holdSave && force && localStorage.getItem(PENDING)) { G.toast("서버 세이브 복구 후 저장해 주세요"); return false; }
   const started = !window.__rpg || window.__rpg.started !== false;
   if (!started && !force) return false;
   let rpg = null; try { rpg = RS() ? RS().collect() : null; } catch (e) {}
+  if (started && (!rpg || !rpg.character)) { if (force) G.toast("진행을 읽지 못해 저장하지 않았어요"); return false; }
   // 실제 위치를 숨기는 중이면 세이브 안의 위치도 마지막으로 보낸 자리로 바꿔 넣는다(진짜 좌표를 서버에 남기지 않는다)
   if (rpg && rpg.character && gpsHidden()) { const q = shownPos(); if (q) rpg = { ...rpg, character: { ...rpg.character, pos: { x: +q.x.toFixed(1), z: +q.z.toFixed(1) } } }; else return false; }
   const ls = lsBundle();

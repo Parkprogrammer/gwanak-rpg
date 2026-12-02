@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Mapillary evidence inventory for campus scenery; never edits game geometry."""
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -44,9 +45,17 @@ def query(token, lon, lat):
         with urlopen(req,timeout=25) as f: result=json.load(f)
     except HTTPError as exc:
         raise RuntimeError("Mapillary HTTP "+str(exc.code)) from None
-    except URLError:
+    except (URLError, TimeoutError):
         raise RuntimeError("Mapillary network error") from None
-    if "data" not in result: raise RuntimeError("Mapillary response missing data")
+    except (ValueError, UnicodeError):
+        raise RuntimeError("Mapillary response is not valid JSON") from None
+    # A successful HTTP status alone does not establish that image metadata was returned.
+    if not isinstance(result, dict) or "error" in result or not isinstance(result.get("data"), list):
+        raise RuntimeError("Mapillary response missing valid data list") from None
+    for row in result["data"]:
+        ident = str(row.get("id", "")) if isinstance(row, dict) else ""
+        if not ident.isascii() or not ident.isdigit() or not int(ident):
+            raise RuntimeError("Mapillary response contains invalid image ID") from None
     return result["data"]
 
 def rank(row, building, origin):
@@ -83,19 +92,22 @@ def main():
     parser.add_argument("--dry-run",action="store_true")
     args=parser.parse_args()
     if not 1<=args.max_queries<=250: parser.error("max-queries must be 1..250")
-    campus=json.loads(Path(args.campus).read_text())
+    campus_bytes=Path(args.campus).read_bytes()
+    campus_sha256=hashlib.sha256(campus_bytes).hexdigest()
+    campus=json.loads(campus_bytes)
     buildings=[b for b in campus["b"] if b.get("c") and (args.all_buildings or str(b.get("d")) in args.buildings)]
     if not buildings: parser.error("no matching building numbers")
     samples=sample_roads(campus,[b["c"] for b in buildings])[:args.max_queries]
+    sample_gps=[gps(*p,campus["origin"]) for p in samples]
     if args.dry_run:
-        print(json.dumps(dict(buildings=[b.get("d") for b in buildings],queries=len(samples),samples=[gps(*p,campus["origin"]) for p in samples]),ensure_ascii=False,indent=2));return
+        print(json.dumps(dict(buildings=[b.get("d") for b in buildings],queries=len(samples),samples=sample_gps,campus_sha256=campus_sha256),ensure_ascii=False,indent=2));return
     token=os.environ.get("MAPILLARY_TOKEN","").strip()
     if not token: parser.error("set MAPILLARY_TOKEN in environment (never commit it)")
     if any(ch.isspace() or ord(ch)<32 or ord(ch)>126 for ch in token):
         parser.error("MAPILLARY_TOKEN contains invalid internal whitespace or characters; check GitHub Secret")
     rows={}
-    for p in samples:
-        for row in query(token,*gps(*p,campus["origin"])):
+    for p in sample_gps:
+        for row in query(token,*p):
             if row.get("id"): rows[str(row["id"])]=row
     result=[]
     for b in buildings:
@@ -108,6 +120,7 @@ def main():
             if len(selected)>=12: break
         result.append(dict(building=b.get("d"),name=b.get("n"),center=b["c"],candidates=selected,review="unreviewed"))
     output=dict(schema=1,provider="Mapillary",query_count=len(samples),unique_images=len(rows),buildings=result,
+        campus_sha256=campus_sha256,samples=sample_gps,
         note="Candidates are geometric estimates, not verified visibility. Review photos and licenses before changing scenery.")
     Path(args.output).write_text(json.dumps(output,ensure_ascii=False,indent=2)+"\n")
     print("Wrote evidence for",len(result),"buildings;",len(rows),"unique images.")

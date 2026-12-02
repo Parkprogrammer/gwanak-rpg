@@ -45,7 +45,7 @@ API.ratio=ratio;
 API.level=(kind,base)=>OFF?1:API.bright*Math.min(1,ratio(kind)/(base||0.6));
 // buildings.js 의 정점 속성 blit 값: 정수부 = 용도, 소수부 = 건물 시드
 let hs=s=>{s=String(s);let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0)/4294967296;};
-API.blit=(kind,key)=>kindN(kind)+0.05+0.9*hs(key);
+API.blit=(kind,key)=>kindN(kind)+(5+Math.floor(87*hs(key)))/97;
 API.hash=hs;
 
 const GL_COMMON=`
@@ -77,7 +77,7 @@ const GL_FRAG=`
   vec2 id=floor(nc+1e-4),fc=fract(nc);
   float kind=nlOpt.x,sd=nlOpt.y;
   #ifdef NL_BLIT
-    kind=floor(vBLit+0.001);sd+=fract(vBLit)*97.0;
+    kind=floor(vBLit+0.001);sd+=floor(clamp(vBLit-kind,0.0,0.999)*97.0+0.5);
   #endif
   float r=kind<0.5?nlR.x:kind<1.5?nlR.y:kind<2.5?nlR.z:nlR.w;r=clamp(r/max(nlOpt.z,0.05),0.0,1.0);
   vec2 q=id+vec2(sd*1.618,sd*0.731);

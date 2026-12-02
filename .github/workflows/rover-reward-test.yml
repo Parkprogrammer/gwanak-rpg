@@ -10,6 +10,7 @@ on:
       - 'server/wrangler.toml'
       - 'net.js'
       - 'tests/quadruped-q02-*.*'
+      - 'tests/vehicle-async-session.mjs'
       - 'snupi.js'
       - 'tests/rover-512-reward-*.*'
       - '.github/workflows/rover-reward-test.yml'

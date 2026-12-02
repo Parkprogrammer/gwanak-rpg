@@ -30,7 +30,44 @@ const stale={st:{...a.st},out:[],send(s){this.out.push(JSON.parse(s));}};
 await cars.handle(stale,{op:"exit",id});
 assert.equal(stale.out.at(-1).reason,"session");
 assert.equal(q.driver,"q-owner");
+// Negotiate both wire formats on an occupied Q-02, including after hibernation.
+const compact=connect("q-compact"),legacy=connect("q-legacy"),other=connect("q-other");
+other.st.ch=2;
+world.members.set(1,new Set([a,b,compact,legacy]));
+world.members.set(2,new Set([other]));
+world.bcastCh=(ch,m,exclude,filter)=>{
+  for(const peer of world.members.get(ch)||[])
+    if(peer!==exclude&&(!filter||filter(peer)))peer.send(JSON.stringify(m));
+};
+await cars.handle(compact,{op:"sync",motion:1});
+await cars.handle(legacy,{op:"sync"});
+for(const peer of [compact,legacy]){
+  const snap=peer.out.at(-1);
+  assert.equal(snap.op,"sync");
+  const row=snap.cars.find(c=>c.id===id);
+  assert.equal(row.model,"quadruped");
+  assert.equal(row.driver,"q-owner");
+  assert.deepEqual(row.passengers,[]);
+}
+assert.equal(compact.st.carMotion,true);
+assert.equal(legacy.st.carMotion,false);
+const otherCount=other.out.length;
+// First moving pose is a full refresh; subsequent nearby poses are compact.
+await cars.handle(a,{op:"pose",id,x:1,z:1.1,yaw:0,v:1,hp:87});
+assert.equal(compact.out.at(-1).op,"state");
+await cars.handle(a,{op:"pose",id,x:1,z:1.2,yaw:0,v:1,hp:87});
+const motion=compact.out.at(-1),full=legacy.out.at(-1);
+assert.equal(motion.op,"motion");
+assert.equal(full.op,"state");
+assert.equal(motion.car.id,id);
+assert.equal(motion.car.rev,full.car.rev);
+assert.equal(motion.car.z,full.car.z);
+assert.equal(motion.car.model,undefined,"motion must not overwrite identity");
+assert.equal(motion.car.driver,undefined,"motion must not overwrite seats");
+assert.equal(full.car.model,"quadruped");
+assert.equal(full.car.driver,"q-owner");
+assert.equal(other.out.length,otherCount,"no cross-channel motion");
 await cars.disconnect(a);assert.equal(q.driver,null);assert.equal(db.get("cars:1")[0].model,"quadruped");
 cars=new SharedVehicles(world);await cars.load(cars.room(1));const restored=cars.room(1).cars.get(id);
 assert.equal(restored.hp,87);assert.equal(restored.driver,null);assert.deepEqual(restored.passengers,[]);
-console.log("PASS: Q-02 owner, seat limit, ground altitude, hibernation, stale session, disconnect, parked reload, ride code");
+console.log("PASS: Q-02 owner, seat limit, ground altitude, hibernation, stale session, disconnect, parked reload, ride code, compact and legacy motion, channel isolation");

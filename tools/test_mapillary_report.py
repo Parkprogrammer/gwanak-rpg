@@ -1,5 +1,5 @@
 import unittest
-from mapillary_report import validate, summarize
+from mapillary_report import validate, summarize, validate_inventory
 
 class ReportTest(unittest.TestCase):
     def setUp(self):
@@ -33,6 +33,44 @@ class ReportTest(unittest.TestCase):
     def test_inconsistent_ids(self):
         with self.assertRaises(ValueError):
             summarize({"provider":"Mapillary","query_count":1,"unique_images":0,"buildings":[{"candidates":[{"id":"123"}]}]}, "yeongeon")
+
+    def inventory_fixture(self):
+        campus = {"campus":"yeongeon","origin":[127,37.58],
+                  "b":[{"d":"4","n":"Library","c":[1,2]},
+                       {"n":"Street","c":[3,4]}],"r":[{}]}
+        dry = {"queries":1,"samples":[[127.001,37.58]],"buildings":["4",None]}
+        data = {"query_count":1,"buildings":[
+            {"building":"4","name":"Library","center":[1,2]},
+            {"building":None,"name":"Street","center":[3,4]}]}
+        return campus, dry, data
+
+    def test_fresh_inventory_matches_map(self):
+        self.assertEqual(validate_inventory(*self.inventory_fixture(), "yeongeon"), 2)
+
+    def test_historical_extra_building_rejected(self):
+        campus, dry, data = self.inventory_fixture()
+        data["buildings"].append({"building":None,"name":"Old","center":[5,6]})
+        with self.assertRaises(ValueError):
+            validate_inventory(campus, dry, data, "yeongeon")
+
+    def test_changed_center_rejected(self):
+        campus, dry, data = self.inventory_fixture()
+        data["buildings"][0]["center"] = [2,2]
+        with self.assertRaises(ValueError):
+            validate_inventory(campus, dry, data, "yeongeon")
+
+    def test_query_count_mismatch_rejected(self):
+        campus, dry, data = self.inventory_fixture()
+        data["query_count"] = 2
+        with self.assertRaises(ValueError):
+            validate_inventory(campus, dry, data, "yeongeon")
+
+    def test_gwanak_selected_subset(self):
+        campus, dry, data = self.inventory_fixture()
+        campus["campus"] = "gwanak"
+        dry["buildings"] = ["4"]
+        data["buildings"] = data["buildings"][:1]
+        self.assertEqual(validate_inventory(campus, dry, data, "gwanak"), 1)
 
 if __name__ == "__main__":
     unittest.main()

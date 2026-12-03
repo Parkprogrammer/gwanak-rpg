@@ -57,7 +57,7 @@ function styleOf(b){
 function materials(){
  const make=(color,rough=.82,metal=0)=>new T.MeshStandardMaterial({color,roughness:rough,metalness:metal});
  const m={
-  historic:make("#956653"),brick:make("#a17b68"),hospital:make("#b8c2c2"),institution:make("#c4c1b6"),
+  historic:make("#956653"),brick:make("#a17b68"),hospital:make("#d5d8d4"),institution:make("#c4c1b6"),
   dorm:make("#b69b84"),campus:make("#c4c0b6"),roof:make("#4d5961"),glass:make("#557b8a",.27,.18),
   frame:make("#e0ddd4"),stone:make("#d8d1c3"),road:make("#4d5152"),walk:make("#b6b2a7"),
   terrain:new T.MeshStandardMaterial({vertexColors:true,roughness:.82}),grass:make("#76966b"),park:make("#698b61"),water:make("#638f9e",.28,.05),trunk:make("#6e5947"),leaf:make("#567d52")
@@ -78,7 +78,9 @@ function buildTerrain(data,root,mat){
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
   const x=b[0]+(b[2]-b[0])*i/(n-1),z=b[1]+(b[3]-b[1])*j/(n-1),y=heightAt(x,z)+.025;
   positions.push(x,y,z);const shade=.94+.035*Math.sin(x*.025)*Math.cos(z*.03);
-  c.set(0x78936e);colors.push(c.r*shade,c.g*shade,c.b*shade);
+  // Downtown Yeongeon is paved between buildings (Kakao roadview 2025-07 at the Main Building
+  // drop-off). The base ground is concrete paving; OSM grass, park and wood areas stay green on top.
+  c.set(0x9a978f);colors.push(c.r*shade,c.g*shade,c.b*shade);
   if(i<n-1&&j<n-1){const k=j*n+i;indices.push(k,k+n,k+1,k+1,k+n,k+n+1);}
  }
  const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(positions,3));geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();geo.computeBoundingSphere();

@@ -112,6 +112,38 @@ class YeongeonImporterTests(unittest.TestCase):
 
     def test_known_official_building_alias(self):
         self.assertEqual(MODULE.official_id({"name:ko":"의학도서관"}),"4")
+        self.assertEqual(MODULE.official_id({"name":"서울대학교 치과병원"}),"F")
+        self.assertEqual(MODULE.official_id({"name":"치의학대학원","name:en":"School of Dental Medicine"}),"20")
+        self.assertEqual(MODULE.official_id({"name":"치의학대학원 교육동"}),"22")
+        self.assertEqual(MODULE.official_id({"name":"서울대학교병원 본관","name:en":"Main building"}),"A")
+
+    def test_multipolygon_outer_ways_join_into_one_ring(self):
+        g=lambda *pts:[{"lat":a,"lon":b} for a,b in pts]
+        members=[
+            {"type":"way","role":"outer","geometry":g((0,0),(0,1),(1,1))},
+            {"type":"way","role":"outer","geometry":g((0,0),(1,0),(1,1))},  # reversed join
+            {"type":"way","role":"inner","geometry":g((.2,.2),(.2,.4),(.4,.4),(.2,.2))},
+        ]
+        rings=MODULE.outer_rings(members)
+        self.assertEqual(len(rings),1)
+        self.assertEqual(rings[0][0],rings[0][-1])
+        self.assertEqual(len(rings[0]),5)
+
+    def test_osm_api_xml_keeps_building_multipolygons(self):
+        xml=XML.replace(b"</osm>",b"""
+  <way id="20"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/></way>
+  <relation id="30">
+    <member type="way" ref="20" role="outer"/>
+    <tag k="type" v="multipolygon"/><tag k="building" v="hospital"/><tag k="name" v="\xec\x84\x9c\xec\x9a\xb8\xeb\x8c\x80\xed\x95\x99\xea\xb5\x90\xeb\xb3\x91\xec\x9b\x90 \xeb\xb3\xb8\xea\xb4\x80"/>
+  </relation>
+</osm>""")
+        with mock.patch.object(MODULE,"urlopen",return_value=FakeResponse(xml)):
+            raw=MODULE.request_osm_map(37.5765,126.996,37.5845,127.0065)
+        relation=next(e for e in raw["elements"] if e["type"]=="relation")
+        self.assertEqual(relation["tags"]["building"],"hospital")
+        rings=MODULE.outer_rings(relation["members"])
+        self.assertEqual(len(rings),1)
+        self.assertEqual(len(rings[0]),5)
 
 if __name__=="__main__":
     unittest.main()

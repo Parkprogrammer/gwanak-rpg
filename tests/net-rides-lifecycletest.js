@@ -197,6 +197,37 @@ function run(source){
    for(let i=0;i<8;i++)s.tick();
    assert(s.sent.filter(m=>m.op==="sync").length===1,"received snapshot cancels retry");
  }
+ // A queued sync may never get a server snapshot (server load failure or lost response).
+ {
+   const s=setup();s.api.connect(true,"me",1);
+   const count=()=>s.sent.filter(m=>m.op==="sync").length;
+   for(let i=0;i<16;i++)s.tick();
+   assert(count()===1,"queued sync waits five seconds for snapshot");
+   s.tick();assert(count()===2,"missing snapshot retries");
+   for(let i=0;i<33;i++)s.tick();
+   assert(count()===2,"snapshot retry backs off ten seconds");
+   s.tick();assert(count()===3,"second missing snapshot retries");
+   for(let i=0;i<66;i++)s.tick();
+   assert(count()===3,"snapshot retry backs off twenty seconds");
+   s.tick();assert(count()===4,"third missing snapshot retries");
+   for(let i=0;i<99;i++)s.tick();
+   assert(count()===4,"snapshot retry caps at thirty seconds");
+   s.tick();assert(count()===5,"capped interval retries");
+   sync(s,row(1,null));
+   for(let i=0;i<120;i++)s.tick();
+   assert(count()===5&&s.api.enabled(),"snapshot stops retry");
+ }
+ {
+   const s=setup();s.api.connect(true,"me",1);
+   for(let i=0;i<17;i++)s.tick();
+   s.api.connect(true,"me",2);
+   const count=()=>s.sent.filter(m=>m.op==="sync").length;
+   for(let i=0;i<16;i++)s.tick();
+   assert(count()===3,"new channel resets old response timer");
+   s.tick();assert(count()===4,"new channel retries after five seconds");
+   s.api.reset();for(let i=0;i<120;i++)s.tick();
+   assert(count()===4,"disconnect cancels missing snapshot retries");
+ }
  return {pass,fail};
 }
 async function main(){

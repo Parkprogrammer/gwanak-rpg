@@ -5,7 +5,7 @@ window.createNetworkRides=function({G,send,hidden,actor,exitAvatar,invalidate}){
   const records=new Map(),seats=new Map(),requests=new Map(),hits=new Map();
   const dispatch=[],reported=new Map();
   let user=null,channel=0,active=false,synced=false,seq=0,suspendedSeat=null,hiddenLeaveAt=-Infinity,lastPose=null,poseAt=-Infinity;
-  let pendingSeat=null,worldEntered=false,syncRetryAt=Infinity;
+  let pendingSeat=null,worldEntered=false,syncRetryAt=Infinity,syncResponseWait=5000;
   const L=(ko,en)=>window.I18N?.L(ko,en)||ko;
   const get=id=>records.get(id)?.car||null;
   const mine=()=>seats.get(user)||null;
@@ -114,7 +114,7 @@ window.createNetworkRides=function({G,send,hidden,actor,exitAvatar,invalidate}){
   function reset(){
     for(const id of records.keys())drop(id,"disconnect");
     requests.clear();hits.clear();seats.clear();dispatch.length=0;reported.clear();
-    user=null;channel=0;active=false;synced=false;suspendedSeat=null;hiddenLeaveAt=-Infinity;lastPose=null;poseAt=-Infinity;pendingSeat=null;worldEntered=false;syncRetryAt=Infinity;
+    user=null;channel=0;active=false;synced=false;suspendedSeat=null;hiddenLeaveAt=-Infinity;lastPose=null;poseAt=-Infinity;pendingSeat=null;worldEntered=false;syncRetryAt=Infinity;syncResponseWait=5000;
   }
   function connect(cap,id,ch){
     if(!id||!cap){reset();return;}
@@ -125,9 +125,10 @@ window.createNetworkRides=function({G,send,hidden,actor,exitAvatar,invalidate}){
     sendSync(performance.now());
   }
   function sendSync(now){
-    // Retry only a locally rejected send, not a successfully queued snapshot request.
+    // A queued WebSocket send is not a snapshot acknowledgment. Back off until a snapshot arrives.
     const sent=send({t:"car",op:"sync",motion:1,...(window.Vehicles?.droneReady?.()&&window.__net?.supportsDrone?.()?{drone:1}:{})});
-    syncRetryAt=sent?Infinity:now+1000;
+    syncRetryAt=now+(sent?syncResponseWait:1000);
+    if(sent)syncResponseWait=Math.min(30000,syncResponseWait*2);
   }
   function apply(row,live,exit){
     if(!row?.id||!Array.isArray(row.passengers))return;

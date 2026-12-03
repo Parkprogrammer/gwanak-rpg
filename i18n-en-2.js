@@ -9326,3 +9326,19 @@ I18N.add({
 "\"그럼 나도 54000개\"":"\"Then 54,000 for me too\"",
 "둘이 합쳐 십만 팔천 개를 주문하러 갔다. 배식구에서 조리원님이 물으셨다. \"소스는 따로 드려요?\" 우리가 졌다. 두 개만 받았다.":"We went to order 108,000 between us. At the counter the cook asked, \"Sauce on the side?\" We lost. We took two.",
 });
+
+/* 공대 밴드 단풍, 플레이어 건의 반영 */
+I18N.add({
+ "공대 밴드 단풍": "Danfung Engineering Band",
+ "가을합주단": "Autumn Ensemble",
+ "공과대학 밴드 동아리. 실제 동방은 36동 B102호, 합주실은 B101호이며 정기 공연과 합주 활동을 한다. 게임에서는 학생회관의 동아리 메뉴에서 활동할 수 있다.": "An engineering band club. Its real clubroom is Bldg 36 B102 and rehearsal room is B101, with regular concerts and rehearsals. In the game, activities are available through the Student Center club menu.",
+ "단풍의 실제 합주실은 어디에 있을까?": "Where is Danfung's actual rehearsal room?",
+ "36동 B101호": "Bldg 36 B101",
+ "중앙도서관 열람실": "Central Library reading room",
+ "대운동장 관중석": "Main Athletic Field stands",
+ "합주 호흡": "Ensemble rhythm",
+ "낭만 획득 +10%": "Romance gains +10%",
+ "정기 합주": "Band rehearsal",
+ "낭만 +4, 평판 +1": "Romance +4, reputation +1",
+ "서로의 박자를 맞추니 한 곡이 완성됐다.": "Everyone found the same rhythm, and the song came together."
+});

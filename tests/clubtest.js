@@ -9,6 +9,8 @@ const p=await b.newPage({viewport:{width:1100,height:700}});const errs=[];
 p.on('pageerror',e=>errs.push('pageerror: '+e.message));p.on('console',m=>{if(m.type()==='warning'&&/RPG|clubs/.test(m.text()))errs.push('warn: '+m.text().slice(0,200));});
 await p.goto(URL,{waitUntil:'commit'});await p.waitForFunction(()=>window.__g&&window.Clubs&&window.__rpg&&__rpg.started,null,{timeout:300000});await p.waitForTimeout(800);
 await p.evaluate(()=>{try{window.GameMenu&&GameMenu.hideTitle();}catch(_){}window.__clubAuto=true;__g.closeCard();RPG._.R.queue.length=0;});
+const df=await p.evaluate(()=>Clubs.DATA.CLUBS.find(c=>c.id==='danfung'));
+ok('Danfung club',!!df&&df.cat==='stage'&&df.at==='SU'&&df.q.length===4,df);
 const d=await p.evaluate(()=>{const D=Clubs.DATA;return {n:D.CLUBS.length,uniq:new Set(D.CLUBS.map(c=>c.id)).size,alias:D.CLUBS.every(c=>c.a&&c.a!==c.n),skills:D.CLUBS.every(c=>c.pas&&c.act&&c.q.length===4),btn:!!document.getElementById('clubBtn')};});
 ok('데이터: 동아리 30곳 이상, id 중복 없음, 가명, 스킬, 퀴즈, HUD 버튼',d.n>=30&&d.uniq===d.n&&d.alias&&d.skills&&d.btn,d);
 // 연감 1장: 간사 → 부스 2 → 가입 → 활동

@@ -65,11 +65,11 @@ function facadeAtlas(SW,SH){
   const stone=(x0,y0,mx,Y,base,dark)=>{const pw=1.2*mx,ph=0.65*my;g.fillStyle=dark||"#a8a6a1";g.fillRect(x0,y0,TW,TH);
     for(let y=y0+TH;y>y0-ph;y-=ph)for(let x=x0;x<x0+TW;x+=pw){const k=0.986+rnd()*0.032;const b=base;g.fillStyle=`rgb(${b[0]*k|0},${b[1]*k|0},${b[2]*k|0})`;g.fillRect(x+1.2,y-ph+1.2,pw-2.4,ph-2.4);}
     for(let i=0;i<TW*TH/90;i++){const v=rnd()<0.5?70:250;g.fillStyle=`rgba(${v},${v},${v},${0.03+rnd()*0.05})`;g.fillRect(x0+rnd()*TW,y0+rnd()*TH,1+rnd()*2,1+rnd()*2);}};
-  const STN=[208,201,197];
+  const STN=[202,183,177];
   // 청록 유리(창살 n칸), 짙은 프레임, 들인 그늘. lit = 발광맵에 켜 그림
   const glassWin=(x,y,w,h,n,tint)=>{const f=0.1*my;g.fillStyle="#2c3134";g.fillRect(x-f*0.2,y-f*0.2,w+f*0.4,h+f*0.4);
     const gx=x+f,gy=y+f,gw=w-2*f,gh=h-2*f;const gd=g.createLinearGradient(0,gy,0,gy+gh);
-    const T0=tint||["#9fd6da","#4ea3ad","#2b7380"];gd.addColorStop(0,T0[0]);gd.addColorStop(0.5,T0[1]);gd.addColorStop(1,T0[2]);g.fillStyle=gd;g.fillRect(gx,gy,gw,gh);
+    const T0=tint||["#b1cbca","#688e92","#405f67"];gd.addColorStop(0,T0[0]);gd.addColorStop(0.5,T0[1]);gd.addColorStop(1,T0[2]);g.fillStyle=gd;g.fillRect(gx,gy,gw,gh);
     for(let k=0;k<n;k++){const px=gx+gw*k/n;g.fillStyle=`rgba(230,248,250,${0.06+rnd()*0.12})`;g.beginPath();g.moveTo(px+gw/n*0.15,gy);g.lineTo(px+gw/n*0.45,gy);g.lineTo(px+gw/n*0.25,gy+gh);g.lineTo(px,gy+gh);g.closePath();g.fill();}
     g.fillStyle="#2c3134";for(let k=1;k<n;k++)g.fillRect(gx+gw*k/n-f*0.35,gy,f*0.7,gh);
     g.fillStyle="rgba(0,0,0,0.35)";g.fillRect(gx,gy,gw,f*0.9);
@@ -177,6 +177,12 @@ function windowBay(A,pa,pc,n,tile,base,shade,height,detail={}) {
     quad(A,...vertices);
   };
   FacadeOpening.surround(emit,width,height,opening);
+  if(detail.openAir){
+    FacadeOpening.write((kind,points,normal)=>{
+      if(kind==="reveal")emit(kind,points,normal);
+    },opening,"inset");
+    return;
+  }
   FacadeOpening.write(emit,opening);
   // The street photograph shows a dark ventilator at the end of each ribbon.
   if(detail.vent){
@@ -228,11 +234,15 @@ function build(){
   let gmin=1e9;for(const v of P)gmin=Math.min(gmin,gh(v[0],v[1]));
   const FMIN=-Math.max(0,Math.ceil((YF-(gmin-0.6))/FH-0.02));
   const YTOP=YF+NF*FH,YR=YTOP+0.15,YPAR=YTOP+1.05;
-  const BAY={[E_NB]:3.6,[E_EAST]:4.28,[E_TOWER]:3.3,[E_FRONT]:6.68,[E_SIDE]:3.6,5:3.6,6:3.6,7:3.6};
+  const BAY={[E_NB]:3.6,[E_EAST]:4.28,[E_TOWER]:3.3,[E_FRONT]:6.68,[E_SIDE]:3.6,5:3.1,6:3.6,7:3.6};
   const bay=i=>BAY[i]||3.6;
   /* 1. 위 층(2~5층): 외곽선 그대로. 유리탑 변은 비움 */
   const middle=(k,nb)=>k===Math.floor(nb/2);
+  // In the campus-map courtyard photo, five office windows precede a narrow
+  // corner with three open landings. Both the courtyard and end wall are cut.
+  const atLanding=(i,k,nb)=>(i===5&&k===0)||(i===E_SIDE&&k===nb-1);
   const upTile=(i,k,nb)=>{
+    if(atLanding(i,k,nb))return -1;
     if(i===E_TOWER)return -1;
     if(i===E_NB)return middle(k,nb)?TILE.SIDE:TILE.STONE;
     if(i===E_FRONT)return TILE.RIB;
@@ -252,10 +262,39 @@ function build(){
   for(let f=0;f<4;f++){
     const y=courtBase+f*courtFH;
     nWall+=band(F,P,{y0:y,y1:y+courtFH,bay,tile:(i,k,nb)=>{
-      if(i<5||i===6&&middle(k,nb))return -1;
+      if(i<5||atLanding(i,k,nb)||i===6&&middle(k,nb))return -1;
       return TILE.PUNCH;
     },detail:(i,k)=>i===6?{ratio:.37,bottom:1.31,top:2.35,verticals:[.52]}:
       {ratio:.83,bottom:.88,top:2.98,verticals:[k%2?.22:.76]}});
+  }
+  nWall+=band(F,P,{y0:courtBase,y1:YF+FH,bay,tile:(i,k)=>i===5&&k===0?TILE.STONE:-1});
+  {
+    const endOfBay=edge=>{
+      const count=Math.round(eDir(edge)[2]/bay(edge));
+      return lerp2(P[5],P[edge===5?6:4],1/count);
+    };
+    const corner=P[5],court=endOfBay(5),end=endOfBay(E_SIDE);
+    const inner=[court[0]+end[0]-corner[0],court[1]+end[1]-corner[1]];
+    const floor=YF+FH,rise=(YTOP-floor)/3;
+    function trimBetween(a,b,y,height,depth,material,shade){
+      const dx=b[0]-a[0],dz=b[1]-a[1];
+      box(Tm,lerp2(a,b,.5),y,Math.hypot(dx,dz),height,depth,Math.atan2(dz,dx),material,shade);
+    }
+    trimBetween(court,inner,floor,YTOP-floor,.12,TR.STONE,.64);
+    trimBetween(inner,end,floor,YTOP-floor,.12,TR.STONE,.64);
+    const slab=[corner,court,inner,end];
+    for(let level=0;level<3;level++){
+      const y=floor+level*rise;
+      flat(Tm,slab,y+.25,TR.STONE,.70);
+      flat(Tm,slab,y+rise-.15,TR.STONE,.55,true);
+      for(const [edge,a,b] of [[5,corner,court],[E_SIDE,end,corner]]){
+        const outward=N[edge],opening={openAir:true,ratio:.76,bottom:.61,top:rise-1.22,depth:.24};
+        windowBay(F,a,b,outward,TILE.PUNCH,y,.91,rise,opening);
+        const left=add2(lerp2(a,b,.11),outward,-.20),right=add2(lerp2(a,b,.89),outward,-.20);
+        for(const rail of [.90,1.25])trimBetween(left,right,y+rail,.045,.055,TR.DARK,.75);
+        for(const t of [.05,.50,.95])box(Tm,lerp2(left,right,t),y+.59,.045,.70,.045,0,TR.DARK,.75);
+      }
+    }
   }
   /* 2. Sheltered street lobby and solid courtyard plinth. The campus-map photo
      shows four window courses, small square lights beside the stair, and a

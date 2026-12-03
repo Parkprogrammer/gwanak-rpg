@@ -91,7 +91,7 @@ def cleanname(snu,osm,dn):
   if not n and dn:n=dn+'동'
   return n
 bs=[]
-def addb(ringids,tags,way_id=None):
+def addb(ringids,tags,way_id=None,relation_id=None):
   cs=coords(ringids)
   if len(cs)<3:return
   pts=[P(*c) for c in cs]
@@ -105,14 +105,14 @@ def addb(ringids,tags,way_id=None):
   h=None
   try:h=float(re.sub('[^0-9.]','',tags.get('height','')) or 'x')
   except:pass
-  bs.append({'n':n,'en':tags.get('name:en'),'lv':lv,'hgt':h,'p':pts,'c':[round(cx,1),round(cz,1)],'osm':tags,'way_id':way_id,'in':incampus(cx,cz)})
+  bs.append({'n':n,'en':tags.get('name:en'),'lv':lv,'hgt':h,'p':pts,'c':[round(cx,1),round(cz,1)],'osm':tags,'way_id':way_id,'relation_id':relation_id,'in':incampus(cx,cz)})
 for wid,(ids,tags) in ways.items():
   if 'building' in tags and tags['building']!='no' and ids[0]==ids[-1]:addb(ids,tags,wid)
 for rid,rel in rels.items():
   t=rel[1]
   if 'building' in t and t.get('type')=='multipolygon':
     rr=rings(rel)
-    if rr:addb(rr[0],t)
+    if rr:addb(rr[0],t,relation_id=rid)
 print('buildings',len(bs))
 # match SNU map points (by containment, else nearest centroid within 30 m)
 used=set()
@@ -134,6 +134,18 @@ for dn,x in SM.items():
         best.setdefault('alias',[]).append(dn);continue
     best['dn']=dn;best['snu']=x['name'];best['snuen']=x.get('ename');best['mfl']=x.get('up',0)
 print('matched',sum(1 for b in bs if 'dn' in b),'of',len(SM))
+# OSM footprint IDs and SNU numbers agree in project/data/osm/buildings.geojson.
+# The map search can omit a building or return a POI in the adjacent hospital.
+surveyed_ways={'389628347':'30','377154957':'30-2','167665986':'109','439707885':'111'}
+for b in bs:
+  if b['way_id'] in surveyed_ways:
+    b['dn']=surveyed_ways[b['way_id']]
+  elif b['relation_id']=='9741477' and pip(154.1,-679.4,b['p']):
+    b['dn']='80-1'
+if any(b.get('dn')=='80-1' for b in bs):
+  for b in bs:
+    if b.get('dn')=='80' and '80-1' in b.get('alias',[]):
+      b['alias']=[a for a in b['alias'] if a!='80-1'] or None
 out_b=[]
 for b in bs:
   name=cleanname(b.get('snu'),b['n'],b.get('dn'))
@@ -175,6 +187,19 @@ for b in bs:
   # Preserve surveyed elevated structures, including the school connectors over pedestrian paths.
   if b['osm'].get('layer')=='1' and (b['way_id']=='436516329' or b['osm'].get('bridge')=='yes'):
     out_b[-1].update({'osmWay':int(b['way_id']),'layer':1})
+# The as-built plan for 56-1 retained a narrow link at the north end of 56.
+# The older OSM stair and footway occupied the construction site. Keep both
+# ends connected, with a landing on the west walk in front of the B1 doors.
+physics_walks={
+  '248013966': ([[-0.8, 525.9], [5.5, 511.9], [14.2, 489.9], [30.2, 449.2], [36.6, 432.8], [38.2, 428.9]],
+                [[-0.8, 525.9], [5.5, 511.9], [14.2, 489.9], [30.2, 449.2], [36.2, 433.7], [30.9, 431.2]]),
+  '248013971': ([[36.6, 432.8], [55.6, 440.8], [54.4, 443.7]],
+                [[36.2, 433.7], [54.9, 442.3], [54.4, 443.7]]),
+  '248013972': ([[66.7, 440.3], [38.2, 428.9]],
+                [[66.7, 440.3], [63.5, 446.3], [54.9, 442.3]]),
+  '251713862': ([[38.2, 428.9], [47.7, 406]],
+                [[30.9, 431.2], [35.3, 421.8], [39.7, 412.3], [47.7, 406]]),
+}
 rs=[];ar=[];po=[]
 AREA_KEYS=('leisure','natural','landuse','amenity')
 for wid,(ids,tags) in ways.items():
@@ -182,10 +207,12 @@ for wid,(ids,tags) in ways.items():
     cs=coords(ids)
     if len(cs)<2:continue
     points=[P(*c) for c in cs]
+    if wid in physics_walks and points==physics_walks[wid][0]:
+      points=physics_walks[wid][1]
     road={'t':tags['highway'],'n':tags.get('name'),'p':points,'tu':1 if tags.get('tunnel') in('yes','building_passage') else 0}
     if wid=='456540230' and points[3:5]==[[410.0,206.7],[419.1,191.3]]:
-      # The mapped lane shares 10-1's west wall. Centre it in the five-metre corridor.
-      road['displayPath']=points[:3]+[[407.9,205.5],[416.9,190.0]]+points[5:]
+      # The service lane passes below both teaching wings, as seen from the two roadview portals.
+      road['displayPath']=points[:2]+[[389.1,257.3],[397.1,245.8],[403.8,233.8],[415.6,212.6],[425.4,194.9],[426.5,192.4],[425.5,190.2]]+points[5:]
     if wid=='481915891' and points[4:5]==[[154.3,1531.7]]:
       # Round the eastern turning corner on the 302 piloti service loop.
       road['displayPath']=points[:4]+[[149.9,1530.7],[151.8,1530.9],[153.1,1530.3],[153.9,1529.1],[154.0,1527.2]]+points[5:]
@@ -197,7 +224,11 @@ for wid,(ids,tags) in ways.items():
       # The 2024 Haedong centre replaced the eastern part of this parking parcel.
       points=[[3.0,1265.5],[26.0,1265.5],[26.0,1298.5],[30.9,1314.6],[34.8,1328.0],
               [41.0,1328.0],[48.5,1340.2],[38.0,1344.2],[32.0,1337.6],[3.0,1337.6]]
-    ar.append({'t':t,'n':tags.get('name'),'p':points})
+    # Alumni News (no. 562): the former Gwanak Pool is a paved rest area.
+    name=tags.get('name')
+    if wid=='481940214' and t=='swimming_pool':
+      t,name='square','옛 관악풀장 쉼터'
+    ar.append({'t':t,'n':name,'p':points})
 for rid,rel in rels.items():
   t=rel[1]
   if t.get('type')=='multipolygon' and 'building' not in t and any(k in t for k in AREA_KEYS):
@@ -208,12 +239,48 @@ for nid,(lon,lat,tags) in nodes.items():
   if not t:continue
   if not(W<lon<E and S<lat<N):continue
   po.append({'t':t,'n':tags.get('name'),'c':P(lon,lat)})
+# The photographed northern forecourt links the mapped footway to 57's main entrance.
+rs.append({'t':'footway','n':None,'p':[[184.4, -444.3], [185.8, -430.3], [184.2, -420.3], [183.9, -415.9]],'tu':0})
+# The September 2025 street view between 27 and 28 shows a paved sloping path.
+# Tie its two ends to the existing south service road and the east-side footway.
+rs.append({'t':'pedestrian','n':None,'p':[[-89.1,504.2],[-92.7,495.3],[-91.0,486.8],[-86.4,474.9],[-80.2,461.1],[-75.3,455.0]],'tu':0})
+# The LG research building's service forecourt branches east from the research park lane.
+# Naver's July 2022 drive passes between the canopies and ends under the glass wing.
+rs.append({'t':'service','n':None,'p':[[800.4,-405.8],[809.5,-405.3],[817.6,-409.4],[824.4,-416.2],[833.4,-417.8],[844.3,-420.4],[854.1,-423.4]],'tu':0})
+# Paved parking access between the south wall of 142 and the north end of 29.
+rs.append({'t':'service','n':None,'p':[[212.2,621],[215.1,620.5],[222.5,620],[231.4,620.9],[236.0,621.3]],'tu':0})
+# 2025-09 canteen walk: the service lane ends where the yellow pavers and wide stairs branch.
+for road in rs:
+  if road['p'][-2:]==[[-35.0,516.4],[-9.4,514.8]] and road['t']=='service':
+    road['p']=road['p'][:-1]
+  if road['p']==[[-43.3,523.7],[-42.5,514.5]] and road['t']=='steps':
+    road.update(p=[[-37.8,527.2],[-35.0,516.4]],width=6.8)
+rs.append({'t':'pedestrian','n':None,'p':[[-35,516.4],[-22.1,515.6],[-9.4,514.8]],'tu':0,'width':6.6})
+# The last standalone garage access node at 300 ends inside the timber portal on the September 2025 panorama.
+for road in rs:
+  if road['p']==[[119.4,1209.9],[121.7,1210.2],[136.8,1213.8]]:
+    road['p']=[[119.4,1209.9],[123.7,1215.65],[128.5,1217.62],[133.7,1219.75],[138.3,1221.63]]
+# The 2025 panorama drives around the east/south edges of the practice field to the instrument yard.
+rs.append({'t':'service','n':None,'p':[[313.4,649.2],[311.3,655.3],[308.1,667.7],[305.0,680.4],[301.3,686.7],[301.2,693.3],[297.0,693.4],[285.7,697.0],[274.2,698.8]],'tu':0})
+# The hotel map previously covered the parked cars in front of the west entrance.
+for house in out_b:
+  if house['n']=='게스트하우스' and abs(house['c'][0]-807.5)<6:
+    house.update(p=[[797.2, -638.0], [807.7, -608.5], [824.0, -615.3], [811.9, -644.3]],c=[810.2, -626.5])
+# Social Sciences service drive. The mouth is photographed beside the 83 sign,
+# then two separate September 2025 panoramas follow the parking lane between 16 and 83.
+# Share the actual junction with the existing drive and crossing footway.
+for road in rs:
+  for index,(a,b) in enumerate(zip(road['p'], road['p'][1:])):
+    if a==[55.6,-246] and b==[40.8,-256.8]:
+      road['p'].insert(index+1,[49.3, -250.6])
+      break
+rs.append({'t': 'service', 'n': None, 'p': [[49.3, -250.6], [47.5, -248.0], [48, -245.6], [48.7, -238.1], [47.1, -225.3], [41.2, -205.3], [32.0, -176.2]], 'tu': 0, 'width': 6.2})
 out={'origin':[LON0,LAT0],'bounds':[x0,z0,x1,z1],'hm':{'n':G+1,'v':hm},'b':out_b,'r':rs,'a':ar,'poi':po,'campus':cb,
  'attr':'Map data © OpenStreetMap contributors (ODbL 1.0). Building numbers and floors: 서울대학교 캠퍼스맵(map.snu.ac.kr). Elevation: Mapzen Terrain Tiles on AWS (SRTM/NASA and others).'}
 # OSM에 아직 없는 신축 건물(tools/extra_buildings.json, 예: 303동 해동첨단공학관) 덧붙이기
 import os,sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from add_extra_buildings import merge, write_campus
-print('extra buildings',merge(out))
+merge(out, only={'303','73'})  # Preserve original saved indices before the veterinary wing.
 # The veterinary hospital multipolygon has two distinct outer rings. Keep the second
 # after the existing additional buildings to preserve saved game building indices.
 vet_way='386891111'
@@ -225,6 +292,7 @@ if any(typ=='way' and ref==vet_way and role=='outer' for typ,ref,role in rels.ge
     out_b.append({'n':'수의대부속동물병원 중앙 건물','d':None,'al':None,'en':'Veterinary Medical Teaching Hospital, central wing',
       'fl':3,'h':12.6,'hs':'photo-estimate','p':ring,'c':center,'k':'other','wingOf':'80','in':incampus(*center),
       'mat':'brick','col':None,'rcol':None,'osmWay':int(vet_way),'osmRelation':9741477})
+print('extra buildings',merge(out))
 write_campus(out, 'campus_new.json')
 print(len(out_b),len(rs),len(ar),len(po),x0,z0,x1,z1,min(hm),max(hm))
 print(collections.Counter(b['hs'] for b in out_b))

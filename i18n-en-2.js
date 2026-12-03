@@ -3,6 +3,26 @@
    키는 화면에 나오는 한국어, 숫자는 {#}, 아무 글자는 {s}. 새 콘텐츠는 가능하면 여기보다 I18N.L(ko,en)이나 데이터 en 필드로. */
 /* Campus building references, physical signs, and photo views. */
 I18N.add({
+  "약대시약창고": "College of Pharmacy Reagent Storage",
+  "위험물옥내저장소": "Hazardous Materials Storage",
+  "수의대시약보관창고": "College of Veterinary Medicine Reagent Storage",
+  "폐기물창고": "Waste Storage",
+  "방가로1": "Bungalow 1",
+  "방가로3": "Bungalow 3",
+  "10-1  교육정보관  Education Information Hall": "10-1  Education Information Hall",
+  "서울대 학교 사진과 항공 지붕": "SNU campus photographs and aerial roof outlines",
+  "호암창고": "Hoam Storage Building",
+  "호암교수회관관리실": "Hoam Faculty House Management Office",
+  "서울시 건축물대장 표제부, 행정대학원 57동 층별 안내": "Seoul building register and the Graduate School of Public Administration floor guide for Building 57",
+  "행정대학원 57-1동 층별 안내, 지하 2층, 지상 5층": "Graduate School of Public Administration Building 57-1 floor guide, two basement levels and five floors above ground",
+  "서울대 캠퍼스맵 128동 외관 사진": "SNU campus map exterior photograph of Building 128",
+  "서울시 건축물대장 표제부, 지상 5층 지하 1층": "Seoul building register, five floors above ground and one basement level",
+  "위험": "Danger",
+  "안전하게": "Safely",
+  "기본 외관": "Standard exterior",
+  "야외조각실습장2": "Outdoor Sculpture Studio 2",
+  "야외조각실습장1": "Outdoor Sculpture Studio 1",
+  "김철수 물리관": "Kim Cheolsu Physics Building",
   "교내셔틀": "Campus Shuttle",
   "신림동": "Sillim-dong",
   "입구역": "Entrance Station",
@@ -3368,7 +3388,7 @@ I18N.add({
 "대운동장 축구장":"Main Stadium soccer field",
 "대운동장 옆 농구장":"Basketball court by the Main Stadium",
 "야구장":"Baseball field",
-"제4식당 옆 농구장":"Basketball court by Cafeteria 4",
+"기숙사삼거리 농구장, 풋살장":"Dorm Junction basketball and futsal courts",
 "학군단 운동장":"ROTC practice field",
 "관악사 운동장 (풋살, 축구)":"Gwanaksa field (futsal, soccer)",
 "301동 옆 농구장":"Basketball court by Bldg 301",
@@ -9184,6 +9204,9 @@ I18N.add({
   "출발했던 관악 정류장으로 복귀합니다.": "Return to the Gwanak shuttle stop where you boarded.",
   "정류장 가까이에서 다시 선택해 주세요.": "Move closer to the shuttle stop and try again.",
   "관악 복귀 위치를 확인할 수 없어요. 다시 시도해 주세요.": "Couldn't find your return stop on Gwanak Campus. Try again.",
+  "옛 관악풀장 쉼터": "Former Gwanak Pool Rest Area",
+  "유전공학연구소 인근의 옛 수영장. 벽 일부를 남기고 바닥에 포석을 깔아 쉬어 가는 공간이 되었다.": "A former pool near the Institute of Molecular Biology and Genetics. A section of wall survives beside the paved rest area.",
+  "서울대학교 자연과학대학 {#}, 총동창신문 제{#}호 현장 사진": "SNU College of Natural Sciences ({#}) and field photographs in SNU Alumni News, issue {#}.",
   "관악캠퍼스로 돌아왔어요.": "You're back on Gwanak Campus."
 });
 

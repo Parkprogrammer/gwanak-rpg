@@ -166,6 +166,9 @@ body.touch #hint kbd,body.touch .keys{display:none}
 <script src="campus-register.js"></script>
 <script src="sports-pad.js"></script><!-- 체육시설 바닥 다듬기: campus.json 고도에서 운동장, 코트 자리만 평평하게(본문 스크립트보다 먼저), ?sports=0 끄기 (sports-pad.js) -->
 <script src="mountain-terrain.js"></script>
+<script src="pond-terrain.js"></script>
+<script src="parking-917.js"></script>
+<script src="parking-220.js"></script>
 <script src="engineering-falls.js"></script>
 <script src="mountain-summit.js"></script>
 <script src="mountain-streams.js"></script>
@@ -366,7 +369,7 @@ const LP=(v,s)=>{try{window.LoadingLines&&LoadingLines.progress&&LoadingLines.pr
         delete path.nodeSteps;
       }
     }
-    D=campus;MountainTerrain.applyCampus(D);window.SportsPads?.prepareStadium?.(D);window.SportsPads?.preparePracticeGround?.(D);window.EngTowers?.prepareGround(D);D.hiking=hiking;D.landCover=landCover;D.canopyImage=canopyImage;LP(40,"사진첩 펴는 중");
+    D=campus;MountainTerrain.applyCampus(D);window.SportsPads?.prepareStadium?.(D);window.SportsPads?.prepareCourts?.(D);window.SportsPads?.preparePracticeGround?.(D);window.EngTowers?.prepareGround(D);D.hiking=hiking;D.landCover=landCover;D.canopyImage=canopyImage;LP(40,"사진첩 펴는 중");
     PM.mark("campus.json");
     if(document.readyState==="loading")await new Promise(done=>document.addEventListener("DOMContentLoaded",done,{once:true}));
     [PHOTOS,CRS]=await Promise.all([jf("photos/photos.json").catch(()=>[]),jf("courses.json").catch(()=>null)]);
@@ -379,11 +382,12 @@ const LP=(v,s)=>{try{window.LoadingLines&&LoadingLines.progress&&LoadingLines.pr
 function start(){
 /* ───────── 지형 ───────── */
 const [X0,Z0,X1,Z1]=D.bounds,GN=D.hm.n,HV=D.hm.v,BASE=40;
-const practice=window.SportsPads?.rotc,stadium=window.SportsPads?.stadium,falls=window.EngineeringFalls;
+const practice=window.SportsPads?.rotc,stadium=window.SportsPads?.stadium,courts=window.SportsPads?.courts,falls=window.EngineeringFalls,pond=window.Jahayeon,formerPool=window.FormerPoolSite;
 function campusHeight(x,z,heights=HV,triangles=false){const u=clamp((x-X0)/(X1-X0),0,1)*(GN-1),v=clamp((z-Z0)/(Z1-Z0),0,1)*(GN-1);
   const c=Math.min(GN-2,Math.floor(u)),r=Math.min(GN-2,Math.floor(v)),fu=u-c,fv=v-r;
   const k=r*GN+c,a=heights[k],b=heights[k+GN],d=heights[k+1],e=heights[k+GN+1];
   if(heights===HV&&stadium?.heightAt){const y=stadium.heightAt(x,z);if(y!=null)return y;}
+  if(heights===HV&&courts){const y=courts.heightAt(x,z);if(y!=null)return y;}
   if(heights===HV&&practice){
     const y=practice.heightAt?.(x,z);if(y!=null)return y;
     if(!practice.mount)triangles=triangles||practice.edge(x,z)<=0;
@@ -392,12 +396,14 @@ function campusHeight(x,z,heights=HV,triangles=false){const u=clamp((x-X0)/(X1-X
   return a*(1-fu)*(1-fv)+d*fu*(1-fv)+b*(1-fu)*fv+e*fu*fv-BASE;}
 window.ZoneEng?.gradeEngineerHouse?.(D,campusHeight(12,1483.9)+BASE);
 const onCampus=(x,z)=>x>=X0&&x<=X1&&z>=Z0&&z<=Z1;
-function hAt(x,z){if(window.Yeongeon?.active&&window.Yeongeon.contains(x,z))return window.Yeongeon.heightAt(x,z);const basin=falls?.heightAt?.(x,z);if(basin!=null)return basin;return !onCampus(x,z)&&MountainTerrain.contains(x,z)?MountainTerrain.heightAt(x,z):campusHeight(x,z);}
+function hAt(x,z){if(window.Yeongeon?.active&&window.Yeongeon.contains(x,z))return window.Yeongeon.heightAt(x,z);const basin=falls?.heightAt?.(x,z)??pond?.heightAt?.(x,z)??formerPool?.heightAt?.(x,z)??window.Parking917?.heightAt?.(x,z)??window.ResearchParking?.heightAt?.(x,z);if(basin!=null)return basin;return !onCampus(x,z)&&MountainTerrain.contains(x,z)?MountainTerrain.heightAt(x,z):campusHeight(x,z);}
 function walkable(x,z){return onCampus(x,z)||MountainTerrain.contains(x,z)||(window.Yeongeon?.active&&window.Yeongeon.contains(x,z));}
 function standingHeight(x,z){
   if(window.Yeongeon?.active&&window.Yeongeon.contains(x,z))return window.Yeongeon.heightAt(x,z);
   if(window.Roads?.surfaceH)return Roads.surfaceH(x,z);
-  const water=falls?.walkHeight?.(x,z);if(water!=null)return water;
+  const garageFloor=window.Parking917?.surface(x,z)??window.ResearchParking?.insideFloor(x,z);if(garageFloor!=null)return garageFloor;
+  const water=falls?.walkHeight?.(x,z)??pond?.walkHeight?.(x,z);if(water!=null)return water;
+  if(x>163&&x<189&&z>-243&&z<-216){const y=window.SculptureStudios?.floorAt(x,z);if(y!=null)return y;}
   if(x>7&&x<16&&z>1469&&z<1494)return window.ZoneEng?.entry310Floor?.(x,z)??hAt(x,z);
   return hAt(x,z);
 }
@@ -423,7 +429,7 @@ const TX=x=>(x-X0)*sx,TZ=z=>(z-Z0)*sz;
     }else{r+=sh*24;g+=sh*23;b+=sh*17;}d[k]=r;d[k+1]=g;d[k+2]=b;d[k+3]=255;}
   c.putImageData(img,0,0);tc.imageSmoothingEnabled=true;tc.drawImage(sm,0,0,TEX,tex.height);sm.width=sm.height=0;}
 /* 잔디밭(grass, park, garden)은 바탕 땅(158,176,130)보다 밝은 연두(#a3c47f)라 정문 예술 공원, 버들골, 수목원이 넓게 형광빛이었다(매시간 17회차). 바탕보다 조금 더 푸르되 밝기는 비슷하게 */
-const ACOL={wood:"#5d7d4c",forest:"#5d7d4c",scrub:"#7c9660",shrubbery:"#7f9e62",grass:"#8fae72",park:"#8cab70",garden:"#91b075",pitch:"#7fae6a",stadium:"#c9b48a",water:"#6aa6c8",swimming_pool:"#77c0dc",parking:"#bdb9b0",residential:null,school:null,industrial:"#b9b2a6",university:null};
+const ACOL={wood:"#5d7d4c",forest:"#5d7d4c",scrub:"#7c9660",shrubbery:"#7f9e62",grass:"#8fae72",park:"#8cab70",garden:"#91b075",pitch:"#7fae6a",stadium:"#c9b48a",water:"#6aa6c8",swimming_pool:"#77c0dc",square:"#938d80",parking:"#bdb9b0",residential:null,school:null,industrial:"#b9b2a6",university:null};
 function poly(pts){tc.beginPath();pts.forEach((p,i)=>i?tc.lineTo(TX(p[0]),TZ(p[1])):tc.moveTo(TX(p[0]),TZ(p[1])));tc.closePath();}
 const stadiumPads=window.SportsPads?.pads.filter(p=>p.cluster==="track")||[];
 const stadiumPolygons=new Set(stadiumPads.map(p=>p.P));
@@ -440,7 +446,7 @@ for(const a of D.a){const col=ACOL[a.t];if(!col||!a.p.some(inBounds)||stadiumPol
     a.p.forEach(([x,z],i)=>i?fallsMapWater.lineTo(x,z):fallsMapWater.moveTo(x,z));fallsMapWater.closePath();
     continue;
   }
-  tc.fillStyle=col;poly(a.p);tc.fill();
+  tc.fillStyle=a.t==="water"&&a.n==="도림천"?"#657e76":col;poly(a.p);tc.fill();
   if(a.t==="pitch"||a.t==="stadium"){tc.strokeStyle="#f2eee0aa";tc.lineWidth=1.2;tc.stroke();}}
 // Bake the surveyed outlines into the minimap and the ground seen beyond sports LOD.
 if(stadiumPads.length){
@@ -501,7 +507,7 @@ const walkwayColors={paving_stones:"#eee5cc",asphalt:"#d8d3c6",concrete:"#b8b4aa
   earth:"#a18668",dirt:"#a18668",ground:"#a18668",unpaved:"#a18668",rock:"#aaa39a",
   sand:"#c9b893",grass_paver:"#a6ab95",gravel:"#a69d8d",compacted:"#af997c"};
 const surveyWays=window.CampusRoadSurvey?.ways||{};
-const walkwayWidth=(r,i)=>parseFloat(surveyWays[i]?.width)||walkwayWidths[r.t]||RW[r.t]||3;
+const walkwayWidth=(r,i)=>r.width||parseFloat(surveyWays[i]?.width)||walkwayWidths[r.t]||RW[r.t]||3;
 const walkwaySurface=(r,i)=>surveyWays[i]?.surface||(/^(path|track)$/.test(r.t)?"earth":r.t==="steps"?"concrete":r.t==="cycleway"?"asphalt":"paving_stones");
 const trailSurfaces=new Set(["earth","dirt","ground","unpaved","compacted","gravel","fine_gravel","sand"]);
 function groundWalkway(road,i){
@@ -581,7 +587,12 @@ const gg=new THREE.PlaneGeometry(X1-X0,Z1-Z0,GN-1,GN-1);gg.rotateX(-Math.PI/2);
 gg.translate((X0+X1)/2,0,(Z0+Z1)/2);
 const ground=new THREE.Mesh(gg,new THREE.MeshLambertMaterial({map:groundTex}));ground.receiveShadow=true;scene.add(ground);practice?.mount?.(ground,(x,z)=>campusHeight(x,z,HV,true),BASE);
 stadium?.mount(ground,(x,z)=>campusHeight(x,z,HV,true),BASE);
+courts?.mount(ground,(x,z)=>campusHeight(x,z,HV,true),BASE);
 falls?.mount(D,ground,(x,z)=>campusHeight(x,z,HV,true));
+pond?.mount(D,ground,(x,z)=>campusHeight(x,z,HV,true));
+formerPool?.mount(D,ground,(x,z)=>campusHeight(x,z,HV,true));
+window.Parking917?.mount(D,ground,(x,z)=>campusHeight(x,z,HV,true));
+window.ResearchParking?.mount(D,ground,(x,z)=>campusHeight(x,z,HV,true));
 const mountainGround=MountainTerrain.mount({scene,renderer,D,hAt,campusHeight,BASE});
 
 /* ───────── 건물 ───────── */
@@ -633,9 +644,9 @@ D.b.forEach((b,idx)=>{
   if(b.p.length<3)return;
   const k=(b.n&&/학생회관/.test(b.n))?"food":b.k;
   let minG=1e9,maxG=-1e9;for(const p of b.p){const h=hAt(p[0],p[1]);minG=Math.min(minG,h);maxG=Math.max(maxG,h);}
-  const gazebo=b.shelterType==="gazebo";
-  const clearance=gazebo?b.h-.2:b.layer>0?3.3*b.layer:0;
-  const H=gazebo ? .2 : clearance?Math.max(2.9,b.h-clearance):b.h+(maxG-minG);
+  const openShelter=b.shelterType==="gazebo"||b.shelterType==="workshop";
+  const clearance=openShelter?b.h-.2:b.layer>0?3.3*b.layer:0;
+  const H=openShelter ? .2 : clearance?Math.max(2.9,b.h-clearance):b.h+(maxG-minG);
   const baseY=clearance?maxG+clearance:minG-.3;
   const geo=BuildingGeometry.shell(b.p,H,clearance>0);
   const style=styleOf(k,b.n,idx,b.d);const m=new THREE.Mesh(geo,MATS[style]);m.position.y=baseY;m.castShadow=true;m.receiveShadow=true;scene.add(m);
@@ -670,7 +681,7 @@ function freshmanTT(college){const own=c=>c.college===college&&isUG(c)&&c.year<=
 function pip(x,z,pts){let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i][0],zi=pts[i][1],xj=pts[j][0],zj=pts[j][1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))ins=!ins;}return ins;}
 const GRID=40,bgrid=new Map();const gkey=(x,z)=>Math.floor(x/GRID)+","+Math.floor(z/GRID);
 for(const b of B){for(let gx=Math.floor(b.bb[0]/GRID);gx<=Math.floor(b.bb[2]/GRID);gx++)for(let gz=Math.floor(b.bb[1]/GRID);gz<=Math.floor(b.bb[3]/GRID);gz++){const k=gx+","+gz;if(!bgrid.has(k))bgrid.set(k,[]);bgrid.get(k).push(b);}}
-function buildingAt(x,z,pad=0){const external=window.Yeongeon?.buildingAt?.(x,z,pad);if(external)return external;const annex=window.ZoneHumSoc?.lawCourtAt?.(x,z);if(annex)return annex;const l=bgrid.get(gkey(x,z));if(!l)return null;for(const b of l){if(b.collapsed)continue;if(x<b.bb[0]-pad||x>b.bb[2]+pad||z<b.bb[1]-pad||z>b.bb[3]+pad)continue;if(pip(x,z,b.p)&&!b.walkThrough?.(x,z,pad))return b;}return null;}
+function buildingAt(x,z,pad=0){if(x>128&&x<148&&z>1208&&z<1234&&window.B300?.garageWall?.(x,z,pad)){const owner=BYDONG.get("300");if(owner&&!owner.collapsed)return owner;}if(x>279&&x<314&&z> -349&&z< -300&&window.ResearchParking?.blocked(x,z,pad)){const owner=BYDONG.get("220");if(owner&&!owner.collapsed)return owner;}if(x>392&&x<425&&z>85&&z<122){const west=window.ZoneArts?.junctionWall?.(x,z,pad);if(west&&!west.collapsed)return west;}if(x>272&&x<285&&z>-599&&z< -577){const wall=window.ZoneSouth?.biotechWallAt?.(x,z,pad);if(wall&&!wall.collapsed)return wall;}if(x>635&&x<686&&z>22&&z<68){const link=window.ZoneSouth?.graduateLinkAt?.(x,z,pad);if(link&&!link.collapsed)return link;}const external=window.Yeongeon?.buildingAt?.(x,z,pad);if(external)return external;const annex=window.ZoneHumSoc?.lawCourtAt?.(x,z);if(annex)return annex;if(x>173&&x<183&&z>-429&&z< -414){const wall=window.ZoneSouth?.administrationWall?.(x,z,pad);if(wall&&!wall.collapsed)return wall;}const l=bgrid.get(gkey(x,z));if(!l)return null;for(const b of l){if(b.collapsed)continue;if(x<b.bb[0]-pad||x>b.bb[2]+pad||z<b.bb[1]-pad||z>b.bb[3]+pad)continue;if(pip(x,z,b.p)&&!b.walkThrough?.(x,z,pad))return b;}return null;}
 
 let TREES=null;
 /* 나무: OSM 숲, 공원 면 + 관악산 사면, 건물과 길은 피함 */
@@ -679,7 +690,8 @@ let TREES=null;
   const garage=BYDONG.get("331");if(garage){const [x0,z0,,z1]=garage.bb;g.fillStyle="#fff";g.fillRect((x0-6-X0)*k,(z0-Z0)*k,6*k,(z1-z0)*k);}// 331동 서측 정비차량 진입로
   // The north forecourt of the Zelkova daycare is paved up to the yellow playroom.
   const daycareApron=D.daycareApron=[[664,-470],[669,-480],[681,-485],[692,-475],[689,-463]];
-  g.fillStyle="#fff";g.beginPath();daycareApron.forEach(([x,z],i)=>i?g.lineTo((x-X0)*k,(z-Z0)*k):g.moveTo((x-X0)*k,(z-Z0)*k));g.closePath();g.fill();
+  const guestApron=D.hoamGuestApron=[[797.2,-638],[807.7,-608.5],[796.4,-604.5],[785.9,-634]];
+  g.fillStyle="#fff";for(const apron of [daycareApron,guestApron]){g.beginPath();apron.forEach(([x,z],i)=>i?g.lineTo((x-X0)*k,(z-Z0)*k):g.moveTo((x-X0)*k,(z-Z0)*k));g.closePath();g.fill();}
   for(const b of B){if(!b.walkThrough)continue;g.beginPath();b.p.forEach(([x,z],i)=>i?g.lineTo((x-X0)*k,(z-Z0)*k):g.moveTo((x-X0)*k,(z-Z0)*k));g.closePath();g.fill();}
   const road=g.getImageData(0,0,RM,rmz).data;rc.width=rc.height=0;const onRoad=(x,z)=>road[(Math.floor((z-Z0)*k)*RM+Math.floor((x-X0)*k))*4]>0;
   const vegetationAreas=D.landCover?/^(park|garden)$/:/wood|forest|scrub|park|garden|grass/;
@@ -795,7 +807,10 @@ function astar(s,t,carOnly,nodes=NODES,adj=ADJ,edgesAt){
   for(let v=t;v!==s;){v=routeParent[v];path.push(v);}
   return path.reverse();
 }
-for(const b of B)b.door=nearestNode(b.c[0],b.c[1]);
+for(const b of B){
+  const entrance=b.dong==="57"?[183.9,-415.9]:b.c;
+  b.door=nearestNode(entrance[0],entrance[1]);
+}
 
 /* ───────── 장소 고르기 ───────── */
 const find=re=>NAMED.find(b=>re.test(b.name));
@@ -806,6 +821,15 @@ const LIBS=NAMED.filter(b=>b.k==="library");
 const DORMS=NAMED.filter(b=>b.k==="dorm");
 const CLUBS=NAMED.filter(b=>b.k==="club");
 const LIB=find(/^중앙도서관/)||LIBS[0],SU=find(/학생회관/),ADMIN=find(/^행정관/);
+// The bookstore wing's inward-facing wall borders the open student fair courtyard.
+if(SU){
+  const a=SU.p[4],b=SU.p[5],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+  const center=[(a[0]+b[0])/2,(a[1]+b[1])/2],normal=[-dz/length,dx/length];
+  SU.fairCourt={center,normal,spot(out,along=0,radius=2){
+    const x=center[0]+normal[0]*out-normal[1]*along,z=center[1]+normal[1]*out+normal[0]*along;
+    return window.PlacementFix?.spot?.(x,z,radius) || [x,z];
+  }};
+}
 const poiBy=re=>D.poi.find(p=>p.n&&re.test(p.n));
 const GATE=(poiBy(/^서울대정문$/)||{c:[-237,-398]}).c;
 const OUT_GATE={name:"정문 밖",label:"정문 밖",hidden:true,c:GATE,door:nearestNode(GATE[0],GATE[1]),occ:0,k:"out"};
@@ -1712,7 +1736,6 @@ if(HK("init",window.__g)!==true)welcome();
 <script src="balance.js"></script><!-- 부정 보상 막기, 난이도: 같은 대상 반복 감소, 하루 상한, 연타, 배속 악용, 시드 고정, 성장 곡선, 생활비, window.Balance (balance.js) -->
 <script src="lib-stairs.js"></script><!-- 중도 대계단: 덧땅(채우기만)에 묻힌 폭 25m 화강석 계단, 층계참 둘, 경사 난간벽, 가로수 두 줄과 관목 띠, 걷는 높이, 차 진입 막기, ?libstairs=0 끄기 (lib-stairs.js) -->
 <script src="landmarks.js"></script><!-- 랜드마크, 조형물, 조경: 총장잔디, 아크로, 자하연, 폭포, 기념탑, OSM 계단, window.Landmarks (landmarks.js) -->
-<script src="snu-bear.js"></script>
 <script src="icons.js"></script><!-- 아이템, UI 아이콘 SVG 약 100종, window.Icons.get(id) (icons.js, icons/) -->
 <script src="shuttle.js"></script><!-- 셔틀 길찾기 API: 걷기, 셔틀 비교, 자동 탑승/하차, window.Shuttle (shuttle.js) -->
 <script src="road-east-details.js"></script><script src="road-engineering-details.js"></script><script src="roads.js"></script><!-- 도로, 보도: 차선, 연석 인도, 횡단보도, 보행 신호, 가로수 자리, NPC는 인도로, window.Roads, ?roads=0 끄기 (roads.js) -->
@@ -1734,14 +1757,14 @@ if(HK("init",window.__g)!==true)welcome();
 <script src="kyujanggak.js"></script><!-- 규장각(103동) 절차 모델: 한옥 팔작지붕, 원기둥 회랑, 띠창, 계단식 기단 테라스, 기와 담, 표지석, ?kyu=0 끄기 (kyujanggak.js) -->
 <script src="sangsan.js"></script><!-- 상산수리과학관(129동): 원통형 석재 타워, 곡면 저층부, 입구 캐노피, 현판, 소나무, ?sangsan=0 끄기 (sangsan.js) -->
 <script src="central-library.js"></script><!-- 중앙도서관 본관, 관정관 절차 모델: 노출 콘크리트 깊은 창과 차양 띠, 샴페인 패널과 파란 유리 픽셀 외벽, 관통 포털과 터널 계단, 필로티 열주, 옥상 설비, window.CentralLib, ?clib=0 끄기 (central-library.js) -->
-<script src="ibk-center.js"></script><!-- IBK커뮤니케이션센터(64동): 나무 세로 루버, 지그재그 콘크리트 계단 띠, 기운 흰 측벽, 유리 로비, 테라스, 벽 글자 (ibk-center.js) -->
+<!-- IBK커뮤니케이션센터(64동): 나무 세로 루버, 지그재그 콘크리트 계단 띠, 기운 흰 측벽, 유리 로비, 테라스, 벽 글자 (ibk-center.js) -->
 <script src="b303.js"></script><!-- 303동 해동첨단공학관: 흰 모듈 패널 날개동, 경사 유리 아트리움과 낙엽송 목구조, 태양광 지붕, 광장과 데크 계단, 도로 위 다리와 엘리베이터 타워, 312동 트러스 다리, 서쪽 주차장, window.B303, ?b303=0 끄기 (b303.js) -->
 <script src="eng-towers.js"></script><!-- 공대 301동, 302동 랜드마크: 유리 커튼월 탑, 패널 띠 동, 빨간 X(엑박), 초록 옥상, 원경 LOD, ?eng=0 끄기 (eng-towers.js) -->
 <script src="student-hall-loader.js"></script><!-- 학생회관(63동): 1층 필로티와 유리 상가, 벽돌 허리벽과 띠창, 콘크리트 층 띠, 아크로폴리스 쪽 현수막, ?shall=0 끄기 (student-hall.js) -->
 <script src="moa.js"></script><!-- 서울대학교미술관 MoA(151동) 절차 모델: 경사에 뜬 U글라스 상자, 가운데 코어, 유리 로비, 경사로, ?moa=0 끄기 (moa.js) -->
 <script src="admin-hall.js"></script><!-- 행정관(60동) 절차 모델: 가로 보와 세로 루버, 두꺼운 처마, 화강석 열주와 필로티, 앞 계단, 국기 게양대, ?admin=0 끄기 (admin-hall.js) -->
 <script src="zone-match.js"></script><!-- 구역 사진 대조 디테일: 자하연 호안석, 바위 비탈 꽃 관목, 밧줄 울타리, 분수 물줄기, 오리, 사회대 앞 관목, 버들골 버드나무, 벤치, 볼라드 등, 관악사 가로수, 데이터사이언스 앞 소나무 화단, window.ZoneMatch, ?zm=0 끄기 (zone-match.js) -->
-<script src="dure.js"></script><!-- 두레문예관(67동): 곡면 녹청 유리 커튼월, 석재 줄눈 판, 계단식 매스와 옥상 유리띠, 현판, 화강석 계단 광장, 화단, 구형 가로등, ?dure=0 끄기 (dure.js) -->
+<!-- 두레문예관(67동): 곡면 녹청 유리 커튼월, 석재 줄눈 판, 계단식 매스와 옥상 유리띠, 현판, 화강석 계단 광장, 화단, 구형 가로등, ?dure=0 끄기 (dure.js) -->
 <script src="gate-plaza.js"></script><!-- 정문 광장: 절차 정문(ㄱ, ㅅ, ㄷ), 판석, 교표 인레이, 천창, 석벽, T자 가로등, 진입로 유도선과 노면 글자, 광장 지형 고르기, window.GatePlaza, ?gplaza=0 끄기 (gate-plaza.js) -->
 <script src="gate-fence.js"></script><!-- 정문 옆 관악산 쪽 울타리와 나무 띠: 진입로 서쪽 인도 바깥 철제 난간, 볼라드, 나무 세 줄, 난간 충돌(쥐구멍 둘), window.GateFence, ?fence=0 끄기 (gate-fence.js) -->
 <script src="nature-kit.js"></script><!-- 식물원, 등산로 공용 도구: 나무꼴, 물 재질, 글자 아틀라스, 거리 인스턴서 (nature-kit.js) -->
@@ -1752,13 +1775,12 @@ if(HK("init",window.__g)!==true)welcome();
 <script src="b75.js"></script><!-- 75동 융합관, 75-1동 제3학생식당: 벽돌 기단, 석재 핀 격자, 유리 박스, 석재 패널, 녹색 커튼월, 계단 광장, 데크, window.B75, ?b75=0 끄기 (b75.js) -->
 <script src="b500.js"></script><!-- 자연대 500동 단지: 붉은 벽돌 띠창 날개동, 사선 유리 계단실, 덮인 회랑, 입구 캐노피와 SCIENCE 사인, 벽돌 광장, 풋살장 (b500.js) -->
 <script src="munhwa.js"></script><!-- 73동 문화관 2026년 공사 현장. 완공 조감도 ?munhwa=preview, 일반 모델 ?munhwa=0 -->
-<script src="b300.js"></script><!-- 300동 유회진 학술정보관: 짙은 회색 타일과 세로 유리 틈, 1층 나무 루버, 지붕 태양광, 곡면 저층부와 옥상 데크, window.B300, ?b300=0 끄기 (b300.js) -->
+<!-- 쉬는 틈에 세우는 300동 유회진 학술정보관: 짙은 회색 타일과 세로 유리 틈, 1층 나무 루버, 지붕 태양광, 곡면 저층부와 옥상 데크, window.B300, ?b300=0 끄기 (b300.js) -->
 <script src="b200.js"></script><!-- 농생대 200동, 203동 절차 모델: 붉은 벽돌 판상 동 두 개(ㄱ자), 녹색 유리 커튼월 띠, 저층 유리 매스와 흰 처마 캐노피, 숫자 사인, 초승달 조형물, 벽돌 포장 광장, window.B200, ?b200=0 끄기 (b200.js) -->
-<script src="sk-hall.js"></script><!-- SK경영관(58동): 붉은 벽돌 두 동, 세로로 긴 삼각 돌출창, 반원 매스와 깊이 들인 입구, 둥근 천창, window.SKHall, ?skh=0 끄기 (sk-hall.js) -->
+<!-- SK경영관(58동): 붉은 벽돌 두 동, 세로로 긴 삼각 돌출창, 반원 매스와 깊이 들인 입구, 둥근 천창, window.SKHall, ?skh=0 끄기 (sk-hall.js) -->
 <script src="zone-natsci.js"></script><!-- 자연대, 약대 구역 건물: 18, 19동 붉은 벽돌과 흰 띠, 유리 계단탑, 22~27동 갈색 벽돌 흰 격자와 처마 난간, 25-1, 26, 28, 56동, 약학관 20, 21, 29, 141, 142, 143동, window.ZoneNatsci, ?natsci=0 끄기 (zone-natsci.js) -->
 <script src="zone-arts.js"></script><!-- 미대, 음대, 사범대, 생활과학대, 박물관, 체육관, 학생회관, 교수회관 동 절차 모델(사진 참고): 벽돌, 석재, 사범대 흰 격자, 유리 커튼월, 옥상 정원, 74동 유리 프리즘, 76-1 주차건물, 인공암벽, 숫자 표지, window.ZoneArts, ?zarts=0 끄기 (zone-arts.js) -->
 <script src="zone-humsoc.js"></script><!-- 인문대, 사회대, 경영대, 법대 구역 건물: 흰 슬래브 띠와 갈색 벽돌, 유리 모자이크, 나무 루버, 반사 유리, 연결 통로, 해방터 광장, 아방궁 퍼걸러, window.ZoneHumSoc, ?humsoc=0 끄기 (zone-humsoc.js) -->
-<script src="b138.js"></script><!-- 컴퓨터연구소 138동: 연회색 석재 패널과 청록 가로 띠창, 둥근 파란 반사유리 계단탑, 얇은 캔틸레버 캐노피와 계단, 옥상 흰 퍼골라, 소나무 정원, window.B138, ?b138=0 끄기 (b138.js) -->
 <script src="zone-eng.js"></script><!-- 공대 구역: 30~39동, 43, 44-1, 공대간이식당, 실험동 40~48, 310~316동 절차 모델, 붉은광장 판석, 하유재 정자, window.ZoneEng, ?zeng=0 끄기 (zone-eng.js) -->
 <script src="campus-facades-60-149.js"></script>
 <script src="zone-south.js"></script><!-- 남쪽, 동쪽 구역 건물 묶음(수의대, 행정대학원, 환경대학원 하늘마당, 호암교수회관, 관악사, 연구공원, 130번대, 어린이집, 후문 수위실 등) 절차 모델, window.ZoneSouth, ?zs=0 끄기 (zone-south.js) -->
@@ -1814,7 +1836,7 @@ if(HK("init",window.__g)!==true)welcome();
 <!-- (idle-mods.js가 쉬는 틈에 읽음) snupi-lab.js: 138동 컴퓨터연구소 3D 실내 공간(5층 SNUPI 연구실 512호 & 6층 민상렬 홀, 270도 통유리 관악산 파노라마 전망, 4가지 날씨 분위기, 야외 옥상 정원, 3인칭/1인칭 산책), window.SnupiLab (snupi-lab.js) -->
 <!-- (idle-mods.js가 쉬는 틈에 읽음) npc-possess.js: 유저형 로밍 NPC(2줄 이름표, 발밑 링, 이모트, 활발한 산책) & 영혼 빙의(Soul Shift, 원래 몸 자율 대기, 연쇄 빙의, 8대 신분 고유 행동/버프/속마음/도감, 단축키 G), window.NpcPossess (npc-possess.js) -->
 <!-- (idle-mods.js가 쉬는 틈에 읽음) npc-art.js: NPC 개성 아트웍(24종 3D 헤어/표정/소품 + 고양이 스타일링) & 실시간 2D 일러스트 초상화 & 3D/2D NPC 아트웍 스튜디오(Shift+C), window.NpcArt (npc-art.js) -->
-<script src="idle-mods.js" data-idle="campus-contact.js car-lights.js fleet-door-batch.js parking.js duel.js researchgames.js eggdrop.js campus-footbridges.js trail-surfaces.js snu-facts.js engineering-falls-details.js streetscape.js road-north-details.js mountain-trail-art.js residence-courtyard.js road-east-fixtures.js farm.js ensemble.js busker.js sportsday.js radio.js photocontest.js roe-jump.js cluehunt.js pets.js sitcom.js booth.js robo-duck.js job-acts.js chat-quiz.js job-coop.js job-specs.js skills-fun.js deepest.js chuno.js stargaze.js cafe-barista.js art-atelier.js club-skills.js codex-plus.js job-depth.js campus-daily.js monster-arena.js gwanak-brew.js snupi-lab.js npc-possess.js npc-art.js vehicle-garage.js"></script><!-- 첫 화면에 필요 없는 놀이 모듈(텃밭, 합주실, 버스킹, 체육대회, 라디오, 사진 콘테스트, 노루 점핑, 보물찾기, 동반자, 시트콤, 축제 부스, 로봇 오리, 직업 몸짓 줄, 단톡 퀴즈, 상생 의뢰판, 전 신분 1/2/3차 전직 갈래, 현장 고유기, Deepest, 관악 추노 화첩, 천문대 관측소, 카페 바리스타, 미대 규장각 작업실, 동아리 특수 스킬과 시너지, 통합 도감과 몬스터 수색, 38직업 심화 현장 시프트, 오늘의 관악 챌린지 보드와 셔틀 대시, 관악 몬스터 아레나와 파트너 응원대, 관악 약수 다실과 특제 보온병, 138동 3D SNUPI 512호와 6층 민상렬 홀, 유저형 NPC와 영혼 빙의, NPC 개성 아트웍과 스타일링 스튜디오)은 게임이 뜬 뒤 쉬는 틈에 차례로 읽는다 (idle-mods.js, tools/loadsize.js) -->
+<script src="idle-mods.js" data-idle="south-street-exteriors.js science-street-exteriors.js lower-engineering-exteriors.js campus-contact.js sk-hall.js ibk-center.js dure.js b138.js b300.js sculpture-studios.js snu-bear.js car-lights.js fleet-door-batch.js parking.js duel.js researchgames.js eggdrop.js campus-footbridges.js trail-surfaces.js snu-facts.js engineering-falls-details.js streetscape.js road-north-details.js mountain-trail-art.js residence-courtyard.js road-east-fixtures.js farm.js ensemble.js busker.js sportsday.js radio.js photocontest.js roe-jump.js cluehunt.js pets.js sitcom.js booth.js robo-duck.js job-acts.js chat-quiz.js job-coop.js job-specs.js skills-fun.js deepest.js chuno.js stargaze.js cafe-barista.js art-atelier.js club-skills.js codex-plus.js job-depth.js campus-daily.js monster-arena.js gwanak-brew.js snupi-lab.js npc-possess.js npc-art.js vehicle-garage.js"></script><!-- 첫 화면에 필요 없는 놀이 모듈(텃밭, 합주실, 버스킹, 체육대회, 라디오, 사진 콘테스트, 노루 점핑, 보물찾기, 동반자, 시트콤, 축제 부스, 로봇 오리, 직업 몸짓 줄, 단톡 퀴즈, 상생 의뢰판, 전 신분 1/2/3차 전직 갈래, 현장 고유기, Deepest, 관악 추노 화첩, 천문대 관측소, 카페 바리스타, 미대 규장각 작업실, 동아리 특수 스킬과 시너지, 통합 도감과 몬스터 수색, 38직업 심화 현장 시프트, 오늘의 관악 챌린지 보드와 셔틀 대시, 관악 몬스터 아레나와 파트너 응원대, 관악 약수 다실과 특제 보온병, 138동 3D SNUPI 512호와 6층 민상렬 홀, 유저형 NPC와 영혼 빙의, NPC 개성 아트웍과 스타일링 스튜디오)은 게임이 뜬 뒤 쉬는 틈에 차례로 읽는다 (idle-mods.js, tools/loadsize.js) -->
 <script src="rpg-grow.js"></script><!-- 성장 심화: 행동으로 오르는 솜씨 5가지, 잠과 컨디션, 인연 약속과 ♥5 혜택, 주간 시험과 회고, 사건 카드 솜씨 선택지 (rpg-grow.js, window.Grow) -->
 <script src="rpg-peak.js"></script><!-- 고레벨 성장과 엔드게임: 전문화(Lv 15), 명성(Lv 20, 상한 Lv 40 뒤에도), 주간 도전, 기말 주간 연쇄 보스, 숨은 탐험 기록, 탈것 도장, 명예의 벽, 새 학기 (rpg-peak.js) -->
 <script src="rpg-tree.js"></script><script src="skills-ext.js"></script><!-- 월드 기술(MP, 대기 시간, 빠른 칸 1~5), 직업 고유 기술, 스킬 상시 효과 연결 (skills-ext.js) --><script src="vitals.js"></script><script src="mishaps.js"></script><script src="orbs.js"></script><!-- 구슬 게이지(HP, MP, 기력 유리 구슬, 설정에서 구슬/바)와 월드 회복 구슬(전투, 사건, 채집 때 떨어짐, 회복 샘), window.Orbs (orbs.js) --><!-- HP, MP, 기력 세 줄 바와 초상, 쓰러짐과 랜덤 리스폰, 보건진료소, 상태 이상 아이콘, 피해 숫자, 레벨업 연출, 캐릭터 정보 창, window.Vitals (vitals.js) --><!-- 통합 스킬트리: 공통 5갈래 80노드, 전직별 직업 트리, 전투 기술, 생활 기술, 노드 그래프 화면 (rpg-tree.js) -->

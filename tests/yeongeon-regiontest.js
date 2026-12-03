@@ -146,6 +146,38 @@ const { chromium } = require('playwright');
       await page.unroute('**/campus-yeongeon.json',invalid);
     }
 
+    // Progress-card setup or closing can fail outside the map fetch itself.
+    // A failed transfer must clear its loading lock and remain retryable.
+    for(const fault of ['cardOpen','act','closeCard']){
+      const requestCount=mapRequests.length;
+      const failed=await page.evaluate(async fault=>{
+        const g=window.__g,y=window.Yeongeon,original=g[fault];
+        const snapshot=()=>({x:g.P.x,z:g.P.z,yaw:g.P.yaw,money:g.P.pay,count:g.B.length});
+        const before=snapshot();
+        let calls=0;
+        g[fault]=function(...args){
+          calls++;
+          if(fault==='cardOpen')original.apply(this,args);
+          throw Error('injected regional progress '+fault+' failure');
+        };
+        try{
+          const result=await y.enter();
+          return {before,after:snapshot(),result,calls,loading:y.loading,loaded:y.loaded,
+            active:y.active,root:!!y.root,ready:y.ready};
+        }finally{g[fault]=original;g.closeCard();}
+      },fault);
+      assert.deepEqual(failed.after,failed.before,'progress UI failure preserves Gwanak state');
+      assert.equal(failed.result,false);
+      assert.equal(failed.calls,1,'do not call the failing progress hook again');
+      assert.equal(failed.loading,false,'clear the regional loading lock');
+      assert.equal(failed.loaded,false);
+      assert.equal(failed.active,false);
+      assert.equal(failed.root,false);
+      assert.equal(failed.ready,false);
+      assert.equal(mapRequests.length,requestCount+(fault==='closeCard'?1:0));
+      await assertStillGwanak();
+    }
+
     // Fault injection after the real camera hook mutates state: a failed
     // arrival must roll back the avatar and remove every registered record.
     const failedArrival=await page.evaluate(async()=>{

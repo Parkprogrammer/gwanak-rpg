@@ -262,14 +262,14 @@ function cancelLoad(){controller?.abort();window.__g?.closeCard();}
 async function load(){
  if(API.loaded)return true;if(API.loading)return false;API.loading=true;
  controller=new AbortController();const signal=controller.signal;
- const G=window.__g;
+ const G=window.__g;let watcher,closing=false;
+ try{
  G.cardOpen("연건캠퍼스행","지역 준비",'<progress id="yeongeon-progress" max="100" value="0" style="width:100%"></progress><p id="yeongeon-progress-status" aria-live="polite">지도 요청 중</p>');
  G.act("이동 취소",cancelLoad,false,"yeongeon-cancel");
  const card=document.getElementById("card");
  // Closing or replacing the card also cancels the pending trip.
- const watcher=new MutationObserver(()=>{if(card.hidden||!document.getElementById("yeongeon-progress"))controller?.abort();});
+ watcher=new MutationObserver(()=>{if(card.hidden||!document.getElementById("yeongeon-progress"))controller?.abort();});
  watcher.observe(card,{attributes:true,attributeFilter:["hidden"],childList:true,subtree:true});
- try{
   setProgress(5,"지도 요청 중");
   const response=await fetch("campus-yeongeon.json",{cache:"no-cache",signal});if(!response.ok)throw Error("지도 데이터 HTTP "+response.status);
   const data=await response.json();signal.throwIfAborted();if(!validateMap(data))throw Error("연건 지도 데이터 형식 오류");
@@ -277,9 +277,14 @@ async function load(){
   setProgress(25,"지형 구성 중");
   await buildWorld(data,signal,arrival);signal.throwIfAborted();
   setProgress(90,"랜드마크 준비 중");await attachDaehanModel(signal);signal.throwIfAborted();
-  setProgress(100,"준비 완료");API.loaded=true;API.ready=true;return true;
+  setProgress(100,"준비 완료");closing=true;G.closeCard();API.loaded=true;API.ready=true;return true;
  }catch(error){disposeRoot();if(!signal.aborted)console.warn("[Yeongeon]",error);G.toast(signal.aborted?"연건 이동을 취소했어요.":"연건 지도 로딩에 실패했어요. 관악에서 다시 시도해 주세요.");return false;}
- finally{watcher.disconnect();if(document.getElementById("yeongeon-progress"))G.closeCard();controller=null;API.loading=false;}
+ finally{
+  watcher?.disconnect();controller=null;API.loading=false;
+  if(!closing&&document.getElementById("yeongeon-progress")){
+   try{G.closeCard();}catch(error){console.warn("[Yeongeon] progress cleanup failed",error);}
+  }
+ }
 }
 function registerBuildings(){
  const G=window.__g;if(!G||!API.records.length)return;

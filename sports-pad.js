@@ -32,6 +32,11 @@ API.overpass={A:[-136.4,620],B:[-102.2,756],half:8.2};
 API.overpassKeep=(x,z)=>{const {A,B,half}=API.overpass,dx=B[0]-A[0],dz=B[1]-A[1],L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L;
   const rx=x-A[0],rz=z-A[1],t=rx*ux+rz*uz;if(t<-6||t>L+6)return 0;
   const k=Math.max(0,Math.min(1,(half+1.5-Math.abs(-rx*uz+rz*ux))/1.5));return k*k*(3-2*k);};
+// 다리(OSM 457001535) 밑: 길 높이는 그대로 두고(걷기, 차 높이) 보이는 땅만 코트 높이로 내려 다리 밑을 비운다.
+// 다리 양 끝 4m 동안 교대 쪽으로 다시 오른다(engineering-overpass.js가 교대 벽을 세운다).
+API.overpass.bridge=[[-127.5,657.8],[-113,716]];
+API.overpassUnder=(x,z)=>{const [a,b]=API.overpass.bridge,dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),t=((x-a[0])*dx+(z-a[1])*dz)/L;
+  const e=Math.max(0,Math.min(1,Math.min(t-1,L-1-t)/4));if(!e)return 0;return e*e*(3-2*e)*API.overpassKeep(x,z);};
 API.obb=function(P){
   let best=null;
   for(let i=0;i<P.length;i++){
@@ -272,6 +277,7 @@ function gradeTerrain(D,pad,sub,margin,blend,levelAt,sparse=false){
       }
       geo.setIndex(faces);
     }
+    const H=new Float32Array(pos.count);// 걷기와 도로가 쓰는 높이(다리 밑은 보이는 땅과 다르다)
     pad.resample=raw=>{
       const level=levelAt(raw,base);pad.level=level+base;
       for(let k=0;k<pos.count;k++){
@@ -280,7 +286,8 @@ function gradeTerrain(D,pad,sub,margin,blend,levelAt,sparse=false){
         let y=w?target+(raw(x,z)-target)*w:target;
         if(pad.deck&&pad.deckEdge(x,z)<buffer)y=Math.min(y,level-.09);
         if(pad.garageGrade)y=pad.garageGrade(x,z,y,level);
-        pos.setY(k,y);
+        H[k]=y;const under=API.overpassUnder(x,z);
+        pos.setY(k,under?y+(Math.min(y,target-.02)-y)*under:y);
       }
       pos.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere();
     };
@@ -292,7 +299,7 @@ function gradeTerrain(D,pad,sub,margin,blend,levelAt,sparse=false){
       const u=(x-left)/sx,v=(z-top)/sz;
       const i=Math.floor(u),j=Math.floor(v);
       if(sparse&&!pad.ownsCell(i0+Math.floor(i/sub),j0+Math.floor(j/sub)))return;
-      const a=j*(cols+1)+i,b=a+cols+1,f=u-i,g=v-j,Y=k=>pos.getY(k);
+      const a=j*(cols+1)+i,b=a+cols+1,f=u-i,g=v-j,Y=k=>H[k];
       return f+g<=1?Y(a)+(Y(a+1)-Y(a))*f+(Y(b)-Y(a))*g:
         Y(b+1)+(Y(b)-Y(b+1))*(1-f)+(Y(a+1)-Y(b+1))*(1-g);
     };

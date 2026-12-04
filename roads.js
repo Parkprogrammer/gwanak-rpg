@@ -136,7 +136,8 @@ function attrOf(r,i){
     if(g.sidewalk)return g.sidewalk===name||g.sidewalk==="both"||g.sidewalk==="yes";
     return fallback;
   };
-  const left=hasSide("left"),right=hasSide("right");
+  // 공대 테니스장 위 다리는 인도 없이 양쪽 주차칸 바로 바깥에 쇠 난간이 선다(카카오 로드뷰 2026-08).
+  const left=g.id!==engineeringBridge&&hasSide("left"),right=g.id!==engineeringBridge&&hasSide("right");
   return {t,lanes,ow,one,major,park,camp,h:w/2,left,right,sw:left||right,ws:/primary|secondary/.test(t)&&!camp?3.2:2.8,
     i,id:g.id,finish,parkingWidth,speed:Number(g.maxspeed)||0,frontage:engineeringFrontage.has(g.id)};
 }
@@ -1784,21 +1785,21 @@ if(window.EngineeringRoads){
     for(const h of [.34,.47])box(POLE,bx,y+h,bz,.09,.055,.09,0,[.87,.85,.74]);
   }
 }
-// West guardrail on the engineering bridge by building 75. World X decreases westward.
+// Steel railings on both edges of the engineering bridge over the tennis courts.
 const railColor=[.49,.51,.5];
 let railMeters=0;
 for(const c of CH){
   if(!c.S.some(q=>q.a.id===engineeringBridge))continue;
-  let previous=null,post=0;
   const bridgePoints=c.S.filter(q=>q.a.id===engineeringBridge);
   for(const q of [bridgePoints[0],bridgePoints[bridgePoints.length-1]]){
     if(q.s<.15||q.s>c.len-.15)continue;
     strip(c,q.s-.065,q.s+.065,-q.a.h+.2,q.a.h-.2,[.13,.14,.15]);
   }
+  for(const side of [-1,1]){let previous=null,post=0;
   for(let s=0;s<=c.len;s+=.28){
     const q=at(c,s);
     if(q.a.id!==engineeringBridge){previous=null;continue;}
-    const side=q.nx>0?-1:1,off=side*(q.a.h+q.a.ws-.15),x=q.x+q.nx*off,z=q.z+q.nz*off,y=gH(x,z)+LIFT+CURB;
+    const off=side*(q.a.h+(q.a.sw?q.a.ws-.15:.2)),x=q.x+q.nx*off,z=q.z+q.nz*off,y=gH(q.x,q.z)+LIFT+CURB;
     const yaw=Math.atan2(q.tx,q.tz),main=post++%7===0;
     box(POLE,x,y+.50,z,main ? .07 : .032,1.0,main ? .07 : .032,yaw,railColor);
     const row=[];
@@ -1815,7 +1816,7 @@ for(const c of CH){
       }
       railMeters+=.28;
     }previous=row;
-  }
+  }}
 }
 // 가로수 자리: 학교 안 주요 도로 인도, 연석에서 0.9m, 10m 간격
 const TREES_=[];
@@ -2548,10 +2549,13 @@ let hidden=0;
 /* ── 2b 덮개: 바뀐 땅 칸을 원래 땅 메시에서 빼고(삼각형을 점으로) 같은 재질의 잘게 나눈 덮개로 바꾼다. 클릭 광선은 덮개도 땅으로 본다 ── */
 if(PCELL&&gm){const t2=clock();const GNX=GP.widthSegments,GNZ=GP.heightSegments,N=PN,cwx=SMS.cwx,cwz=SMS.cwz;
   const VM=new Int32Array(PH.length).fill(-1),pos=[],uvs=[],idx=[],bnd=[];const GNm=gm.geometry.attributes.normal.array;
+  // 공대 테니스장 위 다리 밑: 보이는 땅만 코트 높이로 내린다(높이 함수 gH는 노면 그대로, sports-pad.js overpassUnder).
+  const underPad=window.SportsPads?.pads?.find(p=>p.id==="etA"),underLow=underPad?.level!=null?underPad.level-(G.BASE??40):null;
+  const underY=(x,y,z)=>{if(underLow==null)return y;const u=SportsPads.overpassUnder(x,z);return u?y+(Math.min(y,underLow-.02)-y)*u:y;};
   const cellOn=(cx,cz)=>cx>=0&&cz>=0&&cx<GNX&&cz<GNZ&&PCELL[cz*GNX+cx];
   const nAt=(x,z,o)=>{let u=(x-X0)/(X1-X0)*GNX,v=(z-Z0)/(Z1-Z0)*GNZ;u=Math.max(0,Math.min(GNX-1e-4,u));v=Math.max(0,Math.min(GNZ-1e-4,v));const ix=Math.floor(u),iz=Math.floor(v),fu=u-ix,fv=v-iz,c1=GNX+1;const Y=i=>GNm[i*3+o];
     const a=Y(ix+c1*iz),b=Y(ix+c1*(iz+1)),c=Y(ix+1+c1*(iz+1)),d=Y(ix+1+c1*iz);return fu+fv<=1?a+(d-a)*fu+(b-a)*fv:c+(b-c)*(1-fu)+(d-c)*(1-fv);};
-  const vtx=(i,j)=>{const g=j*PNX+i;let k=VM[g];if(k>=0)return k;k=pos.length/3;VM[g]=k;const x=X0+i*cwx,z=Z0+j*cwz;pos.push(x,PH[g],z);uvs.push((x-X0)/(X1-X0),1-(z-Z0)/(Z1-Z0));
+  const vtx=(i,j)=>{const g=j*PNX+i;let k=VM[g];if(k>=0)return k;k=pos.length/3;VM[g]=k;const x=X0+i*cwx,z=Z0+j*cwz;pos.push(x,underY(x,PH[g],z),z);uvs.push((x-X0)/(X1-X0),1-(z-Z0)/(Z1-Z0));
     // 칸 변 위 꼭짓점이고 옆 칸이 원래 땅이면 가장자리(법선을 원래 땅에 맞춤)
     const ca=i%N===0?i/N-1:Math.floor(i/N),cb=Math.floor(i/N),za=j%N===0?j/N-1:Math.floor(j/N),zb=Math.floor(j/N);let edge=false;for(let cz=za;cz<=zb;cz++)for(let cx=ca;cx<=cb;cx++)if(!cellOn(cx,cz))edge=true;if(edge)bnd.push(k);return k;};
   // Many small grade samples are coplanar. Emit a single pair of triangles
@@ -2563,7 +2567,7 @@ if(PCELL&&gm){const t2=clock();const GNX=GP.widthSegments,GNZ=GP.heightSegments,
       const k=v*(sub+1)+u;
       if(vertexIds[k]>=0)return vertexIds[k];
       const x=X0+(cx+u/sub)*SMS.cwx*PN,z=Z0+(cz+v/sub)*SMS.cwz*PN;
-      vertexIds[k]=pos.length/3;pos.push(x,h(u,v),z);uvs.push((x-X0)/(X1-X0),1-(z-Z0)/(Z1-Z0));return vertexIds[k];
+      vertexIds[k]=pos.length/3;pos.push(x,underY(x,h(u,v),z),z);uvs.push((x-X0)/(X1-X0),1-(z-Z0)/(Z1-Z0));return vertexIds[k];
     }
     function block(u,v,size){
       const a=h(u,v),b=h(u,v+size),c=h(u+size,v+size),d=h(u+size,v);

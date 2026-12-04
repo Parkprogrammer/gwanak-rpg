@@ -18,7 +18,7 @@ await p.evaluate(()=>{document.getElementById('card').hidden=true;});
 await p.keyboard.press('e');
 ok('E로 셔틀 탑승',await p.evaluate(()=>!!__g.P.riding));
 ok('목적지 고르기 카드',await p.evaluate(()=>!document.getElementById('card').hidden&&document.getElementById('cwho').innerText.includes('셔틀')));
-const destName=await p.evaluate(()=>{const g=__g;const here=g.P.riding.stop;const far=g.STOPS[0]===here?g.STOPS[g.STOPS.length-1]:g.STOPS[0];const btn=[...document.querySelectorAll('#cacts button')].find(x=>x.textContent.startsWith(far.name));btn&&btn.click();return far.name;});
+const destName=await p.evaluate(()=>{const g=__g;if(!g.P.riding)return null;const here=g.P.riding.stop;const far=g.STOPS[0]===here?g.STOPS[g.STOPS.length-1]:g.STOPS[0];const btn=[...document.querySelectorAll('#cacts button')].find(x=>x.textContent.startsWith(far.name));btn&&btn.click();return far.name;});
 const arrived=await waitFor(p,()=>!__g.P.riding,150000);
 const dpos=await p.evaluate(n=>{const g=__g;const s=g.STOPS.find(s=>s.name===n);return Math.hypot(g.P.x-s.c[0],g.P.z-s.c[1]);},destName);
 ok('목적지에서 자동 하차',arrived&&dpos<40,`${destName}까지 ${dpos.toFixed(1)}m`);

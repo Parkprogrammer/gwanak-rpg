@@ -26,6 +26,12 @@ const API=window.SportsPads={defs:DEFS,pads:[],applied:false,off:QS.get("sports"
 // Both the terrain atlas and the sports meshes use the same field axes and surface finishes.
 API.stadiumSurface={straight:84.39,innerRadius:36.3,courtLength:28,courtWidth:15,
   track:"#b86455",end:"#6ea493",turf:"#446b42",stripe:"#4b7548",court:"#497f78",apron:"#844d51"};
+// 공대 테니스장 A와 B&C 사이 차도는 곧은 한 경사로 오른다(roads.js, engineering-overpass.js).
+// 코트 바닥 고르기가 길 쪽으로 번져 노면을 끌어내리지 않게, 길 폭 안은 도로 높이를 그대로 둔다.
+API.overpass={A:[-136.4,620],B:[-102.2,756],half:8.2};
+API.overpassKeep=(x,z)=>{const {A,B,half}=API.overpass,dx=B[0]-A[0],dz=B[1]-A[1],L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L;
+  const rx=x-A[0],rz=z-A[1],t=rx*ux+rz*uz;if(t<-6||t>L+6)return 0;
+  const k=Math.max(0,Math.min(1,(half+1.5-Math.abs(-rx*uz+rz*ux))/1.5));return k*k*(3-2*k);};
 API.obb=function(P){
   let best=null;
   for(let i=0;i<P.length;i++){
@@ -242,7 +248,7 @@ function gradeTerrain(D,pad,sub,margin,blend,levelAt,sparse=false){
       const deck=pad.deck;
       const apron=deck?((z-deck.cz)*Math.cos(deck.ang)-(x-deck.cx)*Math.sin(deck.ang)<-deck.W/2+3):true;
       const t=deck&&!apron?1:Math.max(0,Math.min(1,(pad.edge(x,z)-buffer)/blend));
-      weights[k]=t*t*(3-2*t);
+      weights[k]=Math.max(t*t*(3-2*t),API.overpassKeep(x,z));
       if(drops)drops[k]=pad.dropFraction(x,z);
     }
     if(sparse){

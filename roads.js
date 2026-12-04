@@ -475,6 +475,23 @@ if(SMS.on){const t1=clock();const GNX=GP.widthSegments,GNZ=GP.heightSegments,N=L
       c.P[k]+=(delta?.[k]||0)*(1-Math.max(wa,wb))+(wa&&wb?(da*(1-t)+db*t)*Math.max(wa,wb):wa*da+wb*db);
     }
   }
+  // 공대 테니스장 A와 B&C 사이 길(OSM 323, 362, 322, 370): 실제로는 곧게 한 경사로 오른다.
+  // 거친 DEM 과 코트 바닥 고르기 탓에 노면이 출렁이고 716 근처에서 10m 만에 4m 뛰었다.
+  // 두 끝 높이 사이를 한 직선 경사로 잇고, 코트 위로 뜨는 구간은 engineering-overpass.js 가 옹벽 고가로 감싼다.
+  {
+    const ov=window.SportsPads?.overpass||{A:[-136.4,620],B:[-102.2,756]},A=ov.A,B=ov.B,dx=B[0]-A[0],dz=B[1]-A[1],L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L;
+    const near=(p,r)=>{let best=null,bd=r*r;for(const c of CH)for(let k=0;k<c.S.length;k++){const q=c.S[k],d=(q.x-p[0])**2+(q.z-p[1])**2;if(d<bd){bd=d;best=c.P[k];}}return best;};
+    const hA=near(A,4),hB=near(B,4);
+    if(hA!=null&&hB!=null){
+      let n=0;
+      for(const c of CH)for(let k=0;k<c.S.length;k++){
+        const q=c.S[k],rx=q.x-A[0],rz=q.z-A[1],t=(rx*ux+rz*uz)/L,off=Math.abs(-rx*uz+rz*ux);
+        if(off>3||t<0||t>1)continue;
+        c.P[k]=hA+(hB-hA)*t;q.overpass=true;n++;
+      }
+      window.EngineeringOverpass=Object.assign(window.EngineeringOverpass||{},{A,B,hA,hB,samples:n});
+    }
+  }
   // Every terrain vertex that supports a paved section must carry its grade.
   // Otherwise the ungraded vertex across an adjacent cell pulls the lane uphill.
   const terrainReach=Math.hypot(cwx,cwz),pavedCore=new Uint8Array(NV);

@@ -1791,6 +1791,11 @@ let railMeters=0;
 for(const c of CH){
   if(!c.S.some(q=>q.a.id===engineeringBridge))continue;
   const bridgePoints=c.S.filter(q=>q.a.id===engineeringBridge);
+  const pad=window.SportsPads?.pads.find(p=>p.id==="etA");
+  if(pad?.level!=null){
+    const attr=bridgePoints[0].a;
+    API.tennisBridge=SportsPads.bridgePassage(attr.h+(attr.sw?attr.ws-.15:.2),pad.level-(G.BASE??40),gH);
+  }
   for(const q of [bridgePoints[0],bridgePoints[bridgePoints.length-1]]){
     if(q.s<.15||q.s>c.len-.15)continue;
     strip(c,q.s-.065,q.s+.065,-q.a.h+.2,q.a.h-.2,[.13,.14,.15]);
@@ -2549,9 +2554,8 @@ let hidden=0;
 /* ── 2b 덮개: 바뀐 땅 칸을 원래 땅 메시에서 빼고(삼각형을 점으로) 같은 재질의 잘게 나눈 덮개로 바꾼다. 클릭 광선은 덮개도 땅으로 본다 ── */
 if(PCELL&&gm){const t2=clock();const GNX=GP.widthSegments,GNZ=GP.heightSegments,N=PN,cwx=SMS.cwx,cwz=SMS.cwz;
   const VM=new Int32Array(PH.length).fill(-1),pos=[],uvs=[],idx=[],bnd=[];const GNm=gm.geometry.attributes.normal.array;
-  // 공대 테니스장 위 다리 밑: 보이는 땅만 코트 높이로 내린다(높이 함수 gH는 노면 그대로, sports-pad.js overpassUnder).
-  const underPad=window.SportsPads?.pads?.find(p=>p.id==="etA"),underLow=underPad?.level!=null?underPad.level-(G.BASE??40):null;
-  const underY=(x,y,z)=>{if(underLow==null)return y;const u=SportsPads.overpassUnder(x,z);return u?y+(Math.min(y,underLow-.02)-y)*u:y;};
+  // 공대 테니스장 위 다리 밑: 상판 노면은 gH를 쓰고 아래 지면은 보행자와 같은 코트 높이로 내린다.
+  const underY=API.tennisBridge?.lowerGround||((x,y,z)=>y);
   const cellOn=(cx,cz)=>cx>=0&&cz>=0&&cx<GNX&&cz<GNZ&&PCELL[cz*GNX+cx];
   const nAt=(x,z,o)=>{let u=(x-X0)/(X1-X0)*GNX,v=(z-Z0)/(Z1-Z0)*GNZ;u=Math.max(0,Math.min(GNX-1e-4,u));v=Math.max(0,Math.min(GNZ-1e-4,v));const ix=Math.floor(u),iz=Math.floor(v),fu=u-ix,fv=v-iz,c1=GNX+1;const Y=i=>GNm[i*3+o];
     const a=Y(ix+c1*iz),b=Y(ix+c1*(iz+1)),c=Y(ix+1+c1*(iz+1)),d=Y(ix+1+c1*iz);return fu+fv<=1?a+(d-a)*fu+(b-a)*fv:c+(b-c)*(1-fu)+(d-c)*(1-fv);};

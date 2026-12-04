@@ -367,7 +367,9 @@ function doorPath(x,z,ex,ez,height){
   for(let i=1;i<=count;i++){
     const a=i/count,px=x+(ex-x)*a,pz=z+(ez-z)*a;
     if(!G.walkable(px,pz)||G.buildingAt(px,pz,.2))return false;
-    const y=G.standingHeight(px,pz);if(Math.abs(y-height)>1.15)return false;height=y;
+    const bridge=window.Roads?.tennisBridge;
+    if(bridge?.blocks(x+(ex-x)*(i-1)/count,z+(ez-z)*(i-1)/count,px,pz,height))return false;
+    const y=bridge?.walkHeight(px,pz,height)??G.standingHeight(px,pz);if(Math.abs(y-height)>1.15)return false;height=y;
   }
   return true;
 }
@@ -382,7 +384,7 @@ function nearby(){
     if(c.held||c.coast||condition(c)<=0||Math.abs(c.v||0)>4&&(c.driver||c.npcDriver)||Math.hypot(c.x-P.x,c.z-P.z)>6.5)continue;
     const yaw=c.ry??c.yaw;
     if(!Number.isFinite(yaw))continue;
-    foot??=G.standingHeight(P.x,P.z);
+    foot??=window.Roads?.tennisBridge?.walkHeight(P.x,P.z,P.obj.position.y)??G.standingHeight(P.x,P.z);
     if(Math.abs((c.y??foot)-foot)>2.2)continue;
     for(const side of [-1,1]){
       const spec=FleetSpecs[c.model],gate=c.model==="shuttle"&&window.FleetShuttle?.gates[0];
@@ -1049,6 +1051,7 @@ function drive(rdt){const P=G.P,s=D.spec;
         if(performance.now()-(D.msg.ped||0)>5000){D.msg.ped=performance.now();toast(pk(["🚶 보행자 우선! 사람이 지나갈 때까지 멈췄어요","🚸 자동 브레이크: 사람을 먼저 보내요","🐾 사람, 고양이가 먼저예요. 천천히!"]));
           try{if(who[2])G.say(who[2],pk(["고마워요!","양보 감사해요 🙇","천천히 가 주셔서 고마워요"]));}catch(_){}}}}
     // 조향
+    const previousYaw=D.yaw;
     D.steer+=(st-D.steer)*Math.min(1,h*6);const yr=D.v*Math.tan(D.steer*s.steer/(1+Math.abs(D.v)/22))/s.wb;D.yaw-=yr*h;
     D.yaw+=(D.spin||0)*h;D.spin=(D.spin||0)*Math.exp(-4*h);
     D.sideV=(D.sideV||0)*Math.exp(-3.5*h);
@@ -1057,7 +1060,9 @@ function drive(rdt){const P=G.P,s=D.spec;
     // 건물, 경계
     const half=s.len/2,fx2=Math.sin(D.yaw),fz2=Math.cos(D.yaw),dir=Math.sign(D.v)||1,lx=Math.cos(D.yaw)*s.wid*0.45,lz=-Math.sin(D.yaw)*s.wid*0.45;
     const tx=nx+fx2*half*dir,tz=nz+fz2*half*dir;const b=G.D.bounds;
-    if(blocksVehicle(tx+lx,tz+lz)||blocksVehicle(tx-lx,tz-lz)||blocksVehicle(nx,nz)||nx<b[0]+5||nx>b[2]-5||nz<b[1]+5||nz>b[3]-5){
+    const rail=D.alt<1.07&&window.Roads?.tennisBridge?.blocks(D.x,D.z,nx,nz,undefined,s.wid/2,Math.max(0,half-s.wid/2),D.yaw);
+    if(rail)D.yaw=previousYaw;
+    if(rail||blocksVehicle(tx+lx,tz+lz)||blocksVehicle(tx-lx,tz-lz)||blocksVehicle(nx,nz)||nx<b[0]+5||nx>b[2]-5||nz<b[1]+5||nz>b[3]-5){
       const loss=severity(Math.hypot(D.v,D.sideV));
       bumpBody(D.mesh,D.yaw,-1.23*vx,-1.23*vz);
       D.v*=-.23;D.sideV*=-.23;D.spin*=.3;

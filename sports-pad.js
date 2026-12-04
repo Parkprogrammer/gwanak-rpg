@@ -32,11 +32,50 @@ API.overpass={A:[-136.4,620],B:[-102.2,756],half:8.2};
 API.overpassKeep=(x,z)=>{const {A,B,half}=API.overpass,dx=B[0]-A[0],dz=B[1]-A[1],L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L;
   const rx=x-A[0],rz=z-A[1],t=rx*ux+rz*uz;if(t<-6||t>L+6)return 0;
   const k=Math.max(0,Math.min(1,(half+1.5-Math.abs(-rx*uz+rz*ux))/1.5));return k*k*(3-2*k);};
-// 다리(OSM 457001535) 밑: 길 높이는 그대로 두고(걷기, 차 높이) 보이는 땅만 코트 높이로 내려 다리 밑을 비운다.
+// 다리(OSM 457001535) 밑: 상판 높이를 유지하고 보이는 지면과 하부 보행면을 함께 코트 높이로 내린다.
 // 다리 양 끝 4m 동안 교대 쪽으로 다시 오른다(engineering-overpass.js가 교대 벽을 세운다).
 API.overpass.bridge=[[-127.5,657.8],[-113,716]];
 API.overpassUnder=(x,z)=>{const [a,b]=API.overpass.bridge,dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),t=((x-a[0])*dx+(z-a[1])*dz)/L;
   const e=Math.max(0,Math.min(1,Math.min(t-1,L-1-t)/4));if(!e)return 0;return e*e*(3-2*e)*API.overpassKeep(x,z);};
+// The roadway and the court floor overlap in plan. Use the walker's last foot
+// height to choose the level; the open ends of the deck stay ordinary road.
+API.bridgePassage=function(rail,courtY,groundHeight){
+  const [a,b]=API.overpass.bridge,dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+  const ux=dx/length,uz=dz/length,abut=4.6;
+  const along=(x,z)=>(x-a[0])*ux+(z-a[1])*uz;
+  const across=(x,z)=>(z-a[1])*ux-(x-a[0])*uz;
+  const near=(x,z)=>x>a[0]-18&&x<b[0]+18&&z>a[1]-12&&z<b[1]+12;
+  const deck=s=>groundHeight(a[0]+ux*s,a[1]+uz*s);
+  function lowerGround(x,y,z){
+    const cut=API.overpassUnder(x,z);
+    return y+(Math.min(y,courtY-.02)-y)*cut;
+  }
+  function walkHeight(x,z,feet){
+    if(!near(x,z))return;
+    const s=along(x,z),d=Math.abs(across(x,z));
+    if(s<=abut||s>=length-abut||d>API.overpass.half+2)return;
+    if(d>rail||feet<deck(s)-1.15)return lowerGround(x,groundHeight(x,z),z);
+  }
+  // Sweep the body's projected width against the same two rail lines as the mesh.
+  function blocks(x,z,nx,nz,feet,radius=.28,spine=0,yaw=0){
+    if(!near(x,z)&&!near(nx,nz))return false;
+    const s=along(x,z),t=along(nx,nz),d=across(x,z),e=across(nx,nz);
+    if(Number.isFinite(feet)&&feet<deck(s)-1.15){
+      // Beneath the deck, railings are overhead. The end abutments are solid.
+      return Math.abs(e)<rail+radius&&s>abut&&s<length-abut&&(t<=abut||t>=length-abut);
+    }
+    const lateral=radius+spine*Math.abs(Math.cos(yaw)*ux-Math.sin(yaw)*uz);
+    const axial=radius+spine*Math.abs(Math.sin(yaw)*ux+Math.cos(yaw)*uz);
+    if(Math.max(s,t)<-axial||Math.min(s,t)>length+axial)return false;
+    for(const side of [-rail,rail]){
+      const before=d-side,after=e-side;
+      if(before*after<0||Math.abs(after)<=lateral&&Math.abs(after)<Math.abs(before))return true;
+      if(Math.abs(after)<=lateral&&(s < -axial&&t >= -axial||s > length+axial&&t <= length+axial))return true;
+    }
+    return false;
+  }
+  return {lowerGround,walkHeight,blocks};
+};
 API.obb=function(P){
   let best=null;
   for(let i=0;i<P.length;i++){

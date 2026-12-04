@@ -834,7 +834,7 @@ function update(cam){const now=performance.now(),rdt=Math.min(0.1,(now-lastT)/10
   // 하늘 셰이더
   const U=SKYU;U.top.value.copy(zen);U.hor.value.copy(hzA);U.sunDir.value.set(S.x,S.y,S.z);
   U.sunCol.value.copy(sunC).multiplyScalar(sstep(-2,1,deg)*(1-k*0.95)*1.2);SU.uSunHaze.value.copy(hzS);SU.uScat.value=scat;SU.uTime.value=now/1000;
-  SU.uNight.value=night*(1-k)*(1-0.6*Math.max(0,Mo.y));SU.uMoonDir.value.set(Mo.x,Mo.y,Mo.z);SU.uMoonCol.value.set("#dfe6ff").multiplyScalar(0.9*(1-k)*(0.25+0.75*night));
+  SU.uNight.value=night*(1-k)*(1-0.6*Math.max(0,Mo.y));SU.uMoonDir.value.set(Mo.x,Mo.y,Mo.z);SU.uMoonCol.value.set("#dfe6ff").multiplyScalar(0.9*(1-k)*(0.25+0.75*night));if(window.MoonEcl){const ec=MoonEcl.at(d,h);if(ec>0){const c=SU.uMoonCol.value.multiplyScalar(1-0.75*ec),r=0.9*(1-k)*(0.25+0.75*night),w=ec*ec;c.setRGB(c.r+(0.38*r-c.r)*w,c.g+(0.1*r-c.g)*w,c.b+(0.05*r-c.b)*w);}} // 월식(moon-eclipse.js): 가려질수록 어둡고 다 가리면 붉게
   if(d!==dayKey){dayKey=d;const r=Math.sin(d*12.9898)*43758.5453;dayCover=0.18+0.4*(r-Math.floor(r));}
   cloudOff[0]+=rdt*0.004*(1+k*2);cloudOff[1]+=rdt*0.0025*(1+k*2);
   const cov=lerp(dayCover,0.97,k);SU.uCloud.value.set(cov,cloudOff[0],cloudOff[1],0.45+0.5*k);

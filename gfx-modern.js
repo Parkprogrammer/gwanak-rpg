@@ -84,10 +84,11 @@
     const prevKey = mat.customProgramCacheKey;
     const baseKey = T.Material.prototype.customProgramCacheKey;
     mat.onBeforeCompile = function (sh) {
-      if (sh.fragmentShader.indexOf("#include <roughnessmap_fragment>") < 0) return;
+      // Apply the variance after Three.js has computed the final shading normal.
+      if (sh.fragmentShader.indexOf("#include <normal_fragment_maps>") < 0) return;
       sh.fragmentShader = sh.fragmentShader.replace(
-        "#include <roughnessmap_fragment>",
-        `#include <roughnessmap_fragment>
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
         {
           vec3 gmDx = dFdx( normal );
           vec3 gmDy = dFdy( normal );

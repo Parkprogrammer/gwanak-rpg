@@ -206,3 +206,6 @@ Cloudflare 요금은 **들어오는 메시지 수**(20개 = 요청 1건), **객�
 - tests/rpgtest.js 기대값(역할 버튼 수 등) 갱신, 휴대폰에서 tour 패널이 역할 카드를 덮는 문제.
 - 마지막 단계 전체 테스트(사용자 요청: 최종에 꼼꼼히).
 - 기획 문서 가운데 아직 코드에 없는 것: 오프닝 "뭐 하러 왔나" 선택과 신분증 지갑(직업 설계 1장), 해금 직업 8종·히든 2종, 같은 퀘스트의 직업별 풀이, 낭만 게이지와 동아리 가입·동방 꾸미기, 미니게임(광클의 9시, 쉬는 시간, 동아리 주점 타이쿤 등).
+
+## Pages 안정성 점검 — 2026-12-05
+Run 47456790786 uploaded a 43,139,203-byte artifact successfully and created the Pages deployment, but the GitHub Pages service then returned "Deployment failed, try again later." The underlying provider-side cause is not established. Separate build/upload and deploy jobs following the existing university workflow; serialize releases instead of cancelling an in-flight deployment. Keep the exact artifact name emitted by the successful build for deploy-only reruns. Preserve the existing cache stamp, exclusions and game runtime. One new deployment check is required; do not blindly loop failed runs. Last confirmed prior Pages success: 47395788420. No game assets or runtime changes in this repair.

@@ -190,8 +190,9 @@ function adjustSched(n){if(!n.sched)return;const e=eventToday(),stu=/fresh|senio
   if(e&&e.id==="fair"&&FAIR&&(n.arch==="fresh"&&r1()<0.7||n.arch==="club")){override(n,n.arch==="club"?11:13+r1()*2,n.arch==="club"?17:15.5+r1(),FAIR);}
   if(e&&e.id==="open"&&n.arch==="fresh"&&r1()<0.3)override(n,15,16.5,"WANDER");}
 function rainNow(){const h=G.hourOf();return !!W.rain&&h>=W.rain.h0&&h<W.rain.h1;}
-function onRainChange(on){W.weather=on?(W.rain.heavy?"폭우":"비"):"맑음";document.body.classList.toggle("mind-rain",on);
-  window.dispatchEvent(new CustomEvent("gwanak:weather",{detail:{weather:W.weather,rain:on,heavy:!!(W.rain&&W.rain.heavy)}}));
+function publishWeather(on){W.weather=on?(W.rain.heavy?"폭우":"비"):"맑음";document.body.classList.toggle("mind-rain",on);
+  window.dispatchEvent(new CustomEvent("gwanak:weather",{detail:{weather:W.weather,rain:on,heavy:!!(W.rain&&W.rain.heavy)}}));}
+function onRainChange(on){publishWeather(on);
   if(on){const indoor=[G.SU,G.LIB].filter(Boolean);for(const n of G.npcs){if(n.arch==="tour"){override(n,G.hourOf(),24,G.OUT_GATE);continue;}
       for(const s of n.sched)if(s.b==="WANDER"||s.b===VENUE&&W.rain.heavy)s.b=pk(indoor);
       const m=mindOf(n);m.mood=clamp(m.mood-6,0,100);if(n.vis&&near(n,90)&&r1()<0.35)G.say(n,pk(["앗 비 온다!","우산 없는데...","학관으로 뛰어!","비 맞으면서 오르막 실화?","오늘 셔틀 줄 길겠다"]));}
@@ -672,7 +673,7 @@ const MINE={
       FAIR=G.SU?mkVenue("학생회관 앞 동아리 부스",G.SU.fairCourt.spot(12.4)):null;
       for(const n of G.npcs){const m=mindOf(n);const peers=G.npcs.filter(x=>x!==n&&(x.arch===n.arch||x.home===n.home||x.lab===n.lab&&n.arch==="grad"));for(let i=0;i<3&&peers.length;i++){const f=pk(peers);if(!m.friends.includes(f.id))m.friends.push(f.id);}}
       try{buildTies();for(const n of G.npcs){const m=mindOf(n);for(const t of m.ties)if(!m.friends.includes(t.id))m.friends.push(t.id);}}catch(e){console.warn("mind ties",e);}
-      load();injectUI();newDay();lastRain=rainNow();
+      load();injectUI();newDay();lastRain=rainNow();publishWeather(lastRain);
       window.addEventListener("beforeunload",save);
     }catch(e){console.warn("npc-mind init",e);}},
   talkOpen(t){if(!G||t.isCat)return;talk(t);return true;},

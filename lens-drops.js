@@ -6,7 +6,8 @@
   const QS=new URLSearchParams(location.search),force=QS.get("lensdrops")==="on";
   const api=window.LensDrops={n:0,made:0,ready:false};
   if(QS.get("lensdrops")==="off"){api.ready=true;return;}
-  let rain=false,heavy=false;
+  // This idle module can load after the current weather was announced.
+  let rain=document.body.classList.contains("mind-rain"),heavy=rain&&!!window.Mind?.W?.rain?.heavy;
   addEventListener("gwanak:weather",e=>{const d=e.detail||{};rain=!!d.rain;heavy=!!d.heavy;});
   const mobile=matchMedia("(pointer:coarse)").matches,MAX=mobile?8:14;
   const box=document.createElement("div");box.style.cssText="position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden";

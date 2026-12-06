@@ -48,6 +48,46 @@ const results=[];const ok=(n,c,i="")=>{results.push(c);console.log(c?"PASS":"FAI
     ok("공대, 기숙사, 중앙도서관 쪽에 모두 있다",spread.eng&&spread.dorm&&spread.lib,spread);
     ok("대부분 이름과 영문 이름이 있다",spread.named>=70&&spread.en>=70,spread);
 
+    // 거치대 옆으로 가면 실제 거치대와 자전거가 놓인다
+    const pr=await p.evaluate(async()=>{
+      const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+      const far=BikeRack.props();
+      const S=BikeRack.spots().filter(s=>s.k==="rack");
+      let best=S[0],bc=0;
+      for(const s of S){const c=S.filter(q=>Math.hypot(q.x-s.x,q.z-s.z)<120).length;if(c>bc){bc=c;best=s;}}
+      window.Move.tp(best.x+4,best.z+4);
+      for(let i=0;i<40;i++){await sleep(250);if(BikeRack.props().rack>0)break;}
+      const near=BikeRack.props();
+      const names=["bike_rack","bicycle_b"].map(k=>!!__g.scene.getObjectByName("bikeRack:"+k));
+      return {far,near,names,at:best.n};
+    });
+    ok("거치대 옆에 가면 거치대와 자전거가 놓인다",pr.near.rack>0&&pr.near.bike>=pr.near.rack*2,pr);
+    ok("자전거 소품은 인스턴스 둘로만 그린다",pr.names[0]&&pr.names[1]&&pr.near.rack<=16&&pr.near.bike<=40,pr);
+
+    // 공유 전기자전거: 주차구역에 세워져 있고, 탈 수 있고, 요금이 킥보드와 다르다
+    const Move_up_share=await p.evaluate(()=>window.Move.VEH.share.up);
+    const eb=await p.evaluate(async()=>{
+      const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+      const Z=BikeRack.spots().filter(s=>s.k==="pm");
+      let best=Z[0],bc=0;
+      for(const s of Z){const c=Z.filter(q=>Math.hypot(q.x-s.x,q.z-s.z)<120).length;if(c>bc){bc=c;best=s;}}
+      window.Move.tp(best.x+4,best.z+4);
+      for(let i=0;i<40;i++){await sleep(250);if(BikeRack.props().ebike>0)break;}
+      const parked=BikeRack.props().ebike;
+      const V=window.Move.VEH.ebike;
+      window.Move.set("vehicle","ebike");
+      const pay0=__g.P.pay;
+      const got=window.Move.ride(true);
+      const st=window.Move.scooterState();
+      window.Move.ride(false);
+      return {parked,spec:V&&{share:V.share,mult:V.mult,up:V.up},got,kind:st.kind,
+        unlock:st.cost.unlock,battery:Math.round(st.minsLeft),spent:pay0-__g.P.pay,
+        mesh:!!__g.scene.getObjectByName("bikeRack:ebike")};
+    });
+    ok("주차구역에 공유 전기자전거가 세워져 있다",eb.parked>0&&eb.mesh,eb);
+    ok("전기자전거는 공유 탈것이고 언덕에 강하다",eb.spec&&eb.spec.share===true&&eb.spec.mult>3&&eb.spec.up<Move_up_share,eb);
+    ok("전기자전거를 탈 수 있고 요금이 따로 매겨진다",eb.got===true&&eb.kind==="ebike"&&eb.unlock===600&&eb.battery===25,eb);
+
     // 큰 지도(M)의 자전거 레이어: 범례 칩이 있고, 껐다 켜면 그림이 달라져야 한다
     const map=await p.evaluate(async()=>{
       const sleep=ms=>new Promise(r=>setTimeout(r,ms));

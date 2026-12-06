@@ -9,6 +9,10 @@
    하는 일
    - 바닥 표시: 주차구역은 파란 사각 페인트, 거치대는 회색 띠. InstancedMesh 하나라 그리기 호출 +1.
      땅 높이에 맞춰 살짝 띄운다. 멀면 숨긴다(기본 260m).
+   - 거치대 자리에는 실제 거치대와 세워 둔 자전거를 놓는다(AssetLib bike_rack, bicycle_b).
+   - 개인형 이동장치 주차구역에는 공유 전기자전거를 세워 둔다. 타는 것과 같은 모양을 쓰려고
+     movement.js 의 buildVehicle("ebike")를 받아 기하 하나로 합쳐 인스턴스로 찍는다.
+     캠퍼스 전체가 아니라 가까운 165m 안만, 인스턴스 통 세 개를 돌려 쓴다. 그리기 호출 +3으로 고정.
    - 반납 규칙: 공유 킥보드를 주차구역 밖에 두고 내리면 견인료를 문다. 구역 안이면 정상 반납이다.
      movement.js 는 건드리지 않고 Move.on("ride") 만 듣는다.
    - 탈 때와 반납할 때 가장 가까운 구역을 알려 준다.
@@ -29,7 +33,8 @@ const FAR=260;      // 이보다 멀면 바닥 표시를 숨긴다(m)
 
 const API=window.BikeRack={ready:false,FEE,ZONE,
   spots:()=>SPOTS.slice(),count:()=>SPOTS.length,
-  nearest,inZone};
+  nearest,inZone,
+  props:()=>({rack:rackIM?rackIM.count:0,bike:bikeIM?bikeIM.count:0,ebike:ebIM?ebIM.count:0})};
 
 let G=null,SPOTS=[],mesh=null,lastPay=0;
 
@@ -93,13 +98,125 @@ function build(){
   G.scene.add(mesh);
 }
 
+/* ───────── 실제 거치대와 자전거 ─────────
+   가까운 곳만 인스턴스 통(거치대 16, 자전거 40)에 담아 돌려 쓴다. 멀어지면 count를 줄여 그리지 않는다. */
+const RACK_MAX=16,BIKE_MAX=40,EB_MAX=20,SHOW=165,MOVED=25;
+const BCOL=[0xffffff,0xd8e6ff,0xffe0d8,0xe8ffe0,0xf3e7c8];
+let rackIM=null,bikeIM=null,ebIM=null,lastAt=null,timer=0;
+
+function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function seeded(n){let s=(n%2147483646)+1;return ()=>{s=(s*16807)%2147483647;return (s-1)/2147483646;};}
+
+/* 좌표가 건물이나 찻길 위에 떨어지면 몇 m 옆의 빈자리로 옮긴다 */
+function clearAt(x,z){
+  const free=(a,b)=>{if(T(()=>G.buildingAt(a,b,1.4),null))return false;
+    const R=window.Roads;if(R&&R.ready&&T(()=>R.isRoad(a,b),false))return false;return true;};
+  if(free(x,z))return [x,z];
+  for(let r=2.5;r<=9;r+=2.5)for(let i=0;i<8;i++){const q=i*Math.PI/4,a=x+Math.cos(q)*r,b=z+Math.sin(q)*r;if(free(a,b))return [a,b];}
+  return [x,z];
+}
+
+/* 메시 여럿짜리 그룹을 정점색 기하 하나로 합친다. 인스턴스로 찍으려면 재질이 하나여야 한다 */
+function flatten(grp){
+  const TH=window.THREE;grp.updateMatrixWorld(true);
+  const pos=[],nor=[],col=[],v=new TH.Vector3(),c=new TH.Color(),nm=new TH.Matrix3();
+  grp.traverse(o=>{
+    if(!o.isMesh||!o.geometry)return;
+    const g2=o.geometry.index?o.geometry.toNonIndexed():o.geometry;
+    const p=g2.attributes.position,n=g2.attributes.normal;if(!p)return;
+    nm.getNormalMatrix(o.matrixWorld);
+    c.set((o.material&&o.material.color)||0xffffff);
+    for(let i=0;i<p.count;i++){
+      v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);pos.push(v.x,v.y,v.z);
+      if(n){v.fromBufferAttribute(n,i).applyNormalMatrix(nm).normalize();nor.push(v.x,v.y,v.z);}else nor.push(0,1,0);
+      col.push(c.r,c.g,c.b);}
+  });
+  const geo=new TH.BufferGeometry();
+  geo.setAttribute("position",new TH.Float32BufferAttribute(pos,3));
+  geo.setAttribute("normal",new TH.Float32BufferAttribute(nor,3));
+  geo.setAttribute("color",new TH.Float32BufferAttribute(col,3));
+  geo.computeBoundingSphere();return geo;
+}
+
+/* 주차구역에 세워 둘 공유 전기자전거. 타는 것과 같은 모양(movement.js) */
+function ebikeMesh(){
+  const TH=window.THREE;
+  const mk=T(()=>window.Move.buildVehicle,null);
+  if(!mk)return null;
+  const geo=flatten(mk("ebike"));
+  if(!geo.attributes.position.count)return null;
+  const im=new TH.InstancedMesh(geo,new TH.MeshLambertMaterial({vertexColors:true}),EB_MAX);
+  im.name="bikeRack:ebike";im.count=0;im.castShadow=true;im.frustumCulled=false;
+  im.instanceMatrix.setUsage(TH.DynamicDrawUsage);im.userData.__pfDone=1;
+  G.scene.add(im);return im;
+}
+
+function props(){
+  const AL=window.AssetLib,TH=window.THREE;
+  if(!AL||!AL.get||!TH)return;
+  Promise.all([AL.get("bike_rack"),AL.get("bicycle_b")]).then(([ra,ba])=>{
+    const mk=(a,n)=>{const im=new TH.InstancedMesh(a.geometry,a.material,n);im.name="bikeRack:"+a.id;im.count=0;
+      im.instanceMatrix.setUsage(TH.DynamicDrawUsage);im.userData.__pfDone=1;im.frustumCulled=false;G.scene.add(im);return im;};
+    rackIM=mk(ra,RACK_MAX);bikeIM=mk(ba,BIKE_MAX);
+    try{ebIM=ebikeMesh();}catch(e){console.warn("[BIKERACK] 전기자전거",e);}
+    bikeIM.instanceColor=new TH.InstancedBufferAttribute(new Float32Array(BIKE_MAX*3).fill(1),3);
+    refresh(true);
+    // 프레임 수로 세면 느린 기기에서 몇 초에 한 번밖에 안 돈다. 시간으로 센다
+    clearInterval(timer);timer=setInterval(()=>{try{refresh(false);}catch(e){console.warn("[BIKERACK]",e);}},600);
+  }).catch(e=>console.warn("[BIKERACK] 모델",e));
+}
+
+function refresh(force){
+  if(!rackIM||!G||!G.P)return;
+  const TH=window.THREE,P=G.P;
+  if(!force&&lastAt&&Math.hypot(P.x-lastAt[0],P.z-lastAt[1])<MOVED)return;
+  lastAt=[P.x,P.z];
+  const m=new TH.Matrix4(),q=new TH.Quaternion(),e=new TH.Euler(),v=new TH.Vector3(),sc=new TH.Vector3(1,1,1),col=new TH.Color();
+  const put=(im,i,x,y,z,ry)=>{e.set(0,ry,0);q.setFromEuler(e);v.set(x,y,z);im.setMatrixAt(i,m.compose(v,q,sc));};
+  const dist=s=>Math.hypot(s.x-P.x,s.z-P.z);
+  const near=SPOTS.filter(s=>s.k!=="rental"&&dist(s)<SHOW).sort((a,b)=>dist(a)-dist(b));
+  let ri=0,bi=0,ei=0;
+  for(const sp of near){
+    if(ri>=RACK_MAX&&(!ebIM||ei>=EB_MAX))break;
+    if(sp.k==="pm"){      // 개인형 이동장치 주차구역: 공유 전기자전거 한두 대
+      if(!ebIM||ei>=EB_MAX)continue;
+      const R2=seeded(hash(sp.id)+29),ry2=R2()*Math.PI*2;
+      const c2=Math.cos(ry2),s2=Math.sin(ry2);
+      const [px,pz]=sp._c||(sp._c=clearAt(sp.x,sp.z));
+      const py=T(()=>G.hAt(px,pz),0);
+      const m2=1+Math.floor(R2()*2);
+      for(let k=0;k<m2&&ei<EB_MAX;k++){const lx=(k-(m2-1)/2)*0.85;
+        put(ebIM,ei++,px+lx*c2,py,pz-lx*s2,ry2+(R2()-0.5)*0.2);}
+      continue;
+    }
+    if(ri>=RACK_MAX)continue;
+    const R=seeded(hash(sp.id)+11),ry=R()*Math.PI;
+    const c=Math.cos(ry),sn=Math.sin(ry);
+    const [cx,cz]=sp._c||(sp._c=clearAt(sp.x,sp.z));
+    const y=T(()=>G.hAt(cx,cz),0);
+    put(rackIM,ri++,cx,y,cz,ry);
+    const n=2+Math.floor(R()*4);   // 자전거 두세 대에서 다섯 대
+    for(let k=0;k<n&&bi<BIKE_MAX;k++){
+      const lx=(k-(n-1)/2)*0.8;
+      put(bikeIM,bi,cx+lx*c,y,cz-lx*sn,ry+(R()-0.5)*0.14);
+      col.set(BCOL[Math.floor(R()*BCOL.length)]);bikeIM.setColorAt(bi,col);bi++;
+    }
+  }
+  rackIM.count=ri;bikeIM.count=bi;if(ebIM)ebIM.count=ei;
+  rackIM.instanceMatrix.needsUpdate=true;bikeIM.instanceMatrix.needsUpdate=true;
+  if(bikeIM.instanceColor)bikeIM.instanceColor.needsUpdate=true;
+  rackIM.computeBoundingSphere();bikeIM.computeBoundingSphere();
+  const hide=!!P.inside;rackIM.visible=!hide;bikeIM.visible=!hide;
+  if(ebIM){ebIM.instanceMatrix.needsUpdate=true;ebIM.computeBoundingSphere();ebIM.visible=!hide;}
+}
+
 /* 멀면 숨겨서 그리기 비용을 아낀다. 몇 프레임에 한 번만 본다 */
 let tick=0;
 function frame(){
-  if(!mesh||!G||!G.P)return;
+  if(!G||!G.P)return;
   if((tick++&31)!==0)return;
   const P=G.P,n=nearest(P.x,P.z);
-  mesh.visible=!!(n&&n.dist<FAR)&&!P.inside;
+  if(mesh)mesh.visible=!!(n&&n.dist<FAR)&&!P.inside;
 }
 
 /* ───────── 반납 규칙 ───────── */
@@ -112,7 +229,7 @@ function pay(n){
 function onRide(on){
   if(!G||!G.P)return;
   const P=G.P,sh=T(()=>window.Move.scooterState(),null);
-  const shared=!!(sh&&sh.on!==undefined&&T(()=>window.Move.S.vehicle==="share",false));
+  const shared=!!T(()=>window.Move.VEH[window.Move.S.vehicle].share,false);
   const near=parkable(P.x,P.z);
   if(on){
     if(!near){
@@ -152,9 +269,10 @@ function boot(){
   load().then(n=>{
     if(!n)return;
     build();
+    props();
     API.ready=true;
     try{if(window.Move&&Move.on)Move.on("ride",onRide);}catch(_){}
-    const f=()=>{try{frame();}catch(_){}requestAnimationFrame(f);};
+    let bad=0;const f=()=>{try{frame();}catch(e){if(bad++<3)console.warn("[BIKERACK] frame",e);}requestAnimationFrame(f);};
     requestAnimationFrame(f);
     console.log("[BIKERACK] ready",SPOTS.length);
   });

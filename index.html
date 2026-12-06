@@ -1660,6 +1660,7 @@ function frame(now){
   // 객체 위치
   const footY=P.riding||window.Vehicles?.riding()||window.Taxi?.riding()?standingHeight(P.x,P.z):playerFloor(P.x,P.z);
   P.obj.position.set(P.x,footY,P.z);P.obj.rotation.y=P.yaw;P.obj.visible=!P.inside&&!P.riding&&!photo&&!fpv;
+  window.CampusAvatar?.step?.(rdt);
   window.FleetTransit?.frame(rdt,!photo&&!fpv);
   const r=activeRumor();
   for(const n of npcs){n.obj.matrixWorldAutoUpdate=n.obj.visible;if(!n.vis)continue;const nx=n.path.length?n.path[0]:null;

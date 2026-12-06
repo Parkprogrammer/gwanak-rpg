@@ -439,7 +439,7 @@
   inst.mixer.stopAllAction();inst.clip=null;inst.wrapper.removeFromParent();inst.wrapper.rotation.set(0,0,0);inst.wrapper.position.set(0,0,0);
   let idleCount=0;for(const [k,entries] of pool){if(entries.length)idleCount+=entries.length;else pool.delete(k);}
   const list=pool.get(inst.key)||[];
-  if(list.length<4&&idleCount<20){list.push(inst);pool.set(inst.key,list);}
+  if(list.length<6&&idleCount<36){list.push(inst);pool.set(inst.key,list);}
   else{dropOwnedAppearance(inst,"tieObj");dropOwnedAppearance(inst,"badge");inst.mixer.uncacheRoot(inst.model);for(const p of inst.pieces)p.mesh.skeleton?.dispose();}
  }
  function play(inst,name,rate=1){
@@ -464,23 +464,31 @@
   let profile=null,initialProfile=null,status=classic?"classic":"loading",error="",pending=null,player=null,playerAttached=false;
   let lastPx=P.x,lastPz=P.z,pSpeed=0,wavePending=0;
 
+  function hideClassicModel(m){if(m&&m.visible){m.visible=false;A()?.forget?.(m);}}
+  function hidePlaceholderMeshes(obj){
+   if(!obj)return;
+   for(const c of obj.children)if(c.isMesh&&(c.geometry?.type==="CylinderGeometry"||c.geometry?.type==="SphereGeometry")&&c.position.y>0.3&&c.position.y<1.6)c.visible=false;
+  }
+
   function syncPlayerHost(){
-   const obj=P.obj;if(!obj||!player)return;
+   const obj=P.obj;if(!obj)return;
    const human=playerIsHuman();
    const m=obj.userData.model;
    if(!human){
-    if(player.wrapper.parent)player.wrapper.removeFromParent();
+    if(player?.wrapper.parent)player.wrapper.removeFromParent();
     if(m)m.visible=true;
     playerAttached=false;
     return;
    }
+   // 옛 사각 인형은 로딩 중에도 노출하지 않아 변신처럼 보이지 않게 통일
+   hideClassicModel(m);
+   if(!m)hidePlaceholderMeshes(obj);
+   if(!player)return;
    if(player.wrapper.parent!==obj){
     obj.add(player.wrapper);
     fit(player,AVATAR_HEIGHT/Math.max(.001,obj.scale.y||1));
     setAvatarShadows(player,!isLowTier());
    }
-   if(m&&m.visible){m.visible=false;A()?.forget?.(m);}
-   if(!m){for(const c of obj.children)if(c.isMesh&&(c.geometry?.type==="CylinderGeometry"||c.geometry?.type==="SphereGeometry")&&c.position.y>0.3&&c.position.y<1.6)c.visible=false;}
    playerAttached=true;
   }
 
@@ -509,12 +517,12 @@
    return out;
   }
 
-  /* ---------- 주변 NPC, 등산객, 멀티 상대 (최적화 예산 관리) ---------- */
+  /* ---------- 주변 NPC, 등산객, 멀티 상대 (통합 3D 캐릭터 + 최적화 예산 관리) ---------- */
   const dressed=new Map(),loading=new Set(),dressRetry=new WeakMap(),scratch=new T.Vector3();
-  let wanted=new Set(),choose=0.35,frameIdx=0;
+  let wanted=new Set(),choose=0.1,frameIdx=0;
   function getLimits(){
    const low=isLowTier();
-   return {budget:{peer:low?4:10,npc:low?6:14},range:{peer:low?55:90,npc:low?40:70}};
+   return {budget:{peer:low?6:16,npc:low?12:28},range:{peer:low?75:130,npc:low?65:110}};
   }
   function peerLookOf(a){
    const l=a.c?.look;
@@ -527,26 +535,30 @@
   }
   function candidates(){
    const out=[],cp=G.camera.position,{budget,range}=getLimits();
-   // 1) 멀티플레이 상대
+   // 1) 멀티플레이 상대: 인간 역할의 옛 사각 몸은 항상 숨겨 변신 현상 제거
    const peers=window.__net?.avatars?.();
    if(peers)for(const a of peers){
     if(!a||!a.root||!a.root.visible||!a.body||!a.root.parent)continue;
     if(isNonHuman(a.c?.role))continue;
+    hideClassicModel(a.body);
     if(a.veh||a.c?.inside)continue;
     a.root.getWorldPosition(scratch);
     out.push({kind:"peer",key:a.root,host:a.body,root:a.root,obj:a,d:scratch.distanceTo(cp)});
    }
-   // 2) 캠퍼스 NPC
+   // 2) 캠퍼스 NPC: 모든 인간 NPC의 옛 사각 몸을 즉시 숨김 (원거리는 깔끔하게 컬링)
    if(G.npcs)for(const n of G.npcs){
     if(!n||!n.obj||!n.obj.visible||!n.obj.parent)continue;
     const m=n.obj.userData.model;
+    if(m&&m.userData?.rig)hideClassicModel(m);
+    else if(!m)hidePlaceholderMeshes(n.obj);
     if(!m||!m.userData?.rig)continue;
     n.obj.getWorldPosition(scratch);
     out.push({kind:"npc",key:n.obj,host:n.obj,model:m,obj:n,d:scratch.distanceTo(cp)});
    }
    // 3) 등산객
    if(A()?.hikers)A().hikers.forEach((hk,idx)=>{
-    if(!hk||!hk.o||!hk.o.visible||!hk.o.parent||hk.contactActive)return;
+    if(!hk||!hk.o||!hk.o.parent||hk.contactActive)return;
+    hideClassicModel(hk.o);
     hk.o.getWorldPosition(scratch);
     out.push({kind:"hiker",key:hk.o,host:null,model:hk.o,obj:hk,idx,d:scratch.distanceTo(cp)});
    });
@@ -582,17 +594,17 @@
     const rec={inst,kind:c.kind,key:c.key,obj:c.obj,host:c.host,model:c.model,last:new T.Vector3(),speed:0,first:true,accDt:0,lookKey:JSON.stringify(look)};
     if(c.kind==="peer"){
      c.root.add(inst.wrapper);fit(inst,AVATAR_HEIGHT);inst.wrapper.rotation.y=c.obj.yaw||0;
-     c.host.visible=false;A()?.forget?.(c.host);
+     hideClassicModel(c.host);
      setAvatarShadows(inst,!isLowTier()&&c.d<35);
     }else if(c.kind==="npc"){
      c.host.add(inst.wrapper);fit(inst,AVATAR_HEIGHT/Math.max(.001,c.host.scale.y||1));
-     c.model.visible=false;A()?.forget?.(c.model);
+     hideClassicModel(c.model);
      setAvatarShadows(inst,false);
     }else if(c.kind==="hiker"){
      G.scene.add(inst.wrapper);fit(inst,AVATAR_HEIGHT);
      inst.wrapper.position.set(c.obj.o.position.x,c.obj.o.position.y-inst.minY*inst.wrapper.scale.y,c.obj.o.position.z);
      inst.wrapper.rotation.y=c.obj.o.rotation.y;
-     c.model.visible=false;A()?.forget?.(c.model);
+     hideClassicModel(c.model);
      setAvatarShadows(inst,false);
     }
     dressed.set(c.key,rec);
@@ -601,13 +613,12 @@
   }
   function undress(key){
    const r=dressed.get(key);if(!r)return;dressed.delete(key);
-   if(r.kind==="peer"){if(r.host){r.host.visible=true;A()?.resumePerson?.(r.host);}}
-   else if(r.model){r.model.visible=true;A()?.resumePerson?.(r.model);}
+   // 범위를 벗어난 인간 NPC/상대는 옛 사각 인형으로 되돌리지 않고 깔끔하게 숨김 유지
    release(r.inst);
   }
   function animateEntity(r,dt,dist){
-   // 거리별 애니메이션 틱 간격(CPU 스키닝 절감): 25m 이내 매 프레임, 25~50m 2프레임마다, 50m+ 3프레임마다
-   const stride=dist<25?1:dist<50?2:3;
+   // 4단계 거리별 애니메이션 틱 간격(CPU 스키닝 절감): <25m 60Hz, 25~55m 30Hz, 55~85m 15Hz, 85m+ 10Hz
+   const stride=dist<25?1:dist<55?2:dist<85?4:6;
    r.accDt+=dt;
    if(stride>1&&(frameIdx%stride)!==0)return;
    const stepDt=r.accDt;r.accDt=0;
@@ -615,19 +626,20 @@
    if(r.kind==="peer"){
     r.obj.root.getWorldPosition(scratch);
     r.inst.wrapper.rotation.y=r.obj.yaw||0;
-    if(r.host)r.host.visible=false;
+    hideClassicModel(r.host);
     const look=peerLookOf(r.obj),k=JSON.stringify(look);
     if(k!==r.lookKey){if(sameParts(look,r.inst.parts)){paint(r.inst,look);r.lookKey=k;}else{undress(r.key);return;}}
    }else if(r.kind==="hiker"){
-    if(!r.obj.o.visible){r.inst.wrapper.visible=false;return;}
-    r.inst.wrapper.visible=true;
+    const day=G.hourOf()>=6.5&&G.hourOf()<18;
+    r.inst.wrapper.visible=day;
+    if(!day)return;
     scratch.copy(r.obj.o.position);
     r.inst.wrapper.position.set(scratch.x,scratch.y-r.inst.minY*r.inst.wrapper.scale.y,scratch.z);
     r.inst.wrapper.rotation.y=r.obj.o.rotation.y;
-    r.model.visible=false;
+    hideClassicModel(r.model);
    }else{
     r.host.getWorldPosition(scratch);
-    if(r.model)r.model.visible=false;
+    hideClassicModel(r.model);
    }
    if(r.first){r.last.copy(scratch);r.first=false;}
    const v=Math.hypot(scratch.x-r.last.x,scratch.z-r.last.z)/Math.max(stepDt,1e-3);
@@ -639,36 +651,46 @@
    play(r.inst,clip,rate);tick(r.inst,stepDt);
   }
 
-  /* ---------- 메인 프레임 루프 ---------- */
-  let lastT=performance.now();
-  (function frame(now){
-   requestAnimationFrame(frame);
-   if(document.hidden){lastT=now;return;}
-   const dt=Math.min(.1,Math.max(0,(now-lastT)/1000));lastT=now;
-   if(classic||!parts.size)return;
+  /* ---------- 메인 프레임 동기화 (index.html frame 루프에서 동일 rdt로 호출, 떨림 제거) ---------- */
+  let pClip="idle",pRate=1;
+  function step(rawDt){
+   const dt=Math.min(.1,Math.max(0,Number(rawDt)||0));
+   if(classic||dt<=0)return;
    frameIdx++;
-   if(player){
-    syncPlayerHost();
-    if(playerAttached&&P.obj.visible){
-     const vx=(P.x-lastPx)/Math.max(dt,1e-3),vz=(P.z-lastPz)/Math.max(dt,1e-3);
-     const sp=Math.hypot(vx,vz);
-     pSpeed+=(Math.min(sp,25)-pSpeed)*Math.min(1,dt*10);
-     let clip="idle",rate=1;
-     if(window.Vitals?.fainting?.())clip="death";
-     else if(wavePending>0){clip="wave";wavePending=Math.max(0,wavePending-dt);}
-     else if(!P.riding&&!window.Vehicles?.riding?.()&&pSpeed>5.2){clip="run";rate=Math.min(1.5,Math.max(.9,pSpeed/9));}
-     else if(!P.riding&&!window.Vehicles?.riding?.()&&pSpeed>.25){clip="walk";rate=Math.min(1.5,Math.max(.85,pSpeed/4.2));}
-     play(player,clip,rate);tick(player,dt);
+   syncPlayerHost();
+   if(!parts.size)return;
+   if(player&&playerAttached&&P.obj.visible){
+    const dx=P.x-lastPx,dz=P.z-lastPz;
+    const dist=Math.hypot(dx,dz);
+    // 순간이동(한 프레임에 4m 이상 이동)은 속도로 치지 않음
+    const sp=dist<4?dist/Math.max(dt,1e-3):0;
+    const alpha=1-Math.exp(-dt*12);
+    pSpeed+=(Math.min(sp,20)-pSpeed)*alpha;
+    const riding=!!(P.riding||window.Vehicles?.riding?.()||window.Taxi?.riding?.());
+    let clip=pClip,targetRate=1;
+    if(window.Vitals?.fainting?.()){clip="death";targetRate=1;}
+    else if(wavePending>0){clip="wave";wavePending=Math.max(0,wavePending-dt);targetRate=1;}
+    else if(riding){clip="idle";targetRate=1;}
+    else{
+     // 관악 이동 속도(걷기 8m/s, 달리기 14m/s)에 맞춘 히스테리시스: 경계 떨림 방지
+     if(clip==="run"){if(pSpeed<0.18)clip="idle";else if(pSpeed<9.0)clip="walk";}
+     else if(clip==="walk"){if(pSpeed<0.18)clip="idle";else if(pSpeed>10.2)clip="run";}
+     else{if(pSpeed>10.2)clip="run";else if(pSpeed>0.4)clip="walk";else clip="idle";}
+     if(clip==="run")targetRate=Math.min(1.22,Math.max(0.92,pSpeed/12.5));
+     else if(clip==="walk")targetRate=Math.min(1.15,Math.max(0.85,pSpeed/7.5));
     }
-    lastPx=P.x;lastPz=P.z;
+    pClip=clip;
+    pRate+=(targetRate-pRate)*(1-Math.exp(-dt*10));
+    play(player,clip,pRate);tick(player,dt);
    }
+   lastPx=P.x;lastPz=P.z;
    if((choose-=dt)<=0){
-    choose=.4;
+    choose=.25;
     const pick=candidates();wanted=new Set(pick.map(c=>c.key));
     for(const key of [...dressed.keys()])if(!wanted.has(key))undress(key);
-    // 프레임 히치 방지: 400ms 스캔당 신규 GLB 장착을 최대 2명으로 분산
+    // 프레임 히치 방지: 250ms 스캔당 신규 GLB 장착을 최대 4명으로 분산
     let started=0;
-    for(const c of pick){if(started>=2)break;if(dress(c))started++;}
+    for(const c of pick){if(started>=4)break;if(dress(c))started++;}
    }
    const paused=G.speed===0;
    const cp=G.camera.position;
@@ -678,7 +700,7 @@
     const pos=r.kind==="peer"?r.obj.root.position:r.kind==="hiker"?r.obj.o.position:r.host.position;
     animateEntity(r,dt,pos.distanceTo(cp));
    }
-  })(lastT);
+  }
 
   /* ---------- 3D 아바타 옷장 다이얼로그 (KAIST 통합 UI) ---------- */
   const css=document.createElement("style");css.textContent=`
@@ -828,17 +850,21 @@
    dialog.showModal();
   }
 
+  function close(){if(dialog.open)dialog.close("cancel");}
+  function toggle(){if(dialog.open)close();else open();}
+
   window.CampusAvatar={
    get status(){return status;},get error(){return error;},get profile(){return structuredClone(profile);},
    get clip(){return player?.clip==null?null:clipNames[player.clip];},get model(){return player?.model||null;},get mixer(){return player?.mixer||null;},
    get skinCount(){return player?.skin||0;},get pending(){return pending;},get attached(){return playerAttached;},
+   get isOpen(){return dialog.open;},
    get parts(){return order.map(id=>{const p=parts.get(id);return {id,body:p.body,slot:p.slot,label:p.label};});},
    get presets(){return [...presets.values()].map(p=>({id:p.id,body:p.body,label:p.label}));},
    get dressed(){return [...dressed.values()].map(r=>({kind:r.kind,parts:r.inst.key,clip:r.inst.clip}));},
    get poolSize(){let n=0;for(const v of pool.values())n+=v.length;return n;},
-   register,encode,decode,normalize,netLook,
+   register,encode,decode,normalize,netLook,step,
    apply:async raw=>{const ok=await apply(raw);if(ok)persist();return ok;},
-   open
+   open,close,toggle
   };
 
   if(classic)return;

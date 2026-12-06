@@ -360,7 +360,8 @@ function close(){if(!el||el.hidden)return;el.hidden=true;tryOn=null;
   if(dirty){dirty=false;const G=window.__g;try{G&&G.toast(S.on?"새 차림으로 갈아입었어요.":"역할 기본 차림으로 돌아왔어요.");if(S.on&&G&&G.badge)G.badge("custom_first","오늘의 착장");}catch(e){}
     if(changes>0)Custom.outfits++;
     try{window.__net&&__net.saveNow&&__net.saveNow();}catch(e){}}}
-const toggle=()=>{if(el&&!el.hidden)close();else open();};
+const useUnifiedAvatar=()=>!!(window.CampusAvatar&&CampusAvatar.status!=="classic"&&CampusAvatar.parts?.length);
+const toggle=()=>{if(useUnifiedAvatar()){CampusAvatar.toggle();return;}if(el&&!el.hidden)close();else open();};
 addEventListener("keydown",e=>{const t=e.target;if(t&&/INPUT|TEXTAREA|SELECT/.test(t.tagName)&&t.id!=="cz-h")return;
   if(e.key==="Escape"&&el&&!el.hidden){e.stopImmediatePropagation();e.preventDefault();close();return;}
   if(e.ctrlKey||e.metaKey||e.altKey)return;
@@ -375,7 +376,7 @@ const Custom=window.Custom={get S(){return S;},open,close,toggle,apply,set,setMe
    자동 테스트(webdriver)에서는 다른 테스트를 가리지 않게 ②를 끈다. 켜려면 주소에 ?custom=first */
 const AUTO=!navigator.webdriver||/[?&]custom=first/.test(location.search);
 const human=()=>{try{const r=window.__rpg&&__rpg.role,a=A();return !!r&&!(a&&a.NONHUMAN&&a.NONHUMAN[r]);}catch(e){return false;}};
-const busy=()=>{const c=$("card");return !!window.FieldLink?.view||(c&&!c.hidden)||!!document.getElementById("gm-title")||!!document.getElementById("gm-menu")||!!document.getElementById("gm-pause")||(window.GameMenu&&GameMenu.isOpen);};
+const busy=()=>{const c=$("card");return !!window.FieldLink?.view||(c&&!c.hidden)||!!document.getElementById("gm-title")||!!document.getElementById("gm-menu")||!!document.getElementById("gm-pause")||(window.GameMenu&&GameMenu.isOpen)||(window.CampusAvatar&&CampusAvatar.isOpen);};
 let uniSig="";
 setInterval(()=>{const G=window.__g;
   // 직업 복장: 신분, 단계, 삭발이 바뀌면 다시 입히고 다른 사람에게도 알린다
@@ -383,10 +384,10 @@ setInterval(()=>{const G=window.__g;
   if(!G||!$("loading")||!$("loading").hidden)return;
   // ① 역할 고르기 카드
   const grid=$("roleGrid"),acts=$("cacts");
-  if(grid&&acts&&!$("card").hidden&&!$("cz-first")){const b=G.act("👕 먼저 캐릭터 꾸미기",()=>{welcome=true;open();});b.id="cz-first";}
+  if(grid&&acts&&!$("card").hidden&&!$("cz-first")){const b=G.act("👕 먼저 캐릭터 꾸미기",()=>{if(useUnifiedAvatar()){S.asked=true;save();CampusAvatar.open();}else{welcome=true;open();}});b.id="cz-first";}
   // ② 시작 직후 한 번
   if(AUTO&&!S.asked&&!(el&&!el.hidden)){let st=false;try{st=!!(window.__rpg&&__rpg.started);}catch(e){}
-    if(st&&!busy()){if(S.on||!human()){if(human()){S.asked=true;save();}return;}welcome=true;open();}}
+    if(st&&!busy()){if(S.on||!human()){if(human()){S.asked=true;save();}return;}if(useUnifiedAvatar()){S.asked=true;save();CampusAvatar.open();}else{welcome=true;open();}}}
 },600);
 
 /* ASSETS가 준비되면 고리를 걸고, 저장된 차림이 있으면 바로 입힌다 */

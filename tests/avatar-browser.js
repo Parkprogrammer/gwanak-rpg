@@ -46,7 +46,7 @@ const ok = (n, c, i = '') => results.push([c ? 'PASS' : 'FAIL', n, i]);
       count: CampusAvatar.dressed.length,
       kinds: [...new Set(CampusAvatar.dressed.map(d => d.kind))]
     }));
-    ok('주변 NPC 스켈레탈 장착 및 예산(<=14) 준수', crowd.count <= 14, JSON.stringify(crowd));
+    ok('주변 NPC 스켈레탈 장착 및 예산(<=28) 준수', crowd.count <= 28, JSON.stringify(crowd));
 
     // 걷기 애니메이션 전환 확인
     await p.keyboard.down('KeyW');

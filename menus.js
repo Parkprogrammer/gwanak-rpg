@@ -134,8 +134,7 @@ const R={
          <dt>도감</dt><dd>건물 ${P.dexB.size}, 고양이 ${P.dexC.size}, 학식 ${P.dexF.size}</dd><dt>배지</dt><dd>${P.badges.size}개</dd><dt>날짜</dt><dd>${E(G.dateOf?G.dateOf(G.dayIdx()):"")} ${fmt(G.t)}</dd></dl></div></div>
      <div class="gm-sec"><h3>특성</h3>${perks.length?`<div class="gm-tree">${perks.map(p=>`<div class="gm-perk own"><div class="n">${E(p.n)}</div><div class="d">${E(p.d)}</div></div>`).join("")}</div>`:`<p class="gm-empty">레벨이 오르면 특성을 고를 수 있어요.</p>`}</div>`;
    const id=body.querySelector(".gm-id");
-   if(id&&window.CampusAvatar){const b=document.createElement("button");b.type="button";b.className="cz-open";b.textContent="🧑 3D 아바타";b.style.marginLeft="auto";b.onclick=()=>{try{window.GameMenu.close();}catch(e){}CampusAvatar.open();};id.appendChild(b);}
-   if(id&&window.Custom){const b=document.createElement("button");b.type="button";b.className="cz-open";b.textContent="👕 꾸미기 (V)";if(!window.CampusAvatar)b.style.marginLeft="auto";b.onclick=()=>{try{window.GameMenu.close();}catch(e){}Custom.open();};id.appendChild(b);}},
+   if(id&&(window.CampusAvatar||window.Custom)){const b=document.createElement("button");b.type="button";b.className="cz-open";b.textContent="👕 꾸미기 (V)";b.style.marginLeft="auto";b.onclick=()=>{try{window.GameMenu.close();}catch(e){}if(window.CampusAvatar&&CampusAvatar.status!=="classic")CampusAvatar.open();else window.Custom?.open();};id.appendChild(b);}},
  bag(body){const x=X();if(!x||!x.W){body.innerHTML=`<p class="gm-empty">가방은 역할을 고른 뒤에 생겨요.</p>`;return;}
    const W=x.W,I=x.ITEMS;sub(`가방 ${W.bag.length}칸`);
    const doll=document.createElement("div");doll.className="gm-doll";

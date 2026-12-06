@@ -232,7 +232,7 @@ export class World {
     this.pq = new Map();
     this.defer = opts.defer || ((f, ms) => setTimeout(f, ms));
     this.pstat = { in: 0, out: 0, fl: 0, ms: 0, since: now() };   // 깨어난 뒤 위치 메시지 통계(/health)
-    this.vehicles = new SharedVehicles(this);
+    this.vehicles = new SharedVehicles(this, opts);
     this.ranks = new Ranks(this);  // 랭킹: 순위, 점수 메시지가 처음 올 때만 "r:"를 읽는다
     this.cup = new Cup(this);      // 단과대 대항전, 동아리 리그, 월드 이벤트 기여(cup.js). 점수 메시지가 처음 올 때만 읽는다
     this.siege = new Siege(this);  // 캠퍼스 거점 쟁탈전(siege.js). 쟁탈전 메시지가 처음 올 때만 읽는다
@@ -1262,6 +1262,7 @@ export class World {
   }
   tick(t = now()) {
     this.eventPeriod = Math.floor(t / 600e3);
+    this.vehicles.tick(t);
     const k = kst(t), slot = Math.floor((t + KST) / 1800e3);   // 30분 칸
     // 공동 보스: 매시 20분, 50분에 10분간. 사람이 있는 채널마다 하나씩
     if (this.bossWindow(k)) {

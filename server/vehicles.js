@@ -7,7 +7,7 @@ const droneSpec=globalThis.DroneFlight.spec;
 // The research rover is an owned lab vehicle outside the campus traffic fleet.
 const fleet={...globalThis.FleetSpecs,rover:{kind:"car",seats:4,mass:1.48,length:2.8,width:1.65},quadruped:{kind:"car",seats:1,mass:1.15,length:2.9,width:1.72},drone:{kind:"car",seats:droneSpec.seats,mass:1.3,length:4.8,width:4.8}};
 const LIMIT = 160, RANGE = 8, SLOW = 4, MAX_SPEED = 65;
-const MAX_PATROLS=3, DISPATCH_TTL=90000;
+const MAX_PATROLS=3, DISPATCH_TTL=90000, WRECK_TTL=180000, PRUNE_INTERVAL=30000;
 const ID = /^[a-zA-Z0-9_.:,~-]{1,100}$/;
 const OWN_MODELS = new Map([["pcx","moto"],["ray","car"],["sl63","car"],["rover","car"],["quadruped","car"],["drone","car"]]);
 const legacyOwned={sadalla:"pcx",scooter:"pcx",classic:"pcx",kei:"ray",sedan:"sl63"};
@@ -56,7 +56,7 @@ function vehicle(m) {
     roof:m.model==="sl63"&&m.roof===true,alt:0,thrust:0,boost:false,hp:Math.max(1,Math.round(m.hp??100)),driver:null,passengers:[],rev:0};
 }
 // Occupants are saved on their sockets. Changing seats in a stationary car should not incur a database write.
-const parkingSignature = rows => JSON.stringify(rows.map(c=>[c.id,c.x,c.z,c.yaw,c.hp,c.model,c.kind,c.source,!!c.roof,c.coast?.at]));
+const parkingSignature = rows => JSON.stringify(rows.map(c=>[c.id,c.x,c.z,c.yaw,c.hp,c.model,c.kind,c.source,!!c.roof,c.coast?.at,c.wreckAt||0]));
 const mass=c=>fleet[c.model].mass;
 
 function coastPosition(c,distance){
@@ -65,9 +65,9 @@ function coastPosition(c,distance){
 }
 
 export class SharedVehicles {
-  constructor(world) { this.world = world; this.rooms = new Map(); }
+  constructor(world, opts = {}) { this.world = world; this.rooms = new Map(); this.wreckTtl = Number.isFinite(opts.wreckTtl) ? Math.max(0, opts.wreckTtl) : WRECK_TTL; }
   room(ch) {
-    if (!this.rooms.has(ch)) this.rooms.set(ch, { ch, cars:new Map(), ready:null, write:null });
+    if (!this.rooms.has(ch)) this.rooms.set(ch, { ch, cars:new Map(), ready:null, write:null, pruneAt:0 });
     return this.rooms.get(ch);
   }
   load(room) {
@@ -79,6 +79,7 @@ export class SharedVehicles {
           const live = room.cars.get(c.id);
           if (!live || c.rev > live.rev) { room.cars.set(c.id,c);this.advanceCoast(room,c); }
         }
+        if (this.pruneWrecks(room)) this.persist(room).catch(e=>this.world.log("vehicle wreck load cleanup "+e));
       }).catch(error => { room.ready = null; throw error; });
     }
     return room.ready;
@@ -88,7 +89,9 @@ export class SharedVehicles {
     const write = (room.write || Promise.resolve()).catch(() => {}).then(async () => {
       await this.load(room);
       const rows = [...room.cars.values()].filter(c=>!c.pursuit).map(c => ({ ...copy(c),
-        ...(c.coast?coastPosition(c,c.coast.limit):{}), driver:null, passengers:[], v:0, alt:0, thrust:0, boost:false }));
+        ...(c.coast?coastPosition(c,c.coast.limit):{}),
+        ...(c.hp<=0?{wreckAt:Number.isFinite(c.wreckAt)?c.wreckAt:(c.rev||Date.now())}:{}),
+        driver:null, passengers:[], v:0, alt:0, thrust:0, boost:false }));
       const signature=parkingSignature(rows);
       if (room.saved===signature) return;
       await this.world.store.put("cars:" + room.ch, rows);
@@ -254,10 +257,34 @@ export class SharedVehicles {
     this.exit(conn, c); this.update(room, c);
     if (wasDriver) return this.persist(room);
   }
+  pruneWrecks(room, now = Date.now()) {
+    let removed = false;
+    for (const [id, c] of room.cars) {
+      if (c.hp > 0 || seats(c).length) continue;
+      const at = Number.isFinite(c.wreckAt) ? c.wreckAt : (c.rev || 0);
+      if (now - at < this.wreckTtl) continue;
+      room.cars.delete(id);
+      this.emit(room, { op:"gone", id });
+      removed = true;
+    }
+    room.pruneAt = now;
+    return removed;
+  }
+  tick(now = Date.now()) {
+    for (const room of this.rooms.values()) {
+      if (this.pruneWrecks(room, now)) {
+        this.persist(room).catch(e => this.world.log("vehicle wreck cleanup " + e));
+      }
+    }
+  }
   trim(room) {
+    if (this.pruneWrecks(room)) room.evicted = true;
     if (room.cars.size < LIMIT) return true;
     let oldest = null;
-    for (const c of room.cars.values()) if (!c.pursuit && !c.coast && !seats(c).length && (!oldest || c.rev < oldest.rev)) oldest = c;
+    for (const c of room.cars.values()) {
+      if (c.pursuit || c.coast || seats(c).length) continue;
+      if (!oldest || (c.hp <= 0 && oldest.hp > 0) || ((c.hp <= 0) === (oldest.hp <= 0) && c.rev < oldest.rev)) oldest = c;
+    }
     if (!oldest) return false;
     room.cars.delete(oldest.id); room.evicted=true;
     this.emit(room, { op:"gone", id:oldest.id });
@@ -305,6 +332,7 @@ export class SharedVehicles {
     delete c.coast;delete c.coastTimer;
     for (const k of this.occupants(room,c)) this.exit(k,c);
     c.driver = null; c.passengers = []; c.v = 0;
+    c.wreckAt = c.wreckAt || Date.now();
     if(c.pursuit){const controller=this.world.byId.get(c.pursuit);delete c.pursuit;delete c.npcDriver;if(controller){controller.st.patrolIds?.delete(c.id);this.world.keep(controller);}}
   }
   acceptPose(c,m) {
@@ -337,12 +365,16 @@ export class SharedVehicles {
       const peer=[...peers].find(k=>k!==conn&&k.st.cars&&Number.isSafeInteger(k.st.fleetHour));
       st.fleetHour=peer?.st.fleetHour??st.fleetHour??Math.floor(Date.now()/3600000);
       for(const car of room.cars.values())this.advanceCoast(room,car);
+      if(this.pruneWrecks(room))this.persist(room).catch(e=>this.world.log("vehicle wreck sync cleanup "+e));
       st.cars=true;st.carMotion=m.motion===1;st.drone=m.drone===1||this.car(conn)?.model==="drone";this.world.keep(conn);
       return this.send(conn,{op:"sync",fleetHour:st.fleetHour,dispatch:(st.dispatch||[]).filter(t=>Date.now()<t.until).map(t=>t.id),cars:[...room.cars.values()].filter(c=>c.model!=="drone"||st.drone).map(copy)});
     }
     if (!st.cars || typeof m.id!=="string" || !ID.test(m.id)) return ack(false,"invalid");
     await this.load(room);
     if (this.world.byId.get(who)!==conn || st.id!==who || st.ch!==room.ch || st.busy) return;
+    if (Date.now() - (room.pruneAt || 0) >= PRUNE_INTERVAL && this.pruneWrecks(room)) {
+      this.persist(room).catch(e=>this.world.log("vehicle wreck periodic cleanup "+e));
+    }
     let c=room.cars.get(m.id);
     if((c?.model==="drone"||m.model==="drone")&&!st.drone)return ack(false,"unsupported");
     this.advanceCoast(room,c);
@@ -432,7 +464,7 @@ export class SharedVehicles {
     }
     if (m.op==="repair") {
       if (!c || seats(c).length || Math.abs(c.v)>.1 || dist(st,c)>RANGE || c.hp>=100) return ack(false,"repair");
-      c.hp=100;this.update(room,c);ack(true);return this.persist(room);
+      c.hp=100;delete c.wreckAt;this.update(room,c);ack(true);return this.persist(room);
     }
     if (st.carId && st.carId!==m.id) return ack(false,"seated");
     const wasNPC=!!c?.pursuit;

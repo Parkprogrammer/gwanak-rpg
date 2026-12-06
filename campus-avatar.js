@@ -393,21 +393,21 @@
    if(head&&bone&&(p.face||fx.brow||fx.mouth||fx.cheek)){const spot=inst.spot;if(spot){inst.faceObj=faceGroup(spot,p.face|0,fx);bone.add(inst.faceObj);}}
    inst.look="";}
   const hHex=hairHexOf(inst,p);
-  const phk=(isProcHair(p.hair)?p.hair:"")+"|"+(isProcHair(p.hair)?hHex:"")+"|"+(inst.headFrame?.uuid||"");
+  const phk=(isProcHair(p.hair)?p.hair:"")+"|"+(isProcHair(p.hair)?hHex:"")+"|"+(inst.skullFrame?.uuid||"");
   if(inst.procHairKey!==phk){
    inst.procHairKey=phk;
    inst.procHairObj?.removeFromParent();inst.procHairObj=null;
-   const useProc=isProcHair(p.hair)&&!!CAT&&!!inst.headFrame;
+   const useProc=isProcHair(p.hair)&&!!CAT&&!!inst.skullFrame;
    for(const pc of inst.pieces){
     if(pc.slot==="head"&&!pc.swap&&pc.src.some(m=>isHairMat(m.name)))pc.mesh.visible=!useProc&&!inst.parts.hair;
    }
-   if(useProc){inst.procHairObj=CAT.buildProcHair(p.hair,hHex);inst.headFrame.add(inst.procHairObj);}
+   if(useProc){inst.procHairObj=CAT.buildProcHair(p.hair,hHex);inst.skullFrame.add(inst.procHairObj);}
   }
-  const tk=(p.tie|0)+"|"+(p.tie?hHex:"")+"|"+(inst.headFrame?.uuid||"");
-  if(inst.tieKey!==tk){inst.tieKey=tk;dropOwnedAppearance(inst,"tieObj");if(p.tie&&inst.headFrame){inst.tieObj=tieGroup(p.tie|0,hHex,inst.hatFit);inst.headFrame.add(inst.tieObj);}}
-  // 모자·안경·가방 소품 (공유 지오메트리/재질)
+  const tk=(p.tie|0)+"|"+(p.tie?hHex:"")+"|"+(inst.skullFrame?.uuid||"");
+  if(inst.tieKey!==tk){inst.tieKey=tk;dropOwnedAppearance(inst,"tieObj");if(p.tie&&inst.skullFrame){inst.tieObj=tieGroup(p.tie|0,hHex,inst.hatFit);inst.skullFrame.add(inst.tieObj);}}
+  // 모자·안경·가방 소품 (모자는 skullFrame, 안경은 눈 앞 headFrame, 가방은 chestBone)
   const hatId=p.hat||"none";
-  if(inst.hatKey!==hatId){inst.hatKey=hatId;inst.hatObj?.removeFromParent();inst.hatObj=null;if(hatId!=="none"&&CAT&&inst.headFrame){inst.hatObj=CAT.buildHat(hatId);if(inst.hatObj)inst.headFrame.add(inst.hatObj);}}
+  if(inst.hatKey!==hatId){inst.hatKey=hatId;inst.hatObj?.removeFromParent();inst.hatObj=null;if(hatId!=="none"&&CAT&&inst.skullFrame){inst.hatObj=CAT.buildHat(hatId);if(inst.hatObj)inst.skullFrame.add(inst.hatObj);}}
   const glassId=p.glass||"none";
   if(inst.glassKey!==glassId){inst.glassKey=glassId;inst.glassObj?.removeFromParent();inst.glassObj=null;if(glassId!=="none"&&CAT&&inst.headFrame){inst.glassObj=CAT.buildGlasses(glassId);if(inst.glassObj)inst.headFrame.add(inst.glassObj);}}
   const bagId=p.bag||"none";
@@ -492,11 +492,13 @@
    if(k==="death"){a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true;}
    if(/^punch|^hit$|^wave$/.test(k)){a.setLoop(T.LoopOnce,1);}
    actions[k]=a;}
-  let headFrame=null,hatFit=null;
+  let headFrame=null,skullFrame=null,hatFit=null;
   if(spot&&headBone){
-   headFrame=new T.Group();headFrame.name="avatar-head-frame";const k=spot.d/.096,mid=spot.l.clone().add(spot.r).multiplyScalar(.5);
+   const k=spot.d/.096,mid=spot.l.clone().add(spot.r).multiplyScalar(.5);
    const q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(spot.right,spot.up,spot.fwd));
-   headFrame.quaternion.copy(q);headFrame.scale.setScalar(k);headFrame.position.copy(mid).sub(new T.Vector3(0,1.666,.125).multiplyScalar(k).applyQuaternion(q)).addScaledVector(spot.fwd,.12*spot.d);headBone.add(headFrame);
+   const basePos=mid.clone().sub(new T.Vector3(0,1.666,.125).multiplyScalar(k).applyQuaternion(q));
+   skullFrame=new T.Group();skullFrame.name="avatar-skull-frame";skullFrame.quaternion.copy(q);skullFrame.scale.setScalar(k);skullFrame.position.copy(basePos);headBone.add(skullFrame);
+   headFrame=new T.Group();headFrame.name="avatar-head-frame";headFrame.quaternion.copy(q);headFrame.scale.setScalar(k);headFrame.position.copy(basePos).addScaledVector(spot.fwd,.12*spot.d);headBone.add(headFrame);
    headFrame.updateMatrix();
    const list=[];for(const pc of pieces){if(pc.slot!=="head"||!pc.mesh.visible||pc.src.every(m=>isSkin(m.name)||isFace(m.name)))continue;
     list.push({geo:pc.mesh.geometry,m:pc.swap?new T.Matrix4():headSpace(pc.mesh)});}
@@ -510,7 +512,7 @@
     const fwd=spot.fwd.clone().transformDirection(rel),up=spot.up.clone().transformDirection(rel),right=spot.right.clone().transformDirection(rel);
     let best=null,bd=-1e9;for(let i=0;i<pos.count;i+=3){v.fromBufferAttribute(pos,i).applyMatrix4(m);const h=v.dot(up);if(Math.abs(h)>spot.d*.9)continue;const f=v.dot(fwd)-Math.abs(v.dot(right))*.6;if(f>bd){bd=f;best=v.clone();}}
     if(best)chestSpot={p:best,fwd,up,right,d:spot.d};}}catch(_){chestSpot=null;}}
-  return {key,parts:{body:profile.body,head:profile.head,top:profile.top,legs:profile.legs,feet:profile.feet,hair:hairId},headId,spot,headFrame,hatFit,chestSpot,chestBone:chest,faceKey:null,faceObj:null,procHairKey:null,procHairObj:null,tieKey:null,tieObj:null,hatKey:"none",hatObj:null,glassKey:"none",glassObj:null,bagKey:"none",bagObj:null,outerKey:"none",shells:[],badge:null,shape,body:profile.body,wrapper,model,mixer,actions,pieces,height,minY,skin,clip:null,look:""};
+  return {key,parts:{body:profile.body,head:profile.head,top:profile.top,legs:profile.legs,feet:profile.feet,hair:hairId},headId,spot,headFrame,skullFrame,hatFit,chestSpot,chestBone:chest,faceKey:null,faceObj:null,procHairKey:null,procHairObj:null,tieKey:null,tieObj:null,hatKey:"none",hatObj:null,glassKey:"none",glassObj:null,bagKey:"none",bagObj:null,outerKey:"none",shells:[],badge:null,shape,body:profile.body,wrapper,model,mixer,actions,pieces,height,minY,skin,clip:null,look:""};
  }
 
  function release(inst){
@@ -600,12 +602,58 @@
    return out;
   }
 
-  /* ---------- 주변 NPC, 등산객, 멀티 상대 (통합 3D 캐릭터 + 최적화 예산 관리) ---------- */
+  /* ---------- 주변 NPC, 등산객, 특수 NPC, 멀티 상대 (통합 3D 캐릭터 + 최적화 예산 관리) ---------- */
   const dressed=new Map(),loading=new Set(),dressRetry=new WeakMap(),scratch=new T.Vector3();
-  let wanted=new Set(),choose=0.1,frameIdx=0;
+  const extraHumans=new Set();
+  let wanted=new Set(),choose=0.1,sweepT=0,frameIdx=0;
+  function isCylinderPerson(o){
+   if(!o||!o.isGroup||!o.children||o.children.length<2)return false;
+   let cyl=false,sph=false;
+   for(const c of o.children){
+    if(!c.isMesh)continue;
+    if(c.geometry?.type==="CylinderGeometry"&&c.position.y>0.3&&c.position.y<1.0)cyl=true;
+    else if(c.geometry?.type==="SphereGeometry"&&c.position.y>1.1&&c.position.y<1.6)sph=true;
+   }
+   return cyl&&sph;
+  }
+  // G.person()으로 새로 생성되는 모든 옛 원기둥+구 인형을 가로채 즉시 숨기고 3D 아바타 후보로 등록
+  if(!classic&&typeof G.person==="function"&&!G.person.__avatarWrapped){
+   const origPerson=G.person;
+   const wrapped=function(...args){
+    const g=origPerson.apply(this,args);
+    if(g){hidePlaceholderMeshes(g);g.userData._oldPerson=true;extraHumans.add(g);}
+    return g;
+   };
+   wrapped.__avatarWrapped=true;
+   G.person=wrapped;
+  }
+  function sweepOldHumans(){
+   const known=new Set([P.obj]);
+   if(G.npcs)for(const n of G.npcs)if(n?.obj)known.add(n.obj);
+   if(A()?.hikers)for(const hk of A().hikers)if(hk?.o)known.add(hk.o);
+   const peers=window.__net?.avatars?.();
+   if(peers)for(const a of peers)if(a?.root)known.add(a.root);
+   const visit=(o,depth)=>{
+    if(!o||o.name==="etaverse-avatar"||known.has(o))return;
+    if(o.userData?.rig&&!o.userData.contactPose){
+     hideClassicModel(o);
+     const host=o.parent&&o.parent!==G.scene&&!known.has(o.parent)?o.parent:o;
+     extraHumans.add(host);return;
+    }
+    if(isCylinderPerson(o)){
+     hidePlaceholderMeshes(o);
+     extraHumans.add(o);return;
+    }
+    if(depth<2&&o.children&&o.children.length&&o.children.length<20){
+     for(const ch of o.children)if(ch.isGroup)visit(ch,depth+1);
+    }
+   };
+   for(const ch of G.scene.children)if(ch.isGroup)visit(ch,0);
+   for(const h of extraHumans)if(!h.parent)extraHumans.delete(h);
+  }
   function getLimits(){
    const low=isLowTier();
-   return {budget:{peer:low?6:16,npc:low?12:28},range:{peer:low?75:130,npc:low?65:110}};
+   return {budget:{peer:low?6:16,npc:low?14:32},range:{peer:low?75:130,npc:low?65:110}};
   }
   function peerLookOf(a){
    const l=a.c?.look;
@@ -614,6 +662,7 @@
   }
   function npcLookOf(c){
    if(c.kind==="hiker")return seeded("hiker:"+c.idx,"hiker");
+   if(c.kind==="extra")return seeded("extra:"+c.host.uuid,c.host.userData?.kind||"senior");
    return seeded("npc:"+c.obj.id,c.obj.arch||"fresh");
   }
   function candidates(){
@@ -628,15 +677,15 @@
     a.root.getWorldPosition(scratch);
     out.push({kind:"peer",key:a.root,host:a.body,root:a.root,obj:a,d:scratch.distanceTo(cp)});
    }
-   // 2) 캠퍼스 NPC: 모든 인간 NPC의 옛 사각 몸을 즉시 숨김 (원거리는 깔끔하게 컬링)
+   // 2) 캠퍼스 NPC: 모든 인간 NPC의 옛 사각·원기둥 몸을 즉시 숨김 (원거리는 깔끔하게 컬링)
    if(G.npcs)for(const n of G.npcs){
-    if(!n||!n.obj||!n.obj.visible||!n.obj.parent)continue;
+    if(!n||!n.obj||!n.obj.parent)continue;
     const m=n.obj.userData.model;
     if(m&&m.userData?.rig)hideClassicModel(m);
-    else if(!m)hidePlaceholderMeshes(n.obj);
-    if(!m||!m.userData?.rig)continue;
+    hidePlaceholderMeshes(n.obj);
+    if(!n.obj.visible)continue;
     n.obj.getWorldPosition(scratch);
-    out.push({kind:"npc",key:n.obj,host:n.obj,model:m,obj:n,d:scratch.distanceTo(cp)});
+    out.push({kind:"npc",key:n.obj,host:n.obj,model:m||null,obj:n,d:scratch.distanceTo(cp)});
    }
    // 3) 등산객
    if(A()?.hikers)A().hikers.forEach((hk,idx)=>{
@@ -645,16 +694,27 @@
     hk.o.getWorldPosition(scratch);
     out.push({kind:"hiker",key:hk.o,host:null,model:hk.o,obj:hk,idx,d:scratch.distanceTo(cp)});
    });
+   // 4) 특수 NPC·미니게임·동아리·교수 등 기타 모듈의 인간 NPC
+   for(const host of extraHumans){
+    if(!host.parent){extraHumans.delete(host);continue;}
+    if(host===P.obj||!shown(host))continue;
+    hidePlaceholderMeshes(host);
+    if(host.userData?.rig)hideClassicModel(host);
+    for(const ch of host.children)if(ch.userData?.rig)hideClassicModel(ch);
+    host.getWorldPosition(scratch);
+    out.push({kind:"extra",key:host,host,model:host.userData?.model||null,obj:host,d:scratch.distanceTo(cp)});
+   }
    const pickPeer=out.filter(o=>o.kind==="peer"&&o.d<range.peer*(dressed.has(o.key)?1.15:1))
     .sort((a,b)=>(a.d*(dressed.has(a.key)?.85:1))-(b.d*(dressed.has(b.key)?.85:1))).slice(0,budget.peer);
-   const pickNpc=out.filter(o=>(o.kind==="npc"||o.kind==="hiker")&&o.d<range.npc*(dressed.has(o.key)?1.15:1))
+   const pickNpc=out.filter(o=>(o.kind==="npc"||o.kind==="hiker"||o.kind==="extra")&&o.d<range.npc*(dressed.has(o.key)?1.15:1))
     .sort((a,b)=>(a.d*(dressed.has(a.key)?.85:1))-(b.d*(dressed.has(b.key)?.85:1))).slice(0,budget.npc);
    return pickPeer.concat(pickNpc);
   }
   function validCandidate(r){
    if(r.kind==="peer")return !!(r.obj.root?.visible&&r.obj.root.parent&&r.obj.body===r.host&&!isNonHuman(r.obj.c?.role)&&!r.obj.veh);
    if(r.kind==="hiker")return !!(r.obj.o?.parent&&!r.obj.contactActive);
-   return !!(r.host?.parent&&shown(r.host)&&r.host.userData.model===r.model);
+   if(r.kind==="extra")return !!(r.host?.parent&&shown(r.host));
+   return !!(r.host?.parent&&shown(r.host));
   }
   function dress(c){
    if(dressed.has(c.key)||loading.has(c.key)||(dressRetry.get(c.key)||0)>performance.now())return false;
@@ -668,8 +728,8 @@
      const latest=peerLookOf(c.obj);
      if(!sameParts(look,latest)){release(inst);return;}
      look=latest;
-    }else if(c.kind==="npc"){
-     if(!c.host?.parent||!shown(c.host)||c.host.userData.model!==c.model){release(inst);return;}
+    }else if(c.kind==="npc"||c.kind==="extra"){
+     if(!c.host?.parent||!shown(c.host)){release(inst);return;}
     }else if(c.kind==="hiker"){
      if(!c.obj.o?.parent||c.obj.contactActive){release(inst);return;}
     }
@@ -679,9 +739,12 @@
      c.root.add(inst.wrapper);fit(inst,AVATAR_HEIGHT);inst.wrapper.rotation.y=c.obj.yaw||0;
      hideClassicModel(c.host);
      setAvatarShadows(inst,!isLowTier()&&c.d<35);
-    }else if(c.kind==="npc"){
-     c.host.add(inst.wrapper);fit(inst,AVATAR_HEIGHT/Math.max(.001,c.host.scale.y||1));
-     hideClassicModel(c.model);
+    }else if(c.kind==="npc"||c.kind==="extra"){
+     const attachTo=(c.kind==="extra"&&c.host.userData?.rig&&c.host.parent)?c.host.parent:c.host;
+     attachTo.add(inst.wrapper);
+     if(attachTo===c.host)fit(inst,AVATAR_HEIGHT/Math.max(.001,c.host.scale.y||1));
+     else{fit(inst,AVATAR_HEIGHT);inst.wrapper.position.copy(c.host.position);inst.wrapper.position.y-=inst.minY*inst.wrapper.scale.y;inst.wrapper.rotation.y=c.host.rotation.y;}
+     hideClassicModel(c.model);hidePlaceholderMeshes(c.host);
      setAvatarShadows(inst,false);
     }else if(c.kind==="hiker"){
      G.scene.add(inst.wrapper);fit(inst,AVATAR_HEIGHT);
@@ -722,7 +785,12 @@
     hideClassicModel(r.model);
    }else{
     r.host.getWorldPosition(scratch);
-    hideClassicModel(r.model);
+    hideClassicModel(r.model);hidePlaceholderMeshes(r.host);
+    if(r.kind==="extra"&&r.inst.wrapper.parent!==r.host){
+     r.inst.wrapper.position.copy(r.host.position);
+     r.inst.wrapper.position.y-=r.inst.minY*r.inst.wrapper.scale.y;
+     r.inst.wrapper.rotation.y=r.host.rotation.y;
+    }
    }
    if(r.first){r.last.copy(scratch);r.first=false;}
    const v=Math.hypot(scratch.x-r.last.x,scratch.z-r.last.z)/Math.max(stepDt,1e-3);
@@ -762,6 +830,7 @@
     play(player,clip,rate);tick(player,dt);
    }
    lastPx=P.x;lastPz=P.z;
+   if((sweepT-=dt)<=0){sweepT=2.0;sweepOldHumans();}
    if((choose-=dt)<=0){
     choose=.25;
     const pick=candidates();wanted=new Set(pick.map(c=>c.key));

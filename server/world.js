@@ -181,6 +181,7 @@ function sanitizeLook(l) {
   // 꾸미기(custom.js): 색은 #rrggbb, 종류는 짧은 영문 id만 받는다
   for (const k of ["skin", "top", "bot", "shoe", "hatc", "packc", "accc"]) { const v = col(l[k]); if (v) o[k] = v; }
   for (const k of ["kind", "hs", "fit", "face", "back", "hand", "bt", "foot", "neck", "pet", "fx"]) { if (typeof l[k] === "string" && /^[a-z0-9]{1,12}$/.test(l[k])) o[k] = l[k]; }
+  for (const k of ["av1", "av2", "av3"]) { if (typeof l[k] === "string" && /^[a-z0-9]{2,16}$/.test(l[k])) o[k] = l[k]; }
   if (typeof l.h === "number" && l.h >= 0.85 && l.h <= 1.15) o.h = Math.round(l.h * 100) / 100;
   if (typeof l.w === "number" && l.w >= 0.85 && l.w <= 1.2) o.w = Math.round(l.w * 100) / 100;
   return o;

@@ -579,7 +579,7 @@ function lsBundle() {
   let s = JSON.stringify(o); while (s.length > 80000) { const big = Object.keys(o).sort((a, b) => o[b].length - o[a].length)[0]; if (!big) break; delete o[big]; full = false; s = JSON.stringify(o); }
   return { o, full };
 }
-function myLook() { let cl = null; try { cl = window.Custom && Custom.pub(); } catch (e) {} return cl ? Object.assign({}, ST.look || {}, cl) : (ST.look || null); }
+function myLook() { let cl = null, av = null; try { cl = window.Custom && Custom.pub(); } catch (e) {} try { av = window.CampusAvatar && CampusAvatar.netLook(); } catch (e) {} return (cl || av) ? Object.assign({}, ST.look || {}, cl || {}, av || {}) : (ST.look || null); }
 /* 실제 위치 연동(field-link.js, GPS로 아바타가 움직임) 중에는 게임 속 위치가 곧 진짜 위치다.
    그래서 연동 중에는 위치를 서버로 보내지 않는다(다른 사람에게는 연동을 켜기 전 자리에 서 있는 것으로 보인다).
    본인이 로비에서 「실제 위치 보이기」를 켰을 때만 보낸다(ST.shareGps). */
@@ -1429,7 +1429,7 @@ function makeMeetAv() {
 
 /* ───────── 공개 API ───────── */
 function players() { return [...AV.values()].filter(a => !isBlocked(a.id)).map(a => ({ id: a.id, name: a.c.name, label: dname(a.c), tag: a.c.tag, dup: !!a.c.dup, role: a.c.role, roleName: a.c.roleName, lv: a.c.lv, title: a.c.title, online: !!a.c.online, ch: a.c.online ? (a.c.ch || myCh) : 0, sameCh: !a.c.online || (a.c.ch || myCh) === myCh, x: a.x, z: a.z, inside: a.c.online ? a.c.inside || null : null, age: a.c.online && a.seen ? Math.round(performance.now() - a.seen) : null, what: a.st && a.st.what, lastSeen: a.c.lastSeen, likes: a.c.likes, look: a.c.look })); }
-window.__net = { on, rides, supportsQuadruped:()=>welcomed&&quadrupedSupport,supportsDrone:()=>welcomed&&droneSupport, players, say, emote, openLobby, closeLobby, saveNow, reconnect: reconnectHere, worldMin, now: srvNow, serverVersion: () => SV, status: () => status, me: () => me, board: () => board, chat: () => chatLog.slice(), offlineState, place, defaultSched,
+window.__net = { on, rides, supportsQuadruped:()=>welcomed&&quadrupedSupport,supportsDrone:()=>welcomed&&droneSupport, players, avatars: () => [...AV.values()], say, emote, openLobby, closeLobby, saveNow, reconnect: reconnectHere, worldMin, now: srvNow, serverVersion: () => SV, status: () => status, me: () => me, board: () => board, chat: () => chatLog.slice(), offlineState, place, defaultSched,
   presidentAuth, presidentOk: () => presOk || !!(me && me.presOk),
   channels: () => chans.slice(), channel: () => myCh, switchChannel, block, blocked: isBlocked, report, notice: () => notice,
   get boss() { return boss; }, get meetup() { return meetup; }, _handle: handle, _send: send,

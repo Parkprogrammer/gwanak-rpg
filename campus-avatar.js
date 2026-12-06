@@ -735,9 +735,9 @@
   }
 
   /* ---------- 메인 프레임 동기화 (index.html frame 루프에서 동일 rdt로 호출, 떨림 제거) ---------- */
-  let pClip="idle",pRate=1;
+  let pClip="idle",moveHold=0;
   function step(rawDt){
-   const dt=Math.min(.1,Math.max(0,Number(rawDt)||0));
+   const dt=Math.min(.05,Math.max(0,Number(rawDt)||0));
    if(classic||dt<=0)return;
    frameIdx++;
    syncPlayerHost();
@@ -745,26 +745,21 @@
    if(player&&playerAttached&&P.obj.visible){
     const dx=P.x-lastPx,dz=P.z-lastPz;
     const dist=Math.hypot(dx,dz);
-    // 순간이동(한 프레임에 4m 이상 이동)은 속도로 치지 않음
-    const sp=dist<4?dist/Math.max(dt,1e-3):0;
-    const alpha=1-Math.exp(-dt*12);
-    pSpeed+=(Math.min(sp,20)-pSpeed)*alpha;
-    const riding=!!(P.riding||window.Vehicles?.riding?.()||window.Taxi?.riding?.());
-    let clip=pClip,targetRate=1;
-    if(window.Vitals?.fainting?.()){clip="death";targetRate=1;}
-    else if(wavePending>0){clip="wave";wavePending=Math.max(0,wavePending-dt);targetRate=1;}
-    else if(riding){clip="idle";targetRate=1;}
+    const moved=dist>0.002&&dist<4;
+    if(moved)moveHold=0.12;else moveHold=Math.max(0,moveHold-dt);
+    const ms=window.Move?.state?.();
+    const riding=!!(P.riding||window.Vehicles?.riding?.()||window.Taxi?.riding?.()||(ms&&ms.ride&&ms.rideOk));
+    let clip="idle",rate=1;
+    if(window.Vitals?.fainting?.()){clip="death";rate=1;}
+    else if(wavePending>0){clip="wave";wavePending=Math.max(0,wavePending-dt);rate=1;}
+    else if(riding||moveHold<=0){clip="idle";rate=1;}
     else{
-     // 관악 이동 속도(걷기 8m/s, 달리기 14m/s)에 맞춘 히스테리시스: 경계 떨림 방지
-     if(clip==="run"){if(pSpeed<0.18)clip="idle";else if(pSpeed<9.0)clip="walk";}
-     else if(clip==="walk"){if(pSpeed<0.18)clip="idle";else if(pSpeed>10.2)clip="run";}
-     else{if(pSpeed>10.2)clip="run";else if(pSpeed>0.4)clip="walk";else clip="idle";}
-     if(clip==="run")targetRate=Math.min(1.22,Math.max(0.92,pSpeed/12.5));
-     else if(clip==="walk")targetRate=Math.min(1.15,Math.max(0.85,pSpeed/7.5));
+     // 속도 추정이 아닌 실제 달리기 상태(P.running) + 일정한 1.0x 배속으로 경사·프레임 변동 시 떨림 완전 제거
+     clip=P.running?"run":"walk";
+     rate=1.0;
     }
     pClip=clip;
-    pRate+=(targetRate-pRate)*(1-Math.exp(-dt*10));
-    play(player,clip,pRate);tick(player,dt);
+    play(player,clip,rate);tick(player,dt);
    }
    lastPx=P.x;lastPz=P.z;
    if((choose-=dt)<=0){

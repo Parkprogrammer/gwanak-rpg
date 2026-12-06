@@ -11,18 +11,6 @@
 - 운영 페이지: `https://gwanak-world.youngjae4yu.workers.dev/admin` (Cloudflare 시크릿 `ADMIN_KEY` 필요). 서버 버전 확인: `/health`에 `channels` 필드가 있고 `/admin`이 HTML을 주면 v2.
 - **여러 세션이 같은 저장소에 동시에 push한다.** push 전에 항상 `git fetch` 후 최신 main 위로 올리고, 전설 팩 번호·역할 id처럼 겹치기 쉬운 것은 push 직전에 다시 확인.
 
-## 1-1. 2026-11-30에 바뀐 큰 것
-
-- 공동 시계: 게임 하루 = 실제 2시간, 밤(22~6시) 세 배 빠르게, 혼자 접속 중일 때만 ×8 배속 (net.js)
-- 체력 시험관 게이지(orbs.js), 현실적인 HP/MP/기력과 생활 사고(vitals.js, mishaps.js), 레벨 곡선과 재미 장치(balance.js, fun-boost.js, fun-more.js, fun-together.js)
-- 스킬트리 192노드와 월드 기술, 직업 고유 기술(rpg-tree.js, skills-ext.js), 직업 이야기 37개와 직업 숙련, 롤플레이(jobquests.js/json)
-- 수업 카드 45과목 360장과 학습 링크(lecture-fun.js, lectures.json, lecture-links.json, tools/checklinks.js)
-- 특수 인물 12명(special-npcs.js/json), 버스킹(busker.js), 노루와 직역 시인 퀘스트(critters.js, roe-jump.js, legends/p30), 로봇 쀽이 뺙이 퀘스트(robo-duck.js, legends/p31), 대화창 위 직업 몸짓 줄과 채팅 / 명령(job-acts.js), 10분마다 단톡 퀴즈(chat-quiz.js), 지하벙커 26집, 패러디 27~29집
-- 녹음 BGM 10곡 CC0(audio/bgm, SOURCES.md), 단과대 즉석 음악은 설정에서
-- 그래픽 gfx-plus.js, 거리 소품 streetscape.js, 건물 bld-plus.js, 자운암 jaunam.js, 직업 복장(custom.js)
-- 휴대폰 UI 축소와 적응형 품질, 첫 화면 용량 예산(tools/loadsize.js), 영어 사전은 English를 고른 사람만
-- 잠수 캐릭터는 NPC처럼 근처를 돌아다니고 아크로폴리스에 모이지 않게(net.js offlineState)
-
 ## 2. 폴더 구조
 
 | 경로 | 내용 |
@@ -146,24 +134,6 @@ Cloudflare 요금은 **들어오는 메시지 수**(20개 = 요청 1건), **객�
 3. 원래 프로젝트에서는 게임 원본이 `/mnt/project-files/prototype3d`(프로젝트 공유 폴더)에 있었고 `server/sync_repo.py`로 이 저장소에 복사했다. 새 프로젝트에서는 **이 저장소 자체를 원본으로** 쓰면 된다.
 4. (새 계정에서는) 클라우드 세션에서 github.io·workers.dev·Higgsfield 다운로드 호스트에 접속된다(사용자가 허용 도메인 추가). 테스트는 `tests/run.js`로.
 
-## 5. 다른 스레드(작업 분담)였던 것
-
-원래 프로젝트는 여러 스레드가 나눠 맡았다. 새 프로젝트에서도 같은 단위로 나누면 충돌이 적다.
-
-- 게임플레이·셔틀·공개(아티팩트 공개와 tests 소유) — index.html 본체
-- RPG(rpg*.js, SAVE_FORMAT.md)
-- UI·사운드(ui.js, menus.js, audio.js, Figma UI 키트 https://www.figma.com/design/ieIAyBW23BVqieGVe8LgpR )
-- 3D 에셋·텍스처(assets.js, textures.js, models/hf — Higgsfield 유료 플랜으로 생성)
-- 여행(tour.js), 도시전설(legends.js), 살아 있는 NPC(npc-mind.js)
-- 멀티플레이·공개 배포(net.js, server/)
-- 기획서 개선 루프(30분), 구현 루프(1시간)
-- **버그 수정** — `BUGS.md`가 할 일 목록. 재현 테스트 먼저, 한 버그 한 커밋 (2026-11-29 신설)
-- **주기적 디버깅** — 정기 점검(날마다 도는 예약 작업으로 등록할 예정, 그 전에는 손으로)이 `node tests/sweep.js`로 전체를 점검하고, 실패를 `BUGS.md`에 적고 고친다. 절차와 점검 기록은 `BUGS.md` 「주기적 디버깅」 (2026-11-29 신설)
-- 관악 몬스터(wild.js) — 월드 3D 몬스터, 실시간 기세 겨루기, 도감
-- 새 직업 모듈(rpg-jobs.js: 배달 라이더·캠퍼스 지킴이·자하연 오리). 사람이 아닌 몸은 `assets.js`의 `ASSETS.NONHUMAN`, 사람 외형은 `ASSETS.ROLE_LOOK`에 등록하고, 서버 `server/world.js`의 `ROLES`에도 추가해야 저장된다
-
-규칙: index.html은 통째로 덮어쓰지 말고 고정된 문자열 기준으로 고친다. 새 기능은 별도 파일 + `window.RPG` 훅/`window.__g`로 붙인다.
-
 ## 6. 콘텐츠·데이터 규칙 (꼭 지킬 것)
 
 - 공개 자료만. 로그인해야 보이는 게시판(에브리타임, SNULife 로그인 영역)은 긁지 않는다. 커뮤니티 글은 주제만 참고하고 문장은 새로 쓴다(나무위키도 주제만, CC BY-NC-SA).
@@ -185,11 +155,6 @@ Cloudflare 요금은 **들어오는 메시지 수**(20개 = 요청 1건), **객�
 - (2026-11-29) 여러 스레드(서브에이전트)로 나눠 진행, 업데이트하면 바로 push. Higgsfield는 **아끼는 방향**(코드·CC0·웹 자료가 기본, 꼭 필요한 것만, 저퀄리티 OK, 생성 전 get_cost). 건물 사실화에는 사용 허용.
 - 셔틀은 실제 시간표대로 정시 도착, 302동까지 순환, 자주, 정차는 짧게. 길찾기는 셔틀 포함 가장 빠른 방법으로 자동 이동.
 
-## 7-1. 새 프로젝트(claude.ai 'gwanak-rpg')의 문서
-
-- `claude/프로젝트-컨텍스트-이어하기.md`: 이 문서와 `project/memory/`를 한 장으로 합친 요약. 새 세션은 이것부터.
-- `claude/직업-시스템-설계.md`(직업 16종·신분증 지갑), `claude/학생플레이-동아리-확장-소스북.md`(학기 루프·동아리 길드), `claude/서울대-도시전설-퀘스트-소스북.md`, `claude/로딩-화면-문구.md`: 기획·소재 문서. 전설 5집·6집과 loading.js가 여기서 나왔다.
-
 ## 8. 남은 일 (TODO)
 
 - **미니게임 좋아요·싫어요 읽기**: 판이 끝나면 👍/👎를 받는다. 합계는 `GET {서버}/rates`(예: `https://gwanak-world.youngjae4yu.workers.dev/rates`)에 놀이별 `{up, down}`으로 모인다(같은 곳에서 놀이마다 하루 한 표). 💬 한마디는 건의함으로 간다. 싫어요가 많은 놀이부터 난이도·설명을 손본다.
@@ -209,3 +174,6 @@ Cloudflare 요금은 **들어오는 메시지 수**(20개 = 요청 1건), **객�
 
 ## Pages 안정성 점검 — 2026-12-05
 Run 47456790786 uploaded a 43,139,203-byte artifact successfully and created the Pages deployment, but the GitHub Pages service then returned "Deployment failed, try again later." The underlying provider-side cause is not established. Separate build/upload and deploy jobs following the existing university workflow; serialize releases instead of cancelling an in-flight deployment. Keep the exact artifact name emitted by the successful build for deploy-only reruns. Preserve the existing cache stamp, exclusions and game runtime. One new deployment check is required; do not blindly loop failed runs. Last confirmed prior Pages success: 47395788420. No game assets or runtime changes in this repair.
+
+## 보관한 절
+`docs/archive/HANDOFF-2026-12.md`에 옮긴 절(필요할 때만 그 절을 찾아 읽는다): 1-1. 2026-11-30에 바뀐 큰 것, 5. 다른 스레드(작업 분담)였던 것, 7-1. 새 프로젝트(claude.ai 'gwanak-rpg')의 문서.

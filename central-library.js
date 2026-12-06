@@ -840,7 +840,8 @@ function run(G){
       const low=MOBILE||(window.Render&&Render.tier==="low");if(low!==LOW){LOW=low;MAT.defines=low?{CL_LOW:""}:{};MAT.needsUpdate=true;}
       if(!scene.environment&&!MAT.envMap&&window.BUILDINGS&&BUILDINGS._env){MAT.envMap=BUILDINGS._env;MAT.needsUpdate=true;}
       djMat.emissiveIntensity=0.06+0.42*U.uNight.value;
-      // 걷는 높이: Roads.lift 감싸기(pungsan.js 와 같은 방식). 사람, NPC 높이와 index.html 카메라가 이 값을 더한다
+      // 걷는 높이: Roads.surfaceH(현재 보행 기준)와 Roads.lift(호환)를 모두 감싼다
+      if(window.Roads&&Roads.surfaceH&&!Roads.surfaceH._clib){const origS=Roads.surfaceH;const sf=(x,z)=>{const h=walkHit(x,z);return h?h.y:origS(x,z);};sf._clib=1;Roads.surfaceH=sf;API.surfaceHooked=true;}
       if(window.Roads&&Roads.lift&&!Roads.lift._clib){const orig=Roads.lift;const lf=(x,z)=>{const h=walkHit(x,z);return h?h.y-hAt(x,z):orig(x,z);};lf._clib=1;Roads.lift=lf;API.liftHooked=true;}
       discover();
       API.stats.draws=2+(near?3+EX2.length:0);API.stats.near=near;}catch(err){console.warn("[CLIB] tick",err);}};

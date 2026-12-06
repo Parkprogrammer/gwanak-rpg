@@ -53,33 +53,38 @@ function run(G){
   const at=(t,s)=>{s+=SC;return [A[0]+ux*t-uz*s,A[1]+uz*t+ux*s];};
   const ts=(x,z)=>{const dx=x-A[0],dz=z-A[1];return [dx*ux+dz*uz,-dx*uz+dz*ux-SC];};
   const HW=W/2,HO=HW+WALL;// 디딤판 반폭, 벽 바깥까지
-  const tEnd=L-11.7;// 위 포장 끝(원형 광장 앞)
+  const tEnd=L-15.6;// 위 포장 끝(원형 광장 바깥 테두리 R=13.5에 딱 맞춤, 광장을 침범하지 않음)
   const tB=L-48.2;// 아래 끝(아크로 가장자리)
   // 가로 최고점 M(t): 단과 층계참이 원래 땅보다 낮아지지 않게(채우기만)
   const Mx=t=>{let m=-1e9;for(let s=-HO;s<=HO+1e-6;s+=0.5){const q=at(t,s);m=Math.max(m,orig(q[0],q[1]));}return m;};
   let yT=-1e9;for(let t=tB;t<=tEnd+0.5;t+=0.5)yT=Math.max(yT,Mx(t));// 맨 위는 능선보다 위
   yT=Math.round((yT+0.06)*100)/100;
   const yB=Math.round((Mx(tB)+0.02)*100)/100;const N=FL.reduce((a,b)=>a+b,0);const R=(yT-yB)/N;
-  // 단락과 층계참: 층계참은 땅(M)이 그 높이까지 올라올 때까지(3~7.5m)
+  // 단락과 층계참: 층계참은 땅(M)이 그 높이까지 올라올 때까지(3~6.0m)
   const seg=[];{let t=tB,y=yB;FL.forEach((n,i)=>{seg.push({k:"f",t0:t,t1:t+n*TD,y0:y,n});t+=n*TD;y+=n*R;
-      if(i<FL.length-1){let l=3;while(l<7.5&&Mx(t+l)+0.03<y)l+=0.25;seg.push({k:"l",t0:t,t1:t+l,y0:y});t+=l;}});
+      if(i<FL.length-1){let l=3;while(l<6.0&&Mx(t+l)+0.03<y)l+=0.25;seg.push({k:"l",t0:t,t1:t+l,y0:y});t+=l;}});
     seg.push({k:"top",t0:t,t1:tEnd,y0:yT});}
   const tTop=seg[seg.length-1].t0;
-  const surf=t=>{if(t<tB)return yB;for(const g of seg)if(t<g.t1)return g.k==="f"?Math.min(g.y0+(Math.floor((t-g.t0)/TD)+1)*R,g.y0+g.n*R):g.y0;return yT;};
+  // 위 포장 마당(tTop..tEnd): 마지막 단(yT)에서 원형 광장 포장 높이(orig+0.08)로 단차 없이 완만히 이어짐
+  const topApronY=(t,s)=>{const q=at(t,s);const gY=orig(q[0],q[1])+0.08;const b=sstep(tTop+0.8,tEnd,t);return yT*(1-b)+Math.min(yT,Math.max(gY,yT-1.6))*b;};
+  const surf=(t,s=0)=>{if(t<tB)return yB;if(t>=tTop)return topApronY(Math.min(t,tEnd),s);for(const g of seg)if(t<g.t1)return g.k==="f"?Math.min(g.y0+(Math.floor((t-g.t0)/TD)+1)*R,g.y0+g.n*R):g.y0;return yT;};
   const low=t=>{if(t<tB)return yB;for(const g of seg)if(t<g.t1)return g.k==="f"?g.y0+R*(t-g.t0)/TD:g.y0;return yT;};
   const landing1=seg.find(g=>g.k==="l");
   const OPEN=landing1?[landing1.t0+0.6,landing1.t1-0.6]:null;// 오른쪽 벽 옆길 틈
   API.prof={A,B,L,yB,yT,R:+R.toFixed(3),N,tB:+tB.toFixed(2),tTop:+tTop.toFixed(2),tEnd:+tEnd.toFixed(2),landings:seg.filter(g=>g.k==="l").map(g=>+(g.t1-g.t0).toFixed(2))};
 
-  /* ── 덧땅 높이: 원래 땅 + 채움. 계단, 벽 아래는 low, 화단과 둘레는 low 에서 원래 땅으로. 아크로, 건물 둘레, 차도는 0 ── */
+  /* ── 덧땅 높이: 원래 땅 + 채움. 계단, 벽 아래는 low, 화단과 둘레는 low 에서 원래 땅으로. 아크로, 원형 광장, 건물 둘레, 차도는 0 ── */
+  const CIRC=[49.94,353.42,13.5];// landmarks.js 원형 광장 중심과 반지름
   const NB=[];for(const b of G.B||[]){if(!b.p||b.p.length<3)continue;const c=b.c||b.p[0];const [tt,ss]=ts(c[0],c[1]);if(tt>tB-90&&tt<tEnd+90&&Math.abs(ss)<120)NB.push(b.p);}
   const RD=window.Roads;const carAt=(x,z)=>!!(RD&&RD.ready&&((RD.isRoad&&RD.isRoad(x,z))||(RD.isSidewalk&&RD.isSidewalk(x,z))));
   const REJ={acro:0,bld:0,car:0,path:0,bAt:0};API.stats.rej=REJ;let why="";
   const avoidW=(x,z)=>{let w=1;why="";if(pip(x,z,ACRO)){why="acro";return 0;}w=Math.min(w,sstep(0,4,edgeDist(x,z,ACRO)));if(w<1)why="acro";
+    const dc=Math.hypot(x-CIRC[0],z-CIRC[1])-CIRC[2];if(dc<=0){why="acro";return 0;}if(dc<3.0){w=Math.min(w,sstep(0,3.0,dc));if(w<1)why="acro";}
     for(const p of NB){if(pip(x,z,p)){why="bld";return 0;}const d=edgeDist(x,z,p);if(d<3.5){w=Math.min(w,sstep(0.5,3.5,d));why="bld";}}if(carAt(x,z)){why="car";return 0;}return w;};
   const fillAt=(x,z)=>{const [t,s]=ts(x,z);const as=Math.abs(s);const tc=clamp(t,tB,tEnd);
-    let ws=as<=HO?1:1-sstep(1.5,BL,as-HO);let wt=t<tB?1-sstep(0,11,tB-t):t>tEnd?1-sstep(0,6,t-tEnd):1;const w0=ws*wt;if(w0<=0)return 0;
-    const tgt=as<=HO&&t>=tB&&t<=tEnd?low(t)-0.03:(t<tB?yB-0.02:low(tc)-0.1);const o=orig(x,z);if(tgt<=o)return 0;
+    let ws=as<=HO?1:1-sstep(1.5,BL,as-HO);let wt=t<tB?1-sstep(0,11,tB-t):t>tEnd?1-sstep(0,3.5,t-tEnd):1;const w0=ws*wt;if(w0<=0)return 0;
+    const baseTgt=tc>=tTop?topApronY(tc,clamp(s,-HW,HW)):low(tc);
+    const tgt=as<=HO&&t>=tB&&t<=tEnd?baseTgt-0.03:(t<tB?yB-0.02:baseTgt-0.08);const o=orig(x,z);if(tgt<=o)return 0;
     const inStairCore=as<=HW-0.3&&t>tB+0.3&&t<tEnd-0.3;const wx=inStairCore?1:avoidW(x,z);return (tgt-o)*w0*wx;};
   const patchY=(x,z)=>orig(x,z)+fillAt(x,z);
 
@@ -103,12 +108,20 @@ function run(G){
         riser(ta,-HW,HW,ylo,y,BK,g3(0.8));// 챌면(디딤면보다 조금 어둡게)
         flat(ta,ta+0.05,-HW,HW,y,g3(1.16));// 코(밝은 모서리)
         flat(ta+0.05,tb,-HW,HW,y,g3(v));nSteps++;}}
-    else{flat(g.t0,g.t1,-HW,HW,g.y0,g3(g.k==="top"?0.94:0.97));
-      if(g.k==="top"){// 위 포장은 벽 바깥까지, 끝은 원래 땅으로 내림
-        let ylo=1e9;for(let s=-HO;s<=HO;s+=1){const q=at(g.t1+0.4,s);ylo=Math.min(ylo,orig(q[0],q[1]));}riser(g.t1,-HO-1.2,HO+1.2,ylo-0.3,g.y0,FW,g3(0.8));
-        flat(g.t0+1.5,g.t1,HO,HO+1.2,g.y0,g3(0.9));flat(g.t0+1.5,g.t1,-HO-1.2,-HO,g.y0,g3(0.9));
-        for(const sg of [-1,1]){const s=sg*(HO+1.2);let ylo2=1e9;for(let t=g.t0+1.5;t<=g.t1;t+=1){const q=at(t,s+sg*0.3);ylo2=Math.min(ylo2,orig(q[0],q[1]));}
-          quad(ST,[P3(g.t0+1.5,s,ylo2-0.3),P3(g.t1,s,ylo2-0.3),P3(g.t1,s,g.y0),P3(g.t0+1.5,s,g.y0)],sg>0?LF:RT,[[0,0],[1,0],[1,0.2],[0,0.2]],g3(0.8));}}}}
+    else if(g.k==="l"){flat(g.t0,g.t1,-HW,HW,g.y0,g3(0.97));}
+    else{// 위 포장 마당: 1.2m 격자로 원형 광장 포장 높이(orig+0.08)까지 단차 없이 부드럽게 연결
+      const nt=Math.max(4,Math.ceil((g.t1-g.t0)/1.2)),ns=Math.max(10,Math.ceil(W/1.25));
+      for(let i=0;i<nt;i++){const ta=g.t0+(g.t1-g.t0)*i/nt,tb=g.t0+(g.t1-g.t0)*(i+1)/nt;
+        for(let j=0;j<ns;j++){const sa=-HW+W*j/ns,sb=-HW+W*(j+1)/ns;
+          const y00=topApronY(ta,sa),y10=topApronY(tb,sa),y11=topApronY(tb,sb),y01=topApronY(ta,sb);
+          quad(ST,[P3(ta,sa,y00),P3(tb,sa,y10),P3(tb,sb,y11),P3(ta,sb,y01)],UP,[[sa/SU,ta/SU],[sa/SU,tb/SU],[sb/SU,tb/SU],[sb/SU,ta/SU]],g3(0.95));}
+        // 좌우 측면에 틈이 보이지 않도록 얇은 연석 치마(땅 아래 0.35m까지)
+        for(const sg of [-1,1]){const s=sg*HW,ya=topApronY(ta,s),yb=topApronY(tb,s);
+          const qa=at(ta,s),qb=at(tb,s),ba=Math.min(ya,orig(qa[0],qa[1]))-0.35,bb=Math.min(yb,orig(qb[0],qb[1]))-0.35;
+          quad(ST,[P3(ta,s,ba),P3(tb,s,bb),P3(tb,s,yb),P3(ta,s,ya)],sg>0?LF:RT,[[ta/SU,0],[tb/SU,0],[tb/SU,0.3],[ta/SU,0.3]],g3(0.84));}}
+      // 끝단 tEnd: 원형 광장 높이(orig+0.08)에 딱 맞으므로 0.25m 묻힘 턱만 추가
+      for(let j=0;j<ns;j++){const sa=-HW+W*j/ns,sb=-HW+W*(j+1)/ns;const ya=topApronY(g.t1,sa),yb=topApronY(g.t1,sb);
+        quad(ST,[P3(g.t1,sa,ya-0.25),P3(g.t1,sb,yb-0.25),P3(g.t1,sb,yb),P3(g.t1,sa,ya)],FW,[[sa/SU,0],[sb/SU,0],[sb/SU,0.15],[sa/SU,0.15]],g3(0.84));}}}
   API.stats.steps=nSteps;
   // 난간벽: 윗선 = low(t) + WH (단락에서 기울고 층계참에서 평평), 밑은 원래 땅 아래로
   const wallKnots=[tB-0.35];for(const g of seg){wallKnots.push(g.t0,g.t1);}wallKnots.push(tEnd);
@@ -232,9 +245,8 @@ function run(G){
   /* ── 걷는 높이 ── */
   const inStair=(x,z)=>{const [t,s]=ts(x,z);return t>=tB-0.05&&t<=tEnd&&Math.abs(s)<=HO;};
   const walkY=(x,z)=>{const [t,s]=ts(x,z);const as=Math.abs(s);
-    if(t>=tB&&t<=tEnd&&as<=HW)return surf(t);
-    if(t>=KN[KN.length-1]&&t<=tEnd&&as<=HO+1.2)return yT;
-    if(as>HW&&t>=tB-0.35&&t<=tEnd&&as<=HO+0.06){if(s>0&&OPEN&&t>OPEN[0]&&t<OPEN[1])return surf(t);return wTop(t)+0.08;}
+    if(t>=tB&&t<=tEnd&&as<=HW)return surf(t,s);
+    if(as>HW&&t>=tB-0.35&&t<=KN[KN.length-1]&&as<=HO+0.06){if(s>0&&OPEN&&t>OPEN[0]&&t<OPEN[1])return surf(t,s);return wTop(t)+0.08;}
     if(t<TA||t>TB2||as>SB)return null;const f=fillAt(x,z);if(OPEN&&s>0&&s<HO+4.5&&t>OPEN[0]-1&&t<OPEN[1]+1)return sideY(x,z)+0.02;if(f<0.01)return null;return orig(x,z)+f;};
   API.inStair=inStair;API.walkY=walkY;API.big={ux,uz,name:"중도 계단"};API.ts=ts;API.at=at;API.patchY=patchY;API.orig=orig;
   const PSEUDO={p:[at(tB,-HO),at(tEnd,-HO),at(tEnd,HO),at(tB,HO)],c:at((tB+tEnd)/2,0),name:"중앙도서관 계단",dong:"",h:0,H:0,top:yT,ground:yB,_libstair:1};
@@ -257,10 +269,13 @@ function run(G){
       if(ch)o.instanceMatrix.needsUpdate=true;});zeroed+=n;API.stats.zeroed=zeroed;}catch(e){console.warn("[LIBSTAIR] sweep",e);}};
   sweep();for(const ms of [3000,9000,20000,45000,90000])setTimeout(sweep,ms);
 
-  /* ── 매 0.3초: 거리 숨김, Roads.lift 감싸기(늦게 붙는 roads.js 도) ── */
+  /* ── 매 0.3초: 거리 숨김, Roads.surfaceH(현재 보행 기준)와 Roads.lift 감싸기 ── */
   const FAR=MOBILE?450:700;const C0=at((tB+tEnd)/2,0);
   const tick=()=>{try{const cp=G.camera.position;const near=Math.hypot(cp.x-C0[0],cp.z-C0[1])<FAR;for(const o of MINE)o.visible=near;
-      if(!API.liftHooked&&window.Roads&&Roads.lift){// 한 번만 감싼다(central-library.js 가 그 위를 다시 감싸도 사슬로 이어짐)
+      if(!API.surfaceHooked&&window.Roads&&Roads.surfaceH&&!Roads.surfaceH._libst){
+        const os=Roads.surfaceH;const sf=(x,z)=>{const y=walkY(x,z);return y!=null?y:os(x,z);};sf._libst=1;
+        Roads.surfaceH=sf;API.surfaceHooked=true;}
+      if(!API.liftHooked&&window.Roads&&Roads.lift&&!Roads.lift._libst){
         const ol=Roads.lift;const lf=(x,z)=>{const y=walkY(x,z);return y!=null?y-hAt0(x,z):ol(x,z);};lf._libst=1;
         Roads.lift=lf;API.liftHooked=true;}
       API.stats.draws=near?MINE.length:0;}catch(e){console.warn("[LIBSTAIR] tick",e);}};

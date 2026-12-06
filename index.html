@@ -1177,6 +1177,10 @@ function nearbyBuilding(r){const external=window.Yeongeon?.nearbyBuilding?.(P.x,
   return entranceBuilding(best);}
 let facing=null; // 가까운 건물
 function chooseDest(b){const L=b.line,here=b.stop;cardOpen("셔틀 탑승",L.name+(b.extra?", 증편":"")+", 어디서 내릴까요?",`<p class="note">${esc(L.name)} 노선 순서대로예요. 정류장에 도착하면 자동으로 내려요. 창을 닫으면 E로 다음 정류장에서 내릴 수 있어요.</p>`);
+  act(I18N.L("연건캠퍼스 산책","Visit Yeongeon Campus"),()=>{
+    const prompt=I18N.L("셔틀에서 내려 연건캠퍼스 산책 페이지로 이동할까요?","Leave the shuttle and open the Yeongeon campus walk?");
+    if(window.confirm(I18N.t(prompt))) location.assign("regions/yeongeon/index.html"+(I18N.lang==="en"?"?lang=en":""));
+  });
   const s=busS(b),tau=((s%L.T)+L.T)%L.T,N=L.stops.length,i0=b.atIdx>=0?b.atIdx+1:b.next,seen=new Set([here]);
   for(let k=0;k<N;k++){const j=(i0+k)%N,st=L.stops[j];if(seen.has(st))continue;seen.add(st);let d=L.arr[j]-tau;if(d<=1e-6)d+=L.T;const m=busDt(b,d);
     act(st.name+" (약 "+Math.max(1,Math.round(m))+"분)",()=>{P.busDest=st;$("card").hidden=true;toast(st.name+"에서 내려요");},st===STOPS[STOPS.length-1]||st===STOPS[0]);}}

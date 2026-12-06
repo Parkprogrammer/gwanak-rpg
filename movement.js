@@ -134,8 +134,29 @@ function hookRender(){const r=G.renderer;if(!r||r.__mvHook)return;r.__mvHook=1;c
     if(cam===G.camera)scooterPose();
     if(off&&cam===G.camera){G.P.obj.position.y+=off;cam.position.y+=off;}return orig(sc,cam);};}
 // 킥보드, 자전거를 탈 때 언덕 자세: 앞뒤 바퀴 높이로 앞뒤 기울기, 노면(인도는 연석 위) 높이에 붙임. 내리면 바로 세운다(vehicle-pose.js)
-function scooterPose(){const P=G.P,VP=window.VehPose;if(!VP||!P||!P.obj)return;const on=!!(st.vMesh&&st.vMesh.visible&&riding()&&!P.inside&&!P.riding&&!free.fly);
-  if(on){VP.pose(P.obj,P.x,P.z,P.yaw,VP.SCOOTER);st.posed=true;}else if(st.posed){VP.reset(P.obj);st.posed=false;}}
+function scooterPose(){const P=G.P,VP=window.VehPose;if(!P||!P.obj)return;const on=!!(st.vMesh&&st.vMesh.visible&&riding()&&!P.inside&&!P.riding&&!free.fly);
+  if(VP){if(on){VP.pose(P.obj,P.x,P.z,P.yaw,VP.SCOOTER);st.posed=true;}else if(st.posed){VP.reset(P.obj);st.posed=false;}}
+  // 자세는 탈것 메시가 아직 안 만들어졌어도 타는 동안 내내 잡아 둔다
+  ridePose(!!(riding()&&!P.inside&&!P.riding&&!free.fly));}
+/* 탈것 위에서는 걷기 애니메이션(assets.js)이 그대로 돌아 다리가 허공에서 왔다 갔다 했다.
+   그릴 때마다 팔다리를 덮어써서 자전거는 페달을 밟고, 킥보드는 발판에 선 자세로 둔다. */
+function ridePose(on){
+  let r=null;try{r=G.P.obj.userData.model.userData.rig;}catch(_){}
+  if(!r||!r.lL)return;
+  if(!on){if(st.rigPosed){r.aL.rotation.set(0,0,-0.08);r.aR.rotation.set(0,0,0.08);r.lL.rotation.set(0,0,0);r.lR.rotation.set(0,0,0);st.rigPosed=false;}return;}
+  const P=G.P;
+  const mv=st.pedAt?Math.hypot(P.x-st.pedAt[0],P.z-st.pedAt[1]):0;st.pedAt=[P.x,P.z];
+  st.rigPosed=true;
+  if(S.vehicle==="share"){        // 킥보드: 한 발 앞, 한 발 뒤로 발판에 선다
+    r.lL.rotation.set(-0.26,0,0);r.lR.rotation.set(0.16,0,0);
+    r.aL.rotation.set(-0.95,0,-0.1);r.aR.rotation.set(-0.95,0,0.1);
+  }else{                          // 자전거, 전기자전거: 굴러가는 만큼 페달을 밟는다
+    st.ped=(st.ped||0)+Math.min(mv,1.2)*2.2;
+    const a=Math.sin(st.ped)*0.55;
+    r.lL.rotation.set(-0.5+a,0,0);r.lR.rotation.set(-0.5-a,0,0);
+    r.aL.rotation.set(-0.8,0,-0.16);r.aR.rotation.set(-0.8,0,0.16);
+  }
+}
 function setFree(o){Object.assign(free,o||{});free.on=!!(free.noclip||free.fly||free.forceOwn);
   if(free.on){for(const k of MOVEK)G.keys[k]=false;if(G.joy.on){st.myJoy.on=true;G.joy.on=false;}}
   else{for(const k of MOVEK)G.keys[k]=!!st.phys[k];if(st.myJoy.on){G.joy.on=true;}st.myJoy.on=false;
@@ -181,11 +202,15 @@ function scooterState(){const sh=st.share,t=G?G.t:0;const pres=isPres(),V=SV(),F
 let bumpT=0;
 function npcBump(){const P=G.P;let m=1;const fx=Math.sin(P.yaw),fz=Math.cos(P.yaw);for(const n of G.npcs){if(!n.vis)continue;const dx=n.x-P.x,dz=n.z-P.z;if(Math.abs(dx)>2.6||Math.abs(dz)>2.6)continue;const d=Math.hypot(dx,dz);if(d<2.4&&(dx*fx+dz*fz)>-0.3){m=0.3;
     if(performance.now()-bumpT>3000){bumpT=performance.now();try{G.say(n,["앗, 조심하세요!","킥보드는 천천히요!","깜짝이야!"][Math.floor(Math.random()*3)]);}catch(_){}toast("🛴 사람이 있어요. 천천히!");}break;}}return m;}
+/* 주차구역 규칙은 bike-rack.js 가 쥐고 있다. 그 모듈이 없으면 예전처럼 아무 데서나 탄다 */
+function brGate(phase,x,z){try{const B=window.BikeRack;return (B&&B.gate)?B.gate(phase,x,z,S.vehicle):null;}catch(_){return null;}}
 function setRide(v){const nv=v===undefined?!st.ride:!!v;if(nv===st.ride)return st.ride;if(nv&&G&&G.P.role==="cat"){toast("고양이는 킥보드를 못 타요. 냥.");return false;}
   const V=VEH[S.vehicle];
   if(nv){const P=G.P;if(P.inside||P.riding||(window.Taxi&&Taxi.riding&&Taxi.riding())||(window.Vehicles&&Vehicles.riding&&Vehicles.riding())){toast("밖에서 걸을 때만 탈 수 있어요");return false;}if(onSteps(P.x,P.z)||(V.share&&onGrass(P.x,P.z))){toast("계단, 잔디 위에서는 못 타요. 길로 나가 주세요");return false;}
-    if(V.share&&!shareStart())return false;if(st.share)st.share.v=V;}
-  else if(st.share)shareEnd();
+    if(V.share){const q=brGate("start",P.x,P.z);if(q){toast(q);return false;}}
+    if(V.share&&!shareStart())return false;if(st.share)st.share.v=V;
+    try{window.BikeRack&&BikeRack.took&&BikeRack.took(P.x,P.z,S.vehicle);}catch(_){}}
+  else if(st.share){const q=brGate("end",G.P.x,G.P.z);if(q){toast(q);return st.ride;}shareEnd();}
   st.ride=nv;toast(nv?`${V.icon} ${V.name} 탑승 (B로 ${V.share?"반납":"내리기"})`:"걸어서 이동");try{window.__audio&&__audio.play(nv?"open":"close");}catch(_){}
   emit("ride",nv);syncBtns();return st.ride;}
 function buildVehicle(kind){const T=THREE,g=new T.Group();g.name="mvVehicle";

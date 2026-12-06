@@ -88,6 +88,61 @@ const results=[];const ok=(n,c,i="")=>{results.push(c);console.log(c?"PASS":"FAI
     ok("전기자전거는 공유 탈것이고 언덕에 강하다",eb.spec&&eb.spec.share===true&&eb.spec.mult>3&&eb.spec.up<Move_up_share,eb);
     ok("전기자전거를 탈 수 있고 요금이 따로 매겨진다",eb.got===true&&eb.kind==="ebike"&&eb.unlock===600&&eb.battery===25,eb);
 
+    // 탈 때 자세: 걷기 애니메이션이 아니라 페달, 발판 자세 (아바타 모델이 있을 때만 검사)
+    const pose=await p.evaluate(async()=>{
+      const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+      const rig=()=>{try{return __g.P.obj.userData.model.userData.rig;}catch(_){return null;}};
+      if(!rig())return {skip:"아바타 모델 없음(NO_ASSETS)"};
+      const a=BikeRack.spots().find(s=>s.k==="pm");
+      window.Move.tp(a.x+2,a.z+2);await sleep(400);
+      const read=async k=>{window.Move.set("vehicle",k);const got=window.Move.ride(true);await sleep(700);
+        const r=rig(),st=window.Move.scooterState();
+        const v={got,riding:st.riding,cool:Math.round(st.cooldown),pay:__g.P.pay,
+          lL:+r.lL.rotation.x.toFixed(3),lR:+r.lR.rotation.x.toFixed(3),aL:+r.aL.rotation.x.toFixed(3)};
+        window.Move.ride(false);window.Move.ride(false);await sleep(400);return v;};
+      const kick=await read("share"),bike=await read("ebike");
+      const r0=rig();
+      return {kick,bike,off:{lL:r0.lL.rotation.x,lR:r0.lR.rotation.x}};
+    });
+    ok("탈 때는 걷기 동작 대신 발판, 페달 자세를 쓴다",
+      !!pose.skip||(Math.abs(pose.kick.lL+0.26)<0.01&&Math.abs(pose.kick.lR-0.16)<0.01
+        &&Math.abs((pose.bike.lL+pose.bike.lR)/2+0.5)<0.01&&Math.abs(pose.off.lL)<0.01),pose);
+
+    // 주차구역 규칙: 구역에서만 빌리고 구역에서만 반납한다
+    const rule=await p.evaluate(()=>{
+      const a=BikeRack.spots().find(s=>s.k==="pm");
+      const far=BikeRack.gate("start",a.x+500,a.z+500,"ebike");
+      const near=BikeRack.gate("start",a.x+2,a.z+2,"ebike");
+      const mine=BikeRack.gate("start",a.x+500,a.z+500,"bike");
+      const e1=BikeRack.gate("end",a.x+500,a.z+500,"ebike");
+      const e2=BikeRack.gate("end",a.x+500,a.z+500,"ebike");
+      const ok=BikeRack.gate("end",a.x+2,a.z+2,"ebike");
+      return {far:typeof far==="string",near:near===null,mine:mine===null,e1:typeof e1==="string",e2:e2===null,ok:ok===null,msg:far};
+    });
+    ok("공유 탈것은 주차구역에서만 빌린다",rule.far&&rule.near&&rule.mine,rule);
+    ok("구역 밖 반납은 한 번 막고 두 번째에 견인으로 넘어간다",rule.e1&&rule.e2&&rule.ok,rule);
+
+    // 빌리면 그 자리에 세워 둔 전기자전거가 한 대 줄어든다
+    const vanish=await p.evaluate(async()=>{
+      const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+      const Z=BikeRack.spots().filter(s=>s.k==="pm");
+      let best=Z[0],bc=0;
+      for(const s of Z){const c=Z.filter(q=>Math.hypot(q.x-s.x,q.z-s.z)<120).length;if(c>bc){bc=c;best=s;}}
+      window.Move.tp(best.x+3,best.z+3);
+      // 자리를 옮긴 직후에는 아직 옛 자리의 수가 남아 있다. 두 번 같은 값이 나올 때까지 기다린다
+      let before=-1;
+      for(let i=0,prev=-2;i<60;i++){await sleep(300);const n=BikeRack.props().ebike;
+        if(n>0&&n===prev){before=n;break;}prev=n;}
+      window.Move.set("vehicle","ebike");window.Move.ride(true);
+      await sleep(1800);
+      const during=BikeRack.props().ebike;
+      window.Move.ride(false);
+      await sleep(1800);
+      const after=BikeRack.props().ebike;
+      return {before,during,after};
+    });
+    ok("빌리면 세워 둔 것이 한 대 줄고 반납하면 돌아온다",vanish.during===vanish.before-1&&vanish.after===vanish.before,vanish);
+
     // 큰 지도(M)의 자전거 레이어: 범례 칩이 있고, 껐다 켜면 그림이 달라져야 한다
     const map=await p.evaluate(async()=>{
       const sleep=ms=>new Promise(r=>setTimeout(r,ms));

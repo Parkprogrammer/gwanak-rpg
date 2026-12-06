@@ -13,11 +13,13 @@
    - 개인형 이동장치 주차구역에는 공유 전기자전거를 세워 둔다. 타는 것과 같은 모양을 쓰려고
      movement.js 의 buildVehicle("ebike")를 받아 기하 하나로 합쳐 인스턴스로 찍는다.
      캠퍼스 전체가 아니라 가까운 165m 안만, 인스턴스 통 세 개를 돌려 쓴다. 그리기 호출 +3으로 고정.
-   - 반납 규칙: 공유 킥보드를 주차구역 밖에 두고 내리면 견인료를 문다. 구역 안이면 정상 반납이다.
-     movement.js 는 건드리지 않고 Move.on("ride") 만 듣는다.
-   - 탈 때와 반납할 때 가장 가까운 구역을 알려 준다.
+   - 대여, 반납 규칙(gate): 공유 탈것은 주차구역이나 거치대 12m 안에서만 빌린다. 반납도 거기서만.
+     구역 밖에서 내리려 하면 한 번 막고, 6초 안에 다시 누르면 견인료를 물고 두고 간다.
+     movement.js 는 Move.on("ride")로 알림을 받고, 규칙은 여기 gate()에 묻는다.
+   - 빌린 자리에서는 세워 둔 전기자전거가 한 대 줄고, 반납하면 그 구역에 다시 선다.
 
-   API: window.BikeRack = { ready, spots(), nearest(x,z,kind), inZone(x,z,kind), count(), FEE } */
+   API: window.BikeRack = { ready, spots(), nearest(x,z,kind), inZone(x,z,kind), count(), props(),
+                            gate(phase,x,z,kind), took(x,z,kind), FEE, ZONE } */
 (function(){
 "use strict";
 if(window.BikeRack)return;
@@ -33,7 +35,7 @@ const FAR=260;      // 이보다 멀면 바닥 표시를 숨긴다(m)
 
 const API=window.BikeRack={ready:false,FEE,ZONE,
   spots:()=>SPOTS.slice(),count:()=>SPOTS.length,
-  nearest,inZone,
+  nearest,inZone,gate,took,
   props:()=>({rack:rackIM?rackIM.count:0,bike:bikeIM?bikeIM.count:0,ebike:ebIM?ebIM.count:0})};
 
 let G=null,SPOTS=[],mesh=null,lastPay=0;
@@ -162,7 +164,7 @@ function props(){
     bikeIM.instanceColor=new TH.InstancedBufferAttribute(new Float32Array(BIKE_MAX*3).fill(1),3);
     refresh(true);
     // 프레임 수로 세면 느린 기기에서 몇 초에 한 번밖에 안 돈다. 시간으로 센다
-    clearInterval(timer);timer=setInterval(()=>{try{refresh(false);}catch(e){console.warn("[BIKERACK]",e);}},600);
+    clearInterval(timer);timer=setInterval(()=>{try{refresh(false);hint();}catch(e){console.warn("[BIKERACK]",e);}},600);
   }).catch(e=>console.warn("[BIKERACK] 모델",e));
 }
 
@@ -184,7 +186,9 @@ function refresh(force){
       const c2=Math.cos(ry2),s2=Math.sin(ry2);
       const [px,pz]=sp._c||(sp._c=clearAt(sp.x,sp.z));
       const py=T(()=>G.hAt(px,pz),0);
-      const m2=1+Math.floor(R2()*2);
+      let m2=1+Math.floor(R2()*2);
+      if(rented===sp.id)m2--;      // 내가 타고 나온 한 대는 자리에 없다
+      if(m2<1)continue;
       for(let k=0;k<m2&&ei<EB_MAX;k++){const lx=(k-(m2-1)/2)*0.85;
         put(ebIM,ei++,px+lx*c2,py,pz-lx*s2,ry2+(R2()-0.5)*0.2);}
       continue;
@@ -219,6 +223,46 @@ function frame(){
   if(mesh)mesh.visible=!!(n&&n.dist<FAR)&&!P.inside;
 }
 
+/* ───────── 대여, 반납 규칙 ─────────
+   movement.js 가 타기 직전과 내리기 직전에 gate()에 묻는다. 막을 이유가 있으면 안내 글을 돌려준다. */
+let askedAt=0,rented=null,hintAt=0,hintId="";
+function gate(phase,x,z,kind){
+  if(!SPOTS.length)return null;
+  const V=T(()=>window.Move.VEH[kind],null);
+  if(!V||!V.share)return null;                 // 내 자전거는 아무 데서나
+  const near=parkable(x,z);
+  if(near){askedAt=0;return null;}
+  const n=nearest(x,z,"pm")||nearest(x,z,"rack");
+  const where=n?L(" 가장 가까운 곳은 {s}, {#}m","Nearest: {s}, {#}m away",spotName(n.spot),Math.round(n.dist)):"";
+  if(phase==="start")
+    return L("🅿️ {s}은(는) 주차구역에서만 빌릴 수 있어요.","🅿️ You can only rent the {s} at a parking zone.",V.name)+where;
+  const now=Date.now();
+  if(now-askedAt>6000){askedAt=now;
+    return L("🅿️ 여기는 주차구역이 아니에요. 한 번 더 누르면 견인료 {#}원을 물고 두고 갑니다.",
+             "🅿️ Not a parking zone. Press again to leave it here and pay the {#} won towing fee.",FEE)+where;}
+  askedAt=0;return null;                       // 두 번째는 통과(견인료는 onRide에서)
+}
+/* 주차구역에 들어서면 한 번 알려 준다. 세워 둔 걸 보고도 어떻게 타는지 몰랐다는 이야기가 있었다 */
+function hint(){
+  if(!G||!G.P||!SPOTS.length)return;
+  const P=G.P;
+  if(P.inside||P.riding||T(()=>window.Move.scooterState().riding,false))return;
+  const n=nearest(P.x,P.z,"pm");
+  if(!n||n.dist>ZONE){if(n&&n.dist>ZONE*2.5)hintId="";return;}
+  const now=Date.now();
+  if(hintId===n.spot.id&&now-hintAt<120000)return;
+  hintId=n.spot.id;hintAt=now;
+  toast(L("⚡ {s}, 여기서 공유 전기자전거를 빌릴 수 있어요 (B)","⚡ {s}. You can rent a shared e-bike here (B)",spotName(n.spot)));
+}
+
+/* 빌린 자리를 기억해 둔다. 그 자리에 세워 둔 전기자전거가 한 대 사라진다 */
+function took(x,z,kind){
+  const V=T(()=>window.Move.VEH[kind],null);
+  if(!V||!V.share){rented=null;return;}
+  const n=parkable(x,z);
+  rented=n?n.spot.id:null;lastAt=null;
+}
+
 /* ───────── 반납 규칙 ───────── */
 function pay(n){
   if(!n)return;
@@ -242,6 +286,7 @@ function onRide(on){
   // 내렸다. 공유 킥보드만 견인 대상이고, 내 자전거는 어디 세워도 벌금이 없다.
   if(!shared)return;
   if(near){
+    rented=null;lastAt=null;
     pay(TIP);
     toast(L("🅿️ {s}에 잘 세웠어요. 보증금 {#}원 돌려받았어요",
       "🅿️ Parked properly at {s}. {#} won deposit refunded",spotName(near.spot),TIP));
@@ -249,7 +294,7 @@ function onRide(on){
   }
   const now=Date.now();
   if(now-lastPay<3000)return;   // 토글을 빨리 누를 때 두 번 물리지 않게
-  lastPay=now;
+  lastPay=now;rented=null;lastAt=null;
   pay(-FEE);
   const n=nearest(P.x,P.z,"pm")||nearest(P.x,P.z,"rack");
   toast(L("🚨 주차구역 밖이라 견인됐어요. 견인료 {#}원","🚨 Towed: parked outside a zone. {#} won fee",FEE));

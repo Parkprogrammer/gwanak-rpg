@@ -295,9 +295,13 @@ function onRide(on){
   const now=Date.now();
   if(now-lastPay<3000)return;   // 토글을 빨리 누를 때 두 번 물리지 않게
   lastPay=now;rented=null;lastAt=null;
-  pay(-FEE);
+  const fee=Math.max(0,Math.min(FEE,T(()=>P.pay,0)));   // 관악페이가 모자라면 있는 만큼만
+  pay(-fee);
   const n=nearest(P.x,P.z,"pm")||nearest(P.x,P.z,"rack");
-  toast(L("🚨 주차구역 밖이라 견인됐어요. 견인료 {#}원","🚨 Towed: parked outside a zone. {#} won fee",FEE));
+  toast(fee>=FEE
+    ? L("🚨 주차구역 밖이라 견인됐어요. 견인료 {#}원","🚨 Towed: parked outside a zone. {#} won fee",FEE)
+    : L("🚨 주차구역 밖이라 견인됐어요. 관악페이가 모자라 {#}원만 냈어요",
+        "🚨 Towed: parked outside a zone. Only {#} won could be charged",fee));
   if(n)toast(L("🅿️ 가장 가까운 주차구역은 {s}, {#}m","🅿️ Nearest parking zone: {s}, {#}m away",
     spotName(n.spot),Math.round(n.dist)));
 }

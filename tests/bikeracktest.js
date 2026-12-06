@@ -122,6 +122,48 @@ const results=[];const ok=(n,c,i="")=>{results.push(c);console.log(c?"PASS":"FAI
     ok("공유 탈것은 주차구역에서만 빌린다",rule.far&&rule.near&&rule.mine,rule);
     ok("구역 밖 반납은 한 번 막고 두 번째에 견인으로 넘어간다",rule.e1&&rule.e2&&rule.ok,rule);
 
+    // 구역 밖에서는 내릴 수도 없다: 탈것을 바꿔서 빠져나가지 못하고, 두고 가면 견인료를 낸다
+    const away=await p.evaluate(async()=>{
+      const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+      const M=window.Move,a=BikeRack.spots().find(s=>s.k==="pm");
+      M.ride(false);M.ride(false);await sleep(300);
+      M.set("vehicle","ebike");M.tp(a.x+2,a.z+2);await sleep(500);
+      const got=M.ride(true);await sleep(400);
+      let out=null;
+      for(const d of [[300,300],[-300,300],[300,-300],[-300,-300],[500,0],[0,500]]){
+        const x=a.x+d[0],z=a.z+d[1];if(!BikeRack.inZone(x,z)){out=[x,z];break;}}
+      if(!out)return {skip:"구역 밖 자리를 못 찾음"};
+      __g.P.x=out[0];__g.P.z=out[1];await sleep(400);
+      const pay0=__g.P.pay;
+      const swap=M.set("vehicle","bike");                      // 1) 바꿔서 빠져나가기
+      const kept=M.S.vehicle==="ebike"&&!!M.scooterState().riding;
+      const freeSoFar=pay0-__g.P.pay;
+      const down=M.ride(false);await sleep(400);               // 2) 한 번 더 누르면 견인
+      return {got,kept,freeSoFar,down,fee:pay0-__g.P.pay,riding:!!M.scooterState().riding,FEE:BikeRack.FEE};
+    });
+    ok("구역 밖에서는 탈것을 바꿔서 공짜로 내릴 수 없다",
+      !!away.skip||(away.got===true&&away.kept===true&&away.freeSoFar===0),away);
+    ok("구역 밖에 두고 가면 견인료를 낸다",
+      !!away.skip||(away.down===false&&!away.riding&&away.fee>=away.FEE),away);
+
+    // 쓰러져서 억지로 내릴 때도 견인료가 걸린다(vitals.js 가 쓰는 길)
+    const forced=await p.evaluate(async()=>{
+      const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+      const M=window.Move,a=BikeRack.spots().find(s=>s.k==="pm");
+      M.set("vehicle","ebike");M.tp(a.x+2,a.z+2);await sleep(500);
+      const got=M.ride(true);await sleep(400);
+      let out=null;
+      for(const d of [[300,300],[-300,300],[300,-300],[-300,-300],[500,0],[0,500]]){
+        const x=a.x+d[0],z=a.z+d[1];if(!BikeRack.inZone(x,z)){out=[x,z];break;}}
+      if(!out)return {skip:"구역 밖 자리를 못 찾음"};
+      __g.P.x=out[0];__g.P.z=out[1];await sleep(400);
+      const pay0=__g.P.pay;
+      M.scooter(false,true);await sleep(400);                  // 묻지 않고 내린다
+      return {got,riding:!!M.scooterState().riding,fee:pay0-__g.P.pay,FEE:BikeRack.FEE};
+    });
+    ok("묻지 않고 내려도 견인료는 그대로 낸다",
+      !!forced.skip||(forced.got===true&&!forced.riding&&forced.fee>=forced.FEE),forced);
+
     // 빌리면 그 자리에 세워 둔 전기자전거가 한 대 줄어든다
     const vanish=await p.evaluate(async()=>{
       const sleep=ms=>new Promise(r=>setTimeout(r,ms));

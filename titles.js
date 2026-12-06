@@ -277,7 +277,7 @@ function titleMat(name){const g=gradeOf(name),key=name+"|"+g+"|"+(window.I18N&&I
   x.font="700 28px 'IBM Plex Sans KR',sans-serif";x.textBaseline="middle";x.textAlign="center";
   if(g==="l"){const gr=x.createLinearGradient(0,0,w,0);gr.addColorStop(0,"#fff1b8");gr.addColorStop(0.5,"#ffb340");gr.addColorStop(1,"#fff1b8");x.fillStyle=gr;}else x.fillStyle=col;
   x.shadowColor=col;x.shadowBlur=g==="c"||g==="s"?0:8;x.fillText(txt,w/2,24);
-  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;m=new T.SpriteMaterial({map:t,depthTest:false,transparent:true});m.userData.aspect=w/46;
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;m=new T.SpriteMaterial({map:t,depthTest:true,depthWrite:false,transparent:true});m.userData.aspect=w/46;
   if(TEX.size>80){const k0=TEX.keys().next().value;const o=TEX.get(k0);TEX.delete(k0);try{o.map.dispose();o.dispose();}catch(_){}}
   TEX.set(key,m);return m;}
 /* 이름표 스프라이트(parent)에 칭호 패를 자식으로 붙인다. pos "d"면 칭호를 이름 아래(머리 쪽)에 두고 이름표를 그만큼 올린다 */

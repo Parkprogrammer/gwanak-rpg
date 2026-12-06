@@ -256,7 +256,7 @@ function mkPlayerSprite(line1,line2,opts){
   }
   const tex=new THREE.CanvasTexture(c);
   if(THREE.SRGBColorSpace)tex.colorSpace=THREE.SRGBColorSpace;
-  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,transparent:true}));
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:true,depthWrite:false,transparent:true}));
   const sc=opts.scale||0.82;
   sp.scale.set((w/h)*sc,sc,1);
   sp.renderOrder=11;

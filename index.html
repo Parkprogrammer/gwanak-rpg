@@ -737,7 +737,7 @@ function makeLabel(text,sub){const c=document.createElement("canvas"),g=c.getCon
   c.width=w;c.height=sub?78:48;g.fillStyle="rgba(27,39,51,.82)";const r=10;g.beginPath();g.roundRect?g.roundRect(0,0,c.width,c.height,r):g.rect(0,0,c.width,c.height);g.fill();
   g.font="600 30px 'IBM Plex Sans KR',sans-serif";g.fillStyle="#f3ecd9";g.textBaseline="middle";g.fillText(text,14,24);
   if(sub){g.font="22px 'IBM Plex Sans KR',sans-serif";g.fillStyle="#f0b33a";g.fillText(sub,14,58);}
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));s.scale.set(c.width/c.height*4.2,4.2,1);s.renderOrder=10;s.userData.informationLabel=true;if(window.FieldLink?.view)updatePhotoLabel(s);return s;}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:true,depthWrite:false,transparent:true}));s.scale.set(c.width/c.height*4.2,4.2,1);s.renderOrder=10;s.userData.informationLabel=true;if(window.FieldLink?.view)updatePhotoLabel(s);return s;}
 for(const b of NAMED){const s=makeLabel(b.label);s.position.set(b.c[0],b.top+5,b.c[1]);s.visible=false;scene.add(s);b.labelS=s;}
 
 /* ───────── 보행 그래프 (OSM 길) ───────── */

@@ -743,7 +743,7 @@ function spawn(w,opt){if(!G||!T)return null;if(typeof w==="string")w=BY[w];if(!w
     punch:0,shake:0,wig:0,lunge:0,drop:1,turn:0,atkN:0,guard:0,reflect:0,skip:0,shell:0,weakMe:0,sigUsed:false,quizzed:false,known:!!S.reg[w.id],hits:0,trust:0,qt:2+rr()*3,mats:[]};
   g.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive&&!m.mats.includes(o.material))m.mats.push(o.material);});
   const c=document.createElement("canvas");c.width=320;c.height=92;m.lc=c;m.lg=c.getContext("2d");m.lt=new T.CanvasTexture(c);if(T.SRGBColorSpace)m.lt.colorSpace=T.SRGBColorSpace;
-  m.label=new T.Sprite(new T.SpriteMaterial({map:m.lt,transparent:true,depthTest:false,depthWrite:false}));m.label.renderOrder=18;m.label.scale.set(3.2,.92,1);m.label.position.y=H+.7;g.add(m.label);labelDraw(m);
+  m.label=new T.Sprite(new T.SpriteMaterial({map:m.lt,transparent:true,depthTest:true,depthWrite:false}));m.label.renderOrder=18;m.label.scale.set(3.2,.92,1);m.label.position.y=H+.7;g.add(m.label);labelDraw(m);
   G.scene.add(g);place(m);mons.push(m);
   S.seen[w.id]=(S.seen[w.id]||0)+1;S.n++;save();
   try{const ft=featured();G.toast(`${w.e} ${size>=1.2?"유난히 큰 ":size<=.88?"유난히 작은 ":""}${josa(w,"이/가")} 근처 길가에 나타났다${shiny?" (반짝이)":""}${ft&&ft.id===w.id?", 오늘의 몬스터":""}`);}catch(e){}snd("bell");

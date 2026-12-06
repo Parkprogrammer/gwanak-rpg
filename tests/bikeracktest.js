@@ -48,6 +48,28 @@ const results=[];const ok=(n,c,i="")=>{results.push(c);console.log(c?"PASS":"FAI
     ok("공대, 기숙사, 중앙도서관 쪽에 모두 있다",spread.eng&&spread.dorm&&spread.lib,spread);
     ok("대부분 이름과 영문 이름이 있다",spread.named>=70&&spread.en>=70,spread);
 
+    // 큰 지도(M)의 자전거 레이어: 범례 칩이 있고, 껐다 켜면 그림이 달라져야 한다
+    const map=await p.evaluate(async()=>{
+      const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+      document.getElementById("ui-mapBtn").click();await sleep(700);
+      const cv=document.querySelector("#ui-map canvas");
+      const chip=document.querySelector('[data-mf="bike"]');
+      if(!cv||!chip)return {chip:!!chip,canvas:!!cv};
+      // 거치대 테두리 색(킥보드 파랑, 자전거 회청, 따릉이 초록) 픽셀을 센다
+      const MK=[[61,123,214],[111,127,138],[46,158,107]];
+      const snap=()=>{const d=cv.getContext("2d").getImageData(0,0,cv.width,cv.height).data;let n=0;
+        for(let i=0;i<d.length;i+=4)for(const m of MK)if(Math.abs(d[i]-m[0])<10&&Math.abs(d[i+1]-m[1])<10&&Math.abs(d[i+2]-m[2])<10){n++;break;}
+        return n;};
+      const on=snap();
+      chip.click();await sleep(700);const off=snap();
+      chip.click();await sleep(700);const on2=snap();
+      const lab=chip.textContent.trim();
+      document.getElementById("ui-mapX").click();
+      return {chip:true,canvas:true,on,off,on2,lab,pressed:chip.getAttribute("aria-pressed")};
+    });
+    ok("지도 범례에 자전거 칩이 있다",map.chip&&/자전거|Bikes/.test(map.lab||""),map);
+    ok("지도에 주차 지점 표시가 그려지고 칩으로 끌 수 있다",map.on>300&&map.off<map.on/3&&map.on2>300,map);
+
     ok("오류 없음",errs.length===0,errs.join(" | "));
   }catch(e){ok("예외",false,String(e&&e.stack||e).slice(0,500));}
   finally{await b.close();console.log(results.filter(Boolean).length+"/"+results.length+" 통과");}

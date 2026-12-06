@@ -42,9 +42,15 @@ const catSrc = fs.readFileSync(path.join(root, 'avatar-catalog.js'), 'utf8');
 const win = { THREE };
 new Function('window', catSrc)(win);
 const cat = win.AvatarCatalog;
-check(cat && cat.PROC_HAIRS.length === 16, '16 procedural hairstyles registered');
-check(cat.OUTERS.length === 12, '12 outerwear options registered');
-check(cat.PATTERNS.length === 10, '10 fabric patterns registered');
+check(cat && cat.PROC_HAIRS.length === 20, '20 procedural hairstyles registered');
+check(cat.OUTERS.length === 14, '14 outerwear options registered');
+check(cat.PATTERNS.length === 12, '12 fabric patterns registered');
+check(cat.HATS.length === 14, '14 hats registered');
+check(cat.GLASSES.length === 6, '6 glasses/masks registered');
+check(cat.NECKS.length === 6, '6 neck accessories registered');
+check(cat.BAGS.length === 6, '6 bags registered');
+check(cat.HANDS.length === 6, '6 hand props registered');
+check(cat.VARSITY_COLLEGES.length === 12, '12 SNU varsity college colors registered');
 check(cat.EXTRA_PRESETS.length === 12, '12 campus presets registered');
 for (const [id] of cat.PROC_HAIRS) {
   const g = cat.buildProcHair(id, '#1d1b1a');
@@ -60,10 +66,20 @@ for (const [id] of cat.GLASSES) {
   const g = cat.buildGlasses(id);
   check(g && g.children.length > 0, 'built glasses: ' + id);
 }
+for (const [id] of cat.NECKS) {
+  if (id === 'none') continue;
+  const g = cat.buildNeck(id);
+  check(g && g.children.length > 0, 'built neck accessory: ' + id);
+}
 for (const [id] of cat.BAGS) {
   if (id === 'none') continue;
   const g = cat.buildBag(id);
   check(g && g.children.length > 0, 'built bag: ' + id);
+}
+for (const [id] of cat.HANDS) {
+  if (id === 'none') continue;
+  const g = cat.buildHandProp(id);
+  check(g && g.children.length > 0, 'built hand prop: ' + id);
 }
 
 // Verify server/node.js serves .glb

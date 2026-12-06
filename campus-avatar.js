@@ -17,11 +17,12 @@
  const PARTS=["head","top","legs","feet"], COLORS=["hair","top","bottom","shoes","skin"];
  const colorOfPart={head:"hair",top:"top",legs:"bottom",feet:"shoes"};
  const names={head:["얼굴","Head"],top:["상의","Top"],legs:["하의","Bottoms"],feet:["신발","Shoes"],hair:["머리 색","Hair color"],bottom:["하의 색","Bottoms color"],shoes:["신발 색","Shoe color"],skin:["피부","Skin"],topc:["상의 색","Top color"]};
+ const CAT=window.AvatarCatalog||null;
  const SWATCH={
-  hair:["#1d1b1a","#3a2618","#4a3b33","#6b4426","#6a2d3a","#b18a53","#d9c27a","#8a8a8a","#b2443a","#5a6fb5"],
-  top:["#f2f2f2","#2b2f36","#0f0f70","#1a5fb4","#2f7d5b","#c0392b","#e9a23b","#8e5ab5","#d47fa6"],
-  bottom:["#1f2430","#344b5e","#5d5a52","#7a6a55","#d8d2c4","#3c4a3a","#6b2d2d","#9aa7b8"],
-  shoes:["#f2f2f2","#1d1d1d","#6b4426","#c0392b","#1a5fb4","#7a7a7a","#e9a23b","#2f7d5b"],
+  hair:["#1d1b1a","#2b211c","#3a2618","#4a3b33","#6b4426","#8d6240","#b18a53","#d9c27a","#e8dec4","#8a8a8a","#d0d4dc","#6a2d3a","#b2443a","#e07a9a","#8c6bbf","#3a528a","#2f7d6e"],
+  top:["#f2f2f2","#d8d2c4","#2b2f36","#14161b","#0f0f70","#1a5fb4","#5d8fd6","#2f7d5b","#5a8f4e","#c0392b","#722637","#e9a23b","#e87a4a","#8e5ab5","#d47fa6","#8c6d52"],
+  bottom:["#1f2430","#14161b","#344b5e","#4b6d96","#5d5a52","#7a6a55","#d8d2c4","#f0eee8","#3c4a3a","#6b2d2d","#9aa7b8","#4a3b33"],
+  shoes:["#f2f2f2","#1d1d1d","#6b4426","#c0392b","#1a5fb4","#7a7a7a","#e9a23b","#2f7d5b","#d8d2c4","#e07a9a"],
   skin:["#f6d7bd","#f1c9a5","#e0b48d","#cead87","#b98d66","#9c7150","#7a5238","#5b3a28"]
  };
  const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0;}return h;};
@@ -34,7 +35,7 @@
 
  /* ---------- 목록 ---------- */
  const bodies=new Map(),parts=new Map(),presets=new Map();let order=[],everyday=null,unlocks={};
- const allOpen=qs.get("avatarall")==="1";
+ const allOpen=true; // 모든 헤어·의상 부품을 처음부터 자유롭게 조합
  const needOf=p=>unlocks[p?.outfit]||0, level=()=>window.__rpg?.lv||1, locked=p=>!allOpen&&needOf(p)>level();
  let clipNames={idle:"Idle",walk:"Walk",run:"Run",interact:"Interact",death:"Death"};
  const url=f=>new URL(f,ROOT).href;
@@ -48,7 +49,7 @@
  function firstPreset(body){return [...presets.values()].find(p=>!body||p.body===body);}
  const LOCK_LEGS=new Set(["m-casualhoodie","m-beach","f-punk","f-adventurer","f-scifi","f-medieval","f-witch","f-soldier"]);
 
- /* ---------- 얼굴/헤어 정의 (KAIST와 동일 규격) ---------- */
+ /* ---------- 얼굴/헤어/확장 카탈로그 정의 (KAIST와 동일 규격 + 확장) ---------- */
  const FACES=[["원래 눈","Original"],["또렷한 눈","Bright eyes"],["반짝 눈","Sparkly eyes"],["일자눈","Line eyes"],["웃는 눈","Smiling eyes"],["점 눈","Dot eyes"],["윙크","Wink"],["졸린 눈","Sleepy eyes"],
   ["고양이 눈","Cat eyes"],["강아지 눈","Puppy eyes"],["속눈썹","Lashes"],["까만 눈동자","Dark eyes"],["파란 눈동자","Blue eyes"],["초록 눈동자","Green eyes"],["놀란 눈","Surprised"]];
  const BROWS=[["원래 눈썹","Original"],["일자 눈썹","Straight"],["둥근 눈썹","Arched"],["짙은 눈썹","Bold"],["처진 눈썹","Worried"],["올라간 눈썹","Determined"]];
@@ -56,10 +57,17 @@
  const CHEEKS=[["맨 볼","Plain"],["볼터치","Blush"],["주근깨","Freckles"],["점","Beauty mark"]];
  const TIES=[["안 묶음","Down"],["똥머리","Top bun"],["양쪽 똥머리","Space buns"],["포니테일","Ponytail"],["양갈래","Pigtails"],["낮은 똥머리","Low bun"]];
  const HAIR_TARGETS=new Set(["m-casualhoodie-head","m-casual2-head","m-suit-head","m-beach-head","m-adventurer-head","m-king-head","f-casual-head","f-suit-head","f-adventurer-head","f-scifi-head","f-soldier-head","f-witch-head"]);
- const HAIR_STYLES=[
+ const GLB_HAIR_STYLES=[
   ["m-casualhoodie-head","짧은 곱슬","Short curls"],["m-casual2-head","보송 곱슬","Fluffy curls"],["m-suit-head","옆 가르마","Side part"],["m-beach-head","삐죽 머리","Spiky"],["m-adventurer-head","덥수룩 머리","Shaggy"],
   ["f-casual-head","단발","Bob"],["f-suit-head","옆 단발","Side bob"],["f-adventurer-head","묶은 머리","Tied back"],["f-soldier-head","긴 생머리","Long straight"],["f-scifi-head","넘긴 머리","Swept back"]];
- const hairSwap=p=>p&&p.hair&&p.hair!==p.head&&HAIR_TARGETS.has(p.head)&&HAIR_STYLES.some(h=>h[0]===p.hair)&&parts.has(p.hair)?p.hair:null;
+ const HAIR_STYLES=GLB_HAIR_STYLES.concat(CAT?.PROC_HAIRS||[]);
+ const isProcHair=id=>!!(CAT?.isProcHair?.(id));
+ const hairSwap=p=>p&&p.hair&&!isProcHair(p.hair)&&p.hair!==p.head&&HAIR_TARGETS.has(p.head)&&GLB_HAIR_STYLES.some(h=>h[0]===p.hair)&&parts.has(p.hair)?p.hair:null;
+ const OUTERS=CAT?.OUTERS||[["none","안 입기","None",null,0]];
+ const PATTERNS=CAT?.PATTERNS||[["solid","무지","Solid"]];
+ const HATS=CAT?.HATS||[["none","없음","None"]];
+ const GLASSES=CAT?.GLASSES||[["none","없음","None"]];
+ const BAGS=CAT?.BAGS||[["none","없음","None"]];
 
  function normalize(raw){
   raw=raw&&typeof raw==="object"?raw:{};
@@ -71,6 +79,11 @@
   const lo=parts.get(out.legs)?.outfit;if(LOCK_LEGS.has(out.body+"-"+lo)&&parts.get(out.feet)?.outfit!==lo){const f=listFor(body,"feet").find(p=>p.outfit===lo);if(f)out.feet=f.id;}
   out.hair=typeof raw.hair==="string"&&HAIR_STYLES.some(h=>h[0]===raw.hair)&&HAIR_TARGETS.has(out.head)?raw.hair:null;
   out.varsity=raw.varsity===true;
+  out.outer=OUTERS.some(o=>o[0]===raw.outer)?raw.outer:"none";
+  out.pat=PATTERNS.some(o=>o[0]===raw.pat)?raw.pat:"solid";
+  out.hat=HATS.some(o=>o[0]===raw.hat)?raw.hat:"none";
+  out.glass=GLASSES.some(o=>o[0]===raw.glass)?raw.glass:"none";
+  out.bag=BAGS.some(o=>o[0]===raw.bag)?raw.bag:"none";
   out.face=Number.isInteger(raw.face)&&raw.face>=0&&raw.face<FACES.length?raw.face:1;
   for(const [k,l] of [["brow",BROWS],["mouth",MOUTHS],["cheek",CHEEKS],["tie",TIES]])out[k]=Number.isInteger(raw[k])&&raw[k]>=0&&raw[k]<l.length?raw[k]:0;
   for(const k of COLORS){const x=raw.colors?.[k];if(typeof x==="string"&&/^#[0-9a-f]{6}$/i.test(x))out.colors[k]=x.toLowerCase();}
@@ -104,18 +117,35 @@
  const BLACK_HAIR="#1d1b1a",HAIR_MIX=[BLACK_HAIR,BLACK_HAIR,BLACK_HAIR,BLACK_HAIR,BLACK_HAIR,BLACK_HAIR,"#2b211c","#2b211c","#3a2618","#6b4426","#4a3b33"],krHair=n=>HAIR_MIX[(n>>>0)%HAIR_MIX.length];
  const CROWD_FACES=[1,1,2,2,4,9,10,11,11,12];
  const ARCH_OUTFITS={prof:["suit","formal"],admin:["suit","casual"],staff:["worker","casual"],hiker:["adventurer","casual","casualhoodie"],tour:["casual","beach","casual2"]};
+ const CROWD_PROC_M=["p-twoblock","p-comma","p-dandy","p-curtain","p-crew","p-wolf"];
+ const CROWD_PROC_F=["p-longwave","p-hime","p-ccurl","p-medium","p-braid","p-highpony","p-halfup","p-messybun"];
+ const CROWD_OUTERS=["none","none","none","blackpad","whitepad","camelcoat","navycoat","fleece","cardigan","denim","parka","pinkpad"];
+ const CROWD_PATS=["solid","solid","solid","stripe","plaid","argyle","denim","rugby","block","campus"];
+ const CROWD_HATS=["none","none","none","none","cap","beanie","bucket","beret","headphones"];
+ const CROWD_BAGS=["none","none","backpack","backpack","tote","cross"];
  function seeded(seed,arch,hintColors){
   const h=hash(seed),bl=[...bodies.keys()],body=bl[h%bl.length],raw={body,colors:{}};
   const pref=ARCH_OUTFITS[arch]||everyday;
   PARTS.forEach((s,i)=>{let l=listFor(body,s);const e=l.filter(p=>!pref||pref.includes(p.outfit));if(e.length)l=e;
    let j=(h>>>(3+i*5))%l.length;if(l[j]?.outfit==="punk"&&((h>>>(8+i))&7))j=(j+1)%l.length;
    raw[s]=l[j]?.id;});
-  if(HAIR_TARGETS.has(raw.head)&&((h>>>12)&3)){const hs=HAIR_STYLES.filter(x=>x[0][0]===body);raw.hair=hs[(h>>>14)%hs.length][0];}
+  const g=hash(seed+"/face"),g2=hash(seed+"/style");
+  if(HAIR_TARGETS.has(raw.head)){
+   const pickHair=g2&7;
+   if(pickHair<4&&CAT){const pl=body==="m"?CROWD_PROC_M:CROWD_PROC_F;raw.hair=pl[(g2>>>3)%pl.length];}
+   else if(pickHair<6){const hs=GLB_HAIR_STYLES.filter(x=>x[0][0]===body);raw.hair=hs[(h>>>14)%hs.length][0];}
+  }
   raw.face=CROWD_FACES[(h>>>19)%CROWD_FACES.length];
-  const g=hash(seed+"/face");raw.mouth=[0,0,0,1,1,1,2,4,7,3][g%10];raw.brow=(g>>>4)%3?0:1+(g>>>6)%5;raw.cheek=[0,0,0,0,1,1,2,3][(g>>>9)%8];raw.tie=(g>>>12)%4?0:1+(g>>>14)%5;
+  raw.mouth=[0,0,0,1,1,1,2,4,7,3][g%10];raw.brow=(g>>>4)%3?0:1+(g>>>6)%5;raw.cheek=[0,0,0,0,1,1,2,3][(g>>>9)%8];raw.tie=(!isProcHair(raw.hair)&&(g>>>12)%4===0)?1+(g>>>14)%5:0;
+  raw.outer=arch==="grad"&&((g2>>>8)%4===0)?"labcoat":CROWD_OUTERS[(g2>>>8)%CROWD_OUTERS.length];
+  raw.pat=raw.outer==="none"?CROWD_PATS[(g2>>>13)%CROWD_PATS.length]:"solid";
+  raw.hat=CROWD_HATS[(g2>>>18)%CROWD_HATS.length];
+  raw.glass=((g2>>>22)%6===0)?((g2>>>25)%2?"horn":"round"):"none";
+  raw.bag=CROWD_BAGS[(g2>>>26)%CROWD_BAGS.length];
+  raw.varsity=(arch==="fresh"||arch==="senior"||arch==="club")&&raw.outer==="none"&&((g2>>>28)%5===0);
   raw.colors.hair=hintColors?.hair||krHair(h>>>23);
   raw.colors.skin=hintColors?.skin||SWATCH.skin[1+(h>>>26)%5];
-  if(hintColors?.top)raw.colors.top=hintColors.top;
+  raw.colors.top=hintColors?.top||(raw.varsity?SCHOOL_MAIN:SWATCH.top[(g2>>>5)%SWATCH.top.length]);
   if(hintColors?.bottom)raw.colors.bottom=hintColors.bottom;
   if(hintColors?.shoes)raw.colors.shoes=hintColors.shoes;
   return normalize(raw);
@@ -148,9 +178,18 @@
   return best;
  }
  const paints=new Map();
- function paintFor(src,hex,dark){
-  const key=src.uuid+"|"+(hex||"")+(dark?"d":"");let m=paints.get(key);
-  if(!m){m=src.clone();if(hex&&m.color){m.color.set(hex);if(dark)m.color.multiplyScalar(.72);}paints.set(key,m);}
+ function paintFor(src,hex,dark,pat){
+  const p=pat&&pat!=="solid"?pat:"";
+  const key=src.uuid+"|"+(hex||"")+(dark?"d":"")+(p?"|"+p:"");let m=paints.get(key);
+  if(!m){
+   m=src.clone();
+   if(p&&CAT){
+    const baseHex=hex||(m.color?"#"+m.color.getHexString():"#d8dde6");
+    const tex=CAT.patternTexture(p,baseHex);
+    if(tex){m.map=tex;if(m.color)m.color.set("#ffffff");}
+   }else if(hex&&m.color){m.color.set(hex);if(dark)m.color.multiplyScalar(.72);}
+   paints.set(key,m);
+  }
   return m;
  }
  const pool=new Map(),measured=new Map();
@@ -163,9 +202,6 @@
   const out=new Float32Array(pos.count*3);
   for(let i=0;i<pos.count;i++){const a=sum.get(keys[i]),l=Math.hypot(a[0],a[1],a[2])||1;out[i*3]=a[0]/l;out[i*3+1]=a[1]/l;out[i*3+2]=a[2]/l;}
   g.setAttribute("normal",new T.BufferAttribute(out,3));
- }
- function setAvatarShadows(inst,enabled){
-  for(const pc of inst.pieces)pc.mesh.castShadow=enabled;
  }
 
  /* ---------- 눈/표정/머리 묶음/과잠 배지 (공유 지오메트리·재질) ---------- */
@@ -346,22 +382,64 @@
   for(const mesh of group.children){if(key==="tieObj")mesh.geometry?.dispose();else if(key==="badge")mesh.material?.dispose();}
   inst[key]=null;
  }
+ function setAvatarShadows(inst,enabled){
+  for(const pc of inst.pieces)pc.mesh.castShadow=enabled;
+  for(const sh of inst.shells||[])sh.castShadow=enabled;
+ }
  function paint(inst,p){
   const fx={brow:p.brow|0,mouth:p.mouth|0,cheek:p.cheek|0,hair:p.brow?hairHexOf(inst,p):""},fk=(p.face|0)+"|"+(inst.headId||"")+"|"+[fx.brow,fx.mouth,fx.cheek,fx.hair].join();
   if(inst.faceKey!==fk){inst.faceKey=fk;inst.faceObj?.removeFromParent();inst.faceObj=null;
    const head=inst.pieces.find(x=>x.slot==="head"),bone=inst.model.getObjectByName("Head");
    if(head&&bone&&(p.face||fx.brow||fx.mouth||fx.cheek)){const spot=inst.spot;if(spot){inst.faceObj=faceGroup(spot,p.face|0,fx);bone.add(inst.faceObj);}}
    inst.look="";}
-  const tk=(p.tie|0)+"|"+(p.tie?hairHexOf(inst,p):"")+"|"+(inst.headFrame?.uuid||"");
-  if(inst.tieKey!==tk){inst.tieKey=tk;dropOwnedAppearance(inst,"tieObj");if(p.tie&&inst.headFrame){inst.tieObj=tieGroup(p.tie|0,hairHexOf(inst,p),inst.hatFit);inst.headFrame.add(inst.tieObj);}}
-  const key=JSON.stringify(p.colors)+"|"+(p.face|0)+"|"+(p.varsity?1:0)+"|"+(p.brow|0);if(inst.look===key)return;inst.look=key;
+  const hHex=hairHexOf(inst,p);
+  const phk=(isProcHair(p.hair)?p.hair:"")+"|"+(isProcHair(p.hair)?hHex:"")+"|"+(inst.headFrame?.uuid||"");
+  if(inst.procHairKey!==phk){
+   inst.procHairKey=phk;
+   inst.procHairObj?.removeFromParent();inst.procHairObj=null;
+   const useProc=isProcHair(p.hair)&&!!CAT&&!!inst.headFrame;
+   for(const pc of inst.pieces){
+    if(pc.slot==="head"&&!pc.swap&&pc.src.some(m=>isHairMat(m.name)))pc.mesh.visible=!useProc&&!inst.parts.hair;
+   }
+   if(useProc){inst.procHairObj=CAT.buildProcHair(p.hair,hHex);inst.headFrame.add(inst.procHairObj);}
+  }
+  const tk=(p.tie|0)+"|"+(p.tie?hHex:"")+"|"+(inst.headFrame?.uuid||"");
+  if(inst.tieKey!==tk){inst.tieKey=tk;dropOwnedAppearance(inst,"tieObj");if(p.tie&&inst.headFrame){inst.tieObj=tieGroup(p.tie|0,hHex,inst.hatFit);inst.headFrame.add(inst.tieObj);}}
+  // 모자·안경·가방 소품 (공유 지오메트리/재질)
+  const hatId=p.hat||"none";
+  if(inst.hatKey!==hatId){inst.hatKey=hatId;inst.hatObj?.removeFromParent();inst.hatObj=null;if(hatId!=="none"&&CAT&&inst.headFrame){inst.hatObj=CAT.buildHat(hatId);if(inst.hatObj)inst.headFrame.add(inst.hatObj);}}
+  const glassId=p.glass||"none";
+  if(inst.glassKey!==glassId){inst.glassKey=glassId;inst.glassObj?.removeFromParent();inst.glassObj=null;if(glassId!=="none"&&CAT&&inst.headFrame){inst.glassObj=CAT.buildGlasses(glassId);if(inst.glassObj)inst.headFrame.add(inst.glassObj);}}
+  const bagId=p.bag||"none";
+  if(inst.bagKey!==bagId){inst.bagKey=bagId;inst.bagObj?.removeFromParent();inst.bagObj=null;if(bagId!=="none"&&CAT&&inst.chestBone){inst.bagObj=CAT.buildBag(bagId);if(inst.bagObj)inst.chestBone.add(inst.bagObj);}}
+  // 아우터 스키닝 껍질
+  const outerId=p.outer||"none";
+  if(inst.outerKey!==outerId){
+   inst.outerKey=outerId;
+   for(const sh of inst.shells||[])sh.removeFromParent();
+   inst.shells=[];
+   const oDef=OUTERS.find(o=>o[0]===outerId);
+   if(oDef&&oDef[3]&&oDef[4]>0&&CAT){
+    const mat=CAT.getShellMat(oDef[3],outerId);
+    for(const pc of inst.pieces){
+     if(pc.slot!=="top"||!pc.mesh.geometry.attributes.normal||!pc.mesh.geometry.attributes.skinIndex)continue;
+     const sh=new T.SkinnedMesh(CAT.getShellGeo(pc.mesh,oDef[4]),mat);
+     sh.name="avatar-outer";sh.position.copy(pc.mesh.position);sh.quaternion.copy(pc.mesh.quaternion);sh.scale.copy(pc.mesh.scale);
+     pc.mesh.parent.add(sh);sh.bind(pc.mesh.skeleton,pc.mesh.bindMatrix);
+     sh.frustumCulled=false;sh.castShadow=pc.mesh.castShadow;inst.shells.push(sh);
+    }
+   }
+  }
+  const patId=p.pat||"solid";
+  const key=JSON.stringify(p.colors)+"|"+(p.face|0)+"|"+(p.varsity?1:0)+"|"+(p.brow|0)+"|"+patId;if(inst.look===key)return;inst.look=key;
   dropOwnedAppearance(inst,"badge");
   if(p.varsity&&inst.chestSpot&&inst.chestBone){inst.badge=varsityBadge(inst.chestSpot);inst.chestBone.add(inst.badge);}
   if(p.varsity&&!p.colors.top)p={...p,colors:{...p.colors,top:SCHOOL_MAIN}};
   const isHair=n=>/hair|moustache/i.test(n||""),hasHair=inst.pieces.some(pc=>pc.slot==="head"&&pc.src.some(s=>isHair(s.name)));
   for(const pc of inst.pieces){
    const hex=p.colors[colorOfPart[pc.slot]],skinHex=p.colors.skin,tint=(s,i)=>pc.slot==="head"?hasHair&&isHair(s.name):i===pc.main;
-   const m=pc.src.map((s,i)=>isSkin(s.name)?paintFor(s,skinHex,/darker/i.test(s.name)):tint(s,i)?paintFor(s,hex):pc.slot==="head"&&p.face&&inst.spot&&isEyeMat(s.name)&&i!==pc.main?hideMat:pc.slot==="head"&&p.brow&&inst.spot&&/eyebrow/i.test(s.name)?hideMat:s);
+   const usePat=pc.slot==="top"&&patId!=="solid"?patId:"";
+   const m=pc.src.map((s,i)=>isSkin(s.name)?paintFor(s,skinHex,/darker/i.test(s.name)):tint(s,i)?paintFor(s,hex,false,usePat):pc.slot==="head"&&p.face&&inst.spot&&isEyeMat(s.name)&&i!==pc.main?hideMat:pc.slot==="head"&&p.brow&&inst.spot&&/eyebrow/i.test(s.name)?hideMat:s);
    pc.mesh.material=m.length>1?m:m[0];
   }
  }
@@ -432,7 +510,7 @@
     const fwd=spot.fwd.clone().transformDirection(rel),up=spot.up.clone().transformDirection(rel),right=spot.right.clone().transformDirection(rel);
     let best=null,bd=-1e9;for(let i=0;i<pos.count;i+=3){v.fromBufferAttribute(pos,i).applyMatrix4(m);const h=v.dot(up);if(Math.abs(h)>spot.d*.9)continue;const f=v.dot(fwd)-Math.abs(v.dot(right))*.6;if(f>bd){bd=f;best=v.clone();}}
     if(best)chestSpot={p:best,fwd,up,right,d:spot.d};}}catch(_){chestSpot=null;}}
-  return {key,parts:{body:profile.body,head:profile.head,top:profile.top,legs:profile.legs,feet:profile.feet,hair:hairId},headId,spot,headFrame,hatFit,chestSpot,chestBone:chest,faceKey:null,faceObj:null,tieKey:null,tieObj:null,badge:null,shape,body:profile.body,wrapper,model,mixer,actions,pieces,height,minY,skin,clip:null,look:""};
+  return {key,parts:{body:profile.body,head:profile.head,top:profile.top,legs:profile.legs,feet:profile.feet,hair:hairId},headId,spot,headFrame,hatFit,chestSpot,chestBone:chest,faceKey:null,faceObj:null,procHairKey:null,procHairObj:null,tieKey:null,tieObj:null,hatKey:"none",hatObj:null,glassKey:"none",glassObj:null,bagKey:"none",bagObj:null,outerKey:"none",shells:[],badge:null,shape,body:profile.body,wrapper,model,mixer,actions,pieces,height,minY,skin,clip:null,look:""};
  }
 
  function release(inst){
@@ -440,7 +518,12 @@
   let idleCount=0;for(const [k,entries] of pool){if(entries.length)idleCount+=entries.length;else pool.delete(k);}
   const list=pool.get(inst.key)||[];
   if(list.length<6&&idleCount<36){list.push(inst);pool.set(inst.key,list);}
-  else{dropOwnedAppearance(inst,"tieObj");dropOwnedAppearance(inst,"badge");inst.mixer.uncacheRoot(inst.model);for(const p of inst.pieces)p.mesh.skeleton?.dispose();}
+  else{
+   dropOwnedAppearance(inst,"tieObj");dropOwnedAppearance(inst,"badge");
+   inst.procHairObj?.removeFromParent();inst.hatObj?.removeFromParent();inst.glassObj?.removeFromParent();inst.bagObj?.removeFromParent();
+   for(const sh of inst.shells||[])sh.removeFromParent();
+   inst.mixer.uncacheRoot(inst.model);for(const p of inst.pieces)p.mesh.skeleton?.dispose();
+  }
  }
  function play(inst,name,rate=1){
   if(!inst.actions[name])name="idle";
@@ -795,18 +878,28 @@
     prev.disabled=next.disabled=list.length<2;
    }
    if(HAIR_TARGETS.has(draft.head)){
-    const opts=[null,...HAIR_STYLES.filter(h=>parts.has(h[0])&&h[0]!==draft.head).map(h=>h[0])],i=Math.max(0,opts.indexOf(draft.hair||null));
+    const opts=[null,...HAIR_STYLES.filter(h=>(isProcHair(h[0])||parts.has(h[0]))&&h[0]!==draft.head).map(h=>h[0])],i=Math.max(0,opts.indexOf(draft.hair||null));
     const row=el("div",null,dialog);row.className="aw-row";el("b",L("헤어 스타일","Hairstyle"),row);
     const step=d=>{draft={...draft,hair:opts[(i+d+opts.length)%opts.length]};preview();};
     const prev=el("button","◀",row);prev.type="button";prev.className="aw-step";prev.setAttribute("aria-label",L("헤어 스타일 이전","Previous hairstyle"));prev.onclick=()=>step(-1);
     const h=HAIR_STYLES.find(x=>x[0]===opts[i]);el("span",`${h?L(h[1],h[2]):L("원래 머리","Original")} ${i+1}/${opts.length}`,row).className="aw-name";
     const next=el("button","▶",row);next.type="button";next.className="aw-step";next.setAttribute("aria-label",L("헤어 스타일 다음","Next hairstyle"));next.onclick=()=>step(1);
    }
+   const cycleKey=(k,list,ko,en)=>{const row=el("div",null,dialog);row.className="aw-row";el("b",L(ko,en),row);
+    const i=Math.max(0,list.findIndex(x=>x[0]===draft[k])),step=d=>{draft={...draft,preset:null,[k]:list[(i+d+list.length)%list.length][0]};preview();};
+    const prev=el("button","◀",row);prev.type="button";prev.className="aw-step";prev.setAttribute("aria-label",L(ko+" 이전","Previous "+en.toLowerCase()));prev.onclick=()=>step(-1);
+    el("span",`${L(list[i][1],list[i][2])} ${i+1}/${list.length}`,row).className="aw-name";
+    const next=el("button","▶",row);next.type="button";next.className="aw-step";next.setAttribute("aria-label",L(ko+" 다음","Next "+en.toLowerCase()));next.onclick=()=>step(1);};
    const cycle=(k,list,ko,en)=>{const row=el("div",null,dialog);row.className="aw-row";el("b",L(ko,en),row);
     const i=draft[k]|0,step=d=>{draft={...draft,[k]:(i+d+list.length)%list.length};preview();};
     const prev=el("button","◀",row);prev.type="button";prev.className="aw-step";prev.setAttribute("aria-label",L(ko+" 이전","Previous "+en.toLowerCase()));prev.onclick=()=>step(-1);
     el("span",`${L(...list[i])} ${i+1}/${list.length}`,row).className="aw-name";
     const next=el("button","▶",row);next.type="button";next.className="aw-step";next.setAttribute("aria-label",L(ko+" 다음","Next "+en.toLowerCase()));next.onclick=()=>step(1);};
+   if(OUTERS.length>1)cycleKey("outer",OUTERS,"아우터","Outerwear");
+   if(PATTERNS.length>1)cycleKey("pat",PATTERNS,"옷 무늬","Pattern");
+   if(HATS.length>1)cycleKey("hat",HATS,"모자","Hat");
+   if(GLASSES.length>1)cycleKey("glass",GLASSES,"안경","Glasses");
+   if(BAGS.length>1)cycleKey("bag",BAGS,"가방","Bag");
    cycle("tie",TIES,"머리 묶음","Hair tie");
    cycle("face",FACES,"눈","Eyes");
    cycle("brow",BROWS,"눈썹","Eyebrows");cycle("mouth",MOUTHS,"입","Mouth");cycle("cheek",CHEEKS,"볼","Cheeks");
@@ -829,7 +922,7 @@
    pending?.then(done=>{if(dialog.open&&msg.isConnected)msg.textContent=!done?L("불러오지 못했습니다. 다른 부품을 골라 보세요.","Could not load. Try another part."):"";});
    const bar=el("div",null,dialog);bar.className="aw-bar";
    const btn=(text,fn,cls)=>{const b=el("button",text,bar);b.type="button";if(cls)b.className=cls;b.onclick=fn;return b;};
-   btn(L("무작위","Random"),()=>{const bl=[...bodies.keys()],body=bl[Math.floor(Math.random()*bl.length)],raw={body,colors:{}};for(const s of PARTS){const l=listFor(body,s).filter(p=>!locked(p));raw[s]=l[Math.floor(Math.random()*l.length)]?.id;}raw.face=Math.floor(Math.random()*FACES.length);draft=normalize(raw);for(const k of COLORS)if(Math.random()<.6)draft.colors[k]=SWATCH[k][Math.floor(Math.random()*SWATCH[k].length)];draft.colors.hair=krHair(Math.random()*1e6);if(HAIR_TARGETS.has(draft.head)&&Math.random()<.7)draft.hair=HAIR_STYLES[Math.floor(Math.random()*HAIR_STYLES.length)][0];const rnd=n=>Math.floor(Math.random()*n);draft.brow=Math.random()<.5?0:rnd(BROWS.length);draft.mouth=rnd(MOUTHS.length);draft.cheek=Math.random()<.5?0:rnd(CHEEKS.length);draft.tie=Math.random()<.6?0:rnd(TIES.length);draft.preset=null;preview();});
+   btn(L("무작위","Random"),()=>{const bl=[...bodies.keys()],body=bl[Math.floor(Math.random()*bl.length)],raw={body,colors:{}};for(const s of PARTS){const l=listFor(body,s).filter(p=>!locked(p));raw[s]=l[Math.floor(Math.random()*l.length)]?.id;}const rnd=n=>Math.floor(Math.random()*n);raw.face=rnd(FACES.length);draft=normalize(raw);for(const k of COLORS)if(Math.random()<.7)draft.colors[k]=SWATCH[k][rnd(SWATCH[k].length)];draft.colors.hair=krHair(Math.random()*1e6);if(HAIR_TARGETS.has(draft.head)&&Math.random()<.85)draft.hair=HAIR_STYLES[rnd(HAIR_STYLES.length)][0];draft.outer=Math.random()<.45?OUTERS[rnd(OUTERS.length)][0]:"none";draft.pat=draft.outer==="none"&&Math.random()<.55?PATTERNS[rnd(PATTERNS.length)][0]:"solid";draft.hat=Math.random()<.35?HATS[rnd(HATS.length)][0]:"none";draft.glass=Math.random()<.25?GLASSES[rnd(GLASSES.length)][0]:"none";draft.bag=Math.random()<.5?BAGS[rnd(BAGS.length)][0]:"none";draft.brow=Math.random()<.5?0:rnd(BROWS.length);draft.mouth=rnd(MOUTHS.length);draft.cheek=Math.random()<.5?0:rnd(CHEEKS.length);draft.tie=!isProcHair(draft.hair)&&Math.random()<.4?rnd(TIES.length):0;draft.preset=null;preview();});
    btn(L("취소","Cancel"),()=>dialog.close("cancel"));
    const ok=btn(L("이 모습으로","Use this look"),async()=>{ok.disabled=true;const done=await apply(draft);
     if(!dialog.open||!ok.isConnected)return;
@@ -871,6 +964,7 @@
   pending=fetch(url("manifest.json")).then(r=>{if(!r.ok)throw Error("manifest "+r.status);return r.json();}).then(m=>{
    clipNames={...clipNames,...m.clips};everyday=m.everyday||null;unlocks={...(m.unlocks||{})};
    register(m);
+   if(CAT?.EXTRA_PRESETS)register({presets:CAT.EXTRA_PRESETS});
    if(!parts.size||!bodies.size)throw Error("no character parts");
    let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY));}catch(_){}
    const first=normalize(saved);if(!saved)first.colors.hair=BLACK_HAIR;

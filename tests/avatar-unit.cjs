@@ -31,12 +31,43 @@ for (const rel of glbFiles) {
 check(fs.existsSync(path.join(assetsDir, 'LICENSE-Quaternius.txt')), 'Quaternius CC0 license present');
 check(fs.existsSync(path.join(assetsDir, 'LICENSE-THREE.txt')), 'Three.js MIT license present');
 
-// Verify index.html includes campus-avatar.js
+// Verify index.html includes avatar-catalog.js and campus-avatar.js
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+check(html.includes('<script src="avatar-catalog.js"></script>'), 'index.html loads avatar-catalog.js');
 check(html.includes('<script src="campus-avatar.js"></script>'), 'index.html loads campus-avatar.js');
+
+// Verify avatar-catalog.js builds all procedural hairs, hats, glasses, bags cleanly in Three r160
+const THREE = require('../three.min.js');
+const catSrc = fs.readFileSync(path.join(root, 'avatar-catalog.js'), 'utf8');
+const win = { THREE };
+new Function('window', catSrc)(win);
+const cat = win.AvatarCatalog;
+check(cat && cat.PROC_HAIRS.length === 16, '16 procedural hairstyles registered');
+check(cat.OUTERS.length === 12, '12 outerwear options registered');
+check(cat.PATTERNS.length === 10, '10 fabric patterns registered');
+check(cat.EXTRA_PRESETS.length === 12, '12 campus presets registered');
+for (const [id] of cat.PROC_HAIRS) {
+  const g = cat.buildProcHair(id, '#1d1b1a');
+  check(g && g.children.length > 0, 'built procedural hair: ' + id);
+}
+for (const [id] of cat.HATS) {
+  if (id === 'none') continue;
+  const g = cat.buildHat(id);
+  check(g && g.children.length > 0, 'built hat: ' + id);
+}
+for (const [id] of cat.GLASSES) {
+  if (id === 'none') continue;
+  const g = cat.buildGlasses(id);
+  check(g && g.children.length > 0, 'built glasses: ' + id);
+}
+for (const [id] of cat.BAGS) {
+  if (id === 'none') continue;
+  const g = cat.buildBag(id);
+  check(g && g.children.length > 0, 'built bag: ' + id);
+}
 
 // Verify server/node.js serves .glb
 const nodeSrv = fs.readFileSync(path.join(root, 'server', 'node.js'), 'utf8');
 check(nodeSrv.includes('".glb": "model/gltf-binary"'), 'server/node.js maps .glb MIME type');
 
-console.log(`PASS: ${checks} avatar asset & integration checks (${glbFiles.size} GLBs verified)`);
+console.log(`PASS: ${checks} avatar asset & integration checks (${glbFiles.size} GLBs + catalog verified)`);

@@ -318,7 +318,7 @@ async function enter(departure){
  departure=departure||{point:[P.x,P.z],yaw:P.yaw};
  // The current server has no region isolation. Do not send Yeongeon coordinates
  // or activities to a Gwanak channel, even when multiplayer is disconnected.
- if(!window.GwanakMode?.isSingle?.()){G.toast("연건 체험은 현재 혼자 하기에서만 이용할 수 있어요.");return false;}
+ if(!window.GwanakMode?.isSingle?.()){G.toast(window.I18N&&I18N.L?I18N.L("연건 체험은 현재 혼자 하기에서만 이용할 수 있어요.","The Yeongeon trip is only available in solo play for now."):"연건 체험은 현재 혼자 하기에서만 이용할 수 있어요.");return false;}
  if(!Array.isArray(departure.point)||departure.point.length!==2||!departure.point.every(Number.isFinite)||!Number.isFinite(departure.yaw))return false;
  departure={point:departure.point.slice(),yaw:departure.yaw};
  if(API.loading||API.active||P.inside||P.riding||window.Vehicles?.riding?.()||window.Taxi?.riding?.()||dist(departure.point,API.portalPoint)>=10||dist([P.x,P.z],API.portalPoint)>=10)return false;

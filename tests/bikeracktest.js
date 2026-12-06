@@ -1,0 +1,54 @@
+// 자전거 거치대와 공유 탈것 주차구역(bike-rack.js) 브라우저 스모크 테스트
+// 사용: NO_ASSETS=1 node tests/run.js tests/bikeracktest.js [출력폴더]
+const {chromium}=require("playwright");
+const URL=process.argv[2]+"?rpg=1&server=off&role=student";
+const results=[];const ok=(n,c,i="")=>{results.push(c);console.log(c?"PASS":"FAIL",n,c?"":(typeof i==="string"?i:JSON.stringify(i)));};
+(async()=>{
+  const b=await chromium.launch({args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+  try{
+    const p=await b.newPage({viewport:{width:1100,height:700}});const errs=[];
+    p.on("pageerror",e=>errs.push("pageerror: "+e.message));
+    await p.goto(URL,{waitUntil:"commit"});
+    await p.waitForFunction(()=>window.__g&&window.BikeRack&&BikeRack.ready&&window.__rpg&&__rpg.started,null,{timeout:300000});
+    await p.waitForTimeout(600);
+    await p.evaluate(()=>{try{window.GameMenu&&GameMenu.hideTitle();}catch(_){}__g.closeCard();});
+
+    const d=await p.evaluate(()=>{
+      const S=BikeRack.spots();
+      const kinds={};for(const s of S)kinds[s.k]=(kinds[s.k]||0)+1;
+      const bad=S.filter(s=>!isFinite(s.x)||!isFinite(s.z)||!s.k);
+      const paint=__g.scene.getObjectByName("bikeRackPaint");
+      // 실제 거치대 한 곳 옆에 서면 주차 가능, 멀리 떨어지면 불가
+      const a=S.find(s=>s.k==="pm")||S[0];
+      return {n:S.length,kinds,bad:bad.length,
+        paint:!!paint,instances:paint?paint.count:0,
+        near:BikeRack.inZone(a.x+2,a.z+2),
+        far:BikeRack.inZone(a.x+800,a.z+800),
+        nearestOk:!!(BikeRack.nearest(a.x,a.z)||{}).spot};
+    });
+    ok("주차 지점을 모두 읽었다(80곳 이상)",d.n>=80,d);
+    ok("자전거 거치대와 킥보드 주차구역이 모두 있다",d.kinds.rack>=40&&d.kinds.pm>=25,d.kinds);
+    ok("좌표와 종류가 빠진 항목이 없다",d.bad===0,d.bad);
+    ok("바닥 표시 InstancedMesh 하나로 전부 그린다",d.paint&&d.instances===d.n,d);
+    ok("구역 안팎 판정이 맞다",d.near===true&&d.far===false&&d.nearestOk,d);
+
+    // 주차 지점은 캠퍼스에 고루 퍼져 있어야 한다(한 덩어리로 몰려 있으면 자료가 잘못된 것)
+    const spread=await p.evaluate(()=>{
+      const S=BikeRack.spots().filter(s=>s.k!=="rental");
+      const xs=S.map(s=>s.x),zs=S.map(s=>s.z);
+      // 캠퍼스 주요 구역마다 하나씩은 있어야 한다
+      const has=(x,z,r)=>S.some(s=>Math.hypot(s.x-x,s.z-z)<r);
+      return {w:Math.max(...xs)-Math.min(...xs),h:Math.max(...zs)-Math.min(...zs),
+        eng:has(60,700,260),      // 공대
+        dorm:has(630,60,260),     // 관악학생생활관
+        lib:has(122,257,260),     // 중앙도서관
+        named:S.filter(s=>s.n).length,en:S.filter(s=>s.en).length};
+    });
+    ok("캠퍼스 전역에 퍼져 있다",spread.w>600&&spread.h>900,spread);
+    ok("공대, 기숙사, 중앙도서관 쪽에 모두 있다",spread.eng&&spread.dorm&&spread.lib,spread);
+    ok("대부분 이름과 영문 이름이 있다",spread.named>=70&&spread.en>=70,spread);
+
+    ok("오류 없음",errs.length===0,errs.join(" | "));
+  }catch(e){ok("예외",false,String(e&&e.stack||e).slice(0,500));}
+  finally{await b.close();console.log(results.filter(Boolean).length+"/"+results.length+" 통과");}
+})();

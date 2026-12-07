@@ -215,7 +215,7 @@ function boot(G){
   const t0=performance.now();
   const tier=(window.GFX&&GFX.tier)||(MOBILE?"low":"mid");
   if(tier==="ultralow"){API.ready=true;return;}
-  root=new T.Group();root.name="gfx-beauty";G.scene.add(root);
+  root=new T.Group();root.name="gfx-beauty";root.userData.__pfDone=1;G.scene.add(root);
 
   const drifters=makeDrifters(MOBILE?55:130);
   root.add(drifters.mesh);ST.petals=MOBILE?55:130;

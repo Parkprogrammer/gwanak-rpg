@@ -450,9 +450,9 @@ function attach(G){
   // placement-fix.js 가 있으면 표지, 쉼터를 실제 정류장 쪽 인도(연석에서 0.5m)로 맞춘 자리(s.shel)에, 없으면 예전처럼 표지 옆
   try{if(window.PlacementFix&&PlacementFix.alignStops)PlacementFix.alignStops(G);}catch(e){console.warn("ASSETS stops",e);}
   API.shelters=[];
-  for(const s of G.STOPS){if(s.shel&&s.shel.length){for(const p of s.shel){const sh=buildShelter();sh.position.set(p.x,G.standingHeight(p.x,p.z),p.z);sh.rotation.y=p.ry;scene.add(sh);API.shelters.push(sh);}continue;}
-    const sh=buildShelter();const [x,z]=s.c;sh.position.set(x+2.5,G.standingHeight(x+2.5,z),z);
-    let best=null,bd=1e9;for(const p of G.busPts){const d=Math.hypot(p[0]-x,p[1]-z);if(d<bd){bd=d;best=p;}}if(best)sh.rotation.y=Math.atan2(x-best[0],z-best[1]);scene.add(sh);API.shelters.push(sh);}
+  for(const s of G.STOPS){s._sh=[];if(s.shel&&s.shel.length){for(const p of s.shel){const sh=buildShelter();sh.position.set(p.x,G.standingHeight(p.x,p.z),p.z);sh.rotation.y=p.ry;sh.userData.stopId=s.id;scene.add(sh);API.shelters.push(sh);s._sh.push(sh);}continue;}
+    const sh=buildShelter();const [x,z]=s.c;sh.position.set(x+2.5,G.standingHeight(x+2.5,z),z);sh.userData.stopId=s.id;
+    let best=null,bd=1e9;for(const p of G.busPts){const d=Math.hypot(p[0]-x,p[1]-z);if(d<bd){bd=d;best=p;}}if(best)sh.rotation.y=Math.atan2(x-best[0],z-best[1]);scene.add(sh);API.shelters.push(sh);s._sh.push(sh);}
   // 가로등: 셔틀 노선(차도)을 따라 32m 간격, 양쪽 번갈아
   // streetscape.js(?street=0 이 아니면)가 도로 전체에 연석 기준으로 놓으므로 여기서는 건너뛴다. 불빛 재질(API.lampGlow)은 그쪽이 같이 쓴다
   const STREET=new URLSearchParams(location.search).get("street")!=="0";

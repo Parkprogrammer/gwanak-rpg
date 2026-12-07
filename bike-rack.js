@@ -9,7 +9,8 @@
    하는 일
    - 바닥 표시: 주차구역은 파란 사각 페인트, 거치대는 회색 띠. InstancedMesh 하나라 그리기 호출 +1.
      땅 높이에 맞춰 살짝 띄운다. 멀면 숨긴다(기본 260m).
-   - 거치대 자리에는 실제 거치대와 세워 둔 자전거를 놓는다(AssetLib bike_rack, bicycle_b).
+   - 거치대에는 AssetLib 의 bike_rack 을, 탈것은 movement.js 의 buildVehicle 을 그대로 쓴다.
+     세워 둔 것과 타는 것이 같은 모양이라야 뭘 빌리는지 눈으로 안다.
    - 개인형 이동장치 주차구역에는 공유 전기자전거를 세워 둔다. 타는 것과 같은 모양을 쓰려고
      movement.js 의 buildVehicle("ebike")를 받아 기하 하나로 합쳐 인스턴스로 찍는다.
      캠퍼스 전체가 아니라 가까운 165m 안만, 인스턴스 통 세 개를 돌려 쓴다. 그리기 호출 +3으로 고정.
@@ -165,7 +166,6 @@ function build(){
 /* ───────── 실제 거치대와 자전거 ─────────
    가까운 곳만 인스턴스 통(거치대 16, 자전거 40)에 담아 돌려 쓴다. 멀어지면 count를 줄여 그리지 않는다. */
 const RACK_MAX=16,BIKE_MAX=40,EB_MAX=20,SH_MAX=20,SHOW=165,MOVED=25;
-const BCOL=[0xffffff,0xd8e6ff,0xffe0d8,0xe8ffe0,0xf3e7c8];
 let rackIM=null,bikeIM=null,ebIM=null,shIM=null,lastAt=null,timer=0;
 const PLACED=[];    // 지금 그려 둔 공유 탈것 한 대 한 대. 버튼과 B가 이걸 본다
 /* 탈것마다 빌리고 반납할 수 있는 자리 종류 */
@@ -221,12 +221,14 @@ function vehMesh(kind,max){
 function props(){
   const AL=window.AssetLib,TH=window.THREE;
   if(!AL||!AL.get||!TH)return;
-  Promise.all([AL.get("bike_rack"),AL.get("bicycle_b")]).then(([ra,ba])=>{
-    const mk=(a,n)=>{const im=new TH.InstancedMesh(a.geometry,a.material,n);im.name="bikeRack:"+a.id;im.count=0;
-      im.instanceMatrix.setUsage(TH.DynamicDrawUsage);im.userData.__pfDone=1;im.frustumCulled=false;G.scene.add(im);return im;};
-    rackIM=mk(ra,RACK_MAX);bikeIM=mk(ba,BIKE_MAX);
-    try{ebIM=vehMesh("ebike",EB_MAX);shIM=vehMesh("share",SH_MAX);}catch(e){console.warn("[BIKERACK] 공유 탈것",e);}
-    bikeIM.instanceColor=new TH.InstancedBufferAttribute(new Float32Array(BIKE_MAX*3).fill(1),3);
+  Promise.all([AL.get("bike_rack")]).then(([ra])=>{
+    const im=new TH.InstancedMesh(ra.geometry,ra.material,RACK_MAX);im.name="bikeRack:"+ra.id;im.count=0;
+    im.instanceMatrix.setUsage(TH.DynamicDrawUsage);im.userData.__pfDone=1;im.frustumCulled=false;G.scene.add(im);
+    rackIM=im;
+    // 세워 둔 것과 타는 것이 같은 모양이어야 한다. 셋 다 movement.js 가 만든 그 탈것이다
+    try{bikeIM=vehMesh("cycle",BIKE_MAX);ebIM=vehMesh("ebike",EB_MAX);shIM=vehMesh("share",SH_MAX);}
+    catch(e){console.warn("[BIKERACK] 공유 탈것",e);}
+    if(!bikeIM)return;
     refresh(true);
     // 프레임 수로 세면 느린 기기에서 몇 초에 한 번밖에 안 돈다. 시간으로 센다
     clearInterval(timer);timer=setInterval(()=>{try{refresh(false);hint();}catch(e){console.warn("[BIKERACK]",e);}},600);
@@ -238,7 +240,7 @@ function refresh(force){
   const TH=window.THREE,P=G.P;
   if(!force&&lastAt&&Math.hypot(P.x-lastAt[0],P.z-lastAt[1])<MOVED)return;
   lastAt=[P.x,P.z];
-  const m=new TH.Matrix4(),q=new TH.Quaternion(),e=new TH.Euler(),v=new TH.Vector3(),sc=new TH.Vector3(1,1,1),col=new TH.Color();
+  const m=new TH.Matrix4(),q=new TH.Quaternion(),e=new TH.Euler(),v=new TH.Vector3(),sc=new TH.Vector3(1,1,1);
   const put=(im,i,x,y,z,ry)=>{e.set(0,ry,0);q.setFromEuler(e);v.set(x,y,z);im.setMatrixAt(i,m.compose(v,q,sc));};
   const dist=s=>Math.hypot(s.x-P.x,s.z-P.z);
   const near=SPOTS.filter(s=>dist(s)<SHOW).sort((a,b)=>dist(a)-dist(b));
@@ -269,17 +271,13 @@ function refresh(force){
     let n=st.cycle||0;if(gone==="cycle")n--;
     for(let k=0;k<n&&bi<BIKE_MAX;k++){
       const lx=(k-(n-1)/2)*0.8,x=cx+lx*c,z=cz-lx*sn;
-      put(bikeIM,bi,x,y,z,ry+(R()-0.5)*0.14);
-      col.set(BCOL[Math.floor(R()*BCOL.length)]);bikeIM.setColorAt(bi,col);bi++;
+      put(bikeIM,bi++,x,y,z,ry+(R()-0.5)*0.14);
       PLACED.push({kind:"cycle",x,z,id:sp.id,name:nm});
     }
   }
   rackIM.count=ri;bikeIM.count=bi;if(ebIM)ebIM.count=ei;if(shIM)shIM.count=si;
-  rackIM.instanceMatrix.needsUpdate=true;bikeIM.instanceMatrix.needsUpdate=true;
-  if(bikeIM.instanceColor)bikeIM.instanceColor.needsUpdate=true;
-  rackIM.computeBoundingSphere();bikeIM.computeBoundingSphere();
-  const hide=!!P.inside;rackIM.visible=!hide;bikeIM.visible=!hide;
-  for(const im of [ebIM,shIM])if(im){im.instanceMatrix.needsUpdate=true;im.computeBoundingSphere();im.visible=!hide;}
+  const hide=!!P.inside;
+  for(const im of [rackIM,bikeIM,ebIM,shIM])if(im){im.instanceMatrix.needsUpdate=true;im.computeBoundingSphere();im.visible=!hide;}
 }
 
 /* 멀면 숨겨서 그리기 비용을 아낀다. 몇 프레임에 한 번만 본다 */

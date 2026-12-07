@@ -58,7 +58,7 @@ const results=[];const ok=(n,c,i="")=>{results.push(c);console.log(c?"PASS":"FAI
       window.Move.tp(best.x+4,best.z+4);
       for(let i=0;i<40;i++){await sleep(250);if(BikeRack.props().rack>0)break;}
       const near=BikeRack.props();
-      const names=["bike_rack","bicycle_b","ebike","share"].map(k=>!!__g.scene.getObjectByName("bikeRack:"+k));
+      const names=["bike_rack","cycle","ebike","share"].map(k=>!!__g.scene.getObjectByName("bikeRack:"+k));
       return {far,near,names,at:best.n};
     });
     ok("거치대 옆에 가면 거치대와 자전거가 놓인다",pr.near.rack>0&&pr.near.bike>=pr.near.rack*2,pr);

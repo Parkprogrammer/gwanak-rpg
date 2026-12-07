@@ -287,7 +287,7 @@ function talkEffect(n){const o=of(n);if(!o||!G)return;const d=G.dayIdx();n.__psD
 
 /* ═════════ 8. 화면 ═════════ */
 function injectCSS(){if(!HAS_DOM||$("psStyle"))return;const st=document.createElement("style");st.id="psStyle";st.textContent=`
-#psChip{cursor:pointer;font-size:12.5px;white-space:nowrap;letter-spacing:0.5px;padding:0 2px;border-radius:6px;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#psChip{cursor:pointer;font-size:12px;white-space:nowrap;padding:0 2px;border-radius:6px;min-width:0;max-width:100%;overflow:hidden;display:inline-flex;align-items:center;gap:6px;color:#c9d2d9}#psChip .t{overflow:hidden;text-overflow:ellipsis}#psChip .t .n{margin-left:3px;color:#8b98a3;font-size:11px}#psChip .s{flex:none;width:34px;height:4px;border-radius:2px;background:#ffffff1f;overflow:hidden}#psChip .s i{display:block;height:100%;background:#5ec2b0}#psChip .s[data-lv="1"] i{background:#f0b33a}#psChip .s[data-lv="2"] i,#psChip .s[data-lv="3"] i{background:#e5675a}
 #psChip:hover{background:#ffffff14}#psChip .s{font-size:11px;color:var(--muted,#9aa);letter-spacing:0;margin-left:3px}
 .ps-npc{font-size:12.5px;line-height:1.3;margin:0 0 6px;padding:3px 8px;border-radius:8px;background:#ffffff0d;display:flex;gap:8px;align-items:center;flex-wrap:wrap;cursor:pointer;user-select:none}
 .ps-npc .em{font-size:15px;letter-spacing:2px}.ps-npc .cp{color:var(--muted,#9aa)}.ps-npc .nm{display:none;width:100%;color:var(--muted,#9aa);font-size:12px}.ps-npc.open .nm{display:block}
@@ -302,7 +302,11 @@ function injectCSS(){if(!HAS_DOM||$("psStyle"))return;const st=document.createEl
 function hudChip(){if(!HAS_DOM||!ready)return;const rl=document.querySelector("#rpgHud .rl");if(!rl)return;let c=$("psChip");
   if(!c){c=document.createElement("span");c.id="psChip";c.setAttribute("role","button");c.tabIndex=0;c.title="페르소나 (성격 특성, 스트레스)";c.onclick=e=>{e.stopPropagation();card();};c.onkeydown=e=>{if(e.key==="Enter")card();};
     const lv=$("rpgLv");rl.insertBefore(c,lv||null);}
-  const L=SLAB[Math.min(3,stressLv())];const html=`${emo(S.traits.filter(id=>tr(id).k!=="c"))}${S.traits.some(id=>tr(id).k==="c")?", "+emo(S.traits.filter(id=>tr(id).k==="c")):""}<span class="s">${L[0]}${Math.round(S.stress)}</span>`;
+  // 2026-12-07 이모지 줄 대신 글로: 대표 특성 이름 + 나머지 개수, 스트레스는 가는 막대(사용자 "UI를 현대적으로")
+  const lv=Math.min(3,stressLv()),L=SLAB[lv],ts=S.traits.filter(id=>tr(id)),first=ts[0]?tr(ts[0]):null,v=Math.max(0,Math.min(100,Math.round(S.stress)));
+  const T=x=>{try{return window.I18N&&I18N.t?I18N.t(x):x;}catch(_){return x;}};
+  c.title=ts.map(id=>tr(id).e+" "+T(tr(id).n)).join(", ")+(ts.length?"\n":"")+T("스트레스")+" "+v+" ("+T(L[1])+")";
+  const html=`${first?`<span class="t"><span>${E(first.n)}</span>${ts.length>1?`<span class="n">+${ts.length-1}</span>`:""}</span>`:""}<span class="s" data-lv="${lv}"><i style="width:${v}%"></i></span>`;
   if(c._h!==html){c._h=html;c.innerHTML=html;}}
 function chips(ids){return `<div class="ps-tr">${ids.map(id=>`<span class="${tr(id).k}" title="${E(tr(id).d)}">${tr(id).e} ${E(tr(id).n)}</span>`).join("")}</div>`;}
 function fxText(ids){const f=sumFx(ids);const SN={STA:"체력",INT:"지능",CHA:"매력",LUK:"운"};const a=Object.keys(f).filter(k=>f[k]).map(k=>`${SN[k]} ${f[k]>0?"+":""}${f[k]}`);

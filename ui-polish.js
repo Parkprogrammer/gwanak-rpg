@@ -262,7 +262,7 @@ function ctxTick(){const h=$("hint"),m=$("hx-main"),c=$("hx-ctx");if(!h||!m)retu
    거치대 앞인데 버튼은 늘 '킥보드'라 자전거를 못 타는 줄 알았다는 이야기가 있었다. */
 function scootBtn(sc,st){
   const V=T(()=>Move.VEH[Move.S.vehicle],null);if(!V)return;
-  const o=(st.ride||!V.share)?null:T(()=>BikeRack.offer(__g.P.x,__g.P.z),null);
+  const o=(st.ride||!V.share)?null:T(()=>BikeRack.front(),null);
   let ico,lab;
   if(st.ride){ico=V.icon;lab=V.share?L("반납","Return"):L("내리기","Get off");}
   else if(o){const W=T(()=>Move.VEH[o.kind],V)||V;ico=W.icon;

@@ -214,13 +214,13 @@ function npcBump(){const P=G.P;let m=1;const fx=Math.sin(P.yaw),fz=Math.cos(P.ya
     if(performance.now()-bumpT>3000){bumpT=performance.now();try{G.say(n,["앗, 조심하세요!","킥보드는 천천히요!","깜짝이야!"][Math.floor(Math.random()*3)]);}catch(_){}toast("🛴 사람이 있어요. 천천히!");}break;}}return m;}
 /* 주차구역 규칙은 bike-rack.js 가 쥐고 있다. 그 모듈이 없으면 예전처럼 아무 데서나 탄다 */
 /* 내 앞에 실제로 세워진 공유 탈것. 그걸 탄다. 없으면 null(=지금 고른 것 그대로) */
-function zoneWants(x,z){const o=T(()=>window.BikeRack.offer(x,z),null);return o?o.kind:null;}
+function zoneWants(){const o=T(()=>window.BikeRack.front(),null);return o?o.kind:null;}
 function brGate(phase,x,z){try{const B=window.BikeRack;return (B&&B.gate)?B.gate(phase,x,z,S.vehicle):null;}catch(_){return null;}}
 function setRide(v,force){const nv=v===undefined?!st.ride:!!v;if(nv===st.ride)return st.ride;if(nv&&G&&G.P.role==="cat"){toast("고양이는 킥보드를 못 타요. 냥.");return false;}
   const V=VEH[S.vehicle];
   if(nv){const P=G.P;if(P.inside||P.riding||(window.Taxi&&Taxi.riding&&Taxi.riding())||(window.Vehicles&&Vehicles.riding&&Vehicles.riding())){toast("밖에서 걸을 때만 탈 수 있어요");return false;}if(onSteps(P.x,P.z)||(V.share&&onGrass(P.x,P.z))){toast("계단, 잔디 위에서는 못 타요. 길로 나가 주세요");return false;}
     // 선 자리가 주는 탈것으로 맞춘다. 거치대는 공유 자전거, 주차구역은 킥보드와 전기자전거
-    if(V.share){const want=zoneWants(P.x,P.z);
+    if(V.share){const want=zoneWants();
       if(want&&want!==S.vehicle){set("vehicle",want);return setRide(true);}}
     if(V.share){const q=brGate("start",P.x,P.z);if(q){toast(q);return false;}}
     if(V.share&&!shareStart())return false;if(st.share)st.share.v=V;

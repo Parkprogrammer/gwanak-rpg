@@ -66,18 +66,28 @@ const results=[];const ok=(n,c,i="")=>{results.push(c);console.log(c?"PASS":"FAI
 
     // 공유 전기자전거: 주차구역에 세워져 있고, 탈 수 있고, 요금이 킥보드와 다르다
     // B 는 가장 가까운 탈것을 빌린다. 원하는 종류 옆에 서는 도우미
-    await p.evaluate(()=>{window.__standBy=async kind=>{
-      const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-      const B=window.BikeRack,M=window.Move;
-      try{M.scooter(false,true);}catch(_){}
-      await sleep(250);
-      const sp=B.spots().find(s=>(B.stock(s)[kind]||0)>0);
-      if(!sp)return null;
-      M.tp(sp.x,sp.z);await sleep(1200);
-      for(let i=0;i<48;i++){const o=B.offer(__g.P.x,__g.P.z);if(o&&o.kind===kind)return o;
-        const a=i*Math.PI/8,r=1+0.4*Math.floor(i/16);
-        __g.P.x=sp.x+Math.cos(a)*r;__g.P.z=sp.z+Math.sin(a)*r;await sleep(90);}
-      return B.offer(__g.P.x,__g.P.z);};});
+    await p.evaluate(()=>{
+      // 그 자리에 놓인 그 종류의 좌표를 찾는다
+      window.__findVeh=(sp,kind)=>{
+        for(let a=0;a<360;a+=10)for(const r of [0.3,1,1.8,2.6,3.4]){
+          const c=window.BikeRack.closest(sp.x+Math.cos(a*Math.PI/180)*r,sp.z+Math.sin(a*Math.PI/180)*r);
+          if(c&&c.id===sp.id&&c.kind===kind)return c;}
+        return null;};
+      // 그 탈것 앞에 서서 바라본다(B 는 바라보는 것을 빌린다)
+      window.__standBy=async kind=>{
+        const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+        const B=window.BikeRack,M=window.Move;
+        try{M.scooter(false,true);}catch(_){}
+        await sleep(250);
+        const sp=B.spots().find(s=>(B.stock(s)[kind]||0)>0);
+        if(!sp)return null;
+        M.tp(sp.x,sp.z);await sleep(1300);
+        const t=window.__findVeh(sp,kind);
+        if(!t)return null;
+        __g.P.x=t.x+1.2;__g.P.z=t.z;
+        __g.P.yaw=Math.atan2(t.x-__g.P.x,t.z-__g.P.z);
+        await sleep(700);
+        return B.front();};});
 
     const Move_up_share=await p.evaluate(()=>window.Move.VEH.share.up);
     const eb=await p.evaluate(async()=>{
@@ -173,10 +183,11 @@ const results=[];const ok=(n,c,i="")=>{results.push(c);console.log(c?"PASS":"FAI
       M.set("vehicle","share");M.tp(sp.x,sp.z);await sleep(1500);
       const out={};
       for(const k of ["share","ebike"]){
-        for(let i=0;i<40;i++){const o=B.offer(__g.P.x,__g.P.z);if(o&&o.kind===k)break;
-          const a=i*Math.PI/8;__g.P.x=sp.x+Math.cos(a)*1.2;__g.P.z=sp.z+Math.sin(a)*1.2;await sleep(60);}
+        const t=window.__findVeh(sp,k);
+        if(!t){out[k]={kind:null,btn:null};continue;}
+        __g.P.x=t.x+1.5;__g.P.z=t.z;__g.P.yaw=Math.atan2(t.x-__g.P.x,t.z-__g.P.z);
         await sleep(900);
-        const o=B.offer(__g.P.x,__g.P.z);out[k]={kind:o&&o.kind,btn:btn()};
+        const o=B.front();out[k]={kind:o&&o.kind,btn:btn()};
       }
       return out;
     });

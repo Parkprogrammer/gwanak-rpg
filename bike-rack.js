@@ -30,13 +30,15 @@ const toast=t=>{try{window.__g.toast(t);}catch(_){}};
 
 const ZONE=12;      // 이 거리 안이면 주차구역에 세운 것으로 본다(m)
 const REACH=5;      // 이 거리 안에 선 탈것만 "내 앞"으로 본다. 버튼과 B 가 쓴다(m)
+const FACE=1.6;     // 바라보는 쪽에 있는 탈것을 이만큼 당겨 준다(m)
+const GAP=1.7;      // 한 자리에 여러 대를 세울 때 사이 간격(m). 좁으면 어느 걸 고르는지 알 수 없다
 const FEE=2000;     // 구역 밖에 버리고 갔을 때 견인료(원)
 const TIP=1000;     // 구역에 제대로 세우면 돌려주는 보증금(원)
 const FAR=260;      // 이보다 멀면 바닥 표시를 숨긴다(m)
 
 const API=window.BikeRack={ready:false,FEE,ZONE,REACH,
   spots:()=>SPOTS.slice(),count:()=>SPOTS.length,
-  nearest,inZone,gate,took,at,offer,closest,stock,
+  nearest,inZone,gate,took,at,offer,front,closest,stock,
   props:()=>({rack:rackIM?rackIM.count:0,bike:bikeIM?bikeIM.count:0,ebike:ebIM?ebIM.count:0,
               share:shIM?shIM.count:0,placed:PLACED.length})};
 
@@ -104,10 +106,25 @@ function stock(sp){
 function closest(x,z){
   let best=null,bd=1e9;
   for(const p of PLACED){const d=Math.hypot(p.x-x,p.z-z);if(d<bd){bd=d;best=p;}}
-  return best?{kind:best.kind,name:best.name,id:best.id,dist:bd}:null;
+  return best?{kind:best.kind,name:best.name,id:best.id,dist:bd,x:best.x,z:best.z}:null;
 }
-/* 지금 내 앞(REACH 안)에 서 있는 공유 탈것. 버튼이 보여 주고 B 가 이걸 탄다 */
-function offer(x,z){const c=closest(x,z);return c&&c.dist<=REACH?c:null;}
+/* 지금 내 앞(REACH 안)에 서 있는 공유 탈것. 버튼이 보여 주고 B 가 이걸 탄다.
+   여러 대가 나란히 서 있으면 거리만으로는 어느 걸 고르는지 알 수 없다.
+   바라보는 쪽에 있는 것을 FACE 만큼 당겨 준다. 보고 있는 걸 탄다. */
+function offer(x,z,yaw){
+  let best=null,bs=1e9;
+  for(const p of PLACED){
+    const dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz);
+    if(d>REACH)continue;
+    let sc=d;
+    if(yaw!=null&&d>0.3)sc-=((dx*Math.sin(yaw)+dz*Math.cos(yaw))/d)*FACE;
+    if(sc<bs){bs=sc;best=p;}
+  }
+  return best?{kind:best.kind,name:best.name,id:best.id,x:best.x,z:best.z,
+               dist:Math.hypot(best.x-x,best.z-z)}:null;
+}
+/* 플레이어가 보고 있는 쪽으로 고른 한 대 */
+function front(){const P=G&&G.P;return P?offer(P.x,P.z,P.yaw):null;}
 
 /* 지금 선 자리가 거치대인지 킥보드 주차구역인지. UI 와 movement.js 가 쓴다 */
 function at(x,z){
@@ -238,7 +255,7 @@ function refresh(force){
       const list=[];
       for(const k of ["share","ebike"]){let n=st[k]||0;if(gone===k)n--;for(let j=0;j<n;j++)list.push(k);}
       for(let k=0;k<list.length;k++){
-        const kind=list[k],lx=(k-(list.length-1)/2)*0.85;
+        const kind=list[k],lx=(k-(list.length-1)/2)*GAP;
         const x=cx+lx*c,z=cz-lx*sn,ry2=ry+(R()-0.5)*0.2;
         if(kind==="ebike"){if(!ebIM||ei>=EB_MAX)continue;put(ebIM,ei++,x,y,z,ry2);}
         else{if(!shIM||si>=SH_MAX)continue;put(shIM,si++,x,y,z,ry2);}
@@ -289,7 +306,7 @@ function gate(phase,x,z,kind){
   if(!V||!V.share)return null;                 // 내 자전거는 아무 데서나
   const near=parkable(x,z,kind);
   if(near){askedAt=0;
-    if(phase==="start"&&!offer(x,z)){
+    if(phase==="start"&&!offer(x,z,T(()=>G.P.yaw,null))){
       const c=closest(x,z);
       const V2=c&&T(()=>window.Move.VEH[c.kind],null);
       return (c&&c.dist<=ZONE*2)
@@ -312,7 +329,7 @@ function hint(){
   if(!G||!G.P||!SPOTS.length)return;
   const P=G.P;
   if(P.inside||P.riding||T(()=>window.Move.scooterState().riding,false))return;
-  const o=offer(P.x,P.z);
+  const o=front();
   if(!o){const f=nearest(P.x,P.z);if(f&&f.dist>ZONE*2.5)hintId="";return;}
   const now=Date.now();
   if(hintId===o.id&&now-hintAt<120000)return;
@@ -326,7 +343,7 @@ function hint(){
 function took(x,z,kind){
   const V=T(()=>window.Move.VEH[kind],null);
   if(!V||!V.share){rented=null;return;}
-  const o=offer(x,z);
+  const o=front()||offer(x,z);
   rented=(o&&o.kind===kind)?{id:o.id,kind}:null;
   lastAt=null;
   lastPay=0;   // 새로 빌렸으니 중복 방지 창을 푼다(짧게 두 번 타도 각각 견인료를 문다)

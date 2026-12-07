@@ -1,4 +1,4 @@
-// 신규 컨텐츠(stargaze.js, cafe-barista.js, art-atelier.js, p35, p36, art 5종) Node 검증: node tests/newcontentnode.js
+// 신규 컨텐츠(stargaze.js, cafe-barista.js, art-atelier.js, art 5종) Node 검증: node tests/newcontentnode.js
 "use strict";
 const fs=require("fs"),path=require("path"),vm=require("vm");
 const root=path.join(__dirname,"..");
@@ -9,8 +9,6 @@ const ok=(n,c,i)=>{console.log((c?"PASS ":"FAIL ")+n+(c?"":" "+JSON.stringify(i|
 
 const campus=JSON.parse(rd("campus.json"));
 const idx=JSON.parse(rd("legends/index.json"));
-const p35=JSON.parse(rd("legends/p35-starlight-and-archives.json"));
-const p36=JSON.parse(rd("legends/p36-campus-tastes-and-cats.json"));
 const html=rd("index.html");
 const sgSrc=rd("stargaze.js");
 const cbSrc=rd("cafe-barista.js");
@@ -21,7 +19,6 @@ ok("index.html data-idle에 stargaze.js, cafe-barista.js, art-atelier.js 등록"
   /data-idle="[^"]*\bstargaze\.js\b/.test(html)&&
   /data-idle="[^"]*\bcafe-barista\.js\b/.test(html)&&
   /data-idle="[^"]*\bart-atelier\.js\b/.test(html));
-ok("legends/index.json에 p35, p36 등록",idx.packs.includes("p35-starlight-and-archives.json")&&idx.packs.includes("p36-campus-tastes-and-cats.json"));
 
 // 2) 문법 검증
 for(const [name,src] of [["stargaze.js",sgSrc],["cafe-barista.js",cbSrc],["art-atelier.js",aaSrc]]){
@@ -118,37 +115,10 @@ function mkCtx(){
   ok("art-atelier.js 허브, 도트 모작, 자유 스케치, 내 전시회, 고문서 복원 퍼즐 정상 열림",cards.length>=5&&spots.length>=1&&entries.some(e=>e.id==="artatelier"),cards.length);
 }
 
-// 7) p35, p36 전설 팩 데이터, 장소, 영어, 일러스트 검증
-const chkPack=(name,pk)=>{
-  ok(`${name} 전설 2편(각 3단계), 사건 3종, 에그 3종, 아이템 2종, 잡담 5줄`,
-    pk.legends.length===2&&pk.legends.every(l=>l.steps.length===3)&&
-    pk.events.length===3&&pk.eggs.length===3&&Object.keys(pk.items).length===2&&pk.chatter[0].lines.length===5);
-  const enOk=!!(
-    pk.en&&
-    pk.legends.every(lg=>lg.en&&lg.en.name&&lg.en.lore&&lg.reward.en&&lg.steps.every(s=>s.en&&s.en.title&&s.en.txt&&(s.choices||[]).every(c=>c.en&&c.en.label&&c.en.txt)))&&
-    Object.values(pk.items).every(i=>i.en&&i.en.n&&i.en.d)&&
-    pk.events.every(e=>e.en&&e.en.t&&e.en.b&&e.ch.every(c=>c.en&&c.en.label&&c.out.every(o=>o.en&&o.en.txt)))&&
-    pk.eggs.every(e=>e.en&&e.en.name&&e.en.hint&&e.en.txt)&&
-    pk.chatter.every(c=>c.en&&c.en.lines.length===c.lines.length)
-  );
-  ok(`${name} 영어(en) 필드 완비`,enOk);
-  const imgs=[];
-  for(const lg of pk.legends){
-    for(const s of lg.steps)if(s.img)imgs.push(s.img);
-    if(lg.reward&&lg.reward.memory&&lg.reward.memory.img)imgs.push(lg.reward.memory.img);
-  }
-  ok(`${name} 모든 일러스트 경로 실존`,imgs.length>=6&&imgs.every(ex),imgs.filter(u=>!ex(u)));
-  const locs=[...pk.legends.flatMap(l=>l.steps.map(s=>s.at)),...pk.eggs.map(e=>e.at)];
-  const locOk=locs.every(at=>at.dong?campus.b.some(b=>String(b.d)===String(at.dong)):at.area?(campus.a||[]).some(a=>a.n===at.area):true);
-  ok(`${name} 모든 장소가 campus.json에 존재`,locOk,locs);
-};
-chkPack("p35",p35);
-chkPack("p36",p36);
-
 // 8) 신규 일러스트 5장 실존 + 금지 규칙 검증
-const newArts=["art/gwanak-stargaze.jpg","art/gwanak-cafe-latte.jpg","art/gwanak-moa-atelier.jpg","art/gwanak-kyujanggak.jpg","art/gwanak-cat-campus.jpg"];
-ok("신규 전용 일러스트 5장 모두 art/에 실존",newArts.every(ex),newArts.filter(u=>!ex(u)));
-const allTxt=sgSrc+cbSrc+aaSrc+JSON.stringify(p35)+JSON.stringify(p36);
+const newArts=["art/gwanak-stargaze.jpg","art/gwanak-cafe-latte.jpg","art/gwanak-moa-atelier.jpg"];
+ok("신규 전용 일러스트 3장 모두 art/에 실존",newArts.every(ex),newArts.filter(u=>!ex(u)));
+const allTxt=sgSrc+cbSrc+aaSrc;
 ok("가운뎃점(·) 없음",!allTxt.includes("·"));
 ok("밤샘 소재 없음",!/밤샘|철야|새벽까지/.test(allTxt));
 

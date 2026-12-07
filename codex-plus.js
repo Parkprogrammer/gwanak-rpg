@@ -354,7 +354,6 @@ function openHub(){
       ${card("🔭",L("별자리 관측 도감","Star Atlas"),s.stars[0],s.stars[1],"stars")}
       ${card("🗺️",L("관악 미식 도장판","Gourmet Stamp Book"),s.stamps[0],s.stamps[1],"stamps")}
       ${card("⚡",L("동아리 특수 스킬","Club Special Skills"),s.clubs[0],s.clubs[1],"clubs")}
-      ${card("🖼️",L("관악 명장면 화첩","Story Art Gallery"),s.art[0],s.art[1],"art")}
     </div>`;
   G.cardOpen("📚 "+L("관악 통합 도감","Gwanak Master Encyclopedia"),L("전체 수집 완성도 {#}%","Overall Completion {#}%",s.pct),html);
   const cb=$("cbody");

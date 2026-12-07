@@ -54,156 +54,6 @@
  },
  "legends": [
   {
-   "id": "pd_docu",
-   "name": "관악 다큐멘터리: 학생의 왕국",
-   "cat": "장르 패러디",
-   "emoji": "🎥",
-   "teaser": "학생회관 앞에 낮고 차분한 목소리로 학생들을 '관찰'하는 다큐 촬영팀이 있대.",
-   "lore": "(지어낸 이야기) 촬영팀은 자연 다큐를 찍는 영상 동아리였다. 산짐승을 찍으러 관악산에 갔다가 비가 와서 학생회관으로 피했고, 거기서 더 놀라운 생태계를 발견했다. 다큐의 마지막 내레이션은 이렇다. '그리고 그들은, 내일도 같은 시각, 같은 줄에 설 것이다. 그것이 이 왕국의 질서다.'",
-   "src": "지어낸 이야기. 다큐, 무협, 연애 시뮬레이션, 추리, 공포, 뉴스 같은 장르의 말투만 빌렸고 특정 작품의 대사나 인물은 쓰지 않았다.",
-   "steps": [
-    {
-     "at": {
-      "key": "SU"
-     },
-     "title": "먹이 활동",
-     "txt": "카메라가 당신을 향한다. 낮고 차분한 내레이션. \"정오. 학생회관 앞. 굶주린 무리가 이동을 시작합니다. 이들은 수천 년 전부터... 아니, 3월부터 이 길을 걸어왔습니다. 오늘의 먹이는 제육볶음. 경쟁은 치열합니다.\"",
-     "choices": [
-      {
-       "label": "자연스럽게 줄을 선다",
-       "txt": "\"보십시오. 어린 개체가 무리의 질서를 익히고 있습니다. 놀라운 적응력입니다.\"",
-       "fx": {
-        "xp": 10
-       },
-       "memo": "다큐에 '어린 개체'로 나왔다.",
-       "en": {
-        "label": "Line up naturally",
-        "txt": "\"Observe. A young individual is learning the order of the herd. Remarkable adaptability.\"",
-        "memo": "Appeared in the documentary as 'a young individual'."
-       }
-      },
-      {
-       "label": "카메라를 쳐다본다",
-       "txt": "\"...개체가 우리를 인식했습니다. 드문 일입니다. 움직이지 마십시오.\" 촬영팀 전원이 굳는다.",
-       "fx": {
-        "xp": 10,
-        "skill": {
-         "talk": 2
-        }
-       },
-       "memo": "다큐 카메라를 정면으로 쳐다봤다.",
-       "en": {
-        "label": "Look straight into the camera",
-        "txt": "\"...The individual has noticed us. This is rare. Do not move.\" The whole crew freezes.",
-        "memo": "Stared right into the documentary camera."
-       }
-      }
-     ],
-     "en": {
-      "title": "Feeding Behavior",
-      "txt": "The camera turns to you. A low, calm narration. \"Noon. The Student Union. The hungry herd begins its migration. They have walked this path for thousands of years... no, since March. Today's prey: spicy stir-fried pork. Competition is fierce.\""
-     }
-    },
-    {
-     "at": {
-      "dong": "62"
-     },
-     "title": "동면",
-     "txt": "\"시험 기간이 다가오면 이들은 동면에 들어갑니다. 장소는 도서관. 담요를 덮고, 텀블러를 곁에 두고, 몇 시간이고 움직이지 않습니다. 가끔 깨어나 매점으로 이동하지만, 곧 다시 동면 자리로 돌아옵니다. 자리에 대한 집착이 대단합니다.\"",
-     "en": {
-      "title": "Hibernation",
-      "txt": "\"As exams approach, they enter hibernation. The location: the library. Draped in blankets, tumblers at their side, they remain motionless for hours. Occasionally they wake and move to the snack bar, but soon return to the hibernation spot. Their attachment to seats is extraordinary.\""
-     }
-    },
-    {
-     "at": {
-      "area": "버들골",
-      "r": 50
-     },
-     "title": "무리 짓기",
-     "txt": "\"오후의 버들골. 이들은 작은 무리를 이룹니다. 동아리라고 불리는 집단입니다. 무리마다 고유한 소리를 냅니다. 저 무리는 기타를, 저 무리는 공을, 그리고 저 무리는... 그냥 누워 있습니다. 이 역시 생존 전략입니다.\"",
-     "choices": [
-      {
-       "label": "누워 있는 무리에 합류한다",
-       "txt": "\"새로운 개체가 합류했습니다. 무리는 아무 반응도 하지 않습니다. 이것이 이 종의 환영 방식입니다.\"",
-       "fx": {
-        "xp": 10,
-        "st": 15
-       },
-       "memo": "다큐 속 '누워 있는 무리'에 합류했다.",
-       "en": {
-        "label": "Join the lying-down herd",
-        "txt": "\"A new individual has joined. The herd shows no reaction. This is how the species says welcome.\"",
-        "memo": "Joined the documentary's 'lying-down herd'."
-       }
-      },
-      {
-       "label": "내레이터에게 마이크를 빌린다",
-       "txt": "당신이 낮게 말한다. \"그리고 저기, 지친 촬영팀이 보입니다. 이들은 점심을 거른 채...\" 촬영팀이 웃음을 터뜨린다.",
-       "fx": {
-        "xp": 10,
-        "skill": {
-         "talk": 4
-        }
-       },
-       "memo": "다큐 내레이션을 빼앗아 촬영팀을 웃겼다.",
-       "en": {
-        "label": "Borrow the narrator's mic",
-        "txt": "You speak low: \"And there, an exhausted film crew. They have skipped lunch...\" The crew bursts out laughing.",
-        "memo": "Took over the narration and cracked up the crew."
-       }
-      }
-     ],
-     "en": {
-      "title": "Herding",
-      "txt": "\"Afternoon at Beodeulgol. They form small herds, groups known as 'clubs'. Each herd makes its own sound. That one, a guitar. That one, a ball. And that one... is simply lying down. This, too, is a survival strategy.\""
-     }
-    },
-    {
-     "at": {
-      "area": "자하연",
-      "r": 50
-     },
-     "title": "해 질 녘",
-     "txt": "\"해가 집니다. 자하연 물가에 하나둘 모여든 이들은 오늘 하루를 돌아봅니다. 내일도 같은 시각, 같은 줄에 설 것입니다. 그것이 이 왕국의 질서입니다.\" 내레이터가 마이크를 내리고 평범한 목소리로 말한다. \"수고했어. 덕분에 좋은 장면 많이 건졌어.\"",
-     "en": {
-      "title": "Dusk",
-      "txt": "\"The sun sets. Gathering one by one at the water's edge of Jahayeon, they reflect on their day. Tomorrow, at the same hour, they will stand in the same line. Such is the order of this kingdom.\" The narrator lowers the mic and speaks in a normal voice. \"Good work. Got a lot of great shots thanks to you.\""
-     }
-    }
-   ],
-   "reward": {
-    "xp": 45,
-    "title": "다큐 속 어린 개체",
-    "badge": [
-     "lg_pd_docu",
-     "학생의 왕국 출연"
-    ],
-    "memory": {
-     "t": "이 왕국의 질서",
-     "txt": "자연 다큐 말투로 보니 학식 줄도 대이동이었다.",
-     "en": {
-      "t": "The Order of This Kingdom",
-      "txt": "In nature-documentary voice, even the cafeteria line was a great migration."
-     }
-    },
-    "en": {
-     "title": "The Documentary's Young Individual",
-     "badge": [
-      "lg_pd_docu",
-      "Starred in Kingdom of the Students"
-     ]
-    }
-   },
-   "en": {
-    "name": "Gwanak Documentary: Kingdom of the Students",
-    "cat": "Genre Parody",
-    "teaser": "A documentary crew at the Student Union 'observes' students in a low, calm voice.",
-    "lore": "(Made-up story) The crew was a video club that shoots nature documentaries. They went to Gwanaksan to film wildlife, sheltered from rain in the Student Union, and found an even more remarkable ecosystem. The documentary's final narration: 'And tomorrow, at the same hour, they will stand in the same line. Such is the order of this kingdom.'",
-    "src": "Made-up story. Borrows only the tone of genres like nature documentaries, wuxia, dating sims, mysteries, horror, and news; no lines or characters from any specific work."
-   }
-  },
-  {
    "id": "pd_wuxia",
    "name": "관악 무림: 깔딱고개 비급",
    "cat": "장르 패러디",
@@ -703,156 +553,6 @@
    }
   },
   {
-   "id": "pd_horror",
-   "name": "하나도 안 무서운 인문관의 밤",
-   "cat": "장르 패러디",
-   "emoji": "🕯️",
-   "teaser": "밤의 인문관에서 기묘한 일이 일어난대. 그런데 들어 본 사람들이 다 웃으면서 나온다나.",
-   "lore": "(지어낸 이야기) 인문관의 밤에 일어나는 기묘한 일은 모두 설명이 된다. 혼자 켜지는 불은 동작 센서, 복도의 발소리는 늦게 퇴근하는 조교, 창문의 하얀 얼굴은 붙여 둔 시험 공지. 그래도 사람들은 매년 이 이야기를 한다. 무섭지 않은 공포는 친구와 같이 걷는 핑계가 되기 때문이다.",
-   "src": "지어낸 이야기. 다큐, 무협, 연애 시뮬레이션, 추리, 공포, 뉴스 같은 장르의 말투만 빌렸고 특정 작품의 대사나 인물은 쓰지 않았다.",
-   "when": {
-    "night": true
-   },
-   "steps": [
-    {
-     "at": {
-      "dong": "2"
-     },
-     "when": {
-      "night": true
-     },
-     "title": "혼자 켜지는 불",
-     "txt": "밤의 인문관 복도. 아무도 없다. 한 걸음 내딛자 천장 불이 '딸깍' 켜진다. 한 걸음 더, '딸깍'. 불이 당신을 따라온다. 소름이... 돋으려다 만다. 천장에 '동작 감지 센서'라고 적힌 작은 스티커가 있다.",
-     "choices": [
-      {
-       "label": "일부러 천천히 걸어 본다",
-       "txt": "센서가 당신을 놓쳤다. 불이 꺼진다. 손을 흔든다. 다시 켜진다. 센서와 숨바꼭질을 한다. 무섭지 않다. 재밌다.",
-       "fx": {
-        "xp": 10
-       },
-       "memo": "동작 센서와 숨바꼭질을 했다.",
-       "en": {
-        "label": "Walk deliberately slowly",
-        "txt": "The sensor loses you. Lights out. You wave. Lights on. Hide-and-seek with a sensor. Not scary. Fun.",
-        "memo": "Played hide-and-seek with a motion sensor."
-       }
-      },
-      {
-       "label": "비명을 지르는 연습을 한다",
-       "txt": "\"꺄...\" 목이 잠겨서 '캭' 정도로 나온다. 멀리서 누군가 '괜찮으세요?' 묻는다.",
-       "fx": {
-        "xp": 10,
-        "st": -2
-       },
-       "memo": "비명 연습을 하다 걱정을 샀다.",
-       "en": {
-        "label": "Practice screaming",
-        "txt": "\"Aaa...\" Your voice cracks into something like 'ack'. Someone far away asks, 'Are you okay?'",
-        "memo": "Practiced screaming and worried someone."
-       }
-      }
-     ],
-     "en": {
-      "title": "Lights That Turn On by Themselves",
-      "txt": "A Humanities Building hallway at night. No one around. You step forward and the ceiling light clicks on. Another step, click. The light follows you. Goosebumps almost... but don't. A small sticker on the ceiling: 'Motion Sensor'."
-     }
-    },
-    {
-     "at": {
-      "dong": "3"
-     },
-     "when": {
-      "night": true
-     },
-     "title": "복도의 발소리",
-     "txt": "옆 건물로 건너가자 뒤에서 발소리. 저벅, 저벅. 멈추면 멈춘다. 다시 걸으면 다시 걷는다. 천천히 뒤를 돌아본다. 조교가 서류 뭉치를 안고 서 있다. \"아, 놀라셨어요? 저도 나가는 길이에요. 같이 가요. 사실 저도 좀 무서웠어요.\"",
-     "fx": {
-      "rep": 1
-     },
-     "en": {
-      "title": "Footsteps in the Hallway",
-      "txt": "Crossing to the next building, footsteps behind you. Step, step. You stop; they stop. You walk; they walk. You slowly turn around. A TA stands there clutching a stack of papers. \"Oh, did I startle you? I'm heading out too. Let's go together. Honestly I was a little scared too.\""
-     }
-    },
-    {
-     "at": {
-      "dong": "5"
-     },
-     "when": {
-      "night": true
-     },
-     "title": "창문의 하얀 얼굴",
-     "txt": "어두운 강의실 창문에 하얀 얼굴 같은 게 보인다. 조교가 당신 팔을 꽉 잡는다. 둘이 같이 다가간다. 그건... 창문에 붙은 시험 공지였다. '기말고사 범위: 1장~12장'. 조교가 비명을 지른다. 이게 오늘 밤 가장 무서운 것이었다.",
-     "choices": [
-      {
-       "label": "같이 비명을 지른다",
-       "txt": "둘의 비명이 복도에 울린다. 그리고 둘 다 웃음이 터진다. 경비 아저씨가 손전등을 비추며 웃는다. \"또 시험 공지 보고 놀랐구먼.\"",
-       "fx": {
-        "xp": 15,
-        "rep": 1
-       },
-       "memo": "시험 공지를 보고 조교와 같이 비명을 질렀다.",
-       "en": {
-        "label": "Scream along",
-        "txt": "Your screams echo down the hall. Then you both burst out laughing. The security guard shines a flashlight and chuckles. \"Spooked by an exam notice again, eh.\"",
-        "memo": "Screamed with a TA at an exam notice."
-       }
-      },
-      {
-       "label": "공지 범위를 사진으로 찍는다",
-       "txt": "공포를 정보로 바꿨다. 조교가 감탄한다. \"진짜 무서운 사람은 당신이었네요.\"",
-       "fx": {
-        "xp": 15,
-        "skill": {
-         "study": 3
-        }
-       },
-       "memo": "공포의 시험 공지를 사진으로 찍었다.",
-       "en": {
-        "label": "Photograph the exam scope",
-        "txt": "You turned fear into information. The TA is impressed. \"You're the truly scary one.\"",
-        "memo": "Photographed the terrifying exam notice."
-       }
-      }
-     ],
-     "en": {
-      "title": "The White Face in the Window",
-      "txt": "In a dark classroom window, something like a white face. The TA grips your arm. You approach together. It's... an exam notice taped to the window. 'Final exam scope: Chapters 1 to 12.' The TA screams. That was the scariest thing all night."
-     }
-    }
-   ],
-   "reward": {
-    "xp": 40,
-    "title": "무서운 척 전문가",
-    "badge": [
-     "lg_pd_horror",
-     "하나도 안 무서웠음"
-    ],
-    "memory": {
-     "t": "1장에서 12장까지",
-     "txt": "밤의 인문관에서 가장 무서운 건 시험 범위였다.",
-     "en": {
-      "t": "Chapters 1 to 12",
-      "txt": "The scariest thing in the night Humanities Building was the exam scope."
-     }
-    },
-    "en": {
-     "title": "Expert at Pretending to Be Scared",
-     "badge": [
-      "lg_pd_horror",
-      "Not Scared at All"
-     ]
-    }
-   },
-   "en": {
-    "name": "A Totally Unscary Night at the Humanities Building",
-    "cat": "Genre Parody",
-    "teaser": "Strange things happen in the Humanities Building at night. But everyone who's heard them comes out laughing.",
-    "lore": "(Made-up story) Every strange thing on a Humanities Building night has an explanation. Lights that switch on by themselves: motion sensors. Footsteps in the hallway: a TA leaving late. A white face in the window: an exam notice taped up. Still, people tell this story every year. Unscary horror is a great excuse to walk with a friend.",
-    "src": "Made-up story. Borrows only the tone of genres like nature documentaries, wuxia, dating sims, mysteries, horror, and news; no lines or characters from any specific work."
-   }
-  },
-  {
    "id": "pd_news",
    "name": "관악 속보: 현장을 연결합니다",
    "cat": "장르 패러디",
@@ -991,122 +691,6 @@
  ],
  "events": [
   {
-   "id": "pd_ev_docu",
-   "t": "내레이션이 들린다",
-   "b": "어디선가 낮고 차분한 목소리. \"...이 개체는 지금 학식 메뉴를 고민하고 있습니다. 결정은 늘 어렵습니다.\"",
-   "roles": [
-    "student",
-    "grad",
-    "staff",
-    "prof"
-   ],
-   "when": {
-    "h": [
-     11,
-     14
-    ],
-    "chance": 0.25
-   },
-   "ch": [
-    {
-     "label": "제육을 고른다",
-     "out": [
-      {
-       "txt": "\"...역시. 이 종은 매운 것을 선호합니다.\"",
-       "fx": {
-        "xp": 8,
-        "st": 10
-       },
-       "en": {
-        "txt": "\"...As expected. This species prefers spice.\""
-       }
-      }
-     ],
-     "en": {
-      "label": "Choose spicy pork"
-     }
-    },
-    {
-     "label": "일부러 샐러드를 고른다",
-     "out": [
-      {
-       "txt": "\"...놀랍습니다. 개체가 예측을 벗어났습니다. 촬영팀이 술렁입니다.\"",
-       "fx": {
-        "xp": 10,
-        "st": 6
-       },
-       "en": {
-        "txt": "\"...Astonishing. The individual has defied prediction. The crew is stirring.\""
-       }
-      }
-     ],
-     "en": {
-      "label": "Pick salad on purpose"
-     }
-    }
-   ],
-   "en": {
-    "t": "You Hear Narration",
-    "b": "A low, calm voice from somewhere: \"...This individual is now deliberating over the cafeteria menu. The decision is always difficult.\""
-   }
-  },
-  {
-   "id": "pd_ev_breaking",
-   "t": "관악 속보",
-   "b": "휴대폰에 알림. '[속보] 버들골 잔디 위 낮잠 인구 역대 최다 기록.'",
-   "roles": [
-    "student",
-    "grad",
-    "staff",
-    "prof",
-    "hiker"
-   ],
-   "when": {
-    "chance": 0.2
-   },
-   "ch": [
-    {
-     "label": "현장으로 간다",
-     "out": [
-      {
-       "txt": "기록 경신에 기여했다.",
-       "fx": {
-        "xp": 8,
-        "st": 12
-       },
-       "en": {
-        "txt": "You contributed to the new record."
-       }
-      }
-     ],
-     "en": {
-      "label": "Head to the scene"
-     }
-    },
-    {
-     "label": "후속 보도를 기다린다",
-     "out": [
-      {
-       "txt": "'[후속] 낮잠 인구 전원 기상, 4교시 출석.'",
-       "fx": {
-        "xp": 6
-       },
-       "en": {
-        "txt": "'[Follow-up] All nappers awake, attending fourth period.'"
-       }
-      }
-     ],
-     "en": {
-      "label": "Wait for follow-up reports"
-     }
-    }
-   ],
-   "en": {
-    "t": "Gwanak Breaking News",
-    "b": "A phone notification: '[Breaking] Record number of nappers on the Beodeulgol lawn.'"
-   }
-  },
-  {
    "id": "pd_ev_mystery",
    "t": "사라진 볼펜 사건",
    "b": "방금까지 쥐고 있던 볼펜이 없다. 탐정의 피가 끓는다.",
@@ -1173,27 +757,6 @@
  ],
  "apparitions": [
   {
-   "id": "ap_pd_crew",
-   "at": {
-    "key": "SU",
-    "r": 45
-   },
-   "look": "figure",
-   "label": "🎥",
-   "title": "수풀 속 촬영팀",
-   "once": "day",
-   "txt": "학생회관 앞 화단에 위장복을 입은 사람들이 엎드려 있다. 망원 렌즈가 식당 입구를 향한다. \"...쉿. 무리가 이동합니다.\" 점심시간이다.",
-   "hint": "학생회관 앞 화단에 누가 숨어 있다는데...",
-   "fx": {
-    "xp": 8
-   },
-   "en": {
-    "title": "The Film Crew in the Bushes",
-    "txt": "People in camouflage lie prone in the Student Union flowerbed, a telephoto lens aimed at the cafeteria entrance. \"...Shh. The herd is moving.\" It's lunchtime.",
-    "hint": "Someone's hiding in the flowerbed outside the Student Union..."
-   }
-  },
-  {
    "id": "ap_pd_master",
    "at": {
     "hike": "pagoda",
@@ -1212,30 +775,6 @@
     "title": "The Master on the Rock",
     "txt": "A hiker stands on one leg atop a rock, like a master from a martial arts novel. Up close, they're shaking a pebble out of their shoe. Still, their balance is master-level.",
     "hint": "A master stands on a rock along the trail..."
-   }
-  },
-  {
-   "id": "ap_pd_tvghost",
-   "at": {
-    "dong": "1",
-    "r": 40
-   },
-   "look": "ghost",
-   "label": "📄",
-   "title": "복도를 떠도는 하얀 것",
-   "when": {
-    "night": true
-   },
-   "once": "day",
-   "txt": "인문관 복도에 하얀 것이 둥실 떠다닌다. 숨을 죽이고 다가가 보니 창문 틈 바람에 날리는 휴강 공지였다. 내일 1교시 휴강. 오늘 밤 가장 기쁜 유령이다.",
-   "hint": "밤, 인문관 복도에 하얀 것이 떠다닌다는데...",
-   "fx": {
-    "xp": 12
-   },
-   "en": {
-    "title": "The White Thing Drifting in the Hallway",
-    "txt": "Something white floats along the Humanities hallway. You creep closer: a class-cancellation notice fluttering in a draft. Tomorrow's first period is cancelled. The happiest ghost tonight.",
-    "hint": "At night, something white drifts in the Humanities hallway..."
    }
   }
  ],
@@ -1257,25 +796,6 @@
     "name": "The Duck's Statement",
     "hint": "At Jahayeon, one English word that starts a broadcast.",
     "txt": "A duck swims up and stops before you. \"Quack.\" Brief but firm. Your journalistic spirit boils."
-   }
-  },
-  {
-   "id": "egg_pd_docu",
-   "name": "내레이션",
-   "at": {
-    "key": "BUDLE"
-   },
-   "stay": 30,
-   "hint": "버들골에 오래 누워 있으면 어디선가 낮은 목소리가...",
-   "txt": "어디선가 낮은 목소리. \"...이 개체는 30초째 움직이지 않고 있습니다. 광합성을 하는 것으로 보입니다.\" 당신은 계속 움직이지 않는다. 광합성 중이니까.",
-   "fx": {
-    "xp": 12,
-    "st": 10
-   },
-   "en": {
-    "name": "Narration",
-    "hint": "Lie on Beodeulgol long enough and a low voice comes from somewhere...",
-    "txt": "A low voice from somewhere: \"...This individual has not moved for 30 seconds. It appears to be photosynthesizing.\" You keep still. You're photosynthesizing, after all."
    }
   },
   {
@@ -1315,50 +835,25 @@
     "hint": "On the steep pass, shout martial arts in English.",
     "txt": "From somewhere, two trekking poles strike the ground. A voice on the wind: \"Short strides, flat feet.\" A little strength returns to your legs."
    }
-  },
-  {
-   "id": "egg_pd_boo",
-   "name": "하나도 안 무서운 유령",
-   "code": "boo",
-   "at": {
-    "dong": "2"
-   },
-   "when": {
-    "night": true
-   },
-   "hint": "밤의 인문관에서 유령 소리를 영어로 내 봐.",
-   "txt": "천장 불이 '딸깍' 켜진다. 센서가 당신의 목소리에 반응했다. 무섭지 않다. 오히려 밝아졌다.",
-   "fx": {
-    "xp": 10
-   },
-   "en": {
-    "name": "A Totally Unscary Ghost",
-    "hint": "At the night Humanities Building, make a ghost sound in English.",
-    "txt": "The ceiling light clicks on. The sensor reacted to your voice. Not scary. If anything, brighter."
-   }
   }
  ],
  "chatter": [
   {
    "lines": [
-    "학생회관 앞에 다큐 찍는 사람들 있어. 우리를 '개체'라고 불러.",
     "관악산 입구 고수가 신발 끈부터 묶으래.",
     "약수정 물 마시면 내공이 회복된대. 갈증은 확실히 회복돼.",
     "관정관 창가 자리 호감도 MAX 찍는 법 알아? 창밖을 봐.",
     "우리 연구실 요구르트 사건, 범인이 당번표였대.",
     "밤에 인문관 가면 불이 따라와. 센서야.",
     "시험 공지 보고 비명 지른 조교 얘기 들었어?",
-    "관악 속보 시청자가 열두 명에서 열세 명 됐대.",
     "오늘 오리 지수 매우 높음.",
     "깔딱고개는 보폭 좁게, 발 평평하게. 무림의 비급이래.",
     "내려갈 때가 더 위험하대. 무릎을 아껴.",
     "탐정 놀이 하던 선배가 결국 요구르트 네 개 사 왔어.",
     "공포 체험 갔는데 제일 무서운 게 시험 범위였어.",
-    "버들골에 오래 누워 있으면 광합성 한대. 다큐 내레이션으로.",
     "창가 자리한테 콘센트 때문이라고 했더니 현실 엔딩 나왔어.",
     "인문관 복도 하얀 거, 휴강 공지였대. 최고의 유령.",
-    "방송부가 셔틀 줄 길이 생중계했어. 40미터래.",
-    "다큐 팀이 학식 줄을 '대이동'이라고 불렀어."
+    "방송부가 셔틀 줄 길이 생중계했어. 40미터래."
    ],
    "en": {
     "lines": [
@@ -1388,7 +883,6 @@
     "night": true
    },
    "lines": [
-    "밤의 인문관 괴담 들으러 갈래? 하나도 안 무섭대.",
     "밤에 자연과학관 창밖에 점 하나 떠다닌대. 이상치 정령이래."
    ],
    "en": {

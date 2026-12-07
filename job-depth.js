@@ -303,7 +303,7 @@ const DEPTH={
     {
       q:L("오후 문화 교류회에서 관악 생활 꿀팁 발표 차례가 왔다!","At the cultural meetup, it's your turn to share Gwanak survival tips!"),
       safe:[L("셔틀 노선과 1,000원 아침밥 꿀팁을 알차게 공유","Share shuttle routes and 1,000-won breakfast tips"),22,L("신입생들이 메모장을 빼곡히 채우며 박수쳤다.","Newcomers filled notebooks and clapped warmly.")],
-      bold:[L("한국어 관용어와 '을마나 좋게요' 캠퍼스 밈까지 유쾌하게 소개","Delight the crowd with campus idioms and warm memes"),35,L("회장이 웃음바다가 되며 최고의 글로벌 앰배서더가 됐다!","The room burst into laughter; top global ambassador!")]
+      bold:[L("한국어 관용어와 캠퍼스에서 생긴 말들을 유쾌하게 소개","Delight the crowd with campus idioms and warm memes"),35,L("회장이 웃음바다가 되며 최고의 글로벌 앰배서더가 됐다!","The room burst into laughter; top global ambassador!")]
     },
     [
       P("ex_ling","🌍",L("글로벌 소통의 다리","Global Bridge Builder"),L("말솜씨 +25% 및 사교 +22%, 시프트 보상 증가","Talk +25% & social +22%, higher shift payout"),{k_talk:0.25,k_social:0.22},"pay"),

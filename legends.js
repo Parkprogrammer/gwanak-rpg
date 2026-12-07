@@ -11,7 +11,7 @@
    장소 PLACE: {"rpg":"lab|office"}(역할별 내 연구실, 사무실) {"dong":"62"} {"name":"^규장각"} {"area":"자하연"} {"poi":"^노천강당$"} {"hike":"yaksu"} {"key":"LIB|SU|ADMIN|GATE|BUDLE|JAHA"} {"c":[x,z]}  + "r":반경(m)
    조건 COND (모두 만족해야 함): {"h":[22,4]} 게임 시각(자정 넘김 가능) {"night":true} {"wd":[5,6]} 요일(0=월) {"rain":true}
      {"real":{"m":[11,12],"d":[1,31]}} 실제 날짜 {"season":"winter"} {"gday":[0,6]} 게임 날짜 {"cal":"exam"} npc-mind 학사력 id
-     {"role":["student","grad","prof","staff","hiker"]} {"after":"전설id"} {"chance":0.3} (그날 하루 한 번 굴림) {"not":{...}} {"any":[{..},{..}]}
+     {"role":["student","grad","prof","staff","hiker"]} {"after":"전설id"} {"since":["전설id",3]}(마치고 사흘 뒤부터, 후일담) {"chance":0.3} (그날 하루 한 번 굴림) {"not":{...}} {"any":[{..},{..}]}
      (2026-11-29 추가) {"alt":[150,700]} 지금 서 있는 곳 해발(m) {"weekend":true} 토, 일 {"exam":true} 시험 기간(학사력 exam, exam2)
      {"tour":"jaha"} 여행 수첩 스탬프를 찍은 명소 {"lcount":5} 푼 전설 수 이상 {"realh":[0,5]} 실제 시계 시각 {"riding":false} 셔틀 탑승 여부
    효과 FX: {"xp":30,"pay":3000,"st":10,"rep":1,"item":"아이템id","toast":"..","post":["관악당봇",".."],"badge":["id","이름"],"title":"칭호","sound":"good"}
@@ -53,7 +53,7 @@ load();
 /* ── 팩 모으기 ── */
 const L={legends:[],events:[],apparitions:[],eggs:[],chatter:[],shops:[],items:{}};
 const packs=[];
-function add(p){if(!p||packs.some(x=>x.id===p.id))return;packs.push(p);if(window.I18N&&I18N.data)I18N.data(p);
+function add(p){if(!p||packs.some(x=>x.id===p.id))return;if(p.itemsOnly){Object.assign(L.items,p.items||{});if(G)afterAdd();return;}/* 정리한 이야기의 물건: 팩 목록에 안 보이고 가방 정의만 남긴다 */packs.push(p);if(window.I18N&&I18N.data)I18N.data(p);
   for(const k of ["legends","events","apparitions","eggs","chatter","shops"])for(const it of (p[k]||[])){if(it.id&&L[k].some(x=>x.id===it.id))continue;it._pack=p.id;L[k].push(it);}
   Object.assign(L.items,p.items||{});if(G)afterAdd();}
 let loaded=false;
@@ -89,6 +89,7 @@ function cond(c,id){if(!c)return true;if(!G)return false;
   if(c.cal){let e=null;try{e=window.Mind&&Mind.eventToday();}catch(_){}const ids=[].concat(c.cal);if(!e||!ids.some(i=>e.id===i||e.id.indexOf(i)===0))return false;}
   if(c.role&&!c.role.includes(role()))return false;
   if(c.after&&![].concat(c.after).every(a=>S.done[a]))return false;
+  if(c.since){const d=S.done[c.since[0]];let t=0;try{t=G.dayIdx();}catch(e){}if(!d||d.day==null||t-d.day<(c.since[1]||1))return false;}/* {"since":["전설id",n]} 그 이야기를 마치고 게임 날짜 n일 뒤부터 (후일담) */
   if(c.inside!==undefined&&(!!G.P.inside)!==!!c.inside)return false;
   if(c.alt){let a=0;try{a=G.hAt(G.P.x,G.P.z)+(G.BASE||0);}catch(_){}if(a<c.alt[0]||a>(c.alt[1]==null?1e9:c.alt[1]))return false;}
   if(c.weekend!==undefined&&(G.wday()>=5)!==!!c.weekend)return false;

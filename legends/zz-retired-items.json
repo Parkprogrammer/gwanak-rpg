@@ -1,0 +1,164 @@
+{
+ "id": "retired_items",
+ "itemsOnly": true,
+ "name": "정리한 이야기의 물건",
+ "about": "2026-12-07에 정리한 이야기에서 받은 물건. 가방에 남은 것이 깨지지 않게 정의만 둔다.",
+ "items": {
+  "obs_star_chart": {
+   "n": "46동 천문대 황동 성도판",
+   "slot": "acc",
+   "fx": {
+    "INT": 2,
+    "LCK": 1
+   },
+   "d": "관악산 밤하늘의 사계절 별자리가 새겨진 회전 성도판. 지능 +2, 행운 +1",
+   "en": {
+    "n": "Bldg 46 Brass Planisphere",
+    "d": "A rotating star chart engraved with all four seasons of the Gwanaksan night sky. INT +2, LCK +1"
+   }
+  },
+  "kyu_brass_bookmark": {
+   "n": "규장각 매화 문양 놋쇠 책갈피",
+   "slot": "acc",
+   "fx": {
+    "INT": 2,
+    "CHA": 1
+   },
+   "d": "오랜 서고의 먹향과 따뜻한 오후 햇살이 밴 섬세한 책갈피. 지능 +2, 매력 +1",
+   "en": {
+    "n": "Kyujanggak Plum-Blossom Bookmark",
+    "d": "A delicate brass bookmark carrying the quiet ink scent of historic archives. INT +2, CHA +1"
+   }
+  },
+  "cafe_latte_pin": {
+   "n": "하트 라떼 아트 에나멜 핀",
+   "slot": "acc",
+   "fx": {
+    "STA": 2,
+    "CHA": 2
+   },
+   "d": "고소한 에스프레소 향이 날 것 같은 반짝이는 커피잔 배지. 체력 +2, 매력 +2",
+   "en": {
+    "n": "Heart Latte Art Enamel Pin",
+    "d": "A glossy little mug pin that practically smells of roasted espresso. STA +2, CHA +2"
+   }
+  },
+  "cat_paw_badge": {
+   "n": "삼색냥 젤리 발도장 배지",
+   "slot": "acc",
+   "fx": {
+    "LCK": 2,
+    "CHA": 2
+   },
+   "d": "캠퍼스 명예 순찰대장 삼색 고양이가 인정한 집사 증표. 행운 +2, 매력 +2",
+   "en": {
+    "n": "Calico Paw-Print Patrol Badge",
+    "d": "Official badge of honor approved by campus's beloved calico patrol captain. LCK +2, CHA +2"
+   }
+  },
+  "career_compass_pin": {
+   "n": "관악 커리어 황동 나침반 핀",
+   "slot": "acc",
+   "fx": {
+    "INT": 2,
+    "CHA": 2
+   },
+   "d": "서른여덟 신분의 발자취가 새겨진 작은 황동 나침반 배지. 지능 +2, 매력 +2",
+   "en": {
+    "n": "Gwanak Career Brass Compass Pin",
+    "d": "A tiny brass compass pin engraved with the footprints of 38 campus roles. INT +2, CHA +2"
+   }
+  },
+  "budeulgol_lantern_charm": {
+   "n": "버들골 가을 등불 키링",
+   "slot": "acc",
+   "fx": {
+    "STA": 2,
+    "LCK": 2
+   },
+   "d": "버들골 단풍 밤의 따스한 노란 등불을 닮은 응원봉 키링. 체력 +2, 행운 +2",
+   "en": {
+    "n": "Budeulgol Autumn Lantern Charm",
+    "d": "A warm amber lantern charm glowing with memories of Budeulgol's autumn encore. STA +2, LCK +2"
+   }
+  },
+  "winter_mitten_charm": {
+   "n": "정문 첫눈 붕어빵 키링",
+   "slot": "acc",
+   "fx": {
+    "STA": 2,
+    "CHA": 2
+   },
+   "d": "노릇하게 구워진 미니 붕어빵과 빨간 털장갑이 달린 따뜻한 겨울 키링. 체력 +2, 매력 +2",
+   "en": {
+    "n": "Snowy Gate Bungeoppang Charm",
+    "d": "A cozy winter charm shaped like a golden bungeoppang and tiny red mittens. STA +2, CHA +2"
+   }
+  },
+  "blossom_bookmark_pin": {
+   "n": "도서관 옥상 벚꽃 책갈피 핀",
+   "slot": "acc",
+   "fx": {
+    "INT": 2,
+    "LCK": 2
+   },
+   "d": "봄 햇살 아래 벚꽃잎 한 장을 투명하게 눌러 담은 황동 책갈피 핀. 지능 +2, 행운 +2",
+   "en": {
+    "n": "Spring Rooftop Blossom Bookmark Pin",
+    "d": "A translucent brass bookmark pin preserving a single spring cherry petal. INT +2, LCK +2"
+   }
+  },
+  "chuno_scarf": {
+   "n": "낡은 붉은 머플러",
+   "slot": "acc",
+   "fx": {
+    "CHA": 2,
+    "STA": 2
+   },
+   "d": "누군가에게서 물려받은 낡은 머플러. 매력 +2, 체력 +2",
+   "en": {
+    "n": "Old Red Scarf",
+    "d": "An old scarf handed down by someone. CHA +2, HP +2"
+   }
+  },
+  "chuno_gourd": {
+   "n": "표주박 텀블러",
+   "slot": "acc",
+   "fx": {
+    "STA": 2,
+    "LUK": 1
+   },
+   "d": "무엇을 담아도 산길 약수 맛이 나는 텀블러. 체력 +2, 운 +1",
+   "en": {
+    "n": "Gourd Tumbler",
+    "d": "Whatever you pour in tastes like mountain spring water. HP +2, LUK +1"
+   }
+  },
+  "dp_thesis_copy": {
+   "n": "친필 사인 학위논문 제본본",
+   "slot": "acc",
+   "fx": {
+    "INT": 2,
+    "CHA": 2
+   },
+   "d": "감사의 글 첫 줄에 내 이름이 적힌 묵직한 하드커버 논문. 지능 +2, 매력 +2",
+   "en": {
+    "n": "Signed Hardcover Thesis",
+    "d": "A hefty hardcover thesis with your name on the first line of the Acknowledgements. INT +2, CHA +2"
+   }
+  },
+  "nk_spoon": {
+   "n": "따뜻한 놋수저 열쇠고리",
+   "slot": "acc",
+   "fx": {
+    "STA": 2,
+    "CHA": 1
+   },
+   "d": "힘든 날 밥 한 끼 거르지 말라는 마음을 담은 작은 열쇠고리. 체력 +2, 매력 +1",
+   "en": {
+    "n": "Warm Brass Spoon Keychain",
+    "d": "A small keychain carrying the wish that you never skip a warm meal on tough days. STA +2, CHA +1"
+   }
+  }
+ }
+}

@@ -842,7 +842,7 @@ function startLossLab(backBld){
     K.score("dp_train",acc,{better:"high",unit:"%"});
     if(sota)giveTitle(L("로스 곡선의 마술사","Loss Curve Whisperer"));
     K.snd(sota?"levelup":"good");
-    const msg=sota?L("🏆 SOTA 달성! 최종 검증 정확도 {#}% (처방 {#}회 적중)! '을마나 좋아~'","🏆 New SOTA! Final Val Acc {#}% ({#} fixes nailed)!",acc,fixed):L("학습 완료! 최종 검증 정확도 {#}% (처방 {#}회 적중, SOTA 기준 92%)","Training complete! Final Val Acc {#}% ({#} fixes nailed, SOTA goal 92%)",acc,fixed);
+    const msg=sota?L("🏆 SOTA 달성! 최종 검증 정확도 {#}% (처방 {#}회 적중)!","🏆 New SOTA! Final Val Acc {#}% ({#} fixes nailed)!",acc,fixed):L("학습 완료! 최종 검증 정확도 {#}% (처방 {#}회 적중, SOTA 기준 92%)","Training complete! Final Val Acc {#}% ({#} fixes nailed, SOTA goal 92%)",acc,fixed);
     const log=$("dpLossLog");if(log)log.textContent=msg+(bonus?" ("+bonus+")":"");
     K.toast(msg);
   };

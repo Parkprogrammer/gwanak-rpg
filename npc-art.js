@@ -26,12 +26,16 @@ const $=id=>document.getElementById(id);
 
 const ST=K.store("npcart",()=>({
   v:1,
-  autoStyle:true,
+  autoStyle:false,
+  plain:false,
   customs:{},
   styledKeys:[],
   doneTitle:false
 }));
 const S=()=>ST.S;API.S=S;
+/* 2026-12-07 사용자 "NPC 얼굴이 애 장난 같다, 삭제해": 자동 개성 스타일링(윙크, :3 입, 여우 귀, 꼬리, 별 오라)을 기본으로 끈다.
+   예전 저장값도 한 번 끈다(plain 표시, v는 그대로 둬야 저장된 꾸미기가 지워지지 않는다). 사람이 스튜디오에서 직접 꾸민 NPC(customs)는 그대로 둔다. */
+T(()=>{if(!S().plain){S().plain=true;S().autoStyle=false;ST.save();}});
 K.cap("npcart",{max:5,xp:160,money:12000});
 
 /* ───────── 팔레트 & 선택 항목 데이터 ───────── */
@@ -795,7 +799,7 @@ function artToOpt(art,opts){
   const add=v=>{if(v&&v!=="none"&&v!=="short"&&v!=="tee"&&v!=="pants"&&v!=="shoes")ex.add(v);};
   add(art.hs);
   if(art.streak&&art.hs!=="bald")ex.add("h_streak");
-  add(art.expr);
+  if(art.custom)add(art.expr); // 자동 스타일에서는 만화 표정을 넣지 않는다
   add(art.face);
   if(art.fit==="blazer"){ex.add("blazer");ex.add("tie");}else add(art.fit);
   if(art.bt==="plaidskirt"){ex.add("skirt");ex.add("plaidskirt");}else add(art.bt);
@@ -1541,7 +1545,8 @@ function portraitURL(target,artOverride){
   portraitCache.set(ck,url);
   return url;
 }
-API.portraitURL=portraitURL;
+// 다른 화면(빙의 바, 레이더, 프로필)에는 사람이 직접 꾸민 NPC와 고양이만 그림을 보인다. 자동으로 만든 만화 초상화는 쓰지 않는다(2026-12-07)
+API.portraitURL=(target,artOverride)=>{if(!target)return "";if(!target.isCat&&!artOverride&&!S().customs[targetKey(target)])return "";return portraitURL(target,artOverride);};
 
 /* ───────── 3D 월드 NPC & 고양이 실제 외형 적용 ───────── */
 let G=null,origNpcLookOf=null,origOpenTalk=null;
@@ -2315,8 +2320,7 @@ K.ready(g=>{
       const r=bs?bs(t):undefined;
       try{
         if(!t||t.fixed)return r;
-        injectTalkPortrait(t);
-        K.act(`🎨 ${L("{s} 아트 꾸미기","Style {s}'s Artwork",t.name)}`,()=>{G.closeCard();openStudio(t);});
+        // 사람 대화 카드에는 만화 초상화와 꾸미기 단추를 붙이지 않는다(2026-12-07). 스튜디오는 Shift+C, 놀거리에서
       }catch(_){}
       return r;
     };

@@ -5,7 +5,7 @@
 const g=window.__g,P=g.P;
 const active=new Map(),health=new WeakMap(),tracks=new WeakMap();
 const L=(ko,en)=>window.I18N?.L(ko,en)||ko;
-let swing=0,left=false,nextPunch=0,flight=null;
+let swing=0,left=false,nextPunch=0,flight=null,near=false,nearT=0;
 const onFoot=()=>!P.inside&&!P.riding&&!window.Vehicles?.riding()&&!window.Taxi?.riding()&&
   !window.Vitals?.fainting()&&!window.Vehicles?.pulling(P.obj)&&!document.body.classList.contains("smash");
 const rigModel=obj=>obj?.userData.model||obj;
@@ -211,7 +211,9 @@ function traffic(dt){
 }
 function frame(dt){
   if(document.body.classList.contains("touch")){
-    const hide=!window.__rpg?.started||!onFoot()||!!flight||!g.speed;
+    // 휴대폰 주먹 단추는 손 닿는 곳에 사람이 있을 때만 띄운다(2026-12-07: 늘 떠 있어 이동 단추를 가렸다)
+    nearT-=dt;if(nearT<=0){nearT=.25;near=false;for(const a of civilians()){const q=point(a),s=active.get(a);if(!s?.down&&inReach(P,q,2.4)){near=true;break;}}}
+    const hide=!window.__rpg?.started||!onFoot()||!!flight||!g.speed||!near;
     if(button.hidden!==hide)button.hidden=hide;
   }
   if(dt<=0)return;
@@ -230,9 +232,9 @@ function frame(dt){
   }
 }
 const button=document.createElement("button");
-button.type="button";button.id="ped-punch";button.hidden=true;button.textContent=L("주먹","Punch");button.onclick=punch;
+button.type="button";button.id="ped-punch";button.hidden=true;button.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11V8.5a1.5 1.5 0 0 1 3 0V11M10 10V7.5a1.5 1.5 0 0 1 3 0V10M13 10V8a1.5 1.5 0 0 1 3 0v3M16 10.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-1.5A5.5 5.5 0 0 1 6 14.5V12a1.5 1.5 0 0 1 3 0"/></svg><span>'+L("주먹","Punch")+'</span>';button.setAttribute("aria-label",L("주먹","Punch"));button.onclick=punch;
 const css=document.createElement("style");
-css.textContent="#ped-punch{display:none}body.touch:not(.smash):not(.ph-sheet):has(#card[hidden]) #ped-punch:not([hidden]){display:block;position:fixed;z-index:8;right:calc(112px + env(safe-area-inset-right));bottom:calc(var(--hud-bar-h,62px) + 79px + env(safe-area-inset-bottom));min-height:44px;touch-action:none}";
+css.textContent="#ped-punch{display:none}body.touch:not(.smash):not(.ph-sheet):has(#card[hidden]) #ped-punch:not([hidden]){display:block;position:fixed;z-index:8;right:calc(108px + env(safe-area-inset-right));bottom:calc(var(--hud-bar-h,62px) + 14px + env(safe-area-inset-bottom));width:52px;height:52px;padding:0;border-radius:50%;display:grid!important;place-items:center;align-content:center;gap:0;background:#141d26e6;border:1px solid #ffffff2e;color:#f3ecd9;box-shadow:0 4px 14px #0005;touch-action:none}#ped-punch span{font-size:10px;line-height:1;color:#9aa7b2}#ped-punch:active{background:#f0b33a;color:#1b2733}";
 document.head.append(css);document.body.append(button);
 addEventListener("keydown",e=>{
   if(e.code==="KeyF"&&!e.defaultPrevented&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.shiftKey&&!e.isComposing&&

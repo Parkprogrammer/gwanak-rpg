@@ -47,6 +47,9 @@ const BAR={"hx-menu":"menu","hx-map":"map","hx-quest":"quest","hx-bag":"bag","hx
 const RAIL={"hx-scoot":"scoot","hx-taxi":"taxi","hx-vh":"car","hx-wheelb":"wheel"};
 
 const CSS=`
+/* 4차: 알림은 가장 새 것 두 개만(휴대폰은 하나) */
+html body #nt-stack>.nt-t:nth-last-child(n+3){display:none!important}
+
 /* 3차: 이모지 머리표 자리 선 아이콘, 직업 몸짓 줄은 한 덩어리 도구줄로, 기술 줄은 내용만큼 */
 .rf-ei{display:inline-flex;vertical-align:-3px;margin-right:4px;color:var(--rf-dim)}.rf-ei .rf-i{width:15px;height:15px}
 #qn-tracker .rf-ei{color:#cfd8df}#hx-now .rf-ei,#tour-flash .rf-ei{color:#f0b33a}
@@ -161,7 +164,7 @@ body.touch #hx-more .hx-grid.rf-list kbd{display:none!important}
 html body #ob-panel{background:var(--rf-bg)!important;border:1px solid var(--rf-line)!important;border-radius:12px!important;box-shadow:var(--rf-sh)!important}
 html body #sk-bar{background:var(--rf-bg)!important;border:1px solid var(--rf-line)!important;border-radius:16px!important;box-shadow:var(--rf-sh)!important}
 html body #sk-bar button{background:#ffffff0a!important;border:1px solid var(--rf-line)!important;border-radius:10px!important}
-@media (hover:hover) and (pointer:fine){body:not(.pn-edit) #sk-bar .pn-grip{opacity:0}body:not(.pn-edit) #sk-bar:hover .pn-grip{opacity:.5}}
+@media (hover:hover) and (pointer:fine){body:not(.pn-edit) #sk-bar:not(.pn-min) .pn-grip{position:absolute;left:8px;bottom:100%;display:flex;align-items:center;gap:4px;padding:3px 8px;background:var(--rf-bg);border:1px solid var(--rf-line);border-bottom:0;border-radius:9px 9px 0 0;opacity:0;pointer-events:none;transition:opacity .15s}body:not(.pn-edit) #sk-bar:not(.pn-min):hover .pn-grip{opacity:1;pointer-events:auto}}
 html body .nt-t{background:var(--rf-bg)!important;border:1px solid var(--rf-line)!important;border-left:3px solid var(--nc,#f0b33a)!important;border-radius:12px!important;box-shadow:0 6px 18px #0005!important}
 html body #net-box{background:transparent}
 html body #net-box .ui-chathead button{background:var(--rf-bg)!important;border:1px solid var(--rf-line)!important;border-radius:999px!important;color:var(--rf-dim)!important}
@@ -171,7 +174,7 @@ html body #coChip,html body #tour-flash{background:var(--rf-bg)!important;border
 
 /* 휴대폰: 알림은 한 장씩, 단축 칸의 창 단추는 숨김(더보기 > 화면 패널에서 다시 열기) */
 @media (max-width:760px),(max-height:500px) and (pointer:coarse){
- html body #nt-stack>.nt-t:nth-child(n+2){display:none!important}
+ html body #nt-stack>.nt-t:not(:last-child){display:none!important}
  body:not(.pn-edit) #sk-bar .pn-ctl,body:not(.pn-edit) #sk-bar .pn-grip{display:none!important}
 }
 

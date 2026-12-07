@@ -691,6 +691,62 @@
  ],
  "events": [
   {
+   "id": "pd_ev_breaking",
+   "t": "관악 속보",
+   "b": "휴대폰에 알림. '[속보] 버들골 잔디 위 낮잠 인구 역대 최다 기록.'",
+   "roles": [
+    "student",
+    "grad",
+    "staff",
+    "prof",
+    "hiker"
+   ],
+   "when": {
+    "chance": 0.2
+   },
+   "ch": [
+    {
+     "label": "현장으로 간다",
+     "out": [
+      {
+       "txt": "기록 경신에 기여했다.",
+       "fx": {
+        "xp": 8,
+        "st": 12
+       },
+       "en": {
+        "txt": "You contributed to the new record."
+       }
+      }
+     ],
+     "en": {
+      "label": "Head to the scene"
+     }
+    },
+    {
+     "label": "후속 보도를 기다린다",
+     "out": [
+      {
+       "txt": "'[후속] 낮잠 인구 전원 기상, 4교시 출석.'",
+       "fx": {
+        "xp": 6
+       },
+       "en": {
+        "txt": "'[Follow-up] All nappers awake, attending fourth period.'"
+       }
+      }
+     ],
+     "en": {
+      "label": "Wait for follow-up reports"
+     }
+    }
+   ],
+   "en": {
+    "t": "Gwanak Breaking News",
+    "b": "A phone notification: '[Breaking] Record number of nappers on the Beodeulgol lawn.'"
+   }
+  },
+  {
    "id": "pd_ev_mystery",
    "t": "사라진 볼펜 사건",
    "b": "방금까지 쥐고 있던 볼펜이 없다. 탐정의 피가 끓는다.",

@@ -18,7 +18,7 @@
    아이템 정의: 팩의 "items":{"id":{"n":"이름","slot":"acc|use","fx":{"LUK":2},"st":20,"d":"설명"}}  → 가방(rpg-world)에 등록
      (2026-11-29) 쓰는 아이템에 "cond":1(컨디션 한 단계, rpg-grow), "skill":{"study":8}(솜씨), "rep":1, "mental":5 도 된다.
    (2026-11-29 심화) 조건: {"skill":{"study":3}} 솜씨 레벨(rpg-grow) {"spec":["ace","hub"]} 전직 갈래(rpg-peak) {"item":"dejawa"} 가방에 있음
-     {"wildseen":"hill"} 3D 몬스터를 만난 적 {"wildwin":3} 몬스터 승리 수 {"appts":2} 인연 약속 지킨 수 {"flag":"이름"} 선택으로 세운 깃발
+     {"wildseen":"hill"} 3D 몬스터를 만난 적 {"wildwin":3} 몬스터 승리 수 {"appts":2} 인연 약속 지킨 수 {"flag":"이름"} 선택으로 세운 깃발 {"trait":["kind","social"]} 페르소나 성격 특성 하나라도(성격 선택지, fx {"trait":"kind"}로 얻기도 함)
    단계: "if":COND(안 맞으면 건너뜀, 분기), "wait":1(앞 단계 뒤 게임 날짜 하루 이상), "fx":FX(도착 때)
    선택지: "need":COND(안 맞으면 잠김, 이유 표시), "use":"아이템id"(써서 없어짐), "flag":"이름"(깃발 세우기), FX에 "skill":{"talk":10}, "spawn":"hill"(몬스터 부르기)
    학과 재료: 아이템에 "material":"id","dept":"eng" 태그를 달면 window.Items(학과 재료 시스템)가 있을 때 거기에도 들어간다.
@@ -76,6 +76,11 @@ function season(){try{const s=window.Tour&&Tour.S&&Tour.S.season;if(s&&s!=="auto
 const raining=()=>{try{return !!(window.Mind&&Mind.W&&Mind.W.rain);}catch(e){return false;}};
 const role=()=>{try{return window.RPG._.R.role;}catch(e){return null;}};
 const dayRoll=(id,p)=>{const d=G?G.dayIdx():0;return (hashS(id+":"+d+":"+(S.seed||0))%1000)/1000<p;};
+/* 성격 선택지(2026-12-07): 페르소나 성격 특성(persona.js)이 있어야 열리는 선택. need:{"trait":["kind","social"]} 가운데 하나만 있어도 된다.
+   열리면 선택지 앞에 [😇 다정한]이 붙고, 없으면 🔒로 보인다. fx:{"trait":"kind"}는 그 성격을 얻게 한다(반대 성격이면 바뀐다). */
+function myTraits(){try{return (window.Persona&&Persona.me().ids)||[];}catch(e){return [];}}
+function trInfo(id){try{const t=Persona.traits[id];if(t)return t.e+" "+((window.I18N&&I18N.t)?I18N.t(t.n):t.n);}catch(e){}return id;}
+function traitTag(c){if(!c||!c.need||!c.need.trait)return "";const mine=myTraits();const hit=[].concat(c.need.trait).find(t=>mine.includes(t));return hit?"["+trInfo(hit)+"] ":"";}
 function cond(c,id){if(!c)return true;if(!G)return false;
   if(c.any)return c.any.some(x=>cond(x,id));
   if(c.not&&cond(c.not,id))return false;
@@ -105,6 +110,7 @@ function cond(c,id){if(!c)return true;if(!G)return false;
   if(c.wildwin){let n=0;try{n=window.Wild?Wild.S.win:0;}catch(_){}if(n<c.wildwin)return false;}
   if(c.appts){let n=0;try{n=window.Grow?Grow.Z.apptOk||0:0;}catch(_){}if(n<c.appts)return false;}
   if(c.flag&&![].concat(c.flag).every(f=>S.flags&&S.flags[f]))return false;
+  if(c.trait&&!myTraits().some(t=>[].concat(c.trait).includes(t)))return false;
   if(c.chance!==undefined&&!dayRoll(id||"x",c.chance))return false;
   return true;}
 function inRange(v,r){if(r.length===2&&r[0]>r[1])return v>=r[0]||v<=r[1];return r.length===2?(v>=r[0]&&v<=r[1]):r.includes(v);}
@@ -144,6 +150,7 @@ function fx(f,why){if(!f)return [];const out=[];const R=window.RPG&&window.RPG._
   if(f.title)giveTitle(f.title);
   if(f.skill&&window.Grow){for(const k in f.skill){try{Grow.add(k,f.skill[k]);}catch(_){}}out.push("솜씨 +");}
   if(f.spawn&&window.Wild&&!QUIET){try{Wild.force(f.spawn);}catch(_){}}
+  if(f.trait&&window.Persona){try{if(Persona.addTrait(f.trait,trL("이야기에서 고른 길","A choice in a story"),true))out.push(trL("성격: ","Trait: ")+trInfo(f.trait));}catch(_){}}
   if(f.toast)G.toast(f.toast);
   snd(f.sound||"good");if(G.markSide)G.markSide();}catch(e){console.warn("Legends fx",e);}
   return out;}
@@ -196,7 +203,7 @@ function runStep(l,sp,back){if(pending.has(l.id))return;pending.set(l.id,perform
     if(sp.fx)fx(sp.fx);
     if(q){if(sp.choices&&sp.choices.length){const c0=sp.choices.find(c=>!c.need||cond(c.need,l.id))||sp.choices[sp.choices.length-1];pickC(l,c0);}fin();return;}
     const pic=artHTML(sp.img);
-    if(sp.choices&&sp.choices.length){card(head,sub,`${pic}<p>${E(sp.txt)}</p>`,sp.choices.map((c,i)=>[c.need&&!cond(c.need,l.id)?`🔒 ${c.label} (${needText(c.need)})`:c.label,()=>{if(c.need&&!cond(c.need,l.id)){G.toast("아직 할 수 없어요: "+needText(c.need));return;}const got=pickC(l,c);const h=`<p>${E(c.txt||"")}</p>`+fxLine(got);const html=fin(h);G.cardOpen(head,sub,`<div class="lg-card">${html}</div>`);G.act("계속",back||G.closeCard,true);},i===0]));}
+    if(sp.choices&&sp.choices.length){card(head,sub,`${pic}<p>${E(sp.txt)}</p>`,sp.choices.map((c,i)=>[c.need&&!cond(c.need,l.id)?`🔒 ${c.label} (${needText(c.need)})`:traitTag(c)+(traitTag(c)&&window.I18N&&I18N.t?I18N.t(c.label):c.label),()=>{if(c.need&&!cond(c.need,l.id)){G.toast("아직 할 수 없어요: "+needText(c.need));return;}const got=pickC(l,c);const h=`<p>${E(c.txt||"")}</p>`+fxLine(got);const html=fin(h);G.cardOpen(head,sub,`<div class="lg-card">${html}</div>`);G.act("계속",back||G.closeCard,true);},i===0]));}
     else{const html=fin(`${pic}<p>${E(sp.txt)}</p>`);card(head,sub,html,[["계속",back||G.closeCard,true]]);}});}
 /* ── 가게, 자판기: 팩의 "shops":[{"id","name","emoji","at":PLACE,"when":COND,"sell":[["아이템id",값],..]}] → 그 건물 카드에 버튼 ── */
 function shopCard(sh,back){const p=P();const html=`<div class="lg-shop">${sh.sell.map(([id,price],i)=>{const it=itemDef(id)||{n:id,d:""};return `<button type="button" data-buy="${i}" class="lg-buy"><b>${E(it.n)}</b>, ${Number(price).toLocaleString()}원<br><small>${E(it.d||"")}</small></button>`;}).join("")}</div>`;
@@ -222,7 +229,7 @@ function pickC(l,c){if(c.memo)S.memo[l.id]=c.memo;if(c.flag)for(const f of [].co
 function needText(c){const t=[];const SKN={study:"공부",body:"몸",hand:"손재주",talk:"말솜씨",nav:"길눈"};
   if(c.skill)for(const k in c.skill)t.push(`${SKN[k]||k} 솜씨 Lv ${c.skill[k]}`);if(c.item)t.push(`${(itemDef(c.item)||{n:c.item}).n} 필요`);
   if(c.spec)t.push("전직 갈래: "+[].concat(c.spec).map(id=>{try{for(const r in Peak.SPECS){const s=Peak.SPECS[r].find(x=>x.id===id);if(s)return s.n;}}catch(_){}return id;}).join(", "));
-  if(c.wildwin)t.push(`몬스터 ${c.wildwin}번 이기기`);if(c.appts)t.push(`인연 약속 ${c.appts}번`);if(c.role)t.push("신분 필요");
+  if(c.trait)t.push(trL("성격: ","Trait: ")+[].concat(c.trait).map(trInfo).join(trL(" 또는 "," or ")));if(c.wildwin)t.push(`몬스터 ${c.wildwin}번 이기기`);if(c.appts)t.push(`인연 약속 ${c.appts}번`);if(c.role)t.push("신분 필요");
   return t.join(", ")||whenText(c)||"조건";}
 function syncQuest(){if(!G)return;const p=P();p.quests=p.quests.filter(q=>!(q.rpg&&q.kind==="legend"));
   for(const l of active().slice(0,2)){const sp=curStep(l);if(!sp)continue;const pl=place(sp.at);if(!pl)continue;

@@ -47,14 +47,14 @@ const TIPS=[
 try{const LL=window.LoadingLines;if(LL&&LL.GAGS){LL.GAGS.push(...GAGS);LL.TIPS.push(...TIPS);}}catch(_){}
 
 /* ───────── 패러디 퀘스트 목록 (전설 팩 id) ───────── */
-const PD=["pd_fetch","pd_escort","pd_umbrella","pd_freeloader","pd_lastq","pd_bags","pd_sommelier","pd_remote","pd_outlier","pd_reviewer2","pd_wuxia","pd_datesim","pd_yogurt","pd_news"];
+const PD=["pd_fetch","pd_phase2","pd_escort","pd_printer","pd_umbrella","pd_lootbox","pd_freeloader","pd_lastq","pd_bags","pd_sommelier","pd_raid","pd_remote","pd_upload","pd_outlier","pd_reviewer2","pd_wifi","pd_groupchat","pd_wuxia","pd_datesim","pd_yogurt","pd_news"];
 const done=id=>{try{return !!(window.Legends&&Legends.S.done[id]);}catch(_){return false;}};
 const nDone=()=>PD.filter(done).length;
 
 /* ───────── 칭호 ───────── */
 const TITLES=[
  {id:"pd5",n:L("클리셰 감별사","Trope Spotter"),g:"u",k:"pd_parody",need:5,how:L("패러디 퀘스트 5개 풀기","Complete 5 parody quests")},
- {id:"pd15",n:L("관악 패러디 박사","Doctor of Gwanak Parody"),g:"e",k:"pd_parody",need:10,how:L("패러디 퀘스트 10개 풀기","Complete 10 parody quests")},
+ {id:"pd15",n:L("관악 패러디 박사","Doctor of Gwanak Parody"),g:"e",k:"pd_parody",need:15,how:L("패러디 퀘스트 15개 풀기","Complete 15 parody quests")},
  {id:"pdall",n:L("모든 클리셰를 본 자","One Who Has Seen Every Trope"),g:"l",k:"pd_parody",need:PD.length,how:L("패러디 퀘스트 모두 풀기","Complete every parody quest"),hid:true}
 ];
 let titlesIn=false;
@@ -78,7 +78,14 @@ const REACT={
  pd_wuxia:[L("관악 무림 입문생이시군요. 보폭 좁게, 발 평평하게!","A disciple of the Gwanak Martial World. Short strides, flat feet!")],
  pd_datesim:[L("관정관 창가 자리랑 엔딩 보셨다면서요. 축하해요...?","I heard you reached an ending with the Gwanjeong window seat. Congrats...?")],
  pd_yogurt:[L("냉장고 탐정님! 우리 연구실 우유도 사라졌는데요.","Fridge detective! Our lab's milk disappeared too.")],
- pd_news:[L("관악 속보 리포터님이다! 오늘 오리 지수는 어때요?","It's the Gwanak Breaking News reporter! How's the duck index today?")]
+ pd_news:[L("관악 속보 리포터님이다! 오늘 오리 지수는 어때요?","It's the Gwanak Breaking News reporter! How's the duck index today?")],
+ pd_phase2:[L("추가시험까지 깬 분이라면서요. 3페이즈는 어땠어요?","I heard you beat even the makeup exam. How was phase three?")],
+ pd_printer:[L("프린터 추모식 때 계셨죠? 저도 F 눌렀어요.","You were at the printer memorial? I pressed F too.")],
+ pd_raid:[L("셔틀 레이드 공략가님! 오늘 8시 50분도 부탁드려요.","Shuttle raid strategist! Please lead the 8:50 today too.")],
+ pd_upload:[L("99퍼센트 정령 만나 봤어요? 저는 어젯밤에 만났어요.","Have you met the 99 percent spirit? I met it last night.")],
+ pd_groupchat:[L("단톡방 1,000번째 질문에 답하신 영웅이시죠?","You're the hero who answered the 1,000th question in the group chat?")],
+ pd_wifi:[L("와이파이 신께 고맙다고 하신 분이죠? 그 뒤로 신호가 좋아졌대요.","You're the one who thanked the Wi-Fi god? The signal's been better since.")],
+ pd_lootbox:[L("행운 상자에서 전설 등급 뽑으셨다면서요. 그래서 뭐 나왔어요? ...아, 학식 쿠폰.","I heard you pulled legendary tier from the lucky box. What'd you get? ...Oh, cafeteria coupon.")]
 };
 let lastReact=0;
 function react(G,now){if(now-lastReact<60000||rr()>0.35)return;const P=G.P;if(!P||P.inside||P.riding)return;

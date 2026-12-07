@@ -49,7 +49,40 @@
        8,
        19
       ]
-     }
+     },
+     "choices": [
+      {
+       "label": "자리에 앉아 3초를 같이 센다",
+       "txt": "하나, 둘, 셋. 숨이 찬 사람이 맞은편에 앉으며 고개를 꾸벅 숙인다. 기사님은 이미 앞을 보고 있다.",
+       "en": {
+        "label": "Sit and count the three seconds with them",
+        "txt": "One, two, three. The breathless rider sits across from you and bows. The driver is already looking ahead."
+       },
+       "fx": {
+        "xp": 10
+       }
+      },
+      {
+       "label": "다리가 먼저 나가서 같이 뛴다",
+       "txt": "내려서 가방을 받아 들고 나란히 뛰었다. 둘이 동시에 계단을 밟자 기사님이 웃는다. \"오늘은 3초도 안 걸렸네요.\"",
+       "en": {
+        "label": "Your legs move first; run with them",
+        "txt": "You hop off, take their bag and run alongside. You both hit the step together. The driver laughs. \"Didn't even need three seconds today.\"",
+        "memo": "Ran with someone to catch the shuttle."
+       },
+       "fx": {
+        "st": -5,
+        "rep": 2
+       },
+       "need": {
+        "trait": [
+         "athlete",
+         "diligent"
+        ]
+       },
+       "memo": "뛰어오는 사람과 같이 뛰어 셔틀에 탔다."
+      }
+     ]
     },
     {
      "at": {
@@ -184,6 +217,25 @@
        "fx": {
         "rep": 1
        }
+      },
+      {
+       "label": "문에 사용 설명서를 써 붙인다",
+       "txt": "'1. 열쇠를 꽂는다. 2. 손잡이를 들어 올린다. 3. 돌린다. 4. 안 되면 1번부터.' 새내기가 사진을 찍는다. 다음 날 설명서 밑에 누가 '5. 그래도 안 되면 선배를 부른다'를 적어 놨다.",
+       "en": {
+        "label": "Tape a user manual to the door",
+        "txt": "'1. Insert key. 2. Lift handle. 3. Turn. 4. If it fails, go to 1.' The freshman takes a photo. The next day someone has added '5. Still stuck? Call a senior.'",
+        "memo": "Taped a manual to the stiff door. Someone added step 5."
+       },
+       "fx": {
+        "rep": 2
+       },
+       "need": {
+        "trait": [
+         "planner",
+         "diligent"
+        ]
+       },
+       "memo": "뻑뻑한 문에 사용 설명서를 붙였다. 5번은 누가 덧붙였다."
       }
      ]
     },
@@ -336,9 +388,32 @@
         "xp": 30,
         "skill": {
          "study": 8
-        }
+        },
+        "trait": "studious"
        },
        "memo": "교수님이 오십 년 품은 질문의 나머지 반을 받았다."
+      },
+      {
+       "label": "봉투 뒷면에 첫 줄 풀이를 적는다",
+       "txt": "연필로 한 줄을 적었다. 맞는지는 모르겠다. 조교가 봉투를 받아 든다. \"교수님께 전해 드릴게요. 답장은… 아마 또 질문일 거예요.\"",
+       "en": {
+        "label": "Write the first line of an answer on the back",
+        "txt": "You pencil in one line. You don't know if it's right. The assistant takes the envelope. \"I'll pass it on. His reply will probably be another question.\"",
+        "memo": "Wrote a first line for a fifty-year-old question and sent it back."
+       },
+       "fx": {
+        "xp": 30,
+        "skill": {
+         "study": 12
+        }
+       },
+       "need": {
+        "trait": [
+         "studious",
+         "ambitious"
+        ]
+       },
+       "memo": "오십 년 묵은 질문에 첫 줄을 적어 돌려보냈다."
       }
      ],
      "if": {
@@ -487,6 +562,25 @@
         "rep": 2
        },
        "memo": "다음 겨울 어묵탕을 약속했다."
+      },
+      {
+       "label": "엽서 뒷면에 어묵탕 끓이는 법을 적어 준다",
+       "txt": "'멸치 한 줌, 무 한 토막, 어묵은 마지막에.' 교환학생이 소리 내어 읽다가 웃는다. \"이거 시험에 나와요?\" \"다음 겨울에.\"",
+       "en": {
+        "label": "Write a fishcake soup recipe on the back",
+        "txt": "'A handful of anchovies, a chunk of radish, fishcake goes in last.' They read it aloud and laugh. \"Is this on the exam?\" \"Next winter.\"",
+        "memo": "Sent a fishcake soup recipe on the back of the postcard."
+       },
+       "fx": {
+        "rep": 2
+       },
+       "need": {
+        "trait": [
+         "foodie",
+         "gourmet"
+        ]
+       },
+       "memo": "엽서 뒷면에 어묵탕 끓이는 법을 적어 보냈다."
       }
      ]
     }
@@ -595,7 +689,8 @@
        },
        "fx": {
         "st": 15,
-        "rep": 2
+        "rep": 2,
+        "trait": "calm"
        },
        "memo": "그 녀석 걸음으로 버들골을 한 바퀴 걸었다."
       },
@@ -612,6 +707,26 @@
         "rep": 2
        },
        "memo": "그 녀석이 처음 뛰던 잔디에 할머니와 앉았다."
+      },
+      {
+       "label": "잔디를 뛰는 그 녀석을 공책에 그려 드린다",
+       "txt": "귀가 한쪽만 선 모습으로 그렸다. 할머니가 그림을 한참 본다. \"귀가 맞아. 왼쪽만 섰었어.\" 그림이 사진 옆에 나란히 붙었다.",
+       "en": {
+        "label": "Sketch him running on the grass in your notebook",
+        "txt": "You draw him with one ear up. She looks for a long time. \"That's right. Only the left one stood up.\" The drawing goes up beside the photo.",
+        "memo": "Drew the grandmother's dog. Only the left ear up."
+       },
+       "fx": {
+        "st": 10,
+        "rep": 2
+       },
+       "need": {
+        "trait": [
+         "artsy",
+         "kind"
+        ]
+       },
+       "memo": "할머니의 개를 그려 드렸다. 왼쪽 귀만 섰다."
       }
      ]
     }
@@ -692,6 +807,26 @@
         "st": -5
        },
        "memo": "내 우산을 상자에 두고 비를 맞으며 뛰었다."
+      },
+      {
+       "label": "편의점 우산을 몽땅 사 와서 상자를 채운다",
+       "txt": "편의점 투명 우산 열두 개. 지갑이 가벼워졌다. 처마 밑 사람들이 하나씩 펼쳐 들고 흩어진다. 상자 옆에 '이건 좀 과했다'는 쪽지가 달렸다. 어르신 글씨는 아니다.",
+       "en": {
+        "label": "Buy every umbrella at the convenience store and fill the box",
+        "txt": "Twelve clear umbrellas. Your wallet is lighter. People under the eaves open them one by one and scatter. Someone tapes a note to the box: 'This was a bit much.' Not the elder's handwriting.",
+        "memo": "Filled the box with twelve convenience store umbrellas. A bit much."
+       },
+       "fx": {
+        "pay": -24000,
+        "rep": 4
+       },
+       "need": {
+        "trait": [
+         "spender",
+         "impulsive"
+        ]
+       },
+       "memo": "편의점 우산 열두 개로 상자를 채웠다. 좀 과했다."
       }
      ],
      "when": {
@@ -733,7 +868,8 @@
         "memo": "Became the rainy-day umbrella keeper."
        },
        "fx": {
-        "rep": 2
+        "rep": 2,
+        "trait": "kind"
        },
        "memo": "비 오는 날 우산 당번이 되었다."
       }
@@ -968,6 +1104,25 @@
         "rep": 2
        },
        "memo": "삼십 년 전 자리에 스승과 제자가 나란히 앉는 걸 봤다."
+      },
+      {
+       "label": "아무 말도 못 하고 학생 손에 핫팩을 쥐여 준다",
+       "txt": "무슨 말을 해야 할지 몰라 주머니의 핫팩을 꺼냈다. 학생이 핫팩을 두 손으로 감싼다. 아무도 말이 없는데 서고가 조금 따뜻해졌다.",
+       "en": {
+        "label": "Say nothing and press a hand warmer into the student's hands",
+        "txt": "You don't know what to say, so you take the warmer from your pocket. The student wraps both hands around it. No one speaks. The stacks feel a little warmer.",
+        "memo": "Handed over a hand warmer instead of words."
+       },
+       "fx": {
+        "rep": 2
+       },
+       "need": {
+        "trait": [
+         "shy",
+         "calm"
+        ]
+       },
+       "memo": "말 대신 핫팩을 건넸다."
       }
      ]
     }

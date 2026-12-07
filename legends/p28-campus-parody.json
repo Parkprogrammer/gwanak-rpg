@@ -587,6 +587,143 @@
    }
   },
   {
+   "id": "pd_raid",
+   "name": "셔틀 레이드: 8시 50분 공대행",
+   "cat": "캠퍼스 패러디",
+   "emoji": "🚌",
+   "teaser": "아침 8시 50분 공대행 셔틀은 40인 레이드래. 공략 없이 가면 전멸한다나.",
+   "lore": "(지어낸 이야기) 셔틀 레이드의 공략법은 세대를 거쳐 전해진다. 줄은 두 줄, 백팩은 앞으로, 문 앞에 서지 말고 안쪽으로. 공략의 핵심은 결국 '서로 조금씩 양보하기'다. 그걸 아는 파티는 전멸하지 않는다. 다만 가끔 버스가 그냥 꽉 찬다. 그건 공략이 아니라 운명이다.",
+   "src": "지어낸 이야기. 실제 인물, 수업, 연구실과 관계없고, 사람이 아니라 상황을 놀린다.",
+   "steps": [
+    {
+     "at": {
+      "key": "GATE"
+     },
+     "title": "레이드 파티 모집",
+     "txt": "아침 8시 45분, 정문 셔틀 정류장. 40명이 줄을 섰다. 공략을 아는 고학번이 외친다. \"1페이즈: 줄 서기. 두 줄로! 새치기는 즉시 어그로!\" 모두 고개를 끄덕인다. 레이드가 시작된다.",
+     "choices": [
+      {
+       "label": "탱커를 맡는다 (문 옆에서 줄 정리)",
+       "txt": "당신이 서자 줄이 반듯해진다. 새치기하려던 사람이 조용히 뒤로 간다. 어그로 관리 성공.",
+       "fx": {
+        "xp": 10,
+        "rep": 1
+       },
+       "flag": "raid_tank",
+       "memo": "셔틀 레이드에서 탱커를 맡았다.",
+       "en": {
+        "label": "Tank (organize the line by the door)",
+        "txt": "Your presence straightens the line. Someone about to cut quietly goes to the back. Aggro managed.",
+        "memo": "Tanked the shuttle raid."
+       }
+      },
+      {
+       "label": "힐러를 맡는다 (뛰어오는 사람에게 손짓)",
+       "txt": "헐레벌떡 뛰어오던 학생에게 \"아직 안 떠났어요!\" 외친다. 그 학생의 체력이 회복된다.",
+       "fx": {
+        "xp": 10,
+        "skill": {
+         "talk": 3
+        }
+       },
+       "flag": "raid_heal",
+       "memo": "셔틀 레이드에서 힐러를 맡았다.",
+       "en": {
+        "label": "Heal (wave in latecomers)",
+        "txt": "You shout to a student sprinting over, \"It hasn't left yet!\" Their stamina recovers.",
+        "memo": "Healed in the shuttle raid."
+       }
+      }
+     ],
+     "en": {
+      "title": "Raid Party Forming",
+      "txt": "8:45 AM, the main gate shuttle stop. Forty people in line. A veteran upperclassman calls out: \"Phase one: lining up. Two lines! Cutting draws instant aggro!\" Everyone nods. The raid begins."
+     }
+    },
+    {
+     "at": {
+      "key": "GATE"
+     },
+     "title": "2페이즈: 만차 광역기",
+     "txt": "셔틀 도착! 문이 열린다. 사람들이 탄다. 버스 안에서 기사님의 광역기가 시전된다. \"안쪽으로 좀 들어가 주세요!\" 모두가 한 걸음씩 안쪽으로 이동한다. 기적처럼 다섯 명이 더 탄다. 백팩을 앞으로 멘 사람들의 힘이다.",
+     "choices": [
+      {
+       "label": "백팩을 앞으로 멘다",
+       "txt": "공간이 생긴다. 뒤에 있던 마지막 한 명이 탄다. 문이 닫힌다. 파티원 전원 탑승.",
+       "fx": {
+        "xp": 15
+       },
+       "memo": "백팩을 앞으로 메서 마지막 한 명을 태웠다.",
+       "en": {
+        "label": "Wear your backpack in front",
+        "txt": "Space opens up. The last person squeezes in. The doors close. Full party aboard.",
+        "memo": "Wore the backpack in front and let the last person on."
+       }
+      },
+      {
+       "label": "다음 셔틀을 기다린다",
+       "txt": "레이드 포기. 하지만 3분 뒤 온 셔틀은 텅 비어 있었다. 숨겨진 보너스 스테이지였다.",
+       "fx": {
+        "xp": 15,
+        "st": 10
+       },
+       "memo": "다음 셔틀을 기다렸더니 텅 비어 있었다.",
+       "en": {
+        "label": "Wait for the next shuttle",
+        "txt": "Raid abandoned. But the shuttle three minutes later was empty. A hidden bonus stage.",
+        "memo": "Waited for the next shuttle and it was empty."
+       }
+      }
+     ],
+     "en": {
+      "title": "Phase Two: Full-Bus AoE",
+      "txt": "The shuttle arrives! Doors open. People board. Inside, the driver casts an area-of-effect skill: \"Please move further in!\" Everyone steps in. Like a miracle, five more people fit. The power of front-worn backpacks."
+     }
+    },
+    {
+     "at": {
+      "dong": "301"
+     },
+     "title": "레이드 클리어",
+     "txt": "제1공학관 앞. 문이 열리고 40명이 쏟아져 나온다. 누군가 \"수고하셨습니다!\"라고 외친다. 다른 사람들도 따라 외친다. 기사님이 손을 흔든다. 보상: 9시 수업 정시 도착. 레이드 보상 중 가장 귀한 것이다.",
+     "en": {
+      "title": "Raid Cleared",
+      "txt": "In front of Engineering Bldg 1. The doors open and forty people pour out. Someone shouts \"Good work everyone!\" Others join in. The driver waves. Reward: arriving on time for 9 AM class. The rarest raid loot of all."
+     }
+    }
+   ],
+   "reward": {
+    "xp": 40,
+    "title": "셔틀 레이드 공략가",
+    "badge": [
+     "lg_pd_raid",
+     "8시 50분 클리어"
+    ],
+    "memory": {
+     "t": "백팩은 앞으로",
+     "txt": "모두가 한 걸음씩 들어가자 다섯 명이 더 탔다.",
+     "en": {
+      "t": "Backpacks in Front",
+      "txt": "When everyone stepped in, five more people fit."
+     }
+    },
+    "en": {
+     "title": "Shuttle Raid Strategist",
+     "badge": [
+      "lg_pd_raid",
+      "8:50 Cleared"
+     ]
+    }
+   },
+   "en": {
+    "name": "Shuttle Raid: 8:50 to Engineering",
+    "cat": "Campus Parody",
+    "teaser": "The 8:50 AM shuttle to Engineering is a 40-person raid. Go in without a strategy and the party wipes.",
+    "lore": "(Made-up story) Shuttle raid strategy is passed down through generations: two lines, backpacks in front, don't block the door, move inside. The core of the strategy is 'everyone yields a little'. Parties that know this don't wipe. Sometimes the bus is just full, though. That's not strategy; that's fate.",
+    "src": "Made-up story. Unrelated to any real person, class, or lab; it pokes fun at situations, not people."
+   }
+  },
+  {
    "id": "pd_remote",
    "name": "에어컨 리모컨 쟁탈전",
    "cat": "캠퍼스 패러디",
@@ -717,6 +854,135 @@
     "cat": "Campus Parody",
     "teaser": "In a lab in the Graduate Research Building, the Cold Faction and the Heat Faction are at war over the remote.",
     "lore": "(Made-up story) The remote war ended with the '26-Degree Treaty'. Article 1: the temperature is 26. Article 2: cold people get blankets, hot people get fans. Article 3: nobody holds the remote; it hangs on the wall. The treaty is still posted on the wall. Next to the remote.",
+    "src": "Made-up story. Unrelated to any real person, class, or lab; it pokes fun at situations, not people."
+   }
+  },
+  {
+   "id": "pd_upload",
+   "name": "99퍼센트에서 멈춘 업로드 바",
+   "cat": "캠퍼스 패러디",
+   "emoji": "⏳",
+   "teaser": "종합교육연구동 컴퓨터실에서 마감 1분 전 업로드 바가 99퍼센트에서 멈춘대. 매번.",
+   "lore": "(지어낸 이야기) 업로드 바의 마지막 1퍼센트에는 정령이 산다. 정령은 마감 직전의 긴장을 먹고 산다. 정령을 달래는 방법은 단 하나, 마감 하루 전에 내는 것. 정령은 그날 굶는다. 그래도 정령은 화내지 않는다. 오히려 기뻐한다. 굶는 날이 많을수록 학생들이 잘 자니까.",
+   "src": "지어낸 이야기. 실제 인물, 수업, 연구실과 관계없고, 사람이 아니라 상황을 놀린다.",
+   "steps": [
+    {
+     "at": {
+      "dong": "220"
+     },
+     "title": "23시 59분",
+     "txt": "컴퓨터실. 마감 23시 59분 59초. 지금 23시 59분. 업로드 버튼을 누른다. 바가 차오른다. 30퍼센트, 70퍼센트, 99퍼센트. 멈춘다. 99퍼센트. 방 안의 모든 모니터가 99퍼센트다.",
+     "choices": [
+      {
+       "label": "기도한다",
+       "txt": "손을 모은다. 옆자리도 손을 모은다. 컴퓨터실이 순간 조용한 예배당이 된다.",
+       "fx": {
+        "xp": 5
+       },
+       "flag": "up_pray",
+       "en": {
+        "label": "Pray",
+        "txt": "You clasp your hands. So does the person next to you. For a moment the computer room becomes a quiet chapel."
+       }
+      },
+      {
+       "label": "새로고침에 손을 올린다",
+       "txt": "옆자리 선배가 손목을 잡는다. \"안 돼. 그건 금기야.\"",
+       "fx": {
+        "xp": 5
+       },
+       "flag": "up_refresh",
+       "en": {
+        "label": "Hover over Refresh",
+        "txt": "The senior beside you grabs your wrist. \"No. That's forbidden.\""
+       }
+      }
+     ],
+     "en": {
+      "title": "11:59 PM",
+      "txt": "The computer room. Deadline 11:59:59 PM. It's 11:59 now. You press Upload. The bar fills. 30 percent, 70, 99. It stops. 99 percent. Every monitor in the room says 99 percent."
+     }
+    },
+    {
+     "at": {
+      "dong": "220"
+     },
+     "stay": 6,
+     "title": "마지막 1퍼센트의 정령",
+     "txt": "99퍼센트 막대 끝에서 작은 빛이 나와 모니터 위에 앉는다. 정령이다. \"긴장 맛있다.\" 정령이 당신의 긴장을 한입 먹는다. 신기하게 마음이 조금 편해진다. 59초. 100퍼센트. '제출 완료.'",
+     "en": {
+      "title": "The Spirit of the Last 1 Percent",
+      "txt": "A tiny light emerges from the end of the 99 percent bar and perches atop the monitor. The spirit. \"Tension. Delicious.\" It takes a bite of your nerves. Strangely, you feel a little calmer. 59 seconds. 100 percent. 'Submitted.'"
+     }
+    },
+    {
+     "at": {
+      "dong": "220"
+     },
+     "title": "정령의 부탁",
+     "txt": "정령이 모니터에서 내려오며 말한다. \"다음엔 하루 일찍 내. 나는 굶어도 돼. 너희가 자는 게 더 좋아.\" 그리고 옆자리 99퍼센트로 날아간다.",
+     "choices": [
+      {
+       "label": "다음 과제는 하루 일찍 내겠다고 약속한다",
+       "txt": "정령이 엄지를 든다. 정령에게 엄지가 있는지는 모르겠다.",
+       "fx": {
+        "xp": 15,
+        "st": 10
+       },
+       "memo": "다음엔 하루 일찍 내겠다고 정령에게 약속했다.",
+       "en": {
+        "label": "Promise to submit the next one a day early",
+        "txt": "The spirit gives a thumbs-up. Whether it has thumbs is unclear.",
+        "memo": "Promised the spirit to submit a day early next time."
+       }
+      },
+      {
+       "label": "정령에게 남은 긴장을 나눠 준다",
+       "txt": "정령이 배부르게 웃는다. 당신은 오늘 밤 아주 푹 잔다.",
+       "fx": {
+        "xp": 15,
+        "st": 15
+       },
+       "memo": "남은 긴장을 정령에게 다 줬다.",
+       "en": {
+        "label": "Share your remaining tension with the spirit",
+        "txt": "The spirit laughs, full. You sleep very soundly tonight.",
+        "memo": "Gave all my leftover tension to the spirit."
+       }
+      }
+     ],
+     "en": {
+      "title": "The Spirit's Request",
+      "txt": "Climbing down from the monitor, the spirit says, \"Next time, submit a day early. I don't mind going hungry. I'd rather you all sleep.\" Then it flies to the next 99 percent."
+     }
+    }
+   ],
+   "reward": {
+    "xp": 35,
+    "badge": [
+     "lg_pd_upload",
+     "99퍼센트 생존자"
+    ],
+    "memory": {
+     "t": "23시 59분 59초",
+     "txt": "마지막 1퍼센트에 사는 정령이 긴장을 먹고 갔다.",
+     "en": {
+      "t": "11:59:59 PM",
+      "txt": "The spirit of the last 1 percent ate my nerves and left."
+     }
+    },
+    "en": {
+     "badge": [
+      "lg_pd_upload",
+      "99 Percent Survivor"
+     ]
+    }
+   },
+   "en": {
+    "name": "The Upload Bar Stuck at 99 Percent",
+    "cat": "Campus Parody",
+    "teaser": "In the computer room of the General Education Research Building, the upload bar stops at 99 percent a minute before the deadline. Every time.",
+    "lore": "(Made-up story) A spirit lives in the last 1 percent of every upload bar. It feeds on last-minute tension. There is only one way to appease it: submit a day early. The spirit goes hungry that day. It doesn't get angry. It's actually glad. The more days it goes hungry, the better students sleep.",
     "src": "Made-up story. Unrelated to any real person, class, or lab; it pokes fun at situations, not people."
    }
   },
@@ -998,6 +1264,279 @@
     "lore": "(Made-up story) The identity of Reviewer #2 was never revealed. One thing is certain: everyone becomes Reviewer #2 at least once. That realization is the true raid reward. Next time you review, you resolve to be a slightly kinder Reviewer #2.",
     "src": "Made-up story. Unrelated to any real person, class, or lab; it pokes fun at situations, not people."
    }
+  },
+  {
+   "id": "pd_wifi",
+   "name": "와이파이 신을 모시는 법",
+   "cat": "캠퍼스 패러디",
+   "emoji": "📶",
+   "teaser": "중앙도서관 어딘가에 와이파이 신이 산대. 신호가 끊기면 다들 휴대폰을 하늘로 든다나.",
+   "lore": "(지어낸 이야기) 와이파이 신은 사실 천장에 달린 작은 공유기다. 신은 사람을 가리지 않는다. 다만 한 곳에 너무 많은 사람이 모이면 지친다. 신을 기쁘게 하는 방법은 단순하다. 큰 파일은 밤에 받고, 안 쓰는 기기는 끄고, 가끔 천장을 보며 고맙다고 하는 것.",
+   "src": "지어낸 이야기. 실제 인물, 수업, 연구실과 관계없고, 사람이 아니라 상황을 놀린다.",
+   "steps": [
+    {
+     "at": {
+      "dong": "62"
+     },
+     "title": "신호가 끊겼다",
+     "txt": "도서관 열람실. 갑자기 와이파이가 끊긴다. 열람실 전체가 동시에 휴대폰을 위로 든다. 누군가 창가로 간다. 누군가 의자 위에 올라간다. 마치 기우제 같다. 신호 기우제.",
+     "choices": [
+      {
+       "label": "휴대폰을 하늘로 든다",
+       "txt": "한 칸이 뜬다! 내리면 사라진다. 팔이 아프다. 신앙은 고통을 동반한다.",
+       "fx": {
+        "xp": 5,
+        "st": -3
+       },
+       "flag": "wf_raise",
+       "en": {
+        "label": "Raise your phone to the sky",
+        "txt": "One bar appears! Lower it and it vanishes. Your arm aches. Faith involves suffering."
+       }
+      },
+      {
+       "label": "천장을 살핀다",
+       "txt": "천장 구석에 작은 흰 상자. 초록 불이 빨갛게 깜빡인다. 신이 지쳤다.",
+       "fx": {
+        "xp": 10,
+        "skill": {
+         "hand": 2
+        }
+       },
+       "flag": "wf_look",
+       "en": {
+        "label": "Inspect the ceiling",
+        "txt": "A small white box in a corner of the ceiling. Its green light blinks red. The god is tired."
+       }
+      }
+     ],
+     "en": {
+      "title": "The Signal Dropped",
+      "txt": "The library reading room. Suddenly the Wi-Fi drops. The whole room raises their phones at once. Someone goes to the window. Someone climbs on a chair. It looks like a rain dance. A signal dance."
+     }
+    },
+    {
+     "at": {
+      "area": "자하연",
+      "r": 50
+     },
+     "title": "성지 순례",
+     "txt": "자하연 앞. 여기는 신호가 좋기로 유명하다. 학생 여럿이 벤치에서 과제 파일을 받고 있다. 한 선배가 말한다. \"도서관 신이 지치면 다들 여기로 와. 신이 쉬는 동안 여기 신이 일하는 거지. 교대 근무야.\"",
+     "en": {
+      "title": "Pilgrimage",
+      "txt": "In front of Jahayeon. Famous for good signal. Several students on benches are downloading assignment files. A senior says, \"When the library god gets tired, everyone comes here. While it rests, the god here works. Shift work.\""
+     }
+    },
+    {
+     "at": {
+      "dong": "62"
+     },
+     "title": "재부팅 의식",
+     "txt": "도서관으로 돌아오니 사서 선생님이 사다리 옆에 서 있다. \"공유기 재부팅할 거예요. 잠깐 다들 끊겨요.\" 열람실 전체가 숨을 죽인다. 불이 꺼진다. 다시 켜진다. 초록 불.",
+     "choices": [
+      {
+       "label": "천장을 보며 고맙다고 한다",
+       "txt": "옆자리 학생도, 그 옆도 따라 한다. 사서 선생님이 웃는다. 신호가 다섯 칸이다.",
+       "fx": {
+        "xp": 15,
+        "rep": 1
+       },
+       "memo": "재부팅된 와이파이 신에게 고맙다고 했다.",
+       "en": {
+        "label": "Look up and say thanks",
+        "txt": "The student beside you does it too, and the next. The librarian laughs. Five bars.",
+        "memo": "Thanked the rebooted Wi-Fi god."
+       }
+      },
+      {
+       "label": "큰 파일은 밤에 받기로 한다",
+       "txt": "신에게 바치는 가장 실용적인 공양이다. 신이 기뻐하는 듯 신호가 한 칸 더 오른다.",
+       "fx": {
+        "xp": 15,
+        "skill": {
+         "study": 2
+        }
+       },
+       "memo": "큰 파일은 밤에 받기로 신에게 약속했다.",
+       "en": {
+        "label": "Resolve to download big files at night",
+        "txt": "The most practical offering to the god. The signal rises a bar as if pleased.",
+        "memo": "Promised the god to download big files at night."
+       }
+      }
+     ],
+     "en": {
+      "title": "The Rebooting Rite",
+      "txt": "Back at the library, the librarian stands by a ladder. \"I'm rebooting the router. Everyone will drop for a moment.\" The room holds its breath. The light goes out. Comes back. Green."
+     }
+    }
+   ],
+   "reward": {
+    "xp": 35,
+    "item": "pd_wifi_charm",
+    "badge": [
+     "lg_pd_wifi",
+     "신호 다섯 칸"
+    ],
+    "memory": {
+     "t": "신호 기우제",
+     "txt": "열람실 전체가 휴대폰을 하늘로 들었다.",
+     "en": {
+      "t": "The Signal Dance",
+      "txt": "The whole reading room raised their phones to the sky."
+     }
+    },
+    "en": {
+     "badge": [
+      "lg_pd_wifi",
+      "Five Bars"
+     ]
+    }
+   },
+   "en": {
+    "name": "How to Worship the Wi-Fi God",
+    "cat": "Campus Parody",
+    "teaser": "A Wi-Fi god lives somewhere in the central library. When the signal drops, everyone raises their phones to the sky.",
+    "lore": "(Made-up story) The Wi-Fi god is actually a small router on the ceiling. The god plays no favorites. But when too many people gather in one spot, it tires. Pleasing it is simple: download big files at night, turn off unused devices, and now and then look up and say thanks.",
+    "src": "Made-up story. Unrelated to any real person, class, or lab; it pokes fun at situations, not people."
+   }
+  },
+  {
+   "id": "pd_groupchat",
+   "name": "읽지 않은 메시지 999+",
+   "cat": "캠퍼스 패러디",
+   "emoji": "💬",
+   "teaser": "학과 단톡방에 한 시간 만에 메시지가 999개 쌓였대. 결론은 한 줄이라나.",
+   "lore": "(지어낸 이야기) 999개의 메시지를 요약하면 이렇다. '내일 회의 없음.' 그 한 줄에 이르기까지 사람들은 날씨, 점심 메뉴, 고양이 사진 41장, 그리고 '회의가 있나요?'라는 질문 17번을 지나왔다. 단톡방의 결론은 늘 마지막에 있다. 그래서 다들 맨 아래로 내린다.",
+   "src": "지어낸 이야기. 실제 인물, 수업, 연구실과 관계없고, 사람이 아니라 상황을 놀린다.",
+   "steps": [
+    {
+     "at": {
+      "key": "SU"
+     },
+     "title": "휴대폰이 뜨겁다",
+     "txt": "학생회관에서 점심을 먹는데 주머니가 진동한다. 계속. 멈추지 않는다. 꺼내 보니 학과 단톡방, 읽지 않은 메시지 999+. 휴대폰이 살짝 따뜻하다.",
+     "choices": [
+      {
+       "label": "처음부터 읽는다",
+       "txt": "첫 메시지: '혹시 내일 회의 있나요?' 두 번째: '저도 궁금해요.' 세 번째: 고양이 사진. 갈 길이 멀다.",
+       "fx": {
+        "xp": 10,
+        "st": -5
+       },
+       "flag": "gc_read",
+       "en": {
+        "label": "Read from the beginning",
+        "txt": "First message: 'Is there a meeting tomorrow?' Second: 'I'm wondering too.' Third: a cat photo. Long road ahead."
+       }
+      },
+      {
+       "label": "맨 아래로 내린다",
+       "txt": "마지막 메시지: '그럼 내일 회의 없는 걸로!' 999개의 여정이 한 줄로 끝났다.",
+       "fx": {
+        "xp": 10
+       },
+       "flag": "gc_skip",
+       "en": {
+        "label": "Scroll to the bottom",
+        "txt": "Last message: 'So no meeting tomorrow!' A 999-message journey ending in one line."
+       }
+      }
+     ],
+     "en": {
+      "title": "Your Phone Is Hot",
+      "txt": "Eating lunch at the Student Union, your pocket vibrates. And keeps vibrating. Nonstop. You check: department group chat, 999+ unread. The phone is slightly warm."
+     }
+    },
+    {
+     "at": {
+      "dong": "63"
+     },
+     "if": {
+      "flag": "gc_read"
+     },
+     "title": "고양이 사진 41장",
+     "txt": "끝까지 읽는다. 중간에 고양이 사진이 41장 있다. 전부 같은 고양이다. 학과 건물 앞 고양이. 각도가 다 다르다. 이상하게 기운이 난다.",
+     "fx": {
+      "st": 10
+     },
+     "en": {
+      "title": "41 Cat Photos",
+      "txt": "You read to the end. There are 41 cat photos along the way. All the same cat. The cat in front of the department building. Every angle different. Oddly energizing."
+     }
+    },
+    {
+     "at": {
+      "key": "SU"
+     },
+     "title": "결론 한 줄",
+     "txt": "단톡방이 다시 조용해진다. 그때 메시지 하나. '혹시 내일 회의 있나요?' 1,000번째 메시지다. 처음 질문과 똑같다. 역사는 반복된다.",
+     "choices": [
+      {
+       "label": "\"없어요! 위에 결론 있어요\"",
+       "txt": "감사 이모티콘 30개가 달린다. 당신은 단톡방의 영웅이 되었다. 다음 999개까지.",
+       "fx": {
+        "xp": 15,
+        "rep": 2
+       },
+       "memo": "1,000번째 질문에 답해 단톡방 영웅이 되었다.",
+       "en": {
+        "label": "\"No! The conclusion's above\"",
+        "txt": "Thirty thank-you emoji pile on. You are the group chat's hero. Until the next 999.",
+        "memo": "Answered the 1,000th question and became the group chat hero."
+       }
+      },
+      {
+       "label": "공지 기능으로 결론을 고정한다",
+       "txt": "상단에 고정: '내일 회의 없음.' 다음 질문까지 걸린 시간 4분. 최고 기록이다.",
+       "fx": {
+        "xp": 15,
+        "skill": {
+         "talk": 3
+        }
+       },
+       "memo": "결론을 공지로 고정했다. 4분 버텼다.",
+       "en": {
+        "label": "Pin the conclusion as an announcement",
+        "txt": "Pinned to the top: 'No meeting tomorrow.' Time until the next question: 4 minutes. A record.",
+        "memo": "Pinned the conclusion. It held for 4 minutes."
+       }
+      }
+     ],
+     "en": {
+      "title": "One Line of Conclusion",
+      "txt": "The chat goes quiet. Then one message: 'Is there a meeting tomorrow?' The 1,000th message. Identical to the first. History repeats."
+     }
+    }
+   ],
+   "reward": {
+    "xp": 30,
+    "badge": [
+     "lg_pd_groupchat",
+     "999+ 생존"
+    ],
+    "memory": {
+     "t": "내일 회의 없음",
+     "txt": "999개 메시지의 결론은 맨 아래 한 줄이었다.",
+     "en": {
+      "t": "No Meeting Tomorrow",
+      "txt": "The conclusion of 999 messages was one line at the bottom."
+     }
+    },
+    "en": {
+     "badge": [
+      "lg_pd_groupchat",
+      "999+ Survivor"
+     ]
+    }
+   },
+   "en": {
+    "name": "999+ Unread Messages",
+    "cat": "Campus Parody",
+    "teaser": "The department group chat piled up 999 messages in an hour. The conclusion was one line.",
+    "lore": "(Made-up story) Summarized, the 999 messages say: 'No meeting tomorrow.' To reach that line, people passed through weather talk, lunch menus, 41 cat photos, and the question 'Is there a meeting?' 17 times. A group chat's conclusion is always at the end. That's why everyone scrolls to the bottom.",
+    "src": "Made-up story. Unrelated to any real person, class, or lab; it pokes fun at situations, not people."
+   }
   }
  ],
  "events": [
@@ -1072,6 +1611,70 @@
    "en": {
     "t": "\"Just One Last Thing\"",
     "b": "One minute before class ends, the professor picks up the chalk again."
+   }
+  },
+  {
+   "id": "pd_ev_chat",
+   "t": "단톡방 알림 폭탄",
+   "b": "주머니가 30초째 진동 중이다. 읽지 않은 메시지 412개.",
+   "roles": [
+    "student",
+    "grad",
+    "staff"
+   ],
+   "when": {
+    "chance": 0.25
+   },
+   "ch": [
+    {
+     "label": "맨 아래로 내린다",
+     "out": [
+      {
+       "txt": "결론: '취소요.' 412개가 세 글자가 됐다.",
+       "fx": {
+        "xp": 8
+       },
+       "en": {
+        "txt": "Conclusion: 'Cancelled.' 412 messages became one word."
+       }
+      }
+     ],
+     "en": {
+      "label": "Scroll to the bottom"
+     }
+    },
+    {
+     "label": "알림을 끈다",
+     "out": [
+      {
+       "p": 0.7,
+       "txt": "평화가 찾아왔다.",
+       "fx": {
+        "st": 8
+       },
+       "en": {
+        "txt": "Peace arrives."
+       }
+      },
+      {
+       "txt": "평화가 찾아왔는데, 중요한 공지 하나를 놓쳤다. 내일 아침 친구가 알려 준다.",
+       "fx": {
+        "st": 5,
+        "rep": 1
+       },
+       "en": {
+        "txt": "Peace arrives, but you missed one important notice. A friend tells you tomorrow morning."
+       }
+      }
+     ],
+     "en": {
+      "label": "Mute notifications"
+     }
+    }
+   ],
+   "en": {
+    "t": "Group Chat Notification Bomb",
+    "b": "Your pocket has been vibrating for 30 seconds. 412 unread messages."
    }
   },
   {
@@ -1353,6 +1956,43 @@
     "name": "The Remote on the Wall",
     "hint": "At the Graduate Research Building, type the temperature of peace as a number.",
     "txt": "A beep from somewhere. The AC sets to 26. The padded jackets by the window and the T-shirts by the door nod at once. Peace."
+   }
+  },
+  {
+   "id": "egg_pd_99",
+   "name": "마지막 1퍼센트",
+   "code": "99",
+   "at": {
+    "dong": "220"
+   },
+   "hint": "종합교육연구동에서 업로드가 멈추는 숫자를 쳐 봐.",
+   "txt": "모니터 구석에서 작은 빛이 손을 흔든다. \"오늘은 하루 일찍 냈구나. 배고프지만 기뻐.\"",
+   "fx": {
+    "xp": 12,
+    "st": 10
+   },
+   "en": {
+    "name": "The Last 1 Percent",
+    "hint": "At the General Education Research Building, type the number where uploads freeze.",
+    "txt": "A tiny light waves from a corner of the monitor. \"You submitted a day early today. I'm hungry, but happy.\""
+   }
+  },
+  {
+   "id": "egg_pd_wifi",
+   "name": "신호 다섯 칸",
+   "code": "wifi",
+   "at": {
+    "dong": "62"
+   },
+   "hint": "중앙도서관에서 신의 이름을 영어로 불러 봐.",
+   "txt": "휴대폰 신호가 다섯 칸으로 차오른다. 3초 뒤 다시 두 칸. 신은 바쁘다.",
+   "fx": {
+    "xp": 10
+   },
+   "en": {
+    "name": "Five Bars",
+    "hint": "At the central library, call the god's name in English.",
+    "txt": "Your signal fills to five bars. Three seconds later, back to two. The god is busy."
    }
   },
   {

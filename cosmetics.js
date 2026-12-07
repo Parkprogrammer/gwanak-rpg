@@ -107,7 +107,7 @@ const IT=[
  ["beadhand","hand","📿",L("손에 든 단주","Short prayer beads in hand"),1,{role:["monk"]}],
  ["flashlight","hand","🔦",L("탐사대 손전등","Expedition flashlight"),2,{quest:"bunker_deep"}],
  ["pdumbrella","hand","☂️",L("분실물 아님 우산","Not-lost-property umbrella"),2,{quest:"pd_umbrella"}],
- ["pdcoupon","hand","🎟️",L("전설 등급 학식 쿠폰","Legendary-tier cafeteria coupon"),1,{quest:"pd_sommelier"}],
+ ["pdcoupon","hand","🎟️",L("전설 등급 학식 쿠폰","Legendary-tier cafeteria coupon"),1,{quest:"pd_lootbox"}],
  // 친구
  ["petmagpie","pet","🐦",L("까치","Magpie"),2,{title:"dawn"}],
  ["petchip","pet","🐿️",L("다람쥐","Chipmunk"),2,{title:"squirrel"}],

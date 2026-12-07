@@ -249,7 +249,8 @@ function refresh(force){
     if(ri>=RACK_MAX&&ei>=EB_MAX&&si>=SH_MAX)break;
     const st=stock(sp),R=seeded(hash(sp.id)+29);
     const [cx,cz]=sp._c||(sp._c=clearAt(sp.x,sp.z));
-    const y=T(()=>G.hAt(cx,cz),0);
+    const y=T(()=>G.standingHeight(cx,cz),null);   // 포장면 위에 세운다. hAt 은 지형이라 길 밑으로 묻힌다
+    const gy=(y==null||!isFinite(y))?T(()=>G.hAt(cx,cz),0):y;
     const gone=(rented&&rented.id===sp.id)?rented.kind:null;   // 내가 타고 나온 한 대는 자리에 없다
     const nm=spotName(sp);
     if(sp.k==="pm"){                       // 킥보드 주차구역: 킥보드와 전기자전거가 섞여 선다
@@ -259,19 +260,19 @@ function refresh(force){
       for(let k=0;k<list.length;k++){
         const kind=list[k],lx=(k-(list.length-1)/2)*GAP;
         const x=cx+lx*c,z=cz-lx*sn,ry2=ry+(R()-0.5)*0.2;
-        if(kind==="ebike"){if(!ebIM||ei>=EB_MAX)continue;put(ebIM,ei++,x,y,z,ry2);}
-        else{if(!shIM||si>=SH_MAX)continue;put(shIM,si++,x,y,z,ry2);}
+        if(kind==="ebike"){if(!ebIM||ei>=EB_MAX)continue;put(ebIM,ei++,x,gy,z,ry2);}
+        else{if(!shIM||si>=SH_MAX)continue;put(shIM,si++,x,gy,z,ry2);}
         PLACED.push({kind,x,z,id:sp.id,name:nm});
       }
       continue;
     }
     if(ri>=RACK_MAX)continue;              // 거치대, 대여소: 공유 자전거
     const ry=R()*Math.PI,c=Math.cos(ry),sn=Math.sin(ry);
-    put(rackIM,ri++,cx,y,cz,ry);
+    put(rackIM,ri++,cx,gy,cz,ry);
     let n=st.cycle||0;if(gone==="cycle")n--;
     for(let k=0;k<n&&bi<BIKE_MAX;k++){
       const lx=(k-(n-1)/2)*0.8,x=cx+lx*c,z=cz-lx*sn;
-      put(bikeIM,bi++,x,y,z,ry+(R()-0.5)*0.14);
+      put(bikeIM,bi++,x,gy,z,ry+(R()-0.5)*0.14);
       PLACED.push({kind:"cycle",x,z,id:sp.id,name:nm});
     }
   }

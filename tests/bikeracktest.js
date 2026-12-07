@@ -120,7 +120,11 @@ const results=[];const ok=(n,c,i="")=>{results.push(c);console.log(c?"PASS":"FAI
       const read=async k=>{await window.__standBy(k);
         const got=window.Move.ride(true);
         // 느린 기기에서는 탄 뒤 한 프레임도 안 그렸을 수 있다. 자세가 잡힐 때까지 기다린다
-        for(let i=0;i<30;i++){await sleep(200);const r0=rig();if(r0&&Math.abs(r0.lL.rotation.x)>0.05)break;}
+        // 자세가 부드럽게 잡히므로 값이 멈출 때까지 기다린다
+        let prev=null;
+        for(let i=0;i<40;i++){await sleep(200);const r0=rig();if(!r0)continue;
+          const v=r0.lL.rotation.x;
+          if(prev!==null&&Math.abs(v-prev)<0.002&&Math.abs(v)>0.05)break;prev=v;}
         const r=rig(),st=window.Move.scooterState();
         const v={got,kind:window.Move.S.vehicle,riding:st.riding,pay:__g.P.pay,
           lL:+r.lL.rotation.x.toFixed(3),lR:+r.lR.rotation.x.toFixed(3),aL:+r.aL.rotation.x.toFixed(3)};
@@ -193,7 +197,7 @@ const results=[];const ok=(n,c,i="")=>{results.push(c);console.log(c?"PASS":"FAI
     });
     ok("한 주차구역에서도 바로 앞에 선 탈것을 빌린다",
       !!pick.skip||(pick.share.kind==="share"&&pick.ebike.kind==="ebike"
-        &&pick.share.btn.ico==="🛴"&&pick.ebike.btn.ico==="⚡"),pick);
+        &&pick.share.btn.ico==="🛴"&&pick.ebike.btn.ico==="🚴"),pick);
 
     // 구역 밖에서는 내릴 수도 없다: 탈것을 바꿔서 빠져나가지 못하고, 두고 가면 견인료를 낸다
     const away=await p.evaluate(async()=>{

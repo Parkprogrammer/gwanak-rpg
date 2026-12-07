@@ -25,7 +25,8 @@
 "use strict";
 if(window.BikeRack)return;
 
-const L=(k,e,...a)=>{let s=window.I18N&&I18N.L?I18N.L(k,e):k;if(a.length){let i=0;s=s.replace(/\{[s#]\}/g,()=>a[i]==null?"":String(a[i++]));}return s;};
+const L=(k,e,...a)=>{let s=window.I18N&&I18N.L?I18N.L(k,e):k;
+  if(a.length){let i=0;s=s.replace(/\{[s#]\}/g,()=>{const v=a[i++];return v==null?"":String(v);});}return s;};
 const T=(f,d)=>{try{const v=f();return v===undefined?d:v;}catch(_){return d;}};
 const toast=t=>{try{window.__g.toast(t);}catch(_){}};
 
@@ -358,20 +359,10 @@ function pay(n){
 
 function onRide(on){
   if(!G||!G.P)return;
-  const P=G.P,sh=T(()=>window.Move.scooterState(),null);
-  const kind=T(()=>window.Move.S.vehicle,"");
-  const shared=!!T(()=>window.Move.VEH[kind].share,false);
+  const P=G.P,kind=T(()=>window.Move.S.vehicle,"");
+  // 내릴 때만, 공유 탈것만 본다. 내 자전거는 어디 세워도 벌금이 없다
+  if(on||!T(()=>window.Move.VEH[kind].share,false))return;
   const near=parkable(P.x,P.z,kind);
-  if(on){
-    if(!near){
-      const n=zoneNear(P.x,P.z,kind);
-      if(n)toast(L("🅿️ 가장 가까운 주차구역은 {s}, {#}m","🅿️ Nearest parking zone: {s}, {#}m away",
-        spotName(n.spot),Math.round(n.dist)));
-    }
-    return;
-  }
-  // 내렸다. 공유 킥보드만 견인 대상이고, 내 자전거는 어디 세워도 벌금이 없다.
-  if(!shared)return;
   if(near){
     rented=null;lastAt=null;try{refresh(true);}catch(_){}
     pay(TIP);

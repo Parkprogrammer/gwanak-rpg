@@ -47,7 +47,7 @@ const VEH={share:{name:"공유 킥보드",icon:"🛴",mult:3,up:3,down:2,downMax
 const SV=()=>VEH[S.vehicle]||VEH.share;                       // 지금 고른 탈것
 const FARE=()=>Object.assign({},SHARE,SV().fare||null);       // 탈것마다 요금과 배터리가 다르다
 let G=null;
-const st={phys:{},prev:null,auto:false,lock:false,sprint:false,joyRun:false,runTo:false,wrote:false,ride:false,rideOk:true,stepsMsg:0,lastTapW:0,lastTapShift:0,hist:[],myJoy:{on:false},curAlt:0,vMesh:null,vKind:null,ring:null,lastPick:null,intercept:null};
+const st={cool:{},phys:{},prev:null,auto:false,lock:false,sprint:false,joyRun:false,runTo:false,wrote:false,ride:false,rideOk:true,stepsMsg:0,lastTapW:0,lastTapShift:0,hist:[],myJoy:{on:false},curAlt:0,vMesh:null,vKind:null,ring:null,lastPick:null,intercept:null};
 const free={on:false,noclip:false,fly:false,alt:25,mult:1};
 const MV={get S(){return S;},free,mult:1,on};
 const typing=e=>{const t=e&&e.target;return !!(t&&/INPUT|TEXTAREA|SELECT/.test(t.tagName));};
@@ -182,14 +182,22 @@ const isPres=()=>{try{return !!(window.President&&President.on);}catch(_){return
 const nightNow=()=>{try{const h=G.hourOf();return h>=22||h<4;}catch(_){return false;}};
 const payMoney=n=>{if(!n)return;try{if(window.RPG&&RPG._&&RPG._.pay)RPG._.pay(-n);else G.P.pay-=n;}catch(_){G.P.pay-=n;}try{G.markSide&&G.markSide();}catch(_){}};
 function balanceGate(o){try{const B=window.Balance;if(B&&typeof B.gate==="function"){const r=B.gate("scooter",o);if(r===false)return {ok:false,msg:"지금은 공유 킥보드를 탈 수 없어요"};if(r&&r.ok===false)return {ok:false,msg:r.msg||r.reason||"지금은 공유 킥보드를 탈 수 없어요"};}}catch(_){}return {ok:true};}
+const coolOf=k=>(st.cool&&st.cool[k])||0;   // 그 탈것의 충전 끝나는 시각(게임 분)
 function shareStart(){const P=G.P;if(isPres()){st.share={t0:G.t,bill:G.t,fare:0,free:true};return true;}
   const F=FARE(),V=SV();
-  if(st.coolUntil&&G.t<st.coolUntil){toast(L("🔋 {s} 충전 중, {#}분 뒤에 탈 수 있어요","🔋 {s} is charging, ready to ride in {#} min",V.name,Math.ceil(st.coolUntil-G.t)));return false;}
+  const cu=coolOf(S.vehicle);
+  if(cu>G.t){toast(L("🔋 {s} 충전 중, {#}분 뒤에 탈 수 있어요","🔋 {s} is charging, ready to ride in {#} min",V.name,Math.ceil(cu-G.t)));return false;}
   const per=Math.round(F.perMin*(nightNow()?F.night:1));const need=F.unlock+per;
   if(P.pay<Cheat.need(need)){toast(`관악페이가 모자라요, 잠금 해제 ${F.unlock}원 + 1분 ${per}원`);return false;}
   const g=balanceGate({unlock:F.unlock,perMin:per,battery:F.battery,pay:P.pay});if(!g.ok){toast(g.msg);return false;}
   payMoney(F.unlock);st.share={t0:G.t,bill:G.t,fare:F.unlock,per};
-  if(!S.helmet){S.helmet=true;save();try{G.cardOpen("🪖 헬멧 착용!","공유 킥보드 첫 탑승",`<p>안전 운행하세요. 헬멧을 꼭 쓰고, 사람 많은 길에서는 천천히. 사람과 부딪히면 속도가 줄어요.</p><p class="note">요금: 잠금 해제 ${SHARE.unlock}원 + 게임 1분당 ${SHARE.perMin}원 (밤 22~04시 할증 20%), 배터리 게임 ${SHARE.battery}분, 다 쓰면 ${SHARE.cool}분 충전, 건물 안, 계단, 잔디 위는 못 타요, <kbd>B</kbd>로 반납</p>`);G.act("헬멧 썼어요!",G.closeCard,true);}catch(_){}}
+  if(!S.helmet){S.helmet=true;save();try{
+    // 요금과 배터리는 탈것마다 다르다. 처음 빌린 그 탈것 기준으로 알려 준다
+    const t=V.pedal?L("대여 시간 게임 {#}분, 시간이 끝나면 바로 다시 빌릴 수 있어요","Rental time {#} min of game time, and you can rent again right away",F.battery)
+                   :L("배터리 게임 {#}분, 다 쓰면 {#}분 충전","Battery lasts {#} min of game time, then {#} min of charging",F.battery,F.cool);
+    G.cardOpen("🪖 "+L("헬멧 착용!","Helmet on!"),L("{s} 첫 탑승","First ride on the {s}",V.name),
+      `<p>${E(L("안전 운행하세요. 헬멧을 꼭 쓰고, 사람 많은 길에서는 천천히. 사람과 부딪히면 속도가 줄어요.","Ride safely. Keep the helmet on, and slow down on busy paths. Bumping into people slows you down."))}</p><p class="note">${E(L("요금: 잠금 해제 {#}원 + 게임 1분당 {#}원 (밤 22~04시 할증 20%), {s}, 건물 안, 계단, 잔디 위는 못 타요, B로 반납","Fare: {#} won to unlock + {#} won per minute of game time (20% more from 22:00 to 04:00), {s}. No riding indoors, on stairs or on grass. Press B to return it.",F.unlock,F.perMin,t))}</p>`);
+    G.act(L("헬멧 썼어요!","Helmet on!"),G.closeCard,true);}catch(_){}}
   else toast("🪖 헬멧 착용! 안전 운행하세요");return true;}
 function shareEnd(why){const sh=st.share;st.share=null;if(!sh)return;const mins=Math.max(0,G.t-sh.t0);const V=sh.v||SV();
   toast(V.icon+" "+L("{s} 반납, {#}분, {s}","{s} returned, {#} min, {s}",V.name,Math.round(mins),sh.free?"👑 무료":sh.fare.toLocaleString()+"원")+(why?" ("+why+")":""));}
@@ -201,13 +209,13 @@ function shareTick(blocked){const sh=st.share;if(!sh)return;
   if(sh.free)return;
   const F=FARE();
   while(G.t-sh.bill>=1){sh.bill+=1;const per=Math.round(F.perMin*(nightNow()?F.night:1));if(G.P.pay<Cheat.need(per)){endShare("잔액 부족");return;}payMoney(per);sh.fare+=per;}
-  if(G.t-sh.t0>=F.battery){const V=SV();st.coolUntil=F.cool?G.t+F.cool:0;
+  if(G.t-sh.t0>=F.battery){const V=SV();st.cool[S.vehicle]=F.cool?G.t+F.cool:0;
     endShare(V.pedal?L("대여 시간 끝","rental time up"):L("배터리 바닥","battery empty"));
     toast(V.pedal?L("⏰ 대여 시간이 끝났어요. 다시 빌릴 수 있어요","⏰ Your rental time is up. You can rent again")
                  :L("🔋 배터리가 다 됐어요. {#}분 충전 뒤에 다시 탈 수 있어요","🔋 Battery is empty. You can ride again after {#} min of charging",F.cool));}}
 function scooterState(){const sh=st.share,t=G?G.t:0;const pres=isPres(),V=SV(),F=FARE();return {on:!!(st.ride&&V.share),riding:riding()&&V.share,president:pres,kind:S.vehicle,name:V.name,
   battery:sh?(sh.free?1:Math.max(0,1-(t-sh.t0)/F.battery)):1,minsLeft:sh?(sh.free?Infinity:Math.max(0,F.battery-(t-sh.t0))):F.battery,fare:sh?sh.fare:0,
-  cooldown:st.coolUntil&&t<st.coolUntil&&!pres?st.coolUntil-t:0,cost:{unlock:pres?0:F.unlock,perMin:pres?0:Math.round(F.perMin*(nightNow()?F.night:1))},mult:V.mult};}
+  cooldown:(!pres&&coolOf(S.vehicle)>t)?coolOf(S.vehicle)-t:0,cost:{unlock:pres?0:F.unlock,perMin:pres?0:Math.round(F.perMin*(nightNow()?F.night:1))},mult:V.mult};}
 // 사람 NPC와 부딪히면 속도 줄이기
 let bumpT=0;
 function npcBump(){const P=G.P;let m=1;const fx=Math.sin(P.yaw),fz=Math.cos(P.yaw);for(const n of G.npcs){if(!n.vis)continue;const dx=n.x-P.x,dz=n.z-P.z;if(Math.abs(dx)>2.6||Math.abs(dz)>2.6)continue;const d=Math.hypot(dx,dz);if(d<2.4&&(dx*fx+dz*fz)>-0.3){m=0.3;
@@ -221,7 +229,10 @@ function setRide(v,force){const nv=v===undefined?!st.ride:!!v;if(nv===st.ride)re
   if(nv){const P=G.P;if(P.inside||P.riding||(window.Taxi&&Taxi.riding&&Taxi.riding())||(window.Vehicles&&Vehicles.riding&&Vehicles.riding())){toast("밖에서 걸을 때만 탈 수 있어요");return false;}if(onSteps(P.x,P.z)||(V.share&&onGrass(P.x,P.z))){toast("계단, 잔디 위에서는 못 타요. 길로 나가 주세요");return false;}
     // 선 자리가 주는 탈것으로 맞춘다. 거치대는 공유 자전거, 주차구역은 킥보드와 전기자전거
     if(V.share){const want=zoneWants();
-      if(want&&want!==S.vehicle){set("vehicle",want);return setRide(true);}}
+      // 한 번만 맞춘다. set 이 어떤 이유로 안 먹어도 여기서 맴돌지 않게
+      if(want&&want!==S.vehicle&&!st.picking){
+        st.picking=true;set("vehicle",want);
+        try{return setRide(true);}finally{st.picking=false;}}}
     if(V.share){const q=brGate("start",P.x,P.z);if(q){toast(q);return false;}}
     if(V.share&&!shareStart())return false;if(st.share)st.share.v=V;
     try{window.BikeRack&&BikeRack.took&&BikeRack.took(P.x,P.z,S.vehicle);}catch(_){}}
@@ -349,7 +360,7 @@ function buildUI(){css();
   syncBtns();}
 let chipKey="";
 function hudChip(){const c=$("mv-chip");if(!c)return;const a=[];if(G&&G.fpv)a.push("👁️ "+L("1인칭","1st-Person"));if(st.ride){const V=VEH[S.vehicle];let t=st.rideOk?`${V.icon} ${V.name}`:`${V.icon} 내려서 끄는 중`;if(V.share&&st.share){const ss=scooterState();t+=ss.president?", 👑 무료":`, ${V.pedal?"⏰":"🔋"}${Math.round(ss.battery*100)}%, ${ss.fare.toLocaleString()}원${nightNow()?" 🌙":""}`;}a.push(t);}
-  else{const ss=G?scooterState():null;if(ss&&ss.cooldown>0)a.push(`🔋 킥보드 충전 ${Math.ceil(ss.cooldown)}분`);}if(st.auto)a.push("⇡ 자동 달리기");if(st.lock)a.push("🏃 달리기 고정");
+  else{const ss=G?scooterState():null;if(ss&&ss.cooldown>0)a.push(L("🔋 {s} 충전 {#}분","🔋 {s} charging, {#} min",SV().name,Math.ceil(ss.cooldown)));}if(st.auto)a.push("⇡ 자동 달리기");if(st.lock)a.push("🏃 달리기 고정");
   if(free.fly)a.push(`🕊️ 비행 ${Math.round(free.alt)}m`);else if(free.noclip)a.push("👻 벽 통과");if((free.on?free.mult:MV.mult)>1)a.push(`⚡ ×${free.on?free.mult:MV.mult}`);
   const k=a.join("|");if(k===chipKey)return;chipKey=k;c.innerHTML=a.map(x=>`<span>${E(x)}</span>`).join("");}
 function syncBtns(){const r=$("mv-ride"),a=$("mv-auto"),f=$("mv-fpv"),fb=$("fpvBtn"),on=!!(G&&G.fpv);

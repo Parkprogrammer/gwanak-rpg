@@ -29,13 +29,14 @@ const T=(f,d)=>{try{const v=f();return v===undefined?d:v;}catch(_){return d;}};
 const toast=t=>{try{window.__g.toast(t);}catch(_){}};
 
 const ZONE=12;      // 이 거리 안이면 주차구역에 세운 것으로 본다(m)
+const REACH=5;      // 이 거리 안에 선 탈것만 "내 앞"으로 본다. 버튼과 B 가 쓴다(m)
 const FEE=2000;     // 구역 밖에 버리고 갔을 때 견인료(원)
 const TIP=1000;     // 구역에 제대로 세우면 돌려주는 보증금(원)
 const FAR=260;      // 이보다 멀면 바닥 표시를 숨긴다(m)
 
-const API=window.BikeRack={ready:false,FEE,ZONE,
+const API=window.BikeRack={ready:false,FEE,ZONE,REACH,
   spots:()=>SPOTS.slice(),count:()=>SPOTS.length,
-  nearest,inZone,gate,took,at,offer,stock,
+  nearest,inZone,gate,took,at,offer,closest,stock,
   props:()=>({rack:rackIM?rackIM.count:0,bike:bikeIM?bikeIM.count:0,ebike:ebIM?ebIM.count:0,
               share:shIM?shIM.count:0,placed:PLACED.length})};
 
@@ -48,6 +49,7 @@ async function load(){
     if(!r.ok)throw new Error("HTTP "+r.status);
     const d=await r.json();
     SPOTS=(d.spots||[]).filter(s=>isFinite(s.x)&&isFinite(s.z));
+    spread();
     API.attr=d.attr||"";
   }catch(e){console.warn("[BIKERACK] shared-parking.json",e);SPOTS=[];}
   return SPOTS.length;
@@ -73,6 +75,22 @@ function parkable(x,z,kind){
   return best;
 }
 
+/* 실제 자료에는 거치대와 킥보드 주차구역이 2m 거리로 겹친 곳이 있다(경영대 58동).
+   그대로 두면 소품이 포개지고 한 걸음에 버튼이 🚲 와 ⚡ 사이를 오간다. 조금씩 떼어 놓는다. */
+function spread(){
+  const MIN=11;
+  for(let i=0;i<SPOTS.length;i++)for(let j=i+1;j<SPOTS.length;j++){
+    const a=SPOTS[i],b=SPOTS[j];
+    if((a.k==="pm")===(b.k==="pm"))continue;      // 같은 쪽(둘 다 공유 자전거 자리)은 둔다
+    let dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);
+    if(d>=MIN)continue;
+    if(d<0.01){dx=1;dz=0;d=1;}
+    const k=(MIN-d)/2/d;
+    a.x-=dx*k;a.z-=dz*k;b.x+=dx*k;b.z+=dz*k;
+    a._c=b._c=null;
+  }
+}
+
 /* 이 자리에 세워 둔 공유 탈것. 자리 id 로 정해지니 갈 때마다 같다 */
 function stock(sp){
   if(sp._st)return sp._st;
@@ -82,12 +100,14 @@ function stock(sp){
   else sp._st={cycle:2+Math.floor(R()*4)};                 // 거치대, 대여소는 공유 자전거
   return sp._st;
 }
-/* 지금 내 앞에 실제로 서 있는 공유 탈것 한 대. 버튼이 보여 주고 B 가 이걸 탄다 */
-function offer(x,z){
-  let best=null,bd=ZONE;
+/* 가장 가까이 세워 둔 공유 탈것 한 대(거리 제한 없이) */
+function closest(x,z){
+  let best=null,bd=1e9;
   for(const p of PLACED){const d=Math.hypot(p.x-x,p.z-z);if(d<bd){bd=d;best=p;}}
   return best?{kind:best.kind,name:best.name,id:best.id,dist:bd}:null;
 }
+/* 지금 내 앞(REACH 안)에 서 있는 공유 탈것. 버튼이 보여 주고 B 가 이걸 탄다 */
+function offer(x,z){const c=closest(x,z);return c&&c.dist<=REACH?c:null;}
 
 /* 지금 선 자리가 거치대인지 킥보드 주차구역인지. UI 와 movement.js 가 쓴다 */
 function at(x,z){
@@ -269,8 +289,13 @@ function gate(phase,x,z,kind){
   if(!V||!V.share)return null;                 // 내 자전거는 아무 데서나
   const near=parkable(x,z,kind);
   if(near){askedAt=0;
-    if(phase==="start"&&!offer(x,z))
-      return L("🅿️ {s}에 지금 세워 둔 게 없어요","🅿️ Nothing is parked at {s} right now",spotName(near.spot));
+    if(phase==="start"&&!offer(x,z)){
+      const c=closest(x,z);
+      const V2=c&&T(()=>window.Move.VEH[c.kind],null);
+      return (c&&c.dist<=ZONE*2)
+        ? L("{s} 세워 둔 {s} 옆까지 가서 B ({#}m)","{s} Walk up to the parked {s} and press B ({#}m)",
+            (V2&&V2.icon)||"🚲",(V2&&V2.name)||L("공유 자전거","Shared Bike"),Math.round(c.dist))
+        : L("🅿️ {s}에 지금 세워 둔 게 없어요","🅿️ Nothing is parked at {s} right now",spotName(near.spot));}
     return null;}
   const n=zoneNear(x,z,kind);
   const where=n?L(" 가장 가까운 곳은 {s}, {#}m","Nearest: {s}, {#}m away",spotName(n.spot),Math.round(n.dist)):"";

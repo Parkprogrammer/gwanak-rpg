@@ -263,11 +263,12 @@ function ctxTick(){const h=$("hint"),m=$("hx-main"),c=$("hx-ctx");if(!h||!m)retu
 function scootBtn(sc,st){
   const V=T(()=>Move.VEH[Move.S.vehicle],null);if(!V)return;
   const o=(st.ride||!V.share)?null:T(()=>BikeRack.offer(__g.P.x,__g.P.z),null);
-  const W=o?T(()=>Move.VEH[o.kind],V):V;
-  let ico=(W&&W.icon)||V.icon,lab=(W&&W.name)||V.name;
-  if(st.ride)
-    {ico=V.icon;lab=V.share?L("반납","Return"):L("내리기","Get off");}
-  else if(o)lab=L("{s} 빌리기","Rent the {s}").replace("{s}",lab);
+  let ico,lab;
+  if(st.ride){ico=V.icon;lab=V.share?L("반납","Return"):L("내리기","Get off");}
+  else if(o){const W=T(()=>Move.VEH[o.kind],V)||V;ico=W.icon;
+    lab=L("{s} 빌리기","Rent the {s}").replace("{s}",W.name);}
+  else if(!V.share){ico=V.icon;lab=V.name;}                 // 내 자전거는 어디서나 탄다
+  else{ico="🅿️";lab=L("빌릴 곳 찾기","Find a rental spot");}  // 옆에 아무것도 없을 때
   if(sc.dataset.lab===lab&&sc.dataset.ico===ico)return;
   sc.dataset.lab=lab;sc.dataset.ico=ico;
   sc.firstChild.textContent=ico;

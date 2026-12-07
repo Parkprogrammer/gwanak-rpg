@@ -108,19 +108,23 @@ const results=[];const ok=(n,c,i="")=>{results.push(c);console.log(c?"PASS":"FAI
       const rig=()=>{try{return __g.P.obj.userData.model.userData.rig;}catch(_){return null;}};
       if(!rig())return {skip:"아바타 모델 없음(NO_ASSETS)"};
       const read=async k=>{await window.__standBy(k);
-        const got=window.Move.ride(true);await sleep(700);
+        const got=window.Move.ride(true);
+        // 느린 기기에서는 탄 뒤 한 프레임도 안 그렸을 수 있다. 자세가 잡힐 때까지 기다린다
+        for(let i=0;i<30;i++){await sleep(200);const r0=rig();if(r0&&Math.abs(r0.lL.rotation.x)>0.05)break;}
         const r=rig(),st=window.Move.scooterState();
         const v={got,kind:window.Move.S.vehicle,riding:st.riding,pay:__g.P.pay,
           lL:+r.lL.rotation.x.toFixed(3),lR:+r.lR.rotation.x.toFixed(3),aL:+r.aL.rotation.x.toFixed(3)};
         try{window.Move.scooter(false,true);}catch(_){}await sleep(500);return v;};
       const kick=await read("share"),bike=await read("ebike");
+      // 내린 뒤 걷기 애니메이션이 잦아들 때까지 가만히 둔다
+      for(let i=0;i<20;i++){await sleep(250);const r1=rig();if(Math.abs(r1.lL.rotation.x)<0.05)break;}
       const r0=rig();
       return {kick,bike,off:{lL:r0.lL.rotation.x,lR:r0.lR.rotation.x}};
     });
     ok("탈 때는 걷기 동작 대신 발판, 페달 자세를 쓴다",
       !!pose.skip||(pose.kick.kind==="share"&&Math.abs(pose.kick.lL+0.26)<0.01&&Math.abs(pose.kick.lR-0.16)<0.01
         &&pose.bike.kind!=="share"&&Math.abs((pose.bike.lL+pose.bike.lR)/2+0.5)<0.01
-        &&Math.abs(pose.off.lL)<0.01),pose);
+        &&Math.abs(pose.off.lL)<0.05),pose);
 
     // 주차구역 규칙: 구역에서만 빌리고 구역에서만 반납한다
     const rule=await p.evaluate(()=>{

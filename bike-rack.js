@@ -79,7 +79,7 @@ function parkable(x,z,kind){
 }
 
 /* 실제 자료에는 거치대와 킥보드 주차구역이 2m 거리로 겹친 곳이 있다(경영대 58동).
-   그대로 두면 소품이 포개지고 한 걸음에 버튼이 🚲 와 ⚡ 사이를 오간다. 조금씩 떼어 놓는다. */
+   그대로 두면 소품이 포개지고 한 걸음에 버튼이 🚲 와 🚴 사이를 오간다. 조금씩 떼어 놓는다. */
 function spread(){
   const MIN=11;
   for(let i=0;i<SPOTS.length;i++)for(let j=i+1;j<SPOTS.length;j++){

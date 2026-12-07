@@ -40,10 +40,10 @@ const emit=(k,...a)=>{for(const f of LS[k]||[])try{f(...a);}catch(e){console.war
 const SHARE={unlock:500,perMin:100,battery:15,cool:10,night:1.2};
 const VEH={share:{name:"공유 킥보드",icon:"🛴",mult:3,up:3,down:2,downMax:0.6,share:true},
   // 전기자전거: 관악 언덕을 모터로 올라가니 오르막에 가장 강하다(up이 작을수록 덜 느려진다). 대신 요금이 비싸고 배터리가 크다
-  ebike:{name:"공유 전기자전거",icon:"⚡",mult:3.4,up:1.6,down:3,downMax:0.75,share:true,fare:{unlock:600,perMin:130,battery:25,cool:8}},
+  ebike:{name:"공유 전기자전거",icon:"🚴",mult:3.4,up:1.6,down:3,downMax:0.75,share:true,fare:{unlock:600,perMin:130,battery:25,cool:8}},
   // 공유 자전거: 따릉이처럼 페달로 간다. 거치대에서 빌리고 거치대에 반납한다. 배터리 대신 대여 시간
   cycle:{name:"공유 자전거",icon:"🚲",mult:2.8,up:5,down:3.5,downMax:0.8,share:true,pedal:true,fare:{unlock:300,perMin:60,battery:60,cool:0}},
-  bike:{name:"내 자전거",icon:"🚲",mult:2.8,up:5,down:3.5,downMax:0.8}};
+  bike:{name:"내 자전거",icon:"🚵",mult:2.8,up:5,down:3.5,downMax:0.8}};
 const SV=()=>VEH[S.vehicle]||VEH.share;                       // 지금 고른 탈것
 const FARE=()=>Object.assign({},SHARE,SV().fare||null);       // 탈것마다 요금과 배터리가 다르다
 let G=null;
@@ -369,7 +369,7 @@ function openSettings(){if(!G)return;const seg=(k,opts)=>`<span class="seg">${op
    <dt><kbd>CapsLock</kbd></dt><dd>달리기 고정 (Shift 두 번 톡톡도 됨, 고정 중 Shift는 걷기)</dd><dt><kbd>W</kbd><kbd>W</kbd></dt><dd>두 번 톡톡 누르고 있으면 달리기</dd>
    <dt>더블클릭</dt><dd>그 지점까지 달려가기 (휴대폰은 길게 누르기)</dd><dt><kbd>M</kbd> 지도</dt><dd>빈 곳을 눌러도 '여기로 걷기'</dd></dl>
    <div style="margin:6px 0"><button type="button" id="mv-fpv-tog" class="${G.fpv?"on":""}">👁️ ${E(G.fpv?L("지금: 1인칭 시점 (누르면 3인칭)","Current: 1st-Person (tap for 3rd-Person)"):L("1인칭 시점 켜기","Turn on 1st-Person View"))}</button></div>
-   <div>탈것 ${seg("vehicle",[["share","🛴 공유 킥보드 ×3 (유료)"],["ebike",E(L("⚡ 공유 전기자전거 ×3.4 (유료, 언덕에 강함)","⚡ Shared e-bike ×3.4 (paid, strong uphill)"))],["cycle",E(L("🚲 공유 자전거 ×2.8 (유료, 거치대에서)","🚲 Shared bike ×2.8 (paid, from racks)"))],["bike","🚲 내 자전거 ×2.8 (무료)"]])}</div>
+   <div>탈것 ${seg("vehicle",[["share","🛴 공유 킥보드 ×3 (유료)"],["ebike",E(L("🚴 공유 전기자전거 ×3.4 (유료, 언덕에 강함)","🚴 Shared e-bike ×3.4 (paid, strong uphill)"))],["cycle",E(L("🚲 공유 자전거 ×2.8 (유료, 거치대에서)","🚲 Shared bike ×2.8 (paid, from racks)"))],["bike",E(L("🚵 내 자전거 ×2.8 (무료)","🚵 My bike ×2.8 (free)"))]])}</div>
    <p class="note">공유 킥보드: 잠금 해제 ${SHARE.unlock}원 + 게임 1분당 ${SHARE.perMin}원(밤 22~04시 할증 20%), 배터리 게임 ${SHARE.battery}분, 다 쓰면 ${SHARE.cool}분 충전. 잔디, 계단, 건물 안은 못 타고, 사람과 부딪히면 느려져요. 총장은 무료, 무제한. 자전거는 공짜지만 오르막이 힘든 대신 내리막에서 아주 빨라요.</p>
    ${chk("slope","오르막, 계단 보정 (덜 느려짐)")}${chk("slide","벽에 비스듬히 부딪히면 벽 따라 미끄러지기")}${chk("dblRun","두 번 톡톡 달리기 (W, Shift)")}${chk("tapRun","더블클릭, 길게 누르기로 달려가기")}${chk("marker","목적지 링 표시")}
    <h4 style="margin:8px 0 2px">휴대폰 조이스틱</h4>

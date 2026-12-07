@@ -58,5 +58,15 @@
    "text": "Added Danfung Engineering Band to the club list. Join at the Student Center and enjoy band activities.",
    "into": "New club"
   }
+ },
+ {
+  "date": "2026-12-07",
+  "nick": "아잉",
+  "text": "바나나를 건네며 \"나한테 반하나?\" 했더니 돌아온 대답은? \"바나나는 잘 먹을게\"",
+  "into": "아재 교수 퀴즈",
+  "en": {
+   "text": "I handed over a banana and asked, \"Do I a-peel to you?\" The reply: \"Thanks for the banana\"",
+   "into": "Dad-joke professor quiz"
+  }
  }
 ]

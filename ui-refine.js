@@ -138,6 +138,25 @@ html body .ui-ov:not([hidden]){z-index:65!important}
 body.touch #hx-more .hx-grid.rf-list kbd{display:none!important}
 @media (max-width:760px){#hx-more .hx-grid.rf-list{grid-template-columns:1fr 1fr!important}}
 
+
+/* 게임이 다 뜬 뒤 붙는 것들(쉬는 틈 모듈)도 같은 모양으로 */
+html body #ob-panel{background:var(--rf-bg)!important;border:1px solid var(--rf-line)!important;border-radius:12px!important;box-shadow:var(--rf-sh)!important}
+html body #sk-bar{background:var(--rf-bg)!important;border:1px solid var(--rf-line)!important;border-radius:16px!important;box-shadow:var(--rf-sh)!important}
+html body #sk-bar button{background:#ffffff0a!important;border:1px solid var(--rf-line)!important;border-radius:10px!important}
+@media (hover:hover) and (pointer:fine){body:not(.pn-edit) #sk-bar .pn-grip{opacity:0}body:not(.pn-edit) #sk-bar:hover .pn-grip{opacity:.5}}
+html body .nt-t{background:var(--rf-bg)!important;border:1px solid var(--rf-line)!important;border-left:3px solid var(--nc,#f0b33a)!important;border-radius:12px!important;box-shadow:0 6px 18px #0005!important}
+html body #net-box{background:transparent}
+html body #net-box .ui-chathead button{background:var(--rf-bg)!important;border:1px solid var(--rf-line)!important;border-radius:999px!important;color:var(--rf-dim)!important}
+html body .ja-bar button{background:var(--rf-bg)!important;border:1px solid var(--rf-line)!important;border-radius:10px!important;box-shadow:none!important}
+html body #coChip,html body #tour-flash{background:var(--rf-bg)!important;border:1px solid var(--rf-line)!important;color:var(--ink)!important;box-shadow:0 4px 14px #0005!important}
+
+
+/* 휴대폰: 알림은 한 장씩, 단축 칸의 창 단추는 숨김(더보기 > 화면 패널에서 다시 열기) */
+@media (max-width:760px),(max-height:500px) and (pointer:coarse){
+ html body #nt-stack>.nt-t:nth-child(n+2){display:none!important}
+ body:not(.pn-edit) #sk-bar .pn-ctl,body:not(.pn-edit) #sk-bar .pn-grip{display:none!important}
+}
+
 /* 게임 메뉴 */
 #gm-menu .gm-tabs button[aria-selected=true]:focus-visible{outline:none}
 #gm-menu .gm-tabs button kbd{background:none;opacity:.45}
@@ -162,7 +181,7 @@ function icons(){
 const DOT=/\s·\s/g;
 function nodot(root){if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){if(n.nodeValue.indexOf("·")>=0&&DOT.test(n.nodeValue)){DOT.lastIndex=0;n.nodeValue=n.nodeValue.replace(DOT,", ");}DOT.lastIndex=0;}}
 let mo=null;
-function watch(){const ids=["qn-tracker","hx-now","hint","pn-mini"];for(const id of ids){const el=$(id);if(!el||el.dataset.rfw)continue;el.dataset.rfw=1;nodot(el);
+function watch(){const ids=["qn-tracker","hx-now","hint","pn-mini","tour-flash","coChip","nt-stack","card"];for(const id of ids){const el=$(id);if(!el||el.dataset.rfw)continue;el.dataset.rfw=1;nodot(el);
   if(!mo)mo=new MutationObserver(ms=>{for(const m of ms){const t=m.target;nodot(t.nodeType===3?t.parentNode:t);}});
   mo.observe(el,{childList:true,subtree:true,characterData:true});}}
 

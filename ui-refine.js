@@ -32,6 +32,14 @@ const P={
   stop:'<rect x="7" y="7" width="10" height="10" rx="1.5"/>',
   wheel:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 3.5v6.3M12 14.2v6.3M3.5 12h6.3M14.2 12h6.3"/>',
   bulb:'<path d="M9 17.5h6M10 20.5h4"/><path d="M8.5 14.5A6 6 0 1 1 15.5 14.5c-.6.5-1 1.3-1 2.2v.8h-5v-.8c0-.9-.4-1.7-1-2.2z"/>',
+  walk:'<circle cx="13" cy="4.5" r="1.6"/><path d="M10 21l2-6 2.5 2v4M12 15l-.5-5 3 2.5 3 .5M11.5 10l-3 1.5-1.5 3"/>',
+  bus:'<rect x="5" y="3.5" width="14" height="14" rx="2.5"/><path d="M5 11h14M8 17.5v2.5M16 17.5v2.5"/><circle cx="8.5" cy="14.3" r=".6"/><circle cx="15.5" cy="14.3" r=".6"/>',
+  spark:'<path d="M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2L5 10.5l5.2-1.8z"/>',
+  book:'<path d="M4 5.5A2 2 0 0 1 6 4h5v15H6a2 2 0 0 0-2 1.5z"/><path d="M20 5.5A2 2 0 0 0 18 4h-5v15h5a2 2 0 0 1 2 1.5z"/>',
+  compass:'<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  bolt:'<path d="M13 3.5 6 13h5l-1 7.5 7-9.5h-5z"/>',
+  target:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>',
+  cap:'<path d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5V16c1.5 1.5 3.5 2 5.5 2s4-.5 5.5-2v-4.5M21.5 9.5v5"/>',
   bell:'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5h4"/>'
 };
 const svg=k=>`<svg class="rf-i" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k]}</svg>`;
@@ -39,6 +47,16 @@ const BAR={"hx-menu":"menu","hx-map":"map","hx-quest":"quest","hx-bag":"bag","hx
 const RAIL={"hx-scoot":"scoot","hx-taxi":"taxi","hx-vh":"car","hx-wheelb":"wheel"};
 
 const CSS=`
+/* 3차: 이모지 머리표 자리 선 아이콘, 직업 몸짓 줄은 한 덩어리 도구줄로, 기술 줄은 내용만큼 */
+.rf-ei{display:inline-flex;vertical-align:-3px;margin-right:4px;color:var(--rf-dim)}.rf-ei .rf-i{width:15px;height:15px}
+#qn-tracker .rf-ei{color:#cfd8df}#hx-now .rf-ei,#tour-flash .rf-ei{color:#f0b33a}
+.qmodes .qm .mi .rf-i,.qmodes .qm>.rf-i{width:18px;height:18px}
+html body .ja-bar.nb{display:inline-flex!important;gap:2px!important;padding:3px!important;background:var(--rf-bg)!important;border:1px solid var(--rf-line)!important;border-radius:12px!important;box-shadow:var(--rf-sh)}
+html body .ja-bar.nb button{background:transparent!important;border:0!important;border-radius:9px!important;filter:saturate(.8);opacity:.85}
+html body .ja-bar.nb button:hover,html body .ja-bar.nb button.on{background:#ffffff14!important;opacity:1;filter:none}
+html body .ja-bar.nb .sep{width:1px;align-self:stretch;margin:4px 2px;background:var(--rf-line)}
+html body #sk-bar{width:auto!important;min-width:0!important}
+
 :root{--rf-bg:#141d26e6;--rf-bg2:#1b2733;--rf-line:#ffffff1a;--rf-line2:#ffffff2e;--rf-r:14px;--rf-sh:0 8px 28px #0006;--rf-dim:#9aa7b2}
 /* 1. 패널 모양 하나로 */
 html body #hud,html body #pn-mini,html body #qn-tracker,html body #hx-now,html body #hx-bar,html body #hint,html body #side,html body #card{background:var(--rf-bg)!important;border:1px solid var(--rf-line)!important;box-shadow:var(--rf-sh)!important}
@@ -179,9 +197,20 @@ function icons(){
 
 /* 6. 가운뎃점 → 쉼표 (길안내 줄, 지금 줄). 바뀐 글 노드만 */
 const DOT=/\s·\s/g;
-function nodot(root){if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){if(n.nodeValue.indexOf("·")>=0&&DOT.test(n.nodeValue)){DOT.lastIndex=0;n.nodeValue=n.nodeValue.replace(DOT,", ");}DOT.lastIndex=0;}}
+const MODE={walk:"walk",bus:"bus",taxi:"taxi",tp:"spark",drive:"car"};
+function modeIcons(root){if(!root||!root.querySelectorAll)return;for(const b of root.querySelectorAll(".qm[data-mode]")){const k=MODE[b.dataset.mode];if(!k||b.dataset.rf)continue;b.dataset.rf=1;
+  const mi=b.querySelector(".mi");if(mi){mi.innerHTML=svg(k);continue;}
+  const f=b.firstChild;if(f&&f.nodeType===3)f.nodeValue=f.nodeValue.replace(/^\s*\S+\s/,"");b.insertAdjacentHTML("afterbegin",svg(k));}}
+/* 8. 화면 틀의 이모지 머리표를 선 아이콘으로(글 속 이모지는 그대로) */
+const EMO={"📚":"book","🚌":"bus","📅":"today","🧭":"compass","🎓":"cap","⚡":"bolt","✨":"spark","🔔":"bell","🏆":"rank","🎯":"target","🚶":"walk","🚕":"taxi","🚗":"car"};
+const EMO_RE=new RegExp("(^|\\s)("+Object.keys(EMO).join("|")+")\\uFE0F?(?=\\s|$)","u");
+function deEmoji(root){if(!root||root.nodeType!==1||root.closest&&root.closest(".rf-keep"))return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const hits=[];let n;
+  while((n=w.nextNode())){if(EMO_RE.test(n.nodeValue)&&!(n.parentNode&&n.parentNode.closest&&n.parentNode.closest("input,textarea,#net-chat,.nt-msg-body")))hits.push(n);}
+  for(const t of hits){const m=EMO_RE.exec(t.nodeValue);if(!m)continue;const at=m.index+m[1].length,rest=t.splitText(at);rest.nodeValue=rest.nodeValue.slice(m[0].length-m[1].length);
+    const sp=document.createElement("span");sp.className="rf-ei";sp.innerHTML=svg(EMO[m[2]]);t.parentNode.insertBefore(sp,rest);}}
+function nodot(root){modeIcons(root&&root.nodeType===1?root:null);deEmoji(root&&root.nodeType===1?root:null);if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){if(n.nodeValue.indexOf("·")>=0&&DOT.test(n.nodeValue)){DOT.lastIndex=0;n.nodeValue=n.nodeValue.replace(DOT,", ");}DOT.lastIndex=0;}}
 let mo=null;
-function watch(){const ids=["qn-tracker","hx-now","hint","pn-mini","tour-flash","coChip","nt-stack","card"];for(const id of ids){const el=$(id);if(!el||el.dataset.rfw)continue;el.dataset.rfw=1;nodot(el);
+function watch(){const ids=["qn-tracker","hx-now","hint","pn-mini","tour-flash","coChip","nt-stack","card","qn-pin"];for(const id of ids){const el=$(id);if(!el||el.dataset.rfw)continue;el.dataset.rfw=1;nodot(el);
   if(!mo)mo=new MutationObserver(ms=>{for(const m of ms){const t=m.target;nodot(t.nodeType===3?t.parentNode:t);}});
   mo.observe(el,{childList:true,subtree:true,characterData:true});}}
 

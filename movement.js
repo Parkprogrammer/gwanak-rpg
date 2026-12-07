@@ -243,14 +243,14 @@ function wireCanvas(){const cv=G.renderer&&G.renderer.domElement;if(!cv)return;l
     if(d.long)setTimeout(()=>{if(G.P.mt){st.runTo=true;toast("목적지까지 달려가요");}},30);});
   cv.addEventListener("dblclick",()=>{if(!S.tapRun)return;setTimeout(()=>{if(G.P.mt){st.runTo=true;}},30);});}
 // 조이스틱: 크기, 데드존, 끝까지 밀면 달리기. 본체 핸들러 뒤에 다시 계산한다
-function wireJoy(){const J=$("joy"),K=$("knob");if(!J)return;applyJoy();
-  const set=e=>{const r=J.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=(e.clientX-cx)/(r.width/2),dy=(e.clientY-cy)/(r.height/2);const L=Math.hypot(dx,dy);if(L>1){dx/=L;dy/=L;}
-    const m=Math.min(1,L),dz=S.joyDead;const j=G.joy;if(m<dz){j.x=0;j.y=0;}else{const k=(m-dz)/(1-dz)/(m||1);j.x=dx*k;j.y=dy*k;}
-    const rad=r.width/2-27;K.style.transform=`translate(${dx*rad}px,${dy*rad}px)`;st.joyRun=S.joyRun&&L>=0.93;};
-  J.addEventListener("pointerdown",e=>{set(e);if(st.auto)setAuto(false);if(free.on){st.myJoy.on=true;G.joy.on=false;}});
-  J.addEventListener("pointermove",e=>{if(G.joy.on||st.myJoy.on)set(e);if(free.on&&G.joy.on){st.myJoy.on=true;G.joy.on=false;}});
-  const end=()=>{st.joyRun=false;st.myJoy.on=false;};J.addEventListener("pointerup",end);J.addEventListener("pointercancel",end);}
-function applyJoy(){const J=$("joy");if(!J)return;const s=Math.round(124*(S.joySize||1));J.style.width=J.style.height=s+"px";J.style.opacity="";}
+function wireJoy(){const J=$("joy");if(!J)return;applyJoy();
+  // 2026-12-07: 조이스틱 계산은 index.html 한 곳에서만 한다. 예전에는 여기서도 J의 사각형을 기준으로 다시 계산해
+  // 손잡이와 방향이 두 계산 사이를 오가며 떨렸다. 여기서는 설정(데드존, 끝까지 밀면 달리기)과 자유 시점 넘기기만 맡는다.
+  J.addEventListener("pointerdown",()=>{if(st.auto)setAuto(false);if(free.on){st.myJoy.on=true;G.joy.on=false;}});
+  J.addEventListener("pointermove",()=>{if(free.on&&G.joy.on){st.myJoy.on=true;G.joy.on=false;}});
+  const end=()=>{st.joyRun=false;st.myJoy.on=false;};addEventListener("pointerup",end);addEventListener("pointercancel",end);
+  (function tick(){const j=G.joy;st.joyRun=!!(S.joyRun&&j.held&&Math.hypot(j.x,j.y)>=0.93);requestAnimationFrame(tick);})();}
+function applyJoy(){const J=$("joy");if(!J)return;if(G&&G.joy)G.joy.dead=Math.max(0.04,S.joyDead*0.7);const s=Math.round(124*(S.joySize||1));J.style.width=J.style.height=s+"px";J.style.opacity="";}
 
 /* ───────── 큰 지도: 누른 지점 기록(빈 곳 웨이포인트, 이동 수단 창은 quest-nav.js 몫) → Move.lastPick, 'mappick' 이벤트 ───────── */
 function wrapG(){const bAt=G.buildingAt;if(!bAt.__mv){const f=function(x,z,pad){st.lastQ={x,z,pad,t:performance.now()};return bAt.apply(this,arguments);};f.__mv=1;G.buildingAt=f;}

@@ -1236,29 +1236,29 @@ function stepSpeed(d){if(window.__mclock&&window.__mclock.boost){window.__mclock
 $("sp0").onclick=()=>setSpeed(speed===0?lastSpeed:0);$("spv").onclick=()=>{if(window.__mclock&&window.__mclock.boost){window.__mclock.boost(0);return;}setSpeed(1);};$("spDn").onclick=()=>stepSpeed(-1);$("spUp").onclick=()=>stepSpeed(1);
 const joy={on:false,x:0,y:0,id:null,ox:0,oy:0,bx:0,by:0,flt:false,maxD:0,t0:0};let runToggle=false,mobMoveT=0;
 function joyStart(){}
-{const J=$("joy"),K=$("knob"),R=46;
+{const J=$("joy"),K=$("knob");
   const syncBase=()=>{J.style.transform="";const r=J.getBoundingClientRect();joy.bx=r.left+r.width/2;joy.by=r.top+r.height/2;};
   const applyPos=()=>{J.style.transform=`translate(${(joy.ox-joy.bx).toFixed(1)}px,${(joy.oy-joy.by).toFixed(1)}px)`;};
-  const set=(e)=>{let dx=e.clientX-joy.ox,dy=e.clientY-joy.oy,dist=Math.hypot(dx,dy);
+  let R=46;const set=(e)=>{let dx=e.clientX-joy.ox,dy=e.clientY-joy.oy,dist=Math.hypot(dx,dy);
     if(dist>joy.maxD)joy.maxD=dist;
     // 최신 모바일 게임 방식: 엄지가 반경 밖으로 나가면 조이스틱 중심이 부드럽게 따라와 즉시 방향 전환 가능
     const lim=R*1.18;
     if(dist>lim){const pull=dist-lim;joy.ox=clamp(joy.ox+(dx/dist)*pull,44,innerWidth*0.48);joy.oy=clamp(joy.oy+(dy/dist)*pull,innerHeight*0.36,innerHeight-84);
       dx=e.clientX-joy.ox;dy=e.clientY-joy.oy;dist=Math.hypot(dx,dy);applyPos();}
-    const norm=Math.min(1,dist/R);
-    const mag=norm<=0.06?0:Math.pow((norm-0.06)/0.94,1.12);
+    const norm=Math.min(1,dist/R),dz=joy.dead??0.08;
+    const mag=norm<=dz?0:Math.pow((norm-dz)/(1-dz),1.12);
     const ux=dist>1e-3?dx/dist:0,uy=dist>1e-3?dy/dist:0;
     joy.x=ux*mag;joy.y=uy*mag;
     const kd=Math.min(dist,R*0.86);K.style.transform=`translate(${(ux*kd).toFixed(1)}px,${(uy*kd).toFixed(1)}px)`;};
-  joyStart=(e,flt)=>{syncBase();joy.on=true;joy.id=e.pointerId;joy.flt=!!flt;joy.maxD=0;joy.t0=performance.now();
+  joyStart=(e,flt)=>{syncBase();R=Math.max(38,(J.offsetWidth||124)*0.37);joy.on=true;joy.held=true;joy.id=e.pointerId;joy.flt=!!flt;joy.maxD=0;joy.t0=performance.now();
     joy.ox=clamp(e.clientX,44,innerWidth*0.48);joy.oy=clamp(e.clientY,innerHeight*0.36,innerHeight-84);
     applyPos();J.classList.add("joy-active");
     clearTimeout(mobMoveT);document.body.classList.add("mob-moving");
     P.mt=null;set(e);e.preventDefault();};
   J.addEventListener("pointerdown",e=>{if(joy.on)return;joyStart(e,false);});
-  addEventListener("pointermove",e=>{if(joy.on&&e.pointerId===joy.id){set(e);e.preventDefault();}},{passive:false});
-  const reset=()=>{joy.on=false;joy.id=null;joy.x=joy.y=0;K.style.transform="";J.style.transform="";J.classList.remove("joy-active");};
-  const end=e=>{if(!joy.on||e.pointerId!==joy.id)return;reset();
+  addEventListener("pointermove",e=>{if(joy.held&&e.pointerId===joy.id){set(e);e.preventDefault();}},{passive:false});
+  const reset=()=>{joy.on=false;joy.held=false;joy.id=null;joy.x=joy.y=0;K.style.transform="";J.style.transform="";J.classList.remove("joy-active");};
+  const end=e=>{if(!joy.held||e.pointerId!==joy.id)return;reset();
     clearTimeout(mobMoveT);mobMoveT=setTimeout(()=>document.body.classList.remove("mob-moving"),750);};
   const suspend=()=>{reset();clearTimeout(mobMoveT);document.body.classList.remove("mob-moving");};
   addEventListener("pointerup",end);addEventListener("pointercancel",end);

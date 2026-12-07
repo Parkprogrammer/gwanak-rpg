@@ -56,7 +56,7 @@ function showTitle(){if(titleEl)return;speedBefore=(G.speed!=null?G.speed:1)||1;
       <button type="button" class="gm-big" data-a="lobby">함께하기</button>
       <button type="button" class="gm-big" data-a="settings">설정</button>
     </nav>
-    <p class="foot">지도 © OpenStreetMap 기여자 · 등장인물은 가상 인물입니다</p>`;
+    <p class="foot">지도 © OpenStreetMap 기여자. 등장인물은 가상 인물입니다</p>`;
   document.body.appendChild(titleEl);
   titleEl.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{try{window.__audio&&__audio.unlock();}catch(_){}snd("click");titleAct(b.dataset.a);});
   setTimeout(()=>{const f=titleEl&&titleEl.querySelector(".gm-big");f&&f.focus();},50);}

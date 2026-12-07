@@ -233,7 +233,7 @@ function install(g,x){
     return r;
   };
   // HUD 더보기 메뉴에 '밥집, 매점 안내' 등록
-  const regHud=()=>{if(window.HUD&&HUD.register)HUD.register("dining",{title:"교내 밥집과 매점",icon:"🍱",fn:()=>openDirectory(null)});};
+  const regHud=()=>{if(window.HUD&&HUD.register)HUD.register("dining",{name:(window.I18N&&I18N.L?I18N.L("밥집, 매점","Food spots"):"밥집, 매점"),title:"교내 밥집과 매점",icon:"🍱",fn:()=>openDirectory(null)});};
   regHud();setTimeout(regHud,2500);
 }
 

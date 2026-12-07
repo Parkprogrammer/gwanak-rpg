@@ -250,7 +250,7 @@ I18N.add({
 ", 걸어서 약 {s}분":", about {s} min on foot",
 "그래픽 품질":"Graphics quality",
 "초저사양":"Ultra low",
-"지금 {s}{s}{s}. 초저사양: 메모리·GPU 부담 최소화(구형 기기 안정). 낮음: 빠른 프레임. 보통: 부드러운 그림자. 높음: 빛 번짐·색보정·풀.":"Current setting {s}{s}{s}. Ultra low reduces memory and GPU use on older devices. Low favors frame rate. Medium adds soft shadows. High adds bloom, color grading and grass.",
+"지금 {s}{s}{s}. 초저사양: 메모리와 GPU 부담 최소화(구형 기기 안정). 낮음: 빠른 프레임. 보통: 부드러운 그림자. 높음: 빛 번짐, 색보정, 풀.":"Current setting {s}{s}{s}. Ultra low reduces memory and GPU use on older devices. Low favors frame rate. Medium adds soft shadows. High adds bloom, color grading and grass.",
 "그래픽 메모리를 정리하고 복구 중이에요…":"Freeing graphics memory and restoring the display…",
 "화면을 복구했어요 (안정화 모드)":"Display restored in stability mode.",
 "☁️ 서버 세이브를 로컬에 저장했어요 (불러오기에서 이어할 수 있어요)":"☁️ Your server save is on this device. Choose Load to continue.",
@@ -543,7 +543,7 @@ I18N.add({
 "🚌 {s} 정류장으로 가요, 다음 셔틀 약 {s}분":"🚌 Heading to {s} stop, next shuttle in about {s} min",
 "▶ 자동 이동: {s} ({s}), 방향키를 누르면 멈춰요":"▶ Auto-move: {s} ({s}), press a direction key to stop",
 "자동 이동을 멈췄어요":"Stopped auto-move",
-"📍 도착: {s} · E로 {s} 들어가기":"📍 Arrived: {s}, E to enter {s}",
+"📍 도착: {s}, E로 {s} 들어가기":"📍 Arrived: {s}, E to enter {s}",
 "📍 도착: {s}":"📍 Arrived: {s}",
 "📍 다음 웨이포인트: {s}":"📍 Next waypoint: {s}",
 "방향키 입력으로 자동 이동을 멈췄어요":"Auto-move stopped by direction key input",
@@ -573,7 +573,7 @@ I18N.add({
 "늦어요!":"Late!",
 "{s}분 {s}초":"{s} min {s} s",
 "찾는 사람이 지금 근처에 없어요{s}":"The person you're looking for isn't nearby right now{s}",
-"· E로 들어가기":", E to enter",
+", E로 들어가기":", E to enter",
 "도착!{s}{s}":"Arrived!{s}{s}",
 "뛰어서":"running",
 "걸어서":"walking",
@@ -7402,7 +7402,7 @@ I18N.add({
 "(5시~7시)":"(5 to 7 a.m.)",
 "(3시~4시)":"(3 to 4 a.m.)",
 "(21시~3시)":"(9 p.m. to 3 a.m.)",
-"{s} · 뛰어서 {s}":"{s}, running {s}",
+"{s}, 뛰어서 {s}":"{s}, running {s}",
 "다음 셔틀 약 {s}분 → {s}":"next shuttle in about {s} min → {s}",
 "자동 이동(G)이 고르는 방법":"how auto-move (G) gets there",
 "안 읽은 {s}개":"{s} unread",
@@ -9126,7 +9126,7 @@ I18N.add({
 "다람쥐 도토리표":"Squirrel Acorn Tag",
 "☁️ 서버 세이브를 로컬에 저장했어요 (불러오기에서 이어할 수 있어요)":"☁️ Your cloud save is on this device. Choose Load to continue.",
 "초저사양":"Ultra Low",
-"지금 {s}{s}{s}. 초저사양: 메모리·GPU 부담 최소화(구형 기기 안정). 낮음: 빠른 프레임. 보통: 부드러운 그림자. 높음: 빛 번짐·색보정·풀.":"Current setting: {s}{s}{s}. Ultra Low uses less memory and GPU power for older devices. Low favors frame rate. Medium adds soft shadows. High adds bloom, color grading and grass."
+"지금 {s}{s}{s}. 초저사양: 메모리와 GPU 부담 최소화(구형 기기 안정). 낮음: 빠른 프레임. 보통: 부드러운 그림자. 높음: 빛 번짐, 색보정, 풀.":"Current setting: {s}{s}{s}. Ultra Low uses less memory and GPU power for older devices. Low favors frame rate. Medium adds soft shadows. High adds bloom, color grading and grass."
 });
 
 
@@ -9216,7 +9216,7 @@ I18N.add({
   "실제 위치 연동, GPS 모드":"Real location sync, GPS mode",
   "📍 GPS 모드 기록 반영: 현장 도장 {s}개":"📍 GPS mode records applied: {s} field stamps",
   "관악 RPG GPS 모드, 지도 © OpenStreetMap 기여자":"Gwanak RPG GPS mode, map © OpenStreetMap contributors",
-  "지도 © OpenStreetMap 기여자 · 등장인물은 가상 인물입니다":"Map © OpenStreetMap contributors · All characters are fictional",
+  "지도 © OpenStreetMap 기여자. 등장인물은 가상 인물입니다":"Map © OpenStreetMap contributors · All characters are fictional",
   "실제 위치 연동(📍 GPS)을 켰을 때, 내 아바타 위치(진짜 내 위치)를 다른 사람에게 보일지 정해요. 끄면 연동을 켜기 전 자리에 서 있는 것으로 보여요":"Choose whether others can see your real location when GPS sync is on. If off, your avatar appears where it was before sync."
 });
 
@@ -9466,3 +9466,5 @@ I18N.add({
 "\"충전기는 월요일에\" 하고 돌아선다":"Turn back. \"The charger can wait till Monday\"",
 "내려가는 무리에 섞였다. 배터리는 7%. 식당은 기억으로 찾아갔다. 화면 없이 먹는 저녁은 뜻밖에 맛있었다.":"I joined the crowd going down. Battery at 7%. I found the restaurant from memory. Dinner without a screen was unexpectedly good."
 });
+/* ui-refine.js 더보기 갈래 이름 (2026-12-07) */
+I18N.add({"나":"Me","놀거리":"Play","이동, 시점":"Getting around","함께, 설정":"Together, settings","기타":"Other","밥집, 매점":"Food spots"});

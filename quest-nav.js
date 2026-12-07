@@ -92,7 +92,7 @@ function coreProvider(){const out=[],P=G.P,nowM=G.t%1440,h=G.hourOf();
     else if(isB(tg))o={...base,b:tg,inside:q.type==="deliver"||q.type==="food"||kind==="class"||!!q.rpg};
     else if(tg&&tg.c){const lost=tg.top===-999;if(lost&&!tg.label)continue;const c=tg.c;o={...base,x:c[0],z:c[1],r:tg.r?Math.max(8,Math.min(40,tg.r)):10};
       // 말 걸기 목표처럼 좌표가 getter(움직이는 NPC)면 따라가고, 그 NPC가 근처에 없어 좌표가 내 위치로 대신 채워졌으면 도착으로 치지 않는다(BUG-020)
-      if(Object.getOwnPropertyDescriptor(tg,"c")&&Object.getOwnPropertyDescriptor(tg,"c").get)o.moving=true;if(lost){o.noArrive=true;o.sub=(o.sub?o.sub+" · ":"")+"지금 근처에 없어요";}}
+      if(Object.getOwnPropertyDescriptor(tg,"c")&&Object.getOwnPropertyDescriptor(tg,"c").get)o.moving=true;if(lost){o.noArrive=true;o.sub=(o.sub?o.sub+", ":"")+"지금 근처에 없어요";}}
     else continue;
     const tl=isB(tg)?tg.i:tg&&tg.c?(tg.label?"@"+tg.label:Math.round(tg.c[0])+","+Math.round(tg.c[1])):q.target; // 좌표가 움직여도 id가 바뀌지 않게 이름 우선(BUG-020)
     o.id="pq:"+(q.uid||k+":"+(q.lm||q.boss||tl)+":"+String(q.title||"").replace(/[\d/()\s]+/g,""));
@@ -287,7 +287,7 @@ function stop(quiet,why){if(!auto)return;setRun(false);const a=auto;auto=null;co
 function arrivedAt(it){const P=G.P;if(it.noArrive||driving()||inTaxi())return false;if(it.b){if(P.inside===it.b)return true;if(G.facing===it.b)return true;if(Math.hypot(P.x-it.gx,P.z-it.gz)<it.r)return true;return false;}
   return Math.hypot(P.x-it.x,P.z-it.z)<it.r;}
 function onArrive(it,byAuto){if(arrived.has(it.id))return;arrived.add(it.id);sfx("good");
-  const msg=it.b&&it.inside&&G.P.inside!==it.b?`📍 도착: ${it.title} · E로 ${it.b.label||"건물"} 들어가기`:`📍 도착: ${it.title}`;if(!arriveShown.has(it.title)){arriveShown.add(it.title);if(arriveShown.size>200)arriveShown.delete(arriveShown.values().next().value);toast(msg,60000);}emit("arrive",it); // 도착 알림은 목표(제목)당 한 번(BUG-020)
+  const msg=it.b&&it.inside&&G.P.inside!==it.b?`📍 도착: ${it.title}, E로 ${it.b.label||"건물"} 들어가기`:`📍 도착: ${it.title}`;if(!arriveShown.has(it.title)){arriveShown.add(it.title);if(arriveShown.size>200)arriveShown.delete(arriveShown.values().next().value);toast(msg,60000);}emit("arrive",it); // 도착 알림은 목표(제목)당 한 번(BUG-020)
   if(it.b&&it.inside&&S.autoEnter&&byAuto&&!G.P.inside){setTimeout(()=>{try{if(!S.manualOff&&trackedId===it.id&&!G.P.inside&&!G.P.riding&&!driving()&&!inTaxi())G.enterBuilding(it.b);}catch(_){}},400);}
   if(it.id.startsWith("pt:")){customs.delete(it.id);}
   if(it.id.startsWith("wp:")){const i=wps.findIndex(w=>w.id===it.id);if(i>=0)wps.splice(i,1);refresh(true);
@@ -481,16 +481,16 @@ function renderSettings(){const el=T.querySelector(".qset");el.hidden=!setOpen;i
   el.querySelectorAll("input").forEach(i=>i.onchange=()=>{set(i.dataset.k,i.checked);});}
 function set(k,v){if(!(k in DEF))return;S[k]=v;save();if(k==="fold")applyFold();renderSettings();renderTracker(true);}
 function rowMeta(it){const left=pathLeft(it);const sp=walkPerMinute();const min=Math.max(1,Math.round(left/sp));let extra="";
-  if(it.startsIn!=null){extra=it.startsIn>0?` · <span class="${it.startsIn<=10?"urg":""}">시작까지 ${it.startsIn}분</span>`:` · <span class="urg">진행 중</span>`;if(it.startsIn>0&&min>it.startsIn)extra+=` <span class="urg">늦어요!</span>`;}
-  else if(it.until){const s=Math.max(0,Math.round((it.until-Date.now())/1000));extra=` · <span class="urg">⏳ ${s>=60?Math.floor(s/60)+"분 "+String(s%60).padStart(2,"0")+"초":s+"초"}</span>`;}
+  if(it.startsIn!=null){extra=it.startsIn>0?`, <span class="${it.startsIn<=10?"urg":""}">시작까지 ${it.startsIn}분</span>`:`, <span class="urg">진행 중</span>`;if(it.startsIn>0&&min>it.startsIn)extra+=` <span class="urg">늦어요!</span>`;}
+  else if(it.until){const s=Math.max(0,Math.round((it.until-Date.now())/1000));extra=`, <span class="urg">⏳ ${s>=60?Math.floor(s/60)+"분 "+String(s%60).padStart(2,"0")+"초":s+"초"}</span>`;}
   if(it.noArrive)return "찾는 사람이 지금 근처에 없어요"+extra; // 내 위치로 대신 채운 좌표라 거리·도착을 보이지 않는다(BUG-020)
   if(driving()&&it.id===trackedId){
     if(!path||path.mode!=="drive"||path.id!==it.id)return noRoad;
     if(path.left<9)return roadArrival;
     return roadRoute.replace("{s}",distTxt(path.left));
   }
-  if(arrivedAt(it))return `도착!${it.b&&it.inside&&G.P.inside!==it.b?" · E로 들어가기":""}`+extra;
-  return `${it===current()&&path&&path.id===it.id?"":"약 "}${distTxt(left)} · ${S.run?"뛰어서":"걸어서"} ${min}분`+extra;}
+  if(arrivedAt(it))return `도착!${it.b&&it.inside&&G.P.inside!==it.b?", E로 들어가기":""}`+extra;
+  return `${it===current()&&path&&path.id===it.id?"":"약 "}${distTxt(left)}, ${S.run?"뛰어서":"걸어서"} ${min}분`+extra;}
 function renderTracker(force){if(!T||!G)return;const goals=refresh();const cur=current();
   const rec=recommend();const others=rec.filter(r=>!cur||r.item.id!==cur.id).slice(0,cur?2:3);
   const key=(driving()?"drive:":"walk:")+(cur?cur.id+"|"+cur.title:"-")+"#"+others.map(r=>r.item.id+r.item.title+r.why).join("|")+"#"+(auto?auto.id+auto.leg:"")+"#"+goals.length+(canTp()?"T":"")+(S.manualOff?"|off":"");

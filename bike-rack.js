@@ -35,7 +35,7 @@ const FAR=260;      // 이보다 멀면 바닥 표시를 숨긴다(m)
 
 const API=window.BikeRack={ready:false,FEE,ZONE,
   spots:()=>SPOTS.slice(),count:()=>SPOTS.length,
-  nearest,inZone,gate,took,
+  nearest,inZone,gate,took,at,
   props:()=>({rack:rackIM?rackIM.count:0,bike:bikeIM?bikeIM.count:0,ebike:ebIM?ebIM.count:0})};
 
 let G=null,SPOTS=[],mesh=null,lastPay=0;
@@ -69,6 +69,13 @@ function parkable(x,z){
   const a=nearest(x,z,"pm"),b=nearest(x,z,"rack");
   const n=(!a||(b&&b.dist<a.dist))?b:a;
   return n&&n.dist<=ZONE?n:null;
+}
+
+/* 지금 선 자리가 거치대인지 킥보드 주차구역인지. UI 와 movement.js 가 쓴다 */
+function at(x,z){
+  const pm=nearest(x,z,"pm"),rk=nearest(x,z,"rack");
+  const n=(pm&&pm.dist<=ZONE)?pm:((rk&&rk.dist<=ZONE)?rk:null);   // 둘 다 가까우면 주차구역이 먼저
+  return n?{k:n.spot.k,id:n.spot.id,dist:n.dist,name:spotName(n.spot)}:null;
 }
 
 /* ───────── 바닥 표시 ───────── */
@@ -247,12 +254,14 @@ function hint(){
   if(!G||!G.P||!SPOTS.length)return;
   const P=G.P;
   if(P.inside||P.riding||T(()=>window.Move.scooterState().riding,false))return;
-  const n=nearest(P.x,P.z,"pm");
-  if(!n||n.dist>ZONE){if(n&&n.dist>ZONE*2.5)hintId="";return;}
+  const z=at(P.x,P.z);
+  if(!z){const f=nearest(P.x,P.z);if(f&&f.dist>ZONE*2.5)hintId="";return;}
   const now=Date.now();
-  if(hintId===n.spot.id&&now-hintAt<120000)return;
-  hintId=n.spot.id;hintAt=now;
-  toast(L("⚡ {s}, 여기서 공유 전기자전거를 빌릴 수 있어요 (B)","⚡ {s}. You can rent a shared e-bike here (B)",spotName(n.spot)));
+  if(hintId===z.id&&now-hintAt<120000)return;
+  hintId=z.id;hintAt=now;
+  toast(z.k==="pm"
+    ? L("⚡ {s}, 여기서 공유 전기자전거를 빌릴 수 있어요 (B)","⚡ {s}. You can rent a shared e-bike here (B)",z.name)
+    : L("🚲 {s}, 여기서 내 자전거를 꺼내 탑니다 (B)","🚲 {s}. Press B to take out your own bike",z.name));
 }
 
 /* 빌린 자리를 기억해 둔다. 그 자리에 세워 둔 전기자전거가 한 대 사라진다 */
@@ -261,6 +270,7 @@ function took(x,z,kind){
   if(!V||!V.share){rented=null;return;}
   const n=parkable(x,z);
   rented=n?n.spot.id:null;lastAt=null;
+  lastPay=0;   // 새로 빌렸으니 중복 방지 창을 푼다(짧게 두 번 타도 각각 견인료를 문다)
 }
 
 /* ───────── 반납 규칙 ───────── */

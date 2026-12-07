@@ -34,6 +34,7 @@ const $=id=>document.getElementById(id);
 const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const LS={};const on=(k,f)=>{(LS[k]=LS[k]||[]).push(f);return ()=>{LS[k]=LS[k].filter(x=>x!==f);};};
+const T=(f,d)=>{try{const v=f();return v===undefined?d:v;}catch(_){return d;}};
 const emit=(k,...a)=>{for(const f of LS[k]||[])try{f(...a);}catch(e){console.warn("Move "+k,e);}};
 // 공유 킥보드: 잠금 해제 500원 + 게임 1분당 100원(밤 22~04시 20% 할증), 배터리 게임 15분, 다 쓰면 게임 10분 충전(쿨타임). 총장은 무료, 무제한
 const SHARE={unlock:500,perMin:100,battery:15,cool:10,night:1.2};
@@ -211,6 +212,10 @@ function brGate(phase,x,z){try{const B=window.BikeRack;return (B&&B.gate)?B.gate
 function setRide(v,force){const nv=v===undefined?!st.ride:!!v;if(nv===st.ride)return st.ride;if(nv&&G&&G.P.role==="cat"){toast("고양이는 킥보드를 못 타요. 냥.");return false;}
   const V=VEH[S.vehicle];
   if(nv){const P=G.P;if(P.inside||P.riding||(window.Taxi&&Taxi.riding&&Taxi.riding())||(window.Vehicles&&Vehicles.riding&&Vehicles.riding())){toast("밖에서 걸을 때만 탈 수 있어요");return false;}if(onSteps(P.x,P.z)||(V.share&&onGrass(P.x,P.z))){toast("계단, 잔디 위에서는 못 타요. 길로 나가 주세요");return false;}
+    // 자전거 거치대에서는 내 자전거를 꺼낸다. 공유 탈것은 킥보드 주차구역에서 빌린다
+    if(V.share){const z=T(()=>window.BikeRack.at(P.x,P.z),null);
+      if(z&&z.k==="rack"){set("vehicle","bike");toast(L("🚲 {s}에서 내 자전거를 꺼냈어요","🚲 Took your own bike from {s}",z.name));
+        return setRide(true);}}
     if(V.share){const q=brGate("start",P.x,P.z);if(q){toast(q);return false;}}
     if(V.share&&!shareStart())return false;if(st.share)st.share.v=V;
     try{window.BikeRack&&BikeRack.took&&BikeRack.took(P.x,P.z,S.vehicle);}catch(_){}}

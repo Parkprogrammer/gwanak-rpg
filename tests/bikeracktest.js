@@ -122,6 +122,30 @@ const results=[];const ok=(n,c,i="")=>{results.push(c);console.log(c?"PASS":"FAI
     ok("공유 탈것은 주차구역에서만 빌린다",rule.far&&rule.near&&rule.mine,rule);
     ok("구역 밖 반납은 한 번 막고 두 번째에 견인으로 넘어간다",rule.e1&&rule.e2&&rule.ok,rule);
 
+    // 거치대 앞에서는 내 자전거를 꺼내 타고, 🛴 버튼이 자리에 따라 바뀐다
+    const spot=await p.evaluate(async()=>{
+      const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+      const M=window.Move,B=window.BikeRack;
+      const btn=()=>{const b=document.getElementById("hx-scoot");
+        return b?{ico:b.firstChild.textContent,tip:b.querySelector(".tip").textContent}:null;};
+      M.ride(false);M.ride(false);await sleep(300);
+      const rack=B.spots().find(s=>s.k==="rack"&&!B.inZone(s.x,s.z,"pm"));
+      const pm=B.spots().find(s=>s.k==="pm");
+      if(!rack||!pm)return {skip:"거치대나 주차구역이 없음"};
+      M.set("vehicle","share");M.tp(rack.x+1,rack.z+1);await sleep(1400);
+      const atRack=B.at(__g.P.x,__g.P.z),rackBtn=btn();
+      const got=M.ride(true);await sleep(500);
+      const kind=M.S.vehicle;
+      M.ride(false);await sleep(400);
+      M.set("vehicle","share");M.tp(pm.x+1,pm.z+1);await sleep(1400);
+      const atPm=B.at(__g.P.x,__g.P.z),pmBtn=btn();
+      return {atRack,rackBtn,got,kind,atPm,pmBtn,hasBtn:!!rackBtn};
+    });
+    ok("거치대 앞에서 B를 누르면 내 자전거를 꺼내 탄다",
+      !!spot.skip||(spot.atRack&&spot.atRack.k==="rack"&&spot.got===true&&spot.kind==="bike"),spot);
+    ok("🛴 버튼이 거치대와 주차구역을 구분해 보여 준다",
+      !!spot.skip||!spot.hasBtn||(spot.rackBtn.ico==="🚲"&&spot.atPm&&spot.atPm.k==="pm"&&/빌리기|Rent/.test(spot.pmBtn.tip)),spot);
+
     // 구역 밖에서는 내릴 수도 없다: 탈것을 바꿔서 빠져나가지 못하고, 두고 가면 견인료를 낸다
     const away=await p.evaluate(async()=>{
       const sleep=ms=>new Promise(r=>setTimeout(r,ms));

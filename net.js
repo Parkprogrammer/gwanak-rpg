@@ -525,6 +525,7 @@ function handle(m) {
       for (const q of m.a || []) if (Array.isArray(q)) onPos(q[0], q[1], q[2], q[3], q[4], q[5], q[6] || null, q[7], q[8]);
       break;
     case "chat": if (isBlocked(m.id)) return; pushChat(m); bubble(AV.get(m.id), m.m); break;
+    case "chatClear": chatLog.length = 0; renderChat(); sys("🧹 2시간 정기 채팅창 새로고침이 완료되었어요."); break;
     case "emote": onEmote(m); break;
     case "visit": if (m.k === "note") G.toast(`✉️ ${m.by}님의 쪽지: ${m.m}`); else if (m.k === "like") G.toast(`♥ ${m.by}님이 하트를 보냈어요`); else if (m.k === "hi") G.toast(`👋 ${m.by}님이 인사했어요`); break;
     case "ok": G.toast(m.msg); break;

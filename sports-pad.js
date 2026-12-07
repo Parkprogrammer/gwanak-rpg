@@ -36,7 +36,12 @@ API.overpassKeep=(x,z)=>{const {A,B,half}=API.overpass,dx=B[0]-A[0],dz=B[1]-A[1]
 // 다리 양 끝 4m 동안 교대 쪽으로 다시 오른다(engineering-overpass.js가 교대 벽을 세운다).
 API.overpass.bridge=[[-127.5,657.8],[-113,716]];
 API.overpassUnder=(x,z)=>{const [a,b]=API.overpass.bridge,dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),t=((x-a[0])*dx+(z-a[1])*dz)/L;
-  const e=Math.max(0,Math.min(1,Math.min(t-1,L-1-t)/4));if(!e)return 0;return e*e*(3-2*e)*API.overpassKeep(x,z);};
+  const e=Math.max(0,Math.min(1,Math.min(t-1,L-1-t)/4));if(!e)return 0;
+  // 다리 옆 띠(난간 밖부터 코트 가장자리까지)도 코트 높이로 고르게 내린다. 예전엔 overpassKeep의 끝자락에서
+  // 도로로 고른 12m 격자 땅이 섞여 난간 밖 띠가 톱니처럼 오르내렸다(2026-12-07 사용자 스크린샷).
+  const {half}=API.overpass,d=Math.abs(((z-a[1])*dx-(x-a[0])*dz)/L),k=Math.max(0,Math.min(1,(half+5-d)/2));
+  return e*e*(3-2*e)*k*k*(3-2*k);};
+API.overpassBand=()=>API.overpass.half+5;
 // The roadway and the court floor overlap in plan. Use the walker's last foot
 // height to choose the level; the open ends of the deck stay ordinary road.
 API.bridgePassage=function(rail,courtY,groundHeight){
@@ -53,7 +58,7 @@ API.bridgePassage=function(rail,courtY,groundHeight){
   function walkHeight(x,z,feet){
     if(!near(x,z))return;
     const s=along(x,z),d=Math.abs(across(x,z));
-    if(s<=abut||s>=length-abut||d>API.overpass.half+2)return;
+    if(s<=abut||s>=length-abut||d>API.overpassBand())return;
     if(d>rail||feet<deck(s)-1.15)return lowerGround(x,groundHeight(x,z),z);
   }
   // Sweep the body's projected width against the same two rail lines as the mesh.

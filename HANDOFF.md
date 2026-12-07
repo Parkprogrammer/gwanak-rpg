@@ -24,6 +24,7 @@
 | `researchgames.js` | 연구실 놀이 `window.ResearchGames`: 연구동(b.k lab)과 500동 카드의 🧑‍🔬 버튼, 500동 앞 박사과정 선배 NPC(10~24시). 정직한 연구자, 8쪽 맞추기, GPU 줄서기, 추세선 긋기, 간식 당번, 리뷰어 2의 답장. 놀이별 기준을 넘으면 연구 성과 도장, 3개 석사 6개 박사 칭호. 저장 `gwanak-research-v1` |
 | `campushappen.js` | 캠퍼스에서 생길 법한 일 `window.CampusHappen`: 강의동 카드 "🎒 강의실에서 생긴 일"(OMR 밀려쓰기, 출석 대답), 도서관 카드와 비 오는 날 모든 건물 카드(내 우산 찾기, gwanak:weather 이벤트로 비 감지), 기숙사 카드(택배 찾기), 63동 카드와 앞 홍보 부원 NPC 11~18시(동아리 리크루팅, 수상한 권유는 거절), 정문 앞 사진관 기사님 9~17시(졸업 단체 사진). 저장 `gwanak-happen-v1` |
 | `minigames.js` 놀이 묶음 | 건물 카드 놀이 단추는 `MiniGames.spot({id,label,test(b),make()|run(b),note()})`로 붙인다. 한 건물에 놀이가 둘 이상이면 "🎮 여기서 하는 놀이 (n)" 단추 하나로 묶인다(spotCard). G.act로 직접 놀이 단추를 달지 않는다. 테스트는 `__acts()`로 묶음 안 단추까지 찾는다. NPC는 `when()`으로 철(달)을 정할 수 있다 |
+| `air-rides.js` | 하늘 놀이 `window.AirRides`(쉬는 틈 모듈): 버들골 열기구(버너/밸브로 고도만 조종, 고도 40m, 120m 경계로 바람 방향이 다른 세 층, 과녁에 마커 3개), 캠퍼스 둘레 가장 높은 곳의 가상 능선 활공장 패러글라이딩(상승기류 6곳, 새가 맴돎). 혼자 타는 탈것(멀티 동기화 없음), 저장 `gwanak-air-v1`, `tests/airridestest.js`. 드론 D-03은 `drone-flight.js`가 지형을 따라 고도를 유지하고 지붕은 W를 누르면 넘는다(서버 acceptsPose 범위 안) |
 | `minigames.js` | 미니게임 모음 `window.MiniGames`: 중도 자리 사수(도서관 건물 카드), 공대 언덕 등교(언덕 아래 공대 등산부원), ㄱㅅㄷ 삼행시(정문 옆 풍수 할아버지). 작은 화면 공통 틀 `MiniGames.open(game)`. 저장 `gwanak-minigames-v1` |
 | `pack.js` | 팩차기 `window.PackGame`: 학생회관 앞 05학번 선배 NPC(10~19시)가 "팩차기 하지 않을래?" 하고 부른다. E로 말을 걸면 작은 화면에서 혼자 차기·주고받기. 저장 `gwanak-pack-v1` |
 | `lexicon.js` | 관악어 사전 `window.Lexicon`: 서울대를 모르는 사람을 위한 낱말 풀이 42개(그 자리에 가면 실림), 정장(교표) 조각 4개, 교목 느티나무, 교조 백학, 광클의 9시. 정장 그림은 그리지 않는다(상표). 저장 `gwanak-lexicon-v1` |

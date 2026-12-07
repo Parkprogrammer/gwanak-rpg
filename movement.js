@@ -78,7 +78,7 @@ const riding=()=>st.ride&&st.rideOk;
 /* ───────── 매 프레임 (본체 playerStep 직후) ───────── */
 function frame(rdt){if(!G||!G.P)return;const P=G.P,moving=G.speed>0;
   // 상태 정리
-  const blocked=P.inside||P.riding||(G.SM&&G.SM.on)||!!(window.Taxi&&Taxi.riding&&Taxi.riding())||!!(window.Vehicles&&Vehicles.riding&&Vehicles.riding());
+  const blocked=P.inside||P.riding||(G.SM&&G.SM.on)||!!(window.Taxi&&Taxi.riding&&Taxi.riding())||!!(window.Vehicles&&Vehicles.riding&&Vehicles.riding())||!!window.AirRides?.riding?.();
   if(blocked&&st.auto)setAuto(false,true);
   if(st.ride&&VEH[S.vehicle].share)shareTick(blocked);
   const stepsNow=!blocked&&onSteps(P.x,P.z),grassNow=!blocked&&!stepsNow&&st.ride&&onGrass(P.x,P.z);

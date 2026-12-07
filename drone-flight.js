@@ -64,8 +64,9 @@ globalThis.DroneFlight=(function droneFlight(){
   function pilotInput(controls){
     const axis=k=>finite(controls?.[k])?clamp(controls[k],-1,1):0;
     const ascend=controls?.ascend===true,descend=controls?.descend===true;
-    return {forward:controls?.brake===true?0:Math.max(0,axis("throttle")),
-      turn:-axis("steer"),lift:Number(ascend)-Number(descend)};
+    const brake=controls?.brake===true;
+    return {forward:brake?0:Math.max(0,axis("throttle")),
+      turn:-axis("steer"),lift:Number(ascend)-Number(descend),brake};
   }
   function stepPilot(p,controls,seconds,env){
     return step(p,pilotInput(controls),seconds,env);
@@ -77,7 +78,7 @@ globalThis.DroneFlight=(function droneFlight(){
     // A paused frame must not modify velocity or altitude, even below clearance.
     if(seconds===0)return {x:p.x,z:p.z,yaw:p.yaw,alt:p.alt,v:p.v,blocked:false};
     const command=k=>finite(input?.[k])?clamp(input[k],-1,1):0;
-    const lift=command("lift"),forward=clamp(command("forward"),0,1),turn=command("turn");
+    const lift=command("lift"),forward=clamp(command("forward"),0,1),turn=command("turn"),brake=input?.brake===true;
     const t=Math.min(.25,seconds),n=Math.max(1,Math.ceil(t/.02)),h=t/n;
     let x=p.x,z=p.z,yaw=angle(p.yaw),alt=p.alt,v=p.v,blocked=false;
     for(let i=0;i<n;i++){
@@ -89,19 +90,30 @@ globalThis.DroneFlight=(function droneFlight(){
       // obstruction prevents descending, and permit climbing out of a bad pose.
       const minAlt=f.land?0:f.floor-f.ground;
       alt=clamp(lift<0?Math.max(desired,Math.min(alt,minAlt)):desired,0,spec.maxAlt);
-      const y=f.ground+alt;
-      if(y<f.floor){if(forward>0||v>0)blocked=true;v=0;continue;}
-      v=approach(v,forward*spec.maxSpeed,spec.accel*h);
+      // Below rotor clearance: on a pad this is takeoff or landing (no taxiing);
+      // elsewhere something moved under the rotors, so rise out at climb rate.
+      if(f.ground+alt<f.floor){
+        if(!f.land)alt=Math.min(spec.maxAlt,alt+spec.climb*h);
+        if(forward>0||v>0)blocked=true;v=0;continue;
+      }
+      // Hover drift brakes gently; S/brake stops in about a second.
+      const rate=brake?spec.accel*2.5:forward>0&&forward*spec.maxSpeed>=v?spec.accel:spec.accel*1.4;
+      v=approach(v,forward*spec.maxSpeed,rate*h);
+      if(v<=0)continue;
       const nx=x+Math.sin(yaw)*v*h,nz=z+Math.cos(yaw)*v*h;
       const next=footprint(nx,nz,env);
-      if(!next||y<next.floor||y-next.ground>spec.maxAlt){
-        v=0;blocked=true;continue;
+      if(!next){v=0;blocked=true;continue;}
+      // Terrain following: the pilot holds height above ground, so hills no
+      // longer stall the drone (uphill) or push it past the ceiling (downhill).
+      const need=next.floor-next.ground;
+      if(alt<need){
+        // Climb over a roof or rise ahead while the pilot keeps pushing forward;
+        // otherwise stop at the obstacle. Horizontal motion waits for clearance.
+        if(forward>0&&need<=spec.maxAlt){alt=Math.min(need,alt+spec.climb*h);v=Math.min(v,6);}
+        else{v=0;blocked=true;}
+        continue;
       }
-      const newAlt=y-next.ground;
-      // Preserve absolute height over slopes without sending implausible
-      // relative-altitude changes to the existing shared-vehicle protocol.
-      if(Math.abs(newAlt-alt)>3*h){v=0;blocked=true;continue;}
-      x=nx;z=nz;alt=newAlt;
+      x=nx;z=nz;
     }
     return {x,z,yaw,alt,v,blocked};
   }

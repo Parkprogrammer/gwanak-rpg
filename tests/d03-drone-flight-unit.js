@@ -19,8 +19,13 @@ function regress(api){
   ok(p.alt===0&&api.canExit(p,env),"land and exit");
   const roofEnv={...env,roof:(x,z)=>z>=8?12:null};
   const low={...start,alt:5,v:8};
-  p=run(low,{forward:1},2,roofEnv);
-  ok(p.z<8-2.4&&p.blocked,"rotor footprint stops before roof");
+  p=run({...low,z:3},{},2,roofEnv);
+  ok(p.z<8-2.4&&p.z>5&&p.v===0,"rotor footprint stops a drifting drone before roof");
+  p=run(low,{forward:1},4,roofEnv);
+  ok(p.z>8&&near(p.alt,14.4),"throttle climbs over a roof at the climb rate");
+  const tower={...env,roof:(x,z)=>z>=8?40:null};
+  p=run(low,{forward:1},4,tower);
+  ok(p.z<8-2.4&&p.blocked&&p.alt===5,"roof above the ceiling still blocks");
   p=run({...start,alt:20,v:0,z:12},{lift:-1},4,roofEnv);
   ok(near(p.alt,14.4)&&!api.canExit(p,roofEnv),"roof descent holds");
   const noPad={...env,landing:()=>false};
@@ -28,7 +33,9 @@ function regress(api){
   ok(near(p.alt,2.4)&&!api.canExit(p,noPad),"invalid landing holds");
   const steep={...env,ground:(x,z)=>z*.5};
   p=run({...start,alt:10},{forward:1},2,steep);
-  ok(near(p.alt+steep.ground(p.x,p.z),10)&&p.v<=6.1,"absolute height over grade");
+  ok(near(p.alt,10)&&p.z>10&&!p.blocked,"terrain following over grade");
+  p=run({...start,alt:10},{forward:1},2,{...env,ground:(x,z)=>-z*.5});
+  ok(near(p.alt,10)&&p.z>10&&!p.blocked,"terrain following downhill");
   const boundary={...env,bounds:[-10,-10,10,10]};
   p=run({...start,alt:10,z:7,v:6},{forward:1},2,boundary);
   ok(p.z<=7.6&&p.blocked,"bounds include rotor clearance");

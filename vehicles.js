@@ -1009,6 +1009,15 @@ function driveDrone(dt,th,st){
   else if(dt>0)D.v=0;
   const P=G.P;P.x=D.x;P.z=D.z;P.yaw=D.yaw;P.mt=null;P.route=[];P.mtB=null;
   D.pitch=0;DroneClient.place(D.mesh,D,surfY);DroneModel.update(D.mesh,dt,D.thrust>0);
+  droneLook(dt,st);
+}
+// 보이는 자세만: 가속하면 앞으로 숙이고, 돌면 기울고, 떠 있으면 살짝 출렁인다. 높이 계단(차도, 인도 턱)은 부드럽게.
+function droneLook(dt,st){
+  const m=D.mesh,air=D.alt>.15,k=Math.min(1,dt*6),acc=dt>0?(D.v-(D.lookV??D.v))/dt:0;D.lookV=D.v;
+  D.lookP=(D.lookP||0)+(clamp(air?D.v*.011+acc*.03:0,-.22,.3)-(D.lookP||0))*k;
+  D.lookR=(D.lookR||0)+(clamp(air?st*Math.min(1,.3+D.v/12)*.24:0,-.26,.26)-(D.lookR||0))*k;
+  D.bobT=(D.bobT||0)+dt;const y=m.position.y;D.visY=D.visY==null||Math.abs(D.visY-y)>3?y:D.visY+(y-D.visY)*Math.min(1,dt*10);
+  m.position.y=D.visY+(air?Math.sin(D.bobT*2.3)*.07:0);m.rotation.x=D.lookP;m.rotation.z=D.lookR;
 }
 function drive(rdt){const P=G.P,s=D.spec;
   if(P.inside||P.riding||(window.Taxi&&Taxi.riding&&Taxi.riding())){dismount(true);return;}

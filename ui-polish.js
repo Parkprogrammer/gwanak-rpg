@@ -262,11 +262,12 @@ function ctxTick(){const h=$("hint"),m=$("hx-main"),c=$("hx-ctx");if(!h||!m)retu
    거치대 앞인데 버튼은 늘 '킥보드'라 자전거를 못 타는 줄 알았다는 이야기가 있었다. */
 function scootBtn(sc,st){
   const V=T(()=>Move.VEH[Move.S.vehicle],null);if(!V)return;
-  const z=st.ride?null:T(()=>BikeRack.at(__g.P.x,__g.P.z),null);
-  let ico=V.icon,lab=V.name;
-  if(st.ride)lab=V.share?L("반납","Return"):L("내리기","Get off");
-  else if(z&&z.k==="rack"){ico="🚲";lab=L("내 자전거 꺼내기","Take your bike");}
-  else if(z)lab=L("{s} 빌리기","Rent the {s}").replace("{s}",V.name);
+  const o=(st.ride||!V.share)?null:T(()=>BikeRack.offer(__g.P.x,__g.P.z),null);
+  const W=o?T(()=>Move.VEH[o.kind],V):V;
+  let ico=(W&&W.icon)||V.icon,lab=(W&&W.name)||V.name;
+  if(st.ride)
+    {ico=V.icon;lab=V.share?L("반납","Return"):L("내리기","Get off");}
+  else if(o)lab=L("{s} 빌리기","Rent the {s}").replace("{s}",lab);
   if(sc.dataset.lab===lab&&sc.dataset.ico===ico)return;
   sc.dataset.lab=lab;sc.dataset.ico=ico;
   sc.firstChild.textContent=ico;

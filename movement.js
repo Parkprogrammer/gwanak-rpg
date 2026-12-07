@@ -41,7 +41,9 @@ const SHARE={unlock:500,perMin:100,battery:15,cool:10,night:1.2};
 const VEH={share:{name:"공유 킥보드",icon:"🛴",mult:3,up:3,down:2,downMax:0.6,share:true},
   // 전기자전거: 관악 언덕을 모터로 올라가니 오르막에 가장 강하다(up이 작을수록 덜 느려진다). 대신 요금이 비싸고 배터리가 크다
   ebike:{name:"공유 전기자전거",icon:"⚡",mult:3.4,up:1.6,down:3,downMax:0.75,share:true,fare:{unlock:600,perMin:130,battery:25,cool:8}},
-  bike:{name:"자전거",icon:"🚲",mult:2.8,up:5,down:3.5,downMax:0.8}};
+  // 공유 자전거: 따릉이처럼 페달로 간다. 거치대에서 빌리고 거치대에 반납한다. 배터리 대신 대여 시간
+  cycle:{name:"공유 자전거",icon:"🚲",mult:2.8,up:5,down:3.5,downMax:0.8,share:true,pedal:true,fare:{unlock:300,perMin:60,battery:60,cool:0}},
+  bike:{name:"내 자전거",icon:"🚲",mult:2.8,up:5,down:3.5,downMax:0.8}};
 const SV=()=>VEH[S.vehicle]||VEH.share;                       // 지금 고른 탈것
 const FARE=()=>Object.assign({},SHARE,SV().fare||null);       // 탈것마다 요금과 배터리가 다르다
 let G=null;
@@ -199,7 +201,10 @@ function shareTick(blocked){const sh=st.share;if(!sh)return;
   if(sh.free)return;
   const F=FARE();
   while(G.t-sh.bill>=1){sh.bill+=1;const per=Math.round(F.perMin*(nightNow()?F.night:1));if(G.P.pay<Cheat.need(per)){endShare("잔액 부족");return;}payMoney(per);sh.fare+=per;}
-  if(G.t-sh.t0>=F.battery){st.coolUntil=G.t+F.cool;endShare("배터리 바닥");toast(L("🔋 배터리가 다 됐어요. {#}분 충전 뒤에 다시 탈 수 있어요","🔋 Battery is empty. You can ride again after {#} min of charging",F.cool));}}
+  if(G.t-sh.t0>=F.battery){const V=SV();st.coolUntil=F.cool?G.t+F.cool:0;
+    endShare(V.pedal?L("대여 시간 끝","rental time up"):L("배터리 바닥","battery empty"));
+    toast(V.pedal?L("⏰ 대여 시간이 끝났어요. 다시 빌릴 수 있어요","⏰ Your rental time is up. You can rent again")
+                 :L("🔋 배터리가 다 됐어요. {#}분 충전 뒤에 다시 탈 수 있어요","🔋 Battery is empty. You can ride again after {#} min of charging",F.cool));}}
 function scooterState(){const sh=st.share,t=G?G.t:0;const pres=isPres(),V=SV(),F=FARE();return {on:!!(st.ride&&V.share),riding:riding()&&V.share,president:pres,kind:S.vehicle,name:V.name,
   battery:sh?(sh.free?1:Math.max(0,1-(t-sh.t0)/F.battery)):1,minsLeft:sh?(sh.free?Infinity:Math.max(0,F.battery-(t-sh.t0))):F.battery,fare:sh?sh.fare:0,
   cooldown:st.coolUntil&&t<st.coolUntil&&!pres?st.coolUntil-t:0,cost:{unlock:pres?0:F.unlock,perMin:pres?0:Math.round(F.perMin*(nightNow()?F.night:1))},mult:V.mult};}
@@ -208,14 +213,15 @@ let bumpT=0;
 function npcBump(){const P=G.P;let m=1;const fx=Math.sin(P.yaw),fz=Math.cos(P.yaw);for(const n of G.npcs){if(!n.vis)continue;const dx=n.x-P.x,dz=n.z-P.z;if(Math.abs(dx)>2.6||Math.abs(dz)>2.6)continue;const d=Math.hypot(dx,dz);if(d<2.4&&(dx*fx+dz*fz)>-0.3){m=0.3;
     if(performance.now()-bumpT>3000){bumpT=performance.now();try{G.say(n,["앗, 조심하세요!","킥보드는 천천히요!","깜짝이야!"][Math.floor(Math.random()*3)]);}catch(_){}toast("🛴 사람이 있어요. 천천히!");}break;}}return m;}
 /* 주차구역 규칙은 bike-rack.js 가 쥐고 있다. 그 모듈이 없으면 예전처럼 아무 데서나 탄다 */
+/* 내 앞에 실제로 세워진 공유 탈것. 그걸 탄다. 없으면 null(=지금 고른 것 그대로) */
+function zoneWants(x,z){const o=T(()=>window.BikeRack.offer(x,z),null);return o?o.kind:null;}
 function brGate(phase,x,z){try{const B=window.BikeRack;return (B&&B.gate)?B.gate(phase,x,z,S.vehicle):null;}catch(_){return null;}}
 function setRide(v,force){const nv=v===undefined?!st.ride:!!v;if(nv===st.ride)return st.ride;if(nv&&G&&G.P.role==="cat"){toast("고양이는 킥보드를 못 타요. 냥.");return false;}
   const V=VEH[S.vehicle];
   if(nv){const P=G.P;if(P.inside||P.riding||(window.Taxi&&Taxi.riding&&Taxi.riding())||(window.Vehicles&&Vehicles.riding&&Vehicles.riding())){toast("밖에서 걸을 때만 탈 수 있어요");return false;}if(onSteps(P.x,P.z)||(V.share&&onGrass(P.x,P.z))){toast("계단, 잔디 위에서는 못 타요. 길로 나가 주세요");return false;}
-    // 자전거 거치대에서는 내 자전거를 꺼낸다. 공유 탈것은 킥보드 주차구역에서 빌린다
-    if(V.share){const z=T(()=>window.BikeRack.at(P.x,P.z),null);
-      if(z&&z.k==="rack"){set("vehicle","bike");toast(L("🚲 {s}에서 내 자전거를 꺼냈어요","🚲 Took your own bike from {s}",z.name));
-        return setRide(true);}}
+    // 선 자리가 주는 탈것으로 맞춘다. 거치대는 공유 자전거, 주차구역은 킥보드와 전기자전거
+    if(V.share){const want=zoneWants(P.x,P.z);
+      if(want&&want!==S.vehicle){set("vehicle",want);return setRide(true);}}
     if(V.share){const q=brGate("start",P.x,P.z);if(q){toast(q);return false;}}
     if(V.share&&!shareStart())return false;if(st.share)st.share.v=V;
     try{window.BikeRack&&BikeRack.took&&BikeRack.took(P.x,P.z,S.vehicle);}catch(_){}}
@@ -223,7 +229,7 @@ function setRide(v,force){const nv=v===undefined?!st.ride:!!v;if(nv===st.ride)re
   st.ride=nv;toast(nv?`${V.icon} ${V.name} 탑승 (B로 ${V.share?"반납":"내리기"})`:"걸어서 이동");try{window.__audio&&__audio.play(nv?"open":"close");}catch(_){}
   emit("ride",nv);syncBtns();return st.ride;}
 function buildVehicle(kind){const T=THREE,g=new T.Group();g.name="mvVehicle";
-  const dark=new T.MeshLambertMaterial({color:"#22272c"}),body=new T.MeshLambertMaterial({color:kind==="share"?"#7ed957":kind==="ebike"?"#19b3a6":"#e9776b"}),metal=new T.MeshLambertMaterial({color:"#c9d3db"});
+  const dark=new T.MeshLambertMaterial({color:"#22272c"}),body=new T.MeshLambertMaterial({color:kind==="share"?"#7ed957":kind==="ebike"?"#19b3a6":kind==="cycle"?"#2e9e6b":"#e9776b"}),metal=new T.MeshLambertMaterial({color:"#c9d3db"});
   const wheel=r=>{const m=new T.Mesh(new T.TorusGeometry(r,r*0.28,6,14),dark);m.rotation.y=Math.PI/2;return m;};
   if(kind==="share"){const deck=new T.Mesh(new T.BoxGeometry(0.22,0.06,0.95),body);deck.position.y=0.12;g.add(deck);
     const w1=wheel(0.11);w1.position.set(0,0.11,0.5);const w2=wheel(0.11);w2.position.set(0,0.11,-0.45);g.add(w1,w2);
@@ -239,7 +245,9 @@ function buildVehicle(kind){const T=THREE,g=new T.Group();g.name="mvVehicle";
       const batt=new T.Mesh(new T.BoxGeometry(0.09,0.5,0.13),dark);batt.position.set(0,0.70,0.29);batt.rotation.x=0.65;g.add(batt);
       const hub=new T.Mesh(new T.CylinderGeometry(0.12,0.12,0.11,8),metal);hub.rotation.z=Math.PI/2;hub.position.set(0,0.33,-0.55);g.add(hub);
       const dash=new T.Mesh(new T.BoxGeometry(0.11,0.07,0.03),dark);dash.position.set(0,1.07,0.45);g.add(dash);
-      const lamp=new T.Mesh(new T.CylinderGeometry(0.045,0.045,0.05,8),metal);lamp.rotation.x=Math.PI/2;lamp.position.set(0,0.74,0.62);g.add(lamp);}}
+      const lamp=new T.Mesh(new T.CylinderGeometry(0.045,0.045,0.05,8),metal);lamp.rotation.x=Math.PI/2;lamp.position.set(0,0.74,0.62);g.add(lamp);}
+    if(kind==="cycle"){   // 앞 바구니
+      const bk=new T.Mesh(new T.BoxGeometry(0.26,0.18,0.2),metal);bk.position.set(0,0.82,0.5);g.add(bk);}}
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return g;}
 function vehicleMesh(){const P=G.P;const show=riding()&&P.obj.visible!==false&&!free.fly;
   if(show&&(!st.vMesh||st.vKind!==S.vehicle)){if(st.vMesh)P.obj.remove(st.vMesh);st.vMesh=buildVehicle(S.vehicle);st.vKind=S.vehicle;P.obj.add(st.vMesh);}
@@ -340,7 +348,7 @@ function buildUI(){css();
   try{window.HUD&&HUD.register("fpv",{icon:"👁️",name:L("1인칭 시점","1st-Person View"),fn:()=>toggleFpv(),title:L("1인칭 / 3인칭 시점 전환 (C)","Toggle 1st / 3rd person view (C)"),top:true});}catch(_){}
   syncBtns();}
 let chipKey="";
-function hudChip(){const c=$("mv-chip");if(!c)return;const a=[];if(G&&G.fpv)a.push("👁️ "+L("1인칭","1st-Person"));if(st.ride){const V=VEH[S.vehicle];let t=st.rideOk?`${V.icon} ${V.name}`:`${V.icon} 내려서 끄는 중`;if(V.share&&st.share){const ss=scooterState();t+=ss.president?", 👑 무료":`, 🔋${Math.round(ss.battery*100)}%, ${ss.fare.toLocaleString()}원${nightNow()?" 🌙":""}`;}a.push(t);}
+function hudChip(){const c=$("mv-chip");if(!c)return;const a=[];if(G&&G.fpv)a.push("👁️ "+L("1인칭","1st-Person"));if(st.ride){const V=VEH[S.vehicle];let t=st.rideOk?`${V.icon} ${V.name}`:`${V.icon} 내려서 끄는 중`;if(V.share&&st.share){const ss=scooterState();t+=ss.president?", 👑 무료":`, ${V.pedal?"⏰":"🔋"}${Math.round(ss.battery*100)}%, ${ss.fare.toLocaleString()}원${nightNow()?" 🌙":""}`;}a.push(t);}
   else{const ss=G?scooterState():null;if(ss&&ss.cooldown>0)a.push(`🔋 킥보드 충전 ${Math.ceil(ss.cooldown)}분`);}if(st.auto)a.push("⇡ 자동 달리기");if(st.lock)a.push("🏃 달리기 고정");
   if(free.fly)a.push(`🕊️ 비행 ${Math.round(free.alt)}m`);else if(free.noclip)a.push("👻 벽 통과");if((free.on?free.mult:MV.mult)>1)a.push(`⚡ ×${free.on?free.mult:MV.mult}`);
   const k=a.join("|");if(k===chipKey)return;chipKey=k;c.innerHTML=a.map(x=>`<span>${E(x)}</span>`).join("");}
@@ -361,7 +369,7 @@ function openSettings(){if(!G)return;const seg=(k,opts)=>`<span class="seg">${op
    <dt><kbd>CapsLock</kbd></dt><dd>달리기 고정 (Shift 두 번 톡톡도 됨, 고정 중 Shift는 걷기)</dd><dt><kbd>W</kbd><kbd>W</kbd></dt><dd>두 번 톡톡 누르고 있으면 달리기</dd>
    <dt>더블클릭</dt><dd>그 지점까지 달려가기 (휴대폰은 길게 누르기)</dd><dt><kbd>M</kbd> 지도</dt><dd>빈 곳을 눌러도 '여기로 걷기'</dd></dl>
    <div style="margin:6px 0"><button type="button" id="mv-fpv-tog" class="${G.fpv?"on":""}">👁️ ${E(G.fpv?L("지금: 1인칭 시점 (누르면 3인칭)","Current: 1st-Person (tap for 3rd-Person)"):L("1인칭 시점 켜기","Turn on 1st-Person View"))}</button></div>
-   <div>탈것 ${seg("vehicle",[["share","🛴 공유 킥보드 ×3 (유료)"],["ebike",E(L("⚡ 공유 전기자전거 ×3.4 (유료, 언덕에 강함)","⚡ Shared e-bike ×3.4 (paid, strong uphill)"))],["bike","🚲 내 자전거 ×2.8 (무료)"]])}</div>
+   <div>탈것 ${seg("vehicle",[["share","🛴 공유 킥보드 ×3 (유료)"],["ebike",E(L("⚡ 공유 전기자전거 ×3.4 (유료, 언덕에 강함)","⚡ Shared e-bike ×3.4 (paid, strong uphill)"))],["cycle",E(L("🚲 공유 자전거 ×2.8 (유료, 거치대에서)","🚲 Shared bike ×2.8 (paid, from racks)"))],["bike","🚲 내 자전거 ×2.8 (무료)"]])}</div>
    <p class="note">공유 킥보드: 잠금 해제 ${SHARE.unlock}원 + 게임 1분당 ${SHARE.perMin}원(밤 22~04시 할증 20%), 배터리 게임 ${SHARE.battery}분, 다 쓰면 ${SHARE.cool}분 충전. 잔디, 계단, 건물 안은 못 타고, 사람과 부딪히면 느려져요. 총장은 무료, 무제한. 자전거는 공짜지만 오르막이 힘든 대신 내리막에서 아주 빨라요.</p>
    ${chk("slope","오르막, 계단 보정 (덜 느려짐)")}${chk("slide","벽에 비스듬히 부딪히면 벽 따라 미끄러지기")}${chk("dblRun","두 번 톡톡 달리기 (W, Shift)")}${chk("tapRun","더블클릭, 길게 누르기로 달려가기")}${chk("marker","목적지 링 표시")}
    <h4 style="margin:8px 0 2px">휴대폰 조이스틱</h4>
@@ -384,7 +392,7 @@ const px=new Proxy({},{get(t,k){return k in MINE?compose(k):getBase()[k];},set(t
 try{Object.defineProperty(window,"RPG",{configurable:true,get(){return px;},set(v){if(prevD&&prevD.set)prevD.set(v);else baseVal=v||{};}});}catch(e){window.RPG=px;}
 
 function init(g){G=g;buildSteps();buildGrass();wrapG();hookRender();wireCanvas();wireJoy();buildUI();
-  L("공유 킥보드","Shared Scooter");L("공유 전기자전거","Shared E-Bike");  // 탈것 이름(VEH)은 여기서 영어를 짝지어 둔다
+  L("공유 킥보드","Shared Scooter");L("공유 전기자전거","Shared E-Bike");L("공유 자전거","Shared Bike");L("내 자전거","My Bike");  // 탈것 이름(VEH)은 여기서 영어를 짝지어 둔다
   try{if(window.QuestNav&&QuestNav.on)QuestNav.on("auto",()=>{if(st.auto)setAuto(false,true);});}catch(_){}}
 const wait=setInterval(()=>{const g=window.__g;if(g&&g.P&&g.camera&&g.D&&g.renderer&&window.THREE){clearInterval(wait);init(g);}},200);
 

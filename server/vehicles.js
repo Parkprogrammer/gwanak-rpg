@@ -2,16 +2,23 @@
 // Occupied poses survive Worker hibernation in socket attachments. Only parked/lifecycle changes write storage.
 import "../fleet-specs.js";
 import "../fleet-coast.js";
+import "../drone-flight.js";
+const droneSpec=globalThis.DroneFlight.spec;
 // The research rover is an owned lab vehicle outside the campus traffic fleet.
-const fleet={...globalThis.FleetSpecs,rover:{kind:"car",seats:4,mass:1.48,length:2.8,width:1.65},quadruped:{kind:"car",seats:1,mass:1.15,length:2.9,width:1.72}};
+const fleet={...globalThis.FleetSpecs,rover:{kind:"car",seats:4,mass:1.48,length:2.8,width:1.65},quadruped:{kind:"car",seats:1,mass:1.15,length:2.9,width:1.72},drone:{kind:"car",seats:droneSpec.seats,mass:1.3,length:4.8,width:4.8}};
 const LIMIT = 160, RANGE = 8, SLOW = 4, MAX_SPEED = 65;
-const MAX_PATROLS=3, DISPATCH_TTL=90000;
+const MAX_PATROLS=3, DISPATCH_TTL=90000, WRECK_TTL=180000, PRUNE_INTERVAL=30000;
 const ID = /^[a-zA-Z0-9_.:,~-]{1,100}$/;
-const OWN_MODELS = new Map([["pcx","moto"],["ray","car"],["sl63","car"],["rover","car"],["quadruped","car"]]);
+const OWN_MODELS = new Map([["pcx","moto"],["ray","car"],["sl63","car"],["rover","car"],["quadruped","car"],["drone","car"]]);
 const legacyOwned={sadalla:"pcx",scooter:"pcx",classic:"pcx",kei:"ray",sedan:"sl63"};
 function migrate(row){
   if(Object.hasOwn(fleet,row.model)){
     const maximum=fleet[row.model].seats-1;
+    if(row.model==="drone"){
+      const pose={...row,alt:row.alt??0,v:row.v??0};
+      if(!globalThis.DroneFlight.acceptsPose(pose,pose,0))return null;
+      return {...row,alt:pose.alt,v:pose.v,passengers:[],boost:false,coast:undefined};
+    }
     return row.passengers.length>maximum?{...row,passengers:row.passengers.slice(0,maximum)}:row;
   }
   const owned=row.source==="owned",model=owned?legacyOwned[row.model]:
@@ -49,7 +56,7 @@ function vehicle(m) {
     roof:m.model==="sl63"&&m.roof===true,alt:0,thrust:0,boost:false,hp:Math.max(1,Math.round(m.hp??100)),driver:null,passengers:[],rev:0};
 }
 // Occupants are saved on their sockets. Changing seats in a stationary car should not incur a database write.
-const parkingSignature = rows => JSON.stringify(rows.map(c=>[c.id,c.x,c.z,c.yaw,c.hp,c.model,c.kind,c.source,!!c.roof,c.coast?.at]));
+const parkingSignature = rows => JSON.stringify(rows.map(c=>[c.id,c.x,c.z,c.yaw,c.hp,c.model,c.kind,c.source,!!c.roof,c.coast?.at,c.wreckAt||0]));
 const mass=c=>fleet[c.model].mass;
 
 function coastPosition(c,distance){
@@ -58,9 +65,9 @@ function coastPosition(c,distance){
 }
 
 export class SharedVehicles {
-  constructor(world) { this.world = world; this.rooms = new Map(); }
+  constructor(world, opts = {}) { this.world = world; this.rooms = new Map(); this.wreckTtl = Number.isFinite(opts.wreckTtl) ? Math.max(0, opts.wreckTtl) : WRECK_TTL; }
   room(ch) {
-    if (!this.rooms.has(ch)) this.rooms.set(ch, { ch, cars:new Map(), ready:null, write:null });
+    if (!this.rooms.has(ch)) this.rooms.set(ch, { ch, cars:new Map(), ready:null, write:null, pruneAt:0 });
     return this.rooms.get(ch);
   }
   load(room) {
@@ -72,6 +79,7 @@ export class SharedVehicles {
           const live = room.cars.get(c.id);
           if (!live || c.rev > live.rev) { room.cars.set(c.id,c);this.advanceCoast(room,c); }
         }
+        if (this.pruneWrecks(room)) this.persist(room).catch(e=>this.world.log("vehicle wreck load cleanup "+e));
       }).catch(error => { room.ready = null; throw error; });
     }
     return room.ready;
@@ -81,7 +89,9 @@ export class SharedVehicles {
     const write = (room.write || Promise.resolve()).catch(() => {}).then(async () => {
       await this.load(room);
       const rows = [...room.cars.values()].filter(c=>!c.pursuit).map(c => ({ ...copy(c),
-        ...(c.coast?coastPosition(c,c.coast.limit):{}), driver:null, passengers:[], v:0, alt:0, thrust:0, boost:false }));
+        ...(c.coast?coastPosition(c,c.coast.limit):{}),
+        ...(c.hp<=0?{wreckAt:Number.isFinite(c.wreckAt)?c.wreckAt:(c.rev||Date.now())}:{}),
+        driver:null, passengers:[], v:0, alt:0, thrust:0, boost:false }));
       const signature=parkingSignature(rows);
       if (room.saved===signature) return;
       await this.world.store.put("cars:" + room.ch, rows);
@@ -93,7 +103,7 @@ export class SharedVehicles {
   restore(conn, attachment) {
     const c = attachment.car&&migrate(attachment.car);
     conn.st.cars = attachment.cars === 1;conn.st.fleetHour=attachment.fleetHour??Math.floor(Date.now()/3600000);
-    conn.st.carMotion=attachment.carMotion===1;
+    conn.st.carMotion=attachment.carMotion===1;conn.st.drone=attachment.drone===1;
     if(conn.st.id){
       conn.st.dispatch=(attachment.dispatch||[]).filter(t=>Date.now()<t.until);
       conn.st.patrolIds=new Set();
@@ -104,7 +114,7 @@ export class SharedVehicles {
         conn.st.patrolIds.add(row.id);
       }
     }
-    if (!conn.st.id || !c || !ID.test(c.id) || !seats(c).includes(conn.st.id)) return;
+    if (!conn.st.id || !c || !ID.test(c.id) || !seats(c).includes(conn.st.id) || (c.model==="drone"&&!conn.st.drone)) return;
     const room = this.room(conn.st.ch), existing = room.cars.get(c.id);
     conn.st.carId = c.id;
     if (!existing || c.rev > existing.rev)room.cars.set(c.id,c);
@@ -118,17 +128,17 @@ export class SharedVehicles {
     const c = this.car(conn);
     const st=conn.st,room=this.rooms.get(st.ch);
     const active=st.patrolIds?.size?[...st.patrolIds].map(id=>room?.cars.get(id)).filter(c=>c?.pursuit===st.id).map(copy):null;
-    return {patrols:active?.length?active:undefined,dispatch:st.dispatch?.length?st.dispatch:undefined,cars:conn.st.cars ? 1 : undefined, carMotion:st.carMotion?1:undefined, fleetHour:conn.st.fleetHour, car:c && seats(c).includes(conn.st.id) ? copy(c) : undefined };
+    return {patrols:active?.length?active:undefined,dispatch:st.dispatch?.length?st.dispatch:undefined,cars:conn.st.cars ? 1 : undefined, carMotion:st.carMotion?1:undefined, drone:st.drone?1:undefined, fleetHour:conn.st.fleetHour, car:c && seats(c).includes(conn.st.id) ? copy(c) : undefined };
   }
   send(conn, message) { try { conn.send(JSON.stringify({ t:"car", ...message })); } catch (_) {} }
   emit(room, message, filter) {
-    this.world.bcastCh(room.ch, { t:"car", ...message }, null, k => k.st.cars && (!filter || filter(k)));
+    this.world.bcastCh(room.ch, { t:"car", ...message }, null, k => k.st.cars && (message.car?.model!=="drone" || k.st.drone) && (!filter || filter(k)));
   }
   occupants(room, c) {
     return seats(c).map(id => this.world.byId.get(id)).filter(k => k && k.st.ch === room.ch && k.st.carId === c.id);
   }
   startCoast(room,c,speed,clear){
-    if(Math.abs(speed)<=.1)return;
+    if(c.model==="drone"||Math.abs(speed)<=.1)return;
     const max=Math.abs(FleetCoast.sample(speed,Infinity).distance),dx=Math.sign(speed)*Math.sin(c.yaw),dz=Math.sign(speed)*Math.cos(c.yaw);
     let limit=Number.isFinite(clear)?Math.max(0,Math.min(max,clear)):max;
     for(const [start,dir] of [[c.x,dx],[c.z,dz]])if(dir)limit=Math.min(limit,(3000*Math.sign(dir)-start)/dir);
@@ -173,7 +183,7 @@ export class SharedVehicles {
     for (const k of occupants) {
       const s = k.st, moving = Math.abs(c.v) > .1;
       Object.assign(s, { x:c.x, z:c.z, y:c.yaw, inside:null, had:true, mv:moving ? 1 : 0,
-        r:c.driver===s.id ? (c.model==="quadruped"?10:c.kind==="moto" ? 3 : 5) : 0, vx:c.v*Math.sin(c.yaw), vz:c.v*Math.cos(c.yaw) });
+        r:c.driver===s.id ? (c.model==="drone"?9:c.model==="quadruped"?10:c.kind==="moto" ? 3 : 5) : 0, vx:c.v*Math.sin(c.yaw), vz:c.v*Math.cos(c.yaw) });
       s.pv = (s.pv || 0) + 1;
       this.world.queueP(k);
       // A driver's last accepted pose can be the final packet before hibernation. Other seat attachments
@@ -193,13 +203,13 @@ export class SharedVehicles {
     // Encode each negotiated wire format once, only when a nearby viewer needs it.
     let motion, full;
     for(const k of this.world.members.get(room.ch)||[]){
-      if(!k.st.id || !k.st.cars)continue;
+      if(!k.st.id || !k.st.cars || (c.model==="drone"&&!k.st.drone))continue;
       const dx=k.st.x-c.x,dz=k.st.z-c.z;
       if(dx*dx+dz*dz>270*270)continue;
       try {
         if(k.st.carMotion){
           motion??=JSON.stringify({t:"car",op:"motion",car:{id:c.id,rev:c.rev,x:c.x,z:c.z,yaw:c.yaw,v:c.v,hp:c.hp,
-            ...(c.model==="roadster"?{alt:c.alt,thrust:c.thrust,boost:c.boost}:{}),
+            ...((c.model==="roadster"||c.model==="drone")?{alt:c.alt,thrust:c.thrust,boost:c.boost}:{}),
             ...(c.model==="sl63"?{roof:c.roof}:{})}});
           k.send(motion);
         }else{
@@ -239,7 +249,7 @@ export class SharedVehicles {
   disconnect(conn) {
     const current=this.rooms.get(conn.st.ch);
     if(current)for(const c of current.cars.values())if(c.pursuit===conn.st.id)this.withdraw(current,c);
-    conn.st.cars=false;conn.st.carMotion=false;delete conn.st.fleetHour;delete conn.st.dispatch;delete conn.st.patrolIds;
+    conn.st.cars=false;conn.st.carMotion=false;conn.st.drone=false;delete conn.st.fleetHour;delete conn.st.dispatch;delete conn.st.patrolIds;
     const c = this.car(conn);
     if (!c || !seats(c).includes(conn.st.id)) return;
     const room = this.room(conn.st.ch), wasDriver = c.driver===conn.st.id;
@@ -247,10 +257,34 @@ export class SharedVehicles {
     this.exit(conn, c); this.update(room, c);
     if (wasDriver) return this.persist(room);
   }
+  pruneWrecks(room, now = Date.now()) {
+    let removed = false;
+    for (const [id, c] of room.cars) {
+      if (c.hp > 0 || seats(c).length) continue;
+      const at = Number.isFinite(c.wreckAt) ? c.wreckAt : (c.rev || 0);
+      if (now - at < this.wreckTtl) continue;
+      room.cars.delete(id);
+      this.emit(room, { op:"gone", id });
+      removed = true;
+    }
+    room.pruneAt = now;
+    return removed;
+  }
+  tick(now = Date.now()) {
+    for (const room of this.rooms.values()) {
+      if (this.pruneWrecks(room, now)) {
+        this.persist(room).catch(e => this.world.log("vehicle wreck cleanup " + e));
+      }
+    }
+  }
   trim(room) {
+    if (this.pruneWrecks(room)) room.evicted = true;
     if (room.cars.size < LIMIT) return true;
     let oldest = null;
-    for (const c of room.cars.values()) if (!c.pursuit && !c.coast && !seats(c).length && (!oldest || c.rev < oldest.rev)) oldest = c;
+    for (const c of room.cars.values()) {
+      if (c.pursuit || c.coast || seats(c).length) continue;
+      if (!oldest || (c.hp <= 0 && oldest.hp > 0) || ((c.hp <= 0) === (oldest.hp <= 0) && c.rev < oldest.rev)) oldest = c;
+    }
     if (!oldest) return false;
     room.cars.delete(oldest.id); room.evicted=true;
     this.emit(room, { op:"gone", id:oldest.id });
@@ -278,7 +312,8 @@ export class SharedVehicles {
       c.hp = Math.max(0,c.hp-damage);
       delete c.coast;delete c.coastTimer;
       c.v = c.driver ? Math.max(-MAX_SPEED, Math.min(MAX_SPEED,c.v+vx*Math.sin(c.yaw)+vz*Math.cos(c.yaw))) : 0;
-      if (!c.driver) {
+      if(c.model==="drone")c.v=Math.max(0,Math.min(droneSpec.maxSpeed,c.v));
+      if (!c.driver&&c.model!=="drone") {
         const skid=Math.min(4, dv*dv/18)*Math.sign(dv);
         c.x=Math.max(-3000,Math.min(3000,c.x+nx*skid));
         c.z=Math.max(-3000,Math.min(3000,c.z+nz*skid));
@@ -297,17 +332,19 @@ export class SharedVehicles {
     delete c.coast;delete c.coastTimer;
     for (const k of this.occupants(room,c)) this.exit(k,c);
     c.driver = null; c.passengers = []; c.v = 0;
+    c.wreckAt = c.wreckAt || Date.now();
     if(c.pursuit){const controller=this.world.byId.get(c.pursuit);delete c.pursuit;delete c.npcDriver;if(controller){controller.st.patrolIds?.delete(c.id);this.world.keep(controller);}}
   }
   acceptPose(c,m) {
     const now=Date.now(), dt=Math.min(3,Math.max(0,(now-(c.poseAt??c.rev))/1000));
-    const flying=c.model==="roadster",speedLimit=flying?110:MAX_SPEED,alt=m.alt??0;
-    if (!Number.isFinite(alt)||alt<0||alt>(flying?42:0)||Math.abs(alt-(c.alt||0))>1+10*dt ||
+    const drone=c.model==="drone",roadster=c.model==="roadster",flying=drone||roadster,speedLimit=drone?droneSpec.maxSpeed:roadster?110:MAX_SPEED,alt=m.alt??0;
+    if(drone&&!globalThis.DroneFlight.acceptsPose({...c,alt:c.alt??0},{...m,alt},dt))return false;
+    if (!Number.isFinite(alt)||alt<0||alt>(drone?droneSpec.maxAlt:roadster?42:0)||Math.abs(alt-(c.alt||0))>1+10*dt ||
         !position(m) || !bounded(m.v,speedLimit) || (m.hp!=null && (!Number.isFinite(m.hp)||m.hp<0||m.hp>100)) ||
         dist(c,m)>3+speedLimit*dt) return false;
     c.x=m.x;c.z=m.z;c.yaw=angle(m.yaw);c.v=m.v;c.poseAt=now;
     c.alt=alt;c.thrust=flying&&bounded(m.thrust,1)?Math.max(0,m.thrust):0;
-    c.boost=flying&&m.boost===true;
+    c.boost=roadster&&m.boost===true;
     if(c.model==="sl63"&&typeof m.roof==="boolean")c.roof=m.roof;
     if (m.hp!=null)c.hp=Math.min(c.hp,Math.round(m.hp));
     return true;
@@ -328,13 +365,18 @@ export class SharedVehicles {
       const peer=[...peers].find(k=>k!==conn&&k.st.cars&&Number.isSafeInteger(k.st.fleetHour));
       st.fleetHour=peer?.st.fleetHour??st.fleetHour??Math.floor(Date.now()/3600000);
       for(const car of room.cars.values())this.advanceCoast(room,car);
-      st.cars=true;st.carMotion=m.motion===1;this.world.keep(conn);
-      return this.send(conn,{op:"sync",fleetHour:st.fleetHour,dispatch:(st.dispatch||[]).filter(t=>Date.now()<t.until).map(t=>t.id),cars:[...room.cars.values()].map(copy)});
+      if(this.pruneWrecks(room))this.persist(room).catch(e=>this.world.log("vehicle wreck sync cleanup "+e));
+      st.cars=true;st.carMotion=m.motion===1;st.drone=m.drone===1||this.car(conn)?.model==="drone";this.world.keep(conn);
+      return this.send(conn,{op:"sync",fleetHour:st.fleetHour,dispatch:(st.dispatch||[]).filter(t=>Date.now()<t.until).map(t=>t.id),cars:[...room.cars.values()].filter(c=>c.model!=="drone"||st.drone).map(copy)});
     }
     if (!st.cars || typeof m.id!=="string" || !ID.test(m.id)) return ack(false,"invalid");
     await this.load(room);
     if (this.world.byId.get(who)!==conn || st.id!==who || st.ch!==room.ch || st.busy) return;
+    if (Date.now() - (room.pruneAt || 0) >= PRUNE_INTERVAL && this.pruneWrecks(room)) {
+      this.persist(room).catch(e=>this.world.log("vehicle wreck periodic cleanup "+e));
+    }
     let c=room.cars.get(m.id);
+    if((c?.model==="drone"||m.model==="drone")&&!st.drone)return ack(false,"unsupported");
     this.advanceCoast(room,c);
     if(m.op==="incident"){
       // Civilian reactions run locally; reports can only summon pursuit against the reporter.
@@ -404,8 +446,8 @@ export class SharedVehicles {
       if (c && !c.hp && !st.carId) return ack(true);
       if (!c || st.carId!==c.id || !seats(c).includes(who)) return ack(false,"seat");
       const wasDriver=c.driver===who;
-      if (wasDriver && m.x!=null) this.acceptPose(c,m);
-      if (c.hp && m.voluntary===true && c.alt>.4) return ack(false,"airborne");
+      if (wasDriver && m.x!=null && !this.acceptPose(c,m) && c.model==="drone" && m.voluntary===true)return ack(false,"pose");
+      if (c.hp && m.voluntary===true && (c.model==="drone"?(c.alt>.15||Math.abs(c.v)>.15):c.alt>.4)) return ack(false,"airborne");
       const exit=c.hp && m.voluntary===true ? {id:who,speed:c.v} : undefined;
       if (!c.hp)this.wreck(room,c);else this.exit(conn,c);
       if(wasDriver && exit)this.startCoast(room,c,exit.speed,m.coastLimit);
@@ -422,7 +464,7 @@ export class SharedVehicles {
     }
     if (m.op==="repair") {
       if (!c || seats(c).length || Math.abs(c.v)>.1 || dist(st,c)>RANGE || c.hp>=100) return ack(false,"repair");
-      c.hp=100;this.update(room,c);ack(true);return this.persist(room);
+      c.hp=100;delete c.wreckAt;this.update(room,c);ack(true);return this.persist(room);
     }
     if (st.carId && st.carId!==m.id) return ack(false,"seated");
     const wasNPC=!!c?.pursuit;
@@ -440,7 +482,7 @@ export class SharedVehicles {
       if (!c.hp || !position(m) || dist(st,m)>17) return ack(false,"invalid");
       c.x=m.x;c.z=m.z;c.yaw=angle(m.yaw);c.v=0;
     }else if (dist(st,c)>RANGE) return ack(false,"far");
-    if (c.model==="cybercab"||c.alt>.4)return ack(false,"unavailable");
+    if (c.model==="cybercab"||c.alt>.4||(c.model==="drone"&&(c.alt>.15||Math.abs(c.v)>.15)))return ack(false,"unavailable");
     if (!c.hp) return ack(false,"broken");
     if (Math.abs(c.v)>SLOW) return ack(false,"moving");
     if (c.driver && this.world.blocked(c.driver,who)) return ack(false,"blocked");

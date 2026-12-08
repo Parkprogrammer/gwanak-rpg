@@ -95,3 +95,41 @@
 - main b5c8627, HANDOFF, 건의 inbox 7건, 열린 #81/#80/#78/#67/#66/#60/#59/#49 경로, manifest 및 기존 공용 props 확인. #78 실제 Node 및 Chromium CI 46820672387 성공, 경로 충돌 없음, squash 병합 cfc7f49; 해당 main Pages 46827968256 성공.
 - 독립 브랜치 fix/life-quiz-session-1202: 관악 사실 퀴즈의 이전 답변/다음/결과 버튼 중복 실행 및 닫힌 화면/캐릭터 교체 시 잘못된 XP·완료 처리 방지, 한 퀴즈 내 동일 문항 반복 제거. 기존 저장/보상 유지. 실제 코드 V8 모의 DOM 수정 전후 검사: 24/24 life request regressions passed; 10/10 NPC card regressions passed; 0/8 quiz regressions passed → 24/24 life request regressions passed; 10/10 NPC card regressions passed; 8/8 quiz regressions passed. Chromium 신규 회귀 추가, 실제 CI 성공 전 병합 금지.
 - 다음 시작점: 퀴즈 PR 최신 head CI 확인, 실패 시 브라우저 진단, 성공 시 충돌 확인 후 병합. 서린이/서평외 공개 권리 미확인, 신규 Blender/Mapillary/실기기 FPS 미수행. 차량/로봇/종민/타 저장소 및 지형/시계/저장 형식 미수정.
+
+## 2026-12-02 16:49 KST
+- main eebd908, HANDOFF, 열린 PR #84/#82/#81/#80/#67/#66/#60/#59/#49 경로, 건의 inbox 및 manifest/ASSETS 공용 props와 기존 CC0 제작·압축 도구 확인. #82 실제 Node 및 집중형 Chromium CI 46828242403 성공, main 추가 변경은 차량 저장 테스트뿐이고 열린 PR 경로 중복 없음. squash 병합 e7c57c1. 이전 main Pages 46829535057 성공.
+- 독립 브랜치 fix/kitchen-rush-session-1202: 배식 러시 고객별 카드·타이머 소유권, 중복 배식/중단/남은 음식 보상 차단, 저장 교체 시 이전 타이머 정리. 기존 자동 완벽 배식 지원 및 저장 형식 유지. 실제 소스 V8 모의 DOM/타이머 회귀: 신규 1/8 → 8/8, 기존 의뢰 24/24, NPC 10/10, 퀴즈 8/8 통과. 실제 Chromium 회귀 추가; 신규 Node/Chromium CI 전 병합 금지.
+- 다음 시작점: 러시 PR 최신 head CI 및 열린 PR 충돌 확인 후 병합, 실패 시 진단. 이전 병합 이후 Pages 확인. 기존 공용 벤치/거치대/쓰레기통 GLB 압축 및 지연 로딩 구조 유지, 신규 Blender/Mapillary/실기기 FPS 미수행, 마스코트 권리 미확인. 로봇/차량/종민/타 저장소 및 지형/시계/저장 형식 미수정.
+
+## 2026-12-02 17:47 KST
+- main e8bb03f, HANDOFF, 열린 PR #87/#85/#80/#67/#66/#60/#59 경로, 건의 inbox 7건 및 manifest/ASSETS/기존 테스트 확인. #85 실제 Node/Chromium CI 46836064972 성공, 열린 PR 및 main 변경 경로 겹치지 않아 squash 병합 82aac3d. 직전 main Pages 46841855350 성공. Cloudflare preview 실패는 기존과 동일, 서버 미수정.
+- 독립 브랜치 fix/life-office-session-1202: 행정관 일일 문서/특별 민원은 실제 선택 시에만 일일 기회를 소비하고 중복·이전 카드 실행을 차단. 분실물/대학원 심부름은 이미 당일 문서 발급했어도 독립적으로 처리하며 일반 보상은 재지급하지 않음. 실제 소스 V8 모의 DOM 회귀: 24/24 life request regressions passed; 10/10 NPC card regressions passed; 8/8 quiz regressions passed; 8/8 kitchen rush regressions passed; 0/10 office regressions passed → 24/24 life request regressions passed; 10/10 NPC card regressions passed; 8/8 quiz regressions passed; 8/8 kitchen rush regressions passed; 10/10 office regressions passed. 실제 Chromium 회귀 추가, Node/Chromium CI 확인 전 병합 금지.
+- 다음 시작점: 행정관 PR 최신 head CI, 열린 PR 및 main 경로 확인 후 병합. 신규 Blender/GLB 제작, Mapillary 거리 변경/실기기 FPS 미수행, 마스코트 권리 미확인. 차량/로봇/종민/타 저장소 및 지형/시계/저장 형식 미수정.
+
+## 2026-12-02 18:42 KST
+- main b59de5b, HANDOFF, 열린 #90/#88/#87/#80/#67/#66/#60/#59 변경 경로, 건의 inbox 7건/seq 7, manifest/ASSETS 확인. #88 최신 head b7f2c2c Actions 46844854301 실제 Node 및 집중형 Chromium 성공. main 추가 변경은 차량 회귀 테스트만, 경로 충돌 없음. squash 병합 aa4af49. 신규 Pages 미확인.
+- 독립 브랜치 fix/life-appointment-session-1202: 교수 면담 일일 기회와 학생 면담 약속을 실제 선택할 때까지 보존. 중복 보상, 이전 버튼, 저장 교체, 날짜 변경 및 다른 건물/약속 간섭 방지. V8 모의 DOM 신규 0/10 → 10/10, 기존 60/60 통과. 실제 Chromium 회귀 추가, 신규 CI 성공 전 병합 금지.
+- 다음 시작점: 새 PR 최신 head의 Node/Chromium CI, 최신 main/열린 PR 경로, Pages 확인 후 병합. 신규 Blender/GLB/Mapillary 거리 및 실기기 FPS 미수행. 마스코트 권리 미확인. 로봇/차량/종민/다른 저장소 및 지형/시계/저장 형식 미수정.
+
+## 2026-12-02 19:49 KST
+- main d4ede51, HANDOFF, 열린 #91/#87/#80/#67/#66/#60/#59 변경 경로, 건의 state seq 7/LOG, manifest/ASSETS 및 기존 회귀 확인. #91 head 4d3906c 실제 Node 및 집중형 Chromium CI 46854098992 성공. 최신 main 및 타 PR 변경 경로 중복 없음, squash 병합 00ac379. Pages 신규 미확인.
+- 독립 브랜치 feat/kitchen-recipe-notebook-1202: 신메뉴 개발에 발견된 조리법 수첩과 하루 재료 힌트 추가, 기존 조리법 재선택·비용 표시 유지. 닫힌/이전 카드, 역할/저장 교체, 중복 제출, 잘못된 재료 차감 차단. 실제 소스 V8 모의 DOM 신규 1/11 → 11/11, 기존 70/70 통과. 실제 브라우저 회귀 추가, 신규 CI 성공 전 병합 금지.
+- 다음 시작점: 새 PR 최신 head Node/Chromium CI 및 열린 PR 경로, 배포 상태 확인 후 병합. 신규 Blender/GLB 및 거리 디테일은 이번 미수행, Blender 실행 파일 없음. 마스코트 권리·모바일 실기기 미확인. 차량/로봇/종민/타 저장소, 지형/시계/저장 형식 미수정.
+
+
+## 2026-12-02 20:45 KST
+- main 00ac379, HANDOFF, 건의함 state seq 7/LOG 및 12/01·12/02 inbox 파일 없음, 열린 #95/#94/#93/#87/#80/#67/#66/#60/#59 변경 경로 및 manifest/ASSETS/AssetLib 확인. #93 head bc741ce 실제 Node 및 집중형 Chromium CI 46865365734 성공, 경로 중복 없음 확인 후 squash 병합 508148e. 해당 main Pages 배포 미확인.
+- 독립 브랜치 fix/life-campus-social-actions-1202: 교수 출석부 중복 평가/경험치 차단, 완료/지각한 현재 강의만 처리, 식당 줄에서 실제 식사가 완료된 경우에만 추가 반찬/인연 보상, 닫힌·이전 카드/저장 및 역할·시간 변경에 따른 오작동 방지. 줄 수다는 NPC별 하루 1회 기존 관계 날짜를 사용. V8 모의 DOM 신규 0/11 → 11/11, 기존 81/81 통과. 실제 Chromium 회귀 추가(통제 시간/강의 fixture, 실제 식사 버튼 및 카드). 최신 head의 실제 CI 통과 전 병합 금지.
+- 다음 시작점: 이 PR 최신 head Node/Chromium CI 확인, 열린 PR 변경 경로 재확인 후 병합. 브라우저 실패 시 식당 카드 실제 렌더/강의 fixture 진단. 기존 공용 CC0 소품과 로더 유지; Blender 실행 파일 없음, 이번 신규 GLB 제작·Mapillary 거리 변경·스크린샷 비교·실기기 FPS 미수행. 마스코트 공개 권리 미확인. 차량/로봇/종민/타 저장소/지형/온라인 시계/저장 형식 미수정.
+
+
+## 2026-12-02 21:42 KST
+- main 34a26c4, HANDOFF, 열린 PR 11건 및 변경 경로, 건의 state seq 7/LOG, manifest/ASSETS 재확인. #96 실제 Node 성공, Chromium 46874899125 실패(closedBlocked false; 나머지 3개 true). Balance가 일반 지갑 증가에 보상 상한을 적용하므로 테스트 지갑 초기화/복원을 Balance.pass로 분리하고 실제 결제는 정상 경로로 유지. 카드 닫힘과 실제 5천/6천원 단회 결제 검사 강화.
+- 기존 #96 독립 브랜치에서 번역 언어와 무관한 식사 버튼 dataset.key 사용, 음식점/비식사 역할 진입 제한, 신규 회귀 2개 추가. V8 실제 소스 모의 DOM 24/24 life request regressions passed; 10/10 NPC card regressions passed; 8/8 quiz regressions passed; 8/8 kitchen rush regressions passed; 10/10 office regressions passed; 10/10 appointment regressions passed; 11/11 recipe regressions passed; 13/13 campus social regressions passed; 최신 head 실제 CI 성공 전 병합 금지. 최신 main과 다른 열린 PR의 변경 경로 겹침 없음(확인 시점).
+- 다음 시작점: #96 최신 head CI의 실제 Chromium 및 Node 확인, mergeable 및 최신 경로 재검사 후 병합. 신규 GLB/Blender/스크린샷/실기기 FPS 미수행. 마스코트 공개 권리 미확인. 차량/로봇/종민/타 저장소/지형/시계/저장 형식 미수정.
+
+
+## 2026-12-02 22:49 KST
+- main 474cec6, HANDOFF, 열린 PR 12건 및 경로, 건의 inbox 7건(신규 없음), manifest/ASSETS/AssetLib 확인. #96 최신 head fcb703a의 실제 Node/Chromium CI 46884276155 성공, 타 PR 및 main 변경과 경로 중복 없음. squash 병합 fe7dc005. Pages 46895739978 확인 당시 진행 중.
+- 독립 브랜치 perf/cc0-campus-event-props-1202: 기존 CC0 행사 소품 5개 GLB의 NORMAL 양자화, 정점/색/인덱스/재질/노드 동일, 132320→116932 bytes. 기존 검증 함수 V8에서 실제 바이너리 검사 5/5 통과. Blender 제작 아님. 기존 배치/인스턴싱 유지. 신규 실제 Chromium desktop/mobile A/B 스크린샷 및 AssetLib 월드 CI 작성. 병합은 CI 및 PNG 확인 이후만.
+- 다음 시작점: 새 PR의 CI 및 PNG 비교 확인, main 및 열린 PR 경로/원본 GLB 재확인 후 안전 병합. 마스코트 사용 권리 및 실기기 FPS 미확인. 로봇/차량/종민/타 저장소/지형/시계/저장 형식 미수정.

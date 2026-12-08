@@ -190,8 +190,9 @@ function adjustSched(n){if(!n.sched)return;const e=eventToday(),stu=/fresh|senio
   if(e&&e.id==="fair"&&FAIR&&(n.arch==="fresh"&&r1()<0.7||n.arch==="club")){override(n,n.arch==="club"?11:13+r1()*2,n.arch==="club"?17:15.5+r1(),FAIR);}
   if(e&&e.id==="open"&&n.arch==="fresh"&&r1()<0.3)override(n,15,16.5,"WANDER");}
 function rainNow(){const h=G.hourOf();return !!W.rain&&h>=W.rain.h0&&h<W.rain.h1;}
-function onRainChange(on){W.weather=on?(W.rain.heavy?"폭우":"비"):"맑음";document.body.classList.toggle("mind-rain",on);
-  window.dispatchEvent(new CustomEvent("gwanak:weather",{detail:{weather:W.weather,rain:on,heavy:!!(W.rain&&W.rain.heavy)}}));
+function publishWeather(on){W.weather=on?(W.rain.heavy?"폭우":"비"):"맑음";document.body.classList.toggle("mind-rain",on);
+  window.dispatchEvent(new CustomEvent("gwanak:weather",{detail:{weather:W.weather,rain:on,heavy:!!(W.rain&&W.rain.heavy)}}));}
+function onRainChange(on){publishWeather(on);
   if(on){const indoor=[G.SU,G.LIB].filter(Boolean);for(const n of G.npcs){if(n.arch==="tour"){override(n,G.hourOf(),24,G.OUT_GATE);continue;}
       for(const s of n.sched)if(s.b==="WANDER"||s.b===VENUE&&W.rain.heavy)s.b=pk(indoor);
       const m=mindOf(n);m.mood=clamp(m.mood-6,0,100);if(n.vis&&near(n,90)&&r1()<0.35)G.say(n,pk(["앗 비 온다!","우산 없는데...","학관으로 뛰어!","비 맞으면서 오르막 실화?","오늘 셔틀 줄 길겠다"]));}
@@ -612,7 +613,14 @@ function minute(mn){if(!G)return;if(G.dayIdx()!==W.day)newDay();
   spreadStep();
   try{pollNet();}catch(e){}
   // 이벤트 장소에 도착한 사람은 사라지지 않고 무리 지어 서 있는다
-  for(const n of G.npcs){const L=n.loc;if(L&&L.mind){if(!n.vis){n.vis=true;n.obj.visible=true;const a=r1()*Math.PI*2,rr=4+r1()*16;n.x=L.c[0]+Math.cos(a)*rr;n.z=L.c[1]+Math.sin(a)*rr;n.path=[];}
+  for(const n of G.npcs){const L=n.loc;if(L&&L.mind){if(!n.vis){
+      n.vis=true;n.obj.visible=true;n.path=[];
+      if(L===FAIR){
+        // 도착한 학생들은 여섯 천막 앞의 보행 공간에 흩어져 선다.
+        [n.x,n.z]=G.SU.fairCourt.spot(12.2+r1()*2.7,(r1()-.5)*28,.45);
+      }else{
+        const a=r1()*Math.PI*2,rr=4+r1()*16;n.x=L.c[0]+Math.cos(a)*rr;n.z=L.c[1]+Math.sin(a)*rr;
+      }}
       if(near(n,60)&&r1()<0.004)G.say(n,L===VENUE?pk(["앵콜!","이 노래 좋다","떡볶이 사 올게","사진 찍자!"]):pk(["스탬프 찍어 주세요","여기 가입하면 뭐 해요?","오늘 공연 몇 시예요?"]));}}
   if(mn%5===0)leaveEarly(mn);
   if(mn%10===0){checkQuestMemory();for(const m of minds.values()){m.stress=clamp(m.stress+(isExam()?0.8:0.1)-(m.mood>70?0.3:0),0,100);}}
@@ -662,10 +670,10 @@ const MINE={
   init(g){G=g;try{
       const B=G.BUDLE?G.BUDLE.p:null;const bc=B?[B.reduce((s,p)=>s+p[0],0)/B.length,B.reduce((s,p)=>s+p[1],0)/B.length]:null;
       VENUE=bc?mkVenue("버들골 축제 무대",bc):(G.SU?mkVenue("학생회관 앞 무대",G.SU.c):null);
-      FAIR=G.SU?mkVenue("학생회관 앞 동아리 부스",[G.SU.c[0]+(G.NODES[G.SU.door]?(G.NODES[G.SU.door][0]-G.SU.c[0])*1.4:12),G.SU.c[1]+(G.NODES[G.SU.door]?(G.NODES[G.SU.door][1]-G.SU.c[1])*1.4:12)]):null;
+      FAIR=G.SU?mkVenue("학생회관 앞 동아리 부스",G.SU.fairCourt.spot(12.4)):null;
       for(const n of G.npcs){const m=mindOf(n);const peers=G.npcs.filter(x=>x!==n&&(x.arch===n.arch||x.home===n.home||x.lab===n.lab&&n.arch==="grad"));for(let i=0;i<3&&peers.length;i++){const f=pk(peers);if(!m.friends.includes(f.id))m.friends.push(f.id);}}
       try{buildTies();for(const n of G.npcs){const m=mindOf(n);for(const t of m.ties)if(!m.friends.includes(t.id))m.friends.push(t.id);}}catch(e){console.warn("mind ties",e);}
-      load();injectUI();newDay();lastRain=rainNow();
+      load();injectUI();newDay();lastRain=rainNow();publishWeather(lastRain);
       window.addEventListener("beforeunload",save);
     }catch(e){console.warn("npc-mind init",e);}},
   talkOpen(t){if(!G||t.isCat)return;talk(t);return true;},

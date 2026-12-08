@@ -396,50 +396,64 @@ function todayMenu(meal){const L0=MENU[meal];const o=day()*3;const m=[L0[o%L0.le
 function lineFor(b,N){const inB=G.npcs.filter(n=>n.loc===b&&n.arch!=="staff");const others=shuf(G.npcs.filter(n=>n.arch!=="staff"&&n.arch!=="tour"&&!inB.includes(n)));const L0=[...shuf(inB),...others].slice(0,N);
   if(!L0.some(n=>n.arch==="prof")){const pr=G.npcs.find(n=>n.arch==="prof");if(pr&&L0.length>3)L0[2+Math.floor(rr()*(L0.length-2))]=pr;}return L0;}
 function rush(b,opt){opt=opt||{};const meal=opt.meal||mealNow()||"점심";const C=L.cook;if(C.rushDone.includes(rushKey(meal))&&!opt.force){G.toast("이번 끼니 배식은 끝났어요");return null;}
+  if(L._rush?.active?.()){G.toast("진행 중인 배식을 먼저 마쳐 주세요");return null;}
   C.rushDone.push(rushKey(meal));C.rushDone=C.rushDone.slice(-12);
   const menu=todayMenu(meal);const sp=C.special;if(sp)menu.push(sp);const N=(meal==="아침"?6:8)+(sp?2:0);const line=lineFor(b,N);while(line.length<N)line.push({id:900+line.length,name:pk(["익명의 새내기","급한 고학번","배고픈 대학원생"]),arch:pk(["fresh","senior","grad"]),fake:true});
   const kitchenSk=(D.skills.kitchen||0)?2:0;const st={i:0,ok:0,miss:0,combo:0,maxC:0,tips:0,line,menu,meal,b,sel:[null,null,null],t0:0,lim:0};
   const order=n=>{const reg=C.regs[npcKey(n)];const p=prefOf(n);let main=menu[(n.id+day())%menu.length];if(sp&&rr()<0.45)main=sp;return {main,size:p.size,extra:p.extra,reg:!!reg&&rr()<0.6};};
-  const stop=()=>{if(L._tm){clearInterval(L._tm);L._tm=null;}};
-  const finish=()=>{stop();C.rush++;C.prep=0;C.lastRush={ok:st.ok,n:N,maxC:st.maxC,day:day(),meal};if(st.ok===N){C.perfect++;}
+  const owner=L;let timer=null,phase="start",guard=()=>true,finished=false;
+  const active=()=>L===owner&&owner._rush===st&&!finished;
+  const live=()=>active()&&guard();
+  const stop=()=>{if(timer!==null){clearInterval(timer);if(owner._tm===timer)owner._tm=null;timer=null;}};
+  const finish=()=>{if(!live()||phase!=="feedback"||st.i<N)return;finished=true;stop();C.rush++;C.prep=0;C.lastRush={ok:st.ok,n:N,maxC:st.maxC,day:day(),meal};if(st.ok===N){C.perfect++;}
     const acc=st.ok/N;const grade=acc>=1?"S":acc>=0.85?"A":acc>=0.65?"B":"C";const gx=st.ok*6+st.maxC*3+(grade==="S"?30:0);xp(gx,"배식");G.P.pay+=st.tips;A.st(-10);G.skipMinutes(40);
     if(sp&&acc>=0.65){C.special=null;}
     if(st.line.some(n=>n.arch==="prof"&&!n.fake))link("rushprof");
     G.post("익명",pk([`오늘 ${bn(b)} ${meal} 배식 엄청 빨랐다`,`${bn(b)} ${meal} 줄이 금방 줄었음. 조리사님 무슨 일`,`${bn(b)} ${meal}에 ${sp||menu[0]} 맛있었다`]));
-    card(`🍱 ${meal} 배식 끝, 등급 ${grade}`,bn(b),`<p>배식 ${N}명, 정확 ${st.ok}명, 최고 콤보 ${st.maxC}, 팁 ${st.tips.toLocaleString()}원, 경험치 ${gx}</p><p>남은 반찬은 어떻게 할까요?</p>`);
-    G.act("푸드뱅크에 기부 (인맥 +2)",()=>{G.P.rep+=2;xp(10);G.toast("지역 푸드뱅크로 보냈다");G.renderBuildingCard(b);},true);
-    G.act("고양이 급식소 채우기",()=>{for(const c of G.CATS)c.aff++;link("leftcat");X._deep.addMat("fur");G.toast("고양이들이 줄을 섰다. 고양이 털 주움");G.renderBuildingCard(b);});
-    G.act("직원 식사 (체력 +30)",()=>{A.st(30);if(rr()<0.5)give("riceball");G.toast("배식 끝의 밥이 제일 맛있다");G.renderBuildingCard(b);});
+    card(`🍱 ${meal} 배식 끝, 등급 ${grade}`,bn(b),`<p>배식 ${N}명, 정확 ${st.ok}명, 최고 콤보 ${st.maxC}, 팁 ${st.tips.toLocaleString()}원, 경험치 ${gx}</p><p id="rushResult">남은 반찬은 어떻게 할까요?</p>`);
+    const resultGuard=lifeCardGuard("rushResult");let claimed=false;
+    const claim=fn=>()=>{if(claimed||!resultGuard())return;claimed=true;fn();};
+    G.act("푸드뱅크에 기부 (인맥 +2)",claim(()=>{G.P.rep+=2;xp(10);G.toast("지역 푸드뱅크로 보냈다");G.renderBuildingCard(b);}),true);
+    G.act("고양이 급식소 채우기",claim(()=>{for(const c of G.CATS)c.aff++;link("leftcat");X._deep.addMat("fur");G.toast("고양이들이 줄을 섰다. 고양이 털 주움");G.renderBuildingCard(b);}));
+    G.act("직원 식사 (체력 +30)",claim(()=>{A.st(30);if(rr()<0.5)give("riceball");G.toast("배식 끝의 밥이 제일 맛있다");G.renderBuildingCard(b);}));
     A.renderUI();return st;};
-  const serve=(sel,timeout)=>{stop();const n=st.line[st.i];const o=st.ord;const right=!timeout&&sel[0]===o.main&&sel[1]===o.size&&sel[2]===o.extra;C.tot++;C.serve++;
+  const serve=(sel,timeout)=>{if(!live()||phase!=="order")return;phase="feedback";stop();const n=st.line[st.i];const o=st.ord;const right=!timeout&&sel[0]===o.main&&sel[1]===o.size&&sel[2]===o.extra;C.tot++;C.serve++;
     let msg;if(right){st.ok++;C.ok++;st.combo++;st.maxC=Math.max(st.maxC,st.combo);const left=st.lim?Math.max(0,1-(performance.now()-st.t0)/1000/st.lim):0.5;const tip=Math.round(left*8)*100+(st.combo>=3?200:0);st.tips+=tip;
       msg=`⭕ ${pk(["감사합니다!","잘 먹겠습니다!","딱 원하던 거예요!","역시 학관!"])}${tip?` 팁 ${tip}원`:""}${st.combo>=3?`, 콤보 ${st.combo}`:""}`;
       if(!n.fake){n.rel=(n.rel||0)+1;n.met=true;addFr(n,8);const k=npcKey(n);C.seen[k]=(C.seen[k]||0)+1;if(C.seen[k]>=2&&!C.regs[k]){C.regs[k]={name:n.name,arch:n.arch};msg+=`, 📒 단골 등록: ${n.name}`;}}}
     else{st.miss++;st.combo=0;msg=timeout?"⌛ 너무 오래 걸려서 손님이 다른 줄로 갔다.":`❌ "${pk(["어... 이거 제가 시킨 거 아닌데요.","저 계란 안 먹어요...","밥 많이 달라고 했는데!"])}"`;}
-    st.i++;$("cbody").innerHTML=`<p>${E(msg)}</p>`;$("cacts").innerHTML="";if(st.i>=N)G.act("배식 마치기",finish,true);else G.act("다음 손님",next,true);if(opt.auto)(st.i>=N?finish:next)();};
-  const next=()=>{const n=st.line[st.i];const o=order(n);st.ord=o;st.sel=[null,null,null];
+    st.i++;$("cbody").innerHTML=`<p id="rushFeedback">${E(msg)}</p>`;$("cacts").innerHTML="";guard=lifeCardGuard("rushFeedback");const current=guard;
+    const advance=()=>{if(current())(st.i>=N?finish:next)();};G.act(st.i>=N?"배식 마치기":"다음 손님",advance,true);if(opt.auto)advance();};
+  const next=()=>{if(!live()||(phase!=="start"&&phase!=="feedback")||st.i>=N)return;phase="order";const n=st.line[st.i];const o=order(n);st.ord=o;st.sel=[null,null,null];
     const say=o.reg?"늘 먹던 걸로요!":`${o.main}, 밥 ${SIZES[o.size]}${o.extra?`, ${EXTRAS[o.extra]}`:""} 주세요.`;
     const prof=n.arch==="prof"?" <small class=\"note\">(교수님도 식판을 들고 줄을 서셨다)</small>":"";
     const regTip=o.reg?`<details><summary class="note">📒 단골 수첩 보기</summary><p class="note">${E(n.name)}: 밥 ${SIZES[o.size]}, ${EXTRAS[o.extra]}</p></details>`:"";
     const grp=(lab,arr,k)=>`<div style="margin:4px 0"><small class="note">${lab}</small><div class="btns" style="display:flex;flex-wrap:wrap;gap:4px">${arr.map((v,i)=>`<button type="button" data-g="${k}" data-v="${E(k===0?v:i)}">${E(v)}</button>`).join("")}</div></div>`;
     card(`🍱 ${meal} 배식 러시 ${st.i+1}/${N}`,`${bn(b)}, 정확 ${st.ok}, 콤보 ${st.combo}${sp?", 특식 "+sp:""}`,
       `<p><b>${E(n.name)}</b> (${E(archL(n.arch))}): "${E(say)}"${prof}</p>${regTip}<div class="bar"><i id="rushBar" style="width:100%;background:var(--amber)"></i></div>${grp("메뉴",menu,0)}${grp("밥 양",SIZES,1)}${grp("추가",EXTRAS,2)}`);
-    document.querySelectorAll("#cbody [data-g]").forEach(bt=>bt.onclick=()=>{const g=+bt.dataset.g;st.sel[g]=g===0?bt.dataset.v:+bt.dataset.v;document.querySelectorAll(`#cbody [data-g="${g}"]`).forEach(x=>x.className=x===bt?"pri":"");});
-    G.act("내보내기 ▶",()=>serve(st.sel),true);G.act("러시 중단",()=>{stop();st.i=N;finish();});
+    guard=lifeCardGuard("rushBar");const current=guard;
+    document.querySelectorAll("#cbody [data-g]").forEach(bt=>bt.onclick=()=>{if(!active()||!current()||phase!=="order")return;const g=+bt.dataset.g;st.sel[g]=g===0?bt.dataset.v:+bt.dataset.v;document.querySelectorAll(`#cbody [data-g="${g}"]`).forEach(x=>x.className=x===bt?"pri":"");});
+    G.act("내보내기 ▶",()=>{if(current())serve(st.sel);},true);G.act("러시 중단",()=>{if(!active()||!current()||phase!=="order")return;stop();phase="feedback";st.i=N;finish();});
     st.lim=QUIET||opt.auto?0:Math.max(6,11+C.prep*2+kitchenSk-Math.min(4,st.i*0.4));st.t0=performance.now();
-    if(st.lim)L._tm=setInterval(()=>{const bar=$("rushBar");if(!bar){stop();return;}const f=1-(performance.now()-st.t0)/1000/st.lim;bar.style.width=Math.max(0,f*100)+"%";if(f<=0)serve(st.sel,true);},100);
+    if(st.lim){const handle=setInterval(()=>{if(!active()||!current()||phase!=="order"){clearInterval(handle);if(owner._tm===handle)owner._tm=null;if(timer===handle)timer=null;return;}const bar=$("rushBar");const f=1-(performance.now()-st.t0)/1000/st.lim;bar.style.width=Math.max(0,f*100)+"%";if(f<=0)serve(st.sel,true);},100);timer=handle;owner._tm=handle;}
     if(opt.auto){const right=opt.auto==="perfect"||rr()<0.7;serve(right?[o.main,o.size,o.extra]:[o.main,(o.size+1)%3,o.extra]);}};
-  st.api={serve,next,st,finish};L._rush=st;next();return st;}
+  st.api={serve,next,st,finish};st.active=live;L._rush=st;next();return st;}
 function prepCard(b){const C=L.cook;if(C.prep>=3){G.toast("손질해 둔 재료가 충분해요");return;}G.skipMinutes(30);C.prep++;A.st(-4);xp(8,"손질");X._deep.addMat(pk(["bean","herb"]));G.toast(`재료 손질 ${C.prep}/3, 다음 배식 제한 시간 +2초`);G.renderBuildingCard(b);}
-function devCard(b){const sel=new Set();const draw=()=>{card("🧪 신메뉴 개발","재료 두 가지를 고르세요 (재료비 3,000원, 1시간)",`<div class="roles" id="ingGrid"></div><p class="note">개발한 메뉴는 다음 배식의 '오늘의 특식'이 되고 학식 도감에 올라가요. 개발 ${L.cook.menus.length}/${Object.keys(COMBO).length}</p>`);
-    for(const g of ING){const bt=document.createElement("button");bt.type="button";bt.textContent=(sel.has(g)?"✅ ":"")+g;bt.onclick=()=>{if(sel.has(g))sel.delete(g);else if(sel.size<2)sel.add(g);draw();};$("ingGrid").appendChild(bt);}
-    const go=G.act("조리해 보기",()=>develop([...sel],b),true);go.disabled=sel.size!==2;G.act("닫기",()=>G.renderBuildingCard(b));};draw();}
-function develop(two,b){const P=G.P;if(two.length!==2)return null;if(P.pay<Cheat.need(3000)){G.toast("관악페이가 모자라요");return null;}P.pay-=3000;G.skipMinutes(60);A.st(-6);
+function devCard(b){const sel=new Set(),role=R.role;const owner=L;
+  const draw=()=>{if(L!==owner||R.role!==role)return;const known=Object.entries(COMBO).filter(([,c])=>L.cook.menus.includes(c[0]));
+    const undiscovered=Object.entries(COMBO).filter(([,c])=>!L.cook.menus.includes(c[0]));
+    const hint=undiscovered.length&&undiscovered[day()%undiscovered.length][0].split("+")[0];
+    card("🧪 신메뉴 개발","재료 두 가지를 고르세요 (재료비 3,000원, 1시간)",`<div class="roles" id="ingGrid"></div><p class="note">개발한 메뉴는 다음 배식의 '오늘의 특식'이 되고 학식 도감에 올라가요. 개발 ${known.length}/${Object.keys(COMBO).length}</p><p class="note">${hint?E(I18N.L("오늘의 힌트: {s}로 아직 모르는 요리를 만들 수 있어요.","Today's hint: try a new recipe with {s}.").replace("{s}",()=>hint)):E(I18N.L("모든 조리법을 발견했어요!","All recipes discovered!"))}</p><div id="lifeRecipeBook"></div>`);
+    const current=lifeCardGuard("ingGrid"),valid=()=>current()&&R.role===role;let submitted=false;
+    for(const g of ING){const bt=document.createElement("button");bt.type="button";bt.textContent=(sel.has(g)?"✅ ":"")+g;bt.onclick=()=>{if(!valid()||submitted)return;if(sel.has(g))sel.delete(g);else if(sel.size<2)sel.add(g);draw();};$("ingGrid").appendChild(bt);}
+    for(const [key,c] of known){const bt=document.createElement("button");bt.type="button";bt.textContent=c[0]+" ("+key.replace("+"," + ")+")";bt.onclick=()=>{if(!valid()||submitted)return;sel.clear();for(const g of key.split("+"))sel.add(g);draw();};$("lifeRecipeBook").appendChild(bt);}
+    const go=G.act("조리해 보기",()=>{if(!valid()||submitted||sel.size!==2)return;if(G.P.pay<Cheat.need(3000)){G.toast("관악페이가 모자라요");return;}submitted=true;develop([...sel],b);},true);go.disabled=sel.size!==2;G.act("닫기",()=>{if(valid())G.renderBuildingCard(b);});};draw();}
+function develop(two,b){const P=G.P;if(!Array.isArray(two)||two.length!==2||new Set(two).size!==2||two.some(g=>!ING.includes(g)))return null;if(P.pay<Cheat.need(3000)){G.toast("관악페이가 모자라요");return null;}P.pay-=3000;G.skipMinutes(60);A.st(-6);
   const k=two.slice().sort().join("+");const c=COMBO[k];let html;
   if(c){const isNew=!L.cook.menus.includes(c[0]);if(isNew){L.cook.menus.push(c[0]);xp(40,"신메뉴");}addDish(c[0],"개발");L.cook.special=c[0];html=`<p>🍽️ <b>${E(c[0])}</b>${isNew?" (새 메뉴!)":""}</p><p>${E(c[1])}</p><p class="note">다음 배식의 오늘의 특식으로 올라가요. 손님 +2명, 특식을 시키는 손님이 많아져요.</p>`;
     if(L.cook.menus.length===Object.keys(COMBO).length)G.badge("allmenu","학식 메뉴 전부 개발");}
   else{xp(5);html=`<p>${E(two.join("과 "))}... 실험작이 나왔다. 동료 조리사가 "음, 독창적이네요"라고 했다.</p><p class="note">다른 조합을 시도해 보세요.</p>`;}
-  card("🧪 신메뉴 개발","",html);G.act("주방으로",()=>G.renderBuildingCard(b),true);return c?c[0]:null;}
+  card("🧪 신메뉴 개발","",`<div id="lifeRecipeResult">${html}</div>`);const current=lifeCardGuard("lifeRecipeResult");G.act("주방으로",()=>{if(current())G.renderBuildingCard(b);},true);return c?c[0]:null;}
 function regCard(){const regs=Object.entries(L.cook.regs);card("📒 단골 수첩",`단골 ${regs.length}명`,regs.length?`<ul>${regs.map(([k,r])=>{const id=+k.split(":")[0];const n=G.npcs.find(x=>x.id===id);const p=n?prefOf(n):{size:1,extra:0};return `<li><b>${E(r.name)}</b> (${E(archL(r.arch))}), 밥 ${SIZES[p.size]}, ${EXTRAS[p.extra]}</li>`;}).join("")}</ul><p class="note">"늘 먹던 걸로"라고 하면 여기 적힌 대로!</p>`:'<p>같은 손님에게 두 번 정확히 배식하면 단골이 돼요.</p>');G.act("닫기",G.closeCard,true);}
 const COOK_EVENTS=[
  {id:"c_gas",t:"가스 불이 꺼졌다",b:"점심 30분 전, 대형 솥의 불이 꺼졌다. 국이 미지근하다.",roles:["cook"],when:()=>H()>=10&&H()<12,
@@ -460,21 +474,22 @@ const COOK_EVENTS=[
   ch:[["간 안 한 자투리를 조금",()=>{for(const c of G.CATS)if(c.name==="치즈")c.aff+=2;link("cookcat",true);xp(10);return "치즈가 골골송을 불렀다. 고양이 급식 동아리에도 알려 두자.";}],["주방 앞은 위험하다며 쫓는다",()=>"치즈는 서운한 듯 자하연 쪽으로 걸어갔다."]]}];
 
 /* ───────── 역할 사이 사건 구현 ───────── */
-function rollCall(b,cls){cls._roll=true;const enrolled=G.npcs.filter(n=>n.tt&&cls.c&&n.tt.includes(cls.c));let here=enrolled.filter(n=>n.loc===b||(n.vis&&Math.hypot(n.x-b.c[0],n.z-b.c[1])<60));
+function rollCall(b,cls){if(R.role!=="prof"||!cls||cls.b!==b||!G.P.classes.includes(cls)||cls._roll||!["done","late"].includes(cls.st))return;cls._roll=true;const enrolled=G.npcs.filter(n=>n.tt&&cls.c&&n.tt.includes(cls.c));let here=enrolled.filter(n=>n.loc===b||(n.vis&&Math.hypot(n.x-b.c[0],n.z-b.c[1])<60));
   if(!here.length&&enrolled.length)here=enrolled.filter(()=>rr()<0.65);const absent=enrolled.filter(n=>!here.includes(n));
   for(const n of here){n.rel=(n.rel||0)+1;n.met=true;}L.absent=absent.map(n=>n.id).slice(0,4);R.s.evalBonus=(R.s.evalBonus||0)+0.04*here.length;xp(10+3*here.length,"출석");link("roll");
-  card("📋 출석 부르기",`${cls.name}, 수강 NPC ${enrolled.length}명`,`<p>${here.length?here.map(n=>`✅ ${E(n.name)}`).join(", "):"(아직 아무도 오지 않았다)"}</p>${absent.length?`<p class="note">결석: ${absent.map(n=>E(n.name)).join(", ")}, 내일 마주치면 사정을 들어 보세요.</p>`:""}<p class="note">출석한 학생과 친밀도 +1, 다음 강의평가에 보너스.</p>`);
-  G.act("강의하러 가기",()=>G.renderBuildingCard(b),true);}
+  card("📋 출석 부르기",`${cls.name}, 수강 NPC ${enrolled.length}명`,`<p id="lifeRollMarker">${here.length?here.map(n=>`✅ ${E(n.name)}`).join(", "):"(아직 아무도 오지 않았다)"}</p>${absent.length?`<p class="note">결석: ${absent.map(n=>E(n.name)).join(", ")}, 내일 마주치면 사정을 들어 보세요.</p>`:""}<p class="note">출석한 학생과 친밀도 +1, 다음 강의평가에 보너스.</p>`);
+  const current=lifeCardGuard("lifeRollMarker");G.act("강의하러 가기",()=>{if(current())G.renderBuildingCard(b);},true);}
 const VIP=[
  {who:"prof",t:"연구비 영수증 정산",mk:ok=>({rows:[["신청 금액","1,250,000원"],["영수증 합계",ok?"1,250,000원":"1,520,000원"],["사용 기간","연구 기간 안"]],why:"영수증 합계가 신청 금액과 같아야 한다"})},
  {who:"grad",t:"학위청구논문 제출",mk:ok=>({rows:[["논문 제목","온도 보정 기반 측정 오차 연구"],["심사위원 서명",ok?"3/3":"2/3"],["제출 기한","이번 주 금요일"]],why:"심사위원 서명 3개가 모두 있어야 한다"})},
  {who:"staff",t:"조리사 위생교육 수료 확인",label:"식당 조리사",mk:ok=>({rows:[["교육명","집단급식소 위생교육"],["수료일",ok?"2025.09.10":"2024.11.02"],["유효기간","수료 후 1년"]],why:"수료 후 1년이 지나지 않아야 한다(오늘 2026년 3월)"})},
  {who:"driver",t:"셔틀 운행일지 제출",label:"셔틀 기사",mk:ok=>({rows:[["운행 시작","07:50"],["운행 종료",ok?"16:40":"21:30"],["휴게 시간","1시간"]],why:"하루 운행은 휴게를 빼고 9시간을 넘지 않아야 한다"})},
  {who:"tour",t:"분실물 수령",label:"등산객",mk:ok=>({rows:[["분실물","등산 스틱"],["신분증 이름",ok?"신청서와 같음":"신청서와 다름"],["분실 장소","관악산 입구"]],why:"신분증 이름이 신청서와 같아야 한다"})}];
-function vipDesk(b){L.day.vip=day();const v=pk(VIP);const ok=rr()<0.55;const doc=v.mk(ok);const n=G.npcs.find(x=>x.arch===v.who)||{name:"방문객"};const who=v.label||archL(v.who);
-  card("⭐ 특별 민원",`${who} ${n.name}, ${v.t}`,`<p>${E(n.name)}(${E(who)}): "${E(pk(["오늘 꼭 처리돼야 해서요.","창구가 여기 맞죠?","서류 다 챙겨 왔어요!"]))}"</p><div class="doc">${doc.rows.map(([a,c])=>`<div><span>${E(a)}</span><b>${E(c)}</b></div>`).join("")}</div><p class="note">규정: ${E(doc.why)}</p>`);
-  const decide=appr=>{const right=appr===ok;R.cnt.desk++;if(right){R.cnt.deskOk++;xp(25,"특별 민원");if(n.id!=null){n.rel=(n.rel||0)+1;n.met=true;}}link("vip");
-    $("cbody").innerHTML=`<p>${right?"✅ 올바른 처리":"❌ 잘못된 처리"}, ${E(doc.why)}</p>`;$("cacts").innerHTML="";G.act("창구로",()=>G.renderBuildingCard(b),true);};
+function vipDesk(b){const opened=day();if(L.day.vip===opened)return;const v=pk(VIP);const ok=rr()<0.55;const doc=v.mk(ok);const n=G.npcs.find(x=>x.arch===v.who)||{name:"방문객"};const who=v.label||archL(v.who);
+  card("⭐ 특별 민원",`${who} ${n.name}, ${v.t}`,`<p id="lifeVipMarker">${E(n.name)}(${E(who)}): "${E(pk(["오늘 꼭 처리돼야 해서요.","창구가 여기 맞죠?","서류 다 챙겨 왔어요!"]))}"</p><div class="doc">${doc.rows.map(([a,c])=>`<div><span>${E(a)}</span><b>${E(c)}</b></div>`).join("")}</div><p class="note">규정: ${E(doc.why)}</p>`);
+  const current=lifeCardGuard("lifeVipMarker");let decided=false;
+  const decide=appr=>{if(decided||!current()||day()!==opened||L.day.vip===opened)return;decided=true;L.day.vip=opened;const right=appr===ok;R.cnt.desk++;if(right){R.cnt.deskOk++;xp(25,"특별 민원");if(n.id!=null){n.rel=(n.rel||0)+1;n.met=true;}}link("vip");
+    $("cbody").innerHTML=`<p id="lifeVipResult">${right?"✅ 올바른 처리":"❌ 잘못된 처리"}, ${E(doc.why)}</p>`;$("cacts").innerHTML="";const result=lifeCardGuard("lifeVipResult");G.act("창구로",()=>{if(result())G.renderBuildingCard(b);},true);};
   G.act("승인",()=>decide(true),true);G.act("반려",()=>decide(false));}
 const DOCNEED={student:["장학금용 재학증명서","장학 서류 접수! 관악페이 +10,000원 (생활비 장학금 선지급)",()=>{G.P.pay+=10000;}],
  grad:["연구실 출입증 갱신","출입증 갱신 완료. 새벽 실험도 문제없다. 멘탈 +8",()=>A.mental(8)],
@@ -482,32 +497,46 @@ const DOCNEED={student:["장학금용 재학증명서","장학 서류 접수! �
  cook:["보건증 갱신 확인","보건증 갱신 확인. 위생 점검 걱정 끝. 인맥 +1",()=>{G.P.rep++;}],
  driver:["운행일지 제출","운행일지 제출 완료. 정시 운행 표창 후보에 올랐다. 인맥 +1",()=>{G.P.rep++;}],
  hiker:["캠퍼스 방문증","방문증 발급. 캠퍼스 건물에 들러도 눈치 보지 않는다. 체력 +10",()=>A.st(10)]};
-function docDesk(b){L.day.doc=day();const d=DOCNEED[R.role]||DOCNEED.student;const n=pk(G.npcs.filter(x=>x.arch==="senior"||x.arch==="grad"))||{name:"주무관"};
-  card("📄 민원 창구",`행정관, ${d[0]}`,`<p>번호표 기계 앞. 대기 7명. 창구의 교직원이 "다음 분~" 하고 부른다.</p>`);
-  const done=extra=>{d[2]();xp(20,"서류");link("doc");if(R.role==="grad"&&L.errand){L.errand=false;A.mental(10);xp(20,"부탁");link("errand");syncQuests();extra=(extra||"")+" 지도교수님 연구비 서류도 같이 냈다. 멘탈 +10";}
-    $("cbody").innerHTML=`<p>${E(d[1])}${extra?", "+E(extra):""}</p>`;$("cacts").innerHTML="";G.act("확인",()=>G.renderBuildingCard(b),true);};
-  G.act("번호표 뽑고 기다리기 (20분)",()=>{G.skipMinutes(20);done("");},true);
-  G.act("무인 발급기 시도 (운)",()=>{if(rr()<0.5+(X.luck?X.luck():0)){G.skipMinutes(3);done("무인 발급기로 3분 만에!");}else{G.skipMinutes(25);done("발급기가 '본인 인증 실패'를 띄워서 결국 창구로 갔다.");}});
-  if(R.role==="hiker"&&L.lostId)G.act("🪪 주운 학생증 맡기기",()=>{L.lostId=false;G.P.rep+=3;xp(30,"분실물");link("lost");syncQuests();G.post("익명","관악산에서 잃어버린 학생증 행정관에서 찾았어요. 주워 주신 등산객분 감사합니다");$("cbody").innerHTML="<p>분실물 센터에 맡겼다. 한 시간 뒤 관악당에 감사 글이 올라왔다. 인맥 +3</p>";$("cacts").innerHTML="";G.act("확인",()=>G.renderBuildingCard(b),true);});}
-function lineUp(b,meal){const pool=shuf(G.npcs.filter(n=>n.arch!=="staff"&&n.arch!=="tour"));const q=[];const pr=pool.find(n=>n.arch==="prof"),gr=pool.find(n=>n.arch==="grad"),fr=pool.find(n=>n.arch==="fresh");for(const n of [fr,pr,gr])if(n)q.push(n);
+function docDesk(b){const opened=day(),role=R.role;const ordinary=()=>L.day.doc!==day(),errand=()=>role==="grad"&&L.errand,lost=()=>role==="hiker"&&L.lostId;
+  if(!ordinary()&&!errand()&&!lost())return;
+  const d=DOCNEED[role]||DOCNEED.student;
+  card("📄 민원 창구",`행정관, ${d[0]}`,`<p id="lifeDocMarker">번호표 기계 앞. 대기 7명. 창구의 교직원이 "다음 분~" 하고 부른다.</p>`);
+  const current=lifeCardGuard("lifeDocMarker");let decided=false;
+  const valid=()=>!decided&&current()&&day()===opened&&R.role===role;
+  const result=html=>{$("cbody").innerHTML=`<p id="lifeDocResult">${html}</p>`;$("cacts").innerHTML="";const visible=lifeCardGuard("lifeDocResult");G.act("확인",()=>{if(visible())G.renderBuildingCard(b);},true);};
+  const done=machine=>{if(!valid()||(!ordinary()&&!errand()))return;decided=true;
+    const daily=ordinary(),extra=errand();if(daily)L.day.doc=opened;if(extra)L.errand=false;
+    let note="";if(machine){if(rr()<0.5+(X.luck?X.luck():0)){G.skipMinutes(3);note="무인 발급기로 3분 만에!";}else{G.skipMinutes(25);note="발급기가 '본인 인증 실패'를 띄워서 결국 창구로 갔다.";}}else G.skipMinutes(20);
+    if(daily){d[2]();xp(20,"서류");link("doc");}
+    if(extra){A.mental(10);xp(20,"부탁");link("errand");syncQuests();note+=(note?" ":"")+"지도교수님 연구비 서류도 같이 냈다. 멘탈 +10";}
+    result((daily?E(d[1]):"")+(daily&&note?", ":"")+E(note));};
+  if(ordinary()||errand()){G.act("번호표 뽑고 기다리기 (20분)",()=>done(false),true);G.act("무인 발급기 시도 (운)",()=>done(true));}
+  if(lost())G.act("🪪 주운 학생증 맡기기",()=>{if(!valid()||!lost())return;decided=true;L.lostId=false;G.P.rep+=3;xp(30,"분실물");link("lost");syncQuests();G.post("익명","관악산에서 잃어버린 학생증 행정관에서 찾았어요. 주워 주신 등산객분 감사합니다");result("분실물 센터에 맡겼다. 한 시간 뒤 관악당에 감사 글이 올라왔다. 인맥 +3");});}
+function lineUp(b,meal){const opened=day(),role=R.role;if(b?.k!=="food"||!meal||mealNow()!==meal||G.P.ateMeal[meal]||["cook","cat","duck","squirrel"].includes(role))return;const pool=shuf(G.npcs.filter(n=>n.arch!=="staff"&&n.arch!=="tour"));const q=[];const pr=pool.find(n=>n.arch==="prof"),gr=pool.find(n=>n.arch==="grad"),fr=pool.find(n=>n.arch==="fresh");for(const n of [fr,pr,gr])if(n)q.push(n);
   const cook=G.npcs.filter(n=>n.arch==="staff").sort((a,b2)=>(frOf(b2).p+(b2.rel||0)*30)-(frOf(a).p+(a.rel||0)*30))[0];const dish=menuFor(b,meal,day());
   const chat=pk([["교수","오늘은 줄이 짧네요. 지난주엔 15분 섰어요."],["대학원생","(노트북을 끼고) 이거 먹고 바로 실험 들어가야 해..."],["새내기","저 이 메뉴 처음 먹어 봐요!"],["교수","학생 때도 이 식당 국이 제일 맛있었죠."]]);
   const bonus=cook&&((cook.rel||0)>=2||hearts(cook)>=1);
-  card("🍽️ 배식 줄",`${bn(b)}, ${meal}, 오늘 메뉴 ${dish}`,`<p>앞에 ${q.map(n=>`${E(n.name)}(${E(archL(n.arch))})`).join(", ")}. ${E(chat[0])}: "${E(chat[1])}"</p>${cook?`<p>조리사 ${E(cook.name)}: "${E(bonus?"오, 또 왔네요! 반찬 하나 더 줄게요.":"맛있게 드세요~")}"</p>`:""}`);
-  G.act("식판 받기",()=>{link("line");if(cook){cook.met=true;addFr(cook,10);}if(bonus){A.st(15);G.toast("덤: 반찬 하나 더! 체력 +15");}G.renderBuildingCard(b);const btn=[...document.querySelectorAll("#cacts button")].find(x=>/ 먹기$/.test(x.textContent));if(btn)btn.click();},true);
-  if(q[0])G.act(`${q[0].name}에게 말 걸기`,()=>{q[0].rel=(q[0].rel||0)+1;q[0].met=true;L.cnt.talk++;G.toast(`${q[0].name}와 줄 서며 수다. 친밀도 +1`);link("line");G.renderBuildingCard(b);});}
-function ohProf(b){L.day.oh=day();const studs=G.npcs.filter(n=>(n.arch==="fresh"||n.arch==="senior")&&G.P.tt.some(c=>n.tt&&n.tt.includes(c)));const n=pk(studs.length?studs:G.npcs.filter(n=>n.arch==="fresh"||n.arch==="senior"));if(!n)return;
+  card("🍽️ 배식 줄",`${bn(b)}, ${meal}, 오늘 메뉴 ${dish}`,`<p id="lifeLineMarker">앞에 ${q.map(n=>`${E(n.name)}(${E(archL(n.arch))})`).join(", ")}. ${E(chat[0])}: "${E(chat[1])}"</p>${cook?`<p>조리사 ${E(cook.name)}: "${E(bonus?"오, 또 왔네요! 반찬 하나 더 줄게요.":"맛있게 드세요~")}"</p>`:""}`);
+  const current=lifeCardGuard("lifeLineMarker");let settled=false;
+  const choose=()=>{if(settled||!current()||R.role!==role||day()!==opened||mealNow()!==meal||G.P.ateMeal[meal])return false;settled=true;return true;};
+  G.act("식판 받기",()=>{if(!choose())return;G.renderBuildingCard(b);const btn=[...document.querySelectorAll("#cacts button")].find(x=>x.dataset?.key===meal+" 먹기"||x.textContent.trim()===meal+" 먹기");if(!btn||btn.disabled)return;btn.click();if(!G.P.ateMeal[meal])return;link("line");if(cook){cook.met=true;addFr(cook,10);}if(bonus){A.st(15);G.toast("덤: 반찬 하나 더! 체력 +15");}},true);
+  if(q[0]&&frOf(q[0]).t!==opened)G.act(`${q[0].name}에게 말 걸기`,()=>{if(!choose()||frOf(q[0]).t===opened)return;const n=q[0];frOf(n).t=opened;n._lifeTalk=opened;n.rel=(n.rel||0)+1;n.met=true;L.cnt.talk++;L.cnt.talkA[n.arch]=(L.cnt.talkA[n.arch]||0)+1;G.toast(`${n.name}와 줄 서며 수다. 친밀도 +1`);link("line");G.renderBuildingCard(b);});}
+function ohProf(b){const opened=day(),role=R.role;if(L.day.oh===opened)return;const studs=G.npcs.filter(n=>(n.arch==="fresh"||n.arch==="senior")&&G.P.tt.some(c=>n.tt&&n.tt.includes(c)));const n=pk(studs.length?studs:G.npcs.filter(n=>n.arch==="fresh"||n.arch==="senior"));if(!n)return;
   const topic=pk([["진로 상담","\"대학원과 취업 사이에서 고민돼요.\""],["성적 문의","\"중간고사 3번 문제 채점이 궁금해서요.\""],["추천서 부탁","\"교환학생 지원에 추천서가 필요해요.\""]]);
-  card("🚪 면담 시간",`${n.name} (${archL(n.arch)}), ${topic[0]}`,`<p>노크 소리. ${E(n.name)}: ${E(topic[1])}</p>`);
-  const end=t=>{link("oh_prof");n.rel=(n.rel||0)+2;n.met=true;addFr(n,15);$("cbody").innerHTML=`<p>${E(t)}</p>`;$("cacts").innerHTML="";G.act("연구실로",()=>G.renderBuildingCard(b),true);};
-  G.act("차 한 잔 내주며 길게 듣기 (40분)",()=>{G.skipMinutes(40);R.s.evalBonus=(R.s.evalBonus||0)+0.2;xp(30,"면담");end("학생이 한결 밝아진 얼굴로 나갔다. 강의평가에 좋은 영향.");},true);
-  G.act("핵심만 짧게 (15분)",()=>{G.skipMinutes(15);A.stat("paper",2,0,100);xp(15);end("요점만 정리해 줬다. 남은 시간에 논문을 조금 썼다. 논문 +2%");});}
-function ohStu(b){const pr=G.npcs.find(n=>n.id===L.ohReq.id)||{name:"교수님"};L.ohReq=null;syncQuests();
-  card("🚪 연구실 면담",`${pr.name}, ${bn(b)}`,`<p>문을 두드리자 "들어와요" 하는 목소리. 책이 천장까지 쌓여 있다.</p>`);
-  const end=t=>{link("oh_stu");if(pr.id!=null){pr.rel=(pr.rel||0)+2;addFr(pr,20);}$("cbody").innerHTML=`<p>${E(t)}</p>`;$("cacts").innerHTML="";G.act("나가기",()=>G.renderBuildingCard(b),true);};
-  G.act("진로 상담",()=>{G.skipMinutes(30);xp(25,"면담");G.P.rep+=1;end("\"하고 싶은 게 생기면 그때 다시 와요. 문은 늘 열려 있어요.\" 인맥 +1");},true);
-  G.act("성적, 공부법 질문",()=>{G.skipMinutes(30);G.P.gpa=Math.min(4.3,G.P.gpa+0.04);xp(20);end("교재의 어디를 다시 볼지 짚어 줬다. 학점 +0.04");});
-  G.act("대학원 이야기 듣기",()=>{G.skipMinutes(40);xp(30);if(rr()<0.5)give("oldbook");end("연구실 견학을 시켜 줬다. 대학원생 선배들이 손을 흔든다.");});}
+  card("🚪 면담 시간",`${n.name} (${archL(n.arch)}), ${topic[0]}`,`<p id="lifeOhProfMarker">노크 소리. ${E(n.name)}: ${E(topic[1])}</p>`);
+  const current=lifeCardGuard("lifeOhProfMarker");let settled=false;
+  const choose=()=>{if(settled||!current()||R.role!==role||day()!==opened||L.day.oh===opened)return false;settled=true;L.day.oh=opened;return true;};
+  const end=t=>{link("oh_prof");n.rel=(n.rel||0)+2;n.met=true;addFr(n,15);$("cbody").innerHTML=`<p id="lifeOhProfResult">${E(t)}</p>`;$("cacts").innerHTML="";const result=lifeCardGuard("lifeOhProfResult");G.act("연구실로",()=>{if(result())G.renderBuildingCard(b);},true);};
+  G.act("차 한 잔 내주며 길게 듣기 (40분)",()=>{if(!choose())return;G.skipMinutes(40);R.s.evalBonus=(R.s.evalBonus||0)+0.2;xp(30,"면담");end("학생이 한결 밝아진 얼굴로 나갔다. 강의평가에 좋은 영향.");},true);
+  G.act("핵심만 짧게 (15분)",()=>{if(!choose())return;G.skipMinutes(15);A.stat("paper",2,0,100);xp(15);end("요점만 정리해 줬다. 남은 시간에 논문을 조금 썼다. 논문 +2%");});}
+function ohStu(b){const req=L.ohReq,role=R.role,opened=day();if(!req||G.B[req.b]!==b)return;const pr=G.npcs.find(n=>n.id===req.id)||{name:"교수님"};
+  card("🚪 연구실 면담",`${pr.name}, ${bn(b)}`,`<p id="lifeOhStuMarker">문을 두드리자 "들어와요" 하는 목소리. 책이 천장까지 쌓여 있다.</p>`);
+  const current=lifeCardGuard("lifeOhStuMarker");let settled=false;
+  const choose=()=>{if(settled||!current()||R.role!==role||day()!==opened||L.ohReq!==req)return false;settled=true;L.ohReq=null;syncQuests();return true;};
+  const end=t=>{link("oh_stu");if(pr.id!=null){pr.rel=(pr.rel||0)+2;addFr(pr,20);}$("cbody").innerHTML=`<p id="lifeOhStuResult">${E(t)}</p>`;$("cacts").innerHTML="";const result=lifeCardGuard("lifeOhStuResult");G.act("나가기",()=>{if(result())G.renderBuildingCard(b);},true);};
+  G.act("진로 상담",()=>{if(!choose())return;G.skipMinutes(30);xp(25,"면담");G.P.rep+=1;end("\"하고 싶은 게 생기면 그때 다시 와요. 문은 늘 열려 있어요.\" 인맥 +1");},true);
+  G.act("성적, 공부법 질문",()=>{if(!choose())return;G.skipMinutes(30);G.P.gpa=Math.min(4.3,G.P.gpa+0.04);xp(20);end("교재의 어디를 다시 볼지 짚어 줬다. 학점 +0.04");});
+  G.act("대학원 이야기 듣기",()=>{if(!choose())return;G.skipMinutes(40);xp(30);if(rr()<0.5)give("oldbook");end("연구실 견학을 시켜 줬다. 대학원생 선배들이 손을 흔든다.");});}
 
 /* ───────── 퀘스트 목록 동기화 ───────── */
 function syncQuests(){if(!G||!R.started)return;const P=G.P;P.quests=P.quests.filter(q=>!(q.rpg&&(q.kind==="sem"||q.kind==="board"||q.kind==="link")));
@@ -558,7 +587,7 @@ function minuteTick(){const m=Math.floor(G.t%1440);if(m===T0.min)return;T0.min=m
 
 /* ───────── 저장 ───────── */
 function collectLife(){const o=JSON.parse(JSON.stringify({...L,_tm:undefined,_rush:undefined}));delete o._tm;delete o._rush;return o;}
-function applyLife(o){const f=fresh();L=o&&o.v===1?{...f,...o,cook:{...f.cook,...(o.cook||{})},sem:{...f.sem,...(o.sem||{})},board:{...f.board,...(o.board||{})},cnt:{...f.cnt,...(o.cnt||{}),talkA:{...((o.cnt||{}).talkA||{})}},day:{...f.day,...(o.day||{})}}:f;
+function applyLife(o){if(L._tm!=null)clearInterval(L._tm);const f=fresh();L=o&&o.v===1?{...f,...o,cook:{...f.cook,...(o.cook||{})},sem:{...f.sem,...(o.sem||{})},board:{...f.board,...(o.board||{})},cnt:{...f.cnt,...(o.cnt||{}),talkA:{...((o.cnt||{}).talkA||{})}},day:{...f.day,...(o.day||{})}}:f;
   for(const k of Object.keys(T0))if(k!=="tick")T0[k]=k==="riding"?false:k==="min"?-1:null;if(G&&R&&R.started)syncQuests();}
 
 /* ───────── 연결 ───────── */
@@ -599,9 +628,9 @@ function boot(){X=window.RPGX;if(!X||!X._deep||!X._more||!X._story||!window.RPG|
       if(!m&&L.cook.prep<3&&(h<7.5||(h>=9&&h<11.5)||(h>=14&&h<17.5)))G.act(`🔪 재료 손질 (30분, ${L.cook.prep}/3)`,()=>prepCard(b));
       if(!m&&h>=9&&h<20)G.act("🧪 신메뉴 개발 (1시간)",()=>devCard(b));G.act("📒 단골 수첩",regCard);if(h>=19.5)G.act("퇴근 (다음 날 08:00)",()=>{xp(5);G.sleep();});}
     // 줄 서기 (조리사 말고 모두)
-    if(role!=="cook"&&role!=="cat"&&isFood(b)){const m=mealNow();if(m&&!P.ateMeal[m]&&b.k==="food")G.act("🍽️ 배식 줄 서기",()=>lineUp(b,m));}
+    if(!["cook","cat","duck","squirrel"].includes(role)&&isFood(b)){const m=mealNow();if(m&&!P.ateMeal[m]&&b.k==="food"){$("cbody").insertAdjacentHTML("beforeend",'<span id="lifeLineEntry" hidden></span>');const current=lifeCardGuard("lifeLineEntry");G.act("🍽️ 배식 줄 서기",()=>{if(current())lineUp(b,m);});}}
     // 교수: 출석 부르기, 면담 시간
-    if(role==="prof"){const cls=P.classes.find(c=>c.b===b&&(c.st==="done"||c.st==="late")&&!c._roll);if(cls)G.act("📋 출석 부르기",()=>rollCall(b,cls));
+    if(role==="prof"){const cls=P.classes.find(c=>c.b===b&&(c.st==="done"||c.st==="late")&&!c._roll);if(cls){$("cbody").insertAdjacentHTML("beforeend",'<span id="lifeRollEntry" hidden></span>');const current=lifeCardGuard("lifeRollEntry");G.act("📋 출석 부르기",()=>{if(current())rollCall(b,cls);});}
       if(b===R.office&&h>=15&&h<18&&w<5&&L.day.oh!==day())G.act("🚪 면담 시간 열기",()=>ohProf(b));}
     // 학생: 면담 신청한 연구실
     if(L.ohReq&&G.B[L.ohReq.b]===b&&h>=13&&h<18&&w<5)G.act("🚪 연구실 면담",()=>ohStu(b),true);

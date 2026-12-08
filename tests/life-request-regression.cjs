@@ -143,3 +143,166 @@ const quizResult=quizSuite(fs.readFileSync("rpg-life.js","utf8"));
 for(const f of quizResult.failures)console.error(f);
 console.log((quizResult.total-quizResult.failures.length)+"/"+quizResult.total+" quiz regressions passed");
 if(quizResult.failures.length)process.exitCode=1;
+
+
+// Real kitchen rush callbacks with a deterministic card and timer fixture.
+function rushSuite(source){
+ const part=(a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i);if(i<0||j<i)throw Error("missing rush fixture anchor "+a);return source.slice(i,j)};
+ const boot=new Function(String.raw`
+  const rr=()=>0.2,pk=a=>a[0],shuf=a=>a.slice(),E=String,bn=b=>b.label,npcKey=n=>String(n.id),archL=String,day=()=>10,mealNow=()=>"점심",QUIET=false;
+  const MENU={"점심":["rice","soup","fish"],"아침":["rice","soup","fish"]};
+  const fresh=()=>({cook:{rushDone:[],special:null,regs:{},seen:{},prep:0,serve:0,tot:0,ok:0,rush:0,perfect:0}});
+  let L=fresh(),earned=0,food=0,acts={},nodes={},clock=0,seq=0;
+  const timers=new Map(),all=new Map(),setInterval=fn=>{const id=++seq;timers.set(id,fn);all.set(id,fn);return id},clearInterval=id=>timers.delete(id),performance={now:()=>clock};
+  const $=id=>nodes[id],D={skills:{}},A={st(){},renderUI(){}},X={_deep:{addMat(){food++}}},link=()=>{},give=()=>{food++},addFr=()=>{},xp=v=>earned+=v;
+  const b={label:"kitchen"},G={npcs:[],P:{pay:0,rep:0},CATS:[{aff:0}],toast(){},post(){},skipMinutes(){},act(k,fn){acts[k]=fn},renderBuildingCard(){card("building","","")},closeCard(){nodes.card.hidden=true}};
+  const document={querySelectorAll:()=>[]};
+  function card(t,s,h){acts={};nodes={card:{hidden:false},cacts:{}};const add=html=>{for(const k of ["rushBar","rushFeedback","rushResult"])delete nodes[k];for(const m of html.matchAll(/id="([^"]+)"/g))nodes[m[1]]={style:{}}};nodes.cbody={set innerHTML(v){add(v)}};add(h);}
+`+part("function lifeCardGuard(","// A cancelled request")+part("const SIZES=","function prepCard(")+String.raw`
+  return {start:opt=>rush(b,opt),get L(){return L},get earned(){return earned},get acts(){return acts},G,timers,all,other(){card("other","","")},restore(){L=fresh()},advanceTime(){clock+=60000}};
+`);
+ const eq=(a,b)=>{if(a!==b)throw Error("expected "+b+", got "+a)};
+ const cases=[
+  ["serve callback cannot count two customers",()=>{const f=boot();f.start();const click=f.acts["내보내기 ▶"];click();click();eq(f.L.cook.serve,1)}],
+  ["closed card cannot serve",()=>{const f=boot();f.start();const click=f.acts["내보내기 ▶"];f.G.closeCard();click();eq(f.L.cook.serve,0)}],
+  ["old customer cannot serve new customer",()=>{const f=boot();f.start();const click=f.acts["내보내기 ▶"];click();f.acts["다음 손님"]();click();eq(f.L.cook.serve,1)}],
+  ["old timer does not stop new customer timer",()=>{const f=boot();f.start();const old=[...f.all.values()][0];f.acts["내보내기 ▶"]();f.acts["다음 손님"]();f.advanceTime();old();eq(f.L.cook.serve,1);eq(f.timers.size,1);[...f.timers.values()][0]();eq(f.L.cook.serve,2)}],
+  ["save replacement blocks previous rush",()=>{const f=boot();const old=f.start();const click=f.acts["내보내기 ▶"];f.restore();const next=f.start();click();eq(old.i,0);eq(next.i,0);eq(f.L.cook.serve,0)}],
+  ["abort and leftover rewards are once only",()=>{const f=boot();f.start();const abort=f.acts["러시 중단"];abort();abort();eq(f.L.cook.rush,1);const donate=f.acts["푸드뱅크에 기부 (인맥 +2)"],eat=f.acts["직원 식사 (체력 +30)"];donate();donate();eat();eq(f.G.P.rep,2);eq(f.earned,10)}],
+  ["stale leftover reward does not replace card",()=>{const f=boot();f.start();f.acts["러시 중단"]();const donate=f.acts["푸드뱅크에 기부 (인맥 +2)"];f.other();donate();eq(f.G.P.rep,0)}],
+  ["automatic perfect service remains supported",()=>{const f=boot();const st=f.start({auto:"perfect"});eq(f.L.cook.serve,8);eq(f.L.cook.ok,8);eq(f.L.cook.perfect,1);eq(f.L.cook.rush,1);eq(st.i,8)}]
+ ];
+ const failures=[];for(const [name,fn] of cases){try{fn()}catch(e){failures.push(name+": "+e.message)}}return {total:cases.length,failures};
+}
+const rushResult=rushSuite(fs.readFileSync("rpg-life.js","utf8"));
+for(const f of rushResult.failures)console.error(f);
+console.log((rushResult.total-rushResult.failures.length)+"/"+rushResult.total+" kitchen rush regressions passed");
+if(rushResult.failures.length)process.exitCode=1;
+
+ // Office transactions: real game functions in a deterministic DOM/state fixture.
+ function officeSuite(source){
+ const part=(a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i);if(i<0||j<i)throw Error("missing office fixture "+a);return source.slice(i,j)};
+ const boot=new Function(String.raw`
+  let date=10,earned=0,minutes=0,mental=0,acts={},nodes={};
+  const fresh=()=>({day:{doc:-1,vip:-1},errand:false,lostId:false});let L=fresh();
+  const R={role:"student",cnt:{desk:0,deskOk:0}},X={luck:()=>0},A={mental:n=>mental+=n,st(){},stat(){}};
+  const day=()=>date,rr=()=>0.1,pk=a=>a[0],E=String,archL=String,link=()=>{},syncQuests=()=>{},xp=n=>earned+=n,$=id=>nodes[id];
+  const G={P:{pay:0,rep:0},npcs:[],skipMinutes:n=>minutes+=n,act:(k,fn)=>acts[k]=fn,renderBuildingCard:()=>card("building","",""),post(){},closeCard(){nodes.card.hidden=true}};
+  function card(t,s,h){acts={};nodes={card:{hidden:false}};const add=html=>{for(const k of Object.keys(nodes))if(k.startsWith("life"))delete nodes[k];for(const m of html.matchAll(/id="([^"]+)"/g))nodes[m[1]]={};};nodes.cbody={set innerHTML(v){add(v)}};nodes.cacts={set innerHTML(v){acts={}}};add(h);}
+ `+part("function lifeCardGuard(","// A cancelled request")+part("const VIP=","function lineUp(")+String.raw`
+ return {doc:()=>docDesk({}),vip:()=>vipDesk({}),get L(){return L},get acts(){return acts},get earned(){return earned},get minutes(){return minutes},get mental(){return mental},R,G,other:()=>card("other","",""),restore(){L=fresh()},tomorrow(){date++}};
+ `);
+ const eq=(a,b)=>{if(a!==b)throw Error("expected "+b+", got "+a)};
+ const wait="번호표 뽑고 기다리기 (20분)",machine="무인 발급기 시도 (운)",lost="🪪 주운 학생증 맡기기";
+ const cases=[
+ ["opening and closing does not consume daily document",()=>{const f=boot();f.doc();const x=f.acts[wait];f.G.closeCard();x();eq(f.L.day.doc,-1);eq(f.earned,0);f.doc();f.acts[wait]();eq(f.G.P.pay,10000)}],
+ ["one daily document even with detached alternate button",()=>{const f=boot();f.doc();const a=f.acts[wait],b=f.acts[machine];a();a();b();eq(f.G.P.pay,10000);eq(f.earned,20);eq(f.minutes,20)}],
+ ["second ordinary document cannot reopen today",()=>{const f=boot();f.doc();f.acts[wait]();f.other();f.doc();eq(f.acts[wait],undefined);f.tomorrow();f.doc();f.acts[wait]();eq(f.G.P.pay,20000)}],
+ ["graduate errand after daily document gives only errand bonus",()=>{const f=boot();f.R.role="grad";f.doc();f.acts[wait]();f.L.errand=true;f.doc();f.acts[wait]();eq(f.mental,18);eq(f.earned,40);eq(f.L.errand,false)}],
+ ["lost property after daily document remains available separately",()=>{const f=boot();f.R.role="hiker";f.doc();f.acts[wait]();f.L.lostId=true;f.doc();eq(f.acts[wait],undefined);const a=f.acts[lost];a();a();eq(f.G.P.rep,3);eq(f.earned,50);eq(f.L.lostId,false)}],
+ ["document callback rejects replaced save",()=>{const f=boot();f.doc();const a=f.acts[wait];f.restore();a();eq(f.earned,0);eq(f.G.P.pay,0)}],
+ ["document callback rejects changed day",()=>{const f=boot();f.doc();const a=f.acts[wait];f.tomorrow();a();eq(f.earned,0)}],
+ ["VIP opening does not consume daily choice",()=>{const f=boot();f.vip();const a=f.acts["승인"];f.G.closeCard();a();eq(f.L.day.vip,-1);eq(f.R.cnt.desk,0);f.vip();f.acts["승인"]();eq(f.R.cnt.desk,1)}],
+ ["VIP accepts exactly one choice and only once per day",()=>{const f=boot();f.vip();const a=f.acts["승인"],b=f.acts["반려"];a();a();b();eq(f.R.cnt.desk,1);eq(f.earned,25);f.other();f.vip();eq(f.acts["승인"],undefined)}],
+ ["old result button cannot replace unrelated card",()=>{const f=boot();f.doc();f.acts[wait]();const a=f.acts["확인"];f.other();f.vip();a();eq(typeof f.acts["승인"],"function")}]
+ ];
+ const failures=[];for(const [name,fn] of cases){try{fn()}catch(e){failures.push(name+": "+e.message)}}return {total:cases.length,failures};
+ }
+ const officeResult=officeSuite(fs.readFileSync("rpg-life.js","utf8"));
+ for(const f of officeResult.failures)console.error(f);
+ console.log((officeResult.total-officeResult.failures.length)+"/"+officeResult.total+" office regressions passed");
+ if(officeResult.failures.length)process.exitCode=1;
+
+function appointmentSuite(source){
+ const part=(a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i);if(i<0||j<i)throw Error("missing appointment fixture "+a);return source.slice(i,j)};
+ const boot=new Function(`
+ let date=10,earned=0,minutes=0,acts={},nodes={},syncs=0,books=0;
+ const b={i:0,label:"office"},p={id:1,name:"prof",arch:"prof",rel:0},n={id:2,name:"student",arch:"fresh",rel:0,tt:[]};
+ const fresh=()=>({day:{oh:-1},ohReq:{id:1,b:0}});let L=fresh();
+ const R={role:"student",s:{}},A={stat(){}},day=()=>date,rr=()=>0.1,pk=a=>a[0],E=String,archL=String,bn=b=>b.label,link=()=>{},syncQuests=()=>{syncs++},xp=n=>earned+=n,$=id=>nodes[id],addFr=()=>{},give=()=>{books++};
+ const G={P:{rep:0,gpa:3,tt:[]},B:[b],npcs:[p,n],skipMinutes:n=>minutes+=n,act:(k,fn)=>acts[k]=fn,renderBuildingCard:()=>card("building","",""),closeCard(){nodes.card.hidden=true}};
+ function card(t,s,h){acts={};nodes={card:{hidden:false}};const add=html=>{for(const k of Object.keys(nodes))if(k.startsWith("life"))delete nodes[k];for(const m of html.matchAll(/id="([^"]+)"/g))nodes[m[1]]={};};nodes.cbody={set innerHTML(v){add(v)}};nodes.cacts={set innerHTML(v){acts={}}};add(h);}
+ `+part("function lifeCardGuard(","// A cancelled request")+part("function ohProf(","/* ───────── 퀘스트 목록 동기화")+`
+ return {prof:()=>ohProf(b),stu:()=>ohStu(b),wrong:()=>ohStu({i:1}),get L(){return L},get acts(){return acts},get earned(){return earned},get minutes(){return minutes},get syncs(){return syncs},get books(){return books},G,R,p,n,other:()=>card("other","",""),restore(){L=fresh()},tomorrow(){date++}};
+ `);
+ const eq=(a,b)=>{if(a!==b)throw Error("expected "+b+", got "+a)};
+ const long="차 한 잔 내주며 길게 듣기 (40분)",short="핵심만 짧게 (15분)";
+ const cases=[
+ ["no student does not consume day",()=>{const f=boot();f.G.npcs=[];f.prof();eq(f.L.day.oh,-1)}],
+ ["closed professor card is retryable",()=>{const f=boot();f.prof();const x=f.acts[long];f.G.closeCard();x();eq(f.L.day.oh,-1);eq(f.earned,0);f.prof();f.acts[long]();eq(f.earned,30)}],
+ ["one daily professor reward",()=>{const f=boot();f.prof();const x=f.acts[long],y=f.acts[short];x();x();y();eq(f.earned,30);eq(f.minutes,40);eq(f.n.rel,2);eq(f.L.day.oh,10);f.other();f.prof();eq(f.acts[long],undefined)}],
+ ["student can close and reopen",()=>{const f=boot();const q=f.L.ohReq;f.stu();const x=f.acts["진로 상담"];f.G.closeCard();x();eq(f.L.ohReq,q);eq(f.earned,0);f.stu();f.acts["진로 상담"]();eq(f.L.ohReq,null);eq(f.syncs,1)}],
+ ["student consumes appointment once",()=>{const f=boot();f.stu();const x=f.acts["진로 상담"],y=f.acts["대학원 이야기 듣기"];x();x();y();eq(f.G.P.rep,1);eq(f.earned,25);eq(f.p.rel,2);eq(f.books,0);eq(f.syncs,1)}],
+ ["replaced appointment rejects old button",()=>{const f=boot();f.stu();const x=f.acts["진로 상담"];const q={id:1,b:0};f.L.ohReq=q;x();eq(f.L.ohReq,q);eq(f.earned,0)}],
+ ["wrong building leaves appointment",()=>{const f=boot();const q=f.L.ohReq;f.wrong();eq(f.L.ohReq,q);eq(f.acts["진로 상담"],undefined)}],
+ ["restored character rejects old buttons",()=>{const f=boot();f.prof();const x=f.acts[long];f.restore();x();eq(f.earned,0);f.stu();const y=f.acts["진로 상담"];f.restore();y();eq(f.earned,0)}],
+ ["old result cannot replace card",()=>{const f=boot();f.stu();f.acts["진로 상담"]();const x=f.acts["나가기"];f.other();f.prof();x();eq(typeof f.acts[long],"function")}],
+ ["day change rejects professor choice",()=>{const f=boot();f.prof();const x=f.acts[long];f.tomorrow();x();eq(f.earned,0);eq(f.L.day.oh,-1)}]
+ ];
+ const failures=[];for(const [name,fn] of cases){try{fn()}catch(e){failures.push(name+": "+e.message)}}return {total:cases.length,failures};
+}
+const appointmentResult=appointmentSuite(fs.readFileSync("rpg-life.js","utf8"));
+for(const f of appointmentResult.failures)console.error(f);
+console.log((appointmentResult.total-appointmentResult.failures.length)+"/"+appointmentResult.total+" appointment regressions passed");
+if(appointmentResult.failures.length)process.exitCode=1;
+
+
+function recipeSuite(source){
+ const part=(a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i);if(i<0||j<i)throw Error("missing recipe fixture "+a);return source.slice(i,j)};
+ const boot=new Function(
+ 'let date=10,earned=0,minutes=0,acts={},nodes={},html="";const fresh=()=>({cook:{menus:[],special:null},dish:[]});let L=fresh();const R={role:"cook"},day=()=>date,E=String,$=id=>nodes[id],xp=n=>earned+=n,A={st(){}},Cheat={need:n=>n},I18N={L:k=>k};const addDish=n=>{if(!L.dish.includes(n))L.dish.push(n)};'+
+ 'const b={},G={P:{pay:10000},toast(){},badge(){},skipMinutes:n=>minutes+=n,act(k,fn){return acts[k]={onclick:fn}},renderBuildingCard(){card("building","","")},closeCard(){nodes.card.hidden=true}};const document={createElement:()=>({})};function card(t,s,h){html=h;acts={};nodes={card:{hidden:false}};for(const m of h.matchAll(/id="([^"]+)"/g))nodes[m[1]]={children:[],appendChild(x){this.children.push(x)}};}'+
+ part("const ING=","function menuFor(")+part("function lifeCardGuard(","// A cancelled request")+part("function devCard(","function regCard(")+
+ 'return {open:()=>devCard(b),develop:two=>develop(two,b),get L(){return L},get acts(){return acts},get html(){return html},get earned(){return earned},get minutes(){return minutes},G,R,pick:g=>nodes.ingGrid.children.find(x=>x.textContent===g||x.textContent==="✅ "+g),recipes:()=>nodes.lifeRecipeBook?.children||[],restore(){L=fresh()},other(){card("other","","")}};');
+ const eq=(a,b)=>{if(a!==b)throw Error("expected "+b+", got "+a)};
+ const pick=(f)=>{f.open();f.pick("계란").onclick();f.pick("쌀").onclick();return f.acts["조리해 보기"].onclick};
+ const cases=[
+ ["one paid recipe per submit",()=>{const f=boot(),go=pick(f);go();go();eq(f.G.P.pay,7000);eq(f.minutes,60);eq(f.earned,40)}],
+ ["closed card cannot charge",()=>{const f=boot(),go=pick(f);f.G.closeCard();go();eq(f.G.P.pay,10000)}],
+ ["restored save cannot charge",()=>{const f=boot(),go=pick(f);f.restore();go();eq(f.G.P.pay,10000)}],
+ ["role switch cannot charge",()=>{const f=boot(),go=pick(f);f.R.role="student";go();eq(f.G.P.pay,10000)}],
+ ["stale ingredient cannot replace another screen",()=>{const f=boot();f.open();const bt=f.pick("계란");f.other();bt.onclick();eq(f.html,"")}],
+ ["old selection cannot submit changed recipe",()=>{const f=boot(),go=pick(f);f.pick("쌀").onclick();f.pick("면").onclick();go();eq(f.G.P.pay,10000)}],
+ ["known recipe can be selected from notebook",()=>{const f=boot();pick(f)();f.open();eq(f.recipes().length,1);f.recipes()[0].onclick();eq(f.acts["조리해 보기"].disabled,false);f.acts["조리해 보기"].onclick();eq(f.L.cook.menus.length,1);eq(f.earned,40);eq(f.G.P.pay,4000)}],
+ ["hint does not expose an undiscovered dish name",()=>{const f=boot();f.open();eq(f.html.includes("오늘의 힌트"),true);eq(f.html.includes("관악 오므라이스"),false);eq(f.recipes().length,0)}],
+ ["invalid ingredients cost nothing",()=>{const f=boot();f.develop(["계란","계란"]);f.develop(["fake","쌀"]);eq(f.G.P.pay,10000);eq(f.earned,0)}],
+ ["insufficient balance allows retry",()=>{const f=boot(),go=pick(f);f.G.P.pay=0;go();eq(f.minutes,0);f.G.P.pay=3000;go();eq(f.minutes,60);eq(f.G.P.pay,0)}],
+ ["stale result cannot reopen building",()=>{const f=boot();pick(f)();const back=f.acts["주방으로"].onclick;f.open();const h=f.html;back();eq(f.html,h)}]
+ ];
+ const failures=[];for(const [name,fn] of cases){try{fn()}catch(e){failures.push(name+": "+e.message)}}return {total:cases.length,failures};
+}
+const recipeResult=recipeSuite(fs.readFileSync("rpg-life.js","utf8"));
+for(const f of recipeResult.failures)console.error(f);
+console.log((recipeResult.total-recipeResult.failures.length)+"/"+recipeResult.total+" recipe regressions passed");
+if(recipeResult.failures.length)process.exitCode=1;
+
+
+function campusSocialSuite(source){
+ const part=(a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i);if(i<0||j<i)throw Error("missing social fixture "+a);return source.slice(i,j)};
+ const boot=new Function(
+ 'let date=10,earned=0,stamina=0,meal="점심",acts={},nodes={},links=0,canEat=true,translated=false;const b={c:[0,0],k:"food"},c={b,st:"done",name:"lecture",c:"class"},n={id:1,name:"student",arch:"fresh",tt:["class"],loc:b,rel:0},cook={id:2,name:"cook",arch:"staff",rel:3};const fresh=()=>({absent:[],fr:{},cnt:{talk:0,talkA:{}}});let L=fresh();const R={role:"student",s:{}},A={st:n=>stamina+=n},day=()=>date,mealNow=()=>meal,rr=()=>0.1,pk=a=>a[0],shuf=a=>a,E=String,archL=String,bn=()=>"cafeteria",menuFor=()=>"rice",link=()=>links++,xp=n=>earned+=n,$=id=>nodes[id],frOf=n=>L.fr[n.id]||(L.fr[n.id]={p:0,t:-1}),hearts=()=>0,addFr=(n,p)=>frOf(n).p+=p;'+
+ 'const G={P:{classes:[c],ateMeal:{}},npcs:[n,cook],act:(k,fn)=>acts[k]=fn,renderBuildingCard(){card("building","","")},closeCard(){nodes.card.hidden=true},toast(){}};const document={querySelectorAll:()=>canEat?[{dataset:{key:meal+" 먹기"},textContent:translated?"Eat lunch":meal+" 먹기",click(){G.P.ateMeal[meal]=true}}]:[]};function card(t,s,h){acts={};nodes={card:{hidden:false}};for(const m of h.matchAll(/id="([^"]+)"/g))nodes[m[1]]={};}'+
+ part("function lifeCardGuard(","// A cancelled request")+part("function rollCall(","const VIP=")+part("function lineUp(","function ohProf(")+
+ 'return {line:()=>lineUp(b,"점심"),roll:()=>rollCall(b,c),get L(){return L},get acts(){return acts},get earned(){return earned},get stamina(){return stamina},get links(){return links},G,R,n,c,cook,b,translate(){translated=true},other:()=>card("other","",""),restore(){L=fresh()},tomorrow(){date++},closeMeal(){meal=null},noEat(){canEat=false}};');
+ const eq=(a,b)=>{if(a!==b)throw Error("expected "+b+", got "+a)};
+ const cases=[
+ ["roll call awards a completed class once",()=>{const f=boot();f.R.role="prof";f.roll();f.roll();eq(f.earned,13);eq(f.n.rel,1);eq(f.R.s.evalBonus,0.04)}],
+ ["roll call refuses other role and replaced class",()=>{const f=boot();f.roll();eq(f.earned,0);f.R.role="prof";f.G.P.classes=[{...f.c}];f.roll();eq(f.earned,0)}],
+ ["roll call refuses unfinished class",()=>{const f=boot();f.R.role="prof";f.c.st="todo";f.roll();eq(f.earned,0)}],
+ ["old roll result cannot replace a different card",()=>{const f=boot();f.R.role="prof";f.roll();const cb=f.acts["강의하러 가기"];f.line();f.R.role="student";f.line();cb();eq(typeof f.acts["식판 받기"],"function")}],
+ ["meal and bonus happen once",()=>{const f=boot();f.line();const cb=f.acts["식판 받기"];cb();cb();eq(f.G.P.ateMeal["점심"],true);eq(f.stamina,15);eq(f.links,1);eq(f.L.fr[2].p,10)}],
+ ["closed line card cannot award bonus",()=>{const f=boot();f.line();const cb=f.acts["식판 받기"];f.G.closeCard();cb();eq(f.links,0);eq(f.stamina,0)}],
+ ["save replacement invalidates line button",()=>{const f=boot();f.line();const cb=f.acts["식판 받기"];f.restore();cb();eq(f.links,0)}],
+ ["role or meal rollover invalidates line button",()=>{const f=boot();f.line();const cb=f.acts["식판 받기"];f.R.role="prof";cb();eq(f.links,0);f.R.role="student";f.closeMeal();cb();eq(f.links,0)}],
+ ["no actual meal means no bonus",()=>{const f=boot();f.line();f.noEat();f.acts["식판 받기"]();eq(f.stamina,0);eq(f.links,0)}],
+ ["conversation is once per NPC per day",()=>{const f=boot();f.line();const cb=f.acts["student에게 말 걸기"];cb();cb();f.line();eq(f.acts["student에게 말 걸기"],undefined);eq(f.n.rel,1);eq(f.L.cnt.talk,1);eq(f.L.cnt.talkA.fresh,1);f.tomorrow();f.line();f.acts["student에게 말 걸기"]();eq(f.n.rel,2)}],
+ ["translated meal uses stable action key",()=>{const f=boot();f.translate();f.line();f.acts["식판 받기"]();eq(f.G.P.ateMeal["점심"],true);eq(f.stamina,15)}],
+ ["non-food building and animal roles cannot open line",()=>{const f=boot();f.b.k="lab";f.line();eq(f.acts["식판 받기"],undefined);f.b.k="food";f.R.role="duck";f.line();eq(f.acts["식판 받기"],undefined)}],
+ ["already eaten meal cannot open line",()=>{const f=boot();f.G.P.ateMeal["점심"]=true;f.line();eq(f.acts["식판 받기"],undefined)}]
+ ];
+ const failures=[];for(const [name,fn] of cases){try{fn()}catch(e){failures.push(name+": "+e.message)}}return {total:cases.length,failures};
+}
+const campusSocialResult=campusSocialSuite(fs.readFileSync("rpg-life.js","utf8"));
+for(const f of campusSocialResult.failures)console.error(f);
+console.log((campusSocialResult.total-campusSocialResult.failures.length)+"/"+campusSocialResult.total+" campus social regressions passed");
+if(campusSocialResult.failures.length)process.exitCode=1;

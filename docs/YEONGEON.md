@@ -67,3 +67,10 @@ The first successful GitHub Actions build produced and published `campus-yeongeo
 - GitHub Actions run: https://github.com/yj-yu/gwanak-rpg/actions/runs/46690509770 (all steps succeeded).
 
 The first Mapillary pass covers the full Yeongeon/Hyehwa import rectangle, so it includes neighboring streets and buildings outside SNU. Before using any candidate to alter a named campus building, visually verify the image's location, heading, building identity and license. The candidate list is not proof that a photo depicts the named building.
+
+## Real-world reconstruction pass (2026-12-03)
+
+- The SNU Hospital Main Building (A) was missing because OSM maps it as a building multipolygon (relation 19282599). The importer now joins the outer rings of building multipolygons from both the OSM API XML and Overpass, and the committed map includes A with 13 floors above ground (SNUH guide map 2022-12: B1 to 13F).
+- Official matching now also catches the Dental Hospital (F, "서울대학교 치과병원") and the School of Dentistry main building (20, exact name "치의학대학원").
+- The base terrain is paved concrete; only OSM grass, park and wood areas render green. Hospital walls use a lighter white.
+- Records, counts and the next queue: `project/reviews/yeongeon-realism/README.md`.

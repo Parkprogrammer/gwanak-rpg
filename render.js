@@ -177,18 +177,26 @@ addEventListener("gwanak:weather",e=>{const d=e.detail||{};WX.rain=!!d.rain;WX.h
 function season(){const s=document.body&&document.body.dataset.season;if(s)return s;try{if(window.ASSETS&&ASSETS.season&&ASSETS.season.cur)return ASSETS.season.cur;}catch(e){}return "spring";}
 const calm=()=>!!(window.__uiPrefs&&__uiPrefs.calm);
 
-/* ───────── 6) 후처리 (높음) ───────── */
+/* ───────── 6) 후처리 (높음: Karis 항-플리커 + 3단 Dual-Kawase 블룸 + HDR-안전 CAS + AgX) ───────── */
 const PP={rt:null,b1:null,b2:null,b3:null,b4:null,w:0,h:0,ok:null};
 const FSQ=(()=>{const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));g.setAttribute("uv",new T.BufferAttribute(new Float32Array([0,0,2,0,0,2]),2));return g;})();
 const QV="varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}";
 const mkPass=(fs,u)=>new T.ShaderMaterial({uniforms:u,vertexShader:QV,fragmentShader:fs,depthTest:false,depthWrite:false,toneMapped:false});
+// Karis 가중 다운샘플로 반짝임(firefly)을 억제하면서 1/4 해상도로 밝은 영역 추출
 const M_BRIGHT=mkPass(`uniform sampler2D tSrc;uniform vec2 uTx;uniform float uThr,uExp;varying vec2 vUv;
-  void main(){vec3 c=(texture2D(tSrc,vUv+uTx*vec2(-1,-1)).rgb+texture2D(tSrc,vUv+uTx*vec2(1,-1)).rgb+texture2D(tSrc,vUv+uTx*vec2(-1,1)).rgb+texture2D(tSrc,vUv+uTx*vec2(1,1)).rgb)*0.25*uExp;
-  float l=dot(c,vec3(0.2126,0.7152,0.0722));gl_FragColor=vec4(min(c*(max(l-uThr,0.0)/max(l,0.0001)),vec3(16.0)),1.0);}`,{tSrc:{value:null},uTx:{value:new T.Vector2()},uThr:{value:1},uExp:{value:1}});
-const M_BLUR=mkPass(`uniform sampler2D tSrc;uniform vec2 uDir;varying vec2 vUv;
-  void main(){vec3 c=texture2D(tSrc,vUv).rgb*0.227027;c+=(texture2D(tSrc,vUv+uDir*1.384615).rgb+texture2D(tSrc,vUv-uDir*1.384615).rgb)*0.316216;
-  c+=(texture2D(tSrc,vUv+uDir*3.230769).rgb+texture2D(tSrc,vUv-uDir*3.230769).rgb)*0.070270;gl_FragColor=vec4(c,1.0);}`,{tSrc:{value:null},uDir:{value:new T.Vector2()}});
-const M_COPY=mkPass(`uniform sampler2D tSrc;uniform vec2 uTx;varying vec2 vUv;void main(){gl_FragColor=vec4((texture2D(tSrc,vUv+uTx).rgb+texture2D(tSrc,vUv-uTx).rgb+texture2D(tSrc,vUv+vec2(uTx.x,-uTx.y)).rgb+texture2D(tSrc,vUv-vec2(uTx.x,-uTx.y)).rgb)*0.25,1.0);}`,{tSrc:{value:null},uTx:{value:new T.Vector2()}});
+  vec3 br(vec3 c){c*=uExp;float l=dot(c,vec3(0.2126,0.7152,0.0722));float rq=clamp(l-uThr+0.35,0.0,0.7);rq=rq*rq/(2.8+0.0001);return min(c*(max(rq,l-uThr)/max(l,0.0001)),vec3(12.0));}
+  float kw(vec3 c){return 1.0/(1.0+dot(c,vec3(0.2126,0.7152,0.0722)));}
+  void main(){vec3 a=br(texture2D(tSrc,vUv+uTx*vec2(-1,-1)).rgb),b=br(texture2D(tSrc,vUv+uTx*vec2(1,-1)).rgb),c=br(texture2D(tSrc,vUv+uTx*vec2(-1,1)).rgb),d=br(texture2D(tSrc,vUv+uTx*vec2(1,1)).rgb);
+  float wa=kw(a),wb=kw(b),wc=kw(c),wd=kw(d);gl_FragColor=vec4((a*wa+b*wb+c*wc+d*wd)/max(wa+wb+wc+wd,0.0001),1.0);}`,{tSrc:{value:null},uTx:{value:new T.Vector2()},uThr:{value:1},uExp:{value:1}});
+// Dual-Kawase 다운샘플 (5탭) + 텐트 업샘플 (8탭): 가우시안보다 적은 샘플로 더 넓고 부드러운 빛 번짐
+const M_KDOWN=mkPass(`uniform sampler2D tSrc;uniform vec2 uTx;varying vec2 vUv;
+  void main(){vec3 c=texture2D(tSrc,vUv).rgb*4.0;
+  c+=texture2D(tSrc,vUv+uTx*vec2(-1.0,-1.0)).rgb+texture2D(tSrc,vUv+uTx*vec2(1.0,-1.0)).rgb+texture2D(tSrc,vUv+uTx*vec2(-1.0,1.0)).rgb+texture2D(tSrc,vUv+uTx*vec2(1.0,1.0)).rgb;
+  gl_FragColor=vec4(c*0.125,1.0);}`,{tSrc:{value:null},uTx:{value:new T.Vector2()}});
+const M_KUP=mkPass(`uniform sampler2D tSrc,tAdd;uniform vec2 uTx;uniform float uMix;varying vec2 vUv;
+  void main(){vec3 c=(texture2D(tSrc,vUv+vec2(-uTx.x*2.0,0.0)).rgb+texture2D(tSrc,vUv+vec2(uTx.x*2.0,0.0)).rgb+texture2D(tSrc,vUv+vec2(0.0,-uTx.y*2.0)).rgb+texture2D(tSrc,vUv+vec2(0.0,uTx.y*2.0)).rgb)*0.0833333;
+  c+=(texture2D(tSrc,vUv+vec2(-uTx.x,-uTx.y)).rgb+texture2D(tSrc,vUv+vec2(uTx.x,-uTx.y)).rgb+texture2D(tSrc,vUv+vec2(-uTx.x,uTx.y)).rgb+texture2D(tSrc,vUv+vec2(uTx.x,uTx.y)).rgb)*0.1666667;
+  gl_FragColor=vec4(mix(c,c+texture2D(tAdd,vUv).rgb,uMix),1.0);}`,{tSrc:{value:null},tAdd:{value:null},uTx:{value:new T.Vector2()},uMix:{value:0.55}});
 const M_COMP=mkPass(`uniform sampler2D tScene,tB1,tB2;uniform vec2 uTx,uSunUV;uniform float uExp,uBloom,uVig,uSat,uCon,uFlash,uShaft;uniform vec3 uShTint,uHiTint;
   varying vec2 vUv;
   // AgX 필름 톤매핑(Troy Sobotka, ACES와 같은 비용으로 노을/벚꽃/조명 색 번짐이 훨씬 자연스러움)
@@ -202,13 +210,14 @@ const M_COMP=mkPass(`uniform sampler2D tScene,tB1,tB2;uniform vec2 uTx,uSunUV;un
   vec3 srgb(vec3 c){return mix(c*12.92,1.055*pow(c,vec3(1.0/2.4))-0.055,step(vec3(0.0031308),c));}
   void main(){
     vec3 c=texture2D(tScene,vUv).rgb;
-    // 경량 5탭 대비 적응형 샤프닝(CAS, 링잉 방지): 건물 외벽, 표지판, 능선 윤곽 또렷하게
+    // HDR-안전 5탭 대비 적응형 샤프닝(CAS, 밝은 외벽에서도 링잉 없이 윤곽 또렷하게)
     vec3 n=texture2D(tScene,vUv+vec2(0.0,uTx.y)).rgb,s_=texture2D(tScene,vUv-vec2(0.0,uTx.y)).rgb;
     vec3 e=texture2D(tScene,vUv+vec2(uTx.x,0.0)).rgb,w=texture2D(tScene,vUv-vec2(uTx.x,0.0)).rgb;
     vec3 mn=min(c,min(min(n,s_),min(e,w))),mx=max(c,max(max(n,s_),max(e,w)));
-    vec3 avg=(n+s_+e+w)*0.25;float amp=clamp(min(dot(mn,vec3(0.333)),1.0-dot(mx,vec3(0.333)))/max(dot(mx,vec3(0.333)),0.001),0.0,1.0);
-    c=clamp(c+(c-avg)*(0.18*sqrt(amp)),mn,mx);
-    vec3 b=texture2D(tB1,vUv).rgb*0.55+texture2D(tB2,vUv).rgb*0.45;c+=b*uBloom;
+    vec3 avg=(n+s_+e+w)*0.25;float lm=dot(mn,vec3(0.2126,0.7152,0.0722)),lx=dot(mx,vec3(0.2126,0.7152,0.0722));
+    float lmn=lm/(1.0+lm),lmx=lx/(1.0+lx);float amp=clamp(min(lmn,1.0-lmx)/max(lmx,0.001),0.0,1.0);
+    c=clamp(c+(c-avg)*(0.22*sqrt(amp)),mn,mx);
+    vec3 b=texture2D(tB1,vUv).rgb*0.58+texture2D(tB2,vUv).rgb*0.42;c+=b*uBloom;
     if(uShaft>0.005){vec2 sd=(uSunUV-vUv)*0.115;vec3 sh=vec3(0.0);float sw=1.0;vec2 su=vUv;
       for(int i=0;i<6;i++){su+=sd;sh+=texture2D(tB1,clamp(su,0.002,0.998)).rgb*sw;sw*=0.78;}
       float rD=length((vUv-uSunUV)*vec2(1.77,1.0));c+=sh*uShaft*0.11*smoothstep(1.35,0.05,rD);}
@@ -218,23 +227,23 @@ const M_COMP=mkPass(`uniform sampler2D tScene,tB1,tB2;uniform vec2 uTx,uSunUV;un
     c=srgb(clamp(c,0.0,1.0));c=clamp((c-0.5)*uCon+0.5,0.0,1.0);vec2 q=vUv-0.5;c*=1.0-uVig*dot(q,q)*2.0;
     c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5)/255.0;gl_FragColor=vec4(c,1.0);}`,
   {tScene:{value:null},tB1:{value:null},tB2:{value:null},uTx:{value:new T.Vector2(1/1280,1/720)},uSunUV:{value:new T.Vector2(0.5,0.5)},uExp:{value:1},uBloom:{value:0.2},uVig:{value:0.28},uSat:{value:1},uCon:{value:1},uFlash:{value:0},uShaft:{value:0},uShTint:{value:new T.Color(1,1,1)},uHiTint:{value:new T.Color(1,1,1)}});
-const QS_=new T.Scene(),QM=new T.Mesh(FSQ,M_COPY),QC=new T.OrthographicCamera(-1,1,1,-1,0,1);QM.frustumCulled=false;QS_.add(QM);
+const QS_=new T.Scene(),QM=new T.Mesh(FSQ,M_KDOWN),QC=new T.OrthographicCamera(-1,1,1,-1,0,1);QM.frustumCulled=false;QS_.add(QM);
 function postSupported(){if(PP.ok!==null)return PP.ok;const c=R.capabilities;PP.ok=!!(c.isWebGL2&&(R.extensions.has("EXT_color_buffer_float")||R.extensions.has("EXT_color_buffer_half_float")));return PP.ok;}
 const _rtSz=new T.Vector2();
 function ensureRT(){const v=R.getDrawingBufferSize(_rtSz);const w=Math.max(2,v.x|0),h=Math.max(2,v.y|0);if(PP.rt&&PP.w===w&&PP.h===h)return;
   for(const k of ["rt","b1","b2","b3","b4"])if(PP[k])PP[k].dispose();
   const o={type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false};
   PP.rt=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,samples:w*h>1440000?2:4});
-  const w4=Math.max(2,w>>2),h4=Math.max(2,h>>2),w8=Math.max(2,w>>3),h8=Math.max(2,h>>3);
-  PP.b1=new T.WebGLRenderTarget(w4,h4,o);PP.b2=new T.WebGLRenderTarget(w4,h4,o);PP.b3=new T.WebGLRenderTarget(w8,h8,o);PP.b4=new T.WebGLRenderTarget(w8,h8,o);PP.w=w;PP.h=h;}
+  const w4=Math.max(2,w>>2),h4=Math.max(2,h>>2),w8=Math.max(2,w>>3),h8=Math.max(2,h>>3),w16=Math.max(2,w>>4),h16=Math.max(2,h>>4);
+  PP.b1=new T.WebGLRenderTarget(w4,h4,o);PP.b2=new T.WebGLRenderTarget(w8,h8,o);PP.b3=new T.WebGLRenderTarget(w16,h16,o);PP.b4=new T.WebGLRenderTarget(w8,h8,o);PP.w=w;PP.h=h;}
 function pass(mat,target){QM.material=mat;R.setRenderTarget(target);PREV(QS_,QC);}
-function blur(a,b){const w=a.width,h=a.height;M_BLUR.uniforms.tSrc.value=a.texture;M_BLUR.uniforms.uDir.value.set(1/w,0);pass(M_BLUR,b);M_BLUR.uniforms.tSrc.value=b.texture;M_BLUR.uniforms.uDir.value.set(0,1/h);pass(M_BLUR,a);}
 function renderPost(scene,cam,prepareNearby){ensureRT();const ac=R.autoClear;
   R.setRenderTarget(PP.rt);prepareNearby();PREV(scene,cam);
   const U=M_BRIGHT.uniforms;U.tSrc.value=PP.rt.texture;U.uTx.value.set(1/PP.w,1/PP.h);U.uExp.value=M_COMP.uniforms.uExp.value;U.uThr.value=0.95;pass(M_BRIGHT,PP.b1);
-  blur(PP.b1,PP.b2);
-  M_COPY.uniforms.tSrc.value=PP.b1.texture;M_COPY.uniforms.uTx.value.set(1/PP.b1.width,1/PP.b1.height);pass(M_COPY,PP.b3);blur(PP.b3,PP.b4);
-  const C=M_COMP.uniforms;C.tScene.value=PP.rt.texture;C.tB1.value=PP.b1.texture;C.tB2.value=PP.b3.texture;C.uTx.value.set(1/PP.w,1/PP.h);pass(M_COMP,null);R.autoClear=ac;}
+  const D=M_KDOWN.uniforms;D.tSrc.value=PP.b1.texture;D.uTx.value.set(1/PP.b1.width,1/PP.b1.height);pass(M_KDOWN,PP.b2);
+  D.tSrc.value=PP.b2.texture;D.uTx.value.set(1/PP.b2.width,1/PP.b2.height);pass(M_KDOWN,PP.b3);
+  const K=M_KUP.uniforms;K.tSrc.value=PP.b3.texture;K.tAdd.value=PP.b2.texture;K.uTx.value.set(1/PP.b3.width,1/PP.b3.height);K.uMix.value=0.55;pass(M_KUP,PP.b4);
+  const C=M_COMP.uniforms;C.tScene.value=PP.rt.texture;C.tB1.value=PP.b1.texture;C.tB2.value=PP.b4.texture;C.uTx.value.set(1/PP.w,1/PP.h);pass(M_COMP,null);R.autoClear=ac;}
 
 /* ───────── 7) 나무 바람, 모양 다양화 (onBeforeCompile 로 덧씌움, assets/details/index 의 나무 코드는 그대로) ───────── */
 const WIND={gwTime:{value:0},gwWind:{value:new T.Vector4(0.8,0.6,0.35,0)}};API.wind=WIND;
@@ -660,7 +669,7 @@ function pipelineTier(){return API.mode==="auto"?TIERS[MOBILE?"low":"mid"]:P;}
 function probeSize(){return pipelineTier().env;}
 let appliedMode=null;
 function setTier(t,why){if(!TIERS[t]||(t===tier&&appliedMode===API.mode))return;
-  const old=tier?TIERS[tier]:null,wasHigh=tier==="high";tier=t;P=TIERS[t];API.tier=t;appliedMode=API.mode;ST.why=why||"";SUBI=0;API.sub=0;
+  const old=tier?TIERS[tier]:null,wasHigh=tier==="high";tier=t;P=TIERS[t];API.tier=t;appliedMode=API.mode;ST.why=why||"";SUBI=0;API.sub=0;DRS.scale=1;DRS.bad=DRS.good=0;
   if(!old||wasHigh!==(t==="high")||ENV.size!==probeSize())ENV.t=-Infinity;
   paneCoating.value=t==="high"?1:0;
   R.setPixelRatio(P.pr);const sun=SUN;
@@ -721,13 +730,23 @@ function cancelTierChange(){
   if(R.renderBufferDirect===job.capture)R.renderBufferDirect=job.draw;
   job.probe.dispose();
 }
+const DRS={on:QS.get("drs")!=="0"&&!navigator.webdriver,scale:1,ema:16.7,bad:0,good:0,last:0};
+function drsStep(rdt,now){if(!DRS.on||document.hidden||!P||tier==="ultralow")return;
+  const ms=rdt*1000;if(ms>120)return;
+  DRS.ema=DRS.ema*0.92+ms*0.08;
+  if(DRS.ema>23){DRS.bad+=rdt;DRS.good=0;}else if(DRS.ema<15.5){DRS.good+=rdt;DRS.bad=0;}else{DRS.bad=Math.max(0,DRS.bad-rdt*0.5);DRS.good=Math.max(0,DRS.good-rdt*0.5);}
+  if(now-DRS.last<1200)return;
+  let next=DRS.scale;
+  if(DRS.bad>=1.6&&DRS.scale>0.72)next=Math.max(0.72,Math.round((DRS.scale-0.08)*100)/100);
+  else if(DRS.good>=3.2&&DRS.scale<1)next=Math.min(1,Math.round((DRS.scale+0.06)*100)/100);
+  if(next!==DRS.scale){DRS.scale=next;DRS.bad=DRS.good=0;DRS.last=now;R.setPixelRatio(Math.max(0.6,P.pr*DRS.scale));}}
 function requestAutoTier(t,why){
   if(tierChange?.tier===t)return;
   cancelTierChange();
   if(P.post===TIERS[t].post||!postSupported()){setTier(t,why);return;}
   if(t==="high"&&autoPostFailed)return;
   const job={tier:t,why,start:performance.now(),probe:new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false}),
-    seen:new Set(),queue:new Map(),ready:new Set(),waiting:new Set(),passes:t==="high"?[M_BRIGHT,M_BLUR,M_COPY,M_COMP]:[],
+    seen:new Set(),queue:new Map(),ready:new Set(),waiting:new Set(),passes:t==="high"?[M_BRIGHT,M_KDOWN,M_KUP,M_COMP]:[],
     grass:t==="high",probeMeshes:t==="high"?[]:null,draw:R.renderBufferDirect};
   // The same material can draw an ordinary mesh, instanced geometry and RGBA
   // vertices in one frame. Read the actual program for each draw before the
@@ -834,7 +853,7 @@ function update(cam){const now=performance.now(),rdt=Math.min(0.1,(now-lastT)/10
   // 하늘 셰이더
   const U=SKYU;U.top.value.copy(zen);U.hor.value.copy(hzA);U.sunDir.value.set(S.x,S.y,S.z);
   U.sunCol.value.copy(sunC).multiplyScalar(sstep(-2,1,deg)*(1-k*0.95)*1.2);SU.uSunHaze.value.copy(hzS);SU.uScat.value=scat;SU.uTime.value=now/1000;
-  SU.uNight.value=night*(1-k)*(1-0.6*Math.max(0,Mo.y));SU.uMoonDir.value.set(Mo.x,Mo.y,Mo.z);SU.uMoonCol.value.set("#dfe6ff").multiplyScalar(0.9*(1-k)*(0.25+0.75*night));
+  SU.uNight.value=night*(1-k)*(1-0.6*Math.max(0,Mo.y));SU.uMoonDir.value.set(Mo.x,Mo.y,Mo.z);SU.uMoonCol.value.set("#dfe6ff").multiplyScalar(0.9*(1-k)*(0.25+0.75*night));if(window.MoonEcl){const ec=MoonEcl.at(d,h);if(ec>0){const c=SU.uMoonCol.value.multiplyScalar(1-0.75*ec),r=0.9*(1-k)*(0.25+0.75*night),w=ec*ec;c.setRGB(c.r+(0.38*r-c.r)*w,c.g+(0.1*r-c.g)*w,c.b+(0.05*r-c.b)*w);}} // 월식(moon-eclipse.js): 가려질수록 어둡고 다 가리면 붉게
   if(d!==dayKey){dayKey=d;const r=Math.sin(d*12.9898)*43758.5453;dayCover=0.18+0.4*(r-Math.floor(r));}
   cloudOff[0]+=rdt*0.004*(1+k*2);cloudOff[1]+=rdt*0.0025*(1+k*2);
   const cov=lerp(dayCover,0.97,k);SU.uCloud.value.set(cov,cloudOff[0],cloudOff[1],0.45+0.5*k);
@@ -1114,7 +1133,7 @@ function install(g){G=g;R=g.renderer;
     if(R.xr?.isPresenting){details.clear();return inner.call(R,scene,cam);}
     if(tierChange)prepareTierChange();
     let t0=0;try{update(cam);}catch(e){if(ST.errors++<3)console.warn("[render] update",e);}
-    {const rdt=Math.min(0.25,(performance.now()-(R.__gwLast||performance.now()))/1000);if(GOV.on)govStep(rdt,performance.now());else autoStep(rdt,performance.now());}R.__gwLast=performance.now();
+    {const nw=performance.now(),rdt=Math.min(0.25,(nw-(R.__gwLast||nw))/1000);if(GOV.on)govStep(rdt,nw);else autoStep(rdt,nw);drsStep(rdt,nw);}R.__gwLast=performance.now();
     if(P.post&&postSupported()){try{t0=performance.now();renderPost(scene,cam,prepareNearby);ST.postMs=lerp(ST.postMs,performance.now()-t0,0.05);return;}catch(e){if(ST.errors++<3)console.warn("[render] post",e);PP.ok=false;R.setRenderTarget(null);}}
     prepareNearby();return inner.call(R,scene,cam);};
   AUTO.t0=performance.now();BOOT_AT=AUTO.t0;
@@ -1131,7 +1150,7 @@ function install(g){G=g;R=g.renderer;
     ENV.rt=ENV.cube=ENV.cam=ENV.pm=null;ENV.t=-Infinity;ENV.key="";
   };
   API.stepDown=(why)=>{const i=ORDER.indexOf(tier);if(i>0)setTier(ORDER[i-1],why||"recover");};
-  API.stats=()=>({mode:API.mode,tier,sub:SUBI,gov:GOV.on?GOV.i:null,dv:window.DistVis&&DistVis.scale,pr:R.getPixelRatio(),fps:ST.fps,shadow:P.shadow,post:!!(P.post&&PP.ok),postMs:Math.round(ST.postMs*10)/10,grass:GR.n,trees:TREES.meshes.length,lampPools:POOL.mesh?POOL.mesh.count:0,env:ENV.n,refl:REF.n,wet:+REF.wet.toFixed(2),ao:!!(AO.mesh&&AO.mesh.visible),nearTrees:IMP.list.map(L=>L.near.count),impostor:IMP.on,auto:AUTO.samples.slice(-5),why:ST.why,errors:ST.errors,sky:API._sky&&{deg:+API._sky.deg.toFixed(1),moon:+API._sky.mdeg.toFixed(1),rain:+API._sky.k.toFixed(2)}});
+  API.stats=()=>({mode:API.mode,tier,sub:SUBI,gov:GOV.on?GOV.i:null,drs:DRS.scale,dv:window.DistVis&&DistVis.scale,pr:R.getPixelRatio(),fps:ST.fps,shadow:P.shadow,post:!!(P.post&&PP.ok),postMs:Math.round(ST.postMs*10)/10,grass:GR.n,trees:TREES.meshes.length,lampPools:POOL.mesh?POOL.mesh.count:0,env:ENV.n,refl:REF.n,wet:+REF.wet.toFixed(2),ao:!!(AO.mesh&&AO.mesh.visible),nearTrees:IMP.list.map(L=>L.near.count),impostor:IMP.on,auto:AUTO.samples.slice(-5),why:ST.why,errors:ST.errors,sky:API._sky&&{deg:+API._sky.deg.toFixed(1),moon:+API._sky.mdeg.toFixed(1),rain:+API._sky.k.toFixed(2)}});
   API.sky=()=>({top:SKYU.top.value.clone(),horizon:SKYU.hor.value.clone(),sunHaze:SU.uSunHaze.value.clone(),sunDir:SKYU.sunDir.value.clone(),fog:FA});
   API.TIERS=TIERS;API.ready=true;}
 (function wait(n){const g=window.__g;if(g&&g.renderer&&g.scene&&g.camera&&g.skyDome&&g.P&&g.hourOf){try{install(g);}catch(e){console.warn("[render] install",e);API.ready=true;API.error=String(e);}}else if(n<1200)setTimeout(()=>wait(n+1),50);})(0);

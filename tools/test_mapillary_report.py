@@ -3,7 +3,7 @@ import json
 import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
-from mapillary_evidence import query, select_candidates, rank
+from mapillary_evidence import query, select_candidates, rank, select_coverage_samples
 from mapillary_report import validate, summarize, validate_inventory
 
 class ReportTest(unittest.TestCase):
@@ -38,6 +38,38 @@ class ReportTest(unittest.TestCase):
     def test_inconsistent_ids(self):
         with self.assertRaises(ValueError):
             summarize({"provider":"Mapillary","query_count":1,"unique_images":0,"buildings":[{"candidates":[{"id":"123"}]}]}, "yeongeon")
+
+    def test_duplicate_candidates_within_building_rejected(self):
+        data = {"provider":"Mapillary","query_count":1,"unique_images":2,
+                "buildings":[{"candidates":[{"id":"123"},{"id":"123"}]}]}
+        with self.assertRaisesRegex(ValueError, "Duplicate candidate"):
+            summarize(data, "yeongeon")
+
+    def test_shared_candidate_across_buildings_allowed(self):
+        data = {"provider":"Mapillary","query_count":1,"unique_images":1,
+                "buildings":[{"candidates":[{"id":"123"}]},
+                             {"candidates":[{"id":"123"}]}]}
+        self.assertIn("Buildings with candidates: 2/2", summarize(data, "yeongeon"))
+
+    def test_building_and_sequence_candidate_caps(self):
+        for candidates, message in [
+            ([{"id":str(i)} for i in range(1,14)], "Invalid building candidate count"),
+            ([{"id":str(i),"sequence":"same"} for i in range(1,5)], "Candidate sequence cap exceeded"),
+        ]:
+            with self.subTest(message=message):
+                data = {"provider":"Mapillary","query_count":1,"unique_images":13,
+                        "buildings":[{"candidates":candidates}]}
+                with self.assertRaisesRegex(ValueError, message):
+                    summarize(data, "yeongeon")
+
+    def test_invalid_candidate_ids_and_sequences(self):
+        for candidate in [None, {"id":True}, {"id":"0"}, {"id":"１２３"},
+                          {"id":"123","sequence":{}}, {"id":"123","sequence":" "}]:
+            with self.subTest(candidate=candidate):
+                data = {"provider":"Mapillary","query_count":1,"unique_images":1,
+                        "buildings":[{"candidates":[candidate]}]}
+                with self.assertRaises(ValueError):
+                    summarize(data, "yeongeon")
 
     def inventory_fixture(self):
         campus = {"campus":"yeongeon","origin":[127,37.58],
@@ -160,6 +192,58 @@ class CandidateTest(unittest.TestCase):
         result = rank(row, b, [127,37.58])
         self.assertEqual(result["sequence"], "abc")
         self.assertIsNone(result["captured_at"])
+
+
+    def test_invalid_computed_geometry_falls_back_to_original(self):
+        b = {"c":[0,0], "p":[[-1,-1],[1,-1],[1,1],[-1,1]]}
+        for bad in ["not an object", {"coordinates":[float("nan"),37.58]},
+                    {"coordinates":[True,37.58]}, {"coordinates":[181,37.58]},
+                    {"type":"LineString","coordinates":[127,37.58]}]:
+            with self.subTest(bad=bad):
+                row = {"id":"123", "computed_geometry":bad,
+                       "geometry":{"type":"Point","coordinates":[127,37.58]}}
+                self.assertEqual(rank(row,b,[127,37.58])["position"], [0,0])
+
+    def test_no_valid_geometry_is_not_a_candidate(self):
+        b = {"c":[0,0], "p":[[-1,-1],[1,-1],[1,1],[-1,1]]}
+        for bad in [None, [], {"coordinates":"ab"}, {"coordinates":[127,91]},
+                    {"coordinates":[127,float("inf")]}]:
+            with self.subTest(bad=bad):
+                self.assertIsNone(rank({"id":"123","geometry":bad},b,[127,37.58]))
+
+    def test_optional_metadata_invalid_values_do_not_poison_score(self):
+        b = {"c":[0,0], "p":[[-1,-1],[1,-1],[1,1],[-1,1]]}
+        row = {"id":"123", "geometry":{"coordinates":[127,37.57999]},
+               "computed_compass_angle":float("nan"), "compass_angle":0,
+               "creator":"unknown", "camera_type":[]}
+        result = rank(row,b,[127,37.58])
+        self.assertIsNotNone(result)
+        self.assertIsNone(result["creator"])
+        self.assertIsNone(result["camera_type"])
+        self.assertEqual(result["heading_error_deg"],0)
+        row["compass_angle"] = float("inf")
+        self.assertIsNone(rank(row,b,[127,37.58])["heading_error_deg"])
+
+class RoadCoverageTest(unittest.TestCase):
+    def test_budget_covers_previously_missed_center(self):
+        points = [(0,0), (1,0), (100,0), (101,0)]
+        centers = [(0,0), (100,0)]
+        self.assertEqual(select_coverage_samples(points, centers, 2, radius=10),
+                         [(0,0), (100,0)])
+
+    def test_prioritize_multi_building_coverage(self):
+        points = [(0,0), (30,0), (100,0)]
+        centers = [(0,0), (30,0), (40,0), (100,0)]
+        self.assertEqual(select_coverage_samples(points, centers, 2, radius=15),
+                         [(30,0), (0,0)])
+
+    def test_preserve_original_order_for_unused_budget_and_ties(self):
+        points = [(0,0), (100,0), (101,0)]
+        centers = [(100,0)]
+        self.assertEqual(select_coverage_samples(points, centers, 2, radius=5),
+                         [(100,0), (0,0)])
+        self.assertEqual(select_coverage_samples(points, centers, 3), points)
+        self.assertEqual(select_coverage_samples([], centers, 2), [])
 
 if __name__ == "__main__":
     unittest.main()

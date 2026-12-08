@@ -76,6 +76,7 @@ async function pbkdf2(key, salt, it) {
   return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode(salt), iterations: it }, k, 256));
 }
 
+const CHAT_REFRESH_MS = 2 * 3600e3;   // 2시간마다 채팅창 정기 새로고침(KST 2시간 슬롯)
 const BAD = [
   "시발", "씨발", "씨바", "씨빨", "시빨", "시바", "쉬발", "슈발", "썅", "병신", "븅신", "빙신",
   "좆", "존나", "졸라", "개새", "미친놈", "미친년", "니미", "엠창", "느금", "지랄", "꺼져", "닥쳐",
@@ -84,8 +85,18 @@ const BAD = [
   "일베", "운지", "이기야", "노무현", "김일성", "김정은",
   "fuck", "shit", "bitch", "cunt", "dick", "cock", "pussy", "penis", "vagina", "porn", "rape", "nigger", "faggot"
 ];
+// 조롱·인신공격·비하 표현 차단 목록 (채팅 삭제/차단 전용)
+const MOCK_BAD = [
+  "찐따", "장애인", "정신병", "개병신", "멍청이", "등신", "머저리", "루저", "찌질이", "찌질",
+  "쓰레기새끼", "죽어라", "뒤져", "자살해", "재기해", "느개비", "니애미", "니애비", "개년", "개놈",
+  "새끼", "씹새", "씹년", "씹놈", "창남", "한남", "김치녀", "틀딱", "급식충", "맘충",
+  "지잡", "떨거지", "꼴값", "깝치", "꺼지라", "닥치라", "한심하", "노답이네", "패드립",
+  "retard", "loser", "idiot", "moron", "stfu", "kys"
+];
 // 자음·특수문자·영문 마스킹 우회 차단 정규식 (예: 섹x, 섹X, 색x, 쎅x, 섹스, s.e.x, ㅅㅂ, ㅂㅅ, ㅈㄹ, ㅅㄲ, ㅈ같, ㅅㅅ 등)
 const BAD_RE = /(?:[섹셕색쌕쎅섻][스쓰ㅅxX*×○●□■♡♥?~_-]|[sS][._\-*]*[eE3][._\-*]*[xX]|[fF][._\-*]*[uU*][._\-*]*[cC][._\-*]*[kK]|ㅅ[._\-*]*ㅂ|ㅂ[._\-*]*ㅅ|ㅈ[._\-*]*ㄹ|ㅅ[._\-*]*ㄲ|ㅈ[._\-*]*같|보[._\-*]*지|자[._\-*]*지|강[._\-*]*간|성[._\-*]*교)/i;
+// 채팅 전용 초성 욕설·조롱 우회 차단 (ㅆㅂ, ㅈㄴ, ㄲㅈ, ㄷㅊ, ㅁㅊ, ㅄ, ㅗ, 🖕 등)
+const BAD_CHAT_RE = /(?:ㅆ[._\-*]*ㅂ|ㅈ[._\-*]*ㄴ|ㄲ[._\-*]*ㅈ|ㄷ[._\-*]*ㅊ|ㅁ[._\-*]*ㅊ|ㅄ|🖕|(?:^|\s)ㅗ+(?:\s|$))/i;
 // 이름(아이디) 전용 추가 차단: 앞뒤가 영문이 아닌 단독 'sex', 단독 '섹'/'쎅'/'섻', 반복 자음 욕설 등
 const BAD_NAME_RE = /(?:^|[^a-z])sex(?:$|[^a-z])|[쎅섻]|^섹$|[섹셕색쌕쎅][스쓰ㅅxX0-9*×○●□■♡♥?~_.-]|ㅅㅅ|야스|조건만남|오피|키스방|토토|바카라/i;
 const RESERVED = ["관리자", "운영자", "admin", "gm", "운영", "system", "시스템", "총장"];
@@ -121,6 +132,15 @@ const clean = s => {
   o = o.replace(new RegExp(BAD_RE.source, "gi"), "♡♡");
   return o;
 };
+function hasAbusiveChat(raw) {
+  const s = String(raw == null ? "" : raw);
+  const low = s.toLowerCase();
+  const compact = low.replace(/[\s._\-*`~,'"!?;:()\[\]{}]/g, "");
+  if (BAD.some(w => low.includes(w) || compact.includes(w))) return true;
+  if (MOCK_BAD.some(w => low.includes(w) || compact.includes(w))) return true;
+  if (BAD_RE.test(s) || BAD_RE.test(compact) || BAD_CHAT_RE.test(s)) return true;
+  return false;
+}
 
 function hex(buf) { return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join(""); }
 function randHex(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); return hex(a); }
@@ -181,6 +201,7 @@ function sanitizeLook(l) {
   // 꾸미기(custom.js): 색은 #rrggbb, 종류는 짧은 영문 id만 받는다
   for (const k of ["skin", "top", "bot", "shoe", "hatc", "packc", "accc"]) { const v = col(l[k]); if (v) o[k] = v; }
   for (const k of ["kind", "hs", "fit", "face", "back", "hand", "bt", "foot", "neck", "pet", "fx"]) { if (typeof l[k] === "string" && /^[a-z0-9]{1,12}$/.test(l[k])) o[k] = l[k]; }
+  for (const k of ["av1", "av2", "av3"]) { if (typeof l[k] === "string" && /^[a-z0-9]{2,16}$/.test(l[k])) o[k] = l[k]; }
   if (typeof l.h === "number" && l.h >= 0.85 && l.h <= 1.15) o.h = Math.round(l.h * 100) / 100;
   if (typeof l.w === "number" && l.w >= 0.85 && l.w <= 1.2) o.w = Math.round(l.w * 100) / 100;
   return o;
@@ -218,6 +239,7 @@ export class World {
     this.presFailAll = { n: 0, until: 0 };
     this.adminFail = { n: 0, until: 0 };
     this.chatLogs = new Map();   // 채널 -> 최근 전체 채팅 30개(새 접속자에게)
+    this.chatSlot = 0;           // 마지막 2시간 KST 채팅 새로고침 슬롯
     this.notice = null;          // 관리자 공지 {m, until, at}
     this.reports = [];           // 최근 신고 200개
     this.sugSeq = 0;             // 건의 일련번호(저장 키 sg:00000001 …  "s:"는 세이브 묶음이 쓴다)
@@ -231,7 +253,7 @@ export class World {
     this.pq = new Map();
     this.defer = opts.defer || ((f, ms) => setTimeout(f, ms));
     this.pstat = { in: 0, out: 0, fl: 0, ms: 0, since: now() };   // 깨어난 뒤 위치 메시지 통계(/health)
-    this.vehicles = new SharedVehicles(this);
+    this.vehicles = new SharedVehicles(this, opts);
     this.ranks = new Ranks(this);  // 랭킹: 순위, 점수 메시지가 처음 올 때만 "r:"를 읽는다
     this.cup = new Cup(this);      // 단과대 대항전, 동아리 리그, 월드 이벤트 기여(cup.js). 점수 메시지가 처음 올 때만 읽는다
     this.siege = new Siege(this);  // 캠퍼스 거점 쟁탈전(siege.js). 쟁탈전 메시지가 처음 올 때만 읽는다
@@ -253,6 +275,7 @@ export class World {
       if (goal && goal.day) this.goal = goal;
       if (Array.isArray(marks)) this.marks = marks;
       if (chat && typeof chat === "object") for (const [ch, log] of Object.entries(chat)) if (Array.isArray(log)) this.chatLogs.set(+ch, log);
+      this.pruneChat(now(), false);
     })().catch(e => { this.evReady = null; throw e; });
     return this.evReady;
   }
@@ -521,7 +544,9 @@ export class World {
       case "chat": {
         if (me.mutedUntil > now()) return send({ t: "err", code: "muted", msg: `채팅이 ${Math.ceil((me.mutedUntil - now()) / 60000)}분 동안 막혀 있어요.` });
         if (!this.rate(conn, "chat", 1200)) return send({ t: "err", code: "slow", msg: "채팅이 너무 빨라요." });
-        const txt = clean(clampStr(m.m, 90)); if (!txt) return;
+        const rawTxt = clampStr(m.m, 90); if (!rawTxt) return;
+        if (hasAbusiveChat(rawTxt)) return send({ t: "err", code: "bad_chat", msg: "비속어나 조롱하는 표현은 보낼 수 없어요." });
+        const txt = clean(rawTxt); if (!txt) return;
         // 같은 말 반복(도배) 막기
         if (conn.st.lastMsg === txt && now() - (conn.st.lastMsgAt || 0) < 15000) return send({ t: "err", code: "slow", msg: "같은 말을 반복하고 있어요." });
         conn.st.lastMsg = txt; conn.st.lastMsgAt = now();
@@ -783,9 +808,32 @@ export class World {
     for (const x of this.cache.recent) { if (out.length >= MAX_LIST) break; if (!seen.has(x.id) && this.chars.has(x.id)) { seen.add(x.id); out.push(this.pub(x, false)); } }
     return out;
   }
-  channelChat(ch, c) { return (this.chatLogs.get(ch) || []).filter(x => !c || !this.blocked(c.id, x.id)).slice(-15); }
+  pruneChat(t = now(), broadcast = true) {
+    const slot = Math.floor((t + KST) / CHAT_REFRESH_MS);
+    const rolled = this.chatSlot !== 0 && slot !== this.chatSlot;
+    this.chatSlot = slot;
+    let changed = false;
+    if (rolled) {
+      if (this.chatLogs.size) { this.chatLogs.clear(); changed = true; }
+      if (broadcast) this.bcast({ t: "chatClear", at: t, reason: "periodic" });
+    } else {
+      for (const [ch, log] of [...this.chatLogs.entries()]) {
+        const next = (log || []).filter(x => x && x.m && !hasAbusiveChat(x.m) && Math.floor(((x.at || 0) + KST) / CHAT_REFRESH_MS) === slot && (t - (x.at || 0)) < CHAT_REFRESH_MS);
+        if (next.length !== (log || []).length) {
+          changed = true;
+          if (next.length) this.chatLogs.set(ch, next); else this.chatLogs.delete(ch);
+        }
+      }
+    }
+    if (changed) this.saveEv("chat");
+    return rolled || changed;
+  }
+  channelChat(ch, c) {
+    const t = now(), slot = Math.floor((t + KST) / CHAT_REFRESH_MS);
+    return (this.chatLogs.get(ch) || []).filter(x => x && x.m && !hasAbusiveChat(x.m) && Math.floor(((x.at || 0) + KST) / CHAT_REFRESH_MS) === slot && (!c || !this.blocked(c.id, x.id))).slice(-15);
+  }
   welcome(ch, c, chars = this.listFor(c), chans = this.channels()) {
-    return { t: "welcome", v: VERSION, cars:1, quadruped:1, now: now(), clock: { ms: CLOCK_MS }, goal: this.goalPub(c && c.id), marks: this.marksFor(c), ch, chans, chars, online: this.onlineCount(), total: this.chars.size, boss: this.bossPub(ch),
+    return { t: "welcome", v: VERSION, cars:1, quadruped:1, drone:1, now: now(), clock: { ms: CLOCK_MS }, goal: this.goalPub(c && c.id), marks: this.marksFor(c), ch, chans, chars, online: this.onlineCount(), total: this.chars.size, boss: this.bossPub(ch),
       meetup: this.meetup && { ...this.meetup, at: undefined }, lb: 1, pal: 1, chat: this.channelChat(ch, c), top: this.board(), notice: this.noticePub() };
   }
 
@@ -975,7 +1023,7 @@ export class World {
     if (k === "pchat" && me.mutedUntil > now()) return send({ t: "err", code: "muted", msg: "지금은 채팅할 수 없어요." });
     const to = [...new Set((Array.isArray(m.to) ? m.to : [m.to]).slice(0, 3).map(x => clampStr(x, 40)).filter(x => x && x !== me.id))];
     const o = { t: "pal", k, by: me.name, byId: me.id, tag: tagOf(me), dup: this.nameCount(me.name) > 1, where: clampStr(m.where, 24) || undefined };
-    if (k === "pchat") { o.m = clean(clampStr(m.m, 90)); if (!o.m) return; }
+    if (k === "pchat") { const rawP = clampStr(m.m, 90); if (!rawP) return; if (hasAbusiveChat(rawP)) return send({ t: "err", code: "bad_chat", msg: "비속어나 조롱하는 표현은 보낼 수 없어요." }); o.m = clean(rawP); if (!o.m) return; }
     if (Array.isArray(m.p)) o.p = m.p.slice(0, 4).map(x => clampStr(x, 40)).filter(Boolean);
     let n = 0;
     for (const id of to) { const q = this.byId.get(id); if (!q || q.st.ch !== ch) continue; n++; if (this.blocked(id, me.id)) continue; try { q.send(JSON.stringify(o)); } catch (e) {} }
@@ -1261,6 +1309,8 @@ export class World {
   }
   tick(t = now()) {
     this.eventPeriod = Math.floor(t / 600e3);
+    this.vehicles.tick(t);
+    this.pruneChat(t, true);
     const k = kst(t), slot = Math.floor((t + KST) / 1800e3);   // 30분 칸
     // 공동 보스: 매시 20분, 50분에 10분간. 사람이 있는 채널마다 하나씩
     if (this.bossWindow(k)) {
@@ -1318,4 +1368,4 @@ export class World {
   }
 }
 
-export const _test = { CLOCK_MS, MAX_CHARS, PRUNE_AFTER, ROLES, SID_HEAD, SID_LABEL, clampStr, scrub, SUG_KINDS, pbkdf2, PRES_HASH, tagOf, validName, kst, clean, sanitizeSched, validPin, SID_RE, validOwnSid, maskSid, CH_CAP };
+export const _test = { CLOCK_MS, MAX_CHARS, PRUNE_AFTER, ROLES, SID_HEAD, SID_LABEL, clampStr, scrub, SUG_KINDS, pbkdf2, PRES_HASH, tagOf, validName, kst, clean, hasAbusiveChat, CHAT_REFRESH_MS, sanitizeSched, validPin, SID_RE, validOwnSid, maskSid, CH_CAP };

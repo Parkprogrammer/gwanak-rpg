@@ -121,5 +121,91 @@ const {chromium}=require("playwright");
   });
   assert.deepEqual(quiz,{closedBlocked:true,duplicateBlocked:true,completed:1,boardIntact:true});
   console.log("PASS: real quiz answer and result buttons reject duplicate and stale clicks");
+
+  const rush=await p.evaluate(()=>{
+   const life=RPGLife,g=__g,C=life.L().cook,b=g.FOODS[0];
+   if(!b)throw Error("missing kitchen building");
+   const action=s=>[...document.querySelectorAll("#cacts button")].find(x=>x.textContent.includes(s));
+   const before=C.serve,completed=C.rush,rep=g.P.rep;
+   const st=life.rush(b,{meal:"점심",force:true});if(!st)throw Error("rush did not start");
+   const serve=action("내보내기");serve.click();serve.click();
+   const once=C.serve===before+1&&st.i===1;
+   action("다음 손님").click();serve.click();
+   const oldBlocked=C.serve===before+1&&st.i===1;
+   const abort=action("러시 중단");abort.click();abort.click();
+   const completedOnce=C.rush===completed+1;
+   const donate=action("푸드뱅크에 기부");donate.click();donate.click();
+   const leftoversOnce=g.P.rep===rep+2;
+   life.rush(b,{meal:"점심",force:true});const stale=action("내보내기");g.closeCard();stale.click();
+   return {once,oldBlocked,completedOnce,leftoversOnce,closedBlocked:C.serve===before+1};
+  });
+  assert.deepEqual(rush,{once:true,oldBlocked:true,completedOnce:true,leftoversOnce:true,closedBlocked:true});
+  console.log("PASS: kitchen rush serves, aborts and leftover rewards once; detached and closed cards are inert");
+
+  const office=await p.evaluate(()=>{
+   const life=RPGLife,g=__g,state=life.L(),b=g.ADMIN,role=RPG._.R.role;
+   const action=s=>[...document.querySelectorAll("#cacts button")].find(x=>x.textContent.includes(s));
+   state.day.doc=-1;state.day.vip=-1;
+   const pay=g.P.pay,desk=RPG._.R.cnt.desk;
+   life.docDesk(b);const stale=action("번호표 뽑고");g.closeCard();stale.click();
+   const closedBlocked=state.day.doc===-1&&g.P.pay===pay;
+   life.docDesk(b);const wait=action("번호표 뽑고"),machine=action("무인 발급기");wait.click();wait.click();machine.click();
+   const documentOnce=state.day.doc===g.dayIdx()&&(role!=="student"||g.P.pay===pay+10000);
+   life.vipDesk(b);const approve=action("승인"),reject=action("반려");approve.click();approve.click();reject.click();
+   return {closedBlocked,documentOnce,vipOnce:RPG._.R.cnt.desk===desk+1};
+  });
+  assert.deepEqual(office,{closedBlocked:true,documentOnce:true,vipOnce:true});
+  console.log("PASS: office daily documents and VIP choices are single-use; closed cards do not consume daily task");
+
+  const appointment=await p.evaluate(()=>{
+   const life=RPGLife,g=__g,state=life.L(),pr=g.npcs.find(n=>n.arch==="prof"),b=g.ADMIN;
+   if(!pr||!b)throw Error("missing appointment fixtures");
+   const action=s=>[...document.querySelectorAll("#cacts button")].find(x=>x.textContent.includes(s));
+   const req={id:pr.id,b:b.i};state.ohReq=req;
+   const rep=g.P.rep;
+   life.ohStu(b);const old=action("진로 상담");g.closeCard();old.click();
+   const retained=state.ohReq===req&&g.P.rep===rep;
+   life.ohStu(b);const live=action("진로 상담"),alt=action("성적, 공부법");live.click();live.click();alt.click();
+   const once=state.ohReq===null&&g.P.rep===rep+1;
+   const back=action("나가기");life.boardCard();back.click();
+   return {retained,once,boardIntact:!!document.querySelector("#lifeBoardMarker")};
+  });
+  assert.deepEqual(appointment,{retained:true,once:true,boardIntact:true});
+  console.log("PASS: appointment remains when dismissed; rewards once; stale result cannot replace board");
+
+  const recipe=await p.evaluate(()=>{
+   const life=RPGLife,g=__g,b=g.FOODS[0],oldPay=g.P.pay;
+   const action=s=>[...document.querySelectorAll("#cacts button")].find(x=>x.textContent.includes(s));
+   const pick=s=>[...document.querySelectorAll("#ingGrid button")].find(x=>x.textContent===s).click();
+   g.P.pay=10000;life.devCard(b);pick("계란");pick("쌀");const closed=action("조리해 보기");g.closeCard();closed.click();const closedBlocked=g.P.pay===10000;
+   life.devCard(b);pick("계란");pick("쌀");const go=action("조리해 보기");go.click();go.click();const once=g.P.pay===7000;
+   life.devCard(b);const recipe=[...document.querySelectorAll("#lifeRecipeBook button")].find(x=>x.textContent.includes("관악 오므라이스"));recipe.click();
+   const selected=!action("조리해 보기").disabled&&document.querySelectorAll("#ingGrid button").length===10;
+   g.P.pay=oldPay;return {closedBlocked,once,selected};
+  });
+  assert.deepEqual(recipe,{closedBlocked:true,once:true,selected:true});
+  console.log("PASS: recipe notebook selects known ingredients and guards detached submits");
+  const social=await p.evaluate(()=>{
+   const life=RPGLife,g=__g,R=RPG._.R,P=g.P,b=g.FOODS.find(x=>x.k==="food"),n=g.npcs.find(x=>x.arch==="fresh");
+   if(!b||!n)throw Error("missing social fixtures");
+   const old={t:g.t,role:R.role,classes:P.classes,meal:P.ateMeal["점심"],pay:P.pay,inside:P.inside};
+   const action=s=>[...document.querySelectorAll("#cacts button")].find(x=>x.textContent===s);
+   try{
+    R.role="student";g.t=Math.floor(g.t/1440)*1440+12*60;delete P.ateMeal["점심"];
+    // Balance intercepts wallet increases. Only bypass the fixture assignment, not gameplay.
+    Balance.pass(()=>{P.pay=100000;});if(P.pay!==100000)throw Error("wallet fixture not installed");
+    life.lineUp(b,"점심");const stale=action("식판 받기");if(!stale)throw Error("missing tray action");g.closeCard();stale.click();
+    const closedBlocked=document.getElementById("card").hidden&&!P.ateMeal["점심"]&&P.pay===100000;
+    life.lineUp(b,"점심");const live=action("식판 받기");live.click();const after=P.pay;live.click();
+    const mealOnce=!!P.ateMeal["점심"]&&[94000,95000].includes(after)&&P.pay===after;
+    R.role="prof";const cls={b,st:"done",name:"test lecture",c:n.tt?.[0]};P.classes=[cls];
+    life.rollCall(b,cls);const before=R.s.evalBonus,back=action("강의하러 가기");
+    life.rollCall(b,cls);const rollOnce=cls._roll&&R.s.evalBonus===before;
+    life.boardCard();back.click();
+    return {closedBlocked,mealOnce,rollOnce,boardIntact:!!document.getElementById("lifeBoardMarker")};
+   }finally{g.t=old.t;R.role=old.role;P.classes=old.classes;Balance.pass(()=>{P.pay=old.pay;});P.inside=old.inside;if(old.meal===undefined)delete P.ateMeal["점심"];else P.ateMeal["점심"]=old.meal;}
+  });
+  assert.deepEqual(social,{closedBlocked:true,mealOnce:true,rollOnce:true,boardIntact:true});
+  console.log("PASS: cafeteria meal executes once and lecture attendance rejects repeated and stale actions");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -270,13 +270,14 @@ const info=v=>{try{return (CO()&&CO().info(v))||null;}catch(e){return null;}};
 const RARC=["#8a96a3","#6fd36f","#4aa8ff","#c27bff","#ffb340"];
 function build(){if(el)return;const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
   el=document.createElement("div");el.id="cz";el.hidden=true;el.setAttribute("role","dialog");el.setAttribute("aria-label","캐릭터 꾸미기");
-  el.innerHTML=`<header><b>👕 캐릭터 꾸미기</b><button type="button" data-a="titles" aria-label="${L("칭호 고르기","Choose a title")}">🏷️ ${L("칭호","Title")}</button><button type="button" data-a="close" aria-label="닫기">닫기 ✕</button></header>
+  el.innerHTML=`<header><b>👕 캐릭터 꾸미기</b><button type="button" data-a="avatar3d" aria-label="${L("3D 아바타 꾸미기","3D Avatar Wardrobe")}">🧑 ${L("3D 아바타","3D Avatar")}</button><button type="button" data-a="titles" aria-label="${L("칭호 고르기","Choose a title")}">🏷️ ${L("칭호","Title")}</button><button type="button" data-a="close" aria-label="닫기">닫기 ✕</button></header>
 <div id="cz-prev"><small>끌어서 돌려 보기</small><div id="cz-zoom"><button type="button" data-zoom="all">${L("전신","Full")}</button><button type="button" data-zoom="head">${L("얼굴","Face")}</button><button type="button" data-zoom="back">${L("뒤","Back")}</button></div><div id="cz-try" aria-live="polite"><span></span><button type="button" data-a="untry">${L("되돌리기","Undo")}</button></div></div>
 <div id="cz-slots" role="tablist"></div><div id="cz-body"></div><div id="cz-note" aria-live="polite"></div>
 <footer><button type="button" data-a="random">🎲 무작위</button><button type="button" data-a="reset">역할 기본 차림</button><button type="button" class="pri" data-a="close">완료</button></footer>`;
   document.body.appendChild(el);
   el.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;const d=b.dataset;
     if(d.a==="close")close();else if(d.a==="random")random();else if(d.a==="reset")reset();
+    else if(d.a==="avatar3d"){try{if(window.CampusAvatar){close();CampusAvatar.open();}}catch(e){}}
     else if(d.a==="titles"){try{window.Titles&&Titles.open();}catch(e){}}
     else if(d.a==="untry"){tryOn=null;note="";drawPreview();render();}
     else if(d.zoom){zoom=d.zoom==="all"?null:d.zoom==="head"?FOCUS.face:FOCUS.back;if(PV&&zoom&&zoom[2]!=null)PV.yawT=zoom[2];}
@@ -359,7 +360,8 @@ function close(){if(!el||el.hidden)return;el.hidden=true;tryOn=null;
   if(dirty){dirty=false;const G=window.__g;try{G&&G.toast(S.on?"새 차림으로 갈아입었어요.":"역할 기본 차림으로 돌아왔어요.");if(S.on&&G&&G.badge)G.badge("custom_first","오늘의 착장");}catch(e){}
     if(changes>0)Custom.outfits++;
     try{window.__net&&__net.saveNow&&__net.saveNow();}catch(e){}}}
-const toggle=()=>{if(el&&!el.hidden)close();else open();};
+const useUnifiedAvatar=()=>!!(window.CampusAvatar&&CampusAvatar.status!=="classic"&&CampusAvatar.parts?.length);
+const toggle=()=>{if(useUnifiedAvatar()){CampusAvatar.toggle();return;}if(el&&!el.hidden)close();else open();};
 addEventListener("keydown",e=>{const t=e.target;if(t&&/INPUT|TEXTAREA|SELECT/.test(t.tagName)&&t.id!=="cz-h")return;
   if(e.key==="Escape"&&el&&!el.hidden){e.stopImmediatePropagation();e.preventDefault();close();return;}
   if(e.ctrlKey||e.metaKey||e.altKey)return;
@@ -374,7 +376,7 @@ const Custom=window.Custom={get S(){return S;},open,close,toggle,apply,set,setMe
    자동 테스트(webdriver)에서는 다른 테스트를 가리지 않게 ②를 끈다. 켜려면 주소에 ?custom=first */
 const AUTO=!navigator.webdriver||/[?&]custom=first/.test(location.search);
 const human=()=>{try{const r=window.__rpg&&__rpg.role,a=A();return !!r&&!(a&&a.NONHUMAN&&a.NONHUMAN[r]);}catch(e){return false;}};
-const busy=()=>{const c=$("card");return !!window.FieldLink?.view||(c&&!c.hidden)||!!document.getElementById("gm-title")||!!document.getElementById("gm-menu")||!!document.getElementById("gm-pause")||(window.GameMenu&&GameMenu.isOpen);};
+const busy=()=>{const c=$("card");return !!window.FieldLink?.view||(c&&!c.hidden)||!!document.getElementById("gm-title")||!!document.getElementById("gm-menu")||!!document.getElementById("gm-pause")||(window.GameMenu&&GameMenu.isOpen)||(window.CampusAvatar&&CampusAvatar.isOpen);};
 let uniSig="";
 setInterval(()=>{const G=window.__g;
   // 직업 복장: 신분, 단계, 삭발이 바뀌면 다시 입히고 다른 사람에게도 알린다
@@ -382,10 +384,10 @@ setInterval(()=>{const G=window.__g;
   if(!G||!$("loading")||!$("loading").hidden)return;
   // ① 역할 고르기 카드
   const grid=$("roleGrid"),acts=$("cacts");
-  if(grid&&acts&&!$("card").hidden&&!$("cz-first")){const b=G.act("👕 먼저 캐릭터 꾸미기",()=>{welcome=true;open();});b.id="cz-first";}
+  if(grid&&acts&&!$("card").hidden&&!$("cz-first")){const b=G.act("👕 먼저 캐릭터 꾸미기",()=>{if(useUnifiedAvatar()){S.asked=true;save();CampusAvatar.open();}else{welcome=true;open();}});b.id="cz-first";}
   // ② 시작 직후 한 번
   if(AUTO&&!S.asked&&!(el&&!el.hidden)){let st=false;try{st=!!(window.__rpg&&__rpg.started);}catch(e){}
-    if(st&&!busy()){if(S.on||!human()){if(human()){S.asked=true;save();}return;}welcome=true;open();}}
+    if(st&&!busy()){if(S.on||!human()){if(human()){S.asked=true;save();}return;}if(useUnifiedAvatar()){S.asked=true;save();CampusAvatar.open();}else{welcome=true;open();}}}
 },600);
 
 /* ASSETS가 준비되면 고리를 걸고, 저장된 차림이 있으면 바로 입힌다 */

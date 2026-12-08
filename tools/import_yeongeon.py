@@ -42,7 +42,7 @@ OFFICIAL={
  "34":("함춘회관","Hamchun Hall",4),
  "35":("의생명동물자원연구동","Biomedical Animal Resource Building",4),
  "00":("장례식장","Funeral Hall",4),
- "A":("서울대학교병원 본관","SNU Hospital Main Building",15),
+ "A":("서울대학교병원 본관","SNU Hospital Main Building",13),  # SNUH guide map 2022-12: Main Building B1~13F
  "B":("어린이병원","Children's Hospital",9),
  "C":("어린이병원 별관","Children's Hospital Annex",6),
  "D":("시계탑 건물(구 본관)","Clock Tower Building (Old Hospital)",2),
@@ -88,7 +88,7 @@ ALIASES={
  "C":(r"어린이병원 별관|children.?s hospital annex",),
  "D":(r"대한의원|구본관|구대한의원|의학박물관|clock tower building|daehan hospital|medical museum|former main building",),
  "E":(r"대한센터|daehan center|daehan outpatient",),
- "F":(r"서울대학교치과병원|dental hospital",),
+ "F":(r"서울대학교 ?치과병원|dental hospital",),
  "G":(r"의생명연구원(?! 별관)|biomedical research institute",),
  "H":(r"간호기숙사|nursing residence",),
  "I":(r"심뇌혈관센터|뇌심혈관센터|cardio.?cerebrovascular|migwan",),
@@ -142,6 +142,19 @@ def request_osm_map(south, west, north, east):
                     "type": "way", "id": int(way.attrib["id"]), "tags": tags,
                     "geometry": [{"lat": n["lat"], "lon": n["lon"]} for n in geometry],
                 })
+            # Multipolygon buildings (the SNU Hospital Main Building is one) keep
+            # their outline on untagged member ways. Hand their outer rings on as
+            # Overpass-style relation members so osm() assembles them like ways.
+            way_geometry = {e["id"]: e["geometry"] for e in elements if e["type"] == "way"}
+            for relation in root.findall("relation"):
+                tags = {t.attrib["k"]: t.attrib["v"] for t in relation.findall("tag")}
+                if tags.get("type") != "multipolygon" or "building" not in tags:
+                    continue
+                members = [{"type": "way", "ref": int(m.attrib["ref"]), "role": m.attrib.get("role", ""),
+                            "geometry": way_geometry.get(int(m.attrib["ref"]), [])}
+                           for m in relation.findall("member") if m.attrib.get("type") == "way"]
+                elements.append({"type": "relation", "id": int(relation.attrib["id"]),
+                                 "tags": tags, "members": members})
             if not elements:
                 raise RuntimeError("OSM API map returned no tagged objects")
             print("OSM API map fallback:", len(elements), "tagged objects")
@@ -163,6 +176,27 @@ def request_osm_map(south, west, north, east):
             time.sleep(2 ** (attempt + 1))
     raise permanent_error or last_error or RuntimeError("OSM API map unavailable")
 
+
+def outer_rings(members):
+    """Join the outer member ways of a multipolygon into closed lat/lon rings."""
+    pieces=[[(p["lat"],p["lon"]) for p in m.get("geometry") or [] if "lat" in p and "lon" in p]
+            for m in members if m.get("type","way")=="way" and m.get("role","outer") in ("outer","")]
+    pieces=[p for p in pieces if len(p)>=2]
+    rings=[]
+    while pieces:
+        ring=pieces.pop(0)
+        while ring[0]!=ring[-1]:
+            for i,piece in enumerate(pieces):
+                if piece[0]==ring[-1]:ring+=piece[1:]
+                elif piece[-1]==ring[-1]:ring+=piece[-2::-1]
+                elif piece[-1]==ring[0]:ring=piece[:-1]+ring
+                elif piece[0]==ring[0]:ring=piece[:0:-1]+ring
+                else:continue
+                pieces.pop(i);break
+            else:break
+        if len(ring)>=4 and ring[0]==ring[-1]:
+            rings.append([{"lat":lat,"lon":lon} for lat,lon in ring])
+    return rings
 
 def xy(lon,lat):
     return [round((lon-WORLD_ORIGIN[0])*111320*math.cos(math.radians(WORLD_ORIGIN[1])),2),
@@ -221,7 +255,13 @@ def clip_ring(points,rect):
             prev=cur;inside_prev=inside_cur
     return output if len(output)>=3 else []
 
+# OSM names that equal a school name rather than a building name. Match them
+# only when the whole name is exactly this, so "치의학대학원 교육동" stays 22.
+EXACT_NAMES={"치의학대학원":"20"}
+
 def official_id(tags):
+    for key in ("name","name:ko"):
+        if str(tags.get(key,"")).strip() in EXACT_NAMES:return EXACT_NAMES[str(tags[key]).strip()]
     names=" ".join(str(tags.get(k,"")) for k in ("name","name:ko","name:en","official_name","ref"))
     low=names.lower()
     for ident,patterns in ALIASES.items():
@@ -318,7 +358,7 @@ def osm(output):
     bbox=",".join(map(str,(south,west,north,east)))
     southwest=xy(west,south);northeast=xy(east,north)
     rect=(southwest[0],northeast[1],northeast[0],southwest[1])
-    query='[out:json][timeout:180];(way["building"]('+bbox+');way["highway"]('+bbox+');way["landuse"]('+bbox+');way["natural"]('+bbox+');way["leisure"]('+bbox+');way["water"]('+bbox+');node["natural"="tree"]('+bbox+');way["natural"="tree_row"]('+bbox+');node["amenity"]('+bbox+');node["public_transport"]('+bbox+'););out tags geom;'
+    query='[out:json][timeout:180];(way["building"]('+bbox+');relation["building"]["type"="multipolygon"]('+bbox+');way["highway"]('+bbox+');way["landuse"]('+bbox+');way["natural"]('+bbox+');way["leisure"]('+bbox+');way["water"]('+bbox+');node["natural"="tree"]('+bbox+');way["natural"="tree_row"]('+bbox+');node["amenity"]('+bbox+');node["public_transport"]('+bbox+'););out tags geom;'
     raw=None
     temporary_only=True
     # Prefer the standard OSM map API for this compact campus bbox. It does not
@@ -362,7 +402,14 @@ def osm(output):
         if temporary_only:raise SystemExit(75)
         raise SystemExit("All OSM data sources failed or returned invalid data")
     buildings=[];roads=[];areas=[];trees=[];tree_rows=[];poi=[]
+    expanded=[]
     for element in raw.get("elements",[]):
+        if element.get("type")=="relation":
+            # Each outer ring of a building multipolygon becomes one footprint.
+            expanded.extend({"type":"way","id":element["id"],"tags":element.get("tags",{}),"geometry":ring}
+                            for ring in outer_rings(element.get("members",[])))
+        else:expanded.append(element)
+    for element in expanded:
         tags=element.get("tags",{})
         if element.get("type")=="node":
             if "lon" not in element or "lat" not in element:continue

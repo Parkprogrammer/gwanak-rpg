@@ -1,1 +1,72 @@
-[]
+[
+ {
+  "date": "2026-12-03",
+  "nick": "김태헌",
+  "text": "탈것을 사지 않고 빌려 탈 수 있어요. 로딩 문구도 하나: 중고 세단 가격표 보는 중... 걷기 좋은 캠퍼스였네",
+  "into": "탈것 빌려 타기, 로딩 문구",
+  "en": {
+   "text": "You can now rent a ride instead of buying one. Plus a loading line: Checking the price tag on a used sedan... turns out this is a very walkable campus",
+   "into": "Ride rental, loading line"
+  }
+ },
+ {
+  "date": "2026-12-03",
+  "nick": "김태헌",
+  "text": "자동 이동이 가끔 뒤로 돌아갔다 오던 것을 고쳤어요",
+  "into": "버그 수정",
+  "en": {
+   "text": "Fixed auto-move sometimes doubling back before going forward",
+   "into": "Bug fix"
+  }
+ },
+ {
+  "date": "2026-12-03",
+  "nick": "익명",
+  "text": "장소를 옮긴 뒤 카메라가 바로 따라오게 했어요",
+  "into": "버그 수정",
+  "en": {
+   "text": "The camera now snaps to you right after you travel to a new place",
+   "into": "Bug fix"
+  }
+ },
+ {
+  "date": "2026-12-03",
+  "nick": "자전거수리학부, 김태헌",
+  "text": "공동 보스 체력이 어느 선 아래로 안 깎이던 것을 고쳤어요",
+  "into": "버그 수정",
+  "en": {
+   "text": "Fixed the co-op boss whose health would not drop below a certain point",
+   "into": "Bug fix"
+  }
+ },
+ {
+  "date": "2026-12-03",
+  "nick": "자하연미생물",
+  "text": "동아리 세 번째 가입서 쓰는 중... 몸은 하나, 금요일도 하나",
+  "into": "로딩 문구",
+  "en": {
+   "text": "Filling in a third club application... one body, and only one Friday",
+   "into": "Loading line"
+  }
+ },
+ {
+  "date": "2026-12-03",
+  "nick": "자하연미생물",
+  "text": "공대 밴드 단풍을 동아리 목록에 추가했어요. 학생회관에서 가입하고 합주 활동을 즐길 수 있어요.",
+  "into": "동아리 추가",
+  "en": {
+   "text": "Added Danfung Engineering Band to the club list. Join at the Student Center and enjoy band activities.",
+   "into": "New club"
+  }
+ },
+ {
+  "date": "2026-12-07",
+  "nick": "아잉",
+  "text": "바나나를 건네며 \"나한테 반하나?\" 했더니 돌아온 대답은? \"바나나는 잘 먹을게\"",
+  "into": "아재 교수 퀴즈",
+  "en": {
+   "text": "I handed over a banana and asked, \"Do I a-peel to you?\" The reply: \"Thanks for the banana\"",
+   "into": "Dad-joke professor quiz"
+  }
+ }
+]

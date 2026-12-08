@@ -19,7 +19,8 @@ function build(G){
   const deck=s=>{const p=at(s,0);return R.groundHeight(p[0],p[1]);};
   // 차도 가장자리: 다리 가운데에서 포장 끝을 잰다
   let half=5.5;{const s=L/2;for(let d=3;d<=9;d+=.1){const p=at(s,d),q=at(s,-d);if(R.isRoad(p[0],p[1])||R.isRoad(q[0],q[1]))half=d;}}
-  const EDGE=half+.45,GIRDER=1.15,CURBH=.15;
+  // 난간 밖으로 1.4m 콘크리트 턱(캔틸레버)을 양쪽 똑같이 내어 다리 옆선을 반듯하게 한다(2026-12-08 사용자 요청).
+  const EDGE=half+1.4,GIRDER=1.15,CURBH=.15;
   const P=[],N=[],C=[],I=[];
   const col=h=>{const c=new T.Color(h);return [c.r,c.g,c.b];};
   const cFace=col(0xb3afa6),cSoffit=col(0x8a877f),cCurb=col(0xc9c5bb),cPier=col(0xa4a097),cAbut=col(0x9d998f);

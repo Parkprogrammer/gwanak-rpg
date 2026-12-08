@@ -42,22 +42,53 @@ function lineDirAt(L,x,z){// 노선 위 가장 가까운 점의 진행 방향
   const a=P[bi],b=P[bi+1]||a,l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return [(b[0]-a[0])/l,(b[1]-a[1])/l];}
 API.alignStops=function(G){if(API._stopsDone||!G||!G.STOPS)return;const Rd=R();if(!Rd)return;API._stopsDone=true;
   const lines=[];for(const b of G.buses||[])if(b.line&&!lines.includes(b.line))lines.push(b.line);
-  for(const s of G.STOPS){const n=G.NODES[s.node];if(!n)continue;const ra=Rd.roadAt(n[0],n[1]);if(!ra)continue;
-    const cx=n[0]-ra.side*ra.dist*ra.nx,cz=n[1]-ra.side*ra.dist*ra.nz,tl=Math.hypot(ra.tx,ra.tz)||1,tx=ra.tx/tl,tz=ra.tz/tl;
+  // 쉼터 전체 풋프린트(폭 4.0m × 깊이 1.6m + 도로 여유 0.35m)가 차도·횡단보도·건물에 전혀 걸리지 않는지 6점 검사
+  const shelterOk=(sx,sz,nx,nz,tx,tz)=>{
+    if(onRoad(sx,sz)||inBld(sx,sz,0.35))return false;
+    for(const along of [-2.05,0,2.05]){
+      for(const across of [-0.95,0.85]){
+        const px=sx+tx*along+nx*across,pz=sz+tz*along+nz*across;
+        if(onRoad(px,pz)||inBld(px,pz,0.15))return false;
+      }
+    }
+    return true;
+  };
+  for(const s of G.STOPS){const n=G.NODES[s.node];if(!n)continue;const ra0=Rd.roadAt(n[0],n[1]);if(!ra0)continue;
+    const cx0=n[0]-ra0.side*ra0.dist*ra0.nx,cz0=n[1]-ra0.side*ra0.dist*ra0.nz,tl0=Math.hypot(ra0.tx,ra0.tz)||1,tx0=ra0.tx/tl0,tz0=ra0.tz/tl0;
     // 실제 정류장(OSM)이 있는 쪽: 원래 표지 위치가 도로 법선 어느 쪽인지
-    let side=Math.sign((s.c[0]-cx)*ra.nx+(s.c[1]-cz)*ra.nz)||1;
-    const off=ra.half+(Rd.isSidewalk(cx+side*(ra.half+1)*ra.nx,cz+side*(ra.half+1)*ra.nz)?0.5:0.8);
-    const mk=(sd,along)=>{for(const sl of [along,along+3,along-3,along+6,along-6,along+10,along-10]){const sx=cx+sd*(off+0.95)*ra.nx+tx*sl,sz=cz+sd*(off+0.95)*ra.nz+tz*sl;
-      if(okAt(sx,sz,1.2,0.4)&&okAt(sx+tx*1.9,sz+tz*1.9,0.3)&&okAt(sx-tx*1.9,sz-tz*1.9,0.3))return {x:sx,z:sz,ry:Math.atan2(-sd*ra.nx,-sd*ra.nz),sd,sl};}return null;};
+    const baseC=s.c0||s.c;
+    let side=Math.sign((baseC[0]-cx0)*ra0.nx+(baseC[1]-cz0)*ra0.nz)||1;
+    const mk=(sd,along)=>{
+      for(const sl of [along,along+3,along-3,along+6,along-6,along+10,along-10,along+14,along-14]){
+        const qx=cx0+tx0*sl,qz=cz0+tz0*sl;
+        // 굽은 도로(법과대 등)에서도 후보 위치의 실제 도로 중심·폭·접선·법선을 다시 구한다
+        const ra=Rd.roadAt(qx,qz)||ra0;
+        const cx=qx-ra.side*ra.dist*ra.nx,cz=qz-ra.side*ra.dist*ra.nz;
+        const tl=Math.hypot(ra.tx,ra.tz)||1,tx=ra.tx/tl,tz=ra.tz/tl;
+        const nSign=(ra.nx*ra0.nx+ra.nz*ra0.nz)<0?-1:1;
+        const nx=ra.nx*nSign,nz=ra.nz*nSign;
+        for(const extra of [1.55,1.95,2.4,2.9]){
+          const d=ra.half+extra;
+          const sx=cx+sd*d*nx,sz=cz+sd*d*nz;
+          if(shelterOk(sx,sz,sd*nx,sd*nz,tx,tz))return {x:sx,z:sz,ry:Math.atan2(-sd*nx,-sd*nz),sd,sl,cx,cz,nx,nz,tx,tz,half:ra.half};
+        }
+      }
+      return null;
+    };
     const main=mk(side,0)||(side=-side,mk(side,0));const shel=[];if(main)shel.push(main);
     // 이 정류장을 지나는 노선이 진행 방향 오른쪽(법선 -(dz,−dx) 쪽)에 서는데 쉼터가 반대편이면 맞은편에도
-    let needOther=false;for(const L of lines){if(!L.stops||!L.stops.includes(s))continue;const [dx,dz]=lineDirAt(L,n[0],n[1]);const rx=-dz,rz=dx;const rs=Math.sign(rx*ra.nx+rz*ra.nz)||1;if(rs!==side)needOther=true;}
+    let needOther=false;for(const L of lines){if(!L.stops||!L.stops.includes(s))continue;const [dx,dz]=lineDirAt(L,n[0],n[1]);const rx=-dz,rz=dx;const rs=Math.sign(rx*ra0.nx+rz*ra0.nz)||1;if(rs!==side)needOther=true;}
     if(needOther){const o=mk(-side,0);if(o){shel.push(o);API.stats.extraShelters++;}}
-    // 표지: 쉼터 옆 3.2m(연석에서 0.6m)
-    const base=main||{x:cx+side*(off+0.6)*ra.nx,z:cz+side*(off+0.6)*ra.nz,sl:0};const sl=(main?main.sl:0)+3.2;
-    let px=cx+side*(off+0.1)*ra.nx+tx*sl,pz=cz+side*(off+0.1)*ra.nz+tz*sl;if(!okAt(px,pz,0.2)){const q=spot(px,pz,0.2);if(q){px=q[0];pz=q[1];}}
-    const dx=px-s.c[0],dz=pz-s.c[1];s.c0=s.c.slice();s.c=[px,pz];s.shel=shel;s.side=side;
-    const y=surf(px,pz);if(s.pole){s.pole.position.set(px,y+1.5,pz);}if(s.label)s.label.position.set(px,y+4.2,pz);
+    // 표지: 쉼터 옆 3.2m(연석에서 0.85m 안쪽)
+    const ref=main||{cx:cx0,cz:cz0,nx:ra0.nx,nz:ra0.nz,tx:tx0,tz:tz0,half:ra0.half,sl:0};
+    let px=ref.cx+side*(ref.half+0.95)*ref.nx+ref.tx*3.2,pz=ref.cz+side*(ref.half+0.95)*ref.nz+ref.tz*3.2;
+    if(!okAt(px,pz,0.35)){const q=spot(px,pz,0.35);if(q){px=q[0];pz=q[1];}}
+    const dx=px-s.c[0],dz=pz-s.c[1];if(!s.c0)s.c0=s.c.slice();s.c=[px,pz];s.shel=shel;s.side=side;
+    const y=surf(px,pz);if(s.pole){s.pole.position.set(px,y+1.5,pz);s.pole.updateMatrix();}if(s.label)s.label.position.set(px,y+4.2,pz);
+    // assets.js가 Roads.ready 전에 이미 만든 쉼터 메시도 새 인도 위치로 즉시 이동 (real-details.js syncInst가 자동 반영)
+    if(s._sh&&s._sh.length&&shel.length){
+      s._sh.forEach((sh,i)=>{const p=shel[Math.min(i,shel.length-1)];sh.position.set(p.x,surf(p.x,p.z),p.z);sh.rotation.y=p.ry;sh.updateMatrix();});
+    }
     API.stats.stops++;API.log.push(["stop",s.id,+dx.toFixed(1),+dz.toFixed(1),shel.length]);}};
 // 셔틀 위치 보정: 오른쪽 차로 가운데, 정류장 앞 25m는 연석 쪽으로. busPlace(index.html)에서 매번 부른다.
 API.busOff=function(b,L,d,x,z){const Rd=R();if(!Rd||!L||!L.pts)return null;const G=G_();
@@ -114,13 +145,13 @@ function needFix(x,z,w,d,h,up){if(h<0.25||up>2.2)return null;// 납작한 노면
 function* targetSteps(kind,x,z,w,d){if(Math.hypot(w,d)/2>6)return null;// 큰 덤불, 바위 무더기는 옮기지 않고 숨긴다
   const r=Math.min(1.6,Math.hypot(w,d)/2);if(kind==="road"){const q=curbSpot(x,z,r);if(q)return q;}return yield* spiralSteps(x,z,r,14,kind==="road"?undefined:0.4);}
 function target(...args){return finish(targetSteps(...args));}
-function lift(x,z){const r=window.Roads;try{return r&&r.lift?r.lift(x,z):0;}catch(e){return 0;}}
+function lift(x,z){try{const G=G_();if(!G||!G.hAt)return 0;return Math.max(0,surf(x,z)-G.hAt(x,z));}catch(e){return 0;}}
 // 실제로 보이는 바닥 높이: 차도, 인도면 roads.js 면(연석 15cm 포함), 아니면 그려진 땅 삼각형(Roads.groundHeight)
 function surf(x,z){return G_().standingHeight(x,z);}
 // 떠 있거나 묻힌 것: 인도, 차도 위에서 연석 높이만큼 묻힌 것은 올리고, 4~25cm 뜬 것은 내린다. 납작한 것(h<25cm)은 면 1.2cm 위로(z-fighting 방지)
 function yFix(bottom,x,z,h){const up=bottom-surf(x,z);
   if(h<0.25){if(up<0.008&&up>-0.35)return 0.012-up;return 0;}
-  if(up<-.03){const l=lift(x,z);if(l>0&&up>-(l+.08))return -up;}if(up>0.04&&up<0.25)return -up;return 0;}
+  if(up<-.03){const l=lift(x,z);if(l>0&&up>-(l+.12))return -up;}if(up>0.04&&up<0.32)return -up;return 0;}
 // 차도 위 납작한 소품(옛 맨홀 등): roads.js 2차가 맨홀, 균열을 직접 그리므로 숨긴다
 function flatOnRoad(x,z,w,d,h){return h<0.25&&Math.hypot(w,d)/2<0.75&&R()&&R().isRoad(x,z)&&!R().isCrosswalk(x,z);}
 // Keep the motion observation window independent of the time spent scanning/rendering.

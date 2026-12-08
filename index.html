@@ -197,10 +197,11 @@ body.touch #hint kbd,body.touch .keys{display:none}
   function material(kind) {
     const species = kind === "pine" ? "pine" : "broad";
     if (materials.has(species)) return materials.get(species);
-    const mat = new T.MeshLambertMaterial({map: atlas(species), alphaTest: .26, vertexColors: true, side: T.DoubleSide});
+    const mat = new T.MeshLambertMaterial({map: atlas(species), alphaTest: .24, vertexColors: true, side: T.DoubleSide});
     mat.name = "woodland-" + species;
     // Both faces represent the same sunlit leaves. Three flips normals on
     // the back of a two-sided sheet, which otherwise blacks out half a tree.
+    // Add subtle sunlit leaf translucency (subsurface bounce) for lush, vibrant canopies.
     mat.onBeforeCompile = shader => {
       shader.fragmentShader = shader.fragmentShader
         .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal *= faceDirection;")
@@ -209,9 +210,12 @@ body.touch #hint kbd,body.touch .keys{display:none}
   // Keep the photograph's branch detail when leaves turn red or blossom.
   float warm = smoothstep(0.025, 0.30, vColor.r-vColor.g);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.22,.67,.11))*1.65), warm);
+  // Subtle sunlit crown vibrancy & warm top-leaf translucency
+  float crownLift = smoothstep(0.75, 1.12, vColor.g);
+  diffuseColor.rgb *= mix(vec3(0.92, 0.96, 1.0), vec3(1.10, 1.08, 0.96), crownLift);
 #endif`);
     };
-    mat.customProgramCacheKey = () => "woodland-leaves-v1";
+    mat.customProgramCacheKey = () => "woodland-leaves-v2";
     materials.set(species, mat);
     return mat;
   }
@@ -220,33 +224,90 @@ body.touch #hint kbd,body.touch .keys{display:none}
     if (templates.has(key)) return templates.get(key);
     const pine = kind === "pine", stemTop = pine ? .14 : .22, center = pine ? .478 : .480;
     const pos = [], normals = [], uv = [], colors = [], indices = [];
-    function vertex(x,y,z,nx,ny,nz,u,v,alpha) {
-      pos.push(x,y,z); normals.push(nx,ny,nz); uv.push(u,v); colors.push(1,1,1,alpha);
+    function vertex(x,y,z,nx,ny,nz,u,v,alpha,ao=1) {
+      const nl = Math.hypot(nx,ny,nz) || 1;
+      pos.push(x,y,z); normals.push(nx/nl,ny/nl,nz/nl); uv.push(u,v); colors.push(ao,ao,ao,alpha);
     }
     function quad(a,b,c,d) { indices.push(a,b,c,b,d,c); }
-    // A tapered, open pentagon goes below ground on slopes and meets the
-    // photographed bark well above the crown's short alpha transition.
+    // Tapered 7-sided bark trunk with natural root flare & base ambient occlusion
     if (!crownOnly) {
-      for (let row=0;row<2;row++) for (let i=0;i<=5;i++) {
-        const a=i/5*Math.PI*2, c=Math.cos(a), s=Math.sin(a);
-        const r=width*(pine ? .015 : .022)*(row ? .8 : 1.1);
-        vertex(c*r, height*(row ? stemTop+.055 : -.085),s*r,c*.55,.83,s*.55,i/5,row ? .23 : .01,1);
-        if (row && i) {const j=6+i; quad(j-1,j,j-7,j-6);}
+      const segs = small ? 5 : 7;
+      const ringSpecs = [
+        { y: -.085, r: 1.42, v: .01, ao: .68 },
+        { y: stemTop * .35, r: .96, v: .10, ao: .84 },
+        { y: stemTop + .065, r: .72, v: .23, ao: .76 }
+      ];
+      const baseV = pos.length / 3;
+      for (let row = 0; row < ringSpecs.length; row++) {
+        const rs = ringSpecs[row];
+        const r = width * (pine ? .015 : .022) * rs.r;
+        for (let i = 0; i <= segs; i++) {
+          const a = i / segs * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+          vertex(c * r, height * rs.y, s * r, c * .78, .62, s * .78, i / segs, rs.v, 1, rs.ao);
+        }
+      }
+      const stride = segs + 1;
+      for (let row = 1; row < ringSpecs.length; row++) {
+        for (let i = 1; i <= segs; i++) {
+          const j = baseV + row * stride + i;
+          quad(j - 1, j, j - stride - 1, j - stride);
+        }
       }
     }
-    const views = pine ? 2 : 1, planes = pine ? 2 : 3;
-    const rows = crownOnly ? [.25,.35,.54,1] : [stemTop-.055,stemTop+.035,.54,1];
-    for (let plane=0;plane<planes;plane++) {
-      const angle=plane*Math.PI/planes, dx=Math.cos(angle), dz=Math.sin(angle), start=pos.length/3;
-      for (const v of rows) for (const u of [0,.5,1]) {
-        const offset=(u-center)*width*(plane===2 ? .91 : 1);
-        const bow = u===.5 && v===.54 ? width*.10 : 0;
-        let y=crownOnly ? (v-.25)/.75-.5 : v;
-        if (kind==="willow") y-=Math.abs(2*u-1)*Math.sin(v*Math.PI)*.23;
-        vertex(dx*offset-dz*bow,height*y,dz*offset+dx*bow,0,1,0,(plane%views+u)/views,.25+v*.75,v===rows[0]?0:1);
+    // 1) Volumetric curved radial foliage vanes (5 for broad / 4 for pine on desktop)
+    const views = pine ? 2 : 1;
+    const planes = small ? (pine ? 3 : 4) : (pine ? 4 : 5);
+    const rows = crownOnly ? [.25,.36,.58,.82,1] : [stemTop-.055,stemTop+.035,.48,.76,1];
+    const crownMidY = crownOnly ? 0.08 : (stemTop + 1) * .54;
+    for (let plane = 0; plane < planes; plane++) {
+      const angle = plane * Math.PI / planes + (plane % 2 ? .06 : 0);
+      const dx = Math.cos(angle), dz = Math.sin(angle), start = pos.length / 3;
+      const wScale = plane % 2 === 0 ? 1.02 : .93;
+      for (let ri = 0; ri < rows.length; ri++) {
+        const v = rows[ri];
+        for (const u of [0, .5, 1]) {
+          const offset = (u - center) * width * wScale;
+          const midBell = Math.sin(Math.max(0, Math.min(1, (v - rows[0]) / (1 - rows[0]))) * Math.PI);
+          const bow = (u === .5 ? 1 : -.18) * width * .11 * midBell * (plane % 2 ? -1 : 1);
+          let y = crownOnly ? (v - .25) / .75 - .5 : v;
+          if (kind === "willow") y -= Math.abs(2 * u - 1) * Math.sin(v * Math.PI) * .23;
+          const vx = dx * offset - dz * bow, vy = height * y, vz = dz * offset + dx * bow;
+          // Smooth spherical outward + sky-biased normal & canopy AO
+          const nx = vx / (width * .5 || 1), ny = (y - crownMidY) * 1.4 + .65, nz = vz / (width * .5 || 1);
+          const edgeBoost = Math.abs(2 * u - 1) * .14;
+          const hAO = .66 + .44 * Math.max(0, Math.min(1, (v - rows[0]) / (1 - rows[0]))) + edgeBoost;
+          vertex(vx, vy, vz, nx, ny, nz, (plane % views + u) / views, .25 + v * .75, ri === 0 ? 0 : 1, Math.min(1.14, hAO));
+        }
       }
-      for (let row=0;row<3;row++) for (let column=0;column<2;column++) {
-        const a=start+row*3+column; quad(a,a+1,a+3,a+4);
+      for (let row = 0; row < rows.length - 1; row++) for (let col = 0; col < 2; col++) {
+        const a = start + row * 3 + col; quad(a, a + 1, a + 3, a + 4);
+      }
+    }
+    // 2) Layered tilted horizontal canopy bough discs so aerial/3rd-person angles never look like flat paper crosses
+    const boughs = small
+      ? (pine ? [{ y: .52, r: .42, dome: .09, tilt: .12, ao: .92 }] : [{ y: .64, r: .46, dome: .11, tilt: .10, ao: .98 }])
+      : (pine
+        ? [{ y: .36, r: .48, dome: .09, tilt: .10, ao: .80 }, { y: .60, r: .41, dome: .09, tilt: -.12, ao: .94 }, { y: .80, r: .28, dome: .07, tilt: .14, ao: 1.08 }]
+        : [{ y: .54, r: .47, dome: .10, tilt: .12, ao: .88 }, { y: .74, r: .41, dome: .11, tilt: -.14, ao: 1.06 }]);
+    const discSegs = 6;
+    for (let bi = 0; bi < boughs.length; bi++) {
+      const b = boughs[bi];
+      const by = crownOnly ? (b.y - .25) / .75 - .5 : b.y;
+      const centerIdx = pos.length / 3;
+      const uMid = (bi % views + .5) / views, vMid = .25 + b.y * .75;
+      vertex(0, height * (by + b.dome), 0, 0, 1, 0, uMid, Math.min(.97, vMid + .08), 1, Math.min(1.14, b.ao + .08));
+      for (let i = 0; i <= discSegs; i++) {
+        const a = i / discSegs * Math.PI * 2 + bi * .55;
+        const cx = Math.cos(a), cz = Math.sin(a);
+        const rr = width * b.r * (0.92 + 0.14 * Math.sin(i * 2.1 + bi));
+        const px = cx * rr, pz = cz * rr;
+        const py = height * (by + cx * b.tilt * .14);
+        const uEdge = (bi % views + (.5 + cx * .44)) / views;
+        const vEdge = Math.max(.29, Math.min(.96, vMid + cz * .24));
+        vertex(px, py, pz, cx * .55, .82, cz * .55, uEdge, vEdge, 1, b.ao);
+      }
+      for (let i = 1; i <= discSegs; i++) {
+        indices.push(centerIdx, centerIdx + i, centerIdx + i + 1);
       }
     }
     const g=new T.BufferGeometry();
@@ -255,6 +316,46 @@ body.touch #hint kbd,body.touch .keys{display:none}
     }
     g.setIndex(indices); g.computeBoundingSphere();
     templates.set(key,g);
+    return g;
+  }
+  // Organic multi-lobe botanical shrub geometry (replaces faceted low-poly Icosahedron shrubs)
+  let _bushGeo = null;
+  function bushGeometry() {
+    if (_bushGeo) return _bushGeo;
+    const lobes = [
+      [0, .14, 0, .78, .66, .78],
+      [.42, .02, .26, .58, .50, .58],
+      [-.40, .04, .24, .56, .50, .56],
+      [.06, .0, -.40, .60, .52, .56],
+      [-.18, .34, -.06, .52, .44, .52]
+    ];
+    const base = new T.SphereGeometry(1, 10, 7);
+    const bp = base.attributes.position, bn = base.attributes.normal, bi = base.index;
+    const pos = [], nor = [], col = [], idx = [];
+    for (let li = 0; li < lobes.length; li++) {
+      const [ox, oy, oz, sx, sy, sz] = lobes[li];
+      const off = pos.length / 3;
+      for (let i = 0; i < bp.count; i++) {
+        const lx = bp.getX(i), ly = bp.getY(i), lz = bp.getZ(i);
+        // Subtle organic leaf-cluster undulation so silhouette isn't a smooth sphere or polygon
+        const bump = 1 + .11 * Math.sin(lx * 5.2 + li) * Math.cos(lz * 4.7 - li) + .06 * Math.sin(ly * 6.3 + lx * 3.1);
+        const x = ox + lx * sx * bump, y = oy + ly * sy * bump, z = oz + lz * sz * bump;
+        pos.push(x, y, z);
+        const nx = bn.getX(i) * .72 + x * .35, ny = bn.getY(i) * .65 + .48, nz = bn.getZ(i) * .72 + z * .35;
+        const nl = Math.hypot(nx, ny, nz) || 1;
+        nor.push(nx / nl, ny / nl, nz / nl);
+        const ao = Math.min(1.14, Math.max(.64, .76 + y * .45 + (bump - 1) * .8));
+        col.push(ao, ao, ao);
+      }
+      for (let i = 0; i < bi.count; i++) idx.push(off + bi.getX(i));
+    }
+    base.dispose();
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute("normal", new T.Float32BufferAttribute(nor, 3));
+    g.setAttribute("color", new T.Float32BufferAttribute(col, 3));
+    g.setIndex(idx); g.computeBoundingSphere();
+    _bushGeo = g;
     return g;
   }
   const pale=new T.Color(0xffffff);
@@ -275,7 +376,7 @@ body.touch #hint kbd,body.touch .keys{display:none}
     mesh.computeBoundingSphere();
     return mesh;
   }
-  window.WoodlandTrees = {material,geometry,instances,tint};
+  window.WoodlandTrees = {material,geometry,instances,tint,bushGeometry};
 })();
 </script>
 <script src="forest.js"></script><!-- 숲: 산과 숲은 지형 셰이더 숲 지붕(나무 오브젝트 대신), 3D 나무는 길가 띠만, 지도 밖 산 능선 띠. 본문보다 먼저(나무 솎기), ?forest=0 끄기 (forest.js) -->
@@ -1096,7 +1197,7 @@ function setFpv(on){const nv=on===undefined?!fpv:!!on;if(nv===fpv||SM.on)return 
 let drag=null;const ptrs=new Map();let pinch=null;
 // 한 손가락: 끌면 시점 회전(손을 떼면 부드러운 관성 감속), 탭하면 이동, 대화, 타격. 두 손가락: 벌리고 오므려 확대, 축소, 같이 끌면 회전
 canvas.addEventListener("pointerdown",e=>{
-  if(e.pointerType!=="mouse"&&document.body.classList.contains("touch")&&!joy.on&&ptrs.size===0&&!SM.on&&!document.body.classList.contains("ph-sheet")&&e.clientX<innerWidth*0.46&&e.clientY>innerHeight*0.36&&e.clientY<innerHeight-62){
+  if(e.pointerType!=="mouse"&&document.body.classList.contains("touch")&&!joy.on&&ptrs.size===0&&!SM.on&&!document.body.classList.contains("ph-sheet")&&(()=>{const r=$("joy").getBoundingClientRect();return r.width>0&&Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2))<r.width*0.95;})()){
     joyStart(e,true);return;}
   ptrs.set(e.pointerId,[e.clientX,e.clientY]);try{canvas.setPointerCapture(e.pointerId);}catch(_){}
   camVelY=0;camVelP=0;
@@ -1135,29 +1236,24 @@ function stepSpeed(d){if(window.__mclock&&window.__mclock.boost){window.__mclock
 $("sp0").onclick=()=>setSpeed(speed===0?lastSpeed:0);$("spv").onclick=()=>{if(window.__mclock&&window.__mclock.boost){window.__mclock.boost(0);return;}setSpeed(1);};$("spDn").onclick=()=>stepSpeed(-1);$("spUp").onclick=()=>stepSpeed(1);
 const joy={on:false,x:0,y:0,id:null,ox:0,oy:0,bx:0,by:0,flt:false,maxD:0,t0:0};let runToggle=false,mobMoveT=0;
 function joyStart(){}
-{const J=$("joy"),K=$("knob"),R=46;
+{const J=$("joy"),K=$("knob");
   const syncBase=()=>{J.style.transform="";const r=J.getBoundingClientRect();joy.bx=r.left+r.width/2;joy.by=r.top+r.height/2;};
-  const applyPos=()=>{J.style.transform=`translate(${(joy.ox-joy.bx).toFixed(1)}px,${(joy.oy-joy.by).toFixed(1)}px)`;};
-  const set=(e)=>{let dx=e.clientX-joy.ox,dy=e.clientY-joy.oy,dist=Math.hypot(dx,dy);
+  let R=46;const set=(e)=>{let dx=e.clientX-joy.ox,dy=e.clientY-joy.oy,dist=Math.hypot(dx,dy);
     if(dist>joy.maxD)joy.maxD=dist;
-    // 최신 모바일 게임 방식: 엄지가 반경 밖으로 나가면 조이스틱 중심이 부드럽게 따라와 즉시 방향 전환 가능
-    const lim=R*1.18;
-    if(dist>lim){const pull=dist-lim;joy.ox=clamp(joy.ox+(dx/dist)*pull,44,innerWidth*0.48);joy.oy=clamp(joy.oy+(dy/dist)*pull,innerHeight*0.36,innerHeight-84);
-      dx=e.clientX-joy.ox;dy=e.clientY-joy.oy;dist=Math.hypot(dx,dy);applyPos();}
-    const norm=Math.min(1,dist/R);
-    const mag=norm<=0.06?0:Math.pow((norm-0.06)/0.94,1.12);
+    // 2026-12-07 사용자 요청: 받침은 제자리에 고정한다(엄지를 따라 올라가지 않게)
+    const norm=Math.min(1,dist/R),dz=joy.dead??0.08;
+    const mag=norm<=dz?0:Math.pow((norm-dz)/(1-dz),1.12);
     const ux=dist>1e-3?dx/dist:0,uy=dist>1e-3?dy/dist:0;
     joy.x=ux*mag;joy.y=uy*mag;
     const kd=Math.min(dist,R*0.86);K.style.transform=`translate(${(ux*kd).toFixed(1)}px,${(uy*kd).toFixed(1)}px)`;};
-  joyStart=(e,flt)=>{syncBase();joy.on=true;joy.id=e.pointerId;joy.flt=!!flt;joy.maxD=0;joy.t0=performance.now();
-    joy.ox=clamp(e.clientX,44,innerWidth*0.48);joy.oy=clamp(e.clientY,innerHeight*0.36,innerHeight-84);
-    applyPos();J.classList.add("joy-active");
+  joyStart=(e,flt)=>{syncBase();R=Math.max(38,(J.offsetWidth||124)*0.37);joy.on=true;joy.held=true;joy.id=e.pointerId;joy.flt=!!flt;joy.maxD=0;joy.t0=performance.now();
+    joy.ox=joy.bx;joy.oy=joy.by;J.classList.add("joy-active");
     clearTimeout(mobMoveT);document.body.classList.add("mob-moving");
     P.mt=null;set(e);e.preventDefault();};
   J.addEventListener("pointerdown",e=>{if(joy.on)return;joyStart(e,false);});
-  addEventListener("pointermove",e=>{if(joy.on&&e.pointerId===joy.id){set(e);e.preventDefault();}},{passive:false});
-  const reset=()=>{joy.on=false;joy.id=null;joy.x=joy.y=0;K.style.transform="";J.style.transform="";J.classList.remove("joy-active");};
-  const end=e=>{if(!joy.on||e.pointerId!==joy.id)return;reset();
+  addEventListener("pointermove",e=>{if(joy.held&&e.pointerId===joy.id){set(e);e.preventDefault();}},{passive:false});
+  const reset=()=>{joy.on=false;joy.held=false;joy.id=null;joy.x=joy.y=0;K.style.transform="";J.style.transform="";J.classList.remove("joy-active");};
+  const end=e=>{if(!joy.held||e.pointerId!==joy.id)return;reset();
     clearTimeout(mobMoveT);mobMoveT=setTimeout(()=>document.body.classList.remove("mob-moving"),750);};
   const suspend=()=>{reset();clearTimeout(mobMoveT);document.body.classList.remove("mob-moving");};
   addEventListener("pointerup",end);addEventListener("pointercancel",end);
@@ -1414,7 +1510,7 @@ function playerStep(rdt){ // 실제 이동 시간(초). 정지 중이면 0
   facing=null;
   if(P.inside||P.contactActive)return;
   if(P.riding){P.x=P.riding.x;P.z=P.riding.z;return;}
-  if(window.Vehicles?.riding()||window.Vehicles?.pulling(P.obj)||window.Taxi?.riding())return;
+  if(window.Vehicles?.riding()||window.Vehicles?.pulling(P.obj)||window.Taxi?.riding()||window.AirRides?.riding())return;
   let ix=0,iz=0;if(keys.w||keys.arrowup)iz++;if(keys.s||keys.arrowdown)iz--;if(keys.a||keys.arrowleft)ix--;if(keys.d||keys.arrowright)ix++;
   if(joy.on){ix+=joy.x;iz-=joy.y;}
   let vx=0,vz=0;
@@ -1847,7 +1943,6 @@ if(HK("init",window.__g)!==true)welcome();
 <!-- (idle-mods.js가 쉬는 틈에 읽음) job-coop.js: 직업 상생 의뢰판(품앗이)과 1분 나침반(지금 뭐 하지?), window.JobCoop (job-coop.js) -->
 <!-- (idle-mods.js가 쉬는 틈에 읽음) skills-fun.js: 38개 신분 단계 0 현장 즉발 고유기와 관악 연쇄 공명 콤보, window.SkillsFun (skills-fun.js) -->
 <!-- (idle-mods.js가 쉬는 틈에 읽음) deepest.js: 컴퓨터공학부 딥러닝 학회 Deepest(deepest.ai): 301동 외벽 NeurIPS 스타일 리크루팅 공고 페이퍼, 주간 세미나 Q&A, 스피드런 AI 챌린지, A100 실시간 학습 관제, AI Day 이벤트, window.Deepest (deepest.js) -->
-<!-- (idle-mods.js가 쉬는 틈에 읽음) chuno.js: 3D 대길 선배 NPC(펄럭이는 붉은 머플러), 관악 추노 런 3레인 달리기, 녹두거리 눈물의 국밥 끓이기, 관악 명장면 일러스트 화첩(11장), window.Chuno (chuno.js) -->
 <!-- (idle-mods.js가 쉬는 틈에 읽음) stargaze.js: 46동 천문대 3D 황동 망원경, 별자리 잇기 관측 8종(관악 샤자리 포함), 유성우 소원 캐치 20초 아케이드, 별자리 도감, window.Stargaze (stargaze.js) -->
 <!-- (idle-mods.js가 쉬는 틈에 읽음) cafe-barista.js: 학생회관 앞 3D 커피 카트, 관악 라떼 아트 그리기 5종, 천원의 아침밥 학식 러시, 캠퍼스 미식 도장판 6곳, window.CafeBarista (cafe-barista.js) -->
 <!-- (idle-mods.js가 쉬는 틈에 읽음) art-atelier.js: 미술관(151동) 3D 야외 이젤, 8x8 캠퍼스 도트 스케치북과 명작 모작 챌린지 5종, 내 작품 전시회, 규장각 고문서 복원 퍼즐 3권, window.ArtAtelier (art-atelier.js) -->
@@ -1861,7 +1956,7 @@ if(HK("init",window.__g)!==true)welcome();
 <!-- (idle-mods.js가 쉬는 틈에 읽음) snupi-lab.js: 138동 컴퓨터연구소 3D 실내 공간(5층 SNUPI 연구실 512호 & 6층 민상렬 홀, 270도 통유리 관악산 파노라마 전망, 4가지 날씨 분위기, 야외 옥상 정원, 3인칭/1인칭 산책), window.SnupiLab (snupi-lab.js) -->
 <!-- (idle-mods.js가 쉬는 틈에 읽음) npc-possess.js: 유저형 로밍 NPC(2줄 이름표, 발밑 링, 이모트, 활발한 산책) & 영혼 빙의(Soul Shift, 원래 몸 자율 대기, 연쇄 빙의, 8대 신분 고유 행동/버프/속마음/도감, 단축키 G), window.NpcPossess (npc-possess.js) -->
 <!-- (idle-mods.js가 쉬는 틈에 읽음) npc-art.js: NPC 개성 아트웍(24종 3D 헤어/표정/소품 + 고양이 스타일링) & 실시간 2D 일러스트 초상화 & 3D/2D NPC 아트웍 스튜디오(Shift+C), window.NpcArt (npc-art.js) -->
-<script src="idle-mods.js" data-idle="jaha-life.js retaining-walls-build.js engineering-overpass.js south-street-exteriors.js science-street-exteriors.js lower-engineering-exteriors.js campus-contact.js sk-hall.js ibk-center.js dure.js b138.js b300.js sculpture-studios.js snu-bear.js car-lights.js fleet-door-batch.js parking.js duel.js researchgames.js eggdrop.js campus-footbridges.js trail-surfaces.js snu-facts.js engineering-falls-details.js streetscape.js road-north-details.js mountain-trail-art.js residence-courtyard.js road-east-fixtures.js farm.js ensemble.js busker.js sportsday.js radio.js photocontest.js roe-jump.js cluehunt.js pets.js sitcom.js booth.js robo-duck.js job-acts.js chat-quiz.js job-coop.js job-specs.js skills-fun.js deepest.js chuno.js stargaze.js cafe-barista.js art-atelier.js club-skills.js codex-plus.js job-depth.js campus-daily.js monster-arena.js gwanak-brew.js snupi-lab.js npc-possess.js npc-art.js vehicle-garage.js lens-drops.js moon-eclipse.js bike-rack.js"></script><!-- 첫 화면에 필요 없는 놀이 모듈(텃밭, 합주실, 버스킹, 체육대회, 라디오, 사진 콘테스트, 노루 점핑, 보물찾기, 동반자, 시트콤, 축제 부스, 로봇 오리, 직업 몸짓 줄, 단톡 퀴즈, 상생 의뢰판, 전 신분 1/2/3차 전직 갈래, 현장 고유기, Deepest, 관악 추노 화첩, 천문대 관측소, 카페 바리스타, 미대 규장각 작업실, 동아리 특수 스킬과 시너지, 통합 도감과 몬스터 수색, 38직업 심화 현장 시프트, 오늘의 관악 챌린지 보드와 셔틀 대시, 관악 몬스터 아레나와 파트너 응원대, 관악 약수 다실과 특제 보온병, 138동 3D SNUPI 512호와 6층 민상렬 홀, 유저형 NPC와 영혼 빙의, NPC 개성 아트웍과 스타일링 스튜디오, 비 오는 날 화면 빗방울)은 게임이 뜬 뒤 쉬는 틈에 차례로 읽는다 (idle-mods.js, tools/loadsize.js) -->
+<script src="idle-mods.js" data-idle="gfx-beauty.js jaha-life.js retaining-walls-build.js engineering-overpass.js south-street-exteriors.js science-street-exteriors.js lower-engineering-exteriors.js campus-contact.js sk-hall.js ibk-center.js dure.js b138.js b300.js sculpture-studios.js snu-bear.js car-lights.js fleet-door-batch.js parking.js duel.js researchgames.js eggdrop.js campus-footbridges.js trail-surfaces.js snu-facts.js engineering-falls-details.js streetscape.js road-north-details.js mountain-trail-art.js residence-courtyard.js road-east-fixtures.js farm.js ensemble.js busker.js sportsday.js radio.js photocontest.js roe-jump.js cluehunt.js pets.js sitcom.js booth.js robo-duck.js job-acts.js chat-quiz.js job-coop.js job-specs.js skills-fun.js deepest.js stargaze.js cafe-barista.js art-atelier.js club-skills.js codex-plus.js job-depth.js campus-daily.js monster-arena.js gwanak-brew.js snupi-lab.js npc-possess.js npc-art.js vehicle-garage.js lens-drops.js moon-eclipse.js air-rides.js bike-rack.js"></script><!-- 첫 화면에 필요 없는 놀이 모듈(시네마틱 자연·분위기, 텃밭, 합주실, 버스킹, 체육대회, 라디오, 사진 콘테스트, 노루 점핑, 보물찾기, 동반자, 시트콤, 축제 부스, 로봇 오리, 직업 몸짓 줄, 단톡 퀴즈, 상생 의뢰판, 전 신분 1/2/3차 전직 갈래, 현장 고유기, Deepest, 관악 추노 화첩, 천문대 관측소, 카페 바리스타, 미대 규장각 작업실, 동아리 특수 스킬과 시너지, 통합 도감과 몬스터 수색, 38직업 심화 현장 시프트, 오늘의 관악 챌린지 보드와 셔틀 대시, 관악 몬스터 아레나와 파트너 응원대, 관악 약수 다실과 특제 보온병, 138동 3D SNUPI 512호와 6층 민상렬 홀, 유저형 NPC와 영혼 빙의, NPC 개성 아트웍과 스타일링 스튜디오, 비 오는 날 화면 빗방울)은 게임이 뜬 뒤 쉬는 틈에 차례로 읽는다 (idle-mods.js, tools/loadsize.js) -->
 <script src="rpg-grow.js"></script><!-- 성장 심화: 행동으로 오르는 솜씨 5가지, 잠과 컨디션, 인연 약속과 ♥5 혜택, 주간 시험과 회고, 사건 카드 솜씨 선택지 (rpg-grow.js, window.Grow) -->
 <script src="rpg-peak.js"></script><!-- 고레벨 성장과 엔드게임: 전문화(Lv 15), 명성(Lv 20, 상한 Lv 40 뒤에도), 주간 도전, 기말 주간 연쇄 보스, 숨은 탐험 기록, 탈것 도장, 명예의 벽, 새 학기 (rpg-peak.js) -->
 <script src="rpg-tree.js"></script><script src="skills-ext.js"></script><!-- 월드 기술(MP, 대기 시간, 빠른 칸 1~5), 직업 고유 기술, 스킬 상시 효과 연결 (skills-ext.js) --><script src="vitals.js"></script><script src="mishaps.js"></script><script src="orbs.js"></script><!-- 구슬 게이지(HP, MP, 기력 유리 구슬, 설정에서 구슬/바)와 월드 회복 구슬(전투, 사건, 채집 때 떨어짐, 회복 샘), window.Orbs (orbs.js) --><!-- HP, MP, 기력 세 줄 바와 초상, 쓰러짐과 랜덤 리스폰, 보건진료소, 상태 이상 아이콘, 피해 숫자, 레벨업 연출, 캐릭터 정보 창, window.Vitals (vitals.js) --><!-- 통합 스킬트리: 공통 5갈래 80노드, 전직별 직업 트리, 전투 기술, 생활 기술, 노드 그래프 화면 (rpg-tree.js) -->
@@ -1881,3 +1976,5 @@ if(HK("init",window.__g)!==true)welcome();
 <script src="plinth-fix.js"></script><!-- 뜬 건물 밑 기단 치마: 도로 고르기, 땅 삼각형 때문에 바닥과 땅 사이가 뜬 구간에 외곽선 따라 석재 띠(그리기 호출 1), 301, 302 제외, window.PlinthFix, ?plinth=0 끔 (plinth-fix.js) -->
 
 <script src="ui-phone.js"></script><!-- 휴대폰 화면 정리: 구역 배치, 가운데 기둥 우선순위, 💬 채팅 하단 시트, 창은 키보드 위 시트, 길게 누르기 말풍선 (ui-phone.js) -->
+<script src="ui-refine.js"></script><!-- 화면 다듬기: 패널 모양 하나로, 창 단추는 올렸을 때만, 선 아이콘 한 벌, 중복 단추 정리, ?refine=0 끄기 (ui-refine.js) -->
+<script src="label-declutter.js"></script><!-- 이름표 겹침 정리: 겹치면 먼 쪽을 흐리게, 말풍선 먼저, ?declutter=0 끄기 (label-declutter.js) -->

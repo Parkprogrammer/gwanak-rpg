@@ -79,7 +79,7 @@ const DPR=window.devicePixelRatio||1;
 const TIERS={
   ultralow:{pr:Math.min(DPR,0.75),shadow:512,soft:false,shadowR:55,shadowEvery:4,post:false,grass:0,oct:1,snow:250,treeRecv:false,cloudSh:0,ao:false,near:95,env:32},
   low: {pr:Math.min(DPR,1),   shadow:MOBILE?512:1024,soft:false,shadowR:MOBILE?72:80, shadowEvery:MOBILE?3:2,post:false,grass:0,  oct:2,snow:700, treeRecv:false,cloudSh:0,  ao:false,near:MOBILE?135:160,env:64},
-  mid: {pr:Math.min(DPR,1.25),shadow:2048,soft:true, shadowR:110,shadowEvery:2,post:false,grass:0,  oct:3,snow:1500,treeRecv:true,cloudSh:0.5,ao:true, near:220,env:128},
+  mid: {pr:Math.min(DPR,1.25),shadow:2048,soft:true, shadowR:110,shadowEvery:2,post:false,grass:MOBILE?0:1,oct:3,snow:1500,treeRecv:true,cloudSh:0.5,ao:true, near:220,env:128},
   high:{pr:Math.min(DPR,1.5), shadow:2048,soft:true, shadowR:140,shadowEvery:1,post:true, grass:1,  oct:4,snow:2600,treeRecv:true,cloudSh:0.55,ao:true,near:300,env:128}};
 const ORDER=["ultralow","low","mid","high"];
 let saved={};try{saved=JSON.parse(localStorage.getItem(LS)||"{}")||{};}catch(e){}

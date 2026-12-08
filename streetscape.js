@@ -366,7 +366,7 @@ function* build(G,prepared){const R=window.Roads,A=window.ASSETS||{};
     }
     // The planted strip separates the brick sidewalk and the 301 hillside stairs.
     // Leave the approach to the entrance open at the south end.
-    const crown=new T.IcosahedronGeometry(1,1);
+    const crown=window.WoodlandTrees?.bushGeometry?WoodlandTrees.bushGeometry().clone():new T.IcosahedronGeometry(1,1);
     const hedge=layer("301-hedge",merge([part(crown,"#47703d",0,.69,0,0,.12,0,1.32,.88,1.7),
       part(crown,"#557d40",.45,.7,.55,0,.6,0,.95,.64,1.36)]),MAT,{far:FAR_S});
     crown.dispose();

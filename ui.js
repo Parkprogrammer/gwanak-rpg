@@ -273,7 +273,7 @@ function setup(g){
     // 그래픽 품질 (render.js 의 window.GFX). 자동은 처음 몇 초 FPS를 재서 단계를 고른다
     const gseg=$("ui-gfx-seg"),gnote=$("ui-gfx-note"),TN={ultralow:"초저사양",low:"낮음",mid:"보통",high:"높음"},syncG=()=>{const X=window.GFX;if(!X||X.off||!X.set){$("ui-gfx-row").hidden=true;gnote.textContent=X&&X.off?"그래픽 개선이 꺼져 있습니다 (?gfx=0).":"";return;}
       gseg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===X.mode));const s=X.stats();
-      gnote.textContent=`지금 ${TN[X.tier]||"-"}${X.mode==="auto"?" (자동)":""}${s.fps?`, ${s.fps} FPS`:""}. 초저사양: 메모리·GPU 부담 최소화(구형 기기 안정). 낮음: 빠른 프레임. 보통: 부드러운 그림자. 높음: 빛 번짐·색보정·풀.`;};syncG();
+      gnote.textContent=`지금 ${TN[X.tier]||"-"}${X.mode==="auto"?" (자동)":""}${s.fps?`, ${s.fps} FPS`:""}. 초저사양: 메모리와 GPU 부담 최소화(구형 기기 안정). 낮음: 빠른 프레임. 보통: 부드러운 그림자. 높음: 빛 번짐, 색보정, 풀.`;};syncG();
     gseg.querySelectorAll("button").forEach(b=>b.onclick=()=>{const X=window.GFX;if(X&&X.set){X.set(b.dataset.v);syncG();}});addEventListener("gwanak:gfx",()=>{if(setOpen)syncG();});setEl.__syncG=syncG;
     $("ui-fs").onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}catch(e){}};
     const cr=$("credits");if(cr){$("ui-cred").innerHTML=cr.innerHTML;}}

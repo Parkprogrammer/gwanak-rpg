@@ -236,7 +236,7 @@ function run(G){
     x:r.x,y:r.y,z:r.z,width:8.2*r.sc,height:r.h+5.7*r.sc,yaw:r.ry,color:r.col
   })));
   crowns.name="libstairs-crowns";crowns.castShadow=true;crowns.receiveShadow=true;scene.add(crowns);
-  const shG=new T.IcosahedronGeometry(1,1);const shrubs=new T.InstancedMesh(shG,new T.MeshLambertMaterial({color:0xffffff}),Math.max(1,SHR.length));
+  const shG=(window.WoodlandTrees?.bushGeometry?WoodlandTrees.bushGeometry():new T.IcosahedronGeometry(1,1));const shrubs=new T.InstancedMesh(shG,new T.MeshLambertMaterial({color:0xffffff,vertexColors:!!shG.attributes.color}),Math.max(1,SHR.length));
   {const o3=new T.Object3D(),col=new T.Color();SHR.forEach((r,i)=>{o3.position.set(r[0],r[1],r[2]);o3.rotation.set(0,r[6],0);o3.scale.set(r[3],r[4],r[5]);o3.updateMatrix();shrubs.setMatrixAt(i,o3.matrix);shrubs.setColorAt(i,col.set(r[7]));});
     shrubs.count=SHR.length;shrubs.instanceMatrix.needsUpdate=true;if(shrubs.instanceColor)shrubs.instanceColor.needsUpdate=true;}
   shrubs.castShadow=!MOBILE;shrubs.receiveShadow=true;shrubs.computeBoundingSphere();shrubs.name="libstairs-shrubs";scene.add(shrubs);
